@@ -146,6 +146,69 @@ structure InitialObject (C : QuasiCategory) where
   /-- Uniqueness of maps out of the initial object. -/
   unique : ∀ x (f g : QCHom C obj x), f = g
 
+/-- Simplices of a quasi-category with one object: an `(n + 1)`-simplex is any choice
+of faces together with a label. -/
+def LabelledSimplex (L : Type u) : Nat → Type u
+  | 0 => PUnit
+  | n + 1 => (Fin (n + 2) → LabelledSimplex L n) × L
+
+/-- A simplex with the default label everywhere. -/
+def LabelledSimplex.default (L : Type u) [Inhabited L] : (n : Nat) → LabelledSimplex L n
+  | 0 => ⟨⟩
+  | n + 1 => (fun _ => LabelledSimplex.default L n, Inhabited.default)
+
+/-- The quasi-category with one object and one morphism for each label. -/
+def labelledCategory (L : Type u) [Inhabited L] : QuasiCategory where
+  sset :=
+    { obj := LabelledSimplex L
+      face := fun _ i x => x.1 i
+      degen := fun _ _ x => (fun _ => x, Inhabited.default) }
+  innerFilling := fun n k _ _ h => by
+    classical
+    refine ⟨(fun i => if hi : i = k then LabelledSimplex.default L n else h.faces i hi,
+      Inhabited.default), fun i hi => ?_⟩
+    simp [hi]
+
+/-- The one-object quasi-category has a terminal object exactly when it has one
+morphism. -/
+theorem labelledCategory_terminal_iff (L : Type u) [Inhabited L] :
+    Nonempty (TerminalObject (labelledCategory L)) ↔ ∀ a b : L, a = b := by
+  constructor
+  · rintro ⟨T⟩ a b
+    have h := T.unique ⟨⟩ ⟨(fun _ => ⟨⟩, a), rfl, rfl⟩ ⟨(fun _ => ⟨⟩, b), rfl, rfl⟩
+    exact _root_.congrArg (fun f : QCHom (labelledCategory L) _ _ =>
+      (show LabelledSimplex L 1 from f.mor).2) h
+  · intro hL
+    exact ⟨{
+      obj := ⟨⟩
+      toTerminal := fun _ => ⟨(fun _ => ⟨⟩, Inhabited.default), rfl, rfl⟩
+      unique := fun _ ⟨⟨f, a⟩, _, _⟩ ⟨⟨g, b⟩, _, _⟩ => by
+        obtain rfl := hL a b
+        obtain rfl : f = g := funext fun _ => rfl
+        rfl }⟩
+
+/-- A 2-simplex that makes `h` the composite of `f` and then `g`. -/
+structure CompositeTriangle (C : QuasiCategory) (f g h : C.mor) where
+  /-- The 2-simplex. -/
+  simplex : C.twoSimplex
+  /-- Face d₂ is the first morphism. -/
+  first : Path (C.sset.face 1 ⟨2, by omega⟩ simplex) f
+  /-- Face d₀ is the second morphism. -/
+  second : Path (C.sset.face 1 ⟨0, by omega⟩ simplex) g
+  /-- Face d₁ is the composite. -/
+  composite : Path (C.sset.face 1 ⟨1, by omega⟩ simplex) h
+
+/-- Every triangle of morphisms in the one-object quasi-category has a 2-simplex. -/
+noncomputable def labelledTriangle (L : Type u) [Inhabited L]
+    (f g h : (labelledCategory L).mor) : CompositeTriangle (labelledCategory L) f g h where
+  simplex := (fun i => match i with
+    | ⟨0, _⟩ => g
+    | ⟨1, _⟩ => h
+    | ⟨2, _⟩ => f, Inhabited.default)
+  first := Path.refl _
+  second := Path.refl _
+  composite := Path.refl _
+
 /-! ## Slice objects and terminality -/
 
 /-- An object in the slice quasi-category `C / c`. -/
@@ -155,16 +218,13 @@ structure SliceObj (C : QuasiCategory) (c : C.obj) where
   /-- The structure map to `c`. -/
   arrow : QCHom C obj c
 
-/-- A morphism in the slice; composability of the triangle is recorded as a
-    genuine `C.obj` path. -/
+/-- A morphism in the slice, with a 2-simplex for the triangle `x → y → c`. -/
 structure SliceHom {C : QuasiCategory} {c : C.obj}
     (x y : SliceObj C c) where
   /-- The underlying morphism in `C`. -/
   hom : QCHom C x.obj y.obj
-  /-- Composability of the triangle `x → y → c`: the target of `hom` agrees with
-      the source of `y`'s structure arrow (both are `y.obj`) — a genuine path
-      between distinct `C.obj` expressions. -/
-  comm : Path (C.target hom.mor) (C.source y.arrow.mor)
+  /-- The triangle `x → y → c` commutes. -/
+  comm : CompositeTriangle C hom.mor y.arrow.mor x.arrow.mor
 
 /-- Terminal object in the slice `C / c`. -/
 structure SliceTerminal (C : QuasiCategory) (c : C.obj) where
@@ -172,8 +232,29 @@ structure SliceTerminal (C : QuasiCategory) (c : C.obj) where
   obj : SliceObj C c
   /-- Unique slice map into the terminal object. -/
   toTerminal : ∀ x : SliceObj C c, SliceHom x obj
-  /-- Uniqueness of slice maps. -/
-  unique : ∀ x (f g : SliceHom x obj), f = g
+  /-- Uniqueness of the underlying morphisms.  The triangles are not compared,
+  because their paths carry traces. -/
+  unique : ∀ x (f g : SliceHom x obj), f.hom = g.hom
+
+/-- Slices of the one-object quasi-category with one morphism have a terminal
+object. -/
+noncomputable def pointSliceTerminal (c : (labelledCategory PUnit.{u + 1}).obj) :
+    SliceTerminal (labelledCategory PUnit.{u + 1}) c where
+  obj := ⟨⟨⟩, ⟨(fun _ => ⟨⟩, ⟨⟩), rfl, rfl⟩⟩
+  toTerminal := fun _ => ⟨⟨(fun _ => ⟨⟩, ⟨⟩), rfl, rfl⟩, labelledTriangle _ _ _ _⟩
+  unique := fun _ f g => by
+    obtain ⟨T⟩ := (labelledCategory_terminal_iff PUnit.{u + 1}).mpr fun _ _ => rfl
+    exact T.unique _ f.hom g.hom
+
+/-- If the one-object quasi-category has two morphisms, then its slices have no
+terminal object. -/
+theorem no_sliceTerminal (L : Type u) [Inhabited L] (a b : L) (hab : a ≠ b)
+    (c : (labelledCategory L).obj) : ¬ Nonempty (SliceTerminal (labelledCategory L) c) := by
+  rintro ⟨T⟩
+  have h := T.unique T.obj ⟨⟨(fun _ => ⟨⟩, a), rfl, rfl⟩, labelledTriangle _ _ _ _⟩
+    ⟨⟨(fun _ => ⟨⟩, b), rfl, rfl⟩, labelledTriangle _ _ _ _⟩
+  exact hab (_root_.congrArg (fun f : QCHom (labelledCategory L) _ _ =>
+      (show LabelledSimplex L 1 from f.mor).2) h)
 
 /-! ## Limits and colimits via terminal cones -/
 
@@ -182,15 +263,13 @@ structure ConeSlice {I C : QuasiCategory} (D : InfinityDiagram I C) where
   /-- The underlying cone. -/
   cone : InfinityCone D
 
-/-- Morphisms of cones, with projection compatibility tracked by a genuine path. -/
+/-- Morphisms of cones, with a 2-simplex for the triangle at each projection. -/
 structure ConeSliceHom {I C : QuasiCategory} {D : InfinityDiagram I C}
     (x y : ConeSlice D) where
   /-- The morphism between cone apexes. -/
   hom : QCHom C x.cone.apex y.cone.apex
-  /-- Compatibility with projections: the target of `hom` is the target apex — a
-      genuine path between the distinct `C.obj` expressions `C.target hom.mor`
-      and `y.cone.apex`. -/
-  comm : Path (C.target hom.mor) y.cone.apex
+  /-- Compatibility with projections. -/
+  comm : ∀ i, CompositeTriangle C hom.mor (y.cone.proj i) (x.cone.proj i)
 
 /-- Terminal cone data: a limit presented as a terminal cone. -/
 structure TerminalCone {I C : QuasiCategory} (D : InfinityDiagram I C) where
@@ -198,8 +277,18 @@ structure TerminalCone {I C : QuasiCategory} (D : InfinityDiagram I C) where
   obj : ConeSlice D
   /-- Unique map from any cone to the terminal cone. -/
   toTerminal : ∀ x : ConeSlice D, ConeSliceHom x obj
-  /-- Uniqueness of cone morphisms. -/
-  unique : ∀ x (f g : ConeSliceHom x obj), f = g
+  /-- Uniqueness of the underlying morphisms. -/
+  unique : ∀ x (f g : ConeSliceHom x obj), f.hom = g.hom
+
+/-- Every diagram in the one-object quasi-category with one morphism has a terminal
+cone. -/
+noncomputable def pointTerminalCone {I : QuasiCategory}
+    (D : InfinityDiagram I (labelledCategory PUnit.{u + 1})) : TerminalCone D where
+  obj := ⟨⟨⟨⟩, fun _ => (fun _ => ⟨⟩, ⟨⟩), fun _ => rfl, fun _ => rfl⟩⟩
+  toTerminal := fun _ => ⟨⟨(fun _ => ⟨⟩, ⟨⟩), rfl, rfl⟩, fun _ => labelledTriangle _ _ _ _⟩
+  unique := fun _ f g => by
+    obtain ⟨T⟩ := (labelledCategory_terminal_iff PUnit.{u + 1}).mpr fun _ _ => rfl
+    exact T.unique _ f.hom g.hom
 
 /-- Build an infinity-limit from a terminal cone. -/
 noncomputable def limitOfTerminal {I C : QuasiCategory} {D : InfinityDiagram I C}
@@ -219,10 +308,8 @@ structure CoconeSliceHom {I C : QuasiCategory} {D : InfinityDiagram I C}
     (x y : CoconeSlice D) where
   /-- The morphism from `y` to `x` in `C`. -/
   hom : QCHom C y.cocone.nadir x.cocone.nadir
-  /-- Compatibility with injections: the source of `hom` is the source nadir — a
-      genuine path between the distinct `C.obj` expressions `C.source hom.mor`
-      and `y.cocone.nadir`. -/
-  comm : Path (C.source hom.mor) y.cocone.nadir
+  /-- Compatibility with injections. -/
+  comm : ∀ i, CompositeTriangle C (y.cocone.inj i) hom.mor (x.cocone.inj i)
 
 /-- Terminal cocone data (in the reversed coslice convention). -/
 structure TerminalCocone {I C : QuasiCategory} (D : InfinityDiagram I C) where
@@ -230,8 +317,18 @@ structure TerminalCocone {I C : QuasiCategory} (D : InfinityDiagram I C) where
   obj : CoconeSlice D
   /-- Unique map from any cocone to the terminal cocone. -/
   toTerminal : ∀ x : CoconeSlice D, CoconeSliceHom x obj
-  /-- Uniqueness of cocone morphisms. -/
-  unique : ∀ x (f g : CoconeSliceHom x obj), f = g
+  /-- Uniqueness of the underlying morphisms. -/
+  unique : ∀ x (f g : CoconeSliceHom x obj), f.hom = g.hom
+
+/-- Every diagram in the one-object quasi-category with one morphism has a terminal
+cocone. -/
+noncomputable def pointTerminalCocone {I : QuasiCategory}
+    (D : InfinityDiagram I (labelledCategory PUnit.{u + 1})) : TerminalCocone D where
+  obj := ⟨⟨⟨⟩, fun _ => (fun _ => ⟨⟩, ⟨⟩), fun _ => rfl, fun _ => rfl⟩⟩
+  toTerminal := fun _ => ⟨⟨(fun _ => ⟨⟩, ⟨⟩), rfl, rfl⟩, fun _ => labelledTriangle _ _ _ _⟩
+  unique := fun _ f g => by
+    obtain ⟨T⟩ := (labelledCategory_terminal_iff PUnit.{u + 1}).mpr fun _ _ => rfl
+    exact T.unique _ f.hom g.hom
 
 /-- Build an infinity-colimit from a terminal cocone (coslice convention). -/
 noncomputable def colimitOfTerminal {I C : QuasiCategory} {D : InfinityDiagram I C}

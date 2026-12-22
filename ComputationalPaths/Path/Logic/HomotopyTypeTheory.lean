@@ -32,6 +32,7 @@ this: `Path a b` is the identity type, `Path.trans` is concatenation,
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths
@@ -224,7 +225,8 @@ inductive HTTStep : {A : Type u} → {a b : A} → Path a b → Path a b → Typ
 
 /-- The encode-decode method for computing path spaces.
     Given a family P over A and a center point, encode converts
-    paths to P-values and decode converts back. -/
+    paths to P-values and decode converts back.  Decoding recovers a path up to
+    rewrite equality only, because `encode` forgets the trace. -/
 structure EncodeDecode {A : Type u} (a₀ : A) (P : A → Type u) where
   /-- The code: an element witnessing the center. -/
   code : P a₀
@@ -237,10 +239,52 @@ structure EncodeDecode {A : Type u} (a₀ : A) (P : A → Type u) where
   decode : {a : A} → P a → Path a₀ a
   /-- Encode-decode round trip. -/
   decode_encode : {a : A} → (p : Path a₀ a) →
-    Path (decode (encode p)) p
+    RwEq (decode (encode p)) p
   /-- Decode-encode round trip. -/
   encode_decode : {a : A} → (x : P a) →
     Path (encode (decode x)) x
+
+namespace EncodeDecode
+
+variable {A : Type u} {a₀ : A} {P : A → Type u}
+
+/-- The center is the only point that carries a code. -/
+theorem eq_center (ed : EncodeDecode a₀ P) {a : A} (x : P a) : a₀ = a :=
+  (ed.decode x).toEq
+
+/-- The center carries exactly one code. -/
+theorem code_unique (ed : EncodeDecode a₀ P) (x : P a₀) : x = ed.code := by
+  rw [← (ed.encode_decode x).toEq, ed.encode_def]
+  rfl
+
+/-- The method applies exactly to the families with one code at the center and none
+elsewhere. -/
+theorem nonempty_iff :
+    Nonempty (EncodeDecode a₀ P) ↔
+      (∃ c : P a₀, ∀ x, x = c) ∧ ∀ a, Nonempty (P a) → a₀ = a := by
+  constructor
+  · rintro ⟨ed⟩
+    exact ⟨⟨ed.code, ed.code_unique⟩, fun _ ⟨x⟩ => ed.eq_center x⟩
+  · rintro ⟨⟨c, hc⟩, h⟩
+    exact ⟨{
+      code := c
+      encode := fun p => Path.transport p c
+      encode_def := fun _ => rfl
+      decode := fun {a} x => Path.ofEq (h a ⟨x⟩)
+      decode_encode := fun p => QuotientPathInduction.rweqAny _ p
+      encode_decode := fun {a} x => Path.ofEq (by
+        obtain rfl := h a ⟨x⟩
+        exact (hc x).symm) }⟩
+
+/-- Integer codes at the center are ruled out.  The winding numbers of the circle
+therefore classify synthetic loop expressions and not genuine paths. -/
+theorem not_int {A : Type} {a₀ : A} {P : A → Type} (h : P a₀ = Int) :
+    ¬ Nonempty (EncodeDecode a₀ P) := by
+  rw [nonempty_iff, h]
+  rintro ⟨⟨c, hc⟩, _⟩
+  exact absurd ((hc 0).trans (hc 1).symm) (by decide)
+
+end EncodeDecode
 
 /-! ## RwEq Coherence Theorems -/
 
@@ -285,17 +329,15 @@ theorem ntype_path_space {A : Type u} {n : Nat}
   cases h with
   | succ_type hn => exact hn a b
 
-/-- Encode–decode round-trip coherence: the `decode ∘ encode` homotopy
-    `ed.decode_encode p` (a higher path between the paths `decode (encode p)` and
-    `p`) precomposed with its inverse collapses to the reflexive loop at `p`.  A
-    genuine `symm_trans` (`rweq_cmpA_inv_left`) rewrite between DISTINCT higher
-    paths, not the former `p = p` stub. -/
+/-- Encode–decode round-trip coherence: the path `ed.encode_decode x` from
+    `encode (decode x)` to `x`, precomposed with its inverse, rewrites to the
+    reflexive path at `x`. -/
 noncomputable def encode_decode_rweq {A : Type u} {a₀ : A} {P : A → Type u}
-    (ed : EncodeDecode a₀ P) {a : A} (p : Path a₀ a) :
+    (ed : EncodeDecode a₀ P) {a : A} (x : P a) :
     RwEq
-      (Path.trans (Path.symm (ed.decode_encode p)) (ed.decode_encode p))
-      (Path.refl p) :=
-  rweq_cmpA_inv_left (ed.decode_encode p)
+      (Path.trans (Path.symm (ed.encode_decode x)) (ed.encode_decode x))
+      (Path.refl x) :=
+  rweq_cmpA_inv_left (ed.encode_decode x)
 
 /-- Univalence coherence: ua of idEquiv is rfl. -/
 theorem univalence_coherence

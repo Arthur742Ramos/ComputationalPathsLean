@@ -77,14 +77,32 @@ abbrev pi2 (X : Pointed) : Type (u + 2) :=
 noncomputable abbrev omega2 (X : Pointed) : Pointed :=
   OmegaN 2 X
 
-/-- Bott periodicity data for a BU-like pointed space. -/
+/-- Bott periodicity data for a BU-like pointed space.
+
+No pointed type has such data (`BottPeriodicityData.false`).  `pi2` is the group of
+genuine 2-loops modulo derivations, which has one element, so it is not equivalent
+to `Int`.  The topological theorem concerns the space `BU`, which the genuine paths
+of a type don't model. -/
 structure BottPeriodicityData (BU : Pointed) where
   /-- Equivalence pi2(BU) ~= Int. -/
   pi2_equiv_int : SimpleEquiv (pi2 BU) Int
   /-- Pointed equivalence BU ~= Omega^2 BU. -/
   bott_equiv : PointedEquiv BU (omega2 BU)
 
+/-- The second homotopy group of genuine 2-loops has at most one element. -/
+theorem pi2_subsingleton (X : Pointed) (x y : pi2 X) : x = y := by
+  induction x using Quotient.ind
+  induction y using Quotient.ind
+  exact Quotient.sound ⟨OmegaGroupoid.contractibility₃ _ _⟩
+
 namespace BottPeriodicityData
+
+/-- No pointed type has Bott periodicity data. -/
+theorem false {BU : Pointed} (B : BottPeriodicityData BU) : False := by
+  have h := _root_.congrArg B.pi2_equiv_int.toFun
+    (pi2_subsingleton BU (B.pi2_equiv_int.invFun 0) (B.pi2_equiv_int.invFun 1))
+  rw [B.pi2_equiv_int.right_inv, B.pi2_equiv_int.right_inv] at h
+  exact absurd h (by decide)
 
 /-- The pi2 equivalence from Bott periodicity data. -/
 noncomputable def pi2EquivInt {BU : Pointed} (B : BottPeriodicityData BU) :

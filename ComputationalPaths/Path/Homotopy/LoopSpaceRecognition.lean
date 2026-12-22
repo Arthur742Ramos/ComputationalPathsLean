@@ -223,10 +223,13 @@ end DeloopingData
 
 /-! ## May recognition theorem -/
 
-/-- The May recognition theorem packages: a group-like E1 space is a loop space. -/
+/-- Recognition of a pointed monoid as a raw loop space with concatenation.
+Raw loops carry their traces, so they form a monoid but not a group: no recognized
+monoid is group-like (`MayRecognition.not_groupLike`).  May's theorem for group-like
+spaces concerns loops up to homotopy. -/
 structure MayRecognition.{u_1, u_2} (X : Pointed.{u_1}) where
   /-- The E1 structure. -/
-  e1 : GroupLikeE1Space X
+  e1 : PointedMonoid X
   /-- The delooping data. -/
   delooping : DeloopingData.{_, u_2} X
   /-- The delooping multiplication is compatible with E1 multiplication.
@@ -238,9 +241,9 @@ structure MayRecognition.{u_1, u_2} (X : Pointed.{u_1}) where
               (LoopSpace.comp (delooping.toLoop x) (delooping.toLoop y)))
         (e1.mul x y)
 
-/-- Given delooping data for a group-like E1 space, construct the recognition. -/
+/-- Given delooping data for a pointed monoid, construct the recognition. -/
 noncomputable def recognitionFromDelooping {X : Pointed}
-    (e1 : GroupLikeE1Space X)
+    (e1 : PointedMonoid X)
     (d : DeloopingData X)
     (h : ∀ x y : X.carrier,
       Path (d.fromLoop (LoopSpace.comp (d.toLoop x) (d.toLoop y)))
@@ -286,7 +289,7 @@ noncomputable def compatibilityCertificate {X : Pointed} (R : MayRecognition X)
 
 /-- The `e1` field of `recognitionFromDelooping` is judgmentally the supplied one. -/
 theorem recognitionFromDelooping_e1_eq {X : Pointed}
-    (e1 : GroupLikeE1Space X) (d : DeloopingData X)
+    (e1 : PointedMonoid X) (d : DeloopingData X)
     (h : ∀ x y : X.carrier,
       Path (d.fromLoop (LoopSpace.comp (d.toLoop x) (d.toLoop y)))
         (e1.mul x y)) :
@@ -294,7 +297,7 @@ theorem recognitionFromDelooping_e1_eq {X : Pointed}
 
 /-- `Path` witness exposing the `e1` field of `recognitionFromDelooping`. -/
 noncomputable def recognitionFromDelooping_e1_path {X : Pointed}
-    (e1 : GroupLikeE1Space X) (d : DeloopingData X)
+    (e1 : PointedMonoid X) (d : DeloopingData X)
     (h : ∀ x y : X.carrier,
       Path (d.fromLoop (LoopSpace.comp (d.toLoop x) (d.toLoop y)))
         (e1.mul x y)) :
@@ -303,7 +306,7 @@ noncomputable def recognitionFromDelooping_e1_path {X : Pointed}
 
 /-- The `delooping` field of `recognitionFromDelooping` is judgmentally the supplied one. -/
 theorem recognitionFromDelooping_delooping_eq {X : Pointed}
-    (e1 : GroupLikeE1Space X) (d : DeloopingData X)
+    (e1 : PointedMonoid X) (d : DeloopingData X)
     (h : ∀ x y : X.carrier,
       Path (d.fromLoop (LoopSpace.comp (d.toLoop x) (d.toLoop y)))
         (e1.mul x y)) :
@@ -311,7 +314,7 @@ theorem recognitionFromDelooping_delooping_eq {X : Pointed}
 
 /-- `Path` witness exposing the `delooping` field of `recognitionFromDelooping`. -/
 noncomputable def recognitionFromDelooping_delooping_path {X : Pointed}
-    (e1 : GroupLikeE1Space X) (d : DeloopingData X)
+    (e1 : PointedMonoid X) (d : DeloopingData X)
     (h : ∀ x y : X.carrier,
       Path (d.fromLoop (LoopSpace.comp (d.toLoop x) (d.toLoop y)))
         (e1.mul x y)) :
@@ -321,6 +324,30 @@ noncomputable def recognitionFromDelooping_delooping_path {X : Pointed}
 namespace MayRecognition
 
 variable {X : Pointed} (R : MayRecognition X)
+
+/-- The loops of `Y` under concatenation, recognized by `Y` itself. -/
+noncomputable def ofLoops (Y : Pointed) : MayRecognition (loopPointed Y) where
+  e1 :=
+    { mul := LoopSpace.comp
+      mul_pt_left := Path.trans_refl_left
+      mul_pt_right := Path.trans_refl_right
+      mul_assoc := Path.trans_assoc }
+  delooping := DeloopingData.trivial Y
+  compat := fun _ _ => Path.refl _
+
+/-- A recognized monoid is never group-like: the loop that records one step has no
+inverse, because concatenation adds lengths. -/
+theorem not_groupLike (G : GroupLikeE1Space X) (h : G.toPointedMonoid = R.e1) : False := by
+  let d := R.delooping
+  let l : Path d.deloop.pt d.deloop.pt := Path.mk [⟨d.deloop.pt, d.deloop.pt, rfl⟩] rfl
+  let x := d.fromLoop l
+  have h₀ : R.e1.mul (G.inv x) x = X.pt := by rw [← h]; exact (G.inv_left x).toEq
+  have h₁ := (R.compat (G.inv x) x).toEq.trans h₀
+  have h₂ := _root_.congrArg d.toLoop h₁
+  rw [(d.right_inv _).toEq, (d.right_inv l).toEq, d.toLoop_pt.toEq] at h₂
+  have h₃ : (Path.trans (d.toLoop (G.inv x)) l).steps.length = 0 :=
+    _root_.congrArg (fun p : Path _ _ => p.steps.length) h₂
+  simp [Path.trans, l] at h₃
 
 /-- Public left-inverse witness from the delooping packaged by May recognition. -/
 noncomputable def left_inv_path (x : X.carrier) :

@@ -254,21 +254,79 @@ structure HTSite where
 
 structure HTFlat (C D : HTCat.{u, v}) extends HTFun C D
 
-structure HTClassTopos (site : HTSite.{u, v}) where
+/-- A classifying topos of a site.  `IsTopos` says which categories count as
+topoi: the universal property is about topoi only, and it fails for arbitrary
+categories (`no_geom_from_empty`).  The inverse image of the classifying morphism
+restricts to the given functor. -/
+structure HTClassTopos (site : HTSite.{u, v}) (IsTopos : HTCat.{u, v} → Prop) where
   topos : HTCat.{u, v}
+  isTopos : IsTopos topos
   embed : HTFun site.cat topos
-  universal : (E : HTCat.{u, v}) → HTFlat site.cat E → HTGeom E topos
+  universal : (E : HTCat.{u, v}) → IsTopos E → HTFlat site.cat E → HTGeom E topos
+  restricts : (E : HTCat.{u, v}) → (hE : IsTopos E) → (F : HTFlat site.cat E) →
+    (A : site.cat.Obj) → Path ((universal E hE F).inverse.obj (embed.obj A)) (F.obj A)
+
+/-- The category with one object and one morphism. -/
+noncomputable def pointCat : HTCat.{u, v} where
+  Obj := PUnit
+  Hom := fun _ _ => PUnit
+  id := fun _ => ⟨⟩
+  comp := fun _ _ => ⟨⟩
+  assoc := fun _ _ _ => Path.refl _
+  id_left := fun _ => Path.refl _
+  id_right := fun _ => Path.refl _
+
+/-- The category without objects. -/
+noncomputable def emptyCat : HTCat.{u, v} where
+  Obj := PEmpty
+  Hom := fun _ _ => PUnit
+  id := fun _ => ⟨⟩
+  comp := fun _ _ => ⟨⟩
+  assoc := fun _ _ _ => Path.refl _
+  id_left := fun _ => Path.refl _
+  id_right := fun _ => Path.refl _
+
+/-- No geometric morphism goes from the empty category to a category with an
+object, since its inverse image would have to send that object somewhere. -/
+theorem no_geom_from_empty (T : HTCat.{u, v}) (t : T.Obj) :
+    ¬ Nonempty (HTGeom emptyCat.{u, v} T) :=
+  fun ⟨gm⟩ => PEmpty.elim (gm.inverse.obj t)
+
+/-- The empty category is therefore not among the topoi of a classifying topos
+unless the site is empty as well. -/
+theorem HTClassTopos.not_isTopos_empty {site : HTSite.{u, v}}
+    {IsTopos : HTCat.{u, v} → Prop} (ct : HTClassTopos site IsTopos)
+    (F : HTFlat site.cat emptyCat.{u, v}) (t : ct.topos.Obj) :
+    ¬ IsTopos emptyCat.{u, v} :=
+  fun h => no_geom_from_empty ct.topos t ⟨ct.universal _ h F⟩
+
+/-- The one-point site is classified by the one-point category among the
+categories equal to it. -/
+noncomputable def pointClassTopos (J : HTGTop pointCat.{u, v}) :
+    HTClassTopos ⟨pointCat.{u, v}, J⟩ (· = pointCat) where
+  topos := pointCat
+  isTopos := rfl
+  embed := ⟨fun _ => ⟨⟩, fun _ => ⟨⟩, fun _ => Path.refl _, fun _ _ => Path.refl _⟩
+  universal := fun E hE _ => by
+    subst hE
+    exact
+    { direct := ⟨fun _ => ⟨⟩, fun _ => ⟨⟩, fun _ => Path.refl _, fun _ _ => Path.refl _⟩
+      inverse := ⟨fun _ => ⟨⟩, fun _ => ⟨⟩, fun _ => Path.refl _, fun _ _ => Path.refl _⟩
+      adj := ⟨fun _ => ⟨⟩, fun _ => ⟨⟩, fun _ => Path.refl _, fun _ => Path.refl _⟩ }
+  restricts := fun _ hE F A => Path.ofEq (by subst hE; rfl)
 
 /-! ## Theorem 17: Embedding preserves identity -/
 
-noncomputable def classify_embed_id {site : HTSite.{u, v}} (ct : HTClassTopos site)
+noncomputable def classify_embed_id {site : HTSite.{u, v}}
+    {IsTopos : HTCat.{u, v} → Prop} (ct : HTClassTopos site IsTopos)
     (A : site.cat.Obj) :
     Path (ct.embed.map (site.cat.id A)) (ct.topos.id (ct.embed.obj A)) :=
   ct.embed.map_id A
 
 /-! ## Theorem 18: Embedding preserves composition -/
 
-noncomputable def classify_embed_comp {site : HTSite.{u, v}} (ct : HTClassTopos site)
+noncomputable def classify_embed_comp {site : HTSite.{u, v}}
+    {IsTopos : HTCat.{u, v} → Prop} (ct : HTClassTopos site IsTopos)
     {A B E : site.cat.Obj} (f : site.cat.Hom A B) (g : site.cat.Hom B E) :=
   ct.embed.map_comp f g
 

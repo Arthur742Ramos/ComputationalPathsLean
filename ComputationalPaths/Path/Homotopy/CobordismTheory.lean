@@ -47,27 +47,40 @@ universe u
 
 /-! ## Closed Manifolds -/
 
-/-- A closed manifold of dimension n. -/
+/-- A closed manifold of dimension n, recorded by its carrier and its Euler
+characteristic. -/
 structure ClosedManifold (n : Nat) where
   /-- Carrier type. -/
   carrier : Type u
+  /-- Euler characteristic. -/
+  euler : Int
 
 /-- The empty manifold in dimension n. -/
 noncomputable def emptyManifold (n : Nat) : ClosedManifold.{u} n where
   carrier := PEmpty
+  euler := 0
+
+/-- The point, a closed manifold of dimension zero. -/
+def pointManifold : ClosedManifold.{u} 0 where
+  carrier := PUnit
+  euler := 1
 
 /-- Disjoint union of closed manifolds. -/
 noncomputable def disjointUnion {n : Nat} (M N : ClosedManifold.{u} n) : ClosedManifold.{u} n where
   carrier := Sum M.carrier N.carrier
+  euler := M.euler + N.euler
 
 /-- Cartesian product of closed manifolds. -/
 noncomputable def productManifold {m n : Nat} (M : ClosedManifold.{u} m) (N : ClosedManifold.{u} n) :
     ClosedManifold.{u} (m + n) where
   carrier := Prod M.carrier N.carrier
+  euler := M.euler * N.euler
 
 /-! ## Cobordism Relation -/
 
-/-- A compact cobordism between closed n-manifolds M and N. -/
+/-- A compact cobordism between closed n-manifolds M and N.  The boundary of a
+compact manifold has even Euler characteristic, and this is the only condition on
+manifolds that the record keeps (`cobordismRelation_iff`). -/
 structure CompactCobordism {n : Nat} (M N : ClosedManifold.{u} n) where
   /-- The (n+1)-manifold with boundary. -/
   total : Type u
@@ -75,6 +88,10 @@ structure CompactCobordism {n : Nat} (M N : ClosedManifold.{u} n) where
   leftBdy : M.carrier → total
   /-- Right boundary component. -/
   rightBdy : N.carrier → total
+  /-- Half the Euler characteristic of the boundary. -/
+  halfEuler : Int
+  /-- The boundary has even Euler characteristic. -/
+  boundary_euler : Path (M.euler + N.euler) (2 * halfEuler)
 
 /-- The cobordism relation on closed n-manifolds. -/
 noncomputable def CobordismRelation {n : Nat} (M N : ClosedManifold.{u} n) : Prop :=
@@ -83,13 +100,16 @@ noncomputable def CobordismRelation {n : Nat} (M N : ClosedManifold.{u} n) : Pro
 /-- Cobordism is reflexive: M x [0,1] gives a cobordism M to M. -/
 theorem cobordism_reflexive {n : Nat} (M : ClosedManifold.{u} n) :
     CobordismRelation M M :=
-  ⟨{ total := M.carrier, leftBdy := id, rightBdy := id }⟩
+  ⟨{ total := M.carrier, leftBdy := id, rightBdy := id
+     halfEuler := M.euler, boundary_euler := Path.ofEq (Int.two_mul _).symm }⟩
 
 /-- Cobordism is symmetric: reverse the cobordism. -/
 theorem cobordism_symmetric {n : Nat} {M N : ClosedManifold.{u} n}
     (h : CobordismRelation M N) : CobordismRelation N M := by
   obtain ⟨W⟩ := h
-  exact ⟨{ total := W.total, leftBdy := W.rightBdy, rightBdy := W.leftBdy }⟩
+  exact ⟨{ total := W.total, leftBdy := W.rightBdy, rightBdy := W.leftBdy
+           halfEuler := W.halfEuler
+           boundary_euler := Path.trans (Path.ofEq (Int.add_comm _ _)) W.boundary_euler }⟩
 
 /-- Cobordism is transitive: glue cobordisms along shared boundary. -/
 theorem cobordism_transitive {n : Nat} {M N P : ClosedManifold.{u} n}
@@ -101,7 +121,41 @@ theorem cobordism_transitive {n : Nat} {M N P : ClosedManifold.{u} n}
     total := Sum W1.total W2.total
     leftBdy := fun x => Sum.inl (W1.leftBdy x)
     rightBdy := fun x => Sum.inr (W2.rightBdy x)
+    halfEuler := W1.halfEuler + W2.halfEuler - N.euler
+    boundary_euler := Path.ofEq (by
+      have h₁ := W1.boundary_euler.toEq
+      have h₂ := W2.boundary_euler.toEq
+      omega)
   }⟩
+
+/-- In this model two manifolds are cobordant exactly when their Euler
+characteristics have the same parity.  This is weaker than Thom's theorem, which
+uses all Stiefel-Whitney numbers. -/
+theorem cobordismRelation_iff {n : Nat} (M N : ClosedManifold.{u} n) :
+    CobordismRelation M N ↔ M.euler % 2 = N.euler % 2 := by
+  constructor
+  · rintro ⟨W⟩
+    have h := W.boundary_euler.toEq
+    omega
+  · intro h
+    exact ⟨{
+      total := Sum M.carrier N.carrier
+      leftBdy := Sum.inl
+      rightBdy := Sum.inr
+      halfEuler := (M.euler + N.euler) / 2
+      boundary_euler := Path.ofEq (by omega) }⟩
+
+/-- Two copies of a manifold bound, so every cobordism class has order at most two. -/
+theorem double_bounds {n : Nat} (M : ClosedManifold.{u} n) :
+    CobordismRelation (disjointUnion M M) (emptyManifold n) := by
+  rw [cobordismRelation_iff]
+  simp only [disjointUnion, emptyManifold]
+  omega
+
+/-- The point does not bound. -/
+theorem point_not_bounds : ¬ CobordismRelation pointManifold.{u} (emptyManifold 0) := by
+  rw [cobordismRelation_iff]
+  decide
 
 /-! ## Cobordism Groups and Ring -/
 
@@ -117,6 +171,14 @@ noncomputable def toCobordismClass {n : Nat} (M : ClosedManifold.{u} n) :
 /-- The zero element: the empty manifold. -/
 noncomputable def cobordismZero (n : Nat) : UnorientedCobordismGroup.{u} n :=
   toCobordismClass (emptyManifold n)
+
+/-- The class of the point is not zero. -/
+theorem point_class_ne_zero :
+    toCobordismClass pointManifold.{u} ≠ cobordismZero 0 := by
+  intro h
+  have h' := _root_.congrArg (Quot.lift (fun M : ClosedManifold.{u} 0 => M.euler % 2)
+    fun M N => (cobordismRelation_iff M N).mp) h
+  exact absurd h' (by decide)
 
 /-- The graded cobordism ring structure. -/
 structure CobordismRing where
@@ -153,7 +215,8 @@ structure OrientedClosedManifold (n : Nat) where
   /-- Its orientation. -/
   orientation : Orientation manifold
 
-/-- Oriented cobordism relation. -/
+/-- Oriented cobordism relation: a cobordism of the underlying manifolds.  The
+orientation signs are not compared. -/
 noncomputable def OrientedCobordismRelation {n : Nat}
     (M N : OrientedClosedManifold.{u} n) : Prop :=
   Nonempty (CompactCobordism M.manifold N.manifold)
@@ -230,13 +293,33 @@ structure StiefelWhitneyNumbers {n : Nat} (M : ClosedManifold.{u} n) where
   /-- Only partitions summing to n give nonzero values. -/
   support : ∀ l : List Nat, l.sum ≠ n → swNumbers l = ⟨0, by omega⟩
 
-/-- Two manifolds are cobordant iff they have the same SW numbers (Thom). -/
+/-- Cobordant manifolds have the same Stiefel-Whitney numbers (Thom).  The numbers
+are those of a fixed assignment `sw`; two arbitrary `StiefelWhitneyNumbers` records
+of one manifold need not agree. -/
 structure ThomSWTheorem (n : Nat) where
+  /-- The Stiefel-Whitney numbers of each manifold. -/
+  sw : ∀ M : ClosedManifold.{u} n, StiefelWhitneyNumbers M
   /-- If cobordant, same SW numbers. -/
   forward : ∀ (M N : ClosedManifold.{u} n),
     @CobordismRelation n M N →
-    ∀ (swM : StiefelWhitneyNumbers M) (swN : StiefelWhitneyNumbers N),
-    ∀ l : List Nat, swM.swNumbers l = swN.swNumbers l
+    ∀ l : List Nat, (sw M).swNumbers l = (sw N).swNumbers l
+
+/-- The top Stiefel-Whitney number is the Euler characteristic modulo two. -/
+def eulerSW {n : Nat} (M : ClosedManifold.{u} n) : StiefelWhitneyNumbers M where
+  swNumbers := fun l => if l = [n] ∧ M.euler % 2 = 1 then 1 else 0
+  support := fun l h => if_neg fun ⟨h₁, _⟩ => h (by simp [h₁])
+
+/-- The top number is a cobordism invariant. -/
+def eulerSWTheorem (n : Nat) : ThomSWTheorem.{u} n where
+  sw := eulerSW
+  forward := fun M N h l => by
+    simp only [eulerSW, (cobordismRelation_iff M N).mp h]
+
+/-- The top number tells the point from the empty manifold. -/
+theorem eulerSW_point :
+    (eulerSW pointManifold.{u}).swNumbers [0] = 1 ∧
+      (eulerSW (emptyManifold.{u} 0)).swNumbers [0] = 0 := by
+  constructor <;> simp [eulerSW, pointManifold, emptyManifold]
 
 /-! ## Cobordism Spectrum Structure -/
 
