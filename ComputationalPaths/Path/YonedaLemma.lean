@@ -99,7 +99,10 @@ noncomputable def yoneda {A : Type u} (F : PathFunctor (A := A)) (a : A) :
     intro b
     funext q
     have h := η.naturality (p := q) (x := Path.refl a)
-    simpa [representable, Path.trans_refl_left] using h
+    have hq : (representable A a).map q (Path.refl a) = q :=
+      Path.trans_refl_left q
+    rw [hq] at h
+    exact h
   right_inv := by
     intro x
     exact (F.map_id a x).toEq
@@ -150,6 +153,7 @@ theorem yonedaEmbeddingMap_refl (A : Type u) (a : A) :
       (yonedaEmbeddingMap (Path.refl a)).app b q = q := by
   intro b q
   simp [yonedaEmbeddingMap, yoneda, representable]
+  rfl
 
 /-- PathFunctor identity law: map of refl acts as the identity up to a path. -/
 noncomputable def pathFunctor_map_id_path {A : Type u} (F : PathFunctor (A := A)) (a : A) (x : F.obj a) :

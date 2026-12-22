@@ -340,7 +340,7 @@ noncomputable def meet_reassoc_comm_path (a b c : LatElem) :
       YourPath.congMeetR x (meet_comm_Y y z)
   have p3 : YourPath (.meet x (.meet z y)) (.meet (.meet x z) y) :=
       .symm (meet_assoc_Y x z y)
-  simpa [YourObj.eval] using toPath (.trans p1 (.trans p2 p3))
+  exact toPath (.trans p1 (.trans p2 p3))
 
 /-- Dual example: reassociate and commute inside a 3-fold join. -/
 noncomputable def join_reassoc_comm_path (a b c : LatElem) :
@@ -353,7 +353,7 @@ noncomputable def join_reassoc_comm_path (a b c : LatElem) :
       YourPath.congJoinR x (join_comm_Y y z)
   have p3 : YourPath (.join x (.join z y)) (.join (.join x z) y) :=
       .symm (join_assoc_Y x z y)
-  simpa [YourObj.eval] using toPath (.trans p1 (.trans p2 p3))
+  exact toPath (.trans p1 (.trans p2 p3))
 
 /-- Absorption + symmetry yields: `a = a ∧ (a ∨ b)` as a path. -/
 noncomputable def absorption_meet_join_symm_path (a b : LatElem) :

@@ -83,6 +83,7 @@ noncomputable instance : CoeFun (PathAlgebraHom A B) (fun _ => A → B) :=
     {a b : A} (p : Path a b) :
     (comp f g).map p = g.map (f.map p) := by
   simp [PathAlgebraHom.map]
+  rfl
 
 /-- The identity homomorphism acts trivially on paths. -/
 @[simp] theorem id_map {a b : A} (p : Path a b) :

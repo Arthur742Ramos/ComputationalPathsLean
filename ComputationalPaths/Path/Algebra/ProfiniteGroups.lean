@@ -82,7 +82,7 @@ structure CompatibleElement (S : InverseSystem) where
   compat : ∀ n, Path (S.transition n (val (n + 1))) (val n)
 
 /-- Profinite group as the inverse limit. -/
-structure ProfiniteGroup extends InverseSystem where
+structure ProfiniteGroup.{u_1} extends InverseSystem.{u_1} where
   /-- The inverse limit carrier. -/
   limit : Type u
   /-- Projection to each level. -/
@@ -116,7 +116,7 @@ noncomputable def ProfiniteGroup.lim_one_mul_path (G : ProfiniteGroup) (x : G.li
 /-! ## Pro-p Groups -/
 
 /-- A pro-p group: a profinite group whose finite quotients are p-groups. -/
-structure ProPGroup extends ProfiniteGroup where
+structure ProPGroup.{u_1, u_2} extends ProfiniteGroup.{u_1, u_2} where
   /-- The prime p. -/
   p : Nat
   /-- p is at least 2. -/
@@ -191,9 +191,9 @@ noncomputable def sylow_exists (G : ProfiniteGroup) (p : Nat) (hp : p ≥ 2) : S
 /-! ## Profinite Completion -/
 
 /-- Profinite completion of a discrete group. -/
-structure ProfiniteCompletion (G : Type u) where
+structure ProfiniteCompletion.{u_1, u_2} (G : Type u) where
   /-- The resulting profinite group. -/
-  completion : ProfiniteGroup
+  completion : ProfiniteGroup.{u_1, u_2}
   /-- The canonical map from G to the inverse limit. -/
   canonical : G → completion.limit
   /-- The canonical map preserves multiplication. -/

@@ -44,9 +44,9 @@ universe u
 
 /-- Data for the homotopy-coherent nerve (simplicial nerve) of a
     simplicially enriched category. -/
-structure SimplicialNerve where
+structure SimplicialNerve.{u_1} where
   /-- Underlying simplicial set. -/
-  sset : SSetData
+  sset : SSetData.{u_1}
   /-- The nerve satisfies the inner Kan condition. -/
   innerKan : InnerKanProperty sset
   /-- Dimension bound: n-simplices capture n-fold composable chains. -/
@@ -72,9 +72,9 @@ noncomputable def simplicialNerve_is_quasiCat_path (N : SimplicialNerve) :
 /-! ## Joyal Model Structure -/
 
 /-- Data packaging the Joyal model structure on simplicial sets. -/
-structure JoyalModelStr where
+structure JoyalModelStr.{u_1} where
   /-- Cofibrations are monomorphisms of simplicial sets. -/
-  isCofibration : SSetMap S T → Prop
+  isCofibration : SSetMap.{u_1, u_1} S T → Prop
   /-- Fibrations are quasi-categorical (inner) fibrations. -/
   isFibration : SSetMap S T → Prop
   /-- Weak equivalences are categorical equivalences. -/
@@ -93,8 +93,8 @@ structure JoyalCofibration (f : SSetMap S T) where
   mono : ∀ (n : Nat) (x y : S.obj n), f.map n x = f.map n y → x = y
 
 /-- A fibrant object in the Joyal model structure is a quasi-category. -/
-structure JoyalFibrantObject where
-  sset : SSetData
+structure JoyalFibrantObject.{u_1} where
+  sset : SSetData.{u_1}
   fibrant : InnerKanProperty sset
 
 theorem joyal_fibrant_is_quasiCat (X : JoyalFibrantObject) :
@@ -242,9 +242,9 @@ noncomputable def adjunction_hom_natural_refl_path (A : InftyCatAdjunctionHom C 
 /-! ## Limits and Colimits in ∞-Categories -/
 
 /-- A diagram in an ∞-category, modeled as a functor from an index category. -/
-structure InftyCatDiagram (C : QuasiCategory) where
+structure InftyCatDiagram.{u_1, u_2} (C : QuasiCategory.{u_1}) where
   /-- Index quasi-category. -/
-  index : QuasiCategory
+  index : QuasiCategory.{u_2}
   /-- Diagram functor. -/
   functor : InftyCatFunctor index C
 
@@ -290,9 +290,9 @@ theorem colimit_nadir_unique (C : QuasiCategory) (D : InftyCatDiagram C)
 /-! ## Yoneda Embedding -/
 
 /-- Data for the Yoneda embedding of an ∞-category into presheaves. -/
-structure InftyCatYoneda (C : QuasiCategory) where
+structure InftyCatYoneda.{u_1, u_2} (C : QuasiCategory.{u_1}) where
   /-- The presheaf ∞-category (as a quasi-category). -/
-  presheaf : QuasiCategory
+  presheaf : QuasiCategory.{u_2}
   /-- The Yoneda functor. -/
   yoneda : InftyCatFunctor C presheaf
   /-- Yoneda is fully faithful at 0-simplices. -/
@@ -338,21 +338,21 @@ noncomputable def equivalence_refl_path (C : QuasiCategory) (n : Nat) (x : C.sse
 /-! ## Presentable ∞-Categories -/
 
 /-- A presentable ∞-category: an accessible localization of a presheaf category. -/
-structure PresentableInftyCat where
+structure PresentableInftyCat.{u_1, u_2} where
   /-- The underlying quasi-category. -/
-  cat : QuasiCategory
+  cat : QuasiCategory.{u_1}
   /-- Accessibility cardinal. -/
   kappa : Nat
   /-- Has all small colimits (witnessed structurally). -/
-  hasColimits : ∀ (D : InftyCatDiagram cat), ∃ (_L : InftyCatColimit cat D), True
+  hasColimits : ∀ (D : InftyCatDiagram.{_, u_2} cat), ∃ (_L : InftyCatColimit cat D), True
   /-- Is generated under colimits by a small set. -/
   generators : cat.sset.obj 0 → Prop
 
 /-- The adjoint functor theorem for presentable ∞-categories:
     a functor that preserves colimits has a right adjoint. -/
-structure AdjointFunctorThm (C D : PresentableInftyCat) where
+structure AdjointFunctorThm.{u_1, u_2, u_3, u_4, u_5} (C : PresentableInftyCat.{u_1, u_2}) (D : PresentableInftyCat.{u_3, u_4}) where
   functor : InftyCatFunctor C.cat D.cat
-  preservesColimits : ∀ (Diag : InftyCatDiagram C.cat)
+  preservesColimits : ∀ (Diag : InftyCatDiagram.{_, u_5} C.cat)
     (_L : InftyCatColimit C.cat Diag), True
   /-- The right adjoint exists. -/
   rightAdjoint : InftyCatFunctor D.cat C.cat
@@ -373,11 +373,11 @@ noncomputable def adjoint_functor_unit_path (C D : PresentableInftyCat)
 /-! ## Localization of ∞-Categories -/
 
 /-- Localization of an ∞-category at a class of morphisms. -/
-structure InftyCatLocalization (C : QuasiCategory) where
+structure InftyCatLocalization.{u_1, u_2} (C : QuasiCategory.{u_1}) where
   /-- The class of morphisms to be inverted. -/
   W : C.mor → Prop
   /-- The localized category. -/
-  localized : QuasiCategory
+  localized : QuasiCategory.{u_2}
   /-- The localization functor. -/
   locFunctor : InftyCatFunctor C localized
   /-- Morphisms in W become equivalences. -/

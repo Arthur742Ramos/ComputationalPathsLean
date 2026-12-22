@@ -18,8 +18,8 @@ universe u v w
 
 /-- A category enriched over groupoids: a weak bicategory whose 2-cells are
 invertible and satisfy the interchange law. -/
-structure GroupoidEnrichedCategory (Obj : Type u)
-    extends WeakBicategory (Obj := Obj) where
+structure GroupoidEnrichedCategory.{u_1, u_2} (Obj : Type u)
+    extends WeakBicategory.{_, u_1, u_2} (Obj := Obj) where
   /-- Inversion of 2-cells in each hom-groupoid. -/
   inv₂ :
     ∀ {a b : Obj} {f g : Hom a b}, TwoCell f g → TwoCell g f

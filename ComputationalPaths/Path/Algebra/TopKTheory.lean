@@ -99,7 +99,7 @@ noncomputable def ContMap.comp_id_path {X Y : TopSpace} (f : ContMap X Y) :
   Path.stepChain (comp_id f)
 
 /-- A pointed topological space. -/
-structure PTopSpace extends TopSpace where
+structure PTopSpace.{u_1} extends TopSpace.{u_1} where
   /-- Basepoint. -/
   pt : carrier
 
@@ -116,11 +116,11 @@ noncomputable def PContMap.map_pt_path {X Y : PTopSpace} (f : PContMap X Y) :
 /-! ## Vector Bundles -/
 
 /-- A complex vector bundle over a topological space. -/
-structure VBundleData where
+structure VBundleData.{u_1, u_2} where
   /-- Base space. -/
-  base : TopSpace
+  base : TopSpace.{u_1}
   /-- Total space. -/
-  total : TopSpace
+  total : TopSpace.{u_2}
   /-- Fiber dimension. -/
   rank : Nat
   /-- Projection map. -/
@@ -129,11 +129,11 @@ structure VBundleData where
   trivCover : ∃ (_ : base.carrier → Prop), True
 
 /-- A virtual bundle: formal difference [E] - [F]. -/
-structure VirtualBundle where
+structure VirtualBundle.{u_1, u_2, u_3} where
   /-- Positive part. -/
-  pos : VBundleData
+  pos : VBundleData.{u_1, u_2}
   /-- Negative part. -/
-  neg : VBundleData
+  neg : VBundleData.{_, u_3}
   /-- Same base. -/
   same_base : pos.base = neg.base
 
@@ -143,15 +143,15 @@ noncomputable def VirtualBundle.same_base_path (V : VirtualBundle) :
   Path.stepChain V.same_base
 
 /-- Direct sum of vector bundles (over the same base). -/
-structure VBundleSum where
+structure VBundleSum.{u_1, u_2, u_3, u_4} where
   /-- First bundle. -/
-  fst : VBundleData
+  fst : VBundleData.{u_1, u_2}
   /-- Second bundle. -/
-  snd : VBundleData
+  snd : VBundleData.{_, u_3}
   /-- Same base space. -/
   same_base : fst.base = snd.base
   /-- Sum bundle. -/
-  sum : VBundleData
+  sum : VBundleData.{_, u_4}
   /-- Sum has correct rank. -/
   sum_rank : sum.rank = fst.rank + snd.rank
   /-- Sum has same base. -/
@@ -168,15 +168,15 @@ noncomputable def VBundleSum.sum_base_path (S : VBundleSum) :
   Path.stepChain S.sum_base
 
 /-- Tensor product of vector bundles. -/
-structure VBundleTensor where
+structure VBundleTensor.{u_1, u_2, u_3, u_4} where
   /-- First bundle. -/
-  fst : VBundleData
+  fst : VBundleData.{u_1, u_2}
   /-- Second bundle. -/
-  snd : VBundleData
+  snd : VBundleData.{_, u_3}
   /-- Same base space. -/
   same_base : fst.base = snd.base
   /-- Tensor bundle. -/
-  tensor : VBundleData
+  tensor : VBundleData.{_, u_4}
   /-- Tensor has correct rank. -/
   tensor_rank : tensor.rank = fst.rank * snd.rank
   /-- Tensor has same base. -/
@@ -219,9 +219,9 @@ noncomputable def trivBundle_rank (X : TopSpace) (n : Nat) :
 /-! ## KU Spectrum (Complex K-Theory) -/
 
 /-- The KU spectrum: Eₙ = BU for even n, U for odd n. -/
-structure KUSpectrum where
+structure KUSpectrum.{u_1} where
   /-- Level spaces (as pointed topological spaces). -/
-  level : Nat → PTopSpace
+  level : Nat → PTopSpace.{u_1}
   /-- Bonding maps: ΣEₙ → Eₙ₊₁. -/
   bond : (n : Nat) → PContMap (level n) (level (n + 1))
   /-- Bott periodicity: Eₙ ≃ Eₙ₊₂. -/
@@ -249,9 +249,9 @@ structure BottElement (KU : KUSpectrum) where
 /-! ## KO Spectrum (Real K-Theory) -/
 
 /-- The KO spectrum with 8-periodicity. -/
-structure KOSpectrum where
+structure KOSpectrum.{u_1} where
   /-- Level spaces. -/
-  level : Nat → PTopSpace
+  level : Nat → PTopSpace.{u_1}
   /-- Bonding maps. -/
   bond : (n : Nat) → PContMap (level n) (level (n + 1))
   /-- 8-periodicity. -/
@@ -296,9 +296,9 @@ noncomputable def Complexification.bond_path {KO : KOSpectrum} {KU : KUSpectrum}
 /-! ## Bott Periodicity as Path -/
 
 /-- Bott periodicity: a full Path equivalence for KU. -/
-structure BottPeriodPath where
+structure BottPeriodPath.{u_1} where
   /-- The KU spectrum. -/
-  ku : KUSpectrum
+  ku : KUSpectrum.{u_1}
   /-- The Bott map: BU → Ω²BU. -/
   bottMap : (level0Pt : (ku.level 0).carrier) →
     (ku.level 2).carrier
@@ -334,9 +334,9 @@ noncomputable def BottPeriodPath.periodicity_chain (B : BottPeriodPath)
 /-! ## Adams Operations -/
 
 /-- Adams operations on K-theory. -/
-structure AdamsOp where
+structure AdamsOp.{u_1} where
   /-- Base space. -/
-  base : TopSpace
+  base : TopSpace.{u_1}
   /-- K-group type (simplified). -/
   ktype : Type u
   /-- Zero element. -/
@@ -381,11 +381,11 @@ noncomputable def AdamsOp.psi_one_chain (A : AdamsOp) (x : A.ktype) :
 /-! ## Thom Isomorphism -/
 
 /-- Thom isomorphism data for K-theory. -/
-structure ThomIsoData where
+structure ThomIsoData.{u_1, u_2} where
   /-- Base space. -/
-  base : TopSpace
+  base : TopSpace.{u_1}
   /-- The vector bundle. -/
-  bundle : VBundleData
+  bundle : VBundleData.{_, u_2}
   /-- Bundle is over base. -/
   bundle_base : bundle.base = base
   /-- K-theory of base. -/
@@ -456,9 +456,9 @@ structure AHSSPage where
       y = y
 
 /-- AHSS convergence data for K-theory. -/
-structure AHSSConvergence where
+structure AHSSConvergence.{u_1} where
   /-- First page (E₂). -/
-  e2 : AHSSPage
+  e2 : AHSSPage.{u_1}
   /-- The target K-group type. -/
   target : Type u
   /-- Page 2 is the starting page. -/

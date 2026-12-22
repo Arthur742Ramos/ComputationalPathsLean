@@ -18,8 +18,8 @@ noncomputable def idHom (C : Category) (A : C.Obj) : C.Hom A A := C.id A
 noncomputable def composeHom (C : Category) {A B D : C.Obj} (f : C.Hom A B) (g : C.Hom B D) : C.Hom A D :=
   C.comp f g
 
-structure Topos where
-  cat : Category
+structure Topos.{u_1, u_2} where
+  cat : Category.{u_1, u_2}
   terminal : cat.Obj
   omega : cat.Obj
   truth : cat.Hom terminal omega
@@ -62,9 +62,9 @@ structure GeometricTheory where
 noncomputable def geometricSorts (G : GeometricTheory) : Type u := G.sort
 noncomputable def geometricAxiomSet (G : GeometricTheory) : Type u := G.axiomSet
 
-structure ClassifyingTopos where
-  base : Topos
-  theory : GeometricTheory
+structure ClassifyingTopos.{u_1, u_2, u_3} where
+  base : Topos.{u_1, u_2}
+  theory : GeometricTheory.{u_3}
 
 noncomputable def classifyingObject (C : ClassifyingTopos) : Topos := C.base
 noncomputable def classifyingTheory (C : ClassifyingTopos) : GeometricTheory := C.theory

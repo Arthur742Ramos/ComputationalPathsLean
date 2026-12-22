@@ -140,6 +140,7 @@ theorem joinMap_comp {X₁ X₂ X₃ Y₁ Y₂ Y₃ : Type u}
   intro s
   cases s <;> rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Path-level compatibility of `joinMap` composition on glue generators. -/
 noncomputable def joinMap_comp_rweq {X₁ X₂ X₃ Y₁ Y₂ Y₃ : Type u}
     (f₁ : X₁ → X₂) (g₁ : Y₁ → Y₂)
@@ -218,6 +219,7 @@ theorem joinSymmMap_nat {X₁ X₂ Y₁ Y₂ : Type u}
   intro s
   cases s <;> rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Path-level naturality of symmetry on glue generators. -/
 noncomputable def joinSymmMap_nat_rweq {X₁ X₂ Y₁ Y₂ : Type u}
     (f : X₁ → X₂) (g : Y₁ → Y₂) (x : X₁) (y : Y₁) :

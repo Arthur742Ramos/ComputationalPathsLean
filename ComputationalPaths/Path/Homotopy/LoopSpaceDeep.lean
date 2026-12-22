@@ -184,6 +184,7 @@ theorem loopMap_one {A B : Type u} (f : A → B) (a : A) :
 theorem loopMap_one_eq {A B : Type u} (f : A → B) (a : A) :
     loopMap f (loopOne a) = Path.refl (f a) := by
   simp [loopMap, loopOne]
+  rfl
 
 /-- Loop map respects multiplication. -/
 theorem loopMap_mul {A B : Type u} (f : A → B)
@@ -195,6 +196,7 @@ theorem loopMap_mul_eq {A B : Type u} (f : A → B)
     {a : A} (ℓ₁ ℓ₂ : LoopSpace A a) :
     loopMap f (loopMul ℓ₁ ℓ₂) = Path.trans (loopMap f ℓ₁) (loopMap f ℓ₂) := by
   simp [loopMap, loopMul]
+  rfl
 
 /-- Loop map respects inverse. -/
 theorem loopMap_inv {A B : Type u} (f : A → B)

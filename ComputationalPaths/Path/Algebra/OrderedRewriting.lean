@@ -66,8 +66,8 @@ structure SortHierarchy where
   subsort_trans : ∀ s₁ s₂ s₃, subsort s₁ s₂ → subsort s₂ s₃ → subsort s₁ s₃
 
 /-- Order-sorted rw: each step preserves sort. -/
-structure OrderSortedRw (A : Type u) extends OrderedRwSys A where
-  hierarchy : SortHierarchy
+structure OrderSortedRw.{u_1} (A : Type u) extends OrderedRwSys A where
+  hierarchy : SortHierarchy.{u_1}
   sortOf : A → hierarchy.Carrier
   sort_pres : ∀ a b, rw a b → hierarchy.subsort (sortOf b) (sortOf a)
 

@@ -154,7 +154,7 @@ private theorem decode_nil_eq_decode_left_zero :
           (A := A) (B := B) (C := C) (f := f) (g := g) c₀
           (leftIdentity (A := A) (C := C) (f := f) c₀) =
         Quot.mk _ (Path.refl (Pushout.inl (f c₀))) := by
-    simpa [leftIdentity] using
+    exact
       (pushoutPiOneInl_zero
         (A := A) (B := B) (C := C) (f := f) (g := g) c₀)
   rw [hz]
@@ -212,7 +212,7 @@ theorem hasPushoutSVKDecodeAmalgBijective_impossible
           (A := A) (B := B) (C := C) (f := f) (g := g) c₀ nilClass =
         pushoutDecodeAmalg
           (A := A) (B := B) (C := C) (f := f) (g := g) c₀ zeroClass := by
-    simpa [nilClass, zeroClass, pushoutDecodeAmalg] using
+    exact
       decode_nil_eq_decode_left_zero
         (A := A) (B := B) (C := C) (f := f) (g := g) c₀
   have heq := h.bijective.1 hdecode
@@ -248,7 +248,7 @@ theorem hasWedgeSVKEncodeDecode_impossible
         pushoutDecode
           (A := A) (B := B) (C := PUnit')
           (f := fun _ => a₀) (g := fun _ => b₀) PUnit'.unit zeroWord := by
-    simpa [nilWord, zeroWord, wedgeLeftIdentity] using
+    exact
       (decode_nil_eq_decode_left_zero
         (A := A) (B := B) (C := PUnit')
         (f := fun _ => a₀) (g := fun _ => b₀) PUnit'.unit)

@@ -117,8 +117,8 @@ noncomputable def add_assoc4_left (G : AbGroup) (a b c d : G.carrier) :
 /-! ## Cochain Complex -/
 
 /-- A cochain complex: graded abelian groups with coboundary δ. -/
-structure CochainComplex where
-  group : Nat → AbGroup
+structure CochainComplex.{u_1} where
+  group : Nat → AbGroup.{u_1}
   delta : (n : Nat) → (group n).carrier → (group (n + 1)).carrier
   delta_zero : ∀ n, Path (delta n (group n).zero) (group (n + 1)).zero
   delta_add : ∀ n a b, Path (delta n ((group n).add a b))
@@ -374,10 +374,10 @@ noncomputable def cohomologyClassNeg_add (C : CochainComplex) (n : Nat) (a : Coh
 /-! ## Short Exact Sequences -/
 
 /-- A short exact sequence of cochain complexes (graded maps). -/
-structure ShortExactSeq where
-  A : CochainComplex
-  B : CochainComplex
-  C' : CochainComplex
+structure ShortExactSeq.{u_1, u_2, u_3} where
+  A : CochainComplex.{u_1}
+  B : CochainComplex.{u_2}
+  C' : CochainComplex.{u_3}
   inject : (n : Nat) → (A.group n).carrier → (B.group n).carrier
   project : (n : Nat) → (B.group n).carrier → (C'.group n).carrier
   inject_zero : ∀ n, Path (inject n (A.group n).zero) (B.group n).zero

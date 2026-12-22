@@ -56,7 +56,7 @@ noncomputable def monodromy (C : CoveringSpace.Covering A) (a : A) :
 /-- Monodromy of the identity loop is the identity on the fiber. -/
 @[simp] theorem monodromy_id {C : CoveringSpace.Covering A} {a : A} (x : C.fiber a) :
     monodromy (A := A) C a (PiOne.id (A := A) (a := a)) x = x := by
-  simpa [monodromy, PiOne.id] using
+  exact
     (CoveringSpace.fiberAction_id (P := C.fiber) (a := a) (x := x))
 
 /-- Monodromy respects multiplication in etale pi1. -/

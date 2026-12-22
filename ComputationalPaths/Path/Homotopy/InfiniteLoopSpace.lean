@@ -53,9 +53,9 @@ noncomputable def iteratedLoop_pt (n : Nat) (X : Pointed) :
 /-! ## Infinite loop spaces -/
 
 /-- An infinite loop space: a pointed type with compatible deloopings at every level. -/
-structure InfLoopSpace where
+structure InfLoopSpace.{u_1} where
   /-- The underlying pointed type. -/
-  space : Pointed
+  space : Pointed.{u_1}
   /-- The n-th delooping B^n(space). -/
   delooping : Nat → Pointed
   /-- Level 0 is the space itself. -/
@@ -76,9 +76,9 @@ noncomputable def trivialInfLoop : InfLoopSpace where
 /-! ## Spectrum objects -/
 
 /-- A spectrum object with adjoint structure maps using Path. -/
-structure SpectrumObject where
+structure SpectrumObject.{u_1} where
   /-- The levelwise pointed types. -/
-  level : Nat → Pointed
+  level : Nat → Pointed.{u_1}
   /-- Adjoint structure maps: level n → Ω(level (n+1)). -/
   adjointMap : (n : Nat) →
     PointedMap (level n) (loopPointed (level (n + 1)))
@@ -106,9 +106,9 @@ noncomputable def constantSpectrumObject (X : Pointed) : SpectrumObject where
 /-- A connective cover of a spectrum: a spectrum E' with a map to E
     such that π_n(E') = 0 for n < 0 (modeled as the spectrum itself
     for non-negative levels). -/
-structure ConnectiveCover (E : SpectrumObject) where
+structure ConnectiveCover.{u_1, u_2} (E : SpectrumObject.{u_1}) where
   /-- The connective spectrum. -/
-  cover : SpectrumObject
+  cover : SpectrumObject.{u_2}
   /-- Map from the cover to the original spectrum. -/
   map : (n : Nat) → PointedMap (cover.level n) (E.level n)
 
@@ -121,17 +121,17 @@ noncomputable def ConnectiveCover.trivial (E : SpectrumObject) : ConnectiveCover
 
 /-- Input data for an infinite loop space machine:
     a sequence of pointed types with structure. -/
-structure MachineInput where
+structure MachineInput.{u_1} where
   /-- Input pointed types at each level. -/
-  input : Nat → Pointed
+  input : Nat → Pointed.{u_1}
   /-- Compatibility maps between levels. -/
   compat : (n : Nat) → PointedMap (input n) (input (n + 1))
 
 /-- An infinite loop space machine: a functor from structured input
     to spectra. -/
-structure InfLoopMachine where
+structure InfLoopMachine.{u_1, u_2} where
   /-- Apply the machine to input data. -/
-  apply : MachineInput → SpectrumObject
+  apply : MachineInput.{u_1} → SpectrumObject.{u_2}
   /-- The machine preserves the zeroth level up to a pointed map. -/
   level_zero_map : (inp : MachineInput) →
     PointedMap (inp.input 0) ((apply inp).level 0)

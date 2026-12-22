@@ -214,6 +214,7 @@ noncomputable def SimplicialMap.comp {X Y Z : Nat → Type u}
 
 /-! ## 11. Symm of comp face naturality (deep) -/
 
+set_option backward.isDefEq.respectTransparency false in
 theorem comp_face_symm {X Y Z : Nat → Type u}
     {S : SimplicialObj X} {T : SimplicialObj Y} {U : SimplicialObj Z}
     (φ : SimplicialMap S T) (ψ : SimplicialMap T U)

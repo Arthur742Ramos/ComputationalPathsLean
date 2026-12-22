@@ -16,7 +16,7 @@ universe u
 
 /-- A semistrict Gray-category: a `TwoCategory` equipped with an explicit
 computational-path 3-cell for interchange coherence. -/
-structure GrayCategory (Obj : Type u) extends TwoCategory (Obj := Obj) where
+structure GrayCategory.{u_1, u_2} (Obj : Type u) extends TwoCategory.{_, u_1, u_2} (Obj := Obj) where
   interchange_path :
     ∀ {a b c : Obj} {f₀ f₁ f₂ : Hom a b} {g₀ g₁ g₂ : Hom b c}
       (η₁ : TwoCell f₀ f₁) (η₂ : TwoCell f₁ f₂)

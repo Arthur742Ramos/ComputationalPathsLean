@@ -63,7 +63,7 @@ noncomputable def GradedSpace.add_neg_path (V : GradedSpace) (n : Int) (x : V.ob
 /-! ## Graded Lie algebras -/
 
 /-- A graded Lie algebra: a graded space with a Lie bracket. -/
-structure GradedLieAlgebra extends GradedSpace where
+structure GradedLieAlgebra.{u_1} extends GradedSpace.{u_1} where
   /-- The Lie bracket [−, −] mapping degree (m, n) to degree (m + n). -/
   bracket : ∀ m n, obj m → obj n → obj (m + n)
   /-- Bracket with zero on the left. -/

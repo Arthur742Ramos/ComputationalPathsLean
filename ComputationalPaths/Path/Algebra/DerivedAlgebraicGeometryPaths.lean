@@ -261,9 +261,9 @@ structure TangentLieAlgebra where
   carrier : Type u
   bracket : carrier → carrier → carrier
 
-structure LurieEquivalence where
-  fmpToLie : Type u → TangentLieAlgebra
-  lieToFmp : TangentLieAlgebra → Type u
+structure LurieEquivalence.{u_1, u_2} where
+  fmpToLie : Type u → TangentLieAlgebra.{u_1}
+  lieToFmp : TangentLieAlgebra.{u_2} → Type u
 
 /-! ## Derived Intersection Theory -/
 

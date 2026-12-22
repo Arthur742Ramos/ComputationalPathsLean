@@ -378,11 +378,11 @@ end StructurePresheafData
 /-! ## Adic Space -/
 
 /-- An adic space: a locally ringed space locally isomorphic to Spa(R, R+). -/
-structure AdicSpaceData (R : Type u) where
+structure AdicSpaceData.{u_1} (R : Type u) where
   /-- The underlying Huber pair. -/
   huberPair : HuberPairData R
   /-- The adic spectrum. -/
-  spa : SpaData R huberPair
+  spa : SpaData.{_, u_1} R huberPair
   /-- The structure presheaf. -/
   presheaf : StructurePresheafData R huberPair
 

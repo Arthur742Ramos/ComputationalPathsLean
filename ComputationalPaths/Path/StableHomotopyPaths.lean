@@ -62,8 +62,8 @@ end PtMap
 
 /-- A computational-paths spectrum: a sequence of pointed types with structure maps
 whose basepoint preservation is witnessed by `Path`. -/
-structure CPathSpectrum where
-  level : Nat → Pt
+structure CPathSpectrum.{u_1} where
+  level : Nat → Pt.{u_1}
   structureMap : (n : Nat) → PtMap (level n) (level (n + 1))
 
 /-- Constant spectrum: all levels are the same type. -/
@@ -179,8 +179,8 @@ noncomputable def StableHomotopyGroup.mul {E : CPathSpectrum}
 /-! ## Smash product of spectra -/
 
 /-- Data for the smash product of two spectra. -/
-structure SmashSpectrum (E F : CPathSpectrum) where
-  result : CPathSpectrum
+structure SmashSpectrum.{u_1, u_2, u_3} (E : CPathSpectrum.{u_1}) (F : CPathSpectrum.{u_2}) where
+  result : CPathSpectrum.{u_3}
   inclusionL : SpectrumMap E result
   inclusionR : SpectrumMap F result
 
@@ -197,8 +197,8 @@ noncomputable def smashWithConst (E : CPathSpectrum) (X : Pt) :
 
 /-- Cofiber data for a spectrum map: records the cofiber spectrum and
 connecting maps with exactness witnessed by Path. -/
-structure CofiberData {E F : CPathSpectrum} (f : SpectrumMap E F) where
-  cofiber : CPathSpectrum
+structure CofiberData.{u_1, u_2, u_3} {E : CPathSpectrum.{u_1}} {F : CPathSpectrum.{u_2}} (f : SpectrumMap E F) where
+  cofiber : CPathSpectrum.{u_3}
   inclusion : SpectrumMap F cofiber
   connecting : SpectrumMap cofiber (shiftSpectrum E)
   exactness : (n : Nat) →
@@ -207,10 +207,10 @@ structure CofiberData {E F : CPathSpectrum} (f : SpectrumMap E F) where
       (cofiber.level n).pt
 
 /-- An exact triangle is a triple of spectrum maps with cofiber data. -/
-structure ExactTriangle where
-  E : CPathSpectrum
-  F : CPathSpectrum
-  G : CPathSpectrum
+structure ExactTriangle.{u_1, u_2, u_3} where
+  E : CPathSpectrum.{u_1}
+  F : CPathSpectrum.{u_2}
+  G : CPathSpectrum.{u_3}
   f : SpectrumMap E F
   g : SpectrumMap F G
   h : SpectrumMap G (shiftSpectrum E)
@@ -223,8 +223,8 @@ structure ExactTriangle where
 /-! ## Adams filtration -/
 
 /-- A filtration on a spectrum: a decreasing sequence of subspectra. -/
-structure AdamsFiltration (E : CPathSpectrum) where
-  filLevel : Nat → CPathSpectrum
+structure AdamsFiltration.{u_1, u_2} (E : CPathSpectrum.{u_1}) where
+  filLevel : Nat → CPathSpectrum.{u_2}
   inclusion : (s : Nat) → SpectrumMap (filLevel (s + 1)) (filLevel s)
   base : SpectrumMap (filLevel 0) E
   baseAtPt : (n : Nat) →

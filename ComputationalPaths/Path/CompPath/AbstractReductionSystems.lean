@@ -370,10 +370,10 @@ noncomputable def transport_via_toPath_rweq {a b : A} {D : A → Type u} (h : a 
         (b := h ▸ x)
         (by
           subst h
-          simpa using (Path.transport_refl (A := A) (D := D) (a := a) x)))
+          exact (Path.transport_refl (A := A) (D := D) (a := a) x)))
       (Path.refl (h ▸ x)) := by
   subst h
-  simpa [toPath] using
+  exact
     (rweq_of_step (Step.transport_refl_beta (A := A) (B := D) (a := a) x))
 
 /-- Transport along a toPath is the same as Eq-substitution. -/

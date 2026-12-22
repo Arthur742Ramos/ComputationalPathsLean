@@ -116,9 +116,9 @@ noncomputable def zTwoStep_cancel (x y z : Int) :
 /-! ## Mapping spaces -/
 
 /-- Mapping spaces valued in simplicial sets, each with a Kan filler property. -/
-structure MappingSpaceData (A : Type u) where
+structure MappingSpaceData.{u_1} (A : Type u) where
   /-- Mapping space simplicial set. -/
-  map : A → A → SSetData
+  map : A → A → SSetData.{u_1}
   /-- Each mapping space is a Kan complex. -/
   kan : ∀ a b : A, KanFillerProperty (map a b)
 
@@ -140,7 +140,7 @@ end MappingSpaceData
 /-! ## Simplicial enrichment -/
 
 /-- Simplicial enrichment data for a type of objects. -/
-structure SimplicialEnrichment (A : Type u) extends MappingSpaceData A where
+structure SimplicialEnrichment.{u_1} (A : Type u) extends MappingSpaceData.{_, u_1} A where
   /-- Identity 0-simplex. -/
   id0 : ∀ a : A, (map a a).obj 0
   /-- Composition on 0-simplices. -/
@@ -160,11 +160,11 @@ structure SimplicialEnrichment (A : Type u) extends MappingSpaceData A where
 /-! ## Simplicial model categories -/
 
 /-- A simplicial model category structure on computational paths. -/
-structure SimplicialModelCategory (A : Type u) extends ModelCategory A where
+structure SimplicialModelCategory.{u_1, u_2} (A : Type u) extends ModelCategory A where
   /-- Simplicial enrichment on mapping spaces. -/
-  enrichment : SimplicialEnrichment A
+  enrichment : SimplicialEnrichment.{_, u_1} A
   /-- Tensor with a simplicial set. -/
-  tensor : A → SSetData → A
+  tensor : A → SSetData.{u_2} → A
   /-- Cotensor with a simplicial set. -/
   cotensor : A → SSetData → A
   /-- The simplicial unit `Δ[0]` (the point). -/
@@ -193,9 +193,9 @@ end SimplicialModelCategory
 /-! ## Hammock localization -/
 
 /-- Hammock localization data for a model category. -/
-structure HammockLocalization {A : Type u} (M : ModelCategory A) where
+structure HammockLocalization.{u_1} {A : Type u} (M : ModelCategory A) where
   /-- Mapping space simplicial set. -/
-  map : A → A → SSetData
+  map : A → A → SSetData.{u_1}
   /-- Localization map from paths to 0-simplices. -/
   localize : {a b : A} → Path a b → (map a b).obj 0
   /-- Localization respects rewrite equality: rewrite-equal paths land on the

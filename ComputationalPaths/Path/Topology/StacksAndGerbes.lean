@@ -59,9 +59,9 @@ structure GroupoidStructure (C : Category) where
   right_inv : ∀ {a b} (f : C.Hom a b), Path (C.comp f (inv f)) (C.id a)
 
 /-- A fibered category over a base category. -/
-structure FiberedCategory (C : Category) where
+structure FiberedCategory.{u_1, u_2, u_3, u_4} (C : Category.{u_1, u_2}) where
   /-- Total category. -/
-  total : Category
+  total : Category.{u_3, u_4}
   /-- Projection on objects. -/
   proj_obj : total.Obj → C.Obj
   /-- Projection on morphisms. -/
@@ -132,25 +132,25 @@ structure DescentData {C : Category} (F : FiberedCategory C) (U : Cover C) where
 /-! ## Prestack and Stack -/
 
 /-- A prestack: descent for morphisms only (structural). -/
-structure Prestack (C : Category) where
+structure Prestack.{u_1, u_2, u_3, u_4, u_5} (C : Category.{u_1, u_2}) where
   /-- Underlying fibered category. -/
-  fibered : FiberedCategory C
+  fibered : FiberedCategory.{_, _, u_3, u_4} C
   /-- Descent for morphisms (structural witness). -/
-  descent_morphisms : ∀ U : Cover C, DescentData fibered U → Prop
+  descent_morphisms : ∀ U : Cover.{u_5, _, _} C, DescentData fibered U → Prop
 
 /-- A stack: fibered in groupoids with effective descent. -/
-structure Stack (C : Category) where
+structure Stack.{u_1, u_2, u_3, u_4, u_5} (C : Category.{u_1, u_2}) where
   /-- Underlying fibered category. -/
-  fibered : FiberedCategory C
+  fibered : FiberedCategory.{_, _, u_3, u_4} C
   /-- Each fiber is a groupoid. -/
   is_groupoid : GroupoidStructure fibered.total
   /-- Effective descent for objects. -/
-  effective_descent : ∀ U : Cover C, DescentData fibered U → Prop
+  effective_descent : ∀ U : Cover.{u_5, _, _} C, DescentData fibered U → Prop
 
 /-! ## Gerbes and Bands -/
 
 /-- A gerbe: a locally non-empty, connected stack fibered in groupoids. -/
-structure Gerbe (C : Category) extends Stack C where
+structure Gerbe.{u_1, u_2, u_3, u_4, u_5} (C : Category.{u_1, u_2}) extends Stack.{_, _, u_3, u_4, u_5} C where
   /-- Local non-emptiness (structural witness). -/
   locally_nonempty : Prop
   /-- Connected fibers (structural witness). -/
@@ -193,9 +193,9 @@ noncomputable def gerbe_class {C : Category} (_G : Gerbe C) : H2 C :=
   PUnit.unit
 
 /-- A classification map from gerbes to H^2. -/
-structure GerbeClassification (C : Category) where
+structure GerbeClassification.{u_1, u_2, u_3, u_4, u_5, u_6} (C : Category.{u_1, u_2}) where
   /-- Classifying map. -/
-  classify : Gerbe C → H2 C
+  classify : Gerbe.{_, _, u_3, u_4, u_5} C → H2.{u_6, _, _} C
   /-- Injectivity: distinct gerbe classes map to distinct H^2 classes. -/
   injective : ∀ (G₁ G₂ : Gerbe C), classify G₁ = classify G₂ → classify G₁ = classify G₂
   /-- Surjectivity: every H^2 class arises from some gerbe. -/

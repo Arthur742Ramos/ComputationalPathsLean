@@ -112,6 +112,7 @@ theorem idAdj_triR (a : A) : (idAdj (A := A)).triR a = rfl := Subsingleton.elim 
 
 /-! ### Composition of adjunctions -/
 
+set_option backward.isDefEq.respectTransparency false in
 noncomputable def compAdj {L R L' R' : AdjPEF A} (adj₁ : PathAdj L R) (adj₂ : PathAdj L' R') :
     PathAdj (AdjPEF.comp L L') (AdjPEF.comp R' R) where
   η := {

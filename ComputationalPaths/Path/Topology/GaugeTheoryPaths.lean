@@ -217,10 +217,10 @@ noncomputable def adjointBundle (G : GaugeGroup) (P : PrincipalBundle G) :
   assoc    := rfl
 
 /-- Pullback bundle f*P along a smooth map f. -/
-structure PullbackBundle (G : GaugeGroup) (P : PrincipalBundle G) where
+structure PullbackBundle.{u_1, u_2, u_3} (G : GaugeGroup.{u_1}) (P : PrincipalBundle.{u_2, _} G) where
   newBase    : Type u
   pullMap    : newBase → P.base
-  pullback   : PrincipalBundle G
+  pullback   : PrincipalBundle.{u_3, _} G
 
 /-- The frame bundle of a Riemannian manifold. -/
 structure FrameBundle where
@@ -540,8 +540,8 @@ theorem atiyah_bott_morse (G : GaugeGroup) (_P : PrincipalBundle G)
 
 /-- Goldman symplectic structure on the character variety: its invariance is a
     genuine conjugation-associativity path from the character variety action. -/
-structure GoldmanSymplectic (G : GaugeGroup) where
-  charVar    : CharacterVariety G
+structure GoldmanSymplectic.{u_1, u_2} (G : GaugeGroup.{u_1}) where
+  charVar    : CharacterVariety.{u_2, _} G
   sampleG    : G.carrier
   sampleH    : G.carrier
   sampleRho  : charVar.representation
@@ -550,8 +550,8 @@ structure GoldmanSymplectic (G : GaugeGroup) where
 
 /-- Non-abelian Hodge correspondence: the identity acts trivially on the
     character variety, a genuine `conj_id` path. -/
-structure NonAbelianHodge (G : GaugeGroup) where
-  charVar     : CharacterVariety G
+structure NonAbelianHodge.{u_1, u_2} (G : GaugeGroup.{u_1}) where
+  charVar     : CharacterVariety.{u_2, _} G
   higgsModuli : Type u
   sampleRho   : charVar.representation
   correspondence : Path (charVar.conjugation G.one sampleRho) sampleRho
@@ -610,9 +610,9 @@ theorem casson_surgery_additive (C : CassonInvariant) :
 
 /-- Instanton Floer homology: Morse homology of CS.  `d² = 0` yields a
     well-defined Euler characteristic, recorded as a genuine rank commutativity. -/
-structure InstantonFloer (G : GaugeGroup) (P : PrincipalBundle G) where
+structure InstantonFloer.{u_1, u_2, u_3} (G : GaugeGroup.{u_1}) (P : PrincipalBundle.{u_2, _} G) where
   csFunctional : ChernSimonsInvariant G P
-  flatModuli   : FlatModuli G P
+  flatModuli   : FlatModuli.{u_3, _, _} G P
   chain        : Int → Type u
   differential : (n : Int) → chain n → chain (n - 1)
   evenRank     : Int
@@ -622,13 +622,13 @@ structure InstantonFloer (G : GaugeGroup) (P : PrincipalBundle G) where
   d_squared    : PathLawCertificate (evenRank + oddRank) (oddRank + evenRank)
 
 /-- The exact triangle in instanton Floer. -/
-structure FloerExactTriangle (G : GaugeGroup) where
-  bundle₁ : PrincipalBundle G
-  bundle₂ : PrincipalBundle G
-  bundle₃ : PrincipalBundle G
-  floer₁    : InstantonFloer G bundle₁
-  floer₂    : InstantonFloer G bundle₂
-  floer₃    : InstantonFloer G bundle₃
+structure FloerExactTriangle.{u_1, u_10, u_2, u_3, u_4, u_5, u_6, u_7, u_8, u_9} (G : GaugeGroup.{u_1}) where
+  bundle₁ : PrincipalBundle.{u_2, _} G
+  bundle₂ : PrincipalBundle.{u_3, _} G
+  bundle₃ : PrincipalBundle.{u_4, _} G
+  floer₁    : InstantonFloer.{u_5, _, _, u_6} G bundle₁
+  floer₂    : InstantonFloer.{u_7, _, _, u_8} G bundle₂
+  floer₃    : InstantonFloer.{u_9, _, _, u_10} G bundle₃
   rank₁     : Int
   rank₂     : Int
   rank₃     : Int
@@ -637,9 +637,9 @@ structure FloerExactTriangle (G : GaugeGroup) where
   exact     : PathLawCertificate ((rank₁ + rank₂) + rank₃) (rank₁ + (rank₃ + rank₂))
 
 /-- Cobordism maps in Floer homology. -/
-structure FloerCobordismMap (G : GaugeGroup) where
-  source : PrincipalBundle G
-  target : PrincipalBundle G
+structure FloerCobordismMap.{u_1, u_2, u_3} (G : GaugeGroup.{u_1}) where
+  source : PrincipalBundle.{u_2, _} G
+  target : PrincipalBundle.{u_3, _} G
   cobordism : Type u
   sourceRank : Int
   targetRank : Int
@@ -665,8 +665,8 @@ structure WRTInvariant (G : GaugeGroup) where
   path_integral : PathLawCertificate (wrtValue + perturbative) (perturbative + wrtValue)
 
 /-- Asymptotic expansion: WRT ~ Σ_α e^{2πik CS(α)} · perturbative. -/
-structure AsymptoticExpansion (G : GaugeGroup) where
-  wrt           : WRTInvariant G
+structure AsymptoticExpansion.{u_1, u_2} (G : GaugeGroup.{u_1}) where
+  wrt           : WRTInvariant.{u_2, _} G
   flatContribs  : List Int
   /-- The leading stationary-phase term is the head flat contribution, recorded
       as a genuine commutativity involving `List.headD`. -/

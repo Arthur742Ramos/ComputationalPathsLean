@@ -30,7 +30,7 @@ theorem sw_naturality_preserves_length {A : Sort u}
     (f : A → A) {a b : A} (p : ComputationalPaths.CharClassPath a b) :
     ComputationalPaths.CharClassPath.length (sw_naturality_path f a b p) =
       ComputationalPaths.CharClassPath.length p := by
-  simpa [sw_naturality_path] using
+  exact
     (ComputationalPaths.congrArg_preserves_length f (p := p))
 
 @[inline] noncomputable def whitney_sum_formula {A : Sort u}
@@ -100,7 +100,7 @@ theorem deep_composition_preserves_length {A : Sort u}
         = ComputationalPaths.CharClassPath.length
             (ComputationalPaths.CharClassPath.congrArg c
               (ComputationalPaths.CharClassPath.congrArg e p)) := by
-            simpa [deep_composition_path] using
+            exact
               (ComputationalPaths.congrArg_preserves_length th
                 (p := ComputationalPaths.CharClassPath.congrArg c
                   (ComputationalPaths.CharClassPath.congrArg e p)))

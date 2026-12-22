@@ -76,7 +76,7 @@ theorem framedAt_surjective {n : Nat} {t u : Expr n}
       exact ⟨IdentityExpr.trans p r, by simp [erase, hp, hr]⟩
   | congr C _ ih =>
       obtain ⟨p, hp⟩ := ih
-      exact ⟨IdentityExpr.congr C p, by simp [erase, hp]⟩
+      exact ⟨IdentityExpr.congr C p, by simp [erase, hp]; rfl⟩
 
 /-- **The image is exactly the framed fragment.** -/
 theorem erase_image_eq_framedAt {n : Nat} {t u : Expr n}

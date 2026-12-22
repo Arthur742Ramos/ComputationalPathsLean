@@ -240,10 +240,10 @@ noncomputable def directImage {I J : Type u} (f : IndexFunctor I J)
   restrict := fun {_j₁ _j₂} h s i hi => s i (hi.trans h)
 
 /-- A geometric morphism between sites. -/
-structure GeometricMorphism (I J : Type u) where
-  direct : Presheaf I → Presheaf J     -- f_*
-  inverse : Presheaf J → Presheaf I    -- f^*
-  adjunction : ∀ (F : Presheaf J) (G : Presheaf I) (i : I),
+structure GeometricMorphism.{u_1, u_2, u_3, u_4, u_5} (I J : Type u) where
+  direct : Presheaf.{_, u_1} I → Presheaf.{_, u_2} J     -- f_*
+  inverse : Presheaf.{_, u_3} J → Presheaf.{_, u_4} I    -- f^*
+  adjunction : ∀ (F : Presheaf J) (G : Presheaf.{_, u_5} I) (i : I),
     ((inverse F).sections i → G.sections i) →
     ((inverse F).sections i → G.sections i)
 

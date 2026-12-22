@@ -210,9 +210,9 @@ structure GaugeTransform (𝔤 : LieAlgebra) (A₁ A₂ : Connection 𝔤) where
 /-- The Chern-Weil homomorphism: maps invariant polynomials to
     cohomology classes via the curvature.
     CW : Inv(𝔤) → H^*(M; ℝ), P ↦ [P(F_A)]. -/
-structure ChernWeilHom (𝔤 : LieAlgebra) where
+structure ChernWeilHom.{u_1, u_2} (𝔤 : LieAlgebra.{u_1}) where
   /-- Source: invariant polynomial ring. -/
-  source : InvPolyRing 𝔤
+  source : InvPolyRing.{u_2, _} 𝔤
   /-- Target: de Rham cohomology ring. -/
   target : Type u
   /-- Target ring operations. -/
@@ -352,11 +352,11 @@ structure ChernSimonsForm (𝔤 : LieAlgebra) (A : Connection 𝔤) where
 /-- The Chern-Simons functional: ∫_M CS(A) for a 3-manifold M.
     This is gauge-invariant modulo ℤ, so it defines a U(1)-valued
     invariant exp(2πi ∫ CS). -/
-structure ChernSimonsFunctional (𝔤 : LieAlgebra) where
+structure ChernSimonsFunctional.{u_1, u_2} (𝔤 : LieAlgebra.{u_1}) where
   /-- The manifold (must be 3-dimensional). -/
   manifold : Type u
   /-- The connection. -/
-  conn : Connection 𝔤
+  conn : Connection.{u_2, _} 𝔤
   /-- The functional value type (abstract, in ℝ/ℤ). -/
   value : Type u
   /-- The functional value CS(A). -/
@@ -409,10 +409,10 @@ structure Connection2 (M : DiffCrossedModule2) where
 /-- The higher Chern-Weil homomorphism for 2-bundles:
     maps invariant polynomials on the differential crossed module to
     differential cohomology classes. -/
-structure HigherChernWeilHom (M : DiffCrossedModule2) where
+structure HigherChernWeilHom.{u_1, u_2, u_3} (M : DiffCrossedModule2.{u_1}) where
   /-- Source: invariant polynomials on the crossed module. -/
-  sourceG : InvPolyRing M.gAlg
-  sourceH : InvPolyRing M.hAlg
+  sourceG : InvPolyRing.{u_2, _} M.gAlg
+  sourceH : InvPolyRing.{u_3, _} M.hAlg
   /-- Target: differential cohomology. -/
   target : Type u
   targetAdd : target → target → target
@@ -437,11 +437,11 @@ structure HigherChernWeilHom (M : DiffCrossedModule2) where
 
 /-- The 2-Chern-Simons functional: for a 2-connection (A, B) on a
     4-manifold, generalizing the classical Chern-Simons functional. -/
-structure HigherCSFunctional (M : DiffCrossedModule2) where
+structure HigherCSFunctional.{u_1, u_2} (M : DiffCrossedModule2.{u_1}) where
   /-- The 4-manifold. -/
   manifold : Type u
   /-- The 2-connection. -/
-  conn : Connection2 M
+  conn : Connection2.{u_2, _} M
   /-- The 2-CS form involves both A and B:
       `CS₂(A,B) = tr(B ∧ F_A) + ⅓ tr(B ∧ [B,B]) + ...`, valued in 𝔥. -/
   csForm : conn.base → M.hAlg.carrier

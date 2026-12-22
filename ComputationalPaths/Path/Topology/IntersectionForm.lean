@@ -171,9 +171,9 @@ structure E8Lattice where
 /-- Donaldson's theorem: if M is a smooth closed simply-connected 4-manifold
     with definite intersection form Q, then Q is diagonalizable over ℤ,
     i.e., Q ≅ ⟨+1⟩^n or Q ≅ ⟨-1⟩^n. -/
-structure DonaldsonTheorem where
+structure DonaldsonTheorem.{u_1} where
   /-- The intersection form data for a 4-manifold (k=1). -/
-  formData : IntersectionFormData 1
+  formData : IntersectionFormData.{u_1} 1
   /-- Order of the fundamental group π₁(M). -/
   pi1Order : Nat
   /-- Simply connected: π₁(M) is trivial, i.e. has order `1` — a genuine `Nat`
@@ -199,9 +199,9 @@ structure E8NoSmooth where
 /-- Freedman's theorem: closed simply-connected topological 4-manifolds
     are classified by their intersection form and a ℤ/2 invariant (the
     Kirby-Siebenmann invariant). -/
-structure FreedmanClassification where
+structure FreedmanClassification.{u_1} where
   /-- Two manifolds with the same intersection form. -/
-  m₁ : IntersectionFormData 1
+  m₁ : IntersectionFormData.{u_1} 1
   m₂ : IntersectionFormData 1
   /-- Same form rank. -/
   same_rank : Path m₁.form.rank m₂.form.rank

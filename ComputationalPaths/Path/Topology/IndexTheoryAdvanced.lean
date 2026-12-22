@@ -108,7 +108,7 @@ noncomputable def fredholmIndex (D : FredholmOperator) : Int :=
   D.dimKer - D.dimCoker
 
 /-- An elliptic differential operator on a manifold with symbol data. -/
-structure EllipticOperator extends FredholmOperator where
+structure EllipticOperator.{u_1} extends FredholmOperator.{u_1} where
   /-- Order of the operator. -/
   order : Nat
   /-- Symbol class in K-theory (abstract). -/
@@ -123,7 +123,7 @@ structure EllipticOperator extends FredholmOperator where
   elliptic : Path symbolRankDomain symbolRankCodomain
 
 /-- A Dirac-type operator on a spin manifold. -/
-structure DiracOperator extends EllipticOperator where
+structure DiracOperator.{u_1} extends EllipticOperator.{u_1} where
   /-- The manifold dimension. -/
   dim : Nat
   /-- Square `c(e)²` of Clifford multiplication by a unit vector. -/
@@ -159,9 +159,9 @@ structure EtaFunction (spec : SpectrumData) where
   meromorphic : Path (etaAt 0) regularizedValue
 
 /-- The eta invariant: η(D) = η(0), the value of the eta function at s = 0. -/
-structure EtaInvariant where
+structure EtaInvariant.{u_1} where
   /-- The operator. -/
-  operator : DiracOperator
+  operator : DiracOperator.{u_1}
   /-- Spectrum. -/
   spectrum : SpectrumData
   /-- The eta function. -/
@@ -196,18 +196,18 @@ noncomputable def etaRegular_rightUnit (ei : EtaInvariant) :
 
 /-- APS boundary data: a manifold with boundary and a Dirac operator
     with APS boundary conditions. -/
-structure APSBoundaryData where
+structure APSBoundaryData.{u_1, u_2, u_3} where
   /-- Interior operator. -/
-  interiorOp : DiracOperator
+  interiorOp : DiracOperator.{u_1}
   /-- Boundary operator. -/
-  boundaryOp : DiracOperator
+  boundaryOp : DiracOperator.{u_2}
   /-- Eta invariant of the boundary. -/
-  boundaryEta : EtaInvariant
+  boundaryEta : EtaInvariant.{u_3}
   /-- Local index integrand (Â-genus form). -/
   localIndex : Int
 
 /-- The APS index theorem: ind(D) = ∫_M Â - (η(D_∂) + dim ker D_∂)/2. -/
-structure APSIndexTheorem extends APSBoundaryData where
+structure APSIndexTheorem.{u_1, u_2, u_3} extends APSBoundaryData.{u_1, u_2, u_3} where
   /-- APS index value. -/
   apsIndex : Int
   /-- APS formula. -/
@@ -216,9 +216,9 @@ structure APSIndexTheorem extends APSBoundaryData where
 /-! ## Spectral Flow -/
 
 /-- A path of self-adjoint Fredholm operators. -/
-structure OperatorPath where
+structure OperatorPath.{u_1} where
   /-- Family parametrized by [0,N]. -/
-  family : Nat → DiracOperator
+  family : Nat → DiracOperator.{u_1}
   /-- Length of the path. -/
   pathLength : Nat
 
@@ -232,9 +232,9 @@ structure SpectralFlow (p : OperatorPath) where
   is_integer : Path sfValue crossings
 
 /-- Spectral flow equals index of a suspended operator. -/
-structure SpectralFlowIndex where
+structure SpectralFlowIndex.{u_1} where
   /-- The operator path. -/
-  opPath : OperatorPath
+  opPath : OperatorPath.{u_1}
   /-- The spectral flow. -/
   sf : SpectralFlow opPath
   /-- The suspended operator index. -/
@@ -243,11 +243,11 @@ structure SpectralFlowIndex where
   sf_eq_index : Path sf.sfValue suspendedIndex
 
 /-- Spectral flow is additive under concatenation of paths. -/
-structure SpectralFlowAdditivity where
+structure SpectralFlowAdditivity.{u_1, u_2} where
   /-- First path. -/
-  path₁ : OperatorPath
+  path₁ : OperatorPath.{u_1}
   /-- Second path. -/
-  path₂ : OperatorPath
+  path₂ : OperatorPath.{u_2}
   /-- Spectral flows. -/
   sf₁ : SpectralFlow path₁
   sf₂ : SpectralFlow path₂
@@ -259,11 +259,11 @@ structure SpectralFlowAdditivity where
 /-! ## Families Index Theorem -/
 
 /-- A family of elliptic operators parametrized by a base space. -/
-structure OperatorFamily where
+structure OperatorFamily.{u_1} where
   /-- Base space type. -/
   baseSpace : Type u
   /-- Family of operators. -/
-  family : baseSpace → EllipticOperator
+  family : baseSpace → EllipticOperator.{u_1}
   /-- Fiber dimension. -/
   fiberDim : Nat
 
@@ -338,9 +338,9 @@ structure SpectralTriple where
   compactResolvent : Path schattenExponent spectralDim
 
 /-- Cyclic cohomology pairing with K-theory. -/
-structure CyclicCohomologyPairing where
+structure CyclicCohomologyPairing.{u_1} where
   /-- The spectral triple. -/
-  triple : SpectralTriple
+  triple : SpectralTriple.{u_1}
   /-- Cyclic cocycle degree. -/
   degree : Nat
   /-- Pairing value. -/
@@ -348,7 +348,7 @@ structure CyclicCohomologyPairing where
 
 /-- Connes' index theorem: ⟨[φ], [e]⟩ = Tr(γ F [F, e]^{2n})
     for a spectral triple. -/
-structure ConnesIndexTheorem extends CyclicCohomologyPairing where
+structure ConnesIndexTheorem.{u_1} extends CyclicCohomologyPairing.{u_1} where
   /-- Local index formula value. -/
   localValue : Int
   /-- Connes' formula. -/
@@ -356,7 +356,7 @@ structure ConnesIndexTheorem extends CyclicCohomologyPairing where
 
 /-- Connes-Moscovici local index formula: expresses the cyclic cocycle
     in terms of residues of zeta functions. -/
-structure ConnesMoscoviciFormula extends SpectralTriple where
+structure ConnesMoscoviciFormula.{u_1} extends SpectralTriple.{u_1} where
   /-- Residue cocycle components. -/
   residueComponents : Nat → Int
   /-- Total residue pairing value. -/
@@ -376,13 +376,13 @@ structure GroupCStarAlgebra where
   k1 : Int
 
 /-- Higher index of a Dirac operator on a Galois covering. -/
-structure HigherIndex where
+structure HigherIndex.{u_1, u_2} where
   /-- The base operator. -/
-  baseOp : DiracOperator
+  baseOp : DiracOperator.{u_1}
   /-- Fundamental group. -/
   fundGroup : Type u
   /-- Group C*-algebra. -/
-  groupAlg : GroupCStarAlgebra
+  groupAlg : GroupCStarAlgebra.{u_2}
   /-- Higher index value in K₀(C*_r(π₁)). -/
   higherIndexValue : Int
 
@@ -408,18 +408,18 @@ structure ClassifyingSpace where
   equivKHomology : Nat → Int
 
 /-- The Baum-Connes assembly map μ : K_*^{top}(G) → K_*(C*_r(G)). -/
-structure AssemblyMap where
+structure AssemblyMap.{u_1, u_2} where
   /-- The classifying space data. -/
-  classifying : ClassifyingSpace
+  classifying : ClassifyingSpace.{u_1}
   /-- Target C*-algebra. -/
-  targetAlg : GroupCStarAlgebra
+  targetAlg : GroupCStarAlgebra.{u_2}
   /-- Assembly map on K₀. -/
   assembly0 : Int → Int
   /-- Assembly map on K₁. -/
   assembly1 : Int → Int
 
 /-- The Baum-Connes conjecture: the assembly map μ is an isomorphism. -/
-structure BaumConnesConjecture extends AssemblyMap where
+structure BaumConnesConjecture.{u_1, u_2} extends AssemblyMap.{u_1, u_2} where
   /-- A chosen K₀-level inverse to the assembly map. -/
   assemblyInv0 : Int → Int
   /-- Injectivity (Novikov): the inverse undoes assembly on K₀, a genuine

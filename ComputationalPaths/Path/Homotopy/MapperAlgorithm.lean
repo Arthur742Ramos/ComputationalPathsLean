@@ -203,14 +203,14 @@ theorem nerve_map_comp {A : Type u} {C D E : Cover A}
 /-- Mapper map is identity for the identity refinement. -/
 theorem mapper_map_refl {A B : Type u} (f : B -> A) (C : Cover A) (x : Mapper f C) :
     mapperMap f (CoverRefinement.refl C) x = x := by
-  simpa [mapperMap] using
+  exact
     (nerve_map_refl (C := pullbackCover f C) (s := x))
 
 /-- Mapper maps compose along refinement composition. -/
 theorem mapper_map_comp {A B : Type u} {C D E : Cover A} (f : B -> A)
     (r : CoverRefinement C D) (s : CoverRefinement D E) (x : Mapper f C) :
     mapperMap f (CoverRefinement.comp r s) x = mapperMap f s (mapperMap f r x) := by
-  simpa [mapperMap] using
+  exact
     (nerve_map_comp (r := pullbackRefinement f r) (s := pullbackRefinement f s) (x := x))
 
 /-- Refinement maps respect computational paths. -/

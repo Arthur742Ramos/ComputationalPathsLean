@@ -214,9 +214,9 @@ noncomputable def Composition.refines (alpha beta : Composition) : Prop :=
 /-- Quasisymmetric functions QSym with Path-valued structure.  The law fields
     are genuine unit/associativity paths (distinct sides) over the underlying
     Hopf product. -/
-structure QSymAlgebra where
+structure QSymAlgebra.{u_1} where
   /-- Underlying Hopf algebra. -/
-  hopf : PathHopfAlgebra
+  hopf : PathHopfAlgebra.{u_1}
   /-- Monomial quasisymmetric function M_α. -/
   monoQSym : Composition → hopf.A
   /-- Fundamental quasisymmetric function F_α. -/
@@ -254,9 +254,9 @@ noncomputable def qsym_product_chain (Q : QSymAlgebra) (a b c d : Composition) :
 /-! ## Noncommutative Symmetric Functions -/
 
 /-- Noncommutative symmetric functions NSym with Path-valued structure. -/
-structure NSymAlgebra where
+structure NSymAlgebra.{u_1} where
   /-- Underlying Hopf algebra. -/
-  hopf : PathHopfAlgebra
+  hopf : PathHopfAlgebra.{u_1}
   /-- Complete noncommutative symmetric function S_n. -/
   ncS : Nat → hopf.A
   /-- Ribbon Schur function R_α. -/
@@ -299,9 +299,9 @@ structure Perm where
   n : Nat
 
 /-- Malvenuto-Reutenauer algebra FQSym with Path-valued structure. -/
-structure MRAlgebra where
+structure MRAlgebra.{u_1} where
   /-- Underlying Hopf algebra. -/
-  hopf : PathHopfAlgebra
+  hopf : PathHopfAlgebra.{u_1}
   /-- Basis element F_σ. -/
   basis : Perm → hopf.A
   /-- Associativity of the shifted-shuffle product

@@ -54,8 +54,8 @@ structure SymRepSequence where
   act : Nat → Sym → space → space
   structureMap : Nat → space → space
 
-structure CEFFramework where
-  module : FIModule
+structure CEFFramework.{u_1} where
+  module : FIModule.{u_1}
   generationDegree : Nat
   relationDegree : Nat
 

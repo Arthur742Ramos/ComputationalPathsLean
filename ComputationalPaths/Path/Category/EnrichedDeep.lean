@@ -95,6 +95,7 @@ theorem map_id (F : EnrichedFunctor A B) (a : A) :
   rw [F.map_def]
   unfold homId
   simp [Path.congrArg]
+  rfl
 
 /-- An enriched functor preserves composition. Multi-step using congrArg_trans. -/
 theorem map_comp (F : EnrichedFunctor A B) {a b c : A}
@@ -112,6 +113,7 @@ theorem map_dagger (F : EnrichedFunctor A B) {a b : A}
   unfold homDagger
   exact Path.congrArg_symm F.obj f
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Composition of enriched functors. -/
 noncomputable def comp (F : EnrichedFunctor A B) (G : EnrichedFunctor B C) : EnrichedFunctor A C where
   obj := G.obj ∘ F.obj

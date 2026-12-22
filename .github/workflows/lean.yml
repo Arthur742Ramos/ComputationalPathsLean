@@ -19,5 +19,7 @@ jobs:
           path: .lake
           key: lake-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}
           restore-keys: lake-
+      - name: Fetch the Mathlib cache
+        run: lake exe cache get
       - name: Lake build
         run: lake build

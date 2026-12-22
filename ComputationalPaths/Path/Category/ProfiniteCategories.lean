@@ -96,14 +96,14 @@ structure ProfiniteGroup where
   isProfinite  : ProfiniteCertificate
 
 /-- Profinite completion of a group. -/
-structure ProfiniteCompletion (G : Type u) where
-  completion : ProfiniteGroup
+structure ProfiniteCompletion.{u_1} (G : Type u) where
+  completion : ProfiniteGroup.{u_1}
   map : G → completion.carrier
   isUniversal : ProfiniteCertificate
 
 /-- The p-adic integers as a profinite group. -/
-structure PAdicIntegers (p : Nat) where
-  carrier : ProfiniteGroup
+structure PAdicIntegers.{u_1} (p : Nat) where
+  carrier : ProfiniteGroup.{u_1}
   isCompact : ProfiniteCertificate
 
 -- ============================================================
@@ -165,14 +165,14 @@ structure GaloisCategory where
   isConservative    : ProfiniteCertificate
 
 /-- Fundamental group of a Galois category. -/
-structure FundamentalGroupGal (C : GaloisCategory) where
-  group : ProfiniteGroup
+structure FundamentalGroupGal.{u_1, u_2, u_3} (C : GaloisCategory.{u_1, u_2}) where
+  group : ProfiniteGroup.{u_3}
   action : (X : C.Obj) → (g : group.carrier) →
     ProfiniteCertificate
 
 /-- Grothendieck's étale fundamental group. -/
-structure EtaleFundamentalGroup where
-  group : ProfiniteGroup
+structure EtaleFundamentalGroup.{u_1} where
+  group : ProfiniteGroup.{u_1}
   classifiesCovers : ProfiniteCertificate
 
 -- ============================================================
@@ -200,8 +200,8 @@ structure CondensedAbelianGroup where
   sheafCondition : ProfiniteCertificate
 
 /-- A solid module (Clausen–Scholze). -/
-structure SolidModule where
-  underlying : CondensedAbelianGroup
+structure SolidModule.{u_1, u_2} where
+  underlying : CondensedAbelianGroup.{u_1, u_2}
   solidCondition : ProfiniteCertificate
 
 -- ============================================================
@@ -292,12 +292,12 @@ structure StoneDualityData where
   booleanSide : Type v
   equivalenceWitness : SelfRwCertificate (profiniteSide × booleanSide)
 
-structure StoneSpectrumFunctor where
-  onBoolAlg : BoolAlg → ProfiniteSet
+structure StoneSpectrumFunctor.{u_1, u_2} where
+  onBoolAlg : BoolAlg.{u_1} → ProfiniteSet.{u_2}
   functoriality : SelfRwCertificate onBoolAlg
 
-structure ClopenFunctor where
-  onProfinite : ProfiniteSet → BoolAlg
+structure ClopenFunctor.{u_1, u_2} where
+  onProfinite : ProfiniteSet.{u_1} → BoolAlg.{u_2}
   functoriality : SelfRwCertificate onProfinite
 
 structure ContinuousCochainComplex (G : ProfiniteGroup) where
@@ -321,8 +321,8 @@ structure FiberFunctor (C : GaloisCategory) where
   exactness : SelfRwCertificate toFiniteSets
   conservative : SelfRwCertificate toFiniteSets
 
-structure FundamentalGroupoidAction (C : GaloisCategory) where
-  baseGroup : ProfiniteGroup
+structure FundamentalGroupoidAction.{u_1, u_2, u_3} (C : GaloisCategory.{u_1, u_2}) where
+  baseGroup : ProfiniteGroup.{u_3}
   action : (X : C.Obj) → (g : baseGroup.carrier) → SelfRwCertificate X
 
 structure CondensedPerspective where

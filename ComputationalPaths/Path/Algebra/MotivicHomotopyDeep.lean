@@ -687,7 +687,9 @@ theorem suspend_congrArg_trans (sp1 sp2 sp3 : MotivicSpectrum)
     suspend_congrArg sp1 sp3 (Path.trans h1 h2) =
     Path.trans (suspend_congrArg sp1 sp2 h1) (suspend_congrArg sp2 sp3 h2) := by
   unfold suspend_congrArg; simp
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- 77: Suspension functoriality respects symmetry -/
 theorem suspend_congrArg_symm (sp1 sp2 : MotivicSpectrum)
     (h : Path sp1.level sp2.level) :

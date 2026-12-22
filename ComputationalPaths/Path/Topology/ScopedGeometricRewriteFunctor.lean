@@ -276,13 +276,13 @@ theorem continuous_mapComposableClass (F : PresentationMap P Q) :
   have hleftLength : Continuous (fun c : ScopedComposableRaw (S := S) =>
       GeometricTrace.traceLength
         (ContinuousGeometricStepSystemMap.mapTrace F.systemMap c.left.trace)) := by
-    simpa only [ContinuousGeometricStepSystemMap.mapTrace_length] using
-      (TotalComposable.continuous_leftTraceLength S)
+    simp only [ContinuousGeometricStepSystemMap.mapTrace_length]
+    exact TotalComposable.continuous_leftTraceLength S
   have hrightLength : Continuous (fun c : ScopedComposableRaw (S := S) =>
       GeometricTrace.traceLength
         (ContinuousGeometricStepSystemMap.mapTrace F.systemMap c.right.trace)) := by
-    simpa only [ContinuousGeometricStepSystemMap.mapTrace_length] using
-      (TotalComposable.continuous_rightTraceLength S)
+    simp only [ContinuousGeometricStepSystemMap.mapTrace_length]
+    exact TotalComposable.continuous_rightTraceLength S
   have hleftTraceMap : Continuous (fun c : ScopedComposableRaw (S := S) =>
       TotalComposable.leftTraceMap T (mapComposableRaw F c)) := by
     rw [show (fun c : ScopedComposableRaw (S := S) =>
@@ -536,6 +536,7 @@ noncomputable def identitySystemMap
     intro s
     exact _root_.Path.map_id (S.realize s)
 
+set_option backward.isDefEq.respectTransparency false in
 theorem identitySystemMap_mapTrace
     (S : ContinuousGeometricStepSystem A Step)
     {a b : A} (t : GeometricTrace S.toGeometricStepSystem a b) :
@@ -629,6 +630,7 @@ noncomputable def systemMapComp
     rw [hcast]
     rfl
 
+set_option backward.isDefEq.respectTransparency false in
 theorem systemMapComp_mapTrace
     (N : ContinuousGeometricStepSystemMap T U)
     (M : ContinuousGeometricStepSystemMap S T)

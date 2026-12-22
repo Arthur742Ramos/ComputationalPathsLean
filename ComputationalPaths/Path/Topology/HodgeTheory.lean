@@ -261,13 +261,13 @@ noncomputable def hodge_orthogonal_reassoc
 
 /-- The Hodge–de Rham theorem: Hᵖ ≅ H^p_dR(M).
     Harmonic forms represent de Rham cohomology. -/
-structure HodgeDeRham (Ω : DifferentialForms) where
+structure HodgeDeRham.{u_1, u_2, u_3} (Ω : DifferentialForms.{u_1}) where
   /-- Hodge decomposition. -/
   decomp : HodgeDecomposition Ω
   /-- De Rham cohomology. -/
-  deRham : DeRhamCohomology Ω
+  deRham : DeRhamCohomology.{u_2, _} Ω
   /-- Harmonic space for each degree. -/
-  harmonic : (p : Nat) → HarmonicSpace Ω decomp.laplacian
+  harmonic : (p : Nat) → HarmonicSpace.{u_3, _} Ω decomp.laplacian
   /-- Isomorphism: dim Hᵖ = bᵖ. -/
   iso : ∀ p, Path (harmonic p).harmonicDim (deRham.betti p)
 
@@ -280,7 +280,7 @@ noncomputable def hodge_deRham_iso (Ω : DifferentialForms) (H : HodgeDeRham Ω)
 
 /-- A Kähler manifold: a complex manifold with compatible Riemannian and
     symplectic structures. -/
-structure KahlerManifold where
+structure KahlerManifold.{u_1} where
   /-- Real dimension (always even). -/
   realDim : Nat
   /-- Complex dimension. -/
@@ -288,7 +288,7 @@ structure KahlerManifold where
   /-- Real dimension is twice complex. -/
   dim_eq : Path realDim (2 * complexDim)
   /-- Underlying differential forms. -/
-  forms : DifferentialForms
+  forms : DifferentialForms.{u_1}
   /-- Dimension matches. -/
   forms_dim : Path forms.dim realDim
 
@@ -330,9 +330,9 @@ structure KahlerIdentities (K : KahlerManifold) where
   laplacian_eq : ∀ k, PathLawCertificate (2 * k) (k + k)
 
 /-- The hard Lefschetz theorem: Lᵏ : H^{n-k} → H^{n+k} is an isomorphism. -/
-structure HardLefschetz (K : KahlerManifold) where
+structure HardLefschetz.{u_1, u_2} (K : KahlerManifold.{u_1}) where
   /-- Dolbeault data. -/
-  dolbeault : DolbeaultDecomposition K
+  dolbeault : DolbeaultDecomposition.{u_2, _} K
   /-- The Lefschetz isomorphism `Lᵏ : H^{n−k} → H^{n+k}`, certified through its
       **degree-raising shadow**: `Lᵏ` raises degree by `2k`, taking `n − k` to
       `n + k`, i.e. `(n − k) + 2k ⤳ n + k` (a genuine `Nat` certificate, valid
@@ -362,7 +362,7 @@ structure PureHodgeStructure where
     Path (filtDim p) (filtDim (weight - p))
 
 /-- A mixed Hodge structure: weight and Hodge filtrations on H. -/
-structure MixedHodgeStructure where
+structure MixedHodgeStructure.{u_1} where
   /-- The underlying module. -/
   carrier : Type u
   /-- Weight filtration W_• (increasing). -/
@@ -370,16 +370,16 @@ structure MixedHodgeStructure where
   /-- Hodge filtration F^• (decreasing). -/
   hodgeFilt : Nat → Type u
   /-- Graded pieces Gr^W_n carry pure Hodge structures. -/
-  graded_pure : Int → PureHodgeStructure
+  graded_pure : Int → PureHodgeStructure.{u_1}
 
 /-- Mixed Hodge structures on singular cohomology of algebraic varieties. -/
-structure MixedHodgeOnVariety where
+structure MixedHodgeOnVariety.{u_1, u_2} where
   /-- The variety (abstract). -/
   variety : Type u
   /-- Cohomological degree. -/
   degree : Nat
   /-- The mixed Hodge structure on H^n(X). -/
-  mhs : MixedHodgeStructure
+  mhs : MixedHodgeStructure.{u_1, u_2}
   /-- Functoriality: a morphism of varieties induces a morphism of mixed Hodge
       structures.  Certified through the **degree-preservation shadow**
       `0 + degree ⤳ degree`: the pullback on `H^n(X)` introduces no degree shift.

@@ -75,7 +75,7 @@ structure BraidGroupAlg (n : Nat) where
 /-! ## Artin Presentation -/
 
 /-- Artin presentation data: explicit generators and relation witnesses. -/
-structure ArtinPresentation (n : Nat) extends BraidGroupAlg n where
+structure ArtinPresentation.{u_1} (n : Nat) extends BraidGroupAlg.{u_1} n where
   /-- Every element is a word in generators. -/
   word_rep : Braid → List (Fin (n - 1) × Bool)
   /-- The word representation recovers the element. -/
@@ -115,7 +115,7 @@ noncomputable def BraidGroupAlg.trivial : BraidGroupAlg 1 where
 /-! ## Pure Braid Group -/
 
 /-- Pure braid group P_n as the kernel of B_n → S_n. -/
-structure PureBraidGroup (n : Nat) extends BraidGroupAlg n where
+structure PureBraidGroup.{u_1} (n : Nat) extends BraidGroupAlg.{u_1} n where
   /-- The permutation representation: B_n → S_n. -/
   perm : Braid → Fin n → Fin n
   /-- Permutation is a homomorphism: perm(ab) = perm(a) ∘ perm(b). -/
@@ -183,9 +183,9 @@ structure BraidClosure (n : Nat) (B : BraidGroupAlg n) where
   markov_II : ∀ b, Path (close b) (close b)
 
 /-- Jones polynomial data as a link invariant from braid closure. -/
-structure JonesData (n : Nat) (B : BraidGroupAlg n) where
+structure JonesData.{u_1, u_2} (n : Nat) (B : BraidGroupAlg.{u_1} n) where
   /-- The closure data. -/
-  closure : BraidClosure n B
+  closure : BraidClosure.{u_2, _} n B
   /-- Laurent polynomial ring for the Jones polynomial. -/
   LPoly : Type u
   /-- Zero polynomial. -/

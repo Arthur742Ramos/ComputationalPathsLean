@@ -140,6 +140,7 @@ noncomputable def freePathSpaceReverse {A : Type u} : FreePathSpace A → FreePa
 theorem freePathSpace_reverse_refl (a : A) :
     freePathSpaceReverse (freePathSpaceRefl a) = freePathSpaceRefl a := by
   simp [freePathSpaceReverse, freePathSpaceRefl]
+  rfl
 
 /-- Reversing a free path swaps its source with its target. -/
 theorem freePathSpace_reverse_source_eq {A : Type u} (p : FreePathSpace A) :

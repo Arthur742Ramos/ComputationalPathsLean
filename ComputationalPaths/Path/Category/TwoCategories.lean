@@ -403,9 +403,9 @@ noncomputable def discreteStrictTwoCategory (Obj : Type u) : StrictTwoCategory w
   leftId₁ := fun _ => rfl
   rightId₁ := fun _ => rfl
 
-structure BicategoryStrictificationCertificate (B : BicategoryData) where
+structure BicategoryStrictificationCertificate.{u_1, u_2, u_3, u_4, u_5} (B : BicategoryData.{u_1, u_2, u_3}) where
   /-- A strict 2-category produced from the bicategory's object data. -/
-  strictification : StrictTwoCategory
+  strictification : StrictTwoCategory.{_, u_4, u_5}
   /-- Object-level comparison with the original bicategory. -/
   object_path : Path strictification.Obj B.Obj
   /-- Rewrite evidence for the object comparison. -/
@@ -519,12 +519,12 @@ universe u v w
 
 /-! ## Extended Bicategorical Coherence and 2-Monadic Structures -/
 
-structure BicategoryCoherenceData (B : BicategoryData) where
-  strictification : StrictTwoCategory
+structure BicategoryCoherenceData.{u_1, u_2, u_3, u_4, u_5, u_6} (B : BicategoryData.{u_1, u_2, u_3}) where
+  strictification : StrictTwoCategory.{u_4, u_5, u_6}
   biequivalenceWitness : TwoPathCertificate strictification.Obj strictification.Obj
 
-structure StrictificationWitness (B : BicategoryData) where
-  strictPart : StrictTwoCategory
+structure StrictificationWitness.{u_1, u_2, u_3, u_4, u_5} (B : BicategoryData.{u_1, u_2, u_3}) where
+  strictPart : StrictTwoCategory.{_, u_4, u_5}
   comparison : TwoPathCertificate strictPart.Obj B.Obj
 
 structure MatesSquare (C : StrictTwoCategory) where
@@ -761,6 +761,7 @@ noncomputable def twoCellMatesTransposition {C : StrictTwoCategory} {a b : C.Obj
     twoCellAsPath g f :=
   Path.symm α
 
+set_option backward.isDefEq.respectTransparency false in
 @[simp] theorem twoCellMatesTransposition_involutive {C : StrictTwoCategory}
     {a b : C.Obj} {f g : C.Hom a b} (α : twoCellAsPath f g) :
     twoCellMatesTransposition (twoCellMatesTransposition α) = α := by
@@ -772,6 +773,7 @@ noncomputable def twoCellMatesTransposition {C : StrictTwoCategory} {a b : C.Obj
     twoCellVerticalPath (twoCellVerticalPath α β) γ =
       twoCellVerticalPath α (twoCellVerticalPath β γ) := by
   simp [twoCellVerticalPath]
+  rfl
 
 noncomputable def twoCategoryRewrite {C : StrictTwoCategory} {a b : C.Obj}
     {f g : C.Hom a b} (α β : twoCellAsPath f g) : Prop :=

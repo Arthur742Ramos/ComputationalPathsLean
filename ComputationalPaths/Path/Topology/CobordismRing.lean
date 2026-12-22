@@ -101,7 +101,7 @@ structure LazardRing where
     ∃ f : carrier → R, ∀ i j, f (universalFGL.coeff i j) = F.coeff i j
 
 /-- The Lazard ring is a polynomial ring ℤ[x₁, x₂, …]. -/
-structure LazardPolynomial extends LazardRing where
+structure LazardPolynomial.{u_1} extends LazardRing.{u_1} where
   /-- Polynomial generators x_n for n ≥ 1. -/
   generator : Nat → carrier
   /-- Generators are algebraically independent (structural witness). -/
@@ -129,11 +129,11 @@ structure ComplexCobordismMU where
   coeffOne : coeffRing
 
 /-- Quillen's theorem: MU_* ≅ Lazard ring L. -/
-structure QuillenTheorem where
+structure QuillenTheorem.{u_1, u_2} where
   /-- The MU spectrum. -/
-  mu : ComplexCobordismMU
+  mu : ComplexCobordismMU.{u_1}
   /-- The Lazard ring. -/
-  lazard : LazardRing
+  lazard : LazardRing.{u_2}
   /-- Forward map MU_* → L. -/
   forward : mu.coeffRing → lazard.carrier
   /-- Backward map L → MU_*. -/
@@ -166,11 +166,11 @@ structure BrownPetersonSpectrum where
   coeffMul : coeffRing → coeffRing → coeffRing
 
 /-- BP is a summand of MU localized at p. -/
-structure BPSummand where
+structure BPSummand.{u_1, u_2} where
   /-- The MU spectrum. -/
-  mu : ComplexCobordismMU
+  mu : ComplexCobordismMU.{u_1}
   /-- The BP spectrum. -/
-  bp : BrownPetersonSpectrum
+  bp : BrownPetersonSpectrum.{u_2}
   /-- Projection MU_{(p)} → BP. -/
   proj : mu.coeffRing → bp.coeffRing
   /-- Inclusion BP → MU_{(p)}. -/
@@ -181,9 +181,9 @@ structure BPSummand where
 /-! ## Adams-Novikov Spectral Sequence -/
 
 /-- The Adams-Novikov spectral sequence based on BP. -/
-structure AdamsNovikovSS where
+structure AdamsNovikovSS.{u_1} where
   /-- The BP spectrum. -/
-  bp : BrownPetersonSpectrum
+  bp : BrownPetersonSpectrum.{u_1}
   /-- E₂ page: Ext_{BP_*BP}(BP_*, BP_*). -/
   e2Page : Nat → Nat → Type u
   /-- Differentials d_r : E_r^{s,t} → E_r^{s+r, t+r-1}. -/
@@ -211,7 +211,7 @@ structure LandweberExact where
   allRegular : ∀ n, regular n
 
 /-- A Landweber-exact module gives a cohomology theory. -/
-structure LandweberCohomology extends LandweberExact where
+structure LandweberCohomology.{u_1} extends LandweberExact.{u_1} where
   /-- The resulting cohomology theory: E^n(X) = MU^n(X) ⊗_{MU_*} M. -/
   cohomGroup : Nat → Type u → Type u
   /-- Naturality of the cohomology theory (structural witness). -/

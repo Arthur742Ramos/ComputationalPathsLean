@@ -167,15 +167,15 @@ noncomputable def identityQuillenAdjunction (M : ModelCategory A) : QuillenAdjun
     left_quillen := by
       refine And.intro ?_ ?_
       · intro a b p h
-        simpa using h
+        exact h
       · intro a b p h
-        simpa using h
+        exact h
     right_quillen := by
       refine And.intro ?_ ?_
       · intro a b p h
-        simpa using h
+        exact h
       · intro a b p h
-        simpa using h }
+        exact h }
 
 /-- Identity Quillen adjunction for the path model structure. -/
 noncomputable def pathModelQuillenAdjunction (A : Type u) :

@@ -167,6 +167,7 @@ theorem Equivariant.comp_mapPath {PG : PathGroup G}
     (Equivariant.comp g f).mapPath p =
       g.mapPath (f.mapPath p) := by
   simp [Equivariant.comp, Equivariant.mapPath]
+  rfl
 
 /-! ## Quotient groupoid -/
 

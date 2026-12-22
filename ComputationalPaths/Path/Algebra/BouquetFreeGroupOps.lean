@@ -186,6 +186,7 @@ variable {n : Nat}
           induction z using Quot.ind with
           | _ w₃ =>
               simp [BouquetFreeGroup.mul, BouquetWord.wordConcat_assoc]
+              rfl
 
 /-- Left identity for multiplication. -/
 @[simp] theorem one_mul (x : BouquetFreeGroup n) :
@@ -193,6 +194,7 @@ variable {n : Nat}
   induction x using Quot.ind with
   | _ w =>
       simp [BouquetFreeGroup.mul, BouquetFreeGroup.one, BouquetWord.wordConcat_nil_left]
+      rfl
 
 /-- Right identity for multiplication. -/
 @[simp] theorem mul_one (x : BouquetFreeGroup n) :
@@ -200,6 +202,7 @@ variable {n : Nat}
   induction x using Quot.ind with
   | _ w =>
       simp [BouquetFreeGroup.mul, BouquetFreeGroup.one, BouquetWord.wordConcat_nil_right]
+      rfl
 
 /-- Inversion is involutive. -/
 @[simp] theorem inv_inv (x : BouquetFreeGroup n) :
@@ -207,12 +210,14 @@ variable {n : Nat}
   induction x using Quot.ind with
   | _ w =>
       simp [BouquetFreeGroup.inv, BouquetWord.inverse_inverse]
+      rfl
 
 /-- Inversion preserves the identity element. -/
 @[simp] theorem inv_one :
     BouquetFreeGroup.inv (BouquetFreeGroup.one (n := n)) =
       BouquetFreeGroup.one := by
   simp [BouquetFreeGroup.one, BouquetFreeGroup.inv]
+  rfl
 
 /-- Inversion reverses multiplication. -/
 @[simp] theorem inv_mul (x y : BouquetFreeGroup n) :
@@ -223,6 +228,7 @@ variable {n : Nat}
       induction y using Quot.ind with
       | _ w₂ =>
           simp [BouquetFreeGroup.mul, BouquetFreeGroup.inv, BouquetWord.inverse_wordConcat]
+          rfl
 
 /-- Path-level associativity witness with explicit path combinators. -/
 noncomputable def mul_assoc_path (x y z : BouquetFreeGroup n) :

@@ -291,6 +291,7 @@ theorem transform_comp_path (f g : DiagramTransform)
   | mk steps proof =>
     cases proof
     simp [DiagramTransform.comp, Path.congrArg]
+    rfl
 
 /-- Identity transformation yields the same path. -/
 theorem transform_id_path {d₁ d₂ : KnotDiagram} (p : Path d₁ d₂) :

@@ -219,7 +219,7 @@ noncomputable def opNorm_comp_submult {V W X : NormedSpace}
 structure CauchySeq (V : NormedSpace) where
   seq : Nat → V.carrier
 
-structure BanachSpace extends NormedSpace where
+structure BanachSpace.{u_1} extends NormedSpace.{u_1} where
   limit : CauchySeq toNormedSpace → carrier
   limit_unique : ∀ (s : CauchySeq toNormedSpace), Path (limit s) (limit s)
 

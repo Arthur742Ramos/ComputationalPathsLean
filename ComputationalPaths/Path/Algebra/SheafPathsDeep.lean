@@ -131,6 +131,7 @@ noncomputable def doubleRestrictionPath (s : Sect) (V W : OpenSet) :
     Path Sect s (restrict2 s V W) :=
   (restrictionPath s V).trans (restrictionPath (restrict s V) W)
 
+set_option backward.isDefEq.respectTransparency false in
 theorem double_restriction_path_length (s : Sect) (V W : OpenSet) :
     (doubleRestrictionPath s V W).length = 2 := by
   simp [doubleRestrictionPath, restrictionPath, Path.single]

@@ -115,6 +115,7 @@ theorem DeckTransformation.comp_mapPath {C : CoveringProj E A}
     (DeckTransformation.comp σ τ).mapPath p =
       σ.mapPath (τ.mapPath p) := by
   simp [DeckTransformation.comp, DeckTransformation.mapPath]
+  rfl
 
 /-! ## Projection paths -/
 

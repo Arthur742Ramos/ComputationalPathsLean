@@ -194,11 +194,11 @@ noncomputable def mul_assoc_path (x y z : X.carrier) :
 end PointedMonoidData
 
 /-- Group completion data: a monoid together with its group completion. -/
-structure GroupCompletion (X : Pointed) where
+structure GroupCompletion.{u_1, u_2} (X : Pointed.{u_1}) where
   /-- Monoid structure on X. -/
   monoid : PointedMonoidData X
   /-- The group completion as a pointed type. -/
-  completion : Pointed
+  completion : Pointed.{u_2}
   /-- The completion map. -/
   map : PointedMap X completion
   /-- Multiplication on the completion. -/

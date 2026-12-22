@@ -53,9 +53,9 @@ abbrev S3 : Type u := TopCat.sphere (n := 3)
 /-! ## Hopf fibration data -/
 
 /-- Data for the Hopf fibration `S³ → S²` with fiber `S¹`. -/
-structure HopfFibrationData where
+structure HopfFibrationData.{u_1, u_2} where
   /-- The Hopf projection `S³ → S²`. -/
-  proj : S3 → S2
+  proj : S3.{u_1} → S2
   /-- Basepoint in `S²`. -/
   base : S2
   /-- Basepoint in `S³` lying over `base`. -/
@@ -63,7 +63,7 @@ structure HopfFibrationData where
   /-- The projection sends `baseTotal` to `base`. -/
   base_proj : proj baseTotal = base
   /-- Identification of the fiber over `base` with `S¹`. -/
-  fiberEquiv : SimpleEquiv (Fiber proj base) S1
+  fiberEquiv : SimpleEquiv.{_, u_2 + 1} (Fiber proj base) S1
 
 /-! ## Path witnesses for the Hopf data -/
 
@@ -142,7 +142,7 @@ noncomputable def hopfFiberSeq_exact (data : HopfFibrationData) :
     have h' := (hopfFiberSeq data).right_inv ⟨e, h.toEq⟩
     have h'' : (hopfFiberSeq data).incl
         ((hopfFiberSeq data).fromFiber ⟨e, h.toEq⟩) = e := by
-      simpa [FiberSeq.incl] using _root_.congrArg Fiber.point h'
+      exact _root_.congrArg Fiber.point h'
     exact Path.stepChain h''
 
 /-- `Path` witnessing exactness: incl composed with proj yields the base. -/

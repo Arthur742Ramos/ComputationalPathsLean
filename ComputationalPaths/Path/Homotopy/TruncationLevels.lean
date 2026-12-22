@@ -78,13 +78,22 @@ structure IsSetType (A : Type u) : Type (u + 1) where
   /-- Evidence that `A` is a set. -/
   isSet : IsSet A
 
+/-- Truncation at a nonnegative level, by structural recursion on the level, so
+that the defining equations hold by `rfl`. -/
+abbrev IsTruncNonneg : Nat → (A : Type u) → Type (u + 1)
+  | 0, A => IsSetType A
+  | Nat.succ n, A => ∀ a b : A, IsTruncNonneg n (Path a b)
+
 /-- `IsTrunc n A` means that `A` is n-truncated in the computational-paths sense. -/
 abbrev IsTrunc (n : TruncLevel) (A : Type u) : Type (u + 1) :=
   match n with
   | TruncLevel.negOne => IsPropType A
-  | TruncLevel.nonneg 0 => IsSetType A
-  | TruncLevel.nonneg (Nat.succ n) =>
-      ∀ a b : A, IsTrunc (TruncLevel.nonneg n) (Path a b)
+  | TruncLevel.nonneg n => IsTruncNonneg n A
+
+/-- The defining equation of `IsTrunc` at a successor level. -/
+theorem isTrunc_nonneg_succ (n : Nat) (A : Type u) :
+    IsTrunc (TruncLevel.nonneg (Nat.succ n)) A =
+      ∀ a b : A, IsTrunc (TruncLevel.nonneg n) (Path a b) := rfl
 
 /-! ## Base truncation levels -/
 

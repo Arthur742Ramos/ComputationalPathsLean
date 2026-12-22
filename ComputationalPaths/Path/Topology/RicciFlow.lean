@@ -166,9 +166,9 @@ structure VolumeData (g : RiemannianMetric) where
 
 /-- A Ricci flow: a one-parameter family of metrics g(t) satisfying
     ∂g/∂t = -2 Ric(g(t)). -/
-structure RicciFlowData where
+structure RicciFlowData.{u_1} where
   /-- Time-dependent metric. -/
-  metric : Nat → RiemannianMetric
+  metric : Nat → RiemannianMetric.{u_1}
   /-- Time-dependent curvature. -/
   curvature : (t : Nat) → CurvatureData (metric t)
   /-- Evolution equation: g(t+1) is related to g(t) by -2 Ric (discrete). -/
@@ -176,9 +176,9 @@ structure RicciFlowData where
 
 /-- Normalized Ricci flow: ∂g/∂t = -2 Ric + (2r/n) g where r is the
     average scalar curvature. Preserves volume. -/
-structure NormalizedRicciFlowData where
+structure NormalizedRicciFlowData.{u_1} where
   /-- Time-dependent metric. -/
-  metric : Nat → RiemannianMetric
+  metric : Nat → RiemannianMetric.{u_1}
   /-- Volume at each time. -/
   volume : Nat → Nat
   /-- Volume is preserved. -/
@@ -210,9 +210,9 @@ noncomputable def RicciStep.identity (g : RiemannianMetric) : RicciStep g g wher
 
 /-- Short-time existence: given an initial metric, a Ricci flow exists
     for some time interval. -/
-structure ShortTimeExistence where
+structure ShortTimeExistence.{u_1} where
   /-- Initial metric. -/
-  initialMetric : RiemannianMetric
+  initialMetric : RiemannianMetric.{u_1}
   /-- Duration of existence. -/
   duration : Nat
   /-- Duration is positive. -/
@@ -223,8 +223,8 @@ structure ShortTimeExistence where
   initial_eq : Path (flow.metric 0).manifold initialMetric.manifold
 
 /-- Uniqueness of the Ricci flow. -/
-structure RicciFlowUniqueness where
-  flow₁ : RicciFlowData
+structure RicciFlowUniqueness.{u_1} where
+  flow₁ : RicciFlowData.{u_1}
   flow₂ : RicciFlowData
   same_initial : Path (flow₁.metric 0).manifold (flow₂.metric 0).manifold
   agree : ∀ t, Path (flow₁.metric t).manifold (flow₂.metric t).manifold
@@ -233,8 +233,8 @@ structure RicciFlowUniqueness where
 
 /-- Hamilton's theorem: on a closed 3-manifold with positive Ricci curvature,
     the normalized Ricci flow converges to constant sectional curvature. -/
-structure HamiltonConvergence where
-  flow : NormalizedRicciFlowData
+structure HamiltonConvergence.{u_1} where
+  flow : NormalizedRicciFlowData.{u_1}
   /-- Ambient dimension. -/
   dim : Nat
   /-- Hamilton's theorem is a three-dimensional statement. -/
@@ -326,8 +326,8 @@ structure NoLocalCollapsing (flow : RicciFlowData) where
 
 /-- A κ-solution: an ancient, κ-noncollapsed solution with bounded
     nonneg curvature operator. -/
-structure KappaSolution where
-  ancientFlow : Nat → RiemannianMetric
+structure KappaSolution.{u_1} where
+  ancientFlow : Nat → RiemannianMetric.{u_1}
   /-- Curvature magnitude along the ancient flow. -/
   curv : Nat → Nat
   /-- Uniform curvature bound (bounded nonneg curvature operator). -/
@@ -340,8 +340,8 @@ structure KappaSolution where
   not_flat : ∃ n, curv n > 0
 
 /-- Classification of 3D κ-solutions. -/
-structure KappaSolutionClassification where
-  sol : KappaSolution
+structure KappaSolutionClassification.{u_1} where
+  sol : KappaSolution.{u_1}
   /-- Ambient dimension. -/
   dim : Nat
   /-- Classification is a three-dimensional statement. -/
@@ -353,9 +353,9 @@ structure KappaSolutionClassification where
   is_round_or_cylinder : Path (sol.curvBound + modelCurv) (modelCurv + sol.curvBound)
 
 /-- Asymptotic gradient shrinking soliton of a κ-solution. -/
-structure AsymptoticSoliton where
-  sol : KappaSolution
-  solitonMetric : RiemannianMetric
+structure AsymptoticSoliton.{u_1, u_2} where
+  sol : KappaSolution.{u_1}
+  solitonMetric : RiemannianMetric.{u_2}
   /-- Soliton constant λ. -/
   lambda : Int
   /-- Ricci evaluation on the diagonal. -/
@@ -406,11 +406,11 @@ structure CanonicalNeighborhood (flow : RicciFlowData) where
 /-! ## Surgery -/
 
 /-- A surgery operation: cutting along an ε-neck and capping. -/
-structure SurgeryData (g : RiemannianMetric) where
+structure SurgeryData.{u_1, u_2, u_3} (g : RiemannianMetric.{u_1}) where
   surgeryScale : Nat
   scale_pos : surgeryScale > 0
-  preSurgery : RiemannianMetric
-  postSurgery : RiemannianMetric
+  preSurgery : RiemannianMetric.{u_2}
+  postSurgery : RiemannianMetric.{u_3}
   /-- Scale of the standard cap glued in after surgery. -/
   postScale : Nat
   /-- The ε-neck is close to a round cylinder: a scale inequality. -/
@@ -420,14 +420,14 @@ structure SurgeryData (g : RiemannianMetric) where
   topologyChange : Path (surgeryScale + postScale) (postScale + surgeryScale)
 
 /-- Ricci flow with surgery. -/
-structure RicciFlowWithSurgery where
-  flowSegments : List RicciFlowData
-  surgeries : List (Σ g : RiemannianMetric, SurgeryData g)
+structure RicciFlowWithSurgery.{u_1, u_2, u_3, u_4} where
+  flowSegments : List RicciFlowData.{u_1}
+  surgeries : List (Σ g : RiemannianMetric.{u_2}, SurgeryData.{u_2, u_3, u_4} g)
   alternating : flowSegments.length = surgeries.length + 1 ∨
                 flowSegments.length = surgeries.length
 
 /-- Finite extinction for simply connected 3-manifolds. -/
-structure FiniteExtinction extends RicciFlowWithSurgery where
+structure FiniteExtinction.{u_1, u_2, u_3, u_4} extends RicciFlowWithSurgery.{u_1, u_2, u_3, u_4} where
   totalTime : Nat
   /-- Number of surgery times occurring before extinction. -/
   extinctionSteps : Nat
@@ -479,10 +479,10 @@ structure JSJDecomposition where
   seifertPieces : List (Type u)
 
 /-- Thurston's geometrization conjecture (proved by Perelman). -/
-structure GeometrizationTheorem where
-  primeDecomp : PrimeDecomposition
-  jsjDecomp : List JSJDecomposition
-  geometric_pieces : List GeometricStructure
+structure GeometrizationTheorem.{u_1, u_2, u_3} where
+  primeDecomp : PrimeDecomposition.{u_1}
+  jsjDecomp : List JSJDecomposition.{u_2}
+  geometric_pieces : List GeometricStructure.{u_3}
   /-- Geometrization is complete: a genuine `Nat` commutativity path relating the
       number of geometric pieces to the number of prime factors. -/
   complete : Path (geometric_pieces.length + primeDecomp.primeFactors.length)
@@ -491,8 +491,8 @@ structure GeometrizationTheorem where
 /-! ## Gradient Shrinking Solitons -/
 
 /-- A Ricci soliton: Ric(g) + Hess(f) = λg. -/
-structure RicciSoliton where
-  metric : RiemannianMetric
+structure RicciSoliton.{u_1} where
+  metric : RiemannianMetric.{u_1}
   potential : metric.manifold → Int
   solitonType : Int  -- -1 = shrinking, 0 = steady, 1 = expanding
   /-- Soliton constant λ. -/
@@ -506,8 +506,8 @@ structure RicciSoliton where
   soliton_eq : ∀ v, Path (ricci v + hess v) (lambda * metric.eval v v)
 
 /-- Classification of 3D gradient shrinking solitons. -/
-structure ShrinkingSolitonClassification where
-  soliton : RicciSoliton
+structure ShrinkingSolitonClassification.{u_1} where
+  soliton : RicciSoliton.{u_1}
   /-- Ambient dimension. -/
   dim : Nat
   dim_3 : dim = 3

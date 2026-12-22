@@ -74,6 +74,7 @@ noncomputable def freeGroup_rank_formula_one (k : Nat) :
 noncomputable def freeGroupOneCyclic : BouquetFreeGroup 1 → Prop :=
   fun x => ∃ k : Int, x = BouquetFreeGroup.genPow Fin'B.fzero k
 
+set_option backward.isDefEq.respectTransparency false in
 /-- `intToFreeGroupOne` agrees with `genPow` at the unique generator. -/
 noncomputable def intToFreeGroupOne_eq_genPow (k : Int) :
     Path (intToFreeGroupOne k) (BouquetFreeGroup.genPow Fin'B.fzero k) := by
@@ -164,6 +165,7 @@ noncomputable def torsionFree_zero : TorsionFree 0 := by
   have hsub : Subsingleton (BouquetFreeGroup 0) := bouquetFreeGroup_zero_subsingleton
   exact Path.stepChain (hsub.elim _ _)
 
+set_option backward.isDefEq.respectTransparency false in
 noncomputable def torsionFree_one : TorsionFree 1 := by
   intro x k hk hpow
   have htoInt : (Int.ofNat k) * freeGroupOneToInt x = 0 := by
@@ -190,7 +192,7 @@ noncomputable def torsionFree_one : TorsionFree 1 := by
   have hxEq : x = BouquetFreeGroup.one (n := 1) := by
     calc
       x = intToFreeGroupOne (freeGroupOneToInt x) := by
-            simpa using (freeGroupOneEquivInt.left_inv x).symm
+            exact (freeGroupOneEquivInt.left_inv x).symm
       _ = intToFreeGroupOne 0 := by simp [hx]
       _ = BouquetFreeGroup.one (n := 1) := by
             simp [intToFreeGroupOne, BouquetFreeGroup.one]

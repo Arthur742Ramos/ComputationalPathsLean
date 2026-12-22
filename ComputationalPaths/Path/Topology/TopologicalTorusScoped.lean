@@ -72,9 +72,9 @@ theorem winding_eq_of_homotopic {γ δ : Loop}
     (h : γ.Homotopic δ) : winding γ = winding δ := by
   apply Prod.ext
   · exact windingPath_eq_of_homotopic (by
-      simpa [coordinateFst] using h.map ContinuousMap.fst)
+      exact h.map ContinuousMap.fst)
   · exact windingPath_eq_of_homotopic (by
-      simpa [coordinateSnd] using h.map ContinuousMap.snd)
+      exact h.map ContinuousMap.snd)
 
 theorem coordinate_product_eq (γ : Loop) :
     (coordinateFst γ).prod (coordinateSnd γ) = γ := by
@@ -85,10 +85,12 @@ theorem coordinate_product_eq (γ : Loop) :
 theorem coordinateFst_trans (γ δ : Loop) :
     coordinateFst (γ.trans δ) = (coordinateFst γ).trans (coordinateFst δ) := by
   simp [coordinateFst]
+  rfl
 
 theorem coordinateSnd_trans (γ δ : Loop) :
     coordinateSnd (γ.trans δ) = (coordinateSnd γ).trans (coordinateSnd δ) := by
   simp [coordinateSnd]
+  rfl
 
 theorem winding_trans (γ δ : Loop) :
     winding (γ.trans δ) =

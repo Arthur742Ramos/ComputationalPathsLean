@@ -89,7 +89,7 @@ noncomputable def dmod_morph_id {X : Type u} (M : DModuleData X) :
 noncomputable def dmod_restrict_id {X : Type u} (M : DModuleData X) {x : X}
     (s : M.sections x) : Path (M.restrict rfl s) s := M.restrict_id s
 
-structure HolonomicDModData (X : Type u) extends DModuleData X where
+structure HolonomicDModData.{u_1} (X : Type u) extends DModuleData.{_, u_1} X where
   ss_dim : Nat
   regular : ∀ {x : X} (s : sections x), Path (nabla s) (nabla s)
 
@@ -98,11 +98,11 @@ noncomputable def holonomic_regular {X : Type u} (H : HolonomicDModData X)
 
 /-! ## Hecke Eigensheaves -/
 
-structure HeckeOperatorData (X : Type u) (G : Type v) (grp : AlgGroupData G) where
-  hecke_fun : DModuleData X → G → DModuleData X
+structure HeckeOperatorData.{u_1, u_2} (X : Type u) (G : Type v) (grp : AlgGroupData G) where
+  hecke_fun : DModuleData.{_, u_1} X → G → DModuleData.{_, u_2} X
 
-structure HeckeEigensheafData (X : Type u) (G : Type v) (grp : AlgGroupData G) where
-  hecke : HeckeOperatorData X G grp
+structure HeckeEigensheafData.{u_1, u_2} (X : Type u) (G : Type v) (grp : AlgGroupData G) where
+  hecke : HeckeOperatorData.{_, _, u_1, u_2} X G grp
   eigen : DModuleData X
   eigen_iso : ∀ (g : G) {x : X},
     (hecke.hecke_fun eigen g).sections x → eigen.sections x
@@ -209,9 +209,9 @@ noncomputable def hitchin_section_spec {X : Type u} (H : HitchinData X)
     (b : H.hitchin_base) : Path (H.hitchin_map (H.hitchin_section b)) b :=
   H.section_spec b
 
-structure HitchinDualityData (X : Type u) where
-  hitchin_G : HitchinData X
-  hitchin_Ghat : HitchinData X
+structure HitchinDualityData.{u_1, u_2} (X : Type u) where
+  hitchin_G : HitchinData.{_, u_1} X
+  hitchin_Ghat : HitchinData.{_, u_2} X
   base_iso : hitchin_G.hitchin_base → hitchin_Ghat.hitchin_base
   base_iso_inv : hitchin_Ghat.hitchin_base → hitchin_G.hitchin_base
   base_left : ∀ b, Path (base_iso_inv (base_iso b)) b

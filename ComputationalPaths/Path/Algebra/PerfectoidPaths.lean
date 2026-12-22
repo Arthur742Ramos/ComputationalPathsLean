@@ -239,12 +239,12 @@ structure ProEtaleCoverData (X : Type u) where
   all_proetale : ∀ i, proetale_witness i
   jointly_surj : ∀ x, ∃ i, ∃ y, cover i y = x
 
-structure ProEtaleSheafData (X : Type u) (F : X → Type v) where
+structure ProEtaleSheafData.{u_1} (X : Type u) (F : X → Type v) where
   restrict : ∀ {x y : X}, (x = y) → F x → F y
   restrict_id : ∀ x (s : F x), Path (restrict rfl s) s
   restrict_comp : ∀ {x y z : X} (p : x = y) (q : y = z) (s : F x),
     Path (restrict q (restrict p s)) (restrict (p ▸ q) s)
-  glue : ∀ (cov : ProEtaleCoverData X)
+  glue : ∀ (cov : ProEtaleCoverData.{_, u_1} X)
     (_sections : ∀ i : cov.index, ∀ x, F (cov.cover i x)),
     ∀ x, F x
 

@@ -149,6 +149,7 @@ theorem correct_single_flip_0 (q : QBit) :
   simp [flipAt, encode3, decode3, applyError]
 
 -- 7. Single bit-flip error on position 1 is correctable
+set_option backward.isDefEq.respectTransparency false in
 theorem correct_single_flip_1 (q : QBit) :
     decode3 (flipAt ⟨1, by omega⟩ (encode3 q)) = q := by
   simp [flipAt, encode3, decode3, applyError]

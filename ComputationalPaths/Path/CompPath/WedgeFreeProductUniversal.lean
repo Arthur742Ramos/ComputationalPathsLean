@@ -57,7 +57,7 @@ theorem wedgePiOneWordLift_decode
   have h :=
     (wedgeFundamentalGroupEquiv_of_decode_bijective
       (A := A) (B := B) (a₀ := a₀) (b₀ := b₀)).right_inv w
-  simpa [wedgePiOneWordLift] using
+  exact
     _root_.congrArg (FreeProductUniversal.wordLift φ₁ φ₂) h
 
 end WedgeFreeProductUniversal

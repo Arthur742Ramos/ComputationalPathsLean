@@ -558,6 +558,7 @@ theorem toAb_wordConcat {n : Nat} (w₁ w₂ : BouquetWord n) :
     toAb (Quot.mk _ (BouquetWord.wordConcat w₁ w₂)) =
     FreeGroupAb.mul (toAb (Quot.mk _ w₁)) (toAb (Quot.mk _ w₂)) := by
   simp only [toAb, FreeGroupAb.mul, BouquetFreeGroup.mul]
+  rfl
 
 /-- liftWord distributes over wordConcat. -/
 theorem liftWord_wordConcat {n : Nat} (w₁ w₂ : BouquetWord n) :
@@ -620,6 +621,7 @@ theorem liftBouquetFreeGroup_mul {n : Nat} (x y : BouquetFreeGroup n) :
 theorem liftBouquetFreeGroup_one {n : Nat} :
     liftBouquetFreeGroup (BouquetFreeGroup.one (n := n)) = BouquetFreeGroup.one := by
   simp only [liftBouquetFreeGroup, BouquetFreeGroup.one, liftWord]
+  rfl
 
 /-- liftBouquetFreeGroup respects inverse. -/
 theorem liftBouquetFreeGroup_inv {n : Nat} (x : BouquetFreeGroup n) :
@@ -818,6 +820,7 @@ theorem bouquetFreeGroup_combine {n : Nat} (l₁ l₂ : BouquetLetter n)
     Quot.mk (BouquetRel n) (BouquetWord.cons ⟨l₁.gen, l₁.power + l₂.power, hne⟩ rest) :=
   Quot.sound (BouquetRel.combine l₁ l₂ hgen hne rest)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The product of genWordAb for same generator adds exponents (via Fin'B).
     This is the key combining lemma: gᵢ^k · gᵢ^m = gᵢ^(k+m) in FreeGroupAb. -/
 theorem genWordAb_combine_fin'b {n : Nat} (g : Fin'B n) (k₁ k₂ : Int)
@@ -853,6 +856,7 @@ theorem genWordAb_combine_fin'b {n : Nat} (g : Fin'B n) (k₁ k₂ : Int)
     rw [hbr]
     exact AbelianizationRel.refl _
 
+set_option backward.isDefEq.respectTransparency false in
 /-- A word decomposes into its letters in FreeGroupAb. -/
 theorem toAb_word_decompose {n : Nat} (w : BouquetWord n) :
     toAb (Quot.mk _ w) = match w with
@@ -905,6 +909,7 @@ theorem genWordAb_add {n : Nat} (i : Fin n) (k₁ k₂ : Int) :
 /-- genWordAb with exponent 0 is the identity. -/
 theorem genWordAb_zero' {n : Nat} (i : Fin n) : genWordAb i 0 = FreeGroupAb.one := by
   simp only [genWordAb, singleGenWord, ↓reduceDIte, toAb, FreeGroupAb.one, BouquetFreeGroup.one]
+  rfl
 
 /-- A single BouquetLetter, when converted to FreeGroupAb, equals the corresponding genWordAb. -/
 theorem toAb_single_letter_eq_genWordAb {n : Nat} (l : BouquetLetter n) :
@@ -1067,6 +1072,7 @@ This is justified because:
 The proof proceeds by induction with the mul_genWordAb_buildWordRec lemma.
 -/
 
+set_option backward.isDefEq.respectTransparency false in
 /-- **Theorem (Decode-Encode Direction)**: Words with same exponents are equal in FreeGroupAb.
 
 This theorem states that any word is equivalent to its canonical form in FreeGroupAb.

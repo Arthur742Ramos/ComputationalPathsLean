@@ -792,6 +792,7 @@ theorem critical_pair_tt_lrr_join_toEq {A : Type u} {a b c : A}
       IsNormal (normalize (Builder.instLrr (A := A) (p := Path.trans q r)).q) := by
   exact ⟨normalize_isNormal _, normalize_isNormal _⟩
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Soundness/completeness/termination package for the `tt/rrr` overlap. -/
 theorem critical_pair_tt_rrr_sound_complete_termination {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
@@ -810,6 +811,7 @@ theorem critical_pair_tt_rrr_sound_complete_termination {A : Type u} {a b c : A}
   · exact normalize_isNormal _
   · exact normalize_isNormal _
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Soundness/completeness/termination package for the `tt/lrr` overlap. -/
 theorem critical_pair_tt_lrr_sound_complete_termination {A : Type u} {a b c : A}
     (q : Path a b) (r : Path b c) :

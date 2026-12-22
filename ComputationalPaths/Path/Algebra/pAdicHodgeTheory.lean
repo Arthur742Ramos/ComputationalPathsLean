@@ -345,8 +345,8 @@ structure PadicRepresentation (K : Type u) (F : PathField K) where
 
 /-- A crystalline representation: a representation that becomes trivial
     after tensoring with B_crys. -/
-structure CrystallineRepresentation (K : Type u) (F : PathField K) extends
-    PadicRepresentation K F where
+structure CrystallineRepresentation.{u_1} (K : Type u) (F : PathField K) extends
+    PadicRepresentation.{_, u_1} K F where
   /-- The associated filtered φ-module. -/
   dcrys : FilteredPhiModule K F
   /-- Dimension of D_crys equals dimension of the representation. -/
@@ -356,8 +356,8 @@ structure CrystallineRepresentation (K : Type u) (F : PathField K) extends
   admissible : Path dim_compat dim_compat
 
 /-- A de Rham representation. -/
-structure DeRhamRepresentation (K : Type u) (F : PathField K) extends
-    PadicRepresentation K F where
+structure DeRhamRepresentation.{u_1} (K : Type u) (F : PathField K) extends
+    PadicRepresentation.{_, u_1} K F where
   /-- de Rham module. -/
   ddr : FilteredPhiModule K F
   /-- Dimension compatibility. -/
@@ -410,23 +410,23 @@ end ComparisonData
 
 /-- C_crys comparison theorem data: crystalline representations correspond to
     admissible filtered φ-modules. -/
-structure CcrysComparison (K : Type u) (F : PathField K) where
+structure CcrysComparison.{u_1, u_2} (K : Type u) (F : PathField K) where
   /-- Forward functor: representation → filtered φ-module. -/
-  dcrys : PadicRepresentation K F → FilteredPhiModule K F
+  dcrys : PadicRepresentation.{_, u_1} K F → FilteredPhiModule K F
   /-- Inverse functor: filtered φ-module → representation. -/
   vcrys : FilteredPhiModule K F → PadicRepresentation K F
   /-- Left adjoint: D_crys(V_crys(D)) ≃ D (dimension). -/
   left_adj_dim : ∀ D : FilteredPhiModule K F,
     Path (dcrys (vcrys D)).dimension D.dimension
   /-- Right adjoint: V_crys(D_crys(V)) dimension. -/
-  right_adj_dim : ∀ _V : PadicRepresentation K F, Nat
+  right_adj_dim : ∀ _V : PadicRepresentation.{_, u_2} K F, Nat
   right_adj : ∀ V : PadicRepresentation K F,
     Path (right_adj_dim V) (right_adj_dim V)
 
 /-- C_dR comparison theorem data. -/
-structure CdRComparison (K : Type u) (F : PathField K) where
+structure CdRComparison.{u_1} (K : Type u) (F : PathField K) where
   /-- Forward functor. -/
-  ddr : PadicRepresentation K F → FilteredPhiModule K F
+  ddr : PadicRepresentation.{_, u_1} K F → FilteredPhiModule K F
   /-- de Rham implies crystalline (in nice cases). -/
   dr_implies_crys_dim : ∀ V : PadicRepresentation K F,
     Path (ddr V).dimension (ddr V).dimension
@@ -434,9 +434,9 @@ structure CdRComparison (K : Type u) (F : PathField K) where
 /-! ## Hodge–Tate decomposition -/
 
 /-- Hodge–Tate weights and decomposition data. -/
-structure HodgeTateData (K : Type u) (F : PathField K) where
+structure HodgeTateData.{u_1} (K : Type u) (F : PathField K) where
   /-- The representation. -/
-  rep : PadicRepresentation K F
+  rep : PadicRepresentation.{_, u_1} K F
   /-- Number of Hodge–Tate weights. -/
   numWeights : Nat
   /-- The Hodge–Tate weights. -/
@@ -465,14 +465,15 @@ end HodgeTateData
 
 /-- The Fontaine functor D_crys: package associating a filtered φ-module to each
     crystalline representation. -/
-structure FontaineFunctor (K : Type u) (F : PathField K) where
+structure FontaineFunctor.{u_1, u_2} (K : Type u) (F : PathField K) where
   /-- Object map. -/
-  objMap : CrystallineRepresentation K F → FilteredPhiModule K F
+  objMap : CrystallineRepresentation.{_, u_1} K F → FilteredPhiModule K F
   /-- The output equals the stored D_crys. -/
   obj_eq : ∀ V : CrystallineRepresentation K F,
     Path (objMap V).dimension V.dcrys.dimension
   /-- Functoriality: morphism map (abstract). -/
-  morMap_dim : ∀ (V _W : CrystallineRepresentation K F),
+  morMap_dim : ∀ (V : CrystallineRepresentation K F)
+      (_W : CrystallineRepresentation.{_, u_2} K F),
     Path (objMap V).dimension (objMap V).dimension
 
 /-! ## RwEq constructions -/

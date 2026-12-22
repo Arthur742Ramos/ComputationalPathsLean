@@ -31,8 +31,7 @@ universe u
 /-- If `A` is a set, then `π₁(A, a)` is trivial. -/
 theorem piOne_trivial_of_set {A : Type u} (h : Truncation.IsSet A) (a : A)
     (α : π₁(A, a)) : α = PiOne.id := by
-  simpa [PiOne.id] using
-    (Truncation.set_pi1_trivial (A := A) (a := a) (h := h) α)
+  exact Truncation.set_pi1_trivial (A := A) (a := a) (h := h) α
 
 /-- π₁(PUnit') is trivial. -/
 theorem punit_piOne_trivial (α : π₁(PUnit', PUnit'.unit)) :

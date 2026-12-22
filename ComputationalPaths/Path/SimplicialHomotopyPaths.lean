@@ -131,6 +131,7 @@ theorem SimpMap.comp_mapPath {S T U : SimpSet}
   | mk steps proof =>
     cases proof
     simp [SimpMap.mapPath, SimpMap.comp, Path.congrArg]
+    rfl
 
 /-- Theorem 5: Identity map acts trivially on paths. -/
 theorem SimpMap.id_mapPath {S : SimpSet} {n : Nat} {x y : S.obj n}
@@ -353,7 +354,7 @@ theorem doldkan_congrArg {S : SimpSet} (dk : DoldKanData S)
 /-! ## Section 8: Simplicial Homotopy Groups via Path Loops -/
 
 /-- A basepoint-equipped simplicial set. -/
-structure PointedSimpSet extends SimpSet where
+structure PointedSimpSet.{u_1} extends SimpSet.{u_1} where
   base : ∀ n, toSimpSet.obj n
 
 /-- A simplicial loop at the basepoint: a path from base to base. -/

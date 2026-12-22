@@ -280,9 +280,9 @@ noncomputable def moore_boundary_sq_zero_path (M : MooreComplex) (n : Nat)
 /-! ## Normalized Inclusion -/
 
 /-- The inclusion of the normalized complex into the Moore complex. -/
-structure NormalizedInclusion (S : SimplicialAbelianGroup) where
+structure NormalizedInclusion.{u_1, u_2} (S : SimplicialAbelianGroup.{u_1}) where
   /-- The normalized chain complex. -/
-  normalized : NormalizedChainComplex S
+  normalized : NormalizedChainComplex.{u_2, _} S
   /-- The Moore complex. -/
   moore : MooreComplex
   /-- The carrier of the Moore complex is S.carrier. -/
@@ -309,9 +309,9 @@ end NormalizedInclusion
 /-! ## Dold-Kan Equivalence -/
 
 /-- The Dold-Kan equivalence data: functors N and Γ with natural isomorphisms. -/
-structure DoldKanEquivalenceData where
+structure DoldKanEquivalenceData.{u_1, u_2} where
   /-- The normalized chain complex functor. -/
-  N : SimplicialAbelianGroup → MooreComplex
+  N : SimplicialAbelianGroup.{u_1} → MooreComplex.{u_2}
   /-- The inverse functor. -/
   Γ : MooreComplex → SimplicialAbelianGroup
   /-- N ∘ Γ round-trip: the carriers are the same. -/

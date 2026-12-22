@@ -102,7 +102,7 @@ end PrefactorizationAlgebra
 
 /-- A Costello-Gwilliam factorization algebra: prefactorization data plus
     Weiss descent and excision as properties. -/
-structure FactorizationAlgebra (S : FactorizationSite) extends PrefactorizationAlgebra S where
+structure FactorizationAlgebra.{u_1, u_2} (S : FactorizationSite.{u_1}) extends PrefactorizationAlgebra.{u_2, _} S where
   /-- Weiss descent (cosheaf) condition. -/
   weiss_descent : Prop
   /-- Excision/gluing condition. -/
@@ -170,9 +170,9 @@ noncomputable def IsLocallyConstant {S : FactorizationSite} (A : Prefactorizatio
     Nonempty (SimpleEquiv (A.value U) (A.value V))
 
 /-- A locally constant factorization algebra. -/
-structure LocallyConstantFA (S : FactorizationSite) where
+structure LocallyConstantFA.{u_1, u_2} (S : FactorizationSite.{u_1}) where
   /-- Underlying factorization algebra. -/
-  algebra : FactorizationAlgebra S
+  algebra : FactorizationAlgebra.{_, u_2} S
   /-- Locally constant condition. -/
   locally_constant : IsLocallyConstant algebra.toPrefactorizationAlgebra
 

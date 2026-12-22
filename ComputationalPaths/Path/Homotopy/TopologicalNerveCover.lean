@@ -13,10 +13,14 @@ fibration is a Mathlib covering map.
 
 import ComputationalPaths.Path.Homotopy.TopologicalSimplexStar
 import Mathlib.CategoryTheory.Comma.Over.Basic
-import Mathlib.Topology.Covering
+import Mathlib.Topology.Covering.Basic
 
 open CategoryTheory Simplicial Opposite
 open CategoryTheory.Limits
+
+-- `SSet.stdSimplex` and `SimplexCategory.toTop` are used as plain functors here;
+-- see `TopologicalNerveContractible`.
+set_option backward.isDefEq.respectTransparency false
 
 namespace ComputationalPaths
 namespace Path
@@ -124,7 +128,8 @@ theorem underObjectExt {x : K} {U V : Under x}
   rcases V with ⟨vLeft, vRight, vHom⟩
   rcases uLeft with ⟨⟨⟩⟩
   rcases vLeft with ⟨⟨⟩⟩
-  dsimp at hr hh ⊢
+  change uRight = vRight at hr
+  change uHom ≫ eqToHom hr = vHom at hh
   subst hr
   simp only [eqToHom_refl, Category.comp_id] at hh
   subst hh
@@ -186,7 +191,7 @@ theorem nerveCoverLiftChain_vertex (x : K)
     (nerveCoverLiftChain x s i e he).obj i = e := by
   rcases e with ⟨left, right, hom⟩
   rcases left with ⟨⟨⟩⟩
-  dsimp at he ⊢
+  change right = s.obj i at he
   subst he
   change Under.mk _ = _
   congr
@@ -418,6 +423,7 @@ theorem nerveCover_project_map
     rfl
   · intro j hj
     simp [nerveCoverFunctor]
+    rfl
 
 /-- Two lifted chains with the same projection and one common vertex are
 equal. -/
@@ -738,7 +744,7 @@ theorem eq_of_mem_nerveCoreSheet_simplex (x : K)
       H₁.face.toOrderHom a = H₂.face.toOrderHom b := by
     exact hab'
   have ha : H₁.collapse.toOrderHom a = 0 := by
-    simpa [B₁] using ha'
+    exact ha'
   have hb : H₂.collapse.toOrderHom b = 0 := by
     exact hb'
   let i : Fin (n + 1) := H₁.face.toOrderHom a
@@ -908,7 +914,7 @@ theorem forward
       (CategoryTheory.nerve (Under x)).map f.left.op s =
         r.simplex := by
     apply nerveCoverLiftSimplex_eq_of_project_eq_vertex_eq x
-    · have hnat := congrFun
+    · have hnat := ConcreteCategory.congr_hom
         ((nerveCoverSSetMap x).naturality f.left.op) s
       calc
         (nerveCoverSSetMap x).app (op a.left)
@@ -968,7 +974,7 @@ theorem backward
     (CategoryTheory.nerve (Under x)).map f.left.op r.simplex
   have hsproject :
       (nerveCoverSSetMap x).app (op a.left) s = ta := by
-    have hnat := congrFun
+    have hnat := ConcreteCategory.congr_hom
       ((nerveCoverSSetMap x).naturality f.left.op) r.simplex
     calc
       (nerveCoverSSetMap x).app (op a.left) s =
@@ -1359,7 +1365,7 @@ theorem preimage_realizationStar_eq_iUnion_nerveCoreSheet (x : K)
           h.face.toOrderHom (coreFaceIndex h)
         have he :
             (s.obj i).right = c.obj 0 := by
-          simpa [i] using coreFace_vertex_eq h
+          exact coreFace_vertex_eq h
         let e : NerveCoreFiber x c := ⟨s.obj i, he⟩
         have hs : s = liftSimplexAtCoreFace x h e := by
           apply nerveCoverLiftChain_unique x

@@ -493,8 +493,8 @@ noncomputable def ClosedP (C : AlgClass.{u}) : Prop :=
     C A opA -> C B opB -> C (A × B) (prodOp opA opB)
 
 /-- A variety is an HSP class -/
-structure Variety where
-  cls : AlgClass
+structure Variety.{u_1} where
+  cls : AlgClass.{u_1}
   closedH : ClosedH cls
   closedS : ClosedS cls
   closedP : ClosedP cls

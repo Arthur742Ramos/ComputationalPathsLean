@@ -117,7 +117,7 @@ theorem Perm.comp_id_right {n : Nat} (σ : Perm n) :
   cases σ; simp [Perm.comp, Perm.id]
 
 /-- Symmetric operad: an operad with a right Σ_n-action on Ops n. -/
-structure SymOperad extends Operad where
+structure SymOperad.{u_1} extends Operad.{u_1} where
   /-- Right action of Σ_n on n-ary operations. -/
   act : {n : Nat} → Ops n → Perm n → Ops n
   /-- Acting by identity is trivial. -/

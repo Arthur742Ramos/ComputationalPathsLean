@@ -282,9 +282,9 @@ noncomputable def floer_diff_squared_zero (M : SymplecticManifold)
 /-! ## Floer Homology -/
 
 /-- Floer homology HF_*(M, H, J) = H_*(CF). -/
-structure FloerHomology (M : SymplecticManifold) where
+structure FloerHomology.{u_1, u_2} (M : SymplecticManifold.{u_1}) where
   /-- The underlying chain complex. -/
-  complex : FloerChainComplex M
+  complex : FloerChainComplex.{u_2, _} M
   /-- Homology groups. -/
   group : Nat → Type u
   /-- Zero in each degree. -/
@@ -360,11 +360,11 @@ structure QuantumHomology (M : SymplecticManifold) where
   qProduct : (p q : Nat) → group p → group q → group (p + q)
 
 /-- The PSS isomorphism: HF_*(M, H) = QH_*(M). -/
-structure PSSIsomorphism (M : SymplecticManifold) where
+structure PSSIsomorphism.{u_1, u_2, u_3, u_4} (M : SymplecticManifold.{u_1}) where
   /-- Floer homology. -/
-  floer : FloerHomology M
+  floer : FloerHomology.{u_2, _, u_3} M
   /-- Quantum homology. -/
-  quantum : QuantumHomology M
+  quantum : QuantumHomology.{u_4, _} M
   /-- The PSS map: QH -> HF. -/
   pssForward : (k : Nat) → quantum.group k → floer.group k
   /-- The inverse map: HF -> QH. -/
@@ -409,13 +409,13 @@ structure ActionFunctional (M : SymplecticManifold) (H : HamiltonianData M) wher
   critical_are_orbits : Path criticalCount orbitCount
 
 /-- Floer homology = Morse homology of the action functional. -/
-structure FloerAsMorse (M : SymplecticManifold) where
+structure FloerAsMorse.{u_1, u_2, u_3, u_4} (M : SymplecticManifold.{u_1}) where
   /-- The Hamiltonian. -/
   hamiltonian : HamiltonianData M
   /-- The action functional. -/
-  actionFunctional : ActionFunctional M hamiltonian
+  actionFunctional : ActionFunctional.{u_2, _} M hamiltonian
   /-- Floer homology. -/
-  floerHomology : FloerHomology M
+  floerHomology : FloerHomology.{u_3, _, u_4} M
   /-- Morse homology of A_H. -/
   morseHomology : (k : Nat) → Type u
   /-- Comparison isomorphism. -/

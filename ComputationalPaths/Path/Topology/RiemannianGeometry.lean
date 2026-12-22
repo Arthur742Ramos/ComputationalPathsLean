@@ -124,9 +124,9 @@ structure RiemannianMetric (TB : TangentBundle) where
     Path v (TB.zeroVec p)
 
 /-- A Riemannian manifold: a tangent bundle equipped with a Riemannian metric. -/
-structure RiemannianManifold where
+structure RiemannianManifold.{u_1} where
   /-- The underlying tangent bundle. -/
-  bundle : TangentBundle
+  bundle : TangentBundle.{u_1}
   /-- The Riemannian metric. -/
   metric : RiemannianMetric bundle
 

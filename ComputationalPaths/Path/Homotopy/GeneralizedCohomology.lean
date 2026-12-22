@@ -64,9 +64,9 @@ noncomputable def pathSimpleEquivComp {α β γ : Type u} (e : PathSimpleEquiv �
 /-! ## Reduced generalized cohomology theories -/
 
 /-- Reduced generalized cohomology theory on pointed types. -/
-structure ReducedCohomologyTheory where
+structure ReducedCohomologyTheory.{u_1} where
   /-- Graded cohomology groups. -/
-  cohomology : Nat → Pointed → Type u
+  cohomology : Nat → Pointed.{u_1} → Type u
   /-- Zero class in each degree. -/
   zero : ∀ (n : Nat) (X : Pointed), cohomology n X
   /-- Contravariant action on pointed maps. -/

@@ -96,7 +96,7 @@ theorem mapTrace_length (M : ContinuousGeometricStepSystemMap S T)
   induction t with
   | refl a => rfl
   | single s =>
-      simpa [mapTrace] using
+      exact
         (castTrace_length (S := T) (M.map_src s).symm (M.map_tgt s).symm
           (GeometricTrace.single (S := T.toGeometricStepSystem) (M.stepMap s)))
   | trans p q ihp ihq => simp [mapTrace, GeometricTrace.traceLength, ihp, ihq]

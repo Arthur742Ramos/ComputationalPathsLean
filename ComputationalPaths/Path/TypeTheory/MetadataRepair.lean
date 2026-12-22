@@ -536,6 +536,7 @@ theorem raw_empty_ne_singleton_reflexive_path
     rawEmptyReflexivePath a ≠ rawSingletonReflexivePath a := by
   exact Path.refl_ne_ofEq (A := A) a
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The singleton reflexivity trace rewrites to the empty trace.  This is an
 actual primitive `transport_refl_beta` certificate, not an appeal to the
 current normalization function. -/
@@ -568,6 +569,7 @@ theorem raw_empty_singleton_same_pathRwQuot_class
 
 /-! ## Pointed subsingletons and genuine loop quotients -/
 
+set_option backward.isDefEq.respectTransparency false in
 /-- On a pointed type whose every point is the base, every raw loop is
 `RwEq`-equivalent to reflexivity.  The proof inspects the stored trace, turns
 each step into an explicit reflexivity step by the point hypothesis, and erases
@@ -946,7 +948,7 @@ theorem raw_loop_fiber_not_contractible {A : Type u} (a : A) :
     (contractible_iff_of_equiv (loopPathEquivPointList a)).mp contraction
   have impossible : ([] : List A) = [a] :=
     IsContractible.all_eq listContr _ _
-  exact List.noConfusion impossible
+  cases impossible
 
 /-! ## A nontrivial quotient repair that still fails
 

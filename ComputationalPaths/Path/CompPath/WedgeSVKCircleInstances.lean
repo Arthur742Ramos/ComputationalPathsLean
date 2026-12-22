@@ -45,6 +45,7 @@ noncomputable def wedge_circle_inr :
   pushoutPiOneInr (A := A) (B := B) (C := PUnit')
     (f := fun _ : PUnit' => a₀) (g := fun _ : PUnit' => b₀) PUnit'.unit
 
+set_option backward.isDefEq.respectTransparency false in
 @[simp] theorem wedge_circle_inl_mul (α β : π₁(A, a₀)) :
     wedge_circle_inl (A := A) (B := B) a₀ b₀ (piOneMul α β) =
       piOneMul
@@ -54,6 +55,7 @@ noncomputable def wedge_circle_inr :
     (pushoutPiOneInl_mul (A := A) (B := B) (C := PUnit')
       (f := fun _ : PUnit' => a₀) (g := fun _ : PUnit' => b₀) PUnit'.unit α β)
 
+set_option backward.isDefEq.respectTransparency false in
 @[simp] theorem wedge_circle_inr_mul (β₁ β₂ : π₁(B, b₀)) :
     wedge_circle_inr (A := A) (B := B) a₀ b₀ (piOneMul β₁ β₂) =
       piOneMul

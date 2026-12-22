@@ -178,7 +178,7 @@ structure CoveringSpace (X : Type u) where
     liftPath (Path.trans p q) y = liftPath q (liftPath p y)
 
 /-- A covering space with symmetry lifting. -/
-structure CoveringSpaceSym (X : Type u) extends CoveringSpace X where
+structure CoveringSpaceSym.{u_1} (X : Type u) extends CoveringSpace.{_, u_1} X where
   liftSymm : ∀ {a b : X} (p : Path a b) (y : Fiber a),
     liftPath (Path.symm p) (liftPath p y) = y
 

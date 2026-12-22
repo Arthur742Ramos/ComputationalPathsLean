@@ -159,7 +159,7 @@ noncomputable def spinc_torsor_action {X : FourManifold}
 /-- The canonical Spinᶜ structure on a Kähler surface, together with the
     Noether/Kähler relation `c₁² = 2χ + 3τ` recorded as a genuine `Int`
     computational path (replacing a `True` stub). -/
-structure CanonicalSpinC (X : FourManifold) extends SpinCStructure X where
+structure CanonicalSpinC.{u_1, u_2} (X : FourManifold.{u_1}) extends SpinCStructure.{u_2, _} X where
   kahler : Path (toSpinCStructure.c1 * toSpinCStructure.c1)
     (2 * X.euler + 3 * X.signature)
 
@@ -378,8 +378,8 @@ structure SWInvariantLawCertificate (X : FourManifold)
     RwEq (Path.trans valuePath (Path.symm valuePath))
       (Path.refl (2 * eval spinc))
 
-structure SWInvariant (X : FourManifold) where
-  eval           : SpinCStructure X → Int
+structure SWInvariant.{u_1, u_2} (X : FourManifold.{u_1}) where
+  eval           : SpinCStructure.{u_2, _} X → Int
   gauge_inv      : SWInvariantLawCertificate X eval
   diffeo_inv     : SWInvariantLawCertificate X eval
   orientation    : SWInvariantLawCertificate X eval
@@ -435,9 +435,9 @@ theorem sw_conjugation_symmetry (X : FourManifold) (_SW : SWInvariant X)
 
 /-- Wall crossing formula for b⁺ = 1: the SW invariant jumps by ±1
     when the period point crosses a wall. -/
-structure WallCrossing (X : FourManifold) where
+structure WallCrossing.{u_1, u_2} (X : FourManifold.{u_1}) where
   bPlus_one    : X.bPlus = 1
-  chamber1     : SpinCStructure X → Int
+  chamber1     : SpinCStructure.{u_2, _} X → Int
   chamber2     : SpinCStructure X → Int
   jump         : ∀ 𝔰, chamber1 𝔰 - chamber2 𝔰 = 1 ∨
                        chamber1 𝔰 - chamber2 𝔰 = -1
@@ -456,10 +456,10 @@ theorem wall_crossing_reducible (X : FourManifold)
     relating Donaldson and Seiberg-Witten invariants.  The structure equation is
     recorded as a genuine computational path `D_X(0) ⤳ Σ coefficients`,
     replacing a `True` placeholder. -/
-structure WittenConjecture (X : FourManifold) where
+structure WittenConjecture.{u_1, u_2, u_3} (X : FourManifold.{u_1}) where
   donaldsonSeries   : Nat → Int    -- D_X as formal power series
-  swInvariant        : SWInvariant X
-  basicClasses       : List (SpinCStructure X)
+  swInvariant        : SWInvariant.{_, u_2} X
+  basicClasses       : List (SpinCStructure.{u_3, _} X)
   coefficients       : List Int
   /-- The constant term of the Donaldson series equals the sum of the SW
       coefficients — a genuine `Int` computational path, replacing `True`. -/
@@ -531,9 +531,9 @@ structure KnotSurgeryCertificate (X : FourManifold) (surgered : FourManifold) wh
     RwEq (Path.trans surgeryPath (Path.symm surgeryPath))
       (Path.refl (2 * alexanderCoefficient))
 
-structure KnotSurgery (X : FourManifold) where
+structure KnotSurgery.{u_1, u_2} (X : FourManifold.{u_1}) where
   knot           : Type u   -- a knot in S³
-  surgered       : FourManifold
+  surgered       : FourManifold.{u_2}
   sw_change      : KnotSurgeryCertificate X surgered
 
 /-- Rational blowdown changes SW invariants predictably. -/
@@ -557,8 +557,8 @@ theorem taubes_symplectic (X : FourManifold) (_SW : SWInvariant X)
 
 /-- Taubes' SW = Gr: the SW invariant equals the Gromov invariant
     (counting pseudo-holomorphic curves). -/
-structure TaubesSWGr (X : FourManifold) where
-  swInvariant  : SWInvariant X
+structure TaubesSWGr.{u_1, u_2} (X : FourManifold.{u_1}) where
+  swInvariant  : SWInvariant.{_, u_2} X
   gromovCount  : SpinCStructure X → Int
   sw_eq_gr     : ∀ 𝔰, swInvariant.eval 𝔰 = gromovCount 𝔰
 

@@ -250,7 +250,7 @@ theorem continuous_quotientSymm :
 
 end ConcreteCircleWinding
 
-namespace TopologicalTorus
+namespace ConcreteTorusWinding
 
 open ConcreteCircleWinding
 
@@ -352,7 +352,7 @@ theorem continuous_quotientSymm :
       (_root_.Path.Homotopic.Quotient.symm : LoopQuot → LoopQuot) :=
   continuous_of_discreteTopology
 
-end TopologicalTorus
+end ConcreteTorusWinding
 
 end
 end GeometricTopology

@@ -180,8 +180,8 @@ noncomputable def berkovich_retract_idem {X : Type u} (B : BerkovichSpaceData X)
     (p : B.points) : Path (B.retract (B.retract p)) (B.retract p) :=
   B.retract_idem p
 
-structure BerkovichTropData (X : Type u) (T : Type v) (S : TropicalSemiringData T) where
-  berkovich : BerkovichSpaceData X
+structure BerkovichTropData.{u_1} (X : Type u) (T : Type v) (S : TropicalSemiringData T) where
+  berkovich : BerkovichSpaceData.{_, u_1} X
   trop_space : Type v
   trop_map : berkovich.points → trop_space
   trop_surj : trop_space → berkovich.points
@@ -205,10 +205,10 @@ structure TropicalCycleData where
   weight : cells → Int
   total_weight : Int
 
-structure TropicalIntersectionData where
-  cycle1 : TropicalCycleData
-  cycle2 : TropicalCycleData
-  intersection : TropicalCycleData
+structure TropicalIntersectionData.{u_1, u_2, u_3} where
+  cycle1 : TropicalCycleData.{u_1}
+  cycle2 : TropicalCycleData.{u_2}
+  intersection : TropicalCycleData.{u_3}
   inter_comm : Path intersection.total_weight intersection.total_weight
 
 noncomputable def trop_inter_comm (TI : TropicalIntersectionData) :

@@ -50,7 +50,7 @@ theorem wedgeFundamentalGroupEquiv_mul {A : Type u} {B : Type u}
   have hleft :
       wedgeFreeProductDecode (A := A) (B := B) a₀ b₀ (e.toFun (piOneMul α β)) =
         piOneMul α β := by
-    simpa [e] using e.left_inv (piOneMul α β)
+    exact e.left_inv (piOneMul α β)
   have hright :
       wedgeFreeProductDecode (A := A) (B := B) a₀ b₀
           (FreeProductWord.concat (e.toFun α) (e.toFun β)) =
@@ -66,13 +66,13 @@ theorem wedgeFundamentalGroupEquiv_mul {A : Type u} {B : Type u}
                 (e.toFun α) (e.toFun β))
       _ = piOneMul α
           (wedgeFreeProductDecode (A := A) (B := B) a₀ b₀ (e.toFun β)) := by
-            simpa [e] using
+            exact
               _root_.congrArg
                 (fun x =>
                   piOneMul x (wedgeFreeProductDecode (A := A) (B := B) a₀ b₀ (e.toFun β)))
                 (e.left_inv α)
       _ = piOneMul α β := by
-            simpa [e] using
+            exact
               _root_.congrArg (fun x => piOneMul α x) (e.left_inv β)
   exact hleft.trans hright.symm
 

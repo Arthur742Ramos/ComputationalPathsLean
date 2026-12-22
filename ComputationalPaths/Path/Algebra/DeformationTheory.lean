@@ -153,9 +153,9 @@ structure ArtinianLocal (R : Type u) where
   residue : carrier → R
 
 /-- A deformation functor: a functor from Artinian local algebras to sets. -/
-structure DeformationFunctor (R : Type u) where
+structure DeformationFunctor.{u_1} (R : Type u) where
   /-- The set of deformations over each Artinian algebra. -/
-  F : ArtinianLocal R → Type v
+  F : ArtinianLocal.{_, u_1} R → Type v
   /-- The base point: deformation over the residue field is trivial. -/
   base_trivial : (A : ArtinianLocal R) → F A → Prop
 

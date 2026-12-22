@@ -107,12 +107,12 @@ structure CohomologyRing where
   carrier : Type u
 
 /-- Group cohomology groups associated to `BG`. -/
-structure GroupCohomology (G : Type u) (S : StrictGroup G)
-    extends CohomologyGroups
+structure GroupCohomology.{u_1} (G : Type u) (S : StrictGroup G)
+    extends CohomologyGroups.{u_1}
 
 /-- Group cohomology rings associated to `BG`. -/
-structure GroupCohomologyRing (G : Type u) (S : StrictGroup G)
-    extends CohomologyRing
+structure GroupCohomologyRing.{u_1} (G : Type u) (S : StrictGroup G)
+    extends CohomologyRing.{u_1}
 
 /-! ## Summary -/
 

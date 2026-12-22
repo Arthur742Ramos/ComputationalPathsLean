@@ -120,7 +120,7 @@ structure DifferentialOperator where
   order : Nat
 
 /-- An elliptic operator: one whose principal symbol is invertible. -/
-structure EllipticOperator extends DifferentialOperator where
+structure EllipticOperator.{u_1} extends DifferentialOperator.{u_1} where
   /-- Manifold dimension. -/
   dim : Nat
   /-- Ellipticity witness: the principal symbol is invertible.  Recorded as a
@@ -172,7 +172,7 @@ structure SpinStructure where
   chirality : Path (posRank + negRank) (negRank + posRank)
 
 /-- The Dirac operator on a spin manifold. -/
-structure DiracOperator extends EllipticOperator where
+structure DiracOperator.{u_1} extends EllipticOperator.{u_1} where
   /-- Spin structure. -/
   spin : SpinStructure
   /-- Domain is positive spinors. -/
@@ -283,11 +283,11 @@ structure APSTheorem (D : EllipticOperator)
 /-! ## Families Index Theorem -/
 
 /-- A family of elliptic operators parametrized by a base space. -/
-structure EllipticFamily where
+structure EllipticFamily.{u_1} where
   /-- Base space type. -/
   base : Type u
   /-- Fiber operator at each point. -/
-  fiberOp : base → EllipticOperator
+  fiberOp : base → EllipticOperator.{u_1}
   /-- Continuity of the family: at every base point the fiber operator's
       order/dimension bookkeeping varies through a genuine `Nat` commutativity
       path — a value-level continuity witness parametrized by the base. -/
@@ -329,11 +329,11 @@ structure KGroup where
   group : StrictGroup carrier
 
 /-- The K-theory of the cotangent bundle T*M. -/
-structure CotangentKTheory (M : Type u) where
+structure CotangentKTheory.{u_1, u_2} (M : Type u) where
   /-- K⁰(T*M). -/
-  kGroup : KGroup
+  kGroup : KGroup.{u_1}
   /-- The symbol class of an elliptic operator. -/
-  symbolClass : EllipticOperator → kGroup.carrier
+  symbolClass : EllipticOperator.{u_2} → kGroup.carrier
 
 /-- The analytic index map: ind : K⁰(T*M) → ℤ. -/
 structure AnalyticIndexMap (M : Type u)
@@ -356,13 +356,13 @@ structure TopologicalIndexMap (M : Type u)
 /-! ## Special Cases -/
 
 /-- Gauss-Bonnet as a special case: ind(d + d*) = χ(M). -/
-structure GaussBonnet where
+structure GaussBonnet.{u_1} where
   /-- Dimension. -/
   dim : Nat
   /-- Euler characteristic. -/
   eulerChar : Int
   /-- The de Rham operator. -/
-  deRhamOp : EllipticOperator
+  deRhamOp : EllipticOperator.{u_1}
   /-- Index equals Euler characteristic. -/
   index_eq_euler : FredholmIndex deRhamOp
 
@@ -378,13 +378,13 @@ structure HirzebruchSignature where
   sig_eq_l : Path signature lGenus
 
 /-- Riemann-Roch as a special case: ind(∂̄) = ∫ ch(E) · Td(M). -/
-structure RiemannRoch where
+structure RiemannRoch.{u_1} where
   /-- Complex dimension. -/
   complexDim : Nat
   /-- Holomorphic Euler characteristic. -/
   holEuler : Int
   /-- The ∂̄-operator. -/
-  dbarOp : EllipticOperator
+  dbarOp : EllipticOperator.{u_1}
   /-- Index equals holomorphic Euler characteristic. -/
   index_eq_hol : FredholmIndex dbarOp
 

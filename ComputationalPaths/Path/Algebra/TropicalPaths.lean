@@ -275,6 +275,7 @@ noncomputable def tropAdd_idem_roundtrip (a : Nat) :
   Path.trans (tropAdd_idem_path a) (Path.symm (tropAdd_idem_path a))
 
 -- 31. Transport: valuation through tropical addition
+set_option backward.isDefEq.respectTransparency false in
 theorem transport_val_tropAdd {D : Nat → Sort _} (a b : Nat)
     (x : D (valuation (tropMul a b))) :
     transport (val_tropMul_path a b) x = (val_tropMul a b) ▸ x := by
@@ -293,6 +294,7 @@ theorem tropMul_comm_roundtrip_toEq (a b : Nat) :
   simp
 
 -- 34. symm commutes with congrArg for valuation
+set_option backward.isDefEq.respectTransparency false in
 theorem symm_congrArg_val {x y : Nat} (p : Path x y) :
     Path.symm (congrArg valuation p) = congrArg valuation (Path.symm p) := by
   cases p with | mk sp pp =>

@@ -232,13 +232,13 @@ noncomputable def OrientedBordismGroup (n : Nat) : Type (u + 1) :=
 /-! ## Thom Spectrum -/
 
 /-- Thom spectrum data skeleton. -/
-structure ThomData where
-  spectrum : StableHomotopy.Spectrum
+structure ThomData.{u_1} where
+  spectrum : StableHomotopy.Spectrum.{u_1}
   stableGroups : Nat → Type u
 
 /-- Pontrjagin–Thom data skeleton. -/
-structure PontrjaginThom (n : Nat) where
-  thom : ThomData.{u}
+structure PontrjaginThom.{u_1} (n : Nat) where
+  thom : ThomData.{u, u_1}
   ptMap : BordismGroup.{u} n → thom.stableGroups n
 
 /-! ## Bordism Ring Structure -/

@@ -45,9 +45,9 @@ private noncomputable def tracedSelfPath {A : Type u} (a : A) : Path a a :=
 /-! ## Quasi-categories as inner Kan complexes -/
 
 /-- A quasi-category is a simplicial set with fillers for all inner horns. -/
-structure QuasiCategory where
+structure QuasiCategory.{u_1} where
   /-- The underlying simplicial set. -/
-  sset : SSetData
+  sset : SSetData.{u_1}
   /-- Inner horn fillers. -/
   innerKan : InnerKanProperty sset
 
@@ -105,9 +105,9 @@ end QuasiCategory
 /-! ## Mapping spaces -/
 
 /-- Mapping space data for a quasi-category, valued in Kan complexes. -/
-structure MappingSpaceData (C : QuasiCategory) where
+structure MappingSpaceData.{u_1, u_2} (C : QuasiCategory.{u_1}) where
   /-- Mapping space simplicial set. -/
-  map : C.obj → C.obj → SSetData
+  map : C.obj → C.obj → SSetData.{u_2}
   /-- Each mapping space is a Kan complex. -/
   kan : ∀ x y : C.obj, KanFillerProperty (map x y)
 
@@ -142,7 +142,7 @@ structure RawHomotopyCategoryData (C : QuasiCategory) where
 
 /-- Law-bearing homotopy category data.  The laws are explicit path witnesses
 rather than `True` placeholders. -/
-structure HomotopyCategoryData (C : QuasiCategory) extends RawHomotopyCategoryData C where
+structure HomotopyCategoryData.{u_1, u_2} (C : QuasiCategory.{u_1}) extends RawHomotopyCategoryData.{u_2, _} C where
   /-- Left identity law as a computational path. -/
   id_comp : ∀ {a b} (f : hom a b), Path (comp (id a) f) f
   /-- Right identity law as a computational path. -/
@@ -180,9 +180,9 @@ noncomputable def homotopyCategoryWithLaws (C : QuasiCategory)
 /-! ## Nerve of a category is a quasi-category -/
 
 /-- The nerve of a small category carries a quasi-category structure. -/
-structure NerveQuasiCategory (C : SmallCatData) where
+structure NerveQuasiCategory.{u_1, u_2} (C : SmallCatData.{u_1}) where
   /-- Nerve data. -/
-  nerveData : AbstractNerveData C
+  nerveData : AbstractNerveData.{_, u_2} C
   /-- The nerve satisfies the inner Kan condition. -/
   innerKan : InnerKanProperty nerveData.sset
 

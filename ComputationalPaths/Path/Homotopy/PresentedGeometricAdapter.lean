@@ -106,12 +106,14 @@ theorem edgeGeometricPath_is_nerveEdge {x y : G.Point} (e : G.Edge x y) :
   simp [edgeGeometricPath, rawPathToGeometric, presentedStepSystem,
     GeometricTopology.ofGeometricStep]
 
+set_option backward.isDefEq.respectTransparency false in
 theorem edgeGeometricArrow_is_comparison {x y : G.Point} (e : G.Edge x y) :
     geometricArrow P (RawPath.edge e) = edgeComparisonArrow P e := by
   simp [geometricArrow, edgeComparisonArrow, rawPathToGeometric,
     presentedStepSystem, GeometricTopology.ofGeometricStep,
     topologicalComparisonFunctor, TopologicalNerve.nerveRealizationFunctor]
 
+set_option backward.isDefEq.respectTransparency false in
 theorem rawPathGeometricArrow_is_comparison {x y : G.Point}
     (p : RawPath G x y) :
     geometricArrow P p =

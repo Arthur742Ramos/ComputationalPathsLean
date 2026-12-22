@@ -391,6 +391,7 @@ noncomputable def Pi1.mul {a : HTTPoint} (x y : Pi1 a) : Pi1 a :=
 noncomputable def Pi1.inv {a : HTTPoint} (x : Pi1 a) : Pi1 a :=
   ⟨loop_inv x.loop⟩
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Theorem 51 – π₁ associativity. -/
 theorem Pi1.mul_assoc {a : HTTPoint} (x y z : Pi1 a) :
     Pi1.mul (Pi1.mul x y) z = Pi1.mul x (Pi1.mul y z) := by

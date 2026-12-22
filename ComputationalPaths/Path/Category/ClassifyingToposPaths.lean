@@ -216,7 +216,7 @@ structure CoherentCategory where
   imageStable : Prop
 
 /-- A coherent topos: coherent category that is a topos with enough points. -/
-structure CoherentTopos extends CoherentCategory where
+structure CoherentTopos.{u_1, u_2} extends CoherentCategory.{u_1, u_2} where
   isTopos : Prop
   enoughPoints : Prop    -- Deligne's completeness theorem
 

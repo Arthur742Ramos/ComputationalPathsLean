@@ -411,6 +411,7 @@ noncomputable def DFA.transPath (M : DFA) (q : AState) : (w : List ASym) → APa
     APath.cons (AStep.mk s!"δ({q.id},{a.id})" q (M.delta q a))
                (M.transPath (M.delta q a) rest)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Theorem 34: Transition path length equals word length. -/
 theorem DFA.transPath_length (M : DFA) (q : AState) :
     (w : List ASym) → (M.transPath q w).length = w.length

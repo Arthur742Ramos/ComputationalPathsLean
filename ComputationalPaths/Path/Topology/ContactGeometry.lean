@@ -121,7 +121,7 @@ noncomputable def zero_implies_distribution (cs : ContactStructure) (p : cs.carr
     defined contact form `α` (not merely one up to sign).  We record that
     obstruction as concrete `Int` data together with a genuine path witnessing
     its vanishing. -/
-structure CoOrientedContact extends ContactStructure where
+structure CoOrientedContact.{u_1} extends ContactStructure.{u_1} where
   /-- First Stiefel–Whitney obstruction `w₁(ξ)` of the plane field, as an `Int`. -/
   coorientationObstruction : Int
   /-- Co-orientability: the obstruction vanishes — a genuine path `w₁(ξ) ⤳ 0`. -/
@@ -227,8 +227,8 @@ structure LegendrianSubmanifold (cs : ContactStructure) where
   tangent_to_xi : ∀ x v, tangentVec x v → cs.alpha v = 0
 
 /-- A Legendrian knot in a contact 3-manifold. -/
-structure LegendrianKnot (cs : ContactStructure) extends
-    LegendrianSubmanifold cs where
+structure LegendrianKnot.{u_1, u_2} (cs : ContactStructure.{u_1}) extends
+    LegendrianSubmanifold.{u_2, _} cs where
   three_dim   : cs.dim = 3
   one_dim     : subDim = 1
   /-- Thurston-Bennequin invariant. -/
@@ -250,18 +250,18 @@ theorem bennequin_bound (cs : ContactStructure) (L : LegendrianKnot cs)
   T.inequality
 
 /-- Legendrian isotopy: two Legendrian knots related by a contact isotopy. -/
-structure LegendrianIsotopy (cs : ContactStructure) where
-  L₁ : LegendrianKnot cs
-  L₂ : LegendrianKnot cs
+structure LegendrianIsotopy.{u_1, u_2, u_3} (cs : ContactStructure.{u_1}) where
+  L₁ : LegendrianKnot.{_, u_2} cs
+  L₂ : LegendrianKnot.{_, u_3} cs
   tb_preserved : L₁.tb = L₂.tb
   rot_preserved : L₁.rot = L₂.rot
   /-- Path-level witness that the isotopy preserves the tb invariant. -/
   tb_path : Path L₁.tb L₂.tb
 
 /-- A stabilisation lowers tb by 1 and shifts rot by ±1. -/
-structure LegendrianStabilisation (cs : ContactStructure) where
-  original    : LegendrianKnot cs
-  stabilised  : LegendrianKnot cs
+structure LegendrianStabilisation.{u_1, u_2, u_3} (cs : ContactStructure.{u_1}) where
+  original    : LegendrianKnot.{_, u_2} cs
+  stabilised  : LegendrianKnot.{_, u_3} cs
   tb_drop     : stabilised.tb = original.tb - 1
   /-- Rotation shift by ±1, recorded as explicit `Int` data. -/
   rotDelta    : Int
@@ -323,21 +323,21 @@ structure TransverseKnot (cs : ContactStructure) where
   sl          : Int
 
 /-- Transverse push-off of a Legendrian knot. -/
-structure TransversePushoff (cs : ContactStructure) where
-  legendrian  : LegendrianKnot cs
-  transverse  : TransverseKnot cs
+structure TransversePushoff.{u_1, u_2, u_3} (cs : ContactStructure.{u_1}) where
+  legendrian  : LegendrianKnot.{_, u_2} cs
+  transverse  : TransverseKnot.{u_3, _} cs
   sl_formula  : transverse.sl = legendrian.tb - legendrian.rot
 
 /-! ## 6. Gray Stability -/
 
 /-- Gray stability theorem: a smooth family of contact structures
     on a closed manifold yields contactomorphisms φ_t with φ_t*ξ_t = ξ₀. -/
-structure GrayStability where
+structure GrayStability.{u_1} where
   carrier   : Type u
   /-- A distinguished basepoint of the (closed) manifold — concrete data
       replacing the abstract compactness placeholder. -/
   base      : carrier
-  family    : Nat → ContactStructure
+  family    : Nat → ContactStructure.{u_1}
   isotopy   : (t : Nat) → Contactomorphism (family t) (family 0)
   isotopy_zero : ∀ x, (isotopy 0).toFun x = x
 
@@ -443,8 +443,8 @@ structure WeakFilling (cs : ContactStructure) where
   boundary_eq : boundary = cs
 
 /-- A strong (convex) symplectic filling. -/
-structure StrongFilling (cs : ContactStructure) extends
-    WeakFilling cs where
+structure StrongFilling.{u_1, u_2} (cs : ContactStructure.{u_1}) extends
+    WeakFilling.{u_2, _} cs where
   /-- Outward-transversality index of the Liouville vector field on `∂W`
       (`+1` for a convex, outward-pointing boundary). -/
   liouvilleIndex : Int
@@ -453,8 +453,8 @@ structure StrongFilling (cs : ContactStructure) extends
   liouville_transverse : Path liouvilleIndex 1
 
 /-- A Stein filling: from a Stein domain. -/
-structure SteinFilling (cs : ContactStructure) extends
-    StrongFilling cs where
+structure SteinFilling.{u_1, u_2} (cs : ContactStructure.{u_1}) extends
+    StrongFilling.{_, u_2} cs where
   /-- Complex dimension `n` of the Stein domain (real dimension `2n`). -/
   complexDim : Nat
   /-- Top Morse index of the exhausting plurisubharmonic function. -/
@@ -465,8 +465,8 @@ structure SteinFilling (cs : ContactStructure) extends
   stein : Path pshMaxIndex complexDim
 
 /-- Every fillable contact structure is tight (Eliashberg-Gromov). -/
-structure FillableImpliesTight (cs : ContactStructure) where
-  filling : WeakFilling cs
+structure FillableImpliesTight.{u_1, u_2} (cs : ContactStructure.{u_1}) where
+  filling : WeakFilling.{u_2, _} cs
   tight   : TightStructure cs
 
 /-- Hierarchy: Stein ⊂ strong ⊂ weak ⊂ tight. A weak filling's boundary is
@@ -494,9 +494,9 @@ structure OpenBook where
 
 /-- Giroux correspondence: contact structures ↔ open books (up to
     positive stabilisation and contactomorphism). -/
-structure GirouxCorrespondence where
-  contactStr   : ContactStructure
-  openBook     : OpenBook
+structure GirouxCorrespondence.{u_1, u_2} where
+  contactStr   : ContactStructure.{u_1}
+  openBook     : OpenBook.{u_2}
   /-- Number of supported contact structures up to isotopy. -/
   contactClasses : Nat
   /-- Number of open books up to positive stabilisation. -/
@@ -521,10 +521,10 @@ noncomputable def right_veering_tight (gc : GirouxCorrespondence) :
 /-! ## 11. Contact Surgery -/
 
 /-- Contact (±1)-surgery along a Legendrian knot. -/
-structure ContactSurgery (cs : ContactStructure) where
-  knot         : LegendrianKnot cs
+structure ContactSurgery.{u_1, u_2, u_3} (cs : ContactStructure.{u_1}) where
+  knot         : LegendrianKnot.{_, u_2} cs
   coefficient  : Int          -- ±1
-  result       : ContactStructure
+  result       : ContactStructure.{u_3}
   /-- Contact surgery preserves the ambient dimension. -/
   surgery_eq   : result.dim = cs.dim
 

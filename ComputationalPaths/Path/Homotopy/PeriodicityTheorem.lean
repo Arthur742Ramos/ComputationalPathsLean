@@ -143,9 +143,9 @@ structure VnSelfMap (p : Prime) (n : Nat) (X : TypeNComplex p n) where
   period_shift : Path (period + n) (n + period)
 
 /-- Hopkins-Smith periodicity theorem (data-level). -/
-structure HopkinsSmithPeriodicity (p : Prime) (n : Nat) where
+structure HopkinsSmithPeriodicity.{u_1} (p : Prime) (n : Nat) where
   /-- A chosen v_n-self-map for every type-n complex. -/
-  vnSelfMap : (X : TypeNComplex p n) → VnSelfMap p n X
+  vnSelfMap : (X : TypeNComplex.{u_1} p n) → VnSelfMap p n X
   /-- Any two choices agree up to iteration: a genuine `Nat` commutativity path
       on the chosen periodicity degree at each complex. -/
   choice_unique : (X : TypeNComplex p n) →
@@ -165,9 +165,9 @@ noncomputable def hopkinsSmithPeriodicity (p : Prime) (n : Nat) :
 /-! ## Thick subcategory theorem -/
 
 /-- Hopkins-Smith thick subcategory theorem for finite p-local spectra. -/
-structure HopkinsSmithThickSubcategory (p : Prime) where
+structure HopkinsSmithThickSubcategory.{u_1} (p : Prime) where
   /-- Classification of thick subcategories by chromatic height. -/
-  classification : ThickSubcategoryClassification p
+  classification : ThickSubcategoryClassification.{u_1} p
   /-- The chromatic height parameter of the classification. -/
   height : Nat
   /-- Uniqueness of the height parameter: a genuine `Nat` commutativity path
@@ -187,9 +187,9 @@ noncomputable def hopkinsSmithThickSubcategory (p : Prime) :
 /-! ## Bousfield classes of K(n) -/
 
 /-- A Bousfield class in the stable homotopy category (data-level). -/
-structure BousfieldClass where
+structure BousfieldClass.{u_1} where
   /-- The homology theory defining the class. -/
-  theory : HomologyTheory
+  theory : HomologyTheory.{u_1}
   /-- The class of spectra. -/
   contains : Type u → Prop
   /-- The chromatic height invariant of the class. -/
@@ -205,11 +205,11 @@ structure BousfieldClass where
   smash_closed : Path ((height + 1) + 1) (height + (1 + 1))
 
 /-- The Bousfield class of Morava K-theory K(n). -/
-structure MoravaKBousfieldClass (p : Prime) (n : Nat) where
+structure MoravaKBousfieldClass.{u_1, u_2, u_3} (p : Prime) (n : Nat) where
   /-- The Morava K-theory. -/
-  theory : MoravaKTheory p n
+  theory : MoravaKTheory.{u_1, u_2} p n
   /-- The associated Bousfield class. -/
-  bousfield : BousfieldClass.{u}
+  bousfield : BousfieldClass.{u, u_3}
   /-- K(n)-acyclics are detected by the periodicity degree: a genuine `Nat`
       commutativity path on `theory.periodicity` against the height `n`. -/
   detects_acyclics : Path (theory.periodicity + n) (n + theory.periodicity)
@@ -234,9 +234,9 @@ noncomputable def moravaKBousfieldClass {p : Prime} {n : Nat} (K : MoravaKTheory
   height_distinct := dComm n K.periodicity
 
 /-- The chromatic filtration of Bousfield classes by Morava K-theories. -/
-structure BousfieldClassFiltration (p : Prime) where
+structure BousfieldClassFiltration.{u_1, u_2, u_3, u_4} (p : Prime) where
   /-- The K(n) Bousfield class at each height. -/
-  classOf : (n : Nat) → MoravaKBousfieldClass p n
+  classOf : (n : Nat) → MoravaKBousfieldClass.{u_1, u_2, u_3, u_4} p n
   /-- Classes are nested by height: a genuine `Nat` commutativity path on the
       periodicity datum at each level. -/
   nested : (n : Nat) →

@@ -113,8 +113,8 @@ noncomputable def chow_zero_add_refl {n : Nat} (G : ChowGroup n) (c : G.cycles) 
   rweq_of_step (Path.Step.trans_refl_right (G.zero_add c))
 
 /-- Cycle class map into a target type. -/
-structure CycleClassMap (n : Nat) (T : Type u) where
-  chow : ChowGroup n
+structure CycleClassMap.{u_1} (n : Nat) (T : Type u) where
+  chow : ChowGroup.{u_1} n
   cl : chow.cycles → T
   cl_additive : ∀ c1 c2 : chow.cycles,
     Path (cl (chow.add c1 c2)) (cl (chow.add c1 c2))

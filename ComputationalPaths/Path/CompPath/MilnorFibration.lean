@@ -93,6 +93,7 @@ noncomputable def basePath_mk_rweq (a : E) (h : Path (mf.map a) mf.regularValue)
       (Path.stepChain h.toEq) := by
   exact rweq_of_eq (basePath_mk_stepChain (mf := mf) a h)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Constructor/projection identity for Milnor fiber path witnesses at `toEq`. -/
 theorem basePath_mk_toEq (a : E) (h : Path (mf.map a) mf.regularValue) :
     (basePath mf (Fiber.mk (f := mf.map) (b := mf.regularValue) a h)).toEq = h.toEq := by

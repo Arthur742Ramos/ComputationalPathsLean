@@ -252,7 +252,7 @@ noncomputable def inducedPi1FromPointed {X Y : Pointed}
 /-- The pointed-free induced π₁ map preserves identity maps. -/
 theorem inducedPi1FromPointed'_id {A : Type u} (a : A) :
     inducedPi1FromPointed' (A := A) (B := A) a (id : A → A) = id := by
-  simpa [inducedPi1FromPointed', Fibration.inducedPi1Map] using
+  exact
     (Fibration.inducedPi1Map_id (A := A) a)
 
 /-- Path witness that the pointed-free induced π₁ map preserves identities. -/
@@ -265,7 +265,7 @@ theorem inducedPi1FromPointed'_comp {A B C : Type u} (a : A) (f : A → B) (g : 
     inducedPi1FromPointed' (A := A) (B := C) a (g ∘ f) =
       inducedPi1FromPointed' (A := B) (B := C) (f a) g ∘
         inducedPi1FromPointed' (A := A) (B := B) a f := by
-  simpa [inducedPi1FromPointed', Fibration.inducedPi1Map] using
+  exact
     (Fibration.inducedPi1Map_comp (A := A) (B := B) (E := C) f g a)
 
 /-- Path witness that the pointed-free induced π₁ map respects composition. -/

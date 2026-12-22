@@ -36,9 +36,9 @@ structure Funct (C D : Cat) where
   map : {a b : C.Obj} → C.Hom a b → D.Hom (obj a) (obj b)
 
 /-- A fibration structure: functor p : E → B -/
-structure Fibration where
-  E : Cat
-  B : Cat
+structure Fibration.{u_1, u_2, u_3, u_4} where
+  E : Cat.{u_1, u_2}
+  B : Cat.{u_3, u_4}
   p : Funct E B
 
 /-! ## Cartesian Morphisms -/
@@ -198,8 +198,8 @@ theorem transport_roundtrip_toEq
 /-! ## Grothendieck Construction -/
 
 /-- A pseudofunctor from B^op to Cat (simplified) -/
-structure PseudoFunctor (B : Cat) where
-  fiber : B.Obj → Cat
+structure PseudoFunctor.{u_1, u_2, u_3, u_4} (B : Cat.{u_1, u_2}) where
+  fiber : B.Obj → Cat.{u_3, u_4}
   transport : {a b : B.Obj} → B.Hom a b → (fiber b).Obj → (fiber a).Obj
   transportId : (a : B.Obj) → (x : (fiber a).Obj) →
     Path (transport (B.id a) x) x
@@ -382,7 +382,7 @@ noncomputable def cocartesian_lift_unique (fib : Fibration)
 /-! ## Bifibrations -/
 
 /-- A bifibration has both cartesian and cocartesian lifts -/
-structure Bifibration extends Fibration where
+structure Bifibration.{u_1, u_2, u_3, u_4} extends Fibration.{u_1, u_2, u_3, u_4} where
   hasCartesian : (e' : toFibration.E.Obj) →
     (b : toFibration.B.Obj) →
     (f : toFibration.B.Hom b (toFibration.p.obj e')) →

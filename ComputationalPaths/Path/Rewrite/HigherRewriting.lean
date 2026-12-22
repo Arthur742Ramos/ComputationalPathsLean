@@ -82,7 +82,7 @@ end TwoPolygraph
 /-! ## 3-polygraphs and coherence -/
 
 /-- A 3-polygraph extends a 2-polygraph with 3-cells between parallel 2-cells. -/
-structure ThreePolygraph extends TwoPolygraph where
+structure ThreePolygraph.{u_1, u_2} extends TwoPolygraph.{u_1, u_2} where
   /-- The generating 3-cells between parallel 2-cells. -/
   ThreeCell :
     (a b : Obj) → (p q : OneCell a b) →
@@ -94,9 +94,9 @@ noncomputable def Coherent (P : ThreePolygraph) : Prop :=
     P.ThreeCell a b p q α β
 
 /-- A coherent presentation packages a 3-polygraph with its coherence proof. -/
-structure CoherentPresentation where
+structure CoherentPresentation.{u_1, u_2} where
   /-- The underlying 3-polygraph. -/
-  polygraph : ThreePolygraph
+  polygraph : ThreePolygraph.{u_1, u_2}
   /-- Coherence witness. -/
   coherent : Coherent polygraph
 

@@ -161,6 +161,7 @@ variable {A B : Type u}
 variable {F : FundamentalGroupoidFunctor A B}
 variable {G : FundamentalGroupoidFunctor B A}
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Adjoint equivalences induce isomorphisms on fundamental groups. -/
 noncomputable def adjointEquivalence_piOneEquiv (E : AdjointEquivalence F G) (a : A) :
     SimpleEquiv (π₁(A, a)) (π₁(B, F.obj a)) where

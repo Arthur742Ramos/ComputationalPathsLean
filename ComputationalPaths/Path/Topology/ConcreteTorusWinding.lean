@@ -8,6 +8,10 @@ The torus is the product of two copies of the additive circle
 ordinary interval paths.  It is deliberately separate from the older
 synthetic `torusPiOne` carrier: the quotient here is the quotient of genuine
 continuous torus loops by endpoint-fixed homotopy.
+
+The namespace is `ConcreteTorusWinding`, not `TopologicalTorus`: that one belongs
+to `TopologicalTorusScoped`, which declares the same names, and the root module
+`ComputationalPaths` imports both files.
 -/
 
 namespace ComputationalPaths
@@ -16,7 +20,7 @@ namespace GeometricTopology
 
 open scoped ContinuousMap Topology
 
-namespace TopologicalTorus
+namespace ConcreteTorusWinding
 
 open ConcreteCircleWinding
 
@@ -262,7 +266,7 @@ noncomputable def equivIntProd : LoopQuot ≃ (ℤ × ℤ) where
   right_inv := encode_decode
 
 
-end TopologicalTorus
+end ConcreteTorusWinding
 end GeometricTopology
 end Path
 end ComputationalPaths

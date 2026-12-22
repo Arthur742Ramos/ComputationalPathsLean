@@ -60,11 +60,13 @@ noncomputable def pushInrPath {A B : Type u}
 theorem pushInlPath_refl {A B : Type u} (a : A) :
     pushInlPath (B := B) (Path.refl a) = Path.refl (pushInl a) := by
   simp [pushInlPath]
+  rfl
 
 /-- Right inclusion respects refl. -/
 theorem pushInrPath_refl {A B : Type u} (b : B) :
     pushInrPath (A := A) (Path.refl b) = Path.refl (pushInr b) := by
   simp [pushInrPath]
+  rfl
 
 /-- Left inclusion distributes over trans. -/
 theorem pushInlPath_trans {A B : Type u}
@@ -72,6 +74,7 @@ theorem pushInlPath_trans {A B : Type u}
     pushInlPath (B := B) (Path.trans p q) =
     Path.trans (pushInlPath p) (pushInlPath q) := by
   simp [pushInlPath]
+  rfl
 
 /-- Right inclusion distributes over trans. -/
 theorem pushInrPath_trans {A B : Type u}
@@ -79,6 +82,7 @@ theorem pushInrPath_trans {A B : Type u}
     pushInrPath (A := A) (Path.trans p q) =
     Path.trans (pushInrPath p) (pushInrPath q) := by
   simp [pushInrPath]
+  rfl
 
 /-- Left inclusion commutes with symm. -/
 theorem pushInlPath_symm {A B : Type u}
@@ -132,6 +136,7 @@ theorem piOneMap_mul {X Y : Type u} (f : X → Y)
     piOneMap f (piOneMul p q) =
     Path.trans (piOneMap f p) (piOneMap f q) := by
   simp [piOneMap, piOneMul]
+  rfl
 
 /-- PiOne map commutes with inv. -/
 theorem piOneMap_inv {X Y : Type u} (f : X → Y)
@@ -143,6 +148,7 @@ theorem piOneMap_inv {X Y : Type u} (f : X → Y)
 theorem piOneMap_one {X Y : Type u} (f : X → Y) (x₀ : X) :
     piOneMap f (piOneId x₀) = Path.refl (f x₀) := by
   simp [piOneMap, piOneId]
+  rfl
 
 /-! ## §3  Amalgamated Free Product -/
 
@@ -293,6 +299,7 @@ theorem svkDecodeWord_singlePos {GA GB X : Type u} {x₀ : X}
     svkDecodeWord D (.consPos g .nil) =
     Path.trans (svkDecodeGen D g) (Path.refl x₀) := rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Decode respects concatenation: decode(w₁ ++ w₂) relates to decode(w₁) · decode(w₂). -/
 theorem svkDecodeWord_concat_nil {GA GB X : Type u} {x₀ : X}
     (D : SVKDecode GA GB X x₀) (w : AFPWord GA GB) :
@@ -463,12 +470,14 @@ theorem piOneFmap_id {A C : Type u}
     (f : C → A) (c₀ : C) :
     piOneFmap f (piOneId c₀) = Path.refl (f c₀) := by
   simp [piOneFmap, piOneId]
+  rfl
 
 /-- g-map respects identity. -/
 theorem piOneGmap_id {B C : Type u}
     (g : C → B) (c₀ : C) :
     piOneGmap g (piOneId c₀) = Path.refl (g c₀) := by
   simp [piOneGmap, piOneId]
+  rfl
 
 /-- f-map distributes over mul. -/
 theorem piOneFmap_mul {A C : Type u}
@@ -476,6 +485,7 @@ theorem piOneFmap_mul {A C : Type u}
     piOneFmap f (piOneMul p q) =
     Path.trans (piOneFmap f p) (piOneFmap f q) := by
   simp [piOneFmap, piOneMul]
+  rfl
 
 /-- g-map distributes over mul. -/
 theorem piOneGmap_mul {B C : Type u}
@@ -483,6 +493,7 @@ theorem piOneGmap_mul {B C : Type u}
     piOneGmap g (piOneMul p q) =
     Path.trans (piOneGmap g p) (piOneGmap g q) := by
   simp [piOneGmap, piOneMul]
+  rfl
 
 end
 

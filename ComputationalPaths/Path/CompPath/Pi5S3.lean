@@ -103,7 +103,7 @@ theorem s3FiveLoop_parity_of_parity (p : Z2) :
 theorem s3FiveLoop_eq_of_parity_eq (α β : S3FiveLoop) :
     s3FiveLoop_parity α = s3FiveLoop_parity β → α = β := by
   intro h
-  simpa using h
+  exact h
 
 /-! ## The Key Theorem: 2η² = 0 -/
 

@@ -200,10 +200,10 @@ noncomputable def piEtaRwEq {α β : Type u} {f g : α → β}
 
 /-! ## Morphism to the syntactic CwF and initiality witness -/
 
-structure CwFMorToSyntactic where
-  onSub : (Γ Δ : Ctx) → Sub Δ Γ → Sub Δ Γ
-  onTy : (Γ : Ctx) → Ty Γ → Ty Γ
-  onTm : (Γ : Ctx) → (A : Ty Γ) → Tm Γ A → Tm Γ A
+structure CwFMorToSyntactic.{u_1, u_2, u_3, u_4, u_5, u_6} where
+  onSub : (Γ : Ctx.{u_1}) → (Δ : Ctx.{u_2}) → Sub Δ Γ → Sub Δ Γ
+  onTy : (Γ : Ctx.{u_3}) → Ty.{u_4, _} Γ → Ty Γ
+  onTm : (Γ : Ctx.{u_5}) → (A : Ty.{u_6, _} Γ) → Tm Γ A → Tm Γ A
   sub_id : ∀ (Γ Δ : Ctx) (σ : Sub Δ Γ), onSub Γ Δ σ = σ
   ty_id : ∀ (Γ : Ctx) (A : Ty Γ), onTy Γ A = A
   tm_id : ∀ (Γ : Ctx) (A : Ty Γ) (t : Tm Γ A), onTm Γ A t = t

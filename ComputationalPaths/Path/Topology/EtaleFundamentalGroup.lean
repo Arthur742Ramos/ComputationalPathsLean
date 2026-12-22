@@ -175,9 +175,9 @@ noncomputable def geometricFiberFunctor (X : Scheme.{u}) (x : GeometricPoint X) 
 /-! ## Profinite Completion and Grothendieck Pi1 -/
 
 /-- A minimal profinite completion of a discrete object. -/
-structure ProfiniteCompletion (G : Type u) where
+structure ProfiniteCompletion.{u_1} (G : Type u) where
   /-- The profinite object. -/
-  profinite : Profinite
+  profinite : Profinite.{u_1}
   /-- The comparison map from `G`. -/
   repr : G → profinite
   /-- Rank of the discrete approximation entering the completion. -/
@@ -191,9 +191,9 @@ structure ProfiniteCompletion (G : Type u) where
   universal : Path (discreteRank + limitRank) (limitRank + discreteRank)
 
 /-- Grothendieck's algebraic fundamental group. -/
-structure GrothendieckPi1 (X : Scheme.{u}) (x : GeometricPoint X) where
+structure GrothendieckPi1.{u_1} (X : Scheme.{u}) (x : GeometricPoint X) where
   /-- Profinite group object. -/
-  profinite : Profinite
+  profinite : Profinite.{u_1}
   /-- Action on the fiber functor (structural). -/
   actsOn : FiberFunctor X x → Prop
 
@@ -219,11 +219,11 @@ structure EtalePathGroupoid (X : Scheme.{u}) where
   id_right : ∀ {x y} (f : Hom x y), Path (comp f (id y)) f
 
 /-- A specialization map between geometric points with induced pi1 map. -/
-structure SpecializationMap (X : Scheme.{u}) (x y : GeometricPoint X) where
+structure SpecializationMap.{u_1, u_2} (X : Scheme.{u}) (x y : GeometricPoint X) where
   /-- The underlying specialization path. -/
   specialize : Path x.point y.point
   /-- Induced map on etale fundamental groups. -/
-  onPi1 : EtalePi1 X x → EtalePi1 X y
+  onPi1 : EtalePi1.{_, u_1} X x → EtalePi1.{_, u_2} X y
   /-- Wild part of the ramification along the specialization. -/
   wildRamification : Nat
   /-- Tame part of the ramification along the specialization. -/
@@ -237,9 +237,9 @@ structure SpecializationMap (X : Scheme.{u}) (x y : GeometricPoint X) where
 /-! ## Tame Fundamental Group -/
 
 /-- The tame fundamental group as a quotient of the etale pi1. -/
-structure TameFundamentalGroup (X : Scheme.{u}) (x : GeometricPoint X) where
+structure TameFundamentalGroup.{u_1} (X : Scheme.{u}) (x : GeometricPoint X) where
   /-- Underlying etale fundamental group. -/
-  underlying : EtalePi1 X x
+  underlying : EtalePi1.{_, u_1} X x
   /-- Tameness condition (structural). -/
   tame : Prop
 
@@ -263,11 +263,11 @@ structure TopologicalFundamentalGroup (X : ComplexVariety) where
   groupLike : Prop
 
 /-- Comparison of etale and topological fundamental groups. -/
-structure ComparisonWithTopologicalPi1 (X : ComplexVariety) (x : GeometricPoint X.scheme) where
+structure ComparisonWithTopologicalPi1.{u_1, u_2, u_3} (X : ComplexVariety.{u_1}) (x : GeometricPoint X.scheme) where
   /-- Etale fundamental group. -/
-  etale : EtalePi1 X.scheme x
+  etale : EtalePi1.{_, u_2} X.scheme x
   /-- Topological fundamental group. -/
-  topological : TopologicalFundamentalGroup X
+  topological : TopologicalFundamentalGroup.{u_3, _} X
   /-- Comparison map to the topological pi1. -/
   toTop : etale.profinite → topological.carrier
   /-- Comparison map to the etale pi1. -/

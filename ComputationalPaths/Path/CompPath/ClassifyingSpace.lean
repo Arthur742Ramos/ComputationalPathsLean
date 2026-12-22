@@ -67,7 +67,7 @@ theorem piOneBGEquiv_naturality {G H : Type u} {S : StrictGroup G} {T : StrictGr
     (f : GroupHom G H S T) (x : piOneBG (S := S)) :
     piOneBGEquiv (S := T) (piOneBGMap (S := S) (T := T) f x) =
       f (piOneBGEquiv (S := S) x) := by
-  simpa [piOneBGEquiv, piOneBGMap] using
+  exact
     (deloopingOmegaEncode_map (S := S) (T := T) f x)
 
 /-! ## Summary -/

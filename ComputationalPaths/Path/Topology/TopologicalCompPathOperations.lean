@@ -246,7 +246,7 @@ theorem continuous_totalTrans :
     have h := GeometricTrace.continuous_nat_add.comp
       ((TotalComposable.continuous_leftTraceLength S).prodMk
         (TotalComposable.continuous_rightTraceLength S))
-    simpa [GeometricTrace.traceLength] using h
+    exact h
   have htraceFamily :
       Continuous ↿(fun c : TotalComposable A Step S =>
         _root_.Path.trans (GeometricTrace.realize c.left.trace)

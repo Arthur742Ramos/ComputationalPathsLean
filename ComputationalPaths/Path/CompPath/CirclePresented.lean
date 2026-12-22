@@ -99,6 +99,7 @@ private theorem int_add_congr {m m' n n' : Int}
   cases hn
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Every named circle relator preserves winding number. -/
 theorem relator_winding
     {a b : graph.Point} {p q : Presented.RawPath graph a b}

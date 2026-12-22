@@ -723,7 +723,7 @@ theorem resPath_id_right (p : ResPath A c₁ c₂) :
 
 -- 79
 theorem literal_pos_ne_neg (a : A) : Literal.pos a ≠ Literal.neg a := by
-  intro h; exact Literal.noConfusion h
+  intro h; cases h
 
 -- 80
 theorem complement_complement_eq (l : Literal A) :

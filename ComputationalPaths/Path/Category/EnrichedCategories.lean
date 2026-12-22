@@ -655,12 +655,15 @@ noncomputable def enrichedComposeAsPath {C : VCategory} {x y z : C.Obj}
     enrichedComposeAsPath (enrichedComposeAsPath p q) r =
       enrichedComposeAsPath p (enrichedComposeAsPath q r) := by
   simp [enrichedComposeAsPath]
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 @[simp] theorem enrichedComposeAsPath_id_left {C : VCategory}
     {x y : C.Obj} (p : enrichedHomPathSpace x y) :
     enrichedComposeAsPath (Path.refl x) p = p := by
   simpa [enrichedComposeAsPath] using Path.trans_refl_left p
 
+set_option backward.isDefEq.respectTransparency false in
 @[simp] theorem enrichedComposeAsPath_id_right {C : VCategory}
     {x y : C.Obj} (p : enrichedHomPathSpace x y) :
     enrichedComposeAsPath p (Path.refl y) = p := by

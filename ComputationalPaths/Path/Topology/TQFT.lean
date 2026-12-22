@@ -45,8 +45,8 @@ structure ModularTensorCategoryData where
   braiding : Obj → Obj → Obj
   twist : Obj → Obj
 
-structure ReshetikhinTuraevData where
-  mtc : ModularTensorCategoryData
+structure ReshetikhinTuraevData.{u_1} where
+  mtc : ModularTensorCategoryData.{u_1}
   invariant : Cobordism Nat → Nat
 
 structure WittenChernSimonsData where

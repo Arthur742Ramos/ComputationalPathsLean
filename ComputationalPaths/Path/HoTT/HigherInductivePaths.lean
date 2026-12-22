@@ -110,6 +110,7 @@ theorem winding_refl : windingNumber (Path.refl Circle.base) = 0 := rfl
 
 /-! ## 11. Winding number of loop -/
 
+set_option backward.isDefEq.respectTransparency false in
 theorem winding_loop : windingNumber Circle.loop = 2 := by
   simp [windingNumber, Circle.loop, Pushouts.Susp.loop, Pushouts.Susp.merid,
         Pushouts.Pushout.gluePath, Path.trans, Path.symm]
@@ -174,6 +175,7 @@ theorem susp_merid_symm_symm {A : Type u} (a : A) :
     Path.symm (Path.symm (Pushouts.Susp.merid a)) =
     Pushouts.Susp.merid a := by
   simp [Pushouts.Susp.merid, Pushouts.Pushout.gluePath, Path.symm]
+  rfl
 
 /-! ## 20. Susp map sends north to north -/
 
@@ -477,9 +479,11 @@ noncomputable def S3' : Type := Pushouts.Susp S2'
 theorem s2_merid_steps (l : S1') :
     (Pushouts.Susp.merid (A := S1') l).steps.length = 1 := by
   simp [Pushouts.Susp.merid, Pushouts.Pushout.gluePath]
+  rfl
 
 /-! ## 55. S2 loop steps -/
 
+set_option backward.isDefEq.respectTransparency false in
 theorem s2_loop_steps (l₁ l₂ : S1') :
     (Pushouts.Susp.loop (A := S1') l₁ l₂).steps.length = 2 := by
   simp [Pushouts.Susp.loop, Pushouts.Susp.merid, Pushouts.Pushout.gluePath,
@@ -511,6 +515,7 @@ theorem congrArg_susp_map_refl {A B : Type u} (f : A → B) :
     (Path.congrArg (HITDeep.Susp.map f)
       (Path.refl (@Pushouts.Susp.north A))) = Path.refl (@Pushouts.Susp.north B) := by
   simp [Path.congrArg, HITDeep.Susp.map]
+  rfl
 
 /-! ## 59. Fourfold meridian chain -/
 

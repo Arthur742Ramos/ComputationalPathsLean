@@ -31,9 +31,9 @@ universe u
 /-! ## Omega-spectra -/
 
 /-- An Omega-spectrum with structure maps into computational loop spaces. -/
-structure OmegaSpectrum where
+structure OmegaSpectrum.{u_1} where
   /-- The levelwise pointed types. -/
-  level : Nat → Pointed
+  level : Nat → Pointed.{u_1}
   /-- Structure maps level n -> loopPointed(level (n+1)). -/
   structureMap : (n : Nat) → PointedMap (level n) (loopPointed (level (n + 1)))
 

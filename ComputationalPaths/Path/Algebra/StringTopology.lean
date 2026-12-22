@@ -54,7 +54,7 @@ structure CohomologyGroups where
 abbrev HomologyGroups := CohomologyGroups
 
 /-- Chas-Sullivan loop product data on H_plus(LM). -/
-structure LoopProduct extends HomologyGroups where
+structure LoopProduct.{u_1} extends HomologyGroups.{u_1} where
   /-- Unit in degree 0 (class of the constant loop). -/
   unit : carrier 0
   /-- Loop product: H_p x H_q -> H_{p+q}. -/
@@ -148,7 +148,7 @@ end LoopProduct
 /-! ## BV-algebra structure -/
 
 /-- BV-algebra structure on loop homology with operator Delta. -/
-structure BVAlgebra extends LoopProduct where
+structure BVAlgebra.{u_1} extends LoopProduct.{u_1} where
   /-- BV operator Delta: H_n -> H_{n+1}. -/
   delta : ∀ n, carrier n → carrier (n + 1)
   /-- Delta is additive. -/
@@ -159,7 +159,7 @@ structure BVAlgebra extends LoopProduct where
     delta (n + 1) (delta n x) = zero (n + 2)
 
 /-- String topology data on H_plus(LM) as a BV-algebra. -/
-structure StringTopology (X : Type u) extends BVAlgebra
+structure StringTopology.{u_1} (X : Type u) extends BVAlgebra.{u_1}
 
 namespace BVAlgebra
 
@@ -214,7 +214,7 @@ abbrev LS (Sphere : Nat → Type u) (n : Nat) : Type u :=
   FreeLoopSpace.FreeLoopSpace (Sphere n)
 
 /-- BV-algebra package for H_plus(LS^n). -/
-structure LoopSphereBV (Sphere : Nat → Type u) (n : Nat) extends BVAlgebra
+structure LoopSphereBV.{u_1} (Sphere : Nat → Type u) (n : Nat) extends BVAlgebra.{u_1}
 
 /-! ## Goldman bracket for surfaces -/
 

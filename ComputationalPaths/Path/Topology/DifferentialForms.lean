@@ -142,15 +142,15 @@ structure ExteriorPower (V : VectorSpace) where
   smul : Int → carrier → carrier
 
 /-- The wedge product on exterior powers: ⋀ᵖ V × ⋀ᵍ V → ⋀ᵖ⁺ᵍ V. -/
-structure WedgeProduct (V : VectorSpace) where
+structure WedgeProduct.{u_1, u_2, u_3, u_4} (V : VectorSpace.{u_1}) where
   /-- Source degrees. -/
   p : Nat
   q : Nat
   /-- Source exterior powers. -/
-  source_p : ExteriorPower V
-  source_q : ExteriorPower V
+  source_p : ExteriorPower.{u_2, _} V
+  source_q : ExteriorPower.{u_3, _} V
   /-- Target exterior power. -/
-  target : ExteriorPower V
+  target : ExteriorPower.{u_4, _} V
   /-- Degree condition. -/
   degree_eq : Path target.degree (p + q)
   /-- The wedge product map. -/
@@ -423,7 +423,7 @@ structure PoincareLemma (Ω : DiffFormAlgebra) (ed : ExteriorDerivative Ω) wher
     cf.degree > 0 → ExactForm Ω ed
 
 /-- H^0 = ℝ on a connected manifold. -/
-structure DeRhamH0 (Ω : DiffFormAlgebra) (ed : ExteriorDerivative Ω) where
+structure DeRhamH0.{u_1, u_2} (Ω : DiffFormAlgebra.{u_1}) (ed : ExteriorDerivative Ω) where
   /-- Number of connected components of the manifold. -/
   componentCount : Nat
   /-- Connectedness of the manifold: the component count is `1` — a genuine `Nat`
@@ -431,7 +431,7 @@ structure DeRhamH0 (Ω : DiffFormAlgebra) (ed : ExteriorDerivative Ω) where
       `h0_dim` which pins `b₀ = 1`. -/
   connected : Path componentCount 1
   /-- H⁰ has dimension 1 (constant functions). -/
-  h0_dim : (dR : DeRhamCohomology Ω ed) → Path (dR.betti 0) 1
+  h0_dim : (dR : DeRhamCohomology.{u_2, _} Ω ed) → Path (dR.betti 0) 1
 
 /-! ## Stokes' Theorem (Abstract) -/
 
@@ -478,9 +478,9 @@ structure MayerVietoris (Ω_M Ω_U Ω_V Ω_UV : DiffFormAlgebra)
 
 /-- The de Rham theorem: H^p_dR(M) ≅ H^p(M; ℝ) (singular cohomology).
     de Rham cohomology is naturally isomorphic to singular cohomology. -/
-structure DeRhamTheorem (Ω : DiffFormAlgebra) (ed : ExteriorDerivative Ω) where
+structure DeRhamTheorem.{u_1, u_2} (Ω : DiffFormAlgebra.{u_1}) (ed : ExteriorDerivative Ω) where
   /-- de Rham cohomology. -/
-  deRham : DeRhamCohomology Ω ed
+  deRham : DeRhamCohomology.{u_2, _} Ω ed
   /-- Singular cohomology Betti numbers. -/
   singularBetti : Nat → Nat
   /-- Isomorphism of Betti numbers. -/

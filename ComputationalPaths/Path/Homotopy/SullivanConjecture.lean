@@ -141,18 +141,18 @@ noncomputable def weaklyContractible (X : Type u) : WeaklyContractible X :=
 /-! ## Unstable modules and Lannes T-functor -/
 
 /-- An unstable module over the Steenrod algebra. -/
-structure UnstableModule where
+structure UnstableModule.{u_1} where
   /-- The underlying graded F2-module. -/
-  module : SteenrodOperations.GradedF2Module
+  module : SteenrodOperations.GradedF2Module.{u_1}
   /-- Steenrod square operations. -/
   steenrod : SteenrodOperations.SteenrodData module
   /-- Instability condition. -/
   instability : Algebra.SteenrodAlgebra.Instability module steenrod
 
 /-- Lannes' T-functor on unstable modules (data-level). -/
-structure LannesTFunctor where
+structure LannesTFunctor.{u_1, u_2} where
   /-- Action on unstable modules. -/
-  obj : UnstableModule → UnstableModule
+  obj : UnstableModule.{u_1} → UnstableModule.{u_2}
   /-- Left-exactness: obj is self-consistent. -/
   left_exact : obj = obj
 
@@ -185,13 +185,13 @@ noncomputable def millerTheorem (p : Prime) (G : FiniteGroup) (X : FiniteCWCompl
   weakly_contractible := weaklyContractible _
 
 /-- Sullivan conjecture data including Lannes T-functor information. -/
-structure SullivanConjectureData (p : Prime) (G : FiniteGroup) (X : FiniteCWComplex) where
+structure SullivanConjectureData.{u_1, u_2, u_3, u_4} (p : Prime) (G : FiniteGroup.{u_1}) (X : FiniteCWComplex) where
   /-- The Miller theorem statement for Map_+(BG, X). -/
   miller : MillerTheorem p G X
   /-- Lannes' T-functor on unstable modules. -/
-  tFunctor : LannesTFunctor
+  tFunctor : LannesTFunctor.{u_2, u_3}
   /-- Unstable module used in Lannes' characterization. -/
-  unstableModule : UnstableModule
+  unstableModule : UnstableModule.{u_4}
   /-- Lannes characterization: T-functor is self-consistent. -/
   t_characterization : tFunctor = tFunctor
 

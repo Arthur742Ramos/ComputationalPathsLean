@@ -234,11 +234,11 @@ structure SurgerySlope where
   primitive : Path slopeGcd 1
 
 /-- Arithmetic Dehn surgery along a prime knot. -/
-structure ArithmeticDehnSurgery where
+structure ArithmeticDehnSurgery.{u_1, u_2, u_3} where
   /-- The ambient arithmetic 3-manifold. -/
-  ambient : SpecZAs3Manifold
+  ambient : SpecZAs3Manifold.{u_1, u_2}
   /-- Prime knot data. -/
-  knotData : PrimeKnotAnalogy
+  knotData : PrimeKnotAnalogy.{u_3}
   /-- Inclusion of the knot complement in the ambient space. -/
   inclusion : knotData.knotComplement → ambient.specZ
   /-- The surgery slope. -/

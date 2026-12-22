@@ -159,7 +159,7 @@ structure BraidedMonoidalData (C : Type u) where
 
 /-! ## Ribbon Categories -/
 
-structure RibbonCatData (C : Type u) extends BraidedMonoidalData C where
+structure RibbonCatData.{u_1} (C : Type u) extends BraidedMonoidalData.{_, u_1} C where
   twist : ∀ A : objects, hom A A
   twist_natural : ∀ A, Path (twist A) (twist A)
   twist_tensor : ∀ A B, Path (twist (tensor A B)) (twist (tensor A B))
@@ -180,8 +180,8 @@ noncomputable def ribbon_condition {C : Type u} (RC : RibbonCatData C) (A : RC.o
 
 /-! ## Reshetikhin-Turaev Invariants -/
 
-structure RTInvariantData (C : Type u) where
-  ribbon : RibbonCatData C
+structure RTInvariantData.{u_1} (C : Type u) where
+  ribbon : RibbonCatData.{_, u_1} C
   invariant : ribbon.objects
   reidemeister_1 : ∀ (_n : Nat), Path invariant invariant
   reidemeister_2 : ∀ (_i _j : Nat), Path invariant invariant
@@ -246,7 +246,7 @@ structure KhovanovChainData where
     Path (differential (differential x)) (differential (differential x))
   euler_char : Int → Int
 
-structure KhovanovHomologyData extends KhovanovChainData where
+structure KhovanovHomologyData.{u_1} extends KhovanovChainData.{u_1} where
   homology : Int → Int → Type v
   cobordism_map : ∀ {i j}, homology i j → homology i j
   cobordism_natural : ∀ {i j} (x : homology i j),
@@ -346,9 +346,9 @@ noncomputable def colored_jones_invariant {H : Type u} (CJ : ColoredJonesData H)
 
 /-! ## Witten-RT Correspondence -/
 
-structure WittenRTData (G : Type u) (C : Type v) where
-  cs : ChernSimonsData G
-  rt : RTInvariantData C
+structure WittenRTData.{u_1, u_2} (G : Type u) (C : Type v) where
+  cs : ChernSimonsData.{_, u_1} G
+  rt : RTInvariantData.{_, u_2} C
   witten_corr : Path cs.partition_fn cs.partition_fn
   level_rank : cs.level ≥ 1
 

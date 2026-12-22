@@ -247,11 +247,11 @@ structure SchemeData where
   localRingStr : (p : points) → CRingData (localRing p)
 
 /-- An étale cover of a scheme: a family of étale maps that jointly surject. -/
-structure EtaleCover (X : SchemeData) where
+structure EtaleCover.{u_1, u_2} (X : SchemeData.{u_1}) where
   /-- Index set for the cover. -/
   index : Type u
   /-- Each cover element gives an étale map to X. -/
-  maps : index → EtaleMap
+  maps : index → EtaleMap.{u_2}
   /-- A set-theoretic section of the cover: a chosen covering index per point. -/
   chosenIndex : X.points → index
   /-- Covering multiplicity bookkeeping value. -/
@@ -345,7 +345,7 @@ structure EtaleCohomologyGroups (X : SchemeData) (F : EtaleSheaf X) where
   global_to_h0 : F.sections X.points → group 0
 
 /-- Long exact sequence in étale cohomology from a short exact sequence of sheaves. -/
-structure EtaleLES (X : SchemeData) where
+structure EtaleLES.{u_1, u_2, u_3, u_4} (X : SchemeData.{u_1}) where
   /-- Sheaf F'. -/
   sheafF' : EtaleSheaf X
   /-- Sheaf F. -/
@@ -353,9 +353,9 @@ structure EtaleLES (X : SchemeData) where
   /-- Sheaf F''. -/
   sheafF'' : EtaleSheaf X
   /-- Cohomology of each sheaf. -/
-  cohomF' : EtaleCohomologyGroups X sheafF'
-  cohomF : EtaleCohomologyGroups X sheafF
-  cohomF'' : EtaleCohomologyGroups X sheafF''
+  cohomF' : EtaleCohomologyGroups.{u_2, _} X sheafF'
+  cohomF : EtaleCohomologyGroups.{u_3, _} X sheafF
+  cohomF'' : EtaleCohomologyGroups.{u_4, _} X sheafF''
   /-- Connecting homomorphism. -/
   connecting : (n : Nat) → cohomF''.group n → cohomF'.group (n + 1)
 
@@ -372,15 +372,15 @@ structure SingularCohomologyData where
 
 /-- Comparison theorem (Artin): for a smooth variety over ℂ with finite
     coefficients, H^n_ét(X, ℤ/l) ≅ H^n_sing(X(ℂ), ℤ/l). -/
-structure ComparisonTheorem where
+structure ComparisonTheorem.{u_1, u_2, u_3} where
   /-- The scheme. -/
-  scheme : SchemeData
+  scheme : SchemeData.{u_1}
   /-- The étale sheaf (constant with finite coefficients). -/
   etaleSheaf : EtaleSheaf scheme
   /-- Étale cohomology. -/
-  etaleCohom : EtaleCohomologyGroups scheme etaleSheaf
+  etaleCohom : EtaleCohomologyGroups.{u_2, _} scheme etaleSheaf
   /-- Singular cohomology. -/
-  singularCohom : SingularCohomologyData
+  singularCohom : SingularCohomologyData.{u_3}
   /-- The comparison map. -/
   compare : (n : Nat) → etaleCohom.group n → singularCohom.group n
   /-- The inverse. -/
@@ -394,20 +394,20 @@ structure ComparisonTheorem where
 
 /-- Proper base change theorem: for a proper morphism f : X → S and a
     torsion sheaf F, the base change map is an isomorphism. -/
-structure ProperBaseChange where
+structure ProperBaseChange.{u_1, u_2, u_3, u_4} where
   /-- Base scheme S. -/
-  base : SchemeData
+  base : SchemeData.{u_1}
   /-- Total scheme X. -/
-  total : SchemeData
+  total : SchemeData.{u_2}
   /-- Relative dimension of the proper morphism f : X → S. -/
   relDim : Nat
   /-- Properness bookkeeping: a genuine `Nat` commutativity path on the relative
       dimension, replacing the old `True` placeholder. -/
   isProper : Path (relDim + 1) (1 + relDim)
   /-- The torsion sheaf F on X. -/
-  sheaf : EtaleSheaf total
+  sheaf : EtaleSheaf.{u_3, _} total
   /-- Higher direct images R^q f_* F. -/
-  higherDirectImage : (q : Nat) → EtaleSheaf base
+  higherDirectImage : (q : Nat) → EtaleSheaf.{u_4, _} base
   /-- The base change map is an isomorphism in each degree, recorded as a genuine
       `Nat` commutativity path on the degree/dimension data. -/
   baseChangeIso : (q : Nat) → Path (q + relDim) (relDim + q)

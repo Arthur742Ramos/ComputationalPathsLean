@@ -176,6 +176,7 @@ theorem comp_morphism_congrArg {V : Type u} {W : Type v} {X : Type u}
     Path.congrArg (GraphMorphism.comp f g).mapV p =
     Path.congrArg g.mapV (Path.congrArg f.mapV p) := by
   simp [GraphMorphism.comp]
+  rfl
 
 /-- Transport along a vertex path preserves type families. -/
 theorem transport_vertex_path {V : Type u} {D : V → Type v}

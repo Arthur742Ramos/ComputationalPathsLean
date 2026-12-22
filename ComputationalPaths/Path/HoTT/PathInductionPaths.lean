@@ -155,11 +155,13 @@ theorem apd_Subsingleton.elim {B : A → Type v} (f : (x : A) → B x) {a b : A}
 theorem apd_refl_steps {B : A → Type v} (f : (x : A) → B x) (a : A) :
     (Path.apd (B := B) f (refl a)).steps = [] := by
   simp
+  rfl
 
 /-- apd of a constant function on refl. -/
 theorem apd_const_refl {B : Type v} (b : B) (a : A) :
     (Path.apd (B := fun _ => B) (fun _ => b) (refl a)).steps = [] := by
   simp
+  rfl
 
 /-- congrArg of refl is refl. -/
 theorem congrArg_refl_path {B : Type v} (f : A → B) (a : A) :
@@ -205,8 +207,8 @@ theorem pathOver_refl {B : A → Type v} {a : A} (u : B a) :
 theorem pathOver_refl_iff {B : A → Type v} {a : A} (u v : B a) :
     PathOver (refl a) u v ↔ u = v := by
   constructor
-  · intro h; unfold PathOver at h; simpa using h
-  · intro h; unfold PathOver; simpa using h
+  · intro h; exact h
+  · intro h; exact h
 
 /-- Composing path-overs. -/
 theorem pathOver_trans {B : A → Type v} {a b c : A}
@@ -308,6 +310,7 @@ theorem transport_congrArg_eq {B : A → Type w}
 theorem apd_nondep_refl_steps {B : Type v} (f : A → B) (a : A) :
     (Path.apd (B := fun _ => B) f (refl a)).steps = [] := by
   simp
+  rfl
 
 end PathInduction
 end HoTT

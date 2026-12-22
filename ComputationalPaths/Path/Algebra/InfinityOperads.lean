@@ -335,7 +335,7 @@ noncomputable def InnerHornFiller.extends_path {D : DendroidalSet} {H : InnerHor
   Path.stepChain (F.extends_data T f)
 
 /-- An ∞-operad: a dendroidal set with inner horn fillers. -/
-structure InfinityOperad extends DendroidalSet where
+structure InfinityOperad.{u_1} extends DendroidalSet.{u_1} where
   /-- Every inner horn has a filler. -/
   innerKan : ∀ (H : InnerHorn toDendroidalSet),
     InnerHornFiller toDendroidalSet H
@@ -382,15 +382,15 @@ noncomputable def Bidendrex.restrictRight_id_path {X Y : DendroidalSet}
   Path.stepChain (B.restrictRight_id T U x)
 
 /-- The Boardman–Vogt tensor product of two dendroidal sets. -/
-structure BVTensor where
+structure BVTensor.{u_1, u_2, u_3, u_4} where
   /-- First factor. -/
-  left : DendroidalSet
+  left : DendroidalSet.{u_1}
   /-- Second factor. -/
-  right : DendroidalSet
+  right : DendroidalSet.{u_2}
   /-- The tensor product dendroidal set. -/
-  tensor : DendroidalSet
+  tensor : DendroidalSet.{u_3}
   /-- The bidendrex data. -/
-  bidata : Bidendrex left right
+  bidata : Bidendrex.{u_4, _, _} left right
   /-- Universal property: maps from tensor correspond to bidendrex maps. -/
   univ : ∀ (T : PlanarTree), tensor.dendrex T →
     (S U : PlanarTree) → TreeMorphism S T → TreeMorphism U T →
@@ -446,9 +446,9 @@ noncomputable def ColoredOp.comp_id_right_path (O : ColoredOp) {c : O.Color}
   Path.stepChain (O.comp_id_right f)
 
 /-- The operadic nerve of a colored operad. -/
-structure OperadicNerve (O : ColoredOp) where
+structure OperadicNerve.{u_1, u_2} (O : ColoredOp.{u_1}) where
   /-- The resulting dendroidal set. -/
-  nerve : DendroidalSet
+  nerve : DendroidalSet.{u_2}
   /-- Labeling: each dendrex labels edges by colors. -/
   label : (T : PlanarTree) → nerve.dendrex T →
     Edge → O.Color
@@ -468,7 +468,7 @@ noncomputable def OperadicNerve.unit_path {O : ColoredOp}
   Path.refl _
 
 /-- The nerve is an ∞-operad (statement as structure). -/
-structure NerveIsInfinityOperad (O : ColoredOp) extends OperadicNerve O where
+structure NerveIsInfinityOperad.{u_1, u_2} (O : ColoredOp.{u_1}) extends OperadicNerve.{_, u_2} O where
   /-- The nerve satisfies the inner Kan condition. -/
   innerKan : ∀ (H : InnerHorn nerve),
     InnerHornFiller nerve H

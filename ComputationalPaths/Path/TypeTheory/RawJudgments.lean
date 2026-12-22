@@ -314,7 +314,8 @@ noncomputable def rename_preserves {n : Nat} {Gamma : Ctx n}
         (ihB (Ren.lift rho) (CtxRen.lift hctx _))
         (ihBody (Ren.lift rho) (CtxRen.lift hctx _))
   | appElim _ _ ihf iha =>
-      simpa using HasType.appElim (ihf rho hctx) (iha rho hctx)
+      rw [instantiate_rename]
+      exact HasType.appElim (ihf rho hctx) (iha rho hctx)
   | pairIntro _ _ iha ihb =>
       have hb := ihb rho hctx
       rw [instantiate_rename] at hb
@@ -322,7 +323,8 @@ noncomputable def rename_preserves {n : Nat} {Gamma : Ctx n}
   | fstElim _ ih =>
       exact HasType.fstElim (ih rho hctx)
   | sndElim _ ih =>
-      simpa using HasType.sndElim (ih rho hctx)
+      rw [instantiate_rename]
+      exact HasType.sndElim (ih rho hctx)
   | natForm natLevel => exact HasType.natForm natLevel
   | zeroIntro natLevel => exact HasType.zeroIntro natLevel
   | succIntro natLevel _ ih =>
@@ -333,7 +335,8 @@ noncomputable def rename_preserves {n : Nat} {Gamma : Ctx n}
       rw [natStepTarget_rename] at hs
       have hz := ihz rho hctx
       rw [instantiate_rename] at hz
-      simpa using HasType.natElim
+      rw [instantiate_rename]
+      exact HasType.natElim
         (ihm (Ren.lift rho) (by
           simpa only [rename] using (CtxRen.lift hctx (.nat _))))
         hz
@@ -364,7 +367,8 @@ noncomputable def rename_preserves {n : Nat} {Gamma : Ctx n}
       ihA iha ihm ihr ihe ihp =>
       have hr := ihr rho hctx
       rw [instantiate₂_rename] at hr
-      simpa using HasType.eqJElim
+      rw [instantiate₂_rename]
+      exact HasType.eqJElim
         (ihA rho hctx)
         (iha rho hctx)
         (ihm (Ren.lift (Ren.lift rho))
@@ -468,7 +472,8 @@ noncomputable def substitution_preserves
         (ihB (Sub.lift sigma) (CtxSub.lift hctx _))
         (ihBody (Sub.lift sigma) (CtxSub.lift hctx _))
   | appElim _ _ ihf iha =>
-      simpa using HasType.appElim (ihf sigma hctx) (iha sigma hctx)
+      rw [instantiate_subst]
+      exact HasType.appElim (ihf sigma hctx) (iha sigma hctx)
   | pairIntro _ _ iha ihb =>
       have hb := ihb sigma hctx
       rw [instantiate_subst] at hb
@@ -476,7 +481,8 @@ noncomputable def substitution_preserves
   | fstElim _ ih =>
       exact HasType.fstElim (ih sigma hctx)
   | sndElim _ ih =>
-      simpa using HasType.sndElim (ih sigma hctx)
+      rw [instantiate_subst]
+      exact HasType.sndElim (ih sigma hctx)
   | natForm natLevel => exact HasType.natForm natLevel
   | zeroIntro natLevel => exact HasType.zeroIntro natLevel
   | succIntro natLevel _ ih =>
@@ -487,7 +493,8 @@ noncomputable def substitution_preserves
       rw [natStepTarget_subst] at hs
       have hz := ihz sigma hctx
       rw [instantiate_subst] at hz
-      simpa using HasType.natElim
+      rw [instantiate_subst]
+      exact HasType.natElim
         (ihm (Sub.lift sigma) (by
           simpa only [subst] using (CtxSub.lift hctx (.nat _))))
         hz hs (ihn sigma hctx)
@@ -516,7 +523,8 @@ noncomputable def substitution_preserves
       ihA iha ihm ihr ihe ihp =>
       have hr := ihr sigma hctx
       rw [instantiate₂_subst] at hr
-      simpa using HasType.eqJElim
+      rw [instantiate₂_subst]
+      exact HasType.eqJElim
         (ihA sigma hctx)
         (iha sigma hctx)
         (ihm (Sub.lift (Sub.lift sigma))
@@ -632,7 +640,8 @@ noncomputable def substitution {n m : Nat} (sigma : Sub n m)
     Computation (subst sigma t) (subst sigma u) := by
   cases h with
   | piBeta body argument =>
-      simpa using
+      rw [instantiate_subst]
+      exact
         (Computation.piBeta
           (subst (Sub.lift sigma) body) (subst sigma argument))
   | sigmaFstBeta a b =>
@@ -645,7 +654,8 @@ noncomputable def substitution {n m : Nat} (sigma : Sub n m)
         (subst sigma u)
         (subst (Sub.lift (Sub.lift sigma)) succCase)
   | natSuccBeta natLevel motive zeroCase succCase k =>
-      simpa using
+      rw [instantiate₂_subst]
+      exact
         (Computation.natSuccBeta natLevel
           (subst (Sub.lift sigma) motive)
           (subst sigma zeroCase)

@@ -112,6 +112,7 @@ noncomputable def compFunctor (F : PathFunctor A B) (G : PathFunctor B C) : Path
 theorem inducedFunctor_inv (f : A → B) {x y : A} (p : Hom A x y) :
     (inducedFunctor f).map (Hom.inv p) = Hom.inv ((inducedFunctor f).map p) := by
   simp [inducedFunctor, Hom.inv]
+  rfl
 
 /-- 15. Induced functor of composition = composition of induced functors. -/
 theorem inducedFunctor_comp_map (f : A → B) (g : B → C) {x y : A} (p : Hom A x y) :
