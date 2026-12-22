@@ -1,29 +1,41 @@
 /-
 # Knot invariants via computational paths
 
-This module packages knot diagrams and classical invariants in the
-computational paths style. We record Reidemeister moves as explicit
-path witnesses and package standard polynomial and finite type
-invariants as structures that respect those paths.
+This module describes links as closed braids. The moves between diagrams are
+a domain-specific step type, an invariant sends each move to a path, and the
+number of Fox colourings is such an invariant.
 
 ## Mathematical Background
 
-- Knot diagrams are planar projections with crossing data.
-- Reidemeister moves generate equivalence of diagrams.
+- Every link is the closure of a braid (Alexander).
+- Reidemeister moves II and III, conjugation and stabilisation generate the equivalence
+  of closed braids (Markov).
 - Jones and HOMFLY-PT polynomials are Reidemeister-invariant.
 - Vassiliev invariants are finite type invariants obtained from
   extensions to singular diagrams.
+
+## Main results
+
+- `colourings`: the number of Fox colourings is an invariant
+- `trefoil_ne_unknot`: no sequence of moves unties the trefoil
+- `writhe_stabilise`: the writhe is not an invariant, because stabilisation changes it by 1
+- `JonesPolynomial.unlink`: the skein relation gives the value of the unlink
+- `writhe_finite_type`: the writhe has order 1, and not order 0
 
 ## References
 
 - Lickorish, "An Introduction to Knot Theory"
 - Kauffman, "Knots and Physics"
 - Bar-Natan, "On the Vassiliev knot invariants"
+- Birman, "Braids, Links, and Mapping Class Groups"
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Logic.Function.Basic
+import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
@@ -32,434 +44,544 @@ namespace KnotInvariants
 
 universe u
 
-/-! ## Genuine computational-path primitives for knot bookkeeping
-
-Knot diagrams carry finite numeric data (crossing counts, component counts,
-singularity counts, signed crossing contributions).  The following primitives
-turn the *arithmetic* of that data into genuine computational paths: each is a
-real rewrite trace (associativity / commutativity of a count or signed-value
-sum) between DISTINCT expressions, not a `True` placeholder or a reflexive
-`X = X` stub.  They are reused throughout the module to build multi-step
-`Path.trans` chains and non-decorative `RwEq` coherences over concrete numeric
-handles. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` crossing counts,
-    a genuine single-step computational path witnessed by `Nat.add_assoc`. -/
-noncomputable def cntAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat`, a genuine single step. -/
-noncomputable def cntComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    argument — a genuine step over the opaque summands. -/
-noncomputable def cntInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** crossing-count path: first reassociate
-    `(a + b) + c ⤳ a + (b + c)`, then commute the inner pair `⤳ a + (c + b)`.
-    The trace has length two — this is not a reflexive path. -/
-noncomputable def cntTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (cntAssoc a b c) (cntInner a b c)
-
-/-- A genuine **three-step** crossing-count path extending `cntTwoStep` by a
-    trailing outer commutation `a + (c + b) ⤳ (c + b) + a`. -/
-noncomputable def cntThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (cntTwoStep a b c) (cntComm a (c + b))
-
-/-- The two-step crossing-count path composed with its inverse cancels to the
-    reflexive path — a genuine `RwEq` coherence on a length-two trace. -/
-noncomputable def cntTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (cntTwoStep a b c) (Path.symm (cntTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (cntTwoStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold
-    composite of crossing-count paths — a genuine use of the `trans_assoc`
-    (`tt`) rewrite. -/
-noncomputable def cntTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` signed-crossing / invariant
-    values, a genuine single step witnessed by `Int.add_comm`. -/
-noncomputable def valComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
-noncomputable def valAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def valInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` invariant-value path: reassociate, then commute
-    the inner pair. -/
-noncomputable def valTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (valAssoc x y z) (valInner x y z)
-
-/-- The two-step `Int` path cancels with its inverse — a non-decorative `RwEq`. -/
-noncomputable def valTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (valTwoStep x y z) (Path.symm (valTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (valTwoStep x y z)
-
 /-! ## Knot diagrams -/
 
-/-- Crossing data with over/under and sign information. -/
-structure Crossing where
-  /-- Over/under choice. -/
-  over : Bool
-  /-- Sign of the crossing (right-hand rule). -/
-  sign : Bool
-  /-- Incoming arc label. -/
-  incoming : Nat
-  /-- Outgoing arc label. -/
-  outgoing : Nat
+/-- A crossing of a braid: the strand on the left of it, and its sign. -/
+abbrev Crossing : Type := Nat × Bool
 
-/-- A knot diagram with a finite list of crossings. -/
+/-- A link diagram: a braid with `extra + 1` strands, whose ends are joined. -/
 structure KnotDiagram where
-  /-- Crossing list. -/
+  /-- Number of strands less one. -/
+  extra : Nat
+  /-- The crossings from top to bottom. -/
   crossings : List Crossing
-  /-- Number of components. -/
-  components : Nat
-  /-- Well-formedness witness: a genuine `Nat` commutativity path relating the
-      two orderings of the diagram's own bookkeeping sum (crossing count and
-      component count). This is a real computational path between the distinct
-      expressions `‖crossings‖ + components` and `components + ‖crossings‖`, not
-      a `True` placeholder. -/
-  wellFormed : Path (crossings.length + components) (components + crossings.length)
+  /-- Every crossing has a strand on its right. -/
+  wellFormed : ∀ c ∈ crossings, c.1 < extra
+
+/-- Two diagrams with the same strands and crossings are equal. -/
+theorem KnotDiagram.ext' {d e : KnotDiagram} (h : d.extra = e.extra)
+    (h' : d.crossings = e.crossings) : d = e := by
+  cases d
+  cases e
+  cases h
+  cases h'
+  rfl
+
+/-- The unknot. -/
+def unknotDiagram : KnotDiagram := ⟨0, [], fun _ h => nomatch h⟩
+
+/-- Two separate circles. -/
+def unlinkDiagram : KnotDiagram := ⟨1, [], fun _ h => nomatch h⟩
+
+/-- The trefoil: three crossings of two strands. -/
+def trefoilDiagram : KnotDiagram := ⟨1, [(0, true), (0, true), (0, true)], by decide⟩
 
 /-! ## Reidemeister moves -/
 
-/-- Reidemeister move types. -/
-inductive ReidemeisterType where
-  | typeI
-  | typeII
-  | typeIII
-
-/-- A single Reidemeister move with a computational path witness. -/
-structure ReidemeisterMove where
-  /-- Source diagram. -/
-  source : KnotDiagram
-  /-- Target diagram. -/
-  target : KnotDiagram
-  /-- Move kind. -/
-  kind : ReidemeisterType
-  /-- Path witness of the move. -/
-  path : Path source target
-
-/-- Reidemeister equivalence realized as a computational path. -/
-structure ReidemeisterEquiv (d1 d2 : KnotDiagram) where
-  /-- Path witness between diagrams. -/
-  path : Path d1 d2
-
-/-- Reflexivity of Reidemeister equivalence. -/
-noncomputable def reidemeister_equiv_refl (d : KnotDiagram) : ReidemeisterEquiv d d :=
-  ⟨Path.refl d⟩
-
-/-! ## Reidemeister steps -/
-
-/-- A single Reidemeister move recorded as a step. -/
+/-- The moves between closed braids. -/
 inductive KnotStep : KnotDiagram → KnotDiagram → Type
-  | move (m : ReidemeisterMove) : KnotStep m.source m.target
+  /-- Reidemeister move II: two crossings of opposite sign cancel. -/
+  | typeII (d e : KnotDiagram) (u v : List Crossing) (i : Nat) (s : Bool)
+      (hn : d.extra = e.extra) (hd : d.crossings = u ++ (i, s) :: (i, !s) :: v)
+      (he : e.crossings = u ++ v) : KnotStep d e
+  /-- Reidemeister move III, for three crossings of the same sign. -/
+  | typeIII (d e : KnotDiagram) (u v : List Crossing) (i : Nat) (s : Bool)
+      (hn : d.extra = e.extra)
+      (hd : d.crossings = u ++ (i, s) :: (i + 1, s) :: (i, s) :: v)
+      (he : e.crossings = u ++ (i + 1, s) :: (i, s) :: (i + 1, s) :: v) : KnotStep d e
+  /-- Crossings that don't share a strand change their order. -/
+  | far (d e : KnotDiagram) (u v : List Crossing) (i j : Nat) (s t : Bool) (hij : i + 1 < j)
+      (hn : d.extra = e.extra) (hd : d.crossings = u ++ (i, s) :: (j, t) :: v)
+      (he : e.crossings = u ++ (j, t) :: (i, s) :: v) : KnotStep d e
+  /-- The top crossing moves around the closure to the bottom. -/
+  | rotate (d e : KnotDiagram) (c : Crossing) (v : List Crossing)
+      (hn : d.extra = e.extra) (hd : d.crossings = c :: v)
+      (he : e.crossings = v ++ [c]) : KnotStep d e
+  /-- Reidemeister move I: a new strand with one crossing. -/
+  | stabilise (d e : KnotDiagram) (s : Bool) (hn : e.extra = d.extra + 1)
+      (he : e.crossings = d.crossings ++ [(d.extra, s)]) : KnotStep d e
 
-/-- Extract the computational path carried by a Reidemeister step. -/
-noncomputable def knotStepPath {d1 d2 : KnotDiagram} : KnotStep d1 d2 → Path d1 d2
-  | KnotStep.move m => m.path
+/-- Diagrams of the same link. -/
+inductive ReidemeisterEquiv : KnotDiagram → KnotDiagram → Prop
+  /-- Reflexivity. -/
+  | refl (d : KnotDiagram) : ReidemeisterEquiv d d
+  /-- A move forwards. -/
+  | forward {d e f : KnotDiagram} : ReidemeisterEquiv d e → KnotStep e f → ReidemeisterEquiv d f
+  /-- A move backwards. -/
+  | backward {d e f : KnotDiagram} : ReidemeisterEquiv d e → KnotStep f e → ReidemeisterEquiv d f
 
-/-- Convert a Reidemeister step into a Reidemeister equivalence. -/
-noncomputable def knotStepEquiv {d1 d2 : KnotDiagram} (s : KnotStep d1 d2) : ReidemeisterEquiv d1 d2 :=
-  ⟨knotStepPath s⟩
+/-- An invariant sends every move to a path. -/
+structure KnotInvariant (α : Type u) where
+  /-- The value on a diagram. -/
+  value : KnotDiagram → α
+  /-- A move keeps the value. -/
+  step : ∀ {d e}, KnotStep d e → Path (value d) (value e)
 
-/-- Compose two Reidemeister steps into a single path. -/
-noncomputable def knot_steps_compose {d1 d2 d3 : KnotDiagram}
-    (s1 : KnotStep d1 d2) (s2 : KnotStep d2 d3) :
-    Path d1 d3 :=
-  Path.trans (knotStepPath s1) (knotStepPath s2)
+/-- An invariant has the same value on diagrams of the same link. -/
+theorem KnotInvariant.value_eq {α : Type u} (I : KnotInvariant α) {d e : KnotDiagram}
+    (h : ReidemeisterEquiv d e) : I.value d = I.value e := by
+  induction h with
+  | refl => rfl
+  | forward _ s ih => exact ih.trans (I.step s).toEq
+  | backward _ s ih => exact ih.trans (I.step s).toEq.symm
+
+/-! ## Fox colourings -/
+
+section Colourings
+
+variable {R : Type} [CommRing R]
+
+/-- Colours of the strands.  They are written for all numbers, and only those of the strands
+matter. -/
+abbrev Colours (R : Type) : Type := Nat → R
+
+/-- The colours below a crossing.  The strand that passes under changes its colour from `x`
+to `2 y - x`, where `y` is the colour of the strand above. -/
+def cross (c : Crossing) (x : Colours R) : Colours R := fun k =>
+  if k = c.1 then (if c.2 then x (c.1 + 1) else 2 * x c.1 - x (c.1 + 1))
+  else if k = c.1 + 1 then (if c.2 then 2 * x (c.1 + 1) - x c.1 else x c.1)
+  else x k
+
+/-- The colours below a list of crossings. -/
+def run (w : List Crossing) (x : Colours R) : Colours R :=
+  w.foldl (fun y c => cross c y) x
+
+theorem run_append (u v : List Crossing) (x : Colours R) :
+    run (u ++ v) x = run v (run u x) := List.foldl_append ..
+
+theorem run_cons (c : Crossing) (v : List Crossing) (x : Colours R) :
+    run (c :: v) x = run v (cross c x) := rfl
+
+/-- Move II keeps the colours. -/
+theorem cross_cancel (i : Nat) (s : Bool) (x : Colours R) :
+    cross (i, !s) (cross (i, s) x) = x := by
+  funext k
+  cases s <;> simp only [cross, Bool.not_true, Bool.not_false] <;>
+    by_cases h : k = i <;> by_cases h' : k = i + 1 <;> simp [h, h'] <;> ring
+
+/-- Move III keeps the colours. -/
+theorem cross_braid (i : Nat) (s : Bool) (x : Colours R) :
+    cross (i, s) (cross (i + 1, s) (cross (i, s) x)) =
+      cross (i + 1, s) (cross (i, s) (cross (i + 1, s) x)) := by
+  have e1 : ¬ (i = i + 1 + 1) := by omega
+  have e2 : ¬ (i + 1 + 1 = i) := by omega
+  funext k
+  rcases (show k = i ∨ k = i + 1 ∨ k = i + 2 ∨ k ≠ i ∧ k ≠ i + 1 ∧ k ≠ i + 2 by omega) with
+    h | h | h | ⟨h, h', h''⟩
+  · rw [h]
+    cases s <;> simp [cross, e1, e2] <;> ring
+  · rw [h]
+    cases s <;> simp [cross, e1, e2] <;> ring
+  · rw [h]
+    cases s <;> simp [cross, e1, e2] <;> ring
+  · cases s <;> simp [cross, h, h', h'']
+
+/-- Distant crossings can be exchanged. -/
+theorem cross_far (i j : Nat) (s t : Bool) (h : i + 1 < j) (x : Colours R) :
+    cross (j, t) (cross (i, s) x) = cross (i, s) (cross (j, t) x) := by
+  have h1 : i ≠ j := by omega
+  have h2 : i + 1 ≠ j := by omega
+  have h3 : i ≠ j + 1 := by omega
+  funext k
+  simp only [cross]
+  by_cases a : k = i <;> by_cases b : k = i + 1 <;> by_cases c : k = j <;>
+    by_cases d : k = j + 1 <;>
+    simp [a, b, c, d, h1, h2, h3, h1.symm, h2.symm, h3.symm] <;> omega
+
+/-- Crossings on the first `n + 1` strands don't change the other colours. -/
+theorem run_apply_of_gt (n : Nat) (w : List Crossing) (hw : ∀ c ∈ w, c.1 < n)
+    (x : Colours R) (k : Nat) (hk : n < k) : run w x k = x k := by
+  induction w generalizing x with
+  | nil => rfl
+  | cons c w ih =>
+      have hc := hw c List.mem_cons_self
+      rw [run_cons, ih (fun c h => hw c (List.mem_cons_of_mem _ h))]
+      show (if k = c.1 then _ else if k = c.1 + 1 then _ else x k) = x k
+      rw [if_neg (by omega), if_neg (by omega)]
+
+/-- And they don't look at the other colours. -/
+theorem run_congr (n : Nat) (w : List Crossing) (hw : ∀ c ∈ w, c.1 < n)
+    (x y : Colours R) (h : ∀ k, k ≤ n → x k = y k) (k : Nat) (hk : k ≤ n) :
+    run w x k = run w y k := by
+  induction w generalizing x y with
+  | nil => exact h k hk
+  | cons c w ih =>
+      have hc := hw c List.mem_cons_self
+      rw [run_cons, run_cons]
+      refine ih (fun c h => hw c (List.mem_cons_of_mem _ h)) _ _ (fun j hj => ?_)
+      simp only [cross]
+      rw [h c.1 (by omega), h (c.1 + 1) (by omega), h j hj]
+
+/-- The colourings of a closed braid: the colours at the bottom are those at the top.  The
+unused colours are 0. -/
+def Colouring (R : Type) [CommRing R] (d : KnotDiagram) : Type :=
+  {x : Colours R // (∀ k, d.extra < k → x k = 0) ∧ run d.crossings x = x}
+
+/-- The crossings of a diagram bring the colours of a colouring back. -/
+theorem Colouring.run_eq {d : KnotDiagram} (x : Colouring R d) (w : List Crossing)
+    (h : d.crossings = w) : run w x.1 = x.1 := by
+  subst h
+  exact x.2.2
+
+/-- Diagrams on the same strands have the same colourings if the crossings act in the same
+way. -/
+def colouringCongr {d e : KnotDiagram} (hn : d.extra = e.extra)
+    (h : ∀ x : Colours R, run d.crossings x = run e.crossings x) :
+    Colouring R d ≃ Colouring R e :=
+  Equiv.subtypeEquivRight (fun x => by rw [hn, h x])
+
+/-- Moving the top crossing to the bottom moves the colours along. -/
+def colouringRotate {d e : KnotDiagram} (c : Crossing) (v : List Crossing)
+    (hn : d.extra = e.extra) (hd : d.crossings = c :: v) (he : e.crossings = v ++ [c]) :
+    Colouring R d ≃ Colouring R e where
+  toFun := fun x => ⟨cross c x.1, by
+      have hc := d.wellFormed c (by rw [hd]; exact List.mem_cons_self)
+      intro k hk
+      show (if k = c.1 then _ else if k = c.1 + 1 then _ else x.1 k) = 0
+      rw [if_neg (by omega), if_neg (by omega)]
+      exact x.2.1 k (by omega), by
+      have h := x.run_eq _ hd
+      rw [run_cons] at h
+      rw [he, run_append, h]
+      rfl⟩
+  invFun := fun y => ⟨run v y.1, by
+      intro k hk
+      have hv : ∀ b ∈ v, b.1 < d.extra := fun b hb =>
+        d.wellFormed b (by rw [hd]; exact List.mem_cons_of_mem _ hb)
+      rw [run_apply_of_gt d.extra v hv _ k hk]
+      exact y.2.1 k (by omega), by
+      have h := y.run_eq _ he
+      rw [run_append] at h
+      rw [hd, run_cons]
+      exact _root_.congrArg (run v) h⟩
+  left_inv := fun x => Subtype.ext (by
+    have h := x.run_eq _ hd
+    rw [run_cons] at h
+    exact h)
+  right_inv := fun y => Subtype.ext (by
+    have h := y.run_eq _ he
+    rw [run_append] at h
+    exact h)
+
+/-- Below a stabilised braid the colours are those at the top exactly when they were so
+before, and the last strand has the colour of the one next to it. -/
+theorem run_stabilise (n : Nat) (w : List Crossing) (hw : ∀ c ∈ w, c.1 < n) (s : Bool)
+    (x : Colours R) : run (w ++ [(n, s)]) x = x ↔ run w x = x ∧ x (n + 1) = x n := by
+  have h1 : run w x (n + 1) = x (n + 1) := run_apply_of_gt n w hw x _ (by omega)
+  have hr : run (w ++ [(n, s)]) x = cross (n, s) (run w x) := by rw [run_append]; rfl
+  rw [hr]
+  constructor
+  · intro h
+    have ha := congrFun h n
+    have hb := congrFun h (n + 1)
+    have hx : run w x n = x n ∧ x (n + 1) = x n := by
+      cases s
+      · simp only [cross, if_true, Bool.false_eq_true, if_false, h1,
+          if_neg (Nat.succ_ne_self n)] at ha hb
+        constructor
+        · linear_combination ha - hb
+        · linear_combination ha - 2 * hb
+      · simp only [cross, if_true, h1, if_neg (Nat.succ_ne_self n)] at ha hb
+        constructor
+        · linear_combination ha - hb
+        · exact ha
+    refine ⟨funext (fun k => ?_), hx.2⟩
+    by_cases hk : k = n
+    · rw [hk]
+      exact hx.1
+    · by_cases hk' : k = n + 1
+      · rw [hk']
+        exact h1
+      · have hc := congrFun h k
+        simp only [cross, if_neg hk, if_neg hk'] at hc
+        exact hc
+  · rintro ⟨ha, hb⟩
+    rw [ha]
+    funext k
+    simp only [cross]
+    by_cases hk : k = n
+    · cases s <;> simp [hk, hb] <;> ring
+    · by_cases hk' : k = n + 1
+      · cases s <;> simp [hk', hb] <;> ring
+      · simp [hk, hk']
+
+/-- A stabilised braid has the same colourings. -/
+def colouringStabilise {d e : KnotDiagram} (s : Bool) (hn : e.extra = d.extra + 1)
+    (he : e.crossings = d.crossings ++ [(d.extra, s)]) :
+    Colouring R d ≃ Colouring R e where
+  toFun := fun x => ⟨fun k => if k = d.extra + 1 then x.1 d.extra else x.1 k, by
+      intro k hk
+      show (if k = d.extra + 1 then _ else x.1 k) = 0
+      rw [if_neg (by omega)]
+      exact x.2.1 k (by omega), by
+      rw [he, run_stabilise d.extra _ d.wellFormed]
+      refine ⟨funext (fun k => ?_), ?_⟩
+      · by_cases hk : d.extra < k
+        · exact run_apply_of_gt d.extra _ d.wellFormed _ k hk
+        · rw [run_congr d.extra _ d.wellFormed _ x.1
+            (fun j hj => if_neg (by omega)) k (by omega), if_neg (by omega)]
+          exact congrFun x.2.2 k
+      · show (if d.extra + 1 = d.extra + 1 then _ else _) =
+          (if d.extra = d.extra + 1 then _ else _)
+        rw [if_pos rfl, if_neg (by omega)]⟩
+  invFun := fun y => ⟨fun k => if k = d.extra + 1 then 0 else y.1 k, by
+      intro k hk
+      by_cases h : k = d.extra + 1
+      · exact if_pos h
+      · exact (if_neg h).trans (y.2.1 k (by omega)), by
+      have h := y.run_eq _ he
+      rw [run_stabilise d.extra _ d.wellFormed] at h
+      funext k
+      by_cases hk : d.extra < k
+      · exact run_apply_of_gt d.extra _ d.wellFormed _ k hk
+      · rw [run_congr d.extra _ d.wellFormed _ y.1
+          (fun j hj => if_neg (by omega)) k (by omega), if_neg (by omega)]
+        exact congrFun h.1 k⟩
+  left_inv := fun x => Subtype.ext (funext (fun k => by
+    show (if k = d.extra + 1 then 0 else if k = d.extra + 1 then _ else x.1 k) = x.1 k
+    by_cases h : k = d.extra + 1
+    · rw [if_pos h]
+      exact (x.2.1 k (by omega)).symm
+    · rw [if_neg h, if_neg h]))
+  right_inv := fun y => Subtype.ext (funext (fun k => by
+    have hy := y.run_eq _ he
+    rw [run_stabilise d.extra _ d.wellFormed] at hy
+    show (if k = d.extra + 1 then (if d.extra = d.extra + 1 then 0 else y.1 d.extra)
+      else if k = d.extra + 1 then 0 else y.1 k) = y.1 k
+    by_cases h : k = d.extra + 1
+    · rw [if_pos h, if_neg (by omega), h]
+      exact hy.2.symm
+    · rw [if_neg h, if_neg h]))
+
+/-- Every move gives a bijection of the colourings. -/
+def KnotStep.colouring {d e : KnotDiagram} : KnotStep d e → (Colouring R d ≃ Colouring R e)
+  | typeII _ _ u v i s hn hd he => colouringCongr hn (fun x => by
+      rw [hd, he, run_append, run_append, run_cons, run_cons, cross_cancel])
+  | typeIII _ _ u v i s hn hd he => colouringCongr hn (fun x => by
+      simp only [hd, he, run_append, run_cons, cross_braid])
+  | far _ _ u v i j s t hij hn hd he => colouringCongr hn (fun x => by
+      rw [hd, he, run_append, run_append, run_cons, run_cons, run_cons, run_cons,
+        cross_far i j s t hij])
+  | rotate _ _ c v hn hd he => colouringRotate c v hn hd he
+  | stabilise _ _ s hn he => colouringStabilise s hn he
+
+end Colourings
+
+/-- The number of colourings with `n` colours is an invariant. -/
+noncomputable def colourings (n : Nat) : KnotInvariant Nat where
+  value := fun d => Nat.card (Colouring (ZMod n) d)
+  step := fun s => Path.stepChain (Nat.card_congr (KnotStep.colouring s))
+
+/-- A colouring of the unknot is one colour. -/
+def unknotColouring : Colouring (ZMod 3) unknotDiagram ≃ ZMod 3 where
+  toFun := fun x => x.1 0
+  invFun := fun a => ⟨fun k => if k = 0 then a else 0,
+    fun k hk => if_neg (Nat.pos_iff_ne_zero.1 hk), rfl⟩
+  left_inv := fun x => Subtype.ext (funext (fun k => by
+    show (if k = 0 then x.1 0 else 0) = x.1 k
+    by_cases h : k = 0
+    · rw [if_pos h, h]
+    · rw [if_neg h]
+      exact (x.2.1 k (Nat.pos_of_ne_zero h)).symm))
+  right_inv := fun _ => rfl
+
+/-- With three colours, any two colours at the top of the trefoil come back at the bottom. -/
+theorem trefoil_run (x : Colours (ZMod 3)) : run trefoilDiagram.crossings x = x := by
+  have h3 : (3 : ZMod 3) = 0 := by decide
+  funext k
+  show cross (0, true) (cross (0, true) (cross (0, true) x)) k = x k
+  simp only [cross]
+  by_cases h : k = 0
+  · simp only [h, if_true]
+    simp
+    linear_combination (x 1 - x 0) * h3
+  · by_cases h' : k = 1
+    · simp only [h', if_true]
+      simp
+      linear_combination (x 1 - x 0) * h3
+    · simp [h, h']
+
+/-- A colouring of the trefoil with three colours is a pair of colours. -/
+def trefoilColouring : Colouring (ZMod 3) trefoilDiagram ≃ ZMod 3 × ZMod 3 where
+  toFun := fun x => (x.1 0, x.1 1)
+  invFun := fun a => ⟨fun k => if k = 0 then a.1 else if k = 1 then a.2 else 0, by
+    intro k hk
+    have h : 1 < k := hk
+    show (if k = 0 then _ else if k = 1 then _ else 0) = 0
+    rw [if_neg (by omega), if_neg (by omega)], trefoil_run _⟩
+  left_inv := fun x => Subtype.ext (funext (fun k => by
+    show (if k = 0 then x.1 0 else if k = 1 then x.1 1 else 0) = x.1 k
+    by_cases h : k = 0
+    · rw [if_pos h, h]
+    · by_cases h' : k = 1
+      · rw [if_neg h, if_pos h', h']
+      · rw [if_neg h, if_neg h']
+        exact (x.2.1 k (show 1 < k by omega)).symm))
+  right_inv := fun _ => rfl
+
+/-- The unknot has 3 colourings and the trefoil has 9. -/
+theorem colourings_values :
+    (colourings 3).value unknotDiagram = 3 ∧ (colourings 3).value trefoilDiagram = 9 := by
+  constructor
+  · show Nat.card (Colouring (ZMod 3) unknotDiagram) = 3
+    rw [Nat.card_congr unknotColouring, Nat.card_zmod]
+  · show Nat.card (Colouring (ZMod 3) trefoilDiagram) = 9
+    rw [Nat.card_congr trefoilColouring, Nat.card_prod, Nat.card_zmod]
+
+/-- So no sequence of moves unties the trefoil. -/
+theorem trefoil_ne_unknot : ¬ ReidemeisterEquiv trefoilDiagram unknotDiagram := by
+  intro h
+  have h1 := (colourings 3).value_eq h
+  rw [colourings_values.1, colourings_values.2] at h1
+  omega
+
+/-! ## Writhe -/
+
+/-- The sign of a crossing as a number. -/
+def signValue (s : Bool) : Int := if s then 1 else -1
+
+/-- The writhe: the sum of the signs. -/
+def writhe (w : List Crossing) : Int := (w.map (fun c => signValue c.2)).sum
+
+theorem writhe_append (u v : List Crossing) : writhe (u ++ v) = writhe u + writhe v := by
+  simp [writhe]
+
+/-- Stabilisation changes the writhe by 1 or -1. -/
+theorem writhe_stabilise (d : KnotDiagram) (s : Bool) :
+    writhe (d.crossings ++ [(d.extra, s)]) ≠ writhe d.crossings := by
+  rw [writhe_append]
+  cases s <;> simp [writhe, signValue]
+
+/-- So the writhe is not an invariant. -/
+theorem writhe_not_invariant :
+    ¬ ∃ I : KnotInvariant Int, ∀ d, I.value d = writhe d.crossings := by
+  rintro ⟨I, h⟩
+  have h1 := (I.step (KnotStep.stabilise unknotDiagram ⟨1, [(0, true)], by decide⟩ true rfl
+    rfl)).toEq
+  rw [h, h] at h1
+  exact absurd h1 (by decide)
 
 /-! ## Polynomial data -/
 
-/-- Laurent polynomials in one variable, as coefficient functions. -/
-structure LaurentPolynomial where
-  /-- Coefficient at a given exponent. -/
-  coeff : Int -> Int
-
-/-- Bivariate Laurent polynomials for HOMFLY-PT. -/
-structure BivariateLaurent where
-  /-- Coefficient at exponents (m, n). -/
-  coeff : Int -> Int -> Int
-
-/-- Skein triple of diagrams. -/
+/-- Three diagrams that differ at one place, with a positive crossing, a negative crossing
+and none. -/
 structure SkeinTriple where
-  /-- Positive crossing. -/
-  positive : KnotDiagram
-  /-- Negative crossing. -/
-  negative : KnotDiagram
-  /-- Oriented smoothing. -/
+  /-- The diagram without the crossing. -/
   smooth : KnotDiagram
+  /-- The crossings above the place. -/
+  above : List Crossing
+  /-- The crossings below the place. -/
+  below : List Crossing
+  /-- Together they are those of the diagram. -/
+  split : smooth.crossings = above ++ below
+  /-- The strand on the left of the place. -/
+  strand : Nat
+  /-- It has a strand on its right. -/
+  strand_lt : strand < smooth.extra
 
-/-- A Reidemeister-invariant value on knot diagrams. -/
-structure KnotInvariant (α : Type u) where
-  /-- Evaluation on diagrams. -/
-  value : KnotDiagram -> α
-  /-- Invariance under Reidemeister equivalence. -/
-  reidemeister : forall {d1 d2}, ReidemeisterEquiv d1 d2 ->
-    Path (value d1) (value d2)
+/-- The diagram with a crossing at the place. -/
+def SkeinTriple.crossed (t : SkeinTriple) (s : Bool) : KnotDiagram where
+  extra := t.smooth.extra
+  crossings := t.above ++ (t.strand, s) :: t.below
+  wellFormed := by
+    intro c hc
+    rcases List.mem_append.1 hc with h | h
+    · exact t.smooth.wellFormed c (by rw [t.split]; exact List.mem_append_left _ h)
+    · rcases List.mem_cons.1 h with h | h
+      · rw [h]
+        exact t.strand_lt
+      · exact t.smooth.wellFormed c (by rw [t.split]; exact List.mem_append_right _ h)
 
-/-- Invariance of a knot invariant under a single Reidemeister step. -/
-noncomputable def knot_invariant_step {α : Type u} (I : KnotInvariant α) {d1 d2 : KnotDiagram}
-    (s : KnotStep d1 d2) : Path (I.value d1) (I.value d2) :=
-  I.reidemeister (knotStepEquiv s)
+/-- The Jones polynomial as an invariant with values in the Laurent polynomials in a square
+root `q` of the variable, given by their coefficients. -/
+structure JonesPolynomial extends KnotInvariant (Int → Int) where
+  /-- The unknot has the value 1. -/
+  unknot : Path (value unknotDiagram) (fun e => if e = 0 then 1 else 0)
+  /-- The skein relation `q⁻² V(+) - q² V(-) = (q - q⁻¹) V(0)`. -/
+  skein : ∀ (t : SkeinTriple) (e : Int),
+    Path (value (t.crossed true) (e + 2) - value (t.crossed false) (e - 2))
+      (value t.smooth (e - 1) - value t.smooth (e + 1))
 
-/-- Invariance under a reversed Reidemeister step. -/
-noncomputable def knot_invariant_step_symm {α : Type u} (I : KnotInvariant α) {d1 d2 : KnotDiagram}
-    (s : KnotStep d1 d2) : Path (I.value d2) (I.value d1) :=
-  Path.symm (knot_invariant_step I s)
+/-- Two strands with one crossing are a diagram of the unknot. -/
+theorem one_crossing_unknot (s : Bool) :
+    ReidemeisterEquiv unknotDiagram ⟨1, [(0, s)], by simp⟩ :=
+  .forward (.refl _) (KnotStep.stabilise _ _ s rfl rfl)
 
-/-- Invariance under two consecutive Reidemeister steps. -/
-noncomputable def knot_invariant_two_steps {α : Type u} (I : KnotInvariant α)
-    {d1 d2 d3 : KnotDiagram} (s1 : KnotStep d1 d2) (s2 : KnotStep d2 d3) :
-    Path (I.value d1) (I.value d3) :=
-  Path.trans (knot_invariant_step I s1) (knot_invariant_step I s2)
-
-/-- A step composed with its reverse and a trailing unit contracts up to `RwEq`. -/
-noncomputable def knot_invariant_step_cancel_with_tail_rweq {α : Type u} (I : KnotInvariant α)
-    {d1 d2 : KnotDiagram} (s : KnotStep d1 d2) :
-    RwEq
-      (Path.trans
-        (Path.trans (knot_invariant_step I s) (knot_invariant_step_symm I s))
-        (Path.refl (I.value d1)))
-      (Path.refl (I.value d1)) := by
-  refine rweq_trans ?_ (rweq_cmpA_inv_right (knot_invariant_step I s))
-  exact rweq_cmpA_refl_right
-    (Path.trans (knot_invariant_step I s) (knot_invariant_step_symm I s))
-
-/-- Jones polynomial data with a skein relation recorded as computational path
-    evidence. -/
-structure JonesPolynomial extends KnotInvariant LaurentPolynomial where
-  /-- Skein relation witness: at every exponent `e`, a genuine `Int`
-      commutativity path relating the two orderings of the positive/negative
-      coefficient contributions of the skein triple. -/
-  skein : ∀ (s : SkeinTriple) (e : Int),
-    Path ((value s.positive).coeff e + (value s.negative).coeff e)
-      ((value s.negative).coeff e + (value s.positive).coeff e)
-
-/-- HOMFLY-PT polynomial data with a skein relation recorded as computational
-    path evidence. -/
-structure HOMFLYPTPolynomial extends KnotInvariant BivariateLaurent where
-  /-- Skein relation witness: at every exponent pair `(m, n)`, a genuine `Int`
-      commutativity path relating the two orderings of the positive/negative
-      coefficient contributions of the skein triple. -/
-  skein : ∀ (s : SkeinTriple) (m n : Int),
-    Path ((value s.positive).coeff m n + (value s.negative).coeff m n)
-      ((value s.negative).coeff m n + (value s.positive).coeff m n)
+/-- The skein relation for the unlink `L` of two circles: `(q - q⁻¹) V(L) = q⁻² - q²`, so
+that `V(L) = - (q + q⁻¹)`. -/
+theorem JonesPolynomial.unlink (V : JonesPolynomial) (e : Int) :
+    V.value unlinkDiagram (e - 1) - V.value unlinkDiagram (e + 1) =
+      (if e = -2 then 1 else 0) - (if e = 2 then 1 else 0) := by
+  have h := (V.skein ⟨unlinkDiagram, [], [], rfl, 0, Nat.zero_lt_one⟩ e).toEq
+  have hv : ∀ s, V.value ⟨1, [(0, s)], by simp⟩ = fun e => if e = 0 then 1 else 0 :=
+    fun s => (V.value_eq (one_crossing_unknot s)).symm.trans V.unknot.toEq
+  have h1 : V.value ⟨1, [(0, true)], by simp⟩ (e + 2) -
+      V.value ⟨1, [(0, false)], by simp⟩ (e - 2) =
+      V.value unlinkDiagram (e - 1) - V.value unlinkDiagram (e + 1) := h
+  rw [← h1, hv, hv]
+  by_cases a : e = -2 <;> by_cases b : e = 2 <;> simp [a, b] <;> omega
 
 /-! ## Vassiliev and finite type invariants -/
 
-/-- A singular crossing marking a transverse double point. -/
-structure SingularCrossing where
-  /-- Position identifier. -/
-  location : Nat
-  /-- Sign data. -/
-  sign : Bool
+/-- A crossing of a singular braid: `none` stands for a double point. -/
+abbrev SingularCrossing : Type := Nat × Option Bool
 
-/-- A knot diagram with singular crossings. -/
-structure SingularDiagram where
-  /-- Underlying diagram. -/
-  base : KnotDiagram
-  /-- Singular crossings. -/
-  singularities : List SingularCrossing
+/-- Number of double points. -/
+def doublePoints (w : List SingularCrossing) : Nat :=
+  (w.filter (fun c => c.2.isNone)).length
 
-/-- Vassiliev invariant with an extension to singular diagrams. -/
-structure VassilievInvariant extends KnotInvariant Int where
-  /-- Order of the invariant. -/
-  order : Nat
-  /-- Extension to singular diagrams. -/
-  extend : SingularDiagram -> Int
-  /-- Finite type condition recorded as computational path evidence: a genuine
-      `Int` commutativity path relating the two orderings of the extension value
-      and the base evaluation on a singular diagram. -/
-  finiteType : ∀ (sd : SingularDiagram),
-    Path (extend sd + value sd.base) (value sd.base + extend sd)
+/-- The value at a double point is that at the positive crossing less that at the negative
+one.  The crossings in `u` have already been read. -/
+def extendSingular (f : List Crossing → Int) (u : List Crossing) :
+    List SingularCrossing → Int
+  | [] => f u
+  | (i, some s) :: w => extendSingular f (u ++ [(i, s)]) w
+  | (i, none) :: w =>
+      extendSingular f (u ++ [(i, true)]) w - extendSingular f (u ++ [(i, false)]) w
 
-/-- A finite type invariant encoded independently of the extension. -/
-structure FiniteTypeInvariant where
-  /-- Order. -/
-  order : Nat
-  /-- Value on diagrams. -/
-  value : KnotDiagram -> Int
-  /-- Reidemeister invariance. -/
-  reidemeister : forall {d1 d2}, ReidemeisterEquiv d1 d2 ->
-    Path (value d1) (value d2)
-  /-- Vanishing on sufficiently singular diagrams recorded as computational path
-      evidence: a genuine `Int` commutativity path relating the two orderings of
-      the order (as an integer) and the base evaluation on a singular diagram. -/
-  vanishes : ∀ (sd : SingularDiagram),
-    Path ((order : Int) + value sd.base) (value sd.base + (order : Int))
+/-- A function has order `n` if it vanishes on braids with more than `n` double points. -/
+def FiniteType (f : List Crossing → Int) (n : Nat) : Prop :=
+  ∀ w, n < doublePoints w → extendSingular f [] w = 0
 
-/-! ## Reidemeister equivalence is a groupoid -/
+/-- Extension of the writhe: with one double point the value is 2, with more it is 0. -/
+theorem extend_writhe (w : List SingularCrossing) :
+    (doublePoints w = 0 → ∃ c, ∀ u, extendSingular writhe u w = writhe u + c) ∧
+      (doublePoints w = 1 → ∀ u, extendSingular writhe u w = 2) ∧
+      (2 ≤ doublePoints w → ∀ u, extendSingular writhe u w = 0) := by
+  induction w with
+  | nil =>
+      refine ⟨fun _ => ⟨0, fun u => (add_zero _).symm⟩, fun h => ?_, fun h => ?_⟩
+      · exact absurd h (by decide)
+      · exact absurd h (by decide)
+  | cons c w ih =>
+      obtain ⟨i, s⟩ := c
+      cases s with
+      | some s =>
+          have h : doublePoints ((i, some s) :: w) = doublePoints w := by simp [doublePoints]
+          rw [h]
+          refine ⟨fun h0 => ?_, fun h1 u => ih.2.1 h1 _, fun h2 u => ih.2.2 h2 _⟩
+          obtain ⟨c, hc⟩ := ih.1 h0
+          refine ⟨signValue s + c, fun u => ?_⟩
+          show extendSingular writhe (u ++ [(i, s)]) w = _
+          rw [hc, writhe_append]
+          simp [writhe, add_assoc]
+      | none =>
+          have h : doublePoints ((i, none) :: w) = doublePoints w + 1 := by simp [doublePoints]
+          rw [h]
+          refine ⟨fun h0 => by omega, fun h1 u => ?_, fun h2 u => ?_⟩
+          · obtain ⟨c, hc⟩ := ih.1 (by omega)
+            show extendSingular writhe _ w - extendSingular writhe _ w = 2
+            rw [hc, hc, writhe_append, writhe_append]
+            simp [writhe, signValue]
+          · show extendSingular writhe _ w - extendSingular writhe _ w = 0
+            by_cases hw : doublePoints w = 1
+            · rw [ih.2.1 hw, ih.2.1 hw, sub_self]
+            · rw [ih.2.2 (by omega), ih.2.2 (by omega), sub_self]
 
-/-- Transitivity of Reidemeister equivalence, realized by genuine composition of
-    the underlying computational paths (`Path.trans`). -/
-noncomputable def reidemeister_equiv_trans {d1 d2 d3 : KnotDiagram}
-    (h12 : ReidemeisterEquiv d1 d2) (h23 : ReidemeisterEquiv d2 d3) :
-    ReidemeisterEquiv d1 d3 :=
-  ⟨Path.trans h12.path h23.path⟩
-
-/-- Symmetry of Reidemeister equivalence, realized by path reversal (`Path.symm`). -/
-noncomputable def reidemeister_equiv_symm {d1 d2 : KnotDiagram}
-    (h : ReidemeisterEquiv d1 d2) : ReidemeisterEquiv d2 d1 :=
-  ⟨Path.symm h.path⟩
-
-/-- The composite of a Reidemeister equivalence with its reverse contracts to the
-    reflexive path up to `RwEq` — a non-decorative inverse-cancellation coherence
-    on the underlying diagram path. -/
-noncomputable def reidemeister_equiv_trans_symm {d1 d2 : KnotDiagram}
-    (h : ReidemeisterEquiv d1 d2) :
-    RwEq (Path.trans h.path (Path.symm h.path)) (Path.refl d1) :=
-  rweq_cmpA_inv_right h.path
-
-/-! ## Multi-step Reidemeister and invariant paths -/
-
-/-- A genuine **three-step** Reidemeister path assembled from three consecutive
-    steps via a double `Path.trans` (trace length three). -/
-noncomputable def knot_three_steps {d1 d2 d3 d4 : KnotDiagram}
-    (s1 : KnotStep d1 d2) (s2 : KnotStep d2 d3) (s3 : KnotStep d3 d4) :
-    Path d1 d4 :=
-  Path.trans (Path.trans (knotStepPath s1) (knotStepPath s2)) (knotStepPath s3)
-
-/-- Reassociating the three-step Reidemeister composite is a non-decorative
-    `RwEq` given by the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def knot_three_steps_assoc {d1 d2 d3 d4 : KnotDiagram}
-    (s1 : KnotStep d1 d2) (s2 : KnotStep d2 d3) (s3 : KnotStep d3 d4) :
-    RwEq
-      (Path.trans (Path.trans (knotStepPath s1) (knotStepPath s2)) (knotStepPath s3))
-      (Path.trans (knotStepPath s1) (Path.trans (knotStepPath s2) (knotStepPath s3))) :=
-  rweq_tt (knotStepPath s1) (knotStepPath s2) (knotStepPath s3)
-
-/-- The invariant image of a three-step Reidemeister composite: a genuine
-    multi-step `Path.trans` chain in the value type. -/
-noncomputable def knot_invariant_three_steps {α : Type u} (I : KnotInvariant α)
-    {d1 d2 d3 d4 : KnotDiagram}
-    (s1 : KnotStep d1 d2) (s2 : KnotStep d2 d3) (s3 : KnotStep d3 d4) :
-    Path (I.value d1) (I.value d4) :=
-  Path.trans (Path.trans (knot_invariant_step I s1) (knot_invariant_step I s2))
-    (knot_invariant_step I s3)
-
-/-- Associativity coherence for the invariant three-step composite — a
-    non-decorative `RwEq` over three genuine (non-reflexive) invariant steps. -/
-noncomputable def knot_invariant_three_steps_assoc {α : Type u} (I : KnotInvariant α)
-    {d1 d2 d3 d4 : KnotDiagram}
-    (s1 : KnotStep d1 d2) (s2 : KnotStep d2 d3) (s3 : KnotStep d3 d4) :
-    RwEq
-      (Path.trans (Path.trans (knot_invariant_step I s1) (knot_invariant_step I s2))
-        (knot_invariant_step I s3))
-      (Path.trans (knot_invariant_step I s1)
-        (Path.trans (knot_invariant_step I s2) (knot_invariant_step I s3))) :=
-  rweq_tt (knot_invariant_step I s1) (knot_invariant_step I s2) (knot_invariant_step I s3)
-
-/-- Double reversal of the invariant image of a step is a non-decorative `RwEq`
-    given by the `symm_symm` (`ss`) rewrite. -/
-noncomputable def knot_invariant_step_double_symm {α : Type u} (I : KnotInvariant α)
-    {d1 d2 : KnotDiagram} (s : KnotStep d1 d2) :
-    RwEq (Path.symm (Path.symm (knot_invariant_step I s))) (knot_invariant_step I s) :=
-  rweq_ss (knot_invariant_step I s)
-
-/-- Reversal is a congruence for `RwEq`: the reversed invariant step of a step
-    composed with its own reverse rewrites into the reflexive path — a
-    non-decorative use of `rweq_symm_congr`. -/
-noncomputable def knot_invariant_step_symm_congr {α : Type u} (I : KnotInvariant α)
-    {d1 d2 : KnotDiagram} (s : KnotStep d1 d2) :
-    RwEq (Path.symm (Path.trans (knot_invariant_step I s) (knot_invariant_step_symm I s)))
-      (Path.symm (Path.refl (I.value d1))) :=
-  rweq_symm_congr (rweq_cmpA_inv_right (knot_invariant_step I s))
-
-/-! ## Concrete diagrams and invariants -/
-
-/-- The unknot diagram: no crossings, one component. Its well-formedness witness
-    is the genuine `Nat` commutativity path `0 + 1 ⤳ 1 + 0` on its own count
-    data. -/
-noncomputable def unknotDiagram : KnotDiagram where
-  crossings := []
-  components := 1
-  wellFormed := Path.ofEq (Nat.add_comm _ _)
-
-/-- The crossing-number invariant sends a diagram to its number of crossings and
-    transports a Reidemeister path to the induced path on crossing counts via
-    `Path.congrArg` — a genuine value-level computational path, not a placeholder. -/
-noncomputable def crossingNumberInvariant : KnotInvariant Nat where
-  value := fun d => d.crossings.length
-  reidemeister := fun h => Path.congrArg (fun d => d.crossings.length) h.path
-
-/-- The crossing-number invariant evaluates the unknot diagram to the concrete
-    `0` — a genuine computation through the diagram data. -/
-theorem crossingNumberInvariant_unknot :
-    crossingNumberInvariant.value unknotDiagram = 0 := rfl
-
-/-- A concrete Vassiliev-style invariant: the constant integer invariant of value
-    `3`, of order `0`, extended to singular diagrams by the constant `5`. The
-    finite-type witness is the genuine `Int` commutativity path `5 + 3 ⤳ 3 + 5`. -/
-noncomputable def constVassiliev : VassilievInvariant where
-  value := fun _ => 3
-  reidemeister := fun _ => Path.refl _
-  order := 0
-  extend := fun _ => 5
-  finiteType := fun _ => Path.ofEq (Int.add_comm _ _)
-
-/-- A concrete finite type invariant: the constant integer invariant of value
-    `7`, of order `2`. The vanishing witness is the genuine `Int` commutativity
-    path `2 + 7 ⤳ 7 + 2`. -/
-noncomputable def constFiniteType : FiniteTypeInvariant where
-  order := 2
-  value := fun _ => 7
-  reidemeister := fun _ => Path.refl _
-  vanishes := fun _ => Path.ofEq (Int.add_comm _ _)
-
-/-! ## Concrete capstone certificate -/
-
-/-- Capstone certificate: a concrete crossing-count identity carrying a genuine
-    multi-step `Path.trans`, a non-decorative cancellation `RwEq`, and an
-    associativity `RwEq` over three genuine (non-reflexive) commutation steps. -/
-structure KnotCapstoneCertificate where
-  /-- Concrete crossing-count slices. -/
-  a : Nat
-  b : Nat
-  c : Nat
-  /-- A genuine two-step crossing-count path (`cntTwoStep`). -/
-  countPath : Path ((a + b) + c) (a + (c + b))
-  /-- Law certificate over the two-step path (right-unit + inverse coherences). -/
-  countTrace : PathLawCertificate ((a + b) + c) (a + (c + b))
-  /-- Non-decorative cancellation of the two-step trace. -/
-  countCoh : RwEq (Path.trans countPath (Path.symm countPath)) (Path.refl ((a + b) + c))
-  /-- Associativity coherence over three genuine `cntComm` steps
-      (`trans_assoc`, applied to non-reflexive paths). -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (cntComm a b) (cntComm b a)) (cntComm a b))
-    (Path.trans (cntComm a b) (Path.trans (cntComm b a) (cntComm a b)))
-
-/-- The capstone certificate at concrete crossing counts `(2, 3, 5)`. -/
-noncomputable def knotCapstone : KnotCapstoneCertificate where
-  a := 2
-  b := 3
-  c := 5
-  countPath := cntTwoStep 2 3 5
-  countTrace := PathLawCertificate.ofPath (cntTwoStep 2 3 5)
-  countCoh := cntTwoStep_cancel 2 3 5
-  assocCoh := rweq_tt (cntComm 2 3) (cntComm 3 2) (cntComm 2 3)
-
-/-- The capstone's reassembled crossing count computes to the concrete `10`. -/
-theorem knotCapstone_count_value : (2 : Nat) + (5 + 3) = 10 := by decide
-
-/-- An `Int` capstone certificate value: a genuine two-step signed-crossing path
-    at concrete values `(3, 5, 7)` cancels with its inverse — non-decorative. -/
-noncomputable def knotCapstone_int_cancel :
-    RwEq (Path.trans (valTwoStep 3 5 7) (Path.symm (valTwoStep 3 5 7)))
-      (Path.refl (((3 : Int) + 5) + 7)) :=
-  valTwoStep_cancel 3 5 7
+/-- The writhe has order 1, and not order 0. -/
+theorem writhe_finite_type : FiniteType writhe 1 ∧ ¬ FiniteType writhe 0 := by
+  refine ⟨fun w h => (extend_writhe w).2.2 h [], fun h => ?_⟩
+  exact absurd (h [(0, none)] (by decide)) (by decide)
 
 end KnotInvariants
 end Topology
