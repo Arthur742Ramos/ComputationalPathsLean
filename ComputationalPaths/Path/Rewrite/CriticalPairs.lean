@@ -2,6 +2,7 @@ import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.Step
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Rw
+import Lean.Elab.Command
 namespace ComputationalPaths.Path.Rewriting
 
 open ComputationalPaths
@@ -15,17 +16,15 @@ universe u
 This module exposes the concrete local-confluence payload for the computational
 paths rewrite system:
 
-1. a paper-indexed catalogue of the 78 rewrite rules;
-2. a complete enumeration of critical-pair overlap schemas currently realized
-   in `Path.Rewrite.Step`;
+1. a catalogue of the 77 constructors of `Step`;
+2. a list of 33 critical-pair overlap schemas among the groupoid and structural
+   rules (overlaps that involve the other rules are not listed);
 3. case-by-case joinability witnesses, each reducing to an explicit
    multi-step proof from the rewrite kernel.
 -/
 
-/-- Paper-indexed rule catalogue (1..78).
-
-`trans_congr` is the historical rule 74; in Lean it is represented by the pair
-`trans_congr_left` / `trans_congr_right` constructors. -/
+/-- One name for each of the 77 constructors of `Step`, in declaration order.
+The build checks the names against `Step` below. -/
 inductive StepRule where
   | symm_refl
   | symm_symm
@@ -100,7 +99,6 @@ inductive StepRule where
   | mapLeft_ofEq
   | mapRight_ofEq
   | symm_congr
-  | trans_congr
   | trans_congr_left
   | trans_congr_right
   | trans_cancel_left
@@ -126,16 +124,26 @@ noncomputable def allStepRules : List StepRule := [
   .depContext_subst_left_idempotent, .depContext_subst_right_cancel_inner, .depBiContext_mapLeft_congr,
   .depBiContext_mapRight_congr, .depBiContext_map2_congr_left, .depBiContext_map2_congr_right,
   .biContext_mapLeft_congr, .biContext_mapRight_congr, .biContext_map2_congr_left, .biContext_map2_congr_right,
-  .mapLeft_congr, .mapRight_congr, .mapLeft_ofEq, .mapRight_ofEq, .symm_congr, .trans_congr,
+  .mapLeft_congr, .mapRight_congr, .mapLeft_ofEq, .mapRight_ofEq, .symm_congr,
   .trans_congr_left, .trans_congr_right, .trans_cancel_left, .trans_cancel_right
 ]
 
-theorem allStepRules_count : allStepRules.length = 78 := by
+theorem allStepRules_count : allStepRules.length = 77 := by
   decide
 
 theorem allStepRules_complete : ∀ r : StepRule, r ∈ allStepRules := by
   intro r
   cases r <;> simp [allStepRules]
+
+open Lean Elab Command in
+/- `StepRule` has exactly the constructor names of `Step`, in the same order.
+If a constructor is added, removed or renamed, this stops the build. -/
+run_cmd do
+  let names (n : Name) : CommandElabM (List String) := do
+    let info ← liftCoreM <| getConstInfoInduct n
+    return info.ctors.map fun c => c.getString!
+  unless (← names ``StepRule) == (← names ``ComputationalPaths.Path.Step) do
+    throwError "`StepRule` does not match the constructors of `Step`"
 
 /-- Enumerated critical-pair overlap schemas. -/
 inductive CriticalPairCase where

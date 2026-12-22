@@ -237,7 +237,11 @@ noncomputable def wedgeGeneratorA_rightUnit_rwEq :
       wedgeGeneratorA :=
   rweq_of_step (Step.trans_refl_right wedgeGeneratorA)
 
-/-- `pi_1(S^1 \/ S^1)` is the free group on two generators in the computational model. -/
+/-- The genuine wedge-of-circles quotient as free-product words.  **Vacuous**:
+`HasWedgeSVKDecodeBijective` has no instances
+(`PushoutSVKInstances.AmalgamationOnlyObstruction.hasWedgeSVKDecodeBijective_impossible`).
+The free group on two generators is computed by
+`CompPath.PresentedSeifertVanKampen.figureEightPresentedPiOneEquiv`. -/
 noncomputable def wedgeCirclePiOneEquivFreeGroupTwo
     [HasWedgeSVKDecodeBijective Circle Circle circleBase circleBase] :
     SimpleEquiv

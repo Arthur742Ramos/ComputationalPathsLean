@@ -5,6 +5,13 @@ This module develops the Eckmann-Hilton argument for computational paths,
 proving that the double loop space Ω²(A, a) is an abelian group where
 vertical and horizontal composition coincide.
 
+**What the 3-cells show.**  `contractibility₃` connects any two parallel 2-cells,
+through the constructor `MetaStep₃.rweq_transport`.  So a 3-cell between two
+elements of Ω² exists whatever they are, and `eckmann_hilton` below is not
+evidence that the argument works.  The section "The argument for two operations"
+proves the algebraic theorem itself, for any two unital operations that satisfy
+interchange, and shows that interchange cannot be dropped.
+
 ## Key Results
 
 - `whiskerLeftRw` / `whiskerRightRw`: Whiskering operations at the RwEq level
@@ -16,6 +23,9 @@ vertical and horizontal composition coincide.
 - `eckmann_hilton`: Commutativity of Ω² (the Eckmann-Hilton theorem)
 - `hcomp_comm`: Commutativity of horizontal composition on Ω²
 - `unitLeft_natural` / `unitRight_natural`: Naturality squares for unit laws
+- `TwoOperations.mul_eq_op`, `TwoOperations.mul_comm`: the algebraic theorem
+- `append_not_interchange`: concatenation of lists has a unit but fails
+  interchange with itself, and is not commutative
 
 ## Mathematical Background
 
@@ -272,9 +282,9 @@ end OmegaSquared
 
 The proof proceeds in three steps:
 
-1. **Whiskering by refl is the identity**: The 3-cell `MetaStep₃.diamond_filler`
-   connects `OmegaGroupoid.whiskerRight α (refl a)` to `α`, since both produce the same
-   `RwEq` proof (by proof irrelevance of `Prop`).
+1. **Whiskering by refl is the identity**: `contractibility₃` connects
+   `OmegaGroupoid.whiskerRight α (refl a)` to `α`.  It connects all parallel
+   2-cells, so this step does not use the unit laws.
 
 2. **hcomp ≡₃ vcomp**: Since `hcomp α β = vcomp (OmegaGroupoid.whiskerRight α refl) (OmegaGroupoid.whiskerLeft refl β)`
    and whiskering by refl is the identity, we get `hcomp α β ≡₃ vcomp α β`.
@@ -370,6 +380,72 @@ theorem eckmann_hilton_rweq (α β : OmegaTwo A a) :
 
 end EckmannHiltonProof
 
+/-! ## The argument for two operations
+
+Two operations on the same type, each with a two-sided unit, that satisfy the
+interchange law are equal and commutative.  This is the statement behind
+`eckmann_hilton`, with each hypothesis used. -/
+
+section TwoOperations
+
+/-- Two unital operations on `M` that satisfy the interchange law. -/
+structure TwoOperations (M : Type u) where
+  /-- First operation (vertical composition). -/
+  mul : M → M → M
+  /-- Second operation (horizontal composition). -/
+  op : M → M → M
+  /-- Unit of `mul`. -/
+  one : M
+  /-- Unit of `op`. -/
+  e : M
+  one_mul : ∀ x, mul one x = x
+  mul_one : ∀ x, mul x one = x
+  e_op : ∀ x, op e x = x
+  op_e : ∀ x, op x e = x
+  interchange : ∀ w x y z, op (mul w x) (mul y z) = mul (op w y) (op x z)
+
+namespace TwoOperations
+
+variable {M : Type u} (T : TwoOperations M)
+
+/-- The two units agree. -/
+theorem one_eq_e : T.one = T.e := by
+  have h := T.interchange T.one T.e T.e T.one
+  rw [T.one_mul, T.mul_one, T.op_e, T.op_e, T.e_op, T.mul_one] at h
+  exact h.symm
+
+/-- The two operations agree. -/
+theorem mul_eq_op (x y : M) : T.mul x y = T.op x y := by
+  have h := T.interchange x T.one T.one y
+  rw [T.mul_one, T.one_mul, T.one_eq_e, T.op_e, T.e_op] at h
+  exact h.symm
+
+/-- **Eckmann–Hilton**: the common operation is commutative. -/
+theorem mul_comm (x y : M) : T.mul x y = T.mul y x := by
+  have h := T.interchange T.one x y T.one
+  rw [T.one_mul, T.mul_one, T.one_eq_e, T.e_op, T.op_e] at h
+  rw [T.mul_eq_op x y, h]
+
+/-- Commutativity as a computational path. -/
+noncomputable def mulCommPath (x y : M) : Path (T.mul x y) (T.mul y x) :=
+  Path.stepChain (T.mul_comm x y)
+
+end TwoOperations
+
+/-- An operation that is not commutative is not part of any `TwoOperations`. -/
+theorem no_twoOperations_of_not_comm {M : Type u} {m : M → M → M} {x y : M}
+    (h : m x y ≠ m y x) (T : TwoOperations M) : T.mul ≠ m := by
+  intro hm
+  exact h (hm ▸ T.mul_comm x y)
+
+/-- Concatenation of lists is unital but fails interchange with itself, so the
+interchange hypothesis cannot be dropped. -/
+theorem append_not_interchange :
+    ¬ ∀ w x y z : List Nat, (w ++ x) ++ (y ++ z) = (w ++ y) ++ (x ++ z) := fun h =>
+  absurd (h [] [0] [1] []) (by decide)
+
+end TwoOperations
+
 /-! ## Summary
 
 This module establishes the Eckmann-Hilton argument for computational paths:
@@ -387,15 +463,18 @@ This module establishes the Eckmann-Hilton argument for computational paths:
    The groupoid laws are natural with respect to rewriting.
 
 5. **Eckmann-Hilton** (`hcomp_eq_vcomp`, `eckmann_hilton`): On the double loop
-   space Ω²(A, a), vertical and horizontal composition coincide and are
-   commutative. This implies that π₂(A, a) is always abelian.
+   space Ω²(A, a), vertical and horizontal composition are connected by 3-cells,
+   and so are the two orders of vertical composition.  These cells come from
+   `contractibility₃`, which connects all parallel 2-cells.
 6. **Horizontal commutativity** (`hcomp_comm`): Horizontal composition on Ω² is
    commutative, witnessed directly as a 3-cell.
+7. **The algebraic theorem** (`TwoOperations.mul_eq_op`,
+   `TwoOperations.mul_comm`): two unital operations with interchange agree and
+   are commutative.
 
-The key insight is that since `trans (refl a) (refl a)` reduces definitionally to
+We use that since `trans (refl a) (refl a)` reduces definitionally to
 `refl a` in the computational paths framework, horizontal composition on Ω² requires
-no explicit transport, and the connection between hcomp and vcomp follows from
-the ω-groupoid coherence cells.
+no explicit transport.
 -/
 
 end EckmannHilton

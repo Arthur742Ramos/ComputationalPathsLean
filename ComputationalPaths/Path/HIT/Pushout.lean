@@ -20,10 +20,12 @@ Given types A, B, C with maps f : C → A and g : C → B, the pushout is:
 
 with a path `glue c : inl (f c) = inr (g c)` for each c : C.
 
-## Key Results (to be proven)
+## Seifert-Van Kampen
 
-- Path characterization: paths in Pushout decompose into "words"
-- Seifert-Van Kampen: π₁(Pushout) ≃ π₁(A) *_{π₁(C)} π₁(B)
+This module defines the type and its glue paths only.  The Seifert-Van Kampen
+theorem is `PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv`, for
+presented loops.  For the genuine quotient `PathRwQuot` of this type, both sides
+are trivial; see `CompPath/PushoutSVKInstances.lean`.
 
 ## References
 

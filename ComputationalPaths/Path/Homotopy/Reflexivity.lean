@@ -15,10 +15,10 @@ reflexivity via the path operations will rewrite back to reflexivity.
 In our Lean implementation, this corresponds to:
 - Every path `p : Path a a` with `p.toEq = rfl` is `RwEq` to `Path.refl a`
 
-This follows from:
-1. `Step.canon`: Any path p steps to `Path.stepChain p.toEq`
-2. `rweq_canon`: `RwEq p (Path.stepChain p.toEq)`
-3. When `p.toEq = rfl`: `RwEq (Path.stepChain rfl) (Path.refl a)` via `rweq_canon.symm`
+`QuotientPathInduction.rweqAny` in `Path/Rewrite/TraceCollapse.lean` proves
+this, and more: any two paths with the same endpoints are `RwEq`.  This file
+gives the case of a single reflexive step, `rweq_ofEq_rfl_refl`, from the
+primitive rule `transport_refl_beta`.
 
 ## Definitional Rules
 
@@ -45,8 +45,7 @@ These two paths represent the same identity operation:
 - `ofEq rfl` has a single identity step `[Step.mk a a rfl]`
 
 We can relate them via the primitive rewrite rule `Step.transport_refl_beta`,
-instantiated with a constant family. This avoids the unsound global
-canonicalization rule (`Step.canon`). -/
+instantiated with a constant family. -/
 noncomputable def rweq_ofEq_rfl_refl {A : Type u} (a : A) :
     RwEq (Path.stepChain (rfl : a = a)) (Path.refl a) := by
   -- `transport (refl ⋆) a = a` is definitional for the constant family `fun _ => A`.

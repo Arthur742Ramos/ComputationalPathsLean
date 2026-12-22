@@ -1,9 +1,11 @@
 /-
 # Generalized Seifert-Van Kampen Theorem
 
-This module records a generalized Seifert-van Kampen equivalence for pushouts:
-the fundamental group of a pushout is the amalgamated free product of the
-fundamental groups of the legs, with the wedge-sum case as a corollary.
+This module restates the pushout and wedge equivalences of `PushoutPaths.lean`
+for the genuine quotient `PathRwQuot`.  Their hypotheses do not include free
+reduction and are false for all types (`PushoutSVKInstances.lean`), so all three
+are vacuous.  The Seifert-van Kampen theorem with content is
+`PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv`.
 
 ## Key Results
 
@@ -34,7 +36,8 @@ variable {f : C → A} {g : C → B}
 
 /-! ## Generalized van Kampen (Pushout) -/
 
-/-- Generalized SVK equivalence for pushouts. -/
+/-- Generalized SVK equivalence for pushouts.  **Vacuous**: `HasPushoutSVKEncodeDecode` is refuted by
+`PushoutSVKInstances.AmalgamationOnlyObstruction.hasPushoutSVKEncodeDecode_impossible`. -/
 noncomputable def vanKampenGeneralizedEquiv (c₀ : C)
     [HasGlueNaturalLoopRwEq (A := A) (B := B) (C := C) (f := f) (g := g) c₀]
     [HasPushoutSVKEncodeQuot A B C f g c₀]
@@ -50,7 +53,9 @@ noncomputable def vanKampenGeneralizedEquiv (c₀ : C)
         (piOneGmap c₀)) :=
   seifertVanKampenEquiv (A := A) (B := B) (C := C) (f := f) (g := g) (c₀ := c₀)
 
-/-- Generalized SVK equivalence using only Prop-level bijectivity of decode. -/
+/-- Generalized SVK equivalence using only Prop-level bijectivity of decode.
+**Vacuous**: the bijectivity is refuted by
+`PushoutSVKInstances.AmalgamationOnlyObstruction.hasPushoutSVKDecodeAmalgBijective_impossible`. -/
 noncomputable def vanKampenGeneralizedEquiv_of_decodeAmalg_bijective (c₀ : C)
     [HasGlueNaturalLoopRwEq (A := A) (B := B) (C := C) (f := f) (g := g) c₀]
     [HasPushoutSVKDecodeAmalgBijective A B C f g c₀] :
@@ -71,7 +76,8 @@ section WedgeSum
 
 variable {A : Type u} {B : Type u}
 
-/-- Wedge-sum specialization: pi_1 of a wedge is a free product of pi_1s. -/
+/-- Wedge-sum specialization.  **Vacuous**: the bijectivity is refuted by
+`PushoutSVKInstances.AmalgamationOnlyObstruction.hasWedgeSVKDecodeBijective_impossible`. -/
 noncomputable def vanKampenWedgeEquiv_of_decode_bijective (a₀ : A) (b₀ : B)
     [HasWedgeSVKDecodeBijective A B a₀ b₀] :
     SimpleEquiv
@@ -84,8 +90,8 @@ end WedgeSum
 /-! ## Summary -/
 
 /-!
-We package the generalized Seifert-van Kampen equivalence for pushouts and
-record the wedge-sum corollary via the WedgeSVK interface.
+We restate the pushout and wedge equivalences under the amalgamation-only
+interfaces, which have no instances.
 -/
 
 end CompPath

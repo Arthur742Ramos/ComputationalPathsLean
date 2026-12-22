@@ -6,6 +6,8 @@ import ComputationalPaths.Path.Rewrite.RwEq
 Dependency-light extraction of the existing construction from
 `TypeTheory.QuotientPathInduction`. The public namespace and declarations
 are preserved. No quotient or additional rewrite rule is introduced.
+
+The last section shows that the primitive steps do not terminate on raw paths.
 -/
 
 namespace ComputationalPaths.Path.QuotientPathInduction
@@ -46,5 +48,30 @@ noncomputable def rweqAny {A : Type u} {a b : A} (p q : Path a b) : RwEq p q :=
 
 theorem rweq_total {A : Type u} {a b : A} (p q : Path a b) :
     Nonempty (RwEq p q) := ⟨rweqAny p q⟩
+
+/-! ## Primitive steps do not terminate on raw paths
+
+`Path.trans (Path.refl a) p` computes to `p`, so Rule 3 (`trans_refl_left`)
+relates every raw path to itself.  Termination and normal forms therefore need
+abstract expressions, where `trans refl p` and `p` are different terms.  They are
+proved there for the groupoid fragment: see `GroupoidTRS.Expr.termination` and
+`GroupoidConfluence.cstep_termination`. -/
+
+/-- Every raw path has a primitive step to itself. -/
+noncomputable def stepSelf {A : Type u} {a b : A} (p : Path a b) : Step p p :=
+  Step.trans_refl_left p
+
+/-- No raw path is a normal form for `Step`. -/
+theorem no_step_normal_form {A : Type u} {a b : A} (p : Path a b) :
+    ∃ q : Path a b, Nonempty (Step p q) :=
+  ⟨p, ⟨stepSelf p⟩⟩
+
+/-- `Step` is not terminating on the paths from `a` to `b`, as soon as there is
+one such path. -/
+theorem step_not_wellFounded {A : Type u} {a b : A} (p : Path a b) :
+    ¬ WellFounded (fun y x : Path a b => Nonempty (Step x y)) := by
+  intro wf
+  induction wf.apply p with
+  | intro x _ ih => exact ih x ⟨stepSelf x⟩
 
 end ComputationalPaths.Path.QuotientPathInduction

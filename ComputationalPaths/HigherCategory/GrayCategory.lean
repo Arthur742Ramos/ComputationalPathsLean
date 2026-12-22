@@ -3,9 +3,17 @@
 
 This module packages Gray-style coherence data by treating 3-cells as primitive
 computational witnesses and 4-cells as higher contractions between them.
+
+The contraction 4-cells are instances of the constructor
+`MetaStep₄.diamond_filler`, which connects any two parallel 3-cells, so their
+existence proves nothing about the pentagon or the triangle.  What separates a
+Gray category from a strict 3-category is that interchange holds only up to an
+invertible 3-cell.  `interchanger` gives that 3-cell, and
+`interchanger_ends_ne` shows that its two ends are different 2-cells.
 -/
 
 import ComputationalPaths.HigherCategory.TwoCategory
+import ComputationalPaths.Coherence.InterchangeLaw
 import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
@@ -56,16 +64,30 @@ noncomputable def triangleContraction (f : Hom a b) (g : Hom b c)
     FourCell (triangle3 f g) tau :=
   contractibility₄ (triangle3 f g) tau
 
+/-! ## The interchanger -/
+
+/-- The interchanger: rewriting the left factor first, or the right factor first. -/
+noncomputable def interchanger {f f' : Hom a b} {g g' : Hom b c}
+    (α : TwoCell f f') (β : TwoCell g g') :
+    ThreeCell (Derivation₂.vcomp (whiskerRight α g) (whiskerLeft f' β))
+      (Derivation₂.vcomp (whiskerLeft f β) (whiskerRight α g')) :=
+  .step (.interchange α β)
+
+/-- **Interchange is not strict**: for a step on each factor, the two ends of the
+interchanger are different 2-cells. -/
+theorem interchanger_ends_ne {f f' : Hom a b} {g g' : Hom b c}
+    (s : Path.Step f f') (t : Path.Step g g') :
+    Derivation₂.vcomp (whiskerRight (.step s) g) (whiskerLeft f' (.step t)) ≠
+      Derivation₂.vcomp (whiskerLeft f (.step t)) (whiskerRight (.step s) g') :=
+  Coherence.Interchange.whisker_orders_ne s t
+
 end GrayCategory
 
 -- ============================================================
--- SECTION Inv5 genuine computational-path primitives
+-- SECTION Arithmetic paths on Nat
 -- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
+-- Paths between sums of natural numbers.  They do not concern Gray categories;
+-- the result with content in this file is `interchanger_ends_ne` above.
 
 /-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
 noncomputable def higherCategoryGrayCategoryAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
@@ -80,20 +102,19 @@ noncomputable def higherCategoryGrayCategoryComm (a b : Nat) : Path (a + b) (b +
 noncomputable def higherCategoryGrayCategoryInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
   Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
 
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
+/-- A two-step path: reassociate, then commute the inner pair. -/
 noncomputable def higherCategoryGrayCategoryTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
   Path.trans (higherCategoryGrayCategoryAssoc a b c) (higherCategoryGrayCategoryInner a b c)
 
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
+/-- The two-step path composed with its inverse cancels to the reflexive path,
+    by the `trans_symm` rule. -/
 noncomputable def higherCategoryGrayCategoryCancel (a b c : Nat) :
     Path.RwEq (Path.trans (higherCategoryGrayCategoryTwoStep a b c) (Path.symm (higherCategoryGrayCategoryTwoStep a b c)))
       (Path.refl ((a + b) + c)) :=
   Path.rweq_cmpA_inv_right (higherCategoryGrayCategoryTwoStep a b c)
 
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
+/-- Associativity of composition (`trans_assoc`, the `tt` rewrite) on any three
+    composable paths. -/
 noncomputable def higherCategoryGrayCategoryAssocCoh {α : Type} {a b c d : α}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=

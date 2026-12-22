@@ -239,12 +239,12 @@ theorem h2_identifies_three_boundaries {A : Type u} (x : ThreeCell A) :
       Quot.mk (boundary2Setoid (A := A)).r x.rightBoundary := by
   exact Quot.sound rfl
 
-/-- Squier-FDT bridge: obstruction generators are finitely bounded. -/
+/-- The rules form a finite list, and so do the listed critical pairs. -/
 theorem h2_obstructions_finite_from_squier :
-    ComputationalPaths.Path.Rewriting.HasFDT ComputationalPaths.Path.Rewriting.computationalPathMonoid ∧
+    ComputationalPaths.Path.Rewriting.HasFiniteStepRuleList ∧
       ∃ n : Nat, ComputationalPaths.Path.Rewriting.homotopyBasis.length ≤ n := by
   constructor
-  · exact ComputationalPaths.Path.Rewriting.computationalPathMonoid_hasFDT
+  · exact ComputationalPaths.Path.Rewriting.hasFiniteStepRuleList
   · exact ⟨ComputationalPaths.Path.Rewriting.homotopyBasisUpperBound,
       ComputationalPaths.Path.Rewriting.homotopyBasis_finite_bound⟩
 

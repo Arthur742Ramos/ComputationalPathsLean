@@ -26,21 +26,31 @@ This is **not** the same as global homotopy contractibility (being equivalent to
 a point). Rather, it says that at sufficiently high dimensions, all parallel cells
 are connected.
 
-**Critical design choice**: Contractibility starts at dimension 3, NOT dimension 2.
-- At level 2 (derivations between paths): NOT contractible - only paths connected
-  by actual rewrite steps have derivations between them.  This leaves room for
-  nontrivial quotients on suitable carriers, but the current one-constructor
-  circle is not such an example: its genuine loop quotient is contractible.
-- At level 3+: Contractible - any two parallel 2-cells are connected by a 3-cell.
+**Every level from 2 up is contractible here.**
+- Level 2: `contractibility₂` gives a derivation between any two parallel paths,
+  because the primitive rules make `RwEq` total (`TraceCollapse.lean`).  This is
+  a theorem about the rules, not a design choice.  It is why the genuine loop
+  quotient `PathRwQuot A a a` has one element for every carrier.
+- Level 3 and up: contractibility comes from constructors, as listed below.
 
-## Contractibility Structure
+Nontrivial fundamental groups belong to presented paths, where only the listed
+relators and the groupoid laws relate loops.  See `CirclePresented.lean`.
 
-Contractibility at levels ≥ 3 is built from structural normalization bridges
-and explicit diamond fillers for parallel cells:
+## Where contractibility comes from
 
-1. **Level 3**: `contractibility₃` for parallel `Derivation₂`
-2. **Level 4**: `contractibility₄` for parallel `Derivation₃`
-3. **Level 5+**: `contractibilityHigh` for parallel `Derivation₄`
+1. **Level 2**: `contractibility₂`, from `QuotientPathInduction.rweqAny`.
+2. **Level 3**: `contractibility₃`.  A normalizer handles many cases by
+   structural 3-cells, and the rest end in the constructor
+   `MetaStep₃.rweq_transport` (through `strict_transport₃`).  That constructor
+   connects any two parallel derivations whose induced equalities agree, and by
+   proof irrelevance they always agree.
+3. **Level 4**: `contractibility₄` is one use of the constructor
+   `MetaStep₄.diamond_filler`, which connects any two parallel 3-cells.
+4. **Level 5+**: `contractibilityHigh` is one use of
+   `MetaStepHigh.diamond_filler`.
+
+So contractibility at levels 3 and above is built into the definition of the
+cells; it is not derived from the groupoid laws alone.
 
 ## References
 
@@ -52,6 +62,7 @@ and explicit diamond fillers for parallel cells:
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.Step
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 import ComputationalPaths.Path.Rewrite.Rw
 import ComputationalPaths.Path.OmegaGroupoid.CoherencePathsDeep
 
@@ -66,27 +77,16 @@ variable {A : Type u}
 /-! ## Contractibility at Higher Dimensions
 
 The key coherence for weak ω-groupoids is **contractibility**: at dimension k ≥ 3,
-any two parallel (k-1)-cells are connected by a k-cell.
-
-### Key Design Choice: Contractibility Starts at Level 3
-
-**Critical**: Contractibility does NOT hold at level 2 (between paths).
-
-- **Level 2 (NOT contractible)**: `Derivation₂ p q` is only inhabited when there is
-  an actual sequence of rewrite steps from `p` to `q`. Parallel paths without such
-  a connection have no derivation between them.  This generic statement does
-  not imply a nontrivial quotient for the current `Circle`.
-
-- **Level 3+ (contractible)**: `Derivation₃ d₁ d₂` is inhabited for any parallel
-  derivations `d₁, d₂ : Derivation₂ p q`. Similarly for higher levels.
+any two parallel (k-1)-cells are connected by a k-cell.  The definition of a weak
+ω-groupoid asks for nothing at dimension 2, but here dimension 2 is contractible
+too.
 
 ### Contractibility Inventory
 
-This module derives the following contractibility results from structural fillers:
-
-1. **Level 3**: `contractibility₃` for parallel `Derivation₂`
-2. **Level 4**: `contractibility₄` for parallel `Derivation₃`
-3. **Level 5+**: `contractibilityHigh` for parallel `Derivation₄`
+1. **Level 2**: `contractibility₂` for parallel paths
+2. **Level 3**: `contractibility₃` for parallel `Derivation₂`
+3. **Level 4**: `contractibility₄` for parallel `Derivation₃`
+4. **Level 5+**: `contractibilityHigh` for parallel `Derivation₄`
 
 The groupoid laws (unit, associativity, inverses), pentagon, triangle, and interchange
 coherences are represented as constructors of `MetaStep₃`. The pentagon and triangle
@@ -94,24 +94,17 @@ constructors correspond to critical pairs in the rewrite system:
 - **Pentagon**: Critical pair when two `trans_assoc` rules overlap on `((f·g)·h)·k`
 - **Triangle**: Critical pair when `trans_assoc` and `trans_refl_right` overlap on `(f·refl)·g`
 
-These could alternatively be derived via `contractibility₃` (which uses normalization
-and diamond fillers), but having them as explicit generators makes the categorical
-structure clearer and mirrors the classical bicategorical axioms.
+These could alternatively be derived via `contractibility₃` (which uses
+normalization and the constructor `MetaStep₃.rweq_transport`), but having them
+as explicit generators makes the categorical structure clearer and mirrors the classical bicategorical axioms.
 
-### Why This Is Consistent
+### What this means for fundamental groups
 
-The fundamental group π₁(X, x) is defined as the quotient of loops by `RwEq`, which
-corresponds to `PathRwQuot X x x`. The contractibility₃ theorem says that different
-*derivations* between the same paths are connected, but it does NOT create derivations
-between paths that have no rewrite connection.
-
-For the current one-constructor circle, explicit rewrites do collapse every
-raw loop class to reflexivity, as proved in `MetadataRepair`.  In fact
-`QuotientPathInduction.rweq_total` shows this happens for *every* carrier under
-the present primitive rule set, so no choice of carrier makes the genuine loop
-quotient nontrivial without first changing the rewrite rules.  The level-3
-theorem is compatible with either situation: it connects parallel derivations
-but does not manufacture a derivation where the level-2 relation has none.
+The genuine quotient of loops, `PathRwQuot X x x`, identifies loops that have a
+derivation between them.  By `contractibility₂` all of them do, for *every*
+carrier, so this quotient has one element.  No choice of carrier changes that
+without first changing the rewrite rules.  Level 3 plays no part in it: a 3-cell
+compares two derivations that already exist.
 
 ### Metatheory
 
@@ -175,11 +168,15 @@ end Derivation₂
 /-! ## Bridging Lemma: Derivation₂ ↔ RwEq
 
 The Type-valued 2-cells `Derivation₂` track explicit rewrite derivations.
-Every derivation corresponds to an `RwEq` proof, and `ofRwEq` above proves the
-converse for this inductive presentation.  What does not hold is that every
-pair of parallel raw paths has either kind of witness. -/
+Every derivation gives an `RwEq` witness, and `ofRwEq` above gives the converse.
+Both exist for every pair of parallel raw paths, by `contractibility₂`. -/
 
-/-- A derivation implies RwEq (but not conversely in general). -/
+/-- **Contractibility at level 2**: any two parallel paths have a derivation
+between them.  In particular the circle's loop and its double do. -/
+noncomputable def contractibility₂ (p q : Path a b) : Derivation₂ p q :=
+  Derivation₂.ofRwEq (QuotientPathInduction.rweqAny p q)
+
+/-- A derivation gives an `RwEq` witness; `Derivation₂.ofRwEq` is the converse. -/
 noncomputable def derivation₂_to_rweq {p q : Path a b} : Derivation₂ p q → RwEq p q :=
   Derivation₂.toRwEq
 
@@ -2561,6 +2558,9 @@ noncomputable def connect_core_strict_structural {p q : Path a b}
 
 /- **Contractibility at Level 3**: any two parallel 2-cells are connected by a 3-cell.
 
+The loop contraction in step 4 can end in the constructor
+`MetaStep₃.rweq_transport`, through `strict_transport₃`.
+
 ## Mathematical Justification
 
 We now make the comparison route explicit by isolating the inverse loop
@@ -2724,7 +2724,8 @@ noncomputable def normalize₃_bridge {a b : A} {p q : Path a b} {d₁ d₂ : De
     (m : Derivation₃ d₁ d₂) : Derivation₄ m (normalize₃ m) :=
   .refl m
 
-/-- Contractibility at Level 4: any two parallel 3-cells are connected by a 4-cell. -/
+/-- Contractibility at Level 4: any two parallel 3-cells are connected by a 4-cell.
+This is the constructor `MetaStep₄.diamond_filler`, which takes any parallel pair. -/
 noncomputable def contractibility₄ {a b : A} {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     (m₁ m₂ : Derivation₃ d₁ d₂) : Derivation₄ m₁ m₂ :=
   .vcomp (normalize₃_bridge m₁)
@@ -2844,7 +2845,8 @@ noncomputable def normalize₄_bridge {a b : A} {p q : Path a b} {d₁ d₂ : De
     DerivationHigh n c (normalize₄ c) :=
   .refl c
 
-/-- Contractibility at Level 5+: any two parallel cells are connected. -/
+/-- Contractibility at Level 5+: any two parallel cells are connected.  This is the
+constructor `MetaStepHigh.diamond_filler`, which takes any parallel pair. -/
 noncomputable def contractibilityHigh {a b : A} {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     {m₁ m₂ : Derivation₃ d₁ d₂} (n : Nat)
     (c₁ c₂ : Derivation₄ m₁ m₂) : DerivationHigh n c₁ c₂ :=
@@ -3385,38 +3387,23 @@ This module establishes the **complete** weak ω-groupoid structure:
 - Level 4: `Derivation₄ m₁ m₂` where m₁, m₂ : Derivation₃ ✓
 - Level 5+: `DerivationHigh n c₁ c₂` where c₁, c₂ : Derivation₄ ✓
 
-**Key Design Choice: Contractibility Starts at Level 3**
+**Contractibility**
 
-The critical insight is that contractibility does NOT hold at level 2 (between paths),
-only at level 3 and above (between derivations).
+Parallel cells are connected at every level from 2 up:
 
-- **Level 2 (NOT globally contractible)**: `Derivation₂ p q` only exists when
-  there is an actual rewrite sequence from `p` to `q`.  Whether a concrete loop
-  quotient is nontrivial must be proved separately.
+| Level | Lemma | Connects | Source |
+|-------|-------|----------|--------|
+| 2 | `contractibility₂ p q` | parallel paths | totality of `RwEq` (`rweqAny`) |
+| 3 | `contractibility₃ d₁ d₂` | parallel derivations | structural cells and the constructor `MetaStep₃.rweq_transport` |
+| 4 | `contractibility₄ m₁ m₂` | parallel 3-cells | the constructor `MetaStep₄.diamond_filler` |
+| 5+ | `contractibilityHigh c₁ c₂` | parallel 4-cells | the constructor `MetaStepHigh.diamond_filler` |
 
-- **Level 3+ (contractible)**: All parallel derivations/higher cells are connected.
+**Consequence for fundamental groups**
 
-**Contractibility Structure**
-
-The construction uses derived contractibility results, one at each level ≥ 3:
-
-| Level | Lemma | Purpose |
-|-------|-------|---------|
-| 3 | `contractibility₃ d₁ d₂` | Any two parallel derivations are connected |
-| 4 | `contractibility₄ m₁ m₂` | Any two parallel 3-cells are connected |
-| 5+ | `contractibilityHigh c₁ c₂` | Any two parallel 4-cells are connected |
-
-**Why This Is Consistent**
-
-The fundamental group π₁(X, x) is the quotient of loops by `RwEq`. The contractibility
-hypotheses at level 3+ say that different DERIVATIONS between the same paths are connected,
-but they do NOT create derivations between paths that have no rewrite connection.
-
-For the current one-constructor `Circle`, different-looking loop powers do
-have sufficient rewrite witnesses to yield a contractible genuine quotient.
-The separate synthetic winding-expression quotient is `ℤ` and is not connected
-to that genuine quotient by an equivalence.  The level-3 theorem remains
-orthogonal: it only compares derivations that already exist.
+The genuine quotient of loops by `RwEq` has one element for every carrier.  The
+group `ℤ` of the circle belongs to presented loops
+(`CompPath.CirclePresented.OneGenerator.piOneEquivInt`), and no equivalence
+connects the two.
 
 **Coherences** (all proved, not axiomatized):
 - Pentagon: `MetaStep₃.pentagon` (Mac Lane's pentagon for associators)

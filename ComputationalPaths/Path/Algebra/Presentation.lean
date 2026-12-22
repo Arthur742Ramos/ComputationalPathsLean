@@ -2,7 +2,7 @@
 # Groupoid Presentations via Generators and Relations
 
 Defines groupoid presentations from Step generators and RwEq relations,
-shows the 78 Step constructors form a presentation, proves Tietze
+shows the 77 Step constructors form a presentation, proves Tietze
 transformation invariance, and connects to the word problem.
 
 All constructions use explicit Path/Step/RwEq from ComputationalPaths.Core.
@@ -42,8 +42,8 @@ noncomputable def stepPresentation {A : Type u} (a : A) : GroupoidPresentation a
   Relations := fun p q => Nonempty (RwEq p q)
   generator_sound := fun ⟨h⟩ => ⟨RwEq.step h⟩
 
-/-- The catalogue records 78 Step constructors. -/
-theorem step_presentation_rule_count : allStepRules.length = 78 :=
+/-- The catalogue records 77 Step constructors. -/
+theorem step_presentation_rule_count : allStepRules.length = 77 :=
   allStepRules_count
 
 /-- Every catalogue rule is available. -/

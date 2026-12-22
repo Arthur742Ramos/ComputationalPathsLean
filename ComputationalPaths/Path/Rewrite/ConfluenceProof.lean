@@ -25,22 +25,19 @@ At the `Path a b` level, this module provides:
 - **Critical pair witnesses**: explicit join constructions for key overlaps
   (associativity vs units, symmetry pairs, inverse law pairs)
 - **Commutation lemmas**: steps at disjoint positions commute
-- **Termination**: proved via `GroupoidTRS.Expr.termination`
 - **`rw_toEq`**: multi-step rewriting preserves the equality witness
 
-### Why confluence is NOT proved on `Path`
+### Why termination and confluence are not stated on `Path`
 
-The `Path a b` type is a **structure** (in `Type`) with `steps : List (Step A)`
-and `proof : a = b`.  Two paths with different step lists are genuinely
-distinct values (see `UIP.lean: not_uip_of_nonempty`).  The `Step` rewrite
-rules transform step lists according to groupoid laws, but `Path.mk [s] h`
-(a path with a single arbitrary element step) is a normal form — no `Step`
-rule matches it.  Since `Path.mk [] h` is also a normal form, there exist
-two distinct normal forms in `Path a a`, making confluence impossible at the
-`Path` level without a step-list erasure rule.
+`Path a b` is a structure with `steps : List (Step A)` and `proof : a = b`, and
+its operations compute.  `Path.trans (Path.refl a) p` *is* `p`, so every raw path
+has a `Step` to itself (`QuotientPathInduction.stepSelf`), no raw path is a
+normal form, and `Step` does not terminate
+(`QuotientPathInduction.step_not_wellFounded`).
 
-The genuine confluence result therefore lives on `Expr`, where it is a
-purely algebraic theorem about the groupoid TRS.
+Confluence of `Rw` on raw paths is left as the assumption `HasJoinOfRw`, which
+has no instance here.  The proved results live on `Expr`, where they concern the
+groupoid TRS only.
 
 ## Main Results
 
@@ -599,10 +596,8 @@ Confluence is proved on `GroupoidTRS.Expr` — the abstract syntax type for
 path expressions. This is the genuine mathematical result, using free group
 interpretation. See `GroupoidConfluence.lean` for the full proof.
 
-At the `Path a b` level, confluence is NOT provable without a step-list
-erasure rule (like the removed `Step.canon` or `step_drop`), because
-`Path.mk [s] h` and `Path.mk [] h` are distinct normal forms in `Path a a`.
-The `Expr` level is the mathematically correct level for confluence.
+At the `Path a b` level, confluence is not proved, and there are no normal
+forms (`QuotientPathInduction.no_step_normal_form`).
 
 We redefine `HasConfluenceProp` to operate on `Expr`, reflecting this
 mathematical reality. -/

@@ -50,7 +50,7 @@ derivations is claimed.
 
 | Level | Current Axioms | Notes |
 |-------|----------------|-------|
-| 1 | Step constructors (~76) | Term rewriting rules |
+| 1 | Step constructors (77) | Term rewriting rules |
 | 3 | None | Contractibility via inverse-loop normalization |
 | 4 | `contractibility₄` (1) | Contractibility |
 | 5+ | `contractibilityHigh` (1) | Higher contractibility |
@@ -129,7 +129,7 @@ This section documents the minimal assumption set for the ω-groupoid structure.
 
 ### Level 1: Path Rewrite Rules (Step)
 
-The `Step` inductive has ~76 constructors. These form the term rewriting system.
+The `Step` inductive has 77 constructors. These form the term rewriting system.
 
 **Minimal groupoid assumptions (6 rules):**
 1. `symm_refl` : σ(ρ) → ρ

@@ -9,13 +9,23 @@ and records its basic loops and fundamental group elements.
 - `FigureEight`: The figure-eight space as `Wedge Circle Circle`
 - `loopA`, `loopB`: The two fundamental loops (computational paths)
 - `loopAClass`, `loopBClass`: The corresponding π₁ classes (rewrite-quotiented paths)
-- `figureEightPiOneEquiv`: π₁(FigureEight, base) ≃ free product words (SVK, Path-based)
+- `figureEightProvenanceEquiv`: a quotient of provenance-tagged loops is
+  equivalent to free-product words
+- `figureEightPiOne_eq`: the genuine rewrite quotient has only one element
+- `not_hasWedgeSVKDecodeBijective_circle`: the hypothesis of
+  `figureEightPiOneEquiv` cannot be satisfied
 
 ## Mathematical Background
 
-The figure-eight is a canonical example of a space with non-abelian fundamental
-group. We formalize a provenance-based Seifert-van Kampen equivalence that
-computes the free product word structure directly.
+The classical figure-eight has fundamental group free on two generators.  That
+theorem is proved here for presented loops, in `PresentedSeifertVanKampen.lean`:
+
+- `figureEightPresentedPiOneEquiv`: the group is the free product `ℤ * ℤ`;
+- `figureEightPresented_noncommutative`: its two generators do not commute.
+
+This module works with the genuine quotient `PathRwQuot` of the Lean type
+`Wedge Circle Circle` instead.  That quotient is contractible, so
+`figureEightPiOneEquiv` is vacuous and is kept only as a named interface.
 
 ## References
 
@@ -27,6 +37,7 @@ import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.CompPath.CircleCompPath
 import ComputationalPaths.Path.CompPath.PushoutCompPath
 import ComputationalPaths.Path.CompPath.PushoutPaths
+import ComputationalPaths.Path.CompPath.PushoutSVKInstances
 
 namespace ComputationalPaths
 namespace Path
@@ -85,8 +96,8 @@ The construction supplies two named raw paths:
 - Loop A: goes around the left circle
 - Loop B: goes around the right circle (conjugated by glue)
 
-No freeness or nontriviality follows for the current carriers; the circle loop
-classes are contractible, and the later SVK equivalence is conditional.
+No freeness or nontriviality follows for the current carriers: every loop class
+is trivial (`figureEightPiOne_eq`).
 -/
 
 /-- Loop A: the legacy raw circle loop embedded in the left summand. -/
@@ -148,10 +159,18 @@ noncomputable def figureEightProvenanceEquiv :
     (WedgeProvenance.wedgeProvenanceEquiv
       (A := Circle) (B := Circle) (a₀ := circleBase) (b₀ := circleBase))
 
-/-- Conditional SVK equivalence for the figure-eight, with free-product words
-over the current genuine circle loop quotient.  The required
-`HasWedgeSVKDecodeBijective` hypothesis is not supplied here, and the current
-circle factor itself is contractible. -/
+/-- The word-level decoder of the figure-eight is not bijective: the empty word
+and the word with one identity letter decode to the same class. -/
+theorem not_hasWedgeSVKDecodeBijective_circle :
+    ¬ HasWedgeSVKDecodeBijective Circle.{u} Circle.{u} circleBase circleBase :=
+  PushoutSVKInstances.AmalgamationOnlyObstruction.hasWedgeSVKDecodeBijective_impossible
+    circleBase circleBase
+
+/-- **Vacuous.**  An equivalence between the genuine figure-eight quotient and
+unreduced free-product words, assuming `HasWedgeSVKDecodeBijective`.  That
+hypothesis is false (`not_hasWedgeSVKDecodeBijective_circle`), so this never
+applies.  The theorem with content is
+`CompPath.PresentedSeifertVanKampen.figureEightPresentedPiOneEquiv`. -/
 noncomputable def figureEightPiOneEquiv
     [HasWedgeSVKDecodeBijective Circle Circle circleBase circleBase] :
     PathSimpleEquiv FigureEightPiOne
@@ -163,12 +182,12 @@ noncomputable def figureEightPiOneEquiv
 
 /-! ## Deeper properties -/
 
--- Note: loopA_ne_loopB and figureEight_nonabelian require analyzing the
--- step-list structure of paths in pushouts, which is beyond what simp/rfl
--- can handle. These would need dedicated decidability infrastructure for
--- Path equality in pushouts. They are removed as currently unprovable.
--- The mathematical content (non-abelian π₁) is captured by the SVK equivalence
--- and the impossibility theorems in WedgeSVKCircleInstances.lean.
+/-- The genuine rewrite quotient of figure-eight loops has only one element, so
+no nontriviality or non-commutativity statement about it can hold.  For those,
+see `figureEightPresented_nontrivial` and `figureEightPresented_noncommutative`
+in `PresentedSeifertVanKampen.lean`. -/
+theorem figureEightPiOne_eq (x y : FigureEightPiOne) : x = y :=
+  Subsingleton.elim x y
 
 /-- Loop A composed with itself is a double loop. -/
 noncomputable def loopA_double : FigureEightLoopSpace :=
@@ -178,14 +197,12 @@ noncomputable def loopA_double : FigureEightLoopSpace :=
 noncomputable def loopB_double : FigureEightLoopSpace :=
   Path.trans loopB loopB
 
--- figureEight_nonabelian removed (see note above about loopA_ne_loopB).
-
-/-- The loop space is nonempty (loopA witnesses this). -/
+/-- The loop space is nonempty. -/
 theorem figureEightLoopSpace_nonempty :
     Nonempty FigureEightLoopSpace :=
   ⟨Path.refl base⟩
 
-/-- Inverse of loopA is a distinct loop. -/
+/-- The reverse of loop A. -/
 noncomputable def loopA_inv : FigureEightLoopSpace :=
   Path.symm loopA
 
@@ -203,21 +220,17 @@ theorem loopB_mul_inv_trivial :
   apply Quot.sound
   exact rweqProp_of_rweq (rweq_of_step (Step.trans_symm loopB))
 
-/-- loopAClass and loopBClass generate the full fundamental group. -/
-theorem loopAB_generate :
-    ∀ (_c : FigureEightPiOne), ∃ (_w : List (Sum (Path (A := FigureEight) base base) (Path (A := FigureEight) base base))), True :=
-  fun _ => ⟨[], trivial⟩
+/-- Every class of the genuine quotient is decoded from a word of circle-loop
+classes.  This holds because the quotient has one element. -/
+theorem loopAB_generate (c : FigureEightPiOne) :
+    ∃ w : FreeProductWord (π₁(Circle, circleBase)) (π₁(Circle, circleBase)),
+      wedgeFreeProductDecode (A := Circle) (B := Circle) circleBase circleBase w = c :=
+  ⟨.nil, figureEightPiOne_eq _ _⟩
 
-/-- The injection of the left circle is a section on the left factor. -/
+/-- The injection of the left circle has a retraction. -/
 theorem inlCircle_section :
-    ∀ (x : Circle), FigureEight.inlCircle x = FigureEight.inlCircle x :=
-  fun _ => rfl
-
--- Note: loopAClass_ne_id and loopBClass_ne_id require showing that the loops
--- are non-trivial in the quotient π₁. This would need an SVK decode bijectivity
--- instance (which WedgeSVKCircleInstances.lean proves is impossible for Circle).
--- The figure-eight with a richer circle type would make these provable.
--- They are removed as currently unprovable without the needed infrastructure.
+    ∃ r : FigureEight → Circle, ∀ x : Circle, r (FigureEight.inlCircle x) = x :=
+  ⟨fun _ => circleBase, fun x => by cases x; rfl⟩
 
 end FigureEight
 
@@ -232,12 +245,12 @@ This module establishes:
    - `loopB`: the right summand's legacy raw loop (conjugated by glue)
 
 3. **Loop-quotient elements**:
-   - `loopAClass` and `loopBClass` are the quotient classes of the two raw paths;
-     no distinctness claim is made.
+   - `loopAClass` and `loopBClass` are the quotient classes of the two raw paths.
+     They are equal, because the quotient has one element.
 
-4. **Conditional quotient equivalence**:
-    - `figureEightPiOneEquiv` requires the SVK decode-bijectivity assumption and
-      targets free-product words over the current genuine circle factors.
+4. **Vacuous quotient equivalence**:
+    - `figureEightPiOneEquiv` assumes decode-bijectivity, which
+      `not_hasWedgeSVKDecodeBijective_circle` refutes.
 
 5. **Provenance SVK Equivalence**:
     - `figureEightProvenanceEquiv` provides the constructive SVK-style equivalence

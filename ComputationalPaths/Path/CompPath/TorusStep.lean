@@ -5,6 +5,10 @@ This module packages the product of two synthetic circle winding quotients as
 a `PathSimpleEquiv` with `ℤ × ℤ`.  The legacy name `torusPiOne` does not denote
 the genuine `PathRwQuot` loop fiber of the current product carrier.
 
+The quotient here identifies loops with equal winding numbers by definition.
+For a computation from two generators, the commutator relator and the groupoid
+laws, use `TorusPresented.piOneEquivIntProd` in `TorusPresented.lean`.
+
 ## Key Results
 
 - `torusPiOneEncode_torusDecode`: encoding after decoding is the identity (as a `Path`).
@@ -286,7 +290,8 @@ noncomputable def torusCommutator_rweq_refl_via_steps :
 
 
 
-/-- The synthetic torus winding quotient is equivalent to `ℤ × ℤ`. -/
+/-- The synthetic torus winding quotient is equivalent to `ℤ × ℤ`.  The version
+with generators and a relator is `CompPath.TorusPresented.piOneEquivIntProd`. -/
 noncomputable def torusPiOneEquivIntProd [HasTorusPiOneEncode] :
     PathSimpleEquiv torusPiOne (Int × Int) where
   toFun := torusPiOneEncode

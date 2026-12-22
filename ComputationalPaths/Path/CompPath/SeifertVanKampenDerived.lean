@@ -1,15 +1,19 @@
 /-
-# Derived Results from Seifert–van Kampen
+# Seifert–van Kampen corollaries for the genuine quotient, and why they are vacuous
 
-This module records standard corollaries of the SVK theorem: wedge sums,
-connected sums (pushouts along the circle), and surface-group specializations.
+This module states the usual corollaries of Seifert–van Kampen (wedge sums,
+connected sums, a genus-2 surface) for the genuine quotient `PathRwQuot`, under
+the amalgamation-only hypotheses of `PushoutPaths.lean`.  Those hypotheses are
+false for all types, so none of the three equivalences below ever applies.
 
 ## Key Results
-- `wedgePiOneEquivFreeProduct`: π₁(A ∨ B) ≃ π₁(A) * π₁(B).
-- `connectedSumPiOneEquiv`: a conditional connected-sum/free-product
-  presentation over its boundary-circle interface; it does not use the
-  synthetic `circlePiOne ≃ Int` result as a genuine bridge.
-- `surfaceGenus2PiOneEquiv`: genus-2 surface group via a torus connected sum.
+- `wedgePiOneEquivFreeProduct`: assumes `HasWedgeSVKDecodeBijective`, refuted by
+  `wedge_hypothesis_impossible`.
+- `connectedSumPiOneEquiv` and `surfaceGenus2PiOneEquiv`: assume
+  `HasPushoutSVKEncodeDecode`, refuted by `connectedSum_hypothesis_impossible`.
+
+The Seifert–van Kampen theorem that holds without such hypotheses is
+`CompPath.PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv`.
 
 ## References
 - HoTT Book, Chapter 8
@@ -17,6 +21,7 @@ connected sums (pushouts along the circle), and surface-group specializations.
 -/
 
 import ComputationalPaths.Path.CompPath.VanKampenGeneralized
+import ComputationalPaths.Path.CompPath.PushoutSVKInstances
 import ComputationalPaths.Path.CompPath.CircleCompPath
 import ComputationalPaths.Path.CompPath.Torus
 import ComputationalPaths.Path.Rewrite.RwEq
@@ -30,7 +35,17 @@ universe u
 
 /-! ## Wedge-sum corollary -/
 
-/-- π₁ of a wedge sum is the free product (SVK wedge specialization). -/
+/-- The hypothesis of `wedgePiOneEquivFreeProduct` fails for all pointed
+types. -/
+theorem wedge_hypothesis_impossible {A : Type u} {B : Type u} (a₀ : A) (b₀ : B) :
+    ¬ HasWedgeSVKDecodeBijective A B a₀ b₀ :=
+  PushoutSVKInstances.AmalgamationOnlyObstruction.hasWedgeSVKDecodeBijective_impossible
+    a₀ b₀
+
+/-- **Vacuous.**  The genuine quotient of a wedge as free-product words, assuming
+`HasWedgeSVKDecodeBijective`, which `wedge_hypothesis_impossible` refutes.  The
+theorem with content is
+`CompPath.PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv`. -/
 noncomputable def wedgePiOneEquivFreeProduct {A : Type u} {B : Type u}
     (a₀ : A) (b₀ : B) [HasWedgeSVKDecodeBijective A B a₀ b₀] :
     SimpleEquiv
@@ -50,7 +65,17 @@ abbrev ConnectedSum (A : Type u) (B : Type u) (f : Circle → A) (g : Circle →
     (f : Circle → A) (g : Circle → B) : ConnectedSum A B f g :=
   Pushout.inl (f circleBase)
 
-/-- SVK equivalence for connected sums (pushouts along the circle). -/
+/-- The hypothesis of `connectedSumPiOneEquiv` fails for all attaching maps. -/
+theorem connectedSum_hypothesis_impossible {A : Type u} {B : Type u}
+    (f : Circle → A) (g : Circle → B)
+    [HasPushoutSVKEncodeQuot A B Circle f g circleBase] :
+    ¬ HasPushoutSVKEncodeDecode A B Circle f g circleBase :=
+  PushoutSVKInstances.AmalgamationOnlyObstruction.hasPushoutSVKEncodeDecode_impossible
+    (A := A) (B := B) (C := Circle) (f := f) (g := g) circleBase
+
+/-- **Vacuous.**  Connected sums (pushouts along the circle), assuming
+`HasPushoutSVKEncodeDecode`, which `connectedSum_hypothesis_impossible`
+refutes. -/
 noncomputable def connectedSumPiOneEquiv {A : Type u} {B : Type u}
     (f : Circle → A) (g : Circle → B)
     [Pushout.HasGlueNaturalLoopRwEq (A := A) (B := B) (C := Circle) (f := f) (g := g) circleBase]
@@ -83,7 +108,8 @@ abbrev SurfaceGenus2Group (f g : Circle → Torus) : Type u :=
     (piOneFmap (A := Torus) (C := Circle) (f := f) (c₀ := circleBase))
     (piOneGmap (B := Torus) (C := Circle) (g := g) (c₀ := circleBase))
 
-/-- π₁ of a torus connected sum (genus-2 surface) via SVK. -/
+/-- **Vacuous.**  The torus case of `connectedSumPiOneEquiv`, with the same
+impossible hypothesis. -/
 noncomputable def surfaceGenus2PiOneEquiv (f g : Circle → Torus)
     [Pushout.HasGlueNaturalLoopRwEq (A := Torus) (B := Torus) (C := Circle) (f := f) (g := g) circleBase]
     [HasPushoutSVKEncodeQuot Torus Torus Circle f g circleBase]
@@ -97,8 +123,8 @@ noncomputable def surfaceGenus2PiOneEquiv (f g : Circle → Torus)
 
 /-! ## Summary
 
-We package SVK corollaries for wedge sums, connected sums along the circle,
-and a torus connected-sum specialization that models genus-2 surface groups.
+The three equivalences are kept as named interfaces.  Their hypotheses are
+refuted above; the working theorem is the presented one.
 -/
 
 

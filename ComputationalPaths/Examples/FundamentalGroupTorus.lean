@@ -7,20 +7,28 @@ the current `Torus = Circle × Circle` carrier.  It does **not** prove a
 is contractible, while `torusPiOne ≃ ℤ × ℤ` is a separate synthetic winding
 presentation.
 
+The `RwEq` witnesses in sections (1) to (4) show particular derivations.  Their
+existence is not evidence about the torus, because any two parallel raw paths are
+`RwEq`.  Section (5) gives the results about the fundamental group, for the
+presented torus of `CompPath/TorusPresented.lean`: the generators commute and are
+independent.
+
 ## Key results with explicit path reasoning:
 
 1. **Product structure**: T² = S¹ × S¹ built using actual `Path.prodMk` pairs
-2. **Eckmann-Hilton interchange**: The KEY theorem — explicit `RwEq` witness chain
+2. **Eckmann-Hilton interchange**: explicit `RwEq` witness chain
    via `Step.map2_subst` showing `horizontal⬝vertical ≈ vertical⬝horizontal`
 3. **Commutator [a,b] = 1**: Step-by-step cancellation PATH using
    `Step.trans_symm`, `Step.trans_refl_right`, `Step.symm_refl`, etc.
 4. **Component projection**: an equality of product paths projects to
    equalities of both components
+5. **Presented torus**: `[a,b] = 1`, while `aᵐbⁿ = 1` only when `m = n = 0`
 -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.CompPath.Torus
+import ComputationalPaths.Path.CompPath.TorusPresented
 set_option maxHeartbeats 2000000
 
 namespace ComputationalPaths
@@ -65,8 +73,7 @@ noncomputable def torusLoop_pair_eta (p : torusLoopSpace) :
 
 /-! ## (2) Eckmann-Hilton interchange from `Step.map2_subst`
 
-This is the KEY theorem for the paper. The interchange law is witnessed
-by an explicit chain of `Step` constructors:
+The interchange law is witnessed by an explicit chain of `Step` constructors:
 
 1. `torusLoop1 ≈ horizontalAxis(circleLoop)` via `Step.trans_refl_right`
 2. `torusLoop2 ≈ verticalAxis(circleLoop)` via `Step.trans_refl_left`
@@ -75,9 +82,9 @@ by an explicit chain of `Step` constructors:
 The `Step.map2_subst` constructor (Rule 9) provides the core 2-cell:
   `map2(f, p, q) → mapRight(f, a₁, q) ⬝ mapLeft(f, p, b₂)`
 
-This is NOT an arithmetic identity — it captures the geometric fact that
-in a product space, sliding a path horizontally then vertically is the
-same as sliding vertically then horizontally. -/
+It corresponds to the geometric fact that in a product space, sliding a path
+horizontally then vertically is the same as sliding vertically then
+horizontally. -/
 
 /-- Horizontal axis embedding: `(p, refl)` in the torus. -/
 noncomputable def horizontalAxis (p : Path (A := Circle) circleBase circleBase) :
@@ -397,6 +404,42 @@ noncomputable def torusGenerator_independence_path
     (torusPathPair_independence
       (p₁ := circleLoop) (q₁ := Path.refl circleBase)
       (p₂ := Path.refl circleBase) (q₂ := circleLoop) h)
+
+/-! ## (5) The presented torus -/
+
+section PresentedTorus
+
+open TorusPresented
+
+/-- The generators commute, as a path in the presented group. -/
+noncomputable def presentedTorus_generators_commute :
+    Path (Presented.PiOne.mul loopA loopB) (Presented.PiOne.mul loopB loopA) :=
+  Path.stepChain loopA_mul_loopB
+
+/-- The commutator `a b a⁻¹ b⁻¹` is trivial. -/
+theorem presentedTorus_commutator_eq_id :
+    Presented.PiOne.mul
+        (Presented.PiOne.mul (Presented.PiOne.mul loopA loopB) (Presented.PiOne.inv loopA))
+        (Presented.PiOne.inv loopB) = Presented.PiOne.id := by
+  letI := Presented.PiOne.group presentation ()
+  change loopA * loopB * loopA⁻¹ * loopB⁻¹ = 1
+  have h : loopA * loopB = loopB * loopA := loopA_mul_loopB
+  rw [h, mul_assoc loopB, mul_inv_cancel, mul_one, mul_inv_cancel]
+
+/-- **Independence of the generators**: `aᵐbⁿ` is trivial only when both exponents
+are zero. -/
+theorem presentedTorus_generators_independent (m n : Int) :
+    decode (m, n) = Presented.PiOne.id ↔ m = 0 ∧ n = 0 := by
+  have hid : encode Presented.PiOne.id = (0, 0) := rfl
+  constructor
+  · intro h
+    have h' := encode_decode (m, n)
+    rw [h, hid] at h'
+    exact ⟨(_root_.congrArg Prod.fst h').symm, (_root_.congrArg Prod.snd h').symm⟩
+  · rintro ⟨rfl, rfl⟩
+    rw [← hid, decode_encode]
+
+end PresentedTorus
 
 end CompPath
 end Path

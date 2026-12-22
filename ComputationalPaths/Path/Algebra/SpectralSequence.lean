@@ -151,7 +151,10 @@ theorem collapses_at_E2_of_confluent {A : Type u} {a : A}
   exact ComputationalPaths.Confluence.church_rosser_rweq
     (A := A) (a := a) (b := a) hConf h
 
-/-- Complete rewriting (termination + local confluence) collapses at `E₂`. -/
+/-- Complete rewriting (termination + local confluence) collapses at `E₂`.
+The hypothesis `wf` is false for every `A` and `a`, because each raw path rewrites
+to itself (`QuotientPathInduction.step_not_wellFounded`), so this implication is
+vacuous. -/
 theorem collapses_at_E2_of_complete {A : Type u} {a : A}
     (wf : WellFounded (fun y x : Loop A a => Nonempty (Step x y)))
     (hLocal : ComputationalPaths.Confluence.StepLocallyConfluent (A := A) (a := a) (b := a)) :

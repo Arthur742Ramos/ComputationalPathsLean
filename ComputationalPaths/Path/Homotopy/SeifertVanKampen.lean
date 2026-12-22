@@ -1,11 +1,16 @@
 /-
 # Seifert-van Kampen Theorem (computational paths)
 
-This module re-exports the Seifert-van Kampen equivalence for pushouts in the
-computational path setting.
+This module re-exports the pushout equivalence for the genuine quotient
+`PathRwQuot`.
 
 ## Key Results
-- `seifertVanKampenEquiv`: PiOne(Pushout) is equivalent to the amalgamated free product.
+- `seifertVanKampenEquiv`: the genuine quotient of a pushout and the
+  amalgamation-only free product, assuming `HasPushoutSVKEncodeDecode`.  That
+  hypothesis is false for all pushouts, so the statement is vacuous.
+
+The Seifert-van Kampen theorem with content is
+`CompPath.PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv`.
 
 ## References
 - Favonia & Shulman, "The Seifert-van Kampen Theorem in HoTT"
@@ -24,7 +29,8 @@ universe u
 variable {A : Type u} {B : Type u} {C : Type u}
 variable {f : C → A} {g : C → B}
 
-/-- Seifert-van Kampen equivalence for pushouts (Path-based PiOne). -/
+/-- Seifert-van Kampen equivalence for pushouts (genuine quotient).  **Vacuous**: `HasPushoutSVKEncodeDecode` is refuted by
+`PushoutSVKInstances.AmalgamationOnlyObstruction.hasPushoutSVKEncodeDecode_impossible`. -/
 noncomputable abbrev seifertVanKampenEquiv (c0 : C)
     [Pushout.HasGlueNaturalLoopRwEq (A := A) (B := B) (C := C) (f := f) (g := g) c0]
     [HasPushoutSVKEncodeQuot A B C f g c0]

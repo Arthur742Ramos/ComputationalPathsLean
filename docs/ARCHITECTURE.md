@@ -56,6 +56,9 @@ Key modules:
 ### Layer D: Computational space constructions (`Path/CompPath`)
 
 Representative modules:
+- `CompPath/CirclePresented.lean`, `CompPath/TorusPresented.lean` and
+  `CompPath/PresentedSeifertVanKampen.lean`: fundamental groups computed from
+  generators, relators and the groupoid laws
 - `CompPath/CircleCompPath.lean` and `CompPath/CircleStep.lean`
 - `CompPath/Torus.lean` and `CompPath/TorusStep.lean`
 - `CompPath/SphereCompPath.lean`
@@ -129,14 +132,17 @@ Representative named results:
 
 | Result | Statement (informal) | Module |
 |---|---|---|
+| `CirclePresented.OneGenerator.piOneEquivInt` | presented circle: one generator, no relators, group `≃ ℤ` | `CompPath/CirclePresented.lean` |
+| `TorusPresented.piOneEquivIntProd` | presented torus: two generators, commutator relator, group `≃ ℤ × ℤ` | `CompPath/TorusPresented.lean` |
+| `presentedSeifertVanKampenEquiv` | Seifert–van Kampen for presented loops | `CompPath/PresentedSeifertVanKampen.lean` |
+| `figureEightPresentedPiOneEquiv` / `figureEightPresented_noncommutative` | presented figure-eight group is `ℤ * ℤ`, and it is not abelian | `CompPath/PresentedSeifertVanKampen.lean` |
 | `circlePiOneEquivInt` | synthetic circle winding quotient `≃ ℤ` | `CompPath/CircleStep.lean` |
 | `torusPiOneEquivIntProd` | synthetic product winding quotient `≃ ℤ × ℤ` | `CompPath/TorusStep.lean` |
 | `genuine_circle_piOne_contractible` | current genuine circle `PathRwQuot` is contractible | `TypeTheory/MetadataRepair.lean` |
 | `genuine_torus_piOne_contractible` | current genuine torus `PathRwQuot` is contractible | `TypeTheory/MetadataRepair.lean` |
 | `no_circle_genuine_synthetic_bridge` / `no_torus_genuine_synthetic_bridge` | no `SimpleEquiv` between the corresponding genuine and synthetic quotients | `TypeTheory/MetadataRepair.lean` |
 | `sphere2CompPath_pi1_equiv_unit` | `π₁(S²) ≃ Unit` | `CompPath/SphereCompPath.lean` |
-| `figureEightPiOneEquiv` | figure-eight `π₁` as free-product words (under required decode-bijectivity assumption) | `CompPath/FigureEight.lean` |
-| `seifertVanKampenEquiv` | pushout `π₁` to amalgamated free product equivalence | `CompPath/PushoutPaths.lean` |
+| `hasPushoutSVKEncodeDecode_impossible` / `hasWedgeSVKDecodeBijective_impossible` | the hypotheses of the older `seifertVanKampenEquiv` and `figureEightPiOneEquiv` are false for all types, so those two are vacuous | `CompPath/PushoutSVKInstances.lean` |
 | `piOne_eq_hom` | `π₁(A,a)` identified with endomorphisms in `FundamentalGroupoid A` | `Homotopy/FundamentalGroupoid.lean` |
 | `compPathOmegaGroupoid` | computational paths instantiate `WeakOmegaGroupoid` | `OmegaGroupoid.lean` |
 

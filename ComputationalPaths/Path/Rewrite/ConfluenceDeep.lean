@@ -117,6 +117,10 @@ noncomputable def StepLocallyConfluent : Prop :=
 noncomputable def StepConfluent : Prop :=
   ∀ p q r : Path a b, Rw p q → Rw p r → ∃ m, Rw q m ∧ Rw r m
 
+/-- Newman's lemma for `Step` on raw paths.  The hypothesis `wf` is false as soon
+as a path from `a` to `b` exists, by
+`QuotientPathInduction.step_not_wellFounded`, so use this on other relations or
+on abstract expressions. -/
 theorem step_newman_lemma
     (wf : WellFounded (fun y x : Path a b => Nonempty (Path.Step x y)))
     (hLocal : StepLocallyConfluent (A := A) (a := a) (b := b)) :

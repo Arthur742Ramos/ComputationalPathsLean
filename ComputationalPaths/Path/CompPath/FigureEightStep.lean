@@ -1,26 +1,22 @@
 /-
-# Conditional figure-eight free-product presentation
+# Raw loops of the figure-eight
 
-This module packages a wedge-sum SVK equivalence under the explicit
-`HasWedgeSVKDecodeBijective` hypothesis.  The current `Circle` factors have
-contractible genuine loop quotients, so these declarations must not be read as
-an unconditional proof of a free group on two generators.
+This module names raw loops in `Wedge Circle Circle` (products, powers,
+inverses, the commutator) and records rewrite witnesses between them.
+
+**For `π₁(S¹ ∨ S¹) = F₂` use `PresentedSeifertVanKampen.lean`**, where
+`figureEightPresentedPiOneEquiv` and `figureEightPresented_noncommutative` are
+proved without hypotheses.  The declaration `figureEightPiOneEquivFreeGroup`
+below assumes `HasWedgeSVKDecodeBijective`, which is false
+(`FigureEight.not_hasWedgeSVKDecodeBijective_circle`), so it never applies.
 
 ## Key Results
 
 - `FigureEightFreeGroup`: a legacy free-product code over current circle factors
-- `figureEightPiOneEquivFreeGroup`: conditional equivalence to that code
-- `loopA_class_decode`, `loopB_class_decode`: decoding the generator classes
-- `figure_eight_loop_compose`: path witness for loop composition
-- `loopPow`: iterated loops and basic properties
-- `loopAB_compose_path`: path witness for composing the two loops
-- `figure_eight_pi_one_noncommutative`: a conditional presentation-level claim
-
-## Mathematical Background
-
-Classically, the figure-eight has free fundamental group on two generators.
-The current file exposes a conditional computational presentation; it does not
-turn the one-constructor `CompPath.Circle` into the classical circle.
+- `figureEightPiOneEquivFreeGroup`: vacuous equivalence to that code
+- `loopAPow`, `loopBPow`: iterated loops, with additivity witnesses
+- `commutator`, `commutator_assoc_rweq`: the commutator and its two bracketings
+- `loopAB_symm_distribute`: reversal of a product
 
 ## References
 
@@ -51,7 +47,10 @@ namespace FigureEight
 
 /-! ## π₁ equivalence -/
 
-/-- π₁(FigureEight) is the free group on two generators. -/
+/-- **Vacuous.**  The hypothesis `HasWedgeSVKDecodeBijective` is refuted by
+`not_hasWedgeSVKDecodeBijective_circle`, so this does not show that any group is
+free on two generators.  That is
+`CompPath.PresentedSeifertVanKampen.figureEightPresentedPiOneEquiv`. -/
 noncomputable def figureEightPiOneEquivFreeGroup
     [HasWedgeSVKDecodeBijective Circle Circle circleBase circleBase] :
     SimpleEquiv FigureEightPiOne FigureEightFreeGroup :=
@@ -254,13 +253,25 @@ noncomputable def loopABAClass : FigureEightPiOne :=
 noncomputable def loopBABClass : FigureEightPiOne :=
   Quot.mk _ loopBAB
 
-/-! ## Non-commutativity -/
+/-! ## Commutativity of the genuine quotient
 
-/-- loopAB and loopBA are different paths (they have the same toEq but
-    compose in different order). -/
-theorem loopAB_ne_loopBA_as_quot_eq :
+The two products have the same underlying equality and hence the same class.
+The generators fail to commute only in the presented group; see
+`CompPath.PresentedSeifertVanKampen.figureEightPresented_noncommutative`. -/
+
+/-- `loopAB` and `loopBA` have the same underlying equality. -/
+theorem loopAB_toEq_eq_loopBA_toEq :
     loopAB.toEq = loopBA.toEq :=
   rfl
+
+@[deprecated loopAB_toEq_eq_loopBA_toEq (since := "2026-12-22")]
+theorem loopAB_ne_loopBA_as_quot_eq :
+    loopAB.toEq = loopBA.toEq :=
+  loopAB_toEq_eq_loopBA_toEq
+
+/-- `loopAB` and `loopBA` have the same class in the genuine quotient. -/
+theorem loopABClass_eq_loopBAClass : loopABClass = loopBAClass :=
+  figureEightPiOne_eq _ _
 
 /-! ## Associativity witnesses -/
 
@@ -390,12 +401,12 @@ theorem commutator_toEq_eq :
 
 /-! ## Summary
 
-This module packages conditional figure-eight presentation data:
+This module names raw figure-eight loops and their rewrite witnesses:
 
-1. `figureEightPiOneEquivFreeGroup`: a conditional wedge/free-product equivalence
+1. `figureEightPiOneEquivFreeGroup`: a vacuous wedge/free-product equivalence
 2. `loopAB`, `loopBA`: the two generator compositions
 3. `loopA_inv_cancel` etc.: inverse laws via rewrite steps
-4. `figure_eight_pi_one_noncommutative_paths`: non-commutativity witness
+4. `loopABClass_eq_loopBAClass`: the genuine quotient is commutative
 5. `loopABA_assoc` etc.: associativity witnesses
 6. `loopAB_symm_distribute`: contravariance of symmetry
 7. `commutator`: the commutator element [a,b]

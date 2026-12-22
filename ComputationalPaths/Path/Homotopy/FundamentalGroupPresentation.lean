@@ -9,8 +9,10 @@ the current genuine `PathRwQuot` loop fibers.
 ## Key Results
 - `FundamentalGroupPresentation`: presentation data (generators + relations).
 - `circlePresentation`, `torusPresentation`: synthetic winding presentations.
-- `figureEightPresentation`, `spherePresentation`: separately scoped models
-  with the hypotheses shown in their signatures.
+- `spherePresentation`: the trivial presentation of the sphere model.
+- `figureEightPresentation`: **vacuous**, because it assumes
+  `HasWedgeSVKDecodeBijective`, which has no instances.  The presented group is
+  `CompPath.PresentedSeifertVanKampen.figureEightPresentedPiOneEquiv`.
 
 ## References
 - HoTT Book, Chapter 8
@@ -159,7 +161,9 @@ inductive FigureEightGenerator where
   | loopA
   | loopB
 
-/-- Presentation of π₁(S¹ ∨ S¹) as a free product on two generators. -/
+/-- Presentation of the genuine figure-eight quotient.  **Vacuous**:
+`HasWedgeSVKDecodeBijective` has no instances
+(`FigureEight.not_hasWedgeSVKDecodeBijective_circle`). -/
 noncomputable def figureEightPresentation
     [HasWedgeSVKDecodeBijective Circle Circle circleBase circleBase] :
     FundamentalGroupPresentation FigureEight.FigureEightPiOne where

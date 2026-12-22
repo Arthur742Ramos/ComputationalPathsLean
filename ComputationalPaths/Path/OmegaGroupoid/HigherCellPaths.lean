@@ -41,12 +41,12 @@ noncomputable def whiskerRightHigherCell {r : CPath a b}
 
 end HigherCells
 
-section TowerNonCollapse
+section TowerContractibility
 
 variable {A : Type u} {a b : A}
 variable {p q : CPath a b}
 
-/-- Level-2 derivations remain anchored in rewrite equivalence data. -/
+/-- A level-2 derivation gives a rewrite equivalence. -/
 noncomputable def level2_requires_rewrite (d : Derivation₂ p q) : CRwEq p q :=
   derivation₂_to_rweq d
 
@@ -54,14 +54,29 @@ noncomputable def level2_requires_rewrite (d : Derivation₂ p q) : CRwEq p q :=
 noncomputable def level3_contractible (d₁ d₂ : Derivation₂ p q) : Nonempty (Derivation₃ d₁ d₂) :=
   ⟨higherCellCoherence d₁ d₂⟩
 
-/-- The coherence tower does not collapse at level 2: level 2 tracks rewrites,
-while level 3 is contractible over parallel 2-cells. -/
-theorem tower_does_not_collapse
+/-- The tower is connected at levels 2 and 3: any two parallel paths have a
+derivation between them, and any two parallel derivations have a 3-cell between
+them. -/
+theorem tower_contractible_at_two_and_three (p q : CPath a b) :
+    Nonempty (Derivation₂ p q) ∧
+      ∀ d₁ d₂ : Derivation₂ p q, Nonempty (Derivation₃ d₁ d₂) :=
+  ⟨⟨contractibility₂ p q⟩, fun d₁ d₂ => level3_contractible d₁ d₂⟩
+
+/-- The statement formerly named `tower_does_not_collapse`.  It never said that:
+a derivation gives a rewrite equivalence, and parallel derivations are connected.
+The tower does collapse at level 2; see `tower_contractible_at_two_and_three`. -/
+theorem rweqProp_and_level3_connected
     (d : Derivation₂ p q) (d₁ d₂ : Derivation₂ p q) :
     RwEqProp p q ∧ Nonempty (Derivation₃ d₁ d₂) :=
   ⟨rweqProp_of_rweq (level2_requires_rewrite d), level3_contractible d₁ d₂⟩
 
-end TowerNonCollapse
+@[deprecated rweqProp_and_level3_connected (since := "2026-12-22")]
+theorem tower_does_not_collapse
+    (d : Derivation₂ p q) (d₁ d₂ : Derivation₂ p q) :
+    RwEqProp p q ∧ Nonempty (Derivation₃ d₁ d₂) :=
+  rweqProp_and_level3_connected d d₁ d₂
+
+end TowerContractibility
 
 section BataninLeinster
 

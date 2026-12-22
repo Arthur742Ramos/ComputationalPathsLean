@@ -49,10 +49,10 @@ expression constructors they operate on. -/
 
 /-- Rule categories in the full Step relation. -/
 inductive RuleCategory where
-  | groupoid     : RuleCategory  -- Rules 1-8, 73-78: refl/symm/trans/atom only
+  | groupoid     : RuleCategory  -- Rules 1-8, 73-77: refl/symm/trans/atom only
   | transport    : RuleCategory  -- Rules 26-32: transport/stepChain
-  | congruence   : RuleCategory  -- Rules 9-16, 33-72: context/congruence
-  | dependent    : RuleCategory  -- Rules 17-25: sigma/sum/fun/apd
+  | congruence   : RuleCategory  -- Rules 9-15, 33-72: products, context/congruence
+  | dependent    : RuleCategory  -- Rules 16-25: sigma/sum/fun/apd
   deriving DecidableEq, Repr
 
 /-- The groupoid rules (CStep) operate on `Expr` which uses only

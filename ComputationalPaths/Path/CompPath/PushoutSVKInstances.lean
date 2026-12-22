@@ -1,7 +1,20 @@
 /-
-# Pushout SVK Instances
+# Which Seifert-van Kampen interfaces can hold
 
-Instances of the Seifert-van Kampen theorem for pushouts.
+`PushoutPaths.lean` states Seifert-van Kampen for the genuine loop quotient
+`PathRwQuot` under several typeclass hypotheses.  This module decides which of
+them can be satisfied.
+
+* `AmalgamationOnlyObstruction`: the interfaces without free reduction have no
+  instances.  This covers `HasPushoutSVKEncodeDecode` (used by
+  `seifertVanKampenEquiv`), `HasPushoutSVKDecodeAmalgBijective`,
+  `HasWedgeSVKEncodeDecode` and `HasWedgeSVKDecodeBijective` (used by the
+  figure-eight equivalences).
+* `CollapsedFullTarget`: the interfaces with free reduction hold, but only
+  because both sides are subsingletons.
+
+For a Seifert-van Kampen theorem with nontrivial groups, use
+`PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv`.
 -/
 
 import ComputationalPaths.Path.CompPath.PushoutPaths
@@ -277,6 +290,41 @@ theorem hasWedgeSVKEncodeDecode_impossible
   have hlen := _root_.congrArg FreeProductWord.length hwords
   simp [nilWord, zeroWord] at hlen
 
+/-- The empty word and the one-letter word whose letter is the identity class
+have the same decoding. -/
+theorem wedgeFreeProductDecode_nil_eq_identity_letter :
+    wedgeFreeProductDecode (A := A) (B := B) a₀ b₀ .nil =
+      wedgeFreeProductDecode (A := A) (B := B) a₀ b₀
+        (.consLeft (wedgeLeftIdentity (A := A) a₀) .nil) := by
+  rw [wedgeFreeProductDecode_eq_pushoutDecode]
+  exact
+    decode_nil_eq_decode_left_zero
+      (A := A) (B := B) (C := PUnit')
+      (f := fun _ => a₀) (g := fun _ => b₀) PUnit'.unit
+
+/-- The word-level wedge decoder is never injective: words are not reduced, so
+an identity letter changes the word but not the loop class it decodes to. -/
+theorem wedgeFreeProductDecode_not_injective :
+    ¬ Function.Injective (wedgeFreeProductDecode (A := A) (B := B) a₀ b₀) := by
+  intro hinj
+  have hwords := hinj (wedgeFreeProductDecode_nil_eq_identity_letter
+    (A := A) (B := B) a₀ b₀)
+  have hlen := _root_.congrArg FreeProductWord.length hwords
+  simp at hlen
+
+/-- `HasWedgeSVKDecodeBijective` has no instance, for any pointed types.  Every
+declaration that assumes it is therefore vacuous. -/
+theorem hasWedgeSVKDecodeBijective_impossible :
+    ¬ HasWedgeSVKDecodeBijective A B a₀ b₀ :=
+  fun h => wedgeFreeProductDecode_not_injective (A := A) (B := B) a₀ b₀ h.bijective.1
+
+/-- The same obstruction rules out the bundled wedge encode/decode data. -/
+theorem hasWedgeSVKEncodeData_impossible :
+    WedgeSVKInstances.HasWedgeSVKEncodeData A B a₀ b₀ → False := by
+  intro h
+  exact hasWedgeSVKEncodeDecode_impossible (A := A) (B := B) a₀ b₀
+    (WedgeSVKInstances.hasWedgeSVKEncodeDecode_of_encodeData A B a₀ b₀)
+
 end Wedge
 
 end AmalgamationOnlyObstruction
@@ -393,7 +441,68 @@ noncomputable def seifertVanKampenFullEquiv_collapsed :
         fullAmalgamatedFreeProduct_subsingleton
           (i₁ := piOneFmap c₀) (i₂ := piOneGmap c₀) _ x }
 
+/-! ### The full-target interfaces hold, for the same degenerate reason
+
+`docs/axioms.md` used to list these classes as open problems.  Because every
+genuine loop fiber is a subsingleton, the constant encoder at the empty word
+satisfies them.  They are definitions rather than instances so that no
+conditional theorem silently becomes unconditional. -/
+
+/-- The constant encoder at the empty word. -/
+@[reducible] noncomputable def hasPushoutSVKEncodeQuot_collapsed :
+    HasPushoutSVKEncodeQuot A B C f g c₀ where
+  encodeQuot := fun _ => .nil
+
+/-- Decoding the constant encoder recovers every loop class. -/
+theorem hasPushoutSVKDecodeEncode_collapsed :
+    @HasPushoutSVKDecodeEncode A B C f g c₀
+      (hasPushoutSVKEncodeQuot_collapsed c₀) :=
+  letI := hasPushoutSVKEncodeQuot_collapsed
+    (A := A) (B := B) (C := C) (f := f) (g := g) c₀
+  { decode_encode := fun _ => Subsingleton.elim _ _ }
+
+/-- Every word is fully equivalent to the empty word, so the constant encoder
+satisfies the full round trip. -/
+theorem hasPushoutSVKEncodeDecodeFull_collapsed :
+    @HasPushoutSVKEncodeDecodeFull A B C f g c₀
+      (hasPushoutSVKEncodeQuot_collapsed c₀) :=
+  letI := hasPushoutSVKEncodeQuot_collapsed
+    (A := A) (B := B) (C := C) (f := f) (g := g) c₀
+  { encode_decode_full := fun w =>
+      FullAmalgEquiv.symm
+        (word_fullAmalgEquiv_nil (i₁ := piOneFmap c₀) (i₂ := piOneGmap c₀) w) }
+
+/-- The full decoder is a bijection between two subsingletons. -/
+theorem hasPushoutSVKDecodeFullAmalgBijective_collapsed :
+    @HasPushoutSVKDecodeFullAmalgBijective A B C f g c₀
+      (hasGlueNaturalLoopRwEq_collapsed c₀) :=
+  letI := hasGlueNaturalLoopRwEq_collapsed
+    (A := A) (B := B) (C := C) (f := f) (g := g) c₀
+  { bijective :=
+      ⟨fun x y _ =>
+          fullAmalgamatedFreeProduct_subsingleton
+            (i₁ := piOneFmap c₀) (i₂ := piOneGmap c₀) x y,
+        fun _ => ⟨FullAmalgamatedFreeProduct.ofWord .nil, Subsingleton.elim _ _⟩⟩ }
+
 end Pushout
+
+section Wedge
+
+variable {A : Type u} {B : Type u} (a₀ : A) (b₀ : B)
+
+/-- The constant wedge encoder at the empty word. -/
+@[reducible] noncomputable def hasWedgeSVKEncodeQuot_collapsed :
+    WedgeSVKInstances.HasWedgeSVKEncodeQuot A B a₀ b₀ where
+  encodeQuot := fun _ => .nil
+
+/-- Decoding the constant wedge encoder recovers every loop class. -/
+theorem hasWedgeSVKDecodeEncode_collapsed :
+    @WedgeSVKInstances.HasWedgeSVKDecodeEncode A B a₀ b₀
+      (hasWedgeSVKEncodeQuot_collapsed a₀ b₀) :=
+  letI := hasWedgeSVKEncodeQuot_collapsed (A := A) (B := B) a₀ b₀
+  { decode_encode := fun _ => Subsingleton.elim _ _ }
+
+end Wedge
 
 end CollapsedFullTarget
 

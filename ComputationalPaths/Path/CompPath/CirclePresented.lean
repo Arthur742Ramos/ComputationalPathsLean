@@ -10,6 +10,10 @@ one-vertex computational path space:
   path reversal with label negation;
 * homotopy is generated from these relators and the groupoid laws.
 
+`OneGenerator`, at the end of the file, drops the labels: one generating loop
+and no relators, so homotopy comes from the groupoid laws alone.  That is the
+textbook presentation of the circle, and its fundamental group is again `Int`.
+
 The winding map is defined only after this raw syntax and generated homotopy.
 Soundness and a structural normalization proof show that the automorphism group
 of the basepoint in the presented path groupoid is equivalent to `Int`.
@@ -220,6 +224,144 @@ noncomputable def normalizationCoherence
         (Path.refl (winding (rawEdge (winding p)))))
       (normalizationPath p) :=
   rweq_cmpA_refl_right (normalizationPath p)
+
+/-! ## One generator and no relators
+
+The presentation above adds, removes and negates integer labels by relators.
+Here there is a single edge `loop` and no relator, so two raw loops are
+homotopic exactly when the groupoid laws relate them.
+-/
+
+namespace OneGenerator
+
+/-- One point and one generating loop. -/
+def graph : Presented.Graph where
+  Point := Unit
+  Edge := fun _ _ => Unit
+
+/-- The textbook circle presentation: there are no relators. -/
+def presentation : Presented.Presentation graph where
+  Relator := fun _ _ => False
+
+/-- The generating loop as a raw path. -/
+def rawLoop : Presented.RawPath graph () () :=
+  Presented.RawPath.edge ()
+
+/-- Signed number of occurrences of the generating loop. -/
+def winding : {a b : graph.Point} → Presented.RawPath graph a b → Int
+  | _, _, .refl _ => 0
+  | _, _, .edge _ => 1
+  | _, _, .symm p => -(winding p)
+  | _, _, .trans p q => winding p + winding q
+
+/-- The groupoid laws preserve winding number. -/
+theorem homotopy_winding {a b : graph.Point} {p q : Presented.RawPath graph a b}
+    (h : Presented.Homotopy presentation p q) : winding p = winding q := by
+  induction h with
+  | relator h => exact h.elim
+  | _ => first | omega | (simp only [winding]; omega)
+
+/-- Fundamental group of the one-generator circle. -/
+abbrev PiOne : Type := Presented.PiOne presentation ()
+
+/-- The class of the generating loop. -/
+noncomputable def loop : PiOne := Presented.PiOne.ofRaw rawLoop
+
+/-- Integer powers of the generating loop. -/
+noncomputable def loopPow (z : Int) : PiOne :=
+  letI := Presented.PiOne.group presentation ()
+  loop ^ z
+
+/-- Winding number of a loop class. -/
+noncomputable def encode : PiOne → Int :=
+  Quot.lift winding (fun _ _ h => homotopy_winding h)
+
+theorem encode_mul (x y : PiOne) :
+    encode (Presented.PiOne.mul x y) = encode x + encode y := by
+  induction x using Quot.ind with
+  | _ p =>
+      induction y using Quot.ind with
+      | _ q => rfl
+
+theorem encode_inv (x : PiOne) :
+    encode (Presented.PiOne.inv x) = -(encode x) := by
+  induction x using Quot.ind with
+  | _ p => rfl
+
+/-- The `z`-th power of the generating loop winds `z` times. -/
+theorem encode_loopPow (z : Int) : encode (loopPow z) = z := by
+  let _ := Presented.PiOne.group presentation ()
+  change encode (loop ^ z) = z
+  induction z with
+  | zero => rw [zpow_zero]; rfl
+  | succ n ih =>
+      rw [zpow_add_one]
+      exact (encode_mul _ _).trans (_root_.congrArg (· + 1) ih)
+  | pred n ih =>
+      rw [zpow_sub_one]
+      refine (encode_mul _ _).trans ?_
+      rw [ih]
+      rfl
+
+/-- **Normal form**: the groupoid laws alone reduce every raw loop to the power
+of the generator given by its winding number. -/
+theorem ofRaw_eq_loopPow (p : Presented.RawPath graph () ()) :
+    (Presented.PiOne.ofRaw p : PiOne) = loopPow (winding p) := by
+  let _ := Presented.PiOne.group presentation ()
+  suffices h : ∀ {a b : graph.Point} (p : Presented.RawPath graph a b),
+      (Presented.PiOne.ofRaw (P := presentation) (a := ()) p : PiOne) =
+        (loop ^ (winding p) : PiOne) from h p
+  intro a b p
+  induction p with
+  | refl _ => exact (zpow_zero loop).symm
+  | edge _ => exact (zpow_one loop).symm
+  | symm p ih =>
+      refine (_root_.congrArg Presented.PiOne.inv ih).trans ?_
+      exact (zpow_neg loop (winding p)).symm
+  | trans p q ihp ihq =>
+      refine (congrArg₂ Presented.PiOne.mul ihp ihq).trans ?_
+      exact (zpow_add loop (winding p) (winding q)).symm
+
+/-- **The circle with one generator and no relators has fundamental group
+`Int`.**  Nothing but the groupoid laws identifies loops. -/
+noncomputable def piOneEquivInt : SimpleEquiv PiOne Int where
+  toFun := encode
+  invFun := loopPow
+  left_inv := by
+    intro x
+    induction x using Quot.ind with
+    | _ p => exact (ofRaw_eq_loopPow p).symm
+  right_inv := encode_loopPow
+
+/-- The equivalence is one of groups. -/
+noncomputable def piOneGroupEquivInt :
+    Presented.GroupEquiv PiOne Int
+      Presented.PiOne.mul Presented.PiOne.id Presented.PiOne.inv
+      (· + ·) 0 (- ·) where
+  equiv := piOneEquivInt
+  map_mul := encode_mul
+  map_one := rfl
+  map_inv := encode_inv
+
+/-- Two raw loops are related by the groupoid laws exactly when they have the
+same winding number.  So the older quotient `circlePiOne` of
+`CircleCompPath.lean`, whose relation is *defined* as "same winding number",
+identifies the same loops as the groupoid laws do. -/
+theorem homotopy_iff_winding (p q : Presented.RawPath graph () ()) :
+    Presented.Homotopy presentation p q ↔ winding p = winding q := by
+  refine ⟨homotopy_winding, fun h => ?_⟩
+  have hclass : (Presented.PiOne.ofRaw p : PiOne) = Presented.PiOne.ofRaw q := by
+    rw [ofRaw_eq_loopPow, ofRaw_eq_loopPow, h]
+  exact Quotient.exact (s := Presented.homotopySetoid presentation () ()) hclass
+
+/-- The generating loop and its double are different loop classes. -/
+theorem loop_ne_double : loop ≠ Presented.PiOne.mul loop loop := by
+  intro h
+  have := _root_.congrArg encode h
+  rw [encode_mul] at this
+  exact absurd this (by decide)
+
+end OneGenerator
 
 end CirclePresented
 end CompPath

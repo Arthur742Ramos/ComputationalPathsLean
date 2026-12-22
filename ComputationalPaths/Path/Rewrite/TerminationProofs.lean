@@ -2,7 +2,10 @@
 # Termination Proofs for the Computational Path Rewrite System
 
 This module provides multi-component termination measures and well-founded
-induction principles for the complete 78-rule computational path rewrite system.
+induction principles for the groupoid fragment of the rewrite system, on the
+abstract expressions `GroupoidTRS.Expr`.  It also sorts all 77 rules into
+categories, but proves no termination result for the rules outside the groupoid
+fragment.
 
 ## Main Results
 
@@ -45,10 +48,10 @@ inductive StepCategory where
   | depContext   -- rules 49-60: dependent contexts
   | biContext    -- rules 61-68: binary contexts
   | map          -- rules 69-72: mapLeft/mapRight
-  | structural   -- rules 73-78: symm_congr, trans_congr, cancel
+  | structural   -- rules 73-77: symm_congr, trans_congr, cancel
   deriving DecidableEq, Repr
 
-/-- Assign each of the 78 Step rules to its category. -/
+/-- Assign each of the 77 Step rules to its category. -/
 noncomputable def categoryOf : StepRule → StepCategory
   | .symm_refl => .groupoid
   | .symm_symm => .groupoid
@@ -123,7 +126,6 @@ noncomputable def categoryOf : StepRule → StepCategory
   | .mapLeft_ofEq => .map
   | .mapRight_ofEq => .map
   | .symm_congr => .structural
-  | .trans_congr => .structural
   | .trans_congr_left => .structural
   | .trans_congr_right => .structural
   | .trans_cancel_left => .structural

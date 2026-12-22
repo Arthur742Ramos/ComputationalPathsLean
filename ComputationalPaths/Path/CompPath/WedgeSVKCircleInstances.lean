@@ -1,7 +1,11 @@
 /-
 # Wedge SVK Circle Instances
 
-Instances of SVK theorem for wedge of circles.
+Maps in and out of the genuine quotient of a wedge.  The two injections are
+unconditional.  `wedge_circle_wordLift` and its computation rule assume
+`HasWedgeSVKDecodeBijective`, which has no instances
+(`PushoutSVKInstances.AmalgamationOnlyObstruction.hasWedgeSVKDecodeBijective_impossible`),
+so they are vacuous.
 -/
 
 import ComputationalPaths.Path.CompPath.WedgeFreeProductUniversal

@@ -2,7 +2,10 @@
 # Derived Algebra for Wedge-Sum Fundamental Groups
 
 This module derives algebraic properties of the wedge-sum fundamental group
-from the SVK wedge equivalence and free-product word operations.
+from the SVK wedge equivalence and free-product word operations.  Both results
+assume `HasWedgeSVKDecodeBijective`, which has no instances
+(`PushoutSVKInstances.AmalgamationOnlyObstruction.hasWedgeSVKDecodeBijective_impossible`),
+so they are vacuous.
 
 ## Key Results
 - `wedgeFundamentalGroupEquiv_mul`: the wedge equivalence respects multiplication.

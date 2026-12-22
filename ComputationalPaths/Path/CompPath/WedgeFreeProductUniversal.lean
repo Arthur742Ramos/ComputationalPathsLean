@@ -2,7 +2,11 @@
 # Wedge Sum Universal Property via Free Products
 
 This module packages the universal property of the free product at the π₁ level
-for wedge sums, using the SVK wedge equivalence.
+for wedge sums, using the SVK wedge equivalence.  Both results assume
+`HasWedgeSVKDecodeBijective`, which has no instances
+(`PushoutSVKInstances.AmalgamationOnlyObstruction.hasWedgeSVKDecodeBijective_impossible`),
+so they are vacuous.  For maps out of a presented wedge, use
+`PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv`.
 
 ## Key Results
 

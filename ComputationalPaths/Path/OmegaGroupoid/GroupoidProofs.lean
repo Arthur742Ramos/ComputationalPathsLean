@@ -65,7 +65,7 @@ noncomputable def pentagon_edge2
   RwEq.step (Step.trans_assoc p q (Path.trans r s))
 
 /-- Pentagon edge 3: whisker `Step.trans_assoc p q r` on the right by `s`.
-    Uses **Rule 75** (trans_congr_left) wrapping **Rule 8** (trans_assoc). -/
+    Uses **Rule 74** (trans_congr_left) wrapping **Rule 8** (trans_assoc). -/
 noncomputable def pentagon_edge3
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     RwEq (Path.trans (Path.trans (Path.trans p q) r) s)
@@ -81,7 +81,7 @@ noncomputable def pentagon_edge4
   RwEq.step (Step.trans_assoc p (Path.trans q r) s)
 
 /-- Pentagon edge 5: whisker `Step.trans_assoc q r s` on the left by `p`.
-    Uses **Rule 76** (trans_congr_right) wrapping **Rule 8** (trans_assoc). -/
+    Uses **Rule 75** (trans_congr_right) wrapping **Rule 8** (trans_assoc). -/
 noncomputable def pentagon_edge5
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     RwEq (Path.trans p (Path.trans (Path.trans q r) s))
@@ -135,7 +135,7 @@ noncomputable def triangle_edge1
   RwEq.step (Step.trans_assoc p (Path.refl b) q)
 
 /-- Triangle edge 2: whisker `Step.trans_refl_left q` on the left by `p`.
-    Uses **Rule 76** (trans_congr_right) wrapping **Rule 3** (trans_refl_left). -/
+    Uses **Rule 75** (trans_congr_right) wrapping **Rule 3** (trans_refl_left). -/
 noncomputable def triangle_edge2
     (p : Path a b) (q : Path b c) :
     RwEq (Path.trans p (Path.trans (Path.refl b) q))
@@ -143,7 +143,7 @@ noncomputable def triangle_edge2
   RwEq.step (Step.trans_congr_right p (Step.trans_refl_left q))
 
 /-- Triangle edge 3: whisker `Step.trans_refl_right p` on the right by `q`.
-    Uses **Rule 75** (trans_congr_left) wrapping **Rule 4** (trans_refl_right). -/
+    Uses **Rule 74** (trans_congr_left) wrapping **Rule 4** (trans_refl_right). -/
 noncomputable def triangle_edge3
     (p : Path a b) (q : Path b c) :
     RwEq (Path.trans (Path.trans p (Path.refl b)) q)
@@ -151,7 +151,7 @@ noncomputable def triangle_edge3
   RwEq.step (Step.trans_congr_left q (Step.trans_refl_right p))
 
 /-- Triangle left route: `trans_assoc` then left-whisker `trans_refl_left`.
-    Step chain: **Rule 8** ⟶ **Rule 76** ∘ **Rule 3**. -/
+    Step chain: **Rule 8** ⟶ **Rule 75** ∘ **Rule 3**. -/
 noncomputable def triangle_left_route
     (p : Path a b) (q : Path b c) :
     RwEq (Path.trans (Path.trans p (Path.refl b)) q)
@@ -159,7 +159,7 @@ noncomputable def triangle_left_route
   RwEq.trans (triangle_edge1 p q) (triangle_edge2 p q)
 
 /-- Triangle right route: right-whisker `trans_refl_right`.
-    Step chain: **Rule 75** ∘ **Rule 4**. -/
+    Step chain: **Rule 74** ∘ **Rule 4**. -/
 noncomputable def triangle_right_route
     (p : Path a b) (q : Path b c) :
     RwEq (Path.trans (Path.trans p (Path.refl b)) q)
@@ -217,7 +217,7 @@ noncomputable def inverse_edge1_assoc
   RwEq.step (Step.trans_assoc p (Path.symm p) p)
 
 /-- Inverse edge 2: left-whisker `Step.symm_trans p` by `p`.
-    Uses **Rule 76** (trans_congr_right) wrapping **Rule 6** (symm_trans). -/
+    Uses **Rule 75** (trans_congr_right) wrapping **Rule 6** (symm_trans). -/
 noncomputable def inverse_edge2_symm_trans
     (p : Path a b) :
     RwEq (Path.trans p (Path.trans (Path.symm p) p))
@@ -232,7 +232,7 @@ noncomputable def inverse_edge3_refl_right
   RwEq.step (Step.trans_refl_right p)
 
 /-- Inverse edge 4: right-whisker `Step.trans_symm p` by `p`.
-    Uses **Rule 75** (trans_congr_left) wrapping **Rule 5** (trans_symm). -/
+    Uses **Rule 74** (trans_congr_left) wrapping **Rule 5** (trans_symm). -/
 noncomputable def inverse_edge4_trans_symm
     (p : Path a b) :
     RwEq (Path.trans (Path.trans p (Path.symm p)) p)
@@ -247,7 +247,7 @@ noncomputable def inverse_edge5_refl_left
   RwEq.step (Step.trans_refl_left p)
 
 /-- Inverse route A: assoc → completion-cancel.
-    Step chain: **Rule 8** ⟶ **Rule 77**. -/
+    Step chain: **Rule 8** ⟶ **Rule 76**. -/
 noncomputable def inverse_route_assoc_then_cancel
     (p : Path a b) :
     RwEq (Path.trans (Path.trans p (Path.symm p)) p) p :=
@@ -256,7 +256,7 @@ noncomputable def inverse_route_assoc_then_cancel
     (RwEq.step (Step.trans_cancel_left p p))
 
 /-- Inverse route B: right-cancel → left-unit.
-    Step chain: (**Rule 75** ∘ **Rule 5**) ⟶ **Rule 3**. -/
+    Step chain: (**Rule 74** ∘ **Rule 5**) ⟶ **Rule 3**. -/
 noncomputable def inverse_route_cancel_then_unit
     (p : Path a b) :
     RwEq (Path.trans (Path.trans p (Path.symm p)) p) p :=
@@ -312,7 +312,7 @@ noncomputable def double_inverse_cancel (p : Path a b) :
 
 /-- Route 1 for `(p⁻¹)⁻¹ · p⁻¹` → `refl a`:
     Apply `symm_symm` under left whiskering, then `trans_symm`.
-    Step chain: (**Rule 75** ∘ **Rule 2**) ⟶ **Rule 5**. -/
+    Step chain: (**Rule 74** ∘ **Rule 2**) ⟶ **Rule 5**. -/
 noncomputable def double_inv_route1 (p : Path a b) :
     RwEq (Path.trans (Path.symm (Path.symm p)) (Path.symm p)) (Path.refl a) :=
   RwEq.trans
@@ -372,7 +372,7 @@ noncomputable def unit_inverse_step :
 /-- Alternative: `refl⁻¹ · refl⁻¹` → `refl` by `trans_symm` on `refl⁻¹`.
     But `refl⁻¹ · (refl⁻¹)⁻¹` = `refl⁻¹ · refl` via `symm_refl`,
     then `trans_refl_right`.
-    Step chain: (**Rule 76** ∘ **Rule 1**) ⟶ **Rule 4**. -/
+    Step chain: (**Rule 75** ∘ **Rule 1**) ⟶ **Rule 4**. -/
 noncomputable def unit_inverse_alt :
     RwEq (Path.trans (Path.symm (Path.refl a)) (Path.symm (Path.symm (Path.refl a))))
       (Path.symm (Path.refl a)) :=
@@ -391,7 +391,7 @@ variable {A : Type u} {a b c d : A}
 
 /-- Contravariance of symmetry on a triple composition.
     Route 1: `(p · q · r)⁻¹` → `(q · r)⁻¹ · p⁻¹` → `(r⁻¹ · q⁻¹) · p⁻¹`.
-    Step chain: **Rule 7** then (**Rule 75** ∘ **Rule 7**). -/
+    Step chain: **Rule 7** then (**Rule 74** ∘ **Rule 7**). -/
 noncomputable def contravariance_route1
     (p : Path a b) (q : Path b c) (r : Path c d) :
     RwEq (Path.symm (Path.trans p (Path.trans q r)))
@@ -459,9 +459,9 @@ end Contravariance
 Each proof above explicitly names the `Step` constructors it employs:
 
 - `Step.trans_assoc` (Rule 8) — used in pentagon edges 1,2,4 and inverse edge 1
-- `Step.trans_congr_left` (Rule 75) — used in pentagon edge 3, triangle edge 3,
+- `Step.trans_congr_left` (Rule 74) — used in pentagon edge 3, triangle edge 3,
   inverse edge 4, double inverse route 1, contravariance
-- `Step.trans_congr_right` (Rule 76) — used in pentagon edge 5, triangle edge 2,
+- `Step.trans_congr_right` (Rule 75) — used in pentagon edge 5, triangle edge 2,
   inverse edge 2
 - `Step.trans_refl_left` (Rule 3) — used in triangle edge ext left, inverse edge 5
 - `Step.trans_refl_right` (Rule 4) — used in triangle edge ext right, inverse edge 3
@@ -470,7 +470,7 @@ Each proof above explicitly names the `Step` constructors it employs:
 - `Step.symm_symm` (Rule 2) — used in double inverse cancellation
 - `Step.symm_refl` (Rule 1) — used in unit inverse
 - `Step.symm_trans_congr` (Rule 7) — used in contravariance
-- `Step.trans_cancel_left` (Rule 77) — used in inverse route A
+- `Step.trans_cancel_left` (Rule 76) — used in inverse route A
 -/
 
 end ComputationalPaths.Path.OmegaGroupoidCompPaths
