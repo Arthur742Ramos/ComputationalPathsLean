@@ -1,12 +1,27 @@
 ---
 name: armada-review
-description: Review armada/fleet-generated Lean files for ComputationalPaths invariants, duplicate modules, shallow Path usage, and scaffold-heavy theorem stubs.
+description: Launch or review an armada (a copex fleet batch of generated Lean files), checking ComputationalPaths invariants, duplicate modules, shallow Path usage, and scaffold-heavy theorem stubs.
 ---
 
 # Armada Review
 
 Use this skill when reviewing generated batches, fleet output, or "armada"
 modules before merging or during a cleanup pass.
+
+## Launching
+
+An armada is a batch of 5 Lean files on one mathematical topic:
+
+```bash
+copex fleet "prompt with {topic}" -m gpt-5.3-codex -r xhigh
+```
+
+Ask for these in the prompt:
+
+- the invariants in `AGENTS.md`
+- imports from `ComputationalPaths.Path.Basic` and `ComputationalPaths.Path.Rewrite.RwEq`
+- files in the matching subdirectory, imported from that area's hub
+- at least 150 lines of substantive content per file
 
 ## Review Priorities
 
@@ -23,6 +38,8 @@ modules before merging or during a cleanup pass.
    - theorem stubs proving only `x = x`
    - unused imported theory
 4. Check for duplicates or near-duplicates before adding new modules.
+5. Run `python3 scripts/check_library_coverage.py`. A module no root imports is
+   never built, so its errors stay hidden.
 
 ## Fix First, Nuke Last
 
@@ -43,8 +60,7 @@ git diff --check
 
 The `rfl` alternative is intentionally broad: use it to find candidates, then
 inspect the theorem statement to distinguish legitimate definitional proofs from
-reflexive-only stubs. On Windows PowerShell, use `rg` rather than Unix `grep` for
-reliable searches.
+reflexive-only stubs.
 
 ## PR Guidance
 
