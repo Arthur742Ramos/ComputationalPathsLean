@@ -49,6 +49,33 @@ noncomputable def rweqAny {A : Type u} {a b : A} (p q : Path a b) : RwEq p q :=
 theorem rweq_total {A : Type u} {a b : A} (p q : Path a b) :
     Nonempty (RwEq p q) := ⟨rweqAny p q⟩
 
+/-! ## Multi-step rewriting is total as well
+
+`Rw` is not symmetric by definition, but it still relates every two parallel raw
+paths, in both directions.  Confluence and local confluence of `Rw` on raw paths
+follow at once and say nothing about the rules. -/
+
+/-- One step inserts any loop at the start of a path. -/
+noncomputable def stepInsertLeft {A : Type u} {a b : A} (l : Path a a) (q : Path a b) :
+    Step q (Path.trans l q) := by
+  have s := Step.trans_congr_left q (stepEmptyTrace l)
+  have h : Path.trans (emptyTrace l.proof) q = q := by
+    cases q
+    rfl
+  rw [h] at s
+  exact s
+
+/-- Any raw path rewrites to any parallel one: insert `q · p⁻¹` and cancel. -/
+theorem rw_any {A : Type u} {a b : A} (p q : Path a b) : Rw p q := by
+  have s₁ : Step p (Path.trans (Path.trans q (Path.symm p)) p) :=
+    stepInsertLeft (Path.trans q (Path.symm p)) p
+  have s₂ : Step (Path.trans (Path.trans q (Path.symm p)) p)
+      (Path.trans q (Path.trans (Path.symm p) p)) := Step.trans_assoc q (Path.symm p) p
+  have s₃ : Step (Path.trans q (Path.trans (Path.symm p) p))
+      (Path.trans q (Path.refl b)) := Step.trans_congr_right q (Step.symm_trans p)
+  have s₄ : Step (Path.trans q (Path.refl b)) q := Step.trans_refl_right q
+  exact (((Rw.refl p).tail s₁).tail s₂).tail s₃ |>.tail s₄
+
 /-! ## Primitive steps do not terminate on raw paths
 
 `Path.trans (Path.refl a) p` computes to `p`, so Rule 3 (`trans_refl_left`)

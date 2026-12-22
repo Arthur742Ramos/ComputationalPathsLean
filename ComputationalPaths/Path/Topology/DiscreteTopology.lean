@@ -119,11 +119,23 @@ noncomputable def unmatchedCells (K : CellComplex) (V : GradientVectorField K) :
   K.cells.filter (fun c =>
     !(V.pairs.any (fun p => p.1.id == c.id || p.2.id == c.id)))
 
+/-- One move of the gradient flow, from the cell `a` to the cell `b`: `a` is matched
+with a coface `τ`, and `b` is another face of `τ`. -/
+def VStep (K : CellComplex) (V : GradientVectorField K) (a b : Nat) : Prop :=
+  a ≠ b ∧ ∃ p ∈ V.pairs, p.1.id = a ∧ (b, p.2.id) ∈ K.faces
+
+/-- Consecutive entries of the list are related. -/
+def Consecutive (R : Nat → Nat → Prop) : List Nat → Prop
+  | a :: b :: l => R a b ∧ Consecutive R (b :: l)
+  | _ => True
+
 /-- Path-valued gradient flow: a V-path from a cell through the
     gradient field. -/
 structure VPath (K : CellComplex) (V : GradientVectorField K) where
   /-- Sequence of cell ids along the V-path. -/
   cellSequence : List Nat
+  /-- Consecutive cells are joined by moves of the gradient flow. -/
+  isFlow : Consecutive (VStep K V) cellSequence
   /-- Non-empty sequence. -/
   nonempty : cellSequence ≠ []
 
@@ -135,6 +147,38 @@ structure AcyclicMatching (K : CellComplex) extends GradientVectorField K where
   acyclic : ∀ (vp : VPath K toGradientVectorField),
     vp.cellSequence.length > 1 →
     vp.cellSequence.head? ≠ vp.cellSequence.getLast?
+
+/-- If every move of the flow increases a rank, then no V-path is closed. -/
+theorem acyclic_of_rank {K : CellComplex} (V : GradientVectorField K) (rank : Nat → Nat)
+    (h : ∀ a b, VStep K V a b → rank a < rank b) (vp : VPath K V)
+    (hlen : vp.cellSequence.length > 1) :
+    vp.cellSequence.head? ≠ vp.cellSequence.getLast? := by
+  have hl := vp.isFlow
+  revert hl hlen
+  match vp.cellSequence with
+  | [] => intro hlen; exact absurd hlen (by simp)
+  | [_] => intro hlen; exact absurd hlen (by simp)
+  | a :: b :: l =>
+    intro _ hl
+    have key : ∀ (l : List Nat) (x : Nat), Consecutive (VStep K V) (x :: l) →
+        ∀ y ∈ (x :: l).getLast?, rank x ≤ rank y := by
+      intro l
+      induction l with
+      | nil =>
+        intro x _ y hy
+        simp only [List.getLast?_singleton, Option.mem_some_iff] at hy
+        rw [hy]
+        exact Nat.le_refl _
+      | cons z l ih =>
+        intro x hx y hy
+        rw [List.getLast?_cons_cons] at hy
+        exact Nat.le_trans (Nat.le_of_lt (h _ _ hx.1)) (ih z hx.2 y hy)
+    intro heq
+    have h₁ := h _ _ hl.1
+    have h₂ := key l b hl.2 a (by
+      rw [List.getLast?_cons_cons] at heq
+      exact heq.symm)
+    omega
 
 /-- An acyclic matching determines the critical cells. -/
 noncomputable def matchingCriticalCells (K : CellComplex)
@@ -212,7 +256,12 @@ noncomputable def collapse_homotopy_path_coherence
 
 /-! ## Discrete Morse Inequalities -/
 
-/-- The discrete Morse inequalities: cₖ ≥ bₖ. -/
+/-- Number of critical `k`-cells of an acyclic matching. -/
+noncomputable def criticalCount (K : CellComplex) (M : AcyclicMatching K) (k : Nat) : Nat :=
+  ((matchingCriticalCells K M).filter (fun c => c.dim == k)).length
+
+/-- The discrete Morse inequalities: cₖ ≥ bₖ.  The alternating sums agree at the top
+dimension; if they agreed at every `n`, all the inequalities would be equalities. -/
 structure DiscreteMorseInequalities (K : CellComplex) where
   /-- Gradient vector field. -/
   matching : AcyclicMatching K
@@ -220,18 +269,24 @@ structure DiscreteMorseInequalities (K : CellComplex) where
   betti : Nat → Nat
   /-- Critical cell counts. -/
   critCount : Nat → Nat
+  /-- They count the unmatched cells. -/
+  critCount_eq : ∀ k, Path (critCount k) (criticalCount K matching k)
   /-- Weak inequality: cₖ ≥ bₖ. -/
   weak : ∀ k, critCount k ≥ betti k
+  /-- Dimension of the complex. -/
+  topDim : Nat
+  /-- No cell has a larger dimension. -/
+  dim_le : ∀ c ∈ K.cells, c.dim ≤ topDim
   /-- Euler characteristic equality. -/
-  euler_eq : ∀ n,
+  euler_eq :
     Path (List.foldl (· + ·) 0
            (List.map (fun k => if k % 2 == 0 then (critCount k : Int)
                                else -(critCount k : Int))
-                     (List.range (n + 1))))
+                     (List.range (topDim + 1))))
          (List.foldl (· + ·) 0
            (List.map (fun k => if k % 2 == 0 then (betti k : Int)
                                else -(betti k : Int))
-                     (List.range (n + 1))))
+                     (List.range (topDim + 1))))
 
 /-- Weak discrete Morse inequality. -/
 noncomputable def weak_discrete_morse (K : CellComplex) (I : DiscreteMorseInequalities K)
@@ -248,6 +303,8 @@ structure OptimalDiscreteMorse (K : CellComplex) where
   betti : Nat → Nat
   /-- Critical cell counts. -/
   critCount : Nat → Nat
+  /-- They count the unmatched cells. -/
+  critCount_eq : ∀ k, Path (critCount k) (criticalCount K matching k)
   /-- Optimality: cₖ = bₖ. -/
   optimal : ∀ k, Path (critCount k) (betti k)
 
@@ -257,6 +314,81 @@ noncomputable def optimal_eq (K : CellComplex) (O : OptimalDiscreteMorse K) (k :
     Path (O.critCount k) (O.betti k) :=
   O.optimal k
 
+
+/-! ## Example: the circle with three vertices -/
+
+/-- Vertices 0, 1, 2 and edges 3 = 01, 4 = 12, 5 = 20. -/
+def circleComplex : CellComplex where
+  cells := [⟨0, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨3, 1⟩, ⟨4, 1⟩, ⟨5, 1⟩]
+  faces := [(0, 3), (1, 3), (1, 4), (2, 4), (2, 5), (0, 5)]
+  face_dim := by
+    intro p hp σ τ hσ hτ h₁ h₂
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp hσ hτ
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rcases hσ with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rcases hτ with rfl | rfl | rfl | rfl | rfl | rfl <;> simp_all
+
+/-- The matching that pairs vertex 0 with edge 01 and vertex 1 with edge 12. -/
+def circleField : GradientVectorField circleComplex where
+  pairs := [(⟨0, 0⟩, ⟨3, 1⟩), (⟨1, 0⟩, ⟨4, 1⟩)]
+  face_pairs := by
+    intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl <;> rfl
+  injective := by
+    intro p q hp hq h
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp hq
+    rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> simp_all
+
+/-- Along `circleField` the flow only moves to vertices with a larger number. -/
+theorem circleField_increases (a b : Nat) (h : VStep circleComplex circleField a b) :
+    a < b := by
+  obtain ⟨hne, p, hp, rfl, hb⟩ := h
+  simp only [circleField, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl <;>
+    simp only [circleComplex, List.mem_cons, List.not_mem_nil, or_false,
+      Prod.mk.injEq] at hb hne ⊢ <;> omega
+
+/-- `circleField` is acyclic. -/
+def circleMatching : AcyclicMatching circleComplex where
+  toGradientVectorField := circleField
+  acyclic := acyclic_of_rank circleField id circleField_increases
+
+/-- It leaves one vertex and one edge unmatched, so it is optimal for the Betti
+numbers `1, 1, 0, …` of the circle. -/
+noncomputable def circleOptimal : OptimalDiscreteMorse circleComplex where
+  matching := circleMatching
+  betti := fun k => if k ≤ 1 then 1 else 0
+  critCount := criticalCount circleComplex circleMatching
+  critCount_eq := fun _ => Path.refl _
+  optimal := fun k => Path.ofEq (by
+    match k with
+    | 0 => rfl
+    | 1 => rfl
+    | k + 2 => simp [criticalCount, matchingCriticalCells, unmatchedCells, circleComplex,
+        circleMatching, circleField])
+
+/-- Matching vertex 2 with edge 20 as well makes the flow run around the circle. -/
+def circleCyclicField : GradientVectorField circleComplex where
+  pairs := [(⟨0, 0⟩, ⟨3, 1⟩), (⟨1, 0⟩, ⟨4, 1⟩), (⟨2, 0⟩, ⟨5, 1⟩)]
+  face_pairs := by
+    intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl <;> rfl
+  injective := by
+    intro p q hp hq h
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp hq
+    rcases hp with rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl <;> simp_all
+
+/-- That matching is not acyclic: `0, 1, 2, 0` is a closed V-path. -/
+theorem circleCyclicField_not_acyclic :
+    ¬ ∃ M : AcyclicMatching circleComplex, M.toGradientVectorField = circleCyclicField := by
+  rintro ⟨⟨V, hV⟩, h⟩
+  simp only at h
+  subst h
+  have flow : Consecutive (VStep circleComplex circleCyclicField) [0, 1, 2, 0] := by
+    simp [Consecutive, VStep, circleCyclicField, circleComplex]
+  exact hV ⟨[0, 1, 2, 0], flow, by simp⟩ (by simp) rfl
 
 /-! ## Additional Theorems -/
 
