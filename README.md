@@ -264,7 +264,8 @@ GitHub Actions workflow: **Lean Action CI**
 - Workflow file: `.github/workflows/lean_action_ci.yml`
 - Triggers: pushes to `main`, pull requests, manual dispatch
 - Runner: `ubuntu-latest`
-- Main step: `leanprover/lean-action@v1` with Mathlib cache enabled
+- Main step: `lake build` of every module, reusing the library build cached by earlier runs and the prebuilt Mathlib files the library imports (`scripts/fetch-mathlib-cache.sh`)
+- Skipped for changes to `paper/` or Markdown files only
 
 Use the badge at the top of this README to check live build status.
 
