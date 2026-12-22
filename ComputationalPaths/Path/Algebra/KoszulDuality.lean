@@ -57,13 +57,13 @@ theorem koszul_bar_dual_path_length
 
 @[inline] noncomputable def twist_mc_congrArg
     (a b : ComputationalPaths.KoszulExpr)
-    (f : ComputationalPaths.KoszulExpr → ComputationalPaths.KoszulExpr) :=
-  ComputationalPaths.KoszulPath.twist_mc_congrArg a b f
+    (C : ComputationalPaths.KoszulCtx) :=
+  ComputationalPaths.KoszulPath.twist_mc_congrArg a b C
 
 theorem twist_mc_congrArg_length
     (a b : ComputationalPaths.KoszulExpr)
-    (f : ComputationalPaths.KoszulExpr → ComputationalPaths.KoszulExpr) :
-    ComputationalPaths.KoszulPath.length (twist_mc_congrArg a b f) = 1 := rfl
+    (C : ComputationalPaths.KoszulCtx) :
+    ComputationalPaths.KoszulPath.length (twist_mc_congrArg a b C) = 1 := rfl
 
 @[inline] noncomputable def minimal_res_path
     (a : ComputationalPaths.KoszulExpr) :=

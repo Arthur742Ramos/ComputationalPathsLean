@@ -4,11 +4,17 @@ namespace ComputationalPaths
 
 universe u
 
--- ============================================================================
--- COBORDISM DEEP II: Thom spectrum, Pontryagin-Thom, cobordism ring,
--- oriented/unoriented cobordism, characteristic numbers, surgery exact sequence,
--- Wall's realization, h-cobordism, s-cobordism, Whitehead torsion
--- ============================================================================
+/-! # A rewriting system for cobordism terms
+
+`CobExpr` is a language of terms for the cobordism ring, the Pontryagin-Thom
+construction and surgery, and `CobStep` lists rewrite rules between them.  The rules
+are assumed, not proved about manifolds.  Several are coarser than the mathematics.
+The surgery rules identify neighbouring terms of the exact sequence and don't state
+exactness, `wall_surjective` identifies each L-group with one Wall element, and
+`h_cob_trivial_high_dim` has no hypothesis on dimension or fundamental group.
+
+`CobPath.manifold_iff` shows that the rules don't connect everything: manifolds with
+different labels stay apart. -/
 
 inductive CobExpr : Type where
   | manifold : Nat → CobExpr
@@ -46,11 +52,85 @@ inductive CobExpr : Type where
   | whiteheadGroup : CobExpr → CobExpr
   deriving Repr, BEq
 
+/-- Terms with one hole.  A step may be applied inside any term, so congruence is
+stated for these contexts.  Arbitrary functions on terms would relate every two
+terms. -/
+inductive CobCtx : Type where
+  | hole : CobCtx
+  | cobordism₁ : CobCtx → CobExpr → CobCtx
+  | cobordism₂ : CobExpr → CobCtx → CobCtx
+  | disjointUnion₁ : CobCtx → CobExpr → CobCtx
+  | disjointUnion₂ : CobExpr → CobCtx → CobCtx
+  | product₁ : CobCtx → CobExpr → CobCtx
+  | product₂ : CobExpr → CobCtx → CobCtx
+  | thomSpace : CobCtx → CobCtx
+  | thomSpectrum : CobCtx → CobCtx
+  | vectorBundle : CobCtx → Nat → CobCtx
+  | collapseMap : CobCtx → CobCtx
+  | normalBundle : CobCtx → CobCtx
+  | embedding : CobCtx → CobCtx
+  | cobClass : CobCtx → CobCtx
+  | ringAdd₁ : CobCtx → CobExpr → CobCtx
+  | ringAdd₂ : CobExpr → CobCtx → CobCtx
+  | ringMul₁ : CobCtx → CobExpr → CobCtx
+  | ringMul₂ : CobExpr → CobCtx → CobCtx
+  | oriented : CobCtx → CobCtx
+  | unoriented : CobCtx → CobCtx
+  | charNumber : CobCtx → CobCtx
+  | stiefelWhitneyNum : CobCtx → CobCtx
+  | pontryaginNum : CobCtx → CobCtx
+  | eulerChar : CobCtx → CobCtx
+  | surgeryResult : CobCtx → Nat → CobCtx
+  | normalInvariant : CobCtx → CobCtx
+  | surgeryObstruction : CobCtx → CobCtx
+  | structureSet : CobCtx → CobCtx
+  | wallElement : CobCtx → CobCtx
+  | hCob₁ : CobCtx → CobExpr → CobCtx
+  | hCob₂ : CobExpr → CobCtx → CobCtx
+  | whiteheadTorsion : CobCtx → CobCtx
+  | whiteheadGroup : CobCtx → CobCtx
+
+/-- Put a term into the hole. -/
+def CobCtx.fill : CobCtx → CobExpr → CobExpr
+  | .hole, e => e
+  | .cobordism₁ C x1, e => .cobordism (C.fill e) x1
+  | .cobordism₂ x0 C, e => .cobordism x0 (C.fill e)
+  | .disjointUnion₁ C x1, e => .disjointUnion (C.fill e) x1
+  | .disjointUnion₂ x0 C, e => .disjointUnion x0 (C.fill e)
+  | .product₁ C x1, e => .product (C.fill e) x1
+  | .product₂ x0 C, e => .product x0 (C.fill e)
+  | .thomSpace C, e => .thomSpace (C.fill e)
+  | .thomSpectrum C, e => .thomSpectrum (C.fill e)
+  | .vectorBundle C x1, e => .vectorBundle (C.fill e) x1
+  | .collapseMap C, e => .collapseMap (C.fill e)
+  | .normalBundle C, e => .normalBundle (C.fill e)
+  | .embedding C, e => .embedding (C.fill e)
+  | .cobClass C, e => .cobClass (C.fill e)
+  | .ringAdd₁ C x1, e => .ringAdd (C.fill e) x1
+  | .ringAdd₂ x0 C, e => .ringAdd x0 (C.fill e)
+  | .ringMul₁ C x1, e => .ringMul (C.fill e) x1
+  | .ringMul₂ x0 C, e => .ringMul x0 (C.fill e)
+  | .oriented C, e => .oriented (C.fill e)
+  | .unoriented C, e => .unoriented (C.fill e)
+  | .charNumber C, e => .charNumber (C.fill e)
+  | .stiefelWhitneyNum C, e => .stiefelWhitneyNum (C.fill e)
+  | .pontryaginNum C, e => .pontryaginNum (C.fill e)
+  | .eulerChar C, e => .eulerChar (C.fill e)
+  | .surgeryResult C x1, e => .surgeryResult (C.fill e) x1
+  | .normalInvariant C, e => .normalInvariant (C.fill e)
+  | .surgeryObstruction C, e => .surgeryObstruction (C.fill e)
+  | .structureSet C, e => .structureSet (C.fill e)
+  | .wallElement C, e => .wallElement (C.fill e)
+  | .hCob₁ C x1, e => .hCob (C.fill e) x1
+  | .hCob₂ x0 C, e => .hCob x0 (C.fill e)
+  | .whiteheadTorsion C, e => .whiteheadTorsion (C.fill e)
+  | .whiteheadGroup C, e => .whiteheadGroup (C.fill e)
+
 inductive CobStep : CobExpr → CobExpr → Type where
   | refl  : (a : CobExpr) → CobStep a a
   | symm  : CobStep a b → CobStep b a
   | trans : CobStep a b → CobStep b c → CobStep a c
-  | congrArg : (f : CobExpr → CobExpr) → CobStep a b → CobStep (f a) (f b)
+  | congrArg : (C : CobCtx) → CobStep a b → CobStep (C.fill a) (C.fill b)
   | thom_iso : CobStep (CobExpr.thomSpace (CobExpr.vectorBundle m k))
                         (CobExpr.thomSpectrum m)
   | thom_naturality : CobStep a b →
@@ -106,6 +186,69 @@ inductive CobPath : CobExpr → CobExpr → Type where
   | nil  : (a : CobExpr) → CobPath a a
   | cons : CobStep a b → CobPath b c → CobPath a c
 
+/-! ## An interpretation in the integers
+
+Read disjoint union as addition and product as multiplication, a cobordism as its first
+end, and the terms of the surgery sequence as zero.  Every rule becomes an equation
+between integers. -/
+
+/-- The value of a term. -/
+def CobExpr.val : CobExpr → Int
+  | .manifold n => n
+  | .intVal n => n
+  | .empty | .ringZero => 0
+  | .point | .ringUnit => 1
+  | .disjointUnion x y | .ringAdd x y => x.val + y.val
+  | .product x y | .ringMul x y => x.val * y.val
+  | .cobordism x _ | .hCob x _ | .surgeryResult x _ | .vectorBundle x _ => x.val
+  | .thomSpace x | .thomSpectrum x | .collapseMap x | .normalBundle x => x.val
+  | .embedding x | .cobClass x | .oriented x | .unoriented x => x.val
+  | .charNumber x | .stiefelWhitneyNum x | .pontryaginNum x | .eulerChar x => x.val
+  | .normalInvariant _ | .surgeryObstruction _ | .lGroup _ | .structureSet _ => 0
+  | .wallElement _ | .whiteheadTorsion _ | .whiteheadGroup _ => 0
+
+/-- Equal values stay equal inside a context. -/
+theorem CobCtx.val_fill (C : CobCtx) {a b : CobExpr} (h : a.val = b.val) :
+    (C.fill a).val = (C.fill b).val := by
+  induction C <;> simp_all [CobCtx.fill, CobExpr.val]
+
+set_option linter.unusedSimpArgs false in
+/-- Every step keeps the value. -/
+theorem CobStep.val_eq {a b : CobExpr} (s : CobStep a b) : a.val = b.val := by
+  induction s with
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | congrArg C _ ih => exact C.val_fill ih
+  | thom_naturality _ ih | char_cobordism_inv _ ih | sw_cobordism_inv _ ih => exact ih
+  | pontryagin_cobordism_inv _ ih => exact ih
+  | _ => simp [CobExpr.val, Int.add_assoc, Int.mul_assoc, Int.mul_add, Int.add_mul,
+      Int.add_comm, Int.add_left_comm, Int.mul_comm, Int.mul_left_comm, Int.add_right_neg]
+
+/-- Every path keeps the value. -/
+theorem CobPath.val_eq {a b : CobExpr} (p : CobPath a b) : a.val = b.val := by
+  induction p with
+  | nil => rfl
+  | cons s _ ih => exact s.val_eq.trans ih
+
+/-- The computational path between the values of two connected terms. -/
+noncomputable def CobPath.valPath {a b : CobExpr} (p : CobPath a b) : Path a.val b.val :=
+  Path.stepChain p.val_eq
+
+/-- Manifolds with different labels are not connected. -/
+theorem CobPath.manifold_iff (m n : Nat) : Nonempty (CobPath (.manifold m) (.manifold n)) ↔ m = n := by
+  constructor
+  · rintro ⟨p⟩
+    have h := p.val_eq
+    simp only [CobExpr.val] at h
+    omega
+  · rintro rfl
+    exact ⟨.nil _⟩
+
+/-- The unit and the zero of the cobordism ring are not connected. -/
+theorem CobPath.unit_ne_zero : ¬ Nonempty (CobPath .ringUnit .ringZero) := by
+  rintro ⟨p⟩
+  exact absurd p.val_eq (by simp [CobExpr.val])
+
 namespace CobPath
 
 noncomputable def trans : CobPath a b → CobPath b c → CobPath a c
@@ -116,9 +259,9 @@ noncomputable def symm : CobPath a b → CobPath b a
   | .nil _ => .nil _
   | .cons s p => (symm p).trans (.cons (.symm s) (.nil _))
 
-noncomputable def congrArg (f : CobExpr → CobExpr) : CobPath a b → CobPath (f a) (f b)
+noncomputable def congrArg (C : CobCtx) : CobPath a b → CobPath (C.fill a) (C.fill b)
   | .nil _ => .nil _
-  | .cons s p => .cons (.congrArg f s) (congrArg f p)
+  | .cons s p => .cons (.congrArg C s) (congrArg C p)
 
 noncomputable def length : CobPath a b → Nat
   | .nil _ => 0
@@ -150,9 +293,9 @@ noncomputable def pontryagin_thom_full (m : CobExpr) :
     CobPath (CobExpr.embedding m) (CobExpr.cobClass m) :=
   .cons .pt_collapse (.cons .pt_inverse (.nil _))
 
-noncomputable def pontryagin_thom_congrArg (m : CobExpr) (f : CobExpr → CobExpr) :
-    CobPath (f (CobExpr.embedding m)) (f (CobExpr.cobClass m)) :=
-  (pontryagin_thom_full m).congrArg f
+noncomputable def pontryagin_thom_congrArg (m : CobExpr) (C : CobCtx) :
+    CobPath (C.fill (CobExpr.embedding m)) (C.fill (CobExpr.cobClass m)) :=
+  (pontryagin_thom_full m).congrArg C
 
 -- === 3. Cobordism ring ===
 
@@ -205,8 +348,8 @@ noncomputable def cob_ring_distrib_chain :
               (CobExpr.ringAdd (CobExpr.ringMul a c) (CobExpr.ringMul b c))
               (CobExpr.ringAdd (CobExpr.ringMul a d) (CobExpr.ringMul b d))) :=
   .cons .ring_left_distrib
-    (.cons (.congrArg (CobExpr.ringAdd · _) .ring_right_distrib)
-      (.cons (.congrArg (CobExpr.ringAdd _) .ring_right_distrib) (.nil _)))
+    (.cons (.congrArg (.ringAdd₁ .hole _) .ring_right_distrib)
+      (.cons (.congrArg (.ringAdd₂ _ .hole) .ring_right_distrib) (.nil _)))
 
 -- Ring: zero is additive identity from both sides
 noncomputable def cob_ring_add_zero_path :
@@ -269,9 +412,9 @@ noncomputable def surgery_action_path (m : CobExpr) (k : Nat) :
             (CobExpr.cobordism m (CobExpr.surgeryResult m k)) :=
   .cons .surgery_action (.nil _)
 
-noncomputable def surgery_congrArg (m : CobExpr) (f : CobExpr → CobExpr) :
-    CobPath (f (CobExpr.normalInvariant m)) (f (CobExpr.structureSet m)) :=
-  (surgery_exact_sequence m).congrArg f
+noncomputable def surgery_congrArg (m : CobExpr) (C : CobCtx) :
+    CobPath (C.fill (CobExpr.normalInvariant m)) (C.fill (CobExpr.structureSet m)) :=
+  (surgery_exact_sequence m).congrArg C
 
 -- === 7. Wall's realization ===
 
@@ -315,7 +458,7 @@ noncomputable def whitehead_torsion_additive (w₁ w₂ : CobExpr) :
 noncomputable def full_pipeline_pt_to_charnum (m : CobExpr) :
     CobPath (CobExpr.charNumber (CobExpr.embedding m))
             (CobExpr.charNumber (CobExpr.cobClass m)) :=
-  (pontryagin_thom_full m).congrArg CobExpr.charNumber
+  (pontryagin_thom_full m).congrArg (.charNumber .hole)
 
 noncomputable def disjoint_union_comm_chain (m n : CobExpr) :
     CobPath (CobExpr.cobClass (CobExpr.disjointUnion m n))
@@ -326,7 +469,7 @@ noncomputable def product_assoc_chain (a b c : CobExpr) :
     CobPath (CobExpr.ringMul (CobExpr.cobClass (CobExpr.product a b)) (CobExpr.cobClass c))
             (CobExpr.ringMul (CobExpr.cobClass a)
               (CobExpr.ringMul (CobExpr.cobClass b) (CobExpr.cobClass c))) :=
-  .cons (.congrArg (CobExpr.ringMul · _) .product_is_mul)
+  .cons (.congrArg (.ringMul₁ .hole _) .product_is_mul)
     (.cons .ring_mul_assoc (.nil _))
 
 noncomputable def surgery_wall_lgroup (m : CobExpr) :
@@ -344,7 +487,7 @@ noncomputable def oriented_char_full_chain (m : CobExpr) (s : CobStep (CobExpr.o
 noncomputable def pt_orient_char_chain (m : CobExpr) :
     CobPath (CobExpr.charNumber (CobExpr.embedding m))
             (CobExpr.charNumber (CobExpr.cobClass m)) :=
-  (pontryagin_thom_full m).congrArg CobExpr.charNumber
+  (pontryagin_thom_full m).congrArg (.charNumber .hole)
 
 -- Surgery → structure set via Wall
 noncomputable def wall_surgery_structure (m : CobExpr) :

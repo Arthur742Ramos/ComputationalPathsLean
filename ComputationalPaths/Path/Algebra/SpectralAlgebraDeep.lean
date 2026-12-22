@@ -4,11 +4,15 @@ namespace ComputationalPaths
 
 universe u
 
--- ============================================================================
--- SPECTRAL ALGEBRA VIA PATHS: multiplicative spectral sequences,
--- Eilenberg-Moore SS, bar SS, Adams SS, Serre SS, convergence, filtrations,
--- edge homomorphisms, differentials, E∞-pages, spectral products
--- ============================================================================
+/-! # A rewriting system for multiplicative spectral sequences
+
+`SpAlgExpr` is a language of terms for spectral sequences, and `SpAlgStep` lists
+rewrite rules between them.  The rules are assumed, not proved from filtered
+complexes.  A convergence rule only rewrites a page to a term `converges E H`: it
+names the target and proves no convergence.  Signs are left out.
+
+`SpAlgPath.element_iff` shows that the rules don't connect everything: different
+elements stay apart. -/
 
 inductive SpAlgExpr : Type where
   | element : Nat → SpAlgExpr
@@ -57,11 +61,107 @@ inductive SpAlgExpr : Type where
   | steenrod : Nat → SpAlgExpr → SpAlgExpr
   deriving Repr, BEq
 
+/-- Terms with one hole.  A step may be applied inside any term, so congruence is
+stated for these contexts.  Arbitrary functions on terms would relate every two
+terms. -/
+inductive SpAlgCtx : Type where
+  | hole : SpAlgCtx
+  | add₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | add₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | neg : SpAlgCtx → SpAlgCtx
+  | mul₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | mul₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | tensor₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | tensor₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | diff : SpAlgCtx → SpAlgCtx
+  | diffR : Nat → SpAlgCtx → SpAlgCtx
+  | pageE : Nat → SpAlgCtx → SpAlgCtx
+  | eInfty : SpAlgCtx → SpAlgCtx
+  | filtration : Nat → SpAlgCtx → SpAlgCtx
+  | graded : SpAlgCtx → SpAlgCtx
+  | associated : SpAlgCtx → SpAlgCtx
+  | cupProduct₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | cupProduct₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | edgeHom : SpAlgCtx → SpAlgCtx
+  | baseChange : SpAlgCtx → SpAlgCtx
+  | serreE2₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | serreE2₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | adamsE2₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | adamsE2₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | eilenbergMooreE2₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | eilenbergMooreE2₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | barSS : SpAlgCtx → SpAlgCtx
+  | converges₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | converges₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | conditionallyConverges₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | conditionallyConverges₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | stronglyConverges₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | stronglyConverges₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | cohomology : SpAlgCtx → SpAlgCtx
+  | homology : SpAlgCtx → SpAlgCtx
+  | bar : SpAlgCtx → SpAlgCtx
+  | cobar : SpAlgCtx → SpAlgCtx
+  | massey₁ : SpAlgCtx → SpAlgExpr → SpAlgExpr → SpAlgCtx
+  | massey₂ : SpAlgExpr → SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | massey₃ : SpAlgExpr → SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | ext₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | ext₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | tor₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | tor₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | steenrod : Nat → SpAlgCtx → SpAlgCtx
+
+/-- Put a term into the hole. -/
+def SpAlgCtx.fill : SpAlgCtx → SpAlgExpr → SpAlgExpr
+  | .hole, e => e
+  | .add₁ C x1, e => .add (C.fill e) x1
+  | .add₂ x0 C, e => .add x0 (C.fill e)
+  | .neg C, e => .neg (C.fill e)
+  | .mul₁ C x1, e => .mul (C.fill e) x1
+  | .mul₂ x0 C, e => .mul x0 (C.fill e)
+  | .tensor₁ C x1, e => .tensor (C.fill e) x1
+  | .tensor₂ x0 C, e => .tensor x0 (C.fill e)
+  | .diff C, e => .diff (C.fill e)
+  | .diffR x0 C, e => .diffR x0 (C.fill e)
+  | .pageE x0 C, e => .pageE x0 (C.fill e)
+  | .eInfty C, e => .eInfty (C.fill e)
+  | .filtration x0 C, e => .filtration x0 (C.fill e)
+  | .graded C, e => .graded (C.fill e)
+  | .associated C, e => .associated (C.fill e)
+  | .cupProduct₁ C x1, e => .cupProduct (C.fill e) x1
+  | .cupProduct₂ x0 C, e => .cupProduct x0 (C.fill e)
+  | .edgeHom C, e => .edgeHom (C.fill e)
+  | .baseChange C, e => .baseChange (C.fill e)
+  | .serreE2₁ C x1, e => .serreE2 (C.fill e) x1
+  | .serreE2₂ x0 C, e => .serreE2 x0 (C.fill e)
+  | .adamsE2₁ C x1, e => .adamsE2 (C.fill e) x1
+  | .adamsE2₂ x0 C, e => .adamsE2 x0 (C.fill e)
+  | .eilenbergMooreE2₁ C x1, e => .eilenbergMooreE2 (C.fill e) x1
+  | .eilenbergMooreE2₂ x0 C, e => .eilenbergMooreE2 x0 (C.fill e)
+  | .barSS C, e => .barSS (C.fill e)
+  | .converges₁ C x1, e => .converges (C.fill e) x1
+  | .converges₂ x0 C, e => .converges x0 (C.fill e)
+  | .conditionallyConverges₁ C x1, e => .conditionallyConverges (C.fill e) x1
+  | .conditionallyConverges₂ x0 C, e => .conditionallyConverges x0 (C.fill e)
+  | .stronglyConverges₁ C x1, e => .stronglyConverges (C.fill e) x1
+  | .stronglyConverges₂ x0 C, e => .stronglyConverges x0 (C.fill e)
+  | .cohomology C, e => .cohomology (C.fill e)
+  | .homology C, e => .homology (C.fill e)
+  | .bar C, e => .bar (C.fill e)
+  | .cobar C, e => .cobar (C.fill e)
+  | .massey₁ C x1 x2, e => .massey (C.fill e) x1 x2
+  | .massey₂ x0 C x2, e => .massey x0 (C.fill e) x2
+  | .massey₃ x0 x1 C, e => .massey x0 x1 (C.fill e)
+  | .ext₁ C x1, e => .ext (C.fill e) x1
+  | .ext₂ x0 C, e => .ext x0 (C.fill e)
+  | .tor₁ C x1, e => .tor (C.fill e) x1
+  | .tor₂ x0 C, e => .tor x0 (C.fill e)
+  | .steenrod x0 C, e => .steenrod x0 (C.fill e)
+
 inductive SpAlgStep : SpAlgExpr → SpAlgExpr → Type where
   | refl  : (a : SpAlgExpr) → SpAlgStep a a
   | symm  : SpAlgStep a b → SpAlgStep b a
   | trans : SpAlgStep a b → SpAlgStep b c → SpAlgStep a c
-  | congrArg : (f : SpAlgExpr → SpAlgExpr) → SpAlgStep a b → SpAlgStep (f a) (f b)
+  | congrArg : (C : SpAlgCtx) → SpAlgStep a b → SpAlgStep (C.fill a) (C.fill b)
   -- Algebra
   | add_assoc : SpAlgStep (SpAlgExpr.add (SpAlgExpr.add a b) c)
                            (SpAlgExpr.add a (SpAlgExpr.add b c))
@@ -146,6 +246,69 @@ inductive SpAlgPath : SpAlgExpr → SpAlgExpr → Type where
   | nil  : (a : SpAlgExpr) → SpAlgPath a a
   | cons : SpAlgStep a b → SpAlgPath b c → SpAlgPath a c
 
+/-! ## An interpretation in the integers
+
+Read all products, `Ext` and `Tor` as multiplication, a page as the term it comes from,
+and differentials and Massey products as zero.  Every rule becomes an equation between
+integers. -/
+
+/-- The value of a term. -/
+def SpAlgExpr.val : SpAlgExpr → Int
+  | .element n => n
+  | .zero => 0
+  | .one => 1
+  | .add x y => x.val + y.val
+  | .neg x => -x.val
+  | .mul x y | .tensor x y | .cupProduct x y => x.val * y.val
+  | .serreE2 x y | .adamsE2 x y | .eilenbergMooreE2 x y => x.val * y.val
+  | .ext x y | .tor x y => x.val * y.val
+  | .converges x _ | .conditionallyConverges x _ | .stronglyConverges x _ => x.val
+  | .pageE _ x | .filtration _ x | .steenrod _ x => x.val
+  | .eInfty x | .graded x | .associated x | .edgeHom x => x.val
+  | .baseChange x | .barSS x | .cohomology x | .homology x => x.val
+  | .bar x | .cobar x => x.val
+  | .diff _ | .diffR _ _ | .massey _ _ _ => 0
+
+/-- Equal values stay equal inside a context. -/
+theorem SpAlgCtx.val_fill (C : SpAlgCtx) {a b : SpAlgExpr} (h : a.val = b.val) :
+    (C.fill a).val = (C.fill b).val := by
+  induction C <;> simp_all [SpAlgCtx.fill, SpAlgExpr.val]
+
+set_option linter.unusedSimpArgs false in
+/-- Every step keeps the value. -/
+theorem SpAlgStep.val_eq {a b : SpAlgExpr} (s : SpAlgStep a b) : a.val = b.val := by
+  induction s with
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | congrArg C _ ih => exact C.val_fill ih
+  | _ => simp [SpAlgExpr.val, Int.add_assoc, Int.mul_assoc, Int.mul_add, Int.add_mul,
+      Int.add_comm, Int.add_left_comm, Int.mul_comm, Int.mul_left_comm, Int.add_right_neg]
+
+/-- Every path keeps the value. -/
+theorem SpAlgPath.val_eq {a b : SpAlgExpr} (p : SpAlgPath a b) : a.val = b.val := by
+  induction p with
+  | nil => rfl
+  | cons s _ ih => exact s.val_eq.trans ih
+
+/-- The computational path between the values of two connected terms. -/
+noncomputable def SpAlgPath.valPath {a b : SpAlgExpr} (p : SpAlgPath a b) : Path a.val b.val :=
+  Path.stepChain p.val_eq
+
+/-- Elements with different numbers are not connected. -/
+theorem SpAlgPath.element_iff (m n : Nat) : Nonempty (SpAlgPath (.element m) (.element n)) ↔ m = n := by
+  constructor
+  · rintro ⟨p⟩
+    have h := p.val_eq
+    simp only [SpAlgExpr.val] at h
+    omega
+  · rintro rfl
+    exact ⟨.nil _⟩
+
+/-- One and zero are not connected. -/
+theorem SpAlgPath.one_ne_zero : ¬ Nonempty (SpAlgPath .one .zero) := by
+  rintro ⟨p⟩
+  exact absurd p.val_eq (by simp [SpAlgExpr.val])
+
 namespace SpAlgPath
 
 noncomputable def trans : SpAlgPath a b → SpAlgPath b c → SpAlgPath a c
@@ -156,9 +319,9 @@ noncomputable def symm : SpAlgPath a b → SpAlgPath b a
   | .nil _ => .nil _
   | .cons s p => (symm p).trans (.cons (.symm s) (.nil _))
 
-noncomputable def congrArg (f : SpAlgExpr → SpAlgExpr) : SpAlgPath a b → SpAlgPath (f a) (f b)
+noncomputable def congrArg (C : SpAlgCtx) : SpAlgPath a b → SpAlgPath (C.fill a) (C.fill b)
   | .nil _ => .nil _
-  | .cons s p => .cons (.congrArg f s) (congrArg f p)
+  | .cons s p => .cons (.congrArg C s) (congrArg C p)
 
 noncomputable def length : SpAlgPath a b → Nat
   | .nil _ => 0
@@ -277,11 +440,11 @@ noncomputable def leibniz_cup_path (r : Nat) (x y : SpAlgExpr) :
                              (SpAlgExpr.cupProduct x (SpAlgExpr.diffR r y))) :=
   .cons .leibniz_cup (.nil _)
 
-noncomputable def leibniz_cup_congrArg (r : Nat) (x y : SpAlgExpr) (f : SpAlgExpr → SpAlgExpr) :
-    SpAlgPath (f (SpAlgExpr.diffR r (SpAlgExpr.cupProduct x y)))
-              (f (SpAlgExpr.add (SpAlgExpr.cupProduct (SpAlgExpr.diffR r x) y)
+noncomputable def leibniz_cup_congrArg (r : Nat) (x y : SpAlgExpr) (C : SpAlgCtx) :
+    SpAlgPath (C.fill (SpAlgExpr.diffR r (SpAlgExpr.cupProduct x y)))
+              (C.fill (SpAlgExpr.add (SpAlgExpr.cupProduct (SpAlgExpr.diffR r x) y)
                                 (SpAlgExpr.cupProduct x (SpAlgExpr.diffR r y)))) :=
-  (leibniz_cup_path r x y).congrArg f
+  (leibniz_cup_path r x y).congrArg C
 
 -- =========================================================================
 -- 6. Page transitions
@@ -296,9 +459,9 @@ noncomputable def page_einfty_path (x : SpAlgExpr) :
     SpAlgPath (SpAlgExpr.eInfty x) (SpAlgExpr.graded x) :=
   .cons .page_einfty (.nil _)
 
-noncomputable def page_einfty_congrArg (x : SpAlgExpr) (f : SpAlgExpr → SpAlgExpr) :
-    SpAlgPath (f (SpAlgExpr.eInfty x)) (f (SpAlgExpr.graded x)) :=
-  (page_einfty_path x).congrArg f
+noncomputable def page_einfty_congrArg (x : SpAlgExpr) (C : SpAlgCtx) :
+    SpAlgPath (C.fill (SpAlgExpr.eInfty x)) (C.fill (SpAlgExpr.graded x)) :=
+  (page_einfty_path x).congrArg C
 
 -- =========================================================================
 -- 7. Serre spectral sequence
@@ -392,9 +555,9 @@ noncomputable def steenrod_add_path (n : Nat) (x y : SpAlgExpr) :
               (SpAlgExpr.add (SpAlgExpr.steenrod n x) (SpAlgExpr.steenrod n y)) :=
   .cons .steenrod_add (.nil _)
 
-noncomputable def steenrod_zero_congrArg (x : SpAlgExpr) (f : SpAlgExpr → SpAlgExpr) :
-    SpAlgPath (f (SpAlgExpr.steenrod 0 x)) (f x) :=
-  (steenrod_zero_path x).congrArg f
+noncomputable def steenrod_zero_congrArg (x : SpAlgExpr) (C : SpAlgCtx) :
+    SpAlgPath (C.fill (SpAlgExpr.steenrod 0 x)) (C.fill x) :=
+  (steenrod_zero_path x).congrArg C
 
 -- =========================================================================
 -- 14. Massey products from spectral sequences

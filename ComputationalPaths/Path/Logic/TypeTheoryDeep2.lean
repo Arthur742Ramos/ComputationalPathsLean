@@ -1,13 +1,20 @@
 import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.Nat.Pairing
 
 namespace ComputationalPaths
 
 universe u
 
--- ============================================================================
--- DEPENDENT TYPE THEORY VIA PATHS
--- Sigma types, Pi types, W-types, universe levels, Church encodings, System F
--- ============================================================================
+/-! # A rewriting system for dependent type theory
+
+`DTTExpr` is a language of raw terms, and `DTTStep` lists conversion rules between
+them.  There is no substitution, so there is no β-rule for functions: `piBeta` relates
+a redex to itself.  `piEta` doesn't check that the variable is fresh, `funext` assumes
+agreement at one argument only, and `univCumul` identifies the universes instead of
+ordering them.
+
+The Church numerals do compute, and `DTTPath.churchNat_iff` proves that different
+numerals are not convertible. -/
 
 -- Types in our dependent type theory
 inductive DTTExpr : Type where
@@ -41,12 +48,88 @@ inductive DTTExpr : Type where
   | largeElim : DTTExpr → DTTExpr                     -- Large elimination
   deriving Repr, BEq
 
+/-- Terms with one hole.  A step may be applied inside any term, so congruence is
+stated for these contexts.  Arbitrary functions on terms would relate every two
+terms. -/
+inductive DTTCtx : Type where
+  | hole : DTTCtx
+  | succ : DTTCtx → DTTCtx
+  | pi₁ : DTTCtx → DTTExpr → DTTCtx
+  | pi₂ : DTTExpr → DTTCtx → DTTCtx
+  | sigma₁ : DTTCtx → DTTExpr → DTTCtx
+  | sigma₂ : DTTExpr → DTTCtx → DTTCtx
+  | lam : DTTCtx → DTTCtx
+  | app₁ : DTTCtx → DTTExpr → DTTCtx
+  | app₂ : DTTExpr → DTTCtx → DTTCtx
+  | pair₁ : DTTCtx → DTTExpr → DTTCtx
+  | pair₂ : DTTExpr → DTTCtx → DTTCtx
+  | fst : DTTCtx → DTTCtx
+  | snd : DTTCtx → DTTCtx
+  | wtype₁ : DTTCtx → DTTExpr → DTTCtx
+  | wtype₂ : DTTExpr → DTTCtx → DTTCtx
+  | wsup₁ : DTTCtx → DTTExpr → DTTCtx
+  | wsup₂ : DTTExpr → DTTCtx → DTTCtx
+  | wrec₁ : DTTCtx → DTTExpr → DTTCtx
+  | wrec₂ : DTTExpr → DTTCtx → DTTCtx
+  | lift : DTTCtx → DTTCtx
+  | lower : DTTCtx → DTTCtx
+  | churchPlus₁ : DTTCtx → DTTExpr → DTTCtx
+  | churchPlus₂ : DTTExpr → DTTCtx → DTTCtx
+  | churchMult₁ : DTTCtx → DTTExpr → DTTCtx
+  | churchMult₂ : DTTExpr → DTTCtx → DTTCtx
+  | polyComp₁ : DTTCtx → DTTExpr → DTTCtx
+  | polyComp₂ : DTTExpr → DTTCtx → DTTCtx
+  | forallTy : DTTCtx → DTTCtx
+  | tyApp₁ : DTTCtx → DTTExpr → DTTCtx
+  | tyApp₂ : DTTExpr → DTTCtx → DTTCtx
+  | indRec₁ : DTTCtx → DTTExpr → DTTExpr → DTTCtx
+  | indRec₂ : DTTExpr → DTTCtx → DTTExpr → DTTCtx
+  | indRec₃ : DTTExpr → DTTExpr → DTTCtx → DTTCtx
+  | largeElim : DTTCtx → DTTCtx
+
+/-- Put a term into the hole. -/
+def DTTCtx.fill : DTTCtx → DTTExpr → DTTExpr
+  | .hole, e => e
+  | .succ C, e => .succ (C.fill e)
+  | .pi₁ C x1, e => .pi (C.fill e) x1
+  | .pi₂ x0 C, e => .pi x0 (C.fill e)
+  | .sigma₁ C x1, e => .sigma (C.fill e) x1
+  | .sigma₂ x0 C, e => .sigma x0 (C.fill e)
+  | .lam C, e => .lam (C.fill e)
+  | .app₁ C x1, e => .app (C.fill e) x1
+  | .app₂ x0 C, e => .app x0 (C.fill e)
+  | .pair₁ C x1, e => .pair (C.fill e) x1
+  | .pair₂ x0 C, e => .pair x0 (C.fill e)
+  | .fst C, e => .fst (C.fill e)
+  | .snd C, e => .snd (C.fill e)
+  | .wtype₁ C x1, e => .wtype (C.fill e) x1
+  | .wtype₂ x0 C, e => .wtype x0 (C.fill e)
+  | .wsup₁ C x1, e => .wsup (C.fill e) x1
+  | .wsup₂ x0 C, e => .wsup x0 (C.fill e)
+  | .wrec₁ C x1, e => .wrec (C.fill e) x1
+  | .wrec₂ x0 C, e => .wrec x0 (C.fill e)
+  | .lift C, e => .lift (C.fill e)
+  | .lower C, e => .lower (C.fill e)
+  | .churchPlus₁ C x1, e => .churchPlus (C.fill e) x1
+  | .churchPlus₂ x0 C, e => .churchPlus x0 (C.fill e)
+  | .churchMult₁ C x1, e => .churchMult (C.fill e) x1
+  | .churchMult₂ x0 C, e => .churchMult x0 (C.fill e)
+  | .polyComp₁ C x1, e => .polyComp (C.fill e) x1
+  | .polyComp₂ x0 C, e => .polyComp x0 (C.fill e)
+  | .forallTy C, e => .forallTy (C.fill e)
+  | .tyApp₁ C x1, e => .tyApp (C.fill e) x1
+  | .tyApp₂ x0 C, e => .tyApp x0 (C.fill e)
+  | .indRec₁ C x1 x2, e => .indRec (C.fill e) x1 x2
+  | .indRec₂ x0 C x2, e => .indRec x0 (C.fill e) x2
+  | .indRec₃ x0 x1 C, e => .indRec x0 x1 (C.fill e)
+  | .largeElim C, e => .largeElim (C.fill e)
+
 -- Steps in dependent type theory
 inductive DTTStep : DTTExpr → DTTExpr → Type where
   | refl : (a : DTTExpr) → DTTStep a a
   | symm : DTTStep a b → DTTStep b a
   | trans : DTTStep a b → DTTStep b c → DTTStep a c
-  | congrArg : (f : DTTExpr → DTTExpr) → DTTStep a b → DTTStep (f a) (f b)
+  | congrArg : (C : DTTCtx) → DTTStep a b → DTTStep (C.fill a) (C.fill b)
   -- Sigma type rules
   | sigmaFstBeta : DTTStep (DTTExpr.fst (DTTExpr.pair a b)) a
   | sigmaSndBeta : DTTStep (DTTExpr.snd (DTTExpr.pair a b)) b
@@ -57,7 +140,7 @@ inductive DTTStep : DTTExpr → DTTExpr → Type where
   | sigmaSndCong : DTTStep p q → DTTStep (DTTExpr.snd p) (DTTExpr.snd q)
   -- Pi type rules
   | piBeta : DTTStep (DTTExpr.app (DTTExpr.lam body) arg)
-      (DTTExpr.app (DTTExpr.lam body) arg)  -- β-reduction (identity for closed terms)
+      (DTTExpr.app (DTTExpr.lam body) arg)  -- relates a redex to itself; see the header
   | piEta : DTTStep (DTTExpr.lam (DTTExpr.app f (DTTExpr.var 0))) f
   | funext : DTTStep (DTTExpr.app f x) (DTTExpr.app g x) →
       DTTStep (DTTExpr.pi a (DTTExpr.app f (DTTExpr.var 0)))
@@ -117,6 +200,76 @@ inductive DTTPath : DTTExpr → DTTExpr → Type where
   | nil : DTTPath a a
   | cons : DTTStep a b → DTTPath b c → DTTPath a c
 
+/-! ## An interpretation in the natural numbers
+
+Read application and Church addition as addition, and Church multiplication as
+multiplication.  A pair is coded by one number, and recursion on a W-type follows the
+code of its tree.  Every rule becomes an equation between numbers. -/
+
+/-- Recursion over coded trees: `0` is a leaf and `Nat.pair a f + 1` is `sup a f`. -/
+def wrecVal (g : Nat) : Nat → Nat
+  | 0 => 0
+  | n + 1 => g + (Nat.unpair n).1 + wrecVal g (Nat.unpair n).2
+decreasing_by exact Nat.lt_succ_of_le (Nat.unpair_right_le n)
+
+theorem wrecVal_sup (g a f : Nat) :
+    wrecVal g (Nat.pair a f + 1) = g + a + wrecVal g f := by
+  rw [wrecVal, Nat.unpair_pair]
+
+/-- The value of a term. -/
+def DTTExpr.val : DTTExpr → Nat
+  | .churchNat n | .var n => n
+  | .churchSucc => 1
+  | .star | .nat | .zero | .polyId | .univ _ | .largeElim _ => 0
+  | .app x y | .churchPlus x y | .polyComp x y | .pi x y | .sigma x y | .wtype x y => x.val + y.val
+  | .indRec x y z => x.val + y.val + z.val
+  | .churchMult x y => x.val * y.val
+  | .succ x | .lam x | .lift x | .lower x | .forallTy x | .tyApp x _ => x.val
+  | .pair x y => Nat.pair x.val y.val
+  | .fst x => (Nat.unpair x.val).1
+  | .snd x => (Nat.unpair x.val).2
+  | .wsup x y => Nat.pair x.val y.val + 1
+  | .wrec x y => wrecVal y.val x.val
+
+/-- Equal values stay equal inside a context. -/
+theorem DTTCtx.val_fill (C : DTTCtx) {a b : DTTExpr} (h : a.val = b.val) :
+    (C.fill a).val = (C.fill b).val := by
+  induction C <;> simp_all [DTTCtx.fill, DTTExpr.val]
+
+/-- Every step keeps the value. -/
+theorem DTTStep.val_eq {a b : DTTExpr} (s : DTTStep a b) : a.val = b.val := by
+  induction s with
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | congrArg C _ ih => exact C.val_fill ih
+  | funext _ ih =>
+    simp only [DTTExpr.val] at ih ⊢
+    omega
+  | wBeta =>
+    simp only [DTTExpr.val, wrecVal_sup, Nat.add_zero]
+  | _ => simp_all [DTTExpr.val, Nat.add_assoc, Nat.add_mul, Nat.add_comm,
+      Nat.add_left_comm]
+
+/-- Every path keeps the value. -/
+theorem DTTPath.val_eq {a b : DTTExpr} (p : DTTPath a b) : a.val = b.val := by
+  induction p with
+  | nil => rfl
+  | cons s _ ih => exact s.val_eq.trans ih
+
+/-- The computational path between the values of two connected terms. -/
+noncomputable def DTTPath.valPath {a b : DTTExpr} (p : DTTPath a b) : Path a.val b.val :=
+  Path.stepChain p.val_eq
+
+/-- Different Church numerals are not convertible. -/
+theorem DTTPath.churchNat_iff (m n : Nat) : Nonempty (DTTPath (.churchNat m) (.churchNat n)) ↔ m = n := by
+  constructor
+  · rintro ⟨p⟩
+    have h := p.val_eq
+    simp only [DTTExpr.val] at h
+    omega
+  · rintro rfl
+    exact ⟨.nil⟩
+
 namespace DTTPath
 
 noncomputable def trans : DTTPath a b → DTTPath b c → DTTPath a c
@@ -127,9 +280,9 @@ noncomputable def symm : DTTPath a b → DTTPath b a
   | .nil => .nil
   | .cons s p => p.symm.trans (.cons (.symm s) .nil)
 
-noncomputable def congrArg (f : DTTExpr → DTTExpr) : DTTPath a b → DTTPath (f a) (f b)
+noncomputable def congrArg (C : DTTCtx) : DTTPath a b → DTTPath (C.fill a) (C.fill b)
   | .nil => .nil
-  | .cons s p => .cons (.congrArg f s) (congrArg f p)
+  | .cons s p => .cons (.congrArg C s) (congrArg C p)
 
 noncomputable def length : DTTPath a b → Nat
   | .nil => 0
@@ -222,7 +375,7 @@ noncomputable def pi_eta_app (f : DTTExpr) (x : DTTExpr) :
 -- 15. Double eta
 noncomputable def pi_double_eta (f : DTTExpr) :
     DTTPath (DTTExpr.lam (DTTExpr.app (DTTExpr.lam (DTTExpr.app f (DTTExpr.var 0))) (DTTExpr.var 0))) f :=
-  .cons (.congrArg DTTExpr.lam (.appCong .piEta (.refl (DTTExpr.var 0))))
+  .cons (.congrArg (.lam .hole) (.appCong .piEta (.refl (DTTExpr.var 0))))
   (.cons .piEta .nil)
 
 -- ============================================================================
@@ -327,7 +480,7 @@ noncomputable def church_succ_one :
 noncomputable def church_double_succ :
     DTTPath (DTTExpr.app DTTExpr.churchSucc (DTTExpr.app DTTExpr.churchSucc (DTTExpr.churchNat 0)))
             (DTTExpr.churchNat 2) :=
-  .cons (.congrArg (DTTExpr.app DTTExpr.churchSucc) .churchSuccStep)
+  .cons (.congrArg (.app₂ DTTExpr.churchSucc .hole) .churchSuccStep)
   (.cons .churchSuccStep .nil)
 
 -- 33. Church plus zero left identity
@@ -346,7 +499,7 @@ noncomputable def church_plus_one_simp (m : DTTExpr) :
     DTTPath (DTTExpr.churchPlus (DTTExpr.churchNat 1) m)
             (DTTExpr.app DTTExpr.churchSucc m) :=
   (church_plus_one m).trans
-    (.cons (.congrArg (DTTExpr.app DTTExpr.churchSucc) .churchPlusZero) .nil)
+    (.cons (.congrArg (.app₂ DTTExpr.churchSucc .hole) .churchPlusZero) .nil)
 
 -- 36. Church mult zero left
 noncomputable def church_mult_zero_left (m : DTTExpr) :
@@ -583,8 +736,8 @@ noncomputable def church_plus_two_simp (m : DTTExpr) :
     DTTPath (DTTExpr.churchPlus (DTTExpr.churchNat 2) m)
             (DTTExpr.app DTTExpr.churchSucc (DTTExpr.app DTTExpr.churchSucc m)) :=
   (church_plus_two m).trans
-    (.cons (.congrArg (DTTExpr.app DTTExpr.churchSucc) .churchPlusSucc)
-    (.cons (.congrArg (DTTExpr.app DTTExpr.churchSucc) (.congrArg (DTTExpr.app DTTExpr.churchSucc) .churchPlusZero)) .nil))
+    (.cons (.congrArg (.app₂ DTTExpr.churchSucc .hole) .churchPlusSucc)
+    (.cons (.congrArg (.app₂ DTTExpr.churchSucc .hole) (.congrArg (.app₂ DTTExpr.churchSucc .hole) .churchPlusZero)) .nil))
 
 end DTTPath
 
