@@ -24,28 +24,22 @@ Use a domain-specific inductive type when the file models named mathematical
 operations:
 
 ```lean
-inductive FooStep : FooObject → FooObject → Type
-  | normalize (x : FooObject) : FooStep x x
-  | compose (x : FooObject) (n : Nat) : FooStep x x
+inductive WordStep : List Int → List Int → Type
+  | cancel (u v : List Int) (x : Int) : WordStep (u ++ [x, -x] ++ v) (u ++ v)
 ```
 
-Then expose path-level certificates:
+Then prove what each move preserves, as a path between computed values:
 
 ```lean
-structure FooRewriteCertificate (x : FooObject) where
-  before : Nat
-  after : Nat
-  trace : Path before after
-  stable : RwEq (Path.trans trace (Path.refl after)) trace
+noncomputable def WordStep.sum_preserved {u v : List Int} :
+    WordStep u v → Path u.sum v.sum
+  | .cancel u v x => Path.ofEq (by simp; omega)
 ```
 
 ## Guidelines
 
 - Use domain steps to name mathematical moves, not to hide missing proofs.
 - Include at least one concrete value-level `Path`, not only `Path X.carrier X.carrier`.
-- Prefer `rweq_of_step (Path.Step.trans_refl_right _)` or the path tactics for
-  unit cleanup after a substantive domain trace; if `Path.Step` is not in scope,
-  state explicitly that the core rewrite step is intended.
 - If a file also imports `ComputationalPaths.Path.Rewrite.Step`, avoid unqualified
   `Step` in ambiguous contexts.
 - Keep certificates small and composable; downstream modules can combine them
@@ -55,5 +49,6 @@ structure FooRewriteCertificate (x : FooObject) where
 
 - Does the domain step encode a real operation from the module narrative?
 - Does the certificate carry concrete data (`Nat`, `Int`, lists, words, counts)?
-- Is there at least one nontrivial `Path.trans` or `RwEq` witness?
+- Would the certificate fail for wrong data? An `RwEq` between two paths never
+  does (see the `rweq-proofs` skill).
 - Does the module still build independently with `lake build <module>`?

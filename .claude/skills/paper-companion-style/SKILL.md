@@ -23,13 +23,14 @@ Each substantial module should have:
 Prefer statements that expose computational content:
 
 ```lean
-structure PresentationCertificate where
-  generators : Nat
-  relations : Nat
-  generator_count : Path generators expectedGenerators
-  relation_count : Path relations expectedRelations
-  coherence : RwEq (Path.trans generator_count (Path.refl expectedGenerators)) generator_count
+structure PresentationCertificate (generators relators : List String) where
+  deficiency : Int
+  deficiency_eq : Path deficiency ((generators.length : Int) - relators.length)
 ```
+
+Describe `π₁` results as `ERRATA.md` does: the `ℤ` and `ℤ × ℤ` results are about
+synthetic loop-expression quotients, and the genuine `PathRwQuot` loop quotient
+of every type is contractible.
 
 Avoid book-companion anti-patterns:
 

@@ -30,17 +30,18 @@ without destabilizing broad areas of the library.
 
 ## Certificate Pattern
 
-Prefer records that carry concrete domain data plus path coherence:
+Prefer records whose fields could be false for wrong data:
 
 ```lean
-structure FooCertificate where
-  domainData : Nat
-  computedData : Nat
-  computed_matches : Path computedData domainData
-  derived_witness : Path computedData 0
-  coherence :
-    RwEq (Path.trans derived_witness (Path.refl 0)) derived_witness
+structure PresentationCertificate (generators relators : List String) where
+  deficiency : Int
+  deficiency_eq : Path deficiency ((generators.length : Int) - relators.length)
 ```
+
+Don't count an `RwEq` field between two paths as evidence. Any two paths with the
+same endpoints are `RwEq` (see the `rweq-proofs` skill), so such a field can
+always be filled in. The invariant in `AGENTS.md` still asks for one `RwEq` or
+multi-step `Path.trans` per file; satisfy it with a derivation the module uses.
 
 Use real domain quantities where possible:
 
@@ -54,7 +55,8 @@ Use real domain quantities where possible:
 ## What to Avoid
 
 - Do not simply replace `True` with another always-true proposition.
-- Do not add certificate fields that are only `Path x x`.
+- Do not add certificate fields that are only `Path x x`, or an `RwEq` that only
+  removes a `Path.refl`.
 - Do not make broad rewrites across many generated files in one PR.
 - Do not touch files owned by another active session.
 
