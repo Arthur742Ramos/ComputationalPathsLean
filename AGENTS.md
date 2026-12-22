@@ -23,13 +23,33 @@ proof-irrelevant `Eq`.
    false for wrong data, such as a `Path` between separately computed values or a
    theorem about a domain relation. An `RwEq` between two paths with the same
    endpoints does not count, because one always exists (see Core Concepts).
-   Neither does the number of steps in a trace.
+   Neither does the number of steps in a trace. Only the core files listed under
+   "Exempt from invariant 5" are excused.
 6. **No weakened statements**: if a proof breaks and the statement can't be
    proved as it stands, leave it and report which one and why
 
 `python3 scripts/check_invariants.py` enforces 1 and 2 for `ComputationalPaths/`.
 The eight `sorry`s in `Challenge.lean` are deliberate: it states the Palomar
 theorems that `Solution.lean` proves.
+
+### Exempt from invariant 5
+
+In these core files `RwEq` itself, or the derivations between `RwEq`s, is the
+subject, for paths in an arbitrary type. The exemption covers these paths only.
+A file about any other topic can't claim it, even if it is in the same folder or
+all its results are `RwEq`s. All other invariants still apply.
+
+- `ComputationalPaths/Path/Rewrite/MinimalAxioms.lean`
+- `ComputationalPaths/Path/Rewrite/PathTactic.lean`
+- `ComputationalPaths/Path/OmegaGroupoid/ContractibilityIrrelevance.lean`
+- `ComputationalPaths/Path/OmegaGroupoid/Derived.lean`
+- `ComputationalPaths/Path/OmegaGroupoid/EckmannHiltonProof.lean`
+- `ComputationalPaths/Path/OmegaGroupoid/GroupoidProofs.lean`
+- `ComputationalPaths/Path/OmegaGroupoid/OmegaWeakGroupoid.lean`
+- `ComputationalPaths/Path/OmegaGroupoid/PentagonProof.lean`
+- `ComputationalPaths/Path/OmegaGroupoid/StepToCanonical.lean`
+- `ComputationalPaths/Path/OmegaGroupoid/TwoCategoryStructure.lean`
+- `ComputationalPaths/Path/OmegaGroupoid/WeakGroupoidPaths.lean`
 
 ## Scaffold Hardening Policy
 
