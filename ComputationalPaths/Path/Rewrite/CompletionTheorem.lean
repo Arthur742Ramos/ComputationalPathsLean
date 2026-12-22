@@ -4,14 +4,22 @@ import ComputationalPaths.Path.Rewrite.ConfluenceDeep
 import ComputationalPaths.Path.Rewrite.CriticalPairs
 import ComputationalPaths.Path.Rewrite.KnuthBendix
 import ComputationalPaths.Path.Rewrite.SquierDeep
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+import Batteries.Tactic.Alias
 namespace ComputationalPaths.Path.Rewriting
 
 open ComputationalPaths.Confluence
-open ComputationalPaths.Rewriting (Step78Rel orient_all_78_terminating)
+open ComputationalPaths.Rewriting (StepShapeRel stepShapeRel_wellFounded)
 
 universe u
 
-/-- A complete Step-rewriting package for fixed endpoints. -/
+/-- A complete Step-rewriting package for fixed endpoints.
+
+The `termination` field cannot be satisfied when a path from `a` to `b` exists,
+because every raw path has a `Step` to itself; see
+`CompleteStepSystem.false_of_path`.  The complete system that does exist is the
+completed groupoid fragment on abstract expressions, in
+`GroupoidConfluence.lean`. -/
 structure CompleteStepSystem {A : Type u} (a b : A) where
   NF : Type u
   nf : Path a b → NF
@@ -22,6 +30,11 @@ structure CompleteStepSystem {A : Type u} (a b : A) where
   complete : ∀ {p q : Path a b}, nf p = nf q → RwEq p q
 
 attribute [instance] CompleteStepSystem.nf_decEq
+
+/-- There is no complete Step system between two points joined by a path. -/
+theorem CompleteStepSystem.false_of_path {A : Type u} {a b : A}
+    (S : CompleteStepSystem (A := A) a b) (p : Path a b) : False :=
+  QuotientPathInduction.step_not_wellFounded p S.termination
 
 /-- Normal-form representative of an `RwEq` class. -/
 abbrev RwEqClass {A : Type u} {a b : A}
@@ -104,40 +117,20 @@ theorem CompleteStepSystem.fork_commutes {A : Type u} {a b : A}
     rweq_trans (rweq_symm hLeft) hRight
   exact S.sound hFork
 
-/-- Finite critical-pair condition in the Squier package. -/
+/-- The catalogued critical-pair schemas form a finite list. -/
 noncomputable def HasFiniteCriticalPairs : Prop :=
   ∃ criticals : List CriticalPairCase, ∀ c : CriticalPairCase, c ∈ criticals
-
-/-- Finite derivation type condition via `SquierDeep`. -/
-abbrev HasFiniteDerivationType : Prop :=
-  True
 
 theorem hasFiniteCriticalPairs : HasFiniteCriticalPairs :=
   ⟨allCriticalPairs, allCriticalPairs_complete⟩
 
-theorem hasFiniteDerivationType : HasFiniteDerivationType :=
-  trivial
+/-- Knuth-Bendix bridge: the rule-shape instances form a well-founded relation.
+This is not termination of the 77 rules; see `StepShapeRel`. -/
+theorem knuthBendix_stepShapeRel_wellFounded : WellFounded StepShapeRel :=
+  stepShapeRel_wellFounded
 
-theorem finiteCriticalPairs_of_fdt :
-    HasFiniteDerivationType → HasFiniteCriticalPairs := by
-  intro _
-  exact hasFiniteCriticalPairs
-
-theorem fdt_of_finiteCriticalPairs :
-    HasFiniteCriticalPairs → HasFiniteDerivationType := by
-  intro _
-  exact hasFiniteDerivationType
-
-/-- Squier connection for the complete computational-path TRS. -/
-theorem squier_fdt_iff_finiteCriticalPairs :
-    HasFiniteDerivationType ↔ HasFiniteCriticalPairs := by
-  constructor
-  · exact finiteCriticalPairs_of_fdt
-  · exact fdt_of_finiteCriticalPairs
-
-/-- Knuth-Bendix bridge: orientation of the 78 rules is well-founded. -/
-theorem knuthBendix_termination78 : WellFounded Step78Rel :=
-  orient_all_78_terminating
+@[deprecated knuthBendix_stepShapeRel_wellFounded (since := "2026-12-22")]
+alias knuthBendix_termination78 := knuthBendix_stepShapeRel_wellFounded
 
 /-- Completion payload from critical-pair analysis. -/
 theorem completion_critical_pairs_joinable :

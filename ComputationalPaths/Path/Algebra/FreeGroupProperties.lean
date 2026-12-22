@@ -7,8 +7,9 @@ This module records baseline free-group properties needed by later developments:
 - `freeGroupOne_is_cyclic`: Nielsen-Schreier base case (F₁ is cyclic).
 - `torsionFree_one`: F₁ has no nontrivial torsion.
 - `freeGroup_rank_formula_one`: rank formula base case for F₁.
-- `figureEightPiOneEquivIntWords`: conditional connection from the
-  figure-eight presentation to free ℤ-words.
+- `figureEightPiOneEquivFreeGroup'`: alias of a vacuous figure-eight
+  equivalence.  The theorem with content is
+  `CompPath.PresentedSeifertVanKampen.figureEightPresentedPiOneEquiv`.
 
 The proofs reuse the explicit word normalization in `BouquetN` and the
 synthetic winding-quotient equivalence from `CircleStep`.  That equivalence is
@@ -200,7 +201,8 @@ noncomputable def torsionFree_one : TorsionFree 1 := by
 
 /-! ## Figure-eight and bouquet connections -/
 
-/-- Alias for the figure-eight free group computation. -/
+/-- Alias of `FigureEight.figureEightPiOneEquivFreeGroup`.  **Vacuous**:
+`HasWedgeSVKDecodeBijective` has no instances. -/
 noncomputable def figureEightPiOneEquivFreeGroup'
     [HasWedgeSVKDecodeBijective Circle Circle circleBase circleBase] :
     PathSimpleEquiv FigureEight.FigureEightPiOne FigureEightFreeGroup :=
@@ -213,7 +215,7 @@ We establish:
 1. Rank bookkeeping for free groups (base cases and the rank-1 formula).
 2. Nielsen-Schreier base case: F₁ is cyclic via `bouquetWord_one_equiv_single`.
 3. Torsion-freeness for F₁ using the F₁ ≃ ℤ equivalence.
-4. The figure-eight free group identified with free ℤ-words.
+4. A vacuous alias for the figure-eight equivalence.
 -/
 
 end Algebra

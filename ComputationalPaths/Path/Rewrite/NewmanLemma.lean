@@ -2,32 +2,33 @@
 # Newman's Lemma and Confluence Analysis for GroupoidTRS
 
 This module provides:
-1. An abstract **Newman's Lemma** in Lean 4: termination + local confluence → full confluence
-2. Analysis of why the 8-rule GroupoidTRS system requires `Step.canon` for confluence
-3. Full confluence of `GroupoidTRS.Expr.Step` (the complete system with canon)
+1. An abstract **Newman's Lemma**: termination + local confluence → confluence.
+2. A proof that the 8-rule groupoid system `GroupoidTRS.Expr.Step` is **not**
+   locally confluent, and so not confluent.
 
-## Why Newman's Lemma Alone Does Not Suffice for the 8-Rule System
+## The critical pair that does not join
 
-The 8 base groupoid rewrite rules (without `Step.canon`) are not locally confluent.
-The critical pair `trans_symm` vs `trans_assoc` on the term
+`trans_symm` and `trans_assoc` overlap on
 
     trans(trans(p, q), symm(trans(p, q)))
 
-produces two results:
-- Via `trans_symm`: `refl`
-- Via `trans_assoc`: `trans(p, trans(q, symm(trans(p, q))))`
+- Via `trans_symm`: `refl`.
+- Via `trans_assoc`: `trans(p, trans(q, symm(trans(p, q))))`.
 
-The second term normalizes (under the 8 rules + congruence) to
+For atoms `p`, `q` the second term has one further reduct,
 
-    trans(p, trans(q, trans(symm(q), symm(p))))
+    trans(p, trans(q, trans(symm(q), symm(p)))),
 
-which is irreducible but not equal to `refl` (for non-trivial `p`, `q`).
-The system lacks a rule to "reassociate left" so that `q . symm(q)` could
-be reduced as a root redex.
+which is irreducible.  Neither is `refl`, so the pair does not join
+(`critical_pair_not_joinable`).
 
-The confluence proof in this project uses `Step.canon` (Rule 77 in Step.lean),
-which maps every path to `stepChain p.toEq`, a canonical normal form.
-This makes confluence immediate without Newman's Lemma.
+## How the system is completed
+
+Two cancellation rules close such pairs: `trans_cancel_left` and
+`trans_cancel_right`, Rules 76 and 77 of `Step`.  `GroupoidConfluence.lean`
+proves that the completed system on `Expr` terminates and is confluent, by
+interpreting expressions in the free group.  That proof does not use Newman's
+Lemma.  Confluence of all 77 rules of `Step` is not proved.
 
 ## References
 
@@ -116,7 +117,7 @@ theorem newman_lemma {α : Type _} {R : α → α → Prop}
 /-! ## Non-Local-Confluence of the 8-Rule System
 
 We exhibit the critical pair that prevents local confluence of the
-8 base rules (without `Step.canon`). -/
+8 base rules, and prove that it does not join. -/
 
 /-- The term witnessing the critical pair between trans_symm and trans_assoc. -/
 noncomputable def critical_pair_witness : Expr :=
@@ -137,14 +138,65 @@ theorem critical_pair_right_ne_refl :
     Expr.trans (.atom 0) (.trans (.atom 1) (.symm (.trans (.atom 0) (.atom 1)))) ≠ .refl := by
   intro h; cases h
 
-/-! ## Confluence of the Full Step Relation
+/-- `refl` has no reducts other than itself. -/
+theorem rtc_refl_eq {e : Expr} (h : RTC StepProp .refl e) : e = .refl := by
+  rcases h.cases_head with h | ⟨_, ⟨s⟩, _⟩
+  · exact h.symm
+  · cases s
 
-The full `Step` relation (including `Step.canon`) maps every term to
-`stepChain p.toEq`, a canonical normal form. Since `toEq` is
-proof-irrelevant, this gives unique normal forms and hence confluence.
+/-- The right side of the critical pair reduces only to itself and to one other
+term, neither of which is `refl`. -/
+theorem critical_pair_right_reducts {e e' : Expr} (h : RTC StepProp e e')
+    (he : e = .trans (.atom 0) (.trans (.atom 1) (.symm (.trans (.atom 0) (.atom 1)))) ∨
+      e = .trans (.atom 0) (.trans (.atom 1) (.trans (.symm (.atom 1)) (.symm (.atom 0))))) :
+    e' = .trans (.atom 0) (.trans (.atom 1) (.symm (.trans (.atom 0) (.atom 1)))) ∨
+      e' = .trans (.atom 0) (.trans (.atom 1) (.trans (.symm (.atom 1)) (.symm (.atom 0)))) := by
+  induction h with
+  | refl => exact he
+  | head s _ ih =>
+      apply ih
+      obtain ⟨s⟩ := s
+      rcases he with rfl | rfl
+      · cases s with
+        | trans_congr_left _ s => cases s
+        | trans_congr_right _ s =>
+            cases s with
+            | trans_congr_left _ s => cases s
+            | trans_congr_right _ s =>
+                cases s with
+                | symm_trans_congr => exact .inr rfl
+                | symm_congr s =>
+                    cases s with
+                    | trans_congr_left _ s => cases s
+                    | trans_congr_right _ s => cases s
+      · cases s with
+        | trans_congr_left _ s => cases s
+        | trans_congr_right _ s =>
+            cases s with
+            | trans_congr_left _ s => cases s
+            | trans_congr_right _ s =>
+                cases s with
+                | trans_congr_left _ s =>
+                    cases s with
+                    | symm_congr s => cases s
+                | trans_congr_right _ s =>
+                    cases s with
+                    | symm_congr s => cases s
 
-The proof is in `ConfluenceProof.lean`. Newman's Lemma, while a correct
-abstract result, is not the mechanism used because the base 8-rule
-subsystem is not locally confluent on its own. -/
+/-- The two sides of the critical pair have no common reduct. -/
+theorem critical_pair_not_joinable :
+    ¬ ∃ d, RTC StepProp .refl d ∧
+      RTC StepProp
+        (.trans (.atom 0) (.trans (.atom 1) (.symm (.trans (.atom 0) (.atom 1))))) d := by
+  rintro ⟨d, h₁, h₂⟩
+  obtain rfl := rtc_refl_eq h₁
+  rcases critical_pair_right_reducts h₂ (.inl rfl) with h | h <;> cases h
+
+/-- **The 8-rule groupoid system is not locally confluent.** -/
+theorem step_not_locally_confluent :
+    ¬ ∀ a b c : Expr, StepProp a b → StepProp a c →
+      ∃ d, RTC StepProp b d ∧ RTC StepProp c d := fun h =>
+  critical_pair_not_joinable
+    (h _ _ _ ⟨critical_pair_left⟩ ⟨critical_pair_right⟩)
 
 end ComputationalPaths.Path.Rewrite.GroupoidTRS

@@ -35,7 +35,8 @@ The key idea is to interpret `Expr` (the abstract syntax of paths) into the
 rules (`trans_cancel_left`, `trans_cancel_right`) that handle the critical
 pairs between `trans_assoc` and `trans_symm`/`symm_trans`. These are the
 rules that close the system — without them, the 8-rule system is not
-locally confluent (see `NewmanLemma.lean` for the critical pair witness).
+locally confluent (`GroupoidTRS.step_not_locally_confluent` in
+`NewmanLemma.lean`).
 
 ## References
 

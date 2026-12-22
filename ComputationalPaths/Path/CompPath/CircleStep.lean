@@ -5,6 +5,10 @@ This module packages the winding-number encode/decode data from
 `CompPath/CircleCompPath.lean` into a `SimpleEquiv` between the synthetic
 loop-expression quotient and `ℤ`.  It does not identify that quotient with the
 genuine `PathRwQuot` loop fiber of the current one-constructor carrier.
+
+The quotient here identifies loops with equal winding number by definition.  For
+a computation from generators and the groupoid laws, use
+`CirclePresented.OneGenerator.piOneEquivInt` in `CirclePresented.lean`.
 -/
 
 import ComputationalPaths.Path.CompPath.CircleCompPath
@@ -55,8 +59,9 @@ noncomputable def circleDecode_circlePiOneEncode' [HasCirclePiOneEncode] (x : ci
 /-! ## Synthetic quotient equivalence -/
 
 /-- The legacy equivalence name packages only the synthetic expression
-quotient.  No map to or from the genuine `PathRwQuot` is constructed here. -/
-
+quotient, whose relation is "same winding number".  No map to or from the
+genuine `PathRwQuot` is constructed here.  The version whose relation comes from
+the groupoid laws is `CompPath.CirclePresented.OneGenerator.piOneEquivInt`. -/
 noncomputable def circlePiOneEquivInt :
     SimpleEquiv circlePiOne Int :=
   circleCompPathPiOneEquivInt

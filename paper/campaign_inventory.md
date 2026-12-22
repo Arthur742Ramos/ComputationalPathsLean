@@ -31,7 +31,7 @@ Files modified (no new files in this wave — fixes to existing files).
 ### Wave 5 (Homotopy basis, transport analysis, Garside, related work)
 | File | Lines | Key Theorems |
 |------|-------|-------------|
-| `Path/Polygraph/HomotopyBasis.lean` | ~295 | `homotopyBasis_complete`, `acyclic_above_3`, `coherentPresentation3d` |
+| `Path/Polygraph/HomotopyBasis.lean` | ~295 | `homotopyBasis_complete`, `completed_groupoid_trs_convergent`, `coherentPresentation3d` |
 | `Path/Rewrite/TransportConfluence.lean` | ~265 | `transport_groupoid_disjoint`, `all_transport_cps_joinable` |
 | `Path/Polygraph/GarsideTheory.lean` | ~200 | `no_universal_divisor_witness`, `posRwEq_iff_toRW` |
 

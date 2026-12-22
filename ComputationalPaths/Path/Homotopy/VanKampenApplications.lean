@@ -2,6 +2,7 @@ import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Homotopy.SeifertVanKampen
 import ComputationalPaths.Path.CompPath.FigureEightStep
+import ComputationalPaths.Path.CompPath.PresentedSeifertVanKampen
 import ComputationalPaths.Path.CompPath.KleinBottleStep
 import ComputationalPaths.Path.CompPath.ProjectivePlaneStep
 /-!
@@ -10,7 +11,8 @@ import ComputationalPaths.Path.CompPath.ProjectivePlaneStep
 This module packages three standard fundamental-group computations with explicit
 path decompositions and `RwEq` identifications:
 
-1. `π₁(S¹ ∨ S¹) = F₂` via the wedge-case van Kampen equivalence.
+1. `π₁(S¹ ∨ S¹) = F₂`: `figureEightPiOneEquivF2_presented`, for presented loops.
+   The older `figureEightPiOneEquivF2_vanKampen` is vacuous.
 2. `π₁(Klein bottle)` via the relator decomposition `a b a⁻¹ b`.
 3. `π₁(RP²)` via the order-two decomposition of the generator.
 -/
@@ -28,7 +30,16 @@ open ComputationalPaths.Path.CompPath
 abbrev FigureEightF2 : Type :=
   ComputationalPaths.Path.FigureEightFreeGroup
 
-/-- van Kampen equivalence for the wedge of two circles. -/
+/-- **`π₁(S¹ ∨ S¹) = F₂`** for the presented figure-eight: its group is the free
+product of two copies of `ℤ`, by the presented van Kampen theorem. -/
+noncomputable def figureEightPiOneEquivF2_presented :
+    SimpleEquiv PresentedSeifertVanKampen.FigureEightPiOne
+      PresentedSeifertVanKampen.FigureEightTarget :=
+  PresentedSeifertVanKampen.figureEightPresentedPiOneEquiv
+
+/-- **Vacuous.**  The wedge equivalence for the genuine quotient assumes
+`HasWedgeSVKDecodeBijective`, which has no instances.  Use
+`figureEightPiOneEquivF2_presented`. -/
 noncomputable def figureEightPiOneEquivF2_vanKampen
     [HasWedgeSVKDecodeBijective Circle Circle circleBase circleBase] :
     SimpleEquiv FigureEight.FigureEightPiOne FigureEightF2 :=

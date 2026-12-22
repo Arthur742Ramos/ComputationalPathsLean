@@ -39,7 +39,7 @@ packages the imported core connector rather than replacing it.
   explicit Step chains.
 - `constructivePolygraphOmegaGroupoid`: the primary fully constructive result,
   packaging the proof-relevant explicit-syntax/polygraph 3-cells together with
-  acyclicity above dimension 3.
+  convergence of the completed groupoid rewriting system.
 - `OmegaGroupoidWithProofRelevantShadow`: honest frontier bundle combining the
   legacy raw-`Path` witness with the constructive explicit-syntax theorem.
 - `omega_groupoid_explicit_is_weak_omega`: the Path-level compatibility theorem
@@ -67,6 +67,7 @@ import ComputationalPaths.Path.OmegaGroupoid.GroupoidProofs
 import ComputationalPaths.Path.OmegaGroupoid.Normalizer
 import ComputationalPaths.Path.Rewrite.ConfluenceDeep
 import ComputationalPaths.Path.Polygraph.HomotopyBasis
+import Batteries.Tactic.Alias
 namespace ComputationalPaths.Path.OmegaGroupoid.TruncationProof
 
 open ComputationalPaths
@@ -744,12 +745,12 @@ theorem explicitPolygraph_num3cells :
     This package never routes through raw `Path`, so it avoids the residual
     proof-irrelevance boundary in `OmegaGroupoid.strict_transport₃`.  Instead it
     records exactly the proof-relevant data already established on the polygraph
-    side: explicit Type-valued 3-cell generators plus acyclicity above
-    dimension 3. -/
+    side: explicit Type-valued 3-cell generators plus convergence of the
+    completed groupoid rewriting system. -/
 structure ConstructivePolygraphOmegaGroupoid where
   presentation3d :
     ComputationalPaths.Path.Polygraph.HomotopyBasis.ProofRelevantCoherentPresentation3D
-  acyclicAbove3 :
+  convergent :
     (∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d) ∧
     WellFounded (fun q p : Expr => CStepProp p q) ∧
     (∀ a b c : Expr, CStepProp a b → CStepProp a c → ∃ d, CRTC b d ∧ CRTC c d)
@@ -760,7 +761,7 @@ structure ConstructivePolygraphOmegaGroupoid where
 noncomputable def constructivePolygraphOmegaGroupoid :
     ConstructivePolygraphOmegaGroupoid where
   presentation3d := explicitPolygraphCoherentPresentation
-  acyclicAbove3 := acyclic_above_3
+  convergent := completed_groupoid_trs_convergent
 
 /-- The constructive polygraph theorem retains the ten 2-cell families. -/
 theorem constructivePolygraph_num2cells :
@@ -789,13 +790,16 @@ theorem constructivePolygraph_generator_semantics (fam : GeneratorFamily) :
     GeneratorSemanticType fam :=
   constructivePolygraphOmegaGroupoid.presentation3d.generatorSemantics fam
 
-/-- The constructive polygraph theorem is acyclic above dimension 3, so no
-    generating 4-cells are required on the explicit syntax side. -/
-theorem constructivePolygraph_acyclic_above_3 :
+/-- The completed groupoid rewriting system is convergent: confluent, terminating
+    and locally confluent.  This says nothing about generating 4-cells. -/
+theorem constructivePolygraph_convergent :
     (∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d) ∧
     WellFounded (fun q p : Expr => CStepProp p q) ∧
     (∀ a b c : Expr, CStepProp a b → CStepProp a c → ∃ d, CRTC b d ∧ CRTC c d) :=
-  constructivePolygraphOmegaGroupoid.acyclicAbove3
+  constructivePolygraphOmegaGroupoid.convergent
+
+@[deprecated constructivePolygraph_convergent (since := "2026-12-22")]
+alias constructivePolygraph_acyclic_above_3 := constructivePolygraph_convergent
 
 /-- Current honest frontier package: the legacy Path-level explicit ω-groupoid
     together with the fully constructive proof-relevant explicit-syntax theorem. -/
@@ -815,12 +819,15 @@ noncomputable def mkOmegaGroupoidWithProofRelevantShadow (A : Type u) :
 theorem omega_shadow_num3cells (A : Type u) :
     (mkOmegaGroupoidWithProofRelevantShadow A).constructiveShadow.presentation3d.num3cells = 9 := rfl
 
-/-- The bundled constructive shadow is still acyclic above dimension 3. -/
-theorem omega_shadow_acyclic_above_3 (A : Type u) :
+/-- The bundled constructive shadow is still convergent. -/
+theorem omega_shadow_convergent (A : Type u) :
     (∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d) ∧
     WellFounded (fun q p : Expr => CStepProp p q) ∧
     (∀ a b c : Expr, CStepProp a b → CStepProp a c → ∃ d, CRTC b d ∧ CRTC c d) :=
-  (mkOmegaGroupoidWithProofRelevantShadow A).constructiveShadow.acyclicAbove3
+  (mkOmegaGroupoidWithProofRelevantShadow A).constructiveShadow.convergent
+
+@[deprecated omega_shadow_convergent (since := "2026-12-22")]
+alias omega_shadow_acyclic_above_3 := omega_shadow_convergent
 
 end MainTheorem
 
@@ -948,7 +955,7 @@ end PureConfluenceContractibility
    (`constructivePolygraphOmegaGroupoid`):
    - Proof-relevant `Generator3CellT` witnesses for all 9 critical-pair families
    - Semantic soundness and critical-pair resolution data for each family
-   - Acyclicity above dimension 3, so no generating 4-cells are needed
+   - Convergence of the completed groupoid rewriting system
 
 6. **Raw-`Path` comparison point** (`omega_explicit_uses_same_mechanism`):
    The legacy explicit ω-groupoid still uses the same normalizer-based
@@ -963,8 +970,8 @@ end PureConfluenceContractibility
 | `Step.trans_refl_right`  |   4  | `right_unit₁`, triangle             |
 | `Step.trans_symm`        |   5  | `right_inv₁`                        |
 | `Step.symm_trans`        |   6  | `left_inv₁`                         |
-| `Step.trans_congr_left`  |  75  | whiskering (in `GroupoidProofs`)     |
-| `Step.trans_congr_right` |  76  | whiskering (in `GroupoidProofs`)     |
+| `Step.trans_congr_left`  |  74  | whiskering (in `GroupoidProofs`)     |
+| `Step.trans_congr_right` |  75  | whiskering (in `GroupoidProofs`)     |
 
 | MetaStep₃ constructor   | Where used                              |
 |--------------------------|-----------------------------------------|

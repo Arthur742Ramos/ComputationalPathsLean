@@ -902,6 +902,100 @@ theorem figureEightPresented_nontrivial :
       zeroPreservesGroupOps zeroPreservesGroupOps) h
   exact h'
 
+/-! ### The two generators do not commute
+
+A letter `z` of the left factor acts on `Bool × Bool` by swapping the two
+coordinates when `z` is odd; a letter of the right factor negates the first
+coordinate when it is odd.  Both actions respect addition, so they extend to the
+whole free product, and they do not commute.
+-/
+
+/-- Action of a left letter: swap the coordinates when the letter is odd. -/
+def leftLetterAction (z : Int) (s : Bool × Bool) : Bool × Bool :=
+  if z % 2 = 0 then s else (s.2, s.1)
+
+/-- Action of a right letter: negate the first coordinate when it is odd. -/
+def rightLetterAction (z : Int) (s : Bool × Bool) : Bool × Bool :=
+  if z % 2 = 0 then s else (!s.1, s.2)
+
+theorem leftLetterAction_add (x y : Int) (s : Bool × Bool) :
+    leftLetterAction (x + y) s = leftLetterAction x (leftLetterAction y s) := by
+  rcases (show x % 2 = 0 ∨ x % 2 = 1 by omega) with hx | hx <;>
+    rcases (show y % 2 = 0 ∨ y % 2 = 1 by omega) with hy | hy <;>
+      simp [leftLetterAction, Int.add_emod, hx, hy]
+
+theorem rightLetterAction_add (x y : Int) (s : Bool × Bool) :
+    rightLetterAction (x + y) s = rightLetterAction x (rightLetterAction y s) := by
+  rcases (show x % 2 = 0 ∨ x % 2 = 1 by omega) with hx | hx <;>
+    rcases (show y % 2 = 0 ∨ y % 2 = 1 by omega) with hy | hy <;>
+      simp [rightLetterAction, Int.add_emod, hx, hy]
+
+/-- Action of a word, one letter at a time. -/
+def wordAction : FreeProductWord Int Int → Bool × Bool → Bool × Bool
+  | .nil, s => s
+  | .consLeft x rest, s => leftLetterAction x (wordAction rest s)
+  | .consRight y rest, s => rightLetterAction y (wordAction rest s)
+
+theorem wordAction_concat (w₁ w₂ : FreeProductWord Int Int) (s : Bool × Bool) :
+    wordAction (FreeProductWord.concat w₁ w₂) s =
+      wordAction w₁ (wordAction w₂ s) := by
+  induction w₁ with
+  | nil => rfl
+  | consLeft x rest ih =>
+      exact _root_.congrArg (leftLetterAction x) ih
+  | consRight y rest ih =>
+      exact _root_.congrArg (rightLetterAction y) ih
+
+/-- Free-group word reductions do not change the action. -/
+theorem wordAction_freeGroupStep {w w' : FreeProductWord Int Int}
+    (h : FreeProductWord.FreeGroupStep w w') (s : Bool × Bool) :
+    wordAction w s = wordAction w' s := by
+  induction h with
+  | combineLeft x y rest => exact (leftLetterAction_add x y _).symm
+  | combineRight x y rest => exact (rightLetterAction_add x y _).symm
+  | removeLeftZero _ => rfl
+  | removeRightZero _ => rfl
+  | congrLeft x _ ih => exact _root_.congrArg (leftLetterAction x) ih
+  | congrRight y _ ih => exact _root_.congrArg (rightLetterAction y) ih
+
+/-- The full figure-eight relation does not change the action. -/
+theorem wordAction_full {w w' : FreeProductWord Int Int}
+    (h : FullAmalgEquiv
+      (fun _ : Unit => (0 : Int))
+      (fun _ : Unit => (0 : Int)) w w') (s : Bool × Bool) :
+    wordAction w s = wordAction w' s := by
+  induction h with
+  | refl _ => rfl
+  | amalg h =>
+      cases h <;>
+        simp only [wordAction_concat, FreeProductWord.singleLeft,
+          FreeProductWord.singleRight, wordAction] <;> rfl
+  | freeGroup h => exact wordAction_freeGroupStep h s
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+
+/-- Action of the figure-eight target on `Bool × Bool`. -/
+noncomputable def targetAction (x : FigureEightTarget) : Bool × Bool → Bool × Bool :=
+  Quot.lift wordAction (fun _ _ h => funext (wordAction_full h)) x
+
+/-- The class of the left generating loop. -/
+noncomputable def figureEightLeftLoop : FigureEightPiOne :=
+  leftClass (fun _ : Unit => (0 : Int)) (fun _ : Unit => (0 : Int)) 1
+
+/-- The class of the right generating loop. -/
+noncomputable def figureEightRightLoop : FigureEightPiOne :=
+  rightClass (fun _ : Unit => (0 : Int)) (fun _ : Unit => (0 : Int)) 1
+
+/-- **The presented figure-eight group is not abelian**: its two generating
+loops do not commute. -/
+theorem figureEightPresented_noncommutative :
+    Presented.PiOne.mul figureEightLeftLoop figureEightRightLoop ≠
+      Presented.PiOne.mul figureEightRightLoop figureEightLeftLoop := by
+  intro h
+  have h' := _root_.congrArg figureEightPresentedPiOneEquiv.toFun h
+  have hact := congrFun (_root_.congrArg targetAction h') (false, false)
+  exact absurd hact (by decide)
+
 end PresentedSeifertVanKampen
 end CompPath
 end Path

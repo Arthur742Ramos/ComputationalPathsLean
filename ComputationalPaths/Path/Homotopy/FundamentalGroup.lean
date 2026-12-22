@@ -6,14 +6,23 @@ This module packages the loop-quotient machinery into the traditional
 computational-path setting: loops are computational paths, two loops are
 identified when they are related by rewrite equality, and the resulting
 quotient inherits the strict group structure supplied by `LoopGroup`.
+
+This group is trivial for every type and basepoint (`PiOne.eq_id`), because
+rewrite equality relates all parallel paths.  So it cannot be `ℤ`
+(`PiOne.not_equiv_int`), for the circle or for any other type.  The group laws
+below are true but carry no topological information.  For fundamental groups
+such as `ℤ`, `ℤ × ℤ` and `ℤ * ℤ`, see `PresentedFundamentalGroup.lean` and the
+presented spaces in `CompPath/`.
 -/
 
 import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
 
-universe u
+universe u v
 
 /-- Fundamental group elements at `a : A` are rewrite classes of loops. -/
 abbrev PiOne (A : Type u) (a : A) : Type u :=
@@ -115,6 +124,26 @@ notation "π₁(" A ", " a ")" => PiOne A a
 @[simp] noncomputable def PiOne.ofLoop_refl_path {A : Type u} {a : A} :
     Path (PiOne.ofLoop (Path.refl a)) PiOne.id :=
   Path.stepChain (LoopQuot.ofLoop_refl (A := A) (a := a))
+
+/-! ## The group is trivial -/
+
+/-- **Every element of `π₁(A, a)` is the identity.** -/
+theorem PiOne.eq_id {A : Type u} {a : A} (x : π₁(A, a)) : x = PiOne.id := by
+  induction x using Quot.inductionOn with
+  | _ p => exact Quot.sound (QuotientPathInduction.rweq_total p (Path.refl a))
+
+/-- No map from `π₁(A, a)` reaches two different values. -/
+theorem PiOne.map_eq {A : Type u} {a : A} {B : Type v} (f : π₁(A, a) → B)
+    (x y : π₁(A, a)) : f x = f y := by
+  rw [PiOne.eq_id x, PiOne.eq_id y]
+
+/-- **`π₁(A, a)` is not equivalent to `ℤ`**, for any type and basepoint.  This
+includes the Lean type `Circle`. -/
+theorem PiOne.not_equiv_int {A : Type u} {a : A}
+    (e : SimpleEquiv (π₁(A, a)) Int) : False := by
+  have h := PiOne.map_eq e.toFun (e.invFun 0) (e.invFun 1)
+  rw [e.right_inv, e.right_inv] at h
+  exact absurd h (by decide)
 
 /-- Iterate a fundamental-group element `n` times (natural powers). -/
 @[simp] noncomputable def PiOne.pow {A : Type u} {a : A} :

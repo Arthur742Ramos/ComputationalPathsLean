@@ -8,6 +8,10 @@ contractible.  Separately, the legacy `torusPiOne` API is the product of two
 synthetic circle winding quotients; its `ℤ × ℤ` computation is packaged in
 `TorusStep.lean`.
 
+**Start with `TorusPresented.lean`** for the fundamental group of the torus.
+There the torus has two generators and the relator `a ⬝ b ~ b ⬝ a`, and
+`TorusPresented.piOneEquivIntProd` computes the group from those.
+
 ## Key Results
 
 | Definition/Theorem | Description |

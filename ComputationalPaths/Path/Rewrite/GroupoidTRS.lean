@@ -17,6 +17,10 @@ Lexicographic pair `(weight, leftWeight)`:
 
 Key lemma: `step_weight_eq_imp_size_eq` — if a step preserves weight, it
 also preserves size, ensuring leftWeight decreases through congruences.
+
+The coefficient `2` for `symm` is needed.  A weight that charges the same cost
+`c` for every node, such as the one printed in the companion book with `c = 4`,
+rises by `c` at Rule 7 (`uniformWeight_symm_trans`).
 -/
 
 namespace ComputationalPaths.Path.Rewrite.GroupoidTRS
@@ -69,6 +73,31 @@ inductive Step : Expr → Expr → Type where
   | symm_congr {p q} : Step p q → Step (.symm p) (.symm q)
   | trans_congr_left {p q} (r) : Step p q → Step (.trans p r) (.trans q r)
   | trans_congr_right (p) {q r} : Step q r → Step (.trans p q) (.trans p r)
+
+/-! ## Why the weight is not uniform -/
+
+/-- The weight that charges `c` for every node.  The companion book prints this
+measure with `c = 4`. -/
+def uniformWeight (c : Nat) : Expr → Nat
+  | atom _ => c
+  | refl => c
+  | symm e => e.uniformWeight c + c
+  | trans e₁ e₂ => e₁.uniformWeight c + e₂.uniformWeight c + c
+
+/-- Rule 7, `symm (trans p q) → trans (symm q) (symm p)`, raises a uniform weight
+by the cost `c` of one node. -/
+theorem uniformWeight_symm_trans (c : Nat) (p q : Expr) :
+    uniformWeight c (.trans (.symm q) (.symm p)) =
+      uniformWeight c (.symm (.trans p q)) + c := by
+  simp only [uniformWeight]
+  omega
+
+/-- No uniform weight decreases along every step. -/
+theorem uniformWeight_not_decreasing (c : Nat) :
+    ¬ ∀ p q : Expr, Step p q → uniformWeight c q < uniformWeight c p := fun h => by
+  have h₁ := h _ _ (Step.symm_trans_congr (.atom 0) (.atom 1))
+  rw [uniformWeight_symm_trans] at h₁
+  omega
 
 /-! ## Weight-preservation implies size-preservation -/
 

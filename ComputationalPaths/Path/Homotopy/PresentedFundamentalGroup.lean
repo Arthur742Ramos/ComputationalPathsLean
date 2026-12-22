@@ -17,6 +17,7 @@ quotient.
 -/
 
 import ComputationalPaths.Path.Algebra.FreeGroupoid
+import Mathlib.Algebra.Group.Commute.Basic
 
 namespace ComputationalPaths
 namespace Path
@@ -295,6 +296,19 @@ noncomputable def ofEdge (e : G.Edge a a) : PiOne P a :=
 @[simp] theorem inv_mul_order (x y : PiOne P a) :
     inv (mul x y) = mul (inv y) (inv x) :=
   PathClass.inv_comp_order x y
+
+/-- The presented fundamental group as a Mathlib `Group`.  It is a definition,
+not an instance: `PiOne` unfolds to a hom-set, where a global instance would be
+found for unrelated types. -/
+@[reducible] noncomputable def group (P : Presentation G) (a : G.Point) :
+    Group (PiOne P a) where
+  mul := mul
+  one := id
+  inv := inv
+  mul_assoc := mul_assoc
+  one_mul := id_mul
+  mul_one := mul_id
+  inv_mul_cancel := inv_mul
 
 /-- Path-valued associativity certificate for the presented fundamental group. -/
 noncomputable def mul_assoc_path (x y z : PiOne P a) :

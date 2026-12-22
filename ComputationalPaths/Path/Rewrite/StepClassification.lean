@@ -1,30 +1,29 @@
 /-
-# Complete Classification of Step Constructors for Canon-Free Confluence
+# Complete Classification of Step Constructors
 
 This module catalogs every constructor of `Step` (the single-step rewrite
 relation on computational paths) and classifies it along multiple axes:
 
   1. **Category**: simplification / reorientation / congruence / distribution /
-     type-specific / canonicalization
+     type-specific
   2. **Type-former group**: groupoid, Prod, Σ, Sum, Π, transport, context,
      dep-context, bi-context, map, structural
   3. **LHS head constructor**: which `Path` constructor appears at the root of
      the LHS pattern
   4. **Critical-pair potential**: which other rules can overlap the same LHS
 
-The ultimate goal is to prove confluence WITHOUT `Step.canon`.  Canon uses
-UIP/proof irrelevance to collapse all paths to `stepChain p.toEq`, which
-defeats the purpose of computational paths — we want the rewrite structure
-itself, not just the propositional witness.
+`Step` has 77 constructors, and the catalog `allRules` has one entry for each.
+The build compares the two lists of names, so they cannot drift apart.
+
+## What is proved and what is not
+
+The confluence discussion below is an informal analysis.  Confluence and
+termination are proved only for the **completed groupoid fragment** on abstract
+expressions, in `GroupoidConfluence.lean` (rules 1–8 and 73–77).  Neither is
+proved for all 77 rules.  Earlier versions of the system had a
+canonicalization rule, `canon`; it is not a constructor of `Step`.
 
 ## Strategy Overview
-
-### Why Canon-Free Confluence Is Hard
-
-With `canon`, confluence is trivial: every path `p` has `Step p (stepChain p.toEq)`,
-and `stepChain` is unique (by proof irrelevance), so any two reducts share a
-common canonical form.  Without `canon`, we must show that all critical pairs
-(where two rules overlap on the same redex) are joinable.
 
 ### Modular Confluence Strategy
 
@@ -61,10 +60,10 @@ patterns involve different head constructors and type formers.  Specifically:
 
 10. **Map rules** (69–72): LHS heads involve `Path.mapLeft/Right`.
 
-11. **Structural congruence** (73, 75, 76): `symm_congr`, `trans_congr_left`,
-    `trans_congr_right` — propagate steps into subterms.
-
-12. **Canon** (77): The rule we want to eliminate.
+11. **Structural rules** (73–77): `symm_congr`, `trans_congr_left`,
+    `trans_congr_right` propagate steps into subterms, and `trans_cancel_left`,
+    `trans_cancel_right` close the critical pairs between `trans_assoc` and the
+    inverse laws.
 
 ### Orthogonality Analysis
 
@@ -132,8 +131,9 @@ congruence can also apply.  These pairs are:
     Pattern `trans(trans(p, symm(p)), q)`:
     Left: `→[trans_assoc] trans(p, trans(symm(p), q))`.
     Right: `→[trans_congr_left] trans(refl, q) →[trans_refl_left] q`.
-    Join from left: `→[trans_congr_right] trans(p, ...) → ...`
-    These are the "groupoid word problem" critical pairs.
+    Join from left: `→[trans_cancel_left] q`. ✓
+    Without rules 76 and 77 this pair does not join; see
+    `NewmanLemma.critical_pair_not_joinable` for a proved instance.
 
   - `symm_trans_congr` vs `symm_symm`:
     Pattern `symm(trans(symm(p), q))`:
@@ -153,7 +153,7 @@ congruence can also apply.  These pairs are:
 
 ### Weight Function for Groupoid Fragment
 
-The groupoid fragment (rules 1–8 + structural congruence 73, 75, 76) has a
+The groupoid fragment (rules 1–8 + structural congruence 73–75) has a
 well-known termination order using the lexicographic pair `(weight, leftWeight)`
 defined in `GroupoidTRS.lean`:
 
@@ -162,39 +162,35 @@ defined in `GroupoidTRS.lean`:
   - Rules 1–7 strictly decrease `weight`.
   - Rule 8 (associativity) preserves `weight` but decreases `leftWeight`.
 
-### Confluence Strategy for the Full System (Without Canon)
+### Confluence Strategy for the Full System
 
-1. **Groupoid fragment**: Proved terminating in `GroupoidTRS.lean`.
-   Local confluence provable by checking finitely many critical pairs.
-   By Newman's lemma ⇒ confluence. ✓
+Only step 1 is proved.  The others are a plan.
+
+1. **Groupoid fragment**: with the two cancellation rules it is terminating and
+   confluent, by `cstep_termination` and `confluence` in
+   `GroupoidConfluence.lean`. ✓
 
 2. **Type-specific rules**: Each group (Prod, Σ, Sum, Π) is orthogonal to
-   the others.  Within each group, rules are non-overlapping β/η pairs.
-   They interact with groupoid rules only through structural congruence,
-   and those interactions are joinable.
+   the others.  They interact with groupoid rules mainly through structural
+   congruence.  Joinability of those pairs is not proved here.
 
 3. **Context/substitution rules**: More complex.  The substitution rules
    (`substLeft`, `substRight`) create associativity-like critical pairs
    with themselves and with the groupoid `trans_assoc`.  Key critical pairs:
    - `context_subst_left_assoc` vs `context_subst_right_assoc`
    - `context_subst_left_beta` vs `trans_assoc`
-   All are handled by the dedicated associativity/cancellation rules (35–48).
+   The associativity/cancellation rules (35–48) are meant to handle these.
 
 4. **Transport rules**: These use `stepChain` on the RHS, making them
    essentially one-way simplifications. They don't create critical pairs
    with groupoid rules because their LHS involves `stepChain(...)` which
    is not `symm`, `trans`, etc.
 
-### Conclusion
+### Status
 
-Removing `canon` is feasible because:
-- The rule groups are modular and largely orthogonal.
-- The groupoid core is already proved terminating.
-- Type-specific rules don't overlap each other.
-- The main challenge is the substitution/context rules, but dedicated
-  cancellation rules (35–48, 55–60) are designed to close those pairs.
-- The remaining critical pairs between structural congruence and base rules
-  are all joinable by applying the complementary rule.
+- The completed groupoid core is proved terminating and confluent.
+- Termination and confluence of all 77 rules are open.  The main difficulty is
+  the substitution/context rules.
 
 ## References
 
@@ -206,6 +202,7 @@ Removing `canon` is feasible because:
 import ComputationalPaths.Path.Rewrite.Step
 import ComputationalPaths.Path.Rewrite.ConfluenceProof
 import ComputationalPaths.Path.Rewrite.TerminationBridge
+import Lean.Elab.Command
 
 namespace ComputationalPaths.Path.Rewrite.StepClassification
 
@@ -227,8 +224,6 @@ inductive RuleCategory where
   | distribution
   /-- Rules specific to Σ, Π, transport, ap, etc. -/
   | typeSpecific
-  /-- The canonicalization rule we want to remove. -/
-  | canonicalization
   deriving DecidableEq, Repr
 
 /-- Type-former groups that rules belong to. -/
@@ -255,10 +250,8 @@ inductive RuleGroup where
   | biContext
   /-- mapLeft/mapRight. Rules 69–72. -/
   | mapLR
-  /-- Structural congruence (propagation). Rules 73, 75, 76. -/
+  /-- Structural congruence and cancellation. Rules 73–77. -/
   | structural
-  /-- Canon rule. Rule 77. -/
-  | canon
   deriving DecidableEq, Repr
 
 /-- Metadata for a single Step constructor. -/
@@ -280,7 +273,7 @@ structure RuleInfo where
   deriving Repr
 
 /-- The complete catalog of all 77 Step constructors. -/
-noncomputable def allRules : List RuleInfo := [
+def allRules : List RuleInfo := [
   -- ═══════════════════════════════════════════════════════════════
   -- GROUP A: GROUPOID (Basic Path Algebra) — Rules 1–8
   -- ═══════════════════════════════════════════════════════════════
@@ -769,7 +762,7 @@ noncomputable def allRules : List RuleInfo := [
   },
 
   -- ═══════════════════════════════════════════════════════════════
-  -- GROUP L: STRUCTURAL CONGRUENCE — Rules 73, 75, 76
+  -- GROUP L: STRUCTURAL CONGRUENCE AND CANCELLATION — Rules 73–77
   -- ═══════════════════════════════════════════════════════════════
   { number := 73, name := "symm_congr"
   , category := .congruence, group := .structural
@@ -779,7 +772,7 @@ noncomputable def allRules : List RuleInfo := [
                            "prod_mk_symm", "sigma_mk_symm", "lam_congr_symm",
                            "context_map_symm", "depContext_map_symm"]
   },
-  { number := 75, name := "trans_congr_left"
+  { number := 74, name := "trans_congr_left"
   , category := .congruence, group := .structural
   , lhsToRhs := "trans(p, r) ▷ trans(q, r)  (given Step p q)"
   , lhsHead := "trans"
@@ -792,7 +785,7 @@ noncomputable def allRules : List RuleInfo := [
                            "depContext_subst_left_assoc", "depContext_subst_right_assoc",
                            "trans_congr_right"]
   },
-  { number := 76, name := "trans_congr_right"
+  { number := 75, name := "trans_congr_right"
   , category := .congruence, group := .structural
   , lhsToRhs := "trans(p, q) ▷ trans(p, r)  (given Step q r)"
   , lhsHead := "trans"
@@ -805,24 +798,49 @@ noncomputable def allRules : List RuleInfo := [
                            "depContext_subst_left_assoc", "depContext_subst_right_assoc",
                            "trans_congr_left"]
   },
-
-  -- ═══════════════════════════════════════════════════════════════
-  -- GROUP M: CANON — Rule 77 (TO BE REMOVED)
-  -- ═══════════════════════════════════════════════════════════════
-  { number := 77, name := "canon"
-  , category := .canonicalization, group := .canon
-  , lhsToRhs := "p ▷ stepChain(p.toEq)"
-  , lhsHead := "*"  -- matches any term
-  , criticalPairsWith := ["*"]  -- overlaps with everything
+  { number := 76, name := "trans_cancel_left"
+  , category := .simplification, group := .structural
+  , lhsToRhs := "trans(p, trans(symm p, q)) ▷ q"
+  , lhsHead := "trans"
+  , criticalPairsWith := ["trans_congr_left", "trans_congr_right",
+                           "trans_refl_left", "trans_refl_right",
+                           "trans_symm", "symm_trans", "trans_assoc",
+                           "trans_cancel_right"]
+  },
+  { number := 77, name := "trans_cancel_right"
+  , category := .simplification, group := .structural
+  , lhsToRhs := "trans(symm p, trans(p, q)) ▷ q"
+  , lhsHead := "trans"
+  , criticalPairsWith := ["trans_congr_left", "trans_congr_right",
+                           "trans_refl_left", "trans_refl_right",
+                           "trans_symm", "symm_trans", "trans_assoc",
+                           "trans_cancel_left"]
   }
 ]
+
+/-- The rules are numbered 1 to 77 in order. -/
+theorem allRules_numbers :
+    allRules.map (·.number) = (List.range 77).map (· + 1) := by
+  decide
+
+open Lean Elab Command in
+/- The catalog lists exactly the constructors of `Step`, in declaration order.
+If a constructor is added, removed or renamed, this stops the build. -/
+run_cmd do
+  let info ← liftCoreM <| getConstInfoInduct ``ComputationalPaths.Path.Step
+  let ctors := info.ctors.map fun n => n.getString!
+  unless allRules.map (·.name) == ctors do
+    throwError "`allRules` does not match the constructors of `Step`"
 
 /-!
 ## Summary Statistics
 -/
 
-/-- Total number of constructors: 77 (including canon). -/
-noncomputable def totalRules : Nat := allRules.length
+/-- Total number of constructors. -/
+def totalRules : Nat := allRules.length
+
+/-- `Step` has 77 constructors. -/
+theorem totalRules_eq : totalRules = 77 := rfl
 
 /-- Rules by category. -/
 noncomputable def simplificationRules : List RuleInfo :=
@@ -843,7 +861,7 @@ noncomputable def distributionRules : List RuleInfo :=
 
 universe u
 
-/-- Modular layers used in the canon-free confluence plan. -/
+/-- Modular layers used in the confluence plan. -/
 inductive RewriteTier where
   | groupoidCore
   | typeSpecific
@@ -1452,31 +1470,20 @@ These are the classic word-problem critical pairs for free groupoids:
 18. `mapLeft_congr` vs `mapLeft_ofEq`:
     If `p = stepChain h` and `p` steps to `q`:
     Left: `mapLeft f q b`. Right: `stepChain(congrArg (· b) h)`.
-    This is joinable if `q` also eventually reduces to a `stepChain`. ✓ (via canon
-    in current system — needs replacement in canon-free version)
+    This is joinable if `q` also eventually reduces to a `stepChain`, which is
+    not proved here.
 
-    **⚠ THIS IS THE MAIN DIFFICULTY FOR CANON-FREE CONFLUENCE.**
-    Without canon, `mapLeft_congr` applied to `mapLeft f (stepChain h) b` where
-    `stepChain h` steps (how? stepChain is a normal form for non-canon rules)
-    — actually `stepChain` has no non-canon redex, so this is not a real
-    critical pair when canon is removed!
+### SUMMARY
 
-### SUMMARY FOR CANON-FREE CONFLUENCE
+- The completed groupoid fragment is proved terminating and confluent
+  (`GroupoidConfluence.lean`).
+- The joins marked ✓ above are informal unless a lemma in this file states them.
+- Termination and confluence of all 77 rules, including the
+  context/substitution rules, are open.
 
-When `canon` is removed:
-- `stepChain` terms become normal forms (no rule except `canon` can rewrite them).
-- All critical pairs in Tiers 1–4 are joinable by the existing rules.
-- Tier 5 (map × structural) critical pairs vanish because `stepChain` is a
-  normal form.
-- The system remains terminating for the groupoid fragment.
-- The challenge is proving termination and confluence for the FULL system
-  (including context/substitution rules) without `canon`.
-
-RECOMMENDED APPROACH: Layered/modular confluence proof:
-  Layer 0: Groupoid (rules 1–8, 73, 75, 76) — terminating + confluent via
-           GroupoidTRS.lean.
-  Layer 1: Type-specific β/η (rules 9–25) — orthogonal to groupoid, confluent
-           independently.
+SUGGESTED APPROACH: Layered/modular confluence proof:
+  Layer 0: Groupoid (rules 1–8, 73–77) — proved, in GroupoidConfluence.lean.
+  Layer 1: Type-specific β/η (rules 9–25).
   Layer 2: Transport (rules 26–32) — one-way simplifications with unique
            `stepChain` targets.
   Layer 3: Context/substitution (rules 33–60) — the hardest layer. Need to
@@ -1484,8 +1491,7 @@ RECOMMENDED APPROACH: Layered/modular confluence proof:
   Layer 4: Bi-context/map congruences (rules 61–72) — pure congruence
            propagation.
 
-Each layer's rules only interact with lower layers through structural
-congruence, and those interactions are all joinable.
+Layers 1 to 4 remain to be done.
 -/
 
 end ComputationalPaths.Path.Rewrite.StepClassification

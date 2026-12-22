@@ -1,6 +1,7 @@
 # ComputationalPaths — Axiom & Typeclass Inventory
 
-> Last corrected 2026-07-24 (hand-verified against the source tree).
+> Last corrected 2026-12-22 (§3 and §5 checked against the source tree; the
+> other sections were last checked 2026-07-24).
 
 ---
 
@@ -51,12 +52,12 @@ These classes have concrete, `sorry`-free instances.
 
 | Class | Instance | File | Technique |
 |-------|----------|------|-----------|
-| `HasTerminationProp` | `instHasTerminationProp` | `Path/Rewrite/ConfluenceProof.lean:570` | Polynomial weight function on `Expr` |
-| `HasConfluencePropExpr` | `instHasConfluencePropExpr` | `Path/Rewrite/ConfluenceProof.lean:619` | Free group interpretation (`toRW`) of groupoid TRS |
-| `HasCirclePiOneEncode` | `instHasCirclePiOneEncode` | `Path/CompPath/CircleStep.lean:35` | Winding number (`windingNumber`) |
-| `HasTorusPiOneEncode` | `instHasTorusPiOneEncode_ofCircle` | `Path/CompPath/TorusStep.lean:90` | Delegates to circle via projection |
-| `HasGlueNaturalLoopRwEq` | `instHasGlueNaturalLoopRwEq_Wedge` | `Path/CompPath/PushoutCompPath.lean:345` | Wedge specialisation (`C = PUnit'`) |
-| `HasWedgeProvenanceEncode` | `instHasWedgeProvenanceEncode_FigureEight` | `Path/CompPath/FigureEight.lean:124` | Provenance tagging for figure-eight |
+| `HasTerminationProp` | `instHasTerminationProp` | `Path/Rewrite/ConfluenceProof.lean:573` | Polynomial weight function on `Expr` |
+| `HasConfluencePropExpr` | `instHasConfluencePropExpr` | `Path/Rewrite/ConfluenceProof.lean:620` | Free group interpretation (`toRW`) of groupoid TRS |
+| `HasCirclePiOneEncode` | `instHasCirclePiOneEncode` | `Path/CompPath/CircleStep.lean:42` | Winding number (`windingNumber`) |
+| `HasTorusPiOneEncode` | `instHasTorusPiOneEncode_ofCircle` | `Path/CompPath/TorusStep.lean:97` | Delegates to circle via projection |
+| `HasGlueNaturalLoopRwEq` | `instHasGlueNaturalLoopRwEq_Wedge` | `Path/CompPath/PushoutCompPath.lean:458` | Wedge specialisation (`C = PUnit'`) |
+| `HasWedgeProvenanceEncode` | `instHasWedgeProvenanceEncode_FigureEight` | `Path/CompPath/FigureEight.lean:135` | Provenance tagging for figure-eight |
 | `HasDifferentialSquaredZero` | `(trivialPage r)` | `Path/Homotopy/AdamsSpectralSequence.lean:185` | Trivial spectral sequence page |
 | `HasVcompAssoc` | `instHasVcompAssoc_EqTwoCat` | `TwoCategoryInstances.lean` | `PLift Eq` 2-cells; proof irrelevance |
 | `HasHcompFunctorial` | `instHasHcompFunctorial_EqTwoCat` | `TwoCategoryInstances.lean` | `PLift Eq` 2-cells; proof irrelevance |
@@ -75,14 +76,26 @@ These classes have concrete, `sorry`-free instances.
 ## §3  Impossible typeclasses ⛔ (formally proved unsatisfiable)
 
 These classes have **formal impossibility proofs** showing no instance can
-exist.  They are retained for documentation but marked `-- DEPRECATED`.
+exist.  They are retained for documentation but marked `-- DEPRECATED`.  Any
+theorem that assumes one of them is vacuous.
 
-| Class | Obstruction | Proof location |
-|-------|-------------|----------------|
-| `HasWedgeSVKEncodeDecode` | `nil` and `consLeft 0 nil` both decode to the identity loop but are structurally distinct words; no `encodeQuot` can round-trip both. | `WedgeSVKCircleInstances.not_hasWedgeSVKEncodeDecode_Circle` |
-| `HasWedgeSVKEncodeData` | Contains `encode_decode` field from `HasWedgeSVKEncodeDecode` ⇒ inherits its impossibility. | `PushoutSVKInstances.hasWedgeSVKEncodeData_impossible_PUnit` |
-| `HasPushoutSVKEncodeDecode` | `AmalgEquiv` preserves word length while `pushoutDecode` maps words of different lengths to the same π₁ element. | `PushoutSVKInstances.hasPushoutSVKEncodeDecode_impossible_PUnit` |
-| `HasPushoutSVKDecodeAmalgBijective` | Same word-length obstruction as `HasPushoutSVKEncodeDecode`. | `PushoutSVKInstances.hasPushoutSVKDecodeAmalgBijective_impossible_PUnit` |
+The proofs are in `Path/CompPath/PushoutSVKInstances.lean`, namespace
+`PushoutSVKInstances.AmalgamationOnlyObstruction`, and hold for all pointed
+types (for the pushout classes, all spans and basepoints).
+
+| Class | Obstruction | Theorem |
+|-------|-------------|---------|
+| `HasWedgeSVKEncodeDecode` | `nil` and `consLeft 0 nil` both decode to the identity loop but are different words, so no `encodeQuot` can round-trip both. | `hasWedgeSVKEncodeDecode_impossible` |
+| `HasWedgeSVKEncodeData` | Contains the `encode_decode` field of `HasWedgeSVKEncodeDecode`. | `hasWedgeSVKEncodeData_impossible` |
+| `HasWedgeSVKDecodeBijective` | The same two words show that `wedgeFreeProductDecode` is not injective. | `hasWedgeSVKDecodeBijective_impossible` |
+| `HasPushoutSVKEncodeDecode` | `AmalgEquiv` preserves word length while `pushoutDecode` maps words of different lengths to the same π₁ element. | `hasPushoutSVKEncodeDecode_impossible` |
+| `HasPushoutSVKDecodeAmalgBijective` | Same word-length obstruction as `HasPushoutSVKEncodeDecode`. | `hasPushoutSVKDecodeAmalgBijective_impossible` |
+
+Declarations that are vacuous for this reason include `seifertVanKampenEquiv`,
+`connectedSumPiOneEquiv`, `surfaceGenus2PiOneEquiv` (through
+`HasPushoutSVKEncodeDecode`), and `wedgePiOneEquivFreeProduct`,
+`figureEightPiOneEquiv`, `figureEightPiOneEquivFreeGroup` (through
+`HasWedgeSVKDecodeBijective`).
 
 The formerly “open” circle bridge
 `SimpleEquiv (π₁(Circle, circleBase)) circlePiOne` is also impossible under the
@@ -91,8 +104,9 @@ current definitions; see
 bridge is ruled out by `no_torus_genuine_synthetic_bridge`.  These are
 no-bridge theorems rather than missing encode/decode instances.
 
-**Replacement**: Use `HasPushoutSVKEncodeDecodeFull` / `HasWedgeSVKEncodeDataFull`
-which quotient by `FullAmalgEquiv` (amalgamation + free group reduction).
+**Replacement**: use the presented theorems in
+`Path/CompPath/PresentedSeifertVanKampen.lean`, which need no such class:
+`presentedSeifertVanKampenEquiv` and `figureEightPresentedPiOneEquiv`.
 
 ---
 
@@ -110,26 +124,27 @@ representation — but cannot be instantiated when 2-cells are `Path` values
 
 ---
 
-## §5  Open problems — SVK encode direction 🔴
+## §5  SVK interfaces that hold only by collapse 🟡
 
-These classes are **not known to be impossible** but remain uninstantiated.
-They require constructing the universal cover of the relevant space, which
-is a significant open formalisation problem.
+An earlier revision listed these classes as open problems that need a universal
+cover.  They are not open.  `RwEq` relates all parallel paths, so every genuine
+loop quotient has one element, and the constant encoder at the empty word
+satisfies each class.  The proofs are in `Path/CompPath/PushoutSVKInstances.lean`,
+namespace `PushoutSVKInstances.CollapsedFullTarget`.  They are not registered as
+instances.
 
-| Class | What's needed |
-|-------|---------------|
-| `HasWedgeSVKEncodeQuot` | Universal cover of `Wedge A B` ⇒ `encodeQuot` function |
-| `HasWedgeSVKDecodeEncode` | `decode ∘ encode = id` on loop representatives |
-| `HasWedgeSVKDecodeBijective` | Bijectivity of `wedgeDecodeAmalg` |
-| `HasPushoutSVKEncodeQuot` | Universal cover of `Pushout A B C f g` ⇒ `encodeQuot` function |
-| `HasPushoutSVKDecodeEncode` | `decode ∘ encode = id` for general pushouts |
-| `HasPushoutSVKEncodeDecodeFull` | `encode ∘ decode = id` modulo `FullAmalgEquiv` |
-| `HasPushoutSVKDecodeFullAmalgBijective` | Bijectivity of `pushoutDecodeFullAmalg` |
+| Class | Theorem or definition |
+|-------|-----------------------|
+| `HasWedgeSVKEncodeQuot` | `hasWedgeSVKEncodeQuot_collapsed` |
+| `HasWedgeSVKDecodeEncode` | `hasWedgeSVKDecodeEncode_collapsed` |
+| `HasPushoutSVKEncodeQuot` | `hasPushoutSVKEncodeQuot_collapsed` |
+| `HasPushoutSVKDecodeEncode` | `hasPushoutSVKDecodeEncode_collapsed` |
+| `HasPushoutSVKEncodeDecodeFull` | `hasPushoutSVKEncodeDecodeFull_collapsed` |
+| `HasPushoutSVKDecodeFullAmalgBijective` | `hasPushoutSVKDecodeFullAmalgBijective_collapsed` |
 
-All seven require the **encode-decode method** via covering spaces, which
-demands constructing a type family over the HIT whose total space is
-contractible.  This is feasible in principle (Favonia–Shulman, Brunerie)
-but has not been carried out in this codebase.
+The resulting equivalence, `seifertVanKampenFullEquiv_collapsed`, is between two
+one-element types.  It says nothing about classical fundamental groups; for
+those, see the presented theorems named in §3.
 
 ---
 
@@ -150,7 +165,7 @@ but has not been carried out in this codebase.
 |----------|-------|
 | custom `axiom` declarations | **0** (axiom-free) |
 | Instantiated typeclasses ✅ | **10** |
-| Impossible typeclasses ⛔ | **4** |
+| Impossible typeclasses ⛔ | **5** |
 | Blocked at Path level ⛔ | **3** |
-| Open problems 🔴 | **7** |
+| SVK interfaces that hold only by collapse 🟡 | **6** |
 | Structural (mixed) | **1** (`HasDifferentialSquaredZero`) |

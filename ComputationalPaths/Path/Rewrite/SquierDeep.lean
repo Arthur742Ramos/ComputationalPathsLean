@@ -1,6 +1,7 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.CriticalPairs
+import Batteries.Tactic.Alias
 namespace ComputationalPaths.Path.Rewriting
 
 open ComputationalPaths
@@ -11,9 +12,10 @@ universe u
 /-!
 # Squier Deepening for Computational Paths
 
-This file packages a Squier-style finite-derivation-type witness from:
+This file collects finiteness data in the style of Squier's theorem.  It does
+not prove that any monoid has finite derivation type.  The data are:
 
-* the 78 rewrite generators (`allStepRules`);
+* the 77 rewrite generators (`allStepRules`);
 * critical-pair fillers (`allCriticalPairs`);
 * induction on `RwEq` constructors for decomposition of 2-cells.
 -/
@@ -43,8 +45,10 @@ theorem generatedTwoCell_of_rweq {A : Type u} {a b : A} {p q : Path a b}
   | symm _ ih => exact .symm ih
   | trans _ _ ih₁ ih₂ => exact .trans ih₁ ih₂
 
-/-! ## Squier finite derivation type package -/
+/-! ## Finite package of rules and critical pairs -/
 
+/-- A finite list of all rules and a finite list of all catalogued critical pairs,
+each of them joinable. -/
 structure SquierFiniteDerivationType.{u_1} where
   stepGenerators : List StepRule
   criticalGenerators : List CriticalPairCase
@@ -52,7 +56,7 @@ structure SquierFiniteDerivationType.{u_1} where
   critical_complete : ∀ c : CriticalPairCase, c ∈ criticalGenerators
   critical_resolves : ∀ c, c ∈ criticalGenerators → c.Statement.{u_1}
 
-/-- Canonical FDT witness from the 78-step catalogue and critical-pair resolutions. -/
+/-- Finite package from the 77-rule catalogue and critical-pair resolutions. -/
 noncomputable def squierFDT : SquierFiniteDerivationType where
   stepGenerators := allStepRules
   criticalGenerators := allCriticalPairs
@@ -60,10 +64,10 @@ noncomputable def squierFDT : SquierFiniteDerivationType where
   critical_complete := allCriticalPairs_complete
   critical_resolves := fun c hc => all_critical_pairs_joinable c hc
 
-theorem squier_step_generator_count : squierFDT.stepGenerators.length = 78 := by
+theorem squier_step_generator_count : squierFDT.stepGenerators.length = 77 := by
   simpa [squierFDT] using allStepRules_count
 
-/-- Squier generation theorem: 78 generators + critical fillers generate all `RwEq`. -/
+/-- Generation theorem: the 77 rules and critical fillers generate all `RwEq`. -/
 theorem squier_generates_all_rweq {A : Type u} {a b : A} {p q : Path a b}
     (h : RwEq p q) : GeneratedTwoCell (A := A) (a := a) (b := b) p q :=
   generatedTwoCell_of_rweq h
@@ -106,29 +110,41 @@ theorem homotopyBasis_bound_formula :
 theorem homotopyBasis_bound_eval : homotopyBasisUpperBound = 66 := by
   simp [homotopyBasisUpperBound, overlapPositionBound, allCriticalPairs_count]
 
-/-! ## Homological finiteness bridge (`FDT → FP_3`) -/
+/-! ## Finite lists of rules and critical pairs
 
-structure PresentedMonoid where
-  Carrier : Type u
+These two statements say that the rules and the listed critical pairs are
+finitely many.  They are not Squier's conditions on a monoid: finite derivation
+type asks for a finite homotopy basis of the derivation graph, and `FP₃` for a
+partial resolution by finitely generated projective modules.  Neither is
+formalized here. -/
 
-noncomputable def HasFDT (_M : PresentedMonoid) : Prop :=
-  ∃ rules : List StepRule, rules.length = 78
+/-- Some finite list contains every rule of `Step`. -/
+def HasFiniteStepRuleList : Prop :=
+  ∃ rules : List StepRule, ∀ r : StepRule, r ∈ rules
 
-noncomputable def TypeFP3 (_M : PresentedMonoid) : Prop :=
-  ∃ n : Nat, homotopyBasis.length ≤ n
+/-- Some finite list contains every critical-pair schema of the catalogue, and
+each schema on it is joinable. -/
+def HasFiniteCriticalPairList.{u_1} : Prop :=
+  ∃ pairs : List CriticalPairCase,
+    (∀ c : CriticalPairCase, c ∈ pairs) ∧ ∀ c ∈ pairs, c.Statement.{u_1}
 
-theorem fdt_implies_typeFP3 (M : PresentedMonoid) :
-    HasFDT M → TypeFP3 M := by
-  intro hFDT
-  rcases hFDT with ⟨_, _⟩
-  exact ⟨allCriticalPairs.length * overlapPositionBound, homotopyBasis_finite_bound⟩
+theorem hasFiniteStepRuleList : HasFiniteStepRuleList :=
+  ⟨allStepRules, allStepRules_complete⟩
 
-noncomputable def computationalPathMonoid : PresentedMonoid := ⟨Unit⟩
+theorem hasFiniteCriticalPairList : HasFiniteCriticalPairList :=
+  ⟨allCriticalPairs, allCriticalPairs_complete, all_critical_pairs_joinable⟩
 
-theorem computationalPathMonoid_hasFDT : HasFDT computationalPathMonoid :=
-  ⟨allStepRules, allStepRules_count⟩
+/-! ### Former names, cited in the companion book (p. 434)
 
-theorem computationalPathMonoid_typeFP3 : TypeFP3 computationalPathMonoid :=
-  fdt_implies_typeFP3 (M := computationalPathMonoid) computationalPathMonoid_hasFDT
+`HasFDT` and `TypeFP3` took a monoid and ignored it, and `TypeFP3` said only that
+one fixed list has a finite length. -/
+
+@[deprecated HasFiniteStepRuleList (since := "2026-12-22")]
+alias HasFDT := HasFiniteStepRuleList
+@[deprecated HasFiniteCriticalPairList (since := "2026-12-22")]
+alias TypeFP3 := HasFiniteCriticalPairList
+@[deprecated hasFiniteCriticalPairList (since := "2026-12-22")]
+theorem fdt_implies_typeFP3 : HasFiniteStepRuleList → HasFiniteCriticalPairList :=
+  fun _ => hasFiniteCriticalPairList
 
 end ComputationalPaths.Path.Rewriting

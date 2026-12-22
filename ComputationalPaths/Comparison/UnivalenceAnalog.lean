@@ -1,5 +1,7 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+import Batteries.Tactic.Alias
 namespace ComputationalPaths
 namespace Comparison
 
@@ -15,10 +17,12 @@ principle from HoTT.  The main results are:
 
 1. **PathEquiv**: an equivalence principle for computational paths.
 2. **idToEquiv**: a `Path A B` gives rise to a path-equivalence via transport.
-3. **Full univalence fails**: a counterexample showing two `RwEq`-inequivalent
-   paths between equivalent types.
-4. **Partial univalence for 1-types**: when `Type` is 1-truncated the map
-   `idToEquiv` is injective up to `RwEq`.
+3. **Full univalence fails**: Boolean negation is an equivalence that no path
+   `Path Bool Bool` transports along (`idToEquiv_ne_not`,
+   `full_univalence_fails`).
+4. **`idToEquiv` depends only on the endpoints**: any two parallel paths give
+   the same maps (`idToEquiv_maps_eq`).  This is why (3) fails, and it needs no
+   truncation hypothesis.
 -/
 
 /-! ## (1) Path-equivalence between types -/
@@ -161,20 +165,22 @@ theorem full_univalence_fails : FullUnivalence₀ → False := by
       _ = false := rfl
   exact Bool.noConfusion this
 
-/-- **Counterexample distinguishing ComputationalPaths from HoTT.**
+/-- No path `Path Bool Bool` transports along Boolean negation. -/
+theorem idToEquiv_ne_not (p : @Path (Type) Bool Bool) :
+    (idToEquiv p).toFun ≠ Bool.not := by
+  intro h
+  have h₁ : (idToEquiv p).toFun true = true := transport_self_type p true
+  rw [h] at h₁
+  exact Bool.noConfusion h₁
 
-In HoTT, univalence ensures that all paths between equivalent types are
-identified. Here we construct two *distinct* paths (`Path Bool Bool`)
-whose `toEq` coincide (both are `rfl`) but whose step-traces differ,
-hence they are `RwEq`-inequivalent in the sense that one is obtained
-by an identity rewrite the other is not.  This demonstrates that
-computational paths carry *strictly finer* information than HoTT paths. -/
+/-- Two ways of writing the reflexive path on `Bool`, as an example of `RwEq`.
+They are rewrite-equivalent (`path_refl_rweq`), like any two parallel paths. -/
 noncomputable def path_bool_refl_1 : @Path (Type) Bool Bool := Path.refl Bool
 
 noncomputable def path_bool_refl_2 : @Path (Type) Bool Bool :=
   Path.trans (Path.refl Bool) (Path.refl Bool)
 
-/-- The two paths have the same `toEq` but different step traces. -/
+/-- The two paths have the same `toEq`. -/
 theorem paths_toEq_agree :
     path_bool_refl_1.toEq = path_bool_refl_2.toEq := rfl
 
@@ -190,31 +196,47 @@ theorem both_paths_same_equiv :
     (idToEquiv path_bool_refl_1).toFun = (idToEquiv path_bool_refl_2).toFun := by
   funext x; rfl
 
-/-! ## (4) Partial univalence for 1-types -/
+/-! ## (4) `idToEquiv` depends only on the endpoints -/
 
-/-- A type is *1-truncated* (a 1-type) if any two parallel computational
-    paths are rewrite-equivalent. -/
-structure IsOneType (A : Type u) : Type (u + 1) where
+/-- Any two parallel computational paths in `A` are rewrite-equivalent.  In
+homotopy-theoretic terms this makes `A` a set, not a 1-type.  Every type
+satisfies it; see `hasRwEqParallelPaths`. -/
+structure HasRwEqParallelPaths (A : Type u) : Type (u + 1) where
   collapse : ∀ {a b : A} (p q : Path a b), RwEq p q
 
-/-- For 1-truncated types, `idToEquiv` is injective up to extensional
-    equality: two paths that land in the same 1-type give rise to
-    extensionally equal path-equivalences (same forward and inverse maps).
+/-- The condition holds for every type, because `RwEq` is total. -/
+noncomputable def hasRwEqParallelPaths (A : Type u) : HasRwEqParallelPaths A where
+  collapse := QuotientPathInduction.rweqAny
 
-    This is the *partial* univalence that holds for computational paths. -/
+/-- Any two parallel paths between types give the same transport maps, forward
+and backward.  So `idToEquiv` reaches at most one pair of maps for each pair of
+types, and univalence fails for any type with two different
+self-equivalences. -/
+theorem idToEquiv_maps_eq {α β : Type u} (p q : @Path (Type u) α β) :
+    (idToEquiv p).toFun = (idToEquiv q).toFun ∧
+      (idToEquiv p).invFun = (idToEquiv q).invFun :=
+  ⟨idToEquiv_toFun_of_rweq (QuotientPathInduction.rweqAny p q),
+   idToEquiv_invFun_of_rweq (QuotientPathInduction.rweqAny p q)⟩
+
+/-! ### Former names
+
+The old statements assumed `IsOneType (Type u)`, which always holds, and they
+prove no form of univalence. -/
+
+@[deprecated HasRwEqParallelPaths (since := "2026-12-22")]
+alias IsOneType := HasRwEqParallelPaths
+
+@[deprecated idToEquiv_maps_eq (since := "2026-12-22")]
 theorem partial_univalence_for_one_types
-    (hType : IsOneType (Type u)) {α β : Type u}
+    (_hType : HasRwEqParallelPaths (Type u)) {α β : Type u}
     (p q : @Path (Type u) α β) :
     (idToEquiv p).toFun = (idToEquiv q).toFun ∧
       (idToEquiv p).invFun = (idToEquiv q).invFun :=
-  ⟨idToEquiv_toFun_of_rweq (hType.collapse p q),
-   idToEquiv_invFun_of_rweq (hType.collapse p q)⟩
+  idToEquiv_maps_eq p q
 
-/-- Corollary: if `Type` is 1-truncated, then `idToEquiv` is a
-    well-defined function from `RwEq`-classes to `PathEquiv`s
-    (same forward map). -/
+@[deprecated idToEquiv_toFun_of_rweq (since := "2026-12-22")]
 theorem idToEquiv_well_defined_on_one_types
-    (_hType : IsOneType (Type u)) {α β : Type u}
+    (_hType : HasRwEqParallelPaths (Type u)) {α β : Type u}
     (p q : @Path (Type u) α β) (h : RwEq p q) :
     (idToEquiv p).toFun = (idToEquiv q).toFun :=
   idToEquiv_toFun_of_rweq h

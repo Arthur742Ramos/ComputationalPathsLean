@@ -407,7 +407,9 @@ open CompPath
 variable {A : Type u} {B : Type u} {C : Type u}
 variable {f : C → A} {g : C → B}
 
-/-- Path-level Seifert-van Kampen equivalence, expressed on automorphisms in Π₁. -/
+/-- Path-level Seifert-van Kampen equivalence, expressed on automorphisms in Π₁.
+**Vacuous**: `HasPushoutSVKEncodeDecode` is refuted by
+`PushoutSVKInstances.AmalgamationOnlyObstruction.hasPushoutSVKEncodeDecode_impossible`. -/
 noncomputable def vanKampenPathLevelEquiv (c0 : C)
     [Pushout.HasGlueNaturalLoopRwEq (A := A) (B := B) (C := C) (f := f) (g := g) c0]
     [HasPushoutSVKEncodeQuot A B C f g c0]

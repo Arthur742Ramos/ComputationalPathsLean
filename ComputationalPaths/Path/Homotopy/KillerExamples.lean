@@ -92,13 +92,13 @@ noncomputable def S1_symm_trans_congr :
          (Path.trans (Path.symm S1loop) (Path.symm S1loop)) :=
   rweq_of_step (Path.Step.symm_trans_congr S1loop S1loop)
 
-/-- Left cancellation: loop ∘ (loop⁻¹ ∘ loop²) ▷ loop² (Rule 77). -/
+/-- Left cancellation: loop ∘ (loop⁻¹ ∘ loop²) ▷ loop² (Rule 76). -/
 noncomputable def S1_left_cancel :
     RwEq (Path.trans S1loop.{u} (Path.trans (Path.symm S1loop) (loopNatPow 2)))
          (loopNatPow 2) :=
   rweq_of_step (Path.Step.trans_cancel_left S1loop (loopNatPow 2))
 
-/-- Right cancellation: loop⁻¹ ∘ (loop ∘ loop²) ▷ loop² (Rule 78). -/
+/-- Right cancellation: loop⁻¹ ∘ (loop ∘ loop²) ▷ loop² (Rule 77). -/
 noncomputable def S1_right_cancel :
     RwEq (Path.trans (Path.symm S1loop.{u}) (Path.trans S1loop (loopNatPow 2)))
          (loopNatPow 2) :=
@@ -167,13 +167,13 @@ noncomputable def T2_symm_AB :
          (Path.trans (Path.symm T2loopB) (Path.symm T2loopA)) :=
   rweq_of_step (Path.Step.symm_trans_congr T2loopA T2loopB)
 
-/-- Left cancellation on T²: loopA ∘ (loopA⁻¹ ∘ loopB) ▷ loopB (Rule 77). -/
+/-- Left cancellation on T²: loopA ∘ (loopA⁻¹ ∘ loopB) ▷ loopB (Rule 76). -/
 noncomputable def T2_left_cancel :
     RwEq (Path.trans T2loopA.{u} (Path.trans (Path.symm T2loopA) T2loopB))
          T2loopB :=
   rweq_of_step (Path.Step.trans_cancel_left T2loopA T2loopB)
 
-/-- Right cancellation on T²: loopA⁻¹ ∘ (loopA ∘ loopB) ▷ loopB (Rule 78). -/
+/-- Right cancellation on T²: loopA⁻¹ ∘ (loopA ∘ loopB) ▷ loopB (Rule 77). -/
 noncomputable def T2_right_cancel :
     RwEq (Path.trans (Path.symm T2loopA.{u}) (Path.trans T2loopA T2loopB))
          T2loopB :=

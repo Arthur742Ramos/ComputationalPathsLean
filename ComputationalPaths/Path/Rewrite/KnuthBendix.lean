@@ -2,7 +2,7 @@
 # Knuth-Bendix Completion for the Computational Path Rewrite System
 
 This module formalizes the Knuth-Bendix completion procedure for the path
-rewrite system, connecting it to the 78 Step constructors and the completed
+rewrite system, connecting it to the 77 Step constructors and the completed
 groupoid TRS.
 
 ## Main Results
@@ -11,8 +11,10 @@ groupoid TRS.
 - `orientEquation`, `orientEquations`: equation orientation by size/code ordering
 - `superposeTwo`, `superposeRules`: superposition for critical pair generation
 - `completionStep`, `completionLoop`: the completion loop with inter-reduction
-- `StepToKBRule`: maps each of the 78 Step constructors to a concrete KBRule
-- `orient_all_78_terminating`: WellFounded proof via GroupoidTRS weight
+- `StepToKBRule`: maps each of the 77 Step constructors to a concrete KBRule.
+  Rules outside the groupoid fragment all go to one placeholder shape.
+- `stepShapeRel_wellFounded`: the shape instances decrease a measure.  This is
+  not termination of the 77 rules; see `StepShapeRel`.
 - `squierWitness`: finite derivation type connecting to CStep
 - `completion_preserves_equational_theory`: soundness of completion
 
@@ -28,6 +30,7 @@ import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.CriticalPairs
 import ComputationalPaths.Path.Rewrite.GroupoidTRS
 import ComputationalPaths.Path.Rewrite.GroupoidConfluence
+import Batteries.Tactic.Alias
 namespace ComputationalPaths
 namespace Rewriting
 
@@ -270,7 +273,7 @@ theorem KBTheory.monotone {xs ys : List KBEquation}
   | symm _ ih => exact .symm ih
   | trans _ _ ih₁ ih₂ => exact .trans ih₁ ih₂
 
-/-! ## Connection to 78 Step constructors -/
+/-! ## Connection to the 77 Step constructors -/
 
 /-- Classification of each Step constructor into a groupoid rule shape. -/
 inductive RuleShape where
@@ -287,7 +290,8 @@ inductive RuleShape where
   | identity  -- fallback for type-specific rules
   deriving Repr
 
-/-- Map each of the 78 StepRules to its groupoid shape. -/
+/-- Map each of the 77 StepRules to its groupoid shape.  Only the ten groupoid and
+cancellation rules have a shape of their own; the others go to `identity`. -/
 noncomputable def stepRuleShape : StepRule → RuleShape
   | .symm_refl => .symmRefl
   | .symm_symm => .symmSymm
@@ -330,12 +334,12 @@ noncomputable def StepToKBRule (r : StepRule) : KBRule :=
   { lhs := KBEncoding.encodeExpr pair.1
     rhs := KBEncoding.encodeExpr pair.2 }
 
-/-- All 78 rules encoded as KB rules. -/
-noncomputable def orientedStepRules78 : List KBRule :=
+/-- One KB rule for each of the 77 rules. -/
+noncomputable def orientedStepRules : List KBRule :=
   allStepRules.map StepToKBRule
 
-theorem orientedStepRules78_length : orientedStepRules78.length = 78 := by
-  simp [orientedStepRules78, allStepRules]
+theorem orientedStepRules_length : orientedStepRules.length = 77 := by
+  simp [orientedStepRules, allStepRules]
 
 /-- The 10 core groupoid rules (the ones that are distinct shapes). -/
 noncomputable def groupoidRules : List KBRule := [
@@ -416,19 +420,27 @@ theorem StepToKBRule_measureOriented (r : StepRule) :
   simp [stepRuleExprPair, KBEncoding.decode_encodeExpr]
   exact shape_measure_decrease (stepRuleShape r)
 
-/-- The one-step relation induced by the 78-rule system on Expr. -/
-noncomputable def Step78Rel (q p : Expr) : Prop :=
+/-- The relation with one closed instance for each rule shape: `p` is the left side
+and `q` the right side of `shapeExprPair`.
+
+It is not closed under substitution or context, and all rules outside the
+groupoid fragment share one placeholder instance.  So its well-foundedness says
+nothing about the 77 rules as a whole.  For the groupoid fragment, termination
+under substitution and context is `GroupoidTRS.Expr.termination` and
+`GroupoidConfluence.cstep_termination`.  On raw `Path`s, `Step` does not
+terminate: see `QuotientPathInduction.step_not_wellFounded`. -/
+noncomputable def StepShapeRel (q p : Expr) : Prop :=
   ∃ r : StepRule, p = (stepRuleExprPair r).1 ∧ q = (stepRuleExprPair r).2
 
-theorem step78_measure_decrease {p q : Expr} (h : Step78Rel q p) :
+theorem stepShapeRel_measure_decrease {p q : Expr} (h : StepShapeRel q p) :
     NatLex (Expr.weight q, Expr.leftWeight q) (Expr.weight p, Expr.leftWeight p) := by
   rcases h with ⟨r, rfl, rfl⟩
   exact shape_measure_decrease (stepRuleShape r)
 
-/-- **Termination**: the 78-rule Step relation is well-founded. -/
-theorem orient_all_78_terminating : WellFounded Step78Rel :=
+/-- The shape instances `StepShapeRel` form a well-founded relation. -/
+theorem stepShapeRel_wellFounded : WellFounded StepShapeRel :=
   Subrelation.wf
-    (fun h => step78_measure_decrease h)
+    (fun h => stepShapeRel_measure_decrease h)
     (InvImage.wf (fun e => (Expr.weight e, Expr.leftWeight e)) natLex_wf)
 
 /-! ## Bridge to the Expr/CStep completed system -/
@@ -456,7 +468,11 @@ theorem stepRuleToCRTC (r : StepRule) :
   simp [stepRuleExprPair]
   exact shapeToCRTC (stepRuleShape r)
 
-/-! ## Squier-style finite derivation type -/
+/-! ## Squier-style package
+
+`FiniteDerivationType` records a finite rule list and the branchings computed
+from it.  It is not Squier's finite derivation type, which asks for a finite set
+of 3-cells that generates all relations between derivations. -/
 
 structure FiniteDerivationType where
   generators : List KBRule
@@ -469,29 +485,27 @@ structure FiniteDerivationType where
       (Path.trans (Path.refl generators) (Path.refl generators)))
 
 noncomputable def squierWitness : FiniteDerivationType where
-  generators := orientedStepRules78
-  criticalBranchings := superposeRules orientedStepRules78
+  generators := orientedStepRules
+  criticalBranchings := superposeRules orientedStepRules
   covers := fun _cp hcp => hcp
   coherence :=
-    rweq_tt (Path.refl orientedStepRules78)
-      (Path.refl orientedStepRules78)
-      (Path.refl orientedStepRules78)
+    rweq_tt (Path.refl orientedStepRules)
+      (Path.refl orientedStepRules)
+      (Path.refl orientedStepRules)
 
 theorem completion_has_finite_derivation_type :
     ∀ cp, cp ∈ superposeRules squierWitness.generators →
       cp ∈ squierWitness.criticalBranchings :=
   squierWitness.covers
 
-/-- **No bidirectional steps for the 78-rule system**: We cannot have both
-    `Step78Rel q p` and `Step78Rel p q` for any expressions p and q.
-
-    This follows from `step78_measure_decrease`: every rule strictly decreases
-    the lexicographic measure `(weight, leftWeight)`. -/
-theorem step78_no_bidirectional {p q : Expr} :
-    ¬(Step78Rel q p ∧ Step78Rel p q) := by
+/-- We cannot have both `StepShapeRel q p` and `StepShapeRel p q`, because every
+    shape instance strictly decreases the lexicographic measure
+    `(weight, leftWeight)`. -/
+theorem stepShapeRel_no_bidirectional {p q : Expr} :
+    ¬(StepShapeRel q p ∧ StepShapeRel p q) := by
   intro ⟨s₁, s₂⟩
-  have h₁ := step78_measure_decrease s₁
-  have h₂ := step78_measure_decrease s₂
+  have h₁ := stepShapeRel_measure_decrease s₁
+  have h₂ := stepShapeRel_measure_decrease s₂
   -- Both h₁ and h₂ assert lexicographic decrease, which is contradictory
   rcases h₁ with hlt₁ | ⟨heq₁, hlt₁'⟩
   · rcases h₂ with hlt₂ | ⟨heq₂, hlt₂'⟩
@@ -500,6 +514,21 @@ theorem step78_no_bidirectional {p q : Expr} :
   · rcases h₂ with hlt₂ | ⟨heq₂, hlt₂'⟩
     · exact Nat.ne_of_lt hlt₂ heq₁.symm
     · exact Nat.lt_asymm hlt₁' hlt₂'
+
+/-! ## Former names
+
+There are 77 rules, not 78, and the relation covers rule shapes only. -/
+
+@[deprecated orientedStepRules (since := "2026-12-22")]
+alias orientedStepRules78 := orientedStepRules
+@[deprecated StepShapeRel (since := "2026-12-22")]
+alias Step78Rel := StepShapeRel
+@[deprecated stepShapeRel_measure_decrease (since := "2026-12-22")]
+alias step78_measure_decrease := stepShapeRel_measure_decrease
+@[deprecated stepShapeRel_wellFounded (since := "2026-12-22")]
+alias orient_all_78_terminating := stepShapeRel_wellFounded
+@[deprecated stepShapeRel_no_bidirectional (since := "2026-12-22")]
+alias step78_no_bidirectional := stepShapeRel_no_bidirectional
 
 end Rewriting
 end ComputationalPaths

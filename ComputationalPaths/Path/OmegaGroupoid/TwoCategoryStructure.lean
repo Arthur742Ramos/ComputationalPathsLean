@@ -49,7 +49,7 @@ variable {A : Type u}
   RwEq.trans α β
 
 /-- Right whiskering: given α : p ⟹ p', produce (p · q) ⟹ (p' · q).
-    Each `Step s` becomes `Step.trans_congr_left q s` (Rule 75). -/
+    Each `Step s` becomes `Step.trans_congr_left q s` (Rule 74). -/
 noncomputable def whiskerRight {a b c : A} {p p' : Path a b}
     (q : Path b c) (α : RwEq p p') :
     RwEq (Path.trans p q) (Path.trans p' q) := by
@@ -60,7 +60,7 @@ noncomputable def whiskerRight {a b c : A} {p p' : Path a b}
   | trans _ _ ih₁ ih₂ => exact RwEq.trans ih₁ ih₂
 
 /-- Left whiskering: given β : q ⟹ q', produce (p · q) ⟹ (p · q').
-    Each `Step s` becomes `Step.trans_congr_right p s` (Rule 76). -/
+    Each `Step s` becomes `Step.trans_congr_right p s` (Rule 75). -/
 noncomputable def whiskerLeft {a b c : A} (p : Path a b) {q q' : Path b c}
     (β : RwEq q q') :
     RwEq (Path.trans p q) (Path.trans p q') := by
@@ -74,7 +74,7 @@ noncomputable def whiskerLeft {a b c : A} (p : Path a b) {q q' : Path b c}
 
 /-- Horizontal composition of 2-cells via explicit whiskering:
     `hcomp α β = whiskerRight q α ⬝ whiskerLeft p' β`.
-    Uses **Rule 75** and **Rule 76** throughout. -/
+    Uses **Rule 74** and **Rule 75** throughout. -/
 noncomputable def hcomp {a b c : A} {p p' : Path a b} {q q' : Path b c}
     (α : RwEq p p') (β : RwEq q q') :
     RwEq (Path.trans p q) (Path.trans p' q') :=
@@ -134,7 +134,7 @@ theorem interchange_law_prop {a b c : A}
 /-! ## §4 Godement Interchange -/
 
 /-- Godement left: first whisker α on the right, then β on the left.
-    Uses **Rule 75** then **Rule 76**. -/
+    Uses **Rule 74** then **Rule 75**. -/
 noncomputable def godement_left {a b c : A}
     {f f' : Path a b} {g g' : Path b c}
     (α : RwEq f f') (β : RwEq g g') :
@@ -142,7 +142,7 @@ noncomputable def godement_left {a b c : A}
   vcomp (whiskerRight g α) (whiskerLeft f' β)
 
 /-- Godement right: first whisker β on the left, then α on the right.
-    Uses **Rule 76** then **Rule 75**. -/
+    Uses **Rule 75** then **Rule 74**. -/
 noncomputable def godement_right {a b c : A}
     {f f' : Path a b} {g g' : Path b c}
     (α : RwEq f f') (β : RwEq g g') :
@@ -159,7 +159,7 @@ theorem godement_interchange_toEq {a b c : A}
 
 /-- Godement interchange for single steps: given `Path.Step f f'` and `Path.Step g g'`,
     both whiskering orders produce explicitly equal witnesses.
-    Uses **Rule 75** (trans_congr_left) and **Rule 76** (trans_congr_right). -/
+    Uses **Rule 74** (trans_congr_left) and **Rule 75** (trans_congr_right). -/
 noncomputable def godement_step_left {a b c : A}
     {f f' : Path a b} {g g' : Path b c}
     (sf : RwStep (A := A) f f') (sg : RwStep (A := A) g g') :
@@ -189,7 +189,7 @@ def godement_step_coherence {a b c : A}
 /-- Left whiskering through a triple composition via iterated single whiskering.
     Given α : h ⟹ h', build (f · g · h) ⟹ (f · g · h') by:
     1. `Step.trans_assoc f g h` (Rule 8)
-    2. `whiskerLeft f (whiskerLeft g α)` (Rules 76 iterated)
+    2. `whiskerLeft f (whiskerLeft g α)` (Rules 75 iterated)
     3. Reverse `Step.trans_assoc f g h'` (Rule 8 reversed)
     
     This constructs the explicit Step chain through the associator. -/
@@ -204,7 +204,7 @@ noncomputable def whiskerLeft_assoc_iterated {a b c d : A}
       (RwEq.symm (RwEq.step (Step.trans_assoc f g h'))))
 
 /-- Direct left whiskering on the composite `f · g`.
-    Uses **Rule 76** (trans_congr_right) applied to `Path.trans f g`. -/
+    Uses **Rule 75** (trans_congr_right) applied to `Path.trans f g`. -/
 noncomputable def whiskerLeft_assoc_direct {a b c d : A}
     (f : Path a b) (g : Path b c) {h h' : Path c d}
     (α : RwEq h h') :
@@ -222,7 +222,7 @@ theorem whiskerLeft_associativity_toEq {a b c d : A}
 /-- Right whiskering through a triple composition via iterated single whiskering.
     Given α : f ⟹ f', build (f · (g · h)) ⟹ (f' · (g · h)) by:
     1. Reverse `Step.trans_assoc f g h` (Rule 8 reversed)
-    2. `whiskerRight h (whiskerRight g α)` (Rules 75 iterated)
+    2. `whiskerRight h (whiskerRight g α)` (Rules 74 iterated)
     3. `Step.trans_assoc f' g h` (Rule 8) -/
 noncomputable def whiskerRight_assoc_iterated {a b c d : A}
     {f f' : Path a b} (g : Path b c) (h : Path c d)
@@ -235,7 +235,7 @@ noncomputable def whiskerRight_assoc_iterated {a b c d : A}
       (RwEq.step (Step.trans_assoc f' g h)))
 
 /-- Direct right whiskering on the composite `g · h`.
-    Uses **Rule 75** (trans_congr_left) applied to `Path.trans g h`. -/
+    Uses **Rule 74** (trans_congr_left) applied to `Path.trans g h`. -/
 noncomputable def whiskerRight_assoc_direct {a b c d : A}
     {f f' : Path a b} (g : Path b c) (h : Path c d)
     (α : RwEq f f') :
@@ -260,7 +260,7 @@ theorem whiskerRight_associativity_toEq {a b c d : A}
     (f' · g) · h →[assoc]→  f' · (g · h)
     ```
     commutes. Route 1: assoc then right-whisker.
-    Uses **Rule 8** (trans_assoc) and **Rule 75** (trans_congr_left). -/
+    Uses **Rule 8** (trans_assoc) and **Rule 74** (trans_congr_left). -/
 noncomputable def assoc_natural_first_route1 {a b c d : A}
     {f f' : Path a b} (g : Path b c) (h : Path c d)
     (α : RwEq f f') :
@@ -270,7 +270,7 @@ noncomputable def assoc_natural_first_route1 {a b c d : A}
     (whiskerRight (Path.trans g h) α)
 
 /-- Route 2: right-whisker under g then h, then assoc.
-    Uses **Rule 75** iterated, then **Rule 8**. -/
+    Uses **Rule 74** iterated, then **Rule 8**. -/
 noncomputable def assoc_natural_first_route2 {a b c d : A}
     {f f' : Path a b} (g : Path b c) (h : Path c d)
     (α : RwEq f f') :
@@ -295,7 +295,7 @@ theorem assoc_natural_first_toEq {a b c d : A}
     (f · g) · h' →[assoc]→  f · (g · h')
     ```
     commutes. Route 1: assoc then left-whisker through f and g.
-    Uses **Rule 8** and **Rule 76** iterated. -/
+    Uses **Rule 8** and **Rule 75** iterated. -/
 noncomputable def assoc_natural_third_route1 {a b c d : A}
     (f : Path a b) (g : Path b c) {h h' : Path c d}
     (γ : RwEq h h') :
@@ -305,7 +305,7 @@ noncomputable def assoc_natural_third_route1 {a b c d : A}
     (whiskerLeft f (whiskerLeft g γ))
 
 /-- Route 2: left-whisker on `(f · g)`, then assoc.
-    Uses **Rule 76** then **Rule 8**. -/
+    Uses **Rule 75** then **Rule 8**. -/
 noncomputable def assoc_natural_third_route2 {a b c d : A}
     (f : Path a b) (g : Path b c) {h h' : Path c d}
     (γ : RwEq h h') :
@@ -400,7 +400,7 @@ theorem whiskerLeft_refl_coherence {a b : A} {q q' : Path a b}
 
 /-- Whiskering the inverse: if α : p ⟹ p', then we get p⁻¹ · q ⟹ p'⁻¹ · q.
     When α = Step s, this uses `Step.trans_congr_left q (Step.symm_congr s)`.
-    Employs **Rule 74** (symm_congr) and **Rule 75** (trans_congr_left). -/
+    Employs **Rule 73** (symm_congr) and **Rule 74** (trans_congr_left). -/
 noncomputable def whiskerRight_inv {a b c : A} {p p' : Path b a}
     (q : Path a c) (α : RwEq p p') :
     RwEq (Path.trans p q) (Path.trans p' q) :=

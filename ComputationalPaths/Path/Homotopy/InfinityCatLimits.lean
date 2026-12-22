@@ -322,7 +322,9 @@ section SeifertVanKampen
 variable {A : Type u} {B : Type u} {C : Type u}
 variable {f : C → A} {g : C → B}
 
-/-- Infinity-categorical Seifert-van Kampen equivalence for pushouts. -/
+/-- Pushout equivalence for the genuine quotient, under its older name here.
+**Vacuous**: `HasPushoutSVKEncodeDecode` is refuted by
+`PushoutSVKInstances.AmalgamationOnlyObstruction.hasPushoutSVKEncodeDecode_impossible`. -/
 noncomputable abbrev infinitySeifertVanKampen (c0 : C)
     [CompPath.Pushout.HasGlueNaturalLoopRwEq
       (A := A) (B := B) (C := C) (f := f) (g := g) c0]

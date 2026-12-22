@@ -13,7 +13,8 @@ operations (symmetry, transitivity, congruence, etc.).
 
 ## Rule Categories
 
-The constructors are organized into several categories:
+There are 77 constructors, numbered in the order they are declared.  The
+`StepClassification` module lists them all and checks its list against `Step`.
 
 ### Basic Path Algebra (Rules 1-8)
 - `symm_refl`, `symm_symm`: Symmetry simplifications
@@ -22,41 +23,50 @@ The constructors are organized into several categories:
 - `symm_trans_congr`: Contravariance of symmetry over composition
 - `trans_assoc`: Associativity of path composition
 
-### Product Types (Rules 9-16)
+### Product Types (Rules 9-15)
+- `map2_subst`: Decomposition of binary maps
 - `prod_fst_beta`, `prod_snd_beta`: Projection β-rules
 - `prod_rec_beta`: Recursor β-rule
 - `prod_eta`: η-expansion for products
 - `prod_mk_symm`, `prod_map_congrArg`: Structural rules
 
-### Dependent Pairs / Sigma Types (Rules 17-22)
+### Dependent Pairs / Sigma Types (Rules 16-19)
 - `sigma_fst_beta`, `sigma_snd_beta`: Projection β-rules
 - `sigma_eta`: η-expansion for sigma types
 - `sigma_mk_symm`: Symmetry for sigma constructor
 
-### Sum Types (Rules 23-24)
+### Sum Types (Rules 20-21)
 - `sum_rec_inl_beta`, `sum_rec_inr_beta`: Recursor β-rules for coproducts
 
-### Function Types (Rules 25-28)
+### Function Types (Rules 22-24)
 - `fun_app_beta`: Application β-rule
 - `fun_eta`: η-expansion for functions
 - `lam_congr_symm`: Symmetry for function congruence
 
-### Dependent Application (Rule 29)
+### Dependent Application (Rule 25)
 - `apd_refl`: Dependent application on reflexivity
 
-### Transport (Rules 30-36)
+### Transport (Rules 26-32)
 - `transport_refl_beta`: Transport along reflexivity
 - `transport_trans_beta`: Transport along composition
 - `transport_symm_left_beta`, `transport_symm_right_beta`: Transport with symmetry
-- `transport_sigmaMk_*`: Transport through sigma constructors
+- `transport_sigmaMk_*`, `subst_sigmaMk_dep_beta`: Transport through sigma constructors
 
-### Context Rules (Rules 37-52)
+### Context Rules (Rules 33-48)
 - `context_congr`, `context_map_symm`: Basic context operations
+- `context_tt_cancel_*`: Cancellation in contexts
 - `context_subst_*`: Substitution rules for contexts
-- `depContext_*`: Dependent context variants
-- `biContext_*`, `depBiContext_*`: Binary context rules
 
-### Structural Rules (Rules 53-56)
+### Dependent Context Rules (Rules 49-60)
+- `depContext_*`: Dependent context variants
+
+### Binary Context Rules (Rules 61-68)
+- `depBiContext_*`, `biContext_*`: Congruences for binary contexts
+
+### Binary Maps (Rules 69-72)
+- `mapLeft_congr`, `mapRight_congr`, `mapLeft_ofEq`, `mapRight_ofEq`
+
+### Structural Rules (Rules 73-77)
 - `symm_congr`, `trans_congr_left`, `trans_congr_right`: Congruence closure
 - `trans_cancel_left`, `trans_cancel_right`: Completion rules for confluence
 
@@ -825,15 +835,15 @@ inductive Step :
   /-- Rule 73: Symmetry congruence (structural). If `p ▷ q` then `symm(p) ▷ symm(q)`. -/
   | symm_congr {A : Type u} {a b : A} {p q : Path a b} :
       Step (A := A) p q → Step (A := A) (Path.symm p) (Path.symm q)
-  /-- Rule 75: Left transitivity congruence (structural). If `p ▷ q` then `p ∘ r ▷ q ∘ r`. -/
+  /-- Rule 74: Left transitivity congruence (structural). If `p ▷ q` then `p ∘ r ▷ q ∘ r`. -/
   | trans_congr_left {A : Type u} {a b c : A}
       {p q : Path a b} (r : Path b c) :
       Step (A := A) p q → Step (A := A) (Path.trans p r) (Path.trans q r)
-  /-- Rule 76: Right transitivity congruence (structural). If `q ▷ r` then `p ∘ q ▷ p ∘ r`. -/
+  /-- Rule 75: Right transitivity congruence (structural). If `q ▷ r` then `p ∘ q ▷ p ∘ r`. -/
   | trans_congr_right {A : Type u} {a b c : A}
       (p : Path a b) {q r : Path b c} :
       Step (A := A) q r → Step (A := A) (Path.trans p q) (Path.trans p r)
-  /-- Rule 77: Left cancellation. `p ∘ (σ(p) ∘ q) ▷ q`.
+  /-- Rule 76: Left cancellation. `p ∘ (σ(p) ∘ q) ▷ q`.
       This is the completion rule that closes the critical pair between
       `trans_assoc` and `trans_symm`. Together with `trans_cancel_right`,
       it makes the groupoid fragment confluent without UIP/Step.canon.
@@ -841,7 +851,7 @@ inductive Step :
   | trans_cancel_left {A : Type u} {a b c : A}
       (p : Path a b) (q : Path a c) :
       Step (A := A) (Path.trans p (Path.trans (Path.symm p) q)) q
-  /-- Rule 78: Right cancellation. `σ(p) ∘ (p ∘ q) ▷ q`.
+  /-- Rule 77: Right cancellation. `σ(p) ∘ (p ∘ q) ▷ q`.
       Dual of `trans_cancel_left`. Closes the critical pair between
       `trans_assoc` and `symm_trans`. -/
   | trans_cancel_right {A : Type u} {a b c : A}

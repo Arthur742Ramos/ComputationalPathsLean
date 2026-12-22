@@ -3276,6 +3276,11 @@ noncomputable def hasPushoutSVKEncodeData_of_decodeAmalg_bijective
     intro w
     simpa using pushoutEncodeQuot_decode_of_decodeAmalg_bijective A B C f g c₀ w
 
+/-- Pushout equivalence for the genuine quotient, without free reduction.
+**Vacuous**: `HasPushoutSVKEncodeDecode` is false for all types, by
+`PushoutSVKInstances.AmalgamationOnlyObstruction.hasPushoutSVKEncodeDecode_impossible`.
+The Seifert-van Kampen theorem with content is
+`PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv`. -/
 noncomputable def seifertVanKampenEquiv
     [HasGlueNaturalLoopRwEq (A := A) (B := B) (C := C) (f := f) (g := g) c₀]
     [HasPushoutSVKEncodeQuot A B C f g c₀]
@@ -3368,14 +3373,18 @@ noncomputable def wedgeFreeProductDecode :
 
 /-- Prop-level wedge interface: the *decode* map from free product words is bijective.
 
-This allows constructing an `encode` map by classical choice, without assuming
-any explicit wedge encode data. -/
+This would allow constructing an `encode` map by classical choice.  It has no
+instances: the empty word and the word with one identity letter decode to the
+same class.  See
+`PushoutSVKInstances.AmalgamationOnlyObstruction.hasWedgeSVKDecodeBijective_impossible`. -/
+-- DEPRECATED: Provably unsatisfiable — nil vs consLeft(0,nil) obstruction.
 class HasWedgeSVKDecodeBijective (A : Type u) (B : Type u) (a₀ : A) (b₀ : B) : Prop where
   bijective :
     Function.Injective (wedgeFreeProductDecode (A := A) (B := B) a₀ b₀) ∧
       Function.Surjective (wedgeFreeProductDecode (A := A) (B := B) a₀ b₀)
 
-/-- Choice-based wedge equivalence: requires only Prop-level bijectivity of decode. -/
+/-- Choice-based wedge equivalence from Prop-level bijectivity of decode.
+**Vacuous**: `HasWedgeSVKDecodeBijective` has no instances. -/
 noncomputable def wedgeFundamentalGroupEquiv_of_decode_bijective
     [HasWedgeSVKDecodeBijective A B a₀ b₀] :
     SimpleEquiv
@@ -3487,9 +3496,9 @@ In the code family approach, this follows from:
 
 /-! The fundamental group of a wedge sum is the free product.
 
-This is the simplest case of SVK where the gluing space is a point.
-Use `wedgeFundamentalGroupEquiv_of_decode_bijective` with
-`HasWedgeSVKDecodeBijective` instead of a bespoke wrapper assumption. -/
+This is the simplest case of SVK, where the gluing space is a point.  It is
+proved for presented loops in `PresentedSeifertVanKampen.lean`; the interface
+`HasWedgeSVKDecodeBijective` above cannot be satisfied. -/
 
 end WedgeSVK
 

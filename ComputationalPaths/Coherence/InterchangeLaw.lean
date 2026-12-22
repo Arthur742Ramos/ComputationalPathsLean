@@ -1,3 +1,14 @@
+/-
+# The interchange law for 2-cells
+
+`interchange` builds the middle-four 3-cell from associativity of `vcomp` and the
+primitive `MetaStep₃.interchange`, step by step.  The existence of some 3-cell
+there is not informative on its own, because `contractibility₃` connects any two
+parallel 2-cells.  The section "Interchange is not strict" adds what the 3-cell
+is for: its two ends apply the same whiskered steps in different orders, so they
+are different 2-cells, and they coincide when the exchanged cells are identities.
+-/
+
 import ComputationalPaths.Path.OmegaGroupoid
 import ComputationalPaths.Path.Homotopy.EckmannHilton
 
@@ -133,6 +144,67 @@ noncomputable def interchange
           (OmegaGroupoid.Derivation₃.vcomp m3
             (OmegaGroupoid.Derivation₃.vcomp m4a
               (OmegaGroupoid.Derivation₃.vcomp m4b m4c))))
+
+/-! ## Interchange is not strict -/
+
+section NotStrict
+
+/-- The two ways of whiskering a step. -/
+inductive WhiskerSide where
+  /-- The step rewrites the left factor (`whiskerRight`). -/
+  | leftFactor
+  /-- The step rewrites the right factor (`whiskerLeft`). -/
+  | rightFactor
+  deriving DecidableEq, Repr
+
+/-- The whiskered steps of a 2-cell, in the order in which it applies them. -/
+noncomputable def whiskerSides {a b : A} {p q : Path a b} :
+    OmegaGroupoid.Derivation₂ p q → List WhiskerSide
+  | .refl _ => []
+  | .step (.trans_congr_left _ _) => [.leftFactor]
+  | .step (.trans_congr_right _ _) => [.rightFactor]
+  | .step _ => []
+  | .inv d => (whiskerSides d).reverse
+  | .vcomp d₁ d₂ => whiskerSides d₁ ++ whiskerSides d₂
+
+variable {a b c : A}
+
+/-- The two sides of the basic interchange square, for one step on each factor,
+are different 2-cells. -/
+theorem whisker_orders_ne {f f' : Path a b} {g g' : Path b c}
+    (s : Path.Step f f') (t : Path.Step g g') :
+    OmegaGroupoid.Derivation₂.vcomp
+        (OmegaGroupoid.whiskerRight (.step s) g) (OmegaGroupoid.whiskerLeft f' (.step t)) ≠
+      OmegaGroupoid.Derivation₂.vcomp
+        (OmegaGroupoid.whiskerLeft f (.step t)) (OmegaGroupoid.whiskerRight (.step s) g') := by
+  intro h
+  have h' : [WhiskerSide.leftFactor, .rightFactor] = [.rightFactor, .leftFactor] :=
+    _root_.congrArg whiskerSides h
+  exact absurd h' (by decide)
+
+/-- The two sides of the middle-four interchange, for four single steps, are
+different 2-cells. -/
+theorem interchange_sides_ne {p₁ p₂ p₃ : Path a b} {q₁ q₂ q₃ : Path b c}
+    (s₁ : Path.Step p₁ p₂) (s₂ : Path.Step p₂ p₃)
+    (t₁ : Path.Step q₁ q₂) (t₂ : Path.Step q₂ q₃) :
+    OmegaGroupoid.hcomp (.vcomp (.step s₁) (.step s₂)) (.vcomp (.step t₁) (.step t₂)) ≠
+      OmegaGroupoid.Derivation₂.vcomp (OmegaGroupoid.hcomp (.step s₁) (.step t₁))
+        (OmegaGroupoid.hcomp (.step s₂) (.step t₂)) := by
+  intro h
+  have h' : [WhiskerSide.leftFactor, .leftFactor, .rightFactor, .rightFactor] =
+      [.leftFactor, .rightFactor, .leftFactor, .rightFactor] :=
+    _root_.congrArg whiskerSides h
+  exact absurd h' (by decide)
+
+/-- When the two exchanged cells are identities, both sides are the same 2-cell. -/
+theorem interchange_strict_of_refl {p₁ p₂ : Path a b} {q₁ q₂ : Path b c}
+    (α : TwoCell p₁ p₂) (β : TwoCell q₁ q₂) :
+    OmegaGroupoid.hcomp (.vcomp α (.refl p₂)) (.vcomp (.refl q₁) β) =
+      OmegaGroupoid.Derivation₂.vcomp (OmegaGroupoid.hcomp α (.refl q₁))
+        (OmegaGroupoid.hcomp (.refl p₂) β) :=
+  rfl
+
+end NotStrict
 
 section EckmannHilton
 

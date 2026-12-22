@@ -7,8 +7,11 @@ and restates the pointed coproduct (wedge) consequences on fundamental groups.
 ## Key Results
 - `coproductPathCode`: coproduct path spaces for `Sum` (disjoint union).
 - `coproductPathEncode`/`coproductPathDecode`: encode/decode maps with `toEq` round-trips.
-- `coproductPiOneEquivFreeProduct`: π₁ of a pointed coproduct (wedge) is a free product.
-- `coproductPiOneWordLift`: universal map out of π₁ of the coproduct.
+- `coproductPiOneEquivFreeProduct`, `coproductPiOneWordLift`: wedge statements
+  that assume `HasWedgeSVKDecodeBijective`.  That class has no instances
+  (`PushoutSVKInstances.AmalgamationOnlyObstruction.hasWedgeSVKDecodeBijective_impossible`),
+  so they are vacuous.  The theorem with content is
+  `PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv`.
 
 ## References
 - HoTT Book, Chapter 2 (paths in sum types)
@@ -136,7 +139,8 @@ variable {A : Type u} {B : Type u} (a₀ : A) (b₀ : B)
 /-- Pointed coproduct (wedge sum) of `A` and `B`. -/
 abbrev PointedCoproduct : Type u := Wedge A B a₀ b₀
 
-/-- π₁ of a pointed coproduct is the free product (word level) under SVK. -/
+/-- π₁ of a pointed coproduct as free-product words.  **Vacuous**:
+`HasWedgeSVKDecodeBijective` has no instances. -/
 noncomputable def coproductPiOneEquivFreeProduct
     [HasWedgeSVKDecodeBijective A B a₀ b₀] :
     SimpleEquiv
@@ -188,7 +192,8 @@ abbrev ConnectedCoproduct : Type u :=
     (a₀ := CompPath.IsPathConnected.base (A := A))
     (b₀ := CompPath.IsPathConnected.base (A := B))
 
-/-- π₁ of a connected coproduct is the free product (word level) under SVK. -/
+/-- π₁ of a connected coproduct as free-product words.  **Vacuous**:
+`HasWedgeSVKDecodeBijective` has no instances. -/
 noncomputable def connectedCoproductPiOneEquivFreeProduct
     [HasWedgeSVKDecodeBijective A B
       (CompPath.IsPathConnected.base (A := A))
