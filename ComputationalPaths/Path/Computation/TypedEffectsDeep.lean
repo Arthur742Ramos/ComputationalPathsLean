@@ -4,11 +4,14 @@ namespace ComputationalPaths
 
 universe u
 
--- ============================================================================
--- TYPED EFFECTS VIA PATHS
--- Algebraic effects, free monad paths, delimited continuations, exceptions,
--- state, reader/writer, effect rows, handlers, scoped effects.
--- ============================================================================
+/-! # A rewriting system for typed effects
+
+`EffTy` is a language of types of computations with effects, and `EffStep` lists
+rewrite rules between them.  The rules erase effects: `handleOp` followed by
+`handleReturn` connects `eff sig α` with `pure α`.  What survives is the code of the
+result type, and `EffPath.pure_iff` proves that it does survive.  The laws put-put,
+put-get, get-get, ask-ask and tell-tell and the monad laws for `free` relate a type to
+itself, because types don't record the operations that a computation performs. -/
 
 -- Effect signatures (codes, no Type parameters to avoid universe issues)
 inductive EffSig : Type where
@@ -34,13 +37,39 @@ inductive EffTy : Type where
   | unit : EffTy
   deriving BEq, Repr
 
+/-- Terms with one hole.  A step may be applied inside any term, so congruence is
+stated for these contexts.  Arbitrary functions on terms would relate every two
+terms. -/
+inductive EffCtx : Type where
+  | hole : EffCtx
+  | prod₁ : EffCtx → EffTy → EffCtx
+  | prod₂ : EffTy → EffCtx → EffCtx
+  | sum₁ : EffCtx → EffTy → EffCtx
+  | sum₂ : EffTy → EffCtx → EffCtx
+  | arr₁ : EffCtx → EffTy → EffCtx
+  | arr₂ : EffTy → EffCtx → EffCtx
+  | handled : EffSig → EffCtx → EffCtx
+  | scoped : EffSig → EffCtx → EffCtx
+
+/-- Put a term into the hole. -/
+def EffCtx.fill : EffCtx → EffTy → EffTy
+  | .hole, e => e
+  | .prod₁ C x1, e => .prod (C.fill e) x1
+  | .prod₂ x0 C, e => .prod x0 (C.fill e)
+  | .sum₁ C x1, e => .sum (C.fill e) x1
+  | .sum₂ x0 C, e => .sum x0 (C.fill e)
+  | .arr₁ C x1, e => .arr (C.fill e) x1
+  | .arr₂ x0 C, e => .arr x0 (C.fill e)
+  | .handled x0 C, e => .handled x0 (C.fill e)
+  | .scoped x0 C, e => .scoped x0 (C.fill e)
+
 -- Steps for effect computations
 inductive EffStep : EffTy → EffTy → Type where
   -- Structural
   | refl : (A : EffTy) → EffStep A A
   | symm : EffStep A B → EffStep B A
   | trans : EffStep A B → EffStep B C → EffStep A C
-  | congrArg : (f : EffTy → EffTy) → EffStep A B → EffStep (f A) (f B)
+  | congrArg : (C : EffCtx) → EffStep A B → EffStep (C.fill A) (C.fill B)
 
   -- Free monad operations
   | freePure : EffStep (EffTy.pure α) (EffTy.free sig α)
@@ -100,6 +129,51 @@ inductive EffPath : EffTy → EffTy → Type where
   | nil : EffPath A A
   | cons : EffStep A B → EffPath B C → EffPath A C
 
+/-! ## The result type
+
+The code of the result type.  Handlers and scopes keep the result of their body, and a
+pair or a function has the result of its second part. -/
+
+/-- The value of a term. -/
+def EffTy.result : EffTy → Nat
+  | .pure n | .eff _ n | .free _ n | .row _ n => n
+  | .handled _ x | .scoped _ x => x.result
+  | .prod _ x | .arr _ x | .sum x _ => x.result
+  | .unit => 0
+
+/-- Equal values stay equal inside a context. -/
+theorem EffCtx.result_fill (C : EffCtx) {a b : EffTy} (h : a.result = b.result) :
+    (C.fill a).result = (C.fill b).result := by
+  induction C <;> simp_all [EffCtx.fill, EffTy.result]
+
+/-- Every step keeps the value. -/
+theorem EffStep.result_eq {a b : EffTy} (s : EffStep a b) : a.result = b.result := by
+  induction s with
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | congrArg C _ ih => exact C.result_fill ih
+  | _ => rfl
+
+/-- Every path keeps the value. -/
+theorem EffPath.result_eq {a b : EffTy} (p : EffPath a b) : a.result = b.result := by
+  induction p with
+  | nil => rfl
+  | cons s _ ih => exact s.result_eq.trans ih
+
+/-- The computational path between the values of two connected terms. -/
+noncomputable def EffPath.resultPath {a b : EffTy} (p : EffPath a b) : Path a.result b.result :=
+  Path.stepChain p.result_eq
+
+/-- Pure computations with different result codes are not connected. -/
+theorem EffPath.pure_iff (m n : Nat) : Nonempty (EffPath (.pure m) (.pure n)) ↔ m = n := by
+  constructor
+  · rintro ⟨p⟩
+    have h := p.result_eq
+    simp only [EffTy.result] at h
+    omega
+  · rintro rfl
+    exact ⟨.nil⟩
+
 namespace EffPath
 
 noncomputable def trans : EffPath A B → EffPath B C → EffPath A C
@@ -110,9 +184,9 @@ noncomputable def symm : EffPath A B → EffPath B A
   | .nil => .nil
   | .cons s p => trans (symm p) (.cons (.symm s) .nil)
 
-noncomputable def congrArg (f : EffTy → EffTy) : EffPath A B → EffPath (f A) (f B)
+noncomputable def congrArg (C : EffCtx) : EffPath A B → EffPath (C.fill A) (C.fill B)
   | .nil => .nil
-  | .cons s p => .cons (.congrArg f s) (congrArg f p)
+  | .cons s p => .cons (.congrArg C s) (congrArg C p)
 
 end EffPath
 
@@ -272,32 +346,32 @@ noncomputable def handler_double_fusion (sig sig' : EffSig) (A : EffTy) :
 -- 30. Congruence: handled over path
 noncomputable def handled_congruence (sig : EffSig) {A B : EffTy} (p : EffPath A B) :
     EffPath (EffTy.handled sig A) (EffTy.handled sig B) :=
-  EffPath.congrArg (EffTy.handled sig) p
+  EffPath.congrArg (.handled sig .hole) p
 
 -- 31. Congruence: scoped over path
 noncomputable def scoped_congruence (sig : EffSig) {A B : EffTy} (p : EffPath A B) :
     EffPath (EffTy.scoped sig A) (EffTy.scoped sig B) :=
-  EffPath.congrArg (EffTy.scoped sig) p
+  EffPath.congrArg (.scoped sig .hole) p
 
 -- 32. Congruence: product left
 noncomputable def prod_left_congruence (C : EffTy) {A B : EffTy} (p : EffPath A B) :
     EffPath (EffTy.prod A C) (EffTy.prod B C) :=
-  EffPath.congrArg (fun x => EffTy.prod x C) p
+  EffPath.congrArg (.prod₁ .hole C) p
 
 -- 33. Congruence: product right
 noncomputable def prod_right_congruence (A : EffTy) {B C : EffTy} (p : EffPath B C) :
     EffPath (EffTy.prod A B) (EffTy.prod A C) :=
-  EffPath.congrArg (fun x => EffTy.prod A x) p
+  EffPath.congrArg (.prod₂ A .hole) p
 
 -- 34. Congruence: sum left
 noncomputable def sum_left_congruence (C : EffTy) {A B : EffTy} (p : EffPath A B) :
     EffPath (EffTy.sum A C) (EffTy.sum B C) :=
-  EffPath.congrArg (fun x => EffTy.sum x C) p
+  EffPath.congrArg (.sum₁ .hole C) p
 
 -- 35. Congruence: arrow domain
 noncomputable def arr_domain_congruence (C : EffTy) {A B : EffTy} (p : EffPath A B) :
     EffPath (EffTy.arr A C) (EffTy.arr B C) :=
-  EffPath.congrArg (fun x => EffTy.arr x C) p
+  EffPath.congrArg (.arr₁ .hole C) p
 
 -- 36. State: full handling chain (get-put then pure)
 noncomputable def state_handle_chain (s : Nat) :
@@ -339,7 +413,7 @@ noncomputable def cont_shift_reset_coherence (a : Nat) :
 noncomputable def deep_effect_congruence (s e α : Nat) :
     EffPath (EffTy.handled (EffSig.state s) (EffTy.handled (EffSig.except e) (EffTy.pure α)))
             (EffTy.handled (EffSig.state s) (EffTy.pure α)) :=
-  EffPath.congrArg (EffTy.handled (EffSig.state s)) (.cons .exceptCatch .nil)
+  EffPath.congrArg (.handled (EffSig.state s) .hole) (.cons .exceptCatch .nil)
 
 -- 44. Free monad: three monad laws chained
 noncomputable def free_monad_laws_chain (sig : EffSig) (α : Nat) :
@@ -372,7 +446,7 @@ noncomputable def except_nested_flatten (e : Nat) (A : EffTy) :
 noncomputable def row_swap_congruence (s1 s2 : EffSig) (sigs : List EffSig) (α : Nat) (sig : EffSig) :
     EffPath (EffTy.handled sig (EffTy.row (s1 :: s2 :: sigs) α))
             (EffTy.handled sig (EffTy.row (s2 :: s1 :: sigs) α)) :=
-  EffPath.congrArg (EffTy.handled sig) (.cons .rowSwap .nil)
+  EffPath.congrArg (.handled sig .hole) (.cons .rowSwap .nil)
 
 -- 50. Free + handler: impure lift then handle
 noncomputable def free_then_handle (sig : EffSig) (α : Nat) :
