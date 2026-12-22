@@ -20,6 +20,28 @@ def module_path(module: str) -> Path:
     return ROOT / (module.replace(".", "/") + ".lean")
 
 
+def strip_comments(source: str) -> str:
+    """Remove Lean line comments and (possibly nested) block comments."""
+    kept = []
+    depth = position = 0
+    while position < len(source):
+        pair = source[position : position + 2]
+        if pair == "/-":
+            depth += 1
+            position += 2
+        elif depth and pair == "-/":
+            depth -= 1
+            position += 2
+        elif not depth and pair == "--":
+            end = source.find("\n", position)
+            position = len(source) if end == -1 else end
+        else:
+            if not depth:
+                kept.append(source[position])
+            position += 1
+    return "".join(kept)
+
+
 def main() -> int:
     lakefile = (ROOT / "lakefile.lean").read_text(encoding="utf-8")
     library = re.search(
@@ -42,7 +64,8 @@ def main() -> int:
         if module in reached or not module_path(module).is_file():
             continue
         reached.add(module)
-        pending += IMPORT.findall(module_path(module).read_text(encoding="utf-8"))
+        source = module_path(module).read_text(encoding="utf-8")
+        pending += IMPORT.findall(strip_comments(source))
 
     modules = {
         ".".join(path.relative_to(ROOT).with_suffix("").parts)
