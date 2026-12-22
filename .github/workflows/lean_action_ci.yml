@@ -14,6 +14,21 @@ jobs:
       - name: Enforce proof-hygiene invariants (zero sorry / admit / custom axiom)
         run: python3 scripts/check_invariants.py
 
+  full-library:
+    name: Build every module of the ComputationalPaths library
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the default target covers every module
+        run: python3 scripts/check_library_coverage.py
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          use-mathlib-cache: true
+      - name: Build the whole library
+        run: lake build ComputationalPaths
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 120

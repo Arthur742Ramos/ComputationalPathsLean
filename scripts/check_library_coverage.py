@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Check that `lake build ComputationalPaths` builds every library module.
+
+The library lists its roots explicitly, so a module that no root imports is
+silently left out of the build. This script follows the imports from the roots
+in `lakefile.lean` and fails if a file under `ComputationalPaths/` is missed,
+or if the library is not a default target.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LIBRARY = "ComputationalPaths"
+IMPORT = re.compile(r"^(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([\w.]+)", re.M)
+
+
+def module_path(module: str) -> Path:
+    return ROOT / (module.replace(".", "/") + ".lean")
+
+
+def main() -> int:
+    lakefile = (ROOT / "lakefile.lean").read_text(encoding="utf-8")
+    library = re.search(
+        rf"(@\[default_target\]\s*)?lean_lib {LIBRARY} where\s+roots := #\[(.*?)\]",
+        lakefile,
+        re.S,
+    )
+    if library is None:
+        print(f"lakefile.lean has no `lean_lib {LIBRARY}` with explicit roots")
+        return 1
+    failed = False
+    if library[1] is None:
+        print(f"`{LIBRARY}` is not marked @[default_target] in lakefile.lean")
+        failed = True
+
+    pending = re.findall(r"`([\w.]+)", library[2])
+    reached = set()
+    while pending:
+        module = pending.pop()
+        if module in reached or not module_path(module).is_file():
+            continue
+        reached.add(module)
+        pending += IMPORT.findall(module_path(module).read_text(encoding="utf-8"))
+
+    modules = {
+        ".".join(path.relative_to(ROOT).with_suffix("").parts)
+        for path in (ROOT / LIBRARY).rglob("*.lean")
+    } | {LIBRARY}
+    missed = sorted(modules - reached)
+    if missed:
+        failed = True
+        print(f"{len(missed)} module(s) not reachable from the roots of `{LIBRARY}`:")
+        for module in missed:
+            print(f"  {module}")
+    if failed:
+        return 1
+    print(f"All {len(modules)} modules are built by the default target `{LIBRARY}`.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
