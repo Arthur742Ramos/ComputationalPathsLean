@@ -7,7 +7,8 @@ for valuated matroids, and formalizes the regular-subdivision construction
 induced by a valuation.
 -/
 
-import Mathlib
+import Mathlib.Data.Int.ConditionallyCompleteOrder
+import Mathlib.RingTheory.Valuation.Basic
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 
