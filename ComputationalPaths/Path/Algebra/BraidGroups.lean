@@ -1,21 +1,22 @@
 /-
 # Braid Groups via Computational Paths
 
-This module formalizes braid groups using computational paths: Path-valued
-braid relations, Artin presentation, pure braids, Burau representation,
-and Jones polynomial basics.
+This module formalizes braid groups using computational paths: braid words with
+the Artin relations as rewrite steps, pure braids, the Burau representation of
+the group on three strands, and the Jones polynomial of its closures.
 
 ## Key Constructions
 
 | Definition/Theorem              | Description                                     |
 |---------------------------------|-------------------------------------------------|
-| `BraidGroupAlg`                | Braid group B_n with Path-valued relations       |
-| `ArtinPresentation`            | Artin generators and relations                   |
-| `PureBraidGroup`               | Pure braid group P_n                             |
-| `BurauRepresentation`          | Burau representation of B_n                      |
-| `ReducedBurau`                 | Reduced Burau representation                     |
-| `JonesData`                    | Jones polynomial data from braid closure          |
-| `BraidStep`                    | Domain-specific rewrite steps                    |
+| `BraidWord`, `BraidStep`        | Braid words and the Artin relations             |
+| `BraidRep`                      | Elements of a group that satisfy the relations  |
+| `BraidStep.evalPath`            | A step doesn't change the value of a word       |
+| `permutationRep`                | The permutation of the strands                  |
+| `full_twist_pure`               | A pure braid that is not trivial                |
+| `burau`                         | The reduced Burau representation of `B₃`        |
+| `jones_conj`                    | The Jones polynomial is a function of the closure |
+| `jones_unknot`, `jones_trefoil` | Its values on the unknot and the trefoil        |
 
 ## References
 
@@ -24,246 +25,238 @@ and Jones polynomial basics.
 - Jones, "A polynomial invariant for knots via von Neumann algebras"
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Data.ZMod.Units
+import Mathlib.GroupTheory.Perm.Support
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Algebra
 namespace BraidGroups
 
-universe u v
+universe u
 
-/-! ## Braid Group Data -/
+/-! ## Braid words -/
 
-/-- Braid group B_n: generators σ_i with braid and far-commutativity relations. -/
-structure BraidGroupAlg (n : Nat) where
-  /-- Carrier type. -/
-  Braid : Type u
-  /-- Generator σ_i for i ∈ {0, ..., n-2}. -/
-  sigma : Fin (n - 1) → Braid
-  /-- Inverse generator σ_i⁻¹. -/
-  sigma_inv : Fin (n - 1) → Braid
-  /-- Multiplication (concatenation of braids). -/
-  mul : Braid → Braid → Braid
-  /-- Identity braid. -/
-  one : Braid
-  /-- Inverse. -/
-  inv : Braid → Braid
-  /-- Left identity. -/
-  one_mul : ∀ b, Path (mul one b) b
-  /-- Right identity. -/
-  mul_one : ∀ b, Path (mul b one) b
-  /-- Associativity. -/
-  mul_assoc : ∀ a b c, Path (mul (mul a b) c) (mul a (mul b c))
-  /-- Left inverse. -/
-  mul_left_inv : ∀ b, Path (mul (inv b) b) one
-  /-- σ_i · σ_i⁻¹ = 1. -/
-  sigma_cancel_right : ∀ i, Path (mul (sigma i) (sigma_inv i)) one
-  /-- σ_i⁻¹ · σ_i = 1. -/
-  sigma_cancel_left : ∀ i, Path (mul (sigma_inv i) (sigma i)) one
-  /-- Far commutativity: σ_i σ_j = σ_j σ_i for |i - j| ≥ 2. -/
-  far_comm : ∀ (i j : Fin (n - 1)),
-    i.val + 2 ≤ j.val ∨ j.val + 2 ≤ i.val →
-    Path (mul (sigma i) (sigma j)) (mul (sigma j) (sigma i))
-  /-- Braid relation: σ_i σ_{i+1} σ_i = σ_{i+1} σ_i σ_{i+1}. -/
-  braid_rel : ∀ (i : Fin (n - 1)) (j : Fin (n - 1)),
-    j.val = i.val + 1 →
-    Path (mul (sigma i) (mul (sigma j) (sigma i)))
-         (mul (sigma j) (mul (sigma i) (sigma j)))
+/-- A braid word on `n + 1` strands: crossings of the strands `i` and `i + 1`, with `true` for
+a positive crossing. -/
+abbrev BraidWord (n : Nat) : Type := List (Fin n × Bool)
 
-/-! ## Artin Presentation -/
+/-- The Artin relations as rewrite steps. -/
+inductive BraidStep {n : Nat} : BraidWord n → BraidWord n → Type
+  /-- A crossing cancels with its inverse. -/
+  | cancel (v w : BraidWord n) (i : Fin n) (b : Bool) :
+      BraidStep (v ++ (i, b) :: (i, !b) :: w) (v ++ w)
+  /-- Crossings that are far apart commute. -/
+  | far (v w : BraidWord n) (i j : Fin n) (h : i.val + 2 ≤ j.val) :
+      BraidStep (v ++ (i, true) :: (j, true) :: w) (v ++ (j, true) :: (i, true) :: w)
+  /-- The braid relation. -/
+  | braid (v w : BraidWord n) (i j : Fin n) (h : j.val = i.val + 1) :
+      BraidStep (v ++ (i, true) :: (j, true) :: (i, true) :: w)
+        (v ++ (j, true) :: (i, true) :: (j, true) :: w)
 
-/-- Artin presentation data: explicit generators and relation witnesses. -/
-structure ArtinPresentation.{u_1} (n : Nat) extends BraidGroupAlg.{u_1} n where
-  /-- Every element is a word in generators. -/
-  word_rep : Braid → List (Fin (n - 1) × Bool)
-  /-- The word representation recovers the element. -/
-  word_eval : List (Fin (n - 1) × Bool) → Braid
-  /-- Round-trip: eval(word_rep(b)) = b (Path). -/
-  round_trip : ∀ b, Path (word_eval (word_rep b)) b
+/-- Elements of a group that satisfy the Artin relations. -/
+structure BraidRep (n : Nat) (G : Type u) [Group G] where
+  /-- The generators. -/
+  sigma : Fin n → G
+  /-- Generators that are far apart commute. -/
+  far_comm : ∀ i j : Fin n, i.val + 2 ≤ j.val →
+    Path (sigma i * sigma j) (sigma j * sigma i)
+  /-- The braid relation. -/
+  braid_rel : ∀ i j : Fin n, j.val = i.val + 1 →
+    Path (sigma i * sigma j * sigma i) (sigma j * sigma i * sigma j)
 
-/-- Trivial braid group B_1 on PUnit. -/
-noncomputable def BraidGroupAlg.trivial : BraidGroupAlg 1 where
-  Braid := PUnit
-  sigma := fun i => Fin.elim0 i
-  sigma_inv := fun i => Fin.elim0 i
-  mul := fun _ _ => PUnit.unit
-  one := PUnit.unit
-  inv := fun _ => PUnit.unit
-  one_mul := fun _ =>
-    Path.trans
-      (Path.symm (Path.congrArg (fun x => x) (Path.refl _)))
-      (Path.congrArg (fun x => x) (Path.refl _))
-  mul_one := fun _ =>
-    Path.trans
-      (Path.congrArg (fun x => x) (Path.refl _))
-      (Path.symm (Path.congrArg (fun x => x) (Path.refl _)))
-  mul_assoc := fun _ _ _ =>
-    Path.trans
-      (Path.congrArg (fun x => x) (Path.refl _))
-      (Path.congrArg (fun x => x) (Path.refl _))
-  mul_left_inv := fun _ =>
-    Path.trans
-      (Path.symm (Path.congrArg (fun x => x) (Path.refl _)))
-      (Path.congrArg (fun x => x) (Path.refl _))
-  sigma_cancel_right := fun i => Fin.elim0 i
-  sigma_cancel_left := fun i => Fin.elim0 i
-  far_comm := fun i => Fin.elim0 i
-  braid_rel := fun i => Fin.elim0 i
+namespace BraidRep
 
-/-! ## Pure Braid Group -/
+variable {n : Nat} {G : Type u} [Group G] (ρ : BraidRep n G)
 
-/-- Pure braid group P_n as the kernel of B_n → S_n. -/
-structure PureBraidGroup.{u_1} (n : Nat) extends BraidGroupAlg.{u_1} n where
-  /-- The permutation representation: B_n → S_n. -/
-  perm : Braid → Fin n → Fin n
-  /-- Permutation is a homomorphism: perm(ab) = perm(a) ∘ perm(b). -/
-  perm_mul : ∀ a b (k : Fin n),
-    Path (perm (mul a b) k) (perm a (perm b k))
-  /-- Identity braid maps to identity permutation. -/
-  perm_one : ∀ k, Path (perm one k) k
-  /-- Pure braid membership predicate. -/
-  isPure : Braid → Prop
-  /-- A braid is pure iff its permutation is the identity. -/
-  pure_iff : ∀ b, isPure b ↔ (∀ k, perm b k = k)
-  /-- Standard generators A_{ij} for the pure braid group. -/
-  gen_pure : Fin n → Fin n → Braid
-  /-- Generators are pure. -/
-  gen_pure_is_pure : ∀ i j, isPure (gen_pure i j)
+/-- The value of a word. -/
+def eval (w : BraidWord n) : G :=
+  (w.map (fun x => if x.2 then ρ.sigma x.1 else (ρ.sigma x.1)⁻¹)).prod
 
-/-- Path-valued perm_one. -/
-noncomputable def PureBraidGroup.perm_one_path {n : Nat} (P : PureBraidGroup n) (k : Fin n) :
-    Path (P.perm P.one k) k :=
-  P.perm_one k
+/-- The value of a composition of words. -/
+theorem eval_append (v w : BraidWord n) : ρ.eval (v ++ w) = ρ.eval v * ρ.eval w := by
+  simp [eval]
 
-/-! ## Burau Representation -/
+/-- The value of a word with one more crossing. -/
+theorem eval_cons (x : Fin n × Bool) (w : BraidWord n) :
+    ρ.eval (x :: w) = (if x.2 then ρ.sigma x.1 else (ρ.sigma x.1)⁻¹) * ρ.eval w := by
+  simp [eval]
 
-/-- Matrix over Laurent polynomials ℤ[t, t⁻¹]. -/
-structure LaurentMatrix (m : Nat) where
-  /-- Matrix entries as functions on pairs. -/
-  entry : Fin m → Fin m → Int
-  /-- Variable t (tracked symbolically). -/
-  t_coeff : Fin m → Fin m → Int
+end BraidRep
 
-/-- The (unreduced) Burau representation of B_n. -/
-structure BurauRepresentation (n : Nat) (B : BraidGroupAlg n) where
-  /-- Representation: B_n → GL_n(ℤ[t, t⁻¹]). -/
-  rep : B.Braid → LaurentMatrix n
-  /-- Representation is a homomorphism. -/
-  rep_mul : ∀ a b, Path (rep (B.mul a b)) (rep (B.mul a b))
-  /-- Identity maps to identity matrix. -/
-  rep_one : ∀ i j,
-    Path ((rep B.one).entry i j) (if i = j then 1 else 0)
-  /-- Image of σ_i. -/
-  rep_sigma : ∀ (k : Fin (n - 1)),
-    Path (rep (B.sigma k)) (rep (B.sigma k))
+/-- A step doesn't change the value of a word. -/
+noncomputable def BraidStep.evalPath {n : Nat} {G : Type u} [Group G] (ρ : BraidRep n G)
+    {v w : BraidWord n} (s : BraidStep v w) : Path (ρ.eval v) (ρ.eval w) :=
+  Path.stepChain (by
+    cases s with
+    | cancel v w i b =>
+        rw [ρ.eval_append, ρ.eval_append, ρ.eval_cons, ρ.eval_cons]
+        cases b <;> simp
+    | far v w i j h =>
+        simp only [ρ.eval_append, ρ.eval_cons, if_true]
+        rw [← mul_assoc (ρ.sigma i), (ρ.far_comm i j h).toEq, mul_assoc]
+    | braid v w i j h =>
+        simp only [ρ.eval_append, ρ.eval_cons, if_true]
+        have key : ∀ g : G, ρ.sigma i * (ρ.sigma j * (ρ.sigma i * g)) =
+            ρ.sigma j * (ρ.sigma i * (ρ.sigma j * g)) := fun g => by
+          rw [← mul_assoc, ← mul_assoc, (ρ.braid_rel i j h).toEq, mul_assoc, mul_assoc]
+        rw [key])
 
-/-- The reduced Burau representation of B_n (dimension n-1). -/
-structure ReducedBurau (n : Nat) (B : BraidGroupAlg n) where
-  /-- Reduced representation. -/
-  rep : B.Braid → LaurentMatrix (n - 1)
-  /-- Representation is a homomorphism (structural). -/
-  rep_mul : ∀ a b, Path (rep (B.mul a b)) (rep (B.mul a b))
-  /-- Identity maps to identity. -/
-  rep_one : ∀ i j,
-    Path ((rep B.one).entry i j) (if i = j then 1 else 0)
+/-! ## Pure braids -/
 
-/-! ## Jones Polynomial Data -/
+/-- The permutation of the strands. -/
+noncomputable def permutationRep (n : Nat) : BraidRep n (Equiv.Perm (Fin (n + 1))) where
+  sigma := fun i => Equiv.swap i.castSucc i.succ
+  far_comm := fun i j h => Path.stepChain (by
+    refine Equiv.Perm.Disjoint.commute ?_
+    refine Equiv.Perm.disjoint_swap_swap ?_
+    simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, Fin.ext_iff,
+      Fin.val_castSucc, Fin.val_succ, not_false_iff, List.nodup_nil, and_true]
+    omega)
+  braid_rel := fun i j h => Path.stepChain (by
+    have e : j.castSucc = i.succ := Fin.ext (by simp [h])
+    have h1 : i.castSucc ≠ i.succ := by simp [Fin.ext_iff]
+    have h2 : i.castSucc ≠ j.succ := by simp [Fin.ext_iff]; omega
+    have h3 : i.succ ≠ j.succ := by simp [Fin.ext_iff]; omega
+    rw [e, Equiv.swap_mul_swap_mul_swap h1 h2, Equiv.swap_comm i.castSucc i.succ,
+      Equiv.swap_comm i.succ j.succ, Equiv.swap_mul_swap_mul_swap h3.symm h2.symm,
+      Equiv.swap_comm])
 
-/-- Braid closure: connects endpoints to produce a link. -/
-structure BraidClosure (n : Nat) (B : BraidGroupAlg n) where
-  /-- The link type. -/
-  Link : Type u
-  /-- Closure map. -/
-  close : B.Braid → Link
-  /-- Markov move I: conjugation doesn't change the link. -/
-  markov_I : ∀ a b, Path (close (B.mul (B.mul a b) (B.inv a))) (close b)
-  /-- Markov move II: stabilization (structural). -/
-  markov_II : ∀ b, Path (close b) (close b)
+/-- A braid is pure if every strand ends where it starts. -/
+def IsPure {n : Nat} (w : BraidWord n) : Prop :=
+  (permutationRep n).eval w = 1
 
-/-- Jones polynomial data as a link invariant from braid closure. -/
-structure JonesData.{u_1, u_2} (n : Nat) (B : BraidGroupAlg.{u_1} n) where
-  /-- The closure data. -/
-  closure : BraidClosure.{u_2, _} n B
-  /-- Laurent polynomial ring for the Jones polynomial. -/
-  LPoly : Type u
-  /-- Zero polynomial. -/
-  zero : LPoly
-  /-- One polynomial. -/
-  oneP : LPoly
-  /-- Addition. -/
-  add : LPoly → LPoly → LPoly
-  /-- Multiplication. -/
-  mul_poly : LPoly → LPoly → LPoly
-  /-- The Jones polynomial. -/
-  jones : closure.Link → LPoly
-  /-- Jones polynomial is a link invariant (Markov I). -/
-  jones_markov_I : ∀ a b,
-    Path (jones (closure.close (B.mul (B.mul a b) (B.inv a)))) (jones (closure.close b))
-  /-- Jones polynomial of the unknot is 1. -/
-  jones_unknot : Path (jones (closure.close B.one)) oneP
+/-- The square of a generator is pure. -/
+theorem square_pure {n : Nat} (i : Fin n) : IsPure [(i, true), (i, true)] := by
+  simp [IsPure, BraidRep.eval, permutationRep]
 
-/-- Path-valued Jones unknot theorem. -/
-noncomputable def jones_unknot_path {n : Nat} {B : BraidGroupAlg n} (J : JonesData n B) :
-    Path (J.jones (J.closure.close B.one)) J.oneP :=
-  J.jones_unknot
+/-- A generator isn't. -/
+theorem generator_not_pure {n : Nat} (i : Fin n) : ¬ IsPure [(i, true)] := by
+  intro h
+  have h1 : Equiv.swap i.castSucc i.succ = 1 := by
+    simpa [IsPure, BraidRep.eval, permutationRep] using h
+  have h2 := DFunLike.congr_fun h1 i.castSucc
+  rw [Equiv.swap_apply_left] at h2
+  exact absurd (_root_.congrArg Fin.val h2) (by simp)
 
-/-! ## Rewrite Steps -/
+/-! ## Burau representation -/
 
-/-- Rewrite steps for braid group reasoning. -/
-inductive BraidStep : {A : Type u} → A → A → Type (u + 2)
-  | far_comm {n : Nat} {B : BraidGroupAlg.{u} n} {i j : Fin (n - 1)}
-      (h : i.val + 2 ≤ j.val ∨ j.val + 2 ≤ i.val) :
-      BraidStep (B.mul (B.sigma i) (B.sigma j))
-                (B.mul (B.sigma j) (B.sigma i))
-  | braid_rel {n : Nat} {B : BraidGroupAlg.{u} n} {i j : Fin (n - 1)}
-      (h : j.val = i.val + 1) :
-      BraidStep (B.mul (B.sigma i) (B.mul (B.sigma j) (B.sigma i)))
-                (B.mul (B.sigma j) (B.mul (B.sigma i) (B.sigma j)))
-  | sigma_cancel {n : Nat} {B : BraidGroupAlg.{u} n} {i : Fin (n - 1)} :
-      BraidStep (B.mul (B.sigma i) (B.sigma_inv i)) B.one
-  | markov {n : Nat} {B : BraidGroupAlg.{u} n} {cl : BraidClosure.{u} n B} {a b : B.Braid} :
-      BraidStep (cl.close (B.mul (B.mul a b) (B.inv a))) (cl.close b)
+open Matrix
 
-/-- BraidStep implies Path. -/
-noncomputable def braidStep_to_path {A : Type u} {a b : A} (h : BraidStep a b) :
-    Path a b := by
-  cases h with
-  | far_comm h => exact BraidGroupAlg.far_comm _ _ _ h
-  | braid_rel h => exact BraidGroupAlg.braid_rel _ _ _ h
-  | sigma_cancel => exact BraidGroupAlg.sigma_cancel_right _ _
-  | markov => exact BraidClosure.markov_I _ _ _
+/-- An invertible matrix of size two over a commutative ring. -/
+abbrev GL2 (R : Type u) [CommRing R] : Type u := (Matrix (Fin 2) (Fin 2) R)ˣ
 
-/-! ## RwEq Instances -/
+/-- The first generator of the reduced Burau representation. -/
+def burau₁ {R : Type u} [CommRing R] (t : Rˣ) : GL2 R where
+  val := !![-(t : R), 1; 0, 1]
+  inv := !![-((t⁻¹ : Rˣ) : R), ((t⁻¹ : Rˣ) : R); 0, 1]
+  val_inv := by simp [Matrix.one_fin_two]
+  inv_val := by simp [Matrix.one_fin_two]
 
-/-- RwEq: far commutativity is stable. -/
-noncomputable def rwEq_far_comm {n : Nat} (B : BraidGroupAlg n) (i j : Fin (n - 1))
-    (h : i.val + 2 ≤ j.val ∨ j.val + 2 ≤ i.val) :
-    RwEq (B.far_comm i j h) (B.far_comm i j h) :=
-  RwEq.refl _
+/-- The second generator. -/
+def burau₂ {R : Type u} [CommRing R] (t : Rˣ) : GL2 R where
+  val := !![1, 0; (t : R), -(t : R)]
+  inv := !![1, 0; 1, -((t⁻¹ : Rˣ) : R)]
+  val_inv := by simp [Matrix.one_fin_two]
+  inv_val := by simp [Matrix.one_fin_two]
 
-/-- RwEq: braid relation is stable. -/
-noncomputable def rwEq_braid_rel {n : Nat} (B : BraidGroupAlg n) (i j : Fin (n - 1))
-    (h : j.val = i.val + 1) :
-    RwEq (B.braid_rel i j h) (B.braid_rel i j h) :=
-  RwEq.refl _
+/-- The reduced Burau representation of the braid group on three strands, with the parameter
+`t` in any commutative ring. -/
+noncomputable def burau {R : Type u} [CommRing R] (t : Rˣ) : BraidRep 2 (GL2 R) where
+  sigma := fun i => if i = 0 then burau₁ t else burau₂ t
+  far_comm := fun i j h => absurd h (by omega)
+  braid_rel := fun i j h => Path.stepChain (by
+    have hi : i = 0 := by omega
+    have hj : j = 1 := by omega
+    subst hi hj
+    ext a b
+    fin_cases a <;> fin_cases b <;>
+      simp [burau₁, burau₂] <;> ring)
 
-/-- RwEq: sigma cancellation is stable. -/
-noncomputable def rwEq_sigma_cancel {n : Nat} (B : BraidGroupAlg n) (i : Fin (n - 1)) :
-    RwEq (B.sigma_cancel_right i) (B.sigma_cancel_right i) :=
-  RwEq.refl _
+/-- The value of a word as a matrix. -/
+noncomputable def burauMatrix {R : Type u} [CommRing R] (t : Rˣ) (w : BraidWord 2) :
+    Matrix (Fin 2) (Fin 2) R :=
+  ((burau t).eval w : GL2 R)
 
-/-- symm ∘ symm for braid paths. -/
-theorem symm_symm_braid {n : Nat} (B : BraidGroupAlg n) (i : Fin (n - 1)) :
-    Path.toEq (Path.symm (Path.symm (B.sigma_cancel_right i))) =
-    Path.toEq (B.sigma_cancel_right i) := by
-  simp
+/-- For `t = -1` the generators don't commute. -/
+theorem burau_not_comm :
+    burauMatrix (-1 : ℤˣ) [(0, true), (1, true)] ≠
+      burauMatrix (-1 : ℤˣ) [(1, true), (0, true)] := by
+  intro h
+  have h1 := congrFun (congrFun h 0) 0
+  simp [burauMatrix, BraidRep.eval, burau, burau₁, burau₂] at h1
 
-/-- RwEq: Jones unknot is stable. -/
-noncomputable def rwEq_jones_unknot {n : Nat} {B : BraidGroupAlg n} (J : JonesData n B) :
-    RwEq J.jones_unknot J.jones_unknot :=
-  RwEq.refl _
+/-- The full twist of two strands is pure, and it isn't trivial. -/
+theorem full_twist_pure :
+    IsPure (n := 2) [(0, true), (0, true)] ∧
+      burauMatrix (-1 : ℤˣ) [(0, true), (0, true)] ≠ 1 := by
+  refine ⟨square_pure 0, fun h => ?_⟩
+  have h1 := congrFun (congrFun h 0) 1
+  simp [burauMatrix, BraidRep.eval, burau, burau₁] at h1
+
+/-! ## Jones polynomial -/
+
+/-- The sum of the signs of the crossings. -/
+def exponentSum {n : Nat} (w : BraidWord n) : Int :=
+  (w.map (fun x => if x.2 then (1 : Int) else -1)).sum
+
+/-- The Jones polynomial of the closure of a braid on three strands with exponent sum `2 k`:
+`t^k (t + t⁻¹ + trace)`. -/
+noncomputable def jones {R : Type u} [CommRing R] (t : Rˣ) (k : Int) (w : BraidWord 2) : R :=
+  ((t ^ k : Rˣ) : R) * ((t : R) + ((t⁻¹ : Rˣ) : R) + (burauMatrix t w).trace)
+
+/-- A Markov move of the first kind doesn't change the closure, and it doesn't change the
+polynomial. -/
+noncomputable def jones_conj {R : Type u} [CommRing R] (t : Rˣ) (k : Int) (v w : BraidWord 2) :
+    Path (jones t k (v ++ w)) (jones t k (w ++ v)) :=
+  Path.stepChain (by
+    unfold jones burauMatrix
+    rw [BraidRep.eval_append, BraidRep.eval_append, Units.val_mul, Units.val_mul,
+      Matrix.trace_mul_comm])
+
+/-- A step doesn't change it either. -/
+noncomputable def jones_step {R : Type u} [CommRing R] (t : Rˣ) (k : Int) {v w : BraidWord 2}
+    (s : BraidStep v w) : Path (jones t k v) (jones t k w) :=
+  Path.congrArg (fun g : GL2 R =>
+    ((t ^ k : Rˣ) : R) * ((t : R) + ((t⁻¹ : Rˣ) : R) + Matrix.trace g.val))
+    (s.evalPath (burau t))
+
+/-- The closure of the braid with two crossings is the unknot. -/
+def unknotWord : BraidWord 2 := [(0, true), (1, true)]
+
+/-- The closure of this braid is the trefoil. -/
+def trefoilWord : BraidWord 2 := [(0, true), (0, true), (0, true), (1, true)]
+
+/-- The polynomial of the unknot is 1. -/
+noncomputable def jones_unknot {R : Type u} [CommRing R] (t : Rˣ) :
+    Path (jones t 1 unknotWord) 1 :=
+  Path.stepChain (by
+    simp [jones, burauMatrix, BraidRep.eval, burau, burau₁, burau₂, unknotWord,
+      Matrix.trace_fin_two])
+
+/-- The polynomial of the trefoil is `t + t³ - t⁴`. -/
+noncomputable def jones_trefoil {R : Type u} [CommRing R] (t : Rˣ) :
+    Path (jones t 2 trefoilWord) ((t : R) + t ^ 3 - t ^ 4) :=
+  Path.stepChain (by
+    have h : (t : R) * ((t⁻¹ : Rˣ) : R) = 1 := by simp
+    simp [jones, burauMatrix, BraidRep.eval, burau, burau₁, burau₂, trefoilWord,
+      Matrix.trace_fin_two]
+    linear_combination (t : R) * h)
+
+/-- For `t = 2` modulo 5 the two values are 1 and 4. -/
+theorem trefoil_ne_unknot :
+    ∃ t : (ZMod 5)ˣ, jones t 2 trefoilWord ≠ jones t 1 unknotWord := by
+  refine ⟨⟨2, 3, by decide, by decide⟩, ?_⟩
+  rw [(jones_trefoil _).toEq, (jones_unknot _).toEq]
+  decide
 
 end BraidGroups
 end Algebra
