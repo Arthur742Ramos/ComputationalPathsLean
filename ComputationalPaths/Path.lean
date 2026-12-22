@@ -477,6 +477,7 @@ import ComputationalPaths.Path.TypeTheory.MLTTAdequacy
 import ComputationalPaths.Path.TypeTheory.MetadataJ
 import ComputationalPaths.Path.TypeTheory.MetadataRepair
 import ComputationalPaths.Path.TypeTheory.QuotientPathInduction
+import ComputationalPaths.Path.TypeTheory.TypedPath.TwoReasons
 import ComputationalPaths.Path.HoTT.PathAlgebraDeep
 import ComputationalPaths.Path.HoTT.TransportDeep
 import ComputationalPaths.Path.Homotopy.CubicalDeep

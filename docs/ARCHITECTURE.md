@@ -71,6 +71,12 @@ quotients of the current one-constructor `Circle` and product `Torus`.
 circle and torus loop quotients are contractible, the synthetic winding
 quotients are noncontractible, and no `SimpleEquiv` bridge exists.
 
+`Path/TypeTheory/TypedPath/` is a separate typed calculus of path terms with
+products and functions over an arbitrary graph, where `PathEq` is not total.
+`embed_eq_iff` and `embed_full` prove that its closed paths between base points
+are the base paths up to the groupoid laws. These are statements about
+`PathEq`, not about `RwEq` or `PathRwQuot`.
+
 ### Layer E: Extended domain ecosystems
 
 Beyond the core and CompPath layers, `Path.lean` imports broad developments across:
