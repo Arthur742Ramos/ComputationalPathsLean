@@ -4,11 +4,30 @@ namespace ComputationalPaths
 
 universe u
 
--- ============================================================================
--- Process Algebra via Paths: CCS/CSP, Bisimulation, Trace Equivalence,
--- Failures/Divergence, Hennessy-Milner Logic, Expansion Law, Tau-Laws,
--- Unique Decomposition, Pi-Calculus Mobility
--- ============================================================================
+/-!
+# Conversion and transitions for a process calculus
+
+The terms are CCS and pi-calculus processes, together with labels such as
+`bisim_class` and `hm_diamond` that only mark a process.  There are two relations:
+
+* `ProcStep` and `ProcPath` are conversion: structural laws, together with internal
+  moves used in either direction.  A communication relates the process before it to the
+  process after it.  Conversion is therefore coarser than bisimilarity, and the labels
+  don't define bisimilarity either.
+* `Proc.Trans` is the one-way transition relation of CCS.  Visible actions and the two
+  choices are transitions, not conversions.
+
+Scope extrusion and the law for restriction need that the channel doesn't occur in the
+other process, and the expansion law needs two actions that can't synchronise.
+`pi_input` doesn't record the bound variable, so a communication leaves it as it is.
+
+## Main results
+
+* `ProcStep.net_eq`: conversion keeps the number of sends minus the number of receives.
+* `ProcPath.sends_iff`: processes with different numbers of sends are not convertible.
+* `Proc.Trans.expansion_iff`: the expansion law, as an equality of transitions.
+* `Proc.Trans.expansion_fails`: the law fails for a send and a receive on one channel.
+-/
 
 -- Actions and Processes
 inductive PAction : Type where
@@ -49,17 +68,94 @@ inductive Proc : Type where
   | prime : Proc → Proc                -- prime component
   deriving Repr, BEq
 
--- Process steps
+/-- Two actions that can synchronise. -/
+def PAction.Complementary : PAction → PAction → Prop
+  | .send m, .recv n | .recv m, .send n | .send m, .coname n | .coname m, .send n => m = n
+  | _, _ => False
+
+/-- The channel of a visible action. -/
+def PAction.channel : PAction → Option Nat
+  | .send n | .recv n | .coname n => some n
+  | .tau => none
+
+/-- Does the channel `n` occur in the process? -/
+def Proc.mentions (n : Nat) : Proc → Bool
+  | .nil => false
+  | .prefix a p | .hm_diamond a p | .hm_box a p => a.channel == some n || p.mentions n
+  | .choice p q | .par p q | .hm_and p q => p.mentions n || q.mentions n
+  | .restrict m p | .rename m p | .pi_new m p | .pi_input m p | .pi_scope_ext m p =>
+    m == n || p.mentions n
+  | .pi_output m v p => m == n || v == n || p.mentions n
+  | .bisim_class p | .trace_class p | .failure_class p | .divergence p | .hm_neg p
+  | .tau_close p | .weak_bisim p | .expand p | .decompose p | .prime p => p.mentions n
+
+/-- Processes with one hole.  Congruence is stated for these contexts, because an
+arbitrary function on processes would relate every two processes. -/
+inductive ProcCtx : Type where
+  | hole : ProcCtx
+  | bisim_class : ProcCtx → ProcCtx
+  | trace_class : ProcCtx → ProcCtx
+  | failure_class : ProcCtx → ProcCtx
+  | divergence : ProcCtx → ProcCtx
+  | hm_neg : ProcCtx → ProcCtx
+  | tau_close : ProcCtx → ProcCtx
+  | weak_bisim : ProcCtx → ProcCtx
+  | expand : ProcCtx → ProcCtx
+  | decompose : ProcCtx → ProcCtx
+  | prime : ProcCtx → ProcCtx
+  | choice₁ : ProcCtx → Proc → ProcCtx
+  | choice₂ : Proc → ProcCtx → ProcCtx
+  | par₁ : ProcCtx → Proc → ProcCtx
+  | par₂ : Proc → ProcCtx → ProcCtx
+  | hm_and₁ : ProcCtx → Proc → ProcCtx
+  | hm_and₂ : Proc → ProcCtx → ProcCtx
+  | prefix : PAction → ProcCtx → ProcCtx
+  | hm_diamond : PAction → ProcCtx → ProcCtx
+  | hm_box : PAction → ProcCtx → ProcCtx
+  | restrict : Nat → ProcCtx → ProcCtx
+  | rename : Nat → ProcCtx → ProcCtx
+  | pi_new : Nat → ProcCtx → ProcCtx
+  | pi_input : Nat → ProcCtx → ProcCtx
+  | pi_scope_ext : Nat → ProcCtx → ProcCtx
+  | pi_output : Nat → Nat → ProcCtx → ProcCtx
+
+/-- Put a process into the hole. -/
+def ProcCtx.fill : ProcCtx → Proc → Proc
+  | .hole, x => x
+  | .bisim_class C, x => .bisim_class (C.fill x)
+  | .trace_class C, x => .trace_class (C.fill x)
+  | .failure_class C, x => .failure_class (C.fill x)
+  | .divergence C, x => .divergence (C.fill x)
+  | .hm_neg C, x => .hm_neg (C.fill x)
+  | .tau_close C, x => .tau_close (C.fill x)
+  | .weak_bisim C, x => .weak_bisim (C.fill x)
+  | .expand C, x => .expand (C.fill x)
+  | .decompose C, x => .decompose (C.fill x)
+  | .prime C, x => .prime (C.fill x)
+  | .choice₁ C q, x => .choice (C.fill x) q
+  | .choice₂ p C, x => .choice p (C.fill x)
+  | .par₁ C q, x => .par (C.fill x) q
+  | .par₂ p C, x => .par p (C.fill x)
+  | .hm_and₁ C q, x => .hm_and (C.fill x) q
+  | .hm_and₂ p C, x => .hm_and p (C.fill x)
+  | .prefix a C, x => .prefix a (C.fill x)
+  | .hm_diamond a C, x => .hm_diamond a (C.fill x)
+  | .hm_box a C, x => .hm_box a (C.fill x)
+  | .restrict a C, x => .restrict a (C.fill x)
+  | .rename a C, x => .rename a (C.fill x)
+  | .pi_new a C, x => .pi_new a (C.fill x)
+  | .pi_input a C, x => .pi_input a (C.fill x)
+  | .pi_scope_ext a C, x => .pi_scope_ext a (C.fill x)
+  | .pi_output m v C, x => .pi_output m v (C.fill x)
+
+/-- Conversion steps. -/
 inductive ProcStep : Proc → Proc → Type where
   -- Core
   | refl : (a : Proc) → ProcStep a a
   | symm : ProcStep a b → ProcStep b a
   | trans : ProcStep a b → ProcStep b c → ProcStep a c
-  | congrArg : (f : Proc → Proc) → ProcStep a b → ProcStep (f a) (f b)
-  -- CCS operational semantics
-  | prefix_act : ProcStep (Proc.prefix act p) p
-  | choice_left : ProcStep (Proc.choice p q) p
-  | choice_right : ProcStep (Proc.choice p q) q
+  | congrArg : (C : ProcCtx) → ProcStep a b → ProcStep (C.fill a) (C.fill b)
+  -- Laws of parallel composition
   | par_left : ProcStep (Proc.par p q) (Proc.par p q)  -- context
   | par_comm : ProcStep (Proc.par p q) (Proc.par q p)
   | par_assoc : ProcStep (Proc.par (Proc.par p q) r) (Proc.par p (Proc.par q r))
@@ -70,7 +166,8 @@ inductive ProcStep : Proc → Proc → Type where
                      (Proc.prefix PAction.tau (Proc.par p q))
   -- Restriction
   | restrict_nil : ProcStep (Proc.restrict n Proc.nil) Proc.nil
-  | restrict_par : ProcStep (Proc.restrict n (Proc.par p q))
+  | restrict_par : Path (Proc.mentions n q) false →
+      ProcStep (Proc.restrict n (Proc.par p q))
                              (Proc.par (Proc.restrict n p) (Proc.restrict n q))
   -- Bisimulation
   | bisim_refl : ProcStep p (Proc.bisim_class p)
@@ -93,8 +190,6 @@ inductive ProcStep : Proc → Proc → Type where
   -- Hennessy-Milner logic
   | hm_diamond_sat : ProcStep (Proc.hm_diamond act (Proc.prefix act p)) p
   | hm_box_sat : ProcStep (Proc.hm_box act (Proc.prefix act p)) p
-  | hm_and_left : ProcStep (Proc.hm_and p q) p
-  | hm_and_right : ProcStep (Proc.hm_and p q) q
   | hm_neg_neg : ProcStep (Proc.hm_neg (Proc.hm_neg p)) p
   | hm_characterizes_bisim : ProcStep (Proc.hm_diamond act (Proc.bisim_class p))
                                        (Proc.bisim_class (Proc.hm_diamond act p))
@@ -112,7 +207,8 @@ inductive ProcStep : Proc → Proc → Type where
   | weak_idem : ProcStep (Proc.weak_bisim (Proc.weak_bisim p)) (Proc.weak_bisim p)
   -- Expansion law
   | expand_par : ProcStep (Proc.par p q) (Proc.expand (Proc.par p q))
-  | expand_choice : ProcStep (Proc.expand (Proc.par (Proc.prefix a p) (Proc.prefix b q)))
+  | expand_choice : ¬ PAction.Complementary a b →
+      ProcStep (Proc.expand (Proc.par (Proc.prefix a p) (Proc.prefix b q)))
                               (Proc.choice
                                 (Proc.prefix a (Proc.par p (Proc.prefix b q)))
                                 (Proc.prefix b (Proc.par (Proc.prefix a p) q)))
@@ -125,7 +221,8 @@ inductive ProcStep : Proc → Proc → Type where
   -- Pi-calculus
   | pi_comm : ProcStep (Proc.par (Proc.pi_output ch v p) (Proc.pi_input ch q))
                          (Proc.prefix PAction.tau (Proc.par p q))
-  | pi_scope_extrude : ProcStep (Proc.par (Proc.pi_new n p) q)
+  | pi_scope_extrude : Path (Proc.mentions n q) false →
+      ProcStep (Proc.par (Proc.pi_new n p) q)
                                   (Proc.pi_new n (Proc.par p q))
   | pi_scope_swap : ProcStep (Proc.pi_new n (Proc.pi_new m p))
                                (Proc.pi_new m (Proc.pi_new n p))
@@ -146,252 +243,420 @@ noncomputable def symm : ProcPath a b → ProcPath b a
   | nil _ => nil _
   | cons s p => trans (symm p) (cons (ProcStep.symm s) (nil _))
 
-noncomputable def congrArg (f : Proc → Proc) : ProcPath a b → ProcPath (f a) (f b)
+noncomputable def congrArg (C : ProcCtx) : ProcPath a b → ProcPath (C.fill a) (C.fill b)
   | nil _ => nil _
-  | cons s p => cons (ProcStep.congrArg f s) (congrArg f p)
+  | cons s p => cons (ProcStep.congrArg C s) (congrArg C p)
 
 noncomputable def single (s : ProcStep a b) : ProcPath a b := cons s (nil _)
 
 end ProcPath
 
--- ============================================================================
--- THEOREMS (35+)
--- ============================================================================
+/-! ## Sends minus receives -/
 
--- 1. Choice is commutative up to bisimulation
+/-- One for a send, minus one for a receive. -/
+def PAction.net : PAction → Int
+  | .send _ => 1
+  | .recv _ | .coname _ => -1
+  | .tau => 0
+
+/-- Two actions that can synchronise cancel. -/
+theorem PAction.net_complementary {a b : PAction} (h : a.Complementary b) :
+    a.net + b.net = 0 := by
+  cases a <;> cases b <;> simp_all [PAction.Complementary, PAction.net]
+
+/-- The number of sends minus the number of receives, with the larger value for a
+choice.  A satisfied modality removes its action. -/
+def Proc.net : Proc → Int
+  | .nil => 0
+  | .prefix a p => a.net + p.net
+  | .choice p q | .hm_and p q => max p.net q.net
+  | .par p q => p.net + q.net
+  | .hm_diamond a p | .hm_box a p => p.net - a.net
+  | .pi_output _ _ p => 1 + p.net
+  | .pi_input _ p => p.net - 1
+  | .restrict _ p | .rename _ p | .pi_new _ p | .pi_scope_ext _ p
+  | .bisim_class p | .trace_class p | .failure_class p | .divergence p | .hm_neg p
+  | .tau_close p | .weak_bisim p | .expand p | .decompose p | .prime p => p.net
+
+/-- Equal values stay equal inside a context. -/
+theorem ProcCtx.net_fill (C : ProcCtx) {p q : Proc} (h : p.net = q.net) :
+    (C.fill p).net = (C.fill q).net := by
+  induction C with
+  | hole => exact h
+  | _ => simp_all [ProcCtx.fill, Proc.net]
+
+/-- Conversion keeps the number of sends minus the number of receives. -/
+theorem ProcStep.net_eq {p q : Proc} (s : ProcStep p q) : p.net = q.net := by
+  induction s with
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | congrArg C _ ih => exact C.net_fill ih
+  | _ => simp only [Proc.net, PAction.net] <;> omega
+
+/-- `n` sends on channel zero, one after the other. -/
+def Proc.sends : Nat → Proc
+  | 0 => .nil
+  | n + 1 => .prefix (.send 0) (sends n)
+
+/-- Each send counts once. -/
+theorem Proc.net_sends (n : Nat) : (Proc.sends n).net = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [Proc.sends, Proc.net, PAction.net, ih]; omega
+
+namespace ProcPath
+
+/-- Convertible processes have the same number of sends minus receives. -/
+theorem net_eq {p q : Proc} (c : ProcPath p q) : p.net = q.net := by
+  induction c with
+  | nil _ => rfl
+  | cons s _ ih => exact s.net_eq.trans ih
+
+/-- The computational path between the values of two convertible processes. -/
+noncomputable def netPath {p q : Proc} (c : ProcPath p q) : Path p.net q.net :=
+  Path.stepChain c.net_eq
+
+/-- Processes with different numbers of sends are not convertible. -/
+theorem sends_iff (m n : Nat) :
+    Nonempty (ProcPath (Proc.sends m) (Proc.sends n)) ↔ m = n := by
+  constructor
+  · rintro ⟨c⟩
+    have h := c.net_eq
+    rw [Proc.net_sends, Proc.net_sends] at h
+    omega
+  · rintro rfl
+    exact ⟨.nil _⟩
+
+end ProcPath
+
+/-! ## Transitions -/
+
+/-- The labelled transitions of CCS. -/
+inductive Proc.Trans : Proc → PAction → Proc → Prop where
+  | prefix (a : PAction) (p : Proc) : Trans (.prefix a p) a p
+  | choice_left (q : Proc) : Trans p a p' → Trans (.choice p q) a p'
+  | choice_right (p : Proc) : Trans q a q' → Trans (.choice p q) a q'
+  | par_left (q : Proc) : Trans p a p' → Trans (.par p q) a (.par p' q)
+  | par_right (p : Proc) : Trans q a q' → Trans (.par p q) a (.par p q')
+  | sync : Trans p a p' → Trans q b q' → a.Complementary b →
+      Trans (.par p q) .tau (.par p' q')
+  | restrict (n : Nat) : Trans p a p' → a.channel ≠ some n →
+      Trans (.restrict n p) a (.restrict n p')
+
+namespace Proc.Trans
+
+/-- The empty process has no transition. -/
+theorem not_nil (a : PAction) (p : Proc) : ¬ Trans .nil a p := nofun
+
+/-- A prefix has exactly one transition. -/
+theorem prefix_iff {a b : PAction} {p q : Proc} :
+    Trans (.prefix a p) b q ↔ b = a ∧ q = p := by
+  constructor
+  · intro h
+    cases h
+    exact ⟨rfl, rfl⟩
+  · rintro ⟨rfl, rfl⟩
+    exact .prefix _ _
+
+/-- A choice has the transitions of both sides. -/
+theorem choice_iff {p q r : Proc} {a : PAction} :
+    Trans (.choice p q) a r ↔ Trans p a r ∨ Trans q a r := by
+  constructor
+  · intro h
+    cases h with
+    | choice_left _ h => exact .inl h
+    | choice_right _ h => exact .inr h
+  · rintro (h | h)
+    · exact .choice_left _ h
+    · exact .choice_right _ h
+
+/-- A restricted channel can't be used. -/
+theorem restrict_send (n : Nat) (p : Proc) (a : PAction) (q : Proc) :
+    ¬ Trans (.restrict n (.prefix (.send n) p)) a q := by
+  intro h
+  cases h with
+  | restrict _ h hn =>
+    obtain ⟨rfl, _⟩ := prefix_iff.mp h
+    exact hn rfl
+
+/-- The expansion law: when `a` and `b` can't synchronise, two parallel prefixes have
+the same transitions as the choice between the two orders. -/
+theorem expansion_iff {a b : PAction} (hab : ¬ a.Complementary b) (p q r : Proc)
+    (c : PAction) :
+    Trans (.par (.prefix a p) (.prefix b q)) c r ↔
+      Trans (.choice (.prefix a (.par p (.prefix b q)))
+        (.prefix b (.par (.prefix a p) q))) c r := by
+  rw [choice_iff, prefix_iff, prefix_iff]
+  constructor
+  · intro h
+    cases h with
+    | par_left _ h =>
+      obtain ⟨rfl, rfl⟩ := prefix_iff.mp h
+      exact .inl ⟨rfl, rfl⟩
+    | par_right _ h =>
+      obtain ⟨rfl, rfl⟩ := prefix_iff.mp h
+      exact .inr ⟨rfl, rfl⟩
+    | sync h₁ h₂ h =>
+      obtain ⟨rfl, rfl⟩ := prefix_iff.mp h₁
+      obtain ⟨rfl, rfl⟩ := prefix_iff.mp h₂
+      exact absurd h hab
+  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+    · exact .par_left _ (.prefix _ _)
+    · exact .par_right _ (.prefix _ _)
+
+/-- For a send and a receive on one channel the law fails: the parallel process can
+synchronise, and the choice can't. -/
+theorem expansion_fails (n : Nat) (p q : Proc) :
+    Trans (.par (.prefix (.send n) p) (.prefix (.recv n) q)) .tau (.par p q) ∧
+      ¬ Trans (.choice (.prefix (.send n) (.par p (.prefix (.recv n) q)))
+        (.prefix (.recv n) (.par (.prefix (.send n) p) q))) .tau (.par p q) := by
+  refine ⟨.sync (.prefix _ _) (.prefix _ _) rfl, ?_⟩
+  rw [choice_iff, prefix_iff, prefix_iff]
+  rintro (⟨h, _⟩ | ⟨h, _⟩) <;> cases h
+
+end Proc.Trans
+
+/-! ## Conversions -/
+
+/-- Choice is commutative up to bisimulation. -/
 noncomputable def choice_comm_bisim (p q : Proc) :
     ProcPath (Proc.bisim_class (Proc.choice p q))
              (Proc.bisim_class (Proc.choice q p)) :=
   ProcPath.single ProcStep.bisim_choice_comm
 
--- 2. Parallel is commutative up to bisimulation
+/-- Parallel is commutative up to bisimulation. -/
 noncomputable def par_comm_bisim (p q : Proc) :
     ProcPath (Proc.bisim_class (Proc.par p q))
              (Proc.bisim_class (Proc.par q p)) :=
   ProcPath.single ProcStep.bisim_par_comm
 
--- 3. Parallel is associative
+/-- Parallel is associative. -/
 noncomputable def par_assoc (p q r : Proc) :
     ProcPath (Proc.par (Proc.par p q) r) (Proc.par p (Proc.par q r)) :=
   ProcPath.single ProcStep.par_assoc
 
--- 4. Nil is unit for parallel
+/-- Nil is unit for parallel. -/
 noncomputable def par_nil_unit (p : Proc) :
     ProcPath (Proc.par p Proc.nil) p :=
   ProcPath.single ProcStep.par_nil
 
--- 5. Bisimulation refines to trace equivalence
+/-- Bisimulation refines to trace equivalence. -/
 noncomputable def bisim_refines_trace (p : Proc) :
     ProcPath (Proc.bisim_class p) (Proc.trace_class p) :=
   ProcPath.single ProcStep.trace_from_bisim
 
--- 6. Bisimulation refines to failure equivalence
+/-- Bisimulation refines to failure equivalence. -/
 noncomputable def bisim_refines_failure (p : Proc) :
     ProcPath (Proc.bisim_class p) (Proc.failure_class p) :=
   ProcPath.single ProcStep.failure_refines_bisim
 
--- 7. Trace equivalence refines to failure
+/-- Trace equivalence refines to failure. -/
 noncomputable def trace_refines_failure (p : Proc) :
     ProcPath (Proc.trace_class p) (Proc.failure_class p) :=
   ProcPath.single ProcStep.failure_from_trace
 
--- 8. Bisimulation hierarchy: bisim → trace → failure
+/-- Bisimulation hierarchy: bisim → trace → failure. -/
 noncomputable def equivalence_hierarchy (p : Proc) :
     ProcPath (Proc.bisim_class p) (Proc.failure_class p) :=
   ProcPath.trans (bisim_refines_trace p) (trace_refines_failure p)
 
--- 9. Bisimulation is idempotent
+/-- Bisimulation is idempotent. -/
 noncomputable def bisim_idem (p : Proc) :
     ProcPath (Proc.bisim_class (Proc.bisim_class p)) (Proc.bisim_class p) :=
   ProcPath.single ProcStep.bisim_idem
 
--- 10. Trace equivalence is idempotent
+/-- Trace equivalence is idempotent. -/
 noncomputable def trace_idem (p : Proc) :
     ProcPath (Proc.trace_class (Proc.trace_class p)) (Proc.trace_class p) :=
   ProcPath.single ProcStep.trace_idem
 
--- 11. CCS synchronization
+/-- CCS synchronization. -/
 noncomputable def ccs_sync (n : Nat) (p q : Proc) :
     ProcPath (Proc.par (Proc.prefix (PAction.send n) p)
                         (Proc.prefix (PAction.recv n) q))
              (Proc.prefix PAction.tau (Proc.par p q)) :=
   ProcPath.single ProcStep.sync
 
--- 12. Synchronization then tau reduction
+/-- Synchronization then tau reduction. -/
 noncomputable def sync_then_tau (n : Nat) (p q : Proc) :
     ProcPath (Proc.par (Proc.prefix (PAction.send n) p)
                         (Proc.prefix (PAction.recv n) q))
              (Proc.par p q) :=
-  ProcPath.cons ProcStep.sync (ProcPath.single ProcStep.prefix_act)
+  ProcPath.cons ProcStep.sync (ProcPath.single ProcStep.tau1)
 
--- 13. Tau law 1: τ.P = P
+/-- Tau law 1: τ.P = P. -/
 noncomputable def tau_law_1 (p : Proc) :
     ProcPath (Proc.prefix PAction.tau p) p :=
   ProcPath.single ProcStep.tau1
 
--- 14. Tau law 2
+/-- Tau law 2. -/
 noncomputable def tau_law_2 (p : Proc) :
     ProcPath (Proc.choice (Proc.prefix PAction.tau p) p)
              (Proc.prefix PAction.tau p) :=
   ProcPath.single ProcStep.tau2
 
--- 15. Tau law 3
+/-- Tau law 3. -/
 noncomputable def tau_law_3 (p q : Proc) :
     ProcPath (Proc.choice (Proc.prefix PAction.tau (Proc.choice p q)) q)
              (Proc.prefix PAction.tau (Proc.choice p q)) :=
   ProcPath.single ProcStep.tau3
 
--- 16. Tau closure is idempotent
+/-- Tau closure is idempotent. -/
 noncomputable def tau_closure_idem (p : Proc) :
     ProcPath (Proc.tau_close (Proc.tau_close p)) (Proc.tau_close p) :=
   ProcPath.single ProcStep.tau_close_idem
 
--- 17. Weak bisimulation absorbs tau
+/-- Weak bisimulation absorbs tau. -/
 noncomputable def weak_tau_absorb (p : Proc) :
     ProcPath (Proc.weak_bisim (Proc.prefix PAction.tau p)) (Proc.weak_bisim p) :=
   ProcPath.single ProcStep.weak_tau_absorb
 
--- 18. Strong bisim implies weak bisim
+/-- Strong bisim implies weak bisim. -/
 noncomputable def strong_implies_weak (p : Proc) :
     ProcPath (Proc.bisim_class p) (Proc.weak_bisim p) :=
   ProcPath.single ProcStep.weak_from_strong
 
--- 19. Weak bisimulation is idempotent
+/-- Weak bisimulation is idempotent. -/
 noncomputable def weak_bisim_idem (p : Proc) :
     ProcPath (Proc.weak_bisim (Proc.weak_bisim p)) (Proc.weak_bisim p) :=
   ProcPath.single ProcStep.weak_idem
 
--- 20. HM logic diamond satisfaction
+/-- HM logic diamond satisfaction. -/
 noncomputable def hm_diamond_sat (act : PAction) (p : Proc) :
     ProcPath (Proc.hm_diamond act (Proc.prefix act p)) p :=
   ProcPath.single ProcStep.hm_diamond_sat
 
--- 21. HM logic box satisfaction
+/-- HM logic box satisfaction. -/
 noncomputable def hm_box_sat (act : PAction) (p : Proc) :
     ProcPath (Proc.hm_box act (Proc.prefix act p)) p :=
   ProcPath.single ProcStep.hm_box_sat
 
--- 22. HM double negation
+/-- HM double negation. -/
 noncomputable def hm_double_neg (p : Proc) :
     ProcPath (Proc.hm_neg (Proc.hm_neg p)) p :=
   ProcPath.single ProcStep.hm_neg_neg
 
--- 23. HM characterizes bisimulation
+/-- The diamond commutes with the label `bisim_class`. -/
 noncomputable def hm_bisim_char (act : PAction) (p : Proc) :
     ProcPath (Proc.hm_diamond act (Proc.bisim_class p))
              (Proc.bisim_class (Proc.hm_diamond act p)) :=
   ProcPath.single ProcStep.hm_characterizes_bisim
 
--- 24. Expansion law
-noncomputable def expansion_law (a b : PAction) (p q : Proc) :
+/-- Expansion law. -/
+noncomputable def expansion_law (a b : PAction) (p q : Proc)
+    (h : ¬ a.Complementary b) :
     ProcPath (Proc.expand (Proc.par (Proc.prefix a p) (Proc.prefix b q)))
              (Proc.choice
                (Proc.prefix a (Proc.par p (Proc.prefix b q)))
                (Proc.prefix b (Proc.par (Proc.prefix a p) q))) :=
-  ProcPath.single ProcStep.expand_choice
+  ProcPath.single (ProcStep.expand_choice h)
 
--- 25. Unique decomposition into primes
+/-- The label `decompose` distributes over parallel composition. -/
 noncomputable def unique_decomp (p q : Proc) :
     ProcPath (Proc.decompose (Proc.par p q))
              (Proc.par (Proc.decompose p) (Proc.decompose q)) :=
   ProcPath.single ProcStep.decompose_par
 
--- 26. Prime components are irreducible
+/-- Prime components are irreducible. -/
 noncomputable def prime_irreducible (p : Proc) :
     ProcPath (Proc.par (Proc.prime p) Proc.nil) (Proc.prime p) :=
   ProcPath.single ProcStep.prime_irreducible
 
--- 27. Decomposition preserves primes
+/-- Decomposition preserves primes. -/
 noncomputable def decompose_preserves_prime (p : Proc) :
     ProcPath (Proc.decompose (Proc.prime p)) (Proc.prime p) :=
   ProcPath.single ProcStep.decompose_prime
 
--- 28. Pi-calculus communication
+/-- Pi-calculus communication. -/
 noncomputable def pi_comm (ch v : Nat) (p q : Proc) :
     ProcPath (Proc.par (Proc.pi_output ch v p) (Proc.pi_input ch q))
              (Proc.prefix PAction.tau (Proc.par p q)) :=
   ProcPath.single ProcStep.pi_comm
 
--- 29. Scope extrusion
-noncomputable def scope_extrusion (n : Nat) (p q : Proc) :
+/-- Scope extrusion. -/
+noncomputable def scope_extrusion (n : Nat) (p q : Proc)
+    (h : Path (q.mentions n) false) :
     ProcPath (Proc.par (Proc.pi_new n p) q)
              (Proc.pi_new n (Proc.par p q)) :=
-  ProcPath.single ProcStep.pi_scope_extrude
+  ProcPath.single (ProcStep.pi_scope_extrude h)
 
--- 30. Scope swapping
+/-- Scope swapping. -/
 noncomputable def scope_swap (n m : Nat) (p : Proc) :
     ProcPath (Proc.pi_new n (Proc.pi_new m p))
              (Proc.pi_new m (Proc.pi_new n p)) :=
   ProcPath.single ProcStep.pi_scope_swap
 
--- 31. Scope garbage collection
+/-- Scope garbage collection. -/
 noncomputable def scope_gc (n : Nat) :
     ProcPath (Proc.pi_new n Proc.nil) Proc.nil :=
   ProcPath.single ProcStep.pi_scope_nil
 
--- 32. Restriction distributes over parallel
-noncomputable def restrict_par_distrib (n : Nat) (p q : Proc) :
+/-- Restriction distributes over parallel. -/
+noncomputable def restrict_par_distrib (n : Nat) (p q : Proc)
+    (h : Path (q.mentions n) false) :
     ProcPath (Proc.restrict n (Proc.par p q))
              (Proc.par (Proc.restrict n p) (Proc.restrict n q)) :=
-  ProcPath.single ProcStep.restrict_par
+  ProcPath.single (ProcStep.restrict_par h)
 
--- 33. Pi-calculus communication then tau elimination
+/-- Pi-calculus communication then tau elimination. -/
 noncomputable def pi_comm_then_tau (ch v : Nat) (p q : Proc) :
     ProcPath (Proc.par (Proc.pi_output ch v p) (Proc.pi_input ch q))
              (Proc.par p q) :=
-  ProcPath.cons ProcStep.pi_comm (ProcPath.single ProcStep.prefix_act)
+  ProcPath.cons ProcStep.pi_comm (ProcPath.single ProcStep.tau1)
 
--- 34. Full bisimulation chain: par comm + bisim + trace
+/-- Full bisimulation chain: par comm + bisim + trace. -/
 noncomputable def full_bisim_chain (p q : Proc) :
     ProcPath (Proc.par p q) (Proc.trace_class (Proc.par q p)) :=
   ProcPath.cons ProcStep.par_comm
     (ProcPath.cons ProcStep.bisim_refl
       (ProcPath.single ProcStep.trace_from_bisim))
 
--- 35. Congruence: bisimulation respects parallel context
+/-- The empty conversion in a parallel context. -/
 noncomputable def bisim_par_congruence (p r : Proc) :
     ProcPath (Proc.par (Proc.bisim_class p) r)
              (Proc.par (Proc.bisim_class p) r) :=
   ProcPath.nil _
 
--- 36. Divergence of nil is nil
+/-- Divergence of nil is nil. -/
 noncomputable def diverge_nil :
     ProcPath (Proc.divergence Proc.nil) Proc.nil :=
   ProcPath.single ProcStep.diverge_nil
 
--- 37. HM logic and-elimination with double neg
+/-- HM logic and-elimination with double neg. -/
 noncomputable def hm_and_elim_double_neg (p q : Proc) :
     ProcPath (Proc.hm_neg (Proc.hm_neg (Proc.hm_and p q))) (Proc.hm_and p q) :=
   ProcPath.single ProcStep.hm_neg_neg
 
--- 38. Weak bisim from strong through tau
+/-- Weak bisim from strong through tau. -/
 noncomputable def weak_from_strong_tau (p : Proc) :
     ProcPath (Proc.bisim_class (Proc.prefix PAction.tau p))
              (Proc.weak_bisim p) :=
   ProcPath.trans (strong_implies_weak _) (weak_tau_absorb p)
 
--- 39. Scope extrusion then communication
-noncomputable def scope_ext_then_comm (n ch v : Nat) (p q : Proc) :
+/-- Scope extrusion then communication. -/
+noncomputable def scope_ext_then_comm (n ch v : Nat) (p q : Proc)
+    (h : Path ((Proc.pi_input ch q).mentions n) false) :
     ProcPath (Proc.par (Proc.pi_new n (Proc.pi_output ch v p)) (Proc.pi_input ch q))
              (Proc.pi_new n (Proc.par (Proc.pi_output ch v p) (Proc.pi_input ch q))) :=
-  scope_extrusion n _ _
+  scope_extrusion n _ _ h
 
--- 40. Full equivalence tower for a process
+/-- Full equivalence tower for a process. -/
 noncomputable def equivalence_tower (p : Proc) :
     ProcPath p (Proc.failure_class p) :=
   ProcPath.cons ProcStep.bisim_refl
     (ProcPath.cons ProcStep.trace_from_bisim
       (ProcPath.single ProcStep.failure_from_trace))
 
--- 41. Expansion law applied to parallel
-noncomputable def expand_applied (a b : PAction) (p q : Proc) :
+/-- Expansion law applied to parallel. -/
+noncomputable def expand_applied (a b : PAction) (p q : Proc)
+    (h : ¬ a.Complementary b) :
     ProcPath (Proc.par (Proc.prefix a p) (Proc.prefix b q))
              (Proc.choice
                (Proc.prefix a (Proc.par p (Proc.prefix b q)))
                (Proc.prefix b (Proc.par (Proc.prefix a p) q))) :=
-  ProcPath.cons ProcStep.expand_par (ProcPath.single ProcStep.expand_choice)
+  ProcPath.cons ProcStep.expand_par (ProcPath.single (ProcStep.expand_choice h))
 
--- 42. Decomposition round-trip for prime
+/-- Decomposition round-trip for prime. -/
 noncomputable def decompose_prime_round (p : Proc) :
     ProcPath (Proc.prime p) (Proc.prime p) :=
   ProcPath.trans (ProcPath.symm (decompose_preserves_prime p))

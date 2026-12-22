@@ -2,13 +2,27 @@ import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 
-/-! # Stratified Spaces via Computational Paths
+/-! # A rewriting system for stratified spaces
 
-Deep formalization of stratified space theory: Whitney stratification,
-frontier condition, link/star decomposition, intersection homology,
-perversity functions, IC sheaves, decomposition theorem, BBD,
-stratified Morse theory, conical structure, and exit paths.
--/
+Eight small term languages, one for each kind of object: strata, perversities,
+intersection homology groups, stalks of IC sheaves, links, Morse data, exit paths and
+the pieces of a t-structure.  `StratStep` lists rewrite rules for each of them.
+
+The rules are assumed, not proved from a definition of stratified spaces, and most of
+them are weaker than equality:
+
+* A path between strata or perversities follows the frontier relation or the order in
+  either direction.  It does not say that the two are equal.
+* A path between links says that the two spaces are built from the same link, for
+  example a link and the cone on it.  It is not a homeomorphism.
+* `bbdTStructure` relates the two halves of a t-structure, which are different
+  subcategories.
+
+`StratStep.val_eq` shows that the rules keep a number that depends on the kind of
+term, so they don't connect everything.  `StratPath.ih_free_iff`,
+`StratPath.ic_shifted_iff`, `StratPath.link_sphere_iff`, `StratPath.morse_iff`,
+`StratPath.exit_target_iff`, `StratPath.custom_perversity_iff` and
+`StratPath.top_not_frontier` say what they keep apart. -/
 
 -- ═══════════════════════════════════════════════════════════════
 -- SECTION 1: Core Domain Types
@@ -24,6 +38,8 @@ inductive Perversity : Type where
   | middle : Perversity
   | topPerv : Perversity
   | custom : Nat → Perversity
+  /-- The complementary perversity `k - p`. -/
+  | dual : Nat → Perversity → Perversity
 
 inductive IHGroup : Type where
   | trivial : IHGroup
@@ -64,53 +80,102 @@ inductive BBDComponent : Type where
 -- SECTION 2: Stratified Space Steps
 -- ═══════════════════════════════════════════════════════════════
 
-inductive StratStep : (α : Type) → α → α → Type 1 where
-  | refl : {α : Type} → (a : α) → StratStep α a a
-  | symm : {α : Type} → {a b : α} → StratStep α a b → StratStep α b a
-  | trans : {α : Type} → {a b c : α} →
-      StratStep α a b → StratStep α b c → StratStep α a c
-  | congrArg : {α β : Type} → {a₁ a₂ : α} →
-      (f : α → β) → StratStep α a₁ a₂ → StratStep β (f a₁) (f a₂)
+/-- The kinds of terms. -/
+inductive StratSort : Type where
+  | stratum | perversity | ih | stalk | link | morse | exit | bbd
+
+/-- The terms of each kind. -/
+@[reducible] def StratSort.El : StratSort → Type
+  | .stratum => StratumIdx
+  | .perversity => Perversity
+  | .ih => IHGroup
+  | .stalk => ICSheafStalk
+  | .link => LinkType
+  | .morse => MorseData
+  | .exit => ExitPathCat
+  | .bbd => BBDComponent
+
+/-- Terms with one hole: `StratCtx s t` takes a term of kind `s` and gives one of kind
+`t`.  Congruence is stated for these contexts.  Arbitrary functions between the kinds
+would relate every two terms. -/
+inductive StratCtx (s : StratSort) : StratSort → Type where
+  | hole : StratCtx s s
+  | dual : Nat → StratCtx s .perversity → StratCtx s .perversity
+  | direct₁ : StratCtx s .ih → IHGroup → StratCtx s .ih
+  | direct₂ : IHGroup → StratCtx s .ih → StratCtx s .ih
+  | shifted : Nat → StratCtx s .stalk → StratCtx s .stalk
+  | truncated : Nat → StratCtx s .stalk → StratCtx s .stalk
+  | cone : StratCtx s .link → StratCtx s .link
+  | suspension : StratCtx s .link → StratCtx s .link
+  | product₁ : StratCtx s .link → LinkType → StratCtx s .link
+  | product₂ : LinkType → StratCtx s .link → StratCtx s .link
+  | compose₁ : StratCtx s .exit → ExitPathCat → StratCtx s .exit
+  | compose₂ : ExitPathCat → StratCtx s .exit → StratCtx s .exit
+  | perverse : StratCtx s .perversity → StratCtx s .bbd
+
+/-- Put a term into the hole. -/
+def StratCtx.fill {s : StratSort} : {t : StratSort} → StratCtx s t → s.El → t.El
+  | _, .hole, e => e
+  | _, .dual k C, e => Perversity.dual k (C.fill e)
+  | _, .direct₁ C y, e => IHGroup.direct (C.fill e) y
+  | _, .direct₂ x C, e => IHGroup.direct x (C.fill e)
+  | _, .shifted n C, e => ICSheafStalk.shifted n (C.fill e)
+  | _, .truncated n C, e => ICSheafStalk.truncated n (C.fill e)
+  | _, .cone C, e => LinkType.cone (C.fill e)
+  | _, .suspension C, e => LinkType.suspension (C.fill e)
+  | _, .product₁ C y, e => LinkType.product (C.fill e) y
+  | _, .product₂ x C, e => LinkType.product x (C.fill e)
+  | _, .compose₁ C y, e => ExitPathCat.compose (C.fill e) y
+  | _, .compose₂ x C, e => ExitPathCat.compose x (C.fill e)
+  | _, .perverse C, e => BBDComponent.perverse (C.fill e)
+
+inductive StratStep : (s : StratSort) → s.El → s.El → Type where
+  | refl : {s : StratSort} → (a : s.El) → StratStep s a a
+  | symm : {s : StratSort} → {a b : s.El} → StratStep s a b → StratStep s b a
+  | trans : {s : StratSort} → {a b c : s.El} →
+      StratStep s a b → StratStep s b c → StratStep s a c
+  | congrArg : {s t : StratSort} → {a₁ a₂ : s.El} →
+      (C : StratCtx s t) → StratStep s a₁ a₂ → StratStep t (C.fill a₁) (C.fill a₂)
   -- Whitney stratification
-  | whitneyA : {α : Type} → (a : α) → StratStep α a a
-  | whitneyB : {α : Type} → (a b : α) → StratStep α a b
+  | whitneyA : {s : StratSort} → (a : s.El) → StratStep s a a
   -- Frontier condition
-  | frontierCond : StratStep StratumIdx (StratumIdx.mid n) StratumIdx.bottom
-  | frontierClosure : StratStep StratumIdx (StratumIdx.mid (n + 1)) (StratumIdx.mid n)
+  | frontierCond : StratStep .stratum (StratumIdx.mid n) StratumIdx.bottom
+  | frontierClosure : StratStep .stratum (StratumIdx.mid (n + 1)) (StratumIdx.mid n)
   -- Link/Star decomposition
-  | linkDecomp : StratStep LinkType (LinkType.cone l) (LinkType.product l (LinkType.sphere 0))
-  | starDecomp : StratStep LinkType (LinkType.product (LinkType.cone l) (LinkType.sphere n))
+  | linkDecomp : StratStep .link (LinkType.cone l) (LinkType.product l (LinkType.sphere 0))
+  | starDecomp : StratStep .link (LinkType.product (LinkType.cone l) (LinkType.sphere n))
       (LinkType.cone (LinkType.suspension l))
-  | conicalNbhd : StratStep LinkType l (LinkType.cone l)
-  | coneSuspension : StratStep LinkType (LinkType.cone (LinkType.suspension l))
+  | conicalNbhd : StratStep .link l (LinkType.cone l)
+  | coneSuspension : StratStep .link (LinkType.cone (LinkType.suspension l))
       (LinkType.product (LinkType.cone l) (LinkType.sphere 1))
   -- Perversity
-  | pervZeroMiddle : StratStep Perversity Perversity.zero Perversity.middle
-  | pervMiddleTop : StratStep Perversity Perversity.middle Perversity.topPerv
-  | pervDual : StratStep Perversity (Perversity.custom n) (Perversity.custom (k - n))
+  | pervZeroMiddle : StratStep .perversity Perversity.zero Perversity.middle
+  | pervMiddleTop : StratStep .perversity Perversity.middle Perversity.topPerv
+  | pervDual : StratStep .perversity (Perversity.dual k (Perversity.custom n))
+      (Perversity.custom (k - n))
   -- Intersection homology
-  | ihPoincare : StratStep IHGroup (IHGroup.free n) (IHGroup.free n)
-  | ihDirectSum : StratStep IHGroup (IHGroup.direct a b) (IHGroup.direct b a)
-  | ihTrivial : StratStep IHGroup (IHGroup.torsion 0) IHGroup.trivial
+  | ihPoincare : StratStep .ih (IHGroup.free n) (IHGroup.free n)
+  | ihDirectSum : StratStep .ih (IHGroup.direct a b) (IHGroup.direct b a)
+  | ihTrivial : StratStep .ih (IHGroup.torsion 0) IHGroup.trivial
   -- IC sheaves
-  | icNormalization : StratStep ICSheafStalk s (ICSheafStalk.truncated 0 s)
-  | icShift : StratStep ICSheafStalk (ICSheafStalk.shifted n (ICSheafStalk.shifted m s))
+  | icNormalization : StratStep .stalk s (ICSheafStalk.truncated 0 s)
+  | icShift : StratStep .stalk (ICSheafStalk.shifted n (ICSheafStalk.shifted m s))
       (ICSheafStalk.shifted (n + m) s)
-  | icTruncCompose : StratStep ICSheafStalk
+  | icTruncCompose : StratStep .stalk
       (ICSheafStalk.truncated n (ICSheafStalk.truncated m s))
       (ICSheafStalk.truncated (min n m) s)
   -- BBD
-  | bbdHeartPerverse : StratStep BBDComponent BBDComponent.heart
+  | bbdHeartPerverse : StratStep .bbd BBDComponent.heart
       (BBDComponent.perverse Perversity.middle)
-  | bbdTStructure : StratStep BBDComponent BBDComponent.pLeZero BBDComponent.pGeZero
+  | bbdTStructure : StratStep .bbd BBDComponent.pLeZero BBDComponent.pGeZero
   -- Morse
-  | morseRegular : StratStep MorseData MorseData.regular (MorseData.critical 0 0)
-  | morseSymmetry : StratStep MorseData (MorseData.critical n m) (MorseData.critical m n)
+  | morseRegular : StratStep .morse MorseData.regular (MorseData.critical 0 0)
+  | morseSymmetry : StratStep .morse (MorseData.critical n m) (MorseData.critical m n)
   -- Exit paths
-  | exitCompose : StratStep ExitPathCat
+  | exitCompose : StratStep .exit
       (ExitPathCat.compose (ExitPathCat.exit a b) (ExitPathCat.exit b c))
       (ExitPathCat.exit a c)
-  | exitIdentity : StratStep ExitPathCat
+  | exitIdentity : StratStep .exit
       (ExitPathCat.compose ExitPathCat.identity (ExitPathCat.exit a b))
       (ExitPathCat.exit a b)
 
@@ -118,79 +183,254 @@ inductive StratStep : (α : Type) → α → α → Type 1 where
 -- SECTION 3: Path Type
 -- ═══════════════════════════════════════════════════════════════
 
-inductive StratPath : (α : Type) → α → α → Type 1 where
-  | nil : {α : Type} → (a : α) → StratPath α a a
-  | cons : {α : Type} → {a b c : α} →
-      StratStep α a b → StratPath α b c → StratPath α a c
+inductive StratPath : (s : StratSort) → s.El → s.El → Type where
+  | nil : {s : StratSort} → (a : s.El) → StratPath s a a
+  | cons : {s : StratSort} → {a b c : s.El} →
+      StratStep s a b → StratPath s b c → StratPath s a c
 
 namespace StratPath
 
-noncomputable def trans {α : Type} {a b c : α} (p : StratPath α a b) (q : StratPath α b c) :
-    StratPath α a c :=
+noncomputable def trans {s : StratSort} {a b c : s.El} (p : StratPath s a b) (q : StratPath s b c) :
+    StratPath s a c :=
   match p with
   | .nil _ => q
-  | .cons s rest => .cons s (rest.trans q)
+  | .cons t rest => .cons t (rest.trans q)
 
-noncomputable def symm {α : Type} {a b : α} (p : StratPath α a b) : StratPath α b a :=
+noncomputable def symm {s : StratSort} {a b : s.El} (p : StratPath s a b) : StratPath s b a :=
   match p with
   | .nil _ => .nil _
-  | .cons s rest => rest.symm.trans (.cons (.symm s) (.nil _))
+  | .cons t rest => rest.symm.trans (.cons (.symm t) (.nil _))
 
-noncomputable def congrArg {α β : Type} {a b : α} (f : α → β) (p : StratPath α a b) :
-    StratPath β (f a) (f b) :=
+noncomputable def congrArg {s t : StratSort} {a b : s.El} (C : StratCtx s t)
+    (p : StratPath s a b) : StratPath t (C.fill a) (C.fill b) :=
   match p with
   | .nil _ => .nil _
-  | .cons s rest => .cons (.congrArg f s) (congrArg f rest)
+  | .cons t rest => .cons (.congrArg C t) (congrArg C rest)
 
-noncomputable def length {α : Type} {a b : α} (p : StratPath α a b) : Nat :=
+noncomputable def length {s : StratSort} {a b : s.El} (p : StratPath s a b) : Nat :=
   match p with
   | .nil _ => 0
   | .cons _ rest => 1 + rest.length
 
 /-- Concatenation adds the lengths of stratified paths. -/
-theorem length_trans {α : Type} {a b c : α}
-    (p : StratPath α a b) (q : StratPath α b c) :
+theorem length_trans {s : StratSort} {a b c : s.El}
+    (p : StratPath s a b) (q : StratPath s b c) :
     (p.trans q).length = p.length + q.length := by
   induction p with
   | nil _ => simp [StratPath.trans, StratPath.length]
   | cons _ rest ih =>
       simp [StratPath.trans, StratPath.length, ih, Nat.add_assoc]
 
+end StratPath
+
+/-! ### What the rules keep -/
+
+/-- One for the open stratum, zero for all others. -/
+def StratumIdx.val : StratumIdx → Int
+  | .bottom | .mid _ => 0
+  | .top => 1
+
+/-- A different height for each stratum. -/
+def StratumIdx.height : StratumIdx → Int
+  | .bottom => 0
+  | .top => 1
+  | .mid n => n + 2
+
+/-- The value of a perversity: the ordered chain `zero ≤ middle ≤ top` has value zero. -/
+def Perversity.val : Perversity → Nat
+  | .zero | .middle | .topPerv => 0
+  | .custom n => n + 1
+  | .dual k p => k - (p.val - 1) + 1
+
+/-- The rank of an intersection homology group. -/
+def IHGroup.rank : IHGroup → Nat
+  | .trivial | .torsion _ => 0
+  | .free n => n
+  | .direct a b => a.rank + b.rank
+
+/-- The total shift of a stalk. -/
+def ICSheafStalk.shift : ICSheafStalk → Nat
+  | .zero | .base => 0
+  | .shifted n x => n + x.shift
+  | .truncated _ x => x.shift
+
+/-- The dimension of the sphere that a space is built from. -/
+def LinkType.core : LinkType → Int
+  | .sphere n => n
+  | .homotopyLink => -1
+  | .cone l | .suspension l | .product l _ => l.core
+
+/-- The sum of the two indices, or `-1` for a degenerate point. -/
+def MorseData.val : MorseData → Int
+  | .regular => 0
+  | .critical n m => n + m
+  | .degenerate => -1
+
+/-- The change of height along an exit path. -/
+def ExitPathCat.val : ExitPathCat → Int
+  | .identity => 0
+  | .exit a b => b.height - a.height
+  | .compose p q => p.val + q.val
+
+/-- The value of a piece of a t-structure. -/
+def BBDComponent.val : BBDComponent → Int
+  | .pLeZero | .pGeZero => 0
+  | .heart => 1
+  | .perverse p => p.val + 1
+
+/-- The value of a term of any kind. -/
+def StratSort.val : (s : StratSort) → s.El → Int
+  | .stratum, x => StratumIdx.val x
+  | .perversity, x => Perversity.val x
+  | .ih, x => IHGroup.rank x
+  | .stalk, x => ICSheafStalk.shift x
+  | .link, x => LinkType.core x
+  | .morse, x => MorseData.val x
+  | .exit, x => ExitPathCat.val x
+  | .bbd, x => BBDComponent.val x
+
+/-- Equal values stay equal inside a context. -/
+theorem StratCtx.val_fill {s t : StratSort} (C : StratCtx s t) {a b : s.El}
+    (h : s.val a = s.val b) : t.val (C.fill a) = t.val (C.fill b) := by
+  induction C with
+  | hole => exact h
+  | product₂ x C _ => rfl
+  | _ =>
+    simp only [StratCtx.fill, StratSort.val, Perversity.val, IHGroup.rank,
+      ICSheafStalk.shift, LinkType.core, ExitPathCat.val, BBDComponent.val] at *
+    omega
+
+set_option linter.unusedSimpArgs false in
+/-- Every step keeps the value. -/
+theorem StratStep.val_eq {s : StratSort} {a b : s.El} (t : StratStep s a b) :
+    s.val a = s.val b := by
+  induction t with
+  | refl | whitneyA => rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | congrArg C _ ih => exact C.val_fill ih
+  | _ =>
+    simp only [StratSort.val, StratumIdx.val, Perversity.val, IHGroup.rank,
+      ICSheafStalk.shift, LinkType.core, MorseData.val, ExitPathCat.val,
+      BBDComponent.val] <;> omega
+
+namespace StratPath
+
+/-- Every path keeps the value. -/
+theorem val_eq {s : StratSort} {a b : s.El} (p : StratPath s a b) : s.val a = s.val b := by
+  induction p with
+  | nil _ => rfl
+  | cons t _ ih => exact t.val_eq.trans ih
+
+/-- The computational path between the values of two connected terms. -/
+noncomputable def valPath {s : StratSort} {a b : s.El} (p : StratPath s a b) :
+    Path (s.val a) (s.val b) :=
+  Path.stepChain p.val_eq
+
+/-- The frontier relation never reaches the open stratum from below. -/
+theorem top_not_frontier (n : Nat) :
+    ¬ Nonempty (StratPath .stratum (StratumIdx.mid n) StratumIdx.top) := by
+  rintro ⟨p⟩
+  exact absurd p.val_eq (by simp [StratSort.val, StratumIdx.val])
+
+/-- Different numerical perversities are not connected. -/
+theorem custom_perversity_iff (m n : Nat) :
+    Nonempty (StratPath .perversity (Perversity.custom m) (Perversity.custom n)) ↔ m = n := by
+  constructor
+  · rintro ⟨p⟩
+    have h := p.val_eq
+    simp only [StratSort.val, Perversity.val] at h
+    omega
+  · rintro rfl
+    exact ⟨.nil _⟩
+
+/-- Free groups of different ranks are not connected. -/
+theorem ih_free_iff (m n : Nat) :
+    Nonempty (StratPath .ih (IHGroup.free m) (IHGroup.free n)) ↔ m = n := by
+  constructor
+  · rintro ⟨p⟩
+    have h := p.val_eq
+    simp only [StratSort.val, IHGroup.rank] at h
+    omega
+  · rintro rfl
+    exact ⟨.nil _⟩
+
+/-- Different shifts of the base stalk are not connected. -/
+theorem ic_shifted_iff (m n : Nat) :
+    Nonempty (StratPath .stalk (ICSheafStalk.shifted m .base) (ICSheafStalk.shifted n .base)) ↔ m = n := by
+  constructor
+  · rintro ⟨p⟩
+    have h := p.val_eq
+    simp only [StratSort.val, ICSheafStalk.shift] at h
+    omega
+  · rintro rfl
+    exact ⟨.nil _⟩
+
+/-- Cones on spheres of different dimensions are not connected. -/
+theorem link_sphere_iff (m n : Nat) :
+    Nonempty (StratPath .link (LinkType.cone (.sphere m)) (LinkType.cone (.sphere n))) ↔ m = n := by
+  constructor
+  · rintro ⟨p⟩
+    have h := p.val_eq
+    simp only [StratSort.val, LinkType.core] at h
+    omega
+  · rintro rfl
+    exact ⟨.nil _⟩
+
+/-- The data `(m, 0)` and `(0, n)` are connected exactly when `m = n`. -/
+theorem morse_iff (m n : Nat) :
+    Nonempty (StratPath .morse (MorseData.critical m 0) (MorseData.critical 0 n)) ↔ m = n := by
+  constructor
+  · rintro ⟨p⟩
+    have h := p.val_eq
+    simp only [StratSort.val, MorseData.val] at h
+    omega
+  · rintro rfl
+    exact ⟨.cons .morseSymmetry (.nil _)⟩
+
+/-- The height tells the strata apart. -/
+theorem _root_.ComputationalPaths.StratumIdx.height_injective {a b : StratumIdx}
+    (h : a.height = b.height) : a = b := by
+  cases a <;> cases b <;> simp only [StratumIdx.height] at h <;> first | rfl | omega | skip
+  rename_i m n
+  have : m = n := by omega
+  rw [this]
+
+/-- An exit path from `a` to `b` is connected to an exit path from `a` to `c` exactly
+when `b = c`. -/
+theorem exit_target_iff (a b c : StratumIdx) :
+    Nonempty (StratPath .exit (ExitPathCat.exit a b) (ExitPathCat.exit a c)) ↔ b = c := by
+  constructor
+  · rintro ⟨p⟩
+    have h := p.val_eq
+    simp only [StratSort.val, ExitPathCat.val] at h
+    exact StratumIdx.height_injective (by omega)
+  · rintro rfl
+    exact ⟨.nil _⟩
+
 -- ═══════════════════════════════════════════════════════════════
 -- SECTION 4: Whitney Stratification
 -- ═══════════════════════════════════════════════════════════════
 
-noncomputable def whitney_a_refl (a : α) : StratPath α a a :=
+noncomputable def whitney_a_refl {s : StratSort} (a : s.El) : StratPath s a a :=
   .cons (.whitneyA a) (.nil a)
-
-noncomputable def whitney_b_path (a b : α) : StratPath α a b :=
-  .cons (.whitneyB a b) (.nil b)
-
-noncomputable def whitney_trans (a b c : α) : StratPath α a c :=
-  (whitney_b_path a b).trans (whitney_b_path b c)
-
-noncomputable def whitney_symm (a b : α) : StratPath α b a :=
-  (whitney_b_path a b).symm
-
-noncomputable def whitney_a_then_b (a b : α) : StratPath α a b :=
-  (whitney_a_refl a).trans (whitney_b_path a b)
 
 -- ═══════════════════════════════════════════════════════════════
 -- SECTION 5: Frontier Condition
 -- ═══════════════════════════════════════════════════════════════
 
-noncomputable def frontier_to_bottom (n : Nat) : StratPath StratumIdx (StratumIdx.mid n) StratumIdx.bottom :=
+noncomputable def frontier_to_bottom (n : Nat) : StratPath .stratum (StratumIdx.mid n) StratumIdx.bottom :=
   .cons .frontierCond (.nil _)
 
-noncomputable def frontier_adjacent (n : Nat) : StratPath StratumIdx (StratumIdx.mid (n + 1)) (StratumIdx.mid n) :=
+noncomputable def frontier_adjacent (n : Nat) : StratPath .stratum (StratumIdx.mid (n + 1)) (StratumIdx.mid n) :=
   .cons .frontierClosure (.nil _)
 
 noncomputable def frontier_chain_two (n : Nat) :
-    StratPath StratumIdx (StratumIdx.mid (n + 2)) (StratumIdx.mid n) :=
+    StratPath .stratum (StratumIdx.mid (n + 2)) (StratumIdx.mid n) :=
   (frontier_adjacent (n + 1)).trans (frontier_adjacent n)
 
 noncomputable def frontier_to_bottom_via_closure (n : Nat) :
-    StratPath StratumIdx (StratumIdx.mid (n + 1)) StratumIdx.bottom :=
+    StratPath .stratum (StratumIdx.mid (n + 1)) StratumIdx.bottom :=
   (frontier_adjacent n).trans (frontier_to_bottom n)
 
 /-- The adjacent-frontier route has two recorded stratification steps. -/
@@ -211,109 +451,102 @@ noncomputable def frontier_chain_length_coherence (n : Nat) :
       (Path.refl (frontier_to_bottom_via_closure n).length) :=
   Path.rweq_cmpA_inv_right (frontier_chain_length_path n)
 
-noncomputable def frontier_functorial (f : StratumIdx → StratumIdx) (n : Nat) :
-    StratPath StratumIdx (f (StratumIdx.mid n)) (f StratumIdx.bottom) :=
-  (frontier_to_bottom n).congrArg f
-
 -- ═══════════════════════════════════════════════════════════════
 -- SECTION 6: Link/Star Decomposition
 -- ═══════════════════════════════════════════════════════════════
 
 noncomputable def link_cone_decomp (l : LinkType) :
-    StratPath LinkType (LinkType.cone l) (LinkType.product l (LinkType.sphere 0)) :=
+    StratPath .link (LinkType.cone l) (LinkType.product l (LinkType.sphere 0)) :=
   .cons .linkDecomp (.nil _)
 
 noncomputable def star_decomp (l : LinkType) (n : Nat) :
-    StratPath LinkType (LinkType.product (LinkType.cone l) (LinkType.sphere n))
+    StratPath .link (LinkType.product (LinkType.cone l) (LinkType.sphere n))
       (LinkType.cone (LinkType.suspension l)) :=
   .cons .starDecomp (.nil _)
 
-noncomputable def conical_nbhd (l : LinkType) : StratPath LinkType l (LinkType.cone l) :=
+noncomputable def conical_nbhd (l : LinkType) : StratPath .link l (LinkType.cone l) :=
   .cons .conicalNbhd (.nil _)
 
 noncomputable def double_conical (l : LinkType) :
-    StratPath LinkType l (LinkType.cone (LinkType.cone l)) :=
+    StratPath .link l (LinkType.cone (LinkType.cone l)) :=
   (conical_nbhd l).trans (conical_nbhd (LinkType.cone l))
 
 noncomputable def cone_susp_decomp (l : LinkType) :
-    StratPath LinkType (LinkType.cone (LinkType.suspension l))
+    StratPath .link (LinkType.cone (LinkType.suspension l))
       (LinkType.product (LinkType.cone l) (LinkType.sphere 1)) :=
   .cons .coneSuspension (.nil _)
 
 noncomputable def link_cone_product_chain (l : LinkType) :
-    StratPath LinkType l (LinkType.product l (LinkType.sphere 0)) :=
+    StratPath .link l (LinkType.product l (LinkType.sphere 0)) :=
   (conical_nbhd l).trans (link_cone_decomp l)
 
 noncomputable def link_decomp_symm (l : LinkType) :
-    StratPath LinkType (LinkType.product l (LinkType.sphere 0)) (LinkType.cone l) :=
+    StratPath .link (LinkType.product l (LinkType.sphere 0)) (LinkType.cone l) :=
   (link_cone_decomp l).symm
 
 -- ═══════════════════════════════════════════════════════════════
 -- SECTION 7: Intersection Homology & Perversity
 -- ═══════════════════════════════════════════════════════════════
 
-noncomputable def perv_zero_le_middle : StratPath Perversity Perversity.zero Perversity.middle :=
+noncomputable def perv_zero_le_middle : StratPath .perversity Perversity.zero Perversity.middle :=
   .cons .pervZeroMiddle (.nil _)
 
-noncomputable def perv_middle_le_top : StratPath Perversity Perversity.middle Perversity.topPerv :=
+noncomputable def perv_middle_le_top : StratPath .perversity Perversity.middle Perversity.topPerv :=
   .cons .pervMiddleTop (.nil _)
 
-noncomputable def perv_full_chain : StratPath Perversity Perversity.zero Perversity.topPerv :=
+noncomputable def perv_full_chain : StratPath .perversity Perversity.zero Perversity.topPerv :=
   perv_zero_le_middle.trans perv_middle_le_top
 
 noncomputable def perv_dual (n k : Nat) :
-    StratPath Perversity (Perversity.custom n) (Perversity.custom (k - n)) :=
+    StratPath .perversity (Perversity.dual k (Perversity.custom n))
+      (Perversity.custom (k - n)) :=
   .cons .pervDual (.nil _)
 
-noncomputable def ih_poincare (n : Nat) : StratPath IHGroup (IHGroup.free n) (IHGroup.free n) :=
+noncomputable def ih_poincare (n : Nat) : StratPath .ih (IHGroup.free n) (IHGroup.free n) :=
   .cons .ihPoincare (.nil _)
 
 noncomputable def ih_direct_sum_comm (a b : IHGroup) :
-    StratPath IHGroup (IHGroup.direct a b) (IHGroup.direct b a) :=
+    StratPath .ih (IHGroup.direct a b) (IHGroup.direct b a) :=
   .cons .ihDirectSum (.nil _)
 
-noncomputable def ih_torsion_trivial : StratPath IHGroup (IHGroup.torsion 0) IHGroup.trivial :=
+noncomputable def ih_torsion_trivial : StratPath .ih (IHGroup.torsion 0) IHGroup.trivial :=
   .cons .ihTrivial (.nil _)
 
 noncomputable def ih_direct_sum_double_comm (a b : IHGroup) :
-    StratPath IHGroup (IHGroup.direct a b) (IHGroup.direct a b) :=
+    StratPath .ih (IHGroup.direct a b) (IHGroup.direct a b) :=
   (ih_direct_sum_comm a b).trans (ih_direct_sum_comm b a)
-
-noncomputable def ih_perversity_functorial (f : Perversity → IHGroup) :
-    StratPath IHGroup (f Perversity.zero) (f Perversity.middle) :=
-  perv_zero_le_middle.congrArg f
 
 -- ═══════════════════════════════════════════════════════════════
 -- SECTION 8: IC Sheaves
 -- ═══════════════════════════════════════════════════════════════
 
 noncomputable def ic_normalization (s : ICSheafStalk) :
-    StratPath ICSheafStalk s (ICSheafStalk.truncated 0 s) :=
+    StratPath .stalk s (ICSheafStalk.truncated 0 s) :=
   .cons .icNormalization (.nil _)
 
 noncomputable def ic_shift_compose (n m : Nat) (s : ICSheafStalk) :
-    StratPath ICSheafStalk (ICSheafStalk.shifted n (ICSheafStalk.shifted m s))
+    StratPath .stalk (ICSheafStalk.shifted n (ICSheafStalk.shifted m s))
       (ICSheafStalk.shifted (n + m) s) :=
   .cons .icShift (.nil _)
 
 noncomputable def ic_trunc_compose (n m : Nat) (s : ICSheafStalk) :
-    StratPath ICSheafStalk (ICSheafStalk.truncated n (ICSheafStalk.truncated m s))
+    StratPath .stalk (ICSheafStalk.truncated n (ICSheafStalk.truncated m s))
       (ICSheafStalk.truncated (min n m) s) :=
   .cons .icTruncCompose (.nil _)
 
 noncomputable def ic_norm_then_trunc (_n : Nat) (s : ICSheafStalk) :
-    StratPath ICSheafStalk (ICSheafStalk.truncated 0 s)
+    StratPath .stalk (ICSheafStalk.truncated 0 s)
       (ICSheafStalk.truncated 0 (ICSheafStalk.truncated 0 s)) :=
-  .cons (.congrArg (ICSheafStalk.truncated 0) (.icNormalization)) (.nil _)
+  .cons (.congrArg (.truncated 0 .hole) .icNormalization) (.nil _)
 
 noncomputable def ic_double_norm (s : ICSheafStalk) :
-    StratPath ICSheafStalk s (ICSheafStalk.truncated (min 0 0) s) :=
+    StratPath .stalk s (ICSheafStalk.truncated (min 0 0) s) :=
   (ic_normalization s).trans
-    (.cons (.congrArg (ICSheafStalk.truncated 0) (.icNormalization))
+    (.cons (.congrArg (.truncated 0 .hole) .icNormalization)
       (.cons .icTruncCompose (.nil _)))
 
 noncomputable def ic_norm_symm (s : ICSheafStalk) :
-    StratPath ICSheafStalk (ICSheafStalk.truncated 0 s) s :=
+    StratPath .stalk (ICSheafStalk.truncated 0 s) s :=
   (ic_normalization s).symm
 
 -- ═══════════════════════════════════════════════════════════════
@@ -321,23 +554,19 @@ noncomputable def ic_norm_symm (s : ICSheafStalk) :
 -- ═══════════════════════════════════════════════════════════════
 
 noncomputable def bbd_heart_perverse :
-    StratPath BBDComponent BBDComponent.heart (BBDComponent.perverse Perversity.middle) :=
+    StratPath .bbd BBDComponent.heart (BBDComponent.perverse Perversity.middle) :=
   .cons .bbdHeartPerverse (.nil _)
 
 noncomputable def bbd_t_structure :
-    StratPath BBDComponent BBDComponent.pLeZero BBDComponent.pGeZero :=
+    StratPath .bbd BBDComponent.pLeZero BBDComponent.pGeZero :=
   .cons .bbdTStructure (.nil _)
 
 noncomputable def bbd_t_symm :
-    StratPath BBDComponent BBDComponent.pGeZero BBDComponent.pLeZero :=
+    StratPath .bbd BBDComponent.pGeZero BBDComponent.pLeZero :=
   bbd_t_structure.symm
 
-noncomputable def bbd_heart_functorial (f : BBDComponent → BBDComponent) :
-    StratPath BBDComponent (f BBDComponent.heart) (f (BBDComponent.perverse Perversity.middle)) :=
-  bbd_heart_perverse.congrArg f
-
 noncomputable def bbd_t_roundtrip :
-    StratPath BBDComponent BBDComponent.pLeZero BBDComponent.pLeZero :=
+    StratPath .bbd BBDComponent.pLeZero BBDComponent.pLeZero :=
   bbd_t_structure.trans bbd_t_symm
 
 -- ═══════════════════════════════════════════════════════════════
@@ -345,89 +574,65 @@ noncomputable def bbd_t_roundtrip :
 -- ═══════════════════════════════════════════════════════════════
 
 noncomputable def morse_regular_critical :
-    StratPath MorseData MorseData.regular (MorseData.critical 0 0) :=
+    StratPath .morse MorseData.regular (MorseData.critical 0 0) :=
   .cons .morseRegular (.nil _)
 
 noncomputable def morse_index_symm (n m : Nat) :
-    StratPath MorseData (MorseData.critical n m) (MorseData.critical m n) :=
+    StratPath .morse (MorseData.critical n m) (MorseData.critical m n) :=
   .cons .morseSymmetry (.nil _)
 
 noncomputable def morse_double_symm (n m : Nat) :
-    StratPath MorseData (MorseData.critical n m) (MorseData.critical n m) :=
+    StratPath .morse (MorseData.critical n m) (MorseData.critical n m) :=
   (morse_index_symm n m).trans (morse_index_symm m n)
 
 noncomputable def morse_regular_to_symm :
-    StratPath MorseData MorseData.regular (MorseData.critical 0 0) :=
+    StratPath .morse MorseData.regular (MorseData.critical 0 0) :=
   morse_regular_critical.trans (morse_double_symm 0 0)
-
-noncomputable def morse_functorial (f : MorseData → MorseData) (n m : Nat) :
-    StratPath MorseData (f (MorseData.critical n m)) (f (MorseData.critical m n)) :=
-  (morse_index_symm n m).congrArg f
 
 -- ═══════════════════════════════════════════════════════════════
 -- SECTION 11: Exit Paths
 -- ═══════════════════════════════════════════════════════════════
 
 noncomputable def exit_compose (a b c : StratumIdx) :
-    StratPath ExitPathCat
+    StratPath .exit
       (ExitPathCat.compose (ExitPathCat.exit a b) (ExitPathCat.exit b c))
       (ExitPathCat.exit a c) :=
   .cons .exitCompose (.nil _)
 
 noncomputable def exit_left_id (a b : StratumIdx) :
-    StratPath ExitPathCat
+    StratPath .exit
       (ExitPathCat.compose ExitPathCat.identity (ExitPathCat.exit a b))
       (ExitPathCat.exit a b) :=
   .cons .exitIdentity (.nil _)
 
 noncomputable def exit_compose_symm (a b c : StratumIdx) :
-    StratPath ExitPathCat (ExitPathCat.exit a c)
+    StratPath .exit (ExitPathCat.exit a c)
       (ExitPathCat.compose (ExitPathCat.exit a b) (ExitPathCat.exit b c)) :=
   (exit_compose a b c).symm
 
-noncomputable def exit_functorial (f : ExitPathCat → ExitPathCat) (a b c : StratumIdx) :
-    StratPath ExitPathCat
-      (f (ExitPathCat.compose (ExitPathCat.exit a b) (ExitPathCat.exit b c)))
-      (f (ExitPathCat.exit a c)) :=
-  (exit_compose a b c).congrArg f
+noncomputable def exit_functorial {t : StratSort} (C : StratCtx .exit t) (a b c : StratumIdx) :
+    StratPath t
+      (C.fill (ExitPathCat.compose (ExitPathCat.exit a b) (ExitPathCat.exit b c)))
+      (C.fill (ExitPathCat.exit a c)) :=
+  (exit_compose a b c).congrArg C
 
+/-- Remove an identity in front, then compose the two exits. -/
 noncomputable def exit_id_then_compose (a b c : StratumIdx) :
-    StratPath ExitPathCat
-      (ExitPathCat.compose ExitPathCat.identity (ExitPathCat.exit a b))
+    StratPath .exit
+      (ExitPathCat.compose
+        (ExitPathCat.compose ExitPathCat.identity (ExitPathCat.exit a b))
+        (ExitPathCat.exit b c))
       (ExitPathCat.exit a c) :=
-  (exit_left_id a b).trans (whitney_b_path _ _)
+  ((exit_left_id a b).congrArg (.compose₁ .hole (ExitPathCat.exit b c))).trans
+    (exit_compose a b c)
 
 -- ═══════════════════════════════════════════════════════════════
--- SECTION 12: Cross-Domain Theorems
+-- SECTION 12: Conical Structure
 -- ═══════════════════════════════════════════════════════════════
 
 noncomputable def stratified_structure_thm (l : LinkType) :
-    StratPath LinkType l (LinkType.product l (LinkType.sphere 0)) :=
+    StratPath .link l (LinkType.product l (LinkType.sphere 0)) :=
   (conical_nbhd l).trans (link_cone_decomp l)
-
-noncomputable def perv_to_ic (f : Perversity → ICSheafStalk) :
-    StratPath ICSheafStalk (f Perversity.zero) (f Perversity.topPerv) :=
-  perv_full_chain.congrArg f
-
-noncomputable def decomp_thm_bbd (f : BBDComponent → ICSheafStalk) :
-    StratPath ICSheafStalk (f BBDComponent.heart) (f (BBDComponent.perverse Perversity.middle)) :=
-  bbd_heart_perverse.congrArg f
-
-noncomputable def morse_link_interaction (f : MorseData → LinkType) (n m : Nat) :
-    StratPath LinkType (f (MorseData.critical n m)) (f (MorseData.critical m n)) :=
-  (morse_index_symm n m).congrArg f
-
-noncomputable def exit_frontier_connection (f : StratumIdx → ExitPathCat) (n : Nat) :
-    StratPath ExitPathCat (f (StratumIdx.mid n)) (f StratumIdx.bottom) :=
-  (frontier_to_bottom n).congrArg f
-
-noncomputable def ic_morse_chain (f : MorseData → ICSheafStalk) :
-    StratPath ICSheafStalk (f MorseData.regular) (f (MorseData.critical 0 0)) :=
-  morse_regular_critical.congrArg f
-
-noncomputable def triple_cross (g : ExitPathCat → ICSheafStalk) (f : StratumIdx → ExitPathCat) (n : Nat) :
-    StratPath ICSheafStalk (g (f (StratumIdx.mid n))) (g (f StratumIdx.bottom)) :=
-  (exit_frontier_connection f n).congrArg g
 
 end StratPath
 
