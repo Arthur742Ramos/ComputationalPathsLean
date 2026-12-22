@@ -408,6 +408,24 @@ noncomputable example (p r : Path a b) (q : Path b b) (_h : p ≈ trans p q) (k 
   | path_simp_all
   | exact k
 
+/-! Hypotheses match a subpath before the groupoid rules break it up. -/
+
+noncomputable example (p : Path a b) (q : Path b c) (r : Path a c) (_h : trans p q ≈ r) :
+    symm (trans p q) ≈ symm r := by path_simp_all
+
+noncomputable example (p : Path a b) (q : Path b c) (r : Path a c) (_h : trans p q ≈ r) :
+    symm (symm (trans p q)) ≈ r := by path_simp_all
+
+noncomputable example (p : Path a b) (q : Path b c) (r : Path a c) (s : Path c d)
+    (_h : trans p q ≈ r) : trans (trans p q) s ≈ trans r s := by path_simp_all
+
+noncomputable example (p : Path a b) (q : Path b c) (r : Path a c) (_h : trans p q ≈ r) :
+    congrArg f (trans p q) ≈ congrArg f r := by path_simp_all
+
+/-- Here the hypothesis applies on one side, and cancellation then finishes. -/
+noncomputable example (p : Path a b) (q : Path b c) (r : Path a c) (_h : trans p q ≈ r) :
+    trans (trans p q) (symm r) ≈ refl a := by path_simp_all
+
 /-- A hypothesis between definitionally equal paths is ignored. -/
 noncomputable example (p : Path a b) : trans p (symm p) ≈ refl a := by
   let q := p

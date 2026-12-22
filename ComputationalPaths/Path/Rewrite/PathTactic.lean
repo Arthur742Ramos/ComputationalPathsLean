@@ -183,10 +183,13 @@ partial def normalizeWith (rules : List Rule) (e : Expr) :
   if (← get).normal.contains e then return (e, none)
   /- Rewrite at the root before going inside. This reassociates a left-nested chain
   in linearly many steps, and finds an eta redex before its parts are rewritten.
-  With hypotheses, reassociate only afterwards: they may match a part of the
-  chain that reassociation would break up. -/
+  With hypotheses, use only those and the beta and eta rules here: a groupoid rule
+  could break up or cancel a subpath that a hypothesis matches. -/
   let first := if rules.any (·.2.isLeft) then
-    rules.filter fun (_, rule) => rule.getRight? != some ``rweq_tt else rules
+    rules.filter fun (_, rule) => match rule with
+      | .inl _ => true
+      | .inr n => betaRules.contains n || etaRules.contains n
+    else rules
   let mut (e, proof) := (e, none)
   repeat
     let some (e', step) ← root first e | break
