@@ -1,0 +1,758 @@
+import ComputationalPaths.Path.TypeTheory.TypedPath.Syntax
+
+/-!
+# A groupoid model of the typed path calculus
+
+Types denote groupoids: the base type denotes a chosen groupoid `B`, products
+denote products, and `A → B` denotes the groupoid of functors and natural
+transformations.  Point terms denote functors and path terms denote natural
+transformations.  `Interp.sound` says that provably equal path terms have equal
+components.
+
+A groupoid is presented by its objects and its *total* set of arrows, with
+source and target maps.  Conversions of points are interpreted by equalities of
+functors, and in this presentation no transport of arrows along such equalities
+is ever needed.
+-/
+
+namespace ComputationalPaths.TypedPath
+
+universe u
+
+theorem congr2 {X Y Z : Sort _} (f : X → Y → Z) {x x' : X} {y y' : Y} (h : x = x') (h' : y = y') :
+    f x y = f x' y' := by
+  subst h h'; rfl
+
+/-- A groupoid with a single set of arrows. -/
+structure Gpd where
+  Ob : Type u
+  Ar : Type u
+  src : Ar → Ob
+  tgt : Ar → Ob
+  one : Ob → Ar
+  inv : Ar → Ar
+  mul : (p q : Ar) → tgt p = src q → Ar
+  src_one : ∀ x, src (one x) = x
+  tgt_one : ∀ x, tgt (one x) = x
+  src_inv : ∀ p, src (inv p) = tgt p
+  tgt_inv : ∀ p, tgt (inv p) = src p
+  src_mul : ∀ p q h, src (mul p q h) = src p
+  tgt_mul : ∀ p q h, tgt (mul p q h) = tgt q
+  one_mul : ∀ x p h, mul (one x) p h = p
+  mul_one : ∀ p x h, mul p (one x) h = p
+  mul_inv : ∀ p h, mul p (inv p) h = one (src p)
+  inv_mul : ∀ p h, mul (inv p) p h = one (tgt p)
+  assoc : ∀ p q r h h' k k', mul (mul p q h) r h' = mul p (mul q r k) k'
+
+attribute [simp] Gpd.src_one Gpd.tgt_one Gpd.src_inv Gpd.tgt_inv Gpd.src_mul Gpd.tgt_mul
+  Gpd.one_mul Gpd.mul_one Gpd.mul_inv Gpd.inv_mul
+
+namespace Gpd
+
+theorem mul_congr (C : Gpd.{u}) {p p' q q' : C.Ar} (hp : p = p') (hq : q = q')
+    (h : C.tgt p = C.src q) (h' : C.tgt p' = C.src q') : C.mul p q h = C.mul p' q' h' := by
+  subst hp hq; rfl
+
+theorem eq_inv_of_mul (C : Gpd.{u}) {p q : C.Ar} (h : C.tgt p = C.src q) {x : C.Ob}
+    (e : C.mul p q h = C.one x) : p = C.inv q := by
+  have e₁ : C.mul (C.mul p q h) (C.inv q) (by simp) = p := by
+    rw [C.assoc _ _ _ _ _ (by simp) (by simp [h])]
+    simp
+  have e₂ : C.mul (C.mul p q h) (C.inv q) (by simp) = C.inv q := by
+    rw [C.mul_congr e rfl _ (by rw [← e]; simp)]
+    simp
+  exact e₁.symm.trans e₂
+
+/-- Functors. -/
+@[ext] structure Fun (C D : Gpd.{u}) where
+  ob : C.Ob → D.Ob
+  ar : C.Ar → D.Ar
+  src_ar : ∀ p, D.src (ar p) = ob (C.src p)
+  tgt_ar : ∀ p, D.tgt (ar p) = ob (C.tgt p)
+  ar_one : ∀ x, ar (C.one x) = D.one (ob x)
+  ar_mul : ∀ p q h, ar (C.mul p q h) = D.mul (ar p) (ar q) (by rw [tgt_ar, src_ar, h])
+
+attribute [simp] Fun.src_ar Fun.tgt_ar Fun.ar_one
+
+/-- Natural transformations. -/
+@[ext] structure Nat {C D : Gpd.{u}} (F G : Fun C D) where
+  app : C.Ob → D.Ar
+  src_app : ∀ x, D.src (app x) = F.ob x
+  tgt_app : ∀ x, D.tgt (app x) = G.ob x
+  natural : ∀ p, D.mul (F.ar p) (app (C.tgt p)) (by simp [src_app]) =
+    D.mul (app (C.src p)) (G.ar p) (by simp [tgt_app])
+
+attribute [simp] Nat.src_app Nat.tgt_app
+
+section Nat
+variable {C D : Gpd.{u}} {F G H : Fun C D}
+
+/-- Naturality, with the ends of the arrow given up to equality. -/
+theorem Nat.natural' (α : Nat F G) (p : C.Ar) {x y : C.Ob} (hx : C.src p = x) (hy : C.tgt p = y)
+    (h h') : D.mul (F.ar p) (α.app y) h = D.mul (α.app x) (G.ar p) h' := by
+  subst hx hy; exact α.natural p
+
+/-- The identity transformation between equal functors. -/
+def Nat.ofEq (h : F = G) : Nat F G where
+  app x := D.one (F.ob x)
+  src_app := by simp
+  tgt_app := by simp [h]
+  natural := by subst h; simp
+
+def Nat.symm (α : Nat F G) : Nat G F where
+  app x := D.inv (α.app x)
+  src_app := by simp
+  tgt_app := by simp
+  natural p := by
+    have e : D.mul (α.app (C.src p)) (D.mul (G.ar p) (D.inv (α.app (C.tgt p))) (by simp))
+        (by simp) = F.ar p := by
+      rw [← D.assoc _ _ _ (by simp) (by simp)]
+      rw [D.mul_congr (α.natural p).symm rfl _ (by simp)]
+      rw [D.assoc _ _ _ _ _ (by simp) (by simp)]
+      simp
+    rw [D.mul_congr rfl e.symm _ (by simp)]
+    rw [← D.assoc _ _ _ (by simp) (by simp)]
+    rw [D.mul_congr (D.inv_mul _ (by simp)) rfl _ (by simp)]
+    simp
+
+def Nat.trans (α : Nat F G) (β : Nat G H) : Nat F H where
+  app x := D.mul (α.app x) (β.app x) (by simp)
+  src_app := by simp
+  tgt_app := by simp
+  natural p := by
+    rw [← D.assoc _ _ _ (by simp) (by simp)]
+    rw [D.mul_congr (α.natural p) rfl _ (by simp)]
+    rw [D.assoc _ _ _ _ _ (by simp) (by simp)]
+    rw [D.mul_congr rfl (β.natural p) _ (by simp)]
+    rw [← D.assoc _ _ _ (by simp) (by simp)]
+
+end Nat
+
+/-- Arrows of the exponential: a natural transformation with its ends. -/
+structure Arrow (C D : Gpd.{u}) where
+  dom : Fun C D
+  cod : Fun C D
+  nat : Nat dom cod
+
+theorem Arrow.ext' {C D : Gpd.{u}} {α β : Arrow C D} (h : α.dom = β.dom) (h' : α.cod = β.cod)
+    (e : ∀ x, α.nat.app x = β.nat.app x) : α = β := by
+  obtain ⟨F, G, a⟩ := α
+  obtain ⟨F', G', b⟩ := β
+  cases h; cases h'
+  congr 1
+  exact Nat.ext (funext e)
+
+/-- The groupoid of functors and natural transformations. -/
+@[reducible] def exp (C D : Gpd.{u}) : Gpd.{u} where
+  Ob := Fun C D
+  Ar := Arrow C D
+  src α := α.dom
+  tgt α := α.cod
+  one F := ⟨F, F, .ofEq rfl⟩
+  inv α := ⟨_, _, α.nat.symm⟩
+  mul α β h := ⟨α.dom, β.cod, (α.nat.trans (.ofEq h)).trans β.nat⟩
+  src_one _ := rfl
+  tgt_one _ := rfl
+  src_inv _ := rfl
+  tgt_inv _ := rfl
+  src_mul _ _ _ := rfl
+  tgt_mul _ _ _ := rfl
+  one_mul F α h := by
+    refine Arrow.ext' h rfl fun x => ?_
+    simp [Nat.trans, Nat.ofEq]
+  mul_one α F h := by
+    refine Arrow.ext' rfl h.symm fun x => ?_
+    simp [Nat.trans, Nat.ofEq]
+  mul_inv α h := by
+    refine Arrow.ext' rfl rfl fun x => ?_
+    simp [Nat.trans, Nat.ofEq, Nat.symm]
+  inv_mul α h := by
+    refine Arrow.ext' rfl rfl fun x => ?_
+    simp [Nat.trans, Nat.ofEq, Nat.symm]
+  assoc α β γ h h' k k' := by
+    refine Arrow.ext' rfl rfl fun x => ?_
+    simp only [Nat.trans, Nat.ofEq, Gpd.mul_one]
+    exact D.assoc _ _ _ _ _ _ _
+
+/-- Products. -/
+@[reducible] def prod (C D : Gpd.{u}) : Gpd.{u} where
+  Ob := C.Ob × D.Ob
+  Ar := C.Ar × D.Ar
+  src p := (C.src p.1, D.src p.2)
+  tgt p := (C.tgt p.1, D.tgt p.2)
+  one x := (C.one x.1, D.one x.2)
+  inv p := (C.inv p.1, D.inv p.2)
+  mul p q h := (C.mul p.1 q.1 (congrArg Prod.fst h), D.mul p.2 q.2 (congrArg Prod.snd h))
+  src_one := by simp
+  tgt_one := by simp
+  src_inv := by simp
+  tgt_inv := by simp
+  src_mul := by simp
+  tgt_mul := by simp
+  one_mul := by simp
+  mul_one := by simp
+  mul_inv := by simp
+  inv_mul := by simp
+  assoc p q r h h' k k' := Prod.ext (C.assoc _ _ _ _ _ _ _) (D.assoc _ _ _ _ _ _ _)
+
+end Gpd
+
+open Gpd
+
+/-- An interpretation of the graph in a groupoid. -/
+structure Interp (G : Graph.{u}) where
+  B : Gpd.{u}
+  vertex : G.Vertex → B.Ob
+  edge : ∀ {v w}, G.Edge v w → B.Ar
+  src_edge : ∀ {v w} (e : G.Edge v w), B.src (edge e) = vertex v
+  tgt_edge : ∀ {v w} (e : G.Edge v w), B.tgt (edge e) = vertex w
+
+namespace Interp
+
+variable {G : Graph.{u}} (M : Interp G) {Γ Δ : Ctx} {A B : Ty}
+
+/-- The groupoid of a type. -/
+@[reducible] def ty : Ty → Gpd.{u}
+  | .base => M.B
+  | .prod A B => (ty A).prod (ty B)
+  | .arr A B => (ty A).exp (ty B)
+
+/-- The groupoid of a context: one component for each variable. -/
+@[reducible] def ctx (Γ : Ctx) : Gpd.{u} where
+  Ob := ∀ A, Var Γ A → (M.ty A).Ob
+  Ar := ∀ A, Var Γ A → (M.ty A).Ar
+  src p A x := (M.ty A).src (p A x)
+  tgt p A x := (M.ty A).tgt (p A x)
+  one γ A x := (M.ty A).one (γ A x)
+  inv p A x := (M.ty A).inv (p A x)
+  mul p q h A x := (M.ty A).mul (p A x) (q A x) (congrFun (congrFun h A) x)
+  src_one := by simp
+  tgt_one := by simp
+  src_inv := by simp
+  tgt_inv := by simp
+  src_mul := by simp
+  tgt_mul := by simp
+  one_mul := by simp
+  mul_one := by simp
+  mul_inv := by simp
+  inv_mul := by simp
+  assoc p q r h h' k k' := by funext A x; exact (M.ty A).assoc _ _ _ _ _ _ _
+
+end Interp
+
+/-- Extend an environment by a value for the most recent variable. -/
+def push {P : Ty → Type u} {Γ : Ctx} {B : Ty} (γ : ∀ A, Var Γ A → P A) (x : P B) :
+    ∀ A, Var (B :: Γ) A → P A
+  | _, .zero => x
+  | _, .succ y => γ _ y
+
+theorem push_map {P Q : Ty → Type u} (f : ∀ A, P A → Q A) {Γ : Ctx} {B : Ty}
+    (γ : ∀ A, Var Γ A → P A) (x : P B) :
+    (fun A y => f A (push γ x A y)) = push (fun A y => f A (γ A y)) (f B x) := by
+  funext A y; cases y <;> rfl
+
+theorem push_lift {P : Ty → Type u} {Γ Δ : Ctx} {B : Ty} (ρ : Ren Γ Δ)
+    (γ : ∀ A, Var Δ A → P A) (x : P B) :
+    (fun A y => push γ x A (ρ.lift A y)) = push (fun A y => γ A (ρ A y)) x := by
+  funext A y; cases y <;> rfl
+
+namespace Interp
+
+variable {G : Graph.{u}} (M : Interp G) {Γ Δ : Ctx} {A B : Ty}
+
+theorem src_push (γ : (M.ctx Γ).Ar) (p : (M.ty B).Ar) :
+    (M.ctx (B :: Γ)).src (push γ p) = push ((M.ctx Γ).src γ) ((M.ty B).src p) :=
+  push_map (fun A => (M.ty A).src) γ p
+
+theorem tgt_push (γ : (M.ctx Γ).Ar) (p : (M.ty B).Ar) :
+    (M.ctx (B :: Γ)).tgt (push γ p) = push ((M.ctx Γ).tgt γ) ((M.ty B).tgt p) :=
+  push_map (fun A => (M.ty A).tgt) γ p
+
+theorem one_push (γ : (M.ctx Γ).Ob) (x : (M.ty B).Ob) :
+    (M.ctx (B :: Γ)).one (push γ x) = push ((M.ctx Γ).one γ) ((M.ty B).one x) :=
+  push_map (fun A => (M.ty A).one) γ x
+
+theorem mul_push (γ δ : (M.ctx Γ).Ar) (p q : (M.ty B).Ar) (h h' h'') :
+    (M.ctx (B :: Γ)).mul (push γ p) (push δ q) h =
+      push ((M.ctx Γ).mul γ δ h') ((M.ty B).mul p q h'') := by
+  funext A x; cases x <;> rfl
+
+/-- Abstraction of functors. -/
+def curry (F : Fun (M.ctx (A :: Γ)) (M.ty B)) : Fun (M.ctx Γ) (M.ty (.arr A B)) where
+  ob γ :=
+    { ob := fun x => F.ob (push γ x)
+      ar := fun p => F.ar (push ((M.ctx Γ).one γ) p)
+      src_ar := fun p => by rw [F.src_ar, src_push, Gpd.src_one]
+      tgt_ar := fun p => by rw [F.tgt_ar, tgt_push, Gpd.tgt_one]
+      ar_one := fun x => by rw [← one_push, F.ar_one]
+      ar_mul := fun p q h => by
+        rw [← F.ar_mul _ _ (by rw [tgt_push, src_push, h]; simp)]
+        rw [M.mul_push _ _ _ _ _ (by simp) h, Gpd.one_mul] }
+  ar g :=
+    { dom := _
+      cod := _
+      nat :=
+        { app := fun x => F.ar (push g ((M.ty A).one x))
+          src_app := fun x => by rw [F.src_ar, src_push, Gpd.src_one]
+          tgt_app := fun x => by rw [F.tgt_ar, tgt_push, Gpd.tgt_one]
+          natural := fun p => by
+            dsimp only
+            rw [← F.ar_mul _ _ (by rw [tgt_push, src_push]; simp),
+              ← F.ar_mul _ _ (by rw [tgt_push, src_push]; simp),
+              M.mul_push _ _ _ _ _ (by simp) (by simp),
+              M.mul_push _ _ _ _ _ (by simp) (by simp)]
+            simp } }
+  src_ar _ := rfl
+  tgt_ar _ := rfl
+  ar_one γ := by
+    refine Arrow.ext' (by simp) (by simp) fun x => ?_
+    dsimp only
+    rw [← one_push, F.ar_one]
+    rfl
+  ar_mul g g' h := by
+    refine Arrow.ext' (by simp) (by simp) fun x => ?_
+    dsimp only [exp, ty, Nat.trans, Nat.ofEq]
+    simp only [Gpd.mul_one]
+    rw [← F.ar_mul _ _ (by rw [tgt_push, src_push, h]; simp), M.mul_push _ _ _ _ _ h (by simp)]
+    simp
+
+/-- Abstraction of natural transformations. -/
+def curryNat {F F' : Fun (M.ctx (A :: Γ)) (M.ty B)} (α : Nat F F') :
+    Nat (M.curry F) (M.curry F') where
+  app γ :=
+    { dom := (M.curry F).ob γ
+      cod := (M.curry F').ob γ
+      nat :=
+        { app := fun x => α.app (push γ x)
+          src_app := fun x => α.src_app _
+          tgt_app := fun x => α.tgt_app _
+          natural := fun q => by
+            refine α.natural' (push ((M.ctx Γ).one γ) q) ?_ ?_ _ _
+            · rw [src_push, Gpd.src_one]
+            · rw [tgt_push, Gpd.tgt_one] } }
+  src_app _ := rfl
+  tgt_app _ := rfl
+  natural g := by
+    refine Arrow.ext' rfl rfl fun x => ?_
+    dsimp only [exp, ty, Nat.trans, Nat.ofEq]
+    simp only [Gpd.mul_one]
+    refine α.natural' (push g ((M.ty A).one x)) ?_ ?_ _ _
+    · rw [src_push, Gpd.src_one]
+    · rw [tgt_push, Gpd.tgt_one]
+
+/-- The action of a transformation on an arrow. -/
+def appAr {C D : Gpd.{u}} (α : Arrow C D) (p : C.Ar) : D.Ar :=
+  D.mul (α.dom.ar p) (α.nat.app (C.tgt p)) (by simp)
+
+@[simp] theorem src_appAr {C D : Gpd.{u}} (α : Arrow C D) (p : C.Ar) :
+    D.src (appAr α p) = α.dom.ob (C.src p) := by simp [appAr]
+
+@[simp] theorem tgt_appAr {C D : Gpd.{u}} (α : Arrow C D) (p : C.Ar) :
+    D.tgt (appAr α p) = α.cod.ob (C.tgt p) := by simp [appAr]
+
+theorem appAr_one {C D : Gpd.{u}} (F : Fun C D) (p : C.Ar) :
+    appAr ((C.exp D).one F) p = F.ar p := by
+  simp [appAr, exp, Nat.ofEq]
+
+/-- Interchange. -/
+theorem appAr_mul {C D : Gpd.{u}} (α β : Arrow C D) (h : α.cod = β.dom) (p q : C.Ar)
+    (h' : C.tgt p = C.src q) (k) :
+    appAr ((C.exp D).mul α β h) (C.mul p q h') = D.mul (appAr α p) (appAr β q) k := by
+  obtain ⟨F, G, α⟩ := α
+  obtain ⟨G', H, β⟩ := β
+  cases h
+  simp only [appAr, exp, Nat.trans, Nat.ofEq, Gpd.tgt_mul, Fun.ar_mul, Gpd.mul_one]
+  rw [D.assoc _ _ _ _ _ (by simp) (by simp [h'])]
+  rw [D.assoc _ _ _ _ _ (by simp [h']) (by simp [h'])]
+  refine D.mul_congr rfl ?_ _ _
+  rw [← D.assoc _ _ _ (by simp) (by simp)]
+  rw [D.mul_congr (α.natural q) rfl _ (by simp)]
+  rw [D.assoc _ _ _ _ _ (by simp) (by simp)]
+  refine D.mul_congr ?_ rfl _ _
+  rw [h']
+
+/-- Point terms denote functors. -/
+def tm : {Γ : Ctx} → {A : Ty} → Tm G Γ A → Fun (M.ctx Γ) (M.ty A)
+  | _, _, .var x =>
+    { ob := fun γ => γ _ x, ar := fun g => g _ x, src_ar := fun _ => rfl, tgt_ar := fun _ => rfl
+      ar_one := fun _ => rfl, ar_mul := fun _ _ _ => rfl }
+  | _, _, .vertex v =>
+    { ob := fun _ => M.vertex v, ar := fun _ => M.B.one (M.vertex v)
+      src_ar := fun _ => M.B.src_one _, tgt_ar := fun _ => M.B.tgt_one _
+      ar_one := fun _ => rfl, ar_mul := fun _ _ _ => (M.B.one_mul _ _ _).symm }
+  | _, .prod A B, .pair a b =>
+    { ob := fun γ => ((tm a).ob γ, (tm b).ob γ), ar := fun g => ((tm a).ar g, (tm b).ar g)
+      src_ar := fun g => Prod.ext ((tm a).src_ar g) ((tm b).src_ar g)
+      tgt_ar := fun g => Prod.ext ((tm a).tgt_ar g) ((tm b).tgt_ar g)
+      ar_one := fun γ => Prod.ext ((tm a).ar_one γ) ((tm b).ar_one γ)
+      ar_mul := fun p q h => Prod.ext ((tm a).ar_mul p q h) ((tm b).ar_mul p q h) }
+  | _, _, .fst a =>
+    { ob := fun γ => ((tm a).ob γ).1, ar := fun g => ((tm a).ar g).1
+      src_ar := fun g => congrArg Prod.fst ((tm a).src_ar g)
+      tgt_ar := fun g => congrArg Prod.fst ((tm a).tgt_ar g)
+      ar_one := fun γ => congrArg Prod.fst ((tm a).ar_one γ)
+      ar_mul := fun p q h => congrArg Prod.fst ((tm a).ar_mul p q h) }
+  | _, _, .snd a =>
+    { ob := fun γ => ((tm a).ob γ).2, ar := fun g => ((tm a).ar g).2
+      src_ar := fun g => congrArg Prod.snd ((tm a).src_ar g)
+      tgt_ar := fun g => congrArg Prod.snd ((tm a).tgt_ar g)
+      ar_one := fun γ => congrArg Prod.snd ((tm a).ar_one γ)
+      ar_mul := fun p q h => congrArg Prod.snd ((tm a).ar_mul p q h) }
+  | _, _, .lam b => M.curry (tm b)
+  | Γ, _, .app (A := A) (B := B) f a =>
+    { ob := fun γ => Fun.ob ((tm f).ob γ) ((tm a).ob γ)
+      ar := fun g => appAr (C := M.ty A) (D := M.ty B) ((tm f).ar g) ((tm a).ar g)
+      src_ar := fun g => by
+        rw [src_appAr, (tm a).src_ar]
+        exact congrArg (fun F : Fun (M.ty A) (M.ty B) => F.ob _) ((tm f).src_ar g)
+      tgt_ar := fun g => by
+        rw [tgt_appAr, (tm a).tgt_ar]
+        exact congrArg (fun F : Fun (M.ty A) (M.ty B) => F.ob _) ((tm f).tgt_ar g)
+      ar_one := fun γ => by
+        rw [(tm f).ar_one, (tm a).ar_one]
+        exact (appAr_one (C := M.ty A) (D := M.ty B) _ _).trans (Fun.ar_one _ _)
+      ar_mul := fun p q h => by
+        rw [(tm f).ar_mul p q h, (tm a).ar_mul p q h]
+        exact appAr_mul (C := M.ty A) (D := M.ty B) _ _ _ _ _ _ _ }
+
+/-! ### Renaming and substitution of points -/
+
+theorem fun_ext {C D : Gpd.{u}} {F F' : Fun C D} (h : ∀ x, F.ob x = F'.ob x)
+    (h' : ∀ p, F.ar p = F'.ar p) : F = F' :=
+  Fun.ext (funext h) (funext h')
+
+theorem tm_ren (t : Tm G Γ A) : ∀ {Δ : Ctx} (ρ : Ren Γ Δ),
+    (∀ γ, (M.tm (t.ren ρ)).ob γ = (M.tm t).ob fun A x => γ A (ρ A x)) ∧
+    (∀ g, (M.tm (t.ren ρ)).ar g = (M.tm t).ar fun A x => g A (ρ A x)) := by
+  induction t with
+  | var x => exact fun ρ => ⟨fun _ => rfl, fun _ => rfl⟩
+  | vertex v => exact fun ρ => ⟨fun _ => rfl, fun _ => rfl⟩
+  | pair a b iha ihb =>
+      exact fun ρ => ⟨fun γ => Prod.ext ((iha ρ).1 γ) ((ihb ρ).1 γ),
+        fun g => Prod.ext ((iha ρ).2 g) ((ihb ρ).2 g)⟩
+  | fst a ih =>
+      exact fun ρ => ⟨fun γ => congrArg Prod.fst ((ih ρ).1 γ),
+        fun g => congrArg Prod.fst ((ih ρ).2 g)⟩
+  | snd a ih =>
+      exact fun ρ => ⟨fun γ => congrArg Prod.snd ((ih ρ).1 γ),
+        fun g => congrArg Prod.snd ((ih ρ).2 g)⟩
+  | lam b ih =>
+      intro Δ ρ
+      have hob : ∀ γ, (M.tm ((Tm.lam b).ren ρ)).ob γ =
+          (M.tm (Tm.lam b)).ob fun A x => γ A (ρ A x) := by
+        intro γ
+        refine fun_ext (fun x => ?_) (fun p => ?_)
+        · exact ((ih ρ.lift).1 _).trans (congrArg _ (push_lift ρ γ x))
+        · exact ((ih ρ.lift).2 _).trans (congrArg _ (push_lift ρ ((M.ctx Δ).one γ) p))
+      refine ⟨hob, fun g => Arrow.ext' (hob _) (hob _) fun x => ?_⟩
+      exact ((ih ρ.lift).2 _).trans (congrArg _ (push_lift ρ g _))
+  | app f a ihf iha =>
+      intro Δ ρ
+      constructor
+      · intro γ
+        simp only [Tm.ren, tm]
+        rw [(ihf ρ).1, (iha ρ).1]
+      · intro g
+        simp only [Tm.ren, tm]
+        rw [(ihf ρ).2, (iha ρ).2]
+
+/-- The value of a substitution. -/
+def sub (σ : Sub G Γ Δ) (γ : (M.ctx Δ).Ob) : (M.ctx Γ).Ob := fun A x => (M.tm (σ A x)).ob γ
+
+/-- The action of a substitution on arrows. -/
+def subAr (σ : Sub G Γ Δ) (g : (M.ctx Δ).Ar) : (M.ctx Γ).Ar := fun A x => (M.tm (σ A x)).ar g
+
+theorem sub_lift (σ : Sub G Γ Δ) (γ : (M.ctx Δ).Ob) (x : (M.ty B).Ob) :
+    M.sub σ.lift (push γ x) = push (M.sub σ γ) x := by
+  funext A y
+  cases y with
+  | zero => rfl
+  | succ y => exact (M.tm_ren _ _).1 _
+
+theorem subAr_lift (σ : Sub G Γ Δ) (g : (M.ctx Δ).Ar) (p : (M.ty B).Ar) :
+    M.subAr σ.lift (push g p) = push (M.subAr σ g) p := by
+  funext A y
+  cases y with
+  | zero => rfl
+  | succ y => exact (M.tm_ren _ _).2 _
+
+theorem subAr_one (σ : Sub G Γ Δ) (γ : (M.ctx Δ).Ob) :
+    M.subAr σ ((M.ctx Δ).one γ) = (M.ctx Γ).one (M.sub σ γ) := by
+  funext A x; exact (M.tm (σ A x)).ar_one γ
+
+theorem tm_subst (t : Tm G Γ A) : ∀ {Δ : Ctx} (σ : Sub G Γ Δ),
+    (∀ γ, (M.tm (t.subst σ)).ob γ = (M.tm t).ob (M.sub σ γ)) ∧
+    (∀ g, (M.tm (t.subst σ)).ar g = (M.tm t).ar (M.subAr σ g)) := by
+  induction t with
+  | var x => exact fun ρ => ⟨fun _ => rfl, fun _ => rfl⟩
+  | vertex v => exact fun ρ => ⟨fun _ => rfl, fun _ => rfl⟩
+  | pair a b iha ihb =>
+      exact fun ρ => ⟨fun γ => Prod.ext ((iha ρ).1 γ) ((ihb ρ).1 γ),
+        fun g => Prod.ext ((iha ρ).2 g) ((ihb ρ).2 g)⟩
+  | fst a ih =>
+      exact fun ρ => ⟨fun γ => congrArg Prod.fst ((ih ρ).1 γ),
+        fun g => congrArg Prod.fst ((ih ρ).2 g)⟩
+  | snd a ih =>
+      exact fun ρ => ⟨fun γ => congrArg Prod.snd ((ih ρ).1 γ),
+        fun g => congrArg Prod.snd ((ih ρ).2 g)⟩
+  | lam b ih =>
+      intro Δ σ
+      have hob : ∀ γ, (M.tm ((Tm.lam b).subst σ)).ob γ = (M.tm (Tm.lam b)).ob (M.sub σ γ) := by
+        intro γ
+        refine fun_ext (fun x => ?_) (fun p => ?_)
+        · exact ((ih σ.lift).1 _).trans (congrArg _ (M.sub_lift σ γ x))
+        · refine ((ih σ.lift).2 _).trans (congrArg _ ?_)
+          rw [subAr_lift, subAr_one]
+      refine ⟨hob, fun g => Arrow.ext' ?_ ?_ fun x => ?_⟩
+      · refine (hob _).trans (congrArg _ ?_)
+        funext A x; exact ((M.tm (σ A x)).src_ar g).symm
+      · refine (hob _).trans (congrArg _ ?_)
+        funext A x; exact ((M.tm (σ A x)).tgt_ar g).symm
+      · exact ((ih σ.lift).2 _).trans (congrArg _ (M.subAr_lift σ g _))
+  | app f a ihf iha =>
+      intro Δ σ
+      constructor
+      · intro γ
+        simp only [Tm.subst, tm]
+        rw [(ihf σ).1, (iha σ).1]
+      · intro g
+        simp only [Tm.subst, tm]
+        rw [(ihf σ).2, (iha σ).2]
+
+theorem sub_inst (u : Tm G Γ B) (γ : (M.ctx Γ).Ob) :
+    M.sub (inst u) γ = push γ ((M.tm u).ob γ) := by
+  funext A x; cases x <;> rfl
+
+theorem subAr_inst (u : Tm G Γ B) (g : (M.ctx Γ).Ar) :
+    M.subAr (inst u) g = push g ((M.tm u).ar g) := by
+  funext A x; cases x <;> rfl
+
+/-- Convertible points denote the same functor. -/
+theorem tm_conv {a b : Tm G Γ A} (h : Conv a b) : M.tm a = M.tm b := by
+  induction h with
+  | refl a => rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih ih' => exact ih.trans ih'
+  | pair _ _ ih ih' => simp only [tm, ih, ih']
+  | fst _ ih => simp only [tm, ih]
+  | snd _ ih => simp only [tm, ih]
+  | lam _ ih => simp only [tm, ih]
+  | app _ _ ih ih' => simp only [tm, ih, ih']
+  | fst_beta a b => rfl
+  | snd_beta a b => rfl
+  | pair_eta a => rfl
+  | @beta Γ A B b a =>
+      refine fun_ext (fun γ => ?_) (fun g => ?_)
+      · rw [(M.tm_subst b _).1, sub_inst]; rfl
+      · rw [(M.tm_subst b _).2, subAr_inst]
+        refine ((M.tm b).ar_mul _ _ ?_).symm.trans (congrArg _ ?_)
+        · rw [tgt_push, src_push]; simp
+        · refine (M.mul_push _ _ _ _ _ (by simp) (by simp)).trans ?_
+          simp
+  | @eta Γ A B f =>
+      have hob : ∀ γ, (M.tm f).ob γ =
+          (M.tm (.lam (.app (f.ren wk) (.var .zero)))).ob γ := by
+        intro γ
+        refine fun_ext (C := M.ty A) (D := M.ty B) (fun x => ?_) (fun p => ?_)
+        · exact (congrArg (fun F : Fun (M.ty A) (M.ty B) => F.ob x)
+            ((M.tm_ren f wk).1 (push γ x))).symm
+        · refine Eq.symm ((congrArg (fun F : Arrow (M.ty A) (M.ty B) => appAr F p)
+            ((M.tm_ren f wk).2 (push ((M.ctx Γ).one γ) p))).trans ?_)
+          refine (congrArg (fun F : Arrow (M.ty A) (M.ty B) => appAr F p)
+            ((M.tm f).ar_one γ)).trans ?_
+          exact appAr_one (C := M.ty A) (D := M.ty B) _ _
+      refine fun_ext hob (fun g => Arrow.ext' (C := M.ty A) (D := M.ty B) ?_ ?_ fun x => ?_)
+      · exact ((M.tm f).src_ar g).trans (hob _)
+      · exact ((M.tm f).tgt_ar g).trans (hob _)
+      · refine Eq.symm ((congrArg
+          (fun F : Arrow (M.ty A) (M.ty B) => appAr F ((M.ty A).one x))
+          ((M.tm_ren f wk).2 (push g ((M.ty A).one x)))).trans ?_)
+        change appAr (C := M.ty A) (D := M.ty B) ((M.tm f).ar g) ((M.ty A).one x) = _
+        simp [appAr]
+
+/-! ### Path terms -/
+
+/-- Path terms denote natural transformations. -/
+def path : {Γ : Ctx} → {A : Ty} → {a b : Tm G Γ A} → PathTm a b → Nat (M.tm a) (M.tm b)
+  | _, _, _, _, .edge e =>
+    { app := fun _ => M.edge e, src_app := fun _ => M.src_edge e, tgt_app := fun _ => M.tgt_edge e
+      natural := fun _ => (M.B.one_mul _ _ _).trans (M.B.mul_one _ _ _).symm }
+  | _, _, _, _, .conv h => .ofEq (M.tm_conv h)
+  | _, _, _, _, .symm p => (path p).symm
+  | _, _, _, _, .trans p q => (path p).trans (path q)
+  | _, _, _, _, .pair p q =>
+    { app := fun γ => ((path p).app γ, (path q).app γ)
+      src_app := fun γ => Prod.ext ((path p).src_app γ) ((path q).src_app γ)
+      tgt_app := fun γ => Prod.ext ((path p).tgt_app γ) ((path q).tgt_app γ)
+      natural := fun g => Prod.ext ((path p).natural g) ((path q).natural g) }
+  | _, _, _, _, .fst p =>
+    { app := fun γ => ((path p).app γ).1
+      src_app := fun γ => congrArg Prod.fst ((path p).src_app γ)
+      tgt_app := fun γ => congrArg Prod.fst ((path p).tgt_app γ)
+      natural := fun g => congrArg Prod.fst ((path p).natural g) }
+  | _, _, _, _, .snd p =>
+    { app := fun γ => ((path p).app γ).2
+      src_app := fun γ => congrArg Prod.snd ((path p).src_app γ)
+      tgt_app := fun γ => congrArg Prod.snd ((path p).tgt_app γ)
+      natural := fun g => congrArg Prod.snd ((path p).natural g) }
+  | _, _, _, _, .lam p => M.curryNat (path p)
+  | Γ, _, _, _, .app (A := A) (B := B) (f := f) (f' := f') (a := a) (a' := a') p q =>
+    { app := fun γ => appAr (C := M.ty A) (D := M.ty B) ((path p).app γ) ((path q).app γ)
+      src_app := fun γ => by
+        rw [src_appAr, (path q).src_app]
+        exact congrArg (fun F : Fun (M.ty A) (M.ty B) => F.ob _) ((path p).src_app γ)
+      tgt_app := fun γ => by
+        rw [tgt_appAr, (path q).tgt_app]
+        exact congrArg (fun F : Fun (M.ty A) (M.ty B) => F.ob _) ((path p).tgt_app γ)
+      natural := fun g => by
+        refine (appAr_mul (C := M.ty A) (D := M.ty B) _ _ (by
+            exact ((M.tm f).tgt_ar g).trans ((path p).src_app _).symm) _ _ (by simp) _).symm.trans ?_
+        refine Eq.trans ?_ (appAr_mul (C := M.ty A) (D := M.ty B) _ _ (by
+            exact ((path p).tgt_app _).trans ((M.tm f').src_ar g).symm) _ _ (by simp) _)
+        exact congr2 (appAr (C := M.ty A) (D := M.ty B))
+          ((path p).natural g) ((path q).natural g) }
+
+theorem path_ren {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (ρ : Ren Γ Δ) (γ),
+    (M.path (p.ren ρ)).app γ = (M.path p).app fun A x => γ A (ρ A x) := by
+  induction p with
+  | edge e => exact fun _ _ => rfl
+  | conv h => exact fun ρ γ => congrArg _ ((M.tm_ren _ ρ).1 γ)
+  | symm p ih => exact fun ρ γ => congrArg _ (ih ρ γ)
+  | trans p q ih ih' => exact fun ρ γ => Gpd.mul_congr _ (ih ρ γ) (ih' ρ γ) _ _
+  | pair p q ih ih' => exact fun ρ γ => Prod.ext (ih ρ γ) (ih' ρ γ)
+  | fst p ih => exact fun ρ γ => congrArg Prod.fst (ih ρ γ)
+  | snd p ih => exact fun ρ γ => congrArg Prod.snd (ih ρ γ)
+  | @lam Γ A B b b' p ih =>
+      intro Δ ρ γ
+      refine Arrow.ext' ((M.tm_ren (.lam b) ρ).1 γ) ((M.tm_ren (.lam b') ρ).1 γ) fun x => ?_
+      exact (ih ρ.lift _).trans (congrArg _ (push_lift ρ γ x))
+  | app p q ih ih' => exact fun ρ γ => congr2 appAr (ih ρ γ) (ih' ρ γ)
+
+theorem path_subst {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (σ : Sub G Γ Δ) (γ),
+    (M.path (p.subst σ)).app γ = (M.path p).app (M.sub σ γ) := by
+  induction p with
+  | edge e => exact fun _ _ => rfl
+  | conv h => exact fun σ γ => congrArg _ ((M.tm_subst _ σ).1 γ)
+  | symm p ih => exact fun σ γ => congrArg _ (ih σ γ)
+  | trans p q ih ih' => exact fun σ γ => Gpd.mul_congr _ (ih σ γ) (ih' σ γ) _ _
+  | pair p q ih ih' => exact fun σ γ => Prod.ext (ih σ γ) (ih' σ γ)
+  | fst p ih => exact fun σ γ => congrArg Prod.fst (ih σ γ)
+  | snd p ih => exact fun σ γ => congrArg Prod.snd (ih σ γ)
+  | @lam Γ A B b b' p ih =>
+      intro Δ σ γ
+      refine Arrow.ext' ((M.tm_subst (.lam b) σ).1 γ) ((M.tm_subst (.lam b') σ).1 γ) fun x => ?_
+      exact (ih σ.lift _).trans (congrArg _ (M.sub_lift σ γ x))
+  | app p q ih ih' => exact fun σ γ => congr2 appAr (ih σ γ) (ih' σ γ)
+
+/-- The value of a path of substitutions. -/
+def subPath {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ : (M.ctx Δ).Ob) : (M.ctx Γ).Ar :=
+  fun A x => (M.path (q A x)).app γ
+
+theorem subPath_lift {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ : (M.ctx Δ).Ob) (x : (M.ty B).Ob) :
+    M.subPath q.lift (push γ x) = push (M.subPath q γ) ((M.ty B).one x) := by
+  funext A y
+  cases y with
+  | zero => rfl
+  | succ y => exact M.path_ren _ _ _
+
+theorem path_act (t : Tm G Γ A) : ∀ {Δ : Ctx} {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ),
+    (M.path (t.act q)).app γ = (M.tm t).ar (M.subPath q γ) := by
+  induction t with
+  | var x => exact fun _ _ => rfl
+  | vertex v => exact fun _ _ => rfl
+  | pair a b ih ih' => exact fun q γ => Prod.ext (ih q γ) (ih' q γ)
+  | fst a ih => exact fun q γ => congrArg Prod.fst (ih q γ)
+  | snd a ih => exact fun q γ => congrArg Prod.snd (ih q γ)
+  | lam b ih =>
+      intro Δ σ τ q γ
+      refine Arrow.ext' ?_ ?_ fun x => ?_
+      · refine ((M.tm_subst (.lam b) σ).1 γ).trans (congrArg (M.tm (.lam b)).ob ?_)
+        funext A x; exact ((M.path (q A x)).src_app γ).symm
+      · refine ((M.tm_subst (.lam b) τ).1 γ).trans (congrArg (M.tm (.lam b)).ob ?_)
+        funext A x; exact ((M.path (q A x)).tgt_app γ).symm
+      · exact (ih q.lift _).trans (congrArg _ (M.subPath_lift q γ x))
+  | app f a ih ih' => exact fun q γ => congr2 appAr (ih q γ) (ih' q γ)
+
+theorem subPath_inst {u u' : Tm G Γ B} (q : PathTm u u') (γ : (M.ctx Γ).Ob) :
+    M.subPath (instPath q) γ = push ((M.ctx Γ).one γ) ((M.path q).app γ) := by
+  funext A x; cases x <;> rfl
+
+theorem path_conj {a a' b b' : Tm G Γ A} (h : Conv a a') (p : PathTm a' b') (h' : Conv b' b) (γ) :
+    (M.path (.conj h p h')).app γ = (M.path p).app γ := by
+  simp [path, Nat.trans, Nat.ofEq]
+
+/-- **Soundness.** Equal path terms have equal components. -/
+theorem sound {a b : Tm G Γ A} {p q : PathTm a b} (h : PathEq p q) :
+    ∀ γ, (M.path p).app γ = (M.path q).app γ := by
+  induction h with
+  | rfl p => exact fun _ => rfl
+  | sym _ ih => exact fun γ => (ih γ).symm
+  | tr _ _ ih ih' => exact fun γ => (ih γ).trans (ih' γ)
+  | symm_congr _ ih => exact fun γ => congrArg _ (ih γ)
+  | trans_congr _ _ ih ih' => exact fun γ => Gpd.mul_congr _ (ih γ) (ih' γ) _ _
+  | pair_congr _ _ ih ih' => exact fun γ => Prod.ext (ih γ) (ih' γ)
+  | fst_congr _ ih => exact fun γ => congrArg Prod.fst (ih γ)
+  | snd_congr _ ih => exact fun γ => congrArg Prod.snd (ih γ)
+  | lam_congr _ ih => exact fun γ => Arrow.ext' rfl rfl fun x => ih _
+  | app_congr _ _ ih ih' => exact fun γ => congr2 appAr (ih γ) (ih' γ)
+  | assoc p q r => exact fun γ => Gpd.assoc _ _ _ _ _ _ _ _
+  | refl_trans p => exact fun γ => Gpd.one_mul _ _ _ _
+  | trans_refl p => exact fun γ => Gpd.mul_one _ _ _ _
+  | trans_symm p => exact fun γ => (Gpd.mul_inv _ _ _).trans (congrArg _ ((M.path p).src_app γ))
+  | symm_trans p => exact fun γ => (Gpd.inv_mul _ _ _).trans (congrArg _ ((M.path p).tgt_app γ))
+  | pair_trans p p' q q' => exact fun γ => rfl
+  | fst_trans p p' => exact fun γ => rfl
+  | snd_trans p p' => exact fun γ => rfl
+  | lam_trans p p' =>
+      refine fun γ => Arrow.ext' rfl rfl fun x => ?_
+      simp only [path, Nat.trans, exp, ty, Nat.ofEq, Gpd.mul_one]
+      rfl
+  | @app_trans Γ A B f f' f'' a a' a'' p p' q q' =>
+      exact fun γ => appAr_mul (C := M.ty A) (D := M.ty B) _ _ _ _ _ _ _
+  | conv_trans h h' => exact fun γ => Gpd.mul_one _ _ _ _
+  | pair_conv h h' => exact fun γ => rfl
+  | fst_conv h => exact fun γ => rfl
+  | snd_conv h => exact fun γ => rfl
+  | lam_conv h =>
+      exact fun γ => Arrow.ext' rfl (congrArg (fun F => (M.curry F).ob γ) (M.tm_conv h).symm)
+        fun x => rfl
+  | @app_conv Γ A B f f' a a' h h' =>
+      exact fun γ => (appAr_one (C := M.ty A) (D := M.ty B) _ _).trans (Fun.ar_one _ _)
+  | fst_beta p q => exact fun γ => (M.path_conj (.fst_beta _ _) p (Conv.fst_beta _ _).symm γ).symm
+  | snd_beta p q => exact fun γ => (M.path_conj (.snd_beta _ _) q (Conv.snd_beta _ _).symm γ).symm
+  | pair_eta p =>
+      exact fun γ =>
+        (M.path_conj (.pair_eta _) (p.fst.pair p.snd) (Conv.pair_eta _).symm γ).symm
+  | @beta Γ A B b b' p a =>
+      intro γ
+      rw [path_conj, path_subst, sub_inst]
+      have e : (M.tm b).ar (push ((M.ctx Γ).one γ) ((M.ty A).one ((M.tm a).ob γ))) =
+          (M.ty B).one ((M.tm b).ob (push γ ((M.tm a).ob γ))) :=
+        (congrArg _ (M.one_push γ _).symm).trans ((M.tm b).ar_one _)
+      exact (Gpd.mul_congr _ e (congrArg (M.path p).app
+        (congrArg (push γ) ((M.ty A).tgt_one _))) _ (by simp)).trans (Gpd.one_mul _ _ _ _)
+  | @beta_act Γ A B b a a' q =>
+      intro γ
+      rw [path_conj, path_act, subPath_inst]
+      exact appAr_one (C := M.ty A) (D := M.ty B) _ _
+  | @eta Γ A B f f' p =>
+      intro γ
+      rw [path_conj]
+      refine Arrow.ext' (C := M.ty A) (D := M.ty B) ?_ ?_ fun x => ?_
+      · exact ((M.path p).src_app γ).trans (congrArg (fun F => F.ob γ) (M.tm_conv (.eta f)))
+      · exact ((M.path p).tgt_app γ).trans (congrArg (fun F => F.ob γ) (M.tm_conv (.eta f')))
+      · refine Eq.symm ((congrArg
+          (fun F : Arrow (M.ty A) (M.ty B) => appAr F ((M.ty A).one x))
+          (M.path_ren p wk (push γ x))).trans ?_)
+        change appAr (C := M.ty A) (D := M.ty B) ((M.path p).app γ) ((M.ty A).one x) = _
+        simp [appAr]
+
+/-- Soundness as a library `Path` between the two separately computed components.
+It fails for path terms that some groupoid tells apart. -/
+noncomputable def soundPath {a b : Tm G Γ A} {p q : PathTm a b} (h : PathEq p q)
+    (γ : (M.ctx Γ).Ob) : Path ((M.path p).app γ) ((M.path q).app γ) :=
+  Path.stepChain (M.sound h γ)
+
+end Interp
+
+end ComputationalPaths.TypedPath
