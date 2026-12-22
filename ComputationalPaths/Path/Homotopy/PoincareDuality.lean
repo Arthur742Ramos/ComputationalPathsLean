@@ -2,17 +2,26 @@
 # Poincaré Duality for Computational Paths
 
 Poincaré duality relates the homology and cohomology of an oriented closed
-manifold: `Hᵏ(M) ≅ H_{n-k}(M)`.  The numeric bookkeeping of this duality —
-homology degrees, Betti numbers, Euler characteristics and signatures — lives in
-`Nat` and `Int`.  This module turns that arithmetic into *genuine* computational
-paths: each primitive below is a real rewrite trace (associativity /
-commutativity of a degree or characteristic sum), not a `True` placeholder or a
-reflexive `X = X` stub.  They are assembled into multi-step `Path.trans` chains,
-non-decorative `RwEq` coherences, and a concrete law certificate.
+manifold of dimension `n`: `Hᵏ(M) ≅ H_{n-k}(M)` for `k ≤ n`.  This module records
+the duality isomorphisms as computational paths and derives what they say about
+Betti numbers and Euler characteristics.
+
+## Key Results
+
+- `PoincareDualityData.homology_unique`: duality determines homology from
+  cohomology
+- `circleDuality`: duality for the circle with coefficients mod 2
+- `interval_no_duality`: the interval, which has a boundary, has no duality in
+  dimension 1
+- `eulerSum_eq_zero`: with duality in odd dimension the Euler characteristic is 0
+- `IntersectionForm.signature_mod_two`: the signature has the parity of the rank
+- `cp2_ne_reversed`: the complex projective plane and its reverse have different
+  signatures
 -/
 import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Ring.Parity
 
 namespace ComputationalPaths
 namespace Path
@@ -21,84 +30,7 @@ namespace PoincareDuality
 
 universe u
 
-/-! ## Genuine computational-path primitives for duality bookkeeping
-
-The following primitives are genuine single-step computational paths between
-DISTINCT expressions (witnessed by `Nat.add_assoc` / `Nat.add_comm` and their
-`Int` analogues), together with two-step reassemblies and their cancellation
-coherences.  They are reused throughout the module. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on homology-degree data,
-    a genuine single step witnessed by `Nat.add_assoc`. -/
-noncomputable def pdAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat` degrees, a genuine step. -/
-noncomputable def pdComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    argument — a genuine step over the summands. -/
-noncomputable def pdInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** degree path: reassociate `(a + b) + c ⤳ a + (b + c)`,
-    then commute the inner pair `⤳ a + (c + b)`.  The trace has length two — not
-    a reflexive path. -/
-noncomputable def pdTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (pdAssoc a b c) (pdInner a b c)
-
-/-- The two-step degree path composed with its inverse cancels to the reflexive
-    path — a non-decorative `RwEq` on a length-two trace. -/
-noncomputable def pdTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (pdTwoStep a b c) (Path.symm (pdTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (pdTwoStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def pdTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` Euler-characteristic /
-    signature values. -/
-noncomputable def chiComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
-noncomputable def chiAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def chiInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` path on characteristic/signature values:
-    reassociate, then commute the inner pair. -/
-noncomputable def chiTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (chiAssoc x y z) (chiInner x y z)
-
-/-- The two-step `Int` path cancels with its inverse — a non-decorative `RwEq`. -/
-noncomputable def chiTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (chiTwoStep x y z) (Path.symm (chiTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (chiTwoStep x y z)
-
 /-! ## Oriented Manifold Data -/
-
-/-- An abstract oriented closed manifold of dimension `n`. -/
-structure OrientedManifold (n : Nat) where
-  /-- Carrier type. -/
-  carrier : Type u
-  /-- Codimension slot used by Poincaré duality (a degree complementary to `n`). -/
-  codegree : Nat
-  /-- The fundamental class witnesses that duality reflects the dimension against
-      its complementary codimension symmetrically, recorded as a genuine `Nat`
-      commutativity path `n + codegree ⤳ codegree + n` (replacing the former
-      `True` placeholder witness). -/
-  fundamentalClass : Path (n + codegree) (codegree + n)
 
 /-- Homology and cohomology groups of a space. -/
 structure HomCohomGroups where
@@ -111,6 +43,16 @@ structure HomCohomGroups where
   /-- Zero in cohomology. -/
   cohomZero : (k : Nat) → cohomology k
 
+/-- An abstract oriented closed manifold of dimension `n`: its homology and
+cohomology, with a fundamental class in the top degree. -/
+structure OrientedManifold (n : Nat) where
+  /-- Carrier type. -/
+  carrier : Type u
+  /-- Homology and cohomology groups. -/
+  groups : HomCohomGroups.{u}
+  /-- The fundamental class, in degree `n`. -/
+  fundamentalClass : groups.homology n
+
 /-! ## Cap Product -/
 
 /-- The cap product pairing homology with cohomology. -/
@@ -122,7 +64,8 @@ structure CapProduct (G : HomCohomGroups.{u}) where
 
 /-! ## Poincaré Duality Data -/
 
-/-- Poincaré duality data: the isomorphism Hᵏ(M) ≅ H_{n-k}(M). -/
+/-- Poincaré duality data: the isomorphism Hᵏ(M) ≅ H_{n-k}(M) for `k ≤ n`.  Above
+`n` the index `n - k` is no longer a degree, so nothing is asked there. -/
 structure PoincareDualityData (n : Nat) where
   /-- Homology/cohomology of the manifold. -/
   groups : HomCohomGroups.{u}
@@ -130,6 +73,18 @@ structure PoincareDualityData (n : Nat) where
   dualityMap : (k : Nat) → groups.cohomology k → groups.homology (n - k)
   /-- The inverse map. -/
   dualityInv : (k : Nat) → groups.homology (n - k) → groups.cohomology k
+  /-- The round trip on cohomology. -/
+  left_inv : ∀ k, k ≤ n → ∀ x, Path (dualityInv k (dualityMap k x)) x
+  /-- The round trip on homology. -/
+  right_inv : ∀ k, k ≤ n → ∀ y, Path (dualityMap k (dualityInv k y)) y
+
+/-- If cohomology in degree `k` has one element, so has homology in the dual
+degree. -/
+theorem PoincareDualityData.homology_unique {n : Nat} (D : PoincareDualityData.{u} n)
+    {k : Nat} (hk : k ≤ n) (h : ∀ x y : D.groups.cohomology k, x = y)
+    (a b : D.groups.homology (n - k)) : a = b :=
+  (D.right_inv k hk a).toEq.symm.trans
+    ((_root_.congrArg (D.dualityMap k) (h _ _)).trans (D.right_inv k hk b).toEq)
 
 /-- Poincaré duality for a point (n = 0). -/
 noncomputable def pointDuality : PoincareDualityData 0 where
@@ -141,134 +96,242 @@ noncomputable def pointDuality : PoincareDualityData 0 where
   }
   dualityMap := fun _ _ => PUnit.unit
   dualityInv := fun _ _ => PUnit.unit
+  left_inv := fun _ _ x => Path.refl x
+  right_inv := fun _ _ y => Path.refl y
+
+/-- Groups with two elements in the degrees where `b` is true, and one element
+elsewhere: homology mod 2 with Betti numbers 0 or 1. -/
+def groupsOfBits (b : Nat → Bool) : HomCohomGroups.{0} where
+  homology := fun k => {x : Bool // x = true → b k = true}
+  cohomology := fun k => {x : Bool // x = true → b k = true}
+  homZero := fun _ => ⟨false, fun h => Bool.noConfusion h⟩
+  cohomZero := fun _ => ⟨false, fun h => Bool.noConfusion h⟩
+
+/-- Move a class between two degrees whose bits agree when `P` holds; without `P`
+the result is zero. -/
+def moveClass (P : Prop) [Decidable P] {c c' : Bool} (h : P → c = c')
+    (x : {x : Bool // x = true → c = true}) : {x : Bool // x = true → c' = true} :=
+  if hP : P then ⟨x.1, fun hx => (h hP).symm.trans (x.2 hx)⟩
+  else ⟨false, fun h => Bool.noConfusion h⟩
+
+/-- Moving a class there and back gives it back. -/
+theorem moveClass_moveClass (P : Prop) [Decidable P] {c c' : Bool} (h : P → c = c')
+    (h' : P → c' = c) (hP : P) (x : {x : Bool // x = true → c = true}) :
+    moveClass P h' (moveClass P h x) = x := by
+  simp [moveClass, hP]
+
+/-- Betti numbers that are symmetric about the middle dimension give duality mod
+2. -/
+noncomputable def dualityOfBits (b : Nat → Bool) (n : Nat)
+    (h : ∀ k, k ≤ n → b k = b (n - k)) : PoincareDualityData.{0} n where
+  groups := groupsOfBits b
+  dualityMap := fun k x => moveClass (k ≤ n) (h k) x
+  dualityInv := fun k y => moveClass (k ≤ n) (fun hk => (h k hk).symm) y
+  left_inv := fun _ hk x => Path.stepChain (moveClass_moveClass _ _ _ hk x)
+  right_inv := fun _ hk y => Path.stepChain (moveClass_moveClass _ _ _ hk y)
+
+/-- The circle has one class in degree 0 and one in degree 1. -/
+def circleBits : Nat → Bool
+  | 0 => true
+  | 1 => true
+  | _ + 2 => false
+
+/-- Poincaré duality mod 2 for the circle. -/
+noncomputable def circleDuality : PoincareDualityData.{0} 1 :=
+  dualityOfBits circleBits 1
+    (fun k hk => by
+      match k, hk with
+      | 0, _ => rfl
+      | 1, _ => rfl)
+
+/-- The interval has one class, in degree 0. -/
+def intervalBits : Nat → Bool
+  | 0 => true
+  | _ + 1 => false
+
+/-- The interval has a boundary, and its groups admit no duality in dimension 1. -/
+theorem interval_no_duality :
+    ¬ ∃ D : PoincareDualityData.{0} 1, D.groups = groupsOfBits intervalBits := by
+  rintro ⟨D, hD⟩
+  have key : ∀ G : HomCohomGroups.{0}, G = groupsOfBits intervalBits →
+      (∀ x y : G.cohomology 1, x = y) ∧ ¬ ∀ a b : G.homology 0, a = b := by
+    rintro G rfl
+    constructor
+    · rintro ⟨x, hx⟩ ⟨y, hy⟩
+      cases x with
+      | true => exact absurd (hx rfl) (by decide)
+      | false =>
+        cases y with
+        | true => exact absurd (hy rfl) (by decide)
+        | false => rfl
+    · intro h
+      have h' := _root_.congrArg Subtype.val
+        (h ⟨true, fun _ => rfl⟩ ⟨false, fun h => Bool.noConfusion h⟩)
+      exact Bool.noConfusion h'
+  obtain ⟨h1, h2⟩ := key D.groups hD
+  exact h2 (D.homology_unique (k := 1) (Nat.le_refl 1) h1)
 
 /-! ## Euler Characteristic -/
 
+/-- The alternating sum of the Betti numbers up to degree `n`. -/
+def eulerSum (b : Nat → Nat) (n : Nat) : Int :=
+  ∑ k ∈ Finset.range (n + 1), (-1) ^ k * (b k : Int)
+
+/-- The powers of -1, by parity of the exponent. -/
+theorem neg_one_pow_eq_ite (k : Nat) :
+    (-1 : Int) ^ k = if k % 2 = 0 then 1 else -1 := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+      rw [Int.pow_succ, ih]
+      split <;> split <;> omega
+
+/-- For Betti numbers symmetric about an odd dimension, the alternating sum
+vanishes: the terms in degrees `k` and `n - k` cancel. -/
+theorem eulerSum_eq_zero (b : Nat → Nat) (n : Nat) (hn : Odd n)
+    (h : ∀ k, k ≤ n → b k = b (n - k)) : eulerSum b n = 0 := by
+  have hr := Finset.sum_range_reflect (fun k => (-1 : Int) ^ k * (b k : Int)) (n + 1)
+  have hneg : ∑ k ∈ Finset.range (n + 1),
+        (-1 : Int) ^ (n + 1 - 1 - k) * (b (n + 1 - 1 - k) : Int) =
+      -∑ k ∈ Finset.range (n + 1), (-1 : Int) ^ k * (b k : Int) := by
+    rw [← Finset.sum_neg_distrib]
+    apply Finset.sum_congr rfl
+    intro k hk
+    have hk' : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+    rw [Nat.add_sub_cancel, ← h k hk']
+    have hs : (-1 : Int) ^ (n - k) = -(-1) ^ k := by
+      rw [neg_one_pow_eq_ite, neg_one_pow_eq_ite]
+      rw [Nat.odd_iff] at hn
+      split <;> split <;> omega
+    rw [hs]
+    exact Int.neg_mul _ _
+  have hz : eulerSum b n = -eulerSum b n := by
+    unfold eulerSum
+    rw [← hneg]
+    exact hr.symm
+  omega
+
 /-- Euler characteristic data. -/
 structure EulerCharacteristic where
+  /-- The top dimension. -/
+  dim : Nat
   /-- Betti numbers. -/
   betti : Nat → Nat
   /-- The Euler characteristic. -/
   chi : Int
+  /-- It is the alternating sum of the Betti numbers. -/
+  chi_eq : Path chi (eulerSum betti dim)
 
-/-- For an odd-dimensional closed oriented manifold, χ = 0. -/
+/-- An odd-dimensional closed oriented manifold, seen through its Betti numbers:
+they are symmetric about the middle dimension. -/
 structure OddDimensionalEuler where
-  /-- The dimension (must be odd). -/
-  dim : Nat
   /-- Euler characteristic. -/
   euler : EulerCharacteristic
-  /-- The characteristic is zero. -/
-  chi_zero : euler.chi = 0
+  /-- The dimension is odd. -/
+  dim_odd : Odd euler.dim
+  /-- Poincaré duality for Betti numbers. -/
+  betti_symm : ∀ k, k ≤ euler.dim → euler.betti k = euler.betti (euler.dim - k)
 
-/-- Example: χ(S¹) = 0. -/
+/-- For an odd-dimensional closed oriented manifold, χ = 0. -/
+noncomputable def OddDimensionalEuler.chi_zero (E : OddDimensionalEuler) :
+    Path E.euler.chi 0 :=
+  Path.trans E.euler.chi_eq
+    (Path.stepChain (eulerSum_eq_zero _ _ E.dim_odd E.betti_symm))
+
+/-- Betti numbers of the circle. -/
+def circleBetti : Nat → Nat
+  | 0 => 1
+  | 1 => 1
+  | _ + 2 => 0
+
+/-- Example: the circle, with χ(S¹) = 1 - 1. -/
 noncomputable def circleEuler : OddDimensionalEuler where
-  dim := 1
-  euler := { betti := fun k => match k with | 0 => 1 | 1 => 1 | _ => 0, chi := 0 }
-  chi_zero := rfl
+  euler :=
+    { dim := 1
+      betti := circleBetti
+      chi := 1 - 1
+      chi_eq := Path.stepChain (by decide) }
+  dim_odd := by decide
+  betti_symm := fun k hk => by
+    match k, hk with
+    | 0, _ => rfl
+    | 1, _ => rfl
+
+/-- The interval has Euler characteristic 1, so its Betti numbers can't be
+symmetric in dimension 1. -/
+theorem interval_eulerSum : eulerSum (fun k => if k = 0 then 1 else 0) 1 = 1 := by
+  decide
 
 /-! ## Intersection Form -/
 
-/-- Intersection form on a 4k-manifold. -/
+/-- The intersection form of a closed oriented `4k`-manifold, diagonalized over the
+rationals: the list of signs of its diagonal entries, `true` for a positive one. -/
 structure IntersectionForm where
-  /-- Rank of the middle homology. -/
-  rank : Nat
-  /-- Signature. -/
-  signature : Int
+  /-- The signs of the diagonal entries. -/
+  signs : List Bool
+
+namespace IntersectionForm
+
+/-- Rank of the middle homology. -/
+def rank (Q : IntersectionForm) : Nat :=
+  Q.signs.length
+
+/-- The contribution of one diagonal entry to the signature. -/
+def signValue (b : Bool) : Int :=
+  if b then 1 else -1
+
+/-- Signature: the number of positive entries minus the number of negative ones. -/
+def signature (Q : IntersectionForm) : Int :=
+  (Q.signs.map signValue).sum
+
+/-- The form of the same manifold with the opposite orientation. -/
+def reversed (Q : IntersectionForm) : IntersectionForm :=
+  ⟨Q.signs.map Bool.not⟩
+
+/-- The signature and the rank have the same parity. -/
+theorem signature_mod_two (Q : IntersectionForm) :
+    Q.signature % 2 = (Q.rank : Int) % 2 := by
+  obtain ⟨l⟩ := Q
+  show (l.map signValue).sum % 2 = (l.length : Int) % 2
+  induction l with
+  | nil => rfl
+  | cons b l ih =>
+      rw [List.map_cons, List.sum_cons, List.length_cons]
+      have hb : signValue b % 2 = 1 := by cases b <;> decide
+      push_cast
+      omega
+
+/-- Reversing the orientation negates the signature. -/
+theorem signature_reversed (Q : IntersectionForm) :
+    Q.reversed.signature = -Q.signature := by
+  obtain ⟨l⟩ := Q
+  show ((l.map Bool.not).map signValue).sum = -(l.map signValue).sum
+  induction l with
+  | nil => rfl
+  | cons b l ih =>
+      rw [List.map_cons, List.map_cons, List.sum_cons, List.map_cons, List.sum_cons, ih]
+      cases b <;> simp [signValue] <;> omega
+
+/-- `signature_reversed` as a computational path. -/
+noncomputable def signature_reversed_path (Q : IntersectionForm) :
+    Path Q.reversed.signature (-Q.signature) :=
+  Path.stepChain Q.signature_reversed
+
+end IntersectionForm
 
 /-- The intersection form of S⁴. -/
-noncomputable def s4IntersectionForm : IntersectionForm where
-  rank := 0
-  signature := 0
+def s4IntersectionForm : IntersectionForm :=
+  ⟨[]⟩
 
-/-! ## Genuine path theorem layer
+/-- The intersection form of the complex projective plane. -/
+def cp2IntersectionForm : IntersectionForm :=
+  ⟨[true]⟩
 
-The reflexive `X = X := rfl` theorems that previously occupied this section
-proved nothing.  They are replaced by genuine computational paths and rewrites
-between DISTINCT expressions over the numeric handles Poincaré duality actually
-manipulates (Betti numbers, signatures). -/
-
-/-- A genuine **three-step** `Path.trans` chain over concrete Betti numbers
-    `(2, 3, 5)`: reassociate `(2 + 3) + 5 ⤳ 2 + (3 + 5)`, commute the inner pair
-    `⤳ 2 + (5 + 3)`, then commute the whole `⤳ (5 + 3) + 2`.  Both endpoints
-    evaluate to `10`, but the trace is genuinely length three. -/
-noncomputable def bettiThreeStep : Path ((2 + 3) + 5) ((5 + 3) + 2) :=
-  Path.trans (Path.trans (pdAssoc 2 3 5) (pdInner 2 3 5)) (pdComm 2 (5 + 3))
-
-/-- The Betti three-step trace composed with its inverse cancels — a
-    non-decorative `RwEq` on a length-three trace. -/
-noncomputable def bettiThreeStep_cancel :
-    RwEq (Path.trans bettiThreeStep (Path.symm bettiThreeStep))
-      (Path.refl ((2 + 3) + 5)) :=
-  rweq_cmpA_inv_right bettiThreeStep
-
-/-- A genuine **three-step** `Int` `Path.trans` chain over concrete signature
-    values `(1, 2, 3)`: reassociate, commute the inner pair, then commute the
-    whole composite. -/
-noncomputable def signatureThreeStep : Path (((1 : Int) + 2) + 3) ((3 + 2) + 1) :=
-  Path.trans (Path.trans (chiAssoc 1 2 3) (chiInner 1 2 3)) (chiComm 1 (3 + 2))
-
-/-- Double-symmetry coherence: reversing a duality reflection twice returns the
-    original path — a genuine `ss` rewrite, not a reflexive stub. -/
-noncomputable def duality_double_symm (a b c : Nat) :
-    RwEq (Path.symm (Path.symm (pdTwoStep a b c))) (pdTwoStep a b c) :=
-  rweq_ss (pdTwoStep a b c)
-
-/-- Symm-congruence lifts the two-step cancellation through `Path.symm`: a
-    genuine `RwEq` built from `rweq_symm_congr` over the cancellation coherence. -/
-noncomputable def duality_symm_congr (a b c : Nat) :
-    RwEq (Path.symm (Path.trans (pdTwoStep a b c) (Path.symm (pdTwoStep a b c))))
-      (Path.symm (Path.refl ((a + b) + c))) :=
-  rweq_symm_congr (pdTwoStep_cancel a b c)
-
-/-- The reflected degree sum computes to the concrete `10` — a genuine value-level
-    identity between distinct expressions. -/
-theorem bettiThreeStep_value : (2 + 3) + 5 = (5 + 3) + 2 := by decide
-
-/-- The reflected signature sum computes to the concrete `6`. -/
-theorem signatureThreeStep_value : ((1 : Int) + 2) + 3 = (3 + 2) + 1 := by decide
-
-/-! ## Concrete Poincaré-duality certificate -/
-
-/-- Capstone certificate: concrete Euler-characteristic / signature data carrying
-    a genuine two-step `Path.trans`, a non-decorative cancellation `RwEq`, and an
-    associativity `RwEq` over three genuine (non-reflexive) `chiComm` steps. -/
-structure PoincareDualityCertificate where
-  /-- Concrete signature / characteristic values. -/
-  x : Int
-  y : Int
-  z : Int
-  /-- A genuine two-step characteristic path (`chiTwoStep`). -/
-  chiPath : Path ((x + y) + z) (x + (z + y))
-  /-- Law certificate over the two-step path. -/
-  chiTrace : Topology.PathLawCertificate ((x + y) + z) (x + (z + y))
-  /-- Non-decorative cancellation of the two-step trace. -/
-  chiCoh : RwEq (Path.trans chiPath (Path.symm chiPath)) (Path.refl ((x + y) + z))
-  /-- Associativity coherence over three genuine `chiComm` steps (`trans_assoc`,
-      applied to non-reflexive paths). -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (chiComm x y) (chiComm y x)) (chiComm x y))
-    (Path.trans (chiComm x y) (Path.trans (chiComm y x) (chiComm x y)))
-
-/-- The capstone certificate at concrete characteristic values `(1, 0, -1)`
-    (Euler characteristics of even/odd-dimensional pieces). -/
-noncomputable def poincareCapstone : PoincareDualityCertificate where
-  x := 1
-  y := 0
-  z := -1
-  chiPath := chiTwoStep 1 0 (-1)
-  chiTrace := Topology.PathLawCertificate.ofPath (chiTwoStep 1 0 (-1))
-  chiCoh := chiTwoStep_cancel 1 0 (-1)
-  assocCoh := rweq_tt (chiComm 1 0) (chiComm 0 1) (chiComm 1 0)
-
-/-- The capstone's reassembled characteristic value computes to the concrete
-    `0` (odd-dimensional Euler characteristic vanishes). -/
-theorem poincareCapstone_chi_value : (1 : Int) + ((-1) + 0) = 0 := by decide
-
-/-- The Poincaré-duality certificate exposes its genuine two-step characteristic
-    path as a duality reflection witness. -/
-noncomputable def poincare_duality_reflection (c : PoincareDualityCertificate) :
-    Path ((c.x + c.y) + c.z) (c.x + (c.z + c.y)) :=
-  c.chiPath
+/-- The complex projective plane and its reverse have different signatures, so it
+has no orientation-reversing self-equivalence. -/
+theorem cp2_ne_reversed :
+    cp2IntersectionForm.signature ≠ cp2IntersectionForm.reversed.signature := by
+  decide
 
 end PoincareDuality
 end Homotopy

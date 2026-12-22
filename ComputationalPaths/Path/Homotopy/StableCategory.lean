@@ -5,10 +5,15 @@ Stable category structure via computational paths.  Provides the core algebraic
 scaffolding — pre-additive categories, shift functors, triangles, triangulated
 categories — consumed by downstream modules (StableCategories, TorsionTheory,
 DerivedCategories, StableModelCategories).
+
+The residues mod 4 form a category with one object, in which
+`2, 2, 2` is an exact triangle and `1, 1, 1` is not
+(`modFour_exact_iff`, `modFour_identities_not_exact`).
 -/
 
 import ComputationalPaths.Path.Homotopy.Loops
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Data.ZMod.Basic
 
 namespace ComputationalPaths.Path.Homotopy.StableCategory
 
@@ -122,5 +127,84 @@ structure TriangulatedCategory where
   tr2_complete : {X Y : cat.Obj} → (f : cat.Hom X Y) →
     ∃ (Z : cat.Obj) (g : cat.Hom Y Z) (h : cat.Hom Z (shift.shiftObj X)),
       distinguished ⟨X, Y, Z, f, g, h⟩
+
+/-! ## An example: the ring of integers mod 4 -/
+
+section ModFour
+
+/-- The integers mod 4 as a category with one object: morphisms are residues, and
+composition is multiplication. -/
+def modFourCategory : PreAdditiveCategory.{0} where
+  Obj := Unit
+  Hom := fun _ _ => ZMod 4
+  id := fun _ => 1
+  comp := fun f g => f * g
+  zero := fun _ _ => 0
+  neg := fun f => -f
+  id_comp := fun f => one_mul f
+  comp_id := fun f => mul_one f
+  assoc := fun f g h => mul_assoc f g h
+
+/-- The identity shift on this category. -/
+def modFourShift : ShiftFunctor modFourCategory where
+  shiftObj := fun X => X
+  shiftHom := fun f => f
+  shift_id := fun _ => rfl
+  shift_comp := fun _ _ => rfl
+
+/-- The triangle with the three given residues as its maps. -/
+def modFourTriangle (f g h : ZMod 4) : Triangle modFourCategory modFourShift where
+  X := ()
+  Y := ()
+  Z := ()
+  f := f
+  g := g
+  h := h
+
+/-- Such a triangle is exact precisely when both products vanish mod 4. -/
+theorem modFour_exact_iff (f g h : ZMod 4) :
+    Nonempty (ExactTriangle (modFourTriangle f g h)) ↔ f * g = 0 ∧ g * h = 0 :=
+  ⟨fun ⟨E⟩ => ⟨E.gf_zero, E.hg_zero⟩, fun ⟨h1, h2⟩ => ⟨⟨h1, h2⟩⟩⟩
+
+/-- Multiplication by 2, three times, is an exact triangle with nonzero maps. -/
+def modFourExact : ExactTriangle (modFourTriangle 2 2 2) where
+  gf_zero := by show (2 : ZMod 4) * 2 = 0; decide
+  hg_zero := by show (2 : ZMod 4) * 2 = 0; decide
+
+/-- Its composite `g ∘ f = 0`, as a computational path between residues. -/
+noncomputable def modFourExact_path :
+    Path (modFourCategory.comp (modFourTriangle 2 2 2).f (modFourTriangle 2 2 2).g)
+      (modFourCategory.zero () ()) :=
+  Path.stepChain modFourExact.gf_zero
+
+/-- The triangle of three identities is not exact. -/
+theorem modFour_identities_not_exact :
+    IsEmpty (ExactTriangle (modFourTriangle 1 1 1)) := by
+  constructor
+  intro E
+  have h : (1 : ZMod 4) * 1 = 0 := E.gf_zero
+  revert h
+  decide
+
+/-- A morphism of triangles is a pair of commuting squares: from the exact triangle
+to itself, multiplication by 3 in each place is one. -/
+def modFourMorphism :
+    TriangleMorphism (modFourTriangle 2 2 2) (modFourTriangle 2 2 2) where
+  f_map := (3 : ZMod 4)
+  g_map := (3 : ZMod 4)
+  h_map := (3 : ZMod 4)
+  comm_f := by show (2 : ZMod 4) * 3 = 3 * 2; decide
+  comm_g := by show (2 : ZMod 4) * 3 = 3 * 2; decide
+
+/-- No morphism from the exact triangle to itself has first components 1 and 0. -/
+theorem modFour_no_morphism :
+    ¬ ∃ m : TriangleMorphism (modFourTriangle 2 2 2) (modFourTriangle 2 2 2),
+        m.f_map = (1 : ZMod 4) ∧ m.g_map = (0 : ZMod 4) := by
+  rintro ⟨m, h1, h2⟩
+  have h := m.comm_f
+  rw [h1, h2] at h
+  exact absurd (show (2 : ZMod 4) * 0 = 1 * 2 from h) (by decide)
+
+end ModFour
 
 end ComputationalPaths.Path.Homotopy.StableCategory

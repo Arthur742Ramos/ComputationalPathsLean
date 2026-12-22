@@ -13,6 +13,15 @@ This module develops the Postnikov tower for computational paths:
 4. **k-invariants** – `RwEq`-invariant loop data descends to coherent maps on
    truncation stages.
 
+5. **Presented towers** – the same construction for loop expressions modulo any
+   relation.
+
+`RwEq` relates all parallel paths, so in 1–4 every stage has one element
+(`tau_eq`) and every bonding map is a bijection.  A tower with content comes from
+a presentation: for the circle's loop expressions stage 1 is ℤ, stage 0 is a
+point, and the bonding map between them is not injective
+(`circlePresented_proj_not_injective`).
+
 All proofs use `Path`/`Step`/`RwEq` and are complete.
 -/
 
@@ -21,6 +30,8 @@ import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Homotopy.FundamentalGroup
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.CompPath.CircleCompPath
+
 namespace ComputationalPaths.Path.Homotopy.PostnikovTower
 
 open ComputationalPaths
@@ -275,5 +286,84 @@ noncomputable def bondingKInvariant (A : Type u) (a : A) (n : Nat) :
   rightUnitCompat := by
     intro p
     exact Path.stepChain (projection_right_unit (n + 1) p)
+
+/-! ## Section 5 – towers from a presentation -/
+
+/-- Every stage of the tower of a genuine loop space has at most one element. -/
+theorem tau_eq {A : Type u} {a : A} (n : Nat) (x y : τ n A a) : x = y := by
+  induction x using Quot.ind with
+  | _ p =>
+    induction y using Quot.ind with
+    | _ q =>
+      cases n with
+      | zero => exact Quot.sound trivial
+      | succ n => exact Quot.sound (⟨QuotientPathInduction.rweqAny p q⟩ : RwEqProp p q)
+
+section Presented
+
+variable {L : Type u} (R : L → L → Prop)
+
+/-- The truncation relations of a presentation: everything is identified at level
+0, and only related expressions are at higher levels. -/
+def presentedRel : Nat → L → L → Prop
+  | 0, _, _ => True
+  | _ + 1, p, q => R p q
+
+/-- Stage `n` of the tower of a presentation. -/
+def PresentedStage (n : Nat) : Type u :=
+  Quot (presentedRel R n)
+
+/-- The bonding maps of the tower of a presentation. -/
+def presentedProj : (n : Nat) → PresentedStage R (n + 1) → PresentedStage R n
+  | 0 => Quot.lift (fun p => Quot.mk _ p) (fun _ _ _ => Quot.sound trivial)
+  | _ + 1 => Quot.lift (fun p => Quot.mk _ p) (fun _ _ h => Quot.sound h)
+
+/-- Above level 1 the bonding maps are injective: loops only have a fundamental
+group. -/
+theorem presentedProj_succ_injective (n : Nat) (x y : PresentedStage R (n + 2))
+    (h : presentedProj R (n + 1) x = presentedProj R (n + 1) y) : x = y := by
+  induction x using Quot.ind with
+  | _ p =>
+    induction y using Quot.ind with
+    | _ q => exact h
+
+/-- The bottom bonding map is injective exactly when stage 1 has at most one
+element. -/
+theorem presentedProj_zero_injective_iff :
+    (∀ x y, presentedProj R 0 x = presentedProj R 0 y → x = y) ↔
+      ∀ x y : PresentedStage R 1, x = y := by
+  constructor
+  · intro h x y
+    refine h x y ?_
+    induction x using Quot.ind with
+    | _ p =>
+      induction y using Quot.ind with
+      | _ q => exact Quot.sound trivial
+  · intro h x y _
+    exact h x y
+
+end Presented
+
+/-- Stage 1 of the tower of the circle's loop expressions is ℤ. -/
+noncomputable def circlePresentedStageOne :
+    SimpleEquiv (PresentedStage CompPath.circleCompPathRel.{u} 1) Int :=
+  CompPath.circleCompPathPiOneEquivInt
+
+/-- The class of the integer 1 in stage 1 is sent back to 1. -/
+noncomputable def circlePresentedStageOne_one :
+    Path (circlePresentedStageOne.{u}.toFun (circlePresentedStageOne.{u}.invFun 1)) 1 :=
+  Path.stepChain (circlePresentedStageOne.{u}.right_inv 1)
+
+/-- For the circle the bottom bonding map is not injective. -/
+theorem circlePresented_proj_not_injective :
+    ¬ ∀ x y, presentedProj CompPath.circleCompPathRel.{u} 0 x =
+        presentedProj CompPath.circleCompPathRel.{u} 0 y → x = y := by
+  rw [presentedProj_zero_injective_iff]
+  intro h
+  have h01 : (0 : Int) = 1 :=
+    (circlePresentedStageOne.{u}.right_inv 0).symm.trans
+      ((_root_.congrArg circlePresentedStageOne.{u}.toFun (h _ _)).trans
+        (circlePresentedStageOne.{u}.right_inv 1))
+  exact absurd h01 (by decide)
 
 end ComputationalPaths.Path.Homotopy.PostnikovTower

@@ -6,12 +6,20 @@ computational paths setting. The product is the loop commutator
 `p * q * p^{-1} * q^{-1}`, expressed using `Path` concatenation and symmetry,
 with basic RwEq properties.
 
+Every two parallel loops are `RwEq`, so the `RwEq` laws below hold for any
+binary operation on loops.  What separates the commutator from other operations
+is its trace: reversing it swaps the two arguments on the nose, and it is the
+identity loop only when both arguments are.
+
 ## Key Results
 
 - `samelson`: Samelson product on `LoopSpace`
 - `samelson_congr`: respects `RwEq` in each variable
 - `samelson_refl_left` / `samelson_refl_right`: unit laws up to `RwEq`
 - `samelson_self`: self-commutator is `RwEq` to `refl`
+- `samelson_symm`: the reverse of `samelson p q` is `samelson q p`, as raw paths
+- `samelson_eq_id_iff`: `samelson p q` is the identity loop only if `p` and `q` are
+- `samelson_id_boolStepLoop_ne`: `samelson_refl_left` fails for raw paths
 
 ## References
 
@@ -107,6 +115,56 @@ noncomputable def samelson_self (p : LoopSpace A a) :
     RwEq (samelson p p) (LoopSpace.id (A := A) (a := a)) := by
   simpa [samelson, LoopSpace.id] using
     (LoopDerived.rweq_loop_self_commutator (a := a) (p := p))
+
+/-! ## Laws that hold for raw paths -/
+
+/-- Reversing a Samelson product swaps its arguments.  This is an equality of raw
+paths, so it determines the order of the four factors. -/
+theorem samelson_symm (p q : LoopSpace A a) :
+    Path.symm (samelson p q) = samelson q p := by
+  show Path.symm (Path.trans (Path.trans (Path.trans p q) (Path.symm p)) (Path.symm q)) =
+    Path.trans (Path.trans (Path.trans q p) (Path.symm q)) (Path.symm p)
+  rw [Path.symm_trans, Path.symm_trans, Path.symm_trans, Path.symm_symm, Path.symm_symm,
+    Path.trans_assoc, Path.trans_assoc]
+
+/-- `samelson_symm` as a computational path between raw loops. -/
+noncomputable def samelson_symm_path (p q : LoopSpace A a) :
+    Path (Path.symm (samelson p q)) (samelson q p) :=
+  Path.stepChain (samelson_symm p q)
+
+/-- The trace of a Samelson product, factor by factor. -/
+theorem samelson_steps (p q : LoopSpace A a) :
+    (samelson p q).steps =
+      ((p.steps ++ q.steps) ++ (Path.symm p).steps) ++ (Path.symm q).steps := by
+  simp [samelson]
+
+/-- A Samelson product is the identity loop exactly when both arguments are. -/
+theorem samelson_eq_id_iff (p q : LoopSpace A a) :
+    samelson p q = LoopSpace.id ↔ p = LoopSpace.id ∧ q = LoopSpace.id := by
+  constructor
+  · intro h
+    have hs : (samelson p q).steps = [] := by rw [h]; rfl
+    rw [samelson_steps] at hs
+    simp only [List.append_eq_nil_iff] at hs
+    obtain ⟨⟨⟨hp, hq⟩, _⟩, _⟩ := hs
+    constructor
+    · cases p; cases hp; rfl
+    · cases q; cases hq; rfl
+  · rintro ⟨rfl, rfl⟩
+    simp [samelson, LoopSpace.id]
+
+/-- The loop at `true` that goes to `true` in one recorded step. -/
+noncomputable def boolStepLoop : LoopSpace Bool true :=
+  Path.stepChain rfl
+
+/-- `samelson_refl_left` holds up to `RwEq` only: with the identity loop on the
+left, the product can still be a nontrivial raw loop. -/
+theorem samelson_id_boolStepLoop_ne :
+    samelson (LoopSpace.id (A := Bool) (a := true)) boolStepLoop ≠ LoopSpace.id := by
+  intro h
+  have h' := ((samelson_eq_id_iff _ _).1 h).2
+  have hs : boolStepLoop.steps = [] := by rw [h']; rfl
+  simp [boolStepLoop, Path.stepChain] at hs
 
 end SamelsonProduct
 end Homotopy

@@ -10,6 +10,9 @@ Snaith splitting pattern using smash powers and indexed wedges.
 - `smashPower`, `symmetricSmash`
 - `IndexedWedge`, `indexedWedgeIn`
 - `PtdEquiv`, `StableSplittingData`, `SnaithSplitting`
+- `smashSphereEquiv`: the zero-sphere is the unit for the smash product
+- `snaithSummandZeroEquiv`: the first Snaith summand of `X` is `X`
+- `iteratedSuspensionPtd_add`: suspension levels add
 
 ## References
 
@@ -22,7 +25,7 @@ import ComputationalPaths.Path.Homotopy.SuspensionLoop
 import ComputationalPaths.Path.Homotopy.PointedMapCategory
 import ComputationalPaths.Path.Homotopy.SmashProduct
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Logic.IsEmpty.Defs
 
 namespace ComputationalPaths
 namespace Path
@@ -51,9 +54,14 @@ noncomputable def iteratedSuspensionPtd : Nat → PtdType.{u} → PtdType.{u}
 
 /-! ## Smash powers -/
 
-/-- Smash power X^{∧ n}. -/
+/-- The pointed zero-sphere: two points, one of them the basepoint.  This is the
+unit for the smash product. -/
+noncomputable def sphereZero : PtdType.{u} :=
+  { carrier := ULift Bool, pt := ⟨false⟩ }
+
+/-- Smash power X^{∧ n}.  The zeroth power is the zero-sphere. -/
 noncomputable def smashPower : Nat → PtdType.{u} → PtdType.{u}
-  | 0, _ => unitPtd
+  | 0, _ => sphereZero
   | n + 1, X => SmashProduct.Smash X (smashPower n X)
 
 /-- Formal symmetric smash power (symmetric quotient to be added later). -/
@@ -138,187 +146,91 @@ structure SnaithSplitting (X : PtdType.{u}) where
   /-- The pointed equivalence capturing the splitting. -/
   equiv : PtdEquiv (iteratedSuspensionPtd level (loopSigmaPtd X)) (snaithWedge X)
 
+/-! ## The unit of the smash product -/
+
+/-- The biased map `X × S⁰ → X` that keeps `x` over the second point of `S⁰` and
+sends everything else to the basepoint. -/
+noncomputable def smashSphereMap (X : PtdType.{u}) :
+    SmashProduct.BiPtdMap X sphereZero X where
+  toFun := fun x b => if b.down then x else X.pt
+  map_baseL := fun _ => rfl
+  map_baseR := fun b => by cases b.down <;> rfl
+
+/-- Smashing with the zero-sphere changes nothing. -/
+noncomputable def smashSphereEquiv (X : PtdType.{u}) :
+    PtdEquiv (SmashProduct.Smash X sphereZero) X where
+  toMap := SmashProduct.smash_universal (smashSphereMap X)
+  invMap :=
+    { toFun := fun x => SmashProduct.smashMk X sphereZero x ⟨true⟩
+      map_pt := SmashProduct.smash_baseR X sphereZero ⟨true⟩ }
+  left_inv := Path.stepChain (by
+    apply PtdMap.ext
+    funext z
+    induction z using Quot.ind with
+    | _ q =>
+      obtain ⟨x, ⟨b⟩⟩ := q
+      cases b with
+      | true => rfl
+      | false =>
+          exact (SmashProduct.smash_baseR X sphereZero ⟨true⟩).trans
+            (SmashProduct.smash_baseL X sphereZero x).symm)
+  right_inv := Path.stepChain (by
+    apply PtdMap.ext
+    funext x
+    rfl)
+
+/-- The first smash power of `X` is `X`, and so is the first Snaith summand. -/
+noncomputable def snaithSummandZeroEquiv (X : PtdType.{u}) :
+    PtdEquiv (snaithSummand X 0) X :=
+  smashSphereEquiv X
+
+/-- Smashing with a one-point space gives a one-point space, so the one-point space
+can't serve as the zeroth smash power. -/
+theorem smash_unitPtd_eq_pt (X : PtdType.{u})
+    (z : (SmashProduct.Smash X unitPtd).carrier) :
+    z = (SmashProduct.Smash X unitPtd).pt := by
+  induction z using Quot.ind with
+  | _ q =>
+    obtain ⟨x, ⟨⟨⟩⟩⟩ := q
+    exact SmashProduct.smash_baseL X unitPtd x
+
+/-- The zero-sphere has two points, and no pointed equivalence makes them one. -/
+theorem sphereZero_not_equiv_unit : IsEmpty (PtdEquiv sphereZero.{u} unitPtd.{u}) := by
+  constructor
+  intro e
+  have h : ∀ b : ULift.{u} Bool, e.invMap.toFun (e.toMap.toFun b) = b := fun b =>
+    congrFun (_root_.congrArg PtdMap.toFun e.left_inv.toEq) b
+  have h1 : e.toMap.toFun ⟨true⟩ = e.toMap.toFun ⟨false⟩ :=
+    (fun ⟨()⟩ ⟨()⟩ => rfl : ∀ x y : ULift.{u} Unit, x = y) _ _
+  have h2 : (⟨true⟩ : ULift.{u} Bool) = ⟨false⟩ :=
+    (h ⟨true⟩).symm.trans ((_root_.congrArg e.invMap.toFun h1).trans (h ⟨false⟩))
+  exact Bool.noConfusion (_root_.congrArg ULift.down h2)
+
+/-! ## Adding suspension levels -/
+
+/-- Suspending `n` times and then `m` times is suspending `m + n` times. -/
+theorem iteratedSuspensionPtd_add (m n : Nat) (X : PtdType.{u}) :
+    iteratedSuspensionPtd (m + n) X =
+      iteratedSuspensionPtd m (iteratedSuspensionPtd n X) := by
+  induction m with
+  | zero => rw [Nat.zero_add]; rfl
+  | succ m ih =>
+      rw [Nat.succ_add]
+      exact _root_.congrArg suspPtd ih
+
+/-- `iteratedSuspensionPtd_add` for the level of a stable splitting: suspending the
+source `m` more times suspends the splitting level. -/
+noncomputable def stableSplitting_level_path {X Y : PtdType.{u}}
+    (d : StableSplittingData X Y) (m : Nat) :
+    Path (iteratedSuspensionPtd (m + d.level) X)
+      (iteratedSuspensionPtd m (iteratedSuspensionPtd d.level X)) :=
+  Path.stepChain (iteratedSuspensionPtd_add m d.level X)
+
 /-! ## Summary -/
 
 -- We packaged stable splitting data, smash powers, indexed wedges, and a
--- Snaith-style splitting interface for pointed spaces.
-
-
-/-! ## Genuine computational-path layer for splitting bookkeeping
-
-The suspension `level`, the smash-power index, and the indexed-wedge summand
-count recorded above all live in `Nat`; the associated stable degree / Euler
-data lives in `Int`.  The primitives below turn the *arithmetic* of that
-bookkeeping into genuine computational paths — each is a real rewrite trace
-between DISTINCT expressions (associativity / commutativity of a level or
-degree sum), not a reflexive `X = X` stub.  They assemble into multi-step
-`Path.trans` chains and non-decorative `RwEq` coherences over concrete numeric
-handles, and are anchored to the `level` fields of the splitting structures. -/
-
-/-- Additivity of suspension levels: reassociating a three-fold level sum
-`(i + j) + k ⤳ i + (j + k)`.  A genuine single-step path witnessed by
-`Nat.add_assoc`. -/
-noncomputable def levelAssoc (i j k : Nat) : Path ((i + j) + k) (i + (j + k)) :=
-  Path.ofEq (Nat.add_assoc i j k)
-
-/-- Commuting two suspension levels `i + j ⤳ j + i`, a genuine single step. -/
-noncomputable def levelComm (i j : Nat) : Path (i + j) (j + i) :=
-  Path.ofEq (Nat.add_comm i j)
-
-/-- Inner commutation of the tail level pair `i + (j + k) ⤳ i + (k + j)` via
-congruence in the right argument — a genuine step over the level summands. -/
-noncomputable def levelInner (i j k : Nat) : Path (i + (j + k)) (i + (k + j)) :=
-  Path.ofEq (_root_.congrArg (fun t => i + t) (Nat.add_comm j k))
-
-/-- A genuine **two-step** level path: first reassociate
-`(i + j) + k ⤳ i + (j + k)`, then commute the inner pair `⤳ i + (k + j)`.
-The trace has length two — this is not a reflexive path. -/
-noncomputable def levelTwoStep (i j k : Nat) : Path ((i + j) + k) (i + (k + j)) :=
-  Path.trans (levelAssoc i j k) (levelInner i j k)
-
-/-- A genuine **three-step** level path continuing the two-step trace by a final
-commutation `i + (k + j) ⤳ (k + j) + i`.  Trace length three. -/
-noncomputable def levelThreeStep (i j k : Nat) :
-    Path ((i + j) + k) ((k + j) + i) :=
-  Path.trans (levelTwoStep i j k) (levelComm i (k + j))
-
-/-- The two-step level path composed with its inverse cancels to the reflexive
-path — a non-decorative `RwEq` on a length-two trace. -/
-noncomputable def levelTwoStep_cancel (i j k : Nat) :
-    RwEq (Path.trans (levelTwoStep i j k) (Path.symm (levelTwoStep i j k)))
-      (Path.refl ((i + j) + k)) :=
-  rweq_cmpA_inv_right (levelTwoStep i j k)
-
-/-- Associativity coherence relating the two bracketings of a three-fold
-composite of level paths — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def levelTriple_assoc {i j k l : Nat}
-    (p : Path i j) (q : Path j k) (r : Path k l) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commuting two stable degrees `x + y ⤳ y + x` on `Int`, a genuine step. -/
-noncomputable def degreeComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity `(x + y) + z ⤳ x + (y + z)` of stable degrees on `Int`. -/
-noncomputable def degreeAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutation `x + (y + z) ⤳ x + (z + y)` of stable degrees via
-congruence — a genuine step over the opaque summands. -/
-noncomputable def degreeInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` degree path: reassociate, then commute the
-inner pair. -/
-noncomputable def degreeTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (degreeAssoc x y z) (degreeInner x y z)
-
-/-- The two-step degree path cancels with its inverse — a non-decorative
-`RwEq`. -/
-noncomputable def degreeTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (degreeTwoStep x y z) (Path.symm (degreeTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (degreeTwoStep x y z)
-
-/-! ## Level bookkeeping anchored to the splitting structures -/
-
-/-- Composing a stable splitting with two further suspensions adds their levels;
-reassociating the resulting three-fold level sum is the genuine two-step
-`levelTwoStep` trace over the splitting's actual `level` field. -/
-noncomputable def stableSplitting_level_path {X Y : PtdType.{u}}
-    (d : StableSplittingData X Y) (m n : Nat) :
-    Path ((d.level + m) + n) (d.level + (n + m)) :=
-  levelTwoStep d.level m n
-
-/-- The same genuine level reassembly for a Snaith splitting, anchored to its
-`level` field. -/
-noncomputable def snaithSplitting_level_path {X : PtdType.{u}}
-    (s : SnaithSplitting X) (m n : Nat) :
-    Path ((s.level + m) + n) (s.level + (n + m)) :=
-  levelTwoStep s.level m n
-
-/-! ## Concrete splitting-bookkeeping certificate -/
-
-/-- A certificate bundling the genuine multi-step level path for a three-fold
-suspension bookkeeping, its associated law certificate, its non-decorative
-inverse-cancellation coherence, and an associativity coherence over three
-genuine (non-reflexive) commutation steps. -/
-structure LevelBookkeepingCertificate where
-  /-- Concrete suspension-level slices. -/
-  i : Nat
-  /-- Concrete suspension-level slices. -/
-  j : Nat
-  /-- Concrete suspension-level slices. -/
-  k : Nat
-  /-- A genuine two-step level path (`levelTwoStep`). -/
-  levelPath : Path ((i + j) + k) (i + (k + j))
-  /-- Law certificate over the two-step path. -/
-  levelTrace : Topology.PathLawCertificate ((i + j) + k) (i + (k + j))
-  /-- Non-decorative cancellation of the two-step trace. -/
-  levelCoh : RwEq (Path.trans levelPath (Path.symm levelPath))
-    (Path.refl ((i + j) + k))
-  /-- Associativity coherence over three genuine `levelComm` steps
-      (`trans_assoc`, applied to non-reflexive paths). -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (levelComm i j) (levelComm j i)) (levelComm i j))
-    (Path.trans (levelComm i j) (Path.trans (levelComm j i) (levelComm i j)))
-
-/-- Build a level-bookkeeping certificate from three level slices.  The level
-path is the genuine `levelTwoStep` trace — not a reflexive stub. -/
-noncomputable def levelBookkeeping_certificate (i j k : Nat) :
-    LevelBookkeepingCertificate where
-  i := i
-  j := j
-  k := k
-  levelPath := levelTwoStep i j k
-  levelTrace := Topology.PathLawCertificate.ofPath (levelTwoStep i j k)
-  levelCoh := levelTwoStep_cancel i j k
-  assocCoh := rweq_tt (levelComm i j) (levelComm j i) (levelComm i j)
-
-/-- The concrete level-bookkeeping certificate at explicit suspension levels
-`(1, 2, 3)` — the Snaith wedge over the first three smash powers. -/
-noncomputable def snaithLevel_certificate : LevelBookkeepingCertificate :=
-  levelBookkeeping_certificate 1 2 3
-
-/-- The reassembled level value of the concrete certificate computes to `6`. -/
-theorem snaithLevel_value : (1 : Nat) + (3 + 2) = 6 := by decide
-
-/-- A capstone certificate over concrete `Int` stable-degree data, carrying a
-genuine two-step `degreeTwoStep` path, its law certificate, a non-decorative
-cancellation `RwEq`, and an associativity `RwEq` over three genuine
-`degreeComm` steps. -/
-structure StableDegreeCertificate where
-  /-- Concrete stable-degree values. -/
-  x : Int
-  /-- Concrete stable-degree values. -/
-  y : Int
-  /-- Concrete stable-degree values. -/
-  z : Int
-  /-- A genuine two-step degree path (`degreeTwoStep`). -/
-  degreePath : Path ((x + y) + z) (x + (z + y))
-  /-- Law certificate over the two-step path. -/
-  degreeTrace : Topology.PathLawCertificate ((x + y) + z) (x + (z + y))
-  /-- Non-decorative cancellation of the two-step trace. -/
-  degreeCoh : RwEq (Path.trans degreePath (Path.symm degreePath))
-    (Path.refl ((x + y) + z))
-  /-- Associativity coherence over three genuine `degreeComm` steps. -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (degreeComm x y) (degreeComm y x)) (degreeComm x y))
-    (Path.trans (degreeComm x y) (Path.trans (degreeComm y x) (degreeComm x y)))
-
-/-- The stable-degree capstone at concrete degrees `(3, 5, 7)`. -/
-noncomputable def stableDegreeCapstone : StableDegreeCertificate where
-  x := 3
-  y := 5
-  z := 7
-  degreePath := degreeTwoStep 3 5 7
-  degreeTrace := Topology.PathLawCertificate.ofPath (degreeTwoStep 3 5 7)
-  degreeCoh := degreeTwoStep_cancel 3 5 7
-  assocCoh := rweq_tt (degreeComm 3 5) (degreeComm 5 3) (degreeComm 3 5)
-
-/-- The capstone's reassembled degree value computes to the concrete `15`. -/
-theorem stableDegreeCapstone_value : (3 : Int) + (7 + 5) = 15 := by decide
+-- Snaith-style splitting interface for pointed spaces, and proved that the
+-- zero-sphere is the unit for the smash product.
 
 end StableSplitting
 end Homotopy

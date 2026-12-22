@@ -13,6 +13,11 @@ cofibrations and fibrations.
 - `ModelAdjunction`: adjunction data for model functors.
 - `LeftQuillen`, `RightQuillen`, `QuillenAdjunction`.
 - `identityQuillenAdjunction`: identity Quillen adjunction.
+- `ModelAdjunction.objEquiv`: the unit and counit are paths, so an adjunction is an
+  equivalence on objects.
+- `isEmpty_quillen_bool_unit`: there is none between `Bool` and `Unit`.
+- `notQuillenAdjunction`: the swap on `Bool`, a Quillen adjunction other than the
+  identity.
 
 ## References
 
@@ -21,6 +26,7 @@ cofibrations and fibrations.
 -/
 
 import ComputationalPaths.Path.ModelCategory
+import Mathlib.Logic.IsEmpty.Defs
 
 namespace ComputationalPaths
 namespace Path
@@ -184,38 +190,129 @@ noncomputable def pathModelQuillenAdjunction (A : Type u) :
 
 end QuillenAdjunction
 
-/-! ## Summary -/
+/-! ## What an adjunction says about objects -/
 
+section Objects
 
-/-! ## Basic path theorem layer -/
+variable {A : Type u} {B : Type v}
+variable {M : ModelCategory A} {N : ModelCategory B}
 
-noncomputable def path_refl_left_rweq {A : Type _} (a : A) :
-    RwEq (Path.trans (Path.refl a) (Path.refl a)) (Path.refl a) :=
-  rweq_of_step (Step.trans_refl_left (A := A) (p := Path.refl a))
+namespace ModelAdjunction
 
-noncomputable def path_refl_right_rweq {A : Type _} (a : A) :
-    RwEq (Path.trans (Path.refl a) (Path.refl a)) (Path.refl a) :=
-  rweq_of_step (Step.trans_refl_right (A := A) (p := Path.refl a))
+variable {F : ModelFunctor M N} {G : ModelFunctor N M}
 
-noncomputable def path_symm_trans_rweq {A : Type _} (a : A) :
-    RwEq (Path.trans (Path.symm (Path.refl a)) (Path.refl a)) (Path.refl a) :=
-  rweq_of_step (Step.symm_trans (A := A) (p := Path.refl a))
+/-- The left adjoint of a model adjunction is injective on objects, since the unit
+is a path. -/
+theorem left_injective (adj : ModelAdjunction M N F G) {a a' : A}
+    (h : F.obj a = F.obj a') : a = a' :=
+  (adj.unit a).toEq.trans ((_root_.congrArg G.obj h).trans (adj.unit a').toEq.symm)
 
-noncomputable def path_trans_symm_rweq {A : Type _} (a : A) :
-    RwEq (Path.trans (Path.refl a) (Path.symm (Path.refl a))) (Path.refl a) :=
-  rweq_of_step (Step.trans_symm (A := A) (p := Path.refl a))
+/-- It is also surjective on objects, since the counit is a path. -/
+theorem left_surjective (adj : ModelAdjunction M N F G) (b : B) :
+    ∃ a, F.obj a = b :=
+  ⟨G.obj b, (adj.counit b).toEq⟩
 
-theorem path_symm_trans_toEq {A : Type _} (a : A) :
-    (Path.trans (Path.symm (Path.refl a)) (Path.refl a)).toEq = rfl := by
-  simp
+/-- On objects a model adjunction is an equivalence, with the unit and the counit
+as the two round trips. -/
+noncomputable def objEquiv (adj : ModelAdjunction M N F G) : PathSimpleEquiv A B where
+  toFun := F.obj
+  invFun := G.obj
+  left_inv := fun a => Path.symm (adj.unit a)
+  right_inv := fun b => adj.counit b
 
-theorem path_trans_symm_toEq {A : Type _} (a : A) :
-    (Path.trans (Path.refl a) (Path.symm (Path.refl a))).toEq = rfl := by
-  simp
+end ModelAdjunction
 
-theorem path_double_symm_refl {A : Type _} (a : A) :
-    Path.symm (Path.symm (Path.refl a)) = Path.refl a := by
-  simp
+/-- There is no Quillen adjunction between the path model categories of `Bool` and
+`Unit`, because they have different numbers of objects. -/
+theorem isEmpty_quillen_bool_unit :
+    IsEmpty (QuillenAdjunction (pathModelCategory Bool) (pathModelCategory Unit)) := by
+  constructor
+  intro Q
+  have h : true = false := Q.adj.left_injective (a := true) (a' := false) rfl
+  exact Bool.noConfusion h
+
+end Objects
+
+/-! ## A Quillen adjunction that is not the identity -/
+
+section Negation
+
+/-- Negating both endpoints of every step twice changes nothing. -/
+theorem step_map_not_not (s : ComputationalPaths.Step Bool) :
+    (s.map Bool.not).map Bool.not = s := by
+  cases s with
+  | mk x y h => cases h; cases x <;> rfl
+
+/-- Negation of a path from `!a` to `b`, moved to start at `a`. -/
+noncomputable def negTranspose {a b : Bool} (p : Path (!a) b) : Path a (!b) :=
+  ⟨p.steps.map (ComputationalPaths.Step.map Bool.not), by
+    rw [← p.proof, Bool.not_not]⟩
+
+/-- Negation of a path from `a` to `!b`, moved to end at `b`. -/
+noncomputable def negTransposeInv {a b : Bool} (p : Path a (!b)) : Path (!a) b :=
+  ⟨p.steps.map (ComputationalPaths.Step.map Bool.not), by
+    rw [p.proof, Bool.not_not]⟩
+
+/-- Raw paths with the same endpoints are equal when their traces are. -/
+theorem path_eq_of_steps_eq {A : Type u} {a b : A} {p q : Path a b}
+    (h : p.steps = q.steps) : p = q := by
+  cases p
+  cases q
+  cases h
+  rfl
+
+/-- Negating a trace twice gives it back. -/
+theorem map_not_not_steps (l : List (ComputationalPaths.Step Bool)) :
+    (l.map (ComputationalPaths.Step.map Bool.not)).map
+      (ComputationalPaths.Step.map Bool.not) = l := by
+  induction l with
+  | nil => rfl
+  | cons s l ih =>
+      simp only [List.map_cons, step_map_not_not, ih]
+
+/-- The functor on `Bool` that swaps the two objects. -/
+noncomputable def notFunctor :
+    ModelFunctor (pathModelCategory Bool) (pathModelCategory Bool) where
+  obj := Bool.not
+  map := fun p => Path.congrArg Bool.not p
+  map_refl := fun a => Path.stepChain (by simp [Path.congrArg, Path.refl])
+  map_trans := fun p q => Path.stepChain (Path.congrArg_trans Bool.not p q)
+
+/-- The swap is adjoint to itself, on raw paths. -/
+noncomputable def notAdjunction :
+    ModelAdjunction (pathModelCategory Bool) (pathModelCategory Bool)
+      notFunctor notFunctor where
+  homEquiv := fun a b =>
+    { toFun := fun p => negTranspose (a := a) (b := b) p
+      invFun := fun p => negTransposeInv (a := a) (b := b) p
+      left_inv := fun p => Path.stepChain (by
+        cases p with
+        | mk l h =>
+          exact path_eq_of_steps_eq (map_not_not_steps l))
+      right_inv := fun p => Path.stepChain (by
+        cases p with
+        | mk l h =>
+          exact path_eq_of_steps_eq (map_not_not_steps l)) }
+
+/-- The swap as a Quillen adjunction. -/
+noncomputable def notQuillenAdjunction :
+    QuillenAdjunction (pathModelCategory Bool) (pathModelCategory Bool) where
+  left := notFunctor
+  right := notFunctor
+  adj := notAdjunction
+  left_quillen :=
+    ⟨fun _ _ => rfl, fun _ _ => ⟨rfl, path_is_weak_equivalence (A := Bool) _⟩⟩
+  right_quillen :=
+    ⟨fun _ _ => rfl, fun _ _ => ⟨rfl, path_is_weak_equivalence (A := Bool) _⟩⟩
+
+/-- It differs from the identity adjunction on objects. -/
+theorem notQuillenAdjunction_ne_identity :
+    notQuillenAdjunction.left.obj true ≠
+      (pathModelQuillenAdjunction Bool).left.obj true := by
+  show (!true) ≠ true
+  decide
+
+end Negation
 
 end QuillenAdjunction
 end Homotopy
