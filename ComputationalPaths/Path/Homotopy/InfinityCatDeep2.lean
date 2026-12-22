@@ -47,6 +47,8 @@ universe u
 structure SimplicialNerve.{u_1} where
   /-- Underlying simplicial set. -/
   sset : SSetData.{u_1}
+  /-- The simplicial identities. -/
+  identities : SimplicialIdentities sset
   /-- The nerve satisfies the inner Kan condition. -/
   innerKan : InnerKanProperty sset
   /-- Dimension bound: n-simplices capture n-fold composable chains. -/
@@ -59,6 +61,7 @@ structure SimplicialNerve.{u_1} where
 /-- The simplicial nerve yields a quasi-category. -/
 noncomputable def SimplicialNerve.toQuasiCategory (N : SimplicialNerve) : QuasiCategory where
   sset := N.sset
+  identities := N.identities
   innerKan := N.innerKan
 
 theorem simplicialNerve_is_quasiCat (N : SimplicialNerve) :
@@ -95,14 +98,15 @@ structure JoyalCofibration (f : SSetMap S T) where
 /-- A fibrant object in the Joyal model structure is a quasi-category. -/
 structure JoyalFibrantObject.{u_1} where
   sset : SSetData.{u_1}
+  identities : SimplicialIdentities sset
   fibrant : InnerKanProperty sset
 
 theorem joyal_fibrant_is_quasiCat (X : JoyalFibrantObject) :
     ∃ (C : QuasiCategory), C.sset = X.sset :=
-  ⟨⟨X.sset, X.fibrant⟩, rfl⟩
+  ⟨⟨X.sset, X.identities, X.fibrant⟩, rfl⟩
 
 noncomputable def joyal_fibrant_is_quasiCat_path (X : JoyalFibrantObject) :
-    Path (QuasiCategory.mk X.sset X.fibrant).sset X.sset :=
+    Path (QuasiCategory.mk X.sset X.identities X.fibrant).sset X.sset :=
   Path.refl _
 
 /-! ## Mapping Spaces -/
@@ -154,18 +158,14 @@ structure InftyCatFunctor (C D : QuasiCategory) where
 
 /-- The identity ∞-functor. -/
 noncomputable def InftyCatFunctor.id (C : QuasiCategory) : InftyCatFunctor C C where
-  map := ⟨fun _n x => x, fun _ _i _x => rfl⟩
+  map := SSetMap.id C.sset
   preserves_inner := fun _ _ _ => trivial
 
 /-- Composition of ∞-functors. -/
 noncomputable def InftyCatFunctor.comp {C D E : QuasiCategory}
     (F : InftyCatFunctor C D) (G : InftyCatFunctor D E) :
     InftyCatFunctor C E where
-  map := ⟨fun n x => G.map.map n (F.map.map n x),
-          fun n i x => by
-            show G.map.map n (F.map.map n (C.sset.face n i x)) =
-                 E.sset.face n i (G.map.map (n+1) (F.map.map (n+1) x))
-            rw [F.map.map_face]; rw [G.map.map_face]⟩
+  map := SSetMap.comp F.map G.map
   preserves_inner := fun _ _ _ => trivial
 
 theorem functor_id_comp {C D : QuasiCategory} (F : InftyCatFunctor C D) :

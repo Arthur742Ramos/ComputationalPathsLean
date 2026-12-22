@@ -3,9 +3,8 @@
 
 This module introduces quasi-categories as simplicial sets with inner horn
 fillers. We package composition via the inner horn Lambda^2_1, provide mapping
-spaces as Kan complexes, define a minimal homotopy category data structure,
-record that the nerve of a category is a quasi-category, and define left/right
-fibration data.
+spaces as Kan complexes, define a minimal homotopy category data structure, and
+define left/right fibration data. The nerve of `0 < 1` is the worked example.
 
 ## Key Results
 
@@ -13,11 +12,14 @@ fibration data.
 |-------------------|-------------|
 | `QuasiCategory` | Quasi-categories as inner Kan complexes |
 | `QuasiCategory.comp` | Composition via inner horn fillers |
+| `QuasiCategory.comp_assoc` | Composition is associative up to a 2-simplex |
 | `MappingSpaceData` | Mapping spaces as Kan complexes |
 | `HomotopyCategoryData` | Minimal homotopy category data |
-| `NerveQuasiCategory` | Nerve of a category is a quasi-category |
+| `NerveQuasiCategory` | Nerve data with an inner Kan structure |
 | `LeftFibrationData` | Left fibration horn lifting |
 | `RightFibrationData` | Right fibration horn lifting |
+| `left_fibration_pullback` | Left fibrations are stable under pullback |
+| `intervalQuasiCategory` | The nerve of `0 < 1`, which has no morphism from 1 to 0 |
 
 ## References
 
@@ -37,10 +39,7 @@ namespace Homotopy
 open KanComplex
 open NerveRealization
 
-universe u
-
-private noncomputable def tracedSelfPath {A : Type u} (a : A) : Path a a :=
-  Path.mk [Step.mk a a rfl] rfl
+universe u v w
 
 /-! ## Quasi-categories as inner Kan complexes -/
 
@@ -48,6 +47,8 @@ private noncomputable def tracedSelfPath {A : Type u} (a : A) : Path a a :=
 structure QuasiCategory.{u_1} where
   /-- The underlying simplicial set. -/
   sset : SSetData.{u_1}
+  /-- The simplicial identities. -/
+  identities : SimplicialIdentities sset
   /-- Inner horn fillers. -/
   innerKan : InnerKanProperty sset
 
@@ -82,23 +83,75 @@ structure Composable (C : QuasiCategory) (f g : C.mor) : Prop where
   /-- The target of f agrees with the source of g. -/
   target_eq : C.target f = C.source g
 
+/-- The source of an identity morphism. -/
+theorem source_id (C : QuasiCategory) (x : C.obj) : C.source (C.id x) = x :=
+  C.identities.face_degen_succ 0 ⟨0, by omega⟩ x
+
+/-- The target of an identity morphism. -/
+theorem target_id (C : QuasiCategory) (x : C.obj) : C.target (C.id x) = x :=
+  C.identities.face_degen_self 0 ⟨0, by omega⟩ x
+
 /-- The inner horn Lambda^2_1 determined by two composable edges. -/
-noncomputable def compHorn (C : QuasiCategory) (f g : C.mor) :
+noncomputable def compHorn (C : QuasiCategory) (f g : C.mor) (hfg : C.Composable f g) :
     HornData C.sset 1 ⟨1, by omega⟩ where
   faces := fun i _ => if i.val = 0 then g else f
-  compat := fun _ _ _ _ _ _ _ => trivial
+  compat := by
+    intro i j hi hj h
+    have hi1 : i.val ≠ 1 := fun e => hi (Fin.ext e)
+    have hj1 : j.val ≠ 1 := fun e => hj (Fin.ext e)
+    have hj3 : j.val < 3 := j.2
+    have ei : i.val = 0 := by omega
+    have ej : j.val = 2 := by omega
+    have e2 : ¬ (2 : Nat) = 0 := by decide
+    simp only [ei, ej, e2, if_true, if_false]
+    exact hfg.target_eq
 
 /-- The chosen inner horn filler used for composition. -/
-noncomputable def compFiller (C : QuasiCategory) (f g : C.mor) :
-    HornFiller C.sset 1 ⟨1, by omega⟩ (compHorn C f g) :=
+noncomputable def compFiller (C : QuasiCategory) (f g : C.mor) (hfg : C.Composable f g) :
+    HornFiller C.sset 1 ⟨1, by omega⟩ (compHorn C f g hfg) :=
   by
     have hk : InnerHorn 1 ⟨1, by omega⟩ := by
       constructor <;> decide
-    exact C.innerKan.fill 1 ⟨1, by omega⟩ hk (compHorn C f g)
+    exact C.innerKan.fill 1 ⟨1, by omega⟩ hk (compHorn C f g hfg)
+
+/-- The first edge of the filler is `f`. -/
+theorem compFiller_first (C : QuasiCategory) (f g : C.mor) (hfg : C.Composable f g) :
+    C.sset.face 1 ⟨2, by omega⟩ (C.compFiller f g hfg).simplex = f :=
+  (C.compFiller f g hfg).face_match ⟨2, by omega⟩
+    (fun e => absurd (_root_.congrArg Fin.val e) (by decide))
+
+/-- The second edge of the filler is `g`. -/
+theorem compFiller_second (C : QuasiCategory) (f g : C.mor) (hfg : C.Composable f g) :
+    C.sset.face 1 ⟨0, by omega⟩ (C.compFiller f g hfg).simplex = g :=
+  (C.compFiller f g hfg).face_match ⟨0, by omega⟩
+    (fun e => absurd (_root_.congrArg Fin.val e) (by decide))
 
 /-- Composition via the inner horn filler (face d1 of the filler). -/
-noncomputable def comp (C : QuasiCategory) (f g : C.mor) : C.mor :=
-  C.sset.face 1 ⟨1, by omega⟩ (compFiller C f g).simplex
+noncomputable def comp (C : QuasiCategory) (f g : C.mor) (hfg : C.Composable f g) : C.mor :=
+  C.sset.face 1 ⟨1, by omega⟩ (compFiller C f g hfg).simplex
+
+/-- A composite starts where the first morphism starts. -/
+theorem source_comp (C : QuasiCategory) (f g : C.mor) (hfg : C.Composable f g) :
+    C.source (C.comp f g hfg) = C.source f := by
+  have h := C.identities.face_face 0 ⟨1, by omega⟩ ⟨2, by omega⟩ (by decide)
+    (C.compFiller f g hfg).simplex
+  exact h.symm.trans (_root_.congrArg C.source (C.compFiller_first f g hfg))
+
+/-- A composite ends where the second morphism ends. -/
+theorem target_comp (C : QuasiCategory) (f g : C.mor) (hfg : C.Composable f g) :
+    C.target (C.comp f g hfg) = C.target g := by
+  have h := C.identities.face_face 0 ⟨0, by omega⟩ ⟨1, by omega⟩ (by decide)
+    (C.compFiller f g hfg).simplex
+  exact h.trans (_root_.congrArg C.target (C.compFiller_second f g hfg))
+
+/-- Morphisms from `a` to `b`. -/
+def Hom (C : QuasiCategory) (a b : C.obj) : Type u :=
+  {f : C.mor // C.source f = a ∧ C.target f = b}
+
+/-- Morphisms that meet in an object are composable. -/
+theorem Hom.composable {C : QuasiCategory} {a b c : C.obj} (f : C.Hom a b) (g : C.Hom b c) :
+    C.Composable f.1 g.1 :=
+  ⟨f.2.2.trans g.2.1.symm⟩
 
 end QuasiCategory
 
@@ -151,12 +204,15 @@ structure HomotopyCategoryData.{u_1, u_2} (C : QuasiCategory.{u_1}) extends RawH
   comp_assoc : ∀ {a b c d} (f : hom a b) (g : hom b c) (h : hom c d),
     Path (comp (comp f g) h) (comp f (comp g h))
 
-/-- The raw homotopy-category operations induced by a quasi-category. -/
+/-- The raw homotopy-category operations induced by a quasi-category.  The composite
+of two morphisms is the chosen one, so the category laws hold only up to 2-simplices:
+see `QuasiCategory.id_comp'` and `QuasiCategory.comp_assoc`. -/
 noncomputable def homotopyCategory (C : QuasiCategory) : RawHomotopyCategoryData C where
   obj := C.obj
-  hom := fun _ _ => C.mor
-  id := C.id
-  comp := fun f g => C.comp f g
+  hom := C.Hom
+  id := fun a => ⟨C.id a, C.source_id a, C.target_id a⟩
+  comp := fun f g => ⟨C.comp f.1 g.1 (QuasiCategory.Hom.composable f g),
+    (C.source_comp _ _ _).trans f.2.1, (C.target_comp _ _ _).trans g.2.2⟩
 
 /-- Upgrade raw homotopy-category operations with externally supplied path laws. -/
 noncomputable def homotopyCategoryWithLaws (C : QuasiCategory)
@@ -177,9 +233,10 @@ noncomputable def homotopyCategoryWithLaws (C : QuasiCategory)
   comp_id := comp_id
   comp_assoc := comp_assoc
 
-/-! ## Nerve of a category is a quasi-category -/
+/-! ## Nerves as quasi-categories -/
 
-/-- The nerve of a small category carries a quasi-category structure. -/
+/-- Nerve data for a small category together with an inner Kan structure on it.  For
+the ordered set `0 < 1` see `intervalQuasiCategory`. -/
 structure NerveQuasiCategory.{u_1, u_2} (C : SmallCatData.{u_1}) where
   /-- Nerve data. -/
   nerveData : AbstractNerveData.{_, u_2} C
@@ -203,9 +260,7 @@ structure LeftFibrationData (S T : SSetData) where
   /-- Lifting property for left horns. -/
   lift : ∀ (n : Nat) (k : Fin (n + 2)) (_ : LeftHorn n k)
     (horn : HornData S n k)
-    (tFiller : HornFiller T n k
-      { faces := fun i hi => map.map n (horn.faces i hi),
-        compat := fun _ _ _ _ _ _ _ => trivial }),
+    (tFiller : HornFiller T n k (horn.map map)),
     ∃ (sFiller : HornFiller S n k horn),
       map.map (n + 1) sFiller.simplex = tFiller.simplex
 
@@ -216,9 +271,7 @@ structure RightFibrationData (S T : SSetData) where
   /-- Lifting property for right horns. -/
   lift : ∀ (n : Nat) (k : Fin (n + 2)) (_ : RightHorn n k)
     (horn : HornData S n k)
-    (tFiller : HornFiller T n k
-      { faces := fun i hi => map.map n (horn.faces i hi),
-        compat := fun _ _ _ _ _ _ _ => trivial }),
+    (tFiller : HornFiller T n k (horn.map map)),
     ∃ (sFiller : HornFiller S n k horn),
       map.map (n + 1) sFiller.simplex = tFiller.simplex
 
@@ -231,35 +284,87 @@ theorem inner_horn_filling (C : QuasiCategory) (n : Nat) (k : Fin (n + 2))
     Nonempty (HornFiller C.sset n k horn) :=
   ⟨InnerKanProperty.fill C.innerKan n k hk horn⟩
 
-/-- The identity morphism is a left unit for composition. -/
+/-- The identity is a left unit: there is a 2-simplex that shows `f` as a composite of
+the identity of its source and `f`. -/
 theorem QuasiCategory.id_comp' (C : QuasiCategory) (f : C.mor) :
-    Nonempty (HornFiller C.sset 1 ⟨1, by omega⟩ (C.compHorn (C.id (C.source f)) f)) :=
-  ⟨C.compFiller (C.id (C.source f)) f⟩
+    ∃ σ : C.twoSimplex, C.sset.face 1 ⟨2, by omega⟩ σ = C.id (C.source f) ∧
+      C.sset.face 1 ⟨0, by omega⟩ σ = f ∧ C.sset.face 1 ⟨1, by omega⟩ σ = f :=
+  ⟨C.sset.degen 1 ⟨0, by omega⟩ f,
+    C.identities.face_degen_gt 0 ⟨2, by omega⟩ ⟨0, by omega⟩ (by decide) f,
+    C.identities.face_degen_self 1 ⟨0, by omega⟩ f,
+    C.identities.face_degen_succ 1 ⟨0, by omega⟩ f⟩
 
-/-- The identity morphism is a right unit for composition. -/
+/-- The identity is a right unit: there is a 2-simplex that shows `f` as a composite
+of `f` and the identity of its target. -/
 theorem QuasiCategory.comp_id' (C : QuasiCategory) (f : C.mor) :
-    Nonempty (HornFiller C.sset 1 ⟨1, by omega⟩ (C.compHorn f (C.id (C.target f)))) :=
-  ⟨C.compFiller f (C.id (C.target f))⟩
+    ∃ σ : C.twoSimplex, C.sset.face 1 ⟨2, by omega⟩ σ = f ∧
+      C.sset.face 1 ⟨0, by omega⟩ σ = C.id (C.target f) ∧
+      C.sset.face 1 ⟨1, by omega⟩ σ = f :=
+  ⟨C.sset.degen 1 ⟨1, by omega⟩ f,
+    C.identities.face_degen_succ 1 ⟨1, by omega⟩ f,
+    C.identities.face_degen_lt 0 ⟨0, by omega⟩ ⟨1, by omega⟩ (by decide) f,
+    C.identities.face_degen_self 1 ⟨1, by omega⟩ f⟩
 
-/-- The associativity horn whose filler witnesses associativity up to a
-3-simplex in the quasi-category. -/
-noncomputable def QuasiCategory.assocHorn (C : QuasiCategory) (f g h : C.mor) :
+/-- Composability with a composite on the right. -/
+theorem QuasiCategory.composable_comp (C : QuasiCategory) {f g h : C.mor}
+    (hfg : C.Composable f g) (hgh : C.Composable g h) :
+    C.Composable f (C.comp g h hgh) :=
+  ⟨hfg.target_eq.trans (C.source_comp g h hgh).symm⟩
+
+/-- The associativity horn in `Λ³₁`, made of the 2-simplices for `gh`, `f(gh)` and
+`fg`. -/
+noncomputable def QuasiCategory.assocHorn (C : QuasiCategory) (f g h : C.mor)
+    (hfg : C.Composable f g) (hgh : C.Composable g h) :
     HornData C.sset 2 ⟨1, by omega⟩ where
   faces := fun i _ =>
-    if i.val = 0 then (C.compFiller g h).simplex
-    else if i.val = 1 then (C.compFiller (C.comp f g) h).simplex
-    else if i.val = 2 then (C.compFiller f (C.comp g h)).simplex
-    else (C.compFiller f g).simplex
-  compat := fun _ _ _ _ _ _ _ => trivial
+    if i.val = 0 then (C.compFiller g h hgh).simplex
+    else if i.val = 2 then
+      (C.compFiller f (C.comp g h hgh) (C.composable_comp hfg hgh)).simplex
+    else (C.compFiller f g hfg).simplex
+  compat := by
+    intro i j hi hj hij
+    have hi1 : i.val ≠ 1 := fun e => hi (Fin.ext e)
+    have hj1 : j.val ≠ 1 := fun e => hj (Fin.ext e)
+    have hj4 : j.val < 4 := j.2
+    have e20 : ¬ (2 : Nat) = 0 := by decide
+    have e30 : ¬ (3 : Nat) = 0 := by decide
+    have e32 : ¬ (3 : Nat) = 2 := by decide
+    have hcases : (i.val = 0 ∧ j.val = 2) ∨ (i.val = 0 ∧ j.val = 3) ∨
+        (i.val = 2 ∧ j.val = 3) := by omega
+    rcases hcases with ⟨ei, ej⟩ | ⟨ei, ej⟩ | ⟨ei, ej⟩
+    · simp only [ei, ej, e20, if_true, if_false]
+      exact C.compFiller_second _ _ _
+    · simp only [ei, ej, e30, e32, if_true, if_false]
+      exact (C.compFiller_second _ _ _).trans (C.compFiller_first _ _ _).symm
+    · simp only [ei, ej, e20, e30, e32, if_true, if_false]
+      exact (C.compFiller_first _ _ _).trans (C.compFiller_first _ _ _).symm
 
-/-- Composition is associative up to the inner horn filler supplied by the
-quasi-category structure. -/
-theorem QuasiCategory.comp_assoc (C : QuasiCategory) (f g h : C.mor) :
-    Nonempty (HornFiller C.sset 2 ⟨1, by omega⟩ (C.assocHorn f g h)) :=
-  by
-    have hk : InnerHorn 2 ⟨1, by omega⟩ := by
-      constructor <;> decide
-    exact ⟨C.innerKan.fill 2 ⟨1, by omega⟩ hk (C.assocHorn f g h)⟩
+/-- Composition is associative up to a 2-simplex: `f(gh)` is a composite of `fg` and
+`h`.  The 2-simplex is the missing face of the associativity horn. -/
+theorem QuasiCategory.comp_assoc (C : QuasiCategory) (f g h : C.mor)
+    (hfg : C.Composable f g) (hgh : C.Composable g h) :
+    ∃ σ : C.twoSimplex, C.sset.face 1 ⟨2, by omega⟩ σ = C.comp f g hfg ∧
+      C.sset.face 1 ⟨0, by omega⟩ σ = h ∧
+      C.sset.face 1 ⟨1, by omega⟩ σ =
+        C.comp f (C.comp g h hgh) (C.composable_comp hfg hgh) := by
+  have hk : InnerHorn 2 ⟨1, by omega⟩ := by
+    constructor <;> decide
+  let F := C.innerKan.fill 2 ⟨1, by omega⟩ hk (C.assocHorn f g h hfg hgh)
+  have m0 : C.sset.face 2 ⟨0, by omega⟩ F.simplex = (C.compFiller g h hgh).simplex :=
+    F.face_match ⟨0, by omega⟩ (fun e => absurd (_root_.congrArg Fin.val e) (by decide))
+  have m2 : C.sset.face 2 ⟨2, by omega⟩ F.simplex =
+      (C.compFiller f (C.comp g h hgh) (C.composable_comp hfg hgh)).simplex :=
+    F.face_match ⟨2, by omega⟩ (fun e => absurd (_root_.congrArg Fin.val e) (by decide))
+  have m3 : C.sset.face 2 ⟨3, by omega⟩ F.simplex = (C.compFiller f g hfg).simplex :=
+    F.face_match ⟨3, by omega⟩ (fun e => absurd (_root_.congrArg Fin.val e) (by decide))
+  have i13 := C.identities.face_face 1 ⟨1, by omega⟩ ⟨3, by omega⟩ (by decide) F.simplex
+  have i01 := C.identities.face_face 1 ⟨0, by omega⟩ ⟨1, by omega⟩ (by decide) F.simplex
+  have i12 := C.identities.face_face 1 ⟨1, by omega⟩ ⟨2, by omega⟩ (by decide) F.simplex
+  refine ⟨C.sset.face 2 ⟨1, by omega⟩ F.simplex, ?_, ?_, ?_⟩
+  · exact i13.symm.trans (_root_.congrArg (C.sset.face 1 ⟨1, by omega⟩) m3)
+  · exact i01.trans ((_root_.congrArg (C.sset.face 1 ⟨0, by omega⟩) m0).trans
+      (C.compFiller_second g h hgh))
+  · exact i12.symm.trans (_root_.congrArg (C.sset.face 1 ⟨1, by omega⟩) m2)
 
 /-- The mapping spaces used by the adjunction interface are Kan complexes. -/
 noncomputable def mapping_space_kan_pair (C : QuasiCategory) (M : MappingSpaceData C)
@@ -267,112 +372,185 @@ noncomputable def mapping_space_kan_pair (C : QuasiCategory) (M : MappingSpaceDa
     KanFillerProperty (M.map x y) × KanFillerProperty (M.map y z) :=
   ⟨M.kan x y, M.kan y z⟩
 
-/-- The raw homotopy category carries an explicit trace for each chosen
-composition operation; categorical laws are supplied by `homotopyCategoryWithLaws`. -/
-theorem homotopyCategory_comp_trace (C : QuasiCategory) {a b c : C.obj}
-    (f : (homotopyCategory C).hom a b) (g : (homotopyCategory C).hom b c) :
-    Nonempty (Path ((homotopyCategory C).comp f g) ((homotopyCategory C).comp f g)) :=
-  ⟨tracedSelfPath ((homotopyCategory C).comp f g)⟩
-
-/-- The nerve of a category satisfies the inner Kan condition (Joyal). -/
+/-- The inner Kan structure that `NerveQuasiCategory` records. -/
 theorem nerve_is_quasiCategory_prop (Cat : SmallCatData) (N : NerveQuasiCategory Cat) :
     Nonempty (InnerKanProperty N.nerveData.sset) :=
   ⟨N.innerKan⟩
 
-/-- Lightweight pullback/base-change evidence for a left fibration along a
-simplicial map.  The current `SSetMap` interface records face compatibility
-only, so this witness keeps the base-change leg and fibration map as explicit
-computational traces rather than constructing a full pullback simplicial set. -/
-structure LeftFibrationPullbackTrace {S T U : SSetData}
-    (p : LeftFibrationData S T) (f : SSetMap U T) where
-  /-- The map along which the fibration is pulled back. -/
-  baseChange : SSetMap U T
-  /-- The chosen base-change map is the supplied map, by an explicit trace. -/
-  baseChange_path : Path baseChange f
-  /-- The original fibration map remains available in the pullback certificate. -/
-  fibration_path : Path p.map p.map
+/-! ## Pullbacks of fibrations -/
 
-/-- A left fibration map carries explicit base-change evidence along any map. -/
-theorem left_fibration_pullback {S T U : SSetData}
-    (p : LeftFibrationData S T) (f : SSetMap U T) :
-    Nonempty (LeftFibrationPullbackTrace p f) :=
-  ⟨{ baseChange := f
-     baseChange_path := tracedSelfPath f
-     fibration_path := tracedSelfPath p.map }⟩
+section Pullback
 
-/-- Lightweight pullback/base-change evidence for a right fibration along a
-simplicial map. -/
-structure RightFibrationPullbackTrace {S T U : SSetData}
-    (p : RightFibrationData S T) (f : SSetMap U T) where
-  /-- The map along which the fibration is pulled back. -/
-  baseChange : SSetMap U T
-  /-- The chosen base-change map is the supplied map, by an explicit trace. -/
-  baseChange_path : Path baseChange f
-  /-- The original fibration map remains available in the pullback certificate. -/
-  fibration_path : Path p.map p.map
+variable {S : SSetData.{u}} {T : SSetData.{v}} {U : SSetData.{w}}
 
-/-- A right fibration map carries explicit base-change evidence along any map. -/
-theorem right_fibration_pullback {S T U : SSetData}
-    (p : RightFibrationData S T) (f : SSetMap U T) :
-    Nonempty (RightFibrationPullbackTrace p f) :=
-  ⟨{ baseChange := f
-     baseChange_path := tracedSelfPath f
-     fibration_path := tracedSelfPath p.map }⟩
+/-- The pullback of `p : S → T` along `f : U → T`. -/
+def pullbackSSet (p : SSetMap S T) (f : SSetMap U T) : SSetData.{max u w} where
+  obj := fun n => {x : U.obj n × S.obj n // f.map n x.1 = p.map n x.2}
+  face := fun n i x => ⟨(U.face n i x.1.1, S.face n i x.1.2), by
+    show f.map n (U.face n i x.1.1) = p.map n (S.face n i x.1.2)
+    rw [f.map_face, p.map_face, x.2]⟩
+  degen := fun n i x => ⟨(U.degen n i x.1.1, S.degen n i x.1.2), by
+    show f.map (n + 1) (U.degen n i x.1.1) = p.map (n + 1) (S.degen n i x.1.2)
+    rw [f.map_degen, p.map_degen, x.2]⟩
+
+/-- The projection of the pullback to `U`. -/
+def pullbackFst (p : SSetMap S T) (f : SSetMap U T) : SSetMap (pullbackSSet p f) U where
+  map := fun _ x => x.1.1
+  map_face := fun _ _ _ => rfl
+  map_degen := fun _ _ _ => rfl
+
+/-- The projection of the pullback to `S`. -/
+def pullbackSnd (p : SSetMap S T) (f : SSetMap U T) : SSetMap (pullbackSSet p f) S where
+  map := fun _ x => x.1.2
+  map_face := fun _ _ _ => rfl
+  map_degen := fun _ _ _ => rfl
+
+/-- The pullback satisfies the simplicial identities if `S` and `U` do. -/
+theorem pullbackSSet_identities (p : SSetMap S T) (f : SSetMap U T)
+    (hS : SimplicialIdentities S) (hU : SimplicialIdentities U) :
+    SimplicialIdentities (pullbackSSet p f) where
+  face_face := fun m i j h x => Subtype.ext
+    (Prod.ext (hU.face_face m i j h x.1.1) (hS.face_face m i j h x.1.2))
+  face_degen_self := fun n i x => Subtype.ext
+    (Prod.ext (hU.face_degen_self n i x.1.1) (hS.face_degen_self n i x.1.2))
+  face_degen_succ := fun n i x => Subtype.ext
+    (Prod.ext (hU.face_degen_succ n i x.1.1) (hS.face_degen_succ n i x.1.2))
+  face_degen_lt := fun n i j h x => Subtype.ext
+    (Prod.ext (hU.face_degen_lt n i j h x.1.1) (hS.face_degen_lt n i j h x.1.2))
+  face_degen_gt := fun n i j h x => Subtype.ext
+    (Prod.ext (hU.face_degen_gt n i j h x.1.1) (hS.face_degen_gt n i j h x.1.2))
+  degen_degen := fun n i j h x => Subtype.ext
+    (Prod.ext (hU.degen_degen n i j h x.1.1) (hS.degen_degen n i j h x.1.2))
+
+/-- If `p` lifts the fillers of the image of a horn in `S`, its pullback does so for
+the horn in the pullback. -/
+theorem pullback_lift (p : SSetMap S T) (f : SSetMap U T) (n : Nat) (k : Fin (n + 2))
+    (horn : HornData (pullbackSSet p f) n k)
+    (hp : ∀ t : HornFiller T n k ((horn.map (pullbackSnd p f)).map p),
+      ∃ s : HornFiller S n k (horn.map (pullbackSnd p f)),
+        p.map (n + 1) s.simplex = t.simplex)
+    (t : HornFiller U n k (horn.map (pullbackFst p f))) :
+    ∃ s : HornFiller (pullbackSSet p f) n k horn,
+      (pullbackFst p f).map (n + 1) s.simplex = t.simplex := by
+  obtain ⟨s, hs⟩ := hp
+    { simplex := f.map (n + 1) t.simplex
+      face_match := fun i hi => by
+        rw [← f.map_face, t.face_match i hi]
+        exact (horn.faces i hi).2 }
+  exact ⟨{ simplex := ⟨(t.simplex, s.simplex), hs.symm⟩
+           face_match := fun i hi => Subtype.ext
+             (Prod.ext (t.face_match i hi) (s.face_match i hi)) }, rfl⟩
+
+/-- Left fibrations are stable under pullback. -/
+def left_fibration_pullback (p : LeftFibrationData S T) (f : SSetMap U T) :
+    LeftFibrationData (pullbackSSet p.map f) U where
+  map := pullbackFst p.map f
+  lift := fun n k hk horn t =>
+    pullback_lift p.map f n k horn (p.lift n k hk _) t
+
+/-- Right fibrations are stable under pullback. -/
+def right_fibration_pullback (p : RightFibrationData S T) (f : SSetMap U T) :
+    RightFibrationData (pullbackSSet p.map f) U where
+  map := pullbackFst p.map f
+  lift := fun n k hk horn t =>
+    pullback_lift p.map f n k horn (p.lift n k hk _) t
+
+end Pullback
 
 /-- Every left horn is either the 0-horn or an inner horn. -/
 theorem left_horn_cases (n : Nat) (k : Fin (n + 2)) (h : LeftHorn n k) :
     k.val = 0 ∨ InnerHorn n k :=
   h
 
+/-! ## The interval as a quasi-category -/
+
+/-- The nerve of `0 < 1`, as a quasi-category. -/
+noncomputable def intervalQuasiCategory : QuasiCategory.{0} where
+  sset := intervalSSet
+  identities := intervalSSet_identities
+  innerKan := intervalInnerKan
+
+/-- The vertex 0.  A chain is given by its number of zeros. -/
+def intervalZero : intervalSSet.obj 0 := ⟨1, by decide⟩
+
+/-- The vertex 1. -/
+def intervalOne : intervalSSet.obj 0 := ⟨0, by decide⟩
+
+/-- The morphism from 0 to 1. -/
+def intervalEdge : intervalSSet.obj 1 := ⟨1, by decide⟩
+
+/-- Its source is 0. -/
+noncomputable def intervalEdge_source :
+    Path (intervalQuasiCategory.source intervalEdge) intervalZero :=
+  Path.stepChain (Subtype.ext (show dropVertex 1 1 = 1 by decide))
+
+/-- Its target is 1. -/
+noncomputable def intervalEdge_target :
+    Path (intervalQuasiCategory.target intervalEdge) intervalOne :=
+  Path.stepChain (Subtype.ext (show dropVertex 0 1 = 0 by decide))
+
+/-- It isn't composable with itself. -/
+theorem intervalEdge_not_composable :
+    ¬ intervalQuasiCategory.Composable intervalEdge intervalEdge := by
+  intro h
+  have h1 : dropVertex 0 1 = dropVertex 1 1 := _root_.congrArg Subtype.val h.target_eq
+  exact absurd h1 (by decide)
+
+/-- There is at most one morphism between two vertices. -/
+theorem interval_hom_eq {a b : intervalQuasiCategory.obj}
+    (f g : intervalQuasiCategory.Hom a b) : f = g := by
+  obtain ⟨⟨x, hx⟩, hx1, hx0⟩ := f
+  obtain ⟨⟨y, hy⟩, hy1, hy0⟩ := g
+  have h1 : dropVertex 1 x = dropVertex 1 y :=
+    _root_.congrArg Subtype.val (hx1.trans hy1.symm)
+  have h0 : dropVertex 0 x = dropVertex 0 y :=
+    _root_.congrArg Subtype.val (hx0.trans hy0.symm)
+  have h : x = y := by
+    unfold dropVertex at h0 h1
+    revert h0 h1
+    repeat' split
+    all_goals intros
+    all_goals omega
+  subst h
+  rfl
+
+/-- There is no morphism from 1 to 0. -/
+theorem interval_no_hom_back :
+    ¬ Nonempty (intervalQuasiCategory.Hom intervalOne intervalZero) := by
+  rintro ⟨⟨⟨x, hx⟩, h1, h0⟩⟩
+  have e1 : dropVertex 1 x = 0 := _root_.congrArg Subtype.val h1
+  have e0 : dropVertex 0 x = 1 := _root_.congrArg Subtype.val h0
+  unfold dropVertex at e0 e1
+  revert e0 e1
+  repeat' split
+  all_goals intros
+  all_goals omega
+
+/-- Its homotopy category satisfies the category laws. -/
+noncomputable def intervalHomotopyCategory : HomotopyCategoryData intervalQuasiCategory :=
+  homotopyCategoryWithLaws intervalQuasiCategory
+    (fun _ => Path.stepChain (interval_hom_eq _ _))
+    (fun _ => Path.stepChain (interval_hom_eq _ _))
+    (fun _ _ _ => Path.stepChain (interval_hom_eq _ _))
+
+/-- No map from the interval to a point is a left fibration: the horn that would give
+an inverse of the edge has no filler. -/
+theorem interval_not_leftFibration :
+    ¬ Nonempty (LeftFibrationData intervalSSet (discreteSSet Unit)) := by
+  rintro ⟨p⟩
+  obtain ⟨F, _⟩ := p.lift 1 ⟨0, by decide⟩ (Or.inl rfl) intervalOuterHorn
+    { simplex := ()
+      face_match := fun _ _ => rfl }
+  exact intervalOuterHorn_no_filler ⟨F⟩
+
 /-! ## Summary
 
 We defined quasi-categories as inner Kan complexes, implemented composition
 from inner horn fillers, recorded mapping spaces as Kan complexes, introduced a
-minimal homotopy category data structure, stated that nerves of categories are
-quasi-categories, and packaged left/right fibration data.
+minimal homotopy category data structure, and packaged left/right fibration
+data.
 -/
 
 end Homotopy
-
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def homotopyQuasiCategoryAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def homotopyQuasiCategoryComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def homotopyQuasiCategoryInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def homotopyQuasiCategoryTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (homotopyQuasiCategoryAssoc a b c) (homotopyQuasiCategoryInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def homotopyQuasiCategoryCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (homotopyQuasiCategoryTwoStep a b c) (Path.symm (homotopyQuasiCategoryTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (homotopyQuasiCategoryTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def homotopyQuasiCategoryAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end Path
 end ComputationalPaths
