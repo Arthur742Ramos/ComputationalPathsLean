@@ -23,7 +23,6 @@ Spectra can be modeled combinatorially via:
 
 | Definition/Theorem          | Description                                    |
 |----------------------------|------------------------------------------------|
-| `SpectrumStep`             | Rewrite steps for spectrum operations          |
 | `SymmetricSequence`        | Symmetric sequence with Σ-action               |
 | `DayConvolutionData`       | Day convolution product structure              |
 | `LevelData`                | Level maps and structure maps                  |
@@ -31,8 +30,12 @@ Spectra can be modeled combinatorially via:
 | `StableEquivalenceData`    | Stable equivalence with Path certificates      |
 | `SmashProductData`         | Smash product monoidal structure               |
 | `HomotopyGroupData`        | Stable homotopy groups π_n^s                   |
-| `smash_assoc_rweq`         | Smash associativity via RwEq                   |
-| `omega_spectrum_compose`   | Composition of Ω-spectrum maps                 |
+| `stable_equiv_of_omega`    | A stable equivalence of Ω-spectra is levelwise |
+| `natSpectrum_not_omega`    | The spectrum `succ : ℕ → ℕ` is not an Ω-spectrum |
+| `natToInt_stable`          | Its map to the Ω-spectrum `+1 : ℤ → ℤ` is a stable equivalence, but not levelwise |
+
+The levels are sets, so the only stable homotopy group with content is `π₀`.  It is the
+colimit `StablePoints` of the levels along the structure maps.
 
 ## References
 
@@ -54,30 +57,20 @@ namespace CombinatorialSpectra
 
 universe u
 
-/-! ## Spectrum Rewrite Steps -/
-
-/-- Rewrite steps for spectrum operations. -/
-inductive SpectrumStep (α : Type u) : α → α → Type u where
-  | structure_map : ∀ (a b : α), SpectrumStep α a b
-  | suspension : ∀ (a b : α), SpectrumStep α a b
-  | loop : ∀ (a b : α), SpectrumStep α a b
-  | smash : ∀ (a b c : α), SpectrumStep α a b → SpectrumStep α a c
-  | day_conv : ∀ (a b : α), SpectrumStep α a b
-  | stable_eq : ∀ (a b c : α), SpectrumStep α a b → SpectrumStep α b c → SpectrumStep α a c
-
-/-- A spectrum path is a Path built from SpectrumStep. -/
-noncomputable def SpectrumPath (α : Type u) (a b : α) : Type u :=
-  Path a b
-
 /-! ## Symmetric Sequences -/
 
 /-- Permutation group action data. -/
 structure PermAction (α : Type u) where
   carrier : Type u
   act : carrier → α → α
-  /-- Action is a group homomorphism (associativity). -/
-  act_assoc : ∀ (g h : carrier) (x : α),
-    Path (act g (act h x)) (act g (act h x))
+  /-- Multiplication of permutations. -/
+  mul : carrier → carrier → carrier
+  /-- The identity permutation. -/
+  one : carrier
+  /-- The identity acts trivially. -/
+  act_one : ∀ x : α, Path (act one x) x
+  /-- A product acts as the composite. -/
+  act_mul : ∀ (g h : carrier) (x : α), Path (act (mul g h) x) (act g (act h x))
 
 /-- A symmetric sequence: a graded type with symmetric group action. -/
 structure SymmetricSequence (S : Type u) where
@@ -112,15 +105,19 @@ structure DayConvolutionData (S : Type u) (F G : SymmetricSequence S) where
   /-- Universality: any compatible family factors through the convolution. -/
   factor : (n : Nat) → (T : Type u) → (f : DaySummand S F G n → T) →
     (result.level n → T)
+  /-- The factorization restricts to the given family. -/
+  factor_inject : ∀ (n : Nat) (T : Type u) (f : DaySummand S F G n → T)
+    (s : DaySummand S F G n), Path (factor n T f (inject n s)) (f s)
 
 /-- Day convolution unit: the sphere spectrum at level 0. -/
 structure DayUnit (S : Type u) where
   unit_seq : SymmetricSequence S
   /-- The unit has a single point at level 0. -/
   unit_point : unit_seq.level 0
-  /-- Higher levels are trivial: all elements are equal. -/
-  higher_trivial : ∀ (n : Nat) (x y : unit_seq.level n),
-    Path x y
+  /-- Level 0 has only that point. -/
+  unit_unique : ∀ x : unit_seq.level 0, Path x unit_point
+  /-- Higher levels are empty. -/
+  higher_empty : ∀ n : Nat, unit_seq.level (n + 1) → False
 
 /-! ## Level Structure and Structure Maps -/
 
@@ -211,13 +208,39 @@ structure LevelwiseEquivalence (S : Type u) (src tgt : LevelData S) extends
   right_inv : ∀ (n : Nat) (y : tgt.space n),
     Path (level_map n (level_inv n y)) y
 
-/-- Stable equivalence: induces isomorphisms on all stable homotopy groups. -/
+/-- One application of a structure map. -/
+def StableStep (S : Type u) (ld : LevelData S) (a b : Σ n, ld.space n) : Prop :=
+  b = ⟨a.1 + 1, ld.structure_map a.1 a.2⟩
+
+/-- The colimit of the levels along the structure maps. -/
+def StablePoints (S : Type u) (ld : LevelData S) : Type u := Quot (StableStep S ld)
+
+/-- The stable class of a point of level `n`. -/
+def StablePoints.mk {S : Type u} {ld : LevelData S} (n : Nat) (x : ld.space n) :
+    StablePoints S ld :=
+  Quot.mk _ ⟨n, x⟩
+
+/-- A structure map doesn't change the stable class. -/
+theorem StablePoints.mk_structure_map {S : Type u} {ld : LevelData S} (n : Nat)
+    (x : ld.space n) :
+    StablePoints.mk (n + 1) (ld.structure_map n x) = StablePoints.mk n x :=
+  (Quot.sound (r := StableStep S ld) (a := ⟨n, x⟩) rfl).symm
+
+/-- The map on stable points induced by a map of spectra. -/
+def SpectrumMap.stableMap {S : Type u} {src tgt : LevelData S} (f : SpectrumMap S src tgt) :
+    StablePoints S src → StablePoints S tgt :=
+  Quot.lift (fun a => StablePoints.mk a.1 (f.level_map a.1 a.2)) (by
+    rintro ⟨n, x⟩ _ rfl
+    show _ = StablePoints.mk (n + 1) (f.level_map (n + 1) (src.structure_map n x))
+    rw [← (f.structure_compat n x).toEq, StablePoints.mk_structure_map])
+
+/-- Stable equivalence: a map of spectra that is bijective on stable points. -/
 structure StableEquivalenceData (S : Type u) (src tgt : LevelData S) extends
     SpectrumMap S src tgt where
-  /-- Path certificate that each π_n^s is isomorphic. -/
-  stable_iso : ∀ (n : Int) (_πs : HomotopyGroupData S src n)
-    (πt : HomotopyGroupData S tgt n),
-    Path πt.zero πt.zero
+  /-- The inverse on stable points. -/
+  stable_inv : StablePoints S tgt → StablePoints S src
+  stable_left_inv : ∀ x, Path (stable_inv (toSpectrumMap.stableMap x)) x
+  stable_right_inv : ∀ y, Path (toSpectrumMap.stableMap (stable_inv y)) y
 
 /-! ## Smash Product -/
 
@@ -243,16 +266,14 @@ structure SmashAssocRwEq (S : Type u) (E F G : LevelData S)
   round_right : ∀ (n : Nat) (y : EFG_right.result.space n),
     Path       (forward n (backward n y)) y
 
-/-- Smash associativity coherence as a concrete theorem. -/
+/-- Smash associativity: going there and back is the identity. -/
 noncomputable def smash_assoc_coherence (S : Type u)
     (E F G : LevelData S)
     (EF : SmashProductData S E F)
     (EFG_left : SmashProductData S EF.result G)
-    (rweq : SmashAssocRwEq S E F G EF EFG_left
-      (SmashProductData.mk (LevelData.mk (fun _ => PUnit) (fun _ _ => PUnit.unit) (fun _ => PUnit.unit))
-        (fun _ _ _ _ => PUnit.unit))
-      (SmashProductData.mk (LevelData.mk (fun _ => PUnit) (fun _ _ => PUnit.unit) (fun _ => PUnit.unit))
-        (fun _ _ _ _ => PUnit.unit)))
+    (FG : SmashProductData S F G)
+    (EFG_right : SmashProductData S E FG.result)
+    (rweq : SmashAssocRwEq S E F G EF EFG_left FG EFG_right)
     (n : Nat) (x : EFG_left.result.space n) :
     Path       (rweq.backward n (rweq.forward n x)) x :=
   rweq.round_left n x
@@ -274,14 +295,17 @@ noncomputable def SpectrumMap.comp (S : Type u) {a b c : LevelData S}
         (g.structure_compat n (f.level_map n x))
         (Path.congrArg (g.level_map (n + 1)) (f.structure_compat n x)) }
 
-/-- Ω-spectrum map composition preserves the Ω-property. -/
-noncomputable def omega_spectrum_compose (S : Type u) (E F : OmegaSpectrum S)
-    (f : SpectrumMap S E.levels F.levels)
-    (n : Nat) (x : E.levels.space n) :
-    Path
-      (F.levels.structure_map n (f.level_map n x))
-      (f.level_map (n + 1) (E.levels.structure_map n x)) :=
-  f.structure_compat n x
+/-- A map of Ω-spectra commutes with the inverses of the structure maps. -/
+noncomputable def omega_retract_natural (S : Type u) (E F : OmegaSpectrum S)
+    (f : SpectrumMap S E.levels F.levels) (n : Nat) (y : E.levels.space (n + 1)) :
+    Path (F.witness.retract n (f.level_map (n + 1) y))
+      (f.level_map n (E.witness.retract n y)) :=
+  Path.stepChain (by
+    have hE := (E.witness.retract_section n y).toEq
+    rw [(E.witness.adjoint_data.coherence n _).toEq] at hE
+    have h := (F.witness.section_retract n (f.level_map n (E.witness.retract n y))).toEq
+    rw [(F.witness.adjoint_data.coherence n _).toEq, (f.structure_compat n _).toEq, hE] at h
+    exact h)
 
 /-! ## Levelwise vs Stable Model Structure -/
 
@@ -289,28 +313,210 @@ noncomputable def omega_spectrum_compose (S : Type u) (E F : OmegaSpectrum S)
 structure LevelwiseFibration (S : Type u) (src tgt : LevelData S) extends
     SpectrumMap S src tgt where
   level_inv_lift : (n : Nat) → tgt.space n → src.space n
-  /-- Lifting property at each level, witnessed by Path. -/
+  /-- The lift is a preimage. -/
   lifting : ∀ (n : Nat) (y : tgt.space n),
-    Path (level_inv_lift n y) (level_inv_lift n y)
+    Path (level_map n (level_inv_lift n y)) y
 
 /-- A stable fibration: fibration in the stable model structure. -/
 structure StableFibration (S : Type u) (src tgt : LevelData S) extends
     SpectrumMap S src tgt where
-  /-- Ω-spectrum condition on fibers. -/
-  fiber_omega : ∀ (n : Nat) (_y : tgt.space n)
-    (x : src.space n),
-    Path
-      (src.structure_map n x)
-      (src.structure_map n x)
+  /-- Each level of the source is the pullback of the next level along the structure map
+  of the target. -/
+  desuspend : (n : Nat) → (y : tgt.space n) → (x : src.space (n + 1)) →
+    tgt.structure_map n y = level_map (n + 1) x → src.space n
+  desuspend_level : ∀ n y x h, Path (level_map n (desuspend n y x h)) y
+  desuspend_structure : ∀ n y x h, Path (src.structure_map n (desuspend n y x h)) x
+
+/-- In an Ω-spectrum, move a point of level `n` down to level zero. -/
+def OmegaSpectrumWitness.toZero {S : Type u} {ld : LevelData S}
+    (w : OmegaSpectrumWitness S ld) : (n : Nat) → ld.space n → ld.space 0
+  | 0, x => x
+  | n + 1, x => w.toZero n (w.retract n x)
+
+theorem OmegaSpectrumWitness.retract_structure_map {S : Type u} {ld : LevelData S}
+    (w : OmegaSpectrumWitness S ld) (n : Nat) (x : ld.space n) :
+    w.retract n (ld.structure_map n x) = x := by
+  rw [← (w.adjoint_data.coherence n x).toEq]
+  exact (w.section_retract n x).toEq
+
+theorem OmegaSpectrumWitness.structure_map_retract {S : Type u} {ld : LevelData S}
+    (w : OmegaSpectrumWitness S ld) (n : Nat) (y : ld.space (n + 1)) :
+    ld.structure_map n (w.retract n y) = y := by
+  rw [← (w.adjoint_data.coherence n _).toEq]
+  exact (w.retract_section n y).toEq
+
+theorem OmegaSpectrumWitness.toZero_injective {S : Type u} {ld : LevelData S}
+    (w : OmegaSpectrumWitness S ld) (n : Nat) {x y : ld.space n}
+    (h : w.toZero n x = w.toZero n y) : x = y := by
+  induction n with
+  | zero => exact h
+  | succ n ih => rw [← w.structure_map_retract n x, ih h, w.structure_map_retract]
+
+theorem OmegaSpectrumWitness.toZero_surjective {S : Type u} {ld : LevelData S}
+    (w : OmegaSpectrumWitness S ld) (n : Nat) (z : ld.space 0) :
+    ∃ x, w.toZero n x = z := by
+  induction n with
+  | zero => exact ⟨z, rfl⟩
+  | succ n ih =>
+    obtain ⟨x, hx⟩ := ih
+    exact ⟨ld.structure_map n x, by rw [toZero, w.retract_structure_map, hx]⟩
+
+/-- The stable points of an Ω-spectrum are the points of level zero. -/
+def OmegaSpectrumWitness.stableToZero {S : Type u} {ld : LevelData S}
+    (w : OmegaSpectrumWitness S ld) : StablePoints S ld → ld.space 0 :=
+  Quot.lift (fun a => w.toZero a.1 a.2) (by
+    rintro ⟨n, x⟩ _ rfl
+    show _ = w.toZero n (w.retract n (ld.structure_map n x))
+    rw [w.retract_structure_map])
+
+theorem OmegaSpectrumWitness.mk_toZero {S : Type u} {ld : LevelData S}
+    (w : OmegaSpectrumWitness S ld) (n : Nat) (x : ld.space n) :
+    StablePoints.mk 0 (w.toZero n x) = StablePoints.mk n x := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [toZero, ih, ← StablePoints.mk_structure_map, w.structure_map_retract]
+
+/-- Two points of one level of an Ω-spectrum are stably equal only if they are equal. -/
+theorem OmegaSpectrumWitness.mk_injective {S : Type u} {ld : LevelData S}
+    (w : OmegaSpectrumWitness S ld) (n : Nat) {x y : ld.space n}
+    (h : StablePoints.mk n x = StablePoints.mk n y) : x = y :=
+  w.toZero_injective n (_root_.congrArg w.stableToZero h)
+
+/-- Every stable class of an Ω-spectrum has a representative in each level. -/
+theorem OmegaSpectrumWitness.mk_surjective {S : Type u} {ld : LevelData S}
+    (w : OmegaSpectrumWitness S ld) (n : Nat) (z : StablePoints S ld) :
+    ∃ x, StablePoints.mk n x = z := by
+  induction z using Quot.ind with
+  | mk a =>
+    obtain ⟨m, y⟩ := a
+    obtain ⟨x, hx⟩ := w.toZero_surjective n (w.toZero m y)
+    exact ⟨x, by rw [← w.mk_toZero, hx]; exact w.mk_toZero m y⟩
 
 /-- Every stable equivalence between Ω-spectra is a levelwise equivalence. -/
-noncomputable def stable_equiv_of_omega (S : Type u) (E F : OmegaSpectrum S)
-    (f : StableEquivalenceData S E.levels F.levels)
-    (n : Nat) (x : E.levels.space n) :
-    Path
-      (F.levels.structure_map n (f.level_map n x))
-      (f.level_map (n + 1) (E.levels.structure_map n x)) :=
-  f.structure_compat n x
+theorem stable_equiv_of_omega (S : Type u) (E F : OmegaSpectrum S)
+    (f : StableEquivalenceData S E.levels F.levels) (n : Nat) :
+    (∀ x y, f.level_map n x = f.level_map n y → x = y) ∧
+      ∀ z, ∃ x, f.level_map n x = z := by
+  constructor
+  · intro x y h
+    apply E.witness.mk_injective n
+    rw [← (f.stable_left_inv (StablePoints.mk n x)).toEq,
+      ← (f.stable_left_inv (StablePoints.mk n y)).toEq]
+    show f.stable_inv (StablePoints.mk n (f.level_map n x)) =
+      f.stable_inv (StablePoints.mk n (f.level_map n y))
+    rw [h]
+  · intro z
+    obtain ⟨x, hx⟩ := E.witness.mk_surjective n (f.stable_inv (StablePoints.mk n z))
+    refine ⟨x, F.witness.mk_injective n ?_⟩
+    have h := (f.stable_right_inv (StablePoints.mk n z)).toEq
+    rw [← hx] at h
+    exact h
+
+/-! ## Two spectra of numbers -/
+
+/-- The integers in every level, with `x ↦ x + 1` as structure map. -/
+def intSpectrum : LevelData Unit where
+  space _ := Int
+  structure_map _ x := x + 1
+  basepoint _ := 0
+
+/-- `intSpectrum` is an Ω-spectrum. -/
+noncomputable def intSpectrum_omega : OmegaSpectrumWitness Unit intSpectrum where
+  adjoint_data :=
+    { adjoint := fun _ (x : Int) => x + 1
+      coherence := fun _ _ => Path.refl _ }
+  retract := fun _ (x : Int) => x - 1
+  section_retract := fun _ (x : Int) => Path.stepChain (Int.add_sub_cancel x 1)
+  retract_section := fun _ (x : Int) => Path.stepChain (Int.sub_add_cancel x 1)
+
+/-- The natural numbers in every level, with `x ↦ x + 1` as structure map. -/
+def natSpectrum : LevelData Unit where
+  space _ := Nat
+  structure_map _ x := x + 1
+  basepoint _ := 0
+
+/-- `natSpectrum` is not an Ω-spectrum, because zero is not a successor. -/
+theorem natSpectrum_not_omega (w : OmegaSpectrumWitness Unit natSpectrum) : False := by
+  have h := w.structure_map_retract 0 (0 : Nat)
+  exact Nat.succ_ne_zero _ h
+
+/-- The inclusion of `natSpectrum` in `intSpectrum`. -/
+noncomputable def natToInt : SpectrumMap Unit natSpectrum intSpectrum where
+  level_map _ x := Int.ofNat x
+  structure_compat _ _ := Path.refl _
+
+/-- The integer `x - n` of a point `x` of level `n`. -/
+def natStableToInt : StablePoints Unit natSpectrum → Int :=
+  Quot.lift (fun a => Int.ofNat a.2 - a.1) (by
+    have key : ∀ n x : Nat, (x : Int) - n = ((x + 1 : Nat) : Int) - ((n + 1 : Nat) : Int) := by
+      omega
+    rintro ⟨n, x⟩ _ rfl
+    exact key n x)
+
+/-- The stable point of `natSpectrum` with a given integer. -/
+def intToNatStable : Int → StablePoints Unit natSpectrum
+  | .ofNat x => StablePoints.mk 0 x
+  | .negSucc n => StablePoints.mk (n + 1) (0 : Nat)
+
+theorem intToNatStable_sub (n x : Nat) :
+    intToNatStable (Int.ofNat x - n) = StablePoints.mk (ld := natSpectrum) n x := by
+  induction n generalizing x with
+  | zero => rfl
+  | succ n ih =>
+    cases x with
+    | zero =>
+      show intToNatStable (0 - ((n + 1 : Nat) : Int)) = _
+      rw [show (0 - ((n + 1 : Nat) : Int)) = Int.negSucc n by omega]
+      rfl
+    | succ x =>
+      rw [show Int.ofNat (x + 1) - ((n + 1 : Nat) : Int) = Int.ofNat x - n by
+        simp only [Int.ofNat_eq_natCast]; omega, ih]
+      exact (StablePoints.mk_structure_map (ld := natSpectrum) n x).symm
+
+/-- The stable points of `natSpectrum` are the integers. -/
+theorem natStable_left_inv (z : StablePoints Unit natSpectrum) :
+    intToNatStable (natStableToInt z) = z := by
+  induction z using Quot.ind with
+  | mk a => exact intToNatStable_sub a.1 a.2
+
+theorem intStable_eq (z : Int) :
+    natToInt.stableMap (intToNatStable z) = StablePoints.mk (ld := intSpectrum) 0 z := by
+  cases z with
+  | ofNat x => rfl
+  | negSucc n =>
+    show StablePoints.mk (ld := intSpectrum) (n + 1) (0 : Int) = _
+    rw [← intSpectrum_omega.mk_toZero (n + 1) (0 : Int)]
+    have h : ∀ (n : Nat) (x : Int), intSpectrum_omega.toZero n x = (x - n : Int) := by
+      intro n
+      induction n with
+      | zero => exact fun x => (Int.sub_zero x).symm
+      | succ n ih =>
+        intro x
+        show intSpectrum_omega.toZero n (x - 1 : Int) = _
+        rw [ih]
+        show (x - 1 - n : Int) = x - ((n + 1 : Nat) : Int)
+        omega
+    rw [h, show ((0 : Int) - ((n + 1 : Nat) : Int)) = Int.negSucc n by omega]
+
+/-- The inclusion of `natSpectrum` in `intSpectrum` is a stable equivalence. -/
+noncomputable def natToInt_stable : StableEquivalenceData Unit natSpectrum intSpectrum where
+  toSpectrumMap := natToInt
+  stable_inv := fun z => intToNatStable (intSpectrum_omega.stableToZero z)
+  stable_left_inv := fun z => Path.stepChain (by
+    obtain ⟨x, rfl⟩ : ∃ x, z = intToNatStable x := ⟨_, (natStable_left_inv z).symm⟩
+    rw [intStable_eq]
+    rfl)
+  stable_right_inv := fun z => Path.stepChain (by
+    obtain ⟨x, rfl⟩ := intSpectrum_omega.mk_surjective 0 z
+    exact intStable_eq x)
+
+/-- The inclusion is not surjective in any level.  So `stable_equiv_of_omega` needs an
+Ω-spectrum as source. -/
+theorem natToInt_not_levelwise (n : Nat) : ¬ ∀ z, ∃ x, natToInt.level_map n x = z := by
+  intro h
+  obtain ⟨x, hx⟩ := h (-1 : Int)
+  exact absurd (show Int.ofNat x = -1 from hx) (by rintro ⟨⟩)
 
 end CombinatorialSpectra
 end Homotopy

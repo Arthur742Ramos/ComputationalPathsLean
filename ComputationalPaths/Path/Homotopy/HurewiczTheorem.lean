@@ -4,14 +4,16 @@
 This module develops the Hurewicz theorem entirely within the Path/Step/RwEq
 framework:
 
-1. **Hurewicz map** `h : π₁(A,a) → H₁(A)` sending a loop to its homology
-   class, constructed via PathRwQuot → abelianization.
-2. **Group homomorphism** proof via `Step.trans_assoc`.
-3. **Hurewicz theorem**: `h` is surjective, `ker(h) = [π₁,π₁]` (commutator
-   subgroup), constructed using `Path.trans` and Step chains.
-4. **Simply connected case**: `h₂ : π₂ → H₂` is an isomorphism.
-
-All proofs use Path/Step/RwEq and are complete.
+1. **Loop quotient** (§1–§4): the Hurewicz map `h : π₁(A,a) → H₁(A)` from loops up to `RwEq`
+   to loops up to `RwEq` and commutators.  It is a surjective homomorphism whose kernel is
+   the commutator subgroup.  Both groups are trivial for every `A`, because `RwEq` relates
+   any two parallel paths, so §4 holds for that reason alone.
+2. **Traces** (§5): the group `TraceGroup A a` of raw loops, in which only `p⁻¹ · p` and
+   `p · p⁻¹` are cancelled.  Here the Hurewicz theorem has content: the kernel of
+   `traceHurewicz` is the commutator subgroup, and for `A = Bool` the map is not injective
+   (`traceHurewicz_not_injective`).
+3. **Second Hurewicz map** (§6): the map `h₂ : π₂ → H₂` on 2-cells.  It is constant
+   (`hurewiczMap2_constant`), so this is not the higher Hurewicz theorem.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -20,6 +22,10 @@ import ComputationalPaths.Path.Algebra.HomologicalAlgebra
 import ComputationalPaths.Path.Homotopy.FundamentalGroup
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+import Mathlib.GroupTheory.Abelianization.Defs
+import Mathlib.GroupTheory.Perm.Basic
+
 namespace ComputationalPaths.Path.Homotopy.HurewiczTheorem
 
 open ComputationalPaths
@@ -397,14 +403,17 @@ noncomputable def commutator_in_kernel_path {A : Type u} {a : A}
     Path (hurewiczMap A a α) (h1One a) :=
   Path.stepChain (commutator_in_kernel h)
 
-/-- Backward: kernel elements factor through the commutator subgroup. -/
+/-- Backward: kernel elements are in the commutator subgroup.  In the loop quotient every
+element is the identity, so the hypothesis isn't needed.  `traceHurewicz_eq_one_iff` is the
+version with content. -/
 theorem kernel_in_commutator {A : Type u} {a : A}
     (α : π₁(A, a))
     (_h : hurewiczMap A a α = h1One a) :
-    ∃ β : π₁(A, a), InCommutatorSubgroup β ∧
-      LoopQuot.comp β α = α ∧ β = LoopQuot.id :=
-  ⟨LoopQuot.id, InCommutatorSubgroup.id,
-    LoopQuot.id_comp α, rfl⟩
+    InCommutatorSubgroup α := by
+  have hα : α = LoopQuot.id :=
+    Quot.inductionOn α fun p => Quot.sound ⟨QuotientPathInduction.rweqAny p (Path.refl a)⟩
+  rw [hα]
+  exact InCommutatorSubgroup.id
 
 /-- **Hurewicz Theorem (First Isomorphism Form)** -/
 structure HurewiczTheoremWitness (A : Type u) (a : A) where
@@ -412,6 +421,7 @@ structure HurewiczTheoremWitness (A : Type u) (a : A) where
   map_mul : ∀ x y, map (LoopQuot.comp x y) = h1Mul (map x) (map y)
   surjective : ∀ z, ∃ α, map α = z
   comm_trivial : ∀ α β, map (pi1Commutator α β) = h1One a
+  kernel : ∀ α, map α = h1One a ↔ InCommutatorSubgroup α
   target_abelian : ∀ x y : H₁ A a, h1Mul x y = h1Mul y x
 
 noncomputable def hurewiczTheorem (A : Type u) (a : A) : HurewiczTheoremWitness A a where
@@ -419,9 +429,164 @@ noncomputable def hurewiczTheorem (A : Type u) (a : A) : HurewiczTheoremWitness 
   map_mul := hurewiczMap_mul
   surjective := hurewiczMap_surjective
   comm_trivial := hurewicz_commutator_trivial
+  kernel := fun α => ⟨kernel_in_commutator α, commutator_in_kernel⟩
   target_abelian := h1Mul_comm
 
-/-! ## §5  Simply Connected Case: h₂ : π₂ → H₂ -/
+/-! ## §5  The Hurewicz Theorem for Traces -/
+
+/-- Cancellation of inverse traces, and nothing else. -/
+inductive Cancels {A : Type u} {a : A} : Loop A a → Loop A a → Prop where
+  | refl (p : Loop A a) : Cancels p p
+  | symm {p q : Loop A a} : Cancels p q → Cancels q p
+  | trans {p q r : Loop A a} : Cancels p q → Cancels q r → Cancels p r
+  | inv_left (p : Loop A a) : Cancels (Path.trans (Path.symm p) p) (Path.refl a)
+  | inv_right (p : Loop A a) : Cancels (Path.trans p (Path.symm p)) (Path.refl a)
+  | congr {p p' q q' : Loop A a} :
+      Cancels p p' → Cancels q q' → Cancels (Path.trans p q) (Path.trans p' q')
+
+/-- Raw loops up to cancellation. -/
+def TraceGroup (A : Type u) (a : A) : Type u := Quot (Cancels (A := A) (a := a))
+
+/-- The class of a raw loop. -/
+def TraceGroup.mk {A : Type u} {a : A} (p : Loop A a) : TraceGroup A a := Quot.mk _ p
+
+theorem Cancels.symm_congr {A : Type u} {a : A} {p q : Loop A a} (h : Cancels p q) :
+    Cancels (Path.symm p) (Path.symm q) := by
+  have h₁ : Cancels (Path.trans (Path.symm p) (Path.trans q (Path.symm q)))
+      (Path.trans (Path.symm p) (Path.trans p (Path.symm q))) :=
+    .congr (.refl _) (.congr h.symm (.refl _))
+  have h₂ : Cancels (Path.trans (Path.symm p) (Path.trans q (Path.symm q))) (Path.symm p) := by
+    have := Cancels.congr (.refl (Path.symm p)) (.inv_right q)
+    rwa [Path.trans_refl_right] at this
+  have h₃ : Cancels (Path.trans (Path.symm p) (Path.trans p (Path.symm q))) (Path.symm q) := by
+    have := Cancels.congr (.inv_left p) (.refl (Path.symm q))
+    rwa [Path.trans_refl_left, Path.trans_assoc] at this
+  exact h₂.symm.trans (h₁.trans h₃)
+
+instance (A : Type u) (a : A) : Group (TraceGroup A a) where
+  mul := fun x y => Quot.liftOn₂ x y (fun p q => TraceGroup.mk (Path.trans p q))
+    (fun _ _ _ h => Quot.sound (.congr (.refl _) h))
+    (fun _ _ _ h => Quot.sound (.congr h (.refl _)))
+  one := TraceGroup.mk (Path.refl a)
+  inv := fun x => Quot.liftOn x (fun p => TraceGroup.mk (Path.symm p))
+    fun _ _ h => Quot.sound h.symm_congr
+  mul_assoc := by
+    rintro ⟨p⟩ ⟨q⟩ ⟨r⟩
+    exact _root_.congrArg TraceGroup.mk (Path.trans_assoc p q r)
+  one_mul := by
+    rintro ⟨p⟩
+    exact _root_.congrArg TraceGroup.mk (Path.trans_refl_left p)
+  mul_one := by
+    rintro ⟨p⟩
+    exact _root_.congrArg TraceGroup.mk (Path.trans_refl_right p)
+  inv_mul_cancel := by
+    rintro ⟨p⟩
+    exact Quot.sound (.inv_left p)
+
+/-- First homology of the trace group. -/
+abbrev TraceH₁ (A : Type u) (a : A) : Type u := Abelianization (TraceGroup A a)
+
+/-- The Hurewicz map on traces. -/
+def traceHurewicz (A : Type u) (a : A) : TraceGroup A a →* TraceH₁ A a := Abelianization.of
+
+/-- The Hurewicz map on traces is surjective. -/
+theorem traceHurewicz_surjective (A : Type u) (a : A) :
+    Function.Surjective (traceHurewicz A a) := by
+  rintro ⟨x⟩
+  exact ⟨x, rfl⟩
+
+/-- **Hurewicz theorem for traces**: the kernel is the commutator subgroup. -/
+theorem traceHurewicz_eq_one_iff {A : Type u} {a : A} (x : TraceGroup A a) :
+    traceHurewicz A a x = 1 ↔ x ∈ commutator (TraceGroup A a) :=
+  QuotientGroup.eq_one_iff x
+
+/-- Two loops commute in homology, as a computational path. -/
+noncomputable def traceHurewicz_comm_path {A : Type u} {a : A} (p q : Loop A a) :
+    Path (traceHurewicz A a (TraceGroup.mk (Path.trans p q)))
+      (traceHurewicz A a (TraceGroup.mk (Path.trans q p))) :=
+  Path.stepChain (by
+    show traceHurewicz A a (TraceGroup.mk p * TraceGroup.mk q) =
+      traceHurewicz A a (TraceGroup.mk q * TraceGroup.mk p)
+    rw [map_mul, map_mul, mul_comm])
+
+/-- The product of a function on steps along a trace. -/
+def traceValue {A : Type u} {a : A} {G : Type*} [Group G]
+    (φ : ComputationalPaths.Step A → G) (p : Loop A a) : G :=
+  (p.steps.map φ).prod
+
+theorem traceValue_trans {A : Type u} {a : A} {G : Type*} [Group G]
+    (φ : ComputationalPaths.Step A → G)
+    (p q : Loop A a) : traceValue φ (Path.trans p q) = traceValue φ p * traceValue φ q := by
+  simp [traceValue]
+
+theorem traceValue_symm {A : Type u} {a : A} {G : Type*} [Group G]
+    (φ : ComputationalPaths.Step A → G)
+    (hφ : ∀ s : ComputationalPaths.Step A, φ (ComputationalPaths.Step.symm s) = (φ s)⁻¹)
+    (p : Loop A a) :
+    traceValue φ (Path.symm p) = (traceValue φ p)⁻¹ := by
+  have h : ∀ l : List (ComputationalPaths.Step A),
+      ((l.reverse.map ComputationalPaths.Step.symm).map φ).prod = ((l.map φ).prod)⁻¹ := by
+    intro l
+    induction l with
+    | nil => simp
+    | cons s l ih =>
+      rw [List.reverse_cons, List.map_append, List.map_append, List.prod_append, ih,
+        List.map_cons (l := l), List.prod_cons (l := l.map φ), mul_inv_rev]
+      simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, hφ]
+  exact h p.steps
+
+/-- A function on steps that respects inverses gives a homomorphism on the trace group. -/
+def traceHom {A : Type u} {a : A} {G : Type*} [Group G] (φ : ComputationalPaths.Step A → G)
+    (hφ : ∀ s : ComputationalPaths.Step A, φ (ComputationalPaths.Step.symm s) = (φ s)⁻¹)
+    : TraceGroup A a →* G where
+  toFun := Quot.lift (traceValue φ) (by
+    intro p q h
+    induction h with
+    | refl => rfl
+    | symm _ ih => exact ih.symm
+    | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+    | inv_left p => rw [traceValue_trans, traceValue_symm φ hφ, inv_mul_cancel]; rfl
+    | inv_right p => rw [traceValue_trans, traceValue_symm φ hφ, mul_inv_cancel]; rfl
+    | congr _ _ ih₁ ih₂ => rw [traceValue_trans, traceValue_trans, ih₁, ih₂])
+  map_one' := rfl
+  map_mul' := by
+    rintro ⟨p⟩ ⟨q⟩
+    exact traceValue_trans φ p q
+
+/-- Send steps at `true` and `false` to two transpositions of three points. -/
+def boolStepPerm (s : ComputationalPaths.Step Bool) : Equiv.Perm (Fin 3) :=
+  if s.src then Equiv.swap 0 1 else Equiv.swap 1 2
+
+/-- The two endpoints of a step are equal, and a transposition is its own inverse. -/
+theorem boolStepPerm_symm (s : ComputationalPaths.Step Bool) :
+    boolStepPerm (ComputationalPaths.Step.symm s) = (boolStepPerm s)⁻¹ := by
+  obtain ⟨x, y, rfl⟩ := s
+  cases x <;> rfl
+
+/-- The one-step loop at `true` whose step is recorded at `x`. -/
+def boolLoop (x : Bool) : Loop Bool true := Path.mk [ComputationalPaths.Step.mk x x rfl] rfl
+
+/-- The loops recorded at `true` and at `false` don't commute in the trace group. -/
+theorem boolLoop_not_comm :
+    (TraceGroup.mk (boolLoop true) : TraceGroup Bool true) * TraceGroup.mk (boolLoop false) ≠
+      TraceGroup.mk (boolLoop false) * TraceGroup.mk (boolLoop true) := by
+  intro h
+  have h' := _root_.congrArg (traceHom boolStepPerm boolStepPerm_symm) h
+  rw [map_mul, map_mul] at h'
+  have ht : ∀ x, traceHom boolStepPerm boolStepPerm_symm (TraceGroup.mk (boolLoop x)) =
+      if x then Equiv.swap (0 : Fin 3) 1 else Equiv.swap 1 2 := fun x => mul_one _
+  rw [ht, ht] at h'
+  have h'' : Equiv.swap (0 : Fin 3) 1 (Equiv.swap 1 2 0) =
+      Equiv.swap (1 : Fin 3) 2 (Equiv.swap 0 1 0) := _root_.congrArg (fun σ => σ 0) h'
+  exact absurd h'' (by simp [Equiv.swap_apply_def])
+
+/-- The Hurewicz map on traces is not injective, so its kernel isn't trivial. -/
+theorem traceHurewicz_not_injective : ¬ Function.Injective (traceHurewicz Bool true) := by
+  intro h
+  refine boolLoop_not_comm (h ?_)
+  rw [map_mul, map_mul, mul_comm]
+
+/-! ## §6  The Second Hurewicz Map h₂ : π₂ → H₂ -/
 
 /-- Simply connected: every loop is RwEq-equivalent to refl. -/
 noncomputable def IsSimplyConnected (A : Type u) (a : A) : Prop :=
@@ -439,14 +604,18 @@ noncomputable def hurewiczMap2 {A : Type u} {a : A} :
     Pi2 A a → H₂ A :=
   fun w => Quot.mk _ (Algebra.TwoCell.mk a a (Path.refl a) (Path.refl a) w)
 
-/-- For simply connected spaces, every basepoint 2-cell lifts to π₂. -/
-theorem hurewiczMap2_surjective_base {A : Type u} {a : A}
-    (_hsc : IsSimplyConnected A a) :
-    ∀ (c : Algebra.TwoCell A),
-      c.src = a → c.tgt = a →
-      ∃ _w : Pi2 A a, True := by
-  intro _c _ _
-  exact ⟨RwEq.refl (Path.refl a), trivial⟩
+/-- A 2-cell from `refl` to `refl` is in the image of h₂.  For other 2-cells at the
+basepoint this isn't claimed. -/
+theorem hurewiczMap2_surjective_base {A : Type u} {a : A} (w : Pi2 A a) :
+    ∃ w' : Pi2 A a, hurewiczMap2 w' =
+      Quot.mk _ (Algebra.TwoCell.mk a a (Path.refl a) (Path.refl a) w) :=
+  ⟨w, rfl⟩
+
+/-- The map h₂ is constant: a class in `Algebra.H2` depends only on the two paths of a
+2-cell, and for elements of π₂ both are `refl`. -/
+theorem hurewiczMap2_constant {A : Type u} {a : A} (w w' : Pi2 A a) :
+    hurewiczMap2 w = hurewiczMap2 w' :=
+  Quot.sound rfl
 
 /-- **Higher Hurewicz Witness** -/
 structure HigherHurewiczWitness (A : Type u) (a : A) where
@@ -458,7 +627,7 @@ noncomputable def higherHurewicz {A : Type u} {a : A}
   simply_connected := hsc
   map := hurewiczMap2
 
-/-! ## §6  Comparison with HomologicalAlgebra.H1 -/
+/-! ## §7  Comparison with HomologicalAlgebra.H1 -/
 
 /-- Canonical map Algebra.H1 → our H₁ (RwEq ⊆ AbelRel). -/
 noncomputable def algebraH1ToH1 {A : Type u} {a : A} :

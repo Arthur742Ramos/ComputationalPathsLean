@@ -11,7 +11,12 @@ already established in `Loops.lean`.
 - Conjugation as an automorphism of the loop group
 - Commutator identities
 - Power and inverse laws
-- Compatibility of powers with conjugation
+- `conjRaw_conjRaw`: on raw loops, conjugating twice is conjugating by the composite
+- `conjRaw_trans_iff`: on raw loops, conjugation by `x` distributes over composition only
+  when the trace of `x` is empty
+
+`LoopQuot A a` has one element for every type, because `RwEq` relates all parallel paths
+(`loopQuot_eq`).  So the laws on it can't fail.  The laws for raw loops can.
 
 ## References
 
@@ -22,6 +27,7 @@ already established in `Loops.lean`.
 import ComputationalPaths.Path.Homotopy.Loops
 import ComputationalPaths.Path.Homotopy.FundamentalGroup
 import ComputationalPaths.Path.Algebra.GroupStructures
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
@@ -164,8 +170,63 @@ variable {A : Type u} {a : A}
       LoopQuot.comp (zpow (A := A) (a := a) x m) (zpow (A := A) (a := a) x n) := by
   simpa [zpow] using (Algebra.StrictGroup.zpow_add (loopGroupStructure A a) x m n)
 
-/-! ## Conjugation and Powers -/
+/-! ## Raw loops -/
 
+/-- All elements of the loop quotient are equal. -/
+theorem loopQuot_eq (x y : LoopQuot A a) : x = y := by
+  refine Quot.inductionOn x fun p => Quot.inductionOn y fun q => ?_
+  exact Quot.sound ⟨QuotientPathInduction.rweqAny p q⟩
+
+/-- Conjugation of raw loops: `x · y · x⁻¹`. -/
+noncomputable def conjRaw (x y : LoopSpace A a) : LoopSpace A a :=
+  Path.trans (Path.trans x y) (Path.symm x)
+
+/-- Conjugation by the empty loop does nothing. -/
+theorem conjRaw_refl (y : LoopSpace A a) : conjRaw (Path.refl a) y = y := by
+  simp [conjRaw]
+
+/-- Conjugating by `y` and then by `x` is conjugating by `x · y`, as an equality of
+traces. -/
+theorem conjRaw_conjRaw (x y z : LoopSpace A a) :
+    conjRaw x (conjRaw y z) = conjRaw (Path.trans x y) z := by
+  simp [conjRaw]
+
+/-- The computational path between the two iterated conjugates. -/
+noncomputable def conjRaw_conjRaw_path (x y z : LoopSpace A a) :
+    Path (conjRaw x (conjRaw y z)) (conjRaw (Path.trans x y) z) :=
+  Path.stepChain (conjRaw_conjRaw x y z)
+
+/-- The length of the trace of a conjugate. -/
+theorem conjRaw_length (x y : LoopSpace A a) :
+    (conjRaw x y).steps.length = 2 * x.steps.length + y.steps.length := by
+  simp only [conjRaw, Path.trans, Path.symm, List.length_append, List.length_map,
+    List.length_reverse]
+  omega
+
+/-- On raw loops, conjugation by `x` distributes over composition exactly when the trace
+of `x` is empty.  The law needs `x⁻¹ · x` to cancel, which happens only in the
+quotient. -/
+theorem conjRaw_trans_iff (x : LoopSpace A a) :
+    (∀ y z, conjRaw x (Path.trans y z) = Path.trans (conjRaw x y) (conjRaw x z)) ↔
+      x.steps = [] := by
+  constructor
+  · intro h
+    have h' := _root_.congrArg (fun p : LoopSpace A a => p.steps.length)
+      (h (Path.refl a) (Path.refl a))
+    have ht : ∀ p q : LoopSpace A a,
+        (Path.trans p q).steps.length = p.steps.length + q.steps.length :=
+      fun p q => List.length_append
+    simp only [conjRaw_length, ht] at h'
+    have hr : (Path.refl a).steps.length = 0 := rfl
+    rw [hr] at h'
+    exact List.eq_nil_of_length_eq_zero (by omega)
+  · intro h y z
+    have hx : x = Path.refl a := by
+      cases x
+      cases h
+      rfl
+    subst hx
+    simp only [conjRaw_refl]
 
 end LoopGroupAlgebra
 end Homotopy

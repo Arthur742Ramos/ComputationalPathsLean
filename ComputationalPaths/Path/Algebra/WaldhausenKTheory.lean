@@ -99,11 +99,11 @@ noncomputable def aTheorySplitting (X : Type u) :
 
 /-! ## Additivity -/
 
-/-- Waldhausen additivity: a structural witness of the splitting. -/
+/-- Waldhausen additivity: every pair of classes comes from exactly one class. -/
 theorem waldhausen_additivity {C D : WaldhausenCategory}
-    (W : WaldhausenAdditivity C D) :
-    ∃ f : C.obj → D.obj, f = W.functor :=
-  Homotopy.AlgebraicKTheoryHomotopy.waldhausen_additivity_holds C D W
+    (W : WaldhausenAdditivity C D) (n : Nat) (x : W.kF' n × W.kF'' n) :
+    ∃ y, W.split n y = x ∧ ∀ z, W.split n z = x → z = y :=
+  Homotopy.AlgebraicKTheoryHomotopy.waldhausen_additivity_holds C D W n x
 
 /-! ## Dennis trace -/
 

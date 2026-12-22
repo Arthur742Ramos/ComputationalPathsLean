@@ -4,7 +4,12 @@
 Formalization of Bousfield localization including localization functors,
 local objects, local equivalences, nullification, and cellularization.
 
-All proofs are complete — no placeholders, no axiom.
+Local objects and local equivalences are defined by the usual lifting conditions: an
+object `W` is local if every map of the class gives a bijection `Hom(Y, W) → Hom(X, W)`,
+and a map is a local equivalence if it gives such a bijection for every local `W`.  The
+example is the ordered set of integers, localized at the maps `2k → 2k + 1`: the local
+objects are the odd integers (`int_local_iff`), and `oddLocalization` rounds up to the
+next odd integer.
 
 ## Key Results
 
@@ -25,6 +30,8 @@ All proofs are complete — no placeholders, no axiom.
 - Hirschhorn, "Model Categories and Their Localizations"
 -/
 
+import Mathlib.Logic.Function.Basic
+import Mathlib.Tactic.ByContra
 import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
 import ComputationalPaths.Path.Homotopy.LocalizationHomotopy
 import ComputationalPaths.Path.Rewrite.RwEq
@@ -77,20 +84,15 @@ structure MorphismClass (C : Category.{u}) where
   mem : ∀ {X Y : C.Obj}, C.Hom X Y → Prop
 
 /-- An object W is S-local if every S-map f : X → Y induces a bijection
-    Hom(Y, W) → Hom(X, W). Here we record this as data. -/
-structure LocalObject (C : Category.{u}) (S : MorphismClass C) (W : C.Obj) where
-  /-- Every S-map induces a precomposition function. -/
-  precomp : ∀ {X Y : C.Obj} (f : C.Hom X Y) (_ : S.mem f),
-    C.Hom Y W → C.Hom X W
-  /-- The precomposition agrees with actual composition. -/
-  precomp_eq : ∀ {X Y : C.Obj} (f : C.Hom X Y) (hf : S.mem f) (g : C.Hom Y W),
-    precomp f hf g = C.comp f g
+    Hom(Y, W) → Hom(X, W). -/
+structure LocalObject (C : Category.{u}) (S : MorphismClass C) (W : C.Obj) : Prop where
+  bijective : ∀ {X Y : C.Obj} (f : C.Hom X Y), S.mem f →
+    Function.Bijective fun g : C.Hom Y W => C.comp f g
 
 /-- Every object is local with respect to the empty class. -/
-noncomputable def localEmpty (C : Category.{u}) (W : C.Obj) :
+theorem localEmpty (C : Category.{u}) (W : C.Obj) :
     LocalObject C ⟨fun _ => False⟩ W where
-  precomp := fun _ hf => absurd hf id
-  precomp_eq := fun _ hf => absurd hf id
+  bijective := fun _ hf => absurd hf id
 
 /-! ## Local equivalences -/
 
@@ -101,17 +103,48 @@ structure LocalEquivalence (C : Category.{u}) (S : MorphismClass C) where
   map : C.Hom source target
   /-- For every S-local object W, precomposition with map is a bijection. -/
   local_bijection : ∀ (W : C.Obj) (_ : LocalObject C S W),
-    True
+    Function.Bijective fun g : C.Hom target W => C.comp map g
+
+/-- Precomposition with an isomorphism is a bijection. -/
+theorem iso_bijective (C : Category.{u}) {X Y : C.Obj} (f : C.Hom X Y) (g : C.Hom Y X)
+    (hfg : C.comp f g = C.id X) (hgf : C.comp g f = C.id Y) (W : C.Obj) :
+    Function.Bijective fun h : C.Hom Y W => C.comp f h := by
+  constructor
+  · intro h₁ h₂ h
+    have h' := _root_.congrArg (C.comp g) h
+    simpa only [← C.assoc, hgf, C.id_comp] using h'
+  · intro h
+    exact ⟨C.comp g h, by simp only [← C.assoc, hfg, C.id_comp]⟩
 
 /-- Every isomorphism is a local equivalence. -/
 noncomputable def isoLocalEquiv (C : Category.{u}) (S : MorphismClass C)
     {X Y : C.Obj} (f : C.Hom X Y) (g : C.Hom Y X)
-    (_hfg : C.comp f g = C.id X) (_hgf : C.comp g f = C.id Y) :
+    (hfg : C.comp f g = C.id X) (hgf : C.comp g f = C.id Y) :
     LocalEquivalence C S where
   source := X
   target := Y
   map := f
-  local_bijection := fun _ _ => trivial
+  local_bijection := fun W _ => iso_bijective C f g hfg hgf W
+
+/-- Every map of the class is a local equivalence. -/
+noncomputable def memLocalEquiv (C : Category.{u}) (S : MorphismClass C)
+    {X Y : C.Obj} (f : C.Hom X Y) (hf : S.mem f) : LocalEquivalence C S where
+  source := X
+  target := Y
+  map := f
+  local_bijection := fun _ hW => hW.bijective f hf
+
+/-- A local equivalence between local objects is an isomorphism. -/
+theorem LocalEquivalence.iso_of_local {C : Category.{u}} {S : MorphismClass C}
+    (e : LocalEquivalence C S) (hs : LocalObject C S e.source)
+    (ht : LocalObject C S e.target) :
+    ∃ g : C.Hom e.target e.source,
+      C.comp e.map g = C.id e.source ∧ C.comp g e.map = C.id e.target := by
+  obtain ⟨g, hg⟩ := (e.local_bijection _ hs).2 (C.id e.source)
+  refine ⟨g, hg, (e.local_bijection _ ht).1 ?_⟩
+  have hg' : C.comp e.map g = C.id e.source := hg
+  show C.comp e.map (C.comp g e.map) = C.comp e.map (C.id e.target)
+  rw [← C.assoc, hg', C.id_comp, C.comp_id]
 
 /-! ## Localization functors -/
 
@@ -123,10 +156,37 @@ structure LocalizationFunctor (C : Category.{u}) (S : MorphismClass C) where
   unit : NatTrans (Functor.identity C) L
   /-- Idempotency: L(LX) ≃ LX. -/
   idempotent : ∀ (X : C.Obj), L.mapObj (L.mapObj X) = L.mapObj X
-  /-- L inverts S-maps. -/
-  inverts : ∀ {X Y : C.Obj} (f : C.Hom X Y) (_ : S.mem f),
-    ∃ (g : C.Hom (L.mapObj Y) (L.mapObj X)),
-      C.comp (L.mapHom f) g = C.id (L.mapObj X)
+  /-- The values of L are local. -/
+  isLocal : ∀ X : C.Obj, LocalObject C S (L.mapObj X)
+  /-- The unit is a local equivalence. -/
+  unit_bijective : ∀ (X W : C.Obj), LocalObject C S W →
+    Function.Bijective fun g : C.Hom (L.mapObj X) W => C.comp (unit.component X) g
+
+/-- L inverts S-maps. -/
+theorem LocalizationFunctor.inverts {C : Category.{u}} {S : MorphismClass C}
+    (F : LocalizationFunctor C S) {X Y : C.Obj} (f : C.Hom X Y) (hf : S.mem f) :
+    ∃ g : C.Hom (F.L.mapObj Y) (F.L.mapObj X),
+      C.comp (F.L.mapHom f) g = C.id (F.L.mapObj X) := by
+  obtain ⟨h, hh⟩ := ((F.isLocal X).bijective f hf).2 (F.unit.component X)
+  obtain ⟨g, hg⟩ := (F.unit_bijective Y _ (F.isLocal X)).2 h
+  refine ⟨g, (F.unit_bijective X _ (F.isLocal X)).1 ?_⟩
+  have hh' : C.comp f h = F.unit.component X := hh
+  have hg' : C.comp (F.unit.component Y) g = h := hg
+  have hn : C.comp f (F.unit.component Y) =
+      C.comp (F.unit.component X) (F.L.mapHom f) := F.unit.naturality f
+  show C.comp (F.unit.component X) (C.comp (F.L.mapHom f) g) =
+    C.comp (F.unit.component X) (C.id _)
+  have h₁ := (C.assoc (F.unit.component X) (F.L.mapHom f) g).symm
+  have h₂ := _root_.congrArg (fun k => C.comp k g) hn.symm
+  have h₃ := C.assoc f (F.unit.component Y) g
+  have h₄ := _root_.congrArg (C.comp f) hg'
+  exact h₁.trans (h₂.trans (h₃.trans (h₄.trans (hh'.trans (C.comp_id _).symm))))
+
+/-- A map to a local object extends along the unit, as a computational path. -/
+noncomputable def LocalizationFunctor.extend_path {C : Category.{u}} {S : MorphismClass C}
+    (F : LocalizationFunctor C S) (X W : C.Obj) (hW : LocalObject C S W) (f : C.Hom X W) :
+    Path (C.comp (F.unit.component X) ((F.unit_bijective X W hW).2 f).choose) f :=
+  Path.stepChain ((F.unit_bijective X W hW).2 f).choose_spec
 
 /-- The identity localization with respect to the empty class. -/
 noncomputable def trivialLocalization (C : Category.{u}) :
@@ -142,7 +202,101 @@ noncomputable def trivialLocalization (C : Category.{u}) :
       rw [C.comp_id, C.id_comp]
   }
   idempotent := fun _ => rfl
-  inverts := fun _ hf => absurd hf id
+  isLocal := fun X => localEmpty C X
+  unit_bijective := fun X W _ =>
+    iso_bijective C (C.id X) (C.id X) (C.id_comp _) (C.id_comp _) W
+
+/-! ## Example: rounding up to an odd integer -/
+
+/-- The ordered set of integers as a category. -/
+abbrev intCategory : Category.{0} where
+  Obj := Int
+  Hom x y := PLift (x ≤ y)
+  id x := ⟨Int.le_refl x⟩
+  comp f g := ⟨Int.le_trans f.down g.down⟩
+  id_comp _ := rfl
+  comp_id _ := rfl
+  assoc _ _ _ := rfl
+
+/-- The maps `2k → 2k + 1`. -/
+def evenSteps : MorphismClass intCategory where
+  mem := fun {x y} _ => (x : Int) % 2 = 0 ∧ (y : Int) = x + 1
+
+/-- Two maps of `intCategory` with the same endpoints are equal. -/
+theorem intCategory_hom_eq {x y : Int} (f g : intCategory.Hom x y) : f = g := by
+  cases f
+  cases g
+  rfl
+
+/-- The local objects are the odd integers. -/
+theorem int_local_iff (w : Int) :
+    LocalObject intCategory evenSteps w ↔ w % 2 = 1 := by
+  constructor
+  · intro h
+    by_contra hw
+    have h1 : w ≤ w + 1 := by omega
+    have h2 : w % 2 = 0 := by omega
+    have hb := h.bijective (X := w) (Y := (w + 1 : Int)) ⟨h1⟩ ⟨h2, rfl⟩
+    obtain ⟨⟨g⟩, -⟩ := hb.2 ⟨Int.le_refl w⟩
+    have g' : w + 1 ≤ w := g
+    omega
+  · intro hw
+    have key : ∀ x y : Int, x % 2 = 0 → y = x + 1 → x ≤ w → y ≤ w := by omega
+    exact ⟨fun {x y} f hf => ⟨fun a b _ => intCategory_hom_eq a b, fun g =>
+      ⟨⟨key x y hf.1 hf.2 g.down⟩, rfl⟩⟩⟩
+
+/-- Zero is not local. -/
+theorem int_zero_not_local : ¬ LocalObject intCategory evenSteps (0 : Int) := by
+  rw [int_local_iff]
+  decide
+
+/-- The next odd integer. -/
+def nextOdd (x : Int) : Int := 2 * (x / 2) + 1
+
+theorem nextOdd_mono {x y : Int} (h : x ≤ y) : nextOdd x ≤ nextOdd y := by
+  unfold nextOdd
+  omega
+
+theorem nextOdd_odd (x : Int) : nextOdd x % 2 = 1 := by
+  unfold nextOdd
+  omega
+
+theorem nextOdd_eq {x : Int} (h : x % 2 = 1) : nextOdd x = x := by
+  unfold nextOdd
+  omega
+
+theorem le_nextOdd (x : Int) : x ≤ nextOdd x := by
+  unfold nextOdd
+  omega
+
+/-- Rounding up twice is rounding up once, as a computational path. -/
+noncomputable def nextOdd_path (x : Int) : Path (nextOdd (nextOdd x)) (nextOdd x) :=
+  Path.stepChain (nextOdd_eq (nextOdd_odd x))
+
+/-- Rounding up to the next odd integer is the localization functor. -/
+def oddLocalization : LocalizationFunctor intCategory evenSteps where
+  L :=
+    { mapObj := nextOdd
+      mapHom := fun f => ⟨nextOdd_mono f.down⟩
+      map_id := fun _ => rfl
+      map_comp := fun _ _ => rfl }
+  unit :=
+    { component := fun x => ⟨le_nextOdd x⟩
+      naturality := fun _ => rfl }
+  idempotent := fun x => nextOdd_eq (nextOdd_odd x)
+  isLocal := fun x => (int_local_iff _).mpr (nextOdd_odd x)
+  unit_bijective := fun x w hw => by
+    refine ⟨fun a b _ => intCategory_hom_eq a b, fun g => ⟨⟨?_⟩, rfl⟩⟩
+    have h := nextOdd_mono g.down
+    rwa [nextOdd_eq ((int_local_iff w).mp hw)] at h
+
+/-- The identity functor is not a localization functor for these maps. -/
+theorem int_identity_not_localization (F : LocalizationFunctor intCategory evenSteps) :
+    F.L.mapObj ≠ fun x => x := by
+  intro h
+  have h0 := F.isLocal (0 : Int)
+  rw [h] at h0
+  exact int_zero_not_local h0
 
 /-! ## Bousfield localization -/
 
@@ -165,25 +319,28 @@ structure BousfieldLocalization (C : Category.{u}) (E : HomologyTheory.{u}) wher
 
 /-- A-nullification: localization with respect to the map A → point. -/
 structure Nullification (C : Category.{u}) (A : C.Obj) where
-  /-- The class of A-equivalences. -/
-  aEquiv : MorphismClass C
+  /-- The point. -/
+  point : C.Obj
+  /-- The map A → point. -/
+  toPoint : C.Hom A point
   /-- The nullification functor P_A. -/
   pA : Functor C C
   /-- Unit map X → P_A(X). -/
   unit : ∀ (X : C.Obj), C.Hom X (pA.mapObj X)
-  /-- P_A(X) is A-null: Hom(A, P_A(X)) is contractible. -/
-  isNull : ∀ (_ : C.Obj), True
+  /-- P_A(X) is A-null: every map A → P_A(X) comes from exactly one point of P_A(X). -/
+  isNull : ∀ X : C.Obj,
+    Function.Bijective fun g : C.Hom point (pA.mapObj X) => C.comp toPoint g
   /-- Idempotency. -/
   idempotent : ∀ (X : C.Obj), pA.mapObj (pA.mapObj X) = pA.mapObj X
 
-/-- Trivial nullification: if A is already the terminal object, nullification
-    does nothing. -/
+/-- Trivial nullification: nullification with respect to the point does nothing. -/
 noncomputable def trivialNullification (C : Category.{u}) (pt : C.Obj) :
     Nullification C pt where
-  aEquiv := ⟨fun _ => True⟩
+  point := pt
+  toPoint := C.id pt
   pA := Functor.identity C
   unit := fun X => C.id X
-  isNull := fun _ => trivial
+  isNull := fun X => iso_bijective C (C.id pt) (C.id pt) (C.id_comp _) (C.id_comp _) X
   idempotent := fun _ => rfl
 
 /-! ## Cellularization -/
@@ -194,8 +351,9 @@ structure Cellularization (C : Category.{u}) (A : C.Obj) where
   cwA : Functor C C
   /-- Counit map CW_A(X) → X. -/
   counit : ∀ (X : C.Obj), C.Hom (cwA.mapObj X) X
-  /-- CW_A(X) is A-cellular. -/
-  isCellular : ∀ (_ : C.Obj), True
+  /-- The counit is an A-equivalence: maps A → X lift uniquely to CW_A(X). -/
+  counit_bijective : ∀ X : C.Obj,
+    Function.Bijective fun g : C.Hom A (cwA.mapObj X) => C.comp g (counit X)
   /-- Idempotency. -/
   idempotent : ∀ (X : C.Obj), cwA.mapObj (cwA.mapObj X) = cwA.mapObj X
 
@@ -204,20 +362,24 @@ noncomputable def trivialCellularization (C : Category.{u}) (A : C.Obj) :
     Cellularization C A where
   cwA := Functor.identity C
   counit := fun X => C.id X
-  isCellular := fun _ => trivial
+  counit_bijective := fun X => by
+    refine ⟨fun g h e => ?_, fun g => ⟨g, C.comp_id g⟩⟩
+    have e' : C.comp g (C.id X) = C.comp h (C.id X) := e
+    exact (C.comp_id g).symm.trans (e'.trans (C.comp_id h))
   idempotent := fun _ => rfl
 
 /-! ## Localization / Cellularization exact triangle -/
 
-/-- The fiber sequence CW_A(X) → X → P_A(X) data. -/
+/-- The two maps CW_A(X) → X → P_A(X).  Exactness is not part of the data, because a
+`Category` has no zero maps. -/
 structure LocalizationTriangle (C : Category.{u}) (A X : C.Obj)
     (N : Nullification C A) (CW : Cellularization C A) where
   /-- The counit CW_A(X) → X. -/
   cellMap : C.Hom (CW.cwA.mapObj X) X
   /-- The unit X → P_A(X). -/
   nullMap : C.Hom X (N.pA.mapObj X)
-  /-- The composition is zero (factors through). -/
-  exact : C.comp cellMap nullMap =
+  /-- The composite is the composite of the counit and the unit. -/
+  composite : C.comp cellMap nullMap =
     C.comp (CW.counit X) (N.unit X)
 
 /-- Construct the localization triangle from the given data. -/
@@ -226,35 +388,36 @@ noncomputable def mkLocalizationTriangle (C : Category.{u}) (A X : C.Obj)
     LocalizationTriangle C A X N CW where
   cellMap := CW.counit X
   nullMap := N.unit X
-  exact := rfl
+  composite := rfl
 
 /-! ## Acyclization -/
 
 /-- Acyclization with respect to a homology theory: X_E denotes the
     E-acyclic part of X. -/
 structure Acyclization (C : Category.{u}) (E : HomologyTheory.{u}) where
+  /-- The class of E-equivalences. -/
+  eEquiv : MorphismClass C
   acyclic : Functor C C
   /-- Map from acyclic part to original. -/
   inclusion : ∀ (X : C.Obj), C.Hom (acyclic.mapObj X) X
-  /-- The acyclic part is E-acyclic. -/
-  isAcyclic : ∀ (_ : C.Obj), True
+  /-- The acyclic part has at most one map to each E-local object. -/
+  isAcyclic : ∀ (X W : C.Obj), LocalObject C eEquiv W →
+    ∀ f g : C.Hom (acyclic.mapObj X) W, f = g
 
 
 /-! ## Theorems -/
 
-
-
 /-- Every isomorphism is a local equivalence for any class of maps. -/
 theorem iso_is_local_equiv_prop (C : Category.{u}) (S : MorphismClass C)
     {X Y : C.Obj} (f : C.Hom X Y) (g : C.Hom Y X)
-    (hfg : C.comp f g = C.id X) (hgf : C.comp g f = C.id Y) :
-    ∀ (W : C.Obj) (_ : LocalObject C S W),
-    (isoLocalEquiv C S f g hfg hgf).local_bijection W ‹_› = trivial := by
-  intros; rfl
+    (hfg : C.comp f g = C.id X) (hgf : C.comp g f = C.id Y)
+    (W : C.Obj) (_ : LocalObject C S W) :
+    Function.Bijective fun h : C.Hom Y W => C.comp f h :=
+  iso_bijective C f g hfg hgf W
 
-/-- Fracture theorem: an object can be recovered from its localizations
-    at complementary primes via a pullback square. -/
-theorem fracture_square (C : Category.{u})
+/-- Two localizations both fix an object that is local for both.  This is not the fracture
+square, which recovers any object from its localizations by a pullback. -/
+theorem localizations_fix_local (C : Category.{u})
     (E₁ E₂ : HomologyTheory.{u})
     (B₁ : BousfieldLocalization C E₁)
     (B₂ : BousfieldLocalization C E₂)
@@ -264,9 +427,9 @@ theorem fracture_square (C : Category.{u})
     B₁.locFunctor.L.mapObj X = X ∧ B₂.locFunctor.L.mapObj X = X :=
   ⟨B₁.preserves_local X hlocal₁, B₂.preserves_local X hlocal₂⟩
 
-/-- Chromatic convergence: a spectrum is the homotopy limit of its
-    chromatic localizations. -/
-theorem chromatic_convergence (C : Category.{u})
+/-- Every localization in a sequence fixes an object that is local for all of them.  This is
+not the chromatic convergence theorem, which is about a homotopy limit. -/
+theorem localizations_fix_local_all (C : Category.{u})
     (localizations : Nat → HomologyTheory.{u})
     (B : ∀ n, BousfieldLocalization C (localizations n))
     (X : C.Obj)
@@ -275,14 +438,10 @@ theorem chromatic_convergence (C : Category.{u})
   intro n
   exact (B n).preserves_local X (hlocal n)
 
-
-
-
-
 /-- Every object is local with respect to the empty class of maps. -/
-theorem every_object_local_empty (C : Category.{u}) (_W : C.Obj) :
-    ∀ {X Y : C.Obj} (_f : C.Hom X Y) (_hf : False), False := by
-  intro _ _ _ hf; exact hf
+theorem every_object_local_empty (C : Category.{u}) (W : C.Obj) :
+    LocalObject C ⟨fun _ => False⟩ W :=
+  localEmpty C W
 
 /-! ## Summary -/
 
@@ -291,51 +450,10 @@ theorem every_object_local_empty (C : Category.{u}) (_W : C.Obj) :
 -- 2. Localization functors with idempotency
 -- 3. Bousfield localization with respect to homology theories
 -- 4. Nullification (PA) and cellularization (CWA)
--- 5. The localization/cellularization exact triangle
+-- 5. The maps of the localization/cellularization triangle
 -- 6. Acyclization
 
 end LocalizationTheory
 end Homotopy
-
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def homotopyLocalizationTheoryAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def homotopyLocalizationTheoryComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def homotopyLocalizationTheoryInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def homotopyLocalizationTheoryTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (homotopyLocalizationTheoryAssoc a b c) (homotopyLocalizationTheoryInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def homotopyLocalizationTheoryCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (homotopyLocalizationTheoryTwoStep a b c) (Path.symm (homotopyLocalizationTheoryTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (homotopyLocalizationTheoryTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def homotopyLocalizationTheoryAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end Path
 end ComputationalPaths

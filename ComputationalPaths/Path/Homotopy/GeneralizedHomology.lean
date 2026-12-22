@@ -12,6 +12,12 @@ as definitional equalities, with `Path` witnesses derived from them.
 - `suspension_roundtrip_path`, `suspension_fwd_roundtrip_path`: `Path` witnesses
   for suspension equivalences.
 - `trivialTheory`: constant homology theory on `PUnit`.
+- `pointsTheory`: the points of a space in every degree.  It tells maps apart
+  (`pointsTheory_swap`).
+- `map_id_ne_zero`: in a theory with a nonzero class, the identity doesn't act as zero.
+
+The interface has functoriality and suspension only.  The homotopy, exactness and wedge
+axioms are not part of it, and the suspension is any chosen endofunction.
 
 ## References
 
@@ -88,18 +94,6 @@ noncomputable def suspension_fwd_roundtrip_path (X : PtdType.{u}) (n : Nat)
     Path ((E.suspensionIso X n).toFun ((E.suspensionIso X n).invFun y)) y :=
   Path.stepChain ((E.suspensionIso X n).right_inv y)
 
-
-
-
-
-
-
-
-
-
-
-
-
 end GeneralizedHomologyTheory
 
 /-! ## Trivial example -/
@@ -125,59 +119,58 @@ noncomputable def trivialTheory : GeneralizedHomologyTheory.{u, v} where
   susp := fun X => X
   suspensionIso := fun _ _ => SimpleEquiv.refl _
 
+/-! ## Points -/
 
+/-- The theory whose classes are the points of the space, with suspension taken to be the
+identity. -/
+noncomputable def pointsTheory : GeneralizedHomologyTheory.{u, u} where
+  H := fun X _ => X.carrier
+  zero := fun X _ => X.pt
+  map := fun f _ => f.toFun
+  map_zero := fun f _ => f.map_pt
+  map_id := fun _ _ => rfl
+  map_comp := fun _ _ _ => rfl
+  susp := fun X => X
+  suspensionIso := fun _ _ => SimpleEquiv.refl _
 
+/-- Three points, with `none` as base point. -/
+def threePoints : PtdType where
+  carrier := Option Bool
+  pt := none
+
+/-- Swap the two other points. -/
+def swapPoints : PtdMap threePoints threePoints where
+  toFun := Option.map (!·)
+  map_pt := rfl
+
+/-- Swapping twice acts as the identity on `pointsTheory`, but swapping once doesn't. -/
+theorem pointsTheory_swap (n : Nat) :
+    pointsTheory.map (PtdMap.comp swapPoints swapPoints) n = _root_.id ∧
+      pointsTheory.map swapPoints n ≠ _root_.id := by
+  constructor
+  · funext x
+    rcases x with _ | _ | _ <;> rfl
+  · intro h
+    have h' : some false = some true := congrFun h (some true)
+    exact absurd h' (by decide)
+
+/-- If a theory has a nonzero class, then the identity map doesn't send every class to
+zero.  So the constant zero maps don't satisfy the identity law. -/
+theorem map_id_ne_zero (E : GeneralizedHomologyTheory.{u, v}) (X : PtdType.{u}) (n : Nat)
+    (x : E.H X n) (hx : x ≠ E.zero X n) :
+    E.map (PtdMap.id X) n ≠ fun _ => E.zero X n := by
+  rw [E.map_id]
+  exact fun h => hx (congrFun h x)
 
 /-! ## Summary
 
 We introduce a minimal generalized homology theory interface on pointed types,
 record functoriality and suspension equivalences, and provide `Path` witnesses
-for the key round-trip laws. A trivial constant theory is included as a concrete
-example.
+for the key round-trip laws. The constant theory and the theory of points are
+included as examples.
 -/
 
 end GeneralizedHomology
 end Homotopy
-
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def homotopyGeneralizedHomologyAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def homotopyGeneralizedHomologyComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def homotopyGeneralizedHomologyInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def homotopyGeneralizedHomologyTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (homotopyGeneralizedHomologyAssoc a b c) (homotopyGeneralizedHomologyInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def homotopyGeneralizedHomologyCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (homotopyGeneralizedHomologyTwoStep a b c) (Path.symm (homotopyGeneralizedHomologyTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (homotopyGeneralizedHomologyTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def homotopyGeneralizedHomologyAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end Path
 end ComputationalPaths
