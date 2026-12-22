@@ -17,6 +17,16 @@ transformations:
 - **Chiral algebra**: holomorphic part of a 2D CFT
 - **Fusion rules**: Nᵢⱼᵏ controlling OPE of primary fields
 
+## Main results
+
+- `virasoro_cocycle`: the central term `m³ - m` satisfies the Jacobi identity
+- `fifth_power_not_cocycle`: the term `m⁵` does not
+- `wittAlgebra`: the vector fields on the circle, with central charge 0
+- `VirasoroModule.level_one`, `VirasoroModule.level_two`: norms in a highest weight module
+- `kac_ising`: the level 2 determinant vanishes at the weights of the Ising model
+- `isingFusion`, `isingVerlinde`: its fusion rules, and Verlinde's formula for them
+- `RingVertexAlgebra`: a commutative ring is a vertex algebra
+
 ## References
 
 - Di Francesco-Mathieu-Sénéchal, "Conformal Field Theory"
@@ -25,441 +35,451 @@ transformations:
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Algebra.Group.Hom.End
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.NumberTheory.Zsqrtd.Basic
+import Mathlib.RingTheory.Binomial
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Topology
 namespace ConformalFieldTheory
 
-open Algebra HomologicalAlgebra
-
 universe u v
 
-/-! ## Genuine computational-path primitives for CFT bookkeeping
+/-! ## The central term -/
 
-The numeric data recorded by the CFT structures below — conformal weights and
-fusion levels (`Nat`), central charges and conformal spins (`Int`) — carries an
-arithmetic that we turn into *genuine* computational paths.  Each primitive is a
-real rewrite trace (associativity / commutativity of a weight or charge sum),
-never a `True` placeholder or a reflexive `X = X` stub.  They are reused to build
-multi-step `Path.trans` chains and non-decorative `RwEq` coherences over concrete
-numeric handles. -/
+/-- The Jacobi identity for a central term `f(m)` in the bracket of `L_m` and `L_{-m}`,
+with `m + n + k = 0`. -/
+def IsVirasoroCocycle (f : Int → Int) : Prop :=
+  ∀ m n k : Int, m + n + k = 0 →
+    (m - n) * f (m + n) + (n - k) * f (n + k) + (k - m) * f (k + m) = 0
 
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` conformal-weight
-    slices, a genuine single-step computational path witnessed by `Nat.add_assoc`. -/
-noncomputable def weightAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
+/-- The central term `m³ - m` satisfies it. -/
+theorem virasoro_cocycle : IsVirasoroCocycle (fun m => m ^ 3 - m) := by
+  intro m n k h
+  have hk : k = -m - n := by omega
+  subst hk
+  ring
 
-/-- Commutativity rewrite `a + b ⤳ b + a` on conformal weights, a genuine step. -/
-noncomputable def weightComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    weight argument — a genuine step over the opaque summands. -/
-noncomputable def weightInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** conformal-weight path: first reassociate
-    `(a + b) + c ⤳ a + (b + c)`, then commute the inner pair `⤳ a + (c + b)`.
-    The trace has length two — this is not a reflexive path. -/
-noncomputable def weightTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (weightAssoc a b c) (weightInner a b c)
-
-/-- The two-step weight path composed with its inverse cancels to the reflexive
-    path — a genuine `RwEq` coherence on a length-two trace. -/
-noncomputable def weightTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (weightTwoStep a b c) (Path.symm (weightTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (weightTwoStep a b c)
-
-/-- A genuine **three-step** weight path: the two-step reassembly followed by an
-    outer commutation `a + (c + b) ⤳ (c + b) + a`. -/
-noncomputable def weightRebalance (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (weightTwoStep a b c) (weightComm a (c + b))
-
-/-- Associativity coherence relating the two bracketings of a three-fold
-    weight composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def weightTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` central-charge values. -/
-noncomputable def chargeComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int` charges. -/
-noncomputable def chargeAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def chargeInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` path on central-charge values: reassociate, then
-    commute the inner pair. -/
-noncomputable def chargeTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (chargeAssoc x y z) (chargeInner x y z)
-
-/-- The two-step `Int` charge path cancels with its inverse — a non-decorative
-    `RwEq`. -/
-noncomputable def chargeTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (chargeTwoStep x y z) (Path.symm (chargeTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (chargeTwoStep x y z)
+/-- The central term `m⁵` doesn't. -/
+theorem fifth_power_not_cocycle : ¬ IsVirasoroCocycle (fun m => m ^ 5) := by
+  intro h
+  exact absurd (h 1 2 (-3) (by decide)) (by decide)
 
 /-! ## Virasoro Algebra -/
 
-/-- The Virasoro algebra: central extension of the Witt algebra.
-    Generators Lₙ (n ∈ ℤ) and central charge c satisfy
-    [Lₘ, Lₙ] = (m - n) Lₘ₊ₙ + (c/12)(m³ - m) δₘ₊ₙ,₀. -/
+/-- The Virasoro algebra.  The central element is `c/12`, so that all coefficients are
+integers. -/
 structure VirasoroAlgebra where
-  /-- Carrier type for generators. -/
+  /-- The Lie algebra. -/
   carrier : Type u
-  /-- Generator Lₙ indexed by integers. -/
-  gen : Int → carrier
-  /-- Central element. -/
-  central : carrier
-  /-- Central charge value. -/
-  centralCharge : Int
-  /-- Lie bracket. -/
+  /-- Its addition. -/
+  addGroup : AddCommGroup carrier
+  /-- The bracket. -/
   bracket : carrier → carrier → carrier
-  /-- Virasoro commutation relation (structural). -/
+  /-- The generators `L_n`. -/
+  gen : Int → carrier
+  /-- The central element. -/
+  central : carrier
+  /-- The Virasoro relation. -/
   virasoro_rel : ∀ m n : Int,
-    Path (bracket (gen m) (gen n)) (gen (m + n))
-  /-- Antisymmetry of the bracket. -/
-  antisymm : ∀ x y : carrier, Path (bracket x y) (bracket y x) → Path x x
+    Path (bracket (gen m) (gen n))
+      ((m - n) • gen (m + n) + (if m + n = 0 then m ^ 3 - m else 0) • central)
+  /-- The central element commutes with the generators. -/
+  central_rel : ∀ n : Int, Path (bracket (gen n) central) 0
 
-/-- A highest-weight module for the Virasoro algebra. -/
-structure VirasoroModule (V : VirasoroAlgebra.{u}) where
-  /-- Module carrier. -/
+instance (V : VirasoroAlgebra.{u}) : AddCommGroup V.carrier := V.addGroup
+
+/-- The generators `L_{-1}, L_0, L_1` have no central term. -/
+theorem VirasoroAlgebra.sl_two (V : VirasoroAlgebra.{u}) :
+    V.bracket (V.gen 1) (V.gen (-1)) = (2 : Int) • V.gen 0 := by
+  rw [(V.virasoro_rel 1 (-1)).toEq]
+  norm_num
+
+/-- The bracket of `L_2` and `L_{-2}` contains the central element. -/
+theorem VirasoroAlgebra.central_term (V : VirasoroAlgebra.{u}) :
+    V.bracket (V.gen 2) (V.gen (-2)) = (4 : Int) • V.gen 0 + (6 : Int) • V.central := by
+  rw [(V.virasoro_rel 2 (-2)).toEq]
+  norm_num
+
+/-- The vector field `L_n` on the circle, acting on Fourier coefficients. -/
+def wittOperator (n : Int) : AddMonoid.End (Int → Int) where
+  toFun := fun f k => (n - k) * f (k - n)
+  map_zero' := by
+    funext k
+    show (n - k) * 0 = 0
+    ring
+  map_add' := fun f g => by
+    funext k
+    show (n - k) * (f (k - n) + g (k - n)) = (n - k) * f (k - n) + (n - k) * g (k - n)
+    ring
+
+/-- The Virasoro relation for the vector fields, with central element 0. -/
+theorem witt_relation (m n : Int) :
+    wittOperator m * wittOperator n - wittOperator n * wittOperator m =
+      (m - n) • wittOperator (m + n) +
+        (if m + n = 0 then m ^ 3 - m else 0) • (0 : AddMonoid.End (Int → Int)) := by
+  have h0 : ∀ z : Int, z • (0 : AddMonoid.End (Int → Int)) = 0 := fun z => zsmul_zero z
+  rw [h0, add_zero]
+  ext f k
+  show (m - k) * ((n - (k - m)) * f (k - m - n)) - (n - k) * ((m - (k - n)) * f (k - n - m)) =
+    (m - n) • ((m + n - k) * f (k - (m + n)))
+  rw [show k - m - n = k - (m + n) by ring, show k - n - m = k - (m + n) by ring,
+    smul_eq_mul]
+  ring
+
+/-- The Witt algebra: vector fields on the circle, with central charge 0. -/
+noncomputable def wittAlgebra : VirasoroAlgebra.{0} where
+  carrier := AddMonoid.End (Int → Int)
+  addGroup := inferInstance
+  bracket := fun a b => a * b - b * a
+  gen := wittOperator
+  central := 0
+  virasoro_rel := fun m n => Path.stepChain (witt_relation m n)
+  central_rel := fun n => Path.stepChain (by simp)
+
+/-- The generators of the Witt algebra don't commute. -/
+theorem witt_not_commutative :
+    wittAlgebra.bracket (wittAlgebra.gen 1) (wittAlgebra.gen 0) ≠ 0 := by
+  intro h
+  have h1 : wittOperator 1 * wittOperator 0 - wittOperator 0 * wittOperator 1 = 0 := h
+  have h2 := congrFun (DFunLike.congr_fun h1 (fun _ => (1 : Int))) (0 : Int)
+  exact absurd h2 (by decide)
+
+/-- A highest weight module of the Virasoro algebra, over the rational numbers.  The
+number `c` is the central charge. -/
+structure VirasoroModule where
+  /-- The vectors. -/
   carrier : Type u
-  /-- Action of generators on module. -/
-  act : V.carrier → carrier → carrier
-  /-- Highest weight vector. -/
+  /-- Addition. -/
+  addGroup : AddCommGroup carrier
+  /-- Scalars. -/
+  module : Module ℚ carrier
+  /-- The action of `L_n`. -/
+  act : Int → carrier →ₗ[ℚ] carrier
+  /-- The central charge. -/
+  charge : ℚ
+  /-- The Virasoro relation. -/
+  relation : ∀ (m n : Int) (x : carrier),
+    Path (act m (act n x) - act n (act m x))
+      (((m - n : Int) : ℚ) • act (m + n) x +
+        (if m + n = 0 then ((m ^ 3 - m : Int) : ℚ) * charge / 12 else 0) • x)
+  /-- The highest weight vector. -/
   hwVector : carrier
-  /-- Conformal weight (eigenvalue of L₀). -/
-  confWeight : Int
-  /-- The null (zero) vector of the module. -/
-  nullVector : carrier
-  /-- L₀ acts by confWeight on the hw vector. -/
-  l0_eigen : Path (act (V.gen 0) hwVector) hwVector
-  /-- Lₙ kills the hw vector for every positive mode `n` (here `n = k + 1`):
-      a genuine value-level path `Lₙ · hw ⤳ 0` between distinct carrier
-      expressions, replacing the former `True` placeholder. -/
-  annihilation : ∀ k : Nat, Path (act (V.gen (Int.ofNat k + 1)) hwVector) nullVector
+  /-- The conformal weight. -/
+  confWeight : ℚ
+  /-- It is the eigenvalue of `L_0`. -/
+  l0_eigen : Path (act 0 hwVector) (confWeight • hwVector)
+  /-- The operators `L_n` with `n > 0` kill the highest weight vector. -/
+  annihilation : ∀ n : Int, 0 < n → Path (act n hwVector) 0
+
+instance (V : VirasoroModule.{u}) : AddCommGroup V.carrier := V.addGroup
+
+instance (V : VirasoroModule.{u}) : Module ℚ V.carrier := V.module
+
+/-- At level 1: `L_1 L_{-1} v = 2 h v`. -/
+theorem VirasoroModule.level_one (V : VirasoroModule.{u}) :
+    V.act 1 (V.act (-1) V.hwVector) = (2 * V.confWeight) • V.hwVector := by
+  have h := (V.relation 1 (-1) V.hwVector).toEq
+  rw [(V.annihilation 1 (by decide)).toEq, map_zero, sub_zero] at h
+  rw [h]
+  norm_num
+  rw [V.l0_eigen.toEq, smul_smul]
+
+/-- At level 2: `L_2 L_{-2} v = (4 h + c / 2) v`. -/
+theorem VirasoroModule.level_two (V : VirasoroModule.{u}) :
+    V.act 2 (V.act (-2) V.hwVector) =
+      (4 * V.confWeight + V.charge / 2) • V.hwVector := by
+  have h := (V.relation 2 (-2) V.hwVector).toEq
+  rw [(V.annihilation 2 (by decide)).toEq, map_zero, sub_zero] at h
+  rw [h]
+  norm_num
+  rw [V.l0_eigen.toEq, smul_smul, ← add_smul]
+  congr 1
+  ring
+
+/-- The determinant of the inner products of `L_{-1}² v` and `L_{-2} v`. -/
+def kacLevelTwo (h c : ℚ) : ℚ :=
+  4 * h * (2 * h + 1) * (4 * h + c / 2) - (6 * h) ^ 2
+
+/-- At central charge 1/2 it vanishes at the weights 0, 1/2 and 1/16 of the Ising
+model. -/
+theorem kac_ising (h : ℚ) :
+    kacLevelTwo h (1 / 2) = 0 ↔ h = 0 ∨ h = 1 / 2 ∨ h = 1 / 16 := by
+  have hf : kacLevelTwo h (1 / 2) = 32 * (h * ((h - 1 / 2) * (h - 1 / 16))) := by
+    unfold kacLevelTwo
+    ring
+  rw [hf, mul_eq_zero, mul_eq_zero, mul_eq_zero, sub_eq_zero, sub_eq_zero]
+  norm_num
 
 /-! ## Vertex Algebras -/
 
-/-- A vertex algebra: a vector space with a state-field correspondence
-    Y(a, z) satisfying locality and the Borcherds identity. -/
+/-- A vertex algebra: states with products `a_(n) b` for all integers `n`. -/
 structure VertexAlgebra where
-  /-- State space. -/
+  /-- The states. -/
   states : Type u
-  /-- Vacuum vector. -/
+  /-- Addition. -/
+  addGroup : AddCommGroup states
+  /-- The vacuum. -/
   vacuum : states
-  /-- Translation operator T. -/
-  translation : states → states
-  /-- Mode expansion: Y(a,z) = Σ aₙ z^{-n-1}. -/
+  /-- The products. -/
   mode : states → Int → states → states
-  /-- Vacuum axiom: Y(|0⟩, z) = id. -/
-  vacuum_axiom : ∀ (a : states), Path (mode vacuum 0 a) a
-  /-- Translation covariance `[T, Y(a,z)] = ∂ Y(a,z)`: a genuine value-level path
-      relating `T` applied after the vacuum mode to the vacuum mode of `T a`
-      (replacing the former `True` placeholder). -/
-  translation_covariance : ∀ (a : states),
-    Path (translation (mode vacuum 0 a)) (mode vacuum 0 (translation a))
-  /-- Locality: the fields Y(a,z) and Y(b,w) commute when applied to the vacuum —
-      a genuine value-level path between the two mode orderings (replacing the
-      former `True` placeholder). -/
-  locality : ∀ (a b : states),
-    Path (mode a 0 (mode b 0 vacuum)) (mode b 0 (mode a 0 vacuum))
+  /-- The vacuum acts as the identity, in degree -1. -/
+  vacuum_axiom : ∀ n b, Path (mode vacuum n b) (if n = -1 then b else 0)
+  /-- A state is obtained from the vacuum. -/
+  creation : ∀ a, Path (mode a (-1) vacuum) a
+  /-- The products vanish from this degree on. -/
+  order : states → states → Nat
+  /-- They do. -/
+  truncation : ∀ a b (n : Nat), order a b ≤ n → Path (mode a n b) 0
+  /-- The commutator formula. -/
+  commutator : ∀ a b c (m n : Int),
+    Path (mode a m (mode b n c) - mode b n (mode a m c))
+      (∑ j ∈ Finset.range (order a b),
+        Ring.choose m j • mode (mode a j b) (m + n - j) c)
 
-/-- Operator Product Expansion coefficients. -/
-structure OPECoefficients (V : VertexAlgebra.{u}) where
-  /-- OPE coefficient C^c_{ab} at level n. -/
-  coeff : V.states → V.states → Int → V.states
-  /-- Associativity of OPE. -/
-  ope_assoc : ∀ (a b c : V.states) (m n : Int),
-    Path (coeff a (coeff b c n) m) (coeff (coeff a b m) c n)
+instance (V : VertexAlgebra.{u}) : AddCommGroup V.states := V.addGroup
 
-/-! ## Conformal Blocks -/
+/-- If all products of two states in degrees `n ≥ 0` vanish, their modes commute. -/
+theorem VertexAlgebra.modes_commute (V : VertexAlgebra.{u}) (a b : V.states)
+    (h : V.order a b = 0) (m n : Int) (c : V.states) :
+    V.mode a m (V.mode b n c) = V.mode b n (V.mode a m c) := by
+  have h1 := (V.commutator a b c m n).toEq
+  rw [h, Finset.range_zero, Finset.sum_empty] at h1
+  exact sub_eq_zero.1 h1
 
-/-- A Riemann surface with marked points for conformal blocks. -/
-structure MarkedSurface where
-  /-- Surface type. -/
-  surface : Type u
-  /-- Genus. -/
-  genus : Nat
-  /-- Number of marked points. -/
-  nPoints : Nat
-  /-- Marked points. -/
-  marks : Fin nPoints → surface
+/-- A commutative ring is a vertex algebra in which only the product in degree -1 is not
+zero. -/
+noncomputable def RingVertexAlgebra (R : Type u) [CommRing R] : VertexAlgebra.{u} where
+  states := R
+  addGroup := inferInstance
+  vacuum := 1
+  mode := fun a n b => if n = -1 then a * b else 0
+  vacuum_axiom := fun n b => Path.stepChain (by simp)
+  creation := fun a => Path.stepChain (by simp)
+  order := fun _ _ => 0
+  truncation := fun a b n _ => Path.stepChain (if_neg (by omega))
+  commutator := fun a b c m n => Path.stepChain (by
+    rw [Finset.range_zero, Finset.sum_empty]
+    by_cases hm : m = -1 <;> by_cases hn : n = -1 <;> simp [hm, hn]
+    ring)
 
-/-- Conformal blocks: Path-valued sections over moduli of marked curves. -/
-structure ConformalBlock (V : VirasoroAlgebra.{u}) where
-  /-- The underlying marked surface. -/
-  surface : MarkedSurface.{u}
-  /-- Representations assigned to marked points. -/
-  reps : Fin surface.nPoints → VirasoroModule V
-  /-- Space of conformal blocks (sections). -/
-  blockSpace : Type u
-  /-- Dimension of the block space. -/
-  blockDim : Nat
-  /-- Factorization under degeneration (sewing): a genuine `Nat` commutativity
-      path on the block bookkeeping, relating the block dimension and the number
-      of marked points (replacing the former `True` placeholder). -/
-  factorization : Path (blockDim + surface.nPoints) (surface.nPoints + blockDim)
+/-- The vacuum of a vertex algebra is determined by the products. -/
+theorem VertexAlgebra.vacuum_unique (V : VertexAlgebra.{u}) (e : V.states)
+    (h : ∀ b, V.mode e (-1) b = b) : e = V.vacuum :=
+  (V.creation e).toEq.symm.trans (h V.vacuum)
 
 /-! ## CFT Rewrite Steps -/
 
-/-- Rewrite steps for CFT computations. -/
-inductive CFTStep (V : VertexAlgebra.{u}) :
-    V.states → V.states → Type u
-  | vacuum_left (a : V.states) :
-      CFTStep V (V.mode V.vacuum 0 a) a
-  | ope_assoc (a b c : V.states) (m n : Int)
-      (O : OPECoefficients V) :
-      CFTStep V (O.coeff a (O.coeff b c n) m) (O.coeff (O.coeff a b m) c n)
+/-- Rewrite steps on the states of a vertex algebra. -/
+inductive CFTStep (V : VertexAlgebra.{u}) : V.states → V.states → Type u
+  /-- The vacuum acts as the identity. -/
+  | vacuum_left (b : V.states) : CFTStep V (V.mode V.vacuum (-1) b) b
+  /-- A state is obtained from the vacuum. -/
+  | vacuum_right (a : V.states) : CFTStep V (V.mode a (-1) V.vacuum) a
+  /-- Modes commute if the products of the states vanish. -/
+  | commute (a b c : V.states) (m n : Int) (h : V.order a b = 0) :
+      CFTStep V (V.mode a m (V.mode b n c)) (V.mode b n (V.mode a m c))
 
-/-- Interpret a CFT step as a computational path. -/
+/-- Interpret a step as a path. -/
 noncomputable def cftStepPath {V : VertexAlgebra.{u}} {a b : V.states} :
     CFTStep V a b → Path a b
-  | CFTStep.vacuum_left a => V.vacuum_axiom a
-  | CFTStep.ope_assoc a b c m n O => O.ope_assoc a b c m n
+  | CFTStep.vacuum_left b =>
+      Path.trans (V.vacuum_axiom (-1) b) (Path.stepChain (if_pos rfl))
+  | CFTStep.vacuum_right a => V.creation a
+  | CFTStep.commute a b c m n h => Path.stepChain (V.modes_commute a b h m n c)
 
-/-- Compose two CFT steps. -/
-noncomputable def cft_steps_compose {V : VertexAlgebra.{u}}
-    {a b c : V.states} (s1 : CFTStep V a b) (s2 : CFTStep V b c) :
-    Path a c :=
-  Path.trans (cftStepPath s1) (cftStepPath s2)
-
-/-- Compose three CFT steps into a genuine **three-step** `Path.trans` chain over
-    the interpreted step paths (trace length ≥ 2). -/
-noncomputable def cft_three_step {V : VertexAlgebra.{u}}
-    {a b c d : V.states} (s1 : CFTStep V a b) (s2 : CFTStep V b c)
-    (s3 : CFTStep V c d) : Path a d :=
-  Path.trans (Path.trans (cftStepPath s1) (cftStepPath s2)) (cftStepPath s3)
-
-/-- The three-fold CFT composite reassociates up to `RwEq` — a non-decorative
-    coherence over the genuine interpreted step paths (uses `trans_assoc`). -/
-noncomputable def cft_three_step_assoc {V : VertexAlgebra.{u}}
-    {a b c d : V.states} (s1 : CFTStep V a b) (s2 : CFTStep V b c)
-    (s3 : CFTStep V c d) :
-    RwEq (Path.trans (Path.trans (cftStepPath s1) (cftStepPath s2)) (cftStepPath s3))
-      (Path.trans (cftStepPath s1) (Path.trans (cftStepPath s2) (cftStepPath s3))) :=
-  rweq_tt (cftStepPath s1) (cftStepPath s2) (cftStepPath s3)
+/-- The steps of `a b 1 → b a 1 → b a`, for commuting states. -/
+noncomputable def cft_two_steps {V : VertexAlgebra.{u}} (a b : V.states)
+    (h : V.order a b = 0) :
+    Path (V.mode a (-1) (V.mode b (-1) V.vacuum)) (V.mode b (-1) a) :=
+  Path.trans (cftStepPath (CFTStep.commute a b V.vacuum (-1) (-1) h))
+    (Path.congrArg (V.mode b (-1)) (cftStepPath (CFTStep.vacuum_right a)))
 
 /-! ## Modular Functor -/
 
-/-- The modular groupoid: objects are surfaces, morphisms are mapping classes. -/
+/-- A groupoid of surfaces and mapping classes. -/
 structure ModularGroupoid where
-  /-- Surface data. -/
+  /-- The surfaces. -/
   Obj : Type u
-  /-- Mapping class group elements as morphisms. -/
+  /-- The mapping classes. -/
   Hom : Obj → Obj → Type v
   /-- Identity. -/
   id : (X : Obj) → Hom X X
   /-- Composition. -/
   comp : {X Y Z : Obj} → Hom X Y → Hom Y Z → Hom X Z
+  /-- Inverse. -/
+  inv : {X Y : Obj} → Hom X Y → Hom Y X
   /-- Associativity. -/
   assoc : {W X Y Z : Obj} → (f : Hom W X) → (g : Hom X Y) → (h : Hom Y Z) →
     Path (comp (comp f g) h) (comp f (comp g h))
+  /-- The inverse law. -/
+  comp_inv : {X Y : Obj} → (f : Hom X Y) → Path (comp f (inv f)) (id X)
+  /-- The other inverse law. -/
+  inv_comp : {X Y : Obj} → (f : Hom X Y) → Path (comp (inv f) f) (id Y)
 
-/-- A modular functor: projective functor from the modular groupoid. -/
+/-- A modular functor: spaces of conformal blocks with an action of the mapping
+classes. -/
 structure ModularFunctor (G : ModularGroupoid.{u, v}) where
-  /-- Object map: assigns a vector space to each surface. -/
+  /-- The conformal blocks of a surface. -/
   objMap : G.Obj → Type u
-  /-- Morphism map: mapping classes act on conformal blocks. -/
+  /-- The action of a mapping class. -/
   morMap : {X Y : G.Obj} → G.Hom X Y → objMap X → objMap Y
-  /-- Functoriality. -/
+  /-- It respects composition. -/
   map_comp : {X Y Z : G.Obj} → (f : G.Hom X Y) → (g : G.Hom Y Z) →
     ∀ v, Path (morMap (G.comp f g) v) (morMap g (morMap f v))
-  /-- Identity. -/
+  /-- It respects identities. -/
   map_id : (X : G.Obj) → ∀ v, Path (morMap (G.id X) v) v
 
-/-! ## Chiral Algebras -/
-
-/-- A chiral algebra: algebraic structure on a curve capturing the
-    holomorphic part of a 2D CFT. -/
-structure ChiralAlgebra where
-  /-- Curve type. -/
-  curve : Type u
-  /-- Sheaf of states on the curve. -/
-  sections : curve → Type u
-  /-- Chiral product (OPE). -/
-  chiralProduct : {x y : curve} → sections x → sections y → sections x
-  /-- Associativity of chiral product. -/
-  chiral_assoc : ∀ {x y z : curve} (a : sections x) (b : sections y)
-    (c : sections z),
-    Path (chiralProduct a (chiralProduct b c))
-         (chiralProduct (chiralProduct a b) c)
+/-- A mapping class acts by a bijection. -/
+def ModularFunctor.equiv {G : ModularGroupoid.{u, v}} (F : ModularFunctor G) {X Y : G.Obj}
+    (f : G.Hom X Y) : F.objMap X ≃ F.objMap Y where
+  toFun := F.morMap f
+  invFun := F.morMap (G.inv f)
+  left_inv := fun x => by
+    rw [← (F.map_comp f (G.inv f) x).toEq, (G.comp_inv f).toEq, (F.map_id X x).toEq]
+  right_inv := fun y => by
+    rw [← (F.map_comp (G.inv f) f y).toEq, (G.inv_comp f).toEq, (F.map_id Y y).toEq]
 
 /-! ## Primary Fields and Fusion Rules -/
 
-/-- Primary fields: conformal primaries labelled by weight. -/
-structure PrimaryField (V : VirasoroAlgebra.{u}) where
-  /-- Label type for primaries. -/
+/-- Fusion rules for finitely many primary fields. -/
+structure FusionRules where
+  /-- The labels of the primary fields. -/
   label : Type u
-  /-- Conformal weight of each primary. -/
-  weight : label → Int
-  /-- Module associated to each primary. -/
-  module : label → VirasoroModule V
-
-/-- Fusion rules: structure constants Nᵢⱼᵏ for operator product. -/
-structure FusionRules (V : VirasoroAlgebra.{u}) where
-  /-- Primary field data. -/
-  primaries : PrimaryField V
-  /-- Fusion coefficient. -/
-  fusionCoeff : primaries.label → primaries.label → primaries.label → Nat
-  /-- Commutativity of fusion. -/
+  /-- There are finitely many. -/
+  fintype : Fintype label
+  /-- The vacuum. -/
+  vacuum : label
+  /-- The multiplicity of `k` in the product of `i` and `j`. -/
+  fusionCoeff : label → label → label → Nat
+  /-- The vacuum is the unit. -/
+  fusion_unit : ∀ j k, fusionCoeff vacuum j k ≠ 0 ↔ j = k
+  /-- Commutativity. -/
   fusion_comm : ∀ i j k, Path (fusionCoeff i j k) (fusionCoeff j i k)
-  /-- Associativity of fusion (crossing symmetry): a genuine `Nat` commutativity
-      path relating the two four-point fusion channels `(ij)(kl)` and `(jk)(il)`
-      through their coefficient sums (replacing the former `True` placeholder). -/
+  /-- Associativity. -/
   fusion_assoc : ∀ i j k l,
-    Path (fusionCoeff i j k + fusionCoeff j k l)
-         (fusionCoeff j k l + fusionCoeff i j k)
+    Path (∑ m, fusionCoeff i j m * fusionCoeff m k l)
+      (∑ m, fusionCoeff j k m * fusionCoeff i m l)
 
-/-- The Verlinde formula: fusion coefficients from modular S-matrix. -/
-structure VerlindeFormula (V : VirasoroAlgebra.{u}) where
-  /-- Fusion rules. -/
-  fusion : FusionRules V
-  /-- Modular S-matrix. -/
-  sMatrix : fusion.primaries.label → fusion.primaries.label → Int
-  /-- S-matrix is symmetric. -/
+instance (F : FusionRules.{u}) : Fintype F.label := F.fintype
+
+/-- The dimension of the conformal blocks on a sphere with incoming fields `i, j, k` and
+outgoing field `l`, from the channel in which `i` and `j` are fused first. -/
+def FusionRules.blockDim (F : FusionRules.{u}) (i j k l : F.label) : Nat :=
+  ∑ m, F.fusionCoeff i j m * F.fusionCoeff m k l
+
+/-- Crossing symmetry: the dimension doesn't depend on the order of the fields. -/
+theorem FusionRules.blockDim_crossing (F : FusionRules.{u}) (i j k l : F.label) :
+    F.blockDim i j k l = F.blockDim j k i l := by
+  unfold FusionRules.blockDim
+  rw [(F.fusion_assoc i j k l).toEq]
+  exact Finset.sum_congr rfl (fun m _ => by rw [(F.fusion_comm i m l).toEq])
+
+/-- The fusion rules of the Ising model.  The labels 0, 1 and 2 are the vacuum, the
+fermion `ψ` and the spin field `σ`, with `σ σ = 1 + ψ`. -/
+def isingCoeff (i j k : Fin 3) : Nat :=
+  if i = 0 then (if j = k then 1 else 0)
+  else if j = 0 then (if i = k then 1 else 0)
+  else if i = 1 ∧ j = 1 then (if k = 0 then 1 else 0)
+  else if i = 2 ∧ j = 2 then (if k = 2 then 0 else 1)
+  else (if k = 2 then 1 else 0)
+
+/-- They are commutative and associative. -/
+noncomputable def isingFusion : FusionRules.{0} where
+  label := Fin 3
+  fintype := inferInstance
+  vacuum := 0
+  fusionCoeff := isingCoeff
+  fusion_unit := by decide
+  fusion_comm := fun i j k => Path.stepChain (by revert i j k; decide)
+  fusion_assoc := fun i j k l => Path.stepChain (by revert i j k l; decide)
+
+/-- Four spin fields have a two-dimensional space of conformal blocks. -/
+theorem ising_four_spins :
+    isingFusion.blockDim (2 : Fin 3) (2 : Fin 3) (2 : Fin 3) (2 : Fin 3) = 2 := by
+  decide
+
+/-- With `σ σ = 1` instead of `1 + ψ` the fusion rules are not associative. -/
+theorem ising_without_fermion_not_assoc :
+    ¬ ∀ i j k l : Fin 3,
+      (∑ m, (if i = 2 ∧ j = 2 ∧ m = 1 then 0 else isingCoeff i j m) *
+          (if m = 2 ∧ k = 2 ∧ l = 1 then 0 else isingCoeff m k l)) =
+        ∑ m, (if j = 2 ∧ k = 2 ∧ m = 1 then 0 else isingCoeff j k m) *
+          (if i = 2 ∧ m = 2 ∧ l = 1 then 0 else isingCoeff i m l) := by
+  decide
+
+/-! ## Verlinde's formula -/
+
+/-- Verlinde's formula, without denominators: the rows of the matrix `S` diagonalize the
+fusion rules. -/
+structure VerlindeFormula (F : FusionRules.{u}) where
+  /-- The coefficients. -/
+  scalar : Type v
+  /-- They form a commutative ring. -/
+  ring : CommRing scalar
+  /-- The matrix `S`, up to a common factor. -/
+  sMatrix : F.label → F.label → scalar
+  /-- The square of the common factor. -/
+  scale : scalar
+  /-- It is symmetric. -/
   s_symm : ∀ i j, Path (sMatrix i j) (sMatrix j i)
-  /-- Unitarity of the modular S-matrix `S S† = 1`: a genuine `Int` commutativity
-      path on the S-matrix entry bookkeeping (replacing the former `True`). -/
-  s_unitary : ∀ i j,
-    Path (sMatrix i j + sMatrix j i) (sMatrix j i + sMatrix i j)
-  /-- The Verlinde formula `Nᵢⱼᵏ = Σₘ Sᵢₘ Sⱼₘ S̄ₖₘ / S₀ₘ`: a genuine `Int` path
-      linking a fusion coefficient (as `Int`) to the S-matrix bookkeeping
-      (replacing the former `True` placeholder). -/
-  verlinde : ∀ i j k,
-    Path ((fusion.fusionCoeff i j k : Int) + sMatrix i j)
-         (sMatrix i j + (fusion.fusionCoeff i j k : Int))
+  /-- Its rows are orthogonal. -/
+  s_orthogonal : ∀ i j, i ≠ j → Path (∑ a, sMatrix i a * sMatrix a j) 0
+  /-- The rows have the same length. -/
+  s_norm : ∀ i, Path (∑ a, sMatrix i a * sMatrix a i) scale
+  /-- The formula `S_ia S_ja = S_0a ∑ₖ N_ijᵏ S_ka`. -/
+  verlinde : ∀ i j a, Path (sMatrix i a * sMatrix j a)
+    (sMatrix F.vacuum a * ∑ k, (F.fusionCoeff i j k : scalar) * sMatrix k a)
 
-/-! ## RwEq Results -/
+/-- The matrix `S` of the Ising model, times 2.  The coefficients are the numbers
+`a + b √2`. -/
+def isingS (i j : Fin 3) : ℤ√2 :=
+  if i = 2 ∧ j = 2 then 0
+  else if i = 2 then (if j = 0 then ⟨0, 1⟩ else ⟨0, -1⟩)
+  else if j = 2 then (if i = 0 then ⟨0, 1⟩ else ⟨0, -1⟩)
+  else 1
 
-/-- CFT vacuum step composes with refl via RwEq. -/
-noncomputable def cft_vacuum_rweq {V : VertexAlgebra.{u}} (a : V.states) :
-    RwEq (Path.trans (Path.refl _) (V.vacuum_axiom a)) (V.vacuum_axiom a) := by
-  exact rweq_cmpA_refl_left (V.vacuum_axiom a)
+/-- Verlinde's formula for the Ising model. -/
+noncomputable def isingVerlinde : VerlindeFormula.{0, 0} isingFusion where
+  scalar := ℤ√2
+  ring := inferInstance
+  sMatrix := isingS
+  scale := 4
+  s_symm := fun i j => Path.stepChain (by
+    have h : ∀ i j : Fin 3, isingS i j = isingS j i := by decide
+    exact h i j)
+  s_orthogonal := fun i j hij => Path.stepChain (by
+    have h : ∀ i j : Fin 3, i ≠ j → (∑ a, isingS i a * isingS a j) = 0 := by decide
+    exact h i j hij)
+  s_norm := fun i => Path.stepChain (by
+    have h : ∀ i : Fin 3, (∑ a, isingS i a * isingS a i) = 4 := by decide
+    exact h i)
+  verlinde := fun i j a => Path.stepChain (by
+    have h : ∀ i j a : Fin 3, isingS i a * isingS j a =
+        isingS 0 a * ∑ k, (isingCoeff i j k : ℤ√2) * isingS k a := by decide
+    exact h i j a)
 
-/-- Modular functor identity composes trivially. -/
-noncomputable def modular_functor_id_rweq {G : ModularGroupoid.{u, v}}
-    {F : ModularFunctor G} {X : G.Obj} (v : F.objMap X) :
-    RwEq (Path.trans (Path.refl _) (F.map_id X v)) (F.map_id X v) := by
-  exact rweq_cmpA_refl_left (F.map_id X v)
+/-! ## Chiral Algebras -/
 
-/-! ## Genuine projections of the converted structure fields
-
-The following defs witness that the fields formerly typed `True` now carry real
-computational-path content: each returns a genuine `Path` between distinct
-expressions taken directly from a CFT structure. -/
-
-/-- Locality of a vertex algebra is a genuine value-level path between the two
-    mode orderings on the vacuum. -/
-noncomputable def vertexAlgebra_locality_path (V : VertexAlgebra.{u}) (a b : V.states) :
-    Path (V.mode a 0 (V.mode b 0 V.vacuum)) (V.mode b 0 (V.mode a 0 V.vacuum)) :=
-  V.locality a b
-
-/-- Factorization (sewing) of a conformal block is a genuine `Nat` bookkeeping
-    path relating the block dimension and the marked-point count. -/
-noncomputable def conformalBlock_factorization_path {V : VirasoroAlgebra.{u}}
-    (B : ConformalBlock V) :
-    Path (B.blockDim + B.surface.nPoints) (B.surface.nPoints + B.blockDim) :=
-  B.factorization
-
-/-- The Verlinde formula is a genuine `Int` path linking the fusion coefficient
-    to the modular S-matrix bookkeeping. -/
-noncomputable def verlinde_formula_path {V : VirasoroAlgebra.{u}}
-    (VF : VerlindeFormula V) (i j k : VF.fusion.primaries.label) :
-    Path ((VF.fusion.fusionCoeff i j k : Int) + VF.sMatrix i j)
-         (VF.sMatrix i j + (VF.fusion.fusionCoeff i j k : Int)) :=
-  VF.verlinde i j k
-
-/-! ## CFT law certificates over concrete numeric data -/
-
-/-- Certificate for a four-point OPE fusion channel, carrying a genuine two-step
-    conformal-weight reassembly, its law certificate, the non-decorative
-    cancellation of that trace, and a crossing coherence over three genuine
-    weight-commutation steps. -/
-structure OPEChannelCertificate where
-  /-- Concrete conformal-weight slices of a four-point OPE channel. -/
-  h₀ : Nat
-  h₁ : Nat
-  h₂ : Nat
-  /-- A genuine **two-step** reassociation/commutation of the weight channel. -/
-  channelPath : Path ((h₀ + h₁) + h₂) (h₀ + (h₂ + h₁))
-  /-- Law certificate over the two-step channel path. -/
-  channelTrace : PathLawCertificate ((h₀ + h₁) + h₂) (h₀ + (h₂ + h₁))
-  /-- The channel path composed with its inverse cancels to the reflexive path —
-      a non-decorative `RwEq` on a length-two trace. -/
-  channelCoh : RwEq (Path.trans channelPath (Path.symm channelPath))
-    (Path.refl ((h₀ + h₁) + h₂))
-  /-- Crossing coherence over three genuine `weightComm` steps (`trans_assoc`
-      applied to non-reflexive paths). -/
-  crossingCoh : RwEq
-    (Path.trans (Path.trans (weightComm h₀ h₁) (weightComm h₁ h₀)) (weightComm h₀ h₁))
-    (Path.trans (weightComm h₀ h₁) (Path.trans (weightComm h₁ h₀) (weightComm h₀ h₁)))
-
-/-- Build an OPE channel certificate from three conformal-weight slices.  The
-    channel path is the genuine two-step `weightTwoStep` trace — not a stub. -/
-noncomputable def opeChannelCertificate (a b c : Nat) : OPEChannelCertificate where
-  h₀ := a
-  h₁ := b
-  h₂ := c
-  channelPath := weightTwoStep a b c
-  channelTrace := PathLawCertificate.ofPath (weightTwoStep a b c)
-  channelCoh := weightTwoStep_cancel a b c
-  crossingCoh := rweq_tt (weightComm a b) (weightComm b a) (weightComm a b)
-
-/-- A concrete OPE channel certificate at conformal weights `(2, 3, 5)`. -/
-noncomputable def opeChannel_235 : OPEChannelCertificate := opeChannelCertificate 2 3 5
-
-/-- The reassembled channel weight computes to the concrete `10` (distinct sides,
-    a genuine computation — not `X = X`). -/
-theorem opeChannel_235_value : (2 : Nat) + (5 + 3) = 10 := by decide
-
-/-- Capstone certificate: a concrete central-charge identity carrying a genuine
-    multi-step `Path.trans`, a non-decorative cancellation `RwEq`, and an
-    associativity `RwEq` over three genuine (non-reflexive) charge steps. -/
-structure CentralChargeCertificate where
-  /-- Concrete central-charge values. -/
-  x : Int
-  y : Int
-  z : Int
-  /-- A genuine two-step charge path (`chargeTwoStep`). -/
-  chargePath : Path ((x + y) + z) (x + (z + y))
-  /-- Law certificate over the two-step path. -/
-  chargeTrace : PathLawCertificate ((x + y) + z) (x + (z + y))
-  /-- Non-decorative cancellation of the two-step trace. -/
-  chargeCoh : RwEq (Path.trans chargePath (Path.symm chargePath))
-    (Path.refl ((x + y) + z))
-  /-- Associativity coherence over three genuine `chargeComm` steps. -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (chargeComm x y) (chargeComm y x)) (chargeComm x y))
-    (Path.trans (chargeComm x y) (Path.trans (chargeComm y x) (chargeComm x y)))
-
-/-- The central-charge capstone at concrete values `(1, -2, 3)` (e.g. minimal
-    model charges). -/
-noncomputable def centralChargeCapstone : CentralChargeCertificate where
-  x := 1
-  y := -2
-  z := 3
-  chargePath := chargeTwoStep 1 (-2) 3
-  chargeTrace := PathLawCertificate.ofPath (chargeTwoStep 1 (-2) 3)
-  chargeCoh := chargeTwoStep_cancel 1 (-2) 3
-  assocCoh := rweq_tt (chargeComm 1 (-2)) (chargeComm (-2) 1) (chargeComm 1 (-2))
-
-/-- The capstone's reassembled central charge computes to the concrete `2`. -/
-theorem centralChargeCapstone_value : (1 : Int) + (3 + -2) = 2 := by decide
+/-- A chiral algebra, by its product on sections at pairs of points. -/
+structure ChiralAlgebra where
+  /-- The curve. -/
+  curve : Type u
+  /-- Sections at a point. -/
+  sections : curve → Type u
+  /-- The chiral product. -/
+  chiralProduct : {x y : curve} → sections x → sections y → sections x
+  /-- Associativity. -/
+  chiral_assoc : ∀ {x y z : curve} (a : sections x) (b : sections y) (c : sections z),
+    Path (chiralProduct a (chiralProduct b c)) (chiralProduct (chiralProduct a b) c)
 
 end ConformalFieldTheory
 end Topology

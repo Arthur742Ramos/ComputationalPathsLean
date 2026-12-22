@@ -3,8 +3,18 @@
 
 This module sketches derived categories of sheaves in the computational paths
 style. We introduce sheaves with restriction along paths, sheaf complexes,
-injective resolutions, derived pushforward/pullback functors, Grothendieck
+resolutions, derived pushforward/pullback functors, Grothendieck
 duality data, proper base change structures, and the projection formula.
+
+## Main results
+
+- `mul_diff_sq_iff`: when multiplications by integers form a complex
+- `parityResolution`: a resolution of the integers modulo 2
+- `doubling_not_resolution`: a complex with the same homology in degree 0 that isn't a
+  resolution
+- `SheafComplexIso.cycle_iff`: isomorphisms preserve and reflect cycles
+
+The derived functors are only recorded as data.
 
 ## References
 
@@ -98,12 +108,159 @@ noncomputable def SheafComplexMap.id {X : SheafSpace.{u}} (C : SheafComplex X) :
   map := fun n => DSheafMorphism.id (C.obj n)
   comm := fun _ _ => rfl
 
-/-! ## Injective Resolutions -/
+/-! ## Resolutions -/
 
-/-- An injective resolution of a sheaf. -/
-structure InjectiveResolution {X : SheafSpace.{u}} (F : DSheaf X) where
+/-- A resolution of a sheaf: a complex that is exact, except that its homology in degree
+0 is the sheaf.  All conditions are about global sections. -/
+structure Resolution {X : SheafSpace.{u}} (F : DSheaf X) where
+  /-- The complex. -/
   complex : SheafComplex X
-  augmentation : DSheafMorphism F (complex.obj 0)
+  /-- The augmentation. -/
+  augmentation : DSheafMorphism (complex.obj 0) F
+  /-- The augmentation is surjective. -/
+  surjective : ∀ s : F.sections X.base, ∃ t, augmentation.map X.base t = s
+  /-- Its kernel consists of the boundaries. -/
+  exact_zero : ∀ s, augmentation.map X.base s = F.zero X.base ↔
+    ∃ t, (complex.diff 0).map X.base t = s
+  /-- In higher degrees every cycle is a boundary. -/
+  exact_succ : ∀ n s, (complex.diff n).map X.base s = (complex.obj n).zero X.base →
+    ∃ t, (complex.diff (n + 1)).map X.base t = s
+
+/-! ## Complexes on a point -/
+
+/-- The point. -/
+noncomputable def pointSpace : SheafSpace.{0} where
+  carrier := Unit
+  base := ()
+
+/-- A constant sheaf. -/
+noncomputable def constantSheaf (X : SheafSpace.{0}) (A : Type) (a : A) : DSheaf X where
+  sections := fun _ => A
+  res := fun _ s => s
+  zero := fun _ => a
+  res_refl := fun _ _ => Path.refl _
+  res_trans := fun _ _ _ => Path.refl _
+  res_zero := fun _ => Path.refl _
+
+/-- Multiplication by an integer, on the constant sheaf of integers. -/
+noncomputable def mulMorphism (X : SheafSpace.{0}) (c : Int) :
+    DSheafMorphism (constantSheaf X Int 0) (constantSheaf X Int 0) where
+  map := fun _ (s : Int) => c * s
+  map_zero := fun _ => Path.stepChain (Int.mul_zero c)
+  naturality := fun _ _ => Path.refl _
+
+/-- The complex of integers whose differentials are multiplications by `c n`. -/
+noncomputable def mulComplex (c : Nat → Int) (h : ∀ n, c n * c (n + 1) = 0) :
+    SheafComplex pointSpace where
+  obj := fun _ => constantSheaf pointSpace Int 0
+  diff := fun n => mulMorphism pointSpace (c n)
+  diff_sq := fun n (s : Int) => by
+    show c n * (c (n + 1) * s) = 0
+    rw [← Int.mul_assoc, h, Int.zero_mul]
+  diff_zero := fun n => Int.mul_zero (c n)
+
+/-- The condition is necessary: the square of the differential is zero only if the
+products of consecutive factors are. -/
+theorem mul_diff_sq_iff (c : Nat → Int) :
+    (∀ (n : Nat) (s : Int), c n * (c (n + 1) * s) = 0) ↔ ∀ n, c n * c (n + 1) = 0 := by
+  constructor
+  · intro h n
+    have h1 := h n 1
+    rwa [Int.mul_one] at h1
+  · intro h n s
+    rw [← Int.mul_assoc, h, Int.zero_mul]
+
+/-- The factors `2, 0, 2, 0, …`. -/
+def doubling (n : Nat) : Int :=
+  if n % 2 = 0 then 2 else 0
+
+/-- The factors `2, 0, 1, 0, 1, 0, …`. -/
+def resolving (n : Nat) : Int :=
+  if n = 0 then 2 else if n % 2 = 0 then 1 else 0
+
+/-- Consecutive factors `2, 0, 2, 0, …` have product 0. -/
+theorem doubling_sq (n : Nat) : doubling n * doubling (n + 1) = 0 := by
+  unfold doubling
+  rcases Nat.mod_two_eq_zero_or_one n with h | h
+  · rw [if_neg (show ¬ (n + 1) % 2 = 0 by omega), Int.mul_zero]
+  · rw [if_neg (show ¬ n % 2 = 0 by omega), Int.zero_mul]
+
+/-- Consecutive factors `2, 0, 1, 0, …` have product 0. -/
+theorem resolving_sq (n : Nat) : resolving n * resolving (n + 1) = 0 := by
+  unfold resolving
+  rcases Nat.mod_two_eq_zero_or_one n with h | h
+  · rw [if_neg (show ¬ (n + 1) = 0 by omega), if_neg (show ¬ (n + 1) % 2 = 0 by omega),
+      Int.mul_zero]
+  · rw [if_neg (show ¬ n = 0 by omega), if_neg (show ¬ n % 2 = 0 by omega), Int.zero_mul]
+
+/-- In the complex `2, 0, 2, 0, …` the boundaries of degree 0 are the even integers. -/
+theorem doubling_boundary_iff (x : Int) :
+    (∃ t, ((mulComplex doubling doubling_sq).toChainComplex.diff 0 t : Int) = x) ↔
+      x % 2 = 0 := by
+  constructor
+  · rintro ⟨t, h⟩
+    change Int at t
+    have h1 : 2 * t = x := h
+    omega
+  · intro h
+    refine ⟨(x / 2 : Int), ?_⟩
+    have h1 : 2 * (x / 2) = x := by omega
+    exact h1
+
+/-- Reduction modulo 2. -/
+noncomputable def parityMorphism :
+    DSheafMorphism (constantSheaf pointSpace Int 0) (constantSheaf pointSpace Bool false) where
+  map := fun _ (s : Int) => decide (s % 2 = 1)
+  map_zero := fun _ => Path.stepChain (show decide ((0 : Int) % 2 = 1) = false by decide)
+  naturality := fun _ _ => Path.refl _
+
+/-- The complex `2, 0, 1, 0, 1, …` resolves the integers modulo 2. -/
+noncomputable def parityResolution : Resolution (constantSheaf pointSpace Bool false) where
+  complex := mulComplex resolving resolving_sq
+  augmentation := parityMorphism
+  surjective := by
+    intro s
+    cases s with
+    | false => exact ⟨(0 : Int), rfl⟩
+    | true => exact ⟨(1 : Int), rfl⟩
+  exact_zero := by
+    intro s
+    change Int at s
+    show decide (s % 2 = 1) = false ↔ ∃ t : Int, 2 * t = s
+    rw [decide_eq_false_iff_not]
+    constructor
+    · intro h
+      exact ⟨s / 2, by omega⟩
+    · rintro ⟨t, h⟩
+      omega
+  exact_succ := by
+    intro n s h
+    change Int at s
+    have h1 : resolving n * s = 0 := h
+    show ∃ t : Int, resolving (n + 1) * t = s
+    unfold resolving at h1 ⊢
+    rcases Nat.mod_two_eq_zero_or_one n with hn | hn
+    · refine ⟨0, ?_⟩
+      by_cases h0 : n = 0
+      · rw [if_pos h0] at h1
+        omega
+      · rw [if_neg h0, if_pos hn] at h1
+        omega
+    · refine ⟨s, ?_⟩
+      rw [if_neg (show ¬ n + 1 = 0 by omega), if_pos (show (n + 1) % 2 = 0 by omega)]
+      omega
+
+/-- The complex `2, 0, 2, 0, …` has the same homology in degree 0, but it is not a
+resolution: 1 is a cycle of degree 2 and not a boundary. -/
+theorem doubling_not_resolution (F : DSheaf pointSpace) :
+    ¬ ∃ R : Resolution F, R.complex = mulComplex doubling doubling_sq := by
+  rintro ⟨R, h⟩
+  have hs := R.exact_succ
+  rw [h] at hs
+  obtain ⟨t, ht⟩ := hs 1 (1 : Int) (show (0 : Int) * 1 = 0 by decide)
+  change Int at t
+  have h1 : 2 * t = 1 := ht
+  omega
 
 /-! ## Derived Functors -/
 
@@ -124,7 +281,7 @@ structure DerivedPullback {X Y : SheafSpace.{u}} (f : SpaceMap X Y) where
 
 /-! ## Grothendieck Duality for Sheaves -/
 
-/-- Grothendieck duality data for sheaves along a map of spaces. -/
+/-- Grothendieck duality data for sheaves along a map of spaces: an adjunction. -/
 structure GrothendieckDualitySheaves {X Y : SheafSpace.{u}} (f : SpaceMap X Y) where
   pushforward : DerivedPushforward f
   pullback : DerivedPullback f
@@ -135,15 +292,69 @@ structure GrothendieckDualitySheaves {X Y : SheafSpace.{u}} (f : SpaceMap X Y) w
   counit :
     ∀ (D : SheafComplex Y),
       SheafComplexMap (pushforward.functor.mapObj (pullback.functor.mapObj D)) D
+  /-- The first triangle identity. -/
+  triangle_left :
+    ∀ (C : SheafComplex X) (n : Nat) (s),
+      ((counit (pushforward.functor.mapObj C)).map n).map Y.base
+        (((pushforward.functor.mapMor (unit C)).map n).map Y.base s) = s
+  /-- The second triangle identity. -/
+  triangle_right :
+    ∀ (D : SheafComplex Y) (n : Nat) (s),
+      ((pullback.functor.mapMor (counit D)).map n).map X.base
+        (((unit (pullback.functor.mapObj D)).map n).map X.base s) = s
+
+/-! ## Isomorphisms -/
+
+/-- An isomorphism of complexes on global sections. -/
+structure SheafComplexIso {X : SheafSpace.{u}} (C D : SheafComplex X) where
+  /-- The map. -/
+  hom : SheafComplexMap C D
+  /-- Its inverse. -/
+  inv : SheafComplexMap D C
+  /-- The inverse is a left inverse. -/
+  hom_inv : ∀ n s, Path ((inv.map n).map X.base ((hom.map n).map X.base s)) s
+  /-- The inverse is a right inverse. -/
+  inv_hom : ∀ n s, Path ((hom.map n).map X.base ((inv.map n).map X.base s)) s
+
+/-- Isomorphisms preserve and reflect cycles. -/
+theorem SheafComplexIso.cycle_iff {X : SheafSpace.{u}} {C D : SheafComplex X}
+    (e : SheafComplexIso C D) (n : Nat) (s : (C.obj (n + 1)).sections X.base) :
+    (C.diff n).map X.base s = (C.obj n).zero X.base ↔
+      (D.diff n).map X.base ((e.hom.map (n + 1)).map X.base s) = (D.obj n).zero X.base := by
+  constructor
+  · intro h
+    rw [e.hom.comm, h]
+    exact ((e.hom.map n).map_zero X.base).toEq
+  · intro h
+    have h1 := e.inv.comm n ((e.hom.map (n + 1)).map X.base s)
+    rw [(e.hom_inv (n + 1) s).toEq, h, ((e.inv.map n).map_zero X.base).toEq] at h1
+    exact h1
+
+/-- The integer complexes with factors `2, 0, 2, 0, …` and `2, 0, 1, 0, …` are not
+isomorphic. -/
+theorem doubling_not_iso_resolving :
+    ¬ Nonempty (SheafComplexIso (mulComplex doubling doubling_sq)
+      (mulComplex resolving resolving_sq)) := by
+  rintro ⟨e⟩
+  let f : Int → Int := (e.hom.map 2).map pointSpace.base
+  let g : Int → Int := (e.inv.map 2).map pointSpace.base
+  let g' : Int → Int := (e.inv.map 3).map pointSpace.base
+  have h1 : ∀ s : Int, 2 * g' s = g (1 * s) := e.inv.comm 2
+  have h2 : g (f 1) = 1 := (e.hom_inv 2 (1 : Int)).toEq
+  have h3 := h1 (f 1)
+  rw [Int.one_mul, h2] at h3
+  omega
 
 /-! ## Proper Base Change -/
 
-/-- A cartesian square of spaces. -/
+/-- A commutative square of spaces. -/
 structure BaseChangeSquare (X Y X' Y' : SheafSpace.{u}) where
   f : SpaceMap X Y
   g : SpaceMap X' Y'
   p : SpaceMap X' X
   q : SpaceMap Y' Y
+  /-- The square commutes. -/
+  comm : ∀ x, Path (f.map (p.map x)) (q.map (g.map x))
 
 /-- Proper base change structure for derived functors. -/
 structure ProperBaseChange {X Y X' Y' : SheafSpace.{u}}
@@ -152,54 +363,30 @@ structure ProperBaseChange {X Y X' Y' : SheafSpace.{u}}
   pullback_q : DerivedPullback sq.q
   pushforward_g : DerivedPushforward sq.g
   pullback_p : DerivedPullback sq.p
+  /-- The base change isomorphism `q^* f_* C ≅ g_* p^* C`. -/
+  iso : ∀ C : SheafComplex X,
+    SheafComplexIso (pullback_q.functor.mapObj (pushforward_f.functor.mapObj C))
+      (pushforward_g.functor.mapObj (pullback_p.functor.mapObj C))
 
 /-! ## Projection Formula -/
 
-/-- Tensor structure on sheaves. -/
+/-- Tensor structure on sheaf complexes. -/
 structure TensorStructure (X : SheafSpace.{u}) where
-  tensor : DSheaf X → DSheaf X → DSheaf X
-  unit : DSheaf X
+  tensor : SheafComplex X → SheafComplex X → SheafComplex X
+  unit : SheafComplex X
+  /-- The unit law. -/
+  unit_left : ∀ C, SheafComplexIso (tensor unit C) C
 
 /-- Projection formula for derived pushforward. -/
 structure ProjectionFormula {X Y : SheafSpace.{u}} (f : SpaceMap X Y) where
   pushforward : DerivedPushforward f
+  pullback : DerivedPullback f
   tensorX : TensorStructure X
   tensorY : TensorStructure Y
-
-
-/-! ## Path lemmas -/
-
-theorem derived_sheaves_path_refl {α : Type u} (x : α) : Path.refl x = Path.refl x :=
-  rfl
-
-theorem derived_sheaves_path_symm {α : Type u} {x y : α} (h : Path x y) : Path.symm h = Path.symm h :=
-  rfl
-
-theorem derived_sheaves_path_trans {α : Type u} {x y z : α}
-    (h₁ : Path x y) (h₂ : Path y z) : Path.trans h₁ h₂ = Path.trans h₁ h₂ :=
-  rfl
-
-theorem derived_sheaves_path_symm_symm {α : Type u} {x y : α} (h : Path x y) :
-    Path.symm (Path.symm h) = h :=
-  Path.symm_symm h
-
-theorem derived_sheaves_path_trans_refl_left {α : Type u} {x y : α} (h : Path x y) :
-    Path.trans (Path.refl x) h = h :=
-  Path.trans_refl_left h
-
-theorem derived_sheaves_path_trans_refl_right {α : Type u} {x y : α} (h : Path x y) :
-    Path.trans h (Path.refl y) = h :=
-  Path.trans_refl_right h
-
-theorem derived_sheaves_path_trans_assoc {α : Type u} {x y z w : α}
-    (h₁ : Path x y) (h₂ : Path y z) (h₃ : Path z w) :
-    Path.trans (Path.trans h₁ h₂) h₃ = Path.trans h₁ (Path.trans h₂ h₃) :=
-  Path.trans_assoc h₁ h₂ h₃
-
-def derived_sheaves_path_toEq_ofEq {α : Type u} {x y : α} (h : x = y) :
-    Path.toEq (Path.mk [Step.mk _ _ h] h) = h :=
-  Path.toEq_ofEq h
-
+  /-- The isomorphism `f_* (C ⊗ f^* D) ≅ f_* C ⊗ D`. -/
+  iso : ∀ (C : SheafComplex X) (D : SheafComplex Y),
+    SheafComplexIso (pushforward.functor.mapObj (tensorX.tensor C (pullback.functor.mapObj D)))
+      (tensorY.tensor (pushforward.functor.mapObj C) D)
 
 end DerivedSheaves
 end Topology

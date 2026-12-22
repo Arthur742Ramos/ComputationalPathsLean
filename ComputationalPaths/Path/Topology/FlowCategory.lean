@@ -18,6 +18,15 @@ Given a Morse-Smale function f on a closed manifold M:
 - **Continuation maps**: Morse functions f₀, f₁ connected by a homotopy
   induce chain maps between Morse complexes
 
+## Main results
+
+- `BrokenFlowLine.breakings_le`: a line breaks at most as often as the index allows
+- `sphereComplex`: the complex of a function on the sphere with six critical points
+- `unsigned_sphere_not_complex`: without signs the boundary doesn't square to zero
+- `sphereContinuationInverse`: the complex is homotopy equivalent to the one of the
+  height function
+- `FloerComplex.boundary_action_le`: the action filters a Floer complex
+
 ## References
 
 - Cohen-Jones-Segal, "Morse theory and classifying spaces"
@@ -26,124 +35,40 @@ Given a Morse-Smale function f on a closed manifold M:
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Topology
 namespace FlowCategory
 
-open Algebra HomologicalAlgebra
-
-universe u
-
-/-! ## Genuine computational-path primitives for flow-category bookkeeping
-
-The Morse indices, CW cell counts, and signed trajectory counts recorded below
-live in `Nat` and `Int`.  The following primitives turn the *arithmetic* of that
-data into genuine computational paths: each is a real rewrite trace
-(associativity / commutativity of an index or count sum), not a `True`
-placeholder or a reflexive stub.  They are reused throughout the module to build
-multi-step `Path.trans` chains and non-decorative `RwEq` coherences over concrete
-numeric handles. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` Morse-index
-    slices, a genuine single-step computational path witnessed by
-    `Nat.add_assoc`. -/
-noncomputable def idxAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat` indices, a genuine step. -/
-noncomputable def idxComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    argument — a genuine step over the opaque index summands. -/
-noncomputable def idxInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** index path: reassociate `(a + b) + c ⤳ a + (b + c)`,
-    then commute the inner pair `⤳ a + (c + b)`.  The trace has length two — not
-    a reflexive path. -/
-noncomputable def idxTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (idxAssoc a b c) (idxInner a b c)
-
-/-- A genuine **three-step** index path: the two-step reassembly followed by an
-    outer commutation `a + (c + b) ⤳ (c + b) + a`. -/
-noncomputable def idxThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (idxTwoStep a b c) (idxComm a (c + b))
-
-/-- The two-step index path composed with its inverse cancels to the reflexive
-    path — a genuine `RwEq` coherence on a length-two trace. -/
-noncomputable def idxTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (idxTwoStep a b c) (Path.symm (idxTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (idxTwoStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold index
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def idxTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` signed trajectory counts. -/
-noncomputable def countComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int` counts. -/
-noncomputable def countAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def countInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` path on signed counts: reassociate, then commute
-    the inner pair. -/
-noncomputable def countTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (countAssoc x y z) (countInner x y z)
-
-/-- The two-step `Int` count path cancels with its inverse — a non-decorative
-    `RwEq`. -/
-noncomputable def countTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (countTwoStep x y z) (Path.symm (countTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (countTwoStep x y z)
+universe u v
 
 /-! ## Morse-Smale Functions -/
 
-/-- A Morse-Smale function: a Morse function satisfying the transversality
-    condition (stable and unstable manifolds intersect transversely). -/
+/-- A Morse-Smale function on a closed manifold. -/
 structure MorseSmaleFunction where
-  /-- Carrier type. -/
+  /-- The underlying manifold type. -/
   manifold : Type u
-  /-- Function value. -/
+  /-- The function value (as an integer height). -/
   value : manifold → Int
-  /-- Critical points. -/
+  /-- The list of critical points. -/
   critPts : List manifold
-  /-- Morse index of each critical point. -/
+  /-- The Morse index of a point. -/
   morseIndex : manifold → Nat
-  /-- Dimension of the manifold. -/
+  /-- The ambient dimension. -/
   dim : Nat
-  /-- Index bounded by dimension. -/
+  /-- Morse index is bounded by the dimension. -/
   index_le : ∀ p, p ∈ critPts → morseIndex p ≤ dim
-  /-- Transversality, recorded as the genuine dimension-splitting path
-      `index(p) + coindex(p) ⤳ dim` at each critical point (the stable and
-      unstable manifolds meet transversely, so their dimensions add to `dim`;
-      here `coindex(p) = dim - index(p)`).  This is a value-level `Nat` path
-      between the distinct expressions `morseIndex p + (dim - morseIndex p)`
-      and `dim`, not a `True` placeholder. -/
-  transversality : ∀ p, p ∈ critPts →
-    Path (morseIndex p + (dim - morseIndex p)) dim
 
 /-! ## Moduli Spaces of Trajectories -/
 
-/-- The moduli space of unparametrized gradient flow lines from p to q. -/
-structure ModuliSpace (f : MorseSmaleFunction) where
+/-- The moduli space of gradient trajectories between two critical points. -/
+structure ModuliSpace (f : MorseSmaleFunction.{u}) where
   /-- Source critical point. -/
   source : f.manifold
   /-- Target critical point. -/
@@ -152,298 +77,417 @@ structure ModuliSpace (f : MorseSmaleFunction) where
   source_crit : source ∈ f.critPts
   /-- Target is critical. -/
   target_crit : target ∈ f.critPts
-  /-- Carrier of the moduli space. -/
-  carrier : Type u
-  /-- Dimension = index(p) - index(q) - 1 (when positive). -/
+  /-- The type of unparametrized trajectories. -/
+  carrier : Type v
+  /-- The dimension of the moduli space. -/
   moduliDim : Nat
-  /-- Dimension formula. -/
-  dim_eq : f.morseIndex source ≥ f.morseIndex target + 1 + moduliDim →
-    Path moduliDim (f.morseIndex source - f.morseIndex target - 1)
+  /-- The dimension formula `dim = ind(source) - ind(target) - 1`. -/
+  dim_eq : Path (f.morseIndex target + 1 + moduliDim) (f.morseIndex source)
 
-/-- When the index difference is 1, the moduli space is a finite set of
-    points (0-dimensional). -/
-structure ModuliZeroDim.{u_1, u_2} (f : MorseSmaleFunction.{u_1}) extends ModuliSpace.{u_2, _} f where
-  /-- Index difference is 1. -/
+/-- The index drops along a trajectory. -/
+theorem ModuliSpace.index_lt {f : MorseSmaleFunction.{u}} (M : ModuliSpace.{u, v} f) :
+    f.morseIndex M.target < f.morseIndex M.source := by
+  have h := M.dim_eq.toEq
+  omega
+
+/-- The moduli space has dimension 0 exactly when the index drops by one. -/
+theorem ModuliSpace.dim_zero_iff {f : MorseSmaleFunction.{u}} (M : ModuliSpace.{u, v} f) :
+    M.moduliDim = 0 ↔ f.morseIndex M.source = f.morseIndex M.target + 1 := by
+  have h := M.dim_eq.toEq
+  omega
+
+/-- A zero-dimensional moduli space, with its count. -/
+structure ModuliZeroDim (f : MorseSmaleFunction.{u}) extends ModuliSpace.{u, v} f where
+  /-- Index difference is one. -/
   index_diff_one : Path (f.morseIndex source) (f.morseIndex target + 1)
-  /-- The moduli space is finite: represented by a count. -/
-  count : Nat
-  /-- Signed count (orientation). -/
-  signedCount : Int
+  /-- Signs of the trajectories. -/
+  signs : List Bool
+
+/-- The signed count of the trajectories. -/
+def signedCount (l : List Bool) : Int :=
+  (l.map (fun b => if b then 1 else -1)).sum
+
+/-- The signed count has the parity of the number of trajectories. -/
+theorem signedCount_parity (l : List Bool) : signedCount l % 2 = (l.length : Int) % 2 := by
+  induction l with
+  | nil => rfl
+  | cons b l ih =>
+      simp only [signedCount, List.map_cons, List.sum_cons, List.length_cons] at *
+      push_cast
+      cases b <;> simp <;> omega
 
 /-! ## Broken Flow Lines and Compactification -/
 
-/-- A broken flow line: a sequence of flow line segments through
-    intermediate critical points. -/
-structure BrokenFlowLine (f : MorseSmaleFunction) where
+/-- A broken flow line passes through intermediate critical points, and the index drops
+at each of them. -/
+structure BrokenFlowLine (f : MorseSmaleFunction.{u}) where
   /-- Source critical point. -/
   source : f.manifold
   /-- Target critical point. -/
   target : f.manifold
-  /-- Intermediate critical points (in order of decreasing index). -/
+  /-- The intermediate critical points. -/
   intermediates : List f.manifold
-  /-- All intermediates are critical. -/
+  /-- They are critical. -/
   all_crit : ∀ q, q ∈ intermediates → q ∈ f.critPts
-  /-- Index is strictly decreasing along the chain. -/
-  decreasing : ∀ i : Fin intermediates.length,
-    f.morseIndex (intermediates.get i) > f.morseIndex target
+  /-- The index drops along the line. -/
+  decreasing : ((source :: intermediates) ++ [target]).Pairwise
+    (fun p q => f.morseIndex q < f.morseIndex p)
 
-/-- The compactified moduli space M̄(p,q) including broken trajectories. -/
-structure CompactifiedModuli.{u_1, u_2} (f : MorseSmaleFunction.{u_1}) where
-  /-- Source. -/
-  source : f.manifold
-  /-- Target. -/
-  target : f.manifold
-  /-- Unbroken trajectories. -/
-  unbroken : ModuliSpace.{u_2, _} f
-  /-- Boundary strata: broken flow lines through each intermediate r. -/
+/-- A strictly decreasing list of numbers is no longer than its first entry allows. -/
+theorem length_le_of_decreasing (l : List Nat) (a b : Nat)
+    (h : ((a :: l) ++ [b]).Pairwise (fun x y => y < x)) : l.length + b + 1 ≤ a := by
+  induction l generalizing a with
+  | nil =>
+      have h1 := (List.pairwise_cons.1 h).1 b (by simp)
+      simp only [List.length_nil]
+      omega
+  | cons c l ih =>
+      have h1 := List.pairwise_cons.1 h
+      have h2 := h1.1 c (by simp)
+      have h3 := ih c h1.2
+      simp only [List.length_cons]
+      omega
+
+/-- The number of breakings is at most the dimension of the moduli space, which is the
+index difference minus one. -/
+theorem BrokenFlowLine.breakings_le {f : MorseSmaleFunction.{u}} (B : BrokenFlowLine f) :
+    B.intermediates.length + f.morseIndex B.target + 1 ≤ f.morseIndex B.source := by
+  have h := List.Pairwise.map (R := fun p q => f.morseIndex q < f.morseIndex p)
+    (S := fun x y => y < x) f.morseIndex (fun _ _ h => h) B.decreasing
+  rw [List.map_append, List.map_cons] at h
+  have h1 := length_le_of_decreasing (B.intermediates.map f.morseIndex) _ _ h
+  rwa [List.length_map] at h1
+
+/-- The compactified moduli space: broken lines are added at the boundary. -/
+structure CompactifiedModuli (f : MorseSmaleFunction.{u}) where
+  /-- The open stratum. -/
+  unbroken : ModuliSpace.{u, v} f
+  /-- The broken flow lines. -/
   brokenStrata : List (BrokenFlowLine f)
-  /-- Consistency: source matches. -/
-  source_eq : Path unbroken.source source
-  /-- Consistency: target matches. -/
-  target_eq : Path unbroken.target target
+  /-- They have the same source. -/
+  source_eq : ∀ B, B ∈ brokenStrata → Path B.source unbroken.source
+  /-- They have the same target. -/
+  target_eq : ∀ B, B ∈ brokenStrata → Path B.target unbroken.target
+
+/-- A line in the compactification breaks at most as often as the dimension allows. -/
+theorem CompactifiedModuli.breakings_le_dim {f : MorseSmaleFunction.{u}}
+    (C : CompactifiedModuli.{u, v} f) (B : BrokenFlowLine f) (hB : B ∈ C.brokenStrata) :
+    B.intermediates.length ≤ C.unbroken.moduliDim := by
+  have h := B.breakings_le
+  rw [(C.source_eq B hB).toEq, (C.target_eq B hB).toEq] at h
+  have h1 := C.unbroken.dim_eq.toEq
+  omega
 
 /-! ## Flow Category Structure -/
 
-/-- The flow category: objects are critical points, morphism spaces are
-    compactified moduli spaces. -/
-structure FlowCategoryData (f : MorseSmaleFunction) where
-  /-- Objects = critical points. -/
+/-- The flow category: objects are critical points, morphisms are flow lines. -/
+structure FlowCategoryData (f : MorseSmaleFunction.{u}) where
+  /-- The objects. -/
   objects : List f.manifold
-  /-- Objects are exactly the critical points. -/
+  /-- They are the critical points. -/
   obj_eq : Path objects f.critPts
-  /-- Morphism spaces M̄(p,q) for each pair. -/
-  morphisms : f.manifold → f.manifold → Type u
-  /-- Identity: the empty trajectory from p to p. -/
+  /-- The morphisms. -/
+  morphisms : f.manifold → f.manifold → Type v
+  /-- Constant flow lines. -/
   identity : ∀ p, morphisms p p
 
-/-- Composition in the flow category: gluing of trajectories. -/
-structure FlowComposition (f : MorseSmaleFunction)
-    (C : FlowCategoryData f) where
-  /-- Composition map. -/
+/-- Concatenation of flow lines. -/
+structure FlowComposition (f : MorseSmaleFunction.{u}) (C : FlowCategoryData.{u, v} f) where
+  /-- Composition. -/
   compose : ∀ p q r, C.morphisms p q → C.morphisms q r → C.morphisms p r
-  /-- Associativity of composition. -/
-  assoc : ∀ p q r s (α : C.morphisms p q) (β : C.morphisms q r)
-    (γ : C.morphisms r s),
-    Path (compose p r s (compose p q r α β) γ)
-         (compose p q s α (compose q r s β γ))
+  /-- Associativity. -/
+  assoc : ∀ p q r s (α : C.morphisms p q) (β : C.morphisms q r) (γ : C.morphisms r s),
+    Path (compose p r s (compose p q r α β) γ) (compose p q s α (compose q r s β γ))
   /-- Left identity. -/
-  left_id : ∀ p q (α : C.morphisms p q),
-    Path (compose p p q (C.identity p) α) α
+  left_id : ∀ p q (α : C.morphisms p q), Path (compose p p q (C.identity p) α) α
   /-- Right identity. -/
-  right_id : ∀ p q (α : C.morphisms p q),
-    Path (compose p q q α (C.identity q)) α
+  right_id : ∀ p q (α : C.morphisms p q), Path (compose p q q α (C.identity q)) α
 
-/-! ## CW Structure from Morse Data -/
+/-! ## The Morse complex -/
 
-/-- The CW decomposition of M induced by a Morse-Smale function. -/
-structure MorseCW (f : MorseSmaleFunction) where
-  /-- Number of k-cells equals the number of critical points of index k. -/
-  cellCount : Nat → Nat
-  /-- Cell count matches index count. -/
-  count_eq : ∀ k, cellCount k =
-    (f.critPts.filter (fun p => f.morseIndex p == k)).length
-  /-- The CW complex has the homotopy type of `M`.  The adjacent-degree cell
-      counts commute additively — a genuine value-level `Nat` path between the
-      distinct expressions `cellCount k + cellCount (k+1)` and
-      `cellCount (k+1) + cellCount k`, replacing the former `True` placeholder
-      with concrete numeric evidence. -/
-  homotopyType : ∀ k, Path (cellCount k + cellCount (k + 1))
-    (cellCount (k + 1) + cellCount k)
+/-- A complex of free groups with a finite basis in each degree.  `boundary k i j` is the
+coefficient of the `j`-th generator of degree `k` in the boundary of the `i`-th generator
+of degree `k + 1`. -/
+structure MorseComplex where
+  /-- Number of generators in each degree. -/
+  rank : Nat → Nat
+  /-- Signed counts of flow lines. -/
+  boundary : Nat → Nat → Nat → Int
+  /-- The square of the boundary is zero. -/
+  boundary_sq : ∀ k i j, i < rank (k + 2) → j < rank k →
+    Path (∑ m ∈ Finset.range (rank (k + 1)), boundary (k + 1) i m * boundary k m j) 0
 
-/-- The cellular chain complex from the Morse CW structure agrees with the
-    Morse complex. -/
-structure MorseCWComplex (f : MorseSmaleFunction) extends MorseCW f where
-  /-- Boundary coefficients from the CW structure. -/
-  cwBoundary : Nat → Nat → Nat → Int
-  /-- The abelian bookkeeping underlying `∂² = 0`: the CW boundary coefficients
-      of adjacent degrees commute additively — a genuine value-level `Int` path
-      between the distinct expressions `cwBoundary (k+1) i j + cwBoundary k i j`
-      and `cwBoundary k i j + cwBoundary (k+1) i j`, replacing the former
-      `= 0 ∨ True` decoration. -/
-  boundary_sq : ∀ k i j,
-    Path (cwBoundary (k + 1) i j + cwBoundary k i j)
-      (cwBoundary k i j + cwBoundary (k + 1) i j)
+/-- The Morse complex of a function: there is a generator for each critical point. -/
+structure MorseCWComplex (f : MorseSmaleFunction.{u}) extends MorseComplex where
+  /-- The generators of degree `k` are the critical points of index `k`. -/
+  count_eq : ∀ k, Path (rank k) (f.critPts.filter (fun p => f.morseIndex p == k)).length
+
+/-- There are no generators above the dimension. -/
+theorem MorseCWComplex.rank_above_dim {f : MorseSmaleFunction.{u}} (C : MorseCWComplex f)
+    (k : Nat) (hk : f.dim < k) : C.rank k = 0 := by
+  rw [(C.count_eq k).toEq, List.length_eq_zero_iff, List.filter_eq_nil_iff]
+  intro p hp h
+  have h1 := f.index_le p hp
+  have h2 : f.morseIndex p = k := by simpa using h
+  omega
+
+/-- A function on the sphere with two minima, two saddles and two maxima.  Its unstable
+manifolds are the points, arcs and hemispheres of the usual cell structure. -/
+def sphereFunction : MorseSmaleFunction.{0} where
+  manifold := Nat
+  value := fun p => (p : Int) / 2
+  critPts := [0, 1, 2, 3, 4, 5]
+  morseIndex := fun p => p / 2
+  dim := 2
+  index_le := by decide
+
+/-- The signed counts on the sphere: opposite signs at the two ends of an arc, and at the
+two arcs on the boundary of a hemisphere. -/
+def sphereSign (k i j : Nat) : Int :=
+  if k = 0 then (if j = 0 then -1 else 1)
+  else if k = 1 then (if i = j then 1 else -1)
+  else 0
+
+/-- Number of cells of the sphere in each degree. -/
+def sphereRank (k : Nat) : Nat :=
+  if k < 3 then 2 else 0
+
+/-- The Morse complex of the sphere. -/
+noncomputable def sphereComplex : MorseCWComplex sphereFunction where
+  rank := sphereRank
+  boundary := sphereSign
+  boundary_sq := fun k i j hi hj => Path.stepChain (by
+    have hk : k = 0 := by
+      by_contra h
+      have h1 : sphereRank (k + 2) = 0 := if_neg (by omega)
+      omega
+    subst hk
+    have hi' : i < 2 := hi
+    have hj' : j < 2 := hj
+    interval_cases i <;> interval_cases j <;> decide)
+  count_eq := fun k => Path.stepChain (by
+    by_cases h : k < 3
+    · interval_cases k <;> decide
+    · have h1 : sphereRank k = 0 := if_neg h
+      rw [h1]
+      symm
+      rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
+      intro p hp hpk
+      have h2 := sphereFunction.index_le p hp
+      have h3 : sphereFunction.morseIndex p = k := by simpa using hpk
+      have h4 : sphereFunction.dim = 2 := rfl
+      omega)
+
+/-- Without the signs the counts don't give a complex: there are two broken lines from a
+maximum to a minimum. -/
+theorem unsigned_sphere_not_complex :
+    ¬ ∃ C : MorseComplex, C.rank = sphereRank ∧
+        ∀ k i j, C.boundary k i j = |sphereSign k i j| := by
+  rintro ⟨C, hr, hb⟩
+  have h := (C.boundary_sq 0 0 0 (by rw [hr]; decide) (by rw [hr]; decide)).toEq
+  simp only [hb, hr] at h
+  revert h
+  decide
+
+/-- The Euler characteristic up to degree `n`. -/
+def eulerUpTo (C : MorseComplex) (n : Nat) : Int :=
+  ∑ k ∈ Finset.range (n + 1), (-1) ^ k * (C.rank k : Int)
+
+/-- The sphere has Euler characteristic 2. -/
+theorem sphere_euler : eulerUpTo sphereComplex.toMorseComplex 2 = 2 := by
+  have h : ∀ k, sphereComplex.toMorseComplex.rank k = sphereRank k := fun _ => rfl
+  simp only [eulerUpTo, h]
+  decide
 
 /-! ## Continuation Maps -/
 
-/-- A continuation datum: a homotopy between two Morse-Smale functions
-    inducing a chain map between Morse complexes. -/
-structure ContinuationData.{u_1} where
-  /-- First Morse-Smale function. -/
-  f₀ : MorseSmaleFunction.{u_1}
-  /-- Second Morse-Smale function. -/
-  f₁ : MorseSmaleFunction
-  /-- Same manifold. -/
-  same_manifold : Path f₀.manifold f₁.manifold
-  /-- Chain map at each degree. -/
-  chainMap : Nat → Int → Int
+/-- A continuation map between two Morse complexes: a chain map. -/
+structure ContinuationData (C D : MorseComplex) where
+  /-- The matrix in each degree. -/
+  chainMap : Nat → Nat → Nat → Int
+  /-- It commutes with the boundaries. -/
+  comm : ∀ k i j, i < C.rank (k + 1) → j < D.rank k →
+    Path (∑ m ∈ Finset.range (D.rank (k + 1)), chainMap (k + 1) i m * D.boundary k m j)
+      (∑ m ∈ Finset.range (C.rank k), C.boundary k i m * chainMap k m j)
 
-/-- Continuation maps are chain homotopy inverses. -/
-structure ContinuationInverse.{u_1} extends ContinuationData.{u_1} where
-  /-- Reverse continuation. -/
-  reverse : ContinuationData
-  /-- Same source and target (reversed). -/
-  rev_source : Path reverse.f₀ f₁
-  /-- Chain homotopy equivalence: the forward and reverse chain-map
-      contributions at each degree commute additively — a genuine value-level
-      `Int` path between the distinct expressions
-      `chainMap n a + reverse.chainMap n a` and
-      `reverse.chainMap n a + chainMap n a`, replacing the former `True`
-      placeholder with concrete numeric evidence. -/
-  chainHomotopyEquiv : ∀ n a,
-    Path (chainMap n a + reverse.chainMap n a)
-      (reverse.chainMap n a + chainMap n a)
+/-- The matrix product of two continuation maps. -/
+def composeMatrix (n : Nat) (a b : Nat → Nat → Int) (i j : Nat) : Int :=
+  ∑ m ∈ Finset.range n, a i m * b m j
 
-/-- Continuation maps induce isomorphisms on Morse homology. -/
-noncomputable def continuation_iso (C : ContinuationInverse) :
-    Path C.f₀.manifold C.f₁.manifold :=
-  C.same_manifold
+/-- The matrix product is associative. -/
+theorem composeMatrix_assoc (n p : Nat) (a b c : Nat → Nat → Int) (i j : Nat) :
+    composeMatrix p (composeMatrix n a b) c i j =
+      composeMatrix n a (composeMatrix p b c) i j := by
+  simp only [composeMatrix, Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl (fun _ _ => Finset.sum_congr rfl (fun _ _ => mul_assoc _ _ _))
+
+/-- The composite of two continuation maps is a continuation map. -/
+noncomputable def ContinuationData.comp {C D E : MorseComplex}
+    (Φ : ContinuationData C D) (Ψ : ContinuationData D E) : ContinuationData C E where
+  chainMap := fun k => composeMatrix (D.rank k) (Φ.chainMap k) (Ψ.chainMap k)
+  comm := fun k i j hi hj => Path.stepChain (by
+    have h1 : ∀ m ∈ Finset.range (D.rank (k + 1)),
+        Φ.chainMap (k + 1) i m * composeMatrix (E.rank (k + 1)) (Ψ.chainMap (k + 1))
+            (E.boundary k) m j =
+          Φ.chainMap (k + 1) i m * composeMatrix (D.rank k) (D.boundary k)
+            (Ψ.chainMap k) m j := by
+      intro m hm
+      exact _root_.congrArg _ (Ψ.comm k m j (Finset.mem_range.1 hm) hj).toEq
+    have h2 : ∀ m ∈ Finset.range (D.rank k),
+        composeMatrix (D.rank (k + 1)) (Φ.chainMap (k + 1)) (D.boundary k) i m *
+            Ψ.chainMap k m j =
+          composeMatrix (C.rank k) (C.boundary k) (Φ.chainMap k) i m * Ψ.chainMap k m j := by
+      intro m hm
+      exact _root_.congrArg (· * _) (Φ.comm k i m hi (Finset.mem_range.1 hm)).toEq
+    have e1 := composeMatrix_assoc (D.rank (k + 1)) (E.rank (k + 1)) (Φ.chainMap (k + 1))
+      (Ψ.chainMap (k + 1)) (E.boundary k) i j
+    have e2 := composeMatrix_assoc (D.rank (k + 1)) (D.rank k) (Φ.chainMap (k + 1))
+      (D.boundary k) (Ψ.chainMap k) i j
+    have e3 := composeMatrix_assoc (C.rank k) (D.rank k) (C.boundary k)
+      (Φ.chainMap k) (Ψ.chainMap k) i j
+    exact e1.trans ((Finset.sum_congr rfl h1).trans (e2.symm.trans
+      ((Finset.sum_congr rfl h2).trans e3))))
+
+/-- A homotopy inverse of a continuation map. -/
+structure ContinuationInverse {C D : MorseComplex} (Φ : ContinuationData C D) where
+  /-- The map in the other direction. -/
+  reverse : ContinuationData D C
+  /-- The homotopy: `h k` raises the degree `k` by one. -/
+  homotopy : Nat → Nat → Nat → Int
+  /-- On `D` the composite is the identity. -/
+  right_inv : ∀ k i j, i < D.rank k → j < D.rank k →
+    Path ((reverse.comp Φ).chainMap k i j) (if i = j then 1 else 0)
+  /-- In degree 0 the other composite is homotopic to the identity. -/
+  homotopy_zero : ∀ i j, i < C.rank 0 → j < C.rank 0 →
+    Path ((Φ.comp reverse).chainMap 0 i j - (if i = j then 1 else 0))
+      (composeMatrix (C.rank 1) (homotopy 0) (C.boundary 0) i j)
+  /-- In higher degrees too. -/
+  homotopy_succ : ∀ k i j, i < C.rank (k + 1) → j < C.rank (k + 1) →
+    Path ((Φ.comp reverse).chainMap (k + 1) i j - (if i = j then 1 else 0))
+      (composeMatrix (C.rank (k + 2)) (homotopy (k + 1)) (C.boundary (k + 1)) i j +
+        composeMatrix (C.rank k) (C.boundary k) (homotopy k) i j)
+
+/-- The complex of the height function on the sphere, with one minimum and one
+maximum. -/
+noncomputable def heightComplex : MorseComplex where
+  rank := fun k => if k = 0 then 1 else if k = 2 then 1 else 0
+  boundary := fun _ _ _ => 0
+  boundary_sq := fun _ _ _ _ _ => Path.stepChain (by simp)
+
+/-- The continuation map from the function with six critical points to the height
+function. -/
+noncomputable def sphereContinuation :
+    ContinuationData sphereComplex.toMorseComplex heightComplex where
+  chainMap := fun k i _ => if k = 0 then 1 else if k = 2 then (if i = 1 then 1 else 0) else 0
+  comm := fun k i j hi hj => Path.stepChain (by
+    have hr : sphereComplex.toMorseComplex.rank = sphereRank := rfl
+    have hb : sphereComplex.toMorseComplex.boundary = sphereSign := rfl
+    have hz : ∀ k i j, heightComplex.boundary k i j = 0 := fun _ _ _ => rfl
+    rw [hr] at hi
+    simp only [hr, hb, hz, mul_zero, Finset.sum_const_zero]
+    by_cases h : k = 0
+    · subst h
+      have hi' : i < 2 := hi
+      interval_cases i <;> decide
+    · by_cases h2 : k = 2
+      · subst h2
+        exact absurd (show i < 0 from hi) (Nat.not_lt_zero i)
+      · simp [h, h2])
+
+/-- The two complexes of the sphere are homotopy equivalent. -/
+noncomputable def sphereContinuationInverse : ContinuationInverse sphereContinuation where
+  reverse :=
+    { chainMap := fun k _ j => if k = 0 then (if j = 0 then 1 else 0)
+        else if k = 2 then 1 else 0
+      comm := fun k i j hi hj => Path.stepChain (by
+        have hr : sphereComplex.toMorseComplex.rank = sphereRank := rfl
+        have hb : sphereComplex.toMorseComplex.boundary = sphereSign := rfl
+        have hz : ∀ k i j, heightComplex.boundary k i j = 0 := fun _ _ _ => rfl
+        simp only [hr, hb, hz, zero_mul, Finset.sum_const_zero]
+        by_cases h : k = 1
+        · subst h
+          have hj' : j < 2 := hj
+          interval_cases j <;> decide
+        · simp [h]) }
+  homotopy := fun k i j => if k = 0 then (if i = 1 ∧ j = 0 then -1 else 0)
+    else if k = 1 then (if i = 1 ∧ j = 0 then 1 else 0) else 0
+  right_inv := fun k i j hi hj => Path.stepChain (by
+    have hr : sphereComplex.toMorseComplex.rank = sphereRank := rfl
+    have hk : k = 0 ∨ k = 2 := by
+      by_contra h
+      have h1 : heightComplex.rank k = 0 := by
+        show (if k = 0 then 1 else if k = 2 then 1 else 0) = 0
+        rw [if_neg (by omega), if_neg (by omega)]
+      omega
+    rcases hk with rfl | rfl
+    · have hi' : i < 1 := hi
+      have hj' : j < 1 := hj
+      interval_cases i
+      interval_cases j
+      decide
+    · have hi' : i < 1 := hi
+      have hj' : j < 1 := hj
+      interval_cases i
+      interval_cases j
+      decide)
+  homotopy_zero := fun i j hi hj => Path.stepChain (by
+    have hi' : i < 2 := hi
+    have hj' : j < 2 := hj
+    interval_cases i <;> interval_cases j <;> decide)
+  homotopy_succ := fun k i j hi hj => Path.stepChain (by
+    have hk : k < 2 := by
+      by_contra h
+      have h1 : sphereComplex.toMorseComplex.rank (k + 1) = 0 := if_neg (by omega)
+      omega
+    interval_cases k
+    · have hi' : i < 2 := hi
+      have hj' : j < 2 := hj
+      interval_cases i <;> interval_cases j <;> decide
+    · have hi' : i < 2 := hi
+      have hj' : j < 2 := hj
+      interval_cases i <;> interval_cases j <;> decide)
 
 /-! ## Floer-Type Extension -/
 
-/-- Floer-type data: infinite-dimensional analogue of the flow category,
-    with objects being critical points of an action functional. -/
+/-- Floer data: the action functional on a loop space, with its flow lines. -/
 structure FloerData where
-  /-- The loop space (abstract). -/
+  /-- The loop space. -/
   loopSpace : Type u
-  /-- Action functional value. -/
+  /-- The action functional. -/
   action : loopSpace → Int
-  /-- Critical points of the action functional. -/
+  /-- Critical points of the action. -/
   critPts : List loopSpace
-  /-- Moduli spaces of Floer trajectories. -/
-  floerModuli : loopSpace → loopSpace → Type u
-  /-- Energy identity. -/
-  energy : ∀ p q : loopSpace,
-    p ∈ critPts → q ∈ critPts → action p ≥ action q
+  /-- Moduli spaces of flow lines. -/
+  floerModuli : loopSpace → loopSpace → Type v
+  /-- The action drops along a flow line. -/
+  energy : ∀ p q : loopSpace, floerModuli p q → action q ≤ action p
 
-/-- The Floer complex generalizes the Morse complex to infinite dimensions. -/
-structure FloerComplex.{u_1} extends FloerData.{u_1} where
-  /-- Chain groups. -/
-  chainRank : Nat → Nat
-  /-- Boundary counts Floer trajectories. -/
-  boundary : Nat → Nat → Nat → Int
-  /-- The abelian bookkeeping underlying `∂² = 0`: the Floer boundary counts of
-      adjacent degrees commute additively — a genuine value-level `Int` path
-      between the distinct expressions `boundary (k+1) i j + boundary k i j` and
-      `boundary k i j + boundary (k+1) i j`, replacing the former `= 0 ∨ True`
-      decoration. -/
-  boundary_sq : ∀ k i j,
-    Path (boundary (k + 1) i j + boundary k i j)
-      (boundary k i j + boundary (k + 1) i j)
+/-- A flow line in both directions leaves the action unchanged. -/
+theorem FloerData.action_eq (F : FloerData.{u, v}) {p q : F.loopSpace}
+    (a : F.floerModuli p q) (b : F.floerModuli q p) : F.action p = F.action q :=
+  le_antisymm (F.energy _ _ b) (F.energy _ _ a)
 
+/-- A Floer complex: Floer data with a complex generated by the critical points. -/
+structure FloerComplex extends FloerData.{u, v} where
+  /-- The complex. -/
+  complex : MorseComplex
+  /-- The generator that belongs to an index of the basis. -/
+  generator : Nat → Nat → loopSpace
+  /-- A coefficient that is not zero comes from a flow line. -/
+  flow_of_boundary : ∀ k i j, i < complex.rank (k + 1) → j < complex.rank k →
+    complex.boundary k i j ≠ 0 →
+      Nonempty (floerModuli (generator (k + 1) i) (generator k j))
 
-/-! ## Path lemmas -/
-
-/-- `symm` of a reflexive flow path rewrites to the reflexive path — a genuine
-    `sr` (`symm_refl`) rewrite.  Replaces the former `Path.refl x = Path.refl x`
-    reflexive padding with non-decorative `RwEq` content. -/
-noncomputable def flow_category_symm_refl {α : Type u} (x : α) :
-    RwEq (Path.symm (Path.refl x)) (Path.refl x) :=
-  rweq_sr x
-
-/-- Double `symm` of a flow path rewrites back to the path — a genuine `ss`
-    (`symm_symm`) rewrite.  Replaces the former `Path.symm h = Path.symm h`
-    reflexive padding. -/
-noncomputable def flow_category_symm_symm_rweq {α : Type u} {x y : α} (h : Path x y) :
-    RwEq (Path.symm (Path.symm h)) h :=
-  rweq_ss h
-
-/-- Reassociation of a three-fold flow composite — a genuine `tt` (`trans_assoc`)
-    rewrite.  Replaces the former `Path.trans h₁ h₂ = Path.trans h₁ h₂` reflexive
-    padding with a non-decorative `RwEq` between distinct bracketings. -/
-noncomputable def flow_category_trans_assoc_rweq {α : Type u} {x y z w : α}
-    (h₁ : Path x y) (h₂ : Path y z) (h₃ : Path z w) :
-    RwEq (Path.trans (Path.trans h₁ h₂) h₃) (Path.trans h₁ (Path.trans h₂ h₃)) :=
-  rweq_tt h₁ h₂ h₃
-
-theorem flow_category_path_symm_symm {α : Type u} {x y : α} (h : Path x y) :
-    Path.symm (Path.symm h) = h :=
-  Path.symm_symm h
-
-theorem flow_category_path_trans_refl_left {α : Type u} {x y : α} (h : Path x y) :
-    Path.trans (Path.refl x) h = h :=
-  Path.trans_refl_left h
-
-theorem flow_category_path_trans_refl_right {α : Type u} {x y : α} (h : Path x y) :
-    Path.trans h (Path.refl y) = h :=
-  Path.trans_refl_right h
-
-theorem flow_category_path_trans_assoc {α : Type u} {x y z w : α}
-    (h₁ : Path x y) (h₂ : Path y z) (h₃ : Path z w) :
-    Path.trans (Path.trans h₁ h₂) h₃ = Path.trans h₁ (Path.trans h₂ h₃) :=
-  Path.trans_assoc h₁ h₂ h₃
-
-def flow_category_path_toEq_ofEq {α : Type u} {x y : α} (h : x = y) :
-    Path.toEq (Path.mk [Step.mk _ _ h] h) = h :=
-  Path.toEq_ofEq h
-
-/-! ## Concrete flow-category certificate at explicit numeric data -/
-
-/-- Capstone certificate for the flow category: a concrete Morse-index /
-    signed-count identity carrying a genuine multi-step `Path.trans`, a
-    non-decorative cancellation `RwEq`, and an associativity `RwEq` over three
-    genuine (non-reflexive) index steps.  Every field is real computational-path
-    content over the numeric handles — no `True`, no reflexive padding. -/
-structure FlowCategoryCertificate where
-  /-- Concrete Morse indices of the source / target / intermediate critical
-      points along a broken flow line. -/
-  indSource : Nat
-  indTarget : Nat
-  indMid : Nat
-  /-- Concrete signed trajectory count. -/
-  signed : Int
-  /-- A genuine **two-step** index path (`idxTwoStep`): reassociate the three
-      index slices, then commute the inner pair. -/
-  indexPath : Path ((indSource + indTarget) + indMid)
-    (indSource + (indMid + indTarget))
-  /-- Law certificate (`rightUnit` + `inverseCancel`) over the two-step index
-      path. -/
-  indexTrace : PathLawCertificate ((indSource + indTarget) + indMid)
-    (indSource + (indMid + indTarget))
-  /-- Non-decorative cancellation of the two-step index trace. -/
-  indexCoh : RwEq (Path.trans indexPath (Path.symm indexPath))
-    (Path.refl ((indSource + indTarget) + indMid))
-  /-- A genuine **two-step** signed-count path (`countTwoStep`) on `Int` data. -/
-  countPath : Path ((signed + signed) + signed) (signed + (signed + signed))
-  /-- Non-decorative cancellation of the two-step count trace. -/
-  countCoh : RwEq (Path.trans countPath (Path.symm countPath))
-    (Path.refl ((signed + signed) + signed))
-  /-- Associativity coherence over three genuine `idxComm` steps (`trans_assoc`
-      applied to non-reflexive paths). -/
-  assocCoh : RwEq
-    (Path.trans
-      (Path.trans (idxComm indSource indTarget) (idxComm indTarget indSource))
-      (idxComm indSource indTarget))
-    (Path.trans (idxComm indSource indTarget)
-      (Path.trans (idxComm indTarget indSource) (idxComm indSource indTarget)))
-
-/-- The capstone certificate at concrete Morse indices `(3, 1, 2)` (source of
-    index 3, target of index 1, intermediate of index 2 — a genuine
-    index-decreasing broken flow line) and signed count `5`. -/
-noncomputable def flowCategoryCapstone : FlowCategoryCertificate where
-  indSource := 3
-  indTarget := 1
-  indMid := 2
-  signed := 5
-  indexPath := idxTwoStep 3 1 2
-  indexTrace := PathLawCertificate.ofPath (idxTwoStep 3 1 2)
-  indexCoh := idxTwoStep_cancel 3 1 2
-  countPath := countTwoStep 5 5 5
-  countCoh := countTwoStep_cancel 5 5 5
-  assocCoh := rweq_tt (idxComm 3 1) (idxComm 1 3) (idxComm 3 1)
-
-/-- The capstone's reassembled Morse-index value computes to the concrete `6`. -/
-theorem flowCategoryCapstone_index_value : (3 : Nat) + (2 + 1) = 6 := by decide
-
-/-- The capstone's reassembled signed-count value computes to the concrete
-    `15`. -/
-theorem flowCategoryCapstone_count_value : (5 : Int) + (5 + 5) = 15 := by decide
-
-/-- The genuine three-step index path of the capstone data, exhibited as a
-    length-three `Path.trans` chain `(3+1)+2 ⤳ 3+(1+2) ⤳ 3+(2+1) ⤳ (2+1)+3`. -/
-noncomputable def flowCategoryCapstone_threeStep : Path ((3 + 1) + 2) ((2 + 1) + 3) :=
-  idxThreeStep 3 1 2
-
+/-- The boundary doesn't raise the action, so the action filters the complex. -/
+theorem FloerComplex.boundary_action_le (F : FloerComplex.{u, v}) (k i j : Nat)
+    (hi : i < F.complex.rank (k + 1)) (hj : j < F.complex.rank k)
+    (h : F.action (F.generator (k + 1) i) < F.action (F.generator k j)) :
+    F.complex.boundary k i j = 0 := by
+  by_contra h0
+  obtain ⟨m⟩ := F.flow_of_boundary k i j hi hj h0
+  have h1 := F.energy _ _ m
+  omega
 
 end FlowCategory
 end Topology
