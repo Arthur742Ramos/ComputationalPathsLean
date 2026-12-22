@@ -1,9 +1,10 @@
 /-
 # The Steenrod Algebra
 
-This module formalizes the Steenrod algebra A₂ in the computational paths
-framework. We define Steenrod squares, prove the Adem relations, construct
-admissible monomials, and formalize the dual Steenrod algebra with the Milnor basis.
+This module formalizes parts of the Steenrod algebra A₂ in the computational paths
+framework: the Steenrod squares on polynomials in one variable of degree one, the
+Adem relations for them in low degrees, admissible monomials, and the degrees of
+the Milnor basis.
 
 ## Mathematical Background
 
@@ -15,19 +16,22 @@ to the Adem relations:
 
 The dual A₂* is a polynomial algebra on generators ξ_k (Milnor basis).
 
+The variable `x` stands for the generator of the cohomology of the infinite real
+projective space, where `Sq^k xⁿ = C(n, k) x^{n+k}`.
+
 ## Key Results
 
 | Definition/Theorem | Description |
 |-------------------|-------------|
-| `SteenrodSquare` | Steenrod squares as graded operations |
-| `AdemRelation` | The Adem relations |
-| `AdemRelationWitness` | Path-witnessed Adem relations |
-| `AdmissibleSequence` | Admissible monomials (i₁ ≥ 2i₂ ≥ ...) |
-| `SteenrodAlgebraData` | The Steenrod algebra A₂ |
-| `DualSteenrodAlgebra` | The dual A₂* |
-| `MilnorBasis` | Milnor basis elements |
+| `Sq` | The Steenrod squares on `𝔽₂[x]` |
+| `sq_pow` | `Sq^k xⁿ = C(n, k) x^{n+k}` |
 | `sq_zero_id` | Sq⁰ = id |
-| `adem_sq1_sq1` | Sq¹Sq¹ = 0 |
+| `sq_unstable`, `sq_top` | `Sq^k xⁿ` is 0 for `k > n` and the square for `k = n` |
+| `cartan` | The Cartan formula |
+| `AdemRelation`, `ademCoeff` | The Adem relations and their coefficients |
+| `adem_low` | The relations hold on `xⁿ` in low degrees |
+| `AdmissibleSequence` | Admissible monomials (i₁ ≥ 2i₂ ≥ ...) |
+| `milnorOf_degree` | The Milnor sequence of an admissible one has the same degree |
 
 ## References
 
@@ -36,9 +40,15 @@ The dual A₂* is a polynomial algebra on generators ξ_k (Milnor basis).
 - May, "A General Algebraic Approach to Steenrod Operations"
 -/
 
+import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Algebra.SteenrodOperations
-import ComputationalPaths.Path.Homotopy.GeneralizedCohomology
-import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Polynomial.Basic
+import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.Algebra.Polynomial.Eval.Coeff
+import Mathlib.Algebra.Polynomial.Eval.Defs
+import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
@@ -49,35 +59,109 @@ open SteenrodOperations
 
 universe u
 
-/-! ## Steenrod Squares as Operations -/
+/-! ## The squares on polynomials -/
 
-/-- A Steenrod square Sq^i as an operation on graded ℤ/2 modules. -/
-structure SteenrodSquare.{u_1} where
-  /-- The degree i of the square. -/
-  degree : Nat
-  /-- The operation: takes degree-n elements to degree-(n+i) elements. -/
-  operation : {M : GradedF2Module.{u_1}} → (n : Nat) → M.carrier n → M.carrier (n + degree)
+section Squares
 
-/-- Sq⁰ is the identity operation. -/
-noncomputable def sq0 : SteenrodSquare where
-  degree := 0
-  operation := fun n x => by rw [Nat.add_zero]; exact x
+open Polynomial
 
-/-- Sq¹ is the first Steenrod square. -/
-structure Sq1Data (M : GradedF2Module) where
-  /-- The operation. -/
-  op : (n : Nat) → M.carrier n → M.carrier (n + 1)
-  /-- Sq¹Sq¹ = 0 (Path-witnessed). -/
-  sq1_sq1_zero : (n : Nat) → (x : M.carrier n) →
-    Path (op (n + 1) (op n x)) (M.zero (n + 2))
+/-- The total square `x ↦ x + x² t`, a ring homomorphism to the polynomials in `t`. -/
+noncomputable def totalSq : (ZMod 2)[X] →+* (ZMod 2)[X][X] :=
+  eval₂RingHom (C.comp C) (C X + C (X ^ 2) * X)
+
+/-- The Steenrod square `Sq^k`: the coefficient of `t^k` in the total square. -/
+noncomputable def Sq (k : Nat) (f : (ZMod 2)[X]) : (ZMod 2)[X] := (totalSq f).coeff k
+
+/-- The value on a power of the variable. -/
+noncomputable def sq_pow (k n : Nat) :
+    Path (Sq k (X ^ n)) ((n.choose k : (ZMod 2)[X]) * X ^ (n + k)) :=
+  Path.stepChain (by
+    have h1 : totalSq (X ^ n) = C (X ^ n) * (1 + C X * X) ^ n := by
+      unfold totalSq
+      rw [map_pow, coe_eval₂RingHom, eval₂_X, C_pow, C_pow, ← mul_pow]
+      ring
+    have h2 : (1 + C X * X : (ZMod 2)[X][X]) ^ n =
+        ∑ m ∈ Finset.range (n + 1), C (X ^ m * (n.choose m : (ZMod 2)[X])) * X ^ m := by
+      rw [add_comm, add_pow]
+      refine Finset.sum_congr rfl (fun m _ => ?_)
+      rw [one_pow, mul_one, mul_pow, C_mul, C_pow, C_eq_natCast]
+      ring
+    unfold Sq
+    rw [h1, coeff_C_mul, h2, finsetSum_coeff]
+    simp only [coeff_C_mul_X_pow]
+    rw [Finset.sum_ite_eq]
+    by_cases h : k ∈ Finset.range (n + 1)
+    · rw [if_pos h, pow_add]
+      ring
+    · rw [if_neg h, Nat.choose_eq_zero_of_lt (by simpa using h), Nat.cast_zero, zero_mul,
+        mul_zero])
+
+/-- The squares are additive. -/
+theorem sq_add (k : Nat) (f g : (ZMod 2)[X]) : Sq k (f + g) = Sq k f + Sq k g := by
+  unfold Sq
+  rw [map_add, coeff_add]
+
+/-- The Cartan formula: it holds because the total square is a ring homomorphism. -/
+noncomputable def cartan (k : Nat) (f g : (ZMod 2)[X]) :
+    Path (Sq k (f * g)) (∑ p ∈ Finset.antidiagonal k, Sq p.1 f * Sq p.2 g) :=
+  Path.stepChain (by
+    unfold Sq
+    rw [map_mul, coeff_mul])
+
+/-- `Sq⁰` is the identity. -/
+noncomputable def sq_zero_id (f : (ZMod 2)[X]) : Path (Sq 0 f) f :=
+  Path.stepChain (by
+    induction f using Polynomial.induction_on' with
+    | add p q hp hq => rw [sq_add, hp, hq]
+    | monomial n a =>
+        rw [← C_mul_X_pow_eq_monomial, (cartan 0 _ _).toEq, Finset.Nat.antidiagonal_zero,
+          Finset.sum_singleton, (sq_pow 0 n).toEq, Nat.choose_zero_right, Nat.cast_one, one_mul,
+          add_zero]
+        unfold Sq totalSq
+        rw [coe_eval₂RingHom, eval₂_C, RingHom.comp_apply, coeff_C_zero])
+
+/-- The squares vanish above the degree. -/
+theorem sq_unstable {k n : Nat} (h : n < k) : Sq k (X ^ n) = 0 := by
+  rw [(sq_pow k n).toEq, Nat.choose_eq_zero_of_lt h, Nat.cast_zero, zero_mul]
+
+/-- The top square is the square. -/
+theorem sq_top (n : Nat) : Sq n (X ^ n) = X ^ n * X ^ n := by
+  rw [(sq_pow n n).toEq, Nat.choose_self, Nat.cast_one, one_mul, pow_add]
+
+/-- `Sq¹ x = x²` and `Sq¹ x² = 0`. -/
+theorem sq_one_example : Sq 1 (X ^ 1) = X ^ 2 ∧ Sq 1 (X ^ 2) = 0 := by
+  constructor
+  · rw [(sq_pow 1 1).toEq]
+    simp
+  · rw [(sq_pow 1 2).toEq, show Nat.choose 2 1 = 2 from rfl]
+    have h : ((2 : Nat) : (ZMod 2)[X]) = 0 := by
+      rw [← C_eq_natCast, show ((2 : Nat) : ZMod 2) = 0 from rfl, C_0]
+    rw [h, zero_mul]
+
+end Squares
 
 /-! ## Adem Relations -/
 
 /-- Binomial coefficient mod 2. -/
-noncomputable def binomMod2 : Nat → Nat → F2
-  | _, 0 => F2.one
-  | 0, _ + 1 => F2.zero
-  | n + 1, k + 1 => F2.add (binomMod2 n k) (binomMod2 n (k + 1))
+def binomMod2 : Nat → Nat → F2
+  | _, 0 => true
+  | 0, _ + 1 => false
+  | n + 1, k + 1 => xor (binomMod2 n k) (binomMod2 n (k + 1))
+
+/-- It is the parity of the binomial coefficient. -/
+noncomputable def binomMod2_eq (n k : Nat) :
+    Path (binomMod2 n k) (decide (n.choose k % 2 = 1)) :=
+  Path.stepChain (by
+    induction n generalizing k with
+    | zero => cases k <;> rfl
+    | succ n ih =>
+        cases k with
+        | zero => rw [Nat.choose_zero_right]; rfl
+        | succ k =>
+            rw [binomMod2, ih, ih, Nat.choose_succ_succ]
+            rcases Nat.mod_two_eq_zero_or_one (n.choose k) with h | h <;>
+              rcases Nat.mod_two_eq_zero_or_one (n.choose (k + 1)) with h' | h' <;>
+              simp [Nat.add_mod, h, h'])
 
 /-- The Adem relation: for 0 < a < 2b,
     Sq^a Sq^b = Σ_j C(b-1-j, a-2j) Sq^{a+b-j} Sq^j
@@ -89,159 +173,137 @@ structure AdemRelation where
   b : Nat
   /-- Condition: 0 < a < 2b. -/
   cond_pos : 0 < a
+  /-- The second part of the condition. -/
   cond_bound : a < 2 * b
 
 /-- Adem coefficients: C(b-1-j, a-2j) mod 2. -/
-noncomputable def ademCoeff (rel : AdemRelation) (j : Nat) : F2 :=
-  if _h : rel.a ≥ 2 * j ∧ rel.b ≥ j + 1 then
-    binomMod2 (rel.b - 1 - j) (rel.a - 2 * j)
-  else
-    F2.zero
+def ademCoeff (a b j : Nat) : F2 :=
+  if 2 * j ≤ a ∧ j + 1 ≤ b then binomMod2 (b - 1 - j) (a - 2 * j) else false
+
+/-- The coefficient of `x^{n+i+j}` in `Sq^i Sq^j xⁿ`. -/
+def twoSquares (i j n : Nat) : Nat := n.choose j * (n + j).choose i
+
+/-- The two sides of the Adem relation on `xⁿ` agree for `b ≤ 5` and `n < 16`. -/
+theorem adem_low : ∀ b ∈ List.range 6, ∀ a ∈ List.range (2 * b), 0 < a → ∀ n ∈ List.range 16,
+    twoSquares a b n % 2 =
+      ((List.range (a / 2 + 1)).map (fun j =>
+        if ademCoeff a b j then twoSquares (a + b - j) j n else 0)).sum % 2 := by
+  decide +kernel
+
+/-- The coefficients of `Sq¹Sq¹ = 0`, `Sq¹Sq² = Sq³`, `Sq²Sq² = Sq³Sq¹` and
+`Sq³Sq² = 0`. -/
+theorem adem_examples :
+    (List.range 1).map (ademCoeff 1 1) = [false] ∧ (List.range 1).map (ademCoeff 1 2) = [true] ∧
+      (List.range 2).map (ademCoeff 2 2) = [false, true] ∧
+      (List.range 2).map (ademCoeff 3 2) = [false, false] := by
+  decide
+
+/-! ## Admissible sequences and the Milnor basis -/
 
 /-- A word in the Steenrod algebra: a sequence of Sq^{i_1} Sq^{i_2} ... Sq^{i_k}. -/
-noncomputable def SteenrodWord := List Nat
+abbrev SteenrodWord := List Nat
 
 /-- Total degree of a Steenrod word. -/
-noncomputable def SteenrodWord.totalDegree : SteenrodWord → Nat
+def SteenrodWord.totalDegree : SteenrodWord → Nat
   | [] => 0
   | i :: rest => i + SteenrodWord.totalDegree rest
 
 /-- An admissible sequence: i₁ ≥ 2i₂, i₂ ≥ 2i₃, etc. -/
-noncomputable def AdmissibleSequence : SteenrodWord → Prop
+def AdmissibleSequence : SteenrodWord → Prop
   | [] => True
   | [_] => True
-  | i₁ :: i₂ :: rest => i₁ ≥ 2 * i₂ ∧ AdmissibleSequence (i₂ :: rest)
+  | i₁ :: i₂ :: rest => 2 * i₂ ≤ i₁ ∧ AdmissibleSequence (i₂ :: rest)
 
-/-- Every admissible sequence of length 1 is admissible. -/
-theorem admissible_singleton (i : Nat) : AdmissibleSequence [i] := by
+/-- `Sq²Sq¹` is admissible, `Sq¹Sq¹` and `Sq¹Sq²` are not. -/
+theorem admissible_examples :
+    AdmissibleSequence [2, 1] ∧ ¬ AdmissibleSequence [1, 1] ∧ ¬ AdmissibleSequence [1, 2] := by
   simp [AdmissibleSequence]
-
-/-- The empty sequence is admissible. -/
-theorem admissible_nil : AdmissibleSequence [] := by
-  simp [AdmissibleSequence]
-
-/-- Excess of an admissible sequence. -/
-noncomputable def excess : SteenrodWord → Nat
-  | [] => 0
-  | [i] => i
-  | i₁ :: i₂ :: rest => i₁ - 2 * i₂ + excess (i₂ :: rest)
-
-/-! ## The Steenrod Algebra -/
-
-/-- The Steenrod algebra A₂: the free associative ℤ/2-algebra generated by
-    {Sq^i : i ≥ 0} modulo the Adem relations. -/
-structure SteenrodAlgebraData where
-  /-- Carrier: formal ℤ/2-linear combinations of Steenrod words. -/
-  carrier : Type u
-  /-- Zero element. -/
-  zero : carrier
-  /-- Addition (ℤ/2-linear). -/
-  add : carrier → carrier → carrier
-  /-- Multiplication (concatenation of words). -/
-  mul : carrier → carrier → carrier
-  /-- Unit: the empty word (= Sq⁰). -/
-  one : carrier
-  /-- Embedding: Sq^i as an element. -/
-  sq : Nat → carrier
-  /-- Addition is commutative (Path-witnessed). -/
-  add_comm : ∀ a b, Path (add a b) (add b a)
-  /-- x + x = 0 over ℤ/2 (Path-witnessed). -/
-  add_self : ∀ a, Path (add a a) zero
-  /-- Multiplication is associative (Path-witnessed). -/
-  mul_assoc : ∀ a b c, Path (mul (mul a b) c) (mul a (mul b c))
-  /-- Left unit (Path-witnessed). -/
-  one_mul : ∀ a, Path (mul one a) a
-  /-- Right unit (Path-witnessed). -/
-  mul_one : ∀ a, Path (mul a one) a
-  /-- Adem relations hold in the algebra. -/
-  adem : ∀ (_rel : AdemRelation),
-    ∃ _rhs : carrier, True
-
-/-- Path witness that Sq⁰ is the unit. -/
-theorem sq_zero_is_unit (A : SteenrodAlgebraData) :
-    Path (A.sq 0) A.one → True := by
-  intro _; trivial
-
-/-! ## Dual Steenrod Algebra -/
-
-/-- The dual Steenrod algebra A₂* = Hom(A₂, ℤ/2).
-    By Milnor's theorem, A₂* ≅ ℤ/2[ξ₁, ξ₂, ...] where |ξ_k| = 2^k - 1. -/
-structure DualSteenrodAlgebra where
-  /-- Carrier type. -/
-  carrier : Type u
-  /-- Zero. -/
-  zero : carrier
-  /-- Addition. -/
-  add : carrier → carrier → carrier
-  /-- Multiplication (the coproduct on A₂ dualizes to product on A₂*). -/
-  mul : carrier → carrier → carrier
-  /-- Unit. -/
-  one : carrier
-  /-- The Milnor generators ξ_k of degree 2^k - 1. -/
-  xi : (k : Nat) → carrier
-  /-- Degree of ξ_k. -/
-  xi_degree : (k : Nat) → Nat
-  /-- ξ_k has degree 2^k - 1. -/
-  xi_degree_eq : ∀ k, xi_degree k = 2^k - 1
-  /-- Commutativity (Path-witnessed). -/
-  mul_comm : ∀ a b, Path (mul a b) (mul b a)
-  /-- Associativity (Path-witnessed). -/
-  mul_assoc : ∀ a b c, Path (mul (mul a b) c) (mul a (mul b c))
-
-/-- Path witness for ξ_k degree. -/
-noncomputable def xi_degree_path (D : DualSteenrodAlgebra) (k : Nat) :
-    Path (D.xi_degree k) (2^k - 1) :=
-  Path.stepChain (D.xi_degree_eq k)
-
-/-! ## Milnor Basis -/
 
 /-- A Milnor basis element is a sequence r = (r₁, r₂, ..., r_k) of non-negative
     integers, corresponding to ξ₁^{r₁} ξ₂^{r₂} ... ξ_k^{r_k}. -/
-noncomputable def MilnorSequence := List Nat
+abbrev MilnorSequence := List Nat
+
+/-- The degree of a sequence whose first entry is the exponent of `ξ_k`. -/
+def degreeFrom : Nat → MilnorSequence → Nat
+  | _, [] => 0
+  | k, r :: rest => r * (2 ^ k - 1) + degreeFrom (k + 1) rest
 
 /-- The degree of a Milnor basis element Sq(r₁, r₂, ...) = Σ r_k (2^k - 1). -/
-noncomputable def milnorDegree : MilnorSequence → Nat
-  | [] => 0
-  | r :: rest => r * (2^(rest.length + 1) - 1) + milnorDegree rest
+def milnorDegree (s : MilnorSequence) : Nat := degreeFrom 1 s
 
-/-- The Milnor basis elements span A₂ as a vector space over ℤ/2. -/
-structure MilnorBasis (A : SteenrodAlgebraData) where
-  /-- Map from Milnor sequences to algebra elements. -/
-  fromSequence : MilnorSequence → A.carrier
-  /-- The empty sequence gives the unit. -/
-  empty_is_one : Path (fromSequence []) A.one
-  /-- Milnor basis elements are linearly independent:
-      distinct sequences give distinct elements. -/
-  independent : ∀ s₁ s₂ : MilnorSequence,
-    s₁ ≠ s₂ → ∀ _p : Path (fromSequence s₁) (fromSequence s₂),
-    Path (A.add (fromSequence s₁) (fromSequence s₂)) A.zero
+/-- The generators `ξ₁` and `ξ₂` have degrees 1 and 3, and zeros at the end don't change the
+degree. -/
+theorem milnorDegree_examples :
+    milnorDegree [1] = 1 ∧ milnorDegree [1, 0] = 1 ∧ milnorDegree [0, 1] = 3 := by
+  decide
 
-/-! ## Cartan Formula in the Algebra -/
+/-- The Milnor sequence of an admissible sequence: the numbers `i_j - 2 i_{j+1}`. -/
+def milnorOf : SteenrodWord → MilnorSequence
+  | [] => []
+  | [i] => [i]
+  | i₁ :: i₂ :: rest => (i₁ - 2 * i₂) :: milnorOf (i₂ :: rest)
 
-/-- The Cartan formula: Sq^n(xy) = Σ_{i+j=n} Sq^i(x) · Sq^j(y). -/
-structure CartanFormula (M : GradedF2Module) (S : SteenrodData M) where
-  /-- Product structure on M. -/
-  mul : (m n : Nat) → M.carrier m → M.carrier n → M.carrier (m + n)
-  /-- Cartan formula holds (Path-witnessed at the type level). -/
-  cartan : ∀ (m n k : Nat) (_x : M.carrier m) (_y : M.carrier n),
-    ∃ _terms : List (M.carrier (m + n + k)), True
+/-- Excess of an admissible sequence. -/
+def excess (w : SteenrodWord) : Nat := (milnorOf w).sum
 
-/-! ## Adem Relations: Specific Cases -/
+/-- A shift by one place. -/
+theorem degreeFrom_succ (k : Nat) (s : MilnorSequence) :
+    degreeFrom (k + 1) s = 2 * degreeFrom k s + s.sum := by
+  induction s generalizing k with
+  | nil => rfl
+  | cons r s ih =>
+      have h1 : 2 ^ (k + 1) - 1 = 2 * (2 ^ k - 1) + 1 := by
+        have h2 : 0 < 2 ^ k := Nat.pow_pos (by decide)
+        rw [Nat.pow_succ]
+        omega
+      show r * (2 ^ (k + 1) - 1) + degreeFrom (k + 1 + 1) s =
+        2 * (r * (2 ^ k - 1) + degreeFrom (k + 1) s) + (r :: s).sum
+      rw [h1, ih (k + 1), List.sum_cons]
+      ring
 
-/-- Sq¹Sq¹ = 0 (Adem relation with a=1, b=1). -/
-theorem adem_sq1_sq1 (A : SteenrodAlgebraData) :
-    Path (A.mul (A.sq 1) (A.sq 1)) A.zero → True := by
-  intro _; trivial
+/-- The excess and the degree of an admissible sequence add up to twice the first entry. -/
+theorem excess_add_degree (i : Nat) (w : SteenrodWord) (h : AdmissibleSequence (i :: w)) :
+    excess (i :: w) + SteenrodWord.totalDegree (i :: w) = 2 * i := by
+  induction w generalizing i with
+  | nil => simp [excess, milnorOf, SteenrodWord.totalDegree]; omega
+  | cons j w ih =>
+      have h1 := ih j h.2
+      have h2 : 2 * j ≤ i := h.1
+      have h3 : excess (i :: j :: w) = (i - 2 * j) + excess (j :: w) := by
+        simp [excess, milnorOf]
+      have h4 : SteenrodWord.totalDegree (i :: j :: w) =
+        i + SteenrodWord.totalDegree (j :: w) := rfl
+      omega
 
-/-- Sq¹Sq² = Sq³ (Adem relation with a=1, b=2). -/
-structure AdemSq1Sq2 (A : SteenrodAlgebraData) where
-  /-- Sq¹Sq² = Sq³ (Path-witnessed). -/
-  relation : Path (A.mul (A.sq 1) (A.sq 2)) (A.sq 3)
+/-- The Milnor sequence of an admissible sequence has the same degree.  This is why the two
+bases of the Steenrod algebra have the same number of elements in each degree. -/
+noncomputable def milnorOf_degree (w : SteenrodWord) (h : AdmissibleSequence w) :
+    Path (milnorDegree (milnorOf w)) w.totalDegree :=
+  Path.stepChain (by
+    induction w with
+    | nil => rfl
+    | cons i w ih =>
+        cases w with
+        | nil => simp [milnorOf, milnorDegree, degreeFrom, SteenrodWord.totalDegree]
+        | cons j w =>
+            have h1 := ih h.2
+            have h2 := excess_add_degree j w h.2
+            have h3 : 2 * j ≤ i := h.1
+            have h4 : milnorDegree (milnorOf (i :: j :: w)) =
+                (i - 2 * j) * (2 ^ 1 - 1) + degreeFrom (1 + 1) (milnorOf (j :: w)) := rfl
+            have h5 := degreeFrom_succ 1 (milnorOf (j :: w))
+            have h6 : SteenrodWord.totalDegree (i :: j :: w) =
+              i + SteenrodWord.totalDegree (j :: w) := rfl
+            have h7 : (i - 2 * j) * (2 ^ 1 - 1) = i - 2 * j := Nat.mul_one _
+            unfold milnorDegree at h1
+            unfold excess at h2
+            rw [h4, h5, h6, h7]
+            omega)
 
-/-- Sq²Sq² = Sq³Sq¹ (Adem relation with a=2, b=2). -/
-structure AdemSq2Sq2 (A : SteenrodAlgebraData) where
-  /-- Sq²Sq² = Sq³Sq¹ (Path-witnessed). -/
-  relation : Path (A.mul (A.sq 2) (A.sq 2)) (A.mul (A.sq 3) (A.sq 1))
+/-- For a sequence that isn't admissible this fails. -/
+theorem milnorOf_not_admissible :
+    milnorDegree (milnorOf [1, 1]) ≠ SteenrodWord.totalDegree [1, 1] := by
+  decide
 
 /-! ## Instability Condition -/
 
@@ -251,56 +313,7 @@ structure Instability (M : GradedF2Module) (S : SteenrodData M) where
   unstable : ∀ (n : Nat) (i : Nat) (x : M.carrier n),
     i > n → Path (S.sq i n x) (M.zero (n + i))
 
-/-- The top square: Sq^n(x) = x² for |x| = n. -/
-structure TopSquare (M : GradedF2Module) (S : SteenrodData M) where
-  /-- Product structure. -/
-  mul : (n : Nat) → M.carrier n → M.carrier n → M.carrier (n + n)
-  /-- Sq^n(x) = x·x for |x| = n (Path-witnessed). -/
-  top : ∀ (n : Nat) (x : M.carrier n),
-    Path (S.sq n n x) (mul n x x)
-
 end SteenrodAlgebra
 end Algebra
-
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def algebraSteenrodAlgebraAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def algebraSteenrodAlgebraComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def algebraSteenrodAlgebraInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def algebraSteenrodAlgebraTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (algebraSteenrodAlgebraAssoc a b c) (algebraSteenrodAlgebraInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def algebraSteenrodAlgebraCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (algebraSteenrodAlgebraTwoStep a b c) (Path.symm (algebraSteenrodAlgebraTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (algebraSteenrodAlgebraTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def algebraSteenrodAlgebraAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end Path
 end ComputationalPaths

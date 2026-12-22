@@ -1,9 +1,20 @@
 /-
 # Geometric Langlands Program via Computational Paths
 
-This module formalizes the geometric Langlands program, D-modules,
-Hecke eigensheaves, local Langlands, automorphic forms, geometric
-Satake equivalence, and the affine Grassmannian.
+This module formalizes two computations for rank two that occur in the geometric
+Langlands program: the Hitchin map with its section, on the level of matrices,
+and the Hecke relations at one prime with their Satake parameters. The
+correspondence itself, D-modules and the affine Grassmannian are not formalized.
+
+## Main Results
+
+- `hitchin_conj`: the Hitchin map is invariant under conjugation
+- `hitchinData`: it has a section, the Kostant section
+- `hitchin_not_injective`: it is not injective, because of the nilpotent cone
+- `kostant_slice`: a regular element is conjugate to one value of the section
+- `satake_recursion`: the characters `xⁿ + xⁿ⁻¹y + ⋯ + yⁿ` satisfy the Hecke relations
+- `hecke_eigenvalues_unique`: an eigenvalue system is determined by its Satake parameters
+- `divisor_sum`: the parameters `p` and 1 give the sum of the divisors of `pⁿ`
 
 ## References
 
@@ -12,299 +23,186 @@ Satake equivalence, and the affine Grassmannian.
 - Mirkovic-Vilonen, "Geometric Langlands duality and representations"
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.NumberTheory.Divisors
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Algebra
 namespace GeometricLanglandsPaths
 
-universe u v w
+universe u v
 
-/-! ## Algebraic structures -/
+/-! ## Higgs fields of rank two -/
 
-structure PathLieAlgebra (g : Type u) where
-  zero : g
-  add : g → g → g
-  bracket : g → g → g
-  add_comm : ∀ x y, Path (add x y) (add y x)
-  add_assoc : ∀ x y z, Path (add (add x y) z) (add x (add y z))
-  zero_add : ∀ x, Path (add zero x) x
-  bracket_anticomm : ∀ x, Path (bracket x x) zero
-  jacobi : ∀ x y z, Path (add (bracket x (bracket y z))
-                              (add (bracket y (bracket z x))
-                                   (bracket z (bracket x y)))) zero
+/-- A traceless matrix of size two: a Higgs field at a point. -/
+@[ext] structure Higgs (R : Type u) where
+  /-- The diagonal entry. -/
+  a : R
+  /-- The entry above the diagonal. -/
+  b : R
+  /-- The entry below the diagonal. -/
+  c : R
 
-structure AlgGroupData (G : Type u) where
-  e : G
-  mul : G → G → G
-  inv : G → G
-  mul_e : ∀ g, Path (mul e g) g
-  e_mul : ∀ g, Path (mul g e) g
-  inv_mul : ∀ g, Path (mul (inv g) g) e
-  mul_inv : ∀ g, Path (mul g (inv g)) e
-  mul_assoc : ∀ a b c, Path (mul (mul a b) c) (mul a (mul b c))
+section Hitchin
 
-/-! ## Rewrite steps -/
+variable {R : Type u} [CommRing R]
 
-inductive LanglandsStep (R : Type u) : R → R → Type (u + 1) where
-  | hecke_action (a : R) : LanglandsStep R a a
-  | dmodule_conn (a b : R) (h : a = b) : LanglandsStep R a b
-  | satake_equiv (a : R) : LanglandsStep R a a
-  | automorphic_lift (a b : R) (h : a = b) : LanglandsStep R a b
+/-- The Hitchin map: the determinant. -/
+def hitchinMap (φ : Higgs R) : R := -(φ.a * φ.a) - φ.b * φ.c
 
-noncomputable def LanglandsStep.toPath {R : Type u} {a b : R}
-    (s : LanglandsStep R a b) : Path a b := by
-  cases s
-  all_goals first | exact Path.refl _ | exact Path.stepChain (by assumption)
+/-- Conjugation by the matrix with the rows `(p, q)` and `(r, s)` of determinant 1. -/
+def conj (p q r s : R) (φ : Higgs R) : Higgs R where
+  a := (p * φ.a + q * φ.c) * s - (p * φ.b - q * φ.a) * r
+  b := (p * φ.b - q * φ.a) * p - (p * φ.a + q * φ.c) * q
+  c := (r * φ.a + s * φ.c) * s - (r * φ.b - s * φ.a) * r
 
-/-! ## D-Modules -/
+/-- The Hitchin map is invariant under conjugation. -/
+noncomputable def hitchin_conj (p q r s : R) (h : p * s - q * r = 1) (φ : Higgs R) :
+    Path (hitchinMap (conj p q r s φ)) (hitchinMap φ) :=
+  Path.stepChain (by
+    have h2 : hitchinMap (conj p q r s φ) = (p * s - q * r) ^ 2 * hitchinMap φ := by
+      simp only [hitchinMap, conj]
+      ring
+    rw [h2, h, one_pow, one_mul])
 
-structure DModuleData (X : Type u) where
-  sections : X → Type v
-  nabla : ∀ {x : X}, sections x → sections x
-  flat_coh : ∀ {x : X} (s : sections x), Path (nabla (nabla s)) (nabla (nabla s))
-  smul : ∀ {x : X}, Int → sections x → sections x
-  restrict : ∀ {x y : X}, (x = y) → sections x → sections y
-  restrict_id : ∀ {x : X} (s : sections x), Path (restrict rfl s) s
-
-structure DModuleMorphData {X : Type u} (M N : DModuleData X) where
-  toFun : ∀ {x : X}, M.sections x → N.sections x
-  conn_compat : ∀ {x : X} (s : M.sections x),
-    Path (N.nabla (toFun s)) (toFun (M.nabla s))
-
-noncomputable def dmod_morph_comp {X : Type u} {M N P : DModuleData X}
-    (f : DModuleMorphData M N) (g : DModuleMorphData N P) :
-    DModuleMorphData M P where
-  toFun := fun s => g.toFun (f.toFun s)
-  conn_compat := fun s =>
-    Path.trans (g.conn_compat (f.toFun s)) (Path.congrArg g.toFun (f.conn_compat s))
-
-noncomputable def dmod_morph_id {X : Type u} (M : DModuleData X) :
-    DModuleMorphData M M where
-  toFun := id
-  conn_compat := fun _ => Path.refl _
-
-noncomputable def dmod_restrict_id {X : Type u} (M : DModuleData X) {x : X}
-    (s : M.sections x) : Path (M.restrict rfl s) s := M.restrict_id s
-
-structure HolonomicDModData.{u_1} (X : Type u) extends DModuleData.{_, u_1} X where
-  ss_dim : Nat
-  regular : ∀ {x : X} (s : sections x), Path (nabla s) (nabla s)
-
-noncomputable def holonomic_regular {X : Type u} (H : HolonomicDModData X)
-    {x : X} (s : H.sections x) : Path (H.nabla s) (H.nabla s) := H.regular s
-
-/-! ## Hecke Eigensheaves -/
-
-structure HeckeOperatorData.{u_1, u_2} (X : Type u) (G : Type v) (grp : AlgGroupData G) where
-  hecke_fun : DModuleData.{_, u_1} X → G → DModuleData.{_, u_2} X
-
-structure HeckeEigensheafData.{u_1, u_2} (X : Type u) (G : Type v) (grp : AlgGroupData G) where
-  hecke : HeckeOperatorData.{_, _, u_1, u_2} X G grp
-  eigen : DModuleData X
-  eigen_iso : ∀ (g : G) {x : X},
-    (hecke.hecke_fun eigen g).sections x → eigen.sections x
-  eigen_iso_inv : ∀ (g : G) {x : X},
-    eigen.sections x → (hecke.hecke_fun eigen g).sections x
-  eigen_left : ∀ (g : G) {x : X} (s : (hecke.hecke_fun eigen g).sections x),
-    Path (eigen_iso_inv g (eigen_iso g s)) s
-  eigen_right : ∀ (g : G) {x : X} (s : eigen.sections x),
-    Path (eigen_iso g (eigen_iso_inv g s)) s
-
-noncomputable def hecke_eigen_invertible {X : Type u} {G : Type v} {grp : AlgGroupData G}
-    (HE : HeckeEigensheafData X G grp) (g : G) {x : X}
-    (s : HE.eigen.sections x) :
-    Path (HE.eigen_iso g (HE.eigen_iso_inv g s)) s := HE.eigen_right g s
-
-noncomputable def hecke_eigen_left_inv {X : Type u} {G : Type v} {grp : AlgGroupData G}
-    (HE : HeckeEigensheafData X G grp) (g : G) {x : X}
-    (s : (HE.hecke.hecke_fun HE.eigen g).sections x) :
-    Path (HE.eigen_iso_inv g (HE.eigen_iso g s)) s := HE.eigen_left g s
-
-/-! ## Representations -/
-
-structure WeilRepData (G : Type u) (grp : AlgGroupData G) where
-  space : Type v
-  rho : G → space → space
-  rho_e : ∀ v, Path (rho grp.e v) v
-  rho_mul : ∀ g h v, Path (rho (grp.mul g h) v) (rho g (rho h v))
-
-structure AdmissibleRepData (G : Type u) (grp : AlgGroupData G) where
-  space : Type v
-  rho : G → space → space
-  rho_e : ∀ v, Path (rho grp.e v) v
-  rho_mul : ∀ g h v, Path (rho (grp.mul g h) v) (rho g (rho h v))
-
-noncomputable def weil_rho_e {G : Type u} {grp : AlgGroupData G}
-    (W : WeilRepData G grp) (v : W.space) : Path (W.rho grp.e v) v := W.rho_e v
-
-noncomputable def weil_rho_mul {G : Type u} {grp : AlgGroupData G}
-    (W : WeilRepData G grp) (g h : G) (v : W.space) :
-    Path (W.rho (grp.mul g h) v) (W.rho g (W.rho h v)) := W.rho_mul g h v
-
-/-! ## Geometric Satake Equivalence -/
-
-structure GeomSatakeData (G : Type u) (Ghat : Type v)
-    (grp : AlgGroupData G) (dual : AlgGroupData Ghat) where
-  perverse : Type w
-  reps : Type w
-  satake_fun : perverse → reps
-  satake_inv : reps → perverse
-  satake_left : ∀ (P : perverse), Path (satake_inv (satake_fun P)) P
-  satake_right : ∀ (V : reps), Path (satake_fun (satake_inv V)) V
-
-noncomputable def geom_satake_left {G : Type u} {Ghat : Type v}
-    {grp : AlgGroupData G} {dual : AlgGroupData Ghat}
-    (GS : GeomSatakeData G Ghat grp dual) (P : GS.perverse) :
-    Path (GS.satake_inv (GS.satake_fun P)) P := GS.satake_left P
-
-noncomputable def geom_satake_right {G : Type u} {Ghat : Type v}
-    {grp : AlgGroupData G} {dual : AlgGroupData Ghat}
-    (GS : GeomSatakeData G Ghat grp dual) (V : GS.reps) :
-    Path (GS.satake_fun (GS.satake_inv V)) V := GS.satake_right V
-
-noncomputable def geom_satake_double {G : Type u} {Ghat : Type v}
-    {grp : AlgGroupData G} {dual : AlgGroupData Ghat}
-    (GS : GeomSatakeData G Ghat grp dual) (P : GS.perverse) :
-    Path (GS.satake_inv (GS.satake_fun (GS.satake_inv (GS.satake_fun P)))) P := by
-  exact Path.trans (GS.satake_left (GS.satake_inv (GS.satake_fun P))) (GS.satake_left P)
-
-/-! ## Affine Grassmannian -/
-
-structure AffineGrassmannianData (G : Type u) (grp : AlgGroupData G) where
-  points : Type v
-  coset_rep : points → G
-  orbit : points → points → Prop
-  orbit_refl : ∀ x, orbit x x
-  orbit_symm : ∀ x y, orbit x y → orbit y x
-  orbit_trans : ∀ x y z, orbit x y → orbit y z → orbit x z
-  schubert_cell : Nat → points → Prop
-  schubert_strat : ∀ x, ∃ n, schubert_cell n x
-  left_action : G → points → points
-  action_e : ∀ x, Path (left_action grp.e x) x
-  action_mul : ∀ g h x, Path (left_action (grp.mul g h) x)
-                              (left_action g (left_action h x))
-
-noncomputable def aff_grass_action_id {G : Type u} {grp : AlgGroupData G}
-    (AG : AffineGrassmannianData G grp) (x : AG.points) :
-    Path (AG.left_action grp.e x) x := AG.action_e x
-
-noncomputable def aff_grass_action_mul {G : Type u} {grp : AlgGroupData G}
-    (AG : AffineGrassmannianData G grp) (g h : G) (x : AG.points) :
-    Path (AG.left_action (grp.mul g h) x)
-         (AG.left_action g (AG.left_action h x)) := AG.action_mul g h x
-
-/-! ## Hitchin System -/
-
-structure HitchinData (X : Type u) where
-  higgs_moduli : Type v
-  hitchin_base : Type v
-  hitchin_map : higgs_moduli → hitchin_base
-  hitchin_section : hitchin_base → higgs_moduli
+/-- A map with a section, as for the Hitchin fibration. -/
+structure HitchinData (Moduli : Type u) (Base : Type v) where
+  /-- The Hitchin map. -/
+  hitchin_map : Moduli → Base
+  /-- The section. -/
+  hitchin_section : Base → Moduli
+  /-- It is a section. -/
   section_spec : ∀ b, Path (hitchin_map (hitchin_section b)) b
 
-noncomputable def hitchin_section_spec {X : Type u} (H : HitchinData X)
-    (b : H.hitchin_base) : Path (H.hitchin_map (H.hitchin_section b)) b :=
-  H.section_spec b
+/-- The Hitchin map of rank two with the Kostant section. -/
+noncomputable def hitchinData (R : Type u) [CommRing R] : HitchinData (Higgs R) R where
+  hitchin_map := hitchinMap
+  hitchin_section := fun d => ⟨0, -d, 1⟩
+  section_spec := fun d => Path.stepChain (by
+    show -(0 * 0) - -d * 1 = d
+    ring)
 
-structure HitchinDualityData.{u_1, u_2} (X : Type u) where
-  hitchin_G : HitchinData.{_, u_1} X
-  hitchin_Ghat : HitchinData.{_, u_2} X
-  base_iso : hitchin_G.hitchin_base → hitchin_Ghat.hitchin_base
-  base_iso_inv : hitchin_Ghat.hitchin_base → hitchin_G.hitchin_base
-  base_left : ∀ b, Path (base_iso_inv (base_iso b)) b
-  base_right : ∀ b, Path (base_iso (base_iso_inv b)) b
+/-- The Hitchin map is not injective: a nilpotent matrix has the same image as zero. -/
+theorem hitchin_not_injective :
+    hitchinMap (⟨0, 1, 0⟩ : Higgs Int) = hitchinMap ⟨0, 0, 0⟩ ∧
+      (⟨0, 1, 0⟩ : Higgs Int) ≠ ⟨0, 0, 0⟩ :=
+  ⟨by decide, fun h => absurd (_root_.congrArg Higgs.b h) (by decide)⟩
 
-noncomputable def hitchin_base_left {X : Type u} (HD : HitchinDualityData X)
-    (b : HD.hitchin_G.hitchin_base) :
-    Path (HD.base_iso_inv (HD.base_iso b)) b := HD.base_left b
+/-- Kostant's slice: a Higgs field with lower entry 1 is conjugate to the value of the section
+by exactly one unipotent upper triangular matrix. -/
+theorem kostant_slice (φ : Higgs R) (h : φ.c = 1) :
+    ∃! x : R, conj 1 x 0 1 φ = (hitchinData R).hitchin_section (hitchinMap φ) := by
+  refine ⟨-φ.a, ?_, ?_⟩
+  · ext
+    · show (1 * φ.a + -φ.a * φ.c) * 1 - (1 * φ.b - -φ.a * φ.a) * 0 = 0
+      rw [h]
+      ring
+    · show (1 * φ.b - -φ.a * φ.a) * 1 - (1 * φ.a + -φ.a * φ.c) * -φ.a =
+        -(-(φ.a * φ.a) - φ.b * φ.c)
+      rw [h]
+      ring
+    · show (0 * φ.a + 1 * φ.c) * 1 - (0 * φ.b - 1 * φ.a) * 0 = 1
+      rw [h]
+      ring
+  · intro x hx
+    have h1 : (1 * φ.a + x * φ.c) * 1 - (1 * φ.b - x * φ.a) * 0 = 0 := _root_.congrArg Higgs.a hx
+    rw [h] at h1
+    linear_combination h1
 
-noncomputable def hitchin_base_right {X : Type u} (HD : HitchinDualityData X)
-    (b : HD.hitchin_Ghat.hitchin_base) :
-    Path (HD.base_iso (HD.base_iso_inv b)) b := HD.base_right b
+end Hitchin
 
-/-! ## Derived Category of D-modules -/
+/-! ## Hecke relations and Satake parameters -/
 
-structure DerivedDModData (X : Type u) where
-  objects : Type v
-  hom : objects → objects → Type v
-  id_hom : ∀ M, hom M M
-  comp : ∀ {M N P}, hom M N → hom N P → hom M P
-  id_comp : ∀ {M N} (f : hom M N), Path (comp (id_hom M) f) f
-  comp_id : ∀ {M N} (f : hom M N), Path (comp f (id_hom N)) f
-  comp_assoc : ∀ {M N P Q} (f : hom M N) (g : hom N P) (h : hom P Q),
-    Path (comp (comp f g) h) (comp f (comp g h))
-  shift : objects → objects
+section Hecke
 
-noncomputable def derived_dmod_id_comp {X : Type u} (D : DerivedDModData X)
-    {M N : D.objects} (f : D.hom M N) :
-    Path (D.comp (D.id_hom M) f) f := D.id_comp f
+variable {R : Type u} [CommRing R]
 
-noncomputable def derived_dmod_assoc {X : Type u} (D : DerivedDModData X)
-    {M N P Q : D.objects} (f : D.hom M N) (g : D.hom N P) (h : D.hom P Q) :
-    Path (D.comp (D.comp f g) h) (D.comp f (D.comp g h)) := D.comp_assoc f g h
+/-- The character of the `n`-th symmetric power at the Satake parameters `x` and `y`. -/
+def character (x y : R) (n : Nat) : R := ∑ i ∈ Finset.range (n + 1), x ^ i * y ^ (n - i)
 
-/-! ## Automorphic Forms -/
+/-- The recursion by the last power. -/
+theorem character_succ (x y : R) (n : Nat) :
+    character x y (n + 1) = y * character x y n + x ^ (n + 1) := by
+  unfold character
+  rw [Finset.sum_range_succ, Finset.mul_sum, Nat.sub_self, pow_zero, mul_one]
+  congr 1
+  refine Finset.sum_congr rfl (fun i hi => ?_)
+  have h : n + 1 - i = (n - i) + 1 := by
+    have := Finset.mem_range.1 hi
+    omega
+  rw [h, pow_succ]
+  ring
 
-structure AutomorphicRepData (G : Type u) (grp : AlgGroupData G) where
-  forms : Type v
-  action : G → forms → forms
-  action_e : ∀ φ, Path (action grp.e φ) φ
-  action_mul : ∀ g h φ, Path (action (grp.mul g h) φ) (action g (action h φ))
+/-- The characters satisfy the relation of the Hecke operators `T(pⁿ)`, where `q` is the
+product of the parameters. -/
+noncomputable def satake_recursion (x y : R) (n : Nat) :
+    Path (character x y 1 * character x y (n + 1))
+      (character x y (n + 2) + x * y * character x y n) :=
+  Path.stepChain (by
+    have h1 : character x y 1 = y + x := by
+      simp [character, Finset.sum_range_succ]
+    have h2 := character_succ x y n
+    have h3 := character_succ x y (n + 1)
+    rw [h1, h3]
+    have h4 : x ^ (n + 1 + 1) = x * x ^ (n + 1) := pow_succ' x (n + 1)
+    linear_combination x * h2 - h4)
 
-noncomputable def auto_rep_id {G : Type u} {grp : AlgGroupData G}
-    (AR : AutomorphicRepData G grp) (φ : AR.forms) :
-    Path (AR.action grp.e φ) φ := AR.action_e φ
+/-- The eigenvalues of the Hecke operators at one prime. -/
+structure HeckeEigensystem (R : Type u) [CommRing R] (q : R) where
+  /-- The eigenvalue of `T(pⁿ)`. -/
+  eigenvalue : Nat → R
+  /-- The operator `T(1)` is the identity. -/
+  at_one : eigenvalue 0 = 1
+  /-- The Hecke relation. -/
+  relation : ∀ n, Path (eigenvalue 1 * eigenvalue (n + 1))
+    (eigenvalue (n + 2) + q * eigenvalue n)
 
-noncomputable def auto_rep_mul {G : Type u} {grp : AlgGroupData G}
-    (AR : AutomorphicRepData G grp) (g h : G) (φ : AR.forms) :
-    Path (AR.action (grp.mul g h) φ) (AR.action g (AR.action h φ)) :=
-  AR.action_mul g h φ
+/-- The eigensystem of two Satake parameters. -/
+noncomputable def ofSatake (x y : R) : HeckeEigensystem R (x * y) where
+  eigenvalue := character x y
+  at_one := by simp [character]
+  relation := satake_recursion x y
 
-/-! ## Langlands Dual -/
+/-- An eigensystem is determined by its Satake parameters: the roots of the polynomial
+`t² - a₁ t + q`. -/
+theorem hecke_eigenvalues_unique {q : R} (X : HeckeEigensystem R q) (x y : R) (hq : x * y = q)
+    (h1 : x + y = X.eigenvalue 1) (n : Nat) : X.eigenvalue n = character x y n := by
+  subst hq
+  have key : X.eigenvalue n = character x y n ∧
+      X.eigenvalue (n + 1) = character x y (n + 1) := by
+    induction n with
+    | zero =>
+        refine ⟨X.at_one.trans (ofSatake x y).at_one.symm, ?_⟩
+        rw [← h1]
+        simp [character, Finset.sum_range_succ, add_comm]
+    | succ n ih =>
+        refine ⟨ih.2, ?_⟩
+        have e1 := (X.relation n).toEq
+        have e2 := (satake_recursion x y n).toEq
+        have e3 : character x y 1 = X.eigenvalue 1 := by
+          rw [← h1]
+          simp [character, Finset.sum_range_succ, add_comm]
+        rw [ih.1, ih.2] at e1
+        rw [e3] at e2
+        exact add_right_cancel (e1.symm.trans e2)
+  exact key.1
 
-structure LanglandsDualData (G : Type u) (Ghat : Type v)
-    (grp : AlgGroupData G) (dual : AlgGroupData Ghat) where
-  roots : List Nat
-  coroots : List Nat
-  root_coroot_dual : roots.length = coroots.length
-  weyl_action : Nat → G → G
-  weyl_iso : ∀ w, Path (weyl_action w grp.e) grp.e
+end Hecke
 
-noncomputable def root_coroot_length {G : Type u} {Ghat : Type v}
-    {grp : AlgGroupData G} {dual : AlgGroupData Ghat}
-    (LD : LanglandsDualData G Ghat grp dual) :
-    LD.roots.length = LD.coroots.length := LD.root_coroot_dual
-
-noncomputable def weyl_on_id {G : Type u} {Ghat : Type v}
-    {grp : AlgGroupData G} {dual : AlgGroupData Ghat}
-    (LD : LanglandsDualData G Ghat grp dual) (w : Nat) :
-    Path (LD.weyl_action w grp.e) grp.e := LD.weyl_iso w
-
-/-! ## Perverse Sheaves -/
-
-structure PerverseSheafData (X : Type u) where
-  stalks : X → Type v
-  support : X → Prop
-  strata : Nat
-  stalk_restrict : ∀ {x y : X}, (x = y) → stalks x → stalks y
-  stalk_restrict_id : ∀ {x : X} (s : stalks x), Path (stalk_restrict rfl s) s
-
-noncomputable def perverse_restrict_id {X : Type u} (P : PerverseSheafData X)
-    {x : X} (s : P.stalks x) : Path (P.stalk_restrict rfl s) s :=
-  P.stalk_restrict_id s
-
-/-! ## Whittaker Models -/
-
-structure WhittakerModelData (G : Type u) (grp : AlgGroupData G) where
-  functional : (G → Int) → Int
-  equiv_witness : ∀ (f : G → Int) (_n : G), Path (functional f) (functional f)
-
-noncomputable def whittaker_equiv {G : Type u} {grp : AlgGroupData G}
-    (W : WhittakerModelData G grp) (f : G → Int) (n : G) :
-    Path (W.functional f) (W.functional f) := W.equiv_witness f n
+/-- The parameters `p` and 1 give the sum of the divisors of `pⁿ`: the eigenvalues of the
+Eisenstein series. -/
+theorem divisor_sum (p : Nat) (hp : p.Prime) (n : Nat) :
+    character (p : Int) 1 n = ((∑ d ∈ (p ^ n).divisors, d : Nat) : Int) := by
+  rw [Nat.sum_divisors_prime_pow hp]
+  unfold character
+  push_cast
+  exact Finset.sum_congr rfl (fun i _ => by rw [one_pow, mul_one])
 
 end GeometricLanglandsPaths
 end Algebra

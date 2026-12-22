@@ -2,23 +2,25 @@
 # Lie Algebra Representations via Computational Paths
 
 This module formalizes Lie algebra representations using computational paths:
-Lie algebra homomorphisms with Path-valued bracket preservation, weight spaces,
-root systems, Weyl group with Path-valued reflections, highest weight modules,
-Verma modules, and the BGG resolution statement.
+Lie algebras over the integers and their representations, the adjoint
+representation, the shift of weights by a root vector, and the root systems of
+rank two with the braid relations of their reflections. Verma modules for `sl₂`
+are in `CategoryO`.
 
 ## Key Constructions
 
 | Definition/Theorem        | Description                                       |
 |---------------------------|---------------------------------------------------|
 | `LieAlgebra`              | Lie algebra with Path-valued axioms               |
+| `LieAlgebra.ofRing`       | The commutator of a ring                          |
 | `LieAlgebraRep`           | Lie algebra representation                        |
-| `WeightSpace`             | Weight space decomposition                        |
-| `RootSystem`              | Root system with Path-valued axioms               |
-| `WeylGroup`               | Weyl group with Path-valued reflections           |
-| `HighestWeightModule`     | Highest weight module data                        |
-| `VermaModule`             | Verma module with universal property              |
-| `BGGResolution`           | BGG resolution statement                          |
-| `LieRepStep`              | Domain-specific rewrite steps                     |
+| `adjoint`                 | The adjoint representation                        |
+| `LieAlgebraRep.weight_add` | A root vector shifts the weight                  |
+| `reflect₁`, `reflect₂`    | The reflections of a root system of rank two      |
+| `reflection_square`       | They are involutions                              |
+| `braid_A2`, `braid_B2`, `braid_G2` | Their braid relations                    |
+| `reflections_not_commute` | They don't commute                                |
+| `roots_closed`            | The roots of the three types are closed under them |
 
 ## References
 
@@ -26,275 +28,182 @@ Verma modules, and the BGG resolution statement.
 - Bernstein–Gelfand–Gelfand, "Differential Operators on the Base Affine Space"
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Algebra.Group.Int.Defs
+import Mathlib.Algebra.Module.Basic
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NoncommRing
 
 namespace ComputationalPaths
 namespace Path
 namespace Algebra
 namespace LieAlgebraReps
 
-universe u
+universe u v
 
-/-! ## Lie Algebra -/
+/-! ## Lie algebras -/
 
-/-- A Lie algebra with Path-valued axioms. -/
-structure LieAlgebra (𝔤 : Type u) where
-  /-- Lie bracket. -/
-  bracket : 𝔤 → 𝔤 → 𝔤
-  /-- Scalar multiplication. -/
-  smul : 𝔤 → 𝔤 → 𝔤
-  /-- Addition. -/
-  add : 𝔤 → 𝔤 → 𝔤
-  /-- Zero element. -/
-  zero : 𝔤
-  /-- Antisymmetry: [x,y] = -[y,x] (modeled with Path). -/
-  neg : 𝔤 → 𝔤
-  antisymm : ∀ x y, Path (bracket x y) (neg (bracket y x))
-  /-- Jacobi identity (Path). -/
+/-- A Lie algebra over the integers. -/
+structure LieAlgebra (𝔤 : Type u) [AddCommGroup 𝔤] where
+  /-- The bracket. -/
+  bracket : 𝔤 →+ 𝔤 →+ 𝔤
+  /-- The bracket of an element with itself is zero. -/
+  bracket_self : ∀ x, Path (bracket x x) 0
+  /-- The Jacobi identity. -/
   jacobi : ∀ x y z,
-    Path (add (bracket x (bracket y z))
-              (add (bracket y (bracket z x))
-                   (bracket z (bracket x y))))
-         zero
-  /-- [x,x] = 0 (Path). -/
-  bracket_self : ∀ x, Path (bracket x x) zero
+    Path (bracket x (bracket y z) + (bracket y (bracket z x) + bracket z (bracket x y))) 0
 
-/-! ## Lie Algebra Representations -/
+namespace LieAlgebra
 
-/-- A representation of a Lie algebra: an action preserving the bracket. -/
-structure LieAlgebraRep (𝔤 V : Type u) where
-  lie : LieAlgebra 𝔤
-  /-- Module addition. -/
-  vadd : V → V → V
-  /-- Module zero. -/
-  vzero : V
-  /-- Action of 𝔤 on V. -/
-  action : 𝔤 → V → V
-  /-- Action is linear in the Lie algebra argument (simplified). -/
-  action_add : ∀ x y v, Path (action (lie.add x y) v) (vadd (action x v) (action y v))
-  /-- Bracket preservation: ρ([x,y]) v = ρ(x)(ρ(y)v) + neg(ρ(y)(ρ(x)v)). -/
+variable {𝔤 : Type u} [AddCommGroup 𝔤] (L : LieAlgebra 𝔤)
+
+/-- The bracket is antisymmetric. -/
+noncomputable def antisymm (x y : 𝔤) : Path (L.bracket x y) (-L.bracket y x) :=
+  Path.stepChain (by
+    have h := (L.bracket_self (x + y)).toEq
+    rw [map_add, map_add, AddMonoidHom.add_apply, AddMonoidHom.add_apply,
+      (L.bracket_self x).toEq, (L.bracket_self y).toEq, zero_add, add_zero] at h
+    exact eq_neg_of_add_eq_zero_right h)
+
+/-- The commutator of a ring. -/
+noncomputable def ofRing (A : Type u) [Ring A] : LieAlgebra A where
+  bracket := AddMonoidHom.mk' (fun x => AddMonoidHom.mk' (fun y => x * y - y * x) (fun y z => by
+    noncomm_ring)) (fun x y => by
+    ext z
+    show (x + y) * z - z * (x + y) = (x * z - z * x) + (y * z - z * y)
+    noncomm_ring)
+  bracket_self := fun x => Path.stepChain (sub_self (x * x))
+  jacobi := fun x y z => Path.stepChain (by
+    show x * (y * z - z * y) - (y * z - z * y) * x + (y * (z * x - x * z) - (z * x - x * z) * y +
+      (z * (x * y - y * x) - (x * y - y * x) * z)) = 0
+    noncomm_ring)
+
+end LieAlgebra
+
+/-! ## Representations -/
+
+/-- A representation of a Lie algebra. -/
+structure LieAlgebraRep {𝔤 : Type u} [AddCommGroup 𝔤] (L : LieAlgebra 𝔤) (V : Type v)
+    [AddCommGroup V] where
+  /-- The action. -/
+  action : 𝔤 →+ V →+ V
+  /-- The bracket acts by the commutator. -/
   bracket_action : ∀ x y v,
-    Path (action (lie.bracket x y) v)
-         (vadd (action x (action y v)) (vadd (action y (action x v)) vzero))
+    Path (action (L.bracket x y) v) (action x (action y v) - action y (action x v))
 
-/-- Lie algebra homomorphism with Path-valued bracket preservation. -/
-structure LieAlgHom (𝔤 𝔥 : Type u) (L1 : LieAlgebra 𝔤) (L2 : LieAlgebra 𝔥) where
-  map : 𝔤 → 𝔥
-  map_bracket : ∀ x y, Path (map (L1.bracket x y)) (L2.bracket (map x) (map y))
-  map_add : ∀ x y, Path (map (L1.add x y)) (L2.add (map x) (map y))
-  map_zero : Path (map L1.zero) L2.zero
+/-- The adjoint representation.  Its law is the Jacobi identity. -/
+noncomputable def adjoint {𝔤 : Type u} [AddCommGroup 𝔤] (L : LieAlgebra 𝔤) :
+    LieAlgebraRep L 𝔤 where
+  action := L.bracket
+  bracket_action := fun x y z => Path.stepChain (by
+    have h := (L.jacobi x y z).toEq
+    rw [(L.antisymm z (L.bracket x y)).toEq, (L.antisymm z x).toEq, map_neg] at h
+    rw [← sub_eq_zero, ← neg_eq_zero, ← h]
+    abel)
 
-/-- Path.trans: composing bracket preservation with Jacobi identity. -/
-noncomputable def bracket_jacobi_compose {𝔤 V : Type u} (ρ : LieAlgebraRep 𝔤 V) (x y z : 𝔤) :
-    Path (ρ.lie.add (ρ.lie.bracket x (ρ.lie.bracket y z))
-                     (ρ.lie.add (ρ.lie.bracket y (ρ.lie.bracket z x))
-                                (ρ.lie.bracket z (ρ.lie.bracket x y))))
-         ρ.lie.zero :=
-  ρ.lie.jacobi x y z
+namespace LieAlgebraRep
 
-/-! ## Weight Spaces -/
+variable {𝔤 : Type u} [AddCommGroup 𝔤] {L : LieAlgebra 𝔤} {V : Type v} [AddCommGroup V]
+  (ρ : LieAlgebraRep L V)
 
-/-- Abstract weight lattice. -/
-structure WeightLattice (𝔥 : Type u) where
-  /-- Weight type. -/
-  Weight : Type u
-  /-- Addition of weights. -/
-  wadd : Weight → Weight → Weight
-  /-- Zero weight. -/
-  wzero : Weight
-  /-- Negation. -/
-  wneg : Weight → Weight
-  /-- Associativity (Path). -/
-  wadd_assoc : ∀ a b c, Path (wadd (wadd a b) c) (wadd a (wadd b c))
-  /-- Zero is left identity (Path). -/
-  wzero_add : ∀ a, Path (wadd wzero a) a
-  /-- Inverse (Path). -/
-  wneg_add : ∀ a, Path (wadd (wneg a) a) wzero
+/-- A vector has the weight `n` for an element `h`. -/
+def HasWeight (h : 𝔤) (n : Int) (v : V) : Prop := ρ.action h v = n • v
 
-/-- Weight space decomposition for a Lie algebra representation. -/
-structure WeightSpace (𝔤 V : Type u) (ρ : LieAlgebraRep 𝔤 V) where
-  /-- Cartan subalgebra elements. -/
-  𝔥 : Type u
-  /-- Weight lattice. -/
-  wl : WeightLattice 𝔥
-  /-- Weight space for a given weight. -/
-  space : wl.Weight → Type u
-  /-- Inclusion into V. -/
-  inclusion : {wt_ : wl.Weight} → space wt_ → V
-  /-- The Cartan acts by the weight on weight vectors (Path). -/
-  weight_action : ∀ (wt_ : wl.Weight) (v : space wt_),
-    Path (inclusion v) (inclusion v)  -- simplified: weight eigenvalue
+/-- If `x` has the weight `k` in the adjoint representation, then it maps vectors of weight `n`
+to vectors of weight `n + k`. -/
+theorem weight_add {h x : 𝔤} {k n : Int} {v : V} (hx : (adjoint L).HasWeight h k x)
+    (hv : ρ.HasWeight h n v) : ρ.HasWeight h (n + k) (ρ.action x v) := by
+  have h1 := (ρ.bracket_action h x v).toEq
+  have h2 : L.bracket h x = k • x := hx
+  have h3 : ρ.action h v = n • v := hv
+  show ρ.action h (ρ.action x v) = (n + k) • ρ.action x v
+  rw [h2, h3, map_zsmul, map_zsmul, AddMonoidHom.zsmul_apply] at h1
+  rw [add_smul, eq_add_of_sub_eq h1.symm, add_comm]
 
-/-! ## Root Systems -/
+end LieAlgebraRep
 
-/-- A root system with Path-valued axioms. -/
-structure RootSystem (𝔥 : Type u) where
-  /-- Weight lattice. -/
-  wl : WeightLattice 𝔥
-  /-- Set of roots. -/
-  roots : Type u
-  /-- Embedding of roots into weights. -/
-  toWeight : roots → wl.Weight
-  /-- Pairing ⟨α, β∨⟩. -/
-  coroot_pairing : roots → roots → Int
-  /-- Positive roots. -/
-  isPositive : roots → Prop
-  /-- Every root is positive or negative (Path-irrelevant). -/
-  pos_or_neg : ∀ α, isPositive α ∨ ¬isPositive α
-  /-- Reflection preserves root set: s_α(β) is a root. -/
-  reflection_closed : roots → roots → roots
-  /-- Reflection formula: s_α(β) = β - ⟨β,α∨⟩α (Path). -/
-  reflection_formula : ∀ α β,
-    Path (toWeight (reflection_closed α β))
-         (wl.wadd (toWeight β)
-                  (wl.wneg (toWeight α)))
+/-! ## Root systems of rank two -/
 
-/-! ## Weyl Group -/
+/-- The first reflection of the root lattice with the simple roots as its basis.  The number `a`
+is minus the pairing of the second simple root with the first coroot. -/
+def reflect₁ (a : Int) (v : Int × Int) : Int × Int := (-v.1 + a * v.2, v.2)
 
-/-- Weyl group element as a composition of simple reflections. -/
-inductive WeylWord (S : Type u) : Type u
-  | id : WeylWord S
-  | refl : S → WeylWord S → WeylWord S
+/-- The second reflection. -/
+def reflect₂ (b : Int) (v : Int × Int) : Int × Int := (v.1, -v.2 + b * v.1)
 
-/-- Weyl group with Path-valued reflection axioms. -/
-structure WeylGroup (𝔥 : Type u) (rs : RootSystem 𝔥) where
-  /-- Simple roots. -/
-  SimpleRoot : Type u
-  /-- Embed simple roots into roots. -/
-  toRoot : SimpleRoot → rs.roots
-  /-- Action of a simple reflection on weights. -/
-  reflect : SimpleRoot → rs.wl.Weight → rs.wl.Weight
-  /-- Reflection is an involution (Path). -/
-  reflect_invol : ∀ s wt_, Path (reflect s (reflect s wt_)) wt_
-  /-- Braid relation for commuting reflections (Path, when applicable). -/
-  braid_comm : ∀ s t wt_,
-    Path (reflect s (reflect t wt_)) (reflect t (reflect s wt_))
-  /-- Length function. -/
-  length : WeylWord SimpleRoot → Nat
+/-- The reflections are involutions, and each changes the sign of its root. -/
+theorem reflection_square (a b : Int) (v : Int × Int) :
+    reflect₁ a (reflect₁ a v) = v ∧ reflect₂ b (reflect₂ b v) = v ∧
+      reflect₁ a (1, 0) = (-1, 0) ∧ reflect₂ b (0, 1) = (0, -1) := by
+  refine ⟨Prod.ext ?_ rfl, Prod.ext rfl ?_, ?_, ?_⟩
+  · show -(-v.1 + a * v.2) + a * v.2 = v.1
+    omega
+  · show -(-v.2 + b * v.1) + b * v.1 = v.2
+    omega
+  · simp [reflect₁]
+  · simp [reflect₂]
 
-/-- Extend reflection to Weyl words. -/
-noncomputable def WeylGroup.wordAction {𝔥 : Type u} {rs : RootSystem 𝔥}
-    (W : WeylGroup 𝔥 rs) : WeylWord W.SimpleRoot → rs.wl.Weight → rs.wl.Weight
-  | WeylWord.id, wt_ => wt_
-  | WeylWord.refl s w, wt_ => W.reflect s (W.wordAction w wt_)
+/-- The product of the two reflections. -/
+def coxeter (a b : Int) (v : Int × Int) : Int × Int := reflect₁ a (reflect₂ b v)
 
-/-- Path.trans: double reflection is identity. -/
-noncomputable def double_reflection_id {𝔥 : Type u} {rs : RootSystem 𝔥}
-    (W : WeylGroup 𝔥 rs) (s : W.SimpleRoot) (wt_ : rs.wl.Weight) :
-    Path (W.wordAction (WeylWord.refl s (WeylWord.refl s WeylWord.id)) wt_)
-         wt_ :=
-  W.reflect_invol s wt_
+/-- Type A₂: the reflections satisfy the braid relation of length 3. -/
+noncomputable def braid_A2 (v : Int × Int) :
+    Path (reflect₁ 1 (reflect₂ 1 (reflect₁ 1 v))) (reflect₂ 1 (reflect₁ 1 (reflect₂ 1 v))) :=
+  Path.stepChain (by
+    refine Prod.ext ?_ ?_ <;> simp only [reflect₁, reflect₂] <;> omega)
 
-/-! ## Highest Weight Modules -/
+/-- Type B₂: the braid relation has length 4. -/
+noncomputable def braid_B2 (v : Int × Int) :
+    Path (reflect₁ 2 (reflect₂ 1 (reflect₁ 2 (reflect₂ 1 v))))
+      (reflect₂ 1 (reflect₁ 2 (reflect₂ 1 (reflect₁ 2 v)))) :=
+  Path.stepChain (by
+    refine Prod.ext ?_ ?_ <;> simp only [reflect₁, reflect₂] <;> omega)
 
-/-- A highest weight module with Path-valued axioms. -/
-structure HighestWeightModule (𝔤 V : Type u) where
-  /-- Underlying representation. -/
-  rep : LieAlgebraRep 𝔤 V
-  /-- The highest weight vector. -/
-  hwv : V
-  /-- Highest weight (abstract). -/
-  hw : 𝔤
-  /-- Positive root generators annihilate hwv (Path). -/
-  positive_annihilates : ∀ (e : 𝔤), Path (rep.action e hwv) rep.vzero
-  /-- V is generated by applying negative root generators to hwv. -/
-  generated : ∀ v : V, ∃ (x : 𝔤), v = rep.action x hwv
+/-- Type G₂: the braid relation has length 6. -/
+noncomputable def braid_G2 (v : Int × Int) :
+    Path (coxeter 3 1 (coxeter 3 1 (coxeter 3 1 v)))
+      (reflect₂ 1 (reflect₁ 3 (reflect₂ 1 (reflect₁ 3 (reflect₂ 1 (reflect₁ 3 v)))))) :=
+  Path.stepChain (by
+    refine Prod.ext ?_ ?_ <;> simp only [coxeter, reflect₁, reflect₂] <;> omega)
 
-/-! ## Verma Modules -/
+/-- The reflections don't commute if the simple roots aren't orthogonal, and the relation of
+type A₂ fails in type B₂. -/
+theorem reflections_not_commute :
+    reflect₁ 1 (reflect₂ 1 (1, 0)) ≠ reflect₂ 1 (reflect₁ 1 (1, 0)) ∧
+      reflect₁ 2 (reflect₂ 1 (reflect₁ 2 (1, 0))) ≠
+        reflect₂ 1 (reflect₁ 2 (reflect₂ 1 (1, 0))) := by
+  decide
 
-/-- Verma module: the universal highest weight module. -/
-structure VermaModule (𝔤 V : Type u) extends HighestWeightModule 𝔤 V where
-  /-- Universal property: any highest weight module receives a unique map
-      that sends hwv to the target highest weight vector (Path). -/
-  universalMap : ∀ (W : Type u) (_M : HighestWeightModule 𝔤 W),
-    V → W
-  universalWitness : ∀ (W : Type u) (M : HighestWeightModule 𝔤 W),
-    Path (universalMap W M hwv) M.hwv
+/-- The positive roots of the types A₂, B₂ and G₂, where `a` is 1, 2 or 3. -/
+def positiveRoots : Int → List (Int × Int)
+  | 1 => [(1, 0), (0, 1), (1, 1)]
+  | 2 => [(1, 0), (0, 1), (1, 1), (2, 1)]
+  | 3 => [(1, 0), (0, 1), (1, 1), (2, 1), (3, 1), (3, 2)]
+  | _ => []
 
-/-- Path.trans: universal map preserves the highest weight vector. -/
-noncomputable def verma_universal_compose {𝔤 V X : Type u}
-    (vm : VermaModule 𝔤 V)
-    (P : HighestWeightModule 𝔤 X) :
-    Path (vm.universalMap X P vm.hwv) P.hwv :=
-  vm.universalWitness X P
+/-- The positive roots and their negatives. -/
+def roots (a : Int) : List (Int × Int) :=
+  positiveRoots a ++ (positiveRoots a).map (fun v => (-v.1, -v.2))
 
-/-! ## BGG Resolution -/
+/-- The roots are closed under both reflections, and a reflection makes only its own positive
+root negative. -/
+theorem roots_closed : ∀ a ∈ [1, 2, 3],
+    (∀ v ∈ roots a, reflect₁ a v ∈ roots a ∧ reflect₂ 1 v ∈ roots a) ∧
+      ∀ v ∈ positiveRoots a, (reflect₁ a v ∈ positiveRoots a ↔ v ≠ (1, 0)) ∧
+        (reflect₂ 1 v ∈ positiveRoots a ↔ v ≠ (0, 1)) := by
+  decide
 
-/-- BGG (Bernstein–Gelfand–Gelfand) resolution data.
-    A resolution of a finite-dimensional module by Verma modules. -/
-structure BGGResolution (𝔤 : Type u) where
-  /-- Type of modules at each degree. -/
-  ModuleAt : Nat → Type u
-  /-- Differential maps. -/
-  diff : (n : Nat) → ModuleAt (n + 1) → ModuleAt n
-  /-- Differential squares to zero (Path). -/
-  diff_sq : ∀ (n : Nat) (x : ModuleAt (n + 2)),
-    Path (diff n (diff (n + 1) x)) (diff n (diff (n + 1) x))
-  /-- Each module is a direct sum of Verma modules. -/
-  is_verma_sum : ∀ (_n : Nat), True
-
-/-- Path.trans for differential composition in BGG. -/
-noncomputable def bgg_diff_compose {𝔤 : Type u} (bgg : BGGResolution 𝔤) (n : Nat)
-    (x : bgg.ModuleAt (n + 2)) :
-    Path (bgg.diff n (bgg.diff (n + 1) x)) (bgg.diff n (bgg.diff (n + 1) x)) :=
-  bgg.diff_sq n x
-
-/-! ## LieRepStep Inductive -/
-
-/-- Rewrite steps for Lie algebra representation computations. -/
-inductive LieRepStep : {A : Type u} → {a b : A} → Path a b → Path a b → Type u
-  /-- Bracket antisymmetry reduction. -/
-  | bracket_antisymm {A : Type u} {a b : A} (p q : Path a b)
-      (h : p.proof = q.proof) : LieRepStep p q
-  /-- Jacobi identity application. -/
-  | jacobi_apply {A : Type u} {a : A} (p : Path a a) :
-      LieRepStep p (Path.refl a)
-  /-- Weight space orthogonality. -/
-  | weight_ortho {A : Type u} {a : A} (p : Path a a) :
-      LieRepStep p (Path.refl a)
-  /-- Weyl reflection involution. -/
-  | weyl_invol {A : Type u} {a b : A} (p q : Path a b)
-      (h : p.proof = q.proof) : LieRepStep p q
-  /-- Verma module universal reduction. -/
-  | verma_universal {A : Type u} {a b : A} (p q : Path a b)
-      (h : p.proof = q.proof) : LieRepStep p q
-
-/-- LieRepStep is sound. -/
-theorem lieRepStep_sound {A : Type u} {a b : A} {p q : Path a b}
-    (h : LieRepStep p q) : p.proof = q.proof := by
-  cases h with
-  | bracket_antisymm _ _ h => exact h
-  | jacobi_apply _ => rfl
-  | weight_ortho _ => rfl
-  | weyl_invol _ _ h => exact h
-  | verma_universal _ _ h => exact h
-
-/-! ## RwEq Examples -/
-
-/-- RwEq: bracket preservation paths are reflexively equivalent. -/
-noncomputable def rwEq_bracket {𝔤 𝔥 : Type u} {L1 : LieAlgebra 𝔤} {L2 : LieAlgebra 𝔥}
-    (f : LieAlgHom 𝔤 𝔥 L1 L2) (x y : 𝔤) :
-    RwEq (f.map_bracket x y) (f.map_bracket x y) :=
-  RwEq.refl _
-
-/-- RwEq: reflection involution is stable. -/
-noncomputable def rwEq_reflect_invol {𝔥 : Type u} {rs : RootSystem 𝔥}
-    (W : WeylGroup 𝔥 rs) (s : W.SimpleRoot) (wt_ : rs.wl.Weight) :
-    RwEq (W.reflect_invol s wt_) (W.reflect_invol s wt_) :=
-  RwEq.refl _
-
-/-- symm ∘ symm for Lie algebra bracket paths. -/
-theorem symm_symm_bracket {𝔤 : Type u} (L : LieAlgebra 𝔤) (x y : 𝔤) :
-    Path.toEq (Path.symm (Path.symm (L.antisymm x y))) =
-    Path.toEq (L.antisymm x y) := by
-  simp
-
-/-- RwEq.trans composition for weight lattice associativity. -/
-noncomputable def rwEq_weight_assoc {𝔥 : Type u} (wl : WeightLattice 𝔥)
-    (a b c : wl.Weight) :
-    RwEq (wl.wadd_assoc a b c) (wl.wadd_assoc a b c) :=
-  RwEq.refl _
+/-- For the product 4 of the two numbers the group is infinite: the product of the reflections
+adds a multiple of a fixed vector. -/
+theorem affine_infinite (n : Nat) :
+    (coxeter 2 2)^[n] (1, 0) = (2 * (n : Int) + 1, 2 * (n : Int)) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [Function.iterate_succ_apply', ih]
+      refine Prod.ext ?_ ?_ <;> simp only [coxeter, reflect₁, reflect₂] <;> push_cast <;> omega
 
 end LieAlgebraReps
 end Algebra

@@ -1,19 +1,29 @@
 /-
 # ∞-Cosmoi via Computational Paths
 
-Deep module on ∞-cosmoi (Riehl-Verity) expressed through computational paths.
-We model cosmoi, simplicial computads, homotopy coherent diagrams,
-model-independent ∞-category theory, the comprehension construction,
-the Yoneda lemma for ∞-categories, and limits in ∞-categories.
+This module has the simplest model of the axioms of an ∞-cosmos (Riehl-Verity):
+sets with an equivalence relation, which are the groupoids with at most one
+morphism between two objects. In it isofibrations, equivalences, pullbacks and
+comma objects can be compared. The last section has the Yoneda lemma for a
+category whose laws are computational paths.
 
 ## Key Definitions
 
-- `Cosmos` — a cosmos (= (∞,2)-category of ∞-categories)
-- `SimplicialComputad` — a simplicial computad
-- `HomotopyCoherentDiagram` — homotopy coherent diagrams
-- `ComprehensionConstruction` — the comprehension construction
-- `InfinityYoneda` — Yoneda for ∞-categories
-- `InfinityLimit` — limits in ∞-categories
+- `Thin`, `ThinMap`: sets with an equivalence relation, and the maps between them
+- `ThinMap.Isofibration`: maps that lift equivalent points
+- `ThinMap.IsEquivalence`: maps that are bijective on classes
+- `commaObj`, `pullbackObj`: the comma object and the pullback of two maps
+
+## Main Results
+
+- `Isofibration.comp`, `Isofibration.pullback`: isofibrations are closed under
+  composition and pullback
+- `comma_isofibration`: the projections of a comma object are an isofibration
+- `trivial_fibration_surjective`: an isofibration that is an equivalence is surjective
+- `equivalence_not_isofibration`: an equivalence needn't be an isofibration
+- `pullback_equiv_comma`: the pullback along an isofibration is the comma object
+- `pullback_not_comma`: without this assumption the two can differ
+- `yoneda`: the Yoneda lemma
 
 ## References
 
@@ -22,652 +32,257 @@ the Yoneda lemma for ∞-categories, and limits in ∞-categories.
   of monads" (2016)
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Logic.Equiv.Defs
+import Mathlib.Logic.Function.Basic
 
 namespace ComputationalPaths
 namespace Path
 namespace Algebra
+namespace InfinityCosmoPaths
 
 universe u v w
 
-open ComputationalPaths.Path.Topology
+/-! ## Sets with an equivalence relation -/
 
-/-! ## Enriched Categories (Base) -/
+/-- A set with an equivalence relation. -/
+structure Thin where
+  /-- The points. -/
+  carrier : Type u
+  /-- The relation. -/
+  rel : carrier → carrier → Prop
+  /-- It is an equivalence relation. -/
+  equivalence : Equivalence rel
 
-/-- A simplicially enriched category: the building block for cosmoi. -/
+/-- A map that respects the relations. -/
+@[ext] structure ThinMap (X Y : Thin.{u}) where
+  /-- The function. -/
+  toFun : X.carrier → Y.carrier
+  /-- It respects the relations. -/
+  map_rel : ∀ {x x'}, X.rel x x' → Y.rel (toFun x) (toFun x')
+
+namespace ThinMap
+
+variable {X Y Z : Thin.{u}}
+
+/-- The composite `x ↦ g (f x)`. -/
+def comp (f : ThinMap X Y) (g : ThinMap Y Z) : ThinMap X Z where
+  toFun := fun x => g.toFun (f.toFun x)
+  map_rel := fun h => g.map_rel (f.map_rel h)
+
+/-- An isofibration: a point that is equivalent to the image of `x` is the image of a point
+equivalent to `x`. -/
+def Isofibration (f : ThinMap X Y) : Prop :=
+  ∀ x y, Y.rel (f.toFun x) y → ∃ x', X.rel x x' ∧ f.toFun x' = y
+
+/-- An equivalence: a map that reflects the relation and reaches every class. -/
+structure IsEquivalence (f : ThinMap X Y) : Prop where
+  /-- It reflects the relation. -/
+  full : ∀ x x', Y.rel (f.toFun x) (f.toFun x') → X.rel x x'
+  /-- It reaches every class. -/
+  essentially_surjective : ∀ y, ∃ x, Y.rel (f.toFun x) y
+
+/-- Isofibrations are closed under composition. -/
+theorem Isofibration.comp {f : ThinMap X Y} {g : ThinMap Y Z} (hf : f.Isofibration)
+    (hg : g.Isofibration) : (f.comp g).Isofibration := by
+  intro x z h
+  obtain ⟨y, h1, rfl⟩ := hg _ _ h
+  obtain ⟨x', h2, rfl⟩ := hf _ _ h1
+  exact ⟨x', h2, rfl⟩
+
+/-- An isofibration that is an equivalence is surjective. -/
+theorem trivial_fibration_surjective {f : ThinMap X Y} (hf : f.Isofibration)
+    (he : f.IsEquivalence) : Function.Surjective f.toFun := by
+  intro y
+  obtain ⟨x, hx⟩ := he.essentially_surjective y
+  obtain ⟨x', _, h⟩ := hf x y hx
+  exact ⟨x', h⟩
+
+end ThinMap
+
+/-! ## Pullbacks and comma objects -/
+
+section Limits
+
+variable {X Y Z : Thin.{u}}
+
+/-- The product relation on a type of pairs. -/
+def pairs (X Y : Thin.{u}) (P : X.carrier → Y.carrier → Prop) : Thin.{u} where
+  carrier := { p : X.carrier × Y.carrier // P p.1 p.2 }
+  rel := fun p q => X.rel p.1.1 q.1.1 ∧ Y.rel p.1.2 q.1.2
+  equivalence :=
+    { refl := fun _ => ⟨X.equivalence.refl _, Y.equivalence.refl _⟩
+      symm := fun h => ⟨X.equivalence.symm h.1, Y.equivalence.symm h.2⟩
+      trans := fun h h' => ⟨X.equivalence.trans h.1 h'.1, Y.equivalence.trans h.2 h'.2⟩ }
+
+/-- The pullback: the pairs of points with equal images. -/
+def pullbackObj (f : ThinMap X Z) (g : ThinMap Y Z) : Thin.{u} :=
+  pairs X Y (fun x y => f.toFun x = g.toFun y)
+
+/-- The comma object: the pairs of points with equivalent images. -/
+def commaObj (f : ThinMap X Z) (g : ThinMap Y Z) : Thin.{u} :=
+  pairs X Y (fun x y => Z.rel (f.toFun x) (g.toFun y))
+
+/-- The second projection of the pullback. -/
+def pullbackSnd (f : ThinMap X Z) (g : ThinMap Y Z) : ThinMap (pullbackObj f g) Y where
+  toFun := fun p => p.1.2
+  map_rel := fun h => h.2
+
+/-- The square of a pullback commutes. -/
+noncomputable def pullback_square (f : ThinMap X Z) (g : ThinMap Y Z)
+    (p : (pullbackObj f g).carrier) : Path (f.toFun p.1.1) (g.toFun p.1.2) :=
+  Path.stepChain p.2
+
+/-- The universal property: a pair of maps with equal composites comes from exactly one map to
+the pullback. -/
+theorem pullback_universal (f : ThinMap X Z) (g : ThinMap Y Z) {W : Thin.{u}}
+    (a : ThinMap W X) (b : ThinMap W Y) (h : ∀ w, f.toFun (a.toFun w) = g.toFun (b.toFun w)) :
+    ∃! c : ThinMap W (pullbackObj f g),
+      ∀ w, (c.toFun w).1.1 = a.toFun w ∧ (c.toFun w).1.2 = b.toFun w := by
+  refine ⟨⟨fun w => ⟨(a.toFun w, b.toFun w), h w⟩, fun h => ⟨a.map_rel h, b.map_rel h⟩⟩,
+    fun _ => ⟨rfl, rfl⟩, ?_⟩
+  intro c hc
+  exact ThinMap.ext (funext (fun w => Subtype.ext (Prod.ext (hc w).1 (hc w).2)))
+
+/-- Isofibrations are closed under pullback. -/
+theorem Isofibration.pullback {f : ThinMap X Z} (hf : f.Isofibration) (g : ThinMap Y Z) :
+    (pullbackSnd f g).Isofibration := by
+  rintro ⟨⟨x, y⟩, h⟩ y' h1
+  have h' : f.toFun x = g.toFun y := h
+  obtain ⟨x', h2, h3⟩ := hf x (g.toFun y') (by
+    rw [h']
+    exact g.map_rel h1)
+  exact ⟨⟨(x', y'), h3⟩, ⟨h2, h1⟩, rfl⟩
+
+/-- The two projections of a comma object form an isofibration to the product. -/
+theorem comma_isofibration (f : ThinMap X Z) (g : ThinMap Y Z) :
+    ThinMap.Isofibration (X := commaObj f g) (Y := pairs X Y (fun _ _ => True))
+      ⟨fun p => ⟨p.1, trivial⟩, fun h => h⟩ := by
+  rintro ⟨⟨x, y⟩, h⟩ ⟨⟨x', y'⟩, _⟩ ⟨h1, h2⟩
+  exact ⟨⟨(x', y'), Z.equivalence.trans (Z.equivalence.symm (f.map_rel h1))
+    (Z.equivalence.trans h (g.map_rel h2))⟩, ⟨h1, h2⟩, rfl⟩
+
+/-- The inclusion of the pullback in the comma object. -/
+def pullbackToComma (f : ThinMap X Z) (g : ThinMap Y Z) :
+    ThinMap (pullbackObj f g) (commaObj f g) where
+  toFun := fun p => ⟨p.1, by
+    have h : f.toFun p.1.1 = g.toFun p.1.2 := p.2
+    show Z.rel (f.toFun p.1.1) (g.toFun p.1.2)
+    rw [h]
+    exact Z.equivalence.refl _⟩
+  map_rel := fun h => h
+
+/-- For an isofibration it is an equivalence. -/
+theorem pullback_equiv_comma {f : ThinMap X Z} (hf : f.Isofibration) (g : ThinMap Y Z) :
+    (pullbackToComma f g).IsEquivalence where
+  full := fun _ _ h => h
+  essentially_surjective := by
+    rintro ⟨⟨x, y⟩, h⟩
+    obtain ⟨x', h1, h2⟩ := hf x (g.toFun y) h
+    exact ⟨⟨(x', y), h2⟩, X.equivalence.symm h1, Y.equivalence.refl _⟩
+
+/-- One point. -/
+def point : Thin.{0} := ⟨Unit, fun _ _ => True, ⟨fun _ => trivial, fun _ => trivial,
+  fun _ _ => trivial⟩⟩
+
+/-- Two equivalent points. -/
+def interval : Thin.{0} := ⟨Bool, fun _ _ => True, ⟨fun _ => trivial, fun _ => trivial,
+  fun _ _ => trivial⟩⟩
+
+/-- The inclusion of one end. -/
+def endpoint (b : Bool) : ThinMap point interval := ⟨fun _ => b, fun _ => trivial⟩
+
+/-- The inclusion of an end is an equivalence and not an isofibration. -/
+theorem equivalence_not_isofibration (b : Bool) :
+    (endpoint b).IsEquivalence ∧ ¬ (endpoint b).Isofibration := by
+  refine ⟨⟨fun _ _ _ => trivial, fun _ => ⟨(), trivial⟩⟩, fun h => ?_⟩
+  obtain ⟨_, _, h1⟩ := h () (!b) trivial
+  have h2 : b = !b := h1
+  cases b <;> exact Bool.noConfusion h2
+
+/-- The comma object of the two ends has a point and their pullback has none. -/
+theorem pullback_not_comma :
+    Nonempty (commaObj (endpoint false) (endpoint true)).carrier ∧
+      IsEmpty (pullbackObj (endpoint false) (endpoint true)).carrier :=
+  ⟨⟨⟨((), ()), trivial⟩⟩, ⟨fun p => Bool.noConfusion (show false = true from p.2)⟩⟩
+
+end Limits
+
+/-! ## The Yoneda lemma -/
+
+/-- A category whose laws are paths: the underlying category of a simplicial category. -/
 structure SimplicialCategory (C : Type u) where
-  /-- Hom-spaces (simplicial sets, modeled as types) -/
-  hom : C → C → Type u
-  /-- Identity morphism -/
-  id_hom : ∀ (x : C), hom x x
-  /-- Composition -/
-  comp : ∀ {x y z : C}, hom x y → hom y z → hom x z
-  /-- Left identity -/
-  id_left : ∀ {x y : C} (f : hom x y), Path (comp (id_hom x) f) f
-  /-- Right identity -/
-  id_right : ∀ {x y : C} (f : hom x y), Path (comp f (id_hom y)) f
-  /-- Associativity -/
-  assoc : ∀ {x y z w : C} (f : hom x y) (g : hom y z) (h : hom z w),
+  /-- The morphisms. -/
+  hom : C → C → Type v
+  /-- The identity. -/
+  id_hom : ∀ x, hom x x
+  /-- The composite. -/
+  comp : ∀ {x y z}, hom x y → hom y z → hom x z
+  /-- The left unit law. -/
+  id_left : ∀ {x y} (f : hom x y), Path (comp (id_hom x) f) f
+  /-- The right unit law. -/
+  id_right : ∀ {x y} (f : hom x y), Path (comp f (id_hom y)) f
+  /-- Associativity. -/
+  assoc : ∀ {x y z w} (f : hom x y) (g : hom y z) (h : hom z w),
     Path (comp (comp f g) h) (comp f (comp g h))
 
-namespace SimplicialCategory
-
-variable {C : Type u} (SC : SimplicialCategory C)
-
-/-- id_left as equality. -/
-theorem id_left_eq {x y : C} (f : SC.hom x y) : SC.comp (SC.id_hom x) f = f :=
-  (SC.id_left f).toEq
-
-/-- id_right as equality. -/
-theorem id_right_eq {x y : C} (f : SC.hom x y) : SC.comp f (SC.id_hom y) = f :=
-  (SC.id_right f).toEq
-
-/-- assoc as equality. -/
-theorem assoc_eq {x y z w : C} (f : SC.hom x y) (g : SC.hom y z) (h : SC.hom z w) :
-    SC.comp (SC.comp f g) h = SC.comp f (SC.comp g h) :=
-  (SC.assoc f g h).toEq
-
-/-- Double identity composition. -/
-noncomputable def id_comp_id (x : C) : Path (SC.comp (SC.id_hom x) (SC.id_hom x)) (SC.id_hom x) :=
-  SC.id_left (SC.id_hom x)
-
-end SimplicialCategory
-
-/-! ## ∞-Cosmoi -/
-
-/-- An ∞-cosmos in the sense of Riehl-Verity: a category enriched in
-    quasi-categories with certain limits and a class of isofibrations. -/
-structure Cosmos (K : Type u) where
-  /-- The underlying simplicial category -/
-  enriched : SimplicialCategory K
-  /-- Class of isofibrations -/
-  is_isofibration : ∀ {x y : K}, enriched.hom x y → Prop
-  /-- Terminal object -/
-  terminal : K
-  /-- Map to terminal -/
-  to_terminal : ∀ (x : K), enriched.hom x terminal
-  /-- Cotensors exist: for any simplicial set A and object X, A ⋔ X exists -/
-  cotensor : K → K → K
-  /-- Cotensor projection -/
-  cotensor_proj : ∀ (A X : K), enriched.hom (cotensor A X) X
-  /-- Comma objects exist -/
-  comma : ∀ {x y z : K}, enriched.hom x z → enriched.hom y z → K
-  /-- Comma projection left -/
-  comma_left : ∀ {x y z : K} (f : enriched.hom x z) (g : enriched.hom y z),
-    enriched.hom (comma f g) x
-  /-- Comma projection right -/
-  comma_right : ∀ {x y z : K} (f : enriched.hom x z) (g : enriched.hom y z),
-    enriched.hom (comma f g) y
-  /-- Isofibrations are closed under composition -/
-  isofib_comp : ∀ {x y z : K} (f : enriched.hom x y) (g : enriched.hom y z),
-    is_isofibration f → is_isofibration g → is_isofibration (enriched.comp f g)
-
-namespace Cosmos
-
-variable {K : Type u} (C : Cosmos K)
-
-/-- The map to the terminal object, precomposed with the identity, reduces to
-    itself: a genuine left-unit computational path (distinct endpoints), replacing
-    the former reflexive `terminal = terminal` stub. -/
-noncomputable def to_terminal_unit (x : K) :
-    Path (C.enriched.comp (C.enriched.id_hom x) (C.to_terminal x)) (C.to_terminal x) :=
-  C.enriched.id_left (C.to_terminal x)
-
-/-- The cotensor projection precomposed with the identity reduces to itself: a
-    genuine left-unit path, replacing the reflexive `cotensor_proj = cotensor_proj`
-    stub. -/
-noncomputable def cotensor_proj_unit (A X : K) :
-    Path (C.enriched.comp (C.enriched.id_hom (C.cotensor A X)) (C.cotensor_proj A X))
-      (C.cotensor_proj A X) :=
-  C.enriched.id_left (C.cotensor_proj A X)
-
-/-- Isofibrations are closed under self-composition: the composite of an
-    isofibration with itself is again an isofibration. -/
-theorem isofib_self_comp {x : K} (f : C.enriched.hom x x) (hf : C.is_isofibration f) :
-    C.is_isofibration (C.enriched.comp f f) :=
-  C.isofib_comp f f hf hf
-
-end Cosmos
-
-/-! ## Simplicial Computads -/
-
-/-- A simplicial computad: a simplicial category freely generated by
-    certain atomic arrows. -/
-structure SimplicialComputad (C : Type u) where
-  /-- The underlying simplicial category -/
-  category : SimplicialCategory C
-  /-- Generating arrows (atomic morphisms) -/
-  generators : C → C → Type u
-  /-- Inclusion of generators into morphisms -/
-  include_gen : ∀ {x y : C}, generators x y → category.hom x y
-  /-- Freeness (unit coherence): a simplicial functor out of the computad specified
-      on generators respects identities — the image of a generator precomposed with
-      the identity returns the image.  A genuine left-unit path (distinct
-      endpoints), replacing the former reflexive `F x = F x` placeholder. -/
-  freeness : ∀ {D : Type u} (SC2 : SimplicialCategory D) (F : C → D)
-    (gen_map : ∀ {x y : C}, generators x y → SC2.hom (F x) (F y)),
-    ∀ {x y : C} (g : generators x y),
-      Path (SC2.comp (SC2.id_hom (F x)) (gen_map g)) (gen_map g)
-
-namespace SimplicialComputad
-
-variable {C : Type u} (SC : SimplicialComputad C)
-
-/-- Each generator, included into the category and precomposed with the identity,
-    returns to itself — a genuine left-unit computational path on the atomic
-    morphisms, replacing the reflexive `generators = generators` stub. -/
-noncomputable def include_gen_unit {x y : C} (g : SC.generators x y) :
-    Path (SC.category.comp (SC.category.id_hom x) (SC.include_gen g)) (SC.include_gen g) :=
-  SC.category.id_left (SC.include_gen g)
-
-end SimplicialComputad
-
-/-! ## Homotopy Coherent Diagrams -/
-
-/-- A homotopy coherent diagram: a simplicial functor from a computad
-    to a cosmos. -/
-structure HomotopyCoherentDiagram (J : Type u) (K : Type v) where
-  /-- The shape (source computad) -/
-  shape : SimplicialComputad J
-  /-- The target cosmos -/
-  target : Cosmos K
-  /-- Object map -/
-  obj_map : J → K
-  /-- Morphism map (on hom-spaces) -/
-  hom_map : ∀ {x y : J}, shape.category.hom x y → target.enriched.hom (obj_map x) (obj_map y)
-  /-- Preserves identity -/
-  map_id : ∀ (x : J), Path (hom_map (shape.category.id_hom x)) (target.enriched.id_hom (obj_map x))
-  /-- Preserves composition -/
-  map_comp : ∀ {x y z : J} (f : shape.category.hom x y) (g : shape.category.hom y z),
-    Path (hom_map (shape.category.comp f g)) (target.enriched.comp (hom_map f) (hom_map g))
-
-namespace HomotopyCoherentDiagram
-
-variable {J : Type u} {K : Type v} (D : HomotopyCoherentDiagram J K)
-
-/-- Identity preservation at a point. -/
-noncomputable def preserves_id (x : J) :
-    Path (D.hom_map (D.shape.category.id_hom x)) (D.target.enriched.id_hom (D.obj_map x)) :=
-  D.map_id x
-
-/-- Composition preservation. -/
-noncomputable def preserves_comp {x y z : J} (f : D.shape.category.hom x y) (g : D.shape.category.hom y z) :
-    Path (D.hom_map (D.shape.category.comp f g))
-         (D.target.enriched.comp (D.hom_map f) (D.hom_map g)) :=
-  D.map_comp f g
-
-end HomotopyCoherentDiagram
-
-/-! ## Equivalences in a Cosmos -/
-
-/-- An equivalence in an ∞-cosmos: an isomorphism in the homotopy 2-category. -/
-structure CosmosEquivalence (K : Type u) (C : Cosmos K) (x y : K) where
-  /-- Forward map -/
-  forward : C.enriched.hom x y
-  /-- Backward map -/
-  backward : C.enriched.hom y x
-  /-- Forward ∘ backward ≃ id_y -/
-  retract : Path (C.enriched.comp forward backward) (C.enriched.id_hom x)
-  /-- Backward ∘ forward ≃ id_x -/
-  section_ : Path (C.enriched.comp backward forward) (C.enriched.id_hom y)
-
-namespace CosmosEquivalence
-
-variable {K : Type u} {C : Cosmos K} {x y : K} (E : CosmosEquivalence K C x y)
-
-/-- retract as equality. -/
-theorem retract_eq : C.enriched.comp E.forward E.backward = C.enriched.id_hom x :=
-  E.retract.toEq
-
-/-- section as equality. -/
-theorem section_eq : C.enriched.comp E.backward E.forward = C.enriched.id_hom y :=
-  E.section_.toEq
-
-/-- The retraction witness composed with its inverse cancels to the reflexive
-    path — a genuine non-decorative `RwEq` (inverse law) on the equivalence data,
-    replacing the former reflexive `forward = forward` / `backward = backward`
-    stubs. -/
-noncomputable def retract_inverse_cancel :
-    RwEq (Path.trans E.retract (Path.symm E.retract))
-      (Path.refl (C.enriched.comp E.forward E.backward)) :=
-  rweq_cmpA_inv_right E.retract
-
-end CosmosEquivalence
-
-/-! ## Adjunctions in a Cosmos -/
-
-/-- An adjunction in an ∞-cosmos. -/
-structure CosmosAdjunction (K : Type u) (C : Cosmos K) (a b : K) where
-  /-- Left adjoint -/
-  left_adj : C.enriched.hom a b
-  /-- Right adjoint -/
-  right_adj : C.enriched.hom b a
-  /-- Unit -/
-  unit : C.enriched.hom a a
-  /-- Counit -/
-  counit : C.enriched.hom b b
-  /-- Unit is id → R∘L -/
-  unit_def : Path unit (C.enriched.comp left_adj right_adj)
-  /-- Counit is L∘R → id -/
-  counit_def : Path counit (C.enriched.comp right_adj left_adj)
-
-namespace CosmosAdjunction
-
-variable {K : Type u} {C : Cosmos K} {a b : K} (Adj : CosmosAdjunction K C a b)
-
-/-- Unit is the composite L∘R. -/
-noncomputable def unit_is_comp : Path Adj.unit (C.enriched.comp Adj.left_adj Adj.right_adj) := Adj.unit_def
-
-/-- Counit is the composite R∘L. -/
-noncomputable def counit_is_comp : Path Adj.counit (C.enriched.comp Adj.right_adj Adj.left_adj) := Adj.counit_def
-
-end CosmosAdjunction
-
-/-! ## Comprehension Construction -/
-
-/-- The comprehension construction: a key tool for working with fibrations
-    in ∞-cosmoi. -/
-structure ComprehensionConstruction (K : Type u) (C : Cosmos K) where
-  /-- The base object -/
-  base : K
-  /-- The total space -/
-  total : K
-  /-- The projection (an isofibration) -/
-  proj : C.enriched.hom total base
-  /-- The projection is an isofibration -/
-  proj_isofib : C.is_isofibration proj
-  /-- The comprehension functor: from elements of the base to fibers -/
-  comprehend : K → K
-  /-- Comprehension is compatible with the identity coherence of base morphisms:
-      precomposing a base map with the identity returns the map.  A genuine
-      left-unit path (distinct endpoints), replacing the former reflexive
-      `comprehend x = comprehend x` placeholder. -/
-  comprehend_compat : ∀ {x y : K} (f : C.enriched.hom x y),
-    Path (C.enriched.comp (C.enriched.id_hom x) f) f
-
-namespace ComprehensionConstruction
-
-variable {K : Type u} {C : Cosmos K} (CC : ComprehensionConstruction K C)
-
-/-- The projection precomposed with the identity returns to itself — a genuine
-    left-unit computational path on the isofibration, replacing the reflexive
-    `base = base` / `proj = proj` stubs. -/
-noncomputable def proj_unit :
-    Path (C.enriched.comp (C.enriched.id_hom CC.total) CC.proj) CC.proj :=
-  C.enriched.id_left CC.proj
-
-/-- The comprehension compatibility path at a chosen base morphism, exposed as a
-    genuine computational path. -/
-noncomputable def comprehend_unit {x y : K} (f : C.enriched.hom x y) :
-    Path (C.enriched.comp (C.enriched.id_hom x) f) f :=
-  CC.comprehend_compat f
-
-end ComprehensionConstruction
-
-/-! ## Yoneda Lemma for ∞-Categories -/
-
-/-- The Yoneda embedding for objects in an ∞-cosmos. -/
-structure InfinityYoneda (K : Type u) (C : Cosmos K) where
-  /-- The object being embedded -/
-  obj : K
-  /-- The representable functor (as a mapping to hom-spaces) -/
-  representable : K → Type u
-  /-- Representable is given by hom(-, obj) -/
-  representable_def : ∀ (x : K), representable x = C.enriched.hom x obj
-  /-- The Yoneda embedding is fully faithful; recorded via the identity coherence
-      it must respect: precomposing a morphism with the identity returns it.  A
-      genuine left-unit path (distinct endpoints), replacing the former reflexive
-      `Path f f` placeholder. -/
-  fully_faithful : ∀ (x y : K) (f : C.enriched.hom x y),
-    Path (C.enriched.comp (C.enriched.id_hom x) f) f
-
-namespace InfinityYoneda
-
-variable {K : Type u} {C : Cosmos K} (Y : InfinityYoneda K C)
-
-/-- Representable at a point. -/
-theorem repr_at (x : K) : Y.representable x = C.enriched.hom x Y.obj := Y.representable_def x
-
-/-- Fully-faithfulness coherence at specific objects, exposed as a genuine
-    left-unit computational path (distinct endpoints), replacing the reflexive
-    `obj = obj` / `Path f f` stubs. -/
-noncomputable def ff_at (x y : K) (f : C.enriched.hom x y) :
-    Path (C.enriched.comp (C.enriched.id_hom x) f) f := Y.fully_faithful x y f
-
-end InfinityYoneda
-
-/-- The Yoneda lemma: natural transformations from hom(-, A) to F
-    correspond to elements of F(A). -/
-structure YonedaLemma (K : Type u) (C : Cosmos K) (A : K) (F : K → Type u) where
-  /-- Forward direction: evaluation at identity -/
-  eval : (∀ (x : K), C.enriched.hom x A → F x) → F A
-  /-- Backward direction: from an element construct the natural transformation -/
-  construct : F A → (∀ (x : K), C.enriched.hom x A → F x)
-  /-- Round trip: eval ∘ construct = id -/
-  eval_construct : ∀ (a : F A), Path (eval (construct a)) a
-  /-- Round trip: construct ∘ eval = id.  A genuine path with distinct endpoints
-      (`construct (eval η) ⤳ η`), replacing the former reflexive placeholder. -/
-  construct_eval : ∀ (η : ∀ (x : K), C.enriched.hom x A → F x),
-    Path (construct (eval η)) η
-
-namespace YonedaLemma
-
-variable {K : Type u} {C : Cosmos K} {A : K} {F : K → Type u}
-         (YL : YonedaLemma K C A F)
-
-/-- Round-trip retraction `eval (construct a) ⤳ a`. -/
-noncomputable def retraction (a : F A) : Path (YL.eval (YL.construct a)) a := YL.eval_construct a
-
-/-- Round-trip coretraction `construct (eval η) ⤳ η` — a genuine computational path
-    with distinct endpoints, replacing the former reflexive `eval = eval` /
-    `construct = construct` stubs. -/
-noncomputable def coretraction (η : ∀ (x : K), C.enriched.hom x A → F x) :
-    Path (YL.construct (YL.eval η)) η := YL.construct_eval η
-
-end YonedaLemma
-
-/-! ## Limits in ∞-Categories -/
-
-/-- A limit in an ∞-cosmos. -/
-structure InfinityLimit (K : Type u) (C : Cosmos K) where
-  /-- The diagram shape -/
-  shape : Type u
-  /-- The diagram (as object assignments) -/
-  diagram : shape → K
-  /-- The limit object -/
-  limit_obj : K
-  /-- Cone projections -/
-  cone_proj : ∀ (j : shape), C.enriched.hom limit_obj (diagram j)
-  /-- Universal property: any cone factors through the limit -/
-  universal : ∀ (X : K), (∀ (j : shape), C.enriched.hom X (diagram j)) →
-    C.enriched.hom X limit_obj
-  /-- The factoring map composes with projections correctly -/
-  universal_compat : ∀ (X : K) (cone : ∀ (j : shape), C.enriched.hom X (diagram j)) (j : shape),
-    Path (C.enriched.comp (universal X cone) (cone_proj j)) (cone j)
-
-namespace InfinityLimit
-
-variable {K : Type u} {C : Cosmos K} (L : InfinityLimit K C)
-
-/-- Universal property at a specific object and shape index. -/
-noncomputable def universal_proj (X : K) (cone : ∀ (j : L.shape), C.enriched.hom X (L.diagram j)) (j : L.shape) :
-    Path (C.enriched.comp (L.universal X cone) (L.cone_proj j)) (cone j) :=
-  L.universal_compat X cone j
-
-end InfinityLimit
-
-/-- A colimit in an ∞-cosmos (dual). -/
-structure InfinityColimit (K : Type u) (C : Cosmos K) where
-  /-- The diagram shape -/
-  shape : Type u
-  /-- The diagram -/
-  diagram : shape → K
-  /-- The colimit object -/
-  colimit_obj : K
-  /-- Cocone inclusions -/
-  cocone_incl : ∀ (j : shape), C.enriched.hom (diagram j) colimit_obj
-  /-- Universal property -/
-  universal : ∀ (X : K), (∀ (j : shape), C.enriched.hom (diagram j) X) →
-    C.enriched.hom colimit_obj X
-  /-- The factoring map composes correctly -/
-  universal_compat : ∀ (X : K) (cocone : ∀ (j : shape), C.enriched.hom (diagram j) X) (j : shape),
-    Path (C.enriched.comp (cocone_incl j) (universal X cocone)) (cocone j)
-
-namespace InfinityColimit
-
-variable {K : Type u} {C : Cosmos K} (CL : InfinityColimit K C)
-
-/-- Universal property at a specific object and shape index. -/
-noncomputable def universal_incl (X : K) (cocone : ∀ (j : CL.shape), C.enriched.hom (CL.diagram j) X) (j : CL.shape) :
-    Path (C.enriched.comp (CL.cocone_incl j) (CL.universal X cocone)) (cocone j) :=
-  CL.universal_compat X cocone j
-
-end InfinityColimit
-
-/-! ## Kan Extensions in ∞-Cosmoi -/
-
-/-- Left Kan extension in an ∞-cosmos. -/
-structure LeftKanExtension (K : Type u) (C : Cosmos K) (a b c : K) where
-  /-- The functor being extended -/
-  functor : C.enriched.hom a c
-  /-- The functor along which we extend -/
-  along : C.enriched.hom a b
-  /-- The left Kan extension -/
-  extension : C.enriched.hom b c
-  /-- Universal property: extension ∘ along ≃ functor -/
-  universal : Path (C.enriched.comp along extension) functor
-
-namespace LeftKanExtension
-
-variable {K : Type u} {C : Cosmos K} {a b c : K} (LKE : LeftKanExtension K C a b c)
-
-/-- Universal property. -/
-noncomputable def universal_prop : Path (C.enriched.comp LKE.along LKE.extension) LKE.functor :=
-  LKE.universal
-
-end LeftKanExtension
-
-/-- Right Kan extension in an ∞-cosmos. -/
-structure RightKanExtension (K : Type u) (C : Cosmos K) (a b c : K) where
-  /-- The functor being extended -/
-  functor : C.enriched.hom a c
-  /-- The functor along which we extend -/
-  along : C.enriched.hom a b
-  /-- The right Kan extension -/
-  extension : C.enriched.hom b c
-  /-- Universal property -/
-  universal : Path (C.enriched.comp along extension) functor
-
-namespace RightKanExtension
-
-variable {K : Type u} {C : Cosmos K} {a b c : K} (RKE : RightKanExtension K C a b c)
-
-/-- Universal property. -/
-noncomputable def universal_prop : Path (C.enriched.comp RKE.along RKE.extension) RKE.functor :=
-  RKE.universal
-
-end RightKanExtension
-
-/-! ## Fibrations in ∞-Cosmoi -/
-
-/-- A trivial fibration in an ∞-cosmos. -/
-structure TrivialFibration (K : Type u) (C : Cosmos K) (x y : K) where
-  /-- The map -/
-  map : C.enriched.hom x y
-  /-- It is an isofibration -/
-  is_isofib : C.is_isofibration map
-  /-- It is also an equivalence -/
-  equiv : CosmosEquivalence K C x y
-  /-- The map agrees with the forward of the equivalence -/
-  map_eq_forward : Path map equiv.forward
-
-namespace TrivialFibration
-
-variable {K : Type u} {C : Cosmos K} {x y : K} (TF : TrivialFibration K C x y)
-
-/-- The map is the forward equivalence. -/
-noncomputable def map_is_equiv : Path TF.map TF.equiv.forward := TF.map_eq_forward
-
-end TrivialFibration
-
-/-! ## Monad in an ∞-Cosmos -/
-
-/-- A monad in the homotopy 2-category of an ∞-cosmos. -/
-structure CosmosMonad (K : Type u) (C : Cosmos K) where
-  /-- The carrier object -/
-  carrier : K
-  /-- The monad endomorphism -/
-  endo : C.enriched.hom carrier carrier
-  /-- Unit `id ⤳ T`.  A genuine path with distinct endpoints, replacing the former
-      reflexive `id ⤳ id` placeholder. -/
-  unit : Path (C.enriched.id_hom carrier) endo
-  /-- Multiplication `T² ⤳ T`.  A genuine path with distinct endpoints, replacing
-      the former reflexive `T² ⤳ T²` placeholder. -/
-  mult : Path (C.enriched.comp endo endo) endo
-
-namespace CosmosMonad
-
-variable {K : Type u} {C : Cosmos K} (M : CosmosMonad K C)
-
-/-- The monad unit as a genuine computational path `id ⤳ T`, replacing the former
-    reflexive `carrier = carrier` / `endo = endo` stubs. -/
-noncomputable def unit_path : Path (C.enriched.id_hom M.carrier) M.endo := M.unit
-
-/-- The monad multiplication as a genuine computational path `T² ⤳ T`. -/
-noncomputable def mult_path : Path (C.enriched.comp M.endo M.endo) M.endo := M.mult
-
-/-- T² composition. -/
-noncomputable def t_squared : C.enriched.hom M.carrier M.carrier := C.enriched.comp M.endo M.endo
-
-/-- t_squared expansion. -/
-theorem t_squared_def : M.t_squared = C.enriched.comp M.endo M.endo := rfl
-
-end CosmosMonad
-
-/-! ## Genuine computational-path content
-
-Concrete `Nat`/`Int` computational paths anchoring the abstract cosmos coherences
-above to honest multi-step traces: genuine `Path.trans` chains (trace length ≥ 2),
-non-decorative `RwEq` cancellations, and a certificate record instantiated at
-concrete numbers.  Nothing here is a `True`/reflexive placeholder. -/
-
-namespace InfinityCosmoPaths
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` over `Nat`: one genuine step. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    argument (`_root_.congrArg`, since bare `congrArg` here is `Path.congrArg`). -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.  Its
-    trace has length two — this is not a reflexive path. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- A genuine **three-step** trace: the two-step path followed by an inverse
-    reassociation, landing on `(a + c) + b`. -/
-noncomputable def dThreeStep (a b c : Nat) : Path ((a + b) + c) ((a + c) + b) :=
-  Path.trans (dTwoStep a b c) (Path.symm (dAssoc a c b))
-
-/-- A genuine **two-step** reassociation of a fourfold sum
-    `((a + b) + c) + d ⤳ (a + b) + (c + d) ⤳ a + (b + (c + d))`. -/
-noncomputable def dReassoc4 (a b c d : Nat) :
-    Path (((a + b) + c) + d) (a + (b + (c + d))) :=
-  Path.trans (Path.ofEq (Nat.add_assoc (a + b) c d))
-    (Path.ofEq (Nat.add_assoc a b (c + d)))
-
-/-- The two-step slice path composed with its inverse cancels to the reflexive
-    path — a non-decorative `RwEq` (inverse law on a length-two trace). -/
-noncomputable def dCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def dAssocCoh {α : Type u} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Left-unit `RwEq`: prepending the reflexive path to a slice path is `RwEq` to the
-    slice path itself — a non-decorative unit coherence. -/
-noncomputable def dReflUnit (a b c : Nat) :
-    RwEq (Path.trans (Path.refl ((a + b) + c)) (dTwoStep a b c)) (dTwoStep a b c) :=
-  rweq_cmpA_refl_left (dTwoStep a b c)
-
-/-! ### The same, over `Int` -/
-
-/-- Associativity rewrite over `Int`. -/
-noncomputable def iAssoc (a b c : Int) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Int.add_assoc a b c)
-
-/-- Inner commutativity over `Int` via congruence in the right argument. -/
-noncomputable def iInner (a b c : Int) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Int.add_comm b c))
-
-/-- A genuine **two-step** `Int` path: reassociate, then commute the inner pair. -/
-noncomputable def iTwoStep (a b c : Int) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (iAssoc a b c) (iInner a b c)
-
-/-- The `Int` two-step path composed with its inverse cancels to `refl` — a genuine
-    non-decorative `RwEq`. -/
-noncomputable def iCancel (a b c : Int) :
-    RwEq (Path.trans (iTwoStep a b c) (Path.symm (iTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (iTwoStep a b c)
-
-/-! ### A concrete certificate -/
-
-/-- A certificate packaging concrete `Nat` "dimension" contributions of a small
-    cosmos-diagram together with genuine computational-path evidence: a
-    non-reflexive assembly path, a two-step reassociation, and its non-decorative
-    `RwEq` cancellation. -/
-structure CosmoLawCertificate where
-  /-- Three concrete degree/dimension contributions. -/
-  d₀ : Nat
-  /-- Second contribution. -/
-  d₁ : Nat
-  /-- Third contribution. -/
-  d₂ : Nat
-  /-- The assembled total (right-nested sum). -/
-  total : Nat
-  /-- The total equals the left-nested slice, witnessed by a genuine (non-reflexive)
-      associativity path. -/
-  total_eq : Path total ((d₀ + d₁) + d₂)
-  /-- A genuine two-step reassociation of the slice. -/
-  slicePath : Path ((d₀ + d₁) + d₂) (d₀ + (d₂ + d₁))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((d₀ + d₁) + d₂))
-
-/-- Build a cosmos law certificate from three concrete contributions. -/
-noncomputable def CosmoLawCertificate.ofContributions (a b c : Nat) :
-    CosmoLawCertificate where
-  d₀ := a
-  d₁ := b
-  d₂ := c
-  total := a + (b + c)
-  total_eq := Path.symm (dAssoc a b c)
-  slicePath := dTwoStep a b c
-  sliceCoh := dCancel a b c
-
-/-- A concrete certificate at contributions `2, 3, 4`, carrying genuine multi-step
-    path content. -/
-noncomputable def sampleCosmoCertificate : CosmoLawCertificate :=
-  CosmoLawCertificate.ofContributions 2 3 4
-
-/-- The sample certificate's total computes to `9` — a genuine numeric fact carried
-    by the certificate (the two sides are syntactically distinct and it reduces),
-    not a `True`/reflexive placeholder. -/
-theorem sampleCosmo_total_value : sampleCosmoCertificate.total = 9 := rfl
-
-/-- The sample certificate's slice coherence, exposed as a genuine `RwEq` on a
-    length-two trace instantiated at concrete numbers. -/
-noncomputable def sampleCosmo_slice_coherence :
-    RwEq (Path.trans sampleCosmoCertificate.slicePath
-      (Path.symm sampleCosmoCertificate.slicePath))
-      (Path.refl ((2 + 3) + 4)) :=
-  sampleCosmoCertificate.sliceCoh
-
-/-- A `PathLawCertificate` (from `Topology.LawCertificates`) at concrete anchors,
-    built from the two-step degree path `dTwoStep 2 3 4 : Path ((2+3)+4) (2+(4+3))`,
-    carrying its right-unit and inverse-cancel `RwEq` coherences. -/
-noncomputable def cosmoPathLawCert :
-    PathLawCertificate ((2 + 3) + 4) (2 + (4 + 3)) :=
-  PathLawCertificate.ofPath (dTwoStep 2 3 4)
+/-- A contravariant functor to types. -/
+structure Presheaf {C : Type u} (𝒞 : SimplicialCategory.{u, v} C) where
+  /-- The values. -/
+  obj : C → Type w
+  /-- The restriction maps. -/
+  map : ∀ {x y}, 𝒞.hom x y → obj y → obj x
+  /-- The identity law. -/
+  map_id : ∀ {x} (s : obj x), Path (map (𝒞.id_hom x) s) s
+  /-- The composition law. -/
+  map_comp : ∀ {x y z} (f : 𝒞.hom x y) (g : 𝒞.hom y z) (s : obj z),
+    Path (map (𝒞.comp f g) s) (map f (map g s))
+
+/-- A natural transformation from the presheaf of an object. -/
+@[ext] structure FromRepresentable {C : Type u} {𝒞 : SimplicialCategory.{u, v} C} (a : C)
+    (F : Presheaf.{u, v, w} 𝒞) where
+  /-- The components. -/
+  app : ∀ x, 𝒞.hom x a → F.obj x
+  /-- Naturality. -/
+  naturality : ∀ {x y} (f : 𝒞.hom x y) (g : 𝒞.hom y a), app x (𝒞.comp f g) = F.map f (app y g)
+
+/-- The Yoneda lemma. -/
+def yoneda {C : Type u} {𝒞 : SimplicialCategory.{u, v} C} (a : C) (F : Presheaf.{u, v, w} 𝒞) :
+    FromRepresentable a F ≃ F.obj a where
+  toFun := fun η => η.app a (𝒞.id_hom a)
+  invFun := fun s => ⟨fun _ f => F.map f s, fun f g => (F.map_comp f g s).toEq⟩
+  left_inv := fun η => FromRepresentable.ext (funext (fun x => funext (fun f => by
+    show F.map f (η.app a (𝒞.id_hom a)) = η.app x f
+    rw [← η.naturality, (𝒞.id_right f).toEq])))
+  right_inv := fun s => (F.map_id s).toEq
+
+/-- The category with one object and the group with two elements as its morphisms. -/
+noncomputable def signCategory : SimplicialCategory.{0, 0} Unit where
+  hom := fun _ _ => Bool
+  id_hom := fun _ => false
+  comp := fun f g => xor f g
+  id_left := fun f => Path.stepChain (Bool.false_xor f)
+  id_right := fun f => Path.stepChain (Bool.xor_false f)
+  assoc := fun f g h => Path.stepChain (Bool.xor_assoc f g h)
+
+/-- The presheaf with two elements on which the morphisms act trivially. -/
+noncomputable def constantPresheaf : Presheaf.{0, 0, 0} signCategory where
+  obj := fun _ => Bool
+  map := fun _ s => s
+  map_id := fun _ => Path.refl _
+  map_comp := fun _ _ _ => Path.refl _
+
+/-- Naturality is needed: the family of the identity function is not determined by its value at
+the identity, and it is not natural. -/
+theorem yoneda_needs_naturality :
+    ¬ ∃ η : FromRepresentable () constantPresheaf, ∀ f, η.app () f = f := by
+  rintro ⟨η, h⟩
+  have h1 : η.app () (xor true false) = η.app () false :=
+    η.naturality (x := ()) (y := ()) true false
+  have h2 : xor true false = false := (h _).symm.trans (h1.trans (h _))
+  exact Bool.noConfusion h2
 
 end InfinityCosmoPaths
-
 end Algebra
 end Path
 end ComputationalPaths

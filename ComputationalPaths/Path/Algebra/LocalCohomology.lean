@@ -1,20 +1,21 @@
 /-
 # Local Cohomology via Computational Paths
 
-This module formalizes local cohomology in the computational paths framework.
-We model local cohomology modules with Path-valued exact sequences, depth,
-Grothendieck vanishing, and local duality.
+This module formalizes local cohomology with support in a principal ideal `(a)`.
+There it has two groups: H⁰ is the part of a module that a power of `a` kills,
+and H¹ is the colimit of the quotients `M/aⁿM`, whose transition maps are the
+multiplication by `a`. The groups for several generators and local duality are not
+formalized.
 
 ## Key Constructions
 
-- `CommRingData`: commutative ring data with Path laws
-- `IdealData`: ideal in a commutative ring
-- `ModuleData`: module over a commutative ring
-- `LocalCohomologyModule`: local cohomology H^i_I(M)
-- `DepthData`: depth of a module at an ideal
-- `GrothendieckVanishing`: vanishing theorem as Path
-- `LocalDualityData`: local duality statement
-- `LocalCohStep`: rewrite steps for local cohomology
+- `localCoh0`: H⁰ as a submodule
+- `localCoh0_pow`: it depends only on the radical of the ideal
+- `localCoh0_exact`: it is left exact
+- `Depth0`, `depth0_iff`: depth zero, and when the module has H⁰ ≠ 0
+- `Vanishes1`: when the class of an element of `M/aⁿM` in H¹ is zero
+- `connecting`: the connecting map from H⁰ to H¹
+- `vanishes1_regular`, `vanishes1_torsion`: H¹ for a nonzerodivisor and for a torsion module
 
 ## References
 
@@ -23,8 +24,11 @@ Grothendieck vanishing, and local duality.
 - Hartshorne, "Local Cohomology"
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Module.Submodule.LinearMap
+import Mathlib.Algebra.Module.Submodule.Ker
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
@@ -33,231 +37,172 @@ namespace LocalCohomology
 
 universe u v
 
-/-! ## Commutative Ring Data -/
+variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
 
-/-- Commutative ring data with definitional laws. -/
-structure CommRingData (R : Type u) where
-  zero : R
-  one : R
-  add : R → R → R
-  mul : R → R → R
-  neg : R → R
-  add_assoc : ∀ a b c, add (add a b) c = add a (add b c)
-  add_comm : ∀ a b, add a b = add b a
-  add_zero : ∀ a, add a zero = a
-  add_left_neg : ∀ a, add (neg a) a = zero
-  mul_assoc : ∀ a b c, mul (mul a b) c = mul a (mul b c)
-  mul_comm : ∀ a b, mul a b = mul b a
-  one_mul : ∀ a, mul one a = a
-  mul_one : ∀ a, mul a one = a
-  distrib : ∀ a b c, mul a (add b c) = add (mul a b) (mul a c)
+/-! ## Degree zero -/
 
-namespace CommRingData
+/-- `H⁰` with support in `(a)`: the elements that a power of `a` kills. -/
+def localCoh0 (a : R) (M : Type v) [AddCommGroup M] [Module R M] : Submodule R M where
+  carrier := { m | ∃ n : Nat, a ^ n • m = 0 }
+  zero_mem' := ⟨0, smul_zero _⟩
+  add_mem' := by
+    rintro x y ⟨n, hx⟩ ⟨m, hy⟩
+    refine ⟨n + m, ?_⟩
+    rw [smul_add, pow_add, mul_smul, mul_smul, hy, smul_zero, add_zero, smul_comm, hx, smul_zero]
+  smul_mem' := by
+    rintro r x ⟨n, hx⟩
+    exact ⟨n, by rw [smul_comm, hx, smul_zero]⟩
 
-/-- Trivial commutative ring on PUnit. -/
-noncomputable def trivial : CommRingData PUnit where
-  zero := PUnit.unit
-  one := PUnit.unit
-  add := fun _ _ => PUnit.unit
-  mul := fun _ _ => PUnit.unit
-  neg := fun _ => PUnit.unit
-  add_assoc := by intros; rfl
-  add_comm := by intros; rfl
-  add_zero := by intros; rfl
-  add_left_neg := by intros; rfl
-  mul_assoc := by intros; rfl
-  mul_comm := by intros; rfl
-  one_mul := by intros; rfl
-  mul_one := by intros; rfl
-  distrib := by intros; rfl
+/-- It depends only on the radical of the ideal: a power of `a` gives the same submodule. -/
+noncomputable def localCoh0_pow (a : R) (k : Nat) :
+    Path (localCoh0 (a ^ (k + 1)) M) (localCoh0 a M) :=
+  Path.stepChain (by
+    ext m
+    constructor
+    · rintro ⟨n, h⟩
+      exact ⟨(k + 1) * n, by rw [pow_mul, h]⟩
+    · rintro ⟨n, h⟩
+      refine ⟨n, ?_⟩
+      rw [← pow_mul, show (k + 1) * n = k * n + n by ring, pow_add, mul_smul, h, smul_zero])
 
-end CommRingData
+/-- Left exactness: for a submodule `N` of `M` the group `H⁰(N)` consists of the elements of
+`H⁰(M)` in `N`. -/
+theorem localCoh0_exact (a : R) (N : Submodule R M) (x : N) :
+    x ∈ localCoh0 a N ↔ (x : M) ∈ localCoh0 a M := by
+  constructor
+  · rintro ⟨n, h⟩
+    exact ⟨n, _root_.congrArg Subtype.val h⟩
+  · rintro ⟨n, h⟩
+    exact ⟨n, Subtype.ext h⟩
 
-/-! ## Ideals -/
+/-- The quotient by `H⁰` has none itself: if a power of `a` maps `m` into `H⁰`, then `m` is in
+`H⁰`. -/
+theorem localCoh0_quotient (a : R) (n : Nat) (m : M) (h : a ^ n • m ∈ localCoh0 a M) :
+    m ∈ localCoh0 a M := by
+  obtain ⟨k, hk⟩ := h
+  exact ⟨k + n, by rw [pow_add, mul_smul, hk]⟩
 
-/-- An ideal in a commutative ring. -/
-structure IdealData {R : Type u} (ring : CommRingData R) where
-  mem : R → Prop
-  zero_mem : mem ring.zero
-  add_mem : ∀ {a b}, mem a → mem b → mem (ring.add a b)
-  mul_mem : ∀ {a} (r : R), mem a → mem (ring.mul r a)
+/-- The module has depth zero at `(a)`: some nonzero element is killed by `a`. -/
+def Depth0 (a : R) (M : Type v) [AddCommGroup M] [Module R M] : Prop := ∃ m : M, m ≠ 0 ∧ a • m = 0
 
-/-- The whole ring as an ideal. -/
-noncomputable def IdealData.whole {R : Type u} (ring : CommRingData R) : IdealData ring where
-  mem := fun _ => True
-  zero_mem := trivial
-  add_mem := fun _ _ => trivial
-  mul_mem := fun _ _ => trivial
+/-- The depth is zero exactly if `H⁰` is not zero. -/
+theorem depth0_iff (a : R) : Depth0 a M ↔ localCoh0 a M ≠ ⊥ := by
+  constructor
+  · rintro ⟨m, hm, h⟩ h0
+    have h1 : m ∈ localCoh0 a M := ⟨1, by rw [pow_one, h]⟩
+    rw [h0] at h1
+    exact hm ((Submodule.mem_bot R).1 h1)
+  · intro h
+    by_contra hd
+    refine h ((Submodule.eq_bot_iff _).2 ?_)
+    rintro m ⟨n, hn⟩
+    induction n with
+    | zero => rwa [pow_zero, one_smul] at hn
+    | succ n ih =>
+        refine ih ?_
+        by_contra h1
+        exact hd ⟨a ^ n • m, h1, by rw [← mul_smul, ← pow_succ', hn]⟩
 
-/-! ## Modules over a Ring -/
+/-! ## Degree one -/
 
-/-- Module data over a commutative ring. -/
-structure ModuleData {R : Type u} (ring : CommRingData R) (M : Type v) where
-  zero : M
-  add : M → M → M
-  neg : M → M
-  smul : R → M → M
-  add_assoc : ∀ x y z, add (add x y) z = add x (add y z)
-  add_comm : ∀ x y, add x y = add y x
-  add_zero : ∀ x, add x zero = x
-  add_left_neg : ∀ x, add (neg x) x = zero
-  smul_assoc : ∀ r s x, smul (ring.mul r s) x = smul r (smul s x)
-  smul_one : ∀ x, smul ring.one x = x
-  smul_add : ∀ r x y, smul r (add x y) = add (smul r x) (smul r y)
-  add_smul : ∀ r s x, smul (ring.add r s) x = add (smul r x) (smul s x)
+/-- The class of `m` in `M/aⁿM` is zero in `H¹`, the colimit under multiplication by `a`. -/
+def Vanishes1 (a : R) (n : Nat) (m : M) : Prop := ∃ (k : Nat) (y : M), a ^ k • m = a ^ (n + k) • y
 
-/-- Trivial module on PUnit. -/
-noncomputable def ModuleData.trivial {R : Type u} (ring : CommRingData R) : ModuleData ring PUnit where
-  zero := PUnit.unit
-  add := fun _ _ => PUnit.unit
-  neg := fun _ => PUnit.unit
-  smul := fun _ _ => PUnit.unit
-  add_assoc := by intros; rfl
-  add_comm := by intros; rfl
-  add_zero := by intros; rfl
-  add_left_neg := by intros; rfl
-  smul_assoc := by intros; rfl
-  smul_one := by intros; rfl
-  smul_add := by intros; rfl
-  add_smul := by intros; rfl
+/-- The class of `m` in `M/aⁿM` and the class of `a m` in `M/aⁿ⁺¹M` are equal in `H¹`. -/
+theorem vanishes1_transition (a : R) (n : Nat) (m : M) :
+    Vanishes1 a (n + 1) (a • m) ↔ Vanishes1 a n m := by
+  constructor
+  · rintro ⟨k, y, h⟩
+    refine ⟨k + 1, y, ?_⟩
+    rw [pow_succ, mul_smul, h, show n + 1 + k = n + (k + 1) by omega]
+  · rintro ⟨k, y, h⟩
+    refine ⟨k, y, ?_⟩
+    rw [smul_comm, h, ← mul_smul, ← pow_succ', show n + k + 1 = n + 1 + k by omega]
 
-/-! ## Local Cohomology Modules -/
+/-- The classes that vanish form a subgroup. -/
+theorem vanishes1_add (a : R) (n : Nat) (m m' : M) (h : Vanishes1 a n m)
+    (h' : Vanishes1 a n m') : Vanishes1 a n (m + m') := by
+  obtain ⟨k, y, h⟩ := h
+  obtain ⟨k', y', h'⟩ := h'
+  refine ⟨k + k', y + y', ?_⟩
+  have e1 : a ^ (k + k') • m = a ^ (n + (k + k')) • y := by
+    rw [show k + k' = k' + k by omega, pow_add, mul_smul, h, ← mul_smul, ← pow_add]
+    congr 2
+    omega
+  have e2 : a ^ (k + k') • m' = a ^ (n + (k + k')) • y' := by
+    rw [pow_add, mul_smul, h', ← mul_smul, ← pow_add]
+    congr 2
+    omega
+  rw [smul_add, e1, e2, smul_add]
 
-/-- Local cohomology H^i_I(M) as graded module data. -/
-structure LocalCohomologyModule {R : Type u} (ring : CommRingData R)
-    (I : IdealData ring) {M : Type v} (mod : ModuleData ring M) where
-  /-- Carrier at each degree. -/
-  carrier : Nat → Type v
-  /-- Zero element at each degree. -/
-  zero : ∀ n, carrier n
-  /-- Addition at each degree. -/
-  add : ∀ n, carrier n → carrier n → carrier n
-  /-- Negation at each degree. -/
-  neg : ∀ n, carrier n → carrier n
-  /-- Additive commutativity. -/
-  add_comm : ∀ n x y, add n x y = add n y x
-  /-- Additive associativity. -/
-  add_assoc : ∀ n x y z, add n (add n x y) z = add n x (add n y z)
-  /-- Additive identity. -/
-  zero_add : ∀ n x, add n (zero n) x = x
-  /-- Additive inverse. -/
-  add_left_neg : ∀ n x, add n (neg n x) x = zero n
+/-- If `a` is a nonzerodivisor on the module, a class vanishes exactly if it vanishes in
+`M/aⁿM` already. -/
+theorem vanishes1_regular (a : R) (ha : ∀ x : M, a • x = 0 → x = 0) (n : Nat) (m : M) :
+    Vanishes1 a n m ↔ ∃ y : M, m = a ^ n • y := by
+  constructor
+  · rintro ⟨k, y, h⟩
+    refine ⟨y, sub_eq_zero.1 ?_⟩
+    have h1 : a ^ k • (m - a ^ n • y) = 0 := by
+      rw [smul_sub, h, ← mul_smul, ← pow_add, Nat.add_comm n k, sub_self]
+    clear h
+    induction k with
+    | zero => rwa [pow_zero, one_smul] at h1
+    | succ k ih => exact ih (ha _ (by rw [← mul_smul, ← pow_succ', h1]))
+  · rintro ⟨y, rfl⟩
+    exact ⟨0, y, by rw [pow_zero, one_smul, Nat.add_zero]⟩
 
-/-- Path witness that H^0 is zero when depth > 0. -/
-noncomputable def localCoh_zero_vanish {R : Type u} {ring : CommRingData R}
-    {I : IdealData ring} {M : Type v} {mod : ModuleData ring M}
-    (H : LocalCohomologyModule ring I mod) (x : H.carrier 0)
-    (depth_pos : H.carrier 0 → H.carrier 0)
-    (h : ∀ y, depth_pos y = H.zero 0) :
-    Path (depth_pos x) (H.zero 0) :=
-  Path.stepChain (h x)
+/-- For a module that is killed by powers of `a`, all classes vanish. -/
+theorem vanishes1_torsion (a : R) (h : ∀ m : M, m ∈ localCoh0 a M) (n : Nat) (m : M) :
+    Vanishes1 a n m := by
+  obtain ⟨k, hk⟩ := h m
+  exact ⟨k, 0, by rw [hk, smul_zero]⟩
 
-/-! ## Depth -/
+/-- The connecting map of a submodule: if `m` represents an element of `H⁰(M/N)`, so that
+`aⁿ m` is in `N`, then the class of `aⁿ m` in `N/aⁿN` vanishes in `H¹(N)` exactly if `m` can be
+changed by an element of `N` to an element of `H⁰(M)`. -/
+theorem connecting (a : R) (N : Submodule R M) (n : Nat) (m : M) (h : a ^ n • m ∈ N) :
+    Vanishes1 a n (⟨a ^ n • m, h⟩ : N) ↔ ∃ y ∈ N, m - y ∈ localCoh0 a M := by
+  constructor
+  · rintro ⟨k, y, h1⟩
+    refine ⟨y, y.2, n + k, ?_⟩
+    have h2 : a ^ k • a ^ n • m = a ^ (n + k) • (y : M) := _root_.congrArg Subtype.val h1
+    rw [smul_sub, ← h2, ← mul_smul, ← pow_add, Nat.add_comm k n, sub_self]
+  · rintro ⟨y, hy, k, h1⟩
+    refine ⟨k, ⟨y, hy⟩, Subtype.ext ?_⟩
+    show a ^ k • a ^ n • m = a ^ (n + k) • y
+    rw [smul_sub, sub_eq_zero] at h1
+    rw [smul_comm, h1, ← mul_smul, ← pow_add]
 
-/-- Depth of a module M at an ideal I. -/
-structure DepthData {R : Type u} (ring : CommRingData R)
-    (I : IdealData ring) {M : Type v} (mod : ModuleData ring M) where
-  /-- The depth value. -/
-  value : Nat
-  /-- H^i_I(M) = 0 for i < depth. -/
-  vanishing_below : ∀ (H : LocalCohomologyModule ring I mod) (i : Nat),
-    i < value → ∀ x : H.carrier i, Path x (H.zero i)
+/-! ## Examples over the integers -/
 
-/-- Trivial depth data with value 0. -/
-noncomputable def DepthData.zero_depth {R : Type u} {ring : CommRingData R}
-    {I : IdealData ring} {M : Type v} (mod : ModuleData ring M) :
-    DepthData ring I mod where
-  value := 0
-  vanishing_below := fun _ i h => absurd h (Nat.not_lt_zero i)
+/-- For `a = 2` the integers have no `H⁰`, and the integers modulo 12 have one that contains 3
+and not 1. -/
+theorem localCoh0_examples :
+    (∀ m : Int, m ∈ localCoh0 (2 : Int) Int → m = 0) ∧
+      (3 : ZMod 12) ∈ localCoh0 (2 : ZMod 12) (ZMod 12) ∧
+      (1 : ZMod 12) ∉ localCoh0 (2 : ZMod 12) (ZMod 12) := by
+  refine ⟨?_, ⟨2, by decide⟩, ?_⟩
+  · rintro m ⟨n, h⟩
+    rw [smul_eq_mul] at h
+    exact (mul_eq_zero.1 h).resolve_left (pow_ne_zero n (by decide))
+  · rintro ⟨n, h⟩
+    rw [smul_eq_mul, mul_one] at h
+    have key : ∀ n : Nat, (2 : ZMod 12) ^ n = 1 ∨ (2 : ZMod 12) ^ n = 2 ∨
+        (2 : ZMod 12) ^ n = 4 ∨ (2 : ZMod 12) ^ n = 8 := by
+      intro n
+      induction n with
+      | zero => exact Or.inl (pow_zero _)
+      | succ n ih =>
+          rw [pow_succ]
+          rcases ih with e | e | e | e <;> rw [e] <;> decide
+    rcases key n with e | e | e | e <;> rw [e] at h <;> exact absurd h (by decide)
 
-/-! ## Grothendieck Vanishing -/
-
-/-- Grothendieck vanishing theorem: H^i_I(M) = 0 for i > dim. -/
-structure GrothendieckVanishing {R : Type u} (ring : CommRingData R)
-    (I : IdealData ring) {M : Type v} (mod : ModuleData ring M) where
-  /-- Dimension bound. -/
-  dim : Nat
-  /-- Vanishing above dimension: carriers above dim are trivial. -/
-  vanishing_above : ∀ (H : LocalCohomologyModule ring I mod) (i : Nat),
-    i > dim → ∀ x : H.carrier i, Path x (H.zero i)
-
-/-! ## Exact Sequences for Local Cohomology -/
-
-/-- A long exact sequence connecting local cohomology modules. -/
-structure LocalCohExactSeq {R : Type u} (ring : CommRingData R)
-    (I : IdealData ring) {M N L : Type v}
-    (modM : ModuleData ring M) (modN : ModuleData ring N)
-    (modL : ModuleData ring L) where
-  /-- Local cohomology of M. -/
-  HM : LocalCohomologyModule ring I modM
-  /-- Local cohomology of N. -/
-  HN : LocalCohomologyModule ring I modN
-  /-- Local cohomology of L. -/
-  HL : LocalCohomologyModule ring I modL
-  /-- Connecting maps HM^i → HN^i. -/
-  f : ∀ i, HM.carrier i → HN.carrier i
-  /-- Connecting maps HN^i → HL^i. -/
-  g : ∀ i, HN.carrier i → HL.carrier i
-  /-- Connecting maps HL^i → HM^{i+1}. -/
-  delta : ∀ i, HL.carrier i → HM.carrier (i + 1)
-  /-- Exactness at HN. -/
-  exact_at_N : ∀ i x, Path (g i (f i x)) (HL.zero i)
-
-/-! ## Local Duality -/
-
-/-- Local duality: pairing between local cohomology and Ext. -/
-structure LocalDualityData {R : Type u} (ring : CommRingData R)
-    (I : IdealData ring) {M : Type v} (mod : ModuleData ring M) where
-  /-- Dimension of the local ring. -/
-  dim : Nat
-  /-- Dualizing module carrier. -/
-  dualCarrier : Type v
-  /-- Dualizing module structure. -/
-  dualMod : ModuleData ring dualCarrier
-  /-- Pairing function. -/
-  pair : ∀ (H : LocalCohomologyModule ring I mod)
-    (E : LocalCohomologyModule ring I dualMod),
-    H.carrier dim → E.carrier 0 → dualCarrier
-  /-- Non-degeneracy witness. -/
-  nondegenerate : ∀ (H : LocalCohomologyModule ring I mod)
-    (E : LocalCohomologyModule ring I dualMod)
-    (x : H.carrier dim),
-    (∀ y, pair H E x y = dualMod.zero) →
-    Path x (H.zero dim)
-
-/-! ## LocalCohStep -/
-
-/-- Rewrite steps for local cohomology computations. -/
-inductive LocalCohStep : {A : Type u} → {a b : A} → Path a b → Path a b → Type u
-  /-- Vanishing step: zero cohomology element stays zero. -/
-  | vanishing {A : Type u} {a : A} (p : Path a a) :
-      LocalCohStep p (Path.refl a)
-  /-- Depth step: elements below depth are trivial. -/
-  | depth_rewrite {A : Type u} {a b : A} (p q : Path a b)
-      (h : p.proof = q.proof) : LocalCohStep p q
-  /-- Exact sequence step. -/
-  | exact_seq {A : Type u} {a b : A} (p q : Path a b)
-      (h : p.proof = q.proof) : LocalCohStep p q
-
-/-- LocalCohStep is sound. -/
-theorem localCohStep_sound {A : Type u} {a b : A} {p q : Path a b}
-    (h : LocalCohStep p q) : p.proof = q.proof := by
-  cases h with
-  | vanishing _ => rfl
-  | depth_rewrite _ _ h => exact h
-  | exact_seq _ _ h => exact h
-
-/-- RwEq closure of LocalCohStep. -/
-noncomputable def LocalCohRwEq {A : Type u} {a b : A} (p q : Path a b) : Prop :=
-  ∃ r : Path a b, Nonempty (LocalCohStep p r) ∧ Nonempty (LocalCohStep q r)
-
-/-! ## Summary -/
-
-/-!
-We formalized local cohomology with Path-valued exact sequences, depth,
-Grothendieck vanishing, local duality, and rewrite steps (LocalCohStep)
-in the computational paths framework.
--/
+/-- The class of 1 in `ℤ/2` is not zero in `H¹`, so the integers have `H¹ ≠ 0`. -/
+theorem localCoh1_int : ¬ Vanishes1 (2 : Int) 1 (1 : Int) := by
+  rw [vanishes1_regular (2 : Int) (fun x h => by rw [smul_eq_mul] at h; omega)]
+  rintro ⟨y, h⟩
+  rw [smul_eq_mul, pow_one] at h
+  omega
 
 end LocalCohomology
 end Algebra
