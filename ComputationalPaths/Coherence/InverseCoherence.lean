@@ -42,4 +42,27 @@ theorem inverse_associativity_coherence_toEq (p : Path a b) :
       (rweq_cmpA_refl_left p)) := by
   rfl
 
+/-! ## The same laws for raw paths
+
+Each cancellation above changes the trace, unless the cancelled path has no
+steps. -/
+
+/-- The zig cancellation is an equality of raw paths exactly when `p` has no
+steps, whatever `q` is. -/
+theorem zig_eq_iff (p : Path a b) (q : Path a c) :
+    Path.trans (Path.trans p (Path.symm p)) q = q ↔ p.steps = [] := by
+  rw [Path.trans_eq_right_iff, Path.trans_symm_eq_refl_iff]
+
+/-- The zag cancellation is an equality of raw paths exactly when `p` has no
+steps, whatever `q` is. -/
+theorem zag_eq_iff {d : A} (p : Path a b) (q : Path d b) :
+    Path.trans q (Path.trans (Path.symm p) p) = q ↔ p.steps = [] := by
+  rw [Path.trans_eq_left_iff, Path.symm_trans_eq_refl_iff]
+
+/-- A path that records an equality does not cancel strictly against its inverse. -/
+theorem ofEq_trans_symm_ne (h : a = b) :
+    Path.trans (Path.ofEq h) (Path.symm (Path.ofEq h)) ≠ Path.refl a := by
+  rw [Ne, Path.trans_symm_eq_refl_iff]
+  exact List.cons_ne_nil _ _
+
 end ComputationalPaths.Coherence

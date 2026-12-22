@@ -275,7 +275,7 @@ For a uniform treatment, we define π_n using the cell types from the ω-groupoi
     πₙ for n ≥ 2 uses the ω-groupoid tower -/
 noncomputable def PiN (n : Nat) (A : Type u) (a : A) : Type (u + 2) :=
   match n with
-  | 0 => ULift.{u + 2, 0} PUnit  -- π₀ would be path components, but we return Unit here
+  | 0 => ULift.{u + 2, 0} PUnit  -- placeholder; the path components are `PiZero A` below
   | 1 => ULift.{u + 2, u} (π₁(A, a))
   | 2 => π₂(A, a)
   | _ + 3 =>
@@ -311,6 +311,33 @@ dimensions, all cells are equivalent.
 theorem piN_two_comm (A : Type u) (a : A) (x y : π₂(A, a)) :
     PiTwo.mul x y = PiTwo.mul y x := piTwo_comm x y
 
+/-! ## Path components
+
+`PiN 0` above is a one-point placeholder.  The set of path components is the
+quotient of `A` by the relation "there is a path".  A `Path` contains an ambient
+equality, so this quotient is `A` itself. -/
+
+/-- The set of path components of `A`. -/
+def PiZero (A : Type u) : Type u :=
+  Quot (fun x y : A => Nonempty (Path x y))
+
+/-- Two points have the same component exactly when they are equal. -/
+theorem piZero_mk_eq_iff (x y : A) :
+    (Quot.mk _ x : PiZero A) = Quot.mk _ y ↔ x = y := by
+  constructor
+  · intro h
+    exact _root_.congrArg
+      (Quot.lift (fun z : A => z) (fun _ _ ⟨p⟩ => p.toEq)) h
+  · rintro rfl
+    rfl
+
+/-- `Bool` has two path components, so `PiN 0 Bool` is not its set of path
+components. -/
+theorem piZero_bool_ne :
+    (Quot.mk _ true : PiZero Bool) ≠ Quot.mk _ false := by
+  rw [Ne, piZero_mk_eq_iff]
+  decide
+
 /-! ## Path Connectivity
 
 A type is n-connected if π_k(A, a) is trivial for all k ≤ n and all basepoints a.
@@ -327,6 +354,12 @@ class SimplyConnected (A : Type u) extends ZeroConnected A where
 /-- A type is 2-connected if both π₁ and π₂ are trivial. -/
 class TwoConnected (A : Type u) extends SimplyConnected A where
   pi2_trivial : ∀ (a : A), ∀ (α : π₂(A, a)), α = PiTwo.id
+
+/-- `ZeroConnected` only asks for a point.  `Bool` satisfies it although its two
+points lie in different path components. -/
+theorem zeroConnected_bool_not_connected :
+    Nonempty (ZeroConnected Bool) ∧ ¬ ∀ x y : PiZero Bool, x = y :=
+  ⟨⟨⟨true⟩⟩, fun h => piZero_bool_ne (h _ _)⟩
 
 /-! ## Summary
 

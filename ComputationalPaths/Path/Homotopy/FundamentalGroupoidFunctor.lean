@@ -100,6 +100,31 @@ theorem fundamentalGroupoidMap_compFun' {A : Type u} {B : Type u} {C : Type u}
       fundamentalGroupoidMap (Function.comp g f) p := by
   simp [fundamentalGroupoidMap]
 
+/-- The functor induced by `f` is full exactly when `f` is injective.  Between
+any two points there is at most one path class, so fullness only asks for a path
+between `a` and `b` whenever there is one between `f a` and `f b`. -/
+theorem fundamentalGroupoidFunctor_full_iff (f : A → B) :
+    (∀ a b : A, Function.Surjective
+      (fun p : FundamentalGroupoid.Hom A a b =>
+        (fundamentalGroupoidFunctor f).map p)) ↔
+      Function.Injective f := by
+  constructor
+  · intro h a b hab
+    obtain ⟨p, _⟩ := h a b (Quot.mk _ (Path.ofEq hab))
+    exact PathRwQuot.toEq p
+  · intro hf a b q
+    refine ⟨Quot.mk _ (Path.ofEq (hf (PathRwQuot.toEq q))), ?_⟩
+    induction q using Quot.ind with
+    | _ q => exact Quot.sound (rweqProp_of_rweq (QuotientPathInduction.rweqAny _ q))
+
+/-- The constant map `Bool → Unit` does not induce a full functor. -/
+theorem fundamentalGroupoidFunctor_const_not_full :
+    ¬ ∀ a b : Bool, Function.Surjective
+      (fun p : FundamentalGroupoid.Hom Bool a b =>
+        (fundamentalGroupoidFunctor (fun _ : Bool => ())).map p) := by
+  rw [fundamentalGroupoidFunctor_full_iff]
+  exact fun h => absurd (h (rfl : () = ()) : true = false) (by decide)
+
 end FundamentalGroupoidFunctoriality
 
 namespace FundamentalGroupoidFunctor

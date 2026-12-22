@@ -131,6 +131,40 @@ theorem symm_injective (p q : Path a b) (h : symm p = symm q) : p = q := by
   have : symm (symm p) = symm (symm q) := by rw [h]
   rwa [symm_symm, symm_symm] at this
 
+/-! ## When raw composites are trivial
+
+`Path` equality compares traces, so the inverse laws hold only up to `RwEq`.
+The next results say exactly which paths satisfy them on the nose. -/
+
+/-- A loop is the reflexive path exactly when its trace is empty. -/
+theorem eq_refl_iff (p : Path a a) : p = refl a ↔ p.steps = [] := by
+  simp [ext_steps, refl]
+
+/-- A composite is reflexive exactly when both factors have an empty trace. -/
+theorem trans_eq_refl_iff (p : Path a b) (q : Path b a) :
+    trans p q = refl a ↔ p.steps = [] ∧ q.steps = [] := by
+  simp [ext_steps, trans, refl]
+
+/-- The right inverse law holds strictly only for a path with an empty trace. -/
+theorem trans_symm_eq_refl_iff (p : Path a b) :
+    trans p (symm p) = refl a ↔ p.steps = [] := by
+  simp [trans_eq_refl_iff, symm]
+
+/-- The left inverse law holds strictly only for a path with an empty trace. -/
+theorem symm_trans_eq_refl_iff (p : Path a b) :
+    trans (symm p) p = refl b ↔ p.steps = [] := by
+  simp [trans_eq_refl_iff, symm]
+
+/-- Only the reflexive loop is a strict left unit, even for a single path. -/
+theorem trans_eq_right_iff (e : Path a a) (p : Path a b) :
+    trans e p = p ↔ e = refl a := by
+  simp [ext_steps, trans, refl]
+
+/-- Only the reflexive loop is a strict right unit, even for a single path. -/
+theorem trans_eq_left_iff (p : Path a b) (e : Path b b) :
+    trans p e = p ↔ e = refl b := by
+  simp [ext_steps, trans, refl]
+
 /-! ## Subpath / prefix / suffix -/
 
 /-- `p` is a prefix of `q` when `p.steps` is a prefix of `q.steps`. -/

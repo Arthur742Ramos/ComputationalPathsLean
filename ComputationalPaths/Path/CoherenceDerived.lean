@@ -96,6 +96,45 @@ noncomputable def rweq_symm_trans_assoc (p : Path a b) (q : Path b c) (r : Path 
     rweq_trans_congr_right (symm r) h2
   exact RwEq.trans h1 h3
 
+/-! ## What holds for raw paths
+
+An `RwEq` exists between any two parallel paths, so the results above say
+nothing about which law is the right one.  Equality of raw paths compares
+traces: there the associativity and reversal laws still hold, reversal without
+exchanging the factors fails, and so does cancellation. -/
+
+/-- Fivefold associativity is an equality of raw paths. -/
+theorem trans_five_assoc (p : Path a b) (q : Path b c)
+    (r : Path c d) (s : Path d e) (t : Path e f') :
+    trans (trans (trans (trans p q) r) s) t =
+      trans p (trans q (trans r (trans s t))) := by
+  simp only [trans_assoc]
+
+/-- Reversing a triple composite reverses the order of the factors. -/
+theorem symm_trans_three (p : Path a b) (q : Path b c) (r : Path c d) :
+    symm (trans (trans p q) r) = trans (symm r) (trans (symm q) (symm p)) := by
+  simp only [symm_trans]
+
+/-- For loops, `symm` keeps the order of the factors exactly when they commute. -/
+theorem symm_trans_same_order_iff (p q : Path a a) :
+    symm (trans p q) = trans (symm p) (symm q) ↔ trans p q = trans q p := by
+  rw [← symm_trans q p]
+  exact ⟨fun h => symm_injective _ _ h, fun h => _root_.congrArg symm h⟩
+
+/-- Two loops at `true` whose traces record different steps do not commute, so
+`symm` cannot keep the order of the factors in general. -/
+theorem symm_trans_same_order_fails :
+    ∃ p q : Path true true, symm (trans p q) ≠ trans (symm p) (symm q) := by
+  refine ⟨Path.mk [ComputationalPaths.Step.mk true true rfl] rfl,
+    Path.mk [ComputationalPaths.Step.mk false false rfl] rfl, fun h => ?_⟩
+  have h' := (symm_trans_same_order_iff _ _).mp h
+  simp [ext_steps, trans] at h'
+
+/-- Cancelling `q` against its inverse is strict only when `q` has no steps. -/
+theorem trans_cancel_right_iff (p : Path a b) (q : Path b c) :
+    trans (trans p q) (symm q) = p ↔ q.steps = [] := by
+  rw [trans_assoc, trans_eq_left_iff, trans_symm_eq_refl_iff]
+
 end CoherenceDerived
 end Path
 end ComputationalPaths

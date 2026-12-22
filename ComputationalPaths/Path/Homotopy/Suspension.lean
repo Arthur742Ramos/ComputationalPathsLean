@@ -113,6 +113,25 @@ noncomputable def pushoutLoop_path {X : Type u} (x y : X) :
     Path (pushoutLoop x y) (pushoutLoop x y) :=
   Path.refl _
 
+/-- The poles of `ΣX` are equal exactly when `X` has a point.  The suspension of
+the empty type therefore has two separate points. -/
+theorem north_eq_south_iff {X : Type u} :
+    SuspensionLoop.Suspension.north (X := X) = SuspensionLoop.Suspension.south ↔
+      Nonempty X := by
+  constructor
+  · intro h
+    have h' := _root_.congrArg
+      (Quot.lift (fun s : Sum CompPath.PUnit'.{u} CompPath.PUnit'.{u} =>
+          match s with
+          | Sum.inl _ => Nonempty X
+          | Sum.inr _ => True)
+        (by
+          rintro _ _ ⟨x⟩
+          exact propext ⟨fun _ => trivial, fun _ => ⟨x⟩⟩)) h
+    exact h'.mpr trivial
+  · rintro ⟨x⟩
+    exact (SuspensionLoop.Suspension.merid x).toEq
+
 end Suspension
 end Homotopy
 end Path

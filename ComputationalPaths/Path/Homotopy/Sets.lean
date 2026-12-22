@@ -182,4 +182,33 @@ noncomputable instance : IsHSet Unit := by
 noncomputable instance : IsHSet Empty := by
   exact isHSet_of_subsingleton (A := Empty)
 
+/-! ## Equality of paths instead of `RwEq`
+
+`IsHSet` compares paths by `RwEq`, and `RwEq` relates any two parallel paths, so
+every type is an h-set.  Replacing `RwEq` by equality of raw paths gives a
+condition that only the empty type satisfies. -/
+
+/-- Every type is an h-set in the sense of `IsHSet`. -/
+theorem isHSet_all (A : Type u) : IsHSet A :=
+  ⟨fun p q => rweqProp_of_rweq (QuotientPathInduction.rweqAny p q)⟩
+
+/-- Parallel raw paths are always equal only in the empty type. -/
+theorem raw_paths_unique_iff_empty :
+    (∀ (a b : A) (p q : Path a b), p = q) ↔ ¬ Nonempty A := by
+  constructor
+  · rintro h ⟨a⟩
+    exact refl_ne_ofEq a (h a a _ _)
+  · intro h a
+    exact (h ⟨a⟩).elim
+
+/-- Inverses are unique up to `RwEq` by `inverse_unique`.  With equality in place
+of `RwEq`, a path has an inverse only if its trace is empty. -/
+theorem exists_raw_inverse_iff {a b : A} (p : Path a b) :
+    (∃ q : Path b a, Path.trans p q = Path.refl a) ↔ p.steps = [] := by
+  constructor
+  · rintro ⟨q, h⟩
+    exact ((trans_eq_refl_iff p q).mp h).1
+  · intro h
+    exact ⟨Path.symm p, (trans_symm_eq_refl_iff p).mpr h⟩
+
 end ComputationalPaths.Path
