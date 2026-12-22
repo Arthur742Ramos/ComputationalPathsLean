@@ -25,8 +25,9 @@ category) a sequence of abelian groups K_n(R). The homotopy-theoretic approach:
 | `QConstruction` | Quillen Q-construction for exact categories |
 | `WaldhausenSConstruction` | Waldhausen S-construction |
 | `KTheorySpace` | The K-theory space assembling all K-groups |
-| `plus_construction_preserves_homology` | Plus construction doesn't change homology |
-| `waldhausen_additivity` | Waldhausen additivity theorem structure |
+| `PerfectSubgroup.eq_one_of_comm` | A perfect subgroup of an abelian group is trivial |
+| `plus_construction_preserves_homology` | Maps to abelian groups factor uniquely through π₁(X⁺) |
+| `waldhausen_additivity_holds` | The splitting map of an additivity datum is bijective |
 
 ## References
 
@@ -78,6 +79,16 @@ structure SpaceWithPi1 where
   /-- Left inverse. -/
   inv_mul : ∀ a, mul (inv a) a = one
 
+/-- The commutator `b c b⁻¹ c⁻¹`. -/
+def SpaceWithPi1.commutator (S : SpaceWithPi1) (b c : S.pi1) : S.pi1 :=
+  S.mul (S.mul b c) (S.mul (S.inv b) (S.inv c))
+
+/-- Products of commutators of elements that satisfy `mem`. -/
+inductive CommutatorProduct (S : SpaceWithPi1) (mem : S.pi1 → Prop) : S.pi1 → Prop where
+  | one : CommutatorProduct S mem S.one
+  | mul (b c : S.pi1) {a : S.pi1} : mem b → mem c → CommutatorProduct S mem a →
+      CommutatorProduct S mem (S.mul (S.commutator b c) a)
+
 /-- A perfect subgroup: equal to its own commutator subgroup. -/
 structure PerfectSubgroup (S : SpaceWithPi1) where
   /-- Membership predicate for the subgroup. -/
@@ -90,11 +101,69 @@ structure PerfectSubgroup (S : SpaceWithPi1) where
   mem_inv : ∀ a, mem a → mem (S.inv a)
   /-- Normal: closed under conjugation. -/
   normal : ∀ a g, mem a → mem (S.mul (S.mul g a) (S.inv g))
-  /-- Perfect: every element is a product of commutators within the subgroup.
-      We model this as: for every element n in N, there exist a, b in N
-      such that n = [a, b] · (product of more commutators). -/
-  perfect : ∀ a, mem a → ∃ b c, mem b ∧ mem c ∧
-    mem (S.mul (S.mul b (S.mul c (S.inv b))) (S.inv c))
+  /-- Perfect: every element is a product of commutators within the subgroup. -/
+  perfect : ∀ a, mem a → CommutatorProduct S mem a
+
+/-- The group laws determine the right inverse. -/
+theorem SpaceWithPi1.mul_inv (S : SpaceWithPi1) (a : S.pi1) : S.mul a (S.inv a) = S.one := by
+  have h : S.mul (S.mul (S.inv (S.inv a)) (S.inv a)) (S.mul a (S.inv a)) =
+      S.mul (S.inv (S.inv a)) (S.inv a) := by
+    rw [S.mul_assoc, ← S.mul_assoc (S.inv a) a, S.inv_mul, S.one_mul]
+  rwa [S.inv_mul, S.one_mul] at h
+
+/-- In an abelian group every product of commutators is trivial. -/
+theorem CommutatorProduct.eq_one {S : SpaceWithPi1} {mem : S.pi1 → Prop}
+    (hc : ∀ a b, S.mul a b = S.mul b a) {a : S.pi1} (h : CommutatorProduct S mem a) :
+    a = S.one := by
+  induction h with
+  | one => rfl
+  | mul b c _ _ _ ih =>
+    rw [ih, hc _ S.one, S.one_mul, SpaceWithPi1.commutator, hc b c, S.mul_assoc,
+      ← S.mul_assoc b, S.mul_inv, S.one_mul, S.mul_inv]
+
+/-- A perfect subgroup of an abelian group is trivial. -/
+theorem PerfectSubgroup.eq_one_of_comm {S : SpaceWithPi1} (N : PerfectSubgroup S)
+    (hc : ∀ a b, S.mul a b = S.mul b a) {a : S.pi1} (h : N.mem a) : a = S.one :=
+  (N.perfect a h).eq_one hc
+
+/-- The trivial subgroup is perfect. -/
+def PerfectSubgroup.trivial (S : SpaceWithPi1) : PerfectSubgroup S where
+  mem a := a = S.one
+  mem_one := rfl
+  mem_mul := by
+    rintro _ _ rfl rfl
+    exact S.one_mul _
+  mem_inv := by
+    rintro _ rfl
+    have h := S.inv_mul S.one
+    have h' := S.mul_inv S.one
+    rwa [S.one_mul] at h'
+  normal := by
+    rintro _ g rfl
+    have h : S.mul g S.one = g := by
+      rw [← S.inv_mul g, ← S.mul_assoc, S.mul_inv, S.one_mul]
+    rw [h, S.mul_inv]
+  perfect := by
+    rintro _ rfl
+    exact .one
+
+/-- A space with fundamental group `ℤ`. -/
+def circleSpace : SpaceWithPi1 where
+  carrier := Unit
+  base := ()
+  pi1 := Int
+  mul := (· + ·)
+  one := 0
+  inv := (- ·)
+  mul_assoc := Int.add_assoc
+  one_mul := Int.zero_add
+  inv_mul := Int.add_left_neg
+
+/-- The whole group `ℤ` is not perfect, so the plus construction can't kill it. -/
+theorem circle_not_perfect (N : PerfectSubgroup circleSpace) : ¬ N.mem (1 : Int) := by
+  intro h
+  have h' : (1 : Int) = 0 := N.eq_one_of_comm Int.add_comm h
+  exact absurd h' (by decide)
 
 /-- The plus construction data: X⁺ kills the perfect subgroup N ◁ π₁(X). -/
 structure PlusConstruction (S : SpaceWithPi1) where
@@ -110,14 +179,61 @@ structure PlusConstruction (S : SpaceWithPi1) where
   map_base : Path (map S.base) resultBase
   /-- π₁(X⁺) is the quotient π₁(X)/N. -/
   pi1_quotient : Type u
-  /-- Elements of N map to trivial in π₁(X⁺). -/
-  kills_subgroup : ∀ g : S.pi1, subgroup.mem g → True
+  /-- The map π₁(X) → π₁(X⁺). -/
+  pi1_map : S.pi1 → pi1_quotient
+  /-- The map is surjective. -/
+  pi1_surjective : ∀ y, ∃ g, pi1_map g = y
+  /-- Two elements have the same image exactly when they differ by an element of N. -/
+  pi1_exact : ∀ g h, pi1_map g = pi1_map h ↔ subgroup.mem (S.mul g (S.inv h))
 
-/-- Plus construction preserves homology (structural witness). -/
+/-- Elements of N map to the identity of π₁(X⁺). -/
+theorem PlusConstruction.kills_subgroup {S : SpaceWithPi1} (P : PlusConstruction S)
+    {g : S.pi1} (hg : P.subgroup.mem g) : P.pi1_map g = P.pi1_map S.one := by
+  rw [P.pi1_exact]
+  exact P.subgroup.mem_mul _ _ hg (P.subgroup.mem_inv _ P.subgroup.mem_one)
+
+/-- The computational path from the image of an element of N to the identity. -/
+noncomputable def PlusConstruction.kills_subgroup_path {S : SpaceWithPi1}
+    (P : PlusConstruction S) {g : S.pi1} (hg : P.subgroup.mem g) :
+    Path (P.pi1_map g) (P.pi1_map S.one) :=
+  Path.stepChain (P.kills_subgroup hg)
+
+/-- A homomorphism to an abelian group sends products of commutators to the identity. -/
+theorem CommutatorProduct.map_eq {S T : SpaceWithPi1} (hc : ∀ a b, T.mul a b = T.mul b a)
+    (f : S.pi1 → T.pi1) (hf : ∀ a b, f (S.mul a b) = T.mul (f a) (f b))
+    {mem : S.pi1 → Prop} {a : S.pi1} (h : CommutatorProduct S mem a) : f a = T.one := by
+  have cancel : ∀ x, T.mul x x = x → x = T.one := by
+    intro x hx
+    have h : T.mul (T.inv x) (T.mul x x) = T.mul (T.inv x) x := by rw [hx]
+    rwa [← T.mul_assoc, T.inv_mul, T.one_mul] at h
+  have one : f S.one = T.one := cancel _ (by rw [← hf, S.one_mul])
+  have inv : ∀ b, T.mul (f b) (f (S.inv b)) = T.one := fun b => by
+    rw [← hf, S.mul_inv, one]
+  induction h with
+  | one => exact one
+  | mul b c _ _ _ ih =>
+    rw [hf, ih, hc _ T.one, T.one_mul, SpaceWithPi1.commutator, hf, hf, hf, hc (f b),
+      T.mul_assoc, ← T.mul_assoc (f b), inv, T.one_mul, inv]
+
+/-- The plus construction preserves homology in degree one: a homomorphism from π₁(X) to
+an abelian group factors uniquely through π₁(X⁺). -/
 theorem plus_construction_preserves_homology (S : SpaceWithPi1)
-    (P : PlusConstruction S) :
-    ∃ carrier : Type u, carrier = P.result := by
-  exact ⟨P.result, rfl⟩
+    (P : PlusConstruction S) (T : SpaceWithPi1) (hc : ∀ a b, T.mul a b = T.mul b a)
+    (f : S.pi1 → T.pi1) (hf : ∀ a b, f (S.mul a b) = T.mul (f a) (f b)) :
+    ∃ φ : P.pi1_quotient → T.pi1, (∀ g, φ (P.pi1_map g) = f g) ∧
+      ∀ ψ : P.pi1_quotient → T.pi1, (∀ g, ψ (P.pi1_map g) = f g) → ψ = φ := by
+  have key : ∀ g h, P.pi1_map g = P.pi1_map h → f g = f h := by
+    intro g h e
+    have h₁ : f (S.mul g (S.inv h)) = T.one :=
+      (P.subgroup.perfect _ ((P.pi1_exact g h).mp e)).map_eq hc f hf
+    have h₂ : S.mul (S.mul g (S.inv h)) h = g := by
+      rw [S.mul_assoc, S.inv_mul, ← S.inv_mul g, ← S.mul_assoc, S.mul_inv, S.one_mul]
+    rw [← h₂, hf, h₁, T.one_mul]
+  refine ⟨fun y => f (P.pi1_surjective y).choose, fun g => ?_, fun ψ hψ => ?_⟩
+  · exact key _ _ (P.pi1_surjective (P.pi1_map g)).choose_spec
+  · funext y
+    have h := (P.pi1_surjective y).choose_spec
+    rw [← hψ, h]
 
 /-! ## Group Completion
 
@@ -342,58 +458,28 @@ structure WaldhausenAdditivity (C D : WaldhausenCategory) where
   subFunctor : C.obj → D.obj
   /-- Exact functor F'' : C → D (the quotient). -/
   quotFunctor : C.obj → D.obj
-  /-- K(F) ≃ K(F') × K(F'') (at each K-group level). -/
-  additivity : (n : Nat) → (kF kF' kF'' : Type u) →
-    (kF → kF' × kF'') → Prop
+  /-- The groups K_n that receive F, F' and F''. -/
+  kF : Nat → Type u
+  kF' : Nat → Type u
+  kF'' : Nat → Type u
+  /-- The splitting K(F) → K(F') × K(F''). -/
+  split : (n : Nat) → kF n → kF' n × kF'' n
+  /-- Its inverse, the sum of the two parts. -/
+  merge : (n : Nat) → kF' n × kF'' n → kF n
+  /-- Splitting a sum returns its parts. -/
+  split_merge : ∀ n x, Path (split n (merge n x)) x
+  /-- A class is the sum of its parts. -/
+  merge_split : ∀ n x, Path (merge n (split n x)) x
 
-/-- Waldhausen additivity: the direct sum splitting holds. -/
+/-- Waldhausen additivity: every pair of classes comes from exactly one class. -/
 theorem waldhausen_additivity_holds (C D : WaldhausenCategory)
-    (W : WaldhausenAdditivity C D) :
-    ∃ f : C.obj → D.obj, f = W.functor := by
-  exact ⟨W.functor, rfl⟩
+    (W : WaldhausenAdditivity C D) (n : Nat) (x : W.kF' n × W.kF'' n) :
+    ∃ y, W.split n y = x ∧ ∀ z, W.split n z = x → z = y := by
+  refine ⟨W.merge n x, (W.split_merge n x).toEq, fun z hz => ?_⟩
+  rw [← hz]
+  exact (W.merge_split n z).toEq.symm
 
 end AlgebraicKTheoryHomotopy
 end Homotopy
-
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def homotopyAlgebraicKTheoryHomotopyAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def homotopyAlgebraicKTheoryHomotopyComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def homotopyAlgebraicKTheoryHomotopyInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def homotopyAlgebraicKTheoryHomotopyTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (homotopyAlgebraicKTheoryHomotopyAssoc a b c) (homotopyAlgebraicKTheoryHomotopyInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def homotopyAlgebraicKTheoryHomotopyCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (homotopyAlgebraicKTheoryHomotopyTwoStep a b c) (Path.symm (homotopyAlgebraicKTheoryHomotopyTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (homotopyAlgebraicKTheoryHomotopyTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def homotopyAlgebraicKTheoryHomotopyAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end Path
 end ComputationalPaths

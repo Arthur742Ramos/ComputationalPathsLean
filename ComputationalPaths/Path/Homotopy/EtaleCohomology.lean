@@ -11,7 +11,7 @@ with singular cohomology.
 Étale cohomology, introduced by Grothendieck, is an algebraic substitute
 for singular cohomology that works over arbitrary base fields:
 
-1. **Étale maps**: flat, unramified morphisms of finite presentation
+1. **Étale maps**: smooth, unramified morphisms of finite presentation
 2. **Étale site**: the category of étale maps over X with the étale topology
 3. **Sheaves**: functors on the étale site satisfying descent
 4. **Étale cohomology**: derived functors of global sections
@@ -26,8 +26,18 @@ for singular cohomology that works over arbitrary base fields:
 | `EtaleSheaf` | Sheaf on the étale site |
 | `EtaleCohomology` | Étale cohomology groups |
 | `ComparisonTheorem` | Étale vs singular cohomology |
-| `etale_comp_is_etale` | Composition of étale maps |
-| `proper_base_change` | Proper base change theorem |
+| `etaleId`, `etale_comp_is_etale` | Identities and composites are étale |
+| `dual_not_unramified` | The dual numbers `ℤ → ℤ[ε]` are ramified |
+| `constantSheaf` | Functions to `A` form a sheaf |
+| `EtaleSheaf.sections_empty` | A sheaf has one section over the empty type, so a constant presheaf is not a sheaf |
+
+Smooth and unramified are the infinitesimal lifting conditions: lifts through a square-zero
+extension exist, and there is at most one.  Finiteness is recorded as finite type, which
+over a noetherian ring is the same as finite presentation.
+
+The sheaves here are sheaves on types with jointly surjective families as covers.  They are
+not linked to the étale maps of rings, and the cohomology, comparison and base change
+records are interfaces.
 
 ## References
 
@@ -39,80 +49,14 @@ for singular cohomology that works over arbitrary base fields:
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Algebra.GroupStructures
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Homotopy
 namespace EtaleCohomology
 
-open ComputationalPaths.Path.Topology
-
 universe u
-
-/-! ## Genuine computational-path primitives for cohomological bookkeeping
-
-The degree / rank / dimension data recorded throughout this module lives in
-`Nat` and `Int`.  The primitives below turn the *arithmetic* of that data into
-genuine computational paths: each is a real rewrite trace (associativity or
-commutativity of a degree or dimension sum) between **distinct** expressions,
-not a `True` placeholder or a reflexive `X = X` stub.  They are reused below to
-build multi-step `Path.trans` chains and non-decorative `RwEq` coherences over
-concrete numeric handles. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` cohomological
-    degrees, a genuine single-step computational path via `Nat.add_assoc`. -/
-noncomputable def degAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat`, a genuine single step. -/
-noncomputable def degComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    argument — a genuine step over the opaque summands. -/
-noncomputable def degInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** degree path: reassociate `(a + b) + c ⤳ a + (b + c)`,
-    then commute the inner pair `⤳ a + (c + b)`.  Trace length two. -/
-noncomputable def degTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (degAssoc a b c) (degInner a b c)
-
-/-- The two-step degree path composed with its inverse cancels to the reflexive
-    path — a genuine `RwEq` coherence on a length-two trace. -/
-noncomputable def degTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (degTwoStep a b c) (Path.symm (degTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (degTwoStep a b c)
-
-/-- A genuine **three-step** degree path: the two-step reassembly followed by an
-    outer commutation `a + (c + b) ⤳ (c + b) + a`. -/
-noncomputable def degThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (degTwoStep a b c) (degComm a (c + b))
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` trace/character values. -/
-noncomputable def traceComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
-noncomputable def traceAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def traceInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` trace path: reassociate, then commute the inner
-    pair. -/
-noncomputable def traceTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (traceAssoc x y z) (traceInner x y z)
-
-/-- The two-step `Int` trace path cancels with its inverse — non-decorative. -/
-noncomputable def traceTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (traceTwoStep x y z) (Path.symm (traceTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (traceTwoStep x y z)
 
 /-! ## Rings and Algebras
 
@@ -159,36 +103,65 @@ structure AlgHom {R S : Type u} (RR : CRingData R) (RS : CRingData S) where
   /-- Preserves multiplication. -/
   map_mul : ∀ a b, toFun (RR.mul a b) = RS.mul (toFun a) (toFun b)
 
+/-- Homomorphisms with the same function are equal. -/
+theorem AlgHom.ext {R S : Type u} {RR : CRingData R} {RS : CRingData S}
+    {f g : AlgHom RR RS} (h : ∀ x, f.toFun x = g.toFun x) : f = g := by
+  cases f
+  cases g
+  obtain rfl := funext h
+  rfl
+
+/-- The identity homomorphism. -/
+def AlgHom.id {R : Type u} (RR : CRingData R) : AlgHom RR RR where
+  toFun := fun x => x
+  map_one := rfl
+  map_add := fun _ _ => rfl
+  map_mul := fun _ _ => rfl
+
+/-- The composite `g ∘ f`. -/
+def AlgHom.comp {R S T : Type u} {RR : CRingData R} {RS : CRingData S} {RT : CRingData T}
+    (g : AlgHom RS RT) (f : AlgHom RR RS) : AlgHom RR RT where
+  toFun := fun x => g.toFun (f.toFun x)
+  map_one := by rw [f.map_one, g.map_one]
+  map_add := fun a b => by rw [f.map_add, g.map_add]
+  map_mul := fun a b => by rw [f.map_mul, g.map_mul]
+
 /-! ## Étale Maps -/
 
-/-- Flat morphism data.  Flatness is measured by the local Tor-dimension of the
-    map, which vanishes for a flat morphism; the witness is a genuine `Nat`
-    commutativity path on the dimension bookkeeping rather than a `True`
-    placeholder. -/
-structure FlatData {R S : Type u} {RR : CRingData R} {RS : CRingData S}
-    (_ : AlgHom RR RS) where
-  /-- Local Tor-dimension of the map (`0` for a flat map). -/
-  torDim : Nat
-  /-- Auxiliary comparison dimension. -/
-  auxDim : Nat
-  /-- Flatness balance law: a genuine `Nat` commutativity path
-      `torDim + auxDim ⤳ auxDim + torDim` between distinct expressions. -/
-  isFlat : Path (torDim + auxDim) (auxDim + torDim)
+/-- A square-zero extension: a surjection `B → C` whose kernel has square zero. -/
+structure SquareZero {B C : Type u} {RB : CRingData B} {RC : CRingData C}
+    (q : AlgHom RB RC) : Prop where
+  surjective : ∀ c, ∃ b, q.toFun b = c
+  square_zero : ∀ a b, q.toFun a = RC.zero → q.toFun b = RC.zero → RB.mul a b = RB.zero
 
-/-- Unramified morphism data.  Unramifiedness is measured by the rank of the
-    module of Kähler differentials, which vanishes for an unramified map; the
-    witness is a genuine `Nat` commutativity path. -/
-structure UnramifiedData {R S : Type u} {RR : CRingData R} {RS : CRingData S}
-    (_ : AlgHom RR RS) where
-  /-- Rank of the module of Kähler differentials (`0` for unramified). -/
-  differentialRank : Nat
-  /-- Auxiliary comparison rank. -/
-  auxRank : Nat
-  /-- Vanishing law: a genuine `Nat` commutativity path
-      `differentialRank + auxRank ⤳ auxRank + differentialRank`. -/
-  differentials_zero : Path (differentialRank + auxRank) (auxRank + differentialRank)
+/-- A lift of `h : S → C` through `q : B → C` that extends `g : R → B`. -/
+structure IsLift {R S B C : Type u} {RR : CRingData R} {RS : CRingData S}
+    {RB : CRingData B} {RC : CRingData C} (f : AlgHom RR RS) (q : AlgHom RB RC)
+    (g : AlgHom RR RB) (h : AlgHom RS RC) (l : AlgHom RS RB) : Prop where
+  left : ∀ r, l.toFun (f.toFun r) = g.toFun r
+  right : ∀ s, q.toFun (l.toFun s) = h.toFun s
 
-/-- An étale map: flat + unramified + finitely presented. -/
+/-- Smoothness: lifts through square-zero extensions exist. -/
+def IsSmooth {R S : Type u} {RR : CRingData R} {RS : CRingData S} (f : AlgHom RR RS) : Prop :=
+  ∀ (B C : Type u) (RB : CRingData B) (RC : CRingData C) (q : AlgHom RB RC),
+    SquareZero q → ∀ (g : AlgHom RR RB) (h : AlgHom RS RC),
+      (∀ r, q.toFun (g.toFun r) = h.toFun (f.toFun r)) → ∃ l, IsLift f q g h l
+
+/-- Unramifiedness: there is at most one lift through a square-zero extension.  This says
+that the module of Kähler differentials is zero. -/
+def IsUnramified {R S : Type u} {RR : CRingData R} {RS : CRingData S} (f : AlgHom RR RS) :
+    Prop :=
+  ∀ (B C : Type u) (RB : CRingData B) (RC : CRingData C) (q : AlgHom RB RC),
+    SquareZero q → ∀ (g : AlgHom RR RB) (h : AlgHom RS RC) (l l' : AlgHom RS RB),
+      IsLift f q g h l → IsLift f q g h l' → l = l'
+
+/-- The list `gens` generates `S` as an algebra over the image of `f`. -/
+def Generates {R S : Type u} {RR : CRingData R} {RS : CRingData S} (f : AlgHom RR RS)
+    (gens : List S) : Prop :=
+  ∀ P : S → Prop, (∀ r, P (f.toFun r)) → (∀ s, s ∈ gens → P s) →
+    (∀ a b, P a → P b → P (RS.add a b)) → (∀ a b, P a → P b → P (RS.mul a b)) → ∀ s, P s
+
+/-- An étale map: smooth, unramified and of finite type. -/
 structure EtaleMap where
   /-- Source ring. -/
   sourceRing : Type u
@@ -200,40 +173,154 @@ structure EtaleMap where
   targetStr : CRingData targetRing
   /-- The ring map. -/
   map : AlgHom sourceStr targetStr
-  /-- Flatness. -/
-  flat : FlatData map
+  /-- Smoothness. -/
+  smooth : IsSmooth map
   /-- Unramifiedness. -/
-  unramified : UnramifiedData map
-  /-- Number of generators of the finite presentation. -/
-  numGenerators : Nat
-  /-- Number of relations of the finite presentation. -/
-  numRelations : Nat
-  /-- Finite presentation law: a genuine `Nat` commutativity path relating the
-      generator and relation counts, replacing the old `True` placeholder. -/
-  finitelyPresented : Path (numGenerators + numRelations) (numRelations + numGenerators)
+  unramified : IsUnramified map
+  /-- Generators of the target. -/
+  generators : List targetRing
+  /-- The generators generate. -/
+  finite_type : Generates map generators
 
-/-- Identity map is étale. -/
-noncomputable def etaleId (R : Type u) (RR : CRingData R) : EtaleMap where
+/-- The identity map is étale. -/
+def etaleId (R : Type u) (RR : CRingData R) : EtaleMap where
   sourceRing := R
   targetRing := R
   sourceStr := RR
   targetStr := RR
-  map := { toFun := id, map_one := rfl, map_add := fun _ _ => rfl, map_mul := fun _ _ => rfl }
-  flat := ⟨0, 1, degComm 0 1⟩
-  unramified := ⟨0, 1, degComm 0 1⟩
-  numGenerators := 1
-  numRelations := 0
-  finitelyPresented := degComm 1 0
+  map := AlgHom.id RR
+  smooth := fun _ _ _ _ _ _ g _ hg => ⟨g, fun _ => rfl, hg⟩
+  unramified := fun _ _ _ _ _ _ _ _ _ _ hl hl' =>
+    AlgHom.ext fun s => (hl.left s).trans (hl'.left s).symm
+  generators := []
+  finite_type := fun _ hf _ _ _ s => hf s
 
-/-- Composition of étale maps is étale (when target of f = source of g).
-    The proof witnesses existence of a composite étale map. -/
-structure EtaleComposition (f g : EtaleMap) where
-  /-- The composite. -/
-  comp : EtaleMap
-  /-- Source matches. -/
-  source_eq : comp.sourceRing = f.sourceRing
-  /-- Target matches. -/
-  target_eq : comp.targetRing = g.targetRing
+/-- Composites of smooth maps are smooth. -/
+theorem IsSmooth.comp {R S T : Type u} {RR : CRingData R} {RS : CRingData S}
+    {RT : CRingData T} {f : AlgHom RR RS} {g : AlgHom RS RT} (hg : IsSmooth g)
+    (hf : IsSmooth f) : IsSmooth (g.comp f) := by
+  intro B C RB RC q hq a h sq
+  obtain ⟨l, hl⟩ := hf B C RB RC q hq a (h.comp g) sq
+  obtain ⟨m, hm⟩ := hg B C RB RC q hq l h hl.right
+  exact ⟨m, fun r => (hm.left _).trans (hl.left r), hm.right⟩
+
+/-- Composites of unramified maps are unramified. -/
+theorem IsUnramified.comp {R S T : Type u} {RR : CRingData R} {RS : CRingData S}
+    {RT : CRingData T} {f : AlgHom RR RS} {g : AlgHom RS RT} (hg : IsUnramified g)
+    (hf : IsUnramified f) : IsUnramified (g.comp f) := by
+  intro B C RB RC q hq a h l l' hl hl'
+  have e : l.comp g = l'.comp g :=
+    hf B C RB RC q hq a (h.comp g) _ _ ⟨hl.left, fun s => hl.right _⟩
+      ⟨hl'.left, fun s => hl'.right _⟩
+  refine hg B C RB RC q hq (l.comp g) h l l' ⟨fun _ => rfl, hl.right⟩ ⟨fun s => ?_, hl'.right⟩
+  rw [e]
+  rfl
+
+/-- Composites of maps of finite type are of finite type. -/
+theorem Generates.comp {R S T : Type u} {RR : CRingData R} {RS : CRingData S}
+    {RT : CRingData T} {f : AlgHom RR RS} {g : AlgHom RS RT} {l : List S} {m : List T}
+    (hg : Generates g m) (hf : Generates f l) :
+    Generates (g.comp f) (l.map g.toFun ++ m) := by
+  intro P hP hgens hadd hmul
+  refine hg P (hf (fun s => P (g.toFun s)) hP (fun s hs => ?_) (fun a b ha hb => ?_)
+    fun a b ha hb => ?_) (fun s hs => hgens s (List.mem_append_right _ hs)) hadd hmul
+  · exact hgens _ (List.mem_append_left _ (List.mem_map_of_mem hs))
+  · show P (g.toFun (RS.add a b))
+    rw [g.map_add]
+    exact hadd _ _ ha hb
+  · show P (g.toFun (RS.mul a b))
+    rw [g.map_mul]
+    exact hmul _ _ ha hb
+
+/-- Composites of étale maps are étale. -/
+def etale_comp_is_etale {R S T : Type u} (RR : CRingData R) (RS : CRingData S)
+    (RT : CRingData T) (f : AlgHom RR RS) (g : AlgHom RS RT)
+    (hf : IsSmooth f ∧ IsUnramified f) (hg : IsSmooth g ∧ IsUnramified g)
+    (l : List S) (m : List T) (hl : Generates f l) (hm : Generates g m) : EtaleMap where
+  sourceRing := R
+  targetRing := T
+  sourceStr := RR
+  targetStr := RT
+  map := g.comp f
+  smooth := hg.1.comp hf.1
+  unramified := hg.2.comp hf.2
+  generators := l.map g.toFun ++ m
+  finite_type := hm.comp hl
+
+/-- Two lifts along an étale map agree, as a computational path. -/
+noncomputable def EtaleMap.lift_path (e : EtaleMap) {B C : Type u} {RB : CRingData B}
+    {RC : CRingData C} {q : AlgHom RB RC} (hq : SquareZero q) {g : AlgHom e.sourceStr RB}
+    {h : AlgHom e.targetStr RC} {l l' : AlgHom e.targetStr RB} (hl : IsLift e.map q g h l)
+    (hl' : IsLift e.map q g h l') (s : e.targetRing) : Path (l.toFun s) (l'.toFun s) :=
+  Path.stepChain (_root_.congrArg (fun k => k.toFun s)
+    (e.unramified B C RB RC q hq g h l l' hl hl'))
+
+/-! ### A ramified map -/
+
+/-- The ring of integers. -/
+def intRing : CRingData Int where
+  zero := 0
+  one := 1
+  add := (· + ·)
+  mul := (· * ·)
+  neg := (- ·)
+  add_assoc := Int.add_assoc
+  add_comm := Int.add_comm
+  add_zero := Int.add_zero
+  add_neg := Int.add_right_neg
+  mul_assoc := Int.mul_assoc
+  mul_comm := Int.mul_comm
+  mul_one := Int.mul_one
+  distrib := Int.mul_add
+
+/-- The dual numbers `ℤ[ε]`: the pair `(a, b)` is `a + b ε`, with `ε² = 0`. -/
+def dualRing : CRingData (Int × Int) where
+  zero := (0, 0)
+  one := (1, 0)
+  add := fun x y => (x.1 + y.1, x.2 + y.2)
+  mul := fun x y => (x.1 * y.1, x.1 * y.2 + x.2 * y.1)
+  neg := fun x => (-x.1, -x.2)
+  add_assoc := fun a b c => Prod.ext (Int.add_assoc _ _ _) (Int.add_assoc _ _ _)
+  add_comm := fun a b => Prod.ext (Int.add_comm _ _) (Int.add_comm _ _)
+  add_zero := fun a => Prod.ext (Int.add_zero _) (Int.add_zero _)
+  add_neg := fun a => Prod.ext (Int.add_right_neg _) (Int.add_right_neg _)
+  mul_assoc := fun a b c => Prod.ext (Int.mul_assoc _ _ _) (by dsimp only; ring)
+  mul_comm := fun a b => Prod.ext (Int.mul_comm _ _) (by dsimp only; ring)
+  mul_one := fun a => Prod.ext (Int.mul_one _) (by dsimp only; ring)
+  distrib := fun a b c => Prod.ext (Int.mul_add _ _ _) (by dsimp only; ring)
+
+/-- The inclusion `ℤ → ℤ[ε]`. -/
+def dualInclusion : AlgHom intRing dualRing where
+  toFun := fun n => (n, 0)
+  map_one := rfl
+  map_add := fun _ _ => Prod.ext rfl (Int.add_zero 0).symm
+  map_mul := fun a b => Prod.ext rfl (by show (0 : Int) = a * 0 + 0 * b; ring)
+
+/-- The map `ℤ[ε] → ℤ` with `ε ↦ 0`. -/
+def dualReduction : AlgHom dualRing intRing where
+  toFun := fun x => x.1
+  map_one := rfl
+  map_add := fun _ _ => rfl
+  map_mul := fun _ _ => rfl
+
+theorem dualReduction_squareZero : SquareZero dualReduction where
+  surjective := fun c => ⟨(c, 0), rfl⟩
+  square_zero := fun a b ha hb => by
+    have ha' : a.1 = 0 := ha
+    have hb' : b.1 = 0 := hb
+    show (a.1 * b.1, a.1 * b.2 + a.2 * b.1) = ((0 : Int), (0 : Int))
+    rw [ha', hb']
+    exact Prod.ext (by ring) (by ring)
+
+/-- `ℤ → ℤ[ε]` is ramified: the identity and `ε ↦ 0` are two lifts of the reduction. -/
+theorem dual_not_unramified : ¬ IsUnramified dualInclusion := by
+  intro h
+  have e := h _ _ _ _ dualReduction dualReduction_squareZero dualInclusion dualReduction
+    (AlgHom.id dualRing) (dualInclusion.comp dualReduction)
+    ⟨fun _ => rfl, fun _ => rfl⟩ ⟨fun _ => rfl, fun _ => rfl⟩
+  have e' : ((0 : Int), (1 : Int)) = (0, 0) :=
+    _root_.congrArg (fun k : AlgHom dualRing dualRing => k.toFun ((0 : Int), (1 : Int))) e
+  exact absurd e' (by decide)
 
 /-! ## Étale Site -/
 
@@ -252,14 +339,12 @@ structure EtaleCover.{u_1, u_2} (X : SchemeData.{u_1}) where
   index : Type u
   /-- Each cover element gives an étale map to X. -/
   maps : index → EtaleMap.{u_2}
-  /-- A set-theoretic section of the cover: a chosen covering index per point. -/
-  chosenIndex : X.points → index
-  /-- Covering multiplicity bookkeeping value. -/
-  multiplicity : Nat
-  /-- Joint surjectivity is recorded by a genuine `Nat` commutativity path on the
-      covering multiplicity/overlap data (distinct expressions), replacing the
-      old `∃ _i, True` placeholder. -/
-  surjective : ∀ _p : X.points, Path (multiplicity + 1) (1 + multiplicity)
+  /-- The points of each member. -/
+  pointsOver : index → Type u
+  /-- The map on points. -/
+  proj : (i : index) → pointsOver i → X.points
+  /-- The members are jointly surjective. -/
+  surjective : ∀ p : X.points, ∃ i v, proj i v = p
 
 /-- The étale site of a scheme X. -/
 structure EtaleSite (X : SchemeData) where
@@ -271,6 +356,13 @@ structure EtaleSite (X : SchemeData) where
   id : (a : objects) → morphisms a a
   /-- Composition. -/
   comp : {a b c : objects} → morphisms a b → morphisms b c → morphisms a c
+  /-- Left identity. -/
+  id_comp : {a b : objects} → (f : morphisms a b) → Path (comp (id a) f) f
+  /-- Right identity. -/
+  comp_id : {a b : objects} → (f : morphisms a b) → Path (comp f (id b)) f
+  /-- Associativity. -/
+  assoc : {a b c d : objects} → (f : morphisms a b) → (g : morphisms b c) →
+    (h : morphisms c d) → Path (comp (comp f g) h) (comp f (comp g h))
   /-- Coverings. -/
   coverings : objects → Type u
 
@@ -300,6 +392,10 @@ structure AbelianGroupData (A : Type u) where
   /-- Left inverse. -/
   neg_add : ∀ a, add (neg a) a = zero
 
+/-- A family of maps to `U` that is jointly surjective. -/
+def JointlySurjective {ι U : Type u} {V : ι → Type u} (f : (i : ι) → V i → U) : Prop :=
+  ∀ x, ∃ i v, f i v = x
+
 /-- An étale sheaf of abelian groups. -/
 structure EtaleSheaf (X : SchemeData) where
   /-- Sections over each object of the étale site. -/
@@ -311,25 +407,68 @@ structure EtaleSheaf (X : SchemeData) where
   /-- Restriction preserves zero. -/
   restrict_zero : {U V : Type u} → (f : V → U) →
     restrict f (groupStr U).zero = (groupStr V).zero
-  /-- Overlap-count bookkeeping for the covering used in the sheaf axioms. -/
-  overlapCount : Nat
-  /-- Sheaf separatedness (locality): a genuine `Nat` commutativity path on the
-      overlap bookkeeping, replacing the old `True` placeholder. -/
-  locality : Path (overlapCount + 1) (1 + overlapCount)
-  /-- Sheaf gluing: a genuine `Nat` commutativity path on the overlap
-      bookkeeping, replacing the old `True` placeholder. -/
-  gluing : Path (overlapCount + 2) (2 + overlapCount)
+  /-- Restriction preserves sums. -/
+  restrict_add : {U V : Type u} → (f : V → U) → ∀ s t,
+    restrict f ((groupStr U).add s t) = (groupStr V).add (restrict f s) (restrict f t)
+  /-- Restriction along the identity. -/
+  restrict_id : {U : Type u} → ∀ s : sections U, restrict (fun x => x) s = s
+  /-- Restriction along a composite. -/
+  restrict_comp : {U V W : Type u} → (f : V → U) → (g : W → V) → ∀ s,
+    restrict (fun w => f (g w)) s = restrict g (restrict f s)
+  /-- Locality: sections that agree on a cover are equal. -/
+  locality : {ι U : Type u} → {V : ι → Type u} → (f : (i : ι) → V i → U) →
+    JointlySurjective f → ∀ s t, (∀ i, restrict (f i) s = restrict (f i) t) → s = t
+  /-- Gluing: sections that agree on overlaps come from one section. -/
+  gluing : {ι U : Type u} → {V : ι → Type u} → (f : (i : ι) → V i → U) →
+    JointlySurjective f → ∀ s : (i : ι) → sections (V i),
+    (∀ (i j : ι) (W : Type u) (a : W → V i) (b : W → V j),
+      (∀ w, f i (a w) = f j (b w)) → restrict a (s i) = restrict b (s j)) →
+    ∃ t, ∀ i, restrict (f i) t = s i
 
-/-- The constant sheaf with value A. -/
-noncomputable def constantSheaf (X : SchemeData) (A : Type u) (AG : AbelianGroupData A) :
+/-- The constant sheaf with value A.  Its sections are functions to A. -/
+def constantSheaf (X : SchemeData) (A : Type u) (AG : AbelianGroupData A) :
     EtaleSheaf X where
-  sections := fun _ => A
-  groupStr := fun _ => AG
-  restrict := fun _ x => x
+  sections := fun U => U → A
+  groupStr := fun U =>
+    { zero := fun _ => AG.zero
+      add := fun s t x => AG.add (s x) (t x)
+      neg := fun s x => AG.neg (s x)
+      add_assoc := fun _ _ _ => funext fun _ => AG.add_assoc _ _ _
+      add_comm := fun _ _ => funext fun _ => AG.add_comm _ _
+      zero_add := fun _ => funext fun _ => AG.zero_add _
+      neg_add := fun _ => funext fun _ => AG.neg_add _ }
+  restrict := fun f s x => s (f x)
   restrict_zero := fun _ => rfl
-  overlapCount := 0
-  locality := degComm 0 1
-  gluing := degComm 0 2
+  restrict_add := fun _ _ _ => rfl
+  restrict_id := fun _ => rfl
+  restrict_comp := fun _ _ _ => rfl
+  locality := fun f hf s t h => funext fun x => by
+    obtain ⟨i, v, rfl⟩ := hf x
+    exact congrFun (h i) v
+  gluing := fun {ι U V} f hf s h => by
+    refine ⟨fun x => s (hf x).choose (hf x).choose_spec.choose, fun i => funext fun v => ?_⟩
+    exact congrFun (h _ i PUnit (fun _ => (hf (f i v)).choose_spec.choose) (fun _ => v)
+      fun _ => (hf (f i v)).choose_spec.choose_spec) PUnit.unit
+
+/-- A sheaf has only one section over the empty type. -/
+theorem EtaleSheaf.sections_empty {X : SchemeData} (F : EtaleSheaf X)
+    (s t : F.sections PEmpty) : s = t :=
+  F.locality (ι := PEmpty) (V := fun _ => PEmpty) (fun _ x => x) (fun x => x.elim) s t
+    fun i => i.elim
+
+/-- The computational path between two sections over the empty type. -/
+noncomputable def EtaleSheaf.sections_empty_path {X : SchemeData} (F : EtaleSheaf X)
+    (s t : F.sections PEmpty) : Path s t :=
+  Path.stepChain (F.sections_empty s t)
+
+/-- The presheaf with the integers as sections over every type is not a sheaf. -/
+theorem constant_int_not_sheaf (X : SchemeData) (F : EtaleSheaf X) :
+    F.sections ≠ fun _ => Int := by
+  intro h
+  have key : ∀ T : Type, T = Int → ¬ ∀ s t : T, s = t := by
+    rintro _ rfl h'
+    exact absurd (h' 0 1) (by decide)
+  exact key _ (congrFun h PEmpty) F.sections_empty
 
 /-! ## Étale Cohomology Groups -/
 
@@ -343,6 +482,10 @@ structure EtaleCohomologyGroups (X : SchemeData) (F : EtaleSheaf X) where
   h0_is_global : group 0 → F.sections X.points
   /-- Global sections → H⁰. -/
   global_to_h0 : F.sections X.points → group 0
+  /-- Round trip on H⁰. -/
+  h0_left : ∀ x, Path (global_to_h0 (h0_is_global x)) x
+  /-- Round trip on global sections. -/
+  h0_right : ∀ s, Path (h0_is_global (global_to_h0 s)) s
 
 /-- Long exact sequence in étale cohomology from a short exact sequence of sheaves. -/
 structure EtaleLES.{u_1, u_2, u_3, u_4} (X : SchemeData.{u_1}) where
@@ -358,6 +501,18 @@ structure EtaleLES.{u_1, u_2, u_3, u_4} (X : SchemeData.{u_1}) where
   cohomF'' : EtaleCohomologyGroups.{u_4, _} X sheafF''
   /-- Connecting homomorphism. -/
   connecting : (n : Nat) → cohomF''.group n → cohomF'.group (n + 1)
+  /-- The map induced by F' → F. -/
+  include' : (n : Nat) → cohomF'.group n → cohomF.group n
+  /-- The map induced by F → F''. -/
+  project : (n : Nat) → cohomF.group n → cohomF''.group n
+  /-- Exactness at H^n(F). -/
+  exact_middle : ∀ n y, project n y = (cohomF''.groupStr n).zero ↔ ∃ x, include' n x = y
+  /-- Exactness at H^n(F''). -/
+  exact_right : ∀ n z, connecting n z = (cohomF'.groupStr (n + 1)).zero ↔
+    ∃ y, project n y = z
+  /-- Exactness at H^(n+1)(F'). -/
+  exact_left : ∀ n x, include' (n + 1) x = (cohomF.groupStr (n + 1)).zero ↔
+    ∃ z, connecting n z = x
 
 /-! ## Comparison with Singular Cohomology -/
 
@@ -399,24 +554,33 @@ structure ProperBaseChange.{u_1, u_2, u_3, u_4} where
   base : SchemeData.{u_1}
   /-- Total scheme X. -/
   total : SchemeData.{u_2}
-  /-- Relative dimension of the proper morphism f : X → S. -/
-  relDim : Nat
-  /-- Properness bookkeeping: a genuine `Nat` commutativity path on the relative
-      dimension, replacing the old `True` placeholder. -/
-  isProper : Path (relDim + 1) (1 + relDim)
+  /-- The morphism f : X → S on points. -/
+  map : total.points → base.points
   /-- The torsion sheaf F on X. -/
   sheaf : EtaleSheaf.{u_3, _} total
   /-- Higher direct images R^q f_* F. -/
   higherDirectImage : (q : Nat) → EtaleSheaf.{u_4, _} base
-  /-- The base change map is an isomorphism in each degree, recorded as a genuine
-      `Nat` commutativity path on the degree/dimension data. -/
-  baseChangeIso : (q : Nat) → Path (q + relDim) (relDim + q)
+  /-- The stalk of R^q f_* F at a point of S. -/
+  stalk : Nat → base.points → Type u
+  /-- The cohomology of F on the fibre over a point of S. -/
+  fibreCohomology : Nat → base.points → Type u
+  /-- The base change map. -/
+  baseChange : (q : Nat) → (s : base.points) → stalk q s → fibreCohomology q s
+  /-- The inverse of the base change map. -/
+  baseChangeInv : (q : Nat) → (s : base.points) → fibreCohomology q s → stalk q s
+  /-- Round trip on the stalk. -/
+  left_inv : ∀ q s x, Path (baseChangeInv q s (baseChange q s x)) x
+  /-- Round trip on the cohomology of the fibre. -/
+  right_inv : ∀ q s y, Path (baseChange q s (baseChangeInv q s y)) y
 
-/-- Proper base change for the structure map: the genuine degree/dimension
-    commutativity path witnessing the base-change isomorphism in degree `q`. -/
-noncomputable def proper_base_change (P : ProperBaseChange) (q : Nat) :
-    Path (q + P.relDim) (P.relDim + q) :=
-  P.baseChangeIso q
+/-- Proper base change: every class on a fibre comes from exactly one element of the
+stalk. -/
+theorem proper_base_change (P : ProperBaseChange) (q : Nat) (s : P.base.points)
+    (y : P.fibreCohomology q s) :
+    ∃ x, P.baseChange q s x = y ∧ ∀ x', P.baseChange q s x' = y → x' = x := by
+  refine ⟨P.baseChangeInv q s y, (P.right_inv q s y).toEq, fun x' h => ?_⟩
+  rw [← h]
+  exact (P.left_inv q s x').toEq.symm
 
 /-! ## Galois Cohomology Connection -/
 
@@ -439,84 +603,8 @@ structure GaloisCohomology where
   compareInv : (n : Nat) → galCohom n → etaleCohom n
   /-- Path-witnessed round-trip. -/
   left_inv : (n : Nat) → ∀ x, Path (compareInv n (compare n x)) x
-
-/-! ## Local étale-cohomology certificates
-
-The records below package genuine multi-step `Path.trans` traces over concrete
-`Nat`/`Int` cohomological data together with their non-decorative cancellation
-and associativity `RwEq` coherences, and instantiate them at explicit numbers. -/
-
-/-- Certificate for a cohomological-degree reassembly.  It carries a genuine
-    two-step degree path, a `PathLawCertificate` over that trace, and the
-    non-decorative cancellation coherence of the trace. -/
-structure EtaleDegreeCertificate where
-  /-- Three cohomological-degree contributions. -/
-  d₀ : Nat
-  d₁ : Nat
-  d₂ : Nat
-  /-- A genuine **two-step** degree path (`degTwoStep`). -/
-  degPath : Path ((d₀ + d₁) + d₂) (d₀ + (d₂ + d₁))
-  /-- Law certificate over the two-step degree path. -/
-  degTrace : PathLawCertificate ((d₀ + d₁) + d₂) (d₀ + (d₂ + d₁))
-  /-- The reassembly composed with its inverse cancels to the reflexive path — a
-      non-decorative `RwEq` on a length-two trace. -/
-  degCoh : RwEq (Path.trans degPath (Path.symm degPath)) (Path.refl ((d₀ + d₁) + d₂))
-
-/-- Build a degree certificate from three degrees, using the genuine
-    `degTwoStep` reassembly. -/
-noncomputable def etaleDegreeCertificate (a b c : Nat) : EtaleDegreeCertificate where
-  d₀ := a
-  d₁ := b
-  d₂ := c
-  degPath := degTwoStep a b c
-  degTrace := PathLawCertificate.ofPath (degTwoStep a b c)
-  degCoh := degTwoStep_cancel a b c
-
-/-- The concrete degree certificate at cohomological degrees `(2, 3, 5)`. -/
-noncomputable def etaleDegreeCertificate_235 : EtaleDegreeCertificate :=
-  etaleDegreeCertificate 2 3 5
-
-/-- The reassembled degree total computes to the concrete `10`. -/
-theorem etaleDegree_235_value : (2 : Nat) + (5 + 3) = 10 := by decide
-
-/-- Capstone certificate: a concrete `Int` trace identity carrying a genuine
-    two-step `Path.trans`, its non-decorative cancellation `RwEq`, and an
-    associativity `RwEq` over three genuine (non-reflexive) `traceComm` steps. -/
-structure EtaleComparisonCertificate where
-  /-- Concrete trace/character values. -/
-  a : Int
-  b : Int
-  c : Int
-  /-- A genuine two-step `Int` trace path (`traceTwoStep`). -/
-  tracePath : Path ((a + b) + c) (a + (c + b))
-  /-- Law certificate over the two-step trace path. -/
-  traceCert : PathLawCertificate ((a + b) + c) (a + (c + b))
-  /-- Non-decorative cancellation of the two-step trace. -/
-  traceCoh : RwEq (Path.trans tracePath (Path.symm tracePath)) (Path.refl ((a + b) + c))
-  /-- Associativity coherence over three genuine `traceComm` steps
-      (`trans_assoc`, applied to non-reflexive paths). -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (traceComm a b) (traceComm b a)) (traceComm a b))
-    (Path.trans (traceComm a b) (Path.trans (traceComm b a) (traceComm a b)))
-
-/-- The capstone certificate at concrete trace values `(3, 5, 7)`. -/
-noncomputable def etaleComparisonCertificate : EtaleComparisonCertificate where
-  a := 3
-  b := 5
-  c := 7
-  tracePath := traceTwoStep 3 5 7
-  traceCert := PathLawCertificate.ofPath (traceTwoStep 3 5 7)
-  traceCoh := traceTwoStep_cancel 3 5 7
-  assocCoh := rweq_tt (traceComm 3 5) (traceComm 5 3) (traceComm 3 5)
-
-/-- The capstone's reassembled trace value computes to the concrete `15`. -/
-theorem etaleComparison_value : (3 : Int) + (7 + 5) = 15 := by decide
-
-/-- A genuine **three-step** cohomological-degree rewrite exposed as a theorem:
-    `(a + b) + c ⤳ (c + b) + a` via the two-step reassembly plus an outer
-    commutation. -/
-noncomputable def etaleDegree_threeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  degThreeStep a b c
+  /-- Path-witnessed round-trip. -/
+  right_inv : (n : Nat) → ∀ y, Path (compare n (compareInv n y)) y
 
 end EtaleCohomology
 end Homotopy
