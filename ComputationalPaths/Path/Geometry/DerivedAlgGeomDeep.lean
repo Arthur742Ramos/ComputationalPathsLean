@@ -323,15 +323,75 @@ noncomputable def hom_neg_chain (k : Nat) (a : DExpr) :
 
 /-! ## 11. Postnikov / Truncation -/
 
-/-- A truncation witness: above level n, all expressions are path-connected. -/
+/-- An `n`-truncation: a coarser relation than path-connectedness that kills the
+elements above degree `n`.  The rewrite rules alone kill none of them, so the
+truncation has to add relations. -/
 structure PostnikovData (n : Nat) where
-  /-- All elements above degree n are connected. -/
-  truncate : ∀ (k : Nat), n < k → (a b : DExpr) → DPath a b
+  /-- The identifications made in the truncation. -/
+  rel : DExpr → DExpr → Prop
+  /-- `rel` is an equivalence relation. -/
+  equiv : Equivalence rel
+  /-- Expressions joined by a path are identified. -/
+  of_path : ∀ {a b : DExpr}, DPath a b → rel a b
+  /-- Elements above degree `n` are identified with zero. -/
+  truncate : ∀ (k : Nat), n < k → ∀ i, rel (.elem k i) (.zero k)
 
 -- 35. Adjacent Postnikov levels
-noncomputable def postnikov_coarsen (P : PostnikovData n) :
+def postnikov_coarsen (P : PostnikovData n) :
     PostnikovData (n + 1) where
-  truncate k hk a b := P.truncate k (by omega) a b
+  rel := P.rel
+  equiv := P.equiv
+  of_path := P.of_path
+  truncate k hk i := P.truncate k (by omega) i
+
+/-- Integer value of an expression that sends elements above degree `n` to zero
+and `elem k i` to `i` otherwise. -/
+def truncValue (n : Nat) : DExpr → Int
+  | .elem k i => if n < k then 0 else i
+  | .zero _ => 0
+  | .one => 1
+  | .add a b => truncValue n a + truncValue n b
+  | .mul a b => truncValue n a * truncValue n b
+  | .neg a => - truncValue n a
+  | .face _ _ a => truncValue n a
+  | .degen _ _ a => truncValue n a
+  | .hom _ a => truncValue n a
+  | .diff _ => 0
+  | .sect a => truncValue n a
+
+/-- Every rewrite step preserves the truncated value. -/
+theorem truncValue_step (n : Nat) {a b : DExpr} (s : DStep a b) :
+    truncValue n a = truncValue n b := by
+  induction s <;> simp_all [truncValue, Int.add_assoc, Int.mul_assoc, Int.mul_add,
+    Int.add_right_neg, Int.add_comm, Int.mul_comm]
+
+/-- Every path preserves the truncated value. -/
+theorem truncValue_path (n : Nat) {a b : DExpr} (p : DPath a b) :
+    truncValue n a = truncValue n b := by
+  induction p with
+  | refl => rfl
+  | step s => exact truncValue_step n s
+  | trans _ _ h₁ h₂ => exact h₁.trans h₂
+  | symm _ h => exact h.symm
+
+/-- The truncation that identifies expressions with the same truncated value. -/
+def valuePostnikov (n : Nat) : PostnikovData n where
+  rel a b := truncValue n a = truncValue n b
+  equiv := ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂⟩
+  of_path := truncValue_path n
+  truncate k hk i := by simp [truncValue, hk]
+
+/-- The value truncation keeps the elements of degree at most `n` apart. -/
+theorem valuePostnikov_elem (n k i j : Nat) (hk : k ≤ n) :
+    (valuePostnikov n).rel (.elem k i) (.elem k j) ↔ i = j := by
+  simp only [valuePostnikov, truncValue, Nat.not_lt.mpr hk, if_false]
+  exact Int.ofNat_inj
+
+/-- Without added relations nothing is killed: no path joins `elem k 1` to zero. -/
+theorem no_path_elem_zero (k m : Nat) : ¬ Nonempty (DPath (.elem k 1) (.zero m)) := by
+  rintro ⟨p⟩
+  have h := truncValue_path k p
+  simp [truncValue] at h
 
 /-! ## 12. Path Algebra -/
 

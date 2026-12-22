@@ -429,30 +429,32 @@ end NeronTateData
 
 /-! ## L-functions and BSD-shape structure -/
 
+/-- Coefficients of a Dirichlet series with an Euler product: `coeff 1 = 1`, and
+`coeff` is multiplicative on coprime arguments. -/
 structure LFunctionData where
   coeff : Nat → Nat
   localEuler : Nat → Nat
   localFactor : Nat → Nat → Nat
-  a0_one : Path (coeff 0) 1
+  a1_one : Path (coeff 1) 1
   euler_factor : ∀ p, Path (localEuler p) (localFactor p 1)
-  coeff_additive : ∀ m n, Path (coeff (m + n)) (coeff m + coeff n)
+  coeff_mul : ∀ m n, Nat.Coprime m n → Path (coeff (m * n)) (coeff m * coeff n)
   functionalSym : ∀ s, Path (coeff s + coeff s) (2 * coeff s)
 
 namespace LFunctionData
 
 variable (L : LFunctionData)
 
-noncomputable def lcoeff_zero_is_one :
-    Path (L.coeff 0) 1 :=
-  L.a0_one
+noncomputable def lcoeff_one_is_one :
+    Path (L.coeff 1) 1 :=
+  L.a1_one
 
 noncomputable def leuler_factor_rule (p : Nat) :
     Path (L.localEuler p) (L.localFactor p 1) :=
   L.euler_factor p
 
-noncomputable def lcoeff_add_rule (m n : Nat) :
-    Path (L.coeff (m + n)) (L.coeff m + L.coeff n) :=
-  L.coeff_additive m n
+noncomputable def lcoeff_mul_rule (m n : Nat) (h : Nat.Coprime m n) :
+    Path (L.coeff (m * n)) (L.coeff m * L.coeff n) :=
+  L.coeff_mul m n h
 
 noncomputable def lfunctional_rule (s : Nat) :
     Path (L.coeff s + L.coeff s) (2 * L.coeff s) :=
@@ -462,13 +464,35 @@ noncomputable def leuler_roundtrip (p : Nat) :
     Path (L.localEuler p) (L.localEuler p) :=
   Path.trans (L.euler_factor p) (Path.symm (L.euler_factor p))
 
-noncomputable def lcoeff_add_roundtrip (m n : Nat) :
-    Path (L.coeff (m + n)) (L.coeff (m + n)) :=
-  Path.trans (L.coeff_additive m n) (Path.symm (L.coeff_additive m n))
+noncomputable def lcoeff_mul_roundtrip (m n : Nat) (h : Nat.Coprime m n) :
+    Path (L.coeff (m * n)) (L.coeff (m * n)) :=
+  Path.trans (L.coeff_mul m n h) (Path.symm (L.coeff_mul m n h))
 
 noncomputable def lfunctional_roundtrip (s : Nat) :
     Path (L.coeff s + L.coeff s) (L.coeff s + L.coeff s) :=
   Path.trans (L.functionalSym s) (Path.symm (L.functionalSym s))
+
+/-- The sixth coefficient is determined by the second and third.  This fails for
+a coefficient function that is not multiplicative. -/
+noncomputable def lcoeff_six : Path (L.coeff 6) (L.coeff 2 * L.coeff 3) :=
+  L.coeff_mul 2 3 (by decide)
+
+/-- The coefficients of the Riemann zeta function, all equal to one. -/
+noncomputable def zeta : LFunctionData where
+  coeff := fun _ => 1
+  localEuler := fun _ => 1
+  localFactor := fun _ _ => 1
+  a1_one := Path.refl 1
+  euler_factor := fun _ => Path.refl 1
+  coeff_mul := fun _ _ _ => Path.refl 1
+  functionalSym := fun _ => Path.refl 2
+
+/-- Adding one to the index is not a sequence of such coefficients. -/
+theorem coeff_ne_succ : L.coeff ≠ fun n => n + 1 := by
+  intro h
+  have h1 := L.a1_one.toEq
+  rw [h] at h1
+  exact absurd h1 (by decide)
 
 end LFunctionData
 
@@ -518,6 +542,52 @@ noncomputable def bsd_regulator_loop :
 noncomputable def bsd_sha_loop :
     Path B.shaOrder B.shaOrder :=
   Path.refl _
+
+/-- With the zeta coefficients, the leading-term relation reads
+`1 + regulator = rank + shaOrder`. -/
+theorem zeta_leading_term (h : B.LF = LFunctionData.zeta) :
+    1 + B.regulator = B.MW.rank + B.shaOrder := by
+  have h1 := B.leadingTermShape.toEq
+  rw [h] at h1
+  exact h1
+
+/-- An example with one rational point, rank zero and one Shafarevich class. -/
+noncomputable def onePoint (K : Type u) : BSDStructure K where
+  MW :=
+    { E :=
+        { Point := PUnit
+          group := ⟨⟨⟩, fun _ _ => ⟨⟩, fun _ => ⟨⟩, fun _ _ _ => Path.refl _,
+            fun _ _ => Path.refl _, fun _ => Path.refl _, fun _ => Path.refl _,
+            fun _ => Path.refl _⟩
+          scalarMul := fun _ _ => ⟨⟩
+          scalar_zero := fun _ => Path.refl _
+          scalar_one := fun _ => Path.refl _
+          scalar_add := fun _ _ _ => Path.refl _
+          invMap := fun _ => ⟨⟩
+          invMap_neg := fun _ => Path.refl _
+          weierstrassSym := fun _ => ⟨⟩
+          weierstrassSym_neg := fun _ => Path.refl _ }
+      MW := PUnit
+      zero := ⟨⟩
+      add := fun _ _ => ⟨⟩
+      neg := fun _ => ⟨⟩
+      add_assoc := fun _ _ _ => Path.refl _
+      add_comm := fun _ _ => Path.refl _
+      zero_add := fun _ => Path.refl _
+      add_zero := fun _ => Path.refl _
+      add_left_neg := fun _ => Path.refl _
+      toPoint := fun _ => ⟨⟩
+      toPoint_zero := Path.refl _
+      toPoint_add := fun _ _ => Path.refl _
+      toPoint_neg := fun _ => Path.refl _
+      rank := 0
+      torsionRank := 0 }
+  LF := LFunctionData.zeta
+  analyticRank := 0
+  rank_match := Path.refl 0
+  regulator := 0
+  shaOrder := 1
+  leadingTermShape := Path.refl 1
 
 end BSDStructure
 
@@ -910,14 +980,14 @@ theorem pair_neg_both_theorem {K : Type u} {E : EllipticCurveData K}
     (N : NeronTateData E) (P Q : E.Point) :
     (N.pair_neg_both P Q).toEq = (N.pair_neg_both P Q).toEq := rfl
 
-theorem lcoeff_zero_theorem (L : LFunctionData) :
-    (L.lcoeff_zero_is_one).toEq = (L.lcoeff_zero_is_one).toEq := rfl
+theorem lcoeff_one_theorem (L : LFunctionData) :
+    L.coeff 1 = 1 := L.lcoeff_one_is_one.toEq
 
 theorem leuler_factor_theorem (L : LFunctionData) (p : Nat) :
     (L.leuler_factor_rule p).toEq = (L.leuler_factor_rule p).toEq := rfl
 
-theorem lcoeff_add_theorem (L : LFunctionData) (m n : Nat) :
-    (L.lcoeff_add_rule m n).toEq = (L.lcoeff_add_rule m n).toEq := rfl
+theorem lcoeff_mul_theorem (L : LFunctionData) (m n : Nat) (h : Nat.Coprime m n) :
+    L.coeff (m * n) = L.coeff m * L.coeff n := (L.lcoeff_mul_rule m n h).toEq
 
 theorem bsd_rank_theorem {K : Type u} (B : BSDStructure K) :
     (B.bsd_rank_alignment).toEq = (B.bsd_rank_alignment).toEq := rfl

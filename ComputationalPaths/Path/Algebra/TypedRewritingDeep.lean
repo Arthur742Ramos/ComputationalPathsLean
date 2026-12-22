@@ -491,15 +491,39 @@ theorem TypedPath.length_transport {sig : Signature} {env : SortEnv}
 -- §15  Termination via typed measure
 -- ============================================================
 
-/-- A typed measure: a monotonically decreasing function on terms. -/
-structure TypedMeasure where
+/-- A measure for a rewriting system: every rule of the system decreases it. -/
+structure TypedMeasure (trs : TRS) where
   measure : Tm → Nat
-  decreasing : ∀ (r : TypedRule), measure r.lhs > measure r.rhs
+  decreasing : ∀ r ∈ trs.rules, measure r.lhs > measure r.rhs
 
-/-- Theorem 35 – A typed measure implies all reductions terminate. -/
-theorem TypedMeasure.reductions_terminate (m : TypedMeasure)
-    : ∀ (t : Tm), m.measure t ≥ 0 := by
-  intro _; omega
+/-- Theorem 35 – With a measure there is no infinite sequence of root reductions. -/
+theorem TypedMeasure.reductions_terminate {trs : TRS} (m : TypedMeasure trs) :
+    ¬ ∃ t : Nat → Tm, ∀ n, ∃ r ∈ trs.rules, t n = r.lhs ∧ t (n + 1) = r.rhs := by
+  rintro ⟨t, ht⟩
+  have bound : ∀ n, m.measure (t n) + n ≤ m.measure (t 0) := by
+    intro n
+    induction n with
+    | zero => exact Nat.le_refl _
+    | succ n ih =>
+      obtain ⟨r, hr, h₁, h₂⟩ := ht n
+      have h := m.decreasing r hr
+      rw [← h₁, ← h₂] at h
+      omega
+  have := bound (m.measure (t 0) + 1)
+  omega
+
+/-- The system with no rules has a measure. -/
+noncomputable def TypedMeasure.ofNoRules (sig : Signature) : TypedMeasure ⟨sig, []⟩ where
+  measure := fun _ => 0
+  decreasing := fun _ h => nomatch h
+
+/-- A system with a rule `t → t` has no measure. -/
+theorem TypedMeasure.none_of_reflexive_rule {trs : TRS} (r : TypedRule)
+    (hr : r ∈ trs.rules) (h : r.lhs = r.rhs) : ¬ Nonempty (TypedMeasure trs) := by
+  rintro ⟨m⟩
+  have := m.decreasing r hr
+  rw [h] at this
+  exact Nat.lt_irrefl _ this
 
 -- ============================================================
 -- §16  Diamond property ↔ Confluence

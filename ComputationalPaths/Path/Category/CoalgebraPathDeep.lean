@@ -459,10 +459,54 @@ theorem diamond_unfold {F : Type u → Type u} {A : FCoalgebra F}
 -- Section 10: Stream Coalgebra (canonical example)
 -- ========================================================================
 
-/-- Stream as a coalgebraic pair of head + tail reference -/
+/-- An infinite stream, given by its entries -/
 structure StreamState (A : Type u) where
-  headVal : A
-  next : StreamState A
+  get : Nat → A
+
+/-- First entry of a stream -/
+def StreamState.headVal {A : Type u} (s : StreamState A) : A := s.get 0
+
+/-- The stream without its first entry -/
+def StreamState.next {A : Type u} (s : StreamState A) : StreamState A :=
+  ⟨fun n => s.get (n + 1)⟩
+
+/-- State reached after `n` transitions of a coalgebra -/
+def stream_state {S : Type u} (tail : S → S) : Nat → S → S
+  | 0, s => s
+  | n + 1, s => stream_state tail n (tail s)
+
+/-- The stream of observations of a coalgebra with observation `head` and
+transition `tail` -/
+def stream_unfold {A S : Type u} (head : S → A) (tail : S → S) (s : S) : StreamState A :=
+  ⟨fun n => head (stream_state tail n s)⟩
+
+/-- Streams are the final coalgebra: `stream_unfold` is the only map that commutes
+with both observations. -/
+theorem stream_unfold_unique {A S : Type u} (head : S → A) (tail : S → S)
+    (f : S → StreamState A) :
+    ((∀ s, (f s).headVal = head s) ∧ ∀ s, (f s).next = f (tail s)) ↔
+      f = stream_unfold head tail := by
+  constructor
+  · rintro ⟨hh, ht⟩
+    have key : ∀ n s, (f s).get n = head (stream_state tail n s) := by
+      intro n
+      induction n with
+      | zero => exact hh
+      | succ n ih =>
+        intro s
+        have h := _root_.congrArg (fun t => t.get n) (ht s)
+        exact h.trans (ih (tail s))
+    funext s
+    exact _root_.congrArg StreamState.mk (funext fun n => key n s)
+  · rintro rfl
+    exact ⟨fun _ => rfl, fun _ => rfl⟩
+
+/-- The head does not determine a stream. -/
+theorem stream_head_not_injective :
+    ∃ s t : StreamState Nat, s.headVal = t.headVal ∧ s ≠ t := by
+  refine ⟨⟨fun _ => 0⟩, ⟨fun n => n⟩, rfl, fun h => ?_⟩
+  have := _root_.congrArg (fun s => s.get 1) h
+  exact absurd this (by decide)
 
 /-- Head observation -/
 noncomputable def stream_head {A : Type u} (s : StreamState A) : A := s.headVal

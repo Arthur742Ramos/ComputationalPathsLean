@@ -159,19 +159,97 @@ theorem coherence_triangle (M : MonoidalData A) (C : MonoidalCoherence M)
     triangleLeft M a b = triangleRight M a b :=
   C.triangle a b
 
-/-- Mac Lane coherence: any two parallel canonical paths are equal. -/
-structure MacLaneCoherence (M : MonoidalData A) where
-  coherent : {a b : A} → (p q : Path a b) → p = q
+/-- The canonical paths of `M`: those built from the structure paths by
+composition and by tensoring with an object. -/
+inductive CanonicalPath (M : MonoidalData A) : {a b : A} → Path a b → Prop
+  | refl (a : A) : CanonicalPath M (Path.refl a)
+  | assoc (a b c : A) : CanonicalPath M (M.assoc a b c)
+  | assocInv (a b c : A) : CanonicalPath M (M.assocInv a b c)
+  | leftUnitor (a : A) : CanonicalPath M (M.leftUnitor a)
+  | leftUnitorInv (a : A) : CanonicalPath M (M.leftUnitorInv a)
+  | rightUnitor (a : A) : CanonicalPath M (M.rightUnitor a)
+  | rightUnitorInv (a : A) : CanonicalPath M (M.rightUnitorInv a)
+  | trans {a b c : A} {p : Path a b} {q : Path b c} :
+      CanonicalPath M p → CanonicalPath M q → CanonicalPath M (Path.trans p q)
+  | tensorLeft (c : A) {a b : A} {p : Path a b} :
+      CanonicalPath M p → CanonicalPath M (Path.congrArg (M.tensor c ·) p)
+  | tensorRight (c : A) {a b : A} {p : Path a b} :
+      CanonicalPath M p → CanonicalPath M (Path.congrArg (M.tensor · c) p)
 
--- Theorem 10: Mac Lane coherence is transitive
+/-- Every canonical path has a canonical path back. -/
+theorem CanonicalPath.exists_back {M : MonoidalData A} {a b : A} {p : Path a b}
+    (h : CanonicalPath M p) : ∃ q : Path b a, CanonicalPath M q := by
+  induction h with
+  | refl a => exact ⟨_, .refl a⟩
+  | assoc a b c => exact ⟨_, .assocInv a b c⟩
+  | assocInv a b c => exact ⟨_, .assoc a b c⟩
+  | leftUnitor a => exact ⟨_, .leftUnitorInv a⟩
+  | leftUnitorInv a => exact ⟨_, .leftUnitor a⟩
+  | rightUnitor a => exact ⟨_, .rightUnitorInv a⟩
+  | rightUnitorInv a => exact ⟨_, .rightUnitor a⟩
+  | trans _ _ ih₁ ih₂ =>
+    obtain ⟨_, h₁⟩ := ih₁
+    obtain ⟨_, h₂⟩ := ih₂
+    exact ⟨_, .trans h₂ h₁⟩
+  | tensorLeft c _ ih => obtain ⟨_, h⟩ := ih; exact ⟨_, .tensorLeft c h⟩
+  | tensorRight c _ ih => obtain ⟨_, h⟩ := ih; exact ⟨_, .tensorRight c h⟩
+
+/-- Mac Lane coherence: any two parallel canonical paths are equal.  The paths
+have to be canonical, because arbitrary parallel paths can differ in their traces. -/
+structure MacLaneCoherence (M : MonoidalData A) : Prop where
+  coherent : ∀ {a b : A} (p q : Path a b),
+    CanonicalPath M p → CanonicalPath M q → p = q
+
+-- Theorem 10: Mac Lane coherence compares canonical paths through any third one
 theorem maclane_trans {M : MonoidalData A} (C : MacLaneCoherence M)
-    {a b : A} (p q r : Path a b) : p = r :=
-  (C.coherent p q).trans (C.coherent q r)
+    {a b : A} (p q r : Path a b) (hp : CanonicalPath M p) (hq : CanonicalPath M q)
+    (hr : CanonicalPath M r) : p = r :=
+  (C.coherent p q hp hq).trans (C.coherent q r hq hr)
 
--- Theorem 11: Mac Lane coherence yields unique paths
+-- Theorem 11: Mac Lane coherence makes canonical loops reflexive
 theorem maclane_unique {M : MonoidalData A} (C : MacLaneCoherence M)
-    {a b : A} (p : Path a b) : p = p :=
-  C.coherent p p
+    {a : A} (p : Path a a) (hp : CanonicalPath M p) : p = Path.refl a :=
+  C.coherent p _ hp (.refl a)
+
+/-- Coherence holds for raw paths exactly when canonical paths record no steps:
+a canonical path followed by one back has to be the reflexive path. -/
+theorem maclane_iff_no_steps (M : MonoidalData A) :
+    MacLaneCoherence M ↔
+      ∀ {a b : A} (p : Path a b), CanonicalPath M p → p.steps = [] := by
+  constructor
+  · intro C a b p hp
+    obtain ⟨q, hq⟩ := hp.exists_back
+    exact ((Path.length_eq_zero_iff p).mp (by
+      have h := _root_.congrArg Path.length (maclane_unique C _ (.trans hp hq))
+      rw [Path.length_trans, Path.length_refl] at h
+      omega))
+  · intro h
+    exact ⟨fun p q hp hq => (Path.ext_steps p q).mpr ((h p hp).trans (h q hq).symm)⟩
+
+/-- Lists under concatenation, with structure paths that record no steps. -/
+def listMonoidal (X : Type u) : MonoidalData (List X) where
+  tensor := (· ++ ·)
+  unit := []
+  assoc := fun a b c => Path.mk [] (List.append_assoc a b c)
+  assocInv := fun a b c => Path.mk [] (List.append_assoc a b c).symm
+  leftUnitor := fun a => Path.mk [] (List.nil_append a)
+  leftUnitorInv := fun a => Path.mk [] (List.nil_append a).symm
+  rightUnitor := fun a => Path.mk [] (List.append_nil a)
+  rightUnitorInv := fun a => Path.mk [] (List.append_nil a).symm
+
+/-- Lists satisfy Mac Lane coherence. -/
+theorem listMonoidal_coherent (X : Type u) : MacLaneCoherence (listMonoidal X) := by
+  refine (maclane_iff_no_steps _).mpr fun p hp => ?_
+  induction hp with
+  | trans _ _ h₁ h₂ => simp [Path.trans, h₁, h₂]
+  | tensorLeft _ _ h => simp [Path.congrArg, h]
+  | tensorRight _ _ h => simp [Path.congrArg, h]
+  | _ => rfl
+
+/-- A left unitor that records a step breaks coherence. -/
+theorem not_coherent_of_unitor_step (M : MonoidalData A) (a : A)
+    (h : (M.leftUnitor a).steps ≠ []) : ¬ MacLaneCoherence M :=
+  fun C => h ((maclane_iff_no_steps M).mp C _ (.leftUnitor a))
 
 -- ============================================================================
 -- §5  Braided Structure
