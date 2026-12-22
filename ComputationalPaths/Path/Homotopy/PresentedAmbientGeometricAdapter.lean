@@ -64,6 +64,7 @@ noncomputable def mapTrace
       GeometricTrace.trans (mapTrace h p) (mapTrace h q)
   | GeometricTrace.symm p => GeometricTrace.symm (mapTrace h p)
 
+set_option backward.isDefEq.respectTransparency false in
 theorem mapTrace_realize
     {X : TopCat.{max u v}}
     (h : topologicalRealization P ≃ₕ X)
@@ -151,6 +152,7 @@ noncomputable def ambientRawPathTransPath
   (rawPathToAmbientGeometric P h p).geometric.trans
     (rawPathToAmbientGeometric P h q).geometric
 
+set_option backward.isDefEq.respectTransparency false in
 theorem rawPathToAmbientGeometric_trans
     {X : TopCat.{max u v}}
     (h : topologicalRealization P ≃ₕ X)
@@ -203,6 +205,7 @@ theorem rawPathAmbientGeometricArrow_is_comparison
         ((topologicalComparisonFunctor P).map
           (PathClass.ofRaw (P := P) p))
   rw [GeometricAdapter.rawPathGeometricArrow_is_comparison P p]
+  rfl
 
 /-! ## A reusable ambient certificate -/
 

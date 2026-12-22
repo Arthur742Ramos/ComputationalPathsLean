@@ -28,9 +28,9 @@ universe u
 /-! ## Brown-Gersten data -/
 
 /-- A Brown-Gersten spectral sequence with Path-valued edge compatibility. -/
-structure BrownGerstenSpectralSequence where
+structure BrownGerstenSpectralSequence.{u_1} where
   /-- Underlying pages of the spectral sequence. -/
-  seq : (r : Nat) → SpectralPage r
+  seq : (r : Nat) → SpectralPage.{u_1} r
   /-- Comparison maps between successive pages. -/
   next : ∀ r p q, (seq r).term p q → (seq (r + 1)).term p q
   /-- Target bigraded type family (abutment). -/

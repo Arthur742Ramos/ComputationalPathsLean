@@ -74,10 +74,10 @@ noncomputable def fromQuasi (Obj : Type u) :
   compose := (QuasiCategoryPaths.canonical Obj).compose
   binary_step := by
     intro x y z f g
-    simpa using (QuasiCategoryPaths.canonical Obj).left_id_step (Path.trans f g)
+    exact (QuasiCategoryPaths.canonical Obj).left_id_step (Path.trans f g)
   assoc_step := by
     intro w x y z f g h
-    simpa using (QuasiCategoryPaths.canonical Obj).assoc_step f g h
+    exact (QuasiCategoryPaths.canonical Obj).assoc_step f g h
 
 /-- Canonical Segal composition on computational paths. -/
 noncomputable abbrev canonical (Obj : Type u) :

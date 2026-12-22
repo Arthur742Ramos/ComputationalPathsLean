@@ -12,6 +12,10 @@ import Mathlib.Topology.Homotopy.Lifting
 open CategoryTheory Simplicial Opposite
 open unitInterval
 
+-- `SSet.stdSimplex` and `SimplexCategory.toTop` are used as plain functors here;
+-- see `TopologicalNerveContractible`.
+set_option backward.isDefEq.respectTransparency false
+
 namespace ComputationalPaths
 namespace Path
 namespace TopologicalNerve
@@ -266,6 +270,7 @@ theorem nerveCoverMap_nerveEdge (x : K)
     have : j = 0 := by omega
     subst j
     simp [nerveCoverSSetMap, nerveCoverFunctor]
+    rfl
 
 /-! ## Path lifting and the hom-set inverse -/
 
@@ -358,8 +363,8 @@ theorem nerveCoverInitialEdge_lifts
     change j < 1 at hj
     have : j = 0 := by omega
     subst j
-    simp [nerveCoverSSetMap, nerveCoverFunctor,
-      nerveCoverInitialMorphism_right]
+    simp only [eqToHom_refl, Category.comp_id, Category.id_comp]
+    exact nerveCoverInitialMorphism_right a (Under.mk f)
 
 theorem nerveCoverInitialEdge_zero
     {a b : K} (f : a ⟶ b) :

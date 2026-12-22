@@ -195,6 +195,7 @@ noncomputable def woPath (s₁ s₂ : SetState) (p : SetPath s₁ s₂) :
 theorem wo_eq_id (s₁ s₂ : SetState) (p : SetPath s₁ s₂) :
     woPath s₁ s₂ p = Path.congrArg id p := by
   simp [woPath, woCompare]
+  rfl
 
 /-! ## Transfinite induction via path transport -/
 
@@ -244,6 +245,7 @@ theorem card_symm (s₁ s₂ : SetState)
 theorem card_id (s₁ s₂ : SetState) (p : SetPath s₁ s₂) :
     cardPath s₁ s₂ p = Path.congrArg id p := by
   simp [cardPath, cardSize]
+  rfl
 
 /-! ## Separation / Comprehension schema -/
 

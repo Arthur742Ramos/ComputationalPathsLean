@@ -97,6 +97,7 @@ theorem alongId_unique_obj (F : KanPEF A) (e : LKE KanPEF.id F)
     (hobj : ∀ a, e.Lan.obj a = F.obj a) (a : A) :
     (alongId F).Lan.obj a = e.Lan.obj a := (hobj a).symm
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Composition of left Kan extensions. -/
 noncomputable def compLKE {K K' F : KanPEF A} (e₁ : LKE K F) (e₂ : LKE K' e₁.Lan) :
     LKE (KanPEF.comp K K') F where
@@ -164,6 +165,7 @@ theorem alongId_unique_obj (F : KanPEF A) (e : RKE KanPEF.id F)
     (hobj : ∀ a, e.Ran.obj a = F.obj a) (a : A) :
     (alongId F).Ran.obj a = e.Ran.obj a := (hobj a).symm
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Composition of right Kan extensions. -/
 noncomputable def compRKE {K K' F : KanPEF A} (e₁ : RKE K F) (e₂ : RKE K' e₁.Ran) :
     RKE (KanPEF.comp K K') F where

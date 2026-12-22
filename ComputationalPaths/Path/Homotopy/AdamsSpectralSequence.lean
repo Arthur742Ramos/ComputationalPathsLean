@@ -95,9 +95,9 @@ structure Differential (G : BiGradedGroup) (r : Nat) where
       (G.add (s + r) (t + r - 1) (map s t a) (map s t b))
 
 /-- A spectral sequence page E_r -/
-structure SpectralSequencePage (r : Nat) where
+structure SpectralSequencePage.{u_1} (r : Nat) where
   /-- The bigraded group -/
-  groups : BiGradedGroup
+  groups : BiGradedGroup.{u_1}
   /-- The differential -/
   differential : Differential groups r
 
@@ -197,20 +197,20 @@ structure AdamsConvergenceTarget (E2 : SpectralSequencePage 2) (stem : Nat) wher
 /-- The Adams E₂ page converges to stable homotopy groups.
     This packages the chosen target and contribution maps rather than a bare
     placeholder type. -/
-structure AdamsConvergence where
+structure AdamsConvergence.{u_1, u_2} where
   /-- The E_2 page of the Adams spectral sequence -/
-  E2 : SpectralSequencePage 2
+  E2 : SpectralSequencePage.{u_1} 2
   /-- E_2 satisfies d ∘ d = 0 -/
   d_squared : HasDifferentialSquaredZero E2
   /-- The stem we're computing -/
   stem : Nat
   /-- Statement that E_∞^{s,t} with t-s = stem contributes to πₛ_{stem} -/
-  target : AdamsConvergenceTarget E2 stem
+  target : AdamsConvergenceTarget.{u_2, _} E2 stem
 
 /-- Certificate tying an Adams convergence package to a sampled bidegree. -/
-structure AdamsConvergenceCertificate where
+structure AdamsConvergenceCertificate.{u_1, u_2} where
   /-- The convergence package being certified. -/
-  convergence : AdamsConvergence
+  convergence : AdamsConvergence.{u_1, u_2}
   /-- Sampled Adams filtration. -/
   s : Nat
   /-- Sampled internal degree. -/

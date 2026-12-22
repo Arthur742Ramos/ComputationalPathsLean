@@ -152,9 +152,9 @@ structure ClassifyingSpaceData (M : TopMonoid) where
   unit_acts_trivially : ∀ x : carrier, Path (loopAction M.one x) x
 
 /-- Group completion data: ΩBM with group structure. -/
-structure GroupCompletion (M : TopMonoid) where
+structure GroupCompletion.{u_1, u_2} (M : TopMonoid.{u_1}) where
   /-- The classifying space. -/
-  bm : ClassifyingSpaceData M
+  bm : ClassifyingSpaceData.{u_2, _} M
   /-- The loop space ΩBM. -/
   loopSpace : Type u
   /-- Basepoint of the loop space. -/
@@ -239,9 +239,9 @@ structure QConstruction (C : ExactCategory) where
   kGroup : (n : Nat) → Type u
 
 /-- K₀ from the Q-construction agrees with the Grothendieck group. -/
-structure QConstructionK0 (C : ExactCategory) where
+structure QConstructionK0.{u_1, u_2} (C : ExactCategory.{u_1}) where
   /-- Q-construction data. -/
-  qc : QConstruction C
+  qc : QConstruction.{u_2, _} C
   /-- Grothendieck group K₀. -/
   grothendieck : Type u
   /-- The comparison map. -/
@@ -303,9 +303,9 @@ structure WaldhausenSConstruction (C : WaldhausenCategory) where
 /-- A Waldhausen S-construction exists for any Waldhausen category.
     In the full mathematical development, face maps forget filtration steps
     and degeneracy maps insert identity cofibrations. Here we record existence. -/
-structure WaldhausenSExists (C : WaldhausenCategory) where
+structure WaldhausenSExists.{u_1, u_2} (C : WaldhausenCategory.{u_1}) where
   /-- The S-construction data. -/
-  sConstruction : WaldhausenSConstruction C
+  sConstruction : WaldhausenSConstruction.{u_2, _} C
   /-- The number of filtration steps recorded at each simplicial level. -/
   filtrationSteps : Nat → Nat
   /-- The `n`-th level is an `n`-step filtration: its step count equals `n`,
@@ -315,9 +315,9 @@ structure WaldhausenSExists (C : WaldhausenCategory) where
 /-! ## K-Theory Space -/
 
 /-- The K-theory space: Ω|wS.C| for a Waldhausen category. -/
-structure KTheorySpace (C : WaldhausenCategory) where
+structure KTheorySpace.{u_1, u_2} (C : WaldhausenCategory.{u_1}) where
   /-- The S-construction. -/
-  sConst : WaldhausenSConstruction C
+  sConst : WaldhausenSConstruction.{u_2, _} C
   /-- The geometric realization |wS.C|. -/
   realization : Type u
   /-- Basepoint. -/

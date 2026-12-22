@@ -25,6 +25,7 @@ theorem; essential surjectivity is proved below.
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Homotopy.TopologicalSimplexCoordinates
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.Basic
 import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 import Mathlib.AlgebraicTopology.SingularSet
@@ -72,7 +73,7 @@ theorem realizeSimplexHom_naturality
   rfl
 
 noncomputable def zeroTopPoint : ⦋0⦌.toTopObj :=
-  ⟨1, show ∑ _, _ = _ by simp [SimplexCategory.toType_apply]⟩
+  SimplexCategory.toTopObj.ofCoords 1 (by simp [SimplexCategory.toType_apply])
 
 noncomputable def zeroSimplexPoint :
     SimplexCategory.toTop.{u}.obj ⦋0⦌ :=
@@ -95,135 +96,27 @@ theorem edgeParameter_zero :
     edgeParameter (0 : unitInterval) =
       SimplexCategory.toTop.{u}.map
         (SimplexCategory.δ (1 : Fin 2)) zeroSimplexPoint := by
-  rw [edgeParameter, zeroSimplexPoint]
-  change
-    ULift.up
-        (SimplexCategory.toTopObjOneHomeo.symm
-          (unitInterval.symm (0 : unitInterval))) =
-      ULift.up
-        (SimplexCategory.toTopMap
-          (SimplexCategory.δ (1 : Fin 2)) zeroTopPoint)
   apply ULift.ext
-  have hδ (x : ToType ⦋0⦌) :
-      (ConcreteCategory.hom
-        (SimplexCategory.δ (1 : Fin 2))) x = 0 := by
-    fin_cases x
-    rfl
-  apply SimplexCategory.toTopObj.ext
-  funext i
-  fin_cases i
-  · rw [SimplexCategory.coe_toTopMap]
-    have hfilter :
-        Finset.univ.filter
-            (fun x : ToType ⦋0⦌ =>
-              (ConcreteCategory.hom
-                (SimplexCategory.δ (1 : Fin 2))) x =
-                  (0 : ToType ⦋1⦌)) =
-          Finset.univ := by
-      apply Finset.filter_eq_self.mpr
-      intro x _
-      exact hδ x
-    change
-      (SimplexCategory.toTopObjOneHomeo.symm
-          (unitInterval.symm (0 : unitInterval))) (0 : Fin 2) =
-        ∑ j ∈ Finset.univ.filter
-          (fun x : ToType ⦋0⦌ =>
-            (ConcreteCategory.hom
-              (SimplexCategory.δ (1 : Fin 2))) x =
-                (0 : ToType ⦋1⦌)), zeroTopPoint j
-    rw [hfilter]
-    simp [zeroTopPoint, SimplexCategory.toTopObjOneHomeo]
-    rfl
-  · rw [SimplexCategory.coe_toTopMap]
-    have hfilter :
-        Finset.univ.filter
-            (fun x : ToType ⦋0⦌ =>
-              (ConcreteCategory.hom
-                (SimplexCategory.δ (1 : Fin 2))) x =
-                  (1 : ToType ⦋1⦌)) =
-          ∅ := by
-      apply Finset.filter_eq_empty_iff.mpr
-      intro x _
-      rw [hδ x]
-      decide
-    change
-      (SimplexCategory.toTopObjOneHomeo.symm
-          (unitInterval.symm (0 : unitInterval))) (1 : Fin 2) =
-        ∑ j ∈ Finset.univ.filter
-          (fun x : ToType ⦋0⦌ =>
-            (ConcreteCategory.hom
-              (SimplexCategory.δ (1 : Fin 2))) x =
-                (1 : ToType ⦋1⦌)), zeroTopPoint j
-    rw [hfilter]
-    simp [SimplexCategory.toTopObjOneHomeo]
-    rfl
+  change stdSimplexHomeomorphUnitInterval.symm
+      (unitInterval.symm (unitInterval.symm (0 : unitInterval))) =
+    stdSimplex.map (SimplexCategory.δ (1 : Fin 2)) zeroTopPoint
+  have hz : zeroTopPoint = stdSimplex.vertex (S := ℝ) (0 : Fin 1) :=
+    Subsingleton.elim (α := stdSimplex ℝ (Fin 1)) _ _
+  rw [unitInterval.symm_symm, hz, stdSimplex.map_vertex, Homeomorph.symm_apply_eq]
+  exact stdSimplexHomeomorphUnitInterval_zero.symm
 
 theorem edgeParameter_one :
     edgeParameter (1 : unitInterval) =
       SimplexCategory.toTop.{u}.map
         (SimplexCategory.δ (0 : Fin 2)) zeroSimplexPoint := by
-  rw [edgeParameter, zeroSimplexPoint]
-  change
-    ULift.up
-        (SimplexCategory.toTopObjOneHomeo.symm
-          (unitInterval.symm (1 : unitInterval))) =
-      ULift.up
-        (SimplexCategory.toTopMap
-          (SimplexCategory.δ (0 : Fin 2)) zeroTopPoint)
   apply ULift.ext
-  have hδ (x : ToType ⦋0⦌) :
-      (ConcreteCategory.hom
-        (SimplexCategory.δ (0 : Fin 2))) x = 1 := by
-    fin_cases x
-    rfl
-  apply SimplexCategory.toTopObj.ext
-  funext i
-  fin_cases i
-  · rw [SimplexCategory.coe_toTopMap]
-    have hfilter :
-        Finset.univ.filter
-            (fun x : ToType ⦋0⦌ =>
-              (ConcreteCategory.hom
-                (SimplexCategory.δ (0 : Fin 2))) x =
-                  (0 : ToType ⦋1⦌)) =
-          ∅ := by
-      apply Finset.filter_eq_empty_iff.mpr
-      intro x _
-      rw [hδ x]
-      decide
-    change
-      (SimplexCategory.toTopObjOneHomeo.symm
-          (unitInterval.symm (1 : unitInterval))) (0 : Fin 2) =
-        ∑ j ∈ Finset.univ.filter
-          (fun x : ToType ⦋0⦌ =>
-            (ConcreteCategory.hom
-              (SimplexCategory.δ (0 : Fin 2))) x =
-                (0 : ToType ⦋1⦌)), zeroTopPoint j
-    rw [hfilter]
-    simp [SimplexCategory.toTopObjOneHomeo]
-    rfl
-  · rw [SimplexCategory.coe_toTopMap]
-    have hfilter :
-        Finset.univ.filter
-            (fun x : ToType ⦋0⦌ =>
-              (ConcreteCategory.hom
-                (SimplexCategory.δ (0 : Fin 2))) x =
-                  (1 : ToType ⦋1⦌)) =
-          Finset.univ := by
-      apply Finset.filter_eq_self.mpr
-      intro x _
-      exact hδ x
-    change
-      (SimplexCategory.toTopObjOneHomeo.symm
-          (unitInterval.symm (1 : unitInterval))) (1 : Fin 2) =
-        ∑ j ∈ Finset.univ.filter
-          (fun x : ToType ⦋0⦌ =>
-            (ConcreteCategory.hom
-              (SimplexCategory.δ (0 : Fin 2))) x =
-                (1 : ToType ⦋1⦌)), zeroTopPoint j
-    rw [hfilter]
-    simp [zeroTopPoint, SimplexCategory.toTopObjOneHomeo]
-    rfl
+  change stdSimplexHomeomorphUnitInterval.symm
+      (unitInterval.symm (unitInterval.symm (1 : unitInterval))) =
+    stdSimplex.map (SimplexCategory.δ (0 : Fin 2)) zeroTopPoint
+  have hz : zeroTopPoint = stdSimplex.vertex (S := ℝ) (0 : Fin 1) :=
+    Subsingleton.elim (α := stdSimplex ℝ (Fin 1)) _ _
+  rw [unitInterval.symm_symm, hz, stdSimplex.map_vertex, Homeomorph.symm_apply_eq]
+  exact stdSimplexHomeomorphUnitInterval_one.symm
 
 noncomputable def edgeParameterPath :
     _root_.Path
@@ -320,70 +213,39 @@ noncomputable def topSimplexPathHomotopy
     p.Homotopy q where
   toFun st :=
     ULift.up
-      ⟨unitInterval.toNNReal (unitInterval.symm st.1) •
-            (p st.2).down.1 +
-          unitInterval.toNNReal st.1 • (q st.2).down.1,
-        by
-          change
-            ∑ i,
-                (unitInterval.toNNReal (unitInterval.symm st.1) •
-                    (p st.2).down.1 +
-                  unitInterval.toNNReal st.1 •
-                    (q st.2).down.1) i =
-              1
-          simp only [Pi.add_apply, Pi.smul_apply]
-          rw [Finset.sum_add_distrib, ← Finset.smul_sum,
-            ← Finset.smul_sum, (p st.2).down.2, (q st.2).down.2]
-          apply NNReal.eq
-          simp [unitInterval.toNNReal]⟩
+      ⟨(unitInterval.symm st.1 : ℝ) • (p st.2).down.1 +
+          (st.1 : ℝ) • (q st.2).down.1,
+        convex_stdSimplex ℝ _ (p st.2).down.2 (q st.2).down.2
+          (unitInterval.nonneg _) (unitInterval.nonneg _)
+          (by simp)⟩
   continuous_toFun := by
     fun_prop
   map_zero_left t := by
     apply ULift.ext
-    apply SimplexCategory.toTopObj.ext
-    funext i
-    apply NNReal.eq
-    simp [unitInterval.toNNReal]
+    apply Subtype.ext
+    simp
   map_one_left t := by
     apply ULift.ext
-    apply SimplexCategory.toTopObj.ext
-    funext i
-    apply NNReal.eq
-    simp [unitInterval.toNNReal]
+    apply Subtype.ext
+    simp
   prop' s t ht := by
     rcases ht with ht | ht
     · subst t
-      change
-        ULift.up
-            ⟨unitInterval.toNNReal (unitInterval.symm s) •
-                  (p (0 : unitInterval)).down.1 +
-                unitInterval.toNNReal s •
-                  (q (0 : unitInterval)).down.1,
-              _⟩ =
-          p (0 : unitInterval)
-      rw [p.source, q.source]
       apply ULift.ext
-      apply SimplexCategory.toTopObj.ext
-      funext i
-      apply NNReal.eq
-      simp [unitInterval.toNNReal]
-      ring
+      apply Subtype.ext
+      change (unitInterval.symm s : ℝ) • (p (0 : unitInterval)).down.1 +
+          (s : ℝ) • (q (0 : unitInterval)).down.1 =
+        (p (0 : unitInterval)).down.1
+      rw [p.source, q.source, ← add_smul]
+      simp
     · subst t
-      change
-        ULift.up
-            ⟨unitInterval.toNNReal (unitInterval.symm s) •
-                  (p (1 : unitInterval)).down.1 +
-                unitInterval.toNNReal s •
-                  (q (1 : unitInterval)).down.1,
-              _⟩ =
-          p (1 : unitInterval)
-      rw [p.target, q.target]
       apply ULift.ext
-      apply SimplexCategory.toTopObj.ext
-      funext i
-      apply NNReal.eq
-      simp [unitInterval.toNNReal]
-      ring
+      apply Subtype.ext
+      change (unitInterval.symm s : ℝ) • (p (1 : unitInterval)).down.1 +
+          (s : ℝ) • (q (1 : unitInterval)).down.1 =
+        (p (1 : unitInterval)).down.1
+      rw [p.target, q.target, ← add_smul]
+      simp
 
 noncomputable def simplexTriangleCompositionHomotopy :
     (simplexTriangleEdge01.trans simplexTriangleEdge12).Homotopy
@@ -412,7 +274,7 @@ noncomputable def realizedEdge
         k zeroSimplexPoint)
       (realizeSimplexHom_naturality
         (SimplexCategory.δ (1 : Fin 2)) e)
-    simpa [realizedVertex, realizeSimplex] using h
+    exact h
   target' := by
     rw [edgeParameter_one]
     have h := _root_.congrArg
@@ -422,7 +284,7 @@ noncomputable def realizedEdge
         k zeroSimplexPoint)
       (realizeSimplexHom_naturality
         (SimplexCategory.δ (0 : Fin 2)) e)
-    simpa [realizedVertex, realizeSimplex] using h
+    exact h
 
 section Nerve
 
@@ -586,7 +448,7 @@ theorem map_simplexTriangleEdge01_apply
         (0 : Fin 3) (1 : Fin 3) (by decide))
       (ComposableArrows.mk₂ f g))
   rw [nerve_mk₂_edge01] at h
-  simpa [realizeSimplex] using h
+  exact h
 
 theorem map_simplexTriangleEdge12_apply
     {x y z : C} (f : x ⟶ y) (g : y ⟶ z)
@@ -619,7 +481,7 @@ theorem map_simplexTriangleEdge12_apply
         (1 : Fin 3) (2 : Fin 3) (by decide))
       (ComposableArrows.mk₂ f g))
   rw [nerve_mk₂_edge12] at h
-  simpa [realizeSimplex] using h
+  exact h
 
 theorem map_simplexTriangleEdge02_apply
     {x y z : C} (f : x ⟶ y) (g : y ⟶ z)
@@ -652,7 +514,7 @@ theorem map_simplexTriangleEdge02_apply
         (0 : Fin 3) (2 : Fin 3) (by decide))
       (ComposableArrows.mk₂ f g))
   rw [nerve_mk₂_edge02] at h
-  simpa [realizeSimplex] using h
+  exact h
 
 noncomputable def nerveEdge_comp_homotopy
     {x y z : C} (f : x ⟶ y) (g : y ⟶ z) :
@@ -727,6 +589,9 @@ theorem realization_point_representation
       (p : SimplexCategory.toTop.{u}.obj n),
       realizeSimplex σ p = x := by
   let E := Functor.LeftExtension.mk SSet.toTop SSet.toTopSimplex.inv
+  -- Universe unification no longer finds this instance on its own.
+  let _ : Category.{0, u} (CostructuredArrow SSet.stdSimplex.{u} X) :=
+    instCategoryCostructuredArrow_1.{0, u, 0, u + 1} _ _
   let h : IsColimit (E.coconeAt X) :=
     Functor.isPointwiseLeftKanExtensionOfIsLeftKanExtension
       SSet.toTop SSet.toTopSimplex.inv X
@@ -734,8 +599,10 @@ theorem realization_point_representation
   obtain ⟨g, p, hp⟩ :=
     Types.jointly_surjective_of_isColimit h' x
   refine ⟨g.left, SSet.yonedaEquiv g.hom, p, ?_⟩
-  simpa [E, Functor.LeftExtension.coconeAt, realizeSimplex,
-    realizeSimplexHom] using hp
+  have hg : SSet.yonedaEquiv.symm (SSet.yonedaEquiv g.hom) = g.hom :=
+    Equiv.symm_apply_apply _ _
+  rw [realizeSimplex, realizeSimplexHom, hg]
+  exact hp
 
 /-- Chosen simplex representative of a point in a geometric realization. -/
 structure RealizationPointRepresentation
@@ -799,8 +666,7 @@ theorem realize_nerve_simplex_zero_vertex
       (X := CategoryTheory.nerve C)
       (SimplexCategory.const ⦋0⦌ n 0) σ)
   rw [nerve_simplex_zero_vertex] at h
-  simpa [simplexZeroVertex, simplexVertexPoint, realizeSimplex,
-    nerveVertex, realizedVertex] using h
+  exact h
 
 /-- Every point of the realized nerve is joined to a realized object. -/
 noncomputable def realizationPathToVertex
@@ -825,7 +691,8 @@ noncomputable instance nerveRealizationFunctor_essSurj
     (nerveRealizationFunctor (C := C)).EssSurj where
   mem_essImage x := by
     let ⟨c, p⟩ := realizationPathToVertex x.as
-    exact ⟨c, ⟨asIso (Quotient.mk' p.symm)⟩⟩
+    exact ⟨c, ⟨(Groupoid.isoEquivHom (C := FundamentalGroupoid _)
+      ⟨nerveVertex c⟩ x).symm (Quotient.mk' p.symm)⟩⟩
 
 /-- Computational-path certificate for the composition law carried by the
 canonical realization functor. -/

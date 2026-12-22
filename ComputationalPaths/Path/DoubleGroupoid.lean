@@ -30,7 +30,7 @@ universe u' v w
 
 /-- A double groupoid is a weak 2-groupoid equipped with an explicit
 interchange law for composing squares horizontally and vertically. -/
-structure DoubleGroupoid (Obj : Type u') extends WeakTwoGroupoid Obj where
+structure DoubleGroupoid.{u_1, u_2} (Obj : Type u') extends WeakTwoGroupoid.{_, u_1, u_2} Obj where
   /-- Interchange law for squares. -/
   interchange :
     ∀ {a b c : Obj} {f₀ f₁ f₂ : Hom a b} {g₀ g₁ g₂ : Hom b c}

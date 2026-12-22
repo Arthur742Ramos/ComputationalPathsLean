@@ -191,32 +191,32 @@ structure ThomSpace {n : Nat} (E : VectorBundleData n) where
   fromBase : E.base → carrier
 
 /-- The Thom spectrum MO (for unoriented cobordism). -/
-structure ThomSpectrumMO where
+structure ThomSpectrumMO.{u_1} where
   /-- The spectrum. -/
-  spectrum : Spectrum
+  spectrum : Spectrum.{u_1}
   /-- At level n, the Thom space of the universal n-plane bundle. -/
   level_is_thom : (n : Nat) → True
 
 /-- The Thom spectrum MSO (for oriented cobordism). -/
-structure ThomSpectrumMSO where
+structure ThomSpectrumMSO.{u_1} where
   /-- The spectrum. -/
-  spectrum : Spectrum
+  spectrum : Spectrum.{u_1}
   /-- At level n, the Thom space of the universal oriented n-plane bundle. -/
   level_is_thom : (n : Nat) → True
 
 /-! ## Pontryagin-Thom Construction -/
 
 /-- Pontryagin-Thom correspondence data. -/
-structure PontryaginThomMap (n : Nat) where
+structure PontryaginThomMap.{u_1} (n : Nat) where
   /-- Thom spectrum. -/
-  thom : ThomSpectrumMO
+  thom : ThomSpectrumMO.{u_1}
   /-- Forward map: cobordism class to stable homotopy data. -/
   forward : UnorientedCobordismGroup.{u} n → Type u
   /-- Backward map. -/
   backward : Type u → UnorientedCobordismGroup.{u} n
 
 /-- The Pontryagin-Thom map is a bijection (structure). -/
-structure PontryaginThomBijection (n : Nat) extends PontryaginThomMap.{u} n where
+structure PontryaginThomBijection.{u_1} (n : Nat) extends PontryaginThomMap.{u, u_1} n where
   /-- Round-trip. -/
   forward_backward : ∀ x : UnorientedCobordismGroup.{u} n,
     Path (backward (forward x)) x

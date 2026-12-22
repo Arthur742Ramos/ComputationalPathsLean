@@ -50,9 +50,9 @@ noncomputable def substPreservesId (P : CLFiberCat) (F : CLSubstFunctor P P) (A 
 
 /-! ## Section 3: Hyperdoctrine Structure -/
 
-structure CLHyperdoctrine where
-  base : CLBaseCat
-  fiber : base.Ob → CLFiberCat
+structure CLHyperdoctrine.{u_1, u_2, u_3, u_4} where
+  base : CLBaseCat.{u_1, u_2}
+  fiber : base.Ob → CLFiberCat.{u_3, u_4}
   subst : {A B : base.Ob} → base.Hom A B → CLSubstFunctor (fiber B) (fiber A)
 
 -- Theorem 2: Identity substitution coherence (on objects)

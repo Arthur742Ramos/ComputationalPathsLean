@@ -141,12 +141,12 @@ noncomputable def TwistedKHom.comp {T : Twist} {K₁ K₂ K₃ : TwistedKGroup T
 
 /-- The product on twisted K-theory:
     K^{τ₁}(X) ⊗ K^{τ₂}(X) → K^{τ₁+τ₂}(X). -/
-structure TwistedKProduct (T : Twist) where
+structure TwistedKProduct.{u_1, u_2, u_3, u_4} (T : Twist.{u_1}) where
   /-- Source groups. -/
-  source₁ : TwistedKGroup T
-  source₂ : TwistedKGroup T
+  source₁ : TwistedKGroup.{u_2, _} T
+  source₂ : TwistedKGroup.{u_3, _} T
   /-- Target group (twist is the sum). -/
-  target : TwistedKGroup T
+  target : TwistedKGroup.{u_4, _} T
   /-- The twist of the target is the sum of source twists. -/
   twist_sum : Path target.twist (T.add source₁.twist source₂.twist)
   /-- The product map. -/
@@ -180,13 +180,13 @@ structure OrientedVectorBundle where
 /-- The twisted Thom isomorphism:
     K^{τ+σ_E}(E) ≅ K^τ(X)
     where σ_E is the twist arising from the orientation of E. -/
-structure TwistedThomIso (T : Twist) (E : OrientedVectorBundle) where
+structure TwistedThomIso.{u_1, u_2, u_3, u_4} (T : Twist.{u_1}) (E : OrientedVectorBundle.{u_2}) where
   /-- The orientation twist σ_E. -/
   orientTwist : T.twistClass
   /-- Source K-group (twisted by τ + σ_E, on total space). -/
-  source : TwistedKGroup T
+  source : TwistedKGroup.{u_3, _} T
   /-- Target K-group (twisted by τ, on base). -/
-  target : TwistedKGroup T
+  target : TwistedKGroup.{u_4, _} T
   /-- Source twist is τ + σ. -/
   source_twist : Path source.twist (T.add target.twist orientTwist)
   /-- The Thom isomorphism map. -/
@@ -279,21 +279,21 @@ structure VerlindeAlgebra (R : RepRing) where
 /-- The Freed-Hopkins-Teleman theorem:
     K_G^{τ+dim(G)}(G) ≅ R_k(G)
     where τ is the level-k twist and G acts on itself by conjugation. -/
-structure FreedHopkinsTeleman where
+structure FreedHopkinsTeleman.{u_1, u_2, u_3, u_4} where
   /-- The compact Lie group (abstracted). -/
   groupType : Type u
   /-- Dimension of G. -/
   dim : Nat
   /-- The twist data. -/
-  twistData : Twist
+  twistData : Twist.{u_1}
   /-- The level. -/
   level : Nat
   /-- Equivariant twisted K-theory K_G^{τ+dim(G)}(G). -/
-  equivTwistedK : TwistedKGroup twistData
+  equivTwistedK : TwistedKGroup.{u_2, _} twistData
   /-- The representation ring. -/
-  repRing : RepRing
+  repRing : RepRing.{u_3}
   /-- The Verlinde algebra at level k. -/
-  verlinde : VerlindeAlgebra repRing
+  verlinde : VerlindeAlgebra.{u_4, _} repRing
   /-- The FHT isomorphism map. -/
   fhtMap : equivTwistedK.carrier → verlinde.carrier
   /-- The FHT inverse map. -/
@@ -311,15 +311,15 @@ structure FreedHopkinsTeleman where
 
 /-- A Mayer-Vietoris sequence for twisted K-theory: given a cover
     X = U ∪ V with twist τ, there is a long exact sequence. -/
-structure TwistedMayerVietoris (T : Twist) where
+structure TwistedMayerVietoris.{u_1, u_2, u_3, u_4, u_5} (T : Twist.{u_1}) where
   /-- K^τ(X). -/
-  kX : TwistedKGroup T
+  kX : TwistedKGroup.{u_2, _} T
   /-- K^τ(U). -/
-  kU : TwistedKGroup T
+  kU : TwistedKGroup.{u_3, _} T
   /-- K^τ(V). -/
-  kV : TwistedKGroup T
+  kV : TwistedKGroup.{u_4, _} T
   /-- K^τ(U ∩ V). -/
-  kUV : TwistedKGroup T
+  kUV : TwistedKGroup.{u_5, _} T
   /-- Restriction maps. -/
   resU : TwistedKHom T kX kU
   resV : TwistedKHom T kX kV

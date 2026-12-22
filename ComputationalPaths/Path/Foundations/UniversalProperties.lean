@@ -128,12 +128,12 @@ theorem inr_eq {b₁ b₂ : B} (h : b₁ = b₂) :
 /-- `inl ≠ inr` -/
 theorem inl_ne_inr (a : A) (b : B) :
     (Sum.inl a : A ⊕ B) ≠ Sum.inr b :=
-  Sum.noConfusion
+  fun h => nomatch h
 
 /-- `inr ≠ inl` -/
 theorem inr_ne_inl (b : B) (a : A) :
     (Sum.inr b : A ⊕ B) ≠ Sum.inl a :=
-  fun h => Sum.noConfusion h
+  fun h => nomatch h
 
 /-- Round-trip for inl paths. -/
 theorem inl_path_roundtrip {a₁ a₂ : A} (h : a₁ = a₂) :

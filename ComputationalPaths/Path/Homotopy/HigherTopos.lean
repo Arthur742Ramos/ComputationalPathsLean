@@ -58,9 +58,9 @@ We model ∞-categories via simplicial sets satisfying the inner Kan condition
 
 /-- An ∞-category as a quasi-category: a simplicial set where all inner horns
     have fillers. -/
-structure QuasiCategory where
+structure QuasiCategory.{u_1} where
   /-- The underlying simplicial set. -/
-  sset : SSetData
+  sset : SSetData.{u_1}
   /-- Inner horn filling: for 0 < k < n, every Λ^n_k has a filler. -/
   innerFilling : ∀ (n : Nat) (k : Fin (n + 2)),
     0 < k.val → k.val < n + 1 →
@@ -87,11 +87,11 @@ noncomputable def QuasiCategory.target (C : QuasiCategory) (f : C.mor) : C.obj :
 noncomputable def QuasiCategory.twoSimplex (C : QuasiCategory) : Type u := C.sset.obj 2
 
 /-- A Kan-complex-enriched category. -/
-structure KanEnrichment where
+structure KanEnrichment.{u_1} where
   /-- Objects. -/
   obj : Type u
   /-- Mapping spaces (Kan complexes). -/
-  mapSpace : obj → obj → SSetData
+  mapSpace : obj → obj → SSetData.{u_1}
   /-- The mapping spaces satisfy the Kan condition. -/
   isKan : ∀ a b : obj, ∀ (n : Nat) (k : Fin (n + 2)),
     ∀ h : HornData (mapSpace a b) n k,
@@ -205,27 +205,27 @@ structure InfinityColimit {I C : QuasiCategory} (D : InfinityDiagram I C) where
       C.target f = other.nadir
 
 /-- An ∞-category is complete if it has all small limits. -/
-structure InfinityComplete (C : QuasiCategory) where
+structure InfinityComplete.{u_1, u_2} (C : QuasiCategory.{u_1}) where
   /-- Every diagram has a limit. -/
-  hasLimit : ∀ (I : QuasiCategory) (D : InfinityDiagram I C),
+  hasLimit : ∀ (I : QuasiCategory.{u_2}) (D : InfinityDiagram I C),
     InfinityLimit D
 
 /-- An ∞-category is cocomplete if it has all small colimits. -/
-structure InfinityCocomplete (C : QuasiCategory) where
+structure InfinityCocomplete.{u_1, u_2} (C : QuasiCategory.{u_1}) where
   /-- Every diagram has a colimit. -/
-  hasColimit : ∀ (I : QuasiCategory) (D : InfinityDiagram I C),
+  hasColimit : ∀ (I : QuasiCategory.{u_2}) (D : InfinityDiagram I C),
     InfinityColimit D
 
 /-! ## Presentable ∞-Categories -/
 
 /-- A presentable ∞-category: an accessible localization of a presheaf category. -/
-structure PresentableCategory where
+structure PresentableCategory.{u_1, u_2, u_3} where
   /-- The underlying quasi-category. -/
-  category : QuasiCategory
+  category : QuasiCategory.{u_1}
   /-- Completeness. -/
-  complete : InfinityComplete category
+  complete : InfinityComplete.{_, u_2} category
   /-- Cocompleteness. -/
-  cocomplete : InfinityCocomplete category
+  cocomplete : InfinityCocomplete.{_, u_3} category
   /-- Accessibility: there exists a regular cardinal κ and a set of
       κ-compact generators. -/
   generators : Type u
@@ -235,18 +235,18 @@ structure PresentableCategory where
   generates : ∀ _x : category.obj, ∃ _g : generators, True
 
 /-- An ∞-functor preserves limits if it commutes with limit cones. -/
-structure PreservesLimits {C D : QuasiCategory} (F : InfinityFunctor C D) where
+structure PreservesLimits.{u_1, u_2, u_3} {C : QuasiCategory.{u_1}} {D : QuasiCategory.{u_2}} (F : InfinityFunctor C D) where
   /-- F sends limit cones to limit cones. -/
-  preserves : ∀ (I : QuasiCategory) (Diag : InfinityDiagram I C)
+  preserves : ∀ (I : QuasiCategory.{u_3}) (Diag : InfinityDiagram I C)
     (L : InfinityLimit Diag),
     ∃ limFD : InfinityLimit (InfinityDiagram.mk (compFunctor F Diag.functor)),
       limFD.cone.apex = F.mapLevel 0 L.cone.apex
 
 /-- An ∞-functor preserves filtered colimits. -/
-structure PreservesFilteredColimits {C D : QuasiCategory}
+structure PreservesFilteredColimits.{u_1, u_2, u_3} {C : QuasiCategory.{u_1}} {D : QuasiCategory.{u_2}}
     (F : InfinityFunctor C D) where
   /-- For filtered indexing categories, F preserves colimits. -/
-  preserves : ∀ (I : QuasiCategory)
+  preserves : ∀ (I : QuasiCategory.{u_3})
     (Diag : InfinityDiagram I C)
     (CL : InfinityColimit Diag),
     ∃ colimFD : InfinityColimit (InfinityDiagram.mk (compFunctor F Diag.functor)),
@@ -268,17 +268,17 @@ structure InfinityAdjunction (C D : QuasiCategory) where
 /-- The adjoint functor theorem for presentable ∞-categories:
     A functor F : C → D between presentable categories has a left adjoint
     if and only if it preserves limits and filtered colimits. -/
-structure AdjointFunctorThm where
+structure AdjointFunctorThm.{u_1, u_10, u_2, u_3, u_4, u_5, u_6, u_7, u_8, u_9} where
   /-- Source presentable category. -/
-  source : PresentableCategory
+  source : PresentableCategory.{u_1, u_2, u_3, u_4}
   /-- Target presentable category. -/
-  target : PresentableCategory
+  target : PresentableCategory.{u_5, u_6, u_7, u_8}
   /-- The right adjoint candidate. -/
   rightAdj : InfinityFunctor source.category target.category
   /-- F preserves limits. -/
-  presLimits : PreservesLimits rightAdj
+  presLimits : PreservesLimits.{_, _, u_9} rightAdj
   /-- F preserves filtered colimits. -/
-  presFiltered : PreservesFilteredColimits rightAdj
+  presFiltered : PreservesFilteredColimits.{_, _, u_10} rightAdj
   /-- Conclusion: the left adjoint exists. -/
   leftAdjoint : InfinityFunctor target.category source.category
   /-- The adjunction. -/
@@ -293,9 +293,9 @@ theorem adjoint_functor_exists (A : AdjointFunctorThm) :
 /-! ## ∞-Topoi -/
 
 /-- An ∞-topos: a presentable ∞-category satisfying descent. -/
-structure InfinityTopos extends PresentableCategory where
+structure InfinityTopos.{u_1, u_2, u_3, u_4, u_5} extends PresentableCategory.{u_1, u_2, u_3, u_4} where
   /-- Descent: pullback along any morphism preserves colimits. -/
-  descent : ∀ {I : QuasiCategory} (D : InfinityDiagram I toPresentableCategory.category)
+  descent : ∀ {I : QuasiCategory.{u_5}} (D : InfinityDiagram I toPresentableCategory.category)
       (CL : InfinityColimit D),
     ∃ universal : InfinityColimit D, universal.cocone.nadir = CL.cocone.nadir
   /-- Object classifier: there exists a universal small fibration. -/
@@ -310,27 +310,27 @@ noncomputable def descent_property (T : InfinityTopos) :=
   @InfinityTopos.descent T
 
 /-- The ∞-category of spaces is an ∞-topos. -/
-structure SpacesIsTopos where
+structure SpacesIsTopos.{u_1, u_2, u_3, u_4, u_5, u_6} where
   /-- The quasi-category of spaces. -/
-  spaces : QuasiCategory
+  spaces : QuasiCategory.{u_1}
   /-- It is an ∞-topos. -/
-  isTopos : InfinityTopos
+  isTopos : InfinityTopos.{u_2, u_3, u_4, u_5, u_6}
 
 /-! ## Giraud's Theorem for ∞-Topoi -/
 
 /-- Giraud's theorem: an ∞-topos is a left-exact localization of
     a presheaf ∞-category. -/
-structure GiraudTheorem (T : InfinityTopos) where
+structure GiraudTheorem.{u_1, u_10, u_11, u_2, u_3, u_4, u_5, u_6, u_7, u_8, u_9} (T : InfinityTopos.{u_1, u_2, u_3, u_4, u_5}) where
   /-- The site (small ∞-category). -/
-  site : QuasiCategory
+  site : QuasiCategory.{u_6}
   /-- The presheaf category on the site. -/
-  presheaves : PresentableCategory
+  presheaves : PresentableCategory.{u_7, u_8, u_9, u_10}
   /-- The localization functor. -/
   localization : InfinityFunctor presheaves.category T.category
   /-- The inclusion (right adjoint to localization). -/
   inclusion : InfinityFunctor T.category presheaves.category
   /-- The localization is left exact (preserves finite limits). -/
-  leftExact : PreservesLimits localization
+  leftExact : PreservesLimits.{_, _, u_11} localization
 
 end HigherTopos
 end Homotopy

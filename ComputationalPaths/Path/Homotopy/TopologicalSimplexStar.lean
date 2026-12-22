@@ -19,6 +19,10 @@ import Mathlib.AlgebraicTopology.SimplicialSet.Degenerate
 
 open CategoryTheory Simplicial Opposite
 
+-- `SSet.stdSimplex` and `SimplexCategory.toTop` are used as plain functors here;
+-- see `TopologicalNerveContractible`.
+set_option backward.isDefEq.respectTransparency false
+
 namespace SimplexCategory
 
 /-- Summing coordinates after a simplex map is the same as summing over
@@ -139,8 +143,8 @@ noncomputable def finiteFacePreimage {m n d : ℕ}
     obtain ⟨j, hj⟩ := hne
     refine ⟨j, ?_⟩
     simp only [A, Finset.mem_filter, Finset.mem_univ, true_and]
-    simpa only [B, Finset.mem_image, Finset.mem_univ, true_and,
-      Set.mem_range] using hj
+    obtain ⟨y, hy⟩ := hj
+    exact Finset.mem_image.mpr ⟨y, Finset.mem_univ _, hy⟩
   let r := A.card - 1
   have hAcard : A.card = r + 1 := by
     have hpos := hA.card_pos
@@ -221,7 +225,9 @@ noncomputable def positiveSupportFace {n : ℕ} (p : ⦋n⦌.toTopObj) :
         true_and, not_lt] at hi
       exact le_antisymm hi bot_le
     have hp : ∑ i, p i = 0 := by simp [hzero]
-    rw [p.2] at hp
+    have hsum := p.sum_eq_one
+    change ∑ i : Fin (n + 1), p i = 1 at hsum
+    rw [hsum] at hp
     exact one_ne_zero hp
   let r := A.card - 1
   have hcard : A.card = r + 1 := by
@@ -259,7 +265,8 @@ theorem positiveSupportFace_eq_zero_of_notMem {n : ℕ}
     (hi : i ∉ Set.range (positiveSupportFace p).face.toOrderHom) :
     p i = 0 := by
   have hi' : ¬ 0 < p i := by
-    simpa only [(positiveSupportFace p).range_face] using hi
+    rw [(positiveSupportFace p).range_face] at hi
+    exact hi
   exact le_antisymm (not_lt.mp hi') bot_le
 
 end SimplexCategory
@@ -370,16 +377,15 @@ theorem continuous_outsideMass
     (Finset.univ.filter
       (fun j : Fin (n + 1) =>
         j ∉ Set.range h.face.toOrderHom)).sup
-      (fun i => p.1 i))
+      (fun i => p i))
   simpa only [Function.comp_apply] using
     (Continuous.finset_sup_apply (L := NNReal)
       (X := ⦋n⦌.toTopObj)
       (s := Finset.univ.filter
         (fun j : Fin (n + 1) =>
           j ∉ Set.range h.face.toOrderHom))
-      (f := fun i (p : ⦋n⦌.toTopObj) => p.1 i)
-      (fun i _ =>
-        (continuous_apply i).comp continuous_subtype_val))
+      (f := fun i (p : ⦋n⦌.toTopObj) => p i)
+      (fun i _ => SimplexCategory.toTopObj.continuous_coord i))
 
 theorem continuous_totalOutsideMass
     (h : SimplexCoreFace X c t) :
@@ -392,8 +398,7 @@ theorem continuous_coreMass
     Continuous (fun p => h.coreMass p i) := by
   unfold coreMass
   exact continuous_finset_sum _ fun j _ =>
-    (continuous_apply (h.face.toOrderHom j)).comp
-      continuous_subtype_val
+    SimplexCategory.toTopObj.continuous_coord (h.face.toOrderHom j)
 
 /-- Open dominance condition defining the star of a core face. -/
 def starSet (h : SimplexCoreFace X c t) : Set ⦋n⦌.toTopObj :=
@@ -631,8 +636,8 @@ theorem simplexStar_preimage
     obtain ⟨x, hx, hface⟩ := hj
     exact ⟨j, x, hx, hface⟩
   have hne : Set.Nonempty
-      {j : Fin (m + 1) |
-        f.toOrderHom j ∈ Set.range h.face.toOrderHom} := by
+      ({j | f.toOrderHom j ∈ Set.range h.face.toOrderHom} :
+        Set (Fin (m + 1))) := by
     obtain ⟨j, x, _, hx⟩ := hhit 0
     exact ⟨j, x, hx⟩
   let F := SimplexCategory.finiteFacePreimage
@@ -795,8 +800,8 @@ theorem eq_and_exists_commonZero_of_mem_naturalStarSet
     · simp
   have hinter :
       Set.Nonempty
-        {j : Fin (h.dim + 1) |
-          h.face.toOrderHom j ∈ Set.range g.face.toOrderHom} := by
+        ({j | h.face.toOrderHom j ∈ Set.range g.face.toOrderHom} :
+          Set (Fin (h.dim + 1))) := by
     by_contra hnone
     have hhmiss (j : Fin (h.dim + 1))
         (hj : h.collapse.toOrderHom j = (0 : Fin (k + 1))) :

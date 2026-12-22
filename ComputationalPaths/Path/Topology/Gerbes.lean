@@ -228,7 +228,7 @@ structure BundleGerbe where
   assoc_witness : ∀ p q r, Path (mul (mul p q) r) (mul p (mul q r))
 
 /-- A bundle gerbe with explicit associativity Path witness. -/
-structure BundleGerbeStrict extends BundleGerbe where
+structure BundleGerbeStrict.{u_1} extends BundleGerbe.{u_1} where
   /-- Explicit product operation. -/
   mu : (p : fiberProd) → (q : fiberProd) → fiberProd
   /-- Associativity as a Path. -/
@@ -311,9 +311,9 @@ structure DixmierDouadyClass where
   neg_add : ∀ c, Path (add (neg c) c) zero
 
 /-- The DD class of a bundle gerbe. -/
-structure BundleGerbe.DDClass (G : BundleGerbe) where
+structure BundleGerbe.DDClass.{u_1, u_2} (G : BundleGerbe.{u_1}) where
   /-- The cohomology group. -/
-  cohom : DixmierDouadyClass
+  cohom : DixmierDouadyClass.{u_2}
   /-- The specific class of this gerbe. -/
   ddClass : cohom.classRep
   /-- Trivial gerbe has zero DD class: adding the class to its own inverse
@@ -399,27 +399,27 @@ structure GerbeModule.EndBundle (G : BundleGerbe) (M : GerbeModule G) where
 /-! ## Tensor Product and Dual of Gerbes -/
 
 /-- Tensor product of two bundle gerbes. -/
-structure GerbeTensorProduct (G₁ G₂ : BundleGerbe) where
+structure GerbeTensorProduct.{u_1, u_2, u_3, u_4, u_5} (G₁ : BundleGerbe.{u_1}) (G₂ : BundleGerbe.{u_2}) where
   /-- The tensor product gerbe. -/
   tensorGerbe : BundleGerbe
   /-- Base is the same. -/
   same_base : tensorGerbe.base = G₁.base
   /-- DD class of the tensor product. -/
-  dd_tensor : BundleGerbe.DDClass tensorGerbe
+  dd_tensor : BundleGerbe.DDClass.{_, u_3} tensorGerbe
   /-- DD classes of the factors. -/
-  dd₁ : BundleGerbe.DDClass G₁
-  dd₂ : BundleGerbe.DDClass G₂
+  dd₁ : BundleGerbe.DDClass.{_, u_4} G₁
+  dd₂ : BundleGerbe.DDClass.{_, u_5} G₂
 
 /-- The dual of a bundle gerbe. -/
-structure GerbeDual (G : BundleGerbe) where
+structure GerbeDual.{u_1, u_2, u_3} (G : BundleGerbe.{u_1}) where
   /-- The dual gerbe. -/
   dualGerbe : BundleGerbe
   /-- Same base. -/
   same_base : dualGerbe.base = G.base
   /-- DD class of the dual. -/
-  dd_dual : BundleGerbe.DDClass dualGerbe
+  dd_dual : BundleGerbe.DDClass.{_, u_2} dualGerbe
   /-- DD class of the original. -/
-  dd_orig : BundleGerbe.DDClass G
+  dd_orig : BundleGerbe.DDClass.{_, u_3} G
 
 /-! ## Trivialization and Sections -/
 
@@ -460,13 +460,13 @@ structure GerbeHolonomy (G : BundleGerbe) (CS : ConnectiveStructure G) where
 /-! ## Classification Theorem -/
 
 /-- The classification of bundle gerbes by H³(M; ℤ). -/
-structure GerbeClassification where
+structure GerbeClassification.{u_1, u_2} where
   /-- Base manifold. -/
   base : Type u
   /-- The cohomology group H³(M; ℤ). -/
-  cohom : DixmierDouadyClass
+  cohom : DixmierDouadyClass.{u_1}
   /-- The classifying map. -/
-  classify : BundleGerbe → cohom.classRep
+  classify : BundleGerbe.{u_2} → cohom.classRep
   /-- Surjectivity, as a genuine computational path onto the target class. -/
   surjective : ∀ c : cohom.classRep, ∃ G : BundleGerbe, Nonempty (Path (classify G) c)
   /-- Injectivity: two gerbes with path-equal DD classes are path-identified — a

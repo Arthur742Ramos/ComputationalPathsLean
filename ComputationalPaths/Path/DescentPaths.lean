@@ -584,6 +584,7 @@ theorem descent_comp_section {A : Type u} {B : Type v} {C : Type w}
       (edmG.section_ c) :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Symmetry of the composite descent section. -/
 theorem descent_comp_section_symm {A : Type u} {B : Type v} {C : Type w}
     {f : A → B} {g : B → C}
@@ -680,6 +681,7 @@ theorem pathSquare_transpose_transpose {A : Type u} (sq : PathSquare A) :
     sq.transpose.transpose = sq := by
   simp [PathSquare.transpose]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The commutativity of a mapped square is the image of the original. -/
 theorem pathSquare_map_comm {A : Type u} {B : Type v}
     (f : A → B) (sq : PathSquare A) :

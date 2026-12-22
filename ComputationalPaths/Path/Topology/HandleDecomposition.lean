@@ -61,9 +61,9 @@ noncomputable def topHandle (n : Nat) (ball : Type u) : Handle n :=
 /-! ## Attaching Data -/
 
 /-- Attaching data for a handle: how the handle is glued to the boundary. -/
-structure AttachingData (n : Nat) where
+structure AttachingData.{u_1} (n : Nat) where
   /-- The handle being attached. -/
-  handle : Handle n
+  handle : Handle.{u_1} n
   /-- The boundary of the manifold before attachment. -/
   boundary : Type u
   /-- The attaching region: ∂D^k × D^{n-k} → ∂M. -/
@@ -83,11 +83,11 @@ structure AttachingSphere (n : Nat) (h : Handle n) where
 /-! ## Handle Decomposition -/
 
 /-- A handle decomposition of a manifold: a sequence of handle attachments. -/
-structure Decomposition (n : Nat) where
+structure Decomposition.{u_1} (n : Nat) where
   /-- Carrier type of the manifold. -/
   manifold : Type u
   /-- Ordered list of handles. -/
-  handles : List (Handle n)
+  handles : List (Handle.{u_1} n)
   /-- The handles are non-decreasing in index (handles attached in order). -/
   ordered : ∀ i j : Fin handles.length,
     i.val ≤ j.val → (handles.get i).index ≤ (handles.get j).index
@@ -99,11 +99,11 @@ structure Decomposition (n : Nat) where
 
 /-- Every closed manifold admits a handle decomposition (structural
     witness from Morse theory). -/
-structure ExistenceTheorem (n : Nat) where
+structure ExistenceTheorem.{u_1} (n : Nat) where
   /-- The closed manifold. -/
   manifold : Type u
   /-- A handle decomposition for it. -/
-  decomp : Decomposition n
+  decomp : Decomposition.{_, u_1} n
   /-- Same manifold. -/
   same : Path decomp.manifold manifold
 
@@ -111,11 +111,11 @@ structure ExistenceTheorem (n : Nat) where
 
 /-- A handle slide: isotopy that moves the attaching sphere of one handle
     across the belt sphere of another handle of the same index. -/
-structure HandleSlide (n : Nat) where
+structure HandleSlide.{u_1, u_2, u_3} (n : Nat) where
   /-- The decomposition before the slide. -/
-  before : Decomposition n
+  before : Decomposition.{u_1, u_2} n
   /-- The decomposition after the slide. -/
-  after : Decomposition n
+  after : Decomposition.{_, u_3} n
   /-- Index of the handle being slid. -/
   slideIndex : Nat
   /-- The resulting manifold is diffeomorphic (same Path). -/
@@ -133,11 +133,11 @@ noncomputable def slide_preserves (n : Nat) (s : HandleSlide n) :
 /-- Handle cancellation: a k-handle and a (k+1)-handle cancel if the
     attaching sphere of the (k+1)-handle meets the belt sphere of the
     k-handle transversely in a single point. -/
-structure HandleCancellation (n : Nat) where
+structure HandleCancellation.{u_1, u_2, u_3} (n : Nat) where
   /-- The decomposition before cancellation. -/
-  before : Decomposition n
+  before : Decomposition.{u_1, u_2} n
   /-- The decomposition after cancellation (two fewer handles). -/
-  after : Decomposition n
+  after : Decomposition.{_, u_3} n
   /-- Index of the cancelling pair. -/
   cancelIndex : Nat
   /-- Before has two more handles. -/
@@ -153,7 +153,7 @@ noncomputable def cancel_preserves (n : Nat) (c : HandleCancellation n) :
 /-! ## Cobordism and Handles -/
 
 /-- A cobordism W between manifolds M₀ and M₁ with a handle decomposition. -/
-structure CobordismHandles (n : Nat) where
+structure CobordismHandles.{u_1} (n : Nat) where
   /-- The cobordism (n+1)-manifold. -/
   cobordism : Type u
   /-- Lower boundary. -/
@@ -161,19 +161,19 @@ structure CobordismHandles (n : Nat) where
   /-- Upper boundary. -/
   upperBound : Type u
   /-- Handle decomposition of the cobordism. -/
-  decomp : Decomposition (n + 1)
+  decomp : Decomposition.{_, u_1} (n + 1)
   /-- Cobordism manifold matches the decomposition. -/
   cobord_eq : Path decomp.manifold cobordism
 
 /-- The h-cobordism theorem: an h-cobordism (W; M₀, M₁) in dimension ≥ 6
     with π₁(W) = 0 is a product M₀ × [0,1]. -/
-structure HCobordismTheorem where
+structure HCobordismTheorem.{u_1, u_2} where
   /-- Dimension (must be ≥ 6). -/
   dim : Nat
   /-- Dimension bound. -/
   dim_ge : dim ≥ 6
   /-- The h-cobordism. -/
-  cobordism : CobordismHandles dim
+  cobordism : CobordismHandles.{u_1, u_2} dim
   /-- Order of the fundamental group π₁(W). -/
   pi1Order : Nat
   /-- Simply connected: π₁(W) is trivial, i.e. has order `1` — a genuine `Nat`

@@ -67,7 +67,7 @@ instance : TopologicalSpace Generator := traceTopology
 
 theorem continuous_trace_to_observable :
     @Continuous Generator Generator traceTopology observableTopology id := by
-  simpa [traceTopology, observableTopology] using
+  exact
     (continuous_bot : @Continuous Generator Generator ⊥ ⊤ id)
 
 theorem not_continuous_observable_to_trace :
@@ -86,7 +86,7 @@ theorem not_continuous_observable_to_trace :
       ((id : Generator → Generator) ⁻¹' U) = ∅ ∨
         ((id : Generator → Generator) ⁻¹' U) = univ := by
     apply (TopologicalSpace.isOpen_top_iff _).mp
-    simpa [observableTopology] using hpre
+    exact hpre
   rcases hcases with hempty | huniv
   · have : Generator.e ∈ ((id : Generator → Generator) ⁻¹' U) := by
       simp [U]
@@ -109,9 +109,9 @@ noncomputable def unitRewrite (n : Nat) :
     (ComputationalPaths.Path.Step.trans_refl_right
       (ComputationalPaths.Path.refl n))
 
-structure Certificate where
+structure Certificate.{u_1} where
   trace_separates : oneLetter Generator.e ≠ oneLetter Generator.f
-  observable_forgets : observableCode Generator.e = observableCode Generator.f
+  observable_forgets : observableCode.{u_1} Generator.e = observableCode Generator.f
   forward_continuous :
     @Continuous Generator Generator traceTopology observableTopology id
   reverse_not_continuous :

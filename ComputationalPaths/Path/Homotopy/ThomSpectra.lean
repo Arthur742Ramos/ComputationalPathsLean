@@ -124,9 +124,9 @@ noncomputable def basePointed (B : Type u) (b : B) : Pointed :=
   { carrier := B, pt := b }
 
 /-- Thom space data for a vector bundle. -/
-structure ThomSpace {K B Total V : Type u} (bundle : VectorBundleData K B Total V) where
+structure ThomSpace.{u_1} {K B Total V : Type u} (bundle : VectorBundleData K B Total V) where
   /-- The pointed Thom space. -/
-  space : Pointed
+  space : Pointed.{u_1}
   /-- The zero section map into the Thom space. -/
   zeroMap : B → space.carrier
 
@@ -200,9 +200,9 @@ end ThomIsomorphism
 abbrev ThomSpectrumMO := CobordismTheory.ThomSpectrumMO
 
 /-- The Thom spectrum MU (complex cobordism). -/
-structure ThomSpectrumMU where
+structure ThomSpectrumMU.{u_1} where
   /-- The underlying spectrum. -/
-  spectrum : Spectrum
+  spectrum : Spectrum.{u_1}
   /-- Each level is a Thom space of the universal complex bundle: the `n`-th level
       sits over `BU(n)`, whose universal complex rank-`n` bundle has real fiber
       dimension `2n`, recorded as a genuine `Nat` path `2 * n ⤳ n + n`. -/
@@ -222,11 +222,11 @@ abbrev PontryaginThomConstruction (n : Nat) := BordismTheory.PontrjaginThom n
 /-! ## Wu formula -/
 
 /-- Wu formula data relating Steenrod squares and Stiefel-Whitney classes. -/
-structure WuFormula where
+structure WuFormula.{u_1, u_2} where
   /-- Mod-2 cohomology data for Stiefel-Whitney classes. -/
-  mod2 : CharacteristicClasses.GradedMod2
+  mod2 : CharacteristicClasses.GradedMod2.{u_1}
   /-- Steenrod square module data. -/
-  steenrodModule : SteenrodOperations.GradedF2Module
+  steenrodModule : SteenrodOperations.GradedF2Module.{u_2}
   /-- Steenrod square operations. -/
   steenrod : SteenrodOperations.SteenrodData steenrodModule
   /-- Stiefel-Whitney class data. -/

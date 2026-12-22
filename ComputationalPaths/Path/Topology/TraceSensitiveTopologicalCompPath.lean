@@ -94,15 +94,16 @@ theorem continuous_prod_sigma
   rw [ContinuousAt, nhds_prod_eq, Sigma.nhds_mk, Sigma.nhds_mk,
     Filter.prod_map_map_eq]
   rw [Filter.tendsto_map'_iff]
-  simpa only [ContinuousAt, Function.comp_apply] using h
+  exact h
 
 theorem continuous_flatWordTrans {Step : Type v} [TopologicalSpace Step] :
     Continuous (fun uv : FlatWord Step × FlatWord Step =>
       flatWordTrans uv.1 uv.2) := by
   apply continuous_prod_sigma
   intro m n
-  simpa [flatWordTrans] using
-    (continuous_sigmaMk.comp (Fin.continuous_append m n))
+  exact
+    ((continuous_sigmaMk (σ := fun n => Fin n → SignedStep Step)).comp
+      (Fin.continuous_append m n))
 
 theorem continuous_flatWordSymm {Step : Type v} [TopologicalSpace Step] :
     Continuous (flatWordSymm : FlatWord Step → FlatWord Step) := by
@@ -305,7 +306,8 @@ theorem quotientMk_isQuotient {α : Type*} (r : Setoid α)
     (τ : TopologicalSpace α) :
     @Topology.IsQuotientMap α (Quotient r) τ
       (quotientTopology r τ) (Quotient.mk r) := by
-  refine ⟨?_, rfl⟩
+  refine @Topology.IsQuotientMap.mk _ _ τ (quotientTopology r τ) _
+    (@Topology.IsCoinducing.mk _ _ τ (quotientTopology r τ) _ rfl) ?_
   intro x
   refine Quotient.inductionOn x ?_
   intro a
@@ -323,7 +325,7 @@ theorem continuous_quotientComparison {α : Type*} (r : Setoid α)
   have htop : τtr ≤ τobs := by
     simpa only [induced_id] using hcoarse.le_induced
   rw [continuous_iff_coinduced_le]
-  simpa [quotientTopology] using
+  exact
     (coinduced_mono (f := Quotient.mk r) htop)
 
 /-- A continuous representative section identifies the two quotient
@@ -374,7 +376,7 @@ noncomputable def quotientComparisonHomeomorph_of_section
       @Continuous (Quotient r) (Quotient r)
         (quotientTopology r τobs) (quotientTopology r τtr) id := by
     rw [continuous_iff_coinduced_le]
-    simpa only [quotientTopology, coinduced_compose, id_eq] using
+    exact
       hback_raw_eq.coinduced_le
   exact @Homeomorph.mk (Quotient r) (Quotient r)
     (quotientTopology r τtr) (quotientTopology r τobs)
@@ -424,7 +426,7 @@ noncomputable def quotientComparisonHomeomorph_of_realization_section
       @Continuous (Quotient r) (Quotient r)
         (quotientTopology r τobs) (quotientTopology r τtr) id := by
     rw [continuous_iff_coinduced_le]
-    simpa only [quotientTopology, coinduced_compose, id_eq] using
+    exact
       hraw_eq.coinduced_le
   exact @Homeomorph.mk (Quotient r) (Quotient r)
     (quotientTopology r τtr) (quotientTopology r τobs)
@@ -509,7 +511,7 @@ theorem continuous_traceSensitive_totalRefl :
   change Continuous (fun a : A =>
     (GeometricTrace.flatWord (totalRefl S a).trace,
       observation S (totalRefl S a)))
-  simpa [totalRefl, GeometricTrace.flatWord] using
+  exact
     (continuous_const.prodMk hobs)
 
 theorem continuous_traceSensitive_totalSymm :
@@ -540,8 +542,7 @@ theorem continuous_traceSensitive_totalSymm :
     @Continuous.comp _ _ _ (traceSensitiveTopologicalSpace S)
       inferInstance inferInstance _ _ continuous_flatWordSymm
       (continuous_traceSensitive_flatWord S)
-  simpa [traceSensitiveObservation, Function.comp_def,
-    totalSymm, GeometricTrace.flatWord_symm] using
+  exact
     (@Continuous.prodMk _ _ _ inferInstance inferInstance
       (traceSensitiveTopologicalSpace S) _ _ hflat hobs)
 
@@ -585,8 +586,7 @@ theorem continuous_traceSensitive_totalTrans :
           (GeometricTrace.flatWord c.right.trace)) :=
     @Continuous.comp _ _ _ (traceSensitiveComposableTopologicalSpace S)
       inferInstance inferInstance _ _ continuous_flatWordTrans hpair
-  simpa [traceSensitiveObservation, Function.comp_def,
-    totalTrans, GeometricTrace.flatWord_trans] using
+  exact
     (@Continuous.prodMk _ _ _ inferInstance inferInstance
       (traceSensitiveComposableTopologicalSpace S) _ _ hflat hobs)
 

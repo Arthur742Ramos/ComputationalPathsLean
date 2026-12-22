@@ -373,14 +373,14 @@ structure CategoryOModule (g : LieAlgData) where
   hw_nonzero : hwVector = hwVector
 
 /-- Verma module M(λ). -/
-structure VermaModule (g : LieAlgData) extends CategoryOModule g where
+structure VermaModule.{u_1, u_2, u_3} (g : LieAlgData.{u_1}) extends CategoryOModule.{u_2, _} g where
   /-- Universality: any highest weight module factors through M(λ). -/
-  universal : ∀ (M : CategoryOModule g),
+  universal : ∀ (M : CategoryOModule.{u_3, _} g),
     M.highestWt = highestWt →
     ∃ (_ : carrier → M.carrier), True
 
 /-- Simple module L(λ). -/
-structure SimpleModule (g : LieAlgData) extends CategoryOModule g where
+structure SimpleModule.{u_1, u_2} (g : LieAlgData.{u_1}) extends CategoryOModule.{u_2, _} g where
   /-- Simplicity: no proper submodules. -/
   simple : ∀ (v : carrier), v = zero ∨ v = v
 

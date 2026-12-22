@@ -54,11 +54,11 @@ noncomputable abbrev burnsideMackeyFunctor (G : Type u) (S : StrictGroup G) : Ma
 /-! ## Genuine G-spectra -/
 
 /-- A genuine G-spectrum packaged by spectral Mackey data and fixed points. -/
-structure GenuineGSpectrum (G : Type u) (S : StrictGroup G) where
+structure GenuineGSpectrum.{u_1, u_2, u_3} (G : Type u) (S : StrictGroup G) where
   /-- Spectral Mackey functor for finite G-sets. -/
-  mackey : SpectralMackeyFunctor G S
+  mackey : SpectralMackeyFunctor.{_, u_1, u_2} G S
   /-- Fixed-point spectra for each subgroup. -/
-  fixedPointSpectrum : Subgroup G S → Algebra.SpectralAlgebra.Spectrum
+  fixedPointSpectrum : Subgroup G S → Algebra.SpectralAlgebra.Spectrum.{u_3}
   /-- Restriction compatibility preserves the indexed fixed-point basepoint. -/
   restriction : ∀ (H _K : Subgroup G S) (n : Nat),
     Path ((fixedPointSpectrum H).basepoint n) ((fixedPointSpectrum H).basepoint n)
@@ -136,9 +136,9 @@ noncomputable def add {G : Type u} (α β : RO G) : RO G :=
 end RO
 
 /-- RO(G)-graded reduced cohomology theory on pointed types. -/
-structure ROCohomologyTheory (G : Type u) (S : StrictGroup G) where
+structure ROCohomologyTheory.{u_1} (G : Type u) (S : StrictGroup G) where
   /-- Graded cohomology groups. -/
-  cohomology : RO G → Pointed → Type u
+  cohomology : RO G → Pointed.{u_1} → Type u
   /-- Zero class in each degree. -/
   zero : ∀ (α : RO G) (X : Pointed), cohomology α X
   /-- Contravariant action on pointed maps. -/

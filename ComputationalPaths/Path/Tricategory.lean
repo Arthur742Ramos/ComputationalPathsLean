@@ -16,7 +16,7 @@
  
  /-- A minimal tricategory interface extending `GrayCategory` with 4-cell
  coherence witnesses comparing pentagon and triangle 3-cells. -/
- structure Tricategory (Obj : Type u) extends GrayCategory (Obj := Obj) where
+ structure Tricategory.{u_1, u_2} (Obj : Type u) extends GrayCategory.{_, u_1, u_2} (Obj := Obj) where
    pentagonator :
      ∀ {a b c d e : Obj}
        (f : Hom a b) (g : Hom b c) (h : Hom c d) (k : Hom d e),

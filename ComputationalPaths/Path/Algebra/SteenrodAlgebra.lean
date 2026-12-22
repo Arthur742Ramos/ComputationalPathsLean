@@ -52,11 +52,11 @@ universe u
 /-! ## Steenrod Squares as Operations -/
 
 /-- A Steenrod square Sq^i as an operation on graded ℤ/2 modules. -/
-structure SteenrodSquare where
+structure SteenrodSquare.{u_1} where
   /-- The degree i of the square. -/
   degree : Nat
   /-- The operation: takes degree-n elements to degree-(n+i) elements. -/
-  operation : {M : GradedF2Module} → (n : Nat) → M.carrier n → M.carrier (n + degree)
+  operation : {M : GradedF2Module.{u_1}} → (n : Nat) → M.carrier n → M.carrier (n + degree)
 
 /-- Sq⁰ is the identity operation. -/
 noncomputable def sq0 : SteenrodSquare where

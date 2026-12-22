@@ -124,13 +124,13 @@ structure ChromaticHeightOneTarget (p : ChromaticHomotopy.Prime)
     Path (contribution s t (E2.groups.zero s t)) basepoint
 
 /-- Height-1 chromatic spectral sequence data at a prime p. -/
-structure ChromaticHeightOneSS (p : ChromaticHomotopy.Prime) where
+structure ChromaticHeightOneSS.{u_1, u_2} (p : ChromaticHomotopy.Prime) where
   /-- E2 page (modeled as a spectral sequence page at r = 1). -/
-  E2 : AdamsSpectralSequence.SpectralSequencePage 1
+  E2 : AdamsSpectralSequence.SpectralSequencePage.{u_1} 1
   /-- The differential squares to zero. -/
   d_squared : AdamsSpectralSequence.HasDifferentialSquaredZero E2
   /-- Convergence target data. -/
-  target : ChromaticHeightOneTarget p E2
+  target : ChromaticHeightOneTarget.{u_2, _} p E2
 
 /-- The trivial height-1 chromatic spectral sequence at prime p. -/
 noncomputable def trivialHeightOneSS (p : ChromaticHomotopy.Prime) : ChromaticHeightOneSS p where
@@ -232,9 +232,9 @@ noncomputable def trivialHeightOneSS_d_squared_path
   simpa using AdamsSpectralSequence.differential_squared_zero ((trivialHeightOneSS p).E2) s t ()
 
 /-- Certificate for a sampled height-one chromatic square-zero computation. -/
-structure ChromaticHeightOneCertificate (p : ChromaticHomotopy.Prime) where
+structure ChromaticHeightOneCertificate.{u_1} (p : ChromaticHomotopy.Prime) where
   /-- Height-one spectral sequence data. -/
-  spectralSequence : ChromaticHeightOneSS p
+  spectralSequence : ChromaticHeightOneSS.{_, u_1} p
   /-- Sampled Adams filtration. -/
   s : Nat
   /-- Sampled internal degree. -/

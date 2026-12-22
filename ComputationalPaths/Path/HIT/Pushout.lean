@@ -128,6 +128,7 @@ structure IndData (D : Pushout A B C f g → Type v) where
   onGlue : (c : C) →
     Path (Path.transport (D := D) (glue c) (onInl (f c))) (onInr (g c))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Dependent eliminator (induction principle) for the pushout. -/
 noncomputable def ind {D : Pushout A B C f g → Type v} (data : IndData (f := f) (g := g) D) :
     (x : Pushout A B C f g) → D x :=

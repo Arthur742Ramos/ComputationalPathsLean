@@ -28,6 +28,11 @@ import Mathlib.Topology.Maps.Basic
 open CategoryTheory Simplicial Opposite
 open CategoryTheory.Limits
 
+-- Mathlib's `SSet.stdSimplex` and `SimplexCategory.toTop` are cosimplicial
+-- objects that this file uses as plain functors; `rw` and `simp` only see
+-- through that with the pre-4.29 transparency behaviour.
+set_option backward.isDefEq.respectTransparency false
+
 namespace ComputationalPaths
 namespace Path
 namespace TopologicalNerve
@@ -35,6 +40,11 @@ namespace TopologicalNerve
 universe u
 
 /-! ## The quotient atlas of geometric realization -/
+
+-- Universe unification no longer finds this instance on its own.
+noncomputable instance realizationIndexCategory (X : SSet.{u}) :
+    Category.{0, u} (CostructuredArrow SSet.stdSimplex.{u} X) :=
+  instCategoryCostructuredArrow_1.{0, u, 0, u + 1} _ _
 
 /-- The left extension whose value at a simplicial set is its geometric
 realization. -/
@@ -81,9 +91,10 @@ theorem realizationAtlas_surjective (X : SSet.{u}) :
 geometric realization. -/
 theorem realizationAtlas_isQuotientMap (X : SSet.{u}) :
     Topology.IsQuotientMap (realizationAtlas X) := by
-  rw [Topology.isQuotientMap_iff]
-  refine ⟨realizationAtlas_surjective X, ?_⟩
+  rw [Topology.isQuotientMap_iff, Topology.isCoinducing_iff]
+  refine ⟨?_, realizationAtlas_surjective X⟩
   intro U
+  refine Iff.symm ?_
   rw [TopCat.isOpen_iff_of_isColimit
     (realizationCocone X) (realizationCoconeIsColimit X)]
   rw [isOpen_sigma_iff]
@@ -94,8 +105,10 @@ theorem realizationAtlas_apply
     (p : SimplexCategory.toTop.{u}.obj j.left) :
     realizationAtlas X ⟨j, p⟩ =
       realizeSimplex (SSet.yonedaEquiv j.hom) p := by
-  simp [realizationAtlas, realizationCocone, realizationExtension,
-    Functor.LeftExtension.coconeAt, realizeSimplex, realizeSimplexHom]
+  have hj : SSet.yonedaEquiv.symm (SSet.yonedaEquiv j.hom) = j.hom :=
+    Equiv.symm_apply_apply _ _
+  rw [realizeSimplex, realizeSimplexHom, hj]
+  rfl
 
 /-! ## Categorical and barycentric cone operations -/
 
@@ -167,7 +180,7 @@ theorem prependSimplex_naturality
     (s : ComposableArrows D b.len) :
     prependSimplex h ((CategoryTheory.nerve D).map f.op s) =
       (prependSimplex h s).whiskerLeft
-        (SimplexCategory.toCat.map (prependMap f)) := by
+        (SimplexCategory.toCat.map (prependMap f)).toFunctor := by
   refine ComposableArrows.ext (h := ?_) (w := ?_)
   · intro i
     rcases i with ⟨_ | i, hi⟩
@@ -189,9 +202,10 @@ theorem prependSimplex_naturality
 noncomputable def coneTopPoint {a : SimplexCategory}
     (t : unitInterval) (p : a.toTopObj) :
     ⦋a.len + 1⦌.toTopObj :=
-  ⟨Fin.cases (unitInterval.toNNReal t)
-      (fun i => unitInterval.toNNReal (unitInterval.symm t) * p i),
-    by
+  SimplexCategory.toTopObj.ofCoords
+    (Fin.cases (unitInterval.toNNReal t)
+      (fun i => unitInterval.toNNReal (unitInterval.symm t) * p i))
+    (by
       show ∑ i : Fin (a.len + 2), Fin.cases
         (unitInterval.toNNReal t)
         (fun i => unitInterval.toNNReal (unitInterval.symm t) * p i) i =
@@ -201,10 +215,20 @@ noncomputable def coneTopPoint {a : SimplexCategory}
       rw [← Finset.mul_sum]
       have hp : ∑ i : Fin (a.len + 1), p i = 1 := by
         change ∑ i : ToType a, p i = 1
-        exact p.2
-      rw [hp]
+        exact p.sum_eq_one
+      rw [hp, mul_one]
       apply NNReal.eq
-      simp [unitInterval.toNNReal]⟩
+      change (t : ℝ) + (1 - (t : ℝ)) = 1
+      ring)
+
+theorem coneTopPoint_apply_zero {a : SimplexCategory}
+    (t : unitInterval) (p : a.toTopObj) :
+    (coneTopPoint t p) (0 : Fin (a.len + 2)) = unitInterval.toNNReal t := rfl
+
+theorem coneTopPoint_apply_succ {a : SimplexCategory}
+    (t : unitInterval) (p : a.toTopObj) (i : Fin (a.len + 1)) :
+    (coneTopPoint t p) i.succ =
+      unitInterval.toNNReal (unitInterval.symm t) * p i := rfl
 
 /-- Universe-lifted barycentric cone map. -/
 noncomputable def coneParameter {a : SimplexCategory}
@@ -219,8 +243,7 @@ theorem continuous_coneParameter {a : SimplexCategory} :
         coneParameter tp.1 tp.2) := by
   unfold coneParameter coneTopPoint
   apply continuous_uliftUp.comp
-  apply Continuous.subtype_mk
-  apply continuous_pi
+  apply SimplexCategory.toTopObj.continuous_ofCoords
   intro i
   refine Fin.cases ?_ (fun j => ?_) i
   · exact (unitInterval.toNNReal_continuous).comp continuous_fst
@@ -230,10 +253,9 @@ theorem continuous_coneParameter {a : SimplexCategory} :
         (show Continuous
           (fun tp : unitInterval ×
             SimplexCategory.toTop.{u}.obj a =>
-              (tp.2.down : a.toTopObj).val j) from
-          (continuous_apply j).comp
-            (continuous_subtype_val.comp
-              (continuous_uliftDown.comp continuous_snd)))
+              SimplexCategory.toTopObj.coord (x := a) tp.2.down j) from
+          (SimplexCategory.toTopObj.continuous_coord j).comp
+            (continuous_uliftDown.comp continuous_snd))
 
 theorem coneParameter_zero {n : ℕ}
     (p : SimplexCategory.toTop.{u}.obj ⦋n⦌) :
@@ -241,9 +263,10 @@ theorem coneParameter_zero {n : ℕ}
       SimplexCategory.toTop.{u}.map
         (SimplexCategory.δ (0 : Fin (n + 2))) p := by
   apply ULift.ext
-  change coneTopPoint (0 : unitInterval) p.down =
+  let q : ⦋n⦌.toTopObj := p.down
+  change coneTopPoint (0 : unitInterval) q =
     SimplexCategory.toTopMap
-      (SimplexCategory.δ (0 : Fin (n + 2))) p.down
+      (SimplexCategory.δ (0 : Fin (n + 2))) q
   apply SimplexCategory.toTopObj.ext
   funext i
   have hδ (x : ToType ⦋n⦌) :
@@ -268,9 +291,9 @@ theorem coneParameter_zero {n : ℕ}
         (fun x : ToType ⦋n⦌ =>
           (ConcreteCategory.hom
             (SimplexCategory.δ (0 : Fin (n + 2)))) x =
-              (0 : ToType ⦋n + 1⦌)), p.down.val j
+              (0 : ToType ⦋n + 1⦌)), q j
     rw [hf]
-    simp [coneTopPoint, unitInterval.toNNReal]
+    simp [coneTopPoint]
   · rw [SimplexCategory.coe_toTopMap]
     change i + 1 < n + 2 at hi
     let j : Fin (n + 1) := ⟨i, by omega⟩
@@ -290,7 +313,7 @@ theorem coneParameter_zero {n : ℕ}
       rw [hδ x, ht]
       exact (Fin.succ_injective _).eq_iff
     rw [hf]
-    simp [coneTopPoint, unitInterval.toNNReal, j]
+    simp [coneTopPoint, j]
 
 theorem coneParameter_one {n : ℕ}
     (p : SimplexCategory.toTop.{u}.obj ⦋n⦌) :
@@ -298,7 +321,8 @@ theorem coneParameter_one {n : ℕ}
       simplexVertexPoint
         (n := ⦋n + 1⦌) (0 : Fin (n + 2)) := by
   apply ULift.ext
-  change coneTopPoint (1 : unitInterval) p.down =
+  let q : ⦋n⦌.toTopObj := p.down
+  change coneTopPoint (1 : unitInterval) q =
     SimplexCategory.toTopMap
       (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ (0 : Fin (n + 2)))
       zeroTopPoint
@@ -331,7 +355,7 @@ theorem coneParameter_one {n : ℕ}
               (0 : Fin (n + 2)))) x =
                 (0 : ToType ⦋n + 1⦌)), zeroTopPoint j
     rw [hf]
-    simp [coneTopPoint, unitInterval.toNNReal, zeroTopPoint]
+    simp [coneTopPoint, zeroTopPoint]
   · rw [SimplexCategory.coe_toTopMap]
     have hf :
         Finset.univ.filter
@@ -348,7 +372,7 @@ theorem coneParameter_one {n : ℕ}
       have h' := _root_.congrArg Fin.val h
       simp at h'
     rw [hf]
-    simp [coneTopPoint, unitInterval.toNNReal]
+    simp [coneTopPoint]
 
 /-- The face opposite the newly adjoined initial vertex. -/
 def prependFace (a : SimplexCategory) :
@@ -383,9 +407,10 @@ theorem coneParameter_naturality
         (coneParameter t p) =
       coneParameter t (SimplexCategory.toTop.{u}.map f p) := by
   apply ULift.ext
+  let q : a.toTopObj := p.down
   change
-    SimplexCategory.toTopMap (prependMap f) (coneTopPoint t p.down) =
-      coneTopPoint t (SimplexCategory.toTopMap f p.down)
+    SimplexCategory.toTopMap (prependMap f) (coneTopPoint t q) =
+      coneTopPoint t (SimplexCategory.toTopMap f q)
   apply SimplexCategory.toTopObj.ext
   funext i
   rcases i with ⟨_ | i, hi⟩
@@ -397,7 +422,7 @@ theorem coneParameter_naturality
           unitInterval.toNNReal t else 0) +
           (∑ x : Fin (a.len + 1),
             if (ConcreteCategory.hom f x).succ = 0 then
-              unitInterval.toNNReal (unitInterval.symm t) * p.down.val x
+              unitInterval.toNNReal (unitInterval.symm t) * q x
             else 0) =
         unitInterval.toNNReal t
     simp
@@ -413,7 +438,7 @@ theorem coneParameter_naturality
     simp only [coe_prependMap, Fin.cases_zero, Fin.cases_succ,
       Ne.symm (Fin.succ_ne_zero k), ↓reduceIte, zero_add,
       Fin.succ_inj]
-    simp only [coneTopPoint, Fin.cases_succ]
+    simp only [coneTopPoint_apply_succ]
     rw [SimplexCategory.coe_toTopMap]
     rw [Finset.sum_filter, Finset.mul_sum]
     apply Finset.sum_congr rfl
@@ -428,11 +453,10 @@ theorem costructured_simplex_naturality
     (f : A ⟶ B) :
     SSet.yonedaEquiv A.hom =
       X.map f.left.op (SSet.yonedaEquiv B.hom) := by
-  rw [← CostructuredArrow.w f]
-  rw [SSet.yonedaEquiv_comp, SSet.stdSimplex.yonedaEquiv_map]
-  have hn := congr_fun (B.hom.naturality f.left.op)
-    (SSet.stdSimplex.objEquiv.symm (𝟙 B.left))
-  simpa [SSet.stdSimplex.map_apply] using hn
+  obtain ⟨y, hy⟩ := SSet.yonedaEquiv.symm.surjective B.hom
+  rw [← CostructuredArrow.w f, SSet.yonedaEquiv_comp, SSet.yonedaEquiv_map,
+    ← hy, Equiv.apply_symm_apply]
+  rfl
 
 /-- The contraction path associated to a point in a single simplex. -/
 noncomputable def contractionPath
@@ -558,10 +582,10 @@ theorem contractionCurried_realizeSimplex
     (realizationCoconeIsColimit
       (CategoryTheory.nerve D)).fac (contractionCocone h) j
   have hp := _root_.congrArg (fun k => k p) hf
-  simpa [contractionCurried, contractionCocone,
-    realizationCocone, realizationExtension,
-    Functor.LeftExtension.coconeAt, realizeSimplex,
-    realizeSimplexHom] using hp
+  have hj : SSet.yonedaEquiv.symm (SSet.yonedaEquiv j.hom) = j.hom :=
+    Equiv.symm_apply_apply _ _
+  rw [realizeSimplex, realizeSimplexHom, hj]
+  exact hp
 
 theorem prependSimplex_face_zero
     {d₀ : D} (h : IsInitial d₀)
@@ -625,7 +649,7 @@ theorem contractionPath_one
         (coneParameter (1 : unitInterval) p) =
       nerveVertex d₀
   rw [coneParameter_one_general]
-  simpa [prependSimplex] using
+  exact
     (realize_nerve_simplex_zero_vertex
       (C := D) (n := ⦋a.len + 1⦌)
       (prependSimplex h s))
@@ -638,7 +662,6 @@ theorem contractionCurried_zero
     realizationAtlas_surjective (CategoryTheory.nerve D) x
   rw [realizationAtlas_apply] at hp
   rw [← hp, contractionCurried_realizeSimplex, contractionPath_zero]
-  rfl
 
 theorem contractionCurried_one
     {d₀ : D} (h : IsInitial d₀)

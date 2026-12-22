@@ -590,9 +590,9 @@ structure GeomTheory where
   axioms_ : Type u
 
 /-- A classifying topos for a geometric theory. -/
-structure ClassTopos (C : Cat.{u,v}) (T : Terminal C)
+structure ClassTopos.{u_1} (C : Cat.{u,v}) (T : Terminal C)
     (Ω : SubobjectClassifier C T) where
-  theory : GeomTheory
+  theory : GeomTheory.{u_1}
   generic_model_obj : GeomTheory.Sort_ theory → C.Obj
   generic_model_rel : GeomTheory.RelSymbol theory → C.Hom T.one Ω.Ω
 

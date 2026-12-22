@@ -161,9 +161,9 @@ end Chain'
 /-! ## Abstract Nerve Data -/
 
 /-- Abstract nerve data: the nerve exists with the right properties. -/
-structure AbstractNerveData (C : SmallCatData) where
+structure AbstractNerveData.{u_1, u_2} (C : SmallCatData.{u_1}) where
   /-- The underlying simplicial set. -/
-  sset : SSetData
+  sset : SSetData.{u_2}
   /-- 0-simplices are objects. -/
   obj_equiv : SimpleEquiv (sset.obj 0) C.Obj
   /-- 1-simplices correspond to morphisms (abstract). -/
@@ -178,22 +178,22 @@ theorem nerve_degen_id (C : SmallCatData) (N : AbstractNerveData C)
 /-! ## Adjunction Data -/
 
 /-- Abstract geometric realization data. -/
-structure RealizationData where
+structure RealizationData.{u_1} where
   /-- Input: a simplicial set. -/
-  sset : SSetData
+  sset : SSetData.{u_1}
   /-- Output: a type (the realization). -/
   realization : Type u
   /-- Each n-simplex maps to the realization. -/
   embed : ∀ n, sset.obj n → realization
 
 /-- The nerve-realization adjunction data (abstract). -/
-structure NerveAdjunctionData where
+structure NerveAdjunctionData.{u_1, u_2, u_3} where
   /-- Nerve functor: category to simplicial set. -/
-  nerve : SmallCatData → SSetData
+  nerve : SmallCatData.{u_1} → SSetData.{u_2}
   /-- Realization functor: simplicial set to type. -/
   realize : SSetData → Type u
   /-- Unit: for any simplicial set S, a map S_n → N(|S|)_n. -/
-  unitMap : ∀ (S : SSetData) (n : Nat), S.obj n → S.obj n
+  unitMap : ∀ (S : SSetData.{u_3}) (n : Nat), S.obj n → S.obj n
   /-- Counit: for any category C, a map |N(C)| → C.Obj. -/
   counitMap : ∀ (C : SmallCatData), realize (nerve C) → C.Obj
   /-- Unit is natural (identity in the simplified setting). -/
@@ -228,7 +228,7 @@ noncomputable def trivialAdjunction : NerveAdjunctionData where
 /-! ## Groupoid Data -/
 
 /-- A groupoid is a category where every morphism is invertible. -/
-structure GroupoidData extends SmallCatData where
+structure GroupoidData.{u_1} extends SmallCatData.{u_1} where
   /-- Every morphism has an inverse. -/
   inv : ∀ {a b}, toSmallCatData.Hom a b → toSmallCatData.Hom b a
   /-- Left inverse law. -/
@@ -319,9 +319,9 @@ allows constructing horn fillers.
 -/
 
 /-- The nerve of a groupoid has the Kan property (statement). -/
-structure GroupoidNerveKan (G : GroupoidData) where
+structure GroupoidNerveKan.{u_1, u_2} (G : GroupoidData.{u_1}) where
   /-- The nerve simplicial set. -/
-  nerveSSet : SSetData
+  nerveSSet : SSetData.{u_2}
   /-- Kan filler property of the nerve. -/
   kanProp : KanFillerProperty nerveSSet
 

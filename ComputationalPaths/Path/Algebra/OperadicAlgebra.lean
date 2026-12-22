@@ -68,11 +68,11 @@ noncomputable def associahedraOperad : CleanOperad where
 
 /-- An A-infinity algebra from the operadic viewpoint: an algebra over
     the associahedra operad with Path-valued coherence. -/
-structure AInfinityOperadic where
+structure AInfinityOperadic.{u_1} where
   /-- The carrier type. -/
   carrier : Type u
   /-- Multiary multiplication indexed by trees. -/
-  mul : AssocTree → List carrier → carrier
+  mul : AssocTree.{u_1} → List carrier → carrier
   /-- Unit element. -/
   unit : carrier
   /-- The leaf tree acts as the identity. -/
@@ -91,16 +91,16 @@ structure ContractibleOperad (O : CleanOperad) where
   connected : {n : Nat} → ∀ (θ₁ θ₂ : O.ops n), Path θ₁ θ₂
 
 /-- An E-infinity operad: a symmetric operad that is contractible. -/
-structure EInfinityOperad extends CleanOperad where
+structure EInfinityOperad.{u_1} extends CleanOperad.{u_1} where
   /-- Contractibility witness. -/
   contractible : ContractibleOperad toCleanOperad
 
 /-- An E-infinity algebra: an algebra over an E-infinity operad. -/
-structure EInfinityAlgebra where
+structure EInfinityAlgebra.{u_1, u_2} where
   /-- The underlying E-infinity operad. -/
-  operad : EInfinityOperad
+  operad : EInfinityOperad.{u_1}
   /-- The algebra structure. -/
-  algebra : AlgOverOperad operad.toCleanOperad
+  algebra : AlgOverOperad.{u_2, _} operad.toCleanOperad
 
 /-- The trivial E-infinity operad (one operation per arity). -/
 noncomputable def trivialEInfOperad : EInfinityOperad where
@@ -155,11 +155,11 @@ structure QuasiIso (C D : ChainData) where
 /-- Formality data: a chain complex C is formal if there is a
     quasi-isomorphism from C to its cohomology (viewed as a chain complex
     with zero differentials). -/
-structure Formality (C : ChainData) where
+structure Formality.{u_1, u_2, u_3} (C : ChainData.{u_1}) where
   /-- The cohomology. -/
-  cohomology : CohomologyData C
+  cohomology : CohomologyData.{u_2, _} C
   /-- The cohomology as a chain complex with zero differentials. -/
-  cohomologyChain : ChainData
+  cohomologyChain : ChainData.{u_3}
   /-- d = 0 in the cohomology chain complex. -/
   d_zero : ∀ n (x : cohomologyChain.obj (n + 1)),
     cohomologyChain.d n x = cohomologyChain.zero n

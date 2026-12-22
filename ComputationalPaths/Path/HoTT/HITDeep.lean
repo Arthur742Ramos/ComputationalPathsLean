@@ -281,6 +281,7 @@ theorem coeq_path_one_step {X Y : Type u} {f g : X → Y} (x : X) :
 theorem susp_loop_steps_length {A : Type u} (a₁ a₂ : A) :
     (Susp.loop a₁ a₂).steps.length = 2 := by
   simp [Susp.loop, Susp.merid, Pushout.gluePath, Path.trans, Path.symm]
+  rfl
 
 end HITDeep
 end HoTT

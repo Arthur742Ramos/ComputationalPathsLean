@@ -119,7 +119,7 @@ structure Presheaf (S : SiteData) where
   restrict : {a b : S.Obj} → S.Hom a b → sections b → sections a
 
 /-- A sheaf: presheaf satisfying the sheaf condition. -/
-structure SheafData (S : SiteData) extends Presheaf S where
+structure SheafData.{u_1, u_2, u_3} (S : SiteData.{u_1, u_2}) extends Presheaf.{u_3, _, _} S where
   sheafCondition : PropCertificate True
 
 /-- A Grothendieck topos (abstract). -/
@@ -189,24 +189,24 @@ noncomputable def HasEnoughPoints (_E : GrothendieckTopos) : Prop :=
 -- ============================================================
 
 /-- A coherent site. -/
-structure CoherentSite extends SiteData where
+structure CoherentSite.{u_1, u_2} extends SiteData.{u_1, u_2} where
   hasFiniteLimits : PropCertificate True
   effectiveEpis   : PropCertificate True
 
 /-- An atomic topos. -/
-structure AtomicTopos extends GrothendieckTopos where
+structure AtomicTopos.{u_1, u_2} extends GrothendieckTopos.{u_1, u_2} where
   isAtomic : PropCertificate True
 
 /-- A molecular topos. -/
-structure MolecularTopos extends GrothendieckTopos where
+structure MolecularTopos.{u_1, u_2} extends GrothendieckTopos.{u_1, u_2} where
   isMolecular : PropCertificate True
 
 /-- A connected topos. -/
-structure ConnectedTopos extends GrothendieckTopos where
+structure ConnectedTopos.{u_1, u_2} extends GrothendieckTopos.{u_1, u_2} where
   isConnected : PropCertificate True
 
 /-- A locally connected topos. -/
-structure LocallyConnectedTopos extends GrothendieckTopos where
+structure LocallyConnectedTopos.{u_1, u_2} extends GrothendieckTopos.{u_1, u_2} where
   hasPi0 : PropCertificate True
 
 /-- Hyperconnected geometric morphism. -/
@@ -226,8 +226,8 @@ noncomputable def IsBounded (E F : GrothendieckTopos) (_ : GeometricMorphism E F
 -- ============================================================
 
 /-- Sheafification functor. -/
-structure SheafificationFunctor (S : SiteData) where
-  sheafify : Presheaf S → SheafData S
+structure SheafificationFunctor.{u_1, u_2, u_3, u_4} (S : SiteData.{u_1, u_2}) where
+  sheafify : Presheaf.{u_3, _, _} S → SheafData.{_, _, u_4} S
   isLeftAdjoint : PropCertificate True
   preservesFiniteLimits : PropCertificate True
 
@@ -237,8 +237,8 @@ structure DeligneCompletenessData (E : GrothendieckTopos) where
   coherentPresentation : PropCertificate True
   enoughPointsWitness : PropCertificate (HasEnoughPoints E)
 
-structure BarrCoveringData (E : GrothendieckTopos) where
-  coverTopos : GrothendieckTopos
+structure BarrCoveringData.{u_1, u_2, u_3, u_4} (E : GrothendieckTopos.{u_1, u_2}) where
+  coverTopos : GrothendieckTopos.{u_3, u_4}
   coverMorphism : GeometricMorphism coverTopos E
   isSurjective : PropCertificate True
 
@@ -266,8 +266,8 @@ structure LocalicPart (E F : GrothendieckTopos) where
   morphism : GeometricMorphism E F
   isLocalic' : PropCertificate (IsLocalic E F morphism)
 
-structure HyperconnectedLocalicFactorizationData (E F : GrothendieckTopos) where
-  middle : GrothendieckTopos
+structure HyperconnectedLocalicFactorizationData.{u_1, u_2, u_3, u_4, u_5, u_6} (E : GrothendieckTopos.{u_1, u_2}) (F : GrothendieckTopos.{u_3, u_4}) where
+  middle : GrothendieckTopos.{u_5, u_6}
   hyperPart : GeometricMorphism E middle
   localicPart : GeometricMorphism middle F
   witness : PropCertificate (IsHyperconnected E middle hyperPart ∧ IsLocalic middle F localicPart)
@@ -276,25 +276,25 @@ structure GeometricTheory where
   sort : Type u
   axioms : sort → Prop
 
-structure ClassifyingTopos (T : GeometricTheory) where
-  carrier : GrothendieckTopos
+structure ClassifyingTopos.{u_1, u_2, u_3} (T : GeometricTheory.{u_1}) where
+  carrier : GrothendieckTopos.{u_2, u_3}
   classifiesModels : PropCertificate True
 
-structure ToposPoint (E : GrothendieckTopos) where
-  point : PointOfTopos E
+structure ToposPoint.{u_1, u_2, u_3} (E : GrothendieckTopos.{u_1, u_2}) where
+  point : PointOfTopos.{u_3, _, _} E
   conservative : PropCertificate True
 
-structure PointCategory (E : GrothendieckTopos) where
+structure PointCategory.{u_1, u_2, u_3} (E : GrothendieckTopos.{u_1, u_2}) where
   Obj : Type u
   Hom : Obj → Obj → Type v
-  forgetful : Obj → PointOfTopos E
+  forgetful : Obj → PointOfTopos.{u_3, _, _} E
 
-structure EnoughPointsWitness (E : GrothendieckTopos) where
-  points : PointCategory E
+structure EnoughPointsWitness.{u_1, u_2, u_3, u_4, u_5} (E : GrothendieckTopos.{u_1, u_2}) where
+  points : PointCategory.{u_3, u_4, _, _, u_5} E
   jointlyConservative : PropCertificate (HasEnoughPoints E)
 
-structure AtomicConnectedTopos where
-  toTopos : GrothendieckTopos
+structure AtomicConnectedTopos.{u_1, u_2} where
+  toTopos : GrothendieckTopos.{u_1, u_2}
   atomic : AtomicToposData toTopos
   connected : PropCertificate True
 
@@ -337,8 +337,8 @@ noncomputable def barrCoveringData (E : GrothendieckTopos) : BarrCoveringData E 
   coverMorphism := idGeometricMorphism E
   isSurjective := trueCertificate
 
-structure BarrCoveringCertificate (E : GrothendieckTopos) where
-  data : BarrCoveringData E
+structure BarrCoveringCertificate.{u_1, u_2, u_3, u_4} (E : GrothendieckTopos.{u_1, u_2}) where
+  data : BarrCoveringData.{_, _, u_3, u_4} E
   coverToposCoherence : SelfPathCertificate data.coverTopos
   coverMorphismCoherence : SelfPathCertificate data.coverMorphism
   surjectivityCoherence : SelfPathCertificate data.isSurjective
@@ -350,8 +350,8 @@ noncomputable def barrCoveringCertificate (E : GrothendieckTopos) :
   coverMorphismCoherence := selfPathCertificate (barrCoveringData E).coverMorphism
   surjectivityCoherence := selfPathCertificate (barrCoveringData E).isSurjective
 
-structure SheafCategoryPresentation (E : GrothendieckTopos) where
-  site : SiteData
+structure SheafCategoryPresentation.{u_1, u_2, u_3, u_4} (E : GrothendieckTopos.{u_1, u_2}) where
+  site : SiteData.{u_3, u_4}
   representedTopos : GrothendieckTopos
   representationPath : Path representedTopos E
   representationRewrite : Path.RwEq representationPath representationPath
@@ -374,9 +374,9 @@ noncomputable def hyperconnectedLocalicFactorizationData
   localicPart := f
   witness := propCertificateOf (And.intro True.intro True.intro)
 
-structure HyperconnectedLocalicFactorizationCertificate
-    (E F : GrothendieckTopos) (f : GeometricMorphism E F) where
-  data : HyperconnectedLocalicFactorizationData E F
+structure HyperconnectedLocalicFactorizationCertificate.{u_1, u_2, u_3, u_4, u_5, u_6}
+    (E : GrothendieckTopos.{u_1, u_2}) (F : GrothendieckTopos.{u_3, u_4}) (f : GeometricMorphism E F) where
+  data : HyperconnectedLocalicFactorizationData.{_, _, _, _, u_5, u_6} E F
   middleCoherence : SelfPathCertificate data.middle
   hyperPartCoherence : SelfPathCertificate data.hyperPart
   localicPartCoherence : SelfPathCertificate data.localicPart
@@ -415,8 +415,8 @@ noncomputable def internalHomCertificate (T : GrothendieckTopos) :
   cartesianClosedAxiom := T.isCartesianClosed
   cartesianClosedCoherence := selfPathCertificate T.isCartesianClosed
 
-structure ClassifyingToposCertificate (T : GeometricTheory) where
-  data : ClassifyingTopos T
+structure ClassifyingToposCertificate.{u_1, u_2, u_3} (T : GeometricTheory.{u_1}) where
+  data : ClassifyingTopos.{_, u_2, u_3} T
   carrierCoherence : SelfPathCertificate data.carrier
   modelCoherence : SelfPathCertificate data.classifiesModels
 
@@ -435,8 +435,8 @@ noncomputable def pointCategoryData (E : GrothendieckTopos) : PointCategory E wh
   Hom := fun _ _ => Unit
   forgetful := fun _ => terminalPointOfTopos E
 
-structure PointCategoryCertificate (E : GrothendieckTopos) where
-  data : PointCategory E
+structure PointCategoryCertificate.{u_1, u_2, u_3, u_4, u_5} (E : GrothendieckTopos.{u_1, u_2}) where
+  data : PointCategory.{u_3, u_4, _, _, u_5} E
   objectCoherence : TypePathCertificate data.Obj
   forgetfulCoherence : SelfPathCertificate data.forgetful
 

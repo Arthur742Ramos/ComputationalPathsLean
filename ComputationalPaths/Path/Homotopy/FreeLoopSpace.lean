@@ -106,7 +106,7 @@ noncomputable def freeLoopConjClass {X : Type u} (l : FreeLoopSpace X) :
     (l : LoopSpace X x) (g : PiOne X x) :
     freeLoopConjClass (X := X) (Sigma.mk x l) =
       piOneConjClassMap X x (Homotopy.LoopGroupAlgebra.conj g (PiOne.ofLoop l)) := by
-  simpa [freeLoopConjClass, piOneConjClassMap, piOneConjAction] using
+  exact
     (orbitMap_act (A := piOneConjAction X x) g (PiOne.ofLoop l))
 
 /-! ## Deeper properties of the free loop space -/

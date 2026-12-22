@@ -178,9 +178,9 @@ noncomputable def MutatedSeed.identity (n : Nat) (S : Seed n) (k : Fin n) : Muta
 /-! ## Exchange Relations -/
 
 /-- Exchange relation data: x_k · x_k' = M⁺ + M⁻. -/
-structure ExchangeRelation (n : Nat) where
+structure ExchangeRelation.{u_1} (n : Nat) where
   /-- The seed. -/
-  seed : Seed n
+  seed : Seed.{u_1} n
   /-- The direction of mutation. -/
   k : Fin n
   /-- The value type for cluster variables. -/
@@ -222,21 +222,21 @@ structure LaurentPolynomial (n : Nat) where
   eval : (Fin n → R) → R
 
 /-- Cluster variable: an element of the cluster algebra. -/
-structure ClusterVariable (n : Nat) where
+structure ClusterVariable.{u_1, u_2} (n : Nat) where
   /-- The Laurent polynomial representation. -/
-  laurent : LaurentPolynomial n
+  laurent : LaurentPolynomial.{u_1} n
   /-- The seed it belongs to. -/
-  origin_seed : Seed n
+  origin_seed : Seed.{u_2} n
   /-- The direction (which variable). -/
   index : Fin n
 
 /-- Laurent phenomenon: every cluster variable is a Laurent polynomial
     in the initial cluster variables. -/
-structure LaurentPhenomenon (n : Nat) where
+structure LaurentPhenomenon.{u_1, u_2} (n : Nat) where
   /-- Initial seed. -/
-  initial : Seed n
+  initial : Seed.{u_1} n
   /-- The Laurent polynomial ring. -/
-  lp : LaurentPolynomial n
+  lp : LaurentPolynomial.{u_2} n
   /-- Laurent addition is commutative: a genuine algebraic law of the coefficient
       ring, replacing the previous `∃ _f, True` placeholder. -/
   add_comm : ∀ x y, lp.add x y = lp.add y x

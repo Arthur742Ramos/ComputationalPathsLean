@@ -219,6 +219,7 @@ noncomputable def kleisli_comp_path {A : Type u} (M : PathMonad A)
   kleisli_comp M f g
 
 -- Theorem 18: Kleisli right identity: f >=> id = f
+set_option backward.isDefEq.respectTransparency false in
 theorem kleisli_right_id {A : Type u} (M : PathMonad A)
     {x y : A} (f : KleisliArr M x y) :
     kleisli_comp M f (kleisli_id M y) = f := by

@@ -36,6 +36,7 @@ noncomputable def fiberTransport_respects_rweq {P : A → Type u} {a b : A}
 
 /-! ## Lifted Endpoints -/
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The endpoint of a path in the total space is given by transport
 along its projection. -/
 theorem projPath_transport_eq {P : A → Type u} {a b : A}

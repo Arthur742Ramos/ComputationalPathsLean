@@ -53,7 +53,7 @@ structure HSpace (X : PtdType.{u}) where
 /-- The multiplication sends the basepoint pair to the basepoint. -/
 theorem HSpace.mul_base (h : HSpace X) :
     h.mul.toFun (X.pt, X.pt) = X.pt := by
-  simpa using h.mul.map_pt
+  exact h.mul.map_pt
 
 /-- Path witness for the left unit law. -/
 noncomputable def HSpace.mul_left_path (h : HSpace X) (x : X.carrier) :

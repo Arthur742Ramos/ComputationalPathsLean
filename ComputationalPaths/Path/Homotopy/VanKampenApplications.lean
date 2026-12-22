@@ -67,7 +67,7 @@ noncomputable def kleinRelatorNormalizationRwEq :
       (Path.trans (Path.trans (Path.refl kleinBottleBase) kleinRelatorDecomposition)
         (Path.refl kleinBottleBase))
       kleinRelatorDecomposition := by
-  simpa [kleinRelatorDecomposition] using KleinBottleStep.kleinRelatorNorm_rweq
+  exact KleinBottleStep.kleinRelatorNorm_rweq
 
 /-- Explicit `RwEq` identification: `a · a⁻¹ ≈ refl`. -/
 noncomputable def kleinGeneratorCancelRwEq :

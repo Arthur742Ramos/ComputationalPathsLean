@@ -328,10 +328,12 @@ theorem lambdaSum_append (S : SelbergSieve) (xs ys : List Nat) :
 theorem removeMultiples_weight_path_symm (w : SieveWeight) (p : Nat) (s : SieveStep) :
     Path.symm (removeMultiples_weight_path w p s) = Path.refl (stepWeight w s) := by
   simp [removeMultiples_weight_path]
+  rfl
 
 theorem complement_weight_path_symm (w : SieveWeight) (s : SieveStep) :
     Path.symm (complement_weight_path w s) = Path.refl (-stepWeight w s) := by
   simp [complement_weight_path]
+  rfl
 
 /-! ## Summary -/
 

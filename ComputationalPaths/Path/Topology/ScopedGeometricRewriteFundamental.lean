@@ -65,7 +65,7 @@ theorem realizedFundamentalArrowMk_surjective :
 theorem realizedFundamentalArrowMk_isQuotient :
     Topology.IsQuotientMap (realizedFundamentalArrowMk (S := S) :
       ScopedRawPath (S := S) → RealizedFundamentalArrow S) :=
-  ⟨realizedFundamentalArrowMk_surjective, rfl⟩
+  ⟨⟨rfl⟩, realizedFundamentalArrowMk_surjective⟩
 
 theorem totalQuotientMk_surjective :
     Function.Surjective (totalQuotientMk S :
@@ -78,7 +78,7 @@ theorem totalQuotientMk_surjective :
 theorem totalQuotientMk_isQuotient :
     Topology.IsQuotientMap (totalQuotientMk S :
       ScopedRawPath (S := S) → TotalHomotopyClass S) :=
-  ⟨totalQuotientMk_surjective (S := S), rfl⟩
+  ⟨⟨rfl⟩, totalQuotientMk_surjective (S := S)⟩
 
 noncomputable def totalClassToRealizedFundamentalArrow :
     TotalHomotopyClass S → RealizedFundamentalArrow S :=
@@ -195,7 +195,7 @@ theorem fundamentalGroupoidArrowOfCode_totalSymm
         (fundamentalGroupoidHomOfCode (totalCode S p)) := by
   rw [fundamentalGroupoidArrowOfCode_totalCode,
     fundamentalGroupoidArrowOfCode_totalCode]
-  rw [TotalOpenGeometricCompPath.fundamentalArrow_totalSymm]
+  exact TotalOpenGeometricCompPath.fundamentalArrow_totalSymm S p
 
 theorem fundamentalGroupoidArrowOfCode_totalTrans
     (c : ScopedComposableRaw (S := S)) :

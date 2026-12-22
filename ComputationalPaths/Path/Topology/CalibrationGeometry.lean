@@ -138,9 +138,9 @@ structure CalibratedSubmanifold (M : RiemannianData) where
 
 /-- Harvey-Lawson's fundamental theorem: calibrated submanifolds are
     absolutely volume minimizing in their homology class. -/
-structure HarveyLawsonMinimizing (M : RiemannianData) where
+structure HarveyLawsonMinimizing.{u_1, u_2} (M : RiemannianData.{u_1}) where
   /-- The calibrated submanifold. -/
-  calibSub : CalibratedSubmanifold M
+  calibSub : CalibratedSubmanifold.{u_2, _} M
   /-- Volume of calibrated submanifold. -/
   calibVolume : Nat
   /-- Volume of any homologous submanifold. -/
@@ -159,7 +159,7 @@ inductive HolonomyType where
   | generic             -- SO(n)
 
 /-- A manifold with special holonomy. -/
-structure SpecialHolonomyManifold extends RiemannianData where
+structure SpecialHolonomyManifold.{u_1} extends RiemannianData.{u_1} where
   /-- Holonomy type. -/
   holonomy : HolonomyType
   /-- Ricci scalar curvature (numeric handle). -/
@@ -174,7 +174,7 @@ structure SpecialHolonomyManifold extends RiemannianData where
 /-! ## Calabi-Yau and Special Lagrangian -/
 
 /-- A Calabi-Yau manifold: Kähler with SU(n) holonomy. -/
-structure CalabiYauManifold extends SpecialHolonomyManifold where
+structure CalabiYauManifold.{u_1} extends SpecialHolonomyManifold.{u_1} where
   /-- Complex dimension. -/
   complexDim : Nat
   /-- Real dimension = 2n. -/
@@ -200,8 +200,8 @@ structure LagrangianSubmanifold (cy : CalabiYauManifold) where
   omega_zero : Path omegaValue 0
 
 /-- A special Lagrangian submanifold: calibrated by Re(Ω), with Im(Ω)|_L = 0. -/
-structure SpecialLagrangian (cy : CalabiYauManifold) extends
-    LagrangianSubmanifold cy where
+structure SpecialLagrangian.{u_1, u_2} (cy : CalabiYauManifold.{u_1}) extends
+    LagrangianSubmanifold.{u_2, _} cy where
   /-- Value of Re(Ω) restricted to L. -/
   reOmegaValue : Nat
   /-- Value of the volume form on L. -/
@@ -220,9 +220,9 @@ structure SpecialLagrangian (cy : CalabiYauManifold) extends
   minimal : calibVol ≤ otherVol
 
 /-- The phase of a Lagrangian: θ where Ω|_L = e^{iθ} vol_L. -/
-structure LagrangianPhase (cy : CalabiYauManifold) where
+structure LagrangianPhase.{u_1, u_2} (cy : CalabiYauManifold.{u_1}) where
   /-- The Lagrangian. -/
-  lagrangian : LagrangianSubmanifold cy
+  lagrangian : LagrangianSubmanifold.{u_2, _} cy
   /-- Phase value (modelled as integer for simplicity). -/
   phase : Int
   /-- Derivative of the phase along L (numeric handle). -/
@@ -232,9 +232,9 @@ structure LagrangianPhase (cy : CalabiYauManifold) where
 
 /-- Thomas-Yau conjecture: existence of special Lagrangians related to
     stability conditions. -/
-structure ThomasYauConjecture (cy : CalabiYauManifold) where
+structure ThomasYauConjecture.{u_1, u_2} (cy : CalabiYauManifold.{u_1}) where
   /-- Lagrangian. -/
-  lagrangian : LagrangianSubmanifold cy
+  lagrangian : LagrangianSubmanifold.{u_2, _} cy
   /-- Stability condition (Bridgeland-type). -/
   stable : Bool
   /-- Whether a special Lagrangian exists in the Hamiltonian isotopy class. -/
@@ -246,7 +246,7 @@ structure ThomasYauConjecture (cy : CalabiYauManifold) where
 /-! ## G₂ Geometry -/
 
 /-- A G₂ manifold: 7-dimensional with G₂ holonomy. -/
-structure G2Manifold extends SpecialHolonomyManifold where
+structure G2Manifold.{u_1} extends SpecialHolonomyManifold.{u_1} where
   /-- Dimension is 7. -/
   dim_eq_7 : Path dim 7
   /-- The G₂ 3-form φ. -/
@@ -301,9 +301,9 @@ structure CoassociativeSubmanifold (g : G2Manifold) where
   phi_zero : Path phiRestrict 0
 
 /-- Compact G₂ manifolds: Joyce's construction via resolution of orbifolds. -/
-structure JoyceG2Construction where
+structure JoyceG2Construction.{u_1} where
   /-- The resulting G₂ manifold. -/
-  g2Manifold : G2Manifold
+  g2Manifold : G2Manifold.{u_1}
   /-- Betti numbers. -/
   b2 : Nat
   b3 : Nat
@@ -314,7 +314,7 @@ structure JoyceG2Construction where
 /-! ## Spin(7) Geometry -/
 
 /-- A Spin(7) manifold: 8-dimensional with Spin(7) holonomy. -/
-structure Spin7Manifold extends SpecialHolonomyManifold where
+structure Spin7Manifold.{u_1} extends SpecialHolonomyManifold.{u_1} where
   /-- Dimension is 8. -/
   dim_eq_8 : Path dim 8
   /-- The Cayley 4-form Φ. -/
@@ -348,9 +348,9 @@ structure CayleySubmanifold (s : Spin7Manifold) where
   volume_minimizing : calibVolume ≤ otherVolume
 
 /-- Compact Spin(7) manifolds: Joyce's construction. -/
-structure JoyceSpin7Construction where
+structure JoyceSpin7Construction.{u_1} where
   /-- The resulting Spin(7) manifold. -/
-  spin7Manifold : Spin7Manifold
+  spin7Manifold : Spin7Manifold.{u_1}
   /-- Betti numbers. -/
   b2 : Nat
   b4plus : Nat
@@ -363,11 +363,11 @@ structure JoyceSpin7Construction where
 
 /-- McLean's deformation theory: deformations of calibrated submanifolds
     are controlled by an elliptic operator. -/
-structure McLeanDeformation where
+structure McLeanDeformation.{u_1, u_2} where
   /-- Ambient manifold. -/
-  ambient : RiemannianData
+  ambient : RiemannianData.{u_1}
   /-- Calibrated submanifold. -/
-  calibSub : CalibratedSubmanifold ambient
+  calibSub : CalibratedSubmanifold.{u_2, _} ambient
   /-- Deformation operator (linearization). -/
   deformationOperatorIndex : Int
   /-- Cokernel dimension of the linearization (numeric handle). -/
@@ -377,9 +377,9 @@ structure McLeanDeformation where
 
 /-- McLean's theorem for associative 3-folds: deformations controlled by
     a Dirac operator; expected dimension = 0 generically. -/
-structure McLeanAssociative (g : G2Manifold) where
+structure McLeanAssociative.{u_1, u_2} (g : G2Manifold.{u_1}) where
   /-- The associative submanifold. -/
-  assoc : AssociativeSubmanifold g
+  assoc : AssociativeSubmanifold.{u_2, _} g
   /-- Index of the Dirac operator. -/
   deformIndex : Int
   /-- Expected moduli dimension. -/
@@ -393,9 +393,9 @@ structure McLeanAssociative (g : G2Manifold) where
 
 /-- McLean's theorem for coassociative 4-folds: unobstructed deformations
     parametrized by H²₊(L). -/
-structure McLeanCoassociative (g : G2Manifold) where
+structure McLeanCoassociative.{u_1, u_2} (g : G2Manifold.{u_1}) where
   /-- The coassociative submanifold. -/
-  coassoc : CoassociativeSubmanifold g
+  coassoc : CoassociativeSubmanifold.{u_2, _} g
   /-- Cokernel dimension of the deformation operator (numeric handle). -/
   cokerDim : Nat
   /-- Deformations are unobstructed: `coker = 0`. -/
@@ -409,9 +409,9 @@ structure McLeanCoassociative (g : G2Manifold) where
 
 /-- McLean's theorem for special Lagrangians: unobstructed, moduli is
     smooth of dimension b¹(L). -/
-structure McLeanSpecialLagrangian (cy : CalabiYauManifold) where
+structure McLeanSpecialLagrangian.{u_1, u_2} (cy : CalabiYauManifold.{u_1}) where
   /-- The special Lagrangian. -/
-  sLag : SpecialLagrangian cy
+  sLag : SpecialLagrangian.{_, u_2} cy
   /-- Cokernel dimension of the deformation operator (numeric handle). -/
   cokerDim : Nat
   /-- Deformations unobstructed: `coker = 0`. -/
@@ -425,9 +425,9 @@ structure McLeanSpecialLagrangian (cy : CalabiYauManifold) where
 
 /-- McLean's theorem for Cayley submanifolds: expected dimension from
     index of a twisted Dirac operator. -/
-structure McLeanCayley (s : Spin7Manifold) where
+structure McLeanCayley.{u_1, u_2} (s : Spin7Manifold.{u_1}) where
   /-- The Cayley submanifold. -/
-  cayley : CayleySubmanifold s
+  cayley : CayleySubmanifold.{u_2, _} s
   /-- Twisted Dirac operator index. -/
   twistedDiracIndex : Int
   /-- Expected moduli dimension. -/

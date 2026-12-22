@@ -210,9 +210,9 @@ theorem toDerivation₂_is_strict {p q : Path a b} (c : FlatChain p q) :
   | cons ss rest ih =>
       cases ss with
       | fwd s =>
-          simpa [toDerivation₂] using (StrictNormalForm.cons_step s ih)
+          exact (StrictNormalForm.cons_step s ih)
       | bwd s =>
-          simpa [toDerivation₂] using (StrictNormalForm.cons_inv s ih)
+          exact (StrictNormalForm.cons_inv s ih)
 
 /-- Length of a flat chain (number of signed steps). -/
 def length {p q : Path a b} : FlatChain p q → Nat

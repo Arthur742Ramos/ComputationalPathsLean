@@ -130,6 +130,7 @@ theorem I_compute (x : CL) : reduce (CL.I ⬝ x) = x := rfl
 /-- Symmetry of K path is refl. -/
 theorem K_symm (x y : CL) : Path.symm (K_path x y) = Path.refl x := by
   simp [K_path]
+  rfl
 
 /-- I roundtrip toEq. -/
 theorem I_roundtrip (x : CL) :
@@ -139,29 +140,38 @@ theorem I_roundtrip (x : CL) :
 theorem congrArg_app_left (t x : CL) :
     Path.congrArg (· ⬝ t) (I_path x) = Path.refl (x ⬝ t) := by
   simp [I_path]
+  rfl
 
 /-- CongrArg lifts I-path through right application. -/
 theorem congrArg_app_right (t x : CL) :
     Path.congrArg (t ⬝ ·) (I_path x) = Path.refl (t ⬝ x) := by
   simp [I_path]
+  rfl
 
 /-- Transport along I-path is identity. -/
 theorem transport_I (D : CL → Type u) (x : CL) (v : D (reduce (CL.I ⬝ x))) :
-    Path.transport (I_path x) v = v := by simp [Path.transport]
+    Path.transport (I_path x) v = v := by
+  simp [Path.transport]
+  rfl
 
 /-- Transport along K-path is identity. -/
 theorem transport_K (D : CL → Type u) (x y : CL) (v : D (reduce ((CL.K ⬝ x) ⬝ y))) :
-    Path.transport (K_path x y) v = v := by simp [Path.transport]
+    Path.transport (K_path x y) v = v := by
+  simp [Path.transport]
+  rfl
 
 /-- Transport along S-path is identity. -/
 theorem transport_S (D : CL → Type u) (f g x : CL)
     (v : D (reduce (((CL.S ⬝ f) ⬝ g) ⬝ x))) :
-    Path.transport (S_path f g x) v = v := by simp [Path.transport]
+    Path.transport (S_path f g x) v = v := by
+  simp [Path.transport]
+  rfl
 
 /-- CongrArg on churchTrue path. -/
 theorem congrArg_churchTrue (f : CL → CL) (x y : CL) :
     Path.congrArg f (churchTrue_path x y) = Path.refl (f x) := by
   simp [churchTrue_path]
+  rfl
 
 /-- churchTrue roundtrip. -/
 theorem churchTrue_roundtrip (x y : CL) :
@@ -172,32 +182,38 @@ theorem churchTrue_roundtrip (x y : CL) :
 theorem congrArg_omega (f : CL → CL) (x : CL) :
     Path.congrArg f (omega_path x) = Path.refl (f ((CL.I ⬝ x) ⬝ (CL.I ⬝ x))) := by
   simp [omega_path]
+  rfl
 
 /-- Church succ congrArg. -/
 theorem congrArg_church_succ (f : CL → CL) (n : Nat) :
     Path.congrArg f (church_succ_path n) = Path.refl (f (CL.S ⬝ churchNum n)) := by
   simp [church_succ_path]
+  rfl
 
 /-- SKK step1 symm is refl. -/
 theorem SKK_step1_symm (x : CL) :
     Path.symm (SKK_step1 x) = Path.refl _ := by
   simp [SKK_step1]
+  rfl
 
 /-- SKK step2 symm is refl. -/
 theorem SKK_step2_symm (x : CL) :
     Path.symm (SKK_step2 x) = Path.refl _ := by
   simp [SKK_step2]
+  rfl
 
 /-- Composing K paths for different arguments. -/
 theorem K_path_compose (x y z : CL) :
     Path.congrArg (fun t => reduce ((CL.K ⬝ t) ⬝ z)) (K_path x y) =
     Path.refl x := by
   simp [K_path]
+  rfl
 
 /-- Transport along churchFalse step1. -/
 theorem transport_churchFalse_step1 (D : CL → Type u) (x : CL)
     (v : D (reduce (churchFalse ⬝ x))) :
     Path.transport (churchFalse_step1 x) v = v := by
   simp [Path.transport]
+  rfl
 
 end ComputationalPaths.Path.Algebra.CombinatorPaths

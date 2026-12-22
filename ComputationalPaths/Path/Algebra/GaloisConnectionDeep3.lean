@@ -700,6 +700,7 @@ noncomputable def cl_compose_path (gc₁ : GC A B pA pB) (gc₂ : GC B C pB pC) 
   (composeClosureCertificate gc₁ gc₂ a).closure_chain
 
 -- Theorem 82: Composed lower congrArg
+set_option backward.isDefEq.respectTransparency false in
 theorem congrArg_compose (gc₁ : GC A B pA pB) (gc₂ : GC B C pB pC)
     {a₁ a₂ : A} (p : Path a₁ a₂) :
     Path.congrArg (gc_compose gc₁ gc₂).lower p =

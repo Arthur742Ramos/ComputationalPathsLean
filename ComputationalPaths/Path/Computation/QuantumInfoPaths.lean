@@ -251,7 +251,9 @@ theorem congrArg_trace_trans {ρ σ τ : DensityMatrix}
 -- 48. CongrArg preserves symm
 theorem congrArg_trace_symm {ρ σ : DensityMatrix} (p : Path ρ σ) :
     Path.congrArg DensityMatrix.trace (Path.symm p) =
-    Path.symm (Path.congrArg DensityMatrix.trace p) := by simp
+    Path.symm (Path.congrArg DensityMatrix.trace p) := by
+  simp
+  rfl
 
 /-! ## Transport -/
 
@@ -273,6 +275,8 @@ theorem density_path_coherence {ρ σ : DensityMatrix} (p q : Path ρ σ) :
 theorem congrArg_comp_trace_apply (op : QOp) {ρ σ : DensityMatrix}
     (p : Path ρ σ) :
     Path.congrArg (fun x => (op.apply x).trace) p =
-    Path.congrArg DensityMatrix.trace (Path.congrArg op.apply p) := by simp
+    Path.congrArg DensityMatrix.trace (Path.congrArg op.apply p) := by
+  simp
+  rfl
 
 end ComputationalPaths.Path.Computation.QuantumInfoPaths

@@ -98,13 +98,13 @@ structure TateModule (A : Type u) where
   transition_zero : ∀ n, Path (transition n (zero (n + 1))) (zero n)
 
 /-- An l-adic representation on a Tate module. -/
-structure LAdicRepresentation (G : Type u) (A : Type v) where
+structure LAdicRepresentation.{u_1} (G : Type u) (A : Type v) where
   /-- Prime `l`. -/
   prime : Nat
   /-- Group structure on `G`. -/
   group : StrictGroup G
   /-- Underlying Tate module. -/
-  tate : TateModule A
+  tate : TateModule.{_, u_1} A
   /-- Action on each level. -/
   action : ∀ n, G → tate.level n → tate.level n
   /-- Identity acts trivially. -/

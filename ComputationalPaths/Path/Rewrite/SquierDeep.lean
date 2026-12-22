@@ -45,12 +45,12 @@ theorem generatedTwoCell_of_rweq {A : Type u} {a b : A} {p q : Path a b}
 
 /-! ## Squier finite derivation type package -/
 
-structure SquierFiniteDerivationType where
+structure SquierFiniteDerivationType.{u_1} where
   stepGenerators : List StepRule
   criticalGenerators : List CriticalPairCase
   step_complete : ∀ r : StepRule, r ∈ stepGenerators
   critical_complete : ∀ c : CriticalPairCase, c ∈ criticalGenerators
-  critical_resolves : ∀ c, c ∈ criticalGenerators → c.Statement
+  critical_resolves : ∀ c, c ∈ criticalGenerators → c.Statement.{u_1}
 
 /-- Canonical FDT witness from the 78-step catalogue and critical-pair resolutions. -/
 noncomputable def squierFDT : SquierFiniteDerivationType where

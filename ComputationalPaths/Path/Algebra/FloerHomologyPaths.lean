@@ -148,8 +148,8 @@ structure HamiltonianData (M : Type u) (symp : SymplecticData M) where
   orbit : fixed_points → Nat → M
   orbit_periodic : ∀ p, Path (phi (orbit p 0)) (orbit p 0)
 
-structure HamiltonianFloerData (M : Type u) (symp : SymplecticData M) where
-  ham : HamiltonianData M symp
+structure HamiltonianFloerData.{u_1} (M : Type u) (symp : SymplecticData M) where
+  ham : HamiltonianData.{_, u_1} M symp
   cz_index : ham.fixed_points → Int
   chain : Int → Type v
   differential : ∀ {n}, chain n → chain (n - 1)
@@ -231,8 +231,8 @@ noncomputable def phc_energy_nonneg {M : Type u} {S : SymplecticData M}
     (C : PseudoHolomorphicData M S) : C.energy ≥ 0 :=
   C.energy_nonneg
 
-structure GromovCompactnessData (M : Type u) (symp : SymplecticData M) where
-  sequence : Nat → PseudoHolomorphicData M symp
+structure GromovCompactnessData.{u_1} (M : Type u) (symp : SymplecticData M) where
+  sequence : Nat → PseudoHolomorphicData.{_, u_1} M symp
   energy_bound : Int
   all_bounded : ∀ n, (sequence n).energy ≤ energy_bound
   limit_components : Nat
@@ -244,8 +244,8 @@ noncomputable def gromov_energy_bound {M : Type u} {S : SymplecticData M}
 
 /-! ## Spectral Invariants -/
 
-structure SpectralInvariantData (M : Type u) (symp : SymplecticData M) where
-  ham : HamiltonianData M symp
+structure SpectralInvariantData.{u_1} (M : Type u) (symp : SymplecticData M) where
+  ham : HamiltonianData.{_, u_1} M symp
   c : Nat → Int
   monotone : ∀ a b, a ≤ b → c a ≤ c b
   triangle : ∀ a b, c (a + b) ≤ c a + c b
@@ -306,8 +306,8 @@ noncomputable def ham_assoc {M : Type u} {S : SymplecticData M}
 
 /-! ## Arnold Conjecture -/
 
-structure ArnoldConjectureData (M : Type u) (symp : SymplecticData M) where
-  ham : HamiltonianData M symp
+structure ArnoldConjectureData.{u_1} (M : Type u) (symp : SymplecticData M) where
+  ham : HamiltonianData.{_, u_1} M symp
   fixed_count : Nat
   sum_betti : Nat
   arnold_bound : fixed_count ≥ sum_betti

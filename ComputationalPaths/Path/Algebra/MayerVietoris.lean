@@ -270,11 +270,11 @@ theorem mayerVietoris_long_exact_rwEq (M : CoverData) (W : MayerVietorisWitness 
 /-! ## Circle application: two-arc Mayer-Vietoris interface -/
 
 /-- Data of a two-arc cover of the computational circle. -/
-structure CircleArcCover where
+structure CircleArcCover.{u_1} where
   U : Type
   V : Type
   UV : Type
-  iU : U → Circle
+  iU : U → Circle.{u_1}
   iV : V → Circle
   iUVU : UV → U
   iUVV : UV → V

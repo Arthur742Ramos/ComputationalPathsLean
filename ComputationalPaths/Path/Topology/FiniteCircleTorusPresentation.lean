@@ -272,8 +272,7 @@ theorem torusFiniteCommutingSquare :
       rfl
     simpa [hw] using hBA
   have hcomm := hAB.symm.trans hBA'
-  simpa [torusA, torusB, torusStepSystem, GeometricTrace.realize,
-    TopologicalTorus.sequentialLoop] using hcomm
+  exact hcomm
 
 def torusCommutationRule
     {a b : TorusCarrier}

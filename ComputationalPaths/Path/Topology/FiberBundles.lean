@@ -156,49 +156,49 @@ noncomputable def vectorBundleMorphism_id (E : VectorBundle) : VectorBundleMorph
 /-! ## Operations on Vector Bundles -/
 
 /-- Direct sum of vector bundles: E₁ ⊕ E₂. -/
-structure DirectSumBundle (E₁ E₂ : VectorBundle) where
+structure DirectSumBundle.{u_1, u_2, u_3} (E₁ : VectorBundle.{u_1}) (E₂ : VectorBundle.{u_2}) where
   /-- Identification of the shared base of the two summands. -/
   baseMap : E₁.base → E₂.base
   /-- The direct sum bundle. -/
-  bundle : VectorBundle
+  bundle : VectorBundle.{u_3}
   /-- Rank adds. -/
   rank_add : Path bundle.rank (E₁.rank + E₂.rank)
 
 /-- Tensor product of vector bundles: E₁ ⊗ E₂. -/
-structure TensorBundle (E₁ E₂ : VectorBundle) where
+structure TensorBundle.{u_1, u_2, u_3} (E₁ : VectorBundle.{u_1}) (E₂ : VectorBundle.{u_2}) where
   /-- Identification of the shared base of the two factors. -/
   baseMap : E₁.base → E₂.base
   /-- The tensor product bundle. -/
-  bundle : VectorBundle
+  bundle : VectorBundle.{u_3}
   /-- Rank multiplies. -/
   rank_mul : Path bundle.rank (E₁.rank * E₂.rank)
 
 /-- Dual bundle E*. -/
-structure DualBundle (E : VectorBundle) where
+structure DualBundle.{u_1, u_2} (E : VectorBundle.{u_1}) where
   /-- The dual bundle. -/
-  bundle : VectorBundle
+  bundle : VectorBundle.{u_2}
   /-- Identification of the dual's base with the original base. -/
   baseMap : bundle.base → E.base
   /-- Same rank. -/
   same_rank : Path bundle.rank E.rank
 
 /-- Determinant line bundle det(E) = ⋀^rank E. -/
-structure DetBundle (E : VectorBundle) where
+structure DetBundle.{u_1, u_2} (E : VectorBundle.{u_1}) where
   /-- The determinant bundle (rank 1). -/
-  bundle : VectorBundle
+  bundle : VectorBundle.{u_2}
   /-- Identification of the determinant bundle's base with the original base. -/
   baseMap : bundle.base → E.base
   /-- Rank 1. -/
   rank_one : Path bundle.rank 1
 
 /-- Pullback of a vector bundle along f : M → N. -/
-structure PullbackBundle (E : VectorBundle) where
+structure PullbackBundle.{u_1, u_2} (E : VectorBundle.{u_1}) where
   /-- New base. -/
   newBase : Type u
   /-- The map. -/
   map : newBase → E.base
   /-- The pullback bundle. -/
-  bundle : VectorBundle
+  bundle : VectorBundle.{u_2}
   /-- Identification of the pullback bundle's base with the new base. -/
   baseMap : bundle.base → newBase
   /-- Rank is preserved. -/
@@ -240,13 +240,13 @@ structure PrincipalBundle where
       (Path.refl (proj (action e g)))
 
 /-- Associated vector bundle: P ×_G V for a representation ρ : G → GL(V). -/
-structure AssociatedBundle (P : PrincipalBundle) where
+structure AssociatedBundle.{u_1, u_2} (P : PrincipalBundle.{u_1}) where
   /-- Representation space. -/
   repSpace : Type u
   /-- Representation dimension. -/
   repDim : Nat
   /-- The associated vector bundle. -/
-  bundle : VectorBundle
+  bundle : VectorBundle.{u_2}
   /-- Identification of the associated bundle's base with the principal base. -/
   baseMap : bundle.base → P.base
   /-- Rank equals rep dimension. -/
@@ -393,9 +393,9 @@ structure CharacteristicClass (E : VectorBundle) where
 /-! ## Chern Classes -/
 
 /-- Chern classes of a complex vector bundle: c_k ∈ H^{2k}(B; ℤ). -/
-structure ChernClasses (E : VectorBundle) where
+structure ChernClasses.{u_1, u_2} (E : VectorBundle.{u_1}) where
   /-- The k-th Chern class lives in degree 2k. -/
-  chern : (k : Nat) → CharacteristicClass E
+  chern : (k : Nat) → CharacteristicClass.{u_2, _} E
   /-- c_k lives in degree 2k. -/
   degree_eq : ∀ k, Path (chern k).degree (2 * k)
   /-- c_0 lives in degree 0.  A genuine computational path over `Nat`,
@@ -426,9 +426,9 @@ structure TotalChernClass (E : VectorBundle)
   multiplicative : ∀ i, PathLawCertificate ((cc.chern i).degree + 0) (2 * i)
 
 /-- The first Chern class c₁ ∈ H²(B; ℤ) classifies complex line bundles. -/
-structure FirstChern (E : VectorBundle) (cc : ChernClasses E) where
+structure FirstChern.{u_1, u_2, u_3} (E : VectorBundle.{u_1}) (cc : ChernClasses.{_, u_2} E) where
   /-- c₁ value. -/
-  c1 : CharacteristicClass E
+  c1 : CharacteristicClass.{u_3, _} E
   /-- Lives in degree 2. -/
   degree_two : Path c1.degree 2
   /-- For line bundles c₁ is a complete invariant; recorded here by turning the
@@ -464,9 +464,9 @@ noncomputable def chernChar_rank (E : VectorBundle) (ch : ChernCharacter E) :
 /-! ## Pontryagin Classes -/
 
 /-- Pontryagin classes of a real vector bundle: p_k ∈ H^{4k}(B; ℤ). -/
-structure PontryaginClasses (E : VectorBundle) where
+structure PontryaginClasses.{u_1, u_2} (E : VectorBundle.{u_1}) where
   /-- The k-th Pontryagin class. -/
-  pontryagin : (k : Nat) → CharacteristicClass E
+  pontryagin : (k : Nat) → CharacteristicClass.{u_2, _} E
   /-- p_k lives in degree 4k. -/
   degree_eq : ∀ k, Path (pontryagin k).degree (4 * k)
   /-- p_0 lives in degree 0.  A genuine computational path over `Nat`, replacing
@@ -485,9 +485,9 @@ noncomputable def pontryagin_degree (E : VectorBundle) (pc : PontryaginClasses E
 /-! ## Euler Class -/
 
 /-- The Euler class e ∈ H^n(B; ℤ) for an oriented rank-n bundle. -/
-structure EulerClass (E : VectorBundle) where
+structure EulerClass.{u_1, u_2} (E : VectorBundle.{u_1}) where
   /-- The Euler class. -/
-  euler : CharacteristicClass E
+  euler : CharacteristicClass.{u_2, _} E
   /-- Lives in degree = rank. -/
   degree_eq : Path euler.degree E.rank
   /-- `e²` lives in degree `2n`: the doubled Euler degree reassembles as
@@ -502,9 +502,9 @@ structure EulerClass (E : VectorBundle) where
 /-! ## Stiefel-Whitney Classes -/
 
 /-- Stiefel-Whitney classes w_k ∈ H^k(B; ℤ/2). -/
-structure StiefelWhitneyClasses (E : VectorBundle) where
+structure StiefelWhitneyClasses.{u_1, u_2} (E : VectorBundle.{u_1}) where
   /-- The k-th Stiefel-Whitney class. -/
-  sw : (k : Nat) → CharacteristicClass E
+  sw : (k : Nat) → CharacteristicClass.{u_2, _} E
   /-- w_k lives in degree k. -/
   degree_eq : ∀ k, Path (sw k).degree k
   /-- w_0 lives in degree 0.  A genuine `Nat` path, replacing a `True` stub. -/
@@ -617,7 +617,7 @@ noncomputable def vectorBundle_id_roundtrip (E : VectorBundle) (e : E.total) :
       (Path.trans ((vectorBundleMorphism_id E).commutes e)
         (Path.symm ((vectorBundleMorphism_id E).commutes e)))
       (Path.refl (E.proj e)) := by
-  simpa [vectorBundleMorphism_id] using
+  exact
     (vectorBundle_id_certificate E e).commuteRoundtrip
 
 /-- Left-unit normalization of the Chern degree witness:

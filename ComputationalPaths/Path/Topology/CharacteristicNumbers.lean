@@ -130,7 +130,7 @@ structure ManifoldWithFundClass (n : Nat) where
   eval : cohomology n → Int
 
 /-- An orientation on a manifold with fundamental class. -/
-structure OrientedManifold (n : Nat) extends ManifoldWithFundClass n where
+structure OrientedManifold.{u_1} (n : Nat) extends ManifoldWithFundClass.{u_1} n where
   /-- Evaluation against the orientation-reversed fundamental class `-[M]`. -/
   revEval : cohomology n → Int
   /-- Orientation reversal is additively compatible with evaluation:
@@ -169,10 +169,10 @@ structure SWNumbers (n : Nat) (M : ManifoldWithFundClass n) where
 
 /-- Cobordism invariance of SW numbers: cobordant manifolds have
     the same Stiefel-Whitney numbers (Thom's theorem). -/
-structure SWCobordismInvariance (n : Nat) where
+structure SWCobordismInvariance.{u_1, u_2} (n : Nat) where
   /-- Two manifolds with SW numbers. -/
-  m1 : ManifoldWithFundClass n
-  m2 : ManifoldWithFundClass n
+  m1 : ManifoldWithFundClass.{u_1} n
+  m2 : ManifoldWithFundClass.{u_2} n
   sw1 : SWNumbers n m1
   sw2 : SWNumbers n m2
   /-- If cobordant, all SW numbers agree. -/
@@ -199,10 +199,10 @@ structure PontryaginNumbers (k : Nat) (M : OrientedManifold (4 * k)) where
   pontNumber : Partition k → Int
 
 /-- Cobordism invariance of Pontryagin numbers. -/
-structure PontCobordismInvariance (k : Nat) where
+structure PontCobordismInvariance.{u_1, u_2} (k : Nat) where
   /-- Two oriented manifolds. -/
-  m1 : OrientedManifold (4 * k)
-  m2 : OrientedManifold (4 * k)
+  m1 : OrientedManifold.{u_1} (4 * k)
+  m2 : OrientedManifold.{u_2} (4 * k)
   pn1 : PontryaginNumbers k m1
   pn2 : PontryaginNumbers k m2
   /-- All Pontryagin numbers agree. -/
@@ -211,7 +211,7 @@ structure PontCobordismInvariance (k : Nat) where
 /-! ## Chern Numbers -/
 
 /-- A complex manifold of complex dimension n. -/
-structure ComplexManifold (n : Nat) extends OrientedManifold (2 * n)
+structure ComplexManifold.{u_1} (n : Nat) extends OrientedManifold.{u_1} (2 * n)
 
 /-- Chern classes for a complex manifold. -/
 structure ChernClasses (n : Nat) (M : ComplexManifold n) where
@@ -309,7 +309,7 @@ structure Genus where
          (targetMul (genusValue m M) (genusValue n N))
 
 /-- The signature genus is a genus. -/
-structure SignatureGenus extends Genus where
+structure SignatureGenus.{u_1} extends Genus.{u_1} where
   /-- Numeric signature assigned to each `4k`-manifold cobordism class. -/
   sigValue : Nat → Int
   /-- Additivity of the signature under disjoint union commutes:
@@ -318,7 +318,7 @@ structure SignatureGenus extends Genus where
   is_signature : ∀ j k : Nat, Path (sigValue j + sigValue k) (sigValue k + sigValue j)
 
 /-- The Todd genus is a genus. -/
-structure ToddGenusGenus extends Genus where
+structure ToddGenusGenus.{u_1} extends Genus.{u_1} where
   /-- Numeric Todd genus assigned to each complex-dimension cobordism class. -/
   toddValue : Nat → Int
   /-- Multiplicativity of the Todd genus commutes:
@@ -326,7 +326,7 @@ structure ToddGenusGenus extends Genus where
   is_todd : ∀ j k : Nat, Path (toddValue j * toddValue k) (toddValue k * toddValue j)
 
 /-- The Â-genus (A-hat genus) for spin manifolds. -/
-structure AHatGenus extends Genus where
+structure AHatGenus.{u_1} extends Genus.{u_1} where
   /-- Integral value of the Â-genus at each spin cobordism degree. -/
   ahatValue : Nat → Int
   /-- Integrality with additivity: `Â(M) + Â(N) ⤳ Â(N) + Â(M)` as integers —

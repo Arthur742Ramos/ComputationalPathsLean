@@ -48,7 +48,7 @@ structure DblCat where
 -- ========================================================================
 
 /-- A strict double category where all coherences are Path equalities -/
-structure StrictDblCat extends DblCat where
+structure StrictDblCat.{u_1, u_2, u_3} extends DblCat.{u_1, u_2, u_3} where
   hAssoc : {a b c d : Obj} → (f : HMor a b) → (g : HMor b c) → (h : HMor c d) →
     Path (hComp (hComp f g) h) (hComp f (hComp g h))
   hLeftId : {a b : Obj} → (f : HMor a b) → Path (hComp (hId a) f) f
@@ -371,7 +371,7 @@ noncomputable def adj_triangle_right (D E : DblCat) (adj : DblAdj D E) (b : E.Ob
 -- ========================================================================
 
 /-- A fibrant double category: every horizontal morphism has a companion -/
-structure FibrantDblCat extends DblCat where
+structure FibrantDblCat.{u_1, u_2, u_3} extends DblCat.{u_1, u_2, u_3} where
   hasCompanion : {a b : Obj} → (f : HMor a b) → CompanionPair toDblCat f
 
 /-- Path witness for fibrant structure on identities -/

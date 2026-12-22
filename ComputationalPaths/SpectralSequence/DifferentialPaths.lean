@@ -95,8 +95,8 @@ noncomputable def trivialDifferentialPaths : DifferentialPaths trivialSpectralPa
   commuteStep := fun _ _ _ => Path.Step.trans_refl_left (Path.refl PUnit.unit)
 
 /-- Full spectral-sequence path package. -/
-structure SpectralSequencePaths where
-  pages : SpectralPagePaths
+structure SpectralSequencePaths.{u_1} where
+  pages : SpectralPagePaths.{u_1}
   differentials : DifferentialPaths pages
 
 /-- Canonical trivial spectral-sequence path package. -/

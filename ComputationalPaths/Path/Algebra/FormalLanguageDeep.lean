@@ -217,6 +217,7 @@ noncomputable def DFA.transPath (m : DFA) (q : Nat) : (w : Word) → Path Nat q 
     let q' := m.delta q a
     Path.cons (.mk s!"δ({q},{a})" q q') (DFA.transPath m q' w)
 
+set_option backward.isDefEq.respectTransparency false in
 theorem dfa_path_length_eq_word (m : DFA) (q : Nat) (w : Word) :
     (m.transPath q w).length = w.length := by
   induction w generalizing q with
@@ -268,6 +269,7 @@ noncomputable def NFA.transPath (m : NFA) (qs : List Nat) : (w : Word) →
     let qs' := m.stepStates qs a
     Path.cons (.mk s!"nfa_step({a})" qs qs') (NFA.transPath m qs' w)
 
+set_option backward.isDefEq.respectTransparency false in
 theorem nfa_path_length_eq_word (m : NFA) (qs : List Nat) (w : Word) :
     (m.transPath qs w).length = w.length := by
   induction w generalizing qs with

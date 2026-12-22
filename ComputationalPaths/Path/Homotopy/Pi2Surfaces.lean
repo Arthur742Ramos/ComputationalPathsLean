@@ -231,6 +231,7 @@ noncomputable def pi2Map {A B : Type} {a : A} (f : A → B) :
 theorem pi2Map_refl {A B : Type} {a : A} (f : A → B) :
     pi2Map f (pi2Id (A := A) (a := a)) = pi2Id := by
   unfold pi2Map pi2Id; simp [Path.congrArg]
+  rfl
 
 /-- Coherence for π₂ map on refl. -/
 noncomputable def pi2Map_refl_path {A B : Type} {a : A} (f : A → B) :
@@ -266,6 +267,7 @@ noncomputable def pi2Map_inv_path {A B : Type} {a : A} (f : A → B)
     Path (pi2Map f (pi2Inv α)) (pi2Inv (pi2Map f α)) :=
   Path.stepChain (pi2Map_inv f α)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Composition of π₂ maps: (g ∘ f)_* = g_* ∘ f_*. -/
 theorem pi2Map_comp_fun {A B C : Type} {a : A} (f : A → B) (g : B → C)
     (α : Pi2 A a) :
@@ -288,6 +290,7 @@ theorem pi2Map_id_fun {A : Type} {a : A}
   | mk steps proof =>
     cases proof
     simp [Path.congrArg]
+    rfl
 
 /-- Coherence for identity π₂ map. -/
 noncomputable def pi2Map_id_fun_path {A : Type} {a : A}
@@ -312,12 +315,14 @@ theorem pi2ProdFst_refl {A B : Type} {a : A} {b : B} :
     pi2ProdFst (Path.refl (Path.refl (a, b))) =
       Path.refl (Path.refl a) := by
   simp [pi2ProdFst, Path.congrArg]
+  rfl
 
 /-- Composing reflexive double loops through Snd yields refl. -/
 theorem pi2ProdSnd_refl {A B : Type} {a : A} {b : B} :
     pi2ProdSnd (Path.refl (Path.refl (a, b))) =
       Path.refl (Path.refl b) := by
   simp [pi2ProdSnd, Path.congrArg]
+  rfl
 
 /-- Coherence: fst projection preserves path structure. -/
 noncomputable def pi2ProdFst_coherence {A B : Type} {a : A} {b : B} :
@@ -740,9 +745,9 @@ noncomputable def pi2Surface_triviality_trace_certificate (g : Nat)
   canonicalStepNonempty := by
     simp [pi2Surface_triviality_certificate, Path.stepChain]
   canonicalToIdentity := by
-    simpa [pi2Surface_triviality_certificate] using pi2Surface_rweq g α
+    exact pi2Surface_rweq g α
   canonicalPathToNormalized := by
-    simpa [pi2Surface_triviality_certificate] using pi2Surface_path g α
+    exact pi2Surface_path g α
 
 /-- Torus certificate for π₂-triviality in the surface model. -/
 noncomputable def pi2Torus_trivial_certificate
@@ -815,9 +820,9 @@ noncomputable def pi2PUnit_triviality_trace_certificate
   canonicalStepNonempty := by
     simp [pi2PUnit_triviality_certificate, Path.stepChain]
   canonicalToIdentity := by
-    simpa [pi2PUnit_triviality_certificate] using pi2_punit_rweq (α := α)
+    exact pi2_punit_rweq (α := α)
   canonicalPathToNormalized := by
-    simpa [pi2PUnit_triviality_certificate] using pi2_punit_path α
+    exact pi2_punit_path α
 
 /-- RP² certificate for π₂-triviality in the PUnit model. -/
 noncomputable def pi2RP2_trivial_certificate

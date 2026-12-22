@@ -78,9 +78,9 @@ noncomputable def basepointMap (X Y : Pointed) : PointedMap X Y where
   map_pt := rfl
 
 /-- Representability data for a reduced cohomology theory. -/
-structure CohomologyRepresentability (H : ReducedCohomologyTheory) where
+structure CohomologyRepresentability.{u_1, u_2, u_3} (H : ReducedCohomologyTheory.{u_1, u_2}) where
   /-- Representing spaces for each degree. -/
-  space : Nat → Pointed
+  space : Nat → Pointed.{u_3}
   /-- Equivalence between maps into the representing space and cohomology. -/
   represent :
       ∀ (n : Nat) (X : Pointed),

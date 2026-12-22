@@ -108,9 +108,9 @@ noncomputable def mkDerivedDifferential (C : ExactCouple) : DerivedDifferential 
 /-! ## Spectral Sequence -/
 
 /-- A spectral sequence: a sequence of pages. -/
-structure SpectralSeq where
+structure SpectralSeq.{u_1} where
   /-- The pages indexed by r. -/
-  page : Nat → SpectralPage
+  page : Nat → SpectralPage.{u_1}
 
 /-- Degeneration: the spectral sequence stabilizes at page N. -/
 structure Degenerates (S : SpectralSeq) (N : Nat) : Prop where

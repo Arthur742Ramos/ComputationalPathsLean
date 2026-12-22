@@ -416,8 +416,8 @@ structure InstantonNumber (G : LieGroup) (P : PrincipalBundle G)
   ym_value       : ymValue = 8 * chernNumber.natAbs
 
 /-- The BPST instanton on S⁴ with G = SU(2), κ = 1. -/
-structure BPSTInstanton (G : LieGroup) where
-  bundle          : PrincipalBundle G
+structure BPSTInstanton.{u_1, u_2} (G : LieGroup.{u_1}) where
+  bundle          : PrincipalBundle.{u_2, _} G
   instanton       : Instanton G bundle
   charge_one      : InstantonNumber G bundle instanton
   conformalWeight : Int
@@ -425,8 +425,8 @@ structure BPSTInstanton (G : LieGroup) where
   conformal_inv   : Path (conformalWeight + 0) conformalWeight
 
 /-- 't Hooft multi-instanton: charge-k instanton with k centres. -/
-structure MultiInstanton (G : LieGroup) where
-  bundle    : PrincipalBundle G
+structure MultiInstanton.{u_1, u_2} (G : LieGroup.{u_1}) where
+  bundle    : PrincipalBundle.{u_2, _} G
   charge    : Nat
   centres   : List bundle.base  -- abstract
   instanton : Instanton G bundle
@@ -523,8 +523,8 @@ structure UhlenbeckCompactness (G : LieGroup) (P : PrincipalBundle G) where
   convergence         : Path (0 + totalEnergy) totalEnergy
 
 /-- The Uhlenbeck compactification M̄_κ. -/
-structure UhlenbeckCompactification (G : LieGroup) (P : PrincipalBundle G) where
-  moduli         : ASDModuli G P
+structure UhlenbeckCompactification.{u_1, u_2, u_3} (G : LieGroup.{u_1}) (P : PrincipalBundle.{u_2, _} G) where
+  moduli         : ASDModuli.{u_3, _, _} G P
   compactCarrier : Type u
   idealBoundary  : Nat → Type u   -- stratum with ℓ points removed
   numStrata      : Nat
@@ -557,9 +557,9 @@ structure MuMap (G : LieGroup) (P : PrincipalBundle G)
   slant   : muVal = c2 * sigma
 
 /-- Donaldson polynomial invariants q_d : Sym^d H₂(X) → ℤ. -/
-structure DonaldsonInvariants (G : LieGroup) (P : PrincipalBundle G) where
-  moduli             : ASDModuli G P
-  muMap              : MuMap G P moduli
+structure DonaldsonInvariants.{u_1, u_2, u_3, u_4} (G : LieGroup.{u_1}) (P : PrincipalBundle.{u_2, _} G) where
+  moduli             : ASDModuli.{u_3, _, _} G P
+  muMap              : MuMap.{u_4, _, _, _} G P moduli
   polynomial         : Nat → Int       -- q_d
   /-- Metric independence (for b⁺ > 1) recorded through a genuine `Int` law
       certificate between distinct expressions. -/
@@ -620,9 +620,9 @@ noncomputable def adhm_moduli_dim (_d : ADHMData) :
 /-! ## 13. Cobordism Maps -/
 
 /-- A cobordism W : X₁ → X₂ induces a map on Donaldson invariants. -/
-structure CobordismMap (G : LieGroup) where
-  bundleIn    : PrincipalBundle G
-  bundleOut   : PrincipalBundle G
+structure CobordismMap.{u_1, u_2, u_3} (G : LieGroup.{u_1}) where
+  bundleIn    : PrincipalBundle.{u_2, _} G
+  bundleOut   : PrincipalBundle.{u_3, _} G
   cobordism   : Type u
   polyIn      : Nat → Int
   polyOut     : Nat → Int

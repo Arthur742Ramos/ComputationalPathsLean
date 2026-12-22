@@ -328,9 +328,9 @@ structure VectorBundle (B : Type u) where
   zero_proj : ∀ (b : B), proj (zeroSection b) = b
 
 /-- The Thom space of a vector bundle. -/
-structure ThomSpace (B : Type u) (V : VectorBundle B) where
+structure ThomSpace.{u_1} (B : Type u) (V : VectorBundle B) where
   /-- The Thom space as a pointed type. -/
-  space : Pointed
+  space : Pointed.{u_1}
   /-- The zero section map B → Th(V). -/
   zeroMap : B → space.carrier
 

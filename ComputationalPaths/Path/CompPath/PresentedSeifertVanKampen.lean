@@ -221,9 +221,7 @@ theorem relator_encode
               (FreeProductWord.singleLeft (x + y)) :=
         Quot.sound (FullAmalgEquiv.freeGroup
           (FreeProductWord.FreeGroupStep.combineLeft x y .nil))
-      simpa [encodeRaw, rawLeft, FreeProductWord.singleLeft,
-        FullAmalgamatedFreeProduct.mul,
-        FullAmalgamatedFreeProduct.mulWordRight] using hq
+      exact hq
   | right_add x y =>
       have hq :
           (FullAmalgamatedFreeProduct.ofWord
@@ -234,9 +232,7 @@ theorem relator_encode
               (FreeProductWord.singleRight (x + y)) :=
         Quot.sound (FullAmalgEquiv.freeGroup
           (FreeProductWord.FreeGroupStep.combineRight x y .nil))
-      simpa [encodeRaw, rawRight, FreeProductWord.singleRight,
-        FullAmalgamatedFreeProduct.mul,
-        FullAmalgamatedFreeProduct.mulWordRight] using hq
+      exact hq
   | left_zero =>
       change
         FullAmalgamatedFreeProduct.ofWord
@@ -258,11 +254,13 @@ theorem relator_encode
         FullAmalgamatedFreeProduct.inv,
         FullAmalgamatedFreeProduct.ofWord,
         FreeProductWord.singleLeft, FreeProductWord.inverse]
+      rfl
   | right_neg y =>
       simp [encodeRaw, rawRight, targetInv,
         FullAmalgamatedFreeProduct.inv,
         FullAmalgamatedFreeProduct.ofWord,
         FreeProductWord.singleRight, FreeProductWord.inverse]
+      rfl
   | amalg h =>
       apply Quot.sound
       simpa using
@@ -297,14 +295,14 @@ theorem homotopy_encode
         (encodeRaw i₁ i₂ L₁ L₂ M₁ M₂ q)
         (encodeRaw i₁ i₂ L₁ L₂ M₁ M₂ r)
   | symm_trans p =>
-      simpa only [encodeRaw] using FullAmalgamatedFreeProduct.inv_mul_cancel
+      exact FullAmalgamatedFreeProduct.inv_mul_cancel
         M₁.map_neg M₂.map_neg
         L₁.neg_add_rev L₂.neg_add_rev
         L₁.neg_zero L₂.neg_zero
         L₁.neg_add L₂.neg_add
         (encodeRaw i₁ i₂ L₁ L₂ M₁ M₂ p)
   | trans_symm p =>
-      simpa only [encodeRaw] using FullAmalgamatedFreeProduct.mul_inv_cancel
+      exact FullAmalgamatedFreeProduct.mul_inv_cancel
         M₁.map_neg M₂.map_neg
         L₁.neg_add_rev L₂.neg_add_rev
         L₁.neg_zero L₂.neg_zero
@@ -393,6 +391,7 @@ noncomputable def decodeWord :
       Presented.PiOne.mul (rightClass i₁ i₂ y)
         (decodeWord rest)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Decoding word concatenation is path-class multiplication. -/
 theorem decodeWord_concat (w₁ w₂ : FreeProductWord G₁ G₂) :
     decodeWord i₁ i₂ (FreeProductWord.concat w₁ w₂) =
@@ -408,6 +407,7 @@ theorem decodeWord_concat (w₁ w₂ : FreeProductWord G₁ G₂) :
       simp [FreeProductWord.concat, decodeWord, ih,
         Presented.PiOne.mul_assoc]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Decoding word inversion is reversal of the represented path class. -/
 theorem decodeWord_inverse (w : FreeProductWord G₁ G₂) :
     decodeWord i₁ i₂ (FreeProductWord.inverse w) =
@@ -422,6 +422,7 @@ theorem decodeWord_inverse (w : FreeProductWord G₁ G₂) :
       simp [FreeProductWord.inverse, decodeWord_concat, decodeWord, ih,
         Presented.PiOne.inv_mul_order, FreeProductWord.singleRight]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- A free-group reduction step preserves the decoded presented path class. -/
 theorem decode_freeGroupStep
     {w w' : FreeProductWord G₁ G₂}

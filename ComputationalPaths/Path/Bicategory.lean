@@ -666,6 +666,7 @@ horizontal composites. -/
       (pentagonCoherence (A := A) (a := a) (b := b) (c := c) (d := d) (e := e) p q r s) =
     pentagonCoherence (A := A) (a := a) (b := b) (c := c) (d := d) (e := e) p q r s := by
   simp [CellPath.comp, CellPath.refl]
+  rfl
 
 /-- Pentagon coherence is right-unital under 3-cell composition. -/
 @[simp] theorem pentagonCoherence_comp_right_refl
@@ -678,6 +679,7 @@ horizontal composites. -/
         (pentagonRightRoute (A := A) (a := a) (b := b) (c := c) (d := d) (e := e) p q r s)) =
     pentagonCoherence (A := A) (a := a) (b := b) (c := c) (d := d) (e := e) p q r s := by
   simp [CellPath.comp, CellPath.refl]
+  rfl
 
 /-- Every 2-cell is invertible (since TwoCell lives in Prop). -/
 @[simp] noncomputable def inv {p q : Path a b}
@@ -891,8 +893,8 @@ section WeakTwoGroupoidStructure
 
 /-- Weak 2-groupoid: a weak bicategory where every 1-cell admits a
 weak inverse (up to 2-cells). -/
-structure WeakTwoGroupoid (Obj : Type u')
-    extends WeakBicategory Obj where
+structure WeakTwoGroupoid.{u', u_1, u_2} (Obj : Type u')
+    extends WeakBicategory.{u', u_1, u_2} Obj where
   /-- Inversion on 1-cells. -/
   inv₁ :
     ∀ {a b : Obj}, Hom a b → Hom b a

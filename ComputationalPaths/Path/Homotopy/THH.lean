@@ -50,7 +50,7 @@ universe u
 /-! ## Ring Spectra -/
 
 /-- A ring spectrum: a spectrum with multiplicative structure. -/
-structure RingSpectrum extends Spectrum where
+structure RingSpectrum.{u_1} extends Spectrum.{u_1} where
   /-- Unit map at each level. -/
   unitLevel : (n : Nat) → (toSpectrum.level n).carrier → (toSpectrum.level n).carrier
   /-- Multiplication at each level. -/
@@ -64,7 +64,7 @@ structure RingSpectrum extends Spectrum where
     Path (mulLevel n x (unitLevel n x)) x
 
 /-- A commutative ring spectrum. -/
-structure CommRingSpectrum extends RingSpectrum where
+structure CommRingSpectrum.{u_1} extends RingSpectrum.{u_1} where
   /-- Commutativity (Path-witnessed). -/
   mul_comm : (n : Nat) → (x y : (toRingSpectrum.toSpectrum.level n).carrier) →
     Path (toRingSpectrum.mulLevel n x y) (toRingSpectrum.mulLevel n y x)
@@ -86,11 +86,11 @@ structure CyclicBarData (A : RingSpectrum) where
 
 /-- THH data: the geometric realization of the cyclic bar construction,
     together with the S1-action inherited from the cyclic structure. -/
-structure THHData (A : RingSpectrum) where
+structure THHData.{u_1, u_2} (A : RingSpectrum.{u_1}) where
   /-- The underlying type (geometric realization). -/
   carrier : Type u
   /-- The cyclic bar construction it arises from. -/
-  bar : CyclicBarData A
+  bar : CyclicBarData.{u_2, _} A
   /-- S1-action on the carrier (cyclic rotation). -/
   circleAction : carrier → carrier
 
@@ -116,13 +116,13 @@ structure FixedPointData where
     Path (inclusion x) (inclusion y) → Path x y
 
 /-- Cyclotomic structure on THH data. -/
-structure CyclotomicData (A : RingSpectrum) extends THHData A where
+structure CyclotomicData.{u_1, u_2, u_3, u_4} (A : RingSpectrum.{u_1}) extends THHData.{u_2, _, u_3} A where
   /-- Prime for the cyclotomic structure. -/
   prime : Nat
   /-- Primality witness. -/
   prime_pos : prime > 1
   /-- C_{p^n}-fixed points of THH. -/
-  fixedPoints : (n : Nat) → FixedPointData
+  fixedPoints : (n : Nat) → FixedPointData.{u_4}
   /-- Frobenius map. -/
   frobenius : (n : Nat) → (fixedPoints (n + 1)).fixed → (fixedPoints n).fixed
   /-- Restriction map. -/
@@ -159,9 +159,9 @@ theorem tr_has_maps (A : RingSpectrum) (T : TRData A) :
 /-! ## TC: Topological Cyclic Homology -/
 
 /-- TC(A) as the homotopy equalizer of R and F on TR. -/
-structure TCData (A : RingSpectrum) where
+structure TCData.{u_1, u_2} (A : RingSpectrum.{u_1}) where
   /-- The underlying TR data. -/
-  tr : TRData A
+  tr : TRData.{u_2, _} A
   /-- TC as the equalizer type. -/
   carrier : Type u
   /-- Projection to each TR level. -/
@@ -196,20 +196,20 @@ structure GradedRing where
   one : degree 0
 
 /-- Polynomial ring on a single generator of degree d. -/
-structure PolynomialGenerator (d : Nat) where
+structure PolynomialGenerator.{u_1} (d : Nat) where
   /-- The graded ring. -/
-  ring : GradedRing
+  ring : GradedRing.{u_1}
   /-- The generator in degree d. -/
   generator : ring.degree d
 
 /-- Bokstedt periodicity: THH(F_p) is a polynomial algebra on sigma in degree 2. -/
-structure BokstedtPeriodicity where
+structure BokstedtPeriodicity.{u_1} where
   /-- The prime p. -/
   prime : Nat
   /-- Primality. -/
   prime_pos : prime > 1
   /-- THH homotopy groups form a graded ring. -/
-  thhGroups : GradedRing
+  thhGroups : GradedRing.{u_1}
   /-- The periodicity generator sigma in degree 2. -/
   sigma : thhGroups.degree 2
   /-- The graded ring is a polynomial ring on sigma. -/
@@ -237,7 +237,7 @@ structure LinearizationMap where
   surj_zero : ∀ y : hhGroups 0, ∃ x : thhGroups 0, Nonempty (Path (linearize 0 x) y)
 
 /-- For a discrete ring, linearization is an equivalence in degree 0. -/
-structure LinearizationEquivZero extends LinearizationMap where
+structure LinearizationEquivZero.{u_1} extends LinearizationMap.{u_1} where
   /-- Inverse in degree 0. -/
   inv_zero : hhGroups 0 → thhGroups 0
   /-- Right inverse. -/
@@ -257,7 +257,7 @@ structure DennisTrace (A : RingSpectrum) where
   trace : (n : Nat) → kGroups n → thhGroups n
 
 /-- The cyclotomic trace refines the Dennis trace to land in TC. -/
-structure CyclotomicTrace (A : RingSpectrum) extends DennisTrace A where
+structure CyclotomicTrace.{u_1, u_2} (A : RingSpectrum.{u_1}) extends DennisTrace.{u_2, _} A where
   /-- TC groups. -/
   tcGroups : (n : Nat) → Type u
   /-- The cyclotomic trace. -/

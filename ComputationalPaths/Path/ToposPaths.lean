@@ -241,8 +241,8 @@ structure CPImplication (C : CPCategory) (T : CPTerminal C)
 /-! ## Elementary topos -/
 
 /-- Elementary topos: all structure assembled with Path witnesses. -/
-structure CPElementaryTopos where
-  cat : CPCategory
+structure CPElementaryTopos.{u_1, u_2} where
+  cat : CPCategory.{u_1, u_2}
   terminal : CPTerminal cat
   products : (A B : cat.Obj) → CPProduct cat A B
   classifier : CPSubobjectClassifier cat terminal

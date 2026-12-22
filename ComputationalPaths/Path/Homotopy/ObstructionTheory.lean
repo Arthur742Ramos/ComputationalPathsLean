@@ -70,7 +70,7 @@ variable {i : A -> B} {g : A -> X}
 
 /-- The restriction of an extension agrees with the base map. -/
 noncomputable def restrict_path (e : Extension i g) : Path e.restrict g := by
-  simpa [Extension.restrict, ObstructionTheory.restrict] using
+  exact
     (Path.lamCongr (fun a => e.comm a))
 
 end Extension

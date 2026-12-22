@@ -53,7 +53,7 @@ noncomputable def fiberActionGroupAction {P : A → Type u} (a : A) :
   act := fiberAction (P := P) (a := a)
   act_one := by
     intro x
-    simpa using (fiberAction_id (P := P) (a := a) (x := x))
+    exact (fiberAction_id (P := P) (a := a) (x := x))
   act_mul := by
     intro g h x
     symm
@@ -62,7 +62,7 @@ noncomputable def fiberActionGroupAction {P : A → Type u} (a : A) :
 /-- Fiber action respects identity (restated). -/
 @[simp] theorem fiberAction_one {P : A → Type u} {a : A} (x : P a) :
     fiberAction (P := P) (a := a) (LoopQuot.id (A := A) (a := a)) x = x := by
-  simpa using (fiberAction_id (P := P) (a := a) (x := x))
+  exact (fiberAction_id (P := P) (a := a) (x := x))
 
 /-- Fiber action respects composition (restated). -/
 @[simp] theorem fiberAction_mul {P : A → Type u} {a : A}
@@ -299,7 +299,7 @@ theorem connectingMapPi1_eq_fiberAction {P : A → Type u} (a : A) (x₀ : P a) 
 /-- Connecting map respects identity. -/
 @[simp] theorem connectingMapPi1_id {P : A → Type u} (a : A) (x₀ : P a) :
     connectingMapPi1 (P := P) a x₀ (LoopQuot.id (A := A) (a := a)) = x₀ := by
-  simpa [LoopQuot.id] using (connectingMap₁_refl (P := P) a x₀)
+  exact (connectingMap₁_refl (P := P) a x₀)
 
 /-- Connecting map respects loop composition. -/
 @[simp] theorem connectingMapPi1_comp {P : A → Type u} (a : A) (x₀ : P a)

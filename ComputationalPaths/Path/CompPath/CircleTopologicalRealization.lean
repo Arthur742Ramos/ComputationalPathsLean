@@ -21,7 +21,7 @@ import ComputationalPaths.Path.CompPath.CirclePresented
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.Algebra.Order.Floor
-import Mathlib.Topology.Covering
+import Mathlib.Topology.Covering.Basic
 import Mathlib.Topology.Homotopy.Lifting
 import Mathlib.Topology.Instances.AddCircle.Real
 
@@ -398,8 +398,8 @@ theorem circleCover_liftLoopPath_extend
     exact circleCover_liftLoop_one γ
   have ht : t ∈ Icc (0 : ℝ) 1 :=
     ⟨le_of_not_ge h0, le_of_not_ge h1⟩
-  rw [_root_.Path.extend_extends _ ht,
-    _root_.Path.extend_extends _ ht]
+  rw [_root_.Path.extend_apply _ ht,
+    _root_.Path.extend_apply _ ht]
   exact congr_fun (circleCover_liftLoop γ) ⟨t, ht⟩
 
 /-- Lift of `δ`, translated to start where the lift of `γ` ends. -/
@@ -433,8 +433,8 @@ theorem circleCover_shiftedLiftLoopPath_extend
     rw [circleCover_add_liftLoop_one, circleCover_liftLoop_one]
   have ht : t ∈ Icc (0 : ℝ) 1 :=
     ⟨le_of_not_ge h0, le_of_not_ge h1⟩
-  rw [_root_.Path.extend_extends _ ht,
-    _root_.Path.extend_extends _ ht]
+  rw [_root_.Path.extend_apply _ ht,
+    _root_.Path.extend_apply _ ht]
   change
     circleCover (liftLoop γ 1 + liftLoop δ ⟨t, ht⟩) =
       δ ⟨t, ht⟩
@@ -498,7 +498,7 @@ theorem windingPath_trans
 theorem topologicalWinding_comp
     (x y : TopologicalLoopQuot) :
     topologicalWinding
-        (_root_.Path.Homotopic.Quotient.comp x y) =
+        (_root_.Path.Homotopic.Quotient.trans x y) =
       topologicalWinding x + topologicalWinding y := by
   induction x using Quotient.ind with
   | _ γ =>
@@ -563,8 +563,7 @@ theorem standardLoop_homotopic
   have hprojected :
       (projectedStraightWindingPath γ).Homotopic
         (projectedLiftLoopPath γ) := by
-    simpa [projectedStraightWindingPath, projectedLiftLoopPath,
-      straightWindingPath, liftLoopPath] using hmap
+    exact hmap
   simpa [projectedStraightWindingPath_eq, projectedLiftLoopPath_eq] using
     hprojected
 
@@ -600,7 +599,6 @@ noncomputable def fundamentalGroupLoopQuotEquiv :
       (X := TopCat.of TopologicalCircle) p
   left_inv := by
     intro x
-    apply CategoryTheory.Iso.ext
     rfl
   right_inv := by
     intro p
@@ -665,7 +663,7 @@ theorem topologicalPiOneEquivInt_mul (x y : TopologicalPiOne) :
   rw [show
     FundamentalGroup.toPath
         (X := TopCat.of TopologicalCircle) (x * y) =
-      _root_.Path.Homotopic.Quotient.comp
+      _root_.Path.Homotopic.Quotient.trans
         (FundamentalGroup.toPath
           (X := TopCat.of TopologicalCircle) y)
         (FundamentalGroup.toPath

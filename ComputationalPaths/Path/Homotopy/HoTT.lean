@@ -139,7 +139,7 @@ noncomputable def transportEq (p : x = y) (u : P x) : P y :=
 @[simp] theorem transportEq_refl (u : P x) :
     transportEq (P := P) (p := rfl) (u := u) = u :=
   by
-    simpa [transportEq] using
+    exact
       (Path.transport_ofEq (A := A) (D := P)
         (a := x) (b := x) (h := rfl) (x := u))
 

@@ -197,6 +197,7 @@ theorem assoc_operad_action_unit {A : Type u} {a : A} (p : LoopSpace A a) :
     AssocOp.act assocOperad.unit (Vec.singleton p) = p := by
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Associativity law for the loop operad action. -/
 noncomputable def loop_action_associativity {A : Type u} {a : A}
     (p q r : LoopSpace A a) :
@@ -206,6 +207,7 @@ noncomputable def loop_action_associativity {A : Type u} {a : A}
     Vec.split, LoopSpace.comp] using
     (Homotopy.LoopSpaceAlgebra.comp_assoc_rweq (A := A) (a := a) p q r)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Left unit law for binary loop composition in the operad action. -/
 noncomputable def loop_action_unit_left {A : Type u} {a : A}
     (p : LoopSpace A a) :
@@ -214,6 +216,7 @@ noncomputable def loop_action_unit_left {A : Type u} {a : A}
   simpa [assocTreeBinary, AssocOp.act, AssocTree.eval, Vec.of2, Vec.split, LoopSpace.comp] using
     (Homotopy.LoopSpaceAlgebra.id_comp_rweq (A := A) (a := a) p)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Right unit law for binary loop composition in the operad action. -/
 noncomputable def loop_action_unit_right {A : Type u} {a : A}
     (p : LoopSpace A a) :
@@ -222,6 +225,7 @@ noncomputable def loop_action_unit_right {A : Type u} {a : A}
   simpa [assocTreeBinary, AssocOp.act, AssocTree.eval, Vec.of2, Vec.split, LoopSpace.comp] using
     (Homotopy.LoopSpaceAlgebra.comp_id_rweq (A := A) (a := a) p)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Associativity for nested binary operad action on loops. -/
 noncomputable def loop_action_associativity_binary {A : Type u} {a : A}
     (p q r : LoopSpace A a) :
@@ -434,6 +438,7 @@ noncomputable def assocTreeRight : AssocOp :=
   AssocTree.node AssocTree.leaf
     (AssocTree.node AssocTree.leaf (AssocTree.node AssocTree.leaf AssocTree.leaf))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Associahedron K4 coherence for the loop operad action. -/
 noncomputable def associahedron_k4 {A : Type u} {a : A}
     (p q r s : LoopSpace A a) :

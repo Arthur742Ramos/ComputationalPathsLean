@@ -375,15 +375,15 @@ structure MomentMap (M : SymplecticManifold) where
   generates : ∀ ξ x v, Path (pairing (dMu x v) ξ) (hamOf ξ x v)
 
 /-- Symplectic reduction: M // G = μ⁻¹(0) / G. -/
-structure SymplecticReduction (M : SymplecticManifold) where
+structure SymplecticReduction.{u_1, u_2, u_3} (M : SymplecticManifold.{u_1}) where
   /-- Moment map data. -/
-  momentMap : MomentMap M
+  momentMap : MomentMap.{u_2, _} M
   /-- Level set μ⁻¹(0). -/
   levelSet : Type u
   /-- Inclusion into M. -/
   inclusion : levelSet → M.carrier
   /-- The reduced space M // G. -/
-  reducedSpace : SymplecticManifold
+  reducedSpace : SymplecticManifold.{u_3}
   /-- Dimension of the symmetry group `G`. -/
   dimG : Nat
   /-- Reduced dimension: `dim M_red = dim M - 2·dim G`. -/

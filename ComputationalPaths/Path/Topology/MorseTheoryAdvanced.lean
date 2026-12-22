@@ -186,7 +186,7 @@ structure GroupAction where
   isometric : Path metricDistortion 0
 
 /-- An equivariant Morse function: invariant under the group action. -/
-structure EquivariantMorseFunction extends GroupAction where
+structure EquivariantMorseFunction.{u_1} extends GroupAction.{u_1} where
   /-- The function. -/
   value : manifold → Int
   /-- Equivariance: f(g·x) = f(x), recorded as a value-level path over `Int`. -/
@@ -205,11 +205,11 @@ structure EquivariantMorseInequalities (f : EquivariantMorseFunction) where
   weak : ∀ k, eqBetti k ≤ f.criticalOrbits
 
 /-- Bott's periodicity via Morse theory on loop spaces. -/
-structure BottPeriodicity where
+structure BottPeriodicity.{u_1} where
   /-- The loop space. -/
   loopSpace : Type u
   /-- Energy functional as Morse-Bott function. -/
-  energy : MorseBottFunction
+  energy : MorseBottFunction.{u_1}
   /-- Periodicity period (2 for complex, 8 for real). -/
   period : Nat
   /-- K-theory periodicity: the period doubles as `p + p ⤳ 2·p`. -/
@@ -247,9 +247,9 @@ structure MorseHomologyGroup (f : MorseFunctionExt) where
   betti_le_morse : ∀ k, betti k ≤ morseNumberExt f k
 
 /-- Morse homology is isomorphic to singular homology. -/
-structure MorseSingularIsomorphism where
+structure MorseSingularIsomorphism.{u_1} where
   /-- The Morse function. -/
-  morseF : MorseFunctionExt
+  morseF : MorseFunctionExt.{u_1}
   /-- Morse homology. -/
   morseH : MorseHomologyGroup morseF
   /-- Singular Betti numbers. -/
@@ -258,11 +258,11 @@ structure MorseSingularIsomorphism where
   iso : ∀ k, Path (morseH.betti k) (singularBetti k)
 
 /-- Continuation map: a homotopy of Morse functions induces a chain map. -/
-structure ContinuationMap where
+structure ContinuationMap.{u_1, u_2} where
   /-- Source Morse function. -/
-  source : MorseFunctionExt
+  source : MorseFunctionExt.{u_1}
   /-- Target Morse function. -/
-  target : MorseFunctionExt
+  target : MorseFunctionExt.{u_2}
   /-- Chain map between complexes (degreewise matrix over `Int`). -/
   chainMap : Nat → Nat → Int
   /-- Induces an isomorphism on homology: Morse numbers agree degreewise. -/
@@ -378,7 +378,7 @@ noncomputable def birth_death_index_certificate (ff : FunctionFamily)
 
 /-- A Cerf path: generic one-parameter family with only birth-death
     and handle-slide transitions. -/
-structure CerfPath extends FunctionFamily where
+structure CerfPath.{u_1} extends FunctionFamily.{u_1} where
   /-- List of singular times. -/
   singularTimes : List Nat
   /-- Number of singularities that are not birth-death type. -/
@@ -395,22 +395,22 @@ structure CerfPath extends FunctionFamily where
 
 /-- Cerf's theorem: the space of Morse functions on M is connected through
     generic paths. -/
-structure CerfTheorem where
+structure CerfTheorem.{u_1, u_2, u_3} where
   /-- Source Morse function. -/
-  source : MorseFunctionExt
+  source : MorseFunctionExt.{u_1}
   /-- Target Morse function. -/
-  target : MorseFunctionExt
+  target : MorseFunctionExt.{u_2}
   /-- Connecting Cerf path. -/
-  path : CerfPath
+  path : CerfPath.{u_3}
   /-- Path connects source to target: they share the manifold dimension. -/
   connects : Path source.dim target.dim
 
 /-! ## Witten Deformation -/
 
 /-- Witten's deformed differential: d_t = e^{-tf} d e^{tf}. -/
-structure WittenDeformation where
+structure WittenDeformation.{u_1} where
   /-- The Morse function. -/
-  morseF : MorseFunctionExt
+  morseF : MorseFunctionExt.{u_1}
   /-- Deformation parameter t. -/
   parameter : Nat
   /-- Deformed Laplacian eigenvalues (small eigenvalues). -/

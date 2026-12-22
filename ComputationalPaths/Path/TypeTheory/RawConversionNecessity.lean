@@ -75,7 +75,7 @@ theorem convert_not_admissible {n : Nat} (Gamma : Ctx n) :
   intro h
   have hT : (Expr.el (Expr.codeNat 0) : Expr n) = .nat 0 :=
     hasType_zero_inversion h
-  exact Expr.noConfusion hT
+  cases hT
 
 /-! ## Context conversion is not admissible either
 
@@ -114,7 +114,7 @@ theorem convertCtx_not_admissible {n : Nat} (Gamma : Ctx n) {level : Nat} :
   intro h
   have hslot := failFamily_forces_slot h
   simp only [rename] at hslot
-  exact Expr.noConfusion hslot
+  cases hslot
 
 /-- The family *is* a type over the unreduced domain, so the failure above is a
 genuine loss and not an artifact of an ill-formed example. -/
@@ -198,7 +198,7 @@ theorem failTarget_type_forced {T : Expr 1}
 theorem failTarget_untyped :
     HasType failCtx failTarget failRedex → False := by
   intro h
-  exact Expr.noConfusion (failTarget_type_forced h)
+  cases failTarget_type_forced h
 
 /-- **Contextual subject reduction fails for the raw judgment.**  There is a
 reduction inside a well-typed term whose reduct is not typable at the same

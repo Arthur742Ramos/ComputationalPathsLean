@@ -147,7 +147,7 @@ structure SlimTriangle {X : Type u} (M : MetricData X) (a b c : X)
 /-! ## Hyperbolic Groups -/
 
 /-- A hyperbolic group: a group presentation whose Cayley graph is δ-hyperbolic. -/
-structure HyperbolicGroup extends GroupPresentation where
+structure HyperbolicGroup.{u_1} extends GroupPresentation.{u_1} where
   /-- The Cayley-graph metric data. -/
   cayleyMetric : MetricData (CayleyVertex toGroupPresentation)
   /-- Hyperbolicity constant. -/
@@ -160,7 +160,7 @@ structure HyperbolicGroup extends GroupPresentation where
 
 /-- Word hyperbolicity: a presentation is word-hyperbolic if its word metric
     witnesses δ-hyperbolicity. -/
-structure WordHyperbolic extends GroupPresentation where
+structure WordHyperbolic.{u_1} extends GroupPresentation.{u_1} where
   /-- Hyperbolicity constant. -/
   delta : Nat
   /-- δ-hyperbolicity in terms of the word metric via vertexMetric. -/

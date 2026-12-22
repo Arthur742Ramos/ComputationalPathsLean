@@ -235,9 +235,9 @@ noncomputable def trivialGmLoop (X : PtScheme.{u}) : GmLoopSpace.{u} where
 
 /-- A¹-contractibility data: a scheme X is A¹-contractible if the projection
     X × A¹ → X is an A¹-equivalence and X → pt is also. -/
-structure A1Contractibility (X : SmScheme.{u}) where
+structure A1Contractibility.{u_1} (X : SmScheme.{u}) where
   /-- Contraction to a point. -/
-  contract : X.carrier → PUnit
+  contract : X.carrier → PUnit.{u_1 + 1}
   /-- Witness that contract is constant. -/
   contract_const : ∀ x, Path (contract x) PUnit.unit
   /-- Section map: pt → X. -/

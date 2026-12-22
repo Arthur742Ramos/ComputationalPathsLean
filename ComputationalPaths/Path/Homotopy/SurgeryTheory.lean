@@ -165,9 +165,9 @@ structure PoincareDualitySpace (n : Nat) where
   dualityInv : (k : Nat) → homology (n - k) → cohomology k
 
 /-- A Poincaré duality pair (X, ∂X). -/
-structure PoincarePair (n : Nat) where
+structure PoincarePair.{u_1} (n : Nat) where
   /-- The space X. -/
-  space : PoincareDualitySpace n
+  space : PoincareDualitySpace.{u_1} n
   /-- The boundary ∂X. -/
   boundary : Type u
   /-- Inclusion ∂X → X. -/
@@ -254,9 +254,9 @@ theorem surgery_identity_normal (n : Nat) (M : ManifoldWithStructure.{u} n)
 /-! ## Surgery Below the Middle Dimension -/
 
 /-- Surgery data: modifying M by removing S^k × D^{n-k} and gluing D^{k+1} × S^{n-k-1}. -/
-structure SurgeryData (n : Nat) where
+structure SurgeryData.{u_1, u_2} (n : Nat) where
   /-- The manifold being modified. -/
-  source : ManifoldWithStructure n
+  source : ManifoldWithStructure.{u_1} n
   /-- The surgery dimension k. -/
   surgeryDim : Nat
   /-- k < n (surgery below the top dimension). -/
@@ -264,19 +264,19 @@ structure SurgeryData (n : Nat) where
   /-- The embedded sphere S^k × D^{n-k} to remove. -/
   embeddedSphere : Type u
   /-- The resulting manifold after surgery. -/
-  result : ManifoldWithStructure n
+  result : ManifoldWithStructure.{u_2} n
 
 /-- Surgery below the middle dimension: for k < n/2, surgery on a k-connected
     normal map produces a (k+1)-connected normal map. -/
-structure SurgeryBelowMiddle (n : Nat) where
+structure SurgeryBelowMiddle.{u_1, u_2, u_3, u_4} (n : Nat) where
   /-- The normal map. -/
-  normalMap : NormalMap n
+  normalMap : NormalMap.{u_1} n
   /-- Current connectivity. -/
   connectivity : Nat
   /-- Below middle dimension. -/
   below_middle : 2 * connectivity < n
   /-- Surgery improves connectivity. -/
-  improved : SurgeryData n
+  improved : SurgeryData.{u_2, u_3, u_4} n
   /-- The resulting normal map has higher connectivity. -/
   improved_connectivity : Nat
   /-- Connectivity increased by 1. -/
@@ -331,9 +331,9 @@ structure QuadraticForm (R : GroupRingData) where
   bilinear : module → module → R.carrier
 
 /-- Wall L-groups L_n(π, w). -/
-structure WallGroup (n : Nat) where
+structure WallGroup.{u_1} (n : Nat) where
   /-- The group ring. -/
-  groupRing : GroupRingData
+  groupRing : GroupRingData.{u_1}
   /-- The involution. -/
   involution : InvolutionData groupRing
   /-- The carrier of L_n. -/
@@ -352,11 +352,11 @@ structure WallGroup (n : Nat) where
   neg_add : ∀ a, Path (add (neg a) a) zero
 
 /-- L-groups are 4-periodic: L_n ≅ L_{n+4}. -/
-structure LGroupPeriodicity (n : Nat) where
+structure LGroupPeriodicity.{u_1, u_2, u_3, u_4} (n : Nat) where
   /-- L_n data. -/
-  ln : WallGroup n
+  ln : WallGroup.{u_1, u_2} n
   /-- L_{n+4} data. -/
-  ln4 : WallGroup (n + 4)
+  ln4 : WallGroup.{u_3, u_4} (n + 4)
   /-- The periodicity isomorphism. -/
   forward : ln.carrier → ln4.carrier
   /-- The inverse. -/
@@ -374,13 +374,13 @@ noncomputable def StructureSet (n : Nat) (_ : PoincareDualitySpace.{u} n) : Type
 
 /-- The surgery exact sequence:
     ... → L_{n+1}(π₁X) → S(X) → [X, G/O] → L_n(π₁X). -/
-structure SurgeryExactSequence (n : Nat) where
+structure SurgeryExactSequence.{u_1, u_2, u_3, u_4, u_5} (n : Nat) where
   /-- The target space X. -/
-  target : PoincareDualitySpace n
+  target : PoincareDualitySpace.{u_1} n
   /-- The Wall group L_n(π₁X). -/
-  wallGroup : WallGroup n
+  wallGroup : WallGroup.{u_2, u_3} n
   /-- The Wall group L_{n+1}(π₁X). -/
-  wallGroupNext : WallGroup (n + 1)
+  wallGroupNext : WallGroup.{u_4, u_5} (n + 1)
   /-- The structure set S(X). -/
   structureSet : Type (u + 1)
   /-- The normal invariant set [X, G/O]. -/
@@ -412,13 +412,13 @@ noncomputable def surgery_obstruction_zero_add (n : Nat)
 /-! ## s-Cobordism Theorem -/
 
 /-- An h-cobordism: a cobordism where both inclusions are homotopy equivalences. -/
-structure HCobordism (n : Nat) where
+structure HCobordism.{u_1, u_2, u_3} (n : Nat) where
   /-- Left boundary manifold. -/
-  left : ManifoldWithStructure n
+  left : ManifoldWithStructure.{u_1} n
   /-- Right boundary manifold. -/
-  right : ManifoldWithStructure n
+  right : ManifoldWithStructure.{u_2} n
   /-- The cobordism manifold. -/
-  cobordism : ManifoldWithStructure (n + 1)
+  cobordism : ManifoldWithStructure.{u_3} (n + 1)
   /-- Recorded rank of the left relative homology (`0` for an h-cobordism). -/
   leftRank : Nat
   /-- Recorded rank of the right relative homology (`0` for an h-cobordism). -/
@@ -441,13 +441,13 @@ structure WhiteheadTorsion (n : Nat) (W : HCobordism n) where
 
 /-- s-Cobordism theorem: an h-cobordism with trivial Whitehead torsion
     is diffeomorphic to the product M × [0,1] (for n ≥ 5). -/
-structure SCobordismTheorem (n : Nat) where
+structure SCobordismTheorem.{u_1, u_2, u_3, u_4} (n : Nat) where
   /-- Dimension hypothesis. -/
   dim_ge_5 : n ≥ 5
   /-- The h-cobordism. -/
-  hcob : HCobordism n
+  hcob : HCobordism.{u_1, u_2, u_3} n
   /-- Its torsion. -/
-  torsion : WhiteheadTorsion n hcob
+  torsion : WhiteheadTorsion.{u_4, _, _, _} n hcob
   /-- Torsion is trivial. -/
   torsion_trivial : Path torsion.torsion torsion.zero
   /-- Recorded dimension of the product collar `M × [0,1]`. -/

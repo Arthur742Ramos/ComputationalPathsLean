@@ -162,7 +162,7 @@ structure ModuliSpace (f : MorseSmaleFunction) where
 
 /-- When the index difference is 1, the moduli space is a finite set of
     points (0-dimensional). -/
-structure ModuliZeroDim (f : MorseSmaleFunction) extends ModuliSpace f where
+structure ModuliZeroDim.{u_1, u_2} (f : MorseSmaleFunction.{u_1}) extends ModuliSpace.{u_2, _} f where
   /-- Index difference is 1. -/
   index_diff_one : Path (f.morseIndex source) (f.morseIndex target + 1)
   /-- The moduli space is finite: represented by a count. -/
@@ -188,13 +188,13 @@ structure BrokenFlowLine (f : MorseSmaleFunction) where
     f.morseIndex (intermediates.get i) > f.morseIndex target
 
 /-- The compactified moduli space M̄(p,q) including broken trajectories. -/
-structure CompactifiedModuli (f : MorseSmaleFunction) where
+structure CompactifiedModuli.{u_1, u_2} (f : MorseSmaleFunction.{u_1}) where
   /-- Source. -/
   source : f.manifold
   /-- Target. -/
   target : f.manifold
   /-- Unbroken trajectories. -/
-  unbroken : ModuliSpace f
+  unbroken : ModuliSpace.{u_2, _} f
   /-- Boundary strata: broken flow lines through each intermediate r. -/
   brokenStrata : List (BrokenFlowLine f)
   /-- Consistency: source matches. -/
@@ -268,9 +268,9 @@ structure MorseCWComplex (f : MorseSmaleFunction) extends MorseCW f where
 
 /-- A continuation datum: a homotopy between two Morse-Smale functions
     inducing a chain map between Morse complexes. -/
-structure ContinuationData where
+structure ContinuationData.{u_1} where
   /-- First Morse-Smale function. -/
-  f₀ : MorseSmaleFunction
+  f₀ : MorseSmaleFunction.{u_1}
   /-- Second Morse-Smale function. -/
   f₁ : MorseSmaleFunction
   /-- Same manifold. -/
@@ -279,7 +279,7 @@ structure ContinuationData where
   chainMap : Nat → Int → Int
 
 /-- Continuation maps are chain homotopy inverses. -/
-structure ContinuationInverse extends ContinuationData where
+structure ContinuationInverse.{u_1} extends ContinuationData.{u_1} where
   /-- Reverse continuation. -/
   reverse : ContinuationData
   /-- Same source and target (reversed). -/
@@ -317,7 +317,7 @@ structure FloerData where
     p ∈ critPts → q ∈ critPts → action p ≥ action q
 
 /-- The Floer complex generalizes the Morse complex to infinite dimensions. -/
-structure FloerComplex extends FloerData where
+structure FloerComplex.{u_1} extends FloerData.{u_1} where
   /-- Chain groups. -/
   chainRank : Nat → Nat
   /-- Boundary counts Floer trajectories. -/

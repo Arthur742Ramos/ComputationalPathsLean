@@ -151,11 +151,13 @@ noncomputable def yonedaEmbed_roundtrip_coherence
 theorem yonedaEmbed_refl {A : Type u} (a c : A) (q : Path c a) :
     (yonedaEmbedPath (Path.refl a)).app c q = q := by
   simp only [yonedaEmbedPath]
+  rfl
 
 /-- Yoneda embedding is proof-irrelevant. -/
 theorem yonedaEmbed_irrel {A : Type u} {a b : A} (p q : Path a b) (c : A) (r : Path c b) :
     (yonedaEmbedPath p).app c r = (yonedaEmbedPath q).app c r := by
   simp only [yonedaEmbedPath]
+  rfl
 
 /-! ## §6 Mono/Epi -/
 

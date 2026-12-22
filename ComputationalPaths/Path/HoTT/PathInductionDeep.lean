@@ -274,6 +274,7 @@ noncomputable def encode {a b : A} (p : Path a b) : Code a b := p.proof
 /-- Decode a code to a path. -/
 noncomputable def decode {a b : A} (c : Code a b) : Path a b := ofEq c
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Encode-decode round trip on codes. -/
 theorem encode_decode {a b : A} (c : Code a b) :
     encode (decode c) = c := by
@@ -301,7 +302,7 @@ theorem J_unique {a : A} {C : (b : A) → a = b → Sort v}
 /-- Derive PM-J from based J via symmetry. -/
 noncomputable def J_to_PM {b : A} (C : (a : A) → a = b → Sort v) (c : C b rfl)
     {a : A} (h : a = b) : C a h :=
-  J (fun a (h : b = a) => C a h.symm) (by simp; exact c) h.symm
+  J (fun a (h : b = a) => C a h.symm) c h.symm
 
 /-- The derived PM-J computes on rfl. -/
 theorem J_to_PM_comp {b : A} (C : (a : A) → a = b → Sort v) (c : C b rfl) :

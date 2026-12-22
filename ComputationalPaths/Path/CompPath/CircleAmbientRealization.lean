@@ -105,7 +105,7 @@ theorem classToAmbient_id :
 
 theorem classToAmbient_mul (x y : PresentedClass) :
     classToAmbient (Presented.PiOne.mul x y) =
-      _root_.Path.Homotopic.Quotient.comp
+      _root_.Path.Homotopic.Quotient.trans
         (classToAmbient x) (classToAmbient y) := by
   induction x using Quot.ind with
   | _ p =>
@@ -156,14 +156,14 @@ noncomputable instance comparisonFunctor_full :
     cases X
     cases Y
     let q' : AmbientLoop := by
-      simpa [comparisonFunctor] using q
+      exact q
     refine ⟨CirclePresented.decode (topologicalWinding q'), ?_⟩
     have hq : comparisonFunctor.map
           (CirclePresented.decode (topologicalWinding q')) = q' := by
-      simpa [comparisonFunctor, CirclePresented.decode, classToAmbient,
-        ambientArrow, ambientPath] using decode_topologicalWinding q'
+      exact decode_topologicalWinding q'
     simpa [q', comparisonFunctor] using hq
 
+set_option backward.isDefEq.respectTransparency false in
 noncomputable instance comparisonFunctor_faithful :
     comparisonFunctor.Faithful where
   map_injective := by
@@ -188,6 +188,7 @@ noncomputable instance comparisonFunctor_faithful :
         _root_.congrArg CirclePresented.piOneEquivInt.invFun hencode
       _ = g := CirclePresented.piOneEquivInt.left_inv g
 
+set_option backward.isDefEq.respectTransparency false in
 noncomputable instance comparisonFunctor_essSurj :
     comparisonFunctor.EssSurj where
   mem_essImage Y := by
@@ -218,12 +219,12 @@ noncomputable def circleAmbientGroupoidEquivalence :
 /-! ## A compact concrete certificate -/
 
 /-- The data connecting the presented circle to its actual ambient circle. -/
-structure Certificate where
-  rawPath {p : RawPath} :
+structure Certificate.{u_1, u_2, u_3} where
+  rawPath {p : RawPath.{u_1}} :
     _root_.Path (0 : TopologicalCircle) 0
-  rawArrow {p : RawPath} : AmbientLoop
+  rawArrow {p : RawPath.{u_2}} : AmbientLoop
   groupoidEquivalence :
-    Presented.Realization.Object CirclePresented.presentation ≌
+    Presented.Realization.Object.{u_3, _} CirclePresented.presentation ≌
       _root_.FundamentalGroupoid TopologicalCircle
 
 noncomputable def certificate : Certificate where

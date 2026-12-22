@@ -251,7 +251,7 @@ theorem smashAssocFun_baseL (X Y Z : PtdType.{u}) (a : (Smash X Y).carrier) :
 /-- Fixing the left basepoint gives the basepoint. -/
 theorem smashAssocFun_baseR (X Y Z : PtdType.{u}) (z : Z.carrier) :
     smashAssocFun X Y Z z (Smash X Y).pt = (Smash X (Smash Y Z)).pt := by
-  simpa [smashAssocFun, smash_pt] using
+  exact
     (smash_baseR X (Smash Y Z) (smashMk Y Z Y.pt z))
 
 /-- Bipointed map for associativity. -/
@@ -298,7 +298,7 @@ noncomputable def smashAssocInvFun (X Y Z : PtdType.{u}) (x : X.carrier) :
 /-- Fixed z = z₀ gives the basepoint for the inverse map. -/
 theorem smashAssocInvFun_baseL (X Y Z : PtdType.{u}) (x : X.carrier) :
     smashAssocInvFun X Y Z x (Smash Y Z).pt = (Smash (Smash X Y) Z).pt := by
-  simpa [smashAssocInvFun, smash_pt] using
+  exact
     (smash_baseL (Smash X Y) Z (smashMk X Y x Y.pt))
 
 /-- Fixing the left basepoint gives the basepoint for the inverse map. -/

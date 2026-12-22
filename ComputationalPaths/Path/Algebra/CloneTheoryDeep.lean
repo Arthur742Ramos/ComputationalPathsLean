@@ -427,7 +427,7 @@ theorem and_monotone : BoolMonotone boolAnd := by
   intro args₁ args₂ hle hf
   unfold boolAnd at *
   simp [Bool.and_eq_true] at *
-  exact ⟨hle _ hf.1, hle _ hf.2⟩
+  exact ⟨hle.1 hf.1, hle.2 hf.2⟩
 
 -- ============================================================================
 -- SECTION 12: Superposition Path Coherence

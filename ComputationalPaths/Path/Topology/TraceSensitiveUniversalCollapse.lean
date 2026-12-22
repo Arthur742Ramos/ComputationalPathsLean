@@ -107,8 +107,7 @@ theorem universalTraceSensitiveChoice_factor
   simp_all [TotalOpenGeometricCompPath.totalCode,
     universalTraceSensitiveChoice, universalChosenGeometricPath,
     TotalOpenGeometricCompPath.geometricMap]
-  apply Quotient.sound
-  exact _root_.Path.Homotopic.refl _
+  rfl
 
 noncomputable def universalTraceSensitiveHomeomorph :
     @Homeomorph (UniversalClass (A := A)) (UniversalClass (A := A))

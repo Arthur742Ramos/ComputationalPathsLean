@@ -9,6 +9,10 @@ open CategoryTheory Simplicial Opposite
 open CategoryTheory.Limits
 open scoped ContinuousMap Topology
 
+-- `SSet.stdSimplex` and `SimplexCategory.toTop` are used as plain functors here;
+-- see `TopologicalNerveContractible`.
+set_option backward.isDefEq.respectTransparency false
+
 namespace ComputationalPaths
 namespace Path
 namespace CompPath
@@ -38,9 +42,9 @@ noncomputable def arrowWinding {X Y : CircleObject} (f : X ⟶ Y) : ℤ :=
 theorem arrowWinding_comp {X Y Z : CircleObject}
     (f : X ⟶ Y) (g : Y ⟶ Z) :
     arrowWinding (f ≫ g) = arrowWinding f + arrowWinding g := by
-  simpa [arrowWinding, comparisonFunctor] using
-    (topologicalWinding_comp (comparisonFunctor.map f)
-      (comparisonFunctor.map g))
+  rw [arrowWinding, comparisonFunctor.map_comp]
+  exact topologicalWinding_comp (comparisonFunctor.map f)
+    (comparisonFunctor.map g)
 
 theorem arrowWinding_id (X : CircleObject) :
     arrowWinding (𝟙 X) = 0 := by
@@ -98,7 +102,7 @@ noncomputable def affineHeight {n : ℕ}
   continuous_toFun := by
     exact continuous_finset_sum _ (fun i _ =>
       (NNReal.continuous_coe.comp
-        ((continuous_apply i).comp continuous_subtype_val)).mul
+        (SimplexCategory.toTopObj.continuous_coord i)).mul
         continuous_const)
 
 /-- The simplex map obtained by projecting the affine winding lift to the circle. -/
@@ -113,13 +117,13 @@ theorem affineHeight_whisker {m n : SimplexCategory}
     (f : m ⟶ n)
     (p : SimplexCategory.toTopObj m) :
     affineHeight
-        (σ.whiskerLeft (SimplexCategory.toCat.map f)) p +
+        (σ.whiskerLeft (SimplexCategory.toCat.map f).toFunctor) p +
         (simplexHeight σ
-          ((SimplexCategory.toCat.map f).obj (0 : Fin (m.len + 1))) : ℝ) =
+          ((SimplexCategory.toCat.map f).toFunctor.obj (0 : Fin (m.len + 1))) : ℝ) =
       affineHeight σ (SimplexCategory.toTopMap f p) := by
   classical
   let Φ : Fin (m.len + 1) ⥤ Fin (n.len + 1) :=
-    SimplexCategory.toCat.map f
+    (SimplexCategory.toCat.map f).toFunctor
   have hp : ∑ i : Fin (m.len + 1), (p i : ℝ) = 1 := by
     have hcoe :
         ((∑ i : Fin (m.len + 1), p i : NNReal) : ℝ) =
@@ -128,7 +132,7 @@ theorem affineHeight_whisker {m n : SimplexCategory}
         (fun i : Fin (m.len + 1) => p i)
     calc
       _ = ((∑ i : Fin (m.len + 1), p i : NNReal) : ℝ) := hcoe.symm
-      _ = (1 : NNReal) := _root_.congrArg (fun x : NNReal => (x : ℝ)) p.2
+      _ = (1 : NNReal) := _root_.congrArg (fun x : NNReal => (x : ℝ)) p.sum_eq_one
       _ = 1 := rfl
   have hheight (i : Fin (m.len + 1)) :
       (simplexHeight (σ.whiskerLeft Φ) i : ℝ) +
@@ -179,7 +183,7 @@ theorem affineHeight_whisker {m n : SimplexCategory}
 theorem circleSimplex_naturality {m n : SimplexCategory}
     (σ : ComposableArrows CircleObject n.len)
     (f : m ⟶ n) :
-    circleSimplex (σ.whiskerLeft (SimplexCategory.toCat.map f)) =
+    circleSimplex (σ.whiskerLeft (SimplexCategory.toCat.map f).toFunctor) =
       (circleSimplex σ).comp
         { toFun := SimplexCategory.toTopMap f
           continuous_toFun := SimplexCategory.continuous_toTopMap f } := by
@@ -187,10 +191,10 @@ theorem circleSimplex_naturality {m n : SimplexCategory}
   change
     circleCover
         (affineHeight
-          (σ.whiskerLeft (SimplexCategory.toCat.map f)) p) =
+          (σ.whiskerLeft (SimplexCategory.toCat.map f).toFunctor) p) =
       circleCover (affineHeight σ (SimplexCategory.toTopMap f p))
   let Φ : Fin (m.len + 1) ⥤ Fin (n.len + 1) :=
-    SimplexCategory.toCat.map f
+    (SimplexCategory.toCat.map f).toFunctor
   have h := affineHeight_whisker σ f p
   have hc := circleCover_add_intCast
     (affineHeight (σ.whiskerLeft Φ) p)
@@ -216,7 +220,7 @@ noncomputable def circleSimplexFamily :
     ext p
     change
       circleSimplex
-          (σ.whiskerLeft (SimplexCategory.toCat.map f)) p.down =
+          (σ.whiskerLeft (SimplexCategory.toCat.map f).toFunctor) p.down =
         circleSimplex σ
           ((SimplexCategory.toTop.map f).hom p).down
     rw [show ((SimplexCategory.toTop.map f).hom p).down =
@@ -412,21 +416,28 @@ theorem affineHeight_circleGenerator_edge (t : unitInterval) :
       1 - (t : ℝ) := by
     change
       ((SimplexCategory.toTopObjOneHomeo.symm
-          (unitInterval.symm t)) 0 : ℝ) = 1 - (t : ℝ)
-    simp [SimplexCategory.toTopObjOneHomeo, unitInterval.symm]
+          (unitInterval.symm t)) (0 : Fin 2) : ℝ) = 1 - (t : ℝ)
+    rw [SimplexCategory.toTopObjOneHomeo_symm_apply_zero]
+    rfl
   have h1 : ((p.1 1 : ℝ)) =
       (t : ℝ) := by
     change
       ((SimplexCategory.toTopObjOneHomeo.symm
-          (unitInterval.symm t)) 1 : ℝ) = (t : ℝ)
-    simp [SimplexCategory.toTopObjOneHomeo, unitInterval.symm]
+          (unitInterval.symm t)) (1 : Fin 2) : ℝ) = (t : ℝ)
+    rw [SimplexCategory.toTopObjOneHomeo_symm_apply_one,
+      unitInterval.symm_symm]
+    rfl
   change
     (∑ x : Fin 2,
       (p.1 x : ℝ) *
         (simplexHeight (ComposableArrows.mk₁ circleGenerator) x : ℝ)) =
       (t : ℝ)
-  rw [Fin.sum_univ_two, h0, h1]
-  simp [simplexHeight, arrowWinding_circleGenerator, arrowWinding_id]
+  have e0 : simplexHeight (ComposableArrows.mk₁ circleGenerator) 0 = 0 :=
+    simplexHeight_zero _
+  have e1 : simplexHeight (ComposableArrows.mk₁ circleGenerator) 1 = 1 :=
+    arrowWinding_circleGenerator
+  rw [Fin.sum_univ_two, h0, h1, e0, e1]
+  simp
 
 theorem circleNerveToAmbient_nerveEdge (t : unitInterval) :
     circleNerveToAmbient (nerveEdge circleGenerator t) =
@@ -529,20 +540,20 @@ def frontJoinMap (n : ℕ) : SimplexCategory.Hom ⦋1⦌ ⦋n + 2⦌ :=
   SimplexCategory.Hom.mk
     { toFun := fun i => ⟨i.1, by
           have hi : i.1 < 2 := by simpa using i.isLt
-          simpa using (show i.1 < n + 3 by omega)⟩
+          exact (show i.1 < n + 3 by omega)⟩
       monotone' := by
         intro i j hij
         exact Fin.mk_le_mk.mpr hij }
 
 theorem backJoinMap_obj (n : ℕ) (i : Fin (n + 1)) :
-    (SimplexCategory.toCat.map (backJoinMap n)).obj i =
+    (SimplexCategory.toCat.map (backJoinMap n)).toFunctor.obj i =
       (⟨i.1 + 2, by
         have hi : i.1 < n + 1 := i.isLt
         simpa using (show i.1 + 2 < n + 3 by omega)⟩ : Fin (n + 3)) := by
   rfl
 
 theorem frontJoinMap_obj (n : ℕ) (i : Fin 2) :
-    (SimplexCategory.toCat.map (frontJoinMap n)).obj i =
+    (SimplexCategory.toCat.map (frontJoinMap n)).toFunctor.obj i =
       (⟨i.1, by
         have hi : i.1 < 2 := i.isLt
         simpa using (show i.1 < n + 3 by omega)⟩ : Fin (n + 3)) := by
@@ -576,7 +587,8 @@ theorem joinedSimplex_back_map {n : ℕ} (σ : ComposableArrows CircleObject n) 
     change ComposableArrows.Precomp.map
         (σ.precomp (circleBridge σ)) circleGenerator
         (⟨i + 2, by omega⟩ : Fin (n + 3))
-        (⟨i + 3, by omega⟩ : Fin (n + 3)) _ = _
+        (⟨i + 3, by omega⟩ : Fin (n + 3))
+        (Fin.mk_le_mk.mpr (by omega)) = _
     simp [circleBridge, backJoinMap,
       SimplexCategory.toCat, ComposableArrows.Precomp.map]
 
@@ -593,17 +605,16 @@ theorem joinedSimplex_front_map {n : ℕ} (σ : ComposableArrows CircleObject n)
     dsimp [CircleNerve, joinedSimplex]
     change ComposableArrows.Precomp.map
         (σ.precomp (circleBridge σ)) circleGenerator
-        (0 : Fin (n + 3)) (1 : Fin (n + 3)) _ = _
+        (0 : Fin (n + 3)) (1 : Fin (n + 3)) (Fin.zero_le _) = _
     simp [joinedSimplex, circleBridge, frontJoinMap, frontJoinMap_obj,
       SimplexCategory.toCat]
-    rfl
 
 noncomputable def joinTopPoint {n : ℕ}
     (t : unitInterval)
     (p : SimplexCategory.toTopObj ⦋n⦌)
     (q : SimplexCategory.toTopObj ⦋1⦌) :
     SimplexCategory.toTopObj ⦋n + 2⦌ :=
-  ⟨fun i : Fin (n + 3) =>
+  SimplexCategory.toTopObj.ofCoords (x := ⦋n + 2⦌) (fun i : Fin (n + 3) =>
       (Fin.cases
         (unitInterval.toNNReal t * q 0)
         (fun j =>
@@ -611,8 +622,8 @@ noncomputable def joinTopPoint {n : ℕ}
             (unitInterval.toNNReal t * q 1)
             (fun k => unitInterval.toNNReal (unitInterval.symm t) * p k)
             j)
-        i : NNReal),
-    by
+        i : NNReal))
+    (by
       change ∑ i : Fin (n + 3),
           (Fin.cases
             (unitInterval.toNNReal t * q 0)
@@ -625,13 +636,14 @@ noncomputable def joinTopPoint {n : ℕ}
       rw [Fin.sum_univ_succ, Fin.sum_univ_succ]
       simp only [Fin.cases_zero, Fin.cases_succ]
       rw [← Finset.mul_sum]
-      have hp : ∑ i : Fin (n + 1), p i = 1 := p.2
+      have hp : ∑ i : Fin (n + 1), p i = 1 := p.sum_eq_one
       have hq : q 0 + q 1 = 1 :=
         SimplexCategory.toTopObj_one_add_eq_one q
       have ht : unitInterval.toNNReal t +
           unitInterval.toNNReal (unitInterval.symm t) = 1 := by
         apply NNReal.eq
-        simp [unitInterval.toNNReal, unitInterval.symm]
+        change (t : ℝ) + (1 - (t : ℝ)) = 1
+        ring
       rw [hp]
       calc
         unitInterval.toNNReal t * q 0 +
@@ -642,8 +654,7 @@ noncomputable def joinTopPoint {n : ℕ}
                 simp [mul_add, add_assoc]
         _ = unitInterval.toNNReal t +
               unitInterval.toNNReal (unitInterval.symm t) := by rw [hq]; simp
-        _ = 1 := ht
-  ⟩
+        _ = 1 := ht)
 
 noncomputable def joinParameter {n : ℕ}
     (t : unitInterval)
@@ -660,8 +671,7 @@ theorem continuous_joinParameter {n : ℕ} :
   unfold joinParameter
   apply continuous_uliftUp.comp
   unfold joinTopPoint
-  apply Continuous.subtype_mk
-  apply continuous_pi
+  apply SimplexCategory.toTopObj.continuous_ofCoords
   intro i
   refine Fin.cases ?_ (fun j => ?_) i
   · simp only [Fin.cases_zero]
@@ -669,39 +679,36 @@ theorem continuous_joinParameter {n : ℕ} :
         SimplexCategory.toTop.{0}.obj ⦋n⦌ ×
         SimplexCategory.toTop.{0}.obj ⦋1⦌ =>
       unitInterval.toNNReal a.1 *
-        ((a.2.2.down : SimplexCategory.toTopObj ⦋1⦌).1 0))
+        (SimplexCategory.toTopObj.coord (x := ⦋1⦌) a.2.2.down 0))
     exact
       (unitInterval.toNNReal_continuous.comp continuous_fst).mul
-        ((continuous_apply 0).comp
-          (continuous_subtype_val.comp
-            (continuous_uliftDown.comp
-              (continuous_snd.comp continuous_snd))))
+        ((SimplexCategory.toTopObj.continuous_coord (0 : Fin _)).comp
+          (continuous_uliftDown.comp
+            (continuous_snd.comp continuous_snd)))
   · refine Fin.cases ?_ (fun k => ?_) j
     · simp only [Fin.cases_zero]
       change Continuous (fun a : unitInterval ×
           SimplexCategory.toTop.{0}.obj ⦋n⦌ ×
           SimplexCategory.toTop.{0}.obj ⦋1⦌ =>
         unitInterval.toNNReal a.1 *
-          ((a.2.2.down : SimplexCategory.toTopObj ⦋1⦌).1 1))
+          (SimplexCategory.toTopObj.coord (x := ⦋1⦌) a.2.2.down 1))
       exact
         (unitInterval.toNNReal_continuous.comp continuous_fst).mul
-          ((continuous_apply 1).comp
-            (continuous_subtype_val.comp
-              (continuous_uliftDown.comp
-                (continuous_snd.comp continuous_snd))))
+          ((SimplexCategory.toTopObj.continuous_coord (1 : Fin _)).comp
+            (continuous_uliftDown.comp
+              (continuous_snd.comp continuous_snd)))
     · simp only [Fin.cases_succ]
       change Continuous (fun a : unitInterval ×
           SimplexCategory.toTop.{0}.obj ⦋n⦌ ×
           SimplexCategory.toTop.{0}.obj ⦋1⦌ =>
         unitInterval.toNNReal (unitInterval.symm a.1) *
-          ((a.2.1.down : SimplexCategory.toTopObj ⦋n⦌).1 k))
+          (SimplexCategory.toTopObj.coord (x := ⦋n⦌) a.2.1.down k))
       exact
         (unitInterval.toNNReal_continuous.comp
             (unitInterval.continuous_symm.comp continuous_fst)).mul
-          ((continuous_apply k).comp
-            (continuous_subtype_val.comp
-              (continuous_uliftDown.comp
-                (continuous_fst.comp continuous_snd))))
+          ((SimplexCategory.toTopObj.continuous_coord (k : Fin _)).comp
+            (continuous_uliftDown.comp
+              (continuous_fst.comp continuous_snd)))
 
 theorem joinParameter_zero {n : ℕ}
     (p : SimplexCategory.toTop.{0}.obj ⦋n⦌)
@@ -715,24 +722,24 @@ theorem joinParameter_zero {n : ℕ}
   funext i
   rw [SimplexCategory.coe_toTopMap]
   rcases i with ⟨_ | j, hi⟩
-  · simp [joinTopPoint, unitInterval.toNNReal, unitInterval.symm]
+  · simp [joinTopPoint]
     change 0 =
       ∑ k ∈ Finset.univ.filter
         (fun k : Fin (n + 1) =>
           (backJoinMap n).toOrderHom k = (0 : Fin (n + 3))),
-        p.down.1 k
+        (SimplexCategory.toTopObj.coord p.down) k
     simp [backJoinMap]
   · cases j with
     | zero =>
-      simp [joinTopPoint, unitInterval.toNNReal, unitInterval.symm]
+      simp [joinTopPoint]
       change 0 =
         ∑ k ∈ Finset.univ.filter
           (fun k : Fin (n + 1) =>
             (backJoinMap n).toOrderHom k = (1 : Fin (n + 3))),
-          p.down.1 k
+          (SimplexCategory.toTopObj.coord p.down) k
       simp [backJoinMap]
     | succ k =>
-      simp [joinTopPoint, unitInterval.toNNReal, unitInterval.symm]
+      simp [joinTopPoint]
       have hk : k < n + 1 := by
         have hk' : k + 2 < n + 3 := by
           simpa only [SimplexCategory.len_mk] using hi
@@ -758,7 +765,7 @@ theorem joinParameter_zero {n : ℕ}
           (∑ j with
             (ConcreteCategory.hom (C := SimplexCategory) (backJoinMap n)) j =
               (⟨k + 1 + 1, hi⟩ : Fin (⦋n + 2⦌.len + 1)),
-            p.down.1 j) = p.down.1 kt := by
+            (SimplexCategory.toTopObj.coord p.down) j) = (SimplexCategory.toTopObj.coord p.down) kt := by
         apply Finset.sum_eq_single kt
         · intro b hb hne
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
@@ -795,12 +802,12 @@ theorem joinParameter_one {n : ℕ}
   funext i
   rw [SimplexCategory.coe_toTopMap]
   rcases i with ⟨_ | j, hi⟩
-  · simp [joinTopPoint, unitInterval.toNNReal, unitInterval.symm]
-    change q.down.1 0 =
+  · simp [joinTopPoint]
+    change (SimplexCategory.toTopObj.coord q.down) 0 =
       ∑ x ∈ Finset.univ.filter
         (fun x : Fin 2 =>
           (frontJoinMap n).toOrderHom x = (0 : Fin (n + 3))),
-        q.down.1 x
+        (SimplexCategory.toTopObj.coord q.down) x
     simp [frontJoinMap]
     have hf : Finset.univ.filter (fun x : Fin 2 => x = 0) = {0} := by
       ext x
@@ -809,12 +816,12 @@ theorem joinParameter_one {n : ℕ}
     simp
   · cases j with
     | zero =>
-      simp [joinTopPoint, unitInterval.toNNReal, unitInterval.symm]
-      change q.down.1 1 =
+      simp [joinTopPoint]
+      change (SimplexCategory.toTopObj.coord q.down) 1 =
         ∑ x ∈ Finset.univ.filter
           (fun x : Fin 2 =>
             (frontJoinMap n).toOrderHom x = (1 : Fin (n + 3))),
-          q.down.1 x
+          (SimplexCategory.toTopObj.coord q.down) x
       simp [frontJoinMap]
       have hf : Finset.univ.filter (fun x : Fin 2 => (x : ℕ) = 1) = {1} := by
         ext x
@@ -828,7 +835,7 @@ theorem joinParameter_one {n : ℕ}
       rw [hf]
       simp
     | succ k =>
-      simp [joinTopPoint, unitInterval.toNNReal, unitInterval.symm]
+      simp [joinTopPoint]
       simp [frontJoinMap]
       symm
       apply Finset.sum_eq_zero
@@ -847,7 +854,7 @@ noncomputable def circleDecodeArrow (z : ℤ) :
 
 theorem arrowWinding_circleDecodeArrow (z : ℤ) :
     arrowWinding (circleDecodeArrow z) = z := by
-  simpa [circleDecodeArrow, arrowWinding] using
+  exact
     (classToAmbient_winding (CirclePresented.decode z))
 
 theorem circleArrow_eq_of_winding {X Y : CircleObject}
@@ -912,7 +919,8 @@ theorem joinedSimplexAt_back_map {n : ℕ} (z : ℤ)
     change ComposableArrows.Precomp.map
         (σ.precomp (circleBridgeInt z σ)) circleGenerator
         (⟨i + 2, by omega⟩ : Fin (n + 3))
-        (⟨i + 3, by omega⟩ : Fin (n + 3)) _ = _
+        (⟨i + 3, by omega⟩ : Fin (n + 3))
+        (Fin.mk_le_mk.mpr (by omega)) = _
     simp [circleBridgeInt, circleDecodeArrow, backJoinMap,
       SimplexCategory.toCat, ComposableArrows.Precomp.map]
 
@@ -931,10 +939,9 @@ theorem joinedSimplexAt_front_map {n : ℕ} (z : ℤ)
     dsimp [CircleNerve, joinedSimplexAt]
     change ComposableArrows.Precomp.map
         (σ.precomp (circleBridgeInt z σ)) circleGenerator
-        (0 : Fin (n + 3)) (1 : Fin (n + 3)) _ = _
+        (0 : Fin (n + 3)) (1 : Fin (n + 3)) (Fin.zero_le _) = _
     simp [joinedSimplexAt, circleBridgeInt, circleDecodeArrow, frontJoinMap,
       frontJoinMap_obj, SimplexCategory.toCat]
-    rfl
 
 open CirclePresented CircleTopologicalRealization CircleAmbientRealization Presented TopologicalNerve
 
@@ -972,7 +979,7 @@ def boundaryOneMap (n : ℕ) : SimplexCategory.Hom ⦋n + 1⦌ ⦋n + 2⦌ :=
             omega }
 
 theorem boundaryZeroMap_obj (n : ℕ) (i : Fin (n + 2)) :
-    (SimplexCategory.toCat.map (boundaryZeroMap n)).obj i =
+    (SimplexCategory.toCat.map (boundaryZeroMap n)).toFunctor.obj i =
       (⟨i.1 + 1, by
         have hi := i.isLt
         change i.1 < n + 2 at hi
@@ -981,7 +988,7 @@ theorem boundaryZeroMap_obj (n : ℕ) (i : Fin (n + 2)) :
   rfl
 
 theorem boundaryOneMap_obj (n : ℕ) (i : Fin (n + 2)) :
-    (SimplexCategory.toCat.map (boundaryOneMap n)).obj i =
+    (SimplexCategory.toCat.map (boundaryOneMap n)).toFunctor.obj i =
       (if hi : i.1 = 0 then
         (⟨0, by omega⟩ : Fin (n + 3)) else
         ⟨i.1 + 1, by omega⟩) := by
@@ -1035,12 +1042,12 @@ theorem joinedSimplex_boundary {n : ℕ} (z : ℤ)
         ComposableArrows.Precomp.map
             (σ.precomp (circleBridgeInt z σ)) circleGenerator
             (⟨1, by omega⟩ : Fin (n + 3))
-            (⟨2, by omega⟩ : Fin (n + 3)) _ =
+            (⟨2, by omega⟩ : Fin (n + 3)) (Fin.mk_le_mk.mpr (by omega)) =
           𝟙 _ ≫
             ComposableArrows.Precomp.map
               (σ.precomp (circleBridgeInt (z + 1) σ)) circleGenerator
               (0 : Fin (n + 3))
-              (⟨2, by omega⟩ : Fin (n + 3)) _ ≫ 𝟙 _
+              (⟨2, by omega⟩ : Fin (n + 3)) (Fin.zero_le _) ≫ 𝟙 _
       simp only [ComposableArrows.Precomp.map_succ_succ,
         ComposableArrows.Precomp.map_zero_succ_succ,
         Category.id_comp, Category.comp_id]
@@ -1065,12 +1072,14 @@ theorem joinedSimplex_boundary {n : ℕ} (z : ℤ)
         ComposableArrows.Precomp.map
             (σ.precomp (circleBridgeInt z σ)) circleGenerator
             (⟨k + 2, by omega⟩ : Fin (n + 3))
-            (⟨k + 3, by omega⟩ : Fin (n + 3)) _ =
+            (⟨k + 3, by omega⟩ : Fin (n + 3))
+            (Fin.mk_le_mk.mpr (by omega)) =
           eqToHom (by rfl) ≫
             ComposableArrows.Precomp.map
               (σ.precomp (circleBridgeInt (z + 1) σ)) circleGenerator
               (⟨k + 2, by omega⟩ : Fin (n + 3))
-              (⟨k + 3, by omega⟩ : Fin (n + 3)) _ ≫ eqToHom (by rfl)
+              (⟨k + 3, by omega⟩ : Fin (n + 3))
+              (Fin.mk_le_mk.mpr (by omega)) ≫ eqToHom (by rfl)
       simp [circleBridgeInt, circleDecodeArrow, boundaryZeroMap,
         boundaryOneMap, boundaryZeroMap_obj, boundaryOneMap_obj,
         SimplexCategory.toCat,
@@ -1147,7 +1156,7 @@ theorem circleLocalJoin_zero {n : ℕ} (z : ℤ)
       (realizeSimplexHom_naturality
         (X := CircleNerve) (frontJoinMap n) (joinedSimplexAt z σ))
   rw [hfront] at hn
-  simpa [nerveEdge, edgeParameter0] using hn
+  exact hn
 
 theorem circleLocalJoin_one {n : ℕ} (z : ℤ)
     (σ : ComposableArrows CircleObject n)
@@ -1173,67 +1182,69 @@ theorem circleLocalJoin_one {n : ℕ} (z : ℤ)
       (realizeSimplexHom_naturality
         (X := CircleNerve) (backJoinMap n) (joinedSimplexAt z σ))
   rw [hback] at hn
-  simpa using hn
+  exact hn
 
 noncomputable def boundaryParameter {n : ℕ}
     (t : unitInterval)
     (p : SimplexCategory.toTop.{0}.obj ⦋n⦌) :
     SimplexCategory.toTop.{0}.obj ⦋n + 1⦌ :=
   ULift.up
-    ⟨fun i : Fin (n + 2) =>
+    (SimplexCategory.toTopObj.ofCoords (x := ⦋n + 1⦌) (fun i : Fin (n + 2) =>
         Fin.cases
           (unitInterval.toNNReal t)
-          (fun j => unitInterval.toNNReal (unitInterval.symm t) * p.down.1 j)
-          i,
-      by
+          (fun j => unitInterval.toNNReal (unitInterval.symm t) * (SimplexCategory.toTopObj.coord p.down) j)
+          i)
+      (by
         change ∑ i : Fin (n + 2),
             (Fin.cases
               (unitInterval.toNNReal t)
-              (fun j => unitInterval.toNNReal (unitInterval.symm t) * p.down.1 j)
+              (fun j => unitInterval.toNNReal (unitInterval.symm t) * (SimplexCategory.toTopObj.coord p.down) j)
               i : NNReal) = 1
         rw [Fin.sum_univ_succ]
         simp only [Fin.cases_zero, Fin.cases_succ]
         rw [← Finset.mul_sum]
-        have hp : ∑ j : Fin (n + 1), p.down.1 j = 1 := p.down.2
+        have hp : ∑ j : Fin (n + 1), (SimplexCategory.toTopObj.coord p.down) j = 1 :=
+          SimplexCategory.toTopObj.sum_eq_one p.down
         have ht : unitInterval.toNNReal t +
             unitInterval.toNNReal (unitInterval.symm t) = 1 := by
           apply NNReal.eq
-          simp [unitInterval.toNNReal, unitInterval.symm]
+          change (t : ℝ) + (1 - (t : ℝ)) = 1
+          ring
         rw [hp]
         calc
           unitInterval.toNNReal t +
                 unitInterval.toNNReal (unitInterval.symm t) * 1 =
               unitInterval.toNNReal t +
                 unitInterval.toNNReal (unitInterval.symm t) := by simp
-          _ = 1 := ht⟩
+          _ = 1 := ht))
 
 theorem edgeParameter0_one_coord_zero :
-    (edgeParameter0 (1 : unitInterval)).down.1 (0 : Fin 2) = 0 := by
+    (SimplexCategory.toTopObj.coord (edgeParameter0 (1 : unitInterval)).down) (0 : Fin 2) = 0 := by
   change (SimplexCategory.toTopObjOneHomeo.symm
-      (unitInterval.symm (1 : unitInterval))) 0 = 0
-  simp [SimplexCategory.toTopObjOneHomeo, unitInterval.toNNReal,
-    unitInterval.symm]
+      (unitInterval.symm (1 : unitInterval))) (0 : Fin 2) = 0
+  rw [SimplexCategory.toTopObjOneHomeo_symm_apply_zero]
+  simp
 
 theorem edgeParameter0_one_coord_one :
-    (edgeParameter0 (1 : unitInterval)).down.1 (1 : Fin 2) = 1 := by
+    (SimplexCategory.toTopObj.coord (edgeParameter0 (1 : unitInterval)).down) (1 : Fin 2) = 1 := by
   change (SimplexCategory.toTopObjOneHomeo.symm
-      (unitInterval.symm (1 : unitInterval))) 1 = 1
-  simp [SimplexCategory.toTopObjOneHomeo, unitInterval.toNNReal,
-    unitInterval.symm]
+      (unitInterval.symm (1 : unitInterval))) (1 : Fin 2) = 1
+  rw [SimplexCategory.toTopObjOneHomeo_symm_apply_one]
+  simp
 
 theorem edgeParameter0_zero_coord_zero :
-    (edgeParameter0 (0 : unitInterval)).down.1 (0 : Fin 2) = 1 := by
+    (SimplexCategory.toTopObj.coord (edgeParameter0 (0 : unitInterval)).down) (0 : Fin 2) = 1 := by
   change (SimplexCategory.toTopObjOneHomeo.symm
-      (unitInterval.symm (0 : unitInterval))) 0 = 1
-  simp [SimplexCategory.toTopObjOneHomeo, unitInterval.toNNReal,
-    unitInterval.symm]
+      (unitInterval.symm (0 : unitInterval))) (0 : Fin 2) = 1
+  rw [SimplexCategory.toTopObjOneHomeo_symm_apply_zero]
+  simp
 
 theorem edgeParameter0_zero_coord_one :
-    (edgeParameter0 (0 : unitInterval)).down.1 (1 : Fin 2) = 0 := by
+    (SimplexCategory.toTopObj.coord (edgeParameter0 (0 : unitInterval)).down) (1 : Fin 2) = 0 := by
   change (SimplexCategory.toTopObjOneHomeo.symm
-      (unitInterval.symm (0 : unitInterval))) 1 = 0
-  simp [SimplexCategory.toTopObjOneHomeo, unitInterval.toNNReal,
-    unitInterval.symm]
+      (unitInterval.symm (0 : unitInterval))) (1 : Fin 2) = 0
+  rw [SimplexCategory.toTopObjOneHomeo_symm_apply_one]
+  simp
 
 theorem boundaryZeroMap_apply (n : ℕ) (x : Fin (n + 2)) :
     (ConcreteCategory.hom (C := SimplexCategory) (boundaryZeroMap n)) x =
@@ -1272,7 +1283,7 @@ theorem boundaryZeroMap_filter_zero (n : ℕ) :
   have hx' := _root_.congrArg Fin.val hx
   rw [boundaryZeroMap_apply] at hx'
   have hx'' : x.1 + 1 = 0 := by
-    simpa only [SimplexCategory.len_mk] using hx'
+    exact hx'
   omega
 
 theorem boundaryZeroMap_filter_one (n : ℕ) :
@@ -1288,7 +1299,7 @@ theorem boundaryZeroMap_filter_one (n : ℕ) :
   · intro h
     have hval := _root_.congrArg Fin.val h
     have hval' : x.1 + 1 = 1 := by
-      simpa only [SimplexCategory.len_mk] using hval
+      exact hval
     have hx0 : x.1 = 0 := by omega
     exact Fin.ext hx0
   · intro h
@@ -1325,7 +1336,8 @@ theorem boundaryOneMap_filter_one (n : ℕ) :
   by_cases hzero : x.1 = 0
   · simp [hzero] at hx'
   · have hx'' : x.1 + 1 = 1 := by
-      simpa only [hzero, if_neg, SimplexCategory.len_mk] using hx'
+      rw [dif_neg hzero] at hx'
+      exact hx'
     omega
 
 theorem boundaryZeroMap_filter_succ (n k : ℕ)
@@ -1346,7 +1358,7 @@ theorem boundaryZeroMap_filter_succ (n k : ℕ)
   · intro h
     have hval := _root_.congrArg Fin.val h
     have hval' : x.1 + 1 = k + 1 + 1 := by
-      simpa only [SimplexCategory.len_mk] using hval
+      exact hval
     have hxval : x.1 = k + 1 := by omega
     exact Fin.ext hxval
   · intro h
@@ -1373,7 +1385,8 @@ theorem boundaryOneMap_filter_succ (n k : ℕ)
     · simp [hx] at h
     · have hval := _root_.congrArg Fin.val h
       have hval' : x.1 + 1 = k + 1 + 1 := by
-        simpa only [hx, if_neg, SimplexCategory.len_mk] using hval
+        rw [dif_neg hx] at hval
+        exact hval
       have hxval : x.1 = k + 1 := by omega
       exact Fin.ext hxval
   · intro h
@@ -1397,17 +1410,17 @@ theorem joinParameter_one_edge_eq_boundaryParameter {n : ℕ}
             (fun x : Fin (n + 2) =>
               (ConcreteCategory.hom (C := SimplexCategory) (boundaryZeroMap n)) x =
                 (⟨0, hi⟩ : Fin (⦋n + 2⦌.len + 1))) = ∅ := by
-      simpa only [Fin.ext_iff] using boundaryZeroMap_filter_zero n
+      exact boundaryZeroMap_filter_zero n
     change _ =
       ∑ j ∈ Finset.univ.filter
         (fun j : Fin (n + 2) =>
           (ConcreteCategory.hom (C := SimplexCategory) (boundaryZeroMap n)) j =
             (⟨0, hi⟩ : Fin (⦋n + 2⦌.len + 1))),
-        (boundaryParameter t p).down.1 j
+        (SimplexCategory.toTopObj.coord (boundaryParameter t p).down) j
     rw [hfilter]
     simp only [Finset.sum_empty]
     change unitInterval.toNNReal t *
-        (edgeParameter0 (1 : unitInterval)).down.1 (0 : Fin 2) = 0
+        (SimplexCategory.toTopObj.coord (edgeParameter0 (1 : unitInterval)).down) (0 : Fin 2) = 0
     rw [edgeParameter0_one_coord_zero]
     simp [unitInterval.toNNReal, unitInterval.symm]
   · cases j with
@@ -1417,20 +1430,21 @@ theorem joinParameter_one_edge_eq_boundaryParameter {n : ℕ}
               (fun x : Fin (n + 2) =>
                 (ConcreteCategory.hom (C := SimplexCategory) (boundaryZeroMap n)) x =
                   (⟨0 + 1, hi⟩ : Fin (⦋n + 2⦌.len + 1))) = {0} := by
-        simpa only [Fin.ext_iff] using boundaryZeroMap_filter_one n
+        exact boundaryZeroMap_filter_one n
       change _ =
         ∑ j ∈ Finset.univ.filter
           (fun j : Fin (n + 2) =>
             (ConcreteCategory.hom (C := SimplexCategory) (boundaryZeroMap n)) j =
               (⟨0 + 1, hi⟩ : Fin (⦋n + 2⦌.len + 1))),
-          (boundaryParameter t p).down.1 j
+          (SimplexCategory.toTopObj.coord (boundaryParameter t p).down) j
       rw [hfilter]
       simp only [Finset.sum_singleton]
       change unitInterval.toNNReal t *
-          (edgeParameter0 (1 : unitInterval)).down.1 (1 : Fin 2) =
-        (boundaryParameter t p).down.1 (0 : Fin (n + 2))
+          (SimplexCategory.toTopObj.coord (edgeParameter0 (1 : unitInterval)).down) (1 : Fin 2) =
+        (SimplexCategory.toTopObj.coord (boundaryParameter t p).down) (0 : Fin (n + 2))
       rw [edgeParameter0_one_coord_one]
-      simp [boundaryParameter, unitInterval.toNNReal, unitInterval.symm]
+      rw [mul_one]
+      rfl
     | succ k =>
       have hfilter := boundaryZeroMap_filter_succ n k hi
       have hk : k < n + 1 := by
@@ -1443,15 +1457,15 @@ theorem joinParameter_one_edge_eq_boundaryParameter {n : ℕ}
           (fun j : Fin (n + 2) =>
             (ConcreteCategory.hom (C := SimplexCategory) (boundaryZeroMap n)) j =
               (⟨k + 1 + 1, hi⟩ : Fin (⦋n + 2⦌.len + 1))),
-          (boundaryParameter t p).down.1 j
+          (SimplexCategory.toTopObj.coord (boundaryParameter t p).down) j
       rw [hfilter]
       simp only [Finset.sum_singleton]
-      change unitInterval.toNNReal (unitInterval.symm t) * p.down.1 kt =
-        (boundaryParameter t p).down.1
+      change unitInterval.toNNReal (unitInterval.symm t) * (SimplexCategory.toTopObj.coord p.down) kt =
+        (SimplexCategory.toTopObj.coord (boundaryParameter t p).down)
           (⟨k + 1, by
             have hk' : k + 1 < n + 2 := by omega
             exact hk'⟩ : Fin (n + 2))
-      simp [kt, boundaryParameter, unitInterval.toNNReal, unitInterval.symm]
+      rfl
 
 theorem joinParameter_zero_edge_eq_boundaryParameter {n : ℕ}
     (t : unitInterval)
@@ -1470,20 +1484,21 @@ theorem joinParameter_zero_edge_eq_boundaryParameter {n : ℕ}
             (fun x : Fin (n + 2) =>
               (ConcreteCategory.hom (C := SimplexCategory) (boundaryOneMap n)) x =
                 (⟨0, hi⟩ : Fin (⦋n + 2⦌.len + 1))) = {0} := by
-      simpa only [Fin.ext_iff] using boundaryOneMap_filter_zero n
+      exact boundaryOneMap_filter_zero n
     change _ =
       ∑ j ∈ Finset.univ.filter
         (fun j : Fin (n + 2) =>
           (ConcreteCategory.hom (C := SimplexCategory) (boundaryOneMap n)) j =
             (⟨0, hi⟩ : Fin (⦋n + 2⦌.len + 1))),
-        (boundaryParameter t p).down.1 j
+        (SimplexCategory.toTopObj.coord (boundaryParameter t p).down) j
     rw [hfilter]
     simp only [Finset.sum_singleton]
     change unitInterval.toNNReal t *
-        (edgeParameter0 (0 : unitInterval)).down.1 (0 : Fin 2) =
-      (boundaryParameter t p).down.1 (0 : Fin (n + 2))
+        (SimplexCategory.toTopObj.coord (edgeParameter0 (0 : unitInterval)).down) (0 : Fin 2) =
+      (SimplexCategory.toTopObj.coord (boundaryParameter t p).down) (0 : Fin (n + 2))
     rw [edgeParameter0_zero_coord_zero]
-    simp [boundaryParameter, unitInterval.toNNReal, unitInterval.symm]
+    rw [mul_one]
+    rfl
   · cases j with
     | zero =>
       have hfilter :
@@ -1491,17 +1506,17 @@ theorem joinParameter_zero_edge_eq_boundaryParameter {n : ℕ}
               (fun x : Fin (n + 2) =>
                 (ConcreteCategory.hom (C := SimplexCategory) (boundaryOneMap n)) x =
                   (⟨1, hi⟩ : Fin (⦋n + 2⦌.len + 1))) = ∅ := by
-        simpa only [Fin.ext_iff] using boundaryOneMap_filter_one n
+        exact boundaryOneMap_filter_one n
       change _ =
         ∑ k ∈ Finset.univ.filter
           (fun k : Fin (n + 2) =>
             (ConcreteCategory.hom (C := SimplexCategory) (boundaryOneMap n)) k =
               (⟨1, hi⟩ : Fin (⦋n + 2⦌.len + 1))),
-          (boundaryParameter t p).down.1 k
+          (SimplexCategory.toTopObj.coord (boundaryParameter t p).down) k
       rw [hfilter]
       simp only [Finset.sum_empty]
       change unitInterval.toNNReal t *
-          (edgeParameter0 (0 : unitInterval)).down.1 (1 : Fin 2) = 0
+          (SimplexCategory.toTopObj.coord (edgeParameter0 (0 : unitInterval)).down) (1 : Fin 2) = 0
       rw [edgeParameter0_zero_coord_one]
       simp [unitInterval.toNNReal, unitInterval.symm]
     | succ k =>
@@ -1516,15 +1531,15 @@ theorem joinParameter_zero_edge_eq_boundaryParameter {n : ℕ}
           (fun j : Fin (n + 2) =>
             (ConcreteCategory.hom (C := SimplexCategory) (boundaryOneMap n)) j =
               (⟨k + 1 + 1, hi⟩ : Fin (⦋n + 2⦌.len + 1))),
-          (boundaryParameter t p).down.1 j
+          (SimplexCategory.toTopObj.coord (boundaryParameter t p).down) j
       rw [hfilter]
       simp only [Finset.sum_singleton]
-      change unitInterval.toNNReal (unitInterval.symm t) * p.down.1 kt =
-        (boundaryParameter t p).down.1
+      change unitInterval.toNNReal (unitInterval.symm t) * (SimplexCategory.toTopObj.coord p.down) kt =
+        (SimplexCategory.toTopObj.coord (boundaryParameter t p).down)
           (⟨k + 1, by
             have hk' : k + 1 < n + 2 := by omega
             exact hk'⟩ : Fin (n + 2))
-      simp [kt, boundaryParameter, unitInterval.toNNReal, unitInterval.symm]
+      rfl
 
 theorem circleLocalJoin_seam {n : ℕ} (z : ℤ)
     (σ : ComposableArrows CircleObject n)
@@ -1577,9 +1592,9 @@ theorem circleLocalJoin_seam {n : ℕ} (z : ℤ)
           (joinedSimplexAt z σ) =
         CircleNerve.map (Quiver.Hom.op (boundaryOneMap n))
           (joinedSimplexAt (z + 1) σ) := by
-    simpa using joinedSimplex_boundary z σ
+    exact joinedSimplex_boundary z σ
   rw [← hseam] at h1
-  simpa [realizeSimplex] using h0.trans h1.symm
+  exact h0.trans h1.symm
 
 noncomputable def circleHomotopyValue {n : ℕ}
     (σ : ComposableArrows CircleObject n)
@@ -1696,7 +1711,7 @@ def joinedWhiskerMap {m n : SimplexCategory} (f : m ⟶ n) :
         · omega
         · rcases i with _ | i <;> rcases j with _ | j
           · exact le_rfl
-          · simpa only [Fin.cases_zero, Fin.cases_succ] using
+          · exact
               (Fin.succ_le_succ_iff.mpr
                 (Fin.zero_le
                   ((f.toOrderHom (⟨j, by
@@ -1705,7 +1720,7 @@ def joinedWhiskerMap {m n : SimplexCategory} (f : m ⟶ n) :
                     omega⟩ :
                     Fin (m.len + 1))).succ)))
           · omega
-          · simpa only [Fin.cases_succ] using
+          · exact
               (Fin.succ_le_succ_iff.mpr
                 (Fin.succ_le_succ_iff.mpr
                   (f.toOrderHom.monotone (by
@@ -1732,7 +1747,7 @@ theorem joinedWhiskerMap_apply {m n : SimplexCategory} (f : m ⟶ n)
 
 theorem joinedWhiskerMap_obj {m n : SimplexCategory} (f : m ⟶ n)
     (i : Fin (m.len + 3)) :
-    (SimplexCategory.toCat.map (joinedWhiskerMap f)).obj i =
+    (SimplexCategory.toCat.map (joinedWhiskerMap f)).toFunctor.obj i =
       Fin.cases (0 : Fin (n.len + 3))
         (fun j =>
           Fin.cases (1 : Fin (n.len + 3))
@@ -1901,8 +1916,7 @@ theorem joinParameter_whisker_naturality {m n : ℕ}
           apply Fin.ext
           rfl
         rw [hs]
-        simp only [joinTopPoint]
-        simp only [Fin.cases_succ, Fin.cases_zero]
+        rfl
     | succ k =>
         simp only [SimplexCategory.len_mk] at hi ⊢
         let K : Fin (n + 1) := ⟨k, by omega⟩
@@ -1955,8 +1969,10 @@ theorem joinParameter_whisker_naturality {m n : ℕ}
         rw [Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro x _
+        have hfx : SimplexCategory.Hom.toOrderHom f x = K ↔
+            (ConcreteCategory.hom (C := SimplexCategory) f) x = K := Iff.rfl
         by_cases hx : (ConcreteCategory.hom (C := SimplexCategory) f) x = K <;>
-          simp [hx]
+          simp [hfx, hx]
 
 theorem joinedSimplexAt_whisker_naturality {m n : ℕ}
     (f : ⦋m⦌ ⟶ ⦋n⦌)
@@ -1965,8 +1981,8 @@ theorem joinedSimplexAt_whisker_naturality {m n : ℕ}
     CircleNerve.map (Opposite.op (joinedWhiskerMap f))
         (joinedSimplexAt
           (z + simplexHeight σ
-            ((SimplexCategory.toCat.map f).obj (0 : Fin (m + 1)))) σ) =
-      joinedSimplexAt z (σ.whiskerLeft (SimplexCategory.toCat.map f)) := by
+            ((SimplexCategory.toCat.map f).toFunctor.obj (0 : Fin (m + 1)))) σ) =
+      joinedSimplexAt z (σ.whiskerLeft (SimplexCategory.toCat.map f).toFunctor) := by
   refine ComposableArrows.ext (h := ?_) (w := ?_)
   · intro i
     dsimp [CircleNerve, joinedSimplexAt]
@@ -1986,8 +2002,8 @@ theorem joinedSimplexAt_whisker_naturality {m n : ℕ}
               (σ.precomp
                 (circleBridgeInt
                   (z + simplexHeight σ
-                    ((SimplexCategory.toCat.map f).obj (0 : Fin (m + 1)))) σ))
-              circleGenerator (0 : Fin (n + 3)) (1 : Fin (n + 3)) _ = _
+                    ((SimplexCategory.toCat.map f).toFunctor.obj (0 : Fin (m + 1)))) σ))
+              circleGenerator (0 : Fin (n + 3)) (1 : Fin (n + 3)) (Fin.zero_le _) = _
         simp [circleBridgeInt, circleDecodeArrow, SimplexCategory.toCat,
           ComposableArrows.Precomp.map]
         rfl
@@ -1996,7 +2012,7 @@ theorem joinedSimplexAt_whisker_naturality {m n : ℕ}
         | zero =>
             dsimp [CircleNerve, joinedSimplexAt]
             let A : ℤ := z + simplexHeight σ
-              ((SimplexCategory.toCat.map f).obj (0 : Fin (m + 1)))
+              ((SimplexCategory.toCat.map f).toFunctor.obj (0 : Fin (m + 1)))
             have hu :
                 (f.toOrderHom (0 : Fin (m + 1))).1 < n + 1 := by
               simpa only [SimplexCategory.len_mk] using
@@ -2019,13 +2035,13 @@ theorem joinedSimplexAt_whisker_naturality {m n : ℕ}
                   σ (circleBridgeInt A σ)
                   (f.toOrderHom (0 : Fin (m + 1)))
               _ = circleBridgeInt z
-                    (σ.whiskerLeft (SimplexCategory.toCat.map f)) := by
+                    (σ.whiskerLeft (SimplexCategory.toCat.map f).toFunctor) := by
                 apply circleArrow_eq_of_winding
                 rw [arrowWinding_comp, arrowWinding_circleBridgeInt,
                   arrowWinding_circleBridgeInt]
                 change
                   -(A + 1) + simplexHeight σ
-                      ((SimplexCategory.toCat.map f).obj
+                      ((SimplexCategory.toCat.map f).toFunctor.obj
                         (0 : Fin (m + 1))) = -(z + 1)
                 dsimp [A]
                 ring
@@ -2049,7 +2065,6 @@ theorem joinedSimplexAt_whisker_naturality {m n : ℕ}
             have hvle : v0.1 + 2 ≤ v1.1 + 2 := by
               have hle : u0 ≤ u1 := by
                 apply Fin.mk_le_mk.mpr
-                dsimp [u0, u1]
                 omega
               have hmap := f.toOrderHom.monotone hle
               omega
@@ -2058,7 +2073,7 @@ theorem joinedSimplexAt_whisker_naturality {m n : ℕ}
                   (σ.precomp
                     (circleBridgeInt
                       (z + simplexHeight σ
-                        ((SimplexCategory.toCat.map f).obj
+                        ((SimplexCategory.toCat.map f).toFunctor.obj
                           (0 : Fin (m + 1)))) σ)) circleGenerator
                   (⟨v0.1 + 2, hv0⟩ : Fin (n + 3))
                   (⟨v1.1 + 2, hv1⟩ : Fin (n + 3))
@@ -2073,13 +2088,13 @@ theorem circleHomotopyPath_naturality {m n : ℕ}
     (p : SimplexCategory.toTop.{0}.obj ⦋m⦌) :
     circleHomotopyPath σ (SimplexCategory.toTop.map f p) =
       circleHomotopyPath
-        (σ.whiskerLeft (SimplexCategory.toCat.map f)) p := by
+        (σ.whiskerLeft (SimplexCategory.toCat.map f).toFunctor) p := by
   classical
   apply ContinuousMap.ext
   intro t
   rw [circleHomotopyPath_apply, circleHomotopyPath_apply]
   let Φ : Fin (m + 1) ⥤ Fin (n + 1) :=
-    SimplexCategory.toCat.map f
+    (SimplexCategory.toCat.map f).toFunctor
   let τ : ComposableArrows CircleObject m := σ.whiskerLeft Φ
   let a : ℤ := simplexHeight σ (Φ.obj (0 : Fin (m + 1)))
   let z : ℤ := Int.floor (affineHeight τ p.down)
@@ -2140,7 +2155,7 @@ theorem circleHomotopyPath_naturality {m n : ℕ}
   have hsimplex'' :
       CircleNerve.map (Quiver.Hom.op (joinedWhiskerMap f))
           (joinedSimplexAt (z + a) σ) = joinedSimplexAt z τ := by
-    simpa using hsimplex'
+    exact hsimplex'
   have hreal := _root_.congrArg
       (fun k : SimplexCategory.toTop.{0}.obj ⦋m + 2⦌ ⟶ CircleNerveRealization =>
         k (joinParameter (unitInterval.symm t) p
@@ -2168,7 +2183,7 @@ theorem circleHomotopyPath_naturality {m n : ℕ}
           (joinParameter (unitInterval.symm t) p
             (edgeParameter0
               (clampUnit (affineHeight τ p.down - (z : ℝ))))) := by
-      simpa [realizeSimplex, Function.comp_def, τ, Φ] using hreal
+      exact hreal
 
 theorem circleHomotopyPath_naturality' {m n : SimplexCategory}
     (f : m ⟶ n)
@@ -2176,7 +2191,7 @@ theorem circleHomotopyPath_naturality' {m n : SimplexCategory}
     (p : SimplexCategory.toTop.{0}.obj m) :
     circleHomotopyPath σ (SimplexCategory.toTop.map f p) =
       circleHomotopyPath
-        (σ.whiskerLeft (SimplexCategory.toCat.map f)) p := by
+        (σ.whiskerLeft (SimplexCategory.toCat.map f).toFunctor) p := by
   induction m using SimplexCategory.rec with
   | _ m =>
       induction n using SimplexCategory.rec with
@@ -2242,7 +2257,7 @@ noncomputable def circleHomotopyCocone :
               CircleNerve.map f.left.op sB :=
           costructured_simplex_naturality f
         rw [hs]
-        simpa using
+        exact
           _root_.congrArg (fun k : C(unitInterval, CircleNerveRealization) => k t)
             (circleHomotopyPath_naturality' f.left sB p) }
 
@@ -2287,10 +2302,10 @@ theorem circleAmbientHomotopyCurried_realizeSimplex
   have hf :=
     (realizationCoconeIsColimit CircleNerve).fac circleHomotopyCocone j
   have hp := _root_.congrArg (fun k => k p) hf
-  simpa [circleAmbientHomotopyCurried, circleHomotopyCocone,
-    realizationCocone, realizationExtension,
-    Functor.LeftExtension.coconeAt, realizeSimplex,
-    realizeSimplexHom] using hp
+  have hj : SSet.yonedaEquiv.symm (SSet.yonedaEquiv j.hom) = j.hom :=
+    Equiv.symm_apply_apply _ _
+  rw [realizeSimplex, realizeSimplexHom, hj]
+  exact hp
 
 noncomputable def circleAmbientClassifyingSpaceHomotopy :
     (circleAmbientToNerve.comp circleNerveToAmbient).Homotopy
@@ -2311,7 +2326,8 @@ noncomputable def circleAmbientClassifyingSpaceHomotopy :
       exact Equiv.apply_symm_apply SSet.yonedaEquiv rep.simplex
     have hrep :
         realizeSimplex (SSet.yonedaEquiv j.hom) rep.point = x := by
-      simpa [hs] using rep.realize_eq
+      rw [hs]
+      exact rep.realize_eq
     have hcur := _root_.congrArg
         (fun k : C(unitInterval, CircleNerveRealization) => k 0)
         (circleAmbientHomotopyCurried_realizeSimplex j rep.point)
@@ -2375,7 +2391,8 @@ noncomputable def circleAmbientClassifyingSpaceHomotopy :
       exact Equiv.apply_symm_apply SSet.yonedaEquiv rep.simplex
     have hrep :
         realizeSimplex (SSet.yonedaEquiv j.hom) rep.point = x := by
-      simpa [hs] using rep.realize_eq
+      rw [hs]
+      exact rep.realize_eq
     have hcur := _root_.congrArg
         (fun k : C(unitInterval, CircleNerveRealization) => k 1)
         (circleAmbientHomotopyCurried_realizeSimplex j rep.point)

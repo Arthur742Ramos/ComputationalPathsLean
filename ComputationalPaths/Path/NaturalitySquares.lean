@@ -65,7 +65,7 @@ theorem inducedPiOneMap_comp {A : Type u} {B : Type u} {C : Type u}
     (f : A → B) (g : B → C) (a : A) (α : π₁(A, a)) :
     inducedPiOneMap g (f a) (inducedPiOneMap f a α) =
       inducedPiOneMap (fun x => g (f x)) a α := by
-  simpa [inducedPiOneMap] using
+  exact
     (fundamentalGroupoidMap_compFun (A := A) (B := B) (C := C) f g (p := α))
 
 /-! ## SVK Naturality Squares -/

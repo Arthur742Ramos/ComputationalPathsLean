@@ -151,11 +151,11 @@ noncomputable def EnAlgebra.equivariant_path {n : Nat} (A : EnAlgebra n)
 
 /-- An En-algebra with a group-like structure admits delooping data.
     This packages the recognition principle connection. -/
-structure EnRecognitionData (n : Nat) where
+structure EnRecognitionData.{u_1, u_2} (n : Nat) where
   /-- The En-algebra. -/
-  algebra : EnAlgebra n
+  algebra : EnAlgebra.{u_1} n
   /-- The target pointed type. -/
-  target : Pointed
+  target : Pointed.{u_2}
   /-- Map from the algebra carrier to the target. -/
   toTarget : algebra.carrier → target.carrier
   /-- Map back from the target. -/

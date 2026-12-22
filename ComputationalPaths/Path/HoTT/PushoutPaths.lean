@@ -146,6 +146,7 @@ theorem Susp.loop_same_toEq {A : Type u} (a : A) :
 theorem Susp.merid_steps {A : Type u} (a : A) :
     (Susp.merid a).steps.length = 1 := by
   simp [Susp.merid, Pushout.gluePath]
+  rfl
 
 /-! ## Circle as suspension of Bool -/
 

@@ -401,9 +401,9 @@ end BraidGroupData
 /-! ## Pure Braid Group -/
 
 /-- The pure braid group as a subgroup of the braid group. -/
-structure PureBraidGroupData (n : Nat) where
+structure PureBraidGroupData.{u_1} (n : Nat) where
   /-- The full braid group. -/
-  braid : BraidGroupData n
+  braid : BraidGroupData.{u_1} n
   /-- The pure braid group type. -/
   PureBraid : Type u
   /-- Inclusion into the full braid group. -/

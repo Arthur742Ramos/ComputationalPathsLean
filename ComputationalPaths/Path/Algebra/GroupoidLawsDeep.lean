@@ -595,6 +595,7 @@ theorem conjugate_refl (l : Loop a) :
   simp [conjugate, Path.refl, Path.symm]
   exact trans_refl_right l
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Theorem 55 – conjugation preserves loop composition
     when the conjugating path is refl (base case of the general result). -/
 theorem conjugate_comp_refl (l₁ l₂ : Loop a) :

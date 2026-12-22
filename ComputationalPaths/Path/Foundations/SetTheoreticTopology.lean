@@ -151,8 +151,8 @@ noncomputable def SacksForcing : ForcingNotion :=
   ⟨Nat, fun a b => a ≤ b, 0⟩
 
 /-- Iterated forcing (two-step). -/
-structure IteratedForcing (P : ForcingNotion) (Q : ForcingNotion) where
-  combined : ForcingNotion
+structure IteratedForcing.{u_1, u_2, u_3} (P : ForcingNotion.{u_1}) (Q : ForcingNotion.{u_2}) where
+  combined : ForcingNotion.{u_3}
 
 /-- Martin's axiom: MA(κ). The intended statement (for every CCC poset and
     `< κ` dense sets, a generic filter exists) is abstracted to the provable

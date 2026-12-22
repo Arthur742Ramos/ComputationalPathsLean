@@ -124,9 +124,9 @@ noncomputable def barDegeneracy {M : Type u} (S : StrictMonoid M) (n : Nat) (i :
 /-! ## Delooping -/
 
 /-- Delooping data: a pointed type whose loop space is equivalent to the given space. -/
-structure DeloopingData (X : Pointed) where
+structure DeloopingData.{u_1, u_2} (X : Pointed.{u_1}) where
   /-- The delooping space. -/
-  deloop : Pointed
+  deloop : Pointed.{u_2}
   /-- Map from X into the loop space of the delooping. -/
   toLoop : X.carrier → LoopSpace deloop.carrier deloop.pt
   /-- Map from the loop space back. -/
@@ -224,11 +224,11 @@ end DeloopingData
 /-! ## May recognition theorem -/
 
 /-- The May recognition theorem packages: a group-like E1 space is a loop space. -/
-structure MayRecognition (X : Pointed) where
+structure MayRecognition.{u_1, u_2} (X : Pointed.{u_1}) where
   /-- The E1 structure. -/
   e1 : GroupLikeE1Space X
   /-- The delooping data. -/
-  delooping : DeloopingData X
+  delooping : DeloopingData.{_, u_2} X
   /-- The delooping multiplication is compatible with E1 multiplication.
       Specifically, the loop composition in the delooping corresponds to
       the E1 multiplication, up to `Path`. -/

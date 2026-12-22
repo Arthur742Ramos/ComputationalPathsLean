@@ -185,6 +185,7 @@ theorem prodHigherPiN_encode_decode {A B : Type u} (a : A) (b : B) (n : Nat)
 
 /-! ## Group Homomorphism Properties -/
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Encoding preserves the identity (trivial n-loop). -/
 theorem prodHigherPiN_encode_refl {A B : Type u} (a : A) (b : B) (n : Nat) :
     prodHigherPiN_encode a b n (higherPiN_refl (A × B) (a, b) n) =
@@ -203,6 +204,7 @@ theorem prodHigherPiN_encode_refl {A B : Type u} (a : A) (b : B) (n : Nat) :
           | zero => rfl
           | succ _ => rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Decoding preserves the identity. -/
 theorem prodHigherPiN_decode_refl {A B : Type u} (a : A) (b : B) (n : Nat) :
     prodHigherPiN_decode a b n (higherPiN_refl A a n, higherPiN_refl B b n) =

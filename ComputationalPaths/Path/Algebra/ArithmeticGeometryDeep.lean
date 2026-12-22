@@ -216,8 +216,8 @@ end EllipticCurveData
 
 /-! ## Mordell-Weil data -/
 
-structure MordellWeilData (K : Type u) where
-  E : EllipticCurveData K
+structure MordellWeilData.{u_1} (K : Type u) where
+  E : EllipticCurveData.{_, u_1} K
   MW : Type w
   zero : MW
   add : MW → MW → MW
@@ -472,8 +472,8 @@ noncomputable def lfunctional_roundtrip (s : Nat) :
 
 end LFunctionData
 
-structure BSDStructure (K : Type u) where
-  MW : MordellWeilData K
+structure BSDStructure.{u_1, u_2} (K : Type u) where
+  MW : MordellWeilData.{_, u_1, u_2} K
   LF : LFunctionData
   analyticRank : Nat
   rank_match : Path analyticRank MW.rank
@@ -633,9 +633,9 @@ end EichlerShimuraData
 
 /-! ## Faltings-style structure and p-adic Hodge structure -/
 
-structure FaltingsStructure (K : Type u) where
-  E1 : EllipticCurveData K
-  E2 : EllipticCurveData K
+structure FaltingsStructure.{u_1, u_2} (K : Type u) where
+  E1 : EllipticCurveData.{_, u_1} K
+  E2 : EllipticCurveData.{_, u_2} K
   homCount : Nat
   isogenyWitness : Path homCount homCount
   tateModule : Nat → Nat
@@ -668,8 +668,8 @@ noncomputable def tate_roundtrip (n : Nat) :
 
 end FaltingsStructure
 
-structure PAdicHodgeData (K : Type u) where
-  E : EllipticCurveData K
+structure PAdicHodgeData.{u_1} (K : Type u) where
+  E : EllipticCurveData.{_, u_1} K
   DdR : Nat → Nat
   Dcris : Nat → Nat
   Dst : Nat → Nat

@@ -65,8 +65,8 @@ structure FilteredCategory (κ : RegularCardinal) where
   Hom : Obj → Obj → Type v
   hasCocones : AccessibilityCertificate
 
-structure FilteredColimit (κ : RegularCardinal) (Obj : Type u) where
-  diagram : FilteredCategory κ
+structure FilteredColimit.{u_1, u_2} (κ : RegularCardinal) (Obj : Type u) where
+  diagram : FilteredCategory.{u_1, u_2} κ
   colimit : Obj
 
 structure DirectedSystem (Obj : Type u) where
@@ -100,8 +100,8 @@ structure AccessibleCategory (κ : RegularCardinal) where
     ∀ g, compactGenerators g → AccessibilityCertificate
   generationProperty : ∀ (X : Obj), AccessibilityCertificate
 
-structure LocallyPresentableCategory (κ : RegularCardinal)
-    extends AccessibleCategory κ where
+structure LocallyPresentableCategory.{u_1, u_2} (κ : RegularCardinal)
+    extends AccessibleCategory.{u_1, u_2} κ where
   hasCoproducts : AccessibilityCertificate
   hasCoequalizers : AccessibilityCertificate
 
@@ -178,14 +178,14 @@ theorem small_object_argument (_κ : RegularCardinal) (Obj : Type u) :
 -- §8  Model Categories and Combinatorial Model Categories
 -- ============================================================
 
-structure AccessibleModelCategory (κ : RegularCardinal) where
-  carrier : AccessibleCategory κ
+structure AccessibleModelCategory.{u_1, u_2} (κ : RegularCardinal) where
+  carrier : AccessibleCategory.{u_1, u_2} κ
   weq   : (Σ (a : carrier.Obj) (b : carrier.Obj), carrier.Hom a b) → Prop
   fib   : (Σ (a : carrier.Obj) (b : carrier.Obj), carrier.Hom a b) → Prop
   cofib : (Σ (a : carrier.Obj) (b : carrier.Obj), carrier.Hom a b) → Prop
 
-structure CombinatorialModelCategory (κ : RegularCardinal) where
-  carrier : LocallyPresentableCategory κ
+structure CombinatorialModelCategory.{u_1, u_2} (κ : RegularCardinal) where
+  carrier : LocallyPresentableCategory.{u_1, u_2} κ
   weq : (Σ (a : carrier.Obj) (b : carrier.Obj), carrier.Hom a b) → Prop
   generatingCofib : (Σ (a : carrier.Obj) (b : carrier.Obj), carrier.Hom a b) → Prop
   generatingTrivCofib : (Σ (a : carrier.Obj) (b : carrier.Obj), carrier.Hom a b) → Prop
@@ -301,16 +301,16 @@ structure LambdaOrthogonalityClass (κ : RegularCardinal) (Obj : Type u) where
   closurePath : Path closureObject closureObject
   closure : Path.RwEq closurePath (Path.refl closureObject)
 
-structure MakkaiParePresentation (κ : RegularCardinal) where
-  sketch : Sketch
+structure MakkaiParePresentation.{u_1} (κ : RegularCardinal) where
+  sketch : Sketch.{u_1}
   modelType : Type u
   interpretation : sketch.Obj → modelType
   presentationPath : Path modelType modelType
   equivalenceWitness : Path.RwEq presentationPath (Path.refl modelType)
 
-structure IndProBridge (Obj : Type u) where
-  indSide : IndCategory Obj
-  proSide : ProCategory Obj
+structure IndProBridge.{u_1, u_2} (Obj : Type u) where
+  indSide : IndCategory.{_, u_1} Obj
+  proSide : ProCategory.{_, u_2} Obj
   comparisonFunctor : indSide.indObj → proSide.proObj
   comparisonPath : (x : indSide.indObj) → Path (comparisonFunctor x) (comparisonFunctor x)
   comparisonWitness :
@@ -332,8 +332,8 @@ structure AccessibleLocalizationFunctor (κ : RegularCardinal)
   preservesFilteredColimits :
     (X : C.Obj) → Path.RwEq (mapPath X) (Path.refl (mapObj X))
 
-structure SketchDoctrine where
-  baseSketch : Sketch
+structure SketchDoctrine.{u_1} where
+  baseSketch : Sketch.{u_1}
   consequence : Type u → Prop
 
 structure SketchModelFunctor (S : Sketch) where
@@ -569,6 +569,7 @@ noncomputable def filteredColimitPathId {κ : RegularCardinal}
     filteredColimitPathCompose (filteredColimitPathCompose p q) r =
       filteredColimitPathCompose p (filteredColimitPathCompose q r) := by
   simp [filteredColimitPathCompose]
+  rfl
 
 noncomputable def indObjectPathCompletion (Obj : Type u) (I : IndCategory Obj) : Type _ :=
   (x : I.indObj) → Path x x

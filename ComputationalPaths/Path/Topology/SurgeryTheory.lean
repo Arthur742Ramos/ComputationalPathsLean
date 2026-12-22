@@ -136,7 +136,7 @@ structure SurgeryDatum (n : Nat) where
   embeddedSphere : Type u
 
 /-- The surgery trace: the cobordism W from M to M' built by surgery. -/
-structure SurgeryTrace (n : Nat) extends SurgeryDatum n where
+structure SurgeryTrace.{u_1} (n : Nat) extends SurgeryDatum.{u_1} n where
   /-- The cobordism W^{n+1} from M to M'. -/
   trace : Type u
   /-- Dimension of the lower boundary component M. -/
@@ -153,7 +153,7 @@ structure SurgeryTrace (n : Nat) extends SurgeryDatum n where
     Path ((lowerDim + upperDim) + traceDim) (lowerDim + (upperDim + traceDim))
 
 /-- Surgery is the same as attaching a (k+1)-handle to M × [0,1]. -/
-structure SurgeryAsHandle (n : Nat) extends SurgeryTrace n where
+structure SurgeryAsHandle.{u_1, u_2} (n : Nat) extends SurgeryTrace.{u_1, u_2} n where
   /-- Handle index is surgeryIndex + 1. -/
   handleIndex : Nat
   /-- Handle index equals surgery index + 1. -/
@@ -162,9 +162,9 @@ structure SurgeryAsHandle (n : Nat) extends SurgeryTrace n where
 /-! ## Effect of Surgery on Homology -/
 
 /-- The homological effect of surgery along a k-sphere. -/
-structure SurgeryHomologyEffect (n : Nat) where
+structure SurgeryHomologyEffect.{u_1} (n : Nat) where
   /-- The surgery data. -/
-  surgery : SurgeryDatum n
+  surgery : SurgeryDatum.{u_1} n
   /-- Betti numbers before surgery. -/
   bettiBefore : Nat → Nat
   /-- Betti numbers after surgery. -/
@@ -198,9 +198,9 @@ structure NormalMapData (n : Nat) where
   dim_eq : Path dim n
 
 /-- A normal cobordism between two normal maps. -/
-structure NormalCobordism (n : Nat) where
+structure NormalCobordism.{u_1} (n : Nat) where
   /-- First normal map. -/
-  nm₁ : NormalMapData n
+  nm₁ : NormalMapData.{u_1} n
   /-- Second normal map. -/
   nm₂ : NormalMapData n
   /-- The cobordism between sources. -/
@@ -228,11 +228,11 @@ structure WallLGroup where
   periodicity : Path ((dimMod4.val + 4) % 4) (dimMod4.val % 4)
 
 /-- The surgery obstruction: an element of L_n(π₁(X)). -/
-structure SurgeryObstruction (n : Nat) where
+structure SurgeryObstruction.{u_1, u_2} (n : Nat) where
   /-- The normal map. -/
-  normalMap : NormalMapData n
+  normalMap : NormalMapData.{u_1} n
   /-- The L-group. -/
-  lGroup : WallLGroup
+  lGroup : WallLGroup.{u_2}
   /-- The obstruction element. -/
   obstruction : lGroup.carrier
   /-- Integer signature/Arf defect underlying the obstruction element. -/
@@ -246,9 +246,9 @@ structure SurgeryObstruction (n : Nat) where
     Path (defect + codefect) (codefect + defect)
 
 /-- A normal map with vanishing obstruction yields a homotopy equivalence. -/
-structure SurgerySuccess (n : Nat) where
+structure SurgerySuccess.{u_1} (n : Nat) where
   /-- The surgery obstruction data. -/
-  obsData : SurgeryObstruction n
+  obsData : SurgeryObstruction.{_, u_1} n
   /-- The obstruction vanishes. -/
   vanishes : Path obsData.obstruction obsData.lGroup.zero
   /-- The resulting homotopy equivalence. -/
@@ -260,7 +260,7 @@ structure SurgerySuccess (n : Nat) where
 
 /-- The surgery exact sequence:
     ··· → L_{n+1}(π) → S(X) → [X, G/O] → L_n(π) → ··· -/
-structure SurgeryExactSeq where
+structure SurgeryExactSeq.{u_1} where
   /-- Target Poincaré complex X. -/
   target : Type u
   /-- Dimension. -/
@@ -270,7 +270,7 @@ structure SurgeryExactSeq where
   /-- Normal invariants [X, G/O]. -/
   normalInvariants : Type u
   /-- L-groups. -/
-  lGroup : WallLGroup
+  lGroup : WallLGroup.{u_1}
   /-- Map: L_{n+1} → S(X). -/
   action : lGroup.carrier → structureSet
   /-- Map: S(X) → [X, G/O]. -/
@@ -301,9 +301,9 @@ noncomputable def surgery_exact (S : SurgeryExactSeq) :
 /-- Surgery below the middle dimension always succeeds: given a normal map
     f : M → X of dimension n, one can do surgery to make f
     ⌊n/2⌋-connected. -/
-structure SurgeryBelowMiddle (n : Nat) where
+structure SurgeryBelowMiddle.{u_1} (n : Nat) where
   /-- The normal map. -/
-  normalMap : NormalMapData n
+  normalMap : NormalMapData.{u_1} n
   /-- The connectivity achieved. -/
   connectivity : Nat
   /-- Connectivity is at least ⌊n/2⌋. -/

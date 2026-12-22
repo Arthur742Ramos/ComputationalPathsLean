@@ -37,6 +37,7 @@ namespace ComputationalPaths.Path
 
 universe u
 
+set_option backward.isDefEq.respectTransparency false in
 /-- `Path.stepChain rfl` rewrites to `Path.refl`.
 
 These two paths represent the same identity operation:

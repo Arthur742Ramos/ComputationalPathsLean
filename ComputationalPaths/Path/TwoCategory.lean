@@ -30,7 +30,7 @@ universe u v w
 
 /-- A locally strict 2-category: a weak bicategory equipped with strict vertical
 composition laws, horizontal unit laws, and the interchange law. -/
-structure TwoCategory (Obj : Type u) extends WeakBicategory (Obj := Obj) where
+structure TwoCategory.{u_1, u_2} (Obj : Type u) extends WeakBicategory.{_, u_1, u_2} (Obj := Obj) where
   /-- Vertical composition is associative. -/
   vcomp_assoc :
     ∀ {a b : Obj} {f g h i : Hom a b}

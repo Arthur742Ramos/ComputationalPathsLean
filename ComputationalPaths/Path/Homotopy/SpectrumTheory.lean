@@ -78,9 +78,9 @@ noncomputable def sigmaPointed (X : Pointed) : Pointed :=
 /-! ## Spectrum objects -/
 
 /-- A spectrum with structure maps recorded using computational paths. -/
-structure Spectrum where
+structure Spectrum.{u_1} where
   /-- The levelwise pointed types. -/
-  level : Nat → Pointed
+  level : Nat → Pointed.{u_1}
   /-- Structure maps Sigma(level n) -> level (n+1). -/
   structureMap : (n : Nat) →
     PathPointedMap (sigmaPointed (level n)) (level (n + 1))

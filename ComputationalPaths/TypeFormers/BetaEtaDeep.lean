@@ -135,16 +135,22 @@ variable {a₁ a₂ : A} {b₁ b₂ : B}
     | Sum.inl a => f a
     | Sum.inr b => g b
 
+-- `copair` is a `match`, so it only unfolds to `Sum.rec` on an open argument
+-- without smart unfolding.
+set_option smartUnfolding false in
 @[simp] noncomputable def sumInlBetaStep
     (f : A → C) (g : B → C) (p : Path a₁ a₂) :
     Path.Step (Path.congrArg (copair f g) (Path.inlCongr p)) (Path.congrArg f p) := by
-  simpa [copair] using
+  exact
     (Path.Step.sum_rec_inl_beta (A := C) (α := A) (β := B) (f := f) (g := g) (p := p))
 
+-- `copair` is a `match`, so it only unfolds to `Sum.rec` on an open argument
+-- without smart unfolding.
+set_option smartUnfolding false in
 @[simp] noncomputable def sumInrBetaStep
     (f : A → C) (g : B → C) (p : Path b₁ b₂) :
     Path.Step (Path.congrArg (copair f g) (Path.inrCongr p)) (Path.congrArg g p) := by
-  simpa [copair] using
+  exact
     (Path.Step.sum_rec_inr_beta (A := C) (α := A) (β := B) (f := f) (g := g) (p := p))
 
 @[simp] noncomputable def sumEtaPath (h : Sum A B → C) :

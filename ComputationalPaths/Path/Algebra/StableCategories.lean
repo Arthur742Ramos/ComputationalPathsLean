@@ -148,13 +148,13 @@ structure VerdierData (TC : TriangulatedCategory) where
   proj_eq : ∀ X, sub.mem X → ∀ Y, sub.mem Y → proj X = proj Y
 
 /-- A localization sequence: a fiber sequence of triangulated categories. -/
-structure LocalizationSequence where
+structure LocalizationSequence.{u_1, u_2} where
   /-- The ambient triangulated category. -/
-  ambient : TriangulatedCategory
+  ambient : TriangulatedCategory.{u_1}
   /-- The subcategory. -/
   sub : ThickSubcategory ambient
   /-- The Verdier quotient. -/
-  verdier : VerdierData ambient
+  verdier : VerdierData.{u_2, _} ambient
   /-- The subcategory agrees with the kernel of projection. -/
   kernel_eq : ∀ X : ambient.cat.Obj,
     sub.mem X ↔ ∃ Y, sub.mem Y ∧ verdier.proj X = verdier.proj Y

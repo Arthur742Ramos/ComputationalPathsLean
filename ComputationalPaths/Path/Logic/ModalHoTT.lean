@@ -190,19 +190,19 @@ structure SharpModality extends ModalityFull where
 
 /-- Cohesive HoTT structure: a quadruple adjunction
     Π ⊣ Disc ⊣ Γ ⊣ coDisc modeling cohesion. -/
-structure CohesiveStructure where
+structure CohesiveStructure.{u_1} where
   /-- Shape modality ʃ (or Π): the "fundamental ∞-groupoid". -/
   shape : ModalityFull
   /-- Flat modality ♭: discrete types. -/
   flat : FlatModality
   /-- Sharp modality ♯: codiscrete types. -/
-  sharp : SharpModality
+  sharp : SharpModality.{u_1}
   /-- Shape of a discrete type is contractible. -/
   shape_discrete : (A : Type u) →
     (x y : shape.op (flat.op A)) → Path x y
 
 /-- The real line modality: shape is real-cohesive. -/
-structure RealCohesiveModality extends CohesiveStructure where
+structure RealCohesiveModality.{u_1, u_2} extends CohesiveStructure.{u_1, u_2} where
   /-- R-localization: shape inverts R-homotopy equivalences. -/
   r_local : (A B : Type u) →
     (f : A → B) → (g : B → A) →

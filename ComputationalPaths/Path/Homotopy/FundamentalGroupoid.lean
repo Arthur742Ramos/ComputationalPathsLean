@@ -479,7 +479,7 @@ noncomputable def coveringLoopLiftsHom {P : A → Type u} {a : A}
 theorem coveringLoopLiftsHom_id {P : A → Type u} {a : A}
     (pc : PointedCovering P a) :
     coveringLoopLiftsHom pc (FundamentalGroupoid.id' A a) := by
-  simpa [coveringLoopLiftsHom, FundamentalGroupoid.id'] using
+  exact
     (coveringLoopLifts_refl (pc := pc))
 
 /-- Liftability is closed under inverse in the automorphism group of Π₁. -/

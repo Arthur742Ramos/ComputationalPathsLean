@@ -38,16 +38,16 @@ universe u
 /-! ## Spectra -/
 
 /-- A spectrum with suspension structure maps. -/
-structure Spectrum where
+structure Spectrum.{u_1} where
   /-- The levelwise pointed types. -/
-  level : Nat → Pointed
+  level : Nat → Pointed.{u_1}
   /-- Structure maps Sigma(level n) -> level (n+1). -/
   structureMap : (n : Nat) → PointedMap (sigmaPointed (level n)) (level (n + 1))
 
 /-- An Omega-spectrum with structure maps into propositional loop spaces. -/
-structure OmegaSpectrum where
+structure OmegaSpectrum.{u_1} where
   /-- The levelwise pointed types. -/
-  level : Nat → Pointed
+  level : Nat → Pointed.{u_1}
   /-- Structure maps level n -> OmegaEq(level (n+1)). -/
   structureMap : (n : Nat) → PointedMap (level n) (omegaEqPointed (level (n + 1)))
 
@@ -210,8 +210,8 @@ noncomputable def freudenthal_suspensionMap_basepoint (X : Pointed) :
   FreudenthalSuspension.suspensionMap_basepoint (X := X.carrier) X.pt
 
 /-- Spanier-Whitehead duality data encoded by stable equivalences. -/
-structure SpanierWhiteheadDuality (X : Pointed) where
-  dual : Pointed
+structure SpanierWhiteheadDuality.{u_1, u_2} (X : Pointed.{u_1}) where
+  dual : Pointed.{u_2}
   stableEquiv : StableEquiv X dual
 
 /-- Canonical self-duality witness induced by stabilized adjunction. -/

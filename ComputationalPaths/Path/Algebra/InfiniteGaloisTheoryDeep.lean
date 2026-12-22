@@ -193,7 +193,7 @@ noncomputable def trivial_inverse_transition_mul (n : Nat)
         ((InverseSystem.trivial).transition n y)) :=
   (InverseSystem.trivial).transition_mul n x y
 
-structure ProfiniteGroup extends InverseSystem where
+structure ProfiniteGroup.{u_1} extends InverseSystem.{u_1} where
   limit : Type u
   proj : ∀ n, limit → toInverseSystem.obj n
   proj_compat : ∀ n (x : limit),
@@ -443,8 +443,8 @@ noncomputable def correspondence_sym_closed
 
 /-! ## Profinite completion and supernatural numbers -/
 
-structure ProfiniteCompletion (A : Type u) where
-  completion : ProfiniteGroup
+structure ProfiniteCompletion.{u_1, u_2} (A : Type u) where
+  completion : ProfiniteGroup.{u_1, u_2}
   embed : A → completion.limit
   denseCode : Nat → A → Bool
   /-- Compatibility of the embedding with the inverse-system transition maps:
@@ -634,9 +634,9 @@ noncomputable def sylow_trivial_one_mem (G : ProfiniteGroup) :
 
 /-! ## Absolute Galois groups -/
 
-structure AbsoluteGaloisGroup where
+structure AbsoluteGaloisGroup.{u_1, u_2} where
   baseField : Type u
-  gamGroup : ProfiniteGroup
+  gamGroup : ProfiniteGroup.{u_1, u_2}
   separableClosure : Type u
   action : gamGroup.limit → separableClosure → separableClosure
   faithfulCode : Bool

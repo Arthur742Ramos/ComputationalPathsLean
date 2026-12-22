@@ -43,12 +43,14 @@ theorem omega_comp_id_left {a : A} (p : Omega A a) :
     omega_comp (omega_id a) p = p := by
   unfold omega_comp omega_id
   cases p; simp
+  rfl
 
 /-- Right identity for loop composition. -/
 theorem omega_comp_id_right {a : A} (p : Omega A a) :
     omega_comp p (omega_id a) = p := by
   unfold omega_comp omega_id
   cases p; simp
+  rfl
 
 /-- Associativity of loop composition. -/
 theorem omega_comp_assoc {a : A} (p q r : Omega A a) :
@@ -86,11 +88,13 @@ theorem omega_inv_inv {a : A} (p : Omega A a) :
 theorem omega_inv_comp {a : A} (p q : Omega A a) :
     omega_inv (omega_comp p q) = omega_comp (omega_inv q) (omega_inv p) := by
   unfold omega_inv omega_comp; simp
+  rfl
 
 /-- Inverse of the identity loop. -/
 theorem omega_inv_id (a : A) :
     omega_inv (omega_id a) = omega_id a := by
   unfold omega_inv omega_id; simp
+  rfl
 
 /-! ## Higher loop spaces: 2-loops (paths between loops) -/
 
@@ -207,11 +211,13 @@ noncomputable def omega_map (f : A → B) {a : A} (p : Omega A a) : Omega B (f a
 theorem omega_map_id_loop (f : A → B) (a : A) :
     omega_map f (omega_id a) = omega_id (f a) := by
   unfold omega_map omega_id; simp
+  rfl
 
 /-- The loop space functor preserves loop composition. -/
 theorem omega_map_comp (f : A → B) {a : A} (p q : Omega A a) :
     omega_map f (omega_comp p q) = omega_comp (omega_map f p) (omega_map f q) := by
   unfold omega_map omega_comp; simp
+  rfl
 
 /-- Step.map f commutes with Step.symm. -/
 private def step_map_symm_comm (f : A → B) (s : ComputationalPaths.Step A) :
@@ -269,6 +275,7 @@ theorem omega_transport_refl_path {a : A} (l : Omega A a) :
     omega_transport (Path.refl a) l = l := by
   unfold omega_transport; simp
   cases l; simp
+  rfl
 
 /-! ## Conjugation in loop spaces -/
 
@@ -281,6 +288,7 @@ theorem omega_conj_id {a : A} (l : Omega A a) :
     omega_conj (omega_id a) l = l := by
   unfold omega_conj omega_comp omega_inv omega_id; simp
   cases l; simp
+  rfl
 
 /-- Conjugation preserves the identity loop (propositionally). -/
 noncomputable def omega_conj_id_loop_rweq {a : A} (g : Omega A a) :
@@ -340,11 +348,13 @@ noncomputable def omega_prod_snd {a : A} {b : B} (p : Omega (A × B) (a, b)) : O
 theorem omega_prod_fst_id {a : A} {b : B} :
     omega_prod_fst (omega_id (A := A × B) (a, b)) = omega_id a := by
   unfold omega_prod_fst omega_id; simp
+  rfl
 
 /-- Projection preserves identity loop (snd). -/
 theorem omega_prod_snd_id {a : A} {b : B} :
     omega_prod_snd (omega_id (A := A × B) (a, b)) = omega_id b := by
   unfold omega_prod_snd omega_id; simp
+  rfl
 
 /-- Projection preserves loop composition (fst). -/
 theorem omega_prod_fst_comp {a : A} {b : B}
@@ -352,6 +362,7 @@ theorem omega_prod_fst_comp {a : A} {b : B}
     omega_prod_fst (omega_comp p q) =
       omega_comp (omega_prod_fst p) (omega_prod_fst q) := by
   unfold omega_prod_fst omega_comp; simp
+  rfl
 
 /-- Projection preserves loop composition (snd). -/
 theorem omega_prod_snd_comp {a : A} {b : B}
@@ -359,6 +370,7 @@ theorem omega_prod_snd_comp {a : A} {b : B}
     omega_prod_snd (omega_comp p q) =
       omega_comp (omega_prod_snd p) (omega_prod_snd q) := by
   unfold omega_prod_snd omega_comp; simp
+  rfl
 
 /-- Projection preserves loop inverse (fst). -/
 theorem omega_prod_fst_inv {a : A} {b : B}

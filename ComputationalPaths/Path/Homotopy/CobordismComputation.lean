@@ -124,13 +124,13 @@ noncomputable def ocCancel (a b c : Int) :
 /-! ## Thom's computation of MO -/
 
 /-- Thom's MO computation data. -/
-structure ThomMOComputation where
+structure ThomMOComputation.{u_1, u_2} where
   /-- Thom spectrum MO. -/
-  mo : CobordismTheory.ThomSpectrumMO
+  mo : CobordismTheory.ThomSpectrumMO.{u_1}
   /-- Coefficient groups Omega_*^O. -/
   coeff : Nat → Type (u + 1)
   /-- Pontryagin-Thom map into coefficients. -/
-  ptMap : (n : Nat) → CobordismTheory.UnorientedCobordismGroup n → coeff n
+  ptMap : (n : Nat) → CobordismTheory.UnorientedCobordismGroup.{u_2} n → coeff n
   /-- Stiefel-Whitney numbers as a numeric grading handle. -/
   swNumber : Nat → Nat
   /-- Stiefel-Whitney numbers classify cobordism: they depend only on the total
@@ -149,9 +149,9 @@ noncomputable def ThomMOComputation.sw_path (C : ThomMOComputation) (a b : Nat) 
 /-! ## Milnor's computation of MU -/
 
 /-- Milnor's MU computation data. -/
-structure MilnorMUComputation where
+structure MilnorMUComputation.{u_1, u_2, u_3} where
   /-- Thom spectrum MU. -/
-  mu : ThomSpectra.ThomSpectrumMU
+  mu : ThomSpectra.ThomSpectrumMU.{u_1}
   /-- Coefficient groups MU_*. -/
   coeff : Nat → Type (u + 1)
   /-- Milnor-basis rank in each degree (numeric grading handle). -/
@@ -165,7 +165,7 @@ structure MilnorMUComputation where
       sides), replacing `milnor_basis : True`. -/
   milnor_basis : ∀ a b : Nat, milnorRank (a + b) = milnorRank (b + a)
   /-- Quillen's theorem linking MU_* with the Lazard ring. -/
-  quillen : FormalGroupLaw.QuillenTheorem
+  quillen : FormalGroupLaw.QuillenTheorem.{u_2, u_3}
 
 /-- Genuine **two-step** Milnor-basis path
     `(r a + r b) + r c ⤳ r a + (r b + r c) ⤳ r a + (r c + r b)` combining the
@@ -181,13 +181,13 @@ noncomputable def MilnorMUComputation.orientation_path
 /-! ## Oriented cobordism (MSO) -/
 
 /-- Oriented cobordism computation data for MSO. -/
-structure MSOComputation where
+structure MSOComputation.{u_1, u_2} where
   /-- Thom spectrum MSO. -/
-  mso : CobordismTheory.ThomSpectrumMSO
+  mso : CobordismTheory.ThomSpectrumMSO.{u_1}
   /-- Coefficient groups Omega_*^{SO}. -/
   coeff : Nat → Type (u + 1)
   /-- Pontryagin-Thom map into coefficients. -/
-  ptMap : (n : Nat) → CobordismTheory.OrientedCobordismGroup n → coeff n
+  ptMap : (n : Nat) → CobordismTheory.OrientedCobordismGroup.{u_2} n → coeff n
   /-- Pontryagin / rational rank in each degree (numeric grading handle). -/
   rank : Nat → Nat
   /-- Pontryagin-number bookkeeping is associative across a degree triple: a
@@ -217,7 +217,7 @@ noncomputable def MSOComputation.pontryagin_cancel
 /-! ## Todd genus -/
 
 /-- The Todd genus on oriented cobordism classes. -/
-structure ToddGenus where
+structure ToddGenus.{u_1} where
   /-- Target type for the genus, equipped with an additive identity. -/
   target : Type u
   /-- The zero element for the target ring. -/
@@ -229,7 +229,7 @@ structure ToddGenus where
   /-- The unit element for the target ring. -/
   one : target
   /-- The genus map on oriented cobordism classes. -/
-  genus : (n : Nat) → CobordismTheory.OrientedCobordismGroup n → target
+  genus : (n : Nat) → CobordismTheory.OrientedCobordismGroup.{u_1} n → target
   /-- Additivity coherence: the target sum of two genus values is commutative —
       a genuine ring-homomorphism-target law (distinct sides), replacing the
       previous conditional `add (genus x) (genus y) = add (genus x) (genus x)`. -/

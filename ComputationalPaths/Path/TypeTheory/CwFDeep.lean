@@ -380,6 +380,7 @@ theorem wk_subst_interaction {Γ Δ : Ctx} {B : Ty Γ} {A : Ty Δ}
     (t : Tm Γ B) (σ : Sub Δ Γ) :
     wkTm A (tmSubst t σ) = tmSubst t (compSub σ (wkSub A)) := rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- 43. Triple substitution identity via calc. -/
 theorem triple_subst {Γ Δ Θ Ξ : Ctx} {A : Ty Γ}
     (t : Tm Γ A) (σ : Sub Δ Γ) (τ : Sub Θ Δ) (ρ : Sub Ξ Θ) :
@@ -436,6 +437,7 @@ theorem congrArg_projSub {Γ : Ctx} {A : Ty Γ}
     {x y : ctxExt Γ A} (p : Path x y) :
     congrArg (projSub A) p = congrArg Sigma.fst p := rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- 50. Transport in pullback family along two-step path. -/
 theorem transport_pullback_chain {Γ Δ : Ctx} {A : Ty Δ} (σ : Sub Γ Δ)
     {γ₁ γ₂ γ₃ : Γ} (p : Path γ₁ γ₂) (q : Path γ₂ γ₃)
@@ -448,6 +450,7 @@ theorem transport_pullback_chain {Γ Δ : Ctx} {A : Ty Δ} (σ : Sub Γ Δ)
     _ = transport (D := A) (trans (congrArg σ p) (congrArg σ q)) x := by
         rw [congrArg_trans σ p q]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- 51. Transport pullback chain with symm. -/
 theorem transport_pullback_symm {Γ Δ : Ctx} {A : Ty Δ} (σ : Sub Γ Δ)
     {γ₁ γ₂ : Γ} (p : Path γ₁ γ₂) (x : A (σ γ₂)) :
@@ -459,6 +462,7 @@ theorem transport_pullback_symm {Γ Δ : Ctx} {A : Ty Δ} (σ : Sub Γ Δ)
     _ = transport (D := A) (symm (congrArg σ p)) x := by
         rw [congrArg_symm σ p]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- 52. Full roundtrip in pullback family: three-step calc chain. -/
 theorem transport_pullback_roundtrip {Γ Δ : Ctx} {A : Ty Δ}
     (σ : Sub Γ Δ) {γ₁ γ₂ : Γ} (p : Path γ₁ γ₂) (x : A (σ γ₁)) :

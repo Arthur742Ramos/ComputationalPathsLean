@@ -293,7 +293,7 @@ theorem circleBasedNormalForm_scoped (p : CircleOpenLoop) :
       (circleRawLoop p)
       (circleRawLoop (circleBasedNormalForm p)) := by
   refine ⟨rfl, rfl, ?_⟩
-  simpa [circleRawLoop, circleBasedNormalForm] using
+  exact
     (circleTrace_normalizes p.trace)
 
 theorem circleBasedNormalCode_scoped (p : CircleOpenLoop) :
@@ -372,12 +372,12 @@ theorem circleLoopClassMk_surjective :
 
 theorem circleLoopClassMk_isQuotient :
     Topology.IsQuotientMap (circleLoopClassMk : CircleOpenLoop → CircleLoopClass) :=
-  ⟨circleLoopClassMk_surjective, rfl⟩
+  ⟨⟨rfl⟩, circleLoopClassMk_surjective⟩
 
 theorem continuous_circleRawLoop :
     Continuous (circleRawLoop : CircleOpenLoop →
       ScopedRawPath (S := circleLoopStepSystem)) := by
-  simpa [circleRawLoop, TotalOpenGeometricCompPath.ofFiber] using
+  exact
     (TotalOpenGeometricCompPath.continuous_fiberInclusion
       (S := circleLoopStepSystem) (a := (0 : TopologicalCircle))
       (b := (0 : TopologicalCircle)))
@@ -405,7 +405,7 @@ theorem circleLoopToScoped_respects
         (GeometricTrace.single (circleTraceWinding q.trace) : CircleTrace) := by
     rw [hsingle]
     exact ScopedRwEq.refl _
-  simpa [castScopedTrace] using
+  exact
     (circleTrace_normalizes p.trace).trans
       (hmiddle.trans (circleTrace_normalizes q.trace).symm)
 
@@ -442,7 +442,7 @@ theorem circleLoopToScoped_injective :
   apply Quotient.sound
   have hxy' : scopedQuotientMk circleLoopPresentation (circleRawLoop p) =
       scopedQuotientMk circleLoopPresentation (circleRawLoop q) := by
-    simpa only [circleLoopToScoped_mk] using hxy
+    exact hxy
   have hscoped : scopedEquivalent circleLoopPresentation
       (circleRawLoop p) (circleRawLoop q) := Quotient.exact hxy'
   rcases hscoped with ⟨hs, ht, hrewrite⟩

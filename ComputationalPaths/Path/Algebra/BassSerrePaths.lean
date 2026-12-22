@@ -152,9 +152,9 @@ noncomputable def HNNExtension {G : Type u} (D : HNNData G) : Type u :=
 /-! ## Trees and Tree Actions -/
 
 /-- A tree as a graph equipped with a tree predicate. -/
-structure BSTree where
+structure BSTree.{u_1} where
   /-- Underlying graph. -/
-  graph : BSGraph
+  graph : BSGraph.{u_1}
   /-- Predicate asserting the graph is a tree. -/
   isTree : Prop
 

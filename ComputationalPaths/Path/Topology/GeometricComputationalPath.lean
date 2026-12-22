@@ -107,6 +107,8 @@ noncomputable def constantRealizationModel {A : Type u} [TopologicalSpace A] :
         let p₀ : ComputationalPaths.Path a b := Classical.choice h
         convert (continuous_const :
           Continuous (fun _ : ComputationalPaths.Path a b => constantRealize p₀)) using 1
+        funext p
+        rfl
 
 /-! ## Geometric paths carrying computational traces -/
 

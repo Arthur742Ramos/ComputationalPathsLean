@@ -770,6 +770,7 @@ theorem congrArg_braidPath (f : BraidElem → BraidElem)
     _root_.congrArg f (BraidElem.sound h) := by simp
 
 -- 100: double congrArg
+set_option backward.isDefEq.respectTransparency false in
 theorem congrArg_congrArg (f : BraidElem → BraidElem) (g : BraidElem → BraidElem)
     {w₁ w₂ : BraidWord} (h : BraidEquiv w₁ w₂) :
     (Path.congrArg g (Path.congrArg f (BraidElem.equivPath h))).toEq =

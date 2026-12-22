@@ -937,6 +937,7 @@ theorem bouquetFreeGroup_zero_subsingleton : Subsingleton (BouquetFreeGroup 0) :
   have hw1 : w1 = BouquetWord.nil := bouquetWord_zero_trivial (w := w1)
   have hw2 : w2 = BouquetWord.nil := bouquetWord_zero_trivial (w := w2)
   simp [hw1, hw2]
+  rfl
 
 /-- For n = 0, the bouquet has trivial fundamental group. -/
 theorem bouquetPiOne_zero_subsingleton :
@@ -944,17 +945,17 @@ theorem bouquetPiOne_zero_subsingleton :
   constructor
   intro x y
   have hx : x = PiOne.id (A := BouquetN 0) (a := bouquetBase (n := 0)) := by
-    simpa [PiOne.id] using
+    exact
       (pi1_trivial_of_subsingleton (A := BouquetN 0) (a := bouquetBase (n := 0)) x)
   have hy : y = PiOne.id (A := BouquetN 0) (a := bouquetBase (n := 0)) := by
-    simpa [PiOne.id] using
+    exact
       (pi1_trivial_of_subsingleton (A := BouquetN 0) (a := bouquetBase (n := 0)) y)
   exact hx.trans hy.symm
 
 /-- For n = 0, every element of `π₁(BouquetN 0)` is equal to the identity. -/
 theorem bouquetPiOne_zero_trivial (x : BouquetN.PiOneN.{u} 0) :
     x = PiOne.id (A := BouquetN 0) (a := bouquetBase) := by
-  simpa [PiOne.id] using
+  exact
     (pi1_trivial_of_subsingleton (A := BouquetN 0) (a := bouquetBase (n := 0)) x)
 
 /-! ## Free Group Decomposition: F_n ≃ ℤ * ... * ℤ

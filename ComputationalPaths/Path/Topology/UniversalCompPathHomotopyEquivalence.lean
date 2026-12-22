@@ -36,6 +36,7 @@ abbrev UniversalClass {a b : A} :=
 
 /-! ## The universal open-path section -/
 
+set_option backward.isDefEq.respectTransparency false in
 noncomputable def universalOpenSection {a b : A} (γ : _root_.Path a b) :
     UniversalOpen (A := A) (a := a) (b := b) :=
   { trace :=
@@ -105,6 +106,7 @@ theorem to_fromPathClass {a b : A}
       Quotient.mk' γ := by
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 theorem universalOpenSection_traceLength {a b : A} (γ : _root_.Path a b) :
     GeometricTrace.traceLength (universalOpenSection γ).trace = 1 := by
   change GeometricTrace.traceLength

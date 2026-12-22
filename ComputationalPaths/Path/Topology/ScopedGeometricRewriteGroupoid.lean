@@ -215,7 +215,7 @@ theorem scopedProductCompatibility_iff_ordinary_to_final_continuous :
         continuous_toFun := continuous_scopedPairToOrdinary P
         continuous_invFun := h }
     exact ⟨by
-      simpa [e, scopedPairToOrdinaryEquiv] using e.isQuotientMap⟩
+      exact e.isQuotientMap⟩
 
 theorem scopedProductCompatibility_iff_final_topology_agreement :
     ProductQuotientCompatibility P ↔
@@ -285,8 +285,8 @@ theorem scopedProductCompatibility_iff_topology_agreement :
   · intro H
     exact H.pair_map_is_quotient.eq_coinduced.symm
   · intro htop
-    refine ⟨Topology.IsQuotientMap.mk
-      (scopedPairToOrdinary_surjective P) ?_⟩
+    refine ⟨Topology.IsQuotientMap.mk ⟨?_⟩
+      (scopedPairToOrdinary_surjective P)⟩
     exact htop.symm
 
 theorem scopedProductCompatibility_of_open_pair_map
@@ -302,9 +302,9 @@ theorem scopedProductCompatibility_of_compact_final_t2
     [CompactSpace (ScopedComposableClass P)]
     [T2Space (ScopedComposablePair P)] :
     ProductQuotientCompatibility P := by
-  exact ⟨IsQuotientMap.of_surjective_continuous
-    (scopedPairToOrdinary_surjective P)
-    (continuous_scopedPairToOrdinary P)⟩
+  exact ⟨(continuous_scopedPairToOrdinary P).isClosedMap.isQuotientMap
+    (continuous_scopedPairToOrdinary P)
+    (scopedPairToOrdinary_surjective P)⟩
 
 theorem scopedProductCompatibility_of_compact_final_t2_ordinary_composition
     [CompactSpace (ScopedComposableClass P)]

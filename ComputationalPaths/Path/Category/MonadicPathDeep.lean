@@ -270,6 +270,7 @@ noncomputable def freeAlgMorph {A : Type u} (M : PathMonad A) {x y : A}
 theorem freeAlgMorph_refl {A : Type u} (M : PathMonad A) (x : A) :
     (freeAlgMorph M (Path.refl x)).morph = Path.refl (M.obj x) := by
   simp [freeAlgMorph]
+  rfl
 
 /-- Theorem 35: Free algebra morphism respects trans -/
 theorem freeAlgMorph_trans {A : Type u} (M : PathMonad A) {x y z : A}
@@ -277,6 +278,7 @@ theorem freeAlgMorph_trans {A : Type u} (M : PathMonad A) {x y z : A}
     (freeAlgMorph M (Path.trans p q)).morph =
     Path.trans (freeAlgMorph M p).morph (freeAlgMorph M q).morph := by
   simp [freeAlgMorph]
+  rfl
 
 /-- Theorem 36: Free algebra morphism respects symm -/
 theorem freeAlgMorph_symm {A : Type u} (M : PathMonad A) {x y : A}
@@ -284,6 +286,7 @@ theorem freeAlgMorph_symm {A : Type u} (M : PathMonad A) {x y : A}
     (freeAlgMorph M (Path.symm p)).morph =
     Path.symm (freeAlgMorph M p).morph := by
   simp [freeAlgMorph]
+  rfl
 
 /-! ## Section 6: Reflexive Coequalizers (Beck's Monadicity) -/
 

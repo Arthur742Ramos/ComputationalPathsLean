@@ -224,11 +224,11 @@ structure MUPlusRing where
   fgl : FormalGroupLaw carrier ring
 
 /-- Quillen's theorem: MU_+ ~= Lazard ring. -/
-structure QuillenTheorem where
+structure QuillenTheorem.{u_1, u_2} where
   /-- The complex cobordism coefficient ring. -/
-  muPlus : MUPlusRing
+  muPlus : MUPlusRing.{u_1}
   /-- Lazard ring. -/
-  lazard : LazardRing
+  lazard : LazardRing.{u_2}
   /-- Map MU_+ -> L. -/
   toLazard : muPlus.carrier → lazard.carrier
   /-- Map L -> MU_+. -/

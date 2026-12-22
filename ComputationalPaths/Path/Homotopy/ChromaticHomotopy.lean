@@ -65,9 +65,9 @@ structure Prime where
   gt_one : val > 1
 
 /-- Morava K-theory K(n) at a prime p. -/
-structure MoravaKTheory (p : Prime) (n : Nat) where
+structure MoravaKTheory.{u_1, u_2} (p : Prime) (n : Nat) where
   /-- K(n) as a reduced cohomology theory. -/
-  theory : ReducedCohomologyTheory
+  theory : ReducedCohomologyTheory.{u_1, u_2}
   /-- K(n) is a field theory: every graded module is free. -/
   isField : SelfPathCertificate theory
   /-- The coefficient ring is F_p[v_n, v_n^{-1}] where |v_n| = 2(p^n - 1). -/
@@ -75,13 +75,13 @@ structure MoravaKTheory (p : Prime) (n : Nat) where
   period_formula : periodicity = 2 * (p.val ^ n - 1) ∨ n = 0
 
 /-- K(0) is rational homology (trivially recorded). -/
-structure MoravaKZero (p : Prime) where
-  theory : ReducedCohomologyTheory
+structure MoravaKZero.{u_1, u_2} (p : Prime) where
+  theory : ReducedCohomologyTheory.{u_1, u_2}
   isRational : SelfPathCertificate theory
 
 /-- K(∞) is mod-p homology (trivially recorded). -/
-structure MoravaKInfinity (p : Prime) where
-  theory : ReducedCohomologyTheory
+structure MoravaKInfinity.{u_1, u_2} (p : Prime) where
+  theory : ReducedCohomologyTheory.{u_1, u_2}
   isModP : SelfPathCertificate theory
 
 /-! ## Chromatic height -/

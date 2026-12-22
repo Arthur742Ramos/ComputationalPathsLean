@@ -190,8 +190,8 @@ structure ExponentialObject (C : Category) (A B : C.Obj) where
 
 /-! ## Elementary Topos -/
 
-structure ElementaryTopos where
-  cat : Category
+structure ElementaryTopos.{u_1, u_2} where
+  cat : Category.{u_1, u_2}
   terminal : TerminalObject cat
   products : forall A B : cat.Obj, BinaryProduct cat A B
   subobjectClassifier : SubobjectClassifier cat terminal

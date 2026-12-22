@@ -211,8 +211,8 @@ structure PAdicIntegers where
     (Σ' (k : Nat), Path (proj n x) k)
 
 /-- p-adic numbers Q_p as completion -/
-structure PAdicNumbers where
-  zp : PAdicIntegers
+structure PAdicNumbers.{u_1} where
+  zp : PAdicIntegers.{u_1}
   carrier : Type u
   embed : zp.carrier → carrier
   val : carrier → Nat  -- simplified valuation

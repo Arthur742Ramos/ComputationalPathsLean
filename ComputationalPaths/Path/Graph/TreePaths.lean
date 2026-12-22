@@ -141,6 +141,7 @@ theorem comp_morphism_congrArg {V : Type u} {W : Type v} {X : Type u}
     Path.congrArg (TreeMorphism.comp f g).mapV p =
     Path.congrArg g.mapV (Path.congrArg f.mapV p) := by
   simp [TreeMorphism.comp]
+  rfl
 
 /-- congrArg distributes over trans for tree morphisms. -/
 theorem congrArg_trans_tree {V : Type u} {W : Type v}

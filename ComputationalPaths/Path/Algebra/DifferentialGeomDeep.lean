@@ -169,12 +169,14 @@ theorem transitionCongr_trans {M : Type u} {C : Type v}
     transitionCongr S T (Path.trans h1 h2) =
       Path.trans (transitionCongr S T h1) (transitionCongr S T h2) := by
   simp [transitionCongr]
+  rfl
 
 theorem transitionCongr_symm {M : Type u} {C : Type v}
     (S T : SmoothManifold M C) {c1 c2 : C}
     (h : Path c1 c2) :
     transitionCongr S T (Path.symm h) = Path.symm (transitionCongr S T h) := by
   simp [transitionCongr]
+  rfl
 
 theorem transitionSelfPath_symm_symm {M : Type u} {C : Type v}
     (S : SmoothManifold M C) (c : C) :

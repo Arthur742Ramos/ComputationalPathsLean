@@ -478,7 +478,7 @@ theorem lInfinity_jacobi2_path_eq_stepChain {A : Type u}
 
 /-! ## E-infinity and little disks -/
 
-structure EInfinityOperad extends Operad where
+structure EInfinityOperad.{u_1} extends Operad.{u_1} where
   contractible : {n : Nat} → ∀ x y : Op n, x = y
 
 noncomputable def EInfinityOperad.contractible_path (E : EInfinityOperad) {n : Nat}
@@ -591,9 +591,9 @@ theorem quadratic_koszulDual_involutive (Q : QuadraticDatum) :
 theorem quadratic_koszulDual_path_is_refl (Q : QuadraticDatum) :
     Q.koszulDualPath = Path.refl Q := rfl
 
-structure KoszulPair where
-  left : QuadraticDatum
-  right : QuadraticDatum
+structure KoszulPair.{u_1, u_2} where
+  left : QuadraticDatum.{u_1}
+  right : QuadraticDatum.{u_2}
 
 noncomputable def KoszulPair.swap (K : KoszulPair) : KoszulPair where
   left := K.right
@@ -630,9 +630,9 @@ structure CobarConstruction (C : ChainData) where
   cobarObj : Nat → Type u
   fromChain : ∀ n, C.obj n → cobarObj n
 
-structure BarCobarAdjunction (C : ChainData) where
-  bar : BarConstruction C
-  cobar : CobarConstruction C
+structure BarCobarAdjunction.{u_1, u_2, u_3} (C : ChainData.{u_1}) where
+  bar : BarConstruction.{u_2, _} C
+  cobar : CobarConstruction.{u_3, _} C
   unitMap : ∀ n, C.obj n → C.obj n
   counitMap : ∀ n, C.obj n → C.obj n
   triangle_left : ∀ n (x : C.obj n), counitMap n (unitMap n x) = x

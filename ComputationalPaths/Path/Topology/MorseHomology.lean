@@ -120,9 +120,9 @@ structure MorseHomologyGroup (f : MorseFunction) where
 
 /-- Morse homology is independent of the Morse function: two Morse functions
     on the same manifold yield isomorphic homology. -/
-structure MorseHomologyInvariance where
+structure MorseHomologyInvariance.{u_1} where
   /-- First Morse function. -/
-  f₁ : MorseFunction
+  f₁ : MorseFunction.{u_1}
   /-- Second Morse function on the same manifold. -/
   f₂ : MorseFunction
   /-- Same underlying manifold. -/
@@ -181,7 +181,7 @@ noncomputable def lacunary_eq (f : MorseFunction) (L : LacunaryPrinciple f) (k :
 
 /-- A perfect Morse function: one where every Morse inequality is an
     equality, i.e., c_k = b_k for all k. -/
-structure PerfectMorseFunction extends MorseFunction where
+structure PerfectMorseFunction.{u_1} extends MorseFunction.{u_1} where
   /-- Homology data. -/
   homology : MorseHomologyGroup toMorseFunction
   /-- Perfection: c_k = b_k for all k. -/

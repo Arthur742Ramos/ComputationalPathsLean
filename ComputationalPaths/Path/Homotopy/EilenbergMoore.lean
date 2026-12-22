@@ -54,15 +54,15 @@ noncomputable def trivialCohomologyOn (X : Type u) : CohomologyOn X where
 /-! ## Input data from fibrations -/
 
 /-- Input package for the Eilenberg-Moore spectral sequence. -/
-structure EilenbergMooreInput (F E B : Type u) where
+structure EilenbergMooreInput.{u_1, u_2, u_3} (F E B : Type u) where
   /-- The underlying fiber sequence. -/
   fiberSeq : FiberSeq F E B
   /-- Cohomology data on the fiber. -/
-  cohomFiber : CohomologyOn F
+  cohomFiber : CohomologyOn.{_, u_1} F
   /-- Cohomology data on the total space. -/
-  cohomTotal : CohomologyOn E
+  cohomTotal : CohomologyOn.{_, u_2} E
   /-- Cohomology data on the base. -/
-  cohomBase : CohomologyOn B
+  cohomBase : CohomologyOn.{_, u_3} B
 
 namespace EilenbergMooreInput
 
@@ -80,13 +80,13 @@ end EilenbergMooreInput
 /-! ## Spectral sequence data -/
 
 /-- The Eilenberg-Moore spectral sequence attached to a fibration. -/
-structure EilenbergMooreSS (bound : Nat) (F E B : Type u) where
+structure EilenbergMooreSS.{u_1, u_2, u_3, u_4, u_5, u_6, u_7} (bound : Nat) (F E B : Type u) where
   /-- The fibration input. -/
-  input : EilenbergMooreInput F E B
+  input : EilenbergMooreInput.{_, u_1, u_2, u_3} F E B
   /-- A spectral sequence indexed by pages. -/
-  sequence : SpectralSeq bound
+  sequence : SpectralSeq.{u_4} bound
   /-- Tor functor providing the E2 page identification. -/
-  tor : Algebra.TorFunctor
+  tor : Algebra.TorFunctor.{u_5, u_6, u_7}
   /-- The E2 identification with Tor (recorded as data). -/
   e2_tor : Type
   /-- Convergence data for the spectral sequence. -/
@@ -105,9 +105,9 @@ end EilenbergMooreSS
 /-! ## E2 = Tor and convergence statements -/
 
 /-- Certificate for the E2 identification in an Eilenberg-Moore spectral sequence. -/
-structure E2TorCertificate (bound : Nat) (F E B : Type u) where
+structure E2TorCertificate.{u_1, u_2, u_3, u_4, u_5, u_6, u_7} (bound : Nat) (F E B : Type u) where
   /-- The spectral sequence whose E2 page is being identified. -/
-  ss : EilenbergMooreSS bound F E B
+  ss : EilenbergMooreSS.{_, u_1, u_2, u_3, u_4, u_5, u_6, u_7} bound F E B
   /-- A concrete witness from the recorded Tor-identification carrier. -/
   e2Witness : ss.e2_tor
   /-- The Tor functor used by the spectral sequence. -/
@@ -144,9 +144,9 @@ noncomputable def e2_tor_statement {bound : Nat} {F E B : Type u}
       (Path.ofEq (rfl : EilenbergMooreSS.e2Page ss = EilenbergMooreSS.e2Page ss))
 
 /-- Certificate for convergence data in an Eilenberg-Moore spectral sequence. -/
-structure ConvergenceCertificate (bound : Nat) (F E B : Type u) where
+structure ConvergenceCertificate.{u_1, u_2, u_3, u_4, u_5, u_6, u_7} (bound : Nat) (F E B : Type u) where
   /-- The spectral sequence carrying the convergence witness. -/
-  ss : EilenbergMooreSS bound F E B
+  ss : EilenbergMooreSS.{_, u_1, u_2, u_3, u_4, u_5, u_6, u_7} bound F E B
   /-- A concrete witness from the recorded convergence carrier. -/
   convergenceWitness : ss.convergence
   /-- The page at which the convergence data is inspected. -/
@@ -205,11 +205,11 @@ noncomputable def trivial (A : PointedSet.{u}) : KoszulResolution A :=
 end KoszulResolution
 
 /-- Certificate that a Koszul resolution is the resolution input used to compute Tor. -/
-structure KoszulTorCertificate (A : PointedSet.{u}) where
+structure KoszulTorCertificate.{u_1, u_2, u_3} (A : PointedSet.{u}) where
   /-- The concrete Koszul resolution. -/
   resolution : KoszulResolution A
   /-- The Tor functor paired with the resolution. -/
-  torFunctor : Algebra.TorFunctor
+  torFunctor : Algebra.TorFunctor.{u_1, u_2, u_3}
   /-- Computational witness for the filtration bound used in the trivial model. -/
   filtrationPath : Path resolution.filtrationBound 1
   /-- Computational witness for the linear degree used in the trivial model. -/

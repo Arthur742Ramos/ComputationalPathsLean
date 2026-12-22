@@ -150,6 +150,7 @@ noncomputable def pathLift_refl_ofEq_path {P : A → Type u} {a : A} (x : P a) :
     Path (pathLift (P := P) (Path.refl a) x) (Path.stepChain (by rfl)) :=
   Path.stepChain (pathLift_refl_ofEq (P := P) x)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Unique path lifting: a lift with the same projected base path has
 the transported endpoint. -/
 theorem unique_path_lifting {P : A → Type u} {a b : A}
@@ -368,6 +369,7 @@ noncomputable def fiberLoopPath {P : A → Type u} {a : A} (l : LoopSpace A a) (
     Path (TotalPoint a x) (TotalPoint a (loopAction l x)) := by
   simpa [loopAction] using pathLift (P := P) l x
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The projection of the fiber-loop path is the canonical single-step loop. -/
 theorem proj_fiberLoopPath_step {P : A → Type u} {a : A}
     (l : LoopSpace A a) (x : P a) :

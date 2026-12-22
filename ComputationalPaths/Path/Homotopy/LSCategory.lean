@@ -157,9 +157,9 @@ structure CohomologyRingData where
   cupLengthValue : Nat
 
 /-- Cohomology data attached to a space. -/
-structure CohomologyOn (X : Type u) where
+structure CohomologyOn.{u_1} (X : Type u) where
   /-- The associated cohomology ring. -/
-  ring : CohomologyRingData
+  ring : CohomologyRingData.{u_1}
   /-- Cup-length is bounded above by any LS-category model of the space. -/
   cupLengthBound : ∀ data : LSCategoryData X, ring.cupLengthValue <= data.cat
 

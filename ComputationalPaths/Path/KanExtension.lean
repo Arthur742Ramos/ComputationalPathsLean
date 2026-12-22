@@ -130,6 +130,7 @@ noncomputable def pointwiseLeftKanMap (F : PathCategoryFunctor A B)
     pointwiseLeftKanObj F G b → pointwiseLeftKanObj F G b'
   | ⟨a, ⟨p, x⟩⟩ => ⟨a, ⟨Path.trans p q, x⟩⟩
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Pointwise left Kan extension as a path functor. -/
 noncomputable def pointwiseLeftKan (F : PathCategoryFunctor A B)
     (G : PathFunctor.{u, v} (A := A)) : PathFunctor.{u, max u v} (A := B) where

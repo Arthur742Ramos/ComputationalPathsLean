@@ -78,10 +78,10 @@ noncomputable def windingNumber : S1Expr S1Point.base S1Point.base → Int
     ═══════════════════════════════════════════════════════════════════════════ -/
 
 /-- Recursion data for the circle. -/
-structure CircleRecData (B : Type v) where
+structure CircleRecData.{u_1} (B : Type v) where
   b     : B
   l     : Path b b
-  recFn : Circle → B
+  recFn : Circle.{u_1} → B
   recBase : recFn point = b
 
 /-- The recursion principle for the circle. -/

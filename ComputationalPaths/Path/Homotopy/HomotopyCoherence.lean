@@ -188,10 +188,10 @@ noncomputable def SmallFunctor.id_mapHom_path (C : SmallCatData.{u})
   Path.refl f
  
 /-- Rectification data for a homotopy coherent diagram. -/
-structure Rectification (J : SmallCatData) (C : AInfinityCategory)
+structure Rectification.{u_1, u_2, u_3, u_4} (J : SmallCatData.{u_1}) (C : AInfinityCategory.{u_2, u_3})
     (F : HomotopyCoherentDiagram J C) where
   /-- The strict target category. -/
-  strictCat : SmallCatData
+  strictCat : SmallCatData.{u_4}
   /-- The strict diagram. -/
   strictDiagram : SmallFunctor J strictCat
   /-- Comparison coherence: the rectified strict diagram respects the left-unit
@@ -203,9 +203,9 @@ structure Rectification (J : SmallCatData) (C : AInfinityCategory)
 /-! ## Coherent nerve -/
  
 /-- Data for the coherent nerve of an A-infinity category. -/
-structure CoherentNerveData (C : AInfinityCategory) where
+structure CoherentNerveData.{u_1, u_2, u_3} (C : AInfinityCategory.{u_1, u_2}) where
   /-- Underlying simplicial set. -/
-  sset : SSetData
+  sset : SSetData.{u_3}
   /-- Objects match 0-simplices (abstract equivalence). -/
   obj_equiv : SimpleEquiv (sset.obj 0) C.Obj
   /-- Coherence: the object equivalence round-trips on 0-simplices, recorded as a
@@ -232,9 +232,9 @@ noncomputable def CoherentNerveData.obj_equiv_right_inv_path {C : AInfinityCateg
 /-! ## Boardman-Vogt W-construction -/
  
 /-- Data for the Boardman-Vogt W-construction on a small category. -/
-structure WConstructionData (C : SmallCatData) where
+structure WConstructionData.{u_1, u_2, u_3} (C : SmallCatData.{u_1}) where
   /-- The resulting A-infinity category. -/
-  aInfinity : AInfinityCategory
+  aInfinity : AInfinityCategory.{u_2, u_3}
   /-- Objects correspond to those of the original category. -/
   obj_equiv : SimpleEquiv aInfinity.Obj C.Obj
   /-- Coherence: the object equivalence round-trips on the W-construction objects,

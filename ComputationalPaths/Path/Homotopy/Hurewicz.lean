@@ -314,7 +314,7 @@ theorem abelianization_desc_unique {G H : Type u}
     g = abelianization_desc mulG invG eG f hrel := by
   funext q
   refine Quotient.inductionOn q (fun x => ?_)
-  simpa [abelianization_desc] using (hg x)
+  exact hg x
 
 /-- Universal factor map for hom-like maps into abelian targets. -/
 noncomputable def abelianization_desc_of_hom {G H : Type u}
@@ -427,8 +427,8 @@ theorem abelianizationRel_int_eq {x y : Int} :
   | assoc x y z => simpa using (Int.add_assoc x y z)
   | id_left x => simp
   | id_right x => simp
-  | inv_left x => simpa using (Int.add_left_neg x)
-  | inv_right x => simpa using (Int.add_right_neg x)
+  | inv_left x => exact Int.add_left_neg x
+  | inv_right x => exact Int.add_right_neg x
 
 /-- Path witness that the integer abelianization relation identifies equal integers. -/
 noncomputable def abelianizationRel_int_eq_path {x y : Int}

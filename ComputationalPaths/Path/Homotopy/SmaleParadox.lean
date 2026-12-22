@@ -102,11 +102,11 @@ noncomputable def RegularHomotopyClass {m n : Nat} (M : SmoothManifold m) (N : S
 /-! ## Formal immersions and Smale-Hirsch data -/
 
 /-- A formal immersion: an immersion plus abstract formal derivative data. -/
-structure FormalImmersion {m n : Nat} (M : SmoothManifold m) (N : SmoothManifold n) where
+structure FormalImmersion.{u_1, u_2, u_3, u_4} {m n : Nat} (M : SmoothManifold.{u_1} m) (N : SmoothManifold.{u_2} n) where
   /-- Underlying immersion. -/
-  immersion : Immersion M N
+  immersion : Immersion.{u_3, _, _} M N
   /-- Formal bundle data. -/
-  formalData : PUnit
+  formalData : PUnit.{u_4}
 
 namespace FormalImmersion
 
@@ -133,9 +133,9 @@ noncomputable def FormalImmersionClass {m n : Nat} (M : SmoothManifold m) (N : S
 
 /-- Smale-Hirsch data: equivalence between immersions and formal immersions up to
     regular homotopy. -/
-structure SmaleHirschData {m n : Nat} (M : SmoothManifold m) (N : SmoothManifold n) where
+structure SmaleHirschData.{u_1, u_2, u_3, u_4, u_5} {m n : Nat} (M : SmoothManifold.{u_1} m) (N : SmoothManifold.{u_2} n) where
   /-- Map an immersion to a formal immersion. -/
-  toFormal : Immersion M N → FormalImmersion M N
+  toFormal : Immersion.{u_3, _, _} M N → FormalImmersion.{_, _, u_4, u_5} M N
   /-- Forget formal data to recover an immersion. -/
   toImmersion : FormalImmersion M N → Immersion M N
   /-- Round-trip on immersions is regular homotopy. -/
@@ -165,9 +165,9 @@ abbrev AmbientSpace : Type (u + 1) :=
   SmoothManifold 3
 
 /-- Smale sphere eversion data: a regular homotopy between two immersions. -/
-structure SphereEversion (sphere : Sphere) (ambient : AmbientSpace) where
+structure SphereEversion.{u_1, u_2, u_3} (sphere : Sphere.{u_1}) (ambient : AmbientSpace.{u_2}) where
   /-- Initial immersion. -/
-  start : Immersion sphere ambient
+  start : Immersion.{u_3, _, _} sphere ambient
   /-- Final immersion. -/
   finish : Immersion sphere ambient
   /-- Regular homotopy between the two immersions. -/
@@ -181,9 +181,9 @@ noncomputable def sphere_eversion_refl (sphere : Sphere) (ambient : AmbientSpace
 /-! ## Immersion classification -/
 
 /-- Classification of immersions by formal immersion data up to regular homotopy. -/
-structure ImmersionClassification {m n : Nat} (M : SmoothManifold m) (N : SmoothManifold n) where
+structure ImmersionClassification.{u_1, u_2, u_3, u_4, u_5} {m n : Nat} (M : SmoothManifold.{u_1} m) (N : SmoothManifold.{u_2} n) where
   /-- Map regular homotopy classes to formal immersion classes. -/
-  toFormalClass : RegularHomotopyClass M N → FormalImmersionClass M N
+  toFormalClass : RegularHomotopyClass.{_, _, u_3} M N → FormalImmersionClass.{_, _, u_4, u_5} M N
   /-- Map formal immersion classes back to regular homotopy classes. -/
   toImmersionClass : FormalImmersionClass M N → RegularHomotopyClass M N
   /-- Round-trip on regular homotopy classes. -/

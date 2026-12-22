@@ -831,6 +831,7 @@ noncomputable instance : One (AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) := �
   | _ w =>
     show mul (Quot.mk _ w) one = Quot.mk _ w
     simp only [mul, one, ofWord, mulWordRight, FreeProductWord.concat_nil_right]
+    rfl
 
 theorem mul_assoc' (x y z : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
     mul (mul x y) z = mul x (mul y z) := by
@@ -843,6 +844,7 @@ theorem mul_assoc' (x y z : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
         show mul (mul (Quot.mk _ w₁) (Quot.mk _ w₂)) (Quot.mk _ w₃) =
              mul (Quot.mk _ w₁) (mul (Quot.mk _ w₂) (Quot.mk _ w₃))
         simp only [mul, ofWord, mulWordRight, FreeProductWord.concat_assoc]
+        rfl
 
 /-! ### Inverse Operation -/
 
@@ -963,6 +965,7 @@ noncomputable def inv [Neg G₁] [Neg G₂] [Neg H]
     (hi₂ : ∀ h : H, -(i₂ h) = i₂ (-h)) :
     inv hi₁ hi₂ (one : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) = one := by
   simp only [inv, one, ofWord, FreeProductWord.inverse_nil]
+  rfl
 
 /-- Inverse distributes over multiplication (in reverse order). -/
 theorem inv_mul [Neg G₁] [Neg G₂] [Neg H]
@@ -975,6 +978,7 @@ theorem inv_mul [Neg G₁] [Neg G₂] [Neg H]
     induction y using Quot.ind with
     | _ _w₂ =>
       simp only [inv, mul, ofWord, mulWordRight, FreeProductWord.inverse_concat]
+      rfl
 
 end AmalgamatedFreeProduct
 
@@ -1120,6 +1124,7 @@ noncomputable instance : One (FullAmalgamatedFreeProduct G₁ G₂ H i₁ i₂) 
   induction x using Quot.ind with
   | _ w =>
     simp only [mul, one, ofWord, mulWordRight, FreeProductWord.concat_nil_right]
+    rfl
 
 theorem mul_assoc' (x y z : FullAmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
     mul (mul x y) z = mul x (mul y z) := by
@@ -1130,6 +1135,7 @@ theorem mul_assoc' (x y z : FullAmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
       induction z using Quot.ind with
       | _ w₃ =>
         simp only [mul, ofWord, mulWordRight, FreeProductWord.concat_assoc]
+        rfl
 
 /-- Inverse operation on the full amalgamated free product.
 Requires group laws for negation:
@@ -1381,8 +1387,8 @@ noncomputable instance : Mul (GeneratorWord α) := ⟨mul⟩
 @[simp] theorem mul_one (w : GeneratorWord α) : w * 1 = w :=
   FreeProductWord.concat_nil_right w
 
-theorem mul_assoc (w₁ w₂ w₃ : GeneratorWord α) : (w₁ * w₂) * w₃ = w₁ * (w₂ * w₃) := by
-  simp only [mul_def, mul, FreeProductWord.concat_assoc]
+theorem mul_assoc (w₁ w₂ w₃ : GeneratorWord α) : (w₁ * w₂) * w₃ = w₁ * (w₂ * w₃) :=
+  FreeProductWord.concat_assoc w₁ w₂ w₃
 
 /-- The free group on one generator is isomorphic to ℤ.
 We represent this via GeneratorWord Unit. -/
@@ -1967,8 +1973,7 @@ theorem wedgeProvenanceEncodeDecode
           HasWedgeProvenanceEncode.encodeInl (A := A) (B := B) (a₀ := a₀) (b₀ := b₀)
               (loopRepInl (A := A) (a₀ := a₀) α) = α := by
         simp [HasWedgeProvenanceEncode.encodeInl_loop]
-      simp [wedgeProvenanceDecodeQuot, wedgeProvenanceDecodeLoop,
-        wedgeProvenanceEncodeQuot, wedgeProvenanceEncode, hα, hrest]
+      exact congr (_root_.congrArg FreeProductWord.consLeft hα) hrest
   | consRight β rest ih =>
       have hrest :
           PushoutCompPath.encodeWith
@@ -1988,8 +1993,7 @@ theorem wedgeProvenanceEncodeDecode
           HasWedgeProvenanceEncode.encodeInr (A := A) (B := B) (a₀ := a₀) (b₀ := b₀)
               (loopRepInr (B := B) (b₀ := b₀) β) = β := by
         simp [HasWedgeProvenanceEncode.encodeInr_loop]
-      simp [wedgeProvenanceDecodeQuot, wedgeProvenanceDecodeLoop,
-        wedgeProvenanceEncodeQuot, wedgeProvenanceEncode, hβ, hrest]
+      exact congr (_root_.congrArg FreeProductWord.consRight hβ) hrest
 
 /-- Decode after encode is the identity in the provenance quotient. -/
 theorem wedgeProvenanceDecodeEncode
@@ -2000,7 +2004,7 @@ theorem wedgeProvenanceDecodeEncode
   refine Quot.inductionOn x ?_
   intro p
   apply Quot.sound
-  simpa [wedgeProvenanceEncodeQuot, wedgeProvenanceDecodeQuot] using
+  exact
     (wedgeProvenanceEncodeDecode (A := A) (B := B) (a₀ := a₀) (b₀ := b₀)
       (wedgeProvenanceEncode (A := A) (B := B) (a₀ := a₀) (b₀ := b₀) p))
 
@@ -2691,7 +2695,7 @@ theorem pushoutDecode_respects_freeGroupStep
               (pushoutPiOneInl (A := A) (B := B) (C := C) (f := f) (g := g) c₀ x)
               (pushoutPiOneInl (A := A) (B := B) (C := C) (f := f) (g := g) c₀ y) := by
         -- `x + y` is `piOneMul x y` by the local `Add` instance.
-        simpa using (pushoutPiOneInl_mul (A := A) (B := B) (C := C) (f := f) (g := g) c₀ x y)
+        exact (pushoutPiOneInl_mul (A := A) (B := B) (C := C) (f := f) (g := g) c₀ x y)
       rw [hx]
       exact (piOneMul_assoc _ _ _).symm
   | combineRight x y rest =>
@@ -2703,7 +2707,7 @@ theorem pushoutDecode_respects_freeGroupStep
             piOneMul
               (pushoutPiOneInr (A := A) (B := B) (C := C) (f := f) (g := g) c₀ x)
               (pushoutPiOneInr (A := A) (B := B) (C := C) (f := f) (g := g) c₀ y) := by
-        simpa using (pushoutPiOneInr_mul (A := A) (B := B) (C := C) (f := f) (g := g) c₀ x y)
+        exact (pushoutPiOneInr_mul (A := A) (B := B) (C := C) (f := f) (g := g) c₀ x y)
       rw [hx]
       exact (piOneMul_assoc _ _ _).symm
   | removeLeftZero rest =>
@@ -3249,17 +3253,8 @@ theorem pushoutEncodeQuot_decode_of_decodeAmalg_bijective
             (π₁(C, c₀))
             (piOneFmap c₀)
             (piOneGmap c₀)) =
-        Quot.mk _ w := by
-    calc
-      (Quot.mk _ w' :
-          AmalgamatedFreeProduct
-            (π₁(A, f c₀))
-            (π₁(B, g c₀))
-            (π₁(C, c₀))
-            (piOneFmap c₀)
-            (piOneGmap c₀)) =
-          x := hw'
-      _ = Quot.mk _ w := hxEq
+        Quot.mk _ w :=
+    hw'.trans hxEq
   exact
     rel_of_quot_mk_eq
       (r := AmalgEquiv (piOneFmap c₀) (piOneGmap c₀))
@@ -3635,8 +3630,8 @@ noncomputable instance (priority := 200) instHasWedgeSVKDecodeBijective_of_encod
       induction α using Quot.ind with
       | _ p =>
         refine ⟨wedgeEncodeQuotPrim (A := A) (B := B) a₀ b₀ (Quot.mk _ p), ?_⟩
-        simpa [wedgeFreeProductDecode_eq_pushoutDecode (A := A) (B := B) (a₀ := a₀) (b₀ := b₀)]
-          using wedgeDecodeEncodePrim (A := A) (B := B) (a₀ := a₀) (b₀ := b₀) p
+        rw [wedgeFreeProductDecode_eq_pushoutDecode (A := A) (B := B) (a₀ := a₀) (b₀ := b₀)]
+        exact wedgeDecodeEncodePrim (A := A) (B := B) (a₀ := a₀) (b₀ := b₀) p
 
 /-- AmalgEquiv version of wedgeEncodeDecodeQuotPrim for HasPushoutSVKEncodeData. -/
 theorem wedgeEncodeDecodeQuotPrim_amalg
@@ -3721,7 +3716,7 @@ theorem wedgeDecodeEncodeAxiom (A : Type u) (B : Type u) (a₀ : A) (b₀ : B)
     wedgeFreeProductDecode a₀ b₀ (wedgeEncodeAxiom A B a₀ b₀ p) = Quot.mk _ p := by
   -- Reduce to the corresponding statement phrased with `pushoutDecode`.
   rw [wedgeFreeProductDecode_eq_pushoutDecode (A := A) (B := B) (a₀ := a₀) (b₀ := b₀)]
-  simpa [wedgeEncodeAxiom] using
+  exact
     WedgeSVKInstances.wedgeDecodeEncodePrim (A := A) (B := B) a₀ b₀ p
 
 end WedgeEncodeAPI

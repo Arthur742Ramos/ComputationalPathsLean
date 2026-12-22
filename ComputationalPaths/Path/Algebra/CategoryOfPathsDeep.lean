@@ -322,11 +322,13 @@ noncomputable def yonedaMap (a : α) {x y : α} (p : Path α x y) :
     yonedaObj a x → yonedaObj a y :=
   fun q => Path.trans q p
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Theorem 29 -/
 theorem yonedaMap_nil (a x : α) (q : yonedaObj a x) :
     yonedaMap a (Path.nil x) q = q := by
   simp [yonedaMap, trans_nil_right]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Theorem 30 -/
 theorem yonedaMap_trans (a : α) (p : Path α x y) (q : Path α y z)
     (r : yonedaObj a x) :

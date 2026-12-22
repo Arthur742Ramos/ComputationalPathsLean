@@ -139,13 +139,13 @@ structure Pi0RingStructure (R : SimplicialRing) where
 /-! ## Derived Affine Schemes -/
 
 /-- A derived affine scheme is Spec of a simplicial commutative ring. -/
-structure DerivedAffine where
+structure DerivedAffine.{u_1, u_2} where
   /-- The simplicial ring. -/
-  ring : SimplicialRing
+  ring : SimplicialRing.{u_1}
   /-- The underlying topological space (modeled by prime ideals of π₀). -/
   space : Type u
   /-- Structure sheaf data. -/
-  structureSheaf : space → SimplicialRing
+  structureSheaf : space → SimplicialRing.{u_2}
 
 /-- The classical truncation: π₀ of the structure sheaf gives a classical scheme. -/
 theorem pi0_is_classical (X : DerivedAffine) :
@@ -179,15 +179,15 @@ structure SimplicialModule (R : SimplicialRing) where
     face n i (add (n + 1) a b) = add n (face n i a) (face n i b)
 
 /-- Cotangent complex data for a morphism of simplicial rings. -/
-structure CotangentComplexData where
+structure CotangentComplexData.{u_1, u_2, u_3} where
   /-- Source simplicial ring A. -/
-  source : SimplicialRing
+  source : SimplicialRing.{u_1}
   /-- Target simplicial ring B. -/
-  target : SimplicialRing
+  target : SimplicialRing.{u_2}
   /-- The ring map A → B (at each level). -/
   ringMap : (n : Nat) → source.carrier n → target.carrier n
   /-- The cotangent complex L_{B/A} as a simplicial B-module. -/
-  cotangent : SimplicialModule target
+  cotangent : SimplicialModule.{u_3, _} target
   /-- The derivation d : B → L_{B/A}. -/
   derivation : (n : Nat) → target.carrier n → cotangent.carrier n
   /-- The derivation satisfies the Leibniz rule (Path-witnessed). -/
@@ -206,15 +206,15 @@ noncomputable def cotangentHomotopy (L : CotangentComplexData) (n : Nat) : Type 
 
 /-- Base change for the cotangent complex:
     L_{C/A} fits in a triangle L_{B/A} ⊗_B C → L_{C/A} → L_{C/B}. -/
-structure CotangentBaseChange where
+structure CotangentBaseChange.{u_1, u_10, u_11, u_12, u_2, u_3, u_4, u_5, u_6, u_7, u_8, u_9} where
   /-- Three rings A → B → C. -/
-  ringA : SimplicialRing
-  ringB : SimplicialRing
-  ringC : SimplicialRing
+  ringA : SimplicialRing.{u_1}
+  ringB : SimplicialRing.{u_2}
+  ringC : SimplicialRing.{u_3}
   /-- Cotangent complexes. -/
-  lBA : CotangentComplexData
-  lCA : CotangentComplexData
-  lCB : CotangentComplexData
+  lBA : CotangentComplexData.{u_4, u_5, u_6}
+  lCA : CotangentComplexData.{u_7, u_8, u_9}
+  lCB : CotangentComplexData.{u_10, u_11, u_12}
   /-- The first map in the triangle. -/
   map1 : (n : Nat) → lBA.cotangent.carrier n → lCA.cotangent.carrier n
   /-- The second map in the triangle. -/
@@ -230,13 +230,13 @@ theorem cotangent_base_change (D : CotangentBaseChange) :
 /-! ## Deformation Theory -/
 
 /-- A square-zero extension of B by M: B' → B with kernel M, M² = 0. -/
-structure SquareZeroExtension where
+structure SquareZeroExtension.{u_1, u_2, u_3} where
   /-- The base ring. -/
-  base : SimplicialRing
+  base : SimplicialRing.{u_1}
   /-- The module. -/
-  module : SimplicialModule base
+  module : SimplicialModule.{u_2, _} base
   /-- The extension ring. -/
-  extension : SimplicialRing
+  extension : SimplicialRing.{u_3}
   /-- The surjection B' → B. -/
   surjection : (n : Nat) → extension.carrier n → base.carrier n
   /-- The kernel inclusion M → B'. -/
@@ -248,11 +248,11 @@ structure SquareZeroExtension where
 
 /-- Deformation data: deformations of a map are classified by
     Ext groups of the cotangent complex. -/
-structure DeformationData where
+structure DeformationData.{u_1, u_2, u_3, u_4, u_5, u_6} where
   /-- The ring map whose deformations we study. -/
-  cotangent : CotangentComplexData
+  cotangent : CotangentComplexData.{u_1, u_2, u_3}
   /-- Square-zero extension (the deformation problem). -/
-  sqZero : SquareZeroExtension
+  sqZero : SquareZeroExtension.{u_4, u_5, u_6}
   /-- The obstruction class lives in π₁(L_{B/A}). -/
   obstructionGroup : Type u
   /-- If the obstruction vanishes, deformations exist. -/
@@ -262,13 +262,13 @@ structure DeformationData where
 /-! ## Derived Schemes -/
 
 /-- A derived scheme is a locally derived-affine object. -/
-structure DerivedScheme where
+structure DerivedScheme.{u_1, u_2, u_3} where
   /-- The underlying topological space. -/
   space : Type u
   /-- Open cover by derived affines. -/
   cover : Type u
   /-- Each cover element gives a derived affine. -/
-  affineChart : cover → DerivedAffine
+  affineChart : cover → DerivedAffine.{u_1, u_2, u_3}
   /-- The charts cover the space. -/
   isCover : space → ∃ _c : cover, True
 
@@ -294,13 +294,13 @@ structure Truncation (X : DerivedScheme) where
 /-! ## Derived Tensor Product -/
 
 /-- Derived tensor product of simplicial modules. -/
-structure DerivedTensor (R : SimplicialRing) where
+structure DerivedTensor.{u_1, u_2, u_3, u_4} (R : SimplicialRing.{u_1}) where
   /-- Left module. -/
-  left : SimplicialModule R
+  left : SimplicialModule.{u_2, _} R
   /-- Right module. -/
-  right : SimplicialModule R
+  right : SimplicialModule.{u_3, _} R
   /-- The derived tensor product module. -/
-  tensor : SimplicialModule R
+  tensor : SimplicialModule.{u_4, _} R
   /-- The bilinear map. -/
   bilinear : (n : Nat) → left.carrier n → right.carrier n → tensor.carrier n
   /-- Bilinearity in the left argument (Path-witnessed). -/

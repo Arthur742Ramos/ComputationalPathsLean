@@ -334,6 +334,7 @@ theorem circle_descent_transport (D : CircleDescent) :
       id := by
   funext x
   simp [circle_descent_family]
+  rfl
 
 /-- 26. Double loop transport is auto squared (by transport_trans). -/
 theorem circle_descent_double_loop (D : CircleDescent) :
@@ -342,6 +343,7 @@ theorem circle_descent_double_loop (D : CircleDescent) :
       id := by
   funext x
   simp [circle_descent_family]
+  rfl
 
 /-! ## Cocone and descent -/
 

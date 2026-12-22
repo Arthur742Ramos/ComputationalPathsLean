@@ -70,7 +70,7 @@ noncomputable def precompose {A B : Type u} (F : PathCategoryFunctor A B)
   app := fun a x => η.app (F.obj a) x
   naturality := by
     intro a b p x
-    simpa using η.naturality (p := F.map p) (x := x)
+    exact η.naturality (p := F.map p) (x := x)
 
 end PathNatTrans
 
@@ -84,10 +84,10 @@ noncomputable def precomposeIdEquiv (G M : PathFunctor.{u, v} (A := A)) :
       (PathNatTrans G (PathFunctor.precompose (PathCategoryFunctor.id A) M)) where
   toFun := fun η =>
     { app := η.app
-      naturality := by intro a b p x; simpa using η.naturality (p := p) (x := x) }
+      naturality := by intro a b p x; exact η.naturality (p := p) (x := x) }
   invFun := fun η =>
     { app := η.app
-      naturality := by intro a b p x; simpa using η.naturality (p := p) (x := x) }
+      naturality := by intro a b p x; exact η.naturality (p := p) (x := x) }
   left_inv := by intro η; apply PathNatTrans.ext; intro a; rfl
   right_inv := by intro η; apply PathNatTrans.ext; intro a; rfl
 
@@ -97,10 +97,10 @@ noncomputable def precomposeIdEquivDom (G M : PathFunctor.{u, v} (A := A)) :
       (PathNatTrans (PathFunctor.precompose (PathCategoryFunctor.id A) M) G) where
   toFun := fun η =>
     { app := η.app
-      naturality := by intro a b p x; simpa using η.naturality (p := p) (x := x) }
+      naturality := by intro a b p x; exact η.naturality (p := p) (x := x) }
   invFun := fun η =>
     { app := η.app
-      naturality := by intro a b p x; simpa using η.naturality (p := p) (x := x) }
+      naturality := by intro a b p x; exact η.naturality (p := p) (x := x) }
   left_inv := by intro η; apply PathNatTrans.ext; intro a; rfl
   right_inv := by intro η; apply PathNatTrans.ext; intro a; rfl
 

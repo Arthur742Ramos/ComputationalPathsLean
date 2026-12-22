@@ -31,9 +31,9 @@ structure ModelSpace where
   dim : Nat
 
 /-- A manifold: a space locally modeled on a model space. -/
-structure Manifold where
+structure Manifold.{u_1} where
   carrier : Type u
-  model : ModelSpace
+  model : ModelSpace.{u_1}
   basePoint : carrier
 
 /-! ## Charts -/

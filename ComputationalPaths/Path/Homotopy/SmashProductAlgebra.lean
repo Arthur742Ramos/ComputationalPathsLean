@@ -173,9 +173,9 @@ noncomputable def trivialTriangleCoherence : SmashTriangleCoherence where
 /-! ## Ring spectra -/
 
 /-- A ring spectrum: a spectrum with multiplication and unit maps. -/
-structure RingSpectrum where
+structure RingSpectrum.{u_1} where
   /-- The underlying spectrum. -/
-  spectrum : SpectrumTheory.Spectrum
+  spectrum : SpectrumTheory.Spectrum.{u_1}
   /-- Multiplication: a pairing of levelwise types. -/
   mul : (n m : Nat) →
     (spectrum.level n).carrier → (spectrum.level m).carrier →
@@ -205,7 +205,7 @@ structure RingSpectrumAssoc (R : RingSpectrum) where
 /-! ## Commutative ring spectra -/
 
 /-- A commutative ring spectrum. -/
-structure CommRingSpectrum extends RingSpectrum where
+structure CommRingSpectrum.{u_1} extends RingSpectrum.{u_1} where
   /-- Commutativity of multiplication at the level of level-indices: the product
       of levels `n` and `m` lands in `n + m`, joined to `m + n` by a genuine
       commutativity path. -/
@@ -217,9 +217,9 @@ structure CommRingSpectrum extends RingSpectrum where
 /-! ## Module spectra -/
 
 /-- A module spectrum over a ring spectrum. -/
-structure ModuleSpectrum (R : RingSpectrum) where
+structure ModuleSpectrum.{u_1, u_2} (R : RingSpectrum.{u_1}) where
   /-- The underlying spectrum. -/
-  spectrum : SpectrumTheory.Spectrum
+  spectrum : SpectrumTheory.Spectrum.{u_2}
   /-- Action: R_n × M_m → M_{n+m}. -/
   act : (n m : Nat) →
     (R.spectrum.level n).carrier →
@@ -239,7 +239,7 @@ noncomputable def RingSpectrum.selfModule (R : RingSpectrum) : ModuleSpectrum R 
 /-! ## Algebra spectra -/
 
 /-- An algebra spectrum over a commutative ring spectrum. -/
-structure AlgebraSpectrum (R : CommRingSpectrum) extends RingSpectrum where
+structure AlgebraSpectrum.{u_1, u_2} (R : CommRingSpectrum.{u_1}) extends RingSpectrum.{u_2} where
   /-- Structure map from R to the algebra spectrum. -/
   structureMap : (n : Nat) →
     (R.spectrum.level n).carrier → (spectrum.level n).carrier
@@ -249,9 +249,9 @@ structure AlgebraSpectrum (R : CommRingSpectrum) extends RingSpectrum where
 /-! ## Smash product of spectra (skeleton) -/
 
 /-- Skeleton of the smash product of two spectra. -/
-structure SpectrumSmash (E F : SpectrumTheory.Spectrum) where
+structure SpectrumSmash.{u_1, u_2, u_3} (E : SpectrumTheory.Spectrum.{u_1}) (F : SpectrumTheory.Spectrum.{u_2}) where
   /-- The resulting spectrum. -/
-  result : SpectrumTheory.Spectrum
+  result : SpectrumTheory.Spectrum.{u_3}
   /-- The pairing map (levelwise). -/
   pairing : (n m : Nat) →
     (E.level n).carrier → (F.level m).carrier →

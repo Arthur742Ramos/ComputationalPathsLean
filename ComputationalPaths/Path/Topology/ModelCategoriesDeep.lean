@@ -610,9 +610,9 @@ theorem ReedyCategoryData.inverseLowersInequality (R : ReedyCategoryData)
   R.inverse_lowers a b h
 
 /-- Reedy model structure data. -/
-structure ReedyModelData (A : Type u) where
+structure ReedyModelData.{u_1} (A : Type u) where
   /-- Underlying category data. -/
-  reedy : ReedyCategoryData
+  reedy : ReedyCategoryData.{u_1}
   /-- Model structure on diagrams. -/
   model : ClosedModelData A
   /-- Matching object data. -/

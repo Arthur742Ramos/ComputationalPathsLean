@@ -249,9 +249,9 @@ noncomputable def omegaEqMap {X Y : Pointed} (f : PointedMap X Y) :
     apply Subsingleton.elim
  
 /-- Functor structure on pointed types. -/
-structure PointedFunctor where
+structure PointedFunctor.{u_1, u_2} where
   /-- Object mapping. -/
-  obj : Pointed → Pointed
+  obj : Pointed.{u_1} → Pointed.{u_2}
   /-- Morphism mapping. -/
   map : {X Y : Pointed} → PointedMap X Y → PointedMap (obj X) (obj Y)
   /-- Identity law. -/
@@ -387,7 +387,8 @@ noncomputable def counit_naturality {X Y : Pointed} (f : PointedMap X Y) :
         (PointedMap.comp (counit Y) (sigmaFunctor.map (omegaEqFunctor.map f))).toFun x := by
     have h_base := (PointedMap.comp (counit Y)
       (sigmaFunctor.map (omegaEqFunctor.map f))).map_pt
-    simpa [hx] using h_base.symm
+    rw [hx]
+    exact h_base.symm
   exact h_left.trans h_right
  
 /-- Package the adjunction data for Sigma and OmegaEq. -/
@@ -443,7 +444,7 @@ noncomputable def circlePointed : Pointed where
 /-- Comparison to computational loops at the basepoint. -/
 noncomputable def omegaEq_base_rweq (Y : Pointed) :
     RwEq (loopSpaceEqToPath (liftEqRefl Y.pt)) (Path.refl Y.pt) := by
-  simpa using rweq_ofEq_rfl_refl (a := Y.pt)
+  exact rweq_ofEq_rfl_refl (a := Y.pt)
  
 /-- Concrete winding-number computation across a two-step loop trace: the
     reassembled winding number of the loops `(3, -5, 7)` — the target endpoint

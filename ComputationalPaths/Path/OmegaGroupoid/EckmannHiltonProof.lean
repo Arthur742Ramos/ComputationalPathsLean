@@ -53,18 +53,21 @@ variable {A : Type u} {a b c : A}
 
 end HComp
 
+set_option backward.isDefEq.respectTransparency false in
 @[simp] private theorem derivation₂_of_lwhisker
     {A : Type u} {a b c : A} (p : Path a b) {q q' : Path b c} (β : RwEq q q') :
     OmegaGroupoid.derivation₂_of_rweq (lwhisker p β) =
       OmegaGroupoid.whiskerLeft p (OmegaGroupoid.derivation₂_of_rweq β) := by
   simp [lwhisker, OmegaGroupoid.derivation₂_of_rweq]
 
+set_option backward.isDefEq.respectTransparency false in
 @[simp] private theorem derivation₂_of_rwhisker
     {A : Type u} {a b c : A} {p p' : Path a b} (α : RwEq p p') (q : Path b c) :
     OmegaGroupoid.derivation₂_of_rweq (rwhisker α q) =
       OmegaGroupoid.whiskerRight (OmegaGroupoid.derivation₂_of_rweq α) q := by
   simp [rwhisker, OmegaGroupoid.derivation₂_of_rweq]
 
+set_option backward.isDefEq.respectTransparency false in
 @[simp] private theorem derivation₂_of_hcomp
     {A : Type u} {a b c : A} {p p' : Path a b} {q q' : Path b c}
     (α : RwEq p p') (β : RwEq q q') :
@@ -130,10 +133,11 @@ noncomputable def interchange
     (α : RwEq p p') (β : RwEq p' p'') (γ : RwEq q q') (δ : RwEq q' q'') :
     OmegaGroupoid.RwEq₃ (hcomp (vcomp α β) (vcomp γ δ))
       (vcomp (hcomp α γ) (hcomp β δ)) := by
-  simpa [OmegaGroupoid.RwEq₃, OmegaGroupoid.derivation₂_of_rweq,
-      OmegaGroupoid.Derivation₂.ofRwEq, hcomp, vcomp, lwhisker, rwhisker,
-      OmegaGroupoid.whiskerLeft, OmegaGroupoid.whiskerRight]
-    using interchange_unfolded (OmegaGroupoid.derivation₂_of_rweq α)
+  show Derivation₃ (OmegaGroupoid.derivation₂_of_rweq (hcomp (vcomp α β) (vcomp γ δ)))
+    (Derivation₂.vcomp (OmegaGroupoid.derivation₂_of_rweq (hcomp α γ))
+      (OmegaGroupoid.derivation₂_of_rweq (hcomp β δ)))
+  rw [derivation₂_of_hcomp, derivation₂_of_hcomp, derivation₂_of_hcomp]
+  exact interchange_unfolded (OmegaGroupoid.derivation₂_of_rweq α)
       (OmegaGroupoid.derivation₂_of_rweq β)
       (OmegaGroupoid.derivation₂_of_rweq γ)
       (OmegaGroupoid.derivation₂_of_rweq δ)

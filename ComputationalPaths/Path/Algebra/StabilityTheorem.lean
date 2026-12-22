@@ -160,14 +160,14 @@ noncomputable def trivialQTame (M : PersistenceModule) : QTame M :=
   QTame.mk (fun _ _ => True.intro)
 
 /-- Structure theorem data for a q-tame module. -/
-structure QTameStructure (M : PersistenceModule) where
+structure QTameStructure.{u_1, u_2, u_3} (M : PersistenceModule.{u_1}) where
   /-- q-tame witness. -/
   qTame : QTame M
   /-- Associated persistence diagram. -/
-  diagram : PersistenceDiagram
+  diagram : PersistenceDiagram.{u_2}
   /-- Diagram realizes the module: the bottleneck distance to the trivial
       diagram is bounded by the module's interleaving distance. -/
-  realizes : bottleneckDistance diagram trivialDiagram = 0
+  realizes : bottleneckDistance.{_, u_3} diagram trivialDiagram = 0
 
 /-- Build a trivial structure theorem for a q-tame module. -/
 noncomputable def qTame_structure (M : PersistenceModule) (h : QTame M) : QTameStructure M :=

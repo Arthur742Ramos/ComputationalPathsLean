@@ -200,6 +200,7 @@ noncomputable def cpProofLength_mono (n1 n2 bits : Nat) (h : Path n1 n2) :
     Path (cpProofLength (boundedCP n1 bits)) (cpProofLength (boundedCP n2 bits)) :=
   Path.congrArg (· * bits) h
 
+set_option backward.isDefEq.respectTransparency false in
 /-- 18: Proof length monotonicity preserves composition -/
 theorem cpProofLength_mono_trans (n1 n2 n3 bits : Nat)
     (h1 : Path n1 n2) (h2 : Path n2 n3) :
@@ -540,7 +541,9 @@ noncomputable def autom_comp (a1 a2 : Automatizability)
     automBound := by
       have h1 := a1.automBound.proof
       have h2 := a2.automBound.proof
-      exact Path.mk [] (by omega) }/-- 57: Search cost is additive -/
+      exact Path.mk [] (by omega) }
+
+/-- 57: Search cost is additive -/
 noncomputable def autom_search_additive (a1 a2 : Automatizability)
     (h : Path a1.formulaSize a2.proofLen) :
     Path (autom_comp a1 a2 h).searchCost (a1.searchCost + a2.searchCost) :=
