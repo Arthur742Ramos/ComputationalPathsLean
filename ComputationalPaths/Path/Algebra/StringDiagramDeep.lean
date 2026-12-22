@@ -1,16 +1,26 @@
 /-
-  ComputationalPaths / Path / Algebra / StringDiagramDeep.lean
+  String diagrams as paths between wire types
+  ===========================================
 
-  String Diagrams & 2-Categorical Coherence via Computational Paths
-  ==================================================================
+  `Wire` is a language of wire types with tensor products and duals, and `WStep` lists
+  the structural moves between them: associators, unitors, braidings, and the units and
+  counits of duality.  A `WPath` is a diagram read from top to bottom.
 
-  String diagrams give a graphical calculus for 2-categories.
-  Computational paths provide the rigorous backbone: every topological
-  move (interchange, snake identity, Reidemeister, Frobenius) is a
-  concrete multi-step path built from trans/symm/congrArg.
+  Main results:
 
-  65 theorems, zero sorry, zero Path.ofEq.
+  * `WPath.deg_eq`: structural moves keep the degree, in which a dual counts negatively.
+    So `WPath.base_iff`: different primitive wires are not connected.
+  * `Adjunction.deg_right`, `FrobObj.deg_carrier`: a right dual has the opposite degree,
+    and a Frobenius object made of structural moves has degree zero.  No primitive wire
+    carries one (`FrobObj.carrier_ne_base`), and `endFrob a` is the one on `a ⊗ a*`.
+  * `hexagon_crossings`, `yangBaxter_crossings`: both sides of the hexagon and of the
+    Yang-Baxter equation cross the same number of strands.
+
+  `Cell2 p q` is equality of paths as lists of moves.  It doesn't contain the coherence
+  laws: `pentagon_no_cell` shows that the two sides of the pentagon are different paths.
 -/
+
+import ComputationalPaths.Path.Basic.Core
 
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
@@ -53,18 +63,21 @@ inductive WStep : Wire → Wire → Type where
   | identity        : (a : Wire) → WStep a a
   | tensorMap       : WStep a b → WStep c d →
                         WStep (Wire.tensor a c) (Wire.tensor b d)
-  | named           : (tag : String) → (a b : Wire) → WStep a b
+  | snakeEtaInv     : (a : Wire) → WStep (Wire.tensor a (Wire.dual a))
+                             Wire.unit
+  | snakeEpsInv     : (a : Wire) → WStep Wire.unit
+                             (Wire.tensor (Wire.dual a) a)
 
 /-- Multi-step computational path on wires. -/
 inductive WPath : Wire → Wire → Type where
   | nil  : (a : Wire) → WPath a a
   | cons : WStep a b → WPath b c → WPath a c
 
-/-- Theorem 1 — single step as path. -/
+/-- Single step as path. -/
 noncomputable def WPath.single (s : WStep a b) : WPath a b :=
   .cons s (.nil _)
 
-/-- Theorem 2 — path composition (trans). -/
+/-- Path composition (trans). -/
 noncomputable def WPath.trans : WPath a b → WPath b c → WPath a c
   | .nil _, q => q
   | .cons s p, q => .cons s (p.trans q)
@@ -80,13 +93,14 @@ noncomputable def WStep.symm : WStep a b → WStep b a
   | .braidSwap       => .braidSwap
   | .dualInvol       => .dualInvolInv
   | .dualInvolInv    => .dualInvol
-  | .snakeEta a      => .named "η⁻¹" _ _
-  | .snakeEps a      => .named "ε⁻¹" _ _
+  | .snakeEta a      => .snakeEtaInv a
+  | .snakeEps a      => .snakeEpsInv a
+  | .snakeEtaInv a   => .snakeEta a
+  | .snakeEpsInv a   => .snakeEps a
   | .identity a      => .identity a
   | .tensorMap s t   => .tensorMap s.symm t.symm
-  | .named n a b     => .named (n ++ "⁻¹") b a
 
-/-- Theorem 3 — path inversion (symm). -/
+/-- Path inversion (symm). -/
 noncomputable def WPath.symm : WPath a b → WPath b a
   | .nil a    => .nil a
   | .cons s p => p.symm.trans (.single s.symm)
@@ -95,6 +109,66 @@ noncomputable def WPath.symm : WPath a b → WPath b a
 noncomputable def WPath.length : WPath a b → Nat
   | .nil _    => 0
   | .cons _ p => 1 + p.length
+
+-- ============================================================
+-- §2a  Degree and Crossings
+-- ============================================================
+
+/-- The degree of a wire: primitive wires count `n + 1`, and a dual counts negatively. -/
+def Wire.deg : Wire → Int
+  | .unit => 0
+  | .base n => n + 1
+  | .tensor a b => a.deg + b.deg
+  | .dual a => -a.deg
+
+/-- The number of primitive strands in a wire. -/
+def Wire.size : Wire → Nat
+  | .unit => 0
+  | .base _ => 1
+  | .tensor a b => a.size + b.size
+  | .dual a => a.size
+
+/-- Every structural move keeps the degree. -/
+theorem WStep.deg_eq (s : WStep a b) : a.deg = b.deg := by
+  induction s with
+  | tensorMap _ _ ih₁ ih₂ => simp only [Wire.deg, ih₁, ih₂]
+  | _ => simp only [Wire.deg] <;> omega
+
+/-- Every path keeps the degree. -/
+theorem WPath.deg_eq (p : WPath a b) : a.deg = b.deg := by
+  induction p with
+  | nil _ => rfl
+  | cons s _ ih => exact s.deg_eq.trans ih
+
+/-- The computational path between the degrees of two connected wires. -/
+noncomputable def WPath.degPath (p : WPath a b) : ComputationalPaths.Path a.deg b.deg :=
+  ComputationalPaths.Path.stepChain p.deg_eq
+
+/-- Different primitive wires are not connected. -/
+theorem WPath.base_iff (m n : Nat) :
+    Nonempty (WPath (Wire.base m) (Wire.base n)) ↔ m = n := by
+  constructor
+  · rintro ⟨p⟩
+    have h := p.deg_eq
+    simp only [Wire.deg] at h
+    omega
+  · rintro rfl
+    exact ⟨.nil _⟩
+
+/-- The number of strand crossings in a move: braiding `a` past `b` crosses every strand
+of `a` with every strand of `b`. -/
+def WStep.crossings : {a b : Wire} → WStep a b → Nat
+  | _, _, @WStep.braidSwap a b => a.size * b.size
+  | _, _, .tensorMap s t => s.crossings + t.crossings
+  | _, _, .tensorAssoc | _, _, .tensorAssocInv | _, _, .unitLeft | _, _, .unitLeftInv
+  | _, _, .unitRight | _, _, .unitRightInv | _, _, .dualInvol | _, _, .dualInvolInv
+  | _, _, .snakeEta _ | _, _, .snakeEps _ | _, _, .snakeEtaInv _ | _, _, .snakeEpsInv _
+  | _, _, .identity _ => 0
+
+/-- The number of strand crossings in a path. -/
+def WPath.crossings : {a b : Wire} → WPath a b → Nat
+  | _, _, .nil _ => 0
+  | _, _, .cons s p => s.crossings + p.crossings
 
 -- ============================================================
 -- §3  2-Cell Structure
@@ -106,20 +180,20 @@ structure Cell2 {a b : Wire} (p q : WPath a b) where
 
 noncomputable def Cell2.id (p : WPath a b) : Cell2 p p := ⟨rfl⟩
 
-/-- Theorem 4 — vertical composition of 2-cells. -/
+/-- Vertical composition of 2-cells. -/
 noncomputable def Cell2.vcomp {p q r : WPath a b} (σ : Cell2 p q) (τ : Cell2 q r) : Cell2 p r :=
   ⟨σ.witness.trans τ.witness⟩
 
-/-- Theorem 5 — vertical inverse of 2-cell. -/
+/-- Vertical inverse of 2-cell. -/
 noncomputable def Cell2.vinv {p q : WPath a b} (σ : Cell2 p q) : Cell2 q p :=
   ⟨σ.witness.symm⟩
 
-/-- Theorem 6 — left whiskering via congrArg. -/
+/-- Left whiskering via congrArg. -/
 noncomputable def whiskerL (r : WPath a b) {p q : WPath b c} (σ : Cell2 p q) :
     Cell2 (r.trans p) (r.trans q) :=
   ⟨congrArg (WPath.trans r) σ.witness⟩
 
-/-- Theorem 7 — right whiskering via congrArg. -/
+/-- Right whiskering via congrArg. -/
 noncomputable def whiskerR {p q : WPath a b} (σ : Cell2 p q) (r : WPath b c) :
     Cell2 (p.trans r) (q.trans r) :=
   ⟨congrArg (· |>.trans r) σ.witness⟩
@@ -128,28 +202,28 @@ noncomputable def whiskerR {p q : WPath a b} (σ : Cell2 p q) (r : WPath b c) :
 -- §4  Fundamental Path Algebra
 -- ============================================================
 
-/-- Theorem 8 — trans is associative. -/
+/-- Trans is associative. -/
 theorem wpath_trans_assoc (p : WPath a b) (q : WPath b c) (r : WPath c d) :
     (p.trans q).trans r = p.trans (q.trans r) := by
   induction p with
   | nil _ => simp [WPath.trans]
   | cons s _ ih => simp [WPath.trans, ih]
 
-/-- Theorem 9 — nil is right identity. -/
+/-- Nil is right identity. -/
 theorem wpath_trans_nil_right (p : WPath a b) :
     p.trans (.nil b) = p := by
   induction p with
   | nil _ => simp [WPath.trans]
   | cons s _ ih => simp [WPath.trans, ih]
 
-/-- Theorem 10 — length is additive under trans. -/
+/-- Length is additive under trans. -/
 theorem wpath_length_trans (p : WPath a b) (q : WPath b c) :
     (p.trans q).length = p.length + q.length := by
   induction p with
   | nil _ => simp [WPath.trans, WPath.length]
   | cons s _ ih => simp [WPath.trans, WPath.length, ih, Nat.add_assoc]
 
-/-- Theorem 11 — single has length 1. -/
+/-- Single has length 1. -/
 theorem wpath_single_length (s : WStep a b) :
     (WPath.single s).length = 1 := by
   simp [WPath.single, WPath.length, WPath.nil, Nat.add_comm]
@@ -168,7 +242,7 @@ noncomputable def WStep.tensorRight (c : Wire) (s : WStep a b) :
     WStep (Wire.tensor c a) (Wire.tensor c b) :=
   .tensorMap (.identity c) s
 
-/-- Theorem 12 — horizontal composition of paths (tensor). -/
+/-- Horizontal composition of paths (tensor). -/
 noncomputable def WPath.hcomp : WPath a b → WPath c d →
     WPath (Wire.tensor a c) (Wire.tensor b d)
   | .nil a, .nil c => .nil (Wire.tensor a c)
@@ -177,12 +251,12 @@ noncomputable def WPath.hcomp : WPath a b → WPath c d →
   | .cons s p, q =>
       .cons (.tensorLeft s _) (WPath.hcomp p q)
 
-/-- Theorem 13 — hcomp of nil,nil is nil. -/
+/-- Hcomp of nil,nil is nil. -/
 theorem hcomp_nil_nil (a c : Wire) :
     WPath.hcomp (WPath.nil a) (WPath.nil c) = WPath.nil (Wire.tensor a c) := by
   simp [WPath.hcomp]
 
-/-- Theorem 14 — length of hcomp. -/
+/-- Length of hcomp. -/
 theorem hcomp_length (p : WPath a b) (q : WPath c d) :
     (WPath.hcomp p q).length = p.length + q.length := by
   induction p with
@@ -198,7 +272,7 @@ theorem hcomp_length (p : WPath a b) (q : WPath c d) :
 -- §6  Interchange Law
 -- ============================================================
 
-/-- Theorem 15 — interchange length equality.
+/-- Interchange length equality.
     (p1 ⊗ p2) ; (q1 ⊗ q2) has same length as (p1;q1) ⊗ (p2;q2). -/
 theorem interchange_length
     (p1 : WPath a b) (p2 : WPath c d) (q1 : WPath b e) (q2 : WPath d f) :
@@ -220,17 +294,17 @@ noncomputable def braidStep (a b : Wire) : WStep (Wire.tensor a b) (Wire.tensor 
 noncomputable def braidPath (a b : Wire) : WPath (Wire.tensor a b) (Wire.tensor b a) :=
   .single (braidStep a b)
 
-/-- Theorem 16 — double braiding is a 2-step path. -/
+/-- Double braiding is a 2-step path. -/
 noncomputable def doubleBraid (a b : Wire) : WPath (Wire.tensor a b) (Wire.tensor a b) :=
   (braidPath a b).trans (braidPath b a)
 
-/-- Theorem 17 — double braiding has length 2. -/
+/-- Double braiding has length 2. -/
 theorem doubleBraid_length (a b : Wire) :
     (doubleBraid a b).length = 2 := by
   simp [doubleBraid, braidPath, WPath.single, WPath.trans,
         WPath.length, WPath.nil]
 
-/-- Theorem 18 — naturality square for braiding (length equality). -/
+/-- Naturality square for braiding (length equality). -/
 theorem braid_naturality_length (a b c d : Wire)
     (f : WPath a b) (g : WPath c d) :
     ((f.hcomp g).trans (braidPath b d)).length =
@@ -260,49 +334,55 @@ noncomputable def hexagonRight (a b c : Wire) :
         (.cons (.tensorMap (.identity b) (.braidSwap (a := a) (b := c)))
           (.cons (.tensorAssocInv (a := b) (b := c) (c := a)) (.nil _)))))
 
-/-- Theorem 19 — hexagon right path has length 5. -/
+/-- Hexagon right path has length 5. -/
 theorem hexagonRight_length (a b c : Wire) :
     (hexagonRight a b c).length = 5 := by
   simp [hexagonRight, WPath.length, WPath.nil]
 
-/-- Theorem 20 — hexagon left path has length 1. -/
+/-- Hexagon left path has length 1. -/
 theorem hexagonLeft_length (a b c : Wire) :
     (hexagonLeft a b c).length = 1 := by
   simp [hexagonLeft, WPath.single, WPath.length, WPath.nil]
 
-/-- Yang-Baxter LHS: 6 steps of braiding. -/
+/-- Both sides of the hexagon cross `a` with every strand of `b ⊗ c`. -/
+theorem hexagon_crossings (a b c : Wire) :
+    (hexagonLeft a b c).crossings = (hexagonRight a b c).crossings := by
+  simp [hexagonLeft, hexagonRight, WPath.single, WPath.crossings, WStep.crossings,
+    Wire.size, Nat.mul_add]
+
+/-- Yang-Baxter, left side: cross `b` and `c`, then `a` and `c`, then `a` and `b`. -/
 noncomputable def yangBaxterLHS (a b c : Wire) :
     WPath (Wire.tensor a (Wire.tensor b c))
           (Wire.tensor c (Wire.tensor b a)) :=
   .cons (.tensorMap (.identity a) (.braidSwap (a := b) (b := c)))
-    (.cons (.named "σ₁₃"
-             (Wire.tensor a (Wire.tensor c b))
-             (Wire.tensor c (Wire.tensor a b)))
-      (.cons (.tensorMap (.identity c) (.braidSwap (a := a) (b := b)))
-        (.nil _)))
+    (.cons (.tensorAssocInv (a := a) (b := c) (c := b))
+      (.cons (.tensorMap (.braidSwap (a := a) (b := c)) (.identity b))
+        (.cons (.tensorAssoc (a := c) (b := a) (c := b))
+          (.cons (.tensorMap (.identity c) (.braidSwap (a := a) (b := b)))
+            (.nil _)))))
 
-/-- Theorem 21 — Yang-Baxter LHS has length 3. -/
+/-- The left side has three braidings and two associators. -/
 theorem yangBaxter_lhs_length (a b c : Wire) :
-    (yangBaxterLHS a b c).length = 3 := by
+    (yangBaxterLHS a b c).length = 5 := by
   simp [yangBaxterLHS, WPath.length, WPath.nil]
 
-/-- Yang-Baxter RHS: different route, same length. -/
+/-- Yang-Baxter, right side: cross `a` and `b`, then `a` and `c`, then `b` and `c`. -/
 noncomputable def yangBaxterRHS (a b c : Wire) :
     WPath (Wire.tensor a (Wire.tensor b c))
           (Wire.tensor c (Wire.tensor b a)) :=
-  .cons (.named "σ₂₃_rhs"
-           (Wire.tensor a (Wire.tensor b c))
-           (Wire.tensor b (Wire.tensor a c)))
-    (.cons (.tensorMap (.identity b) (.braidSwap (a := a) (b := c)))
-      (.cons (.named "σ₁₂_rhs"
-               (Wire.tensor b (Wire.tensor c a))
-               (Wire.tensor c (Wire.tensor b a)))
-        (.nil _)))
+  .cons (.tensorAssocInv (a := a) (b := b) (c := c))
+    (.cons (.tensorMap (.braidSwap (a := a) (b := b)) (.identity c))
+      (.cons (.tensorAssoc (a := b) (b := a) (c := c))
+        (.cons (.tensorMap (.identity b) (.braidSwap (a := a) (b := c)))
+          (.cons (.tensorAssocInv (a := b) (b := c) (c := a))
+            (.cons (.tensorMap (.braidSwap (a := b) (b := c)) (.identity a))
+              (.cons (.tensorAssoc (a := c) (b := b) (c := a)) (.nil _)))))))
 
-/-- Theorem 22 — Yang-Baxter both sides length 3. -/
-theorem yangBaxter_length_eq (a b c : Wire) :
-    (yangBaxterLHS a b c).length = (yangBaxterRHS a b c).length := by
-  simp [yangBaxterLHS, yangBaxterRHS, WPath.length, WPath.nil]
+/-- Both sides of the Yang-Baxter equation cross every pair of the three wires once. -/
+theorem yangBaxter_crossings (a b c : Wire) :
+    (yangBaxterLHS a b c).crossings = (yangBaxterRHS a b c).crossings := by
+  simp [yangBaxterLHS, yangBaxterRHS, WPath.crossings, WStep.crossings]
+  omega
 
 -- ============================================================
 -- §9  Snake Identities (Duality / Adjunctions)
@@ -316,50 +396,40 @@ noncomputable def etaPath (a : Wire) : WPath Wire.unit (Wire.tensor a (Wire.dual
 noncomputable def epsPath (a : Wire) : WPath (Wire.tensor (Wire.dual a) a) Wire.unit :=
   .single (.snakeEps a)
 
-/-- Theorem 23 — right snake identity path (zigzag), 5 steps.
-    A →[unitR⁻¹] A⊗I →[id⊗η] A⊗(A⊗A*) →[assoc] (A⊗A)⊗A* →[ε'⊗id] I⊗A* →[unitL] A* -/
+/-- The zigzag on `A`: insert `A ⊗ A*` on the left, reassociate, and cancel `A* ⊗ A`. -/
 noncomputable def snakeRight (a : Wire) : WPath a a :=
-  let w1 := Wire.tensor a Wire.unit
-  let w2 := Wire.tensor a (Wire.tensor a (Wire.dual a))
-  let w3 := Wire.tensor (Wire.tensor a a) (Wire.dual a)
-  let w4 := Wire.tensor Wire.unit a
-  .cons (WStep.unitRightInv (a := a))
-    (.cons (WStep.named "id⊗η" w1 w2)
-      (.cons (WStep.named "assoc" w2 w3)
-        (.cons (WStep.named "ε'⊗id" w3 w4)
-          (.cons (WStep.unitLeft (a := a)) (.nil _)))))
+  .cons (WStep.unitLeftInv (a := a))
+    (.cons (.tensorMap (.snakeEta a) (.identity a))
+      (.cons (WStep.tensorAssoc (a := a) (b := Wire.dual a) (c := a))
+        (.cons (.tensorMap (.identity a) (.snakeEps a))
+          (.cons (WStep.unitRight (a := a)) (.nil _)))))
 
-/-- Theorem 24 — right snake has length 5. -/
+/-- Right snake has length 5. -/
 theorem snakeRight_length (a : Wire) :
     (snakeRight a).length = 5 := by
   simp [snakeRight, WPath.length, WPath.nil]
 
-/-- Theorem 25 — left snake identity path (zigzag), 5 steps. -/
+/-- The zigzag on `A*`: insert `A ⊗ A*` on the right, reassociate, and cancel
+`A* ⊗ A`. -/
 noncomputable def snakeLeft (a : Wire) : WPath (Wire.dual a) (Wire.dual a) :=
-  let da := Wire.dual a
-  let w1 := Wire.tensor Wire.unit da
-  let w2 := Wire.tensor (Wire.tensor a da) da
-  let w3 := Wire.tensor a (Wire.tensor da da)
-  let w4 := Wire.tensor da Wire.unit
-  .cons (WStep.unitLeftInv (a := da))
-    (.cons (WStep.named "η⊗id" w1 w2)
-      (.cons (WStep.named "assoc" w2 w3)
-        (.cons (WStep.named "id⊗ε" w3 w4)
-          (.cons (WStep.unitRight (a := da))
-            (.nil _)))))
+  .cons (WStep.unitRightInv (a := Wire.dual a))
+    (.cons (.tensorMap (.identity (Wire.dual a)) (.snakeEta a))
+      (.cons (WStep.tensorAssocInv (a := Wire.dual a) (b := a) (c := Wire.dual a))
+        (.cons (.tensorMap (.snakeEps a) (.identity (Wire.dual a)))
+          (.cons (WStep.unitLeft (a := Wire.dual a)) (.nil _)))))
 
-/-- Theorem 26 — left snake has length 5. -/
+/-- Left snake has length 5. -/
 theorem snakeLeft_length (a : Wire) :
     (snakeLeft a).length = 5 := by
   simp [snakeLeft, WPath.length, WPath.nil]
 
-/-- Theorem 27 — snake right symm has length 5. -/
+/-- Snake right symm has length 5. -/
 theorem snakeRight_symm_length (a : Wire) :
     (snakeRight a).symm.length = 5 := by
   simp [snakeRight, WPath.symm, WPath.single, WPath.trans,
         WPath.length, WPath.nil, WStep.symm, wpath_length_trans]
 
-/-- Theorem 28 — snake left symm has length 5. -/
+/-- Snake left symm has length 5. -/
 theorem snakeLeft_symm_length (a : Wire) :
     (snakeLeft a).symm.length = 5 := by
   simp [snakeLeft, WPath.symm, WPath.single, WPath.trans,
@@ -369,35 +439,34 @@ theorem snakeLeft_symm_length (a : Wire) :
 -- §10  Pivotal Structure — Traces
 -- ============================================================
 
-/-- Left trace: close off with η and ε (using named steps for type flexibility). -/
+/-- Left trace: create `a ⊗ a*`, apply `f` to the first wire, braid, and close off. -/
 noncomputable def leftTrace (a : Wire) (f : WPath a a) : WPath Wire.unit Wire.unit :=
-  let w1 := Wire.tensor a (Wire.dual a)
-  let w2 := Wire.tensor (Wire.dual a) a
-  WPath.cons (WStep.snakeEta a)
-    (WPath.cons (WStep.named "f⊗id" w1 w2)
-      (WPath.cons (WStep.snakeEps a) (WPath.nil _)))
+  (WPath.single (.snakeEta a)).trans
+    ((f.hcomp (.nil (Wire.dual a))).trans
+      ((braidPath a (Wire.dual a)).trans (.single (.snakeEps a))))
 
-/-- Theorem 29 — left trace of identity. -/
+/-- Left trace of identity. -/
 noncomputable def leftTraceId (a : Wire) : WPath Wire.unit Wire.unit :=
   leftTrace a (WPath.nil a)
 
-/-- Theorem 30 — trace of identity has length 3. -/
+/-- Trace of identity has length 3. -/
 theorem leftTraceId_length (a : Wire) :
     (leftTraceId a).length = 3 := by
-  simp [leftTraceId, leftTrace, WPath.length, WPath.nil]
+  simp only [leftTraceId, leftTrace, wpath_length_trans, hcomp_length, WPath.length,
+    wpath_single_length, braidPath]
 
-/-- Right trace (close opposite corners). -/
+/-- Right trace: create `a ⊗ a*`, braid, apply `f` to the second wire, and close off. -/
 noncomputable def rightTrace (a : Wire) (f : WPath a a) : WPath Wire.unit Wire.unit :=
-  let w1 := Wire.tensor (Wire.dual a) a
-  let w2 := Wire.tensor a (Wire.dual a)
-  WPath.cons (WStep.named "η_dual" Wire.unit w1)
-    (WPath.cons (WStep.named "id⊗f" w1 w2)
-      (WPath.cons (WStep.named "ε_dual" w2 Wire.unit) (WPath.nil _)))
+  (WPath.single (.snakeEta a)).trans
+    ((braidPath a (Wire.dual a)).trans
+      (((WPath.nil (Wire.dual a)).hcomp f).trans (.single (.snakeEps a))))
 
-/-- Theorem 31 — spherical condition: leftTrace and rightTrace same length. -/
+/-- Spherical condition: leftTrace and rightTrace same length. -/
 theorem spherical_length (a : Wire) (f : WPath a a) :
     (leftTrace a f).length = (rightTrace a f).length := by
-  simp [leftTrace, rightTrace, WPath.length, WPath.nil]
+  simp only [leftTrace, rightTrace, wpath_length_trans, hcomp_length, WPath.length,
+    wpath_single_length, braidPath]
+  omega
 
 -- ============================================================
 -- §11  Coherence for Monoidal Categories
@@ -411,7 +480,7 @@ noncomputable def pentagonPath (a b c d : Wire) :
     (.cons (.tensorAssoc (a := a) (b := b) (c := Wire.tensor c d))
       (.nil _))
 
-/-- Theorem 32 — pentagon path length is 2. -/
+/-- Pentagon path length is 2. -/
 theorem pentagonPath_length (a b c d : Wire) :
     (pentagonPath a b c d).length = 2 := by
   simp [pentagonPath, WPath.length, WPath.nil]
@@ -425,15 +494,23 @@ noncomputable def pentagonAlt (a b c d : Wire) :
       (.cons (.tensorMap (.identity a) (.tensorAssoc (a := b) (b := c) (c := d)))
         (.nil _)))
 
-/-- Theorem 33 — alternate pentagon has length 3. -/
+/-- Alternate pentagon has length 3. -/
 theorem pentagonAlt_length (a b c d : Wire) :
     (pentagonAlt a b c d).length = 3 := by
   simp [pentagonAlt, WPath.length, WPath.nil]
 
-/-- Theorem 34 — coherence: pentagon lengths differ by 1. -/
+/-- Coherence: pentagon lengths differ by 1. -/
 theorem coherence_pentagon_lengths (a b c d : Wire) :
     (pentagonPath a b c d).length + 1 = (pentagonAlt a b c d).length := by
   simp [pentagonPath_length, pentagonAlt_length]
+
+/-- The two sides of the pentagon are different lists of moves, so `Cell2` doesn't
+contain the pentagon law. -/
+theorem pentagon_no_cell (a b c d : Wire) :
+    ¬ Cell2 (pentagonPath a b c d) (pentagonAlt a b c d) := by
+  intro h
+  have := congrArg WPath.length h.witness
+  simp [pentagonPath_length, pentagonAlt_length] at this
 
 /-- Triangle path: single-step. -/
 noncomputable def trianglePath (a b : Wire) :
@@ -441,14 +518,14 @@ noncomputable def trianglePath (a b : Wire) :
           (Wire.tensor a b) :=
   .cons (.tensorMap (.unitRight (a := a)) (.identity b)) (.nil _)
 
-/-- Theorem 35 — triangle alt route (2-step). -/
+/-- Triangle alt route (2-step). -/
 noncomputable def triangleAlt (a b : Wire) :
     WPath (Wire.tensor (Wire.tensor a Wire.unit) b)
           (Wire.tensor a b) :=
   .cons (.tensorAssoc (a := a) (b := Wire.unit) (c := b))
     (.cons (.tensorMap (.identity a) (.unitLeft (a := b))) (.nil _))
 
-/-- Theorem 36 — triangle + 1 = alt length. -/
+/-- Triangle + 1 = alt length. -/
 theorem triangle_coherence (a b : Wire) :
     (trianglePath a b).length + 1 = (triangleAlt a b).length := by
   simp [trianglePath, triangleAlt, WPath.length, WPath.nil]
@@ -457,99 +534,119 @@ theorem triangle_coherence (a b : Wire) :
 -- §12  Frobenius Algebra
 -- ============================================================
 
-/-- Frobenius object with multiplication and comultiplication. -/
+/-- A Frobenius object: a wire with multiplication, comultiplication, unit and counit,
+all made of structural moves.  The laws are not part of the data. -/
 structure FrobObj where
   carrier : Wire
+  mul : WPath (Wire.tensor carrier carrier) carrier
+  comul : WPath carrier (Wire.tensor carrier carrier)
+  unit : WPath Wire.unit carrier
+  counit : WPath carrier Wire.unit
 
 /-- Frobenius multiplication μ : A ⊗ A → A. -/
 noncomputable def frobMul (F : FrobObj) : WPath (Wire.tensor F.carrier F.carrier) F.carrier :=
-  .single (.named "μ" _ _)
+  F.mul
 
 /-- Frobenius comultiplication δ : A → A ⊗ A. -/
 noncomputable def frobComul (F : FrobObj) : WPath F.carrier (Wire.tensor F.carrier F.carrier) :=
-  .single (.named "δ" _ _)
+  F.comul
 
 /-- Frobenius unit η : I → A. -/
-noncomputable def frobUnit (F : FrobObj) : WPath Wire.unit F.carrier :=
-  .single (.named "η_frob" _ _)
+noncomputable def frobUnit (F : FrobObj) : WPath Wire.unit F.carrier := F.unit
 
 /-- Frobenius counit ε : A → I. -/
-noncomputable def frobCounit (F : FrobObj) : WPath F.carrier Wire.unit :=
-  .single (.named "ε_frob" _ _)
+noncomputable def frobCounit (F : FrobObj) : WPath F.carrier Wire.unit := F.counit
 
-/-- Theorem 37 — Frobenius condition LHS: (μ ⊗ id) ∘ (id ⊗ δ), 3 steps. -/
+/-- The carrier has degree zero, because the unit connects it to `I`. -/
+theorem FrobObj.deg_carrier (F : FrobObj) : F.carrier.deg = 0 :=
+  F.unit.deg_eq.symm
+
+/-- No primitive wire carries a Frobenius structure made of structural moves. -/
+theorem FrobObj.carrier_ne_base (F : FrobObj) (n : Nat) : F.carrier ≠ Wire.base n := by
+  intro h
+  have h' := F.deg_carrier
+  rw [h, Wire.deg] at h'
+  omega
+
+/-- The Frobenius object on `a ⊗ a*`: cancel or create the two inner wires. -/
+noncomputable def endFrob (a : Wire) : FrobObj where
+  carrier := Wire.tensor a (Wire.dual a)
+  mul :=
+    .cons (.tensorAssoc (a := a) (b := Wire.dual a) (c := Wire.tensor a (Wire.dual a)))
+      (.cons (.tensorMap (.identity a)
+          (.tensorAssocInv (a := Wire.dual a) (b := a) (c := Wire.dual a)))
+        (.cons (.tensorMap (.identity a)
+            (.tensorMap (.snakeEps a) (.identity (Wire.dual a))))
+          (.cons (.tensorMap (.identity a) (.unitLeft (a := Wire.dual a))) (.nil _))))
+  comul :=
+    .cons (.tensorMap (.identity a) (.unitLeftInv (a := Wire.dual a)))
+      (.cons (.tensorMap (.identity a)
+          (.tensorMap (.snakeEpsInv a) (.identity (Wire.dual a))))
+        (.cons (.tensorMap (.identity a)
+            (.tensorAssoc (a := Wire.dual a) (b := a) (c := Wire.dual a)))
+          (.cons (.tensorAssocInv (a := a) (b := Wire.dual a)
+              (c := Wire.tensor a (Wire.dual a))) (.nil _))))
+  unit := .single (.snakeEta a)
+  counit := .single (.snakeEtaInv a)
+
+/-- Frobenius condition, left side: (μ ⊗ id) ∘ (id ⊗ δ). -/
 noncomputable def frobCondLHS (F : FrobObj) :
     WPath (Wire.tensor F.carrier F.carrier)
           (Wire.tensor F.carrier F.carrier) :=
-  let a := F.carrier
-  let w_aa := Wire.tensor a a
-  let w_aaa := Wire.tensor a (Wire.tensor a a)
-  let w_aa_a := Wire.tensor (Wire.tensor a a) a
-  WPath.cons (WStep.named "id⊗δ" w_aa w_aaa)
-    (WPath.cons (WStep.named "assoc_frob" w_aaa w_aa_a)
-      (WPath.cons (WStep.named "μ⊗id" w_aa_a w_aa) (WPath.nil _)))
+  ((WPath.nil F.carrier).hcomp F.comul).trans
+    (.cons .tensorAssocInv (F.mul.hcomp (.nil F.carrier)))
 
-/-- Theorem 38 — Frobenius condition RHS: (id ⊗ μ) ∘ (δ ⊗ id), 3 steps. -/
+/-- Frobenius condition, right side: (id ⊗ μ) ∘ (δ ⊗ id). -/
 noncomputable def frobCondRHS (F : FrobObj) :
     WPath (Wire.tensor F.carrier F.carrier)
           (Wire.tensor F.carrier F.carrier) :=
-  let a := F.carrier
-  let w_aa := Wire.tensor a a
-  let w_aa_a := Wire.tensor (Wire.tensor a a) a
-  let w_aaa := Wire.tensor a (Wire.tensor a a)
-  WPath.cons (WStep.named "δ⊗id" w_aa w_aa_a)
-    (WPath.cons (WStep.named "assoc⁻¹_frob" w_aa_a w_aaa)
-      (WPath.cons (WStep.named "id⊗μ" w_aaa w_aa) (WPath.nil _)))
+  (F.comul.hcomp (.nil F.carrier)).trans
+    (.cons .tensorAssoc ((WPath.nil F.carrier).hcomp F.mul))
 
-/-- Theorem 39 — both Frobenius sides have length 3. -/
+/-- Both sides of the Frobenius condition have the same length. -/
 theorem frob_cond_lengths (F : FrobObj) :
     (frobCondLHS F).length = (frobCondRHS F).length := by
-  simp [frobCondLHS, frobCondRHS, WPath.single, WPath.trans,
-        WPath.length, WPath.nil]
+  simp only [frobCondLHS, frobCondRHS, wpath_length_trans, hcomp_length, WPath.length]
+  omega
 
-/-- Theorem 40 — associativity of μ as 2-step path. -/
+/-- Multiply three factors from the left. -/
 noncomputable def frobAssoc (F : FrobObj) :
     WPath (Wire.tensor (Wire.tensor F.carrier F.carrier) F.carrier)
           F.carrier :=
-  let a := F.carrier
-  WPath.cons (WStep.named "μ⊗id" (Wire.tensor (Wire.tensor a a) a) (Wire.tensor a a))
-    (WPath.cons (WStep.named "μ" (Wire.tensor a a) a) (WPath.nil _))
+  (F.mul.hcomp (.nil F.carrier)).trans F.mul
 
-/-- Theorem 41 — coassociativity of δ as 2-step. -/
+/-- Comultiply twice, on the right. -/
 noncomputable def frobCoassoc (F : FrobObj) :
     WPath F.carrier
           (Wire.tensor F.carrier (Wire.tensor F.carrier F.carrier)) :=
-  let a := F.carrier
-  WPath.cons (WStep.named "δ" a (Wire.tensor a a))
-    (WPath.cons (WStep.named "id⊗δ" (Wire.tensor a a) (Wire.tensor a (Wire.tensor a a)))
-      (WPath.nil _))
+  F.comul.trans ((WPath.nil F.carrier).hcomp F.comul)
 
 -- ============================================================
 -- §13  congrArg as Whiskering — Deep Chains
 -- ============================================================
 
-/-- Theorem 42 — whiskering preserves length (left). -/
+/-- Whiskering preserves length (left). -/
 theorem whiskerL_preserves {p q : WPath b c} (r : WPath a b) (σ : Cell2 p q) :
     (r.trans p).length = (r.trans q).length := by
   rw [(whiskerL r σ).witness]
 
-/-- Theorem 43 — whiskering preserves length (right). -/
+/-- Whiskering preserves length (right). -/
 theorem whiskerR_preserves {p q : WPath a b} (σ : Cell2 p q) (r : WPath b c) :
     (p.trans r).length = (q.trans r).length := by
   rw [(whiskerR σ r).witness]
 
-/-- Theorem 44 — congrArg on trans: functoriality. -/
+/-- CongrArg on trans: functoriality. -/
 theorem congrArg_trans (p₁ p₂ : WPath a b) (q₁ q₂ : WPath b c)
     (σ : Cell2 p₁ p₂) (τ : Cell2 q₁ q₂) :
     Cell2 (p₁.trans q₁) (p₂.trans q₂) :=
   (whiskerR σ q₁).vcomp (whiskerL p₂ τ)
 
-/-- Theorem 45 — horizontal whiskering via congrArg on hcomp. -/
+/-- Horizontal whiskering via congrArg on hcomp. -/
 theorem hwhiskerL_eq {p q : WPath c d} (r : WPath a b) (h : Cell2 p q) :
     Cell2 (r.hcomp p) (r.hcomp q) :=
   ⟨congrArg (WPath.hcomp r) h.witness⟩
 
-/-- Theorem 46 — double whiskering: both sides. -/
+/-- Double whiskering: both sides. -/
 theorem double_whisker {p q : WPath b c} (l : WPath a b) (r : WPath c d) (σ : Cell2 p q) :
     Cell2 (l.trans (p.trans r)) (l.trans (q.trans r)) :=
   whiskerL l (whiskerR σ r)
@@ -564,7 +661,7 @@ noncomputable def reidemeisterII (a b : Wire) :
   .cons (.braidSwap (a := a) (b := b))
     (.cons (.braidSwap (a := b) (b := a)) (.nil _))
 
-/-- Theorem 47 — R2 has length 2. -/
+/-- R2 has length 2. -/
 theorem reidemeisterII_length (a b : Wire) :
     (reidemeisterII a b).length = 2 := by
   simp [reidemeisterII, WPath.length, WPath.nil]
@@ -575,12 +672,12 @@ noncomputable def reidemeisterIII (a b c : Wire) :
           (Wire.tensor c (Wire.tensor b a)) :=
   yangBaxterLHS a b c
 
-/-- Theorem 48 — R3 has length 3. -/
+/-- R3 has length 5. -/
 theorem reidemeisterIII_length (a b c : Wire) :
-    (reidemeisterIII a b c).length = 3 := by
+    (reidemeisterIII a b c).length = 5 := by
   exact yangBaxter_lhs_length a b c
 
-/-- Theorem 49 — R2 symm also length 2. -/
+/-- R2 symm also length 2. -/
 theorem reidemeisterII_symm_length (a b : Wire) :
     (reidemeisterII a b).symm.length = 2 := by
   simp [reidemeisterII, WPath.symm, WPath.single, WPath.trans,
@@ -590,106 +687,108 @@ theorem reidemeisterII_symm_length (a b : Wire) :
 -- §15  Graphical Calculus for Adjunctions
 -- ============================================================
 
-/-- An adjunction: pair (η, ε) of paths. -/
+/-- An adjunction: a pair (η, ε) of paths.  The triangle identities are not part of the
+data. -/
 structure Adjunction where
   L : Wire
   R : Wire
   eta : WPath Wire.unit (Wire.tensor L R)
   eps : WPath (Wire.tensor R L) Wire.unit
 
-/-- Theorem 50 — left triangle identity path, 5 steps. -/
+/-- The right dual has the opposite degree. -/
+theorem Adjunction.deg_right (adj : Adjunction) : adj.R.deg = -adj.L.deg := by
+  have h := adj.eta.deg_eq
+  simp only [Wire.deg] at h
+  omega
+
+/-- The adjunction between a wire and its dual. -/
+noncomputable def dualAdjunction (a : Wire) : Adjunction where
+  L := a
+  R := Wire.dual a
+  eta := etaPath a
+  eps := epsPath a
+
+/-- Left triangle identity path. -/
 noncomputable def adjTriangleL (adj : Adjunction) : WPath adj.L adj.L :=
-  let l := adj.L; let r := adj.R
-  let w1 := Wire.tensor l Wire.unit
-  let w2 := Wire.tensor l (Wire.tensor l r)
-  let w3 := Wire.tensor (Wire.tensor l l) r
-  let w4 := Wire.tensor Wire.unit l
-  .cons (WStep.unitRightInv (a := l))
-    (.cons (WStep.named "id_L⊗η" w1 w2)
-      (.cons (WStep.named "assoc" w2 w3)
-        (.cons (WStep.named "ε⊗id_L" w3 w4)
-          (.cons (WStep.unitLeft (a := l)) (.nil _)))))
+  .cons .unitLeftInv
+    ((adj.eta.hcomp (.nil adj.L)).trans
+      (.cons .tensorAssoc
+        (((WPath.nil adj.L).hcomp adj.eps).trans (.single .unitRight))))
 
-/-- Theorem 51 — right triangle identity path, 5 steps. -/
+/-- Right triangle identity path. -/
 noncomputable def adjTriangleR (adj : Adjunction) : WPath adj.R adj.R :=
-  let l := adj.L; let r := adj.R
-  let w1 := Wire.tensor Wire.unit r
-  let w2 := Wire.tensor (Wire.tensor l r) r
-  let w3 := Wire.tensor l (Wire.tensor r r)
-  let w4 := Wire.tensor r Wire.unit
-  .cons (WStep.unitLeftInv (a := r))
-    (.cons (WStep.named "η⊗id_R" w1 w2)
-      (.cons (WStep.named "assoc" w2 w3)
-        (.cons (WStep.named "id_R⊗ε" w3 w4)
-          (.cons (WStep.unitRight (a := r)) (.nil _)))))
+  .cons .unitRightInv
+    (((WPath.nil adj.R).hcomp adj.eta).trans
+      (.cons .tensorAssocInv
+        ((adj.eps.hcomp (.nil adj.R)).trans (.single .unitLeft))))
 
-/-- Theorem 52 — both triangles have length 5. -/
+/-- Both triangles have three moves besides η and ε. -/
 theorem adj_triangles_length (adj : Adjunction) :
-    (adjTriangleL adj).length = 5 ∧ (adjTriangleR adj).length = 5 := by
-  constructor <;> simp [adjTriangleL, adjTriangleR, WPath.length, WPath.nil]
+    (adjTriangleL adj).length = adj.eta.length + adj.eps.length + 3 ∧
+      (adjTriangleR adj).length = adj.eta.length + adj.eps.length + 3 := by
+  constructor <;>
+    simp only [adjTriangleL, adjTriangleR, WPath.length, wpath_length_trans, hcomp_length,
+      wpath_single_length] <;> omega
 
-/-- Theorem 53 — mate correspondence, 5 steps. -/
+/-- Mate correspondence: turn `f : L → L'` into a path `R' → R`. -/
 noncomputable def mate (adjL adjR : Adjunction) (f : WPath adjL.L adjR.L) :
     WPath adjR.R adjL.R :=
-  .cons (.named "η_R" adjR.R (Wire.tensor adjR.R adjR.L))
-    (.cons (.named "id_R⊗f" (Wire.tensor adjR.R adjR.L)
-                              (Wire.tensor adjR.R adjL.L))
-      (.cons (.named "assoc_mate" (Wire.tensor adjR.R adjL.L)
-                                    (Wire.tensor (Wire.tensor adjR.R adjL.L) adjL.R))
-        (.cons (.named "ε_R⊗id" (Wire.tensor (Wire.tensor adjR.R adjL.L) adjL.R)
-                                   (Wire.tensor Wire.unit adjL.R))
-          (.cons (.named "unitL" (Wire.tensor Wire.unit adjL.R) adjL.R)
-            (.nil _)))))
+  .cons .unitRightInv
+    (((WPath.nil adjR.R).hcomp adjL.eta).trans
+      (((WPath.nil adjR.R).hcomp (f.hcomp (.nil adjL.R))).trans
+        (.cons .tensorAssocInv
+          ((adjR.eps.hcomp (.nil adjL.R)).trans (.single .unitLeft)))))
 
-/-- Theorem 54 — mate has length 5. -/
+/-- The length of a mate. -/
 theorem mate_length (adjL adjR : Adjunction) (f : WPath adjL.L adjR.L) :
-    (mate adjL adjR f).length = 5 := by
-  simp [mate, WPath.length, WPath.nil]
+    (mate adjL adjR f).length = adjL.eta.length + f.length + adjR.eps.length + 3 := by
+  simp only [mate, WPath.length, wpath_length_trans, hcomp_length, wpath_single_length]
+  omega
 
 -- ============================================================
 -- §16  Advanced Coherence: 2-Cell Algebra
 -- ============================================================
 
-/-- Theorem 55 — interchange as 2-cell via congrArg. -/
+/-- Interchange as 2-cell via congrArg. -/
 noncomputable def interchange2Cell
     {p₁ q₁ : WPath a b} {p₂ q₂ : WPath c d}
     (σ : Cell2 p₁ q₁) (τ : Cell2 p₂ q₂) :
     Cell2 (p₁.hcomp p₂) (q₁.hcomp q₂) :=
   ⟨ by rw [σ.witness, τ.witness] ⟩
 
-/-- Theorem 56 — vcomp is associative. -/
+/-- Vcomp is associative. -/
 theorem vcomp_assoc {p q r s : WPath a b}
     (σ : Cell2 p q) (τ : Cell2 q r) (υ : Cell2 r s) :
     (σ.vcomp τ).vcomp υ = σ.vcomp (τ.vcomp υ) := by
   cases σ; cases τ; cases υ; rfl
 
-/-- Theorem 57 — vcomp with id right. -/
+/-- Vcomp with id right. -/
 theorem vcomp_id_right {p q : WPath a b} (σ : Cell2 p q) :
     σ.vcomp (Cell2.id q) = σ := by
   cases σ; rfl
 
-/-- Theorem 58 — vcomp with id left. -/
+/-- Vcomp with id left. -/
 theorem vcomp_id_left {p q : WPath a b} (σ : Cell2 p q) :
     (Cell2.id p).vcomp σ = σ := by
   cases σ; rfl
 
-/-- Theorem 59 — vinv ∘ vcomp = id. -/
+/-- Vinv ∘ vcomp = id. -/
 theorem vinv_vcomp {p q : WPath a b} (σ : Cell2 p q) :
     σ.vinv.vcomp σ = Cell2.id q := by
   cases σ; rfl
 
-/-- Theorem 60 — vcomp ∘ vinv = id. -/
+/-- Vcomp ∘ vinv = id. -/
 theorem vcomp_vinv {p q : WPath a b} (σ : Cell2 p q) :
     σ.vcomp σ.vinv = Cell2.id p := by
   cases σ; rfl
 
-/-- Theorem 61 — whiskerL distributes over vcomp. -/
+/-- WhiskerL distributes over vcomp. -/
 theorem whiskerL_vcomp (r : WPath a b)
     {p q s : WPath b c} (σ : Cell2 p q) (τ : Cell2 q s) :
     whiskerL r (σ.vcomp τ) = (whiskerL r σ).vcomp (whiskerL r τ) := by
   cases σ; cases τ; rfl
 
-/-- Theorem 62 — whiskerR distributes over vcomp. -/
+/-- WhiskerR distributes over vcomp. -/
 theorem whiskerR_vcomp
     {p q s : WPath a b} (σ : Cell2 p q) (τ : Cell2 q s) (r : WPath b c) :
     whiskerR (σ.vcomp τ) r = (whiskerR σ r).vcomp (whiskerR τ r) := by
@@ -699,7 +798,7 @@ theorem whiskerR_vcomp
 -- §17  Extended Path Properties
 -- ============================================================
 
-/-- Theorem 63 — length of symm = length of original. -/
+/-- Length of symm = length of original. -/
 theorem symm_length (p : WPath a b) : p.symm.length = p.length := by
   induction p with
   | nil _ => simp [WPath.symm, WPath.length]
@@ -707,67 +806,68 @@ theorem symm_length (p : WPath a b) : p.symm.length = p.length := by
     simp [WPath.symm, wpath_length_trans, ih, WPath.single, WPath.length, WPath.nil]
     omega
 
-/-- Theorem 64 — Cell2 preserves length. -/
+/-- Cell2 preserves length. -/
 theorem cell2_length {p q : WPath a b} (σ : Cell2 p q) :
     p.length = q.length := by
   rw [σ.witness]
 
-/-- Theorem 65 — hcomp with nil left is length-preserving. -/
+/-- Hcomp with nil left is length-preserving. -/
 theorem hcomp_nil_left_length (a : Wire) (q : WPath c d) :
     (WPath.hcomp (.nil a) q).length = q.length := by
   induction q with
   | nil _ => simp [WPath.hcomp, WPath.length]
   | cons s _ ih => simp [WPath.hcomp, WPath.length, ih]
 
-/-- Theorem 66 — hcomp with nil right is length-preserving. -/
+/-- Hcomp with nil right is length-preserving. -/
 theorem hcomp_nil_right_length (p : WPath a b) (c : Wire) :
     (WPath.hcomp p (WPath.nil c)).length = p.length := by
   induction p with
   | nil _ => simp [WPath.hcomp, WPath.length]
   | cons s _ ih => simp [WPath.hcomp, WPath.length, ih]
 
-/-- Theorem 67 — trans nil left is identity. -/
+/-- Trans nil left is identity. -/
 theorem wpath_trans_nil_left (q : WPath a b) :
     (WPath.nil a).trans q = q := by
   simp [WPath.trans]
 
-/-- Theorem 68 — Cell2 is reflexive. -/
+/-- Cell2 is reflexive. -/
 theorem cell2_refl (p : WPath a b) : Cell2 p p :=
   ⟨rfl⟩
 
-/-- Theorem 69 — Cell2 is symmetric. -/
+/-- Cell2 is symmetric. -/
 theorem cell2_symm {p q : WPath a b} (σ : Cell2 p q) : Cell2 q p :=
   σ.vinv
 
-/-- Theorem 70 — Cell2 is transitive. -/
+/-- Cell2 is transitive. -/
 theorem cell2_trans {p q r : WPath a b} (σ : Cell2 p q) (τ : Cell2 q r) : Cell2 p r :=
   σ.vcomp τ
 
-/-- Theorem 71 — single step trans single step has length 2. -/
+/-- Single step trans single step has length 2. -/
 theorem single_trans_single_length (s : WStep a b) (t : WStep b c) :
     ((WPath.single s).trans (WPath.single t)).length = 2 := by
   simp [WPath.single, WPath.trans, WPath.length, WPath.nil]
 
-/-- Theorem 72 — frobAssoc has length 2. -/
+/-- FrobAssoc uses μ twice. -/
 theorem frobAssoc_length (F : FrobObj) :
-    (frobAssoc F).length = 2 := by
-  simp [frobAssoc, WPath.length, WPath.nil]
+    (frobAssoc F).length = 2 * F.mul.length := by
+  simp only [frobAssoc, wpath_length_trans, hcomp_length, WPath.length]
+  omega
 
-/-- Theorem 73 — frobCoassoc has length 2. -/
+/-- FrobCoassoc uses δ twice. -/
 theorem frobCoassoc_length (F : FrobObj) :
-    (frobCoassoc F).length = 2 := by
-  simp [frobCoassoc, WPath.length, WPath.nil]
+    (frobCoassoc F).length = 2 * F.comul.length := by
+  simp only [frobCoassoc, wpath_length_trans, hcomp_length, WPath.length]
+  omega
 
-/-- Theorem 74 — adjTriangleL symm has length 5. -/
+/-- The length of the inverse of adjTriangleL. -/
 theorem adjTriangleL_symm_length (adj : Adjunction) :
-    (adjTriangleL adj).symm.length = 5 := by
-  simp [adjTriangleL, WPath.symm, WPath.single, WPath.trans,
-        WPath.length, WPath.nil, WStep.symm, wpath_length_trans]
+    (adjTriangleL adj).symm.length = adj.eta.length + adj.eps.length + 3 := by
+  rw [symm_length, (adj_triangles_length adj).1]
 
-/-- Theorem 75 — mate symm has length 5. -/
+/-- The length of the inverse of a mate. -/
 theorem mate_symm_length (adjL adjR : Adjunction) (f : WPath adjL.L adjR.L) :
-    (mate adjL adjR f).symm.length = 5 := by
-  simp [mate, WPath.symm, WPath.single, WPath.trans,
-        WPath.length, WPath.nil, WStep.symm, wpath_length_trans]
+    (mate adjL adjR f).symm.length =
+      adjL.eta.length + f.length + adjR.eps.length + 3 := by
+  rw [symm_length, mate_length]
 
 end StringDiagramDeep
