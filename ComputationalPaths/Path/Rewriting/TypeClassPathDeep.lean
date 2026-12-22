@@ -447,39 +447,73 @@ theorem chain_concat_assoc {A : Type u} {a b c d : A}
 -- SECTION 10: Coherence Proofs for Resolution
 -- ============================================================================
 
-/-- Global coherence: any two derivations of same instance are path-equal -/
-structure GlobalCoherence (A : Type u) where
-  coherent : {a b : A} → (p q : Path a b) → p = q
+/-- Global coherence: any two derivations of the same instance are equal as paths.
+`IsDerivation` says which paths are derivations.  Arbitrary paths can't all be
+derivations, because parallel paths can record different steps. -/
+structure GlobalCoherence (A : Type u)
+    (IsDerivation : ∀ {a b : A}, Path a b → Prop) : Prop where
+  refl : ∀ a : A, IsDerivation (Path.refl a)
+  symm : ∀ {a b : A} {p : Path a b}, IsDerivation p → IsDerivation (Path.symm p)
+  trans : ∀ {a b c : A} {p : Path a b} {q : Path b c},
+    IsDerivation p → IsDerivation q → IsDerivation (Path.trans p q)
+  coherent : ∀ {a b : A} (p q : Path a b), IsDerivation p → IsDerivation q → p = q
 
 -- ============================================================================
 -- THEOREM 42: Coherence implies all loops are refl
 -- ============================================================================
-theorem coherence_refl_loop {A : Type u} (gc : GlobalCoherence A) {a : A}
-    (p : Path a a) : p = Path.refl a :=
-  gc.coherent p (Path.refl a)
+theorem coherence_refl_loop {A : Type u} {D : ∀ {a b : A}, Path a b → Prop}
+    (gc : GlobalCoherence A D) {a : A} (p : Path a a) (hp : D p) : p = Path.refl a :=
+  gc.coherent p (Path.refl a) hp (gc.refl a)
+
+/-- A coherent class of derivations contains only paths without steps: a derivation
+followed by its inverse has to be the reflexive path. -/
+theorem coherence_steps_nil {A : Type u} {D : ∀ {a b : A}, Path a b → Prop}
+    (gc : GlobalCoherence A D) {a b : A} (p : Path a b) (hp : D p) : p.steps = [] := by
+  have h := coherence_refl_loop gc (Path.trans p (Path.symm p)) (gc.trans hp (gc.symm hp))
+  have h' := _root_.congrArg Path.steps h
+  simp only [Path.trans, Path.refl] at h'
+  exact (List.append_eq_nil_iff.mp h').1
+
+/-- The paths without steps are coherent. -/
+theorem stepless_coherence (A : Type u) :
+    GlobalCoherence A (fun p => p.steps = []) where
+  refl := fun _ => rfl
+  symm := fun h => by simp [Path.symm, h]
+  trans := fun h₁ h₂ => by simp [Path.trans, h₁, h₂]
+  coherent := fun ⟨_, _⟩ ⟨_, _⟩ h₁ h₂ => by
+    subst h₁
+    subst h₂
+    rfl
+
+/-- The class of all paths is not coherent on a type with a point. -/
+theorem not_coherent_all {A : Type u} (a : A) :
+    ¬ GlobalCoherence A (fun _ => True) := fun gc =>
+  absurd (coherence_steps_nil gc (Path.stepChain (rfl : a = a)) trivial)
+    (by simp [Path.stepChain])
 
 -- ============================================================================
 -- THEOREM 43: Coherence for composed paths
 -- ============================================================================
-theorem coherence_compose {A : Type u} (gc : GlobalCoherence A)
-    {a b c : A} (p₁ p₂ : Path a b) (q₁ q₂ : Path b c) :
+theorem coherence_compose {A : Type u} {D : ∀ {a b : A}, Path a b → Prop}
+    (gc : GlobalCoherence A D) {a b c : A} (p₁ p₂ : Path a b) (q₁ q₂ : Path b c)
+    (hp₁ : D p₁) (hp₂ : D p₂) (hq₁ : D q₁) (hq₂ : D q₂) :
     Path.trans p₁ q₁ = Path.trans p₂ q₂ :=
-  gc.coherent (Path.trans p₁ q₁) (Path.trans p₂ q₂)
+  gc.coherent _ _ (gc.trans hp₁ hq₁) (gc.trans hp₂ hq₂)
 
 -- ============================================================================
 -- THEOREM 44: Coherence for symmetric paths
 -- ============================================================================
-theorem coherence_symm {A : Type u} (gc : GlobalCoherence A)
-    {a b : A} (p q : Path a b) :
+theorem coherence_symm {A : Type u} {D : ∀ {a b : A}, Path a b → Prop}
+    (gc : GlobalCoherence A D) {a b : A} (p q : Path a b) (hp : D p) (hq : D q) :
     Path.symm p = Path.symm q :=
-  gc.coherent (Path.symm p) (Path.symm q)
+  gc.coherent _ _ (gc.symm hp) (gc.symm hq)
 
 -- ============================================================================
 -- THEOREM 45: Coherence implies uniqueness of resolution
 -- ============================================================================
-theorem coherence_unique_resolution {A : Type u} (gc : GlobalCoherence A)
-    {a b : A} (p q : Path a b) : p = q :=
-  gc.coherent p q
+theorem coherence_unique_resolution {A : Type u} {D : ∀ {a b : A}, Path a b → Prop}
+    (gc : GlobalCoherence A D) {a b : A} (p q : Path a b) (hp : D p) (hq : D q) : p = q :=
+  gc.coherent p q hp hq
 
 -- ============================================================================
 -- SECTION 11: Derivation Trees as Paths

@@ -85,7 +85,11 @@ noncomputable def complexity (p : Path a b) : Nat := p.steps.length
 Newman's lemma states that for a terminating relation, local confluence
 implies global confluence.  We package this for our setting. -/
 
-/-- A type-level packaging of Newman's Lemma components. -/
+/-- A type-level packaging of Newman's Lemma components.
+
+The `termination` field cannot hold when a path from `a` to `b` exists, because
+every raw path has a `Step` to itself (`NewmanData.false_of_path`).  Newman's lemma
+applies to abstract expressions instead: see `GroupoidConfluence`. -/
 structure NewmanData (A : Type u) (a b : A) where
   /-- Local confluence: single-step peaks close. -/
   local_conf : ∀ {p q r : Path a b},
@@ -94,6 +98,10 @@ structure NewmanData (A : Type u) (a b : A) where
   /-- Termination: the step relation is well-founded (no infinite chains). -/
   termination : ∀ (p : Path a b),
     ¬ ∃ (f : Nat → Path a b), f 0 = p ∧ ∀ n, Nonempty (Step (f n) (f (n + 1)))
+
+/-- There is no Newman data between two points joined by a path. -/
+theorem NewmanData.false_of_path (nd : NewmanData A a b) (p : Path a b) : False :=
+  nd.termination p ⟨fun _ => p, rfl, fun _ => ⟨QuotientPathInduction.stepSelf p⟩⟩
 
 /-- Two `Rw` chains from a common source yield paths with the same `toEq`.
 

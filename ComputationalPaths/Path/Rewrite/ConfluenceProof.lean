@@ -35,9 +35,9 @@ has a `Step` to itself (`QuotientPathInduction.stepSelf`), no raw path is a
 normal form, and `Step` does not terminate
 (`QuotientPathInduction.step_not_wellFounded`).
 
-Confluence of `Rw` on raw paths is left as the assumption `HasJoinOfRw`, which
-has no instance here.  The proved results live on `Expr`, where they concern the
-groupoid TRS only.
+Confluence of `Rw` on raw paths does hold (`hasConfluenceProp`), but only because
+`Rw` relates every two parallel paths (`QuotientPathInduction.rw_any`).  The
+results about the rules live on `Expr`, where they concern the groupoid TRS only.
 
 ## Main Results
 
@@ -596,8 +596,8 @@ Confluence is proved on `GroupoidTRS.Expr` — the abstract syntax type for
 path expressions. This is the genuine mathematical result, using free group
 interpretation. See `GroupoidConfluence.lean` for the full proof.
 
-At the `Path a b` level, confluence is not proved, and there are no normal
-forms (`QuotientPathInduction.no_step_normal_form`).
+At the `Path a b` level, confluence holds trivially (`hasConfluenceProp`), and there
+are no normal forms (`QuotientPathInduction.no_step_normal_form`).
 
 We redefine `HasConfluenceProp` to operate on `Expr`, reflecting this
 mathematical reality. -/
@@ -623,23 +623,23 @@ noncomputable instance instHasConfluencePropExpr : HasConfluencePropExpr where
 /-! ### Path-level `HasConfluenceProp` (backward compatibility)
 
 For backward compatibility with downstream modules that expect a
-`HasConfluenceProp` class, we keep the definition but note that it
-operates on `Path` (where confluence requires the `HasJoinOfRw`
-assumption — which is NOT globally instantiated since `step_drop`
-has been removed).
-
-Downstream code using `[HasJoinOfRw]` as a parameter compiles
-correctly; it simply cannot be instantiated at the `Path` level
-without a step-erasure rule. -/
+`HasConfluenceProp` class, we keep the definition.  It holds in every
+universe (`hasConfluenceProp`), and so does `HasJoinOfRw`
+(`Confluence.hasJoinOfRw`), because `Rw` relates every two parallel raw
+paths.  Neither says anything about the rules. -/
 
 /-- Prop-level confluence on `Path`: any two multi-step rewrites from the same
-source can be joined. This class is parameterized but NOT globally instantiated
-(confluence on `Path` requires step-list erasure). For the genuine algebraic
+source can be joined. See `hasConfluenceProp`. For the genuine algebraic
 confluence result, use `HasConfluencePropExpr` or `GroupoidConfluence.confluence`
 directly. -/
 class HasConfluenceProp.{v} : Prop where
   confluence : ∀ {A : Type v} {a b : A} {p q r : @Path A a b},
     Rw p q → Rw p r → ∃ s, Rw q s ∧ Rw r s
+
+/-- Confluence holds on raw paths, because `Rw` is total there. -/
+theorem hasConfluenceProp : HasConfluenceProp.{u} where
+  confluence := fun {_ _ _ _ q r} _ _ =>
+    ⟨q, Rw.refl q, QuotientPathInduction.rw_any r q⟩
 
 /-! ## Bridge to Algebraic Confluence (GroupoidConfluence)
 

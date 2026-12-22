@@ -17,6 +17,7 @@ and adds Word Problem decidability for terminating confluent systems.
 -/
 
 import ComputationalPaths.Path.Rewrite.ConfluenceDeep
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 namespace ComputationalPaths
 namespace Rewriting
 namespace ConfluenceDeep
@@ -114,11 +115,21 @@ section PathWordProblem
 
 variable {A : Type u} {a b : A}
 
-/-- Path-level normalisation function for Step. -/
+/-- Path-level normalisation function for Step.
+
+The `is_nf` field cannot hold when a path from `a` to `b` exists, because every raw
+path has a `Step` to itself (`PathNormFn.false_of_path`).  Normal forms exist for
+abstract expressions: see `GroupoidConfluence`. -/
 structure PathNormFn (a b : A) where
   nf : ComputationalPaths.Path a b → ComputationalPaths.Path a b
   reduces : ∀ p : ComputationalPaths.Path a b, ComputationalPaths.Path.Rw p (nf p)
   is_nf : ∀ (p q : ComputationalPaths.Path a b), ¬ Nonempty (ComputationalPaths.Path.Step (nf p) q)
+
+/-- There is no normalisation function between two points joined by a path. -/
+theorem PathNormFn.false_of_path (norm : PathNormFn a b)
+    (p : ComputationalPaths.Path a b) : False :=
+  norm.is_nf p (norm.nf p)
+    ⟨ComputationalPaths.Path.QuotientPathInduction.stepSelf (norm.nf p)⟩
 
 /-- **Path Word Problem (toEq version)**: normalisation preserves toEq,
     so two paths have equal toEq iff their normal forms do. -/

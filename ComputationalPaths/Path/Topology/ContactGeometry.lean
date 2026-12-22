@@ -96,10 +96,10 @@ structure ContactStructure where
   /-- Exterior derivative dα as a 2-form. -/
   dAlpha          : tangent → tangent → Int
   dAlpha_skew     : ∀ v w, dAlpha v w = -(dAlpha w v)
-  /-- Contact condition (maximal non-integrability): every vector in `ker α` is
-      detected by `dα`, i.e. `α ∧ (dα)ⁿ` is non-degenerate along the kernel.
-      This is genuine Reeb-transversality content, not a placeholder. -/
-  contactCondition : ∀ v, alpha v = 0 → ∃ w, dAlpha v w ≠ 0
+  /-- Contact condition (maximal non-integrability): every nonzero vector in
+      `ker α` is detected by `dα`, i.e. `α ∧ (dα)ⁿ` is non-degenerate along the
+      kernel. -/
+  contactCondition : ∀ v, v ≠ zeroTangent → alpha v = 0 → ∃ w, dAlpha v w ≠ 0
   /-- The hyperplane distribution ξ = ker α. -/
   distribution    : carrier → tangent → Prop
   distribution_eq : ∀ p v, distribution p v ↔ alpha v = 0
@@ -363,34 +363,124 @@ noncomputable def gray_moser_certificate (gs : GrayStability)
 
 /-! ## 7. Tight vs Overtwisted -/
 
-/-- An overtwisted disk: embedded D² with ∂D tangent to ξ. -/
+/-- An overtwisted disk: an injective map of a disk whose nonempty boundary has a
+nonzero tangent vector in ξ at each point. -/
 structure OvertwistedDisk (cs : ContactStructure) where
   disk        : Type u
   boundary    : Type u
+  /-- The boundary lies in the disk. -/
+  boundaryIncl : boundary → disk
+  /-- A point on the boundary. -/
+  boundaryPoint : boundary
   embedding   : disk → cs.carrier
   injective   : ∀ x y, embedding x = embedding y → x = y
-  /-- The value of the contact form `α` along `∂D`. -/
-  boundaryAlpha : Int
-  /-- `∂D` is tangent to `ξ = ker α`: a genuine path `α(∂D) ⤳ 0`. -/
-  bdy_tangent : Path boundaryAlpha 0
+  /-- Velocity of the boundary curve. -/
+  boundaryTangent : boundary → cs.tangent
+  /-- The boundary curve is regular. -/
+  regular     : ∀ b, boundaryTangent b ≠ cs.zeroTangent
+  /-- `∂D` is tangent to `ξ = ker α`. -/
+  bdy_tangent : ∀ b, Path (cs.alpha (boundaryTangent b)) 0
 
-/-- A tight contact structure: no overtwisted disk. -/
-structure TightStructure (cs : ContactStructure.{u}) where
-  no_overtwisted : OvertwistedDisk.{u} cs → False
+/-- A tight contact structure: no smoothly embedded overtwisted disk.  A
+`ContactStructure` doesn't record which maps are smooth embeddings, so that class is
+the parameter `IsSmooth`. -/
+structure TightStructure (cs : ContactStructure.{u})
+    (IsSmooth : OvertwistedDisk.{u} cs → Prop) : Prop where
+  no_overtwisted : ∀ d, IsSmooth d → False
 
-/-- An overtwisted contact structure: contains an overtwisted disk. -/
-structure OvertwistedStructure (cs : ContactStructure.{u}) where
+/-- An overtwisted contact structure: contains a smoothly embedded overtwisted
+disk. -/
+structure OvertwistedStructure (cs : ContactStructure.{u})
+    (IsSmooth : OvertwistedDisk.{u} cs → Prop) where
   disk : OvertwistedDisk.{u} cs
+  smooth : IsSmooth disk
 
 /-- Tight and overtwisted are mutually exclusive. -/
-noncomputable def tight_ot_exclusive (cs : ContactStructure.{u})
-    (tight : TightStructure.{u} cs) (ot : OvertwistedStructure.{u} cs) : False :=
-  tight.no_overtwisted ot.disk
+theorem tight_ot_exclusive (cs : ContactStructure.{u})
+    {IsSmooth : OvertwistedDisk.{u} cs → Prop}
+    (tight : TightStructure.{u} cs IsSmooth) (ot : OvertwistedStructure.{u} cs IsSmooth) :
+    False :=
+  tight.no_overtwisted ot.disk ot.smooth
 
-/-- Tight implies no overtwisted disk (tautological but recorded). -/
-theorem tight_no_ot_disk (cs : ContactStructure.{u}) (t : TightStructure.{u} cs)
-    (d : OvertwistedDisk.{u} cs) : False :=
-  t.no_overtwisted d
+/-- Tight implies no smooth overtwisted disk (tautological but recorded). -/
+theorem tight_no_ot_disk (cs : ContactStructure.{u})
+    {IsSmooth : OvertwistedDisk.{u} cs → Prop} (t : TightStructure.{u} cs IsSmooth)
+    (d : OvertwistedDisk.{u} cs) (hd : IsSmooth d) : False :=
+  t.no_overtwisted d hd
+
+/-- If only the zero vector lies in `ker α`, then the structure is tight for every
+choice of smooth disks. -/
+theorem tight_of_kernel_trivial (cs : ContactStructure.{u})
+    (h : ∀ v, cs.alpha v = 0 → v = cs.zeroTangent)
+    (IsSmooth : OvertwistedDisk.{u} cs → Prop) : TightStructure cs IsSmooth where
+  no_overtwisted := fun d _ =>
+    d.regular d.boundaryPoint (h _ (d.bdy_tangent d.boundaryPoint).toEq)
+
+/-- The contact line: dimension one, with `α` the identity. -/
+def contactLine : ContactStructure.{0} where
+  carrier := Int
+  tangent := Int
+  zeroTangent := 0
+  halfDim := 0
+  dim := 1
+  dim_odd := rfl
+  alpha := fun v => v
+  dAlpha := fun _ _ => 0
+  dAlpha_skew := fun _ _ => rfl
+  contactCondition := fun _ hv h => absurd h hv
+  distribution := fun _ v => v = 0
+  distribution_eq := fun _ _ => Iff.rfl
+
+/-- The contact line is tight. -/
+theorem contactLine_tight (IsSmooth : OvertwistedDisk contactLine → Prop) :
+    TightStructure contactLine IsSmooth :=
+  tight_of_kernel_trivial contactLine (fun _ h => h) IsSmooth
+
+/-- The linear contact form `dz` on three-dimensional tangent vectors `(x, y, z)`,
+with `dα` the area form of the `xy`-plane. -/
+def contactSpace : ContactStructure.{0} where
+  carrier := Int × Int × Int
+  tangent := Int × Int × Int
+  zeroTangent := (0, 0, 0)
+  halfDim := 1
+  dim := 3
+  dim_odd := rfl
+  alpha := fun v => v.2.2
+  dAlpha := fun v w => v.1 * w.2.1 - v.2.1 * w.1
+  dAlpha_skew := fun v w => by
+    simp only [Int.mul_comm v.1, Int.mul_comm v.2.1]
+    omega
+  contactCondition := by
+    rintro ⟨x, y, z⟩ hv h
+    simp only at h
+    subst h
+    by_cases hx : x = 0
+    · subst hx
+      refine ⟨(1, 0, 0), fun h => hv ?_⟩
+      have hy : y = 0 := by simp only at h; omega
+      rw [hy]
+    · refine ⟨(0, 1, 0), fun h => hx ?_⟩
+      simp only at h
+      omega
+  distribution := fun _ v => v.2.2 = 0
+  distribution_eq := fun _ _ => Iff.rfl
+
+/-- A one-point disk in `contactSpace` with a horizontal tangent vector. -/
+noncomputable def contactSpaceDisk : OvertwistedDisk contactSpace where
+  disk := Unit
+  boundary := Unit
+  boundaryIncl := id
+  boundaryPoint := ()
+  embedding := fun _ => (0, 0, 0)
+  injective := fun _ _ _ => rfl
+  boundaryTangent := fun _ => (1, 0, 0)
+  regular := fun _ h => absurd (_root_.congrArg Prod.fst h) (by decide)
+  bdy_tangent := fun _ => Path.refl 0
+
+/-- In dimension three tightness depends on the smooth structure: if every disk
+counted as smooth, `contactSpace` would not be tight. -/
+theorem contactSpace_not_tight_all : ¬ TightStructure contactSpace fun _ => True :=
+  fun t => t.no_overtwisted contactSpaceDisk trivial
 
 /-! ## 8. Eliashberg Classification -/
 
@@ -465,9 +555,10 @@ structure SteinFilling.{u_1, u_2} (cs : ContactStructure.{u_1}) extends
   stein : Path pshMaxIndex complexDim
 
 /-- Every fillable contact structure is tight (Eliashberg-Gromov). -/
-structure FillableImpliesTight.{u_1, u_2} (cs : ContactStructure.{u_1}) where
+structure FillableImpliesTight.{u_1, u_2} (cs : ContactStructure.{u_1})
+    (IsSmooth : OvertwistedDisk.{u_1} cs → Prop) where
   filling : WeakFilling.{u_2, _} cs
-  tight   : TightStructure cs
+  tight   : TightStructure cs IsSmooth
 
 /-- Hierarchy: Stein ⊂ strong ⊂ weak ⊂ tight. A weak filling's boundary is
     genuinely the contact manifold, recorded as a path `∂W ⤳ M`. -/
@@ -706,12 +797,12 @@ theorem distribution_iff_zero (cs : ContactStructure) (p : cs.carrier)
     (v : cs.tangent) : cs.distribution p v ↔ cs.alpha v = 0 :=
   cs.distribution_eq p v
 
-/-- Overtwisted structures are not fillable; recorded as the ambient
-    odd-dimension path of the contact manifold. -/
-noncomputable def overtwisted_implies_not_fillable (cs : ContactStructure)
-    (_ot : OvertwistedStructure cs) :
-    Path cs.dim (2 * cs.halfDim + 1) :=
-  Path.ofEq cs.dim_odd
+/-- An overtwisted structure has no filling that satisfies the Eliashberg-Gromov
+    theorem, since that theorem would make it tight. -/
+theorem overtwisted_implies_not_fillable.{u_1, u_2} (cs : ContactStructure.{u_1})
+    {IsSmooth : OvertwistedDisk.{u_1} cs → Prop} (ot : OvertwistedStructure cs IsSmooth) :
+    ¬ Nonempty (FillableImpliesTight.{u_1, u_2} cs IsSmooth) :=
+  fun ⟨f⟩ => tight_ot_exclusive cs f.tight ot
 
 theorem reeb_flow_identity (cs : ContactStructure) (R : ReebFlow cs)
     (x : cs.carrier) : R.flow 0 x = x :=

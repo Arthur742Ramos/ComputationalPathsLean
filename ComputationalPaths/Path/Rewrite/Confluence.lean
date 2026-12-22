@@ -2,14 +2,14 @@
 # Confluence witnesses for LNDEQ rewrites
 
 This module packages join data for multi-step rewrites on computational `Path`s.
-Concrete join witnesses are provided in `ConfluenceProof.lean`, which derives
-`HasJoinOfRw` from termination and local confluence assumptions. The API mirrors
+`hasJoinOfRw` provides `HasJoinOfRw` for every universe. The API mirrors
 the presentation in the SAJL paper: given two reductions out of the same source
 we produce a common successor together with the necessary `Rw` certificates.
 -/
 
 import ComputationalPaths.Path.Rewrite.LNDEQ
 import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
@@ -42,14 +42,19 @@ noncomputable def Join.rweq {A : Type u} {a b : A}
   { meet := p, left := Rw.refl p, right := Rw.refl p }
 
 /-- **Confluence interface**: Given two rewrites from a common source, their
-targets can be joined. This is parameterized as a typeclass. At the `Path`
-level, it is NOT globally instantiated (since `Path` has distinct normal
-forms with different step lists). For the genuine algebraic confluence on
+targets can be joined. This is parameterized as a typeclass. It always holds
+(`hasJoinOfRw`), because `Rw` relates every two parallel raw paths, so it says
+nothing about the rules. For the genuine algebraic confluence on
 abstract `Expr` syntax, see `GroupoidConfluence.confluence`. -/
 class HasJoinOfRw : Type (u + 1) where
   join_of_rw {A : Type u} {a b : A}
       {p q r : Path a b} (hq : Rw p q) (hr : Rw p r) :
       Join (A := A) (a := a) (b := b) q r
+
+/-- Raw paths always have joins: the second target rewrites to the first. -/
+noncomputable def hasJoinOfRw : HasJoinOfRw.{u} where
+  join_of_rw := fun {_ _ _ _ q r} _ _ =>
+    { meet := q, left := Rw.refl q, right := QuotientPathInduction.rw_any r q }
 
 @[simp] noncomputable def join_of_rw [h : HasJoinOfRw.{u}]
     {A : Type u} {a b : A} {p q r : Path a b} (hq : Rw p q) (hr : Rw p r) :

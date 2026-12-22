@@ -290,17 +290,64 @@ structure WEntropy (g : RiemannianMetric) where
   dim : Nat
   wValue : Int
 
-/-- Perelman's μ-functional: μ(g, τ) = inf_f W(g, f, τ). -/
-structure MuFunctional (g : RiemannianMetric) where
+/-- An entropy record is computed by `W` when its value is `W(f, τ)`. -/
+def WEntropy.ComputedBy {g : RiemannianMetric} (e : WEntropy g)
+    (W : (g.manifold → Int) → Nat → Int) : Prop :=
+  e.wValue = W e.fFunction e.tau
+
+/-- Perelman's μ-functional: μ(g, τ) = inf_f W(g, f, τ), for a fixed functional `W`.
+The lower bound concerns entropies computed by `W`; no number bounds all `WEntropy`
+records, because their values are arbitrary. -/
+structure MuFunctional (g : RiemannianMetric) (W : (g.manifold → Int) → Nat → Int) where
   tau : Nat
   tau_pos : tau > 0
   muValue : Int
-  mu_le_W : ∀ (e : WEntropy g), e.tau = tau → muValue ≤ e.wValue
+  mu_le_W : ∀ (e : WEntropy g), e.ComputedBy W → e.tau = tau → muValue ≤ e.wValue
+  /-- The infimum is attained. -/
+  minimizer : g.manifold → Int
+  attained : Path (W minimizer tau) muValue
+
+/-- The value of μ is determined by `W` and `τ`. -/
+theorem MuFunctional.muValue_unique {g : RiemannianMetric}
+    {W : (g.manifold → Int) → Nat → Int} (m m' : MuFunctional g W) (h : m.tau = m'.tau) :
+    m.muValue = m'.muValue := by
+  have key : ∀ a b : MuFunctional g W, a.tau = b.tau → a.muValue ≤ b.muValue := by
+    intro a b hab
+    have h₁ := a.mu_le_W
+      ⟨b.minimizer, b.tau, b.tau_pos, 0, W b.minimizer b.tau⟩ rfl hab.symm
+    rw [← b.attained.toEq]
+    exact h₁
+  exact Int.le_antisymm (key m m' h) (key m' m h.symm)
 
 /-- Perelman's ν-functional: ν(g) = inf_τ μ(g, τ). -/
-structure NuFunctional (g : RiemannianMetric) where
+structure NuFunctional (g : RiemannianMetric) (W : (g.manifold → Int) → Nat → Int) where
   nuValue : Int
-  nu_le_mu : ∀ (m : MuFunctional g), nuValue ≤ m.muValue
+  nu_le_mu : ∀ (m : MuFunctional g W), nuValue ≤ m.muValue
+
+/-- The functional `W(f, τ) = τ` has μ equal to `τ`. -/
+noncomputable def tauMu (g : RiemannianMetric) (tau : Nat) (h : tau > 0) :
+    MuFunctional g (fun _ t => (t : Int)) where
+  tau := tau
+  tau_pos := h
+  muValue := tau
+  mu_le_W := fun e he ht => by
+    rw [he, ht]
+    exact Int.le_refl _
+  minimizer := fun _ => 0
+  attained := Path.refl _
+
+/-- For `W(f, τ) = τ`, the number one is a lower bound of all μ and two is not. -/
+theorem tauNu (g : RiemannianMetric) :
+    (∃ n : NuFunctional g (fun _ t => (t : Int)), n.nuValue = 1) ∧
+      ¬ ∃ n : NuFunctional g (fun _ t => (t : Int)), n.nuValue = 2 := by
+  constructor
+  · refine ⟨⟨1, fun m => ?_⟩, rfl⟩
+    have h := m.attained.toEq
+    have h' := m.tau_pos
+    omega
+  · rintro ⟨n, hn⟩
+    have h : n.nuValue ≤ 1 := n.nu_le_mu (tauMu g 1 (by decide))
+    omega
 
 /-- Monotonicity of F-entropy under the Ricci flow. -/
 structure FEntropyMonotonicity (flow : RicciFlowData) where
@@ -368,22 +415,49 @@ structure AsymptoticSoliton.{u_1, u_2} where
 
 /-! ## Singularity Formation -/
 
-/-- A singularity: curvature blows up at finite time. -/
+/-- A singularity: curvature blows up at the finite time `T = singularTime`.
+Curvature is sampled at the times `T - 1/(k+1)`, which accumulate at `T`.  Whole
+times before `T` would not do, because there are only finitely many of them. -/
 structure Singularity (flow : RicciFlowData) where
   singularTime : Nat
+  /-- Curvature `|Rm|` at time `T - 1/(k+1)`. -/
   curvNorm : Nat → Nat
-  blowup : ∀ C : Nat, ∃ t, t < singularTime ∧ curvNorm t > C
+  blowup : ∀ C : Nat, ∃ k, curvNorm k > C
 
-/-- Type I singularity: (T - t) · |Rm|² ≤ C. -/
+/-- Type I singularity: `(T - t) · |Rm| ≤ C`.  At sample `k` we have
+`T - t = 1/(k+1)`, so this says `|Rm| ≤ C · (k + 1)`. -/
 structure TypeISingularity (flow : RicciFlowData) extends Singularity flow where
   typeIConst : Nat
-  typeI_bound : ∀ t, t < singularTime →
-    (singularTime - t) * curvNorm t ≤ typeIConst
+  typeI_bound : ∀ k, curvNorm k ≤ typeIConst * (k + 1)
 
-/-- Type II singularity: sup (T - t) · |Rm|² = ∞. -/
+/-- Type II singularity: `sup (T - t) · |Rm| = ∞`. -/
 structure TypeIISingularity (flow : RicciFlowData) extends Singularity flow where
-  typeII_unbounded : ∀ C : Nat, ∃ t, t < singularTime ∧
-    (singularTime - t) * curvNorm t > C
+  typeII_unbounded : ∀ C : Nat, ∃ k, curvNorm k > C * (k + 1)
+
+/-- No singularity is of both types. -/
+theorem typeI_typeII_exclusive (flow : RicciFlowData) (s₁ : TypeISingularity flow)
+    (s₂ : TypeIISingularity flow) (h : s₁.curvNorm = s₂.curvNorm) : False := by
+  obtain ⟨k, hk⟩ := s₂.typeII_unbounded s₁.typeIConst
+  have h₁ := s₁.typeI_bound k
+  rw [h] at h₁
+  omega
+
+/-- Curvature `1/(T - t)` gives a Type I singularity. -/
+def linearSingularity (flow : RicciFlowData) (T : Nat) : TypeISingularity flow where
+  singularTime := T
+  curvNorm := fun k => k + 1
+  blowup := fun C => ⟨C, Nat.lt_succ_self C⟩
+  typeIConst := 1
+  typeI_bound := fun k => by omega
+
+/-- Curvature `1/(T - t)²` gives a Type II singularity. -/
+def quadraticSingularity (flow : RicciFlowData) (T : Nat) : TypeIISingularity flow where
+  singularTime := T
+  curvNorm := fun k => (k + 1) * (k + 1)
+  blowup := fun C => ⟨C, Nat.lt_of_lt_of_le (Nat.lt_succ_self C)
+    (Nat.le_mul_of_pos_left _ (Nat.succ_pos C))⟩
+  typeII_unbounded := fun C => ⟨C, Nat.mul_lt_mul_of_pos_right
+    (Nat.lt_succ_self C) (Nat.succ_pos C)⟩
 
 /-- Type III singularity: immortal solution with unbounded t · |Rm|. -/
 structure TypeIIISingularity (flow : RicciFlowData) where
@@ -558,30 +632,27 @@ noncomputable def wentropy_step_certificate (flow : RicciFlowData)
     energyTwoStep_cancel (wm.wentropy t).wValue (wm.wentropy (t + 1)).wValue 0
   monotoneWitness := wm.monotone t
 
-/-- Certificate for a Type I curvature bound at a concrete time. -/
+/-- Certificate for a Type I curvature bound at a sample. -/
 structure TypeIBoundCertificate (flow : RicciFlowData) (s : TypeISingularity flow)
-    (t : Nat) where
-  timeWitness : t < s.singularTime
-  scaledCurvature : Nat
-  normalizationPath : Path scaledCurvature ((s.singularTime - t) * s.curvNorm t)
-  normalizationTrace : PathLawCertificate scaledCurvature ((s.singularTime - t) * s.curvNorm t)
-  boundWitness : scaledCurvature ≤ s.typeIConst
+    (k : Nat) where
+  /-- The bound `C / (T - t)` at the sample. -/
+  curvatureBound : Nat
+  normalizationPath : Path curvatureBound (s.typeIConst * (k + 1))
+  normalizationTrace : PathLawCertificate curvatureBound (s.typeIConst * (k + 1))
+  boundWitness : s.curvNorm k ≤ curvatureBound
 
 /-- Build a Type I certificate from the singularity estimate.  The normalization
-    path is a genuine `Nat.mul_comm` rewrite `|Rm| · (T - t) ⤳ (T - t) · |Rm|`
-    between distinct expressions — not a reflexive `+ 0` re-boxing. -/
+    path is the rewrite `(k + 1) · C ⤳ C · (k + 1)`. -/
 noncomputable def typeI_bound_certificate (flow : RicciFlowData)
-    (s : TypeISingularity flow) (t : Nat) (ht : t < s.singularTime) :
-    TypeIBoundCertificate flow s t where
-  timeWitness := ht
-  scaledCurvature := s.curvNorm t * (s.singularTime - t)
-  normalizationPath := Path.ofEq (Nat.mul_comm (s.curvNorm t) (s.singularTime - t))
+    (s : TypeISingularity flow) (k : Nat) :
+    TypeIBoundCertificate flow s k where
+  curvatureBound := (k + 1) * s.typeIConst
+  normalizationPath := Path.ofEq (Nat.mul_comm (k + 1) s.typeIConst)
   normalizationTrace :=
-    PathLawCertificate.ofPath
-      (Path.ofEq (Nat.mul_comm (s.curvNorm t) (s.singularTime - t)))
+    PathLawCertificate.ofPath (Path.ofEq (Nat.mul_comm (k + 1) s.typeIConst))
   boundWitness := by
     rw [Nat.mul_comm]
-    exact s.typeI_bound t ht
+    exact s.typeI_bound k
 
 /-- Certificate for prime decomposition uniqueness anchored to the factor count
     via a genuine two-step `List.length` reverse-rewrite trace. -/
@@ -762,31 +833,30 @@ theorem wentropy_monotone (flow : RicciFlowData) (wm : WEntropyMonotonicity flow
   (wentropy_step_certificate flow wm t).monotoneWitness
 
 /-- μ-functional is a lower bound on W-entropy. -/
-theorem mu_lower_bound (g : RiemannianMetric) (m : MuFunctional g)
-    (w : WEntropy g) (h : w.tau = m.tau) : m.muValue ≤ w.wValue :=
-  m.mu_le_W w h
+theorem mu_lower_bound (g : RiemannianMetric) {W : (g.manifold → Int) → Nat → Int}
+    (m : MuFunctional g W) (w : WEntropy g) (hw : w.ComputedBy W) (h : w.tau = m.tau) :
+    m.muValue ≤ w.wValue :=
+  m.mu_le_W w hw h
 
 /-- ν-functional is a lower bound on μ-functional. -/
-theorem nu_lower_bound (g : RiemannianMetric) (n : NuFunctional g)
-    (m : MuFunctional g) : n.nuValue ≤ m.muValue :=
+theorem nu_lower_bound (g : RiemannianMetric) {W : (g.manifold → Int) → Nat → Int}
+    (n : NuFunctional g W) (m : MuFunctional g W) : n.nuValue ≤ m.muValue :=
   n.nu_le_mu m
 
 /-- Type I bounded rescaled curvature. -/
 theorem typeI_bounded_rescaled (flow : RicciFlowData) (s : TypeISingularity flow)
-    (t : Nat) (ht : t < s.singularTime) :
-    (s.singularTime - t) * s.curvNorm t ≤ s.typeIConst := by
-  have h : s.curvNorm t * (s.singularTime - t) ≤ s.typeIConst :=
-    (typeI_bound_certificate flow s t ht).boundWitness
-  rwa [Nat.mul_comm] at h
+    (k : Nat) : s.curvNorm k ≤ s.typeIConst * (k + 1) := by
+  rw [← (typeI_bound_certificate flow s k).normalizationPath.toEq]
+  exact (typeI_bound_certificate flow s k).boundWitness
 
 /-- Type II unbounded rescaled curvature. -/
 theorem typeII_unbounded_rescaled (flow : RicciFlowData) (s : TypeIISingularity flow)
-    (C : Nat) : ∃ t, t < s.singularTime ∧ (s.singularTime - t) * s.curvNorm t > C :=
+    (C : Nat) : ∃ k, s.curvNorm k > C * (k + 1) :=
   s.typeII_unbounded C
 
 /-- Singularity curvature blowup. -/
 theorem singularity_curvature_blowup (flow : RicciFlowData) (s : Singularity flow)
-    (C : Nat) : ∃ t, t < s.singularTime ∧ s.curvNorm t > C :=
+    (C : Nat) : ∃ k, s.curvNorm k > C :=
   s.blowup C
 
 /-- Surgery preserves relevant topology: witnessed by a genuine `Nat`

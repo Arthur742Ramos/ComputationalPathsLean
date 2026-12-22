@@ -11,10 +11,9 @@ rewrite system and supplies supporting lemmas.
   proved via free group interpretation. No UIP, no proof irrelevance.
 
 - **Path-level** (`HasLocalConfluenceProp`): A typeclass interface for
-  local confluence on `Path`. This is NOT globally instantiated because
-  `Path a b` has distinct normal forms with different step lists.
-  The `[HasLocalConfluenceProp]` assumption can be used parametrically
-  in downstream code.
+  local confluence on `Path`. It always holds (`hasLocalConfluenceProp`),
+  because `Rw` relates every two parallel raw paths, so it says nothing
+  about the rules.
 
 ## Strategy
 
@@ -90,10 +89,10 @@ This is established metatheoretically by:
 2. Commutation of non-overlapping steps
 3. Trivial join for identical steps
 
-The property is packaged as a typeclass assumption. It is NOT globally
-instantiated because `Path a b` has distinct normal forms with different
-step lists. For the genuine algebraic confluence result on abstract `Expr`
-syntax, see `GroupoidConfluence.confluence`.
+The property is packaged as a typeclass assumption. On raw paths it holds for a
+simpler reason: `Rw` relates every two parallel paths
+(`QuotientPathInduction.rw_any`). For the genuine algebraic confluence result on
+abstract `Expr` syntax, see `GroupoidConfluence.confluence`.
 -/
 
 /-- **Local Confluence Prop** (typeclass interface).
@@ -101,13 +100,17 @@ syntax, see `GroupoidConfluence.confluence`.
 For any two single-step rewrites from the same source path, there exists
 a common descendant reachable by multi-step rewrites from both results.
 
-This class is NOT globally instantiated at the `Path` level (since distinct
-step lists yield distinct normal forms). For the genuine algebraic confluence
-result, see `GroupoidConfluence.confluence` and
+Every universe satisfies it (`hasLocalConfluenceProp`). For the genuine algebraic
+confluence result, see `GroupoidConfluence.confluence` and
 `ConfluenceProof.instHasConfluencePropExpr`. -/
 class HasLocalConfluenceProp.{v} : Prop where
   local_confluence : ∀ {A : Type v} {a b : A} {p q r : Path a b}
     (_hq : Step p q) (_hr : Step p r), ∃ s, Rw q s ∧ Rw r s
+
+/-- Local confluence holds on raw paths, because `Rw` is total there. -/
+theorem hasLocalConfluenceProp : HasLocalConfluenceProp.{u} where
+  local_confluence := fun {_ _ _ _ q r} _ _ =>
+    ⟨q, Rw.refl q, QuotientPathInduction.rw_any r q⟩
 
 /-- Local confluence at the Prop level, given the typeclass assumption. -/
 theorem local_confluence_prop [h : HasLocalConfluenceProp.{u}] {A : Type u} {a b : A} {p q r : Path a b}
