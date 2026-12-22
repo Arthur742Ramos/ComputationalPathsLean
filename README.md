@@ -285,5 +285,6 @@ MIT License — see [LICENSE](LICENSE).
 - de Queiroz, de Oliveira & Ramos, *Propositional equality, identity types, and direct computational paths* (SAJL, 2016)
 - Ramos, de Queiroz & de Oliveira, *On the Identity Type as the Type of Computational Paths* (IGPL, 2017)
 - de Veras, Ramos, de Queiroz & de Oliveira, *On the Calculation of Fundamental Groups in HoTT by Means of Computational Paths* (arXiv:1804.01413)
+- Licata & Shulman, *Calculating the Fundamental Group of the Circle in Homotopy Type Theory* (LICS, 2013)
 - Lumsdaine, *Weak ω-categories from intensional type theory* (TLCA, 2009)
 - van den Berg & Garner, *Types are weak ω-groupoids* (PLMS, 2011)

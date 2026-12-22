@@ -42,7 +42,7 @@ Key modules:
   - `PathRwQuot A a b`,
   - quotient-level composition/inverse laws.
 - `Rewrite/LNDEQ.lean`: rule tags and soundness/completeness packaging for named LND_EQ rules.
-- `Rewrite/PathTactic.lean`: automation (`path_rfl`, `path_simp`, `path_trans`, congruence helpers).
+- `Rewrite/PathTactic.lean`: automation (`path_simp`, `path_normalize` and `path_auto` run a normalizer built on the rewrite lemmas; `path_trans` and the congruence helpers apply single lemmas).
 
 ### Layer C: Homotopy/groupoid interfaces
 

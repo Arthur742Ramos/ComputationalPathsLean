@@ -2,15 +2,21 @@
 # Path Simplification Tactics
 
 This module provides automation for proving RwEq goals using the computational
-paths rewrite system. The `path_simp` tactic combines the extensive @[simp]
-lemma library in RwEq.lean with specialized tactics for path equality reasoning.
+paths rewrite system.
+
+`RwEq p q` lives in `Type`, so Lean's `simp` cannot rewrite with `RwEq` lemmas.
+`path_simp`, `path_normalize`, `path_auto` and their variants therefore run a
+small normalizer, defined below. It applies the rewrite lemmas of `RwEq.lean`
+inside `trans`, `symm`, `congrArg`, `mapLeft`, `mapRight` and `map2`, and builds
+the `RwEq` derivation as it goes. It never uses the collapse theorem `rweqAny`,
+so a goal that does not follow from the listed rules is left open or fails.
 
 ## Tactics Provided
 
 ### Basic Tactics
-- `path_simp`: Simplify RwEq goals using the built-in simp lemmas
+- `path_simp`: Normalize both sides with the groupoid and `congrArg` rules
 - `path_rfl`: Close RwEq goals that are reflexive
-- `path_canon`: Use canonicalization to close RwEq goals
+- `path_auto`: Close RwEq goals by normalization, congruence and hypotheses
 
 ### Transitivity Tactics
 - `path_trans h`: Apply transitivity with intermediate path from hypothesis h
@@ -39,6 +45,7 @@ example (h : RwEq p q) : RwEq (trans p r) (trans q r) := by
 - LND_EQ-TRS rewrite system
 -/
 
+import Lean.Elab.Tactic
 import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
@@ -50,6 +57,276 @@ namespace Path
 scoped infix:50 " ≈ " => RwEq
 
 namespace Tactic
+
+universe u
+
+/-! ## The normalizer -/
+
+namespace Normalizer
+
+open Lean Meta Elab Tactic
+
+/-- `(p · q)⁻¹ ≈ q⁻¹ · p⁻¹`. This is `rweq_symm_trans_congr`, proved directly from
+the primitive step so that derivations do not depend on `Classical.choice`. -/
+noncomputable def symm_trans {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
+    RwEq (symm (trans p q)) (trans (symm q) (symm p)) :=
+  rweq_of_step (Step.symm_trans_congr p q)
+
+/-- Right-association, units, double inverses, and `symm`/`congrArg` pushed
+inwards. -/
+def normalizeRules : List Name :=
+  [``rweq_tt, ``rweq_cmpA_refl_left, ``rweq_cmpA_refl_right, ``rweq_ss, ``rweq_sr,
+   ``symm_trans, ``rweq_congrArg_refl, ``rweq_congrArg_trans,
+   ``rweq_congrArg_symm]
+
+/-- `p · (p⁻¹ · q) ≈ q`. -/
+noncomputable def cancel_left {A : Type u} {a b c : A} (p : Path a b) (q : Path a c) :
+    RwEq (trans p (trans (symm p) q)) q :=
+  rweq_of_step (Step.trans_cancel_left p q)
+
+/-- `p⁻¹ · (p · q) ≈ q`. -/
+noncomputable def cancel_right {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
+    RwEq (trans (symm p) (trans p q)) q :=
+  rweq_of_step (Step.trans_cancel_right p q)
+
+/-- `normalizeRules` together with inverse cancellation, also inside a chain. -/
+def simpRules : List Name :=
+  normalizeRules ++ [``rweq_cmpA_inv_left, ``rweq_cmpA_inv_right,
+    ``cancel_left, ``cancel_right]
+
+/-- Beta rules for products, sigma types, functions, sums and transport. -/
+def betaRules : List Name :=
+  [``rweq_prod_fst_beta, ``rweq_prod_snd_beta, ``rweq_prod_rec_beta,
+   ``rweq_fst_prodMk, ``rweq_snd_prodMk,
+   ``rweq_sigma_fst_beta, ``rweq_sigma_snd_beta, ``rweq_fun_app_beta,
+   ``rweq_sum_rec_inl_beta, ``rweq_sum_rec_inr_beta,
+   ``rweq_apd_refl, ``rweq_transport_refl_beta]
+
+/-- Eta rules for products, sigma types and functions. -/
+def etaRules : List Name :=
+  [``rweq_prod_eta, ``rweq_sigma_eta, ``rweq_fun_eta]
+
+/-- Every rule `path_auto` uses. Beta and eta come first, so that a redex is
+found before `congrArg` is pushed through it. -/
+def autoRules : List Name :=
+  betaRules ++ etaRules ++ [``rweq_sigmaMk_refl, ``rweq_congrArg_const,
+    ``rweq_mapLeft_refl, ``rweq_mapLeft_trans, ``rweq_mapLeft_symm,
+    ``rweq_mapRight_refl, ``rweq_mapRight_trans, ``rweq_mapRight_symm] ++ simpRules
+
+/-- The two sides of an `RwEq` proposition. -/
+def sides? (e : Expr) : MetaM (Option (Expr × Expr)) := do
+  let e ← whnfR (← instantiateMVars e)
+  if e.isAppOfArity ``RwEq 5 then return some (e.getArg! 3, e.getArg! 4) else return none
+
+/-- Rewrite `e` at its root with `rule`, read from left to right. A rule is a
+local derivation or the name of a lemma. -/
+def rewriteRoot? (e : Expr) (rule : Expr ⊕ Name) : MetaM (Option (Expr × Expr)) :=
+  withNewMCtxDepth do
+    let rule ← match rule with
+      | .inl h => pure h
+      | .inr n => mkConstWithFreshMVarLevels n
+    let (args, _, type) ← forallMetaTelescope (← inferType rule)
+    let some (lhs, rhs) ← sides? type | return none
+    unless ← withReducible (isDefEq lhs e) do return none
+    let rhs := (← instantiateMVars rhs).headBeta
+    let proof ← instantiateMVars (mkAppN rule args)
+    if rhs.hasExprMVar || proof.hasExprMVar then return none
+    return some (rhs, proof)
+
+/-- State of one normalization. -/
+structure State where
+  /-- How many more rewrites are allowed. Hypotheses used as rules can loop. -/
+  fuel : Nat := 1000
+  /-- Paths already known to be in normal form. -/
+  normal : Std.HashSet Expr := {}
+
+/-- A rule with the head symbol of its left side, if that is a constant. -/
+abbrev Rule := Option Name × (Expr ⊕ Name)
+
+/-- Find the head symbol of the left side of a rule. -/
+def mkRule (rule : Expr ⊕ Name) : MetaM Rule := do
+  let e ← match rule with
+    | .inl h => pure h
+    | .inr n => mkConstWithFreshMVarLevels n
+  let (_, _, type) ← forallMetaTelescope (← inferType e)
+  let some (lhs, _) ← sides? type | throwError "not a path rule: {e}"
+  return (lhs.getAppFn.constName?, rule)
+
+/-- Compose two optional derivations. `none` is reflexivity. -/
+def compose : Option Expr → Option Expr → MetaM (Option Expr)
+  | none, q => return q
+  | p, none => return p
+  | some p, some q => return some (← mkAppM ``rweq_trans #[p, q])
+
+/-- Normalize a path. Returns the normal form and a derivation, or `none` for
+the derivation if nothing changed. -/
+partial def normalizeWith (rules : List Rule) (e : Expr) :
+    StateRefT State MetaM (Expr × Option Expr) := withIncRecDepth do
+  if (← get).normal.contains e then return (e, none)
+  let mut (e, proof) ← inside e
+  repeat
+    let head := e.getAppFn.constName?
+    let some (e', step) ← rules.findSomeM? fun (ruleHead, rule) =>
+      if ruleHead.isNone || ruleHead == head then rewriteRoot? e rule else pure none
+      | break
+    if (← get).fuel == 0 then
+      throwError "path normalization did not terminate; do the hypotheses form a loop?"
+    modify fun s => { s with fuel := s.fuel - 1 }
+    let (e'', rest) ← inside e'
+    e := e''
+    proof ← compose proof (← compose (some step) rest)
+  modify fun s => { s with normal := s.normal.insert e }
+  return (e, proof)
+where
+  /-- Normalize the immediate subpaths of `e`. -/
+  inside (e : Expr) : StateRefT State MetaM (Expr × Option Expr) := do
+    let args := e.getAppArgs
+    /- Rebuild `e` after normalizing the arguments at `positions`; `build` takes
+    the derivations. If the lemma does not apply (some need both types in one
+    universe), leave `e` alone. -/
+    let congr (positions : List Nat) (build : List Expr → MetaM Expr) := do
+      let results ← positions.mapM fun i => normalizeWith rules args[i]!
+      if results.all (·.2.isNone) then return (e, none)
+      let proofs ← (positions.zip results).mapM fun (i, _, proof?) =>
+        match proof? with
+        | some proof => pure proof
+        | none => mkAppM ``RwEq.refl #[args[i]!]
+      let e' := mkAppN e.getAppFn <|
+        (positions.zip results).foldl (fun args (i, new, _) => args.set! i new) args
+      match ← (observing? (build proofs) : MetaM (Option Expr)) with
+      | some proof => return (e', some proof)
+      | none => return (e, none)
+    match e.getAppFn.constName?, args.size with
+    | some ``Path.trans, 6 => congr [4, 5] fun ps => mkAppM ``rweq_trans_congr ps.toArray
+    | some ``Path.symm, 4 => congr [3] fun ps => mkAppM ``rweq_symm_congr ps.toArray
+    | some ``Path.congrArg, 6 =>
+      congr [5] fun ps => mkAppM ``rweq_congrArg_of_rweq (#[args[4]!] ++ ps)
+    | some ``Path.mapLeft, 8 =>
+      congr [6] fun ps => mkAppM ``rweq_mapLeft_of_rweq (#[args[3]!, args[7]!] ++ ps)
+    | some ``Path.mapRight, 8 =>
+      congr [7] fun ps => mkAppM ``rweq_mapRight_of_rweq (#[args[3]!, args[4]!] ++ ps)
+    | some ``Path.map2, 10 =>
+      congr [8, 9] fun ps => mkAppM ``rweq_map2_of_rweq (#[args[3]!] ++ ps)
+    | _, _ => return (e, none)
+
+/-- Normalize a path with `rules` (named lemmas) and `hyps` (local derivations). -/
+def normalize (rules : List Name) (hyps : List Expr) (e : Expr) :
+    MetaM (Expr × Option Expr) := do
+  let rules ← (hyps.map Sum.inl ++ rules.map Sum.inr).mapM mkRule
+  (normalizeWith rules (← instantiateMVars e)).run' {}
+
+/-- The local hypotheses of type `RwEq _ _`, with both sides normalized. -/
+def hypotheses (rules : List Name) : MetaM (List Expr) := do
+  let mut found := []
+  for decl in ← getLCtx do
+    if decl.isImplementationDetail then continue
+    let some (p, q) ← sides? decl.type | continue
+    let (p', hp) ← normalize rules [] p
+    let (q', hq) ← normalize rules [] q
+    if p' == q' then continue
+    let back ← hp.mapM fun h => mkAppM ``rweq_symm #[h]
+    if let some proof ← compose (← compose back (some decl.toExpr)) hq then
+      found := found ++ [proof]
+  return found
+
+/-- Close a goal `RwEq p q` whose sides are equal without unfolding definitions. -/
+def closeRefl (goal : MVarId) : MetaM Bool := goal.withContext do
+  let some (p, q) ← sides? (← goal.getType) | return false
+  unless ← withReducible (isDefEq p q) do return false
+  goal.assign (← mkAppM ``RwEq.refl #[p])
+  return true
+
+/-- Close a goal `RwEq p q` whose sides are definitionally equal. Unfolding two
+long chains can be very slow, so this gives up after a tenth of the default
+heartbeat limit. -/
+def closeByUnfolding (goal : MVarId) : MetaM Bool := goal.withContext do
+  let some (p, q) ← sides? (← goal.getType) | return false
+  let saved ← saveState
+  let equal ← tryCatchRuntimeEx
+    (withCurrHeartbeats <| withTheReader Core.Context
+      ({ · with maxHeartbeats := 20000 * 1000 }) <| withDefault (isDefEq p q))
+    fun _ => return false
+  unless equal do saved.restore; return false
+  goal.assign (← mkAppM ``RwEq.refl #[p])
+  return true
+
+/-- Replace the goal `RwEq p q` by the same goal between normal forms. Returns
+`none` if neither side changed. -/
+def normalizeGoal? (rules : List Name) (hyps : List Expr) (goal : MVarId) :
+    MetaM (Option MVarId) := goal.withContext do
+  let some (p, q) ← sides? (← goal.getType)
+    | throwError "the goal is not of the form `RwEq p q`"
+  let (p', hp) ← normalize rules hyps p
+  let (q', hq) ← normalize rules hyps q
+  if hp.isNone && hq.isNone then return none
+  let new ← mkFreshExprSyntheticOpaqueMVar (← mkAppM ``RwEq #[p', q']) (← goal.getTag)
+  let back ← hq.mapM fun h => mkAppM ``rweq_symm #[h]
+  let some proof ← compose (← compose hp (some new)) back | return none
+  goal.assign proof
+  return some new.mvarId!
+
+/-- Normalize the main goal, closing it if the two sides become equal. Fails if
+there is nothing to do. -/
+def run (rules : List Name) (useHyps : Bool := false) : TacticM Unit := do
+  let goal ← getMainGoal
+  if ← closeRefl goal then replaceMainGoal []; return
+  let saved ← Tactic.saveState
+  let hyps ← goal.withContext do if useHyps then hypotheses rules else pure []
+  let new? ← normalizeGoal? rules hyps goal
+  if let some new := new? then
+    if ← closeRefl new then replaceMainGoal []; return
+  let normalized ← Tactic.saveState
+  saved.restore
+  if ← closeByUnfolding goal then replaceMainGoal []; return
+  normalized.restore
+  let some new := new? | throwError "no path rule applies to the goal{indentD goal}"
+  replaceMainGoal [new]
+
+/-- The congruence lemmas `solve` may go through. -/
+def congruences : List Name :=
+  [``rweq_trans_congr, ``rweq_symm_congr, ``rweq_congrArg_of_rweq,
+   ``rweq_mapLeft_of_rweq, ``rweq_mapRight_of_rweq, ``rweq_map2_of_rweq]
+
+/-- Close `goal` by reflexivity, one of `hyps` in either direction, or
+congruence. With `rules`, normalize and try once more. -/
+partial def solve (hyps : List Expr) (rules? : Option (List Name × List Expr))
+    (goal : MVarId) : MetaM Bool := withIncRecDepth <| goal.withContext do
+  if ← closeRefl goal then return true
+  let target ← instantiateMVars (← goal.getType)
+  for h in hyps do
+    for proof in [h, ← mkAppM ``rweq_symm #[h]] do
+      if ← withReducible (isDefEq target (← inferType proof)) then
+        goal.assign proof
+        return true
+  for lemmaName in congruences do
+    let saved ← saveState
+    let some goals ← observing? (withReducible (goal.apply (← mkConstWithFreshMVarLevels lemmaName)))
+      | continue
+    if ← goals.allM (solve hyps none) then return true
+    saved.restore
+  let some (rules, rewriteHyps) := rules? | return false
+  let some new ← normalizeGoal? rules rewriteHyps goal | return false
+  let normalized ← new.withContext (hypotheses rules)
+  solve (hyps ++ normalized) none new
+
+/-- Close the main goal with `solve`, or fail. With `rewriteHyps`, hypotheses are
+also used as rewrite rules, from left to right. -/
+def runAuto (rewriteHyps : Bool) : TacticM Unit := do
+  let goal ← getMainGoal
+  let solved ← goal.withContext do
+    let mut hyps := []
+    for decl in ← getLCtx do
+      if !decl.isImplementationDetail && (← sides? decl.type).isSome then
+        hyps := hyps ++ [decl.toExpr]
+    let rules ← if rewriteHyps then hypotheses autoRules else pure []
+    let saved ← saveState
+    if ← solve hyps (some (autoRules, rules)) goal then return true
+    saved.restore
+    closeByUnfolding goal
+  unless solved do throwError "path automation could not close the goal{indentD goal}"
+  replaceMainGoal []
+
+end Normalizer
 
 /-! ## Basic Tactics -/
 
@@ -99,51 +376,51 @@ macro "path_congr" h1:term "," h2:term : tactic =>
     Transforms `RwEq (trans (trans p q) r) t` to use `RwEq (trans p (trans q r)) t`. -/
 macro "path_assoc" : tactic =>
   `(tactic| first
-    | apply rweq_trans rweq_tt
-    | apply rweq_trans (rweq_symm rweq_tt))
+    | exact (rweq_tt _ _ _)
+    | apply rweq_trans (rweq_tt _ _ _))
 
 /-- `path_assoc_left` reassociates a trans chain to the left.
     Transforms `RwEq (trans p (trans q r)) t` to use `RwEq (trans (trans p q) r) t`. -/
 macro "path_assoc_left" : tactic =>
   `(tactic| first
-    | apply rweq_trans (rweq_symm rweq_tt)
-    | apply rweq_trans rweq_tt)
+    | exact (rweq_symm (rweq_tt _ _ _))
+    | apply rweq_trans (rweq_symm (rweq_tt _ _ _)))
 
 /-- `path_unit_left` eliminates a left unit (refl · p ≈ p). -/
 macro "path_unit_left" : tactic =>
   `(tactic| first
-    | apply rweq_trans rweq_cmpA_refl_left
-    | apply rweq_trans (rweq_symm rweq_cmpA_refl_left))
+    | exact (rweq_cmpA_refl_left _)
+    | apply rweq_trans (rweq_cmpA_refl_left _))
 
 /-- `path_unit_right` eliminates a right unit (p · refl ≈ p). -/
 macro "path_unit_right" : tactic =>
   `(tactic| first
-    | apply rweq_trans rweq_cmpA_refl_right
-    | apply rweq_trans (rweq_symm rweq_cmpA_refl_right))
+    | exact (rweq_cmpA_refl_right _)
+    | apply rweq_trans (rweq_cmpA_refl_right _))
 
 /-- `path_cancel_left` applies left inverse cancellation (p⁻¹ · p ≈ refl). -/
 macro "path_cancel_left" : tactic =>
   `(tactic| first
-    | apply rweq_trans rweq_cmpA_inv_left
-    | exact rweq_cmpA_inv_left _)
+    | exact (rweq_cmpA_inv_left _)
+    | apply rweq_trans (rweq_cmpA_inv_left _))
 
 /-- `path_cancel_right` applies right inverse cancellation (p · p⁻¹ ≈ refl). -/
 macro "path_cancel_right" : tactic =>
   `(tactic| first
-    | apply rweq_trans rweq_cmpA_inv_right
-    | exact rweq_cmpA_inv_right _)
+    | exact (rweq_cmpA_inv_right _)
+    | apply rweq_trans (rweq_cmpA_inv_right _))
 
 /-- `path_inv_inv` applies double inverse: σ(σ(p)) ≈ p. -/
 macro "path_inv_inv" : tactic =>
   `(tactic| first
-    | apply rweq_trans rweq_ss
-    | exact rweq_ss _)
+    | exact (rweq_ss _)
+    | apply rweq_trans (rweq_ss _))
 
 /-- `path_symm_refl` applies symm of refl: σ(ρ) ≈ ρ. -/
 macro "path_symm_refl" : tactic =>
   `(tactic| first
-    | apply rweq_trans rweq_sr
-    | exact rweq_sr _)
+    | exact (rweq_sr _)
+    | apply rweq_trans (rweq_sr _))
 
 /-- `path_inv_distr` applies distribution of symm over trans: σ(p · q) ≈ σ(q) · σ(p). -/
 macro "path_inv_distr" : tactic =>
@@ -159,165 +436,79 @@ macro "path_congr_symm" h:term : tactic =>
 macro "path_congrArg" f:term "," h:term : tactic =>
   `(tactic| exact rweq_congrArg_of_rweq $f $h)
 
-/-- `path_simp` simplifies RwEq goals using the extensive simp library.
+/-- `path_simp` simplifies both sides of an RwEq goal, and closes it if they
+    become equal. Otherwise it leaves the simplified goal. It fails if no rule
+    applies.
 
-    This tactic:
-    1. First tries `rfl` (for definitional equality)
-    2. Then applies `simp only [...]` with all RwEq @[simp] lemmas
-    3. Finally tries `path_canon` for remaining goals
-
-    The lemma set includes:
+    The rules are:
     - Unit laws: `trans (refl a) p ≈ p`, `trans p (refl b) ≈ p`
-    - Inverse laws: `trans p (symm p) ≈ refl`, `trans (symm p) p ≈ refl`
+    - Inverse laws: `trans p (symm p) ≈ refl`, `trans (symm p) p ≈ refl`, also
+      inside a longer chain
     - Associativity: `trans (trans p q) r ≈ trans p (trans q r)`
-    - Double symmetry: `symm (symm p) ≈ p`
-    - Congruence lemmas for trans, symm, congrArg, etc.
--/
-macro "path_simp" : tactic =>
-  `(tactic|
-    first
-    | exact RwEq.refl _
-    | simp only [
-        rweq_refl, rweq_of_step,
-        rweq_trans_congr_left, rweq_trans_congr_right, rweq_trans_congr,
-        rweq_cmpA_refl_left, rweq_cmpA_refl_right,
-        rweq_cmpA_inv_left, rweq_cmpA_inv_right,
-        rweq_tt, rweq_sr, rweq_ss,
-        rweq_symm_trans_congr,
-        rweq_congrArg_of_rweq, rweq_congrArg_trans,
-        rweq_congrArg_symm, rweq_congrArg_refl
-      ])
+    - Inverses: `symm (symm p) ≈ p`, `symm (refl a) ≈ refl a`, and
+      `symm (trans p q) ≈ trans (symm q) (symm p)`
+    - `congrArg f` of `refl`, `trans` and `symm`
 
-/-- `path_simp_all` is a more aggressive version that also uses
-    hypotheses in the context. -/
-macro "path_simp_all" : tactic =>
-  `(tactic|
-    simp_all only [
-      rweq_refl, rweq_of_step,
-      rweq_trans_congr_left, rweq_trans_congr_right, rweq_trans_congr,
-      rweq_cmpA_refl_left, rweq_cmpA_refl_right,
-      rweq_cmpA_inv_left, rweq_cmpA_inv_right,
-      rweq_tt, rweq_sr, rweq_ss,
-      rweq_symm_trans_congr,
-      rweq_congrArg_of_rweq, rweq_congrArg_trans,
-      rweq_congrArg_symm, rweq_congrArg_refl
-    ])
+    They apply inside `trans`, `symm`, `congrArg`, `mapLeft`, `mapRight` and `map2`.
+    The rules for `congrArg f` need the domain and codomain of `f` in one universe
+    where the underlying lemma does. -/
+elab "path_simp" : tactic => Normalizer.run Normalizer.simpRules
+
+/-- `path_simp_all` is `path_simp` that also rewrites with the hypotheses
+    `h : RwEq p q` in the context, from `p` to `q`. It matches `p` as a whole
+    subpath, and fails if the hypotheses rewrite in a loop. -/
+elab "path_simp_all" : tactic => Normalizer.run Normalizer.simpRules (useHyps := true)
 
 /-- `path_decide` attempts to close RwEq goals automatically by:
     1. Trying direct reflexivity
-    2. Normalizing and comparing -/
+    2. Normalizing and comparing
+
+    It fails if the normal forms differ. -/
 macro "path_decide" : tactic =>
   `(tactic|
     first
     | exact RwEq.refl _
-    | (path_simp; try exact RwEq.refl _))
+    | (path_simp; done))
 
 /-! ## Advanced Tactics -/
 
-/-- `path_auto` is the main automation tactic for RwEq goals.
-
-    It repeatedly applies simplification, congruence, and structural
-    rules until the goal is solved or no more progress can be made.
+/-- `path_auto` is the main automation tactic for RwEq goals. It closes the goal
+    or fails.
 
     Strategy order:
-    1. Try reflexivity
-    2. Apply simp with all RwEq lemmas
-    3. Try symmetry if goal is symmetric to something in context
-    4. Apply congruence rules for nested trans/symm/congrArg
-    5. Try hypothesis from context -/
-macro "path_auto" : tactic =>
-  `(tactic|
-    first
-    | exact RwEq.refl _
-    | simp only [
-        rweq_refl, rweq_of_step, rweq_of_eq, rweq_of_rw,
-        rweq_trans_congr_left, rweq_trans_congr_right, rweq_trans_congr,
-        rweq_cmpA_refl_left, rweq_cmpA_refl_right,
-        rweq_cmpA_inv_left, rweq_cmpA_inv_right,
-        rweq_tt, rweq_sr, rweq_ss,
-        rweq_symm_trans_congr, rweq_symm_congr,
-        rweq_congrArg_of_rweq, rweq_congrArg_trans,
-        rweq_congrArg_symm, rweq_congrArg_refl, rweq_congrArg_const,
-        rweq_mapLeft_of_rweq, rweq_mapRight_of_rweq, rweq_map2_of_rweq,
-        rweq_mapLeft_trans, rweq_mapRight_trans,
-        rweq_mapLeft_symm, rweq_mapRight_symm,
-        rweq_mapLeft_refl, rweq_mapRight_refl,
-        rweq_prod_fst_beta, rweq_prod_snd_beta, rweq_prod_eta,
-        rweq_fst_prodMk, rweq_snd_prodMk,
-        rweq_sigma_fst_beta, rweq_sigma_snd_beta, rweq_sigma_eta,
-        rweq_sigmaMk_refl,
-        rweq_fun_app_beta, rweq_fun_eta,
-        rweq_apd_refl, rweq_transport_refl_beta
-      ]; first | exact RwEq.refl _ | assumption
-    | assumption)
+    1. Reflexivity
+    2. A hypothesis from the context, in either direction
+    3. Congruence for `trans`, `symm`, `congrArg`, `mapLeft`, `mapRight` and
+       `map2`, solving the parts in the same way
+    4. Normalize the goal and the hypotheses with the rules of `path_simp`, the
+       beta and eta rules, and the `mapLeft`/`mapRight` rules, then repeat 1-3
 
-/-- `path_auto!` is a more aggressive version that also uses hypotheses. -/
-macro "path_auto!" : tactic =>
-  `(tactic|
-    first
-    | exact RwEq.refl _
-    | simp_all only [
-        rweq_refl, rweq_of_step, rweq_of_eq, rweq_of_rw,
-        rweq_trans_congr_left, rweq_trans_congr_right, rweq_trans_congr,
-        rweq_cmpA_refl_left, rweq_cmpA_refl_right,
-        rweq_cmpA_inv_left, rweq_cmpA_inv_right,
-        rweq_tt, rweq_sr, rweq_ss,
-        rweq_symm_trans_congr, rweq_symm_congr,
-        rweq_congrArg_of_rweq, rweq_congrArg_trans,
-        rweq_congrArg_symm, rweq_congrArg_refl, rweq_congrArg_const,
-        rweq_mapLeft_of_rweq, rweq_mapRight_of_rweq, rweq_map2_of_rweq,
-        rweq_mapLeft_trans, rweq_mapRight_trans,
-        rweq_mapLeft_symm, rweq_mapRight_symm,
-        rweq_mapLeft_refl, rweq_mapRight_refl,
-        rweq_prod_fst_beta, rweq_prod_snd_beta, rweq_prod_eta,
-        rweq_fst_prodMk, rweq_snd_prodMk,
-        rweq_sigma_fst_beta, rweq_sigma_snd_beta, rweq_sigma_eta,
-        rweq_sigmaMk_refl,
-        rweq_fun_app_beta, rweq_fun_eta,
-        rweq_apd_refl, rweq_transport_refl_beta
-      ]; first | exact RwEq.refl _ | assumption
-    | assumption)
+    It does not chain hypotheses by transitivity; `path_auto!` can. -/
+elab "path_auto" : tactic => Normalizer.runAuto false
+
+/-- `path_auto!` is `path_auto` that also rewrites with the hypotheses
+    `h : RwEq p q`, from `p` to `q`, while normalizing. -/
+elab "path_auto!" : tactic => Normalizer.runAuto true
 
 /-! ## Normalization Tactics -/
 
-/-- `path_normalize` puts paths in a canonical form:
+/-- `path_normalize` puts both sides of an RwEq goal in a canonical form:
     - Right-associated trans chains: p · (q · r) instead of (p · q) · r
     - Units eliminated: refl · p → p, p · refl → p
     - Double inverses removed: symm (symm p) → p
+    - `symm` and `congrArg` pushed inwards: symm (p · q) → symm q · symm p
 
-    This is useful before comparing two paths or as a preprocessing step. -/
-macro "path_normalize" : tactic =>
-  `(tactic|
-    simp only [
-      -- Associativity (right-associate)
-      rweq_tt,
-      -- Unit elimination
-      rweq_cmpA_refl_left, rweq_cmpA_refl_right,
-      -- Double inverse
-      rweq_ss,
-      -- Symm of refl
-      rweq_sr,
-      -- congrArg simplifications
-      rweq_congrArg_refl, rweq_congrArg_trans, rweq_congrArg_symm
-    ])
+    It closes the goal if the two sides become equal and fails if no rule applies.
+    Unlike `path_simp`, it does not cancel p against symm p. -/
+elab "path_normalize" : tactic => Normalizer.run Normalizer.normalizeRules
 
-/-- `path_normalize_left` normalizes by left-associating trans chains.
-    Useful when the target is left-associated.
+/-- `path_normalize_left` is `path_normalize` without reassociation, for goals
+    whose chains should stay left-associated.
 
     Note: This only eliminates units and simplifies; for actual left-association
     use `path_assoc_left` repeatedly. -/
-macro "path_normalize_left" : tactic =>
-  `(tactic|
-    simp only [
-      -- Unit elimination
-      rweq_cmpA_refl_left, rweq_cmpA_refl_right,
-      -- Double inverse
-      rweq_ss,
-      -- Symm of refl
-      rweq_sr,
-      -- congrArg simplifications
-      rweq_congrArg_refl, rweq_congrArg_trans, rweq_congrArg_symm
-    ])
+elab "path_normalize_left" : tactic =>
+  Normalizer.run (Normalizer.normalizeRules.erase ``rweq_tt)
 
 /-! ## Combined Transitivity-Congruence Tactics
 
@@ -380,24 +571,10 @@ macro "path_then_cancel_left" : tactic =>
 /-! ## Beta/Eta Tactics -/
 
 /-- `path_beta` applies beta reduction rules for products, sigmas, and functions. -/
-macro "path_beta" : tactic =>
-  `(tactic|
-    simp only [
-      rweq_prod_fst_beta, rweq_prod_snd_beta, rweq_prod_rec_beta,
-      rweq_sigma_fst_beta, rweq_sigma_snd_beta,
-      rweq_fun_app_beta,
-      rweq_sum_rec_inl_beta, rweq_sum_rec_inr_beta,
-      rweq_apd_refl, rweq_transport_refl_beta
-    ])
+elab "path_beta" : tactic => Normalizer.run Normalizer.betaRules
 
 /-- `path_eta` applies eta expansion/contraction rules. -/
-macro "path_eta" : tactic =>
-  `(tactic|
-    first
-    | exact rweq_prod_eta _
-    | exact rweq_sigma_eta _
-    | exact rweq_fun_eta _
-    | simp only [rweq_prod_eta, rweq_sigma_eta, rweq_fun_eta])
+elab "path_eta" : tactic => Normalizer.run Normalizer.etaRules
 
 /-! ## Calc Support for RwEq -/
 
@@ -416,8 +593,8 @@ This module provides comprehensive automation for RwEq reasoning.
 ### Basic Tactics
 1. **path_rfl**: For reflexive cases (p ≈ p)
 2. **path_symm**: For applying symmetry (p ≈ q → q ≈ p)
-3. **path_simp**: The main workhorse - applies simp with core RwEq lemmas
-4. **path_simp_all**: More aggressive version using hypotheses
+3. **path_simp**: The main workhorse - normalizes with the groupoid and `congrArg` rules
+4. **path_simp_all**: Also rewrites with hypotheses
 5. **path_decide**: Attempts to close goals automatically
 
 ### Transitivity Tactics
@@ -449,11 +626,11 @@ This module provides comprehensive automation for RwEq reasoning.
 ### Advanced Automation Tactics
 24. **path_auto**: The most powerful tactic - combines simplification,
     congruence, beta/eta rules, and hypothesis search
-25. **path_auto!**: Aggressive version that also rewrites hypotheses
+25. **path_auto!**: Also rewrites with hypotheses
 
 ### Normalization Tactics
 26. **path_normalize**: Put paths in canonical right-associated form
-27. **path_normalize_left**: Left-associating variant
+27. **path_normalize_left**: The same without reassociation
 
 ### Beta/Eta Tactics
 28. **path_beta**: Apply beta rules for products, sigmas, functions
@@ -469,9 +646,9 @@ calc p
 
 ### Implementation Notes
 
-These tactics leverage the ~90 @[simp] lemmas in RwEq.lean encoding:
+The normalizer uses the lemmas of RwEq.lean for:
 - Groupoid laws (unit, associativity, inverses)
-- Congruence principles (trans, symm, congrArg, mapLeft, mapRight)
+- Congruence principles (trans, symm, congrArg, mapLeft, mapRight, map2)
 - Beta rules (prod_fst_beta, sigma_fst_beta, fun_app_beta, etc.)
 - Eta rules (prod_eta, sigma_eta, fun_eta)
 

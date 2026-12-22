@@ -30,7 +30,7 @@ Ask for these in the prompt:
    - no `sorry`
    - no custom `axiom`
    - genuine `Path` usage
-   - at least one `RwEq` or multi-step `Path.trans`
+   - at least one result that would be false for wrong data
    - domain-specific `Step` types where appropriate
 3. Find shallow scaffolds:
    - `True` fields with no certificate counterpart

@@ -8,7 +8,7 @@ Tester and Proof Verifier for ComputationalPathsLean.
 - Sorry audit: grep for `sorry` in all .lean files (excluding .lake/)
 - Axiom audit: grep for `axiom` declarations
 - Verify new files meet invariants: no sorry, no axiom, genuine Path integration
-- Check that each file has at least one RwEq or multi-step Path.trans construction
+- Check that each file has at least one result that would be false for wrong data (invariant 5 in AGENTS.md)
 - Validate domain-specific Step types where appropriate
 - Run Aristotle auto-prover when applicable
 
