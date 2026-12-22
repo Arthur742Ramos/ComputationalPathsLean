@@ -125,6 +125,36 @@ noncomputable def loopSpaceGroup (A : Type u) (a : A) : LoopSpaceGroup A a where
     intro x
     exact comp_inv_rweq (A := A) (a := a) x
 
+/-! ## Why the group laws are stated up to `RwEq`
+
+Raw loops form a monoid under composition, with associativity and units as
+equalities.  They do not form a group: only the empty loop has an inverse. -/
+
+/-- Composition of raw loops is strictly associative and unital. -/
+theorem comp_monoid_laws :
+    (∀ p q r : Omega A a, LoopSpace.comp (LoopSpace.comp p q) r =
+      LoopSpace.comp p (LoopSpace.comp q r)) ∧
+    (∀ p : Omega A a, LoopSpace.comp LoopSpace.id p = p) ∧
+    (∀ p : Omega A a, LoopSpace.comp p LoopSpace.id = p) :=
+  ⟨LoopSpace.comp_assoc, LoopSpace.id_comp, LoopSpace.comp_id⟩
+
+/-- A raw loop has a strict right inverse only if it is the identity loop. -/
+theorem exists_strict_inverse_iff (p : Omega A a) :
+    (∃ q : Omega A a, LoopSpace.comp p q = LoopSpace.id) ↔ p = LoopSpace.id := by
+  constructor
+  · rintro ⟨q, h⟩
+    exact (eq_refl_iff p).mpr ((trans_eq_refl_iff p q).mp h).1
+  · rintro rfl
+    exact ⟨LoopSpace.id, LoopSpace.id_comp _⟩
+
+/-- No inverse operation makes raw loops into a group at any basepoint. -/
+theorem no_strict_inverse (a : A) :
+    ¬ ∃ inv : Omega A a → Omega A a,
+      ∀ p, LoopSpace.comp p (inv p) = LoopSpace.id := by
+  rintro ⟨inv, h⟩
+  have := (exists_strict_inverse_iff (Path.stepChain (rfl : a = a))).mp ⟨_, h _⟩
+  exact refl_ne_ofEq a this.symm
+
 end LoopSpaceAlgebra
 end Homotopy
 end Path

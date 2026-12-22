@@ -81,6 +81,22 @@ noncomputable def Path.prod_fst_snd_rweq {a a' : A} {b b' : B}
     RwEq (Path.snd (Path.prod p q)) q := by
   simpa [Path.prod] using (rweq_snd_prodMk (α := A) (β := B) (p := p) (q := q))
 
+/-- The first projection of a product path runs through `p` and then records one
+reflexive step at `a'` for each step of `q`. -/
+theorem Path.fst_prod_steps {a a' : A} {b b' : B}
+    (p : Path a a') (q : Path b b') :
+    (Path.fst (Path.prod p q)).steps =
+      p.steps ++ q.steps.map (fun _ => ComputationalPaths.Step.mk a' a' rfl) := by
+  simp [Path.congrArg, mapLeft, mapRight, Function.comp_def]
+
+/-- The round trip through the product returns the raw path `p` exactly when `q`
+has no steps.  In general it holds only up to `RwEq`, as in `fst_prod_rweq`. -/
+theorem Path.fst_prod_eq_iff {a a' : A} {b b' : B}
+    (p : Path a a') (q : Path b b') :
+    Path.fst (Path.prod p q) = p ↔ q.steps = [] := by
+  rw [ext_steps, Path.fst_prod_steps]
+  simp
+
 end ProductPaths
 
 /-! ## Product Fundamental Group -/

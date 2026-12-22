@@ -15,8 +15,10 @@ A type A is an n-type if π_k(A, a) is trivial for all k > n.
 
 In the computational paths framework with contractibility₃ routed through
 explicit inverse-loop contraction:
-- All types are at most 1-types (by contractibility₃)
-- This reflects the "truncated" nature of our model
+- Every type is a groupoid (by `contractibility₃`), and already a set (`allTypesSet`),
+  because `RwEq` relates any two parallel paths
+- The levels that distinguish types are the lower two: `IsProp` means at most one
+  element and `IsContr` means exactly one
 
 ## References
 
@@ -185,6 +187,36 @@ noncomputable def set_implies_groupoid : IsSet A → IsGroupoid A :=
 noncomputable def all_types_groupoid : IsGroupoid A :=
   IsGroupoid.allTypes
 
+/-! ## Which types reach each level
+
+A `Path` contains an ambient equality, so `IsProp` means "at most one element"
+and `IsContr` means "exactly one element".  `IsSet` and `IsGroupoid` hold for
+every type. -/
+
+/-- `IsProp A` is inhabited exactly when any two elements of `A` are equal. -/
+theorem nonempty_isProp_iff :
+    Nonempty (IsProp A) ↔ ∀ a b : A, a = b :=
+  ⟨fun ⟨h⟩ a b => (h.eq a b).toEq, fun h => ⟨⟨fun a b => Path.ofEq (h a b)⟩⟩⟩
+
+/-- A type is contractible exactly when it is inhabited and a proposition. -/
+theorem nonempty_isContr_iff :
+    Nonempty (IsContr A) ↔ Nonempty A ∧ Nonempty (IsProp A) :=
+  ⟨fun ⟨h⟩ => ⟨⟨h.center⟩, ⟨IsProp.ofContr h⟩⟩,
+    fun ⟨⟨a⟩, ⟨h⟩⟩ => ⟨⟨a, fun x => h.eq x a⟩⟩⟩
+
+/-- Every type is a set in the sense of `IsSet`, because `RwEq` relates any two
+parallel paths. -/
+noncomputable def allTypesSet : IsSet A :=
+  ⟨fun p q => QuotientPathInduction.rweqAny p q⟩
+
+/-- The hierarchy is strict at the bottom: `Bool` is a set and not a
+proposition, and `Empty` is a proposition and not contractible. -/
+theorem hierarchy_strict :
+    (Nonempty (IsSet Bool) ∧ ¬ Nonempty (IsProp Bool)) ∧
+      (Nonempty (IsProp Empty) ∧ ¬ Nonempty (IsContr Empty)) := by
+  refine ⟨⟨⟨allTypesSet⟩, fun h => ?_⟩, ⟨⟨IsProp.emptyProp⟩, fun ⟨h⟩ => nomatch h.center⟩⟩
+  exact absurd (nonempty_isProp_iff.mp h true false) (by decide)
+
 /-! ## Summary
 
 This module establishes the truncation hierarchy in computational paths:
@@ -202,9 +234,9 @@ This module establishes the truncation hierarchy in computational paths:
    - Set ↔ π₁ trivial
    - Groupoid ↔ π₂ trivial
 
-4. **Framework feature**: All types are automatically 1-groupoids
-   due to contractibility₃. This reflects that our model is
-   essentially 1-truncated.
+4. **Framework feature**: every type is a groupoid (`IsGroupoid.allTypes`) and
+   a set (`allTypesSet`), so only `IsProp` and `IsContr` tell types apart
+   (`nonempty_isProp_iff`, `nonempty_isContr_iff`, `hierarchy_strict`).
 
 This implements a key piece of the Future Work: connecting the
 ω-groupoid structure to the truncation hierarchy from HoTT.

@@ -3,10 +3,12 @@
 
 This module provides bicategorical coherence data where 2-cells are explicit
 rewrite derivations (`Derivation₂`) and pentagon/triangle are witnessed by
-3-cells (`Derivation₃`), not propositional equalities of proofs.
+3-cells (`Derivation₃`), not propositional equalities of proofs.  The two sides of
+each diagram are different derivations (`pentagon_paths_ne`, `triangle_paths_ne`).
 -/
 
 import ComputationalPaths.Path.OmegaGroupoid
+import ComputationalPaths.Coherence.InterchangeLaw
 
 namespace ComputationalPaths
 namespace HigherCategory
@@ -54,7 +56,7 @@ noncomputable abbrev pentagonRightPath (f : Hom a b) (g : Hom b c) (h : Hom c d)
       (Path.trans f (Path.trans g (Path.trans h k))) :=
   pentagonRight f g h k
 
-/-- Pentagon coherence witnessed by a genuine computational 3-cell. -/
+/-- Pentagon coherence witnessed by a primitive 3-cell. -/
 noncomputable def pentagonIdentity (f : Hom a b) (g : Hom b c) (h : Hom c d) (k : Hom d e) :
     ThreeCell (pentagonLeftPath f g h k) (pentagonRightPath f g h k) :=
   Derivation₃.step (MetaStep₃.pentagon f g h k)
@@ -69,10 +71,34 @@ noncomputable abbrev triangleRightPath (f : Hom a b) (g : Hom b c) :
     TwoCell (Path.trans (Path.trans f (Path.refl b)) g) (Path.trans f g) :=
   triangleRight f g
 
-/-- Triangle coherence witnessed by a genuine computational 3-cell. -/
+/-- Triangle coherence witnessed by a primitive 3-cell. -/
 noncomputable def triangleIdentity (f : Hom a b) (g : Hom b c) :
     ThreeCell (triangleLeftPath f g) (triangleRightPath f g) :=
   Derivation₃.step (MetaStep₃.triangle f g)
+
+/-! ## The two sides of each diagram are different 2-cells
+
+`contractibility₃` gives a 3-cell between any two parallel 2-cells, so having a
+pentagon or triangle cell shows little.  These results show that the cells are
+not identities: the routes apply whiskered steps on different factors. -/
+
+/-- The two pentagon routes are different derivations. -/
+theorem pentagon_paths_ne (f : Hom a b) (g : Hom b c) (h : Hom c d) (k : Hom d e) :
+    pentagonLeftPath f g h k ≠ pentagonRightPath f g h k := by
+  intro H
+  have H' : ([] : List Coherence.Interchange.WhiskerSide) =
+      [.leftFactor, .rightFactor] :=
+    _root_.congrArg Coherence.Interchange.whiskerSides H
+  exact absurd H' (by decide)
+
+/-- The two triangle routes are different derivations: one contracts the unit on
+the right factor and the other on the left factor. -/
+theorem triangle_paths_ne (f : Hom a b) (g : Hom b c) :
+    triangleLeftPath f g ≠ triangleRightPath f g := by
+  intro H
+  have H' : [Coherence.Interchange.WhiskerSide.rightFactor] = [.leftFactor] :=
+    _root_.congrArg Coherence.Interchange.whiskerSides H
+  exact absurd H' (by decide)
 
 end Bicategory
 end HigherCategory

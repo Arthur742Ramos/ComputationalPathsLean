@@ -81,4 +81,27 @@ noncomputable def rweq_symm_symm {A : Type u} {a b : A} (p : Path a b) :
     RwEq (Path.symm (Path.symm p)) p := by
   exact rweq_ss (p := p)
 
+/-! ## The rewrite above is not an equality
+
+`rweq_ofEq_rfl_refl` relates two different paths, and applying a function does
+not bring them together. -/
+
+/-- One recorded reflexive step is not the empty path. -/
+theorem stepChain_rfl_ne_refl {A : Type u} (a : A) :
+    Path.stepChain (rfl : a = a) ≠ Path.refl a :=
+  fun h => refl_ne_ofEq a h.symm
+
+/-- `congrArg f` sends the recorded reflexive step to a recorded reflexive step,
+so the image is again different from the empty path. -/
+theorem congrArg_stepChain_rfl {A B : Type u} (f : A → B) (a : A) :
+    Path.congrArg f (Path.stepChain (rfl : a = a)) = Path.stepChain (rfl : f a = f a) ∧
+      Path.congrArg f (Path.stepChain (rfl : a = a)) ≠ Path.refl (f a) :=
+  ⟨rfl, stepChain_rfl_ne_refl (f a)⟩
+
+/-- `congrArg f p` is the empty path only when `p` is. -/
+theorem congrArg_eq_refl_iff {A B : Type u} (f : A → B) {a : A} (p : Path a a) :
+    Path.congrArg f p = Path.refl (f a) ↔ p = Path.refl a := by
+  rw [eq_refl_iff, eq_refl_iff]
+  simp [Path.congrArg]
+
 end ComputationalPaths.Path

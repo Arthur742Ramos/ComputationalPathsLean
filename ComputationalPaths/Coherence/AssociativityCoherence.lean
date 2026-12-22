@@ -1,4 +1,5 @@
 import ComputationalPaths.Path.OmegaGroupoid
+import ComputationalPaths.Coherence.InterchangeLaw
 
 namespace ComputationalPaths.Coherence
 
@@ -52,7 +53,7 @@ noncomputable def pentagon_right_route
     (.step (Step.trans_assoc (Path.trans p q) r s))
     (.step (Step.trans_assoc p q (Path.trans r s)))
 
-/-- **Mac Lane pentagon coherence** as a genuine 3-cell connecting the two routes.
+/-- **Mac Lane pentagon coherence** as a 3-cell connecting the two routes.
 
 This is exactly the primitive coherence cell `MetaStep₃.pentagon` from
 `OmegaGroupoid`.
@@ -66,6 +67,17 @@ noncomputable def mac_lane_pentagon
       (pentagon_right_route (A := A) (a := a) (b := b) (c := c) (d := d) (e := e) p q r s)
       (pentagon_left_route (A := A) (a := a) (b := b) (c := c) (d := d) (e := e) p q r s) :=
   .step (.pentagon p q r s)
+
+/-- The two routes are different 2-cells: the left route whiskers an associator
+on each side, and the right route whiskers nothing.  So the pentagon 3-cell joins
+two distinct derivations and is not an identity cell. -/
+theorem pentagon_routes_ne
+    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
+    pentagon_right_route p q r s ≠ pentagon_left_route p q r s := by
+  intro h
+  have h' : ([] : List Interchange.WhiskerSide) = [.leftFactor, .rightFactor] :=
+    _root_.congrArg Interchange.whiskerSides h
+  exact absurd h' (by decide)
 
 end Associativity
 

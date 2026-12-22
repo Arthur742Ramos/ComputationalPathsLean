@@ -12,7 +12,8 @@ derived congruence, inversion, and naturality lemmas for the path algebra.
 - Inversion and double inversion
 - Congruence lemmas for `RwEq` with composition
 - Naturality of symmetry with respect to composition
-- Eckmann–Hilton style lemmas for loops
+- Conjugation: an action on raw loops, and multiplicative only for a path with
+  no steps
 
 ## References
 
@@ -236,6 +237,35 @@ noncomputable def rweq_conjugate_refl_inner (p : Path a b) :
   unfold conjugate
   exact RwEq.trans (rweq_comp_left (symm p) (rweq_trans_refl p))
     (rweq_trans_symm_cancel p)
+
+/-- Conjugation is an action on raw loops: conjugating by a composite is
+conjugating twice, with the second factor applied first. -/
+theorem conjugate_trans (p : Path a b) (q : Path b c) (r : Path c c) :
+    conjugate (trans p q) r = conjugate p (conjugate q r) := by
+  simp [conjugate]
+
+/-- Conjugating by the reflexive path changes nothing, as an equality. -/
+theorem conjugate_refl (q : Path a a) : conjugate (refl a) q = q := by
+  simp [conjugate]
+
+/-- Conjugating the reflexive loop gives the reflexive loop only when the
+conjugating path has no steps. -/
+theorem conjugate_refl_inner_iff (p : Path a b) :
+    conjugate p (refl b) = refl a ↔ p.steps = [] := by
+  simp [conjugate, trans_symm_eq_refl_iff]
+
+/-- Conjugation is multiplicative on raw loops only when the conjugating path
+has no steps, because the inner `symm p` and `p` do not cancel in the trace. -/
+theorem conjugate_mul_iff (p : Path a b) (q r : Path b b) :
+    trans (conjugate p q) (conjugate p r) = conjugate p (trans q r) ↔
+      p.steps = [] := by
+  constructor
+  · intro h
+    have h' := _root_.congrArg length h
+    simp only [conjugate, length_trans, length_symm] at h'
+    exact (length_eq_zero_iff p).mp (by omega)
+  · intro h
+    simp [ext_steps, conjugate, trans, symm, h]
 
 /-! ## Path algebra identities with ofEq -/
 

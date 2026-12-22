@@ -164,6 +164,34 @@ noncomputable def pathSpaceFiberSeq_exact (A : Type u) (a : A) :
   canonicalFiberSeq_exact (P := fun x => LiftEq a x) (b := a) (x₀ := liftEqRefl a)
 
 
+/-! ## Fibers away from the basepoint -/
+
+/-- The fiber of the based path space over `x` is inhabited exactly when `x`
+equals the basepoint. -/
+theorem nonempty_fiber_iff {A : Type u} (a x : A) :
+    Nonempty (Fiber (pathSpaceProj (A := A) (a := a)) x) ↔ a = x := by
+  constructor
+  · rintro ⟨⟨⟨y, p⟩, h⟩⟩
+    exact p.toEq.trans h
+  · rintro rfl
+    exact ⟨⟨pathSpaceBase A a, rfl⟩⟩
+
+/-- The projection is surjective exactly when every point equals the basepoint. -/
+theorem pathSpaceProj_surjective_iff {A : Type u} (a : A) :
+    Function.Surjective (pathSpaceProj (A := A) (a := a)) ↔ ∀ x, a = x := by
+  constructor
+  · intro h x
+    obtain ⟨y, hy⟩ := h x
+    exact (nonempty_fiber_iff a x).mp ⟨⟨y, hy⟩⟩
+  · intro h x
+    obtain ⟨y⟩ := (nonempty_fiber_iff a x).mpr (h x)
+    exact ⟨y.1, y.2⟩
+
+/-- Over `Bool` the based path space misses the other point. -/
+theorem pathSpaceProj_bool_not_surjective :
+    ¬ Function.Surjective (pathSpaceProj (A := Bool) (a := true)) :=
+  fun h => absurd ((pathSpaceProj_surjective_iff true).mp h false) (by decide)
+
 end PathSpaceFibration
 end Path
 end ComputationalPaths

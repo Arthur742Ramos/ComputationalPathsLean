@@ -889,6 +889,74 @@ structure WeakBicategory (Obj : Type u') where
 
 end WeakBicategoryStructure
 
+/-! ### The interchange law is not a consequence of the record
+
+`WeakBicategory` has no field for the interchange law.  In `weakBicategory` below
+it holds for free, because `TwoCell` is a proposition.  With one object, one
+1-cell and a set `M` of 2-cells it says that `M` is commutative, which is the
+Eckmann–Hilton argument with content that can fail. -/
+
+section Delooping
+
+universe w'
+
+/-- The interchange law for a `WeakBicategory`: composing two 2-cells side by
+side and then vertically agrees with composing vertically first. -/
+def WeakBicategory.Interchange.{u₀, v₀, w₀} {Obj : Type u₀}
+    (W : WeakBicategory.{u₀, v₀, w₀} Obj) : Prop :=
+  ∀ {a b c : Obj} {f₀ f₁ f₂ : W.Hom a b} {g₀ g₁ g₂ : W.Hom b c}
+    (η₁ : W.TwoCell f₀ f₁) (η₂ : W.TwoCell f₁ f₂)
+    (θ₁ : W.TwoCell g₀ g₁) (θ₂ : W.TwoCell g₁ g₂),
+    W.vcomp (W.hcomp η₁ θ₁) (W.hcomp η₂ θ₂) =
+      W.hcomp (W.vcomp η₁ η₂) (W.vcomp θ₁ θ₂)
+
+/-- One object, one 1-cell and `M` as the 2-cells, with `mul` as both vertical
+and horizontal composition. -/
+def twoFoldDelooping (M : Type w') (mul : M → M → M) (one : M) :
+    WeakBicategory Unit where
+  Hom := fun _ _ => Unit
+  TwoCell := fun _ _ => M
+  id₁ := fun _ => ()
+  comp := fun _ _ => ()
+  id₂ := fun _ => one
+  vcomp := fun η θ => mul η θ
+  whiskerLeft := fun _ _ _ η => η
+  whiskerRight := fun _ η => η
+  hcomp := fun η θ => mul η θ
+  assoc := fun _ _ _ => one
+  leftUnitor := fun _ => one
+  rightUnitor := fun _ => one
+  pentagon := fun _ _ _ _ => one
+  triangle := fun _ _ => one
+
+/-- For a monoid `M`, interchange holds in `twoFoldDelooping M` exactly when
+`M` is commutative. -/
+theorem twoFoldDelooping_interchange_iff {M : Type w'} {mul : M → M → M} {one : M}
+    (assoc : ∀ x y z, mul (mul x y) z = mul x (mul y z))
+    (one_mul : ∀ x, mul one x = x) (mul_one : ∀ x, mul x one = x) :
+    (twoFoldDelooping M mul one).Interchange ↔ ∀ x y : M, mul x y = mul y x := by
+  constructor
+  · intro h x y
+    have h' : mul (mul one x) (mul y one) = mul (mul one y) (mul x one) :=
+      h (a := ()) (b := ()) (c := ()) (f₀ := ()) (f₁ := ()) (f₂ := ())
+        (g₀ := ()) (g₁ := ()) (g₂ := ()) one y x one
+    simpa only [one_mul, mul_one] using h'
+  · intro comm
+    have key : ∀ w x y z : M, mul (mul w y) (mul x z) = mul (mul w x) (mul y z) := by
+      intro w x y z
+      rw [assoc, assoc, ← assoc y, ← assoc x, comm y x]
+    intro _ _ _ _ _ _ _ _ _ η₁ η₂ θ₁ θ₂
+    exact key η₁ η₂ θ₁ θ₂
+
+/-- Words in two letters under concatenation satisfy every field of
+`WeakBicategory` and break the interchange law. -/
+theorem twoFoldDelooping_words_not_interchange :
+    ¬ (twoFoldDelooping (List Bool) (· ++ ·) []).Interchange := by
+  rw [twoFoldDelooping_interchange_iff List.append_assoc List.nil_append List.append_nil]
+  exact fun h => absurd (h [true] [false]) (by decide)
+
+end Delooping
+
 section WeakTwoGroupoidStructure
 
 /-- Weak 2-groupoid: a weak bicategory where every 1-cell admits a

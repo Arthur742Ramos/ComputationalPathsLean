@@ -12,6 +12,9 @@ fivefold reassociation) together with unit coherence.
 - `mac_lane_triangle`: triangle identity for unitors
 - `mac_lane_coherence`: fivefold Mac Lane coherence
 - `unit_left_coherence` / `unit_right_coherence` / `unit_inner_coherence`
+- `pathMonoidal_strict`: the laws of `pathMonoidal` as equalities of raw paths
+- `traceForgettingMonoidal_unit_iff`: the `RwEq` fields also accept a tensor that
+  forgets traces, and that tensor fails the strict unit law
 
 ## References
 
@@ -20,6 +23,7 @@ fivefold reassociation) together with unit coherence.
 -/
 
 import ComputationalPaths.Path.PathAlgebraIdentities
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
@@ -142,9 +146,14 @@ noncomputable def unit_inner_coherence (p : Path a b) (q : Path b c) :
          (tensorPath p q) :=
   CoherenceDerived.rweq_inner_unit_coherence p q
 
-/-! ## Braiding and Symmetry -/
+/-! ## Reversal
 
-/-- Braiding for the path tensor via inversion. -/
+The names below say "braiding", but `symm` is not a braiding: it reverses each
+factor and swaps their order, so it relates `p ⊗ q` to `q⁻¹ ⊗ p⁻¹` and not to
+`q ⊗ p`, which need not be composable.  The laws state that reversal is an
+anti-homomorphism and an involution. -/
+
+/-- Reversal is an anti-homomorphism for the path tensor. -/
 noncomputable def tensor_braiding (p : Path a b) (q : Path b c) :
     RwEq (symm (tensorPath p q))
          (tensorPath (symm q) (symm p)) :=
@@ -154,7 +163,7 @@ noncomputable def tensor_braiding (p : Path a b) (q : Path b c) :
         (Path.trans (symm q) (symm p))
     exact rweq_symm_trans_congr (p := p) (q := q)
 
-/-- The braiding is symmetric: reversing twice returns the original tensor. -/
+/-- Reversing each factor twice returns the original tensor. -/
 noncomputable def tensor_braiding_symm (p : Path a b) (q : Path b c) :
     RwEq (symm (tensorPath (symm q) (symm p)))
          (tensorPath p q) := by
@@ -174,7 +183,7 @@ noncomputable def tensor_braiding_symm (p : Path a b) (q : Path b c) :
     exact rweq_trans_congr (rweq_ss p) (rweq_ss q)
   exact RwEq.trans h1 h2
 
-/-- Hexagon coherence for the inversion braiding. -/
+/-- Reversal of a triple tensor.  Despite the name this is not a hexagon law. -/
 noncomputable def tensor_hexagon_braiding (p : Path a b) (q : Path b c) (r : Path c d) :
     RwEq (symm (tensorPath (tensorPath p q) r))
          (tensorPath (symm r) (tensorPath (symm q) (symm p))) := by
@@ -183,13 +192,52 @@ noncomputable def tensor_hexagon_braiding (p : Path a b) (q : Path b c) (r : Pat
       (Path.trans (symm r) (Path.trans (symm q) (symm p)))
   exact PathAlgebraIdentities.rweq_hexagon_braiding (p := p) (q := q) (r := r)
 
+/-! ## Strict laws, and what the record does not detect
+
+`pathMonoidal` satisfies its laws as equalities of raw paths.  The fields of
+`MonoidalPathAlgebra` only ask for `RwEq`, which relates any two parallel paths,
+so they also accept a tensor that throws the traces of its arguments away. -/
+
+/-- The associator, unitors, pentagon and triangle of `pathMonoidal` are all
+equalities of raw paths. -/
+theorem pathMonoidal_strict :
+    (∀ {a b c d : A} (p : Path a b) (q : Path b c) (r : Path c d),
+      (pathMonoidal A).tensor ((pathMonoidal A).tensor p q) r =
+        (pathMonoidal A).tensor p ((pathMonoidal A).tensor q r)) ∧
+    (∀ {a b : A} (p : Path a b),
+      (pathMonoidal A).tensor (pathMonoidal A).unit p = p) ∧
+    (∀ {a b : A} (p : Path a b),
+      (pathMonoidal A).tensor p (pathMonoidal A).unit = p) :=
+  ⟨fun p q r => Path.trans_assoc p q r, fun p => Path.trans_refl_left p,
+    fun p => Path.trans_refl_right p⟩
+
+/-- A tensor that keeps the endpoints and forgets both traces.  It satisfies
+every field of `MonoidalPathAlgebra`. -/
+noncomputable def traceForgettingMonoidal (A : Type u) : MonoidalPathAlgebra A where
+  tensor := fun p q => Path.mk [] (p.proof.trans q.proof)
+  unit := fun {a} => Path.refl a
+  associator := fun _ _ _ => QuotientPathInduction.rweqAny _ _
+  leftUnitor := fun _ => QuotientPathInduction.rweqAny _ _
+  rightUnitor := fun _ => QuotientPathInduction.rweqAny _ _
+  pentagon := fun _ _ _ _ => QuotientPathInduction.rweqAny _ _
+  triangle := fun _ _ => QuotientPathInduction.rweqAny _ _
+
+/-- The trace-forgetting tensor satisfies the left unit law on the nose only
+for paths with an empty trace, so it is not `pathMonoidal`. -/
+theorem traceForgettingMonoidal_unit_iff (p : Path a b) :
+    (traceForgettingMonoidal A).tensor (traceForgettingMonoidal A).unit p = p ↔
+      p.steps = [] := by
+  rw [ext_steps]
+  exact eq_comm
+
 /-! ## Summary -/
 
 /-!
 We package path concatenation as a monoidal structure and record the Mac Lane
 coherence laws (pentagon and triangle), together with a fivefold reassociation
-lemma, explicit unit coherence statements, and inversion-based braiding
-coherence.
+lemma, explicit unit coherence statements, and the compatibility of the tensor with
+reversal.  The associator, unitors, pentagon and triangle also hold as equalities
+of raw paths.
 -/
 
 end MonoidalCoherence

@@ -78,6 +78,36 @@ noncomputable def rweq_loop_self_commutator (p : LoopSpace A a) :
     rweq_cmpA_inv_right (p := p)
   exact RwEq.trans h1 (RwEq.trans h5 h6)
 
+/-! ## Which laws are strict
+
+The unit and conjugation laws above are equalities of raw loops.  The inverse
+and commutator laws are not: they fail as soon as the loop records a step. -/
+
+/-- Conjugation by the reflexive loop is an equality of raw loops. -/
+theorem loop_conj_refl (q : LoopSpace A a) :
+    Path.trans (Path.trans (Path.refl a) q) (Path.symm (Path.refl a)) = q := by
+  simp
+
+/-- A loop times its inverse is the reflexive loop only for the reflexive loop. -/
+theorem loop_inv_right_iff (p : LoopSpace A a) :
+    Path.trans p (Path.symm p) = Path.refl a ↔ p = Path.refl a := by
+  rw [trans_symm_eq_refl_iff, eq_refl_iff]
+
+/-- The self-commutator is strictly trivial only for the reflexive loop. -/
+theorem loop_self_commutator_iff (p : LoopSpace A a) :
+    Path.trans (Path.trans (Path.trans p p) (Path.symm p)) (Path.symm p) =
+      Path.refl a ↔ p = Path.refl a := by
+  rw [eq_refl_iff p]
+  simp
+
+/-- The loop recording one reflexive step has a nontrivial raw self-commutator. -/
+theorem loop_self_commutator_stepChain (a : A) :
+    Path.trans (Path.trans (Path.trans (Path.stepChain (rfl : a = a))
+        (Path.stepChain rfl)) (Path.symm (Path.stepChain rfl)))
+      (Path.symm (Path.stepChain rfl)) ≠ Path.refl a := by
+  rw [Ne, loop_self_commutator_iff]
+  exact fun h => refl_ne_ofEq a h.symm
+
 end LoopDerived
 end Path
 end ComputationalPaths
