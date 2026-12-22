@@ -94,13 +94,20 @@ def simpRules : List Name :=
   normalizeRules ++ [``rweq_cmpA_inv_left, ``rweq_cmpA_inv_right,
     ``cancel_left, ``cancel_right]
 
+/-- A one-step trace of a reflexive equality. This is `rweq_transport_refl_beta`
+for a constant family, stated separately because matching `stepChain _` alone
+does not determine the family. -/
+noncomputable def stepChain_refl {A : Type u} {a : A} (h : a = a) :
+    RwEq (stepChain h) (refl a) :=
+  rweq_transport_refl_beta (B := fun _ : PUnit => A) (a := PUnit.unit) a
+
 /-- Beta rules for products, sigma types, functions, sums and transport. -/
 def betaRules : List Name :=
   [``rweq_prod_fst_beta, ``rweq_prod_snd_beta, ``rweq_prod_rec_beta,
    ``rweq_fst_prodMk, ``rweq_snd_prodMk,
    ``rweq_sigma_fst_beta, ``rweq_sigma_snd_beta, ``rweq_fun_app_beta,
    ``rweq_sum_rec_inl_beta, ``rweq_sum_rec_inr_beta,
-   ``rweq_apd_refl, ``rweq_transport_refl_beta]
+   ``rweq_apd_refl, ``rweq_transport_refl_beta, ``stepChain_refl]
 
 /-- Eta rules for products, sigma types and functions. -/
 def etaRules : List Name :=
@@ -112,6 +119,16 @@ def autoRules : List Name :=
   betaRules ++ etaRules ++ [``rweq_sigmaMk_refl, ``rweq_congrArg_const,
     ``rweq_mapLeft_refl, ``rweq_mapLeft_trans, ``rweq_mapLeft_symm,
     ``rweq_mapRight_refl, ``rweq_mapRight_trans, ``rweq_mapRight_symm] ++ simpRules
+
+/-- Shorthands for a core path operation. The normalizer unfolds them, in goals and
+in rules, so that a rule applies however the path is written. -/
+def shorthands : List Name :=
+  [``Path.cmpA, ``Path.invA, ``Path.fst, ``Path.snd, ``Path.prodMk, ``Path.sigmaFst,
+   ``Path.app, ``Path.inlCongr, ``Path.inrCongr, ``Step.refl, ``Step.symm, ``Step.trans]
+
+/-- Unfold the `shorthands` in `e`. -/
+def unfoldShorthands (e : Expr) : MetaM Expr := do
+  deltaExpand (← instantiateMVars e) shorthands.contains
 
 /-- The two sides of an `RwEq` proposition. -/
 def sides? (e : Expr) : MetaM (Option (Expr × Expr)) := do
@@ -127,15 +144,16 @@ def rewriteRoot? (e : Expr) (rule : Expr ⊕ Name) : MetaM (Option (Expr × Expr
       | .inr n => mkConstWithFreshMVarLevels n
     let (args, _, type) ← forallMetaTelescope (← inferType rule)
     let some (lhs, rhs) ← sides? type | return none
-    unless ← withReducible (isDefEq lhs e) do return none
-    let rhs := (← instantiateMVars rhs).headBeta
+    unless ← withReducible (isDefEq (← unfoldShorthands lhs) e) do return none
+    let rhs := (← unfoldShorthands rhs).headBeta
     let proof ← instantiateMVars (mkAppN rule args)
     if rhs.hasExprMVar || proof.hasExprMVar then return none
     return some (rhs, proof)
 
 /-- State of one normalization. -/
 structure State where
-  /-- How many more rewrites are allowed. Hypotheses used as rules can loop. -/
+  /-- How many more rewrites with hypotheses are allowed, since those can loop. The
+  named rules always terminate, so they are not counted. -/
   fuel : Nat := 1000
   /-- Paths already known to be in normal form. -/
   normal : Std.HashSet Expr := {}
@@ -150,7 +168,7 @@ def mkRule (rule : Expr ⊕ Name) : MetaM Rule := do
     | .inr n => mkConstWithFreshMVarLevels n
   let (_, _, type) ← forallMetaTelescope (← inferType e)
   let some (lhs, _) ← sides? type | throwError "not a path rule: {e}"
-  return (lhs.getAppFn.constName?, rule)
+  return ((← unfoldShorthands lhs).getAppFn.constName?, rule)
 
 /-- Compose two optional derivations. `none` is reflexivity. -/
 def compose : Option Expr → Option Expr → MetaM (Option Expr)
@@ -158,26 +176,45 @@ def compose : Option Expr → Option Expr → MetaM (Option Expr)
   | p, none => return p
   | some p, some q => return some (← mkAppM ``rweq_trans #[p, q])
 
-/-- Normalize a path. Returns the normal form and a derivation, or `none` for
-the derivation if nothing changed. -/
+/-- Normalize a path whose shorthands are unfolded. Returns the normal form and a
+derivation, or `none` for the derivation if nothing changed. -/
 partial def normalizeWith (rules : List Rule) (e : Expr) :
     StateRefT State MetaM (Expr × Option Expr) := withIncRecDepth do
   if (← get).normal.contains e then return (e, none)
-  let mut (e, proof) ← inside e
+  /- Rewrite at the root before going inside. This reassociates a left-nested chain
+  in linearly many steps, and finds an eta redex before its parts are rewritten.
+  With hypotheses, reassociate only afterwards: they may match a part of the
+  chain that reassociation would break up. -/
+  let first := if rules.any (·.2.isLeft) then
+    rules.filter fun (_, rule) => rule.getRight? != some ``rweq_tt else rules
+  let mut (e, proof) := (e, none)
   repeat
-    let head := e.getAppFn.constName?
-    let some (e', step) ← rules.findSomeM? fun (ruleHead, rule) =>
-      if ruleHead.isNone || ruleHead == head then rewriteRoot? e rule else pure none
-      | break
-    if (← get).fuel == 0 then
-      throwError "path normalization did not terminate; do the hypotheses form a loop?"
-    modify fun s => { s with fuel := s.fuel - 1 }
+    let some (e', step) ← root first e | break
+    e := e'
+    proof ← compose proof (some step)
+  let (e₁, rest) ← inside e
+  e := e₁
+  proof ← compose proof rest
+  repeat
+    let some (e', step) ← root rules e | break
     let (e'', rest) ← inside e'
     e := e''
     proof ← compose proof (← compose (some step) rest)
   modify fun s => { s with normal := s.normal.insert e }
   return (e, proof)
 where
+  /-- Apply the first matching rule at the root of `e`. -/
+  root (rules : List Rule) (e : Expr) : StateRefT State MetaM (Option (Expr × Expr)) := do
+    let head := e.getAppFn.constName?
+    for (ruleHead, rule) in rules do
+      unless ruleHead.isNone || ruleHead == head do continue
+      let some result ← rewriteRoot? e rule | continue
+      if rule.isLeft then
+        if (← get).fuel == 0 then
+          throwError "path normalization did not terminate; do the hypotheses form a loop?"
+        modify fun s => { s with fuel := s.fuel - 1 }
+      return some result
+    return none
   /-- Normalize the immediate subpaths of `e`. -/
   inside (e : Expr) : StateRefT State MetaM (Expr × Option Expr) := do
     let args := e.getAppArgs
@@ -213,9 +250,10 @@ where
 def normalize (rules : List Name) (hyps : List Expr) (e : Expr) :
     MetaM (Expr × Option Expr) := do
   let rules ← (hyps.map Sum.inl ++ rules.map Sum.inr).mapM mkRule
-  (normalizeWith rules (← instantiateMVars e)).run' {}
+  (normalizeWith rules (← unfoldShorthands e)).run' {}
 
-/-- The local hypotheses of type `RwEq _ _`, with both sides normalized. -/
+/-- The local hypotheses of type `RwEq _ _`, with both sides normalized. Those
+whose sides then agree are dropped: they say nothing, and as rules they loop. -/
 def hypotheses (rules : List Name) : MetaM (List Expr) := do
   let mut found := []
   for decl in ← getLCtx do
@@ -223,10 +261,10 @@ def hypotheses (rules : List Name) : MetaM (List Expr) := do
     let some (p, q) ← sides? decl.type | continue
     let (p', hp) ← normalize rules [] p
     let (q', hq) ← normalize rules [] q
-    if p' == q' then continue
+    if ← withReducible (isDefEq p' q') then continue
     let back ← hp.mapM fun h => mkAppM ``rweq_symm #[h]
     if let some proof ← compose (← compose back (some decl.toExpr)) hq then
-      found := found ++ [proof]
+      found := found ++ [← mkExpectedTypeHint proof (← mkAppM ``RwEq #[p', q'])]
   return found
 
 /-- Close a goal `RwEq p q` whose sides are equal without unfolding definitions. -/
@@ -250,36 +288,43 @@ def closeByUnfolding (goal : MVarId) : MetaM Bool := goal.withContext do
   goal.assign (← mkAppM ``RwEq.refl #[p])
   return true
 
-/-- Replace the goal `RwEq p q` by the same goal between normal forms. Returns
-`none` if neither side changed. -/
-def normalizeGoal? (rules : List Name) (hyps : List Expr) (goal : MVarId) :
-    MetaM (Option MVarId) := goal.withContext do
+/-- Replace the goal `RwEq p q` by the same goal between normal forms. Also returns
+whether a rule applied. -/
+def normalizeGoal (rules : List Name) (hyps : List Expr) (goal : MVarId) :
+    MetaM (MVarId × Bool) := goal.withContext do
   let some (p, q) ← sides? (← goal.getType)
     | throwError "the goal is not of the form `RwEq p q`"
   let (p', hp) ← normalize rules hyps p
   let (q', hq) ← normalize rules hyps q
-  if hp.isNone && hq.isNone then return none
   let new ← mkFreshExprSyntheticOpaqueMVar (← mkAppM ``RwEq #[p', q']) (← goal.getTag)
   let back ← hq.mapM fun h => mkAppM ``rweq_symm #[h]
-  let some proof ← compose (← compose hp (some new)) back | return none
+  let some proof ← compose (← compose hp (some new)) back | unreachable!
   goal.assign proof
-  return some new.mvarId!
+  return (new.mvarId!, hp.isSome || hq.isSome)
+
+/-- Report running out of recursion depth as an ordinary error, which `first` and
+`try` can recover from. -/
+def catchDepth {α : Type} (x : TacticM α) : TacticM α :=
+  tryCatchRuntimeEx x fun ex => do
+    if ex.isMaxRecDepth then
+      throwError "path normalization went too deep; do the hypotheses form a loop, or \
+        is the path very long? In the second case, raise `maxRecDepth`."
+    throw ex
 
 /-- Normalize the main goal, closing it if the two sides become equal. Fails if
 there is nothing to do. -/
-def run (rules : List Name) (useHyps : Bool := false) : TacticM Unit := do
+def run (rules : List Name) (useHyps : Bool := false) : TacticM Unit := catchDepth do
   let goal ← getMainGoal
   if ← closeRefl goal then replaceMainGoal []; return
   let saved ← Tactic.saveState
   let hyps ← goal.withContext do if useHyps then hypotheses rules else pure []
-  let new? ← normalizeGoal? rules hyps goal
-  if let some new := new? then
-    if ← closeRefl new then replaceMainGoal []; return
+  let (new, changed) ← normalizeGoal rules hyps goal
+  if ← closeRefl new then replaceMainGoal []; return
   let normalized ← Tactic.saveState
   saved.restore
   if ← closeByUnfolding goal then replaceMainGoal []; return
+  unless changed do throwError "no path rule applies to the goal{indentD goal}"
   normalized.restore
-  let some new := new? | throwError "no path rule applies to the goal{indentD goal}"
   replaceMainGoal [new]
 
 /-- The congruence lemmas `solve` may go through. -/
@@ -288,7 +333,7 @@ def congruences : List Name :=
    ``rweq_mapLeft_of_rweq, ``rweq_mapRight_of_rweq, ``rweq_map2_of_rweq]
 
 /-- Close `goal` by reflexivity, one of `hyps` in either direction, or
-congruence. With `rules`, normalize and try once more. -/
+congruence. With `rules`, normalize the goal and the hypotheses and try once more. -/
 partial def solve (hyps : List Expr) (rules? : Option (List Name × List Expr))
     (goal : MVarId) : MetaM Bool := withIncRecDepth <| goal.withContext do
   if ← closeRefl goal then return true
@@ -305,13 +350,13 @@ partial def solve (hyps : List Expr) (rules? : Option (List Name × List Expr))
     if ← goals.allM (solve hyps none) then return true
     saved.restore
   let some (rules, rewriteHyps) := rules? | return false
-  let some new ← normalizeGoal? rules rewriteHyps goal | return false
+  let (new, _) ← normalizeGoal rules rewriteHyps goal
   let normalized ← new.withContext (hypotheses rules)
   solve (hyps ++ normalized) none new
 
 /-- Close the main goal with `solve`, or fail. With `rewriteHyps`, hypotheses are
 also used as rewrite rules, from left to right. -/
-def runAuto (rewriteHyps : Bool) : TacticM Unit := do
+def runAuto (rewriteHyps : Bool) : TacticM Unit := catchDepth do
   let goal ← getMainGoal
   let solved ← goal.withContext do
     let mut hyps := []
@@ -451,7 +496,8 @@ macro "path_congrArg" f:term "," h:term : tactic =>
 
     They apply inside `trans`, `symm`, `congrArg`, `mapLeft`, `mapRight` and `map2`.
     The rules for `congrArg f` need the domain and codomain of `f` in one universe
-    where the underlying lemma does. -/
+    where the underlying lemma does. Shorthands such as `Path.fst`, `Path.app` and
+    `Path.cmpA` are unfolded, also in the goal it leaves. -/
 elab "path_simp" : tactic => Normalizer.run Normalizer.simpRules
 
 /-- `path_simp_all` is `path_simp` that also rewrites with the hypotheses
