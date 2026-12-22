@@ -47,8 +47,9 @@ lake build ComputationalPaths.Path.CompPath.SuspensionDeep
 
 The manuscript distinguishes presented computational fundamental groups,
 global-rule `PathRwQuot` loop fibers, and completed expression quotients.  The
-headline theorem is the proved presented SVK equivalence; the global-rule SVK
-schema remains separately conditional.  The circle presentation is additionally
+headline theorem is the proved presented SVK equivalence
+(`presentedSeifertVanKampenEquiv`); the global-rule SVK statement always holds,
+because both of its sides have one element.  The circle presentation is additionally
 identified with Mathlib's topological fundamental group of `AddCircle 1`.
 Every presented path groupoid also has a checked nerve/geometric realization
 and homotopy-category recovery theorem. The canonical functor to the
