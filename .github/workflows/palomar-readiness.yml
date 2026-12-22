@@ -14,8 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  full-omega:
-    name: Check full native operadic construction and universal invertibility
+  audits:
+    name: Audit omega-groupoid, coherence, and Palomar artifact
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -25,38 +25,19 @@ jobs:
       - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
         with:
           build: false
-      - name: Build the full native weak omega-groupoid package
-        run: lake build ComputationalPaths.Path.OmegaGroupoid.NativeWeakOmegaGroupoid
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Fetch the Mathlib files the library imports
+        run: scripts/fetch-mathlib-cache.sh
+      - name: Build the native weak omega-groupoid package and the higher bridge
+        run: >-
+          lake build
+          ComputationalPaths.Path.OmegaGroupoid.NativeWeakOmegaGroupoid
+          ComputationalPaths.Path.OmegaGroupoid.AssocHigherBridge
       - name: Audit the full construction and all-dimensional theorem dependencies
         run: lake env lean scripts/FullOmegaAudit.lean
-
-  higher-coherence:
-    name: Check higher associativity coherence and native bridge
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
-        with:
-          build: false
-      - name: Build the higher certificate and native bridge
-        run: lake build ComputationalPaths.Path.OmegaGroupoid.AssocHigherBridge
       - name: Check regressions, axioms, and higher-filler dependencies
         run: lake env lean scripts/AssocHigherAudit.lean
-
-  artifact:
-    name: Audit challenge, solution, metadata, and axioms
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
-        with:
-          build: false
       - name: Run the Palomar artifact quality gate
         run: scripts/check-palomar-associativity.sh
 
@@ -71,6 +52,8 @@ jobs:
       - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
         with:
           build: false
+          use-mathlib-cache: false
+          use-github-cache: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
         with:
           go-version: "1.24.0"

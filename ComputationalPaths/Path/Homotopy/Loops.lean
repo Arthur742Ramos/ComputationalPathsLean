@@ -201,7 +201,7 @@ These are used to derive exponent arithmetic from
 the strict group laws on `LoopQuot`.
 -/
 
-@[simp] theorem comp_right_cancel {x y z : LoopQuot A a}
+theorem comp_right_cancel {x y z : LoopQuot A a}
     (h : comp x z = comp y z) : x = y := by
   -- compose both sides on the right by inv z
   have h' := _root_.congrArg (fun t => comp t (inv (A := A) (a := a) z)) h
@@ -223,7 +223,7 @@ the strict group laws on `LoopQuot`.
   have hyid : comp y id = y := comp_id (A := A) (a := a) (x := y)
   exact (Eq.trans (Eq.trans (Eq.symm hxid) h'') hyid)
 
-@[simp] theorem comp_left_cancel {x y z : LoopQuot A a}
+theorem comp_left_cancel {x y z : LoopQuot A a}
     (h : comp x y = comp x z) : y = z := by
   -- compose both sides on the left by inv x
   have h' := _root_.congrArg (fun t => comp (inv (A := A) (a := a) x) t) h

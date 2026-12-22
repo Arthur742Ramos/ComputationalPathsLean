@@ -1,10 +1,22 @@
 name: Lean Action CI
 
+# Changes to the paper or to Markdown alone cannot affect these checks.
 on:
   push:
     branches: [main]
+    paths-ignore: ["paper/**", "**/*.md"]
   pull_request:
+    paths-ignore: ["paper/**", "**/*.md"]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces the run in progress. Runs on main
+# always finish, because they save the build cache that pull requests start from.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   invariants:
@@ -13,31 +25,48 @@ jobs:
       - uses: actions/checkout@v4
       - name: Enforce proof-hygiene invariants (zero sorry / admit / custom axiom)
         run: python3 scripts/check_invariants.py
+      - name: Check that the default target covers every module
+        run: python3 scripts/check_library_coverage.py
 
-  full-library:
+  build:
     name: Build every module of the ComputationalPaths library
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: Check that the default target covers every module
-        run: python3 scripts/check_library_coverage.py
-      - uses: leanprover/lean-action@v1
+
+      # Only this repository's own build output is cached here. Mathlib comes
+      # from its own cache server, and would not fit in the GitHub cache quota.
+      # Lake checks content hashes, so an older cache only means more rebuilding.
+      - name: Restore the library build
+        id: library-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: library-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}-${{ hashFiles('**/*.lean') }}
+          restore-keys: |
+            library-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}-
+
+      - name: Install Lean
+        uses: leanprover/lean-action@v1
         with:
           build: false
-          use-mathlib-cache: true
-      - name: Build the whole library
-        run: lake build ComputationalPaths
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Fetch the Mathlib files the library imports
+        run: scripts/fetch-mathlib-cache.sh
 
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
+      - name: Build the default targets
+        run: lake build
 
-    steps:
-      - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
+      # Saved before the later checks, so a failure there does not lose the build.
+      - name: Save the library build
+        if: steps.library-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
         with:
-          use-mathlib-cache: true
+          path: .lake/build
+          key: ${{ steps.library-cache.outputs.cache-primary-key }}
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

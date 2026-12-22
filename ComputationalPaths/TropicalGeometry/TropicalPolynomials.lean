@@ -1,4 +1,6 @@
-import Mathlib
+import Mathlib.Data.Real.Basic
+import Mathlib.Order.Lattice.Nat
+import Mathlib.Tactic.Linarith
 
 noncomputable section
 
