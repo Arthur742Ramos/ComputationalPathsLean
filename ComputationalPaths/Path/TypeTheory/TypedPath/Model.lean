@@ -527,48 +527,41 @@ theorem subAr_inst (u : Tm G Γ B) (g : (M.ctx Γ).Ar) :
     M.subAr (inst u) g = push g ((M.tm u).ar g) := by
   funext A x; cases x <;> rfl
 
-/-- Convertible points denote the same functor. -/
-theorem tm_conv {a b : Tm G Γ A} (h : Conv a b) : M.tm a = M.tm b := by
-  induction h with
-  | refl a => rfl
-  | symm _ ih => exact ih.symm
-  | trans _ _ ih ih' => exact ih.trans ih'
-  | pair _ _ ih ih' => simp only [tm, ih, ih']
-  | fst _ ih => simp only [tm, ih]
-  | snd _ ih => simp only [tm, ih]
-  | lam _ ih => simp only [tm, ih]
-  | app _ _ ih ih' => simp only [tm, ih, ih']
-  | fst_beta a b => rfl
-  | snd_beta a b => rfl
-  | pair_eta a => rfl
-  | @beta Γ A B b a =>
-      refine fun_ext (fun γ => ?_) (fun g => ?_)
-      · rw [(M.tm_subst b _).1, sub_inst]; rfl
-      · rw [(M.tm_subst b _).2, subAr_inst]
-        refine ((M.tm b).ar_mul _ _ ?_).symm.trans (congrArg _ ?_)
-        · rw [tgt_push, src_push]; simp
-        · refine (M.mul_push _ _ _ _ _ (by simp) (by simp)).trans ?_
-          simp
-  | @eta Γ A B f =>
-      have hob : ∀ γ, (M.tm f).ob γ =
-          (M.tm (.lam (.app (f.ren wk) (.var .zero)))).ob γ := by
-        intro γ
-        refine fun_ext (C := M.ty A) (D := M.ty B) (fun x => ?_) (fun p => ?_)
-        · exact (congrArg (fun F : Fun (M.ty A) (M.ty B) => F.ob x)
-            ((M.tm_ren f wk).1 (push γ x))).symm
-        · refine Eq.symm ((congrArg (fun F : Arrow (M.ty A) (M.ty B) => appAr F p)
-            ((M.tm_ren f wk).2 (push ((M.ctx Γ).one γ) p))).trans ?_)
-          refine (congrArg (fun F : Arrow (M.ty A) (M.ty B) => appAr F p)
-            ((M.tm f).ar_one γ)).trans ?_
-          exact appAr_one (C := M.ty A) (D := M.ty B) _ _
-      refine fun_ext hob (fun g => Arrow.ext' (C := M.ty A) (D := M.ty B) ?_ ?_ fun x => ?_)
-      · exact ((M.tm f).src_ar g).trans (hob _)
-      · exact ((M.tm f).tgt_ar g).trans (hob _)
-      · refine Eq.symm ((congrArg
-          (fun F : Arrow (M.ty A) (M.ty B) => appAr F ((M.ty A).one x))
-          ((M.tm_ren f wk).2 (push g ((M.ty A).one x)))).trans ?_)
-        change appAr (C := M.ty A) (D := M.ty B) ((M.tm f).ar g) ((M.ty A).one x) = _
-        simp [appAr]
+/-- Both sides of a beta step denote the same functor. -/
+theorem tm_beta (b : Tm G (A :: Γ) B) (a : Tm G Γ A) {c : Tm G Γ B} (h : c = b.subst (inst a)) :
+    M.tm (.app (.lam b) a) = M.tm c := by
+  subst h
+  refine fun_ext (fun γ => ?_) (fun g => ?_)
+  · rw [(M.tm_subst b _).1, sub_inst]; rfl
+  · rw [(M.tm_subst b _).2, subAr_inst]
+    refine ((M.tm b).ar_mul _ _ ?_).symm.trans (congrArg _ ?_)
+    · rw [tgt_push, src_push]; simp
+    · refine (M.mul_push _ _ _ _ _ (by simp) (by simp)).trans ?_
+      simp
+
+/-- Both sides of an eta step denote the same functor. -/
+theorem tm_eta (f : Tm G Γ (.arr A B)) {c : Tm G Γ (.arr A B)}
+    (h : c = .lam (.app (f.ren wk) (.var .zero))) : M.tm f = M.tm c := by
+  subst h
+  have hob : ∀ γ, (M.tm f).ob γ =
+      (M.tm (.lam (.app (f.ren wk) (.var .zero)))).ob γ := by
+    intro γ
+    refine fun_ext (C := M.ty A) (D := M.ty B) (fun x => ?_) (fun p => ?_)
+    · exact (congrArg (fun F : Fun (M.ty A) (M.ty B) => F.ob x)
+        ((M.tm_ren f wk).1 (push γ x))).symm
+    · refine Eq.symm ((congrArg (fun F : Arrow (M.ty A) (M.ty B) => appAr F p)
+        ((M.tm_ren f wk).2 (push ((M.ctx Γ).one γ) p))).trans ?_)
+      refine (congrArg (fun F : Arrow (M.ty A) (M.ty B) => appAr F p)
+        ((M.tm f).ar_one γ)).trans ?_
+      exact appAr_one (C := M.ty A) (D := M.ty B) _ _
+  refine fun_ext hob (fun g => Arrow.ext' (C := M.ty A) (D := M.ty B) ?_ ?_ fun x => ?_)
+  · exact ((M.tm f).src_ar g).trans (hob _)
+  · exact ((M.tm f).tgt_ar g).trans (hob _)
+  · refine Eq.symm ((congrArg
+      (fun F : Arrow (M.ty A) (M.ty B) => appAr F ((M.ty A).one x))
+      ((M.tm_ren f wk).2 (push g ((M.ty A).one x)))).trans ?_)
+    change appAr (C := M.ty A) (D := M.ty B) ((M.tm f).ar g) ((M.ty A).one x) = _
+    simp [appAr]
 
 /-! ### Path terms -/
 
@@ -577,7 +570,12 @@ def path : {Γ : Ctx} → {A : Ty} → {a b : Tm G Γ A} → PathTm a b → Nat 
   | _, _, _, _, .edge e =>
     { app := fun _ => M.edge e, src_app := fun _ => M.src_edge e, tgt_app := fun _ => M.tgt_edge e
       natural := fun _ => (M.B.one_mul _ _ _).trans (M.B.mul_one _ _ _).symm }
-  | _, _, _, _, .conv h => .ofEq (M.tm_conv h)
+  | _, _, _, _, .refl _ => .ofEq rfl
+  | _, _, _, _, .fstBeta _ _ => .ofEq rfl
+  | _, _, _, _, .sndBeta _ _ => .ofEq rfl
+  | _, _, _, _, .pairEta _ => .ofEq rfl
+  | _, _, _, _, .beta b a h => .ofEq (M.tm_beta b a h)
+  | _, _, _, _, .eta f h => .ofEq (M.tm_eta f h)
   | _, _, _, _, .symm p => (path p).symm
   | _, _, _, _, .trans p q => (path p).trans (path q)
   | _, _, _, _, .pair p q =>
@@ -616,7 +614,12 @@ theorem path_ren {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (ρ : Ren �
     (M.path (p.ren ρ)).app γ = (M.path p).app fun A x => γ A (ρ A x) := by
   induction p with
   | edge e => exact fun _ _ => rfl
-  | conv h => exact fun ρ γ => congrArg _ ((M.tm_ren _ ρ).1 γ)
+  | refl a => exact fun ρ γ => congrArg (Gpd.one _) ((M.tm_ren a ρ).1 γ)
+  | fstBeta a b => exact fun ρ γ => congrArg (Gpd.one _) ((M.tm_ren (Tm.pair a b).fst ρ).1 γ)
+  | sndBeta a b => exact fun ρ γ => congrArg (Gpd.one _) ((M.tm_ren (Tm.pair a b).snd ρ).1 γ)
+  | pairEta a => exact fun ρ γ => congrArg (Gpd.one _) ((M.tm_ren a ρ).1 γ)
+  | beta b a h => exact fun ρ γ => congrArg (Gpd.one _) ((M.tm_ren (.app (.lam b) a) ρ).1 γ)
+  | eta f h => exact fun ρ γ => congrArg (Gpd.one _) ((M.tm_ren f ρ).1 γ)
   | symm p ih => exact fun ρ γ => congrArg _ (ih ρ γ)
   | trans p q ih ih' => exact fun ρ γ => Gpd.mul_congr _ (ih ρ γ) (ih' ρ γ) _ _
   | pair p q ih ih' => exact fun ρ γ => Prod.ext (ih ρ γ) (ih' ρ γ)
@@ -632,7 +635,12 @@ theorem path_subst {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (σ : Sub
     (M.path (p.subst σ)).app γ = (M.path p).app (M.sub σ γ) := by
   induction p with
   | edge e => exact fun _ _ => rfl
-  | conv h => exact fun σ γ => congrArg _ ((M.tm_subst _ σ).1 γ)
+  | refl a => exact fun σ γ => congrArg (Gpd.one _) ((M.tm_subst a σ).1 γ)
+  | fstBeta a b => exact fun σ γ => congrArg (Gpd.one _) ((M.tm_subst (Tm.pair a b).fst σ).1 γ)
+  | sndBeta a b => exact fun σ γ => congrArg (Gpd.one _) ((M.tm_subst (Tm.pair a b).snd σ).1 γ)
+  | pairEta a => exact fun σ γ => congrArg (Gpd.one _) ((M.tm_subst a σ).1 γ)
+  | beta b a h => exact fun σ γ => congrArg (Gpd.one _) ((M.tm_subst (.app (.lam b) a) σ).1 γ)
+  | eta f h => exact fun σ γ => congrArg (Gpd.one _) ((M.tm_subst f σ).1 γ)
   | symm p ih => exact fun σ γ => congrArg _ (ih σ γ)
   | trans p q ih ih' => exact fun σ γ => Gpd.mul_congr _ (ih σ γ) (ih' σ γ) _ _
   | pair p q ih ih' => exact fun σ γ => Prod.ext (ih σ γ) (ih' σ γ)
@@ -677,9 +685,65 @@ theorem subPath_inst {u u' : Tm G Γ B} (q : PathTm u u') (γ : (M.ctx Γ).Ob) :
     M.subPath (instPath q) γ = push ((M.ctx Γ).one γ) ((M.path q).app γ) := by
   funext A x; cases x <;> rfl
 
-theorem path_conj {a a' b b' : Tm G Γ A} (h : Conv a a') (p : PathTm a' b') (h' : Conv b' b) (γ) :
-    (M.path (.conj h p h')).app γ = (M.path p).app γ := by
-  simp [path, Nat.trans, Nat.ofEq]
+/-- Points joined by a computation denote the same functor. -/
+theorem tm_comp {a b : Tm G Γ A} (p : PathTm a b) : p.IsComp → M.tm a = M.tm b := by
+  induction p with
+  | edge e => exact False.elim
+  | refl a => exact fun _ => rfl
+  | fstBeta a b => exact fun _ => rfl
+  | sndBeta a b => exact fun _ => rfl
+  | pairEta a => exact fun _ => rfl
+  | beta b a h => exact fun _ => M.tm_beta b a h
+  | eta f h => exact fun _ => M.tm_eta f h
+  | symm p ih => exact fun h => (ih h).symm
+  | trans p q ih ih' => exact fun h => (ih h.1).trans (ih' h.2)
+  | pair p q ih ih' => intro h; simp only [tm, ih h.1, ih' h.2]
+  | fst p ih => intro h; simp only [tm, ih h]
+  | snd p ih => intro h; simp only [tm, ih h]
+  | lam p ih => intro h; simp only [tm, ih h]
+  | app p q ih ih' => intro h; simp only [tm, ih h.1, ih' h.2]
+
+/-- Convertible points denote the same functor. -/
+theorem tm_conv {a b : Tm G Γ A} : Conv a b → M.tm a = M.tm b
+  | ⟨h⟩ => M.tm_comp h.1 h.2
+
+/-- Computations are interpreted by identities. -/
+theorem path_comp {a b : Tm G Γ A} (p : PathTm a b) :
+    p.IsComp → ∀ γ, (M.path p).app γ = (M.ty A).one ((M.tm a).ob γ) := by
+  induction p with
+  | edge e => exact False.elim
+  | refl a => exact fun _ _ => rfl
+  | fstBeta a b => exact fun _ _ => rfl
+  | sndBeta a b => exact fun _ _ => rfl
+  | pairEta a => exact fun _ _ => rfl
+  | beta b a h => exact fun _ _ => rfl
+  | eta f h => exact fun _ _ => rfl
+  | @symm Γ A a b p ih =>
+      intro h γ
+      refine (congrArg _ (ih h γ)).trans ?_
+      rw [← M.tm_comp p h]
+      exact (Gpd.eq_inv_of_mul _ (by simp) (Gpd.one_mul _ _ _ (by simp))).symm
+  | @trans Γ A a b c p q ih ih' =>
+      intro h γ
+      refine (Gpd.mul_congr _ (ih h.1 γ) (ih' h.2 γ) _ ?_).trans (Gpd.mul_one _ _ _ _)
+      rw [M.tm_comp p h.1]; simp
+  | pair p q ih ih' => exact fun h γ => Prod.ext (ih h.1 γ) (ih' h.2 γ)
+  | fst p ih => exact fun h γ => congrArg Prod.fst (ih h γ)
+  | snd p ih => exact fun h γ => congrArg Prod.snd (ih h γ)
+  | lam p ih =>
+      exact fun h γ => Arrow.ext' rfl
+        (congrArg (fun F => (M.curry F).ob γ) (M.tm_comp p h).symm) fun x => ih h _
+  | @app Γ A B f f' a a' p q ih ih' =>
+      exact fun h γ => (congr2 appAr (ih h.1 γ) (ih' h.2 γ)).trans <|
+        (appAr_one (C := M.ty A) (D := M.ty B) _ _).trans (Fun.ar_one _ _)
+
+theorem path_conj {a a' b b' : Tm G Γ A} (h : Comp a a') (p : PathTm a' b') (h' : Comp b' b) (γ) :
+    (M.path (.conj h.1 p h'.1)).app γ = (M.path p).app γ := by
+  have e := M.path_comp h.1 h.2 γ
+  have e' := M.path_comp h'.1 h'.2 γ
+  refine (Gpd.mul_congr _ e ((Gpd.mul_congr _ rfl e' _ (by simp)).trans
+    (Gpd.mul_one _ _ _ _)) _ ?_).trans (Gpd.one_mul _ _ _ _)
+  rw [M.tm_comp h.1 h.2]; simp
 
 /-- **Soundness.** Equal path terms have equal components. -/
 theorem sound {a b : Tm G Γ A} {p q : PathTm a b} (h : PathEq p q) :
@@ -709,23 +773,18 @@ theorem sound {a b : Tm G Γ A} {p q : PathTm a b} (h : PathEq p q) :
       rfl
   | @app_trans Γ A B f f' f'' a a' a'' p p' q q' =>
       exact fun γ => appAr_mul (C := M.ty A) (D := M.ty B) _ _ _ _ _ _ _
-  | conv_trans h h' => exact fun γ => Gpd.mul_one _ _ _ _
-  | pair_conv h h' => exact fun γ => rfl
-  | fst_conv h => exact fun γ => rfl
-  | snd_conv h => exact fun γ => rfl
-  | lam_conv h =>
-      exact fun γ => Arrow.ext' rfl (congrArg (fun F => (M.curry F).ob γ) (M.tm_conv h).symm)
-        fun x => rfl
-  | @app_conv Γ A B f f' a a' h h' =>
-      exact fun γ => (appAr_one (C := M.ty A) (D := M.ty B) _ _).trans (Fun.ar_one _ _)
-  | fst_beta p q => exact fun γ => (M.path_conj (.fst_beta _ _) p (Conv.fst_beta _ _).symm γ).symm
-  | snd_beta p q => exact fun γ => (M.path_conj (.snd_beta _ _) q (Conv.snd_beta _ _).symm γ).symm
+  | coherence h h' =>
+      exact fun γ => (M.path_comp h.1 h.2 γ).trans (M.path_comp h'.1 h'.2 γ).symm
+  | fst_beta p q => exact fun γ => (M.path_conj (.fstBeta _ _) p (Comp.fstBeta _ _).symm γ).symm
+  | snd_beta p q => exact fun γ => (M.path_conj (.sndBeta _ _) q (Comp.sndBeta _ _).symm γ).symm
   | pair_eta p =>
       exact fun γ =>
-        (M.path_conj (.pair_eta _) (p.fst.pair p.snd) (Conv.pair_eta _).symm γ).symm
+        (M.path_conj (.pairEta _) (p.fst.pair p.snd) (Comp.pairEta _).symm γ).symm
   | @beta Γ A B b b' p a =>
       intro γ
-      rw [path_conj, path_subst, sub_inst]
+      refine Eq.trans ?_ (M.path_conj (.beta b a) (p.subst (inst a))
+        (Comp.beta b' a).symm γ).symm
+      rw [path_subst, sub_inst]
       have e : (M.tm b).ar (push ((M.ctx Γ).one γ) ((M.ty A).one ((M.tm a).ob γ))) =
           (M.ty B).one ((M.tm b).ob (push γ ((M.tm a).ob γ))) :=
         (congrArg _ (M.one_push γ _).symm).trans ((M.tm b).ar_one _)
@@ -733,14 +792,18 @@ theorem sound {a b : Tm G Γ A} {p q : PathTm a b} (h : PathEq p q) :
         (congrArg (push γ) ((M.ty A).tgt_one _))) _ (by simp)).trans (Gpd.one_mul _ _ _ _)
   | @beta_act Γ A B b a a' q =>
       intro γ
-      rw [path_conj, path_act, subPath_inst]
+      refine Eq.trans ?_ (M.path_conj (.beta b a) (b.act (instPath q))
+        (Comp.beta b a').symm γ).symm
+      rw [path_act, subPath_inst]
       exact appAr_one (C := M.ty A) (D := M.ty B) _ _
   | @eta Γ A B f f' p =>
       intro γ
-      rw [path_conj]
+      refine Eq.trans ?_ (M.path_conj (.eta f)
+        (PathTm.lam ((p.ren wk).app (.refl (.var .zero))))
+        (Comp.eta f').symm γ).symm
       refine Arrow.ext' (C := M.ty A) (D := M.ty B) ?_ ?_ fun x => ?_
-      · exact ((M.path p).src_app γ).trans (congrArg (fun F => F.ob γ) (M.tm_conv (.eta f)))
-      · exact ((M.path p).tgt_app γ).trans (congrArg (fun F => F.ob γ) (M.tm_conv (.eta f')))
+      · exact ((M.path p).src_app γ).trans (congrArg (fun F => F.ob γ) (M.tm_eta f rfl))
+      · exact ((M.path p).tgt_app γ).trans (congrArg (fun F => F.ob γ) (M.tm_eta f' rfl))
       · refine Eq.symm ((congrArg
           (fun F : Arrow (M.ty A) (M.ty B) => appAr F ((M.ty A).one x))
           (M.path_ren p wk (push γ x))).trans ?_)

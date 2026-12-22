@@ -16,18 +16,23 @@ Everything is over an arbitrary directed graph `G`.
   laws `BaseEq`.  These are the *base paths*.
 * `Tm G Γ A`: point terms, the simply typed lambda calculus with products whose
   constants are the vertices of `G`.
-* `Conv a b`: beta-eta conversion of point terms.
-* `PathTm a b`: path terms between two point terms, in the same context.
+* `PathTm a b`: path terms between two point terms, in the same context.  Edges,
+  beta steps and eta steps are the atoms.
+* `Comp a b`: the *computations*, that is the path terms that use no edge.
+  `Conv a b` says that there is one, which is beta-eta conversion of points.
 * `PathEq p q`: the equations between path terms.
 
 ## How computation of points enters paths
 
 In the library's rule `fun_app_beta` the endpoints `(fun x => f x) a` and `f a`
-agree by computation in Lean.  Here points are syntax, so that agreement is the
-explicit constructor `PathTm.conv`.  `Conv` is a proposition, so two
-computations between the same points give the same path term; in particular a
-detour through beta steps is never a new loop.  Reflexivity is the
-special case `PathTm.refl a = .conv (.refl a)`.
+agree by computation in Lean.  Here points are syntax, and a path term records
+each beta and eta step together with the place where it happens.  Two ways of
+computing the same result are therefore different path terms; `TwoReasons.lean`
+does this for the example of two rewrite reasons in `paper/main.tex`.
+
+`PathEq.coherence` equates any two computations between the same points.  It is
+a **rule of the calculus**, not a theorem about the other rules.  Deriving it
+from local confluence squares is left for later work.
 
 Sums, recursors, a unit type and dependent types are not included.
 -/
@@ -224,80 +229,24 @@ theorem Tm.subst_inst (t : Tm G (B :: Γ) A) (u : Tm G Γ B) (σ : Sub G Γ Δ) 
   | zero => rfl
   | succ x => exact (Tm.subst_wk_inst _ _).symm
 
-/-! ### Conversion of points -/
-
-/-- Beta-eta conversion for products and functions. -/
-inductive Conv : {Γ : Ctx} → {A : Ty} → Tm G Γ A → Tm G Γ A → Prop where
-  | refl {Γ : Ctx} {A : Ty} (a : Tm G Γ A) : Conv a a
-  | symm {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} : Conv a b → Conv b a
-  | trans {Γ : Ctx} {A : Ty} {a b c : Tm G Γ A} : Conv a b → Conv b c → Conv a c
-  | pair {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ A} {b b' : Tm G Γ B} :
-      Conv a a' → Conv b b' → Conv (.pair a b) (.pair a' b')
-  | fst {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ (.prod A B)} : Conv a a' → Conv a.fst a'.fst
-  | snd {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ (.prod A B)} : Conv a a' → Conv a.snd a'.snd
-  | lam {Γ : Ctx} {A B : Ty} {b b' : Tm G (A :: Γ) B} : Conv b b' → Conv (.lam b) (.lam b')
-  | app {Γ : Ctx} {A B : Ty} {f f' : Tm G Γ (.arr A B)} {a a' : Tm G Γ A} :
-      Conv f f' → Conv a a' → Conv (.app f a) (.app f' a')
-  | fst_beta {Γ : Ctx} {A B : Ty} (a : Tm G Γ A) (b : Tm G Γ B) : Conv (Tm.pair a b).fst a
-  | snd_beta {Γ : Ctx} {A B : Ty} (a : Tm G Γ A) (b : Tm G Γ B) : Conv (Tm.pair a b).snd b
-  | pair_eta {Γ : Ctx} {A B : Ty} (a : Tm G Γ (.prod A B)) : Conv a (.pair a.fst a.snd)
-  | beta {Γ : Ctx} {A B : Ty} (b : Tm G (A :: Γ) B) (a : Tm G Γ A) :
-      Conv (.app (.lam b) a) (b.subst (inst a))
-  | eta {Γ : Ctx} {A B : Ty} (f : Tm G Γ (.arr A B)) :
-      Conv f (.lam (.app (f.ren wk) (.var .zero)))
-
-theorem Conv.ren {a b : Tm G Γ A} (h : Conv a b) :
-    ∀ {Δ : Ctx} (ρ : Ren Γ Δ), Conv (a.ren ρ) (b.ren ρ) := by
-  induction h with
-  | refl a => exact fun _ => .refl _
-  | symm _ ih => exact fun ρ => (ih ρ).symm
-  | trans _ _ ih ih' => exact fun ρ => (ih ρ).trans (ih' ρ)
-  | pair _ _ ih ih' => exact fun ρ => .pair (ih ρ) (ih' ρ)
-  | fst _ ih => exact fun ρ => .fst (ih ρ)
-  | snd _ ih => exact fun ρ => .snd (ih ρ)
-  | lam _ ih => exact fun ρ => .lam (ih _)
-  | app _ _ ih ih' => exact fun ρ => .app (ih ρ) (ih' ρ)
-  | fst_beta a b => exact fun ρ => .fst_beta _ _
-  | snd_beta a b => exact fun ρ => .snd_beta _ _
-  | pair_eta a => exact fun ρ => .pair_eta _
-  | beta b a => intro Δ ρ; rw [Tm.ren_inst]; exact .beta _ _
-  | eta f =>
-      intro Δ ρ
-      have h := Conv.eta (f.ren ρ)
-      rw [Tm.ren_ren] at h
-      simp only [Tm.ren, Tm.ren_ren]
-      exact h
-
-theorem Conv.subst {a b : Tm G Γ A} (h : Conv a b) :
-    ∀ {Δ : Ctx} (σ : Sub G Γ Δ), Conv (a.subst σ) (b.subst σ) := by
-  induction h with
-  | refl a => exact fun _ => .refl _
-  | symm _ ih => exact fun σ => (ih σ).symm
-  | trans _ _ ih ih' => exact fun σ => (ih σ).trans (ih' σ)
-  | pair _ _ ih ih' => exact fun σ => .pair (ih σ) (ih' σ)
-  | fst _ ih => exact fun σ => .fst (ih σ)
-  | snd _ ih => exact fun σ => .snd (ih σ)
-  | lam _ ih => exact fun σ => .lam (ih _)
-  | app _ _ ih ih' => exact fun σ => .app (ih σ) (ih' σ)
-  | fst_beta a b => exact fun σ => .fst_beta _ _
-  | snd_beta a b => exact fun σ => .snd_beta _ _
-  | pair_eta a => exact fun σ => .pair_eta _
-  | beta b a => intro Δ σ; rw [Tm.subst_inst]; exact .beta _ _
-  | eta f =>
-      intro Δ σ
-      have h := Conv.eta (f.subst σ)
-      rw [Tm.ren_subst] at h
-      simp only [Tm.subst, Tm.subst_ren]
-      exact h
-
 /-! ## Path terms -/
 
 /-- Path terms between point terms.  Every former of point terms acts on paths,
-and `lam` keeps the path it abstracts. -/
+and `lam` keeps the path it abstracts.
+
+`beta` and `eta` take their result up to an equation, so that renaming and
+substitution need no transport. -/
 inductive PathTm : {Γ : Ctx} → {A : Ty} → Tm G Γ A → Tm G Γ A → Type u where
   | edge {Γ : Ctx} {v w : G.Vertex} (e : G.Edge v w) :
       PathTm (Γ := Γ) (.vertex v) (.vertex w)
-  | conv {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (h : Conv a b) : PathTm a b
+  | refl {Γ : Ctx} {A : Ty} (a : Tm G Γ A) : PathTm a a
+  | fstBeta {Γ : Ctx} {A B : Ty} (a : Tm G Γ A) (b : Tm G Γ B) : PathTm (Tm.pair a b).fst a
+  | sndBeta {Γ : Ctx} {A B : Ty} (a : Tm G Γ A) (b : Tm G Γ B) : PathTm (Tm.pair a b).snd b
+  | pairEta {Γ : Ctx} {A B : Ty} (a : Tm G Γ (.prod A B)) : PathTm a (.pair a.fst a.snd)
+  | beta {Γ : Ctx} {A B : Ty} (b : Tm G (A :: Γ) B) (a : Tm G Γ A) {c : Tm G Γ B}
+      (h : c = b.subst (inst a)) : PathTm (.app (.lam b) a) c
+  | eta {Γ : Ctx} {A B : Ty} (f : Tm G Γ (.arr A B)) {c : Tm G Γ (.arr A B)}
+      (h : c = .lam (.app (f.ren wk) (.var .zero))) : PathTm f c
   | symm {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) : PathTm b a
   | trans {Γ : Ctx} {A : Ty} {a b c : Tm G Γ A} (p : PathTm a b) (q : PathTm b c) : PathTm a c
   | pair {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ A} {b b' : Tm G Γ B}
@@ -310,19 +259,22 @@ inductive PathTm : {Γ : Ctx} → {A : Ty} → Tm G Γ A → Tm G Γ A → Type 
 
 namespace PathTm
 
-/-- The reflexivity path: the computation with no steps. -/
-abbrev refl (a : Tm G Γ A) : PathTm a a := .conv (.refl a)
-
-/-- Move the endpoints of a path along computations of points. -/
-abbrev conj {a a' b b' : Tm G Γ A} (h : Conv a a') (p : PathTm a' b') (h' : Conv b' b) :
+/-- Compose a path with a path on each side. -/
+abbrev conj {a a' b b' : Tm G Γ A} (h : PathTm a a') (p : PathTm a' b') (h' : PathTm b' b) :
     PathTm a b :=
-  .trans (.conv h) (.trans p (.conv h'))
+  .trans h (.trans p h')
 
 /-- Rename the variables of a path term. -/
 def ren : {Γ Δ : Ctx} → {A : Ty} → {a b : Tm G Γ A} → PathTm a b → (ρ : Ren Γ Δ) →
     PathTm (a.ren ρ) (b.ren ρ)
   | _, _, _, _, _, .edge e, _ => .edge e
-  | _, _, _, _, _, .conv h, ρ => .conv (h.ren ρ)
+  | _, _, _, _, _, .refl a, ρ => .refl (a.ren ρ)
+  | _, _, _, _, _, .fstBeta a b, ρ => .fstBeta (a.ren ρ) (b.ren ρ)
+  | _, _, _, _, _, .sndBeta a b, ρ => .sndBeta (a.ren ρ) (b.ren ρ)
+  | _, _, _, _, _, .pairEta a, ρ => .pairEta (a.ren ρ)
+  | _, _, _, _, _, .beta b a h, ρ => .beta (b.ren ρ.lift) (a.ren ρ) (by rw [h, Tm.ren_inst])
+  | _, _, _, _, _, .eta f h, ρ =>
+      .eta (f.ren ρ) (by rw [h]; simp only [Tm.ren, Tm.ren_ren]; rfl)
   | _, _, _, _, _, .symm p, ρ => .symm (p.ren ρ)
   | _, _, _, _, _, .trans p q, ρ => .trans (p.ren ρ) (q.ren ρ)
   | _, _, _, _, _, .pair p q, ρ => .pair (p.ren ρ) (q.ren ρ)
@@ -335,7 +287,14 @@ def ren : {Γ Δ : Ctx} → {A : Ty} → {a b : Tm G Γ A} → PathTm a b → (�
 def subst : {Γ Δ : Ctx} → {A : Ty} → {a b : Tm G Γ A} → PathTm a b → (σ : Sub G Γ Δ) →
     PathTm (a.subst σ) (b.subst σ)
   | _, _, _, _, _, .edge e, _ => .edge e
-  | _, _, _, _, _, .conv h, σ => .conv (h.subst σ)
+  | _, _, _, _, _, .refl a, σ => .refl (a.subst σ)
+  | _, _, _, _, _, .fstBeta a b, σ => .fstBeta (a.subst σ) (b.subst σ)
+  | _, _, _, _, _, .sndBeta a b, σ => .sndBeta (a.subst σ) (b.subst σ)
+  | _, _, _, _, _, .pairEta a, σ => .pairEta (a.subst σ)
+  | _, _, _, _, _, .beta b a h, σ =>
+      .beta (b.subst σ.lift) (a.subst σ) (by rw [h, Tm.subst_inst])
+  | _, _, _, _, _, .eta f h, σ =>
+      .eta (f.subst σ) (by rw [h]; simp only [Tm.subst, Tm.subst_ren, Tm.ren_subst]; rfl)
   | _, _, _, _, _, .symm p, σ => .symm (p.subst σ)
   | _, _, _, _, _, .trans p q, σ => .trans (p.subst σ) (q.subst σ)
   | _, _, _, _, _, .pair p q, σ => .pair (p.subst σ) (q.subst σ)
@@ -344,7 +303,61 @@ def subst : {Γ Δ : Ctx} → {A : Ty} → {a b : Tm G Γ A} → PathTm a b → 
   | _, _, _, _, _, .lam p, σ => .lam (p.subst σ.lift)
   | _, _, _, _, _, .app p q, σ => .app (p.subst σ) (q.subst σ)
 
+/-- A path term that uses no edge. -/
+def IsComp : {Γ : Ctx} → {A : Ty} → {a b : Tm G Γ A} → PathTm a b → Prop
+  | _, _, _, _, .edge _ => False
+  | _, _, _, _, .refl _ => True
+  | _, _, _, _, .fstBeta _ _ => True
+  | _, _, _, _, .sndBeta _ _ => True
+  | _, _, _, _, .pairEta _ => True
+  | _, _, _, _, .beta _ _ _ => True
+  | _, _, _, _, .eta _ _ => True
+  | _, _, _, _, .symm p => p.IsComp
+  | _, _, _, _, .trans p q => p.IsComp ∧ q.IsComp
+  | _, _, _, _, .pair p q => p.IsComp ∧ q.IsComp
+  | _, _, _, _, .fst p => p.IsComp
+  | _, _, _, _, .snd p => p.IsComp
+  | _, _, _, _, .lam p => p.IsComp
+  | _, _, _, _, .app p q => p.IsComp ∧ q.IsComp
+
 end PathTm
+
+/-- Computations from `a` to `b`: path terms built from beta and eta steps. -/
+def Comp (a b : Tm G Γ A) := { p : PathTm a b // p.IsComp }
+
+/-- Beta-eta conversion of points: there is a computation. -/
+def Conv (a b : Tm G Γ A) : Prop := Nonempty (Comp a b)
+
+namespace Comp
+
+abbrev fstBeta (a : Tm G Γ A) (b : Tm G Γ B) : Comp (Tm.pair a b).fst a := ⟨.fstBeta a b, trivial⟩
+
+abbrev sndBeta (a : Tm G Γ A) (b : Tm G Γ B) : Comp (Tm.pair a b).snd b := ⟨.sndBeta a b, trivial⟩
+
+abbrev pairEta (a : Tm G Γ (.prod A B)) : Comp a (.pair a.fst a.snd) := ⟨.pairEta a, trivial⟩
+
+abbrev beta (b : Tm G (A :: Γ) B) (a : Tm G Γ A) : Comp (.app (.lam b) a) (b.subst (inst a)) :=
+  ⟨.beta b a rfl, trivial⟩
+
+abbrev eta (f : Tm G Γ (.arr A B)) : Comp f (.lam (.app (f.ren wk) (.var .zero))) :=
+  ⟨.eta f rfl, trivial⟩
+
+abbrev refl (a : Tm G Γ A) : Comp a a := ⟨.refl a, trivial⟩
+
+abbrev symm {a b : Tm G Γ A} (h : Comp a b) : Comp b a := ⟨h.1.symm, h.2⟩
+
+abbrev trans {a b c : Tm G Γ A} (h : Comp a b) (h' : Comp b c) : Comp a c :=
+  ⟨h.1.trans h'.1, h.2, h'.2⟩
+
+abbrev fst {a b : Tm G Γ (.prod A B)} (h : Comp a b) : Comp a.fst b.fst := ⟨h.1.fst, h.2⟩
+
+abbrev snd {a b : Tm G Γ (.prod A B)} (h : Comp a b) : Comp a.snd b.snd := ⟨h.1.snd, h.2⟩
+
+abbrev app {f g : Tm G Γ (.arr A B)} {a b : Tm G Γ A} (h : Comp f g) (h' : Comp a b) :
+    Comp (.app f a) (.app g b) :=
+  ⟨h.1.app h'.1, h.2, h'.2⟩
+
+end Comp
 
 /-- A path between two substitutions, one variable at a time. -/
 abbrev SubPath (σ τ : Sub G Γ Δ) := ∀ A (x : Var Γ A), PathTm (σ A x) (τ A x)
@@ -375,7 +388,8 @@ def Tm.act : {Γ Δ : Ctx} → {A : Ty} → (t : Tm G Γ A) → {σ τ : Sub G �
 /-! ## Equality of path terms -/
 
 /-- The equations of the calculus: a congruence generated by the groupoid laws,
-functoriality of each term former, and beta and eta for products and functions.
+functoriality of each term former, beta and eta for products and functions, and
+coherence of computations.
 
 The names in brackets are the corresponding rules of `Path.Step`. -/
 inductive PathEq : {Γ : Ctx} → {A : Ty} → {a b : Tm G Γ A} →
@@ -421,37 +435,25 @@ inductive PathEq : {Γ : Ctx} → {A : Ty} → {a b : Tm G Γ A} →
   | app_trans {Γ : Ctx} {A B : Ty} {f f' f'' : Tm G Γ (.arr A B)} {a a' a'' : Tm G Γ A}
       (p : PathTm f f') (p' : PathTm f' f'') (q : PathTm a a') (q' : PathTm a' a'') :
       PathEq ((p.trans p').app (q.trans q')) ((p.app q).trans (p'.app q'))
-  -- computations of points compose, and pass through the term formers
-  | conv_trans {Γ : Ctx} {A : Ty} {a b c : Tm G Γ A} (h : Conv a b) (h' : Conv b c) :
-      PathEq ((PathTm.conv h).trans (.conv h')) (.conv (h.trans h'))
-  | pair_conv {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ A} {b b' : Tm G Γ B} (h : Conv a a') (h' : Conv b b') :
-      PathEq ((PathTm.conv h).pair (.conv h')) (.conv (h.pair h'))
-  | fst_conv {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ (.prod A B)} (h : Conv a a') :
-      PathEq (PathTm.conv h).fst (.conv h.fst)
-  | snd_conv {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ (.prod A B)} (h : Conv a a') :
-      PathEq (PathTm.conv h).snd (.conv h.snd)
-  | lam_conv {Γ : Ctx} {A B : Ty} {b b' : Tm G (A :: Γ) B} (h : Conv b b') :
-      PathEq (PathTm.conv h).lam (.conv h.lam)
-  | app_conv {Γ : Ctx} {A B : Ty} {f f' : Tm G Γ (.arr A B)} {a a' : Tm G Γ A}
-      (h : Conv f f') (h' : Conv a a') :
-      PathEq ((PathTm.conv h).app (.conv h')) (.conv (h.app h'))
+  -- any two computations between the same points are equal; this is a rule
+  | coherence {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (h h' : Comp a b) : PathEq h.1 h'.1
   -- products [`prod_fst_beta`, `prod_snd_beta`, `prod_eta`]
   | fst_beta {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ A} {b b' : Tm G Γ B} (p : PathTm a a') (q : PathTm b b') :
-      PathEq (p.pair q).fst (.conj (.fst_beta a b) p (Conv.fst_beta a' b').symm)
+      PathEq (p.pair q).fst (.conj (.fstBeta a b) p (PathTm.fstBeta a' b').symm)
   | snd_beta {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ A} {b b' : Tm G Γ B} (p : PathTm a a') (q : PathTm b b') :
-      PathEq (p.pair q).snd (.conj (.snd_beta a b) q (Conv.snd_beta a' b').symm)
+      PathEq (p.pair q).snd (.conj (.sndBeta a b) q (PathTm.sndBeta a' b').symm)
   | pair_eta {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ (.prod A B)} (p : PathTm a a') :
-      PathEq p (.conj (.pair_eta a) (p.fst.pair p.snd) (Conv.pair_eta a').symm)
+      PathEq p (.conj (.pairEta a) (p.fst.pair p.snd) (PathTm.pairEta a').symm)
   -- functions [`fun_app_beta`, action of a term on a path, `fun_eta`]
   | beta {Γ : Ctx} {A B : Ty} {b b' : Tm G (A :: Γ) B} (p : PathTm b b') (a : Tm G Γ A) :
       PathEq (p.lam.app (.refl a))
-        (.conj (.beta b a) (p.subst (inst a)) (Conv.beta b' a).symm)
+        (.conj (.beta b a rfl) (p.subst (inst a)) (PathTm.beta b' a rfl).symm)
   | beta_act {Γ : Ctx} {A B : Ty} (b : Tm G (A :: Γ) B) {a a' : Tm G Γ A} (q : PathTm a a') :
       PathEq ((PathTm.refl (.lam b)).app q)
-        (.conj (.beta b a) (b.act (instPath q)) (Conv.beta b a').symm)
+        (.conj (.beta b a rfl) (b.act (instPath q)) (PathTm.beta b a' rfl).symm)
   | eta {Γ : Ctx} {A B : Ty} {f f' : Tm G Γ (.arr A B)} (p : PathTm f f') :
-      PathEq p (.conj (.eta f) (PathTm.lam ((p.ren wk).app (.refl (.var .zero))))
-        (Conv.eta f').symm)
+      PathEq p (.conj (.eta f rfl) (PathTm.lam ((p.ren wk).app (.refl (.var .zero))))
+        (PathTm.eta f' rfl).symm)
 
 /-! ## The embedding of base paths -/
 
