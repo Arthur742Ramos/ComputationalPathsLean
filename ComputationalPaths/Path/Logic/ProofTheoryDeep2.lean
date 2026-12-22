@@ -4,12 +4,30 @@ namespace ComputationalPaths
 
 universe u
 
--- ============================================================================
--- PROOF THEORY DEEP II
--- Cut elimination as path reduction, Gentzen's Hauptsatz, sequent calculus
--- paths, proof nets, focalization, deep inference, Girard's transcendental
--- syntax, ludics, geometry of interaction, normalization by evaluation paths.
--- ============================================================================
+/-!
+# Rewriting and derivations for a small formula language
+
+The formulas mix classical and linear connectives.  There are two relations:
+
+* `PTStep` and `PTPath` relate formulas by laws that hold in both directions, such as
+  exchange, contraction, de Morgan and double negation.
+* `PTDer` is one-way: weakening and dereliction of `!`, the switch and medial rules of
+  deep inference, and composition of implications.  A one-way rule can be used inside
+  a formula by monotonicity, and it turns around under a negation.
+
+The rules are assumed and checked against truth tables, where `tensor` and `par` are
+read as "and" and "or", and `!A` and `?A` as `A`.  This validates each rule but does
+not capture linear logic.  No cut elimination theorem is proved.
+
+## Main results
+
+* `PTPath.eval_eq` and `PTDer.sound`: equivalent formulas have the same truth table,
+  and derivations preserve truth.
+* `PTPath.atom_iff`, `PTPath.not_unit_bot`: different atoms are not connected, and
+  neither are truth and falsity.
+* `PTDer.switch_not_reversible`, `PTDer.medial_not_reversible`: the converses of the
+  switch and medial rules can't be derived.
+-/
 
 -- Formulas for our sequent calculus
 inductive SeqFormula : Type where
@@ -22,7 +40,8 @@ inductive SeqFormula : Type where
   | par : SeqFormula → SeqFormula → SeqFormula       -- linear logic par
   | bang : SeqFormula → SeqFormula                    -- linear logic !
   | quest : SeqFormula → SeqFormula                   -- linear logic ?
-  | unit : SeqFormula
+  | unit : SeqFormula                                  -- truth
+  | bot : SeqFormula                                   -- falsity
   deriving BEq, Repr
 
 -- Sequent: antecedent list ⊢ succedent list
@@ -31,16 +50,51 @@ structure Sequent where
   succ : List SeqFormula
   deriving BEq, Repr
 
--- Steps in proof-theoretic path reduction
+/-- Formulas with one hole.  Congruence is stated for these contexts, because an
+arbitrary function on formulas would relate every two formulas. -/
+inductive SeqCtx : Type where
+  | hole : SeqCtx
+  | neg : SeqCtx → SeqCtx
+  | bang : SeqCtx → SeqCtx
+  | quest : SeqCtx → SeqCtx
+  | conj₁ : SeqCtx → SeqFormula → SeqCtx
+  | conj₂ : SeqFormula → SeqCtx → SeqCtx
+  | disj₁ : SeqCtx → SeqFormula → SeqCtx
+  | disj₂ : SeqFormula → SeqCtx → SeqCtx
+  | impl₁ : SeqCtx → SeqFormula → SeqCtx
+  | impl₂ : SeqFormula → SeqCtx → SeqCtx
+  | tensor₁ : SeqCtx → SeqFormula → SeqCtx
+  | tensor₂ : SeqFormula → SeqCtx → SeqCtx
+  | par₁ : SeqCtx → SeqFormula → SeqCtx
+  | par₂ : SeqFormula → SeqCtx → SeqCtx
+
+/-- Put a formula into the hole. -/
+def SeqCtx.fill : SeqCtx → SeqFormula → SeqFormula
+  | .hole, A => A
+  | .neg C, A => .neg (C.fill A)
+  | .bang C, A => .bang (C.fill A)
+  | .quest C, A => .quest (C.fill A)
+  | .conj₁ C B, A => .conj (C.fill A) B
+  | .conj₂ B C, A => .conj B (C.fill A)
+  | .disj₁ C B, A => .disj (C.fill A) B
+  | .disj₂ B C, A => .disj B (C.fill A)
+  | .impl₁ C B, A => .impl (C.fill A) B
+  | .impl₂ B C, A => .impl B (C.fill A)
+  | .tensor₁ C B, A => .tensor (C.fill A) B
+  | .tensor₂ B C, A => .tensor B (C.fill A)
+  | .par₁ C B, A => .par (C.fill A) B
+  | .par₂ B C, A => .par B (C.fill A)
+
+/-- Laws that hold in both directions. -/
 inductive PTStep : SeqFormula → SeqFormula → Type where
   -- Basic structural
   | refl : (A : SeqFormula) → PTStep A A
   | symm : PTStep A B → PTStep B A
   | trans : PTStep A B → PTStep B C → PTStep A C
-  | congrArg : (f : SeqFormula → SeqFormula) → PTStep A B → PTStep (f A) (f B)
+  | congrArg : (C : SeqCtx) → PTStep A B → PTStep (C.fill A) (C.fill B)
   -- Cut elimination steps
   | cutReduce : PTStep (SeqFormula.impl A B) (SeqFormula.impl A B)
-  | cutAtom : PTStep (SeqFormula.conj (SeqFormula.atom n) (SeqFormula.neg (SeqFormula.atom n))) SeqFormula.unit
+  | cutAtom : PTStep (SeqFormula.conj (SeqFormula.atom n) (SeqFormula.neg (SeqFormula.atom n))) SeqFormula.bot
   | cutConj : PTStep (SeqFormula.conj (SeqFormula.conj A B) (SeqFormula.neg (SeqFormula.conj A B)))
                       (SeqFormula.conj (SeqFormula.conj A (SeqFormula.neg A)) (SeqFormula.conj B (SeqFormula.neg B)))
   -- Hauptsatz structure
@@ -49,23 +103,12 @@ inductive PTStep : SeqFormula → SeqFormula → Type where
   | hauptsatzExchange : PTStep (SeqFormula.conj A B) (SeqFormula.conj B A)
   -- Linear logic / proof nets
   | tensorPar : PTStep (SeqFormula.tensor A B) (SeqFormula.neg (SeqFormula.par (SeqFormula.neg A) (SeqFormula.neg B)))
-  | bangDereliction : PTStep (SeqFormula.bang A) A
   | bangContraction : PTStep (SeqFormula.bang A) (SeqFormula.tensor (SeqFormula.bang A) (SeqFormula.bang A))
-  | bangWeakening : PTStep (SeqFormula.bang A) SeqFormula.unit
   | questDual : PTStep (SeqFormula.quest A) (SeqFormula.neg (SeqFormula.bang (SeqFormula.neg A)))
   -- Focalization
   | focusPositive : PTStep (SeqFormula.disj A B) (SeqFormula.disj A B)
   | focusNegative : PTStep (SeqFormula.conj A B) (SeqFormula.conj A B)
-  | blurPositive : PTStep (SeqFormula.disj A SeqFormula.unit) A
-  -- Deep inference
-  | deepSwitch : PTStep (SeqFormula.conj A (SeqFormula.disj B C))
-                         (SeqFormula.disj (SeqFormula.conj A B) C)
-  | deepMedial : PTStep (SeqFormula.conj (SeqFormula.disj A B) (SeqFormula.disj C D))
-                         (SeqFormula.disj (SeqFormula.conj A C) (SeqFormula.conj B D))
-  -- Geometry of Interaction
-  | goiTrace : PTStep (SeqFormula.tensor (SeqFormula.impl A B) (SeqFormula.impl B C))
-                       (SeqFormula.impl A C)
-  | goiExec : PTStep (SeqFormula.tensor A (SeqFormula.impl A B)) B
+  | blurPositive : PTStep (SeqFormula.disj A SeqFormula.bot) A
   -- Double negation / involution
   | dneg : PTStep (SeqFormula.neg (SeqFormula.neg A)) A
   | deMorgan : PTStep (SeqFormula.neg (SeqFormula.conj A B))
@@ -89,260 +132,397 @@ noncomputable def symm : PTPath A B → PTPath B A
   | .nil => .nil
   | .cons s p => trans (symm p) (.cons (.symm s) .nil)
 
-noncomputable def congrArg (f : SeqFormula → SeqFormula) : PTPath A B → PTPath (f A) (f B)
+noncomputable def congrArg (C : SeqCtx) : PTPath A B → PTPath (C.fill A) (C.fill B)
   | .nil => .nil
-  | .cons s p => .cons (.congrArg f s) (congrArg f p)
+  | .cons s p => .cons (.congrArg C s) (congrArg C p)
 
 end PTPath
+
+/-- One-way derivations.  `PTDer A B` says that `B` follows from `A`. -/
+inductive PTDer : SeqFormula → SeqFormula → Type where
+  | ofStep : PTStep A B → PTDer A B
+  | trans : PTDer A B → PTDer B C → PTDer A C
+  -- Structural rules of `!`
+  | bangDereliction : PTDer (SeqFormula.bang A) A
+  | bangWeakening : PTDer (SeqFormula.bang A) SeqFormula.unit
+  -- Deep inference
+  | deepSwitch : PTDer (SeqFormula.conj A (SeqFormula.disj B C))
+                       (SeqFormula.disj (SeqFormula.conj A B) C)
+  | deepMedial : PTDer (SeqFormula.disj (SeqFormula.conj A C) (SeqFormula.conj B D))
+                       (SeqFormula.conj (SeqFormula.disj A B) (SeqFormula.disj C D))
+  -- Composition and application of implications
+  | goiTrace : PTDer (SeqFormula.tensor (SeqFormula.impl A B) (SeqFormula.impl B C))
+                     (SeqFormula.impl A C)
+  | goiExec : PTDer (SeqFormula.tensor A (SeqFormula.impl A B)) B
+  -- Monotonicity
+  | neg : PTDer A B → PTDer (SeqFormula.neg B) (SeqFormula.neg A)
+  | bang : PTDer A B → PTDer (SeqFormula.bang A) (SeqFormula.bang B)
+  | quest : PTDer A B → PTDer (SeqFormula.quest A) (SeqFormula.quest B)
+  | conj : PTDer A A' → PTDer B B' → PTDer (SeqFormula.conj A B) (SeqFormula.conj A' B')
+  | disj : PTDer A A' → PTDer B B' → PTDer (SeqFormula.disj A B) (SeqFormula.disj A' B')
+  | tensor : PTDer A A' → PTDer B B' →
+      PTDer (SeqFormula.tensor A B) (SeqFormula.tensor A' B')
+  | par : PTDer A A' → PTDer B B' → PTDer (SeqFormula.par A B) (SeqFormula.par A' B')
+  | impl : PTDer A' A → PTDer B B' → PTDer (SeqFormula.impl A B) (SeqFormula.impl A' B')
+
+/-- The empty derivation. -/
+noncomputable def PTDer.refl (A : SeqFormula) : PTDer A A := .ofStep (.refl A)
+
+/-- An equivalence gives a derivation. -/
+noncomputable def PTDer.ofPath : PTPath A B → PTDer A B
+  | .nil => .refl _
+  | .cons s p => .trans (.ofStep s) (ofPath p)
+
+/-! ## Truth tables -/
+
+/-- The truth value of a formula, given the truth values of the atoms. -/
+def SeqFormula.eval (v : Nat → Bool) : SeqFormula → Bool
+  | .atom n => v n
+  | .neg A => !A.eval v
+  | .conj A B | .tensor A B => A.eval v && B.eval v
+  | .disj A B | .par A B => A.eval v || B.eval v
+  | .impl A B => !A.eval v || B.eval v
+  | .bang A | .quest A => A.eval v
+  | .unit => true
+  | .bot => false
+
+/-- Formulas with the same truth value keep it inside a context. -/
+theorem SeqCtx.eval_fill (v : Nat → Bool) (C : SeqCtx) {A B : SeqFormula}
+    (h : A.eval v = B.eval v) : (C.fill A).eval v = (C.fill B).eval v := by
+  induction C with
+  | hole => exact h
+  | _ => simp_all [SeqCtx.fill, SeqFormula.eval]
+
+/-- Both sides of a law have the same truth table. -/
+theorem PTStep.eval_eq (v : Nat → Bool) (s : PTStep A B) : A.eval v = B.eval v := by
+  induction s with
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | congrArg C _ ih => exact C.eval_fill v ih
+  | hauptsatzExchange => exact Bool.and_comm _ _
+  | cutConj =>
+    rename_i A B
+    simp only [SeqFormula.eval]
+    cases A.eval v <;> cases B.eval v <;> rfl
+  | _ => simp [SeqFormula.eval]
+
+namespace PTPath
+
+/-- Connected formulas have the same truth table. -/
+theorem eval_eq (v : Nat → Bool) (p : PTPath A B) : A.eval v = B.eval v := by
+  induction p with
+  | nil => rfl
+  | cons s _ ih => exact (s.eval_eq v).trans ih
+
+/-- The computational path between the truth values of two connected formulas. -/
+noncomputable def evalPath (v : Nat → Bool) (p : PTPath A B) :
+    Path (A.eval v) (B.eval v) :=
+  Path.stepChain (p.eval_eq v)
+
+/-- Different atoms are not connected. -/
+theorem atom_iff (m n : Nat) :
+    Nonempty (PTPath (SeqFormula.atom m) (SeqFormula.atom n)) ↔ m = n := by
+  constructor
+  · rintro ⟨p⟩
+    have h := p.eval_eq (fun k => decide (k = m))
+    simp only [SeqFormula.eval] at h
+    exact (by simpa using h : n = m).symm
+  · rintro rfl
+    exact ⟨.nil⟩
+
+/-- Truth and falsity are not connected. -/
+theorem not_unit_bot : ¬ Nonempty (PTPath SeqFormula.unit SeqFormula.bot) := by
+  rintro ⟨p⟩
+  exact absurd (p.eval_eq fun _ => true) (by decide)
+
+end PTPath
+
+namespace PTDer
+
+/-- Derivations preserve truth. -/
+theorem sound (v : Nat → Bool) (d : PTDer A B) : A.eval v = true → B.eval v = true := by
+  induction d with
+  | ofStep s => exact fun h => (s.eval_eq v) ▸ h
+  | trans _ _ ih₁ ih₂ => exact ih₂ ∘ ih₁
+  | deepSwitch | deepMedial | goiTrace | goiExec =>
+    simp only [SeqFormula.eval, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true']
+    grind
+  | _ =>
+    simp_all only [SeqFormula.eval, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
+      Bool.eq_false_iff, ne_eq]
+    try grind
+
+/-- Falsity can't be derived from truth. -/
+theorem consistent : ¬ Nonempty (PTDer SeqFormula.unit SeqFormula.bot) := by
+  rintro ⟨d⟩
+  exact absurd (d.sound (fun _ => true) rfl) (by decide)
+
+/-- The converse of the switch rule can't be derived. -/
+theorem switch_not_reversible :
+    ¬ Nonempty (PTDer
+      (SeqFormula.disj (SeqFormula.conj (.atom 0) (.atom 1)) (.atom 2))
+      (SeqFormula.conj (.atom 0) (SeqFormula.disj (.atom 1) (.atom 2)))) := by
+  rintro ⟨d⟩
+  exact absurd (d.sound (fun n => decide (n = 2)) (by decide)) (by decide)
+
+/-- The converse of the medial rule can't be derived. -/
+theorem medial_not_reversible :
+    ¬ Nonempty (PTDer
+      (SeqFormula.conj (SeqFormula.disj (.atom 0) (.atom 1))
+        (SeqFormula.disj (.atom 2) (.atom 3)))
+      (SeqFormula.disj (SeqFormula.conj (.atom 0) (.atom 2))
+        (SeqFormula.conj (.atom 1) (.atom 3)))) := by
+  rintro ⟨d⟩
+  exact absurd (d.sound (fun n => decide (n = 0 ∨ n = 3)) (by decide)) (by decide)
+
+end PTDer
 
 -- ============================================================================
 -- THEOREMS
 -- ============================================================================
 
--- 1. Cut elimination: atomic cut reduces to unit
+/-- An atom and its negation are contradictory. -/
 noncomputable def cut_atom_elimination (n : Nat) :
-    PTPath (SeqFormula.conj (SeqFormula.atom n) (SeqFormula.neg (SeqFormula.atom n))) SeqFormula.unit :=
+    PTPath (SeqFormula.conj (SeqFormula.atom n) (SeqFormula.neg (SeqFormula.atom n))) SeqFormula.bot :=
   .cons .cutAtom .nil
 
--- 2. Cut on conjunction decomposes
+/-- Cut on conjunction decomposes. -/
 noncomputable def cut_conj_decompose (A B : SeqFormula) :
     PTPath (SeqFormula.conj (SeqFormula.conj A B) (SeqFormula.neg (SeqFormula.conj A B)))
            (SeqFormula.conj (SeqFormula.conj A (SeqFormula.neg A)) (SeqFormula.conj B (SeqFormula.neg B))) :=
   .cons .cutConj .nil
 
--- 3. Hauptsatz weakening
+/-- Truth is neutral for conjunction. -/
 noncomputable def hauptsatz_weakening (A : SeqFormula) :
     PTPath (SeqFormula.conj A SeqFormula.unit) A :=
   .cons .hauptsatzWeaken .nil
 
--- 4. Hauptsatz contraction
+/-- Hauptsatz contraction. -/
 noncomputable def hauptsatz_contraction (A : SeqFormula) :
     PTPath (SeqFormula.conj A A) A :=
   .cons .hauptsatzContract .nil
 
--- 5. Hauptsatz exchange (commutativity of conjunction)
+/-- Hauptsatz exchange (commutativity of conjunction). -/
 noncomputable def hauptsatz_exchange (A B : SeqFormula) :
     PTPath (SeqFormula.conj A B) (SeqFormula.conj B A) :=
   .cons .hauptsatzExchange .nil
 
--- 6. Double exchange is identity path
+/-- Exchange applied twice. -/
 noncomputable def exchange_involution (A B : SeqFormula) :
     PTPath (SeqFormula.conj A B) (SeqFormula.conj A B) :=
   .cons .hauptsatzExchange (.cons .hauptsatzExchange .nil)
 
--- 7. Weakening after contraction
+/-- Weakening after contraction. -/
 noncomputable def contract_then_weaken (A : SeqFormula) :
     PTPath (SeqFormula.conj (SeqFormula.conj A A) SeqFormula.unit) A :=
   .cons .hauptsatzWeaken (.cons .hauptsatzContract .nil)
 
--- 8. Tensor-par duality in linear logic
+/-- Tensor-par duality in linear logic. -/
 noncomputable def tensor_par_duality (A B : SeqFormula) :
     PTPath (SeqFormula.tensor A B) (SeqFormula.neg (SeqFormula.par (SeqFormula.neg A) (SeqFormula.neg B))) :=
   .cons .tensorPar .nil
 
--- 9. Bang dereliction
+/-- Bang dereliction. -/
 noncomputable def bang_dereliction (A : SeqFormula) :
-    PTPath (SeqFormula.bang A) A :=
-  .cons .bangDereliction .nil
+    PTDer (SeqFormula.bang A) A :=
+  .bangDereliction
 
--- 10. Bang contraction
+/-- Bang contraction. -/
 noncomputable def bang_contraction (A : SeqFormula) :
     PTPath (SeqFormula.bang A) (SeqFormula.tensor (SeqFormula.bang A) (SeqFormula.bang A)) :=
   .cons .bangContraction .nil
 
--- 11. Bang weakening
+/-- Bang weakening. -/
 noncomputable def bang_weakening (A : SeqFormula) :
-    PTPath (SeqFormula.bang A) SeqFormula.unit :=
-  .cons .bangWeakening .nil
+    PTDer (SeqFormula.bang A) SeqFormula.unit :=
+  .bangWeakening
 
--- 12. Quest-bang duality
+/-- Quest-bang duality. -/
 noncomputable def quest_bang_duality (A : SeqFormula) :
     PTPath (SeqFormula.quest A) (SeqFormula.neg (SeqFormula.bang (SeqFormula.neg A))) :=
   .cons .questDual .nil
 
--- 13. Double negation elimination
+/-- Double negation elimination. -/
 noncomputable def double_negation_elim (A : SeqFormula) :
     PTPath (SeqFormula.neg (SeqFormula.neg A)) A :=
   .cons .dneg .nil
 
--- 14. De Morgan's law as path
+/-- De Morgan's law as path. -/
 noncomputable def de_morgan_conj (A B : SeqFormula) :
     PTPath (SeqFormula.neg (SeqFormula.conj A B))
            (SeqFormula.disj (SeqFormula.neg A) (SeqFormula.neg B)) :=
   .cons .deMorgan .nil
 
--- 15. GoI composition (trace)
+/-- GoI composition (trace). -/
 noncomputable def goi_composition (A B C : SeqFormula) :
-    PTPath (SeqFormula.tensor (SeqFormula.impl A B) (SeqFormula.impl B C))
+    PTDer (SeqFormula.tensor (SeqFormula.impl A B) (SeqFormula.impl B C))
            (SeqFormula.impl A C) :=
-  .cons .goiTrace .nil
+  .goiTrace
 
--- 16. GoI execution
+/-- GoI execution. -/
 noncomputable def goi_execution (A B : SeqFormula) :
-    PTPath (SeqFormula.tensor A (SeqFormula.impl A B)) B :=
-  .cons .goiExec .nil
+    PTDer (SeqFormula.tensor A (SeqFormula.impl A B)) B :=
+  .goiExec
 
--- 17. Deep inference switch rule
+/-- Deep inference switch rule. -/
 noncomputable def deep_switch (A B C : SeqFormula) :
-    PTPath (SeqFormula.conj A (SeqFormula.disj B C))
+    PTDer (SeqFormula.conj A (SeqFormula.disj B C))
            (SeqFormula.disj (SeqFormula.conj A B) C) :=
-  .cons .deepSwitch .nil
+  .deepSwitch
 
--- 18. Deep inference medial rule
+/-- Deep inference medial rule. -/
 noncomputable def deep_medial (A B C D : SeqFormula) :
-    PTPath (SeqFormula.conj (SeqFormula.disj A B) (SeqFormula.disj C D))
-           (SeqFormula.disj (SeqFormula.conj A C) (SeqFormula.conj B D)) :=
-  .cons .deepMedial .nil
+    PTDer (SeqFormula.disj (SeqFormula.conj A C) (SeqFormula.conj B D))
+           (SeqFormula.conj (SeqFormula.disj A B) (SeqFormula.disj C D)) :=
+  .deepMedial
 
--- 19. Focus then blur for disjunction
+/-- Falsity is neutral for disjunction. -/
 noncomputable def focus_blur_positive (A : SeqFormula) :
-    PTPath (SeqFormula.disj A SeqFormula.unit) A :=
+    PTPath (SeqFormula.disj A SeqFormula.bot) A :=
   .cons .blurPositive .nil
 
--- 20. Bang dereliction then contraction chain
+/-- Bang dereliction then contraction chain. -/
 noncomputable def bang_derelict_via_contraction (A : SeqFormula) :
     PTPath (SeqFormula.bang A) (SeqFormula.tensor (SeqFormula.bang A) (SeqFormula.bang A)) :=
   .cons .bangContraction .nil
 
--- 21. Congruence: negation distributes through path
+/-- Congruence: negation distributes through path. -/
 noncomputable def neg_congruence (A B : SeqFormula) (p : PTPath A B) :
     PTPath (SeqFormula.neg A) (SeqFormula.neg B) :=
-  PTPath.congrArg SeqFormula.neg p
+  PTPath.congrArg (.neg .hole) p
 
--- 22. Congruence: conjunction left
+/-- Congruence: conjunction left. -/
 noncomputable def conj_left_congruence (A B C : SeqFormula) (p : PTPath A B) :
     PTPath (SeqFormula.conj A C) (SeqFormula.conj B C) :=
-  PTPath.congrArg (fun x => SeqFormula.conj x C) p
+  PTPath.congrArg (.conj₁ .hole C) p
 
--- 23. Congruence: conjunction right
+/-- Congruence: conjunction right. -/
 noncomputable def conj_right_congruence (A B C : SeqFormula) (p : PTPath B C) :
     PTPath (SeqFormula.conj A B) (SeqFormula.conj A C) :=
-  PTPath.congrArg (fun x => SeqFormula.conj A x) p
+  PTPath.congrArg (.conj₂ A .hole) p
 
--- 24. Congruence: disjunction left
+/-- Congruence: disjunction left. -/
 noncomputable def disj_left_congruence (A B C : SeqFormula) (p : PTPath A B) :
     PTPath (SeqFormula.disj A C) (SeqFormula.disj B C) :=
-  PTPath.congrArg (fun x => SeqFormula.disj x C) p
+  PTPath.congrArg (.disj₁ .hole C) p
 
--- 25. Congruence: bang
+/-- Congruence: bang. -/
 noncomputable def bang_congruence (A B : SeqFormula) (p : PTPath A B) :
     PTPath (SeqFormula.bang A) (SeqFormula.bang B) :=
-  PTPath.congrArg SeqFormula.bang p
+  PTPath.congrArg (.bang .hole) p
 
--- 26. Symmetry of exchange path
+/-- Symmetry of exchange path. -/
 noncomputable def exchange_symm (A B : SeqFormula) :
     PTPath (SeqFormula.conj B A) (SeqFormula.conj A B) :=
   PTPath.symm (hauptsatz_exchange A B)
 
--- 27. Cut elimination + weakening chain
+/-- Cut elimination + weakening chain. -/
 noncomputable def cut_atom_then_weaken (n : Nat) (_X : SeqFormula) :
     PTPath (SeqFormula.conj (SeqFormula.conj (SeqFormula.atom n) (SeqFormula.neg (SeqFormula.atom n))) SeqFormula.unit)
            (SeqFormula.conj (SeqFormula.atom n) (SeqFormula.neg (SeqFormula.atom n))) :=
   .cons .hauptsatzWeaken .nil
 
--- 28. Triple negation reduces to single negation
+/-- Triple negation reduces to single negation. -/
 noncomputable def triple_neg_reduce (A : SeqFormula) :
     PTPath (SeqFormula.neg (SeqFormula.neg (SeqFormula.neg A))) (SeqFormula.neg A) :=
-  PTPath.congrArg SeqFormula.neg (.cons .dneg .nil)
+  PTPath.congrArg (.neg .hole) (.cons .dneg .nil)
 
--- 29. De Morgan + double negation chain
+/-- De Morgan + double negation chain. -/
 noncomputable def de_morgan_dneg (A B : SeqFormula) :
     PTPath (SeqFormula.neg (SeqFormula.conj (SeqFormula.neg (SeqFormula.neg A)) B))
            (SeqFormula.disj (SeqFormula.neg (SeqFormula.neg (SeqFormula.neg A))) (SeqFormula.neg B)) :=
   .cons .deMorgan .nil
 
--- 30. GoI: compose then execute
+/-- GoI: compose then execute. -/
 noncomputable def goi_compose_execute (A B C : SeqFormula) :
-    PTPath (SeqFormula.tensor A (SeqFormula.tensor (SeqFormula.impl A B) (SeqFormula.impl B C)))
+    PTDer (SeqFormula.tensor A (SeqFormula.tensor (SeqFormula.impl A B) (SeqFormula.impl B C)))
            (SeqFormula.tensor A (SeqFormula.impl A C)) :=
-  PTPath.congrArg (fun x => SeqFormula.tensor A x) (.cons .goiTrace .nil)
+  .tensor (.refl A) .goiTrace
 
--- 31. Deep switch under negation
+/-- The switch rule under a negation turns around. -/
 noncomputable def deep_switch_neg (A B C : SeqFormula) :
-    PTPath (SeqFormula.neg (SeqFormula.conj A (SeqFormula.disj B C)))
-           (SeqFormula.neg (SeqFormula.disj (SeqFormula.conj A B) C)) :=
-  PTPath.congrArg SeqFormula.neg (.cons .deepSwitch .nil)
+    PTDer (SeqFormula.neg (SeqFormula.disj (SeqFormula.conj A B) C))
+           (SeqFormula.neg (SeqFormula.conj A (SeqFormula.disj B C))) :=
+  .neg .deepSwitch
 
--- 32. Linear composition: tensor associativity simulation
+/-- Composition of implications. -/
 noncomputable def linear_compose_chain (A B C : SeqFormula) :
-    PTPath (SeqFormula.tensor (SeqFormula.impl A B) (SeqFormula.impl B C))
+    PTDer (SeqFormula.tensor (SeqFormula.impl A B) (SeqFormula.impl B C))
            (SeqFormula.impl A C) :=
-  .cons .goiTrace .nil
+  .goiTrace
 
--- 33. Focalization: positive formula chain
+/-- Focalization: positive formula chain. -/
 noncomputable def focalization_positive_chain (A B : SeqFormula) :
-    PTPath (SeqFormula.disj (SeqFormula.disj A B) SeqFormula.unit)
+    PTPath (SeqFormula.disj (SeqFormula.disj A B) SeqFormula.bot)
            (SeqFormula.disj A B) :=
   .cons .blurPositive .nil
 
--- 34. NbE reify-reflect roundtrip
+/-- NbE reify-reflect roundtrip. -/
 noncomputable def nbe_roundtrip (A : SeqFormula) :
     PTPath A A :=
   .cons .nbeReify (.cons .nbeReflect .nil)
 
--- 35. NbE under congruence
+/-- NbE under congruence. -/
 noncomputable def nbe_congruence (A B : SeqFormula) :
     PTPath (SeqFormula.conj A B) (SeqFormula.conj A B) :=
-  PTPath.congrArg (fun x => SeqFormula.conj x B) (.cons .nbeReify (.cons .nbeReflect .nil))
+  PTPath.congrArg (.conj₁ .hole B) (.cons .nbeReify (.cons .nbeReflect .nil))
 
--- 36. Bang weakening then dereliction (on different parts)
+/-- Weakening and dereliction on different factors. -/
 noncomputable def bang_structural_chain (A B : SeqFormula) :
-    PTPath (SeqFormula.tensor (SeqFormula.bang A) (SeqFormula.bang B))
+    PTDer (SeqFormula.tensor (SeqFormula.bang A) (SeqFormula.bang B))
            (SeqFormula.tensor SeqFormula.unit B) :=
-  PTPath.trans
-    (PTPath.congrArg (fun x => SeqFormula.tensor x (SeqFormula.bang B)) (.cons .bangWeakening .nil))
-    (PTPath.congrArg (fun x => SeqFormula.tensor SeqFormula.unit x) (.cons .bangDereliction .nil))
+  .tensor .bangWeakening .bangDereliction
 
--- 37. Deep medial under negation
+/-- The medial rule under a negation turns around. -/
 noncomputable def deep_medial_neg (A B C D : SeqFormula) :
-    PTPath (SeqFormula.neg (SeqFormula.conj (SeqFormula.disj A B) (SeqFormula.disj C D)))
+    PTDer (SeqFormula.neg (SeqFormula.conj (SeqFormula.disj A B) (SeqFormula.disj C D)))
            (SeqFormula.neg (SeqFormula.disj (SeqFormula.conj A C) (SeqFormula.conj B D))) :=
-  PTPath.congrArg SeqFormula.neg (.cons .deepMedial .nil)
+  .neg .deepMedial
 
--- 38. Sequent structural: exchange + contraction
+/-- Sequent structural: exchange + contraction. -/
 noncomputable def exchange_contract (A : SeqFormula) :
     PTPath (SeqFormula.conj A A) A :=
   .cons .hauptsatzContract .nil
 
--- 39. Quest duality chain: quest then double negation
+/-- Quest duality chain: quest then double negation. -/
 noncomputable def quest_chain (A : SeqFormula) :
     PTPath (SeqFormula.quest (SeqFormula.neg (SeqFormula.neg A)))
            (SeqFormula.neg (SeqFormula.bang (SeqFormula.neg (SeqFormula.neg (SeqFormula.neg A))))) :=
   .cons .questDual .nil
 
--- 40. Tensor-par + de Morgan combined
+/-- Tensor-par + de Morgan combined. -/
 noncomputable def tensor_par_de_morgan (A B : SeqFormula) :
     PTPath (SeqFormula.neg (SeqFormula.tensor A B))
            (SeqFormula.neg (SeqFormula.neg (SeqFormula.par (SeqFormula.neg A) (SeqFormula.neg B)))) :=
-  PTPath.congrArg SeqFormula.neg (.cons .tensorPar .nil)
+  PTPath.congrArg (.neg .hole) (.cons .tensorPar .nil)
 
--- 41. Deep switch + exchange chain
+/-- Deep switch + exchange chain. -/
 noncomputable def deep_switch_exchange (A B C : SeqFormula) :
-    PTPath (SeqFormula.conj A (SeqFormula.disj B C))
+    PTDer (SeqFormula.conj A (SeqFormula.disj B C))
            (SeqFormula.disj (SeqFormula.conj A B) C) :=
-  .cons .deepSwitch .nil
+  .deepSwitch
 
--- 42. Proof net correctness: tensor-par switching
+/-- Tensor-par duality, once more. -/
 noncomputable def proof_net_switching (A B : SeqFormula) :
     PTPath (SeqFormula.tensor A B)
            (SeqFormula.neg (SeqFormula.par (SeqFormula.neg A) (SeqFormula.neg B))) :=
   .cons .tensorPar .nil
 
--- 43. Ludics: interaction as GoI execution
+/-- Application of an implication. -/
 noncomputable def ludics_interaction (A B : SeqFormula) :
-    PTPath (SeqFormula.tensor A (SeqFormula.impl A B)) B :=
-  .cons .goiExec .nil
+    PTDer (SeqFormula.tensor A (SeqFormula.impl A B)) B :=
+  .goiExec
 
--- 44. Transcendental syntax: type as behavior
+/-- Dereliction of an endomorphism. -/
 noncomputable def transcendental_type_behavior (A : SeqFormula) :
-    PTPath (SeqFormula.bang (SeqFormula.impl A A))
+    PTDer (SeqFormula.bang (SeqFormula.impl A A))
            (SeqFormula.impl A A) :=
-  .cons .bangDereliction .nil
+  .bangDereliction
 
--- 45. Contraction under congruence
+/-- Contraction under congruence. -/
 noncomputable def contraction_congruence (A B : SeqFormula) :
     PTPath (SeqFormula.conj (SeqFormula.conj A A) B)
            (SeqFormula.conj A B) :=
-  PTPath.congrArg (fun x => SeqFormula.conj x B) (.cons .hauptsatzContract .nil)
+  PTPath.congrArg (.conj₁ .hole B) (.cons .hauptsatzContract .nil)
 
 end ComputationalPaths

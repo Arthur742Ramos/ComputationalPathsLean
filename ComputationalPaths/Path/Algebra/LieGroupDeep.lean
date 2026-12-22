@@ -1,4 +1,36 @@
 import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Lie.OfAssociative
+import Mathlib.Data.Matrix.Mul
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
+# Lie groups and Lie algebras as rewriting systems
+
+`LieStep` and `LieAlgStep` list the usual identities between elements of a group
+`G` and of its Lie algebra `𝔤`.  The operations are arbitrary functions, and the
+rules are assumptions about them.  A rule that holds only for some elements takes
+the condition as a `Path`:
+
+* `exp X · exp Y = exp (X + Y)`, `exp (α + β) = exp α · exp β` and
+  `exp X · exp Y = exp Y · exp X` need `[X, Y] = 0`;
+* the Baker-Campbell-Hausdorff rule and the commutator rule are the exact formulas
+  for a bracket that commutes with `X` and `Y`;
+* `exp (log g) = g` and `[H, X] = α X` are assumed for the given elements.
+
+`killing` stands for a symmetric invariant map with values in `𝔤`.  It is not the
+scalar Killing form, and nothing is said about nondegeneracy.
+
+## Main results
+
+* `heisenberg_path_iff`: in the integer Heisenberg group every rule is a true
+  equation, so two elements are connected only if they are equal.
+* `heisenberg_exp_not_comm`: `exp X · exp Y` and `exp Y · exp X` are not connected
+  there for `X = (1, 0, 0)` and `Y = (0, 1, 0)`.
+* `lieAlgPath_iff`: in every Lie ring, paths connect only equal elements.
+* `matrix_bracket_not_zero`: `[E, F]` is not connected to zero in the integer
+  `2 × 2` matrices.
+-/
 
 namespace ComputationalPaths
 
@@ -38,16 +70,18 @@ inductive LieStep (G : Type u) (𝔤 : Type u)
       LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing (mul (inv a) a) e
   | mul_right_inv (a : G) :
       LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing (mul a (inv a)) e
-  | exp_add (X Y : 𝔤) :
+  | exp_add (X Y : 𝔤) (h : Path (bracket X Y) zero) :
       LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing
         (mul (exp X) (exp Y)) (exp (add X Y))
   | exp_zero :
       LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing (exp zero) e
-  | exp_log (log : G → 𝔤) (g : G) :
+  | exp_log (log : G → 𝔤) (g : G) (h : Path (exp (log g)) g) :
       LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing (exp (log g)) g
-  | bch_first_order (X Y : 𝔤) :
+  | bch_central (X Y Z : 𝔤) (hZ : Path (add Z Z) (bracket X Y))
+      (hX : Path (bracket X (bracket X Y)) zero)
+      (hY : Path (bracket Y (bracket X Y)) zero) :
       LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing
-        (mul (exp X) (exp Y)) (exp (add (add X Y) (bracket X Y)))
+        (mul (exp X) (exp Y)) (exp (add (add X Y) Z))
   | ad_conj (g : G) (X : 𝔤) :
       LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing
         (mul (mul g (exp X)) (inv g)) (exp (Ad g X))
@@ -57,7 +91,9 @@ inductive LieStep (G : Type u) (𝔤 : Type u)
   | ad_id (X : 𝔤) :
       LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing
         (exp (Ad e X)) (exp X)
-  | bracket_commutator (X Y : 𝔤) :
+  | bracket_commutator (X Y : 𝔤)
+      (hX : Path (bracket X (bracket X Y)) zero)
+      (hY : Path (bracket Y (bracket X Y)) zero) :
       LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing
         (mul (mul (exp X) (exp Y)) (mul (exp (neg X)) (exp (neg Y))))
         (exp (bracket X Y))
@@ -82,19 +118,16 @@ inductive LieStep (G : Type u) (𝔤 : Type u)
   | inv_inv (g : G) :
       LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing
         (inv (inv g)) g
-  | root_add (α β : 𝔤) :
+  | root_add (α β : 𝔤) (h : Path (bracket α β) zero) :
       LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing
         (exp (add α β)) (mul (exp α) (exp β))
   | weyl_reflect (w : G) (X : 𝔤) :
       LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing
         (mul (mul w (exp X)) (inv w)) (exp (Ad w X))
-  | torus_comm (t₁ t₂ : G) :
+  | torus_comm (X Y : 𝔤) (h : Path (bracket X Y) zero) :
       LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing
-        (mul t₁ t₂) (mul t₂ t₁)
-  | peter_weyl (g : G) (X Y : 𝔤) :
-      LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing
-        g (mul (exp X) (exp Y))
-  | semisimple_decomp (X : 𝔤) :
+        (mul (exp X) (exp Y)) (mul (exp Y) (exp X))
+  | exp_add_zero (X : 𝔤) :
       LieStep G 𝔤 mul inv e add bracket zero neg exp Ad killing
         (exp X) (mul (exp (add X zero)) (exp zero))
 
@@ -152,9 +185,9 @@ inductive LieAlgStep (𝔤 : Type u)
         (ad X (bracket Y Z)) (add (bracket (ad X Y) Z) (bracket Y (ad X Z)))
   | killing_trace (X Y : 𝔤) :
       LieAlgStep 𝔤 add bracket zero neg ad scale killing (killing X Y) (killing Y X)
-  | killing_nondegenerate (X : 𝔤) :
+  | killing_zero (X : 𝔤) :
       LieAlgStep 𝔤 add bracket zero neg ad scale killing (killing X zero) zero
-  | root_eigenvalue (H X α : 𝔤) :
+  | root_eigenvalue (H X α : 𝔤) (h : Path (bracket H X) (scale α X)) :
       LieAlgStep 𝔤 add bracket zero neg ad scale killing (bracket H X) (scale α X)
   | neg_neg (X : 𝔤) :
       LieAlgStep 𝔤 add bracket zero neg ad scale killing (neg (neg X)) X
@@ -240,7 +273,7 @@ noncomputable def congrArg (f : 𝔤 → 𝔤) : LieAlgPath 𝔤 add bracket zer
 end LieAlgPath
 
 -- ============================================================================
--- THEOREMS: 50 Lie group/algebra results
+-- Paths for the rules and short chains of them
 -- ============================================================================
 
 section LieTheorems
@@ -260,81 +293,74 @@ private noncomputable def amk {x y : 𝔤}
     LieAlgPath 𝔤 add bracket zero neg ad scale killing x y :=
   .cons s (.nil _)
 
--- 1
 noncomputable def lie_mul_assoc (a b c : G) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (mul (mul a b) c) (mul a (mul b c)) :=
   mk (.mul_assoc a b c)
 
--- 2
 noncomputable def lie_mul_left_id (a : G) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing (mul e a) a :=
   mk (.mul_left_id a)
 
--- 3
 noncomputable def lie_mul_right_id (a : G) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing (mul a e) a :=
   mk (.mul_right_id a)
 
--- 4
 noncomputable def lie_mul_left_inv (a : G) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing (mul (inv a) a) e :=
   mk (.mul_left_inv a)
 
--- 5
 noncomputable def lie_mul_right_inv (a : G) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing (mul a (inv a)) e :=
   mk (.mul_right_inv a)
 
--- 6
-noncomputable def lie_exp_add (X Y : 𝔤) :
+noncomputable def lie_exp_add (X Y : 𝔤) (h : Path (bracket X Y) zero) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (mul (exp X) (exp Y)) (exp (add X Y)) :=
-  mk (.exp_add X Y)
+  mk (.exp_add X Y h)
 
--- 7
 noncomputable def lie_exp_zero :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing (exp zero) e :=
   mk .exp_zero
 
--- 8
-noncomputable def lie_bch (X Y : 𝔤) :
+/-- The Baker-Campbell-Hausdorff formula for a central bracket: `Z` is half of
+`[X, Y]`, and no further terms appear. -/
+noncomputable def lie_bch (X Y Z : 𝔤) (hZ : Path (add Z Z) (bracket X Y))
+    (hX : Path (bracket X (bracket X Y)) zero)
+    (hY : Path (bracket Y (bracket X Y)) zero) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
-      (mul (exp X) (exp Y)) (exp (add (add X Y) (bracket X Y))) :=
-  mk (.bch_first_order X Y)
+      (mul (exp X) (exp Y)) (exp (add (add X Y) Z)) :=
+  mk (.bch_central X Y Z hZ hX hY)
 
--- 9
 noncomputable def lie_ad_conj (g : G) (X : 𝔤) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (mul (mul g (exp X)) (inv g)) (exp (Ad g X)) :=
   mk (.ad_conj g X)
 
--- 10
 noncomputable def lie_ad_hom (g h : G) (X : 𝔤) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (exp (Ad (mul g h) X)) (exp (Ad g (Ad h X))) :=
   mk (.ad_hom g h X)
 
--- 11
 noncomputable def lie_ad_id (X : 𝔤) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (exp (Ad e X)) (exp X) :=
   mk (.ad_id X)
 
--- 12
-noncomputable def lie_bracket_comm (X Y : 𝔤) :
+/-- The group commutator of two exponentials, for a central bracket. -/
+noncomputable def lie_bracket_comm (X Y : 𝔤)
+    (hX : Path (bracket X (bracket X Y)) zero)
+    (hY : Path (bracket Y (bracket X Y)) zero) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (mul (mul (exp X) (exp Y)) (mul (exp (neg X)) (exp (neg Y))))
       (exp (bracket X Y)) :=
-  mk (.bracket_commutator X Y)
+  mk (.bracket_commutator X Y hX hY)
 
--- 13
 noncomputable def lie_bracket_antisymm_grp (X Y : 𝔤) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (exp (bracket X Y)) (exp (neg (bracket Y X))) :=
   mk (.bracket_antisymm X Y)
 
--- 14
 noncomputable def lie_jacobi_grp (X Y Z : 𝔤) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (exp (add (add (bracket X (bracket Y Z))
@@ -343,99 +369,87 @@ noncomputable def lie_jacobi_grp (X Y Z : 𝔤) :
       (exp zero) :=
   mk (.jacobi X Y Z)
 
--- 15
 noncomputable def lie_killing_symm (X Y : 𝔤) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (exp (killing X Y)) (exp (killing Y X)) :=
   mk (.killing_symm X Y)
 
--- 16
 noncomputable def lie_killing_ad_inv (X Y Z : 𝔤) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (exp (killing (bracket X Y) Z)) (exp (killing X (bracket Y Z))) :=
   mk (.killing_ad_inv X Y Z)
 
--- 17
 noncomputable def lie_exp_neg (X : 𝔤) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (inv (exp X)) (exp (neg X)) :=
   mk (.exp_neg X)
 
--- 18
 noncomputable def lie_inv_inv (g : G) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (inv (inv g)) g :=
   mk (.inv_inv g)
 
--- 19
-noncomputable def lie_torus_comm (t₁ t₂ : G) :
+noncomputable def lie_torus_comm (X Y : 𝔤) (h : Path (bracket X Y) zero) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
-      (mul t₁ t₂) (mul t₂ t₁) :=
-  mk (.torus_comm t₁ t₂)
+      (mul (exp X) (exp Y)) (mul (exp Y) (exp X)) :=
+  mk (.torus_comm X Y h)
 
--- 20
-noncomputable def lie_peter_weyl (g : G) (X Y : 𝔤) :
-    LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
-      g (mul (exp X) (exp Y)) :=
-  mk (.peter_weyl g X Y)
-
--- 21
 noncomputable def lie_weyl_reflect (w : G) (X : 𝔤) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (mul (mul w (exp X)) (inv w)) (exp (Ad w X)) :=
   mk (.weyl_reflect w X)
 
--- 22: exp right inverse
+-- exp right inverse
 noncomputable def exp_right_inv (X : 𝔤) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (mul (exp X) (inv (exp X))) e :=
   mk (.mul_right_inv (exp X))
 
--- 23: conjugation by e is identity (2-step)
+-- conjugation by e is identity (2-step)
 noncomputable def conj_identity (X : 𝔤) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (mul e (mul (exp X) e)) (exp X) :=
   (mk (.mul_left_id (mul (exp X) e))).trans
     (mk (.mul_right_id (exp X)))
 
--- 24: triple product associativity (2-step)
+-- triple product associativity (2-step)
 noncomputable def triple_assoc (a b c d : G) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (mul (mul (mul a b) c) d) (mul a (mul b (mul c d))) :=
   (mk (.mul_assoc (mul a b) c d)).trans (mk (.mul_assoc a b (mul c d)))
 
--- 25: Ad preserves identity
+-- Ad preserves identity
 noncomputable def ad_preserves_identity (g : G) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (mul (mul g e) (inv g)) e :=
   (mk (.congrArg (mul · (inv g)) (.mul_right_id g))).trans
     (mk (.mul_right_inv g))
 
--- 26: semisimple decomposition
-noncomputable def semisimple_path (X : 𝔤) :
+-- splitting off a zero summand
+noncomputable def exp_add_zero_path (X : 𝔤) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (exp X) (mul (exp (add X zero)) (exp zero)) :=
-  mk (.semisimple_decomp X)
+  mk (.exp_add_zero X)
 
--- 27: root addition
-noncomputable def root_mul (α β : 𝔤) :
+-- root addition
+noncomputable def root_mul (α β : 𝔤) (h : Path (bracket α β) zero) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (exp (add α β)) (mul (exp α) (exp β)) :=
-  mk (.root_add α β)
+  mk (.root_add α β h)
 
--- 28: torus double commutation (identity path)
-noncomputable def torus_double_comm (t₁ t₂ : G) :
+-- torus double commutation (identity path)
+noncomputable def torus_double_comm (X Y : 𝔤) (h : Path (bracket X Y) zero) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
-      (mul t₁ t₂) (mul t₁ t₂) :=
-  (mk (.torus_comm t₁ t₂)).trans (mk (.torus_comm t₂ t₁))
+      (mul (exp X) (exp Y)) (mul (exp X) (exp Y)) :=
+  (mk (.torus_comm X Y h)).trans (mk (.symm (.torus_comm X Y h)))
 
--- 29: Weyl + Ad homomorphism chain
+-- Weyl + Ad homomorphism chain
 noncomputable def weyl_ad_chain (w₁ w₂ : G) (X : 𝔤) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (exp (Ad (mul w₁ w₂) X)) (exp (Ad w₁ (Ad w₂ X))) :=
   mk (.ad_hom w₁ w₂ X)
 
--- 30: exp_neg + right_inv chain
+-- exp_neg + right_inv chain
 noncomputable def exp_inv_chain (X : 𝔤) :
     LiePath G 𝔤 mul inv e add bracket zero neg exp Ad killing
       (mul (exp X) (inv (exp X))) e :=
@@ -445,23 +459,19 @@ noncomputable def exp_inv_chain (X : 𝔤) :
 -- Lie Algebra theorems
 -- ============================================================================
 
--- 31
 noncomputable def lie_bracket_via_ad (X Y : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing (ad X Y) (bracket X Y) :=
   amk (.ad_def X Y)
 
--- 32
 noncomputable def lie_bracket_antisymm_alg (X Y : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing
       (bracket X Y) (neg (bracket Y X)) :=
   amk (.bracket_antisymm X Y)
 
--- 33
 noncomputable def lie_bracket_self (X : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing (bracket X X) zero :=
   amk (.bracket_self X)
 
--- 34
 noncomputable def lie_jacobi_alg (X Y Z : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing
       (add (add (bracket X (bracket Y Z))
@@ -469,89 +479,78 @@ noncomputable def lie_jacobi_alg (X Y Z : 𝔤) :
            (bracket Z (bracket X Y))) zero :=
   amk (.jacobi X Y Z)
 
--- 35
 noncomputable def lie_ad_derivation (X Y Z : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing
       (ad X (bracket Y Z)) (add (bracket (ad X Y) Z) (bracket Y (ad X Z))) :=
   amk (.ad_derivation X Y Z)
 
--- 36
 noncomputable def lie_killing_trace (X Y : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing (killing X Y) (killing Y X) :=
   amk (.killing_trace X Y)
 
--- 37
-noncomputable def lie_root_eigenvalue (H X α : 𝔤) :
+noncomputable def lie_root_eigenvalue (H X α : 𝔤)
+    (h : Path (bracket H X) (scale α X)) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing (bracket H X) (scale α X) :=
-  amk (.root_eigenvalue H X α)
+  amk (.root_eigenvalue H X α h)
 
--- 38
 noncomputable def lie_bracket_add_left (X Y Z : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing
       (bracket (add X Y) Z) (add (bracket X Z) (bracket Y Z)) :=
   amk (.bracket_add_left X Y Z)
 
--- 39
 noncomputable def lie_bracket_add_right (X Y Z : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing
       (bracket X (add Y Z)) (add (bracket X Y) (bracket X Z)) :=
   amk (.bracket_add_right X Y Z)
 
--- 40
 noncomputable def lie_neg_neg (X : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing (neg (neg X)) X :=
   amk (.neg_neg X)
 
--- 41
 noncomputable def lie_add_assoc (X Y Z : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing
       (add (add X Y) Z) (add X (add Y Z)) :=
   amk (.add_assoc X Y Z)
 
--- 42
 noncomputable def lie_add_comm (X Y : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing (add X Y) (add Y X) :=
   amk (.add_comm X Y)
 
--- 43: zero absorption chain (2-step)
+-- zero absorption chain (2-step)
 noncomputable def zero_absorption (X : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing
       (add (add X (neg X)) X) X :=
   (amk (.congrArg (add · X) (.add_neg_right X))).trans (amk (.add_zero_left X))
 
--- 44: bracket of zero chain (2-step)
+-- bracket of zero chain (2-step)
 noncomputable def bracket_zero_chain (X : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing
       (bracket (add X (neg X)) X) zero :=
   (amk (.congrArg (bracket · X) (.add_neg_right X))).trans (amk (.bracket_zero_left X))
 
--- 45
-noncomputable def killing_nondeg (X : 𝔤) :
+noncomputable def killing_zero_right (X : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing (killing X zero) zero :=
-  amk (.killing_nondegenerate X)
+  amk (.killing_zero X)
 
--- 46
 noncomputable def lie_neg_zero :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing (neg zero) zero :=
   amk .neg_zero
 
--- 47
 noncomputable def lie_add_zero_left (X : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing (add zero X) X :=
   amk (.add_zero_left X)
 
--- 48
 noncomputable def lie_add_zero_right (X : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing (add X zero) X :=
   amk (.add_zero_right X)
 
--- 49: triple add reassociation (2-step)
+-- triple add reassociation (2-step)
 noncomputable def triple_add_reassoc (X Y Z W : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing
       (add (add (add X Y) Z) W) (add X (add Y (add Z W))) :=
   (amk (.add_assoc (add X Y) Z W)).trans (amk (.add_assoc X Y (add Z W)))
 
--- 50: bracket bilinearity full chain (2-step)
+-- bracket bilinearity full chain (2-step)
 noncomputable def bracket_bilinear_chain (X Y Z W : 𝔤) :
     LieAlgPath 𝔤 add bracket zero neg ad scale killing
       (bracket (add X Y) (add Z W))
@@ -559,5 +558,166 @@ noncomputable def bracket_bilinear_chain (X Y Z W : 𝔤) :
   amk (.bracket_add_right (add X Y) Z W)
 
 end LieTheorems
+
+/-! ## The integer Heisenberg group
+
+The elements are triples `(a, b, c)`.  The exponential map is the identity, the
+bracket is `[X, Y] = (0, 0, 2 (a b' - a' b))`, and the product is
+`X + Y + [X, Y] / 2`. -/
+
+namespace Heisenberg
+
+/-- Integer triples, used for the group and for its Lie algebra. -/
+abbrev Carrier := Int × Int × Int
+
+/-- The group product. -/
+def mul (x y : Carrier) : Carrier :=
+  (x.1 + y.1, x.2.1 + y.2.1, x.2.2 + y.2.2 + (x.1 * y.2.1 - y.1 * x.2.1))
+
+/-- The group inverse, which is also the negative in the Lie algebra. -/
+def neg (x : Carrier) : Carrier := (-x.1, -x.2.1, -x.2.2)
+
+/-- The sum in the Lie algebra. -/
+def add (x y : Carrier) : Carrier := (x.1 + y.1, x.2.1 + y.2.1, x.2.2 + y.2.2)
+
+/-- The Lie bracket. -/
+def bracket (x y : Carrier) : Carrier := (0, 0, 2 * (x.1 * y.2.1 - y.1 * x.2.1))
+
+/-- The adjoint action. -/
+def Ad (g x : Carrier) : Carrier := add x (bracket g x)
+
+/-- Steps in the Heisenberg group. -/
+abbrev HStep : Carrier → Carrier → Type :=
+  LieStep Carrier Carrier mul neg (0, 0, 0) add bracket (0, 0, 0) neg id Ad
+    (fun _ _ => (0, 0, 0))
+
+/-- Paths in the Heisenberg group. -/
+abbrev HPath : Carrier → Carrier → Type :=
+  LiePath Carrier Carrier mul neg (0, 0, 0) add bracket (0, 0, 0) neg id Ad
+    (fun _ _ => (0, 0, 0))
+
+set_option linter.unusedSimpArgs false in
+/-- Every rule is a true equation in the Heisenberg group. -/
+theorem HStep.eq {x y : Carrier} (s : HStep x y) : x = y := by
+  induction s with
+  | refl => rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | congrArg f _ ih => rw [ih]
+  | exp_log _ _ h => exact h.toEq
+  | bch_central X Y Z hZ _ _ =>
+    have h := hZ.toEq
+    simp only [add, bracket, Prod.mk.injEq] at h
+    obtain ⟨h₁, h₂, h₃⟩ := h
+    simp only [mul, add, id, Prod.mk.injEq]
+    refine ⟨?_, ?_, ?_⟩ <;> linarith
+  | exp_add X Y h =>
+    have h := h.toEq
+    simp only [bracket, Prod.mk.injEq, true_and] at h
+    simp only [mul, add, id, Prod.mk.injEq, true_and]
+    linarith
+  | root_add X Y h =>
+    have h := h.toEq
+    simp only [bracket, Prod.mk.injEq, true_and] at h
+    simp only [mul, add, id, Prod.mk.injEq, true_and]
+    linarith
+  | torus_comm X Y h =>
+    have h := h.toEq
+    simp only [bracket, Prod.mk.injEq, true_and] at h
+    simp only [mul, id, Prod.mk.injEq]
+    refine ⟨?_, ?_, ?_⟩ <;> linarith
+  | _ =>
+    refine Prod.ext ?_ (Prod.ext ?_ ?_) <;>
+      simp only [mul, neg, add, bracket, Ad, id] <;> ring
+
+/-- Two elements of the Heisenberg group are connected exactly when they are equal. -/
+theorem heisenberg_path_iff {x y : Carrier} : Nonempty (HPath x y) ↔ x = y := by
+  constructor
+  · rintro ⟨p⟩
+    induction p with
+    | nil _ => rfl
+    | cons s _ ih => exact (HStep.eq s).trans ih
+  · rintro rfl
+    exact ⟨.nil _⟩
+
+/-- The exponentials of `(1, 0, 0)` and `(0, 1, 0)` don't commute, even up to paths. -/
+theorem heisenberg_exp_not_comm :
+    ¬ Nonempty (HPath (mul (1, 0, 0) (0, 1, 0)) (mul (0, 1, 0) (1, 0, 0))) :=
+  fun h => absurd (heisenberg_path_iff.mp h) (by decide)
+
+/-- Half of the bracket of `(1, 0, 0)` and `(0, 1, 0)` is `(0, 0, 1)`, and the
+Baker-Campbell-Hausdorff rule applies. -/
+noncomputable def heisenberg_bch :
+    HPath (mul (1, 0, 0) (0, 1, 0)) (add (add (1, 0, 0) (0, 1, 0)) (0, 0, 1)) :=
+  lie_bch (exp := id) (1, 0, 0) (0, 1, 0) (0, 0, 1)
+    (Path.stepChain (by decide)) (Path.stepChain (by decide)) (Path.stepChain (by decide))
+
+end Heisenberg
+
+/-! ## Lie rings -/
+
+section LieRing
+
+variable {L : Type u} [LieRing L] {scale killing : L → L → L}
+
+/-- Every rule is a true equation in a Lie ring, for any symmetric `killing` that
+vanishes at zero. -/
+theorem LieAlgStep.eq_of_lieRing (hsymm : ∀ X Y, killing X Y = killing Y X)
+    (hzero : ∀ X, killing X 0 = 0) {x y : L}
+    (s : LieAlgStep L (· + ·) (fun X Y => ⁅X, Y⁆) 0 (fun X => -X) (fun X Y => ⁅X, Y⁆)
+      scale killing x y) : x = y := by
+  induction s with
+  | refl => rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | congrArg f _ ih => rw [ih]
+  | add_assoc X Y Z => exact _root_.add_assoc X Y Z
+  | add_comm X Y => exact _root_.add_comm X Y
+  | add_zero_left X => exact zero_add X
+  | add_zero_right X => exact add_zero X
+  | add_neg_left X => exact neg_add_cancel X
+  | add_neg_right X => exact add_neg_cancel X
+  | bracket_add_left X Y Z => exact add_lie X Y Z
+  | bracket_add_right X Y Z => exact lie_add X Y Z
+  | bracket_antisymm X Y => exact (lie_skew X Y).symm
+  | bracket_self X => exact lie_self X
+  | jacobi X Y Z => exact lie_jacobi X Y Z
+  | ad_def => rfl
+  | ad_derivation X Y Z => exact leibniz_lie X Y Z
+  | killing_trace X Y => exact hsymm X Y
+  | killing_zero X => exact hzero X
+  | root_eigenvalue _ _ _ h => exact h.toEq
+  | neg_neg X => exact _root_.neg_neg X
+  | neg_zero => exact _root_.neg_zero
+  | bracket_zero_left X => exact zero_lie X
+  | bracket_zero_right X => exact lie_zero X
+
+/-- In a Lie ring, paths connect exactly the equal elements. -/
+theorem lieAlgPath_iff (hsymm : ∀ X Y, killing X Y = killing Y X)
+    (hzero : ∀ X, killing X 0 = 0) {x y : L} :
+    Nonempty (LieAlgPath L (· + ·) (fun X Y => ⁅X, Y⁆) 0 (fun X => -X)
+      (fun X Y => ⁅X, Y⁆) scale killing x y) ↔ x = y := by
+  constructor
+  · rintro ⟨p⟩
+    induction p with
+    | nil _ => rfl
+    | cons s _ ih => exact (s.eq_of_lieRing hsymm hzero).trans ih
+  · rintro rfl
+    exact ⟨.nil _⟩
+
+attribute [local instance] LieRing.ofAssociativeRing in
+/-- The bracket of the elementary matrices `E` and `F` is not connected to zero. -/
+theorem matrix_bracket_not_zero (scale : Matrix (Fin 2) (Fin 2) ℤ →
+      Matrix (Fin 2) (Fin 2) ℤ → Matrix (Fin 2) (Fin 2) ℤ) :
+    ¬ Nonempty (LieAlgPath (Matrix (Fin 2) (Fin 2) ℤ) (· + ·) (fun X Y => ⁅X, Y⁆) 0
+      (fun X => -X) (fun X Y => ⁅X, Y⁆) scale (fun _ _ => 0)
+      ⁅(!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℤ), !![0, 0; 1, 0]⁆ 0) := by
+  intro h
+  have h' := (lieAlgPath_iff (L := Matrix (Fin 2) (Fin 2) ℤ) (scale := scale)
+    (killing := fun _ _ => 0) (fun _ _ => rfl) (fun _ => rfl)).mp h
+  exact absurd (congrFun (congrFun h' 0) 0) (by
+    simp [Ring.lie_def, Matrix.mul_apply, Matrix.vecMul])
+
+end LieRing
 
 end ComputationalPaths
