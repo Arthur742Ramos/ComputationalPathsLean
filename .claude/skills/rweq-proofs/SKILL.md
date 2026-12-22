@@ -49,12 +49,20 @@ noncomputable def drop_middle_refl (p : Path a b) (q : Path b c) :
 
 ## Tactics
 
-These work: `path_rfl` (definitional equality, which includes a left unit),
-`path_cancel_left`, `path_cancel_right`, `path_inv_inv`, `path_inv_distr`,
-`path_congr_left h`, `path_congr_right h` and `path_congr h₁, h₂` (with the comma).
+| Tactic | Use |
+|---|---|
+| `path_simp` | Normalize both sides: associativity, units, inverses, `symm` and `congrArg` pushed inwards. Leaves the simplified goal if it can't close it |
+| `path_normalize` | The same without cancelling `p` against `symm p` |
+| `path_auto` | Close the goal or fail: `path_simp` plus beta and eta rules, congruence, and hypotheses in either direction |
+| `path_simp_all`, `path_auto!` | Also rewrite with hypotheses `h : RwEq p q`, from `p` to `q` |
+| `path_beta`, `path_eta` | Only the beta or eta rules |
+| `path_congr_left h`, `path_congr_right h`, `path_congr h₁, h₂` | One congruence step (note the comma) |
+| `path_assoc`, `path_unit_left`, `path_unit_right`, `path_cancel_left`, `path_cancel_right` | One rewrite at the root of the left side |
 
-`path_simp`, `path_auto` and `path_normalize` do less than their docstrings say.
-`simp` can't rewrite with `RwEq` lemmas, because they aren't propositions.
-`path_simp` closes only what `path_rfl` does, `path_auto` can also use a matching
-hypothesis, and `path_normalize` fails even on a single associativity step. For
-right units and associativity, use the lemmas above.
+The example above is closed by `path_simp`. Write the `calc` out when the
+derivation is the point.
+
+The tactics use only the listed rules and never `rweqAny`, so they fail on
+unrelated parallel paths. Some `congrArg` rules need the domain and codomain in
+the same universe. `simp` can't prove `RwEq` goals, because `RwEq` is not a
+proposition.

@@ -40,8 +40,8 @@ structure PresentationCertificate (generators relators : List String) where
 
 Don't count an `RwEq` field between two paths as evidence. Any two paths with the
 same endpoints are `RwEq` (see the `rweq-proofs` skill), so such a field can
-always be filled in. The invariant in `AGENTS.md` still asks for one `RwEq` or
-multi-step `Path.trans` per file; satisfy it with a derivation the module uses.
+always be filled in. Invariant 5 in `AGENTS.md` asks every file for evidence that
+can fail, and such a field does not meet it.
 
 Use real domain quantities where possible:
 

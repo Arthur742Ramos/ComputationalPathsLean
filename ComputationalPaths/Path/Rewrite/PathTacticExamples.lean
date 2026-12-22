@@ -102,7 +102,7 @@ noncomputable example (p : Path a b) : RwEq (trans p (symm p)) (refl a) := by
 
 /-! ## 5. Advanced Automation Examples -/
 
-/-- `path_auto` handles simple cases via simp. -/
+/-- `path_auto` handles simple cases. -/
 noncomputable example (p : Path a b) : RwEq (trans (refl a) p) p := by
   path_auto
 
@@ -120,16 +120,15 @@ noncomputable example (p : Path a b) (q : Path b c) (r : Path c d) :
 /-- `path_normalize` rewrites to canonical form. -/
 noncomputable example (p : Path a b) (q : Path b c) (r : Path c d) :
     RwEq (trans (trans p q) r) (trans p (trans q r)) := by
-  -- path_normalize applies rweq_tt which closes the goal
-  exact rweq_tt p q r
+  path_normalize
 
 noncomputable example (p : Path a b) :
-    RwEq (trans (refl a) p) p := by
-  exact rweq_cmpA_refl_left p
+    RwEq (trans p (refl b)) p := by
+  path_normalize
 
 noncomputable example (p : Path a b) :
     RwEq (symm (symm p)) p := by
-  exact rweq_ss p
+  path_normalize
 
 /-! ## 7. Beta/Eta Examples -/
 
@@ -288,6 +287,104 @@ noncomputable example (p : Path a b) (q : Path b a) :
     RwEq (trans (trans (symm q) q) p) p := by
   path_then_cancel_left
 
+/-! ## 12. The Normalizer
+
+These goals need the normalizer: none is closed by reflexivity alone. The
+`fail_if_success` tests check that it proves only what its rules give. By
+`rweqAny` those goals do have proofs, but not from these rules. -/
+
+section Normalizer
+
+variable {B : Type} (f : A → B)
+
+noncomputable example (p : Path a b) (q : Path b c) :
+    trans (trans p (refl b)) q ≈ trans p q := by path_simp
+
+noncomputable example (p : Path a b) (q : Path b c) (r : Path c d) :
+    trans p (trans q r) ≈ trans (trans p q) r := by path_simp
+
+/-- Cancellation inside a chain. -/
+noncomputable example (p : Path a b) (q : Path b c) (r : Path b d) :
+    trans (trans p q) (trans (symm q) r) ≈ trans p r := by path_simp
+
+noncomputable example (p : Path a b) (q : Path b c) :
+    trans (symm (trans p q)) (trans p q) ≈ refl c := by path_simp
+
+noncomputable example (p : Path a b) (q : Path b c) :
+    congrArg f (trans p (trans q (symm q))) ≈ congrArg f p := by path_simp
+
+/-- `path_simp` leaves the simplified goal when it cannot close it. -/
+noncomputable example (p q : Path a b) (h : q ≈ p) : trans p (refl b) ≈ q := by
+  path_simp
+  guard_target =ₛ p ≈ q
+  exact rweq_symm h
+
+noncomputable example (p q : Path a b) (r : Path b c) (h : p ≈ q) :
+    trans (trans p (refl b)) r ≈ trans q r := by path_simp_all
+
+noncomputable example (p : Path a b) (q : Path b c) :
+    symm (trans p (trans (refl b) q)) ≈ trans (symm q) (symm p) := by path_normalize
+
+/-- `path_normalize` does not cancel inverses; `path_simp` does. -/
+noncomputable example (p : Path a b) : trans (trans p (symm p)) p ≈ p := by
+  path_normalize
+  guard_target =ₛ trans p (trans (symm p) p) ≈ p
+  path_simp
+
+noncomputable example (p : Path a b) (q : Path b c) (r : Path c d) :
+    trans (trans (trans p (refl b)) q) r ≈ trans (trans p q) r := by path_normalize_left
+
+/-- `path_auto` uses hypotheses in either direction, under congruence. -/
+noncomputable example (p q : Path a b) (r s : Path b c) (h : p ≈ q) (k : s ≈ r) :
+    symm (trans p (trans r (refl c))) ≈ symm (trans q s) := by path_auto
+
+/-- A hypothesis that matches only after both are normalized. -/
+noncomputable example (p : Path a b) (q : Path b c) (r : Path c d) (s : Path a d)
+    (h : trans (trans p q) r ≈ s) : trans p (trans q (trans (refl c) r)) ≈ s := by path_auto
+
+/-- Beta inside a chain. -/
+noncomputable example {a₁ a₂ : A} {b₁ b₂ : B} (p : Path a₁ a₂) (q : Path b₁ b₂) :
+    trans (Path.fst (Path.prodMk p q)) (refl a₂) ≈ p := by path_auto
+
+noncomputable example {a₁ a₂ : A} {b₁ b₂ : B} (p : Path a₁ a₂) (q : Path b₁ b₂) :
+    Path.fst (Path.prodMk p q) ≈ p := by path_beta
+
+noncomputable example {f g : A → B} (p : (x : A) → Path (f x) (g x)) (a : A) :
+    congrArg (fun h => h a) (lamCongr p) ≈ p a := by path_beta
+
+/-- `path_auto!` chains hypotheses by rewriting with them. -/
+noncomputable example (p q r : Path a b) (s : Path b c) (h : p ≈ q) (k : q ≈ r) :
+    trans p s ≈ trans r s := by
+  fail_if_success path_auto
+  path_auto!
+
+noncomputable example (p : Path a b) (q : Path b c) (r : Path c d) (t : Path a d)
+    (h : trans (trans p q) r ≈ t) : trans (trans p q) r ≈ t := by
+  path_assoc
+  path_assoc_left
+  exact h
+
+noncomputable example (p q : Path a b) (h : p ≈ q) : trans (trans (refl a) p) (refl b) ≈ q := by
+  path_unit_right
+  path_unit_left
+  exact h
+
+/-- Unrelated parallel paths are not identified. -/
+noncomputable example (p q : Path a b) (h : Unit → p ≈ q) : p ≈ q := by
+  fail_if_success path_simp
+  fail_if_success path_normalize
+  fail_if_success path_auto
+  fail_if_success path_auto!
+  fail_if_success path_decide
+  exact h ()
+
+/-- A looping pair of hypotheses is reported, not followed forever. -/
+noncomputable example (p q r : Path a b) (h : p ≈ q) (_k : q ≈ p) (l : q ≈ r) : p ≈ r := by
+  fail_if_success path_simp_all
+  exact rweq_trans h l
+
+end Normalizer
+
 /-! ## Summary
 
 This module demonstrates:
@@ -296,7 +393,7 @@ This module demonstrates:
 2. **Transitivity** via rweq_trans and path_trans_via
 3. **Congruence tactics** handle structural reasoning
 4. **Structural lemmas** (rweq_tt, rweq_cmpA_*, etc.)
-5. **path_auto** simplifies many common RwEq goals
+5. **path_simp**, **path_normalize** and **path_auto** normalize both sides
 6. **Beta/Eta** lemmas for products
 7. **Calc notation** with ≈ enables clean equational proofs
 8. **New structural tactics** (path_inv_inv, path_symm_refl, path_inv_distr)
