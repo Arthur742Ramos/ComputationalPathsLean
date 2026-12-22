@@ -10,7 +10,8 @@ packages a James splitting equivalence with full path witnesses.
 - `HSpace`, `HSpaceAssoc`: multiplication/unit data for H-spaces
 - `CoHSpace`: comultiplication/counit data for co-H-spaces
 - `HopfTheoremData`, `hopfTheorem`: Hopf theorem packaging for π₁
-- `JamesSplittingData`: equivalence data for the James splitting map
+- `JamesSplittingData`: a retraction of raw suspension loops onto the James construction
+- `jamesSplittingData_iff`: when such a retraction exists
 
 ## References
 
@@ -166,42 +167,133 @@ abbrev jamesLoop (X : SuspensionLoop.Pointed) : Type u :=
   LoopSpace (SuspensionLoop.Suspension X.carrier)
     (SuspensionLoop.Suspension.north (X := X.carrier))
 
-/-- Data packaging a James splitting equivalence. -/
+/-- Data packaging a James splitting: a retraction of the raw loops of the suspension
+onto the James construction.  The James map is not an equivalence onto raw loops
+(`jamesToLoop_not_surjective`), because raw loops carry arbitrary traces. -/
 structure JamesSplittingData (X : SuspensionLoop.Pointed) where
-  /-- Splitting equivalence. -/
-  splitEquiv :
-    SimpleEquiv (JamesConstruction.JamesConstruction X) (jamesLoop X)
-  /-- Forward map agrees with the James construction map. -/
-  splitEquiv_toFun :
-    splitEquiv.toFun = JamesConstruction.jamesToLoop X
-
-/-- The splitting uses the canonical James map as its forward direction. -/
-theorem jamesSplitting_toLoop {X : SuspensionLoop.Pointed} (data : JamesSplittingData X) :
-    data.splitEquiv.toFun = JamesConstruction.jamesToLoop X :=
-  data.splitEquiv_toFun
-
-/-- Pointwise `Path` witness that the James splitting uses the canonical forward map. -/
-noncomputable def jamesSplitting_toLoop_apply_path {X : SuspensionLoop.Pointed}
-    (data : JamesSplittingData X) (j : JamesConstruction.JamesConstruction X) :
-    Path (data.splitEquiv.toFun j) (JamesConstruction.jamesToLoop X j) :=
-  Path.stepChain (_root_.congrArg (fun k => k j) (jamesSplitting_toLoop data))
+  /-- The retraction. -/
+  retract : jamesLoop X → JamesConstruction.JamesConstruction X
+  /-- It undoes the James map. -/
+  retract_toLoop : ∀ j : JamesConstruction.JamesConstruction X,
+    Path (retract (JamesConstruction.jamesToLoop X j)) j
 
 /-- Path witness for the left inverse in the James splitting. -/
-noncomputable def jamesSplitting_left_path {X : SuspensionLoop.Pointed} (data : JamesSplittingData X)
-    (j : JamesConstruction.JamesConstruction X) :
-    Path (data.splitEquiv.invFun (data.splitEquiv.toFun j)) j :=
-  Path.stepChain (data.splitEquiv.left_inv j)
+noncomputable def jamesSplitting_left_path {X : SuspensionLoop.Pointed}
+    (data : JamesSplittingData X) (j : JamesConstruction.JamesConstruction X) :
+    Path (data.retract (JamesConstruction.jamesToLoop X j)) j :=
+  data.retract_toLoop j
 
-/-- Path witness for the right inverse in the James splitting. -/
-noncomputable def jamesSplitting_right_path {X : SuspensionLoop.Pointed} (data : JamesSplittingData X)
-    (l : jamesLoop X) :
-    Path (data.splitEquiv.toFun (data.splitEquiv.invFun l)) l :=
-  Path.stepChain (data.splitEquiv.right_inv l)
+/-- The loop of a word records two steps for each letter. -/
+theorem loopOfList_length (X : SuspensionLoop.Pointed) (l : List X.carrier) :
+    (JamesConstruction.loopOfList X l).steps.length = 2 * l.length := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih =>
+    have h : (JamesConstruction.loopOfList X (x :: xs)).steps.length =
+        2 + (JamesConstruction.loopOfList X xs).steps.length := by
+      change (Path.trans (JamesConstruction.loopOfElem X x) _).steps.length = _
+      simp only [Path.trans, List.length_append]
+      rfl
+    rw [h, ih, List.length_cons]
+    omega
+
+/-- The James map misses the loop at the north pole that records one step. -/
+theorem jamesToLoop_not_surjective (X : SuspensionLoop.Pointed) :
+    ¬ ∀ l : jamesLoop X, ∃ j, JamesConstruction.jamesToLoop X j = l := by
+  intro h
+  obtain ⟨j, hj⟩ := h (Path.mk [⟨_, SuspensionLoop.Suspension.north (X := X.carrier), rfl⟩] rfl)
+  induction j using Quot.ind with
+  | mk l =>
+    have h₁ := _root_.congrArg (fun p : jamesLoop X => p.steps.length) hj
+    have h₂ := loopOfList_length X (JamesConstruction.reduceList X.pt l)
+    have h₃ : (JamesConstruction.loopOfList X
+      (JamesConstruction.reduceList X.pt l)).steps.length = 1 := h₁
+    omega
+
+/-- Reduced words are an invariant of the James construction. -/
+noncomputable def jamesWord (X : SuspensionLoop.Pointed) :
+    JamesConstruction.JamesConstruction X → List X.carrier :=
+  Quot.lift (JamesConstruction.reduceList X.pt) fun _ _ h => h
+
+/-- A reduced word doesn't contain the basepoint. -/
+theorem not_mem_reduceList {A : Type u} (a₀ : A) (l : List A) :
+    a₀ ∉ JamesConstruction.reduceList a₀ l := by
+  induction l with
+  | nil => simp [JamesConstruction.reduceList]
+  | cons x xs ih =>
+    by_cases h : x = a₀
+    · simpa [JamesConstruction.reduceList, h] using ih
+    · simp [JamesConstruction.reduceList, h, ih, Ne.symm h]
+
+/-- The raw loops of the suspension retract onto the James construction exactly when
+`X` has at most one point besides the basepoint.  All meridians record the same
+step, so the James map confuses any two other points. -/
+theorem jamesSplittingData_iff (X : SuspensionLoop.Pointed) :
+    Nonempty (JamesSplittingData X) ↔
+      ∀ x y : X.carrier, x ≠ X.pt → y ≠ X.pt → x = y := by
+  constructor
+  · rintro ⟨data⟩ x y hx hy
+    have rx : JamesConstruction.reduceList X.pt [x] = [x] := by
+      simp [JamesConstruction.reduceList, hx]
+    have ry : JamesConstruction.reduceList X.pt [y] = [y] := by
+      simp [JamesConstruction.reduceList, hy]
+    have h : JamesConstruction.jamesToLoop X (Quot.mk _ [x]) =
+        JamesConstruction.jamesToLoop X (Quot.mk _ [y]) := by
+      change JamesConstruction.loopOfList X (JamesConstruction.reduceList X.pt [x]) =
+        JamesConstruction.loopOfList X (JamesConstruction.reduceList X.pt [y])
+      rw [rx, ry]
+      rfl
+    have h' := (data.retract_toLoop (Quot.mk _ [x])).toEq.symm.trans
+      ((_root_.congrArg data.retract h).trans (data.retract_toLoop (Quot.mk _ [y])).toEq)
+    have h'' : JamesConstruction.reduceList X.pt [x] =
+        JamesConstruction.reduceList X.pt [y] := _root_.congrArg (jamesWord X) h'
+    rw [rx, ry] at h''
+    exact List.head_eq_of_cons_eq h''
+  · intro hX
+    have words : ∀ l₁ l₂ : List X.carrier, X.pt ∉ l₁ → X.pt ∉ l₂ →
+        l₁.length = l₂.length → l₁ = l₂ := by
+      intro l₁
+      induction l₁ with
+      | nil => intro l₂ _ _ h; exact (List.length_eq_zero_iff.mp h.symm).symm
+      | cons x xs ih =>
+        intro l₂ h₁ h₂ h
+        cases l₂ with
+        | nil => simp at h
+        | cons y ys =>
+          simp only [List.mem_cons, not_or] at h₁ h₂
+          rw [hX x y (Ne.symm h₁.1) (Ne.symm h₂.1), ih ys h₁.2 h₂.2 (by simpa using h)]
+    have inj : ∀ j k, JamesConstruction.jamesToLoop X j =
+        JamesConstruction.jamesToLoop X k → j = k := by
+      intro j k
+      induction j using Quot.ind with
+      | mk l₁ =>
+        induction k using Quot.ind with
+        | mk l₂ =>
+          intro h
+          apply Quot.sound
+          have h₁ := loopOfList_length X (JamesConstruction.reduceList X.pt l₁)
+          have h₂ := loopOfList_length X (JamesConstruction.reduceList X.pt l₂)
+          have h₃ : (JamesConstruction.loopOfList X
+              (JamesConstruction.reduceList X.pt l₁)).steps.length =
+              (JamesConstruction.loopOfList X
+                (JamesConstruction.reduceList X.pt l₂)).steps.length :=
+            _root_.congrArg (fun p : jamesLoop X => p.steps.length) h
+          exact words _ _ (not_mem_reduceList _ _) (not_mem_reduceList _ _) (by omega)
+    classical
+    exact ⟨{
+      retract := fun l =>
+        if h : ∃ j, JamesConstruction.jamesToLoop X j = l then Classical.choose h
+        else JamesConstruction.jamesBase X
+      retract_toLoop := fun j => Path.ofEq (by
+        have h : ∃ k, JamesConstruction.jamesToLoop X k =
+          JamesConstruction.jamesToLoop X j := ⟨j, rfl⟩
+        rw [dif_pos h]
+        exact inj _ _ (Classical.choose_spec h)) }⟩
 
 /-! ## Summary -/
 
 -- We introduced H-space/co-H-space data structures, a Hopf theorem package for
--- abelian fundamental groups, and a James splitting equivalence with path witnesses.
+-- abelian fundamental groups, and the James retraction with path witnesses.
 
 end HSpaces
 end Homotopy
