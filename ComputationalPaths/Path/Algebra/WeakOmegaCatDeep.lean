@@ -257,6 +257,12 @@ inductive Cell3 (α : Type) (R : α → α → Prop) :
   | eckmannHiltonComm3 : {a : α} →
       (h₁ h₂ : Cell2 α R (SPath.nil a) (SPath.nil a)) →
       Cell3 α R (h₁.trans2 h₂) (h₂.trans2 h₁)
+  | unitL3 : {a b : α} → {p q : SPath α R a b} →
+      (h : Cell2 α R p q) → Cell3 α R ((Cell2.refl2 p).trans2 h) h
+  | congr3 : {a b : α} → {p q r : SPath α R a b} →
+      {h₁ h₂ : Cell2 α R p q} → {k₁ k₂ : Cell2 α R q r} →
+      Cell3 α R h₁ h₂ → Cell3 α R k₁ k₂ →
+      Cell3 α R (h₁.trans2 k₁) (h₂.trans2 k₂)
 
 /-- Build a globular set from the actual path/2-cell/3-cell tower. -/
 noncomputable def pathGlobularSet (α : Type) (R : α → α → Prop) : GlobularSet where
@@ -919,6 +925,71 @@ noncomputable def contractible_2cell_eq {α R} (hc : Contractible α R) {a b : �
     {p q : SPath α R a b} (h₁ h₂ : Cell2 α R p q) :
     Cell3 α R h₁ h₂ :=
   (contractible_2cell_eq_cert hc h₁ h₂).witness
+
+/-- A 2-cell joins equal 1-cells, because its only generators are identities and
+vertical composites. -/
+theorem Cell2.eq_of_cell {α R} {a b : α} {p q : SPath α R a b}
+    (h : Cell2 α R p q) : p = q := by
+  induction h with
+  | refl2 _ => rfl
+  | trans2 _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+
+/-- Every 2-cell is joined by a 3-cell to an identity. -/
+theorem Cell2.nonempty_contract {α R} {a b : α} {p q : SPath α R a b}
+    (h : Cell2 α R p q) :
+    ∀ e : p = q, Nonempty (Cell3 α R h (e ▸ Cell2.refl2 p)) := by
+  induction h with
+  | refl2 _ => exact fun _ => ⟨.refl3 _⟩
+  | trans2 h k ih₁ ih₂ =>
+    intro e
+    obtain rfl := h.eq_of_cell
+    obtain rfl := k.eq_of_cell
+    obtain ⟨m⟩ := ih₁ rfl
+    obtain ⟨n⟩ := ih₂ rfl
+    exact ⟨.trans3 (.congr3 m n) (.unitL3 _)⟩
+
+/-- Any two parallel 2-cells are joined by a 3-cell.  This uses the left unit law
+`unitL3` and the congruence rule `congr3` for 3-cells. -/
+theorem Cell2.nonempty_cell3 {α R} {a b : α} {p q : SPath α R a b}
+    (h k : Cell2 α R p q) : Nonempty (Cell3 α R h k) := by
+  obtain ⟨m⟩ := h.nonempty_contract h.eq_of_cell
+  obtain ⟨n⟩ := k.nonempty_contract h.eq_of_cell
+  exact ⟨.trans3 m (.symmStep3 n)⟩
+
+/-- `Contractible` holds exactly when there is one 1-cell from a center to each
+point and parallel 1-cells are equal. -/
+theorem nonempty_contractible_iff {α : Type} {R : α → α → Prop} :
+    Nonempty (Contractible α R) ↔
+      ∃ c : α, (∀ x, Nonempty (SPath α R c x)) ∧
+        ∀ (a b : α) (p q : SPath α R a b), p = q := by
+  constructor
+  · rintro ⟨hc⟩
+    exact ⟨hc.center, fun x => ⟨hc.contract0 x⟩,
+      fun a b p q => (hc.contract1 p q).eq_of_cell⟩
+  · rintro ⟨c, h0, h1⟩
+    exact ⟨⟨c, fun x => Classical.choice (h0 x),
+      fun {a b} p q => h1 a b p q ▸ Cell2.refl2 p,
+      fun h k => Classical.choice (h.nonempty_cell3 k)⟩⟩
+
+/-- One point without generating steps is contractible. -/
+theorem contractible_point : Nonempty (Contractible Unit fun _ _ => False) := by
+  refine nonempty_contractible_iff.mpr ⟨(), fun _ => ⟨.nil ()⟩, fun a b p q => ?_⟩
+  cases p with
+  | cons s _ => cases s with
+    | fwd s => exact match s with | .mk h => h.elim
+    | bwd s => exact match s with | .mk h => h.elim
+  | nil => cases q with
+    | nil => rfl
+    | cons s _ => cases s with
+      | fwd s => exact match s with | .mk h => h.elim
+      | bwd s => exact match s with | .mk h => h.elim
+
+/-- One point with a generating loop is not contractible: the loop and the empty
+path are different parallel 1-cells. -/
+theorem not_contractible_loop : ¬ Nonempty (Contractible Unit fun _ _ => True) := by
+  rw [nonempty_contractible_iff]
+  rintro ⟨_, _, h⟩
+  exact nomatch h () () (.nil ()) (.cons (.fwd (.mk trivial)) (.nil ()))
 
 -- ============================================================
 -- §14  Coherence Tower: Length & Structure Preservation

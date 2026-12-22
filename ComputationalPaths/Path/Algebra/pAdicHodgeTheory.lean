@@ -35,14 +35,13 @@ universe u v w x
 
 /-! ## Path-witnessed algebraic structures -/
 
-/-- A field whose laws are witnessed by `Path`. -/
-structure PathField (K : Type u) where
+/-- A commutative ring whose laws are witnessed by `Path`. -/
+structure PathRing (K : Type u) where
   zero : K
   one : K
   add : K → K → K
   mul : K → K → K
   neg : K → K
-  inv : K → K
   add_assoc : ∀ a b c, Path (add (add a b) c) (add a (add b c))
   add_comm : ∀ a b, Path (add a b) (add b a)
   zero_add : ∀ a, Path (add zero a) a
@@ -50,13 +49,18 @@ structure PathField (K : Type u) where
   mul_assoc : ∀ a b c, Path (mul (mul a b) c) (mul a (mul b c))
   mul_comm : ∀ a b, Path (mul a b) (mul b a)
   one_mul : ∀ a, Path (mul one a) a
-  mul_inv : ∀ a, Path (mul a (inv a)) one
   left_distrib : ∀ a b c, Path (mul a (add b c)) (add (mul a b) (mul a c))
+
+/-- A field whose laws are witnessed by `Path`.  Only nonzero elements have an
+inverse. -/
+structure PathField (K : Type u) extends PathRing K where
+  inv : K → K
+  mul_inv : ∀ a, (Path a zero → False) → Path (mul a (inv a)) one
   zero_ne_one : Path zero one → False
 
-namespace PathField
+namespace PathRing
 
-variable {K : Type u} (F : PathField K)
+variable {K : Type u} (F : PathRing K)
 
 /-- Right identity for multiplication. -/
 noncomputable def mul_one (a : K) : Path (F.mul a F.one) a :=
@@ -66,7 +70,42 @@ noncomputable def mul_one (a : K) : Path (F.mul a F.one) a :=
 noncomputable def add_zero (a : K) : Path (F.add a F.zero) a :=
   Path.trans (F.add_comm a F.zero) (F.zero_add a)
 
-end PathField
+/-- Multiplication by zero gives zero. -/
+theorem mul_zero (a : K) : F.mul a F.zero = F.zero := by
+  have h : F.mul a F.zero = F.add (F.mul a F.zero) (F.mul a F.zero) := by
+    rw [← (F.left_distrib a F.zero F.zero).toEq, (F.zero_add F.zero).toEq]
+  have h' := _root_.congrArg (fun x => F.add x (F.neg (F.mul a F.zero))) h
+  simp only [(F.add_neg _).toEq, (F.add_assoc _ _ _).toEq] at h'
+  exact ((F.add_zero _).toEq.symm.trans h'.symm)
+
+end PathRing
+
+/-- Zero has no inverse, so the hypothesis in `mul_inv` can't be dropped. -/
+theorem PathField.mul_zero_ne_one {K : Type u} (F : PathField K) (a : K) :
+    F.mul a F.zero ≠ F.one :=
+  fun h => F.zero_ne_one (Path.ofEq ((F.mul_zero a).symm.trans h))
+
+/-- The field with two elements. -/
+noncomputable def boolField : PathField Bool where
+  zero := false
+  one := true
+  add := xor
+  mul := and
+  neg := id
+  inv := id
+  add_assoc := fun a b c => Path.ofEq (Bool.xor_assoc a b c)
+  add_comm := fun a b => Path.ofEq (Bool.xor_comm a b)
+  zero_add := fun a => Path.ofEq (Bool.false_xor a)
+  add_neg := fun a => Path.ofEq (Bool.xor_self a)
+  mul_assoc := fun a b c => Path.ofEq (Bool.and_assoc a b c)
+  mul_comm := fun a b => Path.ofEq (Bool.and_comm a b)
+  one_mul := fun a => Path.ofEq (Bool.true_and a)
+  left_distrib := fun a b c => Path.ofEq (by cases a <;> cases b <;> cases c <;> rfl)
+  mul_inv := fun a h => Path.ofEq (by
+    cases a
+    · exact (h (Path.refl _)).elim
+    · rfl)
+  zero_ne_one := fun h => absurd h.toEq (by decide)
 
 /-- A p-adic valuation on a field. -/
 structure PadicValuation (K : Type u) (F : PathField K) (V : Type v) where
@@ -124,7 +163,7 @@ noncomputable def PeriodRingStep.toPath {R : Type u} {a b : R}
 /-! ## Period rings -/
 
 /-- Filtration on a ring: a decreasing sequence of subsets. -/
-structure Filtration (R : Type u) (F : PathField R) where
+structure Filtration (R : Type u) (F : PathRing R) where
   /-- Filtration level `i`: predicate for membership. -/
   level : Int → R → Prop
   /-- Decreasing: Fil^{i+1} ⊆ Fil^i. -/
@@ -136,10 +175,10 @@ structure Filtration (R : Type u) (F : PathField R) where
 structure PeriodRingBdR (K : Type u) (F : PathField K) where
   /-- Underlying carrier of B_dR. -/
   carrier : Type u
-  /-- Ring structure on B_dR. -/
+  /-- Field structure on B_dR. -/
   ring : PathField carrier
   /-- Filtration on B_dR. -/
-  filtration : Filtration carrier ring
+  filtration : Filtration carrier ring.toPathRing
   /-- Galois action on B_dR. -/
   galoisAction : K → carrier → carrier
   /-- Galois action is a ring homomorphism (identity witness). -/
@@ -175,8 +214,8 @@ end PeriodRingBdR
 structure PeriodRingBcrys (K : Type u) (F : PathField K) where
   /-- Underlying carrier. -/
   carrier : Type u
-  /-- Ring structure. -/
-  ring : PathField carrier
+  /-- Ring structure.  This ring is not a field. -/
+  ring : PathRing carrier
   /-- Frobenius endomorphism φ. -/
   phi : carrier → carrier
   /-- Frobenius is a ring homomorphism (preserves addition). -/
@@ -226,8 +265,8 @@ end PeriodRingBcrys
 structure PeriodRingBst (K : Type u) (F : PathField K) where
   /-- Underlying carrier. -/
   carrier : Type u
-  /-- Ring structure. -/
-  ring : PathField carrier
+  /-- Ring structure.  This ring is not a field. -/
+  ring : PathRing carrier
   /-- Frobenius φ. -/
   phi : carrier → carrier
   /-- Monodromy operator N. -/
@@ -405,6 +444,41 @@ noncomputable def incl_add_expanded (C : ComparisonData K F) (a b : C.bcrys.carr
     Path (C.inclusion (C.bcrys.ring.add a b))
       (C.bdR.ring.add (C.inclusion a) (C.inclusion b)) :=
   Path.trans (C.incl_add a b) (Path.refl _)
+
+/-- Comparison data exists for every field: take the field itself for both period
+rings, with identity maps and the constant filtration. -/
+noncomputable def ofField (F : PathField K) : ComparisonData K F where
+  bdR :=
+    { carrier := K
+      ring := F
+      filtration := ⟨fun _ _ => True, fun _ _ h => h, fun _ => trivial⟩
+      galoisAction := fun _ x => x
+      galois_id := fun x => Path.refl x
+      galois_preserves_fil := fun _ _ _ h => h
+      t := F.zero
+      t_in_fil1 := trivial }
+  bcrys :=
+    { carrier := K
+      ring := F.toPathRing
+      phi := fun x => x
+      phi_add := fun _ _ => Path.refl _
+      phi_mul := fun _ _ => Path.refl _
+      phi_one := Path.refl _
+      galoisAction := fun _ x => x
+      galois_phi_comm := fun _ _ => Path.refl _
+      filtration := ⟨fun _ _ => True, fun _ _ h => h, fun _ => trivial⟩ }
+  inclusion := fun x => x
+  incl_add := fun _ _ => Path.refl _
+  incl_mul := fun _ _ => Path.refl _
+  incl_one := Path.refl _
+
+/-- The inclusion can't be the zero map, because it preserves one. -/
+theorem inclusion_ne_zero (C : ComparisonData K F) :
+    C.inclusion ≠ fun _ => C.bdR.ring.zero := by
+  intro h
+  have h1 := C.incl_one.toEq
+  rw [h] at h1
+  exact C.bdR.ring.zero_ne_one (Path.ofEq h1)
 
 end ComparisonData
 

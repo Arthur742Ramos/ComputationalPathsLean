@@ -248,14 +248,28 @@ noncomputable def HTTEquiv.inv (e : HTTEquiv) : HTTEquiv where
   sect := e.retr
   retr := e.sect
 
-/-- Contractible type (all points are path-connected to center). -/
-structure Contractible where
+/-- A contractible family of points: it has a center, and every point in it
+equals the center.  The family of all points is not contractible. -/
+structure Contractible (P : HTTPoint → Prop) where
   center : HTTPoint
-  contract : (x : HTTPoint) → x = center
+  center_mem : P center
+  contract : (x : HTTPoint) → P x → x = center
 
-/-- Theorem 29 – A contractible type has a unique center. -/
-theorem contractible_unique (c : Contractible) (x y : HTTPoint) :
-    x = y := by rw [c.contract x, c.contract y]
+/-- Theorem 29 – Any two points of a contractible family are equal. -/
+theorem contractible_unique {P : HTTPoint → Prop} (c : Contractible P)
+    (x y : HTTPoint) (hx : P x) (hy : P y) :
+    x = y := by rw [c.contract x hx, c.contract y hy]
+
+/-- The points equal to `a` form a contractible family. -/
+noncomputable def contractible_singleton (a : HTTPoint) : Contractible (fun x => x = a) where
+  center := a
+  center_mem := rfl
+  contract := fun _ h => h
+
+/-- The family of all points is not contractible. -/
+theorem not_contractible_all : ¬ Nonempty (Contractible fun _ => True) := by
+  rintro ⟨c⟩
+  exact absurd (contractible_unique c (.pt 0) (.pt 1) trivial trivial) (by decide)
 
 -- ============================================================
 -- §9  Univalence (statement and consequences)

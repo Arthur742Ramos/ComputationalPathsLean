@@ -307,14 +307,45 @@ theorem rotate_rotate_X (T : Triangle) : T.rotate.rotate.X = T.Z := rfl
 -- §10  Triangulated Category Axioms (TR1–TR4)
 -- ============================================================
 
-/-- Collection of distinguished triangles. -/
+/-- A class of distinguished triangles.  It is a predicate and not a list, because
+TR1 asks for a triangle on every one of infinitely many complexes. -/
 structure TriangulatedStructure where
-  distinguished : List Triangle
-  -- TR1: identity triangle is distinguished
-  hasIdentity : ∀ X : ChainComplex, ∃ T ∈ distinguished,
-    T.X = X ∧ T.Y = X
-  -- TR2: rotation closure (stated propositionally)
-  rotationClosed : ∀ T ∈ distinguished, T.rotate ∈ distinguished
+  distinguished : Triangle → Prop
+  -- TR1: the triangle X → X → 0 is distinguished
+  hasIdentity : ∀ X : ChainComplex, ∃ T, distinguished T ∧
+    T.X = X ∧ T.Y = X ∧ T.Z = ChainComplex.zero
+  -- TR2: rotation closure
+  rotationClosed : ∀ T, distinguished T → distinguished T.rotate
+
+/-- The triangle `X → X → 0 → X[1]`. -/
+noncomputable def identityTriangle (X : ChainComplex) : Triangle where
+  X := X
+  Y := X
+  Z := ChainComplex.zero
+  f := ChainMap.id X
+  g := ⟨X, ChainComplex.zero, "zero", true⟩
+  h := ⟨ChainComplex.zero, X.shift 1, "zero", true⟩
+  fSrc := rfl
+  fTgt := rfl
+  gSrc := rfl
+  gTgt := rfl
+  hSrc := rfl
+  hTgt := rfl
+
+/-- The largest class: every triangle is distinguished. -/
+noncomputable def TriangulatedStructure.all : TriangulatedStructure where
+  distinguished := fun _ => True
+  hasIdentity := fun X => ⟨identityTriangle X, trivial, rfl, rfl, rfl⟩
+  rotationClosed := fun _ _ => trivial
+
+/-- TR1 and TR2 force more than the identity triangles: for every `X` some
+distinguished triangle starts at `X → 0`.  A class consisting only of triangles
+with `X = Y` is therefore not triangulated. -/
+theorem TriangulatedStructure.exists_rotated (S : TriangulatedStructure)
+    (X : ChainComplex) :
+    ∃ T, S.distinguished T ∧ T.X = X ∧ T.Y = ChainComplex.zero := by
+  obtain ⟨T, hT, _, hY, hZ⟩ := S.hasIdentity X
+  exact ⟨T.rotate, S.rotationClosed T hT, hY, hZ⟩
 
 /-- Theorem 8: length of trans path = sum of lengths. -/
 theorem triangle_path_length (p : Path ChainComplex a b) (q : Path ChainComplex b c) :

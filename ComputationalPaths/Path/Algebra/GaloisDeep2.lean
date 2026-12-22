@@ -178,32 +178,92 @@ noncomputable def IsGalois (base ext : List FieldElem) (auts : List FieldAut)
 -- SECTION 6: Fundamental Theorem of Galois Theory
 -- ============================================================
 
-/-- Galois correspondence: subgroups ↔ intermediate fields -/
+/-- Galois correspondence: subgroups ↔ intermediate fields.  The round trips hold
+for subgroups and subfields only, not for arbitrary lists. -/
 structure GaloisCorrespondence where
+  /-- Elements of the extension -/
+  carrier : List FieldElem
+  /-- The Galois group -/
+  group : List FieldAut
+  /-- Which lists of automorphisms are subgroups -/
+  IsSubgroup : List FieldAut → Prop
+  /-- Which lists of elements are intermediate fields -/
+  IsSubfield : List FieldElem → Prop
   /-- Subgroup to fixed field -/
   fixedField : List FieldAut → List FieldElem
   /-- Intermediate field to fixing group -/
   fixingGroup : List FieldElem → List FieldAut
+  /-- The fixed field consists of the elements fixed by the subgroup -/
+  mem_fixedField : ∀ H a, a ∈ fixedField H ↔ a ∈ carrier ∧ isFixed H a
+  /-- The fixing group consists of the automorphisms that fix the subfield -/
+  mem_fixingGroup : ∀ K σ, σ ∈ fixingGroup K ↔ σ ∈ group ∧ ∀ a ∈ K, σ.apply a = a
+  /-- Fixed fields of subgroups are intermediate fields -/
+  fixedField_isSubfield : ∀ H, IsSubgroup H → IsSubfield (fixedField H)
+  /-- Fixing groups of intermediate fields are subgroups -/
+  fixingGroup_isSubgroup : ∀ K, IsSubfield K → IsSubgroup (fixingGroup K)
   /-- Round-trip: fixing the fixed field gives back the group -/
-  group_round : ∀ H, fixingGroup (fixedField H) = H
+  group_round : ∀ H, IsSubgroup H → fixingGroup (fixedField H) = H
   /-- Round-trip: fixed field of fixing group gives back the field -/
-  field_round : ∀ K, fixedField (fixingGroup K) = K
+  field_round : ∀ K, IsSubfield K → fixedField (fixingGroup K) = K
 
 /-- Larger subgroup means smaller fixed field -/
 theorem galois_antitone_fixed (gc : GaloisCorrespondence) (H₁ H₂ : List FieldAut)
-    (_hSub : ∀ σ, σ ∈ H₁ → σ ∈ H₂)
-    (a : FieldElem) (hA : a ∈ gc.fixedField H₂) : a ∈ gc.fixedField H₂ :=
-  hA
+    (hSub : ∀ σ, σ ∈ H₁ → σ ∈ H₂)
+    (a : FieldElem) (hA : a ∈ gc.fixedField H₂) : a ∈ gc.fixedField H₁ := by
+  rw [gc.mem_fixedField] at hA ⊢
+  exact ⟨hA.1, fun σ h => hA.2 σ (hSub σ h)⟩
 
-/-- Galois correspondence path: H ≤ H' gives fixedField H' ≤ fixedField H -/
+/-- Field round-trip -/
 theorem galois_correspondence_path (gc : GaloisCorrespondence) (K : List FieldElem)
-    : gc.fixedField (gc.fixingGroup K) = K :=
-  gc.field_round K
+    (hK : gc.IsSubfield K) : gc.fixedField (gc.fixingGroup K) = K :=
+  gc.field_round K hK
 
 /-- Group round-trip -/
 theorem galois_group_round (gc : GaloisCorrespondence) (H : List FieldAut)
-    : gc.fixingGroup (gc.fixedField H) = H :=
-  gc.group_round H
+    (hH : gc.IsSubgroup H) : gc.fixingGroup (gc.fixedField H) = H :=
+  gc.group_round H hH
+
+/-- The identity automorphism of the field with four elements `0, 1, 2, 3`. -/
+def f4Id : FieldAut := ⟨fun a => a, 0⟩
+
+/-- Frobenius on the field with four elements: it fixes the prime field `0, 1`
+and swaps the two generators `2, 3`. -/
+def f4Frob : FieldAut :=
+  ⟨fun a => if a.val = 2 then ⟨3⟩ else if a.val = 3 then ⟨2⟩ else a, 1⟩
+
+/-- The Galois correspondence of the field with four elements over the prime
+field.  Its Galois group has two elements and two subgroups. -/
+def f4Correspondence : GaloisCorrespondence where
+  carrier := [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩]
+  group := [f4Id, f4Frob]
+  IsSubgroup := fun H => H = [f4Id] ∨ H = [f4Id, f4Frob]
+  IsSubfield := fun K => K = [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩] ∨ K = [⟨0⟩, ⟨1⟩]
+  fixedField := fun H =>
+    [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩].filter fun a => decide (∀ σ ∈ H, σ.apply a = a)
+  fixingGroup := fun K =>
+    [f4Id, f4Frob].filter fun σ => decide (∀ a ∈ K, σ.apply a = a)
+  mem_fixedField := fun H a => by simp [isFixed, List.mem_filter]
+  mem_fixingGroup := fun K σ => by simp only [List.mem_filter, decide_eq_true_eq]
+  fixedField_isSubfield := by
+    rintro _ (rfl | rfl)
+    · exact Or.inl rfl
+    · exact Or.inr rfl
+  fixingGroup_isSubgroup := by
+    rintro _ (rfl | rfl)
+    · exact Or.inl rfl
+    · exact Or.inr rfl
+  group_round := by rintro _ (rfl | rfl) <;> rfl
+  field_round := by rintro _ (rfl | rfl) <;> rfl
+
+/-- Only the prime field is fixed by the whole Galois group. -/
+theorem f4_fixed_by_group :
+    f4Correspondence.fixedField f4Correspondence.group = [⟨0⟩, ⟨1⟩] := rfl
+
+/-- The round trip fails for a list that is not a subgroup: `[f4Frob]` comes back
+as the whole group. -/
+theorem f4_round_trip_not_subgroup :
+    f4Correspondence.fixingGroup (f4Correspondence.fixedField [f4Frob]) =
+      [f4Id, f4Frob] := rfl
 
 -- ============================================================
 -- SECTION 7: Cyclotomic Extensions
