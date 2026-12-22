@@ -383,6 +383,78 @@ noncomputable example (p q r : Path a b) (h : p ≈ q) (_k : q ≈ p) (l : q ≈
   fail_if_success path_simp_all
   exact rweq_trans h l
 
+/-- `path_auto` normalizes hypotheses even when the goal is already normal. -/
+noncomputable example (p q : Path a b) (h : trans p (refl b) ≈ q) : p ≈ q := by path_auto
+
+/-- A left-nested chain of `n + 1` loops, and the right-nested one. -/
+local macro "left_chain" p:ident n:num : term => do
+  let mut e ← `($p 0)
+  for i in [0:n.getNat] do e ← `(Path.trans $e ($p $(Lean.quote (i + 1))))
+  return e
+
+local macro "right_chain" p:ident n:num : term => do
+  let mut e ← `($p $n)
+  for i in [0:n.getNat] do e ← `(Path.trans ($p $(Lean.quote (n.getNat - 1 - i))) $e)
+  return e
+
+/-- Long chains do not run out of steps. -/
+noncomputable example (p : Nat → Path a a) :
+    RwEq (left_chain p 60) (right_chain p 60) := by path_simp
+
+/-- A hypothesis that grows its own left side fails in a way `first` can catch. -/
+noncomputable example (p r : Path a b) (q : Path b b) (_h : p ≈ trans p q) (k : p ≈ r) :
+    p ≈ r := by
+  first
+  | path_simp_all
+  | exact k
+
+/-! Hypotheses match a subpath before the groupoid rules break it up. -/
+
+noncomputable example (p : Path a b) (q : Path b c) (r : Path a c) (_h : trans p q ≈ r) :
+    symm (trans p q) ≈ symm r := by path_simp_all
+
+noncomputable example (p : Path a b) (q : Path b c) (r : Path a c) (_h : trans p q ≈ r) :
+    symm (symm (trans p q)) ≈ r := by path_simp_all
+
+noncomputable example (p : Path a b) (q : Path b c) (r : Path a c) (s : Path c d)
+    (_h : trans p q ≈ r) : trans (trans p q) s ≈ trans r s := by path_simp_all
+
+noncomputable example (p : Path a b) (q : Path b c) (r : Path a c) (_h : trans p q ≈ r) :
+    congrArg f (trans p q) ≈ congrArg f r := by path_simp_all
+
+/-- Here the hypothesis applies on one side, and cancellation then finishes. -/
+noncomputable example (p : Path a b) (q : Path b c) (r : Path a c) (_h : trans p q ≈ r) :
+    trans (trans p q) (symm r) ≈ refl a := by path_simp_all
+
+/-- A hypothesis between definitionally equal paths is ignored. -/
+noncomputable example (p : Path a b) : trans p (symm p) ≈ refl a := by
+  let q := p
+  have _h : p ≈ q := RwEq.refl p
+  path_simp_all
+
+/-! Shorthands are seen through. -/
+
+noncomputable example {f g : A → B} (p : (x : A) → Path (f x) (g x)) (x : A) :
+    Path.app (Path.lamCongr p) x ≈ p x := by path_beta
+
+noncomputable example {a₁ a₂ : A} {b₁ b₂ : B} (p : Path (a₁, b₁) (a₂, b₂)) :
+    Path.map2 Prod.mk (Path.fst p) (Path.snd p) ≈ p := by path_eta
+
+noncomputable example (p : Path a b) (q : Path a c) :
+    Path.cmpA p (Path.cmpA (Path.invA p) q) ≈ q := by path_simp
+
+noncomputable example {a₁ a₂ a₃ : A} {b₁ b₂ b₃ : B} (p : Path (a₁, b₁) (a₂, b₂))
+    (q : Path (a₂, b₂) (a₃, b₃)) :
+    Path.prodMk (Path.fst (trans p q)) (Path.snd (trans p q)) ≈ trans p q := by path_auto
+
+noncomputable example (p q : Path a b) (h : Path.cmpA p (refl b) ≈ q) : p ≈ q := by path_auto
+
+/-! A one-step trace of a reflexive equality. -/
+
+noncomputable example : Path.stepChain (rfl : a = a) ≈ refl a := by path_beta
+
+noncomputable example (p : Path a b) : trans (Path.stepChain (rfl : a = a)) p ≈ p := by path_auto
+
 end Normalizer
 
 /-! ## Summary
