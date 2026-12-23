@@ -115,10 +115,30 @@ noncomputable def joyal_fibrant_is_quasiCat_path (X : JoyalFibrantObject) :
 structure InftyCatMappingSpace (C : QuasiCategory) (x y : C.obj) where
   /-- Underlying simplicial set of the mapping space. -/
   sset : SSetData
+  /-- The simplicial identities. -/
+  identities : SimplicialIdentities sset
   /-- The mapping space is a Kan complex. -/
   kan : KanFillerProperty sset
-  /-- 0-simplices correspond to morphisms x → y. -/
-  vertices_are_morphisms : sset.obj 0 = C.mor
+  /-- 0-simplices correspond to morphisms from x to y, and not to all morphisms. -/
+  vertices_are_morphisms : sset.obj 0 = C.Hom x y
+
+/-- The morphism that a vertex of the mapping space stands for. -/
+def InftyCatMappingSpace.vertexHom {C : QuasiCategory} {x y : C.obj}
+    (M : InftyCatMappingSpace C x y) (v : M.sset.obj 0) : C.Hom x y :=
+  M.vertices_are_morphisms ▸ v
+
+/-- Vertices of consecutive mapping spaces are composable. -/
+theorem InftyCatMappingSpace.composable {C : QuasiCategory} {x y z : C.obj}
+    (M : InftyCatMappingSpace C x y) (N : InftyCatMappingSpace C y z)
+    (v : M.sset.obj 0) (w : N.sset.obj 0) :
+    C.Composable (M.vertexHom v).1 (N.vertexHom w).1 :=
+  QuasiCategory.Hom.composable _ _
+
+/-- For the interval, the mapping space from 1 to 0 has no vertices. -/
+theorem interval_mappingSpace_back_empty
+    (M : InftyCatMappingSpace intervalQuasiCategory intervalOne intervalZero) :
+    ¬ Nonempty (M.sset.obj 0) :=
+  fun ⟨v⟩ => interval_no_hom_back ⟨M.vertexHom v⟩
 
 /-- Composition of mapping spaces gives a map of simplicial sets. -/
 structure MappingSpaceComposition (C : QuasiCategory)

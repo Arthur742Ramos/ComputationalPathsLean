@@ -43,6 +43,8 @@ universe u v
 structure MappingSpaceData.{u_1} (A : Type u) where
   /-- Mapping space simplicial set. -/
   map : A → A → SSetData.{u_1}
+  /-- The simplicial identities. -/
+  identities : ∀ a b : A, SimplicialIdentities (map a b)
   /-- Each mapping space is a Kan complex. -/
   kan : ∀ a b : A, KanFillerProperty (map a b)
 
@@ -123,8 +125,9 @@ structure HammockLocalization.{u_1} {A : Type u} (M : ModelCategory A) where
   /-- Localization map from paths to 0-simplices. -/
   localize : {a b : A} → Path a b → (map a b).obj 0
   /-- Localization respects rewrite equality: rewrite-equal paths land on the
-      same 0-simplex.  This is the genuine computational-path content of the
-      localization. -/
+      same 0-simplex.  Rewrite equality relates any two paths with the same endpoints,
+      so this field makes `localize` constant on each `Path a b`: see `localize_eq` and
+      `length_not_recoverable`. -/
   localize_rweq :
     ∀ {a b : A} {p q : Path a b}, RwEq p q → localize p = localize q
 
@@ -200,6 +203,7 @@ noncomputable def discreteEnrichment (X : Type v) (e : X) (op : X → X → X)
     (ha : ∀ x y z, op (op x y) z = op x (op y z)) :
     SimplicialEnrichment.{0, v} Unit where
   map := fun _ _ => discreteSSet X
+  identities := fun _ _ => discreteSSet_identities X
   kan := fun _ _ => discreteKan X
   id0 := fun _ => e
   comp0 := fun x y => op x y

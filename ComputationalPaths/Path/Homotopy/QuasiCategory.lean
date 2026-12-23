@@ -161,6 +161,8 @@ end QuasiCategory
 structure MappingSpaceData.{u_1, u_2} (C : QuasiCategory.{u_1}) where
   /-- Mapping space simplicial set. -/
   map : C.obj → C.obj → SSetData.{u_2}
+  /-- The simplicial identities. -/
+  identities : ∀ x y : C.obj, SimplicialIdentities (map x y)
   /-- Each mapping space is a Kan complex. -/
   kan : ∀ x y : C.obj, KanFillerProperty (map x y)
 
@@ -240,8 +242,17 @@ the ordered set `0 < 1` see `intervalQuasiCategory`. -/
 structure NerveQuasiCategory.{u_1, u_2} (C : SmallCatData.{u_1}) where
   /-- Nerve data. -/
   nerveData : AbstractNerveData.{_, u_2} C
+  /-- The simplicial identities. -/
+  identities : SimplicialIdentities nerveData.sset
   /-- The nerve satisfies the inner Kan condition. -/
   innerKan : InnerKanProperty nerveData.sset
+
+/-- The nerve as a quasi-category. -/
+def NerveQuasiCategory.toQuasiCategory {C : SmallCatData} (N : NerveQuasiCategory C) :
+    QuasiCategory where
+  sset := N.nerveData.sset
+  identities := N.identities
+  innerKan := N.innerKan
 
 /-! ## Left and right fibrations -/
 
