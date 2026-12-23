@@ -10,7 +10,8 @@ cofibrations and fibrations.
 
 - `PathSimpleEquiv`: path-valued equivalence data.
 - `ModelFunctor`: path-level functors between model categories.
-- `ModelAdjunction`: adjunction data for model functors.
+- `ModelAdjunction`: adjunction data for model functors, natural in both variables, with
+  `ModelAdjunction.unit_natural` and `ModelAdjunction.triangle`.
 - `LeftQuillen`, `RightQuillen`, `QuillenAdjunction`.
 - `identityQuillenAdjunction`: identity Quillen adjunction.
 - `ModelAdjunction.objEquiv`: the unit and counit are paths, so an adjunction is an
@@ -94,12 +95,23 @@ variable {A : Type u} {B : Type v}
 variable {M : ModelCategory A} {N : ModelCategory B}
 variable {F : ModelFunctor M N} {G : ModelFunctor N M}
 
-/-- Adjunction data for model functors, expressed with path equivalences. -/
+/-- Adjunction data for model functors, expressed with path equivalences that are natural in
+both variables. -/
 structure ModelAdjunction (M : ModelCategory A) (N : ModelCategory B)
     (F : ModelFunctor M N) (G : ModelFunctor N M) where
   /-- Path equivalence between hom types. -/
   homEquiv :
     ∀ a b, PathSimpleEquiv (Path (F.obj a) b) (Path a (G.obj b))
+  /-- Naturality in the first variable: the transpose of `F p · q` is `p` followed by the
+  transpose of `q`. -/
+  homEquiv_natural_left : ∀ {a' a : A} {b : B} (p : Path a' a) (q : Path (F.obj a) b),
+    Path ((homEquiv a' b).toFun (Path.trans (F.map p) q))
+      (Path.trans p ((homEquiv a b).toFun q))
+  /-- Naturality in the second variable: the transpose of `q · r` is the transpose of `q`
+  followed by `G r`. -/
+  homEquiv_natural_right : ∀ {a : A} {b b' : B} (q : Path (F.obj a) b) (r : Path b b'),
+    Path ((homEquiv a b').toFun (Path.trans q r))
+      (Path.trans ((homEquiv a b).toFun q) (G.map r))
 
 namespace ModelAdjunction
 
@@ -112,6 +124,34 @@ noncomputable def unit (adj : ModelAdjunction M N F G) (a : A) :
 noncomputable def counit (adj : ModelAdjunction M N F G) (b : B) :
     Path (F.obj (G.obj b)) b :=
   (adj.homEquiv (G.obj b) b).invFun (Path.refl (G.obj b))
+
+/-- The transpose of `q` is the unit followed by `G q`. -/
+noncomputable def toFun_eq_unit (adj : ModelAdjunction M N F G) {a : A} {b : B}
+    (q : Path (F.obj a) b) :
+    Path ((adj.homEquiv a b).toFun q) (Path.trans (adj.unit a) (G.map q)) :=
+  Path.trans
+    (Path.stepChain (_root_.congrArg (adj.homEquiv a b).toFun (Path.trans_refl_left q).symm))
+    (adj.homEquiv_natural_right (Path.refl (F.obj a)) q)
+
+/-- The unit is natural: `p · η = η · G (F p)`. -/
+noncomputable def unit_natural (adj : ModelAdjunction M N F G) {a a' : A} (p : Path a a') :
+    Path (Path.trans p (adj.unit a')) (Path.trans (adj.unit a) (G.map (F.map p))) :=
+  Path.trans (Path.symm (adj.homEquiv_natural_left p (Path.refl (F.obj a'))))
+    (Path.trans
+      (Path.stepChain (_root_.congrArg (adj.homEquiv a (F.obj a')).toFun
+        (Path.trans_refl_right (F.map p))))
+      (adj.toFun_eq_unit (F.map p)))
+
+/-- A triangle identity: `F η` followed by the counit is the identity. -/
+theorem triangle (adj : ModelAdjunction M N F G) (a : A) :
+    Path.trans (F.map (adj.unit a)) (adj.counit (F.obj a)) = Path.refl (F.obj a) := by
+  have h := (adj.homEquiv_natural_left (adj.unit a) (adj.counit (F.obj a))).toEq
+  have hc : (adj.homEquiv (G.obj (F.obj a)) (F.obj a)).toFun (adj.counit (F.obj a)) =
+      Path.refl (G.obj (F.obj a)) := ((adj.homEquiv _ _).right_inv _).toEq
+  rw [hc, Path.trans_refl_right] at h
+  have h' := _root_.congrArg (adj.homEquiv a (F.obj a)).invFun h
+  exact ((adj.homEquiv _ _).left_inv _).toEq.symm.trans
+    (h'.trans ((adj.homEquiv _ _).left_inv _).toEq)
 
 end ModelAdjunction
 
@@ -163,7 +203,9 @@ structure QuillenAdjunction (M : ModelCategory A) (N : ModelCategory B) where
 /-- Identity adjunction for a model category. -/
 noncomputable def identityAdjunction (M : ModelCategory A) :
     ModelAdjunction M M (ModelFunctor.id M) (ModelFunctor.id M) :=
-  { homEquiv := fun a b => pathSimpleEquivRefl (Path a b) }
+  { homEquiv := fun a b => pathSimpleEquivRefl (Path a b)
+    homEquiv_natural_left := fun _ _ => Path.refl _
+    homEquiv_natural_right := fun _ _ => Path.refl _ }
 
 /-- Identity Quillen adjunction on a model category. -/
 noncomputable def identityQuillenAdjunction (M : ModelCategory A) : QuillenAdjunction M M :=
@@ -293,6 +335,16 @@ noncomputable def notAdjunction :
         cases p with
         | mk l h =>
           exact path_eq_of_steps_eq (map_not_not_steps l)) }
+  homEquiv_natural_left := fun p q => Path.stepChain (path_eq_of_steps_eq (by
+    change ((p.steps.map (ComputationalPaths.Step.map Bool.not)) ++ q.steps).map
+        (ComputationalPaths.Step.map Bool.not) =
+      p.steps ++ q.steps.map (ComputationalPaths.Step.map Bool.not)
+    rw [List.map_append, map_not_not_steps]))
+  homEquiv_natural_right := fun q r => Path.stepChain (path_eq_of_steps_eq (by
+    change (q.steps ++ r.steps).map (ComputationalPaths.Step.map Bool.not) =
+      q.steps.map (ComputationalPaths.Step.map Bool.not) ++
+        r.steps.map (ComputationalPaths.Step.map Bool.not)
+    rw [List.map_append]))
 
 /-- The swap as a Quillen adjunction. -/
 noncomputable def notQuillenAdjunction :

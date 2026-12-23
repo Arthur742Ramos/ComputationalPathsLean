@@ -17,7 +17,7 @@ A Kan complex is a simplicial set where every horn has a filler. More precisely:
 
 1. Every topological space gives a Kan complex via its singular complex
 2. The homotopy groups of a Kan complex agree with those of its realization
-3. A minimal Kan complex has unique thin fillers
+3. In a minimal Kan complex the missing face of a horn does not depend on the filler
 
 ## Key Results
 
@@ -30,7 +30,7 @@ A Kan complex is a simplicial set where every horn has a filler. More precisely:
 | `InnerKanProperty` | Only inner horns need fillers (quasi-category) |
 | `KanFibrationData` | Kan fibration between simplicial sets |
 | `MinimalKanData` | Minimal Kan complex structure |
-| `KanHomotopyGroupData` | Homotopy groups from a Kan complex |
+| `KanHomotopyGroupData` | The set `π_{n+1}`, from `(n+1)`-simplices with trivial boundary |
 
 ## References
 
@@ -40,7 +40,7 @@ A Kan complex is a simplicial set where every horn has a filler. More precisely:
 -/
 
 import ComputationalPaths.Path.SimplicialHomotopy
-import ComputationalPaths.Path.SimplicialPath
+import ComputationalPaths.Path.Homotopy.SimplicialSet
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Rewrite.RwEq
 
@@ -51,48 +51,11 @@ namespace KanComplex
 
 universe u v w
 
-/-! ## Simplicial Sets (Lightweight)
+/-! ## Simplicial sets
 
-We define a lightweight simplicial set structure suitable for our framework,
-paralleling the `SimplicialPath` structure but focused on Kan properties.
+`SSetData` and `SimplicialIdentities` are defined in
+`ComputationalPaths.Path.Homotopy.SimplicialSet`.
 -/
-
-/-- A simplicial set as an indexed family with face and degeneracy maps.  The
-    simplicial identities are stated separately, in `SimplicialIdentities`. -/
-structure SSetData where
-  /-- Simplices in each dimension. -/
-  obj : Nat → Type u
-  /-- Face maps: d_i : X_{n+1} → X_n. -/
-  face : (n : Nat) → Fin (n + 2) → obj (n + 1) → obj n
-  /-- Degeneracy maps: s_i : X_n → X_{n+1}. -/
-  degen : (n : Nat) → Fin (n + 1) → obj n → obj (n + 1)
-
-/-- The simplicial identities. -/
-structure SimplicialIdentities (S : SSetData.{u}) : Prop where
-  /-- `d_i d_j = d_{j-1} d_i` for `i < j`. -/
-  face_face : ∀ (m : Nat) (i j : Fin (m + 3)) (h : i.val < j.val) (x : S.obj (m + 2)),
-    S.face m ⟨i.val, by omega⟩ (S.face (m + 1) j x) =
-      S.face m ⟨j.val - 1, by omega⟩ (S.face (m + 1) i x)
-  /-- `d_i s_i = 1`. -/
-  face_degen_self : ∀ (n : Nat) (i : Fin (n + 1)) (x : S.obj n),
-    S.face n ⟨i.val, by omega⟩ (S.degen n i x) = x
-  /-- `d_{i+1} s_i = 1`. -/
-  face_degen_succ : ∀ (n : Nat) (i : Fin (n + 1)) (x : S.obj n),
-    S.face n ⟨i.val + 1, by omega⟩ (S.degen n i x) = x
-  /-- `d_i s_j = s_{j-1} d_i` for `i < j`. -/
-  face_degen_lt : ∀ (n : Nat) (i : Fin (n + 2)) (j : Fin (n + 2)) (h : i.val < j.val)
-      (x : S.obj (n + 1)),
-    S.face (n + 1) ⟨i.val, by omega⟩ (S.degen (n + 1) j x) =
-      S.degen n ⟨j.val - 1, by omega⟩ (S.face n i x)
-  /-- `d_i s_j = s_j d_{i-1}` for `i > j + 1`. -/
-  face_degen_gt : ∀ (n : Nat) (i : Fin (n + 3)) (j : Fin (n + 1))
-      (h : j.val + 1 < i.val) (x : S.obj (n + 1)),
-    S.face (n + 1) i (S.degen (n + 1) ⟨j.val, by omega⟩ x) =
-      S.degen n j (S.face n ⟨i.val - 1, by omega⟩ x)
-  /-- `s_i s_j = s_{j+1} s_i` for `i ≤ j`. -/
-  degen_degen : ∀ (n : Nat) (i j : Fin (n + 1)) (h : i.val ≤ j.val) (x : S.obj n),
-    S.degen (n + 1) ⟨i.val, by omega⟩ (S.degen n j x) =
-      S.degen (n + 1) ⟨j.val + 1, by omega⟩ (S.degen n i x)
 
 /-! ## Horns
 
@@ -238,45 +201,58 @@ structure KanFibrationData (S T : SSetData) where
 
 /-! ## Minimal Kan Complexes
 
-A minimal Kan complex is one where horn fillers are unique when they agree
-on the missing face "up to homotopy".
+A Kan complex is minimal if the missing face of a horn does not depend on the filler
+(May, "Simplicial Objects in Algebraic Topology", Definition 9.1).  The filler itself need not
+be unique: the nerve of the group with two elements is minimal and has two 1-simplices with
+the same faces.  See `NerveRealization.signNerve_minimal` and
+`NerveRealization.signNerve_same_faces`.
 -/
 
-/-- Minimal Kan complex: homotopic simplices that agree on all but one face
-    are equal. -/
+/-- Minimal Kan complex: two simplices that agree on all faces but one agree on that
+    face too. -/
 structure MinimalKanData (S : SSetData) extends KanFillerProperty S where
-  /-- Any two fillers of the same horn that agree on the missing face are equal. -/
+  /-- Two fillers of the same horn have the same missing face. -/
   minimal : ∀ (n : Nat) (k : Fin (n + 2)) (horn : HornData S n k)
     (f1 f2 : HornFiller S n k horn),
-    S.face n k f1.simplex = S.face n k f2.simplex →
-    f1.simplex = f2.simplex
+    S.face n k f1.simplex = S.face n k f2.simplex
 
 namespace MinimalKanData
 
 variable {S : SSetData}
 
-/-- In a minimal Kan complex, fillers are determined by all faces. -/
+/-- In a minimal Kan complex, two fillers of a horn have the same missing face. -/
 theorem filler_unique (mk : MinimalKanData S) (n : Nat)
     (k : Fin (n + 2)) (horn : HornData S n k)
-    (f1 f2 : HornFiller S n k horn)
-    (hk : S.face n k f1.simplex = S.face n k f2.simplex) :
-    f1.simplex = f2.simplex :=
-  mk.minimal n k horn f1 f2 hk
+    (f1 f2 : HornFiller S n k horn) :
+    S.face n k f1.simplex = S.face n k f2.simplex :=
+  mk.minimal n k horn f1 f2
 
-/-- `Path`-typed filler uniqueness. -/
+/-- The same as a `Path`. -/
 noncomputable def filler_unique_path (mk : MinimalKanData S) (n : Nat)
     (k : Fin (n + 2)) (horn : HornData S n k)
-    (f1 f2 : HornFiller S n k horn)
-    (hk : S.face n k f1.simplex = S.face n k f2.simplex) :
-    Path f1.simplex f2.simplex :=
-  Path.stepChain (filler_unique mk n k horn f1 f2 hk)
+    (f1 f2 : HornFiller S n k horn) :
+    Path (S.face n k f1.simplex) (S.face n k f2.simplex) :=
+  Path.stepChain (filler_unique mk n k horn f1 f2)
+
+/-- In a minimal Kan complex, two simplices that share all faces but one share the whole
+boundary. -/
+theorem boundary_eq (mk : MinimalKanData S) (hS : SimplicialIdentities S) (n : Nat)
+    (k : Fin (n + 2)) (x y : S.obj (n + 1))
+    (h : ∀ i, i ≠ k → S.face n i x = S.face n i y) (i : Fin (n + 2)) :
+    S.face n i x = S.face n i y := by
+  by_cases hi : i = k
+  · subst hi
+    exact mk.minimal n i (HornData.ofSimplex hS n i x) (HornFiller.ofSimplex hS n i x)
+      { simplex := y, face_match := fun j hj => (h j hj).symm }
+  · exact h i hi
 
 end MinimalKanData
 
 /-! ## Homotopy Groups of Kan Complexes
 
-The homotopy groups of a Kan complex are defined using equivalence classes
-of n-simplices whose boundary maps to the basepoint.
+An `(n+1)`-simplex whose faces are all the basepoint represents an element of `π_{n+1}`.  The
+index `n` below is one less than the dimension of the sphere.  Only the set of classes is
+defined here, and no group structure on it.
 -/
 
 /-- A basepoint for a simplicial set. -/
@@ -291,7 +267,8 @@ structure SSetBasepoint (S : SSetData) where
   base_degen : ∀ n (i : Fin (n + 1)),
     S.degen n i (baseN n) = baseN (n + 1)
 
-/-- An n-sphere in a Kan complex: an n-simplex whose boundary is at the basepoint. -/
+/-- An `(n+1)`-sphere in a Kan complex: an `(n+1)`-simplex whose faces are all the
+    basepoint. -/
 structure KanSphere (S : SSetData) (bp : SSetBasepoint S) (n : Nat) where
   /-- The underlying simplex. -/
   simplex : S.obj (n + 1)
@@ -408,11 +385,12 @@ def KanSphereHomotopy.compare {S : SSetData.{u}} (hS : SimplicialIdentities S)
       simp only [hi, if_true]
       exact bp.face_baseN hS _ _ }
 
-/-- Homotopy group data for a Kan complex at a basepoint. -/
+/-- The data for the set `π_{n+1}` of a Kan complex at a basepoint: homotopy of
+    `(n+1)`-spheres as an equivalence relation.  The group structure is not recorded. -/
 structure KanHomotopyGroupData (S : SSetData) (bp : SSetBasepoint S) (n : Nat) where
   /-- The Kan property. -/
   kan : KanFillerProperty S
-  /-- The homotopy group is the quotient of n-spheres by this relation. -/
+  /-- The set `π_{n+1}` is the quotient of the `(n+1)`-spheres by this relation. -/
   rel : KanSphere S bp n → KanSphere S bp n → Prop
   /-- The relation is homotopy. -/
   rel_iff : ∀ σ τ, rel σ τ ↔ Nonempty (KanSphereHomotopy S bp n σ τ)
@@ -439,7 +417,7 @@ namespace KanHomotopyGroupData
 
 variable {S : SSetData} {bp : SSetBasepoint S} {n : Nat}
 
-/-- The homotopy group as a quotient type. -/
+/-- The set `π_{n+1}` as a quotient type. -/
 noncomputable def piN (kh : KanHomotopyGroupData S bp n) : Type u :=
   Quot kh.rel
 
@@ -456,6 +434,73 @@ theorem homotopic_of_piN_eq (kh : KanHomotopyGroupData S bp n) {σ τ : KanSpher
       @fun a b c => kh.rel_trans a b c⟩) h)
 
 end KanHomotopyGroupData
+
+/-! ## Isomorphisms -/
+
+/-- An isomorphism of simplicial sets: a simplicial map with a levelwise inverse. -/
+structure SSetIso (S : SSetData.{u}) (T : SSetData.{v}) where
+  /-- The map. -/
+  toMap : SSetMap S T
+  /-- The inverse in each dimension. -/
+  inv : ∀ n, T.obj n → S.obj n
+  left_inv : ∀ n x, inv n (toMap.map n x) = x
+  right_inv : ∀ n y, toMap.map n (inv n y) = y
+
+namespace SSetIso
+
+variable {S : SSetData.{u}} {T : SSetData.{v}} (e : SSetIso S T)
+
+theorem injective (n : Nat) {x y : S.obj n} (h : e.toMap.map n x = e.toMap.map n y) :
+    x = y := by
+  rw [← e.left_inv n x, h, e.left_inv]
+
+/-- The inverse as a simplicial map. -/
+def invMap : SSetMap T S where
+  map := e.inv
+  map_face := fun n i y => e.injective n (by
+    rw [e.right_inv, e.toMap.map_face, e.right_inv])
+  map_degen := fun n i y => e.injective (n + 1) (by
+    rw [e.right_inv, e.toMap.map_degen, e.right_inv])
+
+include e in
+/-- The simplicial identities pass along an isomorphism. -/
+theorem identities (hT : SimplicialIdentities T) : SimplicialIdentities S where
+  face_face := fun m i j h x => e.injective _ (by
+    rw [e.toMap.map_face, e.toMap.map_face, e.toMap.map_face, e.toMap.map_face]
+    exact hT.face_face m i j h _)
+  face_degen_self := fun n i x => e.injective _ (by
+    rw [e.toMap.map_face, e.toMap.map_degen]
+    exact hT.face_degen_self n i _)
+  face_degen_succ := fun n i x => e.injective _ (by
+    rw [e.toMap.map_face, e.toMap.map_degen]
+    exact hT.face_degen_succ n i _)
+  face_degen_lt := fun n i j h x => e.injective _ (by
+    rw [e.toMap.map_face, e.toMap.map_degen, e.toMap.map_degen, e.toMap.map_face]
+    exact hT.face_degen_lt n i j h _)
+  face_degen_gt := fun n i j h x => e.injective _ (by
+    rw [e.toMap.map_face, e.toMap.map_degen, e.toMap.map_degen, e.toMap.map_face]
+    exact hT.face_degen_gt n i j h _)
+  degen_degen := fun n i j h x => e.injective _ (by
+    rw [e.toMap.map_degen, e.toMap.map_degen, e.toMap.map_degen, e.toMap.map_degen]
+    exact hT.degen_degen n i j h _)
+
+/-- A filler of the image of a horn gives a filler of the horn. -/
+def pullFiller {n : Nat} {k : Fin (n + 2)} (horn : HornData S n k)
+    (F : HornFiller T n k (horn.map e.toMap)) : HornFiller S n k horn where
+  simplex := e.inv (n + 1) F.simplex
+  face_match := fun i hi => e.injective n (by
+    rw [e.toMap.map_face, e.right_inv]
+    exact F.face_match i hi)
+
+/-- The Kan condition passes along an isomorphism. -/
+def kan (hT : KanFillerProperty T) : KanFillerProperty S where
+  fill := fun n k horn => e.pullFiller horn (hT.fill n k _)
+
+/-- The inner Kan condition passes along an isomorphism. -/
+def innerKan (hT : InnerKanProperty T) : InnerKanProperty S where
+  fill := fun n k hk horn => e.pullFiller horn (hT.fill n k hk _)
+
+end SSetIso
 
 /-! ## Discrete simplicial sets -/
 
@@ -748,17 +793,72 @@ theorem intervalOuterHorn_no_filler :
 theorem interval_not_kan : ¬ Nonempty (KanFillerProperty intervalSSet) :=
   fun ⟨K⟩ => intervalOuterHorn_no_filler ⟨K.fill 1 ⟨0, by decide⟩ intervalOuterHorn⟩
 
+/-! ## Gluing along the first and the last face -/
+
+/-- A simplicial set in which two simplices with a common face glue along the first and the
+last face, and in which these two faces determine a simplex of dimension at least 2. -/
+structure EndGluing (S : SSetData.{u}) where
+  /-- The simplex with first face `b` and last face `c`. -/
+  glue : ∀ (n : Nat) (b c : S.obj (n + 1)),
+    S.face n (firstFace n) c = S.face n (lastFace n) b → S.obj (n + 2)
+  glue_first : ∀ n b c h, S.face (n + 1) (firstFace (n + 1)) (glue n b c h) = b
+  glue_last : ∀ n b c h, S.face (n + 1) (lastFace (n + 1)) (glue n b c h) = c
+  /-- The first and the last face determine the simplex. -/
+  ext : ∀ (n : Nat) (x y : S.obj (n + 2)),
+    S.face (n + 1) (firstFace (n + 1)) x = S.face (n + 1) (firstFace (n + 1)) y →
+    S.face (n + 1) (lastFace (n + 1)) x = S.face (n + 1) (lastFace (n + 1)) y → x = y
+
+/-- A simplex with the first and the last face of an inner horn has all the faces of the
+horn. -/
+theorem EndGluing.face_eq {S : SSetData.{u}} (E : EndGluing S) (hS : SimplicialIdentities S)
+    {m : Nat} {k : Fin (m + 3)} (hk : InnerHorn (m + 1) k) (horn : HornData S (m + 1) k)
+    (x : S.obj (m + 2))
+    (h0 : S.face (m + 1) (firstFace (m + 1)) x = horn.faces _ (firstFace_ne hk))
+    (hl : S.face (m + 1) (lastFace (m + 1)) x = horn.faces _ (lastFace_ne hk))
+    (i : Fin (m + 3)) (hi : i ≠ k) : S.face (m + 1) i x = horn.faces i hi := by
+  by_cases e0 : i = firstFace (m + 1)
+  · subst e0; exact h0
+  by_cases el : i = lastFace (m + 1)
+  · subst el; exact hl
+  have i0 : 0 < i.val := Nat.pos_of_ne_zero (fun e => e0 (Fin.ext e))
+  have i1 : i.val < m + 2 := by
+    have h2 : i.val ≠ m + 2 := fun e => el (Fin.ext e)
+    omega
+  cases m with
+  | zero =>
+      have h1 : 0 < k.val := hk.1
+      have h2 : k.val < 0 + 2 := hk.2
+      exact absurd (Fin.ext (by omega)) hi
+  | succ p =>
+      refine E.ext p _ _ ?_ ?_
+      · refine (hS.face_face (p + 1) (firstFace _) i i0 x).trans ?_
+        rw [h0]
+        exact (horn.compat (firstFace _) i _ hi i0).symm
+      · refine (hS.face_face (p + 1) i (lastFace _) i1 x).symm.trans ?_
+        rw [hl]
+        exact horn.compat i (lastFace _) hi _ i1
+
+/-- Such a simplicial set fills inner horns: glue the first and the last face of the horn. -/
+def EndGluing.innerKan {S : SSetData.{u}} (E : EndGluing S) (hS : SimplicialIdentities S) :
+    InnerKanProperty S where
+  fill := fun n k hk horn => match n, k, hk, horn with
+    | 0, _, hk, _ => absurd (Nat.lt_of_lt_of_le hk.1 (Nat.le_of_lt_succ hk.2))
+        (Nat.lt_irrefl 0)
+    | m + 1, _, hk, horn =>
+      { simplex := E.glue m (horn.faces _ (firstFace_ne hk)) (horn.faces _ (lastFace_ne hk))
+          (horn.compat (firstFace _) (lastFace _) _ _ (Nat.succ_pos _))
+        face_match := E.face_eq hS hk horn _ (E.glue_first _ _ _ _) (E.glue_last _ _ _ _) }
+
 /-! ## Summary
 
 We have formalized:
-- Lightweight simplicial set data
 - Horn data and horn fillers
 - Inner and outer horn classification
 - Kan complex property (all horns have fillers)
 - Inner Kan property (quasi-categories)
 - Kan fibrations between simplicial sets
-- Minimal Kan complexes with unique fillers
-- Homotopy groups of Kan complexes via spheres and homotopy
+- Minimal Kan complexes, where the missing face of a horn is unique
+- The sets `π_{n+1}` of a Kan complex via spheres and homotopy
 - Path witnesses for uniqueness and identity properties
 - Discrete simplicial sets, which are Kan
 - The interval, which is inner Kan but not Kan

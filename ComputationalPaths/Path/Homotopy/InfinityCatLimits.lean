@@ -4,7 +4,7 @@
 This module packages limits and colimits in quasi-categories via terminal
 objects in slice-style categories of cones and cocones. We also record
 finite (co)limits (products, coproducts, pullbacks, pushouts), restate the
-adjoint functor theorem for presentable infinity-categories, and expose an
+assumed left adjoint of `HigherTopos.AdjointFunctorThm`, and expose an
 infinity-categorical Seifert-van Kampen equivalence in the computational path
 setting.
 
@@ -17,7 +17,9 @@ setting.
 | `TerminalCocone` | Colimits as terminal objects in the cocone coslice |
 | `BinaryProduct`, `BinaryCoproduct` | Products and coproducts in quasi-categories |
 | `Pullback`, `Pushout` | Pullbacks and pushouts in quasi-categories |
-| `adjoint_functor_exists` | Adjoint functor theorem (presentable case) |
+| `adjoint_functor_exists` | The assumed left adjoint of an `AdjointFunctorThm` |
+| `labelledCategory` | A quasi-category with one object and any set of morphisms |
+| `no_sliceTerminal` | With two morphisms its slices have no terminal object |
 | `infinitySeifertVanKampen` | Infinity-categorical Seifert-van Kampen |
 
 ## References
@@ -148,13 +150,13 @@ structure InitialObject (C : QuasiCategory) where
 
 /-! ### Examples with one object
 
-`QuasiCategory` records faces, degeneracies and inner horn fillers, and none of the
-simplicial identities.  The examples below are examples of that raw horn-filling data.
-With more than one label they are not simplicial sets (`labelledCategory_not_simplicial`),
-so `no_sliceTerminal` says what the fields of the record allow, and it is not a statement
-about quasi-categories in the usual sense. -/
+A set of labels `L` with a default label gives a quasi-category with one object whose
+morphisms are the labels and in which every triangle has a 2-simplex.  A simplex is
+determined by its edges.  The choice that also labels the higher simplices freely,
+`labelledFaces`, has fillers for all inner horns but breaks the simplicial identities, so it
+is not a quasi-category (`labelledFaces_not_quasiCategory`). -/
 
-/-- Simplices of a quasi-category with one object: an `(n + 1)`-simplex is any choice
+/-- Simplices with one vertex and free labels: an `(n + 1)`-simplex is any choice
 of faces together with a label. -/
 def LabelledSimplex (L : Type u) : Nat → Type u
   | 0 => PUnit
@@ -165,29 +167,204 @@ def LabelledSimplex.default (L : Type u) [Inhabited L] : (n : Nat) → LabelledS
   | 0 => ⟨⟩
   | n + 1 => (fun _ => LabelledSimplex.default L n, Inhabited.default)
 
-/-- Horn-filling data with one object and one morphism for each label. -/
-def labelledCategory (L : Type u) [Inhabited L] : QuasiCategory where
-  sset :=
-    { obj := LabelledSimplex L
-      face := fun _ i x => x.1 i
-      degen := fun _ _ x => (fun _ => x, Inhabited.default) }
-  innerFilling := fun n k _ _ h => by
-    classical
-    refine ⟨(fun i => if hi : i = k then LabelledSimplex.default L n else h.faces i hi,
-      Inhabited.default), fun i hi => ?_⟩
-    simp [hi]
+/-- Faces and degeneracies on the freely labelled simplices.  The simplicial identities
+fail. -/
+def labelledFaces (L : Type u) [Inhabited L] : KanComplex.SSetData.{u} where
+  obj := LabelledSimplex L
+  face := fun _ i x => x.1 i
+  degen := fun _ _ x => (fun _ => x, Inhabited.default)
 
-/-- The identity `d₂ s₀ = s₀ d₁` fails on a 1-simplex whose label is not the default
-one. -/
+/-- The identity `d₂ s₀ = s₀ d₁` fails in `labelledFaces` on a 1-simplex whose label is not
+the default one. -/
 theorem labelledCategory_not_simplicial (L : Type u) [Inhabited L] (a : L)
     (ha : a ≠ Inhabited.default) :
-    ∃ f : (labelledCategory L).sset.obj 1,
-      (labelledCategory L).sset.face 1 ⟨2, by omega⟩
-          ((labelledCategory L).sset.degen 1 ⟨0, by omega⟩ f) ≠
-        (labelledCategory L).sset.degen 0 ⟨0, by omega⟩
-          ((labelledCategory L).sset.face 0 ⟨1, by omega⟩ f) :=
+    ∃ f : (labelledFaces L).obj 1,
+      (labelledFaces L).face 1 ⟨2, by omega⟩ ((labelledFaces L).degen 1 ⟨0, by omega⟩ f) ≠
+        (labelledFaces L).degen 0 ⟨0, by omega⟩ ((labelledFaces L).face 0 ⟨1, by omega⟩ f) :=
   ⟨(fun _ => ⟨⟩, a), fun h => ha (_root_.congrArg
-    (fun f : (labelledCategory L).sset.obj 1 => (show LabelledSimplex L 1 from f).2) h)⟩
+    (fun f : (labelledFaces L).obj 1 => (show LabelledSimplex L 1 from f).2) h)⟩
+
+/-- No quasi-category has `labelledFaces L` as its simplices, faces and degeneracies, if there
+is a label other than the default one. -/
+theorem labelledFaces_not_quasiCategory (L : Type u) [Inhabited L] (a : L)
+    (ha : a ≠ Inhabited.default) : ¬ ∃ C : QuasiCategory.{u}, C.sset = labelledFaces L := by
+  rintro ⟨C, hC⟩
+  obtain ⟨f, hf⟩ := labelledCategory_not_simplicial L a ha
+  have h : KanComplex.SimplicialIdentities (labelledFaces L) := hC ▸ C.identities
+  exact hf (h.face_degen_gt 0 ⟨2, by omega⟩ ⟨0, by omega⟩ (show 0 + 1 < 2 by omega) f)
+
+/-- The place of the `a`-th vertex of the `i`-th face. -/
+def skipVertex (i a : Nat) : Nat := if a < i then a else a + 1
+
+/-- The place of a vertex in the `i`-th face. -/
+def dropVertex (i a : Nat) : Nat := if a < i then a else a - 1
+
+/-- The place of the `a`-th vertex of the `i`-th degeneracy. -/
+def repeatVertex (i a : Nat) : Nat := if a ≤ i then a else a - 1
+
+/-- The edges of an `n`-simplex with one vertex: a label `ℓ a b` for `a < b ≤ n`.  Outside this
+range the value is the default label. -/
+def EdgeLabels (L : Type u) [Inhabited L] (n : Nat) : Type u :=
+  { l : Nat → Nat → L // ∀ a b, ¬ (a < b ∧ b ≤ n) → l a b = Inhabited.default }
+
+/-- The simplicial set with one vertex in which an `n`-simplex is a choice of its edges. -/
+def edgeLabelled (L : Type u) [Inhabited L] : KanComplex.SSetData.{u} where
+  obj := EdgeLabels L
+  face := fun _ i x => ⟨fun a b => x.1 (skipVertex i.val a) (skipVertex i.val b), fun a b h =>
+    x.2 _ _ (by have := i.2; unfold skipVertex; (repeat' split) <;> omega)⟩
+  degen := fun _ i x => ⟨fun a b => x.1 (repeatVertex i.val a) (repeatVertex i.val b),
+    fun a b h => x.2 _ _ (by have := i.2; unfold repeatVertex; (repeat' split) <;> omega)⟩
+
+/-- Two composites of maps of vertices give the same labels if they agree. -/
+private theorem labels_congr {L : Type u} (x : Nat → Nat → L) {f g : Nat → Nat}
+    (h : ∀ a, f a = g a) : (fun a b => x (f a) (f b)) = fun a b => x (g a) (g b) := by
+  obtain rfl : f = g := funext h
+  rfl
+
+theorem edgeLabelled_identities (L : Type u) [Inhabited L] :
+    KanComplex.SimplicialIdentities (edgeLabelled L) where
+  face_face := fun _ i j h x => Subtype.ext (labels_congr x.1 fun a => by
+    simp only [skipVertex]; (repeat' split) <;> omega)
+  face_degen_self := fun _ i x => Subtype.ext (labels_congr (g := fun a => a) x.1 fun a => by
+    simp only [skipVertex, repeatVertex]; (repeat' split) <;> omega)
+  face_degen_succ := fun _ i x => Subtype.ext (labels_congr (g := fun a => a) x.1 fun a => by
+    simp only [skipVertex, repeatVertex]; (repeat' split) <;> omega)
+  face_degen_lt := fun _ i j h x => Subtype.ext (labels_congr x.1 fun a => by
+    simp only [skipVertex, repeatVertex]; (repeat' split) <;> omega)
+  face_degen_gt := fun _ i j h x => Subtype.ext (labels_congr x.1 fun a => by
+    simp only [skipVertex, repeatVertex]; (repeat' split) <;> omega)
+  degen_degen := fun _ i j h x => Subtype.ext (labels_congr x.1 fun a => by
+    simp only [repeatVertex]; (repeat' split) <;> omega)
+
+/-- In a horn, the label of an edge does not depend on the face in which it is read. -/
+private theorem horn_label_lt {L : Type u} [Inhabited L] {n : Nat} {k : Fin (n + 2)}
+    (h : KanComplex.HornData (edgeLabelled L) n k) {a b : Nat} (hab : a < b)
+    (i j : Fin (n + 2)) (hi : i ≠ k) (hj : j ≠ k) (hij : i.val < j.val)
+    (hai : a ≠ i.val) (hbi : b ≠ i.val) (haj : a ≠ j.val) (hbj : b ≠ j.val) :
+    (h.faces i hi).1 (dropVertex i.val a) (dropVertex i.val b) =
+      (h.faces j hj).1 (dropVertex j.val a) (dropVertex j.val b) := by
+  cases n with
+  | zero =>
+      rw [(h.faces i hi).2 _ _ (by omega), (h.faces j hj).2 _ _ (by omega)]
+  | succ m =>
+      have hc := h.compat i j hi hj hij
+      have hc' := _root_.congrFun (_root_.congrFun (_root_.congrArg Subtype.val hc)
+        (dropVertex i.val (dropVertex j.val a))) (dropVertex i.val (dropVertex j.val b))
+      have e1 : ∀ c, c ≠ i.val → c ≠ j.val →
+          skipVertex i.val (dropVertex i.val (dropVertex j.val c)) = dropVertex j.val c :=
+        fun c _ _ => by
+          simp only [skipVertex, dropVertex]; (repeat' split) <;> omega
+      have e2 : ∀ c, c ≠ i.val → c ≠ j.val →
+          skipVertex (j.val - 1) (dropVertex i.val (dropVertex j.val c)) = dropVertex i.val c :=
+        fun c _ _ => by
+          simp only [skipVertex, dropVertex]
+          repeat' split
+          all_goals omega
+      change (h.faces j hj).1 (skipVertex i.val _) (skipVertex i.val _) =
+        (h.faces i hi).1 (skipVertex (j.val - 1) _) (skipVertex (j.val - 1) _) at hc'
+      rw [e1 a hai haj, e1 b hbi hbj, e2 a hai haj, e2 b hbi hbj] at hc'
+      exact hc'.symm
+
+private theorem horn_label {L : Type u} [Inhabited L] {n : Nat} {k : Fin (n + 2)}
+    (h : KanComplex.HornData (edgeLabelled L) n k) {a b : Nat} (hab : a < b)
+    (i j : Fin (n + 2)) (hi : i ≠ k) (hj : j ≠ k)
+    (hai : a ≠ i.val) (hbi : b ≠ i.val) (haj : a ≠ j.val) (hbj : b ≠ j.val) :
+    (h.faces i hi).1 (dropVertex i.val a) (dropVertex i.val b) =
+      (h.faces j hj).1 (dropVertex j.val a) (dropVertex j.val b) := by
+  rcases Nat.lt_trichotomy i.val j.val with hij | hij | hij
+  · exact horn_label_lt h hab i j hi hj hij hai hbi haj hbj
+  · obtain rfl : i = j := Fin.ext hij
+    rfl
+  · exact (horn_label_lt h hab j i hj hi hij haj hbj hai hbi).symm
+
+/-- Every horn of dimension at least two in `edgeLabelled` has a filler: an edge that lies in
+one of the faces gets its label there, and any other edge the default label. -/
+theorem edgeLabelled_fill (L : Type u) [Inhabited L] (n : Nat) (k : Fin (n + 2))
+    (h : KanComplex.HornData (edgeLabelled L) n k) :
+    ∃ x : EdgeLabels L (n + 1), ∀ (i : Fin (n + 2)) (hi : i ≠ k),
+      (edgeLabelled L).face n i x = h.faces i hi := by
+  classical
+  let P : Nat → Nat → Fin (n + 2) → Prop := fun a b i => i ≠ k ∧ a ≠ i.val ∧ b ≠ i.val
+  let l : Nat → Nat → L := fun a b =>
+    if H : (a < b ∧ b ≤ n + 1) ∧ ∃ i, P a b i then
+      (h.faces H.2.choose H.2.choose_spec.1).1 (dropVertex H.2.choose.val a)
+        (dropVertex H.2.choose.val b)
+    else Inhabited.default
+  refine ⟨⟨l, fun a b hab => dif_neg fun H => hab H.1⟩, fun i hi => Subtype.ext ?_⟩
+  funext a b
+  change l (skipVertex i.val a) (skipVertex i.val b) = (h.faces i hi).1 a b
+  have hi2 := i.2
+  have ne : ∀ c, skipVertex i.val c ≠ i.val := fun c => by
+    unfold skipVertex; (repeat' split) <;> omega
+  have back : ∀ c, dropVertex i.val (skipVertex i.val c) = c := fun c => by
+    simp only [skipVertex, dropVertex]; (repeat' split) <;> omega
+  by_cases hab : a < b ∧ b ≤ n
+  · have hlt : skipVertex i.val a < skipVertex i.val b := by
+      unfold skipVertex; (repeat' split) <;> omega
+    have hle : skipVertex i.val b ≤ n + 1 := by unfold skipVertex; (repeat' split) <;> omega
+    have hP : ∃ j, P (skipVertex i.val a) (skipVertex i.val b) j := ⟨i, hi, ne a, ne b⟩
+    have H : (skipVertex i.val a < skipVertex i.val b ∧ skipVertex i.val b ≤ n + 1) ∧
+        ∃ j, P (skipVertex i.val a) (skipVertex i.val b) j := ⟨⟨hlt, hle⟩, hP⟩
+    refine (dif_pos H).trans ?_
+    have hs := H.2.choose_spec
+    refine (horn_label h hlt H.2.choose i hs.1 hi hs.2.1 hs.2.2 (ne a) (ne b)).trans ?_
+    rw [back, back]
+  · rw [(h.faces i hi).2 a b hab]
+    refine dif_neg fun H => hab ?_
+    have h1 := H.1
+    unfold skipVertex at h1
+    repeat' split at h1
+    all_goals omega
+
+/-- The quasi-category with one object and one morphism for each label, in which every triangle
+of morphisms has exactly one 2-simplex. -/
+def labelledCategory (L : Type u) [Inhabited L] : QuasiCategory where
+  sset := edgeLabelled L
+  identities := edgeLabelled_identities L
+  innerFilling := fun n k _ _ h => edgeLabelled_fill L n k h
+
+/-- The morphism with a given label. -/
+def labelledMor (L : Type u) [Inhabited L] (a : L) : (labelledCategory L).mor :=
+  (⟨fun p q => if p = 0 ∧ q = 1 then a else Inhabited.default, fun p q h => if_neg (by omega)⟩ :
+    EdgeLabels L 1)
+
+/-- The label of a morphism. -/
+def labelOf {L : Type u} [Inhabited L] (f : (labelledCategory L).mor) : L :=
+  (show EdgeLabels L 1 from f).1 0 1
+
+theorem labelOf_labelledMor (L : Type u) [Inhabited L] (a : L) :
+    labelOf (labelledMor L a) = a := rfl
+
+/-- A morphism is determined by its label. -/
+theorem labelOf_injective {L : Type u} [Inhabited L] {f g : (labelledCategory L).mor}
+    (h : labelOf f = labelOf g) : f = g := by
+  refine Subtype.ext (funext fun a => funext fun b => ?_)
+  by_cases hab : a < b ∧ b ≤ 1
+  · obtain rfl : a = 0 := by omega
+    obtain rfl : b = 1 := by omega
+    exact h
+  · exact ((show EdgeLabels L 1 from f).2 a b hab).trans
+      ((show EdgeLabels L 1 from g).2 a b hab).symm
+
+/-- There is only one object. -/
+theorem labelledObj_eq {L : Type u} [Inhabited L] (x y : (labelledCategory L).obj) : x = y :=
+  Subtype.ext (funext fun a => funext fun b =>
+    ((show EdgeLabels L 0 from x).2 a b (by omega)).trans
+      ((show EdgeLabels L 0 from y).2 a b (by omega)).symm)
+
+/-- The object. -/
+def labelledObj (L : Type u) [Inhabited L] : (labelledCategory L).obj :=
+  (⟨fun _ _ => Inhabited.default, fun _ _ _ => rfl⟩ : EdgeLabels L 0)
+
+/-- The morphism with a given label, between any two names of the object. -/
+def labelledHom (L : Type u) [Inhabited L] (a : L) (x y : (labelledCategory L).obj) :
+    QCHom (labelledCategory L) x y :=
+  ⟨labelledMor L a, labelledObj_eq _ _, labelledObj_eq _ _⟩
+
+/-- With one label there is one simplex in each dimension. -/
+theorem labelledSimplex_eq {L : Type u} [Inhabited L] (hL : ∀ a b : L, a = b) (n : Nat)
+    (x y : (labelledCategory L).sset.obj n) : x = y :=
+  Subtype.ext (funext fun _ => funext fun _ => hL _ _)
 
 /-- The one-object quasi-category has a terminal object exactly when it has one
 morphism. -/
@@ -195,16 +372,15 @@ theorem labelledCategory_terminal_iff (L : Type u) [Inhabited L] :
     Nonempty (TerminalObject (labelledCategory L)) ↔ ∀ a b : L, a = b := by
   constructor
   · rintro ⟨T⟩ a b
-    have h := T.unique ⟨⟩ ⟨(fun _ => ⟨⟩, a), rfl, rfl⟩ ⟨(fun _ => ⟨⟩, b), rfl, rfl⟩
-    exact _root_.congrArg (fun f : QCHom (labelledCategory L) _ _ =>
-      (show LabelledSimplex L 1 from f.mor).2) h
+    have h := T.unique (labelledObj L) (labelledHom L a _ _) (labelledHom L b _ _)
+    exact (labelOf_labelledMor L a).symm.trans
+      ((_root_.congrArg (fun f => labelOf (QCHom.mor f)) h).trans (labelOf_labelledMor L b))
   · intro hL
     exact ⟨{
-      obj := ⟨⟩
-      toTerminal := fun _ => ⟨(fun _ => ⟨⟩, Inhabited.default), rfl, rfl⟩
-      unique := fun _ ⟨⟨f, a⟩, _, _⟩ ⟨⟨g, b⟩, _, _⟩ => by
-        obtain rfl := hL a b
-        obtain rfl : f = g := funext fun _ => rfl
+      obj := labelledObj L
+      toTerminal := fun x => labelledHom L Inhabited.default x _
+      unique := fun _ ⟨f, _, _⟩ ⟨g, _, _⟩ => by
+        obtain rfl : f = g := labelOf_injective (hL _ _)
         rfl }⟩
 
 /-- A 2-simplex that makes `h` the composite of `f` and then `g`. -/
@@ -221,13 +397,13 @@ structure CompositeTriangle (C : QuasiCategory) (f g h : C.mor) where
 /-- Every triangle of morphisms in the one-object quasi-category has a 2-simplex. -/
 noncomputable def labelledTriangle (L : Type u) [Inhabited L]
     (f g h : (labelledCategory L).mor) : CompositeTriangle (labelledCategory L) f g h where
-  simplex := (fun i => match i with
-    | ⟨0, _⟩ => g
-    | ⟨1, _⟩ => h
-    | ⟨2, _⟩ => f, Inhabited.default)
-  first := Path.refl _
-  second := Path.refl _
-  composite := Path.refl _
+  simplex := (⟨fun a b =>
+    if a = 0 ∧ b = 1 then labelOf f else if a = 1 ∧ b = 2 then labelOf g
+    else if a = 0 ∧ b = 2 then labelOf h else Inhabited.default, fun a b hab =>
+      (if_neg (by omega)).trans ((if_neg (by omega)).trans (if_neg (by omega)))⟩ : EdgeLabels L 2)
+  first := Path.ofEq (labelOf_injective rfl)
+  second := Path.ofEq (labelOf_injective rfl)
+  composite := Path.ofEq (labelOf_injective rfl)
 
 /-! ## Slice objects and terminality -/
 
@@ -260,21 +436,23 @@ structure SliceTerminal (C : QuasiCategory) (c : C.obj) where
 object. -/
 noncomputable def pointSliceTerminal (c : (labelledCategory PUnit.{u + 1}).obj) :
     SliceTerminal (labelledCategory PUnit.{u + 1}) c where
-  obj := ⟨⟨⟩, ⟨(fun _ => ⟨⟩, ⟨⟩), rfl, rfl⟩⟩
-  toTerminal := fun _ => ⟨⟨(fun _ => ⟨⟩, ⟨⟩), rfl, rfl⟩, labelledTriangle _ _ _ _⟩
+  obj := ⟨labelledObj _, labelledHom _ ⟨⟩ _ _⟩
+  toTerminal := fun _ => ⟨labelledHom _ ⟨⟩ _ _, labelledTriangle _ _ _ _⟩
   unique := fun _ f g => by
-    obtain ⟨T⟩ := (labelledCategory_terminal_iff PUnit.{u + 1}).mpr fun _ _ => rfl
-    exact T.unique _ f.hom g.hom
+    obtain ⟨⟨f, _, _⟩, _⟩ := f
+    obtain ⟨⟨g, _, _⟩, _⟩ := g
+    obtain rfl : f = g := labelOf_injective rfl
+    rfl
 
 /-- If the one-object quasi-category has two morphisms, then its slices have no
 terminal object. -/
 theorem no_sliceTerminal (L : Type u) [Inhabited L] (a b : L) (hab : a ≠ b)
     (c : (labelledCategory L).obj) : ¬ Nonempty (SliceTerminal (labelledCategory L) c) := by
   rintro ⟨T⟩
-  have h := T.unique T.obj ⟨⟨(fun _ => ⟨⟩, a), rfl, rfl⟩, labelledTriangle _ _ _ _⟩
-    ⟨⟨(fun _ => ⟨⟩, b), rfl, rfl⟩, labelledTriangle _ _ _ _⟩
-  exact hab (_root_.congrArg (fun f : QCHom (labelledCategory L) _ _ =>
-      (show LabelledSimplex L 1 from f.mor).2) h)
+  have h := T.unique T.obj ⟨labelledHom L a _ _, labelledTriangle _ _ _ _⟩
+    ⟨labelledHom L b _ _, labelledTriangle _ _ _ _⟩
+  exact hab ((labelOf_labelledMor L a).symm.trans
+    ((_root_.congrArg (fun f => labelOf (QCHom.mor f)) h).trans (labelOf_labelledMor L b)))
 
 /-! ## Limits and colimits via terminal cones -/
 
@@ -283,80 +461,181 @@ structure ConeSlice {I C : QuasiCategory} (D : InfinityDiagram I C) where
   /-- The underlying cone. -/
   cone : InfinityCone D
 
-/-- Morphisms of cones, with a 2-simplex for the triangle at each projection. -/
+/-- Morphisms of cones: 1-simplices in the simplicial set of cones over `D`.  Cones are
+written as cocones in the opposite of `C`, so the simplex runs from `y` to `x`. -/
 structure ConeSliceHom {I C : QuasiCategory} {D : InfinityDiagram I C}
     (x y : ConeSlice D) where
-  /-- The morphism between cone apexes. -/
-  hom : QCHom C x.cone.apex y.cone.apex
-  /-- Compatibility with projections. -/
-  comm : ∀ i, CompositeTriangle C hom.mor (y.cone.proj i) (x.cone.proj i)
+  /-- The 1-simplex of cones. -/
+  cell : (InfinityCategoryPaths.SSet.cocones D.functor.toSMap.op).cells 1
+  /-- Its ends. -/
+  cell_target : (I.toSSet.op.coconeCells C.toSSet.op).face 1 cell.1 = y.cone.cell
+  cell_source : (I.toSSet.op.coconeCells C.toSSet.op).face 0 cell.1 = x.cone.cell
+
+namespace ConeSliceHom
+
+variable {I C : QuasiCategory} {D : InfinityDiagram I C} {x y : ConeSlice D}
+
+/-- The morphism between cone apexes. -/
+def hom (f : ConeSliceHom x y) : QCHom C x.cone.apex y.cone.apex where
+  mor := f.cell.1.tipEdge
+  source_eq := f.cell.1.tipEdge_target.trans (_root_.congrArg
+    (fun a : InfinityCategoryPaths.SSet.Cocone I.toSSet.op C.toSSet.op => a.tipVertex 0)
+    f.cell_source)
+  target_eq := f.cell.1.tipEdge_source.trans (_root_.congrArg
+    (fun a : InfinityCategoryPaths.SSet.Cocone I.toSSet.op C.toSSet.op => a.tipVertex 0)
+    f.cell_target)
+
+theorem isComposite (f : ConeSliceHom x y) (i : I.obj) :
+    C.toSSet.IsComposite f.hom.mor (y.cone.proj i) (x.cone.proj i) := by
+  have h : C.toSSet.IsComposite f.cell.1.tipEdge
+      (InfinityCategoryPaths.SSet.Cocone.injection (X := C.toSSet.op)
+        ((I.toSSet.op.coconeCells C.toSSet.op).face 1 f.cell.1) i)
+      (InfinityCategoryPaths.SSet.Cocone.injection (X := C.toSSet.op)
+        ((I.toSSet.op.coconeCells C.toSSet.op).face 0 f.cell.1) i) :=
+    InfinityCategoryPaths.SSet.cocones_op_isComposite (C := C.toQCat) f.cell i
+  rwa [f.cell_target, f.cell_source] at h
+
+/-- Compatibility with projections. -/
+noncomputable def comm (f : ConeSliceHom x y) (i : I.obj) :
+    CompositeTriangle C f.hom.mor (y.cone.proj i) (x.cone.proj i) where
+  simplex := (f.isComposite i).choose
+  first := Path.ofEq (f.isComposite i).choose_spec.1
+  second := Path.ofEq (f.isComposite i).choose_spec.2.1
+  composite := Path.ofEq (f.isComposite i).choose_spec.2.2
+
+end ConeSliceHom
 
 /-- Terminal cone data: a limit presented as a terminal cone. -/
 structure TerminalCone {I C : QuasiCategory} (D : InfinityDiagram I C) where
   /-- The terminal cone. -/
   obj : ConeSlice D
-  /-- Unique map from any cone to the terminal cone. -/
-  toTerminal : ∀ x : ConeSlice D, ConeSliceHom x obj
-  /-- Uniqueness of the underlying morphisms. -/
-  unique : ∀ x (f g : ConeSliceHom x obj), f.hom = g.hom
+  /-- It is a terminal vertex of the simplicial set of cones. -/
+  isTerminal : obj.cone.cell.IsColimit
+
+/-- A map from any cone to the terminal cone. -/
+noncomputable def TerminalCone.toTerminal {I C : QuasiCategory} {D : InfinityDiagram I C}
+    (T : TerminalCone D) (x : ConeSlice D) : ConeSliceHom x T.obj :=
+  have h := T.isTerminal.exists_cell T.obj.cone.over_diagram x.cone.cell x.cone.over_diagram
+  ⟨h.choose, h.choose_spec.1, h.choose_spec.2⟩
+
+/-- Two maps of cones into the terminal cone have homotopic underlying morphisms: some
+2-simplex has the edges `f`, `g` and an identity. -/
+theorem TerminalCone.unique {I C : QuasiCategory} {D : InfinityDiagram I C}
+    (T : TerminalCone D) (x : ConeSlice D) (f g : ConeSliceHom x T.obj) :
+    C.toSSet.IsComposite (C.toSSet.idEdge x.cone.apex) f.hom.mor g.hom.mor := by
+  obtain ⟨σ, h2, h0, h1⟩ := T.isTerminal.tipEdge_unique T.obj.cone.over_diagram f.cell g.cell
+    f.cell_target g.cell_target (f.cell_source.trans g.cell_source.symm)
+  exact ⟨σ, h0.trans (_root_.congrArg C.toSSet.idEdge f.hom.source_eq), h2, h1⟩
 
 /-- Every diagram in the one-object quasi-category with one morphism has a terminal
 cone. -/
 noncomputable def pointTerminalCone {I : QuasiCategory}
-    (D : InfinityDiagram I (labelledCategory PUnit.{u + 1})) : TerminalCone D where
-  obj := ⟨⟨⟨⟩, fun _ => (fun _ => ⟨⟩, ⟨⟩), fun _ => rfl, fun _ => rfl⟩⟩
-  toTerminal := fun _ => ⟨⟨(fun _ => ⟨⟩, ⟨⟩), rfl, rfl⟩, fun _ => labelledTriangle _ _ _ _⟩
-  unique := fun _ f g => by
-    obtain ⟨T⟩ := (labelledCategory_terminal_iff PUnit.{u + 1}).mpr fun _ _ => rfl
-    exact T.unique _ f.hom g.hom
+    (D : InfinityDiagram I (labelledCategory PUnit.{u + 1})) : TerminalCone D :=
+  have hs : ∀ n, Subsingleton ((labelledCategory PUnit.{u + 1}).toSSet.op.cells n) :=
+    fun n => ⟨labelledSimplex_eq (fun _ _ => rfl) n⟩
+  let o := (labelledCategory PUnit.{u + 1}).toSSet.op.constCell (labelledObj _)
+  { obj := ⟨{
+      cell := ⟨⟨fun {n} _ => o n, fun _ _ => (hs _).elim _ _, fun _ _ => (hs _).elim _ _⟩,
+        ⟨fun {n} _ => o n, fun _ _ => (hs _).elim _ _, fun _ _ => (hs _).elim _ _⟩,
+        fun _ _ => rfl⟩
+      over_diagram := InfinityCategoryPaths.SMap.ext fun _ _ => (hs _).elim _ _ }⟩
+    isTerminal := InfinityCategoryPaths.isColimit_of_subsingleton _ }
 
-/-- Build an infinity-limit from a terminal cone. -/
+/-- Build an infinity-limit from a terminal cone.  The two structures hold the same data. -/
 noncomputable def limitOfTerminal {I C : QuasiCategory} {D : InfinityDiagram I C}
     (T : TerminalCone D) : InfinityLimit D where
   cone := T.obj.cone
-  universal := fun other =>
-    let map := (T.toTerminal ⟨other⟩).hom
-    ⟨map.mor, map.source_eq, map.target_eq⟩
+  isLimit := T.isTerminal
 
 /-- Cocones over a diagram, viewed as objects in a coslice-style category. -/
 structure CoconeSlice {I C : QuasiCategory} (D : InfinityDiagram I C) where
   /-- The underlying cocone. -/
   cocone : InfinityCocone D
 
-/-- Morphisms of cocones; directions are reversed so terminal objects encode colimits. -/
+/-- Morphisms of cocones, as 1-simplices from `y` to `x` in the simplicial set of cocones
+under `D`; directions are reversed so terminal objects encode colimits. -/
 structure CoconeSliceHom {I C : QuasiCategory} {D : InfinityDiagram I C}
     (x y : CoconeSlice D) where
-  /-- The morphism from `y` to `x` in `C`. -/
-  hom : QCHom C y.cocone.nadir x.cocone.nadir
-  /-- Compatibility with injections. -/
-  comm : ∀ i, CompositeTriangle C (y.cocone.inj i) hom.mor (x.cocone.inj i)
+  /-- The 1-simplex of cocones. -/
+  cell : (InfinityCategoryPaths.SSet.cocones D.functor.toSMap).cells 1
+  /-- Its ends. -/
+  cell_source : (I.toSSet.coconeCells C.toSSet).face 1 cell.1 = y.cocone.cell
+  cell_target : (I.toSSet.coconeCells C.toSSet).face 0 cell.1 = x.cocone.cell
+
+namespace CoconeSliceHom
+
+variable {I C : QuasiCategory} {D : InfinityDiagram I C} {x y : CoconeSlice D}
+
+/-- The morphism from `y` to `x` in `C`. -/
+def hom (f : CoconeSliceHom x y) : QCHom C y.cocone.nadir x.cocone.nadir where
+  mor := f.cell.1.tipEdge
+  source_eq := f.cell.1.tipEdge_source.trans (_root_.congrArg
+    (fun a : InfinityCategoryPaths.SSet.Cocone I.toSSet C.toSSet => a.tipVertex 0) f.cell_source)
+  target_eq := f.cell.1.tipEdge_target.trans (_root_.congrArg
+    (fun a : InfinityCategoryPaths.SSet.Cocone I.toSSet C.toSSet => a.tipVertex 0) f.cell_target)
+
+theorem isComposite (f : CoconeSliceHom x y) (i : I.obj) :
+    C.toSSet.IsComposite (y.cocone.inj i) f.hom.mor (x.cocone.inj i) := by
+  have h : C.toSSet.IsComposite
+      (InfinityCategoryPaths.SSet.Cocone.injection
+        ((I.toSSet.coconeCells C.toSSet).face 1 f.cell.1) i) f.cell.1.tipEdge
+      (InfinityCategoryPaths.SSet.Cocone.injection
+        ((I.toSSet.coconeCells C.toSSet).face 0 f.cell.1) i) :=
+    InfinityCategoryPaths.SSet.cocones_isComposite (C := C.toQCat) f.cell i
+  rwa [f.cell_source, f.cell_target] at h
+
+/-- Compatibility with injections. -/
+noncomputable def comm (f : CoconeSliceHom x y) (i : I.obj) :
+    CompositeTriangle C (y.cocone.inj i) f.hom.mor (x.cocone.inj i) where
+  simplex := (f.isComposite i).choose
+  first := Path.ofEq (f.isComposite i).choose_spec.1
+  second := Path.ofEq (f.isComposite i).choose_spec.2.1
+  composite := Path.ofEq (f.isComposite i).choose_spec.2.2
+
+end CoconeSliceHom
 
 /-- Terminal cocone data (in the reversed coslice convention). -/
 structure TerminalCocone {I C : QuasiCategory} (D : InfinityDiagram I C) where
   /-- The terminal cocone. -/
   obj : CoconeSlice D
-  /-- Unique map from any cocone to the terminal cocone. -/
-  toTerminal : ∀ x : CoconeSlice D, CoconeSliceHom x obj
-  /-- Uniqueness of the underlying morphisms. -/
-  unique : ∀ x (f g : CoconeSliceHom x obj), f.hom = g.hom
+  /-- It is an initial vertex of the simplicial set of cocones. -/
+  isTerminal : obj.cocone.cell.IsColimit
+
+/-- A map from any cocone to the terminal cocone. -/
+noncomputable def TerminalCocone.toTerminal {I C : QuasiCategory} {D : InfinityDiagram I C}
+    (T : TerminalCocone D) (x : CoconeSlice D) : CoconeSliceHom x T.obj :=
+  have h := T.isTerminal.exists_cell T.obj.cocone.under_diagram x.cocone.cell
+    x.cocone.under_diagram
+  ⟨h.choose, h.choose_spec.1, h.choose_spec.2⟩
+
+/-- Two maps of cocones into the terminal cocone have homotopic underlying morphisms: some
+2-simplex has the edges `f`, `g` and an identity. -/
+theorem TerminalCocone.unique {I C : QuasiCategory} {D : InfinityDiagram I C}
+    (T : TerminalCocone D) (x : CoconeSlice D) (f g : CoconeSliceHom x T.obj) :
+    C.toSSet.IsComposite f.hom.mor (C.toSSet.idEdge x.cocone.nadir) g.hom.mor := by
+  obtain ⟨σ, h2, h0, h1⟩ := T.isTerminal.tipEdge_unique T.obj.cocone.under_diagram f.cell g.cell
+    f.cell_source g.cell_source (f.cell_target.trans g.cell_target.symm)
+  exact ⟨σ, h2, h0.trans (_root_.congrArg C.toSSet.idEdge f.hom.target_eq), h1⟩
 
 /-- Every diagram in the one-object quasi-category with one morphism has a terminal
 cocone. -/
 noncomputable def pointTerminalCocone {I : QuasiCategory}
-    (D : InfinityDiagram I (labelledCategory PUnit.{u + 1})) : TerminalCocone D where
-  obj := ⟨⟨⟨⟩, fun _ => (fun _ => ⟨⟩, ⟨⟩), fun _ => rfl, fun _ => rfl⟩⟩
-  toTerminal := fun _ => ⟨⟨(fun _ => ⟨⟩, ⟨⟩), rfl, rfl⟩, fun _ => labelledTriangle _ _ _ _⟩
-  unique := fun _ f g => by
-    obtain ⟨T⟩ := (labelledCategory_terminal_iff PUnit.{u + 1}).mpr fun _ _ => rfl
-    exact T.unique _ f.hom g.hom
+    (D : InfinityDiagram I (labelledCategory PUnit.{u + 1})) : TerminalCocone D :=
+  have hs : ∀ n, Subsingleton ((labelledCategory PUnit.{u + 1}).toSSet.cells n) :=
+    fun n => ⟨labelledSimplex_eq (fun _ _ => rfl) n⟩
+  let o := (labelledCategory PUnit.{u + 1}).toSSet.constCell (labelledObj _)
+  { obj := ⟨{
+      cell := ⟨⟨fun {n} _ => o n, fun _ _ => (hs _).elim _ _, fun _ _ => (hs _).elim _ _⟩,
+        ⟨fun {n} _ => o n, fun _ _ => (hs _).elim _ _, fun _ _ => (hs _).elim _ _⟩,
+        fun _ _ => rfl⟩
+      under_diagram := InfinityCategoryPaths.SMap.ext fun _ _ => (hs _).elim _ _ }⟩
+    isTerminal := InfinityCategoryPaths.isColimit_of_subsingleton _ }
 
 /-- Build an infinity-colimit from a terminal cocone (coslice convention). -/
 noncomputable def colimitOfTerminal {I C : QuasiCategory} {D : InfinityDiagram I C}
     (T : TerminalCocone D) : InfinityColimit D where
   cocone := T.obj.cocone
-  universal := fun other =>
-    let map := (T.toTerminal ⟨other⟩).hom
-    ⟨map.mor, map.source_eq, map.target_eq⟩
+  isColimit := T.isTerminal
 
 /-! ## Finite limits and colimits -/
 
@@ -426,10 +705,12 @@ structure Pushout {C : QuasiCategory} {X Y Z : C.obj}
 
 /-! ## Adjoint functor theorem (presentable infinity-categories) -/
 
-/-- The adjoint functor theorem guarantees existence of the left adjoint. -/
+/-- The functor of an `AdjointFunctorThm` has a left adjoint.  This restates its assumed
+fields and is not a proof of the adjoint functor theorem. -/
 theorem adjoint_functor_exists (A : HigherTopos.AdjointFunctorThm) :
-    ∃ L : InfinityFunctor A.target.category A.source.category,
-      L = A.leftAdjoint :=
+    ∃ (L : InfinityFunctor A.target.category A.source.category)
+      (adj : InfinityAdjunction A.target.category A.source.category),
+      adj.left = L ∧ adj.right = A.rightAdj :=
   HigherTopos.adjoint_functor_exists A
 
 /-! ## Infinity-categorical Seifert-van Kampen -/
@@ -561,8 +842,8 @@ noncomputable def sampleIndexThreeStep : Path ((1 + 2) + 3) (1 + (2 + 3)) :=
 /-!
 We introduced terminal objects and slice-style cone/cocone categories for
 quasi-categories, used terminality to build limits and colimits, defined
-finite (co)limits via universal properties, restated the adjoint functor
-theorem for presentable infinity-categories, and re-exported the
+finite (co)limits via universal properties, restated the assumed left adjoint
+of `AdjointFunctorThm`, and re-exported the
 infinity-categorical Seifert-van Kampen equivalence from computational paths.
 -/
 
