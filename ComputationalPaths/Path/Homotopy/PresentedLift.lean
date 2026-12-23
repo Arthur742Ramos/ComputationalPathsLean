@@ -10,6 +10,8 @@ homomorphism from the presented fundamental group (von Dyck's theorem).
 - `Presented.evalGroup`: the value of a raw path.
 - `Presented.evalGroup_homotopy`: homotopic paths have the same value if the relators do.
 - `Presented.PiOne.lift`: the homomorphism on `PiOne`.
+- `Presented.PiOne.lift_mul_path`, `lift_inv_path`, `lift_conj_path`: the homomorphism laws as
+  computational paths in the group.
 -/
 
 import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
@@ -79,6 +81,31 @@ theorem lift_inv (φ : ∀ {x y : G.Point}, G.Edge x y → K) (hφ : Respects P 
     (x : PiOne P a) : lift φ hφ (inv x) = (lift φ hφ x)⁻¹ := by
   induction x using Quot.ind with
   | _ p => rfl
+
+/-- Homotopic raw loops give a path between their values in the group. -/
+noncomputable def lift_homotopy_path (φ : ∀ {x y : G.Point}, G.Edge x y → K)
+    (hφ : Respects P φ) {p q : RawPath G a a} (h : Homotopy P p q) :
+    Path (evalGroup φ p) (evalGroup φ q) :=
+  Path.stepChain (evalGroup_homotopy hφ h)
+
+/-- Path-valued certificate that the map preserves products. -/
+noncomputable def lift_mul_path (φ : ∀ {x y : G.Point}, G.Edge x y → K) (hφ : Respects P φ)
+    (x y : PiOne P a) : Path (lift φ hφ (mul x y)) (lift φ hφ x * lift φ hφ y) :=
+  Path.stepChain (lift_mul φ hφ x y)
+
+/-- Path-valued certificate that the map preserves inverses. -/
+noncomputable def lift_inv_path (φ : ∀ {x y : G.Point}, G.Edge x y → K) (hφ : Respects P φ)
+    (x : PiOne P a) : Path (lift φ hφ (inv x)) (lift φ hφ x)⁻¹ :=
+  Path.stepChain (lift_inv φ hφ x)
+
+/-- The map preserves conjugation, by three steps: the law for the outer product, the law for the
+inner product, and the law for the inverse. -/
+noncomputable def lift_conj_path (φ : ∀ {x y : G.Point}, G.Edge x y → K) (hφ : Respects P φ)
+    (x y : PiOne P a) :
+    Path (lift φ hφ (mul (mul x y) (inv x))) (lift φ hφ x * lift φ hφ y * (lift φ hφ x)⁻¹) :=
+  Path.trans (lift_mul_path φ hφ (mul x y) (inv x))
+    (Path.trans (Path.congrArg (· * lift φ hφ (inv x)) (lift_mul_path φ hφ x y))
+      (Path.congrArg (lift φ hφ x * lift φ hφ y * ·) (lift_inv_path φ hφ x)))
 
 end PiOne
 
