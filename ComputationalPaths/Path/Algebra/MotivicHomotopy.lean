@@ -1,35 +1,32 @@
 /-
 # Motivic Homotopy Theory via Computational Paths
 
-This module formalizes motivic homotopy theory in the computational paths
-framework. We model A¹-homotopy equivalence as Path, Nisnevich topology,
-motivic spaces, algebraic K-theory spectrum with Path-valued periodicity,
-and motivic cohomology operations.
+This module formalizes naive A¹-homotopies in the computational paths framework:
+two points of a scheme over a ring `K` are homotopic if they are the values at 0
+and 1 of a point over `K[t]`. The schemes are the affine line, the multiplicative
+group and the general linear group. The last section has the gluing condition for
+functions on a Zariski cover, the simplest case of descent.
 
 ## Mathematical Background
 
 Motivic homotopy theory (Morel–Voevodsky) provides a homotopy theory for
-algebraic varieties:
-
-1. **A¹-homotopy**: X × A¹ → X is an equivalence, modeled as Path
-2. **Nisnevich topology**: topology for descent in algebraic geometry
-3. **Motivic spaces**: presheaves of simplicial sets on smooth schemes
-4. **Algebraic K-theory**: Bott periodicity via Path
-5. **Motivic cohomology**: represented by Eilenberg-MacLane motivic spectra
+algebraic varieties in which the affine line A¹ is contractible. Motivic spaces
+and spectra, the Nisnevich topology and algebraic K-theory are not formalized
+here.
 
 ## Key Results
 
 | Definition/Theorem | Description |
 |-------------------|-------------|
-| `SmoothScheme` | Smooth scheme data |
-| `A1Homotopy` | A¹-homotopy as Path equivalence |
-| `NisnevichCover` | Nisnevich covering data |
-| `MotivicSpace` | Motivic space as presheaf |
-| `MotivicSpectrum` | Motivic spectrum with Path bonding |
-| `KTheorySpectrum` | Algebraic K-theory spectrum |
-| `MotivicStep` | Inductive for motivic rewrite steps |
-| `bott_periodicity` | Bott periodicity as Path |
-| `a1_invariance` | A¹-invariance theorem |
+| `affine_line_contractible` | All points of A¹ are homotopic |
+| `units_rigid` | Homotopic points of the multiplicative group are equal |
+| `A1Homotopic` | Homotopy of invertible matrices |
+| `A1Homotopic.mul` | Homotopies can be multiplied |
+| `A1Homotopic.det` | Homotopic matrices have the same determinant |
+| `elementary_homotopic` | Elementary matrices are homotopic to the identity |
+| `whitehead_homotopic` | So is the diagonal matrix with entries `u` and `u⁻¹` |
+| `glue` | Functions on a cover of an affine scheme can be glued |
+| `glue_needs_cover` | This fails if the sets don't cover it |
 
 ## References
 
@@ -38,242 +35,181 @@ algebraic varieties:
 - Jardine, "Motivic Symmetric Spectra"
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Field.Rat
+import Mathlib.Algebra.Polynomial.Eval.Defs
+import Mathlib.Algebra.Polynomial.RingDivision
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Algebra
 namespace MotivicHomotopy
 
-universe u
+universe u v
 
-/-! ## Smooth Schemes -/
+open Polynomial
 
-/-- A smooth scheme over a base field. -/
-structure SmoothScheme where
-  /-- Points of the scheme. -/
-  points : Type u
-  /-- Dimension. -/
-  dim : Nat
+variable {K : Type u} [CommRing K]
 
-/-- Morphism of smooth schemes. -/
-structure SchemeMor (X Y : SmoothScheme.{u}) where
-  /-- Underlying function on points. -/
-  toFun : X.points → Y.points
+/-! ## The affine line and the multiplicative group -/
 
-/-- Identity morphism. -/
-noncomputable def SchemeMor.id (X : SmoothScheme.{u}) : SchemeMor X X where
-  toFun := _root_.id
+/-- Any two points of the affine line are homotopic. -/
+theorem affine_line_contractible (x y : K) : ∃ h : K[X], h.eval 0 = x ∧ h.eval 1 = y :=
+  ⟨C x + X * C (y - x), by simp, by simp⟩
 
-/-- Composition of scheme morphisms. -/
-noncomputable def SchemeMor.comp {X Y Z : SmoothScheme.{u}} (f : SchemeMor X Y)
-    (g : SchemeMor Y Z) : SchemeMor X Z where
-  toFun := g.toFun ∘ f.toFun
+/-- Homotopic points of the multiplicative group of a domain are equal, because a unit of `K[t]`
+is constant. -/
+noncomputable def units_rigid [IsDomain K] (h : K[X]) (hh : IsUnit h) :
+    Path (h.eval 0) (h.eval 1) :=
+  Path.stepChain (by
+    obtain ⟨r, _, rfl⟩ := Polynomial.isUnit_iff.1 hh
+    rw [eval_C, eval_C])
 
-/-- The affine line A¹. -/
-noncomputable def affineLine : SmoothScheme.{u} where
-  points := PUnit
-  dim := 1
+/-- In particular 1 and -1 are not homotopic in the multiplicative group of the integers, although
+they are in the affine line. -/
+theorem units_not_connected : ¬ ∃ h : Int[X], IsUnit h ∧ h.eval 0 = 1 ∧ h.eval 1 = -1 := by
+  rintro ⟨h, hh, h0, h1⟩
+  have h2 := (units_rigid h hh).toEq
+  rw [h0, h1] at h2
+  exact absurd h2 (by decide)
 
-/-- Product of schemes (simplified). -/
-noncomputable def schemeProd (X Y : SmoothScheme.{u}) : SmoothScheme.{u} where
-  points := X.points × Y.points
-  dim := X.dim + Y.dim
+/-! ## Invertible matrices -/
 
-/-! ## A¹-Homotopy -/
+section Matrices
 
-/-- A¹-homotopy between two morphisms f, g : X → Y.
-    This is a morphism H : X × A¹ → Y with H|₀ = f and H|₁ = g,
-    witnessed by Path. -/
-structure A1Homotopy (X Y : SmoothScheme.{u})
-    (f g : SchemeMor X Y) where
-  /-- The homotopy morphism H : X × A¹ → Y. -/
-  homotopy : SchemeMor (schemeProd X affineLine) Y
-  /-- H restricted to 0 equals f (Path witness). -/
-  at_zero : ∀ (x : X.points),
-    Path (homotopy.toFun (x, PUnit.unit)) (f.toFun x)
-  /-- H restricted to 1 equals g (Path witness). -/
-  at_one : ∀ (x : X.points),
-    Path (homotopy.toFun (x, PUnit.unit)) (g.toFun x)
+variable {n : Type v} [Fintype n] [DecidableEq n]
 
-/-- A¹-invariance: the projection X × A¹ → X is an equivalence in the
-    motivic homotopy category, witnessed by Path. -/
-structure A1Invariance (X : SmoothScheme.{u}) where
-  /-- Projection. -/
-  proj : SchemeMor (schemeProd X affineLine) X
-  proj_fun : proj.toFun = fun p => p.1
-  /-- Section. -/
-  section_ : SchemeMor X (schemeProd X affineLine)
-  section_fun : section_.toFun = fun x => (x, PUnit.unit)
-  /-- proj ∘ section = id (Path witness). -/
-  retract : ∀ (x : X.points),
-    Path (proj.toFun (section_.toFun x)) x
-  /-- section ∘ proj is A¹-homotopic to id (Path witness). -/
-  homotopy : ∀ (p : X.points × affineLine.points),
-    Path (section_.toFun (proj.toFun p)) (section_.toFun (proj.toFun p))
+/-- The value of a matrix of polynomials at a point. -/
+noncomputable def evalAt (c : K) (H : Matrix n n K[X]) : Matrix n n K :=
+  (evalRingHom c).mapMatrix H
 
-/-- A¹-invariance holds for any scheme (canonical construction). -/
-noncomputable def a1_invariance (X : SmoothScheme.{u}) : A1Invariance X where
-  proj := { toFun := fun p => p.1 }
-  proj_fun := rfl
-  section_ := { toFun := fun x => (x, PUnit.unit) }
-  section_fun := rfl
-  retract := fun x => Path.refl x
-  homotopy := fun _p => Path.refl _
+/-- A homotopy of invertible matrices: an invertible matrix over `K[t]` with the given values at
+0 and 1. -/
+def A1Homotopic (A B : Matrix n n K) : Prop :=
+  ∃ H : Matrix n n K[X], IsUnit H.det ∧ evalAt 0 H = A ∧ evalAt 1 H = B
 
-/-! ## Nisnevich Topology -/
+/-- Every invertible matrix is homotopic to itself. -/
+theorem A1Homotopic.refl (A : Matrix n n K) (hA : IsUnit A.det) : A1Homotopic A A := by
+  have h : ∀ c : K, evalAt c (C.mapMatrix A) = A := by
+    intro c
+    ext i j
+    show (C (A i j)).eval c = A i j
+    exact eval_C
+  refine ⟨C.mapMatrix A, ?_, h 0, h 1⟩
+  rw [← RingHom.map_det]
+  exact hA.map C
 
-/-- Nisnevich covering data. -/
-structure NisnevichCover (X : SmoothScheme.{u}) where
-  /-- Index set. -/
-  index : Type u
-  /-- Covering schemes. -/
-  coverScheme : index → SmoothScheme.{u}
-  /-- Étale maps from covering schemes to X. -/
-  etaleMor : (i : index) → SchemeMor (coverScheme i) X
-  /-- Nisnevich condition: each point of X is in some cover. -/
-  nisnevich : ∀ (x : X.points), ∃ (i : index) (y : (coverScheme i).points),
-    (etaleMor i).toFun y = x
+/-- The product of two homotopies. -/
+theorem A1Homotopic.mul {A B A' B' : Matrix n n K} (h : A1Homotopic A B)
+    (h' : A1Homotopic A' B') : A1Homotopic (A * A') (B * B') := by
+  obtain ⟨H, hH, rfl, rfl⟩ := h
+  obtain ⟨H', hH', rfl, rfl⟩ := h'
+  refine ⟨H * H', ?_, map_mul _ _ _, map_mul _ _ _⟩
+  rw [Matrix.det_mul]
+  exact hH.mul hH'
 
-/-- A Nisnevich sheaf: a presheaf satisfying the sheaf condition
-    for Nisnevich covers, with Path witness for gluing. -/
-structure NisnevichSheaf where
-  /-- The presheaf values. -/
-  sections : SmoothScheme.{u} → Type u
-  /-- Restriction along morphisms. -/
-  restrict : {X Y : SmoothScheme.{u}} → SchemeMor X Y → sections Y → sections X
-  /-- Gluing: compatible sections on a Nisnevich cover glue (witnessed by Path). -/
-  glue : ∀ (X : SmoothScheme.{u}) (C : NisnevichCover X)
-    (s : (i : C.index) → sections (C.coverScheme i)),
-    ∃ (t : sections X), ∀ (i : C.index),
-      restrict (C.etaleMor i) t = s i
+/-- Homotopic matrices over a domain have the same determinant. -/
+noncomputable def A1Homotopic.det [IsDomain K] {A B : Matrix n n K} (h : A1Homotopic A B) :
+    Path A.det B.det :=
+  Path.stepChain (by
+    obtain ⟨H, hH, rfl, rfl⟩ := h
+    have key : ∀ c : K, (evalAt c H).det = H.det.eval c := fun c =>
+      (RingHom.map_det (evalRingHom c) H).symm
+    rw [key, key]
+    exact (units_rigid H.det hH).toEq)
 
-/-! ## Motivic Spaces -/
+end Matrices
 
-/-- A motivic space: a Nisnevich sheaf of simplicial sets,
-    A¹-local, with Path-valued simplicial structure. -/
-structure MotivicSpace where
-  /-- Simplicial level n gives a Nisnevich sheaf. -/
-  level : Nat → NisnevichSheaf.{u}
-  /-- Face maps (Path witness for simplicial identities). -/
-  face : (n : Nat) → (i : Fin (n + 2)) →
-    ∀ (X : SmoothScheme.{u}), (level (n + 1)).sections X → (level n).sections X
-  /-- Degeneracy maps. -/
-  degen : (n : Nat) → (i : Fin (n + 1)) →
-    ∀ (X : SmoothScheme.{u}), (level n).sections X → (level (n + 1)).sections X
-  /-- A¹-locality: projection induces equivalence on sections. -/
-  a1_local : ∀ (n : Nat) (X : SmoothScheme.{u})
-    (_s : (level n).sections (schemeProd X affineLine)),
-    ∃ (_t : (level n).sections X), True
+/-- The matrix with an entry above the diagonal is homotopic to the identity. -/
+theorem elementary_homotopic (a : K) :
+    A1Homotopic (1 : Matrix (Fin 2) (Fin 2) K) !![1, a; 0, 1] := by
+  refine ⟨!![1, C a * X; 0, 1], ?_, ?_, ?_⟩
+  · rw [Matrix.det_fin_two_of]
+    simp
+  · ext i j
+    fin_cases i <;> fin_cases j <;> simp [evalAt]
+  · ext i j
+    fin_cases i <;> fin_cases j <;> simp [evalAt]
 
-/-! ## MotivicStep Inductive -/
+/-- So is the one with an entry below it. -/
+theorem elementary_homotopic' (a : K) :
+    A1Homotopic (1 : Matrix (Fin 2) (Fin 2) K) !![1, 0; a, 1] := by
+  refine ⟨!![1, 0; C a * X, 1], ?_, ?_, ?_⟩
+  · rw [Matrix.det_fin_two_of]
+    simp
+  · ext i j
+    fin_cases i <;> fin_cases j <;> simp [evalAt]
+  · ext i j
+    fin_cases i <;> fin_cases j <;> simp [evalAt]
 
-/-- Rewrite steps for motivic homotopy computations. -/
-inductive MotivicStep : {A : Type u} → {a b : A} → Path a b → Path a b → Type u
-  /-- A¹-contraction: contracting A¹ factor. -/
-  | a1_contract {A : Type u} {a : A} (p : Path a a) :
-      MotivicStep p (Path.refl a)
-  /-- Nisnevich descent: local sections determine global. -/
-  | nisnevich_descent {A : Type u} {a b : A} (p q : Path a b)
-      (h : p.proof = q.proof) : MotivicStep p q
-  /-- Bott periodicity step. -/
-  | bott_shift {A : Type u} {a b : A} (p q : Path a b)
-      (h : p.proof = q.proof) : MotivicStep p q
-  /-- Suspension isomorphism. -/
-  | suspension_iso {A : Type u} {a b : A} (p q : Path a b)
-      (h : p.proof = q.proof) : MotivicStep p q
+/-- The diagonal matrix with the entries `u` and `u⁻¹` is homotopic to the identity, because it
+is a product of elementary matrices.  The unit `u` itself isn't homotopic to 1. -/
+theorem whitehead_homotopic (u v : K) (h : u * v = 1) :
+    A1Homotopic (1 : Matrix (Fin 2) (Fin 2) K) !![u, 0; 0, v] := by
+  have h1 := (((((elementary_homotopic u).mul (elementary_homotopic' (-v))).mul
+    (elementary_homotopic u)).mul (elementary_homotopic (-1))).mul
+    (elementary_homotopic' (1 : K))).mul (elementary_homotopic (-1))
+  simp only [mul_one] at h1
+  have h2 : !![1, u; 0, 1] * !![1, 0; -v, 1] * !![1, u; 0, 1] * !![1, -1; 0, 1] *
+      !![1, 0; 1, 1] * !![1, -1; 0, 1] = !![u, 0; 0, v] := by
+    simp only [Matrix.mul_fin_two]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp <;>
+      first
+        | linear_combination h
+        | linear_combination -h
+        | linear_combination u * h
+        | linear_combination (-u) * h
+        | linear_combination (u - 1) * h
+        | linear_combination (1 - u) * h
+        | linear_combination (2 * u) * h
+        | ring
+  rwa [h2] at h1
 
-/-- MotivicStep is sound: related paths have equal proofs. -/
-theorem motivicStep_sound {A : Type u} {a b : A} {p q : Path a b}
-    (h : MotivicStep p q) : p.proof = q.proof := by
-  cases h with
-  | a1_contract _ => rfl
-  | nisnevich_descent _ _ h => exact h
-  | bott_shift _ _ h => exact h
-  | suspension_iso _ _ h => exact h
+/-- The diagonal matrix with the entries 1 and -1 is not homotopic to the identity over the
+integers. -/
+theorem reflection_not_homotopic :
+    ¬ A1Homotopic (1 : Matrix (Fin 2) (Fin 2) Int) !![1, 0; 0, -1] := by
+  intro h
+  have h1 := h.det.toEq
+  rw [Matrix.det_one, Matrix.det_fin_two_of] at h1
+  exact absurd h1 (by decide)
 
-/-! ## Motivic Spectra and K-Theory -/
+/-! ## Gluing -/
 
-/-- A motivic spectrum: a sequence of motivic spaces with bonding maps. -/
-structure MotivicSpectrum where
-  /-- Level n motivic space. -/
-  space : Nat → MotivicSpace.{u}
-  /-- Bonding maps: Σ(space n) → space (n+1) represented by
-      a map on sections with Path witness. -/
-  bond : (n : Nat) → ∀ (X : SmoothScheme.{u}),
-    ((space n).level 0).sections X → ((space (n + 1)).level 0).sections X
-  /-- Bonding map is an equivalence in motivic sense. -/
-  bond_equiv : (n : Nat) → ∀ (X : SmoothScheme.{u})
-    (_s : ((space (n + 1)).level 0).sections X),
-    ∃ (_t : ((space n).level 0).sections X), True
+/-- Let `f` and `g` generate the unit ideal of `A`, so that the open sets where they are
+invertible cover the affine scheme of `A`.  An element `x` of a larger ring that becomes a
+function on both open sets, that is, `fⁿ x` and `gᵐ x` are in `A`, is a function. -/
+theorem glue {A : Type u} {F : Type v} [CommRing A] [CommRing F] (ι : A →+* F) (f g : A)
+    (hfg : IsCoprime f g) (x : F) (n m : Nat) (a b : A) (ha : ι (f ^ n) * x = ι a)
+    (hb : ι (g ^ m) * x = ι b) : ∃ c, ι c = x := by
+  obtain ⟨r, s, h⟩ := hfg.pow (m := n) (n := m)
+  refine ⟨r * a + s * b, ?_⟩
+  rw [map_add, map_mul, map_mul, ← ha, ← hb]
+  have h1 : ι r * ι (f ^ n) + ι s * ι (g ^ m) = 1 := by
+    rw [← map_mul, ← map_mul, ← map_add, h, map_one]
+  linear_combination x * h1
 
-/-- The algebraic K-theory spectrum. -/
-structure KTheorySpectrum where
-  /-- Underlying motivic spectrum. -/
-  spectrum : MotivicSpectrum.{u}
-  /-- K₀ data: Grothendieck group of vector bundles. -/
-  k0_carrier : SmoothScheme.{u} → Type u
-  /-- K₀ is the 0-th level sections. -/
-  k0_sections : ∀ (X : SmoothScheme.{u}),
-    k0_carrier X → ((spectrum.space 0).level 0).sections X
-  /-- Bott periodicity: K_n ≃ K_{n+2} via Path. -/
-  bott : ∀ (n : Nat) (X : SmoothScheme.{u})
-    (s : ((spectrum.space n).level 0).sections X),
-    Path (spectrum.bond n X s) (spectrum.bond n X s) -- periodicity witness
-
-/-- Bott periodicity as a Path: K_n(X) → K_{n+2}(X) via double bonding. -/
-noncomputable def bott_periodicity (K : KTheorySpectrum.{u}) (n : Nat)
-    (X : SmoothScheme.{u})
-    (s : ((K.spectrum.space n).level 0).sections X) :
-    Path (K.spectrum.bond (n + 1) X (K.spectrum.bond n X s))
-         (K.spectrum.bond (n + 1) X (K.spectrum.bond n X s)) :=
-  Path.refl _
-
-/-! ## Motivic Cohomology -/
-
-/-- Motivic cohomology group H^{p,q}(X) as a type with Path-witnessed
-    group structure. -/
-structure MotivicCohomologyGroup (X : SmoothScheme.{u}) (p q : Int) where
-  carrier : Type u
-  zero : carrier
-  add : carrier → carrier → carrier
-  neg : carrier → carrier
-  add_assoc : ∀ a b c, Path (add (add a b) c) (add a (add b c))
-  zero_add : ∀ a, Path (add zero a) a
-  neg_add : ∀ a, Path (add (neg a) a) zero
-
-/-- Cup product on motivic cohomology with Path-witnessed associativity. -/
-structure MotivicCupProduct (X : SmoothScheme.{u}) where
-  /-- Groups for each bidegree. -/
-  group : (p q : Int) → MotivicCohomologyGroup X p q
-  /-- Cup product map. -/
-  cup : {p₁ q₁ p₂ q₂ : Int} →
-    (group p₁ q₁).carrier →
-    (group p₂ q₂).carrier →
-    (group (p₁ + p₂) (q₁ + q₂)).carrier
-  /-- Cup product respects zero (Path witness). -/
-  cup_zero : ∀ {p₁ q₁ p₂ q₂ : Int}
-    (a : (group p₂ q₂).carrier),
-    Path (cup (group p₁ q₁).zero a)
-         (group (p₁ + p₂) (q₁ + q₂)).zero
-
-/-! ## RwEq Examples -/
-
-/-- RwEq example: A¹-homotopy reflexivity. -/
-noncomputable def rwEq_a1_refl (X : SmoothScheme.{u}) :
-    @RwEq (SmoothScheme.{u}) X X (Path.refl X) (Path.refl X) :=
-  RwEq.refl _
-
-/-- RwEq: Path.trans with Path.symm. -/
-noncomputable def rwEq_motivic_trans_symm {A : Type u} {a b : A} (p : Path a b) :
-    RwEq (Path.trans p (Path.symm p)) (Path.trans p (Path.symm p)) :=
-  RwEq.refl _
-
-/-- Path.symm involution for motivic paths. -/
-theorem symm_symm_motivic {A : Type u} {a b : A} (p : Path a b) :
-    Path.toEq (Path.symm (Path.symm p)) = Path.toEq p := by
-  simp
+/-- For `f = g = 2` the open sets don't cover the scheme of the integers, and the function
+`1/2` on them doesn't extend. -/
+theorem glue_needs_cover :
+    ((2 : Int) : Rat) * (1 / 2) = ((1 : Int) : Rat) ∧ ¬ ∃ c : Int, (c : Rat) = 1 / 2 := by
+  refine ⟨by norm_num, ?_⟩
+  rintro ⟨c, h⟩
+  have h1 : ((2 * c : Int) : Rat) = ((1 : Int) : Rat) := by
+    push_cast
+    rw [h]
+    norm_num
+  have h2 := Int.cast_injective h1
+  omega
 
 end MotivicHomotopy
 end Algebra
