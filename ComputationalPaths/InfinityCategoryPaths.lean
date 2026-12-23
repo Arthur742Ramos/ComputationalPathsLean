@@ -3056,10 +3056,6 @@ theorem comp_model_two_step_len (C : QCat) (w : CompWitness C) :
       (stepToPath (CStep.arrow (show (0 : Nat) ≠ 1 by decide)))
       (stepToPath (CStep.arrow (show (1 : Nat) ≠ 2 by decide)))) = 2 := by
   simp [stepToPath, pTrans, pathLen]
--- 42
-theorem face_idx_range (n : Nat) (k : Fin (n + 2)) : k.val < n + 2 := k.isLt
--- 43
-theorem degen_idx_range (n : Nat) (k : Fin (n + 1)) : k.val < n + 1 := k.isLt
 -- 44
 theorem nil_unit {α : Type u} {a b : α} (p : CPath α a b) :
     pTrans (CPath.nil a) p = p ∧ pTrans p (CPath.nil b) = p :=

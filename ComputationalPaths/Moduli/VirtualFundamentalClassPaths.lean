@@ -82,59 +82,82 @@ deformation invariance of the virtual class. See `classPath` for a statement abo
 that differ. -/
 
 /-- Equal fibers have the same class. -/
-noncomputable def deformationInvariantClass
+noncomputable def constantFamilyClass
     (D : ConstantFamilyPathData X) (n : Nat) :
     Path (C.classOf (D.fiber n)) (C.classOf D.specialFiber) :=
   Path.congrArg C.classOf (D.specializeFrom n)
 
 /-- Equal fibers have the same expected dimension. -/
-noncomputable def deformationInvariantDim
+noncomputable def constantFamilyExpectedDim
     (D : ConstantFamilyPathData X) (n : Nat) :
     Path (C.expectedDim (D.fiber n)) (C.expectedDim D.specialFiber) :=
   Path.congrArg C.expectedDim (D.specializeFrom n)
 
 /-- Equal fibers have the same obstruction rank. In a family of points that differ the obstruction
 rank isn't invariant. -/
-noncomputable def deformationInvariantRank
+noncomputable def constantFamilyObstructionRank
     (D : ConstantFamilyPathData X) (n : Nat) :
     Path (C.obstructionRank (D.fiber n)) (C.obstructionRank D.specialFiber) :=
   Path.congrArg C.obstructionRank (D.specializeFrom n)
 
-noncomputable def deformationInvariantClass_refl_right_rweq
+noncomputable def constantFamilyClass_refl_right_rweq
     (D : ConstantFamilyPathData X) (n : Nat) :
     RwEq
       (Path.trans
-        (C.deformationInvariantClass D n)
+        (C.constantFamilyClass D n)
         (Path.refl (C.classOf D.specialFiber)))
-      (C.deformationInvariantClass D n) :=
-  rweq_of_step (Path.Step.trans_refl_right (C.deformationInvariantClass D n))
+      (C.constantFamilyClass D n) :=
+  rweq_of_step (Path.Step.trans_refl_right (C.constantFamilyClass D n))
 
-noncomputable def deformationInvariantClass_cancel_left
+noncomputable def constantFamilyClass_cancel_left
     (D : ConstantFamilyPathData X) (n : Nat) :
     RwEq
       (Path.trans
-        (Path.symm (C.deformationInvariantClass D n))
-        (C.deformationInvariantClass D n))
+        (Path.symm (C.constantFamilyClass D n))
+        (C.constantFamilyClass D n))
       (Path.refl (C.classOf D.specialFiber)) :=
-  rweq_cmpA_inv_left (C.deformationInvariantClass D n)
+  rweq_cmpA_inv_left (C.constantFamilyClass D n)
 
-noncomputable def deformationInvariantDim_refl_right_rweq
+noncomputable def constantFamilyExpectedDim_refl_right_rweq
     (D : ConstantFamilyPathData X) (n : Nat) :
     RwEq
       (Path.trans
-        (C.deformationInvariantDim D n)
+        (C.constantFamilyExpectedDim D n)
         (Path.refl (C.expectedDim D.specialFiber)))
-      (C.deformationInvariantDim D n) :=
-  rweq_of_step (Path.Step.trans_refl_right (C.deformationInvariantDim D n))
+      (C.constantFamilyExpectedDim D n) :=
+  rweq_of_step (Path.Step.trans_refl_right (C.constantFamilyExpectedDim D n))
 
-noncomputable def deformationInvariantRank_refl_left_rweq
+noncomputable def constantFamilyObstructionRank_refl_left_rweq
     (D : ConstantFamilyPathData X) (n : Nat) :
     RwEq
       (Path.trans
         (Path.refl (C.obstructionRank (D.fiber n)))
-        (C.deformationInvariantRank D n))
-      (C.deformationInvariantRank D n) :=
-  rweq_of_step (Path.Step.trans_refl_left (C.deformationInvariantRank D n))
+        (C.constantFamilyObstructionRank D n))
+      (C.constantFamilyObstructionRank D n) :=
+  rweq_of_step (Path.Step.trans_refl_left (C.constantFamilyObstructionRank D n))
+
+/-! ## Former names -/
+
+@[deprecated constantFamilyClass (since := "2026-12-23"), reducible]
+alias deformationInvariantClass := constantFamilyClass
+
+@[deprecated constantFamilyExpectedDim (since := "2026-12-23"), reducible]
+alias deformationInvariantDim := constantFamilyExpectedDim
+
+@[deprecated constantFamilyObstructionRank (since := "2026-12-23"), reducible]
+alias deformationInvariantRank := constantFamilyObstructionRank
+
+@[deprecated constantFamilyClass_refl_right_rweq (since := "2026-12-23"), reducible]
+alias deformationInvariantClass_refl_right_rweq := constantFamilyClass_refl_right_rweq
+
+@[deprecated constantFamilyClass_cancel_left (since := "2026-12-23"), reducible]
+alias deformationInvariantClass_cancel_left := constantFamilyClass_cancel_left
+
+@[deprecated constantFamilyExpectedDim_refl_right_rweq (since := "2026-12-23"), reducible]
+alias deformationInvariantDim_refl_right_rweq := constantFamilyExpectedDim_refl_right_rweq
+
+@[deprecated constantFamilyObstructionRank_refl_left_rweq (since := "2026-12-23"), reducible]
+alias deformationInvariantRank_refl_left_rweq := constantFamilyObstructionRank_refl_left_rweq
 
 end VirtualFundamentalClassPathData
 

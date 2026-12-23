@@ -57,8 +57,8 @@ values of `e1` and `f1` commute under `tensor`. The relations of a categorified 
 group are different ones, and `SlTwoActionPathData` and `NilHeckePathData` record them:
 
 - `crossingPath` exchanges `e1 X` and `f1 Y` without the term that depends on the weight;
-- `nilHeckePath` is a path from an element to itself, so it is no condition;
-- `unitPath` and `counitPath` say that `f1 (e1 X)` and `e1 (f1 X)` do nothing to `shift X`, while
+- `selfLoopPath` is a path from an element to itself, so it is no condition;
+- `feCancelPath` and `efIntroPath` say that `f1 (e1 X)` and `e1 (f1 X)` do nothing to `shift X`, while
   the unit and the counit of an adjunction are transformations that aren't invertible;
 - `braidHexagonPath` is a case of the associative law. -/
 structure CommutingValuesPathData (Obj : Type u) where
@@ -70,15 +70,15 @@ structure CommutingValuesPathData (Obj : Type u) where
     (X Y : Obj) →
       Path (tensor (e1 X) (f1 Y))
         (tensor (f1 Y) (e1 X))
-  nilHeckePath :
+  selfLoopPath :
     (X : Obj) →
       Path (tensor (e1 (e1 X)) (shift X))
         (tensor (e1 (e1 X)) (shift X))
-  unitPath :
+  feCancelPath :
     (X : Obj) →
       Path (tensor (f1 (e1 X)) (shift X))
         (shift X)
-  counitPath :
+  efIntroPath :
     (X : Obj) →
       Path (shift X)
         (tensor (e1 (f1 X)) (shift X))
@@ -109,36 +109,36 @@ noncomputable def crossing_rweq (X Y : Obj) :
       (Q.crossingPath X Y) :=
   rweq_of_step (Q.crossing_step X Y)
 
-/-- Step witness: left-unit normalization for nil-Hecke paths. -/
-noncomputable def nilHecke_step (X : Obj) :
+/-- Step witness: left-unit normalization for `selfLoopPath`. -/
+noncomputable def selfLoop_step (X : Obj) :
     Path.Step
       (Path.trans
         (Path.refl (Q.tensor (Q.e1 (Q.e1 X)) (Q.shift X)))
-        (Q.nilHeckePath X))
-      (Q.nilHeckePath X) :=
-  Path.Step.trans_refl_left (Q.nilHeckePath X)
+        (Q.selfLoopPath X))
+      (Q.selfLoopPath X) :=
+  Path.Step.trans_refl_left (Q.selfLoopPath X)
 
-noncomputable def nilHecke_rweq (X : Obj) :
+noncomputable def selfLoop_rweq (X : Obj) :
     RwEq
       (Path.trans
         (Path.refl (Q.tensor (Q.e1 (Q.e1 X)) (Q.shift X)))
-        (Q.nilHeckePath X))
-      (Q.nilHeckePath X) :=
-  rweq_of_step (Q.nilHecke_step X)
+        (Q.selfLoopPath X))
+      (Q.selfLoopPath X) :=
+  rweq_of_step (Q.selfLoop_step X)
 
-/-- The composite of `unitPath` and `counitPath`. This isn't a triangle identity of an adjunction. -/
-noncomputable def unitCounitTrianglePath (X : Obj) :
+/-- The composite of `feCancelPath` and `efIntroPath`. This isn't a triangle identity of an adjunction. -/
+noncomputable def feToEfPath (X : Obj) :
     Path (Q.tensor (Q.f1 (Q.e1 X)) (Q.shift X))
       (Q.tensor (Q.e1 (Q.f1 X)) (Q.shift X)) :=
-  Path.trans (Q.unitPath X) (Q.counitPath X)
+  Path.trans (Q.feCancelPath X) (Q.efIntroPath X)
 
-noncomputable def unitCounitTriangle_rweq (X : Obj) :
+noncomputable def feToEf_rweq (X : Obj) :
     RwEq
       (Path.trans
-        (Q.unitCounitTrianglePath X)
+        (Q.feToEfPath X)
         (Path.refl (Q.tensor (Q.e1 (Q.f1 X)) (Q.shift X))))
-      (Q.unitCounitTrianglePath X) :=
-  rweq_cmpA_refl_right (Q.unitCounitTrianglePath X)
+      (Q.feToEfPath X) :=
+  rweq_cmpA_refl_right (Q.feToEfPath X)
 
 noncomputable def crossing_cancel_left (X Y : Obj) :
     RwEq
@@ -169,13 +169,13 @@ noncomputable def braidHexagon_rweq (X Y Z : Obj) :
       (Q.braidHexagonPath X Y Z) :=
   rweq_of_step (Q.braidHexagon_step X Y Z)
 
-noncomputable def unitCounit_cancel_rweq (X : Obj) :
+noncomputable def feToEf_cancel_rweq (X : Obj) :
     RwEq
       (Path.trans
-        (Path.symm (Q.unitCounitTrianglePath X))
-        (Q.unitCounitTrianglePath X))
+        (Path.symm (Q.feToEfPath X))
+        (Q.feToEfPath X))
       (Path.refl (Q.tensor (Q.e1 (Q.f1 X)) (Q.shift X))) :=
-  rweq_cmpA_inv_left (Q.unitCounitTrianglePath X)
+  rweq_cmpA_inv_left (Q.feToEfPath X)
 
 end CommutingValuesPathData
 
@@ -186,9 +186,9 @@ noncomputable def trivialCommutingValuesPathData : CommutingValuesPathData PUnit
   e1 := fun _ => PUnit.unit
   f1 := fun _ => PUnit.unit
   crossingPath := fun _ _ => Path.refl PUnit.unit
-  nilHeckePath := fun _ => Path.refl PUnit.unit
-  unitPath := fun _ => Path.refl PUnit.unit
-  counitPath := fun _ => Path.refl PUnit.unit
+  selfLoopPath := fun _ => Path.refl PUnit.unit
+  feCancelPath := fun _ => Path.refl PUnit.unit
+  efIntroPath := fun _ => Path.refl PUnit.unit
   braidHexagonPath := fun _ _ _ => Path.refl PUnit.unit
 
 /-! ## Former names -/
@@ -207,16 +207,27 @@ alias CatQuantumGroupPathData.crossing_cancel_right := CommutingValuesPathData.c
 alias CatQuantumGroupPathData.crossing_rweq := CommutingValuesPathData.crossing_rweq
 @[deprecated CommutingValuesPathData.crossing_step (since := "2026-12-23"), reducible]
 alias CatQuantumGroupPathData.crossing_step := CommutingValuesPathData.crossing_step
-@[deprecated CommutingValuesPathData.nilHecke_rweq (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.nilHecke_rweq := CommutingValuesPathData.nilHecke_rweq
-@[deprecated CommutingValuesPathData.nilHecke_step (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.nilHecke_step := CommutingValuesPathData.nilHecke_step
-@[deprecated CommutingValuesPathData.unitCounitTrianglePath (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.unitCounitTrianglePath := CommutingValuesPathData.unitCounitTrianglePath
-@[deprecated CommutingValuesPathData.unitCounitTriangle_rweq (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.unitCounitTriangle_rweq := CommutingValuesPathData.unitCounitTriangle_rweq
-@[deprecated CommutingValuesPathData.unitCounit_cancel_rweq (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.unitCounit_cancel_rweq := CommutingValuesPathData.unitCounit_cancel_rweq
+@[deprecated CommutingValuesPathData.selfLoop_rweq (since := "2026-12-23"), reducible]
+alias CatQuantumGroupPathData.nilHecke_rweq := CommutingValuesPathData.selfLoop_rweq
+@[deprecated CommutingValuesPathData.selfLoop_step (since := "2026-12-23"), reducible]
+alias CatQuantumGroupPathData.nilHecke_step := CommutingValuesPathData.selfLoop_step
+@[deprecated CommutingValuesPathData.feToEfPath (since := "2026-12-23"), reducible]
+alias CatQuantumGroupPathData.unitCounitTrianglePath := CommutingValuesPathData.feToEfPath
+@[deprecated CommutingValuesPathData.feToEf_rweq (since := "2026-12-23"), reducible]
+alias CatQuantumGroupPathData.unitCounitTriangle_rweq := CommutingValuesPathData.feToEf_rweq
+@[deprecated CommutingValuesPathData.feToEf_cancel_rweq (since := "2026-12-23"), reducible]
+alias CatQuantumGroupPathData.unitCounit_cancel_rweq := CommutingValuesPathData.feToEf_cancel_rweq
+
+@[deprecated CommutingValuesPathData.selfLoop_rweq (since := "2026-12-23"), reducible]
+alias CommutingValuesPathData.nilHecke_rweq := CommutingValuesPathData.selfLoop_rweq
+@[deprecated CommutingValuesPathData.selfLoop_step (since := "2026-12-23"), reducible]
+alias CommutingValuesPathData.nilHecke_step := CommutingValuesPathData.selfLoop_step
+@[deprecated CommutingValuesPathData.feToEfPath (since := "2026-12-23"), reducible]
+alias CommutingValuesPathData.unitCounitTrianglePath := CommutingValuesPathData.feToEfPath
+@[deprecated CommutingValuesPathData.feToEf_rweq (since := "2026-12-23"), reducible]
+alias CommutingValuesPathData.unitCounitTriangle_rweq := CommutingValuesPathData.feToEf_rweq
+@[deprecated CommutingValuesPathData.feToEf_cancel_rweq (since := "2026-12-23"), reducible]
+alias CommutingValuesPathData.unitCounit_cancel_rweq := CommutingValuesPathData.feToEf_cancel_rweq
 
 @[deprecated trivialCommutingValuesPathData (since := "2026-12-23"), reducible]
 alias trivialCatQuantumGroupPathData := trivialCommutingValuesPathData

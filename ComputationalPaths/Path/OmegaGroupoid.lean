@@ -79,6 +79,7 @@ import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.TraceCollapse
 import ComputationalPaths.Path.Rewrite.Rw
 import ComputationalPaths.Path.OmegaGroupoid.CoherencePathsDeep
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -3025,12 +3026,13 @@ noncomputable def to_reduce_loops₃
     (to_normal_form₃ d)
     (strict_loop_contract (normalizeDeriv d) (normalize_is_strict d))
 
-/-- Genuine loop contraction packaged from the loop-only normalizer branch.
+/-- Loop contraction through `to_reduce_loops₃` (`normalizeDeriv` followed by
+`strict_loop_contract`), which can fall back to `strict_transport₃`
+(`MetaStep₃.rweq_transport`), matching `Normalizer.loop_contraction_via_connect`.
 
-This is the remaining constructive core used by `contractibility₃`: once two
-parallel derivations are rewritten as the inverse loop `d₁ · d₂⁻¹`, the global
-comparison reduces to contracting that loop back to `refl`. -/
-noncomputable def loop_contract_genuine
+Once two parallel derivations are rewritten as the inverse loop `d₁ · d₂⁻¹`,
+`contractibility₃` reduces the comparison to contracting that loop back to `refl`. -/
+noncomputable def loop_contract_via_reduce
     {p : Path a b} (d : Derivation₂ p p) :
     Derivation₃ d (.refl p) := by
   simpa [reduce_loops] using (to_reduce_loops₃ d)
@@ -3084,7 +3086,7 @@ We now make the comparison route explicit by isolating the inverse loop
 1. Expand `d₁` by a right unit.
 2. Expand that unit into the inverse pair `d₂⁻¹ · d₂`.
 3. Reassociate to expose the loop `(d₁ · d₂⁻¹) · d₂`.
-4. Contract the loop `d₁ · d₂⁻¹` with `loop_contract_genuine`.
+4. Contract the loop `d₁ · d₂⁻¹` with `loop_contract_via_reduce`.
 5. Absorb the remaining left unit on `d₂`.
 
 This pushes the remaining hard constructivity boundary into the loop
@@ -3107,7 +3109,7 @@ noncomputable def contractibility₃ {p q : Path a b}
         (.vcomp
           (.inv (.step (.vcomp_assoc d₁ (.inv d₂) d₂)))
           (.vcomp
-            (Derivation₃.whiskerRight₃ (loop_contract_genuine loop) d₂)
+            (Derivation₃.whiskerRight₃ (loop_contract_via_reduce loop) d₂)
             (.step (.vcomp_refl_left d₂)))))
 
 /-- Bridge from any 2-cell to its strict normal-form representative. -/
@@ -3123,7 +3125,7 @@ fundamental group: a quotient of loops only asks whether a derivation between tw
 loops exists, and by `contractibility₂` one always does. -/
 noncomputable def loop_contract {p : Path a b} (d : Derivation₂ p p) :
     Derivation₃ d (.refl p) :=
-  loop_contract_genuine d
+  loop_contract_via_reduce d
 
 end Contractibility
 
@@ -4069,6 +4071,11 @@ not cancel steps against their inverses, so its output need not be irreducible
 The weak ω-groupoid in all dimensions, in the sense of van den Berg and Garner, is in
 `OmegaGroupoid/NativeWeakOmegaGroupoid.lean`.
 -/
+
+/-! ## Former names -/
+
+@[deprecated loop_contract_via_reduce (since := "2026-12-23"), reducible]
+alias loop_contract_genuine := loop_contract_via_reduce
 
 end OmegaGroupoid
 end Path
