@@ -193,7 +193,7 @@ theorem gcd_6_4 : EuclidPath ⟨6, 4⟩ ⟨2, 0⟩ :=
     (EuclidPath.single (EuclidStep.reduce 6 4 (by omega)))
     (EuclidPath.single (EuclidStep.reduce 4 2 (by omega)))
 
-/-- Theorem 13: Three-step GCD for gcd(12, 8). -/
+/-- Theorem 13: Two-step GCD for gcd(12, 8). -/
 theorem gcd_12_8 : EuclidPath ⟨12, 8⟩ ⟨4, 0⟩ :=
   EuclidPath.trans
     (EuclidPath.single (EuclidStep.reduce 12 8 (by omega)))
@@ -447,7 +447,7 @@ theorem nonCoprimePairs_eq_zero_iff (l : List (Nat × Nat)) :
 /-- A system of congruences with pairwise coprime moduli. -/
 structure CRTSystem where
   residues : List (Nat × Nat)  -- (remainder, modulus) pairs
-  /-- No two of the moduli have a common divisor. -/
+  /-- No two of the moduli have a common divisor other than 1. -/
   pairwiseCoprime : Path (nonCoprimePairs residues) 0
 
 /-- The number of pairs of moduli in the system that are not coprime. -/

@@ -64,7 +64,7 @@ def Action.IsChannel : Action → Prop
 
 /-- Abstract process algebra: operations + structural congruence axioms as Paths -/
 structure ProcAlg where
-  /-- Carrier: process terms (up to α-equivalence) -/
+  /-- Carrier: process terms up to structural congruence -/
   Proc : Type u
   /-- Nil process -/
   nil : Proc

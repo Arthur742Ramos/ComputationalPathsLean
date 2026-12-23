@@ -657,10 +657,11 @@ theorem double_whisker {p q : WPath b c} (l : WPath a b) (r : WPath c d) (σ : C
 -- §14  The Diagrams in the Reidemeister Moves
 -- ============================================================
 
-/-- One side of the second Reidemeister move: two wires
-braid twice.  The move says that
-this diagram equals the one without crossings.  That equation isn't stated here, and it
-fails for lists of moves (`reidemeisterII_no_cell`). -/
+/-- One side of the second Reidemeister move: two wires braid twice.  The move cancels a
+crossing against its inverse.  Here there is one kind of crossing, `braidSwap`, and it is
+its own inverse (`WStep.symm`).  The move says that this diagram equals the one without
+crossings.  That equation isn't stated here, and it fails for lists of moves
+(`reidemeisterII_no_cell`). -/
 noncomputable def reidemeisterII (a b : Wire) :
     WPath (Wire.tensor a b) (Wire.tensor a b) :=
   .cons (.braidSwap (a := a) (b := b))

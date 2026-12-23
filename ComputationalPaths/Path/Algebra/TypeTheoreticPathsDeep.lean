@@ -12,9 +12,8 @@ paths on concrete types (Bool, Nat).  We develop:
 * 2-paths, which are equalities in `Prop`.  Any two of them with the same ends are equal
   by proof irrelevance, so the Eckmann–Hilton statement holds without its argument.
 
-Every theorem uses zero sorry, zero Path.ofEq, zero local Step
-redefinition.  All steps are constructed via Step.mk with concrete
-decidable-equality witnesses.
+The steps of the example paths go from a point to itself: they are written with
+`Step.mk` and `rfl`.
 -/
 
 import ComputationalPaths.Path.Basic.Core

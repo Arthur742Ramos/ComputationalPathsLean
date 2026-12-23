@@ -227,6 +227,34 @@ structure BoundedPathLattice (A : Type u) extends PathLattice A where
   le_top : ∀ {a b : A} (p : Path a b), le p (top p.proof)
   bot_le : ∀ {a b : A} (p : Path a b), le (bot p.proof) p
 
+/-- A bounded lattice on the paths of any type: the empty path is the bottom, the one-step
+path is the top, and no two other paths are comparable. -/
+noncomputable def flatPathLattice (A : Type u) : BoundedPathLattice A := by
+  classical
+  let bot : ∀ {a b : A}, a = b → Path a b := fun h => ⟨[], h⟩
+  let top : ∀ {a b : A}, a = b → Path a b := fun {a b} h => ⟨[Step.mk a b h], h⟩
+  have hne : ∀ {a b : A} (h : a = b), bot h ≠ top h := fun h h' => by
+    simpa [bot, top] using _root_.congrArg Path.steps h'
+  exact
+    { le := fun p q => p = q ∨ p = bot p.proof ∨ q = top q.proof
+      meet := fun p q => if p = q then p else if p = top p.proof then q
+        else if q = top q.proof then p else bot p.proof
+      join := fun p q => if p = q then p else if p = bot p.proof then q
+        else if q = bot q.proof then p else top p.proof
+      top := top
+      bot := bot
+      le_refl := fun _ => Or.inl rfl
+      le_trans := fun p q r => by have := hne p.proof; grind
+      le_antisymm := fun p q => by have := hne p.proof; grind
+      meet_lb_left := fun p q => by grind
+      meet_lb_right := fun p q => by grind
+      meet_glb := fun p q r => by have := hne p.proof; grind
+      join_ub_left := fun p q => by grind
+      join_ub_right := fun p q => by grind
+      join_lub := fun p q r => by have := hne p.proof; grind
+      le_top := fun _ => Or.inr (Or.inr rfl)
+      bot_le := fun _ => Or.inr (Or.inl rfl) }
+
 /-- Top is the join of any path with top -/
 theorem top_join (BL : BoundedPathLattice A) {a b : A} (p : Path a b) :
     BL.join p (BL.top p.proof) = BL.top p.proof :=

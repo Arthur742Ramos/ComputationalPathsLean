@@ -10,10 +10,9 @@ unit types: de Bruijn terms, renaming, substitution, typing and reduction.
 
 Confluence, progress and normalization are not proved.
 
-Beta reduction relates different terms (`app (lam b) s ≠ subst1 s b` as inductive
-data), so it is a relation and not a path.  The other theorems are about paths between
-equal types, terms and contexts: the operations carry them along, and respect
-composition and inverses.
+Beta reduction in general relates different terms, so it is a relation and not a path.
+The other theorems are about paths between equal types, terms and contexts: the
+operations carry them along, and respect composition and inverses.
 -/
 
 import ComputationalPaths.Path.Basic

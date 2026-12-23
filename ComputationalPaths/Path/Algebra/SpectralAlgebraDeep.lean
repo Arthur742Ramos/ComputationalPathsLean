@@ -47,7 +47,8 @@ inductive SpAlgExpr : Type where
   `t`. -/
   | adamsE2 : SpAlgExpr → SpAlgExpr → SpAlgExpr → SpAlgExpr
   /-- `eilenbergMooreE2 x y p`: the Eilenberg-Moore spectral sequence with second page
-  `Tor x y`, for a pullback `p`. -/
+  `Tor x y`, for a pullback `p`.  Here `x` and `y` stand for the cohomologies of the two
+  spaces over the base; the base itself isn't part of the term. -/
   | eilenbergMooreE2 : SpAlgExpr → SpAlgExpr → SpAlgExpr → SpAlgExpr
   | barSS : SpAlgExpr → SpAlgExpr
   -- Convergence
@@ -237,14 +238,21 @@ inductive SpAlgStep : SpAlgExpr → SpAlgExpr → Type where
   | em_e2_tor : SpAlgStep (SpAlgExpr.eilenbergMooreE2 x y p)
                            (SpAlgExpr.tor x y)
   -- Edge homomorphisms
+  /-- This only names the cohomology that an edge homomorphism of `E_2` is about.  Despite the
+  name, an edge homomorphism need not be injective. -/
   | edge_is_inclusion : SpAlgStep (SpAlgExpr.edgeHom (SpAlgExpr.pageE 2 x))
                                    (SpAlgExpr.cohomology x)
   -- Bar SS
+  /-- `tor (H x) 1` stands for `Tor` over the algebra `H x` with trivial coefficients on both
+  sides. -/
   | bar_ss_e2 : SpAlgStep (SpAlgExpr.pageE 2 (SpAlgExpr.barSS x))
                            (SpAlgExpr.tor (SpAlgExpr.cohomology x) SpAlgExpr.one)
   -- Filtration
+  /-- `graded` and `associated` both name the associated graded object, here of the `n`-th
+  stage of a filtration.  It isn't the associated graded object of all of `x`. -/
   | filtration_graded : SpAlgStep (SpAlgExpr.graded (SpAlgExpr.filtration n x))
-                                   (SpAlgExpr.associated x)
+                                   (SpAlgExpr.associated (SpAlgExpr.filtration n x))
+  /-- The stages of an increasing filtration are nested. -/
   | filtration_nested : SpAlgStep (SpAlgExpr.filtration n (SpAlgExpr.filtration m x))
                                    (SpAlgExpr.filtration (min n m) x)
   -- Steenrod
@@ -550,7 +558,7 @@ noncomputable def edge_inclusion_path (x : SpAlgExpr) :
 
 noncomputable def filtration_graded_path (n : Nat) (x : SpAlgExpr) :
     SpAlgPath (SpAlgExpr.graded (SpAlgExpr.filtration n x))
-              (SpAlgExpr.associated x) :=
+              (SpAlgExpr.associated (SpAlgExpr.filtration n x)) :=
   .cons .filtration_graded (.nil _)
 
 noncomputable def filtration_nested_path (n m : Nat) (x : SpAlgExpr) :
