@@ -1,15 +1,18 @@
 /-
-# Loop-Delooping Adjunction (Pointed Spaces)
+# The bijection between the loop classes of `BG` and `G`
 
-This module packages the loop-deloop adjunction for strict groups using
-computational-path `Path` equality. It wraps the equivalence
-`piOneBG ≃ G` from `DeloopingConstruction` into a `PathSimpleEquiv` and
-records the associated unit and counit maps.
+For a strict group `G`, this module wraps the equivalence `piOneBG ≃ G` from
+`DeloopingConstruction` into a `PathSimpleEquiv`, with inverse laws given as `Path`s.
+
+`piOneBG` is the quotient of formal loop expressions, labelled by elements of `G`, by
+their value in `G`.  This is a bijection for one group at a time, not an adjunction: no
+loop or delooping functor, no pointed maps and no naturality appear here.  The names `loopDeloopAdjunction`,
+`unit` and `counit` refer to the bijection and its two directions.
 
 ## Key Results
 
 - `loopDeloopAdjunction`: Path-based equivalence `piOneBG ≃ G`
-- `unit`, `counit`: adjunction unit and counit maps
+- `unit`, `counit`: the maps `G → piOneBG` and `piOneBG → G`, inverse to each other
 
 ## References
 
@@ -31,7 +34,7 @@ open CompPath
 
 universe u v
 
-/-! ## Adjunction package -/
+/-! ## The bijection -/
 
 noncomputable section
 
@@ -54,16 +57,17 @@ noncomputable def simpleEquivToPathSimpleEquiv {α : Type u} {β : Type v} (e : 
     left_inv := fun x => Path.stepChain (e.left_inv x)
     right_inv := fun y => Path.stepChain (e.right_inv y) }
 
-/-- Loop-deloop adjunction as a `PathSimpleEquiv`. -/
+/-- The bijection `piOneBG ≃ G`, with inverse laws as `Path`s.  Despite the name, it is not
+an adjunction. -/
 noncomputable def loopDeloopAdjunction {G : Type u} (S : StrictGroup G) :
     PathSimpleEquiv (piOneBG (S := S)) G :=
   simpleEquivToPathSimpleEquiv (piOneBGEquiv (S := S))
 
-/-- Unit of the loop-deloop adjunction. -/
+/-- The map `G → piOneBG` of the bijection `loopDeloopAdjunction`. -/
 noncomputable def unit {G : Type u} (S : StrictGroup G) : G → piOneBG (S := S) :=
   (loopDeloopAdjunction (S := S)).invFun
 
-/-- Counit of the loop-deloop adjunction. -/
+/-- The map `piOneBG → G` of the bijection `loopDeloopAdjunction`. -/
 noncomputable def counit {G : Type u} (S : StrictGroup G) : piOneBG (S := S) → G :=
   (loopDeloopAdjunction (S := S)).toFun
 

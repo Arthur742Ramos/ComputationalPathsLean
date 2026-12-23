@@ -1,18 +1,22 @@
 /-
-# Strict 2-Groupoid via Computational Paths
+# Data of a weak 2-groupoid on computational paths
 
 0-cells are elements, 1-morphisms are paths, 2-morphisms come in two flavours.
 Composition of 1-cells is `trans`, inverses are `symm`.
 
 * The **strict / propositional** layer records equalities of 1-cells
-  (`TwoCell p q := p = q`).  This is the underlying set-level groupoid.
-* The **genuine computational** layer records `RwEq` rewrites between parallel
-  1-cells (`RwCell p q := RwEq p q`), carrying real LND_EQ-TRS derivation
-  structure.  Associators, unitors, the groupoid inverse laws and
-  functoriality are genuine multi-step rewrites — not proof-irrelevance
-  placeholders.  Concrete `Nat` certificates instantiate the coherences at
-  explicit numbers, bundling a genuine two-step `Path.trans` with a
-  non-decorative `RwEq`.
+  (`TwoCell p q := p = q`).  Composition is strictly associative and unital here,
+  but `f · f⁻¹` is not equal to the identity unless the trace of `f` is empty
+  (`oneComp_oneInv_eq_iff`), so this layer is a category and not a strict 2-groupoid.
+* The **rewrite** layer records `RwEq` derivations between parallel
+  1-cells (`RwCell p q := RwEq p q`).  Associators, unitors, the inverse laws and
+  functoriality on 1-cells are given as such derivations.
+
+Only the operations and these 2-cells are given.  No equation between 2-cells
+(interchange, pentagon, triangle) is stated for the rewrite layer in this file; as
+derivations the two sides differ in general and are related by the 3-cells of
+`Path/OmegaGroupoid.lean`.  Since `RwEq` joins any two
+parallel paths, the existence of a 2-cell alone says nothing about its ends.
 
 All constructions use the core Path/Step/trans/symm/congrArg API together with
 the `RwEq` rewrite combinators (`rweq_tt`, `rweq_cmpA_*`, `rweq_ss`,
@@ -41,7 +45,7 @@ abbrev ZeroCell (A : Type u) := A
 abbrev OneCell (a b : A) := Path a b
 
 /-- A strict 2-cell (2-morphism) between two 1-cells is an equality of paths.
-This is the propositional/set-level layer of the 2-groupoid. -/
+It is unique when it exists. -/
 def TwoCell (p q : OneCell a b) : Prop := p = q
 
 /-- A **genuine** 2-cell (rewrite 2-morphism) between parallel 1-cells is a
@@ -64,7 +68,7 @@ noncomputable def oneComp (f : OneCell a b) (g : OneCell b c) : OneCell a c :=
 noncomputable def oneInv (f : OneCell a b) : OneCell b a :=
   Path.symm f
 
-/-! ## 1-cell groupoid laws (genuine path equalities) -/
+/-! ## Laws of 1-cells that hold as equalities of paths -/
 
 /-- Left identity for 1-cell composition. -/
 theorem oneComp_id_left (f : OneCell a b) :
@@ -96,6 +100,19 @@ theorem oneInv_oneId (a : A) :
     oneInv (oneId a) = oneId a := by
   unfold oneInv oneId; simp
 
+/-- The inverse law fails as an equality: `f · f⁻¹` is the identity 1-cell exactly when the
+trace of `f` is empty. -/
+theorem oneComp_oneInv_eq_iff (f : OneCell a b) :
+    oneComp f (oneInv f) = oneId a ↔ f.steps = [] := by
+  constructor
+  · intro h
+    exact (List.append_eq_nil_iff.mp (_root_.congrArg Path.steps h)).1
+  · intro h
+    obtain ⟨s, e⟩ := f
+    cases e
+    cases h
+    rfl
+
 /-! ## Strict (propositional) 2-cell operations -/
 
 /-- Identity strict 2-cell. -/
@@ -112,8 +129,7 @@ noncomputable def twoInv {f g : OneCell a b} (α : TwoCell f g) : TwoCell g f :=
 
 /-! ## Genuine 2-cells as computational rewrites (`RwEq`)
 
-The following operations equip parallel 1-cells with the genuine 2-groupoid
-structure: identity, vertical composition (rewrite concatenation), inverse
+The following are the operations of a weak 2-groupoid on 2-cells: identity, vertical composition (rewrite concatenation), inverse
 (rewrite reversal), whiskering (one-sided congruence) and horizontal
 composition (two-sided congruence).  Each is a real `RwEq` combinator. -/
 
@@ -205,7 +221,7 @@ noncomputable def rwSymmCongr {p q : OneCell a b} (α : RwCell p q) :
 
 /-! ## Functoriality (1-cell and 2-cell maps via congrArg) -/
 
-/-- A function induces a 2-functor on the 2-groupoid. -/
+/-- The action of a function on 1-cells. -/
 noncomputable def functorOneCell (f : A → B) (p : OneCell a b) : OneCell (f a) (f b) :=
   Path.congrArg f p
 
@@ -233,7 +249,7 @@ noncomputable def functorTwoCell (f : A → B) {p q : OneCell a b}
   have h : p = q := α
   subst h; rfl
 
-/-- The 2-functor preserves identity 2-cells, as a genuine rewrite:
+/-- The functor preserves identity 1-cells, as a genuine rewrite:
 `f∗(id) ⤳ id`.  Here the codomain lives in `Type u` so `rweq_congrArg_refl`
 applies. -/
 noncomputable def rwFunctorId {C : Type u} (f : A → C) (a : A) :
@@ -307,15 +323,15 @@ noncomputable def dAssocRw (a b c : Nat) :
         (Path.trans (dComm a (c + b)) (Path.symm (dComm a (c + b))))) :=
   rweq_tt (dTwoStep a b c) (dComm a (c + b)) (Path.symm (dComm a (c + b)))
 
-/-! ## 2-groupoid coherence certificate over concrete `Nat` data
+/-! ## An example with sums of natural numbers
 
-A record bundling concrete anchors with genuine computational-path content: a
-non-reflexive two-step 1-cell, a genuine three-step composite, and two
-non-decorative `RwEq` coherences (the groupoid inverse law and an
-associativity rewrite).  Instantiated at CONCRETE numbers below. -/
+A 1-cell between two bracketings of a sum, its composite with a commutation, and two
+2-cells: the inverse law and associativity at these 1-cells.  No law of 2-cells is
+recorded. -/
 
-/-- Certificate carrying a genuine two-step reassociation 1-cell over concrete
-`Nat` anchors together with rewrite evidence for the groupoid coherences. -/
+/-- A 1-cell between two bracketings of `a + b + c`, a longer composite, and the 2-cells
+for the inverse law and associativity at them.  It doesn't certify a 2-groupoid: no
+equation between 2-cells is a field. -/
 structure TwoGroupoidCertificate (a b c : Nat) where
   /-- The two-step 1-cell `(a+b)+c ⤳ a+(c+b)` (reassociate then inner-commute). -/
   witness : Path ((a + b) + c) (a + (c + b))
@@ -333,7 +349,7 @@ structure TwoGroupoidCertificate (a b c : Nat) where
     (Path.trans witness
       (Path.trans (dComm a (c + b)) (Path.symm (dComm a (c + b)))))
 
-/-- Build a 2-groupoid certificate from three concrete `Nat` anchors. -/
+/-- The example for three given numbers. -/
 noncomputable def TwoGroupoidCertificate.build (a b c : Nat) :
     TwoGroupoidCertificate a b c where
   witness := dTwoStep a b c
@@ -342,7 +358,7 @@ noncomputable def TwoGroupoidCertificate.build (a b c : Nat) :
   invCancel := dCancel a b c
   reassoc := dAssocRw a b c
 
-/-- Concrete 2-groupoid certificate at `a = 1, b = 2, c = 3`. -/
+/-- The example at `a = 1, b = 2, c = 3`. -/
 noncomputable def twoGroupoidCertExample : TwoGroupoidCertificate 1 2 3 :=
   TwoGroupoidCertificate.build 1 2 3
 

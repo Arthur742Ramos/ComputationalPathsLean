@@ -2,8 +2,14 @@
 # Fundamental Groupoid via Computational Paths
 
 Objects are elements of a type, morphisms are computational paths, composition
-is `trans`, inverse is `symm`, identity is `refl`.  All groupoid laws are
-proven structurally using the Path API.
+is `trans`, inverse is `symm`, identity is `refl`.
+
+Morphisms are compared as raw paths, that is with their traces.  With this equality they
+form a category with an involution `inv`, not a groupoid: `f` followed by `inv f` keeps
+the steps of both.  The inverse laws are proved only for the underlying equalities
+(`comp_inv_left_toEq`, `comp_inv_right_toEq`), and `comp_inv_eq_id_iff` says that
+`f` followed by `inv f` is the identity only when the trace of `f` is empty.  The inverse
+laws hold in the quotient by `RwEq` (`PathRwQuot`).
 -/
 
 import ComputationalPaths.Path.Basic
@@ -16,9 +22,9 @@ universe u v w
 
 variable {A : Type u} {B : Type v} {C : Type w}
 
-/-! ## Fundamental groupoid structure -/
+/-! ## Morphisms -/
 
-/-- A morphism in the fundamental groupoid is a computational path. -/
+/-- A morphism is a computational path, trace included. -/
 structure Mor (A : Type u) (x y : A) where
   path : Path x y
 
@@ -38,7 +44,7 @@ structure Mor (A : Type u) (x y : A) where
 theorem Mor.ext {x y : A} (f g : Mor A x y) (h : f.path = g.path) : f = g := by
   cases f; cases g; congr
 
-/-! ## Groupoid laws -/
+/-! ## Category laws, and inverse laws for the underlying equality -/
 
 /-- Left identity law -/
 theorem comp_id_left {x y : A} (f : Mor A x y) :
@@ -65,7 +71,21 @@ theorem comp_inv_right_toEq {x y : A} (f : Mor A x y) :
     (Mor.comp f (Mor.inv f)).path.toEq = (Path.refl x).toEq := by
   cases f with | mk p => cases p with | mk s h => cases h; simp
 
-/-- Double inverse is identity -/
+/-- As raw paths, `f` followed by `inv f` is the identity exactly when the trace of `f` is
+empty. -/
+theorem comp_inv_eq_id_iff {x y : A} (f : Mor A x y) :
+    Mor.comp f (Mor.inv f) = Mor.id x ↔ f.path.steps = [] := by
+  constructor
+  · intro h
+    have hs := _root_.congrArg (fun m : Mor A x x => m.path.steps) h
+    exact (List.append_eq_nil_iff.mp hs).1
+  · intro h
+    obtain ⟨⟨s, e⟩⟩ := f
+    cases e
+    cases h
+    rfl
+
+/-- Inverting twice gives the morphism back. -/
 theorem inv_inv {x y : A} (f : Mor A x y) :
     Mor.inv (Mor.inv f) = f := by
   apply Mor.ext; exact Path.symm_symm f.path
@@ -113,23 +133,43 @@ theorem mapMor_id_fun {x y : A} (m : Mor A x y) :
 
 /-! ## Natural transformations as paths -/
 
-/-- A natural transformation between functors f, g : A → B is a family of
-    morphisms in the fundamental groupoid of B. -/
+/-- A natural transformation between the functors induced by `f, g : A → B`: a family of
+    morphisms `f x ⟶ g x` whose naturality squares commute as raw paths. -/
 structure NatTransPath (f g : A → B) where
   component : (x : A) → Mor B (f x) (g x)
+  naturality : ∀ {x y : A} (m : Mor A x y),
+    Mor.comp (mapMor f m) (component y) = Mor.comp (component x) (mapMor g m)
 
 /-- Identity natural transformation. -/
 noncomputable def NatTransPath.idNat (f : A → B) : NatTransPath f f where
   component := fun x => Mor.id (f x)
+  naturality := fun m => (comp_id_right _).trans (comp_id_left _).symm
 
 /-- Vertical composition of natural transformations. -/
 noncomputable def NatTransPath.vcomp {f g h : A → B}
     (α : NatTransPath f g) (β : NatTransPath g h) : NatTransPath f h where
   component := fun x => Mor.comp (α.component x) (β.component x)
+  naturality := fun m => by
+    rw [← comp_assoc, α.naturality m, comp_assoc, β.naturality m, comp_assoc]
 
-/-- Inverse of a natural transformation. -/
+/-- Inverse of a natural transformation.  Its squares are the inverses of the squares of
+    `α` at inverse morphisms. -/
 noncomputable def NatTransPath.inv {f g : A → B} (α : NatTransPath f g) : NatTransPath g f where
   component := fun x => Mor.inv (α.component x)
+  naturality := fun m => by
+    have h := _root_.congrArg Mor.inv (α.naturality (Mor.inv m))
+    rw [inv_comp, inv_comp, mapMor_inv, mapMor_inv, inv_inv, inv_inv] at h
+    exact h.symm
+
+/-- Naturality is a condition: the one-step loops at the points of `Bool` are not the
+    components of a natural transformation from the identity to itself. -/
+theorem NatTransPath.not_natural_bool (α : NatTransPath (fun b : Bool => b) (fun b => b)) :
+    α.component true ≠ ⟨Path.mk [Step.mk true true rfl] rfl⟩ := by
+  intro h
+  have hn := α.naturality (x := true) (y := true) ⟨Path.mk [Step.mk false false rfl] rfl⟩
+  rw [h] at hn
+  have hs := _root_.congrArg (fun m : Mor Bool true true => (m.path.steps.map Step.src)) hn
+  simp [mapMor] at hs
 
 /-- Left identity for vertical composition -/
 theorem NatTransPath.vcomp_id_left {f g : A → B} (α : NatTransPath f g) :
@@ -152,7 +192,7 @@ theorem NatTransPath.vcomp_assoc {f g h k : A → B}
 
 /-! ## Loop space -/
 
-/-- The loop space at a point. -/
+/-- The raw loops at a point, with their traces. -/
 noncomputable def LoopSpace (A : Type u) (x : A) := Mor A x x
 
 /-- Loop composition. -/
@@ -200,9 +240,21 @@ theorem transportMor_refl {x y : A} (f : Mor A x y) :
 
 /-! ## Discrete groupoid -/
 
-/-- A type is path-discrete if all paths between any two points are equal. -/
+/-- Any two raw paths with the same end points are equal, traces included.  A point has
+loops with an empty and with a one-step trace, so this holds only for types without
+elements (`isPathDiscrete_iff`); it isn't the usual notion of a discrete type.  Up to
+`RwEq` any two parallel paths agree, in every type. -/
 noncomputable def IsPathDiscrete (A : Type u) : Prop :=
   ∀ (x y : A) (p q : Path x y), p = q
+
+/-- A type is path-discrete exactly when it has no elements. -/
+theorem isPathDiscrete_iff : IsPathDiscrete A ↔ (A → False) := by
+  constructor
+  · intro h a
+    have hs := _root_.congrArg Path.steps (h a a (Path.refl a) (Path.ofEq rfl))
+    simp at hs
+  · intro h x
+    exact (h x).elim
 
 /-- In a path-discrete type, all morphisms agree. -/
 theorem discrete_mor_unique (h : IsPathDiscrete A) {x y : A}

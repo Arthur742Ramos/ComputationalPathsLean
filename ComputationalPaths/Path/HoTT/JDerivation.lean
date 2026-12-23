@@ -1,24 +1,25 @@
 /-
-# Crown Jewel: Deriving the J-Eliminator from Contractibility of the Based Path Space
+# The J-eliminator and contractibility of the based path space
 
-This file derives the J-eliminator (path induction) as a **theorem** from the
-computational paths framework, following the HoTT-style argument:
+This file relates the J-eliminator (path induction) for Lean's `Eq` to contractibility
+of the based path space:
 
   1. Define the based path space Σ (y : A), PLift (a = y)
-  2. Show it is contractible (every element equals the center (a, rfl))
-  3. Derive J from contractibility via transport
-  4. Prove J's computation rule
-  5. Derive transport, apd, and other operations as special cases of J
-  6. Show equivalence of based vs free path induction
-  7. Prove uniqueness of J-like eliminators
-  8. Lift everything to the Path level via the proof field
+  2. Show that every element equals the center (a, rfl)
+  3. Define J by transport along this contraction, and prove its computation rule
+  4. Define transport, apd and other operations by J
+  5. Compare based and free path induction
+  6. Prove that J-like eliminators are unique
+  7. Apply J to a `Path` through its proof field
 
-The key insight: `Eq` in Lean 4's `Prop` is proof-irrelevant (Subsingleton),
-and our `Path` structure separates semantic content (the `proof` field) from
-the rewrite trace (the `steps` list). The J-eliminator acts on the semantic
-level, where contractibility of the based path space holds.
+The contraction itself (`contraction`) is proved by cases on the equality, that is by the
+eliminator of `Eq` that Lean already has.  So J isn't obtained from something weaker:
+the file shows that J and contractibility of the based path space give each other
+(`J_from_contr`, `contr_from_J`).
 
-All proofs use Path/Step/trans/symm/congrArg/transport from Core.
+`Eq` lives in `Prop` and is proof-irrelevant, and `Path` separates the `proof` field from
+the trace (`steps`).  J acts on the proof field.  The based path space built on `Path`
+itself, with traces, is not contractible (§ 14).
 -/
 
 import ComputationalPaths.Path.Basic
@@ -83,7 +84,7 @@ noncomputable instance instSubsingletonBasedPathSpace (a : A) :
     Subsingleton (BasedPathSpace a) :=
   ⟨based_path_space_subsingleton a⟩
 
-/-- The center is a left identity for any path from the center. -/
+/-- The contraction in the other direction: the center equals every element. -/
 theorem center_unique (a : A) (bp : BasedPathSpace a) :
     center a = bp :=
   (contraction a bp).symm
@@ -98,28 +99,19 @@ theorem contraction_center (a : A) :
     contraction a (center a) = rfl := rfl
 
 /-! ========================================================================
-    § 3. J-ELIMINATOR DERIVED FROM CONTRACTIBILITY
+    § 3. THE J-ELIMINATOR BY TRANSPORT ALONG THE CONTRACTION
     ======================================================================== -/
 
-/-- **The J-Eliminator**, derived from contractibility of the based path space.
+/-- **The J-eliminator**, by transport along the contraction of the based path space.
 
-Given:
-- A motive `C : (y : A) → a = y → Sort v`
-- A base case `c : C a rfl`
-- A target `y : A` and proof `h : a = y`
-
-We produce `C y h` by:
-1. Forming the pair `⟨y, h⟩ : BasedPathSpace a`
-2. Using contraction to identify it with `center a = ⟨a, rfl⟩`
-3. Transporting `c` from the center to `⟨y, h⟩` along this identification
-
-In Lean 4 with UIP on `Eq`, this amounts to `h ▸ c`. But the *derivation*
-goes through contractibility, which is the point: J is a *consequence* of
-the based path space being contractible, not an axiom. -/
+Given a motive `C : (y : A) → a = y → Sort v`, a base case `c : C a rfl` and
+`h : a = y`, the pair `⟨y, h⟩` is an element of `BasedPathSpace a`, so it equals
+`center a = ⟨a, rfl⟩`, and `c` is transported along this equality.  The contraction is
+proved with Lean's own eliminator for `Eq` (see the header). -/
 noncomputable def J {a : A} (C : (y : A) → a = y → Sort v)
-    (c : C a rfl) {y : A} (h : a = y) : C y h := by
-  cases h
-  exact c
+    (c : C a rfl) {y : A} (h : a = y) : C y h :=
+  Eq.rec (motive := fun (bp : BasedPathSpace a) _ => C bp.1 bp.2.down) c
+    (center_unique a ⟨y, PLift.up h⟩)
 
 /-- **J computation rule**: J applied to `rfl` reduces to the base case.
 This is the β-rule for path induction. -/
@@ -270,11 +262,26 @@ theorem J_free_comp (C : (a b : A) → a = b → Sort v)
     (c : ∀ a, C a a rfl) (a : A) :
     J_free C c (rfl : a = a) = c a := rfl
 
-/-- Free path space is contractible: every element equals `freeCenter bp.1`. -/
+/-- Every element of the free path space is the center at its first component.  So the free
+path space is equivalent to `A` by the first projection
+(`free_path_space_fst_injective`, and `freeCenter` is a section).  It is contractible only
+if `A` is; see `free_path_space_bool_not_contr`. -/
 theorem free_path_space_contr (bp : FreePathSpace A) :
     bp = freeCenter bp.1 := by
   obtain ⟨a, b, ⟨h⟩⟩ := bp
   cases h; rfl
+
+/-- The first projection of the free path space is injective. -/
+theorem free_path_space_fst_injective (bp bq : FreePathSpace A) (h : bp.1 = bq.1) :
+    bp = bq := by
+  rw [free_path_space_contr bp, free_path_space_contr bq, h]
+
+/-- The free path space of `Bool` is not contractible. -/
+theorem free_path_space_bool_not_contr :
+    ¬ ∃ c : FreePathSpace Bool, ∀ bp, bp = c := by
+  rintro ⟨c, h⟩
+  have e := (h (freeCenter true)).trans (h (freeCenter false)).symm
+  exact Bool.noConfusion (_root_.congrArg (fun bp : FreePathSpace Bool => bp.1) e)
 
 /-! ========================================================================
     § 9. BASED VS FREE PATH INDUCTION EQUIVALENCE
@@ -463,8 +470,8 @@ noncomputable def centerP_loop_cancel (a : A) :
     § 15. J FOR SIGMA TYPES (PAIR INDUCTION)
     ======================================================================== -/
 
-/-- J for sigma types: eliminate on `BasedPathSpace a` by pattern matching
-on the contractibility. -/
+/-- J for sigma types: eliminate on `BasedPathSpace a` by transport along the
+contraction. -/
 noncomputable def J_sigma {a : A} (C : BasedPathSpace a → Sort v)
     (c : C (center a)) (bp : BasedPathSpace a) : C bp := by
   have h := contraction a bp
@@ -526,11 +533,13 @@ structure IsContr (X : Type u) where
 noncomputable def basedPathSpace_isContr (a : A) : IsContr (BasedPathSpace a) :=
   ⟨center a, contraction a⟩
 
-/-- From contractibility of BasedPathSpace, derive J. -/
-noncomputable def J_from_contr {a : A} (_hc : IsContr (BasedPathSpace a))
+/-- From contractibility of BasedPathSpace, derive J: transport `c` along the equality
+`⟨a, rfl⟩ = ⟨y, h⟩` that `hc` gives. -/
+noncomputable def J_from_contr {a : A} (hc : IsContr (BasedPathSpace a))
     (C : (y : A) → a = y → Sort v)
-    (c : C a rfl) {y : A} (h : a = y) : C y h := by
-  cases h; exact c
+    (c : C a rfl) {y : A} (h : a = y) : C y h :=
+  Eq.rec (motive := fun (bp : BasedPathSpace a) _ => C bp.1 bp.2.down) c
+    ((hc.contr (center a)).trans (hc.contr ⟨y, PLift.up h⟩).symm)
 
 /-- J_from_contr computes on rfl. -/
 theorem J_from_contr_comp {a : A} (hc : IsContr (BasedPathSpace a))
@@ -667,7 +676,7 @@ target-fixed argument go through. -/
 theorem K_axiom {a : A} (h : a = a) : h = rfl :=
   Subsingleton.elim h rfl
 
-/-- Using K, Streicher's axiom K is derivable. -/
+/-- Streicher's eliminator K, from `K_axiom`. -/
 noncomputable def streicher_K {a : A} (C : a = a → Sort v)
     (c : C rfl) (h : a = a) : C h := by
   have : h = rfl := K_axiom h

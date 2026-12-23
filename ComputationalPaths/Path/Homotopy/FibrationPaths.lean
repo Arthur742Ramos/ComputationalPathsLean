@@ -1,9 +1,12 @@
 /-
 # Fibration Theory via Computational Paths
 
-Fiber sequences, long exact sequence of a fibration, homotopy lifting,
-Serre fibration aspects, fiber transport. All constructions use the core
-Path/Step/trans/symm/congrArg/transport API.
+Fibers of a map, transport between them, lifting of paths, fiber sequences and maps over
+a base.  All constructions use the core Path/Step/trans/symm/congrArg/transport API.
+
+A `Path` contains a proof that its ends are equal, so every map lifts paths
+(`trivialLifting`), and in only one way (`liftedFiber_eq`).  `Fibration` therefore asks
+nothing of the map.  The long exact sequence of homotopy groups isn't treated here.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -18,7 +21,8 @@ variable {A : Type u} {B : Type v} {C : Type w}
 
 /-! ## Fibration structure -/
 
-/-- A fibration is a map p : E → B together with a lifting structure. -/
+/-- A map p : E → B, given by its total space and projection.  No lifting structure is
+part of the record, because every map lifts paths here; see `trivialLifting`. -/
 structure Fibration (B : Type v) where
   total : Type v
   proj : total → B
@@ -86,12 +90,34 @@ noncomputable def familyFiber_proj (F : B → Type v) {b : B}
 
 /-! ## Fiber sequence -/
 
-/-- A fiber sequence F → E → B. -/
+/-- A fiber sequence F → E → B: `incl` is injective and its image is the fiber of `proj`
+over the basepoint. -/
 structure FiberSeq (B E F : Type v) where
   proj : E → B
   incl : F → E
   basepoint : B
   fiberOver : ∀ x : F, proj (incl x) = basepoint
+  /-- Different points of `F` are different in `E`. -/
+  incl_injective : ∀ x y : F, incl x = incl y → x = y
+  /-- Every point over the basepoint comes from `F`. -/
+  fiber_sub_image : ∀ e : E, proj e = basepoint → ∃ x : F, incl x = e
+
+/-- The fiber sequence of a map at a point of the base. -/
+noncomputable def fiberSeqOf (fib : Fibration B) (b : B) :
+    FiberSeq B fib.total (Fiber fib b) where
+  proj := fib.proj
+  incl := Fiber.incl
+  basepoint := b
+  fiberOver := Fiber.proj_eq
+  incl_injective := fun _ _ h => Subtype.ext h
+  fiber_sub_image := fun e h => ⟨⟨e, h⟩, rfl⟩
+
+/-- The empty type is the fiber only where no point lies over the basepoint. -/
+theorem fiberSeq_empty {B E : Type} (fs : FiberSeq B E Empty) (e : E) :
+    fs.proj e ≠ fs.basepoint := by
+  intro h
+  obtain ⟨x, _⟩ := fs.fiber_sub_image e h
+  exact x.elim
 
 /-- The inclusion of a fiber sequence maps into the fiber over the basepoint. -/
 theorem fiberSeq_incl_proj {B E F : Type v} (fs : FiberSeq B E F) (x : F) :
@@ -103,11 +129,15 @@ noncomputable def fiberSeq_proj_incl_path {B E F : Type v} (fs : FiberSeq B E F)
     Path (fs.proj (fs.incl x)) fs.basepoint :=
   Path.mk [Step.mk _ _ (fs.fiberOver x)] (fs.fiberOver x)
 
-/-! ## Homotopy lifting property -/
+/-! ## Lifting of paths -/
 
-/-- A path lifting structure for a fibration. -/
+/-- A path lifting structure for a map: for a path in the base and a point over its start,
+the end `lift` of a lifted path, the lifted path itself, and the condition that its end
+lies over the end of the path in the base. -/
 structure PathLifting (fib : Fibration B) where
   lift : {b₁ b₂ : B} → Path b₁ b₂ → Fiber fib b₁ → fib.total
+  /-- The lifted path, from the given point to `lift`. -/
+  liftPath : {b₁ b₂ : B} → (p : Path b₁ b₂) → (x : Fiber fib b₁) → Path x.val (lift p x)
   covers : {b₁ b₂ : B} → (p : Path b₁ b₂) → (x : Fiber fib b₁) →
     fib.proj (lift p x) = b₂
 
@@ -120,6 +150,7 @@ noncomputable def liftedFiber {fib : Fibration B} (pl : PathLifting fib)
 /-- Trivial lifting: using fiber transport. -/
 noncomputable def trivialLifting (fib : Fibration B) : PathLifting fib where
   lift := fun p x => (fiberTransport p x).val
+  liftPath := fun _ x => Path.refl x.val
   covers := fun p x => (fiberTransport p x).property
 
 /-- The trivial lifting agrees with fiber transport. -/
@@ -128,12 +159,25 @@ theorem trivialLifting_eq (fib : Fibration B) {b₁ b₂ : B}
     liftedFiber (trivialLifting fib) p x = fiberTransport p x := by
   exact Subtype.ext rfl
 
-/-! ## Long exact sequence components -/
+/-- Lifts are unique: the end point of any path lifting is the transported point. -/
+theorem liftedFiber_eq {fib : Fibration B} (pl : PathLifting fib) {b₁ b₂ : B}
+    (p : Path b₁ b₂) (x : Fiber fib b₁) :
+    liftedFiber pl p x = fiberTransport p x :=
+  Subtype.ext (pl.liftPath p x).toEq.symm
 
-/-- The connecting map δ : Ω(B, b) → Fiber sends a loop to transport around it. -/
+/-! ## The connecting map -/
+
+/-- The connecting map δ : Ω(B, b) → Fiber sends a loop to transport around it.  Transport
+doesn't move points of the total space, so the value is always `x₀`
+(`connectingMap_eq`). -/
 noncomputable def connectingMap {fib : Fibration B} {b : B}
     (x₀ : Fiber fib b) (l : Path b b) : Fiber fib b :=
   fiberTransport l x₀
+
+/-- The connecting map is constant at `x₀`. -/
+theorem connectingMap_eq {fib : Fibration B} {b : B}
+    (x₀ : Fiber fib b) (l : Path b b) : connectingMap x₀ l = x₀ :=
+  Subtype.ext rfl
 
 /-- The connecting map sends the identity loop to the basepoint fiber element. -/
 theorem connectingMap_refl {fib : Fibration B} {b : B}
