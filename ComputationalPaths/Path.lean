@@ -250,6 +250,7 @@ import ComputationalPaths.Path.Homotopy.HomologicalStability
 import ComputationalPaths.Path.Homotopy.GeneralizedHomology
 import ComputationalPaths.Path.Algebra.DeRhamCohomology
 import ComputationalPaths.Path.Algebra.CechCohomology
+import ComputationalPaths.Path.Algebra.GroupComplex
 import ComputationalPaths.Path.Algebra.GrothendieckDuality
 import ComputationalPaths.Path.Homotopy.PoincareDuality
 import ComputationalPaths.Path.Homotopy.MorseTheory

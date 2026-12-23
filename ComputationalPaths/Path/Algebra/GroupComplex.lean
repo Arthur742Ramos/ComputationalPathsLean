@@ -344,7 +344,8 @@ theorem shiftSign_smul_eq_zero {A : Type u} [AddCommGroup A] (k : Int) (x : A) :
 
 namespace GroupComplex
 
-/-- The shift `C[k]`: `Cₙ₋ₖ` in degree `n`, with the differential `(-1)ᵏ d`. -/
+/-- The shift by `k`: `Cₙ₋ₖ` in degree `n`, with the differential `(-1)ᵏ d`. Weibel (1.2.8) writes
+`C[-k]` for it. -/
 def shift (k : Int) (C : GroupComplex.{u}) : GroupComplex.{u} where
   obj := fun n => C.obj (n - k)
   diff := fun n =>

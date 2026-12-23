@@ -396,8 +396,9 @@ theorem cone_homology_exact {C D : ChainComplex.{u}} (f : ChainMap C D) (n : Nat
 /-! ## Derived functors on complexes in all integer degrees
 
 From here to the exact triangles the complexes are the `GroupComplex`es, with terms in all integer
-degrees. Duality needs them: `Hⁱ(X, F)` is the homology of the pushforward in degree `-i`, and the
-dualizing complex of a variety of dimension `d` has its homology in degree `d`. -/
+degrees. In the degrees `n ≥ 0` alone there is no room for a dimension: `Hⁱ(X, F)` is the homology
+of the pushforward in degree `-i`, and the dualizing complex of a smooth variety of dimension `d`
+has its homology in degree `d`. -/
 
 /-- A functor on complexes that keeps quasi-isomorphisms. Such a functor induces one on the derived
 category; that it is the derived functor of a functor on groups isn't recorded. -/
@@ -437,7 +438,8 @@ end RDerivedFunctorData
 /-! ## Grothendieck Duality -/
 
 /-- Grothendieck duality data: an adjunction between a pushforward and an exceptional pullback, on
-the level of complexes. -/
+the level of complexes. Both functors go from complexes of groups to complexes of groups. So this
+has the form of the duality for a map of schemes, but no category of sheaves on a scheme. -/
 structure GrothendieckDualityData where
   /-- The pushforward functor. -/
   pushForward : RDerivedFunctorData.{u}
@@ -569,7 +571,7 @@ def squareDuality : GrothendieckDualityData.{u} where
 
 /-! ### The duality of dimension `d` -/
 
-/-- The shift by `-d` has the shift by `d` as its right adjoint. For complexes of constant sheaves
+/-- The shift by `-d` has the shift by `d` as its right adjoint. For `d ≥ 0` and complexes of constant sheaves
 on `ℝᵈ` this is the shape of Verdier duality: cohomology with compact support sits in degree `d`,
 and the dualizing complex is `ℤ` in homological degree `d`. No sheaves are defined here. -/
 def shiftDuality (d : Int) : GrothendieckDualityData.{u} where
@@ -597,11 +599,12 @@ def shiftDuality (d : Int) : GrothendieckDualityData.{u} where
 
 /-! ## Serre Duality -/
 
-/-- Serre duality data in the shape that it has for a smooth projective variety: a duality whose
-dualizing complex has homology only in the degree `dim`, where it isn't zero. For a smooth variety
-this homology is the canonical sheaf. Every dimension occurs; see `SerreDualityData.ofDim`. -/
+/-- A duality whose dualizing complex has homology only in the degree `dim`, where it isn't zero. The
+dualizing complex of a smooth variety has this shape, and there the homology is the canonical
+sheaf. Nothing more is asked of the homology here: `squareDuality` has the dimension 0 with
+homology `ℤ × ℤ`. Every dimension occurs; see `SerreDualityData.ofDim`. -/
 structure SerreDualityData where
-  /-- Dimension of the variety. -/
+  /-- The dimension. -/
   dim : Nat
   /-- The underlying duality. -/
   duality : GrothendieckDualityData.{u}
