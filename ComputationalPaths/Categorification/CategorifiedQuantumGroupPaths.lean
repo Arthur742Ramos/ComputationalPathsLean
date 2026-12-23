@@ -1,4 +1,5 @@
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.BigOperators.Finsupp.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Group.Prod
 import Mathlib.Data.Fin.VecNotation
@@ -16,7 +17,8 @@ relations of the nilHecke algebra.
 This module records both parts separately, and both only on the level of equations.
 
 - `SlTwoActionPathData` is about the isomorphism classes of objects: a commutative monoid under
-  direct sum with maps `E`, `F` and shifts. `adjointAction` is the example for the three weights
+  direct sum with maps `E`, `F` and shifts, in which every element is in exactly one way a sum of
+  elements that have a weight. `adjointAction` is the example for the three weights
   `2, 0, -2`, in graded ranks. There `E F` and `F E` differ (`adjointAction_not_commuting`).
 - `NilHeckePathData` has the relations for two strands. They imply that `x₁ τ` is idempotent
   (`NilHeckePathData.idempotentPath`), which is why `E E` splits into two copies of one functor.
@@ -192,8 +194,10 @@ noncomputable def trivialCatQuantumGroupPathData : CatQuantumGroupPathData PUnit
 /-! ## Actions on isomorphism classes -/
 
 /-- The equations of a categorical action of quantum `sl₂` on isomorphism classes of objects, with
-direct sum as addition. An object may have a weight, `e` raises it by 2 and `f` lowers it by 2.
-The number of additional summands in the two relations is the weight, up to its sign. -/
+direct sum as addition. Every object is in exactly one way a finite sum of objects that have a
+weight; `e` raises the weight by 2 and `f` lowers it by 2. The number of additional summands in the
+two relations is the weight, up to its sign. That powers of `e` and `f` send each object to zero,
+which is usually part of the definition, isn't required. -/
 structure SlTwoActionPathData (Obj : Type u) [AddCommMonoid Obj] where
   HasWeight : Obj → Int → Prop
   /-- The grading shift by an integer. -/
@@ -204,6 +208,11 @@ structure SlTwoActionPathData (Obj : Type u) [AddCommMonoid Obj] where
   shiftAddPath : ∀ i j X, Path (shift i (shift j X)) (shift (i + j) X)
   eShiftPath : ∀ i X, Path (e (shift i X)) (shift i (e X))
   fShiftPath : ∀ i X, Path (f (shift i X)) (shift i (f X))
+  weight_zero : ∀ n, HasWeight 0 n
+  weight_add : ∀ {X Y n}, HasWeight X n → HasWeight Y n → HasWeight (X + Y) n
+  weight_shift : ∀ (i : Int) {X n}, HasWeight X n → HasWeight (shift i X) n
+  /-- Every object is in exactly one way a finite sum of objects that have a weight. -/
+  decompose : ∀ X : Obj, ∃! s : Int →₀ Obj, (∀ n, HasWeight (s n) n) ∧ (s.sum fun _ Y => Y) = X
   e_weight : ∀ {X n}, HasWeight X n → HasWeight (e X) (n + 2)
   f_weight : ∀ {X n}, HasWeight X n → HasWeight (f X) (n - 2)
   /-- `E F ≅ F E ⊕ Id^[n]` for weights `n ≥ 0`. -/
@@ -217,6 +226,22 @@ structure SlTwoActionPathData (Obj : Type u) [AddCommMonoid Obj] where
 noncomputable def SlTwoActionPathData.weightZeroPath {Obj : Type u} [AddCommMonoid Obj]
     (S : SlTwoActionPathData Obj) {X : Obj} (h : S.HasWeight X 0) : Path (S.e (S.f X)) (S.f (S.e X)) :=
   Path.trans (S.efPath 0 h) (Path.stepChain (by rw [Finset.sum_range_zero, add_zero]))
+
+/-- Only the zero object has two different weights. -/
+theorem SlTwoActionPathData.eq_zero_of_hasWeight {Obj : Type u} [AddCommMonoid Obj]
+    (S : SlTwoActionPathData Obj) {X : Obj} {m n : Int} (hm : S.HasWeight X m)
+    (hn : S.HasWeight X n) (h : m ≠ n) : X = 0 := by
+  classical
+  have key : ∀ k : Int, S.HasWeight X k → (∀ l, S.HasWeight (Finsupp.single k X l) l) ∧
+      ((Finsupp.single k X).sum fun _ Y => Y) = X := fun k hk =>
+    ⟨fun l => by
+      by_cases e : k = l
+      · subst e
+        rwa [Finsupp.single_eq_same]
+      · rw [Finsupp.single_eq_of_ne (Ne.symm e)]
+        exact S.weight_zero l, Finsupp.sum_single_index rfl⟩
+  have h1 := DFunLike.congr_fun ((S.decompose X).unique (key m hm) (key n hn)) m
+  rwa [Finsupp.single_eq_same, Finsupp.single_eq_of_ne h] at h1
 
 section Adjoint
 
@@ -237,6 +262,73 @@ theorem rankShift_double (i : Int) (g : GradedRank) :
   funext k
   show g (k - 1 - i) + g (k - -1 - i) = g (k - i - 1) + g (k - i - -1)
   rw [show k - 1 - i = k - i - 1 by omega, show k - -1 - i = k - i - -1 by omega]
+
+/-- The component of weight `n`. -/
+def adjointComponent (n : Int) :
+    GradedRank × GradedRank × GradedRank →+ GradedRank × GradedRank × GradedRank where
+  toFun := fun X => (if n = 2 then X.1 else 0, if n = 0 then X.2.1 else 0,
+    if n = -2 then X.2.2 else 0)
+  map_zero' := Prod.ext (ite_self _) (Prod.ext (ite_self _) (ite_self _))
+  map_add' := fun X Y => by
+    have h : ∀ (p : Prop) [Decidable p] (a b : GradedRank),
+        (if p then a + b else 0) = (if p then a else 0) + if p then b else 0 := fun p _ a b => by
+      by_cases hp : p
+      · rw [if_pos hp, if_pos hp, if_pos hp]
+      · rw [if_neg hp, if_neg hp, if_neg hp, add_zero]
+    exact Prod.ext (h _ _ _) (Prod.ext (h _ _ _) (h _ _ _))
+
+/-- The components of an object are the only way to write it as a sum of objects that have a
+weight. -/
+theorem adjoint_decompose (X : GradedRank × GradedRank × GradedRank) :
+    ∃! s : Int →₀ GradedRank × GradedRank × GradedRank,
+      (∀ n, (n ≠ 2 → (s n).1 = 0) ∧ (n ≠ 0 → (s n).2.1 = 0) ∧ (n ≠ -2 → (s n).2.2 = 0)) ∧
+        (s.sum fun _ Y => Y) = X := by
+  classical
+  let s : Int →₀ GradedRank × GradedRank × GradedRank :=
+    Finsupp.onFinset {2, 0, -2} (fun n => adjointComponent n X) (by
+      intro n hn
+      by_contra h
+      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at h
+      exact hn (Prod.ext (if_neg h.1) (Prod.ext (if_neg h.2.1) (if_neg h.2.2))))
+  refine ⟨s, ⟨fun n => ⟨fun h => if_neg h, fun h => if_neg h, fun h => if_neg h⟩, ?_⟩, ?_⟩
+  · show (s.sum fun _ Y => Y) = X
+    rw [Finsupp.onFinset_sum _ fun _ => rfl, Finset.sum_insert (by decide),
+      Finset.sum_insert (by decide), Finset.sum_singleton]
+    exact Prod.ext (add_zero X.1) (Prod.ext ((zero_add _).trans (add_zero X.2.1))
+      ((zero_add _).trans (zero_add X.2.2)))
+  · rintro t ⟨ht, rfl⟩
+    refine Finsupp.ext fun n => ?_
+    show t n = adjointComponent n (t.sum fun _ Y => Y)
+    rw [Finsupp.sum, map_sum, Finset.sum_eq_single n]
+    · refine Prod.ext ?_ (Prod.ext ?_ ?_)
+      · show (t n).1 = if n = 2 then (t n).1 else 0
+        split
+        · rfl
+        · exact (ht n).1 ‹_›
+      · show (t n).2.1 = if n = 0 then (t n).2.1 else 0
+        split
+        · rfl
+        · exact (ht n).2.1 ‹_›
+      · show (t n).2.2 = if n = -2 then (t n).2.2 else 0
+        split
+        · rfl
+        · exact (ht n).2.2 ‹_›
+    · intro m _ hm
+      refine Prod.ext ?_ (Prod.ext ?_ ?_)
+      · show (if n = 2 then (t m).1 else 0) = 0
+        split
+        · exact (ht m).1 (by omega)
+        · rfl
+      · show (if n = 0 then (t m).2.1 else 0) = 0
+        split
+        · exact (ht m).2.1 (by omega)
+        · rfl
+      · show (if n = -2 then (t m).2.2 else 0) = 0
+        split
+        · exact (ht m).2.2 (by omega)
+        · rfl
+    · intro h
+      rw [Finsupp.notMem_support_iff.1 h, map_zero]
 
 /-- The categorified adjoint representation of quantum `sl₂`, in graded ranks. The components are
 those of the weights 2, 0 and -2. The map `E` doubles the rank from weight 0 to weight 2 and keeps
@@ -266,6 +358,24 @@ noncomputable def adjointAction : SlTwoActionPathData (GradedRank × GradedRank 
     (Prod.ext (rankShift_double i _) (Prod.ext rfl (map_zero (rankShift i)).symm))
   fShiftPath := fun i X => Path.stepChain
     (Prod.ext (map_zero (rankShift i)).symm (Prod.ext rfl (rankShift_double i _)))
+  weight_zero := fun _ => ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
+  weight_add := fun {X Y n} hX hY =>
+    ⟨fun h => by
+      show X.1 + Y.1 = 0
+      rw [hX.1 h, hY.1 h, add_zero], fun h => by
+      show X.2.1 + Y.2.1 = 0
+      rw [hX.2.1 h, hY.2.1 h, add_zero], fun h => by
+      show X.2.2 + Y.2.2 = 0
+      rw [hX.2.2 h, hY.2.2 h, add_zero]⟩
+  weight_shift := fun i {X n} hX =>
+    ⟨fun h => by
+      show rankShift i X.1 = 0
+      rw [hX.1 h, map_zero], fun h => by
+      show rankShift i X.2.1 = 0
+      rw [hX.2.1 h, map_zero], fun h => by
+      show rankShift i X.2.2 = 0
+      rw [hX.2.2 h, map_zero]⟩
+  decompose := adjoint_decompose
   e_weight := fun {X n} h => ⟨fun hn => by
       show rankDouble X.2.1 = 0
       rw [h.2.1 (by omega), map_zero], fun hn => h.2.2 (by omega), fun _ => rfl⟩

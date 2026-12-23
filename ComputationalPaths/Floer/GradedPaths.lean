@@ -16,7 +16,8 @@ one. The laws about degrees are given by `Path`s, normalized by `Path.Step`, and
 
 A nonzero homogeneous chain has one degree, `grading`. Zero is in all the subgroups, so the laws
 about `grading` are for nonzero images. Without this restriction the law of the differential
-would bound all degrees by 2 (`unrestricted_law_bound`).
+would bound all degrees by 2 if they are natural numbers (`unrestricted_law_bound`), and for
+integers it would be contradictory at zero.
 
 ## Key Results
 
