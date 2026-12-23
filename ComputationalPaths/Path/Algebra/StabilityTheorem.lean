@@ -17,6 +17,8 @@ structure theorem, and Lipschitz stability for sublevel set persistence.
   structures leave out; `Interleaved.refl`, `symm` and `trans`
 - `sublevel_interleaved`: functions that differ by at most `L` have `L`-interleaved sublevel
   sets; `sublevel_point_interleaved_iff`: the bound can't be improved
+- `Interleaving.IsLawful.roundTripNaturalPath`: a round trip commutes with the structure maps,
+  as a computational path in two steps
 
 The distances `dB` and `dI` are constant 0, so `algebraic_stability` and `lipschitz_stability`
 have no content.  `QTame` holds for every module, and `qTame_structure` gives every module the
@@ -371,6 +373,33 @@ theorem interleaving_not_lawful (eps : Nat) :
     rw [h3] at h1
     have h4 : true = false := _root_.congrArg Subtype.val (h1.symm.trans h2)
     exact absurd h4 (by decide)
+
+/-! ### The laws as computational paths -/
+
+/-- Two structure maps in a row, as a step to the single one. -/
+noncomputable def PersistenceModule.IsFunctorial.mapCompPath {M : PersistenceModule.{u}}
+    (h : M.IsFunctorial) {i j k : Nat} (hij : i ≤ j) (hjk : j ≤ k) (x : M.carrier i) :
+    Path (M.map hjk (M.map hij x)) (M.map (Nat.le_trans hij hjk) x) :=
+  Path.stepChain (h.map_comp hij hjk x)
+
+/-- The round trip through `N`, as a step to the structure map of `M`. -/
+noncomputable def Interleaving.IsLawful.roundTripPath {M N : PersistenceModule.{u}} {eps : Nat}
+    {I : Interleaving M N eps} (h : I.IsLawful) (i : Nat) (x : M.carrier i) :
+    Path (I.backward (i + eps) (I.forward i x))
+      (M.map (Nat.le_trans (Nat.le_add_right i eps) (Nat.le_add_right _ eps)) x) :=
+  Path.stepChain (h.backward_forward i x)
+
+/-- The round trip commutes with the structure maps: first the forward maps, then the backward
+maps move past `M.map h`. -/
+noncomputable def Interleaving.IsLawful.roundTripNaturalPath {M N : PersistenceModule.{u}}
+    {eps : Nat} {I : Interleaving M N eps} (hI : I.IsLawful) {i j : Nat} (h : i ≤ j)
+    (x : M.carrier i) :
+    Path (I.backward (j + eps) (I.forward j (M.map h x)))
+      (M.map (Nat.add_le_add_right (Nat.add_le_add_right h eps) eps)
+        (I.backward (i + eps) (I.forward i x))) :=
+  Path.trans
+    (Path.congrArg (I.backward (j + eps)) (Path.stepChain (I.compat i j h x)))
+    (Path.stepChain (hI.backward_natural (Nat.add_le_add_right h eps) (I.forward i x)))
 
 /-! ## Summary -/
 

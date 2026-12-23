@@ -40,3 +40,4 @@ import ComputationalPaths.Path.Algebra.SpectralAlgebraDeep
 import ComputationalPaths.Path.Algebra.SpectralSequenceDeep
 import ComputationalPaths.Path.Algebra.SyntheticHomotopyPaths
 import ComputationalPaths.Path.Algebra.p_AdicHodgePaths
+import ComputationalPaths.Path.Algebra.TStructureDeep
