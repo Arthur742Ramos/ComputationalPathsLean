@@ -30,7 +30,8 @@
   equivalences of ∞-categories, adjunctions with their triangle identities, left, right,
   inner, categorical and cartesian fibrations by lifting, mapping spaces, the homotopy
   category, limits and colimits.  PART XIII records symmetric monoidal structures, algebras
-  and spectra with their first coherences: for `SymMonCat`, `EnAlg` and `EInfAlg` the higher
+  and spectra with their first coherences: a `SymMonCat` has the pentagon, the triangle, the
+  hexagon and the symmetry law, and for `SymMonCat`, `EnAlg` and `EInfAlg` the higher
   coherences are missing, and `InfOperad` is only a name for a quasi-category with a class of
   edges.  The docstrings say what is and what isn't recorded.
 -/
@@ -2512,11 +2513,9 @@ structure InfOperad where
   activeInert : under.Mor → Prop
 
 /-- A tensor product on a quasi-category with a unit object and natural equivalences for
-associativity, the units and the symmetry.  `MonCoherence` adds the pentagon, the triangle, the
-hexagon and the symmetry law.  A symmetric monoidal ∞-category (Lurie, *Higher Algebra*,
-Definition 2.0.0.7) gives all these data, but it also has coherences in every higher
-dimension, which are not recorded. -/
-structure SymMonCat where
+associativity, the units and the symmetry, with no law between these equivalences.  The laws are
+`MonCoherence`, and `SymMonCat` has both. -/
+structure SymMonData where
   under : QCat.{u}
   tensor : SMap (under.under.prod under.under) under.under
   unit : under.Obj
@@ -2536,9 +2535,9 @@ structure SymMonCat where
   /-- `x ⊗ y ≃ y ⊗ x`. -/
   braiding : SMap.NatEquiv tensor (tensor.comp (SMap.pair (SMap.snd _ _) (SMap.fst _ _)))
 
-namespace SymMonCat
+namespace SymMonData
 
-variable (M : SymMonCat.{u})
+variable (M : SymMonData.{u})
 
 /-- The tensor product of two objects. -/
 def tensorObj (x y : M.under.Obj) : M.under.Obj := M.tensor.mapCells (n := 0) (x, y)
@@ -2570,13 +2569,13 @@ theorem braidMor_ends (x y : M.under.Obj) :
       M.under.tgt (M.braidMor x y) = M.tensorObj y x :=
   ⟨M.braiding.forward.component_source _, M.braiding.forward.component_target _⟩
 
-end SymMonCat
+end SymMonData
 
 /-- The coherence laws of a symmetric monoidal category, for the objects of `M` and up to
 triangles in `M`: Mac Lane's pentagon and triangle, the hexagon, and that the braiding is its
 own inverse.  Composites in a quasi-category are unique up to homotopy, so each law says that
 two composites are homotopic. -/
-structure MonCoherence (M : SymMonCat) : Prop where
+structure MonCoherence (M : SymMonData) : Prop where
   pentagon : ∀ a b c d : M.under.Obj, ∃ p q : M.under.Mor,
     M.under.under.IsComposite (M.tensorMor (M.assocMor a b c) (M.under.idMor d))
       (M.assocMor a (M.tensorObj b c) d) p ∧
@@ -2596,6 +2595,61 @@ structure MonCoherence (M : SymMonCat) : Prop where
   symmetry : ∀ a b : M.under.Obj,
     M.under.under.IsComposite (M.braidMor a b) (M.braidMor b a)
       (M.under.idMor (M.tensorObj a b))
+
+/-- A symmetric monoidal structure on a quasi-category: a tensor product with a unit, natural
+equivalences for associativity, the units and the symmetry, and the pentagon, the triangle, the
+hexagon and the symmetry law for them.  A symmetric monoidal ∞-category (Lurie, *Higher Algebra*,
+Definition 2.0.0.7) gives all this, but it also has coherences in every higher dimension, which
+are not recorded. -/
+structure SymMonCat where
+  under : QCat.{u}
+  tensor : SMap (under.under.prod under.under) under.under
+  unit : under.Obj
+  /-- `(x ⊗ y) ⊗ z ≃ x ⊗ (y ⊗ z)`. -/
+  associator : SMap.NatEquiv
+    (tensor.comp (SMap.pair (tensor.comp (SMap.fst _ under.under)) (SMap.snd _ _)))
+    (tensor.comp (SMap.pair ((SMap.fst _ _).comp (SMap.fst _ under.under))
+      (tensor.comp (SMap.pair ((SMap.snd _ _).comp (SMap.fst _ under.under)) (SMap.snd _ _)))))
+  /-- `1 ⊗ x ≃ x`. -/
+  leftUnitor : SMap.NatEquiv
+    (tensor.comp (SMap.pair (SMap.const under.under under.under unit) (SMap.id _)))
+    (SMap.id under.under)
+  /-- `x ⊗ 1 ≃ x`. -/
+  rightUnitor : SMap.NatEquiv
+    (tensor.comp (SMap.pair (SMap.id _) (SMap.const under.under under.under unit)))
+    (SMap.id under.under)
+  /-- `x ⊗ y ≃ y ⊗ x`. -/
+  braiding : SMap.NatEquiv tensor (tensor.comp (SMap.pair (SMap.snd _ _) (SMap.fst _ _)))
+  /-- The pentagon, the triangle, the hexagon and the symmetry law. -/
+  coherence : MonCoherence
+    ⟨under, tensor, unit, associator, leftUnitor, rightUnitor, braiding⟩
+
+namespace SymMonCat
+
+variable (M : SymMonCat.{u})
+
+/-- The data without the laws. -/
+abbrev toSymMonData : SymMonData.{u} :=
+  ⟨M.under, M.tensor, M.unit, M.associator, M.leftUnitor, M.rightUnitor, M.braiding⟩
+
+/-- The tensor product of two objects. -/
+abbrev tensorObj (x y : M.under.Obj) : M.under.Obj := M.toSymMonData.tensorObj x y
+
+/-- The tensor product of two morphisms. -/
+abbrev tensorMor (f g : M.under.Mor) : M.under.Mor := M.toSymMonData.tensorMor f g
+
+/-- The associator of three objects. -/
+abbrev assocMor (x y z : M.under.Obj) : M.under.Mor := M.toSymMonData.assocMor x y z
+
+/-- The unitors of an object. -/
+abbrev leftUnitMor (x : M.under.Obj) : M.under.Mor := M.toSymMonData.leftUnitMor x
+
+abbrev rightUnitMor (x : M.under.Obj) : M.under.Mor := M.toSymMonData.rightUnitMor x
+
+/-- The braiding of two objects. -/
+abbrev braidMor (x y : M.under.Obj) : M.under.Mor := M.toSymMonData.braidMor x y
+
+end SymMonCat
 
 /-- An object with a multiplication `A ⊗ A → A` and a unit `1 → A` that is unital and
 associative up to triangles, and commutative up to a triangle if `n ≥ 2`.  An `Eₙ`-algebra
@@ -2778,7 +2832,8 @@ noncomputable def pointTopos : InfTopos.{u} where
   descent := fun _ _ _ _ _ _ => isPullback_discrete_unit _
   universalColimits := fun _ _ _ _ _ => isColimit_discrete_unit _
 
-/-- A map sends pullback squares to pullback squares. -/
+/-- The image of a square under a map.  The image of a pullback square need not be a pullback
+square, see `SMap.IsLeftExact`. -/
 def FaceSet.Square.map {X : SSet.{u}} {Y : SSet.{v}} (F : SMap X Y)
     (Q : X.toFaceSet.Square) : Y.toFaceSet.Square where
   upper := F.mapCells Q.upper
