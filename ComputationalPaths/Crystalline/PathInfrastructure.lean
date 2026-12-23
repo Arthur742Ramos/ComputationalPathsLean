@@ -13,7 +13,7 @@ open CrystallineComparisonPaths
 universe u v
 
 /-- Unified path infrastructure for de Rham-Witt and crystalline comparison data. -/
-structure CrystallinePathInfrastructure (Ring : Type u) (X : Type v) where
+structure CrystallinePathInfrastructure (Ring : Type u) [CommRing Ring] (X : Type v) where
   deRhamWitt : DeRhamWittPathData Ring
   comparison : CrystallineComparisonPathData deRhamWitt X
   /-- Primitive right-unit witness on the degree-0 comparison map. -/
@@ -26,7 +26,7 @@ structure CrystallinePathInfrastructure (Ring : Type u) (X : Type v) where
 
 namespace CrystallinePathInfrastructure
 
-variable {Ring : Type u} {X : Type v}
+variable {Ring : Type u} [CommRing Ring] {X : Type v}
 variable (I : CrystallinePathInfrastructure Ring X)
 
 noncomputable def unitComparison_rweq (x : X) :
@@ -37,7 +37,8 @@ noncomputable def unitComparison_rweq (x : X) :
   rweq_of_step (I.unitComparisonStep x)
 
 /-- Trivial crystalline path infrastructure on `PUnit`. -/
-noncomputable def trivial (Ring : Type u) : CrystallinePathInfrastructure Ring PUnit where
+noncomputable def trivial (Ring : Type u) [CommRing Ring] :
+    CrystallinePathInfrastructure Ring PUnit where
   deRhamWitt := DeRhamWittPaths.trivialDeRhamWittPathData Ring
   comparison := CrystallineComparisonPaths.trivialCrystallineComparisonPathData Ring
   unitComparisonStep := fun _ => Path.Step.trans_refl_right (Path.refl PUnit.unit)

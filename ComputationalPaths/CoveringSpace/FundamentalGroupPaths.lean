@@ -1,4 +1,8 @@
 import ComputationalPaths.Path.Basic
+import Mathlib.Algebra.Group.End
+import Mathlib.Algebra.Group.Hom.Defs
+import Mathlib.Data.Fintype.Perm
+import Mathlib.Tactic.Group
 
 /-!
 # Fundamental group paths
@@ -6,6 +10,11 @@ import ComputationalPaths.Path.Basic
 Computational paths modeling the fundamental group: loop composition,
 inverse loops, basepoint change, and π₁ coherence.
 All theorems use `Path`/`Step`/`trans`/`symm`/`congrArg` — no `sorry`.
+
+The laws determine the inverses (`inv_unique`), and a change of base point preserves the
+unit, inverses and conjugates. Every group with an endomorphism is an example (`ofGroup`).
+For the symmetric group on three letters conjugation is a change of base point, and
+inversion is not (`inversion_not_basepointChange`).
 -/
 
 namespace ComputationalPaths
@@ -382,7 +391,91 @@ noncomputable def mulTripleAssocPath (a b c d e : X) :
          (G.loopMul (G.loopMul a (G.loopMul b (G.loopMul c d))) e) :=
   Path.congrArg (G.loopMul · e) (G.tripleAssocPath a b c d)
 
+-- ============================================================
+-- Consequences of the group laws
+-- ============================================================
+
+/-- Elements can be cancelled on the left. -/
+theorem mul_left_cancel {a b c : X} (h : G.loopMul a b = G.loopMul a c) : b = c := by
+  have h1 := _root_.congrArg (G.loopMul (G.loopInv a)) h
+  rwa [← (G.mulAssocPath _ _ _).toEq, ← (G.mulAssocPath _ _ _).toEq, (G.mulInvLPath a).toEq,
+    (G.mulUnitLPath b).toEq, (G.mulUnitLPath c).toEq] at h1
+
+/-- An element that multiplies `a` to the unit is the inverse of `a`. -/
+noncomputable def inv_unique {a b : X} (h : G.loopMul a b = G.loopUnit) :
+    Path b (G.loopInv a) :=
+  Path.stepChain (G.mul_left_cancel (h.trans (G.mulInvRPath a).toEq.symm))
+
+/-- The inverse of a product is the product of the inverses in the other order. -/
+noncomputable def invMulPath (a b : X) :
+    Path (G.loopInv (G.loopMul a b)) (G.loopMul (G.loopInv b) (G.loopInv a)) :=
+  Path.symm (G.inv_unique (by
+    rw [(G.mulAssocPath _ _ _).toEq, ← (G.mulAssocPath b _ _).toEq, (G.mulInvRPath b).toEq,
+      (G.mulUnitLPath _).toEq, (G.mulInvRPath a).toEq]))
+
+/-- A change of base point preserves the unit. -/
+noncomputable def bpChangeUnitPath : Path (G.basepointChange G.loopUnit) G.loopUnit :=
+  Path.stepChain (G.mul_left_cancel (a := G.basepointChange G.loopUnit) (by
+    rw [← (G.bpChangeMulPath _ _).toEq, (G.mulUnitLPath _).toEq, (G.mulUnitRPath _).toEq]))
+
+/-- A change of base point preserves inverses. -/
+noncomputable def bpChangeInvPath (a : X) :
+    Path (G.basepointChange (G.loopInv a)) (G.loopInv (G.basepointChange a)) :=
+  G.inv_unique (by
+    rw [← (G.bpChangeMulPath _ _).toEq, (G.mulInvRPath a).toEq, G.bpChangeUnitPath.toEq])
+
+/-- A change of base point preserves conjugates. -/
+noncomputable def bpChangeConjugatePath (g x : X) :
+    Path (G.basepointChange (G.conjugate g x))
+      (G.conjugate (G.basepointChange g) (G.basepointChange x)) :=
+  Path.stepChain (by
+    rw [(G.conjugatePath _ _).toEq, (G.conjugatePath _ _).toEq, (G.bpChangeMulPath _ _).toEq,
+      (G.bpChangeMulPath _ _).toEq, (G.bpChangeInvPath g).toEq])
+
 end FundGrpData
+
+-- ============================================================
+-- Examples
+-- ============================================================
+
+/-- A group with an endomorphism is an example. -/
+noncomputable def ofGroup (H : Type u) [Group H] (φ : H →* H) : FundGrpData H where
+  basepoint := 1
+  loopMul := (· * ·)
+  loopInv := (·⁻¹)
+  loopUnit := 1
+  conjugate := fun g x => g * x * g⁻¹
+  basepointChange := φ
+  mulAssocPath := fun a b c => Path.stepChain (mul_assoc a b c)
+  mulUnitLPath := fun a => Path.stepChain (one_mul a)
+  mulUnitRPath := fun a => Path.stepChain (mul_one a)
+  mulInvLPath := fun a => Path.stepChain (inv_mul_cancel a)
+  mulInvRPath := fun a => Path.stepChain (mul_inv_cancel a)
+  invInvPath := fun a => Path.stepChain (inv_inv a)
+  conjugatePath := fun g x => Path.stepChain (mul_assoc g x g⁻¹)
+  bpChangeMulPath := fun a b => Path.stepChain (map_mul φ a b)
+
+/-- The change of base point along a loop `g` is the conjugation with `g`. -/
+noncomputable def alongLoop (H : Type u) [Group H] (g : H) : FundGrpData H :=
+  ofGroup H (MonoidHom.mk' (fun x => g * x * g⁻¹) (fun x y => by group))
+
+/-- The change of base point is the inversion only if the multiplication is commutative. -/
+theorem commutative_of_inversion {X : Type u} (G : FundGrpData X)
+    (h : ∀ x, G.basepointChange x = G.loopInv x) (a b : X) :
+    G.loopMul a b = G.loopMul b a := by
+  have h1 := (G.bpChangeMulPath (G.loopInv a) (G.loopInv b)).toEq
+  rw [h, h, h, (G.invInvPath a).toEq, (G.invInvPath b).toEq, (G.invMulPath _ _).toEq,
+    (G.invInvPath a).toEq, (G.invInvPath b).toEq] at h1
+  exact h1.symm
+
+/-- For the symmetric group on three letters inversion isn't a change of base point. -/
+theorem inversion_not_basepointChange (φ : Equiv.Perm (Fin 3) →* Equiv.Perm (Fin 3)) :
+    ¬ ∀ x, φ x = x⁻¹ := by
+  intro h
+  have h1 : Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2 = Equiv.swap 1 2 * Equiv.swap 0 1 :=
+    commutative_of_inversion (ofGroup _ φ) h (Equiv.swap 0 1) (Equiv.swap 1 2)
+  exact absurd (_root_.congrArg (fun e : Equiv.Perm (Fin 3) => e 0) h1) (by decide)
+
 end FundamentalGroupPaths
 end CoveringSpace
 end ComputationalPaths
