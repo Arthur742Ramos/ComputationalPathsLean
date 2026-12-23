@@ -87,6 +87,12 @@ variable (F : FukayaCategoryPathData Obj Mor)
 /-- The zero morphism. -/
 def zeroMor (_F : FukayaCategoryPathData Obj Mor) (X Y : Obj) : Mor X Y := 0
 
+/-- The object where a morphism starts. -/
+def source (_F : FukayaCategoryPathData Obj Mor) {X Y : Obj} (_f : Mor X Y) : Obj := X
+
+/-- The object where a morphism ends. -/
+def target (_F : FukayaCategoryPathData Obj Mor) {X Y : Obj} (_f : Mor X Y) : Obj := Y
+
 /-- The units are cycles. -/
 theorem mu1_id (X : Obj) : F.mu1 (F.idMor X) = 0 := by
   have h := (F.leibnizPath (F.idMor X) (F.idMor X)).toEq
