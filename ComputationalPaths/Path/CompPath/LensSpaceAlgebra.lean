@@ -3,12 +3,14 @@
 
 This module develops algebraic structures associated with lens spaces
 in the computational-path framework. In the LensSpace module the carrier is a
-point and ℤ/p is taken as the fundamental group by definition. We add:
+point and ℤ/p is taken as the fundamental group by definition. The parameters `p` and `q` are
+arbitrary, but the lens space L(p,q) = S³/(ℤ/p) exists only for coprime `p` and `q`. Remarks about
+its geometry are meant for that case. We add:
 
 - Group structure on ℤ/p with Path coherence
 - Lens space loop group structure
 - Numerical covering data: a number of sheets that divides p
-- The Euler characteristic, from a cell structure with one cell in each dimension
+- The Euler characteristic, from given numbers of cells: one in each dimension 0 to 3
 - Loop power coherence
 - SimpleEquiv coherence
 - Path.stepChain coherence witnesses throughout
@@ -316,8 +318,9 @@ def l51_order_path :
 
 /-! ## Covering space data -/
 
-/-- The numerical data of a connected covering of L(p,q): its number of sheets, which divides
-p because it is the index of a subgroup of ℤ/p.  No space and no covering map is recorded. -/
+/-- The numerical data of a connected covering of L(p,q), for coprime `p` and `q`: its number of
+sheets, which divides p because it is the index of a subgroup of ℤ/p.  No space and no covering
+map is recorded, and `p` and `q` are not assumed to be coprime. -/
 structure LensCovering (p q : Nat) (hp : p > 0) where
   /-- Number of sheets. -/
   sheets : Nat
@@ -326,7 +329,9 @@ structure LensCovering (p q : Nat) (hp : p > 0) where
   /-- Sheets divides p. -/
   divides : p % sheets = 0
 
-/-- The numerical data of the universal cover S³ of L(p,q): p sheets. -/
+/-- The data with p sheets.  If `p` and `q` are coprime, they are those of the universal
+cover S³ → L(p,q).  Otherwise the action of ℤ/p on S³ has fixed points, for example for `p = 2`
+and `q = 0`, and the quotient map is not a covering. -/
 def universalCover (p q : Nat) (hp : p > 0) : LensCovering p q hp where
   sheets := p
   sheets_pos := hp
@@ -412,14 +417,17 @@ def lensSpacePiOneEquivZp_roundtrip_path (p : Nat) (x : lensSpacePiOne p) :
 
 /-! ## Euler characteristic of lens spaces -/
 
-/-- The cells of the usual structure on L(p,q): one in each dimension 0, 1, 2 and 3. -/
+/-- Given numbers of cells: one in each dimension 0, 1, 2 and 3, as in the usual cell structure on
+L(p,q) for coprime `p` and `q`.  No cell decomposition is constructed, and nothing links these
+numbers to the type `LensSpace p q`, which is a single point. -/
 def lensCW (_p : Nat) : SuspCWData where
   baseCells := fun k => if k ≤ 3 then 1 else 0
   baseDim := 3
   cells_above := fun _ hk => if_neg (Nat.not_le_of_lt hk)
 
-/-- Euler characteristic of the 3-dimensional lens space L(p,q): the alternating sum of the
-numbers of cells. -/
+/-- The alternating sum of the numbers of cells in `lensCW`.  This is the Euler characteristic of
+the usual 3-dimensional lens space, not of the type `LensSpace p q`: a point has Euler
+characteristic 1. -/
 def lensEulerChar (_p : Nat) (_hp : _p > 0) : Int := (lensCW _p).euler
 
 /-- It is 1 - 1 + 1 - 1 = 0. -/

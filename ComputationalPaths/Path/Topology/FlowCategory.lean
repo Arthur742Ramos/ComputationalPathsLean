@@ -24,6 +24,8 @@ Given a Morse-Smale function f on a closed manifold M:
   trajectories
 - `ModuliZeroDim.signs_eq_nil`: there is no trajectory to a point that isn't lower
 - `BrokenFlowLine.breakings_le`: a line breaks at most as often as the index allows
+- `BrokenFlowLine.value_lt`: the function drops from the source of a broken line to its target
+- `sphereBrokenLine`: a line on the sphere that breaks at a saddle
 - `sphereComplex`: the complex of a function on the sphere with six critical points
 - `unsigned_sphere_not_complex`: without signs the boundary doesn't square to zero
 - `sphereContinuationInverse`: the complex is homotopy equivalent to the one of the
@@ -36,8 +38,8 @@ Given a Morse-Smale function f on a closed manifold M:
 There is no smooth manifold, no gradient flow and no transversality.  A `MorseSmaleFunction` is a
 function on a set of points, with a list of points called critical and their indices.  The moduli
 spaces and flow lines are given sets, linked to the function only by the index formula and by the
-condition that the function drops along a trajectory.  `sphereFunction` is such data for the
-sphere, and not a function on the sphere itself.
+condition that the function drops along trajectories and broken lines.  `sphereFunction` is such
+data for the sphere, and not a function on the sphere itself.
 
 ## References
 
@@ -163,13 +165,18 @@ theorem ModuliZeroDim.signs_eq_nil {f : MorseSmaleFunction.{u}} (M : ModuliZeroD
 
 /-! ## Broken Flow Lines and Compactification -/
 
-/-- A broken flow line passes through intermediate critical points, and the index drops
-at each of them. -/
+/-- A broken flow line: the critical points that it passes through.  The index and the function
+drop from each one to the next.  The trajectories between them are not recorded.  If the list of
+intermediate points is empty, the line isn't broken. -/
 structure BrokenFlowLine (f : MorseSmaleFunction.{u}) where
   /-- Source critical point. -/
   source : f.manifold
   /-- Target critical point. -/
   target : f.manifold
+  /-- Source is critical. -/
+  source_crit : source ∈ f.critPts
+  /-- Target is critical. -/
+  target_crit : target ∈ f.critPts
   /-- The intermediate critical points. -/
   intermediates : List f.manifold
   /-- They are critical. -/
@@ -177,6 +184,15 @@ structure BrokenFlowLine (f : MorseSmaleFunction.{u}) where
   /-- The index drops along the line. -/
   decreasing : ((source :: intermediates) ++ [target]).Pairwise
     (fun p q => f.morseIndex q < f.morseIndex p)
+  /-- The function drops along the line. -/
+  value_decreasing : ((source :: intermediates) ++ [target]).Pairwise
+    (fun p q => f.value q < f.value p)
+
+/-- The function drops from the source of a broken line to its target, so a constant function has
+no broken lines. -/
+theorem BrokenFlowLine.value_lt {f : MorseSmaleFunction.{u}} (B : BrokenFlowLine f) :
+    f.value B.target < f.value B.source :=
+  (List.pairwise_cons.1 B.value_decreasing).1 B.target (by simp)
 
 /-- A strictly decreasing list of numbers is no longer than its first entry allows. -/
 theorem length_le_of_decreasing (l : List Nat) (a b : Nat)
@@ -289,6 +305,17 @@ def sphereFunction : MorseSmaleFunction.{0} where
   morseIndex := fun p => p / 2
   dim := 2
   index_le := by decide
+
+/-- A line on the sphere from the maximum 4 to the minimum 0 that breaks at the saddle 2. -/
+def sphereBrokenLine : BrokenFlowLine sphereFunction where
+  source := (4 : Nat)
+  target := (0 : Nat)
+  source_crit := show (4 : Nat) ∈ [0, 1, 2, 3, 4, 5] by decide
+  target_crit := show (0 : Nat) ∈ [0, 1, 2, 3, 4, 5] by decide
+  intermediates := [(2 : Nat)]
+  all_crit := show ∀ q ∈ [(2 : Nat)], q ∈ [0, 1, 2, 3, 4, 5] by decide
+  decreasing := by decide
+  value_decreasing := by decide
 
 /-- The signed counts on the sphere: opposite signs at the two ends of an arc, and at the
 two arcs on the boundary of a hemisphere. -/

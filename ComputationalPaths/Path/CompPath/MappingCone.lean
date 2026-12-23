@@ -8,6 +8,10 @@ We develop the full cofiber interface: glue paths, inverse glue, functoriality,
 the cofiber of the identity, the cofiber of the map to a point, transport along glue
 paths, and the maps `B → Cf(f) → ΣA`.  Exactness of the cofiber sequence is not proved.
 
+These are quotient types, in which the gluing paths are equalities.  They don't have the homotopy
+type of the spaces they are named after: the suspension of an inhabited type is a single point
+(`susp_eq_north`), so `Susp Bool` is not a circle.
+
 ## Key Results
 
 - `MappingCone`: the mapping cone type.
@@ -18,8 +22,9 @@ paths, and the maps `B → Cf(f) → ΣA`.  Exactness of the cofiber sequence is
 - `cofiberMap`: functoriality of the cofiber.
 - `cofiberIdSubsingleton`: Cf(id) is a subsingleton.
 - `cofiberToSusp`: the map `Cf(f) → ΣA` that collapses `B` to a pole.
-- `cofiberConstEquivSusp`: the cofiber of `A → 1` is ΣA.  For a constant map to
-  another `B` it is `B ∨ ΣA`, which is not treated.
+- `cofiberConstEquivSusp`: a bijection from the cofiber of `A → 1` to ΣA.  For a constant map to
+  another `B` the cofiber is `B ∨ ΣA`, which is not treated.
+- `Cofiber.link_steps`: the trace of a linking path goes to the cone point and back.
 
 ## References
 
@@ -102,9 +107,19 @@ noncomputable def link (a a' : A) :
     Path (inl (f := f) (f a)) (inl (f := f) (f a')) :=
   Path.trans (glue f a) (glueInv f a')
 
-/-- The proof of the link path is composed from the two gluing proofs. -/
+/-- The proof of the link path equals the composite of the two gluing proofs.  Any two proofs of
+this equality are equal, so this holds for every path between these points and says nothing about
+the trace.  How `link` is composed is in `link_steps`. -/
 theorem link_proof (a a' : A) :
     (link f a a').proof = (glue f a).proof.trans (glue f a').proof.symm := rfl
+
+/-- The trace of the link path has two steps: from `f a` to the cone point, and from there to
+`f a'`. -/
+theorem link_steps (a a' : A) :
+    (link f a a').steps =
+      [ComputationalPaths.Step.mk (inl (f := f) (f a)) (basepoint (f := f)) (glue f a).proof,
+        ComputationalPaths.Step.mk (basepoint (f := f)) (inl (f := f) (f a'))
+          (glue f a').proof.symm] := rfl
 
 /-- The glue path composed with its inverse has trivial toEq. -/
 noncomputable def glue_cancel_rweq (a : A) :
@@ -320,7 +335,10 @@ noncomputable def cofiberToSusp_inclusion_path (f : A → B) (b b' : B) :
   Path.trans (Path.stepChain (cofiberToSusp_inl f b))
     (Path.symm (Path.stepChain (cofiberToSusp_inl f b')))
 
-/-- The cofiber of the map from `A` to a point is the suspension of `A`, by `cofiberToSusp`. -/
+/-- A bijection, by `cofiberToSusp`, from the cofiber of the map from `A` to a point to the
+suspension of `A`.  Both are quotient types of two points, and the statement is about these
+types, not about the homotopy types of the usual spaces: by `susp_eq_north` both sides are a
+single point as soon as `A` is inhabited. -/
 noncomputable def cofiberConstEquivSusp (A : Type u) :
     SimpleEquiv (Cofiber (fun _ : A => (PUnit'.unit : PUnit'.{u}))) (Susp A) where
   toFun := cofiberToSusp _
