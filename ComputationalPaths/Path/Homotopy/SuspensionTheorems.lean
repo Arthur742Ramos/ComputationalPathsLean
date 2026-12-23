@@ -10,7 +10,7 @@ appearing in the Freudenthal preview.
 - `merid_cancel_right`: meridian followed by its inverse reduces to refl (north)
 - `merid_cancel_left`: inverse meridian followed by meridian reduces to refl (south)
 - `suspBaseLoop_rweq_refl`: the Freudenthal base loop reduces to refl
-- `suspensionMap_rweq_refl`: the suspension map is null on loops
+- `suspensionMap_rweq_refl`: the suspension of a loop is rewrite equivalent to refl
 
 ## References
 
@@ -20,6 +20,7 @@ appearing in the Freudenthal preview.
 
 import ComputationalPaths.Path.Homotopy.SuspensionLoop
 import ComputationalPaths.Path.Homotopy.FreudenthalSuspension
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
@@ -57,13 +58,15 @@ noncomputable def merid_cancel_left (x : X) :
 noncomputable def suspBaseLoop_rweq_refl (x0 : X) :
     RwEq (suspBaseLoop (X := X) x0)
       (Path.refl (Suspension.north (X := X))) := by
-  simpa [suspBaseLoop] using merid_cancel_right (X := X) x0
+  simpa [suspBaseLoop, sigmaLoop] using merid_cancel_right (X := X) x0
 
-/-- The Freudenthal suspension map is null on loops, up to rewrite equivalence. -/
+/-- The suspension of every loop is rewrite equivalent to the reflexive loop, as any
+loop of the loop space is.  As paths they differ: see
+`FreudenthalSuspension.suspensionMap_eq_refl_iff`. -/
 noncomputable def suspensionMap_rweq_refl (x0 : X) (l : LoopSpace X x0) :
     RwEq (suspensionMap (X := X) x0 l)
-      (Path.refl (Suspension.north (X := X))) := by
-  simpa [suspensionMap] using suspBaseLoop_rweq_refl (X := X) x0
+      (Path.refl (suspBaseLoop (X := X) x0)) :=
+  QuotientPathInduction.rweqAny _ _
 
 /-! ## Summary -/
 

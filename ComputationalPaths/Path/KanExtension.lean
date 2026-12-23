@@ -4,14 +4,16 @@
 This module defines left and right Kan extensions for path functors over the
 path category of computational paths. We record precomposition along a
 path-category functor, the Kan extension data with universal property packaged
-as `SimpleEquiv`, and simple pointwise formulas for left and right Kan extensions.
+as `SimpleEquiv`, and the pointwise formulas on raw paths, with the universal
+property that they have.
 
 ## Key Results
 
 - `PathFunctor.precompose`: precomposition of a path functor.
 - `PathCategoryFunctor`: functors between path categories.
 - `LeftKanExtension`, `RightKanExtension`: Kan extension data and universal property.
-- `pointwiseLeftKan`, `pointwiseRightKan`: pointwise Kan extensions via sigma/pi formulas.
+- `pointwiseLeftKan`, `pointwiseRightKan`: the pointwise sigma and pi formulas.
+- `pointwiseLeftKanEquiv`, `pointwiseRightKanEquiv`: the universal property of the formulas.
 
 ## References
 
@@ -95,6 +97,10 @@ structure LeftKanExtension (F : PathCategoryFunctor A B)
     ∀ (M : PathFunctor.{u, v} (A := B)),
       SimpleEquiv (PathNatTrans lan M)
         (PathNatTrans G (PathFunctor.precompose F M))
+  /-- The bijection is composition with the unit. -/
+  universal_apply :
+    ∀ (M : PathFunctor.{u, v} (A := B)) (η : PathNatTrans lan M) (a : A) (x : G.obj a),
+      Path (((universal M).toFun η).app a x) (η.app (F.obj a) (unit.app a x))
 
 /-- Data for a right Kan extension of a path functor. -/
 structure RightKanExtension (F : PathCategoryFunctor A B)
@@ -108,6 +114,11 @@ structure RightKanExtension (F : PathCategoryFunctor A B)
     ∀ (M : PathFunctor.{u, v} (A := B)),
       SimpleEquiv (PathNatTrans M ran)
         (PathNatTrans (PathFunctor.precompose F M) G)
+  /-- The bijection is composition with the counit. -/
+  universal_apply :
+    ∀ (M : PathFunctor.{u, v} (A := B)) (η : PathNatTrans M ran) (a : A)
+      (x : M.obj (F.obj a)),
+      Path (((universal M).toFun η).app a x) (counit.app a (η.app (F.obj a) x))
 
 end KanExtensions
 
@@ -182,34 +193,72 @@ noncomputable def pointwiseRightKan (F : PathCategoryFunctor A B)
     funext a p
     simp [pointwiseRightKanMap]
 
+/-! ### What the pointwise formulas compute
+
+The pointwise formulas use raw paths and are not divided by the action of `G`.
+They have the universal property for families of functions, without a naturality
+condition.  So they are the Kan extensions along `F` restricted to the points of
+`A`, and not the ones along `F`: see `pointwiseLeftKan_not_extension` in
+`Category/KanExtension`. -/
+
+/-- A transformation out of the pointwise left formula is a family of functions
+`G a → M (F a)`. -/
+noncomputable def pointwiseLeftKanEquiv (F : PathCategoryFunctor A B)
+    (G : PathFunctor.{u, v} (A := A)) (M : PathFunctor.{u, max u v} (A := B)) :
+    SimpleEquiv (PathNatTrans (pointwiseLeftKan F G) M)
+      (∀ a, G.obj a → M.obj (F.obj a)) where
+  toFun η a x := η.app (F.obj a) ⟨a, ⟨Path.refl (F.obj a), x⟩⟩
+  invFun f :=
+    { app := fun _ z => M.map z.2.1 (f z.1 z.2.2)
+      naturality := by
+        rintro b c q ⟨a, p, x⟩
+        exact (M.map_comp p q (f a x)).toEq.symm }
+  left_inv η := by
+    apply PathNatTrans.ext
+    intro b
+    funext z
+    obtain ⟨a, p, x⟩ := z
+    have h := η.naturality p ⟨a, ⟨Path.refl (F.obj a), x⟩⟩
+    refine h.trans ?_
+    show η.app b ⟨a, ⟨Path.trans (Path.refl (F.obj a)) p, x⟩⟩ = _
+    rw [Path.trans_refl_left]
+  right_inv f := by
+    funext a x
+    exact (M.map_id (F.obj a) (f a x)).toEq
+
+/-- A transformation into the pointwise right formula is a family of functions
+`M (F a) → G a`. -/
+noncomputable def pointwiseRightKanEquiv (F : PathCategoryFunctor A B)
+    (G : PathFunctor.{u, v} (A := A)) (M : PathFunctor.{u, max u v} (A := B)) :
+    SimpleEquiv (PathNatTrans M (pointwiseRightKan F G))
+      (∀ a, M.obj (F.obj a) → G.obj a) where
+  toFun η a m := η.app (F.obj a) m a (Path.refl (F.obj a))
+  invFun f :=
+    { app := fun _ m a p => f a (M.map p m)
+      naturality := by
+        intro b c q m
+        funext a p
+        exact _root_.congrArg (f a) (M.map_comp q p m).toEq }
+  left_inv η := by
+    apply PathNatTrans.ext
+    intro b
+    funext m a p
+    have h := congrFun (congrFun (η.naturality p m) a) (Path.refl (F.obj a))
+    refine h.symm.trans ?_
+    show η.app b m a (Path.trans p (Path.refl (F.obj a))) = _
+    rw [Path.trans_refl_right]
+  right_inv f := by
+    funext a m
+    exact _root_.congrArg (f a) (M.map_id (F.obj a) m).toEq
+
 end Pointwise
-
-/-! ## Basic theorem statements -/
-
-section BasicTheorems
-
-variable {A B : Type u}
-
-
-
-
-
-
-
-
-
-
-
-
-
-end BasicTheorems
 
 /-! ## Summary -/
 
 /-!
 We defined precomposition for path functors, packaged left and right Kan
 extension data with a universal property encoded as `SimpleEquiv`, and provided
-simple pointwise formulas for left and right Kan extensions.
+the pointwise formulas on raw paths, with the universal property that they have.
 -/
 
 end Path

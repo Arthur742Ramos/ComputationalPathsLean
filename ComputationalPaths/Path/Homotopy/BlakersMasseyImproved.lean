@@ -151,7 +151,7 @@ structure FreudenthalNaturalityCertificate {A B C : Type u} {f : C → A} {g : C
     Path sourcePreview (FreudenthalSuspension.freudenthalPreview X)
   sourceBasepoint :
     Path (sourcePreview.toFun (Path.refl X.pt))
-      (FreudenthalSuspension.suspBaseLoop (X := X.carrier) X.pt)
+      (Path.refl (FreudenthalSuspension.suspBaseLoop (X := X.carrier) X.pt))
   sourceRouteRw :
     RwEq (Path.trans (Path.refl sourcePreview) sourceCanonical) sourceCanonical
   targetPreview : FreudenthalSuspension.FreudenthalPreview Y
@@ -159,7 +159,7 @@ structure FreudenthalNaturalityCertificate {A B C : Type u} {f : C → A} {g : C
     Path targetPreview (FreudenthalSuspension.freudenthalPreview Y)
   targetBasepoint :
     Path (targetPreview.toFun (Path.refl Y.pt))
-      (FreudenthalSuspension.suspBaseLoop (X := Y.carrier) Y.pt)
+      (Path.refl (FreudenthalSuspension.suspBaseLoop (X := Y.carrier) Y.pt))
   targetRouteRw :
     RwEq (Path.trans (Path.refl targetPreview) targetCanonical) targetCanonical
   connectivity : triadConnectivityStatement T k l
