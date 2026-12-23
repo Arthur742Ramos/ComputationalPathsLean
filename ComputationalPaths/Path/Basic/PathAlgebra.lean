@@ -13,6 +13,8 @@ the remaining algebraic infrastructure.
 - Subpath relation (`IsPrefix`, `IsSuffix`) and their properties
 - Path concatenation monoid structure
 - Step-count invariants and injectivity results
+- `unique_iff_steps_nil`: a class of paths closed under `symm` and `trans` has at most one path
+  between any two points exactly when its paths have no steps
 -/
 
 import ComputationalPaths.Path.Basic.Core
@@ -154,6 +156,35 @@ theorem trans_symm_eq_refl_iff (p : Path a b) :
 theorem symm_trans_eq_refl_iff (p : Path a b) :
     trans (symm p) p = refl b ↔ p.steps = [] := by
   simp [trans_eq_refl_iff, symm]
+
+/-- A class of paths that is closed under inverses and composites contains at most one path between
+any two points exactly when its paths have an empty trace.  So a choice of coherent paths between
+points can't record any steps. -/
+theorem unique_iff_steps_nil {D : ∀ {x y : A}, Path x y → Prop}
+    (hsymm : ∀ {x y : A} {p : Path x y}, D p → D (symm p))
+    (htrans : ∀ {x y z : A} {p : Path x y} {q : Path y z}, D p → D q → D (trans p q)) :
+    (∀ {x y : A} (p q : Path x y), D p → D q → p = q) ↔
+      ∀ {x y : A} (p : Path x y), D p → p.steps = [] := by
+  constructor
+  · intro h x y p hp
+    have hl := htrans hp (hsymm hp)
+    have e := h _ _ (htrans hl hl) hl
+    exact ((trans_eq_refl_iff p (symm p)).mp (trans_left_cancel _ _ _
+      (e.trans (trans_refl_right _).symm))).1
+  · intro h x y p q hp hq
+    rw [ext_steps, h p hp, h q hq]
+
+/-- The paths with an empty trace are such a class, and it contains the reflexive paths. -/
+theorem steps_nil_closed :
+    (∀ x : A, (refl x).steps = []) ∧
+    (∀ {x y : A} {p : Path x y}, p.steps = [] → (symm p).steps = []) ∧
+    (∀ {x y z : A} {p : Path x y} {q : Path y z},
+      p.steps = [] → q.steps = [] → (trans p q).steps = []) :=
+  ⟨fun _ => rfl, fun h => by simp [symm, h], fun h₁ h₂ => by simp [trans, h₁, h₂]⟩
+
+/-- The class of all paths is closed too, but has two loops at every point. -/
+theorem not_unique_loop (x : A) : ¬ ∀ p q : Path x x, p = q := fun h =>
+  absurd ((eq_refl_iff _).mp (h (ofEq rfl) (refl x))) (by simp [ofEq])
 
 /-- Only the reflexive loop is a strict left unit, even for a single path. -/
 theorem trans_eq_right_iff (e : Path a a) (p : Path a b) :

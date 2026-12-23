@@ -16,6 +16,9 @@ nothing relates its map on carriers to its maps on groups.
 - `intRationalization`: ℚ is the rationalization of ℤ
 - `not_isRational_int`: ℤ is not rational, so the identity isn't its rationalization
 - `isPComplete_of_killed`: a group killed by a power of p is p-complete
+- `PCompletedGroup.eq_zero_of_rational`: the p-completion of a rational group is zero
+- `trivial_of_rational_of_complete`, `trivial_of_isSLocal_of_complete`: a p-complete group is zero
+  if it is rational, or local for a set of primes without p
 - `not_isPComplete_rat`: ℚ is not p-complete
 - `FractalSquare`: Sullivan's arithmetic square, with an example for a type whose groups are zero
 - `FractalSquarePullback.ext`: in a pullback square a point is determined by its rational and
@@ -473,12 +476,40 @@ theorem isPComplete_of_killed (p k : Nat) (G : AbelianGroup.{u})
     obtain ⟨y, hy⟩ := goal
     exact ⟨y, hy.trans (_root_.congrArg (G.add _) (G.mulBy_eq _ y).symm)⟩
 
-/-- The rational numbers are not `p`-complete for a prime `p`: every element is divisible by all
-powers of `p`. -/
-theorem not_isPComplete_rat {p : Nat} (hp : 0 < p) : ¬ IsPComplete p ratGroup := by
-  intro h
-  have h1 := h.separated (1 : Rat) fun n => (isRational_rat.bijective _ (Nat.pow_pos hp)).2 _
-  exact one_ne_zero (α := Rat) h1
+/-- If multiplication by `p` is surjective, so is multiplication by every power of `p`. -/
+theorem AbelianGroup.mulBy_pow_surjective {p : Nat} {G : AbelianGroup.{u}}
+    (h : Function.Surjective (G.mulBy p)) : ∀ n, Function.Surjective (G.mulBy (p ^ n))
+  | 0 => fun x => ⟨x, G.mulBy_one x⟩
+  | n + 1 => fun x => by
+    obtain ⟨y, hy⟩ := h x
+    obtain ⟨z, hz⟩ := AbelianGroup.mulBy_pow_surjective h n y
+    exact ⟨z, by rw [Nat.pow_succ', G.mulBy_mul, hz, hy]⟩
+
+/-- A homomorphism from a group in which every element is divisible by `p` to a `p`-complete group
+is zero. -/
+theorem GroupHom.eq_zero_of_divisible {p : Nat} {G H : AbelianGroup.{u}} (f : GroupHom G H)
+    (hG : Function.Surjective (G.mulBy p)) (hH : IsPComplete p H) (x : G.carrier) :
+    f.toFun x = H.zero :=
+  hH.separated _ fun n => by
+    obtain ⟨y, hy⟩ := AbelianGroup.mulBy_pow_surjective hG n x
+    exact ⟨f.toFun y, by rw [← f.map_mulBy, hy]⟩
+
+/-- A rational group that is `p`-complete is zero.  For `p = 0` this fails, since every group is
+0-complete. -/
+theorem trivial_of_rational_of_complete {p : Nat} (hp : 0 < p) {G : AbelianGroup.{u}}
+    (h : IsRational G) (hc : IsPComplete p G) (x : G.carrier) : x = G.zero :=
+  (GroupHom.id G).eq_zero_of_divisible (h.bijective p hp).2 hc x
+
+/-- A `p`-complete group that is local for a set of primes without `p` is zero.  In particular a
+group can't be both `q`-local and `p`-complete for two different primes unless it is zero. -/
+theorem trivial_of_isSLocal_of_complete {p : Nat} (hp : Nat.Prime p) {S : PrimeSet}
+    (hS : ¬ S.mem p) {G : AbelianGroup.{u}} (h : IsSLocal S G) (hc : IsPComplete p G)
+    (x : G.carrier) : x = G.zero :=
+  (GroupHom.id G).eq_zero_of_divisible (h p hp hS).2 hc x
+
+/-- The rational numbers are not `p`-complete for a prime `p`. -/
+theorem not_isPComplete_rat {p : Nat} (hp : 0 < p) : ¬ IsPComplete p ratGroup := fun h =>
+  one_ne_zero (α := Rat) (trivial_of_rational_of_complete hp isRational_rat h (1 : Rat))
 
 /-- The p-completion of an abelian group: the universal homomorphism to a `p`-complete group.  It
 is the inverse limit of the quotients `G/pⁿG`. -/
@@ -494,6 +525,14 @@ structure PCompletedGroup (G : AbelianGroup.{u}) (p : Nat) where
   universal_unique : ∀ (H : AbelianGroup.{u}) (hH : IsPComplete p H) (f : GroupHom G H)
     (g : GroupHom completed H), (∀ x, g.toFun (complMap.toFun x) = f.toFun x) →
       ∀ y, g.toFun y = (universal H hH f).toFun y
+
+/-- The `p`-completion of a rational group is zero. -/
+theorem PCompletedGroup.eq_zero_of_rational {p : Nat} (hp : 0 < p) {G : AbelianGroup.{u}}
+    (C : PCompletedGroup G p) (h : IsRational G) (y : C.completed.carrier) :
+    y = C.completed.zero := by
+  have hz := C.universal_unique _ C.complete (GroupHom.zero _ _)
+  have hf := C.complMap.eq_zero_of_divisible (h.bijective p hp).2 C.complete
+  exact (hz (GroupHom.id _) hf y).trans (hz (GroupHom.zero _ _) (fun _ => rfl) y).symm
 
 /-- A `p`-complete group is its own completion. -/
 noncomputable def PCompletedGroup.self (G : AbelianGroup.{u}) (p : Nat) (h : IsPComplete p G) :
