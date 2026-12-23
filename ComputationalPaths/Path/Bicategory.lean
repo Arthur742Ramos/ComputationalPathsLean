@@ -893,8 +893,10 @@ end WeakBicategoryStructure
 
 `WeakBicategory` has no field for the interchange law.  In `weakBicategory` below
 it holds for free, because `TwoCell` is a proposition.  With one object, one
-1-cell and a set `M` of 2-cells it says that `M` is commutative, which is the
-Eckmann–Hilton argument with content that can fail. -/
+1-cell and the elements of a monoid `M` as 2-cells, where one multiplication is both
+the vertical and the horizontal composition, it says that `M` is commutative.  This is
+the Eckmann–Hilton argument with content that can fail.  The monoid laws are needed:
+`mul x y := x` satisfies interchange on every type. -/
 
 section Delooping
 

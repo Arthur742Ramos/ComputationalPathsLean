@@ -1,5 +1,37 @@
+/-
+# Computational Paths Enriched in the Relation `RwEq`
+
+`RwEq` is an equivalence relation on the paths between two points, and
+composition respects it. It is a relation with explicit derivations, and the
+derivations don't form a groupoid: the composite of a reflexive derivation with
+itself isn't the reflexive derivation (`pathHomGroupoid_not_strict`). The
+theorems whose names end in `toEq` compare only the equations below the
+derivations. Two proofs of an equation are always equal, so these theorems say
+nothing about the derivations themselves.
+
+For the Yoneda lemma the relation is too weak: any two paths with the same ends
+are `RwEq`, so every family of maps satisfies the conditions of `EnrichedNat`.
+The lemma that can fail is about equality of paths with their traces: the
+families that commute with composition exactly are the compositions with a path.
+
+## Key Results
+
+- `pathHomGroupoid`, `compMap`: the equivalence relation and the composition
+- `pathHomGroupoid_not_strict`: the unit law fails for the derivations
+- `StrictNat`: families that commute with composition as paths
+- `strictYoneda`: they correspond to paths
+- `forget_not_strict`: the family that forgets traces isn't one of them, though it
+  satisfies `EnrichedNat`
+
+## References
+
+- Kelly, "Basic Concepts of Enriched Category Theory"
+-/
+
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+import Mathlib.Logic.Equiv.Defs
 namespace ComputationalPaths
 namespace Category
 
@@ -12,16 +44,28 @@ section PathGroupoidEnrichment
 
 variable {A : Type u}
 
-/-- `Hom(a,b)` as a groupoid: objects are paths `Path a b`, morphisms are `RwEq`. -/
+/-- The operations of an equivalence relation on `Path a b`, for the derivations of `RwEq`:
+reflexivity, transitivity and symmetry.  No laws are required, and the unit law fails, see
+`pathHomGroupoid_not_strict`. -/
 structure PathHomGroupoid (a b : A) where
   id₂ : ∀ p : Path a b, RwEq p p
   vcomp₂ : ∀ {p q r : Path a b}, RwEq p q → RwEq q r → RwEq p r
   inv₂ : ∀ {p q : Path a b}, RwEq p q → RwEq q p
 
+/-- The constructors of `RwEq` as these operations. -/
 @[simp] noncomputable def pathHomGroupoid (a b : A) : PathHomGroupoid (A := A) a b where
   id₂ := fun p => RwEq.refl p
   vcomp₂ := fun α β => RwEq.trans α β
   inv₂ := fun α => RwEq.symm α
+
+/-- The derivations aren't a groupoid with these operations: the composite of the reflexive
+derivation with itself is a different derivation. -/
+theorem pathHomGroupoid_not_strict {a b : A} (p : Path a b) :
+    (pathHomGroupoid (A := A) a b).vcomp₂ ((pathHomGroupoid (A := A) a b).id₂ p)
+      ((pathHomGroupoid (A := A) a b).id₂ p) ≠ (pathHomGroupoid (A := A) a b).id₂ p := by
+  intro h
+  have h' : RwEq.trans (RwEq.refl p) (RwEq.refl p) = RwEq.refl p := h
+  cases h'
 
 theorem pathHomGroupoid_vcomp_assoc_toEq
     {a b : A} {p q r s : Path a b}
@@ -82,14 +126,14 @@ noncomputable def compMapRight {a b c : A}
   | trans _ _ ih₁ ih₂ =>
       exact RwEq.trans ih₁ ih₂
 
-/-- Composition as a groupoid functor on hom-groupoids. -/
+/-- Composition respects `RwEq` in both variables. -/
 noncomputable def compMap {a b c : A}
     {p p' : Path a b} {q q' : Path b c}
     (α : RwEq p p') (β : RwEq q q') :
     RwEq (Path.trans p q) (Path.trans p' q') :=
   RwEq.trans (compMapLeft (A := A) q α) (compMapRight (A := A) p' β)
 
-/-- Single-step functoriality witness for composition, using explicit `Step` constructors. -/
+/-- The same for two single steps, using explicit `Step` constructors. -/
 noncomputable def compMap_steps {a b c : A}
     {p p' : Path a b} {q q' : Path b c}
     (sp : ComputationalPaths.Path.Step p p') (sq : ComputationalPaths.Path.Step q q') :
@@ -127,7 +171,9 @@ section EnrichedYoneda
 
 variable {A : Type u}
 
-/-- Enriched natural families `Hom(x,-) ⟹ Hom(a,-)` in the path-groupoid enrichment. -/
+/-- Families of maps `Hom(x,-) ⟹ Hom(a,-)` that are natural up to `RwEq`.  Every
+family of maps satisfies the two conditions, because any two paths with the same ends are
+`RwEq`.  See `StrictNat` for a condition that can fail. -/
 structure EnrichedNat (a x : A) where
   app : {y : A} → Path x y → Path a y
   natural :
@@ -194,11 +240,48 @@ noncomputable def enriched_yoneda
 
 end EnrichedYoneda
 
+section StrictYoneda
+
+variable {A : Type u}
+
+/-- A family of maps `Hom(x,-) → Hom(a,-)` that commutes with composition, as paths with
+traces. -/
+@[ext] structure StrictNat (a x : A) where
+  /-- The maps. -/
+  app : ∀ y, Path x y → Path a y
+  /-- They commute with composition. -/
+  natural : ∀ {y z : A} (g : Path x y) (f : Path y z),
+    app z (Path.trans g f) = Path.trans (app y g) f
+
+/-- The Yoneda lemma for paths with traces: a family that commutes with composition is the
+composition with a path, and this path is its value at the reflexive path. -/
+noncomputable def strictYoneda (a x : A) : Path a x ≃ StrictNat a x where
+  toFun := fun p => ⟨fun _ g => Path.trans p g, fun g f => (Path.trans_assoc p g f).symm⟩
+  invFun := fun η => η.app x (Path.refl x)
+  left_inv := fun p => Path.trans_refl_right p
+  right_inv := fun η => StrictNat.ext (funext (fun y => funext (fun g => by
+    show Path.trans (η.app x (Path.refl x)) g = η.app y g
+    rw [← η.natural, Path.trans_refl_left])))
+
+/-- The family that replaces the trace of a path by the empty one satisfies the conditions of
+`EnrichedNat`, and it doesn't commute with composition. -/
+theorem forget_not_strict (a : A) :
+    (∃ η : EnrichedNat a a, ∀ {y : A} (g : Path a y), η.app g = Path.mk [] g.toEq) ∧
+      ¬ ∃ η : StrictNat a a, ∀ {y : A} (g : Path a y), η.app y g = Path.mk [] g.toEq := by
+  refine ⟨⟨⟨fun g => Path.mk [] g.toEq, fun _ _ => QuotientPathInduction.rweqAny _ _,
+    fun _ => QuotientPathInduction.rweqAny _ _⟩, fun _ => rfl⟩, ?_⟩
+  rintro ⟨η, h⟩
+  have h1 := η.natural (Path.refl a) (Path.ofEq (rfl : a = a))
+  rw [h, h] at h1
+  exact absurd (_root_.congrArg (fun p => p.steps.length) h1) (by simp [Path.ofEq, Path.trans])
+
+end StrictYoneda
+
 section LocallyGroupoidal
 
 variable {A : Type u}
 
-/-- Every 2-cell in a hom-groupoid is invertible by symmetry of `RwEq`. -/
+/-- The reversed derivation, by symmetry of `RwEq`. -/
 @[simp] noncomputable def twoCellInverse
     {a b : A} {p q : Path a b} (α : RwEq p q) : RwEq q p :=
   (pathHomGroupoid (A := A) a b).inv₂ α
@@ -245,7 +328,8 @@ theorem twoCellInverse_right_toEq
       cases e₂ : rweq_toEq h₂
       rfl
 
-/-- Local groupoidality: each 2-cell admits a two-sided inverse (at `toEq` level). -/
+/-- Each derivation has a reversed one, and the two composites have the same equations below them
+as the reflexive derivations.  The derivations themselves aren't compared. -/
 theorem locally_groupoidal
     {a b : A} {p q : Path a b} (α : RwEq p q) :
     ∃ β : RwEq q p,

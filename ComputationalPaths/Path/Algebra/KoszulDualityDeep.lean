@@ -10,7 +10,9 @@ universe u
 constructions and twisting morphisms, and `KoszulStep` lists rewrite rules between
 them.  The rules are assumed, not proved from a definition of Koszul algebras.  Some
 need hypotheses in mathematics that the terms can't express: `koszul_acyclic` and
-`koszul_resolution` hold for Koszul algebras only.  Signs are left out, and
+`koszul_resolution` hold for Koszul algebras only, and `quad_dual_involution` and
+`annihilator_involution` need finite-dimensional generators and the identification of
+a space with its double dual.  Signs are left out, and
 `minimal_res_diff_decomp` writes `M · M` for the decomposable elements in which `d`
 takes its values.
 

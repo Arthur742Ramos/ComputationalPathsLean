@@ -4,8 +4,20 @@ import ComputationalPaths.Path.Rewrite.RwEq
 /-!
 # Koszul duality as computational paths
 
-This module packages bar/cobar duality and operadic compatibility as
-path-preserving constructions.
+The data here are a bijection between two types, called the bar and the cobar map, and an
+action of an operad on each side that the bar map preserves. In the theory of Koszul
+duality the two maps are inverse only up to quasi-isomorphism, which isn't part of the data.
+
+## Key Results
+
+- `dualAlgebra`: the action on the second type is an algebra too
+- `dualActPath`: it is determined by the action on the first type
+- `deMorgan`: negation exchanges "all" and "some" on truth values
+- `identity_not_duality`: the identity doesn't exchange them
+
+## References
+
+- Loday and Vallette, "Algebraic Operads", Chapter 7
 -/
 
 namespace ComputationalPaths
@@ -135,7 +147,67 @@ noncomputable def unitOnDualized (x : K.carrier) :
       (K.duality.cobar (K.duality.bar x)) :=
   K.algebra.unitActionPath (K.duality.cobar (K.duality.bar x))
 
+/-- The action on the dual type is determined by the action on the first type. -/
+noncomputable def dualActPath {n : Nat} (θ : O.ops n) (ys : Fin n → K.dualCarrier) :
+    Path (K.dualAct θ ys) (K.duality.bar (K.algebra.act θ (fun i => K.duality.cobar (ys i)))) :=
+  Path.trans
+    (Path.stepChain (_root_.congrArg (K.dualAct θ)
+      (funext fun i => (K.duality.counitPath (ys i)).toEq.symm)))
+    (Path.symm (K.barActionPath θ fun i => K.duality.cobar (ys i)))
+
+/-- The dual type with its action is an algebra over the same operad. -/
+noncomputable def dualAlgebra : AlgebraOverOperadPathData O K.dualCarrier where
+  act := K.dualAct
+  unitActionPath := fun y => Path.trans (K.dualActPath O.unit fun _ => y)
+    (Path.trans (Path.congrArg K.duality.bar (K.algebra.unitActionPath (K.duality.cobar y)))
+      (K.duality.counitPath y))
+  equivariantPath := fun σ θ ys => Path.trans (K.dualActPath (O.action σ θ) ys)
+    (Path.trans (Path.congrArg K.duality.bar (K.algebra.equivariantPath σ θ _))
+      (Path.symm (K.dualActPath θ (ys ∘ σ.toFun))))
+  unitActionStep := fun _ => OperadAlgebraStep.right_unit _
+  equivariantStep := fun _ _ _ => OperadAlgebraStep.left_unit _
+
 end KoszulOperadicAlgebraPathData
+
+/-! ## Truth values -/
+
+/-- Truth values with the operation "all" in each arity. -/
+noncomputable def allAlgebra :
+    AlgebraOverOperadPathData Path.Algebra.OperadTheory.CleanOperad.trivial Bool where
+  act := fun _ xs => decide (∀ i, xs i = true)
+  unitActionPath := fun x => Path.stepChain (by revert x; decide)
+  equivariantPath := fun σ _ xs => Path.stepChain (decide_eq_decide.2
+    ⟨fun h i => h (σ.toFun i), fun h i => by
+      have h1 : xs (σ.toFun (σ.invFun i)) = true := h (σ.invFun i)
+      rwa [σ.right_inv] at h1⟩)
+  unitActionStep := fun _ => OperadAlgebraStep.right_unit _
+  equivariantStep := fun _ _ _ => OperadAlgebraStep.left_unit _
+
+/-- The laws of De Morgan: negation sends "all" to "some". -/
+noncomputable def deMorgan :
+    KoszulOperadicAlgebraPathData Path.Algebra.OperadTheory.CleanOperad.trivial where
+  carrier := Bool
+  dualCarrier := Bool
+  algebra := allAlgebra
+  duality :=
+    { bar := not
+      cobar := not
+      unitPath := fun a => Path.stepChain (Bool.not_not a)
+      counitPath := fun a => Path.stepChain (Bool.not_not a)
+      unitStep := fun _ => KoszulStep.right_unit _
+      counitStep := fun _ => KoszulStep.left_unit _ }
+  dualAct := fun _ xs => decide (∃ i, xs i = true)
+  barActionPath := fun _ xs => Path.stepChain (by
+    show (!decide (∀ i, xs i = true)) = decide (∃ i, (!xs i) = true)
+    rw [← decide_not]
+    exact decide_eq_decide.2 (by simp))
+  barActionStep := fun _ _ => KoszulStep.right_unit _
+
+/-- The identity isn't a duality between "all" and "some": without inputs the first is true and
+the second is false. -/
+theorem identity_not_duality :
+    ¬ ∀ (n : Nat) (xs : Fin n → Bool), decide (∀ i, xs i = true) = decide (∃ i, xs i = true) :=
+  fun h => absurd (h 0 Fin.elim0) (by decide)
 
 /-- Trivial bar/cobar duality package on `Unit`. -/
 noncomputable def BarCobarDualityPathData.trivial : BarCobarDualityPathData Unit Unit where

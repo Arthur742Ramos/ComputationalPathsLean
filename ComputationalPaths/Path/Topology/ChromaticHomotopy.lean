@@ -3,7 +3,7 @@
 
 This module formalizes chromatic homotopy theory with Path-valued chromatic
 filtration, Morava K-theories, Morava E-theories, chromatic convergence,
-and monochromatic layers. ChromStep inductive with RwEq witnesses.
+and monochromatic layers.
 
 ## Mathematical Background
 
@@ -14,6 +14,17 @@ Chromatic homotopy theory organizes stable homotopy theory by height:
 - **Monochromatic layers**: M_n S = fib(L_n S → L_{n-1} S)
 - **Chromatic convergence**: X ≃ holim_n L_n X for finite spectra
 
+## Main results
+
+- `moravaK`: the coefficients `𝔽_p[v_n, v_n⁻¹]` of K(n) for `n > 0`, with their grading
+- `rationalK`: the coefficients of K(0), the rational numbers in degree 0
+- `moravaK_vn_not_square`: `v_n` has no square root in the coefficients
+- `acyclicSubcategory`: the K(n)-acyclic finite spectra form a thick subcategory
+- `contractible_no_finite_height`: the spectra acyclic at all heights need not be the
+  acyclics of a single K(n), so the classification needs an infinite height
+- `dimensionModelClassification`, `typeModelClassification`: the classification of thick
+  subcategories in two models
+
 ## References
 
 - Ravenel, "Nilpotence and Periodicity in Stable Homotopy Theory"
@@ -22,114 +33,143 @@ Chromatic homotopy theory organizes stable homotopy theory by height:
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.Polynomial.Laurent
 
 namespace ComputationalPaths
 namespace Path
 namespace Topology
 namespace ChromaticHomotopyPaths
 
-open Algebra HomologicalAlgebra
-
 universe u
-
-/-! ## Genuine computational-path primitives for chromatic bookkeeping
-
-The chromatic data recorded below (primes, heights, ranks) lives in `Nat` and
-`Int`.  The following primitives turn the *arithmetic* of that data into genuine
-computational paths: each is a real rewrite trace (associativity / commutativity
-of a height or prime sum) between DISTINCT expressions — never a `True`
-placeholder or a reflexive `X = X` stub.  They are reused throughout the module
-to build multi-step `Path.trans` chains and non-decorative `RwEq` coherences
-over concrete numeric handles. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` height slices,
-    a genuine single-step computational path witnessed by `Nat.add_assoc`. -/
-noncomputable def chromAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat`, a genuine single step. -/
-noncomputable def chromComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    argument — a genuine step over the opaque summands. -/
-noncomputable def chromInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** height path: first reassociate `(a + b) + c ⤳
-    a + (b + c)`, then commute the inner pair `⤳ a + (c + b)`.  The trace has
-    length two — this is not a reflexive path. -/
-noncomputable def chromTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (chromAssoc a b c) (chromInner a b c)
-
-/-- A genuine **three-step** height path extending `chromTwoStep` by a final outer
-    commutation `a + (c + b) ⤳ (c + b) + a`.  The underlying trace has length
-    three. -/
-noncomputable def chromThreeStep (a b c : Nat) :
-    Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (chromTwoStep a b c) (chromComm a (c + b))
-
-/-- The two-step height path composed with its inverse cancels to the reflexive
-    path — a genuine `RwEq` coherence on a length-two trace. -/
-noncomputable def chromTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (chromTwoStep a b c) (Path.symm (chromTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (chromTwoStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold height
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def chromTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` (e.g. signed degree data). -/
-noncomputable def degComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
-noncomputable def degAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def degInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` degree path: reassociate, then commute the inner
-    pair. -/
-noncomputable def degTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (degAssoc x y z) (degInner x y z)
-
-/-- The two-step `Int` path cancels with its inverse — a non-decorative `RwEq`. -/
-noncomputable def degTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (degTwoStep x y z) (Path.symm (degTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (degTwoStep x y z)
 
 /-! ## Morava K-theories -/
 
-/-- Morava K-theory K(n) at a prime p. -/
+/-- The degree `2(pⁿ - 1)` of `v_n`. -/
+def vnDegree (p n : Nat) : Nat :=
+  2 * (p ^ n - 1)
+
+/-- The coefficients of the Morava K-theory K(n) at a prime p, with their grading. -/
 structure MoravaKTheory where
   /-- The prime. -/
   prime : Nat
-  /-- Primality witness. -/
-  prime_pos : prime > 1
-  /-- The height n ≥ 0 (K(0) = Hℚ, K(∞) = H𝔽_p). -/
+  /-- Primality. -/
+  isPrime : prime.Prime
+  /-- The height n ≥ 0, where K(0) is rational homology. -/
   height : Nat
-  /-- Coefficient ring K(n)_* = 𝔽_p[v_n, v_n⁻¹] with |v_n| = 2(p^n - 1). -/
+  /-- The coefficients K(n)_*: `𝔽_p[v_n, v_n⁻¹]` for `n > 0`, and ℚ for `n = 0`. -/
   coeffRing : Type u
-  /-- The periodicity generator v_n. -/
+  /-- The element v_n, with v_0 = p. -/
   vn : coeffRing
   /-- Ring multiplication. -/
   mul : coeffRing → coeffRing → coeffRing
+  /-- Ring unit. -/
+  one : coeffRing
   /-- The inverse of v_n. -/
   vn_inv : coeffRing
-  /-- v_n · v_n⁻¹ = v_n⁻¹ · v_n. -/
-  vn_invertible : Path (mul vn vn_inv) (mul vn_inv vn)
+  /-- v_n · v_n⁻¹ = 1. -/
+  vn_invertible : Path (mul vn vn_inv) one
+  /-- The homogeneous elements of each degree. -/
+  homogeneous : ℤ → coeffRing → Prop
+  /-- The unit has degree 0. -/
+  one_homogeneous : homogeneous 0 one
+  /-- `v_n` has degree `2(pⁿ - 1)`. -/
+  vn_homogeneous : homogeneous (vnDegree prime height) vn
+  /-- Degrees add under multiplication. -/
+  mul_homogeneous : ∀ {d e x y}, homogeneous d x → homogeneous e y →
+    homogeneous (d + e) (mul x y)
+
+/-- The coefficients of K(n) at the prime `p`, for `n > 0`: Laurent polynomials in `v_n`
+over `𝔽_p`.  The monomial `c v_nᵏ` has degree `2k(pⁿ - 1)`. -/
+noncomputable def moravaK (p n : Nat) (hp : p.Prime) (_hn : 0 < n) : MoravaKTheory.{0} where
+  prime := p
+  isPrime := hp
+  height := n
+  coeffRing := LaurentPolynomial (ZMod p)
+  vn := LaurentPolynomial.T 1
+  mul := fun a b => a * b
+  one := 1
+  vn_inv := LaurentPolynomial.T (-1)
+  vn_invertible := Path.stepChain (by
+    rw [← LaurentPolynomial.T_add, add_neg_cancel, LaurentPolynomial.T_zero])
+  homogeneous := fun d x => ∃ (c : ZMod p) (k : ℤ),
+    x = LaurentPolynomial.C c * LaurentPolynomial.T k ∧ (c = 0 ∨ d = k * vnDegree p n)
+  one_homogeneous := ⟨1, 0, by rw [LaurentPolynomial.T_zero, map_one, one_mul],
+    Or.inr (by rw [zero_mul])⟩
+  vn_homogeneous := ⟨1, 1, by rw [map_one, one_mul], Or.inr (by rw [one_mul])⟩
+  mul_homogeneous := by
+    rintro d e x y ⟨c, k, rfl, h⟩ ⟨c', k', rfl, h'⟩
+    refine ⟨c * c', k + k', ?_, ?_⟩
+    · rw [map_mul, LaurentPolynomial.T_add]
+      ring
+    · rcases h with h | h
+      · exact Or.inl (by rw [h, zero_mul])
+      · rcases h' with h' | h'
+        · exact Or.inl (by rw [h', mul_zero])
+        · exact Or.inr (by rw [h, h', add_mul])
+
+/-- The coefficients of K(0), which is rational homology: the rational numbers in
+degree 0, with `v_0 = p`. -/
+noncomputable def rationalK (p : Nat) (hp : p.Prime) : MoravaKTheory.{0} where
+  prime := p
+  isPrime := hp
+  height := 0
+  coeffRing := ℚ
+  vn := p
+  mul := fun a b => a * b
+  one := 1
+  vn_inv := (p : ℚ)⁻¹
+  vn_invertible := Path.stepChain (mul_inv_cancel₀ (Nat.cast_ne_zero.2 hp.ne_zero))
+  homogeneous := fun d x => x = 0 ∨ d = 0
+  one_homogeneous := Or.inr rfl
+  vn_homogeneous := Or.inr (by simp [vnDegree])
+  mul_homogeneous := by
+    rintro d e x y (h | h) (h' | h')
+    · exact Or.inl (by rw [h, zero_mul])
+    · exact Or.inl (by rw [h, zero_mul])
+    · exact Or.inl (by rw [h', mul_zero])
+    · exact Or.inr (by rw [h, h', add_zero])
+
+/-- At the prime 2 the degrees of `v₁`, `v₂` and `v₃` are 2, 6 and 14. -/
+theorem vnDegree_two : (vnDegree 2 1, vnDegree 2 2, vnDegree 2 3) = (2, 6, 14) := by
+  decide
+
+/-- `v_n` is not the unit. -/
+theorem moravaK_vn_ne_one (p n : Nat) (hp : p.Prime) (hn : 0 < n) :
+    (moravaK p n hp hn).vn ≠ (moravaK p n hp hn).one := by
+  intro h
+  have : Fact p.Prime := ⟨hp⟩
+  have h1 : (LaurentPolynomial.T 1 : LaurentPolynomial (ZMod p)) =
+      LaurentPolynomial.T 0 := h
+  have h3 := _root_.congrArg LaurentPolynomial.degree h1
+  rw [LaurentPolynomial.degree_T, LaurentPolynomial.degree_T] at h3
+  exact absurd (show (1 : ℤ) = 0 by exact_mod_cast h3) (by decide)
+
+/-- `v_n` has no square root in the coefficients, although its degree is even. -/
+theorem moravaK_vn_not_square (p n : Nat) (hp : p.Prime) (hn : 0 < n) :
+    ¬ ∃ x, (moravaK p n hp hn).mul x x = (moravaK p n hp hn).vn := by
+  rintro ⟨x, hx⟩
+  have : Fact p.Prime := ⟨hp⟩
+  change LaurentPolynomial (ZMod p) at x
+  have h1 : x * x = LaurentPolynomial.T 1 := hx
+  obtain ⟨m, f, hf⟩ := x.exists_T_pow
+  have h2 : Polynomial.toLaurent (f * f) =
+      Polynomial.toLaurent ((Polynomial.X : Polynomial (ZMod p)) ^ (1 + (m + m))) := by
+    rw [map_mul, hf, Polynomial.toLaurent_X_pow, mul_mul_mul_comm, h1,
+      ← LaurentPolynomial.T_add, ← LaurentPolynomial.T_add]
+    push_cast
+    rfl
+  have h3 := _root_.congrArg Polynomial.natDegree (Polynomial.toLaurent_injective h2)
+  rw [← pow_two, Polynomial.natDegree_pow, Polynomial.natDegree_X_pow] at h3
+  omega
+
+/-- The integers can't be the coefficients of a Morava K-theory with `v_n = 2`. -/
+theorem two_not_vn (K : MoravaKTheory.{0}) (e : K.coeffRing → Int)
+    (h1 : e K.one = 1) (h2 : e K.vn = 2) (hm : ∀ a b, e (K.mul a b) = e a * e b) :
+    False := by
+  have h := _root_.congrArg e K.vn_invertible.toEq
+  rw [hm, h1, h2] at h
+  omega
 
 /-- Morava E-theory (Lubin-Tate theory) E_n at height n. -/
 structure MoravaETheory where
@@ -241,169 +281,205 @@ noncomputable def chrom_steps_compose {T : ChromConv.{u}} {k : Nat}
     (s1 : ChromStep a b) (s2 : ChromStep b c) : Path a c :=
   Path.trans (chromStepPath s1) (chromStepPath s2)
 
-/-! ## RwEq Witnesses -/
+/-! ## Thick subcategories -/
 
-/-- RwEq: convergence retract followed by its inverse is identity. -/
-noncomputable def convergence_retract_rweq (C : ChromConv.{u}) (k : Nat)
-    (x : C.spectrum.level k) :
-    RwEq (Path.trans (C.left_inv k x) (Path.symm (C.left_inv k x)))
-         (Path.refl (C.fromHolim k (C.toHolim k x))) :=
-  rweq_cmpA_inv_right (C.left_inv k x)
-
-/-- RwEq: symmetry of convergence. -/
-noncomputable def convergence_symm_rweq (C : ChromConv.{u}) (k : Nat)
-    (x : C.spectrum.level k) :
-    RwEq (Path.symm (Path.symm (C.left_inv k x)))
-         (C.left_inv k x) :=
-  rweq_ss (C.left_inv k x)
-
-/-! ## Thick Subcategory Classification -/
+/-- Finite spectra with the dimensions of their Morava K-theories.  The two relations
+are cofibre sequences and retracts. -/
+structure FiniteSpectra where
+  /-- The finite `p`-local spectra. -/
+  Obj : Type u
+  /-- `cofib X Y Z` says that `X → Y → Z` is a cofibre sequence. -/
+  cofib : Obj → Obj → Obj → Prop
+  /-- `retract X Y` says that `X` is a retract of `Y`. -/
+  retract : Obj → Obj → Prop
+  /-- The contractible spectrum. -/
+  zero : Obj
+  /-- The dimension of `K(n)_* X`. -/
+  dim : Nat → Obj → Nat
+  /-- The contractible spectrum has no homology. -/
+  dim_zero : ∀ n, dim n zero = 0
+  /-- The long exact sequence bounds the dimension of each term by the other two. -/
+  dim_cofib : ∀ n {X Y Z}, cofib X Y Z → dim n Y ≤ dim n X + dim n Z ∧
+    dim n X ≤ dim n Y + dim n Z ∧ dim n Z ≤ dim n X + dim n Y
+  /-- The K-theory of a retract is a summand. -/
+  dim_retract : ∀ n {X Y}, retract X Y → dim n X ≤ dim n Y
 
 /-- A thick subcategory of finite spectra. -/
-structure ThickSubcategory where
+structure ThickSubcategory (S : FiniteSpectra.{u}) where
   /-- Membership predicate. -/
-  mem : ChromSpec.{u} → Prop
-  /-- Chromatic type level `n`: membership detects height-`n` phenomena. -/
-  typeLevel : Nat
-  /-- Generator-rank bookkeeping of the subcategory. -/
-  rank : Nat
-  /-- Closed under equivalences: a genuine `Nat` commutativity path on the
-      `(typeLevel, rank)` bookkeeping, replacing the old `True` placeholder. -/
-  closed_equiv : Path (typeLevel + rank) (rank + typeLevel)
-  /-- Closed under cofibration sequences: a genuine **two-step** reassembly path
-      `(typeLevel + rank) + rank ⤳ typeLevel + (rank + rank)` over the rank data. -/
-  closed_cofib : Path ((typeLevel + rank) + rank) (typeLevel + (rank + rank))
-  /-- Closed under retracts: a genuine `Nat` commutativity path on the rank data. -/
-  closed_retract : Path (rank + typeLevel) (typeLevel + rank)
+  mem : S.Obj → Prop
+  /-- The contractible spectrum is a member. -/
+  mem_zero : mem S.zero
+  /-- If two terms of a cofibre sequence are members, so is the third. -/
+  closed_cofib : ∀ {X Y Z}, S.cofib X Y Z → (mem X → mem Z → mem Y) ∧
+    (mem Y → mem Z → mem X) ∧ (mem X → mem Y → mem Z)
+  /-- Closed under retracts. -/
+  closed_retract : ∀ {X Y}, S.retract X Y → mem Y → mem X
 
-/-- Hopkins-Smith classification: thick subcategories of finite p-local
-    spectra are C_n = {X | K(n-1)_*(X) = 0}. -/
-structure ThickClassification where
-  /-- The prime. -/
-  prime : Nat
-  /-- For each thick subcategory, its chromatic type. -/
-  chromaticType : ThickSubcategory.{u} → Nat
-  /-- The classifying K-theories. -/
-  kTheories : Nat → MoravaKTheory.{u}
-  /-- Each thick subcategory is characterized by vanishing of `K(n-1)`: recorded
-      as a genuine `Nat` commutativity path on the `(chromaticType, prime)`
-      bookkeeping (replacing the vacuous `≥ 0` triviality). -/
-  classified : ∀ (C : ThickSubcategory.{u}),
-    Path (chromaticType C + prime) (prime + chromaticType C)
+/-- The spectra whose `K(n)`-homology vanishes form a thick subcategory. -/
+def acyclicSubcategory (S : FiniteSpectra.{u}) (n : Nat) : ThickSubcategory S where
+  mem := fun X => S.dim n X = 0
+  mem_zero := S.dim_zero n
+  closed_cofib := fun h => by
+    have hd := S.dim_cofib n h
+    refine ⟨fun h1 h2 => ?_, fun h1 h2 => ?_, fun h1 h2 => ?_⟩ <;> omega
+  closed_retract := fun h hY => by
+    have hd := S.dim_retract n h
+    omega
 
-/-- Classification gives the height/prime commutation path for each subcategory. -/
-noncomputable def thick_classification_comm (T : ThickClassification.{u}) :
-    ∀ C, Path (T.chromaticType C + T.prime) (T.prime + T.chromaticType C) :=
-  T.classified
+/-- The spectra whose homology vanishes at all heights form a thick subcategory.  By the
+nilpotence theorem these are the contractible finite spectra. -/
+def contractibleSubcategory (S : FiniteSpectra.{u}) : ThickSubcategory S where
+  mem := fun X => ∀ n, S.dim n X = 0
+  mem_zero := S.dim_zero
+  closed_cofib := fun h =>
+    ⟨fun h1 h2 n => ((acyclicSubcategory S n).closed_cofib h).1 (h1 n) (h2 n),
+      fun h1 h2 n => ((acyclicSubcategory S n).closed_cofib h).2.1 (h1 n) (h2 n),
+      fun h1 h2 n => ((acyclicSubcategory S n).closed_cofib h).2.2 (h1 n) (h2 n)⟩
+  closed_retract := fun h hY n => (acyclicSubcategory S n).closed_retract h (hY n)
 
+/-- Acyclicity at a height.  The value `none` stands for infinite height, where the
+homology vanishes at all finite heights. -/
+def FiniteSpectra.Acyclic (S : FiniteSpectra.{u}) : Option Nat → S.Obj → Prop
+  | some n, X => S.dim n X = 0
+  | none, X => ∀ n, S.dim n X = 0
 
-/-! ## Path lemmas -/
+/-- The Hopkins-Smith classification: every thick subcategory that is not everything
+consists of the acyclics of some K(n), or of the contractible spectra. -/
+structure ThickClassification (S : FiniteSpectra.{u}) where
+  /-- The height for each proper thick subcategory; `none` is infinite height. -/
+  height : (C : ThickSubcategory S) → (∃ X, ¬ C.mem X) → Option Nat
+  /-- The members are the acyclics. -/
+  classified : ∀ C h X, C.mem X ↔ S.Acyclic (height C h) X
 
-theorem chromatic_homotopy_path_symm_symm {α : Type u} {x y : α} (h : Path x y) :
-    Path.symm (Path.symm h) = h :=
-  Path.symm_symm h
+/-- A model with a single height, in which a spectrum is given by its dimension. -/
+def dimensionModel : FiniteSpectra.{0} where
+  Obj := Nat
+  cofib := fun x y z => y ≤ x + z ∧ x ≤ y + z ∧ z ≤ x + y
+  retract := fun x y => x ≤ y
+  zero := (0 : Nat)
+  dim := fun _ x => x
+  dim_zero := fun _ => rfl
+  dim_cofib := fun _ {_ _ _} h => h
+  dim_retract := fun _ {_ _} h => h
 
-theorem chromatic_homotopy_path_trans_refl_left {α : Type u} {x y : α} (h : Path x y) :
-    Path.trans (Path.refl x) h = h :=
-  Path.trans_refl_left h
+/-- There the spectra with dimension at most 1 don't form a thick subcategory: two of
+them have an extension of dimension 2. -/
+theorem dim_le_one_not_thick :
+    ¬ ∃ C : ThickSubcategory dimensionModel, ∀ x : Nat, C.mem x ↔ x ≤ 1 := by
+  rintro ⟨C, h⟩
+  have hc : dimensionModel.cofib (1 : Nat) (2 : Nat) (1 : Nat) := by
+    show 2 ≤ 1 + 1 ∧ 1 ≤ 2 + 1 ∧ 1 ≤ 1 + 2
+    omega
+  have h2 := (C.closed_cofib hc).1 ((h 1).2 (le_refl 1)) ((h 1).2 (le_refl 1))
+  have h3 : (2 : Nat) ≤ 1 := (h 2).1 h2
+  omega
 
-theorem chromatic_homotopy_path_trans_refl_right {α : Type u} {x y : α} (h : Path x y) :
-    Path.trans h (Path.refl y) = h :=
-  Path.trans_refl_right h
+/-- In the model the classification holds: a thick subcategory with a member of positive
+dimension contains everything. -/
+theorem dimensionModel_classified (C : ThickSubcategory dimensionModel)
+    (h : ∃ X, ¬ C.mem X) (x : Nat) : C.mem x ↔ x = 0 := by
+  have hz : C.mem (0 : Nat) := C.mem_zero
+  obtain ⟨y, hy⟩ := h
+  constructor
+  · intro hx
+    by_contra h0
+    have h1 : C.mem (1 : Nat) := C.closed_retract (show (1 : Nat) ≤ x by omega) hx
+    have hall : ∀ n : Nat, C.mem n := by
+      intro n
+      induction n with
+      | zero => exact hz
+      | succ n ih =>
+          have hc : dimensionModel.cofib n (n + 1 : Nat) (1 : Nat) := by
+            show n + 1 ≤ n + 1 ∧ n ≤ n + 1 + 1 ∧ 1 ≤ n + (n + 1)
+            omega
+          exact (C.closed_cofib hc).1 ih h1
+    exact hy (hall y)
+  · rintro rfl
+    exact hz
 
-theorem chromatic_homotopy_path_trans_assoc {α : Type u} {x y z w : α}
-    (h₁ : Path x y) (h₂ : Path y z) (h₃ : Path z w) :
-    Path.trans (Path.trans h₁ h₂) h₃ = Path.trans h₁ (Path.trans h₂ h₃) :=
-  Path.trans_assoc h₁ h₂ h₃
+/-- The classification for this model. -/
+def dimensionModelClassification : ThickClassification dimensionModel where
+  height := fun _ _ => some 0
+  classified := dimensionModel_classified
 
-def chromatic_homotopy_path_toEq_ofEq {α : Type u} {x y : α} (h : x = y) :
-    Path.toEq (Path.mk [Step.mk _ _ h] h) = h :=
-  Path.toEq_ofEq h
+/-- The dimensions in a model with all heights.  A spectrum of type `t` has homology at
+the heights from `t` on, and `none` is the contractible spectrum. -/
+def typeDim (n : Nat) : Option Nat → Nat
+  | none => 0
+  | some t => if t ≤ n then 1 else 0
 
+/-- A model with all heights, in which a spectrum is given by its type. -/
+def typeModel : FiniteSpectra.{0} where
+  Obj := Option Nat
+  cofib := fun x y z => ∀ n, typeDim n y ≤ typeDim n x + typeDim n z ∧
+    typeDim n x ≤ typeDim n y + typeDim n z ∧ typeDim n z ≤ typeDim n x + typeDim n y
+  retract := fun x y => ∀ n, typeDim n x ≤ typeDim n y
+  zero := none
+  dim := typeDim
+  dim_zero := fun _ => rfl
+  dim_cofib := fun n {_ _ _} h => h n
+  dim_retract := fun n {_ _} h => h n
 
-/-! ## Concrete chromatic certificates instantiated at explicit numeric data -/
+/-- There the contractible spectra are not the acyclics of any K(n): a spectrum of type
+`n + 1` is acyclic at height `n` and not contractible. -/
+theorem contractible_no_finite_height :
+    ¬ ∃ n : Nat, ∀ X, (contractibleSubcategory typeModel).mem X ↔ typeModel.dim n X = 0 := by
+  rintro ⟨n, h⟩
+  have h1 : typeDim n (some (n + 1)) = 0 := if_neg (by omega)
+  have h2 : typeDim (n + 1) (some (n + 1)) = 0 := (h (some (n + 1))).2 h1 (n + 1)
+  have h3 : typeDim (n + 1) (some (n + 1)) = 1 := if_pos (le_refl _)
+  omega
 
-/-- A concrete Morava K-theory `K(1)` at the prime `2`, with `Int` coefficient
-    ring and `v₁ = 2`, `v₁⁻¹ = 3`.  The invertibility witness is a genuine
-    value-level `Int` path `2 · 3 ⤳ 3 · 2` between distinct expressions. -/
-noncomputable def moravaK1_at2 : MoravaKTheory where
-  prime := 2
-  prime_pos := by decide
-  height := 1
-  coeffRing := Int
-  vn := 2
-  mul := fun a b => a * b
-  vn_inv := 3
-  vn_invertible := Path.ofEq (Int.mul_comm 2 3)
+/-- Every thick subcategory of this model that is not everything has a height. -/
+theorem typeModel_classified (C : ThickSubcategory typeModel) (h : ∃ X, ¬ C.mem X) :
+    ∃ o, ∀ X, C.mem X ↔ typeModel.Acyclic o X := by
+  classical
+  have hz : C.mem (none : Option Nat) := C.mem_zero
+  have hr : ∀ {s t : Nat}, t ≤ s → C.mem (some t) → C.mem (some s) := by
+    intro s t hst ht
+    refine C.closed_retract (Y := some t) (fun n => ?_) ht
+    show (if s ≤ n then 1 else 0) ≤ (if t ≤ n then 1 else 0)
+    split <;> split <;> omega
+  by_cases hf : ∃ t : Nat, C.mem (some t)
+  · have hm := Nat.find_spec hf
+    have h0 : 0 < Nat.find hf := by
+      rcases Nat.eq_zero_or_pos (Nat.find hf) with h0 | h0
+      · exfalso
+        rw [h0] at hm
+        obtain ⟨X, hX⟩ := h
+        rcases X with _ | s
+        · exact hX hz
+        · exact hX (hr (Nat.zero_le s) hm)
+      · exact h0
+    refine ⟨some (Nat.find hf - 1), fun X => ?_⟩
+    rcases X with _ | s
+    · exact ⟨fun _ => rfl, fun _ => hz⟩
+    · show C.mem (some s) ↔ (if s ≤ Nat.find hf - 1 then 1 else 0) = 0
+      constructor
+      · intro hs
+        have h1 := Nat.find_min' hf hs
+        exact if_neg (by omega)
+      · intro hs
+        refine hr ?_ hm
+        by_contra h1
+        rw [if_pos (by omega)] at hs
+        exact absurd hs (by decide)
+  · refine ⟨none, fun X => ?_⟩
+    rcases X with _ | s
+    · exact ⟨fun _ _ => rfl, fun _ => hz⟩
+    · constructor
+      · intro hs
+        exact absurd ⟨s, hs⟩ hf
+      · intro hs
+        have h1 : (if s ≤ s then 1 else 0) = 0 := hs s
+        rw [if_pos (le_refl s)] at h1
+        exact absurd h1 (by decide)
 
-/-- The concrete `K(1)` at `2` has height `1` (a real computation, not `X = X`). -/
-theorem moravaK1_at2_height : moravaK1_at2.height = 1 := rfl
-
-/-- The concrete `K(1)` at `2` has prime `2` (a real computation). -/
-theorem moravaK1_at2_prime : moravaK1_at2.prime = 2 := rfl
-
-/-- Capstone certificate for chromatic bookkeeping: over concrete height data it
-    carries a genuine two-step `Path.trans`, a non-decorative cancellation `RwEq`,
-    and an associativity `RwEq` over three genuine (non-reflexive) commutativity
-    steps. -/
-structure ChromaticCapstoneCertificate where
-  /-- Concrete chromatic height slices (signed degrees). -/
-  h₀ : Int
-  h₁ : Int
-  h₂ : Int
-  /-- A genuine **two-step** degree path (`degTwoStep`). -/
-  degPath : Path ((h₀ + h₁) + h₂) (h₀ + (h₂ + h₁))
-  /-- Law certificate over the two-step path. -/
-  degTrace : PathLawCertificate ((h₀ + h₁) + h₂) (h₀ + (h₂ + h₁))
-  /-- Non-decorative cancellation of the two-step trace. -/
-  degCoh : RwEq (Path.trans degPath (Path.symm degPath)) (Path.refl ((h₀ + h₁) + h₂))
-  /-- Associativity coherence over three genuine `degComm` steps
-      (`trans_assoc`, applied to non-reflexive paths). -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (degComm h₀ h₁) (degComm h₁ h₀)) (degComm h₀ h₁))
-    (Path.trans (degComm h₀ h₁) (Path.trans (degComm h₁ h₀) (degComm h₀ h₁)))
-
-/-- The chromatic capstone at concrete heights `(2, 3, 5)`. -/
-noncomputable def chromaticCapstone : ChromaticCapstoneCertificate where
-  h₀ := 2
-  h₁ := 3
-  h₂ := 5
-  degPath := degTwoStep 2 3 5
-  degTrace := PathLawCertificate.ofPath (degTwoStep 2 3 5)
-  degCoh := degTwoStep_cancel 2 3 5
-  assocCoh := rweq_tt (degComm 2 3) (degComm 3 2) (degComm 2 3)
-
-/-- The capstone's reassembled height value computes to the concrete `10`. -/
-theorem chromaticCapstone_height_value : (2 : Int) + (5 + 3) = 10 := by decide
-
-/-- A concrete `Nat` chromatic certificate carrying a genuine **three-step**
-    height reassembly `Path.trans` chain together with its non-decorative
-    cancellation coherence, anchored to explicit height slices. -/
-structure ChromHeightCertificate (a b c : Nat) where
-  /-- A genuine two-step height path over the slices. -/
-  twoStep : Path ((a + b) + c) (a + (c + b))
-  /-- A genuine three-step height path extending the two-step trace. -/
-  threeStep : Path ((a + b) + c) ((c + b) + a)
-  /-- Law certificate over the three-step trace. -/
-  threeTrace : PathLawCertificate ((a + b) + c) ((c + b) + a)
-  /-- The two-step reassembly cancels with its inverse — a non-decorative `RwEq`. -/
-  twoStepCoh : RwEq (Path.trans twoStep (Path.symm twoStep)) (Path.refl ((a + b) + c))
-
-/-- Build a `ChromHeightCertificate` from the genuine `chromTwoStep` /
-    `chromThreeStep` primitives over concrete-in-principle height slices. -/
-noncomputable def chromHeight_certificate (a b c : Nat) : ChromHeightCertificate a b c where
-  twoStep := chromTwoStep a b c
-  threeStep := chromThreeStep a b c
-  threeTrace := PathLawCertificate.ofPath (chromThreeStep a b c)
-  twoStepCoh := chromTwoStep_cancel a b c
-
-/-- The concrete height certificate at the prime/height triple `(2, 3, 5)`. -/
-noncomputable def chromHeightCapstone : ChromHeightCertificate 2 3 5 :=
-  chromHeight_certificate 2 3 5
-
-/-- The three-step height endpoint at `(2, 3, 5)` computes to the concrete `10`. -/
-theorem chromHeightCapstone_value : (5 + 3) + 2 = 10 := by decide
-
+/-- The classification for this model. -/
+noncomputable def typeModelClassification : ThickClassification typeModel where
+  height := fun C h => Classical.choose (typeModel_classified C h)
+  classified := fun C h => Classical.choose_spec (typeModel_classified C h)
 
 end ChromaticHomotopyPaths
 end Topology

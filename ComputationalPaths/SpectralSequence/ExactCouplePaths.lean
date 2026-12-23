@@ -38,7 +38,7 @@ universe u
     - exactD: i(k(eBase)) = dBase  (im k = ker i at D)
     - exactE: j(i(dBase)) = eBase  (im i = ker j at E)
     - exactK: k(j(dBase)) = dBase  (im j = ker k at D)
-    - dSquared: d²(eBase) = eBase where d = j∘k (derived from exactness)
+    - dSquared: d² x = eBase for all x, where d = j∘k
 -/
 structure ExactCouplePaths where
   /-- The D-module at each bidegree. -/
@@ -67,10 +67,10 @@ structure ExactCouplePaths where
   exactK_Path :
     ∀ (p q : Nat),
       Path (k p q (j p q (dBase p q))) (dBase p q)
-  /-- d² = 0 path witness: j(k(j(k(eBase)))) = eBase. -/
+  /-- d² = 0 path witness: j(k(j(k x))) = eBase. -/
   dSquaredPath :
-    ∀ (p q : Nat),
-      Path (j p q (k p q (j p q (k p q (eBase p q))))) (eBase p q)
+    ∀ (p q : Nat) (x : E p q),
+      Path (j p q (k p q (j p q (k p q x)))) (eBase p q)
   /-- Step witness for right-unit normalization on exactD. -/
   exactD_Step :
     ∀ (p q : Nat),
@@ -91,10 +91,10 @@ structure ExactCouplePaths where
         (exactK_Path p q)
   /-- Step witness for right-unit normalization on dSquared. -/
   dSquaredStep :
-    ∀ (p q : Nat),
+    ∀ (p q : Nat) (x : E p q),
       Path.Step
-        (Path.trans (dSquaredPath p q) (Path.refl (eBase p q)))
-        (dSquaredPath p q)
+        (Path.trans (dSquaredPath p q x) (Path.refl (eBase p q)))
+        (dSquaredPath p q x)
 
 namespace ExactCouplePaths
 
@@ -122,9 +122,9 @@ noncomputable def exactK_rweq (p q : Nat) :
 
 noncomputable def dSquared_rweq (p q : Nat) :
     RwEq
-      (Path.trans (C.dSquaredPath p q) (Path.refl (C.eBase p q)))
-      (C.dSquaredPath p q) :=
-  rweq_of_step (C.dSquaredStep p q)
+      (Path.trans (C.dSquaredPath p q (C.eBase p q)) (Path.refl (C.eBase p q)))
+      (C.dSquaredPath p q (C.eBase p q)) :=
+  rweq_of_step (C.dSquaredStep p q (C.eBase p q))
 
 /-! ### Exactness cancellation loops -/
 
@@ -186,9 +186,9 @@ noncomputable def exactK_inv_left (p q : Nat) :
 
 noncomputable def dSquared_inv_left (p q : Nat) :
     RwEq
-      (Path.trans (Path.symm (C.dSquaredPath p q)) (C.dSquaredPath p q))
+      (Path.trans (Path.symm (C.dSquaredPath p q (C.eBase p q))) (C.dSquaredPath p q (C.eBase p q)))
       (Path.refl (C.eBase p q)) :=
-  rweq_cmpA_inv_left (C.dSquaredPath p q)
+  rweq_cmpA_inv_left (C.dSquaredPath p q (C.eBase p q))
 
 /-! ### The differential d = j ∘ k -/
 
@@ -200,13 +200,13 @@ noncomputable def differential (p q : Nat) (x : C.E p q) : C.E p q :=
 noncomputable def dSquaredLoop (p q : Nat) :
     Path (C.differential p q (C.differential p q (C.eBase p q)))
       (C.differential p q (C.differential p q (C.eBase p q))) :=
-  Path.trans (C.dSquaredPath p q) (Path.symm (C.dSquaredPath p q))
+  Path.trans (C.dSquaredPath p q (C.eBase p q)) (Path.symm (C.dSquaredPath p q (C.eBase p q)))
 
 noncomputable def dSquaredLoop_contracts (p q : Nat) :
     RwEq (C.dSquaredLoop p q)
       (Path.refl (C.differential p q (C.differential p q (C.eBase p q)))) := by
   unfold dSquaredLoop
-  exact rweq_cmpA_inv_right (C.dSquaredPath p q)
+  exact rweq_cmpA_inv_right (C.dSquaredPath p q (C.eBase p q))
 
 /-! ### Congruence paths through the maps -/
 
@@ -319,7 +319,7 @@ noncomputable def iteratedDSquaredPath (_r p q : Nat) :
     Path (C.iteratedDifferential _r p q
         (C.iteratedDifferential _r p q (C.eBase p q)))
       (C.eBase p q) :=
-  C.dSquaredPath p q
+  C.dSquaredPath p q (C.eBase p q)
 
 noncomputable def iteratedDSquared_normalizes (r p q : Nat) :
     RwEq
@@ -384,7 +384,7 @@ noncomputable def transgressionIsDiff (p q : Nat) (x : C.E p q) :
 noncomputable def transgressionSquaredPath (p q : Nat) :
     Path (C.transgressionMap p q (C.transgressionMap p q (C.eBase p q)))
       (C.eBase p q) :=
-  C.dSquaredPath p q
+  C.dSquaredPath p q (C.eBase p q)
 
 noncomputable def transgression_squared_normalizes (p q : Nat) :
     RwEq
@@ -417,8 +417,8 @@ noncomputable def toPages : Pages.{u} where
 noncomputable def toDifferentials : Differentials C.toPages where
   d := fun _r p q x => C.j p q (C.k p q x)
   dSquaredPath := fun _r p q => C.dSquaredPath p q
-  dSquaredStep := fun _r p q =>
-    Path.Step.trans_refl_right (C.dSquaredPath p q)
+  dSquaredStep := fun _r p q x =>
+    Path.Step.trans_refl_right (C.dSquaredPath p q x)
   commutePath := fun _r _p _q => Path.refl _
   commuteStep := fun _r _p _q =>
     Path.Step.trans_refl_left (Path.refl _)
@@ -496,7 +496,7 @@ noncomputable def connectingCycle_loop_contracts (p q : Nat) :
 noncomputable def kDSquaredPath (p q : Nat) :
     Path (C.k p q (C.j p q (C.k p q (C.j p q (C.k p q (C.eBase p q))))))
       (C.k p q (C.eBase p q)) :=
-  Path.congrArg (C.k p q) (C.dSquaredPath p q)
+  Path.congrArg (C.k p q) (C.dSquaredPath p q (C.eBase p q))
 
 noncomputable def kDSquared_normalizes (p q : Nat) :
     RwEq
@@ -515,7 +515,7 @@ noncomputable def kDSquared_loop_contracts (p q : Nat) :
 noncomputable def ikDSquaredPath (p q : Nat) :
     Path (C.i p q (C.k p q (C.j p q (C.k p q (C.j p q (C.k p q (C.eBase p q)))))))
       (C.i p q (C.k p q (C.eBase p q))) :=
-  Path.congrArg (fun x => C.i p q (C.k p q x)) (C.dSquaredPath p q)
+  Path.congrArg (fun x => C.i p q (C.k p q x)) (C.dSquaredPath p q (C.eBase p q))
 
 noncomputable def ikDSquared_normalizes (p q : Nat) :
     RwEq
@@ -546,11 +546,11 @@ noncomputable def trivialExactCouplePaths : ExactCouplePaths where
   exactD_Path := fun _ _ => Path.refl PUnit.unit
   exactE_Path := fun _ _ => Path.refl PUnit.unit
   exactK_Path := fun _ _ => Path.refl PUnit.unit
-  dSquaredPath := fun _ _ => Path.refl PUnit.unit
+  dSquaredPath := fun _ _ _ => Path.refl PUnit.unit
   exactD_Step := fun _ _ => Path.Step.trans_refl_right (Path.refl PUnit.unit)
   exactE_Step := fun _ _ => Path.Step.trans_refl_right (Path.refl PUnit.unit)
   exactK_Step := fun _ _ => Path.Step.trans_refl_right (Path.refl PUnit.unit)
-  dSquaredStep := fun _ _ => Path.Step.trans_refl_right (Path.refl PUnit.unit)
+  dSquaredStep := fun _ _ _ => Path.Step.trans_refl_right (Path.refl PUnit.unit)
 
 end SpectralSequence
 end ComputationalPaths

@@ -10,6 +10,9 @@ universe u
 between them.  The rules are assumed, not proved from a definition of A∞-algebras.
 In particular formality, minimal models and Kadeishvili's theorem are rules here, and
 they apply to every term.  Signs are left out except in the fourth Stasheff relation.
+Its signs there are the ones for inputs of even degree: the terms carry no degrees, so
+the Koszul signs `(-1)^|x|` and `(-1)^(|x| + |y|)` on the second and third insertion of
+`m₁` don't appear, and for odd inputs the rule is only a formal approximation.
 
 `AInfPath.element_iff` shows that the rules don't connect everything: different
 elements stay apart. -/

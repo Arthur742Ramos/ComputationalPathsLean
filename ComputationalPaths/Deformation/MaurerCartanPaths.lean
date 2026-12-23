@@ -1,10 +1,28 @@
-import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Ring.Units
+import Mathlib.Data.Matrix.Mul
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Tactic.Abel
 
 /-!
 # Deformation paths: Maurer-Cartan equations
 
-This module models Maurer-Cartan equations as explicit computational paths and
-records path-preserving transport and gauge operations.
+Deformations of a differential `D` in a ring. An odd element `x` is a solution of the
+Maurer-Cartan equation if its curvature `D x + x D + x x` is zero, and this holds
+exactly if `D + x` is again a differential. The units of the ring act on the solutions.
+
+## Key Results
+
+- `curvatureSquare`: the curvature is `(D + x)²` if `D² = 0`
+- `isMaurerCartan_iff`: solutions are the elements that deform `D` to a differential
+- `gaugeCurvature`: a gauge transformation conjugates the curvature
+- `gaugeMul`: gauge transformations are an action
+- `gauge_not_invariant`: the curvature itself isn't invariant
+- `swap_not_maurerCartan`: an element that isn't a solution
+
+## References
+
+- Manetti, "Deformation theory via differential graded Lie algebras"
 -/
 
 namespace ComputationalPaths
@@ -15,112 +33,94 @@ open Path
 
 universe u
 
-/-- Differential graded Lie-style data with path-preserving operations. -/
-structure DGLiePathData (A : Type u) where
-  zero : A
-  add : A → A → A
-  diff : A → A
-  bracket : A → A → A
-  addPath :
-    {x₁ x₂ y₁ y₂ : A} →
-      Path x₁ x₂ → Path y₁ y₂ →
-        Path (add x₁ y₁) (add x₂ y₂)
-  diffPath : {x y : A} → Path x y → Path (diff x) (diff y)
-  bracketPath :
-    {x₁ x₂ y₁ y₂ : A} →
-      Path x₁ x₂ → Path y₁ y₂ →
-        Path (bracket x₁ y₁) (bracket x₂ y₂)
+variable {R : Type u} [Ring R]
 
-/-- Truncated Maurer-Cartan curvature term `d α + [α, α]`. -/
-noncomputable def curvature {A : Type u} (L : DGLiePathData A) (x : A) : A :=
-  L.add (L.diff x) (L.bracket x x)
+/-- The curvature of an odd element. -/
+def curvature (D x : R) : R := D * x + x * D + x * x
 
-/-- Maurer-Cartan element represented by a path-valued equation. -/
-structure MaurerCartanElement {A : Type u} (L : DGLiePathData A) where
-  element : A
-  equation : Path (curvature L element) L.zero
+/-- If `D` is a differential, the curvature of `x` is the square of `D + x`. -/
+noncomputable def curvatureSquare {D : R} (hD : D * D = 0) (x : R) :
+    Path (curvature D x) ((D + x) * (D + x)) :=
+  Path.stepChain (by
+    rw [add_mul, mul_add, mul_add, hD, zero_add, curvature]
+    abel)
 
-/-- Atomic rewrite steps for Maurer-Cartan path normalization. -/
-inductive MaurerCartanStep : {A : Type u} → {a b : A} → Path a b → Path a b → Type u
-  | contract_right {A : Type u} {a b : A} (p : Path a b) :
-      MaurerCartanStep (Path.trans p (Path.refl b)) p
+/-- An element whose curvature is zero. -/
+structure MaurerCartanElement (D : R) where
+  /-- The element. -/
+  element : R
+  /-- The Maurer-Cartan equation. -/
+  equation : Path (curvature D element) 0
 
-/-- Maurer-Cartan rewrite steps induce rewrite equivalence. -/
-noncomputable def MaurerCartanStep.to_rweq {A : Type u} {a b : A} {p q : Path a b}
-    (h : MaurerCartanStep p q) : RwEq p q := by
-  cases h
-  exact rweq_of_step (Path.Step.trans_refl_right _)
+/-- An element solves the equation exactly if `D + x` is a differential. -/
+theorem isMaurerCartan_iff {D : R} (hD : D * D = 0) (x : R) :
+    curvature D x = 0 ↔ (D + x) * (D + x) = 0 := by
+  rw [(curvatureSquare hD x).toEq]
 
-namespace MaurerCartanElement
+/-- The identity of Bianchi: the curvature commutes with `D + x`. -/
+noncomputable def bianchi {D : R} (hD : D * D = 0) (x : R) :
+    Path ((D + x) * curvature D x) (curvature D x * (D + x)) :=
+  Path.stepChain (by rw [(curvatureSquare hD x).toEq, mul_assoc])
 
-variable {A : Type u} {L : DGLiePathData A}
+/-! ## Gauge transformations -/
 
-/-- Primitive normalization step for an MC equation. -/
-noncomputable def equationStep (mc : MaurerCartanElement L) :
-    Path.Step (Path.trans mc.equation (Path.refl L.zero)) mc.equation :=
-  Path.Step.trans_refl_right mc.equation
+/-- The gauge transformation of `x` by a unit. -/
+def gauge (D : R) (g : Rˣ) (x : R) : R := g * (D + x) * ↑g⁻¹ - D
 
-noncomputable def equationRweq (mc : MaurerCartanElement L) :
-    RwEq (Path.trans mc.equation (Path.refl L.zero)) mc.equation :=
-  rweq_of_step (equationStep mc)
+/-- A gauge transformation conjugates the differential `D + x`. -/
+theorem add_gauge (D : R) (g : Rˣ) (x : R) : D + gauge D g x = g * (D + x) * ↑g⁻¹ :=
+  add_sub_cancel D _
 
-noncomputable def equationCancelLeft (mc : MaurerCartanElement L) :
-    RwEq (Path.trans (Path.symm mc.equation) mc.equation) (Path.refl L.zero) :=
-  rweq_cmpA_inv_left mc.equation
+/-- The transformation by 1 is the identity. -/
+noncomputable def gaugeOne (D x : R) : Path (gauge D 1 x) x :=
+  Path.stepChain (by
+    rw [gauge, Units.val_one, one_mul, inv_one, Units.val_one, mul_one, add_sub_cancel_left])
 
-noncomputable def equationCancelRight (mc : MaurerCartanElement L) :
-    RwEq
-      (Path.trans mc.equation (Path.symm mc.equation))
-      (Path.refl (curvature L mc.element)) :=
-  rweq_cmpA_inv_right mc.equation
+/-- The transformation by a product is the composite. -/
+noncomputable def gaugeMul (D : R) (g h : Rˣ) (x : R) :
+    Path (gauge D (g * h) x) (gauge D g (gauge D h x)) :=
+  Path.stepChain (by
+    rw [gauge, gauge, add_gauge, mul_inv_rev, Units.val_mul, Units.val_mul]
+    simp only [mul_assoc])
 
-/-- Transport an MC solution along a path in the underlying carrier. -/
-noncomputable def transport {β : A} (mc : MaurerCartanElement L) (p : Path mc.element β) :
-    MaurerCartanElement L where
-  element := β
-  equation :=
-    Path.trans
-      (Path.symm (L.addPath (L.diffPath p) (L.bracketPath p p)))
-      mc.equation
+/-- A gauge transformation conjugates the curvature. -/
+noncomputable def gaugeCurvature {D : R} (hD : D * D = 0) (g : Rˣ) (x : R) :
+    Path (curvature D (gauge D g x)) (g * curvature D x * ↑g⁻¹) :=
+  Path.stepChain (by
+    rw [(curvatureSquare hD _).toEq, (curvatureSquare hD x).toEq, add_gauge]
+    simp only [mul_assoc, Units.inv_mul_cancel_left])
 
-/-- Primitive normalization step for transported MC equations. -/
-noncomputable def transportStep {β : A} (mc : MaurerCartanElement L) (p : Path mc.element β) :
-    Path.Step
-      (Path.trans (transport mc p).equation (Path.refl L.zero))
-      (transport mc p).equation :=
-  Path.Step.trans_refl_right (transport mc p).equation
+/-- Gauge transformations send solutions to solutions. -/
+noncomputable def MaurerCartanElement.gauge {D : R} (hD : D * D = 0) (g : Rˣ)
+    (x : MaurerCartanElement D) : MaurerCartanElement D where
+  element := MaurerCartanPaths.gauge D g x.element
+  equation := Path.trans (gaugeCurvature hD g x.element)
+    (Path.stepChain (by rw [x.equation.toEq, mul_zero, zero_mul]))
 
-noncomputable def transportRweq {β : A} (mc : MaurerCartanElement L) (p : Path mc.element β) :
-    RwEq
-      (Path.trans (transport mc p).equation (Path.refl L.zero))
-      (transport mc p).equation :=
-  rweq_of_step (transportStep mc p)
+/-! ## Two by two matrices -/
 
-end MaurerCartanElement
+/-- The differential `e₁ ↦ 0`, `e₂ ↦ e₁`. -/
+def shift : Matrix (Fin 2) (Fin 2) Int := !![0, 1; 0, 0]
 
-/-- Path-preserving gauge action on a DGLie path package. -/
-structure GaugeAction {A : Type u} (L : DGLiePathData A) where
-  act : A → A
-  actPath : {x y : A} → Path x y → Path (act x) (act y)
-  preserveCurvature : ∀ x : A, Path (curvature L (act x)) (curvature L x)
+/-- It is a differential. -/
+theorem shift_sq : shift * shift = 0 := by decide
 
-namespace GaugeAction
+/-- The negative of the differential is a solution: it deforms `D` to zero. -/
+noncomputable def toZero : MaurerCartanElement shift where
+  element := -shift
+  equation := Path.stepChain (by decide)
 
-variable {A : Type u} {L : DGLiePathData A}
+/-- The transposed matrix isn't a solution. -/
+theorem swap_not_maurerCartan : curvature shift !![0, 0; 1, 0] ≠ 0 := by decide
 
-/-- Gauge actions send Maurer-Cartan elements to Maurer-Cartan elements. -/
-noncomputable def onMaurerCartan (G : GaugeAction L) (mc : MaurerCartanElement L) :
-    MaurerCartanElement L where
-  element := G.act mc.element
-  equation := Path.trans (G.preserveCurvature mc.element) mc.equation
+/-- The matrix that adds the second basis vector to the first, as a unit. -/
+def shear : (Matrix (Fin 2) (Fin 2) Int)ˣ :=
+  ⟨!![1, 1; 0, 1], !![1, -1; 0, 1], by decide, by decide⟩
 
-noncomputable def onMaurerCartanRweq (G : GaugeAction L) (mc : MaurerCartanElement L) :
-    RwEq
-      (Path.trans (onMaurerCartan G mc).equation (Path.refl L.zero))
-      (onMaurerCartan G mc).equation :=
-  rweq_of_step (Path.Step.trans_refl_right (onMaurerCartan G mc).equation)
-
-end GaugeAction
+/-- The curvature itself changes under a gauge transformation. -/
+theorem gauge_not_invariant :
+    curvature 0 (gauge 0 shear !![1, 0; 0, 0]) ≠ curvature 0 !![1, 0; 0, 0] := by
+  decide
 
 end MaurerCartanPaths
 end Deformation

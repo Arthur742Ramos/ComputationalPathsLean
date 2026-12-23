@@ -9,7 +9,10 @@ import Mathlib.Tactic.Ring
 
 `LieStep` and `LieAlgStep` list the usual identities between elements of a group
 `G` and of its Lie algebra `𝔤`.  The operations are arbitrary functions, and the
-rules are assumptions about them.  A rule that holds only for some elements takes
+rules are assumptions about them.  What the rules keep apart therefore depends on the
+operations: if `exp 0` is not the unit of `G`, then `exp_zero` and congruence along an
+arbitrary function connect every two elements.  The separation results below hold in
+models where the rules are true equations.  A rule that holds only for some elements takes
 the condition as a `Path`:
 
 * `exp X · exp Y = exp (X + Y)`, `exp (α + β) = exp α · exp β` and
@@ -27,7 +30,8 @@ scalar Killing form, and nothing is said about nondegeneracy.
   equation, so two elements are connected only if they are equal.
 * `heisenberg_exp_not_comm`: `exp X · exp Y` and `exp Y · exp X` are not connected
   there for `X = (1, 0, 0)` and `Y = (0, 1, 0)`.
-* `lieAlgPath_iff`: in every Lie ring, paths connect only equal elements.
+* `lieAlgPath_iff`: in a Lie ring, paths connect only equal elements, provided that
+  `killing` is symmetric and `killing X 0 = 0`.
 * `matrix_bracket_not_zero`: `[E, F]` is not connected to zero in the integer
   `2 × 2` matrices.
 -/
@@ -692,7 +696,8 @@ theorem LieAlgStep.eq_of_lieRing (hsymm : ∀ X Y, killing X Y = killing Y X)
   | bracket_zero_left X => exact zero_lie X
   | bracket_zero_right X => exact lie_zero X
 
-/-- In a Lie ring, paths connect exactly the equal elements. -/
+/-- In a Lie ring, paths connect exactly the equal elements, if `killing` is symmetric
+and vanishes at zero in the second argument. -/
 theorem lieAlgPath_iff (hsymm : ∀ X Y, killing X Y = killing Y X)
     (hzero : ∀ X, killing X 0 = 0) {x y : L} :
     Nonempty (LieAlgPath L (· + ·) (fun X Y => ⁅X, Y⁆) 0 (fun X => -X)

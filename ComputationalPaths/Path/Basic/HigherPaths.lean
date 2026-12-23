@@ -134,13 +134,7 @@ theorem hcomp_eq_vcomp_on_refl
 theorem eckmann_hilton
     (α β : Path2 (refl a) (refl a)) :
     vcomp α β = vcomp β α := by
-  -- The type `refl a = refl a` is a subsingleton (Eq in a Lean 4 type)
-  -- Wait — `Path a a` is NOT a Prop, so `refl a = refl a` is not a priori
-  -- subsingleton. But both sides of our goal are in `refl a = refl a`,
-  -- and we can use the interchange law.
-  -- Actually, `Eq` at any type is a subsingleton in Lean 4's Prop.
-  -- No: `refl a = refl a` is `Prop`, so it IS a subsingleton.
-  -- Structural: this compares proofs in `Prop`.
+  -- Both sides are proofs of `refl a = refl a`, which is a proposition.
   exact Subsingleton.elim _ _
 
 /-- Alternative statement using `Eq.trans` directly. -/
@@ -239,6 +233,49 @@ theorem hcomp_vcomp_right {p : Path a b} {q₁ q₂ q₃ : Path b c}
     (α : Path2 q₁ q₂) (β : Path2 q₂ q₃) :
     hcomp (refl2 p) (vcomp α β) = vcomp (hcomp (refl2 p) α) (hcomp (refl2 p) β) := by
   cases α; cases β; rfl
+
+/-! ## Which 2-paths exist
+
+A 2-path is an equality of paths, including their steps.  Between two given paths
+there is at most one, so what can be asked is whether there is one. -/
+
+/-- Two paths are related exactly when their steps agree. -/
+theorem path2_iff_steps {p q : Path a b} : Path2 p q ↔ p.steps = q.steps := by
+  constructor
+  · exact path2_steps_eq
+  · intro h
+    cases p
+    cases q
+    simp only at h
+    subst h
+    rfl
+
+/-- Composition with a path can be cancelled on the left. -/
+theorem path2_trans_left_iff (p : Path a b) {q q' : Path b c} :
+    Path2 (trans p q) (trans p q') ↔ Path2 q q' := by
+  rw [path2_iff_steps, path2_iff_steps]
+  simp
+
+/-- Composition with a path can be cancelled on the right. -/
+theorem path2_trans_right_iff {p p' : Path a b} (q : Path b c) :
+    Path2 (trans p q) (trans p' q) ↔ Path2 p p' := by
+  rw [path2_iff_steps, path2_iff_steps]
+  simp
+
+/-- A path has an inverse for composition only if it has no steps.  The laws of a
+groupoid hold up to rewriting, not as 2-paths. -/
+theorem path2_trans_symm_iff (p : Path a b) :
+    Path2 (trans p (symm p)) (refl a) ↔ p.steps = [] := by
+  rw [path2_iff_steps]
+  simp
+
+/-- Loops themselves need not commute, although 2-loops do (`eckmann_hilton`).
+The two loops at `true` record a step at `true` and a step at `false`. -/
+theorem loops_not_commutative :
+    ∃ p q : Path true true, ¬ Path2 (trans p q) (trans q p) := by
+  refine ⟨⟨[⟨true, true, rfl⟩], rfl⟩, ⟨[⟨false, false, rfl⟩], rfl⟩, ?_⟩
+  rw [path2_iff_steps]
+  simp
 
 end Path
 

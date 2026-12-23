@@ -1,5 +1,6 @@
 import ComputationalPaths.Path.Homotopy.ThomSpectra
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Logic.IsEmpty.Defs
 
 /-!
 # Thom spectra path infrastructure
@@ -7,6 +8,16 @@ import ComputationalPaths.Path.Rewrite.RwEq
 This module records levelwise maps between Thom spectra together with basepoint
 coherence in computational paths, and exposes explicit rewrite witnesses for
 unit, associativity, and cancellation.
+
+The maps form a category, and an equivalence has an inverse on every element of every
+level (`ThomSpectrumEquivalence`). The condition for the base points alone says nothing,
+because there are maps in both directions between any two spectra
+(`exists_basepoint_inverse`). Two spectra with different numbers of elements are not
+equivalent (`not_equivalent`).
+
+The structure maps aren't part of the definition of a map, because they carry no
+information here: a suspension in this library is a quotient with a single element, so
+every structure map is constant (`structureMap_eq_base`).
 -/
 
 namespace ComputationalPaths
@@ -98,51 +109,155 @@ noncomputable def comp_base_assoc_rweq (h : ThomSpectrumMap G H) (g : ThomSpectr
     RwEq (compBaseLeft h g f n) (compBaseRight h g f n) :=
   rweq_of_step (comp_base_assoc_step h g f n)
 
+/-- Two maps with the same functions and the same base point paths are equal. -/
+theorem ext {f g : ThomSpectrumMap E F} (h : f.mapLevel = g.mapLevel)
+    (h' : ∀ n, (f.map_base n).steps = (g.map_base n).steps) : f = g := by
+  obtain ⟨f, p⟩ := f
+  obtain ⟨g, q⟩ := g
+  cases h
+  have h1 : p = q := funext fun n => by
+    have h2 := h' n
+    cases h3 : p n
+    cases h4 : q n
+    simp only [h3, h4] at h2
+    cases h2
+    rfl
+  rw [h1]
+
+/-- The identity is a left unit. -/
+noncomputable def id_comp (f : ThomSpectrumMap E F) : Path (comp (id F) f) f :=
+  Path.stepChain (ext rfl fun n => by
+    show (Path.trans (Path.congrArg (fun x => x) (f.map_base n)) (Path.refl _)).steps = _
+    rw [Path.trans_refl_right, Path.congrArg_id])
+
+/-- The identity is a right unit. -/
+noncomputable def comp_id (f : ThomSpectrumMap E F) : Path (comp f (id E)) f :=
+  Path.stepChain (ext rfl fun n => by
+    show (Path.trans (Path.congrArg (f.mapLevel n) (Path.refl _)) (f.map_base n)).steps = _
+    rfl)
+
+/-- Composition is associative. -/
+noncomputable def comp_assoc (h : ThomSpectrumMap G H) (g : ThomSpectrumMap F G)
+    (f : ThomSpectrumMap E F) : Path (comp (comp h g) f) (comp h (comp g f)) :=
+  Path.stepChain (ext rfl fun n => by
+    show (Path.trans (Path.congrArg (fun x => h.mapLevel n (g.mapLevel n x)) (f.map_base n))
+        (Path.trans (Path.congrArg (h.mapLevel n) (g.map_base n)) (h.map_base n))).steps =
+      (Path.trans (Path.congrArg (h.mapLevel n)
+        (Path.trans (Path.congrArg (g.mapLevel n) (f.map_base n)) (g.map_base n)))
+          (h.map_base n)).steps
+    rw [Path.congrArg_trans, Path.trans_assoc, Path.congrArg_comp])
+
+/-- The map that sends everything to the base points. -/
+noncomputable def zero (E F : ThomSpectrumMO) : ThomSpectrumMap E F where
+  mapLevel := fun n _ => thomBase F n
+  map_base := fun n => Path.refl (thomBase F n)
+
 end ThomSpectrumMap
 
-/-- Thom spectrum equivalence with explicit cancellation rewrite witnesses. -/
+/-- Every structure map is constant: the suspension of a pointed type has one element, because
+its two poles are equal and every element is one of them. -/
+theorem structureMap_eq_base (E : ThomSpectrumMO.{u}) (n : Nat)
+    (x : (SuspensionLoop.suspPointed (ThomLevel E n)).carrier) :
+    (E.spectrum.structureMap n).toFun x = thomBase E (n + 1) := by
+  have h : ∀ y : (SuspensionLoop.suspPointed (ThomLevel E n)).carrier,
+      y = (SuspensionLoop.suspPointed (ThomLevel E n)).pt := by
+    intro y
+    induction y using Quot.ind with
+    | mk y =>
+        rcases y with ⟨⟩ | ⟨⟩
+        · rfl
+        · exact (CompPath.SuspensionCompPath.merid (thomBase E n)).toEq.symm
+  rw [h x]
+  exact (E.spectrum.structureMap n).map_pt
+
+/-- Maps in both directions that are inverse at the base points exist for any two spectra. -/
+theorem exists_basepoint_inverse (E F : ThomSpectrumMO) :
+    ∃ (f : ThomSpectrumMap E F) (g : ThomSpectrumMap F E), ∀ n,
+      g.mapLevel n (f.mapLevel n (thomBase E n)) = thomBase E n ∧
+        f.mapLevel n (g.mapLevel n (thomBase F n)) = thomBase F n :=
+  ⟨ThomSpectrumMap.zero E F, ThomSpectrumMap.zero F E, fun _ => ⟨rfl, rfl⟩⟩
+
+/-- An equivalence of Thom spectra: two maps that are inverse on every element of every level. -/
 structure ThomSpectrumEquivalence (E F : ThomSpectrumMO) where
+  /-- The map. -/
   toMap : ThomSpectrumMap E F
+  /-- The inverse. -/
   invMap : ThomSpectrumMap F E
-  leftBase : (n : Nat) →
-    Path (invMap.mapLevel n (toMap.mapLevel n (thomBase E n))) (thomBase E n)
-  rightBase : (n : Nat) →
-    Path (toMap.mapLevel n (invMap.mapLevel n (thomBase F n))) (thomBase F n)
-  left_cancel_step :
-    (n : Nat) →
-      Path.Step (Path.trans (Path.symm (leftBase n)) (leftBase n))
-        (Path.refl (thomBase E n))
-  right_cancel_step :
-    (n : Nat) →
-      Path.Step (Path.trans (Path.symm (rightBase n)) (rightBase n))
-        (Path.refl (thomBase F n))
+  /-- The inverse is a left inverse. -/
+  leftInv : ∀ n x, Path (invMap.mapLevel n (toMap.mapLevel n x)) x
+  /-- The inverse is a right inverse. -/
+  rightInv : ∀ n y, Path (toMap.mapLevel n (invMap.mapLevel n y)) y
 
 namespace ThomSpectrumEquivalence
 
-variable {E F : ThomSpectrumMO}
+variable {E F G : ThomSpectrumMO}
+
+/-- The composite in one direction fixes the base points. -/
+noncomputable def leftBase (e : ThomSpectrumEquivalence E F) (n : Nat) :
+    Path (e.invMap.mapLevel n (e.toMap.mapLevel n (thomBase E n))) (thomBase E n) :=
+  e.leftInv n (thomBase E n)
+
+/-- The composite in the other direction fixes the base points. -/
+noncomputable def rightBase (e : ThomSpectrumEquivalence E F) (n : Nat) :
+    Path (e.toMap.mapLevel n (e.invMap.mapLevel n (thomBase F n))) (thomBase F n) :=
+  e.rightInv n (thomBase F n)
 
 /-- Left inverse cancellation in rewrite-equivalence form. -/
 noncomputable def left_cancel_rweq (e : ThomSpectrumEquivalence E F) (n : Nat) :
     RwEq (Path.trans (Path.symm (e.leftBase n)) (e.leftBase n))
       (Path.refl (thomBase E n)) :=
-  rweq_of_step (e.left_cancel_step n)
+  rweq_of_step (Path.Step.symm_trans (e.leftBase n))
 
 /-- Right inverse cancellation in rewrite-equivalence form. -/
 noncomputable def right_cancel_rweq (e : ThomSpectrumEquivalence E F) (n : Nat) :
     RwEq (Path.trans (Path.symm (e.rightBase n)) (e.rightBase n))
       (Path.refl (thomBase F n)) :=
-  rweq_of_step (e.right_cancel_step n)
+  rweq_of_step (Path.Step.symm_trans (e.rightBase n))
 
 /-- Reflexive Thom spectrum equivalence. -/
 noncomputable def refl (E : ThomSpectrumMO) : ThomSpectrumEquivalence E E where
   toMap := ThomSpectrumMap.id E
   invMap := ThomSpectrumMap.id E
-  leftBase := fun n => Path.refl (thomBase E n)
-  rightBase := fun n => Path.refl (thomBase E n)
-  left_cancel_step := fun n => Path.Step.symm_trans (Path.refl (thomBase E n))
-  right_cancel_step := fun n => Path.Step.symm_trans (Path.refl (thomBase E n))
+  leftInv := fun _ x => Path.refl x
+  rightInv := fun _ x => Path.refl x
+
+/-- The inverse equivalence. -/
+noncomputable def symm (e : ThomSpectrumEquivalence E F) : ThomSpectrumEquivalence F E where
+  toMap := e.invMap
+  invMap := e.toMap
+  leftInv := e.rightInv
+  rightInv := e.leftInv
+
+/-- The composite of two equivalences. -/
+noncomputable def trans (e : ThomSpectrumEquivalence E F) (e' : ThomSpectrumEquivalence F G) :
+    ThomSpectrumEquivalence E G where
+  toMap := ThomSpectrumMap.comp e'.toMap e.toMap
+  invMap := ThomSpectrumMap.comp e.invMap e'.invMap
+  leftInv := fun n x =>
+    Path.trans (Path.congrArg (e.invMap.mapLevel n) (e'.leftInv n _)) (e.leftInv n x)
+  rightInv := fun n y =>
+    Path.trans (Path.congrArg (e'.toMap.mapLevel n) (e.rightInv n _)) (e'.rightInv n y)
+
+/-- An equivalence is injective on every level. -/
+theorem toMap_injective (e : ThomSpectrumEquivalence E F) (n : Nat) {x y : ThomLevel E n}
+    (h : e.toMap.mapLevel n x = e.toMap.mapLevel n y) : x = y :=
+  (e.leftInv n x).toEq.symm.trans
+    ((_root_.congrArg (e.invMap.mapLevel n) h).trans (e.leftInv n y).toEq)
 
 end ThomSpectrumEquivalence
+
+/-- The constant spectrum of a pointed type as a Thom spectrum. -/
+noncomputable def constantThom (X : SuspensionLoop.Pointed.{u}) : ThomSpectrumMO.{u} where
+  spectrum := ⟨fun _ => X, fun _ => ⟨fun _ => X.pt, rfl⟩⟩
+  level_is_thom := fun _ => trivial
+
+/-- The constant spectra of a type with two elements and of a type with one element aren't
+equivalent. -/
+theorem not_equivalent :
+    IsEmpty (ThomSpectrumEquivalence (constantThom ⟨Bool, true⟩) (constantThom ⟨Unit, ()⟩)) :=
+  ⟨fun e => by
+    have h : ∀ x y : Bool, x = y := fun x y => e.toMap_injective 0 (x := x) (y := y) rfl
+    exact absurd (h true false) (by decide)⟩
 
 end Cobordism
 end ComputationalPaths
