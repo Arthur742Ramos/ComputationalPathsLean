@@ -19,4 +19,4 @@ Modules cited:
 - ComputationalPaths/Path/OmegaGroupoid/PentagonProof.lean
 - ComputationalPaths/Path/OmegaGroupoid/EckmannHiltonProof.lean
 - ComputationalPaths/Path/OmegaGroupoid/OmegaWeakGroupoid.lean
-- ComputationalPaths/Path/Algebra/DeformationDeep.lean (since removed; see DeformationTheory.lean and DeformationTheoryDeep.lean)
+- ComputationalPaths/Path/Algebra/DeformationDeep.lean (since removed; see DeformationContexts.lean)

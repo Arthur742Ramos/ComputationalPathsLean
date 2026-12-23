@@ -244,13 +244,6 @@ noncomputable def isNormalCovering_of_isCovering {P : A → Type u} (hP : IsCove
         (swapPoints_swapPoints x y),
       by rw [fiberAutAtPoint_apply, swapPoints_left]⟩
 
-/-- The identity deck transformation fixes every point.  The hypothesis that the covering
-    is normal is not used, so this says nothing about normal coverings; see
-    `isNormalCovering_of_isCovering`. -/
-theorem normalCovering_deck_id_action {P : A → Type u}
-    (_hP : IsNormalCovering P) (a : A) (x : P a) :
-    (DeckTransformation.id (P := P)).toFun ⟨a, x⟩ = ⟨a, x⟩ := rfl
-
 /-! ## Transport coherence for covering maps -/
 
 /-- Transport in the fiber is compatible with path composition. -/
