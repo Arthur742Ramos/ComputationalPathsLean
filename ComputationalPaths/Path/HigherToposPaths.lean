@@ -22,7 +22,9 @@ What is proved:
 - Right adjoints preserve terminal objects (`HTAdj.mapTerminal`), so `constBool` has no left
   adjoint, while exponentials have one (`expAdj`).
 - Any presheaf with the characteristic properties of the plus construction identifies two
-  sections of `F` exactly when they agree on a cover (`HTPlusConstr.eta_eq_iff`).
+  sections of `F` exactly when they agree on a cover (`HTPlusConstr.eta_eq_iff`).  A sheaf has
+  one, itself (`HTSheafCond.plus`), and so does the constant presheaf `Bool`, which is not a
+  sheaf (`constBoolPlus`).
 
 Not here: sheafification, topoi, stacks or anything about ∞-categories.
 
@@ -577,8 +579,8 @@ noncomputable def nat_id {C D : HTCat.{u, v}} (F : HTFun C D) : HTNat F F where
 
 /-- A plus construction of `F` (Mac Lane and Moerdijk, III.5), described by what its sections
 are: each one is glued from a matching family of `F` on a cover, and two matching families glue
-to the same section exactly when they agree on a common refinement.  `HTSheafCond.plus` is an
-instance; existence for an arbitrary presheaf is not proved here. -/
+to the same section exactly when they agree on a common refinement.  `HTSheafCond.plus` and
+`constBoolPlus` are instances; existence for an arbitrary presheaf is not proved here. -/
 structure HTPlusConstr {C : HTCat.{u, v}} (J : HTGTop C) (F : HTPSh C) where
   sec' : C.Obj → Type v
   res' : {A B : C.Obj} → C.Hom A B → sec' B → sec' A
@@ -661,6 +663,59 @@ noncomputable def HTSheafCond.plus {J : HTGTop C} {F : HTPSh C} (sc : HTSheafCon
       obtain ⟨h₁, h₂, e⟩ := h f hf
       exact ((sc.amalg hT n).restricts f h₂).toEq.trans
         (e.symm.trans ((sc.amalg hS m).restricts f h₁).toEq.symm)
+
+/-- A matching family of the constant presheaf `Bool` has the same value at all members of the
+sieve, because any two of them agree after restriction to the empty type. -/
+theorem constBoolPsh_match {X : Type} {S : HTSieve typeCat X} (m : HTMatch constBoolPsh S)
+    {D E : Type} (f : D → X) (g : E → X) (hf : S.mem (d := D) f) (hg : S.mem (d := E) g) :
+    m.fam (d := D) f hf = m.fam (d := E) g hg := by
+  have key : ∀ {a b : Empty → X} (ha : S.mem (d := Empty) a) (hb : S.mem (d := Empty) b),
+      m.fam (d := Empty) a ha = m.fam (d := Empty) b hb := by
+    intro a b ha hb
+    have h : a = b := funext fun x => x.elim
+    subst h
+    rfl
+  exact (m.compat (d := D) (e := Empty) f (fun x => x.elim) hf).toEq.trans
+    ((key _ _).trans (m.compat (d := E) (e := Empty) g (fun x => x.elim) hg).toEq.symm)
+
+/-- The plus construction of the constant presheaf `Bool` for `surjTop`: its sections over `X`
+are the functions `X → Bool` with only one value.  So there is one section over the empty type,
+and two over every other type. -/
+noncomputable def constBoolPlus : HTPlusConstr surjTop constBoolPsh where
+  sec' := fun X => { h : X → Bool // ∀ x y, h x = h y }
+  res' := fun f h => ⟨fun x => h.1 (f x), fun _ _ => h.2 _ _⟩
+  res'_id := fun _ _ => Path.refl _
+  res'_comp := fun _ _ _ => Path.refl _
+  eta := fun _ b => ⟨fun _ => b, fun _ _ => rfl⟩
+  glue := fun hS m => ⟨fun x => m.fam (d := Unit) (fun _ => x) (surjTop_point hS x),
+    fun _ _ => constBoolPsh_match m _ _ _ _⟩
+  glue_res := fun hS m _ f hf => Path.ofEq <| Subtype.ext <| funext fun y =>
+    constBoolPsh_match m _ _ (surjTop_point hS (f y)) hf
+  glue_surj := fun {X} h => by
+    have hb : ∃ b, ∀ x, b = h.1 x := by
+      by_cases hX : Nonempty X
+      · obtain ⟨x⟩ := hX
+        exact ⟨h.1 x, h.2 x⟩
+      · exact ⟨true, fun x => (hX ⟨x⟩).elim⟩
+    obtain ⟨b, hb⟩ := hb
+    exact ⟨_, surjTop.max_cov X, HTMatch.ofSection (F := constBoolPsh) _ b,
+      Subtype.ext (funext hb)⟩
+  glue_eq := fun {X S T} hS hT m n => by
+    constructor
+    · intro h
+      let R : HTSieve typeCat X :=
+        { mem := fun f => Nonempty X ∧ (S.inter T).mem f
+          closed := fun f g hf => ⟨hf.1, (S.inter T).closed f g hf.2⟩ }
+      refine ⟨R, fun x => ⟨Unit, fun _ => x, (), ⟨⟨x⟩, surjTop_point hS x,
+        surjTop_point hT x⟩, rfl⟩, ?_⟩
+      rintro D f ⟨⟨x⟩, h₁, h₂⟩
+      exact ⟨h₁, h₂, (constBoolPsh_match m _ _ h₁ (surjTop_point hS x)).trans
+        ((congrFun (_root_.congrArg Subtype.val h) x).trans
+          (constBoolPsh_match n _ _ (surjTop_point hT x) h₂))⟩
+    · rintro ⟨R, hR, h⟩
+      refine Subtype.ext (funext fun x => ?_)
+      obtain ⟨_, _, e⟩ := h (d := Unit) _ (surjTop_point hR x)
+      exact e
 
 /-- In every plus construction of the constant presheaf `Bool` for `surjTop`, the two sections
 over the empty type become equal. -/

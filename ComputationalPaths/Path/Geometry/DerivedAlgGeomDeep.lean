@@ -14,14 +14,17 @@ What is proved:
 - Hence the rules do not collapse the generators: `elem k i` and `elem l j` are joined only if
   `k = l` and `i = j` (`dpath_elem_iff`), and no generator is joined to a zero or to the unit
   (`no_path_elem_zero`, `no_path_elem_one`).
-- Identifying terms with the same value, where generators above grade `n` count as `0`, is an
-  equivalence that contains the rewriting, kills the generators above grade `n` and keeps the
-  others apart (`valuePostnikov`, `valuePostnikov_elem`).
+- Give `elem k i` the value `i` up to grade `n` and `0` above.  Identifying terms with the same
+  value is an equivalence that contains the rewriting, sends the generators above grade `n` to
+  zero, and keeps the generators of one grade `k ≤ n` apart (`valuePostnikov`,
+  `valuePostnikov_elem`).  It does identify `elem k i` with `elem l i` for `k, l ≤ n`, and
+  `elem k 0` with zero.
 
 What this is not: derived geometry.  The grades are labels only.  Terms of different grades can
 be added, and the zeros of all grades are joined (`zero_zero_path`).  There are no simplicial
-identities and no Leibniz rule.  The value sends every differential to `0`, so it says nothing
-about terms `diff a`.
+identities and no Leibniz rule, faces and degeneracies have no rule except that they commute with
+morphisms, and no rule says that a morphism keeps the unit.  The value sends every differential
+to `0`, so it cannot tell `diff a` from zero.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -427,14 +430,15 @@ theorem truncValue_path (n : Nat) {a b : DExpr} (p : DPath a b) :
     truncValue n a = truncValue n b :=
   value_path _ p
 
-/-- The cut-off that identifies terms with the same truncated value. -/
+/-- The cut-off that identifies terms with the same truncated value.  It forgets the grade of
+the generators up to `n`: `elem k i` and `elem l i` have the same value. -/
 def valuePostnikov (n : Nat) : PostnikovData n where
   rel a b := truncValue n a = truncValue n b
   equiv := ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂⟩
   of_path := truncValue_path n
   truncate k hk i := by simp [truncValue, DExpr.value, hk]
 
-/-- The value cut-off keeps the generators of grade at most `n` apart. -/
+/-- The value cut-off keeps the generators of one grade `k ≤ n` apart. -/
 theorem valuePostnikov_elem (n k i j : Nat) (hk : k ≤ n) :
     (valuePostnikov n).rel (.elem k i) (.elem k j) ↔ i = j := by
   simp only [valuePostnikov, truncValue, DExpr.value, Nat.not_lt.mpr hk, if_false]
