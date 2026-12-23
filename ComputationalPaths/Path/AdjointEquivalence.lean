@@ -18,6 +18,7 @@ import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoidFunctor
 import ComputationalPaths.Path.NaturalTransformationPaths
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
@@ -272,12 +273,94 @@ noncomputable def adjointEquivalence_piOneEquiv (E : AdjointEquivalence F G) (a 
 
 end PiOneIso
 
+/-! ## What an adjoint pair amounts to
+
+A morphism of the fundamental groupoid from `a` to `b` exists only if `a = b`,
+and there is at most one.  An adjoint pair is therefore a pair of functions that
+are inverse to each other, and the triangle identities hold for all of them. -/
+
+section Characterization
+
+variable {A B : Type u}
+
+/-- There is at most one morphism between two points. -/
+theorem FundamentalGroupoid.hom_unique {a b : A} (p q : FundamentalGroupoid.Hom A a b) :
+    p = q := by
+  induction p using Quot.ind with
+  | mk p =>
+    induction q using Quot.ind with
+    | mk q => exact Quot.sound ⟨QuotientPathInduction.rweqAny p q⟩
+
+/-- The functor on fundamental groupoids given by a function. -/
+noncomputable def functorOfFun (f : A → B) : FundamentalGroupoidFunctor A B where
+  obj := f
+  map p := PathRwQuot.ofEq (_root_.congrArg f (PathRwQuot.toEq p))
+  map_id _ := FundamentalGroupoid.hom_unique _ _
+  map_comp _ _ := FundamentalGroupoid.hom_unique _ _
+
+variable {F : FundamentalGroupoidFunctor A B} {G : FundamentalGroupoidFunctor B A}
+
+/-- The unit of an adjoint pair says that `G` undoes `F` on objects. -/
+noncomputable def AdjointPair.objLeftInverse (P : AdjointPair F G) (a : A) :
+    Path (G.obj (F.obj a)) a :=
+  Path.stepChain (PathRwQuot.toEq (P.unit.app a)).symm
+
+/-- The counit of an adjoint pair says that `F` undoes `G` on objects. -/
+noncomputable def AdjointPair.objRightInverse (P : AdjointPair F G) (b : B) :
+    Path (F.obj (G.obj b)) b :=
+  Path.stepChain (PathRwQuot.toEq (P.counit.app b))
+
+/-- Every adjoint pair is an adjoint equivalence. -/
+noncomputable def AdjointPair.toAdjointEquivalence (P : AdjointPair F G) :
+    AdjointEquivalence F G :=
+  { P with
+    triangle_left := fun _ => FundamentalGroupoid.hom_unique _ _
+    triangle_right := fun _ => FundamentalGroupoid.hom_unique _ _ }
+
+/-- Two functors are an adjoint pair exactly when they are inverse to each other
+on objects. -/
+theorem adjointPair_nonempty_iff :
+    Nonempty (AdjointPair F G) ↔
+      (∀ a, G.obj (F.obj a) = a) ∧ ∀ b, F.obj (G.obj b) = b := by
+  constructor
+  · rintro ⟨P⟩
+    exact ⟨fun a => (P.objLeftInverse a).toEq, fun b => (P.objRightInverse b).toEq⟩
+  · rintro ⟨hl, hr⟩
+    exact ⟨
+      { unit :=
+          { app := fun a => PathRwQuot.ofEq (hl a).symm
+            naturality := fun _ => FundamentalGroupoid.hom_unique _ _ }
+        counit :=
+          { app := fun b => PathRwQuot.ofEq (hr b)
+            naturality := fun _ => FundamentalGroupoid.hom_unique _ _ } }⟩
+
+/-- Negation of the integers is adjoint to itself. -/
+theorem negation_adjoint :
+    Nonempty (AdjointPair (functorOfFun (fun n : Int => -n)) (functorOfFun fun n : Int => -n)) :=
+  adjointPair_nonempty_iff.mpr ⟨fun n => Int.neg_neg n, fun n => Int.neg_neg n⟩
+
+/-- A functor that identifies two points has no adjoint: the one from `Bool` to
+`Unit` is an example. -/
+theorem no_adjoint_of_not_injective {a a' : A} (hF : F.obj a = F.obj a') (h : a ≠ a') :
+    ¬ Nonempty (AdjointPair F G) := by
+  rw [adjointPair_nonempty_iff]
+  rintro ⟨hl, -⟩
+  exact h ((hl a).symm.trans ((_root_.congrArg G.obj hF).trans (hl a')))
+
+theorem no_adjoint_bool_unit (G : FundamentalGroupoidFunctor Unit Bool) :
+    ¬ Nonempty (AdjointPair (functorOfFun fun _ : Bool => ()) G) :=
+  no_adjoint_of_not_injective (a := true) (a' := false) rfl Bool.noConfusion
+
+end Characterization
+
 /-! ## Summary -/
 
 /-!
 We introduced adjoint pairs and adjoint equivalences for fundamental groupoid
 functors, proved inverse-uniqueness and inverse preservation for path maps, and
-packaged the induced π₁ isomorphism arising from an adjoint equivalence.
+packaged the induced π₁ isomorphism arising from an adjoint equivalence.  An
+adjoint pair exists exactly when the two functors are inverse to each other on
+objects.
 -/
 
 end Path

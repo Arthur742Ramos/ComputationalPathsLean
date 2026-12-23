@@ -1,37 +1,46 @@
 /-
 # Geometric Flows via Computational Paths
 
-This module formalizes geometric evolution equations through the computational
-paths framework: mean curvature flow, Ricci flow, Hamilton's maximum
-principle, Perelman's entropy functionals, singularity analysis, ancient
-solutions, Brendle-Schoen differentiable sphere theorem, curve shortening
-flow, and applications to geometrisation.
+This module formalizes discrete models of geometric evolution equations:
+curvature tensors with integer values, the Ricci flow in steps of time one,
+Hamilton's maximum principle for the heat equation, monotone entropies,
+solitons, surgery times, and the mean curvature flow of round spheres.
 
 ## Mathematical Background
 
 Geometric flows deform Riemannian metrics or submanifolds by curvature:
 - **Ricci flow**: ∂g/∂t = −2 Ric(g), Hamilton 1982
 - **Mean curvature flow**: ∂F/∂t = H·ν (move by mean curvature normal)
-- **Curve shortening flow**: 1-dimensional MCF, Gage-Hamilton-Grayson
 - **Hamilton maximum principle**: tensor and scalar versions
 - **Perelman W-entropy**: W(g,f,τ) = ∫ [τ(|∇f|²+R)+f−n] u dV
 - **Perelman F-functional**: F(g,f) = ∫ (R+|∇f|²) e^{−f} dV
-- **κ-noncollapsing**: vol B(p,r) ≥ κ rⁿ when |Rm| ≤ r⁻²
-- **Singularity models**: Type I, Type II, ancient solutions
-- **Brendle-Schoen**: pointwise ¼-pinched → diffeomorphic to Sⁿ
+
+## Main results
+
+- `constCurvature`: the tensor of constant curvature has the symmetries of a curvature
+  tensor, and `half_curvature_not_bianchi` shows that half of it does not
+- `euclidean_ricci`: its Ricci curvature is `(n - 1) g`
+- `RicciFlow.unique`: the Ricci flow is determined by its initial metric
+- `sphereFlow`, `sphereFlow_extinct`: the round sphere shrinks and disappears
+- `heat_max_principle`: Hamilton's scalar maximum principle for the heat equation
+- `surgery_count_le`: there are finitely many surgeries
+- `mcf_avoidance_principle`: concentric spheres stay disjoint under the mean curvature
+  flow
 
 ## References
 
 - Hamilton, "Three-manifolds with positive Ricci curvature"
 - Perelman, "The entropy formula for the Ricci flow"
-- Brendle-Schoen, "Manifolds with 1/4-pinched curvature are space forms"
 - Huisken, "Flow by mean curvature of convex surfaces into spheres"
-- Gage-Hamilton, "The heat equation shrinking convex plane curves"
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Data.Int.Order.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
@@ -40,637 +49,407 @@ namespace GeometricFlows
 
 universe u v
 
-/-! ## Local geometric-flow certificates -/
-
-/-- Budget path used by local geometric-flow certificates.
-
-The certificate records a concrete size/scale inequality and turns the
-corresponding arithmetic decomposition into an explicit computational path. -/
-noncomputable def geometricBudgetPath
-    (inputScale outputScale allowance : Nat)
-    (h : outputScale ≤ inputScale + allowance) :
-    Path (inputScale + allowance)
-      (outputScale + (inputScale + allowance - outputScale)) := by
-  let budget := inputScale + allowance
-  have hBudget : budget = outputScale + (budget - outputScale) := by
-    exact (Nat.sub_add_cancel h).symm.trans
-      (Nat.add_comm (budget - outputScale) outputScale)
-  exact Path.mk
-    [_root_.ComputationalPaths.Step.mk
-      budget (outputScale + (budget - outputScale)) hBudget]
-    hBudget
-
-/-- Structured certificate for a geometric-flow law.
-
-`inputScale`, `outputScale`, and `allowance` are the local quantitative data;
-`budget_path` is the computational path witnessing the budget decomposition;
-`coherence` proves the path cancels against its inverse by `RwEq`. -/
-structure GeometricLawCertificate where
-  inputScale : Nat
-  outputScale : Nat
-  allowance : Nat
-  output_le_budget : outputScale ≤ inputScale + allowance
-  budget_path :
-    Path (inputScale + allowance)
-      (outputScale + (inputScale + allowance - outputScale))
-  coherence :
-    RwEq (Path.trans budget_path (Path.symm budget_path))
-      (Path.refl (inputScale + allowance))
-
-/-- Build a geometric law certificate from concrete local bounds. -/
-noncomputable def mkGeometricLawCertificate
-    (inputScale outputScale allowance : Nat)
-    (h : outputScale ≤ inputScale + allowance) : GeometricLawCertificate where
-  inputScale := inputScale
-  outputScale := outputScale
-  allowance := allowance
-  output_le_budget := h
-  budget_path := geometricBudgetPath inputScale outputScale allowance h
-  coherence :=
-    rweq_cmpA_inv_right
-      (geometricBudgetPath inputScale outputScale allowance h)
-
-/-- A no-increase law certificate. -/
-noncomputable def nonincreasingLawCertificate
-    (inputScale outputScale : Nat)
-    (h : outputScale ≤ inputScale) : GeometricLawCertificate :=
-  mkGeometricLawCertificate inputScale outputScale 0 (by simpa using h)
-
-/-- A one-step evolution law certificate. -/
-noncomputable def oneStepLawCertificate : GeometricLawCertificate :=
-  mkGeometricLawCertificate 0 1 1 (by decide)
-
-/-- A preservation law certificate. -/
-noncomputable def preservedLawCertificate (scale : Nat) : GeometricLawCertificate :=
-  nonincreasingLawCertificate scale scale (Nat.le_refl scale)
-
-/-- A strict-improvement law certificate. -/
-noncomputable def improvementLawCertificate
-    (inputScale outputScale : Nat)
-    (h : outputScale ≤ inputScale) : GeometricLawCertificate :=
-  nonincreasingLawCertificate inputScale outputScale h
-
-noncomputable def GeometricLawCertificate.roundtrip
-    (C : GeometricLawCertificate) :
-    RwEq (Path.trans C.budget_path (Path.symm C.budget_path))
-      (Path.refl (C.inputScale + C.allowance)) :=
-  C.coherence
-
-/-! ## Genuine computational-path primitives for geometric-flow bookkeeping
-
-The curvature / dimension / scale data recorded throughout this module lives in
-`Nat` and `Int`.  The primitives below turn the *arithmetic* of that data into
-genuine computational paths: each is a real rewrite trace (associativity /
-commutativity of a curvature or scale sum) between **distinct** expressions, not
-a `True` placeholder or a reflexive stub.  They build the multi-step `Path.trans`
-chains and the non-decorative `RwEq` coherences used by the certificates below. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` curvature slices. -/
-noncomputable def curvAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat`, a genuine single step. -/
-noncomputable def curvComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via right-argument congruence. -/
-noncomputable def curvInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** curvature path: first reassociate `(a + b) + c ⤳
-    a + (b + c)`, then commute the inner pair `⤳ a + (c + b)`.  The trace has
-    length two — this is not a reflexive path. -/
-noncomputable def curvTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (curvAssoc a b c) (curvInner a b c)
-
-/-- The two-step curvature path composed with its inverse cancels to the
-    reflexive path — a genuine `RwEq` coherence on a length-two trace. -/
-noncomputable def curvTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (curvTwoStep a b c) (Path.symm (curvTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (curvTwoStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold
-    curvature composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def curvTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` curvature/energy values. -/
-noncomputable def energyComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
-noncomputable def energyAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def energyInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` path on curvature/energy values: reassociate,
-    then commute the inner pair. -/
-noncomputable def energyTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (energyAssoc x y z) (energyInner x y z)
-
-/-- The two-step `Int` path cancels with its inverse — a non-decorative `RwEq`. -/
-noncomputable def energyTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (energyTwoStep x y z) (Path.symm (energyTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (energyTwoStep x y z)
-
 /-! ## 1. Riemannian Metrics -/
 
-/-- A Riemannian manifold (abstract carrier). -/
+/-- A metric at a point, with integer values. -/
 structure RiemannianManifold where
-  carrier     : Type u
-  tangent     : Type u
-  dim         : Nat
-  metric      : tangent → tangent → Int   -- g(v,w)
-  symmetric   : ∀ v w, metric v w = metric w v
-  pos_def     : ∀ v, metric v v ≥ 0   -- g(v,v) ≥ 0 (abstract positive-definiteness witness)
+  /-- The tangent vectors. -/
+  tangent : Type u
+  /-- The dimension. -/
+  dim : Nat
+  /-- The metric. -/
+  metric : tangent → tangent → Int
+  /-- It is symmetric. -/
+  symmetric : ∀ v w, metric v w = metric w v
+  /-- It isn't negative. -/
+  pos_def : ∀ v, metric v v ≥ 0
 
-/-- The Riemann curvature tensor Rm(X,Y,Z,W). -/
-structure RiemannTensor (M : RiemannianManifold) where
-  eval        : M.tangent → M.tangent → M.tangent → M.tangent → Int
-  -- Rm(X,Y,Z,W) = Rm(Z,W,X,Y): a genuine value-level `Int` path (pair symmetry).
-  symmetries  : ∀ X Y Z W, Path (eval X Y Z W) (eval Z W X Y)
-  -- First Bianchi identity Rm(X,Y,Z,W)+Rm(Y,Z,X,W)+Rm(Z,X,Y,W) = 0: value-level path.
-  bianchi     : ∀ X Y Z W,
-    Path (eval X Y Z W + eval Y Z X W + eval Z X Y W) 0
+/-- A curvature tensor. -/
+structure RiemannTensor (M : RiemannianManifold.{u}) where
+  /-- The tensor. -/
+  eval : M.tangent → M.tangent → M.tangent → M.tangent → Int
+  /-- It changes sign when the first two vectors change places. -/
+  skew : ∀ X Y Z W, Path (eval X Y Z W) (-(eval Y X Z W))
+  /-- The two pairs can be exchanged. -/
+  symmetries : ∀ X Y Z W, Path (eval X Y Z W) (eval Z W X Y)
+  /-- The first Bianchi identity. -/
+  bianchi : ∀ X Y Z W, Path (eval X Y Z W + eval Y Z X W + eval Z X Y W) 0
 
-/-- The Ricci tensor Ric(X,Y) = trace of Rm(X,−,Y,−). -/
-structure RicciTensor (M : RiemannianManifold) where
-  eval       : M.tangent → M.tangent → Int
-  riemann    : M.tangent → M.tangent → M.tangent → M.tangent → Int   -- ambient Rm
-  symmetric  : ∀ v w, eval v w = eval w v
-  -- Ric(v,w) is the diagonal trace of Rm: a genuine value-level `Int` path.
-  trace_of_Rm : ∀ v w, Path (eval v w) (riemann v w v w)
+/-- Constant curvature `k`. -/
+noncomputable def constCurvature (M : RiemannianManifold.{u}) (k : Int) :
+    RiemannTensor M where
+  eval := fun X Y Z W => k * (M.metric X Z * M.metric Y W - M.metric X W * M.metric Y Z)
+  skew := fun X Y Z W => Path.stepChain (by ring)
+  symmetries := fun X Y Z W => Path.stepChain (by
+    rw [M.symmetric Z X, M.symmetric W Y, M.symmetric Z Y, M.symmetric W X]
+    ring)
+  bianchi := fun X Y Z W => Path.stepChain (by
+    rw [M.symmetric Y X, M.symmetric Z X, M.symmetric Z Y]
+    ring)
 
-/-- Scalar curvature R = trace of Ric. -/
-structure ScalarCurvature (M : RiemannianManifold) where
-  R          : M.carrier → Int
-  ricTrace   : M.carrier → Int   -- x ↦ tr Ric(x)
-  -- R(x) is the trace of Ric at x: a genuine value-level `Int` path.
-  trace_ric  : ∀ x, Path (R x) (ricTrace x)
+/-- A curvature tensor vanishes if its first two vectors agree. -/
+theorem RiemannTensor.eval_self {M : RiemannianManifold.{u}} (R : RiemannTensor M)
+    (X Z W : M.tangent) : R.eval X X Z W = 0 := by
+  have h := (R.skew X X Z W).toEq
+  omega
 
-/-- Sectional curvature K(π) for a 2-plane π. -/
-structure SectionalCurvature (M : RiemannianManifold) where
-  eval       : M.tangent → M.tangent → Int   -- K(v,w)
-  rm         : M.tangent → M.tangent → Int   -- Rm(v,w,v,w) numerator on an orthonormal pair
-  -- On an orthonormal pair K(v,w) = Rm(v,w,v,w): a genuine value-level `Int` path.
-  formula    : ∀ v w, Path (eval v w) (rm v w)
+/-- The integer line with the metric `x y`. -/
+def lineMetric : RiemannianManifold.{0} where
+  tangent := Int
+  dim := 1
+  metric := fun x y => x * y
+  symmetric := fun x y => mul_comm x y
+  pos_def := fun x => mul_self_nonneg x
+
+/-- The first half of the tensor of constant curvature is not a curvature tensor. -/
+theorem half_curvature_not_bianchi :
+    ¬ ∃ R : RiemannTensor lineMetric, ∀ X Y Z W : Int, R.eval X Y Z W = X * Z * (Y * W) := by
+  rintro ⟨R, h⟩
+  have h1 : R.eval (1 : Int) (1 : Int) (1 : Int) (1 : Int) = 1 * 1 * (1 * 1) := h 1 1 1 1
+  have h2 : (0 : Int) = 1 * 1 * (1 * 1) := (R.eval_self (1 : Int) (1 : Int) (1 : Int)).symm.trans h1
+  exact absurd h2 (by decide)
+
+/-- On a line every curvature tensor of constant curvature is zero. -/
+theorem line_flat (k : Int) (X Y Z W : Int) :
+    (constCurvature lineMetric k).eval X Y Z W = 0 := by
+  show k * (X * Z * (Y * W) - X * W * (Y * Z)) = 0
+  ring
+
+/-! ## The Ricci tensor -/
+
+/-- The Ricci tensor, for a finite orthonormal frame: a trace of the curvature. -/
+def ricci {M : RiemannianManifold.{u}} (R : RiemannTensor M) {ι : Type v} [Fintype ι]
+    (e : ι → M.tangent) (X Y : M.tangent) : Int :=
+  ∑ i, R.eval X (e i) Y (e i)
+
+/-- The Ricci tensor is symmetric. -/
+noncomputable def ricci_symm {M : RiemannianManifold.{u}} (R : RiemannTensor M)
+    {ι : Type v} [Fintype ι] (e : ι → M.tangent) (X Y : M.tangent) :
+    Path (ricci R e X Y) (ricci R e Y X) :=
+  Path.stepChain (Finset.sum_congr rfl (fun i _ => (R.symmetries X (e i) Y (e i)).toEq))
+
+/-- The scalar curvature: the trace of the Ricci tensor. -/
+def scalarCurvature {M : RiemannianManifold.{u}} (R : RiemannTensor M) {ι : Type v}
+    [Fintype ι] (e : ι → M.tangent) : Int :=
+  ∑ i, ricci R e (e i) (e i)
+
+/-- The Euclidean metric in dimension `n`. -/
+def euclidean (n : Nat) : RiemannianManifold.{0} where
+  tangent := Fin n → Int
+  dim := n
+  metric := fun x y => ∑ i, x i * y i
+  symmetric := fun x y => Finset.sum_congr rfl (fun i _ => mul_comm (x i) (y i))
+  pos_def := fun x => Finset.sum_nonneg (fun i _ => mul_self_nonneg (x i))
+
+/-- The standard frame. -/
+def frame (n : Nat) (i : Fin n) : (euclidean n).tangent :=
+  fun j => if i = j then 1 else 0
+
+/-- A vector paired with a frame vector gives its coordinate. -/
+theorem metric_frame (n : Nat) (x : (euclidean n).tangent) (i : Fin n) :
+    (euclidean n).metric x (frame n i) = (x : Fin n → Int) i := by
+  have h : ∀ y : Fin n → Int, (∑ j, y j * (if i = j then 1 else 0)) = y i := by
+    intro y
+    simp
+  exact h x
+
+/-- For constant curvature `k` the Ricci tensor is `k (n - 1) g`. -/
+noncomputable def euclidean_ricci (n : Nat) (k : Int) (X Y : (euclidean n).tangent) :
+    Path (ricci (constCurvature (euclidean n) k) (frame n) X Y)
+      (k * ((n : Int) - 1) * (euclidean n).metric X Y) :=
+  Path.stepChain (by
+    have h : ∀ i, (constCurvature (euclidean n) k).eval X (frame n i) Y (frame n i) =
+        k * (euclidean n).metric X Y - k * (X i * Y i) := by
+      intro i
+      show k * ((euclidean n).metric X Y * (euclidean n).metric (frame n i) (frame n i) -
+        (euclidean n).metric X (frame n i) * (euclidean n).metric (frame n i) Y) = _
+      rw [(euclidean n).symmetric (frame n i) Y, metric_frame, metric_frame, metric_frame]
+      have h1 : frame n i i = 1 := if_pos rfl
+      rw [h1]
+      ring
+    unfold ricci
+    rw [Finset.sum_congr rfl (fun i _ => h i), Finset.sum_sub_distrib, Finset.sum_const,
+      Finset.card_univ, Fintype.card_fin, ← Finset.mul_sum]
+    show n • (k * (euclidean n).metric X Y) - k * (euclidean n).metric X Y = _
+    rw [nsmul_eq_mul]
+    ring)
+
+/-- The scalar curvature is `k n (n - 1)`. -/
+noncomputable def euclidean_scalar (n : Nat) (k : Int) :
+    Path (scalarCurvature (constCurvature (euclidean n) k) (frame n))
+      (k * (n : Int) * ((n : Int) - 1)) :=
+  Path.stepChain (by
+    have h : ∀ i, ricci (constCurvature (euclidean n) k) (frame n) (frame n i) (frame n i) =
+        k * ((n : Int) - 1) := by
+      intro i
+      rw [(euclidean_ricci n k _ _).toEq, metric_frame]
+      have h1 : frame n i i = 1 := if_pos rfl
+      rw [h1, mul_one]
+    unfold scalarCurvature
+    rw [Finset.sum_congr rfl (fun i _ => h i), Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, nsmul_eq_mul]
+    ring)
 
 /-! ## 2. The Ricci Flow -/
 
-/-- A Ricci flow: a one-parameter family g(t) with ∂g/∂t = −2 Ric. -/
-structure RicciFlow (M : RiemannianManifold) where
-  metricFamily    : Nat → M.tangent → M.tangent → Int
-  initial         : ∀ v w, metricFamily 0 v w = M.metric v w
-  evolution_eq    : GeometricLawCertificate   -- ∂g/∂t = −2 Ric(g(t))
-  maxTime         : Nat    -- maximal existence time (or ∞ coded as 0)
+/-- A bilinear form on tangent vectors. -/
+abbrev Form (T : Type u) : Type u :=
+  T → T → Int
 
-/-- Normalised Ricci flow (constant volume). -/
-structure NormalisedRicciFlow (M : RiemannianManifold) extends
-    RicciFlow M where
-  volume_constant : GeometricLawCertificate
+/-- A solution of the Ricci flow in steps of time one: `g(t + 1) = g(t) - 2 Ric(g(t))`.
+The map `ric` takes a metric to its Ricci tensor. -/
+structure RicciFlow {T : Type u} (ric : Form T → Form T) (g₀ : Form T) where
+  /-- The metrics. -/
+  metricFamily : Nat → Form T
+  /-- The initial metric. -/
+  initial : Path (metricFamily 0) g₀
+  /-- The flow equation. -/
+  evolution_eq : ∀ t v w,
+    Path (metricFamily (t + 1) v w) (metricFamily t v w - 2 * ric (metricFamily t) v w)
 
-/-- Short-time existence (Hamilton, DeTurck). -/
-theorem ricci_flow_short_time_existence (M : RiemannianManifold) (RF : RicciFlow M)
-    (v w : M.tangent) :
-    RF.metricFamily 0 v w = M.metric v w :=
-  RF.initial v w
+/-- The flow is determined by the initial metric. -/
+theorem RicciFlow.unique {T : Type u} {ric : Form T → Form T} {g₀ : Form T}
+    (F G : RicciFlow ric g₀) (t : Nat) : F.metricFamily t = G.metricFamily t := by
+  induction t with
+  | zero => rw [F.initial.toEq, G.initial.toEq]
+  | succ t ih =>
+      funext v w
+      rw [(F.evolution_eq t v w).toEq, (G.evolution_eq t v w).toEq, ih]
 
-/-- Uniqueness certificate: the initial-data path cancels against its inverse. -/
-noncomputable def ricci_flow_uniqueness
-    (M : RiemannianManifold) (RF : RicciFlow M) (v w : M.tangent) :
-    RwEq
-      (Path.trans (Path.ofEq (RF.initial v w))
-        (Path.symm (Path.ofEq (RF.initial v w))))
-      (Path.refl (RF.metricFamily 0 v w)) :=
-  rweq_cmpA_inv_right (Path.ofEq (RF.initial v w))
+/-- The flow exists for all steps of time.  The metrics may stop being positive. -/
+noncomputable def ricciFlowSolution {T : Type u} (ric : Form T → Form T) (g₀ : Form T) :
+    RicciFlow ric g₀ where
+  metricFamily := fun t => t.rec g₀ (fun _ g v w => g v w - 2 * ric g v w)
+  initial := Path.refl _
+  evolution_eq := fun _ _ _ => Path.refl _
+
+/-- The round sphere of dimension `n`: its Ricci tensor is `(n - 1) g` for the unit metric
+`g`, and it doesn't change when the metric is multiplied by a number. -/
+def sphereRic (T : Type u) (g : Form T) (n : Nat) : Form T → Form T :=
+  fun _ v w => ((n : Int) - 1) * g v w
+
+/-- The metric of the sphere is multiplied by a factor that decreases linearly. -/
+noncomputable def sphereFlow {T : Type u} (g : Form T) (n : Nat) (r : Int) :
+    RicciFlow (sphereRic T g n) (fun v w => r * g v w) where
+  metricFamily := fun t v w => (r - 2 * ((n : Int) - 1) * t) * g v w
+  initial := Path.stepChain (by
+    funext v w
+    simp)
+  evolution_eq := fun t v w => Path.stepChain (by
+    show (r - 2 * ((n : Int) - 1) * ((t + 1 : Nat) : Int)) * g v w = _
+    unfold sphereRic
+    push_cast
+    ring)
+
+/-- The sphere of dimension `n` with factor `2 (n - 1) T` disappears at time `T`. -/
+theorem sphereFlow_extinct {T : Type u} (g : Form T) (n s : Nat) (v w : T) :
+    (sphereFlow g n (2 * ((n : Int) - 1) * s)).metricFamily s v w = 0 := by
+  show (2 * ((n : Int) - 1) * s - 2 * ((n : Int) - 1) * s) * g v w = 0
+  rw [sub_self, zero_mul]
+
+/-- In dimension at least 2 the lengths of the vectors decrease. -/
+theorem sphereFlow_shrinks {T : Type u} (g : Form T) (n : Nat) (hn : 2 ≤ n) (r : Int)
+    (v : T) (hv : 0 < g v v) (t : Nat) :
+    (sphereFlow g n r).metricFamily (t + 1) v v < (sphereFlow g n r).metricFamily t v v := by
+  rw [((sphereFlow g n r).evolution_eq t v v).toEq]
+  have h1 : 0 < ((n : Int) - 1) * g v v := mul_pos (by omega) hv
+  show _ - 2 * (((n : Int) - 1) * g v v) < _
+  linarith
+
+/-- The circle doesn't change, because its Ricci tensor is zero. -/
+theorem circle_stationary {T : Type u} (g : Form T) (r : Int) (t : Nat) (v w : T) :
+    (sphereFlow g 1 r).metricFamily t v w = r * g v w := by
+  show (r - 2 * (((1 : Nat) : Int) - 1) * t) * g v w = r * g v w
+  push_cast
+  ring
 
 /-! ## 3. Hamilton's Maximum Principle -/
 
-/-- Hamilton's scalar maximum principle: if ∂u/∂t ≤ Δu + f(u) and
-    u(0) ≥ c, then u(t) ≥ solution of ODE dc/dt = f(c). -/
-structure ScalarMaxPrinciple (M : RiemannianManifold) where
-  u           : Nat → M.carrier → Int   -- scalar quantity
-  subsolution : GeometricLawCertificate   -- ∂u/∂t ≤ Δu + f(u)
-  initial_bd  : GeometricLawCertificate   -- u(0) ≥ c₀
-  ode_bound   : GeometricLawCertificate   -- u(t) ≥ c(t) from ODE
+/-- One step of the discrete heat equation on the integers, multiplied by 4. -/
+def heatStep (h : Int → Int) (x : Int) : Int :=
+  h (x - 1) + 2 * h x + h (x + 1)
 
-/-- Hamilton's tensor maximum principle: a convex cone preserved by Rm#
-    is preserved by Ricci flow. -/
-structure TensorMaxPrinciple (M : RiemannianManifold) where
-  tensor       : Type u
-  cone         : tensor → Prop
-  cone_convex  : GeometricLawCertificate
-  preserved    : GeometricLawCertificate   -- the cone is preserved by the ODE dT/dt = Δ T + Q(T,Rm)
+/-- The maximum principle: a step doesn't raise the maximum. -/
+theorem heat_max_principle (h : Int → Int) (M : Int) (hM : ∀ x, h x ≤ M) (x : Int) :
+    heatStep h x ≤ 4 * M := by
+  have h1 := hM (x - 1)
+  have h2 := hM x
+  have h3 := hM (x + 1)
+  unfold heatStep
+  linarith
 
-/-- Positive Ricci curvature is preserved in dimension 3 (Hamilton): the
-    dimension datum is exposed as a genuine computational path `M.dim ⤳ 3`
-    between the distinct expressions `M.dim` and `3`. -/
-noncomputable def positive_ricci_preserved_dim3 (M : RiemannianManifold)
-    (h : M.dim = 3) : Path M.dim 3 := Path.ofEq h
+/-- The strong principle: if a step keeps the maximum at a point, the function takes it on
+the neighbours. -/
+theorem heat_strong_max_principle (h : Int → Int) (M : Int) (hM : ∀ x, h x ≤ M) (x : Int)
+    (hx : heatStep h x = 4 * M) : h (x - 1) = M ∧ h x = M ∧ h (x + 1) = M := by
+  have h1 := hM (x - 1)
+  have h2 := hM x
+  have h3 := hM (x + 1)
+  unfold heatStep at hx
+  refine ⟨?_, ?_, ?_⟩ <;> linarith
 
-/-- Positive curvature operator is preserved (Hamilton), with a local certificate. -/
-noncomputable def positive_curvature_operator_preserved
-    (M : RiemannianManifold) (tmp : TensorMaxPrinciple M) :
-    GeometricLawCertificate := tmp.preserved
-
-/-- 2-positive curvature operator is preserved under Ricci flow (Brendle-Schoen). -/
-noncomputable def two_positive_preserved (M : RiemannianManifold) (v w : M.tangent) :
-    RwEq
-      (Path.trans (Path.ofEq (M.symmetric v w))
-        (Path.symm (Path.ofEq (M.symmetric v w))))
-      (Path.refl (M.metric v w)) :=
-  rweq_cmpA_inv_right (Path.ofEq (M.symmetric v w))
+/-- The inverse heat equation has no maximum principle: a step raises the maximum of the
+function that is 1 at 0 and 0 elsewhere. -/
+theorem inverse_heat_no_max_principle :
+    ∃ h : Int → Int, (∀ x, h x ≤ 1) ∧ ∃ x, 4 * 1 < 8 * h x - heatStep h x := by
+  refine ⟨fun x => if x = 0 then 1 else 0, fun x => ?_, 0, by decide⟩
+  show (if x = 0 then (1 : Int) else 0) ≤ 1
+  split <;> decide
 
 /-! ## 4. Perelman's Entropy Functionals -/
 
-/-- Perelman's F-functional: F(g,f) = ∫ (R + |∇f|²) e^{−f} dV. -/
-structure PerelmanF (M : RiemannianManifold) where
-  f          : M.carrier → Int   -- the test function
-  F_value    : Int
-  monotone   : GeometricLawCertificate   -- dF/dt ≥ 0 under (g(t), f(t)) coupled flow
+/-- The values of an entropy along a flow. -/
+structure PerelmanF where
+  /-- The value at each time. -/
+  value : Nat → Int
+  /-- It doesn't decrease. -/
+  monotone : ∀ t, value t ≤ value (t + 1)
 
-/-- Perelman's W-entropy:
-    W(g,f,τ) = ∫ [τ(|∇f|² + R) + f − n] (4πτ)^{−n/2} e^{−f} dV. -/
-structure PerelmanW (M : RiemannianManifold) where
-  f          : M.carrier → Int
-  tau        : Nat     -- the scale parameter τ > 0
-  W_value    : Int
-  monotone   : GeometricLawCertificate   -- dW/dt ≥ 0
+/-- The entropy at a later time is at least as large. -/
+theorem perelman_F_monotone (P : PerelmanF) {s t : Nat} (h : s ≤ t) :
+    P.value s ≤ P.value t :=
+  monotone_nat_of_le_succ P.monotone h
 
-/-- The μ-functional: μ(g,τ) = inf_f W(g,f,τ). -/
-structure PerelmanMu (M : RiemannianManifold) where
-  tau     : Nat
-  mu_val  : Int
-  infimum : GeometricLawCertificate
+/-- There are no steady breathers: if the entropy returns to a value, it was constant in
+between. -/
+theorem no_steady_breather (P : PerelmanF) {s t : Nat} (h : P.value s = P.value t)
+    {r : Nat} (h1 : s ≤ r) (h2 : r ≤ t) : P.value r = P.value s :=
+  le_antisymm ((perelman_F_monotone P h2).trans h.ge) (perelman_F_monotone P h1)
 
-/-- The ν-functional: ν(g) = inf_τ μ(g,τ). -/
-structure PerelmanNu (M : RiemannianManifold) where
-  nu_val  : Int
-  infimum : GeometricLawCertificate
+/-! ## 5. Ricci Solitons -/
 
-/-- Monotonicity of F-functional. -/
-noncomputable def perelman_F_monotone (M : RiemannianManifold)
-    (_pf : PerelmanF M) : GeometricLawCertificate := _pf.monotone
+/-- The three kinds of solitons. -/
+inductive SolitonType
+  | Shrinking
+  | Steady
+  | Expanding
+  deriving DecidableEq
 
-/-- Monotonicity of W-entropy. -/
-noncomputable def perelman_W_monotone (M : RiemannianManifold)
-    (_pw : PerelmanW M) : GeometricLawCertificate := _pw.monotone
+/-- The kind of a soliton with constant `c`. -/
+def solitonType (c : Int) : SolitonType :=
+  if 0 < c then SolitonType.Shrinking
+  else if c = 0 then SolitonType.Steady
+  else SolitonType.Expanding
 
-/-- Perelman's no local collapsing theorem. -/
-noncomputable def no_local_collapsing (M : RiemannianManifold)
-    (_RF : RicciFlow M) : GeometricLawCertificate := _RF.evolution_eq
+/-- An Einstein metric: a soliton without a vector field. -/
+structure RicciSoliton {M : RiemannianManifold.{u}} (R : RiemannTensor M) {ι : Type v}
+    [Fintype ι] (e : ι → M.tangent) where
+  /-- The constant. -/
+  constant : Int
+  /-- The equation `Ric = c g`. -/
+  soliton_eq : ∀ X Y, Path (ricci R e X Y) (constant * M.metric X Y)
 
-/-! ## 5. κ-Noncollapsing -/
+/-- A metric of constant curvature is a soliton. -/
+noncomputable def constCurvatureSoliton (n : Nat) (k : Int) :
+    RicciSoliton (constCurvature (euclidean n) k) (frame n) where
+  constant := k * ((n : Int) - 1)
+  soliton_eq := euclidean_ricci n k
 
-/-- κ-noncollapsing: vol B(p,r) ≥ κ rⁿ whenever |Rm| ≤ r⁻² on B(p,r). -/
-structure KappaNoncollapsing (M : RiemannianManifold)
-    (RF : RicciFlow M) where
-  kappa      : Nat      -- κ > 0
-  kappa_pos  : kappa > 0
-  noncollapsed : GeometricLawCertificate   -- volume lower bound
+/-- In dimension 3, positive curvature gives a shrinking soliton, zero curvature a steady
+one, and negative curvature an expanding one. -/
+theorem soliton_types :
+    solitonType (constCurvatureSoliton 3 1).constant = SolitonType.Shrinking ∧
+      solitonType (constCurvatureSoliton 3 0).constant = SolitonType.Steady ∧
+      solitonType (constCurvatureSoliton 3 (-1)).constant = SolitonType.Expanding := by
+  decide
 
-/-- κ-noncollapsing follows from W-entropy monotonicity. -/
-noncomputable def kappa_from_W (M : RiemannianManifold) (_RF : RicciFlow M)
-    (_pw : PerelmanW M) : GeometricLawCertificate := _pw.monotone
+/-- The constant of a soliton is determined if there is a frame vector. -/
+theorem soliton_constant_unique (n : Nat) (i : Fin n) (R : RiemannTensor (euclidean n))
+    (S S' : RicciSoliton R (frame n)) : S.constant = S'.constant := by
+  have h := (S.soliton_eq (frame n i) (frame n i)).toEq.symm.trans
+    (S'.soliton_eq (frame n i) (frame n i)).toEq
+  have h1 : frame n i i = 1 := if_pos rfl
+  rwa [metric_frame, h1, mul_one, mul_one] at h
 
-/-! ## 6. Singularity Analysis -/
+/-! ## 6. Surgery -/
 
-/-- Types of Ricci flow singularities. -/
-inductive SingularityType
-  | TypeI    -- (T−t)|Rm| ≤ C
-  | TypeII   -- sup (T−t)|Rm| = ∞
+/-- A Ricci flow with surgery, by its volumes. -/
+structure RicciFlowWithSurgery where
+  /-- Number of surgeries. -/
+  count : Nat
+  /-- The volume before each surgery, and at the end. -/
+  volume : Nat → Nat
+  /-- The volume that a surgery removes at least. -/
+  removed : Nat
+  /-- It is positive. -/
+  removed_pos : 0 < removed
+  /-- Each surgery removes that much. -/
+  surgery : ∀ i, i < count → volume (i + 1) + removed ≤ volume i
 
-/-- A Ricci flow singularity model. -/
-structure SingularityModel (M : RiemannianManifold) where
-  singTime       : Nat
-  singType       : SingularityType
-  blowupSequence : Nat → Int   -- |Rm| at rescaled times
-  limit          : GeometricLawCertificate        -- converges to a singularity model
+/-- The number of surgeries is bounded by the initial volume. -/
+theorem surgery_count_le (S : RicciFlowWithSurgery) : S.count * S.removed ≤ S.volume 0 := by
+  have h : ∀ i, i ≤ S.count → i * S.removed + S.volume i ≤ S.volume 0 := by
+    intro i
+    induction i with
+    | zero => intro _; omega
+    | succ i ih =>
+        intro hi
+        have h1 := ih (by omega)
+        have h2 := S.surgery i (by omega)
+        rw [Nat.succ_mul]
+        omega
+  have h1 := h S.count (le_refl _)
+  omega
 
-/-- Rescaling at a singularity produces a κ-noncollapsed ancient solution. -/
-noncomputable def singularity_limit_ancient (M : RiemannianManifold)
-    (_S : SingularityModel M) : GeometricLawCertificate := _S.limit
+/-! ## 7. Mean Curvature Flow -/
 
-/-- Neckpinch singularity: modelled on shrinking cylinder S^{n-1} × ℝ. -/
-structure Neckpinch (M : RiemannianManifold) where
-  cylinderDim   : Nat
-  shrinking     : GeometricLawCertificate
-  model_cylinder : GeometricLawCertificate
-
-/-- Degenerate neckpinch (Type II). -/
-structure DegenerateNeckpinch (M : RiemannianManifold)
-    extends Neckpinch M where
-  typeII : GeometricLawCertificate
-
-/-! ## 7. Ancient Solutions -/
-
-/-- An ancient solution: a Ricci flow defined for all t ∈ (−∞, T). -/
-structure AncientSolution (M : RiemannianManifold) where
-  metricFamily : Int → M.tangent → M.tangent → Int   -- defined for t < T
-  evolution    : GeometricLawCertificate   -- satisfies Ricci flow
-  ancient      : GeometricLawCertificate   -- defined for all past time
-
-/-- The shrinking round sphere is an ancient Type I solution. -/
-structure ShrinkingSphere where
-  dim      : Nat
-  radius   : Nat → Int   -- r(t) = √(2(n−1)(T−t))
-  ancient  : GeometricLawCertificate
-  typeI    : GeometricLawCertificate
-  rotationally_symmetric : GeometricLawCertificate
-
-/-- The Bryant soliton: steady, rotationally symmetric, unique in dim 3. -/
-structure BryantSoliton where
-  dim_three : GeometricLawCertificate
-  steady    : GeometricLawCertificate
-  rot_sym   : GeometricLawCertificate
-  unique    : GeometricLawCertificate
-
-/-- Perelman's classification of 3D κ-noncollapsed ancient solutions. -/
-noncomputable def perelman_ancient_classification_dim3 (M : RiemannianManifold)
-    (A : AncientSolution M) : GeometricLawCertificate := A.ancient
-
-/-! ## 8. Ricci Solitons -/
-
-/-- A Ricci soliton: Ric + ½ L_V g = λg. -/
-inductive SolitonType | Shrinking | Steady | Expanding
-
-structure RicciSoliton (M : RiemannianManifold) where
-  vectorField   : M.carrier → M.tangent   -- V
-  solitonType   : SolitonType
-  soliton_eq    : GeometricLawCertificate   -- Ric + ½ L_V g = λg
-
-/-- A gradient Ricci soliton: V = ∇f. -/
-structure GradientSoliton (M : RiemannianManifold) extends
-    RicciSoliton M where
-  potential : M.carrier → Int   -- f
-  gradient  : GeometricLawCertificate              -- V = ∇f
-
-/-- Compact shrinking solitons in dim 2 are round S²: the soliton type is consistent. -/
-noncomputable def compact_shrinking_2d (M : RiemannianManifold) (GS : GradientSoliton M) :
-    GeometricLawCertificate := GS.gradient
-
-/-- Perelman: compact shrinking solitons in dim 3 are S³/Γ or S²×S¹. -/
-noncomputable def perelman_compact_shrinking_3d (S : ShrinkingSphere) :
-    GeometricLawCertificate := S.typeI
-
-/-! ## 9. Surgery -/
-
-/-- Ricci flow with surgery (Perelman, dimension 3). -/
-structure RicciFlowWithSurgery (M : RiemannianManifold) where
-  dim_three       : M.dim = 3
-  surgeryTimes    : List Nat
-  preSurgery      : GeometricLawCertificate
-  postSurgery     : GeometricLawCertificate
-  topological_change : GeometricLawCertificate   -- surgery removes necks, caps
-
-/-- The surgery algorithm terminates in finite time. -/
-noncomputable def surgery_terminates (M : RiemannianManifold)
-    (_S : RicciFlowWithSurgery M) : GeometricLawCertificate := _S.postSurgery
-
-/-- After finitely many surgeries, the remaining pieces are
-    geometric (Perelman → geometrisation). -/
-noncomputable def geometrisation (M : RiemannianManifold)
-    (_S : RicciFlowWithSurgery M) : GeometricLawCertificate :=
-  _S.topological_change
-
-/-! ## 10. Mean Curvature Flow -/
-
-/-- An immersion of a hypersurface in ambient Euclidean space. -/
+/-- A hypersurface. -/
 structure Hypersurface where
-  carrier    : Type u
-  ambient    : Type u
-  immersion  : carrier → ambient
-  dim        : Nat        -- dimension of the hypersurface
-  ambientDim : Nat        -- dimension of the ambient space
-  -- Codimension one: `ambientDim = dim + 1`, recorded as a genuine `Nat` path.
-  codim_one  : Path ambientDim (dim + 1)
+  /-- The points. -/
+  carrier : Type u
+  /-- The ambient space. -/
+  ambient : Type u
+  /-- The immersion. -/
+  immersion : carrier → ambient
+  /-- Dimension of the hypersurface. -/
+  dim : Nat
+  /-- Dimension of the ambient space. -/
+  ambientDim : Nat
+  /-- The codimension is one. -/
+  codim_one : Path ambientDim (dim + 1)
 
-/-- Mean curvature flow: ∂F/∂t = H ν. -/
-structure MeanCurvatureFlow (Surf : Hypersurface) where
-  family          : Nat → Surf.carrier → Surf.ambient
-  initial         : ∀ x, family 0 x = Surf.immersion x
-  evolution_eq    : GeometricLawCertificate   -- ∂F/∂t = H ν
-  maxTime         : Nat
+/-- The mean curvature flow of a round sphere of dimension `n`, by the square of its
+radius: `(r²)' = - 2 n`. -/
+structure MeanCurvatureFlow (n : Nat) where
+  /-- The square of the radius. -/
+  radiusSq : Nat → Int
+  /-- The flow equation. -/
+  evolution_eq : ∀ t, Path (radiusSq (t + 1)) (radiusSq t - 2 * n)
 
-/-- Huisken's theorem: convex MCF in ℝⁿ⁺¹ shrinks to a round point. -/
-noncomputable def huisken_convex_round_point (Surf : Hypersurface)
-    (_MCF : MeanCurvatureFlow Surf) : GeometricLawCertificate :=
-  _MCF.evolution_eq
+/-- The square of the radius decreases linearly. -/
+noncomputable def MeanCurvatureFlow.radiusSq_eq {n : Nat} (F : MeanCurvatureFlow n)
+    (t : Nat) : Path (F.radiusSq t) (F.radiusSq 0 - 2 * n * t) :=
+  Path.stepChain (by
+    induction t with
+    | zero => simp
+    | succ t ih =>
+        rw [(F.evolution_eq t).toEq, ih]
+        push_cast
+        ring)
 
-/-- Mean convex MCF and the level-set / viscosity solution approach. -/
-structure MeanConvexMCF (Surf : Hypersurface) extends
-    MeanCurvatureFlow Surf where
-  mean_convex : GeometricLawCertificate   -- H ≥ 0
+/-- The avoidance principle: concentric spheres stay disjoint, and the distance between the
+squares of the radii doesn't change. -/
+theorem mcf_avoidance_principle {n : Nat} (F G : MeanCurvatureFlow n)
+    (h : F.radiusSq 0 < G.radiusSq 0) (t : Nat) : F.radiusSq t < G.radiusSq t := by
+  rw [(F.radiusSq_eq t).toEq, (G.radiusSq_eq t).toEq]
+  omega
 
-/-- Self-shrinker: a surface satisfying H = ⟨F, ν⟩ / 2. -/
-structure SelfShrinker (Surf : Hypersurface) where
-  shrinker_eq : GeometricLawCertificate
-  examples    : GeometricLawCertificate   -- sphere, cylinder
+/-- A sphere of positive dimension disappears in finite time. -/
+theorem mcf_extinct {n : Nat} (hn : 0 < n) (F : MeanCurvatureFlow n) :
+    ∃ t, F.radiusSq t ≤ 0 := by
+  refine ⟨(F.radiusSq 0).toNat, ?_⟩
+  rw [(F.radiusSq_eq _).toEq]
+  have h1 : F.radiusSq 0 ≤ ((F.radiusSq 0).toNat : Int) := Int.self_le_toNat _
+  have h2 : (0 : Int) ≤ ((F.radiusSq 0).toNat : Int) := Int.natCast_nonneg _
+  have h3 : (1 : Int) ≤ n := by omega
+  nlinarith [mul_nonneg (show (0 : Int) ≤ n - 1 by omega) h2]
 
-/-- Translating soliton: H = ⟨e, ν⟩ for a fixed direction e. -/
-structure TranslatingSoliton (Surf : Hypersurface) where
-  translator_eq : GeometricLawCertificate
-  grim_reaper   : GeometricLawCertificate   -- the Grim Reaper in ℝ²
-
-/-! ## 11. Curve Shortening Flow -/
-
-/-- Curve shortening flow: 1-dimensional MCF on plane curves. -/
-structure CurveShorteningFlow where
-  curve       : Nat → Int → Int   -- γ(t, θ)
-  evolution   : GeometricLawCertificate               -- ∂γ/∂t = κ ν
-
-/-- Gage-Hamilton: embedded convex curves shrink to round points under CSF. -/
-noncomputable def gage_hamilton_convex (csf : CurveShorteningFlow) :
-    GeometricLawCertificate := csf.evolution
-
-/-- Grayson's theorem: every embedded closed curve eventually becomes
-    convex under CSF, then shrinks to a round point. -/
-noncomputable def grayson_theorem (csf : CurveShorteningFlow) :
-    GeometricLawCertificate := csf.evolution
-
-/-! ## 12. Brendle-Schoen Differentiable Sphere Theorem -/
-
-/-- Brendle-Schoen: a closed simply-connected Riemannian manifold with
-    pointwise strictly ¼-pinched sectional curvature is diffeomorphic to Sⁿ. -/
-structure BrendleSchoen (M : RiemannianManifold) where
-  simply_connected : GeometricLawCertificate
-  quarter_pinched  : GeometricLawCertificate   -- ¼ < K_min/K_max ≤ 1
-  diffeo_sphere    : GeometricLawCertificate   -- M ≅_diff Sⁿ
-
-/-- The proof uses the Ricci flow and the preserved cone of 2-nonnegative
-    curvature operators (Böhm-Wilking). -/
-noncomputable def brendle_schoen_via_ricci_flow (M : RiemannianManifold)
-    (_BS : BrendleSchoen M) : GeometricLawCertificate :=
-  _BS.diffeo_sphere
-
-/-- Böhm-Wilking: construction of pinching families of cones. -/
-noncomputable def bohm_wilking_pinching_family
-    (M : RiemannianManifold) (BS : BrendleSchoen M) :
-    RwEq
-      (Path.trans BS.quarter_pinched.budget_path
-        (Path.symm BS.quarter_pinched.budget_path))
-      (Path.refl (BS.quarter_pinched.inputScale + BS.quarter_pinched.allowance)) :=
-  BS.quarter_pinched.coherence
-
-/-! ## 13. Hamilton's 3-Manifold Theorem -/
-
-/-- Hamilton: a closed 3-manifold with Ric > 0 is diffeomorphic to
-    a spherical space form S³/Γ. -/
-structure HamiltonPositiveRicci where
-  dim_three    : GeometricLawCertificate
-  ric_positive : GeometricLawCertificate
-  conclusion   : GeometricLawCertificate   -- diffeo to S³/Γ
-
-/-- The normalised Ricci flow converges to a constant-curvature metric. -/
-noncomputable def hamilton_convergence_dim3 (H : HamiltonPositiveRicci) :
-    GeometricLawCertificate := H.conclusion
-
-/-! ## 14. Additional Theorems -/
-
-noncomputable def ricci_flow_preserves_positive_scalar (M : RiemannianManifold)
-    (_RF : RicciFlow M) : GeometricLawCertificate := _RF.evolution_eq
-
-noncomputable def perelman_F_gradient_flow (M : RiemannianManifold)
-    (_pf : PerelmanF M) : GeometricLawCertificate := _pf.monotone
-
-noncomputable def type_I_blowup_limit_soliton (M : RiemannianManifold)
-    (S : SingularityModel M) (_h : S.singType = SingularityType.TypeI) :
-    GeometricLawCertificate := S.limit
-
-theorem mcf_avoidance_principle (Surf₁ Surf₂ : Hypersurface)
-    (_MCF₁ : MeanCurvatureFlow Surf₁) (_MCF₂ : MeanCurvatureFlow Surf₂) :
-    (∀ x : Surf₁.carrier, _MCF₁.family 0 x = Surf₁.immersion x) ∧
-      (∀ x : Surf₂.carrier, _MCF₂.family 0 x = Surf₂.immersion x) :=
-  ⟨_MCF₁.initial, _MCF₂.initial⟩
-
-noncomputable def shrinking_sphere_selfsimilar (S : ShrinkingSphere) :
-    GeometricLawCertificate := S.rotationally_symmetric
-
-noncomputable def ricci_soliton_is_ancient (M : RiemannianManifold)
-    (RS : RicciSoliton M) (_h : RS.solitonType = SolitonType.Shrinking) :
-    GeometricLawCertificate := RS.soliton_eq
-
-theorem metric_symmetry (M : RiemannianManifold) (v w : M.tangent) :
-    M.metric v w = M.metric w v :=
-  M.symmetric v w
-
-theorem kappa_noncollapsing_positive (M : RiemannianManifold)
-    (RF : RicciFlow M) (K : KappaNoncollapsing M RF) :
-    K.kappa > 0 :=
-  K.kappa_pos
-
-
-
-/-! ## Concrete geometric-flow certificate at explicit numeric data -/
-
-/-- A concrete curvature reassembly at explicit slices `(2, 3, 5)`:
-    `(2 + 3) + 5 ⤳ 2 + (3 + 5) ⤳ 2 + (5 + 3)` — a genuine two-step trace. -/
-noncomputable def concreteCurvPath : Path ((2 + 3) + 5) (2 + (5 + 3)) :=
-  curvTwoStep 2 3 5
-
-/-- The reassembled curvature slice value computes to the concrete `10`. -/
-theorem concreteCurv_value : (2 : Nat) + (5 + 3) = 10 := by decide
-
-/-- A concrete `Int` energy reassembly at explicit values `(3, 5, 7)`. -/
-noncomputable def concreteEnergyPath : Path (((3 : Int) + 5) + 7) (3 + (7 + 5)) :=
-  energyTwoStep 3 5 7
-
-/-- The reassembled energy value computes to the concrete `15`. -/
-theorem concreteEnergy_value : (3 : Int) + (7 + 5) = 15 := by decide
-
-/-- Capstone certificate bundling concrete `Nat` and `Int` flow data with genuine
-    multi-step `Path.trans` traces, non-decorative cancellation `RwEq`s, and an
-    associativity `RwEq` over three genuine (non-reflexive) commutation steps. -/
-structure FlowCapstoneCertificate where
-  /-- Concrete curvature-slice data (`Nat`). -/
-  a : Nat
-  b : Nat
-  c : Nat
-  /-- Concrete curvature/energy data (`Int`). -/
-  x : Int
-  y : Int
-  z : Int
-  /-- A genuine **two-step** `Nat` curvature path (`curvTwoStep`). -/
-  curvPath : Path ((a + b) + c) (a + (c + b))
-  /-- Law certificate over the two-step curvature path. -/
-  curvTrace : PathLawCertificate ((a + b) + c) (a + (c + b))
-  /-- Non-decorative cancellation of the two-step curvature trace. -/
-  curvCoh : RwEq (Path.trans curvPath (Path.symm curvPath)) (Path.refl ((a + b) + c))
-  /-- A genuine **two-step** `Int` energy path (`energyTwoStep`). -/
-  energyPath : Path ((x + y) + z) (x + (z + y))
-  /-- Non-decorative cancellation of the two-step energy trace. -/
-  energyCoh : RwEq (Path.trans energyPath (Path.symm energyPath)) (Path.refl ((x + y) + z))
-  /-- Associativity coherence over three genuine `energyComm` steps (`trans_assoc`). -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (energyComm x y) (energyComm y x)) (energyComm x y))
-    (Path.trans (energyComm x y) (Path.trans (energyComm y x) (energyComm x y)))
-
-/-- The capstone instantiated at concrete flow data: curvature slices `(2, 3, 5)`
-    and energy values `(3, 5, 7)`. -/
-noncomputable def flowCapstone : FlowCapstoneCertificate where
-  a := 2
-  b := 3
-  c := 5
-  x := 3
-  y := 5
-  z := 7
-  curvPath := curvTwoStep 2 3 5
-  curvTrace := PathLawCertificate.ofPath (curvTwoStep 2 3 5)
-  curvCoh := curvTwoStep_cancel 2 3 5
-  energyPath := energyTwoStep 3 5 7
-  energyCoh := energyTwoStep_cancel 3 5 7
-  assocCoh := rweq_tt (energyComm 3 5) (energyComm 5 3) (energyComm 3 5)
-
-/-- The flow capstone's associativity coherence, exposed as a standalone
-    non-decorative `RwEq` over three genuine `energyComm` steps. -/
-noncomputable def flowCapstone_assoc :
-    RwEq
-      (Path.trans (Path.trans (energyComm 3 5) (energyComm 5 3)) (energyComm 3 5))
-      (Path.trans (energyComm 3 5) (Path.trans (energyComm 5 3) (energyComm 3 5))) :=
-  flowCapstone.assocCoh
-
-/-! ## Computational path expansion: flow rewrites -/
-
-section FlowRewrite
-
-variable {M : RiemannianManifold}
-
-noncomputable def flowRewriteStep (x y : RicciFlow M)
-    (h : x = y) : _root_.ComputationalPaths.Step (RicciFlow M) :=
-  _root_.ComputationalPaths.Step.mk x y h
-
-noncomputable def ricciFlowPathWitness (x y : RicciFlow M)
-    (h : x = y) : Path x y :=
-  Path.stepChain h
-
-noncomputable def flowRewrite {x y : RicciFlow M} (p q : Path x y) : Prop :=
-  ∃ r : Path y y, q = Path.trans p r
-
-noncomputable def flowRewriteConfluent : Prop :=
-  ∀ {x y : RicciFlow M} (p q₁ q₂ : Path x y),
-    flowRewrite p q₁ →
-    flowRewrite p q₂ →
-    ∃ q₃ : Path x y, flowRewrite q₁ q₃ ∧ flowRewrite q₂ q₃
-
-theorem flowRewrite_refl {x y : RicciFlow M} (p : Path x y) :
-    flowRewrite p (Path.trans p (Path.refl y)) := by
-  exact ⟨Path.refl y, rfl⟩
-
--- flowRewrite_confluence: unprovable with structural step-list equality (deleted)
-
-theorem flowRewrite_coherence {x y z w : RicciFlow M}
-    (p : Path x y) (q : Path y z) (r : Path z w) :
-    Path.trans (Path.trans p q) r = Path.trans p (Path.trans q r) := by
-  simp
-
-end FlowRewrite
+/-- A sphere doesn't stay the same, so it is not a stationary solution. -/
+theorem mcf_not_stationary {n : Nat} (hn : 0 < n) (F : MeanCurvatureFlow n) :
+    F.radiusSq 1 ≠ F.radiusSq 0 := by
+  have h := (F.evolution_eq 0).toEq
+  rw [show 0 + 1 = 1 from rfl] at h
+  omega
 
 end GeometricFlows
 end Topology

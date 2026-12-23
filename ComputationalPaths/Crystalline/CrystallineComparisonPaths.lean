@@ -24,7 +24,7 @@ inductive CrystallineComparisonStep : Type
   | filtrationCompatibility
 
 /-- Path-preserving crystalline/de Rham-Witt comparison package. -/
-structure CrystallineComparisonPathData {Ring : Type u}
+structure CrystallineComparisonPathData {Ring : Type u} [CommRing Ring]
     (W : DeRhamWittPathData Ring) (X : Type v) where
   crystallineClass : Nat → X → W.level 1
   deRhamWittClass : Nat → X → W.level 1
@@ -45,7 +45,7 @@ structure CrystallineComparisonPathData {Ring : Type u}
 
 namespace CrystallineComparisonPathData
 
-variable {Ring : Type u} {X : Type v}
+variable {Ring : Type u} [CommRing Ring] {X : Type v}
 variable {W : DeRhamWittPathData Ring}
 variable (C : CrystallineComparisonPathData W X)
 
@@ -133,7 +133,7 @@ noncomputable def frobeniusComparison_rweq (n : Nat) (x : X) :
 end CrystallineComparisonPathData
 
 /-- Trivial crystalline comparison package over the trivial de Rham-Witt model. -/
-noncomputable def trivialCrystallineComparisonPathData (Ring : Type u) :
+noncomputable def trivialCrystallineComparisonPathData (Ring : Type u) [CommRing Ring] :
     CrystallineComparisonPathData
       (W := DeRhamWittPaths.trivialDeRhamWittPathData Ring) PUnit where
   crystallineClass := fun _ _ => PUnit.unit

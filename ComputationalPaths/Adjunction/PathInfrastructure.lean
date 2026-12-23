@@ -4,9 +4,16 @@
 This module provides lightweight infrastructure for encoding adjunction
 unit/counit triangles directly as computational paths. The zigzag identities
 are proved as `RwEq` derivations by explicit rewriting and cancellation.
+
+The unit and the counit are paths, so they are equalities: the two functions of
+an `AdjunctionData` are inverse to each other (`AdjunctionData.equiv`), and a
+function that isn't bijective has no adjoint in this sense
+(`not_left_adjoint_natAbs`). The zigzag identities are no further condition,
+because any two paths with the same ends are `RwEq`.
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Logic.Equiv.Defs
 
 namespace ComputationalPaths
 namespace Adjunction
@@ -93,7 +100,30 @@ noncomputable def zigzag_of_inverse
   left := left_zigzag_of_inverse (adj := adj) hε
   right := right_zigzag_of_inverse (adj := adj) hη
 
+/-- The two functions of an adjunction are inverse to each other. -/
+def equiv (adj : AdjunctionData C D F G) : C ≃ D where
+  toFun := F
+  invFun := G
+  left_inv := fun x => (adj.unit x).toEq.symm
+  right_inv := fun y => (adj.counit y).toEq
+
+/-- `F x = y` holds exactly if `x = G y`. -/
+theorem adjoint_iff (adj : AdjunctionData C D F G) (x : C) (y : D) : F x = y ↔ x = G y :=
+  ⟨fun h => (adj.unit x).toEq.trans (_root_.congrArg G h),
+    fun h => (_root_.congrArg F h).trans (adj.counit y).toEq⟩
+
 end AdjunctionData
+
+/-- The shift of the integers by one is adjoint to the shift back. -/
+noncomputable def shiftAdjunction : AdjunctionData Int Int (fun n => n + 1) (fun n => n - 1) where
+  unit := fun n => Path.stepChain (show n = n + 1 - 1 by omega)
+  counit := fun n => Path.stepChain (show n - 1 + 1 = n by omega)
+
+/-- The absolute value has no right adjoint, because 1 and -1 have the same one. -/
+theorem not_left_adjoint_natAbs (G : Nat → Int) : IsEmpty (AdjunctionData Int Nat Int.natAbs G) :=
+  ⟨fun adj => by
+    have h : (1 : Int) = -1 := adj.equiv.injective (show Int.natAbs 1 = Int.natAbs (-1) from rfl)
+    exact absurd h (by decide)⟩
 
 end Adjunction
 end ComputationalPaths

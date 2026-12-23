@@ -20,6 +20,24 @@ Floer homology is an infinite-dimensional analogue of Morse homology:
 - **Morse-Bott**: generalization to clean intersections
 - **Gradient flow**: L²-gradient flow of the action functional
 
+## Main results
+
+- `constant_hamiltonian_degenerate`: the orbits of a constant Hamiltonian are degenerate
+- `origin_nonDegenerate`: an orbit that is nondegenerate
+- `ModTwoComplex.betti_le_rank`: there are at least as many generators as the homology
+  requires, which is the algebra behind the Arnold conjecture
+- `PSSIsomorphism.arnold_orbits`: so there are as many orbits with different starting points
+- `constantSpectral`: spectral invariants with negative values
+- `sphereModTwo_betti`: the homology of the sphere from two orbits in each index
+- `integral_counts_not_zero`: the counts only cancel modulo 2
+- `GradientFlow.action_le`: the action drops along a flow line
+- `ModTwoChainMap.comp`: continuation maps compose
+
+The analysis is not formalized: moduli spaces, their counts, the Conley-Zehnder indices and
+the PSS isomorphism are data.  The manifold is a discrete model of dimension two: every point
+can be displaced by integer vectors, and differences along unit vectors take the place of
+derivatives, in Hamilton's equation and in the linearized flow.
+
 ## References
 
 - Floer, "Morse theory for Lagrangian intersections"
@@ -29,602 +47,763 @@ Floer homology is an infinite-dimensional analogue of Morse homology:
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Data.Fintype.Pi
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Linarith
 
 namespace ComputationalPaths
 namespace Path
 namespace Topology
 namespace FloerHomology
 
-open Algebra HomologicalAlgebra
+open Matrix
 
 universe u v
 
-/-! ## Genuine computational-path primitives for Floer index/rank bookkeeping
+/-! ## Hamiltonian Flow -/
 
-The Conley–Zehnder index, homology rank, energy and differential-count data
-recorded throughout this module lives in `Nat`/`Int`.  The following primitives
-turn the *arithmetic* of that data into genuine computational paths: each is a
-real rewrite trace (associativity / commutativity of an index or rank sum), not
-a `True` placeholder or a reflexive stub.  They are reused below to build
-multi-step `Path.trans` chains and non-decorative `RwEq` coherences. -/
+/-- One step of the flow of a function `H`, by Hamilton's equations `q' = ∂H/∂p` and
+`p' = -∂H/∂q`.  Here `displace x v` is the point `x` displaced by the vector `v`, and the
+derivatives are differences along the unit vectors. -/
+def hamiltonianStep {X : Type u} (displace : X → (Fin 2 → Int) → X) (H : X → Int)
+    (x : X) : X :=
+  displace x ![H (displace x ![0, 1]) - H x, H x - H (displace x ![1, 0])]
 
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` index/rank data,
-    a genuine single-step computational path witnessed by `Nat.add_assoc`. -/
-noncomputable def idxAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
+/-- The first `n` steps of the flow of a time-dependent function. -/
+def hamiltonianFlow {X : Type u} (displace : X → (Fin 2 → Int) → X) (H : Nat → X → Int) :
+    Nat → X → X
+  | 0, x => x
+  | n + 1, x => hamiltonianStep displace (H n) (hamiltonianFlow displace H n x)
 
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat` index/rank data. -/
-noncomputable def idxComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
+/-- The data of a symplectic manifold of dimension two with a time-dependent Hamiltonian, in
+a discrete model.  The Hamiltonian determines the flow, and the flow determines its
+linearization. -/
+structure FloerData where
+  /-- Points. -/
+  carrier : Type u
+  /-- Tangent vectors. -/
+  tangent : Type u
+  /-- The Hamiltonian. -/
+  hamiltonian : Nat → carrier → Int
+  /-- Its period in time. -/
+  period : Nat
+  /-- It is positive. -/
+  period_pos : period > 0
+  /-- The Hamiltonian is periodic. -/
+  hamiltonian_periodic : ∀ t x, Path (hamiltonian (t + period) x) (hamiltonian t x)
+  /-- A point displaced by a vector. -/
+  displace : carrier → (Fin 2 → Int) → carrier
+  /-- The zero vector doesn't move a point. -/
+  displace_zero : ∀ x, Path (displace x 0) x
+  /-- Different vectors lead to different points. -/
+  displace_injective : ∀ x, Function.Injective (displace x)
+  /-- The linearized flow.  Its rows are the images of the unit vectors. -/
+  linearStep : Nat → carrier → Matrix (Fin 2) (Fin 2) Int
+  /-- It is the difference of the flow along the unit vectors. -/
+  linearStep_eq : ∀ t x i,
+    Path (hamiltonianStep displace (hamiltonian t)
+        (displace x ((1 : Matrix (Fin 2) (Fin 2) Int) i)))
+      (displace (hamiltonianStep displace (hamiltonian t) x) (linearStep t x i))
+  /-- The almost complex structure. -/
+  almostComplex : tangent → tangent
+  /-- The negative of a tangent vector. -/
+  neg : tangent → tangent
+  /-- `J² = -1`. -/
+  almostComplex_sq : ∀ v, Path (almostComplex (almostComplex v)) (neg v)
 
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` obtained by congruence in
-    the right summand — a genuine single step over the opaque summands. -/
-noncomputable def idxInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
+/-- So `J` has order 4 when negation is an involution. -/
+noncomputable def FloerData.almostComplex_four (M : FloerData.{u})
+    (h : ∀ v, Path (M.neg (M.neg v)) v) (v : M.tangent) :
+    Path (M.almostComplex (M.almostComplex (M.almostComplex (M.almostComplex v)))) v :=
+  Path.trans (M.almostComplex_sq _)
+    (Path.trans (Path.congrArg M.neg (M.almostComplex_sq v)) (h v))
 
-/-- A genuine **two-step** computational path on an index slice: first
-    reassociate `(a + b) + c ⤳ a + (b + c)`, then commute the inner pair
-    `⤳ a + (c + b)`.  The trace has length two — this is not a reflexive path. -/
-noncomputable def idxReassoc (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (idxAssoc a b c) (idxInner a b c)
+/-- One step of the flow of the Hamiltonian. -/
+def FloerData.flowStep (M : FloerData.{u}) (t : Nat) : M.carrier → M.carrier :=
+  hamiltonianStep M.displace (M.hamiltonian t)
 
-/-- The two-step index path composed with its inverse cancels to the reflexive
-    path — a genuine, non-decorative `RwEq` coherence (the `trans_symm` rule)
-    applied to a length-two trace rather than a decorative reflexive one. -/
-noncomputable def idxReassoc_cancel (a b c : Nat) :
-    RwEq (Path.trans (idxReassoc a b c) (Path.symm (idxReassoc a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (idxReassoc a b c)
+/-- A constant function has no flow. -/
+theorem FloerData.hamiltonianStep_const (M : FloerData.{u}) (H : M.carrier → Int)
+    (h : ∀ x y, H x = H y) (x : M.carrier) : hamiltonianStep M.displace H x = x := by
+  have h0 : (![H (M.displace x ![0, 1]) - H x, H x - H (M.displace x ![1, 0])] :
+      Fin 2 → Int) = 0 := by
+    rw [h (M.displace x ![0, 1]) x, h (M.displace x ![1, 0]) x, sub_self]
+    ext i
+    fin_cases i <;> rfl
+  unfold hamiltonianStep
+  rw [h0]
+  exact (M.displace_zero x).toEq
 
-/-- Associativity coherence (`trans_assoc`, the `tt` rewrite) relating the two
-    bracketings of a three-fold composite of genuine index paths. -/
-noncomputable def idxTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commutativity of `Int` action/energy values `x + y ⤳ y + x`, a genuine step
-    witnessed by `Int.add_comm`. -/
-noncomputable def actComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity of `Int` action/energy values `(x + y) + z ⤳ x + (y + z)`. -/
-noncomputable def actAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- A genuine **two-step** `Int` path: reassociate then commute the inner pair
-    on an action/energy triple. -/
-noncomputable def actReassoc (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (actAssoc x y z)
-    (Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z)))
+/-- Where the flow is the identity, so is its linearization. -/
+theorem FloerData.linearStep_eq_one (M : FloerData.{u}) (t : Nat)
+    (h : ∀ x, M.flowStep t x = x) (x : M.carrier) : M.linearStep t x = 1 := by
+  funext i
+  have h1 : M.flowStep t (M.displace x ((1 : Matrix (Fin 2) (Fin 2) Int) i)) =
+      M.displace (M.flowStep t x) (M.linearStep t x i) := (M.linearStep_eq t x i).toEq
+  rw [h, h] at h1
+  exact (M.displace_injective x h1).symm
 
 /-! ## Action Functional -/
 
-/-- A symplectic manifold with Hamiltonian data for Floer theory. -/
-structure FloerData where
-  /-- Carrier type. -/
-  carrier : Type u
-  /-- Tangent type. -/
-  tangent : Type u
-  /-- Scalar type. -/
-  scalar : Type u
-  /-- Time-dependent Hamiltonian. -/
-  hamiltonian : Nat → carrier → scalar
-  /-- Almost complex structure `J : TM → TM` (genuine self-map of the tangent
-      type, replacing the previous `True` placeholder). -/
-  almostComplex : tangent → tangent
-
-/-- A loop in the manifold (representing a candidate periodic orbit). -/
+/-- A discrete loop: a periodic sequence of points. -/
 structure LoopIn (M : FloerData.{u}) where
-  /-- The loop as a map from discrete time. -/
+  /-- The points. -/
   loop : Nat → M.carrier
-  /-- Period. -/
+  /-- The period. -/
   period : Nat
-  /-- period is positive -/
+  /-- It is positive. -/
   period_pos : period > 0
   /-- Periodicity. -/
   periodic : ∀ t, Path (loop (t + period)) (loop t)
 
-/-- The action functional on loops. -/
+/-- A loop is periodic for every multiple of its period. -/
+theorem LoopIn.periodic_mul {M : FloerData.{u}} (γ : LoopIn M) (k t : Nat) :
+    γ.loop (t + k * γ.period) = γ.loop t := by
+  induction k with
+  | zero => rw [Nat.zero_mul, Nat.add_zero]
+  | succ k ih =>
+      rw [Nat.succ_mul, ← Nat.add_assoc, (γ.periodic _).toEq, ih]
+
+/-- The symplectic action functional. -/
 structure ActionFunctional (M : FloerData.{u}) where
-  /-- Evaluation of the action on a loop. -/
+  /-- The action of a loop. -/
   action : LoopIn M → Int
-  /-- Action is well-defined: the combined action of two loops is independent of
-      their order — a genuine `Path` over `Int` replacing the previous `True`. -/
-  well_defined : ∀ (γ₁ γ₂ : LoopIn M),
-    Path (action γ₁ + action γ₂) (action γ₂ + action γ₁)
+  /-- It depends only on the points of the loop and its period. -/
+  well_defined : ∀ γ₁ γ₂ : LoopIn M, γ₁.period = γ₂.period →
+    (∀ t, γ₁.loop t = γ₂.loop t) → Path (action γ₁) (action γ₂)
 
 /-! ## Critical Points: Periodic Orbits -/
 
-/-- A 1-periodic orbit of the Hamiltonian flow (critical point of the action). -/
+/-- A periodic orbit of the flow of the Hamiltonian of `M`. -/
 structure PeriodicOrbit (M : FloerData.{u}) where
-  /-- The underlying loop. -/
+  /-- The orbit. -/
   orbit : LoopIn M
-  /-- Discrete Hamiltonian flow step on the carrier. -/
-  flowStep : M.carrier → M.carrier
-  /-- Satisfies Hamilton's equations: advancing the orbit by one discrete time
-      step agrees with the flow — a genuine `Path` over `M.carrier` replacing the
-      previous `True` placeholder (mirrors the `LoopIn.periodic` idiom). -/
-  is_solution : ∀ t, Path (orbit.loop (t + 1)) (flowStep (orbit.loop t))
-  /-- Conley-Zehnder index. -/
+  /-- Its period is the period of the Hamiltonian. -/
+  period_eq : Path orbit.period M.period
+  /-- The orbit is a solution. -/
+  is_solution : ∀ t, Path (orbit.loop (t + 1)) (M.flowStep t (orbit.loop t))
+  /-- The Conley-Zehnder index, as data. -/
   czIndex : Int
 
-/-- Non-degeneracy of a periodic orbit. -/
-structure NonDegeneracyCertificate (M : FloerData.{u})
-    (γ : PeriodicOrbit M) where
-  /-- Abstract linearised return map. -/
-  linearizedReturn : Int → Int
-  /-- Concrete witness that the linearized return map moves the orbit's CZ index. -/
-  moved_at_cz : Path (linearizedReturn γ.czIndex) (γ.czIndex + 1)
-  /-- Rewrite coherence for the CZ-index displacement witness. -/
-  moved_at_cz_coherence :
-    RwEq (Path.trans moved_at_cz (Path.refl (γ.czIndex + 1))) moved_at_cz
+/-- The starting point determines the orbit. -/
+theorem PeriodicOrbit.loop_eq {M : FloerData.{u}} (γ₁ γ₂ : PeriodicOrbit M)
+    (h : γ₁.orbit.loop 0 = γ₂.orbit.loop 0) (t : Nat) :
+    γ₁.orbit.loop t = γ₂.orbit.loop t := by
+  induction t with
+  | zero => exact h
+  | succ t ih => rw [(γ₁.is_solution t).toEq, (γ₂.is_solution t).toEq, ih]
 
-noncomputable def IsNonDegenerate (M : FloerData.{u}) (γ : PeriodicOrbit M) : Prop :=
-  Nonempty (NonDegeneracyCertificate M γ)
+/-- The linearized flow along the first `n` steps of an orbit. -/
+def PeriodicOrbit.linearFlow {M : FloerData.{u}} (γ : PeriodicOrbit M) :
+    Nat → Matrix (Fin 2) (Fin 2) Int
+  | 0 => 1
+  | n + 1 => γ.linearFlow n * M.linearStep n (γ.orbit.loop n)
 
-/-- Build a non-degeneracy certificate from explicit linearized-return evidence. -/
-noncomputable def mkNonDegeneracyCertificate (M : FloerData.{u})
-    (γ : PeriodicOrbit M) (linRet : Int → Int)
-    (hmove : Path (linRet γ.czIndex) (γ.czIndex + 1)) :
-    NonDegeneracyCertificate M γ where
-  linearizedReturn := linRet
-  moved_at_cz := hmove
-  moved_at_cz_coherence := rweq_cmpA_refl_right (p := hmove)
+/-- The linearized return map: the linearized flow along one period. -/
+def PeriodicOrbit.returnMap {M : FloerData.{u}} (γ : PeriodicOrbit M) :
+    Matrix (Fin 2) (Fin 2) Int :=
+  γ.linearFlow M.period
 
-/-- The set of non-degenerate periodic orbits. -/
+/-- An orbit is nondegenerate if 1 is not an eigenvalue of its return map. -/
+def IsNonDegenerate (M : FloerData.{u}) (γ : PeriodicOrbit M) : Prop :=
+  (1 - γ.returnMap).det ≠ 0
+
+/-- For a return map of determinant 1 this says that the trace is not 2. -/
+theorem nonDegenerate_iff_trace (M : FloerData.{u}) (γ : PeriodicOrbit M)
+    (h : γ.returnMap.det = 1) :
+    IsNonDegenerate M γ ↔ γ.returnMap 0 0 + γ.returnMap 1 1 ≠ 2 := by
+  have h1 : (1 - γ.returnMap).det = 2 - (γ.returnMap 0 0 + γ.returnMap 1 1) := by
+    rw [Matrix.det_fin_two] at h ⊢
+    simp only [Matrix.sub_apply, Matrix.one_apply_eq, ne_eq, zero_ne_one, not_false_eq_true,
+      Matrix.one_apply_ne, one_ne_zero]
+    linarith
+  unfold IsNonDegenerate
+  rw [h1]
+  constructor <;> intro h2 h3 <;> apply h2 <;> omega
+
+/-- An orbit whose return map is the identity is degenerate. -/
+theorem identity_degenerate (M : FloerData.{u}) (γ : PeriodicOrbit M)
+    (h : γ.returnMap = 1) : ¬ IsNonDegenerate M γ := by
+  intro h1
+  rw [nonDegenerate_iff_trace M γ (by rw [h, Matrix.det_one]), h] at h1
+  exact h1 (by decide)
+
+/-- If the flow is the identity, every orbit is degenerate. -/
+theorem identity_flow_degenerate (M : FloerData.{u}) (h : ∀ t x, M.flowStep t x = x)
+    (γ : PeriodicOrbit M) : ¬ IsNonDegenerate M γ := by
+  refine identity_degenerate M γ ?_
+  have h1 : ∀ n, γ.linearFlow n = 1 := by
+    intro n
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+        show γ.linearFlow n * M.linearStep n (γ.orbit.loop n) = 1
+        rw [ih, M.linearStep_eq_one n (h n), Matrix.one_mul]
+  exact h1 M.period
+
+/-- In particular the orbits of a Hamiltonian that is constant on the manifold are
+degenerate. -/
+theorem constant_hamiltonian_degenerate (M : FloerData.{u})
+    (h : ∀ t x y, M.hamiltonian t x = M.hamiltonian t y) (γ : PeriodicOrbit M) :
+    ¬ IsNonDegenerate M γ :=
+  identity_flow_degenerate M (fun t x => M.hamiltonianStep_const _ (h t) x) γ
+
+/-- A Hamiltonian on the integer lattice that alternates between `p (p - 1)` and
+`q (q - 1)`.  The first one moves `(q, p)` to `(q + 2 p, p)`, and the second one moves it to
+`(q, p - 2 q)`. -/
+noncomputable def latticeData : FloerData.{0} where
+  carrier := Int × Int
+  tangent := Int × Int
+  hamiltonian := fun t x => if t % 2 = 0 then x.2 * (x.2 - 1) else x.1 * (x.1 - 1)
+  period := 2
+  period_pos := by decide
+  hamiltonian_periodic := fun t x => Path.stepChain (by rw [Nat.add_mod_right])
+  displace := fun x v => (x.1 + v 0, x.2 + v 1)
+  displace_zero := fun x => Path.stepChain (by simp)
+  displace_injective := by
+    intro x v w h
+    have h0 : x.1 + v 0 = x.1 + w 0 := _root_.congrArg Prod.fst h
+    have h1 : x.2 + v 1 = x.2 + w 1 := _root_.congrArg Prod.snd h
+    funext i
+    fin_cases i
+    · exact add_left_cancel h0
+    · exact add_left_cancel h1
+  linearStep := fun t _ => if t % 2 = 0 then !![1, 0; 2, 1] else !![1, -2; 0, 1]
+  linearStep_eq := fun t x i => Path.stepChain (by
+    by_cases ht : t % 2 = 0 <;> fin_cases i <;>
+      simp [hamiltonianStep, ht, Matrix.one_apply] <;> ring)
+  almostComplex := fun v => (-v.2, v.1)
+  neg := fun v => (-v.1, -v.2)
+  almostComplex_sq := fun _ => Path.stepChain rfl
+
+/-- The origin is an orbit.  Its index is a parameter, because the index is only data. -/
+noncomputable def originOrbit (index : Int) : PeriodicOrbit latticeData where
+  orbit :=
+    { loop := fun _ => ((0 : Int), (0 : Int))
+      period := 2
+      period_pos := by decide
+      periodic := fun _ => Path.refl _ }
+  period_eq := Path.refl _
+  is_solution := fun t => Path.stepChain (by
+    show ((0 : Int), (0 : Int)) = latticeData.flowStep t ((0 : Int), (0 : Int))
+    by_cases ht : t % 2 = 0 <;>
+      simp [FloerData.flowStep, hamiltonianStep, latticeData, ht])
+  czIndex := index
+
+/-- It is nondegenerate: the determinant of `1 - returnMap` is 4. -/
+theorem origin_nonDegenerate (index : Int) : IsNonDegenerate latticeData (originOrbit index) := by
+  have h : (originOrbit index).returnMap =
+      1 * (!![1, 0; 2, 1] : Matrix (Fin 2) (Fin 2) Int) * !![1, -2; 0, 1] := rfl
+  unfold IsNonDegenerate
+  rw [h]
+  decide
+
+/-- A collection of nondegenerate orbits. -/
 structure NonDegenerateOrbits (M : FloerData.{u}) where
   /-- The orbits. -/
   orbits : List (PeriodicOrbit M)
-  /-- All orbits are non-degenerate. -/
+  /-- All are nondegenerate. -/
   all_nondeg : ∀ γ, γ ∈ orbits → IsNonDegenerate M γ
 
 /-! ## Floer Equation and Moduli Spaces -/
 
-/-- The Floer equation: ∂ₛu + J(∂ₜu - X_H) = 0.
-    Solutions are cylinders connecting periodic orbits. -/
-structure FloerSolution (M : FloerData.{u})
-    (γm γp : PeriodicOrbit M) where
-  /-- The solution u : ℝ × S¹ → M (discretized). -/
+/-- A solution of the Floer equation, in a discrete model: a cylinder between two
+orbits. -/
+structure FloerSolution (M : FloerData.{u}) (γm γp : PeriodicOrbit M) where
+  /-- The cylinder. -/
   solution : Int → Nat → M.carrier
-  /-- Cutoff at which the cylinder becomes asymptotic to its ends. -/
+  /-- It is constant outside a bounded interval. -/
   cutoff : Int
-  /-- Asymptotic to γm at s → -∞: at `-cutoff` the solution agrees with the
-      negative-end orbit — a genuine `Path` over `M.carrier` (mirrors the
-      `LoopIn.periodic` idiom, replacing the previous `True`). -/
-  asymp_minus : ∀ t, Path (solution (-cutoff) t) (γm.orbit.loop t)
-  /-- Asymptotic to γp at s → +∞. -/
-  asymp_plus : ∀ t, Path (solution cutoff t) (γp.orbit.loop t)
-  /-- Satisfies the Floer equation (discretized): the solution is `period`-periodic
-      in the loop coordinate — a genuine `Path` over `M.carrier`. -/
-  is_floer : ∀ s t, Path (solution s (t + γm.orbit.period)) (solution s t)
+  /-- The negative end. -/
+  asymp_minus : ∀ s t, s ≤ -cutoff → Path (solution s t) (γm.orbit.loop t)
+  /-- The positive end. -/
+  asymp_plus : ∀ s t, cutoff ≤ s → Path (solution s t) (γp.orbit.loop t)
 
-/-- Moduli space of Floer solutions between two orbits. -/
-structure FloerModuli (M : FloerData.{u})
-    (γm γp : PeriodicOrbit M) where
-  /-- Solutions modulo translation. -/
+/-- If the cutoff is not positive the two ends overlap, so the orbits agree. -/
+theorem FloerSolution.ends_eq {M : FloerData.{u}} {γm γp : PeriodicOrbit M}
+    (w : FloerSolution M γm γp) (h : w.cutoff ≤ 0) (t : Nat) :
+    γm.orbit.loop t = γp.orbit.loop t :=
+  (w.asymp_minus 0 t (by omega)).toEq.symm.trans (w.asymp_plus 0 t h).toEq
+
+/-- The moduli space of solutions, up to translation. -/
+structure FloerModuli (M : FloerData.{u}) (γm γp : PeriodicOrbit M) where
+  /-- The solutions. -/
   solutions : Type u
-  /-- Virtual dimension = CZ(γm) - CZ(γp) - 1. -/
+  /-- The virtual dimension. -/
   vdim : Int
-  /-- Dimension formula. -/
+  /-- It is the index difference minus one. -/
   dim_eq : Path vdim (γm.czIndex - γp.czIndex - 1)
+
+/-- Under gluing, dimensions add up with one extra parameter. -/
+theorem FloerModuli.gluing_dim {M : FloerData.{u}} {γ₁ γ₂ γ₃ : PeriodicOrbit M}
+    (A : FloerModuli M γ₁ γ₂) (B : FloerModuli M γ₂ γ₃) (C : FloerModuli M γ₁ γ₃) :
+    C.vdim = A.vdim + B.vdim + 1 := by
+  rw [A.dim_eq.toEq, B.dim_eq.toEq, C.dim_eq.toEq]
+  ring
 
 /-! ## Gradient Flow on Path Spaces -/
 
-/-- The L²-gradient of the action functional on the loop space. -/
+/-- The gradient flow of the action functional. -/
 structure GradientFlow (M : FloerData.{u}) where
-  /-- Action functional. -/
+  /-- The action. -/
   actionFn : ActionFunctional M
-  /-- Gradient flow line: a path in loop space from γ₋ to γ₊. -/
-  flowLine : PeriodicOrbit M → PeriodicOrbit M → Type u
-  /-- Energy of a flow line. -/
+  /-- The flow lines. -/
+  flowLine : PeriodicOrbit M → PeriodicOrbit M → Type v
+  /-- The energy of a flow line. -/
   energy : ∀ (γm γp : PeriodicOrbit M), flowLine γm γp → Nat
-  /-- Energy identity: E(u) = A_H(γ₋) - A_H(γ₊), as a genuine `Path` over `Int`
-      relating the (cast) energy to the action difference. -/
-  energy_identity : ∀ (γm γp : PeriodicOrbit M) (u : flowLine γm γp),
-    Path ((energy γm γp u : Int)) (actionFn.action γm.orbit - actionFn.action γp.orbit)
+  /-- The energy is the drop of the action. -/
+  energy_identity : ∀ (γm γp : PeriodicOrbit M) (w : flowLine γm γp),
+    Path (energy γm γp w : Int) (actionFn.action γm.orbit - actionFn.action γp.orbit)
 
-/-- A Floer step: a morphism in the Floer flow category. -/
-structure FloerStep (M : FloerData.{u})
-    (γ₁ γ₂ : PeriodicOrbit M) where
-  /-- The underlying Floer solution. -/
-  solution : FloerModuli M γ₁ γ₂
-  /-- Index difference. -/
+/-- The action drops along a flow line. -/
+theorem GradientFlow.action_le {M : FloerData.{u}} (G : GradientFlow.{u, v} M)
+    {γm γp : PeriodicOrbit M} (w : G.flowLine γm γp) :
+    G.actionFn.action γp.orbit ≤ G.actionFn.action γm.orbit := by
+  have h := (G.energy_identity _ _ w).toEq
+  omega
+
+/-- A flow line from an orbit to itself has no energy. -/
+theorem GradientFlow.energy_self {M : FloerData.{u}} (G : GradientFlow.{u, v} M)
+    {γ : PeriodicOrbit M} (w : G.flowLine γ γ) : G.energy γ γ w = 0 := by
+  have h := (G.energy_identity _ _ w).toEq
+  omega
+
+/-- A step between orbits, with its index difference. -/
+structure FloerStep (M : FloerData.{u}) (γ₁ γ₂ : PeriodicOrbit M) where
+  /-- The index difference. -/
   indexDiff : Int
-  /-- Index formula. -/
+  /-- It is the difference of the Conley-Zehnder indices. -/
   index_eq : Path indexDiff (γ₁.czIndex - γ₂.czIndex)
 
-/-- Composition of Floer steps via gluing. -/
-noncomputable def FloerStep.comp {M : FloerData.{u}}
-    {γ₁ γ₂ γ₃ : PeriodicOrbit M}
-    (s₁ : FloerStep M γ₁ γ₂) (_s₂ : FloerStep M γ₂ γ₃) :
-    FloerStep M γ₁ γ₃ where
-  solution := {
-    solutions := s₁.solution.solutions
-    vdim := γ₁.czIndex - γ₃.czIndex - 1
-    dim_eq := Path.refl _
-  }
-  indexDiff := γ₁.czIndex - γ₃.czIndex
-  index_eq := Path.refl _
+/-- Index differences add up. -/
+noncomputable def FloerStep.comp {M : FloerData.{u}} {γ₁ γ₂ γ₃ : PeriodicOrbit M}
+    (s₁ : FloerStep M γ₁ γ₂) (s₂ : FloerStep M γ₂ γ₃) : FloerStep M γ₁ γ₃ where
+  indexDiff := s₁.indexDiff + s₂.indexDiff
+  index_eq := Path.stepChain (by
+    rw [s₁.index_eq.toEq, s₂.index_eq.toEq]
+    ring)
+
+/-! ## Complexes modulo 2 -/
+
+/-- A finite complex over the field with two elements.  Chains are row vectors. -/
+structure ModTwoComplex where
+  /-- Number of generators. -/
+  rank : Nat → Nat
+  /-- The differential from degree `k + 1` to degree `k`. -/
+  d : (k : Nat) → Matrix (Fin (rank (k + 1))) (Fin (rank k)) (ZMod 2)
+  /-- Its square is zero. -/
+  d_sq : ∀ k, Path (d (k + 1) * d k) 0
+
+/-- The cycles of degree `k`. -/
+def ModTwoComplex.cycles (C : ModTwoComplex) :
+    (k : Nat) → Finset (Fin (C.rank k) → ZMod 2)
+  | 0 => Finset.univ
+  | k + 1 => Finset.univ.filter (fun x => x ᵥ* C.d k = 0)
+
+/-- The boundaries of degree `k`. -/
+def ModTwoComplex.boundaries (C : ModTwoComplex) (k : Nat) :
+    Finset (Fin (C.rank k) → ZMod 2) :=
+  Finset.univ.image (fun x => x ᵥ* C.d k)
+
+/-- Boundaries are cycles. -/
+theorem ModTwoComplex.boundaries_subset (C : ModTwoComplex) (k : Nat) :
+    C.boundaries k ⊆ C.cycles k := by
+  intro x hx
+  obtain ⟨y, -, rfl⟩ := Finset.mem_image.1 hx
+  cases k with
+  | zero => exact Finset.mem_univ _
+  | succ k =>
+      refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩
+      show (y ᵥ* C.d (k + 1)) ᵥ* C.d k = 0
+      rw [Matrix.vecMul_vecMul, (C.d_sq k).toEq, Matrix.vecMul_zero]
+
+/-- The Betti numbers of a complex: there are `2^b` times as many cycles as
+boundaries. -/
+structure ModTwoHomology (C : ModTwoComplex) where
+  /-- The Betti numbers. -/
+  betti : Nat → Nat
+  /-- The defining equation. -/
+  card_eq : ∀ k, Path (C.cycles k).card (2 ^ betti k * (C.boundaries k).card)
+
+/-- There is at least one boundary. -/
+theorem ModTwoComplex.boundaries_pos (C : ModTwoComplex) (k : Nat) :
+    0 < (C.boundaries k).card :=
+  Finset.card_pos.2 ⟨_, Finset.mem_image_of_mem _ (Finset.mem_univ 0)⟩
+
+/-- The complex determines its Betti numbers. -/
+theorem ModTwoHomology.betti_unique {C : ModTwoComplex} (H K : ModTwoHomology C)
+    (k : Nat) : H.betti k = K.betti k := by
+  have h := (H.card_eq k).toEq.symm.trans (K.card_eq k).toEq
+  exact Nat.pow_right_injective (le_refl 2) (Nat.eq_of_mul_eq_mul_right (C.boundaries_pos k) h)
+
+/-- A complex has at least as many generators as its homology requires. -/
+theorem ModTwoComplex.betti_le_rank {C : ModTwoComplex} (H : ModTwoHomology C) (k : Nat) :
+    H.betti k ≤ C.rank k := by
+  have h1 : (C.cycles k).card ≤ 2 ^ C.rank k := by
+    refine (Finset.card_le_univ _).trans (le_of_eq ?_)
+    rw [Fintype.card_fun, ZMod.card, Fintype.card_fin]
+  rw [(H.card_eq k).toEq] at h1
+  have h2 := Nat.le_mul_of_pos_right (2 ^ H.betti k) (C.boundaries_pos k)
+  exact (Nat.pow_le_pow_iff_right (by decide)).1 (h2.trans h1)
+
+/-- Number of generators for the sphere: two in each of the degrees 0, 1 and 2. -/
+def sphereRank (k : Nat) : Nat :=
+  if k < 3 then 2 else 0
+
+/-- The complex of the sphere with two orbits in each index.  Any two orbits of adjacent
+index are joined by one flow line. -/
+noncomputable def sphereModTwo : ModTwoComplex where
+  rank := sphereRank
+  d := fun _ => Matrix.of (fun _ _ => 1)
+  d_sq := fun k => Path.stepChain (by
+    ext i j
+    simp only [Matrix.mul_apply, Matrix.of_apply, mul_one, Finset.sum_const,
+      Finset.card_univ, Fintype.card_fin, Matrix.zero_apply]
+    unfold sphereRank
+    split <;> decide)
+
+/-- Counted as integers, there are two broken flow lines from an orbit of index 2 to an
+orbit of index 0.  They only cancel modulo 2. -/
+theorem integral_counts_not_zero :
+    (Matrix.of (fun (_ _ : Fin 2) => (1 : Int))) * Matrix.of (fun (_ _ : Fin 2) => (1 : Int)) ≠
+      0 := by
+  decide
+
+/-- The homology of the sphere: Betti numbers 1, 0 and 1. -/
+noncomputable def sphereModTwo_betti : ModTwoHomology sphereModTwo where
+  betti := fun k => if k = 0 ∨ k = 2 then 1 else 0
+  card_eq := fun k => Path.stepChain (by
+    by_cases h : k < 3
+    · interval_cases k <;> decide +kernel
+    · have hr : sphereModTwo.rank k = 0 := if_neg h
+      haveI : IsEmpty (Fin (sphereModTwo.rank k)) := by
+        rw [hr]
+        infer_instance
+      have h1 : ∀ s : Finset (Fin (sphereModTwo.rank k) → ZMod 2), s.card ≤ 1 :=
+        fun s => Finset.card_le_one.2 (fun a _ b _ => Subsingleton.elim a b)
+      have h2 := sphereModTwo.boundaries_pos k
+      have h3 := Finset.card_le_card (sphereModTwo.boundaries_subset k)
+      have h4 := h1 (sphereModTwo.cycles k)
+      have h5 : ¬ (k = 0 ∨ k = 2) := by omega
+      rw [if_neg h5]
+      omega)
+
+/-- A chain map. -/
+structure ModTwoChainMap (C D : ModTwoComplex) where
+  /-- The matrix in each degree. -/
+  map : (k : Nat) → Matrix (Fin (C.rank k)) (Fin (D.rank k)) (ZMod 2)
+  /-- It commutes with the differentials. -/
+  comm : ∀ k, Path (map (k + 1) * D.d k) (C.d k * map k)
+
+/-- Chain maps compose. -/
+noncomputable def ModTwoChainMap.comp {C D E : ModTwoComplex} (f : ModTwoChainMap C D)
+    (g : ModTwoChainMap D E) : ModTwoChainMap C E where
+  map := fun k => f.map k * g.map k
+  comm := fun k => Path.stepChain (by
+    rw [Matrix.mul_assoc, (g.comm k).toEq, ← Matrix.mul_assoc, (f.comm k).toEq,
+      Matrix.mul_assoc])
+
+/-- A chain map takes cycles to cycles. -/
+theorem ModTwoChainMap.map_cycles {C D : ModTwoComplex} (f : ModTwoChainMap C D) (k : Nat)
+    (x : Fin (C.rank k) → ZMod 2) (hx : x ∈ C.cycles k) : x ᵥ* f.map k ∈ D.cycles k := by
+  cases k with
+  | zero => exact Finset.mem_univ _
+  | succ k =>
+      refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩
+      have h := (Finset.mem_filter.1 hx).2
+      rw [Matrix.vecMul_vecMul, (f.comm k).toEq, ← Matrix.vecMul_vecMul, h,
+        Matrix.zero_vecMul]
 
 /-! ## Floer Chain Complex -/
 
-/-- The Floer chain complex. -/
-structure FloerComplex (M : FloerData.{u}) where
-  /-- Generators in each degree (by Conley-Zehnder index). -/
-  generators : Int → List (PeriodicOrbit M)
-  /-- Differential: counts rigid Floer solutions (0-dimensional moduli). -/
-  differential : PeriodicOrbit M → PeriodicOrbit M → Nat
-  /-- d² = 0: the boundary double-sum Σ_{γ₂} n(γ₁,γ₂)·n(γ₂,γ₃) over the
-      intermediate generators vanishes — a genuine `Path` over `Nat` (replacing
-      the previous `True`). -/
-  d_squared_zero : ∀ γ₁ γ₃ : PeriodicOrbit M,
-    γ₁.czIndex - γ₃.czIndex = 2 →
-    Path ((generators (γ₃.czIndex + 1)).foldr
-      (fun γ₂ acc => acc + differential γ₁ γ₂ * differential γ₂ γ₃) 0) 0
+/-- The Floer complex: it is generated by nondegenerate orbits, with a different orbit for
+each generator, and the differential counts flow lines modulo 2. -/
+structure FloerComplex (M : FloerData.{u}) extends ModTwoComplex where
+  /-- The orbit of each generator. -/
+  orbit : (k : Nat) → Fin (rank k) → PeriodicOrbit M
+  /-- The degree is the Conley-Zehnder index. -/
+  index_eq : ∀ k i, Path (orbit k i).czIndex (k : Int)
+  /-- The orbits are nondegenerate. -/
+  nondeg : ∀ k i, IsNonDegenerate M (orbit k i)
+  /-- Different generators have orbits with different starting points. -/
+  orbit_injective : ∀ k i l j, (orbit k i).orbit.loop 0 = (orbit l j).orbit.loop 0 →
+    (⟨k, i⟩ : Σ k, Fin (rank k)) = ⟨l, j⟩
 
-/-- Floer homology groups. -/
+/-- Orbits in different degrees are different. -/
+theorem FloerComplex.orbit_ne {M : FloerData.{u}} (C : FloerComplex M) {k l : Nat}
+    (h : k ≠ l) (i : Fin (C.rank k)) (j : Fin (C.rank l)) : C.orbit k i ≠ C.orbit l j := by
+  intro he
+  have h1 := (C.index_eq k i).toEq
+  rw [he, (C.index_eq l j).toEq] at h1
+  omega
+
+/-- The complex with the origin as its only generator, in degree 0. -/
+noncomputable def originComplex : FloerComplex latticeData where
+  rank := fun k => if k = 0 then 1 else 0
+  d := fun _ => 0
+  d_sq := fun _ => Path.stepChain (Matrix.zero_mul _)
+  orbit := fun k _ => originOrbit k
+  index_eq := fun _ _ => Path.refl _
+  nondeg := fun k _ => origin_nonDegenerate k
+  orbit_injective := by
+    rintro (_ | k) i (_ | l) j _
+    · have h : ∀ a b : Fin 1, a = b := fun a b => Subsingleton.elim a b
+      exact _root_.congrArg (Sigma.mk 0) (h i j)
+    · exact absurd j.2 (Nat.not_lt_zero _)
+    · exact absurd i.2 (Nat.not_lt_zero _)
+    · exact absurd i.2 (Nat.not_lt_zero _)
+
+/-- Floer homology. -/
 structure FloerHomologyGroups (M : FloerData.{u}) where
-  /-- The chain complex. -/
+  /-- The complex. -/
   complex : FloerComplex M
-  /-- Homology in each degree. -/
-  groups : Int → Type u
-  /-- Euler characteristic. -/
-  euler : Int
+  /-- Its homology. -/
+  homology : ModTwoHomology complex.toModTwoComplex
 
 /-! ## Arnold Conjecture -/
 
 /-- Betti numbers of a manifold. -/
 structure BettiNumbers where
-  /-- Betti number in each degree. -/
+  /-- The Betti number of each degree. -/
   betti : Nat → Nat
-  /-- Number of degrees contributing to the total. -/
+  /-- Number of degrees. -/
   numDegrees : Nat
-  /-- Total Betti number. -/
+  /-- The sum. -/
   total : Nat
-  /-- Total equals the sum of the Betti numbers over `[0, numDegrees)` — a
-      genuine `Path` over `Nat` replacing the previous `True`. -/
-  total_eq : Path total (((List.range numDegrees).map betti).foldr (· + ·) 0)
+  /-- It is the sum. -/
+  total_eq : Path total (∑ k ∈ Finset.range numDegrees, betti k)
 
-/-- The Arnold conjecture: the number of 1-periodic orbits of a
-    non-degenerate Hamiltonian is at least the sum of Betti numbers. -/
-structure ArnoldConjecture (M : FloerData.{u}) where
-  /-- Betti numbers of M. -/
-  bettiM : BettiNumbers
-  /-- Non-degenerate orbits. -/
-  orbits : NonDegenerateOrbits M
-  /-- Lower bound: #orbits ≥ Σ bᵢ. -/
-  lower_bound : orbits.orbits.length ≥ bettiM.total
-
-/-- The homological Arnold conjecture: rank HF_* ≥ rank H_*. -/
-structure HomologicalArnold (M : FloerData.{u}) where
+/-- The PSS isomorphism, by Betti numbers: Floer homology is the homology of the
+manifold. -/
+structure PSSIsomorphism (M : FloerData.{u}) where
   /-- Floer homology. -/
   floer : FloerHomologyGroups M
-  /-- Singular homology Betti numbers. -/
-  betti : BettiNumbers
-  /-- Rank of the Floer homology `HF_*`. -/
-  hfRank : Nat
-  /-- Isomorphism HF_* ≅ H_*(M): the Floer rank equals the total Betti number,
-      a genuine rank-equality `Path` over `Nat` replacing the previous `True`. -/
-  pss : Path hfRank betti.total
+  /-- The homology of the manifold. -/
+  bettiM : BettiNumbers
+  /-- They agree. -/
+  pss : ∀ k, k < bettiM.numDegrees → Path (floer.homology.betti k) (bettiM.betti k)
 
-/-! ## PSS Isomorphism -/
+/-- By the PSS isomorphism the number of generators is at least the sum of the Betti
+numbers. -/
+theorem PSSIsomorphism.arnold {M : FloerData.{u}} (P : PSSIsomorphism M) :
+    P.bettiM.total ≤ ∑ k ∈ Finset.range P.bettiM.numDegrees, P.floer.complex.rank k := by
+  rw [P.bettiM.total_eq.toEq]
+  refine Finset.sum_le_sum (fun k hk => ?_)
+  rw [← (P.pss k (Finset.mem_range.1 hk)).toEq]
+  exact ModTwoComplex.betti_le_rank P.floer.homology k
 
-/-- Piunikhin-Salamon-Schwarz data: spiked disks connecting Morse and
-    Floer theory. -/
-structure PSSData (M : FloerData.{u}) where
-  /-- Morse function on M. -/
-  morseCritical : Type u
-  /-- Morse index. -/
-  morseIndex : morseCritical → Nat
-  /-- PSS map: Morse critical points → Floer generators. -/
-  pssMap : morseCritical → PeriodicOrbit M
-  /-- Inverse PSS map. -/
-  pssInv : PeriodicOrbit M → morseCritical
+/-- The Arnold conjecture follows from the PSS isomorphism: there are as many nondegenerate
+orbits, with different starting points, as the sum of the Betti numbers. -/
+theorem PSSIsomorphism.arnold_orbits {M : FloerData.{u}} (P : PSSIsomorphism M) :
+    ∃ f : Fin P.bettiM.total → PeriodicOrbit M,
+      (∀ i, IsNonDegenerate M (f i)) ∧
+        Function.Injective (fun i => (f i).orbit.loop 0) := by
+  have hc : Fintype.card (Fin P.bettiM.total) ≤
+      Fintype.card (Σ k : Fin P.bettiM.numDegrees, Fin (P.floer.complex.rank k)) := by
+    rw [Fintype.card_fin, Fintype.card_sigma]
+    simp only [Fintype.card_fin]
+    rw [Fin.sum_univ_eq_sum_range (fun k => P.floer.complex.rank k)]
+    exact P.arnold
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hc
+  refine ⟨fun i => P.floer.complex.orbit (e i).1 (e i).2,
+    fun i => P.floer.complex.nondeg _ _, fun i j hij => ?_⟩
+  have h := P.floer.complex.orbit_injective _ _ _ _ hij
+  apply e.injective
+  have h1 : (e i).1 = (e j).1 := Fin.ext (_root_.congrArg Sigma.fst h)
+  have h2 : HEq (e i).2 (e j).2 := (Sigma.mk.inj_iff.1 h).2
+  exact Sigma.ext h1 h2
 
-/-- The PSS isomorphism: HF_*(M, H) ≅ H_*(M). -/
-structure PSSIsomorphism (M : FloerData.{u}) where
-  /-- PSS data. -/
-  pssData : PSSData M
-  /-- Rank of the Floer homology `HF_*`. -/
-  hfRank : Nat
-  /-- Rank of the singular homology `H_*(M)`. -/
-  hRank : Nat
-  /-- Forward chain map, recorded as the Floer → singular rank comparison —
-      a genuine `Path` over `Nat` replacing the previous `True`. -/
-  forward_chain_map : Path hfRank hRank
-  /-- Backward chain map (the reverse rank comparison). -/
-  backward_chain_map : Path hRank hfRank
-  /-- Compositions are chain homotopic to identity: the forward comparison
-      composed with its inverse cancels to the reflexive path — a genuine,
-      non-decorative `RwEq` coherence replacing the previous `True`. -/
-  chain_homotopy :
-    RwEq (Path.trans forward_chain_map (Path.symm forward_chain_map))
-      (Path.refl hfRank)
-  /-- Path witnessing the isomorphism on the homology (rank) level, replacing the
-      degenerate `Path True True`. -/
-  pss_path : Path hfRank hRank
+/-- The Betti numbers of the sphere. -/
+noncomputable def sphereBetti : BettiNumbers where
+  betti := fun k => if k = 0 ∨ k = 2 then 1 else 0
+  numDegrees := 3
+  total := 2
+  total_eq := Path.stepChain (by decide)
 
-/-- PSS composition is rewrite-equivalent to identity. -/
-noncomputable def pss_comp_rweq_id (M : FloerData.{u}) (P : PSSIsomorphism M) :
-    RwEq (Path.trans (Path.refl P.hfRank) P.pss_path) P.pss_path := by
-  exact rweq_cmpA_refl_left (p := P.pss_path)
+/-- If the PSS isomorphism holds with the homology of the sphere, the Floer complex has at
+least two generators. -/
+theorem sphere_two_generators {M : FloerData.{u}} (P : PSSIsomorphism M)
+    (h : P.bettiM = sphereBetti) :
+    2 ≤ P.floer.complex.rank 0 + P.floer.complex.rank 1 + P.floer.complex.rank 2 := by
+  have h1 := P.arnold
+  rw [h] at h1
+  have h2 : (∑ k ∈ Finset.range sphereBetti.numDegrees, P.floer.complex.rank k) =
+      P.floer.complex.rank 0 + P.floer.complex.rank 1 + P.floer.complex.rank 2 := by
+    show (∑ k ∈ Finset.range 3, P.floer.complex.rank k) = _
+    simp [Finset.sum_range_succ]
+  rw [h2] at h1
+  exact h1
+
+/-- So there are at least two nondegenerate orbits with different starting points. -/
+theorem sphere_two_orbits {M : FloerData.{u}} (P : PSSIsomorphism M)
+    (h : P.bettiM = sphereBetti) :
+    ∃ γ₁ γ₂ : PeriodicOrbit M, IsNonDegenerate M γ₁ ∧ IsNonDegenerate M γ₂ ∧
+      γ₁.orbit.loop 0 ≠ γ₂.orbit.loop 0 := by
+  obtain ⟨f, hf, hi⟩ := P.arnold_orbits
+  have ht : P.bettiM.total = 2 := by rw [h]; rfl
+  refine ⟨f ⟨0, by omega⟩, f ⟨1, by omega⟩, hf _, hf _, fun he => ?_⟩
+  have h1 := _root_.congrArg Fin.val (hi he)
+  exact absurd (show (0 : Nat) = 1 from h1) (by decide)
 
 /-! ## Spectral Invariants -/
 
-/-- Spectral invariants: critical values of the action functional
-    extracted from Floer homology. -/
+/-- Spectral invariants `c(a, H)` of a homology class `a` and a Hamiltonian `H`, for a
+family of Hamiltonians on `M` that is closed under composition. -/
 structure SpectralInvariant (M : FloerData.{u}) where
-  /-- The Floer homology. -/
-  floer : FloerHomologyGroups M
-  /-- Action functional. -/
-  actionFn : ActionFunctional M
-  /-- Spectral invariant for a homology class. -/
-  spectral : Int → Int
-  /-- The orbit realizing each spectral value. -/
-  spectralOrbit : Int → LoopIn M
-  /-- Spectrality: c(a, H) is an action value — a genuine `Path` over `Int`
-      replacing the previous `True`. -/
-  spectrality : ∀ a, Path (spectral a) (actionFn.action (spectralOrbit a))
-  /-- Monotonicity: c(a, ·) is order-preserving — a genuine `≤` proposition
-      (mirroring `ArnoldConjecture.lower_bound`). -/
-  monotonicity : ∀ a, spectral a ≤ spectral a
+  /-- The Hamiltonians. -/
+  hamiltonians : Type v
+  /-- The function that belongs to a Hamiltonian. -/
+  value : hamiltonians → Nat → M.carrier → Int
+  /-- The Hamiltonian 0. -/
+  zero : hamiltonians
+  /-- Its function is 0. -/
+  value_zero : ∀ t x, Path (value zero t x) 0
+  /-- The composition `H # K`. -/
+  compose : hamiltonians → hamiltonians → hamiltonians
+  /-- Its flow is the composite of the two flows. -/
+  compose_flow : ∀ H K n x,
+    Path (hamiltonianFlow M.displace (value (compose H K)) n x)
+      (hamiltonianFlow M.displace (value H) n (hamiltonianFlow M.displace (value K) n x))
+  /-- Composing 0 with itself gives 0. -/
+  compose_zero : Path (compose zero zero) zero
+  /-- The action functional of each Hamiltonian. -/
+  actionFn : hamiltonians → ActionFunctional M
+  /-- A Hamiltonian adds its sum along the loop to the action. -/
+  action_eq : ∀ H γ, Path ((actionFn H).action γ)
+    ((actionFn zero).action γ + ∑ t ∈ Finset.range γ.period, value H t (γ.loop t))
+  /-- The homology classes. -/
+  classes : Type v
+  /-- The product of classes. -/
+  mul : classes → classes → classes
+  /-- The unit class. -/
+  one : classes
+  /-- The unit law. -/
+  one_mul : ∀ a, Path (mul one a) a
+  /-- The spectral invariant. -/
+  spectral : classes → hamiltonians → Int
+  /-- An orbit whose action is the invariant. -/
+  spectralOrbit : classes → hamiltonians → LoopIn M
+  /-- It has the period of the model. -/
+  spectralOrbit_period : ∀ a H, Path (spectralOrbit a H).period M.period
+  /-- It is an orbit of the flow of the Hamiltonian. -/
+  spectralOrbit_solution : ∀ a H t, Path ((spectralOrbit a H).loop (t + 1))
+    (hamiltonianStep M.displace (value H t) ((spectralOrbit a H).loop t))
+  /-- Spectrality. -/
+  spectrality : ∀ a H, Path (spectral a H) ((actionFn H).action (spectralOrbit a H))
+  /-- The triangle inequality. -/
+  triangle : ∀ a b H K, spectral (mul a b) (compose H K) ≤ spectral a H + spectral b K
 
-/-- The spectral norm: ‖φ‖ = c(1, H) + c(1, H̄). -/
-structure SpectralNorm (M : FloerData.{u}) where
-  /-- Spectral invariant data. -/
-  invariant : SpectralInvariant M
-  /-- The norm value. -/
-  norm : Nat
-  /-- Non-degeneracy: the spectral norm is non-negative — a genuine `≤`
-      proposition replacing the previous `True`. -/
-  nondeg : 0 ≤ norm
-  /-- Triangle inequality `‖φ‖ ≤ ‖φ‖ + ‖φ‖` — a genuine `≤` proposition. -/
-  triangle : norm ≤ norm + norm
+/-- The invariant of the unit and the Hamiltonian 0 is not negative. -/
+theorem SpectralInvariant.unit_nonneg {M : FloerData.{u}} (c : SpectralInvariant.{u, v} M) :
+    0 ≤ c.spectral c.one c.zero := by
+  have h := c.triangle c.one c.one c.zero c.zero
+  rw [(c.one_mul c.one).toEq, c.compose_zero.toEq] at h
+  omega
+
+/-- If the composite of two Hamiltonians is 0, the sum of their invariants for the unit is
+not negative.  This sum is the spectral norm. -/
+theorem SpectralInvariant.norm_nonneg {M : FloerData.{u}} (c : SpectralInvariant.{u, v} M)
+    (H K : c.hamiltonians) (h : Path (c.compose H K) c.zero) :
+    0 ≤ c.spectral c.one H + c.spectral c.one K := by
+  have h1 := c.triangle c.one c.one H K
+  rw [(c.one_mul c.one).toEq, h.toEq] at h1
+  exact le_trans c.unit_nonneg h1
+
+/-- The flow of a constant Hamiltonian is the identity. -/
+theorem hamiltonianFlow_const (M : FloerData.{u}) (c : Int) (n : Nat) (x : M.carrier) :
+    hamiltonianFlow M.displace (fun _ _ => c) n x = x := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      show hamiltonianStep M.displace (fun _ => c)
+        (hamiltonianFlow M.displace (fun _ _ => c) n x) = x
+      rw [ih]
+      exact M.hamiltonianStep_const _ (fun _ _ => rfl) x
+
+/-- The spectral invariants of the constant Hamiltonians, with one class: the invariant is
+the constant times the period. -/
+noncomputable def constantSpectral (M : FloerData.{u}) (x : M.carrier) :
+    SpectralInvariant.{u, 0} M where
+  hamiltonians := Int
+  value := fun c _ _ => c
+  zero := (0 : Int)
+  value_zero := fun _ _ => Path.refl _
+  compose := fun c d : Int => c + d
+  compose_flow := fun c d n y => Path.stepChain (by
+    rw [hamiltonianFlow_const, hamiltonianFlow_const, hamiltonianFlow_const])
+  compose_zero := Path.stepChain (add_zero (0 : Int))
+  actionFn := fun c : Int =>
+    { action := fun γ => (γ.period : Int) * c
+      well_defined := fun γ₁ γ₂ h _ => Path.stepChain (by rw [h]) }
+  action_eq := fun c γ => Path.stepChain (by
+    show (γ.period : Int) * c = (γ.period : Int) * 0 + ∑ _t ∈ Finset.range γ.period, c
+    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_zero, zero_add])
+  classes := Unit
+  mul := fun _ _ => ()
+  one := ()
+  one_mul := fun _ => Path.refl _
+  spectral := fun _ (c : Int) => (M.period : Int) * c
+  spectralOrbit := fun _ _ =>
+    { loop := fun _ => x
+      period := M.period
+      period_pos := M.period_pos
+      periodic := fun _ => Path.refl _ }
+  spectralOrbit_period := fun _ _ => Path.refl _
+  spectralOrbit_solution := fun _ _ _ =>
+    Path.stepChain (M.hamiltonianStep_const _ (fun _ _ => rfl) x).symm
+  spectrality := fun _ _ => Path.refl _
+  triangle := fun _ _ (c d : Int) => le_of_eq (mul_add (M.period : Int) c d)
+
+/-- For a negative constant the invariant of the unit is negative. -/
+theorem constantSpectral_neg (M : FloerData.{u}) (x : M.carrier) :
+    (constantSpectral M x).spectral () (-1 : Int) < 0 := by
+  show (M.period : Int) * (-1) < 0
+  have h := M.period_pos
+  omega
 
 /-! ## Morse-Bott Theory -/
 
-/-- Morse-Bott data: critical set is a clean submanifold rather than
-    isolated points. -/
+/-- Morse-Bott data: a critical manifold of positive dimension. -/
 structure MorseBottData (M : FloerData.{u}) where
-  /-- Critical submanifold type. -/
+  /-- The critical manifold. -/
   critManifold : Type u
-  /-- Dimension of the critical manifold. -/
+  /-- Its dimension. -/
   critDim : Nat
   /-- Dimension of the ambient manifold. -/
   ambientDim : Nat
-  /-- Normal Morse index. -/
-  normalIndex : Int
-  /-- Clean intersection condition: the normal index equals the codimension
-      `ambientDim - critDim` — a genuine `Path` over `Int` replacing `True`. -/
-  clean : Path normalIndex ((ambientDim : Int) - (critDim : Int))
+  /-- Dimension of the negative normal directions. -/
+  negativeDim : Nat
+  /-- Dimension of the positive normal directions. -/
+  positiveDim : Nat
+  /-- The intersection is clean: the Hessian is nondegenerate in normal directions. -/
+  clean : Path (critDim + negativeDim + positiveDim) ambientDim
 
-/-- Morse-Bott spectral sequence: converges from H_*(Crit) to HF_*. -/
-structure MorseBottSpectralSequence (M : FloerData.{u}) where
-  /-- Morse-Bott data. -/
-  mbData : MorseBottData M
-  /-- E₁ page: homology of critical manifolds. -/
-  e1Page : Int → Int → Type u
-  /-- Differential on E₁. -/
-  d1 : (p q : Int) → Type u
-  /-- Rank of the E∞ page. -/
-  eInfRank : Nat
-  /-- Rank of the target Floer homology. -/
-  floerRank : Nat
-  /-- Convergence to Floer homology: the E∞ rank equals the Floer rank — a
-      genuine `Path` over `Nat` replacing the previous `True`. -/
-  converges : Path eInfRank floerRank
-
-/-- Cascade Floer homology: a perturbation scheme for Morse-Bott theory. -/
-structure CascadeFloer (M : FloerData.{u}) where
-  /-- Morse-Bott data. -/
-  mbData : MorseBottData M
-  /-- Cascade moduli spaces. -/
-  cascadeModuli : Type u
-  /-- Cascade differential. -/
-  cascadeDiff : Type u
-  /-- Rank of the cascade homology. -/
-  cascadeRank : Nat
-  /-- Rank of the target Floer homology. -/
-  floerRank : Nat
-  /-- Cascade homology agrees with Floer homology: equal ranks — a genuine
-      `Path` over `Nat` replacing the previous `True`. -/
-  agrees_with_floer : Path cascadeRank floerRank
+/-- After a perturbation, a critical point of index `i` on the critical manifold has an
+index between the negative dimension and its sum with the critical dimension. -/
+theorem MorseBottData.perturbed_index_le {M : FloerData.{u}} (B : MorseBottData M)
+    (i : Nat) (hi : i ≤ B.critDim) : B.negativeDim + i ≤ B.ambientDim := by
+  have h := B.clean.toEq
+  omega
 
 /-! ## Hamiltonian Floer Theory -/
 
-/-- Hamiltonian Floer theory: parametrized by a time-dependent Hamiltonian. -/
-structure HamiltonianFloer (M : FloerData.{u}) where
-  /-- Floer complex for this Hamiltonian. -/
-  complex : FloerComplex M
-  /-- Floer homology groups. -/
-  homology : FloerHomologyGroups M
-  /-- Action filtration on the complex. -/
-  actionFiltration : Int → List (PeriodicOrbit M)
-  /-- Rank at the source Hamiltonian. -/
-  sourceRank : Nat
-  /-- Rank at the target Hamiltonian. -/
-  targetRank : Nat
-  /-- Filtered continuation maps induce a rank equality — a genuine `Path` over
-      `Nat` replacing the previous `True`. -/
-  continuation : Path sourceRank targetRank
+/-- A continuation map between the Floer complexes of two Hamiltonians. -/
+structure ContinuationMap {M N : FloerData.{u}} (C : FloerComplex M) (D : FloerComplex N) where
+  /-- The chain map. -/
+  chainMap : ModTwoChainMap C.toModTwoComplex D.toModTwoComplex
+  /-- The chain map in the other direction. -/
+  reverse : ModTwoChainMap D.toModTwoComplex C.toModTwoComplex
 
-/-- Continuation maps between Floer complexes for different Hamiltonians. -/
-structure ContinuationMap (M : FloerData.{u})
-    (H₀ H₁ : Nat → M.carrier → M.scalar) where
-  /-- The chain map (differential-count comparison). -/
-  chainMap : PeriodicOrbit M → PeriodicOrbit M → Nat
-  /-- Is a chain map: the symmetrized differential count commutes — a genuine
-      `Path` over `Nat` replacing the previous `True`. -/
-  is_chain_map : ∀ γ γ',
-    Path (chainMap γ γ' + chainMap γ' γ) (chainMap γ' γ + chainMap γ γ')
-  /-- Induces isomorphism on homology: the commuting-square count coherence
-      composed with its inverse cancels to the reflexive path — a genuine,
-      non-decorative `RwEq` replacing the previous `True`. -/
-  induces_iso : ∀ γ γ',
-    RwEq (Path.trans (idxComm (chainMap γ γ') (chainMap γ' γ))
-        (Path.symm (idxComm (chainMap γ γ') (chainMap γ' γ))))
-      (Path.refl (chainMap γ γ' + chainMap γ' γ))
-
-/-- Certificate-level value/coherence witness for continuation maps. -/
-structure ContinuationMapCertificate (M : FloerData.{u})
-    {H₀ H₁ : Nat → M.carrier → M.scalar}
-    (Φ : ContinuationMap M H₀ H₁) where
-  sourceOrbit : PeriodicOrbit M
-  targetOrbit : PeriodicOrbit M
-  chain_value : Nat
-  chain_value_path : Path chain_value (Φ.chainMap sourceOrbit targetOrbit)
-  chain_value_coherence :
-    RwEq (Path.trans chain_value_path
-      (Path.refl (Φ.chainMap sourceOrbit targetOrbit))) chain_value_path
-
-noncomputable def continuation_map_certificate (M : FloerData.{u})
-    {H₀ H₁ : Nat → M.carrier → M.scalar}
-    (Φ : ContinuationMap M H₀ H₁)
-    (γ₀ γ₁ : PeriodicOrbit M) : ContinuationMapCertificate M Φ where
-  sourceOrbit := γ₀
-  targetOrbit := γ₁
-  chain_value := Φ.chainMap γ₀ γ₁
-  chain_value_path := Path.refl _
-  chain_value_coherence := rweq_cmpA_refl_right (p := Path.refl _)
-
-/-- Continuation maps compose correctly up to chain homotopy. -/
-structure ContinuationComposition (M : FloerData.{u})
-    {H₀ H₁ H₂ : Nat → M.carrier → M.scalar}
-    (Φ₀₁ : ContinuationMap M H₀ H₁)
-    (Φ₁₂ : ContinuationMap M H₁ H₂) where
-  /-- The composed continuation map. -/
-  composed : ContinuationMap M H₀ H₂
-  /-- Source rank of the composite. -/
-  srcRank : Nat
-  /-- Target rank of the composite. -/
-  tgtRank : Nat
-  /-- Chain homotopy to the direct map: the composite's count coherence cancels
-      with its inverse (a null-homotopy) — a genuine, non-decorative `RwEq`
-      replacing the previous `True`. -/
-  chain_homotopy :
-    RwEq (Path.trans (idxComm srcRank tgtRank)
-        (Path.symm (idxComm srcRank tgtRank)))
-      (Path.refl (srcRank + tgtRank))
-
-/-! ## Rewrite Equivalences -/
-
-/-- Floer step composition is associative up to RwEq. -/
-noncomputable def floerStep_comp_assoc {M : FloerData.{u}}
-    {γ₁ γ₂ γ₃ γ₄ : PeriodicOrbit M}
-    (s₁ : FloerStep M γ₁ γ₂) (s₂ : FloerStep M γ₂ γ₃)
-    (s₃ : FloerStep M γ₃ γ₄) :
-    RwEq (FloerStep.comp (FloerStep.comp s₁ s₂) s₃).index_eq
-         (FloerStep.comp s₁ (FloerStep.comp s₂ s₃)).index_eq := by
-  let n : Int := γ₁.czIndex - γ₄.czIndex
-  have hExpand₁ :
-      RwEq (Path.refl n) (Path.trans (Path.refl n) (Path.refl n)) :=
-    RwEq.symm (rweq_cmpA_refl_left (p := Path.refl n))
-  have hExpand₂ :
-      RwEq (Path.trans (Path.refl n) (Path.refl n))
-        (Path.trans (Path.trans (Path.refl n) (Path.refl n)) (Path.refl n)) :=
-    RwEq.symm
-      (rweq_cmpA_refl_right (p := Path.trans (Path.refl n) (Path.refl n)))
-  have hAssoc :
-      RwEq (Path.trans (Path.trans (Path.refl n) (Path.refl n)) (Path.refl n))
-        (Path.trans (Path.refl n) (Path.trans (Path.refl n) (Path.refl n))) :=
-    rweq_tt (p := Path.refl n) (q := Path.refl n) (r := Path.refl n)
-  have hContract₁ :
-      RwEq (Path.trans (Path.refl n) (Path.trans (Path.refl n) (Path.refl n)))
-        (Path.trans (Path.refl n) (Path.refl n)) :=
-    rweq_cmpA_refl_left (p := Path.trans (Path.refl n) (Path.refl n))
-  have hContract₂ :
-      RwEq (Path.trans (Path.refl n) (Path.refl n)) (Path.refl n) :=
-    rweq_cmpA_refl_left (p := Path.refl n)
-  have hrefl : RwEq (Path.refl n) (Path.refl n) :=
-    RwEq.trans hExpand₁
-      (RwEq.trans hExpand₂
-        (RwEq.trans hAssoc (RwEq.trans hContract₁ hContract₂)))
-  simpa [FloerStep.comp, n] using hrefl
-
-/-- A concrete, **non-reflexive** instance of the trans-associativity coherence
-    (`tt`): reassociating the genuine two-step index path against its own inner
-    step certifies the associativity technique on real data rather than on
-    `Path.refl` (the same rewrite as `floerStep_comp_assoc`, fed genuine paths). -/
-noncomputable def floerIndex_reassoc_coherence (a b c : Nat) :
-    RwEq
-      (Path.trans (Path.trans (idxAssoc a b c) (idxInner a b c))
-        (Path.symm (idxInner a b c)))
-      (Path.trans (idxAssoc a b c)
-        (Path.trans (idxInner a b c) (Path.symm (idxInner a b c)))) :=
-  rweq_tt (idxAssoc a b c) (idxInner a b c) (Path.symm (idxInner a b c))
-
-/-- A concrete Conley–Zehnder index slice `(2, 3, 5)` fed to the associativity
-    coherence — genuine, non-reflexive data. -/
-noncomputable def floerIndex_reassoc_coherence_235 :=
-  floerIndex_reassoc_coherence 2 3 5
-
-/-! ### The Floer-index certificate
-
-A record carrying concrete Conley–Zehnder index data together with genuine
-computational-path content: a non-reflexive index-assembly path, a genuine
-two-step `Path.trans`, a non-decorative `RwEq` coherence on a length-two trace,
-and a packaged `PathLawCertificate` law witness. -/
-
-/-- Certificate that a three-term Floer index slice `i₀ + i₁ + i₂` assembles into
-    a total rank with genuine trace-carrying evidence. -/
-structure FloerIndexCertificate where
-  /-- The three Conley–Zehnder index contributions to a fixed rank. -/
-  i₀ : Nat
-  /-- Second contribution. -/
-  i₁ : Nat
-  /-- Third contribution. -/
-  i₂ : Nat
-  /-- The assembled total rank (right-nested sum). -/
-  total : Nat
-  /-- The total equals the left-nested slice, witnessed by a genuine
-      (non-reflexive) associativity path. -/
-  total_eq : Path total ((i₀ + i₁) + i₂)
-  /-- A genuine two-step reassociation of the slice. -/
-  slicePath : Path ((i₀ + i₁) + i₂) (i₀ + (i₂ + i₁))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((i₀ + i₁) + i₂))
-  /-- A packaged law certificate for the slice reassociation. -/
-  sliceLaw : PathLawCertificate ((i₀ + i₁) + i₂) (i₀ + (i₂ + i₁))
-
-/-- Build a Floer-index certificate from three index contributions. -/
-noncomputable def FloerIndexCertificate.ofIndices (a b c : Nat) :
-    FloerIndexCertificate where
-  i₀ := a
-  i₁ := b
-  i₂ := c
-  total := a + (b + c)
-  total_eq := Path.symm (idxAssoc a b c)
-  slicePath := idxReassoc a b c
-  sliceCoh := idxReassoc_cancel a b c
-  sliceLaw := PathLawCertificate.ofPath (idxReassoc a b c)
-
-/-- Concrete instance: a Conley–Zehnder index slice `(2, 3, 5)` of a Floer
-    complex, carrying genuine multi-step path content. -/
-noncomputable def floerExampleCertificate : FloerIndexCertificate :=
-  FloerIndexCertificate.ofIndices 2 3 5
-
-/-- The example slice's total rank computes to `10` — a genuine numeric fact
-    carried by the certificate, not a `True` placeholder. -/
-theorem floerExample_total : floerExampleCertificate.total = 10 := rfl
-
-/-- The example certificate's slice coherence is available as a genuine,
-    non-decorative `RwEq`. -/
-noncomputable def floerExample_slice_coherence :
-    RwEq (Path.trans floerExampleCertificate.slicePath
-        (Path.symm floerExampleCertificate.slicePath))
-      (Path.refl ((2 + 3) + 5)) :=
-  floerExampleCertificate.sliceCoh
-
-/-- The example certificate's law witness, a genuine `PathLawCertificate`. -/
-noncomputable def floerExample_slice_law :
-    PathLawCertificate ((2 + 3) + 5) (2 + (5 + 3)) :=
-  floerExampleCertificate.sliceLaw
+/-- Continuation maps compose. -/
+noncomputable def ContinuationMap.comp {M N O : FloerData.{u}} {C : FloerComplex M}
+    {D : FloerComplex N} {E : FloerComplex O}
+    (Φ : ContinuationMap C D) (Ψ : ContinuationMap D E) : ContinuationMap C E where
+  chainMap := Φ.chainMap.comp Ψ.chainMap
+  reverse := Ψ.reverse.comp Φ.reverse
 
 end FloerHomology
 end Topology

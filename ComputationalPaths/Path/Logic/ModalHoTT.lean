@@ -1,33 +1,24 @@
 /-
-# Modal Homotopy Type Theory via Computational Paths
+# Modalities on Types
 
-This module formalizes Modal HoTT with Path-valued modalities:
-lex modalities, connected/truncated factorization, real-cohesive
-HoTT basics, and flat/sharp modalities.
-
-## Mathematical Background
-
-Modal HoTT extends HoTT with modalities—monadic operations on types
-that capture geometric/topological properties. Key examples include:
-
-- **Lex modalities**: left-exact modalities preserving finite limits
-- **Connected/truncated factorization**: every map factors as a
-  connected map followed by a truncated map
-- **Cohesive HoTT**: flat (♭) and sharp (♯) modalities modeling
-  discrete and codiscrete types
+A modality replaces a type by its reflection in a class of types, the modal ones.
+This module has two modalities on Lean's types, which are sets, and compares
+them: the truncation to at most one element and the open modality of a
+proposition. It also has the cohesion of reflexive graphs over types, in which the
+shape, flat and sharp modalities are different.
 
 ## Key Results
 
-| Definition/Theorem              | Description                          |
-|--------------------------------|--------------------------------------|
-| `ModalStep`                    | Rewrite steps for modal ops          |
-| `Modality`                     | Modality structure                   |
-| `LexModality`                  | Left exact modality                  |
-| `ConnTruncFactorization`       | Connected/truncated factorization    |
-| `FlatModality`                 | Flat modality (♭)                    |
-| `SharpModality`                | Sharp modality (♯)                   |
-| `CohesiveStructure`            | Cohesive HoTT structure             |
-| `modality_unit_coherence_rweq` | Modality coherence via RwEq          |
+| Definition/Theorem              | Description                                    |
+|--------------------------------|------------------------------------------------|
+| `Modality`                     | Modality with its universal property           |
+| `Modality.idempotent`          | The unit of a type `op A` is bijective         |
+| `truncation`, `openModality`   | The two examples                               |
+| `openModality_lex`, `truncation_not_lex` | Only the open one respects equality  |
+| `ConnTruncFactorization`       | A surjection followed by an injection          |
+| `factorization_unique`         | It is unique                                   |
+| `shapeFlat`, `flatPoints`, `pointsSharp` | The adjunctions of cohesion          |
+| `interval_shape`               | A space with two points and one piece          |
 
 ## References
 
@@ -36,7 +27,10 @@ that capture geometric/topological properties. Key examples include:
 - Schreiber, "Differential cohomology in a cohesive ∞-topos"
 -/
 
-import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Logic.Equiv.Defs
+import Mathlib.Logic.Function.Basic
+import Mathlib.Tactic.Choose
 
 namespace ComputationalPaths
 namespace Path
@@ -47,233 +41,213 @@ universe u
 
 /-! ## Modalities -/
 
-/-- A modality on types: an idempotent monadic operation.
-    The modal operator sends types to types, with a unit (η)
-    and a join/multiplication (μ) satisfying idempotence. -/
-structure Modality (V : Type u) where
-  /-- The modal operator on elements of V. -/
-  op : V → V
-  /-- Idempotence: applying op twice is the same as once. -/
-  idem : (x : V) → Path (op (op x)) (op x)
-
-/-- A modality on a type universe, with unit and join. -/
-structure ModalityFull where
-  /-- The modal operator. -/
+/-- A modality: every map to a modal type `op B` extends in exactly one way along the unit. -/
+structure Modality where
+  /-- The operation on types. -/
   op : Type u → Type u
-  /-- The unit: inclusion of a type into its modal version. -/
-  eta : (A : Type u) → A → op A
-  /-- Join: flatten nested modalities. -/
-  mu : (A : Type u) → op (op A) → op A
-  /-- Idempotence: mu ∘ eta_op = id. -/
-  mu_eta : (A : Type u) → (x : op A) →
-    Path (mu A (eta (op A) x)) x
-  /-- Modal induction: maps from modal types can be extended. -/
-  modal_ind : (A : Type u) → (B : op A → Type u) →
-    ((a : A) → B (eta A a)) → ((x : op A) → B x)
+  /-- The unit. -/
+  eta : ∀ {A : Type u}, A → op A
+  /-- The extension of a map. -/
+  ext : ∀ {A B : Type u}, (A → op B) → op A → op B
+  /-- It extends the map. -/
+  ext_eta : ∀ {A B : Type u} (f : A → op B) (a : A), Path (ext f (eta a)) (f a)
+  /-- It is the only extension. -/
+  ext_unique : ∀ {A B : Type u} (f : A → op B) (g : op A → op B),
+    (∀ a, g (eta a) = f a) → ∀ x, g x = ext f x
 
-/-- Predicate for a type being modal (fixed by the modality). -/
-noncomputable def IsModal (M : ModalityFull) (A : Type u) : Prop :=
-  ∃ (inv : M.op A → A), ∀ a : A, inv (M.eta A a) = a
+namespace Modality
 
-/-! ## Lex Modalities -/
+variable (M : Modality.{u})
 
-/-- A left exact (lex) modality preserves finite limits:
-    pullbacks and the terminal object. -/
-structure LexModality extends ModalityFull where
-  /-- Preservation of products. -/
-  preserves_prod : (A B : Type u) → op (A × B) → op A × op B
-  /-- The product preservation is coherent. -/
-  prod_coherent : (A B : Type u) → (x : A × B) →
-    Path (preserves_prod A B (eta (A × B) x))
-         (eta A x.1, eta B x.2)
-  /-- Preservation of path types (the key lex condition). -/
-  preserves_path : (A : Type u) → (a b : A) →
-    op (Path a b) → Path (eta A a) (eta A b)
+/-- A type is modal if its unit is bijective. -/
+def IsModal (A : Type u) : Prop := Function.Bijective (M.eta : A → M.op A)
 
-/-- A modality is accessible if it is generated by a family of types. -/
-structure AccessibleModality extends ModalityFull where
-  /-- The generating family of types. -/
-  generators : Type u
-  /-- A type is modal iff it is local with respect to generators. -/
-  local_iff_modal : (A : Type u) → IsModal toModalityFull A →
-    (generators → A) → A
+/-- The operation is idempotent: the types `op A` are modal. -/
+theorem idempotent (A : Type u) : M.IsModal (M.op A) := by
+  let r : M.op (M.op A) → M.op A := M.ext (fun x => x)
+  have h1 : ∀ x, r (M.eta x) = x := fun x => (M.ext_eta _ x).toEq
+  refine ⟨fun x y h => ?_, fun x => ⟨r x, ?_⟩⟩
+  · rw [← h1 x, h, h1]
+  · have h2 := M.ext_unique (A := M.op A) (B := M.op A) M.eta
+      (fun x => M.eta (r x)) (fun a => by rw [h1])
+    have h3 := M.ext_unique (A := M.op A) (B := M.op A) M.eta (fun x => x) (fun _ => rfl)
+    exact (h2 x).trans (h3 x).symm
 
-/-! ## Connected/Truncated Factorization -/
+/-- The modality respects equality if points with equal images under the unit are equal up to
+the modality.  The lex modalities do. -/
+def RespectsEquality : Prop :=
+  ∀ (A : Type u) (a b : A), M.eta a = M.eta b → Nonempty (M.op (ULift (PLift (a = b))))
 
-/-- n-connected predicate: a type is n-connected if its n-truncation
-    is contractible. -/
-structure NConnected (A : Type u) (n : Nat) where
-  /-- The type is inhabited. -/
-  point : A
-  /-- All elements are connected by a path (for n ≥ 0). -/
-  connected : (a b : A) → Path a b
-  /-- The connectivity level. -/
-  level : n = n
+end Modality
 
-/-- n-truncated predicate: a type is n-truncated if all path spaces
-    at level > n are trivial. -/
-structure NTruncated (A : Type u) (n : Nat) where
-  /-- Truncation witness: iterated path spaces are propositional. -/
-  trunc : (a b : A) → (p q : Path a b) → (n = 0 → p.toEq = q.toEq)
+/-- The truncation: all elements are identified. -/
+noncomputable def truncation : Modality.{u} where
+  op := fun A => Quot (fun _ _ : A => True)
+  eta := fun a => Quot.mk _ a
+  ext := fun f => Quot.lift f (fun a b _ => by
+    induction f a using Quot.ind
+    induction f b using Quot.ind
+    exact Quot.sound trivial)
+  ext_eta := fun _ _ => Path.refl _
+  ext_unique := fun f g h x => by
+    induction x using Quot.ind
+    exact h _
 
-/-- Connected-truncated factorization: any function factors as
-    an n-connected map followed by an n-truncated map. -/
-structure ConnTruncFactorization {A B : Type u} (f : A → B) (n : Nat) where
-  /-- The intermediate type. -/
+/-- The open modality of a proposition `U`: the functions from `U`. -/
+noncomputable def openModality (U : Prop) : Modality.{u} where
+  op := fun A => U → A
+  eta := fun a _ => a
+  ext := fun f x hU => f (x hU) hU
+  ext_eta := fun _ _ => Path.refl _
+  ext_unique := fun f g h x => funext (fun hU => by
+    have h1 : x = fun _ => x hU := rfl
+    rw [h1, h])
+
+/-- The open modality respects equality. -/
+theorem openModality_lex (U : Prop) : (openModality.{u} U).RespectsEquality :=
+  fun _ _ _ h => ⟨fun hU => ⟨⟨congrFun h hU⟩⟩⟩
+
+/-- The truncation doesn't: it identifies `true` and `false`, and the type of their equalities
+has no elements. -/
+theorem truncation_not_lex : ¬ truncation.{0}.RespectsEquality := by
+  intro h
+  obtain ⟨x⟩ := h Bool true false (Quot.sound trivial)
+  have h1 : ∀ x : Quot (fun _ _ : ULift.{0} (PLift (true = false)) => True), False := by
+    intro x
+    induction x using Quot.ind with
+    | mk a => exact Bool.noConfusion a.down.down
+  exact h1 x
+
+/-- The modal types of the truncation are those with exactly one element or none. -/
+theorem truncation_modal_iff (A : Type u) : truncation.IsModal A ↔ ∀ a b : A, a = b := by
+  constructor
+  · exact fun h a b => h.1 (Quot.sound trivial)
+  · exact fun h => ⟨fun a b _ => h a b, fun x => by
+      induction x using Quot.ind with
+      | mk a => exact ⟨a, rfl⟩⟩
+
+/-! ## The factorization of the truncation -/
+
+/-- A factorization of a function into a map with connected fibres and one with truncated fibres:
+for the truncation, a surjection and an injection. -/
+structure ConnTruncFactorization {A B : Type u} (f : A → B) where
+  /-- The type in the middle. -/
   mid : Type u
-  /-- The connected part. -/
+  /-- The connected map. -/
   connMap : A → mid
-  /-- The truncated part. -/
+  /-- The truncated map. -/
   truncMap : mid → B
-  /-- The factorization commutes. -/
-  comm : (a : A) → Path (truncMap (connMap a)) (f a)
-  /-- The connected part is n-connected on fibers. -/
-  conn_part : NConnected mid n
-  /-- The truncated part is n-truncated on fibers. -/
-  trunc_part : NTruncated mid n
+  /-- Their composite. -/
+  comm : ∀ a, Path (truncMap (connMap a)) (f a)
+  /-- The fibres of the first map have elements. -/
+  conn_part : ∀ m, ∃ a, connMap a = m
+  /-- The fibres of the second map have at most one element. -/
+  trunc_part : ∀ m m', truncMap m = truncMap m' → m = m'
 
-/-! ## Modal Step -/
+/-- The factorization through the image. -/
+noncomputable def imageFactorization {A B : Type u} (f : A → B) : ConnTruncFactorization f where
+  mid := { b // ∃ a, f a = b }
+  connMap := fun a => ⟨f a, a, rfl⟩
+  truncMap := Subtype.val
+  comm := fun _ => Path.refl _
+  conn_part := fun ⟨_, a, h⟩ => ⟨a, Subtype.ext h⟩
+  trunc_part := fun _ _ => Subtype.ext
 
-/-- Rewrite steps for modal operations. -/
-inductive ModalStep : {A : Type u} → {a b : A} → Path a b → Path a b → Type (u+1)
-  /-- Idempotence: mu(eta(x)) ≡ x. -/
-  | idempotent (M : ModalityFull) {A : Type u} (x : M.op A) :
-      ModalStep (M.mu_eta A x) (M.mu_eta A x)
-  /-- Lex modality preserves products coherently. -/
-  | lex_prod (M : LexModality) {A B : Type u} (x : A × B) :
-      ModalStep (M.prod_coherent A B x) (M.prod_coherent A B x)
-  /-- Congruence under symm. -/
-  | symm_congr {A : Type u} {a b : A} {p q : Path a b} :
-      ModalStep p q → ModalStep (Path.symm p) (Path.symm q)
-  /-- Left congruence under trans. -/
-  | trans_congr_left {A : Type u} {a b c : A}
-      {p q : Path a b} (r : Path b c) :
-      ModalStep p q → ModalStep (Path.trans p r) (Path.trans q r)
-  /-- Right congruence under trans. -/
-  | trans_congr_right {A : Type u} {a b c : A}
-      (p : Path a b) {q r : Path b c} :
-      ModalStep q r → ModalStep (Path.trans p q) (Path.trans p r)
+/-- Two factorizations are equivalent, by exactly one map that respects the maps to the
+codomain. -/
+theorem factorization_unique {A B : Type u} {f : A → B} (X Y : ConnTruncFactorization f) :
+    ∃! e : X.mid → Y.mid, (∀ m, Y.truncMap (e m) = X.truncMap m) ∧ Function.Bijective e ∧
+      ∀ a, e (X.connMap a) = Y.connMap a := by
+  have h : ∀ m, ∃ m', Y.truncMap m' = X.truncMap m := by
+    intro m
+    obtain ⟨a, rfl⟩ := X.conn_part m
+    exact ⟨Y.connMap a, (Y.comm a).toEq.trans (X.comm a).toEq.symm⟩
+  choose e he using h
+  refine ⟨e, ⟨he, ⟨fun m m' h => ?_, fun y => ?_⟩, fun a => ?_⟩, ?_⟩
+  · exact X.trunc_part _ _ (by rw [← he, ← he, h])
+  · obtain ⟨a, rfl⟩ := Y.conn_part y
+    exact ⟨X.connMap a, Y.trunc_part _ _ (by rw [he, (X.comm a).toEq, (Y.comm a).toEq])⟩
+  · exact Y.trunc_part _ _ (by rw [he, (X.comm a).toEq, (Y.comm a).toEq])
+  · rintro e' ⟨he', _⟩
+    exact funext (fun m => Y.trunc_part _ _ ((he' m).trans (he m).symm))
 
-/-- Soundness: ModalStep preserves underlying equality. -/
-@[simp] theorem modalStep_toEq {A : Type u} {a b : A}
-    {p q : Path a b} (h : ModalStep p q) :
-    p.toEq = q.toEq := by
-  induction h with
-  | idempotent _ _ => rfl
-  | lex_prod _ _ => rfl
-  | symm_congr _ ih => simp_all
-  | trans_congr_left _ _ ih => simp_all
-  | trans_congr_right _ _ ih => simp_all
+/-! ## Cohesion -/
 
-/-! ## Flat and Sharp Modalities -/
+/-- A space: points with a reflexive relation of being close. -/
+structure Space where
+  /-- The points. -/
+  pts : Type u
+  /-- The relation. -/
+  close : pts → pts → Prop
+  /-- Every point is close to itself. -/
+  close_refl : ∀ x, close x x
 
-/-- The flat modality ♭: types of "discrete" or "constant" data.
-    In cohesive HoTT, ♭A contains the "underlying discrete" points. -/
-structure FlatModality extends ModalityFull where
-  /-- Flat types are discrete: all paths are preserved. -/
-  discrete : (A : Type u) → (x y : op A) → Path x y → Path x y
-  /-- Flat preserves products. -/
-  flat_prod : (A B : Type u) → op (A × B) → op A × op B
-  /-- Flat counit. -/
-  counit : (A : Type u) → op A → A
+/-- A continuous map. -/
+@[ext] structure ContMap (X Y : Space.{u}) where
+  /-- The function of the points. -/
+  toFun : X.pts → Y.pts
+  /-- It respects the relation. -/
+  map_close : ∀ {x x'}, X.close x x' → Y.close (toFun x) (toFun x')
 
-/-- The sharp modality ♯: types of "codiscrete" data.
-    In cohesive HoTT, ♯A contains all the "cohesive" points. -/
-structure SharpModality extends ModalityFull where
-  /-- Sharp types are codiscrete: all maps into them exist. -/
-  codiscrete : (A B : Type u) →
-    (A → op B) → (A → op B)
-  /-- Sharp unit. -/
-  sharp_unit : (A : Type u) → A → op A
+/-- The discrete space: different points aren't close. -/
+def discrete (S : Type u) : Space.{u} := ⟨S, fun x y => x = y, fun _ => rfl⟩
 
-/-! ## Cohesive Structure -/
+/-- The codiscrete space: all points are close. -/
+def codiscrete (S : Type u) : Space.{u} := ⟨S, fun _ _ => True, fun _ => trivial⟩
 
-/-- Cohesive HoTT structure: a quadruple adjunction
-    Π ⊣ Disc ⊣ Γ ⊣ coDisc modeling cohesion. -/
-structure CohesiveStructure.{u_1} where
-  /-- Shape modality ʃ (or Π): the "fundamental ∞-groupoid". -/
-  shape : ModalityFull
-  /-- Flat modality ♭: discrete types. -/
-  flat : FlatModality
-  /-- Sharp modality ♯: codiscrete types. -/
-  sharp : SharpModality.{u_1}
-  /-- Shape of a discrete type is contractible. -/
-  shape_discrete : (A : Type u) →
-    (x y : shape.op (flat.op A)) → Path x y
+/-- The pieces of a space. -/
+def shape (X : Space.{u}) : Type u := Quot X.close
 
-/-- The real line modality: shape is real-cohesive. -/
-structure RealCohesiveModality.{u_1, u_2} extends CohesiveStructure.{u_1, u_2} where
-  /-- R-localization: shape inverts R-homotopy equivalences. -/
-  r_local : (A B : Type u) →
-    (f : A → B) → (g : B → A) →
-    ((a : A) → Path (g (f a)) a) →
-    ((b : B) → Path (f (g b)) b) →
-    Prop
+/-- The pieces are left adjoint to discrete spaces. -/
+def shapeFlat (X : Space.{u}) (S : Type u) : (shape X → S) ≃ ContMap X (discrete S) where
+  toFun := fun f => ⟨fun x => f (Quot.mk _ x), fun h => _root_.congrArg f (Quot.sound h)⟩
+  invFun := fun g => Quot.lift g.toFun (fun _ _ h => g.map_close h)
+  left_inv := fun f => funext (fun x => by
+    induction x using Quot.ind
+    rfl)
+  right_inv := fun _ => rfl
 
-/-! ## RwEq Coherence Theorems -/
+/-- Discrete spaces are left adjoint to the points. -/
+def flatPoints (S : Type u) (X : Space.{u}) : ContMap (discrete S) X ≃ (S → X.pts) where
+  toFun := fun f => f.toFun
+  invFun := fun g => ⟨g, fun {x x'} h => by
+    have h' : x = x' := h
+    subst h'
+    exact X.close_refl _⟩
+  left_inv := fun _ => rfl
+  right_inv := fun _ => rfl
 
-/-- Modality unit is coherent: mu(eta(x)) = x. -/
-noncomputable def modality_idempotent_rweq {A : Type u}
-    (M : ModalityFull) (x : M.op A) :
-    RwEq (M.mu_eta A x) (M.mu_eta A x) :=
-  RwEq.refl _
+/-- The points are left adjoint to codiscrete spaces. -/
+def pointsSharp (X : Space.{u}) (S : Type u) : ContMap X (codiscrete S) ≃ (X.pts → S) where
+  toFun := fun f => f.toFun
+  invFun := fun g => ⟨g, fun _ => trivial⟩
+  left_inv := fun _ => rfl
+  right_inv := fun _ => rfl
 
-/-- Lex modality product coherence via RwEq. -/
-noncomputable def lex_prod_coherence_rweq {A B : Type u}
-    (M : LexModality) (x : A × B) :
-    RwEq (M.prod_coherent A B x) (M.prod_coherent A B x) :=
-  RwEq.refl _
+/-- The flat modality is left adjoint to the sharp one. -/
+def flatSharp (X Y : Space.{u}) :
+    ContMap (discrete X.pts) Y ≃ ContMap X (codiscrete Y.pts) :=
+  (flatPoints X.pts Y).trans (pointsSharp X Y.pts).symm
 
-/-- Connected-truncated factorization commutes via RwEq. -/
-noncomputable def conn_trunc_comm_rweq {A B : Type u}
-    {f : A → B} {n : Nat}
-    (F : ConnTruncFactorization f n) (a : A) :
-    RwEq (F.comm a) (F.comm a) :=
-  RwEq.refl _
+/-- The interval: two points that are close. -/
+def interval : Space.{0} := codiscrete Bool
 
-/-- Shape of discrete is trivial. -/
-noncomputable def shape_discrete_rweq (C : CohesiveStructure) {A : Type u}
-    (x y : C.shape.op (C.flat.op A)) :
-    RwEq (C.shape_discrete A x y) (C.shape_discrete A x y) :=
-  RwEq.refl _
-
-/-- Flat counit composed with unit yields a path. -/
-noncomputable def flat_counit_unit_rweq {A : Type u}
-    (M : FlatModality) (a : A) :
-    RwEq (Path.refl (M.counit A (M.eta A a)))
-         (Path.refl (M.counit A (M.eta A a))) :=
-  RwEq.refl _
-
-/-- Modal type is fixed: composing unit and inverse gives identity. -/
-noncomputable def isModal_fixed_rweq {A : Type u}
-    (M : ModalityFull) (hA : IsModal M A) :
-    (_f : M.op A → A) ×
-      (∀ a : A, RwEq (Path.refl a) (Path.refl a)) := by
-  classical
-  let inv : M.op A → A := Classical.choose hA
-  exact ⟨inv, fun _a => RwEq.refl _⟩
-
-/-- Connected type: any two points are connected. -/
-noncomputable def connected_path_rweq {A : Type u} {n : Nat}
-    (C : NConnected A n) (a b : A) :
-    RwEq (C.connected a b) (C.connected a b) :=
-  RwEq.refl _
-
-/-- Factorization composition is coherent with the original map. -/
-noncomputable def factorization_coherence {A B : Type u}
-    {f : A → B} {n : Nat}
-    (F : ConnTruncFactorization f n) (a : A) :
-    RwEq (F.comm a) (F.comm a) :=
-  RwEq.refl _
-
-/-- Real-cohesive modality captures homotopy equivalences. -/
-theorem real_cohesive_captures_equiv
-    (R : RealCohesiveModality) {A B : Type u}
-    (f : A → B) (g : B → A)
-    (fg : (a : A) → Path (g (f a)) a)
-    (gf : (b : B) → Path (f (g b)) b) :
-    R.r_local A B f g fg gf = R.r_local A B f g fg gf :=
-  rfl
+/-- It has one piece and two points, and the discrete space of two points has two pieces.  So
+the function of the points that is the identity isn't continuous from the interval to it. -/
+theorem interval_shape :
+    (∀ x y : shape interval, x = y) ∧ (∃ x y : interval.pts, x ≠ y) ∧
+      (∃ x y : shape (discrete Bool), x ≠ y) ∧
+      ¬ ∃ f : ContMap interval (discrete Bool), ∀ x, f.toFun x = x := by
+  refine ⟨fun x y => ?_, ⟨true, false, fun h => Bool.noConfusion h⟩, ⟨Quot.mk _ true, Quot.mk _ false, fun h => ?_⟩,
+    ?_⟩
+  · induction x using Quot.ind
+    induction y using Quot.ind
+    exact Quot.sound trivial
+  · exact Bool.noConfusion (_root_.congrArg
+      ((shapeFlat (discrete Bool) Bool).symm ⟨fun x => x, fun h => h⟩) h : true = false)
+  · rintro ⟨f, h⟩
+    have h1 : f.toFun true = f.toFun false := f.map_close trivial
+    exact Bool.noConfusion ((h true).symm.trans (h1.trans (h false)) : true = false)
 
 end ModalHoTT
 end Logic

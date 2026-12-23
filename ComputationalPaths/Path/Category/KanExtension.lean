@@ -147,6 +147,7 @@ noncomputable def leftKanExtension_id (G : PathFunctor.{u, v} (A := A)) :
     { app := fun _ x => x
       naturality := by intro a b p x; rfl }
   universal := fun M => precomposeIdEquiv (G := G) (M := M)
+  universal_apply := fun _ _ _ _ => Path.refl _
 
 /-- The identity functor admits a right Kan extension given by itself. -/
 noncomputable def rightKanExtension_id (G : PathFunctor.{u, v} (A := A)) :
@@ -156,6 +157,7 @@ noncomputable def rightKanExtension_id (G : PathFunctor.{u, v} (A := A)) :
     { app := fun _ x => x
       naturality := by intro a b p x; rfl }
   universal := fun M => precomposeIdEquivDom (G := G) (M := M)
+  universal_apply := fun _ _ _ _ => Path.refl _
 
 end KanLemmas
 
@@ -238,53 +240,95 @@ theorem rightKanExtension_id_ran (G : PathFunctor.{u, v} (A := A)) :
 
 end BasicTheorems
 
+/-! ## Uniqueness
+
+Two left Kan extensions of the same functor are isomorphic, by the maps that the
+universal property gives. -/
+
+section Uniqueness
+
+variable {A B : Type u} {F : PathCategoryFunctor A B} {G : PathFunctor.{u, v} (A := A)}
+
+/-- The map between two left Kan extensions that respects the units. -/
+noncomputable def leftKanComparison (K L : LeftKanExtension F G) : PathNatTrans K.lan L.lan :=
+  (K.universal L.lan).invFun L.unit
+
+/-- It respects the units. -/
+noncomputable def leftKanComparison_unit (K L : LeftKanExtension F G) (a : A) (x : G.obj a) :
+    Path ((leftKanComparison K L).app (F.obj a) (K.unit.app a x)) (L.unit.app a x) :=
+  Path.trans (Path.symm (K.universal_apply L.lan (leftKanComparison K L) a x))
+    (Path.stepChain <| by
+      rw [leftKanComparison, (K.universal L.lan).right_inv])
+
+/-- A map out of a left Kan extension is determined by its composite with the unit. -/
+theorem leftKan_hom_ext (K : LeftKanExtension F G) {M : PathFunctor.{u, v} (A := B)}
+    {η θ : PathNatTrans K.lan M}
+    (h : ∀ a x, η.app (F.obj a) (K.unit.app a x) = θ.app (F.obj a) (K.unit.app a x)) :
+    η = θ := by
+  have h' : (K.universal M).toFun η = (K.universal M).toFun θ := by
+    apply PathNatTrans.ext
+    intro a
+    funext x
+    rw [(K.universal_apply M η a x).toEq, (K.universal_apply M θ a x).toEq, h]
+  rw [← (K.universal M).left_inv η, h', (K.universal M).left_inv θ]
+
+/-- The two comparison maps are inverse to each other. -/
+theorem leftKanComparison_inverse (K L : LeftKanExtension F G) (b : B) (z : K.lan.obj b) :
+    (leftKanComparison L K).app b ((leftKanComparison K L).app b z) = z := by
+  let idK : PathNatTrans K.lan K.lan := ⟨fun _ x => x, fun _ _ => rfl⟩
+  have h : PathNatTrans.vcomp (leftKanComparison K L) (leftKanComparison L K) = idK := by
+    apply leftKan_hom_ext
+    intro a x
+    show (leftKanComparison L K).app _ ((leftKanComparison K L).app _ _) = K.unit.app a x
+    rw [(leftKanComparison_unit K L a x).toEq, (leftKanComparison_unit L K a x).toEq]
+  exact congrFun (congrFun (_root_.congrArg PathNatTrans.app h) b) z
+
+end Uniqueness
+
+/-! ## The pointwise formula on raw paths -/
+
+section RawPaths
+
+/-- The constant functor on a point. -/
+noncomputable def pointFunctor : PathFunctor.{0, 0} (A := Unit) where
+  obj _ := Unit
+  map _ x := x
+  map_id _ _ := Path.refl _
+  map_comp _ _ _ := Path.refl _
+
+/-- Loops of the point act on the natural numbers by adding their length. -/
+noncomputable def lengthFunctor : PathFunctor.{0, 0} (A := Unit) where
+  obj _ := Nat
+  map p n := n + p.steps.length
+  map_id _ _ := Path.refl _
+  map_comp p q n := Path.stepChain <| by
+    simp [Nat.add_assoc]
+
+/-- The pointwise left formula is not a left Kan extension, already along the
+identity of a point.  It has transformations to `lengthFunctor`, one for each
+number, and the constant functor has none. -/
+theorem pointwiseLeftKan_not_extension :
+    ¬ ∃ K : LeftKanExtension (PathCategoryFunctor.id Unit) pointFunctor,
+      K.lan = pointwiseLeftKan (PathCategoryFunctor.id Unit) pointFunctor := by
+  rintro ⟨K, hK⟩
+  have η : PathNatTrans K.lan lengthFunctor := by
+    rw [hK]
+    exact (pointwiseLeftKanEquiv _ _ _).invFun fun _ _ => (0 : Nat)
+  have h := ((K.universal lengthFunctor).toFun η).naturality
+    (Path.ofEq (rfl : () = ())) ()
+  have h' : ∀ n : Nat, n + 1 ≠ n := fun n => Nat.succ_ne_self n
+  exact h' _ h
+
+end RawPaths
+
 /-! ## Summary -/
 
 /-!
-We constructed identity and composition Kan extensions, along with adjunction
-formulas and pointwise abbreviations for path-category functors.
+We constructed Kan extensions along the identity, adjunction formulas and
+pointwise abbreviations for path-category functors.  Left Kan extensions are
+unique up to isomorphism, and the pointwise formula on raw paths isn't one.
 -/
 
 
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def categoryKanExtensionAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def categoryKanExtensionComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def categoryKanExtensionInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def categoryKanExtensionTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (categoryKanExtensionAssoc a b c) (categoryKanExtensionInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def categoryKanExtensionCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (categoryKanExtensionTwoStep a b c) (Path.symm (categoryKanExtensionTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (categoryKanExtensionTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def categoryKanExtensionAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end Path
 end ComputationalPaths

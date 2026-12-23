@@ -108,11 +108,21 @@ structure CriticalCells (K : CellComplex) (f : DiscreteMorseFunction K) where
 structure GradientVectorField (K : CellComplex) where
   /-- Matched pairs (σ^(k), τ^(k+1)). -/
   pairs : List (Cell × Cell)
-  /-- Each pair is a face relation. -/
+  /-- The dimensions in a pair differ by one. -/
   face_pairs : ∀ p, p ∈ pairs → (p.1.dim + 1 = p.2.dim)
-  /-- Matching is injective: each cell appears in at most one pair. -/
+  /-- Both cells of a pair are cells of `K`. -/
+  cells_mem : ∀ p, p ∈ pairs → p.1 ∈ K.cells ∧ p.2 ∈ K.cells
+  /-- The first cell of a pair is a face of the second. -/
+  incident : ∀ p, p ∈ pairs → (p.1.id, p.2.id) ∈ K.faces
+  /-- No cell is the first entry of two pairs. -/
   injective : ∀ p q, p ∈ pairs → q ∈ pairs →
     p.1.id = q.1.id → p = q
+  /-- No cell is the second entry of two pairs. -/
+  injective_right : ∀ p q, p ∈ pairs → q ∈ pairs →
+    p.2.id = q.2.id → p = q
+  /-- No cell is the first entry of one pair and the second of another.  With the two
+  previous fields, each cell appears in at most one pair. -/
+  disjoint : ∀ p q, p ∈ pairs → q ∈ pairs → p.1.id ≠ q.2.id
 
 /-- Unmatched cells in a gradient field are critical. -/
 noncomputable def unmatchedCells (K : CellComplex) (V : GradientVectorField K) : List Cell :=
@@ -339,6 +349,29 @@ def circleField : GradientVectorField circleComplex where
     intro p q hp hq h
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hp hq
     rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> simp_all
+  cells_mem := by
+    intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl <;> simp [circleComplex]
+  incident := by
+    intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl <;> simp [circleComplex]
+  injective_right := by
+    intro p q hp hq h
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp hq
+    rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> simp_all
+  disjoint := by
+    intro p q hp hq
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp hq
+    rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> decide
+
+/-- Vertex 0 is not a face of edge 12, so no gradient field on the circle pairs them. -/
+theorem circle_no_pair_zero_four (V : GradientVectorField circleComplex) :
+    ((⟨0, 0⟩, ⟨4, 1⟩) : Cell × Cell) ∉ V.pairs := by
+  intro h
+  have := V.incident _ h
+  simp [circleComplex] at this
 
 /-- Along `circleField` the flow only moves to vertices with a larger number. -/
 theorem circleField_increases (a b : Nat) (h : VStep circleComplex circleField a b) :
@@ -379,6 +412,22 @@ def circleCyclicField : GradientVectorField circleComplex where
     intro p q hp hq h
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hp hq
     rcases hp with rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl <;> simp_all
+  cells_mem := by
+    intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl <;> simp [circleComplex]
+  incident := by
+    intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl <;> simp [circleComplex]
+  injective_right := by
+    intro p q hp hq h
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp hq
+    rcases hp with rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl <;> simp_all
+  disjoint := by
+    intro p q hp hq
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp hq
+    rcases hp with rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl <;> decide
 
 /-- That matching is not acyclic: `0, 1, 2, 0` is a closed V-path. -/
 theorem circleCyclicField_not_acyclic :

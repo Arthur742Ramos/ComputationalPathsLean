@@ -146,7 +146,7 @@ noncomputable def kBoundaryCompression (n r : Nat) :
       (A.kFiltration n r
         (A.differentials.d r 0 0 (A.differentials.d r 0 0 A.e2Base)))
       (A.kClass n r) :=
-  Path.congrArg (A.kFiltration n r) (A.differentials.dSquaredPath r 0 0)
+  Path.congrArg (A.kFiltration n r) (A.differentials.dSquaredPath r 0 0 A.e2Base)
 
 /-- Shifted generalized-cohomology boundary compression mapped into the limit. -/
 noncomputable def shiftedKBoundaryCompression (n r : Nat) :

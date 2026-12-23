@@ -51,7 +51,7 @@ noncomputable def d2Boundary :
     Path
       (A.differentials.d 2 0 0 (A.differentials.d 2 0 0 A.e2Base))
       A.e2Base :=
-  A.differentials.dSquaredPath 2 0 0
+  A.differentials.dSquaredPath 2 0 0 A.e2Base
 
 /-- Stabilization witness in the limiting term at `(0,0)`. -/
 noncomputable def convergenceWitness (r : Nat) :
@@ -95,7 +95,7 @@ noncomputable def shiftedBoundaryInLimit (r : Nat) :
       (A.convergence.embed 0 0 (A.pages.shift r 0 0 A.e2Base)) :=
   Path.congrArg
     (fun x => A.convergence.embed 0 0 (A.pages.shift r 0 0 x))
-    (A.differentials.dSquaredPath r 0 0)
+    (A.differentials.dSquaredPath r 0 0 A.e2Base)
 
 noncomputable def convergenceWitness_rweq (r : Nat) :
     RwEq

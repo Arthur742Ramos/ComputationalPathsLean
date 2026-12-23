@@ -604,13 +604,6 @@ noncomputable def hurewiczMap2 {A : Type u} {a : A} :
     Pi2 A a → H₂ A :=
   fun w => Quot.mk _ (Algebra.TwoCell.mk a a (Path.refl a) (Path.refl a) w)
 
-/-- A 2-cell from `refl` to `refl` is in the image of h₂.  For other 2-cells at the
-basepoint this isn't claimed. -/
-theorem hurewiczMap2_surjective_base {A : Type u} {a : A} (w : Pi2 A a) :
-    ∃ w' : Pi2 A a, hurewiczMap2 w' =
-      Quot.mk _ (Algebra.TwoCell.mk a a (Path.refl a) (Path.refl a) w) :=
-  ⟨w, rfl⟩
-
 /-- The map h₂ is constant: a class in `Algebra.H2` depends only on the two paths of a
 2-cell, and for elements of π₂ both are `refl`. -/
 theorem hurewiczMap2_constant {A : Type u} {a : A} (w w' : Pi2 A a) :

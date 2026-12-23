@@ -10,8 +10,9 @@ factorization algebras. We include:
 * Factorization homology as the value on the global open
 * Nonabelian Poincare duality packaged as an equivalence datum
 
-The definitions are intentionally skeletal, matching the style of other algebra
-modules in this codebase.
+Functions on the subsets of a discrete space are an example (`functionAlgebra`).
+Sums of integers are a prefactorization algebra that isn't a factorization algebra
+(`sumAlgebra_no_excision`).
 
 ## References
 
@@ -23,7 +24,7 @@ modules in this codebase.
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Algebra.LittleCubesOperad
-import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.BigOperators.Ring.Finset
 
 namespace ComputationalPaths
 namespace Path
@@ -73,6 +74,10 @@ noncomputable def DiskFamily.empty (S : FactorizationSite) (U : S.Open) : DiskFa
     disk_isDisk := fun i => nomatch i
     pairwise_disjoint := fun i => nomatch i }
 
+/-- A family covers `U` if every open set that contains its discs contains `U`. -/
+def DiskFamily.Covers {S : FactorizationSite} {U : S.Open} (F : DiskFamily S U) : Prop :=
+  ∀ W : S.Open, (∀ i, S.incl (F.disk i) W) → S.incl U W
+
 /-! ## Prefactorization and factorization algebras -/
 
 /-- Costello-Gwilliam prefactorization algebra data. -/
@@ -100,13 +105,16 @@ noncomputable def emptyUnit {U : S.Open} : A.value U :=
 
 end PrefactorizationAlgebra
 
-/-- A Costello-Gwilliam factorization algebra: prefactorization data plus
-    Weiss descent and excision as properties. -/
+/-- A factorization algebra with values in types and the cartesian product: a
+prefactorization algebra whose value on an open set that is covered by disjoint
+discs is the product of the values on the discs.
+
+This is the condition for disjoint unions.  The descent condition for Weiss covers
+is not formalized. -/
 structure FactorizationAlgebra.{u_1, u_2} (S : FactorizationSite.{u_1}) extends PrefactorizationAlgebra.{u_2, _} S where
-  /-- Weiss descent (cosheaf) condition. -/
-  weiss_descent : Prop
-  /-- Excision/gluing condition. -/
-  excision : Prop
+  /-- Disjoint discs that cover `U` compute its value. -/
+  excision : ∀ {U : S.Open} (F : DiskFamily S U), F.Covers →
+    Function.Bijective (factorize F)
 
 /-- Morphisms of factorization algebras. -/
 structure FactorizationAlgebraHom {S : FactorizationSite}
@@ -117,13 +125,13 @@ structure FactorizationAlgebraHom {S : FactorizationSite}
   map_factorize :
     {U : S.Open} →
     ∀ (F : DiskFamily S U) (xs : ∀ i : Fin F.arity, A.value (F.disk i)),
-      toFun U (A.factorize F xs) =
-        B.factorize F (fun i => toFun (F.disk i) (xs i))
+      Path (toFun U (A.factorize F xs))
+        (B.factorize F (fun i => toFun (F.disk i) (xs i)))
   /-- Compatibility with the empty configuration. -/
   map_empty :
     {U : S.Open} →
     ∀ x : A.value S.empty,
-      toFun U (A.empty_act x) = B.empty_act (toFun S.empty x)
+      Path (toFun U (A.empty_act x)) (B.empty_act (toFun S.empty x))
 
 namespace FactorizationAlgebraHom
 
@@ -132,30 +140,18 @@ variable {S : FactorizationSite}
 /-- Identity factorization algebra morphism. -/
 noncomputable def id (A : FactorizationAlgebra S) : FactorizationAlgebraHom A A :=
   { toFun := fun _ x => x
-    map_factorize := fun _ _ => rfl
-    map_empty := fun _ => rfl }
+    map_factorize := fun _ _ => Path.refl _
+    map_empty := fun _ => Path.refl _ }
 
 /-- Composition of factorization algebra morphisms. -/
 noncomputable def comp {A B C : FactorizationAlgebra S}
     (g : FactorizationAlgebraHom B C) (f : FactorizationAlgebraHom A B) :
     FactorizationAlgebraHom A C :=
   { toFun := fun U x => g.toFun U (f.toFun U x)
-    map_factorize := by
-      intro U F xs
-      calc
-        g.toFun U (f.toFun U (A.factorize F xs)) =
-            g.toFun U (B.factorize F (fun i => f.toFun (F.disk i) (xs i))) := by
-          rw [f.map_factorize]
-        _ = C.factorize F (fun i => g.toFun (F.disk i) (f.toFun (F.disk i) (xs i))) := by
-          rw [g.map_factorize]
-    map_empty := by
-      intro U x
-      calc
-        g.toFun U (f.toFun U (A.empty_act x)) =
-            g.toFun U (B.empty_act (f.toFun S.empty x)) := by
-          rw [f.map_empty]
-        _ = C.empty_act (g.toFun S.empty (f.toFun S.empty x)) := by
-          rw [g.map_empty] }
+    map_factorize := fun F xs =>
+      Path.trans (Path.congrArg (g.toFun _) (f.map_factorize F xs)) (g.map_factorize F _)
+    map_empty := fun x =>
+      Path.trans (Path.congrArg (g.toFun _) (f.map_empty x)) (g.map_empty _) }
 
 end FactorizationAlgebraHom
 
@@ -247,112 +243,176 @@ noncomputable def NonabelianPoincareDualityRn.trivial (n : Nat) (A : LocallyCons
   { target := factorizationHomologyRn A
     equivalence := SimpleEquiv.refl _ }
 
-/-! ## Summary -/
+/-! ## Example: functions on a discrete space
+
+The open sets of a discrete space `X` are all subsets, and the discs are the
+points.  The functions on an open set form a factorization algebra: functions on
+disjoint sets are joined to one function. -/
+
+section Discrete
+
+variable (X : Type u)
+
+/-- The site of a discrete space. -/
+def discreteSite : FactorizationSite where
+  Open := X → Prop
+  incl U V := ∀ x, U x → V x
+  disjoint U V := ∀ x, U x → V x → False
+  empty _ := False
+  whole _ := True
+  isDisk U := ∃ x, ∀ y, U y ↔ y = x
+
+variable {X}
+
+/-- A family of discs covers `U` exactly when every point of `U` is in one of them. -/
+theorem discrete_covers_iff {U : (discreteSite X).Open} (F : DiskFamily (discreteSite X) U) :
+    F.Covers ↔ ∀ x, U x → ∃ i, F.disk i x := by
+  constructor
+  · intro h
+    exact h (fun x => ∃ i, F.disk i x) fun i x hx => ⟨i, hx⟩
+  · intro h W hW x hx
+    obtain ⟨i, hi⟩ := h x hx
+    exact hW i x hi
+
+open Classical in
+/-- Join functions on disjoint sets, with the value zero elsewhere. -/
+noncomputable def joinFunctions {U : X → Prop} (F : DiskFamily (discreteSite X) U)
+    (g : ∀ i, {x // F.disk i x} → Int) : {x // U x} → Int := fun x =>
+  ∑ i, if h : F.disk i x.1 then g i ⟨x.1, h⟩ else 0
+
+/-- On each disc the joined function is the given one. -/
+theorem joinFunctions_apply {U : X → Prop} (F : DiskFamily (discreteSite X) U)
+    (g : ∀ i, {x // F.disk i x} → Int) (i : Fin F.arity) (x : {x // F.disk i x}) :
+    joinFunctions F g ⟨x.1, F.inU i x.1 x.2⟩ = g i x := by
+  rw [joinFunctions, Finset.sum_eq_single i]
+  · exact dif_pos x.2
+  · intro j _ hj
+    exact dif_neg fun h => F.pairwise_disjoint j i hj x.1 h x.2
+  · intro h
+    exact absurd (Finset.mem_univ i) h
+
+/-- Functions on the open sets of a discrete space. -/
+noncomputable def functionAlgebra (X : Type u) : FactorizationAlgebra (discreteSite X) where
+  value U := {x // U x} → Int
+  factorize F g := joinFunctions F g
+  empty_act _ := fun _ => 0
+  unit := fun x => x.2.elim
+  excision := by
+    intro U F hF
+    rw [discrete_covers_iff] at hF
+    constructor
+    · intro g g' h
+      funext i x
+      rw [← joinFunctions_apply F g, ← joinFunctions_apply F g']
+      exact congrFun h _
+    · intro f
+      refine ⟨fun i x => f ⟨x.1, F.inU i x.1 x.2⟩, ?_⟩
+      funext x
+      obtain ⟨i, hi⟩ := hF x.1 x.2
+      exact joinFunctions_apply F _ i ⟨x.1, hi⟩
+
+/-- It is locally constant: a disc contained in another one is equal to it. -/
+theorem functionAlgebra_locallyConstant (X : Type u) :
+    IsLocallyConstant (functionAlgebra X).toPrefactorizationAlgebra := by
+  rintro U V ⟨x, hx⟩ ⟨y, hy⟩ hUV
+  have hxy : x = y := (hy x).mp (hUV x ((hx x).mpr rfl))
+  have h : U = V := by
+    funext z
+    rw [hx z, hy z, hxy]
+  subst h
+  exact ⟨SimpleEquiv.refl _⟩
+
+/-- Its factorization homology is the functions on the whole space, so one copy of
+the value on a disc for each point. -/
+noncomputable def functionAlgebra_homology (X : Type) :
+    SimpleEquiv ((functionAlgebra X).value (discreteSite X).whole) (X → Int) where
+  toFun f x := f ⟨x, True.intro⟩
+  invFun f x := f x.1
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- Joining functions commutes with doubling. -/
+theorem joinFunctions_double {U : X → Prop} (F : DiskFamily (discreteSite X) U)
+    (g : ∀ i, {x // F.disk i x} → Int) :
+    joinFunctions F (fun i y => 2 * g i y) = fun x => 2 * joinFunctions F g x := by
+  funext x
+  rw [joinFunctions, joinFunctions, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  split
+  · rfl
+  · exact (mul_zero _).symm
+
+/-- Doubling the values is a homomorphism. -/
+noncomputable def doubleHom (X : Type u) :
+    FactorizationAlgebraHom (functionAlgebra X) (functionAlgebra X) where
+  toFun _ f := fun x => 2 * f x
+  map_factorize F g := Path.stepChain (joinFunctions_double F g).symm
+  map_empty _ := Path.stepChain <| by
+    funext x
+    exact mul_zero _
+
+/-- Adding one to the values isn't: the empty family gives the function zero, and a
+homomorphism has to preserve it. -/
+theorem no_successor_hom {X : Type u} (x : X) :
+    ¬ ∃ φ : FactorizationAlgebraHom (functionAlgebra X) (functionAlgebra X),
+      ∀ U f, φ.toFun U f = fun x => f x + 1 := by
+  rintro ⟨φ, hφ⟩
+  have h := (φ.map_factorize (DiskFamily.empty (discreteSite X) (discreteSite X).whole)
+    (fun i => nomatch i)).toEq
+  rw [hφ] at h
+  have h' := congrFun h ⟨x, True.intro⟩
+  simp [functionAlgebra, joinFunctions, DiskFamily.empty] at h'
+
+end Discrete
+
+/-! ## Example: excision can fail
+
+One copy of the integers for every open set, with the sum as product.  Two discs
+that cover a space of two points give two numbers, and the sum forgets them. -/
+
+section Sum
+
+/-- The integers on every open set, with the sum of the values. -/
+def sumAlgebra (S : FactorizationSite.{u}) : PrefactorizationAlgebra S where
+  value _ := Int
+  factorize _ g := ∑ i, g i
+  empty_act x := x
+  unit := 0
+
+/-- The two points of `Bool` as a family of discs. -/
+def twoPoints : DiskFamily (discreteSite Bool) (discreteSite Bool).whole where
+  arity := 2
+  disk i x := x = (i == 1)
+  inU _ _ _ := True.intro
+  disk_isDisk i := ⟨i == 1, fun _ => Iff.rfl⟩
+  pairwise_disjoint := by
+    intro i j hij x (hi : x = (i == 1)) (hj : x = (j == 1))
+    apply hij
+    revert hi hj
+    revert i j x
+    decide
+
+/-- They cover the space. -/
+theorem twoPoints_covers : twoPoints.Covers := by
+  rw [discrete_covers_iff]
+  rintro (_ | _) -
+  · exact ⟨(0 : Fin 2), rfl⟩
+  · exact ⟨(1 : Fin 2), rfl⟩
+
+/-- The sum is not injective on them, so this prefactorization algebra does not
+satisfy excision. -/
+theorem sumAlgebra_no_excision :
+    ¬ Function.Injective ((sumAlgebra (discreteSite Bool)).factorize twoPoints) := by
+  intro h
+  let a : Fin 2 → Int := fun i => if i = 0 then 1 else 0
+  let b : Fin 2 → Int := fun i => if i = 0 then 0 else 1
+  have hab : ∑ i, a i = ∑ i, b i := by decide
+  have h' : a = b := h hab
+  exact absurd (congrFun h' 0) (by decide)
+
+end Sum
 
 end FactorizationAlgebra
 end Algebra
-end Path
-end ComputationalPaths
-
-namespace ComputationalPaths
-namespace Path
-namespace Algebra
-namespace FactorizationAlgebra
-
-theorem diskFamily_empty_arity (S : FactorizationSite) (U : S.Open) :
-    (DiskFamily.empty S U).arity = 0 :=
-  rfl
-
-theorem prefactorization_emptyUnit_eq {S : FactorizationSite}
-    (A : PrefactorizationAlgebra S) {U : S.Open} :
-    A.emptyUnit (U := U) = A.empty_act A.unit :=
-  rfl
-
-theorem factorizationHom_id_apply {S : FactorizationSite}
-    (A : FactorizationAlgebra S) (U : S.Open) (x : A.value U) :
-    (FactorizationAlgebraHom.id A).toFun U x = x :=
-  rfl
-
-theorem factorizationHom_comp_apply {S : FactorizationSite}
-    {A B C : FactorizationAlgebra S}
-    (g : FactorizationAlgebraHom B C) (f : FactorizationAlgebraHom A B)
-    (U : S.Open) (x : A.value U) :
-    (FactorizationAlgebraHom.comp g f).toFun U x = g.toFun U (f.toFun U x) :=
-  rfl
-
-theorem locallyConstant_equiv_eq {S : FactorizationSite}
-    (A : LocallyConstantFA S) {U V : S.Open}
-    (hU : S.isDisk U) (hV : S.isDisk V) (hUV : S.incl U V) :
-    A.locallyConstant_equiv hU hV hUV = A.locally_constant hU hV hUV :=
-  rfl
-
-theorem locallyConstant_factorizationHomology_def {S : FactorizationSite}
-    (A : LocallyConstantFA S) :
-    A.factorizationHomology = A.algebra.value S.whole :=
-  rfl
-
-theorem factorizationHomology_def {S : FactorizationSite}
-    (A : FactorizationAlgebra S) :
-    factorizationHomology A = A.value S.whole :=
-  rfl
-
-theorem factorizationHomologyMap_apply {S : FactorizationSite}
-    {A B : FactorizationAlgebra S} (f : FactorizationAlgebraHom A B)
-    (x : factorizationHomology A) :
-    factorizationHomologyMap f x = f.toFun S.whole x :=
-  rfl
-
-theorem nonabelianDuality_trivial_target {S : FactorizationSite}
-    (A : LocallyConstantFA S) :
-    (NonabelianPoincareDuality.trivial A).target = factorizationHomology A.algebra :=
-  rfl
-
-theorem nonabelianDualityRn_trivial_target (n : Nat) (A : LocallyConstantFAOnRn n) :
-    (NonabelianPoincareDualityRn.trivial n A).target = factorizationHomologyRn A :=
-  rfl
-
-end FactorizationAlgebra
-end Algebra
-
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def algebraFactorizationAlgebraAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def algebraFactorizationAlgebraComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def algebraFactorizationAlgebraInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def algebraFactorizationAlgebraTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (algebraFactorizationAlgebraAssoc a b c) (algebraFactorizationAlgebraInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def algebraFactorizationAlgebraCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (algebraFactorizationAlgebraTwoStep a b c) (Path.symm (algebraFactorizationAlgebraTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (algebraFactorizationAlgebraTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def algebraFactorizationAlgebraAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end Path
 end ComputationalPaths

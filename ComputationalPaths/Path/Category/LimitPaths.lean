@@ -5,6 +5,11 @@ Cones, cocones, products, equalizers, pullbacks, coproducts, coequalizers,
 pushouts — all as path-based universal constructions. The semantic content lives
 at the toEq level; the step lists record rewrite traces.
 
+In the path category two points are only connected if they are equal. So a product
+of two points exists only if they are equal, and the other constructions are
+similar (`pathProduct_nonempty_iff`, `pathEqualizer_nonempty_iff`). The laws of
+cones also concern the steps (`pathCone_nonempty_iff`).
+
 ## References
 * Mac Lane, *Categories for the Working Mathematician*, Ch. III & V
 -/
@@ -335,16 +340,114 @@ theorem coconeMorphComp_morph {A : Type u} {D : LimPEF A} {c c' c'' : A}
     (f : PathCoconeMorphism K K') (g : PathCoconeMorphism K' K'') :
     (coconeMorphComp f g).morph = Path.trans f.morph g.morph := rfl
 
-/-! ## Product associativity -/
+/-! ## Which of these exist
 
-/-- Given products (a × b) and ((a × b) × c), we can build a path witnessing
-    the canonical projection chain. -/
-theorem product_assoc_fst_toEq {A : Type u} {a b c p1 p2 : A}
-    (P1 : PathProduct a b p1) (P2 : PathProduct p1 c p2) :
-    (Path.trans P2.fst P1.fst).toEq = (Path.trans P2.fst P1.fst).toEq := rfl
+The laws of a cone are equalities of paths, so they restrict the steps.  The laws
+of products and the other constructions only mention `toEq`, so they hold for all
+paths, and what remains is a condition on the points. -/
 
-theorem product_assoc_snd_toEq {A : Type u} {a b c p1 p2 : A}
-    (P1 : PathProduct a b p1) (P2 : PathProduct p1 c p2) :
-    (Path.trans P2.fst P1.snd).toEq = (Path.trans P2.fst P1.snd).toEq := rfl
+/-- A cone exists exactly when the functor is constant at its tip and forgets all
+steps. -/
+theorem pathCone_nonempty_iff {A : Type u} (D : LimPEF A) (c : A) :
+    Nonempty (PathCone D c) ↔
+      (∀ a, D.obj a = c) ∧ ∀ (a : A) (p : Path a a), (D.mp p).steps = [] := by
+  constructor
+  · rintro ⟨K⟩
+    refine ⟨fun a => (K.leg a).toEq.symm, fun a p => ?_⟩
+    have h := _root_.congrArg (fun q => q.steps.length) (K.comm p)
+    simp only [Path.trans_steps, List.length_append] at h
+    exact List.length_eq_zero_iff.mp (by omega)
+  · rintro ⟨h, h'⟩
+    refine ⟨⟨fun a => ⟨[], (h a).symm⟩, ?_⟩⟩
+    intro a b p
+    obtain rfl := p.toEq
+    have hp := h' a p
+    generalize D.mp p = q at hp
+    obtain ⟨steps, proof⟩ := q
+    simp only at hp
+    subst hp
+    rfl
+
+/-- The same condition for cocones. -/
+theorem pathCocone_nonempty_iff {A : Type u} (D : LimPEF A) (c : A) :
+    Nonempty (PathCocone D c) ↔
+      (∀ a, D.obj a = c) ∧ ∀ (a : A) (p : Path a a), (D.mp p).steps = [] := by
+  constructor
+  · rintro ⟨K⟩
+    refine ⟨fun a => (K.leg a).toEq, fun a p => ?_⟩
+    have h := _root_.congrArg (fun q => q.steps.length) (K.comm p)
+    simp only [Path.trans_steps, List.length_append] at h
+    exact List.length_eq_zero_iff.mp (by omega)
+  · rintro ⟨h, h'⟩
+    refine ⟨⟨fun a => ⟨[], h a⟩, ?_⟩⟩
+    intro a b p
+    obtain rfl := p.toEq
+    have hp := h' a p
+    generalize D.mp p = q at hp
+    obtain ⟨steps, proof⟩ := q
+    simp only at hp
+    subst hp
+    rfl
+
+/-- The identity functor has no cone, not even on a type with one point. -/
+theorem no_cone_id {A : Type u} (c : A) : ¬ Nonempty (PathCone (LimPEF.id : LimPEF A) c) := by
+  rw [pathCone_nonempty_iff]
+  rintro ⟨-, h⟩
+  have h' := h c (Path.ofEq rfl)
+  simp [LimPEF.id] at h'
+
+/-- A product of `a` and `b` at `prod` exists exactly when all three are equal. -/
+theorem pathProduct_nonempty_iff {A : Type u} (a b prod : A) :
+    Nonempty (PathProduct a b prod) ↔ prod = a ∧ prod = b := by
+  constructor
+  · rintro ⟨P⟩
+    exact ⟨P.fst.toEq, P.snd.toEq⟩
+  · rintro ⟨rfl, rfl⟩
+    exact ⟨⟨Path.refl _, Path.refl _, fun _ f _ => f, fun _ _ _ => rfl, fun _ _ _ => rfl⟩⟩
+
+/-- So two different numbers have no product. -/
+theorem no_product_zero_one (n : Nat) : ¬ Nonempty (PathProduct 0 1 n) := by
+  rw [pathProduct_nonempty_iff]
+  omega
+
+/-- An equalizer of `f` and `g` at `a` is the point `a` itself, if `f` and `g`
+agree there. -/
+theorem pathEqualizer_nonempty_iff {A : Type u} (f g : A → A) (a e : A) :
+    Nonempty (PathEqualizer f g a e) ↔ e = a ∧ f a = g a := by
+  constructor
+  · rintro ⟨E⟩
+    have h := E.incl.toEq
+    subst h
+    exact ⟨rfl, E.cond⟩
+  · rintro ⟨rfl, h⟩
+    exact ⟨⟨Path.refl _, h, fun _ p _ => p, fun _ _ _ => rfl⟩⟩
+
+/-- On the natural numbers, doubling and squaring have equalizers at `0` and `2`
+and nowhere else. -/
+theorem equalizer_double_square (a : Nat) :
+    (∃ e, Nonempty (PathEqualizer (fun n => 2 * n) (fun n => n * n) a e)) ↔ a = 0 ∨ a = 2 := by
+  simp only [pathEqualizer_nonempty_iff]
+  constructor
+  · rintro ⟨-, -, h⟩
+    rcases Nat.eq_zero_or_pos a with h₀ | h₀
+    · exact Or.inl h₀
+    · exact Or.inr (Nat.eq_of_mul_eq_mul_right h₀ h).symm
+  · rintro (rfl | rfl)
+    · exact ⟨0, rfl, rfl⟩
+    · exact ⟨2, rfl, rfl⟩
+
+/-- Every functor preserves products, since it preserves equalities of points. -/
+theorem preservesProducts_all {A : Type u} (F : LimPEF A) {a b prod : A}
+    (P : PathProduct a b prod) : preservesProducts F P := by
+  obtain ⟨Q⟩ := (pathProduct_nonempty_iff (F.obj a) (F.obj b) (F.obj prod)).mpr
+    ⟨(F.mp P.fst).toEq, (F.mp P.snd).toEq⟩
+  exact ⟨Q, rfl, rfl⟩
+
+/-- The two ways of forming a product of three points agree. -/
+noncomputable def productAssoc {A : Type u} {a b c p₁ p₂ q₁ q₂ : A}
+    (P₁ : PathProduct a b p₁) (P₂ : PathProduct p₁ c p₂)
+    (Q₁ : PathProduct b c q₁) (Q₂ : PathProduct a q₁ q₂) : Path p₂ q₂ :=
+  Q₂.pair p₂ (Path.trans P₂.fst P₁.fst)
+    (Q₁.pair p₂ (Path.trans P₂.fst P₁.snd) P₂.snd)
 
 end ComputationalPaths

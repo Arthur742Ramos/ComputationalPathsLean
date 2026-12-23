@@ -34,8 +34,12 @@ Spectra can be modeled combinatorially via:
 | `natSpectrum_not_omega`    | The spectrum `succ : ℕ → ℕ` is not an Ω-spectrum |
 | `natToInt_stable`          | Its map to the Ω-spectrum `+1 : ℤ → ℤ` is a stable equivalence, but not levelwise |
 
-The levels are sets, so the only stable homotopy group with content is `π₀`.  It is the
-colimit `StablePoints` of the levels along the structure maps.
+The levels here are sets and the structure maps go from one level to the next.  There are
+no suspensions, loop spaces or homotopy groups, so this is the theory of sequential sets,
+which imitates the formal side of spectra.  "Ω-spectrum" means that the structure maps are
+bijections, and "stable equivalence" means a bijection on `StablePoints`, the colimit of
+the levels.  That colimit is not the stable `π₀` of a spectrum, which is the colimit of the
+groups `π_n(E_n)` along suspension.  Fibrations are lifting conditions on points.
 
 ## References
 
@@ -49,6 +53,7 @@ colimit `StablePoints` of the levels along the structure maps.
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Algebra.GroupStructures
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.GroupTheory.Perm.Basic
 
 namespace ComputationalPaths
 namespace Path
@@ -59,33 +64,43 @@ universe u
 
 /-! ## Symmetric Sequences -/
 
-/-- Permutation group action data. -/
-structure PermAction (α : Type u) where
-  carrier : Type u
-  act : carrier → α → α
-  /-- Multiplication of permutations. -/
-  mul : carrier → carrier → carrier
-  /-- The identity permutation. -/
-  one : carrier
+/-- An action of the symmetric group on `n` letters. -/
+structure PermAction (n : Nat) (α : Type u) where
+  act : Equiv.Perm (Fin n) → α → α
   /-- The identity acts trivially. -/
-  act_one : ∀ x : α, Path (act one x) x
+  act_one : ∀ x : α, Path (act 1 x) x
   /-- A product acts as the composite. -/
-  act_mul : ∀ (g h : carrier) (x : α), Path (act (mul g h) x) (act g (act h x))
+  act_mul : ∀ (g h : Equiv.Perm (Fin n)) (x : α), Path (act (g * h) x) (act g (act h x))
+
+/-- Every permutation acts by a bijection, with the action of the inverse as inverse. -/
+theorem PermAction.act_bijective {n : Nat} {α : Type u} (A : PermAction n α)
+    (g : Equiv.Perm (Fin n)) : Function.Bijective (A.act g) := by
+  constructor
+  · intro x y h
+    have h' := _root_.congrArg (A.act g⁻¹) h
+    rwa [← (A.act_mul _ _ _).toEq, ← (A.act_mul _ _ _).toEq, inv_mul_cancel,
+      (A.act_one _).toEq, (A.act_one _).toEq] at h'
+  · intro x
+    refine ⟨A.act g⁻¹ x, ?_⟩
+    rw [← (A.act_mul _ _ _).toEq, mul_inv_cancel, (A.act_one _).toEq]
+
+/-- The symmetric group acting on the letters. -/
+noncomputable def lettersAction (n : Nat) : PermAction n (Fin n) where
+  act g := g
+  act_one _ := Path.refl _
+  act_mul _ _ _ := Path.refl _
 
 /-- A symmetric sequence: a graded type with symmetric group action. -/
 structure SymmetricSequence (S : Type u) where
   level : Nat → Type u
   /-- Σ_n action on level n. -/
-  sigma_action : (n : Nat) → PermAction (level n)
+  sigma_action : (n : Nat) → PermAction n (level n)
 
-/-- Equivariant map between symmetric sequences with shared group. -/
+/-- Equivariant map between symmetric sequences. -/
 structure SymSeqMorphism (S : Type u) (src tgt : SymmetricSequence S) where
   map : (n : Nat) → src.level n → tgt.level n
-  /-- Carriers of the symmetric group actions match. -/
-  carrier_eq : ∀ (n : Nat), (src.sigma_action n).carrier = (tgt.sigma_action n).carrier
-  equivariant : ∀ (n : Nat) (g : (src.sigma_action n).carrier) (x : src.level n),
-    Path (map n ((src.sigma_action n).act g x))
-      ((tgt.sigma_action n).act (_root_.cast (carrier_eq n) g) (map n x))
+  equivariant : ∀ (n : Nat) (g : Equiv.Perm (Fin n)) (x : src.level n),
+    Path (map n ((src.sigma_action n).act g x)) ((tgt.sigma_action n).act g (map n x))
 
 /-! ## Day Convolution -/
 
@@ -309,7 +324,8 @@ noncomputable def omega_retract_natural (S : Type u) (E F : OmegaSpectrum S)
 
 /-! ## Levelwise vs Stable Model Structure -/
 
-/-- A levelwise fibration: each level map is a fibration. -/
+/-- A levelwise surjection with a chosen section.  The levels are sets, so this stands in
+for a levelwise fibration, without any homotopy lifting. -/
 structure LevelwiseFibration (S : Type u) (src tgt : LevelData S) extends
     SpectrumMap S src tgt where
   level_inv_lift : (n : Nat) → tgt.space n → src.space n
@@ -317,15 +333,50 @@ structure LevelwiseFibration (S : Type u) (src tgt : LevelData S) extends
   lifting : ∀ (n : Nat) (y : tgt.space n),
     Path (level_map n (level_inv_lift n y)) y
 
-/-- A stable fibration: fibration in the stable model structure. -/
+/-- A levelwise fibration for which each level of the source is the pullback of the next
+level.  The pullback condition doesn't imply the levelwise one: the inclusion of a point in
+a two-point set, with identities as structure maps, satisfies it. -/
 structure StableFibration (S : Type u) (src tgt : LevelData S) extends
-    SpectrumMap S src tgt where
+    LevelwiseFibration S src tgt where
   /-- Each level of the source is the pullback of the next level along the structure map
   of the target. -/
   desuspend : (n : Nat) → (y : tgt.space n) → (x : src.space (n + 1)) →
     tgt.structure_map n y = level_map (n + 1) x → src.space n
   desuspend_level : ∀ n y x h, Path (level_map n (desuspend n y x h)) y
   desuspend_structure : ∀ n y x h, Path (src.structure_map n (desuspend n y x h)) x
+  /-- The other round trip: a point is recovered from its two images.  With the two fields
+  above, the comparison map to the pullback is a bijection. -/
+  desuspend_self : ∀ n s, Path (desuspend n (level_map n s) (src.structure_map n s)
+    (structure_compat n s).toEq) s
+
+/-- A point of the source is determined by its images in the target and in the next
+level. -/
+theorem StableFibration.ext {S : Type u} {src tgt : LevelData S}
+    (f : StableFibration S src tgt) (n : Nat) {s t : src.space n}
+    (h : f.level_map n s = f.level_map n t)
+    (h' : src.structure_map n s = src.structure_map n t) : s = t := by
+  have key : ∀ y x (hy : f.level_map n s = y) (hx : src.structure_map n s = x)
+      (e : tgt.structure_map n y = f.level_map (n + 1) x), f.desuspend n y x e = s := by
+    rintro _ _ rfl rfl e
+    exact (f.desuspend_self n s).toEq
+  exact (key _ _ h h' (f.structure_compat n t).toEq).symm.trans (f.desuspend_self n t).toEq
+
+/-- Between Ω-spectra, every levelwise fibration is a stable fibration. -/
+noncomputable def LevelwiseFibration.stable_of_omega {S : Type u} (E F : OmegaSpectrum S)
+    (f : LevelwiseFibration S E.levels F.levels) :
+    StableFibration S E.levels F.levels where
+  toLevelwiseFibration := f
+  desuspend n _ x _ := E.witness.retract n x
+  desuspend_level n y x h := Path.stepChain (by
+    rw [← (omega_retract_natural S E F f.toSpectrumMap n x).toEq, ← h,
+      ← (F.witness.adjoint_data.coherence n y).toEq]
+    exact (F.witness.section_retract n y).toEq)
+  desuspend_structure n _ x _ := Path.stepChain (by
+    rw [← (E.witness.adjoint_data.coherence n _).toEq]
+    exact (E.witness.retract_section n x).toEq)
+  desuspend_self n s := Path.stepChain (by
+    rw [← (E.witness.adjoint_data.coherence n s).toEq]
+    exact (E.witness.section_retract n s).toEq)
 
 /-- In an Ω-spectrum, move a point of level `n` down to level zero. -/
 def OmegaSpectrumWitness.toZero {S : Type u} {ld : LevelData S}

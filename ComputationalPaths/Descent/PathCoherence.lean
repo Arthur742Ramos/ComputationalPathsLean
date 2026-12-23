@@ -4,9 +4,16 @@
 This module packages effective descent data and faithfully flat descent in a
 path-preserving form. Coherence is expressed with `RwEq` so descent
 compatibilities normalize by explicit rewriting.
+
+The gluing paths of `EffectiveDescentData` are equalities, so its local objects are all
+equal (`localObj_const`). The conditions stated with `RwEq` hold for every choice of paths.
+The content of `FaithfullyFlatDescent` is that the map is surjective. A function on the
+source comes from the target exactly if it has the same values at two points with the same
+image (`descends_iff`), and then from one function only (`descend_unique`).
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Descent
@@ -73,6 +80,16 @@ noncomputable def transition_assoc {i j k l : Idx}
       (Path.trans (Path.trans (D.transition p) (D.transition q)) (D.transition r))
       (Path.trans (D.transition p) (Path.trans (D.transition q) (D.transition r))) :=
   rweq_of_step (Step.trans_assoc (D.transition p) (D.transition q) (D.transition r))
+
+/-- All local objects are equal, because each is equal to the glued one. -/
+noncomputable def localObj_const (i j : Idx) : Path (D.localObj i) (D.localObj j) :=
+  Path.trans (Path.symm (D.glue i)) (D.glue j)
+
+/-- Different local objects have no effective descent data. -/
+theorem no_data_of_ne {obj : Idx → Obj} {i j : Idx} (h : obj i ≠ obj j) :
+    ¬ ∃ D : EffectiveDescentData Idx Obj, D.localObj = obj := by
+  rintro ⟨D, rfl⟩
+  exact h (D.localObj_const i j).toEq
 
 end EffectiveDescentData
 
@@ -149,7 +166,57 @@ noncomputable def section_path_cancel (ff : FaithfullyFlatDescent A B) (b : B) :
          (Path.refl (ff.toFun (ff.witness b))) :=
   rweq_cmpA_inv_right (ff.section_path b)
 
+/-- The function on the target that a function on the source descends to. -/
+noncomputable def descend {X : Type w} (ff : FaithfullyFlatDescent A B) (g : A → X) (b : B) : X :=
+  g (ff.witness b)
+
+/-- If `g` has the same values at two points with the same image, its pullback is `g`. -/
+noncomputable def descendPath {X : Type w} (ff : FaithfullyFlatDescent A B) (g : A → X)
+    (hg : ∀ a a', ff.toFun a = ff.toFun a' → Path (g a) (g a')) (a : A) :
+    Path (ff.descend g (ff.toFun a)) (g a) :=
+  hg _ a (ff.section_path (ff.toFun a)).toEq
+
+/-- A function descends exactly if it has the same values at two points with the same image. -/
+theorem descends_iff {X : Type w} (ff : FaithfullyFlatDescent A B) (g : A → X) :
+    (∃ h : B → X, ∀ a, h (ff.toFun a) = g a) ↔
+      ∀ a a', ff.toFun a = ff.toFun a' → g a = g a' := by
+  constructor
+  · rintro ⟨h, hh⟩ a a' e
+    rw [← hh, ← hh, e]
+  · intro hg
+    exact ⟨ff.descend g, fun a =>
+      (ff.descendPath g (fun a a' e => Path.stepChain (hg a a' e)) a).toEq⟩
+
+/-- The function that it descends to is determined. -/
+theorem descend_unique {X : Type w} (ff : FaithfullyFlatDescent A B) {h h' : B → X}
+    (e : ∀ a, h (ff.toFun a) = h' (ff.toFun a)) : h = h' := by
+  funext b
+  rw [← (ff.section_path b).toEq]
+  exact e _
+
+/-- A map that isn't surjective has no such data. -/
+theorem no_data_of_not_surjective {f : A → B} {b : B} (hb : ∀ a, f a ≠ b) :
+    ¬ ∃ ff : FaithfullyFlatDescent A B, ff.toFun = f := by
+  rintro ⟨ff, rfl⟩
+  exact hb _ (ff.section_path b).toEq
+
 end FaithfullyFlatDescent
+
+/-- The map that sends both elements of a type to one. -/
+noncomputable def collapse : FaithfullyFlatDescent Bool Unit where
+  toFun := fun _ => ()
+  mapPath := fun p => Path.congrArg (fun _ => ()) p
+  map_rweq := fun h => rweq_congrArg_of_rweq _ h
+  map_refl := fun a => rweq_congrArg_refl _ a
+  map_trans := fun p q => rweq_congrArg_trans _ p q
+  witness := fun _ => true
+  section_path := fun _ => Path.refl ()
+  faithful := fun p q _ => QuotientPathInduction.rweqAny p q
+
+/-- The identity doesn't descend along it. -/
+theorem identity_not_descending : ¬ ∃ h : Unit → Bool, ∀ a, h (collapse.toFun a) = a := by
+  rw [collapse.descends_iff]
+  exact fun h => absurd (h true false rfl) (by decide)
 
 end PathCoherence
 end Descent
