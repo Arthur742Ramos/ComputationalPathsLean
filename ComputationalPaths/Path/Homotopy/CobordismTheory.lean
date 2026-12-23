@@ -21,7 +21,7 @@ to have in mind is that of topological manifolds, whose unoriented ring is the t
 cobordism ring.  Smooth structures belong to the orientations of an `OrientedProductClass`.
 With a smooth structure and an orientation in the usual sense, `orientedRing` is `Ω_*`.  With a
 smooth structure alone, which is its own opposite, it is Thom's ring `𝔑_*`, and then
-`orientedRing_add_self` says that it has characteristic two.  That the laws hold in these
+`orientedRing_add_self` says that `x + x = 0` in it.  That the laws hold in these
 cases is standard; it is not proved here.  So the rings below are the cobordism rings of the
 class that is given, and `π_*(MO)` and `π_*(MSO)` are not computed.
 
@@ -997,7 +997,7 @@ noncomputable def orientedRing (𝒪 : OrientedProductClass 𝒢) : CobordismRin
     exact (hc _ _ _).symm)
   mul_comm := fun m n x y => Path.stepChain (mulClass_comm m n x y)
 
-/-- When every structure is its own opposite, the ring has characteristic two.  Smooth
+/-- When every structure is its own opposite, `x + x = 0` in the ring.  Smooth
 structures without an orientation are of this kind. -/
 theorem orientedRing_add_self (𝒪 : OrientedProductClass 𝒢)
     (h : ∀ {M : Manifold.{u}} (o : 𝒪.Orientation M), 𝒪.opposite o = o) (n : Nat)

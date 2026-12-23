@@ -248,8 +248,8 @@ end ThomSpectrumEquivalence
 
 /-- The Thom spectrum of the trivial bundles over the elements of `X` other than the base
 point, with the discrete topology.  Its level zero has the elements of `X`
-(`constantThomZero`).  Its higher levels are larger, because a constant spectrum is not a
-spectrum of Thom spaces of bundles of rank `n`. -/
+(`constantThomZero`).  At level `n` the points other than the base point also have `n` real
+coordinates, those of the fibre, because the levels are Thom spaces of bundles of rank `n`. -/
 noncomputable def constantThom (X : SuspensionLoop.Pointed.{u}) : ThomSpectrumMO.{u} :=
   letI : TopologicalSpace { x : X.carrier // x ≠ X.pt } := ⊥
   (CobordismTheory.trivialThomSpectrum { x : X.carrier // x ≠ X.pt }).toThomSpectrumMO
