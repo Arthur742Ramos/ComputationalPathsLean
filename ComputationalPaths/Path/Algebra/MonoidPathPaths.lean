@@ -4,7 +4,8 @@
 Path-native monoid structure: all algebraic witnesses carried as `Path`,
 Green's relations, free monoid constructions, homomorphism composition,
 and the word problem of a presentation: two words are equivalent when a
-finite chain of relations, used in either direction, joins them.
+finite chain of relations, used in either direction, joins them.  Words are lists of
+any numbers, so the letters aren't limited to the generators that a presentation counts.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -163,8 +164,8 @@ theorem compHom_id_right {A B : Type u} {PM₁ : PathMonoid A} {PM₂ : PathMono
 /-! ## Presentations and Word Problem -/
 
 /-- A monoid presentation: generators and relations as pairs of words.  A word is a
-list of numbers.  `numGens` only records how many generators are meant: nothing here
-checks that the letters stay below it. -/
+list of numbers.  `numGens` only records how many generators are meant: neither the
+relations nor the words below are limited to letters under it. -/
 structure Presentation where
   numGens  : Nat
   relations : List (List Nat × List Nat)
@@ -181,8 +182,12 @@ inductive RewriteStep (P : Presentation) : Word → Word → Type where
 
 /-- Two words are equivalent in a presentation when a finite chain of relations, each
 used inside a word and in either direction, joins them.  This is the reflexive,
-symmetric and transitive closure of `RewriteStep P`, so the classes are the elements of
-the presented monoid. -/
+symmetric and transitive closure of `RewriteStep P`.
+
+The classes are the elements of the monoid that has every natural number as a generator
+and the relations of `P`; `numGens` isn't used.  If the relations only use letters below
+`numGens`, the words in these letters form whole classes (`WordEquiv.usesGens_iff`), and
+these classes are the elements of the monoid that `P` presents. -/
 inductive WordEquiv (P : Presentation) : Word → Word → Prop where
   | step {w₁ w₂ : Word} : RewriteStep P w₁ w₂ → WordEquiv P w₁ w₂
   | refl (w : Word) : WordEquiv P w w
@@ -234,6 +239,40 @@ theorem word_equiv_eval (P : Presentation) (PM : PathMonoid A) (g : Nat → A)
   | refl => rfl
   | symm _ ih => exact ih.symm
   | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+
+/-- All letters of a word are generators that the presentation counts. -/
+def UsesGens (P : Presentation) (w : Word) : Prop :=
+  ∀ n ∈ w, n < P.numGens
+
+/-- If the relations only use the generators of the presentation, then a word that is
+equivalent to a word in these generators is one too. -/
+theorem WordEquiv.usesGens_iff {P : Presentation}
+    (hP : ∀ r ∈ P.relations, UsesGens P r.1 ∧ UsesGens P r.2)
+    {w₁ w₂ : Word} (h : WordEquiv P w₁ w₂) : UsesGens P w₁ ↔ UsesGens P w₂ := by
+  induction h with
+  | step s =>
+    cases s with
+    | apply_rel idx p s =>
+      have hr := hP _ (List.get_mem P.relations idx)
+      constructor <;> intro hw n hn <;> simp only [List.mem_append] at hn
+      · rcases hn with (hn | hn) | hn
+        · exact hw n (by simp [hn])
+        · exact hr.2 n hn
+        · exact hw n (by simp [hn])
+      · rcases hn with (hn | hn) | hn
+        · exact hw n (by simp [hn])
+        · exact hr.1 n hn
+        · exact hw n (by simp [hn])
+  | refl => exact Iff.rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+
+/-- The presentation without generators presents the monoid with one element, but `[0]`
+isn't equivalent to the empty word: its letter isn't a generator. -/
+theorem no_gens_letter_not_equiv_nil : ¬ WordEquiv ⟨0, []⟩ [] [0] := by
+  intro h
+  have h' := (h.usesGens_iff (by simp)).1 (by simp [UsesGens])
+  exact absurd (h' 0 (by simp)) (Nat.not_lt_zero 0)
 
 /-- Two generators `a = 0` and `b = 1` with the relation `ab = ba`. -/
 def commPresentation : Presentation where

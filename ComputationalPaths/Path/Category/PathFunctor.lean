@@ -38,7 +38,7 @@ universe u v w
 -- ============================================================
 
 /-- A path functor from `A` to `B`: an object map `obj` and a map on paths that
-    preserves identities, composites and inverses.  The path map need not be
+    preserves identities, composites and reversals `symm`.  The path map need not be
     `congrArg obj`; see `PathFunctor.eraseSteps`. -/
 structure PathFunctor (A : Type u) (B : Type v) where
   /-- The object map. -/
@@ -50,7 +50,7 @@ structure PathFunctor (A : Type u) (B : Type v) where
   /-- Preservation of composition. -/
   map_trans : ∀ {a b c : A} (p : Path a b) (q : Path b c),
     mapPath (Path.trans p q) = Path.trans (mapPath p) (mapPath q)
-  /-- Preservation of inverses. -/
+  /-- Preservation of reversal. -/
   map_symm : ∀ {a b : A} (p : Path a b),
     mapPath (Path.symm p) = Path.symm (mapPath p)
 

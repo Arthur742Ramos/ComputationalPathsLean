@@ -261,9 +261,11 @@ inductive SpAlgStep : SpAlgExpr → SpAlgExpr → Type where
                               (SpAlgExpr.add (SpAlgExpr.steenrod n x)
                                              (SpAlgExpr.steenrod n y))
   -- Massey products formed with d_2
-  /-- If `d_2 u = a b` and `d_2 v = b c`, then `⟨a, b, c⟩` is represented by `u c + a v` up
-  to signs, and `d_2` of that is `(a b) c - a (b c) = 0`.  The rule says that `d_2` kills the
-  product.  It doesn't say how to compute it: there are no terms for `u` and `v`. -/
+  /-- Let `a`, `b` and `c` be cycles for `d_2`, with `d_2 u = a b` and `d_2 v = b c`.  Then
+  `⟨a, b, c⟩` is represented by `u c + a v` up to signs, and `d_2` of that is
+  `(a b) c - a (b c) = 0`, because the terms with `d_2 a` and `d_2 c` vanish.  The rule says
+  that `d_2` kills the product.  It is meant for this case, but the terms don't record the
+  conditions, and there are no terms for `u` and `v`. -/
   | massey_from_d2 : SpAlgStep (SpAlgExpr.diffR 2 (SpAlgExpr.massey a b c)) SpAlgExpr.zero
 
 inductive SpAlgPath : SpAlgExpr → SpAlgExpr → Type where
@@ -587,7 +589,7 @@ noncomputable def steenrod_zero_congrArg (x : SpAlgExpr) (C : SpAlgCtx) :
 -- 14. Massey products from spectral sequences
 -- =========================================================================
 
-/-- A Massey product formed with `d_2` is killed by `d_2`. -/
+/-- A Massey product of `d_2`-cycles, formed with `d_2`, is killed by `d_2`. -/
 noncomputable def massey_from_d2_path (a b c : SpAlgExpr) :
     SpAlgPath (SpAlgExpr.diffR 2 (SpAlgExpr.massey a b c)) SpAlgExpr.zero :=
   .cons .massey_from_d2 (.nil _)

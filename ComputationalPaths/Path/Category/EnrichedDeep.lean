@@ -2,8 +2,11 @@
 # Deep Enriched Category Theory via Computational Paths
 
 The category whose objects are the elements of a type and whose arrows are paths,
-with composition `trans` and inverse `symm`, its functors and natural
-transformations, and families of elements compatible with transport along paths.
+with composition `trans`, its functors and natural transformations, and families of
+elements compatible with transport along paths.  Reversal `symm` is a dagger: it is its
+own inverse as an operation and reverses composites.  It doesn't give inverse arrows,
+because `trans f (symm f)` keeps the steps of both paths (`homComp_dagger_eq_id_iff`).
+Inverse laws hold only up to the rewrite equivalence `RwEq`, which isn't used here.
 
 The laws hold as equations between paths, so the pentagon and the triangle compare
 proofs of one equation and hold by proof irrelevance.  `PathEnd` and `PathCoend` are
@@ -82,6 +85,17 @@ theorem homDagger_comp {a b c : A} (f : Hom a b) (g : Hom b c) :
 theorem homDagger_id (a : A) : homDagger (homId a) = homId a := by
   unfold homDagger homId
   exact Path.symm_refl a
+
+/-- The dagger is an inverse only for paths with an empty trace. -/
+theorem homComp_dagger_eq_id_iff {a b : A} (f : Hom a b) :
+    homComp f (homDagger f) = homId a ↔ f.steps = [] := by
+  constructor
+  · intro h
+    have h' := _root_.congrArg Path.steps h
+    exact (List.append_eq_nil_iff.1 h').1
+  · intro h
+    cases f with
+    | mk steps proof => cases proof; cases h; rfl
 
 /-! ## Enriched Functor -/
 
@@ -286,7 +300,7 @@ theorem enriched_transport_comp {D : A → Type v} {a b c : A}
   unfold homComp
   exact Path.transport_trans f g x
 
-/-- Transport along dagger is inverse to transport.
+/-- Transport along dagger is inverse to transport, which only uses the equality of the ends.
     Multi-step using transport_symm_left. -/
 theorem enriched_transport_dagger_left {D : A → Type v} {a b : A}
     (f : Hom a b) (x : D a) :

@@ -9,8 +9,10 @@ For loops at one point this is a monoid.
 - `pentagon`, `triangle`: the two ends of the pentagon and of the triangle are
   equal.  Any two proofs of that are equal by proof irrelevance
   (`pentagon_irrelevance`), so there is no further coherence to prove.
-- `braiding`, `hexagon_left`, `hexagon_right`: taking inverses reverses the order of
-  composition.  There is no braiding: a composite `p ⊗ q` of paths `a → b → c` has no
+- `braiding`, `hexagon_left`, `hexagon_right`: the reversal `symm` turns the order of
+  composition around.  It is an involution (`braiding_double`), a dagger, and not an
+  inverse: `p ⊗ symm p` is the unit only if `p` has no steps (`tensor_symm_eq_unit_iff`).
+  Inverse laws hold only up to the rewrite equivalence `RwEq`.  There is no braiding: a composite `p ⊗ q` of paths `a → b → c` has no
   `q ⊗ p` to compare it with, and for loops the two can differ.
 
 ## References
@@ -127,35 +129,46 @@ theorem triangle_alt (p : Path a b) (q : Path b c) :
     PathTensor p q := by
   simp
 
-/-! ## Inverses reverse composition -/
+/-! ## Reversal of composites -/
 
-/-- The inverse of a composite: `symm (p ⊗ q) = symm q ⊗ symm p`.  Despite the name this
+/-- The reversal of a composite: `symm (p ⊗ q) = symm q ⊗ symm p`.  Despite the name this
 isn't a braiding, which would compare `p ⊗ q` with `q ⊗ p`. -/
 theorem braiding (p : Path a b) (q : Path b c) :
     Path.symm (PathTensor p q) = PathTensor (Path.symm q) (Path.symm p) :=
   Path.symm_trans p q
 
-/-- Congruence of the inverse of a composite. -/
+/-- Congruence of the reversal of a composite. -/
 theorem braiding_natural {p p' : Path a b} {q q' : Path b c}
     (hp : p = p') (hq : q = q') :
     Path.symm (PathTensor p q) = Path.symm (PathTensor p' q') := by
   subst hp; subst hq; rfl
 
-/-- The inverse of the inverse is the path itself. -/
+/-- Reversal is an involution. -/
 theorem braiding_double (p : Path a b) :
     Path.symm (Path.symm p) = p :=
   Path.symm_symm p
 
-/-! ## Inverses of triple composites -/
+/-- A path followed by its reversal is the unit only if the path has no steps. -/
+theorem tensor_symm_eq_unit_iff (p : Path a b) :
+    PathTensor p (Path.symm p) = PathUnit a ↔ p.steps = [] := by
+  constructor
+  · intro h
+    have h' := _root_.congrArg Path.steps h
+    exact (List.append_eq_nil_iff.1 h').1
+  · intro h
+    cases p with
+    | mk steps proof => cases proof; cases h; rfl
 
-/-- The inverse of `(p ⊗ q) ⊗ r`.  This isn't a hexagon identity, which needs a braiding. -/
+/-! ## Reversal of triple composites -/
+
+/-- The reversal of `(p ⊗ q) ⊗ r`.  This isn't a hexagon identity, which needs a braiding. -/
 theorem hexagon_left (p : Path a b) (q : Path b c) (r : Path c d) :
     Path.symm (PathTensor (PathTensor p q) r) =
     PathTensor (Path.symm r) (PathTensor (Path.symm q) (Path.symm p)) := by
   rw [associator p q r, braiding p (PathTensor q r), braiding q r]
   rw [associator (Path.symm r) (Path.symm q) (Path.symm p)]
 
-/-- The inverse of `p ⊗ (q ⊗ r)`.  This isn't a hexagon identity either. -/
+/-- The reversal of `p ⊗ (q ⊗ r)`.  This isn't a hexagon identity either. -/
 theorem hexagon_right (p : Path a b) (q : Path b c) (r : Path c d) :
     Path.symm (PathTensor p (PathTensor q r)) =
     PathTensor (Path.symm r) (PathTensor (Path.symm q) (Path.symm p)) := by
@@ -189,9 +202,9 @@ theorem tensor_congrArg_both {p p' : Path a b} {q q' : Path b c}
     PathTensor p q = PathTensor p' q' := by
   subst hp; subst hq; rfl
 
-/-! ## Inverse and square of the unit -/
+/-! ## Reversal and square of the unit -/
 
-/-- The unit is its own inverse. -/
+/-- The unit is its own reversal. -/
 @[simp] theorem symm_unit (a : A) :
     Path.symm (PathUnit a) = PathUnit a :=
   Path.symm_refl a
