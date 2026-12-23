@@ -175,8 +175,9 @@ abbrev MU := ThomSpectrumMU
 
 /-! ## Pontryagin-Thom construction -/
 
-/-- Pontryagin-Thom construction data for bordism. -/
-abbrev PontryaginThomConstruction (n : Nat) := BordismTheory.PontrjaginThom n
+/-- Pontryagin-Thom construction data for bordism in a class of manifolds. -/
+abbrev PontryaginThomConstruction (𝒢 : BordismTheory.ManifoldClass) (n : Nat) :=
+  BordismTheory.PontrjaginThom 𝒢 n
 
 /-! ## Wu formula -/
 
