@@ -708,7 +708,7 @@ prism maps and coskeletal objects.
 
 @[deprecated constant_faces_determine_edge (since := "2026-12-23")]
 alias constant_is_0_coskeletal := constant_faces_determine_edge
-@[deprecated AllSimplices (since := "2026-12-23")]
+@[deprecated AllSimplices (since := "2026-12-23"), reducible]
 alias GeometricRealizationType := AllSimplices
 
 end Path

@@ -1193,9 +1193,9 @@ noncomputable def outsideMassZeroAddCoherence
 
 /-! ## Former names -/
 
-@[deprecated outsideMassZeroAddPath (since := "2026-12-23")]
+@[deprecated outsideMassZeroAddPath (since := "2026-12-23"), reducible]
 alias outsideMassNonnegativePath := outsideMassZeroAddPath
-@[deprecated outsideMassZeroAddCoherence (since := "2026-12-23")]
+@[deprecated outsideMassZeroAddCoherence (since := "2026-12-23"), reducible]
 alias outsideMassNonnegativeCoherence := outsideMassZeroAddCoherence
 
 end TopologicalNerve

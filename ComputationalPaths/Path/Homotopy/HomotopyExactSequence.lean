@@ -41,7 +41,7 @@ noncomputable def longExactSequencePi1 {B : Type u} {P : B → Type u} (b : B) (
 
 /-! The former name of the boundary map: its target is a fiber, which is not a group. -/
 
-@[deprecated Fibration.connectingMapPi1 (since := "2026-12-23")]
+@[deprecated Fibration.connectingMapPi1 (since := "2026-12-23"), reducible]
 alias connectingHomomorphism := Fibration.connectingMapPi1
 
 /-- The composite at the total space term is trivial (image ⊆ kernel).  The other half of

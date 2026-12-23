@@ -233,7 +233,7 @@ theorem pathAnchor_is_refl {A : Type} (a : A) :
 
 /-! ## Former names -/
 
-@[deprecated constantLoopPrespectrum (since := "2026-12-23")]
+@[deprecated constantLoopPrespectrum (since := "2026-12-23"), reducible]
 alias pathOmegaSpectrum := constantLoopPrespectrum
 @[deprecated constantLoopPrespectrum_not_surjective (since := "2026-12-23")]
 alias pathOmegaSpectrum_not_surjective := constantLoopPrespectrum_not_surjective

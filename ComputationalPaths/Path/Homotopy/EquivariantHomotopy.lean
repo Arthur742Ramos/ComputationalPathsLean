@@ -215,21 +215,21 @@ structure GEquiv {G : Type u} {S : StrictGroup G} (X Y : GSpace G S) where
 
 /-! ## Former names -/
 
-@[deprecated SubsingletonGSpace (since := "2026-12-23")]
+@[deprecated SubsingletonGSpace (since := "2026-12-23"), reducible]
 alias BorelData := SubsingletonGSpace
-@[deprecated SubsingletonGSpace.point (since := "2026-12-23")]
+@[deprecated SubsingletonGSpace.point (since := "2026-12-23"), reducible]
 alias BorelData.point := SubsingletonGSpace.point
 @[deprecated SubsingletonGSpace.trivial_of_free (since := "2026-12-23")]
 alias BorelData.trivial_of_free := SubsingletonGSpace.trivial_of_free
-@[deprecated DiagonalQuotient (since := "2026-12-23")]
+@[deprecated DiagonalQuotient (since := "2026-12-23"), reducible]
 alias BorelSpace := DiagonalQuotient
-@[deprecated DiagonalQuotient.ofOrbit (since := "2026-12-23")]
+@[deprecated DiagonalQuotient.ofOrbit (since := "2026-12-23"), reducible]
 alias BorelSpace.ofOrbit := DiagonalQuotient.ofOrbit
 @[deprecated DiagonalQuotient.ofOrbit_toOrbit (since := "2026-12-23")]
 alias BorelSpace.ofOrbit_toOrbit := DiagonalQuotient.ofOrbit_toOrbit
 @[deprecated DiagonalQuotient.sound (since := "2026-12-23")]
 alias BorelSpace.sound := DiagonalQuotient.sound
-@[deprecated DiagonalQuotient.toOrbit (since := "2026-12-23")]
+@[deprecated DiagonalQuotient.toOrbit (since := "2026-12-23"), reducible]
 alias BorelSpace.toOrbit := DiagonalQuotient.toOrbit
 @[deprecated DiagonalQuotient.toOrbit_mk (since := "2026-12-23")]
 alias BorelSpace.toOrbit_mk := DiagonalQuotient.toOrbit_mk

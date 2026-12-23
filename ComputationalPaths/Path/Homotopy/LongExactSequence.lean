@@ -195,7 +195,7 @@ satisfies:
 `connectingHomomorphism` repeated the definition of `Fibration.connectingMapPi1`.  Its
 values lie in the fiber, which is not a group. -/
 
-@[deprecated Fibration.connectingMapPi1 (since := "2026-12-23")]
+@[deprecated Fibration.connectingMapPi1 (since := "2026-12-23"), reducible]
 alias connectingHomomorphism := Fibration.connectingMapPi1
 @[deprecated connectingMapPi1_refl (since := "2026-12-23")]
 alias connectingHomomorphism_id := connectingMapPi1_refl

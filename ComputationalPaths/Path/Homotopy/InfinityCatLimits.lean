@@ -604,9 +604,9 @@ theorem no_strictSliceTerminal (L : Type u) [Inhabited L] (a b : L) (hab : a ≠
 
 /-! ### Former names -/
 
-@[deprecated StrictSliceTerminal (since := "2026-12-23")]
+@[deprecated StrictSliceTerminal (since := "2026-12-23"), reducible]
 alias SliceTerminal := StrictSliceTerminal
-@[deprecated pointStrictSliceTerminal (since := "2026-12-23")]
+@[deprecated pointStrictSliceTerminal (since := "2026-12-23"), reducible]
 alias pointSliceTerminal := pointStrictSliceTerminal
 @[deprecated no_strictSliceTerminal (since := "2026-12-23")]
 alias no_sliceTerminal := no_strictSliceTerminal
