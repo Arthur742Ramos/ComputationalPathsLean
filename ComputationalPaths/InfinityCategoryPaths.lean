@@ -199,11 +199,52 @@ noncomputable def QCat.src (C : QCat) (f : C.Mor) : C.Obj := C.under.face ⟨1, 
 noncomputable def QCat.tgt (C : QCat) (f : C.Mor) : C.Obj := C.under.face ⟨0, by omega⟩ f
 noncomputable def QCat.idMor (C : QCat) (x : C.Obj) : C.Mor := C.under.degen ⟨0, by omega⟩ x
 
+/-- An equivalence `f : x → y` with inverse `g`: a triangle with sides `f`, `g` and the
+identity of `x`, and a triangle with sides `g`, `f` and the identity of `y`. -/
 structure QCat.Equiv (C : QCat) where
   forward : C.Mor
   backward : C.Mor
   leftInv : C.TwoCell
   rightInv : C.TwoCell
+  leftInv_first : C.under.face 2 leftInv = forward
+  leftInv_second : C.under.face 0 leftInv = backward
+  leftInv_long : C.under.face 1 leftInv = C.idMor (C.src forward)
+  rightInv_first : C.under.face 2 rightInv = backward
+  rightInv_second : C.under.face 0 rightInv = forward
+  rightInv_long : C.under.face 1 rightInv = C.idMor (C.tgt forward)
+
+namespace QCat.Equiv
+
+variable {C : QCat} (e : C.Equiv)
+
+/-- The inverse starts where the equivalence ends. -/
+theorem src_backward : C.src e.backward = C.tgt e.forward := by
+  have h := C.under.face_face 1 1 (Nat.le_refl _) e.rightInv
+  have h₂ : C.under.face 1 e.backward = C.under.face 1 (C.idMor (C.tgt e.forward)) := by
+    rw [← e.rightInv_first, ← e.rightInv_long]; exact h
+  exact h₂.trans (C.under.face_degen_succ 0 _)
+
+/-- The inverse ends where the equivalence starts. -/
+theorem tgt_backward : C.tgt e.backward = C.src e.forward := by
+  have h := C.under.face_face 0 0 (Nat.le_refl _) e.leftInv
+  have h₂ : C.under.face 0 e.backward = C.under.face 0 (C.idMor (C.src e.forward)) := by
+    rw [← e.leftInv_second, ← e.leftInv_long]; exact h.symm
+  exact h₂.trans (C.under.face_degen_self 0 _)
+
+/-- The inverse equivalence. -/
+def symm : C.Equiv where
+  forward := e.backward
+  backward := e.forward
+  leftInv := e.rightInv
+  rightInv := e.leftInv
+  leftInv_first := e.rightInv_first
+  leftInv_second := e.rightInv_second
+  leftInv_long := by rw [e.src_backward]; exact e.rightInv_long
+  rightInv_first := e.leftInv_first
+  rightInv_second := e.leftInv_second
+  rightInv_long := by rw [e.tgt_backward]; exact e.leftInv_long
+
+end QCat.Equiv
 
 -- ============================================================
 -- PART V: Kan Complexes and ∞-Groupoids
@@ -225,19 +266,15 @@ def KanCx.discrete (X : Type) : KanCx where
 structure HomotopyClass (K : KanCx) (n : Nat) (basepoint : K.under.cells 0) where
   representative : K.under.cells n
 
-/-- The edge `f : a → b` has a left and a right inverse: there are an edge `g` and a
-triangle with sides `f`, `g` and the identity of `a`, and an edge `g'` and a triangle with
-sides `g'`, `f` and the identity of `b`.  In a quasi-category these are the equivalences. -/
-def SSet.IsEquivalence (S : SSet) (f : S.cells 1) : Prop :=
-  (∃ (g : S.cells 1) (σ : S.cells 2),
-    S.face 2 σ = f ∧ S.face 0 σ = g ∧ S.face 1 σ = S.degen 0 (S.face 1 f)) ∧
-  (∃ (g' : S.cells 1) (σ : S.cells 2),
-    S.face 2 σ = g' ∧ S.face 0 σ = f ∧ S.face 1 σ = S.degen 0 (S.face 0 f))
-
-/-- Every edge has a left and a right inverse.  A quasi-category with this property is an
-∞-groupoid. -/
-def isInfGroupoid (S : SSet) : Prop :=
-  ∀ f : S.cells 1, S.IsEquivalence f
+/-- A quasi-category is an ∞-groupoid if every edge has a left and a right inverse: for
+`f : a → b` there are an edge `g` and a triangle with sides `f`, `g` and the identity of
+`a`, and an edge `g'` and a triangle with sides `g'`, `f` and the identity of `b`. -/
+def isInfGroupoid (C : QCat) : Prop :=
+  ∀ f : C.Mor,
+    (∃ (g : C.Mor) (σ : C.TwoCell),
+      C.under.face 2 σ = f ∧ C.under.face 0 σ = g ∧ C.under.face 1 σ = C.idMor (C.src f)) ∧
+    (∃ (g' : C.Mor) (σ : C.TwoCell),
+      C.under.face 2 σ = g' ∧ C.under.face 0 σ = f ∧ C.under.face 1 σ = C.idMor (C.tgt f))
 
 -- ============================================================
 -- PART VI: Composition in Quasi-Categories
@@ -543,12 +580,11 @@ structure StableCat where
 structure TStr (C : StableCat) where
   geqZero : C.under.Obj → Prop
   leqZero : C.under.Obj → Prop
-  /-- The part `≥ 0` is closed under equivalence. -/
-  geqZero_equiv : ∀ f : C.under.Mor, C.under.under.IsEquivalence f →
-    geqZero (C.under.src f) → geqZero (C.under.tgt f)
-  /-- The part `≤ 0` is closed under equivalence. -/
-  leqZero_equiv : ∀ f : C.under.Mor, C.under.under.IsEquivalence f →
-    leqZero (C.under.src f) → leqZero (C.under.tgt f)
+  /-- Both parts are closed under equivalence. -/
+  geqZero_equiv : ∀ e : C.under.Equiv, geqZero (C.under.src e.forward) →
+    geqZero (C.under.tgt e.forward)
+  leqZero_equiv : ∀ e : C.under.Equiv, leqZero (C.under.src e.forward) →
+    leqZero (C.under.tgt e.forward)
   /-- Every map from `x ≥ 0` to `y[-1]`, with `y ≤ 0`, is zero. -/
   orthogonality : ∀ {x y y' : C.under.Obj}, geqZero x → leqZero y →
     C.under.under.IsFibreSequence C.zero y' C.zero y →
@@ -607,8 +643,8 @@ noncomputable def zeroStableCat : StableCat :=
 def zeroTStr : TStr zeroStableCat where
   geqZero := fun _ => True
   leqZero := fun _ => True
-  geqZero_equiv := fun _ _ _ => trivial
-  leqZero_equiv := fun _ _ _ => trivial
+  geqZero_equiv := fun _ _ => trivial
+  leqZero_equiv := fun _ _ => trivial
   orthogonality := fun _ _ _ _ _ _ => ⟨(), rfl, rfl⟩
   geqZero_shift := fun _ _ => trivial
   leqZero_shift := fun _ _ => trivial
@@ -978,7 +1014,7 @@ theorem degen_dim (n : Nat) : n + 1 + 1 = n + 2 := by omega
 theorem face_degen_dim (n : Nat) : (n + 1 + 1) - 1 = n + 1 := by omega
 -- 80
 /-- Every edge of a Kan complex is invertible: the inverses fill the two outer horns. -/
-theorem kan_groupoid (K : KanCx) : isInfGroupoid K.under := by
+theorem kan_groupoid (K : KanCx) : isInfGroupoid K.toQCat := by
   intro f
   constructor
   · obtain ⟨σ, hσ⟩ := K.kanCond 1 0
