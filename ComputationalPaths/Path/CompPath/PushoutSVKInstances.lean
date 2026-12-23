@@ -107,21 +107,21 @@ theorem amalgEquiv_preserves_length
 
 /-- Word length descends to the amalgamation-only quotient. -/
 noncomputable def amalgLength :
-    AmalgamatedFreeProduct G₁ G₂ H i₁ i₂ → Nat :=
+    AmalgamatedWords G₁ G₂ H i₁ i₂ → Nat :=
   Quot.lift FreeProductWord.length (fun _ _ h => amalgEquiv_preserves_length h)
 
 @[simp] theorem amalgLength_ofWord (w : FreeProductWord G₁ G₂) :
     amalgLength
-      (AmalgamatedFreeProduct.ofWord
+      (AmalgamatedWords.ofWord
         (G₁ := G₁) (G₂ := G₂) (H := H) (i₁ := i₁) (i₂ := i₂) w) =
       FreeProductWord.length w :=
   rfl
 
 theorem amalg_nil_ne_singleLeft (x : G₁) :
-    AmalgamatedFreeProduct.ofWord
+    AmalgamatedWords.ofWord
         (G₁ := G₁) (G₂ := G₂) (H := H) (i₁ := i₁) (i₂ := i₂)
         (FreeProductWord.nil : FreeProductWord G₁ G₂) ≠
-      AmalgamatedFreeProduct.ofWord
+      AmalgamatedWords.ofWord
         (G₁ := G₁) (G₂ := G₂) (H := H) (i₁ := i₁) (i₂ := i₂)
         (.consLeft x .nil) := by
   intro h
@@ -192,15 +192,15 @@ theorem hasPushoutSVKDecodeAmalgBijective_impossible
     ¬ HasPushoutSVKDecodeAmalgBijective A B C f g c₀ := by
   intro h
   let nilClass :
-      AmalgamatedFreeProduct
+      AmalgamatedWords
         (π₁(A, f c₀)) (π₁(B, g c₀)) (π₁(C, c₀))
         (piOneFmap c₀) (piOneGmap c₀) :=
-    AmalgamatedFreeProduct.ofWord .nil
+    AmalgamatedWords.ofWord .nil
   let zeroClass :
-      AmalgamatedFreeProduct
+      AmalgamatedWords
         (π₁(A, f c₀)) (π₁(B, g c₀)) (π₁(C, c₀))
         (piOneFmap c₀) (piOneGmap c₀) :=
-    AmalgamatedFreeProduct.ofWord
+    AmalgamatedWords.ofWord
       (.consLeft
         (leftIdentity (A := A) (C := C) (f := f) c₀)
         .nil)
