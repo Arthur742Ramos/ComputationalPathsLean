@@ -621,9 +621,9 @@ noncomputable def omegaGroupoidNormalizerAssocCoh {α : Type} {a b c d : α}
 
 /-! ## Former names -/
 
-@[deprecated contractibility₃_via_connect (since := "2026-12-23")]
+@[deprecated contractibility₃_via_connect (since := "2026-12-23"), reducible]
 alias contractibility₃_genuine := contractibility₃_via_connect
-@[deprecated loop_contraction_via_connect (since := "2026-12-23")]
+@[deprecated loop_contraction_via_connect (since := "2026-12-23"), reducible]
 alias loop_contraction_genuine := loop_contraction_via_connect
 
 end ComputationalPaths.Path.OmegaGroupoid.Normalizer

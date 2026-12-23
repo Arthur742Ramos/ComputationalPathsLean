@@ -625,7 +625,7 @@ noncomputable def WordPathEq.trans (P : GroupPresentation) {w₁ w₂ w₃ : Wor
 
 /-! ## Former names -/
 
-@[deprecated wordLength (since := "2026-12-23")]
+@[deprecated wordLength (since := "2026-12-23"), reducible]
 alias wordMetric := wordLength
 @[deprecated wordLength_nonneg (since := "2026-12-23")]
 alias wordMetric_nonneg := wordLength_nonneg

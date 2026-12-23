@@ -751,9 +751,9 @@ theorem modal_congrArg_assoc (M : Modality) {A : Type u} {a b c d : A}
 
 /-! ## Former names -/
 
-@[deprecated PathClosedSubuniv (since := "2026-12-23")]
+@[deprecated PathClosedSubuniv (since := "2026-12-23"), reducible]
 alias ReflSubuniv := PathClosedSubuniv
-@[deprecated Modality.toPathClosedSubuniv (since := "2026-12-23")]
+@[deprecated Modality.toPathClosedSubuniv (since := "2026-12-23"), reducible]
 alias Modality.toReflSubuniv := Modality.toPathClosedSubuniv
 
 end ComputationalPaths.Path.HoTT.ModalHoTT

@@ -477,7 +477,7 @@ theorem susp_sphere_dim (n : Nat) : suspCW (sphereCW n) = sphereCW (n + 1) := by
 
 /-! ## Former names -/
 
-@[deprecated productCellDim (since := "2026-12-23")]
+@[deprecated productCellDim (since := "2026-12-23"), reducible]
 alias smashSuspDimShift := productCellDim
 
 end CompPath
