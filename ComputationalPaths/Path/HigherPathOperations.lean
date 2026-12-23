@@ -70,18 +70,34 @@ noncomputable def rightUnitorNatural {f g : Path a b} (alpha : Derivation₂ f g
 The 3-cells above fill squares whose two sides are 2-cells with the same ends.
 The sides start with different rewrites, so they are different 2-cells. -/
 
-/-- The rule used by the first rewrite of a 2-cell: a congruence on the left or
-right factor, a unit law, associativity, or another rule. -/
-noncomputable def firstRule {p q : Path a b} : Derivation₂ p q → Option Nat
-  | .refl _ => none
-  | .step (.trans_congr_left _ _) => some 0
-  | .step (.trans_congr_right _ _) => some 1
-  | .step (.trans_refl_left _) => some 2
-  | .step (.trans_refl_right _) => some 3
-  | .step (.trans_assoc _ _ _) => some 4
-  | .step _ => some 5
-  | .inv d => firstRule d
-  | .vcomp x y => (firstRule x).orElse fun _ => firstRule y
+/-- The rule of a rewrite: a congruence on the left or right factor, a unit law,
+associativity, or another rule. -/
+noncomputable def ruleOf {p q : Path a b} : Step p q → Nat
+  | .trans_congr_left _ _ => 0
+  | .trans_congr_right _ _ => 1
+  | .trans_refl_left _ => 2
+  | .trans_refl_right _ => 3
+  | .trans_assoc _ _ _ => 4
+  | _ => 5
+
+/-- The rules of a 2-cell in the order in which its rewrites are used.  As in
+`OmegaGroupoid.flatten`, an inverse uses them in reverse order. -/
+noncomputable def rules {p q : Path a b} : Derivation₂ p q → List Nat
+  | .refl _ => []
+  | .step s => [ruleOf s]
+  | .inv d => (rules d).reverse
+  | .vcomp x y => rules x ++ rules y
+
+/-- The rule used by the first rewrite of a 2-cell. -/
+noncomputable def firstRule {p q : Path a b} (d : Derivation₂ p q) : Option Nat :=
+  (rules d).head?
+
+/-- An inverse starts with the last rule: removing a left unit and then a right
+unit, inverted, starts with the right unit rule. -/
+theorem firstRule_inv (p : Path a b) :
+    firstRule (.inv (.vcomp
+      (.step (Step.trans_refl_left (Path.trans p (Path.refl b))))
+      (.step (Step.trans_refl_right p)))) = some 3 := rfl
 
 /-- The two sides of the associator square are different when `alpha` is one step. -/
 theorem associator_sides_ne {f f' : Path a b} {g g' : Path b c} {h h' : Path c d}
