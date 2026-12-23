@@ -23,7 +23,6 @@ import Mathlib.Data.Fintype.Perm
 import Mathlib.Algebra.Group.End
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Logic.Equiv.Basic
-import Mathlib.Tactic.Group
 
 namespace ComputationalPaths
 namespace KacMoody

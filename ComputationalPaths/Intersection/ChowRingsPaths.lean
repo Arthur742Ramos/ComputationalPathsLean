@@ -36,7 +36,8 @@ open Path
 
 universe u
 
-/-- A commutative ring with a grading, whose laws are paths. Negatives aren't included. -/
+/-- A commutative semiring with classes of given codimensions, whose laws are paths. Negatives
+aren't included, so the product with zero needs its own law. -/
 structure ChowRingPathData (R : Type u) where
   zero : R
   /-- The class of the whole variety. -/
@@ -51,6 +52,8 @@ structure ChowRingPathData (R : Type u) where
   mulAssocPath : ∀ x y z : R, Path (mul (mul x y) z) (mul x (mul y z))
   intersectCommPath : ∀ x y : R, Path (mul x y) (mul y x)
   oneMulPath : ∀ x : R, Path (mul one x) x
+  /-- The product with the zero class is zero. -/
+  mulZeroPath : ∀ x : R, Path (mul x zero) zero
   mulAddPath : ∀ x y z : R, Path (mul x (add y z)) (add (mul x y) (mul x z))
   /-- Codimensions add up in an intersection. -/
   homogeneous_mul : ∀ {m n : Nat} {x y : R}, homogeneous m x → homogeneous n y →
@@ -63,6 +66,10 @@ variable {R : Type u} (C : ChowRingPathData R)
 /-- The unit law on the other side. -/
 noncomputable def mulOnePath (x : R) : Path (C.mul x C.one) x :=
   Path.trans (C.intersectCommPath x C.one) (C.oneMulPath x)
+
+/-- The product with zero on the other side. -/
+noncomputable def zeroMulPath (x : R) : Path (C.mul C.zero x) C.zero :=
+  Path.trans (C.intersectCommPath C.zero x) (C.mulZeroPath x)
 
 /-- The distributive law on the other side. -/
 noncomputable def addMulPath (x y z : R) :
@@ -95,6 +102,7 @@ noncomputable def trivialChowRingPathData : ChowRingPathData Nat where
   mulAssocPath := fun x y z => Path.stepChain (Nat.mul_assoc x y z)
   intersectCommPath := fun x y => Path.stepChain (Nat.mul_comm x y)
   oneMulPath := fun x => Path.stepChain (Nat.one_mul x)
+  mulZeroPath := fun x => Path.stepChain (Nat.mul_zero x)
   mulAddPath := fun x y z => Path.stepChain (Nat.mul_add x y z)
   homogeneous_mul := by
     intro m n x y hx hy h
@@ -148,6 +156,12 @@ noncomputable def surface (B : D →+ D →+ Int) (symm : ∀ d e, B d e = B e d
       rw [one_smul, smul_zero, add_zero]
     · show 1 * x.2.2 + x.1 * 0 + B 0 x.2.1 = x.2.2
       rw [map_zero, AddMonoidHom.zero_apply, one_mul, mul_zero, add_zero, add_zero])
+  mulZeroPath := fun x => Path.stepChain (by
+    refine Prod.ext (mul_zero _) (Prod.ext ?_ ?_)
+    · show x.1 • (0 : D) + (0 : Int) • x.2.1 = 0
+      rw [smul_zero, zero_smul, add_zero]
+    · show x.1 * 0 + 0 * x.2.2 + B x.2.1 0 = 0
+      rw [map_zero, mul_zero, zero_mul, add_zero, add_zero])
   mulAddPath := fun x y z => Path.stepChain (by
     refine Prod.ext (mul_add _ _ _) (Prod.ext ?_ ?_)
     · show x.1 • (y.2.1 + z.2.1) + (y.1 + z.1) • x.2.1 =

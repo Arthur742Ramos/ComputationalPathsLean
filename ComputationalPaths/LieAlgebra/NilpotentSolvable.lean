@@ -107,19 +107,29 @@ end Series
 
 /-! ## Integer coordinates in dimension 3 -/
 
-/-- Triples of integers with a bracket that satisfies the laws of a Lie algebra. -/
+/-- Triples of integers with a bracket that satisfies the laws of a Lie algebra. Additivity on the
+left is enough, because the bracket is skew. -/
 noncomputable def ofBracket3 (b : Int × Int × Int → Int × Int × Int → Int × Int × Int)
     (skew : ∀ x y, b x y = -b y x)
     (jacobi : ∀ x y z, b x (b y z) + b y (b z x) + b z (b x y) = 0)
-    (left : ∀ x, b 0 x = 0) : LieBracketData (Int × Int × Int) where
+    (addLeft : ∀ x y z, b (x + y) z = b x z + b y z) : LieBracketData (Int × Int × Int) where
   bracket := b
   zero := 0
   neg := fun x => -x
   add := fun x y => x + y
   antisymPath := fun x y => Path.stepChain (skew x y)
   jacobiPath := fun x y z => Path.stepChain (jacobi x y z)
-  bracketZeroLeft := fun x => Path.stepChain (left x)
-  bracketZeroRight := fun x => Path.stepChain (by rw [skew, left, neg_zero])
+  bracketAddLeft := fun x y z => Path.stepChain (addLeft x y z)
+  bracketAddRight := fun x y z => Path.stepChain (by
+    rw [skew, addLeft, neg_add, ← skew, ← skew])
+  bracketZeroLeft := fun x => Path.stepChain (by
+    have h := addLeft 0 0 x
+    rw [add_zero] at h
+    exact left_eq_add.1 h)
+  bracketZeroRight := fun x => Path.stepChain (by
+    have h := addLeft 0 0 x
+    rw [add_zero] at h
+    rw [skew, left_eq_add.1 h, neg_zero])
   addZeroLeft := fun x => Path.stepChain (zero_add x)
   addZeroRight := fun x => Path.stepChain (add_zero x)
   addAssoc := fun x y z => Path.stepChain (add_assoc x y z)
@@ -141,8 +151,9 @@ noncomputable def heisenberg : LieBracketData (Int × Int × Int) :=
     (fun x y z => Prod.ext rfl (Prod.ext rfl (by
       show x.1 * 0 - x.2.1 * 0 + (y.1 * 0 - y.2.1 * 0) + (z.1 * 0 - z.2.1 * 0) = 0
       ring)))
-    (fun x => Prod.ext rfl (Prod.ext rfl (by
-      show 0 * x.2.1 - 0 * x.1 = 0
+    (fun x y z => Prod.ext rfl (Prod.ext rfl (by
+      show (x.1 + y.1) * z.2.1 - (x.2.1 + y.2.1) * z.1 =
+        x.1 * z.2.1 - x.2.1 * z.1 + (y.1 * z.2.1 - y.2.1 * z.1)
       ring)))
 
 /-- In the Heisenberg algebra brackets have only a central part, and threefold brackets are
@@ -197,8 +208,9 @@ noncomputable def affine : LieBracketData (Int × Int × Int) :=
         (y.1 * (z.1 * x.2.1 - z.2.1 * x.1) - y.2.1 * 0) +
         (z.1 * (x.1 * y.2.1 - x.2.1 * y.1) - z.2.1 * 0) = 0
       ring) rfl))
-    (fun x => Prod.ext rfl (Prod.ext (by
-      show 0 * x.2.1 - 0 * x.1 = 0
+    (fun x y z => Prod.ext rfl (Prod.ext (by
+      show (x.1 + y.1) * z.2.1 - (x.2.1 + y.2.1) * z.1 =
+        x.1 * z.2.1 - x.2.1 * z.1 + (y.1 * z.2.1 - y.2.1 * z.1)
       ring) rfl))
 
 theorem affine_derived {n : Nat} {x : Int × Int × Int} (h : Derived affine n x) :
@@ -257,9 +269,9 @@ noncomputable def cross : LieBracketData (Int × Int × Int) :=
     (fun x y z => by
       refine Prod.ext ?_ (Prod.ext ?_ ?_) <;>
         simp only [crossBracket, Prod.fst_add, Prod.snd_add, Prod.fst_zero, Prod.snd_zero] <;> ring)
-    (fun x => by
+    (fun x y z => by
       refine Prod.ext ?_ (Prod.ext ?_ ?_) <;>
-        simp only [crossBracket, Prod.fst_zero, Prod.snd_zero] <;> ring)
+        simp only [crossBracket, Prod.fst_add, Prod.snd_add] <;> ring)
 
 /-- The three unit vectors are in all steps of the derived series, because each is a bracket of
 the two others. -/

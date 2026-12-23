@@ -9,16 +9,20 @@ A moduli space has at each point a space of tangents and a space of obstructions
 dimensions can jump, but the difference, the expected dimension, doesn't.
 
 `VirtualFundamentalClassPathData` assigns to each point a class, a tangent dimension and an
-obstruction rank. The example are the linear maps between two finite-dimensional spaces:
-the tangents at a map are its kernel and the obstructions its cokernel, and the class is
-the difference of the two in the group `ℤ` of virtual vector spaces.
+obstruction rank. The examples are complexes `T → O` with two finite-dimensional terms, the
+form that an obstruction theory has at one point. The points are the linear maps, seen as
+such complexes: the tangent dimension is the dimension of the kernel, the obstruction rank is
+that of the cokernel, and the class is the index in the group `ℤ` of virtual vector spaces.
+The kernel and the cokernel are the cohomology of the complex. They aren't the tangents and
+obstructions of the space of linear maps, which is smooth, and no moduli space with this
+obstruction theory is constructed here.
 
 ## Key Results
 
-- `expectedDimPath`: the expected dimension of a linear map is the difference of the dimensions
-  of the two spaces
-- `classPath`: any two linear maps have the same class
-- `tangent_jumps`: the tangent dimension and the obstruction rank do change
+- `expectedDimPath`: the index of a complex `T → O` is the difference of the dimensions of the
+  two spaces
+- `classPath`: any two complexes with the same terms have the same class
+- `tangent_jumps`: the dimensions of the kernel and the cokernel do change
 - `smooth_iff`: a point without obstructions has the expected dimension as tangent dimension
 
 ## References
@@ -126,23 +130,25 @@ noncomputable def deformationInvariantRank_refl_left_rweq
 
 end VirtualFundamentalClassPathData
 
-/-! ## Linear maps -/
+/-! ## Complexes with two terms -/
 
 section LinearMaps
 
 variable (K : Type u) [Field K] (T O : Type u) [AddCommGroup T] [Module K T] [AddCommGroup O]
   [Module K O]
 
-/-- Linear maps from a space `T` to a space `O`, with the kernel as tangents and the cokernel as
-obstructions. -/
-noncomputable def linearMaps : VirtualFundamentalClassPathData (T →ₗ[K] O) Int where
+/-- The complexes `f : T → O` with two given terms of finite dimension. The tangent dimension is
+the dimension of the kernel, the obstruction rank that of the cokernel, and the class is the
+index. For infinite dimensions `Module.finrank` would be zero, so they are excluded. -/
+noncomputable def linearMaps [FiniteDimensional K T] [FiniteDimensional K O] :
+    VirtualFundamentalClassPathData (T →ₗ[K] O) Int where
   classOf := fun f => Module.finrank K (LinearMap.ker f) - Module.finrank K (O ⧸ LinearMap.range f)
   tangentDim := fun f => Module.finrank K (LinearMap.ker f)
   obstructionRank := fun f => Module.finrank K (O ⧸ LinearMap.range f)
 
 variable [FiniteDimensional K T] [FiniteDimensional K O]
 
-/-- The expected dimension doesn't depend on the map. -/
+/-- The expected dimension, which is the index of the complex, doesn't depend on the map. -/
 noncomputable def expectedDimPath (f : T →ₗ[K] O) :
     Path ((linearMaps K T O).expectedDim f) (Module.finrank K T - Module.finrank K O) :=
   Path.stepChain (by
@@ -151,13 +157,13 @@ noncomputable def expectedDimPath (f : T →ₗ[K] O) :
     have h2 := Submodule.finrank_quotient_add_finrank (LinearMap.range f)
     omega)
 
-/-- Any two maps have the same class, although they aren't equal. -/
+/-- Any two complexes with the same terms have the same class, even if the maps differ. -/
 noncomputable def classPath (f g : T →ₗ[K] O) :
     Path ((linearMaps K T O).classOf f) ((linearMaps K T O).classOf g) :=
   Path.trans (expectedDimPath K T O f) (Path.symm (expectedDimPath K T O g))
 
-/-- The tangent dimension and the obstruction rank aren't constant: they are 1 at the zero map from
-a line to itself, and 0 at the identity. -/
+/-- The dimensions of the kernel and the cokernel aren't constant: they are 1 for the zero map from
+a line to itself, and 0 for the identity. -/
 theorem tangent_jumps :
     (linearMaps K K K).tangentDim 0 = 1 ∧ (linearMaps K K K).tangentDim LinearMap.id = 0 ∧
       (linearMaps K K K).obstructionRank 0 = 1 ∧

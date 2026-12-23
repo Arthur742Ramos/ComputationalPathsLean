@@ -22,7 +22,6 @@ import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.Lie.OfAssociative
 import Mathlib.Data.Matrix.Basic
 import Mathlib.Data.Matrix.Mul
-import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
 namespace KacMoody

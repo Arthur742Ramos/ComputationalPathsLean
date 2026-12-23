@@ -17,8 +17,8 @@ describes the first Chern class of a tensor product.
 - `sign_not_symbol`: the sign of the first variable isn't a symbol
 - `realForms`: classes of real quadratic forms, `hyperbolicPath`: the product with the hyperbolic
   form depends only on the rank
-- `multiplicative`: the formal group law `x + y + b x y` of K-theory, `logPath`: its
-  relation with the multiplication, and `no_law`: a law that isn't commutative
+- `multiplicative`: the formal group law `x + y + b x y` of K-theory, `toMultiplicativePath`:
+  its relation with the multiplication, and `no_law`: a law that isn't commutative
 
 ## References
 
@@ -31,9 +31,6 @@ import Mathlib.Algebra.Field.Rat
 import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Algebra.Ring.Int.Units
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Group
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
@@ -181,12 +178,15 @@ structure GrothendieckWitt where
   zero : GW
   one : GW
   add : GW → GW → GW
+  neg : GW → GW
   mul : GW → GW → GW
   /-- The class of the form `-x²`. -/
   minusOne : GW
   add_zero : ∀ x : GW, Path (add x zero) x
   add_comm : ∀ x y : GW, Path (add x y) (add y x)
   add_assoc : ∀ x y z : GW, Path (add (add x y) z) (add x (add y z))
+  add_neg : ∀ x : GW, Path (add x (neg x)) zero
+  mul_assoc : ∀ x y z : GW, Path (mul (mul x y) z) (mul x (mul y z))
   mul_one : ∀ x : GW, Path (mul x one) x
   mul_comm : ∀ x y : GW, Path (mul x y) (mul y x)
   mul_add : ∀ x y z : GW, Path (mul x (add y z)) (add (mul x y) (mul x z))
@@ -214,12 +214,15 @@ noncomputable def realForms : GrothendieckWitt where
   zero := (0, 0)
   one := (1, 0)
   add := fun x y => (x.1 + y.1, x.2 + y.2)
+  neg := fun x => (-x.1, -x.2)
   mul := fun x y => (x.1 * y.1 + x.2 * y.2, x.1 * y.2 + x.2 * y.1)
   minusOne := (0, 1)
   add_zero := fun x => Path.stepChain (Prod.ext (_root_.add_zero _) (_root_.add_zero _))
   add_comm := fun x y => Path.stepChain (Prod.ext (_root_.add_comm _ _) (_root_.add_comm _ _))
   add_assoc := fun x y z =>
     Path.stepChain (Prod.ext (_root_.add_assoc _ _ _) (_root_.add_assoc _ _ _))
+  add_neg := fun x => Path.stepChain (Prod.ext (add_neg_cancel _) (add_neg_cancel _))
+  mul_assoc := fun x y z => Path.stepChain (by ext <;> dsimp only <;> ring)
   mul_one := fun x => Path.stepChain (by ext <;> dsimp only <;> ring)
   mul_comm := fun x y => Path.stepChain (by ext <;> dsimp only <;> ring)
   mul_add := fun x y z => Path.stepChain (by ext <;> dsimp only <;> ring)
@@ -267,7 +270,7 @@ theorem multiplicative_add {R : Type u} [CommRing R] (b x y : R) :
     (multiplicative b).add x y = x + y + b * x * y := rfl
 
 /-- The map `x ↦ 1 + b x` sends the multiplicative law to the multiplication. -/
-noncomputable def logPath {R : Type u} [CommRing R] (b x y : R) :
+noncomputable def toMultiplicativePath {R : Type u} [CommRing R] (b x y : R) :
     Path (1 + b * (show R from (multiplicative b).add x y)) ((1 + b * x) * (1 + b * y)) :=
   Path.stepChain (by
     show 1 + b * (x + y + b * x * y) = _
