@@ -1,12 +1,33 @@
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Group.PUnit
+import Mathlib.GroupTheory.QuotientGroup.Basic
+import Mathlib.Tactic.Abel
 
 /-!
 # Floer theory paths: Floer homology
 
-This module packages a minimal Floer-homology interface with explicit
-computational paths. Differential-square, continuation-map compatibility,
-PSS transport, and filtration preservation are represented using `Path`,
-normalized via `Path.Step`, and compared by `RwEq`.
+This module records the algebra behind Floer homology: a complex of abelian groups with a
+continuation map, the complex of the manifold, and a PSS map from the second to the first.
+The laws are given by `Path`s, normalized via `Path.Step`, and compared by `RwEq`. The groups
+are arbitrary: no Hamiltonian, no orbit and no moduli space occurs, and that such data come from
+a symplectic manifold is not proved here.
+
+The homology of a map `d` is the group of cycles modulo boundaries. The gradings are left out
+here; see `GradedPaths`.
+
+## Key Results
+
+- `Homology`, `homologyMap`: homology and the map induced by a chain map
+- `homologyMap_eq_of_homotopy`: homotopic chain maps induce the same map
+- `FloerHomologyPathData.continuation_pss_homology`: on homology, the PSS map followed by the
+  continuation map is the PSS map
+- `not_homotopic`: on a complex with zero differentials the continuation map can't move a class
+  in the image of the PSS map
+
+## References
+
+- Audin and Damian, "Morse Theory and Floer Homology"
+- Piunikhin, Salamon and Schwarz, "Symplectic Floer-Donaldson theory and quantum cohomology"
 -/
 
 namespace ComputationalPaths
@@ -25,34 +46,133 @@ inductive FloerHomologyStep : Type
   | filtration
   | cancellation
 
-/-- Minimal computational-path data for Floer homology packages. -/
-structure FloerHomologyPathData (Gen : Type u) where
-  zero : Gen
-  differential : Gen → Gen
-  continuation : Gen → Gen
-  pss : Gen → Gen
+/-! ## Homology of a complex -/
+
+section Homology
+
+variable {G H : Type u} [AddCommGroup G] [AddCommGroup H]
+
+/-- The homology of `d`: the cycles modulo those cycles that are boundaries. -/
+abbrev Homology (d : G →+ G) : Type u := d.ker ⧸ d.range.addSubgroupOf d.ker
+
+/-- The class of a cycle. -/
+def homologyClass (d : G →+ G) (x : G) (hx : d x = 0) : Homology d :=
+  QuotientAddGroup.mk (⟨x, hx⟩ : d.ker)
+
+/-- Two cycles have the same class exactly if they differ by a boundary. -/
+theorem homologyClass_eq_iff (d : G →+ G) {x y : G} (hx : d x = 0) (hy : d y = 0) :
+    homologyClass d x hx = homologyClass d y hy ↔ ∃ z, d z = y - x := by
+  rw [homologyClass, homologyClass, QuotientAddGroup.eq, AddSubgroup.mem_addSubgroupOf]
+  show -x + y ∈ d.range ↔ _
+  rw [AddMonoidHom.mem_range, neg_add_eq_sub]
+
+variable {dG : G →+ G} {dH : H →+ H}
+
+/-- A chain map induces a map on homology. -/
+def homologyMap (f : G →+ H) (hf : ∀ x, f (dG x) = dH (f x)) : Homology dG →+ Homology dH :=
+  QuotientAddGroup.map _ _
+    ((f.comp dG.ker.subtype).codRestrict dH.ker fun x => by
+      show dH (f x) = 0
+      rw [← hf, show dG x = 0 from x.2, map_zero])
+    (by
+      rintro x hx
+      obtain ⟨z, hz⟩ := AddSubgroup.mem_addSubgroupOf.1 hx
+      exact AddSubgroup.mem_addSubgroupOf.2 (AddMonoidHom.mem_range.2 ⟨f z, by rw [← hf, hz]; rfl⟩))
+
+theorem homologyMap_class (f : G →+ H) (hf : ∀ x, f (dG x) = dH (f x)) (x : G) (hx : dG x = 0) :
+    homologyMap f hf (homologyClass dG x hx) =
+      homologyClass dH (f x) (by rw [← hf, hx, map_zero]) := rfl
+
+/-- Homotopic chain maps induce the same map on homology. -/
+theorem homologyMap_eq_of_homotopy (f g : G →+ H) (hf : ∀ x, f (dG x) = dH (f x))
+    (hg : ∀ x, g (dG x) = dH (g x)) (h : G →+ H) (hh : ∀ x, f x = g x + dH (h x) + h (dG x)) :
+    homologyMap f hf = homologyMap g hg := by
+  refine AddMonoidHom.ext fun c => ?_
+  obtain ⟨⟨x, hx⟩, rfl⟩ := QuotientAddGroup.mk_surjective c
+  have hx' : dG x = 0 := hx
+  refine (homologyClass_eq_iff dH _ _).2 ⟨-h x, ?_⟩
+  show dH (-h x) = g x - f x
+  rw [hh x, hx', map_zero, map_neg]
+  abel
+
+end Homology
+
+/-- The data for Floer homology on the chain level. `Gen` is the group of Floer chains and
+`Morse` is the group of chains of the manifold, each with its own differential. The PSS map goes
+from the second to the first. Followed by the continuation map it is homotopic to the PSS map.
+The continuation map doesn't raise the action, which is written as `max (A (Φ x)) (A x) = A x`. -/
+structure FloerHomologyPathData (Gen : Type u) [AddCommGroup Gen] where
+  /-- The chains of the manifold. -/
+  Morse : Type u
+  [morseGroup : AddCommGroup Morse]
+  morseDifferential : Morse →+ Morse
+  differential : Gen →+ Gen
+  continuation : Gen →+ Gen
+  pss : Morse →+ Gen
+  /-- The homotopy between `continuation ∘ pss` and `pss`. -/
+  pssHomotopy : Morse →+ Gen
   actionLevel : Gen → Nat
+  morseSquarePath :
+    ∀ x : Morse, Path (morseDifferential (morseDifferential x)) 0
   differentialSquarePath :
-    ∀ x : Gen, Path (differential (differential x)) zero
+    ∀ x : Gen, Path (differential (differential x)) 0
   continuationChainPath :
     ∀ x : Gen, Path (continuation (differential x)) (differential (continuation x))
   pssChainPath :
-    ∀ x : Gen, Path (pss (differential x)) (differential (pss x))
+    ∀ x : Morse, Path (pss (morseDifferential x)) (differential (pss x))
   continuationPSSPath :
-    ∀ x : Gen, Path (continuation x) (pss x)
+    ∀ x : Morse, Path (continuation (pss x))
+      (pss x + differential (pssHomotopy x) + pssHomotopy (morseDifferential x))
   filtrationPath :
-    ∀ x : Gen, Path (actionLevel (continuation x)) (actionLevel x)
+    ∀ x : Gen, Path (max (actionLevel (continuation x)) (actionLevel x)) (actionLevel x)
+
+attribute [instance] FloerHomologyPathData.morseGroup
 
 namespace FloerHomologyPathData
 
-variable {Gen : Type u} (F : FloerHomologyPathData Gen)
+variable {Gen : Type u} [AddCommGroup Gen] (F : FloerHomologyPathData Gen)
 
-/-- Composite path comparing continuation transport against PSS transport. -/
-noncomputable def continuationToPSSPath (x : Gen) :
-    Path (F.continuation (F.differential x)) (F.differential (F.pss x)) :=
+/-- The zero chain. -/
+def zero (_F : FloerHomologyPathData Gen) : Gen := 0
+
+/-- The Floer homology of the data. -/
+abbrev homology : Type u := Homology F.differential
+
+/-- The homology of the manifold. -/
+abbrev morseHomology : Type u := Homology F.morseDifferential
+
+/-- The continuation map on homology. -/
+def continuationHomology : F.homology →+ F.homology :=
+  homologyMap F.continuation fun x => (F.continuationChainPath x).toEq
+
+/-- The PSS map on homology. -/
+def pssHomology : F.morseHomology →+ F.homology :=
+  homologyMap F.pss fun x => (F.pssChainPath x).toEq
+
+/-- On homology the PSS map followed by the continuation map is the PSS map. -/
+theorem continuation_pss_homology (c : F.morseHomology) :
+    F.continuationHomology (F.pssHomology c) = F.pssHomology c := by
+  have h := homologyMap_eq_of_homotopy (F.continuation.comp F.pss) F.pss
+    (fun x => by
+      show F.continuation (F.pss _) = F.differential (F.continuation (F.pss x))
+      rw [(F.pssChainPath x).toEq, (F.continuationChainPath _).toEq])
+    (fun x => (F.pssChainPath x).toEq) F.pssHomotopy fun x => (F.continuationPSSPath x).toEq
+  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective c
+  exact DFunLike.congr_fun h (QuotientAddGroup.mk x)
+
+/-- The continuation map doesn't raise the action. -/
+theorem actionLevel_continuation_le (x : Gen) :
+    F.actionLevel (F.continuation x) ≤ F.actionLevel x :=
+  max_eq_right_iff.1 (F.filtrationPath x).toEq
+
+/-- The boundary of the image of the PSS map, computed on the side of the manifold: first the
+continuation map is a chain map, then the PSS map is one. -/
+noncomputable def continuationToPSSPath (x : F.Morse) :
+    Path (F.continuation (F.pss (F.morseDifferential x)))
+      (F.differential (F.continuation (F.pss x))) :=
   Path.trans
-    (F.continuationChainPath x)
-    (Path.congrArg F.differential (F.continuationPSSPath x))
+    (Path.congrArg F.continuation (F.pssChainPath x))
+    (F.continuationChainPath (F.pss x))
 
 /-- Step witness: right-unit normalization for differential-square coherence. -/
 noncomputable def differentialSquare_step (x : Gen) :
@@ -81,83 +201,97 @@ noncomputable def continuationChain_rweq (x : Gen) :
   rweq_of_step (F.continuationChain_step x)
 
 /-- Step witness: right-unit normalization for PSS chain compatibility. -/
-noncomputable def pssChain_step (x : Gen) :
+noncomputable def pssChain_step (x : F.Morse) :
     Path.Step
       (Path.trans (F.pssChainPath x) (Path.refl (F.differential (F.pss x))))
       (F.pssChainPath x) :=
   Path.Step.trans_refl_right (F.pssChainPath x)
 
-noncomputable def pssChain_rweq (x : Gen) :
+noncomputable def pssChain_rweq (x : F.Morse) :
     RwEq
       (Path.trans (F.pssChainPath x) (Path.refl (F.differential (F.pss x))))
       (F.pssChainPath x) :=
   rweq_of_step (F.pssChain_step x)
 
-/-- Step witness: right-unit normalization for continuation-to-PSS transport. -/
-noncomputable def continuationToPSS_step (x : Gen) :
+/-- Step witness: right-unit normalization for the boundary of the image of the PSS map. -/
+noncomputable def continuationToPSS_step (x : F.Morse) :
     Path.Step
-      (Path.trans (F.continuationToPSSPath x) (Path.refl (F.differential (F.pss x))))
+      (Path.trans (F.continuationToPSSPath x) (Path.refl (F.differential (F.continuation (F.pss x)))))
       (F.continuationToPSSPath x) :=
   Path.Step.trans_refl_right (F.continuationToPSSPath x)
 
-noncomputable def continuationToPSS_rweq (x : Gen) :
+noncomputable def continuationToPSS_rweq (x : F.Morse) :
     RwEq
-      (Path.trans (F.continuationToPSSPath x) (Path.refl (F.differential (F.pss x))))
+      (Path.trans (F.continuationToPSSPath x) (Path.refl (F.differential (F.continuation (F.pss x)))))
       (F.continuationToPSSPath x) :=
   rweq_of_step (F.continuationToPSS_step x)
 
 /-- Step witness: right-unit normalization for continuation/PSS comparison. -/
-noncomputable def continuationPSS_step (x : Gen) :
+noncomputable def continuationPSS_step (x : F.Morse) :
     Path.Step
-      (Path.trans (F.continuationPSSPath x) (Path.refl (F.pss x)))
+      (Path.trans (F.continuationPSSPath x) (Path.refl
+        (F.pss x + F.differential (F.pssHomotopy x) + F.pssHomotopy (F.morseDifferential x))))
       (F.continuationPSSPath x) :=
   Path.Step.trans_refl_right (F.continuationPSSPath x)
 
-noncomputable def continuationPSS_rweq (x : Gen) :
+noncomputable def continuationPSS_rweq (x : F.Morse) :
     RwEq
-      (Path.trans (F.continuationPSSPath x) (Path.refl (F.pss x)))
+      (Path.trans (F.continuationPSSPath x) (Path.refl
+        (F.pss x + F.differential (F.pssHomotopy x) + F.pssHomotopy (F.morseDifferential x))))
       (F.continuationPSSPath x) :=
   rweq_of_step (F.continuationPSS_step x)
 
 /-- Step witness: left-unit normalization for filtration compatibility. -/
 noncomputable def filtration_step (x : Gen) :
     Path.Step
-      (Path.trans (Path.refl (F.actionLevel (F.continuation x))) (F.filtrationPath x))
+      (Path.trans (Path.refl (max (F.actionLevel (F.continuation x)) (F.actionLevel x))) (F.filtrationPath x))
       (F.filtrationPath x) :=
   Path.Step.trans_refl_left (F.filtrationPath x)
 
 noncomputable def filtration_rweq (x : Gen) :
     RwEq
-      (Path.trans (Path.refl (F.actionLevel (F.continuation x))) (F.filtrationPath x))
+      (Path.trans (Path.refl (max (F.actionLevel (F.continuation x)) (F.actionLevel x))) (F.filtrationPath x))
       (F.filtrationPath x) :=
   rweq_of_step (F.filtration_step x)
 
-noncomputable def continuationPSS_cancel_rweq (x : Gen) :
+noncomputable def continuationPSS_cancel_rweq (x : F.Morse) :
     RwEq
       (Path.trans (Path.symm (F.continuationPSSPath x)) (F.continuationPSSPath x))
-      (Path.refl (F.pss x)) :=
+      (Path.refl
+        (F.pss x + F.differential (F.pssHomotopy x) + F.pssHomotopy (F.morseDifferential x))) :=
   rweq_cmpA_inv_left (F.continuationPSSPath x)
 
-noncomputable def continuationToPSS_cancel_rweq (x : Gen) :
+noncomputable def continuationToPSS_cancel_rweq (x : F.Morse) :
     RwEq
       (Path.trans (Path.symm (F.continuationToPSSPath x)) (F.continuationToPSSPath x))
-      (Path.refl (F.differential (F.pss x))) :=
+      (Path.refl (F.differential (F.continuation (F.pss x)))) :=
   rweq_cmpA_inv_left (F.continuationToPSSPath x)
 
 end FloerHomologyPathData
 
-/-- Trivial model instantiating the Floer-homology computational-path interface. -/
-noncomputable def trivialFloerHomologyPathData : FloerHomologyPathData PUnit where
-  zero := PUnit.unit
-  differential := fun _ => PUnit.unit
-  continuation := fun _ => PUnit.unit
-  pss := fun _ => PUnit.unit
+/-- The trivial model: all groups are zero. -/
+noncomputable def trivialFloerHomologyPathData : FloerHomologyPathData PUnit.{u + 1} where
+  Morse := PUnit
+  morseDifferential := 0
+  differential := 0
+  continuation := 0
+  pss := 0
+  pssHomotopy := 0
   actionLevel := fun _ => 0
-  differentialSquarePath := fun _ => Path.refl PUnit.unit
-  continuationChainPath := fun _ => Path.refl PUnit.unit
-  pssChainPath := fun _ => Path.refl PUnit.unit
-  continuationPSSPath := fun _ => Path.refl PUnit.unit
+  morseSquarePath := fun _ => Path.refl _
+  differentialSquarePath := fun _ => Path.refl _
+  continuationChainPath := fun _ => Path.refl _
+  pssChainPath := fun _ => Path.refl _
+  continuationPSSPath := fun _ => Path.refl _
   filtrationPath := fun _ => Path.refl 0
+
+/-- With zero differentials there is no room for a homotopy: if the continuation map moves an
+element of the image of the PSS map, the data don't exist. -/
+theorem not_homotopic {Gen : Type u} [AddCommGroup Gen] (F : FloerHomologyPathData Gen)
+    (h1 : F.differential = 0) (h2 : F.morseDifferential = 0) (x : F.Morse) :
+    F.continuation (F.pss x) = F.pss x := by
+  rw [(F.continuationPSSPath x).toEq, h1, h2]
+  simp
 
 end FloerHomologyPaths
 end Floer

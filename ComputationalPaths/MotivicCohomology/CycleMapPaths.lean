@@ -115,17 +115,19 @@ def alternating {A : Type v} [Zero A] (n : Int) (x : A) : A := if Even n then x 
 noncomputable def alternatingComplex : MotivicComplexPathData PUnit where
   base := PUnit.unit
   term := fun _ => Int
-  zero := fun _ => 0
-  add := fun _ x y => x + y
-  differential := fun n x => alternating n x
-  addZeroPath := fun _ x => Path.stepChain (add_zero x)
-  addZeroStep := fun _ _ => Path.Step.trans_refl_right _
+  differential := fun n =>
+    { toFun := fun x => alternating n x
+      map_zero' := ite_self 0
+      map_add' := fun x y => by
+        show (if Even n then x + y else 0) = (if Even n then x else 0) + if Even n then y else 0
+        by_cases h : Even n
+        · rw [if_pos h, if_pos h, if_pos h]
+        · rw [if_neg h, if_neg h, if_neg h, add_zero] }
   dSquaredPath := fun n x => Path.stepChain (by
     show (if Even (n + 1) then if Even n then x else 0 else 0) = 0
     by_cases h : Even n
     · rw [if_neg (Int.not_even_iff_odd.2 h.add_one)]
     · rw [if_neg h, ite_self])
-  dSquaredStep := fun _ _ => Path.Step.trans_refl_right _
 
 /-- Multiplication by the integer `k n` in degree `n` commutes with the differential exactly if
 `k (n + 1) = k n` for all even `n`. -/

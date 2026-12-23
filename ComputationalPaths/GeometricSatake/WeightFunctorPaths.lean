@@ -22,7 +22,8 @@ inductive WeightFunctorStep : Type
   | unit
   | reassociate
 
-/-- Weight-functor data on the spherical Hecke category. -/
+/-- A function on `HeckeObject` that is additive for `convolution`, which keeps only the summand of
+highest weight. -/
 structure WeightFunctorPathData where
   weight : HeckeObject → Nat
   tensorPath :
