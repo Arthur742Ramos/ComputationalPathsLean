@@ -7,10 +7,19 @@ contractibility, propositions, sets, n-types, and connected types.
 Path carries a step-trace, so "equality of paths" uses toEq-level identity
 where needed. The constructions genuinely use Path, trans, symm, congrArg,
 and transport from the core library.
+
+`IsTruncProp` is the recursive definition of the HoTT Book (Definition 7.1.1), with
+the classes of paths up to rewriting, `PathRwQuot`, as identity types.  Level `-1` is
+`IsProp` (`isTrunc_minus1_iff`), and `Bool` does not have it
+(`not_isTrunc_minus1_bool`).  The identity types here have at most one element, so
+every type is 0-truncated (`isTrunc_zero_of_any`) and the levels above `0` hold for
+every type.
 -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths
@@ -115,30 +124,68 @@ inductive TruncLevel : Type where
 noncomputable def TruncLevel.minus1 : TruncLevel := TruncLevel.succ TruncLevel.minus2
 noncomputable def TruncLevel.zero : TruncLevel := TruncLevel.succ TruncLevel.minus1
 
-/-- Propositional n-truncation using computational paths at each level.  A
-`succ`-level type is required to *realize* every propositional equality by a
-genuine computational `Path` (path-connectedness witness), never a `True`
-placeholder. -/
+/-- Being `n`-truncated (HoTT Book, Definition 7.1.1): a type is `(-2)`-truncated if
+it is contractible, and `(n+1)`-truncated if its identity types are `n`-truncated.
+
+The identity type is `PathRwQuot A a b`, the paths up to rewriting.  Raw paths would not
+do: `Path a a` has infinitely many elements for every `a`, because paths with
+different traces differ. -/
 noncomputable def IsTruncProp : TruncLevel → Type u → Prop
   | TruncLevel.minus2, A => Nonempty (IsContr A)
-  | TruncLevel.succ _, A => ∀ (a b : A), a = b → Nonempty (Path a b)
+  | TruncLevel.succ n, A => ∀ a b : A, IsTruncProp n (PathRwQuot A a b)
+
+/-- Two classes of paths with the same endpoints are equal. -/
+theorem pathClass_eq {a b : A} (x y : PathRwQuot A a b) : x = y := by
+  induction x using Quot.ind with
+  | _ p =>
+    induction y using Quot.ind with
+    | _ q => exact Quot.sound (rweqProp_of_rweq (QuotientPathInduction.rweqAny p q))
+
+/-- A type whose elements are all equal, and which has one, is contractible. -/
+theorem isTrunc_minus2_of_eq (a : A) (h : ∀ b, a = b) : IsTruncProp TruncLevel.minus2 A :=
+  ⟨⟨a, fun b => Path.stepChain (h b)⟩⟩
 
 /-- (-2)-truncated is contractible. -/
 theorem isTrunc_minus2_iff :
     IsTruncProp TruncLevel.minus2 A ↔ Nonempty (IsContr A) :=
   Iff.rfl
 
-/-- (-1)-truncated via `IsProp`: every propositional equality is realized by the
-proposition's genuine connecting path. -/
+/-- A proposition is `(-1)`-truncated. -/
 theorem isTrunc_minus1 (h : IsProp A) :
-    IsTruncProp TruncLevel.minus1 A := by
-  intro a b _; exact ⟨h.allPaths a b⟩
+    IsTruncProp TruncLevel.minus1 A := fun a b =>
+  isTrunc_minus2_of_eq (Quot.mk _ (h.allPaths a b)) (pathClass_eq _)
 
-/-- 0-truncated via `IsSet`: every propositional equality is realized by a
-genuine single-step computational path `Path.ofEq`. -/
+/-- The `(-1)`-truncated types are the propositions. -/
+theorem isTrunc_minus1_iff :
+    IsTruncProp TruncLevel.minus1 A ↔ Nonempty (IsProp A) := by
+  refine ⟨fun h => ⟨⟨fun a b => Path.stepChain ?_⟩⟩, fun ⟨h⟩ => isTrunc_minus1 h⟩
+  obtain ⟨c⟩ := h a b
+  exact PathRwQuot.toEq c.center
+
+/-- `Bool` is not `(-1)`-truncated. -/
+theorem not_isTrunc_minus1_bool : ¬ IsTruncProp TruncLevel.minus1 Bool := fun h => by
+  obtain ⟨p⟩ := isTrunc_minus1_iff.1 h
+  exact absurd (p.allPaths false true).proof (by decide)
+
+/-- Truncation levels are cumulative (HoTT Book, Theorem 7.1.7). -/
+theorem IsTruncProp.succ {n : TruncLevel} :
+    {A : Type u} → IsTruncProp n A → IsTruncProp (TruncLevel.succ n) A := by
+  induction n with
+  | minus2 =>
+      rintro A ⟨h⟩
+      exact isTrunc_minus1 ⟨isContr_connect h⟩
+  | succ n ih => exact fun h a b => ih (h a b)
+
+/-- Every type is 0-truncated, because two classes of paths with the same endpoints
+are equal. -/
+theorem isTrunc_zero_of_any (A : Type u) : IsTruncProp TruncLevel.zero A := fun _ _ =>
+  isTrunc_minus1 ⟨fun x y => Path.stepChain (pathClass_eq x y)⟩
+
+/-- A set is 0-truncated.  Both hypothesis and conclusion hold for every type: see
+`isTrunc_zero_of_any`. -/
 theorem isTrunc_zero (_h : IsSet A) :
-    IsTruncProp TruncLevel.zero A := by
-  intro a b hab; exact ⟨Path.ofEq hab⟩
+    IsTruncProp TruncLevel.zero A :=
+  isTrunc_zero_of_any A
 
 /-! ## Connected types -/
 
@@ -220,7 +267,9 @@ noncomputable def sigma_isContr {B : A → Type v}
     subst ha
     exact congrArg (Sigma.mk hA.center ·) (hB.contr b)
 
-/-- Connected type induces (-1)-truncation. -/
+/-- A type that is connected in the sense of `IsConnected` is (-1)-truncated.  This is
+special to types without higher paths: `IsConnected` asks for a path between any two
+elements, chosen for all pairs at once, which makes the type contractible. -/
 theorem connected_path_trunc (h : IsConnected A) :
     IsTruncProp TruncLevel.minus1 A := by
   apply isTrunc_minus1

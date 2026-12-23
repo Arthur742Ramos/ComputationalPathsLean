@@ -12,8 +12,15 @@ path decompositions and `RwEq` identifications:
 
 1. `π₁(S¹ ∨ S¹) = F₂`: `figureEightPiOneEquivF2_presented`, for presented loops.
    The older `figureEightPiOneEquivF2_vanKampen` is vacuous.
-2. `π₁(Klein bottle)` via the relator decomposition `a b a⁻¹ b`.
-3. `π₁(RP²)` via the order-two decomposition of the generator.
+2. The group presented by `⟨a, b | a b a⁻¹ b⟩`, the presentation of `π₁(Klein bottle)`:
+   `KleinBottlePresented.piOneGroupEquiv` is the computation from the relator, and
+   `kleinBottlePiOneEquiv_vanKampen` the older quotient by normal forms, which identifies
+   the same loops (`KleinBottlePresented.kleinBottleRel_iff_homotopy`).
+3. The group presented by `⟨loop | loop²⟩`, the presentation of `π₁(RP²)`:
+   `rp2PiOneEquiv_vanKampen`.
+
+In the last two cases the presentation is the definition.  No van Kampen theorem is
+applied to a space.
 -/
 
 namespace ComputationalPaths
@@ -85,7 +92,7 @@ noncomputable def kleinGeneratorCancelRwEq :
       (Path.refl kleinBottleBase) :=
   rweq_of_rw KleinBottleStep.kleinLoopA_cancel
 
-/-- Computational model for the Klein bottle fundamental group. -/
+/-- Loop expressions of the Klein bottle up to equal normal form are `ℤ × ℤ`, as a set. -/
 noncomputable def kleinBottlePiOneEquiv_vanKampen :
     SimpleEquiv kleinBottlePiOne (Int × Int) :=
   kleinBottlePiOneEquivIntProd
@@ -120,7 +127,7 @@ noncomputable def rp2GeneratorCancelRwEq :
       (Path.refl rp2Basepoint) := by
   simpa [rp2Basepoint] using rweq_of_rw ProjectivePlaneStep.rp2LoopCancel
 
-/-- Computational model for the RP² fundamental group. -/
+/-- The group presented by `⟨loop | loop²⟩` is ℤ/2. -/
 noncomputable def rp2PiOneEquiv_vanKampen :
     SimpleEquiv rp2PiOne Z2 :=
   rp2PiOneEquivZ2

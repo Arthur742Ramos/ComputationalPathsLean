@@ -193,10 +193,12 @@ noncomputable def PropTrunc.truncPath {A : Type u} (a b : A) :
     Path (PropTrunc.mk a : PropTrunc A) (PropTrunc.mk b) :=
   Path.mk [Step.mk _ _ (Quot.sound (TruncRel.trunc a b))] (Quot.sound (TruncRel.trunc a b))
 
-/-- 23. Propositional truncation is a proposition: any two paths have same toEq. -/
-theorem proptrunc_isProp {A : Type u} (x y : PropTrunc A) :
-    ∀ (p q : x = y), p = q :=
-  fun p q => Subsingleton.elim p q
+/-- 23. The propositional truncation is a proposition: any two elements are equal. -/
+theorem proptrunc_isProp {A : Type u} (x y : PropTrunc A) : x = y := by
+  induction x using Quot.ind with
+  | _ a =>
+    induction y using Quot.ind with
+    | _ b => exact (PropTrunc.truncPath a b).proof
 
 /-- 24. The truncation path chain proof: mk a → mk b → mk c. -/
 theorem proptrunc_trans_chain_proof {A : Type u} (a b c : A) :
