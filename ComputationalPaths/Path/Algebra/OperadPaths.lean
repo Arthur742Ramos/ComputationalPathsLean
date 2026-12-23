@@ -589,13 +589,8 @@ theorem StasheffTree.internalEdges_graft (t₁ : StasheffTree m) (t₂ : Stashef
   show 1 + t₁.innerVertices + t₂.innerVertices - 1 = _
   omega
 
-/-- K₃ has the edge from `(a b) c` to `a (b c)`. -/
+/-- K₃ has one edge, from `(a b) c` to `a (b c)`. -/
 theorem K3_edges : K3.edges = [(leftTriple, rightTriple)] := rfl
-
-/-- K₃ has no second edge.  The name comes from an earlier version in which the edge was
-missing. -/
-theorem K3_edges_eq_nil :
-    K3.edges.tail = [] := rfl
 
 theorem endomorphism_unit_path_eq_refl (X : Type u) (v : Fin 1 → X) :
     endomorphism_unit_path X v = Path.refl (v ⟨0, Nat.zero_lt_one⟩) := rfl

@@ -7,10 +7,10 @@ to compose a 2-cell `η` beside a 2-cell `θ` are joined by an invertible 3-cell
 interchanger, that need not be an identity.  `GrayEnrichedCategory` is this notion, written
 out as in Gordon, Power and Street and in Crans.
 
-The older name `GrayCategory` belongs to a smaller structure: a 2-category together with a
-`CellPath` for the interchange law.  A `CellPath` between two 2-cells is an equality of them,
-so this is the case where interchange holds as an equation, and the theorems `gray_…` below
-are theorems about 2-categories.  The Gray tensor product of 2-categories and tricategories
+`InterchangeTwoCategory` is a smaller structure: a 2-category together with a `CellPath`
+for the interchange law.  A `CellPath` between two 2-cells is an equality of them, so this
+is the case where interchange holds as an equation, and the theorems in its namespace are
+theorems about 2-categories.  The Gray tensor product of 2-categories and tricategories
 are not defined here.
 
 ## Main definitions
@@ -18,10 +18,11 @@ are not defined here.
 - `GrayEnrichedCategory`: Gray-categories
 - `TwoCategory.toGray`: a 2-category is a Gray-category whose 3-cells are equalities
 - `wordGray`, `wordGray_interchange_fails`: a Gray-category where the two sides of
-  interchange are different 2-cells, which can't happen in a `GrayCategory`
+  interchange are different 2-cells, which can't happen in an `InterchangeTwoCategory`
 - `braidedIntGray`, `braidedIntGray_interchanger_ne_id`: a Gray-category where the two sides
   agree and the interchanger is still not an identity
-- `GrayCategory`, `pathGrayCategory`: 2-categories with interchange as a `CellPath`
+- `InterchangeTwoCategory`, `pathInterchangeTwoCategory`: 2-categories with interchange as a
+  `CellPath`
 
 ## References
 
@@ -419,7 +420,7 @@ def wordGray : GrayEnrichedCategory.{0, 0, 1, 0} Unit where
   interchanger_whiskerRight := fun _ _ _ => HEq.rfl
 
 /-- In `wordGray` the two composites that the interchanger joins can be different 2-cells.
-In a `TwoCategory`, and so in a `GrayCategory`, they are always equal. -/
+In a `TwoCategory`, and so in an `InterchangeTwoCategory`, they are always equal. -/
 theorem wordGray_interchange_fails :
     ∃ η θ : wordGray.TwoCell (a := ()) (b := ()) () (),
       wordGray.vcomp (wordGray.whiskerRight (b := ()) (c := ()) () η)
@@ -561,7 +562,8 @@ end ProperExamples
 2-cells is an equality, so this adds nothing to a 2-category, and a Gray-category whose
 interchanger is not an equality is not an instance.  The general notion is
 `GrayEnrichedCategory`. -/
-structure GrayCategory.{u_1, u_2} (Obj : Type u) extends TwoCategory.{_, u_1, u_2} (Obj := Obj) where
+structure InterchangeTwoCategory.{u_1, u_2} (Obj : Type u) extends
+    TwoCategory.{_, u_1, u_2} (Obj := Obj) where
   interchange_path :
     ∀ {a b c : Obj} {f₀ f₁ f₂ : Hom a b} {g₀ g₁ g₂ : Hom b c}
       (η₁ : TwoCell f₀ f₁) (η₂ : TwoCell f₁ f₂)
@@ -570,12 +572,12 @@ structure GrayCategory.{u_1, u_2} (Obj : Type u) extends TwoCategory.{_, u_1, u_
         (vcomp (hcomp η₁ θ₁) (hcomp η₂ θ₂))
         (hcomp (vcomp η₁ η₂) (vcomp θ₁ θ₂))
 
-namespace GrayCategory
+namespace InterchangeTwoCategory
 
 variable {Obj : Type u}
 
 /-- Pentagon coherence as a computational-path 3-cell. -/
-noncomputable def pentagonPath (G : GrayCategory (Obj := Obj))
+noncomputable def pentagonPath (G : InterchangeTwoCategory (Obj := Obj))
     {a b c d e : Obj}
     (f : G.Hom a b) (g : G.Hom b c) (h : G.Hom c d) (k : G.Hom d e) :
     CellPath
@@ -584,7 +586,7 @@ noncomputable def pentagonPath (G : GrayCategory (Obj := Obj))
   TwoCategory.pentagonPath G.toTwoCategory f g h k
 
 /-- Triangle coherence as a computational-path 3-cell. -/
-noncomputable def trianglePath (G : GrayCategory (Obj := Obj))
+noncomputable def trianglePath (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj} (f : G.Hom a b) (g : G.Hom b c) :
     CellPath
       (TwoCategory.triangleLeftRoute G.toTwoCategory f g)
@@ -592,7 +594,7 @@ noncomputable def trianglePath (G : GrayCategory (Obj := Obj))
   TwoCategory.trianglePath G.toTwoCategory f g
 
 /-- Interchange coherence as a computational-path 3-cell. -/
-noncomputable def interchangePath (G : GrayCategory (Obj := Obj))
+noncomputable def interchangePath (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj} {f₀ f₁ f₂ : G.Hom a b} {g₀ g₁ g₂ : G.Hom b c}
     (η₁ : G.TwoCell f₀ f₁) (η₂ : G.TwoCell f₁ f₂)
     (θ₁ : G.TwoCell g₀ g₁) (θ₂ : G.TwoCell g₁ g₂) :
@@ -602,7 +604,7 @@ noncomputable def interchangePath (G : GrayCategory (Obj := Obj))
   G.interchange_path η₁ η₂ θ₁ θ₂
 
 /-- The interchange 3-cell in `CellPath` implies the interchange equation. -/
-theorem gray_interchange_from_path (G : GrayCategory (Obj := Obj))
+theorem interchange_from_path (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj} {f₀ f₁ f₂ : G.Hom a b} {g₀ g₁ g₂ : G.Hom b c}
     (η₁ : G.TwoCell f₀ f₁) (η₂ : G.TwoCell f₁ f₂)
     (θ₁ : G.TwoCell g₀ g₁) (θ₂ : G.TwoCell g₁ g₂) :
@@ -612,7 +614,7 @@ theorem gray_interchange_from_path (G : GrayCategory (Obj := Obj))
     (Path.toEq (G.interchangePath η₁ η₂ θ₁ θ₂))
 
 /-- The interchange equation induces a canonical `CellPath` witness. -/
-noncomputable def gray_interchange_path_from_interchange (G : GrayCategory (Obj := Obj))
+noncomputable def interchangePath_of_interchange (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj} {f₀ f₁ f₂ : G.Hom a b} {g₀ g₁ g₂ : G.Hom b c}
     (η₁ : G.TwoCell f₀ f₁) (η₂ : G.TwoCell f₁ f₂)
     (θ₁ : G.TwoCell g₀ g₁) (θ₂ : G.TwoCell g₁ g₂) :
@@ -623,7 +625,7 @@ noncomputable def gray_interchange_path_from_interchange (G : GrayCategory (Obj 
     (_root_.congrArg PLift.up (G.interchange η₁ η₂ θ₁ θ₂))
 
 /-- Interchange with identity 2-cells collapses to the horizontal composite. -/
-theorem gray_interchange_unit (G : GrayCategory (Obj := Obj))
+theorem interchange_unit (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj} {f₀ f₁ : G.Hom a b} {g₀ g₁ : G.Hom b c}
     (η : G.TwoCell f₀ f₁) (θ : G.TwoCell g₀ g₁) :
     G.vcomp (G.hcomp η (G.id₂ g₀)) (G.hcomp (G.id₂ f₁) θ) =
@@ -636,8 +638,8 @@ theorem gray_interchange_unit (G : GrayCategory (Obj := Obj))
     _ = G.hcomp η θ := by
           rw [G.vcomp_right_id, G.vcomp_left_id]
 
-/-- Interchange composes associatively across triples of composable 2-cells. -/
-theorem gray_interchange_assoc (G : GrayCategory (Obj := Obj))
+/-- The interchange law for three vertically composable pairs. -/
+theorem interchange_assoc (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj}
     {f₀ f₁ f₂ f₃ : G.Hom a b} {g₀ g₁ g₂ g₃ : G.Hom b c}
     (η₁ : G.TwoCell f₀ f₁) (η₂ : G.TwoCell f₁ f₂) (η₃ : G.TwoCell f₂ f₃)
@@ -659,8 +661,8 @@ theorem gray_interchange_assoc (G : GrayCategory (Obj := Obj))
             rw [G.interchange (η₁ := η₁) (η₂ := G.vcomp η₂ η₃)
               (θ₁ := θ₁) (θ₂ := G.vcomp θ₂ θ₃)]
 
-/-- The three equations used in `gray_interchange_assoc`, as a computational path. -/
-noncomputable def gray_interchange_assoc_path (G : GrayCategory (Obj := Obj))
+/-- The three equations used in `interchange_assoc`, as a computational path. -/
+noncomputable def interchange_assoc_path (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj}
     {f₀ f₁ f₂ f₃ : G.Hom a b} {g₀ g₁ g₂ g₃ : G.Hom b c}
     (η₁ : G.TwoCell f₀ f₁) (η₂ : G.TwoCell f₁ f₂)
@@ -683,8 +685,8 @@ noncomputable def gray_interchange_assoc_path (G : GrayCategory (Obj := Obj))
   Path.trans p₁ (Path.trans p₂ p₃)
 
 /-- The two bracketings of these three equations are related by the associativity rule. -/
-noncomputable def gray_interchange_assoc_rweq
-    (G : GrayCategory (Obj := Obj))
+noncomputable def interchange_assoc_rweq
+    (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj}
     {f₀ f₁ f₂ f₃ : G.Hom a b} {g₀ g₁ g₂ g₃ : G.Hom b c}
     (η₁ : G.TwoCell f₀ f₁) (η₂ : G.TwoCell f₁ f₂)
@@ -704,9 +706,8 @@ noncomputable def gray_interchange_assoc_rweq
   exact rweq_tt _ _ _
 
 /-- The interchange law for three vertically composable pairs, with the first two pairs
-composed first.  This is a law of horizontal composition of 2-cells; no tensor product of
-2-categories occurs. -/
-theorem gray_tensor_assoc (G : GrayCategory (Obj := Obj))
+composed first. -/
+theorem interchange_assoc_left (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj}
     {f₀ f₁ f₂ f₃ : G.Hom a b} {g₀ g₁ g₂ g₃ : G.Hom b c}
     (η₁ : G.TwoCell f₀ f₁) (η₂ : G.TwoCell f₁ f₂) (η₃ : G.TwoCell f₂ f₃)
@@ -721,22 +722,10 @@ theorem gray_tensor_assoc (G : GrayCategory (Obj := Obj))
               rw [(G.interchange (η₁ := η₁) (η₂ := η₂) (θ₁ := θ₁) (θ₂ := θ₂)).symm]
     _ = G.hcomp (G.vcomp η₁ (G.vcomp η₂ η₃))
           (G.vcomp θ₁ (G.vcomp θ₂ θ₃)) :=
-        gray_interchange_assoc (G := G) η₁ η₂ η₃ θ₁ θ₂ θ₃
+        interchange_assoc (G := G) η₁ η₂ η₃ θ₁ θ₂ θ₃
 
-/-- The same law as `gray_tensor_assoc`.  Despite the name, it is not the associativity of
-the Gray tensor product, which is not defined here. -/
-theorem gray_tensor_product_associative (G : GrayCategory (Obj := Obj))
-    {a b c : Obj}
-    {f₀ f₁ f₂ f₃ : G.Hom a b} {g₀ g₁ g₂ g₃ : G.Hom b c}
-    (η₁ : G.TwoCell f₀ f₁) (η₂ : G.TwoCell f₁ f₂) (η₃ : G.TwoCell f₂ f₃)
-    (θ₁ : G.TwoCell g₀ g₁) (θ₂ : G.TwoCell g₁ g₂) (θ₃ : G.TwoCell g₂ g₃) :
-    G.vcomp (G.hcomp (G.vcomp η₁ η₂) (G.vcomp θ₁ θ₂)) (G.hcomp η₃ θ₃) =
-      G.hcomp (G.vcomp η₁ (G.vcomp η₂ η₃))
-        (G.vcomp θ₁ (G.vcomp θ₂ θ₃)) :=
-  gray_tensor_assoc (G := G) η₁ η₂ η₃ θ₁ θ₂ θ₃
-
-/-- The equation `gray_tensor_assoc` as a `CellPath`. -/
-theorem gray_tensor_product_associative_nonempty (G : GrayCategory (Obj := Obj))
+/-- The equation `interchange_assoc_left` as a `CellPath`. -/
+theorem interchange_assoc_left_nonempty (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj}
     {f₀ f₁ f₂ f₃ : G.Hom a b} {g₀ g₁ g₂ g₃ : G.Hom b c}
     (η₁ : G.TwoCell f₀ f₁) (η₂ : G.TwoCell f₁ f₂) (η₃ : G.TwoCell f₂ f₃)
@@ -747,11 +736,11 @@ theorem gray_tensor_product_associative_nonempty (G : GrayCategory (Obj := Obj))
         (G.vcomp θ₁ (G.vcomp θ₂ θ₃)))) :=
   ⟨Path.stepChain
     (_root_.congrArg PLift.up
-      (gray_tensor_product_associative (G := G) η₁ η₂ η₃ θ₁ θ₂ θ₃))⟩
+      (interchange_assoc_left (G := G) η₁ η₂ η₃ θ₁ θ₂ θ₃))⟩
 
 /-- Horizontal composition of 2-cells is functorial: the interchange law read from right to
 left. -/
-theorem gray_tensor_functorial (G : GrayCategory (Obj := Obj))
+theorem hcomp_vcomp (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj} {f₀ f₁ f₂ : G.Hom a b} {g₀ g₁ g₂ : G.Hom b c}
     (η₁ : G.TwoCell f₀ f₁) (η₂ : G.TwoCell f₁ f₂)
     (θ₁ : G.TwoCell g₀ g₁) (θ₂ : G.TwoCell g₁ g₂) :
@@ -759,26 +748,8 @@ theorem gray_tensor_functorial (G : GrayCategory (Obj := Obj))
       G.vcomp (G.hcomp η₁ θ₁) (G.hcomp η₂ θ₂) := by
   exact (G.interchange (η₁ := η₁) (η₂ := η₂) (θ₁ := θ₁) (θ₂ := θ₂)).symm
 
-/-- The interchange law. -/
-theorem gray_interchange_eq (G : GrayCategory (Obj := Obj))
-    {a b c : Obj} {f₀ f₁ f₂ : G.Hom a b} {g₀ g₁ g₂ : G.Hom b c}
-    (η₁ : G.TwoCell f₀ f₁) (η₂ : G.TwoCell f₁ f₂)
-    (θ₁ : G.TwoCell g₀ g₁) (θ₂ : G.TwoCell g₁ g₂) :
-    G.vcomp (G.hcomp η₁ θ₁) (G.hcomp η₂ θ₂) =
-      G.hcomp (G.vcomp η₁ η₂) (G.vcomp θ₁ θ₂) :=
-  G.interchange η₁ η₂ θ₁ θ₂
-
-/-- Symmetric form of Gray interchange. -/
-theorem gray_interchange_eq_symm (G : GrayCategory (Obj := Obj))
-    {a b c : Obj} {f₀ f₁ f₂ : G.Hom a b} {g₀ g₁ g₂ : G.Hom b c}
-    (η₁ : G.TwoCell f₀ f₁) (η₂ : G.TwoCell f₁ f₂)
-    (θ₁ : G.TwoCell g₀ g₁) (θ₂ : G.TwoCell g₁ g₂) :
-    G.hcomp (G.vcomp η₁ η₂) (G.vcomp θ₁ θ₂) =
-      G.vcomp (G.hcomp η₁ θ₁) (G.hcomp η₂ θ₂) :=
-  (G.interchange η₁ η₂ θ₁ θ₂).symm
-
 /-- The interchange law as a `CellPath`. -/
-theorem gray_interchange_nonempty (G : GrayCategory (Obj := Obj))
+theorem interchange_nonempty (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj} {f₀ f₁ f₂ : G.Hom a b} {g₀ g₁ g₂ : G.Hom b c}
     (η₁ : G.TwoCell f₀ f₁) (η₂ : G.TwoCell f₁ f₂)
     (θ₁ : G.TwoCell g₀ g₁) (θ₂ : G.TwoCell g₁ g₂) :
@@ -787,36 +758,8 @@ theorem gray_interchange_nonempty (G : GrayCategory (Obj := Obj))
       (G.hcomp (G.vcomp η₁ η₂) (G.vcomp θ₁ θ₂))) :=
   ⟨G.interchangePath η₁ η₂ θ₁ θ₂⟩
 
-/-- The pentagon of the underlying 2-category. -/
-noncomputable def gray_pentagon_from_interchange (G : GrayCategory (Obj := Obj))
-    {a b c d e : Obj}
-    (f : G.Hom a b) (g : G.Hom b c) (h : G.Hom c d) (k : G.Hom d e) :
-    CellPath
-      (TwoCategory.pentagonLeftRoute G.toTwoCategory f g h k)
-      (TwoCategory.pentagonRightRoute G.toTwoCategory f g h k) :=
-  G.pentagonPath f g h k
-
-/-- The pentagon of the underlying 2-category, under another name.  No tricategory is
-constructed. -/
-noncomputable def gray_to_tricategory_coherence_pentagon (G : GrayCategory (Obj := Obj))
-    {a b c d e : Obj}
-    (f : G.Hom a b) (g : G.Hom b c) (h : G.Hom c d) (k : G.Hom d e) :
-    CellPath
-      (TwoCategory.pentagonLeftRoute G.toTwoCategory f g h k)
-      (TwoCategory.pentagonRightRoute G.toTwoCategory f g h k) :=
-  G.pentagonPath f g h k
-
-/-- The triangle of the underlying 2-category, under another name.  No tricategory is
-constructed. -/
-noncomputable def gray_to_tricategory_coherence_triangle (G : GrayCategory (Obj := Obj))
-    {a b c : Obj} (f : G.Hom a b) (g : G.Hom b c) :
-    CellPath
-      (TwoCategory.triangleLeftRoute G.toTwoCategory f g)
-      (TwoCategory.triangleRightRoute G.toTwoCategory f g) :=
-  G.trianglePath f g
-
-/-- Gray interchange with left identity is whiskerLeft. -/
-theorem gray_interchange_id_left (G : GrayCategory (Obj := Obj))
+/-- Horizontal composition with an identity on the left respects vertical composition. -/
+theorem interchange_id_left (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj} {f : G.Hom a b} {g₀ g₁ g₂ : G.Hom b c}
     (θ₁ : G.TwoCell g₀ g₁) (θ₂ : G.TwoCell g₁ g₂) :
     G.vcomp (G.hcomp (G.id₂ f) θ₁) (G.hcomp (G.id₂ f) θ₂) =
@@ -824,8 +767,8 @@ theorem gray_interchange_id_left (G : GrayCategory (Obj := Obj))
   rw [G.interchange (η₁ := G.id₂ f) (η₂ := G.id₂ f) (θ₁ := θ₁) (θ₂ := θ₂)]
   rw [G.vcomp_left_id]
 
-/-- Gray interchange with right identity is whiskerRight. -/
-theorem gray_interchange_id_right (G : GrayCategory (Obj := Obj))
+/-- Horizontal composition with an identity on the right respects vertical composition. -/
+theorem interchange_id_right (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj} {f₀ f₁ f₂ : G.Hom a b} {g : G.Hom b c}
     (η₁ : G.TwoCell f₀ f₁) (η₂ : G.TwoCell f₁ f₂) :
     G.vcomp (G.hcomp η₁ (G.id₂ g)) (G.hcomp η₂ (G.id₂ g)) =
@@ -833,8 +776,8 @@ theorem gray_interchange_id_right (G : GrayCategory (Obj := Obj))
   rw [G.interchange (η₁ := η₁) (η₂ := η₂) (θ₁ := G.id₂ g) (θ₂ := G.id₂ g)]
   rw [G.vcomp_left_id]
 
-/-- Gray interchange preserves units on both sides. -/
-theorem gray_interchange_units (G : GrayCategory (Obj := Obj))
+/-- The interchange law for identity 2-cells. -/
+theorem interchange_units (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj} (f : G.Hom a b) (g : G.Hom b c) :
     G.vcomp (G.hcomp (G.id₂ f) (G.id₂ g))
         (G.hcomp (G.id₂ f) (G.id₂ g)) =
@@ -844,7 +787,7 @@ theorem gray_interchange_units (G : GrayCategory (Obj := Obj))
   rw [h, G.vcomp_left_id, G.vcomp_left_id]
 
 /-- Whiskering `η` on the right and then `θ` on the left gives the horizontal composite. -/
-theorem gray_tensor_naturality (G : GrayCategory (Obj := Obj))
+theorem vcomp_whiskerRight_whiskerLeft (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj} {f₀ f₁ : G.Hom a b} {g₀ g₁ : G.Hom b c}
     (η : G.TwoCell f₀ f₁) (θ : G.TwoCell g₀ g₁) :
     G.vcomp (G.whiskerRight g₀ η) (G.whiskerLeft f₁ θ) =
@@ -852,10 +795,10 @@ theorem gray_tensor_naturality (G : GrayCategory (Obj := Obj))
   calc G.vcomp (G.whiskerRight g₀ η) (G.whiskerLeft f₁ θ)
       = G.vcomp (G.hcomp η (G.id₂ g₀)) (G.hcomp (G.id₂ f₁) θ) := by
           rw [G.hcomp_id_left, G.hcomp_id_right]
-    _ = G.hcomp η θ := gray_interchange_unit G η θ
+    _ = G.hcomp η θ := interchange_unit G η θ
 
 /-- Whiskering `θ` on the left and then `η` on the right gives the horizontal composite. -/
-theorem gray_tensor_naturality' (G : GrayCategory (Obj := Obj))
+theorem vcomp_whiskerLeft_whiskerRight (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj} {f₀ f₁ : G.Hom a b} {g₀ g₁ : G.Hom b c}
     (η : G.TwoCell f₀ f₁) (θ : G.TwoCell g₀ g₁) :
     G.vcomp (G.whiskerLeft f₀ θ) (G.whiskerRight g₁ η) =
@@ -868,73 +811,29 @@ theorem gray_tensor_naturality' (G : GrayCategory (Obj := Obj))
     _ = G.hcomp η θ := by
           rw [G.vcomp_left_id, G.vcomp_right_id]
 
-/-- The two names for the pentagon denote the same path. -/
-@[simp] theorem gray_to_tricategory_coherence_pentagon_eq
-    (G : GrayCategory (Obj := Obj))
-    {a b c d e : Obj}
-    (f : G.Hom a b) (g : G.Hom b c) (h : G.Hom c d) (k : G.Hom d e) :
-    gray_to_tricategory_coherence_pentagon G f g h k = G.pentagonPath f g h k := by
-  rfl
-
-/-- The two names for the triangle denote the same path. -/
-@[simp] theorem gray_to_tricategory_coherence_triangle_eq
-    (G : GrayCategory (Obj := Obj))
-    {a b c : Obj} (f : G.Hom a b) (g : G.Hom b c) :
-    gray_to_tricategory_coherence_triangle G f g = G.trianglePath f g := by
-  rfl
-
-/-- The pentagon and the triangle hold as equations.  This is not the coherence data of a
-tricategory, where these are invertible 3-cells with axioms of their own. -/
-theorem gray_to_tricategory_coherence_data
-    (G : GrayCategory (Obj := Obj))
-    {a b c d e : Obj}
-    (f : G.Hom a b) (g : G.Hom b c) (h : G.Hom c d) (k : G.Hom d e)
-    {a' b' c' : Obj} (f' : G.Hom a' b') (g' : G.Hom b' c') :
-    Nonempty (CellPath
-      (TwoCategory.pentagonLeftRoute G.toTwoCategory f g h k)
-      (TwoCategory.pentagonRightRoute G.toTwoCategory f g h k))
-    ∧
-    Nonempty (CellPath
-      (TwoCategory.triangleLeftRoute G.toTwoCategory f' g')
-      (TwoCategory.triangleRightRoute G.toTwoCategory f' g')) := by
-  exact
-    ⟨⟨gray_to_tricategory_coherence_pentagon G f g h k⟩,
-      ⟨gray_to_tricategory_coherence_triangle G f' g'⟩⟩
-
 /-- The pentagon holds as an equation. -/
-theorem gray_to_tricategory_pentagon_nonempty
-    (G : GrayCategory (Obj := Obj))
+theorem pentagon_nonempty
+    (G : InterchangeTwoCategory (Obj := Obj))
     {a b c d e : Obj}
     (f : G.Hom a b) (g : G.Hom b c) (h : G.Hom c d) (k : G.Hom d e) :
     Nonempty (CellPath
       (TwoCategory.pentagonLeftRoute G.toTwoCategory f g h k)
       (TwoCategory.pentagonRightRoute G.toTwoCategory f g h k)) :=
-  ⟨gray_to_tricategory_coherence_pentagon G f g h k⟩
+  ⟨G.pentagonPath f g h k⟩
 
 /-- The triangle holds as an equation. -/
-theorem gray_to_tricategory_triangle_nonempty
-    (G : GrayCategory (Obj := Obj))
+theorem triangle_nonempty
+    (G : InterchangeTwoCategory (Obj := Obj))
     {a b c : Obj} (f : G.Hom a b) (g : G.Hom b c) :
     Nonempty (CellPath
       (TwoCategory.triangleLeftRoute G.toTwoCategory f g)
       (TwoCategory.triangleRightRoute G.toTwoCategory f g)) :=
-  ⟨gray_to_tricategory_coherence_triangle G f g⟩
-
-/-- The interchange law holds as an equation. -/
-theorem gray_to_tricategory_interchange_nonempty
-    (G : GrayCategory (Obj := Obj))
-    {x y z : Obj} {u₀ u₁ u₂ : G.Hom x y} {v₀ v₁ v₂ : G.Hom y z}
-    (η₁ : G.TwoCell u₀ u₁) (η₂ : G.TwoCell u₁ u₂)
-    (θ₁ : G.TwoCell v₀ v₁) (θ₂ : G.TwoCell v₁ v₂) :
-    Nonempty (CellPath
-      (G.vcomp (G.hcomp η₁ θ₁) (G.hcomp η₂ θ₂))
-      (G.hcomp (G.vcomp η₁ η₂) (G.vcomp θ₁ θ₂))) :=
-  ⟨G.interchangePath η₁ η₂ θ₁ θ₂⟩
+  ⟨G.trianglePath f g⟩
 
 /-- The pentagon, the triangle and the interchange law hold as equations.  No tricategory is
 defined or constructed. -/
-theorem gray_to_tricategory_full_coherence_data
-    (G : GrayCategory (Obj := Obj))
+theorem pentagon_triangle_interchange_nonempty
+    (G : InterchangeTwoCategory (Obj := Obj))
     {a b c d e : Obj}
     (f : G.Hom a b) (g : G.Hom b c) (h : G.Hom c d) (k : G.Hom d e)
     {a' b' c' : Obj} (f' : G.Hom a' b') (g' : G.Hom b' c')
@@ -950,14 +849,15 @@ theorem gray_to_tricategory_full_coherence_data
     ∧ Nonempty (CellPath
       (G.vcomp (G.hcomp η₁ θ₁) (G.hcomp η₂ θ₂))
       (G.hcomp (G.vcomp η₁ η₂) (G.vcomp θ₁ θ₂))) := by
-  refine ⟨gray_to_tricategory_pentagon_nonempty (G := G) f g h k, ?_⟩
-  refine ⟨gray_to_tricategory_triangle_nonempty (G := G) f' g', ?_⟩
-  exact gray_to_tricategory_interchange_nonempty (G := G) η₁ η₂ θ₁ θ₂
+  refine ⟨pentagon_nonempty (G := G) f g h k, ?_⟩
+  refine ⟨triangle_nonempty (G := G) f' g', ?_⟩
+  exact interchange_nonempty (G := G) η₁ η₂ θ₁ θ₂
 
-end GrayCategory
+end InterchangeTwoCategory
 
 /-- The 2-category of computational paths with its interchange law as a `CellPath`. -/
-noncomputable def pathGrayCategory (A : Type u) : GrayCategory (Obj := A) where
+noncomputable def pathInterchangeTwoCategory (A : Type u) :
+    InterchangeTwoCategory (Obj := A) where
   toTwoCategory := pathTwoCategory A
   interchange_path := by
     intro a b c f₀ f₁ f₂ g₀ g₁ g₂ η₁ η₂ θ₁ θ₂
@@ -969,52 +869,138 @@ noncomputable def pathGrayCategory (A : Type u) : GrayCategory (Obj := A) where
           (g₀ := g₀) (g₁ := g₁) (g₂ := g₂)
           (η₁ := η₁) (η₂ := η₂) (θ₁ := θ₁) (θ₂ := θ₂)))
 
-/-- For `pathGrayCategory`, the stored interchange 3-cell recovers interchange by extraction. -/
-theorem pathGrayCategory_interchange_from_path (A : Type u)
+/-- For `pathInterchangeTwoCategory`, the stored interchange 3-cell recovers interchange
+by extraction. -/
+theorem pathInterchangeTwoCategory_interchange_from_path (A : Type u)
     {a b c : A} {f₀ f₁ f₂ : Path a b} {g₀ g₁ g₂ : Path b c}
-    (η₁ : (pathGrayCategory A).TwoCell f₀ f₁) (η₂ : (pathGrayCategory A).TwoCell f₁ f₂)
-    (θ₁ : (pathGrayCategory A).TwoCell g₀ g₁) (θ₂ : (pathGrayCategory A).TwoCell g₁ g₂) :
-    (pathGrayCategory A).vcomp ((pathGrayCategory A).hcomp η₁ θ₁) ((pathGrayCategory A).hcomp η₂ θ₂) =
-      (pathGrayCategory A).hcomp ((pathGrayCategory A).vcomp η₁ η₂) ((pathGrayCategory A).vcomp θ₁ θ₂) := by
-  exact GrayCategory.gray_interchange_from_path (G := pathGrayCategory A) η₁ η₂ θ₁ θ₂
+    (η₁ : (pathInterchangeTwoCategory A).TwoCell f₀ f₁)
+    (η₂ : (pathInterchangeTwoCategory A).TwoCell f₁ f₂)
+    (θ₁ : (pathInterchangeTwoCategory A).TwoCell g₀ g₁)
+    (θ₂ : (pathInterchangeTwoCategory A).TwoCell g₁ g₂) :
+    (pathInterchangeTwoCategory A).vcomp ((pathInterchangeTwoCategory A).hcomp η₁ θ₁)
+        ((pathInterchangeTwoCategory A).hcomp η₂ θ₂) =
+      (pathInterchangeTwoCategory A).hcomp ((pathInterchangeTwoCategory A).vcomp η₁ η₂)
+        ((pathInterchangeTwoCategory A).vcomp θ₁ θ₂) := by
+  exact (pathInterchangeTwoCategory A).interchange_from_path η₁ η₂ θ₁ θ₂
 
 /-- Naturality of the associator for the 2-category of paths. -/
-theorem pathGrayCategory_tensor_assoc (A : Type u)
+theorem pathInterchangeTwoCategory_assoc_natural (A : Type u)
     {a b c d : A}
     {f₀ f₁ : Path a b} {g₀ g₁ : Path b c} {h₀ h₁ : Path c d}
-    (η : (pathGrayCategory A).TwoCell f₀ f₁)
-    (θ : (pathGrayCategory A).TwoCell g₀ g₁)
-    (ι : (pathGrayCategory A).TwoCell h₀ h₁) :
-    (pathGrayCategory A).vcomp
-      ((pathGrayCategory A).hcomp ((pathGrayCategory A).hcomp η θ) ι)
-      ((pathGrayCategory A).assoc f₁ g₁ h₁) =
-    (pathGrayCategory A).vcomp
-      ((pathGrayCategory A).assoc f₀ g₀ h₀)
-      ((pathGrayCategory A).hcomp η ((pathGrayCategory A).hcomp θ ι)) := by
+    (η : (pathInterchangeTwoCategory A).TwoCell f₀ f₁)
+    (θ : (pathInterchangeTwoCategory A).TwoCell g₀ g₁)
+    (ι : (pathInterchangeTwoCategory A).TwoCell h₀ h₁) :
+    (pathInterchangeTwoCategory A).vcomp
+      ((pathInterchangeTwoCategory A).hcomp ((pathInterchangeTwoCategory A).hcomp η θ) ι)
+      ((pathInterchangeTwoCategory A).assoc f₁ g₁ h₁) =
+    (pathInterchangeTwoCategory A).vcomp
+      ((pathInterchangeTwoCategory A).assoc f₀ g₀ h₀)
+      ((pathInterchangeTwoCategory A).hcomp η
+        ((pathInterchangeTwoCategory A).hcomp θ ι)) := by
   rfl
 
 /-- Naturality of the associator as a `CellPath`. -/
-noncomputable def pathGrayCategory_tensor_assoc_path (A : Type u)
+noncomputable def pathInterchangeTwoCategory_assoc_natural_path (A : Type u)
     {a b c d : A}
     {f₀ f₁ : Path a b} {g₀ g₁ : Path b c} {h₀ h₁ : Path c d}
-    (η : (pathGrayCategory A).TwoCell f₀ f₁)
-    (θ : (pathGrayCategory A).TwoCell g₀ g₁)
-    (ι : (pathGrayCategory A).TwoCell h₀ h₁) :
+    (η : (pathInterchangeTwoCategory A).TwoCell f₀ f₁)
+    (θ : (pathInterchangeTwoCategory A).TwoCell g₀ g₁)
+    (ι : (pathInterchangeTwoCategory A).TwoCell h₀ h₁) :
     CellPath
-      ((pathGrayCategory A).vcomp
-        ((pathGrayCategory A).hcomp ((pathGrayCategory A).hcomp η θ) ι)
-        ((pathGrayCategory A).assoc f₁ g₁ h₁))
-      ((pathGrayCategory A).vcomp
-        ((pathGrayCategory A).assoc f₀ g₀ h₀)
-        ((pathGrayCategory A).hcomp η ((pathGrayCategory A).hcomp θ ι))) :=
+      ((pathInterchangeTwoCategory A).vcomp
+        ((pathInterchangeTwoCategory A).hcomp ((pathInterchangeTwoCategory A).hcomp η θ) ι)
+        ((pathInterchangeTwoCategory A).assoc f₁ g₁ h₁))
+      ((pathInterchangeTwoCategory A).vcomp
+        ((pathInterchangeTwoCategory A).assoc f₀ g₀ h₀)
+        ((pathInterchangeTwoCategory A).hcomp η
+          ((pathInterchangeTwoCategory A).hcomp θ ι))) :=
   Path.stepChain
     (_root_.congrArg PLift.up
-      (pathGrayCategory_tensor_assoc (A := A) η θ ι))
+      (pathInterchangeTwoCategory_assoc_natural (A := A) η θ ι))
 
-/-- Forgetting 3-cell data recovers the path 2-category. -/
-@[simp] theorem pathGrayCategory_to_twoCategory (A : Type u) :
-    (pathGrayCategory A).toTwoCategory = pathTwoCategory A := by
+/-- Forgetting the interchange path recovers the path 2-category. -/
+@[simp] theorem pathInterchangeTwoCategory_to_twoCategory (A : Type u) :
+    (pathInterchangeTwoCategory A).toTwoCategory = pathTwoCategory A := by
   rfl
+
+/-! ## Former names
+
+`GrayCategory` was the name of `InterchangeTwoCategory`.  The Gray-categories of this file
+are `GrayEnrichedCategory`. -/
+
+@[deprecated InterchangeTwoCategory (since := "2026-12-23"), reducible]
+alias GrayCategory := InterchangeTwoCategory
+@[deprecated InterchangeTwoCategory.interchangePath (since := "2026-12-23"), reducible]
+alias GrayCategory.interchangePath := InterchangeTwoCategory.interchangePath
+@[deprecated InterchangeTwoCategory.pentagonPath (since := "2026-12-23"), reducible]
+alias GrayCategory.pentagonPath := InterchangeTwoCategory.pentagonPath
+@[deprecated InterchangeTwoCategory.trianglePath (since := "2026-12-23"), reducible]
+alias GrayCategory.trianglePath := InterchangeTwoCategory.trianglePath
+@[deprecated InterchangeTwoCategory.interchange_from_path (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_from_path :=
+  InterchangeTwoCategory.interchange_from_path
+@[deprecated InterchangeTwoCategory.interchangePath_of_interchange (since := "2026-12-23"), reducible]
+alias GrayCategory.gray_interchange_path_from_interchange :=
+  InterchangeTwoCategory.interchangePath_of_interchange
+@[deprecated InterchangeTwoCategory.interchange_unit (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_unit := InterchangeTwoCategory.interchange_unit
+@[deprecated InterchangeTwoCategory.interchange_assoc (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_assoc := InterchangeTwoCategory.interchange_assoc
+@[deprecated InterchangeTwoCategory.interchange_assoc_path (since := "2026-12-23"), reducible]
+alias GrayCategory.gray_interchange_assoc_path :=
+  InterchangeTwoCategory.interchange_assoc_path
+@[deprecated InterchangeTwoCategory.interchange_assoc_rweq (since := "2026-12-23"), reducible]
+alias GrayCategory.gray_interchange_assoc_rweq :=
+  InterchangeTwoCategory.interchange_assoc_rweq
+@[deprecated InterchangeTwoCategory.interchange_assoc_left (since := "2026-12-23")]
+alias GrayCategory.gray_tensor_assoc := InterchangeTwoCategory.interchange_assoc_left
+@[deprecated InterchangeTwoCategory.interchange_assoc_left_nonempty (since := "2026-12-23")]
+alias GrayCategory.gray_tensor_product_associative_nonempty :=
+  InterchangeTwoCategory.interchange_assoc_left_nonempty
+@[deprecated InterchangeTwoCategory.hcomp_vcomp (since := "2026-12-23")]
+alias GrayCategory.gray_tensor_functorial := InterchangeTwoCategory.hcomp_vcomp
+@[deprecated InterchangeTwoCategory.interchange_nonempty (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_nonempty :=
+  InterchangeTwoCategory.interchange_nonempty
+@[deprecated InterchangeTwoCategory.interchange_id_left (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_id_left :=
+  InterchangeTwoCategory.interchange_id_left
+@[deprecated InterchangeTwoCategory.interchange_id_right (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_id_right :=
+  InterchangeTwoCategory.interchange_id_right
+@[deprecated InterchangeTwoCategory.interchange_units (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_units := InterchangeTwoCategory.interchange_units
+@[deprecated InterchangeTwoCategory.vcomp_whiskerRight_whiskerLeft (since := "2026-12-23")]
+alias GrayCategory.gray_tensor_naturality :=
+  InterchangeTwoCategory.vcomp_whiskerRight_whiskerLeft
+@[deprecated InterchangeTwoCategory.vcomp_whiskerLeft_whiskerRight (since := "2026-12-23")]
+alias GrayCategory.gray_tensor_naturality' :=
+  InterchangeTwoCategory.vcomp_whiskerLeft_whiskerRight
+@[deprecated InterchangeTwoCategory.pentagon_nonempty (since := "2026-12-23")]
+alias GrayCategory.gray_to_tricategory_pentagon_nonempty :=
+  InterchangeTwoCategory.pentagon_nonempty
+@[deprecated InterchangeTwoCategory.triangle_nonempty (since := "2026-12-23")]
+alias GrayCategory.gray_to_tricategory_triangle_nonempty :=
+  InterchangeTwoCategory.triangle_nonempty
+@[deprecated InterchangeTwoCategory.pentagon_triangle_interchange_nonempty (since := "2026-12-23")]
+alias GrayCategory.gray_to_tricategory_full_coherence_data :=
+  InterchangeTwoCategory.pentagon_triangle_interchange_nonempty
+
+@[deprecated pathInterchangeTwoCategory (since := "2026-12-23"), reducible]
+alias pathGrayCategory := pathInterchangeTwoCategory
+
+@[deprecated pathInterchangeTwoCategory_interchange_from_path (since := "2026-12-23")]
+alias pathGrayCategory_interchange_from_path :=
+  pathInterchangeTwoCategory_interchange_from_path
+
+@[deprecated pathInterchangeTwoCategory_assoc_natural (since := "2026-12-23")]
+alias pathGrayCategory_tensor_assoc := pathInterchangeTwoCategory_assoc_natural
+
+@[deprecated pathInterchangeTwoCategory_assoc_natural_path (since := "2026-12-23"), reducible]
+alias pathGrayCategory_tensor_assoc_path := pathInterchangeTwoCategory_assoc_natural_path
+
+@[deprecated pathInterchangeTwoCategory_to_twoCategory (since := "2026-12-23")]
+alias pathGrayCategory_to_twoCategory := pathInterchangeTwoCategory_to_twoCategory
 
 end Path
 end ComputationalPaths

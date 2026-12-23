@@ -5,7 +5,7 @@ import ComputationalPaths.GeometricSatake.SphericalHeckePaths
 # Geometric Satake paths: weight functors
 
 Computational-path coherence for weight functors on spherical Hecke objects.
-This tracks tensor compatibility and triple-convolution reassociation with
+This tracks tensor compatibility and reassociation of three factors with
 explicit `Path` and `RwEq` witnesses.
 -/
 
@@ -22,20 +22,20 @@ inductive WeightFunctorStep : Type
   | unit
   | reassociate
 
-/-- A function on `HeckeObject` that is additive for `convolution`, which keeps only the summand of
-highest weight. -/
+/-- A function on `HeckeObject` that is additive for `leadingConvolution`, which keeps
+only the summand of highest weight. -/
 structure WeightFunctorPathData where
   weight : HeckeObject → Nat
   tensorPath :
     ∀ X Y : HeckeObject,
-      Path (weight (convolution X Y)) (weight X + weight Y)
+      Path (weight (leadingConvolution X Y)) (weight X + weight Y)
   unitPath :
     Path (weight unitObj) 0
 
 /-- Domain-specific rewrite relation induced by a weight functor. -/
 inductive WeightFunctorRewrite (W : WeightFunctorPathData) : Nat → Nat → Type
   | tensor (X Y : HeckeObject) :
-      WeightFunctorRewrite W (W.weight (convolution X Y)) (W.weight X + W.weight Y)
+      WeightFunctorRewrite W (W.weight (leadingConvolution X Y)) (W.weight X + W.weight Y)
   | unit :
       WeightFunctorRewrite W (W.weight unitObj) 0
   | reassociate (X Y Z : HeckeObject) :
@@ -80,16 +80,16 @@ variable (W : WeightFunctorPathData)
 
 /-- Weight path for `((X ⋆ Y) ⋆ Z)` via two tensor-compatibility witnesses. -/
 noncomputable def tripleTensorLeft (X Y Z : HeckeObject) :
-    Path (W.weight (convolution (convolution X Y) Z))
+    Path (W.weight (leadingConvolution (leadingConvolution X Y) Z))
       ((W.weight X + W.weight Y) + W.weight Z) :=
-  Path.trans (W.tensorPath (convolution X Y) Z)
+  Path.trans (W.tensorPath (leadingConvolution X Y) Z)
     (Path.congrArg (fun n => n + W.weight Z) (W.tensorPath X Y))
 
 /-- Weight path for `(X ⋆ (Y ⋆ Z))` via two tensor-compatibility witnesses. -/
 noncomputable def tripleTensorRight (X Y Z : HeckeObject) :
-    Path (W.weight (convolution X (convolution Y Z)))
+    Path (W.weight (leadingConvolution X (leadingConvolution Y Z)))
       (W.weight X + (W.weight Y + W.weight Z)) :=
-  Path.trans (W.tensorPath X (convolution Y Z))
+  Path.trans (W.tensorPath X (leadingConvolution Y Z))
     (Path.congrArg (fun n => W.weight X + n) (W.tensorPath Y Z))
 
 /-- Arithmetic reassociation path on weight sums. -/
@@ -100,14 +100,14 @@ noncomputable def reassociatePath (X Y Z : HeckeObject) :
 
 /-- Weight comparison path from left-associated triple convolution to right-associated sums. -/
 noncomputable def leftToRightViaSatake (X Y Z : HeckeObject) :
-    Path (W.weight (convolution (convolution X Y) Z))
+    Path (W.weight (leadingConvolution (leadingConvolution X Y) Z))
       (W.weight X + (W.weight Y + W.weight Z)) :=
   Path.trans (tripleTensorLeft W X Y Z) (reassociatePath W X Y Z)
 
 /-- Compare the two triple-convolution weight evaluations. -/
 noncomputable def rightComparison (X Y Z : HeckeObject) :
-    Path (W.weight (convolution (convolution X Y) Z))
-      (W.weight (convolution X (convolution Y Z))) :=
+    Path (W.weight (leadingConvolution (leadingConvolution X Y) Z))
+      (W.weight (leadingConvolution X (leadingConvolution Y Z))) :=
   Path.trans (leftToRightViaSatake W X Y Z) (Path.symm (tripleTensorRight W X Y Z))
 
 noncomputable def tensor_rweq (X Y : HeckeObject) :
@@ -129,19 +129,19 @@ noncomputable def rightComparison_assoc_rweq (X Y Z : HeckeObject) :
 noncomputable def rightComparison_cancel_rweq (X Y Z : HeckeObject) :
     RwEq
       (Path.trans (Path.symm (rightComparison W X Y Z)) (rightComparison W X Y Z))
-      (Path.refl (W.weight (convolution X (convolution Y Z)))) :=
+      (Path.refl (W.weight (leadingConvolution X (leadingConvolution Y Z)))) :=
   rweq_cmpA_inv_left (rightComparison W X Y Z)
 
 end WeightFunctorPathData
 
 /-- Tensor compatibility path for the dominant-coweight weight functor. -/
 noncomputable def dominantTensorPath (X Y : HeckeObject) :
-    Path ((convolution X Y).dominantCoweight)
+    Path ((leadingConvolution X Y).dominantCoweight)
       (X.dominantCoweight + Y.dominantCoweight) := by
   refine Path.stepChain ?_
   cases X
   cases Y
-  simp [convolution]
+  simp [leadingConvolution]
 
 /-- Unit path for the dominant-coweight weight functor. -/
 noncomputable def dominantUnitPath : Path unitObj.dominantCoweight 0 := by
@@ -166,8 +166,8 @@ noncomputable def dominant_tensor_rweq (X Y : HeckeObject) :
 /-- Image under the dominant-weight functor of the spherical fusion normalization path. -/
 noncomputable def dominantOnFusionNormalizePath (X Y : HeckeObject) :
     Path
-      (dominantWeightFunctor.weight (convolution (convolution X unitObj) Y))
-      (dominantWeightFunctor.weight (convolution X Y)) :=
+      (dominantWeightFunctor.weight (leadingConvolution (leadingConvolution X unitObj) Y))
+      (dominantWeightFunctor.weight (leadingConvolution X Y)) :=
   Path.congrArg dominantWeightFunctor.weight (fusionNormalizePath X Y)
 
 noncomputable def dominantOnFusionNormalize_cancel_rweq (X Y : HeckeObject) :
@@ -175,7 +175,7 @@ noncomputable def dominantOnFusionNormalize_cancel_rweq (X Y : HeckeObject) :
       (Path.trans
         (Path.symm (dominantOnFusionNormalizePath X Y))
         (dominantOnFusionNormalizePath X Y))
-      (Path.refl (dominantWeightFunctor.weight (convolution X Y))) :=
+      (Path.refl (dominantWeightFunctor.weight (leadingConvolution X Y))) :=
   rweq_cmpA_inv_left (dominantOnFusionNormalizePath X Y)
 
 noncomputable def dominant_rightComparison_cancel_rweq (X Y Z : HeckeObject) :
@@ -184,7 +184,7 @@ noncomputable def dominant_rightComparison_cancel_rweq (X Y Z : HeckeObject) :
         (Path.symm (WeightFunctorPathData.rightComparison dominantWeightFunctor X Y Z))
         (WeightFunctorPathData.rightComparison dominantWeightFunctor X Y Z))
       (Path.refl
-        (dominantWeightFunctor.weight (convolution X (convolution Y Z)))) :=
+        (dominantWeightFunctor.weight (leadingConvolution X (leadingConvolution Y Z)))) :=
   WeightFunctorPathData.rightComparison_cancel_rweq (W := dominantWeightFunctor) X Y Z
 
 end WeightFunctorPaths

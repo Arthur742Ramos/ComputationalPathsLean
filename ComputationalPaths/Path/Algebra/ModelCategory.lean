@@ -97,26 +97,6 @@ theorem quillen_adj_sym_path_length
     ComputationalPaths.Path.Algebra.ModelCategoryDeep.quillen_adj_sym_path,
     ComputationalPaths.Path.Algebra.ModelCategoryDeep.quillen_adj_path]
 
-@[inline] noncomputable def cofgen_total_comm_path
-    (cg : ComputationalPaths.Path.Algebra.ModelCategoryDeep.CofGenData) :=
-  ComputationalPaths.Path.Algebra.ModelCategoryDeep.cofgen_total_comm_path cg
-
-theorem cofgen_total_comm_path_length
-    (cg : ComputationalPaths.Path.Algebra.ModelCategoryDeep.CofGenData) :
-    _root_.ComputationalPaths.Path.length (cofgen_total_comm_path cg) = 2 := by
-  simp [cofgen_total_comm_path,
-    ComputationalPaths.Path.Algebra.ModelCategoryDeep.cofgen_total_comm_path,
-    ComputationalPaths.Path.Algebra.ModelCategoryDeep.cofgen_total_path,
-    ComputationalPaths.Path.Algebra.ModelCategoryDeep.cofgen_comm_path]
-
-@[inline] noncomputable def homotopy_trans_arith_path (a b c : Nat) :=
-  ComputationalPaths.Path.Algebra.ModelCategoryDeep.homotopy_trans_arith_path a b c
-
-theorem homotopy_trans_arith_path_length (a b c : Nat) :
-    _root_.ComputationalPaths.Path.length (homotopy_trans_arith_path a b c) = 1 := by
-  simp [homotopy_trans_arith_path,
-    ComputationalPaths.Path.Algebra.ModelCategoryDeep.homotopy_trans_arith_path]
-
 @[inline] noncomputable def model_id_weq_path
     (mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u})
     (a : mc.cat.Obj) :=

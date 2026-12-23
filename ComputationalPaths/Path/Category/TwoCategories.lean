@@ -32,10 +32,13 @@ rewriting: that any two computations made of beta and eta steps agree is
 
 ## What is only recorded
 
-Several names in the later sections promise more than they hold: strictification of
-pseudo-algebras (Power), flexible and cofibrant replacement, doctrinal adjunction beyond the
-bijection above, and the Eilenberg–Moore 2-category.  Their docstrings say what they are.  A
-`TwoPathCertificate x x` made by `TwoPathCertificate.refl` says nothing about `x`.
+Several names in the later sections promise more than they hold: flexible 2-monads and
+cofibrant replacements, the records on doctrinal adjunction, and the Eilenberg–Moore
+2-category.  Their docstrings say what they are.  A `TwoPathCertificate x x` made by
+`TwoPathCertificate.refl` says nothing about `x`.  Four theorems are neither stated nor
+proved here: Power's strictification of pseudo-algebras, the existence of flexible
+replacements, Kelly's doctrinal adjunction beyond the bijection above, and the interchange
+law for modifications.
 
 ## References
 
@@ -1506,17 +1509,6 @@ theorem mates_bijection (C : StrictTwoCategory) {a b a' b' : C.Obj}
         ∃ α : C.TwoHom (C.comp₁ h f') (C.comp₁ f k), Adjunction₂.mate adj₁ adj₂ α = β :=
   BicategoryData.mate_bijective (B := C.toBicategory) adj₁.toInternal adj₂.toInternal
 
-/-- The identity map on pairs of mates.  Despite the name, no composition of squares occurs. -/
-def mates_preserves_composition (C : StrictTwoCategory)
-    {a b a' b' : C.Obj}
-    {f : C.Hom a b} {u : C.Hom b a} (adj₁ : Adjunction₂ C f u)
-    {f' : C.Hom a' b'} {u' : C.Hom b' a'} (adj₂ : Adjunction₂ C f' u')
-    (h : C.Hom a a') (k : C.Hom b b') :
-    MatesCorrespondence C adj₁ adj₂ h k →
-      MatesCorrespondence C adj₁ adj₂ h k := by
-  intro correspondence
-  exact correspondence
-
 -- ============================================================
 -- §7  2-Monads
 -- ============================================================
@@ -1749,23 +1741,6 @@ theorem doctrinal_mates_bijection {C : StrictTwoCategory} (M : TwoMonad C) {a b 
           Adjunction₂.mate (M.mapAdjunction adj) adj α = β :=
   mates_bijection C (M.mapAdjunction adj) adj x y
 
-/-- An adjunction together with an arbitrary proposition.  The proposition is meant to be the
-condition of Kelly's doctrinal adjunction, that the mate of the structure cell is invertible,
-but the record doesn't say so, and no 2-monad occurs in it. -/
-structure DoctrinalAdjunction (C : StrictTwoCategory)
-    {a b : C.Obj} (f : C.Hom a b) (u : C.Hom b a)
-    (adj : Adjunction₂ C f u) where
-  liftCondition : Prop
-
-/-- The proposition in a `DoctrinalAdjunction` implies itself.  Kelly's lifting theorem is not
-proved here; see `doctrinal_mates_bijection` for the bijection that it uses. -/
-theorem doctrinal_lifting_theorem (C : StrictTwoCategory)
-    {a b : C.Obj} (f : C.Hom a b) (u : C.Hom b a)
-    (adj : Adjunction₂ C f u) :
-    ∀ D : DoctrinalAdjunction C f u adj, D.liftCondition → D.liftCondition := by
-  intro _ h
-  exact h
-
 -- ============================================================
 -- §9  Flexible and Cofibrant Replacements
 -- ============================================================
@@ -1799,37 +1774,6 @@ theorem flexible_strictification (C : StrictTwoCategory) (M : TwoMonad C)
     (hflex : IsFlexible C M) (A : PseudoAlgebra C M) :
     Nonempty (StrictificationCertificate C M A) := by
   exact hflex A
-
-/-- The monad laws of a 2-monad as computational paths.  No replacement occurs in it. -/
-structure CofibrantReplacementCertificate (C : StrictTwoCategory) (M : TwoMonad C) where
-  /-- The original monad whose replacement is being certified. -/
-  monad : TwoMonad C := M
-  /-- Associativity law as a computational path. -/
-  assoc_path : ∀ a : C.Obj,
-    Path (C.comp₁ (M.TMap (M.μ a)) (M.μ a)) (C.comp₁ (M.μ (M.T a)) (M.μ a))
-  /-- Left unit law as a computational path. -/
-  left_unit_path : ∀ a : C.Obj,
-    Path (C.comp₁ (M.η (M.T a)) (M.μ a)) (C.id₁ (M.T a))
-  /-- Right unit law as a computational path. -/
-  right_unit_path : ∀ a : C.Obj,
-    Path (C.comp₁ (M.TMap (M.η a)) (M.μ a)) (C.id₁ (M.T a))
-  /-- Rewrite evidence for associativity. -/
-  assoc_rewrite : ∀ a : C.Obj, RwEq (assoc_path a) (assoc_path a)
-  /-- Rewrite evidence for the left unit law. -/
-  left_unit_rewrite : ∀ a : C.Obj, RwEq (left_unit_path a) (left_unit_path a)
-  /-- Rewrite evidence for the right unit law. -/
-  right_unit_rewrite : ∀ a : C.Obj, RwEq (right_unit_path a) (right_unit_path a)
-
-/-- The monad laws of `M` as computational paths.  Despite the name, no replacement of `M` is
-constructed; the existence of flexible replacements is not proved here. -/
-noncomputable def cofibrant_replacement_exists (C : StrictTwoCategory) (M : TwoMonad C) :
-    CofibrantReplacementCertificate C M where
-  assoc_path := fun a => Path.ofEq (M.assocLaw a)
-  left_unit_path := fun a => Path.ofEq (M.leftUnitLaw a)
-  right_unit_path := fun a => Path.ofEq (M.rightUnitLaw a)
-  assoc_rewrite := fun _ => RwEq.refl _
-  left_unit_rewrite := fun _ => RwEq.refl _
-  right_unit_rewrite := fun _ => RwEq.refl _
 
 -- ============================================================
 -- §10  Coherence Theorem
@@ -1924,12 +1868,6 @@ theorem twoCat_yoneda_locally_ff (C : StrictTwoCategory.{u, v, w}) {a b : C.Obj}
   · intro β hβ
     exact eq_of_heq ((C.id_hcomp β).symm.trans
       ((heq_of_eq (hβ (C.id₁ a)).symm).trans (conj _ _ _).symm))
-
-/-- A reflexive path at `T a`.  Power's theorem, that every pseudo-algebra is equivalent to a
-strict one, is not stated or proved here. -/
-noncomputable def power_coherence (C : StrictTwoCategory) (M : TwoMonad C) :
-    ∀ a : C.Obj, TwoPathCertificate (M.T a) (M.T a) :=
-  fun a => TwoPathCertificate.refl (M.T a)
 
 -- ============================================================
 -- §11  Additional Theorems
@@ -2111,22 +2049,6 @@ structure ModificationData (B₁ B₂ : BicategoryData)
   component : (a : B₁.Obj) → B₂.TwoHom (α.component a) (β.component a)
   coherence : (a : B₁.Obj) → TwoPathCertificate (component a) (component a)
 
-/-- Reflexive paths at the vertical composites of the components. -/
-noncomputable def ModificationVerticalComp (B₁ B₂ : BicategoryData)
-    {F G : LaxFunctor B₁ B₂}
-    {α β γ : LaxTransformation₂ B₁ B₂ F G}
-    (m₁ : ModificationData B₁ B₂ α β) (m₂ : ModificationData B₁ B₂ β γ) :=
-  ∀ a : B₁.Obj, TwoPathCertificate (B₂.vcomp (m₁.component a) (m₂.component a))
-    (B₂.vcomp (m₁.component a) (m₂.component a))
-
-/-- Reflexive paths at the components of both families.  No horizontal composite is formed. -/
-noncomputable def ModificationHorizontalComp (B₁ B₂ : BicategoryData)
-    {F G : LaxFunctor B₁ B₂}
-    {α β γ : LaxTransformation₂ B₁ B₂ F G}
-    (m₁ : ModificationData B₁ B₂ α β) (m₂ : ModificationData B₁ B₂ β γ) :=
-  ∀ a : B₁.Obj, TwoPathCertificate (m₁.component a) (m₁.component a) ×
-    TwoPathCertificate (m₂.component a) (m₂.component a)
-
 /-! ## Additional Theorems -/
 
 /-- Every bicategory has a strictification on the same objects. -/
@@ -2269,19 +2191,6 @@ noncomputable def modification_horizontal_associative (B₁ B₂ : BicategoryDat
     (TwoPathCertificate.refl (m₁.component a),
       TwoPathCertificate.refl (m₂.component a),
       TwoPathCertificate.refl (m₃.component a))
-
-/-- Reflexive paths at the components of `m₁`, of `m₂` and of their vertical composites.  No
-interchange law is stated; vertical composition of modifications is `Modification.vcomp`, with
-the law `Modification.vcomp_assoc`. -/
-noncomputable def modification_interchange_law (B₁ B₂ : BicategoryData)
-    {F G : LaxFunctor B₁ B₂}
-    {α β γ : LaxTransformation₂ B₁ B₂ F G}
-    (m₁ : ModificationData B₁ B₂ α β)
-    (m₂ : ModificationData B₁ B₂ β γ) :
-    ModificationVerticalComp B₁ B₂ m₁ m₂ × ModificationHorizontalComp B₁ B₂ m₁ m₂ :=
-  (fun a => TwoPathCertificate.refl (B₂.vcomp (m₁.component a) (m₂.component a)),
-   fun a => (TwoPathCertificate.refl (m₁.component a),
-     TwoPathCertificate.refl (m₂.component a)))
 
 /-- A path from a component of the given data to itself.  The law that the name suggests is
 not stated. -/
