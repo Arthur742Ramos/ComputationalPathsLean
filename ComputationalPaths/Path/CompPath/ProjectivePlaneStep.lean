@@ -1,19 +1,23 @@
 /-
-# π₁(RP²) ≅ ℤ/2 via Step cancellation
+# The projective plane: rewriting of loops, and the group ℤ/2
 
-Compute the fundamental group of the real projective plane RP² as ℤ/2
-using explicit Step-level rewrite cancellation. The generator `loop`
-satisfies `loop² = refl`. We define an `RP2Step` inductive encoding
-this relation, show explicit 2-fold cancellation, prove the ℤ/2
-structure, and provide RwEq examples.
+`RP2Step` writes the relator `loop² → refl` of RP² as a relation between raw paths of the
+one-point type `RealProjective2`, and the file gives unit, inverse and associativity
+rewrites for its loop.  These compute no group: all loops of that type are `RwEq`, with
+or without `RP2Step`.
+
+The group is `rp2PiOne` of `RealProjective.lean`, presented by one loop and the relator
+`loop²`.  `rp2FundGroup` is its equivalence with ℤ/2, and `rp2CancellationHomotopy` is the
+2-fold cancellation there.
 
 ## Key Results
 
 - `RP2Step`: inductive encoding `loop² → refl`.
 - `rp2LoopCancel`: `loop ⬝ loop⁻¹ → refl` via Step.
 - `rp2Relation`: `loop² → refl` via RP2Step.
-- `rp2Normalization_rweq`: two normalizations agree via RwEq.
-- `rp2FundGroup`: fundamental group structure as ℤ/2.
+- `rp2Normalization_rweq`: `(refl · loop) · refl` is `RwEq` to `loop`.
+- `rp2FundGroup`: the group presented by `⟨loop | loop²⟩` is ℤ/2.
+- `rp2_loop_order_two`: its loop has order exactly two.
 
 ## References
 
@@ -57,7 +61,9 @@ abbrev rp2LoopSpace : Type := Path (A := RealProjective2) rp2Base rp2Base
 /-! ## The RP2Step relation -/
 
 /-- Atomic rewrite step for the RP² relation.
-    Encodes `loop² = refl`. -/
+    Encodes `loop² = refl` for raw paths of a one-point type, where all loops are `RwEq`
+    already.  Its quotient is therefore not the fundamental group of RP², which is
+    `rp2PiOne`. -/
 inductive RP2Step :
     rp2LoopSpace → rp2LoopSpace → Prop
   /-- The fundamental relation: `loop ⬝ loop → refl`. -/
@@ -171,7 +177,8 @@ noncomputable def rp2Normalization_peak_coherence :
   apply rweq_trans (rweq_cmpA_refl_left rp2Loop)
   exact rweq_symm (rweq_cmpA_refl_right rp2Loop)
 
-/-- Two normalizations agree via RwEq. -/
+/-- `(refl ⬝ loop) ⬝ refl` is `RwEq` to `loop`.  This uses only the unit laws and not the
+relator. -/
 noncomputable def rp2Normalization_rweq :
     RwEq (Path.trans (Path.trans (Path.refl rp2Base) rp2Loop) (Path.refl rp2Base))
          rp2Loop :=
@@ -191,10 +198,23 @@ theorem rp2_z2_table :
     z2_add z2_one z2_one = z2_zero := by
   exact ⟨rfl, rfl, rfl, rfl⟩
 
-/-- The fundamental group of RP² as ℤ/2 via identity equivalence. -/
+/-- The group presented by `⟨loop | loop²⟩`, the presentation of the fundamental group of
+RP², is ℤ/2.  A loop class goes to its parity. -/
 noncomputable def rp2FundGroup :
     SimpleEquiv rp2PiOne Z2 :=
   rp2PiOneEquivZ2
+
+/-- The equivalence takes composition of loops to addition in ℤ/2. -/
+theorem rp2FundGroup_mul (x y : rp2PiOne) :
+    rp2FundGroup (Presented.PiOne.mul x y) = z2_add (rp2FundGroup x) (rp2FundGroup y) :=
+  rp2PiOneGroupEquivZ2.map_mul x y
+
+/-- The loop of RP² has order exactly two. -/
+theorem rp2_loop_order_two :
+    Presented.PiOne.mul (rpnLoop (n := 2) (by decide)) (rpnLoop (by decide)) =
+        (Presented.PiOne.id : rp2PiOne) ∧
+      rpnLoop (n := 2) (by decide) ≠ Presented.PiOne.id :=
+  ⟨rpnLoop_mul_self _ (Nat.le_refl 2), rp2_loop_ne_id⟩
 
 /-! ## Associativity on RP² loops -/
 
@@ -230,7 +250,18 @@ theorem rp2SymmRefl :
 
 /-! ## Trace of the RP² normalization -/
 
-/-- The 2-fold cancellation trace, recording explicit Steps. -/
+/-- The 2-fold cancellation `refl ⬝ loop² → loop² → refl` in the presented setting: the
+first step is a groupoid law, and the second is the relator. -/
+theorem rp2CancellationHomotopy :
+    Presented.Homotopy (rpnPresentation 2)
+      (Presented.RawPath.trans (Presented.RawPath.refl _)
+        (Presented.RawPath.trans (rpnRawLoop (by decide)) (rpnRawLoop (by decide))))
+      (Presented.RawPath.refl _) :=
+  Presented.Homotopy.trans (Presented.Homotopy.refl_trans _)
+    (Presented.Homotopy.relator (RPnRelator.square (by decide) (by decide)))
+
+/-- Two lines of text that describe the 2-fold cancellation.  They are not checked against
+anything; the derivation is `rp2CancellationHomotopy`. -/
 noncomputable def rp2CancellationTrace : List String :=
   [ "Step 1: (refl ⬝ loop²) ▷ loop²  [trans_refl_left]"
   , "Step 2: loop² ▷ refl  [RP2Step.relation]"
