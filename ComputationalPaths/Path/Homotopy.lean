@@ -12,3 +12,6 @@ import ComputationalPaths.Path.Homotopy.WhiteheadTheorem
 import ComputationalPaths.Path.Homotopy.ModelCategoryDeep
 import ComputationalPaths.Path.Homotopy.PathFibrationDeep
 import ComputationalPaths.Path.Homotopy.SeifertVanKampenDeep
+import ComputationalPaths.Basic
+import ComputationalPaths.Path.Homotopy.LocalizationHomotopy
+import ComputationalPaths.Path.Homotopy.ChromaticHomotopy
