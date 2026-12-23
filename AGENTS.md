@@ -50,7 +50,6 @@ all its results are `RwEq`s. All other invariants still apply.
 - `ComputationalPaths/Path/OmegaGroupoid/OmegaWeakGroupoid.lean`
 - `ComputationalPaths/Path/OmegaGroupoid/PentagonProof.lean`
 - `ComputationalPaths/Path/OmegaGroupoid/StepToCanonical.lean`
-- `ComputationalPaths/Path/OmegaGroupoid/TwoCategoryStructure.lean`
 - `ComputationalPaths/Path/OmegaGroupoid/WeakGroupoidPaths.lean`
 
 ## Scaffold Hardening Policy
