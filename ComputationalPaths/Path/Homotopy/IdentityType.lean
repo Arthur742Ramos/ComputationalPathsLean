@@ -13,6 +13,14 @@ involves the identity type (paths) itself.
 - `transport_funPath_toEq`: Transport for function path families `x ↦ (f x = g x)`
 - `transport_depFunPath_toEq`: Dependent version using `apd`
 - `transport_loop_iff_toEq`: Path equivalence for self-identity transport
+- `transport_pathTo_steps`, `transport_pathFrom_steps`: transport keeps the steps of the path that
+  it transports
+- `transport_pathTo_eq_trans_iff`: transport along `p` is composition with `p` as raw paths exactly
+  if `p` has no steps
+
+The theorems whose names end in `_toEq` compare proofs of one proposition, so they hold for any two
+paths with these endpoints. The raw paths tell more: transport along `p` does not record the steps
+of `p`, and composition does.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -210,6 +218,87 @@ theorem transport_pathTo_naturality_toEq (p : Path a b) (q : Path c a) (r : Path
       simp
 
 end Additional
+
+/-! ## Transport of raw paths -/
+
+section RawTransport
+
+variable {a x₁ x₂ : A}
+
+/-- Transport in `x ↦ (a = x)` keeps the steps. -/
+theorem transport_pathTo_steps (p : Path x₁ x₂) (q : Path a x₁) :
+    (Path.transport (A := A) (D := fun x => Path a x) p q).steps = q.steps := by
+  cases p with
+  | mk steps proof =>
+      cases proof
+      rfl
+
+/-- Transport in `x ↦ (x = a)` keeps the steps. -/
+theorem transport_pathFrom_steps (p : Path x₁ x₂) (q : Path x₁ a) :
+    (Path.transport (A := A) (D := fun x => Path x a) p q).steps = q.steps := by
+  cases p with
+  | mk steps proof =>
+      cases proof
+      rfl
+
+/-- Transport in `x ↦ (x = x)` keeps the steps. -/
+theorem transport_pathLoop_steps (p : Path x₁ x₂) (q : Path x₁ x₁) :
+    (Path.transport (A := A) (D := fun x => Path x x) p q).steps = q.steps := by
+  cases p with
+  | mk steps proof =>
+      cases proof
+      rfl
+
+private theorem ext_steps {b : A} {p q : Path a b} (h : p.steps = q.steps) : p = q := by
+  cases p
+  cases q
+  cases h
+  rfl
+
+/-- Transport along `p` is composition with `p` exactly if `p` has no steps. -/
+theorem transport_pathTo_eq_trans_iff (p : Path x₁ x₂) (q : Path a x₁) :
+    Path.transport (A := A) (D := fun x => Path a x) p q = Path.trans q p ↔ p.steps = [] := by
+  constructor
+  · intro h
+    have h' := _root_.congrArg Path.steps h
+    rw [transport_pathTo_steps] at h'
+    have hl := _root_.congrArg List.length h'
+    simp only [Path.trans, List.length_append] at hl
+    exact List.eq_nil_of_length_eq_zero (by omega)
+  · intro h
+    apply ext_steps
+    rw [transport_pathTo_steps]
+    simp [Path.trans, h]
+
+/-- Transport along `p` is composition with the inverse of `p` exactly if `p` has no steps. -/
+theorem transport_pathFrom_eq_trans_iff (p : Path x₁ x₂) (q : Path x₁ a) :
+    Path.transport (A := A) (D := fun x => Path x a) p q = Path.trans (Path.symm p) q ↔
+      p.steps = [] := by
+  constructor
+  · intro h
+    have h' := _root_.congrArg Path.steps h
+    rw [transport_pathFrom_steps] at h'
+    have hl := _root_.congrArg List.length h'
+    simp only [Path.trans, Path.symm, List.length_append, List.length_map,
+      List.length_reverse] at hl
+    exact List.eq_nil_of_length_eq_zero (by omega)
+  · intro h
+    apply ext_steps
+    rw [transport_pathFrom_steps]
+    simp [Path.trans, Path.symm, h]
+
+/-- Without steps there is a path between transport and composition. -/
+noncomputable def transportPathTo (p : Path x₁ x₂) (q : Path a x₁) (h : p.steps = []) :
+    Path (Path.transport (A := A) (D := fun x => Path a x) p q) (Path.trans q p) :=
+  Path.stepChain ((transport_pathTo_eq_trans_iff p q).2 h)
+
+/-- Transport along one step is not composition with it. -/
+theorem transport_one_step_ne (a : A) :
+    Path.transport (A := A) (D := fun x => Path a x) (Path.stepChain rfl) (Path.refl a) ≠
+      Path.trans (Path.refl a) (Path.stepChain rfl) := fun h =>
+  List.cons_ne_nil _ _ ((transport_pathTo_eq_trans_iff _ _).1 h)
+
+end RawTransport
 
 end IdentityType
 end Path

@@ -13,6 +13,15 @@ maps, connective covers, and infinite loop space machines.
 - `InfiniteLoopSpaceMachine`: machine producing spectra from categorical input
 - `omegaInfiniteFromSpectrum`: extract infinite loop space from a spectrum
 
+- `InfLoopSpace.IsStrict`: the structure maps are bijections onto the raw loops
+- `natInfLoop_isStrict`: the natural numbers are a strict example
+- `InfLoopSpace.IsStrict.infinite`: a strict infinite loop space has infinitely many elements
+- `trivialInfLoop_not_isStrict`: the point is not one
+
+An `InfLoopSpace` only asks for pointed maps into the loops, so the constant maps make every pointed
+type one (`constantSpectrumObject`). The condition that carries information is `IsStrict`. It is
+about raw loops, which are lists of steps, and not about loops up to rewriting.
+
 ## References
 
 - May, "The Geometry of Iterated Loop Spaces"
@@ -25,6 +34,7 @@ import ComputationalPaths.Path.Homotopy.SuspensionLoop
 import ComputationalPaths.Path.Homotopy.Loops
 import ComputationalPaths.Path.Homotopy.SpectrumTheory
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Logic.Equiv.List
 
 namespace ComputationalPaths
 namespace Path
@@ -52,7 +62,8 @@ noncomputable def iteratedLoop_pt (n : Nat) (X : Pointed) :
 
 /-! ## Infinite loop spaces -/
 
-/-- An infinite loop space: a pointed type with compatible deloopings at every level. -/
+/-- A pointed type with a delooping at every level, and maps from each into the loops of the next.
+The maps can be constant; see `IsStrict` for the condition that they are bijections. -/
 structure InfLoopSpace.{u_1} where
   /-- The underlying pointed type. -/
   space : Pointed.{u_1}
@@ -189,50 +200,79 @@ noncomputable def SpectrumEquiv.refl (E : SpectrumObject) : SpectrumEquiv E E wh
 
 
 
+/-! ## Strict infinite loop spaces -/
+
+/-- Each delooping is in bijection with the raw loops of the next one. -/
+def InfLoopSpace.IsStrict (E : InfLoopSpace) : Prop :=
+  ∀ n, Function.Bijective (E.structureMap n).toFun
+
+/-- A raw loop for each list of points. -/
+noncomputable def loopOfList {A : Type u} (a : A) (l : List A) : LoopSpace A a :=
+  Path.mk (l.map fun x => Step.mk x x rfl) rfl
+
+theorem loopOfList_bijective {A : Type u} (a : A) : Function.Bijective (loopOfList a) := by
+  constructor
+  · intro l₁ l₂ h
+    have h' := _root_.congrArg (fun p : Path a a => p.steps.map Step.src) h
+    simpa [loopOfList, Function.comp_def] using h'
+  · intro p
+    refine ⟨p.steps.map Step.src, ?_⟩
+    have : ((p.steps.map Step.src).map fun x => Step.mk x x rfl) = p.steps := by
+      rw [List.map_map]
+      refine (List.map_congr_left fun s _ => ?_).trans (List.map_id _)
+      cases s with
+      | mk x y h =>
+          cases h
+          rfl
+    cases p
+    simp only [loopOfList, this]
+
+/-- The natural numbers as an infinite loop space: a number codes a list of numbers, and that is
+a raw loop. -/
+noncomputable def natInfLoop : InfLoopSpace where
+  space := { carrier := Nat, pt := 0 }
+  delooping := fun _ => { carrier := Nat, pt := 0 }
+  level_zero := rfl
+  structureMap := fun _ =>
+    { toFun := fun n => loopOfList 0 (Denumerable.ofNat (List Nat) n)
+      map_pt := by
+        rw [Denumerable.list_ofNat_zero]
+        rfl }
+
+/-- The natural numbers are a strict infinite loop space. -/
+theorem natInfLoop_isStrict : natInfLoop.IsStrict := fun _ =>
+  (loopOfList_bijective 0).comp (Denumerable.eqv (List Nat)).symm.bijective
+
+/-- A strict infinite loop space has infinitely many elements. -/
+theorem InfLoopSpace.IsStrict.infinite {E : InfLoopSpace} (h : E.IsStrict) :
+    Infinite E.space.carrier := by
+  have hl : Infinite (LoopSpace (E.delooping 1).carrier (E.delooping 1).pt) :=
+    haveI : Nonempty (E.delooping 1).carrier := ⟨(E.delooping 1).pt⟩
+    Infinite.of_injective _ (loopOfList_bijective (E.delooping 1).pt).1
+  rw [← E.level_zero]
+  exact (Equiv.ofBijective _ (h 0)).infinite_iff.2 hl
+
+/-- The point is an infinite loop space only in the weak sense. -/
+theorem trivialInfLoop_not_isStrict : ¬ trivialInfLoop.IsStrict := fun h =>
+  haveI : Infinite Unit := h.infinite
+  not_finite Unit
+
+/-- Under a strict structure map every loop is the image of a point. -/
+noncomputable def InfLoopSpace.IsStrict.deloop {E : InfLoopSpace} (h : E.IsStrict) (n : Nat)
+    (l : LoopSpace (E.delooping (n + 1)).carrier (E.delooping (n + 1)).pt) :
+    (E.delooping n).carrier :=
+  Classical.choose ((h n).2 l)
+
+/-- The structure map takes the delooped point back to the loop. -/
+noncomputable def InfLoopSpace.IsStrict.deloop_spec {E : InfLoopSpace} (h : E.IsStrict) (n : Nat)
+    (l : LoopSpace (E.delooping (n + 1)).carrier (E.delooping (n + 1)).pt) :
+    Path ((E.structureMap n).toFun (h.deloop n l)) l :=
+  Path.stepChain (Classical.choose_spec ((h n).2 l))
+
 /-! ## Summary -/
 
 end InfiniteLoopSpace
 end Homotopy
 
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def homotopyInfiniteLoopSpaceAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def homotopyInfiniteLoopSpaceComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def homotopyInfiniteLoopSpaceInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def homotopyInfiniteLoopSpaceTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (homotopyInfiniteLoopSpaceAssoc a b c) (homotopyInfiniteLoopSpaceInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def homotopyInfiniteLoopSpaceCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (homotopyInfiniteLoopSpaceTwoStep a b c) (Path.symm (homotopyInfiniteLoopSpaceTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (homotopyInfiniteLoopSpaceTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def homotopyInfiniteLoopSpaceAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end Path
 end ComputationalPaths

@@ -1,13 +1,23 @@
 /- 
 # Stable homotopy path infrastructure
 
-This module packages spectrum maps and stable equivalences as path-preserving
-constructions in the computational-path setting. The coherence laws are tracked
-using explicit `Path.Step` witnesses and lifted to `RwEq` where needed.
+Maps and equivalences of spectra, with the inverse laws as paths.
+
+- `StableEquivalence`: maps that are inverse to each other at every point of every level
+- `StableEquivalence.nonempty_iff`: equivalences exist exactly if there are pointed bijections at
+  every level. The structure maps give no condition, because they are defined on suspensions, which
+  have one element (`structureMap_eq`)
+- `StableEquivalence.bool_unit_not_equivalent`: two constant spectra that are not equivalent
+- `SpanierWhitehead.dual_reflects_equivalence`, `SpanierWhitehead.no_constant_dual`
+
+An equivalence of spectra in topology induces isomorphisms of stable homotopy groups. The notion
+here is stricter, and it doesn't use homotopy groups.
 -/
 
+import ComputationalPaths.Path.Homotopy.LoopSpaceAdjunction
 import ComputationalPaths.Path.Homotopy.SpectrumTheory
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Logic.Function.Basic
 
 namespace ComputationalPaths
 namespace Stable
@@ -102,175 +112,119 @@ noncomputable def structure_cancel_step (F : Spectrum) (n : Nat) :
 
 end SpectrumMap
 
-/-- Path-preservation package for a spectrum map with explicit primitive rewrite
-witnesses. -/
-structure SpectrumMapPathPreserving {E F : Spectrum} (f : SpectrumMap E F) where
-  comm_assoc_step : (n : Nat) →
-    Path.Step
-      (Path.trans
-        (Path.trans (f.commBase n) ((F.structureMap n).map_pt))
-        (Path.symm ((F.structureMap n).map_pt)))
-      (Path.trans
-        (f.commBase n)
-        (Path.trans ((F.structureMap n).map_pt) (Path.symm ((F.structureMap n).map_pt))))
-  structure_cancel_step : (n : Nat) →
-    Path.Step
-      (Path.trans ((F.structureMap n).map_pt) (Path.symm ((F.structureMap n).map_pt)))
-      (Path.refl ((F.structureMap n).toFun (sigmaPointed (F.level n)).pt))
+/-! ## The structure maps carry no condition
 
-namespace SpectrumMapPathPreserving
+The suspension of a pointed type is a quotient with one element, so a structure map takes its only
+argument to the base point. -/
 
-variable {E F : Spectrum} (f : SpectrumMap E F)
+/-- A structure map is constant. -/
+theorem structureMap_eq (E : Spectrum) (n : Nat) (x : (sigmaPointed (E.level n)).carrier) :
+    (E.structureMap n).toFun x = (E.level (n + 1)).pt := by
+  have h := (LoopSpaceAdjunction.suspension_subsingleton (E.level n)).elim x
+    (sigmaPointed (E.level n)).pt
+  rw [h]
+  exact (E.structureMap n).map_pt.toEq
 
-/-- Canonical path-preservation witness derived from primitive `Step` rules. -/
-noncomputable def canonical : SpectrumMapPathPreserving f where
-  comm_assoc_step := fun n => SpectrumMap.commBase_assoc_step (f := f) n
-  structure_cancel_step := fun n => SpectrumMap.structure_cancel_step (F := F) n
+/-- Any family of pointed maps is a map of spectra. -/
+noncomputable def SpectrumMap.ofLevels {E F : Spectrum}
+    (f : (n : Nat) → PathPointedMap (E.level n) (F.level n)) : SpectrumMap E F where
+  mapLevel := f
+  commBase := fun n => Path.stepChain (by
+    rw [structureMap_eq, structureMap_eq]
+    exact (f (n + 1)).map_pt.toEq)
 
-noncomputable def comm_assoc_rweq (P : SpectrumMapPathPreserving f) (n : Nat) :
-    RwEq
-      (Path.trans
-        (Path.trans (f.commBase n) ((F.structureMap n).map_pt))
-        (Path.symm ((F.structureMap n).map_pt)))
-      (Path.trans
-        (f.commBase n)
-        (Path.trans ((F.structureMap n).map_pt) (Path.symm ((F.structureMap n).map_pt)))) :=
-  rweq_of_step (P.comm_assoc_step n)
+/-! ## Equivalences -/
 
-noncomputable def structure_cancel_rweq (P : SpectrumMapPathPreserving f) (n : Nat) :
-    RwEq
-      (Path.trans ((F.structureMap n).map_pt) (Path.symm ((F.structureMap n).map_pt)))
-      (Path.refl ((F.structureMap n).toFun (sigmaPointed (F.level n)).pt)) :=
-  rweq_of_step (P.structure_cancel_step n)
-
-end SpectrumMapPathPreserving
-
-/-- Stable equivalence data: mutually inverse spectrum maps with explicit
-basepoint-level cancellation witnesses at each level. -/
+/-- An equivalence of spectra: maps in both directions that are inverse to each other at every
+point of every level. -/
 structure StableEquivalence (E F : Spectrum) where
   toMap : SpectrumMap E F
   invMap : SpectrumMap F E
-  to_path_preserving : SpectrumMapPathPreserving toMap
-  inv_path_preserving : SpectrumMapPathPreserving invMap
-  leftBase : (n : Nat) →
-    Path ((invMap.mapLevel n).toFun ((toMap.mapLevel n).toFun (E.level n).pt)) (E.level n).pt
-  rightBase : (n : Nat) →
-    Path ((toMap.mapLevel n).toFun ((invMap.mapLevel n).toFun (F.level n).pt)) (F.level n).pt
-  left_cancel_step :
-    (n : Nat) →
-      Path.Step (Path.trans (Path.symm (leftBase n)) (leftBase n)) (Path.refl (E.level n).pt)
-  right_cancel_step :
-    (n : Nat) →
-      Path.Step (Path.trans (Path.symm (rightBase n)) (rightBase n)) (Path.refl (F.level n).pt)
+  leftInv : (n : Nat) → (x : (E.level n).carrier) →
+    Path ((invMap.mapLevel n).toFun ((toMap.mapLevel n).toFun x)) x
+  rightInv : (n : Nat) → (y : (F.level n).carrier) →
+    Path ((toMap.mapLevel n).toFun ((invMap.mapLevel n).toFun y)) y
 
 namespace StableEquivalence
 
-variable {E F : Spectrum}
+variable {E F G : Spectrum}
 
-noncomputable def left_cancel_rweq (e : StableEquivalence E F) (n : Nat) :
-    RwEq (Path.trans (Path.symm (e.leftBase n)) (e.leftBase n)) (Path.refl (E.level n).pt) :=
-  rweq_of_step (e.left_cancel_step n)
-
-noncomputable def right_cancel_rweq (e : StableEquivalence E F) (n : Nat) :
-    RwEq (Path.trans (Path.symm (e.rightBase n)) (e.rightBase n)) (Path.refl (F.level n).pt) :=
-  rweq_of_step (e.right_cancel_step n)
-
-/-- Identity stable equivalence on a spectrum. -/
+/-- The identity. -/
 noncomputable def refl (E : Spectrum) : StableEquivalence E E where
   toMap := SpectrumMap.id E
   invMap := SpectrumMap.id E
-  to_path_preserving := SpectrumMapPathPreserving.canonical (f := SpectrumMap.id E)
-  inv_path_preserving := SpectrumMapPathPreserving.canonical (f := SpectrumMap.id E)
-  leftBase := fun n => Path.refl (E.level n).pt
-  rightBase := fun n => Path.refl (E.level n).pt
-  left_cancel_step := fun n => Path.Step.symm_trans (Path.refl (E.level n).pt)
-  right_cancel_step := fun n => Path.Step.symm_trans (Path.refl (E.level n).pt)
+  leftInv := fun _ x => Path.refl x
+  rightInv := fun _ x => Path.refl x
 
-/-- Symmetry of stable equivalences by swapping forward and inverse maps. -/
+/-- The inverse. -/
 noncomputable def symm (e : StableEquivalence E F) : StableEquivalence F E where
   toMap := e.invMap
   invMap := e.toMap
-  to_path_preserving := e.inv_path_preserving
-  inv_path_preserving := e.to_path_preserving
-  leftBase := e.rightBase
-  rightBase := e.leftBase
-  left_cancel_step := e.right_cancel_step
-  right_cancel_step := e.left_cancel_step
+  leftInv := e.rightInv
+  rightInv := e.leftInv
 
-variable {G H : Spectrum}
+/-- The composite. -/
+noncomputable def trans (e : StableEquivalence E F) (d : StableEquivalence F G) :
+    StableEquivalence E G where
+  toMap := SpectrumMap.comp d.toMap e.toMap
+  invMap := SpectrumMap.comp e.invMap d.invMap
+  leftInv := fun n x =>
+    Path.trans (Path.congrArg (e.invMap.mapLevel n).toFun
+      (d.leftInv n ((e.toMap.mapLevel n).toFun x))) (e.leftInv n x)
+  rightInv := fun n y =>
+    Path.trans (Path.congrArg (d.toMap.mapLevel n).toFun
+      (e.rightInv n ((d.invMap.mapLevel n).toFun y))) (d.rightInv n y)
 
--- requires nontrivial path algebra on composed basepoint paths
-
-
-
-
-/-- Double symmetry returns the original stable equivalence. -/
-theorem symm_symm (e : StableEquivalence E F) :
-    StableEquivalence.symm (StableEquivalence.symm e) = e := rfl
-
-/-- Reflexivity as a stable equivalence in `Nonempty` form. -/
 theorem refl_nonempty (E : Spectrum) :
     Nonempty (StableEquivalence E E) :=
   ⟨StableEquivalence.refl E⟩
 
-/-- Every stable equivalence has a symmetric stable inverse. -/
 theorem symm_nonempty (e : StableEquivalence E F) :
     Nonempty (StableEquivalence F E) :=
   ⟨e.symm⟩
 
-/-- Right cancellation form for the left inverse witness. -/
-noncomputable def left_cancel_right_rweq (e : StableEquivalence E F) (n : Nat) :
-    RwEq
-      (Path.trans (e.leftBase n) (Path.symm (e.leftBase n)))
-      (Path.refl
-        ((e.invMap.mapLevel n).toFun
-          ((e.toMap.mapLevel n).toFun (E.level n).pt))) :=
-  rweq_cmpA_inv_right (e.leftBase n)
+/-- Two spectra are equivalent exactly if there is a pointed bijection at every level. -/
+theorem nonempty_iff (E F : Spectrum) :
+    Nonempty (StableEquivalence E F) ↔
+      ∀ n, ∃ f : PathPointedMap (E.level n) (F.level n), Function.Bijective f.toFun := by
+  constructor
+  · rintro ⟨e⟩ n
+    exact ⟨e.toMap.mapLevel n, Function.LeftInverse.injective fun x => (e.leftInv n x).toEq,
+      Function.RightInverse.surjective fun y => (e.rightInv n y).toEq⟩
+  · intro h
+    have hf := fun n => Classical.choose_spec (h n)
+    have hs := fun n y => Classical.choose_spec ((hf n).2 y)
+    exact ⟨{ toMap := SpectrumMap.ofLevels fun n => Classical.choose (h n)
+             invMap := SpectrumMap.ofLevels fun n =>
+               { toFun := fun y => Classical.choose ((hf n).2 y)
+                 map_pt := Path.stepChain
+                   ((hf n).1 ((hs n _).trans (Classical.choose (h n)).map_pt.toEq.symm)) }
+             leftInv := fun n _ => Path.stepChain ((hf n).1 (hs n _))
+             rightInv := fun n y => Path.stepChain (hs n y) }⟩
 
-/-- Right cancellation form for the right inverse witness. -/
-noncomputable def right_cancel_right_rweq (e : StableEquivalence E F) (n : Nat) :
-    RwEq
-      (Path.trans (e.rightBase n) (Path.symm (e.rightBase n)))
-      (Path.refl
-        ((e.toMap.mapLevel n).toFun
-          ((e.invMap.mapLevel n).toFun (F.level n).pt))) :=
-  rweq_cmpA_inv_right (e.rightBase n)
+/-- The constant spectra of two points and of one point are not equivalent. The constant maps
+between them are inverse to each other at the base points, so the condition at the base points
+alone would not tell them apart. -/
+theorem bool_unit_not_equivalent :
+    ¬ Nonempty (StableEquivalence (SpectrumTheory.constantSpectrum ⟨Bool, true⟩)
+      (SpectrumTheory.constantSpectrum ⟨Unit, ()⟩)) := by
+  rw [nonempty_iff]
+  intro h
+  obtain ⟨f, hf⟩ := h 0
+  exact Bool.noConfusion (hf.1 (a₁ := true) (a₂ := false) rfl)
 
 end StableEquivalence
+
+/-! ## Suspension units and duals
+
+The operations on spectra are arbitrary functions here, and the equivalences that Freudenthal's and
+Spanier and Whitehead's theorems give are hypotheses. What follows are consequences of these
+hypotheses, and operations that don't satisfy them. -/
 
 namespace Freudenthal
 
 variable (Susp Loop : Spectrum → Spectrum)
 
-/-- Freudenthal suspension theorem in stable form. -/
-theorem suspension_unit_stable_equivalence
-    (unitStable : (E : Spectrum) → Nonempty (StableEquivalence E (Loop (Susp E))))
-    (E : Spectrum) :
-    Nonempty (StableEquivalence E (Loop (Susp E))) :=
-  unitStable E
-
-/-- Naturality of the Freudenthal unit under stable equivalence. -/
-theorem suspension_unit_natural
-    (_unitStable : (E : Spectrum) → Nonempty (StableEquivalence E (Loop (Susp E))))
-    (loopSuspFunctorial :
-      {E F : Spectrum} →
-        StableEquivalence E F →
-          Nonempty (StableEquivalence (Loop (Susp E)) (Loop (Susp F))))
-    {E F : Spectrum} (e : StableEquivalence E F) :
-    Nonempty (StableEquivalence (Loop (Susp E)) (Loop (Susp F))) :=
-  loopSuspFunctorial e
-
-/-- Iterated Freudenthal stabilization in the stable range. -/
-theorem iterated_suspension_stable_equivalence
-    (IterSusp : Nat → Spectrum → Spectrum)
-    (iterUnitStable :
-      (k : Nat) → (E : Spectrum) →
-        Nonempty (StableEquivalence (IterSusp k E) (Loop (Susp (IterSusp k E)))))
-    (k : Nat) (E : Spectrum) :
-    Nonempty (StableEquivalence (IterSusp k E) (Loop (Susp (IterSusp k E)))) :=
-  iterUnitStable k E
-
-/-- Symmetric Freudenthal stable equivalence. -/
 theorem suspension_unit_stable_equivalence_symm
     (unitStable : (E : Spectrum) → Nonempty (StableEquivalence E (Loop (Susp E))))
     (E : Spectrum) :
@@ -278,16 +232,19 @@ theorem suspension_unit_stable_equivalence_symm
   match unitStable E with
   | ⟨e⟩ => ⟨e.symm⟩
 
-/-- Symmetric form for iterated Freudenthal stabilization. -/
-theorem iterated_suspension_stable_equivalence_symm
-    (IterSusp : Nat → Spectrum → Spectrum)
-    (iterUnitStable :
-      (k : Nat) → (E : Spectrum) →
-        Nonempty (StableEquivalence (IterSusp k E) (Loop (Susp (IterSusp k E)))))
-    (k : Nat) (E : Spectrum) :
-    Nonempty (StableEquivalence (Loop (Susp (IterSusp k E))) (IterSusp k E)) :=
-  match iterUnitStable k E with
-  | ⟨e⟩ => ⟨e.symm⟩
+/-- With a unit equivalence, spectra with equivalent suspensions are equivalent, if `Loop` takes
+equivalences to equivalences. -/
+theorem suspension_reflects_equivalence
+    (unitStable : (E : Spectrum) → Nonempty (StableEquivalence E (Loop (Susp E))))
+    (loopFunctorial : {E F : Spectrum} → StableEquivalence E F →
+      Nonempty (StableEquivalence (Loop E) (Loop F)))
+    {E F : Spectrum} (h : Nonempty (StableEquivalence (Susp E) (Susp F))) :
+    Nonempty (StableEquivalence E F) := by
+  obtain ⟨s⟩ := h
+  obtain ⟨l⟩ := loopFunctorial s
+  obtain ⟨e⟩ := unitStable E
+  obtain ⟨f⟩ := unitStable F
+  exact ⟨(e.trans l).trans f.symm⟩
 
 end Freudenthal
 
@@ -295,34 +252,6 @@ namespace SpanierWhitehead
 
 variable (Dual : Spectrum → Spectrum)
 
-/-- Spanier-Whitehead double duality as a stable equivalence. -/
-theorem double_dual_stable_equivalence
-    (doubleDualStable : (E : Spectrum) → Nonempty (StableEquivalence E (Dual (Dual E))))
-    (E : Spectrum) :
-    Nonempty (StableEquivalence E (Dual (Dual E))) :=
-  doubleDualStable E
-
-/-- Spanier-Whitehead duality is contravariant on stable equivalences. -/
-theorem dual_preserves_stable_equivalence
-    (dualFunctorial :
-      {E F : Spectrum} →
-        StableEquivalence E F →
-          Nonempty (StableEquivalence (Dual F) (Dual E)))
-    {E F : Spectrum} (e : StableEquivalence E F) :
-    Nonempty (StableEquivalence (Dual F) (Dual E)) :=
-  dualFunctorial e
-
-/-- Spanier-Whitehead duality exchanges mapping spectra up to stable equivalence. -/
-theorem mapping_duality_stable_equivalence
-    (MapSpec : Spectrum → Spectrum → Spectrum)
-    (mappingDuality :
-      (E F : Spectrum) →
-        Nonempty (StableEquivalence (MapSpec E (Dual F)) (MapSpec F (Dual E))))
-    (E F : Spectrum) :
-    Nonempty (StableEquivalence (MapSpec E (Dual F)) (MapSpec F (Dual E))) :=
-  mappingDuality E F
-
-/-- Symmetric form of double-dual Spanier-Whitehead equivalence. -/
 theorem double_dual_stable_equivalence_symm
     (doubleDualStable : (E : Spectrum) → Nonempty (StableEquivalence E (Dual (Dual E))))
     (E : Spectrum) :
@@ -330,17 +259,34 @@ theorem double_dual_stable_equivalence_symm
   match doubleDualStable E with
   | ⟨e⟩ => ⟨e.symm⟩
 
-/-- Triple dual reduces to single dual up to stable equivalence. -/
 theorem triple_dual_to_dual_stable_equivalence
+    (doubleDualStable : (E : Spectrum) → Nonempty (StableEquivalence E (Dual (Dual E))))
+    (E : Spectrum) :
+    Nonempty (StableEquivalence (Dual (Dual (Dual E))) (Dual E)) :=
+  double_dual_stable_equivalence_symm Dual doubleDualStable (Dual E)
+
+/-- With double duality, spectra with equivalent duals are equivalent. -/
+theorem dual_reflects_equivalence
     (doubleDualStable : (E : Spectrum) → Nonempty (StableEquivalence E (Dual (Dual E))))
     (dualFunctorial :
       {E F : Spectrum} →
         StableEquivalence E F →
           Nonempty (StableEquivalence (Dual F) (Dual E)))
-    (E : Spectrum) :
-    Nonempty (StableEquivalence (Dual (Dual (Dual E))) (Dual E)) :=
-  match doubleDualStable E with
-  | ⟨e⟩ => dualFunctorial e
+    {E F : Spectrum} (h : Nonempty (StableEquivalence (Dual E) (Dual F))) :
+    Nonempty (StableEquivalence E F) := by
+  obtain ⟨d⟩ := h
+  obtain ⟨d'⟩ := dualFunctorial d
+  obtain ⟨e⟩ := doubleDualStable E
+  obtain ⟨f⟩ := doubleDualStable F
+  exact ⟨(e.trans d'.symm).trans f.symm⟩
+
+/-- A constant operation doesn't satisfy double duality. -/
+theorem no_constant_dual (D : Spectrum.{0}) :
+    ¬ ∀ E : Spectrum.{0}, Nonempty (StableEquivalence E ((fun _ => D) ((fun _ => D) E))) := by
+  intro h
+  obtain ⟨b⟩ := h (SpectrumTheory.constantSpectrum ⟨Bool, true⟩)
+  obtain ⟨u⟩ := h (SpectrumTheory.constantSpectrum ⟨Unit, ()⟩)
+  exact StableEquivalence.bool_unit_not_equivalent ⟨b.trans u.symm⟩
 
 end SpanierWhitehead
 

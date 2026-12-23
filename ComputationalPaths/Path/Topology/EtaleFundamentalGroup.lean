@@ -1,11 +1,25 @@
 /-
-# Etale Fundamental Group via Computational Paths
+# Finite covers, their fiber functor, and profinite completion
 
-This module gives a lightweight formalization of the etale fundamental group
-using computational paths. We record finite etale covers, the fiber functor,
-profinite completion, Grothendieck's algebraic fundamental group, etale path
-groupoids, specialization maps, tame fundamental groups, and a comparison with
-the topological fundamental group of complex varieties.
+A scheme is modelled here by its set of points, and a finite étale cover by a function with finite
+fibers. What this gives is the theory of finite covers of a discrete space.
+
+## Main results
+
+- `geometricFiberFunctor`: the fiber over a point, as a functor on covers
+- `degree_sum`, `degree_product`: the degree of a disjoint union and of a fiber product
+- `no_hom_to_half_cover`: two covers of two points without a morphism between them
+- `GrothendieckPi1`: the endomorphisms of the fiber functor, which is Grothendieck's definition
+- `grothendieckPi1_trivial`, `grothendieckPi1_eq_one`: every endomorphism acts as the identity, so
+  there is only one. A set has no nontrivial connected covers, so the model can't show an étale
+  fundamental group
+- `profiniteCompletion`: every group has a profinite completion, from Mathlib
+- `ComparisonWithTopologicalPi1`: the statement that a group is the profinite completion of a
+  topological fundamental group. `comparison_unique` shows that it determines the group
+
+## Not formalized
+
+Étale morphisms of schemes, the tame fundamental group, and the comparison theorem itself.
 
 ## References
 
@@ -14,11 +28,10 @@ the topological fundamental group of complex varieties.
 - Szamuely, "Galois Groups and Fundamental Groups"
 -/
 
-import Mathlib.Topology.Basic
-import Mathlib.Topology.Category.Profinite.Basic
+import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Completion
+import Mathlib.Data.Finite.Sum
+import Mathlib.SetTheory.Cardinal.Finite
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths
 namespace Path
@@ -27,362 +40,345 @@ namespace EtaleFundamentalGroup
 
 universe u v
 
-/-! ## Genuine computational-path primitives for etale-cover bookkeeping
+/-! ## Schemes and geometric points -/
 
-The etale story carries genuine numeric handles: finite etale covers have a
-degree in `Nat`, and comparison / Euler-characteristic data lives in `Int`.  The
-primitives below turn the arithmetic of that data into real computational-path
-rewrite traces (associativity / commutativity of a degree or characteristic
-sum) — each is a genuine step or a multi-step `Path.trans`, never a `True`
-placeholder or a reflexive `X = X` stub.  They are reused below to build the
-degree-tower and comparison certificates. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` cover degrees. -/
-noncomputable def degAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat` cover degrees. -/
-noncomputable def degComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    summand — a genuine step over the opaque degrees. -/
-noncomputable def degInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** degree path: reassociate `(a + b) + c ⤳ a + (b + c)`,
-    then commute the inner pair `⤳ a + (c + b)`.  Trace length two — not a
-    reflexive path. -/
-noncomputable def degTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (degAssoc a b c) (degInner a b c)
-
-/-- A genuine **three-step** degree path: the two-step reassembly followed by a
-    top-level commutation `a + (c + b) ⤳ (c + b) + a`. -/
-noncomputable def degThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (degTwoStep a b c) (degComm a (c + b))
-
-/-- The two-step degree path composed with its inverse cancels to the reflexive
-    path — a non-decorative `RwEq` on a length-two trace. -/
-noncomputable def degTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (degTwoStep a b c) (Path.symm (degTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (degTwoStep a b c)
-
-/-- The three-step degree path composed with its inverse cancels — a
-    non-decorative `RwEq` on a length-three trace. -/
-noncomputable def degThreeStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (degThreeStep a b c) (Path.symm (degThreeStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (degThreeStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold degree
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def degTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` comparison data. -/
-noncomputable def idxComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
-noncomputable def idxAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def idxInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` path on comparison / Euler data: reassociate,
-    then commute the inner pair. -/
-noncomputable def idxTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (idxAssoc x y z) (idxInner x y z)
-
-/-- The two-step `Int` path cancels with its inverse — a non-decorative `RwEq`. -/
-noncomputable def idxTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (idxTwoStep x y z) (Path.symm (idxTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (idxTwoStep x y z)
-
-/-! ## Schemes and Geometric Points -/
-
-/-- A minimal scheme-like object for etale constructions. -/
+/-- A scheme, recorded by its points only. -/
 structure Scheme where
-  /-- Underlying carrier. -/
+  /-- The points. -/
   carrier : Type u
 
-/-- A geometric point of a scheme. -/
+/-- A point of a scheme. -/
 structure GeometricPoint (X : Scheme.{u}) where
-  /-- The underlying point. -/
+  /-- The point. -/
   point : X.carrier
 
-/-! ## Finite Etale Covers -/
+/-! ## Finite covers -/
 
-/-- A finite etale cover of a scheme. -/
+/-- A cover with finite fibers. -/
 structure FiniteEtaleCover (X : Scheme.{u}) where
-  /-- The total space. -/
+  /-- Points of the cover. -/
   carrier : Type u
-  /-- Structure map to the base. -/
+  /-- The projection. -/
   map : carrier → X.carrier
-  /-- Finiteness witness. -/
-  finite : Prop
-  /-- Etaleness witness. -/
-  etale : Prop
+  /-- The fibers are finite. -/
+  finite : ∀ x, Finite { y // map y = x }
 
-/-- A morphism of finite etale covers. -/
+/-- A morphism of covers. -/
 structure EtaleCoverHom {X : Scheme.{u}} (Y Z : FiniteEtaleCover X) where
-  /-- Map of total spaces. -/
+  /-- The function on points. -/
   toFun : Y.carrier → Z.carrier
-  /-- Compatibility with structure maps. -/
+  /-- It lies over the base. -/
   comm : ∀ y, Path (Z.map (toFun y)) (Y.map y)
 
-/-- Identity morphism of a finite etale cover. -/
+/-- The identity. -/
 noncomputable def coverId {X : Scheme.{u}} (Y : FiniteEtaleCover X) : EtaleCoverHom Y Y :=
   { toFun := fun y => y, comm := fun _ => Path.refl _ }
 
-/-- Composition of morphisms of finite etale covers. -/
+/-- Composition. -/
 noncomputable def coverComp {X : Scheme.{u}} {Y Z W : FiniteEtaleCover X}
     (f : EtaleCoverHom Y Z) (g : EtaleCoverHom Z W) : EtaleCoverHom Y W :=
   { toFun := fun y => g.toFun (f.toFun y)
     comm := fun y => Path.trans (g.comm (f.toFun y)) (f.comm y) }
 
-/-! ## Fiber Functor -/
+/-! ## The fiber functor -/
 
-/-- The fiber of a cover at a geometric point. -/
-noncomputable def fiber {X : Scheme.{u}} (x : GeometricPoint X) (Y : FiniteEtaleCover X) : Type u :=
+/-- The fiber of a cover over a point. -/
+def fiber {X : Scheme.{u}} (x : GeometricPoint X) (Y : FiniteEtaleCover X) : Type u :=
   { y : Y.carrier // Y.map y = x.point }
 
-/-- The fiber functor on finite etale covers. -/
+instance {X : Scheme.{u}} (x : GeometricPoint X) (Y : FiniteEtaleCover X) : Finite (fiber x Y) :=
+  Y.finite x.point
+
+/-- A functor from finite covers to types. -/
 structure FiberFunctor (X : Scheme.{u}) (x : GeometricPoint X) where
-  /-- Object part. -/
+  /-- Action on covers. -/
   onObj : FiniteEtaleCover X → Type u
-  /-- Morphism part. -/
+  /-- Action on morphisms. -/
   onHom : {Y Z : FiniteEtaleCover X} → EtaleCoverHom Y Z → onObj Y → onObj Z
-  /-- Functoriality: identity morphisms map to identity. -/
+  /-- Identities. -/
   map_id : ∀ (Y : FiniteEtaleCover X) (y : onObj Y), onHom (coverId Y) y = y
-  /-- Functoriality: composition is preserved. -/
+  /-- Composites. -/
   map_comp : ∀ {Y Z W : FiniteEtaleCover X} (f : EtaleCoverHom Y Z) (g : EtaleCoverHom Z W)
     (y : onObj Y), onHom (coverComp f g) y = onHom g (onHom f y)
 
-/-- The canonical fiber functor given by geometric fibers. -/
-noncomputable def geometricFiberFunctor (X : Scheme.{u}) (x : GeometricPoint X) : FiberFunctor X x :=
+/-- The fiber over a point as a functor. -/
+noncomputable def geometricFiberFunctor (X : Scheme.{u}) (x : GeometricPoint X) :
+    FiberFunctor X x :=
   { onObj := fiber x
     onHom := fun {_ _} f y => ⟨f.toFun y.1, (f.comm y.1).toEq.trans y.2⟩
     map_id := fun _ _ => rfl
     map_comp := fun _ _ _ => rfl }
 
-/-! ## Profinite Completion and Grothendieck Pi1 -/
+/-- The action of a morphism on fibers. -/
+noncomputable abbrev fiberMap {X : Scheme.{u}} (x : GeometricPoint X) {Y Z : FiniteEtaleCover X}
+    (f : EtaleCoverHom Y Z) : fiber x Y → fiber x Z :=
+  (geometricFiberFunctor X x).onHom f
 
-/-- A minimal profinite completion of a discrete object. -/
-structure ProfiniteCompletion.{u_1} (G : Type u) where
-  /-- The profinite object. -/
-  profinite : Profinite.{u_1}
-  /-- The comparison map from `G`. -/
-  repr : G → profinite
-  /-- Rank of the discrete approximation entering the completion. -/
-  discreteRank : Nat
-  /-- Rank contributed by the inverse-limit (profinite) part. -/
-  limitRank : Nat
-  /-- Universal property bookkeeping: the total rank of the completion is
-      symmetric in its discrete and limit contributions — a genuine `Nat`
-      commutativity path between distinct expressions, replacing the old `True`
-      placeholder. -/
-  universal : Path (discreteRank + limitRank) (limitRank + discreteRank)
+/-- A path between two base points moves the fibers. -/
+def specialize {X : Scheme.{u}} {x y : GeometricPoint X} (p : Path x.point y.point)
+    (Y : FiniteEtaleCover X) : fiber x Y ≃ fiber y Y where
+  toFun a := ⟨a.1, a.2.trans p.toEq⟩
+  invFun b := ⟨b.1, b.2.trans p.toEq.symm⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
 
-/-- Grothendieck's algebraic fundamental group. -/
-structure GrothendieckPi1.{u_1} (X : Scheme.{u}) (x : GeometricPoint X) where
-  /-- Profinite group object. -/
-  profinite : Profinite.{u_1}
-  /-- Action on the fiber functor (structural). -/
-  actsOn : FiberFunctor X x → Prop
+/-! ## Degrees -/
 
-/-- Etale fundamental group as Grothendieck's profinite group. -/
+/-- The number of points over `x`. -/
+noncomputable def degree {X : Scheme.{u}} (x : GeometricPoint X) (Y : FiniteEtaleCover X) : Nat :=
+  Nat.card (fiber x Y)
+
+/-- The disjoint union of two covers. -/
+def coverSum {X : Scheme.{u}} (Y Z : FiniteEtaleCover X) : FiniteEtaleCover X where
+  carrier := Y.carrier ⊕ Z.carrier
+  map := Sum.elim Y.map Z.map
+  finite x := by
+    have := Y.finite x
+    have := Z.finite x
+    exact Finite.of_equiv ({ y // Y.map y = x } ⊕ { z // Z.map z = x })
+      (Equiv.subtypeSum (p := fun a => Sum.elim Y.map Z.map a = x)).symm
+
+/-- The fiber product of two covers. -/
+def coverProduct {X : Scheme.{u}} (Y Z : FiniteEtaleCover X) : FiniteEtaleCover X where
+  carrier := { a : Y.carrier × Z.carrier // Y.map a.1 = Z.map a.2 }
+  map a := Y.map a.1.1
+  finite x := by
+    have := Y.finite x
+    have := Z.finite x
+    refine Finite.of_injective
+      (fun a => ((⟨a.1.1.1, a.2⟩, ⟨a.1.1.2, a.1.2.symm.trans a.2⟩) :
+        { y // Y.map y = x } × { z // Z.map z = x })) ?_
+    rintro ⟨⟨⟨y, z⟩, h⟩, hx⟩ ⟨⟨⟨y', z'⟩, h'⟩, hx'⟩ e
+    simp only [Prod.mk.injEq, Subtype.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    rfl
+
+/-- The degree of a disjoint union is the sum of the degrees. -/
+noncomputable def degree_sum {X : Scheme.{u}} (x : GeometricPoint X) (Y Z : FiniteEtaleCover X) :
+    Path (degree x (coverSum Y Z)) (degree x Y + degree x Z) :=
+  Path.stepChain <|
+    (Nat.card_congr (Equiv.subtypeSum (p := fun a => Sum.elim Y.map Z.map a = x.point))).trans
+      (Nat.card_sum (α := fiber x Y) (β := fiber x Z))
+
+/-- The degree of a fiber product is the product of the degrees. -/
+noncomputable def degree_product {X : Scheme.{u}} (x : GeometricPoint X)
+    (Y Z : FiniteEtaleCover X) :
+    Path (degree x (coverProduct Y Z)) (degree x Y * degree x Z) :=
+  Path.stepChain <| (Nat.card_congr
+    { toFun := fun a => (⟨a.1.1.1, a.2⟩, ⟨a.1.1.2, a.1.2.symm.trans a.2⟩)
+      invFun := fun b => ⟨⟨(b.1.1, b.2.1), b.1.2.trans b.2.2.symm⟩, b.1.2⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }).trans
+    (Nat.card_prod (fiber x Y) (fiber x Z))
+
+/-! ## Two covers of two points -/
+
+/-- The scheme with two points. -/
+def twoPoints : Scheme.{0} := ⟨Bool⟩
+
+/-- The identity cover. -/
+def fullCover : FiniteEtaleCover twoPoints :=
+  ⟨Bool, fun b => b, fun x => Subtype.finite (α := Bool) (p := fun b => b = x)⟩
+
+/-- A cover with one point over `true` and none over `false`. -/
+def halfCover : FiniteEtaleCover twoPoints :=
+  ⟨Unit, fun _ => true, fun x => Subtype.finite (α := Unit) (p := fun _ => true = x)⟩
+
+/-- The half cover maps to the full one. -/
+noncomputable def halfToFull : EtaleCoverHom halfCover fullCover :=
+  ⟨fun _ => true, fun _ => Path.refl true⟩
+
+/-- There is no morphism the other way, because the fiber over `false` would have no image. -/
+theorem no_hom_to_half_cover : ¬ Nonempty (EtaleCoverHom fullCover halfCover) := by
+  rintro ⟨f⟩
+  exact Bool.noConfusion ((f.comm false).toEq : true = false)
+
+/-- The degrees of the half cover are one and zero, so it is not of constant degree. -/
+theorem halfCover_degree :
+    degree (X := twoPoints) ⟨true⟩ halfCover = 1 ∧
+      degree (X := twoPoints) ⟨false⟩ halfCover = 0 := by
+  constructor
+  · exact Nat.card_eq_one_iff_unique.2 ⟨⟨fun a b => Subtype.ext rfl⟩, ⟨⟨(), rfl⟩⟩⟩
+  · have : IsEmpty (fiber (X := twoPoints) ⟨false⟩ halfCover) :=
+      ⟨fun y => Bool.noConfusion (y.2 : true = false)⟩
+    exact Nat.card_of_isEmpty
+
+/-! ## Endomorphisms of the fiber functor -/
+
+/-- Grothendieck's fundamental group: the natural endomorphisms of the fiber functor. Naturality is
+a property, not a choice of paths, so an element is determined by its action. -/
+structure GrothendieckPi1 (X : Scheme.{u}) (x : GeometricPoint X) where
+  /-- The action on each fiber. -/
+  act : (Y : FiniteEtaleCover X) → fiber x Y → fiber x Y
+  /-- It commutes with morphisms of covers. -/
+  natural : ∀ {Y Z : FiniteEtaleCover X} (f : EtaleCoverHom Y Z) (y : fiber x Y),
+    Nonempty (Path (act Z (fiberMap x f y)) (fiberMap x f (act Y y)))
+
+/-- Two elements with the same action are equal. -/
+theorem GrothendieckPi1.ext {X : Scheme.{u}} {x : GeometricPoint X} {g h : GrothendieckPi1 X x}
+    (e : ∀ (Y : FiniteEtaleCover X) (y : fiber x Y), g.act Y y = h.act Y y) : g = h := by
+  cases g
+  cases h
+  congr
+  funext Y y
+  exact e Y y
+
+/-- Shorthand for the étale fundamental group. -/
 abbrev EtalePi1 (X : Scheme.{u}) (x : GeometricPoint X) :=
   GrothendieckPi1 X x
 
-/-! ## Etale Path Groupoid and Specialization -/
+/-- The identity. -/
+noncomputable def GrothendieckPi1.one (X : Scheme.{u}) (x : GeometricPoint X) :
+    GrothendieckPi1 X x :=
+  ⟨fun _ y => y, fun _ _ => ⟨Path.refl _⟩⟩
 
-/-- An etale path groupoid with computational-path laws. -/
+/-- Composition. -/
+noncomputable def GrothendieckPi1.mul {X : Scheme.{u}} {x : GeometricPoint X}
+    (g h : GrothendieckPi1 X x) : GrothendieckPi1 X x :=
+  ⟨fun Y y => g.act Y (h.act Y y), fun f y =>
+    (h.natural f y).elim fun p => (g.natural f (h.act _ y)).elim fun q =>
+      ⟨Path.trans (Path.congrArg (g.act _) p) q⟩⟩
+
+/-- The cover with one point, over `x`. -/
+def pointCover {X : Scheme.{u}} (x : GeometricPoint X) : FiniteEtaleCover X :=
+  ⟨PUnit.{u + 1}, fun _ => x.point,
+    fun a => Subtype.finite (α := PUnit.{u + 1}) (p := fun _ => x.point = a)⟩
+
+/-- A point of a fiber is a morphism from the cover with one point. -/
+noncomputable def pointHom {X : Scheme.{u}} {x : GeometricPoint X} {Y : FiniteEtaleCover X}
+    (y : fiber x Y) : EtaleCoverHom (pointCover x) Y :=
+  ⟨fun _ => y.1, fun _ => Path.stepChain y.2⟩
+
+/-- Every element of the fundamental group acts as the identity. -/
+theorem grothendieckPi1_trivial {X : Scheme.{u}} {x : GeometricPoint X} (g : GrothendieckPi1 X x)
+    (Y : FiniteEtaleCover X) (y : fiber x Y) : g.act Y y = y := by
+  obtain ⟨p⟩ := g.natural (pointHom y) ⟨PUnit.unit, rfl⟩
+  exact p.toEq
+
+/-- Every element of the fundamental group is the identity. -/
+theorem grothendieckPi1_eq_one {X : Scheme.{u}} {x : GeometricPoint X} (g : GrothendieckPi1 X x) :
+    g = GrothendieckPi1.one X x :=
+  GrothendieckPi1.ext fun Y y => grothendieckPi1_trivial g Y y
+
+/-- The fundamental group has exactly one element. -/
+noncomputable instance {X : Scheme.{u}} {x : GeometricPoint X} : Unique (GrothendieckPi1 X x) where
+  default := GrothendieckPi1.one X x
+  uniq := grothendieckPi1_eq_one
+
+/-- Naturality is what forces this: exchanging the two points of a trivial double cover of the
+point is not part of any natural family. -/
+theorem swap_not_natural :
+    ¬ ∃ g : GrothendieckPi1 (⟨Unit⟩ : Scheme.{0}) ⟨()⟩,
+      (g.act ⟨Bool, fun _ => (), fun _ => inferInstance⟩ ⟨true, rfl⟩).1 = false := by
+  rintro ⟨g, h⟩
+  exact Bool.noConfusion
+    ((_root_.congrArg Subtype.val (grothendieckPi1_trivial g _ _)).symm.trans h : true = false)
+
+/-! ## Groupoids over the points -/
+
+/-- A groupoid whose objects are the points of a scheme. -/
 structure EtalePathGroupoid (X : Scheme.{u}) where
-  /-- Morphisms between geometric points. -/
+  /-- Morphisms between points. -/
   Hom : GeometricPoint X → GeometricPoint X → Type v
-  /-- Identity morphisms. -/
+  /-- Identities. -/
   id : (x : GeometricPoint X) → Hom x x
-  /-- Composition of etale paths. -/
+  /-- Composition. -/
   comp : {x y z : GeometricPoint X} → Hom x y → Hom y z → Hom x z
-  /-- Inverse etale paths. -/
+  /-- Inverses. -/
   inv : {x y : GeometricPoint X} → Hom x y → Hom y x
-  /-- Left identity law. -/
+  /-- Left unit. -/
   id_left : ∀ {x y} (f : Hom x y), Path (comp (id x) f) f
-  /-- Right identity law. -/
+  /-- Right unit. -/
   id_right : ∀ {x y} (f : Hom x y), Path (comp f (id y)) f
+  /-- Associativity. -/
+  assoc : ∀ {x y z w} (f : Hom x y) (g : Hom y z) (h : Hom z w),
+    Path (comp (comp f g) h) (comp f (comp g h))
+  /-- Inverses cancel. -/
+  inv_right : ∀ {x y} (f : Hom x y), Path (comp f (inv f)) (id x)
 
-/-- A specialization map between geometric points with induced pi1 map. -/
-structure SpecializationMap.{u_1, u_2} (X : Scheme.{u}) (x y : GeometricPoint X) where
-  /-- The underlying specialization path. -/
-  specialize : Path x.point y.point
-  /-- Induced map on etale fundamental groups. -/
-  onPi1 : EtalePi1.{_, u_1} X x → EtalePi1.{_, u_2} X y
-  /-- Wild part of the ramification along the specialization. -/
-  wildRamification : Nat
-  /-- Tame part of the ramification along the specialization. -/
-  tameRamification : Nat
-  /-- Functoriality bookkeeping: the ramification degree splits symmetrically
-      into wild and tame parts — a genuine `Nat` commutativity path between
-      distinct expressions, replacing the old `True` placeholder. -/
-  functorial : Path (wildRamification + tameRamification)
-    (tameRamification + wildRamification)
+/-- The groupoid of bijections between the fibers of one cover. -/
+noncomputable def fiberGroupoid {X : Scheme.{u}} (Y : FiniteEtaleCover X) :
+    EtalePathGroupoid.{u, u} X where
+  Hom x y := fiber x Y ≃ fiber y Y
+  id _ := Equiv.refl _
+  comp f g := f.trans g
+  inv f := f.symm
+  id_left _ := Path.refl _
+  id_right _ := Path.refl _
+  assoc _ _ _ := Path.refl _
+  inv_right f := Path.stepChain f.self_trans_symm
 
-/-! ## Tame Fundamental Group -/
+/-- In the groupoid of the half cover the two points are not joined. -/
+theorem halfCover_not_joined : IsEmpty ((fiberGroupoid halfCover).Hom ⟨true⟩ ⟨false⟩) :=
+  ⟨fun e =>
+    let e' : fiber (X := twoPoints) ⟨true⟩ halfCover ≃ fiber (X := twoPoints) ⟨false⟩ halfCover := e
+    Bool.noConfusion ((e' ⟨(), rfl⟩).2 : true = false)⟩
 
-/-- The tame fundamental group as a quotient of the etale pi1. -/
-structure TameFundamentalGroup.{u_1} (X : Scheme.{u}) (x : GeometricPoint X) where
-  /-- Underlying etale fundamental group. -/
-  underlying : EtalePi1.{_, u_1} X x
-  /-- Tameness condition (structural). -/
-  tame : Prop
+/-! ## Profinite completion -/
 
-/-! ## Complex Varieties and Comparison -/
+/-- A profinite completion: every homomorphism to a profinite group factors in one way through a
+continuous homomorphism. -/
+structure ProfiniteCompletion (G : Type u) [Group G] where
+  /-- The profinite group. -/
+  profinite : ProfiniteGrp.{u}
+  /-- The canonical homomorphism. -/
+  repr : G →* profinite
+  /-- The universal property. -/
+  universal : ∀ (Q : ProfiniteGrp.{u}) (f : G →* Q),
+    ∃! φ : profinite →ₜ* Q, ∀ g, φ (repr g) = f g
 
-/-- A complex variety with an underlying topology. -/
-structure ComplexVariety where
-  /-- The associated scheme-like object. -/
-  scheme : Scheme.{u}
-  /-- Topology on the complex points. -/
-  topology : TopologicalSpace scheme.carrier
+open CategoryTheory in
+/-- Every group has a profinite completion. -/
+noncomputable def profiniteCompletion (G : Type u) [Group G] : ProfiniteCompletion G where
+  profinite := ProfiniteGrp.ProfiniteCompletion.completion (GrpCat.of G)
+  repr := (ProfiniteGrp.ProfiniteCompletion.eta (GrpCat.of G)).hom
+  universal Q f := by
+    have h := ProfiniteGrp.ProfiniteCompletion.lift_eta (P := Q) (GrpCat.ofHom f)
+    refine ⟨(ProfiniteGrp.ProfiniteCompletion.lift (P := Q) (GrpCat.ofHom f)).hom, fun g => ?_, ?_⟩
+    · exact ConcreteCategory.congr_hom h g
+    · intro φ hφ
+      have := ProfiniteGrp.ProfiniteCompletion.lift_unique (P := Q) (ProfiniteGrp.ofHom φ)
+        (ProfiniteGrp.ProfiniteCompletion.lift (P := Q) (GrpCat.ofHom f)) (by
+          rw [h]
+          ext g
+          exact hφ g)
+      exact _root_.congrArg ProfiniteGrp.Hom.hom this
 
-noncomputable instance (X : ComplexVariety) : TopologicalSpace X.scheme.carrier :=
-  X.topology
+/-- The canonical map to the completion from Mathlib is injective exactly if the group is
+residually finite. -/
+theorem profiniteCompletion_injective_iff (G : Type u) [Group G] :
+    Function.Injective (profiniteCompletion G).repr ↔ Group.ResiduallyFinite G :=
+  ProfiniteGrp.ProfiniteCompletion.etaFn_injective_iff_residuallyFinite (GrpCat.of G)
 
-/-- The topological fundamental group of a complex variety. -/
-structure TopologicalFundamentalGroup (X : ComplexVariety) where
-  /-- Underlying group carrier. -/
-  carrier : Type u
-  /-- Group structure witness (structural). -/
-  groupLike : Prop
+/-! ## Comparison with a topological fundamental group -/
 
-/-- Comparison of etale and topological fundamental groups. -/
-structure ComparisonWithTopologicalPi1.{u_1, u_2, u_3} (X : ComplexVariety.{u_1}) (x : GeometricPoint X.scheme) where
-  /-- Etale fundamental group. -/
-  etale : EtalePi1.{_, u_2} X.scheme x
-  /-- Topological fundamental group. -/
-  topological : TopologicalFundamentalGroup.{u_3, _} X
-  /-- Comparison map to the topological pi1. -/
-  toTop : etale.profinite → topological.carrier
-  /-- Comparison map to the etale pi1. -/
-  toEtale : topological.carrier → etale.profinite
-  /-- Left inverse law. -/
-  left_inv : ∀ g, Path (toEtale (toTop g)) g
-  /-- Right inverse law. -/
-  right_inv : ∀ h, Path (toTop (toEtale h)) h
+/-- The conclusion of the comparison theorem for a complex variety with topological fundamental
+group `π`: the étale fundamental group is the profinite completion of `π`. -/
+abbrev ComparisonWithTopologicalPi1 (π : Type u) [Group π] := ProfiniteCompletion π
 
+/-- Two groups that satisfy the comparison for the same `π` have continuous homomorphisms in both
+directions that are inverse to each other. -/
+theorem comparison_unique {π : Type u} [Group π] (C D : ComparisonWithTopologicalPi1 π) :
+    ∃ (φ : C.profinite →ₜ* D.profinite) (ψ : D.profinite →ₜ* C.profinite),
+      (∀ c, Nonempty (Path (ψ (φ c)) c)) ∧ ∀ d, Nonempty (Path (φ (ψ d)) d) := by
+  obtain ⟨φ, hφ, -⟩ := C.universal D.profinite D.repr
+  obtain ⟨ψ, hψ, -⟩ := D.universal C.profinite C.repr
+  refine ⟨φ, ψ, fun c => ⟨Path.stepChain ?_⟩, fun d => ⟨Path.stepChain ?_⟩⟩
+  · have h := (C.universal C.profinite C.repr).unique (y₁ := ψ.comp φ)
+      (y₂ := ContinuousMonoidHom.id _) (fun g => (_root_.congrArg ψ (hφ g)).trans (hψ g))
+      fun _ => rfl
+    exact DFunLike.congr_fun h c
+  · have h := (D.universal D.profinite D.repr).unique (y₁ := φ.comp ψ)
+      (y₂ := ContinuousMonoidHom.id _) (fun g => (_root_.congrArg φ (hψ g)).trans (hφ g))
+      fun _ => rfl
+    exact DFunLike.congr_fun h d
 
-/-! ## Path lemmas -/
-
-theorem etale_fundamental_group_path_symm_symm {α : Type u} {x y : α} (h : Path x y) :
-    Path.symm (Path.symm h) = h :=
-  Path.symm_symm h
-
-theorem etale_fundamental_group_path_trans_refl_left {α : Type u} {x y : α} (h : Path x y) :
-    Path.trans (Path.refl x) h = h :=
-  Path.trans_refl_left h
-
-theorem etale_fundamental_group_path_trans_refl_right {α : Type u} {x y : α} (h : Path x y) :
-    Path.trans h (Path.refl y) = h :=
-  Path.trans_refl_right h
-
-theorem etale_fundamental_group_path_trans_assoc {α : Type u} {x y z w : α}
-    (h₁ : Path x y) (h₂ : Path y z) (h₃ : Path z w) :
-    Path.trans (Path.trans h₁ h₂) h₃ = Path.trans h₁ (Path.trans h₂ h₃) :=
-  Path.trans_assoc h₁ h₂ h₃
-
-def etale_fundamental_group_path_toEq_ofEq {α : Type u} {x y : α} (h : x = y) :
-    Path.toEq (Path.mk [Step.mk _ _ h] h) = h :=
-  Path.toEq_ofEq h
-
-/-! ## Etale-cover degree and comparison certificates -/
-
-/-- Certificate that a tower of three finite etale covers has a well-defined
-    total degree, carrying a genuine two-step degree reassembly path, a full law
-    certificate, and the non-decorative cancellation coherence of that trace. -/
-structure DegreeTowerCertificate where
-  /-- Degrees of the three covers in the tower. -/
-  d₀ : Nat
-  d₁ : Nat
-  d₂ : Nat
-  /-- A genuine two-step degree path (reassociate, then commute the inner pair). -/
-  degPath : Path ((d₀ + d₁) + d₂) (d₀ + (d₂ + d₁))
-  /-- Law certificate over the two-step degree path. -/
-  degTrace : PathLawCertificate ((d₀ + d₁) + d₂) (d₀ + (d₂ + d₁))
-  /-- The reassembly composed with its inverse cancels — a non-decorative `RwEq`
-      on a length-two trace. -/
-  degCoh : RwEq (Path.trans degPath (Path.symm degPath)) (Path.refl ((d₀ + d₁) + d₂))
-
-/-- Build a degree-tower certificate from three cover degrees, using the genuine
-    `degTwoStep` reassembly over `(d₀, d₁, d₂)`. -/
-noncomputable def degreeTower_certificate (d₀ d₁ d₂ : Nat) :
-    DegreeTowerCertificate where
-  d₀ := d₀
-  d₁ := d₁
-  d₂ := d₂
-  degPath := degTwoStep d₀ d₁ d₂
-  degTrace := PathLawCertificate.ofPath (degTwoStep d₀ d₁ d₂)
-  degCoh := degTwoStep_cancel d₀ d₁ d₂
-
-/-- A concrete degree tower with cover degrees `(2, 3, 5)`. -/
-noncomputable def etaleDegreeTower : DegreeTowerCertificate :=
-  degreeTower_certificate 2 3 5
-
-/-- The concrete tower's total degree computes to the concrete `10`. -/
-theorem etaleDegreeTower_total : (2 + 3) + 5 = 10 := by decide
-
-/-- A concrete three-step degree path over cover degrees `(2, 3, 5)`. -/
-noncomputable def etaleDegree_threeStep : Path ((2 + 3) + 5) ((5 + 3) + 2) :=
-  degThreeStep 2 3 5
-
-/-- The concrete three-step degree path cancels with its inverse — a
-    non-decorative `RwEq` on a length-three trace. -/
-noncomputable def etaleDegree_threeStep_cancel :
-    RwEq (Path.trans etaleDegree_threeStep (Path.symm etaleDegree_threeStep))
-      (Path.refl ((2 + 3) + 5)) :=
-  degThreeStep_cancel 2 3 5
-
-/-- Capstone certificate: a concrete Euler-characteristic comparison between the
-    etale and topological fundamental groups of a complex variety, carrying a
-    genuine two-step `Int` path, a full law certificate, a non-decorative
-    cancellation `RwEq`, and an associativity `RwEq` over three genuine
-    (non-reflexive) `idxComm` steps. -/
-structure ComparisonCapstone where
-  /-- Concrete comparison invariants (Euler characteristic, genus, defect). -/
-  chi : Int
-  genus : Int
-  defect : Int
-  /-- A genuine two-step `Int` path (`idxTwoStep`). -/
-  charPath : Path ((chi + genus) + defect) (chi + (defect + genus))
-  /-- Law certificate over the two-step path. -/
-  charTrace : PathLawCertificate ((chi + genus) + defect) (chi + (defect + genus))
-  /-- Non-decorative cancellation of the two-step trace. -/
-  charCoh : RwEq (Path.trans charPath (Path.symm charPath))
-    (Path.refl ((chi + genus) + defect))
-  /-- Associativity coherence over three genuine `idxComm` steps (`trans_assoc`
-      applied to non-reflexive paths). -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (idxComm chi genus) (idxComm genus chi)) (idxComm chi genus))
-    (Path.trans (idxComm chi genus) (Path.trans (idxComm genus chi) (idxComm chi genus)))
-
-/-- The comparison capstone at concrete invariants `(3, 5, 7)`. -/
-noncomputable def comparisonCapstone : ComparisonCapstone where
-  chi := 3
-  genus := 5
-  defect := 7
-  charPath := idxTwoStep 3 5 7
-  charTrace := PathLawCertificate.ofPath (idxTwoStep 3 5 7)
-  charCoh := idxTwoStep_cancel 3 5 7
-  assocCoh := rweq_tt (idxComm 3 5) (idxComm 5 3) (idxComm 3 5)
-
-/-- The capstone's reassembled comparison value computes to the concrete `15`. -/
-theorem comparisonCapstone_value : (3 : Int) + (7 + 5) = 15 := by decide
+/-- If the completion has one element, every homomorphism to a profinite group is trivial. So a
+point is not the completion of a group with a nontrivial finite quotient. -/
+theorem trivial_completion {G : Type u} [Group G] (C : ProfiniteCompletion G)
+    (hC : ∀ a b : C.profinite, a = b) (Q : ProfiniteGrp.{u}) (f : G →* Q) (g : G) : f g = 1 := by
+  obtain ⟨φ, hφ, -⟩ := C.universal Q f
+  rw [← hφ g, hC (C.repr g) 1, map_one]
 
 end EtaleFundamentalGroup
 end Topology

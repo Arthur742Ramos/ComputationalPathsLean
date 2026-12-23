@@ -7,6 +7,7 @@ and a Burnside Mackey functor example.
 
 ## Key Definitions
 
+- `SpectralAlgebra.Spectrum`: a sequence of pointed types
 - `GSet`, `FiniteGSet`, `GSetHom`
 - `MackeyFunctor`, `SpectralMackeyFunctor`
 - `GreenFunctor`, `TambaraFunctor`
@@ -21,17 +22,25 @@ and a Burnside Mackey functor example.
 -/
 
 import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Algebra.SpectralAlgebra
 import ComputationalPaths.Path.Rewrite.RwEq
+
+universe u v w
 
 namespace ComputationalPaths
 namespace Path
 namespace Algebra
+
+/-- A sequence of pointed types, one for each natural number.  It has no structure
+maps, so it is the underlying data of a spectrum and not a spectrum. -/
+structure SpectralAlgebra.Spectrum where
+  /-- The type at each level. -/
+  level : Nat → Type u
+  /-- Basepoint at each level. -/
+  basepoint : (n : Nat) → level n
+
 namespace SpectralMackey
 
 open SpectralAlgebra
-
-universe u v w
 
 /-! ## G-sets and equivariant maps -/
 
