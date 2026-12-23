@@ -12,8 +12,6 @@ realization varies continuously on every stratum.
 
 namespace ComputationalPaths.Path.GeometricTopology.LiteralWord.Strata
 
-set_option backward.isDefEq.respectTransparency false
-
 open unitInterval
 open scoped Topology ContinuousMap
 
@@ -368,8 +366,9 @@ theorem toTotalWord_injective : Function.Injective (toTotalWord S) := by
       rfl
   | succ n =>
       have hlist := _root_.congrArg (fun z : TotalWord S => z.2.2.toList) h
-      have hf : x.down.1 = y.down.1 := List.ofFn_injective (by
-        simpa only [toTotalWord, toWord, fromList_toList] using hlist)
+      have hf : x.down.1 = y.down.1 := List.ofFn_injective
+        ((fromList_toList _ (compatible_fits S n x.down)).symm.trans
+          (hlist.trans (fromList_toList _ (compatible_fits S n y.down))))
       exact _root_.congrArg (Sigma.mk (n + 1)) (ULift.ext x y (Subtype.ext hf))
 
 theorem toTotalWord_surjective : Function.Surjective (toTotalWord S) := by

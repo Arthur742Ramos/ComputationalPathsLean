@@ -72,7 +72,6 @@ theorem continuous_toRaw
   exact (h.comp (continuous_fst.comp continuous_subtype_val)).prodMk
     (h.comp (continuous_snd.comp continuous_subtype_val))
 
-set_option backward.isDefEq.respectTransparency false in
 noncomputable def quotientEquiv (P : ScopedGeometricRewritePresentation S) :
     Quotient (rawSetoid P) ≃ Quotient (wordSetoid P) where
   toFun := Quotient.map ofRaw (fun _ _ h =>
@@ -87,7 +86,7 @@ noncomputable def quotientEquiv (P : ScopedGeometricRewritePresentation S) :
   right_inv x := by
     refine Quotient.inductionOn x ?_
     intro p
-    simp only [Quotient.map_mk, ofRaw_toRaw]
+    exact _root_.congrArg (Quotient.mk _) (ofRaw_toRaw p)
 
 /-- Both quotient continuities are obtained on composable representatives. -/
 noncomputable def quotientHomeomorph (P : ScopedGeometricRewritePresentation S)

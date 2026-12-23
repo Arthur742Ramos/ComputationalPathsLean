@@ -37,7 +37,6 @@ private theorem isOpen_mapsTo_finite
 
 variable [LocallyPathConnectedSpace X]
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Local endpoint variation for compact-open paths. -/
 theorem exists_endpoint_varying_ladder
     (hsemi : SemilocallySimplyConnected X)
@@ -197,15 +196,13 @@ theorem exists_endpoint_varying_ladder
         apply homotopic_of_boundary_homotopic_refl
         apply hVnull i _
         · exact hVrange i (_root_.Path.source_mem_range _)
-        · rw [_root_.Path.trans_range, _root_.Path.trans_range,
-            _root_.Path.trans_range]
-          refine union_subset (hVrange i) ?_
-          refine union_subset (hbetaRight i) ?_
-          refine union_subset ?_ (by
-            rw [_root_.Path.symm_range]
-            exact hbetaLeft i)
-          rw [_root_.Path.symm_range]
-          exact hdeltaRange i
+        · refine (_root_.Path.trans_range _ _).subset.trans
+            (union_subset (hVrange i) ?_)
+          refine (_root_.Path.trans_range _ _).subset.trans
+            (union_subset (hbetaRight i) ?_)
+          refine (_root_.Path.trans_range _ _).subset.trans (union_subset ?_ ?_)
+          · exact (_root_.Path.symm_range _).subset.trans (hdeltaRange i)
+          · exact (_root_.Path.symm_range _).subset.trans (hbetaLeft i)
       have hLadder := homotopic_concat_of_homotopic_ladder
         (p := fun i : Fin (m + 2) => eta (t i))
         (q := fun i : Fin (m + 2) => delta (t i))

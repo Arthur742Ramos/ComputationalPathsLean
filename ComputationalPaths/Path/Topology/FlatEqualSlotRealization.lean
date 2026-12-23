@@ -335,7 +335,6 @@ theorem signedRealization_symm (s : SignedStep Step) (t : ℝ) :
       congr 1
       ring
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Every signed primitive letter occupies exactly its prescribed equal slot.
 Both ends of each slot are included; endpoint compatibility handles seams. -/
 theorem flatRealize_slot {a b : A} (p : GeometricTrace S a b) :
@@ -346,7 +345,12 @@ theorem flatRealize_slot {a b : A} (p : GeometricTrace S a b) :
   | refl a => intro i; exact Fin.elim0 i
   | single s =>
       intro i t
-      simp [flatRealize, letters, traceLength, signedRealization]
+      have hi : (i.val : ℝ) = 0 := by
+        have hlt : i.val < 1 := i.isLt
+        exact_mod_cast Nat.lt_one_iff.mp hlt
+      change (S.realize s).extend (((i.val : ℝ) + (t : ℝ)) / ((1 : ℕ) : ℝ)) =
+        (S.realize s).extend (t : ℝ)
+      rw [hi, _root_.zero_add, Nat.cast_one, div_one]
   | trans p q ihp ihq =>
       intro i t
       refine Fin.addCases (fun j => ?_) (fun j => ?_) i

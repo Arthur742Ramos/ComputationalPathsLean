@@ -36,7 +36,6 @@ abbrev UniversalClass {a b : A} :=
 
 /-! ## The universal open-path section -/
 
-set_option backward.isDefEq.respectTransparency false in
 noncomputable def universalOpenSection {a b : A} (γ : _root_.Path a b) :
     UniversalOpen (A := A) (a := a) (b := b) :=
   { trace :=
@@ -53,7 +52,8 @@ noncomputable def universalOpenSection {a b : A} (γ : _root_.Path a b) :
                 (GeometricTrace.single
                   (S := UniversalSystem.toGeometricStepSystem) γ.toContinuousMap)) =
             γ := by
-        rw [ContinuousGeometricStepSystemMap.castTrace_realize]
+        refine (ContinuousGeometricStepSystemMap.castTrace_realize (S := UniversalSystem)
+          γ.source.symm γ.target.symm _).trans ?_
         ext t
         rfl
       rw [hrealize]
@@ -63,16 +63,11 @@ theorem universalOpenSection_geometric {a b : A} (γ : _root_.Path a b) :
     (universalOpenSection γ).geometric = γ :=
   rfl
 
-set_option backward.isDefEq.respectTransparency false in
 theorem universalOpenSection_traceRealize {a b : A}
     (γ : _root_.Path a b) :
     GeometricTrace.realize (universalOpenSection γ).trace = γ := by
-  change GeometricTrace.realize
-      (ContinuousGeometricStepSystemMap.castTrace
-        (S := UniversalSystem) γ.source.symm γ.target.symm
-        (GeometricTrace.single
-          (S := UniversalSystem.toGeometricStepSystem) γ.toContinuousMap)) = γ
-  rw [ContinuousGeometricStepSystemMap.castTrace_realize]
+  refine (ContinuousGeometricStepSystemMap.castTrace_realize (S := UniversalSystem)
+    γ.source.symm γ.target.symm _).trans ?_
   ext t
   rfl
 
@@ -119,16 +114,10 @@ theorem to_fromPathClass {a b : A}
       Quotient.mk' γ := by
   rfl
 
-set_option backward.isDefEq.respectTransparency false in
 theorem universalOpenSection_traceLength {a b : A} (γ : _root_.Path a b) :
-    GeometricTrace.traceLength (universalOpenSection γ).trace = 1 := by
-  change GeometricTrace.traceLength
-    (ContinuousGeometricStepSystemMap.castTrace
-      (S := UniversalSystem) γ.source.symm γ.target.symm
-      (GeometricTrace.single
-        (S := UniversalSystem.toGeometricStepSystem) γ.toContinuousMap)) = 1
-  rw [ContinuousGeometricStepSystemMap.castTrace_length]
-  rfl
+    GeometricTrace.traceLength (universalOpenSection γ).trace = 1 :=
+  ContinuousGeometricStepSystemMap.castTrace_length (S := UniversalSystem)
+    γ.source.symm γ.target.symm _
 
 theorem continuous_universalOpenSection {a b : A} :
     Continuous (universalOpenSection (A := A) :

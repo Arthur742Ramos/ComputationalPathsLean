@@ -143,21 +143,19 @@ theorem flatSignedCount_symm (u : FlatWord Generator) :
   exact (Equiv.sum_comp (Fin.revPerm)
     (fun i => -signedLetterCount (u.2 i)))
 
-set_option backward.isDefEq.respectTransparency false in
 theorem duplicateSignedCount_eq_flat
     {a b : ConcreteCircleWinding.TopologicalCircle}
     (p : GeometricTrace duplicateCircleSystem.toGeometricStepSystem a b) :
     duplicateSignedCount p = flatSignedCount (GeometricTrace.flatWord p) := by
   induction p with
-  | refl a => simp [duplicateSignedCount, flatSignedCount]
-  | single g => cases g <;> simp [duplicateSignedCount, flatSignedCount,
-      signedLetterCount]
+  | refl a => rfl
+  | single g => cases g <;> rfl
   | trans p q ihp ihq =>
-      simp [duplicateSignedCount, GeometricTrace.flatWord_trans,
-        flatSignedCount_trans, ihp, ihq]
+      rw [GeometricTrace.flatWord_trans, flatSignedCount_trans, ← ihp, ← ihq]
+      rfl
   | symm p ih =>
-      simp [duplicateSignedCount, GeometricTrace.flatWord_symm,
-        flatSignedCount_symm, ih]
+      rw [GeometricTrace.flatWord_symm, flatSignedCount_symm, ← ih]
+      rfl
 
 theorem continuous_flatSignedCount : Continuous flatSignedCount := by
   exact continuous_of_discreteTopology

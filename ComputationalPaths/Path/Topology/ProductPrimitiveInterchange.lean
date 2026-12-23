@@ -186,7 +186,6 @@ noncomputable def primitiveProductPresentation
   rule := PrimitiveProductRule P Q
   sound_rule := PrimitiveProductRule.sound
 
-set_option backward.isDefEq.respectTransparency false in
 private theorem primitiveSwapSingleSingle
     (P : ScopedGeometricRewritePresentation S)
     (Q : ScopedGeometricRewritePresentation T)
@@ -197,13 +196,9 @@ private theorem primitiveSwapSingleSingle
         ((verticalSystemMap S T (S.tgt e)).mapTrace (.single f)))
       (.trans
         ((verticalSystemMap S T (S.src e)).mapTrace (.single f))
-        ((horizontalSystemMap S T (T.tgt f)).mapTrace (.single e))) := by
-  simpa [horizontalSystemMap, verticalSystemMap,
-    ProductSystem, productGeometricStepSystem,
-    ContinuousGeometricStepSystemMap.mapTrace,
-    ContinuousGeometricStepSystemMap.castTrace] using
-    (ScopedRwEq.generator (P := primitiveProductPresentation P Q)
-      (PrimitiveProductRule.interchange e f))
+        ((horizontalSystemMap S T (T.tgt f)).mapTrace (.single e))) :=
+  ScopedRwEq.generator (P := primitiveProductPresentation P Q)
+    (PrimitiveProductRule.interchange e f)
 
 private theorem primitiveSwapLeftTrace
     (P : ScopedGeometricRewritePresentation S)

@@ -216,17 +216,12 @@ theorem scoped_iff_encode_eq (α β : _root_.Path x x) (p q : Trace α β) :
   rw [scoped_iff_reducedWord_eq, reducedWord_eq_toWord, reducedWord_eq_toWord,
     FreeGroup.toWord_inj]
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Generator reconstruction is derived from the structural right unit. -/
 theorem primitive_roundtrip (α β : _root_.Path x x) (s : Label) :
     ScopedRwEq (presentation α β) (.single s : Trace α β)
       (decode α β (FreeGroup.of s).toWord) := by
-  have h : ScopedRwEq (presentation α β) (.single s : Trace α β)
-      ((.single s : Trace α β).trans (.refl x)) :=
-    (ScopedRwEq.trans_refl (P := presentation α β) (.single s : Trace α β)).symm
-  change ScopedRwEq (presentation α β) (.single s : Trace α β)
-    ((.single s : Trace α β).trans (.refl x))
-  exact h
+  rw [FreeGroup.toWord_of]
+  exact (ScopedRwEq.trans_refl (P := presentation α β) (.single s : Trace α β)).symm
 
 noncomputable def quotientEncode (α β : _root_.Path x x) : ScopedGroup α β → FreeGroup Label :=
   Quotient.lift (encode α β) (fun _ _ h => encode_invariant α β h)
