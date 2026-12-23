@@ -170,6 +170,14 @@ end FiberwiseTrivialization
 
 @[deprecated FiberwiseTrivialization (since := "2026-12-23")]
 alias LocalTrivializationSimple := FiberwiseTrivialization
+@[deprecated FiberwiseTrivialization.left_inv_path (since := "2026-12-23")]
+alias LocalTrivializationSimple.left_inv_path := FiberwiseTrivialization.left_inv_path
+@[deprecated FiberwiseTrivialization.right_inv_path (since := "2026-12-23")]
+alias LocalTrivializationSimple.right_inv_path := FiberwiseTrivialization.right_inv_path
+@[deprecated FiberwiseTrivialization.toEquiv (since := "2026-12-23")]
+alias LocalTrivializationSimple.toEquiv := FiberwiseTrivialization.toEquiv
+@[deprecated FiberwiseTrivialization.toFiberBundleData (since := "2026-12-23")]
+alias LocalTrivializationSimple.toFiberBundleData := FiberwiseTrivialization.toFiberBundleData
 
 /-! ## Transition Functions
 
