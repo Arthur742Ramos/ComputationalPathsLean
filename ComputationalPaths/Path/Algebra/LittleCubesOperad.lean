@@ -124,7 +124,7 @@ structure EnAlgebra (n : Nat) where
   act : {k : Nat} → EnSpace n k → (Fin k → carrier) → carrier
   /-- Equivariance under permutations. -/
   equivariant : {k : Nat} → ∀ (σ : Perm k) (c : EnSpace n k) (xs : Fin k → carrier),
-    act (enAction n σ c) xs = act c (xs ∘ σ.invFun)
+    act (enAction n σ c) xs = act c (xs ∘ σ.toFun)
   /-- Unit: acting by the identity cube on a single element returns it. -/
   unit_act : ∀ x : carrier,
     act (identityCube n) (fun _ => x) = x
@@ -144,7 +144,7 @@ noncomputable def EnAlgebra.unit_act_path {n : Nat} (A : EnAlgebra n) (x : A.car
 /-- Path-valued equivariance. -/
 noncomputable def EnAlgebra.equivariant_path {n : Nat} (A : EnAlgebra n)
     {k : Nat} (σ : Perm k) (c : EnSpace n k) (xs : Fin k → A.carrier) :
-    Path (A.act (enAction n σ c) xs) (A.act c (xs ∘ σ.invFun)) :=
+    Path (A.act (enAction n σ c) xs) (A.act c (xs ∘ σ.toFun)) :=
   Path.stepChain (A.equivariant σ c xs)
 
 /-! ## Connection to recognition principle -/

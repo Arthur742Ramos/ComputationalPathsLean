@@ -45,7 +45,7 @@ structure AlgOverOperad (O : CleanOperad) where
     Path (act O.unit (fun _ => x)) x
   /-- Equivariance, witnessed by Path. -/
   equivariant : {n : Nat} → ∀ (σ : Perm n) (θ : O.ops n) (xs : Fin n → carrier),
-    Path (act (O.action σ θ) xs) (act θ (xs ∘ σ.invFun))
+    Path (act (O.action σ θ) xs) (act θ (xs ∘ σ.toFun))
 
 /-- The trivial Path-valued algebra over any operad. -/
 noncomputable def AlgOverOperad.trivial (O : CleanOperad) : AlgOverOperad O where

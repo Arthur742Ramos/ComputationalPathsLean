@@ -1,11 +1,26 @@
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Tactic.Group
+import Mathlib.Tactic.Ring
 
 /-!
 # Quantum group paths: R-matrices
 
-This module models R-matrices as path-preserving braidings. The Yang-Baxter
-equation, inverse laws, and transport behavior are tracked by explicit
-computational paths and `Path.Step` witnesses.
+This module records invertible solutions `R : A × A → A × A` of the Yang-Baxter equation,
+with `Path` witnesses, their normalizations by `Path.Step`, and derived `RwEq` lemmas. They
+are the version of an R-matrix for sets instead of vector spaces.
+
+## Key Results
+
+- `conjugation`: in a group `(a, b) ↦ (b, b⁻¹ a b)` is a solution
+- `conjugation_sq_iff`: its square fixes `(a, b)` exactly if `a` and `b` commute, so the braiding
+  isn't a symmetry in general
+- `reflection`: the solution `(a, b) ↦ (b, 2 b - a)` on the integers, of infinite order
+- `shear_not_yangBaxter`: the bijection `(a, b) ↦ (a + b, b)` is no solution
+
+## References
+
+- Drinfeld, "On some unsolved problems in quantum group theory"
 -/
 
 namespace ComputationalPaths
@@ -126,6 +141,73 @@ noncomputable def yangBaxter_symm (x : A × A × A) :
   Path.symm (R.yangBaxterPath x)
 
 end RMatrixPathData
+
+/-! ## Examples -/
+
+/-- The exchange of two elements of a group with a conjugation. -/
+noncomputable def conjugation (G : Type u) [Group G] : RMatrixPathData G where
+  braid := fun x => (x.2, x.2⁻¹ * x.1 * x.2)
+  braidInv := fun x => (x.1 * x.2 * x.1⁻¹, x.1)
+  mapPath := fun p => Path.congrArg (fun x : G × G => (x.2, x.2⁻¹ * x.1 * x.2)) p
+  leftInvPath := fun x => Path.stepChain (Prod.ext (by
+    show x.2 * (x.2⁻¹ * x.1 * x.2) * x.2⁻¹ = x.1
+    group) rfl)
+  rightInvPath := fun x => Path.stepChain (Prod.ext rfl (by
+    show x.1⁻¹ * (x.1 * x.2 * x.1⁻¹) * x.1 = x.2
+    group))
+  yangBaxterPath := fun x => Path.stepChain (Prod.ext rfl (Prod.ext rfl (by
+    show x.2.2⁻¹ * (x.2.1⁻¹ * x.1 * x.2.1) * x.2.2 =
+      (x.2.2⁻¹ * x.2.1 * x.2.2)⁻¹ * (x.2.2⁻¹ * x.1 * x.2.2) * (x.2.2⁻¹ * x.2.1 * x.2.2)
+    group)))
+
+/-- The double exchange fixes a pair exactly if its elements commute. -/
+theorem conjugation_sq_iff {G : Type u} [Group G] (a b : G) :
+    (conjugation G).braid ((conjugation G).braid (a, b)) = (a, b) ↔ a * b = b * a := by
+  show (b⁻¹ * a * b, (b⁻¹ * a * b)⁻¹ * b * (b⁻¹ * a * b)) = (a, b) ↔ _
+  constructor
+  · intro h
+    have h1 : b⁻¹ * a * b = a := _root_.congrArg Prod.fst h
+    rw [mul_assoc] at h1
+    exact eq_mul_of_inv_mul_eq h1
+  · intro h
+    have h1 : b⁻¹ * a * b = a := by rw [mul_assoc, h, inv_mul_cancel_left]
+    rw [h1, mul_assoc, ← h, inv_mul_cancel_left]
+
+/-- The exchange of two integers with a reflection. -/
+noncomputable def reflection : RMatrixPathData Int where
+  braid := fun x => (x.2, 2 * x.2 - x.1)
+  braidInv := fun x => (2 * x.1 - x.2, x.1)
+  mapPath := fun p => Path.congrArg (fun x : Int × Int => (x.2, 2 * x.2 - x.1)) p
+  leftInvPath := fun x => Path.stepChain (Prod.ext (by
+    show 2 * x.2 - (2 * x.2 - x.1) = x.1
+    ring) rfl)
+  rightInvPath := fun x => Path.stepChain (Prod.ext rfl (by
+    show 2 * x.1 - (2 * x.1 - x.2) = x.2
+    ring))
+  yangBaxterPath := fun x => Path.stepChain (Prod.ext rfl (Prod.ext rfl (by
+    show 2 * x.2.2 - (2 * x.2.1 - x.1) = 2 * (2 * x.2.2 - x.2.1) - (2 * x.2.2 - x.1)
+    ring)))
+
+/-- After `n` exchanges the pair `(0, 1)` is `(n, n + 1)`, so no power of the exchange is the
+identity. -/
+theorem reflection_iterate (n : Nat) :
+    reflection.braid^[n] (0, 1) = ((n : Int), (n : Int) + 1) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih]
+    show ((n : Int) + 1, 2 * ((n : Int) + 1) - n) = _
+    refine Prod.ext ?_ ?_
+    · show (n : Int) + 1 = ((n + 1 : Nat) : Int)
+      omega
+    · show 2 * ((n : Int) + 1) - n = ((n + 1 : Nat) : Int) + 1
+      omega
+
+/-- The bijection `(a, b) ↦ (a + b, b)` doesn't satisfy the Yang-Baxter equation. -/
+theorem shear_not_yangBaxter :
+    IsEmpty (YangBaxter (fun x : Int × Int => (x.1 + x.2, x.2))) :=
+  ⟨fun h => absurd (show ((2, 1, 0) : Int × Int × Int) = (1, 1, 0) from (h (0, 1, 0)).toEq)
+    (by decide)⟩
 end RMatrixPaths
 end Quantum
 end ComputationalPaths
