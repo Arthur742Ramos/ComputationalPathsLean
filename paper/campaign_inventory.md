@@ -1,5 +1,10 @@
 # Campaign Inventory: Waves 2–5 Complete Listing
 
+> **Superseded, December 2026.** This campaign note counts too few critical pairs. The completed
+> groupoid rules have 48 critical-pair families (`CPFamily`, with `peak_cover` proving that the list is
+> complete). The nine families used here do not generate all 3-cells (`nine_families_not_enough`); the
+> 48 do (`critical_cells_connect`). The rest of the note is kept as it was written.
+
 ## Overview
 
 This document provides a complete inventory of all new files, theorems,
