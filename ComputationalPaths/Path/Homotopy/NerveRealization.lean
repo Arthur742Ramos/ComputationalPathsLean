@@ -308,8 +308,8 @@ If every topological simplex is replaced by a point, the realization of a simpli
 its set of components. -/
 
 /-- The universal set that receives all simplices compatibly with faces and degeneracies.
-It is the set of components of `sset`: the topological realization has a standard simplex for
-each simplex, and this has a point.  -/
+It is the set of components of `sset`.  The topological realization glues standard simplices in the
+same way; here each of them is replaced by a point. -/
 structure RealizationData.{u_1} where
   /-- Input: a simplicial set. -/
   sset : SSetData.{u_1}
@@ -321,7 +321,8 @@ structure RealizationData.{u_1} where
   embed_face : ∀ n i x, embed n (sset.face n i x) = embed (n + 1) x
   /-- A simplex and its degeneracies have the same image. -/
   embed_degen : ∀ n i x, embed (n + 1) (sset.degen n i x) = embed n x
-  /-- Every simplex-wise constant family of maps factors through the realization. -/
+  /-- Every family of maps that is compatible with faces and degeneracies factors through the
+  realization. -/
   desc : ∀ {Y : Type u} (g : ∀ n, sset.obj n → Y),
     (∀ n i x, g n (sset.face n i x) = g (n + 1) x) →
     (∀ n i x, g (n + 1) (sset.degen n i x) = g n x) → realization → Y
@@ -438,7 +439,7 @@ theorem mapChain_insert {C D : SmallCatData.{u}} (F : SmallFunctor C D) :
       _root_.congrArg (fun s => (⟨F.obj b, F.map f, s⟩ : D.Chain (n + 2) _))
         (mapChain_insert F i n b r)
 
-/-- The nerve is functorial. -/
+/-- The map of nerves given by a functor. -/
 def nerveMap {C D : SmallCatData.{u}} (F : SmallFunctor C D) : SSetMap (nerve C) (nerve D) where
   map := fun n x => ⟨F.obj x.1, F.mapChain n x.1 x.2⟩
   map_face := fun n ⟨i, hi⟩ x => by
@@ -447,6 +448,31 @@ def nerveMap {C D : SmallCatData.{u}} (F : SmallFunctor C D) : SSetMap (nerve C)
     | i + 1, ⟨a, r⟩ => exact _root_.congrArg (Sigma.mk (F.obj a)) (F.mapChain_drop n i a r)
   map_degen := fun n ⟨i, hi⟩ ⟨a, r⟩ =>
     _root_.congrArg (Sigma.mk (F.obj a)) (F.mapChain_insert i n a r)
+
+theorem mapChain_id (C : SmallCatData.{u}) : (n : Nat) → (a : C.Obj) → (r : C.Chain n a) →
+    (SmallFunctor.id C).mapChain n a r = r
+  | 0, _, _ => rfl
+  | n + 1, _, ⟨b, f, r⟩ =>
+      _root_.congrArg (fun s => (⟨b, f, s⟩ : C.Chain (n + 1) _)) (mapChain_id C n b r)
+
+theorem mapChain_comp {C D E : SmallCatData.{u}} (F : SmallFunctor C D) (G : SmallFunctor D E) :
+    (n : Nat) → (a : C.Obj) → (r : C.Chain n a) →
+      (F.comp G).mapChain n a r = G.mapChain n (F.obj a) (F.mapChain n a r)
+  | 0, _, _ => rfl
+  | n + 1, _, ⟨b, f, r⟩ =>
+      _root_.congrArg (fun s => (⟨G.obj (F.obj b), G.map (F.map f), s⟩ : E.Chain (n + 1) _))
+        (mapChain_comp F G n b r)
+
+/-- The nerve respects identities. -/
+theorem nerveMap_id (C : SmallCatData.{u}) (n : Nat) (x : (nerve C).obj n) :
+    (nerveMap (SmallFunctor.id C)).map n x = x :=
+  _root_.congrArg (Sigma.mk x.1) (mapChain_id C n x.1 x.2)
+
+/-- The nerve respects composites. -/
+theorem nerveMap_comp {C D E : SmallCatData.{u}} (F : SmallFunctor C D) (G : SmallFunctor D E)
+    (n : Nat) (x : (nerve C).obj n) :
+    (nerveMap (F.comp G)).map n x = (nerveMap G).map n ((nerveMap F).map n x) :=
+  _root_.congrArg (Sigma.mk (G.obj (F.obj x.1))) (mapChain_comp F G n x.1 x.2)
 
 end SmallFunctor
 
@@ -462,6 +488,16 @@ structure NerveAdjunctionData where
   realize : SSetData.{u} → SmallCatData.{u}
   /-- The left adjoint on simplicial maps. -/
   realizeMap : ∀ {S T : SSetData.{u}}, SSetMap S T → SmallFunctor (realize S) (realize T)
+  /-- The right adjoint is a functor. -/
+  nerveMap_id : ∀ (C : SmallCatData.{u}) (n : Nat) (x : (nerve C).obj n),
+    (nerveMap (SmallFunctor.id C)).map n x = x
+  nerveMap_comp : ∀ {C D E : SmallCatData.{u}} (F : SmallFunctor C D) (G : SmallFunctor D E)
+    (n : Nat) (x : (nerve C).obj n),
+    (nerveMap (F.comp G)).map n x = (nerveMap G).map n ((nerveMap F).map n x)
+  /-- The left adjoint is a functor. -/
+  realizeMap_id : ∀ S : SSetData.{u}, realizeMap (SSetMap.id S) = SmallFunctor.id (realize S)
+  realizeMap_comp : ∀ {S T U : SSetData.{u}} (F : SSetMap S T) (G : SSetMap T U),
+    realizeMap (F.comp G) = (realizeMap F).comp (realizeMap G)
   /-- Unit: a simplicial map `S → N(|S|)`. -/
   unitMap : ∀ S : SSetData.{u}, SSetMap S (nerve (realize S))
   /-- Counit: a functor `|N(C)| → C`. -/
@@ -552,6 +588,12 @@ def trivialAdjunction : NerveAdjunctionData.{u} where
         show Component.of (n + 1) (F.map (n + 1) (S.degen n i x)) = Component.of n (F.map n x)
         rw [F.map_degen]
         exact Quot.sound (.degen n i _)))
+  nerveMap_id := fun _ _ _ => rfl
+  nerveMap_comp := fun _ _ _ _ => rfl
+  realizeMap_id := fun S => discreteFunctor_ext fun x => by
+    induction x using Quot.ind with | _ x => rfl
+  realizeMap_comp := fun F G => discreteFunctor_ext fun x => by
+    induction x using Quot.ind with | _ x => rfl
   unitMap := fun S =>
     { map := Component.of
       map_face := fun n i x => Quot.sound (.face n i x)
@@ -891,8 +933,8 @@ def groupoidKan (G : GroupoidData.{u}) : KanFillerProperty (nerve G.toSmallCatDa
           have h : k.val ≠ m + 2 := fun e => hl (Fin.ext e)
           omega⟩ horn
 
-/-- A Kan complex is no more special than its nerve: a category whose nerve is Kan has
-inverses.  So the nerve of the ordered set `0 < 1`, for example, is not Kan. -/
+/-- If the nerve of a category is Kan, every morphism has a right inverse, and so every morphism
+is invertible.  So the nerve of the ordered set `0 < 1`, for example, is not Kan. -/
 theorem exists_inverse_of_kan (C : SmallCatData.{u}) (K : KanFillerProperty (nerve C))
     {a b : C.Obj} (f : C.Hom a b) : ∃ g : C.Hom b a, C.comp f g = C.id a := by
   let horn : HornData (nerve C) 1 (firstFace 1) :=

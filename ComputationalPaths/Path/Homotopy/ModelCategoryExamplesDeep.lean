@@ -901,8 +901,10 @@ noncomputable def weakEquivId (A : Type u) : WeakEquiv (id : A → A) where
   leftInv := fun _ => rfl
   rightInv := fun _ => rfl
 
-/-- The comparison is natural up to `RwEq`: the derived functor on `p` followed by the comparison
-is the comparison followed by the functor on `p`. -/
+/-- The naturality square of the comparison, up to `RwEq`: the derived functor on `p` followed by
+the comparison, and the comparison followed by the functor on `p`.  Any two parallel paths are
+related by `RwEq` (`parallel_rweq`), so this says nothing about the replacement or the functor
+beyond the ends of the four paths. -/
 theorem leftDerived_cofRepl {A B : Type u} (D : LeftDerived A B) {a₁ a₂ : A} (p : Path a₁ a₂) :
     Nonempty (RwEq (Path.trans (leftDerivedPath D p) (D.comparison a₂))
       (Path.trans (D.comparison a₁) (Path.congrArg D.F p))) :=
