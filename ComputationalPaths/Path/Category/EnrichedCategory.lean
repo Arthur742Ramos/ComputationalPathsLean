@@ -1,5 +1,32 @@
+/-
+# Enrichment of Computational Paths in Groupoids
+
+The paths between two points with the relation `RwEq` form a groupoid, and
+composition respects it. The theorems whose names end in `toEq` compare
+the equations below the paths.
+
+For the Yoneda lemma the relation is too weak: any two paths with the same ends
+are `RwEq`, so every family of maps satisfies the conditions of `EnrichedNat`.
+The lemma that can fail is about equality of paths with their traces: the
+families that commute with composition exactly are the compositions with a path.
+
+## Key Results
+
+- `pathHomGroupoid`, `compMap`: the groupoids and the composition
+- `StrictNat`: families that commute with composition as paths
+- `strictYoneda`: they correspond to paths
+- `forget_not_strict`: the family that forgets traces isn't one of them, though it
+  satisfies `EnrichedNat`
+
+## References
+
+- Kelly, "Basic Concepts of Enriched Category Theory"
+-/
+
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+import Mathlib.Logic.Equiv.Defs
 namespace ComputationalPaths
 namespace Category
 
@@ -127,7 +154,9 @@ section EnrichedYoneda
 
 variable {A : Type u}
 
-/-- Enriched natural families `Hom(x,-) ⟹ Hom(a,-)` in the path-groupoid enrichment. -/
+/-- Enriched natural families `Hom(x,-) ⟹ Hom(a,-)` in the path-groupoid enrichment.  Every
+family of maps satisfies the two conditions, because any two paths with the same ends are
+`RwEq`.  See `StrictNat` for a condition that can fail. -/
 structure EnrichedNat (a x : A) where
   app : {y : A} → Path x y → Path a y
   natural :
@@ -193,6 +222,43 @@ noncomputable def enriched_yoneda
     exact enrichedYoneda_right (A := A) η (y := y) g
 
 end EnrichedYoneda
+
+section StrictYoneda
+
+variable {A : Type u}
+
+/-- A family of maps `Hom(x,-) → Hom(a,-)` that commutes with composition, as paths with
+traces. -/
+@[ext] structure StrictNat (a x : A) where
+  /-- The maps. -/
+  app : ∀ y, Path x y → Path a y
+  /-- They commute with composition. -/
+  natural : ∀ {y z : A} (g : Path x y) (f : Path y z),
+    app z (Path.trans g f) = Path.trans (app y g) f
+
+/-- The Yoneda lemma for paths with traces: a family that commutes with composition is the
+composition with a path, and this path is its value at the reflexive path. -/
+noncomputable def strictYoneda (a x : A) : Path a x ≃ StrictNat a x where
+  toFun := fun p => ⟨fun _ g => Path.trans p g, fun g f => (Path.trans_assoc p g f).symm⟩
+  invFun := fun η => η.app x (Path.refl x)
+  left_inv := fun p => Path.trans_refl_right p
+  right_inv := fun η => StrictNat.ext (funext (fun y => funext (fun g => by
+    show Path.trans (η.app x (Path.refl x)) g = η.app y g
+    rw [← η.natural, Path.trans_refl_left])))
+
+/-- The family that replaces the trace of a path by the empty one satisfies the conditions of
+`EnrichedNat`, and it doesn't commute with composition. -/
+theorem forget_not_strict (a : A) :
+    (∃ η : EnrichedNat a a, ∀ {y : A} (g : Path a y), η.app g = Path.mk [] g.toEq) ∧
+      ¬ ∃ η : StrictNat a a, ∀ {y : A} (g : Path a y), η.app y g = Path.mk [] g.toEq := by
+  refine ⟨⟨⟨fun g => Path.mk [] g.toEq, fun _ _ => QuotientPathInduction.rweqAny _ _,
+    fun _ => QuotientPathInduction.rweqAny _ _⟩, fun _ => rfl⟩, ?_⟩
+  rintro ⟨η, h⟩
+  have h1 := η.natural (Path.refl a) (Path.ofEq (rfl : a = a))
+  rw [h, h] at h1
+  exact absurd (_root_.congrArg (fun p => p.steps.length) h1) (by simp [Path.ofEq, Path.trans])
+
+end StrictYoneda
 
 section LocallyGroupoidal
 

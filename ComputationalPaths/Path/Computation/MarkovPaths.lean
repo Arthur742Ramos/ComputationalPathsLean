@@ -1,10 +1,21 @@
 /-
 # Markov Chains as Path Systems
 
-This module models Markov chains using computational paths:
-transition matrices, Chapman-Kolmogorov as path composition,
-stationary distributions, ergodicity aspects, absorbing states,
-and detailed balance.
+This module formalizes finite Markov chains with rational transition
+probabilities. The Chapman-Kolmogorov equation and the equation of a stationary
+distribution are computational paths between probabilities.
+
+## Key Results
+
+- `chapmanKolmogorov`: the probabilities for `m + n` steps
+- `stochastic_pow`: the powers of a stochastic matrix are stochastic
+- `stationary_pow`: a stationary distribution is stationary for any number of steps
+- `DetailedBalance.stationary`: detailed balance implies that a distribution is stationary
+- `rotation_not_balanced`: the converse is false
+- `absorbing_pow`: a chain doesn't leave an absorbing state
+- `weather_stationary_unique`, `weather_convergence`: a chain on two states, its
+  only stationary distribution, and the distance to it after `n` steps
+- `exchange_not_convergent`: a periodic chain doesn't converge
 
 ## References
 
@@ -12,318 +23,208 @@ and detailed balance.
 - Levin, Peres & Wilmer, "Markov Chains and Mixing Times"
 -/
 
-import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Ring.Rat
+import Mathlib.Data.Matrix.Mul
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Computation
 namespace MarkovPaths
 
-universe u v
+universe u
 
-open ComputationalPaths.Path
+variable {S : Type u} [Fintype S]
 
-/-! ## States and Transitions -/
+/-! ## Transition matrices -/
 
-/-- A finite state space with transition data. -/
-structure StateSpace (S : Type u) where
-  states : List S
+/-- A stochastic matrix: the entries are not negative and every row has the sum 1. -/
+structure Stochastic (P : Matrix S S Rat) : Prop where
+  /-- The entries are not negative. -/
+  nonneg : ∀ i j, 0 ≤ P i j
+  /-- The rows have the sum 1. -/
+  row_sum : ∀ i, ∑ j, P i j = 1
 
-/-- Transition data: transition probability from state i to state j. -/
-structure TransData (S : Type u) where
-  from_state : S
-  to_state : S
-  weight : Nat
+/-- The product of two stochastic matrices is stochastic. -/
+theorem stochastic_mul {P Q : Matrix S S Rat} (hP : Stochastic P) (hQ : Stochastic Q) :
+    Stochastic (P * Q) where
+  nonneg := fun i j => by
+    rw [Matrix.mul_apply]
+    exact Finset.sum_nonneg (fun k _ => mul_nonneg (hP.nonneg i k) (hQ.nonneg k j))
+  row_sum := fun i => by
+    simp only [Matrix.mul_apply]
+    rw [Finset.sum_comm]
+    simp only [← Finset.mul_sum, hQ.row_sum, mul_one, hP.row_sum]
 
-/-- A transition matrix as a function on state pairs. -/
-structure TransMatrix (S : Type u) where
-  trans : S → S → Nat
-  stateSpace : StateSpace S
+section Powers
 
-/-- Two transition matrices are equal when they agree on all pairs. -/
-noncomputable def transMatEquiv {S : Type u} (m1 m2 : TransMatrix S) : Prop :=
-  ∀ i j : S, m1.trans i j = m2.trans i j
+variable [DecidableEq S]
 
-/-- Transition matrix equivalence is reflexive. -/
-theorem transMatEquiv_refl {S : Type u} (m : TransMatrix S) :
-    transMatEquiv m m :=
-  fun _ _ => rfl
+/-- The Chapman-Kolmogorov equation: to go from `i` to `j` in `m + n` steps, the chain is in some
+state `k` after `m` steps. -/
+noncomputable def chapmanKolmogorov (P : Matrix S S Rat) (m n : Nat) (i j : S) :
+    Path ((P ^ (m + n)) i j) (∑ k, (P ^ m) i k * (P ^ n) k j) :=
+  Path.stepChain (by rw [pow_add, Matrix.mul_apply])
 
-/-- Transition matrix equivalence is symmetric. -/
-theorem transMatEquiv_symm {S : Type u}
-    {m1 m2 : TransMatrix S} (h : transMatEquiv m1 m2) :
-    transMatEquiv m2 m1 :=
-  fun i j => (h i j).symm
+/-- The powers of a stochastic matrix are stochastic. -/
+theorem stochastic_pow {P : Matrix S S Rat} (hP : Stochastic P) (n : Nat) :
+    Stochastic (P ^ n) := by
+  induction n with
+  | zero =>
+      rw [pow_zero]
+      refine ⟨fun i j => ?_, fun i => ?_⟩
+      · rw [Matrix.one_apply]
+        split_ifs <;> norm_num
+      · simp [Matrix.one_apply]
+  | succ n ih =>
+      rw [pow_succ]
+      exact stochastic_mul ih hP
 
-/-- Transition matrix equivalence is transitive. -/
-theorem transMatEquiv_trans {S : Type u}
-    {m1 m2 m3 : TransMatrix S}
-    (h1 : transMatEquiv m1 m2) (h2 : transMatEquiv m2 m3) :
-    transMatEquiv m1 m3 :=
-  fun i j => (h1 i j).trans (h2 i j)
+end Powers
 
-/-! ## Chapman-Kolmogorov as Path Composition -/
+/-! ## Stationary distributions -/
 
-/-- Chapman-Kolmogorov data: P^(n+m)(i,j) = Σ_k P^n(i,k)·P^m(k,j). -/
-structure ChapmanKolmogorov (S : Type u) where
-  state_i : S
-  state_j : S
-  probNM : Nat       -- P^(n+m)(i,j)
-  sumOverK : Nat     -- Σ_k P^n(i,k)·P^m(k,j)
-  ckPath : Path probNM sumOverK
+/-- A distribution that one step doesn't change. -/
+structure Stationary (P : Matrix S S Rat) (π : S → Rat) where
+  /-- The probability of `j` after one step. -/
+  step : ∀ j, Path (∑ i, π i * P i j) (π j)
 
-/-- Chapman-Kolmogorov path trans refl. -/
-theorem ck_trans_refl {S : Type u} (d : ChapmanKolmogorov S) :
-    Path.trans d.ckPath (Path.refl d.sumOverK) = d.ckPath := by
-  simp
+/-- A stationary distribution doesn't change in any number of steps. -/
+noncomputable def stationary_pow [DecidableEq S] {P : Matrix S S Rat} {π : S → Rat} (h : Stationary P π)
+    (n : Nat) : Stationary (P ^ n) π where
+  step := fun j => Path.stepChain (by
+    induction n generalizing j with
+    | zero => simp [Matrix.one_apply]
+    | succ n ih =>
+        have h1 : ∀ i, π i * (P ^ (n + 1)) i j = ∑ k, π i * (P ^ n) i k * P k j := fun i => by
+          rw [pow_succ, Matrix.mul_apply, Finset.mul_sum]
+          exact Finset.sum_congr rfl (fun k _ => (mul_assoc _ _ _).symm)
+        simp only [h1]
+        rw [Finset.sum_comm]
+        simp only [← Finset.sum_mul, ih]
+        exact (h.step j).toEq)
 
-/-- Chapman-Kolmogorov path refl trans. -/
-theorem ck_refl_trans {S : Type u} (d : ChapmanKolmogorov S) :
-    Path.trans (Path.refl d.probNM) d.ckPath = d.ckPath := by
-  simp
+/-- Detailed balance: the flow from `i` to `j` is equal to the flow back. -/
+structure DetailedBalance (P : Matrix S S Rat) (π : S → Rat) where
+  /-- The two flows. -/
+  balance : ∀ i j, Path (π i * P i j) (π j * P j i)
 
-/-- Chapman-Kolmogorov path associativity. -/
-theorem ck_assoc {S : Type u} (d : ChapmanKolmogorov S)
-    {c : Nat} (q : Path d.sumOverK c) :
-    Path.trans (Path.trans d.ckPath q) (Path.refl c) =
-    Path.trans d.ckPath q := by
-  simp
+/-- Detailed balance implies that the distribution is stationary. -/
+noncomputable def DetailedBalance.stationary {P : Matrix S S Rat} {π : S → Rat}
+    (h : DetailedBalance P π) (hP : Stochastic P) : Stationary P π where
+  step := fun j => Path.stepChain (by
+    simp only [fun i => (h.balance i j).toEq]
+    rw [← Finset.mul_sum, hP.row_sum, mul_one])
 
-/-- RwEq: CK path trans refl. -/
-noncomputable def ck_rweq_trans_refl {S : Type u} (d : ChapmanKolmogorov S) :
-    RwEq
-      (Path.trans d.ckPath (Path.refl d.sumOverK))
-      d.ckPath :=
-  rweq_of_step (Step.trans_refl_right d.ckPath)
+/-! ## Absorbing states -/
 
-/-- RwEq: CK path refl trans. -/
-noncomputable def ck_rweq_refl_trans {S : Type u} (d : ChapmanKolmogorov S) :
-    RwEq
-      (Path.trans (Path.refl d.probNM) d.ckPath)
-      d.ckPath :=
-  rweq_of_step (Step.trans_refl_left d.ckPath)
+/-- A state that the chain doesn't leave in one step isn't left in any number of steps. -/
+theorem absorbing_pow [DecidableEq S] {P : Matrix S S Rat} (hP : Stochastic P) (a : S) (ha : P a a = 1)
+    (n : Nat) (j : S) : (P ^ n) a j = if j = a then 1 else 0 := by
+  have h0 : ∀ j, j ≠ a → P a j = 0 := by
+    intro j hj
+    have h1 := hP.row_sum a
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a), ha] at h1
+    have h2 : ∑ j ∈ Finset.univ.erase a, P a j = 0 := by linarith
+    exact (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => hP.nonneg a i)).1 h2 j
+      (Finset.mem_erase.2 ⟨hj, Finset.mem_univ j⟩)
+  induction n with
+  | zero =>
+      rw [pow_zero, Matrix.one_apply]
+      exact if_congr eq_comm rfl rfl
+  | succ n ih =>
+      rw [pow_succ', Matrix.mul_apply, Finset.sum_eq_single a]
+      · rw [ha, one_mul, ih]
+      · intro k _ hk
+        rw [h0 k hk, zero_mul]
+      · exact fun h => absurd (Finset.mem_univ a) h
 
-/-- RwEq: CK path inv cancel right. -/
-noncomputable def ck_rweq_inv_right {S : Type u} (d : ChapmanKolmogorov S) :
-    RwEq
-      (Path.trans d.ckPath (Path.symm d.ckPath))
-      (Path.refl d.probNM) :=
-  rweq_cmpA_inv_right d.ckPath
+/-! ## A chain on two states -/
 
-/-- RwEq: CK path inv cancel left. -/
-noncomputable def ck_rweq_inv_left {S : Type u} (d : ChapmanKolmogorov S) :
-    RwEq
-      (Path.trans (Path.symm d.ckPath) d.ckPath)
-      (Path.refl d.sumOverK) :=
-  rweq_cmpA_inv_left d.ckPath
+/-- The weather: after a dry day the chance of rain is one half, and it never rains on two days
+in succession. -/
+def weather : Matrix (Fin 2) (Fin 2) Rat := !![1 / 2, 1 / 2; 1, 0]
 
-/-- RwEq: CK path symm_symm. -/
-noncomputable def ck_rweq_symm_symm {S : Type u} (d : ChapmanKolmogorov S) :
-    RwEq
-      (Path.symm (Path.symm d.ckPath))
-      d.ckPath :=
-  rweq_of_step (Step.symm_symm d.ckPath)
+/-- The matrix is stochastic. -/
+theorem weather_stochastic : Stochastic weather := by
+  refine ⟨fun i j => ?_, fun i => ?_⟩
+  · fin_cases i <;> fin_cases j <;> simp [weather]
+  · fin_cases i
+    · simp [weather, Fin.sum_univ_two]
+      norm_num
+    · simp [weather, Fin.sum_univ_two]
 
-/-! ## Stationary Distributions -/
+/-- Two of three days are dry: this is the only stationary distribution. -/
+theorem weather_stationary_unique (π : Fin 2 → Rat) (h1 : π 0 + π 1 = 1) :
+    Nonempty (Stationary weather π) ↔ π 0 = 2 / 3 ∧ π 1 = 1 / 3 := by
+  constructor
+  · rintro ⟨h⟩
+    have h2 := (h.step 1).toEq
+    rw [Fin.sum_univ_two] at h2
+    simp only [weather, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one] at h2
+    constructor <;> linarith
+  · rintro ⟨h2, h3⟩
+    refine ⟨⟨fun j => Path.stepChain ?_⟩⟩
+    rw [Fin.sum_univ_two, h2, h3]
+    fin_cases j
+    · simp only [weather]
+      norm_num [h2]
+    · simp only [weather]
+      norm_num [h3]
 
-/-- Stationary distribution data: πP = π. -/
-structure StationaryData (S : Type u) where
-  distribution : S → Nat
-  matrix : TransMatrix S
-  stateVal : S
-  piTimesP : Nat    -- (πP)(s)
-  piVal : Nat       -- π(s)
-  stationaryPath : Path piTimesP piVal
+/-- The probability of a dry day `n` days after a dry day and after a rainy day.  Both converge
+to 2/3. -/
+theorem weather_convergence (n : Nat) :
+    (weather ^ n) 0 0 = 2 / 3 + 1 / 3 * (-1 / 2) ^ n ∧
+      (weather ^ n) 1 0 = 2 / 3 - 2 / 3 * (-1 / 2) ^ n := by
+  induction n with
+  | zero =>
+      rw [pow_zero]
+      constructor <;> norm_num [Matrix.one_apply]
+  | succ n ih =>
+      rw [pow_succ', Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two,
+        ih.1, ih.2]
+      simp only [weather, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+        Matrix.cons_val', Matrix.cons_val_fin_one]
+      constructor <;> ring
 
-/-- Stationary path trans refl. -/
-theorem stationary_trans_refl {S : Type u} (d : StationaryData S) :
-    Path.trans d.stationaryPath (Path.refl d.piVal) = d.stationaryPath := by
-  simp
+/-! ## Chains without convergence and without balance -/
 
-/-- RwEq: stationary path trans refl. -/
-noncomputable def stationary_rweq_trans_refl {S : Type u} (d : StationaryData S) :
-    RwEq
-      (Path.trans d.stationaryPath (Path.refl d.piVal))
-      d.stationaryPath :=
-  rweq_of_step (Step.trans_refl_right d.stationaryPath)
+/-- The chain that exchanges two states. -/
+def exchange : Matrix (Fin 2) (Fin 2) Rat := !![0, 1; 1, 0]
 
-/-- RwEq: stationary inv cancel right. -/
-noncomputable def stationary_rweq_inv_right {S : Type u} (d : StationaryData S) :
-    RwEq
-      (Path.trans d.stationaryPath (Path.symm d.stationaryPath))
-      (Path.refl d.piTimesP) :=
-  rweq_cmpA_inv_right d.stationaryPath
+/-- It doesn't converge: the probability of a return is 1 after an even number of steps and 0
+after an odd number. -/
+theorem exchange_not_convergent (n : Nat) :
+    (exchange ^ (2 * n)) 0 0 = 1 ∧ (exchange ^ (2 * n + 1)) 0 0 = 0 := by
+  have h : exchange ^ 2 = 1 := by
+    rw [pow_two]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [exchange]
+  rw [pow_succ, pow_mul, h, one_pow, one_mul]
+  exact ⟨rfl, rfl⟩
 
-/-- RwEq: stationary symm_symm. -/
-noncomputable def stationary_rweq_symm_symm {S : Type u} (d : StationaryData S) :
-    RwEq
-      (Path.symm (Path.symm d.stationaryPath))
-      d.stationaryPath :=
-  rweq_of_step (Step.symm_symm d.stationaryPath)
+/-- The rotation of three states. -/
+def rotation : Matrix (Fin 3) (Fin 3) Rat := !![0, 1, 0; 0, 0, 1; 1, 0, 0]
 
-/-! ## Absorbing States -/
-
-/-- Absorbing state data: P(s,s) = 1 (full weight). -/
-structure AbsorbingData (S : Type u) where
-  absState : S
-  selfWeight : Nat
-  totalWeight : Nat
-  absorbPath : Path selfWeight totalWeight
-
-/-- Absorbing path trans refl. -/
-theorem absorb_trans_refl {S : Type u} (d : AbsorbingData S) :
-    Path.trans d.absorbPath (Path.refl d.totalWeight) = d.absorbPath := by
-  simp
-
-/-- RwEq: absorbing inv cancel. -/
-noncomputable def absorb_rweq_inv_right {S : Type u} (d : AbsorbingData S) :
-    RwEq
-      (Path.trans d.absorbPath (Path.symm d.absorbPath))
-      (Path.refl d.selfWeight) :=
-  rweq_cmpA_inv_right d.absorbPath
-
-/-- RwEq: absorbing trans refl. -/
-noncomputable def absorb_rweq_trans_refl {S : Type u} (d : AbsorbingData S) :
-    RwEq
-      (Path.trans d.absorbPath (Path.refl d.totalWeight))
-      d.absorbPath :=
-  rweq_of_step (Step.trans_refl_right d.absorbPath)
-
-/-! ## Detailed Balance -/
-
-/-- Detailed balance: π(i)P(i,j) = π(j)P(j,i). -/
-structure DetailedBalance (S : Type u) where
-  state_i : S
-  state_j : S
-  piI_Pij : Nat
-  piJ_Pji : Nat
-  balancePath : Path piI_Pij piJ_Pji
-
-/-- Detailed balance trans refl. -/
-theorem balance_trans_refl {S : Type u} (d : DetailedBalance S) :
-    Path.trans d.balancePath (Path.refl d.piJ_Pji) = d.balancePath := by
-  simp
-
-/-- Detailed balance symmetry. -/
-noncomputable def balance_reverse {S : Type u} (d : DetailedBalance S) :
-    Path d.piJ_Pji d.piI_Pij :=
-  Path.symm d.balancePath
-
-/-- RwEq: balance inv cancel right. -/
-noncomputable def balance_rweq_inv_right {S : Type u} (d : DetailedBalance S) :
-    RwEq
-      (Path.trans d.balancePath (Path.symm d.balancePath))
-      (Path.refl d.piI_Pij) :=
-  rweq_cmpA_inv_right d.balancePath
-
-/-- RwEq: balance inv cancel left. -/
-noncomputable def balance_rweq_inv_left {S : Type u} (d : DetailedBalance S) :
-    RwEq
-      (Path.trans (Path.symm d.balancePath) d.balancePath)
-      (Path.refl d.piJ_Pji) :=
-  rweq_cmpA_inv_left d.balancePath
-
-/-- RwEq: balance symm_symm. -/
-noncomputable def balance_rweq_symm_symm {S : Type u} (d : DetailedBalance S) :
-    RwEq
-      (Path.symm (Path.symm d.balancePath))
-      d.balancePath :=
-  rweq_of_step (Step.symm_symm d.balancePath)
-
-/-! ## Ergodicity Aspects -/
-
-/-- Ergodic convergence: P^n(i,j) → π(j). -/
-structure ErgodicData (S : Type u) where
-  state_i : S
-  state_j : S
-  probN : Nat       -- P^n(i,j) for large n
-  piJ : Nat         -- π(j)
-  convergePath : Path probN piJ
-
-/-- RwEq: ergodic convergence trans refl. -/
-noncomputable def ergodic_rweq_trans_refl {S : Type u} (d : ErgodicData S) :
-    RwEq
-      (Path.trans d.convergePath (Path.refl d.piJ))
-      d.convergePath :=
-  rweq_of_step (Step.trans_refl_right d.convergePath)
-
-/-- RwEq: ergodic inv cancel. -/
-noncomputable def ergodic_rweq_inv_right {S : Type u} (d : ErgodicData S) :
-    RwEq
-      (Path.trans d.convergePath (Path.symm d.convergePath))
-      (Path.refl d.probN) :=
-  rweq_cmpA_inv_right d.convergePath
-
-/-! ## CongrArg and Transport -/
-
-/-- CongrArg for transition matrix. -/
-theorem trans_congrArg {S : Type u} (m : TransMatrix S) (i : S)
-    {j1 j2 : S} (h : j1 = j2) : m.trans i j1 = m.trans i j2 :=
-  _root_.congrArg (m.trans i) h
-
-/-- Path from congrArg on transitions. -/
-noncomputable def trans_congrArg_path {S : Type u} (m : TransMatrix S) (i : S)
-    {j1 j2 : S} (h : j1 = j2) : Path (m.trans i j1) (m.trans i j2) :=
-  Path.mk [Step.mk _ _ (_root_.congrArg (m.trans i) h)] (_root_.congrArg (m.trans i) h)
-
-/-- Transport for state-indexed data. -/
-noncomputable def state_transport {S : Type u} {P : S → Type v}
-    {s1 s2 : S} (h : s1 = s2) (x : P s1) : P s2 :=
-  Path.transport (Path.mk [Step.mk _ _ h] h) x
-
-/-- Transport along refl is identity. -/
-theorem state_transport_refl {S : Type u} {P : S → Type v}
-    (s : S) (x : P s) :
-    state_transport (rfl : s = s) x = x := rfl
-
-/-! ## Path Composition for Multi-step Transitions -/
-
-/-- Compose two transition paths. -/
-noncomputable def multi_step_path {a b c : Nat}
-    (p : Path a b) (q : Path b c) : Path a c :=
-  Path.trans p q
-
-/-- Multi-step composition is associative. -/
-theorem multi_step_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.trans (Path.trans p q) r = Path.trans p (Path.trans q r) := by
-  simp
-
-/-! ## Trivial Instances -/
-
-/-- Trivial state space on Bool. -/
-noncomputable def trivialStateSpace : StateSpace Bool where
-  states := [true, false]
-
-/-- Trivial transition matrix. -/
-noncomputable def trivialTransMatrix : TransMatrix Bool where
-  trans := fun _ _ => 1
-  stateSpace := trivialStateSpace
-
-/-- Trivial Chapman-Kolmogorov data. -/
-noncomputable def trivialCK : ChapmanKolmogorov Bool where
-  state_i := true
-  state_j := false
-  probNM := 2
-  sumOverK := 2
-  ckPath := Path.refl 2
-
-/-- Trivial stationary data. -/
-noncomputable def trivialStationary : StationaryData Bool where
-  distribution := fun _ => 1
-  matrix := trivialTransMatrix
-  stateVal := true
-  piTimesP := 1
-  piVal := 1
-  stationaryPath := Path.refl 1
-
-/-- Trivial detailed balance. -/
-noncomputable def trivialBalance : DetailedBalance Bool where
-  state_i := true
-  state_j := false
-  piI_Pij := 1
-  piJ_Pji := 1
-  balancePath := Path.refl 1
+/-- The uniform distribution is stationary for it, without detailed balance. -/
+theorem rotation_not_balanced :
+    Nonempty (Stationary rotation (fun _ => 1 / 3)) ∧
+      IsEmpty (DetailedBalance rotation (fun _ => 1 / 3)) := by
+  refine ⟨⟨⟨fun j => Path.stepChain ?_⟩⟩, ⟨fun h => ?_⟩⟩
+  · rw [Fin.sum_univ_three]
+    fin_cases j <;> simp [rotation]
+  · have h1 := (h.balance 0 1).toEq
+    simp [rotation] at h1
 
 end MarkovPaths
 end Computation
