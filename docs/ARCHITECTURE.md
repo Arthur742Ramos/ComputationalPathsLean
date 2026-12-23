@@ -136,6 +136,7 @@ Representative named results:
 | `TorusPresented.piOneEquivIntProd` | presented torus: two generators, commutator relator, group `≃ ℤ × ℤ` | `CompPath/TorusPresented.lean` |
 | `presentedSeifertVanKampenEquiv` | Seifert–van Kampen for presented loops | `CompPath/PresentedSeifertVanKampen.lean` |
 | `figureEightPresentedPiOneEquiv` / `figureEightPresented_noncommutative` | presented figure-eight group is `ℤ * ℤ`, and it is not abelian | `CompPath/PresentedSeifertVanKampen.lean` |
+| `Genus2Surface.lift` / `Genus2Surface.loop_a₁_b₁_not_commute` | the genus-2 surface group, presented by `[a₁,b₁][a₂,b₂]`, has its universal property and is not abelian | `CompPath/SeifertVanKampenDerived.lean` |
 | `circlePiOneEquivInt` | synthetic circle winding quotient `≃ ℤ` | `CompPath/CircleStep.lean` |
 | `torusPiOneEquivIntProd` | synthetic product winding quotient `≃ ℤ × ℤ` | `CompPath/TorusStep.lean` |
 | `genuine_circle_piOne_contractible` | current genuine circle `PathRwQuot` is contractible | `TypeTheory/MetadataRepair.lean` |

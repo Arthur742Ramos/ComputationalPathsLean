@@ -5,8 +5,9 @@ Using the rewrite system developed in `Rewrite`, we package the operations on
 computational paths into weak categorical structures.  We first exhibit a weak
 category whose laws hold up to `Rw`-reduction, then enrich it with inverses to
 obtain a weak groupoid.  Finally we record the strict groupoid obtained by
-passing to the rewrite quotient `PathRwQuot` so that the laws hold
-definitionally.
+passing to the rewrite quotient `PathRwQuot`.  There the laws are propositional
+equalities, recorded as paths and proved by induction on the quotient; they do not
+hold by definition.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -120,8 +121,9 @@ theorem identity_isGroupoid (A : Type u) :
 
 end WeakGroupoid
 
-/-- Strict category structure whose laws hold by definitional equality,
-recorded as computational paths. -/
+/-- Strict category structure on the quotients `PathRwQuot A a b`.  Its laws are
+equalities, not rewrites as in `WeakCategory`.  They are propositional equalities,
+recorded as computational paths, and need not hold by definition. -/
 structure StrictCategory (A : Type u) where
   /-- Composition of quotient paths. -/
   comp :
@@ -146,7 +148,8 @@ namespace StrictCategory
 
 variable {A : Type u}
 
-/-- The quotient of computational paths by rewrite equality forms a strict category. -/
+/-- The quotient of computational paths by rewrite equality forms a strict category.
+Each law is proved by induction on the quotient. -/
 noncomputable def quotient (A : Type u) : StrictCategory A where
   comp := fun p q => PathRwQuot.trans (A := A) p q
   id := fun {a} => PathRwQuot.refl (A := A) a
@@ -180,8 +183,9 @@ noncomputable def IsGroupoid (C : StrictCategory A) : Prop :=
 
 end StrictCategory
 
-/-- Strict groupoid structure whose laws hold by definitional equality,
-recorded as computational paths. -/
+/-- Strict groupoid structure on the quotients `PathRwQuot A a b`.  As in
+`StrictCategory`, the laws are propositional equalities, recorded as computational
+paths. -/
 structure StrictGroupoid (A : Type u) extends StrictCategory A where
   /-- Inversion of a quotient path. -/
   inv : {a b : A} → PathRwQuot A a b → PathRwQuot A b a

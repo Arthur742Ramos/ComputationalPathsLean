@@ -3,6 +3,7 @@ import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.OmegaGroupoid
 import ComputationalPaths.Path.Rewrite.PathNormalizationDecision
 import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 namespace ComputationalPaths
 namespace Comparison
 
@@ -114,10 +115,21 @@ noncomputable def rewritingTheoryAssocWitness {A : Type u} {a b c d : A}
 
 /-! ## (5) HoTT-only primitives vs ComputationalPaths rewrite infrastructure -/
 
+/-- Three types, with the names of features that HoTT has and this library does not.
+
+The fields are arbitrary types without conditions, so this record states nothing about
+univalence, higher inductive types or identity types, and every `A` has one
+(`hottOnlyPrimitives_nonempty`).  For a statement about univalence see
+`UnivalenceAnalog.lean`: `full_univalence_fails` proves that its analogue for
+computational paths is false. -/
 structure HoTTOnlyPrimitives (A : Type u) where
   univalence : Type (u + 1)
   higherInductiveTypes : Type (u + 1)
   nonTruncatedIdentity : {a b : A} → HoTTId a b → Type (u + 1)
+
+/-- The record `HoTTOnlyPrimitives` can always be filled, with one-element types. -/
+theorem hottOnlyPrimitives_nonempty (A : Type u) : Nonempty (HoTTOnlyPrimitives A) :=
+  ⟨⟨PUnit, PUnit, fun _ => PUnit⟩⟩
 
 structure CompPathsStrengths (A : Type u) where
   explicitTrace : {a b : A} → Path a b → List (ComputationalPaths.Step A)
@@ -139,7 +151,16 @@ theorem compPathsStrengths_trace_is_explicit {A : Type u} {a b : A}
     (p : Path a b) :
     (compPathsStrengths A).explicitTrace p = p.steps := rfl
 
-/-! ## (6) `PathRwQuot` as the 1-truncation (via level-3 contractibility) -/
+/-! ## (6) `PathRwQuot` as a quotient of the paths between two points
+
+`IsOneTruncation` records a map out of the paths that respects `RwEq`.  This is weaker
+than being a truncation, since it has no universal property.  `IsRwEqQuotient` states the
+universal property, and `pathRwQuot_isRwEqQuotient` proves it for `PathRwQuot`.
+
+The quotient has at most one element (`pathRwQuot_eq`), because `RwEq` relates all paths
+with the same endpoints.  So it is a proposition, equivalent to `a = b`, and does not
+carry the information that the 1-truncation of a type carries in HoTT.
+-/
 
 abbrev Derivation2 {A : Type u} {a b : A} (p q : Path a b) : Type (u+2) :=
   OmegaGroupoid.Derivation₂ p q
@@ -148,6 +169,13 @@ abbrev Derivation3 {A : Type u} {a b : A} {p q : Path a b}
     (d₁ d₂ : OmegaGroupoid.Derivation₂ p q) : Type (u+2) :=
   OmegaGroupoid.Derivation₃ d₁ d₂
 
+/-- A map from the paths between `a` and `b` to `PathRwQuot A a b` that respects `RwEq`,
+together with the contractibility of the derivations between derivations.
+
+Despite its name, this does not say that `PathRwQuot` is a 1-truncation.  It has no
+universal property, and every pair of points has exactly one such structure
+(`isOneTruncation_subsingleton`), since `PathRwQuot A a b` has at most one element.  The
+universal property is `IsRwEqQuotient`. -/
 structure IsOneTruncation (A : Type u) (a b : A) where
   proj : Path a b → PathRwQuot A a b
   proj_respects_rweq : ∀ {p q : Path a b}, RwEq p q → proj p = proj q
@@ -163,6 +191,8 @@ theorem toPathRwQuot_respects_rweq {A : Type u} {a b : A}
     toPathRwQuot p = toPathRwQuot q := by
   exact Quot.sound (rweqProp_of_rweq h)
 
+/-- The quotient map as an `IsOneTruncation`; see there for what this does and does not
+say. -/
 noncomputable def pathRwQuotOneTruncationData {A : Type u} (a b : A) :
     IsOneTruncation A a b where
   proj := toPathRwQuot
@@ -173,9 +203,61 @@ noncomputable def pathRwQuotOneTruncationData {A : Type u} (a b : A) :
     intro p q d₁ d₂
     exact ⟨OmegaGroupoid.contractibility₃ d₁ d₂⟩
 
+/-- Another name for `pathRwQuotOneTruncationData`. -/
 noncomputable def pathRwQuot_is_one_truncation {A : Type u} (a b : A) :
     IsOneTruncation A a b :=
   pathRwQuotOneTruncationData (A := A) a b
+
+/-- `PathRwQuot A a b` has at most one element. -/
+theorem pathRwQuot_eq {A : Type u} {a b : A} (x y : PathRwQuot A a b) : x = y := by
+  induction x using Quot.ind with
+  | _ p =>
+    induction y using Quot.ind with
+    | _ q => exact toPathRwQuot_respects_rweq (QuotientPathInduction.rweqAny p q)
+
+/-- `PathRwQuot A a b` has an element exactly when `a = b`. -/
+theorem pathRwQuot_nonempty_iff {A : Type u} (a b : A) :
+    Nonempty (PathRwQuot A a b) ↔ a = b :=
+  ⟨fun ⟨x⟩ => x.toEq, fun h => ⟨PathRwQuot.ofEq h⟩⟩
+
+/-- There is only one `IsOneTruncation A a b`, so it carries no information. -/
+theorem isOneTruncation_subsingleton {A : Type u} (a b : A) :
+    Subsingleton (IsOneTruncation A a b) := by
+  refine ⟨?_⟩
+  rintro ⟨f, _, _⟩ ⟨g, _, _⟩
+  obtain rfl : f = g := funext fun p => pathRwQuot_eq (f p) (g p)
+  rfl
+
+/-- A map `π` out of the paths between two points is a quotient by `RwEq` if it respects
+`RwEq` and every other map that respects `RwEq` factors through it in exactly one way. -/
+structure IsRwEqQuotient {A : Type u} {a b : A} {X : Type u} (π : Path a b → X) :
+    Prop where
+  respects : ∀ {p q : Path a b}, RwEq p q → π p = π q
+  factors : ∀ {Y : Type u} (f : Path a b → Y), (∀ {p q : Path a b}, RwEq p q → f p = f q) →
+    ∃ g : X → Y, (∀ p, g (π p) = f p) ∧ ∀ g' : X → Y, (∀ p, g' (π p) = f p) → g' = g
+
+/-- **`PathRwQuot` is the quotient of the paths by `RwEq`.** -/
+theorem pathRwQuot_isRwEqQuotient {A : Type u} (a b : A) :
+    IsRwEqQuotient (toPathRwQuot (A := A) (a := a) (b := b)) where
+  respects := toPathRwQuot_respects_rweq
+  factors := by
+    intro Y f hf
+    refine ⟨Quot.lift f fun _ _ h => hf (rweq_of_rweqProp h), fun _ => rfl, ?_⟩
+    intro g' hg'
+    funext x
+    induction x using Quot.ind with
+    | _ p => exact hg' p
+
+/-- The universal property can fail for a map that respects `RwEq`: a constant map to a
+type with two different elements is not a quotient by `RwEq`. -/
+theorem const_not_isRwEqQuotient {A : Type u} {a b : A} {X : Type u} {x y : X}
+    (hxy : x ≠ y) : ¬ IsRwEqQuotient (fun _ : Path a b => x) := by
+  intro h
+  classical
+  obtain ⟨g, _, hg⟩ := h.factors (fun _ : Path a b => x) (fun _ => rfl)
+  have h₁ := hg (fun _ => x) (fun _ => rfl)
+  have h₂ := hg id (fun _ => rfl)
+  exact hxy (congrFun (h₁.trans h₂.symm) y)
 
 end Comparison
 end ComputationalPaths
