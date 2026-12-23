@@ -25,7 +25,6 @@ import ComputationalPaths.Path.Algebra.CertifiedIntegerMatrixPreimage
 import ComputationalPaths.Path.Algebra.CrystallineCohomologyPaths
 import ComputationalPaths.Path.Algebra.DifferentialGradedLiePaths
 import ComputationalPaths.Path.Algebra.EquivariantHomotopyPaths
-import ComputationalPaths.Path.Algebra.HigherCategoryPaths2
 import ComputationalPaths.Path.Algebra.InfinityCosmoPaths
 import ComputationalPaths.Path.Algebra.ModularFormsPaths
 import ComputationalPaths.Path.Algebra.NoncommutativeGeometryPaths
