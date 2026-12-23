@@ -23,10 +23,14 @@ and spectral curves using the computational paths framework.
 - `symmetricRep_irreducible`: one of them, in the symmetric group on three letters,
   is irreducible
 - `torusBracket`: the Goldman bracket of the torus satisfies the Jacobi identity
-- `hitchinBaseDim_eq`: the dimension of the Hitchin base is `n² (g - 1) + 1`
-- `spectralGenus_eq_baseDim`: it is also the genus of the spectral curve
+- `hitchinBaseDim_eq`: in genus `g ≥ 2` the dimension of the Hitchin base is
+  `n² (g - 1) + 1`
+- `hitchinBaseDim_zero`, `hitchinBaseDim_one`: it is 0 in genus 0 and `n` in genus 1
+- `spectralGenus_eq_baseDim`: in genus `g ≥ 2` it is also the genus of the spectral curve
 
-The moduli spaces are only recorded by their dimensions.
+The moduli spaces are only recorded by their dimensions.  The dimensions of representation
+and character varieties are those of the irreducible locus, for genus at least 2 and a
+structure group with finite centre.
 
 ## References
 
@@ -89,6 +93,11 @@ structure LieGroupData where
   isCompact : Bool
 
 instance (G : LieGroupData.{u}) : Group G.carrier := G.group
+
+/-- The centre is finite.  Among connected reductive groups these are the semisimple
+ones. -/
+def LieGroupData.FiniteCenter (G : LieGroupData.{u}) : Prop :=
+  {z : G.carrier | ∀ h : G.carrier, z * h = h * z}.Finite
 
 /-- The product of the commutators `[aᵢ, bᵢ]` of a list of pairs. -/
 def relator {C : Type u} [Group C] (l : List (C × C)) : C :=
@@ -219,24 +228,34 @@ theorem trivialRep_not_irreducible :
   revert h0
   decide
 
-/-- The representation variety of a semisimple group: `2g` elements with one
-relation. -/
+/-- The irreducible locus of the representation variety, for a reductive group with finite
+centre and genus at least 2: `2g` elements with one relation.  In genus 0 and 1 the
+relation is not transverse and the formula fails. -/
 structure RepresentationVariety (sg : SurfaceGroup) (G : LieGroupData.{u}) where
-  /-- Dimension. -/
+  /-- The genus is at least 2. -/
+  genus_ge : 2 ≤ sg.genus
+  /-- The structure group has finite centre. -/
+  finite_center : G.FiniteCenter
+  /-- Dimension of the irreducible locus. -/
   dimension : Int
-  /-- The expected dimension is `(2g - 1) dim G`. -/
+  /-- It is `(2g - 1) dim G`. -/
   expected_dim : Path dimension ((2 * (sg.genus : Int) - 1) * (G.dim : Int))
   /-- Number of components. -/
   numComponents : Nat
 
 /-! ## Character Variety -/
 
-/-- The character variety of a semisimple group: representations up to
-conjugation. -/
+/-- The irreducible locus of the character variety, for a reductive group with finite
+centre and genus at least 2: representations up to conjugation.  In genus 1 the formula
+fails: for `SL₂` the dimension is 2, not 0. -/
 structure CharacterVariety (sg : SurfaceGroup) (G : LieGroupData.{u}) where
-  /-- Dimension. -/
+  /-- The genus is at least 2. -/
+  genus_ge : 2 ≤ sg.genus
+  /-- The structure group has finite centre. -/
+  finite_center : G.FiniteCenter
+  /-- Dimension of the irreducible locus. -/
   dimension : Int
-  /-- The expected dimension is `(2g - 2) dim G`. -/
+  /-- It is `(2g - 2) dim G`. -/
   expected_dim : Path dimension ((2 * (sg.genus : Int) - 2) * (G.dim : Int))
   /-- Whether there are singularities. -/
   hasSingularities : Bool
@@ -254,6 +273,23 @@ noncomputable def charvar_dimension_euler {sg : SurfaceGroup} {G : LieGroupData.
   Path.trans X.expected_dim (Path.stepChain (by
     rw [sg.euler_eq.toEq]
     ring))
+
+/-- The dimension is at least twice the dimension of the group. -/
+theorem CharacterVariety.two_mul_dim_le {sg : SurfaceGroup} {G : LieGroupData.{u}}
+    (X : CharacterVariety sg G) : 2 * (G.dim : Int) ≤ X.dimension := by
+  rw [X.expected_dim.toEq]
+  have h : (2 : Int) ≤ sg.genus := by exact_mod_cast X.genus_ge
+  exact mul_le_mul_of_nonneg_right (by linarith) (Int.natCast_nonneg _)
+
+/-- The character variety of the symmetric group on three letters in genus 2 is a finite
+set of points. -/
+noncomputable def symmetricCharacterVariety :
+    CharacterVariety (surfaceGroup 2) symmetricThree where
+  genus_ge := le_refl 2
+  finite_center := @Set.toFinite (Equiv.Perm (Fin 3)) _ _
+  dimension := 0
+  expected_dim := Path.stepChain rfl
+  hasSingularities := false
 
 /-! ## Goldman bracket and symplectic form -/
 
@@ -338,9 +374,23 @@ structure HiggsBundle where
   stable : Bool
 
 /-- The number of sections of the `i`-th power of the canonical bundle of a curve of
-genus `g ≥ 2`. -/
+genus `g`.  The power 0 is trivial.  For `i ≥ 2` the power has negative degree in genus 0,
+is trivial in genus 1, and in higher genus Riemann-Roch gives the number. -/
 def canonicalSections (g : Int) (i : Nat) : Int :=
-  if i = 1 then g else (2 * (i : Int) - 1) * (g - 1)
+  if i = 0 then 1
+  else if i = 1 then g
+  else if g = 0 then 0
+  else if g = 1 then 1
+  else (2 * (i : Int) - 1) * (g - 1)
+
+/-- The trivial bundle has one section. -/
+theorem canonicalSections_zero (g : Int) : canonicalSections g 0 = 1 :=
+  if_pos rfl
+
+/-- On an elliptic curve every power is trivial, so it has one section. -/
+theorem canonicalSections_genus_one (i : Nat) : canonicalSections 1 i = 1 := by
+  unfold canonicalSections
+  split_ifs <;> first | rfl | omega
 
 /-- The dimension of the Hitchin base for rank `n`: the coefficients of the
 characteristic polynomial are sections of the powers `1, …, n`. -/
@@ -348,8 +398,27 @@ def hitchinBaseDim (g : Int) : Nat → Int
   | 0 => 0
   | n + 1 => hitchinBaseDim g n + canonicalSections g (n + 1)
 
-/-- It is `n² (g - 1) + 1`. -/
-theorem hitchinBaseDim_eq (g : Int) (n : Nat) :
+/-- In genus 0 the base is a point. -/
+theorem hitchinBaseDim_zero (n : Nat) : hitchinBaseDim 0 n = 0 := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [hitchinBaseDim, ih, zero_add]
+      have h0 : ¬ n + 1 = 0 := by omega
+      simp only [canonicalSections, h0, if_false, if_true]
+      split_ifs <;> rfl
+
+/-- In genus 1 its dimension is the rank. -/
+theorem hitchinBaseDim_one (n : Nat) : hitchinBaseDim 1 n = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [hitchinBaseDim, ih, canonicalSections_genus_one]
+      push_cast
+      rfl
+
+/-- In genus `g ≥ 2` its dimension is `n² (g - 1) + 1`. -/
+theorem hitchinBaseDim_eq (g : Int) (hg : 2 ≤ g) (n : Nat) :
     hitchinBaseDim g (n + 1) = ((n : Int) + 1) ^ 2 * (g - 1) + 1 := by
   induction n with
   | zero =>
@@ -357,12 +426,15 @@ theorem hitchinBaseDim_eq (g : Int) (n : Nat) :
       norm_num
   | succ n ih =>
       rw [hitchinBaseDim, ih]
-      have hn : ¬ n + 1 + 1 = 1 := by omega
-      simp only [canonicalSections, hn, if_false]
+      have h0 : ¬ n + 1 + 1 = 0 := by omega
+      have h1 : ¬ n + 1 + 1 = 1 := by omega
+      have h2 : ¬ g = 0 := by omega
+      have h3 : ¬ g = 1 := by omega
+      simp only [canonicalSections, h0, h1, h2, h3, if_false]
       push_cast
       ring
 
-/-- The Hitchin map from the moduli space of Higgs bundles. -/
+/-- The Hitchin map from the moduli space of Higgs bundles of degree 0. -/
 structure HitchinMap (sg : SurfaceGroup) where
   /-- Rank of the bundles. -/
   rank : Nat
@@ -375,11 +447,19 @@ structure HitchinMap (sg : SurfaceGroup) where
   /-- The generic fibre is Lagrangian: it has half the dimension. -/
   generic_fiber_abelian : Path fiberDim baseDim
 
-/-- The dimension of the moduli space, for rank `n ≥ 1`. -/
-theorem hitchin_moduli_dim {sg : SurfaceGroup} (hm : HitchinMap sg) (n : Nat)
-    (h : hm.rank = n + 1) :
+/-- The dimension of the moduli space, for rank `n ≥ 1` and genus at least 2. -/
+theorem hitchin_moduli_dim {sg : SurfaceGroup} (hm : HitchinMap sg) (hg : 2 ≤ sg.genus)
+    (n : Nat) (h : hm.rank = n + 1) :
     hm.baseDim + hm.fiberDim = 2 * ((n : Int) + 1) ^ 2 * ((sg.genus : Int) - 1) + 2 := by
-  rw [hm.generic_fiber_abelian.toEq, hm.base_eq.toEq, h, hitchinBaseDim_eq]
+  rw [hm.generic_fiber_abelian.toEq, hm.base_eq.toEq, h,
+    hitchinBaseDim_eq _ (by exact_mod_cast hg)]
+  ring
+
+/-- Over an elliptic curve the moduli space has twice the rank as dimension. -/
+theorem hitchin_moduli_dim_genus_one (hm : HitchinMap (surfaceGroup 1)) :
+    hm.baseDim + hm.fiberDim = 2 * (hm.rank : Int) := by
+  have h : hm.baseDim = hitchinBaseDim 1 hm.rank := hm.base_eq.toEq
+  rw [hm.generic_fiber_abelian.toEq, h, hitchinBaseDim_one]
   ring
 
 /-- A section of the Hitchin map. -/
@@ -466,16 +546,18 @@ structure SpectralCurve (sg : SurfaceGroup) where
     ((coveringDegree : Int) * (2 * (sg.genus : Int) - 2) + (ramificationPoints : Int))
 
 /-- The branch points are the zeros of the discriminant, a section of the power
-`n (n - 1)` of the canonical bundle.  Then the genus of the spectral curve is the
-dimension of the Hitchin base, as it must be for its Jacobian to be the fibre. -/
-theorem spectralGenus_eq_baseDim {sg : SurfaceGroup} (sc : SpectralCurve sg) (n : Nat)
+`n (n - 1)` of the canonical bundle.  Then, in genus at least 2, the genus of the spectral
+curve is the dimension of the Hitchin base, as it must be for its Jacobian to be the
+fibre. -/
+theorem spectralGenus_eq_baseDim {sg : SurfaceGroup} (sc : SpectralCurve sg)
+    (hg : 2 ≤ sg.genus) (n : Nat)
     (hn : sc.coveringDegree = n + 1)
     (hr : (sc.ramificationPoints : Int) =
       ((n : Int) + 1) * n * (2 * (sg.genus : Int) - 2)) :
     (sc.spectralGenus : Int) = hitchinBaseDim sg.genus (n + 1) := by
   have h := sc.riemann_hurwitz.toEq
   rw [hn, hr] at h
-  rw [hitchinBaseDim_eq]
+  rw [hitchinBaseDim_eq _ (by exact_mod_cast hg)]
   push_cast at h
   linarith
 

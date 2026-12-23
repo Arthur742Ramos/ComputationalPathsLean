@@ -25,9 +25,11 @@ into connected (n-q)-dimensional submanifolds (leaves):
 - `moebius_core_leaf`, `moebius_other_leaf`: in the Möbius band the other leaves cover
   the core leaf twice
 - `moebius_riemannian`, `moebius_not_orientable`: its transverse structure
+- `NovikovCompactLeaf.isClosed_points`: a compact leaf in the 3-sphere is a closed set
 - `FoliationDepthData.no_self_limit`: a leaf that accumulates on itself has no depth
 
-The manifolds are discrete models: a foliation is a set of points with its leaves.
+The manifolds are discrete models: a foliation is a set of points with its leaves, and its
+dimensions are given as numbers.  Only `NovikovCompactLeaf` has a topology.
 
 ## References
 
@@ -39,6 +41,8 @@ The manifolds are discrete models: a foliation is a set of points with its leave
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.Data.Int.ModEq
+import Mathlib.Topology.Homeomorph.Lemmas
+import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -209,8 +213,11 @@ noncomputable def FoliationStep.toPath {T : Type u} {φ : Equiv.Perm T} {x y : T
     | forward => exact Equiv.Perm.sameCycle_apply_right.2 (Equiv.Perm.SameCycle.refl φ _)
     | backward => exact Equiv.Perm.sameCycle_apply_left.2 (Equiv.Perm.SameCycle.refl φ _))
 
-/-- The holonomy group of a leaf: the numbers of turns that lead back to the point. -/
-def holonomyGroup {T : Type u} (φ : Equiv.Perm T) (x : T) : AddSubgroup Int where
+/-- The return times of a point: the numbers of turns that lead back to it.  They stand for
+the loops in the leaf.  This is not the holonomy group, which is the image of these loops
+in the germs of maps of the transversal: for the identity every number is a return time,
+but the holonomy is trivial. -/
+def returnTimeSubgroup {T : Type u} (φ : Equiv.Perm T) (x : T) : AddSubgroup Int where
   carrier := {n | (φ ^ n) x = x}
   zero_mem' := by simp
   add_mem' := by
@@ -275,9 +282,19 @@ theorem moebius_other_leaf (x y : Int) :
     · exact Equiv.Perm.SameCycle.refl _ _
     · exact ⟨1, rfl⟩
 
-/-- One turn is in the holonomy group of the core leaf, and of no other leaf. -/
-theorem moebius_one_turn (x : Int) : (1 : Int) ∈ holonomyGroup moebiusHolonomy x ↔ x = 0 := by
-  have h : (1 : Int) ∈ holonomyGroup moebiusHolonomy x ↔ -x = x := Iff.rfl
+/-- For the identity every number is a return time. -/
+theorem returnTimeSubgroup_one {T : Type u} (x : T) :
+    returnTimeSubgroup (1 : Equiv.Perm T) x = ⊤ := by
+  ext n
+  refine ⟨fun _ => trivial, fun _ => ?_⟩
+  show ((1 : Equiv.Perm T) ^ n) x = x
+  rw [one_zpow]
+  rfl
+
+/-- One turn leads back to the same point on the core leaf, and on no other leaf. -/
+theorem moebius_one_turn (x : Int) :
+    (1 : Int) ∈ returnTimeSubgroup moebiusHolonomy x ↔ x = 0 := by
+  have h : (1 : Int) ∈ returnTimeSubgroup moebiusHolonomy x ↔ -x = x := Iff.rfl
   rw [h]
   omega
 
@@ -396,24 +413,49 @@ def standardComponent (angles : Type) : ReebComponent.{0} where
   compact := fun l => l = none
   unique_compact := fun _ => Iff.rfl
 
-/-- Novikov's theorem, as a hypothesis on a foliation of codimension one: it has a compact
-leaf. -/
+/-- The sphere of dimension three, as the unit sphere in four real coordinates. -/
+def ThreeSphere : Type :=
+  {x : Fin 4 → ℝ // ∑ i, x i ^ 2 = 1}
+
+instance : TopologicalSpace ThreeSphere :=
+  inferInstanceAs (TopologicalSpace {x : Fin 4 → ℝ // ∑ i, x i ^ 2 = 1})
+
+instance : T2Space ThreeSphere :=
+  inferInstanceAs (T2Space {x : Fin 4 → ℝ // ∑ i, x i ^ 2 = 1})
+
+/-- The conclusion of Novikov's theorem as data: a foliation of codimension one on the
+3-sphere, with a compact leaf.  That such a leaf always exists is not proved here.  The
+dimensions are numbers that the foliation carries, and are not derived from the
+topology. -/
 structure NovikovCompactLeaf where
   /-- The foliation. -/
   foliationData : FoliationData.{u}
   /-- It has codimension one. -/
   codim_one : Path foliationData.codim 1
+  /-- The dimension of the manifold is three. -/
+  dim_three : Path foliationData.dim 3
+  /-- The topology of the manifold. -/
+  topology : TopologicalSpace foliationData.manifold
   /-- The manifold is the sphere of dimension three. -/
-  on_sphere : Path foliationData.dim 3
+  on_sphere : foliationData.manifold ≃ₜ ThreeSphere
   /-- The compact leaf. -/
   compactLeaf : Leaf foliationData
+  /-- Its set of points is compact. -/
+  isCompact_points : IsCompact compactLeaf.points
 
-/-- The compact leaf is a surface. -/
+/-- The compact leaf is a closed set. -/
+theorem NovikovCompactLeaf.isClosed_points (N : NovikovCompactLeaf.{u}) :
+    @IsClosed _ N.topology N.compactLeaf.points := by
+  let := N.topology
+  have : T2Space N.foliationData.manifold := N.on_sphere.symm.t2Space
+  exact N.isCompact_points.isClosed
+
+/-- The compact leaf has dimension two. -/
 noncomputable def NovikovCompactLeaf.leafDim_two (N : NovikovCompactLeaf.{u}) :
     Path N.foliationData.leafDim 2 :=
   Path.stepChain (by
     have h1 := N.foliationData.leaf_dim_eq.toEq
-    rw [N.codim_one.toEq, N.on_sphere.toEq] at h1
+    rw [N.codim_one.toEq, N.dim_three.toEq] at h1
     omega)
 
 /-! ## Foliation Depth -/

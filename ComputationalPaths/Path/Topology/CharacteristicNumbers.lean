@@ -3,9 +3,9 @@
 
 This module formalizes characteristic numbers — numerical invariants obtained
 by evaluating characteristic classes on the fundamental class. We define
-Stiefel-Whitney numbers, Pontryagin numbers, Chern numbers, and formalize
-the Hirzebruch signature theorem, the Todd genus, and genera as ring
-homomorphisms from the cobordism ring.
+Stiefel-Whitney numbers, Pontryagin numbers, Chern numbers, signatures, the
+Todd genus, and genera as multiplicative invariants. The signature theorem,
+the Riemann-Roch theorem and cobordism invariance are recorded as hypotheses.
 
 ## Mathematical Background
 
@@ -102,15 +102,15 @@ structure SWNumbers (n : Nat) (M : ManifoldWithFundClass n) where
   /-- The SW number for a partition I of n: ⟨w_{i₁}⋯w_{iₖ}, [M]⟩ mod 2. -/
   swNumber : Partition n → Fin 2
 
-/-- Cobordism invariance of SW numbers: cobordant manifolds have
-    the same Stiefel-Whitney numbers (Thom's theorem). -/
+/-- Two manifolds with the same Stiefel-Whitney numbers.  By a theorem of Thom, which is
+not proved here, cobordant manifolds are an example. -/
 structure SWCobordismInvariance.{u_1, u_2} (n : Nat) where
   /-- Two manifolds with SW numbers. -/
   m1 : ManifoldWithFundClass.{u_1} n
   m2 : ManifoldWithFundClass.{u_2} n
   sw1 : SWNumbers n m1
   sw2 : SWNumbers n m2
-  /-- If cobordant, all SW numbers agree. -/
+  /-- All Stiefel-Whitney numbers agree. -/
   invariance : ∀ p : Partition n, sw1.swNumber p = sw2.swNumber p
 
 /-! ## Pontryagin Numbers -/
@@ -133,7 +133,8 @@ structure PontryaginNumbers (k : Nat) (M : OrientedManifold (4 * k)) where
   /-- The Pontryagin number for a partition I of k: ⟨p_{i₁}⋯p_{iₖ}, [M]⟩ ∈ ℤ. -/
   pontNumber : Partition k → Int
 
-/-- Cobordism invariance of Pontryagin numbers. -/
+/-- Two oriented manifolds with the same Pontryagin numbers.  Oriented cobordant manifolds
+are an example, which is not proved here. -/
 structure PontCobordismInvariance.{u_1, u_2} (k : Nat) where
   /-- Two oriented manifolds. -/
   m1 : OrientedManifold.{u_1} (4 * k)
@@ -187,20 +188,15 @@ structure LPolynomial (k : Nat) (M : OrientedManifold (4 * k)) where
   /-- The L-genus: ⟨L(p₁,…,pₖ), [M]⟩. -/
   lGenus : Int
 
-/-- Hirzebruch signature theorem: σ(M) = L-genus of M. -/
+/-- The conclusion of the Hirzebruch signature theorem as data: a signature and an L-genus
+that agree.  The theorem is not proved here. -/
 structure HirzebruchSignature (k : Nat) (M : OrientedManifold (4 * k)) where
   /-- Signature data. -/
   sigData : SignatureData k M
   /-- L-polynomial data. -/
   lPoly : LPolynomial k M
-  /-- The theorem: σ(M) = ⟨L(p₁,…,pₖ), [M]⟩. -/
+  /-- The equation σ(M) = ⟨L(p₁,…,pₖ), [M]⟩. -/
   theorem_eq : Path sigData.signature lPoly.lGenus
-
-/-- The Hirzebruch signature theorem holds. -/
-noncomputable def hirzebruch_signature_eq (k : Nat) (M : OrientedManifold (4 * k))
-    (H : HirzebruchSignature k M) :
-    Path H.sigData.signature H.lPoly.lGenus :=
-  H.theorem_eq
 
 /-! ## Todd Genus and Hirzebruch-Riemann-Roch -/
 
@@ -211,13 +207,14 @@ structure ToddGenus (n : Nat) (M : ComplexManifold n) where
   /-- The Todd genus: Td(M) = ⟨td(c₁,…,cₙ), [M]⟩. -/
   toddValue : Int
 
-/-- Hirzebruch-Riemann-Roch structure: χ(M, E) = ⟨ch(E)·td(M), [M]⟩. -/
+/-- The Hirzebruch-Riemann-Roch formula χ(M, E) = ⟨ch(E)·td(M), [M]⟩ as data.  It is not
+proved here. -/
 structure HirzebruchRiemannRoch (n : Nat) (M : ComplexManifold n) where
   /-- Todd genus data. -/
   todd : ToddGenus n M
   /-- Euler characteristic of a holomorphic vector bundle. -/
   eulerChar : Int
-  /-- Chern character contribution. -/
+  /-- The number ⟨ch(E)·td(M), [M]⟩. -/
   chernChar : Int
   /-- The HRR formula. -/
   hrr_eq : Path eulerChar chernChar
@@ -376,34 +373,6 @@ theorem sum_of_genera_not_multiplicative :
   intro h
   have h1 : (([1] ++ [1] : List Nat)).sum = [1].sum * [1].sum := h ⟨[1], rfl⟩ ⟨[1], rfl⟩
   exact absurd h1 (by decide)
-
-/-! ## Cobordism invariance
-
-The structures above record these theorems of topology as data. -/
-
-/-- Stiefel-Whitney numbers are cobordism invariants. -/
-theorem sw_numbers_cobordism_invariant_theorem (n : Nat)
-    (S : SWCobordismInvariance.{u} n) (p : Partition n) :
-    S.sw1.swNumber p = S.sw2.swNumber p :=
-  S.invariance p
-
-/-- Pontryagin numbers are cobordism invariants. -/
-theorem pontryagin_numbers_cobordism_invariant_theorem (k : Nat)
-    (P : PontCobordismInvariance.{u} k) (p : Partition k) :
-    P.pn1.pontNumber p = P.pn2.pontNumber p :=
-  P.invariance p
-
-/-- The class `c₀` is 1. -/
-noncomputable def chern_numbers_zero_is_unit (n : Nat)
-    (M : ComplexManifold.{u} n) (C : ChernNumbers n M) :
-    Path (C.classes.chernEval 0) 1 :=
-  C.classes.chern_zero_is_unit
-
-/-- The Hirzebruch-Riemann-Roch formula that the data records. -/
-noncomputable def todd_genus_hrr_theorem_statement (n : Nat)
-    (M : ComplexManifold.{u} n) (H : HirzebruchRiemannRoch n M) :
-    Path H.eulerChar H.chernChar :=
-  H.hrr_eq
 
 end CharacteristicNumbers
 end Topology

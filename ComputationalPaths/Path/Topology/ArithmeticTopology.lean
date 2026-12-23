@@ -16,7 +16,8 @@ theory as abelian covers, Iwasawa towers, and arithmetic Dehn surgery.
 - `ArithmeticDehnSurgery`: arithmetic surgery along a prime knot.
 - `legendreLinkingPairing`: the Legendre symbol on the primes that are 1 mod 4.
 - `legendre_three_seven_not_symm`: it isn't symmetric on all odd primes.
-- `iwasawa_mu_eq_zero_iff`: the growth of a tower determines its μ-invariant.
+- `iwasawa_mu_eq_zero_iff`: three layers beyond the threshold of a tower show whether its
+  μ-invariant is zero.
 
 ## References
 - Barry Mazur, "Notes on etale cohomology of number fields"
@@ -126,6 +127,8 @@ structure ClassFieldCoverAnalogy where
 structure IwasawaTheoryData where
   /-- The prime of the ℤ_p-extension. -/
   p : Nat
+  /-- It is prime. -/
+  p_prime : p.Prime
   /-- The base number field. -/
   baseField : Type u
   /-- The Z_p-extension tower layers. -/
@@ -138,10 +141,14 @@ structure IwasawaTheoryData where
   lambdaInvariant : Int
   /-- The nu-invariant. -/
   nuInvariant : Int
-  /-- Class number growth in the tower. -/
+  /-- Class number growth in the tower: the exponent `e_n` of `p` in the class number of
+  the layer `n`. -/
   classNumberGrowth : Nat → Int
-  /-- Iwasawa's growth formula `e_n = μ pⁿ + λ n + ν`. -/
-  growth_formula : ∀ n,
+  /-- The layer from which the growth formula holds.  The layers before it can be
+  exceptional. -/
+  threshold : Nat
+  /-- Iwasawa's growth formula `e_n = μ pⁿ + λ n + ν`, for large `n`. -/
+  growth_formula : ∀ n, threshold ≤ n →
     Path (classNumberGrowth n)
       (muInvariant * (p : Int) ^ n + lambdaInvariant * Int.ofNat n + nuInvariant)
 
@@ -244,37 +251,64 @@ theorem legendre_three_seven_not_symm :
 
 /-! ## The invariants of an Iwasawa tower -/
 
-/-- The second difference of the class number growth is `μ pⁿ (p - 1)²`: the terms
-with λ and ν drop out. -/
-theorem iwasawa_second_difference (iw : IwasawaTheoryData) (n : Nat) :
+/-- From the threshold on, the second difference of the class number growth is
+`μ pⁿ (p - 1)²`: the terms with λ and ν drop out. -/
+theorem iwasawa_second_difference (iw : IwasawaTheoryData) (n : Nat)
+    (hn : iw.threshold ≤ n) :
     iw.classNumberGrowth (n + 2) - 2 * iw.classNumberGrowth (n + 1)
         + iw.classNumberGrowth n =
       iw.muInvariant * (iw.p : Int) ^ n * ((iw.p : Int) - 1) ^ 2 := by
-  rw [(iw.growth_formula n).toEq, (iw.growth_formula (n + 1)).toEq,
-    (iw.growth_formula (n + 2)).toEq]
+  rw [(iw.growth_formula n hn).toEq, (iw.growth_formula (n + 1) (by omega)).toEq,
+    (iw.growth_formula (n + 2) (by omega)).toEq]
   simp only [Int.ofNat_eq_natCast]
   push_cast
   ring
 
-/-- So the μ-invariant of a tower vanishes exactly when the growth is linear at the
-start. -/
-theorem iwasawa_mu_eq_zero_iff (iw : IwasawaTheoryData) (hp : iw.p ≠ 1) :
+/-- So the μ-invariant of a tower vanishes exactly when the second difference vanishes at
+a layer beyond the threshold. -/
+theorem iwasawa_mu_eq_zero_iff (iw : IwasawaTheoryData) (n : Nat) (hn : iw.threshold ≤ n) :
     iw.muInvariant = 0 ↔
-      iw.classNumberGrowth 2 - 2 * iw.classNumberGrowth 1 + iw.classNumberGrowth 0 = 0 := by
-  have h := iwasawa_second_difference iw 0
-  have hp' : ((iw.p : Int) - 1) ^ 2 ≠ 0 := by
-    apply pow_ne_zero
-    intro h0
-    exact hp (by omega)
+      iw.classNumberGrowth (n + 2) - 2 * iw.classNumberGrowth (n + 1)
+        + iw.classNumberGrowth n = 0 := by
+  have h := iwasawa_second_difference iw n hn
+  have hp := iw.p_prime.two_le
+  have hp0 : (iw.p : Int) ^ n ≠ 0 := pow_ne_zero _ (by omega)
+  have hp1 : ((iw.p : Int) - 1) ^ 2 ≠ 0 := pow_ne_zero _ (by omega)
+  rw [h]
   constructor
   · intro hm
-    rw [h, hm]
-    ring
+    rw [hm, zero_mul, zero_mul]
   · intro h0
-    rw [h] at h0
     rcases mul_eq_zero.1 h0 with h1 | h1
-    · simpa using h1
-    · exact absurd h1 hp'
+    · exact (mul_eq_zero.1 h1).resolve_right hp0
+    · exact absurd h1 hp1
+
+/-- Data with `μ = λ = ν = 0` whose first layer is exceptional. -/
+noncomputable def exceptionalTower : IwasawaTheoryData.{0, 0} where
+  p := 2
+  p_prime := Nat.prime_two
+  baseField := Unit
+  layer := fun _ => Unit
+  norm := fun _ x => x
+  muInvariant := 0
+  lambdaInvariant := 0
+  nuInvariant := 0
+  classNumberGrowth := fun n => if n = 0 then 1 else 0
+  threshold := 1
+  growth_formula := fun n hn => Path.stepChain (by
+    rw [if_neg (by omega)]
+    simp)
+
+/-- Its second difference at the layer 0 is not zero, although `μ = 0`.  So the threshold
+can't be left out. -/
+theorem exceptionalTower_second_difference :
+    exceptionalTower.muInvariant = 0 ∧
+      exceptionalTower.classNumberGrowth 2 - 2 * exceptionalTower.classNumberGrowth 1
+        + exceptionalTower.classNumberGrowth 0 ≠ 0 := by
+  constructor
+  · rfl
+  · show ((0 : Int) - 2 * 0 + 1) ≠ 0
+    decide
 
 end ArithmeticTopology
 end Topology

@@ -3,8 +3,8 @@
 
 This module formalizes handlebody theory using the computational paths
 framework. We define handles and their Euler characteristic, the cells
-of a handle decomposition, and Kirby diagrams with their slides and
-blow-ups.
+of a handle decomposition, and the linking matrices of Kirby diagrams with
+the effect of slides and blow-ups on them.
 
 ## Mathematical Background
 
@@ -26,6 +26,9 @@ Handlebody theory studies manifolds built by attaching handles:
 - `slide_two_components`: the framing after a slide is `n₁ + n₂ + 2 l`
 - `KirbyEquivalent.det_natAbs`: the Kirby moves keep the order of the first homology of the
   boundary, so `unknot_not_equivalent` separates two framings of the unknot
+
+A Kirby diagram is represented only by its linking matrix.  So the results here can show
+that two diagrams are not related by Kirby moves, but not that they are.
 
 ## References
 
@@ -200,7 +203,9 @@ theorem trade_euler {n : Nat} (t : HandleTrading n) (l : List (RichHandle n)) :
 
 /-! ## Kirby Diagrams -/
 
-/-- A framed link, by its linking matrix.  The framings are on the diagonal. -/
+/-- The linking matrix of a framed link, with the framings on the diagonal.  It doesn't
+determine the link: the unknot and the trefoil with framing 1 have the same matrix, but
+their boundaries are different. -/
 structure KirbyDiagram where
   /-- The components. -/
   components : Type
@@ -222,7 +227,8 @@ homology of the boundary, or 0 if that is infinite. -/
 def KirbyDiagram.det (K : KirbyDiagram) : Int :=
   K.linking.det
 
-/-- The second Kirby move: the component `i` slides over the component `j`. -/
+/-- The effect of the second Kirby move on the linking matrix: the component `i` slides
+over the component `j`. -/
 noncomputable def KirbyDiagram.slide (K : KirbyDiagram) (i j : K.components) :
     KirbyDiagram where
   components := K.components
@@ -242,7 +248,8 @@ noncomputable def KirbyDiagram.slide_det (K : KirbyDiagram) (i j : K.components)
     rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose,
       Matrix.det_transvection_of_ne i j h, one_mul, mul_one])
 
-/-- The first Kirby move: a separate unknot with framing `e` is added. -/
+/-- The effect of the first Kirby move on the linking matrix: a separate unknot with
+framing `e` is added. -/
 noncomputable def KirbyDiagram.blowUp (K : KirbyDiagram) (e : Int) : KirbyDiagram where
   components := K.components ⊕ Unit
   fintype := inferInstance
@@ -260,15 +267,16 @@ noncomputable def KirbyDiagram.blowUp_det (K : KirbyDiagram) (e : Int) :
     rw [Matrix.det_fromBlocks_zero₂₁, Matrix.det_unique (n := Unit)]
     rfl)
 
-/-- The Kirby moves. -/
+/-- The effect of the Kirby moves on linking matrices. -/
 inductive HandleStep : KirbyDiagram → KirbyDiagram → Prop
   /-- A handle slide. -/
   | slide (K : KirbyDiagram) (i j : K.components) (h : i ≠ j) : HandleStep K (K.slide i j)
   /-- A blow-up with framing 1 or -1. -/
   | blowUp (K : KirbyDiagram) (e : Int) (h : e * e = 1) : HandleStep K (K.blowUp e)
 
-/-- Diagrams that are related by Kirby moves.  By Kirby's theorem they have the same
-boundary. -/
+/-- Linking matrices that are related by the effect of Kirby moves.  Framed links that are
+related by Kirby moves have equivalent matrices.  The converse is false, so an equivalence
+says nothing about the boundaries being the same.  It is only used as an obstruction. -/
 inductive KirbyEquivalent : KirbyDiagram → KirbyDiagram → Prop
   /-- Reflexivity. -/
   | refl (K : KirbyDiagram) : KirbyEquivalent K K
@@ -286,7 +294,8 @@ theorem HandleStep.det_natAbs {K L : KirbyDiagram} (s : HandleStep K L) :
       rw [(K.blowUp_det e).toEq, Int.natAbs_mul]
       rcases mul_self_eq_one_iff.1 h with rfl | rfl <;> simp
 
-/-- So equivalent diagrams have boundaries with first homology of the same order. -/
+/-- So equivalent matrices have determinants with the same absolute value: the first
+homology groups of the boundaries have the same order. -/
 theorem KirbyEquivalent.det_natAbs {K L : KirbyDiagram} (h : KirbyEquivalent K L) :
     L.det.natAbs = K.det.natAbs := by
   induction h with
@@ -294,7 +303,7 @@ theorem KirbyEquivalent.det_natAbs {K L : KirbyDiagram} (h : KirbyEquivalent K L
   | forward _ s ih => rw [s.det_natAbs, ih]
   | backward _ s ih => rw [← s.det_natAbs, ih]
 
-/-- The unknot with framing `n`. -/
+/-- The linking matrix of the unknot with framing `n`. -/
 noncomputable def unknot (n : Int) : KirbyDiagram where
   components := Unit
   fintype := inferInstance
@@ -302,8 +311,7 @@ noncomputable def unknot (n : Int) : KirbyDiagram where
   linking := Matrix.of (fun _ _ => n)
   symm := Path.stepChain rfl
 
-/-- Its determinant is the framing: the boundary is a lens space with homology of order
-`n`. -/
+/-- Its determinant is the framing. -/
 theorem unknot_det (n : Int) : (unknot n).det = n := by
   show (Matrix.of (fun (_ _ : Unit) => n)).det = n
   rw [Matrix.det_unique]
