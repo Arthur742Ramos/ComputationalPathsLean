@@ -49,8 +49,7 @@ open Homotopy.TopologicalHomotopyGroups
 
 /-! ## EM space step relation -/
 
-/-- Groupoid rewrite steps on computational paths, used for the identities below.  The names come from
-the intended use; nothing in a step refers to a truncation or a k-invariant. -/
+/-- Groupoid rewrite steps on computational paths. -/
 inductive EMStep : {A : Type u} → {a b : A} → Path a b → Path a b → Type u
   /-- `refl · refl` is `refl`. -/
   | loop_refl {A : Type u} (a : A) :
@@ -62,13 +61,13 @@ inductive EMStep : {A : Type u} → {a b : A} → Path a b → Path a b → Type
   | loop_inv {A : Type u} {a b : A} (p : Path a b) :
       EMStep (Path.trans p (Path.symm p)) (Path.refl a)
   /-- `p⁻¹ · p` is `refl`. -/
-  | truncation_cancel {A : Type u} {a b : A} (p : Path a b) :
+  | symm_trans {A : Type u} {a b : A} (p : Path a b) :
       EMStep (Path.trans (Path.symm p) p) (Path.refl b)
   /-- `(p · q) · q⁻¹` is `p`. -/
-  | k_invariant {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
+  | trans_trans_symm {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
       EMStep (Path.trans (Path.trans p q) (Path.symm q)) p
   /-- `p⁻¹ · (p · q)` is `q`. -/
-  | postnikov_section {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
+  | symm_trans_trans {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
       EMStep (Path.trans (Path.symm p) (Path.trans p q)) q
 
 /-- Soundness: EMStep preserves equality.  (All proofs of an equation are equal, so this holds for any

@@ -14,8 +14,8 @@ type of propositional loops.  This limits what can be said:
 ## Key Results
 
 - `Spectrum`, `Prespectrum`, `OmegaSpectrum`
-- `iteratedLoopPointed`, `pathOmegaSpectrum`, `pathSpectrum`
-- `pathOmegaSpectrum_not_injective`: iterated loop spaces do not form an Omega-spectrum
+- `iteratedLoopPointed`, `loopPrespectrum`, `pathSpectrum`
+- `loopPrespectrum_not_injective`: iterated loop spaces do not form an Omega-spectrum
 - `stableAdjunction` (iterated suspension-loop adjunction)
 - `SmashDual`: duality of pointed types for the smash product; `threePoint_no_dual`: a type with
   three points has no dual
@@ -35,6 +35,7 @@ import ComputationalPaths.Path.Homotopy.FreudenthalSuspension
 import ComputationalPaths.Path.Homotopy.LoopSpaceSuspension
 import ComputationalPaths.Path.Homotopy.StableStems
 import ComputationalPaths.Path.Rewrite.RwEq
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -110,20 +111,20 @@ noncomputable def iteratedLoopPointed (n : Nat) (X : Pointed) : Pointed :=
 
 /-- The prespectrum with levels `Ωⁿ X` (raw loops) and constant structure maps.
 
-Despite its name this is not an Omega-spectrum, for any `X` (`pathOmegaSpectrum_not_injective`).
+This is not an Omega-spectrum, for any `X` (`loopPrespectrum_not_injective`).
 The levels go in the wrong direction as well: in an Omega-spectrum it is level `n` that is the
 loop space of level `n + 1`. -/
-noncomputable def pathOmegaSpectrum (X : Pointed) : Prespectrum where
+noncomputable def loopPrespectrum (X : Pointed) : Prespectrum where
   level := fun n => iteratedLoopPointed n X
   structureMap := fun n =>
     basepointMap (iteratedLoopPointed n X) (omegaEqPointed (iteratedLoopPointed (n + 1) X))
 
-/-- From level 1 on the structure maps of `pathOmegaSpectrum X` are not injective: a raw loop can
-have any number of steps. -/
-theorem pathOmegaSpectrum_not_injective (X : Pointed) (n : Nat) :
-    ¬ ∀ x y : ((pathOmegaSpectrum X).level (n + 1)).carrier,
-      ((pathOmegaSpectrum X).structureMap (n + 1)).toFun x =
-        ((pathOmegaSpectrum X).structureMap (n + 1)).toFun y → x = y := by
+/-- From level 1 on the structure maps of `loopPrespectrum X` are not injective: a raw
+loop can have any number of steps. -/
+theorem loopPrespectrum_not_injective (X : Pointed) (n : Nat) :
+    ¬ ∀ x y : ((loopPrespectrum X).level (n + 1)).carrier,
+      ((loopPrespectrum X).structureMap (n + 1)).toFun x =
+        ((loopPrespectrum X).structureMap (n + 1)).toFun y → x = y := by
   intro h
   let y := (iteratedLoopPointed n X).pt
   have h1 : Path.refl y = Path.stepChain (rfl : y = y) :=
@@ -133,7 +134,7 @@ theorem pathOmegaSpectrum_not_injective (X : Pointed) (n : Nat) :
 
 /-- The spectrum with levels `Ωⁿ X` and the structure maps adjoint to the constant ones. -/
 noncomputable def pathSpectrum (X : Pointed) : Spectrum :=
-  (pathOmegaSpectrum X).toSpectrum
+  (loopPrespectrum X).toSpectrum
 
 /-! ## Iterated suspension-loop adjunction -/
 
@@ -193,13 +194,13 @@ noncomputable def stableAdjunction_succ (n : Nat) (X Y : Pointed) :
 /-- The adjunction `[Σⁿ X, Y] ≅ [X, Ωⁿ Y]` for all `n`.
 
 This is not a stable equivalence of `X` and `Y`: it exists for all `X` and `Y`, by
-`stableAdjunction_stableEquiv`.  For an equivalence after suspension see `SuspensionEquiv`. -/
-abbrev StableEquiv (X Y : Pointed) :=
+`stableAdjunction_iterated`.  For an equivalence after suspension see `SuspensionEquiv`. -/
+abbrev IteratedAdjunction (X Y : Pointed) :=
   (n : Nat) → PathSimpleEquiv (PointedMap (iteratedSigmaPointed n X) Y)
     (PointedMap X (iteratedOmegaEqPointed n Y))
 
 /-- The iterated adjunction, for any two pointed types. -/
-noncomputable def stableAdjunction_stableEquiv (X Y : Pointed) : StableEquiv X Y :=
+noncomputable def stableAdjunction_iterated (X Y : Pointed) : IteratedAdjunction X Y :=
   fun n => stableAdjunction n X Y
 
 /-- `X` and `Y` become equivalent after finitely many suspensions.  For finite complexes this is
@@ -307,10 +308,10 @@ noncomputable def freudenthal_suspensionMap_basepoint (X : Pointed) :
 
 /-! ## Duality
 
-`SpanierWhiteheadDuality` below is an instance of the iterated adjunction and exists for all
-pairs.  `SmashDual` is duality in the usual sense, for pointed types and the smash product.  It
-is Spanier-Whitehead duality without suspensions; the stable form needs spectra with a smash
-product, which are not here. -/
+`SmashDual` is duality in the usual sense, for pointed types and the smash product.  It is
+Spanier-Whitehead duality without suspensions; the stable form needs spectra with a smash
+product, which are not here.  `AdjunctionPair` below is only an instance of the iterated
+adjunction, which exists for all pairs. -/
 
 /-- A dual of `X` for the smash product of pointed types, with the unit `S⁰ = Bool`.
 
@@ -366,40 +367,40 @@ theorem threePoint_no_dual : ¬ Nonempty (SmashDual ⟨Fin 3, 0⟩) := by
 
 This is not Spanier-Whitehead duality, and it is no condition on the two types: every pair has
 it.  See `SmashDual` for duality with evaluation and coevaluation. -/
-structure SpanierWhiteheadDuality.{u_1, u_2} (X : Pointed.{u_1}) where
-  dual : Pointed.{u_2}
-  stableEquiv : StableEquiv X dual
+structure AdjunctionPair.{u_1, u_2} (X : Pointed.{u_1}) where
+  second : Pointed.{u_2}
+  adjunction : IteratedAdjunction X second
 
 /-- The iterated adjunction between `X` and itself.  It does not make `X` self-dual: see
 `threePoint_no_dual`. -/
-noncomputable def canonicalSpanierWhiteheadDuality (X : Pointed) :
-    SpanierWhiteheadDuality X where
-  dual := X
-  stableEquiv := fun n => stableAdjunction n X X
+noncomputable def canonicalAdjunctionPair (X : Pointed) :
+    AdjunctionPair X where
+  second := X
+  adjunction := fun n => stableAdjunction n X X
 
 /-- The second type of the canonical pair is X. -/
-noncomputable def canonicalSWDuality_dual (X : Pointed) :
-    Path (canonicalSpanierWhiteheadDuality X).dual X :=
+noncomputable def canonicalAdjunctionPair_second (X : Pointed) :
+    Path (canonicalAdjunctionPair X).second X :=
   Path.stepChain rfl
 
 /-- The canonical pair carries the iterated adjunction. -/
-noncomputable def canonicalSWDuality_level (n : Nat) (X : Pointed) :
-    Path ((canonicalSpanierWhiteheadDuality X).stableEquiv n) (stableAdjunction n X X) :=
+noncomputable def canonicalAdjunctionPair_level (n : Nat) (X : Pointed) :
+    Path ((canonicalAdjunctionPair X).adjunction n) (stableAdjunction n X X) :=
   Path.stepChain rfl
 
 /-- Left inverse law for the canonical pair. -/
-noncomputable def canonicalSWDuality_left_inverse (n : Nat) (X : Pointed)
+noncomputable def canonicalAdjunctionPair_left_inverse (n : Nat) (X : Pointed)
     (f : PointedMap (iteratedSigmaPointed n X) X) :
-    Path (((canonicalSpanierWhiteheadDuality X).stableEquiv n).invFun
-      (((canonicalSpanierWhiteheadDuality X).stableEquiv n).toFun f)) f :=
-  ((canonicalSpanierWhiteheadDuality X).stableEquiv n).left_inv f
+    Path (((canonicalAdjunctionPair X).adjunction n).invFun
+      (((canonicalAdjunctionPair X).adjunction n).toFun f)) f :=
+  ((canonicalAdjunctionPair X).adjunction n).left_inv f
 
 /-- Right inverse law for the canonical pair. -/
-noncomputable def canonicalSWDuality_right_inverse (n : Nat) (X : Pointed)
+noncomputable def canonicalAdjunctionPair_right_inverse (n : Nat) (X : Pointed)
     (g : PointedMap X (iteratedOmegaEqPointed n X)) :
-    Path (((canonicalSpanierWhiteheadDuality X).stableEquiv n).toFun
-      (((canonicalSpanierWhiteheadDuality X).stableEquiv n).invFun g)) g :=
-  ((canonicalSpanierWhiteheadDuality X).stableEquiv n).right_inv g
+    Path (((canonicalAdjunctionPair X).adjunction n).toFun
+      (((canonicalAdjunctionPair X).adjunction n).invFun g)) g :=
+  ((canonicalAdjunctionPair X).adjunction n).right_inv g
 
 /-! ## Stable homotopy groups of spheres (basic stems) -/
 
@@ -679,12 +680,12 @@ theorem iteratedLoopPointed_succ_eq (n : Nat) (X : Pointed) :
     iteratedLoopPointed (n + 1) X = loopPointed (iteratedLoopPointed n X) := by
   rfl
 
-theorem pathOmegaSpectrum_level_eq (X : Pointed) (n : Nat) :
-    (pathOmegaSpectrum X).level n = iteratedLoopPointed n X := by
+theorem loopPrespectrum_level_eq (X : Pointed) (n : Nat) :
+    (loopPrespectrum X).level n = iteratedLoopPointed n X := by
   rfl
 
 theorem pathSpectrum_eq_toSpectrum (X : Pointed) :
-    pathSpectrum X = (pathOmegaSpectrum X).toSpectrum := by
+    pathSpectrum X = (loopPrespectrum X).toSpectrum := by
   rfl
 
 theorem pathSimpleEquivComp_toFun_assoc {α β γ δ : Type u}
@@ -701,16 +702,16 @@ theorem pathSimpleEquivComp_invFun_assoc {α β γ δ : Type u}
       e.invFun (f.invFun (g.invFun z)) := by
   rfl
 
-theorem stableAdjunction_stableEquiv_apply_eq (X Y : Pointed) (n : Nat) :
-    stableAdjunction_stableEquiv X Y n = stableAdjunction n X Y := by
+theorem stableAdjunction_iterated_apply_eq (X Y : Pointed) (n : Nat) :
+    stableAdjunction_iterated X Y n = stableAdjunction n X Y := by
   rfl
 
 theorem stableAdjunction_zero_toFun_id (X Y : Pointed) (f : PointedMap X Y) :
     (stableAdjunction 0 X Y).toFun f = f := by
   rfl
 
-theorem canonicalSWDuality_level_eq (n : Nat) (X : Pointed) :
-    ((canonicalSpanierWhiteheadDuality X).stableEquiv n) = stableAdjunction n X X := by
+theorem canonicalAdjunctionPair_level_eq (n : Nat) (X : Pointed) :
+    ((canonicalAdjunctionPair X).adjunction n) = stableAdjunction n X X := by
   rfl
 
 theorem stablePi_one_eq_Z2 :
@@ -737,28 +738,50 @@ noncomputable def cp_stableAdjunction_right_path (n : Nat) (X Y : Pointed)
     Path ((stableAdjunction n X Y).toFun ((stableAdjunction n X Y).invFun g)) g :=
   stableAdjunction_right_inverse n X Y g
 
-/-- Levelwise identification of the path spectrum with its omega-spectrum source. -/
+/-- The levels of `pathSpectrum` are those of the prespectrum that it comes from. -/
 noncomputable def cp_pathSpectrum_level_path (X : Pointed) (n : Nat) :
-    Path ((pathSpectrum X).level n) ((pathOmegaSpectrum X).toSpectrum.level n) :=
+    Path ((pathSpectrum X).level n) ((loopPrespectrum X).toSpectrum.level n) :=
   Path.stepChain rfl
 
 /-- The reflexive path at an element of a recorded stem. -/
 noncomputable def cp_stablePi_refl (n : Nat) (x : StablePi n) : Path x x :=
   Path.refl x
 
-/-- Left round-trip for the canonical pair. -/
-noncomputable def cp_canonicalSW_left_path (n : Nat) (X : Pointed)
-    (f : PointedMap (iteratedSigmaPointed n X) X) :
-    Path (((canonicalSpanierWhiteheadDuality X).stableEquiv n).invFun
-      (((canonicalSpanierWhiteheadDuality X).stableEquiv n).toFun f)) f :=
-  canonicalSWDuality_left_inverse n X f
+/-! ## Former names
 
-/-- Right round-trip for the canonical pair. -/
-noncomputable def cp_canonicalSW_right_path (n : Nat) (X : Pointed)
-    (g : PointedMap X (iteratedOmegaEqPointed n X)) :
-    Path (((canonicalSpanierWhiteheadDuality X).stableEquiv n).toFun
-      (((canonicalSpanierWhiteheadDuality X).stableEquiv n).invFun g)) g :=
-  canonicalSWDuality_right_inverse n X g
+`SuspensionEquiv` is the equivalence after suspension, `SmashDual` is duality and
+`OmegaSpectrum` is the notion of an Omega-spectrum. -/
+
+@[deprecated loopPrespectrum (since := "2026-12-23")]
+alias pathOmegaSpectrum := loopPrespectrum
+@[deprecated loopPrespectrum_not_injective (since := "2026-12-23")]
+alias pathOmegaSpectrum_not_injective := loopPrespectrum_not_injective
+@[deprecated loopPrespectrum_level_eq (since := "2026-12-23")]
+alias pathOmegaSpectrum_level_eq := loopPrespectrum_level_eq
+@[deprecated IteratedAdjunction (since := "2026-12-23")]
+alias StableEquiv := IteratedAdjunction
+@[deprecated stableAdjunction_iterated (since := "2026-12-23")]
+alias stableAdjunction_stableEquiv := stableAdjunction_iterated
+@[deprecated stableAdjunction_iterated_apply_eq (since := "2026-12-23")]
+alias stableAdjunction_stableEquiv_apply_eq := stableAdjunction_iterated_apply_eq
+@[deprecated AdjunctionPair (since := "2026-12-23")]
+alias SpanierWhiteheadDuality := AdjunctionPair
+@[deprecated canonicalAdjunctionPair (since := "2026-12-23")]
+alias canonicalSpanierWhiteheadDuality := canonicalAdjunctionPair
+@[deprecated canonicalAdjunctionPair_second (since := "2026-12-23")]
+alias canonicalSWDuality_dual := canonicalAdjunctionPair_second
+@[deprecated canonicalAdjunctionPair_level (since := "2026-12-23")]
+alias canonicalSWDuality_level := canonicalAdjunctionPair_level
+@[deprecated canonicalAdjunctionPair_level_eq (since := "2026-12-23")]
+alias canonicalSWDuality_level_eq := canonicalAdjunctionPair_level_eq
+@[deprecated canonicalAdjunctionPair_left_inverse (since := "2026-12-23")]
+alias canonicalSWDuality_left_inverse := canonicalAdjunctionPair_left_inverse
+@[deprecated canonicalAdjunctionPair_right_inverse (since := "2026-12-23")]
+alias canonicalSWDuality_right_inverse := canonicalAdjunctionPair_right_inverse
+@[deprecated canonicalAdjunctionPair_left_inverse (since := "2026-12-23")]
+alias cp_canonicalSW_left_path := canonicalAdjunctionPair_left_inverse
+@[deprecated canonicalAdjunctionPair_right_inverse (since := "2026-12-23")]
+alias cp_canonicalSW_right_path := canonicalAdjunctionPair_right_inverse
 
 /-! ## Summary -/
 

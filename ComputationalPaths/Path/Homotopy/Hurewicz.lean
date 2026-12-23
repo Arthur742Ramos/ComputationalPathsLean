@@ -41,8 +41,8 @@ This means:
 For n ≥ 2 and (n-1)-connected X:
   h : π_n(X) → H_n(X) is an isomorphism
 
-This is the higher-dimensional version.  It is not proved here: the declarations with its name take
-the isomorphism as input.
+This is the higher-dimensional version.  It is not proved here:
+`higherHurewiczEquivOfData` takes the isomorphism as input.
 
 ## Key Results
 
@@ -605,9 +605,9 @@ structure CircleH1IntCertificate where
   /-- Computational witness that the generator maps to the expected H₁ class. -/
   generatorPath : Path (CompPath.circlePiOneEncode generator) output
 
-/-- Package the synthetic winding generator and its integer encode witness.
-Despite the legacy name, this is not a proof of `H₁(S¹) ≃ ℤ`. -/
-noncomputable def circle_H1_equiv_int : CircleH1IntCertificate where
+/-- The generator of the synthetic winding quotient, with the path that says that its
+winding number is 1.  This is not a proof of `H₁(S¹) ≃ ℤ`. -/
+noncomputable def circleH1IntCertificate : CircleH1IntCertificate where
   piOneModel := CompPath.circlePiOne.{u}
   h1Model := CircleH1
   piOneEquivInt := CompPath.circlePiOneEquivInt.{u}
@@ -642,7 +642,7 @@ structure TorusH1IntProdCertificate where
 
 /-- Package the two raw loops, labels, and `RwEq` commutativity.  This does not
 establish `H₁(T²) ≃ ℤ × ℤ` under the current definitions. -/
-noncomputable def torus_H1_equiv_int_prod : TorusH1IntProdCertificate where
+noncomputable def torusH1IntProdCertificate : TorusH1IntProdCertificate where
   meridian := torusLoop1
   longitude := torusLoop2
   meridianOutput := (1, 0)
@@ -790,10 +790,10 @@ structure FigureEightH1IntProdCertificate where
   /-- Computational witness for concatenation in the abelianized target. -/
   compositePath : Path (figureEight_abelianization_map compositeWord) compositeOutput
 
-/-- The values of the map to `ℤ × ℤ` at the generators `a` and `b` and at `a · b`: `(1, 0)`,
-`(0, 1)` and `(1, 1)`.  The name promises more, an equivalence for `H₁(S¹ ∨ S¹)`; what is proved is
-`figureEightAbelianizationEquiv`. -/
-noncomputable def figureEight_H1_equiv_int_prod : FigureEightH1IntProdCertificate where
+/-- The values of the map to `ℤ × ℤ` at the generators `a` and `b` and at `a · b`, which are
+`(1, 0)`, `(0, 1)` and `(1, 1)`.  The equivalence for the group ℤ * ℤ is
+`figureEightAbelianizationEquiv`; an equivalence for `H₁(S¹ ∨ S¹)` is not proved. -/
+noncomputable def figureEightH1IntProdCertificate : FigureEightH1IntProdCertificate where
   leftWord := CompPath.FreeProductWord.singleLeft 1
   rightWord := CompPath.FreeProductWord.singleRight 1
   compositeWord :=
@@ -972,7 +972,7 @@ structure FreeProductAbelianizationCertificate where
 
 /-- The comparison map evaluated at a word.  This is not the theorem on free products, which is
 `freeProductAbelianizationEquiv`. -/
-noncomputable def freeProduct_abelianization
+noncomputable def freeProductAbelianizationCertificate
     (w : CompPath.FreeProductWord Int Int) : FreeProductAbelianizationCertificate where
   sourceWord := w
   quotientInput :=
@@ -1093,10 +1093,10 @@ noncomputable def higherHurewiczMap (A : Type u) (a : A) (n : Nat) (_hn : n ≥ 
     HigherHomotopy.PiN n A a → data.homology :=
   data.map
 
-/-- The equivalence contained in `HigherHurewiczEquivData`.  Despite the name this does not prove
-the higher Hurewicz theorem, that `π_n(X) → H_n(X)` is an isomorphism if `X` is `(n-1)`-connected
+/-- The equivalence contained in `HigherHurewiczEquivData`.  This is not the higher Hurewicz
+theorem, that `π_n(X) → H_n(X)` is an isomorphism if `X` is `(n-1)`-connected
 and `n ≥ 2`: connectivity isn't mentioned, and the inverse is part of the input. -/
-noncomputable def higher_hurewicz_theorem (A : Type u) (a : A) (n : Nat) (_hn : n ≥ 2)
+noncomputable def higherHurewiczEquivOfData (A : Type u) (a : A) (n : Nat) (_hn : n ≥ 2)
     (data : HigherHurewiczEquivData A a n) :
     SimpleEquiv (HigherHomotopy.PiN n A a) data.homology where
   toFun := data.map
@@ -1104,8 +1104,8 @@ noncomputable def higher_hurewicz_theorem (A : Type u) (a : A) (n : Nat) (_hn : 
   left_inv := data.left_inv
   right_inv := data.right_inv
 
-/-- A type with a bijection to the integers, as input for `sphere_Hn_equiv_int`.  Nothing ties the
-type to a sphere. -/
+/-- A type with a bijection to the integers, as input for `sphereHnEquivOfData`.  Nothing
+ties the type to a sphere. -/
 structure SphereHnIntData (n : Nat) where
   /-- The carrier used for `H_n(S^n)`. -/
   homology : Type (u + 2)
@@ -1114,7 +1114,7 @@ structure SphereHnIntData (n : Nat) where
 
 /-- The bijection contained in the input.  `H_n(Sⁿ) ≃ ℤ` is a theorem of topology that is assumed
 here, not proved. -/
-noncomputable def sphere_Hn_equiv_int (n : Nat) (_hn : n ≥ 1)
+noncomputable def sphereHnEquivOfData (n : Nat) (_hn : n ≥ 1)
     (data : SphereHnIntData.{u} n) :
     SimpleEquiv data.homology Int :=
   data.equivInt
@@ -1156,6 +1156,23 @@ theorem H1_nontrivial_implies_pi1_nontrivial {A : Type u} {a : A}
   have := simply_connected_H1_trivial hsc h
   exact hne this
 
+/-! ## Former names
+
+The first four are records of sample values, and the last two return an equivalence that
+is part of their input. -/
+
+@[deprecated circleH1IntCertificate (since := "2026-12-23")]
+alias circle_H1_equiv_int := circleH1IntCertificate
+@[deprecated torusH1IntProdCertificate (since := "2026-12-23")]
+alias torus_H1_equiv_int_prod := torusH1IntProdCertificate
+@[deprecated figureEightH1IntProdCertificate (since := "2026-12-23")]
+alias figureEight_H1_equiv_int_prod := figureEightH1IntProdCertificate
+@[deprecated freeProductAbelianizationCertificate (since := "2026-12-23")]
+alias freeProduct_abelianization := freeProductAbelianizationCertificate
+@[deprecated higherHurewiczEquivOfData (since := "2026-12-23")]
+alias higher_hurewicz_theorem := higherHurewiczEquivOfData
+@[deprecated sphereHnEquivOfData (since := "2026-12-23")]
+alias sphere_Hn_equiv_int := sphereHnEquivOfData
 
 /-! ## Summary
 

@@ -13,7 +13,7 @@ inverse laws and naturality.
 - `equiv_leftInvPath`: Path-typed left inverse for representability
 - `equiv_rightInvPath`: Path-typed right inverse for representability
 - `equiv_naturalityPath`: Path-typed naturality
-- `brown_representability_path`: the inverse law for the equivalence given by a universal element
+- `representable_of_universalElement_path`: the inverse law for the equivalence given by a universal element
 
 ## References
 
@@ -23,6 +23,7 @@ inverse laws and naturality.
 
 import ComputationalPaths.Path.BrownRepresentability
 import ComputationalPaths.Path.Rewrite.RwEq
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -84,14 +85,19 @@ noncomputable def equiv_naturalityPath {A : Type u} {F : PathContraFunctor A}
   ComputationalPaths.Path.stepChain (R.naturality (p := p) (x := x))
 
 /-- The inverse law of the equivalence given by a universal element, as a path. -/
-noncomputable def brown_representability_path {A : Type u} {F : PathContraFunctor A}
-    (W : WedgeAxiom A F) (MV : MayerVietorisAxiom A F W)
+noncomputable def representable_of_universalElement_path {A : Type u} {F : PathContraFunctor A}
+    (W : WeakUniversalElement A F) (hW : UniversalElementUnique A F W)
     (b : A) (x : F.obj b) :
     ComputationalPaths.Path
-      (((brown_representability (W := W) (MV := MV)).equiv b).invFun
-        (((brown_representability (W := W) (MV := MV)).equiv b).toFun x)) x := by
-  let R := brown_representability (W := W) (MV := MV)
+      (((representable_of_universalElement (W := W) (hW := hW)).equiv b).invFun
+        (((representable_of_universalElement (W := W) (hW := hW)).equiv b).toFun x)) x := by
+  let R := representable_of_universalElement (W := W) (hW := hW)
   exact equiv_leftInvPath (R := R) (b := b) (x := x)
+
+/-! ## Former names -/
+
+@[deprecated representable_of_universalElement_path (since := "2026-12-23")]
+alias brown_representability_path := representable_of_universalElement_path
 
 /-! ## Summary -/
 

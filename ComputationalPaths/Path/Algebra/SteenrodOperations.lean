@@ -51,6 +51,7 @@ Adem relations.
 -/
 
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 
@@ -845,23 +846,6 @@ theorem sq_one_ne_zero : sq 1 ≠ zero := by
 
 end SteenrodAlgebra
 
-/-! ## Squares of zero
-
-The Cartan formula itself is `CupSteenrodData.cartan`. -/
-
-/-- A square of the zero class is zero.  Despite its name this is not a case of the Cartan
-formula: there is no product in it. -/
-theorem cartan_trivial {M : GradedF2Module} (S : SteenrodData M)
-    (k n : Nat) :
-    S.sq k n (M.zero n) = M.zero (n + k) :=
-  S.sq_map_zero k n
-
-/-- Path witnessing that a square of the zero class is zero. -/
-noncomputable def cartan_trivial_path {M : GradedF2Module} (S : SteenrodData M)
-    (k n : Nat) :
-    Path (S.sq k n (M.zero n)) (M.zero (n + k)) :=
-  Path.stepChain (S.sq_map_zero k n)
-
 /-! ## Total Steenrod Square -/
 
 /-- The total Steenrod square components Sq^0, …, Sq^n. -/
@@ -891,6 +875,16 @@ noncomputable def binomial_zero_right_path (n : Nat) : Path (binomial n 0) 1 :=
 /-- Path witnessing C(n, n) = 1. -/
 noncomputable def binomial_self_path (n : Nat) : Path (binomial n n) 1 :=
   Path.stepChain (binomial_self n)
+
+/-! ## Former names
+
+These two said that a square of the zero class is zero.  The Cartan formula is
+`CupSteenrodData.cartan`. -/
+
+@[deprecated SteenrodData.sq_zero_elem (since := "2026-12-23")]
+alias cartan_trivial := SteenrodData.sq_zero_elem
+@[deprecated SteenrodData.sq_zero_elem_path (since := "2026-12-23")]
+alias cartan_trivial_path := SteenrodData.sq_zero_elem_path
 
 end SteenrodOperations
 end ComputationalPaths

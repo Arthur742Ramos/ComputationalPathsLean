@@ -15,7 +15,7 @@ asks for an isomorphism of groups.  There `circleKSpace` shows that the circle i
 
 - `KSpace`: a type with a basepoint and a bijection between `PiN n` and `G`.
 - `kSpace_group_eq`, `kSpace_other_trivial`, `kSpace_nonempty_iff`: which groups occur.
-- `kSpaceUniqueUpToHomotopy`: the `n`-th groups of two such types are in bijection.  No map
+- `kSpacePiEquiv`: the `n`-th groups of two such types are in bijection.  No map
   between the types is given.
 - `KOneSpace`: K(G,1) specialization and compatibility aliases.
 
@@ -29,6 +29,7 @@ import ComputationalPaths.Path.Homotopy.HigherHomotopy
 import ComputationalPaths.Path.Homotopy.FundamentalGroup
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Rewrite.RwEq
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -89,25 +90,25 @@ theorem kSpace_nonempty_iff {G : Type u} {n : Nat} :
 
 /-- A bijection between the `n`-th groups of two `KSpace`s.  This is not a homotopy
 equivalence, since it contains no map between the types. -/
-abbrev KSpaceHomotopy {G : Type u} {n : Nat} (X Y : KSpace G n) : Type (max 0 (u + 2)) :=
+abbrev KSpacePiEquiv {G : Type u} {n : Nat} (X Y : KSpace G n) : Type (max 0 (u + 2)) :=
   SimpleEquiv
     (HigherHomotopy.PiN n X.carrier X.base)
     (HigherHomotopy.PiN n Y.carrier Y.base)
 
 /-- The `n`-th groups of two `KSpace`s for the same `G` are in bijection, through `G`.  The
 classical theorem that two CW complexes of type K(G,n) are homotopy equivalent is not proved. -/
-noncomputable def kSpaceUniqueUpToHomotopy {G : Type u} {n : Nat} (X Y : KSpace G n) :
-    KSpaceHomotopy X Y :=
+noncomputable def kSpacePiEquiv {G : Type u} {n : Nat} (X Y : KSpace G n) :
+    KSpacePiEquiv X Y :=
   X.piNEquiv.comp Y.piNEquiv.symm
 
 /-- A bijection between the first groups of two `KOneSpace`s. -/
-abbrev KOneHomotopy {G : Type u} (X Y : KOneSpace G) : Type (max 0 (u + 2)) :=
-  KSpaceHomotopy X Y
+abbrev KOnePiEquiv {G : Type u} (X Y : KOneSpace G) : Type (max 0 (u + 2)) :=
+  KSpacePiEquiv X Y
 
 /-- The first groups of two `KOneSpace`s for the same `G` are in bijection. -/
-noncomputable abbrev kOneUniqueUpToHomotopy {G : Type u} (X Y : KOneSpace G) :
-    KOneHomotopy X Y :=
-  kSpaceUniqueUpToHomotopy X Y
+noncomputable abbrev kOnePiEquiv {G : Type u} (X Y : KOneSpace G) :
+    KOnePiEquiv X Y :=
+  kSpacePiEquiv X Y
 
 /-! ## Summary -/
 
@@ -156,32 +157,32 @@ noncomputable def kSpace_piN_right_inv_path {G : Type u} {n : Nat} (X : KSpace G
     Path (X.piNEquiv.toFun (X.piNEquiv.invFun y)) y :=
   Path.stepChain (kSpace_piN_right_inv X y)
 
-/-- The uniqueness equivalence is reflexive when the spaces coincide. -/
-theorem kSpace_unique_self {G : Type u} {n : Nat} (X : KSpace G n)
+/-- For one and the same `KSpace` the bijection is the identity. -/
+theorem kSpacePiEquiv_self {G : Type u} {n : Nat} (X : KSpace G n)
     (x : HigherHomotopy.PiN n X.carrier X.base) :
-    (kSpaceUniqueUpToHomotopy X X).toFun x = x := by
-  simp [kSpaceUniqueUpToHomotopy, SimpleEquiv.comp, SimpleEquiv.symm]
+    (kSpacePiEquiv X X).toFun x = x := by
+  simp [kSpacePiEquiv, SimpleEquiv.comp, SimpleEquiv.symm]
   exact X.piNEquiv.left_inv x
 
-/-- Path witness for reflexivity of the uniqueness equivalence. -/
-noncomputable def kSpace_unique_self_path {G : Type u} {n : Nat} (X : KSpace G n)
+/-- Path witness that the bijection is the identity for one and the same `KSpace`. -/
+noncomputable def kSpacePiEquiv_self_path {G : Type u} {n : Nat} (X : KSpace G n)
     (x : HigherHomotopy.PiN n X.carrier X.base) :
-    Path ((kSpaceUniqueUpToHomotopy X X).toFun x) x :=
-  Path.stepChain (kSpace_unique_self X x)
+    Path ((kSpacePiEquiv X X).toFun x) x :=
+  Path.stepChain (kSpacePiEquiv_self X x)
 
-/-- The uniqueness equivalence composes piN equivalences. -/
-theorem kSpace_unique_comp {G : Type u} {n : Nat} (X Y : KSpace G n)
+/-- The bijection applied to an element: into `G` for `X`, then back for `Y`. -/
+theorem kSpacePiEquiv_apply {G : Type u} {n : Nat} (X Y : KSpace G n)
     (x : HigherHomotopy.PiN n X.carrier X.base) :
-    (kSpaceUniqueUpToHomotopy X Y).toFun x =
+    (kSpacePiEquiv X Y).toFun x =
       Y.piNEquiv.invFun (X.piNEquiv.toFun x) := by
-  simp [kSpaceUniqueUpToHomotopy, SimpleEquiv.comp, SimpleEquiv.symm]
+  simp [kSpacePiEquiv, SimpleEquiv.comp, SimpleEquiv.symm]
 
-/-- Path witness for the explicit formula of the uniqueness equivalence. -/
-noncomputable def kSpace_unique_comp_path {G : Type u} {n : Nat} (X Y : KSpace G n)
+/-- Path witness for the explicit formula of the bijection. -/
+noncomputable def kSpacePiEquiv_apply_path {G : Type u} {n : Nat} (X Y : KSpace G n)
     (x : HigherHomotopy.PiN n X.carrier X.base) :
-    Path ((kSpaceUniqueUpToHomotopy X Y).toFun x)
+    Path ((kSpacePiEquiv X Y).toFun x)
       (Y.piNEquiv.invFun (X.piNEquiv.toFun x)) :=
-  Path.stepChain (kSpace_unique_comp X Y x)
+  Path.stepChain (kSpacePiEquiv_apply X Y x)
 
 /-- K(G,1) specialization: the piOne equivalence agrees with the piN equiv. -/
 theorem kOne_piOne_eq_piN {G : Type u} (X : KOneSpace G) :
@@ -193,32 +194,32 @@ noncomputable def kOne_piOne_eq_piN_path {G : Type u} (X : KOneSpace G) :
     Path X.piOneEquiv X.piNEquiv :=
   Path.stepChain (kOne_piOne_eq_piN X)
 
-/-- Uniqueness at K(G,1) level is a special case of general uniqueness. -/
-theorem kOne_unique_eq_general {G : Type u} (X Y : KOneSpace G) :
-    kOneUniqueUpToHomotopy X Y = kSpaceUniqueUpToHomotopy X Y := 
+/-- The bijection for `KOneSpace`s is a special case of the one for `KSpace`s. -/
+theorem kOnePiEquiv_eq_kSpacePiEquiv {G : Type u} (X Y : KOneSpace G) :
+    kOnePiEquiv X Y = kSpacePiEquiv X Y :=
   rfl
 
-/-- Path witness for the `K(G,1)` uniqueness specialization. -/
-noncomputable def kOne_unique_eq_general_path {G : Type u} (X Y : KOneSpace G) :
-    Path (kOneUniqueUpToHomotopy X Y) (kSpaceUniqueUpToHomotopy X Y) :=
-  Path.stepChain (kOne_unique_eq_general X Y)
+/-- Path witness for this specialization. -/
+noncomputable def kOnePiEquiv_eq_kSpacePiEquiv_path {G : Type u} (X Y : KOneSpace G) :
+    Path (kOnePiEquiv X Y) (kSpacePiEquiv X Y) :=
+  Path.stepChain (kOnePiEquiv_eq_kSpacePiEquiv X Y)
 
 /-- The bijections between the `n`-th groups in the two directions are inverse to each other. -/
-theorem kSpace_homotopy_left_inv {G : Type u} {n : Nat} (X Y : KSpace G n)
+theorem kSpacePiEquiv_left_inv {G : Type u} {n : Nat} (X Y : KSpace G n)
     (x : HigherHomotopy.PiN n X.carrier X.base) :
-    (kSpaceUniqueUpToHomotopy Y X).toFun
-      ((kSpaceUniqueUpToHomotopy X Y).toFun x) = x := by
-  simp only [kSpaceUniqueUpToHomotopy, SimpleEquiv.comp, SimpleEquiv.symm]
+    (kSpacePiEquiv Y X).toFun
+      ((kSpacePiEquiv X Y).toFun x) = x := by
+  simp only [kSpacePiEquiv, SimpleEquiv.comp, SimpleEquiv.symm]
   rw [show Y.piNEquiv.invFun (X.piNEquiv.toFun x) = Y.piNEquiv.invFun (X.piNEquiv.toFun x) from rfl]
   rw [Y.piNEquiv.right_inv, X.piNEquiv.left_inv]
 
-/-- Path witness for the left inverse of the K-space uniqueness equivalence. -/
-noncomputable def kSpace_homotopy_left_inv_path {G : Type u} {n : Nat} (X Y : KSpace G n)
+/-- Path witness that going from `X` to `Y` and back is the identity. -/
+noncomputable def kSpacePiEquiv_left_inv_path {G : Type u} {n : Nat} (X Y : KSpace G n)
     (x : HigherHomotopy.PiN n X.carrier X.base) :
     Path
-      ((kSpaceUniqueUpToHomotopy Y X).toFun ((kSpaceUniqueUpToHomotopy X Y).toFun x))
+      ((kSpacePiEquiv Y X).toFun ((kSpacePiEquiv X Y).toFun x))
       x := by
-  simpa [kSpaceUniqueUpToHomotopy, SimpleEquiv.comp, SimpleEquiv.symm] using
+  simpa [kSpacePiEquiv, SimpleEquiv.comp, SimpleEquiv.symm] using
     Path.trans
       (Path.congrArg X.piNEquiv.invFun
         (Path.stepChain
@@ -226,37 +227,72 @@ noncomputable def kSpace_homotopy_left_inv_path {G : Type u} {n : Nat} (X Y : KS
       (Path.stepChain (X.piNEquiv.left_inv x))
 
 /-- The same on the other side. -/
-theorem kSpace_homotopy_right_inv {G : Type u} {n : Nat} (X Y : KSpace G n)
+theorem kSpacePiEquiv_right_inv {G : Type u} {n : Nat} (X Y : KSpace G n)
     (y : HigherHomotopy.PiN n Y.carrier Y.base) :
-    (kSpaceUniqueUpToHomotopy X Y).toFun
-      ((kSpaceUniqueUpToHomotopy Y X).toFun y) = y := by
-  simp [kSpaceUniqueUpToHomotopy]
+    (kSpacePiEquiv X Y).toFun
+      ((kSpacePiEquiv Y X).toFun y) = y := by
+  simp [kSpacePiEquiv]
   rw [X.piNEquiv.right_inv, Y.piNEquiv.left_inv]
 
-/-- Path witness for the right inverse of the K-space uniqueness equivalence. -/
-noncomputable def kSpace_homotopy_right_inv_path {G : Type u} {n : Nat} (X Y : KSpace G n)
+/-- Path witness that going from `Y` to `X` and back is the identity. -/
+noncomputable def kSpacePiEquiv_right_inv_path {G : Type u} {n : Nat} (X Y : KSpace G n)
     (y : HigherHomotopy.PiN n Y.carrier Y.base) :
     Path
-      ((kSpaceUniqueUpToHomotopy X Y).toFun ((kSpaceUniqueUpToHomotopy Y X).toFun y))
+      ((kSpacePiEquiv X Y).toFun ((kSpacePiEquiv Y X).toFun y))
       y := by
-  simpa [kSpaceUniqueUpToHomotopy, SimpleEquiv.comp, SimpleEquiv.symm] using
+  simpa [kSpacePiEquiv, SimpleEquiv.comp, SimpleEquiv.symm] using
     Path.trans
       (Path.congrArg Y.piNEquiv.invFun
         (Path.stepChain
           (X.piNEquiv.right_inv (Y.piNEquiv.toFun y))))
       (Path.stepChain (Y.piNEquiv.left_inv y))
 
-/-- The two-stage K-space uniqueness round trip cancels coherently. -/
-noncomputable def kSpace_homotopy_left_inv_coherence
+/-- The two-step path of the round trip cancels with its inverse. -/
+noncomputable def kSpacePiEquiv_left_inv_coherence
     {G : Type u} {n : Nat} (X Y : KSpace G n)
     (x : HigherHomotopy.PiN n X.carrier X.base) :
     RwEq
-      (Path.trans (kSpace_homotopy_left_inv_path X Y x)
-        (Path.symm (kSpace_homotopy_left_inv_path X Y x)))
+      (Path.trans (kSpacePiEquiv_left_inv_path X Y x)
+        (Path.symm (kSpacePiEquiv_left_inv_path X Y x)))
       (Path.refl
-        ((kSpaceUniqueUpToHomotopy Y X).toFun
-          ((kSpaceUniqueUpToHomotopy X Y).toFun x))) :=
-  rweq_cmpA_inv_right (kSpace_homotopy_left_inv_path X Y x)
+        ((kSpacePiEquiv Y X).toFun
+          ((kSpacePiEquiv X Y).toFun x))) :=
+  rweq_cmpA_inv_right (kSpacePiEquiv_left_inv_path X Y x)
+
+/-! ## Former names
+
+Nothing here is a homotopy between two types or a uniqueness theorem for a K(G,n). -/
+
+@[deprecated KSpacePiEquiv (since := "2026-12-23")]
+alias KSpaceHomotopy := KSpacePiEquiv
+@[deprecated kSpacePiEquiv (since := "2026-12-23")]
+alias kSpaceUniqueUpToHomotopy := kSpacePiEquiv
+@[deprecated KOnePiEquiv (since := "2026-12-23")]
+alias KOneHomotopy := KOnePiEquiv
+@[deprecated kOnePiEquiv (since := "2026-12-23")]
+alias kOneUniqueUpToHomotopy := kOnePiEquiv
+@[deprecated kSpacePiEquiv_self (since := "2026-12-23")]
+alias kSpace_unique_self := kSpacePiEquiv_self
+@[deprecated kSpacePiEquiv_self_path (since := "2026-12-23")]
+alias kSpace_unique_self_path := kSpacePiEquiv_self_path
+@[deprecated kSpacePiEquiv_apply (since := "2026-12-23")]
+alias kSpace_unique_comp := kSpacePiEquiv_apply
+@[deprecated kSpacePiEquiv_apply_path (since := "2026-12-23")]
+alias kSpace_unique_comp_path := kSpacePiEquiv_apply_path
+@[deprecated kOnePiEquiv_eq_kSpacePiEquiv (since := "2026-12-23")]
+alias kOne_unique_eq_general := kOnePiEquiv_eq_kSpacePiEquiv
+@[deprecated kOnePiEquiv_eq_kSpacePiEquiv_path (since := "2026-12-23")]
+alias kOne_unique_eq_general_path := kOnePiEquiv_eq_kSpacePiEquiv_path
+@[deprecated kSpacePiEquiv_left_inv (since := "2026-12-23")]
+alias kSpace_homotopy_left_inv := kSpacePiEquiv_left_inv
+@[deprecated kSpacePiEquiv_left_inv_path (since := "2026-12-23")]
+alias kSpace_homotopy_left_inv_path := kSpacePiEquiv_left_inv_path
+@[deprecated kSpacePiEquiv_right_inv (since := "2026-12-23")]
+alias kSpace_homotopy_right_inv := kSpacePiEquiv_right_inv
+@[deprecated kSpacePiEquiv_right_inv_path (since := "2026-12-23")]
+alias kSpace_homotopy_right_inv_path := kSpacePiEquiv_right_inv_path
+@[deprecated kSpacePiEquiv_left_inv_coherence (since := "2026-12-23")]
+alias kSpace_homotopy_left_inv_coherence := kSpacePiEquiv_left_inv_coherence
 
 end EilenbergMacLane
 end Path
