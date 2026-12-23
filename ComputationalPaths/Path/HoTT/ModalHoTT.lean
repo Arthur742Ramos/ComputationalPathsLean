@@ -19,8 +19,10 @@ path algebra.
 * `modal_dichotomy`: for types without higher paths a modality has either all types or
   only types with at most one element as modal types.
 
-Path spaces are taken up to rewriting, as `PathRwQuot`.  Raw paths `Path a b` with
-different traces differ, so they are not modal even where equality of points is.
+Path spaces are taken up to rewriting, as `PathRwQuot`.  The raw path type `Path a a` has
+more than one element, because traces can differ.  So it is not modal for a modality whose modal
+types have at most one element, such as `propTruncModality` (`rawPath_not_isModal_propTrunc`).
+For other modalities, such as `idModality`, all types are modal, raw path types included.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -179,6 +181,14 @@ noncomputable def propTruncModality : Modality where
   ext_unit := fun hB _ _ => Path.stepChain (hB _ _)
   ext_unique := fun hB _ _ _ _ => Path.stepChain (hB _ _)
 
+/-- The type of raw loops at a point is not modal for propositional truncation: the reflexive
+path and the path with one step differ. -/
+theorem rawPath_not_isModal_propTrunc {A : Type} (a : A) :
+    ¬ propTruncModality.isModal (Path a a) := fun h => by
+  have h1 : (0 : Nat) = 1 := _root_.congrArg (fun p : Path a a => p.steps.length)
+    (h (Path.refl a) (Path.stepChain rfl))
+  exact absurd h1 (by decide)
+
 /-- The modality for which every type is modal. -/
 noncomputable def idModality : Modality.{u} where
   modal := fun A => A
@@ -249,7 +259,10 @@ structure IsLocalFor {X Y : Type u} (g : X → Y) (A : Type u) : Prop where
   unique : ∀ k k' : Y → A, (∀ x, k (g x) = k' (g x)) → ∀ y, k y = k' y
 
 /-- An accessible modality: the modal types are those that are local for a family of
-maps (Rijke, Shulman and Spitters, *Modalities in homotopy type theory*, Section 2). -/
+maps.  This is the condition of Rijke, Shulman and Spitters, *Modalities in homotopy type
+theory*, Section 2, for a reflective subuniverse.  For a modality they ask that all maps
+of the family go to the one-point type, as in `propTruncAccessible`; that is not required
+here. -/
 structure AccessibleModality extends Modality.{u} where
   generators : Type u
   genMap : generators → Σ (A B : Type u), (A → B)
