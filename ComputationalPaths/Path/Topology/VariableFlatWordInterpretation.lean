@@ -7,7 +7,8 @@ import ComputationalPaths.Path.Topology.FlatObservableTopology
 # Variable-length invariance of the flat full-word quotient
 
 A primitive interpretation is continuous into the coproduct of finite signed
-words. This actual label-code condition permits locally varying image lengths.
+words. Image lengths may differ between labels, as long as they are locally
+constant.
 Continuous execution on genuine composable word strata then derives realization
 continuity. Primitive inverse rewrites yield the quotient inverse laws.
 -/
