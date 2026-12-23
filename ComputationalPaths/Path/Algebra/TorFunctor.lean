@@ -13,7 +13,8 @@ computes the group Tor₁ of two cyclic groups from a resolution.
 - `TorFunctor.trivial`: the trivial Tor functor landing in the one-point set.
 - `TorFunctor.smash`: the smash product.
 - `TorFunctor.smash_mk_eq_zero_iff`: a pair is zero in it exactly if one entry is.
-- `torCyclic_card`: the order of `Tor₁(ℤ/a, ℤ/b)` is `gcd a b`, for small `a` and `b`.
+- `torCyclic`: the group `Tor₁(ℤ/a, B)` for `a ≠ 0`.
+- `torCyclic_card`: the order of `Tor₁(ℤ/a, ℤ/b)` is `gcd a b`, for small nonzero `a` and `b`.
 
 ## References
 
@@ -160,18 +161,26 @@ end TorFunctor
 /-! ## Tor of cyclic groups -/
 
 /-- The first Tor group of `ℤ/a` and a group `B`: the kernel of multiplication by `a` on `B`,
-from the resolution `0 → ℤ → ℤ → ℤ/a → 0`. -/
-def torCyclic (a : Nat) (B : Type u) [AddCommGroup B] : AddSubgroup B :=
+from the resolution `0 → ℤ → ℤ → ℤ/a → 0`.  The modulus has to be nonzero, because
+multiplication by 0 is not injective on `ℤ`, so that this is no resolution for `a = 0`: the group
+`ℤ/0 = ℤ` is free and its Tor group is zero, while the kernel is all of `B`. -/
+def torCyclic (a : Nat) [NeZero a] (B : Type u) [AddCommGroup B] : AddSubgroup B :=
   (nsmulAddMonoidHom a).ker
 
-/-- The order of `Tor₁(ℤ/a, ℤ/b)` is the greatest common divisor, here for `a, b ≤ 8`.  In
-particular it is symmetric. -/
-theorem torCyclic_card : ∀ a ∈ List.range 9, ∀ b ∈ List.range 8,
-    (Finset.univ.filter (fun x : ZMod (b + 1) => a • x = 0)).card = Nat.gcd a (b + 1) := by
+/-- Its elements are those that `a` annihilates. -/
+theorem mem_torCyclic (a : Nat) [NeZero a] {B : Type u} [AddCommGroup B] (x : B) :
+    x ∈ torCyclic a B ↔ a • x = 0 :=
+  Iff.rfl
+
+/-- The order of `Tor₁(ℤ/a, ℤ/b)` is the greatest common divisor, here for the moduli from 1
+to 8.  In particular it is symmetric. -/
+theorem torCyclic_card : ∀ a ∈ List.range 8, ∀ b ∈ List.range 8,
+    (Finset.univ.filter (fun x : ZMod (b + 1) => (a + 1) • x = 0)).card =
+      Nat.gcd (a + 1) (b + 1) := by
   decide +kernel
 
 /-- For a homomorphism the maps of Tor groups are its restrictions. -/
-def torCyclicMap (a : Nat) {B C : Type u} [AddCommGroup B] [AddCommGroup C] (f : B →+ C) :
+def torCyclicMap (a : Nat) [NeZero a] {B C : Type u} [AddCommGroup B] [AddCommGroup C] (f : B →+ C) :
     torCyclic a B →+ torCyclic a C :=
   (f.comp (torCyclic a B).subtype).codRestrict _ (fun x => by
     have h : a • (x : B) = 0 := x.2
@@ -180,8 +189,8 @@ def torCyclicMap (a : Nat) {B C : Type u} [AddCommGroup B] [AddCommGroup C] (f :
 
 /-- Exactness on the left: Tor of an injective map is injective, and an element of the Tor group
 of `C` that is zero in `D` comes from `B`. -/
-theorem torCyclic_exact (a : Nat) {B C D : Type u} [AddCommGroup B] [AddCommGroup C]
-    [AddCommGroup D] (f : B →+ C) (g : C →+ D) (hf : Function.Injective f)
+theorem torCyclic_exact (a : Nat) [NeZero a] {B C D : Type u} [AddCommGroup B]
+    [AddCommGroup C] [AddCommGroup D] (f : B →+ C) (g : C →+ D) (hf : Function.Injective f)
     (h : ∀ c, g c = 0 ↔ ∃ b, f b = c) (c : torCyclic a C) :
     torCyclicMap a g c = 0 ↔ ∃ b, torCyclicMap a f b = c := by
   have hc : a • (c : C) = 0 := c.2

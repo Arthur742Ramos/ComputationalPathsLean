@@ -18,8 +18,9 @@ way, a surjection followed by an injection. Model structures on paths are in
 - `retract_injective`: injections are closed under retracts
 - `no_lift`: a square without a lift
 - `reedy_factorization`, `reedy_unique`: the Reedy factorization
-- `direct_raises`, `inverse_lowers`: an injection that is not the identity raises
-  the degree, and a surjection lowers it
+- `direct_raises`: a strictly monotone map that is not the identity raises the degree
+- `inverse_lowers`: a monotone surjection that is not the identity lowers it
+- `exchange_not_direct`: an injection that is not monotone can keep the degree
 
 ## References
 

@@ -2,16 +2,24 @@
 # Profinite Groups via Computational Paths
 
 This module formalizes profinite groups using computational paths:
-the inverse limit of a system of groups with its universal property, and the
-additive group and ring structure of the p-adic integers as an example. Sylow
-theory and continuous cohomology are not formalized.
+the inverse limit of a system of commutative groups with its universal property,
+and the additive group of the p-adic integers as an example. Products of p-adic
+integers are only taken at each level. Sylow theory and continuous cohomology are
+not formalized.
+
+An element of the limit is a family of components with a proof that they are
+compatible, so it is determined by its components. The compatibility paths are
+derived from it (`Limit.compatible`) and are no part of the element, because two
+paths with the same endpoints can have different traces.
 
 ## Key Constructions
 
 | Definition/Theorem              | Description                                     |
 |---------------------------------|-------------------------------------------------|
-| `InverseSystem`                 | Inverse system of groups                        |
-| `Limit`                         | Its inverse limit, a group                      |
+| `InverseSystem`                 | Inverse system of commutative groups            |
+| `Limit`                         | Its inverse limit, a subgroup of the product    |
+| `Limit.compatible`              | The compatibility paths of an element           |
+| `Limit.ext`                     | An element is determined by its components      |
 | `Limit.lift`, `Limit.lift_unique` | The universal property                        |
 | `Limit.ext_infinitely_often`    | An element is determined by a cofinal set of levels |
 | `padic`                         | The system of the integers modulo `pⁿ`          |
@@ -55,19 +63,8 @@ structure InverseSystem where
 
 attribute [instance] InverseSystem.group
 
-/-- The inverse limit: the families that are compatible with the transition maps. -/
-structure Limit (S : InverseSystem.{u}) where
-  /-- The components. -/
-  component : ∀ n, S.obj n
-  /-- They are compatible. -/
-  compatible : ∀ n, Path (S.transition n (component (n + 1))) (component n)
-
-namespace Limit
-
-variable {S : InverseSystem.{u}}
-
-/-- The limit as a subgroup of the product. -/
-def subgroup (S : InverseSystem.{u}) : AddSubgroup (∀ n, S.obj n) where
+/-- The families that are compatible with the transition maps, as a subgroup of the product. -/
+def Limit.subgroup (S : InverseSystem.{u}) : AddSubgroup (∀ n, S.obj n) where
   carrier := { x | ∀ n, S.transition n (x (n + 1)) = x n }
   zero_mem' := fun n => map_zero (S.transition n)
   add_mem' := fun {x y} hx hy n => by
@@ -77,37 +74,53 @@ def subgroup (S : InverseSystem.{u}) : AddSubgroup (∀ n, S.obj n) where
     show S.transition n (-x (n + 1)) = -x n
     rw [map_neg, hx]
 
-/-- An element of the subgroup as an element of the limit. -/
-noncomputable def ofSubgroup (x : subgroup S) : Limit S :=
-  ⟨x.1, fun n => Path.stepChain (x.2 n)⟩
+/-- The inverse limit: the group of the families that are compatible with the transition maps. -/
+abbrev Limit (S : InverseSystem.{u}) : Type u := Limit.subgroup S
+
+namespace Limit
+
+variable {S : InverseSystem.{u}}
+
+/-- The components. -/
+def component (x : Limit S) (n : Nat) : S.obj n := x.1 n
+
+/-- They are compatible. -/
+noncomputable def compatible (x : Limit S) (n : Nat) :
+    Path (S.transition n (x.component (n + 1))) (x.component n) :=
+  Path.stepChain (x.2 n)
+
+/-- An element is determined by its components. -/
+theorem ext {x y : Limit S} (h : ∀ n, x.component n = y.component n) : x = y :=
+  Subtype.ext (funext h)
 
 /-- The universal property: compatible homomorphisms to the groups of the system give a
 homomorphism to the limit. -/
 def lift {G : Type v} [AddCommGroup G] (f : ∀ n, G →+ S.obj n)
-    (h : ∀ n x, S.transition n (f (n + 1) x) = f n x) : G →+ subgroup S where
+    (h : ∀ n x, S.transition n (f (n + 1) x) = f n x) : G →+ Limit S where
   toFun := fun x => ⟨fun n => f n x, fun n => h n x⟩
   map_zero' := Subtype.ext (funext (fun n => map_zero (f n)))
   map_add' := fun x y => Subtype.ext (funext (fun n => map_add (f n) x y))
 
 /-- It is the only one with these components. -/
 theorem lift_unique {G : Type v} [AddCommGroup G] (f : ∀ n, G →+ S.obj n)
-    (h : ∀ n x, S.transition n (f (n + 1) x) = f n x) (g : G →+ subgroup S)
-    (hg : ∀ x n, (g x).1 n = f n x) : g = lift f h :=
-  AddMonoidHom.ext (fun x => Subtype.ext (funext (hg x)))
+    (h : ∀ n x, S.transition n (f (n + 1) x) = f n x) (g : G →+ Limit S)
+    (hg : ∀ x n, (g x).component n = f n x) : g = lift f h :=
+  AddMonoidHom.ext (fun x => ext (hg x))
 
 /-- Two elements of the limit are equal if they agree at arbitrarily large levels. -/
-theorem ext_infinitely_often (x y : subgroup S) (h : ∀ n, ∃ m, n ≤ m ∧ x.1 m = y.1 m) :
-    x = y := by
-  have down : ∀ d n, x.1 (n + d) = y.1 (n + d) → x.1 n = y.1 n := by
+theorem ext_infinitely_often (x y : Limit S)
+    (h : ∀ n, ∃ m, n ≤ m ∧ x.component m = y.component m) : x = y := by
+  have down : ∀ d n, x.component (n + d) = y.component (n + d) →
+      x.component n = y.component n := by
     intro d
     induction d with
     | zero => exact fun _ h => h
     | succ d ih =>
         intro n h1
         refine ih n ?_
-        rw [← x.2 (n + d), ← y.2 (n + d)]
+        rw [← (x.compatible (n + d)).toEq, ← (y.compatible (n + d)).toEq]
         exact _root_.congrArg _ h1
-  refine Subtype.ext (funext (fun n => ?_))
+  refine ext (fun n => ?_)
   obtain ⟨m, hm, h1⟩ := h n
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hm
   exact down d n h1
@@ -126,16 +139,16 @@ def padic (p : Nat) : InverseSystem.{0} where
   transition := fun n => (reduction p n).toAddMonoidHom
 
 /-- The integers map to the limit. -/
-noncomputable def ofInt (p : Nat) (x : Int) : Limit (padic p) where
-  component := fun n => (x : ZMod (p ^ n))
-  compatible := fun n => Path.stepChain (map_intCast (reduction p n) x)
+noncomputable def ofInt (p : Nat) (x : Int) : Limit (padic p) :=
+  ⟨fun n => (x : ZMod (p ^ n)), fun n => map_intCast (reduction p n) x⟩
 
 /-- This map is injective for `p ≥ 2`: an integer that is divisible by all powers of `p` is
 zero. -/
-theorem ofInt_injective {p : Nat} (hp : 2 ≤ p) (x y : Int)
-    (h : ∀ n, (ofInt p x).component n = (ofInt p y).component n) : x = y := by
+theorem ofInt_injective {p : Nat} (hp : 2 ≤ p) : Function.Injective (ofInt p) := by
+  intro x y h
   let n := (x - y).natAbs
-  have h1 : (x : ZMod (p ^ n)) = (y : ZMod (p ^ n)) := h n
+  have h1 : (x : ZMod (p ^ n)) = (y : ZMod (p ^ n)) :=
+    _root_.congrArg (fun z : Limit (padic p) => z.component n) h
   have h2 : ((p ^ n : Nat) : Int) ∣ x - y :=
     (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).1 (by rw [Int.cast_sub, h1, sub_self])
   have h3 : p ^ n ∣ n := Int.natCast_dvd.1 h2
@@ -156,15 +169,14 @@ theorem not_compatible :
   exact absurd h3 (by decide)
 
 /-- The 2-adic integer `1 + 4 + 16 + ⋯`. -/
-noncomputable def third : Limit (padic 2) where
-  component := fun n => (((∑ i ∈ Finset.range n, 4 ^ i : Nat) : ZMod (2 ^ n)))
-  compatible := fun n => Path.stepChain (by
+noncomputable def third : Limit (padic 2) :=
+  ⟨fun n => (((∑ i ∈ Finset.range n, 4 ^ i : Nat) : ZMod (2 ^ n))), fun n => by
     show reduction 2 n ((∑ i ∈ Finset.range (n + 1), 4 ^ i : Nat) : ZMod (2 ^ (n + 1))) = _
     rw [map_natCast, Finset.sum_range_succ, Nat.cast_add]
     have h : ((4 ^ n : Nat) : ZMod (2 ^ n)) = 0 := by
       rw [ZMod.natCast_eq_zero_iff]
       exact pow_dvd_pow_of_dvd (by decide) n
-    rw [h, add_zero])
+    rw [h, add_zero]⟩
 
 /-- Three times this number is -1.  No integer has this property, so the limit is larger than
 the integers. -/

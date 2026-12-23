@@ -29,7 +29,9 @@ projective space, where `Sq^k xⁿ = C(n, k) x^{n+k}`.
 | `sq_unstable`, `sq_top` | `Sq^k xⁿ` is 0 for `k > n` and the square for `k = n` |
 | `cartan` | The Cartan formula |
 | `AdemRelation`, `ademCoeff` | The Adem relations and their coefficients |
-| `adem_low` | The relations hold on `xⁿ` in low degrees |
+| `sq_sq_pow` | `Sq^i Sq^j xⁿ = C(n, j) C(n + j, i) x^{n+j+i}` |
+| `adem_low` | The two sides of the relations have coefficients of the same parity in low degrees |
+| `adem_low_sq` | The relations hold for the squares of `xⁿ` in low degrees |
 | `AdmissibleSequence` | Admissible monomials (i₁ ≥ 2i₂ ≥ ...) |
 | `milnorOf_degree` | The Milnor sequence of an admissible one has the same degree |
 
@@ -183,12 +185,72 @@ def ademCoeff (a b j : Nat) : F2 :=
 /-- The coefficient of `x^{n+i+j}` in `Sq^i Sq^j xⁿ`. -/
 def twoSquares (i j n : Nat) : Nat := n.choose j * (n + j).choose i
 
-/-- The two sides of the Adem relation on `xⁿ` agree for `b ≤ 5` and `n < 16`. -/
+/-- The coefficients of the two sides of the Adem relation on `xⁿ` have the same parity for `b ≤ 5`
+and `n < 16`.  The relation itself is `adem_low_sq`. -/
 theorem adem_low : ∀ b ∈ List.range 6, ∀ a ∈ List.range (2 * b), 0 < a → ∀ n ∈ List.range 16,
     twoSquares a b n % 2 =
       ((List.range (a / 2 + 1)).map (fun j =>
         if ademCoeff a b j then twoSquares (a + b - j) j n else 0)).sum % 2 := by
   decide +kernel
+
+section AdemOnPolynomials
+
+open Polynomial
+
+/-- The squares commute with natural number factors. -/
+theorem sq_natCast_mul (k m : Nat) (f : (ZMod 2)[X]) :
+    Sq k ((m : (ZMod 2)[X]) * f) = (m : (ZMod 2)[X]) * Sq k f := by
+  induction m with
+  | zero =>
+      rw [Nat.cast_zero, zero_mul, zero_mul]
+      unfold Sq
+      rw [map_zero, coeff_zero]
+  | succ m ih => rw [Nat.cast_succ, add_mul, add_mul, one_mul, one_mul, sq_add, ih]
+
+/-- The composition of two squares on a power of the variable. -/
+noncomputable def sq_sq_pow (i j n : Nat) :
+    Path (Sq i (Sq j (X ^ n))) ((twoSquares i j n : (ZMod 2)[X]) * X ^ (n + j + i)) :=
+  Path.stepChain (by
+    rw [(sq_pow j n).toEq, sq_natCast_mul, (sq_pow i (n + j)).toEq, ← mul_assoc, ← Nat.cast_mul]
+    rfl)
+
+/-- Natural numbers of the same parity are equal as polynomials modulo 2. -/
+theorem natCast_eq_of_parity {m k : Nat} (h : m % 2 = k % 2) :
+    (m : (ZMod 2)[X]) = (k : (ZMod 2)[X]) := by
+  rw [← C_eq_natCast, ← C_eq_natCast, (ZMod.natCast_eq_natCast_iff' m k 2).2 h]
+
+/-- The right-hand side of the Adem relation on a power of the variable, for any list of
+indices. -/
+theorem adem_sum (a b n : Nat) (l : List Nat) (hl : ∀ j ∈ l, j ≤ a + b) :
+    (l.map (fun j => if ademCoeff a b j then Sq (a + b - j) (Sq j (X ^ n)) else 0)).sum =
+      (((l.map (fun j => if ademCoeff a b j then twoSquares (a + b - j) j n else 0)).sum : Nat) :
+        (ZMod 2)[X]) * X ^ (n + b + a) := by
+  induction l with
+  | nil => rw [List.map_nil, List.map_nil, List.sum_nil, List.sum_nil, Nat.cast_zero, zero_mul]
+  | cons j l ih =>
+      have hj : n + j + (a + b - j) = n + b + a := by
+        have := hl j List.mem_cons_self
+        omega
+      rw [List.map_cons, List.map_cons, List.sum_cons, List.sum_cons, Nat.cast_add, add_mul,
+        ih (fun i hi => hl i (List.mem_cons_of_mem _ hi))]
+      by_cases h : ademCoeff a b j = true
+      · rw [if_pos h, if_pos h, (sq_sq_pow (a + b - j) j n).toEq, hj]
+      · rw [if_neg h, if_neg h, Nat.cast_zero, zero_mul]
+
+/-- The Adem relation `Sq^a Sq^b = Σ_j C(b-1-j, a-2j) Sq^{a+b-j} Sq^j` for the squares of `xⁿ`,
+where `b ≤ 5` and `n < 16`. -/
+theorem adem_low_sq (r : AdemRelation) (n : Nat) (hb : r.b < 6) (hn : n < 16) :
+    Sq r.a (Sq r.b (X ^ n)) =
+      ((List.range (r.a / 2 + 1)).map (fun j =>
+        if ademCoeff r.a r.b j then Sq (r.a + r.b - j) (Sq j (X ^ n)) else 0)).sum := by
+  have h := adem_low r.b (List.mem_range.2 hb) r.a (List.mem_range.2 r.cond_bound) r.cond_pos n
+    (List.mem_range.2 hn)
+  rw [adem_sum r.a r.b n _ (fun j hj => by
+      have := List.mem_range.1 hj
+      omega),
+    (sq_sq_pow r.a r.b n).toEq, natCast_eq_of_parity h]
+
+end AdemOnPolynomials
 
 /-- The coefficients of `Sq¹Sq¹ = 0`, `Sq¹Sq² = Sq³`, `Sq²Sq² = Sq³Sq¹` and
 `Sq³Sq² = 0`. -/

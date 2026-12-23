@@ -1,8 +1,8 @@
 /-
 # Spectral Sequence Convergence
 
-This module has spectral pages with a differential, the passage from one page to
-the next, and what the convergence of a spectral sequence says about its target:
+This module has spectral pages of commutative groups with a differential, the
+passage from one page to the next, and what the convergence of a spectral sequence says about its target:
 a filtered group is determined by its graded pieces up to extension problems. The
 laws are computational paths.
 
@@ -10,6 +10,8 @@ laws are computational paths.
 - `Filtration`: an increasing sequence of subgroups that starts with 0
 - `SpectralPage`: a page with a differential of bidegree (r, r-1)
 - `PageSuccessor`: the next page as the homology of the differential
+- `PageSuccessor.proj_eq_iff`: two cycles have the same class exactly if they differ by a
+  boundary
 
 ## Main Results
 - `doublingPage`, `doublingSuccessor`: a page over the integers whose homology has 2-torsion
@@ -25,6 +27,7 @@ laws are computational paths.
 
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.Group.PUnit
 import Mathlib.Algebra.Group.Subgroup.Ker
 import Mathlib.Data.ZMod.Basic
 import Mathlib.GroupTheory.Index
@@ -39,40 +42,75 @@ universe u v
 
 /-! ## Spectral pages -/
 
-/-- An abstract E_r page with differential and Path-valued coherence. -/
+/-- An abstract E_r page: commutative groups with a differential and Path-valued coherence. -/
 structure SpectralPage (r : Nat) where
   /-- Bigraded terms. -/
   term : Nat → Nat → Type u
-  /-- Zero element at each bidegree. -/
-  zero : ∀ p q, term p q
-  /-- Differential of bidegree (r, r-1). -/
-  d : ∀ p q, term p q → term (p + r) (q + r - 1)
+  /-- The group structures. -/
+  [group : ∀ p q, AddCommGroup (term p q)]
+  /-- Differential of bidegree (r, r-1), a homomorphism. -/
+  d : ∀ p q, term p q →+ term (p + r) (q + r - 1)
   /-- The differential squares to zero. -/
-  d_squared_zero : ∀ p q (x : term p q),
-    Path (d (p + r) (q + r - 1) (d p q x))
-      (zero (p + r + r) (q + r - 1 + r - 1))
+  d_squared_zero : ∀ p q (x : term p q), Path (d (p + r) (q + r - 1) (d p q x)) 0
 
-/-- The next page: its terms are the cycles modulo the boundaries. -/
+attribute [instance] SpectralPage.group
+
+/-- The next page: its terms are the cycles modulo the boundaries.  The class map is a
+homomorphism, so its zero fibre determines when two cycles have the same class. -/
 structure PageSuccessor {r : Nat} (E : SpectralPage.{u} r) where
   /-- The next page. -/
   next : SpectralPage.{u} (r + 1)
   /-- The class of a cycle. -/
-  proj : ∀ p q (x : E.term p q), E.d p q x = E.zero _ _ → next.term p q
+  proj : ∀ p q, (E.d p q).ker →+ next.term p q
   /-- Every element of the next page is such a class. -/
-  proj_surj : ∀ p q (y : next.term p q), ∃ x h, proj p q x h = y
-  /-- The class of a cycle is zero exactly if it is a boundary. -/
-  proj_zero_iff : ∀ p q (x : E.term (p + r) (q + r - 1)) h,
-    proj _ _ x h = next.zero _ _ ↔ ∃ y, E.d p q y = x
-  /-- In the first columns there are no boundaries except zero. -/
-  proj_zero_start : ∀ p q, p < r → ∀ (x : E.term p q) h,
-    proj p q x h = next.zero _ _ ↔ x = E.zero p q
+  proj_surj : ∀ p q, Function.Surjective (proj p q)
+  /-- Where a differential arrives, the class of a cycle is zero exactly if it is a boundary. -/
+  proj_zero_iff : ∀ p q (x : (E.d (p + r) (q + r - 1)).ker),
+    proj _ _ x = 0 ↔ ∃ y, E.d p q y = x.1
+  /-- In the first columns and in the bottom rows no differential arrives, so only the class of
+  zero is zero. -/
+  proj_zero_start : ∀ p q, p < r ∨ q + 1 < r → ∀ x : (E.d p q).ker, proj p q x = 0 ↔ x = 0
+
+namespace PageSuccessor
+
+variable {r : Nat} {E : SpectralPage.{u} r} (S : PageSuccessor E)
+
+/-- Two cycles have the same class exactly if they differ by a boundary. -/
+theorem proj_eq_iff (p q : Nat) (x x' : (E.d (p + r) (q + r - 1)).ker) :
+    S.proj _ _ x = S.proj _ _ x' ↔ ∃ y, E.d p q y = x.1 - x'.1 := by
+  rw [← sub_eq_zero, ← map_sub]
+  exact S.proj_zero_iff p q (x - x')
+
+/-- Where no differential arrives, different cycles have different classes. -/
+theorem proj_injective_start (p q : Nat) (h : p < r ∨ q + 1 < r) :
+    Function.Injective (S.proj p q) :=
+  (injective_iff_map_eq_zero _).2 (fun x hx => (S.proj_zero_start p q h x).1 hx)
+
+/-- For `r ≥ 1` these two cases cover all places of the page. -/
+theorem places (hr : 1 ≤ r) (p q : Nat) :
+    (p < r ∨ q + 1 < r) ∨ ∃ p' q', p = p' + r ∧ q = q' + r - 1 := by
+  by_cases h : p < r ∨ q + 1 < r
+  · exact Or.inl h
+  · exact Or.inr ⟨p - r, q + 1 - r, by omega, by omega⟩
+
+end PageSuccessor
 
 /-- The page with the integers in every place, whose differential is multiplication by 2 from
 the even to the odd columns. -/
 noncomputable def doublingPage : SpectralPage.{0} 1 where
   term := fun _ _ => Int
-  zero := fun _ _ => 0
-  d := fun p _ x => if p % 2 = 0 then 2 * x else 0
+  group := fun _ _ => inferInstanceAs (AddCommGroup Int)
+  d := fun p _ =>
+    { toFun := fun x : Int => if p % 2 = 0 then 2 * x else 0
+      map_zero' := by
+        show (if p % 2 = 0 then 2 * (0 : Int) else 0) = 0
+        rw [mul_zero, ite_self]
+      map_add' := fun x y => by
+        show (if p % 2 = 0 then 2 * (x + y : Int) else 0) =
+          (if p % 2 = 0 then 2 * x else 0) + (if p % 2 = 0 then 2 * y else 0)
+        by_cases h : p % 2 = 0
+        · rw [if_pos h, if_pos h, if_pos h, mul_add]
+        · rw [if_neg h, if_neg h, if_neg h, add_zero] }
   d_squared_zero := fun p q x => Path.stepChain (by
     by_cases h : p % 2 = 0
     · have h1 : ¬ (p + 1) % 2 = 0 := by omega
@@ -81,29 +119,37 @@ noncomputable def doublingPage : SpectralPage.{0} 1 where
       show (if (p + 1) % 2 = 0 then 2 * (if p % 2 = 0 then 2 * x else 0) else 0) = 0
       rw [if_pos h1, if_neg h, mul_zero])
 
+/-- The integers modulo 2 for an odd column and zero for an even one. -/
+def oddColumn (p : Nat) : AddSubgroup (ZMod 2) where
+  carrier := { x | p % 2 = 0 → x = 0 }
+  zero_mem' := fun _ => rfl
+  add_mem' := fun {x y} hx hy hp => by rw [hx hp, hy hp, add_zero]
+  neg_mem' := fun {x} hx hp => by rw [hx hp, neg_zero]
+
 /-- Its successor: zero in the even columns and the integers modulo 2 in the odd ones. -/
 noncomputable def doublingSuccessor : PageSuccessor doublingPage where
   next :=
-    { term := fun p _ => { x : ZMod 2 // p % 2 = 0 → x = 0 }
-      zero := fun _ _ => ⟨0, fun _ => rfl⟩
-      d := fun _ _ _ => ⟨0, fun _ => rfl⟩
-      d_squared_zero := fun _ _ _ => Path.refl _ }
-  proj := fun p q x h => ⟨Int.cast (R := ZMod 2) x, fun hp => by
-    have key : ∀ x : Int, (if p % 2 = 0 then 2 * x else 0) = 0 → (x : ZMod 2) = 0 := by
-      intro x h1
-      rw [if_pos hp] at h1
-      rw [show x = 0 by omega, Int.cast_zero]
-    exact key x h⟩
+    { term := fun p _ => oddColumn p
+      group := fun p _ => inferInstanceAs (AddCommGroup (oddColumn p))
+      d := fun _ _ => 0
+      d_squared_zero := fun _ _ _ => Path.stepChain rfl }
+  proj := fun p q =>
+    { toFun := fun x => ⟨Int.cast (R := ZMod 2) x.1, fun hp => by
+        have key : ∀ x : Int, (if p % 2 = 0 then 2 * x else 0) = 0 → (x : ZMod 2) = 0 := by
+          intro x h1
+          rw [if_pos hp] at h1
+          rw [show x = 0 by omega, Int.cast_zero]
+        exact key x.1 x.2⟩
+      map_zero' := Subtype.ext (Int.cast_zero (R := ZMod 2))
+      map_add' := fun x y => Subtype.ext (Int.cast_add (R := ZMod 2) x.1 y.1) }
   proj_surj := fun p q y => by
     by_cases hp : p % 2 = 0
-    · refine ⟨(0 : Int), ?_, Subtype.ext ?_⟩
-      · show (if p % 2 = 0 then 2 * (0 : Int) else 0) = 0
-        rw [if_pos hp, mul_zero]
-      · show ((0 : Int) : ZMod 2) = y.1
-        rw [y.2 hp, Int.cast_zero]
+    · refine ⟨0, Subtype.ext ?_⟩
+      show ((0 : Int) : ZMod 2) = y.1
+      rw [y.2 hp, Int.cast_zero]
     · obtain ⟨x, hx⟩ := ZMod.intCast_surjective (n := 2) y.1
-      exact ⟨x, if_neg hp, Subtype.ext hx⟩
-  proj_zero_iff := fun p q x h => by
+      exact ⟨⟨x, if_neg hp⟩, Subtype.ext hx⟩
+  proj_zero_iff := fun p q x => by
     have key : ∀ x : Int, (if (p + 1) % 2 = 0 then 2 * x else 0) = 0 →
         ((x : ZMod 2) = 0 ↔ ∃ y : Int, (if p % 2 = 0 then 2 * y else 0) = x) := by
       intro x h
@@ -115,20 +161,20 @@ noncomputable def doublingSuccessor : PageSuccessor doublingPage where
         rw [show x = 0 by omega]
         simp only [if_neg hp]
         exact ⟨fun _ => ⟨0, trivial⟩, fun _ => dvd_zero _⟩
-    exact Subtype.ext_iff.trans (key x h)
-  proj_zero_start := fun p q hp x h => by
+    exact Subtype.ext_iff.trans (key x.1 x.2)
+  proj_zero_start := fun p q hp x => by
     have key : ∀ x : Int, (if p % 2 = 0 then 2 * x else 0) = 0 →
         ((x : ZMod 2) = 0 ↔ x = 0) := by
       intro x h
       rw [if_pos (by omega)] at h
       rw [show x = 0 by omega, Int.cast_zero]
       exact ⟨fun _ => rfl, fun _ => rfl⟩
-    exact Subtype.ext_iff.trans (key x h)
+    exact Subtype.ext_iff.trans ((key x.1 x.2).trans (Subtype.ext_iff (a1 := x) (a2 := 0)).symm)
 
 /-- Multiplication by 2 in every column is no differential. -/
 theorem doubling_everywhere_not_page :
     ¬ ∃ E : SpectralPage.{0} 1, ∃ e : ∀ p q, E.term p q ≃ Int,
-      (∀ p q, e p q (E.zero p q) = 0) ∧ ∀ p q x, e _ _ (E.d p q x) = 2 * e p q x := by
+      (∀ p q, e p q 0 = 0) ∧ ∀ p q x, e _ _ (E.d p q x) = 2 * e p q x := by
   rintro ⟨E, e, h0, hd⟩
   have h1 := _root_.congrArg (e _ _) (E.d_squared_zero 0 0 ((e 0 0).symm 1)).toEq
   rw [hd, hd, h0, Equiv.apply_symm_apply] at h1
@@ -231,9 +277,9 @@ theorem extension_problem :
 /-- The trivial spectral page with all terms PUnit. -/
 noncomputable def trivialSpectralPage (r : Nat) : SpectralPage.{0} r where
   term := fun _ _ => PUnit
-  zero := fun _ _ => PUnit.unit
-  d := fun _ _ _ => PUnit.unit
-  d_squared_zero := fun _ _ _ => Path.refl _
+  group := fun _ _ => inferInstanceAs (AddCommGroup PUnit)
+  d := fun _ _ => 0
+  d_squared_zero := fun _ _ _ => Path.stepChain rfl
 
 end Algebra
 end Path
