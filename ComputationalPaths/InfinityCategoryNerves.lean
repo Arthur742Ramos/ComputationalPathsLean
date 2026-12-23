@@ -14,6 +14,9 @@
        three points (`setoid_not_hasUniversalColimits`);
      - it never satisfies descent, unless it has only one element
        (`nerve_not_hasDescent`), so it is not an `InfTopos` (`nerve_not_infTopos`).
+     A functor between nerves is a monotone map, a natural transformation is an inequality
+     (`natTrans_le`), and an adjunction is a Galois connection (`galoisAdj`,
+     `galoisConnection_of_adj`).
   2. The nerve of the idempotent completion of a semigroup.  If the semigroup has a zero, then
      `0` is a zero object, and no other idempotent is terminal
      (`idempotents_isTerminal_iff`, `idempotents_isInitial`).
@@ -641,7 +644,166 @@ theorem nerve_isCartesianAtTip_iff (T : SSet.CoconeCell K (SSet.nerve P) 1) :
 
 end Cartesian
 
+/-! ## Functors into the nerve of a preorder
+
+A map from `X` to the nerve of a preorder is determined by its values on vertices.  A natural
+transformation `F → G` exists exactly when `F ≤ G` on vertices, and an adjunction between two
+nerves is a Galois connection. -/
+
+section Functors
+
+variable {K : SSet.{v}} {n : Nat}
+
+/-- The cell of `Hom(K, N(P))` given by an increasing sequence of maps `p 0 ≤ ⋯ ≤ p n`. -/
+def homCell (p : Fin (n + 1) → SMap K (SSet.nerve P))
+    (hp : ∀ a b, a ≤ b → ∀ k : K.cells 0, ((p a).mapCells k).1 0 ≤ ((p b).mapCells k).1 0) :
+    (K.homCx (SSet.nerve P)).cells n where
+  mapCells := fun σ => ⟨fun t => ((p (σ.2.1 t)).mapCells σ.1).1 t, by
+    intro s t hst
+    refine le_trans ?_ (((p (σ.2.1 t)).mapCells σ.1).2 hst)
+    change ((p (σ.2.1 s)).mapCells σ.1).1 s ≤ ((p (σ.2.1 t)).mapCells σ.1).1 s
+    rw [smap_nerve_apply (p (σ.2.1 s)), smap_nerve_apply (p (σ.2.1 t))]
+    exact hp _ _ (σ.2.2 hst) _⟩
+  comm_face := fun i σ => Subtype.ext (funext fun t => by
+    change ((p _).mapCells (K.face i σ.1)).1 t = _
+    rw [(p _).comm_face]
+    rfl)
+  comm_degen := fun i σ => Subtype.ext (funext fun t => by
+    change ((p _).mapCells (K.degen i σ.1)).1 t = _
+    rw [(p _).comm_degen]
+    rfl)
+
+/-- A cell of `Hom(K, N(P))` is determined by its values at pairs of vertices. -/
+theorem homCell_ext {H H' : SMap (K.prod (SSet.stdSimplex n)) (SSet.nerve P)}
+    (h : ∀ (i : Fin (n + 1)) (k : K.cells 0),
+      (H.mapCells (k, SSet.nerveConst i 0)).1 0 = (H'.mapCells (k, SSet.nerveConst i 0)).1 0) :
+    H = H' := by
+  refine SMap.ext fun m σ => Subtype.ext (funext fun t => ?_)
+  rw [smap_nerve_apply H, smap_nerve_apply H', prod_vertex, nerve_vertex]
+  exact h _ _
+
+/-- If `F ≤ G` on vertices, there is a natural transformation from `F` to `G`. -/
+def nerveNatTrans {F G : SMap K (SSet.nerve P)}
+    (h : ∀ k : K.cells 0, (F.mapCells k).1 0 ≤ (G.mapCells k).1 0) : SMap.NatTrans F G where
+  cell := homCell (fun i : Fin 2 => if i = 0 then F else G) (by
+    intro a b hab k
+    split_ifs with h1 h2 h2
+    · exact le_rfl
+    · exact h k
+    · exact absurd (le_antisymm (hab.trans h2.le) (Fin.zero_le _)) h1
+    · exact le_rfl)
+  source := homCell_ext fun i k => by
+    obtain rfl : i = 0 := Subsingleton.elim (α := Fin 1) _ _
+    rfl
+  target := homCell_ext fun i k => by
+    obtain rfl : i = 0 := Subsingleton.elim (α := Fin 1) _ _
+    rfl
+
+/-- A natural transformation from `F` to `G` shows that `F ≤ G` on vertices. -/
+theorem natTrans_le {F G : SMap K (SSet.nerve P)} (η : SMap.NatTrans F G) (k : K.cells 0) :
+    (F.mapCells k).1 0 ≤ (G.mapCells k).1 0 := by
+  have h0 := η.component_source k
+  have h1 := η.component_target k
+  have h := (η.component k).2 (Fin.zero_le (1 : Fin 2))
+  have e0 : (η.component k).1 0 = (F.mapCells k).1 0 :=
+    congrFun (_root_.congrArg Subtype.val h0) 0
+  have e1 : (η.component k).1 1 = (G.mapCells k).1 0 :=
+    congrFun (_root_.congrArg Subtype.val h1) 0
+  rwa [e0, e1] at h
+
+/-- In `Hom(K, N(P))` a triangle exists as soon as its three sides fit together. -/
+theorem homCx_isComposite {F G H : SMap K (SSet.nerve P)} (a : SMap.NatTrans F G)
+    (b : SMap.NatTrans G H) (c : SMap.NatTrans F H) :
+    (K.homCx (SSet.nerve P)).IsComposite a.cell b.cell c.cell := by
+  have hFG := natTrans_le a
+  have hGH := natTrans_le b
+  have ends : ∀ {F G : SMap K (SSet.nerve P)} (η : SMap.NatTrans F G) (i : Fin 2)
+      (k : K.cells 0), (SMap.mapCells (X := K.prod (SSet.stdSimplex 1)) η.cell
+        (k, SSet.nerveConst i 0)).1 0 = ((if i = 0 then F else G).mapCells k).1 0 := by
+    intro F G η i k
+    rcases (show i = 0 ∨ i = 1 by revert i; decide) with rfl | rfl
+    · rw [η.at_zero]; rfl
+    · rw [η.at_one]; rfl
+  refine ⟨homCell (fun i : Fin 3 => if i = 0 then F else if i = 1 then G else H) (by
+    intro a b hab k
+    split_ifs with h1 h2 h2 h3 h4 h5 h6 h7
+    all_goals first
+      | exact le_rfl
+      | exact hFG k
+      | exact hGH k
+      | exact (hFG k).trans (hGH k)
+      | exact absurd hab (by subst_vars; revert a b; decide)
+      | (exfalso; revert a b; decide)), ?_, ?_, ?_⟩
+  · refine homCell_ext fun i k => ((?_ : _ = _).trans (ends a i k).symm)
+    rcases (show i = 0 ∨ i = 1 by revert i; decide) with rfl | rfl <;> rfl
+  · refine homCell_ext fun i k => ((?_ : _ = _).trans (ends b i k).symm)
+    rcases (show i = 0 ∨ i = 1 by revert i; decide) with rfl | rfl <;> rfl
+  · refine homCell_ext fun i k => ((?_ : _ = _).trans (ends c i k).symm)
+    rcases (show i = 0 ∨ i = 1 by revert i; decide) with rfl | rfl <;> rfl
+
+end Functors
+
 end PosetNerve
+
+/-- The monotone map on vertices given by a map of nerves. -/
+def nerveFunction {P : Type u} {Q : Type v} [Preorder P] [Preorder Q]
+    (F : SMap (SSet.nerve P) (SSet.nerve Q)) (x : P) : Q :=
+  (F.mapCells (SSet.nerveConst x 0)).1 0
+
+theorem nerveFunction_mono {P : Type u} {Q : Type v} [Preorder P] [Preorder Q]
+    (F : SMap (SSet.nerve P) (SSet.nerve Q)) : Monotone (nerveFunction F) := by
+  intro x y hxy
+  have h := (F.mapCells (nerveEdge hxy)).2 (Fin.zero_le (1 : Fin 2))
+  rw [smap_nerve_apply F (nerveEdge hxy) 0, smap_nerve_apply F (nerveEdge hxy) 1,
+    nerve_vertex, nerve_vertex] at h
+  exact h
+
+/-- A Galois connection is an adjunction between the nerves. -/
+def galoisAdj {P : Type u} {Q : Type v} [Preorder P] [Preorder Q] {l : P → Q} {r : Q → P}
+    (h : GaloisConnection l r) : QAdj (nerveQCat P) (nerveQCat Q) where
+  leftAdj := SMap.nerve l h.monotone_l
+  rightAdj := SMap.nerve r h.monotone_u
+  unit := nerveNatTrans fun k => h.le_u_l (k.1 0)
+  counit := nerveNatTrans fun k => h.l_u_le (k.1 0)
+  triangle_left := homCx_isComposite
+    ((nerveNatTrans (F := SMap.id (SSet.nerve P))
+      (G := (SMap.nerve r h.monotone_u).comp (SMap.nerve l h.monotone_l))
+      fun k => h.le_u_l (k.1 0)).whiskerLeft (SMap.nerve l h.monotone_l))
+    (SMap.NatTrans.whiskerRight (SMap.nerve l h.monotone_l) (nerveNatTrans
+      (F := (SMap.nerve l h.monotone_l).comp (SMap.nerve r h.monotone_u))
+      (G := SMap.id (SSet.nerve Q)) fun k => h.l_u_le (k.1 0)))
+    (SMap.NatTrans.id (SMap.nerve l h.monotone_l))
+  triangle_right := homCx_isComposite
+    (SMap.NatTrans.whiskerRight (SMap.nerve r h.monotone_u) (nerveNatTrans
+      (F := SMap.id (SSet.nerve P))
+      (G := (SMap.nerve r h.monotone_u).comp (SMap.nerve l h.monotone_l))
+      fun k => h.le_u_l (k.1 0)))
+    ((nerveNatTrans (F := (SMap.nerve l h.monotone_l).comp (SMap.nerve r h.monotone_u))
+      (G := SMap.id (SSet.nerve Q)) fun k => h.l_u_le (k.1 0)).whiskerLeft
+        (SMap.nerve r h.monotone_u))
+    (SMap.NatTrans.id (SMap.nerve r h.monotone_u))
+
+/-- An adjunction between nerves is a Galois connection.  So two arbitrary maps in opposite
+directions are not adjoint. -/
+theorem galoisConnection_of_adj {P : Type u} {Q : Type v} [Preorder P] [Preorder Q]
+    (A : QAdj (nerveQCat P) (nerveQCat Q)) :
+    GaloisConnection (nerveFunction A.leftAdj) (nerveFunction A.rightAdj) := by
+  intro x y
+  constructor
+  · intro h
+    have h1 := natTrans_le A.unit (SSet.nerveConst x 0)
+    refine le_trans h1 (le_trans (le_of_eq ?_) (nerveFunction_mono A.rightAdj h))
+    exact _root_.congrArg (fun σ => (A.rightAdj.mapCells (n := 0) σ).1 0)
+      (Subtype.ext (funext fun t => by
+        obtain rfl : t = 0 := Subsingleton.elim (α := Fin 1) _ _
+        rfl))
+  · intro h
+    have h1 := natTrans_le A.counit (SSet.nerveConst y 0)
+    refine le_trans (nerveFunction_mono A.leftAdj h) (le_trans (le_of_eq ?_) h1)
+    exact _root_.congrArg (fun σ => (A.leftAdj.mapCells (n := 0) σ).1 0)
+      (Subtype.ext (funext fun t => by
+        obtain rfl : t = 0 := Subsingleton.elim (α := Fin 1) _ _
+        rfl))
 
 /-! ## Complete lattices -/
 
@@ -811,6 +973,132 @@ theorem nerve_not_infTopos {P : Type (u + 1)} [CompleteLattice P] [Nontrivial P]
   exact nerve_not_hasDescent hd
 
 end Lattice
+
+/-! ## Commutative monoids as symmetric monoidal structures -/
+
+section Monoid
+
+variable {A : Type u}
+
+/-- Equal elements of a set, as a triangle of the discrete simplicial set. -/
+theorem discrete_triangle {f g h : A} (hf : f = h) (hg : g = h) :
+    (SSet.discrete A).IsComposite f g h := by
+  subst hf; subst hg
+  exact ⟨g, rfl, rfl, rfl⟩
+
+/-- The multiplication of a monoid on cells of the discrete simplicial set. -/
+def cellMul (A : Type u) [Mul A] {n : Nat} (x y : (SSet.discrete A).cells n) :
+    (SSet.discrete A).cells n := (show A from x) * (show A from y)
+
+theorem discrete_constCell (a : A) : (n : Nat) → (SSet.discrete A).constCell a n = a
+  | 0 => rfl
+  | n + 1 => discrete_constCell a n
+
+/-- A commutative monoid, as a tensor product on the discrete quasi-category on its
+elements. -/
+def monoidSymMonCat (A : Type u) [CommMonoid A] : SymMonCat.{u} where
+  under := (KanCx.discrete A).toQCat
+  tensor := ⟨fun σ => cellMul A σ.1 σ.2, fun _ _ => rfl, fun _ _ => rfl⟩
+  unit := (1 : A)
+  associator := SMap.NatEquiv.ofEq (SMap.ext fun _ σ =>
+    mul_assoc (show A from σ.1.1) (show A from σ.1.2) (show A from σ.2))
+  leftUnitor := SMap.NatEquiv.ofEq (SMap.ext fun n x =>
+    (_root_.congrArg (fun a : A => a * (show A from x)) (discrete_constCell (1 : A) n)).trans
+      (one_mul (show A from x)))
+  rightUnitor := SMap.NatEquiv.ofEq (SMap.ext fun n x =>
+    (_root_.congrArg (fun a : A => (show A from x) * a) (discrete_constCell (1 : A) n)).trans
+      (mul_one (show A from x)))
+  braiding := SMap.NatEquiv.ofEq (SMap.ext fun _ σ =>
+    mul_comm (show A from σ.1) (show A from σ.2))
+
+/-- It satisfies the pentagon, the triangle, the hexagon and the symmetry law. -/
+theorem monoidSymMonCat_coherence (A : Type u) [CommMonoid A] :
+    MonCoherence (monoidSymMonCat A) := by
+  let α : A → A → A → A := fun a b c => (monoidSymMonCat A).assocMor a b c
+  let β : A → A → A := fun a b => (monoidSymMonCat A).braidMor a b
+  let l : A → A := fun a => (monoidSymMonCat A).leftUnitMor a
+  let r : A → A := fun a => (monoidSymMonCat A).rightUnitMor a
+  have ha : ∀ a b c : A, α a b c = a * b * c := fun a b c =>
+    ((monoidSymMonCat A).assocMor_ends a b c).1
+  have hb : ∀ a b : A, β a b = a * b := fun a b =>
+    ((monoidSymMonCat A).braidMor_ends a b).1
+  have hl : ∀ a : A, l a = a := fun a =>
+    (monoidSymMonCat A).leftUnitor.forward.component_target a
+  have hr : ∀ a : A, r a = a := fun a =>
+    (monoidSymMonCat A).rightUnitor.forward.component_target a
+  refine ⟨fun a b c d => ?_, fun a b => ?_, fun a b c => ?_, fun a b => ?_⟩
+  · change A at a b c d
+    refine ⟨(a * b * c * d : A), (a * b * c * d : A), ?_, ?_, ?_⟩
+    · exact discrete_triangle (show α a b c * d = _ by rw [ha])
+        (show α a (b * c) d = _ by rw [ha, ← mul_assoc])
+    · exact discrete_triangle rfl (show a * α b c d = _ by rw [ha, ← mul_assoc, ← mul_assoc])
+    · exact discrete_triangle (show α (a * b) c d = _ by rw [ha])
+        (show α a b (c * d) = _ by rw [ha, ← mul_assoc])
+  · change A at a b
+    exact discrete_triangle (show α a 1 b = r a * b by rw [ha, hr, mul_one])
+      (show a * l b = r a * b by rw [hl, hr])
+  · change A at a b c
+    refine ⟨(a * b * c : A), (a * b * c : A), (a * b * c : A), ?_, ?_, ?_, ?_⟩
+    · exact discrete_triangle (show α a b c = _ by rw [ha])
+        (show β a (b * c) = _ by rw [hb, ← mul_assoc])
+    · exact discrete_triangle rfl
+        (show α b c a = _ by rw [ha, mul_assoc, mul_comm c a, ← mul_assoc, mul_comm b a])
+    · exact discrete_triangle (show β a b * c = _ by rw [hb])
+        (show α b a c = _ by rw [ha, mul_comm b a])
+    · exact discrete_triangle rfl
+        (show b * β a c = _ by rw [hb, ← mul_assoc, mul_comm b a])
+  · change A at a b
+    exact discrete_triangle (show β a b = a * b by rw [hb])
+      (show β b a = a * b by rw [hb, mul_comm])
+
+/-- The unit of a commutative monoid, as a commutative algebra. -/
+def unitAlg (A : Type u) [CommMonoid A] : EInfAlg (monoidSymMonCat A) where
+  algebra :=
+    { carrier := (1 : A)
+      mult := (1 : A)
+      unitMor := (1 : A)
+      level := by decide
+      mult_source := (mul_one (1 : A)).symm
+      mult_target := rfl
+      unit_source := rfl
+      unit_target := rfl
+      assoc := ⟨(1 : A), (1 : A), discrete_triangle (mul_one (1 : A)) rfl,
+        discrete_triangle (mul_one (1 : A)) rfl,
+        discrete_triangle (((monoidSymMonCat A).assocMor_ends (1 : A) (1 : A) (1 : A)).1.trans
+          (show (1 * 1 * 1 : A) = 1 by rw [mul_one, mul_one])) rfl⟩
+      unit_left := discrete_triangle
+        ((mul_one (1 : A)).trans
+          ((monoidSymMonCat A).leftUnitor.forward.component_target (1 : A)).symm)
+        ((monoidSymMonCat A).leftUnitor.forward.component_target (1 : A)).symm
+      unit_right := discrete_triangle
+        ((mul_one (1 : A)).trans
+          ((monoidSymMonCat A).rightUnitor.forward.component_target (1 : A)).symm)
+        ((monoidSymMonCat A).rightUnitor.forward.component_target (1 : A)).symm
+      comm := fun _ => discrete_triangle
+        (((monoidSymMonCat A).braidMor_ends (1 : A) (1 : A)).1.trans (mul_one (1 : A))) rfl }
+
+/-- In a commutative monoid, 1 is the only object with an algebra structure: a multiplication
+`a ⊗ a → a` and a unit `1 → a` are equations. -/
+theorem monoid_alg_carrier {A : Type u} [CommMonoid A] {n : Nat}
+    (R : EnAlg n (monoidSymMonCat A)) : (R.carrier : A) = (1 : A) :=
+  R.unit_target.symm.trans R.unit_source
+
+/-- A tensor product on a discrete quasi-category is associative and commutative. -/
+theorem discrete_tensor_laws (M : SymMonCat.{u}) (h : M.under = (KanCx.discrete A).toQCat) :
+    (∀ x y z, M.tensorObj (M.tensorObj x y) z = M.tensorObj x (M.tensorObj y z)) ∧
+      ∀ x y, M.tensorObj x y = M.tensorObj y x := by
+  have key : ∀ f : M.under.Mor, HEq (M.under.src f) (M.under.tgt f) := by
+    rw [h]
+    exact fun _ => HEq.rfl
+  constructor
+  · intro x y z
+    have h1 := M.assocMor_ends x y z
+    exact h1.1.symm.trans ((eq_of_heq (key _)).trans h1.2)
+  · intro x y
+    have h1 := M.braidMor_ends x y
+    exact h1.1.symm.trans ((eq_of_heq (key _)).trans h1.2)
+
+end Monoid
 
 /-! ## The idempotent completion of a semigroup
 
