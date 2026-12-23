@@ -599,26 +599,22 @@ noncomputable def perversityCommPath_cancel (T : TruncationData) (P : PerverseSh
 /-! ## Sheaf sections and D-modules -/
 
 /-- A complex with a function `Int → Int` that keeps zero. There is no space and no sheaf. -/
-structure SheafObject where
+structure ComplexWithPointedMap where
   baseComplex : IntegerTableComplex
   Gam : Int → Int
   Gam_zero : Gam 0 = 0
 
-/-- Single-step path witnessing the section functor vanishing at zero:
-    `Gam 0 ⤳ 0` over the `Int` section data. -/
-noncomputable def sheafGamZeroPath (S : SheafObject) : Path (S.Gam 0) 0 :=
+/-- Single-step path witnessing `Gam 0 ⤳ 0` over the `Int` map data. -/
+noncomputable def complexWithPointedMap_zeroPath (S : ComplexWithPointedMap) : Path (S.Gam 0) 0 :=
   Path.ofEq S.Gam_zero
 
-theorem sheaf_Gam_zero (S : SheafObject) : S.Gam 0 = 0 :=
-  S.Gam_zero
-
-/-- A complex, an action map where `0` acts as the identity, and a `SheafObject`. Additivity, the
+/-- A complex, an action map where `0` acts as the identity, and a `ComplexWithPointedMap`. Additivity, the
 other laws of an action and the relation of the Weyl algebra aren't required; see `WeylModule`. -/
 structure DModuleData where
   baseComplex : IntegerTableComplex
   action : Int → Int → Int
   action_zero : ∀ x, action 0 x = x
-  sheafPart : SheafObject
+  sheafPart : ComplexWithPointedMap
 
 theorem dmoduleData_sheaf_Gam_zero (M : DModuleData) :
     M.sheafPart.Gam 0 = 0 :=
@@ -910,6 +906,15 @@ alias dmoduleActionPath_exists := dmoduleDataActionPath_exists
 
 @[deprecated perverseSheafData_dmoduleData_bridge (since := "2026-12-23")]
 alias perverse_dmodule_bridge := perverseSheafData_dmoduleData_bridge
+
+@[deprecated ComplexWithPointedMap (since := "2026-12-23"), reducible]
+alias SheafObject := ComplexWithPointedMap
+
+@[deprecated complexWithPointedMap_zeroPath (since := "2026-12-23"), reducible]
+alias sheafGamZeroPath := complexWithPointedMap_zeroPath
+
+@[deprecated ComplexWithPointedMap.Gam_zero (since := "2026-12-23")]
+alias sheaf_Gam_zero := ComplexWithPointedMap.Gam_zero
 
 end DerivedCategoriesDeep
 end Algebra

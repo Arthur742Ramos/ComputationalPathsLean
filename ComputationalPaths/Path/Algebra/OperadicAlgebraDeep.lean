@@ -1,19 +1,24 @@
 /-
-# Operadic Algebra via Computational Paths (Deep)
+# Records for symmetric permutations, multi-ary operations, and trees
 
-This module gives a broad computational-path formalization of:
+This module records:
 
-- operads and algebras over operads
-- associahedra and A-infinity/L-infinity structures
-- E-infinity and little disks operads
-- Koszul duality
-- bar/cobar constructions and operadic homology
-- dendroidal sets
+- symmetric permutations (`SymPerm`)
+- `Operad` records with symmetric-group action laws and a unit composition law (without
+  operadic associativity), and `OperadAlgebra` / `OperadAlgHom`
+- `AssociaTree` and `Associahedron` data
+- indexed multi-ary operations with `m₁² = eta` (`MultiOpDifferentialData`, without Stasheff
+  relations) and with `l₁² = zero` (`MultiOpBracketData`, whose `jacobi2` field is `x = x` and
+  without Jacobi or Lie relations)
+- subsingleton `EInfinityOperad` records and `LittleDisk` permutations
+- identity `QuadraticDatum.koszulDual` and `KoszulPair.swap`
+- `ChainData`, `BarCobarAdjunction` (inverse maps on a single `ChainData`), and `OperadicHomology`
+- `DTree` and idempotent `DendroidalSet` records
 
-All coherence witnesses are expressed with `Path`.
--/
+All coherence witnesses are expressed with `Path`. -/
 
 import ComputationalPaths.Path.Basic
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -354,65 +359,71 @@ theorem associahedron_edgeCount_nonneg (A : Associahedron n) :
     0 ≤ A.edgeCount :=
   Nat.zero_le _
 
-/-! ## A-infinity algebras -/
+/-! ## Indexed multi-ary operations with `m₁² = eta` -/
 
-structure AInfinityAlgebra (A : Type u) where
+/-- A family of operations `m n : A^(n+1) → A` and a distinguished element `eta` with
+`m₁ (m₁ x) = eta` and `m₁ eta = eta`. No Stasheff relations are required, so this is not an
+A-infinity algebra. -/
+structure MultiOpDifferentialData (A : Type u) where
   m : (n : Nat) → (Fin (n + 1) → A) → A
   eta : A
   m1_square : ∀ x : A, m 0 (fun _ => m 0 (fun _ => x)) = eta
   m1_eta : m 0 (fun _ => eta) = eta
 
-noncomputable def AInfinityAlgebra.m1 {A : Type u} (X : AInfinityAlgebra A) (x : A) : A :=
+noncomputable def MultiOpDifferentialData.m1 {A : Type u} (X : MultiOpDifferentialData A) (x : A) : A :=
   X.m 0 (fun _ => x)
 
-noncomputable def AInfinityAlgebra.m2 {A : Type u} (X : AInfinityAlgebra A) (x y : A) : A :=
+noncomputable def MultiOpDifferentialData.m2 {A : Type u} (X : MultiOpDifferentialData A) (x y : A) : A :=
   X.m 1 (fun i => if i.val = 0 then x else y)
 
-noncomputable def AInfinityAlgebra.m1_square_path {A : Type u} (X : AInfinityAlgebra A) (x : A) :
+noncomputable def MultiOpDifferentialData.m1_square_path {A : Type u} (X : MultiOpDifferentialData A) (x : A) :
     Path (X.m1 (X.m1 x)) X.eta :=
   Path.stepChain (X.m1_square x)
 
-noncomputable def AInfinityAlgebra.m1_eta_path {A : Type u} (X : AInfinityAlgebra A) :
+noncomputable def MultiOpDifferentialData.m1_eta_path {A : Type u} (X : MultiOpDifferentialData A) :
     Path (X.m1 X.eta) X.eta :=
   Path.stepChain X.m1_eta
 
-noncomputable def AInfinityAlgebra.trivial : AInfinityAlgebra Unit where
+noncomputable def MultiOpDifferentialData.trivial : MultiOpDifferentialData Unit where
   m := fun _ _ => ()
   eta := ()
   m1_square := fun _ => rfl
   m1_eta := rfl
 
-theorem aInfinity_m1_def {A : Type u} (X : AInfinityAlgebra A) (x : A) :
+theorem multiOpDiff_m1_def {A : Type u} (X : MultiOpDifferentialData A) (x : A) :
     X.m1 x = X.m 0 (fun _ => x) := rfl
 
-theorem aInfinity_m2_def {A : Type u} (X : AInfinityAlgebra A) (x y : A) :
+theorem multiOpDiff_m2_def {A : Type u} (X : MultiOpDifferentialData A) (x y : A) :
     X.m2 x y = X.m 1 (fun i => if i.val = 0 then x else y) := rfl
 
-theorem aInfinity_m1_square_eq {A : Type u} (X : AInfinityAlgebra A) (x : A) :
+theorem multiOpDiff_m1_square_eq {A : Type u} (X : MultiOpDifferentialData A) (x : A) :
     X.m1 (X.m1 x) = X.eta :=
   X.m1_square x
 
-theorem aInfinity_m1_eta_eq {A : Type u} (X : AInfinityAlgebra A) :
+theorem multiOpDiff_m1_eta_eq {A : Type u} (X : MultiOpDifferentialData A) :
     X.m1 X.eta = X.eta :=
   X.m1_eta
 
-theorem aInfinity_m1_square_path_eq_stepChain {A : Type u}
-    (X : AInfinityAlgebra A) (x : A) :
+theorem multiOpDiff_m1_square_path_eq_stepChain {A : Type u}
+    (X : MultiOpDifferentialData A) (x : A) :
     X.m1_square_path x = Path.stepChain (X.m1_square x) := rfl
 
-theorem aInfinity_m1_eta_path_eq_stepChain {A : Type u}
-    (X : AInfinityAlgebra A) :
+theorem multiOpDiff_m1_eta_path_eq_stepChain {A : Type u}
+    (X : MultiOpDifferentialData A) :
     X.m1_eta_path = Path.stepChain X.m1_eta := rfl
 
-theorem aInfinity_trivial_eta :
-    AInfinityAlgebra.trivial.eta = () := rfl
+theorem multiOpDiff_trivial_eta :
+    MultiOpDifferentialData.trivial.eta = () := rfl
 
-theorem aInfinity_trivial_m1 (x : Unit) :
-    AInfinityAlgebra.trivial.m1 x = () := rfl
+theorem multiOpDiff_trivial_m1 (x : Unit) :
+    MultiOpDifferentialData.trivial.m1 x = () := rfl
 
-/-! ## L-infinity algebras -/
+/-! ## Indexed multi-ary operations with `l₁² = zero` -/
 
-structure LInfinityAlgebra (A : Type u) where
+/-- A family of operations `l n : A^(n+1) → A` and a distinguished element `zero` with
+`l₁ (l₁ x) = zero` and `l₁ zero = zero`. The field `jacobi2` is `x = x`, and no Lie, Jacobi, or
+higher L-infinity relations are required. -/
+structure MultiOpBracketData (A : Type u) where
   l : (n : Nat) → (Fin (n + 1) → A) → A
   zero : A
   l1_square : ∀ x : A, l 0 (fun _ => l 0 (fun _ => x)) = zero
@@ -421,59 +432,59 @@ structure LInfinityAlgebra (A : Type u) where
     l 1 (fun i => if i.val = 0 then x else y) =
       l 1 (fun i => if i.val = 0 then x else y)
 
-noncomputable def LInfinityAlgebra.l1 {A : Type u} (X : LInfinityAlgebra A) (x : A) : A :=
+noncomputable def MultiOpBracketData.l1 {A : Type u} (X : MultiOpBracketData A) (x : A) : A :=
   X.l 0 (fun _ => x)
 
-noncomputable def LInfinityAlgebra.l2 {A : Type u} (X : LInfinityAlgebra A) (x y : A) : A :=
+noncomputable def MultiOpBracketData.l2 {A : Type u} (X : MultiOpBracketData A) (x y : A) : A :=
   X.l 1 (fun i => if i.val = 0 then x else y)
 
-noncomputable def LInfinityAlgebra.l1_square_path {A : Type u} (X : LInfinityAlgebra A) (x : A) :
+noncomputable def MultiOpBracketData.l1_square_path {A : Type u} (X : MultiOpBracketData A) (x : A) :
     Path (X.l1 (X.l1 x)) X.zero :=
   Path.stepChain (X.l1_square x)
 
-noncomputable def LInfinityAlgebra.l1_zero_path {A : Type u} (X : LInfinityAlgebra A) :
+noncomputable def MultiOpBracketData.l1_zero_path {A : Type u} (X : MultiOpBracketData A) :
     Path (X.l1 X.zero) X.zero :=
   Path.stepChain X.l1_zero
 
-noncomputable def LInfinityAlgebra.jacobi2_path {A : Type u} (X : LInfinityAlgebra A) (x y : A) :
+noncomputable def MultiOpBracketData.jacobi2_path {A : Type u} (X : MultiOpBracketData A) (x y : A) :
     Path (X.l2 x y) (X.l2 x y) :=
   Path.stepChain (X.jacobi2 x y)
 
-noncomputable def LInfinityAlgebra.trivial : LInfinityAlgebra Unit where
+noncomputable def MultiOpBracketData.trivial : MultiOpBracketData Unit where
   l := fun _ _ => ()
   zero := ()
   l1_square := fun _ => rfl
   l1_zero := rfl
   jacobi2 := fun _ _ => rfl
 
-theorem lInfinity_l1_def {A : Type u} (X : LInfinityAlgebra A) (x : A) :
+theorem multiOpBracket_l1_def {A : Type u} (X : MultiOpBracketData A) (x : A) :
     X.l1 x = X.l 0 (fun _ => x) := rfl
 
-theorem lInfinity_l2_def {A : Type u} (X : LInfinityAlgebra A) (x y : A) :
+theorem multiOpBracket_l2_def {A : Type u} (X : MultiOpBracketData A) (x y : A) :
     X.l2 x y = X.l 1 (fun i => if i.val = 0 then x else y) := rfl
 
-theorem lInfinity_l1_square_eq {A : Type u} (X : LInfinityAlgebra A) (x : A) :
+theorem multiOpBracket_l1_square_eq {A : Type u} (X : MultiOpBracketData A) (x : A) :
     X.l1 (X.l1 x) = X.zero :=
   X.l1_square x
 
-theorem lInfinity_l1_zero_eq {A : Type u} (X : LInfinityAlgebra A) :
+theorem multiOpBracket_l1_zero_eq {A : Type u} (X : MultiOpBracketData A) :
     X.l1 X.zero = X.zero :=
   X.l1_zero
 
-theorem lInfinity_jacobi2_eq {A : Type u} (X : LInfinityAlgebra A) (x y : A) :
+theorem multiOpBracket_jacobi2_eq {A : Type u} (X : MultiOpBracketData A) (x y : A) :
     X.l2 x y = X.l2 x y :=
   X.jacobi2 x y
 
-theorem lInfinity_l1_square_path_eq_stepChain {A : Type u}
-    (X : LInfinityAlgebra A) (x : A) :
+theorem multiOpBracket_l1_square_path_eq_stepChain {A : Type u}
+    (X : MultiOpBracketData A) (x : A) :
     X.l1_square_path x = Path.stepChain (X.l1_square x) := rfl
 
-theorem lInfinity_l1_zero_path_eq_stepChain {A : Type u}
-    (X : LInfinityAlgebra A) :
+theorem multiOpBracket_l1_zero_path_eq_stepChain {A : Type u}
+    (X : MultiOpBracketData A) :
     X.l1_zero_path = Path.stepChain X.l1_zero := rfl
 
-theorem lInfinity_jacobi2_path_eq_stepChain {A : Type u}
-    (X : LInfinityAlgebra A) (x y : A) :
+theorem multiOpBracket_jacobi2_path_eq_stepChain {A : Type u}
+    (X : MultiOpBracketData A) (x y : A) :
     X.jacobi2_path x y = Path.stepChain (X.jacobi2 x y) := rfl
 
 /-! ## E-infinity and little disks -/
@@ -803,6 +814,68 @@ theorem operad_action_roundtrip (O : Operad) {n : Nat} (x : O.Op n) :
 theorem dendroidal_face_roundtrip (X : DendroidalSet) (t : DTree) (x : X.cell t) :
     (Path.trans (X.face_path t x) (Path.symm (X.face_path t x))).proof =
       (Path.refl (X.face t (X.face t x))).proof := rfl
+
+/-! ## Former names -/
+
+@[deprecated MultiOpDifferentialData (since := "2026-12-23"), reducible]
+alias AInfinityAlgebra := MultiOpDifferentialData
+@[deprecated MultiOpDifferentialData.m1 (since := "2026-12-23"), reducible]
+alias AInfinityAlgebra.m1 := MultiOpDifferentialData.m1
+@[deprecated MultiOpDifferentialData.m2 (since := "2026-12-23"), reducible]
+alias AInfinityAlgebra.m2 := MultiOpDifferentialData.m2
+@[deprecated MultiOpDifferentialData.m1_square_path (since := "2026-12-23"), reducible]
+alias AInfinityAlgebra.m1_square_path := MultiOpDifferentialData.m1_square_path
+@[deprecated MultiOpDifferentialData.m1_eta_path (since := "2026-12-23"), reducible]
+alias AInfinityAlgebra.m1_eta_path := MultiOpDifferentialData.m1_eta_path
+@[deprecated MultiOpDifferentialData.trivial (since := "2026-12-23"), reducible]
+alias AInfinityAlgebra.trivial := MultiOpDifferentialData.trivial
+@[deprecated multiOpDiff_m1_def (since := "2026-12-23")]
+alias aInfinity_m1_def := multiOpDiff_m1_def
+@[deprecated multiOpDiff_m2_def (since := "2026-12-23")]
+alias aInfinity_m2_def := multiOpDiff_m2_def
+@[deprecated multiOpDiff_m1_square_eq (since := "2026-12-23")]
+alias aInfinity_m1_square_eq := multiOpDiff_m1_square_eq
+@[deprecated multiOpDiff_m1_eta_eq (since := "2026-12-23")]
+alias aInfinity_m1_eta_eq := multiOpDiff_m1_eta_eq
+@[deprecated multiOpDiff_m1_square_path_eq_stepChain (since := "2026-12-23")]
+alias aInfinity_m1_square_path_eq_stepChain := multiOpDiff_m1_square_path_eq_stepChain
+@[deprecated multiOpDiff_m1_eta_path_eq_stepChain (since := "2026-12-23")]
+alias aInfinity_m1_eta_path_eq_stepChain := multiOpDiff_m1_eta_path_eq_stepChain
+@[deprecated multiOpDiff_trivial_eta (since := "2026-12-23")]
+alias aInfinity_trivial_eta := multiOpDiff_trivial_eta
+@[deprecated multiOpDiff_trivial_m1 (since := "2026-12-23")]
+alias aInfinity_trivial_m1 := multiOpDiff_trivial_m1
+
+@[deprecated MultiOpBracketData (since := "2026-12-23"), reducible]
+alias LInfinityAlgebra := MultiOpBracketData
+@[deprecated MultiOpBracketData.l1 (since := "2026-12-23"), reducible]
+alias LInfinityAlgebra.l1 := MultiOpBracketData.l1
+@[deprecated MultiOpBracketData.l2 (since := "2026-12-23"), reducible]
+alias LInfinityAlgebra.l2 := MultiOpBracketData.l2
+@[deprecated MultiOpBracketData.l1_square_path (since := "2026-12-23"), reducible]
+alias LInfinityAlgebra.l1_square_path := MultiOpBracketData.l1_square_path
+@[deprecated MultiOpBracketData.l1_zero_path (since := "2026-12-23"), reducible]
+alias LInfinityAlgebra.l1_zero_path := MultiOpBracketData.l1_zero_path
+@[deprecated MultiOpBracketData.jacobi2_path (since := "2026-12-23"), reducible]
+alias LInfinityAlgebra.jacobi2_path := MultiOpBracketData.jacobi2_path
+@[deprecated MultiOpBracketData.trivial (since := "2026-12-23"), reducible]
+alias LInfinityAlgebra.trivial := MultiOpBracketData.trivial
+@[deprecated multiOpBracket_l1_def (since := "2026-12-23")]
+alias lInfinity_l1_def := multiOpBracket_l1_def
+@[deprecated multiOpBracket_l2_def (since := "2026-12-23")]
+alias lInfinity_l2_def := multiOpBracket_l2_def
+@[deprecated multiOpBracket_l1_square_eq (since := "2026-12-23")]
+alias lInfinity_l1_square_eq := multiOpBracket_l1_square_eq
+@[deprecated multiOpBracket_l1_zero_eq (since := "2026-12-23")]
+alias lInfinity_l1_zero_eq := multiOpBracket_l1_zero_eq
+@[deprecated multiOpBracket_jacobi2_eq (since := "2026-12-23")]
+alias lInfinity_jacobi2_eq := multiOpBracket_jacobi2_eq
+@[deprecated multiOpBracket_l1_square_path_eq_stepChain (since := "2026-12-23")]
+alias lInfinity_l1_square_path_eq_stepChain := multiOpBracket_l1_square_path_eq_stepChain
+@[deprecated multiOpBracket_l1_zero_path_eq_stepChain (since := "2026-12-23")]
+alias lInfinity_l1_zero_path_eq_stepChain := multiOpBracket_l1_zero_path_eq_stepChain
+@[deprecated multiOpBracket_jacobi2_path_eq_stepChain (since := "2026-12-23")]
+alias lInfinity_jacobi2_path_eq_stepChain := multiOpBracket_jacobi2_path_eq_stepChain
 
 end OperadicAlgebraDeep
 end Algebra
