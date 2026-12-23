@@ -491,10 +491,10 @@ theorem bbdDecomp_round_trip (T : TruncationDataExt) (D : BBDDecomposition T) :
 
 /-! ## Former names -/
 
-@[deprecated TruncationDataExt (since := "2026-12-23")]
+@[deprecated TruncationDataExt (since := "2026-12-23"), reducible]
 alias TStructureExt := TruncationDataExt
 
-@[deprecated PerverseSheafDataExt (since := "2026-12-23")]
+@[deprecated PerverseSheafDataExt (since := "2026-12-23"), reducible]
 alias PerverseSheafExt := PerverseSheafDataExt
 
 end TStructureDeep

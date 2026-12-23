@@ -1059,16 +1059,16 @@ theorem weylModule_int_empty : IsEmpty (WeylModule Int) := by
 
 /-! ## Former names -/
 
-@[deprecated IntegerTableComplex (since := "2026-12-23")]
+@[deprecated IntegerTableComplex (since := "2026-12-23"), reducible]
 alias ChainComplex := IntegerTableComplex
 @[deprecated IntegerTableComplex.diff_zero (since := "2026-12-23")]
 alias ChainComplex.diff_zero := IntegerTableComplex.diff_zero
-@[deprecated IntegerTableComplex.toGroupComplex (since := "2026-12-23")]
+@[deprecated IntegerTableComplex.toGroupComplex (since := "2026-12-23"), reducible]
 alias ChainComplex.toGroupComplex := IntegerTableComplex.toGroupComplex
 
-@[deprecated IntegerTableMap (since := "2026-12-23")]
+@[deprecated IntegerTableMap (since := "2026-12-23"), reducible]
 alias ChainMap := IntegerTableMap
-@[deprecated IntegerTableMap.toGroupMap (since := "2026-12-23")]
+@[deprecated IntegerTableMap.toGroupMap (since := "2026-12-23"), reducible]
 alias ChainMap.toGroupMap := IntegerTableMap.toGroupMap
 
 @[deprecated IntegerTableComplex.diff_sq (since := "2026-12-23")]
@@ -1077,37 +1077,37 @@ alias chainComplex_diff_sq := IntegerTableComplex.diff_sq
 @[deprecated IntegerTableComplex.diff_zero (since := "2026-12-23")]
 alias chainComplex_diff_zero := IntegerTableComplex.diff_zero
 
-@[deprecated TriangleData (since := "2026-12-23")]
+@[deprecated TriangleData (since := "2026-12-23"), reducible]
 alias DistTriangle := TriangleData
 
-@[deprecated QuasiIsoInto (since := "2026-12-23")]
+@[deprecated QuasiIsoInto (since := "2026-12-23"), reducible]
 alias ProjectiveResolution := QuasiIsoInto
 
 @[deprecated QuasiIsoInto.quasiToTarget (since := "2026-12-23")]
 alias projectiveResolution_quasi := QuasiIsoInto.quasiToTarget
 
-@[deprecated QuasiIsoFrom (since := "2026-12-23")]
+@[deprecated QuasiIsoFrom (since := "2026-12-23"), reducible]
 alias InjectiveResolution := QuasiIsoFrom
 
 @[deprecated QuasiIsoFrom.quasiFromTarget (since := "2026-12-23")]
 alias injectiveResolution_quasi := QuasiIsoFrom.quasiFromTarget
 
-@[deprecated BidualData (since := "2026-12-23")]
+@[deprecated BidualData (since := "2026-12-23"), reducible]
 alias GrothendieckDuality := BidualData
 
-@[deprecated bidualUnitCommPath (since := "2026-12-23")]
+@[deprecated bidualUnitCommPath (since := "2026-12-23"), reducible]
 alias dualityUnitCommPath := bidualUnitCommPath
 
-@[deprecated bidualCounitCommPath (since := "2026-12-23")]
+@[deprecated bidualCounitCommPath (since := "2026-12-23"), reducible]
 alias dualityCounitCommPath := bidualCounitCommPath
 
-@[deprecated bidualUnitCommPath_cancel (since := "2026-12-23")]
+@[deprecated bidualUnitCommPath_cancel (since := "2026-12-23"), reducible]
 alias dualityUnitCommPath_cancel := bidualUnitCommPath_cancel
 
 @[deprecated bidual_unit_comm_exists (since := "2026-12-23")]
 alias duality_unit_comm_exists := bidual_unit_comm_exists
 
-@[deprecated TruncationData (since := "2026-12-23")]
+@[deprecated TruncationData (since := "2026-12-23"), reducible]
 alias TStructure := TruncationData
 
 @[deprecated TruncationData.truncLE_mem (since := "2026-12-23")]
@@ -1116,9 +1116,9 @@ alias tStructure_truncLE_mem := TruncationData.truncLE_mem
 @[deprecated TruncationData.truncGE_mem (since := "2026-12-23")]
 alias tStructure_truncGE_mem := TruncationData.truncGE_mem
 
-@[deprecated PerverseSheafData (since := "2026-12-23")]
+@[deprecated PerverseSheafData (since := "2026-12-23"), reducible]
 alias PerverseSheaf := PerverseSheafData
-@[deprecated PerverseSheafData.obj (since := "2026-12-23")]
+@[deprecated PerverseSheafData.obj (since := "2026-12-23"), reducible]
 alias PerverseSheaf.obj := PerverseSheafData.obj
 
 @[deprecated perverseSheafData_in_le (since := "2026-12-23")]
@@ -1127,10 +1127,10 @@ alias perverse_in_le := perverseSheafData_in_le
 @[deprecated perverseSheafData_in_ge (since := "2026-12-23")]
 alias perverse_in_ge := perverseSheafData_in_ge
 
-@[deprecated DModuleData (since := "2026-12-23")]
+@[deprecated DModuleData (since := "2026-12-23"), reducible]
 alias DModule := DModuleData
 
-@[deprecated DModuleData.baseComplex (since := "2026-12-23")]
+@[deprecated DModuleData.baseComplex (since := "2026-12-23"), reducible]
 alias deRham := DModuleData.baseComplex
 
 @[deprecated DModuleData.action_zero (since := "2026-12-23")]
@@ -1139,10 +1139,10 @@ alias dmodule_action_zero := DModuleData.action_zero
 @[deprecated dmoduleData_sheaf_Gam_zero (since := "2026-12-23")]
 alias dmodule_sheaf_Gam_zero := dmoduleData_sheaf_Gam_zero
 
-@[deprecated dmoduleDataActionPath (since := "2026-12-23")]
+@[deprecated dmoduleDataActionPath (since := "2026-12-23"), reducible]
 alias dmoduleActionPath := dmoduleDataActionPath
 
-@[deprecated dmoduleDataActionPath_cancel (since := "2026-12-23")]
+@[deprecated dmoduleDataActionPath_cancel (since := "2026-12-23"), reducible]
 alias dmoduleActionPath_cancel := dmoduleDataActionPath_cancel
 
 @[deprecated dmoduleDataActionPath_exists (since := "2026-12-23")]

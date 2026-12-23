@@ -58,7 +58,7 @@ abbrev MoritaBimod := @NoncommutativeGeomDeep.MoritaBimod
 abbrev NCTorus := @NoncommutativeGeomDeep.NCTorus
 @[inherit_doc NoncommutativeGeomDeep.TraceData]
 abbrev TraceData := @NoncommutativeGeomDeep.TraceData
-@[deprecated TraceData (since := "2026-12-23")]
+@[deprecated TraceData (since := "2026-12-23"), reducible]
 alias SpectralAction := TraceData
 @[inherit_doc NoncommutativeGeomDeep.FredholmModule]
 abbrev FredholmModule := @NoncommutativeGeomDeep.FredholmModule

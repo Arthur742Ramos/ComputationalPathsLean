@@ -974,7 +974,7 @@ structure TraceData where
   trace_smul : (c : ℂ) -> (a : triple.alg.Carrier) ->
     Path (trFunc (c • a)) (c * trFunc a)
 
-@[deprecated TraceData (since := "2026-12-23")]
+@[deprecated TraceData (since := "2026-12-23"), reducible]
 alias SpectralAction := TraceData
 
 variable (SA : TraceData.{u})
