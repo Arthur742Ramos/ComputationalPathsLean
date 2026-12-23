@@ -54,6 +54,8 @@ namespace ComputationalPaths.Path.Rewrite.GroupoidConfluence
 
 open GroupoidTRS
 
+universe u
+
 /-! ## CStep: The Completed Groupoid TRS
 
 The 8 base groupoid rules (Rules 1–8 of the LNDEQ system) plus two
@@ -951,65 +953,307 @@ theorem separation_of_toRW_ne {e₁ e₂ : Expr} (h : toRW e₁ ≠ toRW e₂) :
   intro hEq
   exact h (toRW_eq_of_exprRwEq hEq)
 
-/-! ## Diamond Property and Confluence -/
+/-! ## Local confluence and the diamond property
 
-noncomputable def Diamond {α : Type _} (R : α → α → Prop) : Prop :=
+`R` is *locally confluent* if any two one-step reducts of a term have a common
+many-step reduct.  It has the *diamond property* if they have a common one-step
+reduct (Baader and Nipkow, "Term Rewriting and All That", Chapter 2).  The diamond property is the stronger one.  `CStep` is locally
+confluent and does not have the diamond property. -/
+
+/-- Local confluence: the two ends of every one-step peak have a common many-step
+reduct. -/
+def LocallyConfluent {α : Type _} (R : α → α → Prop) : Prop :=
   ∀ a b c, R a b → R a c → ∃ d, RTC R b d ∧ RTC R c d
 
+/-- The diamond property: the two ends of every one-step peak have a common one-step
+reduct. -/
+noncomputable def Diamond {α : Type _} (R : α → α → Prop) : Prop :=
+  ∀ a b c, R a b → R a c → ∃ d, R b d ∧ R c d
+
+/-- The diamond property implies local confluence.  The converse fails for `CStep`:
+see `cstep_locallyConfluent` and `cstep_not_diamond`. -/
 theorem diamond_implies_local_confluence {α : Type _} {R : α → α → Prop}
     (hdiamond : Diamond R) :
-    ∀ a b c, R a b → R a c → ∃ d, RTC R b d ∧ RTC R c d :=
-  hdiamond
+    ∀ a b c, R a b → R a c → ∃ d, RTC R b d ∧ RTC R c d := by
+  intro a b c hab hac
+  obtain ⟨d, hbd, hcd⟩ := hdiamond a b c hab hac
+  exact ⟨d, RTC.single hbd, RTC.single hcd⟩
 
+/-- Newman's lemma: a terminating, locally confluent relation is confluent. -/
+theorem confluence_of_locallyConfluent_of_termination {α : Type _} {R : α → α → Prop}
+    (wf : WellFounded (fun y x => R x y))
+    (hlocal : LocallyConfluent R) :
+    ∀ a b c, RTC R a b → RTC R a c → ∃ d, RTC R b d ∧ RTC R c d :=
+  GroupoidTRS.newman_lemma wf hlocal
+
+/-- A terminating relation with the diamond property is confluent.  Local confluence
+is enough (`confluence_of_locallyConfluent_of_termination`). -/
 theorem diamond_implies_confluence_of_termination {α : Type _} {R : α → α → Prop}
     (wf : WellFounded (fun y x => R x y))
     (hdiamond : Diamond R) :
     ∀ a b c, RTC R a b → RTC R a c → ∃ d, RTC R b d ∧ RTC R c d :=
-  GroupoidTRS.newman_lemma wf (diamond_implies_local_confluence hdiamond)
+  confluence_of_locallyConfluent_of_termination wf
+    (diamond_implies_local_confluence hdiamond)
 
-theorem cstep_diamond_implies_confluence (hdiamond : Diamond CStepProp) :
+/-- `CStep` is locally confluent. -/
+theorem cstep_locallyConfluent : LocallyConfluent CStepProp :=
+  local_confluence
+
+/-- The associativity peak on `((p · q) · r) · s`, for four atoms, has no common
+reduct in at most one step on each side.  Its ends are `(p · q) · (r · s)` and
+`(p · (q · r)) · s`; each has one reduct, and the two reducts differ. -/
+theorem cstep_assoc_peak_not_one_step_joinable :
+    let p := Expr.atom 0; let q := Expr.atom 1; let r := Expr.atom 2; let s := Expr.atom 3
+    CStepProp (.trans (.trans (.trans p q) r) s) (.trans (.trans p q) (.trans r s)) ∧
+    CStepProp (.trans (.trans (.trans p q) r) s) (.trans (.trans p (.trans q r)) s) ∧
+    ¬ ∃ d, (Expr.trans (.trans p q) (.trans r s) = d ∨
+          CStepProp (.trans (.trans p q) (.trans r s)) d) ∧
+        (Expr.trans (.trans p (.trans q r)) s = d ∨
+          CStepProp (.trans (.trans p (.trans q r)) s) d) := by
+  refine ⟨⟨.trans_assoc _ _ _⟩, ⟨.trans_congr_left _ (.trans_assoc _ _ _)⟩, ?_⟩
+  have left : ∀ d, CStep (.trans (.trans (.atom 0) (.atom 1)) (.trans (.atom 2) (.atom 3))) d →
+      d = .trans (.atom 0) (.trans (.atom 1) (.trans (.atom 2) (.atom 3))) := by
+    intro d h
+    cases h with
+    | trans_assoc => rfl
+    | trans_congr_left _ h => cases h with
+      | trans_congr_left _ h => cases h
+      | trans_congr_right _ h => cases h
+    | trans_congr_right _ h => cases h with
+      | trans_congr_left _ h => cases h
+      | trans_congr_right _ h => cases h
+  have right : ∀ d, CStep (.trans (.trans (.atom 0) (.trans (.atom 1) (.atom 2))) (.atom 3)) d →
+      d = .trans (.atom 0) (.trans (.trans (.atom 1) (.atom 2)) (.atom 3)) := by
+    intro d h
+    cases h with
+    | trans_assoc => rfl
+    | trans_congr_left _ h => cases h with
+      | trans_congr_left _ h => cases h
+      | trans_congr_right _ h => cases h with
+        | trans_congr_left _ h => cases h
+        | trans_congr_right _ h => cases h
+    | trans_congr_right _ h => cases h
+  rintro ⟨d, h₁ | ⟨⟨h₁⟩⟩, h₂ | ⟨⟨h₂⟩⟩⟩
+  · subst h₁; cases h₂
+  · subst h₁; cases right _ h₂
+  · subst h₂; cases left _ h₁
+  · cases (left _ h₁).symm.trans (right _ h₂)
+
+/-- `CStep` does not have the diamond property. -/
+theorem cstep_not_diamond : ¬ Diamond CStepProp := by
+  intro h
+  obtain ⟨h₁, h₂, h₃⟩ := cstep_assoc_peak_not_one_step_joinable
+  obtain ⟨d, hb, hc⟩ := h _ _ _ h₁ h₂
+  exact h₃ ⟨d, .inr hb, .inr hc⟩
+
+/-- Local confluence of `CStep` gives confluence, by termination and Newman's lemma.
+The word "diamond" in the name is historical: the hypothesis is local confluence,
+since `CStep` does not have the diamond property (`cstep_not_diamond`). -/
+theorem cstep_diamond_implies_confluence (hlocal : LocallyConfluent CStepProp) :
     ∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d :=
-  diamond_implies_confluence_of_termination cstep_termination hdiamond
+  confluence_of_locallyConfluent_of_termination cstep_termination hlocal
 
+/-- Confluence of `CStep`, deduced from local confluence and termination by Newman's
+lemma.  `local_confluence` is itself a corollary of `confluence`, so this is not an
+independent proof. -/
+theorem cstep_confluence_via_local_confluence :
+    ∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d :=
+  cstep_diamond_implies_confluence cstep_locallyConfluent
+
+/-- The same statement as `cstep_confluence_via_local_confluence`, under its former
+name.  The proof uses local confluence, not the diamond property, which `CStep`
+does not have (`cstep_not_diamond`). -/
 theorem cstep_confluence_via_diamond :
     ∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d :=
-  cstep_diamond_implies_confluence local_confluence
+  cstep_confluence_via_local_confluence
 
 /-! ## Bridge to Path-Level Rewriting
 
 The `CStep` confluence result lives on the abstract `Expr` type (untyped
-syntax trees). We now connect it to the concrete `Path` type used
-throughout the project.
+syntax trees).  We now relate it to typed syntax trees over the `Path` type.  There
+is no map from raw paths to `Expr`: a raw path does not record how it was built.
 
 ### Design note
 
-The `Path a b` type in this project is a *structure* with proof-irrelevant
-equality semantics (`proof : a = b`). The groupoid laws (`trans_refl_left`,
-`symm_symm`, etc.) hold *definitionally* on `Path` due to `@[simp]` lemmas.
-This means that the `Step` relation on `Path` is performing syntactically
-redundant rewrites — the terms are already equal as `Path` values.
+`Path a b` is a structure: a list of steps with a proof of `a = b`.  Its operations
+compute, so the unit laws, associativity, `symm_symm` and `symm_trans_congr` are
+equations between raw paths, and the corresponding `Path.Step`s relate a path to
+itself.  The inverse laws are not equations: `trans p (symm p)` has twice as many
+steps as `p`.  On `Expr` all sides are different terms, and confluence says
+something about the rules.
 
-The mathematical content of this module is that the groupoid rewrite rules
-are confluent on *untyped* syntax trees (`Expr`), where the laws are
-genuine equational reasoning steps, not definitional equalities. This is
-the level at which confluence is a nontrivial theorem.
+### Typed syntax trees
 
-### Embedding
+`PathExpr` is a syntax of typed path expressions whose atoms are arbitrary paths.
+Its own relation `PathExpr.Step` is empty, so we define the completed groupoid
+rules on it here (`PStep`).  A labelling of paths by numbers turns a typed tree into
+an `Expr` (`eraseWith`).  Rewrite steps are mapped to `CStep`s, for every labelling
+(`eraseWith_step`), and to rewrites between the evaluated paths (`PStep.eval_rw`).
 
-We define a forgetful map `eraseTypes` from `Path`-level `PathExpr` to
-`Expr`, and show that groupoid rewrite steps on `PathExpr` are reflected
-as `CStep`s on `Expr`. This provides a formal bridge between the concrete
-and abstract levels. -/
+What the erasure can tell apart depends on the labelling.  If two paths have
+different labels, `p · symm q` does not become `refl` (`eraseWith_separates`).  The
+map `eraseTypes` gives every atom the same label, so it loses this. -/
 
-/-- Erase type information from a `PathExpr`, producing an abstract `Expr`.
-    Atoms are mapped to `Expr.atom 0` (sufficient for the groupoid fragment
-    where atom identity doesn't matter for the algebraic structure). -/
+/-- One step of the completed groupoid rules on typed syntax trees: the rules of
+`CStep`, with endpoints. -/
+inductive PStep {A : Type u} : {a b : A} →
+    Rewrite.PathExpr A a b → Rewrite.PathExpr A a b → Prop where
+  | symm_refl (a : A) : PStep (.symm (.refl a)) (.refl a)
+  | symm_symm {a b : A} (p : Rewrite.PathExpr A a b) : PStep (.symm (.symm p)) p
+  | trans_refl_left {a b : A} (p : Rewrite.PathExpr A a b) :
+      PStep (.trans (.refl a) p) p
+  | trans_refl_right {a b : A} (p : Rewrite.PathExpr A a b) :
+      PStep (.trans p (.refl b)) p
+  | trans_symm {a b : A} (p : Rewrite.PathExpr A a b) :
+      PStep (.trans p (.symm p)) (.refl a)
+  | symm_trans {a b : A} (p : Rewrite.PathExpr A a b) :
+      PStep (.trans (.symm p) p) (.refl b)
+  | symm_trans_congr {a b c : A} (p : Rewrite.PathExpr A a b)
+      (q : Rewrite.PathExpr A b c) :
+      PStep (.symm (.trans p q)) (.trans (.symm q) (.symm p))
+  | trans_assoc {a b c d : A} (p : Rewrite.PathExpr A a b)
+      (q : Rewrite.PathExpr A b c) (r : Rewrite.PathExpr A c d) :
+      PStep (.trans (.trans p q) r) (.trans p (.trans q r))
+  | trans_cancel_left {a b c : A} (p : Rewrite.PathExpr A a b)
+      (q : Rewrite.PathExpr A a c) :
+      PStep (.trans p (.trans (.symm p) q)) q
+  | trans_cancel_right {a b c : A} (p : Rewrite.PathExpr A a b)
+      (q : Rewrite.PathExpr A b c) :
+      PStep (.trans (.symm p) (.trans p q)) q
+  | symm_congr {a b : A} {p q : Rewrite.PathExpr A a b} :
+      PStep p q → PStep (.symm p) (.symm q)
+  | trans_congr_left {a b c : A} {p q : Rewrite.PathExpr A a b}
+      (r : Rewrite.PathExpr A b c) :
+      PStep p q → PStep (.trans p r) (.trans q r)
+  | trans_congr_right {a b c : A} (p : Rewrite.PathExpr A a b)
+      {q r : Rewrite.PathExpr A b c} :
+      PStep q r → PStep (.trans p q) (.trans p r)
+
+/-- The equivalence relation generated by `PStep`. -/
+inductive PRwEq {A : Type u} {a b : A} :
+    Rewrite.PathExpr A a b → Rewrite.PathExpr A a b → Prop where
+  | refl (e : Rewrite.PathExpr A a b) : PRwEq e e
+  | step {e₁ e₂ : Rewrite.PathExpr A a b} : PStep e₁ e₂ → PRwEq e₁ e₂
+  | symm {e₁ e₂ : Rewrite.PathExpr A a b} : PRwEq e₁ e₂ → PRwEq e₂ e₁
+  | trans {e₁ e₂ e₃ : Rewrite.PathExpr A a b} :
+      PRwEq e₁ e₂ → PRwEq e₂ e₃ → PRwEq e₁ e₃
+
+/-- A step between syntax trees gives a rewrite between the paths they denote. -/
+theorem PStep.eval_rw {A : Type u} {a b : A} {e e' : Rewrite.PathExpr A a b}
+    (h : PStep e e') : Path.Rw e.eval e'.eval := by
+  induction h with
+  | symm_refl a => exact Path.rw_of_step (Path.Step.symm_refl a)
+  | symm_symm p => exact Path.rw_of_step (Path.Step.symm_symm p.eval)
+  | trans_refl_left p => exact Path.rw_of_step (Path.Step.trans_refl_left p.eval)
+  | trans_refl_right p => exact Path.rw_of_step (Path.Step.trans_refl_right p.eval)
+  | trans_symm p => exact Path.rw_of_step (Path.Step.trans_symm p.eval)
+  | symm_trans p => exact Path.rw_of_step (Path.Step.symm_trans p.eval)
+  | symm_trans_congr p q =>
+      exact Path.rw_of_step (Path.Step.symm_trans_congr p.eval q.eval)
+  | trans_assoc p q r =>
+      exact Path.rw_of_step (Path.Step.trans_assoc p.eval q.eval r.eval)
+  | trans_cancel_left p q =>
+      exact Path.rw_of_step (Path.Step.trans_cancel_left p.eval q.eval)
+  | trans_cancel_right p q =>
+      exact Path.rw_of_step (Path.Step.trans_cancel_right p.eval q.eval)
+  | symm_congr _ ih => exact Path.rw_symm_congr ih
+  | trans_congr_left r _ ih => exact Path.rw_trans_congr_left r.eval ih
+  | trans_congr_right p _ ih => exact Path.rw_trans_congr_right p.eval ih
+
+/-- Forget the endpoints of a typed tree and replace each atom by its label. -/
+def eraseWith {A : Type u} (label : ∀ {a b : A}, Path a b → Nat) :
+    {a b : A} → Rewrite.PathExpr A a b → Expr
+  | _, _, .atom p => .atom (label p)
+  | _, _, .refl _ => .refl
+  | _, _, .symm e => .symm (eraseWith label e)
+  | _, _, .trans e₁ e₂ => .trans (eraseWith label e₁) (eraseWith label e₂)
+
+/-- Erasure sends a step to a `CStep`, whatever the labelling. -/
+theorem eraseWith_step {A : Type u} (label : ∀ {a b : A}, Path a b → Nat)
+    {a b : A} {e e' : Rewrite.PathExpr A a b} (h : PStep e e') :
+    CStepProp (eraseWith label e) (eraseWith label e') := by
+  induction h with
+  | symm_refl _ => exact ⟨.symm_refl⟩
+  | symm_symm _ => exact ⟨.symm_symm _⟩
+  | trans_refl_left _ => exact ⟨.trans_refl_left _⟩
+  | trans_refl_right _ => exact ⟨.trans_refl_right _⟩
+  | trans_symm _ => exact ⟨.trans_symm _⟩
+  | symm_trans _ => exact ⟨.symm_trans _⟩
+  | symm_trans_congr _ _ => exact ⟨.symm_trans_congr _ _⟩
+  | trans_assoc _ _ _ => exact ⟨.trans_assoc _ _ _⟩
+  | trans_cancel_left _ _ => exact ⟨.trans_cancel_left _ _⟩
+  | trans_cancel_right _ _ => exact ⟨.trans_cancel_right _ _⟩
+  | symm_congr _ ih => obtain ⟨s⟩ := ih; exact ⟨.symm_congr s⟩
+  | trans_congr_left _ _ ih => obtain ⟨s⟩ := ih; exact ⟨.trans_congr_left _ s⟩
+  | trans_congr_right _ _ ih => obtain ⟨s⟩ := ih; exact ⟨.trans_congr_right _ s⟩
+
+/-- The steps on typed trees terminate, because their erasures do. -/
+theorem pstep_termination {A : Type u} (a b : A) :
+    WellFounded (fun e' e : Rewrite.PathExpr A a b => PStep e e') :=
+  Subrelation.wf (fun h => eraseWith_step (fun _ => 0) h)
+    (InvImage.wf (eraseWith fun _ => 0) cstep_termination)
+
+/-- Two typed trees joined by a zigzag of steps have joinable erasures. -/
+theorem eraseWith_joinable {A : Type u} (label : ∀ {a b : A}, Path a b → Nat)
+    {a b : A} {e e' : Rewrite.PathExpr A a b} (h : PRwEq e e') :
+    ∃ d, CRTC (eraseWith label e) d ∧ CRTC (eraseWith label e') d := by
+  refine church_rosser _ _ ?_
+  induction h with
+  | refl _ => rfl
+  | step h => obtain ⟨s⟩ := eraseWith_step label h; exact toRW_invariant s
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+
+/-- If `p` and `q` have different labels, the erasure of `p · symm q` is not
+equivalent to `refl`. -/
+theorem eraseWith_separates {A : Type u} (label : ∀ {a b : A}, Path a b → Nat)
+    {a b : A} {p q : Path a b} (h : label p ≠ label q) :
+    ¬ ExprRwEq (eraseWith label (.trans (.atom p) (.symm (.atom q)))) .refl := by
+  apply separation_of_toRW_ne
+  simp [eraseWith, toRW, rwInv, rwAppend, prepend, Gen.inv, h]
+
+/-- Distinct parallel paths `p` and `q`, taken as atoms, give trees `p · symm q` and
+`refl` that no zigzag of steps joins. -/
+theorem pstep_separates_atoms {A : Type u} {a b : A} {p q : Path a b} (h : p ≠ q) :
+    ¬ PRwEq
+      (.trans (.atom p) (.symm (.atom q)) : Rewrite.PathExpr A a a) (.refl a) := by
+  classical
+  intro hz
+  let label : ∀ {x y : A}, Path x y → Nat := fun {x y} r =>
+    if (⟨x, y, r⟩ : Σ x y : A, Path x y) = ⟨a, b, p⟩ then 1 else 0
+  have hne : label p ≠ label q := by
+    have hqp : ¬ q = p := fun e => h e.symm
+    simp [label, hqp]
+  refine eraseWith_separates label hne ((toRW_eq_iff_exprRwEq _ _).1 ?_)
+  exact (toRW_characterizes_joinability _ _).2 (eraseWith_joinable label hz)
+
+/-- Forget the endpoints of a typed tree and send every atom to `Expr.atom 0`.
+
+This keeps only the shape of the tree.  Steps are still sent to `CStep`s
+(`eraseTypes_eq_eraseWith`, `eraseWith_step`), but the converse fails: `p · symm q`
+becomes an expression that reduces to `refl` for any two parallel paths `p` and `q`
+(`eraseTypes_collapses`).  Use `eraseWith` with a labelling to keep atoms apart. -/
 noncomputable def eraseTypes {A : Type _} {a b : A} :
     Rewrite.PathExpr A a b → Expr
   | .atom _ => .atom 0
   | .refl _ => .refl
   | .symm e => .symm (eraseTypes e)
   | .trans e₁ e₂ => .trans (eraseTypes e₁) (eraseTypes e₂)
+
+/-- `eraseTypes` is erasure along the constant labelling. -/
+theorem eraseTypes_eq_eraseWith {A : Type u} {a b : A} (e : Rewrite.PathExpr A a b) :
+    eraseTypes e = eraseWith (fun _ => 0) e := by
+  induction e with
+  | atom _ => rfl
+  | refl _ => rfl
+  | symm _ ih => simp only [eraseTypes, eraseWith, ih]
+  | trans _ _ ih₁ ih₂ => simp only [eraseTypes, eraseWith, ih₁, ih₂]
+
+/-- `eraseTypes` confuses atoms: the erasure of `p · symm q` reduces to `refl` for all
+parallel paths `p` and `q`.  Compare `pstep_separates_atoms`. -/
+theorem eraseTypes_collapses {A : Type u} {a b : A} (p q : Path a b) :
+    CRTC (eraseTypes (.trans (.atom p) (.symm (.atom q)))) .refl :=
+  RTC.single ⟨.trans_symm (.atom 0)⟩
 
 /-- The abstract confluence theorem instantiated as an existential on Expr. -/
 theorem cstep_confluent : ∀ a b c : Expr,

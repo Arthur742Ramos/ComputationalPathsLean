@@ -351,8 +351,13 @@ join_lift_symm) provide the evidence for local confluence. -/
 
 /-! ## Layered Strategy: Modular Decomposition to Full-Step Confluence
 
-We package the critical-pair families into modular tiers and lift each tier to
-the full rewrite system using the global `toEq`-confluence bridge.
+We package the critical-pair families into tiers, each with its join witnesses.
+
+The theorems `*_lifts_to_full_step_toEq` below do not lift anything from a tier to
+the full rewrite system.  They don't use their tier hypothesis, and their
+conclusion `q.toEq = r.toEq` compares two proofs of one equation, so it holds for
+any two parallel paths.  Confluence of the completed groupoid rules on expressions
+is `GroupoidConfluence.confluence`.
 -/
 
 /-- Tier 1: associativity/unit critical-pair families are joinable. -/
@@ -427,7 +432,9 @@ theorem congruence_tier_certificate :
   intro A a b c p₁ p₂ q₁ q₂ hp hq
   exact ⟨commute_trans_left_right (A := A) hp hq⟩
 
-/-- Layered modular decomposition theorem for the full `Step` system. -/
+/-- All four tiers of critical-pair families are joinable.  This is the conjunction
+of the listed families, not a statement about every peak of the full `Step`
+system. -/
 noncomputable def LayeredStepConfluenceCertificate : Prop :=
   AssocUnitTierCertificate.{u} ∧
   SymmetryTierCertificate.{u} ∧
@@ -442,7 +449,9 @@ theorem modular_decomposition_theorem :
     inverse_tier_certificate,
     congruence_tier_certificate⟩
 
-/-- Tier 1 confluence lifts to full-step `toEq` confluence. -/
+/-- Two reducts of one path have the same equality proof.  The tier 1 certificate is
+not used, and the equation holds for any two parallel paths; this is not confluence
+of the rewrite system. -/
 theorem assoc_unit_tier_lifts_to_full_step_toEq
     {A : Type u} {a b : A} {p q r : Path a b}
     (_hTier : AssocUnitTierCertificate.{u})
@@ -450,7 +459,9 @@ theorem assoc_unit_tier_lifts_to_full_step_toEq
     q.toEq = r.toEq :=
   TerminationBridge.rw_toEq_agree hpq hpr
 
-/-- Tier 2 confluence lifts to full-step `toEq` confluence. -/
+/-- Two reducts of one path have the same equality proof.  The tier 2 certificate is
+not used, and the equation holds for any two parallel paths; this is not confluence
+of the rewrite system. -/
 theorem symmetry_tier_lifts_to_full_step_toEq
     {A : Type u} {a b : A} {p q r : Path a b}
     (_hTier : SymmetryTierCertificate.{u})
@@ -458,7 +469,9 @@ theorem symmetry_tier_lifts_to_full_step_toEq
     q.toEq = r.toEq :=
   TerminationBridge.rw_toEq_agree hpq hpr
 
-/-- Tier 3 confluence lifts to full-step `toEq` confluence. -/
+/-- Two reducts of one path have the same equality proof.  The tier 3 certificate is
+not used, and the equation holds for any two parallel paths; this is not confluence
+of the rewrite system. -/
 theorem inverse_tier_lifts_to_full_step_toEq
     {A : Type u} {a b : A} {p q r : Path a b}
     (_hTier : InverseTierCertificate.{u})
@@ -466,7 +479,9 @@ theorem inverse_tier_lifts_to_full_step_toEq
     q.toEq = r.toEq :=
   TerminationBridge.rw_toEq_agree hpq hpr
 
-/-- Tier 4 confluence lifts to full-step `toEq` confluence. -/
+/-- Two reducts of one path have the same equality proof.  The tier 4 certificate is
+not used, and the equation holds for any two parallel paths; this is not confluence
+of the rewrite system. -/
 theorem congruence_tier_lifts_to_full_step_toEq
     {A : Type u} {a b : A} {p q r : Path a b}
     (_hTier : CongruenceTierCertificate.{u})
@@ -474,7 +489,9 @@ theorem congruence_tier_lifts_to_full_step_toEq
     q.toEq = r.toEq :=
   TerminationBridge.rw_toEq_agree hpq hpr
 
-/-- Combined layered certificate lifts to full-step `toEq` confluence. -/
+/-- Two reducts of one path have the same equality proof.  The layered certificate is
+not used, and the equation holds for any two parallel paths; this is not confluence
+of the rewrite system. -/
 theorem layered_certificate_lifts_to_full_step_toEq
     {A : Type u} {a b : A} {p q r : Path a b}
     (_hLayered : LayeredStepConfluenceCertificate.{u})
