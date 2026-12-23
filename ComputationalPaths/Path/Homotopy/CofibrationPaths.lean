@@ -1,18 +1,22 @@
 /-
-# Cofibrations via Computational Paths
+# Cofibre sequences via Computational Paths
 
-This module develops cofibration theory using the computational paths framework:
-cofiber sequences, Puppe sequence aspects, suspension, mapping cones,
-coexact sequences, and iterated cofibrations.
+Mapping cones, the maps A → B → Cf → ΣA of a cofibre sequence, suspension of maps,
+iterated cofibres, and the colimit of a sequence of maps.  Nothing here asks a map to be
+a cofibration.
 
 ## Key Results
 
-- Mapping cone constructions and properties
-- Cofiber inclusion and projection maps
-- Puppe sequence: A → B → Cf → ΣA → ΣB → ...
-- Coexactness properties
-- Iterated cofiber constructions
-- Mapping telescope
+- `cofiberGlue`, `puppe_exact_1`, `puppe_exact_2`, `coexact_first_stage`: the composites of
+  two consecutive maps are constant, with value the cone point or the north pole.
+  `CofiberSequence.lean` has the two statements that an image is a preimage.  They say that
+  the sequence of pointed sets is exact if `A` has a point.  If `A` is empty, Cf → ΣA sends
+  the cone point to the south pole, which isn't the north pole, so it isn't a map of pointed
+  sets and the statement at Cf is not exactness.
+- `suspMap`: the suspension of a map
+- `doubleCofiber`: the cofibre of the inclusion B → Cf
+- `sequenceColimit`: the set-level colimit of a sequence, with its universal property.
+  For discrete spaces it has the components of the mapping telescope as its points.
 
 ## References
 
@@ -54,7 +58,8 @@ noncomputable def cofiber_composite_null (f : A → B) (a : A) :
     Path (cofiberIncl f (f a)) (cofiberPt f) :=
   cofiberGlue f a
 
-/-- The cofiber sequence is exact: composite A → B → Cf is null. -/
+/-- The composite A → B → Cf is constant at the basepoint.  This is one half of exactness
+at B. -/
 noncomputable def cofiber_exact_left (f : A → B) :
     ∀ a : A, Path (cofiberIncl f (f a)) (cofiberPt f) :=
   fun a => cofiberGlue f a
@@ -106,9 +111,10 @@ noncomputable def doubleCofiber_glue (f : A → B) (b : B) :
     Path (doubleCofiber_incl f (cofiberIncl f b)) (doubleCofiber_pt f) :=
   Cofiber.glue (cofiberIncl f) b
 
-/-! ## Coexactness -/
+/-! ## Null composites -/
 
-/-- Coexactness at the first stage: composite B → Cf → C(incl) is null. -/
+/-- The composite B → Cf → C(incl) is null.  Coexactness, the statement that a map out of
+Cf that is null on B factors through C(incl), isn't proved here. -/
 noncomputable def coexact_first_stage (f : A → B) (b : B) :
     Path (doubleCofiber_incl f (cofiberIncl f b)) (doubleCofiber_pt f) :=
   doubleCofiber_glue f b
@@ -120,7 +126,8 @@ noncomputable def connecting_map_on_B (f : A → B) (b : B) :
 
 /-! ## Puppe Sequence Data -/
 
-/-- Extended Puppe sequence: A → B → Cf → ΣA. -/
+/-- Three maps with the types of the Puppe sequence A → B → Cf → ΣA of `f`.  No condition
+relates them to `f`; the maps of the Puppe sequence are `extendedPuppe f`. -/
 structure ExtendedPuppe (A B : Type u) (f : A → B) where
   /-- The map from A to B. -/
   mapAB : A → B
@@ -140,22 +147,61 @@ noncomputable def puppe_exact_1 (f : A → B) (a : A) :
     Path ((extendedPuppe f).incl ((extendedPuppe f).mapAB a)) (cofiberPt f) :=
   cofiberGlue f a
 
-/-- The second composite in the Puppe sequence is null. -/
+/-- The second composite in the Puppe sequence is constant at the north pole.  If `A` is
+empty, the cone point goes to the south pole instead
+(`cofiberToSuspension_basepoint_iff`). -/
 noncomputable def puppe_exact_2 (f : A → B) (b : B) :
     Path ((extendedPuppe f).connecting ((extendedPuppe f).incl b))
          (Suspension.north (X := A)) :=
   Path.refl _
 
-/-! ## Mapping Telescope -/
+/-! ## Sequences of maps and their colimits -/
 
-/-- A mapping telescope datum: a sequence of maps. -/
+/-- A sequence of types and maps, from which a mapping telescope is formed.  The record is
+the sequence itself; the set-level colimit is `sequenceColimit`. -/
 structure MappingTelescope where
   /-- The sequence of spaces. -/
   space : Nat → Type u
   /-- The bonding maps. -/
   bond : (n : Nat) → space n → space (n + 1)
 
-/-- The n-th cofiber in a mapping telescope. -/
+/-- The generating relation of the colimit: `x` in the `n`-th space and its image in the
+next one. -/
+inductive SequenceColimitRel (T : MappingTelescope.{u}) :
+    (Σ n, T.space n) → (Σ n, T.space n) → Prop
+  | glue (n : Nat) (x : T.space n) : SequenceColimitRel T ⟨n, x⟩ ⟨n + 1, T.bond n x⟩
+
+/-- The set-level colimit of a sequence: all its points, with `x` and its image under the
+bonding map identified. -/
+def sequenceColimit (T : MappingTelescope.{u}) : Type u :=
+  Quot (SequenceColimitRel T)
+
+/-- The map from the `n`-th space to the colimit. -/
+def sequenceColimitIncl (T : MappingTelescope.{u}) (n : Nat) (x : T.space n) :
+    sequenceColimit T :=
+  Quot.mk _ ⟨n, x⟩
+
+/-- A point and its image under the bonding map agree in the colimit. -/
+noncomputable def sequenceColimitGlue (T : MappingTelescope.{u}) (n : Nat) (x : T.space n) :
+    Path (sequenceColimitIncl T n x) (sequenceColimitIncl T (n + 1) (T.bond n x)) :=
+  Path.ofEq (Quot.sound (SequenceColimitRel.glue n x))
+
+/-- A family of maps that is compatible with the bonding maps factors through the
+colimit. -/
+def sequenceColimitDesc (T : MappingTelescope.{u}) {X : Type u} (g : ∀ n, T.space n → X)
+    (h : ∀ n x, g (n + 1) (T.bond n x) = g n x) : sequenceColimit T → X :=
+  Quot.lift (fun p => g p.1 p.2) (by rintro _ _ ⟨n, x⟩; exact (h n x).symm)
+
+/-- The factorization through the colimit is unique. -/
+theorem sequenceColimitDesc_unique (T : MappingTelescope.{u}) {X : Type u}
+    (g : ∀ n, T.space n → X) (h : ∀ n x, g (n + 1) (T.bond n x) = g n x)
+    (k : sequenceColimit T → X) (hk : ∀ n x, k (sequenceColimitIncl T n x) = g n x) :
+    k = sequenceColimitDesc T g h := by
+  funext y
+  induction y using Quot.ind with
+  | _ p => exact hk p.1 p.2
+
+/-- The n-th cofiber of a sequence: the cofibre of the single map `bond n`. -/
 noncomputable def telescopeCofiber (T : MappingTelescope) (n : Nat) : Type u :=
   Cofiber (T.bond n)
 
@@ -168,7 +214,8 @@ noncomputable def telescopeIncl (T : MappingTelescope) (n : Nat) :
 noncomputable def telescopePt (T : MappingTelescope) (n : Nat) : telescopeCofiber T n :=
   Cofiber.basepoint (T.bond n)
 
-/-- Exactness in the mapping telescope. -/
+/-- The composite of `bond n` with the inclusion into its cofibre is null.  This concerns
+one map of the sequence, not the colimit. -/
 noncomputable def telescope_exact (T : MappingTelescope) (n : Nat) (x : T.space n) :
     Path (telescopeIncl T n (T.bond n x)) (telescopePt T n) :=
   Cofiber.glue (T.bond n) x
@@ -180,34 +227,39 @@ theorem susp_north_preserved :
     suspMap (f := fun (x : A) => x) (Suspension.north (X := A)) = Suspension.north (X := A) := by
   rfl
 
-/-- Cofiber of identity is contractible to the basepoint. -/
+/-- In the cofibre of the identity, every point of A is joined to the basepoint. -/
 noncomputable def cofiber_id_trivial (a : A) :
     Path (cofiberIncl (fun x : A => x) a) (cofiberPt (fun x : A => x)) :=
   cofiberGlue (fun x : A => x) a
 
-/-- The Puppe sequence for identity is trivial. -/
+/-- `puppe_exact_2` for the identity map. -/
 noncomputable def puppe_id_trivial (a : A) :
     Path (cofiberToSuspension (fun x : A => x) (cofiberIncl (fun x : A => x) a))
          (Suspension.north (X := A)) :=
   Path.refl _
 
-/-- Cofibration data: a map with its cofiber sequence. -/
+/-- Cofibre sequence data: a map, and a path that contracts its image in its cofibre.  The
+map can be any map; it isn't asked to be a cofibration. -/
 structure CofibrationData (A B : Type u) where
   /-- The map. -/
   map : A → B
-  /-- The cofiber. -/
-  cofiber : Type u := Cofiber map
-  /-- Exactness witness. -/
+  /-- The composite A → B → Cofiber map is null. -/
   exact : ∀ a, Path (cofiberInclusion map (map a)) (Cofiber.basepoint map) :=
     fun a => Cofiber.glue map a
 
-/-- Construct cofibration data from a map. -/
+/-- The cofibre of the map of a cofibre sequence. -/
+noncomputable def CofibrationData.cofiber {A B : Type u} (D : CofibrationData A B) : Type u :=
+  Cofiber D.map
+
+/-- Construct cofibre sequence data from a map. -/
 noncomputable def mkCofibrationData (f : A → B) : CofibrationData A B where
   map := f
 
-/-- The cofiber glue proof is equal to itself (UIP on proofs). -/
-theorem cofiberGlue_Subsingleton.elim (f : A → B) (a : A) :
-    (cofiberGlue f a).proof = (cofiberGlue f a).proof := by
+/-- Any path from the image of `f a` to the basepoint has the same proof field as the glue
+path (proof irrelevance of `Eq`). -/
+theorem cofiberGlue_Subsingleton.elim (f : A → B) (a : A)
+    (p : Path (cofiberIncl f (f a)) (cofiberPt f)) :
+    p.proof = (cofiberGlue f a).proof := by
   rfl
 
 /-- Two cofiber glue paths have the same proof component. -/

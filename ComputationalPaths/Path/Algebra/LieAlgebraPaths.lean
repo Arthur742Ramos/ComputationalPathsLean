@@ -1,11 +1,19 @@
 /-
-# Lie Algebras via Computational Paths
+# Lie rings on the loops of a type
 
-Bracket operation, Jacobi identity, ideals, representations,
-adjoint representation, nilpotent/solvable aspects — using `Path`,
-`Step`, `trans`, `symm`, `congrArg`, `transport`.
+`PathLieAlg` is a structure of Lie ring on the loops `Path a a` for each point `a`: an abelian
+group with an alternating biadditive bracket that satisfies the Jacobi identity. There are no
+scalars, so this is a Lie algebra over ℤ. The operations are any functions on loops; they have no
+relation to the composition of paths.
 
-## Main results (25+ theorems/defs)
+## Main results
+
+- `kernel_ideal`: the kernel of a homomorphism is an ideal
+- `LieIdeal.bracket_mem_left`: ideals are closed under brackets on both sides
+- `nilpotent_implies_solvable`: a nilpotent Lie ring is solvable
+- `adjointRep`: the bracket is a representation of the Lie ring on itself
+- `identity_action_not_rep`: the action where each element does nothing is no representation,
+  except on the zero group
 -/
 
 import ComputationalPaths.Path.Basic
@@ -118,14 +126,38 @@ theorem bracket_refl_refl (LA : PathLieAlg A) (a : A) :
     LA.bracket (refl a) (refl a) = LA.zero a :=
   LA.bracket_self (refl a)
 
+/-- If the sum of two elements is zero, the second is the negative of the first. -/
+theorem eq_neg_of_add_eq_zero (LA : PathLieAlg A) {a : A} {p q : Path a a}
+    (h : LA.add p q = LA.zero a) : q = LA.neg p := by
+  have h1 := _root_.congrArg (LA.add (LA.neg p)) h
+  rwa [← LA.add_assoc, LA.add_comm (LA.neg p) p, LA.add_neg, LA.add_zero, LA.add_comm,
+    LA.add_zero] at h1
+
+/-- The negative of zero is zero. -/
+theorem neg_zero (LA : PathLieAlg A) (a : A) : LA.neg (LA.zero a) = LA.zero a :=
+  (eq_neg_of_add_eq_zero LA (LA.add_zero (LA.zero a))).symm
+
+/-- The bracket with a negative. -/
+theorem bracket_neg_right (LA : PathLieAlg A) {a : A} (p q : Path a a) :
+    LA.bracket p (LA.neg q) = LA.neg (LA.bracket p q) := by
+  refine eq_neg_of_add_eq_zero LA ?_
+  rw [← LA.bracket_add_right, LA.add_neg, LA.bracket_zero_right]
+
 /-! ## Ideals -/
 
-/-- A Lie ideal: a sub-structure closed under brackets with all elements. -/
+/-- A Lie ideal: a subgroup closed under brackets with all elements. -/
 structure LieIdeal (LA : PathLieAlg A) {a : A} where
   mem : Path a a → Prop
   zero_mem : mem (LA.zero a)
   add_mem : ∀ p q, mem p → mem q → mem (LA.add p q)
+  neg_mem : ∀ p, mem p → mem (LA.neg p)
   bracket_mem : ∀ p q, mem q → mem (LA.bracket p q)
+
+/-- An ideal also contains the brackets with an element of the ideal on the left. -/
+theorem LieIdeal.bracket_mem_left {LA : PathLieAlg A} {a : A} (I : LieIdeal LA (a := a))
+    (p q : Path a a) (hp : I.mem p) : I.mem (LA.bracket p q) := by
+  rw [LA.bracket_anticomm]
+  exact I.neg_mem _ (I.bracket_mem q p hp)
 
 /-- A loop-family membership certificate carrying an explicit self path. -/
 structure LoopSelfCertificate {a : A} (p : Path a a) where
@@ -140,6 +172,7 @@ noncomputable def zeroIdeal (LA : PathLieAlg A) {a : A} : LieIdeal LA (a := a) w
   mem := fun p => p = LA.zero a
   zero_mem := rfl
   add_mem := fun p q hp hq => by rw [hp, hq, LA.add_zero]
+  neg_mem := fun p hp => by rw [hp, neg_zero]
   bracket_mem := fun p q hq => by rw [hq, LA.bracket_zero_right]
 
 /-- The whole algebra as an ideal. -/
@@ -147,15 +180,17 @@ noncomputable def wholeIdeal (LA : PathLieAlg A) {a : A} : LieIdeal LA (a := a) 
   mem := fun p => Nonempty (LoopSelfCertificate p)
   zero_mem := ⟨LoopSelfCertificate.refl (LA.zero a)⟩
   add_mem := fun p q _ _ => ⟨LoopSelfCertificate.refl (LA.add p q)⟩
+  neg_mem := fun p _ => ⟨LoopSelfCertificate.refl (LA.neg p)⟩
   bracket_mem := fun p q _ => ⟨LoopSelfCertificate.refl (LA.bracket p q)⟩
 
 /-! ## Derived series and solvability -/
 
-/-- Derived subalgebra predicate: element is a bracket. -/
+/-- The element is a bracket. The derived subalgebra is the subgroup that these generate. -/
 noncomputable def isDerived (LA : PathLieAlg A) {a : A} (p : Path a a) : Prop :=
   ∃ q r : Path a a, p = LA.bracket q r
 
-/-- Iterated derived series predicate. -/
+/-- Brackets of depth `n`. They generate the `n`-th term of the derived series as a group, because
+the bracket is biadditive, so one vanishes exactly if the other does. -/
 noncomputable def inDerivedN (LA : PathLieAlg A) {a : A} : Nat → Path a a → Prop
   | 0 => fun p => Nonempty (LoopSelfCertificate p)
   | n + 1 => fun p => ∃ q r : Path a a,
@@ -167,7 +202,8 @@ noncomputable def isSolvable (LA : PathLieAlg A) {a : A} : Prop :=
 
 /-! ## Lower central series and nilpotency -/
 
-/-- Lower central series predicate. -/
+/-- Brackets `[[q₀, q₁], …, qₙ]` with `n + 1` entries. They generate the `n`-th term of the lower
+central series as a group. -/
 noncomputable def inLowerCentralN (LA : PathLieAlg A) {a : A} : Nat → Path a a → Prop
   | 0 => fun p => Nonempty (LoopSelfCertificate p)
   | n + 1 => fun p => ∃ q r : Path a a,
@@ -187,28 +223,87 @@ theorem inLowerCentralN_zero (LA : PathLieAlg A) {a : A} (p : Path a a) :
     inLowerCentralN LA 0 p :=
   ⟨LoopSelfCertificate.refl p⟩
 
-/-- Nilpotent implies solvable. -/
+/-- The step for `nilpotent_implies_solvable`: a bracket of depth `n` in the derived series is also
+one in the lower central series. -/
 theorem nilpotent_implies_solvable_step (LA : PathLieAlg A) {a : A}
-    (n : Nat) (p : Path a a)
-    (h : inLowerCentralN LA n p → p = LA.zero a)
-    (_hp : inDerivedN LA n p) :
-    inLowerCentralN LA n p → p = LA.zero a := h
+    (n : Nat) (p : Path a a) (hp : inDerivedN LA n p) : inLowerCentralN LA n p := by
+  induction n generalizing p with
+  | zero => exact hp
+  | succ n ih =>
+    obtain ⟨q, r, hq, _, h⟩ := hp
+    exact ⟨q, r, ih q hq, h⟩
+
+/-- A nilpotent Lie ring is solvable. -/
+theorem nilpotent_implies_solvable (LA : PathLieAlg A) {a : A}
+    (h : isNilpotent LA (a := a)) : isSolvable LA (a := a) := by
+  obtain ⟨n, hn⟩ := h
+  exact ⟨n, fun p hp => hn p (nilpotent_implies_solvable_step LA n p hp)⟩
 
 /-! ## Representations -/
 
-/-- A Lie algebra representation: bracket acts on a module. -/
-structure LieRep (LA : PathLieAlg A) {a : A} (M : Type v) where
-  act : Path a a → M → M
-  act_zero : ∀ (m : M), act (LA.zero a) m = m
-  act_add : ∀ (p q : Path a a) (m : M),
-    act (LA.add p q) m = act p (act q m)
+/-- The structure of an abelian group on `M`. -/
+structure LieModuleGroup (M : Type v) where
+  add : M → M → M
+  zero : M
+  neg : M → M
+  add_comm : ∀ m n, add m n = add n m
+  add_assoc : ∀ m n k, add (add m n) k = add m (add n k)
+  zero_add : ∀ m, add zero m = m
+  add_neg : ∀ m, add m (neg m) = zero
 
-/-- Trivial representation. -/
-noncomputable def trivialRep (LA : PathLieAlg A) {a : A} (M : Type v) :
+/-- An element that is its own double is zero. -/
+theorem LieModuleGroup.eq_zero_of_add_self {M : Type v} (G : LieModuleGroup M) {m : M}
+    (h : G.add m m = m) : m = G.zero := by
+  have h1 := _root_.congrArg (fun k => G.add k (G.neg m)) h
+  simp only [G.add_assoc, G.add_neg] at h1
+  rwa [G.add_comm, G.zero_add] at h1
+
+/-- A representation of a Lie ring on an abelian group `M`: a biadditive action with
+`[p, q] m = p (q m) - q (p m)`. -/
+structure LieRep (LA : PathLieAlg A) {a : A} (M : Type v) extends LieModuleGroup M where
+  act : Path a a → M → M
+  act_add_right : ∀ (p : Path a a) (m n : M), act p (add m n) = add (act p m) (act p n)
+  act_add : ∀ (p q : Path a a) (m : M),
+    act (LA.add p q) m = add (act p m) (act q m)
+  act_bracket : ∀ (p q : Path a a) (m : M),
+    act (LA.bracket p q) m = add (act p (act q m)) (neg (act q (act p m)))
+
+/-- Zero acts as zero. -/
+theorem LieRep.act_zero {LA : PathLieAlg A} {a : A} {M : Type v} (R : LieRep LA M (a := a))
+    (m : M) : R.act (LA.zero a) m = R.zero :=
+  R.toLieModuleGroup.eq_zero_of_add_self (by rw [← R.act_add, LA.add_zero])
+
+/-- Trivial representation: each element acts as zero. -/
+noncomputable def trivialRep (LA : PathLieAlg A) {a : A} {M : Type v} (G : LieModuleGroup M) :
     LieRep LA M (a := a) where
-  act := fun _ m => m
-  act_zero := fun _ => rfl
-  act_add := fun _ _ _ => rfl
+  toLieModuleGroup := G
+  act := fun _ _ => G.zero
+  act_add_right := fun _ _ _ => (G.zero_add G.zero).symm
+  act_add := fun _ _ _ => (G.zero_add G.zero).symm
+  act_bracket := fun _ _ _ => (G.add_neg G.zero).symm
+
+/-- The adjoint representation: a Lie ring acts on itself by the bracket. -/
+noncomputable def adjointRep (LA : PathLieAlg A) (a : A) : LieRep LA (Path a a) (a := a) where
+  add := LA.add
+  zero := LA.zero a
+  neg := LA.neg
+  add_comm := LA.add_comm
+  add_assoc := LA.add_assoc
+  zero_add := LA.add_zero
+  add_neg := LA.add_neg
+  act := LA.bracket
+  act_add_right := LA.bracket_add_right
+  act_add := LA.bracket_add_left
+  act_bracket := fun p q m => by
+    have h := LA.jacobi p q m
+    rw [LA.bracket_anticomm m p, bracket_neg_right, LA.add_comm] at h
+    have h1 := eq_neg_of_add_eq_zero LA h
+    rw [h1, ← LA.bracket_anticomm]
+
+/-- If each element acts as the identity, the group is zero. -/
+theorem identity_action_not_rep {LA : PathLieAlg A} {a : A} {M : Type v}
+    (R : LieRep LA M (a := a)) (h : ∀ p m, R.act p m = m) (m : M) : m = R.zero := by
+  rw [← R.act_zero m, h]
 
 /-! ## Homomorphisms -/
 
@@ -228,6 +323,11 @@ noncomputable def idHom (LA : PathLieAlg A) {a : A} : LieHom LA LA (a := a) wher
   map_add := fun _ _ => rfl
   map_zero := rfl
 
+/-- A homomorphism keeps negatives. -/
+theorem LieHom.map_neg {LA₁ LA₂ : PathLieAlg A} {a : A} (f : LieHom LA₁ LA₂ (a := a))
+    (p : Path a a) : f.map (LA₁.neg p) = LA₂.neg (f.map p) :=
+  eq_neg_of_add_eq_zero LA₂ (by rw [← f.map_add, LA₁.add_neg, f.map_zero])
+
 /-- Kernel of a Lie homomorphism is an ideal. -/
 noncomputable def kernel_ideal (LA₁ LA₂ : PathLieAlg A) {a : A}
     (f : LieHom LA₁ LA₂ (a := a)) :
@@ -236,6 +336,7 @@ noncomputable def kernel_ideal (LA₁ LA₂ : PathLieAlg A) {a : A}
   zero_mem := f.map_zero
   add_mem := fun p q hp hq => by
     rw [f.map_add, hp, hq, LA₂.add_zero]
+  neg_mem := fun p hp => by rw [f.map_neg, hp, neg_zero]
   bracket_mem := fun p q hq => by
     rw [f.map_bracket, hq, LA₂.bracket_zero_right]
 

@@ -19,8 +19,9 @@ We use typeclasses to package:
 3. Functoriality: (g ∘ f)_* = g_* ∘ f_*
 4. Exactness conditions for fiber sequences
 
-This allows us to derive results like π₁₅(S⁸) ≃ ℤ from the octonionic Hopf
-fibration using standard exact sequence arguments.
+The groups and maps are given as data and are not tied to a space or a map: nothing here
+computes a homotopy group.  The structures state the laws that the groups and maps of the
+long exact sequence of a fibration satisfy.
 
 ## Key Structures
 
@@ -53,7 +54,7 @@ universe u
 This allows us to work with non-collapsed homotopy groups even when
 the ambient `PiN` carrier is intentionally collapsed.
 
-Example: For π₁₅(S⁸) ≃ ℤ, we'd have G = Int with standard operations. -/
+Example: for π₃(S²) ≅ ℤ, we'd have G = Int with its usual operations. -/
 structure HomotopyGroupData (G : Type u) where
   /-- The zero/identity element of the group. -/
   zero : G
@@ -221,7 +222,7 @@ end ConnectingMapData
 
 /-! ## Standard Homotopy Group Instances -/
 
-/-- ℤ as a homotopy group (for πₙ(Sⁿ) etc.). -/
+/-- The group ℤ as `HomotopyGroupData` (πₙ(Sⁿ) is ℤ for n ≥ 1). -/
 noncomputable def intHomotopyGroupData : HomotopyGroupData Int where
   zero := 0
   add := (· + ·)
@@ -232,7 +233,7 @@ noncomputable def intHomotopyGroupData : HomotopyGroupData Int where
   add_left_neg := by intro x; exact Int.add_left_neg x
   add_right_neg := by intro x; exact Int.add_right_neg x
 
-/-- ℤ/2ℤ (Bool) as a homotopy group (for stable stems etc.). -/
+/-- The group ℤ/2ℤ, on `Bool`, as `HomotopyGroupData`. -/
 noncomputable def boolHomotopyGroupData : HomotopyGroupData Bool where
   zero := false
   add := xor
@@ -254,31 +255,28 @@ noncomputable def punitHomotopyGroupData : HomotopyGroupData PUnit where
   add_left_neg := by intro x; cases x; rfl
   add_right_neg := by intro x; cases x; rfl
 
-/-! ## Derivation Template
+/-! ## How the exact sequence is used
 
-Using the long exact sequence, we can derive homotopy groups. Here's the template:
+The long exact sequence gives π_n(B) up to an extension.  This is background; it isn't
+formalized here.
 
 **Given**: Fiber sequence F → E → B with:
 - π_n(F) ≃ GF (known)
 - π_n(E) ≃ GE (known)
 - π_{n-1}(F) ≃ GF_prev (known)
 
-**To derive**: π_n(B)
-
 **Method**:
-1. From the exact sequence: GF →i_* GE →p_* π_n(B) →∂ GF_prev
-2. Exactness at GE: im(i_*) = ker(p_*)
+1. The sequence: GF →i_* GE →p_* π_n(B) →∂ GF_prev
+2. Exactness at GE: im(i_*) = ker(p_*), so im(p_*) ≅ GE / im(i_*)
 3. Exactness at π_n(B): im(p_*) = ker(∂)
-4. First isomorphism theorem: π_n(B) ≃ im(p_*) ⊕ coker(p_*)
-5. Use injectivity/surjectivity to compute
+4. So π_n(B) is an extension 0 → im(p_*) → π_n(B) → im(∂) → 0.  In general it is not the
+   direct sum of im(p_*) and im(∂); that needs a splitting.
 
-**Example (Octonionic Hopf)**:
+**Example (octonionic Hopf fibration)**:
 - n = 15, F = S⁷, E = S¹⁵, B = S⁸
-- π₁₅(S⁷) ≃ ℤ/2ℤ
-- π₁₅(S¹⁵) ≃ ℤ
-- π₁₄(S⁷) ≃ ℤ/120ℤ
-- The LES gives: ℤ/2 → ℤ → π₁₅(S⁸) → ℤ/120 → 0
-- By exactness: π₁₅(S⁸) ≃ ℤ
+- π₁₅(S⁷) ≅ (ℤ/2)³, π₁₅(S¹⁵) ≅ ℤ, π₁₄(S⁷) ≅ ℤ/120, π₁₄(S¹⁵) = 0
+- The map (ℤ/2)³ → ℤ is zero, so there is an extension 0 → ℤ → π₁₅(S⁸) → ℤ/120 → 0
+- The suspension π₁₄(S⁷) → π₁₅(S⁸) splits it, so π₁₅(S⁸) ≅ ℤ ⊕ ℤ/120
 -/
 
 
@@ -365,14 +363,8 @@ This module provides structure-based infrastructure for:
 
 4. **Connecting maps**: `ConnectingMapData` packages the boundary map
 
-This supports formal derivation packages for results like π₁₅(S⁸) ≃ ℤ from:
-- The octonionic Hopf fibration S⁷ → S¹⁵ → S⁸
-- Known homotopy groups of spheres
-- Standard exact sequence arguments
-
-The key insight is that collapsed ambient carriers can coexist with explicit
-homotopy-group data carrying the relevant operations, homomorphism laws, and
-exactness witnesses.
+The groups, maps and exactness conditions are data and hypotheses.  No homotopy group of a
+sphere is computed here.
 -/
 
 end HigherInducedMaps

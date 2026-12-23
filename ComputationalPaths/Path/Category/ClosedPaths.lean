@@ -1,17 +1,18 @@
 /-
-# Closed Monoidal Structure on Computational Paths
+# Functions Between Types of Paths
 
-This module develops the closed monoidal structure on computational paths:
-internal hom of paths, currying/uncurrying for path maps, evaluation,
-exponential transpose, and cartesian closed structure.
+Functions from one type of paths to another, with evaluation, currying and
+composition.  The closed structure used here is the one of Lean's types: a
+category whose arrows are paths has no internal hom in this file.
 
 ## Key Results
 
-- `PathEndoMap`: internal hom of paths (endomorphism space)
-- `pathCurry` / `pathUncurry`: currying and uncurrying
-- `pathEval`: evaluation map
-- `pathExpTranspose`: exponential transpose
-- Cartesian closed coherence laws
+- `SimplePathMap`: functions between types of paths, with `pathEval`,
+  `pathMapId` and `pathMapComp`
+- `pathCurry` / `pathUncurry`: currying for functions on pairs of paths
+- `pathExpTranspose`: currying for functions on a product
+- `PathEndoMap`: maps on the loops at a point that keep `refl`
+- `pathProd`, `pathFst`, `pathSnd`: paths in a product type
 
 ## References
 
@@ -31,9 +32,9 @@ universe u v
 variable {A : Type u}
 variable {a b c d : A}
 
-/-! ## Internal hom of paths -/
+/-! ## Maps between types of paths -/
 
-/-- An endomorphism in the path category: a self-map on paths. -/
+/-- A map on the loops at `a` that keeps `refl`.  It need not respect composition. -/
 structure PathEndoMap (A : Type u) (a : A) where
   mapPath : Path a a → Path a a
   map_refl : mapPath (Path.refl a) = Path.refl a
@@ -49,19 +50,19 @@ noncomputable def SimplePathMap (A : Type u) (a b : A) (c d : A) :=
 /-- Curry: given a function on pairs of paths, produce a function from
 the first path to a function on the second path. -/
 @[simp] noncomputable def pathCurry {e f' : A}
-    (g : Path a b → Path c d → Path e f') :
+    (g : Path a b × Path c d → Path e f') :
     Path a b → (Path c d → Path e f') :=
-  g
+  fun p q => g (p, q)
 
 /-- Uncurry: given a curried function, produce a function on pairs. -/
 @[simp] noncomputable def pathUncurry {e f' : A}
     (g : Path a b → (Path c d → Path e f')) :
-    Path a b → Path c d → Path e f' :=
-  g
+    Path a b × Path c d → Path e f' :=
+  fun pq => g pq.1 pq.2
 
 /-- Curry-uncurry roundtrip is identity. -/
 theorem curry_uncurry {e f' : A}
-    (g : Path a b → Path c d → Path e f') :
+    (g : Path a b × Path c d → Path e f') :
     pathUncurry (pathCurry g) = g := rfl
 
 /-- Uncurry-curry roundtrip is identity. -/
@@ -152,7 +153,7 @@ theorem pathSnd_pathProd {B : Type u} {b1 b2 : B}
   | mk _ proof_p => cases q with
     | mk _ proof_q => cases proof_p; cases proof_q; rfl
 
-/-! ## Closed structure coherence -/
+/-! ## Evaluation and constant maps -/
 
 /-- Evaluation respects identity. -/
 theorem pathEval_id (p : Path a b) :
@@ -188,9 +189,9 @@ theorem pathMapOfFun_trans {B : Type u} (f : A → B) {a b c : A}
     Path.trans (pathMapOfFun f a b p) (pathMapOfFun f b c q) :=
   Path.congrArg_trans f p q
 
-/-! ## Transport as internal hom -/
+/-! ## Transport as a function -/
 
-/-- Transport can be viewed as a map in the internal hom. -/
+/-- Transport along `p`, as a function between the fibres. -/
 @[simp] noncomputable def transportAsMap {D : A → Sort v} {a b : A} (p : Path a b) :
     D a → D b :=
   Path.transport p

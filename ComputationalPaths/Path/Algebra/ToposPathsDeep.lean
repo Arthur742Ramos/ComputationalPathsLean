@@ -1,16 +1,22 @@
 /-
   ComputationalPaths / Path / Algebra / ToposPathsDeep.lean
 
-  Topos Theory via Computational Paths
-  =====================================
+  Decidable subsets and two-valued logic
+  ======================================
 
-  Subobject classifier Ω, characteristic maps as steps, internal logic
-  (∧/∨/→/¬ via Ω), truth values as paths to Ω, pullback as path product,
-  power object, Lawvere-Tierney topology, sheafification as path closure.
+  `Omega` has two elements, so everything here is about types and their decidable
+  subsets, not about a general topos.  Laws such as excluded middle and double negation
+  hold for this Ω and fail in most toposes.
 
-  All proofs are sorry-free.  Zero Path.ofEq usage.
-  Multi-step trans / symm / congrArg chains throughout — paths ARE the math.
-  45 theorems.
+  * `omega_classifies`: a decidable subset has exactly one characteristic map to `Omega`.
+  * `PowerElem`: decidable subsets, with intersection, union and complement.
+  * `pbPoints` and `pbPoints_universal`: the pullback of two maps and its universal
+    property.
+  * `LTTopology`: closure operators on `Omega`.  `sheafify` applies one to a subset, which
+    is the closure of the subset and not a sheafification.
+
+  `Step` and `Path` in this file are the file's own.  `Step.rule` joins any two elements
+  under any name, so a path of this kind is not evidence that its ends are equal.
 -/
 
 namespace CompPaths.ToposPaths
@@ -19,7 +25,7 @@ namespace CompPaths.ToposPaths
 -- §1  Computational Paths Infrastructure
 -- ============================================================
 
-/-- A labelled rewrite step from a to b. -/
+/-- A labelled step from a to b.  There is one for every name and every two elements. -/
 inductive Step (α : Type) : α → α → Type where
   | refl : (a : α) → Step α a a
   | rule : (name : String) → (a b : α) → Step α a b
@@ -71,7 +77,7 @@ noncomputable def whiskerR {p q : Path α a b} (σ : Cell2 p q) (r : Path α b c
 -- §2  Subobject Classifier Ω
 -- ============================================================
 
-/-- Truth values in the subobject classifier. -/
+/-- The two truth values. -/
 inductive Omega where
   | tt   -- true
   | ff   -- false
@@ -98,23 +104,36 @@ noncomputable def Omega.neg : Omega → Omega
   | .ff => .tt
 
 -- ============================================================
--- §3  Characteristic Maps as Steps
+-- §3  Characteristic Maps and Phase Labels
 -- ============================================================
 
-/-- Phases of characteristic-map computation. -/
+/-- Labels for the phases of checking a truth value. -/
 inductive CharPhase where
   | input | classified | verified
   deriving DecidableEq, Repr
 
-/-- Steps for characteristic map evaluation. -/
+/-- Steps from one label to the next.  They only change the label: the truth value stays
+the same, and nothing is computed. -/
 inductive CharStep : CharPhase × Omega → CharPhase × Omega → Type where
   | classify (v : Omega) : CharStep (.input, v) (.classified, v)
   | verify   (v : Omega) : CharStep (.classified, v) (.verified, v)
 
-/-- Multi-step characteristic map paths. -/
+/-- Chains of these steps. -/
 inductive CharPath : CharPhase × Omega → CharPhase × Omega → Prop where
   | refl (s : CharPhase × Omega) : CharPath s s
   | step : CharStep s₁ s₂ → CharPath s₂ s₃ → CharPath s₁ s₃
+
+/-- A decidable subset has exactly one characteristic map to `Omega`. -/
+theorem omega_classifies {α : Type} (p : α → Prop) [DecidablePred p] :
+    ∃ χ : α → Omega, (∀ x, χ x = .tt ↔ p x) ∧
+      ∀ χ' : α → Omega, (∀ x, χ' x = .tt ↔ p x) → χ' = χ := by
+  refine ⟨fun x => if p x then .tt else .ff, fun x => ?_, fun χ' h => funext fun x => ?_⟩
+  · by_cases hx : p x <;> simp [hx]
+  · by_cases hx : p x
+    · simp [hx, (h x).2 hx]
+    · cases hχ : χ' x with
+      | tt => exact absurd ((h x).1 hχ) hx
+      | ff => simp [hx]
 
 noncomputable def CharPath.trans' : CharPath s₁ s₂ → CharPath s₂ s₃ → CharPath s₁ s₃
   | .refl _, q => q
@@ -211,7 +230,7 @@ theorem omega_absorption_or (a b : Omega) :
 noncomputable def charFullPath (v : Omega) : CharPath (.input, v) (.verified, v) :=
   .step (CharStep.classify v) (.step (CharStep.verify v) (.refl _))
 
-/-- Theorem 19: Full characteristic path has length 2 steps. -/
+/-- Theorem 19: Every truth value has a chain from `input` to `verified`. -/
 theorem charFullPath_exists (v : Omega) :
     ∃ _ : CharPath (.input, v) (.verified, v), True :=
   ⟨charFullPath v, trivial⟩
@@ -227,7 +246,7 @@ def verify_preserves (v : Omega) :
   CharStep.verify v
 
 -- ============================================================
--- §6  Pullback as Path Product
+-- §6  Pullbacks
 -- ============================================================
 
 /-- Objects in a pullback square. -/
@@ -236,34 +255,56 @@ structure PBObj where
   val : Nat
   deriving DecidableEq, Repr
 
-/-- Pullback condition: two morphisms agree at a point. -/
+/-- A cone over `f` and `g`: a type with two projections that `f` and `g` make equal. -/
 structure PullbackCone (f g : PBObj → Nat) where
-  apex : PBObj
-  projL : PBObj
-  projR : PBObj
-  commute : f projL = g projR
+  apex : Type
+  projL : apex → PBObj
+  projR : apex → PBObj
+  commute : ∀ x, f (projL x) = g (projR x)
 
-/-- Steps in a pullback verification path. -/
+/-- The pullback of `f` and `g`: the pairs on which they agree. -/
+def pbPoints (f g : PBObj → Nat) : PullbackCone f g where
+  apex := { pq : PBObj × PBObj // f pq.1 = g pq.2 }
+  projL x := x.1.1
+  projR x := x.1.2
+  commute x := x.2
+
+/-- The universal property: every cone maps to the pullback in exactly one way that
+respects the projections. -/
+theorem pbPoints_universal {f g : PBObj → Nat} (c : PullbackCone f g) :
+    ∃ h : c.apex → (pbPoints f g).apex,
+      (∀ x, (pbPoints f g).projL (h x) = c.projL x ∧
+        (pbPoints f g).projR (h x) = c.projR x) ∧
+      ∀ h' : c.apex → (pbPoints f g).apex,
+        (∀ x, (pbPoints f g).projL (h' x) = c.projL x ∧
+          (pbPoints f g).projR (h' x) = c.projR x) → h' = h := by
+  refine ⟨fun x => ⟨(c.projL x, c.projR x), c.commute x⟩, fun x => ⟨rfl, rfl⟩, ?_⟩
+  intro h' hh
+  funext x
+  exact Subtype.ext (Prod.ext (hh x).1 (hh x).2)
+
+/-- Labels for the three checks of a pullback square. -/
 inductive PBStep where
   | checkLeft  : PBStep
   | checkRight : PBStep
   | unify      : PBStep
   deriving DecidableEq, Repr
 
-/-- Pullback verification path. -/
+/-- Chains between lists of labels.  They only join a list to itself and say nothing about
+a square. -/
 inductive PBPath : List PBStep → List PBStep → Type where
   | refl (s : List PBStep) : PBPath s s
   | extend (h : PBStep) : PBPath xs ys → PBPath (h :: xs) (h :: ys)
 
-/-- The standard verification path for a pullback. -/
+/-- The list of the three labels. -/
 def pbVerifyPath : List PBStep := [.checkLeft, .checkRight, .unify]
 
-/-- Theorem 22: Pullback cone from equal functions yields identity apex. -/
-noncomputable def pb_cone_identity (f : PBObj → Nat) (p : PBObj) :
+/-- Theorem 22: A point `p` gives a cone over `f` and `f` with one point. -/
+def pb_cone_identity (f : PBObj → Nat) (p : PBObj) :
     PullbackCone f f :=
-  ⟨p, p, p, rfl⟩
+  ⟨Unit, fun _ => p, fun _ => p, fun _ => rfl⟩
 
-/-- Theorem 23: Pullback path is reflexive. -/
+/-- Theorem 23: The reflexive chain at the list of labels. -/
 def pb_path_refl : PBPath pbVerifyPath pbVerifyPath :=
   PBPath.refl _
 
@@ -271,7 +312,7 @@ def pb_path_refl : PBPath pbVerifyPath pbVerifyPath :=
 -- §7  Power Object
 -- ============================================================
 
-/-- A power object element: a subset characterized by Ω-valued map. -/
+/-- A decidable subset, given by its characteristic map to `Omega`. -/
 structure PowerElem (α : Type) where
   char : α → Omega
 
@@ -362,7 +403,8 @@ theorem power_distrib (p q r : PowerElem α) :
 -- §8  Lawvere-Tierney Topology
 -- ============================================================
 
-/-- A Lawvere-Tierney topology is an endomorphism j : Ω → Ω satisfying axioms. -/
+/-- A Lawvere-Tierney topology on the two-element `Omega`: a map `j` with the usual three
+axioms. -/
 structure LTTopology where
   j : Omega → Omega
   /-- j preserves tt. -/
@@ -406,33 +448,34 @@ theorem lt_j_ff_decidable (t : LTTopology) :
   · exact Or.inr rfl
 
 -- ============================================================
--- §9  Sheafification as Path Closure
+-- §9  Closure of a Subset
 -- ============================================================
 
-/-- Sheafification applies the topology to each truth value in a power element. -/
+/-- The `j`-closure of a subset: apply `j` to its characteristic map.  Despite the name
+this isn't sheafification, which turns a presheaf or an object into a sheaf. -/
 noncomputable def sheafify (t : LTTopology) (p : PowerElem α) : PowerElem α :=
   ⟨fun x => t.j (p.char x)⟩
 
-/-- Theorem 37: Sheafification is idempotent. -/
+/-- Theorem 37: Closure is idempotent. -/
 theorem sheafify_idempotent (t : LTTopology) (p : PowerElem α) :
     (sheafify t (sheafify t p)).char = (sheafify t p).char := by
   funext x
   exact t.idempotent (p.char x)
 
-/-- Theorem 38: Sheafification preserves the full subset. -/
+/-- Theorem 38: The full subset is closed. -/
 theorem sheafify_full (t : LTTopology) :
     (sheafify t (PowerElem.full : PowerElem α)).char = PowerElem.full.char := by
   funext _
   exact t.pres_tt
 
-/-- Theorem 39: Sheafification commutes with intersection. -/
+/-- Theorem 39: Closure commutes with intersection. -/
 theorem sheafify_inter (t : LTTopology) (p q : PowerElem α) :
     (sheafify t (PowerElem.inter p q)).char =
     (PowerElem.inter (sheafify t p) (sheafify t q)).char := by
   funext x
   exact t.pres_and (p.char x) (q.char x)
 
-/-- Theorem 40: Identity topology sheafification is identity. -/
+/-- Theorem 40: For the identity topology the closure is the subset itself. -/
 theorem sheafify_identity (p : PowerElem α) :
     (sheafify LTTopology.identity p).char = p.char := by
   funext _; rfl
@@ -471,7 +514,7 @@ theorem cell2_vinv_vinv {p q : Path α a b} (σ : Cell2 p q) :
   cases σ; rfl
 
 -- ============================================================
--- §11  Omega Heyting Algebra Coherence (bonus)
+-- §11  Omega as a Boolean Algebra
 -- ============================================================
 
 /-- Theorem 46: Omega is a Boolean algebra: excluded middle. -/

@@ -11,7 +11,9 @@ actual fiber.
 - `HomotopyFiber`: homotopy fiber of a map
 - `HomotopyFiber.fiberSeq`: homotopy fiber sequence
 - `HomotopyFiber.fiberSeq_exact`: exactness at the total space
-- `HomotopyFiber.longExactSequence`: π₁ long exact sequence for the homotopy fiber
+- `HomotopyFiber.longExactSequence`: π₁ long exact sequence for the homotopy fiber, with
+  both halves of exactness at π₁ of the total space and of the base.
+  `exact_at_totalSpace` and `exact_at_base` are the half image ⊆ kernel.
 - `HomotopyFiber.fibrationEquiv`: homotopy fiber of a fibration is the actual fiber
 
 ## References

@@ -35,7 +35,7 @@ noncomputable def dpair_fst_path {A : Type u} {B : A → Type v}
     Path p.fst q.fst :=
   Path.mk [] (by subst h; rfl)
 
-/-- 2. Reflexivity of Σ-type paths. -/
+/-- 2. The reflexive path at the first projection. -/
 noncomputable def dpair_path_refl {A : Type u} {B : A → Type v}
     (p : DPair A B) :
     Path p.fst p.fst :=
@@ -66,7 +66,8 @@ noncomputable def dpair_ext {A : Type u} {B : A → Type v}
 structure DFun (A : Type u) (B : A → Type v) where
   app : (a : A) → B a
 
-/-- 6. Pointwise equality of dependent functions yields a path. -/
+/-- 6. Equal dependent functions give a path between their values at each point (`happly`).
+The converse is function extensionality, which isn't stated here. -/
 noncomputable def dfun_ext_path {A : Type u} {B : A → Type v}
     (f g : DFun A B) (h : f = g) (a : A) :
     Path (f.app a) (g.app a) :=
@@ -178,7 +179,7 @@ noncomputable def ulevel_path (l₁ l₂ : ULevel) (h : l₁.level = l₂.level)
     Path l₁ l₂ :=
   Path.mk [] (by cases l₁; cases l₂; simp at h; rw [h])
 
-/-- 23. succ is injective on universe levels via paths. -/
+/-- 23. succ is injective on universe levels. -/
 noncomputable def ulevel_succ_inj (l₁ l₂ : ULevel) (h : ULevel.succ l₁ = ULevel.succ l₂) :
     Path l₁ l₂ := by
   have heq : l₁.level = l₂.level := by

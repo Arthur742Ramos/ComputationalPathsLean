@@ -1,6 +1,9 @@
 /-
-# Deep Fibration Theory — fiber transport functoriality, long exact sequence,
-  connecting map, homotopy lifting, fiber sequences
+# Type families as fibrations: transport between fibers, the fiber sequence of a family
+  and its exactness at the total space, and lifting of paths
+
+No long exact sequence of homotopy groups is treated here; for the part at π₁ see
+`Fibration.lean`.
 
 All proofs use Path/Step/trans/symm/congrArg/transport from Core.
 Multi-step reasoning with calc blocks and explicit trans/symm chains.
@@ -77,11 +80,7 @@ theorem fiberTransport_eq {P : B → Type v} {b₁ b₂ : B}
     (p q : Path b₁ b₂) (h : p = q) (x : P b₁) :
     fiberTransport p x = fiberTransport q x := by subst h; rfl
 
-/-! ## 7–8. Fiber sequence structure -/
-
-/-- A fiber sequence: F → E → B with F = fiber of p at a point. -/
-structure FiberSeq (P : B → Type v) (b : B) where
-  basePoint  : B := b
+/-! ## 7–8. Fiber sequences -/
 
 /-- The inclusion of the fiber into the total space. -/
 noncomputable def fiberInclusion {P : B → Type v} (b : B) (x : P b) : (y : B) × P y :=
@@ -95,15 +94,61 @@ noncomputable def totalProjection {P : B → Type v} (s : (y : B) × P y) : B :=
 theorem proj_incl {P : B → Type v} (b : B) (x : P b) :
     totalProjection (fiberInclusion b x) = b := rfl
 
-/-! ## 9–10. Homotopy lifting property -/
+/-- The inclusion of a fiber is injective. -/
+theorem fiberInclusion_injective {P : B → Type v} (b : B) (x y : P b)
+    (h : fiberInclusion b x = fiberInclusion b y) : x = y :=
+  eq_of_heq (Sigma.mk.inj h).2
+
+/-- A fiber sequence F → Σ y, P y → B over `b`: a type `F` with an injective map into the
+total space whose image is the set of points over `b`.  So `incl` identifies `F` with the
+fiber over `b`. -/
+structure FiberSeq (P : B → Type v) (b : B) where
+  /-- The fiber. -/
+  F : Type v
+  /-- The map from the fiber to the total space. -/
+  incl : F → (y : B) × P y
+  /-- Different points of `F` are different in the total space. -/
+  incl_injective : ∀ x y, incl x = incl y → x = y
+  /-- The image of `incl` is the set of points over `b`. -/
+  exact : ∀ s : (y : B) × P y, totalProjection s = b ↔ ∃ x, incl x = s
+
+/-- The base point of a fiber sequence. -/
+noncomputable def FiberSeq.basePoint {P : B → Type v} {b : B} (_S : FiberSeq P b) : B := b
+
+/-- The fiber sequence P b → Σ y, P y → B of a type family. -/
+noncomputable def familyFiberSeq (P : B → Type v) (b : B) : FiberSeq P b where
+  F := P b
+  incl := fiberInclusion b
+  incl_injective := fiberInclusion_injective b
+  exact := by
+    rintro ⟨y, z⟩
+    constructor
+    · intro h
+      cases h
+      exact ⟨z, rfl⟩
+    · rintro ⟨x, h⟩
+      rw [← h]
+      rfl
+
+/-- If the family has a point over `b`, the fiber of every fiber sequence over `b` has a
+point.  So the empty type isn't the fiber in general. -/
+theorem FiberSeq.fiber_nonempty {P : B → Type v} {b : B} (S : FiberSeq P b) (z : P b) :
+    Nonempty S.F := by
+  obtain ⟨x, _⟩ := (S.exact ⟨b, z⟩).1 rfl
+  exact ⟨x⟩
+
+/-! ## 9–10. Lifting of paths -/
 
 /-- A section of a type family is a dependent function. -/
 noncomputable def Section (P : B → Type v) := (b : B) → P b
 
-/-- Lifting property: a section s lifts any path in B to fiber transport. -/
+/-- The values of a section at the ends of a path correspond under transport. -/
 theorem section_lifts {P : B → Type v} (s : Section P)
     {b₁ b₂ : B} (p : Path b₁ b₂) :
-    fiberTransport p (s b₁) = s b₂ → True := fun _ => trivial
+    fiberTransport p (s b₁) = s b₂ := by
+  obtain ⟨_, h⟩ := p
+  cases h
+  rfl
 
 /-- The canonical lift of a path: transport the fiber element. -/
 noncomputable def pathLift {P : B → Type v} {b₁ b₂ : B}
@@ -126,8 +171,9 @@ theorem pathLift_trans {P : B → Type v} {b₁ b₂ b₃ : B}
 noncomputable def TotalPathProp {P : B → Type v} (s t : (b : B) × P b) : Prop :=
   ∃ h : Path s.1 t.1, fiberTransport h s.2 = t.2
 
-/-- The connecting map ∂: given a loop in B at b, compute the
-    self-map of the fiber P b induced by transport around the loop. -/
+/-- The self-map of the fiber P b given by transport around a loop at b.  The connecting
+    map ∂ of the fiber sequence sends the loop to the value of this map at the base point
+    of the fiber. -/
 noncomputable def connectingMap {P : B → Type v} {b : B}
     (loop : Path b b) : P b → P b :=
   fiberTransport loop
@@ -198,21 +244,26 @@ theorem pullback_transport_trans {f : A → B} {P : B → Type v}
         (transport (D := pullbackFamily f P) p x) := by
   exact transport_trans (D := pullbackFamily f P) p q x
 
-/-! ## 17–18. Long exact sequence (algebraic structure) -/
+/-! ## 17–18. Exactness at the total space -/
 
-/-- Exactness condition: the image of one map is the kernel of the next. -/
-noncomputable def IsExactAt {X Y Z : Type u} (f : X → Y) (g : Y → Z) (z₀ : Z) : Prop :=
+/-- Exactness condition: the image of one map is the preimage of the base point under the
+next. -/
+noncomputable def IsExactAt {X : Type u} {Y : Type v} {Z : Type w}
+    (f : X → Y) (g : Y → Z) (z₀ : Z) : Prop :=
   ∀ y : Y, g y = z₀ ↔ ∃ x : X, f x = y
 
-/-- The fiber sequence is exact: fiber inclusion composed with projection
-    hits the basepoint. -/
-theorem fiber_proj_exact {P : B → Type v} (b : B) (x : P b) :
-    totalProjection (fiberInclusion b x) = b := rfl
+/-- The sequence P b → Σ y, P y → B is exact at the total space: the points over `b` are
+exactly the points of the fiber. -/
+theorem fiber_proj_exact {P : B → Type v} (b : B) :
+    IsExactAt (fiberInclusion (P := P) b) totalProjection b :=
+  (familyFiberSeq P b).exact
 
-/-- The fiber-total-base sequence: proj ∘ incl = const b. -/
+/-- The inclusion P b → Σ y, P y is injective and the sequence is exact at the total space,
+so the inclusion identifies P b with the fiber of the projection. -/
 theorem fiber_total_base_exact {P : B → Type v} (b : B) :
-    ∀ x : P b, totalProjection (fiberInclusion b x) = b :=
-  fun _ => rfl
+    (∀ x y : P b, fiberInclusion b x = fiberInclusion b y → x = y) ∧
+      IsExactAt (fiberInclusion (P := P) b) totalProjection b :=
+  ⟨fiberInclusion_injective b, fiber_proj_exact b⟩
 
 /-! ## 19–20. Fiber equivalence under path -/
 

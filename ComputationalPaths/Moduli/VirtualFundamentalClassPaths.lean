@@ -21,7 +21,8 @@ obstruction theory is constructed here.
 
 - `expectedDimPath`: the index of a complex `T → O` is the difference of the dimensions of the
   two spaces
-- `classPath`: any two complexes with the same terms have the same class
+- `classPath`: any two complexes with the same terms have the same class. This is the deformation
+  invariance of the index
 - `tangent_jumps`: the dimensions of the kernel and the cokernel do change
 - `smooth_iff`: a point without obstructions has the expected dimension as tangent dimension
 
@@ -74,19 +75,25 @@ theorem smooth_iff (x : X) :
   unfold expectedDim
   omega
 
-/-- Deformation invariance of virtual classes along specialization paths. -/
+/-! In a `DeformationSpacePathData` all fibers are the same point, given by paths. Therefore the next
+three results hold for every function of the point, also for the obstruction rank, which can jump
+in a family (`tangent_jumps`). They are congruences and not the deformation invariance of the
+virtual class. See `classPath` for a statement about points that differ. -/
+
+/-- Equal fibers have the same class. -/
 noncomputable def deformationInvariantClass
     (D : DeformationSpacePathData X) (n : Nat) :
     Path (C.classOf (D.fiber n)) (C.classOf D.specialFiber) :=
   Path.congrArg C.classOf (D.specializeFrom n)
 
-/-- Deformation invariance of expected dimensions along specialization paths. -/
+/-- Equal fibers have the same expected dimension. -/
 noncomputable def deformationInvariantDim
     (D : DeformationSpacePathData X) (n : Nat) :
     Path (C.expectedDim (D.fiber n)) (C.expectedDim D.specialFiber) :=
   Path.congrArg C.expectedDim (D.specializeFrom n)
 
-/-- Deformation invariance of obstruction ranks along specialization paths. -/
+/-- Equal fibers have the same obstruction rank. In a family of points that differ the obstruction
+rank isn't invariant. -/
 noncomputable def deformationInvariantRank
     (D : DeformationSpacePathData X) (n : Nat) :
     Path (C.obstructionRank (D.fiber n)) (C.obstructionRank D.specialFiber) :=

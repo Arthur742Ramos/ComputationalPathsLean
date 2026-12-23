@@ -6,6 +6,7 @@ property, and direct images, using Path-based gluing and locality.
 
 ## Main results
 
+- `GermEquiv.trans`: equivalence of germs is transitive, because open sets have intersections
 - `functionSheaf`: the functions on the open sets are a sheaf
 - `constant_not_sheaf`: the constant presheaf on a discrete space with two points is not,
   because two different values can't be glued
@@ -31,7 +32,8 @@ universe u v
 
 /-! ## Topological Spaces and Covers -/
 
-/-- A space with its open sets.  The order is that of the sets of points. -/
+/-- A topological space, with a type of names for its open sets.  The whole space, intersections
+of two open sets and all unions are open.  Different names may have the same points. -/
 structure TopologicalSpace where
   /-- The points. -/
   carrier : Type u
@@ -39,6 +41,25 @@ structure TopologicalSpace where
   Opens : Type u
   /-- Points of an open set. -/
   mem : carrier → Opens → Prop
+  /-- The whole space. -/
+  univ : Opens
+  /-- It contains every point. -/
+  mem_univ : ∀ x, mem x univ
+  /-- The intersection of two open sets. -/
+  inter : Opens → Opens → Opens
+  /-- Its points. -/
+  mem_inter : ∀ U V x, mem x (inter U V) ↔ mem x U ∧ mem x V
+  /-- The union of a family of open sets. -/
+  union : {I : Type u} → (I → Opens) → Opens
+  /-- Its points. -/
+  mem_union : ∀ {I : Type u} (U : I → Opens) x, mem x (union U) ↔ ∃ i, mem x (U i)
+
+/-- In a space with two points the open sets can't all consist of one point. -/
+theorem TopologicalSpace.not_only_points (X : TopologicalSpace.{u}) (x y : X.carrier)
+    (h : x ≠ y) : ¬ ∀ U : X.Opens, ∃ z, ∀ w, X.mem w U ↔ w = z := by
+  intro hU
+  obtain ⟨z, hz⟩ := hU X.univ
+  exact h (((hz x).1 (X.mem_univ x)).trans ((hz y).1 (X.mem_univ y)).symm)
 
 /-- One open set lies in another. -/
 def TopologicalSpace.le (X : TopologicalSpace.{u}) (U V : X.Opens) : Prop :=
@@ -149,6 +170,12 @@ def discrete (X : Type u) : TopologicalSpace.{u} where
   carrier := X
   Opens := Set X
   mem := fun x U => x ∈ U
+  univ := Set.univ
+  mem_univ := fun _ => trivial
+  inter := fun U V => ((show Set X from U) ∩ (show Set X from V) : Set X)
+  mem_inter := fun _ _ _ => Iff.rfl
+  union := fun U => {x | ∃ i, x ∈ (show Set X from U i)}
+  mem_union := fun _ _ => Iff.rfl
 
 /-- A set without points is covered by no sets. -/
 def emptyCover {X : TopologicalSpace.{u}} (U : X.Opens) (h : ∀ x, ¬ X.mem x U) :
@@ -219,6 +246,27 @@ structure GermEquiv {X : TopologicalSpace.{u}} {F : Presheaf.{u, v} X} {x : X.ca
   refine_right : X.le refinement.openSet g₂.nbhd.openSet
   /-- The sections agree there. -/
   agree : Path (F.restrict refine_left g₁.germ) (F.restrict refine_right g₂.germ)
+
+/-- Equivalence of germs is transitive: the sections agree on the intersection of the two smaller
+open sets. -/
+noncomputable def GermEquiv.trans {X : TopologicalSpace.{u}} {F : Presheaf.{u, v} X} {x : X.carrier}
+    {g₁ g₂ g₃ : StalkElem F x} (e : GermEquiv g₁ g₂) (e' : GermEquiv g₂ g₃) :
+    GermEquiv g₁ g₃ :=
+  have l : X.le (X.inter e.refinement.openSet e'.refinement.openSet) e.refinement.openSet :=
+    fun y h => ((X.mem_inter _ _ y).1 h).1
+  have r : X.le (X.inter e.refinement.openSet e'.refinement.openSet) e'.refinement.openSet :=
+    fun y h => ((X.mem_inter _ _ y).1 h).2
+  { refinement := ⟨X.inter e.refinement.openSet e'.refinement.openSet,
+      (X.mem_inter _ _ x).2 ⟨e.refinement.contains, e'.refinement.contains⟩⟩
+    refine_left := fun y h => e.refine_left y (l y h)
+    refine_right := fun y h => e'.refine_right y (r y h)
+    agree :=
+      Path.trans (Path.symm (F.restrict_comp l e.refine_left _ g₁.germ))
+        (Path.trans (Path.congrArg (F.restrict l) e.agree)
+          (Path.trans (F.restrict_comp l e.refine_right (fun y h => e'.refine_left y (r y h)) g₂.germ)
+            (Path.trans (Path.symm (F.restrict_comp r e'.refine_left _ g₂.germ))
+              (Path.trans (Path.congrArg (F.restrict r) e'.agree)
+                (F.restrict_comp r e'.refine_right _ g₃.germ))))) }
 
 /-- Germs of functions that are equivalent have the same value at the point. -/
 theorem GermEquiv.value_eq {X : TopologicalSpace.{u}} {A : Type v} {x : X.carrier}
