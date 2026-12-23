@@ -1,10 +1,14 @@
 /-
-# Deep Commutative Algebra via Computational Paths
+# Ideals of ℤ and ranks of free ℤ-modules
 
-Principal ideals, localization, Nakayama, dimension theory — all modelled
-over ℤ as principal ideal domain using domain-specific step inductives,
-with `IdealPath`/`ModPath` propositional closures and genuine multi-step
-path reasoning (trans/symm/congrArg). Zero `Path.mk [Step.mk _ _ h] h`.
+An ideal of ℤ is given by its generator in ℕ. Sum, product and intersection of ideals are
+the greatest common divisor, the product and the least common multiple of the generators.
+A free ℤ-module of finite rank is given by its rank; direct sum and the tensor product
+with `ℤⁿ` add and multiply ranks. `IdealStep` and `ModStep` list the laws, and their
+composites are computational paths between generators and between ranks.
+
+Localization and Nakayama's lemma don't occur. `krullDim` and `idealHeight` are tables of
+the known values for ℤ, not computed from chains of prime ideals.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -73,7 +77,7 @@ noncomputable def IdealStep.toPath (s : IdealStep I J) : Path I J :=
 -- § 3. Propositional closure: IdealPath
 -- ============================================================
 
-/-- Multi-step ideal paths: the free groupoid on `IdealStep`. -/
+/-- Formal composites and inverses of ideal steps. -/
 inductive IdealPath : PIdeal → PIdeal → Type where
   | refl (I : PIdeal) : IdealPath I I
   | step {I J : PIdeal} : IdealStep I J → IdealPath I J
@@ -225,12 +229,13 @@ noncomputable def sum_assoc_then_comm (I J K : PIdeal) :
 -- § 6. Finitely-generated modules
 -- ============================================================
 
-/-- A finitely generated ℤ-module of given rank. -/
+/-- A free ℤ-module of finite rank, given by its rank. -/
 structure FGMod where
   rank : Nat
 deriving DecidableEq
 
 @[simp] noncomputable def FGMod.directSum (M N : FGMod) : FGMod := ⟨M.rank + N.rank⟩
+/-- The tensor product of `M` with `ℤⁿ`. -/
 @[simp] noncomputable def FGMod.tensorZ (M : FGMod) (n : Nat) : FGMod := ⟨M.rank * n⟩
 
 /-- Atomic rewrite rules for module arithmetic. -/
@@ -271,7 +276,7 @@ noncomputable def fgmod_sum_assoc (M N K : FGMod) :
 noncomputable def fgmod_sum_zero_r (M : FGMod) : Path (M.directSum ⟨0⟩) M :=
   (ModStep.sumZeroR M).toPath
 
--- 32. Tensor with 1 (Nakayama: M ⊗ ℤ ≅ M)
+-- 32. The unit law M ⊗ ℤ ≅ M, on ranks
 noncomputable def tensor_unit (M : FGMod) : Path (M.tensorZ 1) M :=
   (ModStep.tensorUnit M).toPath
 
@@ -312,7 +317,12 @@ noncomputable def sum_tensor_unit_context (M N : FGMod) :
 -- § 7. Krull dimension and height
 -- ============================================================
 
+/-- The Krull dimension of the ring `ℤ/(n)` for `n ≠ 1`, as a table: 1 for `n = 0`, where the ring
+is ℤ, and 0 for `n ≥ 2`. For `n = 1` the ring is zero and the value has no meaning. -/
 @[simp] noncomputable def krullDim (n : Nat) : Nat := if n = 0 then 1 else 0
+
+/-- The height of the ideal `(n)` of ℤ for `n ≠ 1`, as a table. For `n = 1` the value has no
+meaning. -/
 @[simp] noncomputable def idealHeight (n : Nat) : Nat := if n = 0 then 0 else 1
 
 -- 40. ℤ has Krull dimension 1
@@ -322,7 +332,7 @@ noncomputable def krull_dim_Z_path : Path (krullDim 0) 1 := Path.refl 1
 noncomputable def height_zero_path : Path (idealHeight 0) 0 := Path.refl 0
 
 -- ============================================================
--- § 8. CRT and coprimality
+-- § 8. Examples and coprimality
 -- ============================================================
 
 -- 42. Concrete: (6) + (10) = (2)  (via kernel `decide` soundness)

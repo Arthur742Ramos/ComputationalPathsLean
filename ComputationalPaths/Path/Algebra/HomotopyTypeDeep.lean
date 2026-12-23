@@ -1,13 +1,20 @@
 /-
   ComputationalPaths / Path / Algebra / HomotopyTypeDeep.lean
 
-  Homotopy type theory via computational paths.
-  Covers: path induction (J-eliminator), transport, apd,
-  function extensionality, univalence statement, higher inductive
-  types (circle, suspension), loop-word algebra, and a synthetic winding sketch.
-  Its `S1Loop` list syntax is not the genuine `PathRwQuot` of `CompPath.Circle`.
+  Path words and notions of homotopy type theory.
 
-  All proofs are sorry-free.  40+ theorems.
+  `Path` is a type of words: lists of composable steps between points `mk n`, where a step
+  joins any two points.  Such words have composition and reversal, but no inverse laws.  For
+  them the file has case analysis (`J_elim`), an action on families with a map for each step
+  (`StepFamily`, `apd`), loops, and formal 2-paths.
+
+  The circle and the suspension are given by words for their loops and paths only.  The list
+  syntax `S1Loop` is not the genuine `PathRwQuot` of `CompPath.Circle`, and no higher
+  inductive type is constructed.
+
+  Function extensionality (`funext_witness`) is about functions and equality in Lean.
+  `Univalence` states univalence for the types of Lean, with its computation rule.  Equality in
+  Lean is proof irrelevant, so this contradicts itself (`univalence_false`).
 -/
 
 -- ============================================================
@@ -55,7 +62,7 @@ noncomputable def Path.length : Path a b → Nat
   | .cons _ p => 1 + p.length
 
 -- ============================================================
--- §3  Groupoid laws
+-- §3  Category laws, and reversal of steps
 -- ============================================================
 
 /-- Theorem 4 – trans_assoc. -/
@@ -171,13 +178,48 @@ theorem J_refl_computes {C : (b : HPoint) → Path a b → Prop}
 -- §7  apd (dependent application)
 -- ============================================================
 
-/-- Theorem 19 – apd for constant family. -/
-theorem apd_const (p : Path a b) : transport_endpoint p = b :=
-  transport_endpoint_correct p
+/-- A family of types over the points with a map for each step. -/
+structure StepFamily where
+  obj : HPoint → Type
+  act : {a b : HPoint} → Step a b → obj a → obj b
 
-/-- Theorem 20 – J for length property. -/
-theorem J_length_exists (b : HPoint) (p : Path a b) :
-    ∃ n : Nat, p.length = n := ⟨p.length, rfl⟩
+/-- Transport along a path in a family: the maps of its steps in order. -/
+def StepFamily.transport (F : StepFamily) : {a b : HPoint} → Path a b → F.obj a → F.obj b
+  | _, _, .nil _, u => u
+  | _, _, .cons s p, u => F.transport p (F.act s u)
+
+/-- Transport along a composite. -/
+theorem StepFamily.transport_trans (F : StepFamily) : {a b c : HPoint} → (p : Path a b) →
+    (q : Path b c) → (u : F.obj a) → F.transport (p.trans q) u = F.transport q (F.transport p u)
+  | _, _, _, .nil _, _, _ => rfl
+  | _, _, _, .cons s p, q, u => F.transport_trans p q (F.act s u)
+
+/-- Dependent application: if a function `f` into the family is compatible with each step, then
+transport along a path takes the value at the start to the value at the end. -/
+theorem apd (F : StepFamily) (f : (x : HPoint) → F.obj x)
+    (h : ∀ {a b : HPoint} (s : Step a b), F.act s (f a) = f b) :
+    {a b : HPoint} → (p : Path a b) → F.transport p (f a) = f b
+  | _, _, .nil _ => rfl
+  | _, _, .cons s p => by
+    show F.transport p (F.act s (f _)) = f _
+    rw [h s, apd F f h p]
+
+/-- The constant family. -/
+def StepFamily.const (B : Type) : StepFamily where
+  obj := fun _ => B
+  act := fun _ u => u
+
+/-- Theorem 19 – transport in a constant family changes nothing. -/
+theorem apd_const (B : Type) (u : B) (p : Path a b) :
+    (StepFamily.const B).transport p u = u :=
+  apd (StepFamily.const B) (fun _ => u) (fun _ => rfl) p
+
+/-- Theorem 20 – a path of length 0 is the empty path: its ends agree, and it is `nil`. -/
+theorem J_length_exists (b : HPoint) (p : Path a b) (h : p.length = 0) :
+    ∃ e : a = b, e ▸ Path.nil a = p := by
+  cases p with
+  | nil => exact ⟨rfl, rfl⟩
+  | cons s q => exact absurd h (by simp [Path.length])
 
 -- ============================================================
 -- §8  Higher paths (2-paths)
@@ -194,9 +236,19 @@ noncomputable def Path2.symm2 : Path2 p q → Path2 q p
 /-- Theorem 21 – 2-path refl constructor. -/
 noncomputable def Path2.rfl2 (p : Path a b) : Path2 p p := .refl2 p
 
-/-- Theorem 22 – 2-refl is left unit (definitional). -/
+/-- The number of constructors in a 2-path. -/
+def Path2.size : Path2 p q → Nat
+  | .refl2 _ => 1
+  | .trans2 α β => α.size + β.size + 1
+
+/-- Theorem 22 – 2-paths are formal composites: composing with `refl2` on the left gives a longer
+expression, so `refl2` is no strict unit. -/
 theorem path2_refl_trans (α : Path2 p q) :
-    Path2.trans2 (.refl2 p) α = .trans2 (.refl2 p) α := rfl
+    Path2.trans2 (.refl2 p) α ≠ α := by
+  intro h
+  have h1 := congrArg Path2.size h
+  simp only [Path2.size] at h1
+  omega
 
 /-- Theorem 23 – Path2 symm2 on refl2 is refl2. -/
 theorem path2_symm_refl (p : Path a b) :
@@ -212,9 +264,9 @@ noncomputable def Loop.comp (l₁ l₂ : Loop a) : Loop a := l₁.trans l₂
 noncomputable def Loop.inv (l : Loop a) : Loop a := l.symm
 noncomputable def Loop.trivial (a : HPoint) : Loop a := Path.refl a
 
-/-- Theorem 24 – loop comp assoc (definitional). -/
+/-- Theorem 24 – loop comp assoc. -/
 theorem loop_comp_assoc (l₁ l₂ l₃ : Loop a) :
-    Loop.comp (Loop.comp l₁ l₂) l₃ = (l₁.trans l₂).trans l₃ := rfl
+    Loop.comp (Loop.comp l₁ l₂) l₃ = Loop.comp l₁ (Loop.comp l₂ l₃) := trans_assoc l₁ l₂ l₃
 
 /-- Theorem 25 – trivial loop is left identity. -/
 theorem loop_trivial_left (l : Loop a) :
@@ -387,13 +439,17 @@ theorem susp_length_trans : (p : SuspPath a b) → (q : SuspPath b c) →
 structure Pointwise (f g : HPoint → HPoint) where
   agree : ∀ x, f x = g x
 
-/-- Theorem 46 – funext witness. -/
-noncomputable def funext_witness (_f _g : HPoint → HPoint) (_pw : Pointwise _f _g)
-    : Path (.mk 0) (.mk 0) := .nil _
+/-- Theorem 46 – functions that agree at each point are equal. This is `funext` of Lean. -/
+theorem funext_witness (f g : HPoint → HPoint) (pw : Pointwise f g) : f = g :=
+  funext pw.agree
 
-/-- Theorem 47 – funext for same function is refl. -/
+/-- Theorem 47 – funext for the same function is `rfl`, by proof irrelevance. -/
 theorem funext_refl (f : HPoint → HPoint) :
-    funext_witness f f ⟨fun _ => rfl⟩ = Path.refl (.mk 0) := rfl
+    funext_witness f f ⟨fun _ => rfl⟩ = rfl := rfl
+
+/-- Functions are equal exactly if they agree at each point. -/
+theorem pointwise_iff (f g : HPoint → HPoint) : Nonempty (Pointwise f g) ↔ f = g :=
+  ⟨fun ⟨pw⟩ => funext_witness f g pw, fun h => ⟨⟨fun x => congrFun h x⟩⟩⟩
 
 -- ============================================================
 -- §14  Equivalence / Univalence
@@ -424,10 +480,23 @@ noncomputable def HEquiv.trans (e₁ : HEquiv A B) (e₂ : HEquiv B C) : HEquiv 
 theorem hequiv_symm_symm (e : HEquiv A B) : e.symm.symm = e := by
   cases e; rfl
 
-/-- Univalence statement (no axiom keyword). -/
+/-- Univalence for the types of Lean: an equivalence gives an equality, the identity gives `rfl`,
+and the cast along `ua e` is the map of `e`. -/
 structure Univalence where
   ua      : HEquiv A B → A = B
   ua_refl : ∀ (A : Type), ua (HEquiv.refl A) = rfl
+  ua_cast : ∀ {A B : Type} (e : HEquiv A B) (x : A), cast (ua e) x = e.fwd x
+
+/-- The equivalence of `Bool` with itself that exchanges `true` and `false`. -/
+def notEquiv : HEquiv Bool Bool :=
+  ⟨not, not, fun b => by cases b <;> rfl, fun b => by cases b <;> rfl⟩
+
+/-- Univalence is false in Lean: the identity of `Bool` and the exchange of `true` and `false` give
+the same equality, by proof irrelevance, but they are different maps. -/
+theorem univalence_false (U : Univalence) : False := by
+  have h1 : cast (U.ua notEquiv) true = false := U.ua_cast notEquiv true
+  have h2 : cast (U.ua (HEquiv.refl Bool)) true = true := U.ua_cast (HEquiv.refl Bool) true
+  exact Bool.noConfusion (h1.symm.trans h2)
 
 -- ============================================================
 -- §15  Contractibility and fibers

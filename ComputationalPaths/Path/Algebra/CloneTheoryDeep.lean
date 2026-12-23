@@ -1,7 +1,11 @@
 -- CloneTheoryDeep.lean
 -- Clone Theory and Universal Algebra Operations via Computational Paths
--- Clones, superposition, Post's lattice, polymorphisms, Pol-Inv Galois connection,
--- Maltsev conditions, Jónsson terms, near-unanimity, CSP dichotomy structure
+-- Clones, superposition, polymorphisms, the Pol-Inv Galois connection, and operations with
+-- the identities of Maltsev conditions: Maltsev, majority, near-unanimity, Jónsson, cube,
+-- Taylor and Pixley.  Projections aren't near-unanimity, cube or Taylor operations, and the
+-- three projections of arity 3 aren't Jónsson terms.
+-- Not here: Post's classification of the Boolean clones, the CSP dichotomy theorem, and the
+-- theorems that relate these identities to congruence lattices.
 import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
@@ -316,10 +320,31 @@ noncomputable def majority_chain {A : Type u} (m : MajorityOp A) (x y : A) :
     Path (m.op (m.op x x y) x y) (m.op x x y) :=
   Path.congrArg (fun w => m.op w x y) (m.maj1 x y)
 
-/-- A near-unanimity operation of arity k -/
+/-- A near-unanimity operation of arity k: if all arguments but at most one are equal to `x`, the
+value is `x`. The arity is usually at least 3: with a smaller arity the laws imply that `A` has at
+most one element. -/
 structure NUOp (A : Type u) (k : Nat) where
   op : (Fin k → A) → A
   idem : ∀ x : A, Path (op (fun _ => x)) x
+  /-- One argument, at the place `i`, may differ from the others. -/
+  nearUnanimity : ∀ (i : Fin k) (x y : A), Path (op (fun j => if j = i then y else x)) x
+
+/-- A majority operation is a near-unanimity operation of arity 3. -/
+noncomputable def majorityNU {A : Type u} (m : MajorityOp A) : NUOp A 3 where
+  op := fun a => m.op (a 0) (a 1) (a 2)
+  idem := fun x => m.maj1 x x
+  nearUnanimity := fun i x y =>
+    match i with
+    | 0 => m.maj3 x y
+    | 1 => m.maj2 x y
+    | 2 => m.maj1 x y
+
+/-- A projection is idempotent, but it isn't a near-unanimity operation. -/
+theorem proj_not_nu {k : Nat} (i : Fin k) : ¬ ∃ nu : NUOp Bool k, nu.op = proj k i := by
+  rintro ⟨nu, h⟩
+  have h1 := (nu.nearUnanimity i true false).toEq
+  rw [h] at h1
+  simp [proj] at h1
 
 /-- Theorem 31: NU operation is idempotent -/
 noncomputable def nu_idempotent {A : Type u} {k : Nat} (nu : NUOp A k) (x : A) :
@@ -342,15 +367,42 @@ noncomputable def nu_idem_trans {A : Type u} {k : Nat} (nu : NUOp A k)
 -- SECTION 10: Jónsson Terms
 -- ============================================================================
 
-/-- Jónsson terms structure -/
+/-- Jónsson terms `t₀, …, t₂ₙ`: `t₀(x,y,z) = x`, `t₂ₙ(x,y,z) = z`, `tᵢ(x,y,x) = x` for all `i`,
+and `tᵢ` agrees with `tᵢ₊₁` on `(x,x,z)` for even `i` and on `(x,z,z)` for odd `i`. -/
 structure JonssonTerms (A : Type u) (n : Nat) where
   terms : Fin (2 * n + 1) → A → A → A → A
   first_eq : ∀ x y z : A, Path (terms ⟨0, by omega⟩ x y z) x
   last_eq : ∀ x y z : A, Path (terms ⟨2 * n, by omega⟩ x y z) z
+  middle_eq : ∀ (i : Fin (2 * n + 1)) (x y : A), Path (terms i x y x) x
   even_eq : ∀ (i : Nat) (hi : 2 * i + 1 < 2 * n + 1) (x z : A),
     Path (terms ⟨2 * i, by omega⟩ x x z) (terms ⟨2 * i + 1, by omega⟩ x x z)
   odd_eq : ∀ (i : Nat) (hi : 2 * i + 2 < 2 * n + 1) (x z : A),
     Path (terms ⟨2 * i + 1, by omega⟩ x z z) (terms ⟨2 * i + 2, by omega⟩ x z z)
+
+/-- A majority operation `m` gives the Jónsson terms `x, m, z`. -/
+noncomputable def jonssonOfMajority {A : Type u} (m : MajorityOp A) : JonssonTerms A 1 where
+  terms := fun i x y z => if i.1 = 0 then x else if i.1 = 1 then m.op x y z else z
+  first_eq := fun _ _ _ => Path.refl _
+  last_eq := fun _ _ _ => Path.refl _
+  middle_eq := fun i x y =>
+    match i with
+    | 0 => Path.refl x
+    | 1 => m.maj2 x y
+    | 2 => Path.refl x
+  even_eq := fun i hi x z =>
+    match i, hi with
+    | 0, _ => Path.symm (m.maj1 x z)
+  odd_eq := fun i hi x z =>
+    match i, hi with
+    | 0, _ => m.maj3 z x
+
+/-- The three projections satisfy the other laws, but they aren't Jónsson terms. -/
+theorem projections_not_jonsson :
+    ¬ ∃ j : JonssonTerms Bool 1, ∀ x y z, j.terms 1 x y z = y := by
+  rintro ⟨j, h⟩
+  have h1 := (j.middle_eq 1 true false).toEq
+  rw [h] at h1
+  exact absurd h1 (by decide)
 
 /-- Theorem 34: First Jónsson term is left projection -/
 noncomputable def jonsson_first_proj {A : Type u} {n : Nat} (j : JonssonTerms A n) (x y z : A) :
@@ -368,10 +420,10 @@ noncomputable def jonsson_first_diag {A : Type u} {n : Nat} (j : JonssonTerms A 
   j.first_eq x x z
 
 -- ============================================================================
--- SECTION 11: Boolean Clones and Post's Lattice
+-- SECTION 11: Boolean Operations
 -- ============================================================================
 
-/-- Boolean type for Post's lattice -/
+/-- Boolean operations of arity `n` -/
 abbrev BoolOp (n : Nat) := NaryOp Bool n
 
 /-- AND as binary NaryOp -/
@@ -577,11 +629,39 @@ noncomputable def double_absorption {A : Type u} (ab : AbsorptionPair A) (x y : 
     Path.congrArg (ab.f x) step1
   Path.trans step2 (ab.absorb x x)
 
-/-- A cube term operation -/
+/-- A 2-cube term. The two identities have the value `x`, and each of the three arguments is the
+other variable `y` in at least one of them. This condition on the arguments is the one for cube
+terms of any dimension. For dimension 2 it gives a Maltsev operation with two arguments
+exchanged (`cubeOfMaltsev`, `maltsevOfCube`). -/
 structure CubeTerm (A : Type u) where
   op : A → A → A → A
-  cube1 : ∀ x y : A, Path (op x y x) x
-  cube2 : ∀ x y : A, Path (op x x y) x
+  cube1 : ∀ x y : A, Path (op x y y) x
+  cube2 : ∀ x y : A, Path (op y x y) x
+
+/-- The cube term of a Maltsev operation. -/
+noncomputable def cubeOfMaltsev {A : Type u} (m : MaltsevOp A) : CubeTerm A where
+  op := fun x y z => m.op x z y
+  cube1 := m.left_id
+  cube2 := m.right_id
+
+/-- The Maltsev operation of a cube term. -/
+noncomputable def maltsevOfCube {A : Type u} (ct : CubeTerm A) : MaltsevOp A where
+  op := fun x y z => ct.op x z y
+  left_id := ct.cube1
+  right_id := ct.cube2
+
+/-- None of the three projections is a cube term. -/
+theorem projections_not_cube (ct : CubeTerm Bool) :
+    ct.op ≠ (fun x _ _ => x) ∧ ct.op ≠ (fun _ y _ => y) ∧ ct.op ≠ (fun _ _ z => z) := by
+  have h1 := (ct.cube1 true false).toEq
+  have h2 := (ct.cube2 true false).toEq
+  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
+  · rw [h] at h2
+    exact absurd h2 (by decide)
+  · rw [h] at h1
+    exact absurd h1 (by decide)
+  · rw [h] at h1
+    exact absurd h1 (by decide)
 
 /-- Theorem 58: Cube term is idempotent -/
 noncomputable def cube_idempotent {A : Type u} (ct : CubeTerm A) (x : A) :
@@ -590,17 +670,47 @@ noncomputable def cube_idempotent {A : Type u} (ct : CubeTerm A) (x : A) :
 
 /-- Theorem 59: Cube term composition path -/
 noncomputable def cube_compose {A : Type u} (ct : CubeTerm A) (x y : A) :
-    Path (ct.op (ct.op x y x) (ct.op x y x) y) (ct.op x y x) :=
-  ct.cube2 (ct.op x y x) y
+    Path (ct.op y (ct.op x y y) y) x :=
+  Path.trans (ct.cube2 (ct.op x y y) y) (ct.cube1 x y)
 
 -- ============================================================================
--- SECTION 17: Taylor and CSP Structure
+-- SECTION 17: Taylor Operations
 -- ============================================================================
 
-/-- A Taylor operation -/
+/-- A Taylor operation: it is idempotent, and for each place `i` it satisfies an identity in two
+variables `x`, `y` that has `x` at the place `i` on the left and `y` there on the right. The
+tables `lhs i` and `rhs i` say which arguments are `x`. -/
 structure TaylorOp (A : Type u) (n : Nat) where
   op : NaryOp A n
   idempotent : ∀ x : A, Path (op (fun _ => x)) x
+  lhs : Fin n → Fin n → Bool
+  rhs : Fin n → Fin n → Bool
+  lhs_diag : ∀ i, lhs i i = true
+  rhs_diag : ∀ i, rhs i i = false
+  taylor : ∀ (i : Fin n) (x y : A),
+    Path (op (fun j => if lhs i j then x else y)) (op (fun j => if rhs i j then x else y))
+
+/-- A near-unanimity operation is a Taylor operation. The identity for the place `i` compares equal
+arguments with arguments that differ only at `i`. -/
+noncomputable def taylorOfNU {A : Type u} {k : Nat} (nu : NUOp A k) : TaylorOp A k where
+  op := nu.op
+  idempotent := nu.idem
+  lhs := fun _ _ => true
+  rhs := fun i j => !decide (j = i)
+  lhs_diag := fun _ => rfl
+  rhs_diag := fun i => by simp
+  taylor := fun i x y =>
+    Path.trans (nu.idem x)
+      (Path.symm (Path.trans
+        (Path.stepChain (_root_.congrArg nu.op (by funext j; by_cases h : j = i <;> simp [h])))
+        (nu.nearUnanimity i x y)))
+
+/-- A projection isn't a Taylor operation: the identity for its own place would say that `x = y`. -/
+theorem proj_not_taylor {n : Nat} (i : Fin n) : ¬ ∃ t : TaylorOp Bool n, t.op = proj n i := by
+  rintro ⟨t, h⟩
+  have h1 := (t.taylor i true false).toEq
+  rw [h] at h1
+  simp [proj, t.lhs_diag, t.rhs_diag] at h1
 
 /-- Theorem 60: Taylor op idempotency composes with congruence -/
 noncomputable def taylor_idem_congr {A : Type u} {n : Nat} (t : TaylorOp A n)
@@ -678,14 +788,42 @@ noncomputable def semilattice_idem_chain {A : Type u} (s : SemilatticeOp A) (x :
 -- SECTION 20: Clone Homomorphisms
 -- ============================================================================
 
-/-- A clone homomorphism -/
+/-- A clone homomorphism. The map is defined on all operations of `A`, but the laws concern only
+those in `C`. -/
 structure CloneHom {A B : Type u} (C : Clone A) (D : Clone B) where
   maps : (n : Nat) → NaryOp A n → NaryOp B n
+  /-- Operations of `C` go to operations of `D`. -/
+  maps_ops : ∀ (n : Nat) (f : NaryOp A n), C.ops n f → D.ops n (maps n f)
   preserves_proj : ∀ (n : Nat) (i : Fin n),
     Path (maps n (proj n i)) (proj n i)
   preserves_super : ∀ {m n : Nat} (f : NaryOp A m) (gs : Fin m → NaryOp A n),
     C.ops m f → (∀ i, C.ops n (gs i)) →
     Path (maps n (superpose f gs)) (superpose (maps m f) (fun i => maps n (gs i)))
+
+/-- The inclusion of a clone in a larger one. -/
+noncomputable def cloneInclusion {A : Type u} (C D : Clone A)
+    (h : ∀ n f, C.ops n f → D.ops n f) : CloneHom C D where
+  maps := fun _ f => f
+  maps_ops := h
+  preserves_proj := fun _ _ => Path.refl _
+  preserves_super := fun _ _ _ _ => Path.refl _
+
+/-- The clone of all operations. -/
+def fullClone (A : Type u) : Clone A where
+  ops := fun _ _ => True
+  has_proj := fun _ _ => trivial
+  closed_super := fun _ _ _ _ => trivial
+
+/-- The identity isn't a homomorphism from the clone of all Boolean operations to the clone of the
+projections, because the negation isn't a projection. -/
+theorem identity_not_cloneHom :
+    ¬ ∃ h : CloneHom (fullClone Bool) (trivialClone Bool), h.maps = fun _ f => f := by
+  rintro ⟨h, h1⟩
+  have h2 := h.maps_ops 1 boolNot trivial
+  rw [h1] at h2
+  obtain ⟨i, hi⟩ := h2
+  have h3 := congrFun hi (fun _ => true)
+  exact absurd h3 (by simp [boolNot, proj])
 
 /-- Theorem 69: Clone homomorphism preserves projections -/
 noncomputable def clone_hom_proj {A B : Type u} {C : Clone A} {D : Clone B}

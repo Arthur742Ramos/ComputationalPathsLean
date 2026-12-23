@@ -1,18 +1,21 @@
 /-
   ComputationalPaths / Path / Algebra / CategoryOfPathsDeep.lean
 
-  The Category of Computational Paths
-  =====================================
+  The free category on labelled steps
+  ===================================
 
-  Objects = types, Hom(A,B) = Path A B, composition = trans,
-  identity = nil/refl.  Functors between path categories = rewrite
-  rule translations.  Natural transformations = path families.
-  Yoneda lemma for paths.  This is the META-theory of computational
-  paths viewed as a category.
+  The objects are the elements of one type `α`.  A step is a trivial step at a point or a
+  name together with any two points, so there is a step between any two objects and no
+  hom-set is empty.  A path is a list of composable steps, and composition is
+  concatenation.  This is the free category on the graph of steps.  It is not the category
+  of the library's `ComputationalPaths.Path`, whose paths carry an equation.
 
-  All proofs are sorry-free.  Zero Path.ofEq usage.
-  Multi-step trans / symm / congrArg chains throughout — paths ARE the math.
-  45 theorems.
+  Reversal `Path.symm` turns composites around, but it is no inverse: `p.trans p.symm` has
+  twice the length of `p`.  A functor is given by a map of objects and a map of steps.
+
+  The Yoneda lemma is stated for functors to types (`PathAction`): natural maps from the
+  paths that start at `a` to `F` correspond to the elements of `F` at `a` (`yoneda_left_inv`,
+  `yoneda_right_inv`).
 -/
 
 namespace CompPaths.CategoryOfPaths
@@ -83,7 +86,7 @@ def single_length (s : Step α a b) :
   simp [Path.single, Path.length]
 
 -- ============================================================
--- §3  Groupoid Structure
+-- §3  Reversal
 -- ============================================================
 
 /-- Theorem 6 -/
@@ -111,6 +114,11 @@ theorem length_symm (p : Path α a b) : p.symm.length = p.length := by
   | cons s _ ih =>
     simp [Path.symm, length_trans, ih, Path.length]
     omega
+
+/-- Reversal is no inverse: going along a path and back has twice its length. -/
+theorem length_trans_symm (p : Path α a b) : (p.trans p.symm).length = 2 * p.length := by
+  rw [length_trans, length_symm]
+  omega
 
 -- ============================================================
 -- §4  Hom-set Structure
@@ -346,6 +354,53 @@ theorem yonedaMap_id (a : α) (r : yonedaObj a a) :
     yonedaMap a (Path.nil a) r = r :=
   yonedaMap_nil a a r
 
+/-- A functor from the category of paths to types. -/
+structure PathAction (α : Type) where
+  obj : α → Type
+  map : {x y : α} → Path α x y → obj x → obj y
+  map_nil : ∀ (x : α) (u : obj x), map (Path.nil x) u = u
+  map_trans : ∀ {x y z : α} (p : Path α x y) (q : Path α y z) (u : obj x),
+    map (p.trans q) u = map q (map p u)
+
+/-- The paths that start at `a`, with composition as action. -/
+noncomputable def yonedaAction (a : α) : PathAction α where
+  obj := yonedaObj a
+  map := yonedaMap a
+  map_nil := yonedaMap_nil a
+  map_trans := yonedaMap_trans a
+
+/-- A natural map between functors to types. -/
+structure ActionHom (F G : PathAction α) where
+  app : (x : α) → F.obj x → G.obj x
+  natural : ∀ {x y : α} (p : Path α x y) (u : F.obj x), app y (F.map p u) = G.map p (app x u)
+
+/-- The element of `F` at `a` that belongs to a natural map: its value at the empty path. -/
+def yonedaElement {a : α} {F : PathAction α} (η : ActionHom (yonedaAction a) F) : F.obj a :=
+  η.app a (Path.nil a)
+
+/-- The natural map that belongs to an element `u` of `F` at `a`: it sends a path to the image of
+`u` along this path. -/
+noncomputable def yonedaHom {a : α} (F : PathAction α) (u : F.obj a) :
+    ActionHom (yonedaAction a) F where
+  app := fun _ p => F.map p u
+  natural := fun p q => F.map_trans q p u
+
+/-- Yoneda lemma, first half: an element is recovered from its natural map. -/
+theorem yoneda_left_inv {a : α} (F : PathAction α) (u : F.obj a) :
+    yonedaElement (yonedaHom F u) = u :=
+  F.map_nil a u
+
+/-- Yoneda lemma, second half: a natural map is determined by its value at the empty path. -/
+theorem yoneda_right_inv {a : α} {F : PathAction α} (η : ActionHom (yonedaAction a) F) :
+    yonedaHom F (yonedaElement η) = η := by
+  obtain ⟨app, natural⟩ := η
+  have h : (fun x (p : Path α a x) => F.map p (app a (Path.nil a))) = app := by
+    funext x p
+    exact (natural p (Path.nil a)).symm
+  show (⟨fun x (p : Path α a x) => F.map p (app a (Path.nil a)), _⟩ :
+    ActionHom (yonedaAction a) F) = ⟨app, natural⟩
+  congr 1
+
 -- ============================================================
 -- §12  Rewrite Rule Translation as Functor
 -- ============================================================
@@ -437,7 +492,7 @@ theorem interchange {p₁ : Path α a b} {q₁ : Path α b c}
     cell2_hcomp (Cell2.vcomp σp τp) (Cell2.vcomp σq τq) := by
   cases σp; cases σq; cases τp; cases τq; rfl
 
-/-- Theorem 44: Pentagon coherence. -/
+/-- Theorem 44: Four composable paths bracketed to the left and to the right agree. -/
 theorem pentagon_coherence (p : Path α a b) (q : Path α b c)
     (r : Path α c d) (s : Path α d e) :
     Path.trans (Path.trans (Path.trans p q) r) s =

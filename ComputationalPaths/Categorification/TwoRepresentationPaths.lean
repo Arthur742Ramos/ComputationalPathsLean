@@ -24,6 +24,11 @@ of projective spaces over a field with `q` elements. The relations
 functors in a categorical action. The functors themselves are not constructed. The
 relation fails for the action without the coefficients
 (`unweighted_not_quantum`).
+
+`QuantumTwoRepBridge` links a 2-representation with the older record
+`CatQuantumGroupPathData`: the action on objects commutes with `e1` and `f1` and respects
+the crossing. In the example with the maximum of two numbers as
+`tensor`, exactly the monotone functions have such a bridge (`maxBridge_iff`).
 -/
 
 namespace ComputationalPaths
@@ -298,7 +303,9 @@ theorem unweighted_not_quantum :
 
 end QuantumAction
 
-/-- Compatibility data between categorified quantum groups and a 2-representation. -/
+/-- Compatibility of the action `T` with the data `Q`: the action on objects commutes with `e1` and
+`f1`, and it sends `e1 X ⊗ f1 Y` to the other side of the crossing of the images,
+`f1 (T Y) ⊗ e1 (T X)`. -/
 structure QuantumTwoRepBridge (Obj : Type u)
     (Q : CatQuantumGroupPathData Obj)
     (T : TwoRepresentationPathData Obj) where
@@ -308,11 +315,8 @@ structure QuantumTwoRepBridge (Obj : Type u)
     ∀ X : Obj, Path (T.actObj (Q.f1 X)) (Q.f1 (T.actObj X))
   crossingActionPath :
     ∀ X Y : Obj,
-      Path
-        (Path.trans
-          (T.actMor (Q.crossingPath X Y))
-          (Path.refl (T.actObj (Q.tensor (Q.f1 Y) (Q.e1 X)))))
-        (T.actMor (Q.crossingPath X Y))
+      Path (T.actObj (Q.tensor (Q.e1 X) (Q.f1 Y)))
+        (Q.tensor (Q.f1 (T.actObj Y)) (Q.e1 (T.actObj X)))
 
 namespace QuantumTwoRepBridge
 
@@ -326,15 +330,22 @@ noncomputable def crossingAction_step (X Y : Obj) :
     Path.Step
       (Path.trans
         (B.crossingActionPath X Y)
-        (Path.refl (T.actMor (Q.crossingPath X Y))))
+        (Path.refl (Q.tensor (Q.f1 (T.actObj Y)) (Q.e1 (T.actObj X)))))
       (B.crossingActionPath X Y) :=
   Path.Step.trans_refl_right (B.crossingActionPath X Y)
+
+/-- The action keeps products of the form `e1 X ⊗ f1 Y`. -/
+noncomputable def tensorActionPath (X Y : Obj) :
+    Path (T.actObj (Q.tensor (Q.e1 X) (Q.f1 Y)))
+      (Q.tensor (Q.e1 (T.actObj X)) (Q.f1 (T.actObj Y))) :=
+  Path.trans (B.crossingActionPath X Y)
+    (Path.symm (Q.crossingPath (T.actObj X) (T.actObj Y)))
 
 noncomputable def crossingAction_rweq (X Y : Obj) :
     RwEq
       (Path.trans
         (B.crossingActionPath X Y)
-        (Path.refl (T.actMor (Q.crossingPath X Y))))
+        (Path.refl (Q.tensor (Q.f1 (T.actObj Y)) (Q.e1 (T.actObj X)))))
       (B.crossingActionPath X Y) :=
   rweq_of_step (B.crossingAction_step X Y)
 
@@ -368,7 +379,36 @@ noncomputable def trivialQuantumTwoRepBridge :
       trivialTwoRepresentationPathData where
   eActionPath := fun _ => Path.refl PUnit.unit
   fActionPath := fun _ => Path.refl PUnit.unit
-  crossingActionPath := fun _ _ => Path.refl (Path.refl PUnit.unit)
+  crossingActionPath := fun _ _ => Path.refl PUnit.unit
+
+/-- The natural numbers with the maximum as `tensor` and the identity for the three maps. -/
+noncomputable def maxQuantumData : CatQuantumGroupPathData Nat where
+  tensor := max
+  shift := fun x => x
+  e1 := fun x => x
+  f1 := fun x => x
+  crossingPath := fun x y => Path.stepChain (Nat.max_comm x y)
+  nilHeckePath := fun _ => Path.refl _
+  unitPath := fun x => Path.stepChain (Nat.max_self x)
+  counitPath := fun x => Path.stepChain (Nat.max_self x).symm
+  braidHexagonPath := fun x y z => Path.stepChain (Nat.max_assoc x y z)
+
+/-- The action of a function `f` on the numbers has a bridge to `maxQuantumData` exactly if `f` is
+monotone. -/
+theorem maxBridge_iff (f : Nat → Nat) :
+    Nonempty (QuantumTwoRepBridge Nat maxQuantumData (TwoRepresentationPathData.ofFunction f)) ↔
+      ∀ x y, x ≤ y → f x ≤ f y := by
+  constructor
+  · rintro ⟨B⟩ x y h
+    have h1 : f (max x y) = max (f y) (f x) := (B.crossingActionPath x y).toEq
+    rw [Nat.max_eq_right h] at h1
+    omega
+  · intro h
+    refine ⟨⟨fun _ => Path.refl _, fun _ => Path.refl _, fun x y => Path.stepChain ?_⟩⟩
+    show f (max x y) = max (f y) (f x)
+    rcases Nat.le_total x y with h1 | h1
+    · rw [Nat.max_eq_right h1, Nat.max_eq_left (h x y h1)]
+    · rw [Nat.max_eq_left h1, Nat.max_eq_right (h y x h1)]
 
 end TwoRepresentationPaths
 end Categorification
