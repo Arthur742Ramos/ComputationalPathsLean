@@ -27,8 +27,8 @@ setting.
 - Favonia & Shulman, "The Seifert-van Kampen Theorem in HoTT"
 -/
 
+import ComputationalPaths.Path.CompPath.PushoutPaths
 import ComputationalPaths.Path.Homotopy.HigherTopos
-import ComputationalPaths.Path.Homotopy.SeifertVanKampen
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Topology.LawCertificates
 
@@ -456,7 +456,7 @@ noncomputable abbrev infinitySeifertVanKampen (c0 : C)
         (PiOne C c0)
         (CompPath.piOneFmap (A := A) (C := C) (f := f) (c₀ := c0))
         (CompPath.piOneGmap (B := B) (C := C) (g := g) (c₀ := c0))) :=
-  _root_.ComputationalPaths.Path.seifertVanKampenEquiv
+  CompPath.seifertVanKampenEquiv
     (A := A) (B := B) (C := C) (f := f) (g := g) c0
 
 end SeifertVanKampen

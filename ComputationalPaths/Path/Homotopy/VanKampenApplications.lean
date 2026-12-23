@@ -1,6 +1,5 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Homotopy.SeifertVanKampen
 import ComputationalPaths.Path.CompPath.FigureEightStep
 import ComputationalPaths.Path.CompPath.PresentedSeifertVanKampen
 import ComputationalPaths.Path.CompPath.KleinBottleStep

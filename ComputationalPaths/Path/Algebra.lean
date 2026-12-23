@@ -25,7 +25,6 @@ import ComputationalPaths.Path.Algebra.BraveNewAlgebraPaths
 import ComputationalPaths.Path.Algebra.CobordismCategoryPaths
 import ComputationalPaths.Path.Algebra.CertifiedIntegerMatrixPreimage
 import ComputationalPaths.Path.Algebra.CrystallineCohomologyPaths
-import ComputationalPaths.Path.Algebra.DerivedAlgebraicGeometryPaths
 import ComputationalPaths.Path.Algebra.DifferentialGradedLiePaths
 import ComputationalPaths.Path.Algebra.EquivariantHomotopyPaths
 import ComputationalPaths.Path.Algebra.GaloisDeformationPaths
