@@ -397,6 +397,9 @@ structure Cellularization (C : Category.{u}) (A : C.Obj) where
   cwA : Functor C C
   /-- Counit map CW_A(X) → X. -/
   counit : ∀ (X : C.Obj), C.Hom (cwA.mapObj X) X
+  /-- The counit is natural. -/
+  counit_natural : ∀ {X Y : C.Obj} (f : C.Hom X Y),
+    C.comp (cwA.mapHom f) (counit Y) = C.comp (counit X) f
   /-- The counit is an A-equivalence: maps A → X lift uniquely to CW_A(X). -/
   counit_bijective : ∀ X : C.Obj, IsCellEquiv C A (counit X)
   /-- CW_A(X) is A-cellular. -/
@@ -420,6 +423,7 @@ noncomputable def trivialCellularization (C : Category.{u}) (A : C.Obj)
     (hA : ∀ X : C.Obj, IsCellular C A X) : Cellularization C A where
   cwA := Functor.identity C
   counit := fun X => C.id X
+  counit_natural := fun f => (C.comp_id f).trans (C.id_comp f).symm
   counit_bijective := fun X => by
     refine ⟨fun g h e => ?_, fun g => ⟨g, C.comp_id g⟩⟩
     have e' : C.comp g (C.id X) = C.comp h (C.id X) := e

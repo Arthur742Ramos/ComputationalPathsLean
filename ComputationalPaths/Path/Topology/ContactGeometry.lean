@@ -540,17 +540,85 @@ noncomputable def eliashberg_s3_unique_tight (cs : ContactStructure) :
 
 /-! ## 9. Symplectic Fillings -/
 
-/-- A weak symplectic filling: (W,ω) with ∂W = M, ω|_ξ > 0. -/
+/-- The algebraic data of a weak symplectic filling `(W, ω)`: the contact manifold maps
+into `W`, `ω` is skew and non-degenerate on tangent vectors, and `ω` is positive on `ξ`
+where `dα` is.  The data don't say that `W` is a compact manifold whose whole boundary is
+`M`, or that `ω` is closed, so they don't make the structure tight
+(`contactSpace_filling_not_tight`).  Results about fillings take the class of those that
+come from such a `W` as a parameter `IsFilling`. -/
 structure WeakFilling (cs : ContactStructure) where
   filling    : Type u
-  /-- The symplectic form `ω` on the filling, valued in `Int`. -/
-  symplectic : filling → filling → Int
+  /-- Tangent vectors of the filling. -/
+  fillingTangent : Type u
+  fillingZero : fillingTangent
+  /-- The symplectic form `ω` on tangent vectors of the filling, valued in `Int`. -/
+  symplectic : fillingTangent → fillingTangent → Int
   /-- `ω` is skew-symmetric (mirrors `dα_skew`). -/
   symplectic_skew : ∀ v w, symplectic v w = -(symplectic w v)
-  /-- The concave boundary of the filling. -/
+  /-- `ω` is non-degenerate. -/
+  symplectic_nondegenerate : ∀ v, v ≠ fillingZero → ∃ w, symplectic v w ≠ 0
+  /-- The boundary of the filling. -/
   boundary   : ContactStructure
   /-- `∂W = M`: the boundary is the given contact manifold. -/
   boundary_eq : boundary = cs
+  /-- The inclusion of the boundary. -/
+  boundaryIncl : boundary.carrier → filling
+  boundaryIncl_injective : ∀ x y, boundaryIncl x = boundaryIncl y → x = y
+  /-- The inclusion on tangent vectors. -/
+  boundaryTangent : boundary.tangent → fillingTangent
+  /-- `ω|_ξ > 0`: on `ker α`, `ω` is positive where `dα` is. -/
+  positive : ∀ v w, boundary.alpha v = 0 → boundary.alpha w = 0 →
+    0 < boundary.dAlpha v w → 0 < symplectic (boundaryTangent v) (boundaryTangent w)
+
+/-- `contactSpace` as the hyperplane `t = 0` in four-dimensional space, with
+`ω = dx ∧ dy + dt ∧ dz`. -/
+def contactSpaceFilling : WeakFilling.{0} contactSpace where
+  filling := Int × Int × Int × Int
+  fillingTangent := Int × Int × Int × Int
+  fillingZero := (0, 0, 0, 0)
+  symplectic := fun v w =>
+    (v.1 * w.2.1 - v.2.1 * w.1) + (v.2.2.2 * w.2.2.1 - v.2.2.1 * w.2.2.2)
+  symplectic_skew := fun v w => by
+    simp only [Int.mul_comm v.1, Int.mul_comm v.2.1, Int.mul_comm v.2.2.1,
+      Int.mul_comm v.2.2.2]
+    omega
+  symplectic_nondegenerate := by
+    rintro ⟨x, y, z, t⟩ hv
+    by_cases hx : x = 0
+    · by_cases hy : y = 0
+      · by_cases hz : z = 0
+        · refine ⟨(0, 0, 1, 0), fun h => hv ?_⟩
+          have ht : t = 0 := by simp only at h; omega
+          rw [hx, hy, hz, ht]
+        · refine ⟨(0, 0, 0, 1), fun h => hz ?_⟩
+          simp only at h
+          omega
+      · refine ⟨(1, 0, 0, 0), fun h => hy ?_⟩
+        simp only at h
+        omega
+    · refine ⟨(0, 1, 0, 0), fun h => hx ?_⟩
+      simp only at h
+      omega
+  boundary := contactSpace
+  boundary_eq := rfl
+  boundaryIncl := fun p => (p.1, p.2.1, p.2.2, 0)
+  boundaryIncl_injective := by
+    rintro ⟨x, y, z⟩ ⟨x', y', z'⟩ h
+    simp only [Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl, rfl, -⟩ := h
+    rfl
+  boundaryTangent := fun v => (v.1, v.2.1, v.2.2, 0)
+  positive := by
+    rintro ⟨x, y, z⟩ ⟨x', y', z'⟩ _ _ h
+    have h' : 0 < x * y' - y * x' := h
+    simp only [Int.zero_mul, Int.mul_zero]
+    omega
+
+/-- The data of a weak filling don't make a structure tight: `contactSpace` has them, but
+it is not tight when every disk counts as smooth. -/
+theorem contactSpace_filling_not_tight :
+    ¬ (WeakFilling.{0} contactSpace → TightStructure contactSpace fun _ => True) :=
+  fun h => contactSpace_not_tight_all (h contactSpaceFilling)
 
 /-- A strong (convex) symplectic filling. -/
 structure StrongFilling.{u_1, u_2} (cs : ContactStructure.{u_1}) extends
@@ -574,16 +642,19 @@ structure SteinFilling.{u_1, u_2} (cs : ContactStructure.{u_1}) extends
       recorded as a genuine path `pshMaxIndex ⤳ complexDim`. -/
   stein : Path pshMaxIndex complexDim
 
-/-- A weak filling together with the tightness that the Eliashberg-Gromov theorem
-derives from it.  The theorem itself is the implication from `filling` to `tight`; it is
-not proved here, and `overtwisted_implies_not_fillable` takes it as a hypothesis. -/
+/-- A weak filling of the class `IsFilling` together with the tightness that the
+Eliashberg-Gromov theorem derives from it.  The theorem itself is the implication from
+`isFilling` to `tight`; it is not proved here, and `overtwisted_implies_not_fillable` takes
+it as a hypothesis. -/
 structure FillableImpliesTight.{u_1, u_2} (cs : ContactStructure.{u_1})
-    (IsSmooth : OvertwistedDisk.{u_1} cs → Prop) where
+    (IsSmooth : OvertwistedDisk.{u_1} cs → Prop)
+    (IsFilling : WeakFilling.{u_2, u_1} cs → Prop) where
   filling : WeakFilling.{u_2, _} cs
+  isFilling : IsFilling filling
   tight   : TightStructure cs IsSmooth
 
-/-- Hierarchy: Stein ⊂ strong ⊂ weak ⊂ tight. A weak filling's boundary is
-    genuinely the contact manifold, recorded as a path `∂W ⤳ M`. -/
+/-- The boundary of a weak filling is the contact manifold, as a path `∂W ⤳ M`.  Stein
+    fillings are strong and strong fillings are weak by the definition of the structures. -/
 noncomputable def filling_hierarchy (cs : ContactStructure) (wf : WeakFilling cs) :
     Path wf.boundary cs :=
   Path.ofEq wf.boundary_eq
@@ -819,13 +890,16 @@ theorem distribution_iff_zero (cs : ContactStructure) (p : cs.carrier)
     (v : cs.tangent) : cs.distribution p v ↔ cs.alpha v = 0 :=
   cs.distribution_eq p v
 
-/-- An overtwisted structure has no weak filling, given the Eliashberg-Gromov theorem
-    that a weak filling makes the structure tight. -/
+/-- An overtwisted structure has no weak filling of the class `IsFilling`, given the
+    Eliashberg-Gromov theorem that such a filling makes the structure tight.  Without the
+    class the hypothesis fails for `contactSpace` when every disk counts as smooth, by
+    `contactSpace_filling_not_tight`. -/
 theorem overtwisted_implies_not_fillable.{u_1, u_2} (cs : ContactStructure.{u_1})
-    {IsSmooth : OvertwistedDisk.{u_1} cs → Prop} (ot : OvertwistedStructure cs IsSmooth)
-    (eliashberg_gromov : WeakFilling.{u_2, u_1} cs → TightStructure cs IsSmooth) :
-    ¬ Nonempty (WeakFilling.{u_2, u_1} cs) :=
-  fun ⟨f⟩ => tight_ot_exclusive cs (eliashberg_gromov f) ot
+    {IsSmooth : OvertwistedDisk.{u_1} cs → Prop}
+    {IsFilling : WeakFilling.{u_2, u_1} cs → Prop} (ot : OvertwistedStructure cs IsSmooth)
+    (eliashberg_gromov : ∀ W, IsFilling W → TightStructure cs IsSmooth) :
+    ¬ ∃ W, IsFilling W :=
+  fun ⟨W, hW⟩ => tight_ot_exclusive cs (eliashberg_gromov W hW) ot
 
 theorem reeb_flow_identity (cs : ContactStructure) (R : ReebFlow cs)
     (x : cs.carrier) : R.flow 0 x = x :=

@@ -20,6 +20,7 @@
   * `comp_mu_iff`: `μ m ∘ μ n` is connected to `μ k` exactly when `k + 1 = m + n`.
   * `perm_mu_eq`: if `μ n` with two permutations are connected and `n ≠ 1`, the two
     permutations put the first input in the same place.
+  * `swapSwapPath`: applying the same transposition twice gives the expression back.
   * `transpositions_not_commute`: the two orders of `(0 1)` and `(1 2)` give expressions
     that are not connected.
 -/
@@ -127,6 +128,7 @@ inductive OpStep : CExpr → CExpr → Type where
   -- Permutations
   | permComp (f g : CExpr) (σ : List Nat) :
       OpStep (.perm (.comp f g) σ) (.comp (.perm f σ) (.perm g σ))
+  | permNil (x : CExpr) : OpStep (.perm x []) x
   | permPerm (x : CExpr) (σ τ : List Nat) : OpStep (.perm (.perm x σ) τ) (.perm x (σ ++ τ))
   | permEq (x : CExpr) (σ τ : List Nat)
       (h : ∀ i, ComputationalPaths.Path (permFun σ i) (permFun τ i)) :
@@ -316,6 +318,7 @@ theorem OpStep.weight_eq (s : OpStep a b) : a.weight = b.weight := by
   induction s with
   | inv _ ih => exact ih.symm
   | congr C _ ih => exact C.weight_fill ih
+  | permNil x => funext i; simp only [CExpr.weight, permFun]
   | permPerm x σ τ => funext i; simp only [CExpr.weight, permFun_append]
   | permEq x σ τ h => funext i; simp only [CExpr.weight, (h i).toEq]
   | assComp n k h =>
@@ -360,15 +363,21 @@ theorem transpositions_not_commute :
       (p.trans (.single (.permPerm (μ 3) [1] [0])))⟩ 1)
   exact absurd h (by decide)
 
-/-- Swapping twice does nothing, although the word is not empty. -/
+/-- A word that stands for the identity permutation does nothing. -/
+noncomputable def permIdPath (x : CExpr) (σ : List Nat) (h : ∀ i, permFun σ i = i) :
+    Path (.perm x σ) x :=
+  Path.trans
+    (.single (.permEq x σ [] fun i => ComputationalPaths.Path.stepChain (h i)))
+    (.single (.permNil x))
+
+/-- Swapping twice gives the expression back, although the word is not empty. -/
 noncomputable def swapSwapPath (x : CExpr) (s : Nat) :
-    Path (.perm (.perm x [s]) [s]) (.perm x []) :=
-  Path.trans (.single (.permPerm x [s] [s])) (.single (.permEq x _ _ fun i =>
-    ComputationalPaths.Path.stepChain (by
-      simp only [List.cons_append, List.nil_append, permFun, adjSwap]
-      by_cases h₁ : i = s
-      · simp [h₁]
-      · by_cases h₂ : i = s + 1 <;> simp [h₁, h₂])))
+    Path (.perm (.perm x [s]) [s]) x :=
+  Path.trans (.single (.permPerm x [s] [s])) (permIdPath x _ fun i => by
+    simp only [List.cons_append, List.nil_append, permFun, adjSwap]
+    by_cases h₁ : i = s
+    · simp [h₁]
+    · by_cases h₂ : i = s + 1 <;> simp [h₁, h₂])
 
 -- ============================================================
 -- §3  Associativity Paths

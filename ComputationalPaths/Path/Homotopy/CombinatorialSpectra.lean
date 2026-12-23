@@ -333,10 +333,11 @@ structure LevelwiseFibration (S : Type u) (src tgt : LevelData S) extends
   lifting : ∀ (n : Nat) (y : tgt.space n),
     Path (level_map n (level_inv_lift n y)) y
 
-/-- A map of sequential sets for which each level of the source is the pullback of the next
-level.  This is the condition that a stable fibration adds to a levelwise one. -/
+/-- A levelwise fibration for which each level of the source is the pullback of the next
+level.  The pullback condition doesn't imply the levelwise one: the inclusion of a point in
+a two-point set, with identities as structure maps, satisfies it. -/
 structure StableFibration (S : Type u) (src tgt : LevelData S) extends
-    SpectrumMap S src tgt where
+    LevelwiseFibration S src tgt where
   /-- Each level of the source is the pullback of the next level along the structure map
   of the target. -/
   desuspend : (n : Nat) → (y : tgt.space n) → (x : src.space (n + 1)) →
@@ -359,6 +360,23 @@ theorem StableFibration.ext {S : Type u} {src tgt : LevelData S}
     rintro _ _ rfl rfl e
     exact (f.desuspend_self n s).toEq
   exact (key _ _ h h' (f.structure_compat n t).toEq).symm.trans (f.desuspend_self n t).toEq
+
+/-- Between Ω-spectra, every levelwise fibration is a stable fibration. -/
+noncomputable def LevelwiseFibration.stable_of_omega {S : Type u} (E F : OmegaSpectrum S)
+    (f : LevelwiseFibration S E.levels F.levels) :
+    StableFibration S E.levels F.levels where
+  toLevelwiseFibration := f
+  desuspend n _ x _ := E.witness.retract n x
+  desuspend_level n y x h := Path.stepChain (by
+    rw [← (omega_retract_natural S E F f.toSpectrumMap n x).toEq, ← h,
+      ← (F.witness.adjoint_data.coherence n y).toEq]
+    exact (F.witness.section_retract n y).toEq)
+  desuspend_structure n _ x _ := Path.stepChain (by
+    rw [← (E.witness.adjoint_data.coherence n _).toEq]
+    exact (E.witness.retract_section n x).toEq)
+  desuspend_self n s := Path.stepChain (by
+    rw [← (E.witness.adjoint_data.coherence n s).toEq]
+    exact (E.witness.section_retract n s).toEq)
 
 /-- In an Ω-spectrum, move a point of level `n` down to level zero. -/
 def OmegaSpectrumWitness.toZero {S : Type u} {ld : LevelData S}
