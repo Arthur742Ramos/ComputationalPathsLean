@@ -18,8 +18,8 @@ every closed path term is good.
 Two computations between the same points are identified by `PathEq.coherence`,
 which is proved in `Coherence.lean`.
 
-The statement is about closed terms.  Nothing is claimed here about paths in a
-nonempty context or about loops at function types.
+The statement is about closed terms.  `Open.lean` says what the path terms are in
+a nonempty context and at every type.
 -/
 
 namespace ComputationalPaths.TypedPath
