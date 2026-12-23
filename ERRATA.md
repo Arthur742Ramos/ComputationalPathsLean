@@ -193,7 +193,12 @@ to 3 "genuinely non-trivial"; pages 17 and 505 say much the same. In Lean:
 | 2 | `contractibility₂` | the theorem `rweqAny` |
 | 3 | `contractibility₃` | the constructor `MetaStep₃.rweq_transport`, which connects any two parallel 2-cells |
 | 4 | `contractibility₄` | the constructor `MetaStep₄.diamond_filler` |
-| 5 and up | `contractibilityHigh` | the constructor `MetaStepHigh.diamond_filler` |
+| 5 | `contractibilityHigh` | the constructor `MetaStepHigh.diamond_filler` |
+
+This tower stops at level 5: the number in `DerivationHigh n` is an unused label
+(`DerivationHigh.relabel_relabel`). The tower in all dimensions is
+`OmegaFoundations.NativeTower`, where every level above 2 has one cell for each
+parallel pair.
 
 `contractibility₃` first tries structural normalization and uses `rweq_transport`
 when that does not finish. So level 3 is contractible too, by construction and not

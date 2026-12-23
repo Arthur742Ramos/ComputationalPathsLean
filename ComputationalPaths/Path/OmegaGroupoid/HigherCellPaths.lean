@@ -50,7 +50,7 @@ variable {p q : CPath a b}
 noncomputable def level2_requires_rewrite (d : Derivation₂ p q) : CRwEq p q :=
   derivation₂_to_rweq d
 
-/-- Level-3 cells satisfy Batanin-style contractibility for parallel 2-cells. -/
+/-- Any two parallel 2-cells are joined by a 3-cell. -/
 noncomputable def level3_contractible (d₁ d₂ : Derivation₂ p q) : Nonempty (Derivation₃ d₁ d₂) :=
   ⟨higherCellCoherence d₁ d₂⟩
 
@@ -70,6 +70,8 @@ theorem rweqProp_and_level3_connected
     RwEqProp p q ∧ Nonempty (Derivation₃ d₁ d₂) :=
   ⟨rweqProp_of_rweq (level2_requires_rewrite d), level3_contractible d₁ d₂⟩
 
+/-- Deprecated: the name says the opposite of what holds, since the tower does collapse
+(`tower_contractible_at_two_and_three`).  Use `rweqProp_and_level3_connected`. -/
 @[deprecated rweqProp_and_level3_connected (since := "2026-12-22")]
 theorem tower_does_not_collapse
     (d : Derivation₂ p q) (d₁ d₂ : Derivation₂ p q) :
@@ -80,7 +82,13 @@ end TowerContractibility
 
 section BataninLeinster
 
-/-- Contractibility data in the sense of Batanin/Leinster weak ω-categories. -/
+/-- Fillers at two levels of the derivation tower: a 3-cell between any two parallel
+2-cells, and a 4-cell between any two parallel 3-cells.
+
+The condition of Batanin and Leinster is a contraction on a globular operad, in every
+dimension.  Neither an operad nor a level above 4 appears here.  That notion is
+`OmegaFoundations.NormalizedContractibleOperad` in `NativeWeakOmegaGroupoid.lean`, and
+`OmegaFoundations.NativeWeakOmega.operad` is the one that acts on computational paths. -/
 structure BataninLeinsterWitness (A : Type u) where
   contract₃ :
     ∀ {a b : A} {p q : CPath a b} (d₁ d₂ : Derivation₂ p q),
@@ -90,12 +98,12 @@ structure BataninLeinsterWitness (A : Type u) where
       (m₁ m₂ : Derivation₃ d₁ d₂),
       Derivation₄ m₁ m₂
 
-/-- Computational paths provide the Batanin/Leinster contractibility tower. -/
+/-- The fillers `contractibility₃` and `contractibility₄` at levels 3 and 4. -/
 noncomputable def bataninLeinsterWitness (A : Type u) : BataninLeinsterWitness A where
   contract₃ := contractibility₃
   contract₄ := contractibility₄
 
-/-- The witness agrees with the existing weak ω-groupoid packaging at level 3. -/
+/-- The level-3 filler is the one stored in `compPathOmegaGroupoid`. -/
 noncomputable def bataninLeinster_contract₃_eq_weakOmega (A : Type u)
     {a b : A} {p q : CPath a b} (d₁ d₂ : Derivation₂ p q) :
     (bataninLeinsterWitness A).contract₃ d₁ d₂ =

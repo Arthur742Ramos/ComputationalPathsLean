@@ -3,40 +3,40 @@ import ComputationalPaths.Path.OmegaGroupoid.HigherCellPaths
 import ComputationalPaths.Path.Rewrite.RwEq
 
 /-!
-# Stabilization Theorem for Computational Paths
+# Parallel cells of the derivation tower are connected
 
-This module proves that the weak 3-groupoid of computational paths **stabilizes**
-at dimension 3, making it a genuine weak ω-groupoid (3-truncated).
+This module collects the contractibility results of `OmegaGroupoid.lean` into one
+record, `StabilizationData`, and packages them with `WeakOmegaGroupoid`.
 
-## The Tower
+## The tower
 
-| Level | Cells | Type | Non-trivial? |
+| Level | Cells | Type | Are parallel cells joined by a cell one level up? |
 |-------|-------|------|-------------|
-| 0 | Terms | `A` | Yes |
-| 1 | Paths | `Path a b` | Yes |
-| 2 | 2-cells | `Derivation₂ p q` | Yes (rewrite derivations) |
-| 3 | 3-cells | `Derivation₃ d₁ d₂` | Yes (pentagon, triangle, etc.) |
-| 4 | 4-cells | `Derivation₄ m₁ m₂` | **No** — contractible |
-| 5+ | n-cells | `DerivationHigh n c₁ c₂` | **No** — contractible |
+| 0 | Terms | `A` | only when they are equal in Lean |
+| 1 | Paths | `Path a b` | yes: `contractibility₂` |
+| 2 | 2-cells | `Derivation₂ p q` | yes: `contractibility₃` |
+| 3 | 3-cells | `Derivation₃ d₁ d₂` | yes: `contractibility₄` |
+| 4 | 4-cells | `Derivation₄ m₁ m₂` | yes: `contractibilityHigh` |
+| 5 | 5-cells | `DerivationHigh n c₁ c₂`, for any label `n` | no level 6 is defined |
 
-## What "Stabilization" Means
+## What this says, and what it doesn't
 
-For n ≥ 4, any two parallel n-cells are connected by an (n+1)-cell. This means:
-- The cells at level 4+ exist but carry no new information.
-- The groupoid is **3-truncated**: level 3 is the highest non-trivially structured level.
-- This is analogous to πₙ(S¹) = 0 for n ≥ 2 — the homotopy groups stabilize.
+- Contractibility starts at level 2, not at level 4: any two parallel paths are joined
+  by a derivation, because `RwEq` is total (`QuotientPathInduction.rweqAny`).  Up to
+  higher cells there is at most one path between two points, so the tower has no more
+  homotopy than the set `A`.  The name `is_3_truncated` is weaker than what holds;
+  see `contractible_from_level_two`.
+- As syntax the cells are not unique.  For example `Path.refl a` and
+  `Path.stepChain rfl` are different paths, and the two routes of the pentagon are
+  different derivations.
+- The tower ends at level 5.  The number `n` in `DerivationHigh n` is an unused label
+  (`DerivationHigh.relabel_relabel`), so nothing here concerns level 6 or above.
+- From level 3 up the connecting cells come from constructors of the tower
+  (`rweq_transport` and `diamond_filler`), as `OmegaGroupoid.lean` explains.
 
-## Why Level 3 is Non-trivial
-
-All level-3 coherences (pentagon, triangle, interchange, Eckmann–Hilton, inverse,
-double-inverse, contravariance) are genuinely non-trivial — verified by testing that
-`Derivation₃.refl` cannot substitute for any of them. The `MetaStep₃` constructors
-generate real algebraic content at this level.
-
-## Key Result
-
-`stabilization_theorem`: Packages the Batanin–Leinster contractibility conditions
-into a single statement establishing that computational paths form a weak ω-groupoid.
+The result in all dimensions is
+`OmegaFoundations.NativeWeakOmega.fullWeakOmegaGroupoid` in
+`NativeWeakOmegaGroupoid.lean`.
 -/
 
 namespace ComputationalPaths.Path.OmegaGroupoid
@@ -49,15 +49,19 @@ variable {A : Type u}
 
 /-! ## §1 Contractibility at Each Level
 
-We recall and package the contractibility results that are proved in
-`OmegaGroupoid.lean`. Each states that parallel cells at level n ≥ 3
-are connected by a cell at level n+1.
+We recall the contractibility results that are proved in `OmegaGroupoid.lean`.  Each
+joins two parallel cells by a cell one level up.
 -/
 
 section ContractibilityRecap
 
+/-- At level 2, any two parallel paths are connected by a `Derivation₂`.  This is where
+    contractibility starts. -/
+noncomputable def stabilize₂ {a b : A} (p q : Path a b) : Derivation₂ p q :=
+  contractibility₂ p q
+
 /-- At level 3, any two parallel `Derivation₂` witnesses are connected by a `Derivation₃`.
-    This is the first contractibility level — levels 1 and 2 are NOT contractible. -/
+    Level 2 is contractible already, by `stabilize₂`. -/
 noncomputable def stabilize₃ {a b : A} {p q : Path a b}
     (d₁ d₂ : Derivation₂ p q) : Derivation₃ d₁ d₂ :=
   contractibility₃ d₁ d₂
@@ -67,7 +71,8 @@ noncomputable def stabilize₄ {a b : A} {p q : Path a b} {d₁ d₂ : Derivatio
     (m₁ m₂ : Derivation₃ d₁ d₂) : Derivation₄ m₁ m₂ :=
   contractibility₄ m₁ m₂
 
-/-- At level 5+, any two parallel `Derivation₄` witnesses are connected by a `DerivationHigh`. -/
+/-- At level 5, any two parallel `Derivation₄` witnesses are connected by a
+    `DerivationHigh n`, for every value of the unused label `n`. -/
 noncomputable def stabilize_high {a b : A} {p q : Path a b}
     {d₁ d₂ : Derivation₂ p q} {m₁ m₂ : Derivation₃ d₁ d₂}
     (n : Nat) (c₁ c₂ : Derivation₄ m₁ m₂) : DerivationHigh n c₁ c₂ :=
@@ -75,22 +80,17 @@ noncomputable def stabilize_high {a b : A} {p q : Path a b}
 
 end ContractibilityRecap
 
-/-! ## §2 The Stabilization Theorem
+/-! ## §2 The record of connecting cells -/
 
-The core theorem: the cell tower stabilizes at dimension 3.
-We package this as a structure witnessing all the Batanin–Leinster conditions.
--/
+/-- Connecting cells at levels 3, 4 and 5 of the derivation tower:
+1. any two parallel 2-cells are joined by a 3-cell;
+2. any two parallel 3-cells are joined by a 4-cell;
+3. any two parallel 4-cells are joined by a 5-cell, once for each label `n`.
 
-/-- The **Stabilization Bundle**: evidence that the tower of cells stabilizes at level 3.
-
-This is the Batanin–Leinster contractibility data needed to call our structure
-a genuine weak ω-groupoid (3-truncated). It asserts:
-1. Level 3 contractibility: any two parallel 2-cells are connected by a 3-cell.
-2. Level 4 contractibility: any two parallel 3-cells are connected by a 4-cell.
-3. Level 5+ contractibility: the pattern continues for all higher levels.
-
-Combined with the non-trivial coherences at level 3 (pentagon, triangle, interchange,
-Eckmann–Hilton), this establishes a 3-truncated weak ω-groupoid. -/
+The third field covers level 5 only.  The record has no operad and nothing above
+level 5, so it is not the contractibility of Batanin and Leinster, which is a condition
+on a globular operad in every dimension.  That notion is
+`OmegaFoundations.NormalizedContractibleOperad`. -/
 structure StabilizationData (A : Type u) where
   /-- Level 3: any two parallel 2-cells are connected -/
   contract₃ :
@@ -101,23 +101,20 @@ structure StabilizationData (A : Type u) where
     ∀ {a b : A} {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
       (m₁ m₂ : Derivation₃ d₁ d₂),
       Derivation₄ m₁ m₂
-  /-- Level 5+: any two parallel 4-cells are connected, for all n -/
+  /-- Level 5: any two parallel 4-cells are connected, for every label `n` -/
   contract_high :
     ∀ {a b : A} {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
       {m₁ m₂ : Derivation₃ d₁ d₂} (n : Nat)
       (c₁ c₂ : Derivation₄ m₁ m₂),
       DerivationHigh n c₁ c₂
 
-/-- **The Stabilization Theorem**: computational paths form a 3-truncated weak ω-groupoid.
+/-- The connecting cells of the derivation tower on `A`, at levels 3, 4 and 5:
+- `contractibility₃`: a loop contraction that can end in the constructor
+  `MetaStep₃.rweq_transport`;
+- `contractibility₄`: the constructor `MetaStep₄.diamond_filler`;
+- `contractibilityHigh`: the constructor `MetaStepHigh.diamond_filler`.
 
-The tower of cells stabilizes at dimension 3: for every n ≥ 3, any two parallel
-n-cells are connected by an (n+1)-cell. Levels 0–3 carry non-trivial algebraic
-structure (paths, derivations, coherences), while level 4 and above are contractible.
-
-This is constructed using:
-- `contractibility₃`: normalization-based connection of parallel 2-cells
-- `contractibility₄`: diamond-filler–based connection of parallel 3-cells
-- `contractibilityHigh`: diamond-filler–based connection of parallel 4-cells -/
+Parallel paths are connected too, at level 2; see `contractible_from_level_two`. -/
 noncomputable def stabilization_theorem (A : Type u) : StabilizationData A where
   contract₃ := contractibility₃
   contract₄ := contractibility₄
@@ -135,7 +132,7 @@ noncomputable def loop_stabilize₄ {a b : A} {p q : Path a b}
     {d : Derivation₂ p q} (m : Derivation₃ d d) : Derivation₄ m (.refl d) :=
   (stabilization_theorem A).contract₄ m (.refl d)
 
-/-- The stabilization data agrees with the Batanin–Leinster witness. -/
+/-- The stabilization data agrees with `bataninLeinsterWitness` at levels 3 and 4. -/
 noncomputable def stabilization_is_batanin_leinster (A : Type u) :
     let s := stabilization_theorem A
     let bl := ComputationalPaths.Path.OmegaGroupoidCompPaths.bataninLeinsterWitness A
@@ -148,56 +145,89 @@ noncomputable def stabilization_is_batanin_leinster (A : Type u) :
   · intro a b p q d₁ d₂; rfl
   · intro a b p q d₁ d₂ m₁ m₂; rfl
 
-/-! ## §4 The Full ω-Groupoid Package
+/-! ## §4 The packaged record -/
 
-We combine the stabilization data with the coherence structure to form
-the complete weak ω-groupoid.
--/
+/-- A `WeakOmegaGroupoid` record, a family of types, and `StabilizationData`.
 
-/-- A **Stabilized Weak ω-Groupoid** bundles:
-    1. The weak ω-groupoid from `OmegaGroupoid.lean` (operations, coherences, cells)
-    2. Stabilization at level 4+ (Batanin–Leinster contractibility)
-
-This justifies calling the structure an ω-groupoid rather than merely a 3-groupoid:
-the tower is defined at all levels, with levels 4+ being contractible. -/
+The record does not define a weak ω-groupoid.  Its `cells` may be any family of types,
+since no other field mentions them (`StabilizedOmegaGroupoid.withConstantCells`), and
+its connecting cells stop at level 5.  `HasTowerCells` ties the types to the
+derivation tower.  The notion in all dimensions is `OmegaFoundations.GlobularWeakCategory`,
+with the instance `OmegaFoundations.NativeWeakOmega.category`. -/
 structure StabilizedOmegaGroupoid (A : Type u) where
-  /-- The weak ω-groupoid from OmegaGroupoid.lean -/
+  /-- The record from OmegaGroupoid.lean -/
   weak_omega : WeakOmegaGroupoid A
-  /-- The cell types at each dimension -/
+  /-- A family of types; not tied to the other fields -/
   cells : (n : Nat) → Type (u + 2)
-  /-- Stabilization: the tower is contractible from level 3 upward -/
+  /-- Connecting cells of the derivation tower at levels 3, 4 and 5 -/
   stabilization : StabilizationData A
 
-/-- **The Crown Jewel**: Computational paths form a stabilized weak ω-groupoid.
-
-This is the definitive packaging: the weak 3-groupoid with all non-trivial coherences
-at level 3, plus the stabilization theorem ensuring levels 4+ are contractible.
-The name "ω-groupoid" is now fully justified. -/
+/-- The record `StabilizedOmegaGroupoid` for computational paths, with the cells of the
+derivation tower. -/
 noncomputable def compPathStabilizedOmegaGroupoid (A : Type u) :
     StabilizedOmegaGroupoid A where
   weak_omega := compPathOmegaGroupoid A
   cells := CellType A
   stabilization := stabilization_theorem A
 
-/-! ## §5 Truncation Level Characterization
+/-- The types stored in the record, and those stored in its first field, are the cells
+of the derivation tower. -/
+structure StabilizedOmegaGroupoid.HasTowerCells (G : StabilizedOmegaGroupoid A) : Prop where
+  cells_eq : G.cells = CellType A
+  weak_cells_eq : G.weak_omega.HasTowerCells
 
-We prove that the groupoid is exactly 3-truncated: non-trivial at level 3,
-contractible at level 4+.
--/
+/-- The record of computational paths has the cells of the tower. -/
+theorem compPathStabilizedOmegaGroupoid_hasTowerCells (A : Type u) :
+    (compPathStabilizedOmegaGroupoid A).HasTowerCells :=
+  ⟨rfl, rfl⟩
 
-/-- The groupoid IS 3-truncated: all 4-cells are contractible. -/
+/-- A `StabilizedOmegaGroupoid` whose `cells` have nothing to do with the tower. -/
+noncomputable def StabilizedOmegaGroupoid.withConstantCells (A : Type u) :
+    StabilizedOmegaGroupoid A :=
+  { compPathStabilizedOmegaGroupoid A with cells := fun _ => PUnit }
+
+/-- `HasTowerCells` rejects the record with constant cells. -/
+theorem StabilizedOmegaGroupoid.withConstantCells_not_hasTowerCells (A : Type u) :
+    ¬ (StabilizedOmegaGroupoid.withConstantCells A).HasTowerCells :=
+  fun h => CellType_ne_const A h.cells_eq
+
+/-! ## §5 Where contractibility starts -/
+
+/-- **Parallel cells are connected from level 2 on**: any two parallel paths by a
+derivation, any two parallel derivations by a 3-cell, and any two parallel 3-cells by a
+4-cell. -/
+theorem contractible_from_level_two {a b : A} :
+    (∀ p q : Path a b, Nonempty (Derivation₂ p q)) ∧
+      (∀ {p q : Path a b} (d₁ d₂ : Derivation₂ p q), Nonempty (Derivation₃ d₁ d₂)) ∧
+        ∀ {p q : Path a b} {d₁ d₂ : Derivation₂ p q} (m₁ m₂ : Derivation₃ d₁ d₂),
+          Nonempty (Derivation₄ m₁ m₂) :=
+  ⟨fun p q => ⟨stabilize₂ p q⟩, fun d₁ d₂ => ⟨stabilize₃ d₁ d₂⟩,
+    fun m₁ m₂ => ⟨stabilize₄ m₁ m₂⟩⟩
+
+/-- The paths themselves are not unique: from any point to itself there are two
+different ones.  So `contractible_from_level_two` connects cells and does not identify
+them. -/
+theorem parallel_paths_not_unique (a : A) : ∃ p q : Path a a, p ≠ q := by
+  refine ⟨Path.refl a, Path.stepChain rfl, fun h => ?_⟩
+  have h' := _root_.congrArg (fun p : Path a a => p.steps.length) h
+  simp [Path.refl, Path.stepChain] at h'
+
+/-- Any two parallel 3-cells are connected.  The name understates the situation:
+parallel paths and parallel 2-cells are connected as well, by
+`contractible_from_level_two`. -/
 theorem is_3_truncated {a b : A} {p q : Path a b}
     {d₁ d₂ : Derivation₂ p q} (m₁ m₂ : Derivation₃ d₁ d₂) :
     Nonempty (Derivation₄ m₁ m₂) :=
   ⟨(stabilization_theorem A).contract₄ m₁ m₂⟩
 
-/-- Stronger: the groupoid is 3-truncated with an explicit witness function. -/
+/-- The chosen 4-cell between two parallel 3-cells. -/
 noncomputable def is_3_truncated_explicit {a b : A} {p q : Path a b}
     {d₁ d₂ : Derivation₂ p q} (m₁ m₂ : Derivation₃ d₁ d₂) :
     Derivation₄ m₁ m₂ :=
   (stabilization_theorem A).contract₄ m₁ m₂
 
-/-- All levels above 4 are also contractible. -/
+/-- Any two parallel 4-cells are connected by a 5-cell, for every value of the unused
+label `n`.  This is one statement about level 5, not one for each level above 4. -/
 theorem is_n_truncated_for_n_ge_4 {a b : A} {p q : Path a b}
     {d₁ d₂ : Derivation₂ p q} {m₁ m₂ : Derivation₃ d₁ d₂}
     (n : Nat) (c₁ c₂ : Derivation₄ m₁ m₂) :
@@ -206,14 +236,14 @@ theorem is_n_truncated_for_n_ge_4 {a b : A} {p q : Path a b}
 
 /-! ## §6 Agreement with WeakOmegaGroupoid -/
 
-/-- The stabilized ω-groupoid agrees with the `WeakOmegaGroupoid` packaging at level 3. -/
+/-- The packaged record agrees with the `WeakOmegaGroupoid` packaging at level 3. -/
 theorem stabilized_agrees_with_weak_omega (A : Type u)
     {a b : A} {p q : Path a b} (d₁ d₂ : Derivation₂ p q) :
     (compPathStabilizedOmegaGroupoid A).stabilization.contract₃ d₁ d₂ =
       (compPathOmegaGroupoid A).contract₃ d₁ d₂ :=
   rfl
 
-/-- The stabilized ω-groupoid agrees with the `WeakOmegaGroupoid` packaging at level 4. -/
+/-- The packaged record agrees with the `WeakOmegaGroupoid` packaging at level 4. -/
 theorem stabilized_agrees_with_weak_omega₄ (A : Type u)
     {a b : A} {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     (m₁ m₂ : Derivation₃ d₁ d₂) :
@@ -222,20 +252,16 @@ theorem stabilized_agrees_with_weak_omega₄ (A : Type u)
   rfl
 
 
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
+/-! ## §7 Example paths between sums
 
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
+Paths between sums of natural numbers, and two `RwEq`s between paths.  They are
+examples of path composition and are not used by the results above. -/
+
+/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one step. -/
 noncomputable def omegaGroupoidStabilizationAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
   Path.ofEq (Nat.add_assoc a b c)
 
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
+/-- Commutativity rewrite `a + b ⤳ b + a`: one step. -/
 noncomputable def omegaGroupoidStabilizationComm (a b : Nat) : Path (a + b) (b + a) :=
   Path.ofEq (Nat.add_comm a b)
 
@@ -244,20 +270,19 @@ noncomputable def omegaGroupoidStabilizationComm (a b : Nat) : Path (a + b) (b +
 noncomputable def omegaGroupoidStabilizationInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
   Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
 
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
+/-- A two-step path: reassociate, then commute the inner pair. -/
 noncomputable def omegaGroupoidStabilizationTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
   Path.trans (omegaGroupoidStabilizationAssoc a b c) (omegaGroupoidStabilizationInner a b c)
 
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
+/-- The two-step path composed with its inverse cancels to the reflexive path, by the
+    `trans_symm` rule. -/
 noncomputable def omegaGroupoidStabilizationCancel (a b c : Nat) :
     Path.RwEq (Path.trans (omegaGroupoidStabilizationTwoStep a b c) (Path.symm (omegaGroupoidStabilizationTwoStep a b c)))
       (Path.refl ((a + b) + c)) :=
   Path.rweq_cmpA_inv_right (omegaGroupoidStabilizationTwoStep a b c)
 
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
+/-- Associativity of composition (`trans_assoc`, the `tt` rewrite) on any three
+    composable paths. -/
 noncomputable def omegaGroupoidStabilizationAssocCoh {α : Type} {a b c d : α}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=

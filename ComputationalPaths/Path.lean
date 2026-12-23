@@ -981,5 +981,6 @@ import ComputationalPaths.Path.Rewrite.RewritingDeep
 import ComputationalPaths.Path.OmegaGroupoid.EckmannHiltonProof
 import ComputationalPaths.Path.OmegaGroupoid.PentagonProof
 import ComputationalPaths.Path.OmegaGroupoid.OmegaWeakGroupoid
+import ComputationalPaths.Path.OmegaGroupoid.TowerComparison
 import ComputationalPaths.Path.ComputationDeep
 import ComputationalPaths.Path.LogicDeep
