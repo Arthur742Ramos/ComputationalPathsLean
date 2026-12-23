@@ -1,12 +1,25 @@
-/- 
-# Subobject Classifier Coherence via Computational Paths
+/-
+# Subobject classifiers via computational paths
 
-This module encodes subobject classifier coherence in a lightweight topos model
-where all categorical laws and classification data are carried by explicit
-`Path` witnesses and normalized through `RwEq`.
+A subobject classifier is an object `Ω` with a point "true", such that each monomorphism is
+the pullback of "true" along exactly one map to `Ω`. The laws of the category and the
+classifying squares are carried by `Path` witnesses.
+
+## Key Results
+
+- `Classifies`: a square is a pullback of "true"
+- `types` and `propClassifier`: in the category of types, `Prop` is a subobject classifier
+- `mono_iff_injective`: the monomorphisms between types are the injective functions
+- `commuting_square_not_enough`: if the squares only had to commute, `Ω` would have at most one
+  element
+
+## References
+
+- Mac Lane and Moerdijk, "Sheaves in Geometry and Logic", Chapter I
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Logic.Function.Basic
 
 namespace ComputationalPaths
 namespace Topos
@@ -33,65 +46,130 @@ structure TerminalObject (C : ToposCategory) where
   toOne : (X : C.Obj) → C.Hom X one
   uniq : ∀ {X : C.Obj} (f g : C.Hom X one), Path f g
 
-/-- Subobject classifier data with explicit classifying-square path coherence. -/
-structure SubobjectClassifier (C : ToposCategory) (T : TerminalObject C) where
+/-- A monomorphism can be cancelled on the right of a composite. -/
+def IsMono (C : ToposCategory.{u, v}) {A B : C.Obj} (m : C.Hom A B) : Prop :=
+  ∀ {Z : C.Obj} (g h : C.Hom Z A), C.comp g m = C.comp h m → g = h
+
+/-- The square of `m` and `χ` is a pullback of `truth`: it commutes, and a map `g` for which
+`g` followed by `χ` is "true" factors through `m`. -/
+structure Classifies {C : ToposCategory.{u, v}} (T : TerminalObject C) {Omega A B : C.Obj}
+    (truth : C.Hom T.one Omega) (m : C.Hom A B) (χ : C.Hom B Omega) where
+  square : Path (C.comp m χ) (C.comp (T.toOne A) truth)
+  lift : {Z : C.Obj} → (g : C.Hom Z B) → Path (C.comp g χ) (C.comp (T.toOne Z) truth) → C.Hom Z A
+  liftPath : ∀ {Z : C.Obj} (g : C.Hom Z B) (h : Path (C.comp g χ) (C.comp (T.toOne Z) truth)),
+    Path (C.comp (lift g h) m) g
+
+/-- Subobject classifier data with explicit classifying squares. -/
+structure SubobjectClassifier (C : ToposCategory.{u, v}) (T : TerminalObject C) where
   Omega : C.Obj
   truth : C.Hom T.one Omega
-  classify : {A B : C.Obj} → C.Hom A B → C.Hom B Omega
-  classify_comm :
-    ∀ {A B : C.Obj} (m : C.Hom A B),
-      Path (C.comp m (classify m)) (C.comp (T.toOne A) truth)
+  classify : {A B : C.Obj} → (m : C.Hom A B) → IsMono C m → C.Hom B Omega
+  classifies : ∀ {A B : C.Obj} (m : C.Hom A B) (hm : IsMono C m),
+    Classifies T truth m (classify m hm)
   classify_unique :
-    ∀ {A B : C.Obj} (m : C.Hom A B) (χ : C.Hom B Omega),
-      Path (C.comp m χ) (C.comp (T.toOne A) truth) →
-      Path χ (classify m)
+    ∀ {A B : C.Obj} (m : C.Hom A B) (hm : IsMono C m) (χ : C.Hom B Omega),
+      Classifies T truth m χ → Path χ (classify m hm)
 
 namespace SubobjectClassifier
 
 variable {C : ToposCategory} {T : TerminalObject C} (sc : SubobjectClassifier C T)
 
-/-- The canonical classifying square witness for a monomorphism candidate. -/
-abbrev classifyingPath {A B : C.Obj} (m : C.Hom A B) :
-    Path (C.comp m (sc.classify m)) (C.comp (T.toOne A) sc.truth) :=
-  sc.classify_comm m
+/-- The classifying square of a monomorphism. -/
+abbrev classifyingPath {A B : C.Obj} (m : C.Hom A B) (hm : IsMono C m) :
+    Path (C.comp m (sc.classify m hm)) (C.comp (T.toOne A) sc.truth) :=
+  (sc.classifies m hm).square
 
 /-- Left-unit insertion on a classifying path is rewrite-equivalent. -/
-noncomputable def classifyingPath_unit_left {A B : C.Obj} (m : C.Hom A B) :
+noncomputable def classifyingPath_unit_left {A B : C.Obj} (m : C.Hom A B) (hm : IsMono C m) :
     RwEq
       (Path.trans
-        (Path.refl (C.comp m (sc.classify m)))
-        (sc.classifyingPath m))
-      (sc.classifyingPath m) :=
-  rweq_cmpA_refl_left (sc.classifyingPath m)
+        (Path.refl (C.comp m (sc.classify m hm)))
+        (sc.classifyingPath m hm))
+      (sc.classifyingPath m hm) :=
+  rweq_cmpA_refl_left (sc.classifyingPath m hm)
 
 /-- Right-unit insertion on a classifying path is rewrite-equivalent. -/
-noncomputable def classifyingPath_unit_right {A B : C.Obj} (m : C.Hom A B) :
+noncomputable def classifyingPath_unit_right {A B : C.Obj} (m : C.Hom A B) (hm : IsMono C m) :
     RwEq
       (Path.trans
-        (sc.classifyingPath m)
+        (sc.classifyingPath m hm)
         (Path.refl (C.comp (T.toOne A) sc.truth)))
-      (sc.classifyingPath m) :=
-  rweq_cmpA_refl_right (sc.classifyingPath m)
+      (sc.classifyingPath m hm) :=
+  rweq_cmpA_refl_right (sc.classifyingPath m hm)
 
 /-- A classifying path composed with its inverse contracts to reflexivity. -/
-noncomputable def classifyingPath_cancel {A B : C.Obj} (m : C.Hom A B) :
+noncomputable def classifyingPath_cancel {A B : C.Obj} (m : C.Hom A B) (hm : IsMono C m) :
     RwEq
-      (Path.trans (sc.classifyingPath m) (Path.symm (sc.classifyingPath m)))
-      (Path.refl (C.comp m (sc.classify m))) :=
-  rweq_cmpA_inv_right (sc.classifyingPath m)
+      (Path.trans (sc.classifyingPath m hm) (Path.symm (sc.classifyingPath m hm)))
+      (Path.refl (C.comp m (sc.classify m hm))) :=
+  rweq_cmpA_inv_right (sc.classifyingPath m hm)
 
 /-- Uniqueness of classifying maps is itself coherent under inverse cancellation. -/
 noncomputable def classify_uniqueness_coherent {A B : C.Obj}
-    (m : C.Hom A B) (χ : C.Hom B sc.Omega)
-    (hχ : Path (C.comp m χ) (C.comp (T.toOne A) sc.truth)) :
+    (m : C.Hom A B) (hm : IsMono C m) (χ : C.Hom B sc.Omega)
+    (hχ : Classifies T sc.truth m χ) :
     RwEq
       (Path.trans
-        (sc.classify_unique m χ hχ)
-        (Path.symm (sc.classify_unique m χ hχ)))
+        (sc.classify_unique m hm χ hχ)
+        (Path.symm (sc.classify_unique m hm χ hχ)))
       (Path.refl χ) :=
-  rweq_cmpA_inv_right (sc.classify_unique m χ hχ)
+  rweq_cmpA_inv_right (sc.classify_unique m hm χ hχ)
 
 end SubobjectClassifier
+
+/-! ## The category of types -/
+
+/-- Types and functions. -/
+noncomputable def types : ToposCategory.{1, 0} where
+  Obj := Type
+  Hom := fun X Y => X → Y
+  id := fun _ x => x
+  comp := fun f g x => g (f x)
+  id_left := fun f => Path.refl f
+  id_right := fun f => Path.refl f
+  assoc := fun f g h => Path.refl fun x => h (g (f x))
+
+/-- The type with one element is terminal. -/
+noncomputable def unitTerminal : TerminalObject types where
+  one := Unit
+  toOne := fun _ _ => ()
+  uniq := fun _ _ => Path.stepChain (funext fun _ => rfl)
+
+/-- The monomorphisms between types are the injective functions. -/
+theorem mono_iff_injective {A B : Type} (m : A → B) :
+    IsMono types (A := A) (B := B) m ↔ Function.Injective m := by
+  constructor
+  · intro h a a' e
+    exact congrFun (h (Z := Unit) (fun _ => a) (fun _ => a') (funext fun _ => e)) ()
+  · intro h Z g k e
+    exact funext fun z => h (congrFun e z)
+
+/-- In the category of types `Prop` classifies the injective functions. A function `m` is
+classified by the predicate of being a value of `m`. -/
+noncomputable def propClassifier : SubobjectClassifier types unitTerminal where
+  Omega := Prop
+  truth := fun _ => True
+  classify := fun {A B : Type} (m : A → B) _ (b : B) => ∃ a, m a = b
+  classifies := fun {A B : Type} (m : A → B) _ =>
+    { square := Path.stepChain (funext fun a => eq_true ⟨a, rfl⟩)
+      lift := fun g h z => Classical.choose (of_eq_true (congrFun h.toEq z))
+      liftPath := fun g h => Path.stepChain (funext fun z =>
+        Classical.choose_spec (of_eq_true (congrFun h.toEq z))) }
+  classify_unique := fun {A B : Type} (m : A → B) _ (χ : B → Prop) h =>
+    Path.stepChain (funext fun b => propext ⟨fun hb =>
+      ⟨h.lift (Z := Unit) (fun _ => b) (Path.stepChain (funext fun _ => eq_true hb)) (),
+        congrFun (h.liftPath (Z := Unit) (fun _ => b) _).toEq ()⟩, fun ⟨a, ha⟩ => by
+      rw [← ha]
+      exact of_eq_true (congrFun h.square.toEq a)⟩)
+
+/-- Suppose that for each function `m` there is only one `χ` such that `χ` is "true" on the
+values of `m`. Then `Ω` has at most one element. So the condition that the square is a pullback
+can't be left out. -/
+theorem commuting_square_not_enough (Omega : Type) (truth : Omega)
+    (h : ∀ {A B : Type} (m : A → B) (χ χ' : B → Omega), (∀ a, χ (m a) = truth) →
+      (∀ a, χ' (m a) = truth) → χ = χ') (x y : Omega) : x = y :=
+  congrFun (h (Empty.elim : Empty → Unit) (fun _ => x) (fun _ => y) (fun a => a.elim)
+    fun a => a.elim) ()
 
 end SubobjectClassifierPaths
 end Topos

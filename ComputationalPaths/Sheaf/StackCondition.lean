@@ -1,58 +1,104 @@
- /-
-# Stack Condition via Computational Rewriting
+/-
+# Transport along paths between indices
 
-This module records stack-condition coherence with explicit rewrite witnesses.
-Equalities are represented by `Path`, and proof normalization is exposed via
-`Step`-generated `RwEq` chains.
+The first part of the data of a stack is a fibre for each index and a map between the fibres
+for each path between two indices, with a functor law. There are no covers here, and no
+condition that descent data come from an object.
+
+The maps may depend on the trace of the path. If they only depend on its class under `RwEq`,
+they are the ordinary transport.
+
+## Key Results
+
+- `canonical`: the ordinary transport
+- `eq_canonical_of_invariant`: a transition that respects `RwEq` is the ordinary transport
+- `traceLength`: the transition that adds the length of the trace
+- `traceLength_not_invariant` and `traceLength_not_surjective`: it doesn't respect `RwEq`, and it
+  isn't bijective
+- `doubling_not_transition`: `x ↦ 2 x + length` isn't a transition
 -/
 
-import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+import Mathlib.Logic.Function.Basic
 
 namespace ComputationalPaths
 namespace Sheaf
 namespace StackCondition
 
-universe u
-
 open Path
 
-/-- Descent transport data indexed by computational paths. -/
-structure DescentTransition (Idx : Type u) (Fiber : Idx → Type u) where
+universe u v
+
+/-- Maps between fibres indexed by computational paths. -/
+structure DescentTransition (Idx : Type u) (Fiber : Idx → Type v) where
   transport : {i j : Idx} → Path i j → Fiber i → Fiber j
   transport_refl : ∀ (i : Idx) (x : Fiber i),
     Path (transport (Path.refl i) x) x
   transport_trans : ∀ {i j k : Idx} (p : Path i j) (q : Path j k) (x : Fiber i),
     Path (transport (Path.trans p q) x) (transport q (transport p x))
 
-/-- Left-unit normalization for stack transport composition. -/
-noncomputable def transport_left_unit {A : Type u} {a b : A} (p : Path a b) :
-    RwEq (Path.trans (Path.refl a) p) p :=
-  rweq_of_step (Step.trans_refl_left p)
+namespace DescentTransition
 
-/-- Right-unit normalization for stack transport composition. -/
-noncomputable def transport_right_unit {A : Type u} {a b : A} (p : Path a b) :
-    RwEq (Path.trans p (Path.refl b)) p :=
-  rweq_of_step (Step.trans_refl_right p)
+variable {Idx : Type u} {Fiber : Idx → Type v} (T : DescentTransition Idx Fiber)
 
-/-- Associativity witness for triple transport composition. -/
-noncomputable def transport_assoc {A : Type u} {a b c d : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_of_step (Step.trans_assoc p q r)
+/-- Transport along three paths doesn't depend on the brackets. -/
+noncomputable def transportThreePath {i j k l : Idx} (p : Path i j) (q : Path j k) (r : Path k l)
+    (x : Fiber i) : Path (T.transport (Path.trans p (Path.trans q r)) x)
+      (T.transport r (T.transport q (T.transport p x))) :=
+  Path.trans (T.transport_trans p (Path.trans q r) x) (T.transport_trans q r (T.transport p x))
 
-/-- A two-step rewrite witness replacing direct equality reasoning. -/
-noncomputable def transport_cancel_normalize {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path a c) :
-    RwEq (Path.trans (Path.trans p (Path.symm p)) q) q := by
-  exact rweq_trans
-    (rweq_trans_congr_left q (rweq_of_step (Step.trans_symm p)))
-    (rweq_of_step (Step.trans_refl_left q))
+/-- A transition respects `RwEq` if paths related by `RwEq` have the same map. -/
+def Invariant : Prop :=
+  ∀ {i j : Idx} (p q : Path i j), Nonempty (RwEq p q) → ∀ x, T.transport p x = T.transport q x
 
-/-- The rewrite witness induces the expected propositional equality. -/
-theorem transport_cancel_sound {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path a c) :
-    Path.toEq (Path.trans (Path.trans p (Path.symm p)) q) = Path.toEq q := by
-  exact rweq_toEq (transport_cancel_normalize p q)
+/-- The ordinary transport. -/
+noncomputable def canonical (Fiber : Idx → Type v) : DescentTransition Idx Fiber where
+  transport := fun p x => Path.transport (D := Fiber) p x
+  transport_refl := fun _ _ => Path.refl _
+  transport_trans := fun p q x => Path.stepChain (Path.transport_trans (D := Fiber) p q x)
+
+/-- A transition that respects `RwEq` is the ordinary transport. -/
+theorem eq_canonical_of_invariant (h : T.Invariant) {i j : Idx} (p : Path i j) (x : Fiber i) :
+    T.transport p x = (canonical Fiber).transport p x := by
+  have e : i = j := p.toEq
+  subst e
+  rw [h p (Path.refl i) ⟨QuotientPathInduction.rweqAny _ _⟩ x, (T.transport_refl i x).toEq]
+  exact ((canonical Fiber).transport_refl i x).toEq.symm
+
+end DescentTransition
+
+/-! ## A transition that depends on the trace -/
+
+/-- The transition on natural numbers that adds the length of the trace. -/
+noncomputable def traceLength (Idx : Type u) : DescentTransition Idx (fun _ => Nat) where
+  transport := fun p x => x + p.steps.length
+  transport_refl := fun _ _ => Path.refl _
+  transport_trans := fun p q x => Path.stepChain (by
+    show x + (p.steps ++ q.steps).length = x + p.steps.length + q.steps.length
+    rw [List.length_append, Nat.add_assoc])
+
+/-- It doesn't respect `RwEq`: a reflexive path has the length 0, and there is a path with the same
+endpoints and one entry. -/
+theorem traceLength_not_invariant (Idx : Type u) (i : Idx) : ¬ (traceLength Idx).Invariant :=
+  fun h => absurd (h (Path.stepChain (rfl : i = i)) (Path.refl i)
+    ⟨QuotientPathInduction.rweqAny _ _⟩ 0) (Nat.one_ne_zero)
+
+/-- It isn't surjective: no number is sent to 0 along a path with one entry. -/
+theorem traceLength_not_surjective (Idx : Type u) (i : Idx) :
+    ¬ Function.Surjective ((traceLength Idx).transport (Path.stepChain (rfl : i = i))) := by
+  intro h
+  obtain ⟨x, hx⟩ := h (0 : Nat)
+  exact Nat.succ_ne_zero x hx
+
+/-- The maps `x ↦ 2 x + length` don't form a transition. -/
+theorem doubling_not_transition (Idx : Type u) (i : Idx) :
+    ¬ ∃ T : DescentTransition Idx (fun _ => Nat), ∀ {i j : Idx} (p : Path i j) (x : Nat),
+      T.transport p x = 2 * x + p.steps.length := by
+  rintro ⟨T, h⟩
+  have h1 := (T.transport_refl i 1).toEq
+  rw [h] at h1
+  exact absurd h1 (by simp [Path.refl])
 
 end StackCondition
 end Sheaf
