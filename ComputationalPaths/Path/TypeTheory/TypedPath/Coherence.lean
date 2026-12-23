@@ -47,19 +47,29 @@ returns is not shown to be a normal form, since the proof does not need that.
 The statement is not new in kind.
 
 * **Fiore and Saville**, *Coherence for bicategorical cartesian closed structure*
-  (Math. Struct. Comput. Sci.), and Saville's thesis *Cartesian closed
-  bicategories: type theory and coherence* (arXiv 2007.00624).  The free
-  cartesian closed bicategory on a set of objects has at most one 2-cell between
-  any parallel pair of 1-cells.  The thesis proves this twice, once following
-  Power and once by normalisation by evaluation, and the second proof is the
-  model for the route taken here.  We read parts of the thesis, but only the
-  abstract of the journal paper.  Differences: their 2-cells include associators
-  and unitors for substitution, which here is strict; the thesis presents products and
-  exponentials by universal arrows, and it remarks that a triangle law then need
-  not be given separately, unlike in earlier type theories that use a unit and a
-  counit, as we do; there is a terminal object there and no unit type
-  here; and here there are edges besides the computations, which coherence does
-  not touch and which `embed_eq_iff` and `embed_full` are about.
+  (Math. Struct. Comput. Sci., 2021).  In the free cartesian closed bicategory on
+  any graph, any two parallel 2-cells are equal (Theorem 5.11).  Coherence for
+  beta and eta 2-cells is therefore their theorem.  They credit the conjecture to
+  Ouaknine's thesis (McGill, 1997), and say that their main results first
+  appeared in a conference paper (LICS 2020); we have read neither of these.
+  Saville's thesis *Cartesian closed bicategories: type theory and coherence*
+  (arXiv 2007.00624) proves the case of a graph with no edges, a set of objects,
+  by a Yoneda argument (Theorem 8.5.2) and by normalisation by evaluation
+  (Theorem 8.4.6).  The second proof is the model for the route taken here.  We
+  have read parts of the paper and of the thesis, not every proof.
+
+  Their products and exponentials are given by universal arrows.  Section 5.2.1
+  of the paper names the alternative that is used here: a unit and a counit for
+  each, with naturality, invertibility, congruence and the triangle laws.  It
+  cites Hilken (1996) and Ouaknine for this.  We state one triangle for products
+  and one for functions, and derive the others.
+
+  Other differences: composition there is associative and unital only up to
+  isomorphism, so their 2-cells include associators and unitors, while
+  substitution here is strict; there is a terminal object there and no unit type
+  here; and an edge of their graph is a 1-cell, while an edge here is a path
+  between two vertices.  Coherence here is about computations, which use no edge;
+  `embed_eq_iff` and `embed_full` are about the edges.
 * **Kraus and von Raumer**, *A rewriting coherence theorem with applications in
   homotopy type theory* (arXiv 2107.01594).  For an abstract terminating
   2-polygraph with chosen fillers of its local peaks, closed under congruence
@@ -80,8 +90,9 @@ The statement is not new in kind.
 
 What this folder adds to these, as far as we have compared them: a proof checked
 in Lean for the calculus of `Syntax.lean`, with the assumption reduced to two
-named triangles, and a proof that both are needed.  We have not searched the
-literature beyond the works above, and make no claim of priority.
+named triangles, and a proof that both are needed.  A literature search in
+December 2026 found no earlier machine-checked proof and no earlier proof that
+both are needed.  It did not cover everything, so we make no claim of priority.
 -/
 
 namespace ComputationalPaths.TypedPath
