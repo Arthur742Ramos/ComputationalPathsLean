@@ -152,7 +152,7 @@ Representative named results:
 | `piOne_eq_hom` | `π₁(A,a)` identified with endomorphisms in `FundamentalGroupoid A` | `Homotopy/FundamentalGroupoid.lean` |
 | `compPathOmegaGroupoid` | the record `WeakOmegaGroupoid` for computational paths | `OmegaGroupoid.lean` |
 | `NativeWeakOmega.fullWeakOmegaGroupoid` | computational paths form a weak omega-groupoid in all dimensions | `OmegaGroupoid/NativeWeakOmegaGroupoid.lean` |
-| `PalomarOmegaGroupoid.omegaGroupoidCertificate` | the certificate for the derivation tower (up to dimension five) and its RwEq-level bicategory, with irreducible normal forms and routes fixed by the associator and unitors | `OmegaGroupoid/PalomarStatement.lean` |
+| `PalomarOmegaGroupoid.omegaGroupoidCertificate` | the certificate for the derivation tower (up to dimension five) and its RwEq-level presentation: irreducible normal forms, routes fixed by the associator and unitors, and the laws of a bicategory up to 3-cells | `OmegaGroupoid/PalomarStatement.lean` |
 
 ## 6. Design summary
 

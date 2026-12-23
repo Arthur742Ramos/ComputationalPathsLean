@@ -10,8 +10,8 @@ The certificate has two presentations:
 
 * the Type-valued derivation tower, in dimensions up to five, with core rewrite
   steps that decrease an explicit measure, and two normalizers: `normalizeDeriv`
-  reaches a strict normal form, and `strict_normalize` also cancels each step
-  against its inverse, so that no core rewrite applies to its output; and
+  reaches a strict normal form, and `strict_normalize` also cancels neighbouring
+  inverse pairs until none is left, so that no core rewrite applies to its output; and
 * the RwEq-level presentation on the path operations, with the laws of a bicategory
   whose 2-cells are invertible, up to 3-cells.  It exposes cancellation, explicit
   Mac Lane pentagon and triangle routes built from the associator and the unitors,
