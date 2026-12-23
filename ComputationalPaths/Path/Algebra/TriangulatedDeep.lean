@@ -1,14 +1,13 @@
 /-
-# Triangulated Categories via Computational Paths — Deep Module
+# Records and maps over `IntegerTableComplex` and `TriangleData`
 
-Deep formalization of triangulated category structure through the lens
-of computational paths: octahedral axiom witnesses, Verdier quotients,
-exact triangle morphisms, rotation identities, long exact sequences
-in cohomology, and localization of triangulated categories.
-
-All proofs use genuine Path/Step/trans/symm/congrArg infrastructure.
-`VerdierQuotient.preservesDist` is a placeholder: it asks for nothing.
--/
+This module records morphisms and rotations of `TriangleData`, octahedral-shape data
+(`OctahedralData`), shift-closed predicates (`ThickSubcategory`, which must contain every
+complex by `thickSubcategory_mem_all`), packages whose `preservesDist` field is `True`
+(`ThickSubcategoryPackage`), additive integer assignments (`AdditiveDegreeData`), natural
+transformations between `DerivedFunctor`s, and triangles whose first two maps compose to
+zero (`ZeroCompositeTriangle`). It does not formalize a triangulated category, distinguished
+triangles, the octahedral axiom, Verdier quotients, or long exact sequences. -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Algebra.DerivedCategoriesDeep
@@ -257,18 +256,48 @@ theorem octahedralLoop_symm (S : ShiftData) (O : OctahedralData S) :
     (Path.symm (octahedralLoop S O)).toEq = rfl := by
   simp
 
-/-! ## §4. Verdier quotient localization -/
+/-! ## §4. Shift-closed predicates and packages -/
 
-/-- A thick subcategory for Verdier quotients. -/
+/-- A predicate on `IntegerTableComplex` containing `zeroComplex` and closed under every
+`ShiftData`. Quantifying over all `ShiftData` forces every `ThickSubcategory` to contain every
+complex (`thickSubcategory_mem_all`). -/
 structure ThickSubcategory where
   mem : IntegerTableComplex → Prop
   zero_mem : mem zeroComplex
   shift_closed : ∀ (S : ShiftData) (C : IntegerTableComplex), mem C → mem (S.Sym C)
 
-/-- Verdier quotient data: localize a triangulated category at a thick subcategory. -/
-structure VerdierQuotient (S : ShiftData) where
+/-- Every `ThickSubcategory` contains every complex, because `shift_closed` quantifies
+over all `ShiftData`, including the involution swapping `zeroComplex` with `C`. -/
+theorem thickSubcategory_mem_all (N : ThickSubcategory) (C : IntegerTableComplex) :
+    N.mem C := by
+  classical
+  let swap : IntegerTableComplex → IntegerTableComplex := fun X =>
+    if X = zeroComplex then C else if X = C then zeroComplex else X
+  have hswap : ∀ X, swap (swap X) = X := by
+    intro X
+    dsimp only [swap]
+    by_cases h1 : X = zeroComplex
+    · subst h1
+      by_cases h2 : C = zeroComplex
+      · simp only [↓reduceIte, h2]
+      · simp only [↓reduceIte, h2]
+    · by_cases h2 : X = C
+      · subst h2; simp only [h1, ↓reduceIte]
+      · simp only [h1, h2, ↓reduceIte]
+  let S : ShiftData :=
+    { Sym := swap
+      unsym := swap
+      mapSym := fun {_ _} _ => zeroMap _ _
+      Sym_unsym := fun X => Path.stepChain (hswap X)
+      unsym_Sym := fun X => Path.stepChain (hswap X) }
+  have h := N.shift_closed S zeroComplex N.zero_mem
+  simpa only [S, swap, ↓reduceIte] using h
+
+/-- A `ThickSubcategory` paired with a placeholder field `preservesDist : _ → True`. No quotient
+category is constructed. -/
+structure ThickSubcategoryPackage (S : ShiftData) where
   thick : ThickSubcategory
-  /-- Asks for nothing. The name suggests that the quotient functor keeps distinguished triangles. -/
+  /-- Asks for nothing. -/
   preservesDist : ∀ (_T : TriangleData S), True
 
 theorem thick_zero_mem (N : ThickSubcategory) : N.mem zeroComplex :=
@@ -278,23 +307,15 @@ theorem thick_shift_closed (N : ThickSubcategory) (S : ShiftData) (C : IntegerTa
     (h : N.mem C) : N.mem (S.Sym C) :=
   N.shift_closed S C h
 
-/-- The trivial thick subcategory contains only zero. -/
-@[simp] noncomputable def trivialThick : ThickSubcategory where
-  mem := fun _ => True
-  zero_mem := trivial
-  shift_closed := by intro _ _ _; trivial
-
 /-- The maximal thick subcategory contains everything. -/
 @[simp] noncomputable def maximalThick : ThickSubcategory where
   mem := fun _ => True
   zero_mem := trivial
   shift_closed := by intro _ _ _; trivial
 
-theorem trivialThick_zero : trivialThick.mem zeroComplex := by simp
-
 theorem maximalThick_all (C : IntegerTableComplex) : maximalThick.mem C := by simp
 
-/-- Path witnessing that shifting zero remains in trivial thick subcategory. -/
+/-- Path witnessing `S.Sym zeroComplex` equals itself. -/
 noncomputable def shiftZeroPath (S : ShiftData) :
     Path (S.Sym zeroComplex) (S.Sym zeroComplex) :=
   Path.refl (S.Sym zeroComplex)
@@ -303,48 +324,48 @@ theorem shiftZeroPath_toEq (S : ShiftData) :
     (shiftZeroPath S).toEq = rfl := by
   simp
 
-/-! ## §5. Long exact sequences via paths -/
+/-! ## §5. Additive degree assignments -/
 
 /-- Integers `H n` for the terms of triangle data, with the additivity that a short exact sequence
 gives for ranks. This is weaker than a long exact sequence. -/
-structure LongExactData (S : ShiftData) (T : TriangleData S) where
-  H : Nat → Int → Int  -- cohomology functor H^n applied to objects
+structure AdditiveDegreeData (S : ShiftData) (T : TriangleData S) where
+  H : Nat → Int → Int  -- integer assignment at degree n
   exactAt : ∀ n, H n (T.X.obj n) + H n (T.Z.obj n) = H n (T.Y.obj n)
 
-/-- Path witnessing exactness at degree n. -/
-noncomputable def exactnessPath {S : ShiftData} {T : TriangleData S}
-    (L : LongExactData S T) (n : Nat) :
+/-- Path witnessing additivity at degree n. -/
+noncomputable def additiveDegreePath {S : ShiftData} {T : TriangleData S}
+    (L : AdditiveDegreeData S T) (n : Nat) :
     Path (L.H n (T.X.obj n) + L.H n (T.Z.obj n)) (L.H n (T.Y.obj n)) :=
   Path.stepChain (L.exactAt n)
 
-theorem exactnessPath_toEq {S : ShiftData} {T : TriangleData S}
-    (L : LongExactData S T) (n : Nat) :
-    (exactnessPath L n).toEq = L.exactAt n := by
+theorem additiveDegreePath_toEq {S : ShiftData} {T : TriangleData S}
+    (L : AdditiveDegreeData S T) (n : Nat) :
+    (additiveDegreePath L n).toEq = L.exactAt n := by
   simp
 
-/-- Symmetry of exactness path. -/
-noncomputable def exactnessPathSymm {S : ShiftData} {T : TriangleData S}
-    (L : LongExactData S T) (n : Nat) :
+/-- Symmetry of `additiveDegreePath`. -/
+noncomputable def additiveDegreePathSymm {S : ShiftData} {T : TriangleData S}
+    (L : AdditiveDegreeData S T) (n : Nat) :
     Path (L.H n (T.Y.obj n)) (L.H n (T.X.obj n) + L.H n (T.Z.obj n)) :=
-  Path.symm (exactnessPath L n)
+  Path.symm (additiveDegreePath L n)
 
-theorem exactness_round_trip {S : ShiftData} {T : TriangleData S}
-    (L : LongExactData S T) (n : Nat) :
-    (Path.trans (exactnessPath L n) (exactnessPathSymm L n)).toEq = rfl := by
+theorem additiveDegree_round_trip {S : ShiftData} {T : TriangleData S}
+    (L : AdditiveDegreeData S T) (n : Nat) :
+    (Path.trans (additiveDegreePath L n) (additiveDegreePathSymm L n)).toEq = rfl := by
   simp
 
-/-- Connecting two consecutive exactness paths. -/
-noncomputable def exactnessChain {S : ShiftData} {T : TriangleData S}
-    (L : LongExactData S T) (n : Nat)
+/-- Connecting two consecutive additivity paths. -/
+noncomputable def additiveDegreeChain {S : ShiftData} {T : TriangleData S}
+    (L : AdditiveDegreeData S T) (n : Nat)
     (hn : L.H n (T.Y.obj n) = L.H (n + 1) (T.X.obj (n + 1)) + L.H (n + 1) (T.Z.obj (n + 1))) :
     Path (L.H n (T.X.obj n) + L.H n (T.Z.obj n))
          (L.H (n + 1) (T.X.obj (n + 1)) + L.H (n + 1) (T.Z.obj (n + 1))) :=
-  Path.trans (exactnessPath L n) (Path.stepChain hn)
+  Path.trans (additiveDegreePath L n) (Path.stepChain hn)
 
-theorem exactnessChain_toEq {S : ShiftData} {T : TriangleData S}
-    (L : LongExactData S T) (n : Nat)
+theorem additiveDegreeChain_toEq {S : ShiftData} {T : TriangleData S}
+    (L : AdditiveDegreeData S T) (n : Nat)
     (hn : L.H n (T.Y.obj n) = L.H (n + 1) (T.X.obj (n + 1)) + L.H (n + 1) (T.Z.obj (n + 1))) :
-    (exactnessChain L n hn).toEq = (L.exactAt n).trans hn := by
+    (additiveDegreeChain L n hn).toEq = (L.exactAt n).trans hn := by
   simp
 
 /-! ## §6. Triangulated natural transformations -/
@@ -399,28 +420,24 @@ theorem vcomp_assoc {S T : ShiftData}
     ((vcompTriNatTrans (vcompTriNatTrans α β) γ).component C).component n x =
       ((vcompTriNatTrans α (vcompTriNatTrans β γ)).component C).component n x := by simp
 
-/-! ## §7. Exact triangle detection via paths -/
+/-! ## §7. Triangles with zero first composite -/
 
 /-- A triangle whose first two maps compose to zero.  Nothing is asked of the other composites. -/
-structure ExactTriangle (S : ShiftData) extends TriangleData S where
+structure ZeroCompositeTriangle (S : ShiftData) extends TriangleData S where
   gf_zero : ∀ n x, (compMap f g).component n x = 0
 
-theorem exactTriangle_gf {S : ShiftData} (E : ExactTriangle S) (n x : Int) :
-    (compMap E.f E.g).component n x = 0 :=
-  E.gf_zero n x
-
-/-- Path from gf to zero. -/
-noncomputable def exactTrianglePath {S : ShiftData} (E : ExactTriangle S) (n x : Int) :
+/-- Path from `gf` to zero. -/
+noncomputable def zeroCompositeTrianglePath {S : ShiftData} (E : ZeroCompositeTriangle S) (n x : Int) :
     Path ((compMap E.f E.g).component n x) 0 :=
   Path.stepChain (E.gf_zero n x)
 
-theorem exactTrianglePath_toEq {S : ShiftData} (E : ExactTriangle S) (n x : Int) :
-    (exactTrianglePath E n x).toEq = E.gf_zero n x := by
+theorem zeroCompositeTrianglePath_toEq {S : ShiftData} (E : ZeroCompositeTriangle S) (n x : Int) :
+    (zeroCompositeTrianglePath E n x).toEq = E.gf_zero n x := by
   simp
 
-/-- Zero map yields an exact triangle. -/
-@[simp] noncomputable def zeroExactTriangle (S : ShiftData) (C : IntegerTableComplex) :
-    ExactTriangle S where
+/-- The triangle `C --id--> C --0--> zeroComplex --0--> S.Sym C`. -/
+@[simp] noncomputable def zeroMapTriangle (S : ShiftData) (C : IntegerTableComplex) :
+    ZeroCompositeTriangle S where
   X := C
   Y := C
   Z := zeroComplex
@@ -429,15 +446,15 @@ theorem exactTrianglePath_toEq {S : ShiftData} (E : ExactTriangle S) (n x : Int)
   h := zeroMap zeroComplex (S.Sym C)
   gf_zero := by intro n x; simp
 
-theorem zeroExactTriangle_gf (_S : ShiftData) (C : IntegerTableComplex) (n x : Int) :
+theorem zeroMapTriangle_gf (_S : ShiftData) (C : IntegerTableComplex) (n x : Int) :
     (compMap (idMap C) (zeroMap C zeroComplex)).component n x = 0 := by simp
 
-/-- In `zeroExactTriangle` the first map is a quasi-isomorphism and the third complex has
+/-- In `zeroMapTriangle` the first map is a quasi-isomorphism and the third complex has
 homology. In a distinguished triangle that can't be, by `mappingCone_acyclic_iff`. So
-`ExactTriangle` asks for less than a distinguished triangle; for those see
+`ZeroCompositeTriangle` asks for less than a distinguished triangle; for those see
 `GrothendieckDuality.ExactTriangle`. -/
-theorem zeroExactTriangle_isQuasiIso_and_not_acyclic (S : ShiftData) (C : IntegerTableComplex) :
-    (zeroExactTriangle S C).f.IsQuasiIso ∧ ¬ (zeroExactTriangle S C).Z.toGroupComplex.Acyclic :=
+theorem zeroMapTriangle_isQuasiIso_and_not_acyclic (S : ShiftData) (C : IntegerTableComplex) :
+    (zeroMapTriangle S C).f.IsQuasiIso ∧ ¬ (zeroMapTriangle S C).Z.toGroupComplex.Acyclic :=
   ⟨idMap_isQuasiIso C, zeroComplex_not_acyclic⟩
 
 /-! ## §8. Shift compatibility paths -/
@@ -477,6 +494,48 @@ noncomputable def shiftZero (S : ShiftData) :
 theorem shiftZero_toEq (S : ShiftData) :
     (shiftZero S).toEq = rfl := by
   simp
+
+/-! ## Former names -/
+
+@[deprecated ThickSubcategoryPackage (since := "2026-12-23"), reducible]
+alias VerdierQuotient := ThickSubcategoryPackage
+
+@[deprecated maximalThick (since := "2026-12-23"), reducible]
+alias trivialThick := maximalThick
+
+@[deprecated maximalThick_all (since := "2026-12-23")]
+theorem trivialThick_zero : maximalThick.mem zeroComplex :=
+  maximalThick_all zeroComplex
+
+@[deprecated AdditiveDegreeData (since := "2026-12-23"), reducible]
+alias LongExactData := AdditiveDegreeData
+@[deprecated additiveDegreePath (since := "2026-12-23"), reducible]
+alias exactnessPath := additiveDegreePath
+@[deprecated additiveDegreePath_toEq (since := "2026-12-23")]
+alias exactnessPath_toEq := additiveDegreePath_toEq
+@[deprecated additiveDegreePathSymm (since := "2026-12-23"), reducible]
+alias exactnessPathSymm := additiveDegreePathSymm
+@[deprecated additiveDegree_round_trip (since := "2026-12-23")]
+alias exactness_round_trip := additiveDegree_round_trip
+@[deprecated additiveDegreeChain (since := "2026-12-23"), reducible]
+alias exactnessChain := additiveDegreeChain
+@[deprecated additiveDegreeChain_toEq (since := "2026-12-23")]
+alias exactnessChain_toEq := additiveDegreeChain_toEq
+
+@[deprecated ZeroCompositeTriangle (since := "2026-12-23"), reducible]
+alias ExactTriangle := ZeroCompositeTriangle
+@[deprecated ZeroCompositeTriangle.gf_zero (since := "2026-12-23")]
+alias exactTriangle_gf := ZeroCompositeTriangle.gf_zero
+@[deprecated zeroCompositeTrianglePath (since := "2026-12-23"), reducible]
+alias exactTrianglePath := zeroCompositeTrianglePath
+@[deprecated zeroCompositeTrianglePath_toEq (since := "2026-12-23")]
+alias exactTrianglePath_toEq := zeroCompositeTrianglePath_toEq
+@[deprecated zeroMapTriangle (since := "2026-12-23"), reducible]
+alias zeroExactTriangle := zeroMapTriangle
+@[deprecated zeroMapTriangle_gf (since := "2026-12-23")]
+alias zeroExactTriangle_gf := zeroMapTriangle_gf
+@[deprecated zeroMapTriangle_isQuasiIso_and_not_acyclic (since := "2026-12-23")]
+alias zeroExactTriangle_isQuasiIso_and_not_acyclic := zeroMapTriangle_isQuasiIso_and_not_acyclic
 
 end TriangulatedDeep
 end Algebra

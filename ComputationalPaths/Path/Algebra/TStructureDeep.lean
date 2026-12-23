@@ -4,10 +4,13 @@
 Records about the integer tables of `DerivedCategoriesDeep`, with their equations as
 computational paths: truncation operations that are idempotent, objects in both classes
 and the maps between them, perversity functions with `p ↦ t - p` as an involution
-(`dual_dual_perversity`), and data in the shape of a recollement, a weight structure, a
-cohomological functor and a decomposition of a perverse sheaf. The records don't have the
-laws of the notions they are close to, and no theorem about t-structures or perverse
-sheaves is proved here. -/
+(`dual_dual_perversity`), Goresky–MacPherson perversities, and records for matching `le0`
+predicates (`MatchingLe0Truncations`), gluing maps (`GluingMapData`), shifted truncation
+entries (`shiftedTruncEntry`), weight truncation data (`WeightTruncationData`),
+cohomological functors and summand decomposition data (`SummandDecompositionData`).
+The records don't have the laws of the notions they are close to, and no theorem about
+t-structures, recollements, weight structures, intersection cohomology, perverse sheaves,
+or the BBD decomposition theorem is proved here. -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Algebra.DerivedCategoriesDeep
@@ -150,71 +153,51 @@ theorem comp_zero_right_heart {T : TruncationDataExt}
     (f : HeartMorphism T H₁ H₂) (n x : Int) :
     (compHeartMorphism f (zeroHeartMorphism T H₂ H₃)).map.component n x = 0 := by simp
 
-/-! ## §3. Adjacent t-structures -/
+/-! ## §3. Matching `le0` truncation data -/
 
-/-- Two t-structures are adjacent if they share a common heart (shifted). -/
-structure AdjacentTStructures where
+/-- Two `TruncationDataExt` with equivalent `le0` predicates. These are not adjacent t-structures. -/
+structure MatchingLe0Truncations where
   T₁ : TruncationDataExt
   T₂ : TruncationDataExt
   heartEquiv : (C : IntegerTableComplex) → T₁.le0 C ↔ T₂.le0 C
 
-theorem adjacent_le0_forward (A : AdjacentTStructures) (C : IntegerTableComplex)
+theorem matchingLe0_forward (A : MatchingLe0Truncations) (C : IntegerTableComplex)
     (h : A.T₁.le0 C) : A.T₂.le0 C :=
   (A.heartEquiv C).mp h
 
-theorem adjacent_le0_backward (A : AdjacentTStructures) (C : IntegerTableComplex)
+theorem matchingLe0_backward (A : MatchingLe0Truncations) (C : IntegerTableComplex)
     (h : A.T₂.le0 C) : A.T₁.le0 C :=
   (A.heartEquiv C).mpr h
 
-/-- Self-adjacency is trivial. -/
-@[simp] noncomputable def selfAdjacent (T : TruncationDataExt) : AdjacentTStructures where
+/-- A `TruncationDataExt` matches itself. -/
+@[simp] noncomputable def selfMatchingLe0 (T : TruncationDataExt) : MatchingLe0Truncations where
   T₁ := T
   T₂ := T
   heartEquiv := fun _ => Iff.rfl
 
-theorem selfAdjacent_forward (T : TruncationDataExt) (C : IntegerTableComplex) (h : T.le0 C) :
-    adjacent_le0_forward (selfAdjacent T) C h = h := rfl
+theorem selfMatchingLe0_forward (T : TruncationDataExt) (C : IntegerTableComplex) (h : T.le0 C) :
+    matchingLe0_forward (selfMatchingLe0 T) C h = h := rfl
 
-theorem selfAdjacent_backward (T : TruncationDataExt) (C : IntegerTableComplex) (h : T.le0 C) :
-    adjacent_le0_backward (selfAdjacent T) C h = h := rfl
+theorem selfMatchingLe0_backward (T : TruncationDataExt) (C : IntegerTableComplex) (h : T.le0 C) :
+    matchingLe0_backward (selfMatchingLe0 T) C h = h := rfl
 
-/-! ## §4. Recollement / gluing of t-structures -/
+/-! ## §4. Gluing map data -/
 
-/-- A recollement is a gluing of derived categories. -/
-structure Recollement (S : ShiftData) where
-  /-- The three categories in the recollement -/
+/-- Four operations on `IntegerTableComplex` and two maps, without adjunction or gluing laws.
+This is not a recollement. -/
+structure GluingMapData (S : ShiftData) where
+  /-- Operation representing the open part. -/
   D_open : IntegerTableComplex → IntegerTableComplex
+  /-- Operation representing the closed part. -/
   D_closed : IntegerTableComplex → IntegerTableComplex
-  /-- Functors of the recollement -/
+  /-- Operation named `i_star`. -/
   i_star : IntegerTableComplex → IntegerTableComplex
+  /-- Operation named `j_shriek`. -/
   j_shriek : IntegerTableComplex → IntegerTableComplex
-  /-- Adjunction data: i* is left adjoint to i_* -/
+  /-- Map from `C` to `i_star (D_closed C)`, without adjunction laws. -/
   adj_unit : (C : IntegerTableComplex) → IntegerTableMap C (i_star (D_closed C))
-  /-- j_! is left adjoint to j* -/
+  /-- Map from `j_shriek (D_open C)` to `C`, without adjunction laws. -/
   adj_counit : (C : IntegerTableComplex) → IntegerTableMap (j_shriek (D_open C)) C
-
-/-- Path witnessing functoriality of i*. -/
-noncomputable def recollementIStarPath (S : ShiftData) (R : Recollement S)
-    (C : IntegerTableComplex) :
-    Path (R.i_star C) (R.i_star C) :=
-  Path.refl (R.i_star C)
-
-theorem recollementIStarPath_toEq (S : ShiftData) (R : Recollement S) (C : IntegerTableComplex) :
-    (recollementIStarPath S R C).toEq = rfl := by
-  simp
-
-/-- The recollement unit-counit loop. -/
-noncomputable def recollementLoop (S : ShiftData) (_R : Recollement S) (C : IntegerTableComplex) :
-    Path C C :=
-  Path.trans (Path.refl C) (Path.refl C)
-
-theorem recollementLoop_toEq (S : ShiftData) (R : Recollement S) (C : IntegerTableComplex) :
-    (recollementLoop S R C).toEq = rfl := by
-  simp
-
-theorem recollementLoop_symm (S : ShiftData) (R : Recollement S) (C : IntegerTableComplex) :
-    Path.symm (recollementLoop S R C) = recollementLoop S R C := by
-  simp [recollementLoop]
 
 /-! ## §5. Extended perverse sheaf theory -/
 
@@ -433,49 +416,46 @@ theorem comp_assoc_perverse {T : TruncationDataExt}
     (compPerverseMorphism (compPerverseMorphism f g) h).underlying.map.component n x =
       (compPerverseMorphism f (compPerverseMorphism g h)).underlying.map.component n x := by simp
 
-/-! ## §6. Intersection cohomology paths -/
+/-! ## §6. Shifted truncation entries -/
 
-/-- Intersection cohomology computed via perversity-truncated complex. -/
-@[simp] noncomputable def intersectionCohomology (T : TruncationDataExt)
+/-- The `n`-th integer entry of `T.truncLE (T.truncGE C)` plus `p n`. This is not intersection
+cohomology. -/
+@[simp] noncomputable def shiftedTruncEntry (T : TruncationDataExt)
     (p : Perversity) (C : IntegerTableComplex) (n : Nat) : Int :=
   (T.truncLE (T.truncGE C)).obj (Int.ofNat n) + p n
 
-theorem IC_zero_perversity (T : TruncationDataExt) (C : IntegerTableComplex) (n : Nat) :
-    intersectionCohomology T zeroPerversity C n =
+theorem shiftedTruncEntry_zeroPerversity (T : TruncationDataExt) (C : IntegerTableComplex) (n : Nat) :
+    shiftedTruncEntry T zeroPerversity C n =
       (T.truncLE (T.truncGE C)).obj (Int.ofNat n) + 0 := by simp
 
-theorem IC_zero_perversity_simplified (T : TruncationDataExt) (C : IntegerTableComplex) (n : Nat) :
-    intersectionCohomology T zeroPerversity C n =
+theorem shiftedTruncEntry_zeroPerversity_eq (T : TruncationDataExt) (C : IntegerTableComplex) (n : Nat) :
+    shiftedTruncEntry T zeroPerversity C n =
       (T.truncLE (T.truncGE C)).obj (Int.ofNat n) := by
-  simp [intersectionCohomology, zeroPerversity]
+  simp [shiftedTruncEntry, zeroPerversity]
 
-/-- Path from IC with zero perversity to underlying truncation. -/
-noncomputable def IC_zero_path (T : TruncationDataExt) (C : IntegerTableComplex) (n : Nat) :
-    Path (intersectionCohomology T zeroPerversity C n)
+/-- Path from `shiftedTruncEntry` with `zeroPerversity` to the underlying truncation entry. -/
+noncomputable def shiftedTruncEntry_zeroPerversity_path (T : TruncationDataExt) (C : IntegerTableComplex) (n : Nat) :
+    Path (shiftedTruncEntry T zeroPerversity C n)
          ((T.truncLE (T.truncGE C)).obj (Int.ofNat n)) :=
-  Path.stepChain (IC_zero_perversity_simplified T C n)
+  Path.stepChain (shiftedTruncEntry_zeroPerversity_eq T C n)
 
-theorem IC_zero_path_toEq (T : TruncationDataExt) (C : IntegerTableComplex) (n : Nat) :
-    (IC_zero_path T C n).toEq = IC_zero_perversity_simplified T C n := by
+theorem shiftedTruncEntry_zeroPerversity_path_toEq (T : TruncationDataExt) (C : IntegerTableComplex) (n : Nat) :
+    (shiftedTruncEntry_zeroPerversity_path T C n).toEq = shiftedTruncEntry_zeroPerversity_eq T C n := by
   simp
 
-/-- Poincaré–Verdier duality path: IC with p and IC with dual p. -/
-noncomputable def PVDualityPath (T : TruncationDataExt) (p : Perversity)
+/-- Path relating `shiftedTruncEntry` for `dualPerversity (dualPerversity p)` and for `p`. -/
+noncomputable def shiftedTruncEntry_dualDual_path (T : TruncationDataExt) (p : Perversity)
     (C : IntegerTableComplex) (n : Nat) :
-    Path (intersectionCohomology T (dualPerversity (dualPerversity p)) C n)
-         (intersectionCohomology T p C n) := by
-  simp [intersectionCohomology]
+    Path (shiftedTruncEntry T (dualPerversity (dualPerversity p)) C n)
+         (shiftedTruncEntry T p C n) := by
+  simp [shiftedTruncEntry]
   exact Path.stepChain (by omega)
 
-theorem PVDualityPath_toEq (T : TruncationDataExt) (p : Perversity)
-    (C : IntegerTableComplex) (n : Nat) :
-    (PVDualityPath T p C n).toEq =
-      (PVDualityPath T p C n).toEq := rfl
+/-! ## §7. Weight truncation data -/
 
-/-! ## §7. Weight structures (dual to t-structures) -/
-
-/-- A weight structure (Bondarko). -/
-structure WeightStructure where
+/-- Two predicates on `IntegerTableComplex` and two maps landing in them, without the axioms of a
+weight structure. -/
+structure WeightTruncationData where
   wLE : IntegerTableComplex → Prop
   wGE : IntegerTableComplex → Prop
   wTruncLE : IntegerTableComplex → IntegerTableComplex
@@ -483,34 +463,11 @@ structure WeightStructure where
   wTruncLE_mem : (C : IntegerTableComplex) → wLE (wTruncLE C)
   wTruncGE_mem : (C : IntegerTableComplex) → wGE (wTruncGE C)
 
-theorem weight_truncLE_mem (W : WeightStructure) (C : IntegerTableComplex) :
-    W.wLE (W.wTruncLE C) :=
-  W.wTruncLE_mem C
-
-theorem weight_truncGE_mem (W : WeightStructure) (C : IntegerTableComplex) :
-    W.wGE (W.wTruncGE C) :=
-  W.wTruncGE_mem C
-
-/-- Weight complex: object in the heart of a weight structure. -/
-structure WeightHeartObj (W : WeightStructure) where
+/-- An `IntegerTableComplex` satisfying both predicates of `WeightTruncationData`. -/
+structure WeightHeartData (W : WeightTruncationData) where
   obj : IntegerTableComplex
   inWLE : W.wLE obj
   inWGE : W.wGE obj
-
-theorem weightHeart_in_wLE (W : WeightStructure) (H : WeightHeartObj W) :
-    W.wLE H.obj := H.inWLE
-
-theorem weightHeart_in_wGE (W : WeightStructure) (H : WeightHeartObj W) :
-    W.wGE H.obj := H.inWGE
-
-/-- Path witnessing weight heart membership. -/
-noncomputable def weightHeartObjPath (W : WeightStructure) (H : WeightHeartObj W) :
-    Path H.obj H.obj :=
-  Path.trans (Path.refl H.obj) (Path.refl H.obj)
-
-theorem weightHeartObjPath_toEq (W : WeightStructure) (H : WeightHeartObj W) :
-    (weightHeartObjPath W H).toEq = rfl := by
-  simp
 
 /-! ## §8. Cohomological functors on t-structures -/
 
@@ -573,38 +530,38 @@ theorem cohFunctorIdLoop_toEq (T : TruncationDataExt) (F : CohomologicalFunctor 
     (cohFunctorIdLoop T F C n x).toEq = rfl := by
   simp
 
-/-! ## §9. BBD decomposition theorem data -/
+/-! ## §9. Summand decomposition data -/
 
-/-- Data for the BBD decomposition theorem:
-    a perverse sheaf decomposes as a direct sum of shifted IC complexes. -/
-structure BBDDecomposition (T : TruncationDataExt) where
+/-- A `PerverseSheafDataExt`, indexed summand data, and the equation `obj 0 = 0`, which does not
+mention the summands. This is not the BBD decomposition theorem. -/
+structure SummandDecompositionData (T : TruncationDataExt) where
   perverse : PerverseSheafDataExt T
   numSummands : Nat
   summandPerversity : Fin numSummands → Perversity
   summandShift : Fin numSummands → Int
-  /-- Each summand is an IC complex -/
+  /-- An indexed family of integer tables. -/
   summandObj : Fin numSummands → IntegerTableComplex
-  /-- The decomposition assembles correctly -/
+  /-- Requires the degree-0 entry of `perverse.heartObj.obj` to be `0`. -/
   assemblyEq : perverse.heartObj.obj.obj 0 = 0
 
-/-- Path witnessing the BBD decomposition. -/
-noncomputable def bbdDecompPath (T : TruncationDataExt) (D : BBDDecomposition T) :
+/-- Path witnessing `D.assemblyEq`. -/
+noncomputable def summandDecompZeroPath (T : TruncationDataExt) (D : SummandDecompositionData T) :
     Path (D.perverse.heartObj.obj.obj 0)
          0 :=
   Path.stepChain D.assemblyEq
 
-theorem bbdDecompPath_toEq (T : TruncationDataExt) (D : BBDDecomposition T) :
-    (bbdDecompPath T D).toEq = D.assemblyEq := by
+theorem summandDecompZeroPath_toEq (T : TruncationDataExt) (D : SummandDecompositionData T) :
+    (summandDecompZeroPath T D).toEq = D.assemblyEq := by
   simp
 
-/-- Symmetry of decomposition. -/
-noncomputable def bbdDecompSymm (T : TruncationDataExt) (D : BBDDecomposition T) :
+/-- Symmetry of `summandDecompZeroPath`. -/
+noncomputable def summandDecompZeroSymm (T : TruncationDataExt) (D : SummandDecompositionData T) :
     Path 0
          (D.perverse.heartObj.obj.obj 0) :=
-  Path.symm (bbdDecompPath T D)
+  Path.symm (summandDecompZeroPath T D)
 
-theorem bbdDecomp_round_trip (T : TruncationDataExt) (D : BBDDecomposition T) :
-    (Path.trans (bbdDecompPath T D) (bbdDecompSymm T D)).toEq = rfl := by
+theorem summandDecompZero_round_trip (T : TruncationDataExt) (D : SummandDecompositionData T) :
+    (Path.trans (summandDecompZeroPath T D) (summandDecompZeroSymm T D)).toEq = rfl := by
   simp
 
 /-! ## Former names -/
@@ -614,6 +571,59 @@ alias TStructureExt := TruncationDataExt
 
 @[deprecated PerverseSheafDataExt (since := "2026-12-23"), reducible]
 alias PerverseSheafExt := PerverseSheafDataExt
+
+@[deprecated MatchingLe0Truncations (since := "2026-12-23"), reducible]
+alias AdjacentTStructures := MatchingLe0Truncations
+@[deprecated matchingLe0_forward (since := "2026-12-23")]
+alias adjacent_le0_forward := matchingLe0_forward
+@[deprecated matchingLe0_backward (since := "2026-12-23")]
+alias adjacent_le0_backward := matchingLe0_backward
+@[deprecated selfMatchingLe0 (since := "2026-12-23"), reducible]
+alias selfAdjacent := selfMatchingLe0
+@[deprecated selfMatchingLe0_forward (since := "2026-12-23")]
+alias selfAdjacent_forward := selfMatchingLe0_forward
+@[deprecated selfMatchingLe0_backward (since := "2026-12-23")]
+alias selfAdjacent_backward := selfMatchingLe0_backward
+
+@[deprecated GluingMapData (since := "2026-12-23"), reducible]
+alias Recollement := GluingMapData
+
+@[deprecated shiftedTruncEntry (since := "2026-12-23"), reducible]
+alias intersectionCohomology := shiftedTruncEntry
+@[deprecated shiftedTruncEntry_zeroPerversity (since := "2026-12-23")]
+alias IC_zero_perversity := shiftedTruncEntry_zeroPerversity
+@[deprecated shiftedTruncEntry_zeroPerversity_eq (since := "2026-12-23")]
+alias IC_zero_perversity_simplified := shiftedTruncEntry_zeroPerversity_eq
+@[deprecated shiftedTruncEntry_zeroPerversity_path (since := "2026-12-23"), reducible]
+alias IC_zero_path := shiftedTruncEntry_zeroPerversity_path
+@[deprecated shiftedTruncEntry_zeroPerversity_path_toEq (since := "2026-12-23")]
+alias IC_zero_path_toEq := shiftedTruncEntry_zeroPerversity_path_toEq
+@[deprecated shiftedTruncEntry_dualDual_path (since := "2026-12-23"), reducible]
+alias PVDualityPath := shiftedTruncEntry_dualDual_path
+
+@[deprecated WeightTruncationData (since := "2026-12-23"), reducible]
+alias WeightStructure := WeightTruncationData
+@[deprecated WeightTruncationData.wTruncLE_mem (since := "2026-12-23")]
+alias weight_truncLE_mem := WeightTruncationData.wTruncLE_mem
+@[deprecated WeightTruncationData.wTruncGE_mem (since := "2026-12-23")]
+alias weight_truncGE_mem := WeightTruncationData.wTruncGE_mem
+@[deprecated WeightHeartData (since := "2026-12-23"), reducible]
+alias WeightHeartObj := WeightHeartData
+@[deprecated WeightHeartData.inWLE (since := "2026-12-23")]
+alias weightHeart_in_wLE := WeightHeartData.inWLE
+@[deprecated WeightHeartData.inWGE (since := "2026-12-23")]
+alias weightHeart_in_wGE := WeightHeartData.inWGE
+
+@[deprecated SummandDecompositionData (since := "2026-12-23"), reducible]
+alias BBDDecomposition := SummandDecompositionData
+@[deprecated summandDecompZeroPath (since := "2026-12-23"), reducible]
+alias bbdDecompPath := summandDecompZeroPath
+@[deprecated summandDecompZeroPath_toEq (since := "2026-12-23")]
+alias bbdDecompPath_toEq := summandDecompZeroPath_toEq
+@[deprecated summandDecompZeroSymm (since := "2026-12-23"), reducible]
+alias bbdDecompSymm := summandDecompZeroSymm
+@[deprecated summandDecompZero_round_trip (since := "2026-12-23")]
+alias bbdDecomp_round_trip := summandDecompZero_round_trip
 
 end TStructureDeep
 end Algebra
