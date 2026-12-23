@@ -1,392 +1,215 @@
 /-
 # Descent Theory via Computational Paths
 
-Fiber functors, descent data as path coherence, Galois descent,
-effective descent, Beck-Chevalley condition — all realized through
-multi-step `Path.trans`/`Path.symm`/`Path.congrArg` chains.
+Families of types over a base, descent along a surjection, the Beck-Chevalley
+condition for functions on finite sets, and invariant functions of a group
+action. The conditions are stated with paths.
 
 ## Main results
-- Fiber functor coherence and composition laws
-- Descent data cocycle conditions via explicit path algebra
-- Galois descent: G-equivariant objects ↔ objects over quotient
-- Effective descent criteria
-- Beck-Chevalley natural squares
-- 30 theorems with non-trivial proof chains
+- `descend`: a family with descent data along a surjection comes from the base
+- `cocycle_unit`: the cocycle condition implies the unit condition
+- `invariantEquiv`: G-invariant functions are the functions on the quotient
+- `equalizer_descent`: functions on the base as functions that agree on the kernel pair
+- `beck_chevalley`: the Beck-Chevalley condition holds for a pullback square
+- `beck_chevalley_fails`: it can fail for a commutative square
 -/
 
-import ComputationalPaths.Path.Basic
-
-namespace ComputationalPaths.Path.Algebra.DescentDeep
-
-open ComputationalPaths.Path
-
-universe u
-
-/-! ## Fiber structures -/
-
-/-- A fiber functor with transport and coherence. -/
-structure FiberFunctor (B : Type u) where
-  fiber : B → Type u
-  lift : {b₁ b₂ : B} → Path b₁ b₂ → fiber b₁ → fiber b₂
-  liftComp : {b₁ b₂ b₃ : B} → (p : Path b₁ b₂) → (q : Path b₂ b₃) →
-    (x : fiber b₁) → Path (lift (Path.trans p q) x) (lift q (lift p x))
-
-/-- Descent datum: gluing data satisfying cocycle. -/
-structure DescentDatum (B : Type u) (F : FiberFunctor B) where
-  glue : {b₁ b₂ : B} → Path b₁ b₂ → F.fiber b₁ → F.fiber b₂
-  cocycle : {b₁ b₂ b₃ : B} → (p : Path b₁ b₂) → (q : Path b₂ b₃) →
-    (x : F.fiber b₁) → Path (glue (Path.trans p q) x) (glue q (glue p x))
-
-/-- Group action on a type. -/
-structure GAction (G : Type u) (X : Type u) where
-  act : G → X → X
-  mul : G → G → G
-  actComp : (g h : G) → (x : X) → Path (act (mul g h) x) (act g (act h x))
-  actAssoc : (g h k : G) → (x : X) →
-    Path (act (mul (mul g h) k) x) (act (mul g (mul h k)) x)
-
-/-- Equivariant map between G-sets. -/
-structure GEquivMap {G X Y : Type u} (AX : GAction G X) (AY : GAction G Y) where
-  map : X → Y
-  equivar : (g : G) → (x : X) → Path (map (AX.act g x)) (AY.act g (map x))
-
-/-- Beck-Chevalley square. -/
-structure BCSquare (B₁ B₂ C₁ C₂ : Type u)
-    (f : B₁ → B₂) (g : C₁ → C₂) (u : B₁ → C₁) (v : B₂ → C₂) where
-  comm : (b : B₁) → Path (v (f b)) (g (u b))
-
-/-- Effective descent: global section compatible with glue. -/
-structure EffDescent (B : Type u) (F : FiberFunctor B) (D : DescentDatum B F) where
-  sect : (b : B) → F.fiber b
-  compat : {b₁ b₂ : B} → (p : Path b₁ b₂) →
-    Path (D.glue p (sect b₁)) (sect b₂)
-
-variable {B : Type u} {F : FiberFunctor B}
-
-/-! ## 1. Fiber liftComp: symm distributes -/
-
-theorem liftComp_symm_trans (F : FiberFunctor B) {b₁ b₂ b₃ : B}
-    (p : Path b₁ b₂) (q : Path b₂ b₃)
-    (x : F.fiber b₁) :
-    Path.symm (Path.trans (F.liftComp p q x)
-      (Path.congrArg (F.lift q) (F.liftComp (Path.refl b₁) p x))) =
-    Path.trans
-      (Path.symm (Path.congrArg (F.lift q) (F.liftComp (Path.refl b₁) p x)))
-      (Path.symm (F.liftComp p q x)) :=
-  Path.symm_trans _ _
-
-/-! ## 2. Fiber liftComp: double symm -/
-
-theorem liftComp_double_symm (F : FiberFunctor B) {b₁ b₂ b₃ : B}
-    (p : Path b₁ b₂) (q : Path b₂ b₃) (x : F.fiber b₁) :
-    Path.symm (Path.symm (F.liftComp p q x)) = F.liftComp p q x :=
-  Path.symm_symm _
-
-/-! ## 3. Fiber liftComp: congrArg distributes over trans -/
-
-theorem congrArg_liftComp_trans (F : FiberFunctor B) {b₁ b₂ b₃ : B}
-    (p : Path b₁ b₂) (q : Path b₂ b₃) (x : F.fiber b₁)
-    (h : F.fiber b₃ → F.fiber b₃) :
-    Path.congrArg h (Path.trans (F.liftComp p q x) (Path.symm (F.liftComp p q x))) =
-    Path.trans
-      (Path.congrArg h (F.liftComp p q x))
-      (Path.congrArg h (Path.symm (F.liftComp p q x))) :=
-  Path.congrArg_trans h _ _
-
-/-! ## 4. congrArg composition through fiber -/
-
-theorem congrArg_comp_fiber (F : FiberFunctor B) {b₁ b₂ b₃ : B}
-    (p : Path b₁ b₂) (q : Path b₂ b₃) (x : F.fiber b₁)
-    (h : F.fiber b₃ → F.fiber b₃) (k : F.fiber b₃ → F.fiber b₃) :
-    Path.congrArg (fun z => k (h z)) (F.liftComp p q x) =
-    Path.congrArg k (Path.congrArg h (F.liftComp p q x)) := by
-  rw [Path.congrArg_comp]
-
-/-! ## 5. Cocycle: symm distributes -/
-
-theorem cocycle_symm_distribute (D : DescentDatum B F) {b₁ b₂ b₃ : B}
-    (p : Path b₁ b₂) (q : Path b₂ b₃) (x : F.fiber b₁) :
-    Path.symm (Path.trans (D.cocycle p q x)
-      (Path.symm (D.cocycle p q x))) =
-    Path.trans
-      (Path.symm (Path.symm (D.cocycle p q x)))
-      (Path.symm (D.cocycle p q x)) :=
-  Path.symm_trans _ _
-
-/-! ## 6. Cocycle: double symm -/
-
-theorem cocycle_double_symm (D : DescentDatum B F) {b₁ b₂ b₃ : B}
-    (p : Path b₁ b₂) (q : Path b₂ b₃) (x : F.fiber b₁) :
-    Path.symm (Path.symm (D.cocycle p q x)) = D.cocycle p q x :=
-  Path.symm_symm _
-
-/-! ## 7. Cocycle: congrArg over symm -/
-
-theorem congrArg_cocycle_symm (D : DescentDatum B F) {b₁ b₂ b₃ : B}
-    (p : Path b₁ b₂) (q : Path b₂ b₃) (x : F.fiber b₁)
-    (h : F.fiber b₃ → F.fiber b₃) :
-    Path.congrArg h (Path.symm (D.cocycle p q x)) =
-    Path.symm (Path.congrArg h (D.cocycle p q x)) :=
-  Path.congrArg_symm h _
-
-/-! ## 8. Cocycle: congrArg distributes over roundtrip -/
-
-theorem congrArg_cocycle_roundtrip (D : DescentDatum B F) {b₁ b₂ b₃ : B}
-    (p : Path b₁ b₂) (q : Path b₂ b₃) (x : F.fiber b₁)
-    (h : F.fiber b₃ → F.fiber b₃) :
-    Path.congrArg h (Path.trans (D.cocycle p q x) (Path.symm (D.cocycle p q x))) =
-    Path.trans
-      (Path.congrArg h (D.cocycle p q x))
-      (Path.congrArg h (Path.symm (D.cocycle p q x))) :=
-  Path.congrArg_trans h _ _
-
-/-! ## 9. Cocycle: three-step reassociation -/
-
-theorem cocycle_three_assoc (D : DescentDatum B F) {b₁ b₂ b₃ : B}
-    (p : Path b₁ b₂) (q : Path b₂ b₃) (x : F.fiber b₁) :
-    Path.trans
-      (Path.trans (D.cocycle p q x) (Path.symm (D.cocycle p q x)))
-      (D.cocycle p q x) =
-    Path.trans (D.cocycle p q x)
-      (Path.trans (Path.symm (D.cocycle p q x)) (D.cocycle p q x)) :=
-  Path.trans_assoc _ _ _
-
-/-! ## 10. Cocycle roundtrip: toEq is refl -/
-
-theorem cocycle_roundtrip_toEq (D : DescentDatum B F) {b₁ b₂ b₃ : B}
-    (p : Path b₁ b₂) (q : Path b₂ b₃) (x : F.fiber b₁) :
-    (Path.trans (D.cocycle p q x) (Path.symm (D.cocycle p q x))).toEq = rfl := by
-  simp
-
-/-! ## 11. Effective descent: section chain assoc -/
-
-theorem eff_section_assoc {D : DescentDatum B F} (E : EffDescent B F D)
-    {b₁ b₂ b₃ : B} (p : Path b₁ b₂) (q : Path b₂ b₃) :
-    Path.trans
-      (Path.trans (D.cocycle p q (E.sect b₁))
-                  (Path.congrArg (D.glue q) (E.compat p)))
-      (E.compat q) =
-    Path.trans (D.cocycle p q (E.sect b₁))
-      (Path.trans (Path.congrArg (D.glue q) (E.compat p))
-                  (E.compat q)) :=
-  Path.trans_assoc _ _ _
-
-/-! ## 12. Effective descent: symm of section chain -/
-
-theorem eff_section_symm {D : DescentDatum B F} (E : EffDescent B F D)
-    {b₁ b₂ b₃ : B} (p : Path b₁ b₂) (q : Path b₂ b₃) :
-    Path.symm (Path.trans (D.cocycle p q (E.sect b₁))
-                          (Path.congrArg (D.glue q) (E.compat p))) =
-    Path.trans
-      (Path.symm (Path.congrArg (D.glue q) (E.compat p)))
-      (Path.symm (D.cocycle p q (E.sect b₁))) :=
-  Path.symm_trans _ _
-
-/-! ## 13. Effective descent: double symm of compat -/
-
-theorem eff_compat_double_symm {D : DescentDatum B F} (E : EffDescent B F D)
-    {b₁ b₂ : B} (p : Path b₁ b₂) :
-    Path.symm (Path.symm (E.compat p)) = E.compat p :=
-  Path.symm_symm _
-
-/-! ## 14. Effective descent: congrArg of compat symm -/
-
-theorem eff_congrArg_compat_symm {D : DescentDatum B F} (E : EffDescent B F D)
-    {b₁ b₂ : B} (p : Path b₁ b₂) (h : F.fiber b₂ → F.fiber b₂) :
-    Path.congrArg h (Path.symm (E.compat p)) =
-    Path.symm (Path.congrArg h (E.compat p)) :=
-  Path.congrArg_symm h _
-
-/-! ## 15. G-action: double symm of actComp -/
-
-theorem gaction_actComp_double_symm {G X : Type u} (A : GAction G X)
-    (g h : G) (x : X) :
-    Path.symm (Path.symm (A.actComp g h x)) = A.actComp g h x :=
-  Path.symm_symm _
-
-/-! ## 16. G-action: congrArg distributes over actComp -/
-
-theorem congrArg_actComp {G X Y : Type u} (A : GAction G X) (f : X → Y)
-    (g h : G) (x : X) :
-    Path.congrArg f (Path.symm (A.actComp g h x)) =
-    Path.symm (Path.congrArg f (A.actComp g h x)) :=
-  Path.congrArg_symm f _
-
-/-! ## 17. G-action: actComp roundtrip toEq -/
-
-theorem gaction_roundtrip_toEq {G X : Type u} (A : GAction G X)
-    (g h : G) (x : X) :
-    (Path.trans (A.actComp g h x) (Path.symm (A.actComp g h x))).toEq = rfl := by
-  simp
-
-/-! ## 18. G-action: symm distributes over actComp chain -/
-
-theorem gaction_chain_symm {G X : Type u} (A : GAction G X)
-    (g h : G) (x : X) :
-    Path.symm (Path.trans (A.actComp g h x)
-                          (Path.symm (A.actComp g h x))) =
-    Path.trans
-      (Path.symm (Path.symm (A.actComp g h x)))
-      (Path.symm (A.actComp g h x)) :=
-  Path.symm_trans _ _
-
-/-! ## 19. G-action: three-step associativity -/
-
-theorem gaction_three_assoc {G X : Type u} (A : GAction G X)
-    (g h : G) (x : X) :
-    Path.trans
-      (Path.trans (A.actComp g h x) (Path.symm (A.actComp g h x)))
-      (A.actComp g h x) =
-    Path.trans (A.actComp g h x)
-      (Path.trans (Path.symm (A.actComp g h x)) (A.actComp g h x)) :=
-  Path.trans_assoc _ _ _
-
-/-! ## 20. G-action: congrArg distributes over actComp roundtrip -/
-
-theorem congrArg_actComp_roundtrip {G X Y : Type u} (A : GAction G X)
-    (f : X → Y) (g h : G) (x : X) :
-    Path.congrArg f (Path.trans (A.actComp g h x) (Path.symm (A.actComp g h x))) =
-    Path.trans (Path.congrArg f (A.actComp g h x))
-              (Path.congrArg f (Path.symm (A.actComp g h x))) :=
-  Path.congrArg_trans f _ _
-
-/-! ## 21. Equivariant map: symm distributes over composition -/
-
-theorem equivar_symm_distribute {G X Y Z : Type u}
-    {AX : GAction G X} {AY : GAction G Y} {AZ : GAction G Z}
-    (f : GEquivMap AX AY) (h : GEquivMap AY AZ) (g : G) (x : X) :
-    Path.symm (Path.trans (Path.congrArg h.map (f.equivar g x))
-                          (h.equivar g (f.map x))) =
-    Path.trans (Path.symm (h.equivar g (f.map x)))
-              (Path.symm (Path.congrArg h.map (f.equivar g x))) :=
-  Path.symm_trans _ _
-
-/-! ## 22. Equivariant map: three-step reassociation -/
-
-theorem equivar_compose_assoc {G X Y Z : Type u}
-    {AX : GAction G X} {AY : GAction G Y} {AZ : GAction G Z}
-    (f : GEquivMap AX AY) (h : GEquivMap AY AZ) (g : G) (x : X) :
-    Path.trans
-      (Path.trans (Path.congrArg h.map (f.equivar g x))
-                  (h.equivar g (f.map x)))
-      (Path.symm (h.equivar g (f.map x))) =
-    Path.trans (Path.congrArg h.map (f.equivar g x))
-      (Path.trans (h.equivar g (f.map x))
-                  (Path.symm (h.equivar g (f.map x)))) :=
-  Path.trans_assoc _ _ _
-
-/-! ## 23. Equivariant map: congrArg distributes -/
-
-theorem equivar_congrArg_trans {G X Y Z : Type u}
-    {AX : GAction G X} {AY : GAction G Y}
-    (f : GEquivMap AX AY) (k : Y → Z) (g : G) (x : X) :
-    Path.congrArg k (Path.trans (f.equivar g x) (Path.symm (f.equivar g x))) =
-    Path.trans (Path.congrArg k (f.equivar g x))
-              (Path.congrArg k (Path.symm (f.equivar g x))) :=
-  Path.congrArg_trans k _ _
-
-/-! ## 24. Equivariant: double symm -/
-
-theorem equivar_double_symm {G X Y : Type u}
-    {AX : GAction G X} {AY : GAction G Y}
-    (f : GEquivMap AX AY) (g : G) (x : X) :
-    Path.symm (Path.symm (f.equivar g x)) = f.equivar g x :=
-  Path.symm_symm _
-
-/-! ## 25. Beck-Chevalley: double symm -/
-
-theorem bc_double_symm {B₁ B₂ C₁ C₂ : Type u}
-    {f : B₁ → B₂} {g : C₁ → C₂} {u : B₁ → C₁} {v : B₂ → C₂}
-    (bc : BCSquare B₁ B₂ C₁ C₂ f g u v) (b : B₁) :
-    Path.symm (Path.symm (bc.comm b)) = bc.comm b :=
-  Path.symm_symm _
-
-/-! ## 26. Beck-Chevalley: congrArg of symm -/
-
-theorem bc_congrArg_symm {B₁ B₂ C₁ C₂ D : Type u}
-    {f : B₁ → B₂} {g : C₁ → C₂} {u : B₁ → C₁} {v : B₂ → C₂}
-    (bc : BCSquare B₁ B₂ C₁ C₂ f g u v) (h : C₂ → D) (b : B₁) :
-    Path.congrArg h (Path.symm (bc.comm b)) =
-    Path.symm (Path.congrArg h (bc.comm b)) :=
-  Path.congrArg_symm h _
-
-/-! ## 27. Beck-Chevalley: naturality with path -/
-
-theorem bc_naturality_symm {B₁ B₂ C₁ C₂ : Type u}
-    {f : B₁ → B₂} {g : C₁ → C₂} {u : B₁ → C₁} {v : B₂ → C₂}
-    (bc : BCSquare B₁ B₂ C₁ C₂ f g u v) (b b' : B₁) (p : Path b b') :
-    Path.symm (Path.trans (Path.congrArg (fun x => v (f x)) p) (bc.comm b')) =
-    Path.trans (Path.symm (bc.comm b'))
-              (Path.symm (Path.congrArg (fun x => v (f x)) p)) :=
-  Path.symm_trans _ _
-
-/-! ## 28. Cocycle: four-step calc with reassociation -/
-
-theorem cocycle_four_step_calc (D : DescentDatum B F) {b₁ b₂ b₃ : B}
-    (p : Path b₁ b₂) (q : Path b₂ b₃) (x : F.fiber b₁) :
-    Path.trans
-      (Path.trans
-        (Path.trans (D.cocycle p q x) (Path.symm (D.cocycle p q x)))
-        (D.cocycle p q x))
-      (Path.symm (D.cocycle p q x)) =
-    Path.trans
-      (Path.trans (D.cocycle p q x) (Path.symm (D.cocycle p q x)))
-      (Path.trans (D.cocycle p q x) (Path.symm (D.cocycle p q x))) := by
-  calc Path.trans
-        (Path.trans
-          (Path.trans (D.cocycle p q x) (Path.symm (D.cocycle p q x)))
-          (D.cocycle p q x))
-        (Path.symm (D.cocycle p q x))
-      = Path.trans (Path.trans (D.cocycle p q x) (Path.symm (D.cocycle p q x)))
-          (Path.trans (D.cocycle p q x) (Path.symm (D.cocycle p q x))) := by
-        rw [Path.trans_assoc]
-
-/-! ## 29. Equivariant: four-step calc -/
-
-theorem equivar_four_step_calc {G X Y : Type u}
-    {AX : GAction G X} {AY : GAction G Y}
-    (f : GEquivMap AX AY) (g : G) (x : X) :
-    Path.trans
-      (Path.trans
-        (Path.trans (f.equivar g x) (Path.symm (f.equivar g x)))
-        (f.equivar g x))
-      (Path.symm (f.equivar g x)) =
-    Path.trans
-      (Path.trans (f.equivar g x) (Path.symm (f.equivar g x)))
-      (Path.trans (f.equivar g x) (Path.symm (f.equivar g x))) := by
-  calc Path.trans
-        (Path.trans
-          (Path.trans (f.equivar g x) (Path.symm (f.equivar g x)))
-          (f.equivar g x))
-        (Path.symm (f.equivar g x))
-      = Path.trans
-          (Path.trans (f.equivar g x) (Path.symm (f.equivar g x)))
-          (Path.trans (f.equivar g x) (Path.symm (f.equivar g x))) := by
-        rw [Path.trans_assoc]
-
-/-! ## 30. Galois descent: full calc chain -/
-
-theorem galois_descent_full_calc {G X Y Z : Type u}
-    {AX : GAction G X} {AY : GAction G Y} {AZ : GAction G Z}
-    (f : GEquivMap AX AY) (h : GEquivMap AY AZ) (g : G) (x : X) :
-    Path.symm
-      (Path.trans
-        (Path.trans (Path.congrArg h.map (f.equivar g x))
-                    (h.equivar g (f.map x)))
-        (Path.symm (h.equivar g (f.map x)))) =
-    Path.trans
-      (Path.symm (Path.symm (h.equivar g (f.map x))))
-      (Path.symm (Path.trans (Path.congrArg h.map (f.equivar g x))
-                              (h.equivar g (f.map x)))) := by
-  calc Path.symm
-        (Path.trans
-          (Path.trans (Path.congrArg h.map (f.equivar g x))
-                      (h.equivar g (f.map x)))
-          (Path.symm (h.equivar g (f.map x))))
-      = Path.trans
-          (Path.symm (Path.symm (h.equivar g (f.map x))))
-          (Path.symm (Path.trans (Path.congrArg h.map (f.equivar g x))
-                                  (h.equivar g (f.map x)))) :=
-        Path.symm_trans _ _
-
-end ComputationalPaths.Path.Algebra.DescentDeep
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fintype.Prod
+import Mathlib.GroupTheory.GroupAction.Defs
+import Mathlib.Logic.Equiv.Defs
+
+namespace ComputationalPaths
+namespace Path
+namespace Algebra
+namespace DescentDeep
+
+universe u v w
+
+/-! ## Descent along a surjection -/
+
+section Descent
+
+variable {X : Type u} {Y : Type v} (p : X → Y)
+
+/-- Descent data for a family over `X`: identifications of the fibres over points with the same
+image. -/
+structure DescentDatum (E : X → Type w) where
+  /-- The identifications. -/
+  glue : ∀ {x x' : X}, p x = p x' → E x → E x'
+  /-- The cocycle condition. -/
+  cocycle : ∀ {x x' x'' : X} (h : p x = p x') (h' : p x' = p x'') (e : E x),
+    Path (glue h' (glue h e)) (glue (h.trans h') e)
+  /-- The identifications are injective. -/
+  injective : ∀ {x x' : X} (h : p x = p x'), Function.Injective (glue h)
+
+namespace DescentDatum
+
+variable {p} {E : X → Type w} (D : DescentDatum p E)
+
+/-- The cocycle condition and injectivity imply that a point is glued to itself by the
+identity. -/
+noncomputable def cocycle_unit (x : X) (e : E x) : Path (D.glue (rfl : p x = p x) e) e :=
+  Path.stepChain (D.injective rfl (D.cocycle rfl rfl e).toEq)
+
+/-- The pullback of a family over `Y` has descent data by transport. -/
+noncomputable def pullback (F : Y → Type w) : DescentDatum p (fun x => F (p x)) where
+  glue := fun h e => h ▸ e
+  cocycle := fun {x x' x''} h h' e => Path.stepChain (by
+    have key : ∀ (y y' y'' : Y) (h : y = y') (h' : y' = y'') (e : F y),
+        (h' ▸ (h ▸ e : F y') : F y'') = (h.trans h' ▸ e : F y'') := by
+      rintro y _ _ rfl rfl e
+      rfl
+    exact key _ _ _ h h' e)
+  injective := fun {x x'} h e e' he => by
+    have key : ∀ (y y' : Y) (h : y = y') (e e' : F y),
+        (h ▸ e : F y') = (h ▸ e' : F y') → e = e' := by
+      rintro y _ rfl e e' he
+      exact he
+    exact key _ _ h e e' he
+
+/-- The family over `Y` of the compatible elements of the fibres. -/
+def Descended (y : Y) : Type (max u w) :=
+  { s : ∀ x, p x = y → E x // ∀ x x' (h : p x = y) (h' : p x' = y),
+      D.glue (h.trans h'.symm) (s x h) = s x' h' }
+
+/-- Descent is effective: the fibre of the new family over `p x` is the fibre of the old one
+over `x`. -/
+def descend (x : X) : D.Descended (p x) ≃ E x where
+  toFun := fun s => s.1 x rfl
+  invFun := fun e => ⟨fun _ h => D.glue h.symm e, fun _ _ h h' =>
+    (D.cocycle h.symm (h.trans h'.symm) e).toEq⟩
+  left_inv := fun s => Subtype.ext (funext fun x' => funext fun h => s.2 x x' rfl h)
+  right_inv := fun e => (D.cocycle_unit x e).toEq
+
+/-- The equivalence is compatible with the descent data. -/
+theorem descend_glue {x x' : X} (h : p x = p x') (e : E x) :
+    ((D.descend x).symm e).1 x' h.symm = D.glue h e := rfl
+
+end DescentDatum
+
+/-- Functions on the base of a surjection are the functions on the total space that agree on
+points with the same image. -/
+theorem equalizer_descent (hp : Function.Surjective p) {Z : Type w} (f : X → Z) :
+    (∀ x x', p x = p x' → f x = f x') ↔ ∃! g : Y → Z, ∀ x, g (p x) = f x := by
+  constructor
+  · intro h
+    refine ⟨fun y => f (hp y).choose, fun x => h _ _ (hp (p x)).choose_spec, ?_⟩
+    intro g hg
+    funext y
+    calc g y = g (p (hp y).choose) := by rw [(hp y).choose_spec]
+      _ = f (hp y).choose := hg _
+  · rintro ⟨g, hg, _⟩ x x' h
+    rw [← hg x, ← hg x', h]
+
+end Descent
+
+/-! ## Descent for a group action -/
+
+section Invariant
+
+variable {G : Type u} {X : Type v} [Group G] [MulAction G X] {Z : Type w}
+
+/-- The functions that are invariant under the group. -/
+structure InvariantMap (G : Type u) (X : Type v) [Group G] [MulAction G X] (Z : Type w) where
+  /-- The function. -/
+  toFun : X → Z
+  /-- It is invariant. -/
+  invariant : ∀ (g : G) x, toFun (g • x) = toFun x
+
+/-- The invariant functions are the functions on the quotient. -/
+def invariantEquiv : InvariantMap G X Z ≃ (MulAction.orbitRel.Quotient G X → Z) where
+  toFun := fun f => Quotient.lift f.toFun (by
+    rintro _ x ⟨g, rfl⟩
+    exact f.invariant g x)
+  invFun := fun f => ⟨fun x => f (Quotient.mk _ x), fun g x =>
+    _root_.congrArg f (Quotient.sound ⟨g, rfl⟩)⟩
+  left_inv := fun _ => rfl
+  right_inv := fun f => funext (fun x => Quotient.inductionOn x (fun _ => rfl))
+
+end Invariant
+
+/-! ## The Beck-Chevalley condition -/
+
+section BeckChevalley
+
+/-- A commutative square of maps. -/
+structure BCSquare (A : Type u) (B : Type u) (C : Type u) (D : Type u) where
+  /-- The top map. -/
+  top : A → B
+  /-- The left map. -/
+  left : A → C
+  /-- The right map. -/
+  right : B → D
+  /-- The bottom map. -/
+  bottom : C → D
+  /-- It commutes. -/
+  comm : ∀ a, Path (right (top a)) (bottom (left a))
+
+/-- The square is a pullback: a point of `A` is a pair of points with the same image. -/
+def BCSquare.IsPullback {A B C D : Type u} (S : BCSquare A B C D) : Prop :=
+  ∀ b c, S.right b = S.bottom c → ∃! a, S.top a = b ∧ S.left a = c
+
+/-- The direct image of a function: the sum over the fibres. -/
+def pushforward {A B : Type u} [Fintype A] [DecidableEq B] (f : A → B) (φ : A → Int) (b : B) :
+    Int :=
+  ∑ a, if f a = b then φ a else 0
+
+/-- The Beck-Chevalley condition: for a pullback square the two ways to move a function from
+`C` to `B` agree. -/
+noncomputable def beck_chevalley {A B C D : Type u} [Fintype A] [Fintype C] [DecidableEq B]
+    [DecidableEq C] [DecidableEq D] (S : BCSquare A B C D) (h : S.IsPullback) (φ : C → Int)
+    (b : B) :
+    Path (pushforward S.top (fun a => φ (S.left a)) b) (pushforward S.bottom φ (S.right b)) :=
+  Path.stepChain (by
+    unfold pushforward
+    rw [← Finset.sum_filter, ← Finset.sum_filter]
+    refine Finset.sum_bij (fun a _ => S.left a) ?_ ?_ ?_ (fun _ _ => rfl)
+    · intro a ha
+      have h1 : S.top a = b := (Finset.mem_filter.1 ha).2
+      exact Finset.mem_filter.2 ⟨Finset.mem_univ _, by rw [← (S.comm a).toEq, h1]⟩
+    · intro a ha a' ha' e
+      have h1 : S.top a = b := (Finset.mem_filter.1 ha).2
+      have h2 : S.top a' = b := (Finset.mem_filter.1 ha').2
+      exact (h b (S.left a) (by rw [← h1, (S.comm a).toEq])).unique ⟨h1, rfl⟩ ⟨h2, e.symm⟩
+    · intro c hc
+      have h1 : S.bottom c = S.right b := (Finset.mem_filter.1 hc).2
+      obtain ⟨a, ⟨ha, hac⟩, _⟩ := h b c h1.symm
+      exact ⟨a, Finset.mem_filter.2 ⟨Finset.mem_univ _, ha⟩, hac⟩)
+
+/-- The square of the maps from two points to one point, with the pairs at the corner. -/
+noncomputable def productSquare : BCSquare (Bool × Bool) Bool Bool Unit where
+  top := Prod.fst
+  left := Prod.snd
+  right := fun _ => ()
+  bottom := fun _ => ()
+  comm := fun _ => Path.refl _
+
+/-- It is a pullback, and a fibre of its top map has two points. -/
+theorem productSquare_pullback : productSquare.IsPullback ∧
+    pushforward productSquare.top (fun _ => 1) true = 2 :=
+  ⟨fun b c _ => ⟨(b, c), ⟨rfl, rfl⟩, fun _ h => Prod.ext h.1 h.2⟩, by decide⟩
+
+/-- The same square with only the pairs of equal points at the corner. -/
+noncomputable def diagonalSquare : BCSquare Bool Bool Bool Unit where
+  top := id
+  left := id
+  right := fun _ => ()
+  bottom := fun _ => ()
+  comm := fun _ => Path.refl _
+
+/-- It commutes, but the Beck-Chevalley condition fails: the two sides are 1 and 2. -/
+theorem beck_chevalley_fails :
+    pushforward diagonalSquare.top (fun _ => 1) true = 1 ∧
+      pushforward diagonalSquare.bottom (fun _ => 1) (diagonalSquare.right true) = 2 :=
+  ⟨by decide, by decide⟩
+
+end BeckChevalley
+
+end DescentDeep
+end Algebra
+end Path
+end ComputationalPaths

@@ -1,23 +1,30 @@
 /-
 # Category O via Computational Paths
 
-This module formalizes the BGG category O using computational paths:
-weight decomposition with Path witnesses, central characters, blocks,
-projective covers, tilting modules, and Kazhdan-Lusztig theory basics.
+This module formalizes computations with Verma modules of the Lie algebra `sl₂`
+using computational paths: the action on finite sums of weight vectors, its local
+nilpotence, central characters, and dimensions of weight spaces.  The coefficients
+are integers.
+
+The last section has numerical and polynomial preliminaries only.  The category O
+itself, projective covers, filtrations by Verma modules and the identification of
+Kazhdan-Lusztig polynomials are not formalized, so the reciprocity of Bernstein,
+Gelfand and Gelfand is not proved here.
 
 ## Key Constructions
 
 | Definition/Theorem       | Description                                    |
 |--------------------------|------------------------------------------------|
-| `CategoryO`              | Category O with Path-valued axioms             |
-| `WeightDecomp`           | Weight decomposition with Path witnesses       |
-| `CentralCharacter`       | Central character with Path uniqueness         |
-| `Block`                  | Block decomposition of category O              |
-| `ProjectiveCover`        | Projective cover with Path lifting             |
-| `TiltingModule`          | Tilting module with filtration Paths            |
-| `KLPolynomial`           | Kazhdan-Lusztig polynomial type                |
-| `KLData`                 | KL multiplicity data                           |
-| `CatOStep`               | Domain-specific rewrite steps                  |
+| `Sl2Action`              | Operators with the relations of `sl₂`          |
+| `Sl2Action.casimir_comm` | The Casimir element is central                 |
+| `verma`                  | Verma module, with finite sums as elements     |
+| `raise_locally_nilpotent` | A power of the raising operator kills a vector |
+| `verma_casimir`          | It acts by `λ (λ + 2)` on a Verma module       |
+| `linkage`                | Verma modules with the same central character  |
+| `singular_iff`           | Singular vectors of a Verma module             |
+| `character_sequence`     | Weights of a Verma module and its quotient     |
+| `KLPolynomial.eval_one`  | The value at 1 of a polynomial given by a list |
+| `bgg_reciprocity`        | The matrix `DᵀD` for a table `D` of multiplicities |
 
 ## References
 
@@ -25,426 +32,315 @@ projective covers, tilting modules, and Kazhdan-Lusztig theory basics.
 - Kazhdan–Lusztig, "Representations of Coxeter groups and Hecke algebras"
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Finsupp
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Algebra.Ring.Basic
+import Mathlib.Algebra.Module.End
+import Mathlib.Data.Finset.Range
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Algebra
 namespace CategoryO
 
-open ComputationalPaths.Path.Topology
-
 universe u
 
-/-! ## Genuine Computational-Path Primitives
+/-! ## Representations of `sl₂` -/
 
-These turn the numerical bookkeeping that pervades category O — filtration
-lengths, KL degrees, weight-multiplicity sums — into real computational-path
-traces over `Nat`.  Each is a genuine rewrite step (never a `True` placeholder
-or a reflexive `X = X` stub); they are reused below to assemble multi-step
-`Path.trans` chains and non-decorative `RwEq` coherences. -/
+/-- Three elements of a ring with the relations of `sl₂`. -/
+structure Sl2Action (A : Type u) [Ring A] where
+  /-- The raising operator. -/
+  e : A
+  /-- The lowering operator. -/
+  f : A
+  /-- The weight operator. -/
+  h : A
+  /-- `[e, f] = h`. -/
+  ef : Path (e * f) (f * e + h)
+  /-- `[h, e] = 2 e`. -/
+  he : Path (h * e) (e * h + 2 * e)
+  /-- `[h, f] = -2 f`. -/
+  hf : Path (h * f) (f * h - 2 * f)
 
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` over `Nat`: one genuine step. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
+namespace Sl2Action
 
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
+variable {A : Type u} [Ring A] (S : Sl2Action A)
 
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    argument (`_root_.congrArg`, since bare `congrArg` here is `Path.congrArg`). -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
+/-- The Casimir element `4 f e + h² + 2 h`. -/
+def casimir : A := 4 * (S.f * S.e) + S.h * S.h + 2 * S.h
 
-/-- A genuine **two-step** path on a degree/multiplicity slice: reassociate, then
-    commute the inner pair.  Its trace has length two — not a reflexive path. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
+/-- It commutes with the raising operator. -/
+noncomputable def casimir_comm : Path (S.casimir * S.e) (S.e * S.casimir) :=
+  Path.stepChain (by
+    have h1 := S.ef.toEq
+    have h2 := S.he.toEq
+    have e1 : S.h * S.h * S.e = S.e * S.h * S.h + 4 * (S.e * S.h) + 4 * S.e := by
+      calc S.h * S.h * S.e = S.h * (S.h * S.e) := mul_assoc _ _ _
+        _ = S.h * (S.e * S.h + 2 * S.e) := by rw [h2]
+        _ = S.h * S.e * S.h + 2 * (S.h * S.e) := by noncomm_ring
+        _ = _ := by rw [h2]; noncomm_ring
+    have e2 : S.e * (S.f * S.e) = S.f * S.e * S.e + S.e * S.h + 2 * S.e := by
+      rw [← mul_assoc, h1, add_mul, h2]
+      noncomm_ring
+    calc S.casimir * S.e
+        = 4 * (S.f * S.e * S.e) + S.h * S.h * S.e + 2 * (S.h * S.e) := by
+          unfold casimir; noncomm_ring
+      _ = 4 * (S.f * S.e * S.e) + (S.e * S.h * S.h + 4 * (S.e * S.h) + 4 * S.e) +
+          2 * (S.e * S.h + 2 * S.e) := by rw [e1, h2]
+      _ = 4 * (S.f * S.e * S.e + S.e * S.h + 2 * S.e) + S.e * S.h * S.h + 2 * (S.e * S.h) := by
+          noncomm_ring
+      _ = 4 * (S.e * (S.f * S.e)) + S.e * S.h * S.h + 2 * (S.e * S.h) := by rw [e2]
+      _ = S.e * S.casimir := by unfold casimir; noncomm_ring)
 
-/-- A genuine **three-step** path `(a+b)+c ⤳ a+(b+c) ⤳ a+(c+b) ⤳ (c+b)+a`
-    (reassociate, inner-commute, outer-commute). Trace length three. -/
-noncomputable def dThreeStep (a b c : Nat) :
-    Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (dTwoStep a b c) (dComm a (c + b))
+end Sl2Action
 
-/-- The two-step slice path composed with its inverse cancels to the reflexive
-    path — a non-decorative `RwEq` (`trans_symm` on a length-two trace). -/
-noncomputable def dCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
+/-! ## Verma modules -/
 
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def dAssocCoh {α : Type u} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
+/-- The finite sums `Σ xₖ vₖ` of weight vectors, where `vₖ` has the weight `λ - 2 k`. -/
+abbrev WeightVectors : Type := Nat →₀ Int
 
-/-! ## Basic Category O Data -/
+/-- `f vₖ = vₖ₊₁`. -/
+noncomputable def lower : AddMonoid.End WeightVectors where
+  toFun := fun x => Finsupp.onFinset (x.support.image Nat.succ)
+    (fun k => match k with
+      | 0 => 0
+      | k + 1 => x k)
+    (fun k hk => by
+      cases k with
+      | zero => exact absurd rfl hk
+      | succ k => exact Finset.mem_image.2 ⟨k, Finsupp.mem_support_iff.2 hk, rfl⟩)
+  map_zero' := by
+    refine Finsupp.ext (fun k => ?_)
+    cases k <;> rfl
+  map_add' := fun x y => by
+    refine Finsupp.ext (fun k => ?_)
+    cases k with
+    | zero => exact (add_zero (0 : Int)).symm
+    | succ k => rfl
 
-/-- Abstract abelian category data (lightweight). -/
-structure AbCat where
-  Obj : Type u
-  Hom : Obj → Obj → Type u
-  id : (X : Obj) → Hom X X
-  comp : {X Y Z : Obj} → Hom X Y → Hom Y Z → Hom X Z
-  zero_obj : Obj
-  zeroHom : (X Y : Obj) → Hom X Y
-  id_comp : ∀ {X Y : Obj} (f : Hom X Y), Path (comp (id X) f) f
-  comp_id : ∀ {X Y : Obj} (f : Hom X Y), Path (comp f (id Y)) f
-  assoc : ∀ {X Y Z W : Obj} (f : Hom X Y) (g : Hom Y Z) (h : Hom Z W),
-    Path (comp (comp f g) h) (comp f (comp g h))
+/-- `e vₖ = k (λ - k + 1) vₖ₋₁`. -/
+noncomputable def raise (wt : Int) : AddMonoid.End WeightVectors where
+  toFun := fun x => Finsupp.onFinset (x.support.image Nat.pred)
+    (fun k => ((k : Int) + 1) * (wt - k) * x (k + 1))
+    (fun k hk => Finset.mem_image.2
+      ⟨k + 1, Finsupp.mem_support_iff.2 (right_ne_zero_of_mul hk), rfl⟩)
+  map_zero' := Finsupp.ext (fun k => mul_zero (((k : Int) + 1) * (wt - k)))
+  map_add' := fun x y =>
+    Finsupp.ext (fun k => mul_add (((k : Int) + 1) * (wt - k)) (x (k + 1)) (y (k + 1)))
 
-/-- Weight type for category O. -/
-structure WeightData where
-  Weight : Type u
-  add : Weight → Weight → Weight
-  zero : Weight
-  neg : Weight → Weight
-  add_assoc : ∀ a b c, Path (add (add a b) c) (add a (add b c))
-  zero_add : ∀ a, Path (add zero a) a
-  neg_add : ∀ a, Path (add (neg a) a) zero
+/-- `h vₖ = (λ - 2 k) vₖ`. -/
+noncomputable def weight (wt : Int) : AddMonoid.End WeightVectors where
+  toFun := fun x => Finsupp.onFinset x.support (fun k => (wt - 2 * k) * x k)
+    (fun _ hk => Finsupp.mem_support_iff.2 (right_ne_zero_of_mul hk))
+  map_zero' := Finsupp.ext (fun k => mul_zero (wt - 2 * (k : Int)))
+  map_add' := fun x y => Finsupp.ext (fun k => mul_add (wt - 2 * (k : Int)) (x k) (y k))
 
-/-- Category O: a subcategory of Lie algebra representations. -/
-structure CategoryOData where
-  /-- Underlying abelian category. -/
-  cat : AbCat.{u}
-  /-- Weight lattice. -/
-  weights : WeightData.{u}
-  /-- Finite dimensionality predicate. -/
-  finDim : cat.Obj → Prop
-  /-- Weight space functor: extract the λ-weight space. -/
-  weightSpace : cat.Obj → weights.Weight → cat.Obj
-  /-- Every object is finitely generated. -/
-  finGen : cat.Obj → Prop
+/-- A vector without coefficients from `N` on is killed by the `N`-th power of the raising
+operator. -/
+theorem raise_pow_eq_zero (wt : Int) (N : Nat) :
+    ∀ x : WeightVectors, (∀ k, N ≤ k → x k = 0) → (raise wt ^ N) x = 0 := by
+  induction N with
+  | zero => exact fun x hx => Finsupp.ext (fun k => hx k (Nat.zero_le k))
+  | succ N ih =>
+      intro x hx
+      rw [pow_succ]
+      show (raise wt ^ N) (raise wt x) = 0
+      refine ih _ (fun k hk => ?_)
+      show ((k : Int) + 1) * (wt - k) * x (k + 1) = 0
+      rw [hx (k + 1) (Nat.succ_le_succ hk), mul_zero]
 
-/-! ## Weight Decomposition with Path Witnesses -/
+/-- The raising operator is locally nilpotent, as the modules in category O require.  This
+fails for infinite sums. -/
+theorem raise_locally_nilpotent (wt : Int) (x : WeightVectors) :
+    ∃ N : Nat, (raise wt ^ N) x = 0 := by
+  obtain ⟨N, hN⟩ := x.support.exists_nat_subset_range
+  refine ⟨N, raise_pow_eq_zero wt N x (fun k hk => ?_)⟩
+  by_contra h
+  exact absurd (Finset.mem_range.1 (hN (Finsupp.mem_support_iff.2 h))) (Nat.not_lt.2 hk)
 
-/-- Weight decomposition: an object decomposes into weight spaces
-    with Path witnesses for the decomposition. -/
-structure WeightDecomp (O : CategoryOData.{u}) (M : O.cat.Obj) where
-  /-- Weights appearing in the decomposition. -/
-  supportWeights : Type u
-  /-- Each support weight is a weight. -/
-  toWeight : supportWeights → O.weights.Weight
-  /-- Inclusion of each weight space. -/
-  inclusion : (wt_ : supportWeights) →
-    O.cat.Hom (O.weightSpace M (toWeight wt_)) M
-  /-- The inclusions compose with projections to give identity on weight spaces (Path). -/
-  projection : (wt_ : supportWeights) →
-    O.cat.Hom M (O.weightSpace M (toWeight wt_))
-  /-- Projection ∘ inclusion is identity (Path). -/
-  proj_incl : ∀ (wt_ : supportWeights),
-    Path (O.cat.comp (inclusion wt_) (projection wt_))
-         (O.cat.id (O.weightSpace M (toWeight wt_)))
+/-- The Verma module with a highest weight, over the integers. -/
+noncomputable def verma (wt : Int) : Sl2Action (AddMonoid.End WeightVectors) where
+  e := raise wt
+  f := lower
+  h := weight wt
+  ef := Path.stepChain (by
+    refine AddMonoidHom.ext (fun x => Finsupp.ext (fun k => ?_))
+    cases k with
+    | zero =>
+        show ((0 : Nat) + 1 : Int) * (wt - (0 : Nat)) * x 0 = 0 + (wt - 2 * (0 : Nat)) * x 0
+        push_cast
+        ring
+    | succ k =>
+        show (((k + 1 : Nat) : Int) + 1) * (wt - (k + 1 : Nat)) * x (k + 1) =
+          ((k : Int) + 1) * (wt - k) * x (k + 1) + (wt - 2 * (k + 1 : Nat)) * x (k + 1)
+        push_cast
+        ring)
+  he := Path.stepChain (by
+    refine AddMonoidHom.ext (fun x => Finsupp.ext (fun k => ?_))
+    rw [two_mul]
+    show (wt - 2 * k) * (((k : Int) + 1) * (wt - k) * x (k + 1)) =
+      ((k : Int) + 1) * (wt - k) * ((wt - 2 * (k + 1 : Nat)) * x (k + 1)) +
+        (((k : Int) + 1) * (wt - k) * x (k + 1) + ((k : Int) + 1) * (wt - k) * x (k + 1))
+    push_cast
+    ring)
+  hf := Path.stepChain (by
+    refine AddMonoidHom.ext (fun x => Finsupp.ext (fun k => ?_))
+    rw [two_mul]
+    cases k with
+    | zero =>
+        show (wt - 2 * (0 : Nat)) * 0 = 0 - (0 + 0)
+        ring
+    | succ k =>
+        show (wt - 2 * (k + 1 : Nat)) * x k = (wt - 2 * k) * x k - (x k + x k)
+        push_cast
+        ring)
 
-/-- Path.trans: composing weight decomposition maps. -/
-noncomputable def weight_decomp_roundtrip (O : CategoryOData.{u}) (M : O.cat.Obj)
-    (wd : WeightDecomp O M) (wt_ : wd.supportWeights) :
-    Path (O.cat.comp (wd.inclusion wt_) (wd.projection wt_))
-         (O.cat.id (O.weightSpace M (wd.toWeight wt_))) :=
-  wd.proj_incl wt_
+/-- The central character of a Verma module. -/
+def centralCharacter (wt : Int) : Int := wt * (wt + 2)
 
-/-! ## Central Characters -/
-
-/-- The center of the universal enveloping algebra acts by scalars. -/
-structure CentralCharacter (O : CategoryOData.{u}) where
-  /-- Type of central characters. -/
-  CChar : Type u
-  /-- Assignment of central character to each object. -/
-  charOf : O.cat.Obj → CChar
-  /-- Objects sharing a central character are joined by a genuine computational
-      path between their (equal, yet distinct-as-expressions) characters. This
-      replaces the former reflexive `Path (charOf M) (charOf M)` /
-      `Path f f` stubs with a law over distinct endpoints. -/
-  charLink : ∀ (M N : O.cat.Obj),
-    charOf M = charOf N → Path (charOf M) (charOf N)
-
-/-- Harish-Chandra isomorphism: central character = W-orbit of weight. -/
-structure HCIsomorphism (O : CategoryOData.{u}) (cc : CentralCharacter O) where
-  /-- Map from weights to central characters. -/
-  weightToChar : O.weights.Weight → cc.CChar
-  /-- W-equivalence of weights is symmetric: a connecting path between two
-      weight-characters can be reversed.  This replaces the former identity-typed
-      `Path a b → Path a b` stub with a genuine `Path a b → Path b a` law. -/
-  weyl_symm : ∀ (wt_ μ : O.weights.Weight),
-    Path (weightToChar wt_) (weightToChar μ) →
-    Path (weightToChar μ) (weightToChar wt_)
+/-- The Casimir element acts by this number. -/
+noncomputable def verma_casimir (wt : Int) (x : WeightVectors) (k : Nat) :
+    Path ((verma wt).casimir x k) (centralCharacter wt * x k) :=
+  Path.stepChain (by
+    have h4 : (4 : AddMonoid.End WeightVectors) = 1 + 1 + (1 + 1) := by norm_num
+    have h2 : (2 : AddMonoid.End WeightVectors) = 1 + 1 := by norm_num
+    unfold Sl2Action.casimir centralCharacter
+    rw [h4, h2]
+    simp only [add_mul, one_mul]
+    cases k with
+    | zero =>
+        show (0 : Int) + 0 + (0 + 0) + (wt - 2 * (0 : Nat)) * ((wt - 2 * (0 : Nat)) * x 0) +
+          ((wt - 2 * (0 : Nat)) * x 0 + (wt - 2 * (0 : Nat)) * x 0) = _
+        push_cast
+        ring
+    | succ k =>
+        show ((k : Int) + 1) * (wt - k) * x (k + 1) + ((k : Int) + 1) * (wt - k) * x (k + 1) +
+          (((k : Int) + 1) * (wt - k) * x (k + 1) + ((k : Int) + 1) * (wt - k) * x (k + 1)) +
+          (wt - 2 * (k + 1 : Nat)) * ((wt - 2 * (k + 1 : Nat)) * x (k + 1)) +
+          ((wt - 2 * (k + 1 : Nat)) * x (k + 1) + (wt - 2 * (k + 1 : Nat)) * x (k + 1)) = _
+        push_cast
+        ring)
 
 /-! ## Blocks -/
 
-/-- A block of category O: the full subcategory of objects with a fixed
-    central character. Decomposition uses Path.trans. -/
-structure Block (O : CategoryOData.{u}) (cc : CentralCharacter O) where
-  /-- The central character labeling this block. -/
-  label : cc.CChar
-  /-- Objects in this block. -/
-  obj : Type u
-  /-- Each object is in O. -/
-  toObj : obj → O.cat.Obj
-  /-- Every object has the correct central character (Path). -/
-  has_char : ∀ (M : obj), Path (cc.charOf (toObj M)) label
-  /-- Morphisms between objects in the same block. -/
-  hom : (M N : obj) → O.cat.Hom (toObj M) (toObj N)
+/-- Two Verma modules have the same central character exactly if the weights are equal or
+related by the reflection `λ ↦ -λ - 2`. -/
+theorem linkage (wt μ : Int) :
+    centralCharacter wt = centralCharacter μ ↔ μ = wt ∨ μ = -wt - 2 := by
+  unfold centralCharacter
+  constructor
+  · intro h
+    have h1 : (μ - wt) * (μ + wt + 2) = 0 := by linear_combination -h
+    rcases mul_eq_zero.1 h1 with h2 | h2
+    · left; omega
+    · right; omega
+  · rintro (rfl | rfl) <;> ring
 
-/-- Path.trans: block decomposition — composing the character constraint. -/
-noncomputable def block_char_trans {O : CategoryOData.{u}} {cc : CentralCharacter O}
-    (B : Block O cc) (M N : B.obj) :
-    Path (cc.charOf (B.toObj M)) (cc.charOf (B.toObj N)) :=
-  Path.trans (B.has_char M) (Path.symm (B.has_char N))
+/-- The vector `vₖ` with `k > 0` is killed by the raising operator exactly if `k = λ + 1`.
+Then it generates a Verma module inside the first one. -/
+theorem singular_iff (wt : Int) (k : Nat) :
+    (k : Int) * (wt - k + 1) = 0 ↔ k = 0 ∨ (k : Int) = wt + 1 := by
+  rw [mul_eq_zero]
+  constructor
+  · rintro (h | h)
+    · left; exact_mod_cast h
+    · right; omega
+  · rintro (h | h)
+    · left; exact_mod_cast h
+    · right; omega
 
-/-- Path.congrArg on block character transitions. -/
-noncomputable def block_char_trans_congr {O : CategoryOData.{u}} {cc : CentralCharacter O}
-    (B : Block O cc) (M N : B.obj) (f : cc.CChar → cc.CChar) :
-    Path (f (cc.charOf (B.toObj M))) (f (cc.charOf (B.toObj N))) :=
-  Path.congrArg f (block_char_trans B M N)
+/-- The coefficient in `singular_iff` is that of the raising operator. -/
+theorem raise_basis (wt : Int) (k j : Nat) :
+    raise wt (Finsupp.single (k + 1) 1) j =
+      if j = k then ((k + 1 : Nat) : Int) * (wt - (k + 1 : Nat) + 1) else 0 := by
+  show ((j : Int) + 1) * (wt - j) * (Finsupp.single (k + 1) (1 : Int)) (j + 1) = _
+  by_cases h : j = k
+  · subst h
+    rw [Finsupp.single_eq_same, if_pos rfl]
+    push_cast
+    ring
+  · rw [if_neg h, Finsupp.single_apply, if_neg (by omega), mul_zero]
 
-/-- Path.trans for associativity of block composition. -/
-noncomputable def block_triple_compose {O : CategoryOData.{u}} {cc : CentralCharacter O}
-    (B : Block O cc) (L M N : B.obj) :
-    Path (O.cat.comp (O.cat.comp (B.hom L M) (B.hom M N)) (O.cat.id (B.toObj N)))
-         (O.cat.comp (B.hom L M) (B.hom M N)) :=
-  O.cat.comp_id (O.cat.comp (B.hom L M) (B.hom M N))
+/-! ## Characters -/
 
-/-! ## Projective Covers -/
+/-- The dimension of a weight space of the Verma module with highest weight `wt`. -/
+def vermaDim (wt μ : Int) : Nat := if μ ≤ wt ∧ (wt - μ) % 2 = 0 then 1 else 0
 
-/-- A projective cover in category O with Path lifting property. -/
-structure ProjectiveCover (O : CategoryOData.{u}) (M : O.cat.Obj) where
-  /-- The projective cover object. -/
-  P : O.cat.Obj
-  /-- Surjection P → M. -/
-  surj : O.cat.Hom P M
-  /-- Lifting property: for any surjection q : N → M and map f : P → M,
-      there exists a lift g : P → N with the correct composition. -/
-  lift : ∀ (N : O.cat.Obj) (q : O.cat.Hom N M) (f : O.cat.Hom P M),
-    ∃ (g : O.cat.Hom P N), O.cat.comp g q = f
-  /-- A distinguished idempotent endomorphism of the cover. -/
-  idemEndo : O.cat.Hom P P
-  /-- Idempotence, witnessed by a genuine computational path `e ∘ e ⤳ e`
-      between distinct expressions.  For an indecomposable projective every
-      idempotent is trivial; this replaces the former `indecomposable : True`
-      placeholder with real Path content. -/
-  idem : Path (O.cat.comp idemEndo idemEndo) idemEndo
+/-- The dimension of a weight space of the simple module with highest weight `n`. -/
+def simpleDim (n : Nat) (μ : Int) : Nat :=
+  if -(n : Int) ≤ μ ∧ μ ≤ n ∧ ((n : Int) - μ) % 2 = 0 then 1 else 0
 
-/-- Path.trans: composing the lifting property with surjection. -/
-noncomputable def projective_lift_compose {O : CategoryOData.{u}} {M : O.cat.Obj}
-    (pc : ProjectiveCover O M) (N : O.cat.Obj)
-    (q : O.cat.Hom N M) :
-    ∃ (g : O.cat.Hom pc.P N), O.cat.comp g q = pc.surj := by
-  obtain ⟨g, hg⟩ := pc.lift N q pc.surj
-  exact ⟨g, hg⟩
+/-- The Verma module with highest weight `n ≥ 0` consists of the simple module and the Verma
+module with the linked weight `-n - 2`. -/
+noncomputable def character_sequence (n : Nat) (μ : Int) :
+    Path (vermaDim n μ) (simpleDim n μ + vermaDim (-n - 2) μ) :=
+  Path.stepChain (by
+    unfold vermaDim simpleDim
+    split_ifs <;> omega)
 
-/-! ## Tilting Modules -/
+/-! ## Numerical and polynomial preliminaries
 
-/-- A tilting module: has both a standard and costandard filtration. -/
-structure TiltingModule (O : CategoryOData.{u}) where
-  /-- The tilting object. -/
-  T : O.cat.Obj
-  /-- Standard (Verma) filtration length. -/
-  stdLength : Nat
-  /-- Standard filtration layers. -/
-  stdLayer : Fin stdLength → O.cat.Obj
-  /-- Costandard (dual Verma) filtration length. -/
-  costdLength : Nat
-  /-- Costandard filtration layers. -/
-  costdLayer : Fin costdLength → O.cat.Obj
-  /-- Each standard layer includes into T (Path witness for composition). -/
-  stdInclusion : (i : Fin stdLength) → O.cat.Hom (stdLayer i) T
-  /-- Standard filtration layers compose correctly (Path). -/
-  std_compat : ∀ (i : Fin stdLength),
-    Path (O.cat.comp (stdInclusion i) (O.cat.id T)) (stdInclusion i)
+A type for the coefficients of a Kazhdan-Lusztig polynomial, and the numbers that the
+reciprocity of Bernstein, Gelfand and Gelfand predicts for a block with two weights. -/
 
-/-- Path.trans for tilting module filtration compatibility. -/
-noncomputable def tilting_std_id {O : CategoryOData.{u}} (tm : TiltingModule O) (i : Fin tm.stdLength) :
-    Path (O.cat.comp (tm.stdInclusion i) (O.cat.id tm.T)) (tm.stdInclusion i) :=
-  tm.std_compat i
-
-/-! ## Kazhdan-Lusztig Theory -/
-
-/-- Kazhdan-Lusztig polynomial type (abstract). -/
+/-- A polynomial with natural coefficients, the type of the Kazhdan-Lusztig polynomials.
+No polynomial is identified here as the one of a pair of Weyl group elements. -/
 structure KLPolynomial where
-  /-- Coefficients (list of natural numbers). -/
+  /-- The coefficients, beginning with the leading one. -/
   coeffs : List Nat
-  /-- Degree bound. -/
-  degree : Nat
-  /-- Coefficients list length ≤ degree + 1. -/
-  degree_bound : coeffs.length ≤ degree + 1
 
-/-- Evaluate a KL polynomial at a given value. -/
-noncomputable def KLPolynomial.eval (p : KLPolynomial) (q : Nat) : Nat :=
+/-- The value of the polynomial, by Horner's rule: `[a, b]` has the value `a q + b`. -/
+def KLPolynomial.eval (p : KLPolynomial) (q : Nat) : Nat :=
   p.coeffs.foldl (fun acc c => acc * q + c) 0
 
-/-- Kazhdan-Lusztig data: multiplicities of simples in Verma modules. -/
-structure KLData (O : CategoryOData.{u}) where
-  /-- Index type for simple modules / Weyl group elements. -/
-  Index : Type u
-  /-- KL polynomial P_{w,y}. -/
-  klPoly : Index → Index → KLPolynomial
-  /-- Multiplicity: [M(w·λ) : L(y·λ)] = P_{w,y}(1). -/
-  multiplicity : Index → Index → Nat
-  /-- Multiplicity equals polynomial evaluation at 1 (Path). -/
-  mult_eq_eval : ∀ w y,
-    Path (multiplicity w y) ((klPoly w y).eval 1)
-  /-- KL polynomials satisfy P_{e,e} = 1. -/
-  identity_idx : Index
-  identity_poly : Path ((klPoly identity_idx identity_idx).coeffs) [1]
+/-- The order of the coefficients: `q + 2` at 3 is 5. -/
+theorem KLPolynomial.eval_example : KLPolynomial.eval ⟨[1, 2]⟩ 3 = 5 := by decide
 
-/-- Path.trans: multiplicity computation for the identity element. -/
-noncomputable def kl_identity_mult {O : CategoryOData.{u}} (kl : KLData O) :
-    Path (kl.multiplicity kl.identity_idx kl.identity_idx)
-         ((kl.klPoly kl.identity_idx kl.identity_idx).eval 1) :=
-  kl.mult_eq_eval kl.identity_idx kl.identity_idx
+/-- The value at 1 is the sum of the coefficients. -/
+noncomputable def KLPolynomial.eval_one (p : KLPolynomial) : Path (p.eval 1) p.coeffs.sum :=
+  Path.stepChain (by
+    have key : ∀ (l : List Nat) (a : Nat),
+        l.foldl (fun acc c => acc * 1 + c) a = a + l.sum := by
+      intro l
+      induction l with
+      | nil => exact fun _ => rfl
+      | cons b l ih =>
+          intro a
+          rw [List.foldl_cons, ih, List.sum_cons, Nat.mul_one, Nat.add_assoc]
+    exact (key p.coeffs 0).trans (Nat.zero_add _))
 
-/-! ## CatOStep Inductive -/
+/-- A table for the multiplicities of the simple modules in the Verma modules of a block with
+two weights.  The index `true` is the dominant weight.  The table is a definition; its first
+row agrees with the dimensions of the weight spaces by `multiplicity_dim`. -/
+def multiplicity : Bool → Bool → Nat
+  | true, _ => 1
+  | false, true => 0
+  | false, false => 1
 
-/-- Rewrite steps for category O computations. -/
-inductive CatOStep : {A : Type u} → {a b : A} → Path a b → Path a b → Type u
-  /-- Weight decomposition idempotence. -/
-  | weight_idem {A : Type u} {a : A} (p : Path a a) :
-      CatOStep p (Path.refl a)
-  /-- Block identification: same central character. -/
-  | block_id {A : Type u} {a b : A} (p q : Path a b)
-      (h : p.proof = q.proof) : CatOStep p q
-  /-- Projective lifting reduction. -/
-  | proj_lift {A : Type u} {a b : A} (p q : Path a b)
-      (h : p.proof = q.proof) : CatOStep p q
-  /-- KL multiplicity computation. -/
-  | kl_compute {A : Type u} {a b : A} (p q : Path a b)
-      (h : p.proof = q.proof) : CatOStep p q
-  /-- Tilting filtration step. -/
-  | tilting_step {A : Type u} {a : A} (p : Path a a) :
-      CatOStep p (Path.refl a)
+/-- The matrix `DᵀD` for the table `D` of multiplicities.  By reciprocity it is the Cartan
+matrix of the block, which is not proved here. -/
+def cartan (s t : Bool) : Nat :=
+  multiplicity true s * multiplicity true t + multiplicity false s * multiplicity false t
 
-/-- CatOStep is sound. -/
-theorem catOStep_sound {A : Type u} {a b : A} {p q : Path a b}
-    (h : CatOStep p q) : p.proof = q.proof := by
-  cases h with
-  | weight_idem _ => rfl
-  | block_id _ _ h => exact h
-  | proj_lift _ _ h => exact h
-  | kl_compute _ _ h => exact h
-  | tilting_step _ => rfl
+/-- The entries of `cartan`.  These are the numbers that the reciprocity of Bernstein, Gelfand
+and Gelfand predicts for the multiplicities of the simple modules in the projective covers.
+Only the matrix product is computed: there are no projective covers in this file. -/
+theorem bgg_reciprocity :
+    (cartan true true, cartan true false, cartan false true, cartan false false) =
+      (1, 1, 1, 2) := by
+  decide
 
-/-! ## RwEq Examples -/
-
-/-- RwEq: the weight-decomposition round-trip path `incl ∘ proj ⤳ id`
-    composed with its inverse cancels to the reflexive path — a genuine
-    non-decorative `trans_symm` coherence on the `proj_incl` witness. -/
-noncomputable def rwEq_weight_decomp {O : CategoryOData.{u}} {M : O.cat.Obj}
-    (wd : WeightDecomp O M) (wt_ : wd.supportWeights) :
-    RwEq (Path.trans (wd.proj_incl wt_) (Path.symm (wd.proj_incl wt_)))
-      (Path.refl (O.cat.comp (wd.inclusion wt_) (wd.projection wt_))) :=
-  rweq_cmpA_inv_right (wd.proj_incl wt_)
-
-/-- RwEq: the block character constraint `charOf (toObj M) ⤳ label`, prefixed by
-    its own inverse, cancels to `refl label` — a genuine `symm_trans` coherence
-    (non-decorative), replacing the former `RwEq.refl` stub. -/
-noncomputable def rwEq_block_symm {O : CategoryOData.{u}} {cc : CentralCharacter O}
-    (B : Block O cc) (M : B.obj) :
-    RwEq (Path.trans (Path.symm (B.has_char M)) (B.has_char M))
-      (Path.refl B.label) :=
-  rweq_cmpA_inv_left (B.has_char M)
-
-/-- RwEq: the KL multiplicity path `multiplicity w y ⤳ eval 1` with a trailing
-    reflexive step rewrites back to the bare path — a genuine right-unit
-    (`trans_refl_right`) coherence, replacing the former `RwEq.refl` stub. -/
-noncomputable def rwEq_kl_mult {O : CategoryOData.{u}} (kl : KLData O) (w y : kl.Index) :
-    RwEq (Path.trans (kl.mult_eq_eval w y)
-        (Path.refl ((kl.klPoly w y).eval 1)))
-      (kl.mult_eq_eval w y) :=
-  rweq_cmpA_refl_right (kl.mult_eq_eval w y)
-
-/-- Genuine double-symmetry `RwEq (symm (symm p)) p` on the block character path,
-    the honest `symm_symm` rewrite replacing the former `.toEq`-level `simp`
-    triviality. -/
-noncomputable def symm_symm_block {O : CategoryOData.{u}} {cc : CentralCharacter O}
-    (B : Block O cc) (M : B.obj) :
-    RwEq (Path.symm (Path.symm (B.has_char M))) (B.has_char M) :=
-  rweq_ss (B.has_char M)
-
-/-- RwEq: the abelian-category associativity path, composed with its inverse,
-    cancels to `refl` — a genuine `trans_symm` coherence on the `assoc` witness,
-    replacing the former `RwEq.refl` stub. -/
-noncomputable def rwEq_assoc {C : AbCat.{u}} {X Y Z W : C.Obj}
-    (f : C.Hom X Y) (g : C.Hom Y Z) (h : C.Hom Z W) :
-    RwEq (Path.trans (C.assoc f g h) (Path.symm (C.assoc f g h)))
-      (Path.refl (C.comp (C.comp f g) h)) :=
-  rweq_cmpA_inv_right (C.assoc f g h)
-
-/-! ## Category O Law Certificate
-
-A record packaging concrete `Nat` KL-degree / multiplicity data together with
-genuine computational-path evidence: a non-reflexive witness path, a multi-step
-reassociation, and a non-decorative `RwEq` cancellation, all instantiated at
-concrete numbers. -/
-
-/-- A certificate anchoring a category-O multiplicity bookkeeping law to concrete
-    `Nat` contributions with genuine path evidence. -/
-structure CatOLawCertificate where
-  /-- Three concrete degree/multiplicity contributions. -/
-  m₀ : Nat
-  /-- Second contribution. -/
-  m₁ : Nat
-  /-- Third contribution. -/
-  m₂ : Nat
-  /-- The assembled total (right-nested sum). -/
-  total : Nat
-  /-- The total equals the left-nested slice, witnessed by a genuine
-      (non-reflexive) associativity path. -/
-  total_eq : Path total ((m₀ + m₁) + m₂)
-  /-- A genuine two-step reassociation of the slice. -/
-  slicePath : Path ((m₀ + m₁) + m₂) (m₀ + (m₂ + m₁))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((m₀ + m₁) + m₂))
-
-/-- Build a category-O law certificate from three concrete contributions. -/
-noncomputable def CatOLawCertificate.ofContributions (a b c : Nat) :
-    CatOLawCertificate where
-  m₀ := a
-  m₁ := b
-  m₂ := c
-  total := a + (b + c)
-  total_eq := Path.symm (dAssoc a b c)
-  slicePath := dTwoStep a b c
-  sliceCoh := dCancel a b c
-
-/-- A concrete certificate: multiplicity bookkeeping `1 + (2 + 1) = 4` for a
-    small Verma flag, carrying genuine multi-step path content. -/
-noncomputable def sampleCatOCertificate : CatOLawCertificate :=
-  CatOLawCertificate.ofContributions 1 2 1
-
-/-- The sample certificate's total computes to `4` — a genuine numeric fact
-    carried by the certificate, not a `True`/reflexive placeholder. -/
-theorem sampleCatO_total_value : sampleCatOCertificate.total = 4 := rfl
-
-/-- The sample certificate's slice coherence, a genuine `RwEq` on a length-two
-    trace instantiated at concrete numbers. -/
-noncomputable def sampleCatO_slice_coherence :
-    RwEq (Path.trans sampleCatOCertificate.slicePath
-        (Path.symm sampleCatOCertificate.slicePath))
-      (Path.refl ((1 + 2) + 1)) :=
-  sampleCatOCertificate.sliceCoh
-
-/-- A `PathLawCertificate` (from `Topology.LawCertificates`) at concrete anchors,
-    built from the two-step degree path `dTwoStep 1 2 1 : Path ((1+2)+1) (1+(1+2))`
-    (distinct endpoints), carrying its right-unit and inverse-cancel `RwEq`
-    coherences. -/
-noncomputable def catOPathLawCert :
-    PathLawCertificate ((1 + 2) + 1) (1 + (1 + 2)) :=
-  PathLawCertificate.ofPath (dTwoStep 1 2 1)
-
-/-- The three-step degree path `((1+2)+1) ⤳ ((1+2)+1)` composed with its inverse
-    cancels to `refl` — a genuine non-decorative `RwEq` on a length-three trace at
-    concrete numbers, exercising `dThreeStep`. -/
-noncomputable def catO_three_step_cancel :
-    RwEq (Path.trans (dThreeStep 1 2 1) (Path.symm (dThreeStep 1 2 1)))
-      (Path.refl ((1 + 2) + 1)) :=
-  rweq_cmpA_inv_right (dThreeStep 1 2 1)
+/-- The row of `multiplicity` for the dominant weight agrees with `character_sequence`: the
+dimensions of the weight spaces add up. -/
+theorem multiplicity_dim (n : Nat) (μ : Int) :
+    vermaDim n μ = multiplicity true true * simpleDim n μ +
+      multiplicity true false * vermaDim (-n - 2) μ := by
+  rw [(character_sequence n μ).toEq]
+  simp [multiplicity]
 
 end CategoryO
 end Algebra

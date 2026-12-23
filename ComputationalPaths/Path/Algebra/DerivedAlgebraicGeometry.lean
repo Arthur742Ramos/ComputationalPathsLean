@@ -2,8 +2,8 @@
 # Derived Algebraic Geometry Basics
 
 This module formalizes the foundations of derived algebraic geometry in the
-computational paths framework. We formalize simplicial commutative rings,
-derived schemes, the cotangent complex, and basic deformation theory.
+computational paths framework. We formalize the first two levels of a simplicial
+commutative ring with its π₀, and square-zero extensions with their sections.
 
 ## Mathematical Background
 
@@ -15,17 +15,20 @@ rings with simplicial commutative rings (or E_∞-ring spectra). Key ideas:
 3. **Cotangent complex**: L_{B/A} measures infinitesimal deformations
 4. **Deformation theory**: controlled by the cotangent complex
 
+Schemes and the cotangent complex itself are not formalized; what is here is the
+affine case in degree 0 and the derivations that the complex classifies.
+
 ## Key Results
 
 | Definition/Theorem | Description |
 |-------------------|-------------|
-| `SimplicialRing` | Simplicial commutative ring |
-| `DerivedAffine` | Derived affine scheme from a simplicial ring |
-| `CotangentComplexData` | Cotangent complex L_{B/A} |
-| `DeformationData` | Square-zero extensions and deformations |
-| `DerivedScheme` | Derived scheme structure |
-| `pi0_is_classical` | π₀ of a derived scheme is a classical scheme |
-| `cotangent_base_change` | Base change for cotangent complex |
+| `CommRingData`, `RingHom` | Commutative rings and homomorphisms |
+| `SimplicialRing` | The levels 0 and 1 of a simplicial commutative ring |
+| `SimplicialRing.pi0_eq_iff` | Two elements are equal in π₀ exactly if an edge joins them |
+| `ofIdeal` | A simplicial resolution of a quotient ring |
+| `pi0_ofIdeal` | Its π₀ is the quotient by the ideal |
+| `SquareZeroExtension` | Square-zero extensions |
+| `section_iff` | The sections of the dual numbers are the derivations |
 
 ## References
 
@@ -34,23 +37,21 @@ rings with simplicial commutative rings (or E_∞-ring spectra). Key ideas:
 - Illusie, "Complexe cotangent et déformations"
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.SimplicialPath
-import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.DualNumber
+import Mathlib.RingTheory.Ideal.Quotient.Defs
+import Mathlib.RingTheory.Ideal.Span
+import Mathlib.Algebra.Ring.Subring.Defs
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Algebra
 namespace DerivedAlgebraicGeometry
 
-universe u
+universe u v
 
-/-! ## Simplicial Commutative Rings
-
-A simplicial commutative ring is a simplicial object in the category of
-commutative rings: a sequence of rings R_n with face and degeneracy maps.
--/
+/-! ## Commutative rings -/
 
 /-- A commutative ring (data-level). -/
 structure CommRingData (R : Type u) where
@@ -94,266 +95,223 @@ structure RingHom {R S : Type u} (RR : CommRingData R) (RS : CommRingData S) whe
   /-- Preserves multiplication. -/
   map_mul : ∀ a b, toFun (RR.mul a b) = RS.mul (toFun a) (toFun b)
 
-/-- A simplicial commutative ring: a sequence of rings with simplicial structure. -/
-structure SimplicialRing where
-  /-- Carrier at each level. -/
-  carrier : Nat → Type u
-  /-- Ring structure at each level. -/
-  ring : (n : Nat) → CommRingData (carrier n)
-  /-- Face maps (ring homomorphisms). -/
-  face : (n : Nat) → Fin (n + 2) → carrier (n + 1) → carrier n
-  /-- Degeneracy maps (ring homomorphisms). -/
-  degen : (n : Nat) → Fin (n + 1) → carrier n → carrier (n + 1)
-  /-- Face maps preserve addition. -/
-  face_add : ∀ n (i : Fin (n + 2)) (a b : carrier (n + 1)),
-    face n i ((ring (n + 1)).add a b) = (ring n).add (face n i a) (face n i b)
-  /-- Face maps preserve multiplication. -/
-  face_mul : ∀ n (i : Fin (n + 2)) (a b : carrier (n + 1)),
-    face n i ((ring (n + 1)).mul a b) = (ring n).mul (face n i a) (face n i b)
-  /-- Degeneracy maps preserve addition. -/
-  degen_add : ∀ n (i : Fin (n + 1)) (a b : carrier n),
-    degen n i ((ring n).add a b) = (ring (n + 1)).add (degen n i a) (degen n i b)
+/-- The data of a commutative ring of Mathlib. -/
+def CommRingData.of (R : Type u) [CommRing R] : CommRingData R where
+  zero := 0
+  one := 1
+  add := (· + ·)
+  mul := (· * ·)
+  neg := Neg.neg
+  add_assoc := _root_.add_assoc
+  add_comm := _root_.add_comm
+  add_zero := _root_.add_zero
+  add_neg := add_neg_cancel
+  mul_assoc := _root_.mul_assoc
+  mul_comm := _root_.mul_comm
+  mul_one := _root_.mul_one
+  mul_add := _root_.mul_add
 
-/-- Path witness for face preserving addition. -/
-noncomputable def SimplicialRing.face_add_path (R : SimplicialRing) (n : Nat) (i : Fin (n + 2))
-    (a b : R.carrier (n + 1)) :
-    Path (R.face n i ((R.ring (n + 1)).add a b))
-         ((R.ring n).add (R.face n i a) (R.face n i b)) :=
-  Path.stepChain (R.face_add n i a b)
+/-! ## Simplicial Commutative Rings -/
 
-/-- π₀ of a simplicial ring (coequalizer of d₀ and d₁). -/
-noncomputable def pi0Ring (R : SimplicialRing) : Type u :=
-  Quot (fun a b : R.carrier 0 =>
-    ∃ c : R.carrier 1, R.face 0 ⟨0, by omega⟩ c = a ∧
-                        R.face 0 ⟨1, by omega⟩ c = b)
+/-- The levels 0 and 1 of a simplicial commutative ring.  They determine `π₀`. -/
+structure SimplicialRing (R₀ : Type u) (R₁ : Type v) [CommRing R₀] [CommRing R₁] where
+  /-- The face map to the first vertex of an edge. -/
+  source : R₁ →+* R₀
+  /-- The face map to the second vertex. -/
+  target : R₁ →+* R₀
+  /-- The degeneracy map. -/
+  degen : R₀ →+* R₁
+  /-- The simplicial identity for the first face. -/
+  source_degen : ∀ a, Path (source (degen a)) a
+  /-- The simplicial identity for the second face. -/
+  target_degen : ∀ a, Path (target (degen a)) a
 
-/-- π₀ inherits addition (abstract, witnesses existence). -/
-structure Pi0RingStructure (R : SimplicialRing) where
-  /-- Addition on π₀. -/
-  add : pi0Ring R → pi0Ring R → pi0Ring R
-  /-- Zero. -/
-  zero : pi0Ring R
-  /-- Negation. -/
-  neg : pi0Ring R → pi0Ring R
+namespace SimplicialRing
 
-/-! ## Derived Affine Schemes -/
+variable {R₀ : Type u} {R₁ : Type v} [CommRing R₀] [CommRing R₁] (R : SimplicialRing R₀ R₁)
 
-/-- A derived affine scheme is Spec of a simplicial commutative ring. -/
-structure DerivedAffine.{u_1, u_2} where
-  /-- The simplicial ring. -/
-  ring : SimplicialRing.{u_1}
-  /-- The underlying topological space (modeled by prime ideals of π₀). -/
-  space : Type u
-  /-- Structure sheaf data. -/
-  structureSheaf : space → SimplicialRing.{u_2}
+/-- Two vertices are joined if there is an edge between them. -/
+def Joined (a b : R₀) : Prop := ∃ c, R.source c = a ∧ R.target c = b
 
-/-- The classical truncation: π₀ of the structure sheaf gives a classical scheme. -/
-theorem pi0_is_classical (X : DerivedAffine) :
-    ∃ space : Type u, space = X.space := by
-  exact ⟨X.space, rfl⟩
+/-- `π₀` of a simplicial ring: the coequalizer of the two face maps. -/
+def Pi0 : Type u := Quot R.Joined
 
-/-! ## Cotangent Complex
+/-- In a simplicial ring this is an equivalence relation already: the horns can be filled with
+the ring operations. -/
+theorem joined_equivalence : Equivalence R.Joined where
+  refl := fun a => ⟨R.degen a, (R.source_degen a).toEq, (R.target_degen a).toEq⟩
+  symm := by
+    rintro a b ⟨c, rfl, rfl⟩
+    refine ⟨R.degen (R.source c) - c + R.degen (R.target c), ?_, ?_⟩
+    · rw [map_add, map_sub, (R.source_degen _).toEq, (R.source_degen _).toEq, sub_self,
+        zero_add]
+    · rw [map_add, map_sub, (R.target_degen _).toEq, (R.target_degen _).toEq,
+        sub_add_cancel]
+  trans := by
+    rintro a b d ⟨c, rfl, h⟩ ⟨c', h', rfl⟩
+    refine ⟨c + c' - R.degen b, ?_, ?_⟩
+    · rw [map_sub, map_add, (R.source_degen _).toEq, h', add_sub_cancel_right]
+    · rw [map_sub, map_add, (R.target_degen _).toEq, h, add_sub_cancel_left]
 
-The cotangent complex L_{B/A} for a map A → B of simplicial commutative rings.
-It is a simplicial B-module that controls deformation theory.
--/
+/-- Two elements are equal in `π₀` exactly if one edge joins them. -/
+theorem pi0_eq_iff (a b : R₀) :
+    (Quot.mk R.Joined a : R.Pi0) = Quot.mk R.Joined b ↔ R.Joined a b :=
+  ⟨fun h => (Equivalence.eqvGen_iff R.joined_equivalence).1 (Quot.eqvGen_exact h),
+    fun h => Quot.sound h⟩
 
-/-- A simplicial module over a simplicial ring. -/
-structure SimplicialModule (R : SimplicialRing) where
-  /-- Carrier at each level. -/
-  carrier : Nat → Type u
-  /-- Zero at each level. -/
-  zero : (n : Nat) → carrier n
-  /-- Addition at each level. -/
-  add : (n : Nat) → carrier n → carrier n → carrier n
-  /-- Negation at each level. -/
-  neg : (n : Nat) → carrier n → carrier n
-  /-- Scalar action at each level. -/
-  smul : (n : Nat) → R.carrier n → carrier n → carrier n
-  /-- Face maps. -/
-  face : (n : Nat) → Fin (n + 2) → carrier (n + 1) → carrier n
-  /-- Degeneracy maps. -/
-  degen : (n : Nat) → Fin (n + 1) → carrier n → carrier (n + 1)
-  /-- Face maps preserve addition. -/
-  face_add : ∀ n (i : Fin (n + 2)) (a b : carrier (n + 1)),
-    face n i (add (n + 1) a b) = add n (face n i a) (face n i b)
+/-- The multiplication of `π₀`. -/
+def pi0Mul : R.Pi0 → R.Pi0 → R.Pi0 :=
+  Quot.map₂ (· * ·)
+    (by
+      rintro a _ _ ⟨c, rfl, rfl⟩
+      exact ⟨R.degen a * c, by rw [map_mul, (R.source_degen a).toEq],
+        by rw [map_mul, (R.target_degen a).toEq]⟩)
+    (by
+      rintro _ _ b ⟨c, rfl, rfl⟩
+      exact ⟨c * R.degen b, by rw [map_mul, (R.source_degen b).toEq],
+        by rw [map_mul, (R.target_degen b).toEq]⟩)
 
-/-- Cotangent complex data for a morphism of simplicial rings. -/
-structure CotangentComplexData.{u_1, u_2, u_3} where
-  /-- Source simplicial ring A. -/
-  source : SimplicialRing.{u_1}
-  /-- Target simplicial ring B. -/
-  target : SimplicialRing.{u_2}
-  /-- The ring map A → B (at each level). -/
-  ringMap : (n : Nat) → source.carrier n → target.carrier n
-  /-- The cotangent complex L_{B/A} as a simplicial B-module. -/
-  cotangent : SimplicialModule.{u_3, _} target
-  /-- The derivation d : B → L_{B/A}. -/
-  derivation : (n : Nat) → target.carrier n → cotangent.carrier n
-  /-- The derivation satisfies the Leibniz rule (Path-witnessed). -/
-  leibniz : (n : Nat) → (a b : target.carrier n) →
-    Path (derivation n ((target.ring n).mul a b))
-         (cotangent.add n
-           (cotangent.smul n a (derivation n b))
-           (cotangent.smul n b (derivation n a)))
+end SimplicialRing
 
-/-- Homotopy groups of the cotangent complex. -/
-noncomputable def cotangentHomotopy (L : CotangentComplexData) (n : Nat) : Type u :=
-  Quot (fun a b : L.cotangent.carrier n =>
-    ∃ c : L.cotangent.carrier (n + 1),
-      L.cotangent.face n ⟨0, by omega⟩ c = a ∧
-      L.cotangent.face n ⟨1, by omega⟩ c = b)
+/-- The pairs of elements that are congruent modulo an ideal. -/
+def congruentPairs {A : Type u} [CommRing A] (I : Ideal A) : Subring (A × A) where
+  carrier := { x | x.1 - x.2 ∈ I }
+  zero_mem' := by
+    show (0 : A) - 0 ∈ I
+    rw [sub_zero]
+    exact I.zero_mem
+  one_mem' := by
+    show (1 : A) - 1 ∈ I
+    rw [sub_self]
+    exact I.zero_mem
+  add_mem' := fun {x y} hx hy => by
+    show x.1 + y.1 - (x.2 + y.2) ∈ I
+    rw [show x.1 + y.1 - (x.2 + y.2) = (x.1 - x.2) + (y.1 - y.2) by ring]
+    exact I.add_mem hx hy
+  neg_mem' := fun {x} hx => by
+    show -x.1 - -x.2 ∈ I
+    rw [show -x.1 - -x.2 = -(x.1 - x.2) by ring]
+    exact I.neg_mem hx
+  mul_mem' := fun {x y} hx hy => by
+    show x.1 * y.1 - x.2 * y.2 ∈ I
+    rw [show x.1 * y.1 - x.2 * y.2 = y.1 * (x.1 - x.2) + x.2 * (y.1 - y.2) by ring]
+    exact I.add_mem (I.mul_mem_left _ hx) (I.mul_mem_left _ hy)
 
-/-- Base change for the cotangent complex:
-    L_{C/A} fits in a triangle L_{B/A} ⊗_B C → L_{C/A} → L_{C/B}. -/
-structure CotangentBaseChange.{u_1, u_10, u_11, u_12, u_2, u_3, u_4, u_5, u_6, u_7, u_8, u_9} where
-  /-- Three rings A → B → C. -/
-  ringA : SimplicialRing.{u_1}
-  ringB : SimplicialRing.{u_2}
-  ringC : SimplicialRing.{u_3}
-  /-- Cotangent complexes. -/
-  lBA : CotangentComplexData.{u_4, u_5, u_6}
-  lCA : CotangentComplexData.{u_7, u_8, u_9}
-  lCB : CotangentComplexData.{u_10, u_11, u_12}
-  /-- The first map in the triangle. -/
-  map1 : (n : Nat) → lBA.cotangent.carrier n → lCA.cotangent.carrier n
-  /-- The second map in the triangle. -/
-  map2 : (n : Nat) → lCA.cotangent.carrier n → lCB.cotangent.carrier n
+/-- The simplicial ring of an ideal: its edges are the congruent pairs. -/
+noncomputable def ofIdeal {A : Type u} [CommRing A] (I : Ideal A) :
+    SimplicialRing A (congruentPairs I) where
+  source := (_root_.RingHom.fst A A).comp (congruentPairs I).subtype
+  target := (_root_.RingHom.snd A A).comp (congruentPairs I).subtype
+  degen := ((_root_.RingHom.id A).prod (_root_.RingHom.id A)).codRestrict _ (fun a => by
+    show a - a ∈ I
+    rw [sub_self]
+    exact I.zero_mem)
+  source_degen := fun _ => Path.refl _
+  target_degen := fun _ => Path.refl _
 
-/-- Base change compatibility (Path-witnessed). -/
-theorem cotangent_base_change (D : CotangentBaseChange) :
-    ∀ n : Nat, ∀ x : D.lBA.cotangent.carrier n,
-      ∃ y : D.lCA.cotangent.carrier n, y = D.map1 n x := by
-  intro n x
-  exact ⟨D.map1 n x, rfl⟩
+/-- Its `π₀` identifies two elements exactly if their difference is in the ideal, that is, if
+they are equal in the quotient ring. -/
+theorem pi0_ofIdeal {A : Type u} [CommRing A] (I : Ideal A) (a b : A) :
+    (Quot.mk (ofIdeal I).Joined a : (ofIdeal I).Pi0) = Quot.mk (ofIdeal I).Joined b ↔
+      Ideal.Quotient.mk I a = Ideal.Quotient.mk I b := by
+  rw [(ofIdeal I).pi0_eq_iff, Ideal.Quotient.eq]
+  constructor
+  · rintro ⟨c, rfl, rfl⟩
+    exact c.2
+  · exact fun h => ⟨⟨(a, b), h⟩, rfl, rfl⟩
 
-/-! ## Deformation Theory -/
+/-- For the ideal zero, which gives the constant simplicial ring, `π₀` is the ring itself. -/
+theorem pi0_constant {A : Type u} [CommRing A] (a b : A) :
+    (Quot.mk (ofIdeal (⊥ : Ideal A)).Joined a : (ofIdeal (⊥ : Ideal A)).Pi0) =
+      Quot.mk (ofIdeal (⊥ : Ideal A)).Joined b ↔ a = b := by
+  rw [pi0_ofIdeal, Ideal.Quotient.eq, Submodule.mem_bot, sub_eq_zero]
 
-/-- A square-zero extension of B by M: B' → B with kernel M, M² = 0. -/
-structure SquareZeroExtension.{u_1, u_2, u_3} where
-  /-- The base ring. -/
-  base : SimplicialRing.{u_1}
-  /-- The module. -/
-  module : SimplicialModule.{u_2, _} base
-  /-- The extension ring. -/
-  extension : SimplicialRing.{u_3}
-  /-- The surjection B' → B. -/
-  surjection : (n : Nat) → extension.carrier n → base.carrier n
-  /-- The kernel inclusion M → B'. -/
-  kernelInc : (n : Nat) → module.carrier n → extension.carrier n
-  /-- Square-zero condition: product of two kernel elements is zero. -/
-  square_zero : (n : Nat) → (m₁ m₂ : module.carrier n) →
-    Path ((extension.ring n).mul (kernelInc n m₁) (kernelInc n m₂))
-         (extension.ring n).zero
+/-- For the even integers `π₀` identifies 0 with 2 and not with 1. -/
+theorem pi0_even :
+    let R := ofIdeal (Ideal.span {(2 : Int)})
+    (Quot.mk R.Joined 0 : R.Pi0) = Quot.mk R.Joined 2 ∧
+      (Quot.mk R.Joined 0 : R.Pi0) ≠ Quot.mk R.Joined 1 := by
+  constructor
+  · rw [pi0_ofIdeal, Ideal.Quotient.eq, Ideal.mem_span_singleton]
+    decide
+  · rw [Ne, pi0_ofIdeal, Ideal.Quotient.eq, Ideal.mem_span_singleton]
+    decide
 
-/-- Deformation data: deformations of a map are classified by
-    Ext groups of the cotangent complex. -/
-structure DeformationData.{u_1, u_2, u_3, u_4, u_5, u_6} where
-  /-- The ring map whose deformations we study. -/
-  cotangent : CotangentComplexData.{u_1, u_2, u_3}
-  /-- Square-zero extension (the deformation problem). -/
-  sqZero : SquareZeroExtension.{u_4, u_5, u_6}
-  /-- The obstruction class lives in π₁(L_{B/A}). -/
-  obstructionGroup : Type u
-  /-- If the obstruction vanishes, deformations exist. -/
-  obstruction_vanishes_implies_lift :
-    obstructionGroup → Prop
+/-! ## Square-zero extensions -/
 
-/-! ## Derived Schemes -/
+/-- A square-zero extension of a ring. -/
+structure SquareZeroExtension {R S : Type u} (RR : CommRingData R) (RS : CommRingData S) where
+  /-- The projection. -/
+  proj : RingHom RR RS
+  /-- It is surjective. -/
+  surj : ∀ s, ∃ r, proj.toFun r = s
+  /-- The product of two elements of the kernel is zero. -/
+  square_zero : ∀ x y, proj.toFun x = RS.zero → proj.toFun y = RS.zero →
+    Path (RR.mul x y) RR.zero
 
-/-- A derived scheme is a locally derived-affine object. -/
-structure DerivedScheme.{u_1, u_2, u_3} where
-  /-- The underlying topological space. -/
-  space : Type u
-  /-- Open cover by derived affines. -/
-  cover : Type u
-  /-- Each cover element gives a derived affine. -/
-  affineChart : cover → DerivedAffine.{u_1, u_2, u_3}
-  /-- The charts cover the space. -/
-  isCover : space → ∃ _c : cover, True
+open DualNumber TrivSqZeroExt
 
-/-- Morphism of derived schemes. -/
-structure DerivedSchemeMorphism (X Y : DerivedScheme) where
-  /-- The underlying map on spaces. -/
-  spaceMap : X.space → Y.space
-  /-- Obstruction to compatibility of `spaceMap` with the affine charts. -/
-  chartMismatch : Nat
-  /-- Compatibility with affine charts: the chart-mismatch obstruction vanishes —
-      a genuine `Nat` computational path (replacing the `True` placeholder). -/
-  compatible : Path chartMismatch 0
+/-- The dual numbers. -/
+noncomputable def dualNumbers (A : Type u) [CommRing A] :
+    SquareZeroExtension (CommRingData.of (DualNumber A)) (CommRingData.of A) where
+  proj :=
+    { toFun := fst
+      map_zero := rfl
+      map_one := rfl
+      map_add := fun _ _ => rfl
+      map_mul := fun _ _ => rfl }
+  surj := fun a => ⟨inl a, rfl⟩
+  square_zero := fun x y hx hy => Path.stepChain (by
+    have hx' : fst x = 0 := hx
+    have hy' : fst y = 0 := hy
+    show x * y = 0
+    ext <;> simp [hx', hy'])
 
-/-- The truncation functor t₀ from derived schemes to classical schemes. -/
-structure Truncation (X : DerivedScheme) where
-  /-- The classical scheme. -/
-  classical : Type u
-  /-- The truncation map. -/
-  truncMap : X.space → classical
-  /-- Truncation is surjective. -/
-  surjective : ∀ y : classical, ∃ x : X.space, truncMap x = y
+/-- The first projection of a componentwise product is no square-zero extension. -/
+theorem componentwise_not_square_zero :
+    ¬ ∃ X : SquareZeroExtension (CommRingData.of (Int × Int)) (CommRingData.of Int),
+      ∀ x, X.proj.toFun x = x.1 := by
+  rintro ⟨X, h⟩
+  have h1 := (X.square_zero (0, 1) (0, 1) (h _) (h _)).toEq
+  exact absurd (_root_.congrArg Prod.snd h1) (by decide)
 
-/-! ## Derived Tensor Product -/
-
-/-- Derived tensor product of simplicial modules. -/
-structure DerivedTensor.{u_1, u_2, u_3, u_4} (R : SimplicialRing.{u_1}) where
-  /-- Left module. -/
-  left : SimplicialModule.{u_2, _} R
-  /-- Right module. -/
-  right : SimplicialModule.{u_3, _} R
-  /-- The derived tensor product module. -/
-  tensor : SimplicialModule.{u_4, _} R
-  /-- The bilinear map. -/
-  bilinear : (n : Nat) → left.carrier n → right.carrier n → tensor.carrier n
-  /-- Bilinearity in the left argument (Path-witnessed). -/
-  bilinear_add_left : (n : Nat) → (a₁ a₂ : left.carrier n) → (b : right.carrier n) →
-    Path (bilinear n (left.add n a₁ a₂) b)
-         (tensor.add n (bilinear n a₁ b) (bilinear n a₂ b))
-  /-- Bilinearity in the right argument (Path-witnessed). -/
-  bilinear_add_right : (n : Nat) → (a : left.carrier n) → (b₁ b₂ : right.carrier n) →
-    Path (bilinear n a (right.add n b₁ b₂))
-         (tensor.add n (bilinear n a b₁) (bilinear n a b₂))
+/-- A map `D` gives a section `a ↦ a + D a ε` of the dual numbers exactly if it is a
+derivation.  The cotangent complex classifies these sections in degree 0. -/
+theorem section_iff {A : Type u} [CommRing A] (D : A → A) :
+    (∃ s : RingHom (CommRingData.of A) (CommRingData.of (DualNumber A)),
+        ∀ a, s.toFun a = inl a + inr (D a)) ↔
+      (∀ a b, D (a + b) = D a + D b) ∧ ∀ a b, D (a * b) = a * D b + D a * b := by
+  constructor
+  · rintro ⟨s, hs⟩
+    refine ⟨fun a b => ?_, fun a b => ?_⟩
+    · have h : s.toFun (a + b) = s.toFun a + s.toFun b := s.map_add a b
+      rw [hs, hs, hs] at h
+      simpa using _root_.congrArg snd h
+    · have h : s.toFun (a * b) = s.toFun a * s.toFun b := s.map_mul a b
+      rw [hs, hs, hs] at h
+      simpa [mul_comm] using _root_.congrArg snd h
+  · rintro ⟨hadd, hmul⟩
+    have h0 : D 0 = 0 := by simpa using hadd 0 0
+    have h1 : D 1 = 0 := by simpa using hmul 1 1
+    exact ⟨{ toFun := fun a => inl a + inr (D a)
+             map_zero := by
+              show (inl 0 + inr (D 0) : DualNumber A) = 0
+              rw [h0, inl_zero, inr_zero, add_zero]
+             map_one := by
+              show (inl 1 + inr (D 1) : DualNumber A) = 1
+              rw [h1, inl_one, inr_zero, add_zero]
+             map_add := fun a b => by
+              show (inl (a + b) + inr (D (a + b)) : DualNumber A) =
+                inl a + inr (D a) + (inl b + inr (D b))
+              rw [hadd]
+              ext <;> simp
+             map_mul := fun a b => by
+              show (inl (a * b) + inr (D (a * b)) : DualNumber A) =
+                (inl a + inr (D a)) * (inl b + inr (D b))
+              rw [hmul]
+              ext <;> simp [mul_comm] }, fun _ => rfl⟩
 
 end DerivedAlgebraicGeometry
 end Algebra
-
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def algebraDerivedAlgebraicGeometryAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def algebraDerivedAlgebraicGeometryComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def algebraDerivedAlgebraicGeometryInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def algebraDerivedAlgebraicGeometryTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (algebraDerivedAlgebraicGeometryAssoc a b c) (algebraDerivedAlgebraicGeometryInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def algebraDerivedAlgebraicGeometryCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (algebraDerivedAlgebraicGeometryTwoStep a b c) (Path.symm (algebraDerivedAlgebraicGeometryTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (algebraDerivedAlgebraicGeometryTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def algebraDerivedAlgebraicGeometryAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end Path
 end ComputationalPaths

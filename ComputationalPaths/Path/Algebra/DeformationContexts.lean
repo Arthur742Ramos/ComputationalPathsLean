@@ -1,35 +1,36 @@
 /-
 # Deformation Contexts via Computational Paths
 
-This module formalizes formal moduli problems, deformation contexts, Koszul
-duality, and tangent complexes in the computational paths framework. All
-coherence conditions use Path witnesses.
+This module formalizes small extensions, a formal moduli problem with its tangent
+space and obstruction, and the Maurer-Cartan equation in the computational paths
+framework. The coherence conditions use Path witnesses.
 
 ## Mathematical Background
 
-Deformation theory (Lurie, Pridham) studies infinitesimal neighborhoods of
-points in moduli spaces:
+Deformation theory studies infinitesimal neighborhoods of points in moduli spaces:
 
-1. **Deformation contexts**: ∞-categories with small extensions
-2. **Formal moduli problems**: functors preserving pullback squares
-3. **Koszul duality**: equivalence Lie algebras ↔ formal moduli
-4. **Tangent complexes**: linearization of deformation problems
-5. **Obstruction theory**: obstructions to extending deformations
+1. **Small extensions**: surjections of Artinian rings whose kernel is annihilated by
+   the maximal ideal
+2. **Formal moduli problems**: functors on Artinian rings
+3. **Tangent spaces**: the values on the dual numbers
+4. **Obstruction theory**: which elements lift along a small extension
+5. **Maurer-Cartan elements**: the deformations of a differential
+
+The moduli problem used here is that of the elements with square zero.
 
 ## Key Results
 
 | Definition/Theorem | Description |
 |-------------------|-------------|
-| `ArtinRing` | Artinian local ring with Path properties |
+| `Jet` | The ring `k[x]/x³` |
 | `SmallExtension` | Small extension data |
-| `DeformationContext` | Deformation context with Path coherences |
-| `FormalModuli` | Formal moduli problem |
-| `KoszulDuality` | Koszul duality with Path equivalence |
-| `TangentComplex` | Tangent complex with Path functoriality |
-| `ObstructionData` | Obstruction theory data |
-| `DeformationStep` | Inductive for deformation rewrite steps |
-| `koszul_equivalence` | Koszul duality is an equivalence |
-| `tangent_functorial` | Tangent complex functoriality |
+| `jetExtension` | `k[x]/x³` is a small extension of the dual numbers |
+| `componentwise_not_small` | The componentwise product gives none |
+| `SquareZero` | The moduli problem of elements with square zero |
+| `tangentEquiv` | Its tangent space |
+| `lift_iff` | A tangent vector lifts exactly if its obstruction is zero |
+| `DGRing.twist_twist` | The square of a twisted differential |
+| `DGRing.twist_square_zero` | It is zero for Maurer-Cartan elements |
 
 ## References
 
@@ -39,344 +40,225 @@ points in moduli spaces:
 - Manetti, "Deformation theory via differential graded Lie algebras"
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.DualNumber
+import Mathlib.Logic.Equiv.Defs
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Algebra
 namespace DeformationContexts
 
-universe u v
+universe u v w
 
-/-! ## Artinian Local Rings -/
+/-! ## The ring of 2-jets -/
 
-/-- An Artinian local ring (simplified). -/
-structure ArtinRing where
-  /-- Carrier type. -/
-  Carrier : Type u
-  /-- Addition. -/
-  add : Carrier → Carrier → Carrier
-  /-- Multiplication. -/
-  mul : Carrier → Carrier → Carrier
-  /-- Zero. -/
-  zero : Carrier
-  /-- One. -/
-  one : Carrier
-  /-- Maximal ideal membership. -/
-  isMaximal : Carrier → Prop
-  /-- Commutativity via Path. -/
-  mul_comm : ∀ (a b : Carrier), Path (mul a b) (mul b a)
-  /-- Associativity via Path. -/
-  mul_assoc : ∀ (a b c : Carrier), Path (mul (mul a b) c) (mul a (mul b c))
-  /-- Identity via Path. -/
-  mul_one : ∀ (a : Carrier), Path (mul a one) a
-  /-- Artinian: maximal ideal is nilpotent (nilpotency degree). -/
-  nilpotency : Nat
+/-- The ring `k[x]/x³`: the coefficients of a polynomial of degree at most 2. -/
+@[ext] structure Jet (k : Type u) where
+  /-- The constant coefficient. -/
+  c₀ : k
+  /-- The coefficient of `x`. -/
+  c₁ : k
+  /-- The coefficient of `x²`. -/
+  c₂ : k
 
-/-- The residue field of an Artinian ring. -/
-structure ResidueField (R : ArtinRing.{u}) where
-  /-- Carrier. -/
-  Carrier : Type u
-  /-- Quotient map. -/
-  quot : R.Carrier → Carrier
-  /-- Quotient preserves multiplication via Path. -/
-  mul : Carrier → Carrier → Carrier
-  /-- Quotient respects multiplication. -/
-  quot_mul : ∀ (a b : R.Carrier),
-    Path (quot (R.mul a b)) (mul (quot a) (quot b))
+namespace Jet
 
-/-! ## Deformation Step Relation -/
+variable {k : Type u} [CommRing k]
 
-/-- Atomic rewrite steps for deformation identities. -/
-inductive DeformationStep : {A : Type u} → {a b : A} → Path a b → Path a b → Type u
-  | ext_refl {A : Type u} (a : A) :
-      DeformationStep (Path.refl a) (Path.refl a)
-  | small_ext_cancel {A : Type u} (a : A) :
-      DeformationStep (Path.trans (Path.refl a) (Path.refl a)) (Path.refl a)
-  | obstruction_vanish {A : Type u} {a b : A} (p : Path a b) :
-      DeformationStep p p
-  | koszul_compat {A : Type u} {a b : A} (p : Path a b) :
-      DeformationStep p p
-  | tangent_compose {A : Type u} (a : A) :
-      DeformationStep (Path.refl a) (Path.refl a)
+instance : Add (Jet k) := ⟨fun x y => ⟨x.c₀ + y.c₀, x.c₁ + y.c₁, x.c₂ + y.c₂⟩⟩
+instance : Zero (Jet k) := ⟨⟨0, 0, 0⟩⟩
+instance : One (Jet k) := ⟨⟨1, 0, 0⟩⟩
+instance : Neg (Jet k) := ⟨fun x => ⟨-x.c₀, -x.c₁, -x.c₂⟩⟩
 
-/-- DeformationStep generates RwEq. -/
-noncomputable def deformationStep_to_rweq {A : Type u} {a b : A} {p q : Path a b}
-    (h : DeformationStep p q) : RwEq p q := by
-  cases h <;> exact RwEq.refl _
+/-- Multiplication of polynomials without the terms of degree at least 3. -/
+instance : Mul (Jet k) :=
+  ⟨fun x y => ⟨x.c₀ * y.c₀, x.c₀ * y.c₁ + x.c₁ * y.c₀,
+    x.c₀ * y.c₂ + x.c₁ * y.c₁ + x.c₂ * y.c₀⟩⟩
+
+@[simp] theorem add_c₀ (x y : Jet k) : (x + y).c₀ = x.c₀ + y.c₀ := rfl
+@[simp] theorem add_c₁ (x y : Jet k) : (x + y).c₁ = x.c₁ + y.c₁ := rfl
+@[simp] theorem add_c₂ (x y : Jet k) : (x + y).c₂ = x.c₂ + y.c₂ := rfl
+@[simp] theorem zero_c₀ : (0 : Jet k).c₀ = 0 := rfl
+@[simp] theorem zero_c₁ : (0 : Jet k).c₁ = 0 := rfl
+@[simp] theorem zero_c₂ : (0 : Jet k).c₂ = 0 := rfl
+@[simp] theorem one_c₀ : (1 : Jet k).c₀ = 1 := rfl
+@[simp] theorem one_c₁ : (1 : Jet k).c₁ = 0 := rfl
+@[simp] theorem one_c₂ : (1 : Jet k).c₂ = 0 := rfl
+@[simp] theorem neg_c₀ (x : Jet k) : (-x).c₀ = -x.c₀ := rfl
+@[simp] theorem neg_c₁ (x : Jet k) : (-x).c₁ = -x.c₁ := rfl
+@[simp] theorem neg_c₂ (x : Jet k) : (-x).c₂ = -x.c₂ := rfl
+@[simp] theorem mul_c₀ (x y : Jet k) : (x * y).c₀ = x.c₀ * y.c₀ := rfl
+@[simp] theorem mul_c₁ (x y : Jet k) : (x * y).c₁ = x.c₀ * y.c₁ + x.c₁ * y.c₀ := rfl
+@[simp] theorem mul_c₂ (x y : Jet k) :
+    (x * y).c₂ = x.c₀ * y.c₂ + x.c₁ * y.c₁ + x.c₂ * y.c₀ := rfl
+
+instance : CommRing (Jet k) where
+  add_assoc x y z := by ext <;> simp [add_assoc]
+  zero_add x := by ext <;> simp
+  add_zero x := by ext <;> simp
+  add_comm x y := by ext <;> simp [add_comm]
+  neg_add_cancel x := by ext <;> simp
+  mul_assoc x y z := by ext <;> simp <;> ring
+  one_mul x := by ext <;> simp
+  mul_one x := by ext <;> simp
+  zero_mul x := by ext <;> simp
+  mul_zero x := by ext <;> simp
+  left_distrib x y z := by ext <;> simp <;> ring
+  right_distrib x y z := by ext <;> simp <;> ring
+  mul_comm x y := by ext <;> simp <;> ring
+  nsmul := nsmulRec
+  zsmul := zsmulRec
+
+end Jet
 
 /-! ## Small Extensions -/
 
-/-- A small extension of Artinian rings: R' → R with kernel I. -/
-structure SmallExtension (R R' : ArtinRing.{u}) where
-  /-- The surjection R' → R. -/
-  surj : R'.Carrier → R.Carrier
-  /-- The kernel element type. -/
-  Kernel : Type u
-  /-- Embedding of kernel into R'. -/
-  embed : Kernel → R'.Carrier
-  /-- Kernel maps to zero via Path. -/
-  kernel_zero : ∀ (k : Kernel), Path (surj (embed k)) R.zero
-  /-- Kernel is annihilated by maximal ideal: m · I = 0. -/
-  kernel_annihilated : ∀ (k : Kernel) (m : R'.Carrier),
-    R'.isMaximal m → Path (R'.mul m (embed k)) R'.zero
+/-- A small extension of augmented rings: a surjection whose kernel is annihilated by the
+augmentation ideal. -/
+structure SmallExtension (B : Type u) (A : Type v) (k : Type w) [CommRing B] [CommRing A]
+    [CommRing k] where
+  /-- The surjection. -/
+  proj : B →+* A
+  /-- It is surjective. -/
+  surj : Function.Surjective proj
+  /-- The augmentation of the smaller ring. -/
+  residue : A →+* k
+  /-- The product of an element of the kernel and an element of the augmentation ideal. -/
+  annihilated : ∀ x m, proj x = 0 → residue (proj m) = 0 → Path (x * m) 0
 
-/-- Composition of small extensions. -/
-structure SmallExtComp (R S T : ArtinRing.{u})
-    (e₁ : SmallExtension R S) (e₂ : SmallExtension S T) where
-  /-- The composite extension. -/
-  composite : SmallExtension R T
-  /-- Compatibility: the composite surjection factors via Path. -/
-  factor : ∀ (t : T.Carrier),
-    Path (composite.surj t) (e₁.surj (e₂.surj t))
+open DualNumber TrivSqZeroExt
 
-/-! ## Deformation Functors -/
+/-- The 2-jets are a small extension of the dual numbers. -/
+noncomputable def jetExtension (k : Type u) [CommRing k] :
+    SmallExtension (Jet k) (DualNumber k) k where
+  proj :=
+    { toFun := fun x => inl x.c₀ + inr x.c₁
+      map_zero' := by ext <;> simp
+      map_one' := by ext <;> simp
+      map_add' := fun x y => by ext <;> simp
+      map_mul' := fun x y => by ext <;> simp [mul_comm] }
+  surj := fun x => ⟨⟨fst x, snd x, 0⟩, by ext <;> simp⟩
+  residue :=
+    { toFun := fst
+      map_zero' := rfl
+      map_one' := rfl
+      map_add' := fun _ _ => rfl
+      map_mul' := fun _ _ => rfl }
+  annihilated := fun x m hx hm => Path.stepChain (by
+    have h0 : x.c₀ = 0 := by simpa using _root_.congrArg fst hx
+    have h1 : x.c₁ = 0 := by simpa using _root_.congrArg snd hx
+    have h2 : m.c₀ = 0 := by
+      have h : fst (inl m.c₀ + inr m.c₁ : DualNumber k) = 0 := hm
+      simpa using h
+    ext <;> simp [h0, h1, h2])
 
-/-- A deformation functor: functor from Artinian rings to sets. -/
-structure DeformationFunctor where
-  /-- Value on an Artinian ring. -/
-  obj : ArtinRing.{u} → Type u
-  /-- A distinguished point over the residue field. -/
-  basepoint : (R : ArtinRing.{u}) → obj R → Prop
-  /-- Action on morphisms. -/
-  map : {R S : ArtinRing.{u}} → (R.Carrier → S.Carrier) → obj R → obj S
-  /-- Preserves identity via Path. -/
-  map_id : ∀ (R : ArtinRing.{u}) (x : obj R),
-    Path (map _root_.id x) x
+/-- With the componentwise product the kernel of the first projection is not annihilated by the
+augmentation ideal. -/
+theorem componentwise_not_small :
+    ¬ ∀ x m : Int × Int, x.1 = 0 → m.1 = 0 → x * m = 0 :=
+  fun h => absurd (_root_.congrArg Prod.snd (h (0, 1) (0, 1) rfl rfl)) (by decide)
 
-/-- A formal moduli problem satisfies the Schlessinger conditions. -/
-structure FormalModuli extends DeformationFunctor.{u} where
-  /-- For small extensions, the induced map on fibers is a bijection (simplified). -/
-  schlessinger : ∀ (R S : ArtinRing.{u}) (e : SmallExtension R S)
-    (x : obj R),
-    ∃ (y : obj S), map e.surj y = x
-  /-- Tangent space is a vector space (dimension). -/
-  tangent_dim : Nat
+/-! ## A formal moduli problem -/
 
-/-! ## Deformation Contexts -/
+/-- The moduli problem of the elements with square zero: its value on an augmented ring. -/
+def SquareZero {B : Type u} {k : Type v} [CommRing B] [CommRing k] (residue : B →+* k) : Type u :=
+  { x : B // residue x = 0 ∧ x * x = 0 }
 
-/-- A deformation context in the sense of Lurie. -/
-structure DeformationContext where
-  /-- The underlying ∞-category of "small" objects. -/
-  SmallObj : Type u
-  /-- Morphisms. -/
-  Hom : SmallObj → SmallObj → Type u
-  /-- Identity. -/
-  id : (X : SmallObj) → Hom X X
-  /-- Composition. -/
-  comp : {X Y Z : SmallObj} → Hom X Y → Hom Y Z → Hom X Z
-  /-- Identity law via Path. -/
-  id_comp : ∀ {X Y : SmallObj} (f : Hom X Y), Path (comp (id X) f) f
-  /-- Right identity via Path. -/
-  comp_id : ∀ {X Y : SmallObj} (f : Hom X Y), Path (comp f (id Y)) f
-  /-- Associativity via Path. -/
-  assoc : ∀ {X Y Z W : SmallObj} (f : Hom X Y) (g : Hom Y Z) (h : Hom Z W),
-    Path (comp (comp f g) h) (comp f (comp g h))
-  /-- The terminal object (point). -/
-  point : SmallObj
-  /-- Elementary small extensions E_α. -/
-  elementary : List SmallObj
+/-- The tangent space, that is, the value on the dual numbers, is the ground ring. -/
+noncomputable def tangentEquiv (k : Type u) [CommRing k] : SquareZero (jetExtension k).residue ≃ k where
+  toFun := fun x => snd x.1
+  invFun := fun a => ⟨inr a, rfl, inr_mul_inr k a a⟩
+  left_inv := fun x => Subtype.ext (by
+    have h : fst x.1 = 0 := x.2.1
+    ext
+    · exact h.symm
+    · rfl)
+  right_inv := fun _ => rfl
 
-/-- Morphism of deformation contexts. -/
-structure DCMorphism (C D : DeformationContext.{u}) where
-  /-- Map on objects. -/
-  mapObj : C.SmallObj → D.SmallObj
-  /-- Map on morphisms. -/
-  mapHom : {X Y : C.SmallObj} → C.Hom X Y → D.Hom (mapObj X) (mapObj Y)
-  /-- Preserves identity via Path. -/
-  map_id : ∀ (X : C.SmallObj), Path (mapHom (C.id X)) (D.id (mapObj X))
-  /-- Preserves composition via Path. -/
-  map_comp : ∀ {X Y Z : C.SmallObj} (f : C.Hom X Y) (g : C.Hom Y Z),
-    Path (mapHom (C.comp f g)) (D.comp (mapHom f) (mapHom g))
+/-- The tangent vector `a` lifts to the 2-jets exactly if its obstruction `a²` is zero. -/
+theorem lift_iff {k : Type u} [CommRing k] (a : k) :
+    (∃ y : Jet k, (jetExtension k).proj y = ((tangentEquiv k).symm a).1 ∧ y * y = 0) ↔
+      a * a = 0 := by
+  constructor
+  · rintro ⟨y, h, hy⟩
+    have h' : (inl y.c₀ + inr y.c₁ : DualNumber k) = inr a := h
+    have h0 : y.c₀ = 0 := by simpa using _root_.congrArg fst h'
+    have h1 : y.c₁ = a := by simpa using _root_.congrArg snd h'
+    have h2 := _root_.congrArg Jet.c₂ hy
+    simpa [h0, h1] using h2
+  · intro h
+    refine ⟨⟨0, a, 0⟩, ?_, ?_⟩
+    · show (inl 0 + inr a : DualNumber k) = inr a
+      rw [inl_zero, zero_add]
+    · ext <;> simp [h]
 
-/-- Identity deformation context morphism. -/
-noncomputable def DCMorphism.idDC (C : DeformationContext.{u}) : DCMorphism C C where
-  mapObj := _root_.id
-  mapHom := _root_.id
-  map_id := fun _ => Path.refl _
-  map_comp := fun _ _ => Path.refl _
+/-- Over the integers only the zero vector lifts, although the tangent space is the whole
+group of integers. -/
+theorem lift_int (a : Int) :
+    (∃ y : Jet Int, (jetExtension Int).proj y = ((tangentEquiv Int).symm a).1 ∧ y * y = 0) ↔
+      a = 0 :=
+  (lift_iff a).trans mul_self_eq_zero
 
-/-! ## DG Lie Algebras -/
+/-! ## Maurer-Cartan elements -/
 
-/-- A differential graded Lie algebra (simplified). -/
-structure DGLie where
-  /-- The carrier type. -/
-  Carrier : Type u
-  /-- The Lie bracket. -/
-  bracket : Carrier → Carrier → Carrier
+/-- A differential graded ring; the grading is given by its sign automorphism. -/
+structure DGRing (A : Type u) [Ring A] where
+  /-- The sign automorphism: the identity on even and minus the identity on odd elements. -/
+  sign : A →+* A
+  /-- It is an involution. -/
+  sign_sign : ∀ x, Path (sign (sign x)) x
   /-- The differential. -/
-  diff : Carrier → Carrier
-  /-- Zero element. -/
-  zero : Carrier
-  /-- Anti-symmetry of bracket via Path. -/
-  bracket_antisymm : ∀ (x y : Carrier),
-    Path (bracket x y) (bracket y x |> fun _ => bracket x y)
-  /-- Jacobi identity via Path. -/
-  jacobi : ∀ (x y z : Carrier),
-    Path (bracket x (bracket y z))
-         (bracket x (bracket y z))
-  /-- d² = 0 via Path. -/
-  diff_sq : ∀ (x : Carrier), Path (diff (diff x)) zero
-  /-- Leibniz rule for d and bracket via Path. -/
-  diff_bracket : ∀ (x y : Carrier),
-    Path (diff (bracket x y))
-         (bracket (diff x) y |> fun _ => diff (bracket x y))
+  d : A →+ A
+  /-- It is odd. -/
+  d_sign : ∀ x, Path (d (sign x)) (-sign (d x))
+  /-- Its square is zero. -/
+  d_d : ∀ x, Path (d (d x)) 0
+  /-- The graded Leibniz rule. -/
+  leibniz : ∀ x y, Path (d (x * y)) (d x * y + sign x * d y)
 
-/-- Morphism of DG Lie algebras. -/
-structure DGLieMor (L M : DGLie.{u}) where
-  /-- Underlying map. -/
-  toFun : L.Carrier → M.Carrier
-  /-- Preserves bracket via Path. -/
-  map_bracket : ∀ (x y : L.Carrier),
-    Path (toFun (L.bracket x y)) (M.bracket (toFun x) (toFun y))
-  /-- Commutes with differential via Path. -/
-  map_diff : ∀ (x : L.Carrier),
-    Path (toFun (L.diff x)) (M.diff (toFun x))
+namespace DGRing
 
-/-- Identity DG Lie morphism. -/
-noncomputable def DGLieMor.id (L : DGLie.{u}) : DGLieMor L L where
-  toFun := _root_.id
-  map_bracket := fun _ _ => Path.refl _
-  map_diff := fun _ => Path.refl _
+variable {A : Type u} [Ring A] (X : DGRing A)
 
-/-- Composition of DG Lie morphisms. -/
-noncomputable def DGLieMor.comp {L M N : DGLie.{u}} (f : DGLieMor L M) (g : DGLieMor M N) :
-    DGLieMor L N where
-  toFun := g.toFun ∘ f.toFun
-  map_bracket := fun x y =>
-    Path.trans (Path.stepChain (_root_.congrArg g.toFun (f.map_bracket x y).proof))
-              (g.map_bracket (f.toFun x) (f.toFun y))
-  map_diff := fun x =>
-    Path.trans (Path.stepChain (_root_.congrArg g.toFun (f.map_diff x).proof))
-              (g.map_diff (f.toFun x))
+/-- The curvature of an element. -/
+def curvature (x : A) : A := X.d x + x * x
 
-/-! ## Koszul Duality -/
+/-- The differential twisted by an element: `y ↦ d y + [x, y]` with the graded commutator. -/
+def twist (x y : A) : A := X.d y + x * y - X.sign y * x
 
-/-- Koszul duality data: equivalence between DG Lie algebras and
-    formal moduli problems. -/
-structure KoszulDuality (C : DeformationContext.{u}) where
-  /-- From DG Lie algebra to formal moduli problem. -/
-  lieToModuli : DGLie.{u} → FormalModuli.{u}
-  /-- From formal moduli problem to DG Lie algebra. -/
-  moduliToLie : FormalModuli.{u} → DGLie.{u}
-  /-- Round-trip: Lie → Moduli → Lie recovers the original via Path. -/
-  lie_roundtrip : ∀ (L : DGLie.{u}) (_x : L.Carrier),
-    Path ((moduliToLie (lieToModuli L)).Carrier)
-         ((moduliToLie (lieToModuli L)).Carrier)
-  /-- Round-trip: Moduli → Lie → Moduli recovers the original. -/
-  moduli_roundtrip : ∀ (F : FormalModuli.{u}) (R : ArtinRing.{u}),
-    ∃ (iso : (lieToModuli (moduliToLie F)).obj R → F.obj R),
-    ∀ (x : (lieToModuli (moduliToLie F)).obj R),
-      F.map _root_.id (iso x) = iso x
+/-- For an odd element the square of the twisted differential is the commutator with the
+curvature. -/
+noncomputable def twist_twist (x : A) (hx : X.sign x = -x) (y : A) :
+    Path (X.twist x (X.twist x y)) (X.curvature x * y - y * X.curvature x) :=
+  Path.stepChain (by
+    unfold twist curvature
+    simp only [map_sub, map_add, map_mul, (X.d_d _).toEq, (X.leibniz _ _).toEq,
+      (X.d_sign _).toEq, (X.sign_sign _).toEq, hx]
+    noncomm_ring)
 
-/-- Koszul duality is an equivalence. -/
-theorem koszul_equivalence (C : DeformationContext.{u})
-    (K : KoszulDuality C) (F : FormalModuli.{u}) (R : ArtinRing.{u}) :
-    ∃ (iso : (K.lieToModuli (K.moduliToLie F)).obj R → F.obj R),
-    ∀ (x : (K.lieToModuli (K.moduliToLie F)).obj R),
-      F.map _root_.id (iso x) = iso x :=
-  K.moduli_roundtrip F R
+/-- A Maurer-Cartan element: an odd element with curvature zero. -/
+structure MaurerCartan (x : A) : Prop where
+  /-- It is odd. -/
+  odd : X.sign x = -x
+  /-- Its curvature is zero. -/
+  flat : X.curvature x = 0
 
-/-! ## Tangent Complexes -/
+/-- The twist by a Maurer-Cartan element is a differential again. -/
+noncomputable def twist_square_zero {x : A} (h : X.MaurerCartan x) (y : A) :
+    Path (X.twist x (X.twist x y)) 0 :=
+  Path.trans (X.twist_twist x h.odd y)
+    (Path.stepChain (by rw [h.flat, zero_mul, mul_zero, sub_zero]))
 
-/-- Tangent complex of a formal moduli problem. -/
-structure TangentComplex (F : FormalModuli.{u}) where
-  /-- The carrier (chain complex, simplified). -/
-  Carrier : Type u
-  /-- Zero. -/
-  zero : Carrier
-  /-- Addition. -/
-  add : Carrier → Carrier → Carrier
-  /-- Differential. -/
-  diff : Carrier → Carrier
-  /-- d² = 0 via Path. -/
-  diff_sq : ∀ (x : Carrier), Path (diff (diff x)) zero
-  /-- Grading. -/
-  degree : Carrier → Int
-  /-- The tangent map from the formal moduli problem. -/
-  tangentMap : (R : ArtinRing.{u}) → F.obj R → Carrier
+/-- The twist by an odd element is a differential exactly if the curvature is central. -/
+theorem twist_square_zero_iff {x : A} (hx : X.sign x = -x) :
+    (∀ y, X.twist x (X.twist x y) = 0) ↔ ∀ y, X.curvature x * y = y * X.curvature x :=
+  forall_congr' (fun y => by rw [(X.twist_twist x hx y).toEq, sub_eq_zero])
 
-/-- Functoriality of tangent complex. -/
-structure TangentFunctoriality
-    (F G : FormalModuli.{u})
-    (φ : ∀ (R : ArtinRing.{u}), F.obj R → G.obj R)
-    (TF : TangentComplex F) (TG : TangentComplex G) where
-  /-- Induced map on tangent complexes. -/
-  tangentMap : TF.Carrier → TG.Carrier
-  /-- Commutes with differential via Path. -/
-  map_diff : ∀ (x : TF.Carrier),
-    Path (tangentMap (TF.diff x)) (TG.diff (tangentMap x))
-  /-- Preserves addition via Path. -/
-  map_add : ∀ (x y : TF.Carrier),
-    Path (tangentMap (TF.add x y)) (TG.add (tangentMap x) (tangentMap y))
-
-/-- Tangent complex is functorial. -/
-noncomputable def tangent_functorial
-    (F G : FormalModuli.{u})
-    (φ : ∀ (R : ArtinRing.{u}), F.obj R → G.obj R)
-    (TF : TangentComplex F) (TG : TangentComplex G)
-    (TFunc : TangentFunctoriality F G φ TF TG) :
-    ∀ (x : TF.Carrier),
-    Path (TFunc.tangentMap (TF.diff x)) (TG.diff (TFunc.tangentMap x)) :=
-  TFunc.map_diff
-
-/-! ## Obstruction Theory -/
-
-/-- Obstruction data for extending a deformation. -/
-structure ObstructionData (F : FormalModuli.{u})
-    (R S : ArtinRing.{u}) (e : SmallExtension R S) where
-  /-- The obstruction class lives in a module. -/
-  ObsModule : Type u
-  /-- Zero obstruction. -/
-  zeroObs : ObsModule
-  /-- The obstruction map. -/
-  obs : F.obj R → ObsModule
-  /-- Lifting exists iff obstruction vanishes. -/
-  lift_iff : ∀ (x : F.obj R),
-    (∃ (y : F.obj S), F.map e.surj y = x) ↔
-    obs x = zeroObs
-
-/-- Obstruction classes are functorial. -/
-theorem obstruction_functorial
-    (F : FormalModuli.{u})
-    (R S : ArtinRing.{u}) (e : SmallExtension R S)
-    (O : ObstructionData F R S e) (x : F.obj R) :
-    (∃ (y : F.obj S), F.map e.surj y = x) ↔
-    O.obs x = O.zeroObs :=
-  O.lift_iff x
-
-/-! ## Multi-step RwEq Constructions -/
-
-/-- Multi-step deformation rewrite: small extension composition. -/
-noncomputable def deformation_ext_multi_step
-    {A : Type u} (a : A) :
-    RwEq (Path.trans (Path.refl a) (Path.trans (Path.refl a) (Path.refl a)))
-         (Path.refl a) := by
-  have step1 : RwEq (Path.trans (Path.refl a) (Path.refl a)) (Path.refl a) := by
-    constructor
-  exact RwEq.trans (RwEq.refl _) step1
-
-/-- DG Lie morphism composition simplifies. -/
-noncomputable def dglie_comp_simp {A : Type u} {a b : A} (p : Path a b) :
-    RwEq (Path.trans (Path.refl a) p) p := by
-  constructor
-
-/-- Koszul duality round-trip at the Path level. -/
-noncomputable def koszul_roundtrip_rweq {A : Type u} (a : A) :
-    RwEq (Path.symm (Path.refl a)) (Path.refl a) := by
-  constructor
-
-/-- Obstruction vanishing as Path simplification. -/
-noncomputable def obstruction_vanish_rweq
-    {A : Type u} {a b : A} (p : Path a b) :
-    RwEq (Path.symm (Path.symm p)) p :=
-  rweq_ss p
-
-/-- Tangent map preserves identity path. -/
-noncomputable def tangent_id_path {A : Type u} (a : A) :
-    RwEq (Path.trans (Path.refl a) (Path.refl a)) (Path.refl a) := by
-  constructor
+end DGRing
 
 end DeformationContexts
 end Algebra
