@@ -18,6 +18,11 @@ The Adams spectral sequence has:
 | `BiGradedGroup` | Structure for bigraded abelian groups |
 | `SpectralSequencePage` | E_r page with differential d_r |
 | `differential_squared_zero` | d_r ∘ d_r = 0 |
+| `AdamsConvergenceTarget` | A filtered group whose graded pieces are cycles modulo boundaries |
+| `eightTower` | Three copies of ℤ/2 that converge to ℤ/8, as in stem 3 at the prime 2 |
+| `no_convergence_to_unit` | They do not converge to the zero group |
+
+The E₂ page is given: Ext groups are not constructed, and neither are the later differentials.
 
 ## References
 
@@ -28,6 +33,9 @@ The Adams spectral sequence has:
 
 import ComputationalPaths.Path.Homotopy.StableStems
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.Group.Subgroup.Lattice
+import Mathlib.Algebra.Group.PUnit
 
 namespace ComputationalPaths
 namespace Path
@@ -40,7 +48,7 @@ universe u
 The Adams spectral sequence lives in a bigraded context.
 -/
 
-/-- A bigraded group is a family of types indexed by (s, t) ∈ ℤ × ℤ.
+/-- A bigraded abelian group is a family of abelian groups indexed by (s, t) ∈ ℤ × ℤ.
     We use ℕ × ℕ for simplicity in first-quadrant spectral sequences. -/
 structure BiGradedGroup where
   /-- The carrier type at bidegree (s, t) -/
@@ -54,6 +62,8 @@ structure BiGradedGroup where
   /-- Addition is associative -/
   add_assoc : ∀ s t (a b c : carrier s t),
     Path (add s t (add s t a b) c) (add s t a (add s t b c))
+  /-- Addition is commutative -/
+  add_comm : ∀ s t (a b : carrier s t), Path (add s t a b) (add s t b a)
   /-- Zero is left identity -/
   zero_add : ∀ s t (a : carrier s t),
     Path (add s t (zero s t) a) a
@@ -73,6 +83,19 @@ variable (G : BiGradedGroup)
 
 /-- Notation for the carrier at bidegree (s, t) -/
 abbrev at_bidegree (s t : Nat) : Type u := G.carrier s t
+
+/-- A family of abelian groups of Mathlib as a bigraded group. -/
+@[reducible] noncomputable def of (A : Nat → Nat → Type u) [∀ s t, AddCommGroup (A s t)] : BiGradedGroup where
+  carrier := A
+  zero := fun _ _ => 0
+  add := fun _ _ a b => a + b
+  neg := fun _ _ a => -a
+  add_assoc := fun _ _ a b c => Path.stepChain (_root_.add_assoc a b c)
+  add_comm := fun _ _ a b => Path.stepChain (_root_.add_comm a b)
+  zero_add := fun _ _ a => Path.stepChain (_root_.zero_add a)
+  add_zero := fun _ _ a => Path.stepChain (_root_.add_zero a)
+  add_left_neg := fun _ _ a => Path.stepChain (_root_.neg_add_cancel a)
+  add_right_neg := fun _ _ a => Path.stepChain (_root_.add_neg_cancel a)
 
 end BiGradedGroup
 
@@ -174,28 +197,95 @@ noncomputable def differentialSquareCertificate {r : Nat} (E : SpectralSequenceP
 
 /-! ## Connection to Stable Homotopy
 
-The Adams spectral sequence connects Ext groups to stable homotopy.
-The target is part of the data.  Its fields don't say that the `E_∞` page is the
-associated graded of a filtration of the target, so they don't state convergence in
-the usual sense.
+The Adams spectral sequence connects Ext groups to stable homotopy.  It converges if the target
+has a filtration whose graded pieces are the groups `E_∞^{s,t}` with `t - s` equal to the stem.
+Only the E₂ page is given, so the permanent cycles and the classes that become boundaries on
+some page are part of the data, and `E_∞` is their quotient.
 -/
 
-/-- Convergence target data for an Adams E₂ page and a fixed stem.
-    Each bidegree with `t - s = stem` contributes to a chosen target carrier. -/
-structure AdamsConvergenceTarget (E2 : SpectralSequencePage 2) (stem : Nat) where
+/-- Convergence of an Adams E₂ page, or a page `E_r`, to a group in a fixed stem.
+
+The target has a decreasing filtration `F⁰ ⊇ F¹ ⊇ …` with intersection zero.  A permanent cycle
+`x` in filtration `s` contributes an element of `Fˢ`, well defined modulo `Fˢ⁺¹`; this
+is an isomorphism from cycles modulo boundaries to `Fˢ/Fˢ⁺¹`.  In the Adams spectral
+sequence the target is the `p`-completion of the stem. -/
+structure AdamsConvergenceTarget {r : Nat} (E2 : SpectralSequencePage r) (stem : Nat) where
   /-- The target stable stem carrier. -/
   carrier : Type u
-  /-- Basepoint in the target carrier. -/
-  basepoint : carrier
-  /-- Contribution map from an E₂ term on the selected stem. -/
-  contribution : ∀ s t, t - s = stem → E2.groups.carrier s t → carrier
-  /-- The zero class contributes the target basepoint. -/
-  zero_contribution : ∀ s t (h : t - s = stem),
-    Path (contribution s t h (E2.groups.zero s t)) basepoint
+  /-- It is an abelian group. -/
+  [group : AddCommGroup carrier]
+  /-- The Adams filtration. -/
+  filtration : Nat → AddSubgroup carrier
+  /-- It begins with the whole group. -/
+  filtration_zero : filtration 0 = ⊤
+  /-- It decreases. -/
+  filtration_le : ∀ s, filtration (s + 1) ≤ filtration s
+  /-- The intersection is zero. -/
+  filtration_inf : ∀ a, (∀ s, a ∈ filtration s) → a = 0
+  /-- The classes that survive to `E_∞`. -/
+  IsPermanentCycle : ∀ s t, E2.groups.carrier s t → Prop
+  /-- The differential of the page is zero on them. -/
+  cycle_d2 : ∀ s t x, IsPermanentCycle s t x → E2.d s t x = E2.groups.zero (s + r) (t + r - 1)
+  /-- The classes that are boundaries on some page. -/
+  IsBoundary : ∀ s t, E2.groups.carrier s t → Prop
+  /-- The values of the differential of the page are among them. -/
+  boundary_d2 : ∀ s t x, IsBoundary (s + r) (t + r - 1) (E2.d s t x)
+  /-- An element of the target for each E₂ class in the stem.  It is meaningful on permanent
+  cycles, modulo higher filtration. -/
+  contribution : ∀ s t, t = s + stem → E2.groups.carrier s t → carrier
+  /-- The zero class contributes zero. -/
+  zero_contribution : ∀ s t (h : t = s + stem),
+    Path (contribution s t h (E2.groups.zero s t)) 0
+  /-- A permanent cycle in filtration `s` contributes an element of `Fˢ`. -/
+  contribution_mem : ∀ s t h x, IsPermanentCycle s t x → contribution s t h x ∈ filtration s
+  /-- Contributions are additive modulo higher filtration. -/
+  contribution_add : ∀ s t h x y, IsPermanentCycle s t x → IsPermanentCycle s t y →
+    contribution s t h (E2.groups.add s t x y) - (contribution s t h x + contribution s t h y) ∈
+      filtration (s + 1)
+  /-- A permanent cycle has higher filtration exactly if it is a boundary. -/
+  contribution_kernel : ∀ s t h x, IsPermanentCycle s t x →
+    (contribution s t h x ∈ filtration (s + 1) ↔ IsBoundary s t x)
+  /-- Every element of `Fˢ` comes from a permanent cycle, modulo higher filtration. -/
+  contribution_surjective : ∀ s a, a ∈ filtration s →
+    ∃ x, IsPermanentCycle s (s + stem) x ∧
+      a - contribution s (s + stem) rfl x ∈ filtration (s + 1)
 
-/-- The Adams E₂ page converges to stable homotopy groups.
-    This packages the chosen target and contribution maps rather than a bare
-    placeholder type. -/
+attribute [instance] AdamsConvergenceTarget.group
+
+/-- The zero element of the target. -/
+def AdamsConvergenceTarget.basepoint {r : Nat} {E2 : SpectralSequencePage r} {stem : Nat}
+    (T : AdamsConvergenceTarget E2 stem) : T.carrier := 0
+
+/-- If the target is zero, all permanent cycles in the stem are boundaries. -/
+theorem AdamsConvergenceTarget.boundary_of_trivial {r : Nat} {E2 : SpectralSequencePage r} {stem : Nat}
+    (T : AdamsConvergenceTarget E2 stem) (h : ∀ a : T.carrier, a = 0) (s : Nat)
+    (x : E2.groups.carrier s (s + stem)) (hx : T.IsPermanentCycle s (s + stem) x) :
+    T.IsBoundary s (s + stem) x :=
+  (T.contribution_kernel s _ rfl x hx).1 (by
+    rw [h (T.contribution s (s + stem) rfl x)]
+    exact zero_mem _)
+
+/-- If no permanent cycle in the stem survives, the target is zero, provided that the filtration
+is finite. -/
+theorem AdamsConvergenceTarget.trivial_of_boundary {r : Nat} {E2 : SpectralSequencePage r} {stem : Nat}
+    (T : AdamsConvergenceTarget E2 stem) (N : Nat) (hN : T.filtration N = ⊥)
+    (h : ∀ s x, T.IsPermanentCycle s (s + stem) x → T.IsBoundary s (s + stem) x) (a : T.carrier) :
+    a = 0 := by
+  have key : ∀ s, a ∈ T.filtration s := by
+    intro s
+    induction s with
+    | zero => rw [T.filtration_zero]; trivial
+    | succ s ih =>
+        obtain ⟨x, hx, hax⟩ := T.contribution_surjective s a ih
+        have h1 := (T.contribution_kernel s _ rfl x hx).2 (h s x hx)
+        have h2 := (T.filtration (s + 1)).add_mem hax h1
+        rwa [sub_add_cancel] at h2
+  have h1 := key N
+  rwa [hN, AddSubgroup.mem_bot] at h1
+
+/-- An Adams E₂ page with a group to which it converges in one stem.  That the page is an Ext
+    group over the Steenrod algebra and that the target is a stable homotopy group is not
+    recorded. -/
 structure AdamsConvergence.{u_1, u_2} where
   /-- The E_2 page of the Adams spectral sequence -/
   E2 : SpectralSequencePage.{u_1} 2
@@ -203,7 +293,7 @@ structure AdamsConvergence.{u_1, u_2} where
   d_squared : HasDifferentialSquaredZero E2
   /-- The stem we're computing -/
   stem : Nat
-  /-- Statement that E_∞^{s,t} with t-s = stem contributes to πₛ_{stem} -/
+  /-- The filtered target with E_∞^{s,t}, t-s = stem, as graded pieces -/
   target : AdamsConvergenceTarget.{u_2, _} E2 stem
 
 /-- Certificate tying an Adams convergence package to a sampled bidegree. -/
@@ -215,7 +305,7 @@ structure AdamsConvergenceCertificate.{u_1, u_2} where
   /-- Sampled internal degree. -/
   t : Nat
   /-- Evidence that the sampled bidegree lies on the stored convergence stem. -/
-  stemPath : t - s = convergence.stem
+  stemPath : t = s + convergence.stem
   /-- Sampled E₂ class. -/
   term : convergence.E2.groups.carrier s t
   /-- Its recorded contribution to the target. -/
@@ -243,6 +333,7 @@ noncomputable def trivialBiGradedGroup : BiGradedGroup where
   add := fun _ _ _ _ => ()
   neg := fun _ _ _ => ()
   add_assoc := fun _ _ _ _ _ => Path.stepChain rfl
+  add_comm := fun _ _ _ _ => Path.stepChain rfl
   zero_add := fun _ _ _ => Path.stepChain rfl
   add_zero := fun _ _ _ => Path.stepChain rfl
   add_left_neg := fun _ _ _ => Path.stepChain rfl
@@ -272,9 +363,21 @@ noncomputable def trivialConvergence (stem : Nat) : AdamsConvergence where
   stem := stem
   target := {
     carrier := Unit
-    basepoint := ()
+    group := inferInstance
+    filtration := fun _ => ⊤
+    filtration_zero := rfl
+    filtration_le := fun _ => le_refl _
+    filtration_inf := fun _ _ => rfl
+    IsPermanentCycle := fun _ _ _ => True
+    cycle_d2 := fun _ _ _ _ => rfl
+    IsBoundary := fun _ _ _ => True
+    boundary_d2 := fun _ _ _ => trivial
     contribution := fun _ _ _ _ => ()
     zero_contribution := fun _ _ _ => Path.stepChain rfl
+    contribution_mem := fun _ _ _ _ _ => trivial
+    contribution_add := fun _ _ _ _ _ _ _ => trivial
+    contribution_kernel := fun _ _ _ _ _ => Iff.rfl
+    contribution_surjective := fun _ _ _ => ⟨(), trivial, trivial⟩
   }
 
 /-- The trivial convergence package remembers its stem parameter. -/
@@ -315,7 +418,7 @@ noncomputable def trivialConvergence_certificate (stem : Nat) :
   convergence := trivialConvergence stem
   s := 0
   t := stem
-  stemPath := Nat.sub_zero stem
+  stemPath := (Nat.zero_add stem).symm
   term := ()
   contributionValue := ()
   contributionPath := Path.stepChain rfl
@@ -334,6 +437,7 @@ noncomputable def intBiGradedGroup : BiGradedGroup where
   add := fun _ _ a b => a + b
   neg := fun _ _ a => -a
   add_assoc := fun _ _ a b c => Path.stepChain (Int.add_assoc a b c)
+  add_comm := fun _ _ a b => Path.stepChain (Int.add_comm a b)
   zero_add := fun _ _ a => Path.stepChain (Int.zero_add a)
   add_zero := fun _ _ a => Path.stepChain (Int.add_zero a)
   add_left_neg := fun _ _ a => Path.stepChain (Int.add_left_neg a)
@@ -399,6 +503,147 @@ theorem identityPage_not_squared_zero : ¬ Nonempty (HasDifferentialSquaredZero 
   rintro ⟨h⟩
   have h' : (1 : Int) = 0 := (h.d_squared_zero 0 0 (1 : Int)).toEq
   exact absurd h' (by decide)
+
+/-! ## Example: a tower of height three
+
+At the prime 2 the third stem of the sphere is `ℤ/8`.  On the E₂ page it is seen as three copies
+of `ℤ/2` in filtrations 1, 2 and 3, joined by multiplication by `h₀`.  Here are such a page
+and its convergence.  That this is the part in stem 3 of the Adams spectral sequence is not
+proved. -/
+
+/-- `ℤ/2` for `1 ≤ s ≤ 3` and `t = s + 3`, and zero elsewhere. -/
+def towerGroup (s t : Nat) : AddSubgroup (ZMod 2) where
+  carrier := { x | (1 ≤ s ∧ s ≤ 3 ∧ t = s + 3) ∨ x = 0 }
+  zero_mem' := Or.inr rfl
+  add_mem' := by
+    rintro a b (h | rfl) hb
+    · exact Or.inl h
+    · rcases hb with h | rfl
+      · exact Or.inl h
+      · exact Or.inr (add_zero 0)
+  neg_mem' := by
+    rintro a (h | rfl)
+    · exact Or.inl h
+    · exact Or.inr neg_zero
+
+/-- The page with these groups and zero differential. -/
+@[reducible] noncomputable def eightTower : SpectralSequencePage 2 where
+  groups := BiGradedGroup.of fun s t => towerGroup s t
+  differential :=
+    { map := fun s t _ => (0 : towerGroup (s + 2) (t + 2 - 1))
+      map_zero := fun _ _ => Path.refl _
+      map_add := fun _ _ _ _ => Path.stepChain (add_zero (0 : towerGroup _ _)).symm }
+
+noncomputable instance : HasDifferentialSquaredZero eightTower where
+  d_squared_zero := fun _ _ _ => Path.refl _
+
+/-- The filtration of `ℤ/8` by the multiples of `1, 1, 2, 4, 0, 0, …`. -/
+def eightFiltration (s : Nat) : AddSubgroup (ZMod 8) where
+  carrier := { a | ∃ c : ZMod 8, a = 2 ^ (s - 1) * c }
+  zero_mem' := ⟨0, (mul_zero _).symm⟩
+  add_mem' := by
+    rintro _ _ ⟨c, rfl⟩ ⟨c', rfl⟩
+    exact ⟨c + c', (mul_add _ _ _).symm⟩
+  neg_mem' := by
+    rintro _ ⟨c, rfl⟩
+    exact ⟨-c, (mul_neg _ _).symm⟩
+
+theorem mem_eightFiltration_four (a : ZMod 8) (s : Nat) (hs : 4 ≤ s) :
+    a ∈ eightFiltration s ↔ a = 0 := by
+  constructor
+  · rintro ⟨c, rfl⟩
+    obtain ⟨k, rfl⟩ : ∃ k, s = k + 4 := ⟨s - 4, by omega⟩
+    rw [show k + 4 - 1 = 3 + k by omega, pow_add, show (2 : ZMod 8) ^ 3 = 0 by decide, zero_mul,
+      zero_mul]
+  · rintro rfl
+    exact zero_mem _
+
+/-- The page converges to `ℤ/8` in stem 3.  The generator of filtration `s` contributes
+`2ˢ⁻¹`. -/
+noncomputable def eightTowerConvergence : AdamsConvergenceTarget eightTower 3 where
+  carrier := ZMod 8
+  filtration := eightFiltration
+  filtration_zero := by
+    ext a
+    exact ⟨fun _ => trivial, fun _ => ⟨a, (one_mul a).symm⟩⟩
+  filtration_le := by
+    rintro s _ ⟨c, rfl⟩
+    cases s with
+    | zero => exact ⟨c, rfl⟩
+    | succ s => exact ⟨2 * c, by
+        show 2 ^ (s + 1) * c = 2 ^ s * (2 * c)
+        rw [pow_succ, mul_assoc]⟩
+  filtration_inf := fun a h => (mem_eightFiltration_four a 4 (le_refl 4)).1 (h 4)
+  IsPermanentCycle := fun _ _ _ => True
+  cycle_d2 := fun _ _ _ _ => rfl
+  IsBoundary := fun s t x => x = (0 : towerGroup s t)
+  boundary_d2 := fun _ _ _ => rfl
+  contribution := fun s _ _ x => 2 ^ (s - 1) * (ZMod.val (n := 2) (show towerGroup _ _ from x).1 : ZMod 8)
+  zero_contribution := fun s _ _ => Path.stepChain (by
+    show (2 : ZMod 8) ^ (s - 1) * ((ZMod.val (0 : ZMod 2) : Nat) : ZMod 8) = 0
+    rw [ZMod.val_zero, Nat.cast_zero, mul_zero])
+  contribution_mem := fun _ _ _ _ _ => ⟨_, rfl⟩
+  contribution_add := by
+    rintro s t rfl ⟨x, hx⟩ ⟨y, hy⟩ _ _
+    show (2 : ZMod 8) ^ (s - 1) * (ZMod.val (x + y) : ZMod 8) -
+      (2 ^ (s - 1) * (ZMod.val x : ZMod 8) + 2 ^ (s - 1) * (ZMod.val y : ZMod 8)) ∈ _
+    rcases hx with hx | rfl
+    · obtain ⟨h1, _, _⟩ := hx
+      obtain ⟨k, rfl⟩ : ∃ k, s = k + 1 := ⟨s - 1, by omega⟩
+      have key : ∀ x y : ZMod 2, ∃ c : ZMod 8,
+          (ZMod.val (x + y) : ZMod 8) - ((ZMod.val x : ZMod 8) + (ZMod.val y : ZMod 8)) = 2 * c := by
+        decide
+      obtain ⟨c, hc⟩ := key x y
+      refine ⟨c, ?_⟩
+      show 2 ^ k * (ZMod.val (x + y) : ZMod 8) -
+        (2 ^ k * (ZMod.val x : ZMod 8) + 2 ^ k * (ZMod.val y : ZMod 8)) = 2 ^ (k + 1) * c
+      rw [← mul_add, ← mul_sub, hc, pow_succ, mul_assoc]
+    · rw [zero_add, ZMod.val_zero, Nat.cast_zero, mul_zero, zero_add, sub_self]
+      exact zero_mem _
+  contribution_kernel := by
+    rintro s t rfl ⟨x, hx⟩ _
+    constructor
+    · intro h
+      refine Subtype.ext ?_
+      rcases hx with ⟨h1, h2, _⟩ | hx
+      · obtain ⟨c, hc⟩ := h
+        have key : ∀ s : Fin 4, 1 ≤ s.1 → ∀ (x : ZMod 2) (c : ZMod 8),
+            2 ^ (s.1 - 1) * (ZMod.val x : ZMod 8) = 2 ^ (s.1 + 1 - 1) * c → x = 0 := by
+          decide
+        exact key ⟨s, by omega⟩ h1 x c hc
+      · exact hx
+    · intro h
+      obtain rfl : x = 0 := _root_.congrArg Subtype.val h
+      show (2 : ZMod 8) ^ (s - 1) * ((ZMod.val (0 : ZMod 2) : Nat) : ZMod 8) ∈ _
+      rw [ZMod.val_zero, Nat.cast_zero, mul_zero]
+      exact zero_mem _
+  contribution_surjective := by
+    rintro s _ ⟨c, rfl⟩
+    by_cases hs : 1 ≤ s ∧ s ≤ 3
+    · have key : ∀ c : ZMod 8, ∃ (x : ZMod 2) (d : ZMod 8), c = (ZMod.val x : ZMod 8) + 2 * d := by
+        decide
+      obtain ⟨x, d, hd⟩ := key c
+      refine ⟨(⟨x, Or.inl ⟨hs.1, hs.2, rfl⟩⟩ : towerGroup s (s + 3)), trivial, d, ?_⟩
+      obtain ⟨k, rfl⟩ : ∃ k, s = k + 1 := ⟨s - 1, by omega⟩
+      show 2 ^ k * c - 2 ^ k * (ZMod.val x : ZMod 8) = 2 ^ (k + 1) * d
+      rw [hd, mul_add, add_sub_cancel_left, pow_succ, mul_assoc]
+    · refine ⟨(0 : towerGroup s (s + 3)), trivial, ?_⟩
+      show 2 ^ (s - 1) * c - 2 ^ (s - 1) * ((ZMod.val (0 : ZMod 2) : Nat) : ZMod 8) ∈ _
+      rw [ZMod.val_zero, Nat.cast_zero, mul_zero, sub_zero]
+      rcases Nat.eq_zero_or_pos s with rfl | h0
+      · exact ⟨c, rfl⟩
+      · refine (mem_eightFiltration_four _ _ (by omega)).2 ?_
+        exact (mem_eightFiltration_four _ s (by omega)).1 ⟨c, rfl⟩
+
+/-- The page does not converge to the zero group, if all its classes are permanent cycles and
+none of the nonzero ones is a boundary. -/
+theorem no_convergence_to_unit :
+    ¬ ∃ T : AdamsConvergenceTarget eightTower 3, (∀ a : T.carrier, a = 0) ∧
+      (∀ s t x, T.IsPermanentCycle s t x) ∧ ∀ s t x, T.IsBoundary s t x → x = (0 : towerGroup s t) := by
+  rintro ⟨T, h0, h1, h2⟩
+  let x : towerGroup 1 (1 + 3) := ⟨1, Or.inl ⟨by decide, by decide, rfl⟩⟩
+  have h := h2 1 (1 + 3) x (T.boundary_of_trivial h0 1 x (h1 _ _ _))
+  exact absurd (_root_.congrArg Subtype.val h) (by decide : ¬ (1 : ZMod 2) = 0)
 
 end AdamsSpectralSequence
 end Path
