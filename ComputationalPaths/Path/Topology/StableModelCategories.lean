@@ -1,35 +1,39 @@
 /-
-# Stable Model Categories with Path Witnesses
+# Triangles in categories with a shift
 
-This module formalizes stable model categories in the computational paths
-framework: triangulated homotopy categories, the shift functor with Path
-naturality, exact triangles, the octahedral axiom, stable equivalences,
-and the relationship between stable model categories and triangulated
-categories, all with Path-valued coherence witnesses.
+The part of the theory of stable model categories that can be stated with composites only: triangles
+`X → Y → Z → ΣX`, cones, rotation, and the octahedral axiom.
 
-## Key Results
+## Main results
 
-- `StableMCStep`: inductive rewrite steps for stable model-category identities
-- `StableShiftData`: shift functor with Path-valued functoriality
-- `ExactTriangleData`: exact triangles with Path witnesses
-- `OctahedralData`: octahedral axiom formulated via Path
-- `StableModelCatData`: full stable model category with Path axioms
-- `TriangulatedFromStable`: construction of triangulated structure
-- Coherence theorems for shift, exact triangles, and octahedral axiom
+- `ExactTriangleData.rotate`: the rotation of a triangle with trivial composites has trivial
+  composites
+- `ExactTriangleData.ofIso`: so has every isomorphic triangle
+- `triangulatedFromStable`: cones, rotation and isomorphisms for a stable model category
+- `StableEquivData.map_composite_zero`: a functor that preserves zero maps preserves trivial
+  composites
+- `mulCategory`: the integers under multiplication, as a category with one object.
+  `mul_composites_iff` says which triples are triangles with trivial composites, and
+  `mulStable` shows that the axioms can be satisfied
+- `not_all_distinguished`: calling every triangle distinguished is not a triangulation there
+
+## What "exact" means here
+
+A distinguished triangle in topology is one that comes from a cofiber sequence. The condition here
+is that the three composites of neighbouring maps are zero, which is necessary and not sufficient.
+The octahedral axiom is stated for chosen cones.
 
 ## References
 
-- Hovey, *Model Categories*
-- Hovey–Palmieri–Strickland, *Axiomatic Stable Homotopy Theory*
-- Schwede, *Stable homotopy theory*
-- Neeman, *Triangulated Categories*
+- Hovey, "Model Categories", Chapter 7
+- Neeman, "Triangulated Categories"
 -/
 
 import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.Step
-import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.ModelCategory
 import ComputationalPaths.Path.Homotopy.StableCategory
+import ComputationalPaths.Path.Rewrite.Rw
+import Mathlib.Data.Int.Order.Basic
 
 namespace ComputationalPaths
 namespace Path
@@ -38,72 +42,31 @@ namespace StableModelCategories
 
 open Homotopy.StableCategory
 
-universe u v
+universe u
 
-/-! ## Stable model step relation -/
+/-! ## The shift -/
 
-/-- Atomic rewrite steps for stable model category identities. -/
-inductive StableMCStep : {A : Type u} → {a b : A} → Path a b → Path a b → Type u
-  | shift_id {A : Type u} (a : A) :
-      StableMCStep (Path.refl a) (Path.refl a)
-  | shift_comp_cancel {A : Type u} {a b : A} (p : Path a b) :
-      StableMCStep (Path.trans p (Path.symm p)) (Path.refl a)
-  | shift_symm_cancel {A : Type u} {a b : A} (p : Path a b) :
-      StableMCStep (Path.trans (Path.symm p) p) (Path.refl b)
-  | triangle_rotate {A : Type u} {a b c d : A}
-      (p : Path a b) (q : Path b c) (r : Path c d) :
-      StableMCStep (Path.trans (Path.trans p q) r)
-                   (Path.trans p (Path.trans q r))
-  | exact_compose {A : Type u} {a b : A} (p : Path a b) :
-      StableMCStep p p
-  | octahedral {A : Type u} {a b : A} (p : Path a b) :
-      StableMCStep p p
-
-/-! ## StableMCStep soundness -/
-
-theorem stablemcstep_toEq {A : Type u} {a b : A} {p q : Path a b}
-    (h : StableMCStep p q) : p.toEq = q.toEq := by
-  cases h with
-  | shift_id => rfl
-  | shift_comp_cancel p => simp
-  | shift_symm_cancel p => simp
-  | triangle_rotate p q r => simp
-  | exact_compose => rfl
-  | octahedral => rfl
-
-noncomputable def stablemcstep_rweq {A : Type u} {a b : A} {p q : Path a b}
-    (h : StableMCStep p q) : RwEq p q := by
-  cases h with
-  | shift_id => exact RwEq.refl _
-  | shift_comp_cancel p => exact rweq_of_step (Step.trans_symm p)
-  | shift_symm_cancel p => exact rweq_of_step (Step.symm_trans p)
-  | triangle_rotate p q r => exact rweq_of_step (Step.trans_assoc p q r)
-  | exact_compose => exact RwEq.refl _
-  | octahedral => exact RwEq.refl _
-
-/-! ## Shift functor with Path witnesses -/
-
-/-- Shift functor with Path-valued functoriality witnesses. -/
+/-- A shift functor with an inverse on objects, and its laws as paths. -/
 structure StableShiftData (C : PreAdditiveCategory) where
   /-- Underlying shift functor. -/
   shift : ShiftFunctor C
-  /-- Path witness for shift preserving identity. -/
+  /-- The shift preserves identities. -/
   shift_id_path : ∀ X : C.Obj,
     Path (shift.shiftHom (C.id X)) (C.id (shift.shiftObj X))
-  /-- Path witness for shift preserving composition. -/
+  /-- The shift preserves composition. -/
   shift_comp_path : ∀ {X Y Z : C.Obj} (f : C.Hom X Y) (g : C.Hom Y Z),
     Path (shift.shiftHom (C.comp f g))
          (C.comp (shift.shiftHom f) (shift.shiftHom g))
   /-- Inverse shift on objects. -/
   unshift : C.Obj → C.Obj
-  /-- Path witness: shift ∘ unshift ≈ id. -/
+  /-- Shifting after the inverse shift. -/
   shift_unshift : ∀ X : C.Obj,
     Path (shift.shiftObj (unshift X)) X
-  /-- Path witness: unshift ∘ shift ≈ id. -/
+  /-- The inverse shift after shifting. -/
   unshift_shift : ∀ X : C.Obj,
     Path (unshift (shift.shiftObj X)) X
 
-/-- Build a StableShiftData from a ShiftFunctor and chosen inverse witnesses. -/
+/-- The data from a shift functor and an inverse on objects. -/
 noncomputable def StableShiftData.ofShift (C : PreAdditiveCategory)
     (T : ShiftFunctor C)
     (unshift : C.Obj → C.Obj)
@@ -117,44 +80,67 @@ noncomputable def StableShiftData.ofShift (C : PreAdditiveCategory)
   shift_unshift := shift_unshift
   unshift_shift := unshift_shift
 
-/-! ## Exact triangles with Path witnesses -/
+/-- How zero maps and negatives behave under composition and shift. `PreAdditiveCategory` has the
+operations without laws. -/
+structure ZeroLaws (C : PreAdditiveCategory) (S : StableShiftData C) : Prop where
+  /-- Zero before a map. -/
+  zero_comp : ∀ {X Y Z : C.Obj} (g : C.Hom Y Z), C.comp (C.zero X Y) g = C.zero X Z
+  /-- Zero after a map. -/
+  comp_zero : ∀ {X Y Z : C.Obj} (f : C.Hom X Y), C.comp f (C.zero Y Z) = C.zero X Z
+  /-- A negative in the first place. -/
+  neg_comp : ∀ {X Y Z : C.Obj} (f : C.Hom X Y) (g : C.Hom Y Z),
+    C.comp (C.neg f) g = C.neg (C.comp f g)
+  /-- A negative in the second place. -/
+  comp_neg : ∀ {X Y Z : C.Obj} (f : C.Hom X Y) (g : C.Hom Y Z),
+    C.comp f (C.neg g) = C.neg (C.comp f g)
+  /-- The negative of zero. -/
+  neg_zero : ∀ X Y : C.Obj, C.neg (C.zero X Y) = C.zero X Y
+  /-- The shift of zero. -/
+  shift_zero : ∀ X Y : C.Obj,
+    S.shift.shiftHom (C.zero X Y) = C.zero (S.shift.shiftObj X) (S.shift.shiftObj Y)
 
-/-- An exact triangle X → Y → Z → Σ(X) with Path witnesses. -/
+/-! ## Triangles with trivial composites -/
+
+variable {C : PreAdditiveCategory} {S : StableShiftData C}
+
+/-- The three composites of neighbouring maps are zero. -/
+def HasZeroComposites (T : Triangle C S.shift) : Prop :=
+  C.comp T.f T.g = C.zero T.X T.Z ∧
+    C.comp T.g T.h = C.zero T.Y (S.shift.shiftObj T.X) ∧
+    C.comp T.h (S.shift.shiftHom T.f) = C.zero T.Z (S.shift.shiftObj T.Y)
+
+/-- A triangle with paths from its composites to zero. -/
 structure ExactTriangleData (C : PreAdditiveCategory)
     (S : StableShiftData C) where
   /-- The underlying triangle. -/
   triangle : Triangle C S.shift
-  /-- Exactness at Y: im(f) = ker(g). -/
-  exact_at_Y : C.comp triangle.f triangle.g =
-    C.zero triangle.X triangle.Z
-  /-- Exactness at Z: im(g) = ker(h). -/
-  exact_at_Z : C.comp triangle.g triangle.h =
-    C.zero triangle.Y (S.shift.shiftObj triangle.X)
-  /-- Path witness for the composite g∘f = 0. -/
+  /-- The composite at `Y`. -/
   gf_zero_path : Path (C.comp triangle.f triangle.g)
                        (C.zero triangle.X triangle.Z)
-  /-- Path witness for the composite h∘g = 0. -/
+  /-- The composite at `Z`. -/
   hg_zero_path : Path (C.comp triangle.g triangle.h)
                        (C.zero triangle.Y (S.shift.shiftObj triangle.X))
+  /-- The composite at `ΣX`. -/
+  fh_zero_path : Path (C.comp triangle.h (S.shift.shiftHom triangle.f))
+                       (C.zero triangle.Z (S.shift.shiftObj triangle.Y))
 
-/-- Build an exact triangle from a triangle where all composites are zero. -/
+/-- The paths from the equations. -/
 noncomputable def ExactTriangleData.ofZeroComposites
-    {C : PreAdditiveCategory} {S : StableShiftData C}
-    (T : Triangle C S.shift)
-    (hgf : C.comp T.f T.g = C.zero T.X T.Z)
-    (hhg : C.comp T.g T.h = C.zero T.Y (S.shift.shiftObj T.X)) :
-    ExactTriangleData C S where
+    (T : Triangle C S.shift) (h : HasZeroComposites T) : ExactTriangleData C S where
   triangle := T
-  exact_at_Y := hgf
-  exact_at_Z := hhg
-  gf_zero_path := Path.stepChain hgf
-  hg_zero_path := Path.stepChain hhg
+  gf_zero_path := Path.stepChain h.1
+  hg_zero_path := Path.stepChain h.2.1
+  fh_zero_path := Path.stepChain h.2.2
 
-/-! ## Rotation of exact triangles -/
+/-- The equations from the paths. -/
+theorem ExactTriangleData.zeroComposites (E : ExactTriangleData C S) :
+    HasZeroComposites E.triangle :=
+  ⟨E.gf_zero_path.toEq, E.hg_zero_path.toEq, E.fh_zero_path.toEq⟩
 
-/-- Rotate a triangle: X → Y → Z → ΣX becomes Y → Z → ΣX → ΣY. -/
-noncomputable def rotateTriangle {C : PreAdditiveCategory} {S : StableShiftData C}
-    (T : Triangle C S.shift) : Triangle C S.shift where
+/-! ## Rotation -/
+
+/-- The triangle `Y → Z → ΣX → ΣY`, with a sign in the last map. -/
+noncomputable def rotateTriangle (T : Triangle C S.shift) : Triangle C S.shift where
   X := T.Y
   Y := T.Z
   Z := S.shift.shiftObj T.X
@@ -162,119 +148,151 @@ noncomputable def rotateTriangle {C : PreAdditiveCategory} {S : StableShiftData 
   g := T.h
   h := C.neg (S.shift.shiftHom T.f)
 
-/-- Rotation data: records the rotated triangle and its exactness witnesses
-    without requiring full neg-composition axioms beyond PreAdditiveCategory. -/
-structure RotationData {C : PreAdditiveCategory} {S : StableShiftData C}
-    (E : ExactTriangleData C S) where
-  /-- Path witness: the rotated triangle's first map is g. -/
-  rot_f : Path (rotateTriangle E.triangle).f E.triangle.g
-  /-- Path witness: the rotated triangle's second map is h. -/
-  rot_g : Path (rotateTriangle E.triangle).g E.triangle.h
-  /-- Exactness of the rotation. -/
-  rot_exact_Y : C.comp (rotateTriangle E.triangle).f (rotateTriangle E.triangle).g =
-    C.zero (rotateTriangle E.triangle).X (rotateTriangle E.triangle).Z
+/-- Rotation keeps the composites zero. -/
+theorem HasZeroComposites.rotate (L : ZeroLaws C S) {T : Triangle C S.shift}
+    (h : HasZeroComposites T) : HasZeroComposites (rotateTriangle T) := by
+  refine ⟨h.2.1, ?_, ?_⟩
+  · show C.comp T.h (C.neg (S.shift.shiftHom T.f)) = _
+    rw [L.comp_neg, h.2.2, L.neg_zero]
+    rfl
+  · show C.comp (C.neg (S.shift.shiftHom T.f)) (S.shift.shiftHom T.g) = _
+    rw [L.neg_comp, ← (S.shift_comp_path T.f T.g).toEq, h.1, L.shift_zero, L.neg_zero]
+    rfl
 
-/-- Trivial rotation data. -/
-noncomputable def trivialRotation {C : PreAdditiveCategory} {S : StableShiftData C}
-    (E : ExactTriangleData C S)
-    (hcomp : C.comp E.triangle.g E.triangle.h =
-      C.zero E.triangle.Y (S.shift.shiftObj E.triangle.X)) :
-    RotationData E where
-  rot_f := Path.refl _
-  rot_g := Path.refl _
-  rot_exact_Y := hcomp
+/-- The rotation of a triangle with its paths. -/
+noncomputable def ExactTriangleData.rotate (L : ZeroLaws C S) (E : ExactTriangleData C S) :
+    ExactTriangleData C S :=
+  ExactTriangleData.ofZeroComposites (rotateTriangle E.triangle) (E.zeroComposites.rotate L)
 
-/-! ## Octahedral axiom -/
+/-! ## Isomorphisms of triangles -/
 
-/-- Octahedral axiom data: given exact triangles on f, g, and g∘f,
-    there exist connecting maps forming a fourth exact triangle. -/
-structure OctahedralData {C : PreAdditiveCategory}
-    {S : StableShiftData C} where
-  /-- First morphism. -/
-  f_tri : ExactTriangleData C S
-  /-- Second morphism. -/
-  g_tri : ExactTriangleData C S
-  /-- Composition morphism. -/
-  gf_tri : ExactTriangleData C S
-  /-- Connecting objects and morphisms. -/
-  connect_X : C.Obj
-  connect_Y : C.Obj
-  /-- Connecting map from cone of f to cone of gf. -/
-  u_map : C.Hom f_tri.triangle.Z gf_tri.triangle.Z
-  /-- Connecting map from cone of gf to cone of g. -/
-  v_map : C.Hom gf_tri.triangle.Z g_tri.triangle.Z
-  /-- Commutativity condition. -/
-  comm_path : Path (C.comp u_map v_map)
-    (C.comp u_map v_map)
+/-- A morphism of triangles whose three maps are invertible, and which commutes with the last maps
+too. `TriangleMorphism` leaves this out. -/
+structure TriangleIso (T₁ T₂ : Triangle C S.shift) extends TriangleMorphism T₁ T₂ where
+  /-- The last square. -/
+  comm_h : C.comp T₁.h (S.shift.shiftHom f_map) = C.comp h_map T₂.h
+  /-- Inverse of the first map. -/
+  f_inv : C.Hom T₂.X T₁.X
+  /-- Inverse of the second map. -/
+  g_inv : C.Hom T₂.Y T₁.Y
+  /-- Inverse of the third map. -/
+  h_inv : C.Hom T₂.Z T₁.Z
+  /-- First inverse law. -/
+  f_inv_f : C.comp f_inv f_map = C.id T₂.X
+  /-- Second inverse law. -/
+  g_inv_g : C.comp g_inv g_map = C.id T₂.Y
+  /-- Third inverse law. -/
+  h_inv_h : C.comp h_inv h_map = C.id T₂.Z
 
-/-- Trivial octahedral data (all identities). -/
-noncomputable def trivialOctahedral {C : PreAdditiveCategory}
-    {S : StableShiftData C}
-    (E : ExactTriangleData C S) : OctahedralData (S := S) where
-  f_tri := E
-  g_tri := E
-  gf_tri := E
-  connect_X := E.triangle.Z
-  connect_Y := E.triangle.Z
-  u_map := C.id E.triangle.Z
-  v_map := C.id E.triangle.Z
-  comm_path := Path.refl _
+/-- If `a` is invertible on the left by `i`, a square determines its other side. -/
+private theorem square_solve {X X' Y Y' : C.Obj} {i : C.Hom X' X} {a : C.Hom X X'}
+    {b : C.Hom Y Y'} {f : C.Hom X Y} {f' : C.Hom X' Y'} (hi : C.comp i a = C.id X')
+    (h : C.comp f b = C.comp a f') : f' = C.comp i (C.comp f b) := by
+  rw [h, ← C.assoc, hi, C.id_comp]
 
-/-! ## Stable model category -/
+/-- A triangle that is isomorphic to one with zero composites has zero composites. -/
+theorem HasZeroComposites.of_iso (L : ZeroLaws C S) {T₁ T₂ : Triangle C S.shift}
+    (h : HasZeroComposites T₁) (i : TriangleIso T₁ T₂) : HasZeroComposites T₂ := by
+  have ef := square_solve i.f_inv_f i.comm_f
+  have eg := square_solve i.g_inv_g i.comm_g
+  have eh := square_solve i.h_inv_h i.comm_h
+  refine ⟨?_, ?_, ?_⟩
+  · rw [ef, C.assoc, C.assoc, ← i.comm_g, ← C.assoc T₁.f, h.1, L.zero_comp, L.comp_zero]
+  · rw [eg, C.assoc, C.assoc, ← i.comm_h, ← C.assoc T₁.g, h.2.1, L.zero_comp, L.comp_zero]
+  · rw [eh, C.assoc, C.assoc, ← (S.shift_comp_path _ _).toEq, ← i.comm_f,
+      (S.shift_comp_path _ _).toEq, ← C.assoc T₁.h, h.2.2, L.zero_comp, L.comp_zero]
 
-/-- A stable model category: a model category with a compatible shift
-    functor where the homotopy category is triangulated. -/
+/-- The paths for a triangle that is isomorphic to a given one. -/
+noncomputable def ExactTriangleData.ofIso (L : ZeroLaws C S) (E : ExactTriangleData C S)
+    {T : Triangle C S.shift} (i : TriangleIso E.triangle T) : ExactTriangleData C S :=
+  ExactTriangleData.ofZeroComposites T (E.zeroComposites.of_iso L i)
+
+/-! ## Cones and the octahedral axiom -/
+
+/-- A completion of a map to a triangle with zero composites. -/
+structure Cone (S : StableShiftData C) {X Y : C.Obj} (f : C.Hom X Y) where
+  /-- The third object. -/
+  obj : C.Obj
+  /-- The second map. -/
+  incl : C.Hom Y obj
+  /-- The third map. -/
+  bdry : C.Hom obj (S.shift.shiftObj X)
+  /-- The composites are zero. -/
+  zero : HasZeroComposites (S := S)
+    { X := X, Y := Y, Z := obj, f := f, g := incl, h := bdry }
+
+/-- The octahedral axiom for composable maps `f` and `g` with cones: maps between the cones that
+commute with the maps of the triangles. -/
+structure OctahedralData {X Y Z : C.Obj} {f : C.Hom X Y} {g : C.Hom Y Z}
+    (Cf : Cone S f) (Cg : Cone S g) (Cfg : Cone S (C.comp f g)) where
+  /-- The map from the cone of `f` to the cone of the composite. -/
+  u_map : C.Hom Cf.obj Cfg.obj
+  /-- The map from the cone of the composite to the cone of `g`. -/
+  v_map : C.Hom Cfg.obj Cg.obj
+  /-- `u` and the second maps. -/
+  u_incl : Path (C.comp Cf.incl u_map) (C.comp g Cfg.incl)
+  /-- `u` and the third maps. -/
+  u_bdry : Path (C.comp u_map Cfg.bdry) Cf.bdry
+  /-- `v` and the second maps. -/
+  v_incl : Path (C.comp Cfg.incl v_map) Cg.incl
+  /-- `v` and the third maps. -/
+  v_bdry : Path (C.comp v_map Cg.bdry) (C.comp Cfg.bdry (S.shift.shiftHom f))
+
+/-- After the second map of the cone of `f`, the composite of `u` and `v` is zero. -/
+noncomputable def OctahedralData.incl_u_v {X Y Z : C.Obj} {f : C.Hom X Y} {g : C.Hom Y Z}
+    {Cf : Cone S f} {Cg : Cone S g} {Cfg : Cone S (C.comp f g)} (O : OctahedralData Cf Cg Cfg) :
+    Path (C.comp Cf.incl (C.comp O.u_map O.v_map)) (C.zero Y Cg.obj) :=
+  Path.stepChain (by
+    rw [← C.assoc, O.u_incl.toEq, C.assoc, O.v_incl.toEq]
+    exact Cg.zero.1)
+
+/-! ## Stable model categories -/
+
+/-- A stable model category, as far as it is used here: a model structure on the paths between
+objects, a shift, the laws for zero, a cone for each map, and the octahedral axiom for these
+cones. -/
 structure StableModelCatData (C : PreAdditiveCategory)
     extends ModelCategory C.Obj where
-  /-- The shift data. -/
+  /-- The shift. -/
   shiftData : StableShiftData C
-  /-- Every morphism extends to an exact triangle. -/
-  triangle_extend : ∀ {X Y : C.Obj} (_f : C.Hom X Y),
-    ∃ E : ExactTriangleData C shiftData,
-      E.triangle.X = X ∧ E.triangle.Y = Y
-  /-- Rotation of distinguished triangles. -/
-  rotation : ∀ (E : ExactTriangleData C shiftData),
-    RotationData E
-  /-- Octahedral axiom holds. -/
-  octahedral : ∀ (_E : ExactTriangleData C shiftData),
-    OctahedralData (S := shiftData)
+  /-- The laws for zero. -/
+  laws : ZeroLaws C shiftData
+  /-- The cone of a map. -/
+  cone : ∀ {X Y : C.Obj} (f : C.Hom X Y), Cone shiftData f
+  /-- The octahedral axiom. -/
+  octahedral : ∀ {X Y Z : C.Obj} (f : C.Hom X Y) (g : C.Hom Y Z),
+    OctahedralData (cone f) (cone g) (cone (C.comp f g))
 
-/-! ## Triangulated structure from stable model category -/
+/-- Distinguished triangles: their composites are zero, every map is part of one, and they are
+closed under rotation and isomorphism. -/
+structure TriangulatedStructure (C : PreAdditiveCategory) (S : StableShiftData C) where
+  /-- The distinguished triangles. -/
+  distinguished : Triangle C S.shift → Prop
+  /-- Their composites are zero. -/
+  zeroComposites : ∀ T, distinguished T → HasZeroComposites T
+  /-- Every map is the first map of a distinguished triangle. -/
+  complete : ∀ {X Y : C.Obj} (f : C.Hom X Y), ∃ (Z : C.Obj) (g : C.Hom Y Z)
+    (h : C.Hom Z (S.shift.shiftObj X)),
+    distinguished { X := X, Y := Y, Z := Z, f := f, g := g, h := h }
+  /-- Rotation. -/
+  rot_dist : ∀ T, distinguished T → distinguished (rotateTriangle T)
+  /-- Isomorphism. -/
+  iso_dist : ∀ T₁ T₂, distinguished T₁ → TriangleIso T₁ T₂ → distinguished T₂
 
-/-- Data witnessing that the homotopy category of a stable model category
-    is triangulated. -/
-structure TriangulatedFromStable
-    (C : PreAdditiveCategory)
-    (SM : StableModelCatData C) where
-  /-- Distinguished triangles in the homotopy category. -/
-  distinguished : Triangle C SM.shiftData.shift → Prop
-  /-- Every exact triangle is distinguished. -/
-  exact_is_dist : ∀ E : ExactTriangleData C SM.shiftData,
-    distinguished E.triangle
-  /-- Rotation preserves distinguished triangles. -/
-  rot_dist : ∀ T : Triangle C SM.shiftData.shift,
-    distinguished T → distinguished (rotateTriangle T)
-  /-- Isomorphic triangles are distinguished. -/
-  iso_dist : ∀ T₁ T₂ : Triangle C SM.shiftData.shift,
-    distinguished T₁ → TriangleMorphism T₁ T₂ → distinguished T₂
-  /-- Path witness for distinguished triangle rotation. -/
-  rot_path : ∀ T : Triangle C SM.shiftData.shift,
-    distinguished T →
-    Path (rotateTriangle T).f T.g
-
-/-- Build triangulated structure from a stable model category. -/
+/-- The triangles with zero composites of a stable model category. -/
 noncomputable def triangulatedFromStable
     (C : PreAdditiveCategory)
-    (SM : StableModelCatData C) : TriangulatedFromStable C SM where
-  distinguished := fun _ => True
-  exact_is_dist := fun _ => trivial
-  rot_dist := fun _ _ => trivial
-  iso_dist := fun _ _ _ _ => trivial
-  rot_path := fun _T _ => Path.refl _
+    (SM : StableModelCatData C) : TriangulatedStructure C SM.shiftData where
+  distinguished := HasZeroComposites
+  zeroComposites _ h := h
+  complete f := ⟨(SM.cone f).obj, (SM.cone f).incl, (SM.cone f).bdry, (SM.cone f).zero⟩
+  rot_dist _ h := h.rotate SM.laws
+  iso_dist _ _ h i := h.of_iso SM.laws i
 
-/-! ## Stable equivalences -/
+/-! ## Functors -/
 
-/-- A stable equivalence between stable model categories. -/
+/-- A functor between categories with a shift that preserves zero maps and commutes with the shift
+on objects. -/
 structure StableEquivData
     (C D : PreAdditiveCategory)
     (SM : StableModelCatData C)
@@ -283,22 +301,19 @@ structure StableEquivData
   obj : C.Obj → D.Obj
   /-- Morphism map. -/
   mapHom : ∀ {X Y : C.Obj}, C.Hom X Y → D.Hom (obj X) (obj Y)
-  /-- Identity preservation. -/
+  /-- Identities. -/
   map_id : ∀ X : C.Obj, Path (mapHom (C.id X)) (D.id (obj X))
-  /-- Composition preservation. -/
+  /-- Composites. -/
   map_comp : ∀ {X Y Z : C.Obj} (f : C.Hom X Y) (g : C.Hom Y Z),
     Path (mapHom (C.comp f g)) (D.comp (mapHom f) (mapHom g))
-  /-- Commutes with shift. -/
+  /-- Zero maps. -/
+  map_zero : ∀ X Y : C.Obj, Path (mapHom (C.zero X Y)) (D.zero (obj X) (obj Y))
+  /-- The shift. -/
   shift_comm : ∀ X : C.Obj,
     Path (obj (SM.shiftData.shift.shiftObj X))
          (SN.shiftData.shift.shiftObj (obj X))
-  /-- Preserves exact triangles. -/
-  preserves_exact : ∀ E : ExactTriangleData C SM.shiftData,
-    ∃ E' : ExactTriangleData D SN.shiftData,
-      E'.triangle.X = obj E.triangle.X ∧
-      E'.triangle.Y = obj E.triangle.Y
 
-/-- Identity stable equivalence. -/
+/-- The identity functor. -/
 noncomputable def stableEquivId
     (C : PreAdditiveCategory)
     (SM : StableModelCatData C) : StableEquivData C C SM SM where
@@ -306,79 +321,141 @@ noncomputable def stableEquivId
   mapHom := id
   map_id := fun _X => Path.refl _
   map_comp := fun _f _g => Path.refl _
+  map_zero := fun _ _ => Path.refl _
   shift_comm := fun _X => Path.refl _
-  preserves_exact := fun E => ⟨E, rfl, rfl⟩
 
-/-! ## Coherence theorems -/
+/-- Two maps with zero composite go to maps with zero composite. -/
+noncomputable def StableEquivData.map_composite_zero
+    {C D : PreAdditiveCategory} {SM : StableModelCatData C} {SN : StableModelCatData D}
+    (F : StableEquivData C D SM SN) {X Y Z : C.Obj} {f : C.Hom X Y} {g : C.Hom Y Z}
+    (h : Path (C.comp f g) (C.zero X Z)) :
+    Path (D.comp (F.mapHom f) (F.mapHom g)) (D.zero (F.obj X) (F.obj Z)) :=
+  Path.trans (Path.symm (F.map_comp f g))
+    (Path.trans (Path.congrArg F.mapHom h) (F.map_zero X Z))
 
-/-- Shift of identity via Path and RwEq. -/
-noncomputable def shift_id_rweq {C : PreAdditiveCategory}
-    (S : StableShiftData C) (X : C.Obj) :
-    RwEq (S.shift_id_path X) (S.shift_id_path X) :=
-  RwEq.refl _
+/-! ## The integers under multiplication -/
 
-/-- Shift composition compatibility via RwEq. -/
-noncomputable def shift_comp_rweq {C : PreAdditiveCategory}
-    (S : StableShiftData C) {X Y Z : C.Obj}
-    (f : C.Hom X Y) (g : C.Hom Y Z) :
-    RwEq (S.shift_comp_path f g) (S.shift_comp_path f g) :=
-  RwEq.refl _
+/-- The category with one object whose maps are the integers, with multiplication as
+composition. -/
+def mulCategory : PreAdditiveCategory.{0} where
+  Obj := Unit
+  Hom _ _ := Int
+  id _ := (1 : Int)
+  comp a b := (a * b : Int)
+  zero _ _ := (0 : Int)
+  neg a := (-a : Int)
+  id_comp := Int.one_mul
+  comp_id := Int.mul_one
+  assoc := Int.mul_assoc
 
-/-- Exact triangle g∘f = 0 via Path. -/
-theorem exact_gf_zero {C : PreAdditiveCategory}
-    {S : StableShiftData C} (E : ExactTriangleData C S) :
-    E.gf_zero_path.toEq = E.exact_at_Y :=
-  rfl
+/-- The identity as a shift. -/
+noncomputable def mulShift : StableShiftData mulCategory where
+  shift :=
+    { shiftObj := fun X => X
+      shiftHom := fun a => a
+      shift_id := fun _ => rfl
+      shift_comp := fun _ _ => rfl }
+  shift_id_path _ := Path.refl _
+  shift_comp_path _ _ := Path.refl _
+  unshift X := X
+  shift_unshift _ := Path.refl _
+  unshift_shift _ := Path.refl _
 
-/-- Exact triangle h∘g = 0 via Path. -/
-theorem exact_hg_zero {C : PreAdditiveCategory}
-    {S : StableShiftData C} (E : ExactTriangleData C S) :
-    E.hg_zero_path.toEq = E.exact_at_Z :=
-  rfl
+theorem mulLaws : ZeroLaws mulCategory mulShift where
+  zero_comp := Int.zero_mul
+  comp_zero := Int.mul_zero
+  neg_comp := Int.neg_mul
+  comp_neg := Int.mul_neg
+  neg_zero _ _ := rfl
+  shift_zero _ _ := rfl
 
-/-- Shift-unshift is identity via Path. -/
-theorem shift_unshift_id {C : PreAdditiveCategory}
-    (S : StableShiftData C) (X : C.Obj) :
-    (S.shift_unshift X).toEq = (S.shift_unshift X).toEq :=
-  rfl
+/-- The triangle with maps `a`, `b` and `c`. -/
+def mulTriangle (a b c : Int) : Triangle mulCategory mulShift.shift where
+  X := ()
+  Y := ()
+  Z := ()
+  f := a
+  g := b
+  h := c
 
-/-- Multi-step StableMCStep is sound. -/
-noncomputable def stablemcstep_multi_sound {A : Type u} {a b : A}
-    {p q r : Path a b}
-    (h1 : StableMCStep p q) (h2 : StableMCStep q r) :
-    RwEq p r :=
-  RwEq.trans (stablemcstep_rweq h1) (stablemcstep_rweq h2)
+/-- Its composites are zero exactly if the three products are. -/
+theorem mul_composites_iff (a b c : Int) :
+    HasZeroComposites (mulTriangle a b c) ↔ a * b = 0 ∧ b * c = 0 ∧ c * a = 0 := Iff.rfl
 
-/-- Triangle morphism id is reflexive via Path. -/
-theorem triangle_morph_id_path
-    {C : PreAdditiveCategory} {T : ShiftFunctor C}
-    (Tr : Triangle C T) :
-    (TriangleMorphism.id Tr).comm_f.symm.symm =
-      (TriangleMorphism.id Tr).comm_f := by
-  rfl
+/-- At most one of the three maps is not zero. -/
+theorem mul_composites_ne {a b c : Int} (h : HasZeroComposites (mulTriangle a b c)) (ha : a ≠ 0) :
+    b = 0 ∧ c = 0 :=
+  ⟨(Int.mul_eq_zero.1 ((mul_composites_iff a b c).1 h).1).resolve_left ha,
+    (Int.mul_eq_zero.1 ((mul_composites_iff a b c).1 h).2.2).resolve_right ha⟩
 
-/-- Rotation first map is Path-reflexive. -/
-theorem rotate_f_eq {C : PreAdditiveCategory}
-    {S : StableShiftData C} (E : ExactTriangleData C S) :
-    (rotateTriangle E.triangle).f = E.triangle.g :=
-  rfl
+/-- Multiplication by two and by three don't form a triangle, whatever the third map. -/
+theorem two_three_not_triangle (c : Int) : ¬ HasZeroComposites (mulTriangle 2 3 c) := fun h =>
+  absurd (mul_composites_ne h (by decide)).1 (by decide)
 
-/-- Stable equivalence preserves identity morphisms. -/
-noncomputable def stable_equiv_preserves_id
-    {C D : PreAdditiveCategory}
-    {SM : StableModelCatData C} {SN : StableModelCatData D}
-    (F : StableEquivData C D SM SN) (X : C.Obj) :
-    RwEq (F.map_id X) (F.map_id X) :=
-  RwEq.refl _
+/-- No triangulation makes every triangle distinguished. -/
+theorem not_all_distinguished (T : TriangulatedStructure mulCategory mulShift) :
+    ¬ ∀ t, T.distinguished t := fun h =>
+  two_three_not_triangle 0 (T.zeroComposites _ (h (mulTriangle 2 3 0)))
 
-/-- Stable equivalence composition is sound via Path. -/
-noncomputable def stable_equiv_comp_sound
-    {C D : PreAdditiveCategory}
-    {SM : StableModelCatData C} {SN : StableModelCatData D}
-    (F : StableEquivData C D SM SN)
-    {X Y Z : C.Obj} (f : C.Hom X Y) (g : C.Hom Y Z) :
-    RwEq (F.map_comp f g) (F.map_comp f g) :=
-  RwEq.refl _
+/-- One for the zero map, and zero for the others. -/
+def zeroTest (a : Int) : Int := if a = 0 then 1 else 0
+
+theorem mul_zeroTest (a : Int) : a * zeroTest a = 0 := by
+  unfold zeroTest
+  split
+  · next h => rw [h, Int.zero_mul]
+  · exact Int.mul_zero a
+
+theorem zeroTest_mul (a b : Int) : zeroTest a * zeroTest (a * b) = zeroTest a := by
+  unfold zeroTest
+  split
+  · next h => rw [h, Int.zero_mul, if_pos rfl, Int.mul_one]
+  · exact Int.zero_mul _
+
+theorem mul_zeroTest_mul (a b : Int) : zeroTest a * b = b * zeroTest (a * b) := by
+  by_cases ha : a = 0
+  · rw [ha, Int.zero_mul]
+    exact Int.mul_comm _ _
+  · by_cases hb : b = 0
+    · rw [hb, Int.mul_zero, Int.zero_mul]
+    · rw [show zeroTest a = 0 from if_neg ha,
+        show zeroTest (a * b) = 0 from if_neg fun h => (Int.mul_eq_zero.1 h).elim ha hb,
+        Int.zero_mul, Int.mul_zero]
+
+theorem zeroTest_mul_mul (a b : Int) : zeroTest (a * b) * zeroTest b = zeroTest b := by
+  rw [Int.mul_comm a b, Int.mul_comm, zeroTest_mul]
+
+/-- The cone of `a` in `mulCategory`. -/
+def mulCone (a : Int) : Cone (C := mulCategory) mulShift (X := ()) (Y := ()) a where
+  obj := ()
+  incl := zeroTest a
+  bdry := (0 : Int)
+  zero := ⟨mul_zeroTest a, Int.mul_zero _, Int.zero_mul _⟩
+
+/-- The integers satisfy the axioms, so the definitions are not empty. -/
+noncomputable def mulStable : StableModelCatData mulCategory where
+  comp := Path.trans
+  id := Path.refl _
+  assoc p q r := rw_of_step (Step.trans_assoc p q r)
+  left_id p := rw_of_step (Step.trans_refl_left p)
+  right_id p := rw_of_step (Step.trans_refl_right p)
+  weq _ := True
+  fib _ := True
+  cof _ := True
+  factorization_cof_triv_fib p :=
+    ⟨_, Path.refl _, p, trivial, trivial, trivial, rw_of_step (Step.trans_refl_left p)⟩
+  factorization_triv_cof_fib p :=
+    ⟨_, Path.refl _, p, trivial, trivial, trivial, rw_of_step (Step.trans_refl_left p)⟩
+  shiftData := mulShift
+  laws := mulLaws
+  cone a := mulCone a
+  octahedral a b :=
+    { u_map := b
+      v_map := zeroTest b
+      u_incl := Path.stepChain (mul_zeroTest_mul a b)
+      u_bdry := Path.stepChain (Int.mul_zero b)
+      v_incl := Path.stepChain (zeroTest_mul_mul a b)
+      v_bdry := Path.stepChain ((Int.mul_zero _).trans (Int.zero_mul _).symm) }
 
 end StableModelCategories
 end Topology

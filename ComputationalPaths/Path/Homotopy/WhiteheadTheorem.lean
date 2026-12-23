@@ -2,11 +2,25 @@ import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Quot
 import Mathlib.Logic.Function.Basic
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 /-!
 # Whitehead Theorem for Computational Paths
 
-Weak homotopy equivalence, Whitehead's theorem for 1-types, n-types,
-and the groupoid structure — all built on `Path`/`Step`/`RwEq`.
+Weak homotopy equivalence, homotopy equivalence, n-types and the groupoid structure on the
+quotient `PathRwQuot`.
+
+Lean's equality is proof irrelevant, so `PiN n A a` has one element for every `n`, `A` and `a`.
+This decides what the notions here say:
+
+- every function is a weak homotopy equivalence (`weakEquiv_of_any`), because the definition leaves
+  out the condition on components
+- every type is a 1-type, a set and an n-type (`isNType_of_any`)
+- a function is a homotopy equivalence exactly if it is bijective
+  (`homotopyEquivalence_nonempty_iff`)
+
+So the conclusion of Whitehead's theorem fails for `Bool → Unit` (`whitehead_fails`), and
+`whitehead_one_type` needs the section and the right homotopy among its assumptions. With the
+missing condition on components the theorem holds: `whitehead_components`.
 -/
 
 namespace ComputationalPaths.Path.Homotopy.WhiteheadTheorem
@@ -138,6 +152,59 @@ noncomputable def whitehead_one_type {A B : Type u} {f : A → B} {a₀ : A}
     leftHomotopy := data.leftPath
     rightHomotopy := hright }
 
+/-! ## What the notions say -/
+
+/-- The loops up to rewriting have one element. -/
+theorem piN_subsingleton (n : Nat) (A : Type u) (a : A) : Subsingleton (PiN n A a) := by
+  refine ⟨fun x y => ?_⟩
+  refine Quot.inductionOn x fun p => ?_
+  refine Quot.inductionOn y fun q => ?_
+  exact Quot.sound (QuotientPathInduction.rweq_total p q)
+
+/-- Every function is a weak homotopy equivalence in the sense above. -/
+theorem weakEquiv_of_any {A B : Type u} (f : A → B) : WeakHomotopyEquivalence f := by
+  refine ⟨fun n a => ?_⟩
+  haveI := piN_subsingleton n A a
+  haveI := piN_subsingleton n B (f a)
+  exact ⟨fun _ _ _ => Subsingleton.elim _ _, fun y => ⟨PathRwQuot.refl a, Subsingleton.elim _ y⟩⟩
+
+/-- A function is a homotopy equivalence exactly if it is bijective. -/
+theorem homotopyEquivalence_nonempty_iff {A B : Type u} (f : A → B) :
+    Nonempty (HomotopyEquivalence f) ↔ Function.Bijective f := by
+  constructor
+  · rintro ⟨e⟩
+    exact ⟨Function.LeftInverse.injective fun a => (e.rightHomotopy a).toEq,
+      Function.RightInverse.surjective fun b => (e.leftHomotopy b).toEq⟩
+  · intro h
+    exact ⟨{ inv := fun b => Classical.choose (h.2 b)
+             leftHomotopy := fun b => Path.stepChain (Classical.choose_spec (h.2 b))
+             rightHomotopy := fun a =>
+               Path.stepChain (h.1 (Classical.choose_spec (h.2 (f a)))) }⟩
+
+/-- The map from `Bool` to the point is a weak homotopy equivalence between 1-types, and the point
+is connected, but it is not a homotopy equivalence. -/
+theorem whitehead_fails :
+    WeakHomotopyEquivalence (fun _ : Bool => ()) ∧
+      ¬ Nonempty (HomotopyEquivalence fun _ : Bool => ()) :=
+  ⟨weakEquiv_of_any _, fun h =>
+    Bool.noConfusion (((homotopyEquivalence_nonempty_iff _).1 h).1 (rfl : () = ()) :
+      true = false)⟩
+
+/-- Whitehead's theorem with the condition on components: `f` reflects the relation of being joined
+by a path, and every point is joined to an image. -/
+theorem whitehead_components {A B : Type u} {f : A → B}
+    (reflects : ∀ a a', Nonempty (Path (f a) (f a')) → Nonempty (Path a a'))
+    (onto : ∀ b, ∃ a, Nonempty (Path (f a) b)) :
+    Nonempty (HomotopyEquivalence f) := by
+  rw [homotopyEquivalence_nonempty_iff]
+  constructor
+  · intro a a' h
+    obtain ⟨p⟩ := reflects a a' ⟨Path.stepChain h⟩
+    exact p.toEq
+  · intro b
+    obtain ⟨a, ⟨p⟩⟩ := onto b
+    exact ⟨a, p.toEq⟩
+
 /-! ## n-types, sets, and groupoids -/
 
 /-- Contractibility of a computational type. -/
@@ -157,6 +224,12 @@ noncomputable def IsNType (n : Nat) (A : Type u) : Type u :=
 noncomputable def zero_types_are_sets {A : Type u} (h0 : IsNType 0 A) : IsSet A := by
   intro a
   exact h0 1 (Nat.zero_lt_succ 0) a
+
+/-- Every type is an n-type in this sense. -/
+noncomputable def isNType_of_any (n : Nat) (A : Type u) : IsNType n A := fun k _ a =>
+  haveI := piN_subsingleton k A a
+  { center := PathRwQuot.refl a
+    contraction := fun _ => Path.stepChain (Subsingleton.elim _ _) }
 
 /-- Path-groupoid structure on `PathRwQuot` hom-types. -/
 structure PathGroupoid (A : Type u) : Type (u + 1) where

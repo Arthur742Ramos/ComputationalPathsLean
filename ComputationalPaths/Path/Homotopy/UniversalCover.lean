@@ -4,16 +4,23 @@
 This module formalizes the universal covering space construction using
 computational paths.  The universal cover of a type `A` at a basepoint `a₀`
 has fiber `PathRwQuot A a₀ b` (path-equivalence classes from `a₀` to `b`).
-We define the total space, record simple connectivity of the total space,
-and connect the deck transformation group to π₁.
+We define the total space and its deck transformations.
+
+Lean's equality is proof irrelevant, so `PathRwQuot A a₀ b` has at most one element, and it has one
+exactly if `a₀ = b`. The total space is therefore a single point for every `A`, its deck group is
+trivial, and the projection covers only the basepoint. The construction can't show a nontrivial
+`π₁`; the synthetic quotients of loop expressions in `CompPath` are for that.
 
 ## Key Results
 
 - `UnivCoverFiber`: the fiber family of the universal cover
 - `UnivTotal`, `univBase`: the total space and its basepoint
-- `univTotalSimplyConnected`: the total space has trivial π₁
+- `univCoverFiber_nonempty_iff`: the fiber over `b` is inhabited exactly if `a₀ = b`
+- `univTotal_subsingleton`: the total space is a point
+- `univProj_surjective_iff`: the projection is onto exactly if `A` is a point
+- `deck_unique`: the only deck transformation is the identity
 - `deckId`, `deckComp_assoc`: deck transformation group structure
-- `loopOfDeck`: extracting π₁ from deck transformations
+- `loopOfDeck`: the fiber element of a deck transformation
 
 ## References
 
@@ -24,6 +31,7 @@ and connect the deck transformation group to π₁.
 import ComputationalPaths.Path.Homotopy.CoveringSpace
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
@@ -65,19 +73,49 @@ noncomputable def univBase (a₀ : A) : UnivTotal a₀ :=
 @[simp] theorem univBase_fiber (a₀ : A) :
     (univBase a₀).2 = FundamentalGroupoid.id' A a₀ := rfl
 
-/-! ## Simple connectivity -/
+/-! ## The total space is a point -/
 
-/-- Every loop in the total space of the universal cover is trivial:
-the `toEq` of any loop at the basepoint is `rfl`.  This reflects the
-fact that the total space is simply connected (loops are uniquely
-determined by their endpoints). -/
-theorem univTotalSimplyConnected (a₀ : A)
-    (l : LoopSpace (UnivTotal a₀) (univBase a₀)) :
-    l.toEq = rfl := rfl
+/-- The fiber over `b` is inhabited exactly if `b` is the basepoint. -/
+theorem univCoverFiber_nonempty_iff (a₀ b : A) :
+    Nonempty (UnivCoverFiber a₀ b) ↔ a₀ = b :=
+  ⟨fun ⟨x⟩ => PathRwQuot.toEq (A := A) x, fun h => ⟨h ▸ FundamentalGroupoid.id' A a₀⟩⟩
 
-/-- The basepoint loop is the reflexivity path. -/
-theorem univBaseLoop_refl (a₀ : A) :
-    Path.refl (univBase a₀) = Path.refl (univBase a₀) := rfl
+/-- A fiber has at most one element. -/
+theorem univCoverFiber_subsingleton (a₀ b : A) : Subsingleton (UnivCoverFiber a₀ b) := by
+  refine ⟨fun x y => ?_⟩
+  refine Quot.inductionOn x fun p => ?_
+  refine Quot.inductionOn y fun q => ?_
+  exact Quot.sound (QuotientPathInduction.rweq_total p q)
+
+/-- The total space has one element. -/
+theorem univTotal_subsingleton (a₀ : A) : Subsingleton (UnivTotal a₀) := by
+  refine ⟨?_⟩
+  rintro ⟨b, x⟩ ⟨c, y⟩
+  have hb : a₀ = b := (univCoverFiber_nonempty_iff a₀ b).1 ⟨x⟩
+  have hc : a₀ = c := (univCoverFiber_nonempty_iff a₀ c).1 ⟨y⟩
+  subst hb
+  subst hc
+  haveI := univCoverFiber_subsingleton a₀ a₀
+  rw [Subsingleton.elim x y]
+
+/-- Every point of the total space is joined to the basepoint. -/
+noncomputable def univTotalPath (a₀ : A) (x : UnivTotal a₀) : Path (univBase a₀) x :=
+  Path.stepChain ((univTotal_subsingleton a₀).elim _ _)
+
+/-- The projection is onto exactly if the basepoint is the only point. -/
+theorem univProj_surjective_iff (a₀ : A) :
+    Function.Surjective (univProj a₀) ↔ ∀ b, a₀ = b := by
+  constructor
+  · intro h b
+    obtain ⟨⟨_, x⟩, rfl⟩ := h b
+    exact (univCoverFiber_nonempty_iff a₀ _).1 ⟨x⟩
+  · intro h b
+    obtain ⟨x⟩ := (univCoverFiber_nonempty_iff a₀ b).2 (h b)
+    exact ⟨⟨b, x⟩, rfl⟩
+
+/-- Over `Bool` the projection misses a point. -/
+theorem univProj_bool_not_surjective : ¬ Function.Surjective (univProj true) := fun h =>
+  Bool.noConfusion ((univProj_surjective_iff true).1 h false)
 
 /-! ## Deck transformations -/
 
@@ -107,7 +145,7 @@ theorem deckComp_assoc (a₀ : A)
     CoveringSpace.DeckTransformation.comp d (deckId a₀) = d :=
   CoveringSpace.DeckTransformation.comp_id d
 
-/-! ## Deck ↔ π₁ connection -/
+/-! ## The fiber element of a deck transformation -/
 
 /-- A deck transformation on the universal cover evaluates at the
 basepoint to give a fiber element, which is an element of π₁. -/
@@ -121,52 +159,18 @@ identity morphism in the fundamental groupoid. -/
 theorem loopOfDeck_id_eq (a₀ : A) :
     loopOfDeck a₀ (deckId a₀) = FundamentalGroupoid.id' A a₀ := rfl
 
-/-- The deck transformation group structure mirrors the group
-structure of π₁(A, a₀): identity maps to identity. -/
-theorem deck_pi1_identity (a₀ : A) :
-    (deckId a₀).toFun (univBase a₀) = univBase a₀ := rfl
+/-- The identity is the only deck transformation, for every `A`. -/
+theorem deck_unique (a₀ : A) (d : CoveringSpace.DeckTransformation (UnivCoverFiber a₀)) :
+    d = deckId a₀ := by
+  haveI : Subsingleton (TotalSpace (UnivCoverFiber a₀)) := univTotal_subsingleton a₀
+  have h₁ : d.toFun = (deckId a₀).toFun := funext fun _ => Subsingleton.elim _ _
+  have h₂ : d.inv = (deckId a₀).inv := funext fun _ => Subsingleton.elim _ _
+  cases d
+  cases h₁
+  cases h₂
+  rfl
 
 end UniversalCover
 
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def homotopyUniversalCoverAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def homotopyUniversalCoverComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def homotopyUniversalCoverInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def homotopyUniversalCoverTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (homotopyUniversalCoverAssoc a b c) (homotopyUniversalCoverInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def homotopyUniversalCoverCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (homotopyUniversalCoverTwoStep a b c) (Path.symm (homotopyUniversalCoverTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (homotopyUniversalCoverTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def homotopyUniversalCoverAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end Path
 end ComputationalPaths

@@ -4,6 +4,10 @@
 This module packages HoTT-style path operations using computational paths.
 Each core law is exposed both as a primitive `Path.Step` rewrite and as a
 derived `RwEq` witness.
+
+An `RwEq` exists between any two paths with the same endpoints. The last section says which laws
+hold for the raw paths of a homotopy: composition is associative and unital, and an inverse cancels
+exactly if the homotopy has no steps.
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
@@ -176,6 +180,51 @@ noncomputable def homotopy_app_rweq {f g : A → B} (H : Homotopy f g) (x : A) :
   rweq_of_step (homotopy_app_step H x)
 
 end HomotopyOperations
+
+section RawHomotopies
+
+variable {A B C : Type u}
+
+theorem hTrans_assoc {f g h k : A → B}
+    (H₁ : Homotopy f g) (H₂ : Homotopy g h) (H₃ : Homotopy h k) :
+    hTrans (hTrans H₁ H₂) H₃ = hTrans H₁ (hTrans H₂ H₃) :=
+  funext fun x => Path.trans_assoc (H₁ x) (H₂ x) (H₃ x)
+
+theorem hTrans_left_unit {f g : A → B} (H : Homotopy f g) : hTrans (hRefl f) H = H :=
+  funext fun x => Path.trans_refl_left (H x)
+
+theorem hTrans_right_unit {f g : A → B} (H : Homotopy f g) : hTrans H (hRefl g) = H :=
+  funext fun x => Path.trans_refl_right (H x)
+
+/-- A homotopy cancels with its inverse exactly if it has no steps. -/
+theorem hTrans_hSymm_iff {f g : A → B} (H : Homotopy f g) :
+    hTrans H (hSymm H) = hRefl f ↔ ∀ x, (H x).steps = [] := by
+  constructor
+  · intro h x
+    have h' := _root_.congrArg (fun K : Homotopy f f => (K x).steps.length) h
+    simp only [hTrans, hSymm, hRefl, Path.trans, Path.symm, Path.refl, List.length_append,
+      List.length_map, List.length_reverse, List.length_nil] at h'
+    exact List.eq_nil_of_length_eq_zero (by omega)
+  · intro h
+    funext x
+    have hx := h x
+    show Path.trans (H x) (Path.symm (H x)) = Path.refl (f x)
+    simp only [Path.trans, Path.symm, Path.refl, hx]
+    rfl
+
+/-- The homotopy with one step at each point doesn't cancel with its inverse. -/
+theorem one_step_not_cancel (f : A → B) (a : A) :
+    hTrans (fun x => Path.stepChain (rfl : f x = f x))
+      (hSymm fun x => Path.stepChain (rfl : f x = f x)) ≠ hRefl f := fun h =>
+  List.cons_ne_nil _ _ ((hTrans_hSymm_iff _).1 h a)
+
+/-- Whiskering with a function respects composition of homotopies. -/
+theorem whiskerRight_hTrans (k : B → C) {f g h : A → B}
+    (H₁ : Homotopy f g) (H₂ : Homotopy g h) :
+    whiskerRight k (hTrans H₁ H₂) = hTrans (whiskerRight k H₁) (whiskerRight k H₂) :=
+  funext fun x => Path.congrArg_trans k (H₁ x) (H₂ x)
+
+end RawHomotopies
 
 end Synthetic
 end ComputationalPaths
