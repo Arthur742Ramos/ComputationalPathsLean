@@ -20,12 +20,13 @@ Limits and colimits are not asked for.
 - `HomotopyRel.weq_iff`: of two left homotopic maps both or none is a weak equivalence
 - `QuillenPair.right_trivFib`, `QuillenPair.right_fib`: the right adjoint preserves
   trivial fibrations and fibrations
+- `DerivedFunctor.comparison`: a functor on a cofibrant replacement, compared with the functor
 
 `CofGenData`, `SmallObjIteration` and `SimplicialEnrichment` are only numbers, as their
 docstrings say.
 -/
 
-import ComputationalPaths.Path.Homotopy.SimplicialSet
+import ComputationalPaths.Path.Homotopy.NerveRealization
 
 namespace ComputationalPaths
 namespace Path
@@ -33,7 +34,7 @@ namespace Algebra
 namespace ModelCategoryDeep
 
 open Path
-open ComputationalPaths.Path.Homotopy.NerveRealization (SmallCatData)
+open ComputationalPaths.Path.Homotopy.NerveRealization (SmallCatData SmallFunctor)
 
 universe u v
 
@@ -843,12 +844,64 @@ def CofibrantReplacement.isoModel (C : SmallCatData.{u}) :
     rintro a x y p ⟨-, q, -, h⟩ g
     exact ⟨C.comp g q, (C.comp_assoc g q p).trans ((_root_.congrArg _ h).trans (C.comp_id g))⟩
 
-/-- The left derived functor of a functor, on objects: the functor on a cofibrant replacement. -/
+/-- The data of a left derived functor on objects: a functor and a cofibrant replacement.  The
+derived functor is the functor on the replacement (`DerivedFunctor.derived`), with the comparison
+`DerivedFunctor.comparison` to the functor itself.  The replacement is chosen for objects only, so
+the action of the derived functor on morphisms of the homotopy category, and that it is the
+universal functor with such a comparison, are not recorded. -/
 structure DerivedFunctor (mc : ModelCat.{u}) (D : SmallCatData.{v}) where
-  original : mc.cat.Obj → D.Obj
-  derived : mc.cat.Obj → D.Obj
+  /-- The functor that is derived. -/
+  functor : SmallFunctor mc.cat D
   replacement : CofibrantReplacement mc
-  derives_eq : ∀ n, derived n = original (replacement.obj n)
+
+/-- The functor that is derived, on objects. -/
+def DerivedFunctor.original {mc : ModelCat.{u}} {D : SmallCatData.{v}}
+    (df : DerivedFunctor mc D) : mc.cat.Obj → D.Obj := df.functor.obj
+
+/-- The derived functor on objects: the functor on the replacement. -/
+def DerivedFunctor.derived {mc : ModelCat.{u}} {D : SmallCatData.{v}}
+    (df : DerivedFunctor mc D) (n : mc.cat.Obj) : D.Obj := df.original (df.replacement.obj n)
+
+theorem DerivedFunctor.derives_eq {mc : ModelCat.{u}} {D : SmallCatData.{v}}
+    (df : DerivedFunctor mc D) (n : mc.cat.Obj) :
+    df.derived n = df.original (df.replacement.obj n) := rfl
+
+/-- The comparison from the derived functor to the functor: the functor on the weak equivalence
+from the replacement. -/
+def DerivedFunctor.comparison {mc : ModelCat.{u}} {D : SmallCatData.{v}}
+    (df : DerivedFunctor mc D) (n : mc.cat.Obj) : D.Hom (df.derived n) (df.original n) :=
+  df.functor.map (df.replacement.map n)
+
+/-- A functor sends isomorphisms to isomorphisms. -/
+theorem isIso_map {C : SmallCatData.{u}} {D : SmallCatData.{v}} (F : SmallFunctor C D)
+    {a b : C.Obj} {f : C.Hom a b} (hf : IsIso C f) : IsIso D (F.map f) := by
+  obtain ⟨g, h1, h2⟩ := hf
+  exact ⟨F.map g, by rw [← F.map_comp, h1, F.map_id], by rw [← F.map_comp, h2, F.map_id]⟩
+
+/-- If the functor inverts the weak equivalences, it agrees with its derived functor: the
+comparison is an isomorphism. -/
+theorem DerivedFunctor.comparison_isIso {mc : ModelCat.{u}} {D : SmallCatData.{v}}
+    (df : DerivedFunctor mc D)
+    (h : ∀ {a b} (f : mc.cat.Hom a b), mc.isWeq f → IsIso D (df.functor.map f))
+    (n : mc.cat.Obj) : IsIso D (df.comparison n) :=
+  h _ (df.replacement.map_weq n)
+
+/-- For isomorphisms as weak equivalences the comparison is always an isomorphism. -/
+theorem DerivedFunctor.comparison_isIso_isoModel {C : SmallCatData.{u}} {D : SmallCatData.{v}}
+    (df : DerivedFunctor (ModelCat.isoModel C) D) (n : C.Obj) : IsIso D (df.comparison n) :=
+  df.comparison_isIso (fun _ hf => isIso_map df.functor hf) n
+
+/-- Not every map on objects can be derived: exchanging the objects of the category `0 < 1`
+doesn't come from a functor. -/
+theorem swap_not_derived
+    (df : DerivedFunctor (ModelCat.isoModel (Homotopy.NerveRealization.ordinal 1))
+      (Homotopy.NerveRealization.ordinal 1)) :
+    ¬ (df.original (0 : Fin 2) = (1 : Fin 2) ∧ df.original (1 : Fin 2) = (0 : Fin 2)) := by
+  rintro ⟨h0, h1⟩
+  have h : @LE.le (Fin 2) _ (df.original (0 : Fin 2)) (df.original (1 : Fin 2)) :=
+    (df.functor.map (a := (0 : Fin 2)) (b := (1 : Fin 2)) ⟨by decide⟩).down
+  rw [h0, h1] at h
+  exact absurd h (by decide)
 
 /-- The replacement on objects. -/
 def DerivedFunctor.cofibrant_replacement {mc : ModelCat.{u}} {D : SmallCatData.{v}}
@@ -867,10 +920,13 @@ noncomputable def derived_eq_orig_path (df : DerivedFunctor mc D) (n : mc.cat.Ob
   Path.stepChain (df.derives_eq n)
 
 -- 25. Constant derived functor
-def DerivedFunctor.const (R : CofibrantReplacement mc) (c : D.Obj) : DerivedFunctor mc D :=
-  { original := fun _ => c, derived := fun _ => c,
-    replacement := R,
-    derives_eq := fun _ => rfl }
+def DerivedFunctor.const (R : CofibrantReplacement mc) (c : D.Obj) : DerivedFunctor mc D where
+  functor :=
+    { obj := fun _ => c
+      map := fun _ => D.id c
+      map_id := fun _ => rfl
+      map_comp := fun _ _ => (D.id_comp _).symm }
+  replacement := R
 
 theorem derived_const_val (R : CofibrantReplacement mc) (c : D.Obj) (n : mc.cat.Obj) :
     (DerivedFunctor.const R c).derived n = c := rfl
