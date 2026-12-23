@@ -1016,7 +1016,8 @@ theorem inverse_respects_amalg [Neg G₁] [Neg G₂] [Neg H]
 /-- Reverse a word and negate its letters.
 Requires that the amalgamation maps commute with negation.
 
-This is an anti-automorphism of the monoid (`inv_mul`), not a group inverse:
+This reverses products (`inv_mul`) and need not be a bijection, since nothing is assumed
+about negation on the factors.  It is not a group inverse:
 `x · inv x` is the identity only for the identity itself
 (`mul_inv_eq_one_iff`).  The group inverse is `FullAmalgamatedFreeProduct.inv`. -/
 noncomputable def inv [Neg G₁] [Neg G₂] [Neg H]
@@ -1500,11 +1501,12 @@ structure CompatibleHoms (i₁ : H → G₁) (i₂ : H → G₂) (K : Type u) [O
 
 variable {i₁ : H → G₁} {i₂ : H → G₂}
 
-/-- Embed an element of `G₁`. -/
+/-- The canonical map from `G₁`.  It need not be injective: amalgamating along maps that
+aren't injective can identify elements of `G₁`. -/
 noncomputable def inl (x : G₁) : FullAmalgamatedFreeProduct G₁ G₂ H i₁ i₂ :=
   ofWord (FreeProductWord.singleLeft x)
 
-/-- Embed an element of `G₂`. -/
+/-- The canonical map from `G₂`.  Like `inl`, it need not be injective. -/
 noncomputable def inr (y : G₂) : FullAmalgamatedFreeProduct G₁ G₂ H i₁ i₂ :=
   ofWord (FreeProductWord.singleRight y)
 

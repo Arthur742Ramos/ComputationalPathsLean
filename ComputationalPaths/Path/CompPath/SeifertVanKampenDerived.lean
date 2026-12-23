@@ -7,7 +7,7 @@ amalgamation-only hypotheses of `PushoutPaths.lean`.  Those hypotheses are
 false for all types, so none of the three equivalences ever applies.
 
 Two definitions of that part don't have the usual meaning of their names.
-`ConnectedSum` glues whole types along a circle and removes no discs, and
+`ConnectedSum` identifies one point of each type, since `Circle` has one point, and
 `SurfaceGenus2Group` is not the fundamental group of the genus-2 surface.  The second
 part presents that group, `Genus2Surface.PiOne`, by four generators and the relator
 `[a₁, b₁][a₂, b₂]`.
@@ -71,11 +71,11 @@ noncomputable def wedgePiOneEquivFreeProduct {A : Type u} {B : Type u}
 
 /-- The pushout of `A` and `B` along two maps from the circle.
 
-Despite its name, this is the connected sum only in one situation.  The connected sum of
-two surfaces removes an open disc from each and glues the remaining surfaces along the
-boundary circles, so `A` and `B` must be the surfaces with a disc removed, and `f` and
-`g` the inclusions of the boundaries.  Here `A`, `B`, `f` and `g` are arbitrary, and no
-disc is removed. -/
+Despite its name, this is not a connected sum of surfaces, for any choice of `A`, `B`, `f`
+and `g`.  Classically one removes an open disc from each surface and glues along the
+boundary circles.  Here `Circle` is a type with one point and `Pushout` is a quotient of
+the disjoint union, so the construction only identifies `f circleBase` with
+`g circleBase`. -/
 abbrev ConnectedSum (A : Type u) (B : Type u) (f : Circle → A) (g : Circle → B) : Type u :=
   Pushout A B Circle f g
 
@@ -112,13 +112,14 @@ noncomputable def connectedSumPiOneEquiv {A : Type u} {B : Type u}
   seifertVanKampenEquiv
     (A := A) (B := B) (C := Circle) (f := f) (g := g) (c₀ := circleBase)
 
-/-! ## Two whole tori glued along a circle -/
+/-! ## Two copies of `Torus` glued along `Circle` -/
 
-/-- Two whole tori glued along two maps from the circle.
+/-- The pushout of two copies of `Torus` along two maps from the circle.
 
-Despite its name, this is not the genus-2 surface, for any `f` and `g`: no disc is
-removed from the tori.  For the genus-2 surface one glues two tori with a disc removed
-along their boundaries.  Its fundamental group is `Genus2Surface.PiOne`. -/
+Despite its name, this is not the genus-2 surface, for any `f` and `g`.  `Torus` is the
+product of two one-point types, so this type has one point as well.  Classically one glues
+two tori with a disc removed along their boundaries; the group with the presentation of
+the genus-2 surface group is `Genus2Surface.PiOne`. -/
 abbrev SurfaceGenus2 (f g : Circle → Torus) : Type u :=
   ConnectedSum Torus Torus f g
 
@@ -281,8 +282,11 @@ inductive Relator :
 def presentation : Presented.Presentation graph where
   Relator := Relator
 
-/-- The fundamental group of the genus-2 surface:
-`⟨a₁, b₁, a₂, b₂ | [a₁, b₁][a₂, b₂]⟩`. -/
+/-- The group presented by `⟨a₁, b₁, a₂, b₂ | [a₁, b₁][a₂, b₂]⟩`.
+
+Classically this is the fundamental group of the genus-2 surface.  Neither the surface nor
+a comparison with its fundamental group is constructed here, and this group is not a loop
+quotient `PathRwQuot` of a type. -/
 abbrev PiOne : Type := Presented.PiOne presentation ()
 
 /-- The class of a generating loop. -/
