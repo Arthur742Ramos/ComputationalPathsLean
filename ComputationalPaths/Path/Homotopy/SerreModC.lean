@@ -1,18 +1,27 @@
 /-
 # Serre Mod C Theory
 
-This module provides a lightweight Serre-mod-C constructive for computational paths.
-We define Serre classes, C-isomorphisms, mod C versions of the Hurewicz and
-Whitehead statements, and record a finiteness claim for pi_n(S^k) when k is odd
-and n != k.
+This module defines classes of types that are closed under the operations of a Serre class, and maps
+whose kernel and cokernel lie in such a class.  The Whitehead theorem is proved for the homotopy
+groups `PiN` built from computational paths, with the condition on path components that those
+groups, which have one element, can't replace.  The mod C Hurewicz theorem is not proved: it needs
+homology groups of spaces.  `modC_hurewicz` only returns the C-isomorphism that its input contains.
 
 ## Key Results
 
 - `SerreClass`: Serre class predicate with closure properties.
-- `CIsomorphism`: kernel/cokernel membership in a Serre class.
-- `ModCHurewiczData`, `modC_hurewicz`: mod C Hurewicz constructive.
-- `ModCWhiteheadData`, `modC_whitehead`: mod C Whitehead constructive.
-- `piN_sphere_finite_odd`: finiteness statement for pi_n(S^k) (odd k, n != k).
+- `CIsomorphism`: kernel/cokernel membership in a Serre class, with the cokernel of pointed sets.
+  `double_not_cIsomorphism_finite` shows that this is stronger than Serre's condition for groups.
+- `ModCHurewiczData`, `modC_hurewicz`: a map with a C-isomorphism as part of the data.
+- `WhiteheadTheorem.piNInduced`: the map on homotopy groups induced by a function.
+- `WhiteheadTheorem.whiteheadTheorem`: a weak equivalence has an inverse.
+- `WhiteheadTheorem.bool_not_weakEquiv`: the map from two points to one is not a weak equivalence.
+- `ModCWhiteheadData`, `modC_whitehead`, `modCWhiteheadOfWeakEquiv`: weak equivalences are
+  C-isomorphisms on homotopy groups for every class C.
+- `finiteSerreClass`: finite types.  `not_cIsomorphism_finite` is a map that isn't an isomorphism
+  modulo finite types.
+
+Serre's theorem that `π_n(S^k)` is finite for odd `k` and `n ≠ k` is not proved.
 -/
 
 import Mathlib.Algebra.Ring.Parity
@@ -39,11 +48,11 @@ structure HurewiczEquivalenceCertificate
   left_inv : ∀ g, ComputationalPaths.Path (inverse (D.toFun g)) g
   right_inv : ∀ h, ComputationalPaths.Path (D.toFun (inverse h)) h
 
-/-- Hurewicz identity iso (trivial constructive). -/
+/-- Another name for `HurewiczData`: a map and an element.  It contains no isomorphism. -/
 noncomputable def HurewiczIso (G H : Type u) : Type u :=
   HurewiczData G H
 
-/-- Identity Hurewicz iso. -/
+/-- The identity map as Hurewicz data. -/
 noncomputable def hurewiczIdIso (G : Type u) (_mul : G → G → G) (one : G) : HurewiczIso G G :=
   { toFun := id, oneH := one }
 
@@ -82,8 +91,41 @@ end HurewiczTheorem
 
 namespace WhiteheadTheorem
 
-/-- Abstract weak-equivalence marker for a map. -/
-structure WeakEquivData {A B : Type u} (_f : A → B)
+/-- The map on the `n`-th homotopy group that a function induces: it applies `f` to the loops. -/
+noncomputable def piNInduced (n : Nat) {A B : Type u} (f : A → B) (a : A) :
+    ComputationalPaths.Path.Homotopy.WhiteheadTheorem.PiN n A a →
+      ComputationalPaths.Path.Homotopy.WhiteheadTheorem.PiN n B (f a) :=
+  ComputationalPaths.Path.Homotopy.WhiteheadTheorem.piNMap f n a
+
+/-- A weak equivalence: a bijection on path components and on all homotopy groups.  The groups have
+one element here, so the last condition always holds (`WeakEquivData.ofComponents`); the first two
+carry the content. -/
+structure WeakEquivData {A B : Type u} (f : A → B) : Prop where
+  /-- Points with joined images are joined. -/
+  reflects : ∀ a a', Nonempty (ComputationalPaths.Path (f a) (f a')) →
+    Nonempty (ComputationalPaths.Path a a')
+  /-- Every point is joined to an image. -/
+  onto : ∀ b, ∃ a, Nonempty (ComputationalPaths.Path (f a) b)
+  /-- The induced maps on homotopy groups are bijective. -/
+  bijective_piN : ∀ n a, Function.Bijective (piNInduced n f a)
+
+/-- The condition on homotopy groups follows from the others. -/
+theorem WeakEquivData.ofComponents {A B : Type u} {f : A → B}
+    (reflects : ∀ a a', Nonempty (ComputationalPaths.Path (f a) (f a')) →
+      Nonempty (ComputationalPaths.Path a a'))
+    (onto : ∀ b, ∃ a, Nonempty (ComputationalPaths.Path (f a) b)) : WeakEquivData f :=
+  ⟨reflects, onto,
+    (ComputationalPaths.Path.Homotopy.WhiteheadTheorem.weakEquiv_of_any f).bijective_piN⟩
+
+/-- A weak equivalence is bijective. -/
+theorem WeakEquivData.bijective {A B : Type u} {f : A → B} (w : WeakEquivData f) :
+    Function.Bijective f :=
+  (ComputationalPaths.Path.Homotopy.WhiteheadTheorem.homotopyEquivalence_nonempty_iff f).1
+    (ComputationalPaths.Path.Homotopy.WhiteheadTheorem.whitehead_components w.reflects w.onto)
+
+/-- The map from two points to one point is not a weak equivalence. -/
+theorem bool_not_weakEquiv : ¬ WeakEquivData (fun _ : Bool => ()) := fun w =>
+  Bool.noConfusion (w.bijective.1 (rfl : () = ()) : true = false)
 
 /-- Computational inverse data for a weak equivalence. -/
 structure WeakEquivCertificate {A B : Type u} (f : A → B) where
@@ -101,11 +143,8 @@ noncomputable def weakEquivCertificateOfBijective
   right_path := fun b => ComputationalPaths.Path.stepChain
     ((h.2 b).choose_spec)
 
-/-- Induced map on piN (abstract). -/
-noncomputable def piNInduced (_n : Nat) {A B : Type u} (_f : A → B) (_a : A) : B :=
-  _f _a
-
-/-- Abstract Whitehead equivalence data. -/
+/-- A two-sided inverse of a function.  In this library homotopies are pointwise equalities, so
+this is a homotopy equivalence. -/
 structure WhiteheadEquiv {A B : Type u} (f : A → B) where
   /-- The forward equivalence map. -/
   inverse : B → A
@@ -114,10 +153,10 @@ structure WhiteheadEquiv {A B : Type u} (f : A → B) where
   /-- Right inverse condition. -/
   right_inv : ∀ b, f (inverse b) = b
 
-/-- The Whitehead theorem constructive. -/
+/-- **Whitehead's theorem** in this setting: a weak equivalence has an inverse. -/
 noncomputable def whiteheadTheorem {A B : Type u} (f : A → B)
-    (_w : WeakEquivData f) (h : Function.Bijective f) : WhiteheadEquiv f :=
-  let C := weakEquivCertificateOfBijective f h
+    (w : WeakEquivData f) : WhiteheadEquiv f :=
+  let C := weakEquivCertificateOfBijective f w.bijective
   { inverse := C.inverse
     left_inv := fun a => (C.left_path a).toEq
     right_inv := fun b => (C.right_path b).toEq }
@@ -139,7 +178,8 @@ abbrev Sphere (n : Nat) : Type u :=
 
 /-! ## Serre classes -/
 
-/-- A Serre class of types with closure properties recorded as data. -/
+/-- A type `B` with injective coordinates in `A` and `C`: the set-level form of an extension of `C`
+by `A`. -/
 structure TypeExtension (A B C : Type u) where
   /-- Encode the middle term by its subobject and quotient coordinates. -/
   encode : B → A × C
@@ -197,11 +237,15 @@ inductive CokernelRel {A B : Type u} (f : A → B) (b0 : B) : B → B → Prop
       CokernelRel f b0 b d
 
 /-- The pointed set-level cokernel is the quotient collapsing the image to
-the distinguished codomain element. -/
+the distinguished codomain element.  For a homomorphism of groups this is larger than the quotient
+group by the image, because different elements outside the image stay different. -/
 noncomputable def cCokernel {A B : Type u} (f : A → B) (b0 : B) : Type u :=
   Quot (CokernelRel f b0)
 
-/-- A C-isomorphism: kernel and cokernel lie in a Serre class. -/
+/-- A C-isomorphism of pointed types: the kernel and the set-level cokernel `cCokernel` lie in the
+class.  Serre's notion is about homomorphisms and uses the quotient group as the cokernel, which is a
+weaker condition: multiplication by 2 on the integers is an isomorphism modulo finite groups, but it
+isn't one here (`double_not_cIsomorphism_finite`). -/
 structure CIsomorphism (C : SerreClass) {A B : Type u} (f : A → B) (b0 : B) : Prop where
   /-- Kernel lies in C. -/
   ker_in_C : C.mem (cKernel f b0)
@@ -217,32 +261,59 @@ theorem cIsomorphism_trivial {A B : Type u} (_f : A → B) (_b0 : B) :
 
 /-! ## Mod C Hurewicz -/
 
-/-- Mod C Hurewicz data: a Hurewicz map equipped with a C-isomorphism. -/
+/-- A map with a proof that it is a C-isomorphism.  In the mod C Hurewicz theorem the map is
+`π_n(X) → H_n(X)` and the proof is the conclusion; here both are input, and neither spaces nor
+connectivity occur. -/
 structure ModCHurewiczData (C : SerreClass) (G H : Type u)
     extends HurewiczTheorem.HurewiczData G H where
   /-- The Hurewicz map is a C-isomorphism. -/
   cIsom : CIsomorphism C toFun oneH
 
-/-- The mod C Hurewicz theorem: the Hurewicz map is a C-isomorphism. -/
+/-- The C-isomorphism contained in the data.  This is a projection, not a proof of the mod C
+Hurewicz theorem. -/
 theorem modC_hurewicz {C : SerreClass} {G H : Type u} (data : ModCHurewiczData C G H) :
     CIsomorphism C data.toFun data.oneH :=
   data.cIsom
 
 /-! ## Mod C Whitehead -/
 
-/-- Mod C Whitehead data: weak equivalence plus C-isomorphisms on all pi_n. -/
-structure ModCWhiteheadData (C : SerreClass) {A B : Type u} (f : A → B)
+/-- A weak equivalence with C-isomorphisms on all homotopy groups. -/
+structure ModCWhiteheadData (C : SerreClass) {A B : Type u} (f : A → B) : Prop
     extends WhiteheadTheorem.WeakEquivData f where
-  /-- Each induced map on pi_n is a C-isomorphism at every basepoint. -/
-  cisom_piN : ∀ (_n : Nat) (a : A), CIsomorphism C f (f a)
+  /-- Each induced map on π_n is a C-isomorphism at every basepoint. -/
+  cisom_piN : ∀ (n : Nat) (a : A), CIsomorphism C (WhiteheadTheorem.piNInduced n f a)
+    (PathRwQuot.refl (f a))
 
-/-- Mod C Whitehead theorem: mod C data plus a bijection gives Whitehead data. -/
+/-- A bijective map is a C-isomorphism for every class C, since its kernel and cokernel have one
+element. -/
+theorem cIsomorphism_of_bijective (C : SerreClass) {A B : Type u} {f : A → B}
+    (h : Function.Bijective f) (b0 : B) : CIsomorphism C f b0 where
+  ker_in_C := by
+    obtain ⟨a, ha⟩ := h.2 b0
+    exact C.closed_equiv
+      ⟨fun _ => ⟨a, ha⟩, fun _ => PUnit.unit, fun _ => rfl,
+        fun x => Subtype.ext (h.1 (ha.trans x.2.symm))⟩ C.mem_unit
+  coker_in_C := by
+    refine C.closed_equiv ⟨fun _ => Quot.mk _ b0, fun _ => PUnit.unit, fun _ => rfl, ?_⟩
+      C.mem_unit
+    rintro ⟨b⟩
+    obtain ⟨a, rfl⟩ := h.2 b
+    exact (Quot.sound (CokernelRel.image a)).symm
+
+/-- Weak equivalences are C-isomorphisms on homotopy groups for every class C. -/
+theorem modCWhiteheadOfWeakEquiv (C : SerreClass) {A B : Type u} {f : A → B}
+    (w : WhiteheadTheorem.WeakEquivData f) : ModCWhiteheadData C f where
+  toWeakEquivData := w
+  cisom_piN := fun n a => cIsomorphism_of_bijective C (w.bijective_piN n a) _
+
+/-- The inverse of a map with mod C Whitehead data.  It comes from the weak equivalence; the
+C-isomorphisms are not used.  The mod C Whitehead theorem of Serre, which compares homotopy and
+homology modulo C, is not stated here. -/
 noncomputable def modC_whitehead {C : SerreClass} {A B : Type u} {f : A → B}
-    (w : ModCWhiteheadData C f) (h : Function.Bijective f) :
-    WhiteheadTheorem.WhiteheadEquiv f :=
-  WhiteheadTheorem.whiteheadTheorem f w.toWeakEquivData h
+    (w : ModCWhiteheadData C f) : WhiteheadTheorem.WhiteheadEquiv f :=
+  WhiteheadTheorem.whiteheadTheorem f w.toWeakEquivData
 
-/-! ## Finiteness for spheres -/
+/-! ## Finite types -/
 
 /-- Finiteness predicate for Serre-mod-C statements. -/
 abbrev IsFinite (A : Type u) : Prop :=
@@ -274,17 +345,43 @@ noncomputable def finiteSerreClass : SerreClass where
     letI : _root_.Finite C := hC
     exact _root_.Finite.of_injective ext.encode ext.encode_injective
 
--- Finiteness of pi_n(S^k) for odd k and n != k.
--- DISABLED: HigherHomotopyGroups has universe issues
--- theorem piN_sphere_finite_odd (n k : Nat) (_hk : Odd k) (_hneq : n = k → False)
---     (a : Sphere k) :
---     IsFinite (HigherHomotopy.PiN n (Sphere k) a) := by
---   exact trivial
+/-- The constant map on the integers is not an isomorphism modulo finite types: its kernel is
+infinite. -/
+theorem not_cIsomorphism_finite :
+    ¬ CIsomorphism finiteSerreClass.{0} (fun _ : Int => (0 : Int)) 0 := by
+  intro h
+  have hf : _root_.Finite (cKernel (fun _ : Int => (0 : Int)) 0) := h.ker_in_C
+  have : _root_.Finite Int :=
+    @_root_.Finite.of_injective _ _ hf
+      (fun x : Int => (⟨x, rfl⟩ : cKernel (fun _ : Int => (0 : Int)) 0))
+      (fun _ _ e => _root_.congrArg Subtype.val e)
+  exact not_finite Int
 
-/-! ## Summary -/
-
--- We introduced Serre classes, C-isomorphisms, mod C Hurewicz/Whitehead data,
--- and a finiteness statement for pi_n(S^k) in the Serre-mod-C setting.
+/-- Multiplication by 2 on the integers is not a `CIsomorphism` for finite types: the odd numbers
+stay different in the set-level cokernel.  Its cokernel as a homomorphism is the finite group ℤ/2, so
+Serre's notion differs from this one. -/
+theorem double_not_cIsomorphism_finite :
+    ¬ CIsomorphism finiteSerreClass.{0} (fun x : Int => 2 * x) 0 := by
+  intro h
+  have hf : _root_.Finite (cCokernel (fun x : Int => 2 * x) 0) := h.coker_in_C
+  -- send the even numbers to 0 and keep the odd ones
+  let g : Int → Int := fun b => if b % 2 = 0 then 0 else b
+  have hg : ∀ b c, CokernelRel (fun x : Int => 2 * x) 0 b c → g b = g c := by
+    intro b c r
+    induction r with
+    | refl b => rfl
+    | image a => simp [g]
+    | symm _ ih => exact ih.symm
+    | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  have : _root_.Finite Int :=
+    @_root_.Finite.of_injective _ _ hf
+      (fun n : Int => (Quot.mk _ (2 * n + 1) : cCokernel (fun x : Int => 2 * x) 0))
+      (fun m n e => by
+        have e' : g (2 * m + 1) = g (2 * n + 1) := _root_.congrArg (Quot.lift g hg) e
+        simp only [g] at e'
+        rw [if_neg (by omega), if_neg (by omega)] at e'
+        omega)
+  exact not_finite Int
 
 end SerreModC
 end Homotopy

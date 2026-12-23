@@ -1,28 +1,35 @@
 /-
 # Hopf invariant in computational paths
 
-This module records a Hopf invariant assignment
-`H : π_{2n-1}(S^n, a) → ℤ` in the computational-path model and keeps the
-classical Hopf map packaging `S3 -> S2`. The constant assignment is recorded
-with a computational `Path` witness.
+The classical Hopf invariant is a homomorphism `H : π_{2n-1}(Sⁿ) → ℤ`, defined by a cup product in
+the mapping cone, with value 1 on the Hopf map.  Two things are recorded here.
+
+* In the groups `PiN` built from computational paths, which have one element, the only
+  homomorphism to `ℤ` is zero.  `hopfInvariant` is that homomorphism, a placeholder, and
+  `hopfInvariant_unique` says that there is no other.
+* `HopfInvariantData` lists properties of the classical invariant for continuous maps `S³ → S²`:
+  it depends only on the homotopy class, it is a homomorphism on `π₃(S²)`, and it is 1 on the Hopf
+  map.  That such an invariant exists is a theorem of Hopf, which is assumed and not proved.  Given
+  one, `HopfInvariantData.eta_not_nullhomotopic` follows.
 
 ## Key Results
 
 - `Sphere`: Mathlib `TopCat` spheres `S^n`
-- `hopfInvariant`: Hopf invariant map `π_{2n-1}(S^n, a) → ℤ`
-- `hopfInvariant_path_zero`: `Path` witness that H is constant at 0
-- `HopfInvariantData`: data for a Hopf invariant assignment on `S3 -> S2`
-- `hopfInvariant_eta_eq`: H(eta) = 1
-- `hopfInvariant_eta_path`: `Path` witness for H(eta) = 1
+- `hopfInvariant`, `hopfInvariant_path_zero`, `hopfInvariant_unique`: the zero homomorphism
+- `HopfInvariantData`: a Hopf invariant for maps `S3 -> S2`
+- `HopfInvariantData.hopfInvariant_const`: it is 0 on a constant map
+- `HopfInvariantData.eta_not_nullhomotopic`: the Hopf map is not homotopic to a constant map
+- `HopfInvariantData.onPi_surjective`: the invariant maps `π₃(S²)` onto `ℤ`
 
 ## References
 
-- Hatcher, *Algebraic Topology*, Section 4F
+- Hatcher, *Algebraic Topology*, Section 4.B
 -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Homotopy.HigherHomotopy
 import ComputationalPaths.Path.Homotopy.HopfFibration
+import ComputationalPaths.Path.Homotopy.TopologicalHomotopyGroups
 import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
@@ -39,7 +46,9 @@ universe u
 /-- The n-sphere `Sⁿ` as a Mathlib `TopCat` sphere. -/
 abbrev Sphere (n : Nat) : Type u := TopCat.sphere (n := n)
 
-/-- Hopf invariant map `H : π_{2n-1}(S^n, a) → ℤ`. -/
+/-- A placeholder for the Hopf invariant `H : π_{2n-1}(S^n, a) → ℤ`: the constant function 0.
+The group `PiN` has one element, so this says nothing about spheres.  See `HopfInvariantData` for
+the properties of the classical invariant. -/
 noncomputable def hopfInvariant (n : Nat) (a : Sphere n) :
     HigherHomotopy.PiN (2 * n - 1) (Sphere n) a → Int :=
   fun _ => 0
@@ -49,6 +58,17 @@ theorem hopfInvariant_eq_zero (n : Nat) (a : Sphere n)
     (α : HigherHomotopy.PiN (2 * n - 1) (Sphere n) a) :
     hopfInvariant n a α = 0 :=
   rfl
+
+/-- The zero map is the only homomorphism from `PiN` to the integers. -/
+theorem hopfInvariant_unique (n : Nat) (a : Sphere n)
+    (φ : HigherHomotopy.PiN (2 * n - 1) (Sphere n) a → Int)
+    (hφ : ∀ α β, φ (HigherHomotopy.piNMul _ α β) = φ α + φ β) : φ = hopfInvariant n a := by
+  funext α
+  have h := hφ α α
+  rw [(HigherHomotopy.piN_eq_basepoint _ (HigherHomotopy.piNMul _ α α)).trans
+    (HigherHomotopy.piN_eq_basepoint _ α).symm] at h
+  show φ α = 0
+  omega
 
 /-- `Path` witness that the Hopf invariant is constant at 0. -/
 noncomputable def hopfInvariant_path_zero (n : Nat) (a : Sphere n)
@@ -64,10 +84,24 @@ noncomputable def eta (data : HopfFibrationData) : S3 -> S2 :=
 
 /-! ## Hopf invariant data -/
 
-/-- Data for a Hopf invariant assignment on maps `S3 -> S2`. -/
+open TopologicalHomotopyGroups in
+/-- A Hopf invariant for maps `S³ → S²` (Hatcher, Section 4.B): it depends only on the homotopy
+class of a continuous map, it is a homomorphism on `π₃(S²)`, and it is 1 on the given Hopf map.  The
+last condition is an assumption; its proof needs cup products.  Nothing is said about functions
+that aren't continuous. -/
 structure HopfInvariantData (data : HopfFibrationData) where
   /-- The Hopf invariant of a map `S3 -> S2`. -/
   hopfInvariant : (S3 -> S2) -> Int
+  /-- Homotopic maps have the same invariant. -/
+  homotopy_invariant : ∀ f g : ContinuousMap S3 S2, f.Homotopic g →
+    hopfInvariant f = hopfInvariant g
+  /-- A chosen element of `π₃(S³)`; classically the class of the identity map. -/
+  fundamental : HomotopyGroup (Fin 3) S3 data.baseTotal
+  /-- The invariant on `π₃(S²)`, a homomorphism. -/
+  onPi : HomotopyGroup (Fin 3) S2 data.base →* Multiplicative Int
+  /-- The invariant of a pointed map is the value at the image of the chosen element. -/
+  onPi_spec : ∀ (f : ContinuousMap S3 S2) (h : f data.baseTotal = data.base),
+    hopfInvariant f = (onPi (piMap (Fin 3) f h fundamental)).toAdd
   /-- The Hopf map has Hopf invariant 1. -/
   hopfInvariant_eta : hopfInvariant (eta data) = 1
 
@@ -76,6 +110,42 @@ attribute [simp] HopfInvariantData.hopfInvariant_eta
 namespace HopfInvariantData
 
 variable {data : HopfFibrationData}
+
+/-- The Hopf map as a continuous map. -/
+noncomputable def etaMap (data : HopfFibrationData) : ContinuousMap S3 S2 := ⟨eta data, data.proj_continuous⟩
+
+open TopologicalHomotopyGroups in
+/-- A constant map has Hopf invariant 0. -/
+theorem hopfInvariant_const (H : HopfInvariantData data) :
+    H.hopfInvariant (fun _ => data.base) = 0 := by
+  have h := H.onPi_spec (ContinuousMap.const _ data.base) rfl
+  have e : piMap (Fin 3) (ContinuousMap.const (S3) data.base) (rfl : _ = data.base)
+      H.fundamental = 1 := by
+    induction H.fundamental using Quotient.inductionOn with
+    | _ p => rfl
+  rw [e, map_one] at h
+  exact h
+
+/-- **The Hopf map is not homotopic to a constant map**, given a Hopf invariant. -/
+theorem eta_not_nullhomotopic (H : HopfInvariantData data) :
+    ¬ (etaMap data).Homotopic (ContinuousMap.const _ data.base) := by
+  intro h
+  have h₁ : H.hopfInvariant (eta data) = H.hopfInvariant (fun _ => data.base) :=
+    H.homotopy_invariant _ _ h
+  rw [H.hopfInvariant_eta, H.hopfInvariant_const] at h₁
+  exact absurd h₁ (by decide)
+
+/-- A Hopf invariant maps `π₃(S²)` onto the integers. -/
+theorem onPi_surjective (H : HopfInvariantData data) : Function.Surjective H.onPi := by
+  intro k
+  refine ⟨(TopologicalHomotopyGroups.piMap (Fin 3) (etaMap data) data.base_proj
+    H.fundamental) ^ (k.toAdd), ?_⟩
+  have h := H.onPi_spec (etaMap data) data.base_proj
+  have h₁ : H.hopfInvariant (etaMap data) = 1 := H.hopfInvariant_eta
+  rw [h₁] at h
+  rw [map_zpow]
+  apply Multiplicative.toAdd.injective
+  rw [toAdd_zpow, ← h, smul_eq_mul, mul_one]
 
 /-- The Hopf map has Hopf invariant 1. -/
 theorem hopfInvariant_eta_eq (H : HopfInvariantData data) :
@@ -88,14 +158,6 @@ noncomputable def hopfInvariant_eta_path (H : HopfInvariantData data) :
   ComputationalPaths.Path.stepChain H.hopfInvariant_eta
 
 end HopfInvariantData
-
-/-! ## Summary
-
-We introduced Hopf invariant data for maps `S3 -> S2` and recorded the core fact
-that the Hopf map has invariant 1, with an accompanying `Path` witness. We also
-defined the Hopf invariant map `H : π_{2n-1}(S^n, a) → ℤ` in the computational
-paths model, together with its constant `Path` witness.
--/
 
 end HopfInvariant
 end Homotopy

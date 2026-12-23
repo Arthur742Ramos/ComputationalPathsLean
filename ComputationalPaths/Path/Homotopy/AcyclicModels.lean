@@ -27,7 +27,7 @@ namespace Path
 namespace Homotopy
 namespace AcyclicModels
 
-open HomologicalAlgebra PathHomology
+open PathHomology
 
 universe u v w
 
@@ -64,7 +64,7 @@ noncomputable def isZero_of_retract {X Y : Type u} (hY : IsZero Y) (h : Retract 
 /-! ## Acyclic models data -/
 
 /-- Data for a retract-style acyclic models hypothesis on a family of chain complexes. -/
-structure AcyclicModelsData (F : C → ChainComplex3.{v}) where
+structure AcyclicModelsData (F : C → AbComplex3.{v}) where
   /-- The type of models. -/
   Model : Type w
   /-- Models as objects of the source type. -/
@@ -78,7 +78,7 @@ structure AcyclicModelsData (F : C → ChainComplex3.{v}) where
 /-! ## Acyclic models theorem -/
 
 /-- Acyclic models theorem: retracts of acyclic models have zero homology. -/
-noncomputable def acyclic_models_homology_isZero {F : C → ChainComplex3.{v}}
+noncomputable def acyclic_models_homology_isZero {F : C → AbComplex3.{v}}
     (data : AcyclicModelsData (F := F)) (X : C) :
     IsZero (Homology (F X)) := by
   rcases data.retract X with ⟨m, h⟩
@@ -87,7 +87,7 @@ noncomputable def acyclic_models_homology_isZero {F : C → ChainComplex3.{v}}
 /-! ## Applications to homology -/
 
 /-- The homology family of an acyclic-models functor is zero objectwise. -/
-noncomputable def homology_functor_isZero {F : C → ChainComplex3.{v}}
+noncomputable def homology_functor_isZero {F : C → AbComplex3.{v}}
     (data : AcyclicModelsData (F := F)) :
     ∀ X : C, IsZero (Homology (F X)) := by
   intro X

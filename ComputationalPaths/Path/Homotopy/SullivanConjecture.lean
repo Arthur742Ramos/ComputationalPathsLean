@@ -105,6 +105,11 @@ noncomputable def trivialHomotopyType (X : Type u) : HomotopyType.{u} where
 noncomputable def mapPlusHomotopyType (X Y : Pointed.{u}) : HomotopyType.{u} :=
   trivialHomotopyType (PointedMap X Y)
 
+/-- The groups of the mapping space, which are recorded as zero, are p-complete. -/
+theorem mapPlus_isPComplete (X Y : Pointed.{u}) (p n : Nat) :
+    IsPComplete p ((mapPlusHomotopyType X Y).homotopyGroup n) :=
+  isPComplete_of_trivial _ _ fun _ => rfl
+
 /-- A Bousfield-Kan p-completion of a homotopy type. -/
 structure BousfieldKanCompletion (X : HomotopyType.{u}) (p : Prime) where
   /-- The p-completion data. -/
@@ -112,19 +117,19 @@ structure BousfieldKanCompletion (X : HomotopyType.{u}) (p : Prime) where
   /-- Completeness: completion is self-consistent. -/
   isComplete : completion = completion
 
-/-- Trivial p-completion data (identity completion). -/
-noncomputable def trivialPCompletion (X : HomotopyType.{u}) (p : Prime) : PCompletion X p.val where
+/-- The identity is a p-completion if the groups are p-complete. -/
+noncomputable def trivialPCompletion (X : HomotopyType.{u}) (p : Prime)
+    (h : ∀ n, IsPComplete p.val (X.homotopyGroup n)) : PCompletion X p.val where
   completed := X
   complMap := fun x => x
-  groupCompletion := fun n =>
-    { completed := X.homotopyGroup n
-      complMap := GroupHom.id (X.homotopyGroup n) }
+  groupCompletion := fun n => PCompletedGroup.self _ p.val (h n)
   groups_agree := fun n => GroupIso.refl (X.homotopyGroup n)
 
-/-- The trivial Bousfield-Kan completion. -/
-noncomputable def bousfieldKanCompletion (X : HomotopyType.{u}) (p : Prime) :
+/-- The identity as a completion of a type whose groups are p-complete. -/
+noncomputable def bousfieldKanCompletion (X : HomotopyType.{u}) (p : Prime)
+    (h : ∀ n, IsPComplete p.val (X.homotopyGroup n)) :
     BousfieldKanCompletion X p where
-  completion := trivialPCompletion X p
+  completion := trivialPCompletion X p h
   isComplete := rfl
 
 /-! ## Weak contractibility -/
@@ -182,6 +187,7 @@ noncomputable def millerTheorem (p : Prime) (G : FiniteGroup) (X : FiniteCWCompl
   completion :=
     bousfieldKanCompletion
       (mapPlusHomotopyType (classifyingPointed cs) X.space) p
+      (mapPlus_isPComplete _ _ _)
   weakly_contractible := weaklyContractible _
 
 /-- Sullivan conjecture data including Lannes T-functor information. -/
@@ -211,12 +217,14 @@ noncomputable def sullivanConjectureData (p : Prime) (G : FiniteGroup) (X : Fini
 theorem miller_theorem_statement (p : Prime) (G : FiniteGroup) (X : FiniteCWComplex)
     (cs : ClassifyingSpaceData G.carrier) :
     Nonempty (WeaklyContractible (trivialPCompletion
-      (mapPlusHomotopyType (classifyingPointed cs) X.space) p).completed.carrier) :=
+      (mapPlusHomotopyType (classifyingPointed cs) X.space) p
+      (mapPlus_isPComplete _ _ _)).completed.carrier) :=
   ⟨⟨rfl⟩⟩
 
 /-- Bousfield-Kan completion is idempotent. -/
-theorem bousfield_kan_idempotent (X : HomotopyType.{u}) (p : Prime) :
-    (bousfieldKanCompletion X p).isComplete = rfl := by
+theorem bousfield_kan_idempotent (X : HomotopyType.{u}) (p : Prime)
+    (h : ∀ n, IsPComplete p.val (X.homotopyGroup n)) :
+    (bousfieldKanCompletion X p h).isComplete = rfl := by
   rfl
 
 /-- The Sullivan conjecture for elementary abelian p-groups. -/
@@ -237,8 +245,9 @@ theorem lannes_T_left_exact : lannesTFunctorId.left_exact = rfl := by
   rfl
 
 /-- Trivial p-completion preserves group structure. -/
-theorem trivial_completion_preserves_groups (X : HomotopyType.{u}) (p : Prime) (n : Nat) :
-    (trivialPCompletion X p).groups_agree n =
+theorem trivial_completion_preserves_groups (X : HomotopyType.{u}) (p : Prime)
+    (h : ∀ n, IsPComplete p.val (X.homotopyGroup n)) (n : Nat) :
+    (trivialPCompletion X p h).groups_agree n =
     GroupIso.refl (X.homotopyGroup n) := by
   rfl
 

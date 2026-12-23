@@ -1,17 +1,16 @@
 /-
 # Cellular Approximation for Computational Paths
 
-This module develops the cellular approximation theorem in the computational-path
-framework. We extend the CW complex homotopy machinery with composition,
-restriction, and coherence results for cellular approximations.
+This module adds composition, comparison and coherence results for cellular approximations of maps
+between CW complexes.  An approximation is homotopic to the map, not equal to it, so the paths here
+are continuous paths in the target.  The cellular approximation theorem is not proved.
 
 ## Key Results
 
-- `cellularApproximation_comp`: composition of cellular approximations
-- `cellularApproximation_homotopy_trans`: transitivity of approximation homotopies
-- `cellularApproximation_unique_toEq`: uniqueness at the propositional level
-- Coherence paths for approximation data
-- Restriction to skeleta
+- `cellularApprox_comp`: composition of cellular approximations
+- `cellularApprox_path_at`: the path of a point from the approximation to the map
+- `cellularApprox_agree_toEq`: two approximations send a point to the same path component
+- `cellularApprox_point_certificate`: the values and the path at one point
 
 ## References
 
@@ -63,36 +62,34 @@ theorem cellularApprox_id_map_eq :
 
 /-! ## Homotopy paths from cellular approximations -/
 
-/-- Extract the homotopy path at a specific point. -/
+/-- The path of a point of `C` during the homotopy. -/
 noncomputable def cellularApprox_path_at {f : ContinuousMap X Y}
-    (approx : CWApproximationData (C := C) (D := D) f) (x : X) :
-    Path (approx.map x) (f x) :=
+    (approx : CWApproximationData (C := C) (D := D) f) (x : C) :
+    _root_.Path (approx.map x) (f x) :=
   cwApproximation_path approx x
 
-/-- The homotopy path at a point yields a propositional equality. -/
+/-- The approximation and the map send a point of `C` to the same path component of `D`. -/
 theorem cellularApprox_toEq_at {f : ContinuousMap X Y}
-    (approx : CWApproximationData (C := C) (D := D) f) (x : X) :
-    approx.map x = f x :=
-  (cellularApprox_path_at approx x).toEq
+    (approx : CWApproximationData (C := C) (D := D) f) (x : C) :
+    JoinedIn D (approx.map x) (f x) :=
+  approx.joinedIn x
 
-/-- Two cellular approximations of the same map agree propositionally
-    at every point (since the homotopies both reach f). -/
+/-- Two cellular approximations of the same map send a point of `C` to the same path component
+of `D`. -/
 theorem cellularApprox_agree_toEq {f : ContinuousMap X Y}
-    (a₁ a₂ : CWApproximationData (C := C) (D := D) f) (x : X) :
-    a₁.map x = a₂.map x :=
+    (a₁ a₂ : CWApproximationData (C := C) (D := D) f) (x : C) :
+    JoinedIn D (a₁.map x) (a₂.map x) :=
   (cellularApprox_toEq_at a₁ x).trans (cellularApprox_toEq_at a₂ x).symm
 
-/-- Path between two cellular approximations of the same map at a point. -/
+/-- The path between two cellular approximations of the same map at a point. -/
 noncomputable def cellularApprox_agree_path {f : ContinuousMap X Y}
-    (a₁ a₂ : CWApproximationData (C := C) (D := D) f) (x : X) :
-    Path (a₁.map x) (a₂.map x) :=
-  Path.trans (cellularApprox_path_at a₁ x)
-    (Path.symm (cellularApprox_path_at a₂ x))
+    (a₁ a₂ : CWApproximationData (C := C) (D := D) f) (x : C) :
+    _root_.Path (a₁.map x) (a₂.map x) :=
+  (cellularApprox_path_at a₁ x).trans (cellularApprox_path_at a₂ x).symm
 
-/-- Pointwise certificate for a cellular approximation, with cancellation
-coherence for its homotopy path. -/
+/-- The values of an approximation and of the map at one point, with the path between them. -/
 structure CellularApproxPointCertificate {f : ContinuousMap X Y}
-    (approx : CWApproximationData (C := C) (D := D) f) (x : X) where
+    (approx : CWApproximationData (C := C) (D := D) f) (x : C) where
   /-- The approximating value at the sampled point. -/
   approxValue : Y
   /-- The original map value at the sampled point. -/
@@ -101,22 +98,25 @@ structure CellularApproxPointCertificate {f : ContinuousMap X Y}
   approxValuePath : Path approxValue (approx.map x)
   /-- The recorded target value is `f x`. -/
   targetValuePath : Path targetValue (f x)
-  /-- The cellular approximation homotopy at the sampled point. -/
-  homotopyPath : Path approxValue targetValue
-  /-- Rewrite evidence that the homotopy cancels with its inverse. -/
+  /-- The path of the point during the homotopy. -/
+  homotopyPath : _root_.Path approxValue targetValue
+  /-- The path stays in `D`. -/
+  homotopyPath_mem : ∀ t, homotopyPath t ∈ D
+  /-- The path followed by its inverse is homotopic to the constant path. -/
   inverseCancel :
-    RwEq (Path.trans homotopyPath (Path.symm homotopyPath)) (Path.refl approxValue)
+    (homotopyPath.trans homotopyPath.symm).Homotopic (_root_.Path.refl approxValue)
 
 /-- Build a pointwise certificate from the approximation data. -/
 noncomputable def cellularApprox_point_certificate {f : ContinuousMap X Y}
-    (approx : CWApproximationData (C := C) (D := D) f) (x : X) :
+    (approx : CWApproximationData (C := C) (D := D) f) (x : C) :
     CellularApproxPointCertificate approx x where
   approxValue := approx.map x
   targetValue := f x
   approxValuePath := Path.refl _
   targetValuePath := Path.refl _
   homotopyPath := cellularApprox_path_at approx x
-  inverseCancel := rweq_cmpA_inv_right (cellularApprox_path_at approx x)
+  homotopyPath_mem := approx.homotopic.track_mem x
+  inverseCancel := ⟨(_root_.Path.Homotopy.reflTransSymm _).symm⟩
 
 /-! ## Coherence of composition -/
 
@@ -125,14 +125,7 @@ noncomputable def cellularApprox_comp {f : ContinuousMap X Y} {g : ContinuousMap
     (af : CWApproximationData (C := C) (D := D) f)
     (ag : CWApproximationData (C := D) (D := E) g) :
     CWApproximationData (C := C) (D := E) (g.comp f) :=
-  { map := ag.map.comp af.map
-    cellular := cellular_comp af.cellular ag.cellular
-    homotopic := fun x =>
-      Path.trans
-        (Path.congrArg ag.map (cellularApprox_path_at af x))
-        (Path.trans
-          (cellularApprox_path_at ag (f x))
-          (Path.stepChain rfl)) }
+  cwApproximation_comp af ag
 
 /-- The composed approximation map is the composition of the individual maps. -/
 theorem cellularApprox_comp_map_eq {f : ContinuousMap X Y} {g : ContinuousMap Y Z}
@@ -143,7 +136,7 @@ theorem cellularApprox_comp_map_eq {f : ContinuousMap X Y} {g : ContinuousMap Y 
 /-- Certificate for the composed cellular approximation at one source point. -/
 structure CellularApproxCompCertificate {f : ContinuousMap X Y} {g : ContinuousMap Y Z}
     (af : CWApproximationData (C := C) (D := D) f)
-    (ag : CWApproximationData (C := D) (D := E) g) (x : X) where
+    (ag : CWApproximationData (C := D) (D := E) g) (x : C) where
   /-- Pointwise certificate for the first approximation. -/
   firstCertificate : CellularApproxPointCertificate af x
   /-- Pointwise certificate for the composed approximation. -/
@@ -155,7 +148,7 @@ structure CellularApproxCompCertificate {f : ContinuousMap X Y} {g : ContinuousM
 noncomputable def cellularApprox_comp_certificate {f : ContinuousMap X Y}
     {g : ContinuousMap Y Z}
     (af : CWApproximationData (C := C) (D := D) f)
-    (ag : CWApproximationData (C := D) (D := E) g) (x : X) :
+    (ag : CWApproximationData (C := D) (D := E) g) (x : C) :
     CellularApproxCompCertificate af ag x where
   firstCertificate := cellularApprox_point_certificate af x
   compositeCertificate := cellularApprox_point_certificate (cellularApprox_comp af ag) x
@@ -163,30 +156,29 @@ noncomputable def cellularApprox_comp_certificate {f : ContinuousMap X Y}
 
 /-! ## Path algebra for approximation homotopies -/
 
-/-- The homotopy path for the identity approximation is reflexivity. -/
-theorem cellularApprox_id_path_refl (x : X) :
-    (cellularApprox_id (C := C)).homotopic x = Path.refl (x : X) := rfl
+/-- The path of a point for the identity approximation is constant. -/
+theorem cellularApprox_id_path_refl (x : C) :
+    cellularApprox_path_at (cellularApprox_id (C := C)) x = _root_.Path.refl (x : X) := rfl
 
-/-- Homotopy path coherence: composing the forward path with its inverse
-    yields a propositionally trivial path. -/
+/-- The path of a point followed by its inverse is homotopic to the constant path. -/
 theorem cellularApprox_path_self_inv {f : ContinuousMap X Y}
-    (approx : CWApproximationData (C := C) (D := D) f) (x : X) :
-    (Path.trans (cellularApprox_path_at approx x)
-      (Path.symm (cellularApprox_path_at approx x))).toEq = rfl := by
-  simp
+    (approx : CWApproximationData (C := C) (D := D) f) (x : C) :
+    ((cellularApprox_path_at approx x).trans (cellularApprox_path_at approx x).symm).Homotopic
+      (_root_.Path.refl (approx.map x)) :=
+  ⟨(_root_.Path.Homotopy.reflTransSymm _).symm⟩
 
-/-- Symmetry of the approximation path. -/
+/-- The path from the map to the approximation. -/
 noncomputable def cellularApprox_path_symm {f : ContinuousMap X Y}
-    (approx : CWApproximationData (C := C) (D := D) f) (x : X) :
-    Path (f x) (approx.map x) :=
-  Path.symm (cellularApprox_path_at approx x)
+    (approx : CWApproximationData (C := C) (D := D) f) (x : C) :
+    _root_.Path (f x) (approx.map x) :=
+  (cellularApprox_path_at approx x).symm
 
-/-- The symmetric path composed with the forward path is propositionally trivial. -/
+/-- The path from the map to the approximation and back is homotopic to the constant path. -/
 theorem cellularApprox_path_symm_trans {f : ContinuousMap X Y}
-    (approx : CWApproximationData (C := C) (D := D) f) (x : X) :
-    (Path.trans (cellularApprox_path_symm approx x)
-      (cellularApprox_path_at approx x)).toEq = rfl := by
-  simp
+    (approx : CWApproximationData (C := C) (D := D) f) (x : C) :
+    ((cellularApprox_path_symm approx x).trans (cellularApprox_path_at approx x)).Homotopic
+      (_root_.Path.refl (f x)) :=
+  ⟨(_root_.Path.Homotopy.reflSymmTrans _).symm⟩
 
 /-! ## Cellular maps preserve skeleta coherently -/
 

@@ -67,8 +67,10 @@ noncomputable def mapH1 {X Y : Type u} (f : X → Y) (x₀ : X) : H1 X x₀ → 
     (fun p : Path x₀ x₀ => Quot.mk _ (Path.congrArg f p))
     (by
       intro p q hpq
-      rcases hpq with ⟨hpq⟩
-      exact Quot.sound ⟨rweq_congrArg_of_rweq (f := f) hpq⟩)
+      refine Quot.sound ?_
+      show chain1 (Path.congrArg f p) - chain1 (Path.congrArg f q) ∈ oneBoundaries Y
+      have h := chainMap1_mem f hpq
+      rwa [map_sub, chainMap1_chain1, chainMap1_chain1] at h)
 
 /-! ## Cover data and decomposition witnesses -/
 
@@ -170,19 +172,15 @@ noncomputable def jMap (M : CoverData) : H1Sum M → H1 M.A M.baseA :=
         Quot.liftOn x.2
           (fun q => Quot.mk _ (M.mergeLoops p q))
           (by
-            intro q q' hqq'
-            rcases hqq' with ⟨hqq'⟩
-            exact Quot.sound ⟨M.mergeLoops_respects
-              (hp := rweq_trans (rweq_symm (rweq_cmpA_refl_right p)) (rweq_cmpA_refl_right p))
-              (hq := hqq')⟩))
+            intro q q' _
+            exact Quot.sound (homologous_of_rweq (M.mergeLoops_respects
+              (hp := RwEq.refl p) (hq := QuotientPathInduction.rweqAny q q')))))
       (by
-        intro p p' hpp'
-        rcases hpp' with ⟨hpp'⟩
+        intro p p' _
         refine Quot.inductionOn x.2 ?_
         intro q
-        exact Quot.sound ⟨M.mergeLoops_respects
-          (hp := hpp')
-          (hq := rweq_trans (rweq_symm (rweq_cmpA_refl_right q)) (rweq_cmpA_refl_right q))⟩)
+        exact Quot.sound (homologous_of_rweq (M.mergeLoops_respects
+          (hp := QuotientPathInduction.rweqAny p p') (hq := RwEq.refl q))))
 
 /-- Connecting morphism `δ : H₁(A) → H₀(U∩V)` from decomposition overlap points. -/
 noncomputable def delta (M : CoverData) (decomp : ∀ p : Path M.baseA M.baseA, LoopDecomposition M p) :
@@ -227,7 +225,7 @@ theorem exact_at_pair (M : CoverData) (W : MayerVietorisWitness M)
   intro p
   show Quot.mk _ (M.mergeLoops (Path.congrArg M.iUVU p) (Path.congrArg M.iUVV p)) =
     Quot.mk _ (Path.refl M.baseA)
-  exact Quot.sound ⟨RwEq.step (W.overlapBoundaryStep p)⟩
+  exact Quot.sound (homologous_of_rweq (RwEq.step (W.overlapBoundaryStep p)))
 
 /-- Exactness at `H₁(A)` (forward): elements in `im(j)` map to `0` under `δ`. -/
 theorem exact_at_h1_forward (M : CoverData) (W : MayerVietorisWitness M)
@@ -250,7 +248,7 @@ theorem jMap_surjective (M : CoverData) (W : MayerVietorisWitness M) :
   let d := W.decompose p
   refine ⟨(Quot.mk _ d.uLoop, Quot.mk _ d.vLoop), ?_⟩
   show Quot.mk _ (M.mergeLoops d.uLoop d.vLoop) = Quot.mk _ p
-  exact Quot.sound ⟨rweq_symm d.rweqWitness⟩
+  exact Quot.sound (homologous_of_rweq (rweq_symm d.rweqWitness))
 
 /-- Exactness at `H₁(A)` (backward): kernel of `δ` lies in `im(j)`. -/
 theorem exact_at_h1_backward (M : CoverData) (W : MayerVietorisWitness M)
