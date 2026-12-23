@@ -66,7 +66,7 @@ noncomputable def figureEightGeneratorCancelRwEq :
       (Path.refl FigureEight.base) := by
   simpa [FigureEight.loopAInv] using FigureEight.loopA_inv_cancel
 
-/-! ## π₁(Klein bottle) via van Kampen decomposition -/
+/-! ## The group presented by `⟨a, b | a b a⁻¹ b⟩` -/
 
 /-- Relator decomposition `a b a⁻¹ b`. -/
 noncomputable def kleinRelatorDecomposition :
@@ -97,12 +97,12 @@ noncomputable def kleinBottlePiOneEquiv_vanKampen :
     SimpleEquiv kleinBottlePiOne (Int × Int) :=
   kleinBottlePiOneEquivIntProd
 
-/-! ## π₁(RP²) via van Kampen decomposition -/
+/-! ## The group presented by `⟨loop | loop²⟩` -/
 
 abbrev rp2Basepoint : RealProjective2 :=
   ProjectivePlaneStep.rp2Base
 
-/-- Explicit decomposition of the order-two generator as `loop · loop`. -/
+/-- The raw path `loop · loop`, the left side of the relator of RP². -/
 noncomputable def rp2LoopSquaredDecomposition :
     Path (A := RealProjective2) rp2Basepoint rp2Basepoint :=
   Path.trans ProjectivePlaneStep.rp2Loop ProjectivePlaneStep.rp2Loop

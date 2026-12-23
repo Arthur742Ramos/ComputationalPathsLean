@@ -1,9 +1,10 @@
 /-
 # Deep Higher Inductive Types via Computational Paths
 
-Multi-step proofs for HITs: circle, interval, suspension, truncation as HIT,
-pushouts, quotients. Every theorem uses genuine Path/Step/trans/symm/congrArg
-chains — no refl wrappers.
+Facts about the circle, interval, suspension, propositional truncation, pushouts and
+quotients, all built with `Quot`.  These types have no higher paths, so several statements
+compare two proofs of the same equality or count the steps of a trace.  The propositional
+truncation has at most one element (`proptrunc_isProp`).
 -/
 
 import ComputationalPaths.Path.Basic

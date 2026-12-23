@@ -25,14 +25,14 @@ facts about addition, applied to the counts of RPⁿ.
 | `RPnCWData` | Cell counts of RPⁿ |
 | `rpnPiOneEquivZ2` | The presented group is Z/2 for n ≥ 2 |
 | `rpnEulerChar` | Euler characteristics of projective spaces |
-| `cellReassoc` / `cellReassoc4` | Genuine multi-step `Path.trans` reassociations of RPⁿ cell counts |
-| `cellReassoc_cancel` / `cellReassoc_reassoc` | Non-decorative `RwEq` rewrites (`trans_symm`, `trans_assoc`) |
-| `CellReassocCertificate` | Concrete cell-reassociation certificate at the RP² counts `1,1,1` |
+| `cellReassoc` / `cellReassoc4` | `a + b + c = a + (c + b)`, and the same for four numbers, as paths in `Nat` |
+| `cellReassoc_cancel` / `cellReassoc_reassoc` | Inverse and associativity laws up to `RwEq` for these paths; nothing about RPⁿ |
+| `CellReassocCertificate` | Such a path with the two laws; `rp2CellCertificate` has the numbers `1,1,1` |
 
 ## References
 
 - Hatcher, *Algebraic Topology*, §1.1, §2.2
-- HoTT Book, Chapter 8 (Real Projective Spaces)
+- Buchholtz and Rijke, *The real projective spaces in homotopy type theory*
 -/
 
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
@@ -282,22 +282,22 @@ theorem rp2_loop_ne_id : rpnLoop (n := 2) (by decide) ≠ Presented.PiOne.id := 
 
 /-! ## Group-law path witnesses
 
-The group laws of `Z/2` boxed as computational `Path`s.  Each boxes a
-genuine group-law lemma (never a raw `rfl` stub); they are simple because the
-underlying `Bool` equalities are proof-irrelevant. -/
+The group laws of `Z2`, that is of `Bool` with xor, as `Path`s.  They are statements about
+`Z2` and not about loops.  The relator and the loop of RP² are treated in
+`rpnLoop_mul_self` and `rp2_loop_ne_id`. -/
 
 /-- Path coherence: addition in Z/2 is involutive. -/
 noncomputable def z2_add_involutive (a : Z2) :
     Path (z2_add a a) z2_zero :=
   Path.stepChain (z2_add_self a)
 
-/-- Path coherence: the generator of π₁(RP²) has order 2, witnessed by the
-involutivity lemma at `1`. -/
+/-- `1 + 1 = 0` in `Z2`, as a path.  That the loop of RP² has order two is
+`rpnLoop_mul_self` with `rp2_loop_ne_id`. -/
 noncomputable def rp2GeneratorOrder2 :
     Path (z2_add z2_one z2_one) z2_zero :=
   Path.stepChain (z2_add_self z2_one)
 
-/-- Generator coherence path factored via commutativity and involutivity. -/
+/-- `1 + 1 = 0` in `Z2` again, with a proof that uses commutativity first. -/
 noncomputable def rp2GeneratorOrder2_comm_path :
     Path (z2_add z2_one z2_one) z2_zero :=
   Path.stepChain ((z2_add_comm z2_one z2_one).trans (z2_add_self z2_one))
@@ -337,8 +337,7 @@ noncomputable def z2_add_neg_path (a : Z2) :
     Path (z2_add a (z2_neg a)) z2_zero :=
   Path.stepChain (z2_add_neg a)
 
-/-- Path coherence: applying the order-2 generator relation and adding once more
-returns the generator, factored through involutivity and the left identity. -/
+/-- `(1 + 1) + 1 = 1` in `Z2`, as a path. -/
 noncomputable def rp2GeneratorOrder2_stability_path :
     Path (z2_add (z2_add z2_one z2_one) z2_one) z2_one :=
   Path.stepChain
@@ -479,16 +478,16 @@ noncomputable def rp2H1Torsion : Nat := 2
 theorem rp2_total_rank :
     rp2HomologyRank 0 + rp2HomologyRank 1 + rp2HomologyRank 2 = 1 := rfl
 
-/-! ## Transport on RP² -/
+/-! ## Transport along a path in `Z2` -/
 
-/-- Transport along the generator of π₁(RP²) is trivial on constant families. -/
+/-- Transport along the path `1 + 1 ⤳ 0` of `Z2` is trivial on constant families.  This path
+joins two elements of `Z2`; it is not a loop of RP². -/
 theorem rp2_transport_const (D : Type) (x : D) :
     Path.transport (D := fun _ : Z2 => D)
       (Path.stepChain (z2_add_self z2_one)) x = x := by
   simp [Path.transport]
 
-/-- Double application of the generator returns to identity, witnessed by the
-involutivity lemma at the doubled generator. -/
+/-- `(1 + 1) + (1 + 1) = 0` in `Z2`, as a path. -/
 noncomputable def rp2_double_loop_refl :
     Path (z2_add (z2_add z2_one z2_one) (z2_add z2_one z2_one)) z2_zero :=
   Path.stepChain (z2_add_self (z2_add z2_one z2_one))
@@ -528,14 +527,14 @@ noncomputable def cellReassoc4 (a b c d : Nat) :
     (Path.trans (cellAssoc a b (c + d))
       (Path.congrArg (fun t => a + t) (cellInner b c d)))
 
-/-- Non-decorative `RwEq`: the two-step reassociation cancels with its inverse,
+/-- The two-step reassociation cancels with its inverse, up to `RwEq`,
 via the `trans_symm` rule `rweq_cmpA_inv_right`. -/
 noncomputable def cellReassoc_cancel (a b c : Nat) :
     RwEq (Path.trans (cellReassoc a b c) (Path.symm (cellReassoc a b c)))
       (Path.refl ((a + b) + c)) :=
   rweq_cmpA_inv_right (cellReassoc a b c)
 
-/-- Non-decorative `RwEq`: reassociating the composite
+/-- Associativity up to `RwEq` for the composite
 `(assoc · inner) · inner⁻¹ ⤳ assoc · (inner · inner⁻¹)` via `rweq_tt`. -/
 noncomputable def cellReassoc_reassoc (a b c : Nat) :
     RwEq
@@ -545,13 +544,12 @@ noncomputable def cellReassoc_reassoc (a b c : Nat) :
         (Path.trans (cellInner a b c) (Path.symm (cellInner a b c)))) :=
   rweq_tt (cellAssoc a b c) (cellInner a b c) (Path.symm (cellInner a b c))
 
-/-- Non-decorative `RwEq`: double symmetry of the commutator collapses via
-`rweq_ss`. -/
+/-- The double inverse of the commutator is the commutator, up to `RwEq` (`rweq_ss`). -/
 noncomputable def cellComm_double_symm (a b : Nat) :
     RwEq (Path.symm (Path.symm (cellComm a b))) (cellComm a b) :=
   rweq_ss (cellComm a b)
 
-/-- Non-decorative `RwEq`: the inverse-cancellation transported through `symm`
+/-- The inverse of the cancellation `cellReassoc_cancel`, up to `RwEq`,
 via `rweq_symm_congr`. -/
 noncomputable def cellReassoc_cancel_symm (a b c : Nat) :
     RwEq
@@ -559,8 +557,7 @@ noncomputable def cellReassoc_cancel_symm (a b c : Nat) :
       (Path.symm (Path.refl ((a + b) + c))) :=
   rweq_symm_congr (cellReassoc_cancel a b c)
 
-/-- Non-decorative `RwEq`: whiskering the cancellation on the left by a further
-loop `q` via `rweq_trans_congr_left`. -/
+/-- The cancellation `cellReassoc_cancel` followed by a further loop `q` via `rweq_trans_congr_left`. -/
 noncomputable def cellReassoc_cancel_whisker (a b c : Nat)
     (q : Path ((a + b) + c) ((a + b) + c)) :
     RwEq
@@ -569,10 +566,8 @@ noncomputable def cellReassoc_cancel_whisker (a b c : Nat)
       (Path.trans (Path.refl ((a + b) + c)) q) :=
   rweq_trans_congr_left q (cellReassoc_cancel a b c)
 
-/-- Genuine quotient coherence: in the rewrite quotient, the reassociation loop
-`route · route⁻¹` is identified with the reflexive class — a real identification
-of *distinct* `Nat`-path representatives, not a proof-irrelevant `Bool`
-triviality. -/
+/-- In the rewrite quotient the loop `route · route⁻¹` has the class of the reflexive path.  All
+loops of `Nat` have this class. -/
 theorem cellReassoc_cancel_quot (a b c : Nat) :
     ((Quot.mk _ (Path.trans (cellReassoc a b c) (Path.symm (cellReassoc a b c)))) :
       PathRwQuot Nat ((a + b) + c) ((a + b) + c)) =
