@@ -7,8 +7,9 @@ import ComputationalPaths.Path.TypeTheory.TypedPath.PresentedFull
 What are the path terms `a ⟶ b` when `a` and `b` have free variables?  Up to
 equality in the calculus, they are the normal terms whose constants are arrows of
 the presented groupoid instead of vertices, with `a` at the sources of the arrows
-and `b` at the targets.  A path is thus one arrow for every vertex that occurs in
-the normal form of `a`, and nothing for the variables.
+and `b` at the targets.  A path is thus one arrow for every occurrence of a vertex
+in the normal form of `a`, and nothing for the variables.  "Normal" means fixed by
+`Tm.nf`, which picks one term from each conversion class (`Tm.conv_iff_nf`).
 
 * `openEquiv`: the bijection between path terms `a ⟶ b` up to `PathEqR` and those
   arrow terms, for every context, every type and every presented groupoid.

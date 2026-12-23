@@ -86,9 +86,11 @@ relations. `Torus.lean` is an example, a presented torus and not the Lean type
 `Open.lean` treats terms with free variables. `openEquiv` proves that the path
 terms from `a` to `b` up to `PathEqR`, in any context and at any type, are the
 normal terms whose constants are arrows of the presented groupoid, with sources
-`a` and targets `b`. Between two vertices these are still the base paths
-(`embedR_full_open`), but not at every open point: a function variable applied to
-a vertex computes to no vertex (`apply_variable_not_embedded`).
+the normal form of `a` and targets the normal form of `b`. Here "normal" means
+fixed by `Tm.nf`, which picks one term from each conversion class; that it
+contains no redex is not proved. Between two vertices these are still the base
+paths (`embedR_full_open`), but not at every open point: a function variable
+applied to a vertex computes to no vertex (`apply_variable_not_embedded`).
 `PathEq.coherence` proves that any two beta-eta computations between the same
 points are equal. It follows from two triangle rules, `pair_triangle` and
 `lam_triangle`, and the naturality rules, and `Independence.lean` shows that
