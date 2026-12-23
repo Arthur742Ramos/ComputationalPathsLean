@@ -65,24 +65,26 @@ theorem partitions_values :
 
 /-! ## Thom's computation of MO -/
 
-/-- Thom's MO computation data. -/
-structure ThomMOComputation.{u_1, u_2} where
+/-- Thom's MO computation data, for a class `𝒢` of manifolds.  Thom's theorem is the case of
+smooth manifolds. -/
+structure ThomMOComputation.{u_1, u_2} (𝒢 : BordismTheory.ManifoldClass.{u_2}) where
   /-- Thom spectrum MO. -/
   mo : CobordismTheory.ThomSpectrumMO.{u_1}
   /-- Coefficient groups Omega_*^O. -/
   coeff : Nat → Type (u + 1)
   /-- Pontryagin-Thom map into coefficients. -/
-  ptMap : (n : Nat) → CobordismTheory.UnorientedCobordismGroup.{u_2} n → coeff n
+  ptMap : (n : Nat) → CobordismTheory.UnorientedCobordismGroup.{u_2} 𝒢 n → coeff n
   /-- The Stiefel-Whitney numbers of a cobordism class, indexed by partitions. -/
-  swNumber : (n : Nat) → CobordismTheory.UnorientedCobordismGroup.{u_2} n → List Nat → Fin 2
+  swNumber : (n : Nat) → CobordismTheory.UnorientedCobordismGroup.{u_2} 𝒢 n → List Nat → Fin 2
   /-- Stiefel-Whitney numbers classify cobordism. -/
   sw_classify : ∀ n x y, swNumber n x = swNumber n y → x = y
   /-- Polynomial generator description of MO_* (recorded). -/
   structure_theorem : CobordismTheory.UnorientedStructureTheorem
 
 /-- The computational path between two classes with the same Stiefel-Whitney numbers. -/
-noncomputable def ThomMOComputation.sw_path (C : ThomMOComputation) (n : Nat)
-    (x y : CobordismTheory.UnorientedCobordismGroup n)
+noncomputable def ThomMOComputation.sw_path {𝒢 : BordismTheory.ManifoldClass}
+    (C : ThomMOComputation 𝒢) (n : Nat)
+    (x y : CobordismTheory.UnorientedCobordismGroup 𝒢 n)
     (h : ∀ l, C.swNumber n x l = C.swNumber n y l) : Path x y :=
   Path.stepChain (C.sw_classify n x y (funext h))
 
@@ -109,14 +111,16 @@ theorem MilnorMUComputation.rank_two (C : MilnorMUComputation) : C.milnorRank 2 
 
 /-! ## Oriented cobordism (MSO) -/
 
-/-- Oriented cobordism computation data for MSO. -/
-structure MSOComputation.{u_1, u_2} where
+/-- Oriented cobordism computation data for MSO, for a class `𝒢` of manifolds with
+orientations `𝒪`.  The classical case is that of smooth manifolds. -/
+structure MSOComputation.{u_1, u_2} (𝒢 : BordismTheory.ManifoldClass.{u_2})
+    (𝒪 : BordismTheory.OrientedClass.{u_2}) where
   /-- Thom spectrum MSO. -/
   mso : CobordismTheory.ThomSpectrumMSO.{u_1}
   /-- Coefficient groups Omega_*^{SO}. -/
   coeff : Nat → Type (u + 1)
   /-- Pontryagin-Thom map into coefficients. -/
-  ptMap : (n : Nat) → CobordismTheory.OrientedCobordismGroup.{u_2} n → coeff n
+  ptMap : (n : Nat) → CobordismTheory.OrientedCobordismGroup.{u_2} 𝒢 𝒪 n → coeff n
   /-- The rational rank of `Omega_n^{SO}`. -/
   rank : Nat → Nat
   /-- In degree `4 k` the Pontryagin numbers are indexed by the partitions of `k`. -/

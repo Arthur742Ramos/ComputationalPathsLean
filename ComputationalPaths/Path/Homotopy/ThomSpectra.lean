@@ -8,8 +8,9 @@ and the Wu formula relating Steenrod squares to Stiefel-Whitney classes.
 ## Key Results
 
 - `ThomSpace`, `ThomClass`, `ThomIsomorphism`
-- `ThomSpectrumMO`, `ThomSpectrumMU`: recorded data; for MU, level `2n` is the
-  recorded Thom space of a bundle of real rank `2n`
+- `ThomSpectrumMO`, `ThomSpectrumMU`: recorded data; for MO, level `n` is the Thom space of
+  a bundle of rank `n`, and for MU, level `2n` is the recorded Thom space of a bundle of real
+  rank `2n`
 - `PontryaginThomConstruction`
 - `WuFormula`: the Stiefel-Whitney classes are the Steenrod squares of the Wu
   classes
@@ -132,7 +133,7 @@ end ThomIsomorphism
 
 /-! ## Thom spectra -/
 
-/-- The Thom spectrum MO (unoriented cobordism). -/
+/-- Data for the Thom spectrum MO (unoriented cobordism), from `CobordismTheory`. -/
 abbrev ThomSpectrumMO := CobordismTheory.ThomSpectrumMO
 
 /-- Data for the Thom spectrum MU (complex cobordism): a spectrum whose level `2n` is
