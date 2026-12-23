@@ -2,7 +2,8 @@
   ComputationalPaths: (∞,1)-Categories via Computational Paths
   Armada 612 — Infinity-category paths
 
-  All constructions use CStep/CPath/pTrans/pSymm/pCongrArg — paths ARE the math.
+  PART I defines the paths `CPath` and their operations.  Most theorems in PARTS XIV to
+  XVI are about these paths and their lengths.
 
   PART XVII adds genuine value-level computational paths over concrete Nat/Int
   data via the core `Path`/`RwEq` framework (multi-step `Path.trans` chains and
@@ -10,10 +11,11 @@
 
   Simplicial sets satisfy the simplicial identities, quasi-categories fill inner
   horns, and a stable ∞-category has a zero object, pullbacks and pushouts, with
-  the same squares being pullbacks and pushouts.  Limits are stated by lifting
-  against boundaries of simplices.  In a Kan complex every edge is invertible
-  (`CoherenceThm.kan_groupoid`); the discrete simplicial set on two points has no
-  zero object, so no stable ∞-category has it underneath (`discrete_not_stable`).
+  the same squares being pullbacks and pushouts.  Terminal vertices, pullbacks and
+  pushouts are stated by lifting against boundaries of simplices.  In a Kan complex
+  every edge is invertible (`CoherenceThm.kan_groupoid`).  A discrete simplicial set
+  with two different points has no zero object, so no stable ∞-category has it
+  underneath (`discrete_not_stable`).
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
@@ -223,15 +225,19 @@ def KanCx.discrete (X : Type) : KanCx where
 structure HomotopyClass (K : KanCx) (n : Nat) (basepoint : K.under.cells 0) where
   representative : K.under.cells n
 
-/-- Every edge has a left and a right inverse: for `f : a → b` there are an edge `g` and a
+/-- The edge `f : a → b` has a left and a right inverse: there are an edge `g` and a
 triangle with sides `f`, `g` and the identity of `a`, and an edge `g'` and a triangle with
-sides `g'`, `f` and the identity of `b`. -/
+sides `g'`, `f` and the identity of `b`.  In a quasi-category these are the equivalences. -/
+def SSet.IsEquivalence (S : SSet) (f : S.cells 1) : Prop :=
+  (∃ (g : S.cells 1) (σ : S.cells 2),
+    S.face 2 σ = f ∧ S.face 0 σ = g ∧ S.face 1 σ = S.degen 0 (S.face 1 f)) ∧
+  (∃ (g' : S.cells 1) (σ : S.cells 2),
+    S.face 2 σ = g' ∧ S.face 0 σ = f ∧ S.face 1 σ = S.degen 0 (S.face 0 f))
+
+/-- Every edge has a left and a right inverse.  A quasi-category with this property is an
+∞-groupoid. -/
 def isInfGroupoid (S : SSet) : Prop :=
-  ∀ f : S.cells 1,
-    (∃ (g : S.cells 1) (σ : S.cells 2),
-      S.face 2 σ = f ∧ S.face 0 σ = g ∧ S.face 1 σ = S.degen 0 (S.face 1 f)) ∧
-    (∃ (g' : S.cells 1) (σ : S.cells 2),
-      S.face 2 σ = g' ∧ S.face 0 σ = f ∧ S.face 1 σ = S.degen 0 (S.face 0 f))
+  ∀ f : S.cells 1, S.IsEquivalence f
 
 -- ============================================================
 -- PART VI: Composition in Quasi-Categories
@@ -449,8 +455,10 @@ theorem discrete_terminal_unique {X : Type} {v : X}
   have h1 : σ = w := hσ 1
   exact h1.symm.trans h0
 
--- Cones here record the apex only, without the edges to the diagram and without the
--- universal property; pullbacks and pushouts above have both.
+-- The cones below record the apex only, without the edges to the diagram and without the
+-- universal property.  `QPullback` and `QPushout` list corners, edges and a triangle, with no
+-- condition that they fit together.  `FaceSet.Square.IsPullback` and
+-- `FaceSet.Square.IsPushout` above are the definitions with the universal property.
 
 structure QDiagram (J C : QCat) where
   map : SMap J.under C.under
@@ -524,17 +532,23 @@ structure StableCat where
   zero : under.Obj
   zero_terminal : under.under.IsTerminal zero
   zero_initial : under.under.IsInitial zero
-  /-- With the terminal object, pullbacks give all finite limits. -/
+  /-- With the terminal object, pullbacks give all finite limits (not proved here). -/
   hasFinLimits : under.under.HasPullbacks
-  /-- With the initial object, pushouts give all finite colimits. -/
+  /-- With the initial object, pushouts give all finite colimits (not proved here). -/
   hasFinColimits : under.under.HasPushouts
   stability : ∀ Q : under.under.Square, Q.IsPullback ↔ Q.IsPushout
 
-/-- A t-structure on a stable ∞-category (Lurie, *Higher Algebra*, Definition 1.2.1.1).  The
-object `y'` in a fibre sequence `y' → 0 → y` is the shift `y[-1]`. -/
+/-- A t-structure on a stable ∞-category (Lurie, *Higher Algebra*, Definitions 1.2.1.1 and
+1.2.1.4).  The object `y'` in a fibre sequence `y' → 0 → y` is the shift `y[-1]`. -/
 structure TStr (C : StableCat) where
   geqZero : C.under.Obj → Prop
   leqZero : C.under.Obj → Prop
+  /-- The part `≥ 0` is closed under equivalence. -/
+  geqZero_equiv : ∀ f : C.under.Mor, C.under.under.IsEquivalence f →
+    geqZero (C.under.src f) → geqZero (C.under.tgt f)
+  /-- The part `≤ 0` is closed under equivalence. -/
+  leqZero_equiv : ∀ f : C.under.Mor, C.under.under.IsEquivalence f →
+    leqZero (C.under.src f) → leqZero (C.under.tgt f)
   /-- Every map from `x ≥ 0` to `y[-1]`, with `y ≤ 0`, is zero. -/
   orthogonality : ∀ {x y y' : C.under.Obj}, geqZero x → leqZero y →
     C.under.under.IsFibreSequence C.zero y' C.zero y →
@@ -588,6 +602,21 @@ noncomputable def zeroStableCat : StableCat :=
     hasFinLimits := fun _ _ _ => ⟨⟨(), (), rfl⟩, rfl, rfl, pull _⟩
     hasFinColimits := fun _ _ _ => ⟨⟨(), (), rfl⟩, rfl, rfl, push _⟩
     stability := fun Q => ⟨fun _ => push Q, fun _ => pull Q⟩ }
+
+/-- The t-structure on `zeroStableCat` in which the only object is both `≥ 0` and `≤ 0`. -/
+def zeroTStr : TStr zeroStableCat where
+  geqZero := fun _ => True
+  leqZero := fun _ => True
+  geqZero_equiv := fun _ _ _ => trivial
+  leqZero_equiv := fun _ _ _ => trivial
+  orthogonality := fun _ _ _ _ _ _ => ⟨(), rfl, rfl⟩
+  geqZero_shift := fun _ _ => trivial
+  leqZero_shift := fun _ _ => trivial
+  decomposition := fun _ =>
+    have h : zeroStableCat.under.under.IsFibreSequence () () () () := by
+      obtain ⟨Q, -, -, hQ⟩ := zeroStableCat.hasFinLimits () () rfl
+      exact ⟨Q, hQ, rfl, rfl, rfl, rfl⟩
+    ⟨(), (), (), trivial, trivial, h, h⟩
 
 -- ============================================================
 -- PART XII: Homotopy Theory
@@ -857,7 +886,7 @@ theorem accessible_rank_lt_succ (C : AccessibleCat) : C.kappa < C.kappa + 1 :=
   Nat.lt_succ_self _
 -- 57
 theorem presentable_cocomp (C : PresentableCat) : C.toAccessibleCat.kappa = C.kappa := rfl
--- 57a: zero objects are unique up to an edge in each direction.
+-- 57a: every object has an edge to the zero object and an edge from it.
 theorem stable_zero_edges (C : StableCat) (x : C.under.Obj) :
     (∃ f : C.under.Mor, C.under.src f = x ∧ C.under.tgt f = C.zero) ∧
     (∃ f : C.under.Mor, C.under.src f = C.zero ∧ C.under.tgt f = x) := by
