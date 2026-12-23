@@ -10,11 +10,11 @@ homology groups of spaces.  `ModCHurewiczData` contains the C-isomorphism as inp
 ## Key Results
 
 - `SerreClass`: Serre class predicate with closure properties.
-- `CIsomorphism`: Serre's notion, for a homomorphism of abelian groups: its kernel and its cokernel
-  lie in the class.
+- `CIsomorphismOfGroups`: Serre's notion, for a homomorphism of abelian groups: its kernel
+  and its cokernel lie in the class.
 - `CIsomorphismOfPointedTypes`: the same for a map of pointed types, with the cokernel of pointed
-  sets.  It implies `CIsomorphism` for homomorphisms.  Multiplication by 2 on the integers
-  shows that it is stronger (`double_cIsomorphism_finite`,
+  sets.  It implies `CIsomorphismOfGroups` for homomorphisms.  Multiplication by 2 on the
+  integers shows that it is stronger (`double_cIsomorphismOfGroups_finite`,
   `double_not_cIsomorphismOfPointedTypes_finite`).
 - `ModCHurewiczData`: a map with a C-isomorphism as part of the data.
 - `WhiteheadTheorem.piNInduced`: the map on homotopy groups induced by a function.
@@ -22,8 +22,8 @@ homology groups of spaces.  `ModCHurewiczData` contains the C-isomorphism as inp
 - `WhiteheadTheorem.bool_not_weakEquiv`: the map from two points to one is not a weak equivalence.
 - `ModCWhiteheadData`, `modC_whitehead`, `modCWhiteheadOfWeakEquiv`: weak equivalences are
   C-isomorphisms on homotopy groups for every class C.
-- `finiteSerreClass`: finite types.  `not_cIsomorphism_finite` is a homomorphism that isn't an
-  isomorphism modulo finite groups.
+- `finiteSerreClass`: finite types.  `not_cIsomorphismOfGroups_finite` is a homomorphism that
+  isn't an isomorphism modulo finite groups.
 
 Serre's theorem that `π_n(S^k)` is finite for odd `k` and `n ≠ k` is not proved.
 -/
@@ -249,11 +249,11 @@ noncomputable def cCokernel {A B : Type u} (f : A → B) (b0 : B) : Type u :=
   Quot (CokernelRel f b0)
 
 /-- A C-isomorphism of pointed types: the kernel and the set-level cokernel `cCokernel`
-lie in the class.  Serre's notion `CIsomorphism` is about homomorphisms and uses the
-quotient group as the cokernel, which is a weaker condition
-(`CIsomorphismOfPointedTypes.cIsomorphism`): multiplication by 2 on the integers is an
-isomorphism modulo finite groups (`double_cIsomorphism_finite`), but it isn't one here
-(`double_not_cIsomorphismOfPointedTypes_finite`). -/
+lie in the class.  Serre's notion `CIsomorphismOfGroups` is about homomorphisms and uses
+the quotient group as the cokernel, which is a weaker condition
+(`CIsomorphismOfPointedTypes.cIsomorphismOfGroups`): multiplication by 2 on the integers
+is an isomorphism modulo finite groups (`double_cIsomorphismOfGroups_finite`), but it
+isn't one here (`double_not_cIsomorphismOfPointedTypes_finite`). -/
 structure CIsomorphismOfPointedTypes (C : SerreClass) {A B : Type u} (f : A → B) (b0 : B) :
     Prop where
   /-- Kernel lies in C. -/
@@ -350,8 +350,8 @@ noncomputable def finiteSerreClass : SerreClass where
 
 /-- Multiplication by 2 on the integers is not a `CIsomorphismOfPointedTypes` for finite
 types: the odd numbers stay different in the set-level cokernel.  Its cokernel as a
-homomorphism is the finite group ℤ/2, so it is a `CIsomorphism`
-(`double_cIsomorphism_finite`). -/
+homomorphism is the finite group ℤ/2, so it is a `CIsomorphismOfGroups`
+(`double_cIsomorphismOfGroups_finite`). -/
 theorem double_not_cIsomorphismOfPointedTypes_finite :
     ¬ CIsomorphismOfPointedTypes finiteSerreClass.{0} (fun x : Int => 2 * x) 0 := by
   intro h
@@ -379,7 +379,7 @@ theorem double_not_cIsomorphismOfPointedTypes_finite :
 
 /-- A C-isomorphism in the sense of Serre: a homomorphism of abelian groups whose kernel
 and cokernel lie in the class. -/
-structure CIsomorphism (C : SerreClass) {A B : Type u} [AddCommGroup A] [AddCommGroup B]
+structure CIsomorphismOfGroups (C : SerreClass) {A B : Type u} [AddCommGroup A] [AddCommGroup B]
     (f : A →+ B) : Prop where
   /-- The kernel lies in C. -/
   ker_in_C : C.mem f.ker
@@ -388,8 +388,9 @@ structure CIsomorphism (C : SerreClass) {A B : Type u} [AddCommGroup A] [AddComm
 
 /-- For a homomorphism the condition on pointed types implies the one on groups: the
 kernels are the same, and the quotient group is a quotient of the set-level cokernel. -/
-theorem CIsomorphismOfPointedTypes.cIsomorphism {C : SerreClass} {A B : Type u} [AddCommGroup A]
-    [AddCommGroup B] {f : A →+ B} (h : CIsomorphismOfPointedTypes C f 0) : CIsomorphism C f where
+theorem CIsomorphismOfPointedTypes.cIsomorphismOfGroups {C : SerreClass} {A B : Type u}
+    [AddCommGroup A] [AddCommGroup B] {f : A →+ B} (h : CIsomorphismOfPointedTypes C f 0) :
+    CIsomorphismOfGroups C f where
   ker_in_C := h.ker_in_C
   coker_in_C := by
     have hq : ∀ b c, CokernelRel f 0 b c →
@@ -406,19 +407,20 @@ theorem CIsomorphismOfPointedTypes.cIsomorphism {C : SerreClass} {A B : Type u} 
       (C.closed_quot _ h.coker_in_C)
 
 /-- Any homomorphism is a C-isomorphism for the trivial Serre class. -/
-theorem cIsomorphism_trivial {A B : Type u} [AddCommGroup A] [AddCommGroup B] (f : A →+ B) :
-    CIsomorphism SerreClass.trivial f :=
-  (cIsomorphismOfPointedTypes_trivial f 0).cIsomorphism
+theorem cIsomorphismOfGroups_trivial {A B : Type u} [AddCommGroup A] [AddCommGroup B]
+    (f : A →+ B) :
+    CIsomorphismOfGroups SerreClass.trivial f :=
+  (cIsomorphismOfPointedTypes_trivial f 0).cIsomorphismOfGroups
 
 /-- A bijective homomorphism is a C-isomorphism for every class C. -/
-theorem cIsomorphism_of_bijective (C : SerreClass) {A B : Type u} [AddCommGroup A]
-    [AddCommGroup B] {f : A →+ B} (h : Function.Bijective f) : CIsomorphism C f :=
-  (cIsomorphismOfPointedTypes_of_bijective C h 0).cIsomorphism
+theorem cIsomorphismOfGroups_of_bijective (C : SerreClass) {A B : Type u} [AddCommGroup A]
+    [AddCommGroup B] {f : A →+ B} (h : Function.Bijective f) : CIsomorphismOfGroups C f :=
+  (cIsomorphismOfPointedTypes_of_bijective C h 0).cIsomorphismOfGroups
 
 /-- The zero map on the integers is not an isomorphism modulo finite groups: its kernel is
 infinite. -/
-theorem not_cIsomorphism_finite :
-    ¬ CIsomorphism finiteSerreClass.{0} (0 : ℤ →+ ℤ) := by
+theorem not_cIsomorphismOfGroups_finite :
+    ¬ CIsomorphismOfGroups finiteSerreClass.{0} (0 : ℤ →+ ℤ) := by
   intro h
   have hf : _root_.Finite (0 : ℤ →+ ℤ).ker := h.ker_in_C
   have : _root_.Finite ℤ :=
@@ -429,12 +431,13 @@ theorem not_cIsomorphism_finite :
 /-- So it is not a `CIsomorphismOfPointedTypes` either. -/
 theorem not_cIsomorphismOfPointedTypes_finite :
     ¬ CIsomorphismOfPointedTypes finiteSerreClass.{0} (fun _ : Int => (0 : Int)) 0 := fun h =>
-  not_cIsomorphism_finite (CIsomorphismOfPointedTypes.cIsomorphism (f := (0 : ℤ →+ ℤ)) h)
+  not_cIsomorphismOfGroups_finite
+    (CIsomorphismOfPointedTypes.cIsomorphismOfGroups (f := (0 : ℤ →+ ℤ)) h)
 
 /-- Multiplication by 2 on the integers is an isomorphism modulo finite groups: its kernel
 is trivial and its cokernel has the two classes of 0 and 1. -/
-theorem double_cIsomorphism_finite :
-    CIsomorphism finiteSerreClass.{0} (AddMonoidHom.mulLeft (2 : ℤ)) where
+theorem double_cIsomorphismOfGroups_finite :
+    CIsomorphismOfGroups finiteSerreClass.{0} (AddMonoidHom.mulLeft (2 : ℤ)) where
   ker_in_C := by
     have hs : Subsingleton (AddMonoidHom.mulLeft (2 : ℤ)).ker := by
       refine ⟨fun ⟨x, hx⟩ ⟨y, hy⟩ => Subtype.ext ?_⟩
@@ -462,6 +465,17 @@ theorem double_cIsomorphism_finite :
 
 @[deprecated ModCHurewiczData.cIsom (since := "2026-12-23")]
 alias modC_hurewicz := ModCHurewiczData.cIsom
+
+@[deprecated CIsomorphismOfPointedTypes (since := "2026-12-23")]
+alias CIsomorphism := CIsomorphismOfPointedTypes
+@[deprecated cIsomorphismOfPointedTypes_trivial (since := "2026-12-23")]
+alias cIsomorphism_trivial := cIsomorphismOfPointedTypes_trivial
+@[deprecated cIsomorphismOfPointedTypes_of_bijective (since := "2026-12-23")]
+alias cIsomorphism_of_bijective := cIsomorphismOfPointedTypes_of_bijective
+@[deprecated not_cIsomorphismOfPointedTypes_finite (since := "2026-12-23")]
+alias not_cIsomorphism_finite := not_cIsomorphismOfPointedTypes_finite
+@[deprecated double_not_cIsomorphismOfPointedTypes_finite (since := "2026-12-23")]
+alias double_not_cIsomorphism_finite := double_not_cIsomorphismOfPointedTypes_finite
 
 end SerreModC
 end Homotopy

@@ -217,6 +217,8 @@ theorem representable_of_universalElement_naturality {A : Type u} {F : PathContr
 
 @[deprecated WeakUniversalElement (since := "2026-12-23")]
 alias WedgeAxiom := WeakUniversalElement
+@[deprecated WeakUniversalElement.lift_naturality (since := "2026-12-23")]
+alias WedgeAxiom.lift_naturality := WeakUniversalElement.lift_naturality
 @[deprecated UniversalElementUnique (since := "2026-12-23")]
 alias MayerVietorisAxiom := UniversalElementUnique
 @[deprecated universalElement_equiv (since := "2026-12-23")]

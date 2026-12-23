@@ -388,8 +388,12 @@ None of these is a k-invariant.  For k-invariants of topological spaces see
 
 @[deprecated StageFunctionData (since := "2026-12-23")]
 alias KInvariantData := StageFunctionData
+@[deprecated StageFunctionData.toStageFunction (since := "2026-12-23")]
+alias KInvariantData.toKInvariant := StageFunctionData.toStageFunction
 @[deprecated StageFunction (since := "2026-12-23")]
 alias KInvariant := StageFunction
+@[deprecated StageFunction.constant (since := "2026-12-23")]
+alias KInvariant.constant := StageFunction.constant
 @[deprecated canonicalStageFunctionData (since := "2026-12-23")]
 alias canonicalKInvariantData := canonicalStageFunctionData
 @[deprecated canonicalStageFunction (since := "2026-12-23")]
