@@ -19,7 +19,8 @@ structure theorem, and Lipschitz stability for sublevel set persistence.
   sets; `sublevel_point_interleaved_iff`: the bound can't be improved
 
 The distances `dB` and `dI` are constant 0, so `algebraic_stability` and `lipschitz_stability`
-have no content.  `sublevel_interleaved` doesn't use them.
+have no content.  `QTame` holds for every module, and `qTame_structure` gives every module the
+same diagram.  `sublevel_interleaved` uses none of these.
 
 ## References
 
@@ -82,8 +83,8 @@ structure Interleaving (M N : PersistenceModule) (eps : Nat) where
   forward : (i : Nat) -> M.carrier i -> N.carrier (i + eps)
   /-- Backward maps N_i -> M_{i+eps}. -/
   backward : (i : Nat) -> N.carrier i -> M.carrier (i + eps)
-  /-- Naturality: forward commutes with structure maps in the sense that
-      the forward-backward round-trip factors through the structure map. -/
+  /-- The forward maps commute with the structure maps.  The other laws of an interleaving are
+      in `Interleaving.IsLawful` below. -/
   compat : ∀ (i j : Nat) (h : i ≤ j) (x : M.carrier i),
     forward j (M.map h x) = N.map (Nat.add_le_add_right h eps) (forward i x)
 

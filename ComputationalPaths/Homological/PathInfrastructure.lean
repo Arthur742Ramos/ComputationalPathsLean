@@ -1076,8 +1076,9 @@ theorem doublingComplex_not_isResolution :
   have h1 : IsUnit (2 : ℤ) := (mulComplex_isResolution_iff _ _).1 h 1 rfl
   exact absurd (Int.isUnit_iff.1 h1) (by decide)
 
-/-- In degree 2 the class of 1 isn't zero in the homology of the first complex, and the homology
-of the second complex is zero. So no chain map between them is injective on homology. -/
+/-- In degree 2 the class of 1 isn't zero in the homology of the complex with the factors
+`2, 0, 2, 0, …`, and the homology of the other complex is zero. So no chain map from the first
+to the second is injective on homology in degree 2. -/
 theorem doubling_homologyMap_not_injective (φ : ChainMapData doublingComplex resolvingComplex) :
     ¬ Function.Injective (φ.homologyMap 2) := by
   intro h
@@ -1102,7 +1103,8 @@ theorem doubling_not_homotopyEquiv_resolving :
     (g := ψ.homologyMap 2) fun z => ?_)
   rw [← ChainMapData.homologyMap_comp, H.homologyMap_eq, ChainMapData.homologyMap_id]
 
-/-- In particular they aren't isomorphic: no chain map has even a left inverse. -/
+/-- In particular they aren't isomorphic: no chain map from the first to the second has even a
+left inverse. -/
 theorem doubling_not_iso_resolving :
     ¬ ∃ (φ : ChainMapData doublingComplex resolvingComplex)
         (ψ : ChainMapData resolvingComplex doublingComplex),

@@ -301,14 +301,16 @@ theorem dualDualPath_toEq (p : Perversity) (n : Nat) :
 
 /-! ### The perversities of Goresky and MacPherson
 
-Goresky and MacPherson ("Intersection homology theory", 1.3) call a function `p` of the
+Goresky and MacPherson ("Intersection homology theory", 1980) call a function `p` of the
 codimension `k ≥ 2` a perversity if `p 2 = 0` and `p k ≤ p (k + 1) ≤ p k + 1`.  Here the
-argument is `n = k - 2`.
+argument is `n = k - 2`.  The zero, top and two middle perversities satisfy the conditions, and
+the complement of a function satisfies them exactly if the function does
+(`gmDual_isGMPerversity_iff`).
 
 The convention differs from the one of `middlePerversity`, `topPerversity` and
-`dualPerversity` above.  Those functions decrease, and `middlePerversity` is minus the
-function `gmMiddle` below; so the conditions fail for them
-(`middlePerversity_not_isGMPerversity`, `dualPerversity_not_isGMPerversity`). -/
+`dualPerversity` above.  `topPerversity` starts at 1 and decreases, `middlePerversity` is minus
+the function `gmMiddle` below (`middlePerversity_not_isGMPerversity`), and `dualPerversity` takes
+no perversity in this sense to another one (`dualPerversity_not_isGMPerversity`). -/
 
 /-- The conditions of Goresky and MacPherson, for a function of the codimension minus 2. -/
 structure IsGMPerversity (p : Perversity) : Prop where

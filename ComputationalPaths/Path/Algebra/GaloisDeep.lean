@@ -19,6 +19,8 @@ Frobenius automorphism of the field with four elements.
 - `gaussian_fixed`: the Gaussian integers fixed by conjugation are the integers
 - `F4.eq_one_or_frobenius`, `F4.fixedBy_frobenius`, `F4.fixing_fixedBy_frobenius`: the Galois
   group of the field with four elements, its fixed field, and the group that fixes it
+- `F4.fixing_fixedBy_subgroup`, `F4.fixedBy_fixing_subring`: the Galois correspondence of this
+  field, with both round trips
 
 The fundamental theorem for field extensions is `IsGalois.intermediateFieldEquivSubgroup`
 in Mathlib.
@@ -326,6 +328,56 @@ noncomputable def fixing_fixedBy_frobenius :
 theorem fixing_fixedBy_frobenius_ne :
     fixing (RingAut F4) (fixedBy F4 ({frobenius} : Set (RingAut F4))) ≠ {frobenius} :=
   fixing_fixedBy_ne fun h => frobenius_ne_one (Set.mem_singleton_iff.1 h).symm
+
+/-- The Galois correspondence, first round trip: a subgroup of the Galois group consists of the
+automorphisms that fix its fixed points. -/
+theorem fixing_fixedBy_subgroup (H : Subgroup (RingAut F4)) :
+    fixing (RingAut F4) (fixedBy F4 (H : Set (RingAut F4))) = H := by
+  refine Set.Subset.antisymm (fun g hg => ?_) ((galois_connection _ _).1 Set.Subset.rfl)
+  by_contra hgH
+  have hω : omega ∈ fixedBy F4 (H : Set (RingAut F4)) := by
+    intro k hk
+    rcases eq_one_or_frobenius k with rfl | rfl
+    · rfl
+    · rcases eq_one_or_frobenius g with rfl | rfl
+      · exact absurd H.one_mem hgH
+      · exact absurd hk hgH
+  rcases eq_one_or_frobenius g with rfl | rfl
+  · exact hgH H.one_mem
+  · have h1 : omegaSq = omega := hg omega hω
+    exact absurd h1 (by decide)
+
+/-- The Galois correspondence, second round trip: a subring consists of the elements that are
+fixed by the automorphisms that fix the subring.  Every subring of a finite field is a field. -/
+theorem fixedBy_fixing_subring (K : Subring F4) :
+    fixedBy F4 (fixing (RingAut F4) (K : Set F4)) = K := by
+  refine Set.Subset.antisymm (fun x hx => ?_) ((galois_connection _ _).2 Set.Subset.rfl)
+  by_contra hxK
+  have hsq : ∀ y ∈ K, y ≠ 0 → y ≠ 1 → x ∈ K := by
+    intro y hy h0 h1
+    have h2 : y * y ∈ K := K.mul_mem hy hy
+    cases y <;> cases x <;>
+      first
+      | exact K.zero_mem
+      | exact K.one_mem
+      | exact hy
+      | exact h2
+      | exact absurd rfl h0
+      | exact absurd rfl h1
+  have hf : frobenius ∈ fixing (RingAut F4) (K : Set F4) := by
+    intro y hy
+    show y * y = y
+    by_cases h0 : y = 0
+    · rw [h0]; rfl
+    by_cases h1 : y = 1
+    · rw [h1]; rfl
+    exact absurd (hsq y hy h0 h1) hxK
+  have h1 : x * x = x := hx frobenius hf
+  cases x
+  · exact hxK K.zero_mem
+  · exact hxK K.one_mem
+  · exact absurd h1 (by decide)
+  · exact absurd h1 (by decide)
 
 end F4
 
