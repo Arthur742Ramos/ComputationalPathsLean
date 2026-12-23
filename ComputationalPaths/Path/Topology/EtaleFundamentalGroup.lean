@@ -10,8 +10,9 @@ fibers. What this gives is the theory of finite covers of a discrete space.
 - `degree_sum`, `degree_product`: the degree of a disjoint union and of a fiber product
 - `no_hom_to_half_cover`: two covers of two points without a morphism between them
 - `GrothendieckPi1`: the endomorphisms of the fiber functor, which is Grothendieck's definition
-- `grothendieckPi1_trivial`: it has one element. A set has no nontrivial connected covers, so the
-  model can't show an étale fundamental group
+- `grothendieckPi1_trivial`, `grothendieckPi1_eq_one`: every endomorphism acts as the identity, so
+  there is only one. A set has no nontrivial connected covers, so the model can't show an étale
+  fundamental group
 - `profiniteCompletion`: every group has a profinite completion, from Mathlib
 - `ComparisonWithTopologicalPi1`: the statement that a group is the profinite completion of a
   topological fundamental group. `comparison_unique` shows that it determines the group
@@ -204,13 +205,23 @@ theorem halfCover_degree :
 
 /-! ## Endomorphisms of the fiber functor -/
 
-/-- Grothendieck's fundamental group: the natural endomorphisms of the fiber functor. -/
+/-- Grothendieck's fundamental group: the natural endomorphisms of the fiber functor. Naturality is
+a property, not a choice of paths, so an element is determined by its action. -/
 structure GrothendieckPi1 (X : Scheme.{u}) (x : GeometricPoint X) where
   /-- The action on each fiber. -/
   act : (Y : FiniteEtaleCover X) → fiber x Y → fiber x Y
   /-- It commutes with morphisms of covers. -/
   natural : ∀ {Y Z : FiniteEtaleCover X} (f : EtaleCoverHom Y Z) (y : fiber x Y),
-    Path (act Z (fiberMap x f y)) (fiberMap x f (act Y y))
+    Nonempty (Path (act Z (fiberMap x f y)) (fiberMap x f (act Y y)))
+
+/-- Two elements with the same action are equal. -/
+theorem GrothendieckPi1.ext {X : Scheme.{u}} {x : GeometricPoint X} {g h : GrothendieckPi1 X x}
+    (e : ∀ (Y : FiniteEtaleCover X) (y : fiber x Y), g.act Y y = h.act Y y) : g = h := by
+  cases g
+  cases h
+  congr
+  funext Y y
+  exact e Y y
 
 /-- Shorthand for the étale fundamental group. -/
 abbrev EtalePi1 (X : Scheme.{u}) (x : GeometricPoint X) :=
@@ -219,13 +230,14 @@ abbrev EtalePi1 (X : Scheme.{u}) (x : GeometricPoint X) :=
 /-- The identity. -/
 noncomputable def GrothendieckPi1.one (X : Scheme.{u}) (x : GeometricPoint X) :
     GrothendieckPi1 X x :=
-  ⟨fun _ y => y, fun _ _ => Path.refl _⟩
+  ⟨fun _ y => y, fun _ _ => ⟨Path.refl _⟩⟩
 
 /-- Composition. -/
 noncomputable def GrothendieckPi1.mul {X : Scheme.{u}} {x : GeometricPoint X}
     (g h : GrothendieckPi1 X x) : GrothendieckPi1 X x :=
   ⟨fun Y y => g.act Y (h.act Y y), fun f y =>
-    Path.trans (Path.congrArg (g.act _) (h.natural f y)) (g.natural f (h.act _ y))⟩
+    (h.natural f y).elim fun p => (g.natural f (h.act _ y)).elim fun q =>
+      ⟨Path.trans (Path.congrArg (g.act _) p) q⟩⟩
 
 /-- The cover with one point, over `x`. -/
 def pointCover {X : Scheme.{u}} (x : GeometricPoint X) : FiniteEtaleCover X :=
@@ -240,8 +252,18 @@ noncomputable def pointHom {X : Scheme.{u}} {x : GeometricPoint X} {Y : FiniteEt
 /-- Every element of the fundamental group acts as the identity. -/
 theorem grothendieckPi1_trivial {X : Scheme.{u}} {x : GeometricPoint X} (g : GrothendieckPi1 X x)
     (Y : FiniteEtaleCover X) (y : fiber x Y) : g.act Y y = y := by
-  have h := (g.natural (pointHom y) ⟨PUnit.unit, rfl⟩).toEq
-  exact h
+  obtain ⟨p⟩ := g.natural (pointHom y) ⟨PUnit.unit, rfl⟩
+  exact p.toEq
+
+/-- Every element of the fundamental group is the identity. -/
+theorem grothendieckPi1_eq_one {X : Scheme.{u}} {x : GeometricPoint X} (g : GrothendieckPi1 X x) :
+    g = GrothendieckPi1.one X x :=
+  GrothendieckPi1.ext fun Y y => grothendieckPi1_trivial g Y y
+
+/-- The fundamental group has exactly one element. -/
+noncomputable instance {X : Scheme.{u}} {x : GeometricPoint X} : Unique (GrothendieckPi1 X x) where
+  default := GrothendieckPi1.one X x
+  uniq := grothendieckPi1_eq_one
 
 /-- Naturality is what forces this: exchanging the two points of a trivial double cover of the
 point is not part of any natural family. -/

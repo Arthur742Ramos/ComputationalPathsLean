@@ -9,19 +9,23 @@ The part of the theory of stable model categories that can be stated with compos
 - `ExactTriangleData.rotate`: the rotation of a triangle with trivial composites has trivial
   composites
 - `ExactTriangleData.ofIso`: so has every isomorphic triangle
+- `OctahedralData.fourth`: in the octahedral axiom the cones themselves form a triangle with trivial
+  composites
 - `triangulatedFromStable`: cones, rotation and isomorphisms for a stable model category
 - `StableEquivData.map_composite_zero`: a functor that preserves zero maps preserves trivial
   composites
 - `mulCategory`: the integers under multiplication, as a category with one object.
   `mul_composites_iff` says which triples are triangles with trivial composites, and
   `mulStable` shows that the axioms can be satisfied
+- `mulTriangleIso_f`: an isomorphism of triangles there has `1` or `-1` as its first map
+- `ones_not_octahedral`: maps of cones there that commute with the triangles but are not octahedral
 - `not_all_distinguished`: calling every triangle distinguished is not a triangulation there
 
 ## What "exact" means here
 
 A distinguished triangle in topology is one that comes from a cofiber sequence. The condition here
 is that the three composites of neighbouring maps are zero, which is necessary and not sufficient.
-The octahedral axiom is stated for chosen cones.
+The octahedral axiom is stated for chosen cones, and its fourth triangle is exact in this sense only.
 
 ## References
 
@@ -166,8 +170,8 @@ noncomputable def ExactTriangleData.rotate (L : ZeroLaws C S) (E : ExactTriangle
 
 /-! ## Isomorphisms of triangles -/
 
-/-- A morphism of triangles whose three maps are invertible, and which commutes with the last maps
-too. `TriangleMorphism` leaves this out. -/
+/-- A morphism of triangles whose three maps have two-sided inverses, and which commutes with the
+last maps too. `TriangleMorphism` leaves this out. -/
 structure TriangleIso (T₁ T₂ : Triangle C S.shift) extends TriangleMorphism T₁ T₂ where
   /-- The last square. -/
   comm_h : C.comp T₁.h (S.shift.shiftHom f_map) = C.comp h_map T₂.h
@@ -177,12 +181,34 @@ structure TriangleIso (T₁ T₂ : Triangle C S.shift) extends TriangleMorphism 
   g_inv : C.Hom T₂.Y T₁.Y
   /-- Inverse of the third map. -/
   h_inv : C.Hom T₂.Z T₁.Z
-  /-- First inverse law. -/
+  /-- The inverse of the first map, then the first map. -/
   f_inv_f : C.comp f_inv f_map = C.id T₂.X
-  /-- Second inverse law. -/
+  /-- The inverse of the second map, then the second map. -/
   g_inv_g : C.comp g_inv g_map = C.id T₂.Y
-  /-- Third inverse law. -/
+  /-- The inverse of the third map, then the third map. -/
   h_inv_h : C.comp h_inv h_map = C.id T₂.Z
+  /-- The first map, then its inverse. -/
+  f_f_inv : C.comp f_map f_inv = C.id T₁.X
+  /-- The second map, then its inverse. -/
+  g_g_inv : C.comp g_map g_inv = C.id T₁.Y
+  /-- The third map, then its inverse. -/
+  h_h_inv : C.comp h_map h_inv = C.id T₁.Z
+
+/-- The identity isomorphism. -/
+noncomputable def TriangleIso.refl (T : Triangle C S.shift) : TriangleIso T T where
+  toTriangleMorphism := TriangleMorphism.id T
+  comm_h := by
+    show C.comp T.h (S.shift.shiftHom (C.id T.X)) = C.comp (C.id T.Z) T.h
+    rw [(S.shift_id_path T.X).toEq, C.comp_id, C.id_comp]
+  f_inv := C.id T.X
+  g_inv := C.id T.Y
+  h_inv := C.id T.Z
+  f_inv_f := C.id_comp _
+  g_inv_g := C.id_comp _
+  h_inv_h := C.id_comp _
+  f_f_inv := C.id_comp _
+  g_g_inv := C.id_comp _
+  h_h_inv := C.id_comp _
 
 /-- If `a` is invertible on the left by `i`, a square determines its other side. -/
 private theorem square_solve {X X' Y Y' : C.Obj} {i : C.Hom X' X} {a : C.Hom X X'}
@@ -222,7 +248,8 @@ structure Cone (S : StableShiftData C) {X Y : C.Obj} (f : C.Hom X Y) where
     { X := X, Y := Y, Z := obj, f := f, g := incl, h := bdry }
 
 /-- The octahedral axiom for composable maps `f` and `g` with cones: maps between the cones that
-commute with the maps of the triangles. -/
+commute with the maps of the triangles and have composite zero. `OctahedralData.fourth` shows that
+the cones then form a triangle with zero composites. -/
 structure OctahedralData {X Y Z : C.Obj} {f : C.Hom X Y} {g : C.Hom Y Z}
     (Cf : Cone S f) (Cg : Cone S g) (Cfg : Cone S (C.comp f g)) where
   /-- The map from the cone of `f` to the cone of the composite. -/
@@ -237,14 +264,44 @@ structure OctahedralData {X Y Z : C.Obj} {f : C.Hom X Y} {g : C.Hom Y Z}
   v_incl : Path (C.comp Cfg.incl v_map) Cg.incl
   /-- `v` and the third maps. -/
   v_bdry : Path (C.comp v_map Cg.bdry) (C.comp Cfg.bdry (S.shift.shiftHom f))
+  /-- `u` and then `v` is zero. The four squares don't imply this: see `ones_not_octahedral`. -/
+  u_v : Path (C.comp u_map v_map) (C.zero Cf.obj Cg.obj)
 
-/-- After the second map of the cone of `f`, the composite of `u` and `v` is zero. -/
+/-- After the second map of the cone of `f`, the composite of `u` and `v` is zero. This follows from
+the squares alone. -/
 noncomputable def OctahedralData.incl_u_v {X Y Z : C.Obj} {f : C.Hom X Y} {g : C.Hom Y Z}
     {Cf : Cone S f} {Cg : Cone S g} {Cfg : Cone S (C.comp f g)} (O : OctahedralData Cf Cg Cfg) :
     Path (C.comp Cf.incl (C.comp O.u_map O.v_map)) (C.zero Y Cg.obj) :=
   Path.stepChain (by
     rw [← C.assoc, O.u_incl.toEq, C.assoc, O.v_incl.toEq]
     exact Cg.zero.1)
+
+/-- The fourth triangle of the octahedron, from the cone of `f` through the cone of the composite to
+the cone of `g`. Its last map is the third map of the cone of `g`, then the shift of the second map
+of the cone of `f`. -/
+def OctahedralData.fourthTriangle {X Y Z : C.Obj} {f : C.Hom X Y} {g : C.Hom Y Z}
+    {Cf : Cone S f} {Cg : Cone S g} {Cfg : Cone S (C.comp f g)} (O : OctahedralData Cf Cg Cfg) :
+    Triangle C S.shift where
+  X := Cf.obj
+  Y := Cfg.obj
+  Z := Cg.obj
+  f := O.u_map
+  g := O.v_map
+  h := C.comp Cg.bdry (S.shift.shiftHom Cf.incl)
+
+/-- The composites of the fourth triangle are zero. -/
+theorem OctahedralData.fourth (L : ZeroLaws C S) {X Y Z : C.Obj} {f : C.Hom X Y} {g : C.Hom Y Z}
+    {Cf : Cone S f} {Cg : Cone S g} {Cfg : Cone S (C.comp f g)} (O : OctahedralData Cf Cg Cfg) :
+    HasZeroComposites O.fourthTriangle := by
+  have hf : C.comp f Cf.incl = C.zero X Cf.obj := Cf.zero.1
+  have hg : C.comp Cg.bdry (S.shift.shiftHom g) = C.zero _ _ := Cg.zero.2.2
+  refine ⟨O.u_v.toEq, ?_, ?_⟩
+  · show C.comp O.v_map (C.comp Cg.bdry (S.shift.shiftHom Cf.incl)) = C.zero _ _
+    rw [← C.assoc, O.v_bdry.toEq, C.assoc, ← (S.shift_comp_path f Cf.incl).toEq, hf, L.shift_zero,
+      L.comp_zero]
+  · show C.comp (C.comp Cg.bdry (S.shift.shiftHom Cf.incl)) (S.shift.shiftHom O.u_map) = C.zero _ _
+    rw [C.assoc, ← (S.shift_comp_path Cf.incl O.u_map).toEq, O.u_incl.toEq,
+      (S.shift_comp_path g Cfg.incl).toEq, ← C.assoc, hg, L.zero_comp]
 
 /-! ## Stable model categories -/
 
@@ -392,6 +449,16 @@ theorem mul_composites_ne {a b c : Int} (h : HasZeroComposites (mulTriangle a b 
 theorem two_three_not_triangle (c : Int) : ¬ HasZeroComposites (mulTriangle 2 3 c) := fun h =>
   absurd (mul_composites_ne h (by decide)).1 (by decide)
 
+/-- The first map of an isomorphism of triangles is `1` or `-1`. In particular multiplication by two
+is not part of one. -/
+theorem mulTriangleIso_f {T₁ T₂ : Triangle mulCategory mulShift.shift} (i : TriangleIso T₁ T₂) :
+    i.f_map = (1 : Int) ∨ i.f_map = (-1 : Int) := by
+  have h : Int.natAbs i.f_map * Int.natAbs i.f_inv = 1 :=
+    (Int.natAbs_mul i.f_map i.f_inv).symm.trans (_root_.congrArg Int.natAbs i.f_f_inv)
+  have e := Int.natAbs_eq i.f_map
+  rw [Nat.eq_one_of_mul_eq_one_right h] at e
+  exact e
+
 /-- No triangulation makes every triangle distinguished. -/
 theorem not_all_distinguished (T : TriangulatedStructure mulCategory mulShift) :
     ¬ ∀ t, T.distinguished t := fun h =>
@@ -432,6 +499,28 @@ def mulCone (a : Int) : Cone (C := mulCategory) mulShift (X := ()) (Y := ()) a w
   bdry := (0 : Int)
   zero := ⟨mul_zeroTest a, Int.mul_zero _, Int.zero_mul _⟩
 
+/-- For the cones of `1`, `1` and their product, the maps `1` and `1` between the cones satisfy the
+four squares of the octahedral axiom. -/
+theorem ones_squares :
+    let c := mulCone 1
+    let d := mulCone (1 * 1)
+    mulCategory.comp c.incl (1 : Int) = mulCategory.comp (1 : Int) d.incl ∧
+      mulCategory.comp (1 : Int) d.bdry = c.bdry ∧
+      mulCategory.comp d.incl (1 : Int) = c.incl ∧
+      mulCategory.comp (1 : Int) c.bdry =
+        mulCategory.comp d.bdry (mulShift.shift.shiftHom (X := ()) (Y := ()) (1 : Int)) :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+/-- They are not octahedral, because their composite is not zero. -/
+theorem ones_not_octahedral :
+    ¬ ∃ O : OctahedralData (C := mulCategory) (f := (1 : Int)) (g := (1 : Int))
+        (mulCone 1) (mulCone 1) (mulCone (1 * 1)),
+      O.u_map = (1 : Int) ∧ O.v_map = (1 : Int) := by
+  rintro ⟨O, hu, hv⟩
+  have h : mulCategory.comp O.u_map O.v_map = (0 : Int) := O.u_v.toEq
+  rw [hu, hv] at h
+  exact absurd (show (1 * 1 : Int) = 0 from h) (by decide)
+
 /-- The integers satisfy the axioms, so the definitions are not empty. -/
 noncomputable def mulStable : StableModelCatData mulCategory where
   comp := Path.trans
@@ -455,7 +544,8 @@ noncomputable def mulStable : StableModelCatData mulCategory where
       u_incl := Path.stepChain (mul_zeroTest_mul a b)
       u_bdry := Path.stepChain (Int.mul_zero b)
       v_incl := Path.stepChain (zeroTest_mul_mul a b)
-      v_bdry := Path.stepChain ((Int.mul_zero _).trans (Int.zero_mul _).symm) }
+      v_bdry := Path.stepChain ((Int.mul_zero _).trans (Int.zero_mul _).symm)
+      u_v := Path.stepChain (mul_zeroTest b) }
 
 end StableModelCategories
 end Topology
