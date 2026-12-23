@@ -16,7 +16,7 @@ paths.
 | `suspMeridCompose` | Meridian composition |
 | `DoubleSuspension` | Iterated suspension |
 | `suspEulerChar` | `2 - χ`, the Euler characteristic of a suspension |
-| `suspCW_euler` | `suspEulerChar` agrees with the alternating sum of the cells |
+| `suspCW_euler` | `suspEulerChar` agrees with the alternating sum of the cell counts |
 | `IsConnectedAt` | `n`-connected types, with `n` counted from `-2` |
 | `susp_isConnectedAt` | Suspension raises connectivity by one |
 
@@ -86,8 +86,8 @@ noncomputable abbrev suspMerid {X : Type u} (x : X) :
 
 /-! ## Meridian Path Algebra -/
 
-/-- The meridian path from north to south is nontrivial in general,
-    but two meridians compose via the south pole to give a loop at north. -/
+/-- Two meridians compose via the south pole to a loop at north.  It is `RwEq` to the
+constant path, as every loop of this quotient type is. -/
 noncomputable def suspMeridLoop {X : Type u} (x y : X) :
     Path (suspNorth X) (suspNorth X) :=
   Path.trans (suspMerid x) (Path.symm (suspMerid y))
@@ -263,12 +263,15 @@ noncomputable def iterSuspFunctor {X Y : Type u} : (n : Nat) → (X → Y) → i
 
 /-! ## Euler Characteristic of Suspension -/
 
-/-- CW data for ΣX given CW data for X. -/
-structure SuspCWData where
+/-- The numbers of cells of a finite-dimensional CW complex. -/
+@[ext] structure SuspCWData where
   /-- Number of cells of the original space X (by dimension). -/
   baseCells : Nat → Nat
-  /-- Dimension of the original space. -/
+  /-- A bound on the dimensions of the cells. -/
   baseDim : Nat
+  /-- There are no cells above `baseDim`, so the sums over dimensions up to `baseDim` contain
+  all cells. -/
+  cells_above : ∀ k, baseDim < k → baseCells k = 0
 
 /-- The suspension adds two 0-cells (poles) and shifts all other cells up by 1. -/
 noncomputable def suspCWCellCount (base : SuspCWData) : Nat → Nat
@@ -279,6 +282,10 @@ noncomputable def suspCWCellCount (base : SuspCWData) : Nat → Nat
 noncomputable def suspCW (base : SuspCWData) : SuspCWData where
   baseCells := suspCWCellCount base
   baseDim := base.baseDim + 1
+  cells_above := fun k hk => by
+    cases k with
+    | zero => omega
+    | succ k => exact base.cells_above k (by omega)
 
 /-- Cell data of a point, the base of Σ(point): one vertex and no other cells.  The
 suspension has two vertices and one edge, so it is an interval.  The circle is the
@@ -286,14 +293,25 @@ suspension of two points. -/
 noncomputable def suspPointCW : SuspCWData where
   baseCells := fun k => if k = 0 then 1 else 0
   baseDim := 0
+  cells_above := fun _ hk => if_neg (by omega)
 
 /-- Alternating sum of the numbers of cells of dimension at most `n`. -/
 def cellEuler (cells : Nat → Nat) : Nat → Int
   | 0 => cells 0
   | n + 1 => cellEuler cells n + (-1) ^ (n + 1) * cells (n + 1)
 
-/-- The Euler characteristic of cell data. -/
+/-- The Euler characteristic of cell data, the alternating sum of all cells. -/
 def SuspCWData.euler (c : SuspCWData) : Int := cellEuler c.baseCells c.baseDim
+
+/-- The Euler characteristic doesn't depend on the bound `baseDim`: every larger bound gives
+the same sum. -/
+theorem SuspCWData.cellEuler_eq_euler (c : SuspCWData) {n : Nat} (hn : c.baseDim ≤ n) :
+    cellEuler c.baseCells n = c.euler := by
+  induction hn with
+  | refl => rfl
+  | @step n hn ih =>
+      rw [cellEuler, ih, c.cells_above (n + 1) (Nat.lt_succ_of_le hn)]
+      simp
 
 /-- Euler characteristic of the suspension: χ(ΣX) = 2 - χ(X).  That this is the alternating
 sum of the cells of the suspension is `suspCW_euler`. -/
@@ -308,7 +326,10 @@ theorem cellEuler_susp (c : SuspCWData) (n : Nat) :
         Int.mul_neg_one, Int.neg_mul]
       omega
 
-/-- **χ(ΣX) = 2 - χ(X)** for the cell structure of the suspension. -/
+/-- **χ(ΣX) = 2 - χ(X)** for cell counts: `suspCW` has two vertices and, for each cell of `c`,
+one cell of the next dimension.  This is about the numbers only.  No connection between cell data
+and the quotient type `Susp` is proved, and there is none in general: `Susp Bool` has one
+element, while the cells of `suspCW (sphereCW 0)` have the alternating sum 0. -/
 theorem suspCW_euler (c : SuspCWData) : (suspCW c).euler = suspEulerChar c.euler :=
   cellEuler_susp c c.baseDim
 
@@ -441,6 +462,7 @@ noncomputable def smashSuspDimShift (dimX dimY : Nat) : Nat := dimX + dimY
 noncomputable def sphereCW (n : Nat) : SuspCWData where
   baseCells := fun k => if k ≤ n then 2 else 0
   baseDim := n
+  cells_above := fun _ hk => if_neg (by omega)
 
 /-- `Σ(Sⁿ)` has the cells and the dimension of `Sⁿ⁺¹`.  For the quotient types, the iterated
 suspensions of two points are compared in `SuspensionDeep.sigmaPowS0_eq_sphereN`. -/
@@ -450,8 +472,7 @@ theorem susp_sphere_dim (n : Nat) : suspCW (sphereCW n) = sphereCW (n + 1) := by
     cases k with
     | zero => rfl
     | succ k => simp [suspCWCellCount, sphereCW]
-  rw [suspCW, h]
-  rfl
+  exact SuspCWData.ext h rfl
 
 end CompPath
 end Path
