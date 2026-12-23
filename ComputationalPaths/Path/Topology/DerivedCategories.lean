@@ -7,7 +7,7 @@ category at a class of morphisms, triangulated structures, and t-structures.
 
 ## Key Results
 
-- `DerivedStep`: inductive rewrite steps for paths
+- `DerivedStep`: rewrite steps for paths: cancellation, and maps on objects applied to composites
 - `HomologyAt`, `QuasiIsoData`, `IsQuasiIso`: homology in one degree, and the chain maps that
   induce isomorphisms on it.  `isIso_transfer` says that the choice of the homology objects doesn't
   matter.
@@ -55,21 +55,33 @@ universe u v
 
 /-! ## Derived category step relation -/
 
-/-- Atomic rewrite steps for derived category identities. -/
-inductive DerivedStep : {A : Type u} → {a b : A} → Path a b → Path a b → Type u
+/-- Rewrite steps between paths, with the names of the constructions on categories whose object
+maps they are used for.  They are laws of paths in any type: they say nothing about homology or
+distinguished triangles. -/
+inductive DerivedStep : {A : Type u} → {a b : A} → Path a b → Path a b → Type (u + 1)
+  /-- The constant path, unchanged. -/
   | qi_refl {A : Type u} (a : A) :
       DerivedStep (Path.refl a) (Path.refl a)
+  /-- A path followed by its reverse cancels. -/
   | qi_comp_cancel {A : Type u} {a b : A} (p : Path a b) :
       DerivedStep (Path.trans p (Path.symm p)) (Path.refl a)
+  /-- The reverse of a path followed by the path cancels. -/
   | qi_symm_cancel {A : Type u} {a b : A} (p : Path a b) :
       DerivedStep (Path.trans (Path.symm p) p) (Path.refl b)
-  | localize_compose {A : Type u} {a b c : A}
+  /-- A map of objects, such as `LocalizationData.locMap`, takes a composite of paths to the
+  composite of the images. -/
+  | localize_compose {A B : Type u} (L : A → B) {a b c : A}
       (f : Path a b) (g : Path b c) :
-      DerivedStep (Path.trans f g) (Path.trans f g)
-  | shift_compose {A : Type u} {a b : A} (p : Path a b) :
-      DerivedStep p p
-  | triangle_rotate {A : Type u} {a b : A} (p : Path a b) :
-      DerivedStep p p
+      DerivedStep (Path.congrArg L (Path.trans f g))
+        (Path.trans (Path.congrArg L f) (Path.congrArg L g))
+  /-- Applying two maps of objects, such as two shifts, one after the other is applying their
+  composite. -/
+  | shift_compose {A : Type u} (σ τ : A → A) {a b : A} (p : Path a b) :
+      DerivedStep (Path.congrArg σ (Path.congrArg τ p)) (Path.congrArg (fun x => σ (τ x)) p)
+  /-- In the triangle with sides `p`, `q` and their composite, going back along `p` and then
+  along the composite is `q`. -/
+  | triangle_rotate {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
+      DerivedStep (Path.trans (Path.symm p) (Path.trans p q)) q
 
 /-! ## DerivedStep soundness -/
 
@@ -79,9 +91,9 @@ theorem derivedstep_toEq {A : Type u} {a b : A} {p q : Path a b}
   | qi_refl => rfl
   | qi_comp_cancel p => simp
   | qi_symm_cancel p => simp
-  | localize_compose => rfl
-  | shift_compose => rfl
-  | triangle_rotate => rfl
+  | localize_compose L f g => rfl
+  | shift_compose σ τ p => rfl
+  | triangle_rotate p q => rfl
 
 noncomputable def derivedstep_rweq {A : Type u} {a b : A} {p q : Path a b}
     (h : DerivedStep p q) : RwEq p q := by
@@ -89,9 +101,9 @@ noncomputable def derivedstep_rweq {A : Type u} {a b : A} {p q : Path a b}
   | qi_refl => exact RwEq.refl _
   | qi_comp_cancel p => exact rweq_of_step (Step.trans_symm p)
   | qi_symm_cancel p => exact rweq_of_step (Step.symm_trans p)
-  | localize_compose => exact RwEq.refl _
-  | shift_compose => exact RwEq.refl _
-  | triangle_rotate => exact RwEq.refl _
+  | localize_compose L f g => exact rweq_of_eq (Path.congrArg_trans L f g)
+  | shift_compose σ τ p => exact rweq_of_eq (Path.congrArg_comp σ τ p).symm
+  | triangle_rotate p q => exact rweq_of_step (Step.trans_cancel_right p q)
 
 /-! ## Chain complex data -/
 

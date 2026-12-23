@@ -23,13 +23,15 @@ and spectral curves using the computational paths framework.
 - `symmetricRep_irreducible`: one of them, in the symmetric group on three letters,
   is irreducible
 - `torusBracket`: the Goldman bracket of the torus satisfies the Jacobi identity
+- `goldman_no_two_torsion`: a group with a symplectic form has no element of order 2
 - `hitchinBaseDim_eq`: in genus `g ≥ 2` the dimension of the Hitchin base is
   `n² (g - 1) + 1`
 - `hitchinBaseDim_zero`, `hitchinBaseDim_one`: it is 0 in genus 0 and `n` in genus 1
 - `spectralGenus_eq_baseDim`: in genus `g ≥ 2` it is also the genus of the spectral curve
 
-The moduli spaces are only recorded by their dimensions.  The dimensions of representation
-and character varieties are those of the irreducible locus, for genus at least 2 and a
+The moduli spaces are only recorded by their dimensions.  Opers and WKB data are only recorded
+by numbers: there is no flag, no transversality and no expansion in `ℏ`.  The dimensions of
+representation and character varieties are those of the irreducible locus, for genus at least 2 and a
 structure group with finite centre.
 
 ## References
@@ -293,13 +295,19 @@ noncomputable def symmetricCharacterVariety :
 
 /-! ## Goldman bracket and symplectic form -/
 
-/-- A Goldman bracket on a lattice of classes of curves: `{a, b} = i(a, b) (a + b)`,
-where `i` is the intersection number. -/
+/-- A bracket of the form `{a, b} = i(a, b) (a + b)` on classes that can be added, where `i` is
+the intersection number.  The Goldman bracket of the torus has this form.  On a surface of higher
+genus the Goldman bracket is a signed sum over the intersection points, whose terms can be
+different free homotopy classes.  That is not covered. -/
 structure GoldmanBracket where
   /-- The classes. -/
   classes : Type u
   /-- Addition of classes. -/
   add : classes → classes → classes
+  /-- It is commutative, so `{a, b}` and `{b, a}` are multiples of the same class. -/
+  add_comm : ∀ a b, Path (add a b) (add b a)
+  /-- It is associative, so the terms of the Jacobi identity are multiples of one class. -/
+  add_assoc : ∀ a b c, Path (add (add a b) c) (add a (add b c))
   /-- The intersection number. -/
   index : classes → classes → Int
   /-- The bracket is skew-symmetric. -/
@@ -316,6 +324,8 @@ def det2 (a b : Int × Int) : Int :=
 noncomputable def torusBracket : GoldmanBracket.{0} where
   classes := Int × Int
   add := fun a b => (a.1 + b.1, a.2 + b.2)
+  add_comm := fun a b => Path.stepChain (by ext <;> exact _root_.add_comm _ _)
+  add_assoc := fun a b c => Path.stepChain (by ext <;> exact _root_.add_assoc _ _ _)
   index := det2
   skew := fun a b => Path.stepChain (by unfold det2; ring)
   jacobi := fun a b c => Path.stepChain (by unfold det2; ring)
@@ -323,7 +333,7 @@ noncomputable def torusBracket : GoldmanBracket.{0} where
 /-- The meridian and the longitude meet once. -/
 theorem torus_index_one : det2 (1, 0) (0, 1) = 1 := by decide
 
-/-- The dot product satisfies neither law: it is not the index of a Goldman bracket. -/
+/-- The dot product is not skew-symmetric, so it is not the index of a Goldman bracket. -/
 theorem dot_not_goldman (B : GoldmanBracket.{0}) (e : B.classes ≃ Int × Int)
     (h : ∀ a b, B.index a b = (e a).1 * (e b).1 + (e a).2 * (e b).2) : False := by
   have hs := (B.skew (e.symm (1, 0)) (e.symm (1, 0))).toEq
@@ -331,24 +341,33 @@ theorem dot_not_goldman (B : GoldmanBracket.{0}) (e : B.classes ≃ Int × Int)
   revert hs
   decide
 
-/-- A symplectic form on a tangent lattice. -/
+/-- A symplectic form with integral values on an abelian group: a form that is additive in both
+arguments, skew-symmetric and nondegenerate.  Goldman's form has real or complex values and lives
+on the tangent spaces of a character variety; here the group is arbitrary. -/
 structure GoldmanSymplecticForm where
-  /-- The tangent lattice. -/
+  /-- The tangent vectors. -/
   tangent : Type u
-  /-- The zero vector. -/
-  zero : tangent
+  /-- They form an abelian group. -/
+  [group : AddCommGroup tangent]
   /-- The form. -/
   pairing : tangent → tangent → Int
+  /-- It is additive in the first argument. -/
+  pairing_add : ∀ a b c, Path (pairing (a + b) c) (pairing a c + pairing b c)
   /-- It is skew-symmetric. -/
   skewSymmetric : ∀ a b, Path (pairing a b) (-(pairing b a))
   /-- It is nondegenerate. -/
-  nonDegenerate : ∀ a, (∀ b, pairing a b = 0) → a = zero
+  nonDegenerate : ∀ a, (∀ b, pairing a b = 0) → a = 0
+
+instance (ω : GoldmanSymplecticForm.{u}) : AddCommGroup ω.tangent := ω.group
 
 /-- The intersection form on the classes of the torus is symplectic. -/
 noncomputable def torusSymplecticForm : GoldmanSymplecticForm.{0} where
   tangent := Int × Int
-  zero := (0, 0)
   pairing := det2
+  pairing_add := fun a b c => Path.stepChain (by
+    show (a.1 + b.1) * c.2 - (a.2 + b.2) * c.1 = _
+    unfold det2
+    ring)
   skewSymmetric := fun a b => Path.stepChain (by unfold det2; ring)
   nonDegenerate := fun a h => by
     have h1 := h (0, 1)
@@ -360,6 +379,25 @@ noncomputable def torusSymplecticForm : GoldmanSymplecticForm.{0} where
 theorem goldman_self (ω : GoldmanSymplecticForm.{u}) (a : ω.tangent) :
     ω.pairing a a = 0 := by
   have h := (ω.skewSymmetric a a).toEq
+  omega
+
+/-- The form is additive in the second argument too. -/
+noncomputable def goldman_add_right (ω : GoldmanSymplecticForm.{u}) (a b c : ω.tangent) :
+    Path (ω.pairing a (b + c)) (ω.pairing a b + ω.pairing a c) :=
+  Path.stepChain (by
+    rw [(ω.skewSymmetric a (b + c)).toEq, (ω.pairing_add b c a).toEq,
+      (ω.skewSymmetric a b).toEq, (ω.skewSymmetric a c).toEq]
+    ring)
+
+/-- A group with a symplectic form has no element of order 2, because the form is additive and
+nondegenerate. -/
+theorem goldman_no_two_torsion (ω : GoldmanSymplecticForm.{u}) (a : ω.tangent)
+    (h : a + a = 0) : a = 0 := by
+  refine ω.nonDegenerate a (fun b => ?_)
+  have h0 := (ω.pairing_add 0 0 b).toEq
+  have h1 := (ω.pairing_add a a b).toEq
+  rw [add_zero] at h0
+  rw [h] at h1
   omega
 
 /-! ## Higgs Bundles and Hitchin System -/
@@ -508,13 +546,15 @@ theorem nah_even {sg : SurfaceGroup} (nah : NonAbelianHodge sg) :
 
 /-! ## Opers -/
 
-/-- An oper: a flat connection with a transversal reduction to a Borel subgroup. -/
+/-- Numerical data of an oper: a flat connection and the length of a flag, which is the rank of
+the group.  An oper has a reduction to a Borel subgroup that is transversal to the connection.
+Neither the reduction nor the transversality is recorded. -/
 structure Oper (sg : SurfaceGroup) (G : LieGroupData.{u}) where
   /-- The flat connection. -/
   flatConn : FlatConnection sg G
   /-- Length of the flag. -/
   flagDim : Nat
-  /-- The flag is complete. -/
+  /-- It is the rank, as for a complete flag. -/
   transversal : Path flagDim G.rank
 
 /-- The space of opers is an affine space over the Hitchin base. -/
@@ -578,7 +618,8 @@ noncomputable def genusTwoSpectralCurve : SpectralCurve (surfaceGroup 2) where
   ramificationPoints := 4
   riemann_hurwitz := Path.stepChain (by decide)
 
-/-- WKB approximation data for a flat connection. -/
+/-- Numbers of a WKB approximation: a spectral curve and two integers, with no relation between
+them.  The connection and its expansion in `ℏ` are not recorded. -/
 structure WKBApproximation (sg : SurfaceGroup) where
   /-- The spectral curve. -/
   spectralCurve : SpectralCurve sg

@@ -1,9 +1,17 @@
 /-
 # Truncation levels: contractible types, propositions, sets, groupoids, n-types
 
-Hierarchy of homotopy truncation levels via iterated path spaces,
-building on the computational-path infrastructure from `Path.Basic.Core`.
-Includes Hedberg's theorem (decidable equality → set) fully proved.
+Hierarchy of truncation levels, stated for Lean's equality.
+
+Lean's `Eq` is a proposition, so any two proofs of `x = y` are equal.  Every type is
+therefore a set (`IsSet.ofAny`), and `IsTruncLevel (n + 1) A` holds for every `A`
+(`IsTruncLevel.succ_of_any`).  Only contractibility and level `0` (being a proposition)
+can fail; `IsTruncLevel.not_zero_nat` shows that `Nat` is not at level `0`.  Hedberg's
+theorem is proved below by its usual argument, but here its conclusion holds without
+decidable equality too.
+
+The level `n` used here is the homotopy level `n - 1` of the literature, where
+propositions are at `-1` and sets at `0`.
 -/
 
 import ComputationalPaths.Path.Basic.Core
@@ -16,17 +24,10 @@ open Path
 
 universe u v
 
-/-! ## Genuine computational-path primitives for truncation bookkeeping
+/-! ## Paths between sums
 
-The truncation hierarchy is ultimately about the structure of *iterated path
-spaces*.  The primitives below turn the arithmetic of concrete `Nat`/`Int`
-indexing data (loop lengths, level offsets) into genuine computational paths:
-each is a real rewrite trace — associativity or commutativity of a sum — rather
-than a reflexive `X = X` stub or a `True` placeholder.  They supply the
-multi-step `Path.trans` chains and the non-decorative `RwEq` coherences (unit,
-inverse, associativity) that witness the groupoid laws underlying every
-truncation level, and are reused in the concrete certificate at the end of the
-file. -/
+The paths below reassociate and commute sums of natural numbers and integers.  They
+don't depend on a truncation level; the record at the end of the file uses them. -/
 
 /-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` level-offset data,
     a genuine single-step computational path witnessed by `Nat.add_assoc`. -/
@@ -199,7 +200,8 @@ end IsProp
 
 /-! ## Sets: UIP holds -/
 
-/-- A type is a set if the equality type between any two elements is a proposition. -/
+/-- A type is a set if the equality type between any two elements is a proposition.
+For Lean's `Eq` this holds for every type; see `IsSet.ofAny`. -/
 noncomputable def IsSet (A : Type u) : Prop :=
   ∀ (x y : A) (p q : x = y), p = q
 
@@ -210,6 +212,11 @@ variable {A : Type u}
 /-- Alternate: a set satisfies UIP. -/
 theorem uip (h : IsSet A) {x y : A} (p q : x = y) : p = q :=
   h x y p q
+
+/-- Every type is a set in this sense, because Lean's `Eq` is proof-irrelevant.  The
+lemmas below that assume or prove `IsSet` for special types are instances of this. -/
+theorem ofAny (A : Type u) : IsSet A :=
+  fun _ _ _ _ => rfl
 
 /-- Every proposition is a set. -/
 theorem ofIsProp (_h : IsProp A) : IsSet A :=
@@ -249,7 +256,8 @@ end IsSet
 
 /-! ## Groupoids: equality of equalities satisfies UIP -/
 
-/-- A type is a 1-groupoid if for all x y : A, the equality x = y satisfies UIP. -/
+/-- A type is a 1-groupoid if for all x y : A, the equality x = y satisfies UIP.
+Like `IsSet`, this holds for every type here. -/
 noncomputable def IsGroupoid (A : Type u) : Prop :=
   ∀ (x y : A) (p q : x = y) (r s : p = q), r = s
 
@@ -276,7 +284,8 @@ end IsGroupoid
 
 /-- Truncation level predicate (purely Prop-valued).
   We define the first few levels directly to avoid universe issues
-  with Lean's `Eq` living in `Prop` rather than `Type u`. -/
+  with Lean's `Eq` living in `Prop` rather than `Type u`.
+  Only level `0` can fail: see `succ_of_any` and `not_zero_nat`. -/
 noncomputable def IsTruncLevel : Nat → Type u → Prop
   | 0 => IsProp
   | 1 => IsSet
@@ -297,6 +306,16 @@ theorem one_iff_set : IsTruncLevel 1 A ↔ IsSet A :=
 /-- Level 2+ is groupoid. -/
 theorem two_iff_groupoid : IsTruncLevel 2 A ↔ IsGroupoid A :=
   Iff.rfl
+
+/-- Every type is at every level from `1` up. -/
+theorem succ_of_any (n : Nat) (A : Type u) : IsTruncLevel (n + 1) A := by
+  cases n with
+  | zero => exact IsSet.ofAny A
+  | succ n => exact IsGroupoid.ofIsSet (IsSet.ofAny A)
+
+/-- `Nat` is not at level `0`, so level `0` is a condition that can fail. -/
+theorem not_zero_nat : ¬ IsTruncLevel 0 Nat :=
+  fun h => Nat.zero_ne_one (h 0 1)
 
 /-- Truncation levels are cumulative: prop → set. -/
 theorem prop_to_set (h : IsTruncLevel 0 A) : IsTruncLevel 1 A :=
@@ -344,7 +363,8 @@ private theorem factorization (dec : DecidableEq A) {x y : A}
     p = (constPath dec x x rfl).symm.trans (constPath dec x y p) := by
   cases p; simp
 
-/-- **Hedberg's theorem**: a type with decidable equality is a set. -/
+/-- **Hedberg's theorem**: a type with decidable equality is a set.  The proof is the
+usual one; in Lean the conclusion also holds without `dec`, by `IsSet.ofAny`. -/
 theorem hedberg (dec : DecidableEq A) : IsSet A := by
   intro x y p q
   have hp := factorization dec p
@@ -414,23 +434,20 @@ theorem isProp_of_equiv (f : A → B) (g : B → A)
 
 end TruncExtra
 
-/-! ## Concrete truncation certificate
+/-! ## A record of the level of `Nat` and of paths between sums
 
-A self-contained certificate packaging the genuine computational-path content at
-explicit numeric data: a two-step `Nat` level path, its law certificate, the
-non-decorative inverse-cancellation `RwEq`, an associativity `RwEq` over three
-genuine (non-reflexive) commutativity steps, and a genuine `IsSet` witness for
-the index type obtained from Hedberg's theorem.  It is instantiated at concrete
-numbers below, so it is a real inhabitant rather than an abstract placeholder. -/
+`exactLevel` is the only field about truncation: `Nat` is at level `1` and not at
+level `0`.  The other fields are about paths between sums of numbers. -/
 
-/-- Certificate that the level-offset bookkeeping of a truncation index carries
-    genuine computational-path evidence over concrete `Nat`/`Int` data. -/
+/-- The exact truncation level of `Nat`, together with a path between two bracketings
+    of a sum of three natural numbers and its laws up to `RwEq`.  The paths don't
+    depend on a truncation level. -/
 structure TruncationCertificate where
-  /-- Concrete level-offset data. -/
+  /-- Three natural numbers. -/
   a : Nat
   b : Nat
   c : Nat
-  /-- Concrete `Int` index data. -/
+  /-- An integer. -/
   x : Int
   /-- A genuine two-step level path (`levelTwoStep`). -/
   levelPath : Path ((a + b) + c) (a + (c + b))
@@ -448,12 +465,12 @@ structure TruncationCertificate where
   indexCoh : RwEq
     (Path.trans (indexTwoStep x x x) (Path.symm (indexTwoStep x x x)))
     (Path.refl ((x + x) + x))
-  /-- The index type is a set — a genuine Hedberg witness for `Nat`, not a
-      `Subsingleton.elim` decoration. -/
+  /-- `Nat` is a set.  Every type is, by `IsSet.ofAny`. -/
   natSet : IsSet Nat
+  /-- `Nat` is at truncation level `1` and not at level `0`. -/
+  exactLevel : IsTruncLevel 1 Nat ∧ ¬ IsTruncLevel 0 Nat
 
-/-- The truncation certificate at concrete level data `(2, 3, 5)` and index
-    `x = 4`. -/
+/-- The record at the numbers `2, 3, 5` and the integer `4`. -/
 noncomputable def truncCertificate235 : TruncationCertificate where
   a := 2
   b := 3
@@ -465,11 +482,12 @@ noncomputable def truncCertificate235 : TruncationCertificate where
   assocCoh := rweq_tt (levelComm 2 3) (levelComm 3 2) (levelComm 2 3)
   indexCoh := indexTwoStep_cancel 4 4 4
   natSet := Hedberg.nat_isSet
+  exactLevel := ⟨Hedberg.nat_isSet, IsTruncLevel.not_zero_nat⟩
 
-/-- The certificate's reassembled level value computes to the concrete `10`. -/
+/-- The end point of `truncCertificate235.levelPath` is `10`. -/
 theorem truncCertificate235_level_value : (2 : Nat) + (5 + 3) = 10 := by decide
 
-/-- The certificate's reassembled index value computes to the concrete `12`. -/
+/-- The sum of the integers in `truncCertificate235.indexCoh` is `12`. -/
 theorem truncCertificate235_index_value : (4 : Int) + (4 + 4) = 12 := by decide
 
 end ComputationalPaths

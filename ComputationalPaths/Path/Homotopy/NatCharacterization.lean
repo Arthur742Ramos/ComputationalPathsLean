@@ -2,16 +2,18 @@
 # Natural Number Characterization via Computational Paths
 
 This module develops the characterization of the natural numbers through
-computational paths. We establish the path structure of `Nat`, showing that
-paths between naturals are determined by propositional equality (reflecting
-the discreteness of Nat), and develop path witnesses for basic arithmetic
-identities and induction principles.
+computational paths. We show that a path between naturals exists exactly when they
+are equal, and that it is determined by its end points up to `RwEq`, though not as a raw
+path. We also develop path witnesses for basic arithmetic identities and induction
+principles.
 
 ## Key Results
 
-- `Nat.path_eq_ofEq`: all paths between naturals are `ofEq`
+- `nat_path_rweq_ofEq`: up to `RwEq`, every path between naturals is `ofEq` of its
+  equality.  This holds in every type.
+- `nat_path_ne_ofEq`: as raw paths this is false, because paths carry traces
 - Path witnesses for successor, addition, multiplication identities
-- `Nat.pathDecEq`: decidable path equality for naturals
+- `natPathDecEq`: it is decidable whether two naturals are joined by a path
 - Coherence of arithmetic operations
 - Transport along Nat paths
 
@@ -23,6 +25,7 @@ identities and induction principles.
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
@@ -62,6 +65,20 @@ noncomputable def natPathOfEq {m n : Nat} (h : m = n) : Path m n :=
 theorem nat_path_toEq_unique {m n : Nat} (p q : Path m n) : p.toEq = q.toEq := by
   rfl
 
+/-- Up to `RwEq`, every path between naturals is `ofEq` of its equality.  The same holds
+for paths in any type. -/
+noncomputable def nat_path_rweq_ofEq {m n : Nat} (p : Path m n) :
+    RwEq p (Path.ofEq p.toEq) :=
+  QuotientPathInduction.rweqAny _ _
+
+/-- As raw paths, not every path between naturals is `ofEq` of its equality: `refl n` has an
+empty trace. -/
+theorem nat_path_ne_ofEq (n : Nat) :
+    Path.refl n ≠ Path.ofEq (Path.refl n).toEq := by
+  intro h
+  have hs := _root_.congrArg Path.steps h
+  simp at hs
+
 /-- Reflexivity path for naturals. -/
 noncomputable def natRefl (n : Nat) : Path n n :=
   Path.refl n
@@ -78,7 +95,7 @@ noncomputable def succ_injective_path {m n : Nat} (h : Nat.succ m = Nat.succ n) 
     Path m n :=
   pathOfEqStepChain (Nat.succ.inj h)
 
-/-- Path witness: succ of n is not zero. -/
+/-- `succ n = 0` is impossible, so anything follows from it. -/
 noncomputable def succ_ne_zero_absurd {A : Type u} (n : Nat) (h : Nat.succ n = 0) : A :=
   absurd h (Nat.succ_ne_zero n)
 
@@ -210,7 +227,7 @@ noncomputable def nat_transport_zero_add {P : Nat → Type u} (n : Nat) (x : P (
 
 /-! ## Decidable path equality -/
 
-/-- Decidable equality of naturals lifts to decidable path existence. -/
+/-- It is decidable whether two naturals are joined by a path. -/
 noncomputable def natPathDecEq (m n : Nat) : Decidable (Nonempty (Path m n)) :=
   if h : m = n then
     isTrue ⟨pathOfEqStepChain h⟩
@@ -242,17 +259,17 @@ noncomputable def succ_congr {m n : Nat} (p : Path m n) :
 
 /-! ## Induction path witnesses -/
 
-/-- Path witness for the base case of induction: P 0 holds. -/
+/-- The base case of induction. -/
 noncomputable def induction_base {P : Nat → Type u} (p0 : P 0) :
     P 0 := p0
 
-/-- Path witness for the inductive step: P n → P (succ n). -/
+/-- The inductive step at `n`. -/
 noncomputable def induction_step {P : Nat → Type u}
     (step : ∀ n, P n → P (Nat.succ n)) (n : Nat) (pn : P n) :
     P (Nat.succ n) :=
   step n pn
 
-/-- The recursor on Nat produces coherent paths. -/
+/-- The recursor on Nat at zero. -/
 noncomputable def nat_rec_zero_path {C : Type u} (c0 : C) (cs : Nat → C → C) :
     Path (Nat.rec c0 cs 0) c0 :=
   Path.stepChain rfl
@@ -266,15 +283,15 @@ noncomputable def nat_rec_succ_path {C : Type u} (c0 : C) (cs : Nat → C → C)
 
 We have developed the computational-path characterization of natural numbers:
 
-1. **Discreteness**: All paths between naturals are `ofEq`, unique (UIP)
+1. **Discreteness**: Up to `RwEq`, all paths between naturals are `ofEq` of an equality
 2. **Successor paths**: Injectivity, predecessor, congruence
 3. **Addition identities**: Zero laws, commutativity, associativity, succ distribution
 4. **Multiplication identities**: Zero/one laws, commutativity, associativity, distributivity
 5. **Concrete examples**: Path witnesses for specific computations
 6. **Transport**: Moving data along arithmetic identities
-7. **Decidability**: Decidable path equality for Nat
+7. **Decidability**: Whether two naturals are joined by a path is decidable
 8. **Congruence**: Path-valued congruence for arithmetic operations
-9. **Induction**: Path witnesses for base case and inductive step
+9. **Induction**: Path witnesses for the computation rules of the recursor
 -/
 
 end NatCharacterization

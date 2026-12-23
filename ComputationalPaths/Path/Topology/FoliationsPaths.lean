@@ -25,6 +25,7 @@ into connected (n-q)-dimensional submanifolds (leaves):
 - `moebius_core_leaf`, `moebius_other_leaf`: in the Möbius band the other leaves cover
   the core leaf twice
 - `moebius_riemannian`, `moebius_not_orientable`: its transverse structure
+- `riemannianStructure`, `orientedStructure`: distances and signs as transverse structures
 - `NovikovCompactLeaf.isClosed_points`: a compact leaf in the 3-sphere is a closed set
 - `FoliationDepthData.no_self_limit`: a leaf that accumulates on itself has no depth
 
@@ -300,7 +301,8 @@ theorem moebius_one_turn (x : Int) :
 
 /-! ## Transverse Structure -/
 
-/-- Kinds of transverse structures. -/
+/-- Names of kinds of transverse structures.  `TransverseStructure` doesn't use them, because only
+some kinds are given by an invariant of pairs of points on a line. -/
 inductive TransverseType : Type
   | smooth
   | riemannian
@@ -309,15 +311,22 @@ inductive TransverseType : Type
   | conformal
   | symplectic
 
-/-- A transverse structure on the suspension of a permutation of the line: a property of
-pairs of points that the holonomy preserves. -/
+/-- A transverse structure on the suspension of a permutation of the line, given by an invariant
+of pairs of points that the holonomy preserves and that tells different points from equal ones.
+Distances give a Riemannian structure and signs an orientation. -/
 structure TransverseStructure (φ : Equiv.Perm Int) where
-  /-- The kind of structure. -/
-  transType : TransverseType
   /-- The invariant. -/
   invariant : Int → Int → Int
   /-- The holonomy preserves it. -/
   holonomy_preserves : ∀ x y, Path (invariant (φ x) (φ y)) (invariant x y)
+  /-- A pair of different points has another value than a pair of equal points. -/
+  separates : ∀ x y, invariant x y = invariant x x → x = y
+
+/-- A constant function is not the invariant of a transverse structure. -/
+theorem TransverseStructure.not_constant {φ : Equiv.Perm Int} (T : TransverseStructure φ)
+    (c : Int) : ¬ ∀ x y, T.invariant x y = c := by
+  intro h
+  exact absurd (T.separates 0 1 ((h 0 1).trans (h 0 0).symm)) (by decide)
 
 /-- A Riemannian foliation: the holonomy preserves distances. -/
 def RiemannianFoliation (φ : Equiv.Perm Int) : Prop :=
@@ -330,9 +339,28 @@ def TransverselyOrientable (φ : Equiv.Perm Int) : Prop :=
 /-- Distances are a transverse structure on a Riemannian foliation. -/
 noncomputable def riemannianStructure (φ : Equiv.Perm Int) (h : RiemannianFoliation φ) :
     TransverseStructure φ where
-  transType := TransverseType.riemannian
   invariant := fun x y => |x - y|
   holonomy_preserves := fun x y => Path.stepChain (h x y)
+  separates := fun x y hxy => by
+    have h1 : |x - y| = |x - x| := hxy
+    rw [sub_self, abs_zero, abs_eq_zero] at h1
+    omega
+
+/-- The sign of `x - y` is a transverse structure on a transversely orientable foliation. -/
+noncomputable def orientedStructure (φ : Equiv.Perm Int) (h : TransverselyOrientable φ) :
+    TransverseStructure φ where
+  invariant := fun x y => (x - y).sign
+  holonomy_preserves := fun x y => Path.stepChain (by
+    rcases lt_trichotomy x y with hxy | rfl | hxy
+    · have h1 := h x y hxy
+      rw [Int.sign_eq_neg_one_of_neg (by omega), Int.sign_eq_neg_one_of_neg (by omega)]
+    · rw [sub_self, sub_self]
+    · have h1 := h y x hxy
+      rw [Int.sign_eq_one_of_pos (by omega), Int.sign_eq_one_of_pos (by omega)])
+  separates := fun x y hxy => by
+    have h1 : (x - y).sign = (x - x).sign := hxy
+    rw [sub_self, Int.sign_zero, Int.sign_eq_zero_iff_zero] at h1
+    omega
 
 /-- The Möbius band is Riemannian. -/
 theorem moebius_riemannian : RiemannianFoliation moebiusHolonomy := by

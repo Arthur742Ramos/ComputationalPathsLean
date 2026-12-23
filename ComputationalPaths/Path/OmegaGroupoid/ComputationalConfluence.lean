@@ -1,20 +1,22 @@
 import ComputationalPaths.Path.Basic.Core
 /-
-# Computational Confluence Meets ω-Groupoid
+# Derivations from single rewrite steps
 
-This module connects the rewrite confluence infrastructure to the computational
-omega-groupoid construction.  The key insight is that confluence of the rewrite
-system provides "computational content" for the 2-cells (derivations) in the
-ω-groupoid, while contractibility at level 3+ ensures coherence.
+This module lists the 2-cells (`Derivation₂`) that single rewrite steps give, their
+whiskerings, and 3-cells between parallel 2-cells.
+
+Confluence of the rewrite system is not used here, in spite of the name of the module.
+The 3-cells come from `contractibility₃`, which connects any two parallel derivations and
+can end in the constructor `MetaStep₃.rweq_transport` (see `Path/OmegaGroupoid.lean`).
 
 ## Main Results
 
-- `ConfluenceDerivation₂`: from confluence, build Derivation₂ witnesses
-- `rw_to_derivation₂`: embed Rw into Derivation₂
-- `derivation₂_depth_bounds`: bounds on derivation depth
-- `derivation₂_toRwEq_sound`: soundness of the embedding
-- Whiskering preserves confluence witnesses
-- Confluence and contractibility interaction
+- `step_to_derivation₂`: a rewrite step as a `Derivation₂`
+- `step_to_derivation₂_sound`: its underlying `RwEq` is the one of the step
+- `derivation₂_vcomp_depth`, `derivation₂_inv_depth`: depth of derivations
+- `step_whisker_left`, `step_whisker_right`, `step_hcomp`: steps inside composites
+- `confluence_implies_3cell`: parallel derivations are connected by a 3-cell, from
+  `contractibility₃` alone
 
 ## References
 
@@ -38,11 +40,10 @@ universe u
 
 variable {A : Type u} {a b c : A}
 
-/-! ## Embedding Rw into Derivation₂
+/-! ## Steps as derivations
 
-The reflexive-transitive closure `Rw` embeds into `Derivation₂` because
-each `Step` gives a `Derivation₂.step`, and `Rw` is built from steps
-by reflexivity and transitivity. -/
+`Rw` is a proposition and `Derivation₂` is not, so only steps are turned into
+derivations here, not proofs of `Rw`. -/
 
 /-- Embed a single step into a Derivation₂. -/
 noncomputable def step_to_derivation₂ {p q : Path a b}
@@ -104,15 +105,11 @@ theorem refl_derivation₂_sound (p : Path a b) :
     (refl_derivation₂ p).toRwEq = rweq_refl p := by
   rfl
 
-/-! ## Confluence Yields Unique Derivation₃
+/-! ## 3-cells between parallel derivations -/
 
-The core connection: confluence of the rewrite system, combined with
-contractibility₃, means that any two derivations between the same
-paths are connected by a 3-cell. -/
-
-/-- Any two Derivation₂ values between the same paths are connected by
-a Derivation₃.  This is the contractibility₃ theorem from the ω-groupoid
-module, restated here for clarity. -/
+/-- Any two Derivation₂ values between the same paths are connected by a Derivation₃.
+This is `contractibility₃` from the ω-groupoid module.  Despite the name, there is no
+confluence hypothesis and the 3-cell isn't built from confluence squares. -/
 noncomputable def confluence_implies_3cell {p q : Path a b}
     (d₁ d₂ : Derivation₂ p q) : Derivation₃ d₁ d₂ :=
   contractibility₃ d₁ d₂
@@ -160,7 +157,7 @@ noncomputable def step_hcomp {p p' : Path a b} {q q' : Path b c}
     Derivation₂ (Path.trans p q) (Path.trans p' q') :=
   hcomp (step_to_derivation₂ hp) (step_to_derivation₂ hq)
 
-/-! ## Derived Groupoid Laws via Confluence -/
+/-! ## Groupoid laws as single steps -/
 
 /-- Left unit law: `refl · p ≈ p` as a derivation. -/
 noncomputable def unit_left_derivation (p : Path a b) :
@@ -227,7 +224,7 @@ noncomputable def inv_right_coherence (p : Path a b)
 
 /-! ## Depth Analysis -/
 
-/-- A step-composed derivation has bounded depth. -/
+/-- The derivation of a step has depth 1. -/
 def step_derivation₂_depth_eq {p q : Path a b} (h : Step p q) :
     (step_to_derivation₂ h).depth = 1 := rfl
 
@@ -242,10 +239,10 @@ theorem inv_depth {p q : Path a b} (d : Derivation₂ p q) :
 
 /-! ## Summary
 
-The computational confluence module establishes:
-1. **Embedding**: Step embeds into Derivation₂
-2. **Contractibility**: all parallel 2-cells are connected by 3-cells
-3. **Coherence**: all derivations of groupoid laws are canonically connected
+This module records:
+1. **Steps**: each `Step` gives a `Derivation₂`
+2. **Contractibility**: all parallel 2-cells are connected by 3-cells (`contractibility₃`)
+3. **Coherence**: its instances for derivations of the groupoid laws
 4. **Whiskering**: step derivations lift through horizontal composition
 -/
 

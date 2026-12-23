@@ -4,8 +4,11 @@
 This module packages the core homotopy-theoretic facts about based path spaces:
 they are contractible, their evaluation map is a fibration (path lifting), and
 the based path space deformation retracts to its basepoint. We additionally
-develop free path spaces, the path space monad structure, and coherence
-witnesses.
+develop free path spaces and coherence witnesses.
+
+The operations `pathSpaceConcat` and `pathSpaceJoin` are degenerate: the first returns its
+second argument and the second is constant at the basepoint.  Their laws hold because the
+based path space is contractible.  They don't compose paths, and no monad is defined.
 
 ## Key Results
 
@@ -14,7 +17,7 @@ witnesses.
 - `basedPathSpaceDeformationRetract`: deformation retract to the basepoint
 - `FreePathSpace`: free (unbased) path space
 - `freePathSpaceProj`: source and target projections
-- `pathSpaceConcat`: concatenation on path spaces
+- `pathSpaceConcat`: the second projection, as an operation on the based path space
 - Path coherence witnesses for all operations
 
 ## References
@@ -198,7 +201,8 @@ noncomputable def freePathSpace_reverse_target_path {A : Type u} (p : FreePathSp
 
 /-! ## Based Path Space as a Fiber -/
 
-/-- The based path space is the fiber of the source projection over a. -/
+/-- The map from the based path space at `a` to the fiber of the source projection over `a`.
+It isn't onto: its values have one-step traces. -/
 noncomputable def basedPathSpace_as_fiber (A : Type u) (a : A) :
     PathSpace A a → Fiber freePathSpaceSource a :=
   fun ⟨y, p⟩ =>
@@ -225,8 +229,8 @@ noncomputable def basedPathSpace_fiber_target_path (A : Type u) (a : A)
 
 /-! ## Concatenation on Path Spaces -/
 
-/-- Concatenate two based paths: since the space is contractible,
-    just return the second. -/
+/-- An operation on the based path space that returns its second argument.  It doesn't
+    compose paths: two paths that both start at `a` have no composite. -/
 noncomputable def pathSpaceConcat {A : Type u} {a : A}
     (_p : PathSpace A a) (q : PathSpace A a) :
     PathSpace A a := q
@@ -253,13 +257,14 @@ noncomputable def pathSpaceConcat_assoc_path {A : Type u} {a : A}
     Path (pathSpaceConcat (pathSpaceConcat p q) r) (pathSpaceConcat p (pathSpaceConcat q r)) :=
   Path.stepChain (pathSpaceConcat_assoc p q r)
 
-/-- Path witness: concatenation with the basepoint is identity. -/
+/-- Path witness: concatenation with the basepoint on the right gives the basepoint, not
+`p`, because `pathSpaceConcat` returns its second argument. -/
 noncomputable def pathSpaceConcat_base_right {A : Type u} {a : A}
     (p : PathSpace A a) :
     Path (pathSpaceConcat p (pathSpaceBase A a)) (pathSpaceBase A a) :=
   (pathSpaceContr A a).contr (pathSpaceConcat p (pathSpaceBase A a))
 
-/-- Path witness: concatenation with the basepoint on the left. -/
+/-- Path witness: concatenation with the basepoint on the left gives `p`. -/
 noncomputable def pathSpaceConcat_base_left {A : Type u} {a : A}
     (p : PathSpace A a) :
     Path (pathSpaceConcat (pathSpaceBase A a) p) p :=
@@ -291,37 +296,41 @@ noncomputable def loopSpaceEmbed_eval_path {A : Type u} {a : A}
     Path (pathSpaceEval (loopSpaceEmbed p).1) a :=
   Path.refl a
 
-/-! ## Path Space Monad Structure -/
+/-! ## Constant paths and a constant join
 
-/-- The unit of the path space monad: embed a point as a constant path. -/
+No monad is defined: the type `PathSpace A a` depends on the point `a`, and `pathSpaceJoin`
+is a constant map. -/
+
+/-- The constant path at a point. -/
 noncomputable def pathSpaceUnit {A : Type u} (a : A) : PathSpace A a :=
   pathSpaceBase A a
 
-/-- The multiplication (join) of the path space monad: flatten nested
-    path spaces. -/
+/-- The constant map from the nested based path space to the basepoint.  It ignores its
+    argument. -/
 noncomputable def pathSpaceJoin {A : Type u} {a : A}
     (_pp : PathSpace (PathSpace A a) (pathSpaceBase A a)) :
     PathSpace A a :=
   pathSpaceBase A a
 
-/-- The path space monad multiplication returns the basepoint path. -/
+/-- `pathSpaceJoin` is constant at the basepoint. -/
 theorem pathSpaceJoin_eq_base {A : Type u} {a : A}
     (pp : PathSpace (PathSpace A a) (pathSpaceBase A a)) :
     pathSpaceJoin pp = pathSpaceBase A a := rfl
 
-/-- Path witness: the path space monad multiplication returns the basepoint path. -/
+/-- Path witness: `pathSpaceJoin` is constant at the basepoint. -/
 noncomputable def pathSpaceJoin_base_path {A : Type u} {a : A}
     (pp : PathSpace (PathSpace A a) (pathSpaceBase A a)) :
     Path (pathSpaceJoin pp) (pathSpaceBase A a) :=
   Path.stepChain (pathSpaceJoin_eq_base pp)
 
-/-- Path witness: evaluating the monad multiplication gives the basepoint. -/
+/-- Path witness: the values of `pathSpaceJoin` end at `a`. -/
 noncomputable def pathSpaceJoin_eval_path {A : Type u} {a : A}
     (pp : PathSpace (PathSpace A a) (pathSpaceBase A a)) :
     Path (pathSpaceEval (pathSpaceJoin pp)) a :=
   Path.refl a
 
-/-- Path witness: the monad unit law (unit followed by join is identity). -/
+/-- Path witness: `pathSpaceJoin` of the basepoint is joined to every `p`.  This is
+    contractibility of the based path space, not a unit law. -/
 noncomputable def pathSpace_unit_join_path {A : Type u} {a : A}
     (p : PathSpace A a) :
     Path (pathSpaceJoin (pathSpaceBase (PathSpace A a) (pathSpaceBase A a))) p :=
@@ -331,14 +340,14 @@ noncomputable def pathSpace_unit_join_path {A : Type u} {a : A}
 
 /-! ## Coherence Witnesses -/
 
-/-- Path witness: contractibility is coherent with the evaluation map. -/
+/-- Path witness: the evaluation map is the first projection. -/
 noncomputable def pathSpace_eval_coherence {A : Type u} {a : A}
     (x : PathSpace A a) :
     Path (pathSpaceEval x) x.1 :=
   Path.refl _
 
-/-- Path witness: the deformation retract is compatible with
-    the evaluation map. -/
+/-- Path witness: the end of the deformation retraction, the basepoint, evaluates to
+    `a`. -/
 noncomputable def deformationRetract_eval_coherence {A : Type u} {a : A}
     (_x : PathSpace A a) :
     Path
@@ -365,9 +374,10 @@ their evaluation map via path lifting, and the induced deformation retract to
 the basepoint. Additionally we develop:
 
 1. **Free path space**: `FreePathSpace` with source/target projections
-2. **Path operations**: reverse, concatenation on path spaces
+2. **Path operations**: reverse of a free path
 3. **Loop space embedding**: loops as fibers of the evaluation map
-4. **Monad structure**: unit and join for the path space monad
+4. **Degenerate operations**: `pathSpaceConcat` and `pathSpaceJoin`, with laws that hold by
+   contractibility
 5. **Path coherence**: witnesses for all key identities and operations
 -/
 

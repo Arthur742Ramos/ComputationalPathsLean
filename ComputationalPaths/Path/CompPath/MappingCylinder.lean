@@ -4,16 +4,25 @@
 This module defines the mapping cylinder of a map `f : A → B` using the
 computational pushout construction. The mapping cylinder is the pushout of
 the cylinder `A × Interval` and `B` along `A`, where `A` includes into the
-cylinder at the left endpoint of the interval.
+cylinder at the left endpoint of the interval.  The two ends of the interval are
+joined by a path, so the cylinder retracts onto `B`.
 
 ## Key Results
 
-- `Interval`: two-point interval type
+- `Interval`, `Interval.seg`: two points glued by a path
 - `Cylinder`: product `A × Interval`
 - `MappingCylinder`: mapping cylinder as a pushout
-- `MappingCylinder.inCylinder` and `MappingCylinder.inTarget`: canonical inclusions
-- `MappingCylinder.bottom`, `MappingCylinder.top`: endpoint embeddings of `A`
+- `MappingCylinder.inCylinder` and `MappingCylinder.inTarget`: the maps from the cylinder and
+  from `B`
+- `MappingCylinder.bottom`, `MappingCylinder.top`: endpoint maps from `A`
+- `MappingCylinder.top_eq_iff`: `top` identifies exactly the points that `f` identifies, so it is
+  injective only if `f` is
 - `MappingCylinder.glue`: path identifying the bottom with `f`
+- `MappingCylinder.topPath`: path from the top to `f`, along the interval
+- `MappingCylinder.retract`, `MappingCylinder.retractEquiv`: the retraction onto `B`
+
+The cylinder is a quotient type without a topology.  So `f` isn't replaced by an embedding of `A`,
+as it is in the topological mapping cylinder.
 
 ## References
 
@@ -23,6 +32,7 @@ cylinder at the left endpoint of the interval.
 
 import ComputationalPaths.Path.CompPath.PushoutCompPath
 import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
 
 namespace ComputationalPaths
 namespace Path
@@ -32,10 +42,38 @@ universe u
 
 /-! ## Interval and cylinder -/
 
-/-- The interval with two endpoints. -/
-inductive Interval : Type u
-  | /-- Left endpoint. -/ left : Interval
-  | /-- Right endpoint. -/ right : Interval
+/-- The two ends of the interval, before gluing. -/
+inductive IntervalEnd : Type u
+  | /-- Left end. -/ left : IntervalEnd
+  | /-- Right end. -/ right : IntervalEnd
+
+/-- The relation that glues the left end to the right end. -/
+inductive IntervalRel : IntervalEnd.{u} → IntervalEnd.{u} → Prop
+  | seg : IntervalRel IntervalEnd.left IntervalEnd.right
+
+/-- The interval: two endpoints glued by the path `Interval.seg`. -/
+def Interval : Type u := Quot IntervalRel.{u}
+
+namespace Interval
+
+/-- Left endpoint. -/
+def left : Interval.{u} := Quot.mk _ IntervalEnd.left
+
+/-- Right endpoint. -/
+def right : Interval.{u} := Quot.mk _ IntervalEnd.right
+
+/-- The path from the left end to the right end. -/
+noncomputable def seg : Path left.{u} right.{u} :=
+  Path.stepChain (Quot.sound IntervalRel.seg)
+
+/-- Every point of the interval is joined to the left end. -/
+theorem eq_left (t : Interval.{u}) : t = left := by
+  refine Quot.inductionOn t fun e => ?_
+  cases e with
+  | left => rfl
+  | right => exact seg.proof.symm
+
+end Interval
 
 /-- The cylinder over `A`, defined as `A × Interval`. -/
 abbrev Cylinder (A : Type u) : Type u := A × Interval
@@ -56,21 +94,24 @@ namespace MappingCylinder
 
 variable {A B : Type u} (f : A → B)
 
-/-- Include the cylinder into the mapping cylinder. -/
+/-- The map from the cylinder to the mapping cylinder. -/
 noncomputable def inCylinder : Cylinder A → MappingCylinder f :=
   Pushout.inl (A := Cylinder A) (B := B) (C := A)
     (f := fun a => (a, Interval.left)) (g := f)
 
-/-- Include the target `B` into the mapping cylinder. -/
+/-- The map from the target `B` to the mapping cylinder.  It is injective, because `retract` is a
+left inverse. -/
 noncomputable def inTarget : B → MappingCylinder f :=
   Pushout.inr (A := Cylinder A) (B := B) (C := A)
     (f := fun a => (a, Interval.left)) (g := f)
 
-/-- The bottom embedding of `A` at the left endpoint. -/
+/-- The bottom endpoint map of `A`, at the left end.  By `glue` it sends `a` to the same point as
+`f a`, so it need not be injective. -/
 noncomputable def bottom (a : A) : MappingCylinder f :=
   inCylinder (f := f) (a, Interval.left)
 
-/-- The top embedding of `A` at the right endpoint. -/
+/-- The top endpoint map of `A`, at the right end.  By `topPath` it need not be injective either:
+see `top_eq_iff`. -/
 noncomputable def top (a : A) : MappingCylinder f :=
   inCylinder (f := f) (a, Interval.right)
 
@@ -79,6 +120,60 @@ noncomputable def glue (a : A) :
     Path (bottom (f := f) a) (inTarget (f := f) (f a)) :=
   Pushout.glue (A := Cylinder A) (B := B) (C := A)
     (f := fun a => (a, Interval.left)) (g := f) a
+
+/-- The path from `top a` back along the interval to `bottom a`, and then to `f a`. -/
+noncomputable def topPath (a : A) :
+    Path (top (f := f) a) (inTarget (f := f) (f a)) :=
+  Path.trans
+    (Path.congrArg (fun t => inCylinder (f := f) (a, t)) (Path.symm Interval.seg))
+    (glue (f := f) a)
+
+/-! ## The retraction onto the target -/
+
+/-- The retraction `Cyl(f) → B`: it sends `(a, t)` to `f a` and is the identity on `B`. -/
+noncomputable def retract : MappingCylinder f → B :=
+  Quot.lift
+    (fun s => match s with
+      | Sum.inl x => f x.1
+      | Sum.inr b => b)
+    (fun _ _ r => by cases r; rfl)
+
+theorem retract_inCylinder (x : Cylinder A) :
+    retract f (inCylinder (f := f) x) = f x.1 := rfl
+
+theorem retract_inTarget (b : B) :
+    retract f (inTarget (f := f) b) = b := rfl
+
+/-- The retraction followed by the inclusion of `B` is joined to the identity. -/
+theorem inTarget_retract (x : MappingCylinder f) :
+    inTarget (f := f) (retract f x) = x := by
+  refine Quot.inductionOn x fun s => ?_
+  cases s with
+  | inl y =>
+      obtain ⟨a, t⟩ := y
+      rw [Interval.eq_left t]
+      exact (glue (f := f) a).proof.symm
+  | inr b => rfl
+
+/-- `f` factors as the top endpoint map followed by the equivalence `Cyl(f) ≃ B`. -/
+theorem retract_top (a : A) : retract f (top (f := f) a) = f a := rfl
+
+/-- Two points have the same image under the top endpoint map exactly if `f` identifies them.  For
+a constant `f` all of `A` goes to one point. -/
+theorem top_eq_iff (a a' : A) : top (f := f) a = top (f := f) a' ↔ f a = f a' := by
+  constructor
+  · intro h
+    exact _root_.congrArg (retract f) h
+  · intro h
+    exact (topPath f a).proof.trans
+      ((_root_.congrArg (inTarget (f := f)) h).trans (topPath f a').proof.symm)
+
+/-- The mapping cylinder is equivalent to `B`, by the retraction and the inclusion. -/
+noncomputable def retractEquiv : SimpleEquiv (MappingCylinder f) B where
+  toFun := retract f
+  invFun := inTarget (f := f)
+  left_inv := inTarget_retract f
+  right_inv := retract_inTarget f
 
 @[simp] theorem inCylinder_def :
     inCylinder (f := f) =

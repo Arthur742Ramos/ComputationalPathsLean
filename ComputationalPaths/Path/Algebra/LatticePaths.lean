@@ -1,19 +1,19 @@
 /-
-# Lattice Operations on Computational Paths
+# The shorter and the longer of two paths
 
-Lattice-theoretic constructions for the computational-paths rewriting
-framework.  We define meet/join over paths using step-count, prove
-absorption, transport/congrArg/symm compatibility, and explore
-lattice homomorphisms and complement laws.
+Paths with the same ends are compared by the number of steps in their traces. This is a
+total preorder. `pathMeet` picks the shorter of two paths and `pathJoin` the longer one.
 
-## Main results (22 theorems)
+## Main results
 
-- Step-count preorder and its interaction with `trans`/`symm`/`congrArg`
-- Proof-level meet/join via step count
-- Absorption laws
-- Transport / congrArg / symm distributes over meet/join
-- Lattice homomorphisms via `congrArg`
-- Complement laws via `symm`
+- the preorder and its interaction with `trans`, `symm` and `congrArg`
+- `pathMeet` and `pathJoin` are idempotent and satisfy the absorption laws
+- `congrArg_pathMeet`, `congrArg_pathJoin`, `symm_pathMeet`, `symm_pathJoin`: `congrArg f` and
+  `symm` keep both operations
+- `pathMeet_not_comm`, `pathJoin_not_comm`: the operations aren't commutative, since two different
+  paths can have the same length. So this is no lattice in the usual sense
+- `trans_symm_cancel`, `symm_trans_cancel`: a loop and its inverse compose to the equation of
+  the empty path. These are inverse laws, not laws for complements in a lattice
 -/
 
 import ComputationalPaths.Path.Basic
@@ -87,6 +87,18 @@ theorem pathJoin_idem {a b : A} (p : Path a b) :
     pathJoin p p = p := by
   simp [pathJoin]
 
+/-- Two different loops of the same length: `pathMeet` picks the first one in both orders. -/
+theorem pathMeet_not_comm : ∃ p q : Path true true, pathMeet p q ≠ pathMeet q p := by
+  refine ⟨⟨[⟨true, true, rfl⟩], rfl⟩, ⟨[⟨false, false, rfl⟩], rfl⟩, fun h => ?_⟩
+  have h1 := _root_.congrArg Path.steps h
+  simp [pathMeet] at h1
+
+/-- Two different loops of the same length: `pathJoin` picks the second one in both orders. -/
+theorem pathJoin_not_comm : ∃ p q : Path true true, pathJoin p q ≠ pathJoin q p := by
+  refine ⟨⟨[⟨true, true, rfl⟩], rfl⟩, ⟨[⟨false, false, rfl⟩], rfl⟩, fun h => ?_⟩
+  have h1 := _root_.congrArg Path.steps h
+  simp [pathJoin] at h1
+
 /-- Meet agrees at proof level (UIP). -/
 theorem pathMeet_toEq {a b : A} (p q : Path a b) :
     (pathMeet p q).toEq = p.toEq := by
@@ -133,6 +145,21 @@ theorem transport_pathJoin {D : A → Sort v} {a b : A}
 
 /-! ## congrArg through lattice operations -/
 
+/-- `congrArg f` keeps the shorter path. -/
+theorem congrArg_pathMeet (f : A → B) {a b : A} (p q : Path a b) :
+    Path.congrArg f (pathMeet p q) = pathMeet (Path.congrArg f p) (Path.congrArg f q) := by
+  unfold pathMeet
+  rw [congrArg_stepCount, congrArg_stepCount]
+  split <;> rfl
+
+/-- `congrArg f` keeps the longer path. -/
+theorem congrArg_pathJoin (f : A → B) {a b : A} (p q : Path a b) :
+    Path.congrArg f (pathJoin p q) = pathJoin (Path.congrArg f p) (Path.congrArg f q) := by
+  unfold pathJoin
+  rw [congrArg_stepCount, congrArg_stepCount]
+  split <;> rfl
+
+/-- The equation of `congrArg f (pathMeet p q)` is the one of `congrArg f p`. -/
 theorem congrArg_pathMeet_toEq (f : A → B) {a b : A}
     (p q : Path a b) :
     (Path.congrArg f (pathMeet p q)).toEq =
@@ -141,6 +168,7 @@ theorem congrArg_pathMeet_toEq (f : A → B) {a b : A}
   cases q with | mk sq pq =>
   cases pp; cases pq; rfl
 
+/-- The equation of `congrArg f (pathJoin p q)` is the one of `congrArg f p`. -/
 theorem congrArg_pathJoin_toEq (f : A → B) {a b : A}
     (p q : Path a b) :
     (Path.congrArg f (pathJoin p q)).toEq =
@@ -149,7 +177,21 @@ theorem congrArg_pathJoin_toEq (f : A → B) {a b : A}
   cases q with | mk sq pq =>
   cases pp; cases pq; rfl
 
-/-! ## symm distributes over lattice ops (proof level) -/
+/-! ## symm through lattice operations -/
+
+/-- `symm` keeps the shorter path. -/
+theorem symm_pathMeet {a b : A} (p q : Path a b) :
+    Path.symm (pathMeet p q) = pathMeet (Path.symm p) (Path.symm q) := by
+  unfold pathMeet
+  rw [symm_stepCount, symm_stepCount]
+  split <;> rfl
+
+/-- `symm` keeps the longer path. -/
+theorem symm_pathJoin {a b : A} (p q : Path a b) :
+    Path.symm (pathJoin p q) = pathJoin (Path.symm p) (Path.symm q) := by
+  unfold pathJoin
+  rw [symm_stepCount, symm_stepCount]
+  split <;> rfl
 
 theorem symm_pathMeet_toEq {a b : A} (p q : Path a b) :
     (Path.symm (pathMeet p q)).toEq =
@@ -165,14 +207,14 @@ theorem symm_pathJoin_toEq {a b : A} (p q : Path a b) :
   cases q with | mk sq pq =>
   cases pp; cases pq; rfl
 
-/-! ## Complement via symm -/
+/-! ## Inverse laws for loops -/
 
-/-- For loops, `trans p (symm p)` = refl at the proof level. -/
+/-- For a loop, `trans p (symm p)` has the equation of the empty path. -/
 theorem trans_symm_cancel {a : A} (p : Path a a) :
     (Path.trans p (Path.symm p)).toEq = (Path.refl a).toEq := by
   simp
 
-/-- `symm p ∘ p = refl`. -/
+/-- For a loop, `trans (symm p) p` has the equation of the empty path. -/
 theorem symm_trans_cancel {a : A} (p : Path a a) :
     (Path.trans (Path.symm p) p).toEq = (Path.refl a).toEq := by
   simp
