@@ -1,21 +1,28 @@
 /-
 # Covering Space Theory via Computational Paths
 
-Deep covering-space constructions that leverage `Path.trans`, `Step`, and `RwEq`
-from the computational paths framework.
+Path lifting, monodromy and deck transformations for maps with step lifting, and the
+classification of connected coverings of a graph by stabilizers.
+
+A `Step` in a type contains a proof that its two ends are equal.  So every map has the
+lifting property of `CoveringMap`, in exactly one way (`CoveringMap.ofFun`,
+`CoveringMap.ext_of_proj`), monodromy fixes every point of the fiber
+(`monodromy_eq_self`), and sections 1 to 3 hold for arbitrary maps.  Section 4 uses edges
+that join different points, and there coverings carry information.
 
 ## Contents
 
 1. **Covering space lifting property** — Given a covering map `p` and a path in
-   the base, lift it uniquely step by step using `Path.trans`.  Uniqueness by
-   induction on path steps.
+   the base, lift it step by step.
 2. **Monodromy action** — The fundamental group acts on the fiber via path
    lifting.  Well-definedness proved via `RwEq`: if `RwEq path1 path2` then
    they induce the same monodromy.
 3. **Deck transformations** — Automorphisms of the covering commute with
    projection, proved using `Path`/`Step` structure.
-4. **Classification theorem sketch** — Covering spaces correspond to subgroups
-   of π₁.
+4. **Stabilizers and classification** — Loops that fix a point of the fiber.
+   `GraphCovering` is a covering of a graph, and `classification_same_stabilizer` proves
+   that two connected coverings with the same stabilizer are isomorphic.  That every
+   subgroup occurs as a stabilizer is not proved.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -28,14 +35,50 @@ universe u v
 
 /-! ## 1. Covering map and lifting -/
 
-/-- A covering map bundles a projection `proj` and a local lifting function
-    `liftStep` that lifts each base `Step` to a total-space `Step` starting
-    at a specified fiber point. -/
+/-- A map `proj` with a function `liftStep` that lifts each base `Step` to a total-space
+    `Step` starting at a specified fiber point.
+
+    Every map `E → B` has exactly one such structure (`CoveringMap.ofFun`,
+    `CoveringMap.ext_of_proj`), because the ends of a `Step` are equal.  So this is not the
+    topological notion: the constant map from `Bool` to a point qualifies.  For coverings
+    of a graph see `GraphCovering`, and for spaces Mathlib's `IsCoveringMap`. -/
 structure CoveringMap (E B : Type u) where
   proj : E → B
   liftStep : ∀ (s : Step B) (e : E), proj e = s.src → Step E
   liftStep_src : ∀ s e h, (liftStep s e h).src = e
   liftStep_tgt_proj : ∀ s e h, proj (liftStep s e h).tgt = s.tgt
+
+/-- Every map lifts steps: the lift of a step at `e` is the constant step at `e`. -/
+def CoveringMap.ofFun {E B : Type u} (f : E → B) : CoveringMap E B where
+  proj := f
+  liftStep := fun _ e _ => ⟨e, e, rfl⟩
+  liftStep_src := fun _ _ _ => rfl
+  liftStep_tgt_proj := fun s _ h => h.trans s.proof
+
+/-- The lift of a step is determined: it is the constant step. -/
+theorem CoveringMap.liftStep_eq {E B : Type u} (cov : CoveringMap E B) (s : Step B) (e : E)
+    (h : cov.proj e = s.src) : cov.liftStep s e h = ⟨e, e, rfl⟩ := by
+  have hs := cov.liftStep_src s e h
+  revert hs
+  generalize cov.liftStep s e h = t
+  obtain ⟨x, y, hxy⟩ := t
+  intro hs
+  have hs' : x = e := hs
+  subst hs'
+  subst hxy
+  rfl
+
+/-- Two covering maps with the same projection are equal. -/
+theorem CoveringMap.ext_of_proj {E B : Type u} {c d : CoveringMap E B}
+    (h : c.proj = d.proj) : c = d := by
+  have hl : ∀ s e hc hd, c.liftStep s e hc = d.liftStep s e hd := fun s e hc hd =>
+    (c.liftStep_eq s e hc).trans (d.liftStep_eq s e hd).symm
+  cases c
+  cases d
+  cases h
+  congr 1
+  funext s e hc
+  exact hl s e hc hc
 
 /-! ## 1a. Well-formed step chains and honest lifting -/
 
@@ -145,6 +188,17 @@ noncomputable def liftChain (cov : CoveringMap E B)
     (a : B) (e : E) (he : cov.proj e = a) :
     (liftChain cov (StepChain.nil a) e he).path = Path.refl e := rfl
 
+/-- The lift of any chain ends where it starts, because each lifted step does. -/
+theorem liftChain_endpoint_eq (cov : CoveringMap E B)
+    {a b : B} (chain : StepChain B a b) (e : E) (he : cov.proj e = a) :
+    (liftChain cov chain e he).endpoint = e := by
+  induction chain generalizing e with
+  | nil _ => rfl
+  | cons s hsrc tail ih =>
+      refine (ih (cov.liftStep s e (he.trans hsrc.symm)).tgt
+        (cov.liftStep_tgt_proj s e (he.trans hsrc.symm))).trans ?_
+      rw [cov.liftStep_eq]
+
 /-- Lifting a concatenated chain has the endpoint obtained by lifting the left
 chain and then continuing with the right chain. -/
 theorem liftChain_append_endpoint (cov : CoveringMap E B)
@@ -213,6 +267,12 @@ that records actual lifted step traces. -/
 noncomputable def monodromy (cov : CoveringMap E B) {b : B}
     (γ : Path b b) : Fiber cov b → Fiber cov b :=
   fun ⟨e, he⟩ => liftPath cov γ e he
+
+/-- The monodromy of every loop is the identity of the fiber. -/
+theorem monodromy_eq_self (cov : CoveringMap E B) {b : B}
+    (γ : Path b b) (fiber : Fiber cov b) : monodromy cov γ fiber = fiber := by
+  rcases fiber with ⟨e, he⟩
+  rfl
 
 /-- Equality-only monodromy respects path composition.  The corresponding
     trace-level statement is `chainMonodromy_append`. -/
@@ -344,11 +404,12 @@ theorem mapPath_symm (φ : DeckTransformation cov)
 
 end DeckTransformation
 
-/-! ## 4. Classification theorem sketch -/
+/-! ## 4. Stabilizers -/
 
 /-- The stabilizer subgroup: loops in the base whose monodromy fixes a
     chosen basepoint `e₀` in the fiber.  Expressed as a predicate on loops
-    (a subgroup of π₁(B, b₀) modulo `RwEq`). -/
+    (a subgroup of π₁(B, b₀) modulo `RwEq`).  Every loop satisfies it
+    (`monodromy_eq_self`); `GraphCovering.Stabilizes` is the notion that can fail. -/
 noncomputable def stabilizerSubgroup (cov : CoveringMap E B)
     (b₀ : B) (e₀ : Fiber cov b₀) (γ : Path b₀ b₀) : Prop :=
   monodromy cov γ e₀ = e₀
@@ -393,24 +454,230 @@ theorem stabilizerSubgroup_rweq (cov : CoveringMap E B)
   rw [← monodromy_rweq_invariant cov hr e₀]
   exact h
 
-/-- **Classification theorem (sketch)**: membership in the stabilizer is
-    equivalent to the monodromy fixing the basepoint. -/
+/-- Membership in the stabilizer means that the monodromy fixes the basepoint.  This
+    unfolds the definition.  The classification of coverings by stabilizers is
+    `classification_same_stabilizer` below. -/
 theorem classification_sketch (cov : CoveringMap E B)
     {b₀ : B} {e₀ : Fiber cov b₀}
     (γ : Path b₀ b₀) :
     stabilizerSubgroup cov b₀ e₀ γ ↔ monodromy cov γ e₀ = e₀ :=
   Iff.rfl
 
-/-- Two coverings with the same stabilizer agree on which loops fix the
-    basepoint.  This is the core of the classification: the stabilizer
-    determines the covering up to isomorphism. -/
-theorem classification_same_stabilizer
-    {E₁ E₂ : Type u} (cov₁ : CoveringMap E₁ B) (cov₂ : CoveringMap E₂ B)
-    {b₀ : B} {e₁ : Fiber cov₁ b₀} {e₂ : Fiber cov₂ b₀}
-    (h_stab : ∀ γ : Path b₀ b₀,
-      monodromy cov₁ γ e₁ = e₁ ↔ monodromy cov₂ γ e₂ = e₂)
-    (γ : Path b₀ b₀) :
-    (monodromy cov₁ γ e₁ = e₁) ↔ (monodromy cov₂ γ e₂ = e₂) :=
-  h_stab γ
+/-! ## 5. Coverings of a graph
+
+Now the base is a graph: a type `B` of vertices and a type `R a b` of edges from `a` to
+`b`, which may join different vertices.  A covering is given by its fibers and, for every
+edge, the bijection between the fibers over its ends that sends a point to the end of the
+unique lift of the edge starting there. -/
+
+/-- A covering of the graph `R` on `B`: over every edge `r` from `a` to `b` and every point
+of the fiber over `a` there is one lift of `r` that starts at the point, and it ends at
+`act r x`; over every point of the fiber over `b` there is one lift that ends there, and it
+starts at `actInv r y`.  This is the description of a covering by the action on its fibers
+(Hatcher, *Algebraic Topology*, Section 1.3). -/
+structure GraphCovering {B : Type u} (R : B → B → Type v) where
+  /-- The fiber over a vertex. -/
+  fib : B → Type u
+  /-- The end of the lift that starts at a given point. -/
+  act : {a b : B} → R a b → fib a → fib b
+  /-- The start of the lift that ends at a given point. -/
+  actInv : {a b : B} → R a b → fib b → fib a
+  /-- The lift that ends at the end of the lift from `x` starts at `x`. -/
+  actInv_act : ∀ {a b : B} (r : R a b) (x : fib a), actInv r (act r x) = x
+  /-- The lift that starts at the start of the lift to `y` ends at `y`. -/
+  act_actInv : ∀ {a b : B} (r : R a b) (y : fib b), act r (actInv r y) = y
+
+/-- Edge paths in a graph; edges may be crossed in both directions. -/
+inductive EdgePath {B : Type u} (R : B → B → Type v) (a : B) : B → Type (max u v) where
+  | nil : EdgePath R a a
+  | fwd {b c : B} (w : EdgePath R a b) (r : R b c) : EdgePath R a c
+  | bwd {b c : B} (w : EdgePath R a b) (r : R c b) : EdgePath R a c
+
+namespace EdgePath
+
+variable {B : Type u} {R : B → B → Type v}
+
+/-- Concatenation of edge paths. -/
+def append {a b : B} (w : EdgePath R a b) : {c : B} → EdgePath R b c → EdgePath R a c
+  | _, nil => w
+  | _, fwd w' r => fwd (append w w') r
+  | _, bwd w' r => bwd (append w w') r
+
+/-- The reversed edge path. -/
+def reverse {a : B} : {b : B} → EdgePath R a b → EdgePath R b a
+  | _, nil => nil
+  | _, fwd w r => append (bwd nil r) (reverse w)
+  | _, bwd w r => append (fwd nil r) (reverse w)
+
+end EdgePath
+
+namespace GraphCovering
+
+variable {B : Type u} {R : B → B → Type v}
+
+/-- The end of the lift of an edge path that starts at a given point. -/
+def transport (P : GraphCovering R) {a : B} : {b : B} → EdgePath R a b → P.fib a → P.fib b
+  | _, .nil, x => x
+  | _, .fwd w r, x => P.act r (P.transport w x)
+  | _, .bwd w r, x => P.actInv r (P.transport w x)
+
+theorem transport_append (P : GraphCovering R) {a b c : B} (w : EdgePath R a b)
+    (w' : EdgePath R b c) (x : P.fib a) :
+    P.transport (w.append w') x = P.transport w' (P.transport w x) := by
+  induction w' with
+  | nil => rfl
+  | fwd w' r ih => exact _root_.congrArg (P.act r) ih
+  | bwd w' r ih => exact _root_.congrArg (P.actInv r) ih
+
+theorem transport_reverse (P : GraphCovering R) {a b : B} (w : EdgePath R a b)
+    (x : P.fib a) : P.transport w.reverse (P.transport w x) = x := by
+  induction w with
+  | nil => rfl
+  | fwd w r ih =>
+      rw [EdgePath.reverse, transport_append]
+      show P.transport w.reverse (P.actInv r (P.act r (P.transport w x))) = x
+      rw [P.actInv_act, ih]
+  | bwd w r ih =>
+      rw [EdgePath.reverse, transport_append]
+      show P.transport w.reverse (P.act r (P.actInv r (P.transport w x))) = x
+      rw [P.act_actInv, ih]
+
+/-- The loop `w` lifts to a loop at `x`. -/
+def Stabilizes (P : GraphCovering R) {b : B} (x : P.fib b) (w : EdgePath R b b) : Prop :=
+  P.transport w x = x
+
+/-- Every point of the total space can be reached from `x₀` by the lift of an edge path. -/
+def ConnectedFrom (P : GraphCovering R) {b₀ : B} (x₀ : P.fib b₀) : Prop :=
+  ∀ (b : B) (x : P.fib b), ∃ w : EdgePath R b₀ b, P.transport w x₀ = x
+
+/-- An isomorphism of coverings: bijections of the fibers that respect the lifts of
+edges. -/
+structure Iso (P Q : GraphCovering R) where
+  /-- The map on each fiber. -/
+  toFun : (b : B) → P.fib b → Q.fib b
+  /-- The inverse map on each fiber. -/
+  invFun : (b : B) → Q.fib b → P.fib b
+  /-- Left inverse law. -/
+  left_inv : ∀ b x, invFun b (toFun b x) = x
+  /-- Right inverse law. -/
+  right_inv : ∀ b y, toFun b (invFun b y) = y
+  /-- Lifts of edges go to lifts of edges. -/
+  map_act : ∀ {a b : B} (r : R a b) (x : P.fib a), toFun b (P.act r x) = Q.act r (toFun a x)
+
+/-- An isomorphism respects the lifts of edge paths. -/
+theorem Iso.map_transport {P Q : GraphCovering R} (φ : Iso P Q) {a b : B}
+    (w : EdgePath R a b) (x : P.fib a) :
+    φ.toFun b (P.transport w x) = Q.transport w (φ.toFun a x) := by
+  induction w with
+  | nil => rfl
+  | fwd w r ih => exact (φ.map_act r _).trans (_root_.congrArg (Q.act r) ih)
+  | bwd w r ih =>
+      show φ.toFun _ (P.actInv r (P.transport w x)) = Q.actInv r (Q.transport w (φ.toFun _ x))
+      rw [← ih, ← Q.actInv_act r (φ.toFun _ (P.actInv r (P.transport w x))), ← φ.map_act,
+        P.act_actInv]
+
+/-- If the loops that fix `x₀` also fix `y₀`, two edge paths that take `x₀` to the same
+point take `y₀` to the same point. -/
+theorem transport_eq_of_stabilizes {P Q : GraphCovering R} {b₀ : B} {x₀ : P.fib b₀}
+    {y₀ : Q.fib b₀} (h : ∀ w, P.Stabilizes x₀ w → Q.Stabilizes y₀ w) {b : B}
+    (w w' : EdgePath R b₀ b) (hw : P.transport w x₀ = P.transport w' x₀) :
+    Q.transport w y₀ = Q.transport w' y₀ := by
+  have h₁ : P.Stabilizes x₀ (w.append w'.reverse) := by
+    show P.transport _ x₀ = x₀
+    rw [transport_append, hw, transport_reverse]
+  have h₂ : Q.transport (w.append w'.reverse) y₀ = y₀ := h _ h₁
+  rw [transport_append] at h₂
+  -- transport along the reversed path is injective
+  have inj : ∀ {a c : B} (v : EdgePath R a c) (p q : Q.fib c),
+      Q.transport v.reverse p = Q.transport v.reverse q → p = q := by
+    intro a c v
+    induction v with
+    | nil => exact fun _ _ e => e
+    | fwd v r ih =>
+        intro p q e
+        rw [EdgePath.reverse, transport_append, transport_append] at e
+        have e' : Q.actInv r p = Q.actInv r q := ih _ _ e
+        rw [← Q.act_actInv r p, e', Q.act_actInv]
+    | bwd v r ih =>
+        intro p q e
+        rw [EdgePath.reverse, transport_append, transport_append] at e
+        have e' : Q.act r p = Q.act r q := ih _ _ e
+        rw [← Q.actInv_act r p, e', Q.actInv_act]
+  apply inj w'
+  rw [h₂, transport_reverse]
+
+end GraphCovering
+
+/-- **Uniqueness in the classification of coverings** (Hatcher, Proposition 1.37, for
+    graphs).  Let `P` and `Q` be connected coverings of a graph with points `x₀` and `y₀`
+    over `b₀`.  If the same loops at `b₀` lift to loops at `x₀` and at `y₀`, there is an
+    isomorphism of coverings that takes `x₀` to `y₀`. -/
+theorem classification_same_stabilizer {B : Type u} {R : B → B → Type v}
+    (P Q : GraphCovering R) {b₀ : B} (x₀ : P.fib b₀) (y₀ : Q.fib b₀)
+    (hP : P.ConnectedFrom x₀) (hQ : Q.ConnectedFrom y₀)
+    (h_stab : ∀ w : EdgePath R b₀ b₀, P.Stabilizes x₀ w ↔ Q.Stabilizes y₀ w) :
+    ∃ φ : GraphCovering.Iso P Q, φ.toFun b₀ x₀ = y₀ := by
+  have hPQ := fun {b : B} => GraphCovering.transport_eq_of_stabilizes (b := b)
+    (fun w => (h_stab w).mp)
+  have hQP := fun {b : B} => GraphCovering.transport_eq_of_stabilizes (b := b)
+    (fun w => (h_stab w).mpr)
+  let f : (b : B) → P.fib b → Q.fib b := fun b x =>
+    Q.transport (Classical.choose (hP b x)) y₀
+  let k : (b : B) → Q.fib b → P.fib b := fun b y =>
+    P.transport (Classical.choose (hQ b y)) x₀
+  -- the value of `f` can be computed with any path to `x`
+  have hf : ∀ {b : B} (w : EdgePath R b₀ b), f b (P.transport w x₀) = Q.transport w y₀ :=
+    fun {b} w => hPQ _ _ (Classical.choose_spec (hP b (P.transport w x₀)))
+  have hk : ∀ {b : B} (w : EdgePath R b₀ b), k b (Q.transport w y₀) = P.transport w x₀ :=
+    fun {b} w => hQP _ _ (Classical.choose_spec (hQ b (Q.transport w y₀)))
+  refine ⟨⟨f, k, ?_, ?_, ?_⟩, hf .nil⟩
+  · intro b x
+    obtain ⟨w, rfl⟩ := hP b x
+    rw [hf, hk]
+  · intro b y
+    obtain ⟨w, rfl⟩ := hQ b y
+    rw [hk, hf]
+  · intro a b r x
+    obtain ⟨w, rfl⟩ := hP a x
+    rw [hf]
+    exact hf (.fwd w r)
+
+/-- Conversely, an isomorphism that takes `x₀` to `y₀` identifies the loops that lift to
+    loops there. -/
+theorem GraphCovering.Iso.stabilizes_iff {B : Type u} {R : B → B → Type v}
+    {P Q : GraphCovering R} (φ : GraphCovering.Iso P Q) {b₀ : B} (x₀ : P.fib b₀)
+    (w : EdgePath R b₀ b₀) :
+    P.Stabilizes x₀ w ↔ Q.Stabilizes (φ.toFun b₀ x₀) w := by
+  unfold GraphCovering.Stabilizes
+  rw [← φ.map_transport]
+  constructor
+  · intro h
+    rw [h]
+  · intro h
+    rw [← φ.left_inv b₀ (P.transport w x₀), h, φ.left_inv]
+
+/-- The connected double covering of the circle, as a graph with one vertex and one
+    edge: the edge exchanges the two points of the fiber. -/
+def circleDoubleCover : GraphCovering (fun _ _ : Unit => Unit) where
+  fib := fun _ => Bool
+  act := fun _ => not
+  actInv := fun _ => not
+  actInv_act := fun _ x => by cases x <;> rfl
+  act_actInv := fun _ x => by cases x <;> rfl
+
+/-- The double covering is connected, and the loop that runs once around the circle does not
+    lift to a loop.  So it is not isomorphic to the covering of the circle by itself,
+    where every loop lifts. -/
+theorem circleDoubleCover_spec :
+    circleDoubleCover.ConnectedFrom (b₀ := ()) true ∧
+      ¬ circleDoubleCover.Stabilizes (b := ()) true (.fwd .nil ()) := by
+  constructor
+  · intro b x
+    cases b
+    cases x
+    · exact ⟨.fwd .nil (), rfl⟩
+    · exact ⟨.nil, rfl⟩
+  · intro h
+    exact Bool.noConfusion h
 
 end ComputationalPaths

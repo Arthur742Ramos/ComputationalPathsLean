@@ -1,18 +1,21 @@
 /-
-# Omega-spectra for Computational Paths
+# Prespectra and Omega-spectra for Computational Paths
 
-This module defines Omega-spectra using the computational-path loop space.
-We keep the structure minimal: levels are pointed types and structure maps
-land in loop spaces defined with `Path`.
+A prespectrum is a sequence of pointed types `E n` with pointed maps `E n → Ω E (n+1)`.
+It is an Omega-spectrum if these maps are equivalences.  Here `Ω` is the type of raw loops,
+that is lists of steps, and an equivalence is a bijection with it.
 
 ## Key Results
 
-- `OmegaSpectrum`
-- `OmegaSpectrum.shift`
-- `iteratedLoopPointed`, `pathOmegaSpectrum`
+- `Prespectrum`, `Prespectrum.shift`
+- `OmegaSpectrum`, `OmegaSpectrum.shift`
+- `treeOmegaSpectrum`: an Omega-spectrum
+- `iteratedLoopPointed`, `pathOmegaSpectrum`: a prespectrum with constant maps
+- `pathOmegaSpectrum_not_surjective`: it is not an Omega-spectrum, for any `X`
 
 ## References
 
+- Adams, "Stable Homotopy and Generalised Homology", Part III
 - HoTT Book, Chapter 8
 - `SuspensionLoop` for pointed types and loop spaces
 -/
@@ -30,39 +33,128 @@ universe u
 
 /-! ## Omega-spectra -/
 
-/-- An Omega-spectrum with structure maps into computational loop spaces. -/
-structure OmegaSpectrum.{u_1} where
+/-- A prespectrum: pointed types with pointed maps from each into the loops of the next.
+Nothing is asked of the maps; they can be constant. -/
+structure Prespectrum.{u_1} where
   /-- The levelwise pointed types. -/
   level : Nat → Pointed.{u_1}
   /-- Structure maps level n -> loopPointed(level (n+1)). -/
   structureMap : (n : Nat) → PointedMap (level n) (loopPointed (level (n + 1)))
+
+/-- An Omega-spectrum: a prespectrum whose structure maps `E n → Ω E (n+1)` are bijections
+onto the raw loops. -/
+structure OmegaSpectrum.{u_1} extends Prespectrum.{u_1} where
+  /-- The structure maps are injective. -/
+  structureMap_injective : ∀ n x y,
+    (structureMap n).toFun x = (structureMap n).toFun y → x = y
+  /-- The structure maps are surjective. -/
+  structureMap_surjective : ∀ n (l : (loopPointed (level (n + 1))).carrier),
+    ∃ x, (structureMap n).toFun x = l
 
 /-- Constant pointed map to the basepoint. -/
 noncomputable def basepointMap (X Y : Pointed) : PointedMap X Y where
   toFun := fun _ => Y.pt
   map_pt := rfl
 
+/-- Shift a prespectrum by one level. -/
+noncomputable def Prespectrum.shift (E : Prespectrum) : Prespectrum where
+  level := fun n => E.level (n + 1)
+  structureMap := fun n => E.structureMap (n + 1)
+
 namespace OmegaSpectrum
 
 /-- Shift an Omega-spectrum by one level. -/
 noncomputable def shift (E : OmegaSpectrum) : OmegaSpectrum where
-  level := fun n => E.level (n + 1)
-  structureMap := fun n => E.structureMap (n + 1)
+  toPrespectrum := E.toPrespectrum.shift
+  structureMap_injective := fun n => E.structureMap_injective (n + 1)
+  structureMap_surjective := fun n => E.structureMap_surjective (n + 1)
 
 end OmegaSpectrum
 
-/-! ## Path-space spectra -/
+/-! ## An Omega-spectrum
+
+A raw loop is a list of points, so a pointed type `X` with `X ≃ List X` gives an
+Omega-spectrum that is constant in the level.  Finite trees are such a type: a tree is the
+list of its branches. -/
+
+/-- Finite trees with ordered branches. -/
+inductive LoopTree : Type where
+  | node : List LoopTree → LoopTree
+
+/-- The branches at the root. -/
+def LoopTree.branches : LoopTree → List LoopTree
+  | node l => l
+
+/-- The tree without branches is the basepoint. -/
+def treePointed : Pointed where
+  carrier := LoopTree
+  pt := .node []
+
+/-- The loop that visits the branches of a tree. -/
+def treeLoop (t : LoopTree) : Path (LoopTree.node []) (LoopTree.node []) :=
+  Path.mk (t.branches.map fun s => ComputationalPaths.Step.mk s s rfl) rfl
+
+/-- Finite trees form an Omega-spectrum. -/
+noncomputable def treeOmegaSpectrum : OmegaSpectrum where
+  level := fun _ => treePointed
+  structureMap := fun _ => { toFun := treeLoop, map_pt := rfl }
+  structureMap_injective := by
+    rintro _ ⟨l⟩ ⟨l'⟩ h
+    have h' := _root_.congrArg
+      (fun p : Path (LoopTree.node []) (LoopTree.node []) =>
+        p.steps.map ComputationalPaths.Step.src) h
+    have hs : ∀ m : List LoopTree,
+        (m.map fun s => ComputationalPaths.Step.mk s s rfl).map ComputationalPaths.Step.src
+          = m := by
+      intro m
+      induction m with
+      | nil => rfl
+      | cons s m ih => exact _root_.congrArg (List.cons s) ih
+    exact _root_.congrArg LoopTree.node ((hs l).symm.trans (h'.trans (hs l')))
+  structureMap_surjective := by
+    rintro _ ⟨s, e⟩
+    refine ⟨.node (s.map ComputationalPaths.Step.src), ?_⟩
+    have hs : ∀ m : List (ComputationalPaths.Step LoopTree),
+        ((m.map ComputationalPaths.Step.src).map
+          fun s => ComputationalPaths.Step.mk s s rfl) = m := by
+      intro m
+      induction m with
+      | nil => rfl
+      | cons s m ih =>
+          obtain ⟨x, y, hxy⟩ := s
+          cases hxy
+          exact _root_.congrArg (List.cons _) ih
+    show Path.mk _ _ = Path.mk s e
+    congr 1
+    exact hs s
+
+/-! ## Iterated loop spaces with constant maps -/
 
 /-- n-fold iterated loop space as a pointed type. -/
 noncomputable def iteratedLoopPointed (n : Nat) (X : Pointed) : Pointed :=
   Nat.recOn n X (fun _ acc => loopPointed acc)
 
-/-- Omega-spectrum built from iterated loop spaces with constant structure maps. -/
-noncomputable def pathOmegaSpectrum (X : Pointed) : OmegaSpectrum where
+/-- The prespectrum with levels `Ωⁿ X` and constant structure maps.
+
+Despite its name this is not an Omega-spectrum, for any `X`
+(`pathOmegaSpectrum_not_surjective`).  The levels go in the wrong direction as well: in an
+Omega-spectrum it is level `n` that is the loop space of level `n + 1`. -/
+noncomputable def pathOmegaSpectrum (X : Pointed) : Prespectrum where
   level := fun n => iteratedLoopPointed n X
   structureMap := fun n =>
     basepointMap (iteratedLoopPointed n X) (loopPointed (iteratedLoopPointed (n + 1) X))
 
+/-- No structure map of `pathOmegaSpectrum X` is surjective: a loop with one step is not
+reached. -/
+theorem pathOmegaSpectrum_not_surjective (X : Pointed) (n : Nat) :
+    ¬ ∀ l : (loopPointed ((pathOmegaSpectrum X).level (n + 1))).carrier,
+      ∃ x, ((pathOmegaSpectrum X).structureMap n).toFun x = l := by
+  intro h
+  let y := ((pathOmegaSpectrum X).level (n + 1)).pt
+  obtain ⟨x, hx⟩ := h (Path.stepChain (rfl : y = y))
+  have h' : (0 : Nat) = 1 :=
+    _root_.congrArg (fun p : Path y y => p.steps.length) hx
+  exact absurd h' (by decide)
 
 private noncomputable def pathAnchor {A : Type} (a : A) : Path a a :=
   Path.refl a
@@ -70,8 +162,9 @@ private noncomputable def pathAnchor {A : Type} (a : A) : Path a a :=
 /-! ## Summary -/
 
 /-!
-This module introduces Omega-spectra using computational-path loop spaces,
-including a shift operation and a canonical spectrum from iterated loops.
+This module introduces prespectra and Omega-spectra with raw loop spaces, a shift
+operation, an example of an Omega-spectrum, and the prespectrum of iterated loop spaces with
+constant maps, which is not one.
 -/
 
 /-! ## Theorems -/
@@ -111,7 +204,7 @@ theorem basepointMap_map_pt (X Y : Pointed) :
     (basepointMap X Y).map_pt = rfl := by
   rfl
 
-/-- The path omega spectrum has the correct zero-th level. -/
+/-- Level zero of `pathOmegaSpectrum X` is `X`. -/
 @[simp] theorem pathOmegaSpectrum_level_zero (X : Pointed) :
     (pathOmegaSpectrum X).level 0 = X := by
   rfl
@@ -121,9 +214,13 @@ theorem omegaSpectrum_ext (E₁ E₂ : OmegaSpectrum)
     (hl : E₁.level = E₂.level)
     (hm : HEq E₁.structureMap E₂.structureMap) :
     E₁ = E₂ := by
-  cases E₁; cases E₂; subst hl; cases hm; rfl
+  obtain ⟨⟨l₁, m₁⟩, _, _⟩ := E₁
+  obtain ⟨⟨l₂, m₂⟩, _, _⟩ := E₂
+  cases hl
+  cases hm
+  rfl
 
-/-- Shifting the path omega spectrum shifts the iterated loop level. -/
+/-- Shifting `pathOmegaSpectrum` shifts the iterated loop level. -/
 theorem pathOmegaSpectrum_shift_level (X : Pointed) (n : Nat) :
     (pathOmegaSpectrum X).shift.level n = iteratedLoopPointed (n + 1) X := by
   rfl

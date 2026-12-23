@@ -12,6 +12,7 @@ products and coproducts of pointed types.
 - `comp_assoc`, `id_comp`, `comp_id`: categorical laws
 - `PtdProduct`, `PtdCoproduct`: products and coproducts
 - `loopPtd`: the loop space pointed type
+- `loopPtdMap`, `loopPtdMap_id`, `loopPtdMap_comp`: the loop space is a functor
 
 ## References
 
@@ -154,9 +155,54 @@ noncomputable def loopPtd (X : PtdType.{u}) : PtdType.{u} where
   carrier := LoopSpace X.carrier X.pt
   pt := Path.refl X.pt
 
-/-- The loop space applied to the identity pointed map is identity. -/
+/-- The basepoint of the loop space is the reflexive path. -/
 @[simp] theorem loopPtd_pt_refl (X : PtdType.{u}) :
     (loopPtd X).pt = Path.refl X.pt := rfl
+
+/-- Move a loop along an equality of basepoints, keeping its trace. -/
+def loopCast {A : Type u} {a b : A} (h : a = b) (p : Path a a) : Path b b :=
+  h ▸ p
+
+theorem loopCast_refl {A : Type u} {a b : A} (h : a = b) :
+    loopCast h (Path.refl a) = Path.refl b := by
+  cases h
+  rfl
+
+theorem loopCast_trans {A : Type u} {a b c : A} (h : a = b) (k : b = c) (p : Path a a) :
+    loopCast k (loopCast h p) = loopCast (h.trans k) p := by
+  cases h
+  cases k
+  rfl
+
+theorem congrArg_loopCast {A B : Type u} (f : A → B) {a b : A} (h : a = b) (p : Path a a) :
+    Path.congrArg f (loopCast h p) =
+      loopCast (_root_.congrArg f h) (Path.congrArg f p) := by
+  cases h
+  rfl
+
+/-- The map `ΩX → ΩY` induced by a pointed map: apply `f` to the loop, and move the
+result from `f pt` to the basepoint of `Y` along `f.map_pt`. -/
+noncomputable def loopPtdMap {X Y : PtdType.{u}} (f : PtdMap X Y) :
+    PtdMap (loopPtd X) (loopPtd Y) where
+  toFun := fun p => loopCast f.map_pt (Path.congrArg f.toFun p)
+  map_pt := loopCast_refl f.map_pt
+
+/-- Loops of the identity map is the identity. -/
+theorem loopPtdMap_id (X : PtdType.{u}) :
+    loopPtdMap (PtdMap.id X) = PtdMap.id (loopPtd X) := by
+  apply PtdMap.ext
+  funext p
+  exact Path.congrArg_id p
+
+/-- Loops of a composite is the composite of the loop maps. -/
+theorem loopPtdMap_comp {X Y Z : PtdType.{u}} (g : PtdMap Y Z) (f : PtdMap X Y) :
+    loopPtdMap (PtdMap.comp g f) = PtdMap.comp (loopPtdMap g) (loopPtdMap f) := by
+  apply PtdMap.ext
+  funext p
+  show loopCast _ (Path.congrArg (g.toFun ∘ f.toFun) p) =
+    loopCast g.map_pt (Path.congrArg g.toFun (loopCast f.map_pt (Path.congrArg f.toFun p)))
+  rw [congrArg_loopCast, loopCast_trans]
+  exact _root_.congrArg (loopCast _) (Path.congrArg_comp g.toFun f.toFun p)
 
 end PointedMapCategory
 
