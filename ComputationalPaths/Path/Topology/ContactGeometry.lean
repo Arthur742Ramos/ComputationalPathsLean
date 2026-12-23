@@ -96,10 +96,12 @@ structure ContactStructure where
   /-- Exterior derivative dα as a 2-form. -/
   dAlpha          : tangent → tangent → Int
   dAlpha_skew     : ∀ v w, dAlpha v w = -(dAlpha w v)
-  /-- Contact condition (maximal non-integrability): every nonzero vector in
-      `ker α` is detected by `dα`, i.e. `α ∧ (dα)ⁿ` is non-degenerate along the
-      kernel. -/
-  contactCondition : ∀ v, v ≠ zeroTangent → alpha v = 0 → ∃ w, dAlpha v w ≠ 0
+  /-- Contact condition (maximal non-integrability): `dα` is non-degenerate on
+      `ker α`, so every nonzero vector in the kernel is detected by another vector
+      of the kernel.  A witness outside the kernel would not do: for `α (x, y) = x`
+      the area form detects every vector, but it vanishes on the kernel. -/
+  contactCondition : ∀ v, v ≠ zeroTangent → alpha v = 0 →
+    ∃ w, alpha w = 0 ∧ dAlpha v w ≠ 0
   /-- The hyperplane distribution ξ = ker α. -/
   distribution    : carrier → tangent → Prop
   distribution_eq : ∀ p v, distribution p v ↔ alpha v = 0
@@ -456,14 +458,32 @@ def contactSpace : ContactStructure.{0} where
     subst h
     by_cases hx : x = 0
     · subst hx
-      refine ⟨(1, 0, 0), fun h => hv ?_⟩
+      refine ⟨(1, 0, 0), rfl, fun h => hv ?_⟩
       have hy : y = 0 := by simp only at h; omega
       rw [hy]
-    · refine ⟨(0, 1, 0), fun h => hx ?_⟩
+    · refine ⟨(0, 1, 0), rfl, fun h => hx ?_⟩
       simp only at h
       omega
   distribution := fun _ v => v.2.2 = 0
   distribution_eq := fun _ _ => Iff.rfl
+
+/-- `α (x, y) = x` with the area form is not a contact structure: the kernel is a
+line, and a skew form vanishes on a line. -/
+theorem plane_not_contact (cs : ContactStructure.{0}) (h : cs.tangent = (Int × Int))
+    (h0 : h ▸ cs.zeroTangent = ((0, 0) : Int × Int))
+    (hα : ∀ v : cs.tangent, cs.alpha v = (h ▸ v : Int × Int).1)
+    (hd : ∀ v w : cs.tangent, cs.dAlpha v w =
+      (h ▸ v : Int × Int).1 * (h ▸ w : Int × Int).2 -
+        (h ▸ v : Int × Int).2 * (h ▸ w : Int × Int).1) : False := by
+  obtain ⟨carrier, tangent, zeroTangent, halfDim, dim, dim_odd, alpha, dAlpha, skew,
+    contact, dist, dist_eq⟩ := cs
+  simp only at h
+  subst h
+  simp only at h0 hα hd contact
+  obtain ⟨w, hw, hne⟩ := contact (0, 1) (by rw [h0]; decide) (hα (0, 1))
+  rw [hα] at hw
+  rw [hd] at hne
+  simp [hw] at hne
 
 /-- A one-point disk in `contactSpace` with a horizontal tangent vector. -/
 noncomputable def contactSpaceDisk : OvertwistedDisk contactSpace where
@@ -554,7 +574,9 @@ structure SteinFilling.{u_1, u_2} (cs : ContactStructure.{u_1}) extends
       recorded as a genuine path `pshMaxIndex ⤳ complexDim`. -/
   stein : Path pshMaxIndex complexDim
 
-/-- Every fillable contact structure is tight (Eliashberg-Gromov). -/
+/-- A weak filling together with the tightness that the Eliashberg-Gromov theorem
+derives from it.  The theorem itself is the implication from `filling` to `tight`; it is
+not proved here, and `overtwisted_implies_not_fillable` takes it as a hypothesis. -/
 structure FillableImpliesTight.{u_1, u_2} (cs : ContactStructure.{u_1})
     (IsSmooth : OvertwistedDisk.{u_1} cs → Prop) where
   filling : WeakFilling.{u_2, _} cs
@@ -797,12 +819,13 @@ theorem distribution_iff_zero (cs : ContactStructure) (p : cs.carrier)
     (v : cs.tangent) : cs.distribution p v ↔ cs.alpha v = 0 :=
   cs.distribution_eq p v
 
-/-- An overtwisted structure has no filling that satisfies the Eliashberg-Gromov
-    theorem, since that theorem would make it tight. -/
+/-- An overtwisted structure has no weak filling, given the Eliashberg-Gromov theorem
+    that a weak filling makes the structure tight. -/
 theorem overtwisted_implies_not_fillable.{u_1, u_2} (cs : ContactStructure.{u_1})
-    {IsSmooth : OvertwistedDisk.{u_1} cs → Prop} (ot : OvertwistedStructure cs IsSmooth) :
-    ¬ Nonempty (FillableImpliesTight.{u_1, u_2} cs IsSmooth) :=
-  fun ⟨f⟩ => tight_ot_exclusive cs f.tight ot
+    {IsSmooth : OvertwistedDisk.{u_1} cs → Prop} (ot : OvertwistedStructure cs IsSmooth)
+    (eliashberg_gromov : WeakFilling.{u_2, u_1} cs → TightStructure cs IsSmooth) :
+    ¬ Nonempty (WeakFilling.{u_2, u_1} cs) :=
+  fun ⟨f⟩ => tight_ot_exclusive cs (eliashberg_gromov f) ot
 
 theorem reeb_flow_identity (cs : ContactStructure) (R : ReebFlow cs)
     (x : cs.carrier) : R.flow 0 x = x :=

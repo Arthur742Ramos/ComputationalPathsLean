@@ -317,55 +317,114 @@ structure BousfieldLocalization (C : Category.{u}) (E : HomologyTheory.{u}) wher
 
 /-! ## Nullification -/
 
+/-- `W` is A-null if every map `A → W` factors through `toPoint : A → point` in exactly one
+way. -/
+def IsNull (C : Category.{u}) {A point : C.Obj} (toPoint : C.Hom A point) (W : C.Obj) :
+    Prop :=
+  Function.Bijective fun g : C.Hom point W => C.comp toPoint g
+
 /-- A-nullification: localization with respect to the map A → point. -/
 structure Nullification (C : Category.{u}) (A : C.Obj) where
   /-- The point. -/
   point : C.Obj
+  /-- The point is terminal: every object has a map to it. -/
+  terminal : ∀ X : C.Obj, C.Hom X point
+  /-- The point is terminal: there is only one such map. -/
+  terminal_unique : ∀ (X : C.Obj) (f : C.Hom X point), f = terminal X
   /-- The map A → point. -/
   toPoint : C.Hom A point
   /-- The nullification functor P_A. -/
   pA : Functor C C
   /-- Unit map X → P_A(X). -/
   unit : ∀ (X : C.Obj), C.Hom X (pA.mapObj X)
+  /-- The unit is natural. -/
+  unit_natural : ∀ {X Y : C.Obj} (f : C.Hom X Y),
+    C.comp f (unit Y) = C.comp (unit X) (pA.mapHom f)
   /-- P_A(X) is A-null: every map A → P_A(X) comes from exactly one point of P_A(X). -/
-  isNull : ∀ X : C.Obj,
-    Function.Bijective fun g : C.Hom point (pA.mapObj X) => C.comp toPoint g
+  isNull : ∀ X : C.Obj, IsNull C toPoint (pA.mapObj X)
+  /-- The unit is universal among the maps to A-null objects. -/
+  unit_bijective : ∀ X W : C.Obj, IsNull C toPoint W →
+    Function.Bijective fun g : C.Hom (pA.mapObj X) W => C.comp (unit X) g
   /-- Idempotency. -/
   idempotent : ∀ (X : C.Obj), pA.mapObj (pA.mapObj X) = pA.mapObj X
 
-/-- Trivial nullification: nullification with respect to the point does nothing. -/
-noncomputable def trivialNullification (C : Category.{u}) (pt : C.Obj) :
+/-- The unit at an A-null object is an isomorphism, so P_A changes nothing there. -/
+theorem Nullification.unit_iso {C : Category.{u}} {A : C.Obj} (N : Nullification C A)
+    (W : C.Obj) (hW : IsNull C N.toPoint W) :
+    ∃ r : C.Hom (N.pA.mapObj W) W,
+      C.comp (N.unit W) r = C.id W ∧ C.comp r (N.unit W) = C.id (N.pA.mapObj W) := by
+  obtain ⟨r, hr⟩ := (N.unit_bijective W W hW).2 (C.id W)
+  have hr' : C.comp (N.unit W) r = C.id W := hr
+  refine ⟨r, hr', (N.unit_bijective W _ (N.isNull W)).1 ?_⟩
+  show C.comp (N.unit W) (C.comp r (N.unit W)) = C.comp (N.unit W) (C.id _)
+  rw [← C.assoc, hr', C.id_comp, C.comp_id]
+
+/-- Trivial nullification: nullification with respect to a terminal object does nothing. -/
+noncomputable def trivialNullification (C : Category.{u}) (pt : C.Obj)
+    (terminal : ∀ X : C.Obj, C.Hom X pt)
+    (terminal_unique : ∀ (X : C.Obj) (f : C.Hom X pt), f = terminal X) :
     Nullification C pt where
   point := pt
+  terminal := terminal
+  terminal_unique := terminal_unique
   toPoint := C.id pt
   pA := Functor.identity C
   unit := fun X => C.id X
+  unit_natural := fun f => (C.comp_id f).trans (C.id_comp f).symm
+  unit_bijective := fun X W _ =>
+    iso_bijective C (C.id X) (C.id X) (C.id_comp _) (C.id_comp _) W
   isNull := fun X => iso_bijective C (C.id pt) (C.id pt) (C.id_comp _) (C.id_comp _) X
   idempotent := fun _ => rfl
 
 /-! ## Cellularization -/
 
-/-- A-cellularization: the right adjoint of nullification. -/
+/-- A map is an A-equivalence if it induces a bijection on the maps from A. -/
+def IsCellEquiv (C : Category.{u}) (A : C.Obj) {Y Z : C.Obj} (f : C.Hom Y Z) : Prop :=
+  Function.Bijective fun g : C.Hom A Y => C.comp g f
+
+/-- `X` is A-cellular if every A-equivalence induces a bijection on the maps from `X`. -/
+def IsCellular (C : Category.{u}) (A X : C.Obj) : Prop :=
+  ∀ {Y Z : C.Obj} (f : C.Hom Y Z), IsCellEquiv C A f →
+    Function.Bijective fun g : C.Hom X Y => C.comp g f
+
+/-- `A` itself is A-cellular. -/
+theorem isCellular_self (C : Category.{u}) (A : C.Obj) : IsCellular C A A :=
+  fun _ hf => hf
+
+/-- A-cellularization: the best approximation of an object by an A-cellular one. -/
 structure Cellularization (C : Category.{u}) (A : C.Obj) where
   /-- The cellularization functor CW_A. -/
   cwA : Functor C C
   /-- Counit map CW_A(X) → X. -/
   counit : ∀ (X : C.Obj), C.Hom (cwA.mapObj X) X
   /-- The counit is an A-equivalence: maps A → X lift uniquely to CW_A(X). -/
-  counit_bijective : ∀ X : C.Obj,
-    Function.Bijective fun g : C.Hom A (cwA.mapObj X) => C.comp g (counit X)
+  counit_bijective : ∀ X : C.Obj, IsCellEquiv C A (counit X)
+  /-- CW_A(X) is A-cellular. -/
+  cellular : ∀ X : C.Obj, IsCellular C A (cwA.mapObj X)
   /-- Idempotency. -/
   idempotent : ∀ (X : C.Obj), cwA.mapObj (cwA.mapObj X) = cwA.mapObj X
 
-/-- Trivial cellularization. -/
-noncomputable def trivialCellularization (C : Category.{u}) (A : C.Obj) :
-    Cellularization C A where
+/-- The counit at an A-cellular object is an isomorphism. -/
+theorem Cellularization.counit_iso {C : Category.{u}} {A : C.Obj} (W : Cellularization C A)
+    (X : C.Obj) (hX : IsCellular C A X) :
+    ∃ s : C.Hom X (W.cwA.mapObj X),
+      C.comp s (W.counit X) = C.id X ∧ C.comp (W.counit X) s = C.id (W.cwA.mapObj X) := by
+  obtain ⟨s, hs⟩ := (hX (W.counit X) (W.counit_bijective X)).2 (C.id X)
+  have hs' : C.comp s (W.counit X) = C.id X := hs
+  refine ⟨s, hs', (W.cellular X (W.counit X) (W.counit_bijective X)).1 ?_⟩
+  show C.comp (C.comp (W.counit X) s) (W.counit X) = C.comp (C.id _) (W.counit X)
+  rw [C.assoc, hs', C.comp_id, C.id_comp]
+
+/-- If every object is A-cellular, then the identity is the cellularization. -/
+noncomputable def trivialCellularization (C : Category.{u}) (A : C.Obj)
+    (hA : ∀ X : C.Obj, IsCellular C A X) : Cellularization C A where
   cwA := Functor.identity C
   counit := fun X => C.id X
   counit_bijective := fun X => by
     refine ⟨fun g h e => ?_, fun g => ⟨g, C.comp_id g⟩⟩
     have e' : C.comp g (C.id X) = C.comp h (C.id X) := e
     exact (C.comp_id g).symm.trans (e'.trans (C.comp_id h))
+  cellular := hA
   idempotent := fun _ => rfl
 
 /-! ## Localization / Cellularization exact triangle -/
