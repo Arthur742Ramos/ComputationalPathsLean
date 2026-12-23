@@ -250,12 +250,12 @@ theorem qcat_cell_succ (C : QCat) (n : Nat) :
 -- 133
 theorem pTrans_step_left' {α : Type u} {a b c : α} (s : CStep α a b) (p : CPath α b c) :
     pTrans (CPath.cons s (CPath.nil b)) p = CPath.cons s p := rfl
--- 134: the genuine strict-inequality content of a stable category's finite
--- limit / stability obligations (distinct sides), extracted from its own fields.
-theorem stable_limits (C : StableCat) : (0 : Nat) < 1 ∧ (1 : Nat) < 2 :=
+-- 134: a stable ∞-category has pullbacks, and they are its pushouts.
+theorem stable_limits (C : StableCat) : C.under.under.HasPullbacks ∧
+    ∀ Q : C.under.under.Square, Q.IsPullback ↔ Q.IsPushout :=
   ⟨C.hasFinLimits, C.stability⟩
--- 135: the genuine strict bound behind finite-colimit existence.
-theorem stable_colimits (C : StableCat) : (0 : Nat) < 2 := C.hasFinColimits
+-- 135: it also has pushouts.
+theorem stable_colimits (C : StableCat) : C.under.under.HasPushouts := C.hasFinColimits
 -- 136
 theorem eight_step_len {α : Type u} {a b c d e f g h i : α}
     (s1 : CStep α a b) (s2 : CStep α b c) (s3 : CStep α c d) (s4 : CStep α d e)

@@ -7,9 +7,17 @@
   PART XVII adds genuine value-level computational paths over concrete Nat/Int
   data via the core `Path`/`RwEq` framework (multi-step `Path.trans` chains and
   non-decorative `RwEq` coherences), together with a certificate record.
+
+  Simplicial sets satisfy the simplicial identities, quasi-categories fill inner
+  horns, and a stable ∞-category has a zero object, pullbacks and pushouts, with
+  the same squares being pullbacks and pushouts.  Limits are stated by lifting
+  against boundaries of simplices.  In a Kan complex every edge is invertible
+  (`CoherenceThm.kan_groupoid`); the discrete simplicial set on two points has no
+  zero object, so no stable ∞-category has it underneath (`discrete_not_stable`).
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Order.Fin.Basic
 import ComputationalPaths.Path.Topology.LawCertificates
 
 set_option linter.unusedVariables false
@@ -66,10 +74,38 @@ structure Simplex (n : Nat) where
   vertices : Fin (n + 1) → Nat
   edges : (i j : Fin (n + 1)) → i.val < j.val → CPath Nat (vertices i) (vertices j)
 
-structure SSet where
+/-- Cells and faces, with the identity between iterated faces. -/
+structure FaceSet where
   cells : Nat → Type
   face : {n : Nat} → Fin (n + 2) → cells (n + 1) → cells n
+  face_face : {n : Nat} → (i j : Fin (n + 2)) → i ≤ j → (σ : cells (n + 2)) →
+    face i (face j.succ σ) = face j (face i.castSucc σ)
+
+/-- A simplicial set: cells, faces and degeneracies with the simplicial identities. -/
+structure SSet extends FaceSet where
   degen : {n : Nat} → Fin (n + 1) → cells n → cells (n + 1)
+  face_degen_self : {n : Nat} → (i : Fin (n + 1)) → (σ : cells n) →
+    face i.castSucc (degen i σ) = σ
+  face_degen_succ : {n : Nat} → (i : Fin (n + 1)) → (σ : cells n) →
+    face i.succ (degen i σ) = σ
+  face_degen_lt : {n : Nat} → (i : Fin (n + 2)) → (j : Fin (n + 1)) → i ≤ j.castSucc →
+    (σ : cells (n + 1)) → face i.castSucc (degen j.succ σ) = degen j (face i σ)
+  face_degen_gt : {n : Nat} → (i : Fin (n + 2)) → (j : Fin (n + 1)) → j.castSucc < i →
+    (σ : cells (n + 1)) → face i.succ (degen j.castSucc σ) = degen j (face i σ)
+  degen_degen : {n : Nat} → (i j : Fin (n + 1)) → i ≤ j → (σ : cells n) →
+    degen i.castSucc (degen j σ) = degen j.succ (degen i σ)
+
+/-- The discrete simplicial set on a type: every cell is a point. -/
+def SSet.discrete (X : Type) : SSet where
+  cells := fun _ => X
+  face := fun _ x => x
+  face_face := fun _ _ _ _ => rfl
+  degen := fun _ x => x
+  face_degen_self := fun _ _ => rfl
+  face_degen_succ := fun _ _ => rfl
+  face_degen_lt := fun _ _ _ _ => rfl
+  face_degen_gt := fun _ _ _ _ => rfl
+  degen_degen := fun _ _ _ _ => rfl
 
 structure SMap (X Y : SSet) where
   mapCells : {n : Nat} → X.cells n → Y.cells n
@@ -100,13 +136,48 @@ structure HornFiller (n : Nat) (k : Fin (n + 1)) where
   horn : Horn n k
   filler : Simplex n
 
--- Inner/outer horn fillers now carry a genuine numeric obligation (the horn
--- index stays within the simplex bound) rather than a bare `True` placeholder.
-noncomputable def HasInnerHornFillers (S : SSet) : Prop :=
-  ∀ (n : Nat) (k : Fin (n + 2)), isInnerHorn (n + 1) k → k.val < n + 2
+/-- The faces `x j`, for `j ≠ k`, of an `(n+1)`-dimensional horn `Λ^{n+1}_k` in `S`: any two
+of them agree on their common face. -/
+def IsHorn (S : FaceSet) : (n : Nat) → (k : Fin (n + 2)) →
+    ((j : Fin (n + 2)) → j ≠ k → S.cells n) → Prop
+  | 0, _, _ => True
+  | n + 1, k, x => ∀ (i j : Fin (n + 2)), i ≤ j → ∀ (hi : i.castSucc ≠ k) (hj : j.succ ≠ k),
+      S.face i (x j.succ hj) = S.face j (x i.castSucc hi)
 
-noncomputable def HasAllHornFillers (S : SSet) : Prop :=
-  ∀ (n : Nat) (k : Fin (n + 2)), k.val < n + 2
+/-- Every inner horn has a filler. -/
+def HasInnerHornFillers (S : SSet) : Prop :=
+  ∀ (n : Nat) (k : Fin (n + 2)), isInnerHorn (n + 1) k →
+    ∀ x : (j : Fin (n + 2)) → j ≠ k → S.cells n, IsHorn S.toFaceSet n k x →
+      ∃ σ : S.cells (n + 1), ∀ j hj, S.face j σ = x j hj
+
+/-- Every horn has a filler. -/
+def HasAllHornFillers (S : SSet) : Prop :=
+  ∀ (n : Nat) (k : Fin (n + 2)),
+    ∀ x : (j : Fin (n + 2)) → j ≠ k → S.cells n, IsHorn S.toFaceSet n k x →
+      ∃ σ : S.cells (n + 1), ∀ j hj, S.face j σ = x j hj
+
+/-- A discrete simplicial set fills all horns: the faces of a horn are all equal. -/
+theorem discrete_hasAllHornFillers (X : Type) : HasAllHornFillers (SSet.discrete X) := by
+  intro n k x hx
+  have key : ∀ (i j : Fin (n + 2)) (hi : i ≠ k) (hj : j ≠ k), i < j → x j hj = x i hi := by
+    intro i j hi hj hij
+    match n, k, x, hx, i, j, hi, hj, hij with
+    | 0, k, x, _, i, j, hi, hj, hij => exact absurd hij (by omega)
+    | m + 1, k, x, hx, i, j, hi, hj, hij =>
+        have hjs : j ≠ 0 := by rintro rfl; exact absurd hij (Fin.not_lt_zero i)
+        obtain ⟨j', rfl⟩ := Fin.exists_succ_eq.mpr hjs
+        have hil : i ≠ Fin.last _ := by
+          rintro rfl
+          exact absurd hij (not_lt.mpr (Fin.le_last _))
+        obtain ⟨i', rfl⟩ := Fin.exists_castSucc_eq.mpr hil
+        exact hx i' j' (Fin.castSucc_lt_succ_iff.mp hij) hi hj
+  obtain ⟨j₀, h₀⟩ : ∃ j : Fin (n + 2), j ≠ k := exists_ne k
+  refine ⟨x j₀ h₀, fun j hj => ?_⟩
+  change x j₀ h₀ = x j hj
+  rcases lt_trichotomy j₀ j with h | h | h
+  · exact (key j₀ j h₀ hj h).symm
+  · subst h; rfl
+  · exact key j j₀ hj h₀ h
 
 -- ============================================================
 -- PART IV: Quasi-Categories
@@ -144,13 +215,23 @@ noncomputable def KanCx.toQCat (K : KanCx) : QCat where
   under := K.under
   innerFill := fun n k _ => K.kanCond n k
 
+/-- The discrete Kan complex on a type. -/
+def KanCx.discrete (X : Type) : KanCx where
+  under := SSet.discrete X
+  kanCond := discrete_hasAllHornFillers X
+
 structure HomotopyClass (K : KanCx) (n : Nat) (basepoint : K.under.cells 0) where
   representative : K.under.cells n
 
--- Every 1-cell of a Kan complex is invertible: we witness this abstractly by a
--- genuine (distinct-endpoint) computational path in the `CPath` model.
-noncomputable def isInfGroupoid (K : KanCx) : Prop :=
-  ∀ (_ : K.under.cells 1), Nonempty (CPath Nat 0 1)
+/-- Every edge has a left and a right inverse: for `f : a → b` there are an edge `g` and a
+triangle with sides `f`, `g` and the identity of `a`, and an edge `g'` and a triangle with
+sides `g'`, `f` and the identity of `b`. -/
+def isInfGroupoid (S : SSet) : Prop :=
+  ∀ f : S.cells 1,
+    (∃ (g : S.cells 1) (σ : S.cells 2),
+      S.face 2 σ = f ∧ S.face 0 σ = g ∧ S.face 1 σ = S.degen 0 (S.face 1 f)) ∧
+    (∃ (g' : S.cells 1) (σ : S.cells 2),
+      S.face 2 σ = g' ∧ S.face 0 σ = f ∧ S.face 1 σ = S.degen 0 (S.face 0 f))
 
 -- ============================================================
 -- PART VI: Composition in Quasi-Categories
@@ -231,6 +312,146 @@ structure CovTransport (C : QCat) (F : InfFunctor C) where
 -- PART X: ∞-Limits and Colimits
 -- ============================================================
 
+namespace FaceSet
+
+variable (S : FaceSet)
+
+/-- The last vertex of a cell. -/
+def lastVertex : (n : Nat) → S.cells n → S.cells 0
+  | 0, σ => σ
+  | n + 1, σ => lastVertex n (S.face 0 σ)
+
+/-- The edge between the last two vertices of a cell. -/
+def lastEdge : (n : Nat) → S.cells (n + 1) → S.cells 1
+  | 0, σ => σ
+  | n + 1, σ => lastEdge n (S.face 0 σ)
+
+/-- Leaving out a vertex other than the last two does not change the last edge. -/
+theorem lastEdge_face : (n : Nat) → (i : Fin (n + 3)) → i.val ≤ n → (σ : S.cells (n + 2)) →
+    S.lastEdge n (S.face i σ) = S.lastEdge (n + 1) σ
+  | 0, i, hi, σ => by
+      obtain rfl : i = 0 := Fin.ext (Nat.le_zero.mp hi)
+      rfl
+  | n + 1, i, hi, σ => by
+      rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨j, rfl⟩
+      · rfl
+      · have h : S.face 0 (S.face j.succ σ) = S.face j (S.face 0 σ) :=
+          S.face_face 0 j (Fin.zero_le _) σ
+        change S.lastEdge n (S.face 0 (S.face j.succ σ)) = S.lastEdge (n + 1) (S.face 0 σ)
+        rw [h]
+        exact lastEdge_face n j (by simpa using hi) (S.face 0 σ)
+
+/-- The faces of the boundary of an `(n+1)`-simplex in `S`. -/
+def IsSphere : (n : Nat) → (Fin (n + 2) → S.cells n) → Prop
+  | 0, _ => True
+  | n + 1, x => ∀ i j : Fin (n + 2), i ≤ j →
+      S.face i (x j.succ) = S.face j (x i.castSucc)
+
+/-- A vertex `v` is terminal if every boundary of a simplex whose last vertex is `v` has a
+filler. -/
+def IsTerminal (v : S.cells 0) : Prop :=
+  ∀ (n : Nat) (x : Fin (n + 2) → S.cells n), S.IsSphere n x → S.lastVertex n (x 0) = v →
+    ∃ σ : S.cells (n + 1), ∀ j, S.face j σ = x j
+
+/-- The opposite: the vertices of every cell are listed in reverse order. -/
+def op : FaceSet where
+  cells := S.cells
+  face := fun i σ => S.face i.rev σ
+  face_face := fun i j h σ => by
+    rw [Fin.rev_succ, Fin.rev_castSucc]
+    exact (S.face_face j.rev i.rev (Fin.rev_le_rev.mpr h) σ).symm
+
+/-- A vertex is initial if it is terminal in the opposite. -/
+def IsInitial (v : S.cells 0) : Prop := S.op.IsTerminal v
+
+/-- Cones over the cospan `f : a → c ← b : g`.  An `n`-cell is a pair of `(n+2)`-cells that
+end in `f` and in `g` and agree on the face without `a` and `b`: it is an `n`-simplex joined
+to the cospan. -/
+def cones (f g : S.cells 1) : FaceSet where
+  cells := fun n => { p : S.cells (n + 2) × S.cells (n + 2) //
+    S.lastEdge (n + 1) p.1 = f ∧ S.lastEdge (n + 1) p.2 = g ∧
+      S.face (Fin.last (n + 1)).castSucc p.1 = S.face (Fin.last (n + 1)).castSucc p.2 }
+  face := fun {n} i p => ⟨(S.face i.castSucc.castSucc p.1.1, S.face i.castSucc.castSucc p.1.2), by
+    obtain ⟨⟨σ, τ⟩, hσ, hτ, h⟩ := p
+    have hi : i.castSucc.castSucc.val ≤ n + 1 := Nat.lt_succ_iff.mp i.isLt
+    have hf : ∀ ρ : S.cells (n + 3),
+        S.face (Fin.last (n + 1)).castSucc (S.face i.castSucc.castSucc ρ) =
+          S.face i.castSucc (S.face (Fin.last (n + 2)).castSucc ρ) := fun ρ =>
+      (S.face_face i.castSucc (Fin.last (n + 1)).castSucc
+        (Fin.castSucc_le_castSucc_iff.mpr (Fin.le_last i)) ρ).symm
+    refine ⟨(S.lastEdge_face _ _ hi σ).trans hσ, (S.lastEdge_face _ _ hi τ).trans hτ, ?_⟩
+    exact (hf σ).trans ((_root_.congrArg _ h).trans (hf τ).symm)⟩
+  face_face := fun i j h p => Subtype.ext (Prod.ext
+    (S.face_face i.castSucc.castSucc j.castSucc.castSucc (by simpa using h) p.1.1)
+    (S.face_face i.castSucc.castSucc j.castSucc.castSucc (by simpa using h) p.1.2))
+
+/-- A square: two triangles with the same long side. -/
+structure Square where
+  upper : S.cells 2
+  lower : S.cells 2
+  diagonal : S.face 1 upper = S.face 1 lower
+
+namespace Square
+
+variable {S} (Q : S.Square)
+
+/-- The side of the upper triangle that ends in the last corner. -/
+def right : S.cells 1 := S.face 0 Q.upper
+
+/-- The side of the lower triangle that ends in the last corner. -/
+def bottom : S.cells 1 := S.face 0 Q.lower
+
+/-- The side of the upper triangle that starts in the first corner. -/
+def top : S.cells 1 := S.face 2 Q.upper
+
+/-- The side of the lower triangle that starts in the first corner. -/
+def left : S.cells 1 := S.face 2 Q.lower
+
+/-- A square is a pullback if it is the terminal cone over its right and bottom sides. -/
+def IsPullback : Prop :=
+  (S.cones Q.right Q.bottom).IsTerminal ⟨(Q.upper, Q.lower), rfl, rfl, Q.diagonal⟩
+
+/-- The same square in the opposite. -/
+def op : S.op.Square := ⟨Q.upper, Q.lower, Q.diagonal⟩
+
+/-- A square is a pushout if it is a pullback in the opposite. -/
+def IsPushout : Prop := Q.op.IsPullback
+
+end Square
+
+/-- Every pair of edges with a common target is part of a pullback square. -/
+def HasPullbacks : Prop :=
+  ∀ f g : S.cells 1, S.face 0 f = S.face 0 g →
+    ∃ Q : S.Square, Q.right = f ∧ Q.bottom = g ∧ Q.IsPullback
+
+/-- Every pair of edges with a common source is part of a pushout square. -/
+def HasPushouts : Prop :=
+  ∀ f g : S.cells 1, S.face 1 f = S.face 1 g →
+    ∃ Q : S.Square, Q.top = f ∧ Q.left = g ∧ Q.IsPushout
+
+/-- `y` is a fibre of a map `x → z` over the vertex `o`: there is a pullback square with
+corners `y`, `x`, `o`, `z`. -/
+def IsFibreSequence (o y x z : S.cells 0) : Prop :=
+  ∃ Q : S.Square, Q.IsPullback ∧ S.face 1 Q.top = y ∧ S.face 0 Q.top = x ∧
+    S.face 0 Q.left = o ∧ S.face 0 Q.right = z
+
+/-- An edge factors through the vertex `o`. -/
+def FactorsThrough (o : S.cells 0) (f : S.cells 1) : Prop :=
+  ∃ σ : S.cells 2, S.face 1 σ = f ∧ S.face 0 (S.face 2 σ) = o
+
+end FaceSet
+
+/-- A terminal vertex of a discrete simplicial set is the only vertex. -/
+theorem discrete_terminal_unique {X : Type} {v : X}
+    (h : (SSet.discrete X).IsTerminal v) (w : X) : w = v := by
+  obtain ⟨σ, hσ⟩ := h 0 (fun j : Fin 2 => if j = 0 then v else w) trivial rfl
+  have h0 : σ = v := hσ 0
+  have h1 : σ = w := hσ 1
+  exact h1.symm.trans h0
+
+-- Cones here record the apex only, without the edges to the diagram and without the
+-- universal property; pullbacks and pushouts above have both.
+
 structure QDiagram (J C : QCat) where
   map : SMap J.under C.under
 
@@ -282,6 +503,8 @@ structure AccessibleCat where
   under : QCat
   kappa : Nat
 
+-- `cocomplete` holds for every rank.  It is a placeholder and does not say that the
+-- category has colimits.
 structure PresentableCat extends AccessibleCat where
   cocomplete : kappa < kappa + 1
 
@@ -293,17 +516,78 @@ structure QAdj (C D : QCat) where
   leftAdj : SMap C.under D.under
   rightAdj : SMap D.under C.under
 
+/-- A stable ∞-category: a quasi-category with a zero object, in which all pullbacks and
+pushouts exist and the pullback squares are the pushout squares (Lurie, *Higher Algebra*,
+Proposition 1.1.3.4). -/
 structure StableCat where
   under : QCat
   zero : under.Obj
-  hasFinLimits : (0 : Nat) < 1
-  hasFinColimits : (0 : Nat) < 2
-  stability : (1 : Nat) < 2
+  zero_terminal : under.under.IsTerminal zero
+  zero_initial : under.under.IsInitial zero
+  /-- With the terminal object, pullbacks give all finite limits. -/
+  hasFinLimits : under.under.HasPullbacks
+  /-- With the initial object, pushouts give all finite colimits. -/
+  hasFinColimits : under.under.HasPushouts
+  stability : ∀ Q : under.under.Square, Q.IsPullback ↔ Q.IsPushout
 
+/-- A t-structure on a stable ∞-category (Lurie, *Higher Algebra*, Definition 1.2.1.1).  The
+object `y'` in a fibre sequence `y' → 0 → y` is the shift `y[-1]`. -/
 structure TStr (C : StableCat) where
-  geqZero : C.under.Mor → Prop
-  leqZero : C.under.Mor → Prop
-  orthogonality : (0 : Nat) < 1
+  geqZero : C.under.Obj → Prop
+  leqZero : C.under.Obj → Prop
+  /-- Every map from `x ≥ 0` to `y[-1]`, with `y ≤ 0`, is zero. -/
+  orthogonality : ∀ {x y y' : C.under.Obj}, geqZero x → leqZero y →
+    C.under.under.IsFibreSequence C.zero y' C.zero y →
+    ∀ f : C.under.Mor, C.under.src f = x → C.under.tgt f = y' →
+      C.under.under.FactorsThrough C.zero f
+  /-- The part `≥ 0` is closed under the shift `[1]`. -/
+  geqZero_shift : ∀ {y y' : C.under.Obj},
+    C.under.under.IsFibreSequence C.zero y' C.zero y → geqZero y' → geqZero y
+  /-- The part `≤ 0` is closed under the shift `[-1]`. -/
+  leqZero_shift : ∀ {y y' : C.under.Obj},
+    C.under.under.IsFibreSequence C.zero y' C.zero y → leqZero y → leqZero y'
+  /-- Every object is an extension of an object `≤ -1` by an object `≥ 0`. -/
+  decomposition : ∀ x : C.under.Obj, ∃ x' y y' : C.under.Obj, geqZero x' ∧ leqZero y ∧
+    C.under.under.IsFibreSequence C.zero y' C.zero y ∧
+    C.under.under.IsFibreSequence C.zero x' x y'
+
+/-- The discrete simplicial set on a type with two different points has no terminal vertex,
+so it is not underneath any stable ∞-category. -/
+theorem discrete_not_stable {X : Type} {a b : X} (hab : a ≠ b) (C : StableCat) :
+    C.under ≠ (KanCx.discrete X).toQCat := by
+  obtain ⟨U, z, ht, -, -, -, -⟩ := C
+  intro h
+  change U = _ at h
+  subst h
+  exact hab ((discrete_terminal_unique ht a).trans (discrete_terminal_unique ht b).symm)
+
+/-- In a simplicial set with one cell in each dimension every vertex is terminal. -/
+theorem isTerminal_of_subsingleton (S : FaceSet) [∀ n, Subsingleton (S.cells n)]
+    [∀ n, Nonempty (S.cells n)] (v : S.cells 0) : S.IsTerminal v :=
+  fun n _ _ _ => ⟨Classical.choice inferInstance, fun _ => Subsingleton.elim _ _⟩
+
+/-- The stable ∞-category with only a zero object. -/
+noncomputable def zeroStableCat : StableCat :=
+  let S : FaceSet := (SSet.discrete Unit).toFaceSet
+  have hs : ∀ n, Subsingleton (S.cells n) := fun _ => inferInstanceAs (Subsingleton Unit)
+  have hn : ∀ n, Nonempty (S.cells n) := fun _ => inferInstanceAs (Nonempty Unit)
+  have hs' : ∀ n, Subsingleton (S.op.cells n) := hs
+  have hn' : ∀ n, Nonempty (S.op.cells n) := hn
+  have pull : ∀ Q : S.Square, Q.IsPullback := fun Q =>
+    have : ∀ n, Subsingleton ((S.cones Q.right Q.bottom).cells n) := fun n =>
+      ⟨fun a b => Subtype.ext (Prod.ext (Subsingleton.elim (α := Unit) _ _)
+        (Subsingleton.elim (α := Unit) _ _))⟩
+    have : ∀ n, Nonempty ((S.cones Q.right Q.bottom).cells n) := fun n =>
+      ⟨⟨((), ()), Subsingleton.elim (α := Unit) _ _, Subsingleton.elim (α := Unit) _ _, rfl⟩⟩
+    isTerminal_of_subsingleton _ _
+  have push : ∀ Q : S.Square, Q.IsPushout := fun Q => pull ⟨Q.upper, Q.lower, rfl⟩
+  { under := (KanCx.discrete Unit).toQCat
+    zero := ()
+    zero_terminal := isTerminal_of_subsingleton S ()
+    zero_initial := isTerminal_of_subsingleton S.op ()
+    hasFinLimits := fun _ _ _ => ⟨⟨(), (), rfl⟩, rfl, rfl, pull _⟩
+    hasFinColimits := fun _ _ _ => ⟨⟨(), (), rfl⟩, rfl, rfl, push _⟩
+    stability := fun Q => ⟨fun _ => push Q, fun _ => pull Q⟩ }
 
 -- ============================================================
 -- PART XII: Homotopy Theory
@@ -355,6 +639,8 @@ structure Spectrum where
   basepoint : (n : Nat) → (spaces n).Obj
   structMap : (n : Nat) → (spaces n).Mor
 
+-- `descent` and `universalColimits` are placeholders that always hold.  They do not
+-- express the Giraud axioms.
 structure InfTopos extends PresentableCat where
   descent : (0 : Nat) < 1
   universalColimits : (1 : Nat) < 2
@@ -571,6 +857,15 @@ theorem accessible_rank_lt_succ (C : AccessibleCat) : C.kappa < C.kappa + 1 :=
   Nat.lt_succ_self _
 -- 57
 theorem presentable_cocomp (C : PresentableCat) : C.toAccessibleCat.kappa = C.kappa := rfl
+-- 57a: zero objects are unique up to an edge in each direction.
+theorem stable_zero_edges (C : StableCat) (x : C.under.Obj) :
+    (∃ f : C.under.Mor, C.under.src f = x ∧ C.under.tgt f = C.zero) ∧
+    (∃ f : C.under.Mor, C.under.src f = C.zero ∧ C.under.tgt f = x) := by
+  constructor
+  · obtain ⟨σ, hσ⟩ := C.zero_terminal 0 (fun j : Fin 2 => if j = 0 then C.zero else x) trivial rfl
+    exact ⟨σ, hσ 1, hσ 0⟩
+  · obtain ⟨σ, hσ⟩ := C.zero_initial 0 (fun j : Fin 2 => if j = 0 then C.zero else x) trivial rfl
+    exact ⟨σ, hσ 0, hσ 1⟩
 -- 58: the reflexive `CPath` loop at the zero object has length zero (a genuine
 -- computing fact about the path model, not a reflexive `X = X` stub).
 theorem stable_zero_loop_len (C : StableCat) :
@@ -628,8 +923,13 @@ namespace CoherenceThm
 theorem straighten_def (C E : QCat) (p : LeftFib E C) :
     (straighten C E p).onObj = fun x => { e : E.Obj // p.proj.mapCells e = x } := rfl
 -- 72
-theorem tstr_geq_leq (C : StableCat) (t : TStr C) :
-    (∀ m, t.geqZero m → t.geqZero m) := fun _ h => h
+/-- An object that is `≥ 0` and also a shift `y[-1]` of some `y ≤ 0` is zero: its identity
+factors through the zero object. -/
+theorem tstr_geq_leq (C : StableCat) (t : TStr C) {x y : C.under.Obj} (hx : t.geqZero x)
+    (hy : t.leqZero y) (h : C.under.under.IsFibreSequence C.zero x C.zero y) :
+    C.under.under.FactorsThrough C.zero (C.under.idMor x) :=
+  t.orthogonality hx hy h _ (C.under.under.face_degen_succ 0 x)
+    (C.under.under.face_degen_self 0 x)
 -- 73
 theorem step_pTrans_len {α : Type u} {a b c : α} (s : CStep α a b) (p : CPath α b c) :
     pathLen (pTrans (stepToPath s) p) = 1 + pathLen p := by
@@ -648,8 +948,24 @@ theorem degen_dim (n : Nat) : n + 1 + 1 = n + 2 := by omega
 -- 79
 theorem face_degen_dim (n : Nat) : (n + 1 + 1) - 1 = n + 1 := by omega
 -- 80
-theorem kan_groupoid (K : KanCx) : isInfGroupoid K :=
-  fun _ => ⟨stepToPath (CStep.arrow (show (0 : Nat) ≠ 1 by decide))⟩
+/-- Every edge of a Kan complex is invertible: the inverses fill the two outer horns. -/
+theorem kan_groupoid (K : KanCx) : isInfGroupoid K.under := by
+  intro f
+  constructor
+  · obtain ⟨σ, hσ⟩ := K.kanCond 1 0
+      (fun j _ => if j = 1 then K.under.degen 0 (K.under.face 1 f) else f) (by
+        intro i j hij hi hj
+        obtain rfl : i = 1 := by clear hij hj; revert i; decide
+        obtain rfl : j = 1 := by clear hj; revert j; decide
+        exact (K.under.face_degen_succ 0 (K.under.face 1 f)).symm)
+    exact ⟨_, σ, hσ 2 (by decide), rfl, hσ 1 (by decide)⟩
+  · obtain ⟨σ, hσ⟩ := K.kanCond 1 2
+      (fun j _ => if j = 1 then K.under.degen 0 (K.under.face 0 f) else f) (by
+        intro i j hij hi hj
+        obtain rfl : j = 0 := by clear hij hi; revert j; decide
+        obtain rfl : i = 0 := by clear hi; revert i; decide
+        exact K.under.face_degen_self 0 (K.under.face 0 f))
+    exact ⟨_, σ, rfl, hσ 0 (by decide), hσ 1 (by decide)⟩
 -- 81
 theorem nil_cons {α : Type u} {a b c : α} (s : CStep α a b) (p : CPath α b c) :
     pTrans (CPath.nil a) (CPath.cons s p) = CPath.cons s p := rfl
