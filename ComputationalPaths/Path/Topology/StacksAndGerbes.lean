@@ -16,8 +16,8 @@ their fibers. The classical classification of gerbes is by H^2 of the base.
 
 - `descent_effective`: on a cover whose members all meet, descent data for a torsor is
   trivial
-- `Cocycle.category`: the category of a gerbe, with its groupoid structure and its functor
-  to the base
+- `Cocycle.category`, `Cocycle.gerbe`: the category of a gerbe, with its groupoid structure
+  and its functor to the base, for which every morphism of the base has a cartesian lift
 - `splitting_iff`: a gerbe has a global section exactly if its cocycle is a coboundary
 - `gerbes_classified_by_H2`: two gerbes are equivalent exactly if they have the same class
 - `cyclicFour_not_split`: the group of order 4 gives a gerbe over the group of order 2 that
@@ -166,8 +166,8 @@ noncomputable def Cocycle.groupoid (c : Cocycle G A) : GroupoidStructure c.categ
     show f.2 + (-f.2 - c.val f.1 f.1⁻¹) + c.val f.1 f.1⁻¹ = 0
     abel))
 
-/-- A functor to a base category, in which every morphism of the base has a lift. -/
-structure FiberedCategory (C : Category.{0, u}) where
+/-- A category with a functor to a base category. -/
+structure CategoryOver (C : Category.{0, u}) where
   /-- The total category. -/
   total : Category.{0, max u v}
   /-- The functor on objects. -/
@@ -179,9 +179,24 @@ structure FiberedCategory (C : Category.{0, u}) where
   /-- It keeps compositions. -/
   proj_comp : ∀ {a b c} (f : total.Hom a b) (g : total.Hom b c),
     Path (proj_hom (total.comp f g)) (C.comp (proj_hom f) (proj_hom g))
+
+/-- A morphism `e : a ⟶ b` is cartesian if every morphism `g : d ⟶ b` factors through it in
+exactly one way over each factorisation of its image in the base. -/
+def CategoryOver.IsCartesian {C : Category.{0, u}} (E : CategoryOver.{u, v} C) {a b : E.total.Obj}
+    (e : E.total.Hom a b) : Prop :=
+  ∀ {d : E.total.Obj} (g : E.total.Hom d b) (h : C.Hom (E.proj_obj d) (E.proj_obj a)),
+    C.comp h (E.proj_hom e) = E.proj_hom g →
+    ∃ k : E.total.Hom d a, (E.proj_hom k = h ∧ E.total.comp k e = g) ∧
+      ∀ k' : E.total.Hom d a, E.proj_hom k' = h → E.total.comp k' e = g → k' = k
+
+/-- A fibered category: a morphism of the base with a chosen object over its target has a
+cartesian lift.  The object over the source is part of the lift. -/
+structure FiberedCategory (C : Category.{0, u}) extends CategoryOver.{u, v} C where
   /-- Morphisms can be lifted. -/
-  lift : ∀ {a b : total.Obj} (f : C.Hom (proj_obj a) (proj_obj b)),
-    ∃ e : total.Hom a b, proj_hom e = f
+  lift : ∀ (b : total.Obj) {x : C.Obj} (f : C.Hom x (proj_obj b)),
+    ∃ (a : total.Obj) (e : total.Hom a b),
+      (⟨proj_obj a, proj_hom e⟩ : (y : C.Obj) × C.Hom y (proj_obj b)) = ⟨x, f⟩ ∧
+        toCategoryOver.IsCartesian e
 
 /-- The gerbe over the classifying space of the group. -/
 noncomputable def Cocycle.gerbe (c : Cocycle G A) : FiberedCategory.{u, v} (classifying G) where
@@ -190,7 +205,15 @@ noncomputable def Cocycle.gerbe (c : Cocycle G A) : FiberedCategory.{u, v} (clas
   proj_hom := fun f : G × A => f.1
   proj_id := fun _ => Path.refl _
   proj_comp := fun _ _ => Path.refl _
-  lift := fun f => ⟨((f, 0) : G × A), rfl⟩
+  lift := fun _ _ f => ⟨(), ((f, 0) : G × A), rfl, fun {_} g h hg => by
+    refine ⟨((h, g.2 - c.val h f) : G × A), ⟨rfl, Prod.ext hg ?_⟩, fun k' hk hc => ?_⟩
+    · show g.2 - c.val h f + 0 + c.val h f = g.2
+      rw [add_zero, sub_add_cancel]
+    · have h1 : k'.1 = h := hk
+      have h2 : k'.2 + 0 + c.val k'.1 f = g.2 := _root_.congrArg Prod.snd hc
+      refine Prod.ext h1 ?_
+      show k'.2 = g.2 - c.val h f
+      rw [← h2, h1, add_zero, add_sub_cancel_right]⟩
 
 /-- A global section of the gerbe: a functor from the base that is a section of the
 projection. -/

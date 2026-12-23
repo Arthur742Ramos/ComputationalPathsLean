@@ -2,9 +2,9 @@
 # Spin Geometry via Computational Paths
 
 This module formalizes spin geometry in the computational paths framework.
-We define Clifford algebras, the spin group in dimension three through integral
-quaternions, the square of a Dirac operator, and the consequences of the
-Lichnerowicz formula and of the index theorem.
+We define Clifford algebras, the integral unit quaternions, which are a finite
+subgroup of the spin group in dimension three, the square of a Dirac operator,
+and the consequences of the Lichnerowicz formula and of the index theorem.
 
 ## Mathematical Background
 
@@ -21,8 +21,8 @@ the frame bundle from SO(n) to Spin(n). Key concepts:
 
 - `CliffordAlgebra.anticommute`: `u v + v u = - 2 ⟨u, v⟩`
 - `quaternionClifford`: the Clifford algebra of the plane, which is not commutative
-- `conj_norm`, `cover_kernel`: a unit quaternion acts as a rotation, and only 1 and -1 act
-  trivially
+- `conj_norm`, `cover_kernel`: conjugation by an integral unit quaternion keeps the norm, and
+  only 1 and -1 act trivially
 - `dirac_sq`: the square of a Dirac operator in the plane is the Laplacian and a curvature
   term
 - `Lichnerowicz.no_harmonic`: with positive scalar curvature there are no harmonic spinors
@@ -37,6 +37,7 @@ the frame bundle from SO(n) to Spin(n). Key concepts:
 -/
 
 import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Hom.Instances
 import Mathlib.Algebra.Quaternion
 import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Tactic.Linarith
@@ -58,10 +59,26 @@ open Quaternion
 structure QuadraticForm (V : Type u) [AddCommGroup V] where
   /-- The form. -/
   eval : V → Int
-  /-- The scalar product. -/
-  bilin : V → V → Int
-  /-- The form of a sum. -/
-  eval_add : ∀ v w, Path (eval (v + w)) (eval v + 2 * bilin v w + eval w)
+  /-- The scalar product.  It is additive in both arguments. -/
+  bilin : V →+ V →+ Int
+  /-- The scalar product is symmetric. -/
+  symmetric : ∀ v w, Path (bilin v w) (bilin w v)
+  /-- The form is the scalar product of a vector with itself. -/
+  eval_self : ∀ v, Path (eval v) (bilin v v)
+
+/-- The form of a sum. -/
+noncomputable def QuadraticForm.eval_add {V : Type u} [AddCommGroup V] (q : QuadraticForm V)
+    (v w : V) : Path (q.eval (v + w)) (q.eval v + 2 * q.bilin v w + q.eval w) :=
+  Path.stepChain (by
+    rw [(q.eval_self (v + w)).toEq, (q.eval_self v).toEq, (q.eval_self w).toEq]
+    simp only [map_add, AddMonoidHom.add_apply]
+    rw [(q.symmetric w v).toEq]
+    ring)
+
+/-- The form vanishes at 0. -/
+theorem QuadraticForm.eval_zero {V : Type u} [AddCommGroup V] (q : QuadraticForm V) :
+    q.eval 0 = 0 := by
+  rw [(q.eval_self 0).toEq, map_zero]
 
 /-- A Clifford algebra: a ring that contains the vectors, with `v² = - q(v)`. -/
 structure CliffordAlgebra (V : Type u) [AddCommGroup V] (q : QuadraticForm V) (A : Type v)
@@ -91,10 +108,19 @@ noncomputable def CliffordAlgebra.anticommute {V : Type u} [AddCommGroup V]
 /-- The square of the length in the plane. -/
 noncomputable def planeForm : QuadraticForm (Int × Int) where
   eval := fun v => v.1 * v.1 + v.2 * v.2
-  bilin := fun v w => v.1 * w.1 + v.2 * w.2
-  eval_add := fun v w => Path.stepChain (by
-    show (v.1 + w.1) * (v.1 + w.1) + (v.2 + w.2) * (v.2 + w.2) = _
+  bilin := AddMonoidHom.mk' (fun v => AddMonoidHom.mk' (fun w => v.1 * w.1 + v.2 * w.2) (by
+      intro a b
+      show v.1 * (a.1 + b.1) + v.2 * (a.2 + b.2) = _
+      ring)) (by
+    intro a b
+    refine AddMonoidHom.ext (fun w => ?_)
+    show (a.1 + b.1) * w.1 + (a.2 + b.2) * w.2 =
+      (a.1 * w.1 + a.2 * w.2) + (b.1 * w.1 + b.2 * w.2)
     ring)
+  symmetric := fun v w => Path.stepChain (by
+    show v.1 * w.1 + v.2 * w.2 = w.1 * v.1 + w.2 * v.2
+    ring)
+  eval_self := fun _ => Path.stepChain rfl
 
 /-- A vector of the plane as a quaternion `x i + y j`. -/
 def planeVector : (Int × Int) →+ ℍ[ℤ] where
@@ -137,7 +163,8 @@ theorem commutative_clifford {V : Type u} [AddCommGroup V] {q : QuadraticForm V}
 
 /-! ## Spin Group -/
 
-/-- An element of the spin group in dimension three: an integral quaternion of norm 1. -/
+/-- An integral quaternion of norm 1.  All unit quaternions together are the spin group in
+dimension three.  The integral ones are a finite subgroup, the quaternion group. -/
 structure SpinElement where
   /-- The quaternion. -/
   val : ℍ[ℤ]
@@ -169,9 +196,9 @@ theorem SpinElement.star_mul_self (g : SpinElement) : star g.val * g.val = 1 := 
   simp at h1
   ext <;> simp <;> linarith
 
-/-- The action keeps the norm. -/
+/-- The action keeps the norm `x x*`, because this is an integer and commutes with `g`. -/
 noncomputable def conj_norm (g : SpinElement) (x : ℍ[ℤ]) :
-    Path (g.rotate x * star (g.rotate x)) (g.val * (x * star x) * star g.val) :=
+    Path (g.rotate x * star (g.rotate x)) (x * star x) :=
   Path.stepChain (by
     unfold SpinElement.rotate
     rw [star_mul, star_mul, star_star]
@@ -180,9 +207,14 @@ noncomputable def conj_norm (g : SpinElement) (x : ℍ[ℤ]) :
           simp only [mul_assoc]
       _ = g.val * (x * star x) * star g.val := by
           rw [g.star_mul_self, mul_one]
-          simp only [mul_assoc])
+          simp only [mul_assoc]
+      _ = x * star x := by
+          rw [Quaternion.self_mul_star x,
+            ← Quaternion.coe_commutes (Quaternion.normSq x) g.val, mul_assoc,
+            g.norm_one.toEq, mul_one])
 
-/-- Only 1 and -1 act trivially: the spin group covers the rotation group twice. -/
+/-- Among the integral unit quaternions only 1 and -1 act trivially.  This is the kernel of the
+action of this finite subgroup, and not the double cover of the whole rotation group. -/
 theorem cover_kernel (g : SpinElement) :
     (∀ x, g.rotate x = x) ↔ g.val = 1 ∨ g.val = -1 := by
   constructor

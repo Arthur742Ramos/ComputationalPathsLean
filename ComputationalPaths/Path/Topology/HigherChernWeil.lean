@@ -21,7 +21,8 @@ Higher Chern-Weil theory extends classical Chern-Weil theory to higher bundles:
 - `rotationAlgebra`, `dotForm`: vectors with the cross product, and the invariant form;
   `weighted_not_invariant` shows that a weighted form is not invariant
 - `chernWeil_closed`: the Bianchi identity makes the form of the curvature closed
-- `chernWeil_gauge_invariant`: it doesn't change under infinitesimal gauge transformations
+- `chernWeil_gauge_transform`: when the curvature changes by `[g, F]`, the form changes only by
+  the term of second order in `g`
 - `Connection2.dt_curv3H`: the 3-curvature of a fake flat 2-connection lies in the kernel
 - `no_crossed_module_with_zero_map`: the Peiffer identity excludes a map
 - `p1_whitney`, `cp2_no_halfP1`: the first Pontryagin class is additive, and that of the
@@ -166,6 +167,22 @@ theorem cartan_swap (X Y Z : 𝔤.carrier) :
   have h2 := (P.symmetric Y (𝔤.bracket X Z)).toEq
   omega
 
+/-- The first variation of `P(F, F)` when `F` changes by `δ`. -/
+def variation (F δ : 𝔤.carrier) : Int :=
+  P.poly δ F + P.poly F δ
+
+/-- The form of `F + δ` is that of `F`, the first variation, and a term of second order. -/
+noncomputable def poly_add_self (F δ : 𝔤.carrier) :
+    Path (P.poly (𝔤.add F δ) (𝔤.add F δ)) (P.poly F F + P.variation F δ + P.poly δ δ) :=
+  Path.stepChain (by
+    have h1 := (P.poly_add_left F δ (𝔤.add F δ)).toEq
+    have h2 := (P.symmetric F (𝔤.add F δ)).toEq
+    have h3 := (P.symmetric δ (𝔤.add F δ)).toEq
+    have h4 := (P.poly_add_left F δ F).toEq
+    have h5 := (P.poly_add_left F δ δ).toEq
+    unfold variation
+    omega)
+
 end InvariantPolynomial
 
 /-! ## Connections and Curvature -/
@@ -195,13 +212,27 @@ noncomputable def chernWeil_closed {𝔤 : LieAlgebra.{u}} (P : InvariantPolynom
     have h2 := (P.symmetric (A.curvature x) (A.dCurv x)).toEq
     omega)
 
-/-- An infinitesimal gauge transformation changes the curvature by `[g, F]`, and this
-doesn't change `P(F, F)`. -/
+/-- The curvature after an infinitesimal gauge transformation: `F + [g, F]`. -/
+def Connection.gaugeCurvature {𝔤 : LieAlgebra.{u}} (A : Connection 𝔤) (g : 𝔤.carrier)
+    (x : A.base) : 𝔤.carrier :=
+  𝔤.add (A.curvature x) (𝔤.bracket g (A.curvature x))
+
+/-- The first variation of `P(F, F)` under a gauge transformation is 0.  This is the
+invariance of `P` for the curvature. -/
 noncomputable def chernWeil_gauge_invariant {𝔤 : LieAlgebra.{u}} (P : InvariantPolynomial 𝔤)
     (A : Connection 𝔤) (g : 𝔤.carrier) (x : A.base) :
-    Path (P.poly (𝔤.bracket g (A.curvature x)) (A.curvature x) +
-      P.poly (A.curvature x) (𝔤.bracket g (A.curvature x))) 0 :=
+    Path (P.variation (A.curvature x) (𝔤.bracket g (A.curvature x))) 0 :=
   P.invariant g (A.curvature x) (A.curvature x)
+
+/-- So the form of the transformed curvature differs from `P(F, F)` only by
+`P([g, F], [g, F])`, which is of second order in `g`. -/
+noncomputable def chernWeil_gauge_transform {𝔤 : LieAlgebra.{u}} (P : InvariantPolynomial 𝔤)
+    (A : Connection 𝔤) (g : 𝔤.carrier) (x : A.base) :
+    Path (P.poly (A.gaugeCurvature g x) (A.gaugeCurvature g x))
+      (P.poly (A.curvature x) (A.curvature x) +
+        P.poly (𝔤.bracket g (A.curvature x)) (𝔤.bracket g (A.curvature x))) :=
+  Path.trans (P.poly_add_self (A.curvature x) (𝔤.bracket g (A.curvature x)))
+    (Path.stepChain (by rw [(chernWeil_gauge_invariant P A g x).toEq, Int.add_zero]))
 
 /-! ## Higher Chern-Weil Theory for 2-Bundles -/
 

@@ -51,6 +51,8 @@ structure MorseFunctionExt where
   critical : Type u
   /-- The list of all of them. -/
   criticalPoints : List critical
+  /-- Every point is listed once. -/
+  nodup : criticalPoints.Nodup
   /-- The index. -/
   index : critical → Nat
   /-- Dimension of the manifold. -/
@@ -69,9 +71,10 @@ def euler (f : MorseFunctionExt.{u}) : Int :=
 /-- It is the alternating sum of the Morse numbers. -/
 theorem euler_eq_morse (f : MorseFunctionExt.{u}) :
     euler f = ∑ k ∈ Finset.range (f.dim + 1), (-1) ^ k * (morseNumberExt f k : Int) := by
-  obtain ⟨C, l, i, d, h⟩ := f
+  obtain ⟨C, l, nd, i, d, h⟩ := f
   show (l.map (fun p => (-1) ^ i p)).sum = ∑ k ∈ Finset.range (d + 1),
     (-1) ^ k * (((l.filter (fun p => i p == k)).length : Nat) : Int)
+  clear nd
   induction l with
   | nil => simp
   | cons p l ih =>
@@ -161,13 +164,39 @@ theorem morse_euler {f : MorseFunctionExt.{u}} (h : MorseHomologyGroup f)
   rw [euler_eq_morse]
   exact (mul_left_cancel₀ (pow_ne_zero _ (by decide)) h1).symm
 
-/-- A Morse function with given indices. -/
+/-- A Morse function with given indices.  The critical points are the positions in the list,
+so that points with the same index are different. -/
 def ofIndices (d : Nat) (l : List Nat) (h : ∀ i, i ∈ l → i ≤ d) : MorseFunctionExt.{0} where
-  critical := Nat
-  criticalPoints := l
-  index := fun i => i
+  critical := Fin l.length
+  criticalPoints := List.finRange l.length
+  nodup := List.nodup_finRange l.length
+  index := l.get
   dim := d
-  index_le_dim := h
+  index_le_dim := fun p _ => h _ (List.get_mem l p)
+
+/-- The positions in a list give its entries. -/
+theorem map_get_positions (l : List Nat) : (List.finRange l.length).map l.get = l :=
+  List.ext_getElem (by simp) (fun i h₁ h₂ => by simp)
+
+/-- The Morse numbers count how often an index is in the list. -/
+theorem morseNumberExt_ofIndices (d : Nat) (l : List Nat) (h : ∀ i, i ∈ l → i ≤ d) (k : Nat) :
+    morseNumberExt (ofIndices d l h) k = (l.filter (fun i => i == k)).length := by
+  have h1 : ((List.finRange l.length).filter (fun p => l.get p == k)).length =
+      (((List.finRange l.length).map l.get).filter (fun i => i == k)).length := by
+    rw [List.filter_map, List.length_map]
+    rfl
+  rw [map_get_positions] at h1
+  exact h1
+
+/-- The Euler characteristic is the alternating sum over the list. -/
+theorem euler_ofIndices (d : Nat) (l : List Nat) (h : ∀ i, i ∈ l → i ≤ d) :
+    euler (ofIndices d l h) = (l.map (fun i => (-1) ^ i)).sum := by
+  have h1 : ((List.finRange l.length).map (fun p => (-1 : Int) ^ l.get p)).sum =
+      (((List.finRange l.length).map l.get).map (fun i => (-1 : Int) ^ i)).sum := by
+    rw [List.map_map]
+    rfl
+  rw [map_get_positions] at h1
+  exact h1
 
 /-- The height of a torus: a minimum, two saddles and a maximum. -/
 def torusHeight : MorseFunctionExt.{0} := ofIndices 2 [0, 1, 1, 2] (by decide)
@@ -177,6 +206,14 @@ def dentedSphere : MorseFunctionExt.{0} := ofIndices 2 [0, 1, 2, 2] (by decide)
 
 /-- The Euler characteristics are 0 and 2. -/
 theorem euler_examples : euler torusHeight = 0 ∧ euler dentedSphere = 2 := by
+  unfold torusHeight dentedSphere
+  rw [euler_ofIndices, euler_ofIndices]
+  decide
+
+/-- The torus has two critical points of index 1. -/
+theorem torus_saddles : morseNumberExt torusHeight 1 = 2 := by
+  unfold torusHeight
+  rw [morseNumberExt_ofIndices]
   decide
 
 /-- The homology of the sphere from the dented one: a maximum and the saddle cancel. -/
@@ -185,19 +222,21 @@ noncomputable def dentedSphereHomology : MorseHomologyGroup dentedSphere where
   rank := fun k => if k = 2 then 1 else 0
   rank_zero := Path.stepChain rfl
   rank_nullity := fun k => Path.stepChain (by
+    unfold dentedSphere
+    rw [morseNumberExt_ofIndices]
     match k with
     | 0 => decide
     | 1 => decide
     | 2 => decide
-    | k + 3 => simp [morseNumberExt, dentedSphere, ofIndices])
+    | k + 3 => simp)
 
 /-- The torus has no Morse homology like that of the sphere. -/
 theorem torus_not_sphere (h : MorseHomologyGroup torusHeight) (hr : h.rank 3 = 0) :
     ¬ (h.betti 0 = 1 ∧ h.betti 1 = 0 ∧ h.betti 2 = 1) := by
   rintro ⟨h0, h1, h2⟩
-  have he := morse_euler h hr
-  rw [euler_examples.1] at he
-  simp [torusHeight, ofIndices, Finset.sum_range_succ, h0, h1, h2] at he
+  have he : ∑ i ∈ Finset.range 3, (-1 : Int) ^ i * (h.betti i : Int) = 0 :=
+    (morse_euler h hr).trans euler_examples.1
+  simp [Finset.sum_range_succ, h0, h1, h2] at he
 
 /-! ## Morse-Bott Theory -/
 
@@ -329,7 +368,9 @@ structure MorseSmaleCondition where
   upper : Nat
   /-- Index of the lower point. -/
   lower : Nat
-  /-- The index is at most the dimension. -/
+  /-- The index of the upper point is at most the dimension. -/
+  upper_le : upper ≤ dim
+  /-- The index of the lower point is at most the dimension. -/
   lower_le : lower ≤ dim
   /-- Dimension of the stable manifold of the lower point. -/
   stableDim : Nat

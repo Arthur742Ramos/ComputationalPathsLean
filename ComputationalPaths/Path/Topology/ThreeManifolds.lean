@@ -420,7 +420,9 @@ theorem sphericalTriple_iff (a b c : Int) (ha : 2 ≤ a) (hab : a ≤ b) (hbc : 
         linarith
   · rintro ⟨rfl, rfl | ⟨rfl, hc⟩⟩ <;> omega
 
-/-- A Seifert manifold over the sphere with three exceptional fibres. -/
+/-- A Seifert manifold over the sphere with three exceptional fibres.  An exceptional fibre
+has a multiplicity of at least 2, and its fibre invariant is coprime to that.  These conditions
+are propositions, so that two manifolds with the same invariants are equal. -/
 structure SeifertThree where
   /-- The first multiplicity. -/
   a₁ : Int
@@ -434,6 +436,18 @@ structure SeifertThree where
   b₂ : Int
   /-- The third fibre invariant. -/
   b₃ : Int
+  /-- The first fibre is exceptional. -/
+  two_le₁ : 2 ≤ a₁
+  /-- The second fibre is exceptional. -/
+  two_le₂ : 2 ≤ a₂
+  /-- The third fibre is exceptional. -/
+  two_le₃ : 2 ≤ a₃
+  /-- The first fibre invariant is coprime to the multiplicity. -/
+  coprime₁ : Int.gcd a₁ b₁ = 1
+  /-- The second fibre invariant is coprime to the multiplicity. -/
+  coprime₂ : Int.gcd a₂ b₂ = 1
+  /-- The third fibre invariant is coprime to the multiplicity. -/
+  coprime₃ : Int.gcd a₃ b₃ = 1
 
 /-- The Euler number of the fibration, multiplied by the three multiplicities.  Its absolute
 value is the order of the first homology. -/
@@ -442,14 +456,22 @@ def SeifertThree.eulerNumber (M : SeifertThree) : Int :=
 
 /-- The fibre invariants can be changed by multiples of the multiplicities, if the sum of the
 changes is 0. -/
+def SeifertThree.shift (M : SeifertThree) (k l : Int) : SeifertThree :=
+  { M with
+    b₁ := M.b₁ + k * M.a₁
+    b₂ := M.b₂ + l * M.a₂
+    b₃ := M.b₃ - (k + l) * M.a₃
+    coprime₁ := (Int.gcd_add_mul_right_right _ _ _).trans M.coprime₁
+    coprime₂ := (Int.gcd_add_mul_right_right _ _ _).trans M.coprime₂
+    coprime₃ := (Int.gcd_sub_mul_right_right _ _ _).trans M.coprime₃ }
+
+/-- This keeps the Euler number. -/
 noncomputable def SeifertThree.eulerNumber_shift (M : SeifertThree) (k l : Int) :
-    Path (SeifertThree.eulerNumber
-      { M with
-        b₁ := M.b₁ + k * M.a₁
-        b₂ := M.b₂ + l * M.a₂
-        b₃ := M.b₃ - (k + l) * M.a₃ }) M.eulerNumber :=
+    Path (M.shift k l).eulerNumber M.eulerNumber :=
   Path.stepChain (by
-    unfold SeifertThree.eulerNumber
+    show (M.b₁ + k * M.a₁) * M.a₂ * M.a₃ + M.a₁ * (M.b₂ + l * M.a₂) * M.a₃ +
+      M.a₁ * M.a₂ * (M.b₃ - (k + l) * M.a₃) =
+        M.b₁ * M.a₂ * M.a₃ + M.a₁ * M.b₂ * M.a₃ + M.a₁ * M.a₂ * M.b₃
     ring)
 
 /-- The six geometries of closed Seifert manifolds. -/
@@ -476,10 +498,12 @@ def SeifertThree.geometry (M : SeifertThree) : SeifertGeometry :=
   else (if M.eulerNumber = 0 then .hyperbolicLine else .sl2)
 
 /-- The Poincaré sphere. -/
-def poincareSphere : SeifertThree := ⟨2, 3, 5, 1, 1, -4⟩
+def poincareSphere : SeifertThree :=
+  ⟨2, 3, 5, 1, 1, -4, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
 /-- The Brieskorn sphere with multiplicities 2, 3 and 7. -/
-def brieskornSphere : SeifertThree := ⟨2, 3, 7, 1, 1, -6⟩
+def brieskornSphere : SeifertThree :=
+  ⟨2, 3, 7, 1, 1, -6, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
 /-- Both have zero first homology, and their geometries are different. -/
 theorem homology_spheres :

@@ -4,7 +4,7 @@
 This module formalizes handle decompositions of manifolds using the
 computational paths framework. We define handles of various indices, the
 Euler characteristic of a decomposition, handle cancellation, connected sums,
-and cobordisms with handles in two neighbouring indices.
+and the relative homology of cobordisms with handles in two neighbouring indices.
 
 ## Mathematical Background
 
@@ -12,7 +12,8 @@ A handle decomposition expresses a manifold as built by successively
 attaching handles:
 - **k-handle**: D^k × D^{n-k} attached along ∂D^k × D^{n-k}
 - **Handle slide**: isotopy of the attaching sphere
-- **Handle cancellation**: complementary handles (k and k+1) cancel
+- **Handle cancellation**: a k-handle and a (k+1)-handle cancel if the attaching sphere of
+  the second one meets the belt sphere of the first one transversally in exactly one point
 - **Every cobordism admits a handle decomposition** (Morse theory)
 
 ## Main results
@@ -22,8 +23,10 @@ attaching handles:
   removing one handle does not
 - `surface_chi`: a closed surface of genus `g` has Euler characteristic `2 - 2 g`
 - `connectedSum_chi`: the Euler characteristic of a connected sum
-- `isHCobordism_iff`: a cobordism with handles in two neighbouring indices is an
-  h-cobordism if and only if its incidence matrix has determinant 1 or -1
+- `isAcyclic_iff`: the relative homology of a cobordism with handles in two neighbouring
+  indices vanishes if and only if its incidence matrix has determinant 1 or -1
+- `HandleCancellation.pair_isAcyclic`: this holds for a pair of handles that cancels, and by
+  `onePair_isAcyclic` it fails for a pair with intersection number 2
 
 ## References
 
@@ -59,24 +62,38 @@ def zeroHandle (n : Nat) : Handle n := ⟨0, Nat.zero_le n⟩
 /-- A handle of top index: a ball that closes a boundary sphere. -/
 def topHandle (n : Nat) : Handle n := ⟨n, le_refl n⟩
 
-/-- The attaching sphere of a handle of positive index. -/
+/-- The attaching sphere of a handle of positive index.  The belt sphere of a handle of top
+index is empty, and its dimension is -1. -/
 structure AttachingSphere (n : Nat) (h : Handle n) where
   /-- Its dimension. -/
   sphereDim : Nat
-  /-- The dimension of the belt sphere. -/
-  beltDim : Nat
+  /-- The dimension of the belt sphere, with -1 for the empty one. -/
+  beltDim : Int
   /-- The attaching sphere bounds the core. -/
   dim_eq : Path (sphereDim + 1) h.index
   /-- The belt sphere bounds the cocore. -/
-  belt_eq : Path (h.index + beltDim + 1) n
+  belt_eq : Path ((h.index : Int) + beltDim + 1) (n : Int)
 
-/-- The attaching sphere and the belt sphere have dimensions that add up to `n - 2`.  In the
-boundary, of dimension `n - 1`, they link. -/
+/-- The attaching sphere and the belt sphere have dimensions that add up to `n - 2`. -/
 theorem AttachingSphere.dims {n : Nat} {h : Handle n} (a : AttachingSphere n h) :
-    a.sphereDim + a.beltDim + 2 = n := by
+    (a.sphereDim : Int) + a.beltDim + 2 = n := by
   have h1 := a.dim_eq.toEq
   have h2 := a.belt_eq.toEq
   omega
+
+/-- The belt sphere is empty exactly for the handles of top index. -/
+theorem AttachingSphere.belt_empty_iff {n : Nat} {h : Handle n} (a : AttachingSphere n h) :
+    a.beltDim = -1 ↔ h.index = n := by
+  have h2 := a.belt_eq.toEq
+  omega
+
+/-- Every handle of positive index has an attaching sphere.  This includes the top handles. -/
+noncomputable def attachingSphere {n : Nat} (h : Handle n) (pos : 0 < h.index) :
+    AttachingSphere n h where
+  sphereDim := h.index - 1
+  beltDim := (n : Int) - h.index - 1
+  dim_eq := Path.stepChain (by omega)
+  belt_eq := Path.stepChain (by omega)
 
 /-! ## Handle Decomposition -/
 
@@ -144,7 +161,9 @@ noncomputable def HandleSlide.chi_eq {n : Nat} (s : HandleSlide n) :
 
 /-! ## Handle Cancellation -/
 
-/-- Cancellation of a handle of index `k` with one of index `k + 1`. -/
+/-- Cancellation of a handle of index `k` with one of index `k + 1`: the attaching sphere of
+the upper handle meets the belt sphere of the lower one in exactly one point.  The points are
+given by their signs. -/
 structure HandleCancellation (n : Nat) where
   /-- The handles that are not touched. -/
   rest : List (Handle n)
@@ -154,13 +173,33 @@ structure HandleCancellation (n : Nat) where
   upper : Handle n
   /-- Their indices are consecutive. -/
   consecutive : Path upper.index (lower.index + 1)
+  /-- The signs of the transverse intersections of the attaching sphere of the upper handle
+  with the belt sphere of the lower one. -/
+  signs : List Bool
+  /-- There is exactly one intersection. -/
+  one_point : Path signs.length 1
+
+/-- The intersection number of the two spheres. -/
+def HandleCancellation.incidence {n : Nat} (c : HandleCancellation n) : Int :=
+  (c.signs.map (fun s => if s then 1 else -1)).sum
+
+/-- It is 1 or -1. -/
+theorem HandleCancellation.incidence_eq {n : Nat} (c : HandleCancellation n) :
+    c.incidence = 1 ∨ c.incidence = -1 := by
+  obtain ⟨s, hs⟩ := List.length_eq_one_iff.1 c.one_point.toEq
+  unfold HandleCancellation.incidence
+  rw [hs]
+  cases s
+  · exact Or.inr rfl
+  · exact Or.inl rfl
 
 /-- Cancellation removes two handles. -/
 noncomputable def HandleCancellation.count_decrease {n : Nat} (c : HandleCancellation n) :
     Path (c.lower :: c.upper :: c.rest).length (c.rest.length + 2) :=
   Path.stepChain (by simp)
 
-/-- Cancellation keeps the Euler characteristic. -/
+/-- Cancellation keeps the Euler characteristic.  This uses only the indices of the two
+handles. -/
 noncomputable def HandleCancellation.chi_eq {n : Nat} (c : HandleCancellation n) :
     Path (chi (c.lower :: c.upper :: c.rest)) (chi c.rest) :=
   Path.stepChain (by
@@ -232,49 +271,61 @@ noncomputable def connectedSum_chi {n : Nat} (l m : List (Handle n)) :
 
 /-! ## Cobordism and Handles -/
 
-/-- A simply connected cobordism with handles of index `k` and `k + 1` only, by the
-intersection numbers of the attaching spheres with the belt spheres. -/
+/-- A cobordism with handles of index `k` and `k + 1` only, by the intersection numbers of the
+attaching spheres with the belt spheres. -/
 structure CobordismHandles where
   /-- Number of handles of index `k`, and of index `k + 1`. -/
   rank : Nat
   /-- The incidence matrix. -/
   incidence : Matrix (Fin rank) (Fin rank) Int
 
-/-- The cobordism is an h-cobordism if the boundary map of the handles is invertible: the
-relative homology vanishes. -/
-def CobordismHandles.IsHCobordism (W : CobordismHandles) : Prop :=
+/-- The boundary map of the handles is invertible: the integral homology of the cobordism
+relative to its lower end vanishes.  Every h-cobordism has this property.  The converse needs
+conditions on the fundamental groups of the cobordism and of its ends, which are not part of
+these data. -/
+def CobordismHandles.IsAcyclic (W : CobordismHandles) : Prop :=
   IsUnit W.incidence
 
 /-- This holds if and only if the determinant is 1 or -1. -/
-theorem isHCobordism_iff (W : CobordismHandles) :
-    W.IsHCobordism ↔ W.incidence.det = 1 ∨ W.incidence.det = -1 := by
-  unfold CobordismHandles.IsHCobordism
+theorem isAcyclic_iff (W : CobordismHandles) :
+    W.IsAcyclic ↔ W.incidence.det = 1 ∨ W.incidence.det = -1 := by
+  unfold CobordismHandles.IsAcyclic
   rw [Matrix.isUnit_iff_isUnit_det, Int.isUnit_iff]
 
-/-- Sliding the handle `i` of index `k + 1` over the handle `j`. -/
-def CobordismHandles.slide (W : CobordismHandles) (i j : Fin W.rank) (c : Int) :
-    CobordismHandles where
+/-- Sliding the handle `i` of index `k + 1` over a different handle `j`. -/
+def CobordismHandles.slide (W : CobordismHandles) (i j : Fin W.rank) (c : Int)
+    (_h : i ≠ j) : CobordismHandles where
   rank := W.rank
   incidence := Matrix.transvection i j c * W.incidence
 
-/-- A slide keeps the determinant, so it takes h-cobordisms to h-cobordisms. -/
+/-- A slide keeps the determinant. -/
 noncomputable def CobordismHandles.slide_det (W : CobordismHandles) (i j : Fin W.rank)
-    (c : Int) (h : i ≠ j) : Path (W.slide i j c).incidence.det W.incidence.det :=
+    (c : Int) (h : i ≠ j) : Path (W.slide i j c h).incidence.det W.incidence.det :=
   Path.stepChain (by
     show (Matrix.transvection i j c * W.incidence).det = _
     rw [Matrix.det_mul, Matrix.det_transvection_of_ne i j h, one_mul])
+
+/-- So it doesn't change whether the relative homology vanishes. -/
+theorem CobordismHandles.slide_isAcyclic (W : CobordismHandles) (i j : Fin W.rank)
+    (c : Int) (h : i ≠ j) : (W.slide i j c h).IsAcyclic ↔ W.IsAcyclic := by
+  rw [isAcyclic_iff, isAcyclic_iff, (W.slide_det i j c h).toEq]
 
 /-- One pair of handles with intersection number `d`. -/
 def onePair (d : Int) : CobordismHandles where
   rank := 1
   incidence := Matrix.of (fun _ _ => d)
 
-/-- The pair gives an h-cobordism exactly for `d = 1` or `d = -1`.  For `d = 2` the relative
-homology has order 2. -/
-theorem onePair_isHCobordism (d : Int) : (onePair d).IsHCobordism ↔ d = 1 ∨ d = -1 := by
-  rw [isHCobordism_iff]
+/-- The relative homology vanishes exactly for `d = 1` or `d = -1`.  For `d = 2` it has
+order 2. -/
+theorem onePair_isAcyclic (d : Int) : (onePair d).IsAcyclic ↔ d = 1 ∨ d = -1 := by
+  rw [isAcyclic_iff]
   have h : (onePair d).incidence.det = d := Matrix.det_fin_one _
   rw [h]
+
+/-- A pair of handles that cancels has no relative homology. -/
+theorem HandleCancellation.pair_isAcyclic {n : Nat} (c : HandleCancellation n) :
+    (onePair c.incidence).IsAcyclic :=
+  (onePair_isAcyclic _).2 c.incidence_eq
 
 end HandleDecomposition
 end Topology

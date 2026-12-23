@@ -19,7 +19,8 @@ number of Fox colourings is such an invariant.
 - `colourings`: the number of Fox colourings is an invariant
 - `trefoil_ne_unknot`: no sequence of moves unties the trefoil
 - `writhe_stabilise`: the writhe is not an invariant, because stabilisation changes it by 1
-- `JonesPolynomial.unlink`: the skein relation gives the value of the unlink
+- `JonesPolynomial.unlink_value`: the skein relation gives the value `- (q + q⁻¹)` of the
+  unlink
 - `writhe_finite_type`: the writhe has order 1, and not order 0
 
 ## References
@@ -493,8 +494,11 @@ def SkeinTriple.crossed (t : SkeinTriple) (s : Bool) : KnotDiagram where
       · exact t.smooth.wellFormed c (by rw [t.split]; exact List.mem_append_right _ h)
 
 /-- The Jones polynomial as an invariant with values in the Laurent polynomials in a square
-root `q` of the variable, given by their coefficients. -/
+root `q` of the variable, given by their coefficients.  The structure lists its properties, and
+the existence of such an invariant is not proved here. -/
 structure JonesPolynomial extends KnotInvariant (Int → Int) where
+  /-- Only finitely many coefficients are not 0. -/
+  finite_support : ∀ d, ∃ N : Nat, ∀ e : Int, N < e.natAbs → value d e = 0
   /-- The unknot has the value 1. -/
   unknot : Path (value unknotDiagram) (fun e => if e = 0 then 1 else 0)
   /-- The skein relation `q⁻² V(+) - q² V(-) = (q - q⁻¹) V(0)`. -/
@@ -507,8 +511,7 @@ theorem one_crossing_unknot (s : Bool) :
     ReidemeisterEquiv unknotDiagram ⟨1, [(0, s)], by simp⟩ :=
   .forward (.refl _) (KnotStep.stabilise _ _ s rfl rfl)
 
-/-- The skein relation for the unlink `L` of two circles: `(q - q⁻¹) V(L) = q⁻² - q²`, so
-that `V(L) = - (q + q⁻¹)`. -/
+/-- The skein relation for the unlink `L` of two circles: `(q - q⁻¹) V(L) = q⁻² - q²`. -/
 theorem JonesPolynomial.unlink (V : JonesPolynomial) (e : Int) :
     V.value unlinkDiagram (e - 1) - V.value unlinkDiagram (e + 1) =
       (if e = -2 then 1 else 0) - (if e = 2 then 1 else 0) := by
@@ -520,6 +523,52 @@ theorem JonesPolynomial.unlink (V : JonesPolynomial) (e : Int) :
       V.value unlinkDiagram (e - 1) - V.value unlinkDiagram (e + 1) := h
   rw [← h1, hv, hv]
   by_cases a : e = -2 <;> by_cases b : e = 2 <;> simp [a, b] <;> omega
+
+/-- A sequence of coefficients with finite support and period 2 is 0. -/
+theorem eq_zero_of_periodic (f : Int → Int) (N : Nat) (hN : ∀ e : Int, N < e.natAbs → f e = 0)
+    (h : ∀ e, f e = f (e + 2)) (e : Int) : f e = 0 := by
+  have h1 : ∀ k : Nat, f e = f (e + 2 * k) := by
+    intro k
+    induction k with
+    | zero => rw [Int.natCast_zero, Int.mul_zero, Int.add_zero]
+    | succ k ih =>
+        rw [ih, h, show e + 2 * (k : Int) + 2 = e + 2 * ((k + 1 : Nat) : Int) by omega]
+  rw [h1 (N + e.natAbs + 1)]
+  exact hN _ (by omega)
+
+/-- So `V(L) = - (q + q⁻¹)`.  This uses that the coefficients have finite support: the relation
+alone determines them only up to a sequence of period 2. -/
+theorem JonesPolynomial.unlink_value (V : JonesPolynomial) (e : Int) :
+    V.value unlinkDiagram e = if e = 1 ∨ e = -1 then -1 else 0 := by
+  obtain ⟨N, hN⟩ := V.finite_support unlinkDiagram
+  have h := eq_zero_of_periodic
+    (fun e => V.value unlinkDiagram e - if e = 1 ∨ e = -1 then -1 else 0) (N + 1)
+    (fun e he => by
+      show V.value unlinkDiagram e - (if e = 1 ∨ e = -1 then -1 else 0) = 0
+      have h0 := hN e (by omega)
+      rw [if_neg (by omega)]
+      omega)
+    (fun e => by
+      show V.value unlinkDiagram e - (if e = 1 ∨ e = -1 then -1 else 0) =
+        V.value unlinkDiagram (e + 2) - (if e + 2 = 1 ∨ e + 2 = -1 then -1 else 0)
+      have h1 := V.unlink (e + 1)
+      rw [show e + 1 - 1 = e by omega, show e + 1 + 1 = e + 2 by omega] at h1
+      by_cases a : e = -3
+      · rw [if_pos (by omega), if_neg (by omega)] at h1
+        rw [if_neg (by omega), if_pos (by omega)]
+        omega
+      · by_cases b : e = 1
+        · rw [if_neg (by omega), if_pos (by omega)] at h1
+          rw [if_pos (by omega), if_neg (by omega)]
+          omega
+        · rw [if_neg (by omega), if_neg (by omega)] at h1
+          by_cases c : e = -1
+          · rw [if_pos (by omega), if_pos (by omega)]
+            omega
+          · rw [if_neg (by omega), if_neg (by omega)]
+            omega) e
+  have h2 : V.value unlinkDiagram e - (if e = 1 ∨ e = -1 then -1 else 0) = 0 := h
+  omega
 
 /-! ## Vassiliev and finite type invariants -/
 

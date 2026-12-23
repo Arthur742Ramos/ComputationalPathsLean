@@ -21,7 +21,8 @@ varying positive-definite inner product on each tangent space:
 ## Main results
 
 - `LeviCivitaConnection.unique`: a torsion-free metric connection is determined by the
-  derivatives of the metric, and `leviCivita` constructs it
+  derivatives of the metric, and `leviCivita` constructs it; `torsion_needed` shows that
+  metric connections with torsion are not unique
 - `sectional_determines`: the sectional curvature determines the curvature tensor
 - `constant_curvature_unique`: a tensor has at most one constant curvature
 - `Geodesic.unique`: a geodesic is determined by its start and its velocity
@@ -138,11 +139,22 @@ theorem LeviCivitaConnection.unique {ι : Type u} {dg : ι → ι → ι → Int
   have h2 := e Γ'
   linarith
 
-/-- Without the condition on the torsion the connection is not unique: on a plane one can add
-a form that is antisymmetric in the last two places. -/
-theorem torsion_needed :
-    ∃ A : Fin 2 → Fin 2 → Fin 2 → Int, (∀ k i j, A k i j + A k j i = 0) ∧ A 0 0 1 ≠ 0 :=
-  ⟨fun _ i j => (i.val : Int) - j.val, fun _ _ _ => by ring, by decide⟩
+/-- Without the condition on the torsion the connection is not unique: for every metric on a
+plane there are two different families of symbols that are compatible with it.  They differ by a
+form that is antisymmetric in the last two places. -/
+theorem torsion_needed (dg : Fin 2 → Fin 2 → Fin 2 → Int)
+    (h : ∀ k i j, Path (dg k i j) (dg k j i)) :
+    ∃ Γ Γ' : Fin 2 → Fin 2 → Fin 2 → Int,
+      (∀ k i j, 2 * dg k i j = Γ k i j + Γ k j i) ∧
+      (∀ k i j, 2 * dg k i j = Γ' k i j + Γ' k j i) ∧ Γ ≠ Γ' := by
+  refine ⟨(leviCivita dg h).gamma,
+    fun k i j => (leviCivita dg h).gamma k i j + ((i.val : Int) - j.val),
+    fun k i j => ((leviCivita dg h).metric_compat k i j).toEq, fun k i j => ?_, fun e => ?_⟩
+  · rw [((leviCivita dg h).metric_compat k i j).toEq]
+    ring
+  · have h1 : (leviCivita dg h).gamma 0 0 1 = (leviCivita dg h).gamma 0 0 1 + (0 - 1) :=
+      congrFun (congrFun (congrFun e 0) 0) 1
+    omega
 
 /-! ## Curvature Tensor -/
 

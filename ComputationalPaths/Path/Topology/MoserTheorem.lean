@@ -24,7 +24,8 @@ Moser's trick is a fundamental technique in symplectic geometry:
 - `class_eq_of_isotopic`: the multiple doesn't change under maps of determinant 1
 - `shearIsotopy`, `swap_not_symplectic`: an isotopy that keeps the form, and a map that
   does not
-- `shearExtension`: a translation of a line extends to an isotopy of the plane
+- `shearExtension`: a translation of a line extends to an isotopy of the plane, and by
+  `IsotopyExtension.endpoint_restricts` the maps at the end restrict to each other
 
 ## References
 
@@ -252,6 +253,8 @@ form. -/
 structure MoserStability where
   /-- The class of the form at each time: its multiple of the standard form. -/
   cohomClass : Nat → Int
+  /-- It is not 0, so the form is symplectic. -/
+  class_ne_zero : ∀ t, cohomClass t ≠ 0
   /-- The entries of the linear maps. -/
   entries : Nat → Int × Int × Int × Int
   /-- They have determinant 1, as at the start. -/
@@ -264,7 +267,25 @@ structure MoserStability where
       (linearMap (entries t).1 (entries t).2.1 (entries t).2.2.1 (entries t).2.2.2 w))
     (cohomClass 0 * det v w)
 
-/-- Then the class is constant. -/
+/-- The symplectic form at each time. -/
+noncomputable def MoserStability.form (m : MoserStability) (t : Nat) :
+    SymplecticFormData (Int × Int) :=
+  standardForm (m.cohomClass t) (m.class_ne_zero t)
+
+/-- A constant family of forms, with shears as the maps. -/
+noncomputable def shearStability (c : Int) (hc : c ≠ 0) : MoserStability where
+  cohomClass := fun _ => c
+  class_ne_zero := fun _ => hc
+  entries := fun t => (1, (t : Int), 0, 1)
+  det_one := fun t => Path.stepChain (by
+    show (1 : Int) * 1 - (t : Int) * 0 = 1
+    ring)
+  pullback_eq := fun t v w => Path.stepChain (by
+    show c * det (linearMap 1 t 0 1 v) (linearMap 1 t 0 1 w) = c * det v w
+    rw [det_linearMap]
+    ring)
+
+/-- In a stable family the class is constant. -/
 noncomputable def MoserStability.constant_class (m : MoserStability) (t : Nat) :
     Path (m.cohomClass t) (m.cohomClass 0) :=
   Path.stepChain (by
@@ -334,9 +355,21 @@ structure IsotopyExtension (M : Type u) where
   sub_isotopy : Isotopy submanifold
   /-- The isotopy of the space. -/
   ambient_isotopy : Isotopy M
+  /-- The two isotopies end at the same time. -/
+  steps_eq : Path sub_isotopy.steps ambient_isotopy.steps
   /-- It restricts to the isotopy of the subset. -/
   restricts : ∀ t x, Path ((ambient_isotopy.family t).toFun (incl x))
     (incl ((sub_isotopy.family t).toFun x))
+
+/-- The map at the end of the isotopy of the space restricts to the one of the subset. -/
+noncomputable def IsotopyExtension.endpoint_restricts {M : Type u} (E : IsotopyExtension M)
+    (x : E.submanifold) :
+    Path (E.ambient_isotopy.endpoint.toFun (E.incl x))
+      (E.incl (E.sub_isotopy.endpoint.toFun x)) :=
+  Path.stepChain (by
+    unfold Isotopy.endpoint
+    rw [← E.steps_eq.toEq]
+    exact (E.restricts _ x).toEq)
 
 /-- The translation of a line. -/
 noncomputable def translation (n : Nat) : Isotopy Int where
@@ -356,6 +389,7 @@ noncomputable def shearExtension (n : Nat) : IsotopyExtension (Int × Int) where
   incl := fun x => (x, 1)
   sub_isotopy := translation n
   ambient_isotopy := shearIsotopy n
+  steps_eq := Path.refl n
   restricts := fun t x => Path.stepChain (Prod.ext (by
     show x + (t : Int) * 1 = x + t
     ring) rfl)

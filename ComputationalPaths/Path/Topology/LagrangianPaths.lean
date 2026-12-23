@@ -17,7 +17,7 @@ A Lagrangian submanifold L ⊂ (M, ω) has dim L = ½ dim M and ω|_L = 0:
 
 ## Main results
 
-- `line_isLagrangian`: every line in the plane is Lagrangian, and `plane_not_isotropic`
+- `line`: every line through 0 in the plane is Lagrangian, and `plane_not_isotropic`
   shows that the whole plane is not
 - `transverse_iff`: two lines meet in 0 only exactly if the form doesn't vanish on them
 - `maslov_swap`, `maslov_neg`, `maslov_positive`: the Maslov index of three lines
