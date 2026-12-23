@@ -796,18 +796,7 @@ theorem symmetric_braid_proof {M : MonoidalData A} (B : BraidingData A M) (a b :
 theorem path_proof_unique {a b : A} (p q : Path a b) : p.proof = q.proof :=
   Subsingleton.elim _ _
 
-/-! ## 8. A path from an assumed equality -/
-
-/-- The one-step path of the assumed equality `h`.  Despite the name it does not
-mention the associator; naturality of the associator is the field
-`MonoidalPathCategory.assoc_natural`. -/
-noncomputable def assoc_natural {M : MonoidalData A} (C : CoherenceWitness A M)
-    (f : A → A) (a b c : A)
-    (h : M.tensor (M.tensor (f a) (f b)) (f c) = M.tensor (f (M.tensor a b)) (f c)) :
-    Path (M.tensor (M.tensor (f a) (f b)) (f c)) (M.tensor (f (M.tensor a b)) (f c)) :=
-  Path.stepChain h
-
-/-! ## 9. Whiskering and horizontal composition -/
+/-! ## 8. Whiskering and horizontal composition -/
 
 /-- `whisker_left` of a reflexive path carries the proof `rfl`. -/
 theorem whisker_left_refl_proof {M : MonoidalData A} (a b : A) :
@@ -830,7 +819,7 @@ theorem horizontal_comp_refl_left {M : MonoidalData A} {a b : A} (p : Path a b) 
     (whisker_left (M := M) a p).proof :=
   Subsingleton.elim _ _
 
-/-! ## 10. Congruence -/
+/-! ## 9. Congruence -/
 
 /-- `congrArg` on proofs respects transitivity. -/
 theorem map_trans_proof_eq (f : A → B) {a b c : A} (p : Path a b) (q : Path b c) :
@@ -865,19 +854,13 @@ theorem bifunctor_coherence {M : MonoidalData A} {a b c d : A}
     (Path.trans (whisker_left (M := M) a q) (whisker_right (M := M) p d)).proof :=
   Subsingleton.elim _ _
 
-/-! ## 11. Associators of four factors -/
+/-! ## 10. Associators of four factors -/
 
 /-- The associator path at `a`, `b`, `c`; the paths `p`, `q`, `r` are not used. -/
 noncomputable def assoc_2cell {M : MonoidalData A} (C : CoherenceWitness A M)
     {a b c d : A} (p : Path a b) (q : Path b c) (r : Path c d) :
     Path (M.tensor (M.tensor a b) c) (M.tensor a (M.tensor b c)) :=
   C.assoc a b c
-
-/-- Proof irrelevance for the ends of an associator.  Naturality is the field
-`MonoidalPathCategory.assoc_natural`. -/
-theorem assoc_2cell_nat {M : MonoidalData A} (C : CoherenceWitness A M) (a b c : A)
-    (h₁ h₂ : M.tensor (M.tensor a b) c = M.tensor a (M.tensor b c)) : h₁ = h₂ :=
-  Subsingleton.elim h₁ h₂
 
 /-- The same path as `pentagon_lhs`. -/
 noncomputable def nested_assoc {M : MonoidalData A} (C : CoherenceWitness A M) (a b c d : A) :
@@ -892,7 +875,7 @@ theorem nested_assoc_proof {M : MonoidalData A} (C : CoherenceWitness A M) (a b 
     (C.assoc (M.tensor a b) c d).proof.trans (C.assoc a b (M.tensor c d)).proof :=
   rfl
 
-/-! ## 12. Removing several units -/
+/-! ## 11. Removing several units -/
 
 /-- The same path as `double_unit_elim`. -/
 noncomputable def left_unit_compose {M : MonoidalData A} (C : CoherenceWitness A M) (a : A) :
@@ -906,7 +889,7 @@ noncomputable def triple_unit_collapse {M : MonoidalData A} (C : CoherenceWitnes
     Path (M.tensor M.unit (M.tensor M.unit (M.tensor M.unit a))) a :=
   Path.trans (Path.stepChain h) (double_unit_elim M C a)
 
-/-! ## 13. Inverses of paths -/
+/-! ## 12. Inverses of paths -/
 
 /-- Inversion reverses composition, traces included. -/
 theorem symm_trans_distrib {a b c : A} (p : Path a b) (q : Path b c) :
@@ -928,7 +911,7 @@ theorem symm_trans_proof {a b : A} (p : Path a b) :
     (Path.trans (Path.symm p) p).proof = rfl := by
   simp [Path.trans, Path.symm]
 
-/-! ## 14. Loops
+/-! ## 13. Loops
 
 These hold by proof irrelevance, not by an Eckmann--Hilton argument.  The 3-cell
 version is in `EckmannHiltonProof.lean`. -/
@@ -948,7 +931,7 @@ theorem loop_comm {a : A} (p q : Path a a) :
     (Path.trans p q).proof = (Path.trans q p).proof := by
   exact Subsingleton.elim _ _
 
-/-! ## 15. Proof irrelevance for equalities of paths
+/-! ## 14. Proof irrelevance for equalities of paths
 
 Here a cell is a Lean equality.  The cells of the omega-groupoid are in
 `OmegaGroupoid.lean`. -/

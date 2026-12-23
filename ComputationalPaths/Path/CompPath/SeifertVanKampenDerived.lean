@@ -6,18 +6,18 @@ and for pushouts along a circle, for the quotient `PathRwQuot`, under the
 amalgamation-only hypotheses of `PushoutPaths.lean`.  Those hypotheses are
 false for all types, so none of the three equivalences ever applies.
 
-Two definitions of that part don't have the usual meaning of their names.
-`ConnectedSum` identifies one point of each type, since `Circle` has one point, and
-`SurfaceGenus2Group` is not the fundamental group of the genus-2 surface.  The second
+No surface arises there.  `CirclePushout`, formerly `ConnectedSum`, identifies one point
+of each type, since `Circle` has one point, and `GluedToriWords`, formerly
+`SurfaceGenus2Group`, is not the fundamental group of the genus-2 surface.  The second
 part presents that group, `Genus2Surface.PiOne`, by four generators and the relator
 `[a₁, b₁][a₂, b₂]`.
 
 ## Key Results
 - `wedgePiOneEquivFreeProduct`: assumes `HasWedgeSVKDecodeBijective`, refuted by
   `wedge_hypothesis_impossible`.
-- `connectedSumPiOneEquiv` and `surfaceGenus2PiOneEquiv`: assume
-  `HasPushoutSVKEncodeDecode`, refuted by `connectedSum_hypothesis_impossible`.
-- `surfaceGenus2GroupEquivNat`, `surfaceGenus2Group_mul_comm`: `SurfaceGenus2Group` is
+- `circlePushoutPiOneEquiv` and `gluedToriPiOneEquiv`: assume
+  `HasPushoutSVKEncodeDecode`, refuted by `circlePushout_hypothesis_impossible`.
+- `gluedToriWordsEquivNat`, `gluedToriWords_mul_comm`: `GluedToriWords` is
   the set of natural numbers, with a commutative multiplication.
 - `Genus2Surface.lift`, `Genus2Surface.lift_unique`: the universal property of the
   genus-2 surface group.
@@ -38,6 +38,7 @@ import ComputationalPaths.Path.CompPath.Torus
 import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Algebra.Group.End
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -71,21 +72,20 @@ noncomputable def wedgePiOneEquivFreeProduct {A : Type u} {B : Type u}
 
 /-- The pushout of `A` and `B` along two maps from the circle.
 
-Despite its name, this is not a connected sum of surfaces, for any choice of `A`, `B`, `f`
-and `g`.  Classically one removes an open disc from each surface and glues along the
-boundary circles.  Here `Circle` is a type with one point and `Pushout` is a quotient of
-the disjoint union, so the construction only identifies `f circleBase` with
-`g circleBase`. -/
-abbrev ConnectedSum (A : Type u) (B : Type u) (f : Circle → A) (g : Circle → B) : Type u :=
+This is not a connected sum of surfaces, for any choice of `A`, `B`, `f` and `g`.
+Classically one removes an open disc from each surface and glues along the boundary
+circles.  Here `Circle` is a type with one point and `Pushout` is a quotient of the
+disjoint union, so the construction only identifies `f circleBase` with `g circleBase`. -/
+abbrev CirclePushout (A : Type u) (B : Type u) (f : Circle → A) (g : Circle → B) : Type u :=
   Pushout A B Circle f g
 
 /-- Basepoint for a pushout along a circle, chosen from the left injection. -/
-@[simp] noncomputable abbrev connectedSumBasepoint {A : Type u} {B : Type u}
-    (f : Circle → A) (g : Circle → B) : ConnectedSum A B f g :=
+@[simp] noncomputable abbrev circlePushoutBasepoint {A : Type u} {B : Type u}
+    (f : Circle → A) (g : Circle → B) : CirclePushout A B f g :=
   Pushout.inl (f circleBase)
 
-/-- The hypothesis of `connectedSumPiOneEquiv` fails for all attaching maps. -/
-theorem connectedSum_hypothesis_impossible {A : Type u} {B : Type u}
+/-- The hypothesis of `circlePushoutPiOneEquiv` fails for all attaching maps. -/
+theorem circlePushout_hypothesis_impossible {A : Type u} {B : Type u}
     (f : Circle → A) (g : Circle → B)
     [HasPushoutSVKEncodeQuot A B Circle f g circleBase] :
     ¬ HasPushoutSVKEncodeDecode A B Circle f g circleBase :=
@@ -93,17 +93,17 @@ theorem connectedSum_hypothesis_impossible {A : Type u} {B : Type u}
     (A := A) (B := B) (C := Circle) (f := f) (g := g) circleBase
 
 /-- **Vacuous.**  Pushouts along the circle, assuming
-`HasPushoutSVKEncodeDecode`, which `connectedSum_hypothesis_impossible`
+`HasPushoutSVKEncodeDecode`, which `circlePushout_hypothesis_impossible`
 refutes. -/
-noncomputable def connectedSumPiOneEquiv {A : Type u} {B : Type u}
+noncomputable def circlePushoutPiOneEquiv {A : Type u} {B : Type u}
     (f : Circle → A) (g : Circle → B)
     [Pushout.HasGlueNaturalLoopRwEq (A := A) (B := B) (C := Circle) (f := f) (g := g) circleBase]
     [HasPushoutSVKEncodeQuot A B Circle f g circleBase]
     [HasPushoutSVKDecodeEncode A B Circle f g circleBase]
     [HasPushoutSVKEncodeDecode A B Circle f g circleBase] :
     SimpleEquiv
-      (π₁(ConnectedSum A B f g, Pushout.inl (f circleBase)))
-      (AmalgamatedFreeProduct
+      (π₁(CirclePushout A B f g, Pushout.inl (f circleBase)))
+      (AmalgamatedWords
         (π₁(A, f circleBase))
         (π₁(B, g circleBase))
         (π₁(Circle, circleBase))
@@ -116,42 +116,41 @@ noncomputable def connectedSumPiOneEquiv {A : Type u} {B : Type u}
 
 /-- The pushout of two copies of `Torus` along two maps from the circle.
 
-Despite its name, this is not the genus-2 surface, for any `f` and `g`.  `Torus` is the
+This is not the genus-2 surface, for any `f` and `g`.  `Torus` is the
 product of two one-point types, so this type has one point as well.  Classically one glues
 two tori with a disc removed along their boundaries; the group with the presentation of
 the genus-2 surface group is `Genus2Surface.PiOne`. -/
-abbrev SurfaceGenus2 (f g : Circle → Torus) : Type u :=
-  ConnectedSum Torus Torus f g
+abbrev GluedTori (f g : Circle → Torus) : Type u :=
+  CirclePushout Torus Torus f g
 
 /-- Words in the loop quotients of two tori, up to amalgamation over the circle.
 
-Despite its name, this is not the genus-2 surface group.  It uses whole tori, it is
-built with `AmalgamatedFreeProduct`, which has no group laws, and the loop quotients
-`π₁` of the tori have one element.  It is the set of natural numbers, by word length
-(`surfaceGenus2GroupEquivNat`).  The genus-2 surface group is
-`Genus2Surface.PiOne`. -/
-abbrev SurfaceGenus2Group (f g : Circle → Torus) : Type u :=
-  AmalgamatedFreeProduct
+This is not the genus-2 surface group.  It uses whole tori, it is built with
+`AmalgamatedWords`, which has no group laws, and the loop quotients `π₁` of the tori have
+one element.  It is the set of natural numbers, by word length
+(`gluedToriWordsEquivNat`).  The genus-2 surface group is `Genus2Surface.PiOne`. -/
+abbrev GluedToriWords (f g : Circle → Torus) : Type u :=
+  AmalgamatedWords
     (π₁(Torus, f circleBase))
     (π₁(Torus, g circleBase))
     (π₁(Circle, circleBase))
     (piOneFmap (A := Torus) (C := Circle) (f := f) (c₀ := circleBase))
     (piOneGmap (B := Torus) (C := Circle) (g := g) (c₀ := circleBase))
 
-/-- **Vacuous.**  The torus case of `connectedSumPiOneEquiv`, with the same
+/-- **Vacuous.**  The torus case of `circlePushoutPiOneEquiv`, with the same
 impossible hypothesis. -/
-noncomputable def surfaceGenus2PiOneEquiv (f g : Circle → Torus)
+noncomputable def gluedToriPiOneEquiv (f g : Circle → Torus)
     [Pushout.HasGlueNaturalLoopRwEq (A := Torus) (B := Torus) (C := Circle) (f := f) (g := g) circleBase]
     [HasPushoutSVKEncodeQuot Torus Torus Circle f g circleBase]
     [HasPushoutSVKDecodeEncode Torus Torus Circle f g circleBase]
     [HasPushoutSVKEncodeDecode Torus Torus Circle f g circleBase] :
     SimpleEquiv
-      (π₁(SurfaceGenus2 f g, Pushout.inl (f circleBase)))
-      (SurfaceGenus2Group f g) := by
-  simpa [SurfaceGenus2, SurfaceGenus2Group] using
-    (connectedSumPiOneEquiv (A := Torus) (B := Torus) (f := f) (g := g))
+      (π₁(GluedTori f g, Pushout.inl (f circleBase)))
+      (GluedToriWords f g) := by
+  simpa [GluedTori, GluedToriWords] using
+    (circlePushoutPiOneEquiv (A := Torus) (B := Torus) (f := f) (g := g))
 
-/-! ### What `SurfaceGenus2Group` is -/
+/-! ### What `GluedToriWords` is -/
 
 section SubsingletonFactors
 
@@ -159,9 +158,9 @@ variable {G₁ G₂ H : Type u} {i₁ : H → G₁} {i₂ : H → G₂}
 variable [Subsingleton G₁] [Subsingleton G₂]
 
 private theorem ofWord_eq_iterate (h₀ : H) (w : FreeProductWord G₁ G₂) :
-    (AmalgamatedFreeProduct.ofWord w : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) =
-      (AmalgamatedFreeProduct.mul (AmalgamatedFreeProduct.inl (i₁ h₀)))^[w.length]
-        AmalgamatedFreeProduct.one := by
+    (AmalgamatedWords.ofWord w : AmalgamatedWords G₁ G₂ H i₁ i₂) =
+      (AmalgamatedWords.mul (AmalgamatedWords.inl (i₁ h₀)))^[w.length]
+        AmalgamatedWords.one := by
   induction w with
   | nil => rfl
   | consLeft x rest ih =>
@@ -170,13 +169,13 @@ private theorem ofWord_eq_iterate (h₀ : H) (w : FreeProductWord G₁ G₂) :
       rfl
   | consRight y rest ih =>
       rw [FreeProductWord.length, Nat.add_comm, Function.iterate_succ_apply', ← ih,
-        AmalgamatedFreeProduct.amalgamate, Subsingleton.elim (i₂ h₀) y]
+        AmalgamatedWords.amalgamate, Subsingleton.elim (i₂ h₀) y]
       rfl
 
 /-- If both factors have at most one element and the amalgamating type has a point,
 words up to amalgamation are determined by their length. -/
-theorem amalgamatedFreeProduct_eq_of_length_eq (h₀ : H)
-    {x y : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂} (h : x.length = y.length) : x = y := by
+theorem amalgamatedWords_eq_of_length_eq (h₀ : H)
+    {x y : AmalgamatedWords G₁ G₂ H i₁ i₂} (h : x.length = y.length) : x = y := by
   induction x using Quot.ind with
   | _ w =>
     induction y using Quot.ind with
@@ -186,39 +185,62 @@ theorem amalgamatedFreeProduct_eq_of_length_eq (h₀ : H)
 
 end SubsingletonFactors
 
-/-- `SurfaceGenus2Group` is the set of natural numbers, by word length. -/
-noncomputable def surfaceGenus2GroupEquivNat (f g : Circle → Torus) :
-    SimpleEquiv (SurfaceGenus2Group f g) Nat where
-  toFun := AmalgamatedFreeProduct.length
+/-- `GluedToriWords` is the set of natural numbers, by word length. -/
+noncomputable def gluedToriWordsEquivNat (f g : Circle → Torus) :
+    SimpleEquiv (GluedToriWords f g) Nat where
+  toFun := AmalgamatedWords.length
   invFun := fun n =>
-    (AmalgamatedFreeProduct.mul
-      (AmalgamatedFreeProduct.inl (Quot.mk _ (Path.refl _))))^[n]
-        AmalgamatedFreeProduct.one
+    (AmalgamatedWords.mul
+      (AmalgamatedWords.inl (Quot.mk _ (Path.refl _))))^[n]
+        AmalgamatedWords.one
   left_inv := by
     intro x
-    apply amalgamatedFreeProduct_eq_of_length_eq (Quot.mk _ (Path.refl _))
-    generalize AmalgamatedFreeProduct.length x = n
+    apply amalgamatedWords_eq_of_length_eq (Quot.mk _ (Path.refl _))
+    generalize AmalgamatedWords.length x = n
     induction n with
     | zero => rfl
     | succ n ih =>
-        rw [Function.iterate_succ_apply', AmalgamatedFreeProduct.length_mul, ih,
-          AmalgamatedFreeProduct.length_inl, Nat.add_comm]
+        rw [Function.iterate_succ_apply', AmalgamatedWords.length_mul, ih,
+          AmalgamatedWords.length_inl, Nat.add_comm]
   right_inv := by
     intro n
     induction n with
     | zero => rfl
     | succ n ih =>
-        rw [Function.iterate_succ_apply', AmalgamatedFreeProduct.length_mul, ih,
-          AmalgamatedFreeProduct.length_inl, Nat.add_comm]
+        rw [Function.iterate_succ_apply', AmalgamatedWords.length_mul, ih,
+          AmalgamatedWords.length_inl, Nat.add_comm]
 
-/-- The multiplication of `SurfaceGenus2Group` is commutative.  That of the genus-2
+/-- The multiplication of `GluedToriWords` is commutative.  That of the genus-2
 surface group is not (`Genus2Surface.loop_a₁_b₁_not_commute`). -/
-theorem surfaceGenus2Group_mul_comm (f g : Circle → Torus)
-    (x y : SurfaceGenus2Group f g) :
-    AmalgamatedFreeProduct.mul x y = AmalgamatedFreeProduct.mul y x := by
-  apply amalgamatedFreeProduct_eq_of_length_eq (Quot.mk _ (Path.refl _))
-  rw [AmalgamatedFreeProduct.length_mul, AmalgamatedFreeProduct.length_mul,
+theorem gluedToriWords_mul_comm (f g : Circle → Torus)
+    (x y : GluedToriWords f g) :
+    AmalgamatedWords.mul x y = AmalgamatedWords.mul y x := by
+  apply amalgamatedWords_eq_of_length_eq (Quot.mk _ (Path.refl _))
+  rw [AmalgamatedWords.length_mul, AmalgamatedWords.length_mul,
     Nat.add_comm]
+
+/-! ### Former names -/
+
+@[deprecated amalgamatedWords_eq_of_length_eq (since := "2026-12-23")]
+alias amalgamatedFreeProduct_eq_of_length_eq := amalgamatedWords_eq_of_length_eq
+@[deprecated CirclePushout (since := "2026-12-23"), reducible]
+alias ConnectedSum := CirclePushout
+@[deprecated circlePushoutBasepoint (since := "2026-12-23"), reducible]
+alias connectedSumBasepoint := circlePushoutBasepoint
+@[deprecated circlePushout_hypothesis_impossible (since := "2026-12-23")]
+alias connectedSum_hypothesis_impossible := circlePushout_hypothesis_impossible
+@[deprecated circlePushoutPiOneEquiv (since := "2026-12-23"), reducible]
+alias connectedSumPiOneEquiv := circlePushoutPiOneEquiv
+@[deprecated GluedTori (since := "2026-12-23"), reducible]
+alias SurfaceGenus2 := GluedTori
+@[deprecated GluedToriWords (since := "2026-12-23"), reducible]
+alias SurfaceGenus2Group := GluedToriWords
+@[deprecated gluedToriPiOneEquiv (since := "2026-12-23"), reducible]
+alias surfaceGenus2PiOneEquiv := gluedToriPiOneEquiv
+@[deprecated gluedToriWordsEquivNat (since := "2026-12-23"), reducible]
+alias surfaceGenus2GroupEquivNat := gluedToriWordsEquivNat
+@[deprecated gluedToriWords_mul_comm (since := "2026-12-23")]
+alias surfaceGenus2Group_mul_comm := gluedToriWords_mul_comm
 
 /-- In an amalgamated free product of groups, two elements of a commutative factor
 commute.  So gluing whole tori, with the groups `ℤ × ℤ`, gives a group in which the two
@@ -410,14 +432,17 @@ theorem loop_a₁_b₁_not_commute :
       (permutationValue .b₁ * permutationValue .a₁) 0 by decide)
 
 /-- No map that respects multiplication embeds the genus-2 surface group in
-`SurfaceGenus2Group`. -/
-theorem no_mul_embedding_in_surfaceGenus2Group (f g : Circle → Torus)
-    (ψ : PiOne → SurfaceGenus2Group f g)
+`GluedToriWords`. -/
+theorem no_mul_embedding_in_gluedToriWords (f g : Circle → Torus)
+    (ψ : PiOne → GluedToriWords f g)
     (hψ : ∀ x y, ψ (Presented.PiOne.mul x y) =
-      AmalgamatedFreeProduct.mul (ψ x) (ψ y)) :
+      AmalgamatedWords.mul (ψ x) (ψ y)) :
     ¬ Function.Injective ψ := fun h =>
   loop_a₁_b₁_not_commute
-    (h (by rw [hψ, hψ, surfaceGenus2Group_mul_comm]))
+    (h (by rw [hψ, hψ, gluedToriWords_mul_comm]))
+
+@[deprecated no_mul_embedding_in_gluedToriWords (since := "2026-12-23")]
+alias no_mul_embedding_in_surfaceGenus2Group := no_mul_embedding_in_gluedToriWords
 
 end Genus2Surface
 
