@@ -81,10 +81,11 @@ equivalence supplied by the user.
 
 ## Build the archival artifact
 
-From a clean commit, build the standalone archive for a new Zenodo version:
+From a clean commit, build the standalone archive for a new Zenodo version. Use
+a new version number: 0.4.2 is the archived version with 31 modules.
 
 ```bash
-python3 paper/svk/build_artifact.py --version 0.4.2
+python3 paper/svk/build_artifact.py --version X.Y.Z
 ```
 
 The archive is written under `paper/svk/dist/`.  Its explicit import manifest

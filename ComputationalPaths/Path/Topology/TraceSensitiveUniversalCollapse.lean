@@ -25,7 +25,8 @@ variable {A : Type u} [TopologicalSpace A]
 /-- A continuous choice of coherent trace collapses the two scoped quotient
 topologies when geometric equality implies scoped equality. The semantic
 space can be the represented-path subspace, with `choose` a section of its
-geometric projection. -/
+geometric projection. The underlying map is the identity, so the two
+topologies are equal. -/
 noncomputable def traceSensitiveHomeomorph_of_complete_section
     {Step : Type v} [TopologicalSpace Step]
     {S : ContinuousGeometricStepSystem A Step}

@@ -286,9 +286,9 @@ theorem scopedOrdinaryPairMap_surjective :
   refine ⟨c', ?_⟩
   rw [scopedOrdinaryPairMap, hc']
 
-/-- An open arrow quotient remains a quotient map on the full inverse image
-of any set of arrow pairs. In particular this applies to the composable
-pullback in the product of raw arrow spaces. -/
+/-- An open arrow quotient remains a quotient map on the composable pullback:
+the full inverse image, in the product of raw arrow spaces, of the composable
+pairs of arrow classes. -/
 theorem scopedRawPair_isQuotient_of_open_arrow
     (hopen : IsOpenMap (scopedQuotientMk P)) :
     Topology.IsQuotientMap
