@@ -80,7 +80,7 @@ noncomputable def boundaryAfterGluingPath {X Y Z : Obj} (f : Mor X Y) (g : Mor Y
       (M.graded.complex.differential (M.graded.complex.continuation (M.chordOf g))) :=
   Path.congrArg M.graded.complex.differential (M.gluingPath f g)
 
-/-- Pseudo-holomorphic strip transport into the strip-boundary equation. -/
+/-- The path of the strip map, followed by the strip-boundary path. -/
 noncomputable def stripToBoundaryPath {X Y : Obj} (f : Mor X Y) :
     Path
       (M.pseudo.strip (M.chordOf (M.fukaya.mu1 f)))

@@ -34,7 +34,7 @@ universe u
 the special one (`ConstantFamilyPathData.fiber_eq_special`). For fibers that vary see
 `FormalFamily`. -/
 structure ConstantFamilyPathData (X : Type u) where
-  /-- Formal family of fibers indexed by a chart parameter. -/
+  /-- The fibers, indexed by a chart parameter. -/
   fiber : Nat → X
   /-- Distinguished special fiber. -/
   specialFiber : X

@@ -120,7 +120,7 @@ noncomputable def pentagonatorPath (T : Tricategory (Obj := Obj))
  
  end Tricategory
  
-/-- Computational paths carry a canonical tricategory structure. -/
+/-- Computational paths form a `Tricategory` in the sense above. -/
 noncomputable def pathTricategory (A : Type u) : Tricategory (Obj := A) where
   toInterchangeTwoCategory := pathInterchangeTwoCategory A
   pentagonator := by

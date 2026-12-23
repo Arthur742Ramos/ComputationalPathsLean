@@ -6,7 +6,7 @@ import ComputationalPaths.Categorification.CategorifiedQuantumGroupPaths
 
 This module records a lightweight 2-representation interface with explicit
 computational paths for horizontal composition, whiskering, and mate
-coherences. It also adds bridge data from categorified quantum groups to
+coherences. It also adds bridge data from a `CommutingValuesPathData` to
 2-representations, with `Path.Step` normalization witnesses.
 
 The laws of the interface are about paths with their traces. Every function gives a
@@ -26,7 +26,7 @@ relation fails for the action without the coefficients
 (`unweighted_not_quantum`).
 
 `QuantumTwoRepBridge` links a 2-representation with the older record
-`CommutingOperatorsPathData`: the action on objects commutes with `e1`, `f1` and `tensor`,
+`CommutingValuesPathData`: the action on objects commutes with `e1`, `f1` and `tensor`,
 and these comparisons carry the image of each crossing to the crossing of the images, as
 paths with their traces. An action that erases all traces has no bridge to data with a
 crossing whose trace isn't empty (`no_bridge_of_erased_crossing`). In the example with the
@@ -315,7 +315,7 @@ followed by the crossing of the images. The same family `tensorPath` is used for
 factors. With a separate comparison for each order, traces could be chosen that always meet the
 condition. -/
 structure QuantumTwoRepBridge (Obj : Type u)
-    (Q : CommutingOperatorsPathData Obj)
+    (Q : CommutingValuesPathData Obj)
     (T : TwoRepresentationPathData Obj) where
   eActionPath :
     ∀ X : Obj, Path (T.actObj (Q.e1 X)) (Q.e1 (T.actObj X))
@@ -337,7 +337,7 @@ structure QuantumTwoRepBridge (Obj : Type u)
 namespace QuantumTwoRepBridge
 
 variable {Obj : Type u}
-variable {Q : CommutingOperatorsPathData Obj}
+variable {Q : CommutingValuesPathData Obj}
 variable {T : TwoRepresentationPathData Obj}
 variable (B : QuantumTwoRepBridge Obj Q T)
 
@@ -407,10 +407,10 @@ noncomputable def trivialTwoRepresentationPathData : TwoRepresentationPathData P
   whisker2Cell := fun _ => Path.refl (Path.refl PUnit.unit)
   mate2Cell := fun _ => Path.refl (Path.refl PUnit.unit)
 
-/-- Trivial bridge between the trivial categorified quantum group and 2-representation. -/
+/-- The bridge between `trivialCommutingValuesPathData` and the trivial 2-representation. -/
 noncomputable def trivialQuantumTwoRepBridge :
     QuantumTwoRepBridge PUnit
-      trivialCommutingOperatorsPathData
+      trivialCommutingValuesPathData
       trivialTwoRepresentationPathData where
   eActionPath := fun _ => Path.refl PUnit.unit
   fActionPath := fun _ => Path.refl PUnit.unit
@@ -419,7 +419,7 @@ noncomputable def trivialQuantumTwoRepBridge :
 
 /-- The action on `PUnit` that erases all traces has no bridge to data with a crossing whose trace
 isn't empty: the two sides of `crossingCoherence` have traces of different lengths. -/
-theorem no_bridge_of_erased_crossing (Q : CommutingOperatorsPathData PUnit)
+theorem no_bridge_of_erased_crossing (Q : CommutingValuesPathData PUnit)
     (hQ : (Q.crossingPath PUnit.unit PUnit.unit).steps ≠ []) :
     ¬ Nonempty (QuantumTwoRepBridge PUnit Q trivialTwoRepresentationPathData) := by
   rintro ⟨B⟩
@@ -437,12 +437,12 @@ theorem no_bridge_of_erased_crossing (Q : CommutingOperatorsPathData PUnit)
 /-- Such data exist: the crossing on `PUnit` with one step. -/
 theorem oneStepCrossing_no_bridge :
     ¬ Nonempty (QuantumTwoRepBridge PUnit
-      { trivialCommutingOperatorsPathData with crossingPath := fun _ _ => Path.stepChain rfl }
+      { trivialCommutingValuesPathData with crossingPath := fun _ _ => Path.stepChain rfl }
       trivialTwoRepresentationPathData) :=
   no_bridge_of_erased_crossing _ (by simp)
 
 /-- The natural numbers with the maximum as `tensor` and the identity for the three maps. -/
-noncomputable def maxQuantumData : CommutingOperatorsPathData Nat where
+noncomputable def maxQuantumData : CommutingValuesPathData Nat where
   tensor := max
   shift := fun x => x
   e1 := fun x => x

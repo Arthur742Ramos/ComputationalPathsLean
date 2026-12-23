@@ -45,9 +45,9 @@ Such a function is injective. It isn't a localization; see `ReflectiveLocalizati
 structure PathReflectingFunction (A : Type u) where
   /-- Action on objects. -/
   obj : A → A
-  /-- Reflection of localized paths back to source paths. -/
+  /-- Reflection of paths between values back to source paths. -/
   reflectPath : {a b : A} → Path (obj a) (obj b) → Path a b
-  /-- Step witness that reflected paths map back to the original localized path. -/
+  /-- Step witness that reflected paths map back to the original path. -/
   reflect_step :
     ∀ {a b : A} (q : Path (obj a) (obj b)),
       Path.Step (Path.congrArg obj (reflectPath q)) q

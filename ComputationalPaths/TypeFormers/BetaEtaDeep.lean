@@ -266,7 +266,11 @@ end ConfluenceAndComputation
 
 /-! ## Former names -/
 
-@[deprecated Path.normalizeForm_eq_of_rweq (since := "2026-12-23"), reducible]
-alias betaEtaNormalFormsUnique := Path.normalizeForm_eq_of_rweq
+/-- Another statement of `Path.normalizeForm_eq_of_rweq`, with the argument names it had. -/
+@[deprecated Path.normalizeForm_eq_of_rweq (since := "2026-12-23")]
+theorem betaEtaNormalFormsUnique {X : Type u} {x y : X} {p q : Path x y} (h : Path.RwEq p q) :
+    Path.normalizeForm (A := X) (a := x) (b := y) p =
+      Path.normalizeForm (A := X) (a := x) (b := y) q :=
+  Path.normalizeForm_eq_of_rweq h
 
 end ComputationalPaths.TypeFormers
