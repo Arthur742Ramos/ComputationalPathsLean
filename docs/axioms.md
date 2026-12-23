@@ -59,9 +59,9 @@ These classes have concrete, `sorry`-free instances.
 | `HasGlueNaturalLoopRwEq` | `instHasGlueNaturalLoopRwEq_Wedge` | `Path/CompPath/PushoutCompPath.lean:458` | Wedge specialisation (`C = PUnit'`) |
 | `HasWedgeProvenanceEncode` | `instHasWedgeProvenanceEncode_FigureEight` | `Path/CompPath/FigureEight.lean:135` | Provenance tagging for figure-eight |
 | `HasDifferentialSquaredZero` | `(trivialPage r)` | `Path/Homotopy/AdamsSpectralSequence.lean:185` | Trivial spectral sequence page |
-| `HasVcompAssoc` | `instHasVcompAssoc_EqTwoCat` | `TwoCategoryInstances.lean` | `PLift Eq` 2-cells; proof irrelevance |
-| `HasHcompFunctorial` | `instHasHcompFunctorial_EqTwoCat` | `TwoCategoryInstances.lean` | `PLift Eq` 2-cells; proof irrelevance |
-| `HasInterchange` | `instHasInterchange_EqTwoCat` | `TwoCategoryInstances.lean` | `PLift Eq` 2-cells; proof irrelevance |
+| `HasVcompAssoc` | every `StrictTwoCategory`, and `instHasVcompAssoc_EqTwoCat` | `Path/Category/TwoCategories.lean`, `TwoCategoryInstances.lean` | The law is a field of `StrictTwoCategory` |
+| `HasHcompFunctorial` | every `StrictTwoCategory`, and `instHasHcompFunctorial_EqTwoCat` | `Path/Category/TwoCategories.lean`, `TwoCategoryInstances.lean` | The law is a field of `StrictTwoCategory` |
+| `HasInterchange` | every `StrictTwoCategory`, and `instHasInterchange_EqTwoCat` | `Path/Category/TwoCategories.lean`, `TwoCategoryInstances.lean` | The law is a field of `StrictTwoCategory` |
 
 > Honesty note: `HasCirclePiOneEncode`/`HasTorusPiOneEncode` establish that
 > explicitly **synthetic winding-expression quotients** are `≃ ℤ` (resp.
