@@ -30,8 +30,14 @@ laws. Key results:
   multiplicative law over the integers and fails for the additive law
 - `not_formalGroup`: `x + y + x y²` is not a formal group law
 
+- `BrownPetersonSpectrum.vGen_injective`, `BrownPetersonSpectrum.not_int`: the coefficients
+  `ℤ_(p)[v₁, v₂, …]` of BP have distinct generators and are not the integers
+
 The formal group laws are those of Mathlib.  Complex cobordism itself is only recorded
-as data.
+as data: `ComplexCobordismMU` is a commutative ring with a commutative formal group law next to
+pointed types with structure maps, and `QuillenTheorem` assumes the isomorphism with the Lazard
+ring.  Neither is derived from a Thom spectrum here.  The link between the second page of the
+Adams-Novikov spectral sequence and Ext is not recorded either.
 
 ## References
 
@@ -259,8 +265,13 @@ theorem LazardRing.law_ne_additive (L : LazardRing.{0}) :
 
 /-! ## Complex Cobordism Spectrum MU -/
 
-/-- The complex cobordism spectrum MU, with the formal group law of its coefficient
-ring. -/
+/-- Data in the shape of the complex cobordism spectrum MU: pointed types with structure maps,
+and a commutative ring with a commutative formal group law.
+
+Nothing here ties the ring or the law to the levels, or forces the ring to be `MU_*`.  For
+instance the integers with the additive law and one-point levels are such data
+(`additiveExample`).  What singles out the ring of complex cobordism is that its law is
+universal, which is what `QuillenTheorem` adds. -/
 structure ComplexCobordismMU where
   /-- The spectrum levels. -/
   level : Nat → Type u
@@ -281,8 +292,22 @@ structure ComplexCobordismMU where
 
 instance (M : ComplexCobordismMU.{u}) : CommRing M.coeffRing := M.ring
 
-/-- Quillen's theorem: the map `L → MU_*` that classifies the formal group law is
-bijective. -/
+/-- The integers with the additive law and one-point levels.  This is not complex cobordism. -/
+noncomputable def ComplexCobordismMU.additiveExample : ComplexCobordismMU.{0} where
+  level := fun _ => PUnit
+  base := fun _ => PUnit.unit
+  structureMap := fun _ x => x
+  structureMap_base := fun _ => Path.refl _
+  coeffRing := ℤ
+  ring := inferInstance
+  law := FormalGroup.𝔾ₐ
+  comm := inferInstance
+
+/-- The conclusion of Quillen's theorem, as data: the map `L → MU_*` that classifies the formal
+group law is an isomorphism.
+
+The isomorphism is assumed.  Quillen's theorem, that the ring of complex cobordism has this
+property, is not proved here. -/
 structure QuillenTheorem where
   /-- The MU spectrum. -/
   mu : ComplexCobordismMU.{u}
@@ -292,6 +317,24 @@ structure QuillenTheorem where
   iso : lazard.carrier ≃+* mu.coeffRing
   /-- It carries the universal law to the law of MU. -/
   law_eq : Path (lazard.universalFGL.map iso.toRingHom) mu.law
+
+/-- The additive law over the integers does not satisfy it: `QuillenTheorem` is a condition on the
+ring and its law. -/
+theorem quillen_not_additive (Q : QuillenTheorem.{0}) :
+    Q.mu ≠ ComplexCobordismMU.additiveExample := by
+  rintro h
+  have hl : ∀ M : ComplexCobordismMU.{0}, M = ComplexCobordismMU.additiveExample →
+      M.law = FormalGroup.𝔾ₐ := by
+    rintro _ rfl
+    rfl
+  have h1 := Q.law_eq.toEq.trans (hl _ h)
+  apply Q.lazard.law_ne_additive
+  have h2 := _root_.congrArg (fun F => F.map Q.iso.symm.toRingHom) h1
+  simp only [map_map, map_additive] at h2
+  have h3 : Q.iso.symm.toRingHom.comp Q.iso.toRingHom = RingHom.id _ := by
+    ext x
+    simp
+  rwa [h3, map_id] at h2
 
 /-- So the formal group law of MU is universal too. -/
 theorem quillen_universal (Q : QuillenTheorem.{u}) (R : Type u) [CommRing R]
@@ -316,7 +359,22 @@ theorem quillen_universal (Q : QuillenTheorem.{u}) (R : Type u) [CommRing R]
 
 /-! ## Brown-Peterson Spectrum -/
 
-/-- The Brown-Peterson spectrum BP at a prime p. -/
+/-- The ring `ℤ_(p)` of fractions whose denominator is prime to `p`, inside `ℚ`. -/
+def pLocalIntegers (p : Nat) (hp : p.Prime) : Subring ℚ where
+  carrier := {q | ¬ p ∣ q.den}
+  zero_mem' := fun h => hp.one_lt.ne' (Nat.dvd_one.1 h)
+  one_mem' := fun h => hp.one_lt.ne' (Nat.dvd_one.1 h)
+  add_mem' := fun {a b} ha hb h =>
+    ((hp.dvd_mul).1 (h.trans (Rat.add_den_dvd a b))).elim ha hb
+  mul_mem' := fun {a b} ha hb h =>
+    ((hp.dvd_mul).1 (h.trans (Rat.mul_den_dvd a b))).elim ha hb
+  neg_mem' := fun {a} ha h => ha (by simpa using h)
+
+/-- The coefficient ring of the Brown-Peterson spectrum BP at a prime p, with types for the
+levels of the spectrum.
+
+The ring is the polynomial ring `ℤ_(p)[v₁, v₂, …]`.  The levels are arbitrary types: that the ring
+is the ring of homotopy groups of a spectrum with these levels is not part of the data. -/
 structure BrownPetersonSpectrum where
   /-- The prime. -/
   prime : Nat
@@ -332,10 +390,71 @@ structure BrownPetersonSpectrum where
   vGen : Nat → coeffRing
   /-- By convention `v₀ = p`. -/
   vGen_zero : Path (vGen 0) (prime : coeffRing)
+  /-- The ring is a polynomial ring over `ℤ_(p)`. -/
+  polynomial : MvPolynomial Nat (pLocalIntegers prime isPrime) ≃+* coeffRing
+  /-- Its variables are `v₁, v₂, …`. -/
+  polynomial_vGen : ∀ n, Path (polynomial (MvPolynomial.X n)) (vGen (n + 1))
 
 instance (B : BrownPetersonSpectrum.{u}) : CommRing B.coeffRing := B.ring
 
-/-- BP is a summand of MU localized at p. -/
+namespace BrownPetersonSpectrum
+
+/-- The ring `ℤ_(p)[v₁, v₂, …]` itself, with one-point levels. -/
+noncomputable def ofPrime (p : Nat) (hp : p.Prime) : BrownPetersonSpectrum.{0} where
+  prime := p
+  isPrime := hp
+  level := fun _ => PUnit
+  coeffRing := MvPolynomial Nat (pLocalIntegers p hp)
+  ring := inferInstance
+  vGen := fun n => n.casesOn (p : MvPolynomial Nat (pLocalIntegers p hp)) MvPolynomial.X
+  vGen_zero := Path.refl _
+  polynomial := RingEquiv.refl _
+  polynomial_vGen := fun _ => Path.refl _
+
+/-- The generators `v₁, v₂, …` are distinct. -/
+theorem vGen_injective (B : BrownPetersonSpectrum.{u}) :
+    Function.Injective (fun n => B.vGen (n + 1)) := by
+  intro m n h
+  have h1 : B.polynomial (MvPolynomial.X m) = B.polynomial (MvPolynomial.X n) :=
+    (B.polynomial_vGen m).toEq.trans (h.trans (B.polynomial_vGen n).toEq.symm)
+  exact MvPolynomial.X_injective (B.polynomial.injective h1)
+
+/-- Numbers prime to `p` are invertible in the coefficient ring. -/
+theorem isUnit_natCast (B : BrownPetersonSpectrum.{u}) (m : Nat) (hm : ¬ B.prime ∣ m) :
+    IsUnit (m : B.coeffRing) := by
+  have hm0 : m ≠ 0 := by
+    rintro rfl
+    exact hm (dvd_zero _)
+  have hd : ((m : ℚ)⁻¹).den = m := by
+    rw [Rat.inv_natCast_den, if_neg hm0]
+  let y : pLocalIntegers B.prime B.isPrime := ⟨(m : ℚ)⁻¹, by
+    show ¬ B.prime ∣ ((m : ℚ)⁻¹).den
+    rwa [hd]⟩
+  have hy : ((m : pLocalIntegers B.prime B.isPrime)) * y = 1 := by
+    apply Subtype.ext
+    show ((m : pLocalIntegers B.prime B.isPrime) : ℚ) * (m : ℚ)⁻¹ = 1
+    rw [Subring.coe_natCast]
+    exact mul_inv_cancel₀ (by exact_mod_cast hm0)
+  have h := (IsUnit.of_mul_eq_one _ hy).map
+    (B.polynomial.toRingHom.comp (MvPolynomial.C (σ := Nat)))
+  simpa using h
+
+/-- The coefficient ring is not the ring of integers. -/
+theorem not_int (B : BrownPetersonSpectrum.{0}) : IsEmpty (B.coeffRing ≃+* ℤ) := by
+  refine ⟨fun e => ?_⟩
+  have hp := B.isPrime.two_le
+  have h1 : ¬ B.prime ∣ B.prime + 1 := fun h =>
+    B.isPrime.one_lt.ne' (Nat.dvd_one.1 ((Nat.dvd_add_right (dvd_refl _)).1 h))
+  have h2 := (B.isUnit_natCast _ h1).map e.toRingHom
+  have h3 : IsUnit ((B.prime + 1 : Nat) : ℤ) := by simpa using h2
+  have h4 := Int.isUnit_iff.1 h3
+  omega
+
+end BrownPetersonSpectrum
+
+/-- The ring of BP is a retract of the ring of MU localized at p, by ring maps.  That the first
+ring is a localization of `MU_*` is not part of the data; it follows that numbers prime to `p` are
+invertible in it (`BPSummand.isUnit_natCast`). -/
 structure BPSummand where
   /-- The MU spectrum, localized. -/
   mu : ComplexCobordismMU.{u}
@@ -353,22 +472,78 @@ theorem BPSummand.incl_injective (B : BPSummand.{u, v}) : Function.Injective B.i
   intro x y h
   rw [← (B.retract x).toEq, ← (B.retract y).toEq, h]
 
+/-- Numbers prime to `p` are invertible in the localized ring of MU. -/
+theorem BPSummand.isUnit_natCast (B : BPSummand.{u, v}) (m : Nat) (hm : ¬ B.bp.prime ∣ m) :
+    IsUnit (m : B.mu.coeffRing) := by
+  simpa using (B.bp.isUnit_natCast m hm).map B.incl
+
+/-- So the integers are not such a ring: a localization is needed. -/
+theorem BPSummand.mu_ne_additiveExample (B : BPSummand.{0, v}) :
+    B.mu ≠ ComplexCobordismMU.additiveExample := by
+  intro h
+  have key : ∀ M : ComplexCobordismMU.{0}, M = ComplexCobordismMU.additiveExample →
+      ∀ m : Nat, IsUnit (m : M.coeffRing) → m = 1 := by
+    rintro _ rfl m hm
+    have := Int.isUnit_iff.1 (show IsUnit (m : ℤ) from hm)
+    omega
+  have hp := B.bp.isPrime.two_le
+  have h1 : ¬ B.bp.prime ∣ B.bp.prime + 1 := fun h =>
+    B.bp.isPrime.one_lt.ne' (Nat.dvd_one.1 ((Nat.dvd_add_right (dvd_refl _)).1 h))
+  have h2 := key _ h _ (B.isUnit_natCast _ h1)
+  omega
+
 /-! ## Adams-Novikov Spectral Sequence -/
 
-/-- The second page of the Adams-Novikov spectral sequence based on BP. -/
+/-- Data in the shape of the second page of the Adams-Novikov spectral sequence based on BP: a
+bigraded abelian group with an additive differential `d₂` of square zero.
+
+In the spectral sequence the groups are `Ext^{s,t}_{BP_*BP}(BP_*, BP_*)`.  This is not recorded:
+the operations `BP_*BP` and Ext over them are not defined here. -/
 structure AdamsNovikovSS where
   /-- The BP spectrum. -/
   bp : BrownPetersonSpectrum.{u}
-  /-- E₂ page: Ext^{s,t}_{BP_*BP}(BP_*, BP_*), with `s` the Ext degree and `t` the
-  internal degree. -/
+  /-- The group in Ext degree `s` and internal degree `t`. -/
   e2Page : Nat → Nat → Type u
-  /-- Zero classes. -/
-  zero : (s t : Nat) → e2Page s t
+  /-- It is an abelian group. -/
+  group : ∀ s t, AddCommGroup (e2Page s t)
   /-- The differential `d₂`.  It raises `s` by 2 and `t` by 1, so it lowers the stem
   `t - s` by 1. -/
-  d2 : (s t : Nat) → e2Page s t → e2Page (s + 2) (t + 1)
+  d2 : (s t : Nat) → e2Page s t →+ e2Page (s + 2) (t + 1)
   /-- Its square is zero. -/
-  d2_sq : ∀ s t x, Path (d2 (s + 2) (t + 1) (d2 s t x)) (zero (s + 2 + 2) (t + 1 + 1))
+  d2_sq : ∀ s t x, Path (d2 (s + 2) (t + 1) (d2 s t x)) 0
+
+namespace AdamsNovikovSS
+
+instance (E : AdamsNovikovSS.{u}) (s t : Nat) : AddCommGroup (E.e2Page s t) := E.group s t
+
+/-- Zero classes. -/
+def zero (E : AdamsNovikovSS.{u}) (s t : Nat) : E.e2Page s t := 0
+
+/-- The boundaries in the target of `d₂` are cycles. -/
+theorem range_le_ker (E : AdamsNovikovSS.{u}) (s t : Nat) :
+    (E.d2 s t).range ≤ (E.d2 (s + 2) (t + 1)).ker := by
+  rintro _ ⟨x, rfl⟩
+  exact (E.d2_sq s t x).toEq
+
+/-- The third page at `(s + 2, t + 1)`: cycles modulo boundaries. -/
+abbrev e3Page (E : AdamsNovikovSS.{u}) (s t : Nat) : Type u :=
+  (E.d2 (s + 2) (t + 1)).ker ⧸ (E.d2 s t).range.addSubgroupOf (E.d2 (s + 2) (t + 1)).ker
+
+/-- A page with a differential that is not zero: `d₂ (a, b) = (0, a)` on `ℤ × ℤ`. -/
+noncomputable def shiftExample (p : Nat) (hp : p.Prime) : AdamsNovikovSS.{0} where
+  bp := BrownPetersonSpectrum.ofPrime p hp
+  e2Page := fun _ _ => ℤ × ℤ
+  group := fun _ _ => inferInstance
+  d2 := fun _ _ => (AddMonoidHom.inr ℤ ℤ).comp (AddMonoidHom.fst ℤ ℤ)
+  d2_sq := fun _ _ _ => Path.stepChain (by simp)
+
+theorem shiftExample_d2 (p : Nat) (hp : p.Prime) (s t : Nat) :
+    (shiftExample p hp).d2 s t ≠ 0 := by
+  intro h
+  have h1 := DFunLike.congr_fun h ((1, 0) : ℤ × ℤ)
+  exact one_ne_zero (_root_.congrArg Prod.snd (show ((0, 1) : ℤ × ℤ) = (0, 0) from h1))
+
+end AdamsNovikovSS
 
 /-! ## Landweber Exact Functor Theorem -/
 
