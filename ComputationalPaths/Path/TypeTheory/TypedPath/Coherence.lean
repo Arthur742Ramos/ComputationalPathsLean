@@ -63,9 +63,9 @@ The statement is not new in kind.
 * **Kraus and von Raumer**, *A rewriting coherence theorem with applications in
   homotopy type theory* (arXiv 2107.01594).  For an abstract terminating
   2-polygraph with chosen fillers of its local peaks, closed under congruence
-  and cancelling inverses, every pair of parallel zigzags is filled (Theorem 14,
-  formalised in Agda).  That is the Newman route, for any rewriting system.  We
-  do not use their theorem.
+  and cancelling inverses, every pair of parallel zigzags is filled (Theorem 14;
+  its version in type theory, Theorem 30, is formalised in Agda).  That is the
+  Newman route, for any rewriting system.  We do not use their theorem.
 * **Ikebuchi**, *Homological invariants of higher-order equational theories*
   (arXiv 2505.10149).  Critical branchings give a homotopy basis for a complete
   higher-order rewriting system (Theorem 30), and this bounds the number of

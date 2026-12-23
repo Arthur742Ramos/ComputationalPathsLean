@@ -73,7 +73,8 @@ def signInterp (G : Graph.{u}) : Interp G where
   tgt_edge _ := rfl
 
 /-- The central arrow at each type that is the nontrivial element at every
-occurrence of the base type in a positive position. -/
+strictly positive occurrence of the base type: in both components of a product,
+and in the values of a function. -/
 def flip (G : Graph.{u}) : ∀ A, Center ((signInterp G).ty A)
   | .base =>
     { app := fun _ => ⟨true⟩

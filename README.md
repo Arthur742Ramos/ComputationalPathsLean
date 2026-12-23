@@ -109,8 +109,8 @@ Representative results and modules include:
 - `ComputationalPaths/Path/TypeTheory/TypedPath/` (a typed calculus of path terms
   with products and functions over a graph, where distinct loops stay distinct.
   Any two beta-eta computations between the same points are equal
-  (`PathEq.coherence`), derived from two local triangles, neither of which
-  follows from the other rules)
+  (`PathEq.coherence`), derived from two local triangles and the naturality
+  rules.  Neither triangle follows from the other rules)
 - `ComputationalPaths/Path/Algebra/CertifiedIntegerMatrixPreimage.lean`
   (validated integer-matrix certificates, complete affine solution sets, and
   explicit obstructions)
