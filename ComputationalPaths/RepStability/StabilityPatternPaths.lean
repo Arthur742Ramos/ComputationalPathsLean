@@ -141,16 +141,17 @@ end StabilityPatternPathData
 
 open FIModulePaths
 
-/-- Coarse stability pattern extracted from an FI-module stabilization map. -/
-noncomputable def coarsePatternOfFIModule {Carrier : Type u}
-    (F : FIModulePathData Carrier) : StabilityPatternPathData Carrier where
-  shift := F.stabilize F.stableRange
+/-- The pattern on all elements of the groups of an FI-module together whose shift is the
+stabilization map. The detector is the identity and the period is 0, so the laws of the pattern
+hold for any shift and say nothing about the FI-module. -/
+noncomputable def coarsePatternOfFIModule {V : Nat → Type u} [∀ n, AddCommGroup (V n)]
+    (F : FIModulePathData V) : StabilityPatternPathData (Σ n, V n) where
+  shift := fun x => ⟨x.1 + 1, F.stabilize x.1 x.2⟩
   detectStable := fun x => x
   period := 0
-  centralStabilityPath := fun x => Path.refl (F.stabilize F.stableRange x)
+  centralStabilityPath := fun _ => Path.refl _
   detectIdempotentPath := fun x => Path.refl x
-  periodicityPath := fun n x =>
-    Path.refl (stagedShift (F.stabilize F.stableRange) n x)
+  periodicityPath := fun _ _ => Path.refl _
 
 /-- Trivial model instantiating the stability-pattern computational interface. -/
 noncomputable def trivialStabilityPatternPathData : StabilityPatternPathData PUnit where

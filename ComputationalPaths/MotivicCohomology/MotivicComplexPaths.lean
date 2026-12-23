@@ -1,8 +1,11 @@
 /- 
 # Motivic cohomology paths: motivic complexes
 
-This module packages motivic-complex data with explicit computational-path
-witnesses and primitive `Path.Step` normalization infrastructure.
+This module records the kind of object that a motivic complex is: a complex of abelian groups,
+indexed cohomologically by the integers, with homomorphisms as differentials and with its
+cohomology. The laws are given by `Path`s with primitive `Path.Step` normalizations. That a complex
+comes from algebraic cycles isn't part of the data. The base type `X` and its point only name the
+space that the complex belongs to; no law uses them.
 
 The example is the complex of weight zero of a point. In homological degree `m ≥ 0` it is the
 group of integers, and its differential is the alternating sum of the `m + 1` faces of a
@@ -11,17 +14,24 @@ degrees `n = -m ≤ 0`. In positive degrees it is the zero group.
 
 ## Key Results
 
+- `MotivicComplexPathData.cohomology`: cocycles modulo coboundaries
 - `multiplication`: the integers in the degrees `n ≤ 0`; the differential multiplies by `c n`
 - `faceSum_eq`: the alternating sum of `k` ones is 0 or 1
 - `pointComplex`: the complex of a point
 - `pointComplex_exact`: its cohomology is zero in all degrees except 0
-- `pointComplex_zero` and `pointDegreeZero`: in degree 0 it is the group of integers
+- `pointComplex_zero` and `pointCohomologyZero`: in degree 0 it is the group of integers
 - `identity_not_complex`: the identity in all degrees is no differential
+
+## References
+
+- Mazza, Voevodsky and Weibel, "Lecture Notes on Motivic Cohomology", Lectures 3 and 4
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Group.PUnit
 import Mathlib.Algebra.Ring.Int.Defs
 import Mathlib.Algebra.Ring.Int.Parity
+import Mathlib.GroupTheory.QuotientGroup.Basic
 
 namespace ComputationalPaths
 namespace MotivicCohomology
@@ -30,40 +40,70 @@ open Path
 
 universe u
 
-/-- Path package for a motivic complex over a base type `X`. -/
+/-- A complex of abelian groups `C^n` with differentials `C^n → C^{n+1}`, for a space `X` with a
+base point. -/
 structure MotivicComplexPathData (X : Type u) where
-  /-- Chosen base point of the underlying motivic space/scheme. -/
+  /-- Chosen base point of the space that the complex is for. No law uses it. -/
   base : X
   /-- Terms of the complex indexed cohomologically. -/
   term : Int → Type u
-  /-- Zero cycle in each degree. -/
-  zero : (n : Int) → term n
-  /-- Addition on cycles in each degree. -/
-  add : (n : Int) → term n → term n → term n
+  [group : ∀ n, AddCommGroup (term n)]
   /-- Differential `d_n : C^n → C^{n+1}`. -/
-  differential : (n : Int) → term n → term (n + 1)
-  /-- Right-unit normalization for addition. -/
-  addZeroPath : ∀ (n : Int) (x : term n), Path (add n x (zero n)) x
-  /-- Primitive rewrite witness for `addZeroPath`. -/
-  addZeroStep :
-    ∀ (n : Int) (x : term n),
-      Path.Step
-        (Path.trans (addZeroPath n x) (Path.refl x))
-        (addZeroPath n x)
+  differential : (n : Int) → term n →+ term (n + 1)
   /-- Chain condition witness `d ∘ d = 0`. -/
   dSquaredPath :
     ∀ (n : Int) (x : term n),
-      Path (differential (n + 1) (differential n x)) (zero (n + 1 + 1))
-  /-- Primitive rewrite witness for `dSquaredPath`. -/
-  dSquaredStep :
-    ∀ (n : Int) (x : term n),
-      Path.Step
-        (Path.trans (dSquaredPath n x) (Path.refl (zero (n + 1 + 1))))
-        (dSquaredPath n x)
+      Path (differential (n + 1) (differential n x)) 0
+
+attribute [instance] MotivicComplexPathData.group
 
 namespace MotivicComplexPathData
 
 variable {X : Type u} (C : MotivicComplexPathData X)
+
+/-- Zero in each degree. -/
+def zero (n : Int) : C.term n := 0
+
+/-- Addition in each degree. -/
+def add (n : Int) (x y : C.term n) : C.term n := x + y
+
+/-- Right-unit normalization for addition. -/
+noncomputable def addZeroPath (n : Int) (x : C.term n) : Path (C.add n x (C.zero n)) x :=
+  Path.stepChain (add_zero x)
+
+/-- Primitive rewrite witness for `addZeroPath`. -/
+noncomputable def addZeroStep (n : Int) (x : C.term n) :
+    Path.Step (Path.trans (C.addZeroPath n x) (Path.refl x)) (C.addZeroPath n x) :=
+  Path.Step.trans_refl_right _
+
+/-- Primitive rewrite witness for `dSquaredPath`. -/
+noncomputable def dSquaredStep (n : Int) (x : C.term n) :
+    Path.Step
+      (Path.trans (C.dSquaredPath n x) (Path.refl (C.zero (n + 1 + 1))))
+      (C.dSquaredPath n x) :=
+  Path.Step.trans_refl_right _
+
+/-- The cohomology in degree `n + 1`: the kernel of the differential that starts there, modulo the
+image of the one that ends there. -/
+abbrev cohomology (n : Int) : Type u :=
+  (C.differential (n + 1)).ker ⧸
+    (C.differential n).range.addSubgroupOf (C.differential (n + 1)).ker
+
+/-- The cohomology in degree `n + 1` is zero exactly if every cocycle is a coboundary. -/
+theorem cohomology_subsingleton_iff (n : Int) :
+    Subsingleton (C.cohomology n) ↔
+      ∀ x, C.differential (n + 1) x = 0 → ∃ y, C.differential n y = x := by
+  constructor
+  · intro h x hx
+    have h1 := (QuotientAddGroup.eq_zero_iff (⟨x, hx⟩ : (C.differential (n + 1)).ker)).1
+      (h.elim _ _)
+    exact AddMonoidHom.mem_range.1 (AddSubgroup.mem_addSubgroupOf.1 h1)
+  · intro h
+    have h1 : ∀ c : C.cohomology n, c = 0 := fun c => by
+      obtain ⟨⟨x, hx⟩, rfl⟩ := QuotientAddGroup.mk_surjective c
+      exact (QuotientAddGroup.eq_zero_iff _).2
+        (AddSubgroup.mem_addSubgroupOf.2 (AddMonoidHom.mem_range.2 (h x hx)))
+    exact ⟨fun a b => (h1 a).trans (h1 b).symm⟩
 
 noncomputable def addZero_rweq (n : Int) (x : C.term n) :
     RwEq
@@ -89,37 +129,37 @@ noncomputable def dSquared_cancel_right_rweq (n : Int) (x : C.term n) :
       (Path.refl (C.differential (n + 1) (C.differential n x))) :=
   rweq_cmpA_inv_right (C.dSquaredPath n x)
 
-/-- Canonical trivial motivic complex on `PUnit`. -/
+/-- The complex with the zero group in all degrees. -/
 noncomputable def trivial (X : Type u) (x0 : X) : MotivicComplexPathData X where
   base := x0
   term := fun _ => PUnit
-  zero := fun _ => PUnit.unit
-  add := fun _ _ _ => PUnit.unit
-  differential := fun _ _ => PUnit.unit
-  addZeroPath := fun _ _ => Path.refl PUnit.unit
-  addZeroStep := fun _ _ => Path.Step.trans_refl_right (Path.refl PUnit.unit)
-  dSquaredPath := fun _ _ => Path.refl PUnit.unit
-  dSquaredStep := fun _ _ => Path.Step.trans_refl_right (Path.refl PUnit.unit)
+  differential := fun _ => 0
+  dSquaredPath := fun _ _ => Path.refl _
 
 end MotivicComplexPathData
 
 /-! ## The complex of a point -/
+
+/-- The integers in the degrees `n ≤ 0` and the zero group in positive degrees. -/
+def truncated (n : Int) : AddSubgroup Int where
+  carrier := {x | 0 < n → x = 0}
+  zero_mem' := fun _ => rfl
+  add_mem' := fun {x y} hx hy h => by rw [hx h, hy h, add_zero]
+  neg_mem' := fun {x} hx h => by rw [hx h, neg_zero]
 
 /-- The integers in the degrees `n ≤ 0` and the zero group in positive degrees. The differential
 multiplies by `c n`, which has to be zero from degree 0 on. -/
 noncomputable def multiplication (c : Int → Int) (hc : ∀ n, c (n + 1) * c n = 0)
     (h0 : ∀ n, 0 ≤ n → c n = 0) : MotivicComplexPathData PUnit where
   base := PUnit.unit
-  term := fun n => { x : Int // 0 < n → x = 0 }
-  zero := fun _ => ⟨0, fun _ => rfl⟩
-  add := fun _ x y => ⟨x.1 + y.1, fun h => by rw [x.2 h, y.2 h, add_zero]⟩
-  differential := fun n x => ⟨c n * x.1, fun h => by rw [h0 n (by omega), zero_mul]⟩
-  addZeroPath := fun _ x => Path.stepChain (Subtype.ext (add_zero x.1))
-  addZeroStep := fun _ _ => Path.Step.trans_refl_right _
+  term := fun n => truncated n
+  differential := fun n =>
+    { toFun := fun x => ⟨c n * x.1, fun h => by rw [h0 n (by omega), zero_mul]⟩
+      map_zero' := Subtype.ext (mul_zero _)
+      map_add' := fun x y => Subtype.ext (mul_add _ x.1 y.1) }
   dSquaredPath := fun n x => Path.stepChain (Subtype.ext (by
     show c (n + 1) * (c n * x.1) = 0
     rw [← mul_assoc, hc, zero_mul]))
-  dSquaredStep := fun _ _ => Path.Step.trans_refl_right _
 
 /-- The alternating sum `1 - 1 + 1 - …` with `k` terms. -/
 def faceSum : Nat → Int
@@ -210,6 +250,25 @@ def pointDegreeZero : pointComplex.term 0 ≃ Int where
   left_inv := fun _ => rfl
   right_inv := fun _ => rfl
 
+/-- The cohomology in the degrees other than 0 is zero. -/
+theorem pointCohomology_subsingleton {n : Int} (h : n + 1 ≠ 0) :
+    Subsingleton (pointComplex.cohomology n) :=
+  (pointComplex.cohomology_subsingleton_iff n).2 fun x hx => pointComplex_exact h x hx
+
+/-- The cohomology in degree 0 is the group of integers. -/
+noncomputable def pointCohomologyZero : pointComplex.cohomology (-1) ≃+ Int := by
+  have h : (pointComplex.differential (-1)).range.addSubgroupOf
+      (pointComplex.differential (-1 + 1)).ker = ⊥ := by
+    refine (AddSubgroup.eq_bot_iff_forall _).2 fun x hx => ?_
+    exact Subtype.ext ((pointComplex_zero.2 x.1).1
+      (AddMonoidHom.mem_range.1 (AddSubgroup.mem_addSubgroupOf.1 hx)))
+  exact ((QuotientAddGroup.quotientAddEquivOfEq h).trans QuotientAddGroup.quotientBot).trans
+    { toFun := fun x => x.1.1
+      invFun := fun k => ⟨⟨k, fun h => absurd h (by decide)⟩, pointComplex_zero.1 _⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl
+      map_add' := fun _ _ => rfl }
+
 /-- The addition in degree 0 is the addition of integers. -/
 noncomputable def pointDegreeZeroAddPath (x y : pointComplex.term 0) :
     Path (pointDegreeZero (pointComplex.add 0 x y)) (pointDegreeZero x + pointDegreeZero y) :=
@@ -221,8 +280,8 @@ theorem identity_not_complex : ¬ ∃ C : MotivicComplexPathData PUnit, ∃ e : 
       ∀ n x, C.differential n (e n x) = e (n + 1) x := by
   rintro ⟨C, e, he, h0, hd⟩
   have h := (C.dSquaredPath 0 (e 0 1)).toEq
-  rw [hd, hd, ← h0] at h
-  exact absurd (he _ h) (by decide)
+  rw [hd, hd] at h
+  exact absurd (he _ (h.trans (h0 _).symm)) (by decide)
 
 end MotivicCohomology
 end ComputationalPaths
