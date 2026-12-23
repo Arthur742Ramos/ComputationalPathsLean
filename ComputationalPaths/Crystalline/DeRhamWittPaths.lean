@@ -1,8 +1,9 @@
 /-
 # Crystalline cohomology paths: de Rham-Witt complexes
 
-The relations between the Frobenius `F`, the Verschiebung `V` and the differential
-`d` of a de Rham-Witt complex in the degrees 0 and 1, as computational paths. The
+The relations between the restriction `R`, the Frobenius `F`, the Verschiebung `V` and
+the differential `d` of a de Rham-Witt complex in the degrees 0 and 1, as
+computational paths. The restriction is given in the degree 0 only. The
 example is the target of the ghost map for polynomials: sequences of polynomials,
 in which the ghost components of a truncated Witt vector are.
 
@@ -12,6 +13,7 @@ in which the ghost components of a truncated Witt vector are.
 - `differential_one`, `differential_frobenius`: consequences, such as `d F = p F d`
 - `ghostData`: the ghost sequences satisfy all relations
 - `frobenius_verschiebung_not_id`: `F V` is multiplication by `p`, not the identity
+- `frobenius_not_restriction`: `F` in place of `R` doesn't satisfy `R [a] = [a]`
 - `naive_differential`: the componentwise derivative doesn't satisfy `F d V = d`
 
 ## References
@@ -26,9 +28,6 @@ import Mathlib.Algebra.Module.Pi
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Algebra.Ring.PUnit
 import Mathlib.Data.Nat.Prime.Defs
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Module
 import Mathlib.Tactic.NormNum.Prime
 import Mathlib.Tactic.Ring
 
@@ -69,6 +68,17 @@ structure DeRhamWittPathData (Ring : Type u) [CommRing Ring] where
   differential : (n : Nat) → level n →+ form n
   /-- The Teichmüller representatives. -/
   teichmuller : (n : Nat) → Ring →* level n
+  /-- `R [a] = [a]`. -/
+  projectionTeichmullerPath :
+    ∀ (n : Nat) (a : Ring), Path (projection n (teichmuller (n + 1) a)) (teichmuller n a)
+  /-- `R F = F R`. -/
+  projectionFrobeniusPath :
+    ∀ (n : Nat) (x : level (n + 2)),
+      Path (projection n (frobenius (n + 1) x)) (frobenius n (projection (n + 1) x))
+  /-- `R V = V R`. -/
+  projectionVerschiebungPath :
+    ∀ (n : Nat) (x : level (n + 1)),
+      Path (projection (n + 1) (verschiebung (n + 1) x)) (verschiebung n (projection n x))
   /-- `F V = p`. -/
   frobeniusVerschiebungPath :
     ∀ (n : Nat) (x : level n), Path (frobenius n (verschiebung n x)) (prime * x)
@@ -147,6 +157,9 @@ noncomputable def trivialDeRhamWittPathData (Ring : Type u) [CommRing Ring] :
   formFrobenius := fun _ => 0
   differential := fun _ => 0
   teichmuller := fun _ => 1
+  projectionTeichmullerPath := fun _ _ => Path.refl PUnit.unit
+  projectionFrobeniusPath := fun _ _ => Path.refl PUnit.unit
+  projectionVerschiebungPath := fun _ _ => Path.refl PUnit.unit
   frobeniusVerschiebungPath := fun _ _ => Path.refl PUnit.unit
   projectionFormulaPath := fun _ _ _ => Path.refl PUnit.unit
   formFrobeniusPath := fun _ _ _ => Path.refl PUnit.unit
@@ -245,6 +258,12 @@ noncomputable def ghostData (p : Nat) (hp : p.Prime) : DeRhamWittPathData ℚ[X]
   formFrobenius := fun n => (ghostF n).toAddMonoidHom
   differential := ghostD p
   teichmuller := ghostTeichmuller p
+  projectionTeichmullerPath := fun _ _ => Path.stepChain rfl
+  projectionFrobeniusPath := fun _ _ => Path.stepChain rfl
+  projectionVerschiebungPath := fun n x => Path.stepChain (by
+    funext i
+    refine Fin.cases rfl (fun j => ?_) i
+    rfl)
   frobeniusVerschiebungPath := fun _ _ => Path.stepChain rfl
   projectionFormulaPath := fun n x y => Path.stepChain (by
     funext i
@@ -287,6 +306,19 @@ theorem frobenius_verschiebung_not_id {p : Nat} (hp : p.Prime) :
   rw [mul_one] at h1
   have h2 : p = 1 := by exact_mod_cast h1
   exact hp.one_lt.ne' h2
+
+/-- The Frobenius can't replace the restriction: it sends the Teichmüller representative of `X` to
+that of `Xᵖ`, and this isn't the one of `X`. -/
+theorem frobenius_not_restriction {p : Nat} (hp : p.Prime) :
+    ghostF 1 (ghostTeichmuller p 2 X) ≠ ghostTeichmuller p 1 X := by
+  intro h
+  have h1 : (X : ℚ[X]) ^ p ^ (0 + 1) = X ^ p ^ 0 := congrFun h 0
+  have h2 := _root_.congrArg (fun f : ℚ[X] => eval 2 f) h1
+  simp only [eval_pow, eval_X, Nat.zero_add, pow_one, pow_zero] at h2
+  have h3 : 2 ^ p = 2 := by exact_mod_cast h2
+  have h4 : p < 2 ^ p := Nat.lt_two_pow_self
+  have h5 := hp.two_le
+  omega
 
 /-- The componentwise derivative, without the denominators, doesn't satisfy `F d V = d`. -/
 theorem naive_differential {p : Nat} (hp : p.Prime) :

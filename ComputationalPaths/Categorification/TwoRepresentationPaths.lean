@@ -9,10 +9,21 @@ computational paths for horizontal composition, whiskering, and mate
 coherences. It also adds bridge data from categorified quantum groups to
 2-representations, with `Path.Step` normalization witnesses.
 
-The cells are equalities between paths with their traces, so they can fail. Every
-function gives a 2-representation (`ofFunction`), and an action that records one
-more step for each path gives none (`extra_step_not_functorial`). The cell
-`whisker2Cell` leaves no choice for `id2Cell` (`id2Cell_eq_refl`).
+The laws of the interface are about paths with their traces. Every function gives a
+2-representation in this sense (`ofFunction`), and an action that records one more
+step for each path gives none (`extra_step_not_functorial`). The cell `whisker2Cell`
+leaves no choice for `id2Cell` (`id2Cell_eq_refl`). These results say nothing about
+quantum groups.
+
+The example from quantum groups is the action of `E` and `F` on the weight spaces of
+the simple representation of dimension `n + 1` of quantum `sl₂`, in numbers.
+Its coefficients are the quantum integers `1 + q + ... + qᵐ⁻¹`, the numbers of points
+of projective spaces over a field with `q` elements. The relations
+`E F = F E + qᵏ [n - 2k]` and `F E = E F + qⁿ⁻ᵏ [2k - n]` (`quantumRelation`,
+`quantumRelation_upper`) are the equations of dimensions behind the isomorphisms of
+functors in a categorical action. The functors themselves are not constructed. The
+relation fails for the action without the coefficients
+(`unweighted_not_quantum`).
 -/
 
 namespace ComputationalPaths
@@ -176,6 +187,116 @@ theorem extra_step_not_functorial (f : Obj → Obj) (X : Obj) :
   exact absurd h2 (by simp [Path.refl])
 
 end TwoRepresentationPathData
+
+/-! ## The action of quantum `sl₂` on weight spaces -/
+
+section QuantumAction
+
+/-- The quantum integer `1 + q + ... + qᵐ⁻¹`. -/
+def quantumInt (q : Nat) : Nat → Nat
+  | 0 => 0
+  | m + 1 => quantumInt q m + q ^ m
+
+/-- The quantum integer of a sum. -/
+theorem quantumInt_add (q a b : Nat) :
+    quantumInt q (a + b) = quantumInt q a + q ^ a * quantumInt q b := by
+  induction b with
+  | zero => rfl
+  | succ b ih =>
+      show quantumInt q (a + b) + q ^ (a + b) = _ + q ^ a * (quantumInt q b + q ^ b)
+      rw [ih, Nat.mul_add, Nat.pow_add, Nat.add_assoc]
+
+/-- The generator `F` on the coordinates of a vector: `F x_k = [k + 1] x_{k+1}`. -/
+def lower (q : Nat) (v : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | k + 1 => quantumInt q (k + 1) * v k
+
+/-- The generator `E` on the coordinates of a vector: `E x_{k+1} = [n - k] x_k`. -/
+def raise (q n : Nat) (v : Nat → Nat) (k : Nat) : Nat := quantumInt q (n - k) * v (k + 1)
+
+/-- The identity of quantum integers behind the relation. -/
+theorem quantumInt_exchange (q k m : Nat) :
+    quantumInt q (k + m) * quantumInt q (k + 1) =
+      quantumInt q k * quantumInt q (k + m + 1) + q ^ k * quantumInt q m := by
+  have h1 : quantumInt q (k + m) = quantumInt q m + q ^ m * quantumInt q k := by
+    rw [Nat.add_comm, quantumInt_add]
+  have h2 : quantumInt q (k + m + 1) = quantumInt q (k + m) + q ^ k * q ^ m := by
+    rw [← Nat.pow_add]
+    rfl
+  have h3 : quantumInt q (k + 1) = quantumInt q k + q ^ k := rfl
+  rw [h2, h3, h1]
+  grind
+
+/-- The 2-representation, in the sense of the interface, on coordinate vectors given by `E`. -/
+noncomputable def raiseRepresentation (q n : Nat) : TwoRepresentationPathData (Nat → Nat) :=
+  TwoRepresentationPathData.ofFunction (raise q n)
+
+/-- The one given by `F`. -/
+noncomputable def lowerRepresentation (q : Nat) : TwoRepresentationPathData (Nat → Nat) :=
+  TwoRepresentationPathData.ofFunction (lower q)
+
+/-- The relation `E F = F E + qᵏ [n - 2k]` on the coordinate `k`, for `2k ≤ n`. -/
+noncomputable def quantumRelation (q n : Nat) (v : Nat → Nat) (k : Nat) (h : 2 * k ≤ n) :
+    Path ((raiseRepresentation q n).actObj ((lowerRepresentation q).actObj v) k)
+      ((lowerRepresentation q).actObj ((raiseRepresentation q n).actObj v) k +
+        q ^ k * quantumInt q (n - 2 * k) * v k) :=
+  Path.stepChain (by
+    show raise q n (lower q v) k = lower q (raise q n v) k + q ^ k * quantumInt q (n - 2 * k) * v k
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le h
+    have h1 : 2 * k + m - k = k + m := by omega
+    have h2 : 2 * k + m - 2 * k = m := by omega
+    have h3 := quantumInt_exchange q k m
+    show quantumInt q (2 * k + m - k) * (quantumInt q (k + 1) * v k) = _
+    rw [h1, h2, ← Nat.mul_assoc, h3, Nat.add_mul]
+    congr 1
+    cases k with
+    | zero => exact (_root_.congrArg (· * v 0) (Nat.zero_mul _)).trans (Nat.zero_mul _)
+    | succ j =>
+        have h4 : 2 * (j + 1) + m - j = j + 1 + m + 1 := by omega
+        show _ = quantumInt q (j + 1) * (quantumInt q (2 * (j + 1) + m - j) * v (j + 1))
+        rw [h4, Nat.mul_assoc])
+
+/-- The relation `F E = E F + qⁿ⁻ᵏ [2k - n]` on the coordinate `k`, for `n ≤ 2k` and `k ≤ n`. -/
+noncomputable def quantumRelation_upper (q n : Nat) (v : Nat → Nat) (k : Nat) (h : n ≤ 2 * k)
+    (hk : k ≤ n) :
+    Path ((lowerRepresentation q).actObj ((raiseRepresentation q n).actObj v) k)
+      ((raiseRepresentation q n).actObj ((lowerRepresentation q).actObj v) k +
+        q ^ (n - k) * quantumInt q (2 * k - n) * v k) :=
+  Path.stepChain (by
+    show lower q (raise q n v) k =
+      raise q n (lower q v) k + q ^ (n - k) * quantumInt q (2 * k - n) * v k
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
+    obtain ⟨m, rfl⟩ : ∃ m, k = j + m := ⟨k - j, by omega⟩
+    have h1 : j + m + j - (j + m) = j := by omega
+    have h2 : 2 * (j + m) - (j + m + j) = m := by omega
+    have h3 := quantumInt_exchange q j m
+    show _ = quantumInt q (j + m + j - (j + m)) * (quantumInt q (j + m + 1) * v (j + m)) + _
+    rw [h1, h2, ← Nat.mul_assoc, ← Nat.add_mul, ← h3]
+    cases h5 : j + m with
+    | zero =>
+        rw [show quantumInt q 0 = 0 from rfl, Nat.zero_mul, Nat.zero_mul]
+        rfl
+    | succ i =>
+        have h4 : i + 1 + j - i = j + 1 := by omega
+        show quantumInt q (i + 1) * (quantumInt q (i + 1 + j - i) * v (i + 1)) = _
+        rw [h4, Nat.mul_assoc])
+
+/-- The coordinate 1 for `n = 3` and `q = 2`: `E F` is multiplication by 9, `F E` is
+multiplication by 7, and the difference is `2¹ [1] = 2`. -/
+theorem quantumRelation_example :
+    raise 2 3 (lower 2 (fun _ => 1)) 1 = 9 ∧ lower 2 (raise 2 3 (fun _ => 1)) 1 = 7 ∧
+      2 ^ 1 * quantumInt 2 (3 - 2 * 1) = 2 := by
+  decide
+
+/-- The shifts of the coordinates without the quantum integers don't satisfy the relation. -/
+theorem unweighted_not_quantum :
+    let e : (Nat → Nat) → Nat → Nat := fun v k => v (k + 1)
+    let f : (Nat → Nat) → Nat → Nat := fun v k => if k = 0 then 0 else v (k - 1)
+    ¬ ∀ v : Nat → Nat, e (f v) 1 = f (e v) 1 + 2 ^ 1 * quantumInt 2 (3 - 2 * 1) * v 1 := by
+  intro e f h
+  exact absurd (h (fun _ => 1)) (by decide)
+
+end QuantumAction
 
 /-- Compatibility data between categorified quantum groups and a 2-representation. -/
 structure QuantumTwoRepBridge (Obj : Type u)

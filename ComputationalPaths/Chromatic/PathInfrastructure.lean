@@ -12,7 +12,8 @@ powers of a prime.
 - `powerTower`: the integers modulo the powers of `p`
 - `powerTower_detects`: a nonzero integer is nonzero at some stage
 - `wrong_twoStep`: a two-step map that isn't the composite
-- `MoravaKPathData`: a coefficient ring with an invertible element `vₙ`
+- `MoravaKPathData`: a coefficient ring with an invertible element `vₙ`, for a positive
+  height `n`
 - `vn_cancel`: multiplication by `vₙ` is injective
 - `two_not_periodic`: the number 2 is not invertible in the integers
 -/
@@ -124,7 +125,9 @@ theorem wrong_twoStep :
   rw [map_one, map_one, map_one]
   decide
 
-/-- The coefficients of Morava K-theory: a commutative ring with an invertible element. -/
+/-- The coefficients of Morava K-theory `K(n)` for `n > 0`: a commutative ring in which `p` is
+zero, with an invertible element.  The height 0 is excluded, because the coefficients of `K(0)`
+are the rational numbers, in which `p` isn't zero. -/
 structure MoravaKPathData where
   /-- Prime `p` for `K(n)`. -/
   prime : Nat
@@ -132,6 +135,8 @@ structure MoravaKPathData where
   isPrime : prime.Prime
   /-- Height `n` of Morava K-theory. -/
   height : Nat
+  /-- The height is positive. -/
+  heightPos : 0 < height
   /-- The coefficients. -/
   coeff : Type u
   /-- They are a commutative ring. -/
@@ -160,16 +165,24 @@ theorem vn_cancel {x y : K.coeff} (h : K.vn * x = K.vn * y) : x = y :=
   (K.periodicity_inverse x).toEq.symm.trans
     ((_root_.congrArg (K.vnInv * ·) h).trans (K.periodicity_inverse y).toEq)
 
-/-- An example at the prime 5 in which `vₙ` acts by 2: the integers modulo 5. -/
-noncomputable def five (n : Nat) : MoravaKPathData.{0} where
+/-- An example at the prime 5 and a positive height in which `vₙ` acts by 2: the integers
+modulo 5. -/
+noncomputable def five (n : Nat) (hn : 0 < n) : MoravaKPathData.{0} where
   prime := 5
   isPrime := by decide
   height := n
+  heightPos := hn
   coeff := ZMod 5
   primePath := Path.stepChain (by decide)
   vn := 2
   vnInv := 3
   periodicityPath := Path.stepChain (by decide)
+
+/-- The prime isn't a unit in the coefficients, unless they are the zero ring.  So the rational
+numbers, the coefficients of `K(0)`, don't occur here. -/
+theorem prime_not_unit [Nontrivial K.coeff] : ¬ IsUnit (K.prime : K.coeff) := by
+  rw [K.primePath.toEq]
+  exact not_isUnit_zero
 
 end MoravaKPathData
 

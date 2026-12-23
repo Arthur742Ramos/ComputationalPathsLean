@@ -3,15 +3,20 @@
 
 A seed is a skew-symmetric integer matrix with a variable for each index. The
 mutation in the direction `k` changes the matrix by the rule of Fomin and Zelevinsky
-and replaces the variable `x_k` by the exchange relation. Both mutations are
-involutions.
+and replaces the variable `x_k` by the exchange relation. The mutation of matrices is
+an involution. The variables here are values in a field, so the mutation of a seed
+needs that `x_k` and the numerator of the exchange relation aren't zero. With these
+hypotheses it is an involution as well.
 
 ## Key Results
 
 - `mutateMatrix`: matrix mutation
 - `mutateMatrix_skew`, `mutateMatrix_involutive`: it keeps skew-symmetry and is an involution
 - `exchangePath`: the exchange relation
-- `mutateVars_involutive`: the mutation of the variables is an involution
+- `mutateVars_involutive`: the mutation of the variables is an involution if `x_k` and
+  the numerator aren't zero
+- `mutateVars_not_involutive`: it isn't one if the numerator is zero
+- `mutate`, `mutate_mutate`: the mutation of a seed, and mutation twice
 - `naive_not_involutive`: the rule without the signs isn't one
 
 ## References
@@ -96,6 +101,13 @@ structure SeedPathData (ι : Type u) (Val : Type v) where
   /-- The matrix is skew-symmetric. -/
   skewPath : ∀ i j : ι, Path (exchangeMatrix i j) (-(exchangeMatrix j i))
 
+omit [DecidableEq ι] in
+/-- The diagonal of the matrix of a seed is zero. -/
+theorem SeedPathData.diagonal {Val : Type v} (S : SeedPathData ι Val) (k : ι) :
+    S.exchangeMatrix k k = 0 := by
+  have h := (S.skewPath k k).toEq
+  omega
+
 section Variables
 
 variable [Fintype ι] {F : Type v} [Field F]
@@ -148,11 +160,45 @@ noncomputable def mutateVars_involutive (k : ι) (B : ι → ι → Int) (hk : B
       field_simp
     · rw [mutateVars, if_neg h, mutateVars, if_neg h])
 
-/-- The mutation of a seed. -/
-noncomputable def mutate (k : ι) (S : SeedPathData ι F) : SeedPathData ι F where
+/-- If the numerator of the exchange relation is zero, then mutation twice gives 0 in place of
+`x_k`.  So `mutateVars_involutive` needs its hypothesis on the numerator. -/
+theorem mutateVars_not_involutive (k : ι) (B : ι → ι → Int) (hk : B k k = 0) (x : ι → F)
+    (hx : x k ≠ 0) (hn : exchangeNumerator k B x = 0) :
+    mutateVars k (mutateMatrix k B) (mutateVars k B x) k ≠ x k := by
+  rw [mutateVars, if_pos rfl, exchangeNumerator_mutate k B hk x, hn, zero_div]
+  exact hx.symm
+
+/-- The mutation of a seed in the direction `k`.  The variable `x_k` and the numerator of its
+exchange relation must not be zero. -/
+noncomputable def mutate (k : ι) (S : SeedPathData ι F) (_hx : S.vars k ≠ 0)
+    (_hn : exchangeNumerator k S.exchangeMatrix S.vars ≠ 0) : SeedPathData ι F where
   exchangeMatrix := mutateMatrix k S.exchangeMatrix
   vars := mutateVars k S.exchangeMatrix S.vars
   skewPath := mutateMatrix_skew k S.exchangeMatrix (fun i j => (S.skewPath i j).toEq)
+
+/-- The mutated seed satisfies the hypotheses again, so it can be mutated in the same
+direction. -/
+theorem mutate_ne_zero (k : ι) (S : SeedPathData ι F) (hx : S.vars k ≠ 0)
+    (hn : exchangeNumerator k S.exchangeMatrix S.vars ≠ 0) :
+    (mutate k S hx hn).vars k ≠ 0 ∧
+      exchangeNumerator k (mutate k S hx hn).exchangeMatrix (mutate k S hx hn).vars ≠ 0 := by
+  constructor
+  · show mutateVars k S.exchangeMatrix S.vars k ≠ 0
+    rw [mutateVars, if_pos rfl]
+    exact div_ne_zero hn hx
+  · show exchangeNumerator k (mutateMatrix k S.exchangeMatrix)
+      (mutateVars k S.exchangeMatrix S.vars) ≠ 0
+    rw [exchangeNumerator_mutate k _ (S.diagonal k)]
+    exact hn
+
+/-- Mutation of a seed twice in the same direction gives the matrix and the variables back. -/
+theorem mutate_mutate (k : ι) (S : SeedPathData ι F) (hx : S.vars k ≠ 0)
+    (hn : exchangeNumerator k S.exchangeMatrix S.vars ≠ 0) :
+    let T := mutate k (mutate k S hx hn) (mutate_ne_zero k S hx hn).1 (mutate_ne_zero k S hx hn).2
+    T.exchangeMatrix = S.exchangeMatrix ∧ T.vars = S.vars :=
+  ⟨funext fun i => funext fun j => (mutateMatrix_involutive k S.exchangeMatrix i j).toEq,
+    funext fun i =>
+      (mutateVars_involutive k S.exchangeMatrix (S.diagonal k) S.vars hx hn i).toEq⟩
 
 end Variables
 
