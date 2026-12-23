@@ -1,4 +1,8 @@
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Field.Basic
+import Mathlib.Data.ZMod.Basic
+import Mathlib.RingTheory.Ideal.Basic
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Etale cohomology paths: etale sites
@@ -6,6 +10,19 @@ import ComputationalPaths.Path.Rewrite.RwEq
 This module packages a minimal etale-site interface with explicit computational
 paths. Pullback and restriction compatibilities are represented by `Path`,
 normalized using `Path.Step`, and compared using `RwEq`.
+
+## Key Results
+
+- `subsetSite`: the subsets of a type with intersection as pullback, and `union_not_pullback`
+- `sqrt_lift`: a square root lifts in exactly one way along an ideal of square zero if
+  twice the root is a unit; this is the lifting property that makes `y ↦ y²` étale there
+- `no_lift_at_zero`: at the root 0 there may be no lift
+- `sqrt_fibre`: over a field in which 2 isn't zero the fibre over a nonzero square consists
+  of two points
+
+## References
+
+- Milne, "Étale Cohomology", Chapter I
 -/
 
 namespace ComputationalPaths
@@ -107,6 +124,70 @@ noncomputable def trivialEtaleSitePathData : EtaleSitePathData PUnit PUnit where
   coverComposePath := fun _ _ => Path.refl PUnit.unit
   restrictionPath := fun _ => Path.refl PUnit.unit
   restrictionMap := fun _ => Path.refl PUnit.unit
+
+/-! ## Subsets -/
+
+/-- The subsets of a type, given by functions to `Bool`, with the intersection as pullback and the
+whole type as base. A cover is a pair of subsets. -/
+noncomputable def subsetSite (X : Type u) : EtaleSitePathData (X → Bool) ((X → Bool) × (X → Bool))
+    where
+  source := Prod.fst
+  target := Prod.snd
+  pullbackObj := fun U V x => U x && V x
+  composeCover := fun f g => (f.1, g.2)
+  baseObj := fun _ => true
+  pullbackAssocPath := fun _ _ _ => Path.stepChain (funext fun _ => Bool.and_assoc _ _ _)
+  coverComposePath := fun f _ => Path.refl f.1
+  restrictionPath := fun _ => Path.stepChain (funext fun _ => Bool.and_true _)
+  restrictionMap := fun p => Path.congrArg (fun U x => U x && true) p
+
+/-- With the union instead of the intersection and the same base there are no such data. -/
+theorem union_not_pullback :
+    ¬ ∃ S : EtaleSitePathData (Unit → Bool) ((Unit → Bool) × (Unit → Bool)),
+      S.pullbackObj = (fun U V x => U x || V x) ∧ S.baseObj = fun _ => true := by
+  rintro ⟨S, h1, h2⟩
+  have h := (S.restrictionPath (fun _ => false)).toEq
+  rw [h1, h2] at h
+  exact absurd (congrFun h ()) (by decide)
+
+/-! ## Square roots -/
+
+section Roots
+
+variable {R : Type u} [CommRing R]
+
+/-- Let `J` be an ideal of square zero, `2 x` a unit and `d` in `J`. Then `x² + d` has exactly one
+square root that is `x` modulo `J`. -/
+theorem sqrt_lift (J : Ideal R) (hJ : ∀ a ∈ J, ∀ b ∈ J, a * b = 0) {x v : R}
+    (hv : 2 * x * v = 1) {d : R} (hd : d ∈ J) :
+    ∃ e ∈ J, (x + e) * (x + e) = x * x + d ∧
+      ∀ e' ∈ J, (x + e') * (x + e') = x * x + d → e' = e := by
+  refine ⟨v * d, J.mul_mem_left v hd, ?_, fun e' he' h => ?_⟩
+  · linear_combination d * hv + hJ (v * d) (J.mul_mem_left v hd) (v * d) (J.mul_mem_left v hd)
+  · linear_combination v * h - e' * hv - v * hJ e' he' e' he'
+
+/-- The square root as a path. -/
+noncomputable def sqrtLiftPath (J : Ideal R) (hJ : ∀ a ∈ J, ∀ b ∈ J, a * b = 0) {x v : R}
+    (hv : 2 * x * v = 1) {d : R} (hd : d ∈ J) :
+    Path ((x + v * d) * (x + v * d)) (x * x + d) :=
+  Path.stepChain (by
+    linear_combination d * hv + hJ (v * d) (J.mul_mem_left v hd) (v * d) (J.mul_mem_left v hd))
+
+/-- In the integers modulo 9 the multiples of 3 have square zero. The root 0 of 0 doesn't lift to
+a root of 3, and the root 1 of 1 lifts to the root 4 of 7 only. -/
+theorem no_lift_at_zero :
+    (∀ a b : ZMod 9, 3 * a * (3 * b) = 0) ∧ (¬ ∃ a : ZMod 9, (0 + 3 * a) * (0 + 3 * a) = 3) ∧
+      ∀ a : ZMod 9, (1 + 3 * a) * (1 + 3 * a) = 7 ↔ 1 + 3 * a = 4 := by
+  decide
+
+/-- Over a field in which 2 isn't zero the equation `y² = x²` has exactly two solutions if `x`
+isn't zero. -/
+theorem sqrt_fibre {K : Type u} [Field K] (h2 : (2 : K) ≠ 0) {x : K} (hx : x ≠ 0) :
+    x ≠ -x ∧ ∀ y : K, y * y = x * x ↔ y = x ∨ y = -x := by
+  refine ⟨fun h => ?_, fun y => mul_self_eq_mul_self_iff⟩
+  exact mul_ne_zero h2 hx (by linear_combination h)
+
+end Roots
 
 end EtaleSitePaths
 end Etale
