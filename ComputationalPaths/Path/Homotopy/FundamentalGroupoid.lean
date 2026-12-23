@@ -58,9 +58,9 @@ This makes Π₁ a functor from Type to the category of groupoids.
 - Lumsdaine, "Weak ω-categories from intensional type theory" (2009)
 -/
 
+import ComputationalPaths.Path.CompPath.PushoutPaths
 import ComputationalPaths.Path.Groupoid
 import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Homotopy.SeifertVanKampen
 import ComputationalPaths.Path.Homotopy.CoveringClassification
 import ComputationalPaths.Path.Rewrite.Quot
 

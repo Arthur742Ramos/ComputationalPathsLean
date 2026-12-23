@@ -157,6 +157,14 @@ noncomputable def comp (F : FundamentalGroupoidFunctor A B)
       _ = FundamentalGroupoid.comp' C (G.map (F.map p)) (G.map (F.map q)) := by
             rw [G.map_comp]
 
+/-- Composition of functors is associative. -/
+theorem comp_assoc_functor {D : Type u}
+    (F : FundamentalGroupoidFunctor A B)
+    (G : FundamentalGroupoidFunctor B C)
+    (H : FundamentalGroupoidFunctor C D) :
+    comp (comp F G) H = comp F (comp G H) :=
+  rfl
+
 end FundamentalGroupoidFunctor
 
 /-! ## Summary

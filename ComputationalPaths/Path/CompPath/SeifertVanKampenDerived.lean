@@ -20,7 +20,6 @@ The Seifert–van Kampen theorem that holds without such hypotheses is
 - Favonia & Shulman, "The Seifert-van Kampen Theorem in HoTT"
 -/
 
-import ComputationalPaths.Path.CompPath.VanKampenGeneralized
 import ComputationalPaths.Path.CompPath.PushoutSVKInstances
 import ComputationalPaths.Path.CompPath.CircleCompPath
 import ComputationalPaths.Path.CompPath.Torus
@@ -51,7 +50,7 @@ noncomputable def wedgePiOneEquivFreeProduct {A : Type u} {B : Type u}
     SimpleEquiv
       (π₁(Wedge A B a₀ b₀, Wedge.basepoint))
       (WedgeFreeProductCode (A := A) (B := B) a₀ b₀) :=
-  vanKampenWedgeEquiv_of_decode_bijective
+  wedgeFundamentalGroupEquiv_of_decode_bijective
     (A := A) (B := B) (a₀ := a₀) (b₀ := b₀)
 
 /-! ## Connected sums (pushouts along S¹) -/

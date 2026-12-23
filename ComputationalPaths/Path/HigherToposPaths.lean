@@ -206,10 +206,59 @@ noncomputable def grpd_face_degen (G : HTGrpd C) (i : Fin 1) :
 structure HTAdj {C D : HTCat.{u, v}} (L : HTFun C D) (R : HTFun D C) where
   unit : (A : C.Obj) → C.Hom A (R.obj (L.obj A))
   counit : (B : D.Obj) → D.Hom (L.obj (R.obj B)) B
+  unit_nat : {A B : C.Obj} → (f : C.Hom A B) →
+    Path (C.comp f (unit B)) (C.comp (unit A) (R.map (L.map f)))
+  counit_nat : {A B : D.Obj} → (f : D.Hom A B) →
+    Path (D.comp (L.map (R.map f)) (counit B)) (D.comp (counit A) f)
   tri_L : (A : C.Obj) →
     Path (D.comp (L.map (unit A)) (counit (L.obj A))) (D.id (L.obj A))
   tri_R : (B : D.Obj) →
     Path (C.comp (unit (R.obj B)) (R.map (counit B))) (C.id (R.obj B))
+
+/-- An object with exactly one morphism from every object. -/
+structure HTTerminal (C : HTCat.{u, v}) where
+  obj : C.Obj
+  arrow : (A : C.Obj) → C.Hom A obj
+  uniq : {A : C.Obj} → (f : C.Hom A obj) → Path f (arrow A)
+
+/-- A right adjoint sends a terminal object to a terminal object. -/
+theorem HTAdj.map_terminal {C D : HTCat.{u, v}} {L : HTFun C D} {R : HTFun D C}
+    (adj : HTAdj L R) (T : HTTerminal D) {X : C.Obj} (f g : C.Hom X (R.obj T.obj)) :
+    f = g := by
+  have key : ∀ f : C.Hom X (R.obj T.obj),
+      f = C.comp (adj.unit X) (R.map (T.arrow (L.obj X))) := by
+    intro f
+    rw [← (T.uniq (D.comp (L.map f) (adj.counit T.obj))).proof, (R.map_comp _ _).proof,
+      ← (C.assoc _ _ _).proof, ← (adj.unit_nat f).proof, (C.assoc _ _ _).proof,
+      (adj.tri_R _).proof, (C.id_right _).proof]
+  exact (key f).trans (key g).symm
+
+/-- The category of types and functions. -/
+noncomputable def typeCat : HTCat.{1, 0} where
+  Obj := Type
+  Hom := fun A B => A → B
+  id := fun _ x => x
+  comp := fun f g x => g (f x)
+  assoc := fun _ _ _ => Path.refl _
+  id_left := fun _ => Path.refl _
+  id_right := fun _ => Path.refl _
+
+/-- The functor that sends every type to `Bool` and every function to the identity. -/
+noncomputable def constBool : HTFun typeCat typeCat where
+  obj := fun _ => Bool
+  map := fun _ x => x
+  map_id := fun _ => Path.refl _
+  map_comp := fun _ _ => Path.refl _
+
+/-- `constBool` has no left adjoint, because it does not send the one-point type to a
+terminal object. -/
+theorem constBool_no_left_adjoint (L : HTFun typeCat typeCat) :
+    ¬ Nonempty (HTAdj L constBool) := by
+  rintro ⟨adj⟩
+  let one : HTTerminal typeCat := ⟨Unit, fun _ _ => (), fun _ => Path.ofEq rfl⟩
+  have h : (fun _ => true : Unit → Bool) = fun _ => false :=
+    adj.map_terminal one (X := Unit) _ _
+  exact Bool.noConfusion (congrFun h ())
 
 structure HTGeom (E F : HTCat.{u, v}) where
   direct : HTFun E F
@@ -312,7 +361,8 @@ noncomputable def pointClassTopos (J : HTGTop pointCat.{u, v}) :
     exact
     { direct := ⟨fun _ => ⟨⟩, fun _ => ⟨⟩, fun _ => Path.refl _, fun _ _ => Path.refl _⟩
       inverse := ⟨fun _ => ⟨⟩, fun _ => ⟨⟩, fun _ => Path.refl _, fun _ _ => Path.refl _⟩
-      adj := ⟨fun _ => ⟨⟩, fun _ => ⟨⟩, fun _ => Path.refl _, fun _ => Path.refl _⟩ }
+      adj := ⟨fun _ => ⟨⟩, fun _ => ⟨⟩, fun _ => Path.refl _, fun _ => Path.refl _,
+        fun _ => Path.refl _, fun _ => Path.refl _⟩ }
   restricts := fun _ hE F A => Path.ofEq (by subst hE; rfl)
 
 /-! ## Theorem 17: Embedding preserves identity -/
