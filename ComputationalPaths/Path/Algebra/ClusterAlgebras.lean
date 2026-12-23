@@ -9,9 +9,11 @@ phenomenon as Path, and finite type classification.
 
 | Definition/Theorem              | Description                                     |
 |---------------------------------|-------------------------------------------------|
-| `ExchangeMatrix`               | Skew-symmetrizable exchange matrix               |
+| `ExchangeMatrix`               | Skew-symmetric exchange matrix                   |
 | `Seed`                          | Seed = exchange matrix + cluster variables       |
-| `Mutation`                      | Seed mutation at direction k                     |
+| `mutateEntry`                   | Matrix mutation at direction k                   |
+| `ExchangeMatrix.mutate`        | Mutation of an exchange matrix, an involution    |
+| `MutatedSeed`                   | Seed mutation at direction k                     |
 | `ClusterVariable`              | Cluster variable data                            |
 | `ExchangeRelation`             | Exchange relation as Path                        |
 | `LaurentPhenomenon`            | Laurent phenomenon as Path witness               |
@@ -29,6 +31,10 @@ import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Data.Int.Order.Basic
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
@@ -92,7 +98,7 @@ noncomputable def dIntNegNeg (a : Int) : Path (-(-a)) a :=
 
 /-! ## Exchange Matrices -/
 
-/-- An exchange matrix: a skew-symmetrizable integer matrix. -/
+/-- An exchange matrix: a skew-symmetric integer matrix. -/
 structure ExchangeMatrix (n : Nat) where
   /-- Matrix entries. -/
   entry : Fin n → Fin n → Int
@@ -144,36 +150,141 @@ noncomputable def Seed.natSeed (n : Nat) (B : ExchangeMatrix n) : Seed n where
 
 /-! ## Mutation -/
 
-/-- Mutated matrix entry at direction k. -/
+/-- Mutated matrix entry at direction `k` (Fomin-Zelevinsky): `-b_{ij}` if `i = k` or
+`j = k`, and otherwise `b_{ij} + b_{ik} b_{kj}` if both factors are positive,
+`b_{ij} - b_{ik} b_{kj}` if both are negative, and `b_{ij}` if their signs differ or one is
+zero. -/
 noncomputable def mutateEntry (n : Nat) (B : ExchangeMatrix n) (k i j : Fin n) : Int :=
   if i = k ∨ j = k then
     -(B.entry i j)
+  else if B.entry i k > 0 ∧ B.entry k j > 0 then
+    B.entry i j + B.entry i k * B.entry k j
+  else if B.entry i k < 0 ∧ B.entry k j < 0 then
+    B.entry i j - B.entry i k * B.entry k j
   else
-    B.entry i j + (Int.natAbs (B.entry i k) * Int.natAbs (B.entry k j) : Nat)
-      * (if (B.entry i k > 0 ∧ B.entry k j > 0) ∨ (B.entry i k < 0 ∧ B.entry k j < 0)
-         then 1 else -1)
+    B.entry i j
 
-/-- Matrix mutation is involutive: μ_k(μ_k(B)) = B. -/
+/-- The formula as Fomin and Zelevinsky state it:
+`2 b'_{ij} = 2 b_{ij} + |b_{ik}| b_{kj} + b_{ik} |b_{kj}|` for `i, j ≠ k`. -/
+theorem two_mul_mutateEntry (n : Nat) (B : ExchangeMatrix n) {k i j : Fin n}
+    (hi : i ≠ k) (hj : j ≠ k) :
+    2 * mutateEntry n B k i j = 2 * B.entry i j +
+      (|B.entry i k| * B.entry k j + B.entry i k * |B.entry k j|) := by
+  simp only [mutateEntry, hi, hj, or_self, if_false]
+  generalize B.entry i k = x
+  generalize B.entry k j = y
+  rcases lt_trichotomy x 0 with hx | hx | hx <;> rcases lt_trichotomy y 0 with hy | hy | hy <;>
+    simp [hx, hy, abs_of_neg, abs_of_pos, not_lt.mpr hx.le, not_lt.mpr hy.le] <;> ring
+
+/-- Mutation preserves skew-symmetry. -/
+theorem mutateEntry_skew (n : Nat) (B : ExchangeMatrix n) (k i j : Fin n) :
+    mutateEntry n B k i j = -(mutateEntry n B k j i) := by
+  have h₁ := (B.skew_symm i j).toEq
+  have h₂ := (B.skew_symm j k).toEq
+  have h₃ := (B.skew_symm k i).toEq
+  simp only [mutateEntry, h₂, h₃, or_comm (a := j = k), gt_iff_lt, Left.neg_pos_iff,
+    Left.neg_neg_iff, neg_mul_neg]
+  split_ifs <;> first | omega | (rw [h₁]; ring)
+
+/-- Mutation of an exchange matrix at direction `k`. -/
+noncomputable def ExchangeMatrix.mutate {n : Nat} (B : ExchangeMatrix n) (k : Fin n) :
+    ExchangeMatrix n where
+  entry := mutateEntry n B k
+  skew_symm := fun i j => pathOfEqChain (mutateEntry_skew n B k i j)
+  diag_zero := fun i => pathOfEqChain (by
+    have h := mutateEntry_skew n B k i i
+    omega)
+
+/-- Mutating twice at the same direction gives the matrix back. -/
+theorem mutateEntry_mutate {n : Nat} (B : ExchangeMatrix n) (k i j : Fin n) :
+    mutateEntry n (B.mutate k) k i j = B.entry i j := by
+  by_cases hi : i = k
+  · simp [mutateEntry, ExchangeMatrix.mutate, hi]
+  by_cases hj : j = k
+  · simp [mutateEntry, ExchangeMatrix.mutate, hj]
+  have h₁ : (B.mutate k).entry i k = -(B.entry i k) := by
+    simp [mutateEntry, ExchangeMatrix.mutate]
+  have h₂ : (B.mutate k).entry k j = -(B.entry k j) := by
+    simp [mutateEntry, ExchangeMatrix.mutate]
+  have h₃ : (B.mutate k).entry i j = mutateEntry n B k i j := rfl
+  rw [mutateEntry, h₁, h₂, h₃, mutateEntry]
+  simp only [hi, hj, or_self, if_false, gt_iff_lt, Left.neg_pos_iff, Left.neg_neg_iff,
+    neg_mul_neg]
+  split_ifs <;> first | omega | ring
+
+/-- Matrix mutation is involutive: `μ_k(μ_k(B)) = B`. -/
 structure MutationInvolution (n : Nat) (B : ExchangeMatrix n) (k : Fin n) where
   /-- The mutated matrix. -/
   mutated : ExchangeMatrix n
+  /-- Its entries are the mutated entries. -/
+  mutated_entry : ∀ i j, Path (mutated.entry i j) (mutateEntry n B k i j)
   /-- Double mutation returns to original. -/
   double_mut : ∀ i j, Path (mutateEntry n mutated k i j) (B.entry i j)
+
+/-- Every exchange matrix has this property. -/
+noncomputable def mutationInvolution {n : Nat} (B : ExchangeMatrix n) (k : Fin n) :
+    MutationInvolution n B k where
+  mutated := B.mutate k
+  mutated_entry := fun _ _ => Path.refl _
+  double_mut := fun i j => pathOfEqChain (mutateEntry_mutate B k i j)
 
 /-- Seed mutation at direction k. -/
 structure MutatedSeed (n : Nat) (S : Seed n) (k : Fin n) where
   /-- The new exchange matrix. -/
   new_matrix : ExchangeMatrix n
+  /-- Its entries are the mutated entries of the old one. -/
+  entry_mutated : ∀ i j, Path (new_matrix.entry i j) (mutateEntry n S.matrix k i j)
   /-- Mutation preserves skew-symmetry. -/
   skew_preserved : ∀ i j, Path (new_matrix.entry i j) (-(new_matrix.entry j i))
   /-- Diagonal remains zero. -/
   diag_preserved : ∀ i, Path (new_matrix.entry i i) 0
 
-/-- Trivial mutation (identity). -/
-noncomputable def MutatedSeed.identity (n : Nat) (S : Seed n) (k : Fin n) : MutatedSeed n S k where
+/-- The mutation of a seed. -/
+noncomputable def MutatedSeed.mutate (n : Nat) (S : Seed n) (k : Fin n) : MutatedSeed n S k where
+  new_matrix := S.matrix.mutate k
+  entry_mutated := fun _ _ => Path.refl _
+  skew_preserved := (S.matrix.mutate k).skew_symm
+  diag_preserved := (S.matrix.mutate k).diag_zero
+
+/-- Trivial mutation: at a direction whose column vanishes, mutation leaves the matrix
+unchanged. -/
+noncomputable def MutatedSeed.identity (n : Nat) (S : Seed n) (k : Fin n)
+    (h : ∀ i, S.matrix.entry i k = 0) : MutatedSeed n S k where
   new_matrix := S.matrix
+  entry_mutated := fun i j => pathOfEqChain (by
+    have hk : S.matrix.entry k j = 0 := by rw [(S.matrix.skew_symm k j).toEq, h j]; rfl
+    rcases eq_or_ne i k with rfl | hi
+    · simp [mutateEntry, hk]
+    rcases eq_or_ne j k with rfl | hj
+    · simp [mutateEntry, h]
+    simp [mutateEntry, hi, hj, h])
   skew_preserved := S.matrix.skew_symm
   diag_preserved := S.matrix.diag_zero
+
+/-- The converse: if the matrix is unchanged, the column at `k` vanishes. -/
+theorem MutatedSeed.column_eq_zero {n : Nat} {S : Seed n} {k : Fin n} (M : MutatedSeed n S k)
+    (h : M.new_matrix = S.matrix) (i : Fin n) : S.matrix.entry i k = 0 := by
+  have h₁ := (M.entry_mutated i k).toEq
+  rw [h, mutateEntry, if_pos (Or.inr rfl)] at h₁
+  omega
+
+/-- The exchange matrix of the `A₃` quiver with arrows `0 → 1` and `1 → 2`. -/
+noncomputable def a3Matrix : ExchangeMatrix 3 where
+  entry := !![0, 1, 0; -1, 0, 1; 0, -1, 0]
+  skew_symm := fun i j => pathOfEqChain (by fin_cases i <;> fin_cases j <;> rfl)
+  diag_zero := fun i => pathOfEqChain (by fin_cases i <;> rfl)
+
+/-- Mutation at the middle vertex composes the two arrows: it creates `0 → 2`. -/
+theorem a3Matrix_mutate_middle : mutateEntry 3 a3Matrix 1 0 2 = 1 := by decide
+
+/-- The exchange matrix of the quiver with arrows `0 → 1` and `2 → 1`. -/
+noncomputable def a3SinkMatrix : ExchangeMatrix 3 where
+  entry := !![0, 1, 0; -1, 0, -1; 0, 1, 0]
+  skew_symm := fun i j => pathOfEqChain (by fin_cases i <;> fin_cases j <;> rfl)
+  diag_zero := fun i => pathOfEqChain (by fin_cases i <;> rfl)
+
+/-- At a sink no arrows compose, so mutation creates none. -/
+theorem a3SinkMatrix_mutate_middle : mutateEntry 3 a3SinkMatrix 1 0 2 = 0 := by decide
 
 /-! ## Exchange Relations -/
 
@@ -579,11 +690,17 @@ noncomputable def clusterPathLawCert :
     PathLawCertificate ((2 + 2) + 1) (2 + (1 + 2)) :=
   PathLawCertificate.ofPath (dTwoStep 2 2 1)
 
+/-- The exchange matrix of the `A₂` quiver with one arrow `0 → 1`. -/
+noncomputable def a2Matrix : ExchangeMatrix 2 where
+  entry := !![0, 1; -1, 0]
+  skew_symm := fun i j => pathOfEqChain (by fin_cases i <;> fin_cases j <;> rfl)
+  diag_zero := fun i => pathOfEqChain (by fin_cases i <;> rfl)
+
 /-- A concrete finite-type classification for `A₂` with `num_clusters = 5`, whose
     count decomposition `5 = 2 + 3` is witnessed by a genuine computational path
     (distinct sides), demonstrating the non-reflexive `count_correct` field. -/
 noncomputable def a2FiniteType : FiniteTypeClassification 2 where
-  matrix := ExchangeMatrix.zero 2
+  matrix := a2Matrix
   dynkin := .A 2
   rank := 2
   exchangeable := 3

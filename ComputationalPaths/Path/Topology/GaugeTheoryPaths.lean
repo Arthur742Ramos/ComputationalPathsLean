@@ -26,6 +26,7 @@ Gauge theory studies connections on principal G-bundles:
 - Taubes, "Casson's Invariant and Gauge Theory"
 -/
 
+import ComputationalPaths.Path.Rewrite.PostComposition
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Topology.LawCertificates
 
@@ -797,6 +798,8 @@ variable {G : GaugeGroup} {P : PrincipalBundle G}
 noncomputable def holonomyRewrite {x y : Connection G P} (p q : Path x y) : Prop :=
   ∃ r : Path y y, q = Path.trans p r
 
+/-- Confluence of `holonomyRewrite`, with equality of traces.  It fails as soon as there
+are two connections (`holonomyRewriteConfluent_iff`). -/
 noncomputable def holonomyRewriteConfluent : Prop :=
   ∀ {x y : Connection G P} (p q₁ q₂ : Path x y),
     holonomyRewrite p q₁ →
@@ -807,7 +810,19 @@ theorem holonomyRewrite_refl {x y : Connection G P} (p : Path x y) :
     holonomyRewrite p (Path.trans p (Path.refl y)) := by
   exact ⟨Path.refl y, rfl⟩
 
--- holonomyRewrite_confluence: unprovable with structural step-list equality (deleted)
+/-- `holonomyRewrite` is confluent exactly when the bundle has at most one connection. -/
+theorem holonomyRewriteConfluent_iff :
+    holonomyRewriteConfluent (G := G) (P := P) ↔ Subsingleton (Connection G P) :=
+  Iff.trans ⟨fun h _ _ => h, fun h _ _ => h _ _⟩ postCompose_confluent_iff
+
+/-- Over a nonempty base, with at least two elements in the Lie algebra, there are two
+constant connections, so `holonomyRewrite` is not confluent. -/
+theorem holonomyRewrite_not_confluent (b : P.base) {v w : G.lieAlg} (hvw : v ≠ w) :
+    ¬ holonomyRewriteConfluent (G := G) (P := P) := by
+  intro h
+  have hS := holonomyRewriteConfluent_iff.mp h
+  have hc : (⟨fun _ => v, rfl, rfl⟩ : Connection G P) = ⟨fun _ => w, rfl, rfl⟩ := hS.elim _ _
+  exact hvw (congrFun (_root_.congrArg Connection.form hc) b)
 
 theorem holonomyRewrite_coherence {x y z w : Connection G P}
     (p : Path x y) (q : Path y z) (r : Path z w) :

@@ -29,6 +29,7 @@ A contact structure on a (2n+1)-manifold M is a hyperplane distribution
 -/
 
 import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Rewrite.PostComposition
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Topology.LawCertificates
 
@@ -967,6 +968,9 @@ noncomputable def legendrianIsotopyPath (x y : LegendrianKnot cs)
 noncomputable def legendrianRewrite {x y : LegendrianKnot cs} (p q : Path x y) : Prop :=
   ∃ r : Path y y, q = Path.trans p r
 
+/-- Confluence of `legendrianRewrite` for paths from `x` to `y`, with equality of traces.
+For loops it fails as soon as there are two Legendrian knots
+(`legendrianRewriteConfluent_iff`). -/
 noncomputable def legendrianRewriteConfluent {cs : ContactStructure.{u}}
     {x y : LegendrianKnot.{u} cs} : Prop :=
   ∀ (p q₁ q₂ : Path x y),
@@ -978,7 +982,20 @@ theorem legendrianRewrite_refl {x y : LegendrianKnot cs} (p : Path x y) :
     legendrianRewrite p (Path.trans p (Path.refl y)) := by
   exact ⟨Path.refl y, rfl⟩
 
--- legendrianRewrite_confluence: unprovable with structural step-list equality (deleted)
+/-- For loops at a knot, `legendrianRewrite` is confluent exactly when the contact
+structure has at most one Legendrian knot. -/
+theorem legendrianRewriteConfluent_iff {cs : ContactStructure.{u}} (x : LegendrianKnot.{u, v} cs) :
+    legendrianRewriteConfluent (x := x) (y := x) ↔ Subsingleton (LegendrianKnot.{u, v} cs) :=
+  postCompose_confluentAt_iff x
+
+/-- Changing the Thurston-Bennequin number in the data of a knot gives a different knot,
+so `legendrianRewrite` is not confluent for loops at any knot. -/
+theorem legendrianRewrite_not_confluent {cs : ContactStructure.{u}}
+    (x : LegendrianKnot.{u, v} cs) : ¬ legendrianRewriteConfluent (x := x) (y := x) := by
+  intro h
+  have hx : x = { x with tb := x.tb + 1 } := ((legendrianRewriteConfluent_iff x).mp h).elim _ _
+  have ht : x.tb = x.tb + 1 := _root_.congrArg LegendrianKnot.tb hx
+  omega
 
 theorem legendrianRewrite_coherence {x y z w : LegendrianKnot cs}
     (p : Path x y) (q : Path y z) (r : Path z w) :
