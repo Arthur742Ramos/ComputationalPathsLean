@@ -66,11 +66,12 @@ theorem continuous_project : Continuous project := by
   simpa only [Function.comp_def, project_key] using
     continuous_edgeProjection.comp continuous_forgetVertex
 
-set_option backward.isDefEq.respectTransparency false in
 theorem circleCover_interval_surjective (x : Circle) :
     ∃ t : unitInterval, circleCover (t : ℝ) = x := by
   have he : circleCover '' Set.Icc (0 : ℝ) 1 = Set.univ := by
-    simpa [circleCover, _root_.zero_add] using AddCircle.coe_image_Icc_eq (1 : ℝ) (0 : ℝ)
+    have h := AddCircle.coe_image_Icc_eq (1 : ℝ) (0 : ℝ)
+    rw [_root_.zero_add] at h
+    exact h
   have hx : x ∈ circleCover '' Set.Icc (0 : ℝ) 1 := by rw [he]; trivial
   rcases hx with ⟨t, ht, htx⟩
   exact ⟨⟨t, ht⟩, htx⟩

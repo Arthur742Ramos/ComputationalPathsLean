@@ -154,7 +154,6 @@ theorem continuous_sensitive_toRaw :
     EqualSlotTopology.canonicalSection, TotalOpenGeometricCompPath.trace,
     Word.toTrace_length, Word.flatWord_toTrace, observation] using h'
 
-set_option backward.isDefEq.respectTransparency false in
 noncomputable def quotientEquiv (P : ScopedGeometricRewritePresentation S) :
     ScopedClass P ≃ Quotient (setoid P) where
   toFun := Quotient.map ofRaw (fun _ _ h => ofRaw_equivalent P h)
@@ -166,7 +165,7 @@ noncomputable def quotientEquiv (P : ScopedGeometricRewritePresentation S) :
   right_inv x := by
     refine Quotient.inductionOn x ?_
     intro w
-    simp only [Quotient.map_mk, ofRaw_toRaw]
+    exact _root_.congrArg (Quotient.mk _) (ofRaw_toRaw w)
 
 /-- Eliminate coherent representatives and tree parentheses globally, using
 matching equal-slot observations and independently generated word rewriting. -/

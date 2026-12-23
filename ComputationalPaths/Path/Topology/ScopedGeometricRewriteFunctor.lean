@@ -536,7 +536,6 @@ noncomputable def identitySystemMap
     intro s
     exact _root_.Path.map_id (S.realize s)
 
-set_option backward.isDefEq.respectTransparency false in
 theorem identitySystemMap_mapTrace
     (S : ContinuousGeometricStepSystem A Step)
     {a b : A} (t : GeometricTrace S.toGeometricStepSystem a b) :
@@ -544,8 +543,8 @@ theorem identitySystemMap_mapTrace
   induction t with
   | refl a => rfl
   | single s => rfl
-  | trans p q ihp ihq => simp [ContinuousGeometricStepSystemMap.mapTrace, ihp, ihq]
-  | symm p ih => simp [ContinuousGeometricStepSystemMap.mapTrace, ih]
+  | trans p q ihp ihq => exact _root_.congrArg₂ GeometricTrace.trans ihp ihq
+  | symm p ih => exact _root_.congrArg GeometricTrace.symm ih
 
 noncomputable def identityPresentationMap
     (P : ScopedGeometricRewritePresentation S) :
@@ -630,7 +629,6 @@ noncomputable def systemMapComp
     rw [hcast]
     rfl
 
-set_option backward.isDefEq.respectTransparency false in
 theorem systemMapComp_mapTrace
     (N : ContinuousGeometricStepSystemMap T U)
     (M : ContinuousGeometricStepSystemMap S T)
@@ -655,15 +653,6 @@ theorem systemMapComp_mapTrace
     cases ha
     cases hb
     rfl
-  have castTrace_irrel : ∀ {X : Type u'} [TopologicalSpace X]
-      {SX : ContinuousGeometricStepSystem X Step'}
-      {a b a' b' : X}
-      (t : GeometricTrace SX.toGeometricStepSystem a b)
-      (ha ha' : a' = a) (hb hb' : b' = b),
-      ContinuousGeometricStepSystemMap.castTrace ha hb t =
-        ContinuousGeometricStepSystemMap.castTrace ha' hb' t := by
-    intro X _ SX a b a' b' t ha ha' hb hb'
-    congr
   have castTrace_cast : ∀ {a b a' b' a'' b'' : C}
       (t : GeometricTrace U.toGeometricStepSystem a b)
       (ha : a' = a) (hb : b' = b)
@@ -678,23 +667,13 @@ theorem systemMapComp_mapTrace
     cases ha'
     cases hb'
     rfl
-  have castTrace_irrel_U : ∀ {a b a' b' : C}
-      (t : GeometricTrace U.toGeometricStepSystem a b)
-      (ha ha' : a' = a) (hb hb' : b' = b),
-      ContinuousGeometricStepSystemMap.castTrace ha hb t =
-        ContinuousGeometricStepSystemMap.castTrace ha' hb' t := by
-    intro a b a' b' t ha ha' hb hb'
-    congr
   induction t with
   | refl a => rfl
   | single s =>
-      simp only [ContinuousGeometricStepSystemMap.mapTrace, systemMapComp,
-        Function.comp_apply]
-      rw [mapTrace_cast]
-      simp only [ContinuousGeometricStepSystemMap.mapTrace]
-      rw [castTrace_cast]
-  | trans p q ihp ihq => simp [ContinuousGeometricStepSystemMap.mapTrace, ihp, ihq]
-  | symm p ih => simp [ContinuousGeometricStepSystemMap.mapTrace, ih]
+      exact ((mapTrace_cast N (M.map_src s).symm (M.map_tgt s).symm
+        (.single (M.stepMap s))).trans (castTrace_cast _ _ _ _ _)).symm
+  | trans p q ihp ihq => exact _root_.congrArg₂ GeometricTrace.trans ihp ihq
+  | symm p ih => exact _root_.congrArg GeometricTrace.symm ih
 
 noncomputable def presentationMapComp
     (N : PresentationMap Q R)

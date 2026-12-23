@@ -104,25 +104,23 @@ noncomputable def sectionTrace {a b : A} (γ : _root_.Path a b) : Trace A a b :=
     γ.source.symm γ.target.symm
     (.single (⟨γ.toContinuousMap⟩ : Label A))
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp] theorem sectionTrace_flat {a b : A} (γ : _root_.Path a b) :
     GeometricTrace.flatRealize (sectionTrace A γ) = γ := by
-  rw [sectionTrace, castTrace_flat]
+  refine (castTrace_flat A γ.source.symm γ.target.symm _).trans ?_
   ext t
   rfl
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp] theorem sectionTrace_binary {a b : A} (γ : _root_.Path a b) :
     GeometricTrace.realize (sectionTrace A γ) = γ := by
-  rw [sectionTrace, ContinuousGeometricStepSystemMap.castTrace_realize]
+  refine (ContinuousGeometricStepSystemMap.castTrace_realize (S := system A)
+    γ.source.symm γ.target.symm _).trans ?_
   ext t
   rfl
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp] theorem sectionTrace_length {a b : A} (γ : _root_.Path a b) :
-    GeometricTrace.traceLength (sectionTrace A γ) = 1 := by
-  rw [sectionTrace, ContinuousGeometricStepSystemMap.castTrace_length]
-  rfl
+    GeometricTrace.traceLength (sectionTrace A γ) = 1 :=
+  ContinuousGeometricStepSystemMap.castTrace_length (S := system A)
+    γ.source.symm γ.target.symm _
 
 /-- The map into the observation topology is continuous even though the
 underlying map into the discrete label space need not be continuous. -/

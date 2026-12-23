@@ -133,12 +133,11 @@ theorem continuous_oldParity (α : _root_.Path x x) (a b : X) :
   exact (continuous_of_discreteTopology (f := fun n : ℕ => n % 2)).comp
     (continuous_fst.comp (EqualSlotTopology.continuous_traceCoordinates a b))
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The old classes of `f` and `e;e` have different values of a continuous invariant. -/
 theorem old_parity_values (α : _root_.Path x x) :
     oldParity α x x (Quotient.mk _ (.single .f)) = 1 ∧
-    oldParity α x x (Quotient.mk _ (.trans (.single .e) (.single .e))) = 0 := by
-  constructor <;> norm_num [oldParity, GeometricTrace.traceLength]
+    oldParity α x x (Quotient.mk _ (.trans (.single .e) (.single .e))) = 0 :=
+  ⟨rfl, show (1 + 1 : ℕ) % 2 = 0 from rfl⟩
 
 def countF (α : _root_.Path x x) : {a b : X} →
     GeometricTrace (newSystem α).toGeometricStepSystem a b → ℤ

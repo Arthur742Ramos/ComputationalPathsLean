@@ -21,9 +21,10 @@ open scoped Topology
 
 noncomputable section
 
-abbrev Step := G × Label
+/-- The label of an edge: its source vertex and its generator. -/
+abbrev EdgeLabel := G × Label
 
-def system : ContinuousGeometricStepSystem Tree Step where
+def system : ContinuousGeometricStepSystem Tree EdgeLabel where
   src s := .vertex s.1
   tgt s := .vertex (s.1 * FreeGroup.of s.2)
   realize s := edge s.1 s.2
@@ -56,7 +57,7 @@ theorem flatRealize_castWord {a b a' b' : Tree} (p : WalkWord a b)
   rfl
 
 /-- The negative letter uses the edge immediately preceding the current vertex. -/
-def signedEdge (g : G) : Label × Bool → SignedStep Step
+def signedEdge (g : G) : Label × Bool → SignedStep EdgeLabel
   | (i, true) => .inl (g, i)
   | (i, false) => .inr (g * (FreeGroup.of i)⁻¹, i)
 
@@ -81,7 +82,7 @@ def atomWord (g : G) (s : Label × Bool) :
   simp [atomWord, LiteralWord.Word.atom, LiteralWord.Word.toList]
 
 /-- The exact primitive edge sequence, with the current vertex updated after each letter. -/
-def signedEdges (g : G) : List (Label × Bool) → List (SignedStep Step)
+def signedEdges (g : G) : List (Label × Bool) → List (SignedStep EdgeLabel)
   | [] => []
   | s :: l => signedEdge g s :: signedEdges (g * letterValue s) l
 

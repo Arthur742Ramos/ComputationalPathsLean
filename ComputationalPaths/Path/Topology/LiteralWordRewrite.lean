@@ -129,7 +129,6 @@ def setoid (a b : A) : Setoid (Word S.toGeometricStepSystem a b) where
   r := WordRwEq P
   iseqv := ⟨refl, symm, trans⟩
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Canonical reconstruction induces inverse bijections on the presented quotients. -/
 def quotientEquiv (a b : A) :
     Quotient (CoherentRepresentativeElimination.traceSetoid P a b) ≃
@@ -143,7 +142,7 @@ def quotientEquiv (a b : A) :
   right_inv x := by
     refine Quotient.inductionOn x ?_
     intro w
-    simp only [Quotient.map_mk, Word.ofTrace_toTrace]
+    exact _root_.congrArg (Quotient.mk _) (Word.ofTrace_toTrace w)
 
 end WordRwEq
 end ComputationalPaths.Path.GeometricTopology.LiteralWord

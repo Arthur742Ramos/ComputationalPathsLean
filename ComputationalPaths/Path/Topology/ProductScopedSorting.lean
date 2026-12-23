@@ -127,7 +127,6 @@ private theorem scopedSwapMiddle
   have h6 := ScopedRwEq.trans_assoc (P := R) (.trans p h') v' w
   exact h1.trans (h2.trans (h3.trans (h4.trans (h5.trans h6))))
 
-set_option backward.isDefEq.respectTransparency false in
 theorem productTrace_normalizes
     (P : ScopedGeometricRewritePresentation S)
     (Q : ScopedGeometricRewritePresentation T)
@@ -143,26 +142,16 @@ theorem productTrace_normalizes
       cases step with
       | inl ey =>
           rcases ey with ⟨e, y⟩
-          simpa [productSortedTrace, productTraceLeft, productTraceRight,
-            ProductSystem, productGeometricStepSystem,
-            horizontalSystemMap, verticalSystemMap,
-            ContinuousGeometricStepSystemMap.mapTrace,
-            ContinuousGeometricStepSystemMap.castTrace] using
-            (ScopedRwEq.symm (ScopedRwEq.trans_refl
-              (P := productScopedPresentation P Q)
-              (GeometricTrace.single (S := (ProductSystem S T).toGeometricStepSystem)
-                (Sum.inl (e, y)))))
+          -- The factor map sends a primitive edge to a primitive edge by definition.
+          exact ScopedRwEq.symm (ScopedRwEq.trans_refl (P := productScopedPresentation P Q)
+            (GeometricTrace.single (S := (ProductSystem S T).toGeometricStepSystem)
+              (Sum.inl (e, y))))
       | inr xf =>
           rcases xf with ⟨x, f⟩
-          simpa [productSortedTrace, productTraceLeft, productTraceRight,
-            ProductSystem, productGeometricStepSystem,
-            horizontalSystemMap, verticalSystemMap,
-            ContinuousGeometricStepSystemMap.mapTrace,
-            ContinuousGeometricStepSystemMap.castTrace] using
-            (ScopedRwEq.symm (ScopedRwEq.refl_trans
-              (P := productScopedPresentation P Q)
-              (GeometricTrace.single (S := (ProductSystem S T).toGeometricStepSystem)
-                (Sum.inr (x, f)))))
+          -- The factor map sends a primitive edge to a primitive edge by definition.
+          exact ScopedRwEq.symm (ScopedRwEq.refl_trans (P := productScopedPresentation P Q)
+            (GeometricTrace.single (S := (ProductSystem S T).toGeometricStepSystem)
+              (Sum.inr (x, f))))
   | trans p q ihp ihq =>
       have hpre := ScopedRwEq.trans_congr ihp ihq
       have hswap : ScopedRwEq (productScopedPresentation P Q)

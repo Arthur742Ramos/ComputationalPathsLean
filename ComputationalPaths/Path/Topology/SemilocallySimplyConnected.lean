@@ -172,7 +172,19 @@ theorem isOpen_loops_mapsTo_finite
   exact (Set.toFinite S).isOpen_biInter fun i _ =>
     isOpen_loops_mapsTo X x (hK i) (hU i)
 
-set_option backward.isDefEq.respectTransparency false in
+/-- One more cell extends a commuting rectangle of path classes. -/
+private theorem ladder_step {a b c a' b' c' : X}
+    (p : _root_.Path.Homotopic.Quotient a b) (f : _root_.Path.Homotopic.Quotient b c)
+    (q : _root_.Path.Homotopic.Quotient a' b') (g : _root_.Path.Homotopic.Quotient b' c')
+    (βa : _root_.Path.Homotopic.Quotient a a') (βb : _root_.Path.Homotopic.Quotient b b')
+    (βc : _root_.Path.Homotopic.Quotient c c')
+    (hp : p = βa.trans (q.trans βb.symm)) (hf : f = βb.trans (g.trans βc.symm)) :
+    p.trans f = βa.trans ((q.trans g).trans βc.symm) := by
+  rw [hp, hf]
+  simp only [_root_.Path.Homotopic.Quotient.trans_assoc]
+  rw [← _root_.Path.Homotopic.Quotient.trans_assoc βb.symm βb,
+    _root_.Path.Homotopic.Quotient.symm_trans, _root_.Path.Homotopic.Quotient.refl_trans]
+
 /-- A finite ladder of homotopy-commuting path cells identifies the two
 concatenated boundary paths, up to the two boundary connectors. -/
 theorem homotopic_concat_of_homotopic_ladder
@@ -190,25 +202,19 @@ theorem homotopic_concat_of_homotopic_ladder
       simp [_root_.Path.concat_zero]
   | succ n ih =>
       rw [_root_.Path.concat_succ, _root_.Path.concat_succ]
-      simp only [_root_.Path.Homotopic.Quotient.mk_trans,
-        _root_.Path.Homotopic.Quotient.mk_symm]
-      have ih' := ih (p ∘ Fin.castSucc) (q ∘ Fin.castSucc)
-        (fun i => β i.castSucc) (fun i => F i.castSucc)
-        (fun i => G i.castSucc) (fun i => hcell i.castSucc)
-      simp only [_root_.Path.Homotopic.Quotient.mk_trans,
-        _root_.Path.Homotopic.Quotient.mk_symm] at ih'
-      have hlast := _root_.Path.Homotopic.Quotient.eq.mpr
-        (hcell (Fin.last n))
-      simp only [_root_.Path.Homotopic.Quotient.mk_trans,
-        _root_.Path.Homotopic.Quotient.mk_symm] at hlast
-      rw [ih', hlast]
-      simp only [_root_.Path.Homotopic.Quotient.trans_assoc]
-      rw [← _root_.Path.Homotopic.Quotient.trans_assoc
-        (_root_.Path.Homotopic.Quotient.mk (β (Fin.last n).castSucc)).symm
-        (_root_.Path.Homotopic.Quotient.mk (β (Fin.last n).castSucc)),
-        _root_.Path.Homotopic.Quotient.symm_trans,
-        _root_.Path.Homotopic.Quotient.refl_trans]
-      rfl
+      exact ladder_step X
+        (_root_.Path.Homotopic.Quotient.mk
+          (_root_.Path.concat (p ∘ Fin.castSucc) fun i => F i.castSucc))
+        (_root_.Path.Homotopic.Quotient.mk (F (Fin.last n)))
+        (_root_.Path.Homotopic.Quotient.mk
+          (_root_.Path.concat (q ∘ Fin.castSucc) fun i => G i.castSucc))
+        (_root_.Path.Homotopic.Quotient.mk (G (Fin.last n)))
+        (_root_.Path.Homotopic.Quotient.mk (β 0))
+        (_root_.Path.Homotopic.Quotient.mk (β (Fin.last n).castSucc))
+        (_root_.Path.Homotopic.Quotient.mk (β (Fin.last n).succ))
+        (ih (p ∘ Fin.castSucc) (q ∘ Fin.castSucc) (fun i => β i.castSucc)
+          (fun i => F i.castSucc) (fun i => G i.castSucc) (fun i => hcell i.castSucc))
+        (_root_.Path.Homotopic.Quotient.eq.mpr (hcell (Fin.last n)))
 
 /-- If the rectangular boundary formed by two horizontal paths and two
 connectors is null-homotopic, then the horizontal paths commute with the
