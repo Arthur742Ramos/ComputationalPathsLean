@@ -1088,9 +1088,9 @@ theorem QFunctor.Equivalent.refl {C E : QuasiCategory.{u}} (F : QFunctor C E) :
 inverts `W` factors through it up to equivalence, and two functors from `Q[W⁻¹]` are
 equivalent if their restrictions to `Q` are.
 
-This is Kerodon, Definition 6.3.1.9, on equivalence classes of functors.  Kerodon asks for
-fully faithful restriction functors; applied to all target quasi-categories in the universe,
-which include functor categories, the two conditions agree (not proved here). -/
+This is Kerodon, Definition 6.3.1.9 (tag 01MP), on equivalence classes of functors.  Kerodon
+asks for fully faithful restriction functors; applied to all target quasi-categories in the
+universe, which include functor categories, the two conditions agree (not proved here). -/
 structure Localization (Q : QuasiCategory.{u}) (W : EdgeClass Q) where
   locCat : QuasiCategory.{u}
   locFunctor : QFunctor Q locCat

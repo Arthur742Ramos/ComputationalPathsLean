@@ -473,8 +473,8 @@ noncomputable def HigherMor (C : QCat.{u}) (n : Nat) : Type u := C.under.cells n
 -- ============================================================
 
 structure PathCat where
-  Ob : Type
-  Hom : Ob → Ob → Type
+  Ob : Type u
+  Hom : Ob → Ob → Type u
   pid : (x : Ob) → Hom x x
   pcomp : {x y z : Ob} → Hom x y → Hom y z → Hom x z
 
@@ -515,14 +515,14 @@ noncomputable def straighten (C : QCat.{u}) (E : QCat.{v}) (p : LeftFib E C) :
   onMor := fun f => { e : E.Mor // p.proj.mapCells e = f }
 
 structure UnstrData (C : QCat.{u}) (F : InfFunctor.{u, v} C) where
-  totalSpace : QCat.{v}
+  totalSpace : QCat.{max u v}
   projection : LeftFib totalSpace C
 
 structure CartFib (E C : QCat) where
   proj : SMap E.under C.under
 
-structure CovTransport (C : QCat) (F : InfFunctor C) where
-  transport : C.Mor → Type → Type
+structure CovTransport (C : QCat.{u}) (F : InfFunctor.{u, v} C) where
+  transport : C.Mor → Type v → Type v
 
 -- ============================================================
 -- PART X: ∞-Limits and Colimits
@@ -725,9 +725,9 @@ theorem discrete_terminal_unique {X : Type u} {v : X}
 
 A cocone under `p : K → X` is a map out of `K × Δ¹` that is `p` at `0` and constant at `1`.
 Lurie writes `K ◇ Δ⁰` for `K × Δ¹` with the end `1` collapsed to a point, and `X^{p/}` for the
-simplicial set of cocones under `p` (*Higher Topos Theory*, Section 4.2.1).  It is equivalent
-to the simplicial set `X_{p/}` that is built from the join, so its initial vertices are the
-colimits of `p`. -/
+simplicial set of cocones under `p` (*Higher Topos Theory*, Section 4.2.1).  If `X` is a
+quasi-category, it is equivalent to the simplicial set `X_{p/}` that is built from the join (not
+proved here), so its initial vertices are the colimits of `p`. -/
 
 namespace SSet
 
@@ -798,7 +798,8 @@ def cocones (p : SMap K X) : FaceSet.{max u v} where
   face_face := fun i j h T => Subtype.ext ((coconeCells K X).face_face i j h T.1)
 
 /-- A cocone is a colimit of its diagram if it is an initial vertex of the simplicial set of
-cocones under that diagram (*Higher Topos Theory*, Definition 1.2.13.4). -/
+cocones under that diagram (*Higher Topos Theory*, Definition 1.2.13.4, which uses the
+equivalent simplicial set `X_{p/}`). -/
 def Cocone.IsColimit (c : Cocone K X) : Prop :=
   (cocones (CoconeCell.diagram c 0)).IsInitial ⟨c, fun {m} k a => by
     obtain rfl : a = nerveConst 0 m :=
@@ -1081,9 +1082,9 @@ def zeroTStr : TStr zeroStableCat where
 -- PART XII: Homotopy Theory
 -- ============================================================
 
-structure HoCat (C : QCat) where
-  objects : Type
-  hom : objects → objects → Type
+structure HoCat (C : QCat.{u}) where
+  objects : Type u
+  hom : objects → objects → Type u
   comp : {x y z : objects} → hom x y → hom y z → hom x z
   hid : (x : objects) → hom x x
 
