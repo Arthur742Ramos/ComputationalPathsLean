@@ -2,9 +2,9 @@
 # Spin Geometry via Computational Paths
 
 This module formalizes spin geometry in the computational paths framework.
-We define Clifford algebras, spin groups, spinor bundles, Dirac operators,
-the Atiyah-Singer index theorem data, spin structures, and the Lichnerowicz
-formula, all with Path-valued coherence witnesses and stepChain usage.
+We define Clifford algebras, the integral unit quaternions, which are a finite
+subgroup of the spin group in dimension three, the square of a Dirac operator,
+and the consequences of the Lichnerowicz formula and of the index theorem.
 
 ## Mathematical Background
 
@@ -17,6 +17,18 @@ the frame bundle from SO(n) to Spin(n). Key concepts:
 - **Index theorem**: ind(D) = Â(M) (Atiyah-Singer for spin manifolds)
 - **Lichnerowicz formula**: D² = ∇*∇ + κ/4 (κ = scalar curvature)
 
+## Main results
+
+- `CliffordAlgebra.anticommute`: `u v + v u = - 2 ⟨u, v⟩`
+- `quaternionClifford`: the Clifford algebra of the plane, which is not commutative
+- `conj_norm`, `cover_kernel`: conjugation by an integral unit quaternion keeps the norm, and
+  only 1 and -1 act trivially
+- `dirac_sq`: the square of a Dirac operator in the plane is the Laplacian and a curvature
+  term
+- `Lichnerowicz.no_harmonic`: with positive scalar curvature there are no harmonic spinors
+- `SpinFourManifold.signature_dvd`: the signature of a spin manifold of dimension four is
+  divisible by 16, so the projective plane has no spin structure
+
 ## References
 
 - Lawson–Michelsohn, "Spin Geometry"
@@ -25,8 +37,12 @@ the frame bundle from SO(n) to Spin(n). Key concepts:
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Algebra.Group.Hom.Instances
+import Mathlib.Algebra.Quaternion
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
@@ -35,505 +51,315 @@ namespace SpinGeometry
 
 universe u v
 
-/-! ## Genuine computational-path primitives for spin-geometric bookkeeping
-
-The dimension / index / curvature data recorded in this module lives in `Nat`
-and `Int`.  The primitives below turn the *arithmetic* of that data into genuine
-computational paths: each is a real rewrite trace (associativity or
-commutativity of a dimension or index sum), not a `True` placeholder or a
-reflexive `X = X` stub.  They are reused to build multi-step `Path.trans` chains
-and non-decorative `RwEq` coherences over concrete numeric handles. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` dimension slices. -/
-noncomputable def dimAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat`, a genuine single step. -/
-noncomputable def dimComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    argument — a genuine step over the opaque summands. -/
-noncomputable def dimInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** dimension path: first reassociate
-    `(a + b) + c ⤳ a + (b + c)`, then commute the inner pair `⤳ a + (c + b)`.
-    The trace has length two — this is not a reflexive path. -/
-noncomputable def dimTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dimAssoc a b c) (dimInner a b c)
-
-/-- The two-step dimension path composed with its inverse cancels to the
-    reflexive path — a genuine `RwEq` coherence on a length-two trace. -/
-noncomputable def dimTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (dimTwoStep a b c) (Path.symm (dimTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dimTwoStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold path
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite, applied to any
-    three paths (not a reflexive stub). -/
-noncomputable def pathTriple_assoc {A : Type u} {a b c d : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` index/curvature values. -/
-noncomputable def idxComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
-noncomputable def idxAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def idxInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` path on index/curvature values: reassociate,
-    then commute the inner pair. -/
-noncomputable def idxTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (idxAssoc x y z) (idxInner x y z)
-
-/-- The two-step `Int` path cancels with its inverse — a non-decorative `RwEq`. -/
-noncomputable def idxTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (idxTwoStep x y z) (Path.symm (idxTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (idxTwoStep x y z)
+open Quaternion
 
 /-! ## Quadratic Forms and Clifford Algebras -/
 
-/-- A quadratic form on a type V over a scalar type S. -/
-structure QuadraticForm (V : Type u) (S : Type u) where
-  /-- Quadratic form evaluation. -/
-  eval : V → S
-  /-- Zero element of V. -/
-  zeroV : V
-  /-- Zero scalar. -/
-  zeroS : S
-  /-- q(0) = 0. -/
-  eval_zero : Path (eval zeroV) zeroS
+/-- A quadratic form with its bilinear form. -/
+structure QuadraticForm (V : Type u) [AddCommGroup V] where
+  /-- The form. -/
+  eval : V → Int
+  /-- The scalar product.  It is additive in both arguments. -/
+  bilin : V →+ V →+ Int
+  /-- The scalar product is symmetric. -/
+  symmetric : ∀ v w, Path (bilin v w) (bilin w v)
+  /-- The form is the scalar product of a vector with itself. -/
+  eval_self : ∀ v, Path (eval v) (bilin v v)
 
-/-- A Clifford algebra Cl(V, q): generated by V with v·v = -q(v). -/
-structure CliffordAlgebra (V : Type u) (S : Type u)
-    (q : QuadraticForm V S) where
-  /-- Carrier type. -/
-  carrier : Type u
-  /-- Embedding of V into Cl(V, q). -/
-  embed : V → carrier
-  /-- Multiplication in the Clifford algebra. -/
-  mul : carrier → carrier → carrier
-  /-- Unit element. -/
-  one : carrier
-  /-- Addition. -/
-  add : carrier → carrier → carrier
-  /-- Zero element. -/
-  zero : carrier
-  /-- Left identity. -/
-  one_mul : ∀ a, Path (mul one a) a
-  /-- Right identity. -/
-  mul_one : ∀ a, Path (mul a one) a
-  /-- Associativity. -/
-  mul_assoc : ∀ a b c, Path (mul (mul a b) c) (mul a (mul b c))
-  /-- The scalar `-q(v)·1` realised inside the algebra. -/
-  cliffScalar : V → carrier
-  /-- Clifford relation `v·v = -q(v)·1` in `Cl(V,q)`: a genuine `carrier`-valued
-      path between the square of a generator and the corresponding scalar. -/
-  clifford_rel : ∀ v, Path (mul (embed v) (embed v)) (cliffScalar v)
+/-- The form of a sum. -/
+noncomputable def QuadraticForm.eval_add {V : Type u} [AddCommGroup V] (q : QuadraticForm V)
+    (v w : V) : Path (q.eval (v + w)) (q.eval v + 2 * q.bilin v w + q.eval w) :=
+  Path.stepChain (by
+    rw [(q.eval_self (v + w)).toEq, (q.eval_self v).toEq, (q.eval_self w).toEq]
+    simp only [map_add, AddMonoidHom.add_apply]
+    rw [(q.symmetric w v).toEq]
+    ring)
 
-/-- The Clifford algebra is a superalgebra: Z/2-graded. -/
-structure CliffordGrading {V S : Type u} {q : QuadraticForm V S}
-    (cl : CliffordAlgebra V S q) where
-  /-- Even part Cl⁰. -/
-  even : Type u
-  /-- Odd part Cl¹. -/
-  odd : Type u
-  /-- Embed even part into carrier. -/
-  embedEven : even → cl.carrier
-  /-- Embed odd part into carrier. -/
-  embedOdd : odd → cl.carrier
+/-- The form vanishes at 0. -/
+theorem QuadraticForm.eval_zero {V : Type u} [AddCommGroup V] (q : QuadraticForm V) :
+    q.eval 0 = 0 := by
+  rw [(q.eval_self 0).toEq, map_zero]
+
+/-- A Clifford algebra: a ring that contains the vectors, with `v² = - q(v)`. -/
+structure CliffordAlgebra (V : Type u) [AddCommGroup V] (q : QuadraticForm V) (A : Type v)
+    [Ring A] where
+  /-- The vectors in the algebra. -/
+  embed : V →+ A
+  /-- The Clifford relation. -/
+  clifford_rel : ∀ v, Path (embed v * embed v) (-((q.eval v : Int) : A))
+
+/-- Two vectors anticommute up to their scalar product. -/
+noncomputable def CliffordAlgebra.anticommute {V : Type u} [AddCommGroup V]
+    {q : QuadraticForm V} {A : Type v} [Ring A] (cl : CliffordAlgebra V q A) (v w : V) :
+    Path (cl.embed v * cl.embed w + cl.embed w * cl.embed v)
+      (-(((2 * q.bilin v w : Int)) : A)) :=
+  Path.stepChain (by
+    have h := (cl.clifford_rel (v + w)).toEq
+    rw [map_add, (q.eval_add v w).toEq, mul_add, add_mul, add_mul, (cl.clifford_rel v).toEq,
+      (cl.clifford_rel w).toEq] at h
+    push_cast at h ⊢
+    have h2 : cl.embed v * cl.embed w + cl.embed w * cl.embed v =
+        (-((q.eval v : Int) : A) + cl.embed w * cl.embed v +
+          (cl.embed v * cl.embed w + -((q.eval w : Int) : A))) +
+          (((q.eval v : Int) : A) + ((q.eval w : Int) : A)) := by abel
+    rw [h2, h]
+    abel)
+
+/-- The square of the length in the plane. -/
+noncomputable def planeForm : QuadraticForm (Int × Int) where
+  eval := fun v => v.1 * v.1 + v.2 * v.2
+  bilin := AddMonoidHom.mk' (fun v => AddMonoidHom.mk' (fun w => v.1 * w.1 + v.2 * w.2) (by
+      intro a b
+      show v.1 * (a.1 + b.1) + v.2 * (a.2 + b.2) = _
+      ring)) (by
+    intro a b
+    refine AddMonoidHom.ext (fun w => ?_)
+    show (a.1 + b.1) * w.1 + (a.2 + b.2) * w.2 =
+      (a.1 * w.1 + a.2 * w.2) + (b.1 * w.1 + b.2 * w.2)
+    ring)
+  symmetric := fun v w => Path.stepChain (by
+    show v.1 * w.1 + v.2 * w.2 = w.1 * v.1 + w.2 * v.2
+    ring)
+  eval_self := fun _ => Path.stepChain rfl
+
+/-- A vector of the plane as a quaternion `x i + y j`. -/
+def planeVector : (Int × Int) →+ ℍ[ℤ] where
+  toFun := fun v => ⟨0, v.1, v.2, 0⟩
+  map_zero' := rfl
+  map_add' := fun _ _ =>
+    QuaternionAlgebra.ext (add_zero (0 : Int)).symm rfl rfl (add_zero (0 : Int)).symm
+
+@[simp] theorem planeVector_re (v : Int × Int) : (planeVector v).re = 0 := rfl
+
+@[simp] theorem planeVector_imI (v : Int × Int) : (planeVector v).imI = v.1 := rfl
+
+@[simp] theorem planeVector_imJ (v : Int × Int) : (planeVector v).imJ = v.2 := rfl
+
+@[simp] theorem planeVector_imK (v : Int × Int) : (planeVector v).imK = 0 := rfl
+
+/-- The integral quaternions are a Clifford algebra of the plane. -/
+noncomputable def quaternionClifford : CliffordAlgebra (Int × Int) planeForm ℍ[ℤ] where
+  embed := planeVector
+  clifford_rel := fun v => Path.stepChain (by
+    show planeVector v * planeVector v = -((v.1 * v.1 + v.2 * v.2 : Int) : ℍ[ℤ])
+    ext <;> simp <;> ring)
+
+/-- It is not commutative. -/
+theorem quaternionClifford_not_comm :
+    quaternionClifford.embed (1, 0) * quaternionClifford.embed (0, 1) ≠
+      quaternionClifford.embed (0, 1) * quaternionClifford.embed (1, 0) := by
+  intro h
+  have h1 := _root_.congrArg QuaternionAlgebra.imK h
+  simp [quaternionClifford] at h1
+
+/-- In a commutative ring without 2-torsion orthogonal vectors have product 0. -/
+theorem commutative_clifford {V : Type u} [AddCommGroup V] {q : QuadraticForm V} {A : Type v}
+    [CommRing A] (cl : CliffordAlgebra V q A) (h2 : ∀ a : A, a + a = 0 → a = 0) (v w : V)
+    (h : q.bilin v w = 0) : cl.embed v * cl.embed w = 0 := by
+  apply h2
+  have h1 := (cl.anticommute v w).toEq
+  rw [h, mul_comm (cl.embed w)] at h1
+  simpa using h1
 
 /-! ## Spin Group -/
 
-/-- The Spin group Spin(n): the double cover of SO(n), living inside
-    the even part of the Clifford algebra. -/
-structure SpinGroup (n : Nat) where
-  /-- Elements of Spin(n). -/
-  carrier : Type u
-  /-- Multiplication. -/
-  mul : carrier → carrier → carrier
-  /-- Identity. -/
-  one : carrier
-  /-- Inverse. -/
-  inv : carrier → carrier
-  /-- Left identity. -/
-  one_mul : ∀ g, Path (mul one g) g
-  /-- Right identity. -/
-  mul_one : ∀ g, Path (mul g one) g
-  /-- Left inverse. -/
-  inv_mul : ∀ g, Path (mul (inv g) g) one
-  /-- Right inverse. -/
-  mul_inv : ∀ g, Path (mul g (inv g)) one
-  /-- Associativity. -/
-  mul_assoc : ∀ a b c, Path (mul (mul a b) c) (mul a (mul b c))
+/-- An integral quaternion of norm 1.  All unit quaternions together are the spin group in
+dimension three.  The integral ones are a finite subgroup, the quaternion group. -/
+structure SpinElement where
+  /-- The quaternion. -/
+  val : ℍ[ℤ]
+  /-- Its norm is 1. -/
+  norm_one : Path (val * star val) 1
 
-/-- The covering map π : Spin(n) → SO(n). -/
-structure SpinCovering (n : Nat) (spin : SpinGroup.{u} n) where
-  /-- SO(n) elements. -/
-  soCarrier : Type u
-  /-- The double cover map. -/
-  coverMap : spin.carrier → soCarrier
-  /-- The fiber has exactly 2 elements. -/
-  fiber_size : Nat
-  /-- Fiber size is 2. -/
-  fiber_is_two : Path fiber_size 2
-  /-- Identity element of `SO(n)`. -/
-  soOne : soCarrier
-  /-- The cover map preserves the identity: `π(1_Spin) = 1_SO` — a genuine path
-      between distinct `soCarrier` elements. -/
-  hom_one : Path (coverMap spin.one) soOne
+/-- The product. -/
+noncomputable def SpinElement.mul (g h : SpinElement) : SpinElement where
+  val := g.val * h.val
+  norm_one := Path.stepChain (by
+    rw [star_mul, mul_assoc, ← mul_assoc h.val, h.norm_one.toEq, one_mul, g.norm_one.toEq])
 
-/-- The covering map preserves the identity: the genuine `hom_one` path of the
-    covering, `π(1_Spin) = 1_SO`, between distinct `soCarrier` elements. -/
-noncomputable def spinCover_one_path {n : Nat} {spin : SpinGroup.{u} n}
-    (cov : SpinCovering n spin) :
-    Path (cov.coverMap spin.one) cov.soOne :=
-  cov.hom_one
+/-- The rotation of a vector: `x ↦ g x g*`. -/
+def SpinElement.rotate (g : SpinElement) (x : ℍ[ℤ]) : ℍ[ℤ] :=
+  g.val * x * star g.val
 
-/-! ## Spin Structures -/
+/-- The product acts as the composition. -/
+noncomputable def rotate_mul (g h : SpinElement) (x : ℍ[ℤ]) :
+    Path ((g.mul h).rotate x) (g.rotate (h.rotate x)) :=
+  Path.stepChain (by
+    show g.val * h.val * x * star (g.val * h.val) = g.val * (h.val * x * star h.val) * star g.val
+    rw [star_mul]
+    simp only [mul_assoc])
 
-/-- A Riemannian manifold (abstract type with metric data). -/
-structure RiemannianManifold where
-  /-- Carrier type (points). -/
-  carrier : Type u
-  /-- Dimension. -/
-  dim : Nat
-  /-- Tangent bundle fiber type. -/
-  tangent : Type u
-  /-- Metric (inner product on tangent vectors). -/
-  metric : tangent → tangent → Int
-  /-- Metric is symmetric. -/
-  metric_symm : ∀ v w, Path (metric v w) (metric w v)
+/-- The other product with the conjugate is also 1. -/
+theorem SpinElement.star_mul_self (g : SpinElement) : star g.val * g.val = 1 := by
+  have h := g.norm_one.toEq
+  have h1 := _root_.congrArg QuaternionAlgebra.re h
+  simp at h1
+  ext <;> simp <;> linarith
 
-/-- A spin structure on a Riemannian manifold: a lift of the frame
-    bundle from SO(n) to Spin(n). -/
-structure SpinStructure (M : RiemannianManifold.{u}) where
-  /-- The Spin group for this dimension. -/
-  spinGrp : SpinGroup.{u} M.dim
-  /-- The spin frame bundle (total space). -/
-  spinBundle : Type u
-  /-- Projection to the base manifold. -/
-  proj : spinBundle → M.carrier
-  /-- The covering map to SO(n) frame bundle. -/
-  cover : SpinCovering M.dim spinGrp
-  /-- Second Stiefel–Whitney class of `M` (ℤ/2-valued, recorded as `Nat`). -/
-  w2 : Nat
-  /-- Obstruction vanishes: `w₂(M) = 0` — a genuine value-level `Nat` path. -/
-  w2_vanishes : Path w2 0
+/-- The action keeps the norm `x x*`, because this is an integer and commutes with `g`. -/
+noncomputable def conj_norm (g : SpinElement) (x : ℍ[ℤ]) :
+    Path (g.rotate x * star (g.rotate x)) (x * star x) :=
+  Path.stepChain (by
+    unfold SpinElement.rotate
+    rw [star_mul, star_mul, star_star]
+    calc g.val * x * star g.val * (g.val * (star x * star g.val))
+        = g.val * x * (star g.val * g.val) * star x * star g.val := by
+          simp only [mul_assoc]
+      _ = g.val * (x * star x) * star g.val := by
+          rw [g.star_mul_self, mul_one]
+          simp only [mul_assoc]
+      _ = x * star x := by
+          rw [Quaternion.self_mul_star x,
+            ← Quaternion.coe_commutes (Quaternion.normSq x) g.val, mul_assoc,
+            g.norm_one.toEq, mul_one])
 
-/-- A manifold admits a spin structure iff w₂ = 0. -/
-structure SpinAdmissible (M : RiemannianManifold.{u}) where
-  /-- The spin structure. -/
-  spinStr : SpinStructure M
-  /-- Second Stiefel–Whitney class of `M` (ℤ/2-valued, recorded as `Nat`). -/
-  w2 : Nat
-  /-- The second Stiefel–Whitney class vanishes: `w₂ = 0` — a genuine `Nat` path. -/
-  stiefel_whitney_2 : Path w2 0
-
-/-! ## Spinor Bundles -/
-
-/-- The spinor representation of Spin(n). -/
-structure SpinorRep (n : Nat) (spin : SpinGroup.{u} n) where
-  /-- Spinor space. -/
-  spinorSpace : Type u
-  /-- Representation map: Spin(n) → GL(S). -/
-  rep : spin.carrier → spinorSpace → spinorSpace
-  /-- Representation preserves identity. -/
-  rep_one : ∀ s, Path (rep spin.one s) s
-  /-- Representation preserves multiplication. -/
-  rep_mul : ∀ g h s, Path (rep (spin.mul g h) s)
-                           (rep g (rep h s))
-
-/-- The spinor bundle: associated bundle via the spinor representation. -/
-structure SpinorBundle (M : RiemannianManifold.{u})
-    (ss : SpinStructure M) where
-  /-- Sections of the spinor bundle. -/
-  sections : Type u
-  /-- Spinor representation used. -/
-  spinorRep : SpinorRep M.dim ss.spinGrp
-  /-- Zero section. -/
-  zero : sections
-  /-- Scalar multiplication. -/
-  smul : Int → sections → sections
-  /-- Zero scalar multiplication. -/
-  smul_zero : ∀ s, Path (smul 0 s) zero
-
-/-- Positive and negative chirality spinor bundles (in even dimensions). -/
-structure ChiralDecomp {M : RiemannianManifold.{u}}
-    {ss : SpinStructure M} (sb : SpinorBundle M ss) where
-  /-- Positive spinors S⁺. -/
-  positive : Type u
-  /-- Negative spinors S⁻. -/
-  negative : Type u
-  /-- Embed positive spinors. -/
-  embedPos : positive → sb.sections
-  /-- Embed negative spinors. -/
-  embedNeg : negative → sb.sections
+/-- Among the integral unit quaternions only 1 and -1 act trivially.  This is the kernel of the
+action of this finite subgroup, and not the double cover of the whole rotation group. -/
+theorem cover_kernel (g : SpinElement) :
+    (∀ x, g.rotate x = x) ↔ g.val = 1 ∨ g.val = -1 := by
+  constructor
+  · intro h
+    have hc : ∀ x, g.val * x = x * g.val := by
+      intro x
+      have h1 := _root_.congrArg (· * g.val) (h x)
+      simp only [SpinElement.rotate, mul_assoc] at h1
+      rw [g.star_mul_self, mul_one] at h1
+      exact h1
+    have hi := hc (planeVector (1, 0))
+    have hj := hc (planeVector (0, 1))
+    have a1 := _root_.congrArg QuaternionAlgebra.imJ hi
+    have a2 := _root_.congrArg QuaternionAlgebra.imK hi
+    have a3 := _root_.congrArg QuaternionAlgebra.imK hj
+    have hn := _root_.congrArg QuaternionAlgebra.re g.norm_one.toEq
+    simp at a1 a2 a3 hn
+    have b1 : g.val.imK = 0 := by omega
+    have b2 : g.val.imJ = 0 := by omega
+    have b3 : g.val.imI = 0 := by omega
+    rw [b1, b2, b3] at hn
+    have hr : g.val.re * g.val.re = 1 := by linarith
+    rcases mul_self_eq_one_iff.1 hr with h1 | h1
+    · left
+      ext <;> simp [h1, b1, b2, b3]
+    · right
+      ext <;> simp [h1, b1, b2, b3]
+  · rintro (h | h) x <;> simp [SpinElement.rotate, h]
 
 /-! ## Dirac Operator -/
 
-/-- A connection on the spinor bundle. -/
-structure SpinConnection {M : RiemannianManifold.{u}}
-    {ss : SpinStructure M} (sb : SpinorBundle M ss) where
-  /-- Covariant derivative. -/
-  nabla : sb.sections → sb.sections
-  /-- The connection annihilates the zero section: `∇0 = 0` — a genuine path
-      between distinct sections (this is the value-level shadow of linearity). -/
-  nabla_zero : Path (nabla sb.zero) sb.zero
+/-- The square of the Dirac operator `e₁ ∇₁ + e₂ ∇₂` in the plane.  The first term is the
+Laplacian, and the second one is the curvature `[∇₁, ∇₂]` times `e₁ e₂`. -/
+noncomputable def dirac_sq {A : Type u} [Ring A] (e₁ e₂ d₁ d₂ : A)
+    (h₁ : e₁ * e₁ = -1) (h₂ : e₂ * e₂ = -1) (h₁₂ : e₂ * e₁ = -(e₁ * e₂))
+    (c₁₁ : d₁ * e₁ = e₁ * d₁) (c₁₂ : d₁ * e₂ = e₂ * d₁) (c₂₁ : d₂ * e₁ = e₁ * d₂)
+    (c₂₂ : d₂ * e₂ = e₂ * d₂) :
+    Path ((e₁ * d₁ + e₂ * d₂) * (e₁ * d₁ + e₂ * d₂))
+      (-(d₁ * d₁ + d₂ * d₂) + e₁ * e₂ * (d₁ * d₂ - d₂ * d₁)) :=
+  Path.stepChain (by
+    have a1 : e₁ * d₁ * (e₁ * d₁) = -(d₁ * d₁) := by
+      rw [mul_assoc, ← mul_assoc d₁, c₁₁, mul_assoc, ← mul_assoc, h₁]
+      noncomm_ring
+    have a2 : e₂ * d₂ * (e₂ * d₂) = -(d₂ * d₂) := by
+      rw [mul_assoc, ← mul_assoc d₂, c₂₂, mul_assoc, ← mul_assoc, h₂]
+      noncomm_ring
+    have a3 : e₁ * d₁ * (e₂ * d₂) = e₁ * e₂ * (d₁ * d₂) := by
+      rw [mul_assoc, ← mul_assoc d₁, c₁₂]
+      simp only [mul_assoc]
+    have a4 : e₂ * d₂ * (e₁ * d₁) = -(e₁ * e₂ * (d₂ * d₁)) := by
+      rw [mul_assoc, ← mul_assoc d₂, c₂₁, mul_assoc, ← mul_assoc, h₁₂]
+      noncomm_ring
+    rw [add_mul, mul_add, mul_add, a1, a2, a3, a4, mul_sub]
+    abel)
 
-/-- The Dirac operator D = Σ eᵢ · ∇ᵢ on a spin manifold. -/
-structure DiracOperator {M : RiemannianManifold.{u}}
-    {ss : SpinStructure M} (sb : SpinorBundle M ss) where
-  /-- The Dirac operator action. -/
-  dirac : sb.sections → sb.sections
-  /-- Underlying connection. -/
-  conn : SpinConnection sb
-  /-- Differential order of the operator. -/
-  order : Nat
-  /-- The Dirac operator is first-order: `order = 1` — a genuine `Nat` path. -/
-  first_order : Path order 1
-  /-- The Dirac operator annihilates the zero section: `D0 = 0` — a genuine path
-      between distinct sections. -/
-  dirac_zero : Path (dirac sb.zero) sb.zero
-  /-- Self-adjointness defect `⟨Ds,t⟩ − ⟨s,Dt⟩` (integrated), recorded as `Int`. -/
-  adjointDefect : Int
-  /-- The Dirac operator is formally self-adjoint: the defect vanishes — a genuine
-      value-level `Int` path. -/
-  self_adjoint : Path adjointDefect 0
-
-/-- The square of the Dirac operator. -/
-noncomputable def diracSquare {M : RiemannianManifold.{u}}
-    {ss : SpinStructure M} {sb : SpinorBundle M ss}
-    (d : DiracOperator sb) (s : sb.sections) : sb.sections :=
-  d.dirac (d.dirac s)
-
-/-- The squared Dirac operator annihilates the zero section, via a genuine
-    **two-step** path: first push `D` through `D0 = 0` (functoriality of `D`
-    along the path `dirac_zero`), then apply `D0 = 0` again.  Since
-    `diracSquare d s` is definitionally `D (D s)`, this is a real length-two
-    `Path.trans`, not a reflexive `X = X` re-boxing. -/
-noncomputable def diracSquare_zero_path {M : RiemannianManifold.{u}}
-    {ss : SpinStructure M} {sb : SpinorBundle M ss}
-    (d : DiracOperator sb) :
-    Path (diracSquare d sb.zero) sb.zero :=
-  Path.trans (Path.congrArg d.dirac d.dirac_zero) d.dirac_zero
+/-- On a flat bundle the square is the Laplacian. -/
+theorem dirac_sq_flat {A : Type u} [Ring A] (e₁ e₂ d₁ d₂ : A)
+    (h₁ : e₁ * e₁ = -1) (h₂ : e₂ * e₂ = -1) (h₁₂ : e₂ * e₁ = -(e₁ * e₂))
+    (c₁₁ : d₁ * e₁ = e₁ * d₁) (c₁₂ : d₁ * e₂ = e₂ * d₁) (c₂₁ : d₂ * e₁ = e₁ * d₂)
+    (c₂₂ : d₂ * e₂ = e₂ * d₂) (hf : d₁ * d₂ = d₂ * d₁) :
+    (e₁ * d₁ + e₂ * d₂) * (e₁ * d₁ + e₂ * d₂) = -(d₁ * d₁ + d₂ * d₂) := by
+  rw [(dirac_sq e₁ e₂ d₁ d₂ h₁ h₂ h₁₂ c₁₁ c₁₂ c₂₁ c₂₂).toEq, hf, sub_self, mul_zero, add_zero]
 
 /-! ## Lichnerowicz Formula -/
 
-/-- The Lichnerowicz formula: D² = ∇*∇ + κ/4.
-    We model this as a structure recording the decomposition. -/
-structure LichnerowiczFormula {M : RiemannianManifold.{u}}
-    {ss : SpinStructure M} {sb : SpinorBundle M ss}
-    (d : DiracOperator sb) where
-  /-- The connection Laplacian ∇*∇. -/
-  connLaplacian : sb.sections → sb.sections
-  /-- Scalar curvature function κ. -/
+/-- The integrated Lichnerowicz formula: `|D s|² = |∇ s|² + κ/4 |s|²`. -/
+structure Lichnerowicz (Spinor : Type u) [Zero Spinor] where
+  /-- The Dirac operator. -/
+  dirac : Spinor → Spinor
+  /-- The square of the norm. -/
+  normSq : Spinor → Int
+  /-- It is 0 only for 0. -/
+  normSq_pos : ∀ s, s ≠ 0 → 0 < normSq s
+  /-- The norm of 0. -/
+  normSq_zero : Path (normSq 0) 0
+  /-- The square of the norm of the derivative. -/
+  gradSq : Spinor → Int
+  /-- It isn't negative. -/
+  gradSq_nonneg : ∀ s, 0 ≤ gradSq s
+  /-- The scalar curvature. -/
   scalarCurvature : Int
-  /-- Curvature term κ/4 · s. -/
-  curvatureTerm : sb.sections → sb.sections
-  /-- The formula: D²s = ∇*∇ s + (κ/4)·s. -/
-  formula : ∀ s, Path (diracSquare d s)
-                      (sb.smul 1 (connLaplacian s))
+  /-- The formula, multiplied by 4. -/
+  formula : ∀ s,
+    Path (4 * normSq (dirac s)) (4 * gradSq s + scalarCurvature * normSq s)
 
-/-- Positive scalar curvature implies no harmonic spinors. -/
-structure PositiveScalarCurvature {M : RiemannianManifold.{u}}
-    {ss : SpinStructure M} {sb : SpinorBundle M ss}
-    (d : DiracOperator sb) where
-  /-- A positive lower bound for the scalar curvature `κ`. -/
-  scalarLowerBound : Nat
-  /-- Scalar curvature is strictly positive: `0 < κ` (bounded below). -/
-  curvature_pos : 0 < scalarLowerBound
-  /-- No nonzero harmonic spinors (ker D = 0). -/
-  no_harmonic : ∀ (s : sb.sections), d.dirac s = sb.zero → Path s sb.zero
+/-- With positive scalar curvature every harmonic spinor is 0. -/
+theorem Lichnerowicz.no_harmonic {Spinor : Type u} [Zero Spinor] (L : Lichnerowicz Spinor)
+    (hk : 0 < L.scalarCurvature) (s : Spinor) (h : L.dirac s = 0) : s = 0 := by
+  by_contra hs
+  have h1 := (L.formula s).toEq
+  rw [h, L.normSq_zero.toEq] at h1
+  have h2 := L.gradSq_nonneg s
+  have h3 := mul_pos hk (L.normSq_pos s hs)
+  linarith
+
+/-- With curvature 0 a harmonic spinor is parallel. -/
+theorem Lichnerowicz.harmonic_parallel {Spinor : Type u} [Zero Spinor]
+    (L : Lichnerowicz Spinor) (hk : L.scalarCurvature = 0) (s : Spinor) (h : L.dirac s = 0) :
+    L.gradSq s = 0 := by
+  have h1 := (L.formula s).toEq
+  rw [h, L.normSq_zero.toEq, hk] at h1
+  linarith
 
 /-! ## Index Theory -/
 
-/-- The index of the Dirac operator. -/
-structure DiracIndex {M : RiemannianManifold.{u}}
-    {ss : SpinStructure M} {sb : SpinorBundle M ss}
-    (d : DiracOperator sb) where
-  /-- Dimension of the kernel. -/
-  kerDim : Nat
-  /-- Dimension of the cokernel. -/
-  cokerDim : Nat
-  /-- The index: dim ker D - dim coker D. -/
-  index : Int
-  /-- Index equals difference of dimensions. -/
-  index_eq : Path index (↑kerDim - ↑cokerDim)
+/-- The index theorem for a closed spin manifold of dimension four: the index of the Dirac
+operator is minus the signature divided by 8.  The spinors are quaternionic, so the kernels
+have even dimension. -/
+structure SpinFourManifold where
+  /-- The signature. -/
+  signature : Int
+  /-- Quaternionic dimension of the kernel. -/
+  kernel : Nat
+  /-- Quaternionic dimension of the cokernel. -/
+  cokernel : Nat
+  /-- The index theorem. -/
+  index_theorem : Path (8 * (2 * (kernel : Int) - 2 * cokernel)) (-signature)
 
-/-- The Â-genus of a manifold. -/
-structure AHatGenus (M : RiemannianManifold.{u}) where
-  /-- The Â-genus value (rational, modelled as Int pair). -/
-  numerator : Int
-  /-- Denominator. -/
-  denominator : Nat
-  /-- Denominator is positive. -/
-  denom_pos : 0 < denominator
+/-- Rokhlin's theorem: the signature is divisible by 16. -/
+theorem SpinFourManifold.signature_dvd (M : SpinFourManifold) : (16 : Int) ∣ M.signature := by
+  have h := M.index_theorem.toEq
+  exact ⟨(M.cokernel : Int) - M.kernel, by linarith⟩
 
-/-- Atiyah-Singer index theorem for spin manifolds:
-    ind(D) = Â(M). -/
-structure AtiyahSingerSpin {M : RiemannianManifold.{u}}
-    {ss : SpinStructure M} {sb : SpinorBundle M ss}
-    (d : DiracOperator sb) where
-  /-- Index data. -/
-  idx : DiracIndex d
-  /-- Â-genus of M. -/
-  ahat : AHatGenus M
-  /-- The index theorem: ind(D) · denom = Â numerator. -/
-  index_theorem : Path (idx.index * ↑ahat.denominator) ahat.numerator
+/-- The K3 surface has signature -16 and index 2. -/
+noncomputable def k3 : SpinFourManifold where
+  signature := -16
+  kernel := 1
+  cokernel := 0
+  index_theorem := Path.stepChain (by decide)
 
-/-! ## Spin^c Structures -/
+/-- The projective plane has signature 1, so it is not spin. -/
+theorem no_spin_projective_plane (M : SpinFourManifold) : M.signature ≠ 1 := by
+  intro h
+  have h1 := M.signature_dvd
+  rw [h] at h1
+  exact absurd h1 (by decide)
 
-/-- A Spin^c structure: a spin structure twisted by a U(1) bundle. -/
-structure SpinCStructure (M : RiemannianManifold.{u}) where
-  /-- Second Stiefel–Whitney class (ℤ/2-valued, recorded as `Nat`). -/
-  w2 : Nat
-  /-- First Chern class of the determinant line bundle, reduced mod 2. -/
-  c1mod2 : Nat
-  /-- Spin^c compatibility `w₂ ≡ c₁ mod 2`: a genuine `Nat` path relating the two
-      obstruction classes. -/
-  almostSpin : Path w2 c1mod2
-  /-- The determinant line bundle (U(1) part). -/
-  detLineBundle : Type u
-  /-- Existence of the Spin^c Dirac operator, anchored to a genuine `Nat`
-      commutativity path on the obstruction data `w₂ + c₁ ⤳ c₁ + w₂`. -/
-  dirac_exists : Path (w2 + c1mod2) (c1mod2 + w2)
-
-/-! ## RwEq Coherence -/
-
-/-- Rewrite-equivalence: Spin group identity. -/
-noncomputable def spin_one_mul_rweq {n : Nat} (spin : SpinGroup.{u} n) (g : spin.carrier) :
-    RwEq (Path.trans (spin.one_mul g) (Path.refl g))
-         (spin.one_mul g) := by
-  exact rweq_cmpA_refl_right (p := spin.one_mul g)
-
-/-- Rewrite-equivalence: Clifford algebra identity. -/
-noncomputable def clifford_one_mul_rweq {V S : Type u} {q : QuadraticForm V S}
-    (cl : CliffordAlgebra V S q) (a : cl.carrier) :
-    RwEq (Path.trans (cl.one_mul a) (Path.refl a))
-         (cl.one_mul a) := by
-  exact rweq_cmpA_refl_right (p := cl.one_mul a)
-
-/-- Rewrite-equivalence: metric symmetry. -/
-noncomputable def metric_symm_rweq (M : RiemannianManifold.{u}) (v w : M.tangent) :
-    RwEq (Path.trans (M.metric_symm v w) (Path.refl _))
-         (M.metric_symm v w) := by
-  exact rweq_cmpA_refl_right (p := M.metric_symm v w)
-
-/-- Rewrite-equivalence: spinor representation identity. -/
-noncomputable def spinorRep_one_rweq {n : Nat} {spin : SpinGroup.{u} n}
-    (sr : SpinorRep n spin) (s : sr.spinorSpace) :
-    RwEq (Path.trans (sr.rep_one s) (Path.refl s))
-         (sr.rep_one s) := by
-  exact rweq_cmpA_refl_right (p := sr.rep_one s)
-
-/-- stepChain for quadratic form evaluation. -/
-noncomputable def quad_eval_zero {V S : Type u} (q : QuadraticForm V S) :
-    Path (q.eval q.zeroV) q.zeroS :=
-  q.eval_zero
-
-/-- stepChain for fiber size. -/
-noncomputable def fiber_size_path {n : Nat} {spin : SpinGroup.{u} n}
-    (cov : SpinCovering n spin) :
-    Path cov.fiber_size 2 :=
-  cov.fiber_is_two
-
-/-! ## Concrete spin-geometric certificates over explicit numeric data -/
-
-/-- A three-slice **index** reassembly at concrete `Int` values, carrying a
-    genuine two-step `idxTwoStep` path, its non-decorative cancellation `RwEq`,
-    and an associativity `RwEq` over three genuine (non-reflexive) `idxComm`
-    steps. This is the value-level shadow of `ind(D) = dim ker − dim coker + Â`. -/
-structure SpinIndexCertificate where
-  /-- Kernel-, cokernel-, and Â-slice contributions to the index. -/
-  a : Int
-  b : Int
-  c : Int
-  /-- A genuine two-step `Int` index path (`idxTwoStep`). -/
-  indexPath : Path ((a + b) + c) (a + (c + b))
-  /-- Law certificate over the two-step path. -/
-  indexTrace : PathLawCertificate ((a + b) + c) (a + (c + b))
-  /-- Non-decorative cancellation of the two-step trace. -/
-  indexCoh : RwEq (Path.trans indexPath (Path.symm indexPath)) (Path.refl ((a + b) + c))
-  /-- Associativity coherence over three genuine `idxComm` steps
-      (`trans_assoc`, applied to non-reflexive paths). -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (idxComm a b) (idxComm b a)) (idxComm a b))
-    (Path.trans (idxComm a b) (Path.trans (idxComm b a) (idxComm a b)))
-
-/-- The index certificate at concrete data `(ker = 3, coker = 5, Â = 7)`. -/
-noncomputable def spinIndexCertificate : SpinIndexCertificate where
-  a := 3
-  b := 5
-  c := 7
-  indexPath := idxTwoStep 3 5 7
-  indexTrace := PathLawCertificate.ofPath (idxTwoStep 3 5 7)
-  indexCoh := idxTwoStep_cancel 3 5 7
-  assocCoh := pathTriple_assoc (idxComm 3 5) (idxComm 5 3) (idxComm 3 5)
-
-/-- The reassembled index value computes to the concrete `15`. -/
-theorem spinIndex_value : (3 : Int) + (7 + 5) = 15 := by decide
-
-/-- A Clifford/spin **dimension** reassembly at concrete `Nat` values, carrying a
-    genuine two-step `dimTwoStep` path and its non-decorative cancellation.  This
-    is the value-level shadow of the graded splitting `dim Cl = dim Cl⁰ + dim Cl¹`. -/
-structure CliffordDimCertificate where
-  /-- Even-grade, odd-grade, and total-dimension slices. -/
-  even : Nat
-  odd : Nat
-  total : Nat
-  /-- A genuine two-step `Nat` dimension path (`dimTwoStep`). -/
-  dimPath : Path ((even + odd) + total) (even + (total + odd))
-  /-- Law certificate over the two-step path. -/
-  dimTrace : PathLawCertificate ((even + odd) + total) (even + (total + odd))
-  /-- Non-decorative cancellation of the two-step trace. -/
-  dimCoh : RwEq (Path.trans dimPath (Path.symm dimPath)) (Path.refl ((even + odd) + total))
-
-/-- The dimension certificate at concrete `Cl(ℝ³)` grade data
-    `(even = 4, odd = 4, total = 8)` — `dim Cl(ℝ³) = 2³ = 8` split as `4 + 4`. -/
-noncomputable def cliffordDimCertificate : CliffordDimCertificate where
-  even := 4
-  odd := 4
-  total := 8
-  dimPath := dimTwoStep 4 4 8
-  dimTrace := PathLawCertificate.ofPath (dimTwoStep 4 4 8)
-  dimCoh := dimTwoStep_cancel 4 4 8
-
-/-- The reassembled Clifford dimension computes to the concrete `16`. -/
-theorem cliffordDim_value : (4 : Nat) + (8 + 4) = 16 := by decide
-
-/-- A concrete length-three index-reassociation coherence at `(2, 3, 5)`,
-    exhibiting a multi-step `Path.trans` chain under a genuine `trans_assoc`
-    `RwEq`. -/
-noncomputable def spinIndex_triple_assoc :
-    RwEq
-      (Path.trans (Path.trans (idxComm 2 3) (idxComm 3 2)) (idxComm 2 3))
-      (Path.trans (idxComm 2 3) (Path.trans (idxComm 3 2) (idxComm 2 3))) :=
-  pathTriple_assoc (idxComm 2 3) (idxComm 3 2) (idxComm 2 3)
-
-/-- A concrete four-term `Int` index reassembly built as a length-three
-    `Path.trans` chain (`(2+3)+5 ⤳ 5+(2+3) ⤳ (2+3)+5 ⤳ 5+(2+3)`), whose
-    round-trip cancels — a genuine multi-step trace, not a reflexive stub. -/
-noncomputable def spinIndex_threeStep :
-    Path ((2 : Int) + 3) ((2 : Int) + 3) :=
-  Path.trans (idxComm 2 3) (Path.trans (idxComm 3 2) (idxComm 2 3))
-
-/-- The three-step index chain composed with its inverse cancels — a
-    non-decorative `RwEq` over a length-three trace. -/
-noncomputable def spinIndex_threeStep_cancel :
-    RwEq (Path.trans spinIndex_threeStep (Path.symm spinIndex_threeStep))
-      (Path.refl ((2 : Int) + 3)) :=
-  rweq_cmpA_inv_right spinIndex_threeStep
+/-- With positive scalar curvature both kernels are 0, and the signature vanishes.  So the K3
+surface has no metric of positive scalar curvature. -/
+theorem signature_of_no_harmonic (M : SpinFourManifold) (h : M.kernel = 0)
+    (h' : M.cokernel = 0) : M.signature = 0 := by
+  have h1 := M.index_theorem.toEq
+  rw [h, h'] at h1
+  simp at h1
+  exact h1
 
 end SpinGeometry
 end Topology

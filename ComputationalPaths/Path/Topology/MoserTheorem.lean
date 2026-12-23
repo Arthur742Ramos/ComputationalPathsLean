@@ -2,9 +2,9 @@
 # Moser's Theorem and Applications via Computational Paths
 
 This module formalizes Moser's theorem and its applications using the
-computational paths framework. We define volume forms, Moser's isotopy
-lemma, Moser stability for symplectic forms, the Darboux theorem via Moser,
-isotopy extension, and symplectic neighborhood theorems.
+computational paths framework, in discrete and linear models. We define volume
+forms on a row of cells, symplectic forms on the integer plane, their isotopies,
+the Darboux normal form, and isotopy extension.
 
 ## Mathematical Background
 
@@ -15,12 +15,17 @@ Moser's trick is a fundamental technique in symplectic geometry:
 - **Darboux via Moser**: local normal form for symplectic structures
 - **Neighborhood theorems**: normal forms near submanifolds
 
-The pullback/agreement conditions that were previously abstract `True`
-placeholders are now genuine computational paths over the scalar or point
-data, and the coherence lemmas are non-decorative `RwEq` rewrites drawn from
-the `LND_EQ-TRS` rewriting system (unit, inverse, associativity, and
-double-symmetry laws) applied to the genuine equivalence paths of the
-diffeomorphism groupoid.
+## Main results
+
+- `cohomologous_iff`: two volume forms have the same total volume exactly if they differ by
+  the flux of a flow, which is the first step of Moser's argument
+- `total_volume_pullback`: a permutation of the cells keeps the total volume
+- `darboux_plane`: every alternating form on the plane is a multiple of the standard one
+- `class_eq_of_isotopic`: the multiple doesn't change under maps of determinant 1
+- `shearIsotopy`, `swap_not_symplectic`: an isotopy that keeps the form, and a map that
+  does not
+- `shearExtension`: a translation of a line extends to an isotopy of the plane, and by
+  `IsotopyExtension.endpoint_restricts` the maps at the end restrict to each other
 
 ## References
 
@@ -30,493 +35,369 @@ diffeomorphism groupoid.
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Algebra.Module.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Topology
 namespace MoserTheorem
 
-open Algebra HomologicalAlgebra
-
 universe u v
-
-/-! ## Genuine computational-path primitives for Moser data
-
-The volumes, cohomology classes and normal-form reassemblies handled below all
-carry arithmetic bookkeeping that lives in `Nat` (with an `Int` slice for the
-signed volume difference).  The primitives here turn that arithmetic into
-genuine computational paths: each is a real rewrite trace witnessed by an
-arithmetic law, never a `True` placeholder or a reflexive stub.  They feed the
-multi-step `Path.trans` chains and non-decorative `RwEq` coherences used by the
-Moser certificates over concrete data. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on volume/degree data, a
-    genuine single-step computational path witnessed by `Nat.add_assoc`. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`, a genuine single step. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` by congruence in the right
-    argument — a genuine step over the opaque summands. -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** computational path on a volume slice: first
-    reassociate `(a + b) + c ⤳ a + (b + c)`, then commute the inner pair
-    `⤳ a + (c + b)`.  The trace has length two — not a reflexive path. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- The two-step slice path composed with its inverse cancels to the reflexive
-    path — a genuine `RwEq` coherence (the `cmpA_inv_right` / `trans_symm` rule)
-    on a length-two trace rather than a decorative reflexive one. -/
-noncomputable def dCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- Associativity coherence relating the two bracketings of the two-step slice
-    extended by a trailing reflexive step — a genuine use of the `trans_assoc`
-    (`tt`) rewrite. -/
-noncomputable def dTwoStep_assoc (a b c : Nat) :
-    RwEq
-      (Path.trans (Path.trans (dAssoc a b c) (dInner a b c)) (Path.refl (a + (c + b))))
-      (Path.trans (dAssoc a b c) (Path.trans (dInner a b c) (Path.refl (a + (c + b))))) :=
-  rweq_tt (dAssoc a b c) (dInner a b c) (Path.refl (a + (c + b)))
-
-/-- Signed volume difference reassembly over `Int`: `(a + b) + c ⤳ a + (c + b)`
-    in two genuine steps, mirroring `dTwoStep` for the oriented (signed) volume
-    used in Moser's cohomological argument. -/
-noncomputable def dIntTwoStep (a b c : Int) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (Path.ofEq (Int.add_assoc a b c))
-    (Path.ofEq (_root_.congrArg (fun t => a + t) (Int.add_comm b c)))
-
-/-- The signed two-step slice cancels against its inverse — a genuine `RwEq`. -/
-noncomputable def dIntCancel (a b c : Int) :
-    RwEq (Path.trans (dIntTwoStep a b c) (Path.symm (dIntTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dIntTwoStep a b c)
 
 /-! ## Volume Forms -/
 
-/-- A volume form on a type: a non-vanishing top-degree form. -/
-structure VolumeForm (M : Type u) (S : Type v) where
-  /-- Evaluation at a point (gives a scalar representing the volume element). -/
-  eval : M → S
-  /-- Zero scalar. -/
-  scalarZero : S
-  /-- Total volume `∫_M ω`, recorded as a scalar. -/
-  totalVolume : S
-  /-- Non-vanishing: eval is nowhere zero. -/
-  nonVanishing : ∀ x, eval x = scalarZero → False
+/-- A volume form on a finite set of cells: a positive volume for each. -/
+structure VolumeForm (M : Type u) where
+  /-- The volume of a cell. -/
+  eval : M → Int
+  /-- It is positive. -/
+  positive : ∀ x, 0 < eval x
 
-/-- Two volume forms with the same total volume. -/
-structure CohomologousVolumeForms (M : Type u) (S : Type v) where
-  /-- First volume form. -/
-  omega0 : VolumeForm M S
-  /-- Second volume form. -/
-  omega1 : VolumeForm M S
-  /-- Same total volume (cohomologous condition): a genuine computational path
-      between the two total-volume scalars, replacing a `True` stub. -/
-  sameTotalVolume : Path omega0.totalVolume omega1.totalVolume
+/-- The total volume. -/
+def VolumeForm.total {M : Type u} [Fintype M] (ω : VolumeForm M) : Int :=
+  ∑ x, ω.eval x
 
-/-- A diffeomorphism between types. -/
+/-- The pullback along a permutation of the cells. -/
+def VolumeForm.pullback {M : Type u} (ω : VolumeForm M) (φ : M ≃ M) : VolumeForm M where
+  eval := fun x => ω.eval (φ x)
+  positive := fun x => ω.positive (φ x)
+
+/-- It has the same total volume. -/
+noncomputable def total_volume_pullback {M : Type u} [Fintype M] (ω : VolumeForm M)
+    (φ : M ≃ M) : Path (ω.pullback φ).total ω.total :=
+  Path.stepChain (Equiv.sum_comp φ ω.eval)
+
+/-- Moser's equation on a row of `n` cells: the difference of two forms is the flux through
+the walls between the cells, and nothing flows through the ends. -/
+structure CohomologousVolumeForms (ω₀ ω₁ : Nat → Int) (n : Nat) where
+  /-- The flux through the wall on the left of each cell. -/
+  flux : Nat → Int
+  /-- Nothing flows through the left end. -/
+  left_end : Path (flux 0) 0
+  /-- Nothing flows through the right end. -/
+  right_end : Path (flux n) 0
+  /-- The difference of the forms is the derivative of the flux. -/
+  solves_moser : ∀ i, Path (ω₁ i - ω₀ i) (flux (i + 1) - flux i)
+
+/-- The equation has a solution exactly if the total volumes agree. -/
+theorem cohomologous_iff (ω₀ ω₁ : Nat → Int) (n : Nat) :
+    Nonempty (CohomologousVolumeForms ω₀ ω₁ n) ↔
+      ∑ i ∈ Finset.range n, ω₀ i = ∑ i ∈ Finset.range n, ω₁ i := by
+  constructor
+  · rintro ⟨c⟩
+    have h : ∑ i ∈ Finset.range n, (ω₁ i - ω₀ i) = c.flux n - c.flux 0 := by
+      rw [Finset.sum_congr rfl (fun i _ => (c.solves_moser i).toEq), Finset.sum_range_sub]
+    rw [c.left_end.toEq, c.right_end.toEq, Finset.sum_sub_distrib] at h
+    linarith
+  · intro h
+    refine ⟨⟨fun k => ∑ i ∈ Finset.range k, (ω₁ i - ω₀ i), Path.stepChain rfl,
+      Path.stepChain ?_, fun i => Path.stepChain ?_⟩⟩
+    · rw [Finset.sum_sub_distrib, h, sub_self]
+    · rw [Finset.sum_range_succ]
+      ring
+
+/-! ## Diffeomorphisms and Isotopy -/
+
+/-- A bijection. -/
 structure Diffeomorphism (M : Type u) where
-  /-- Forward map. -/
+  /-- The map. -/
   toFun : M → M
-  /-- Inverse map. -/
+  /-- Its inverse. -/
   invFun : M → M
-  /-- Left inverse. -/
+  /-- It is a left inverse. -/
   left_inv : ∀ x, Path (invFun (toFun x)) x
-  /-- Right inverse. -/
+  /-- It is a right inverse. -/
   right_inv : ∀ x, Path (toFun (invFun x)) x
 
-/-- Identity diffeomorphism. -/
+/-- The identity. -/
 noncomputable def Diffeomorphism.id (M : Type u) : Diffeomorphism M where
   toFun := _root_.id
   invFun := _root_.id
   left_inv := fun x => Path.refl x
   right_inv := fun x => Path.refl x
 
-/-- Composition of diffeomorphisms. -/
-noncomputable def Diffeomorphism.comp {M : Type u}
-    (g f : Diffeomorphism M) : Diffeomorphism M where
-  toFun := g.toFun ∘ f.toFun
-  invFun := f.invFun ∘ g.invFun
-  left_inv := fun x =>
-    Path.trans (Path.congrArg f.invFun (g.left_inv (f.toFun x))) (f.left_inv x)
-  right_inv := fun x =>
-    Path.trans (Path.congrArg g.toFun (f.right_inv (g.invFun x))) (g.right_inv x)
+/-- Composition. -/
+noncomputable def Diffeomorphism.comp {M : Type u} (g f : Diffeomorphism M) :
+    Diffeomorphism M where
+  toFun := fun x => g.toFun (f.toFun x)
+  invFun := fun x => f.invFun (g.invFun x)
+  left_inv := fun x => Path.trans (Path.congrArg f.invFun (g.left_inv (f.toFun x))) (f.left_inv x)
+  right_inv := fun x => Path.trans (Path.congrArg g.toFun (f.right_inv (g.invFun x)))
+    (g.right_inv x)
 
-/-- Inverse of a diffeomorphism. -/
-noncomputable def Diffeomorphism.symm {M : Type u}
-    (f : Diffeomorphism M) : Diffeomorphism M where
+/-- The inverse. -/
+noncomputable def Diffeomorphism.symm {M : Type u} (f : Diffeomorphism M) :
+    Diffeomorphism M where
   toFun := f.invFun
   invFun := f.toFun
   left_inv := f.right_inv
   right_inv := f.left_inv
 
-/-! ## Isotopy -/
-
-/-- An isotopy: a path of diffeomorphisms from id to some φ. -/
+/-- An isotopy in steps of time one. -/
 structure Isotopy (M : Type u) where
-  /-- The family of diffeomorphisms parametrized by discrete time. -/
+  /-- The map at each time. -/
   family : Nat → Diffeomorphism M
-  /-- Starts at the identity. -/
+  /-- It starts at the identity. -/
   start_id : ∀ x, Path ((family 0).toFun x) x
-  /-- Number of steps. -/
+  /-- The end time. -/
   steps : Nat
 
-/-- The endpoint of an isotopy. -/
-noncomputable def Isotopy.endpoint {M : Type u} (φ : Isotopy M) : Diffeomorphism M :=
+/-- The map at the end. -/
+def Isotopy.endpoint {M : Type u} (φ : Isotopy M) : Diffeomorphism M :=
   φ.family φ.steps
 
-/-! ## Moser's Isotopy Lemma -/
+/-! ## Symplectic Forms -/
 
-/-- Moser's isotopy lemma: if ωₜ is a smooth family of cohomologous volume
-    forms on a closed manifold, then there exists an isotopy φₜ with
-    φₜ*ωₜ = ω₀. -/
-structure MoserIsotopyLemma (M : Type u) (S : Type v) where
-  /-- The family of volume forms. -/
-  forms : Nat → VolumeForm M S
-  /-- All cohomologous to ω₀. -/
-  cohomologous : ∀ (_ : Nat), CohomologousVolumeForms M S
-  /-- The Moser isotopy. -/
-  isotopy : Isotopy M
-  /-- Pullback condition `φ*ω = ω₀`: a genuine computational path in `S`
-      expressing that the endpoint diffeomorphism carries the final form back
-      to `ω₀` pointwise, replacing a `True` stub. -/
-  pullback_eq : ∀ x,
-    Path ((forms isotopy.steps).eval (isotopy.endpoint.toFun x)) ((forms 0).eval x)
+/-- A symplectic form on a lattice. -/
+structure SymplecticFormData (M : Type u) [AddCommGroup M] where
+  /-- The form. -/
+  eval : M →+ M →+ Int
+  /-- It is alternating. -/
+  alternating : ∀ x, Path (eval x x) 0
+  /-- Only 0 is orthogonal to everything. -/
+  nonDegenerate : ∀ x, (∀ y, eval x y = 0) → x = 0
 
-/-- The Moser vector field: Xₜ generating the isotopy, determined by
-    ι_{Xₜ} ωₜ = -d/dt ωₜ (modulo exact forms). -/
-structure MoserVectorField (M : Type u) (S : Type v) where
-  /-- The time-dependent vector field, as a discrete flow map. -/
-  field : Nat → M → M
-  /-- The Moser equation is solved by a flow starting at the identity: at time
-      `0` the flow map is the identity.  A genuine computational path over `M`,
-      replacing a `True` stub. -/
-  solves_moser : ∀ x, Path (field 0 x) x
+/-- It is antisymmetric. -/
+noncomputable def SymplecticFormData.antisymm {M : Type u} [AddCommGroup M]
+    (ω : SymplecticFormData M) (x y : M) : Path (ω.eval x y) (-(ω.eval y x)) :=
+  Path.stepChain (by
+    have h := (ω.alternating (x + y)).toEq
+    simp only [map_add, AddMonoidHom.add_apply] at h
+    rw [(ω.alternating x).toEq, (ω.alternating y).toEq] at h
+    linarith)
 
-/-! ## Moser Stability for Symplectic Forms -/
+/-- The determinant of two vectors. -/
+def det (v w : Int × Int) : Int :=
+  v.1 * w.2 - v.2 * w.1
 
-/-- A symplectic form for Moser theory. -/
-structure SymplecticFormData (M : Type u) (S : Type v) where
-  /-- The 2-form evaluation. -/
-  eval : M → M → S
-  /-- Zero scalar. -/
-  scalarZero : S
-  /-- Non-degeneracy: at every point there is a direction pairing non-trivially.
-      A genuine `Prop` mirroring `VolumeForm.nonVanishing`, replacing a `True`
-      stub. -/
-  nonDegenerate : ∀ x, (∀ y, eval x y = scalarZero) → False
-  /-- The exterior derivative `dω`, recorded as a `3`-argument scalar. -/
-  dform : M → M → M → S
-  /-- Closedness `dω = 0`: a genuine computational path in `S` witnessing that
-      the recorded exterior derivative vanishes, replacing a `True` stub. -/
-  closed : ∀ x y z, Path (dform x y z) scalarZero
+/-! ## Darboux Theorem -/
 
-/-- Moser stability theorem: if {ωₜ} is a smooth family of symplectic
-    forms on a closed manifold with [ωₜ] constant in H², then there
-    exists an isotopy φₜ with φₜ*ωₜ = ω₀. -/
-structure MoserStability (M : Type u) (S : Type v) where
-  /-- Family of symplectic forms. -/
-  forms : Nat → SymplecticFormData M S
-  /-- The de Rham cohomology class `[ωₜ]`, recorded as a scalar invariant. -/
-  cohomClass : Nat → S
-  /-- Cohomology class is constant: a genuine computational path in `S`
-      between `[ωₜ]` and `[ω₀]`, replacing a `True` stub. -/
-  constant_class : ∀ t, Path (cohomClass t) (cohomClass 0)
-  /-- The Moser isotopy. -/
-  isotopy : Isotopy M
-  /-- `φ*ω = ω₀`: a genuine computational path in `S` for the pulled-back form,
-      replacing a `True` stub. -/
-  pullback_eq : ∀ x,
-    Path ((forms isotopy.steps).eval (isotopy.endpoint.toFun x) (isotopy.endpoint.toFun x))
-         ((forms 0).eval x x)
+/-- An alternating form on the plane is a multiple of the determinant. -/
+theorem darboux_of_alternating (ω : (Int × Int) →+ (Int × Int) →+ Int)
+    (h : ∀ x, ω x x = 0) (v w : Int × Int) :
+    ω v w = ω (1, 0) (0, 1) * det v w := by
+  have hv : ∀ x : Int × Int, x = x.1 • ((1 : Int), (0 : Int)) + x.2 • ((0 : Int), (1 : Int)) := by
+    intro x
+    ext <;> simp
+  have h1 := h ((1 : Int), (0 : Int))
+  have h2 := h ((0 : Int), (1 : Int))
+  have h3 := h (((1 : Int), (0 : Int)) + ((0 : Int), (1 : Int)))
+  simp only [map_add, AddMonoidHom.add_apply] at h3
+  rw [h1, h2] at h3
+  conv_lhs => rw [hv v, hv w]
+  simp only [map_add, map_zsmul, AddMonoidHom.add_apply, AddMonoidHom.zsmul_apply, h1, h2,
+    smul_eq_mul]
+  have h4 : ω (0, 1) (1, 0) = - ω (1, 0) (0, 1) := by linarith
+  rw [h4]
+  unfold det
+  ring
 
-/-- Corollary: two symplectic forms in the same cohomology class on a
-    closed manifold are symplectomorphic. -/
-noncomputable def moser_stability_corollary (M : Type u) (S : Type v)
-    (ms : MoserStability M S) : Diffeomorphism M :=
-  ms.isotopy.endpoint
+/-- Darboux's theorem for the plane: a symplectic form is a multiple of the standard one, and
+the multiple is not 0. -/
+theorem darboux_plane (ω : SymplecticFormData (Int × Int)) :
+    ∃ c, c ≠ 0 ∧ ∀ v w, ω.eval v w = c * det v w := by
+  refine ⟨ω.eval (1, 0) (0, 1), fun h0 => ?_,
+    darboux_of_alternating ω.eval (fun x => (ω.alternating x).toEq)⟩
+  have h1 := ω.nonDegenerate (1, 0) (fun y => by
+    rw [darboux_of_alternating ω.eval (fun x => (ω.alternating x).toEq), h0, zero_mul])
+  exact absurd (_root_.congrArg Prod.fst h1) (by decide)
 
-/-! ## Darboux Theorem via Moser -/
+/-- The form `c` times the determinant. -/
+noncomputable def standardForm (c : Int) (hc : c ≠ 0) : SymplecticFormData (Int × Int) where
+  eval := AddMonoidHom.mk' (fun v => AddMonoidHom.mk' (fun w => c * det v w) (by
+      intro a b
+      show c * det v (a + b) = c * det v a + c * det v b
+      simp only [det, Prod.fst_add, Prod.snd_add]
+      ring)) (by
+    intro a b
+    ext w
+    all_goals
+      simp [det]
+      try ring)
+  alternating := fun x => Path.stepChain (by
+    show c * det x x = 0
+    unfold det
+    ring)
+  nonDegenerate := fun x h => by
+    have h1 : c * det x (0, 1) = 0 := h (0, 1)
+    have h2 : c * det x (1, 0) = 0 := h (1, 0)
+    have h3 := (mul_eq_zero.1 h1).resolve_left hc
+    have h4 := (mul_eq_zero.1 h2).resolve_left hc
+    simp only [det] at h3 h4
+    ext
+    · show x.1 = 0
+      linarith
+    · show x.2 = 0
+      linarith
 
-/-- Local Darboux data: a point with a neighborhood. -/
-structure DarbouxLocal (M : Type u) where
-  /-- The ambient space. -/
-  point : M
-  /-- Neighborhood type. -/
-  neighborhood : Type u
-  /-- Inclusion. -/
-  incl : neighborhood → M
+/-! ## Moser Stability -/
 
-/-- Darboux theorem via Moser's method: near any point, a symplectic form
-    can be put in standard form by an isotopy constructed via the Moser trick. -/
-structure DarbouxViaMoser (M : Type u) (S : Type v) where
-  /-- The symplectic form on M. -/
-  omega : SymplecticFormData M S
-  /-- Local data around a point. -/
-  local_data : DarbouxLocal M
-  /-- The local isotopy to standard form. -/
-  local_isotopy : Isotopy local_data.neighborhood
-  /-- Pullback to standard form: a genuine computational path in `S` witnessing
-      that evaluating the form at the isotopy-transported point agrees with the
-      form at the standard (untransported) point, replacing a `True` stub. -/
-  to_standard : ∀ x,
-    Path (omega.eval (local_data.incl (local_isotopy.endpoint.toFun x))
-                     (local_data.incl (local_isotopy.endpoint.toFun x)))
-         (omega.eval (local_data.incl x) (local_data.incl x))
+/-- A linear map of the plane. -/
+def linearMap (a b c d : Int) (v : Int × Int) : Int × Int :=
+  (a * v.1 + b * v.2, c * v.1 + d * v.2)
+
+/-- It multiplies the standard form by its determinant. -/
+theorem det_linearMap (a b c d : Int) (v w : Int × Int) :
+    det (linearMap a b c d v) (linearMap a b c d w) = (a * d - b * c) * det v w := by
+  unfold det linearMap
+  ring
+
+/-- A family of symplectic forms with a family of linear maps that pull it back to the first
+form. -/
+structure MoserStability where
+  /-- The class of the form at each time: its multiple of the standard form. -/
+  cohomClass : Nat → Int
+  /-- It is not 0, so the form is symplectic. -/
+  class_ne_zero : ∀ t, cohomClass t ≠ 0
+  /-- The entries of the linear maps. -/
+  entries : Nat → Int × Int × Int × Int
+  /-- They have determinant 1, as at the start. -/
+  det_one : ∀ t, Path
+    ((entries t).1 * (entries t).2.2.2 - (entries t).2.1 * (entries t).2.2.1) 1
+  /-- The pullback is the first form. -/
+  pullback_eq : ∀ t v w, Path
+    (cohomClass t * det
+      (linearMap (entries t).1 (entries t).2.1 (entries t).2.2.1 (entries t).2.2.2 v)
+      (linearMap (entries t).1 (entries t).2.1 (entries t).2.2.1 (entries t).2.2.2 w))
+    (cohomClass 0 * det v w)
+
+/-- The symplectic form at each time. -/
+noncomputable def MoserStability.form (m : MoserStability) (t : Nat) :
+    SymplecticFormData (Int × Int) :=
+  standardForm (m.cohomClass t) (m.class_ne_zero t)
+
+/-- A constant family of forms, with shears as the maps. -/
+noncomputable def shearStability (c : Int) (hc : c ≠ 0) : MoserStability where
+  cohomClass := fun _ => c
+  class_ne_zero := fun _ => hc
+  entries := fun t => (1, (t : Int), 0, 1)
+  det_one := fun t => Path.stepChain (by
+    show (1 : Int) * 1 - (t : Int) * 0 = 1
+    ring)
+  pullback_eq := fun t v w => Path.stepChain (by
+    show c * det (linearMap 1 t 0 1 v) (linearMap 1 t 0 1 w) = c * det v w
+    rw [det_linearMap]
+    ring)
+
+/-- In a stable family the class is constant. -/
+noncomputable def MoserStability.constant_class (m : MoserStability) (t : Nat) :
+    Path (m.cohomClass t) (m.cohomClass 0) :=
+  Path.stepChain (by
+    have h := (m.pullback_eq t (1, 0) (0, 1)).toEq
+    rw [det_linearMap, (m.det_one t).toEq, one_mul] at h
+    have h1 : det (1, 0) (0, 1) = 1 := by decide
+    rwa [h1, mul_one, mul_one] at h)
+
+/-- Forms of different class are not related by a map of determinant 1. -/
+theorem class_eq_of_isotopic (a b c d k l : Int) (h : a * d - b * c = 1)
+    (hp : ∀ v w, k * det (linearMap a b c d v) (linearMap a b c d w) = l * det v w) :
+    k = l := by
+  have h1 := hp (1, 0) (0, 1)
+  rw [det_linearMap, h, one_mul] at h1
+  have h2 : det (1, 0) (0, 1) = 1 := by decide
+  rwa [h2, mul_one, mul_one] at h1
+
+/-- The shear `(x, y) ↦ (x + t y, y)`. -/
+noncomputable def shear (t : Int) : Diffeomorphism (Int × Int) where
+  toFun := fun v => (v.1 + t * v.2, v.2)
+  invFun := fun v => (v.1 - t * v.2, v.2)
+  left_inv := fun v => Path.stepChain (Prod.ext (by
+    show v.1 + t * v.2 - t * v.2 = v.1
+    ring) rfl)
+  right_inv := fun v => Path.stepChain (Prod.ext (by
+    show v.1 - t * v.2 + t * v.2 = v.1
+    ring) rfl)
+
+/-- The shears are an isotopy. -/
+noncomputable def shearIsotopy (n : Nat) : Isotopy (Int × Int) where
+  family := fun t => shear t
+  start_id := fun v => Path.stepChain (Prod.ext (by
+    show v.1 + ((0 : Nat) : Int) * v.2 = v.1
+    simp) rfl)
+  steps := n
+
+/-- They keep the symplectic form. -/
+noncomputable def shear_symplectic (t : Int) (v w : Int × Int) :
+    Path (det ((shear t).toFun v) ((shear t).toFun w)) (det v w) :=
+  Path.stepChain (by
+    show det (v.1 + t * v.2, v.2) (w.1 + t * w.2, w.2) = det v w
+    unfold det
+    ring)
+
+/-- The exchange of the coordinates. -/
+noncomputable def swap : Diffeomorphism (Int × Int) where
+  toFun := fun v => (v.2, v.1)
+  invFun := fun v => (v.2, v.1)
+  left_inv := fun v => Path.refl v
+  right_inv := fun v => Path.refl v
+
+/-- It doesn't keep the form. -/
+theorem swap_not_symplectic : ¬ ∀ v w, det (swap.toFun v) (swap.toFun w) = det v w := by
+  intro h
+  have h1 : det (0, 1) (1, 0) = det (1, 0) (0, 1) := h (1, 0) (0, 1)
+  exact absurd h1 (by decide)
 
 /-! ## Isotopy Extension -/
 
-/-- Isotopy extension theorem: an isotopy of a compact submanifold extends
-    to an ambient isotopy. -/
+/-- An isotopy of a subset that extends to the whole space. -/
 structure IsotopyExtension (M : Type u) where
-  /-- The submanifold type. -/
+  /-- The subset. -/
   submanifold : Type u
-  /-- Inclusion. -/
+  /-- The inclusion. -/
   incl : submanifold → M
-  /-- Isotopy on the submanifold. -/
+  /-- The isotopy of the subset. -/
   sub_isotopy : Isotopy submanifold
-  /-- Extended ambient isotopy. -/
+  /-- The isotopy of the space. -/
   ambient_isotopy : Isotopy M
-  /-- Extension property: ambient isotopy restricts to sub_isotopy. -/
-  restricts : ∀ t x,
-    Path ((ambient_isotopy.family t).toFun (incl x))
-         (incl ((sub_isotopy.family t).toFun x))
+  /-- The two isotopies end at the same time. -/
+  steps_eq : Path sub_isotopy.steps ambient_isotopy.steps
+  /-- It restricts to the isotopy of the subset. -/
+  restricts : ∀ t x, Path ((ambient_isotopy.family t).toFun (incl x))
+    (incl ((sub_isotopy.family t).toFun x))
 
-/-! ## Neighborhood Theorems -/
+/-- The map at the end of the isotopy of the space restricts to the one of the subset. -/
+noncomputable def IsotopyExtension.endpoint_restricts {M : Type u} (E : IsotopyExtension M)
+    (x : E.submanifold) :
+    Path (E.ambient_isotopy.endpoint.toFun (E.incl x))
+      (E.incl (E.sub_isotopy.endpoint.toFun x)) :=
+  Path.stepChain (by
+    unfold Isotopy.endpoint
+    rw [← E.steps_eq.toEq]
+    exact (E.restricts _ x).toEq)
 
-/-- Symplectic neighborhood of a symplectic submanifold. -/
-structure SymplecticSubmanifold (M : Type u) (S : Type v) where
-  /-- The symplectic form on M. -/
-  ambient : SymplecticFormData M S
-  /-- The submanifold. -/
-  submanifold : Type u
-  /-- Inclusion. -/
-  incl : submanifold → M
-  /-- The restricted form is symplectic: non-degeneracy of the pulled-back form
-      on the submanifold.  A genuine `Prop` mirroring `nonDegenerate`, replacing
-      a `True` stub. -/
-  symplectic_restriction : ∀ s,
-    (∀ t, ambient.eval (incl s) (incl t) = ambient.scalarZero) → False
+/-- The translation of a line. -/
+noncomputable def translation (n : Nat) : Isotopy Int where
+  family := fun t =>
+    { toFun := fun x => x + t
+      invFun := fun x => x - t
+      left_inv := fun x => Path.stepChain (by ring)
+      right_inv := fun x => Path.stepChain (by ring) }
+  start_id := fun x => Path.stepChain (by
+    show x + ((0 : Nat) : Int) = x
+    simp)
+  steps := n
 
-/-- Symplectic neighborhood theorem: a symplectic submanifold Q ⊂ (M, ω)
-    has a neighborhood symplectomorphic to a neighborhood of Q in its
-    normal bundle with the standard symplectic structure. -/
-structure SymplecticNeighborhoodTheorem (M : Type u) (S : Type v) where
-  /-- The symplectic submanifold. -/
-  subdata : SymplecticSubmanifold M S
-  /-- Normal bundle total space. -/
-  normalBundle : Type u
-  /-- Neighborhood in M. -/
-  nbhdM : Type u
-  /-- Neighborhood in normal bundle. -/
-  nbhdN : Type u
-  /-- Symplectomorphism between neighborhoods. -/
-  phi : nbhdM → nbhdN
-  /-- Inverse. -/
-  phiInv : nbhdN → nbhdM
-  /-- Left inverse. -/
-  left_inv : ∀ x, Path (phiInv (phi x)) x
-  /-- Right inverse. -/
-  right_inv : ∀ y, Path (phi (phiInv y)) y
-  /-- Inclusion of the submanifold `Q` into its neighborhood in `M`. -/
-  inclQ : subdata.submanifold → nbhdM
-  /-- The zero section `Q → ν(Q)` inside the normal-bundle neighborhood. -/
-  zeroSection : subdata.submanifold → nbhdN
-  /-- The symplectomorphism carries `Q` to the zero section: a genuine
-      computational path in `nbhdN`, replacing a `True` stub. -/
-  maps_to_zero : ∀ q, Path (phi (inclQ q)) (zeroSection q)
+/-- The translation of the line `y = 1` extends to the shears of the plane. -/
+noncomputable def shearExtension (n : Nat) : IsotopyExtension (Int × Int) where
+  submanifold := Int
+  incl := fun x => (x, 1)
+  sub_isotopy := translation n
+  ambient_isotopy := shearIsotopy n
+  steps_eq := Path.refl n
+  restricts := fun t x => Path.stepChain (Prod.ext (by
+    show x + (t : Int) * 1 = x + t
+    ring) rfl)
 
-/-- Relative Moser theorem: if two symplectic forms agree on a submanifold,
-    they are isotopic near the submanifold. -/
-structure RelativeMoser (M : Type u) (S : Type v) where
-  /-- Two symplectic forms. -/
-  omega0 : SymplecticFormData M S
-  omega1 : SymplecticFormData M S
-  /-- The submanifold where they agree. -/
-  submanifold : Type u
-  incl : submanifold → M
-  /-- Agreement on the submanifold: a genuine computational path in `S`
-      witnessing `ω₀ = ω₁` at every pair of submanifold points, replacing a
-      `True` stub. -/
-  agree_on_sub : ∀ s,
-    Path (omega0.eval (incl s) (incl s)) (omega1.eval (incl s) (incl s))
-  /-- Local isotopy near the submanifold. -/
-  local_isotopy : Isotopy M
-  /-- Pullback condition `φ*ω₁ = ω₀`: a genuine computational path in `S`,
-      replacing a `True` stub. -/
-  pullback_eq : ∀ x,
-    Path (omega1.eval (local_isotopy.endpoint.toFun x) (local_isotopy.endpoint.toFun x))
-         (omega0.eval x x)
-
-/-! ## Summary
-
-We formalized Moser's theorem and its applications:
-- Volume forms and cohomologous forms
-- Diffeomorphisms and isotopies
-- Moser's isotopy lemma for volume forms
-- Moser stability theorem for symplectic forms
-- Darboux theorem via the Moser trick
-- Isotopy extension theorem
-- Symplectic neighborhood theorem
-- Relative Moser theorem
--/
-
-
-/-! ## Rewrite coherences on the groupoid equivalence paths
-
-The lemmas below replace the previous decorative `x = x`/`p = p` reflexivities
-with genuine non-decorative `RwEq` rewrites drawn from `LND_EQ-TRS`: right-unit
-(`cmpA_refl_right`), inverse cancellation (`cmpA_inv_right`), and
-double-symmetry (`ss`) applied to the honest equivalence paths carried by the
-diffeomorphisms, neighborhood symplectomorphisms and isotopy-extension squares. -/
-
-/-- Right-unit coherence for the left-inverse path of a diffeomorphism:
-    `left_inv x ∘ refl ⤳ left_inv x`.  A genuine `RwEq`, replacing a `p = p`
-    reflexivity. -/
-noncomputable def diffeomorphism_left_inverse {M : Type u}
-    (f : Diffeomorphism M) (x : M) :
-    RwEq (Path.trans (f.left_inv x) (Path.refl x)) (f.left_inv x) :=
-  rweq_cmpA_refl_right (f.left_inv x)
-
-/-- Inverse-cancellation coherence for the right-inverse path of a
-    diffeomorphism: `right_inv x ∘ (right_inv x)⁻¹ ⤳ refl`.  A genuine `RwEq`,
-    replacing a `p = p` reflexivity. -/
-noncomputable def diffeomorphism_right_inverse {M : Type u}
-    (f : Diffeomorphism M) (x : M) :
-    RwEq (Path.trans (f.right_inv x) (Path.symm (f.right_inv x)))
-      (Path.refl (f.toFun (f.invFun x))) :=
-  rweq_cmpA_inv_right (f.right_inv x)
-
-/-- Double-symmetry coherence for the left-inverse path of the Moser-stability
-    endpoint symplectomorphism: `(left_inv x)⁻¹⁻¹ ⤳ left_inv x`.  A genuine
-    `RwEq` (the `ss` rule) on the honest endpoint path, replacing an `x = x`
-    reflexivity. -/
-noncomputable def moser_stability_corollary_is_endpoint (M : Type u) (S : Type v)
-    (ms : MoserStability M S) (x : M) :
-    RwEq (Path.symm (Path.symm ((moser_stability_corollary M S ms).left_inv x)))
-      ((moser_stability_corollary M S ms).left_inv x) :=
-  rweq_ss ((moser_stability_corollary M S ms).left_inv x)
-
-/-- Inverse-cancellation coherence for the isotopy-extension restriction square:
-    the naturality path composed with its inverse rewrites to `refl`.  A genuine
-    `RwEq` on a real commuting-square path, replacing an `x = x` reflexivity. -/
-noncomputable def isotopy_extension_restriction_path (M : Type u)
-    (E : IsotopyExtension M) (t : Nat) (x : E.submanifold) :
-    RwEq (Path.trans (E.restricts t x) (Path.symm (E.restricts t x)))
-      (Path.refl ((E.ambient_isotopy.family t).toFun (E.incl x))) :=
-  rweq_cmpA_inv_right (E.restricts t x)
-
-/-- Inverse-cancellation coherence for the left inverse of the neighborhood
-    symplectomorphism.  A genuine `RwEq`, replacing an `x = x` reflexivity. -/
-noncomputable def symplectic_neighborhood_left_inverse (M : Type u) (S : Type v)
-    (N : SymplecticNeighborhoodTheorem M S) (x : N.nbhdM) :
-    RwEq (Path.trans (N.left_inv x) (Path.symm (N.left_inv x)))
-      (Path.refl (N.phiInv (N.phi x))) :=
-  rweq_cmpA_inv_right (N.left_inv x)
-
-/-- Double-symmetry coherence for the right inverse of the neighborhood
-    symplectomorphism: `(right_inv y)⁻¹⁻¹ ⤳ right_inv y`.  A genuine `RwEq`
-    (the `ss` rule), replacing an `x = x` reflexivity. -/
-noncomputable def symplectic_neighborhood_right_inverse (M : Type u) (S : Type v)
-    (N : SymplecticNeighborhoodTheorem M S) (y : N.nbhdN) :
-    RwEq (Path.symm (Path.symm (N.right_inv y))) (N.right_inv y) :=
-  rweq_ss (N.right_inv y)
-
-/-- A volume form is genuinely non-vanishing: this extracts the real
-    non-vanishing witness (a `False` from any point where the form is claimed to
-    vanish), replacing a misleading `omega = omega` reflexivity. -/
-theorem volume_form_nonvanishing (M : Type u) (S : Type v)
-    (omega : VolumeForm M S) (x : M) (h : omega.eval x = omega.scalarZero) : False :=
-  omega.nonVanishing x h
-
-/-- Inverse-cancellation coherence for the relative-Moser pullback path: the
-    pullback path composed with its inverse rewrites to `refl`.  A genuine
-    `RwEq` on the honest pullback path, replacing an `R = R` reflexivity. -/
-noncomputable def relative_moser_pullback_roundtrip (M : Type u) (S : Type v)
-    (R : RelativeMoser M S) (x : M) :
-    RwEq (Path.trans (R.pullback_eq x) (Path.symm (R.pullback_eq x)))
-      (Path.refl (R.omega1.eval (R.local_isotopy.endpoint.toFun x)
-        (R.local_isotopy.endpoint.toFun x))) :=
-  rweq_cmpA_inv_right (R.pullback_eq x)
-
-/-! ## The Moser volume-slice certificate
-
-A record carrying concrete `Nat` volume data together with genuine
-computational-path content: a non-reflexive associativity path, a length-two
-reassociation trace, and a non-decorative `RwEq` inverse-cancellation coherence.
-Instantiated at concrete numbers below, it is the file's showcase certificate. -/
-
-/-- Certificate that a threefold volume slice `(a + b) + c` reassembles with
-    genuine trace-carrying evidence. -/
-structure MoserVolumeCertificate where
-  /-- First volume cell. -/
-  a : Nat
-  /-- Second volume cell. -/
-  b : Nat
-  /-- Third volume cell. -/
-  c : Nat
-  /-- The assembled total volume (right-nested sum). -/
-  total : Nat
-  /-- The total equals the left-nested slice, via a genuine (non-reflexive)
-      associativity path. -/
-  total_eq : Path total ((a + b) + c)
-  /-- A genuine two-step reassociation of the volume slice. -/
-  slicePath : Path ((a + b) + c) (a + (c + b))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((a + b) + c))
-
-/-- Build a volume certificate from three concrete volume cells. -/
-noncomputable def MoserVolumeCertificate.ofData (a b c : Nat) :
-    MoserVolumeCertificate where
-  a := a
-  b := b
-  c := c
-  total := a + (b + c)
-  total_eq := Path.symm (dAssoc a b c)
-  slicePath := dTwoStep a b c
-  sliceCoh := dCancel a b c
-
-/-- The showcase certificate for the volume slice `3 + 4 + 5`. -/
-noncomputable def moserSampleCertificate : MoserVolumeCertificate :=
-  MoserVolumeCertificate.ofData 3 4 5
-
-/-- The showcase volume slice computes to `12` — a genuine numeric fact carried
-    by the certificate, not a `True` placeholder. -/
-theorem moserSample_total_value : moserSampleCertificate.total = 12 := rfl
-
-/-- The concrete slice coherence of the showcase certificate, available as a
-    genuine `RwEq` on a length-two trace at the numbers `3, 4, 5`. -/
-noncomputable def moserSample_slice_coherence :
-    RwEq
-      (Path.trans moserSampleCertificate.slicePath
-        (Path.symm moserSampleCertificate.slicePath))
-      (Path.refl ((3 + 4) + 5)) :=
-  moserSampleCertificate.sliceCoh
-
-/-- A `PathLawCertificate` over the concrete two-step volume slice `dTwoStep 3 4 5`,
-    carrying its right-unit and inverse-cancellation `RwEq` witnesses. -/
-noncomputable def moserSampleTrace : PathLawCertificate ((3 + 4) + 5) (3 + (5 + 4)) :=
-  PathLawCertificate.ofPath (dTwoStep 3 4 5)
-
-/-- The signed (oriented) volume-difference certificate over `Int`, carrying the
-    two-step reassembly path and its inverse-cancellation witnesses at concrete
-    numbers. -/
-noncomputable def moserSignedTrace : PathLawCertificate (((-1) + 2) + 3) ((-1) + (3 + 2)) :=
-  PathLawCertificate.ofPath (dIntTwoStep (-1) 2 3)
+/-- On the line `y = 0` the shears are constant, so they don't extend its translation. -/
+theorem shear_fixes_axis (t : Int) (x : Int) : (shear t).toFun (x, 0) = (x, 0) := by
+  show (x + t * 0, (0 : Int)) = (x, 0)
+  simp
 
 end MoserTheorem
 end Topology

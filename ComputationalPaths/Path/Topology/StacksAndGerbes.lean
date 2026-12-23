@@ -2,16 +2,26 @@
 # Stacks and Gerbes via Computational Paths
 
 This module gives a lightweight formalization of stacks and gerbes using
-computational paths. We provide basic category data, fibered categories,
-cleavages and splittings, descent data with a cocycle condition, and the
-notions of prestack, stack, and gerbe. We also include the band of a gerbe
-and a simple H^2 classification statement.
+computational paths. We provide descent data for torsors, and gerbes over the
+classifying space of a group, which are given by 2-cocycles. Their
+classification by the second cohomology group is proved.
 
 ## Mathematical Background
 
 Stacks encode descent for gluing objects and morphisms across covers. Gerbes
 are stacks fibered in groupoids that are locally non-empty and connected in
 their fibers. The classical classification of gerbes is by H^2 of the base.
+
+## Main results
+
+- `descent_effective`: on a cover whose members all meet, descent data for a torsor is
+  trivial
+- `Cocycle.category`, `Cocycle.gerbe`: the category of a gerbe, with its groupoid structure
+  and its functor to the base, for which every morphism of the base has a cartesian lift
+- `splitting_iff`: a gerbe has a global section exactly if its cocycle is a coboundary
+- `gerbes_classified_by_H2`: two gerbes are equivalent exactly if they have the same class
+- `cyclicFour_not_split`: the group of order 4 gives a gerbe over the group of order 2 that
+  is not trivial
 
 ## References
 
@@ -21,6 +31,9 @@ their fibers. The classical classification of gerbes is by H^2 of the base.
 -/
 
 import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Basic
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
 namespace Path
@@ -29,218 +42,319 @@ namespace StacksAndGerbes
 
 universe u v
 
-/-! ## Categories and Fibered Categories -/
+/-! ## Categories -/
 
-/-- A minimal category structure expressed with computational paths. -/
+/-- A category. -/
 structure Category where
-  /-- Objects. -/
+  /-- The objects. -/
   Obj : Type u
-  /-- Morphisms. -/
+  /-- The morphisms. -/
   Hom : Obj → Obj → Type v
-  /-- Identity morphisms. -/
+  /-- The identities. -/
   id : (a : Obj) → Hom a a
-  /-- Composition of morphisms. -/
+  /-- Composition. -/
   comp : {a b c : Obj} → Hom a b → Hom b c → Hom a c
-  /-- Left identity law. -/
+  /-- The identity is neutral on the left. -/
   id_left : ∀ {a b} (f : Hom a b), Path (comp (id a) f) f
-  /-- Right identity law. -/
+  /-- The identity is neutral on the right. -/
   id_right : ∀ {a b} (f : Hom a b), Path (comp f (id b)) f
-  /-- Associativity of composition. -/
+  /-- Composition is associative. -/
   assoc : ∀ {a b c d} (f : Hom a b) (g : Hom b c) (h : Hom c d),
     Path (comp (comp f g) h) (comp f (comp g h))
 
-/-- A groupoid structure on a category. -/
-structure GroupoidStructure (C : Category) where
-  /-- Inverse morphism. -/
+/-- Inverses in a category. -/
+structure GroupoidStructure (C : Category.{u, v}) where
+  /-- The inverse. -/
   inv : {a b : C.Obj} → C.Hom a b → C.Hom b a
-  /-- Left inverse law. -/
+  /-- It is a left inverse. -/
   left_inv : ∀ {a b} (f : C.Hom a b), Path (C.comp (inv f) f) (C.id b)
-  /-- Right inverse law. -/
+  /-- It is a right inverse. -/
   right_inv : ∀ {a b} (f : C.Hom a b), Path (C.comp f (inv f)) (C.id a)
 
-/-- A fibered category over a base category. -/
-structure FiberedCategory.{u_1, u_2, u_3, u_4} (C : Category.{u_1, u_2}) where
-  /-- Total category. -/
-  total : Category.{u_3, u_4}
-  /-- Projection on objects. -/
+/-- The category with one object of a group. -/
+noncomputable def classifying (G : Type v) [Group G] : Category.{0, v} where
+  Obj := Unit
+  Hom := fun _ _ => G
+  id := fun _ => 1
+  comp := fun f g => f * g
+  id_left := fun f => Path.stepChain (one_mul f)
+  id_right := fun f => Path.stepChain (mul_one f)
+  assoc := fun f g h => Path.stepChain (mul_assoc f g h)
+
+/-! ## Descent for torsors -/
+
+/-- Descent data for a torsor under a group, on a cover whose members all meet. -/
+structure DescentData (ι : Type u) (G : Type v) [Group G] where
+  /-- The gluing maps. -/
+  glue : ι → ι → G
+  /-- The cocycle condition. -/
+  cocycle : ∀ i j k, Path (glue i j * glue j k) (glue i k)
+
+/-- Gluing a member with itself does nothing. -/
+theorem DescentData.glue_self {ι : Type u} {G : Type v} [Group G] (D : DescentData ι G)
+    (i : ι) : D.glue i i = 1 :=
+  mul_eq_left.1 (D.cocycle i i i).toEq
+
+/-- Descent is effective: the gluing maps come from a change of the local sections. -/
+theorem descent_effective {ι : Type u} {G : Type v} [Group G] (D : DescentData ι G) (i₀ : ι) :
+    ∃ h : ι → G, ∀ i j, D.glue i j = (h i)⁻¹ * h j :=
+  ⟨D.glue i₀, fun i j => by rw [← (D.cocycle i₀ i j).toEq, inv_mul_cancel_left]⟩
+
+/-- Without the cocycle condition it isn't: maps with `g₀₁ = g₁₀ = 1` and `g₀₀ = -1` don't
+come from local sections. -/
+theorem cocycle_needed : ¬ ∃ h : Bool → ℤˣ, ∀ i j,
+    (if i = false ∧ j = false then (-1 : ℤˣ) else 1) = (h i)⁻¹ * h j := by
+  rintro ⟨h, hh⟩
+  have h1 := hh false false
+  rw [inv_mul_cancel] at h1
+  exact absurd h1 (by decide)
+
+/-! ## Gerbes -/
+
+section Gerbes
+
+variable {G : Type u} [Group G] {A : Type v} [AddCommGroup A]
+
+/-- A 2-cocycle of a group with values in an abelian group, on which the group acts
+trivially.  It describes a gerbe over the classifying space with the band `A`. -/
+structure Cocycle (G : Type u) [Group G] (A : Type v) [AddCommGroup A] where
+  /-- The values. -/
+  val : G → G → A
+  /-- The cocycle condition. -/
+  cocycle : ∀ g h k, Path (val g h + val (g * h) k) (val h k + val g (h * k))
+  /-- It is normalised on the left. -/
+  one_left : ∀ g, Path (val 1 g) 0
+  /-- It is normalised on the right. -/
+  one_right : ∀ g, Path (val g 1) 0
+
+/-- The category of the gerbe: a morphism is a group element with an element of the band. -/
+noncomputable def Cocycle.category (c : Cocycle G A) : Category.{0, max u v} where
+  Obj := Unit
+  Hom := fun _ _ => G × A
+  id := fun _ => (1, 0)
+  comp := fun f g => (f.1 * g.1, f.2 + g.2 + c.val f.1 g.1)
+  id_left := fun f => Path.stepChain (Prod.ext (one_mul f.1) (by
+    show 0 + f.2 + c.val 1 f.1 = f.2
+    rw [(c.one_left f.1).toEq, zero_add, add_zero]))
+  id_right := fun f => Path.stepChain (Prod.ext (mul_one f.1) (by
+    show f.2 + 0 + c.val f.1 1 = f.2
+    rw [(c.one_right f.1).toEq, add_zero, add_zero]))
+  assoc := fun f g h => Path.stepChain (Prod.ext (mul_assoc f.1 g.1 h.1) (by
+    show f.2 + g.2 + c.val f.1 g.1 + h.2 + c.val (f.1 * g.1) h.1 =
+      f.2 + (g.2 + h.2 + c.val g.1 h.1) + c.val f.1 (g.1 * h.1)
+    have e := (c.cocycle f.1 g.1 h.1).toEq
+    calc f.2 + g.2 + c.val f.1 g.1 + h.2 + c.val (f.1 * g.1) h.1
+        = f.2 + g.2 + h.2 + (c.val f.1 g.1 + c.val (f.1 * g.1) h.1) := by abel
+      _ = f.2 + g.2 + h.2 + (c.val g.1 h.1 + c.val f.1 (g.1 * h.1)) := by rw [e]
+      _ = _ := by abel))
+
+/-- The values at inverse elements agree. -/
+theorem Cocycle.val_inv (c : Cocycle G A) (g : G) : c.val g⁻¹ g = c.val g g⁻¹ := by
+  have e := (c.cocycle g g⁻¹ g).toEq
+  rw [mul_inv_cancel, inv_mul_cancel, (c.one_left g).toEq, (c.one_right g).toEq, add_zero,
+    add_zero] at e
+  exact e.symm
+
+/-- The category is a groupoid. -/
+noncomputable def Cocycle.groupoid (c : Cocycle G A) : GroupoidStructure c.category where
+  inv := fun f : G × A => (f.1⁻¹, -f.2 - c.val f.1 f.1⁻¹)
+  left_inv := fun f : G × A => Path.stepChain (Prod.ext (inv_mul_cancel f.1) (by
+    show -f.2 - c.val f.1 f.1⁻¹ + f.2 + c.val f.1⁻¹ f.1 = 0
+    rw [c.val_inv]
+    abel))
+  right_inv := fun f : G × A => Path.stepChain (Prod.ext (mul_inv_cancel f.1) (by
+    show f.2 + (-f.2 - c.val f.1 f.1⁻¹) + c.val f.1 f.1⁻¹ = 0
+    abel))
+
+/-- A category with a functor to a base category. -/
+structure CategoryOver (C : Category.{0, u}) where
+  /-- The total category. -/
+  total : Category.{0, max u v}
+  /-- The functor on objects. -/
   proj_obj : total.Obj → C.Obj
-  /-- Projection on morphisms. -/
+  /-- The functor on morphisms. -/
   proj_hom : {a b : total.Obj} → total.Hom a b → C.Hom (proj_obj a) (proj_obj b)
-  /-- Projection preserves identities. -/
+  /-- It keeps identities. -/
   proj_id : ∀ a, Path (proj_hom (total.id a)) (C.id (proj_obj a))
-  /-- Projection preserves composition. -/
+  /-- It keeps compositions. -/
   proj_comp : ∀ {a b c} (f : total.Hom a b) (g : total.Hom b c),
     Path (proj_hom (total.comp f g)) (C.comp (proj_hom f) (proj_hom g))
-  /-- Existence of cartesian lifts (structural witness). -/
-  cartesian_lifts : Prop
 
-/-- A cleavage: choice of cartesian lifts in a fibered category. -/
-structure Cleavage {C : Category} (F : FiberedCategory C) where
-  /-- Lift an object along a base morphism. -/
-  lift_obj :
-      {x y : C.Obj} → C.Hom x y → (e : F.total.Obj) →
-      Path (F.proj_obj e) y → F.total.Obj
-  /-- The lifted object lies over the source. -/
-  lift_proj :
-      ∀ {x y} (f : C.Hom x y) (e : F.total.Obj) (p : Path (F.proj_obj e) y),
-        Path (F.proj_obj (lift_obj f e p)) x
+/-- A morphism `e : a ⟶ b` is cartesian if every morphism `g : d ⟶ b` factors through it in
+exactly one way over each factorisation of its image in the base. -/
+def CategoryOver.IsCartesian {C : Category.{0, u}} (E : CategoryOver.{u, v} C) {a b : E.total.Obj}
+    (e : E.total.Hom a b) : Prop :=
+  ∀ {d : E.total.Obj} (g : E.total.Hom d b) (h : C.Hom (E.proj_obj d) (E.proj_obj a)),
+    C.comp h (E.proj_hom e) = E.proj_hom g →
+    ∃ k : E.total.Hom d a, (E.proj_hom k = h ∧ E.total.comp k e = g) ∧
+      ∀ k' : E.total.Hom d a, E.proj_hom k' = h → E.total.comp k' e = g → k' = k
 
-/-- A splitting: a cleavage compatible with identities and composition. -/
-structure Splitting {C : Category} (F : FiberedCategory C) extends Cleavage F where
-  /-- Lifting an identity returns the same object. -/
-  split_id : ∀ e, Path (lift_obj (C.id (F.proj_obj e)) e (Path.refl _)) e
-  /-- Lifting a composite agrees with iterated lifting. -/
-  split_comp :
-      ∀ {x y z} (f : C.Hom x y) (g : C.Hom y z) (e : F.total.Obj)
-        (p : Path (F.proj_obj e) z),
-        Path (lift_obj f (lift_obj g e p) (lift_proj g e p))
-             (lift_obj (C.comp f g) e p)
+/-- A fibered category: a morphism of the base with a chosen object over its target has a
+cartesian lift.  The object over the source is part of the lift. -/
+structure FiberedCategory (C : Category.{0, u}) extends CategoryOver.{u, v} C where
+  /-- Morphisms can be lifted. -/
+  lift : ∀ (b : total.Obj) {x : C.Obj} (f : C.Hom x (proj_obj b)),
+    ∃ (a : total.Obj) (e : total.Hom a b),
+      (⟨proj_obj a, proj_hom e⟩ : (y : C.Obj) × C.Hom y (proj_obj b)) = ⟨x, f⟩ ∧
+        toCategoryOver.IsCartesian e
 
-/-! ## Covers and Descent Data -/
+/-- The gerbe over the classifying space of the group. -/
+noncomputable def Cocycle.gerbe (c : Cocycle G A) : FiberedCategory.{u, v} (classifying G) where
+  total := c.category
+  proj_obj := fun _ => ()
+  proj_hom := fun f : G × A => f.1
+  proj_id := fun _ => Path.refl _
+  proj_comp := fun _ _ => Path.refl _
+  lift := fun _ _ f => ⟨(), ((f, 0) : G × A), rfl, fun {_} g h hg => by
+    refine ⟨((h, g.2 - c.val h f) : G × A), ⟨rfl, Prod.ext hg ?_⟩, fun k' hk hc => ?_⟩
+    · show g.2 - c.val h f + 0 + c.val h f = g.2
+      rw [add_zero, sub_add_cancel]
+    · have h1 : k'.1 = h := hk
+      have h2 : k'.2 + 0 + c.val k'.1 f = g.2 := _root_.congrArg Prod.snd hc
+      refine Prod.ext h1 ?_
+      show k'.2 = g.2 - c.val h f
+      rw [← h2, h1, add_zero, add_sub_cancel_right]⟩
 
-/-- A cover by objects in the base category. -/
-structure Cover (C : Category) where
-  /-- Indexing type. -/
-  index : Type u
-  /-- The covered objects. -/
-  obj : index → C.Obj
-  /-- Pairwise overlaps. -/
-  overlap : index → index → C.Obj
-  /-- Triple overlaps. -/
-  triple : index → index → index → C.Obj
-  /-- Overlap projects to the left. -/
-  overlap_left : ∀ i j, Path (overlap i j) (obj i)
-  /-- Overlap projects to the right. -/
-  overlap_right : ∀ i j, Path (overlap i j) (obj j)
-  /-- Triple overlap projects to the left overlap. -/
-  triple_left : ∀ i j k, Path (triple i j k) (overlap i j)
-  /-- Triple overlap projects to the right overlap. -/
-  triple_right : ∀ i j k, Path (triple i j k) (overlap j k)
+/-- A global section of the gerbe: a functor from the base that is a section of the
+projection. -/
+structure Splitting (c : Cocycle G A) where
+  /-- The band component of the section. -/
+  section' : G → A
+  /-- The section respects composition. -/
+  split_comp : ∀ g h, Path (section' g + section' h + c.val g h) (section' (g * h))
 
-/-- Descent data with a cocycle condition. -/
-structure DescentData {C : Category} (F : FiberedCategory C) (U : Cover C) where
-  /-- Local objects on each cover. -/
-  local_obj : U.index → F.total.Obj
-  /-- Each local object lies over the corresponding base object. -/
-  local_proj : ∀ i, Path (F.proj_obj (local_obj i)) (U.obj i)
-  /-- Gluing data on overlaps. -/
-  glue : ∀ i j, Path (local_obj i) (local_obj j)
-  /-- Cocycle condition on triple overlaps. -/
-  cocycle : ∀ i j k,
-    Path (Path.trans (glue i j) (glue j k)) (glue i k)
+/-- Two cocycles that differ by a coboundary. -/
+def Cohomologous (c d : Cocycle G A) : Prop :=
+  ∃ b : G → A, ∀ g h, d.val g h = c.val g h + (b g + b h - b (g * h))
 
-/-! ## Prestack and Stack -/
+/-- This is an equivalence relation. -/
+def cohomologousSetoid (G : Type u) [Group G] (A : Type v) [AddCommGroup A] :
+    Setoid (Cocycle G A) where
+  r := Cohomologous
+  iseqv :=
+    { refl := fun c => ⟨fun _ => 0, fun g h => by simp⟩
+      symm := fun ⟨b, hb⟩ => ⟨fun g => -b g, fun g h => by
+        rw [hb]
+        beta_reduce
+        abel⟩
+      trans := fun ⟨b, hb⟩ ⟨b', hb'⟩ => ⟨fun g => b g + b' g, fun g h => by
+        rw [hb', hb]
+        beta_reduce
+        abel⟩ }
 
-/-- A prestack: descent for morphisms only (structural). -/
-structure Prestack.{u_1, u_2, u_3, u_4, u_5} (C : Category.{u_1, u_2}) where
-  /-- Underlying fibered category. -/
-  fibered : FiberedCategory.{_, _, u_3, u_4} C
-  /-- Descent for morphisms (structural witness). -/
-  descent_morphisms : ∀ U : Cover.{u_5, _, _} C, DescentData fibered U → Prop
+/-- The second cohomology group, as a set of classes. -/
+def H2 (G : Type u) [Group G] (A : Type v) [AddCommGroup A] : Type (max u v) :=
+  Quotient (cohomologousSetoid G A)
 
-/-- A stack: fibered in groupoids with effective descent. -/
-structure Stack.{u_1, u_2, u_3, u_4, u_5} (C : Category.{u_1, u_2}) where
-  /-- Underlying fibered category. -/
-  fibered : FiberedCategory.{_, _, u_3, u_4} C
-  /-- Each fiber is a groupoid. -/
-  is_groupoid : GroupoidStructure fibered.total
-  /-- Effective descent for objects. -/
-  effective_descent : ∀ U : Cover.{u_5, _, _} C, DescentData fibered U → Prop
+/-- The class of a gerbe. -/
+def gerbe_class (c : Cocycle G A) : H2 G A :=
+  Quotient.mk (cohomologousSetoid G A) c
 
-/-! ## Gerbes and Bands -/
+/-- The trivial gerbe. -/
+noncomputable def trivialCocycle (G : Type u) [Group G] (A : Type v) [AddCommGroup A] :
+    Cocycle G A where
+  val := fun _ _ => 0
+  cocycle := fun _ _ _ => Path.refl _
+  one_left := fun _ => Path.refl _
+  one_right := fun _ => Path.refl _
 
-/-- A gerbe: a locally non-empty, connected stack fibered in groupoids. -/
-structure Gerbe.{u_1, u_2, u_3, u_4, u_5} (C : Category.{u_1, u_2}) extends Stack.{_, _, u_3, u_4, u_5} C where
-  /-- Local non-emptiness (structural witness). -/
-  locally_nonempty : Prop
-  /-- Connected fibers (structural witness). -/
-  connected_fibers : Prop
+/-- A gerbe has a global section exactly if its class is that of the trivial gerbe. -/
+theorem splitting_iff (c : Cocycle G A) :
+    Nonempty (Splitting c) ↔ gerbe_class c = gerbe_class (trivialCocycle G A) := by
+  constructor
+  · rintro ⟨s⟩
+    refine Quotient.sound ⟨s.section', fun g h => ?_⟩
+    show (0 : A) = _
+    rw [← (s.split_comp g h).toEq]
+    abel
+  · intro h
+    obtain ⟨b, hb⟩ : Cohomologous c (trivialCocycle G A) := Quotient.exact h
+    refine ⟨⟨b, fun g h => Path.stepChain ?_⟩⟩
+    have e : (0 : A) = c.val g h + (b g + b h - b (g * h)) := hb g h
+    calc b g + b h + c.val g h = c.val g h + (b g + b h - b (g * h)) + b (g * h) := by abel
+      _ = b (g * h) := by rw [← e, zero_add]
 
-/-- A band associated to a gerbe: an automorphism group sheaf. -/
-structure Band (C : Category) where
-  /-- Underlying type of the band (the automorphism group). -/
-  carrier : Type u
-  /-- Identity element of the band. -/
-  bandUnit : carrier
-  /-- Band multiplication (composition of automorphisms). -/
-  bandMul : carrier → carrier → carrier
-  /-- Band inversion. -/
-  bandInv : carrier → carrier
-  /-- Left identity law. -/
-  mul_unit : ∀ (g : carrier), bandMul bandUnit g = g
-  /-- Right identity law. -/
-  unit_mul : ∀ (g : carrier), bandMul g bandUnit = g
-  /-- Left inverse law. -/
-  inv_mul : ∀ (g : carrier), bandMul (bandInv g) g = bandUnit
+/-- An equivalence of gerbes: a functor over the base that is the identity on the band. -/
+structure GerbeEquivalence (c d : Cocycle G A) where
+  /-- The functor on morphisms. -/
+  map : G × A → G × A
+  /-- It lies over the base. -/
+  over_base : ∀ f, Path (map f).1 f.1
+  /-- It commutes with the band. -/
+  band : ∀ g a, Path (map (g, a)).2 ((map (g, 0)).2 + a)
+  /-- It respects composition. -/
+  map_comp : ∀ f g, Path (map (c.category.comp (a := ()) (b := ()) (c := ()) f g))
+    (d.category.comp (a := ()) (b := ()) (c := ()) (map f) (map g))
 
-/-- The band of a gerbe, presented as the trivial group. -/
-noncomputable def band_of {C : Category} (_G : Gerbe C) : Band C :=
-  { carrier := PUnit
-    bandUnit := PUnit.unit
-    bandMul := fun _ _ => PUnit.unit
-    bandInv := fun _ => PUnit.unit
-    mul_unit := fun _ => rfl
-    unit_mul := fun _ => rfl
-    inv_mul := fun _ => rfl }
+/-- Two gerbes are equivalent exactly if they have the same class. -/
+theorem gerbes_classified_by_H2 (c d : Cocycle G A) :
+    Nonempty (GerbeEquivalence c d) ↔ gerbe_class c = gerbe_class d := by
+  constructor
+  · rintro ⟨F⟩
+    refine Quotient.sound ⟨fun g => -(F.map (g, 0)).2, fun g h => ?_⟩
+    have e : F.map (g * h, 0 + 0 + c.val g h) =
+        ((F.map (g, 0)).1 * (F.map (h, 0)).1,
+          (F.map (g, 0)).2 + (F.map (h, 0)).2 + d.val (F.map (g, 0)).1 (F.map (h, 0)).1) :=
+      (F.map_comp (g, 0) (h, 0)).toEq
+    have e2 := _root_.congrArg Prod.snd e
+    rw [(F.band (g * h) _).toEq, (F.over_base (g, 0)).toEq, (F.over_base (h, 0)).toEq] at e2
+    have e3 : (F.map (g * h, 0)).2 + (0 + 0 + c.val g h) =
+        (F.map (g, 0)).2 + (F.map (h, 0)).2 + d.val g h := e2
+    calc d.val g h = (F.map (g, 0)).2 + (F.map (h, 0)).2 + d.val g h -
+          ((F.map (g, 0)).2 + (F.map (h, 0)).2) := by abel
+      _ = (F.map (g * h, 0)).2 + (0 + 0 + c.val g h) -
+          ((F.map (g, 0)).2 + (F.map (h, 0)).2) := by rw [e3]
+      _ = _ := by
+          beta_reduce
+          abel
+  · intro h
+    obtain ⟨b, hb⟩ : Cohomologous c d := Quotient.exact h
+    refine ⟨⟨fun f => (f.1, f.2 - b f.1), fun _ => Path.refl _, fun g a => Path.stepChain ?_,
+      fun f g => Path.stepChain (Prod.ext rfl ?_)⟩⟩
+    · show a - b g = 0 - b g + a
+      abel
+    · show f.2 + g.2 + c.val f.1 g.1 - b (f.1 * g.1) =
+        f.2 - b f.1 + (g.2 - b g.1) + d.val f.1 g.1
+      rw [hb]
+      abel
 
-/-! ## Cohomological Classification -/
+end Gerbes
 
-/-- A placeholder for the second cohomology type of the base. -/
-noncomputable def H2 (_C : Category) : Type u := PUnit
+/-! ## The group of order four -/
 
-/-- The H^2 class of a gerbe. -/
-noncomputable def gerbe_class {C : Category} (_G : Gerbe C) : H2 C :=
-  PUnit.unit
+/-- The cocycle of the extension of the group of order 2 by itself with the cyclic group of
+order 4: it is 1 where both arguments are the generator. -/
+noncomputable def cyclicFour : Cocycle ℤˣ (ZMod 2) where
+  val := fun g h => if g = -1 ∧ h = -1 then 1 else 0
+  cocycle := fun g h k => Path.stepChain (by
+    revert g h k
+    decide)
+  one_left := fun g => Path.stepChain (by
+    revert g
+    decide)
+  one_right := fun g => Path.stepChain (by
+    revert g
+    decide)
 
-/-- A classification map from gerbes to H^2. -/
-structure GerbeClassification.{u_1, u_2, u_3, u_4, u_5, u_6} (C : Category.{u_1, u_2}) where
-  /-- Classifying map. -/
-  classify : Gerbe.{_, _, u_3, u_4, u_5} C → H2.{u_6, _, _} C
-  /-- Injectivity: distinct gerbe classes map to distinct H^2 classes. -/
-  injective : ∀ (G₁ G₂ : Gerbe C), classify G₁ = classify G₂ → classify G₁ = classify G₂
-  /-- Surjectivity: every H^2 class arises from some gerbe. -/
-  surjective : ∀ (h : H2 C), ∃ (G : Gerbe C), classify G = h
+/-- It has no section, because the generator lifts only to elements of order 4. -/
+theorem cyclicFour_not_split : IsEmpty (Splitting cyclicFour) := by
+  constructor
+  intro s
+  have h1 := (s.split_comp 1 1).toEq
+  have h2 := (s.split_comp (-1) (-1)).toEq
+  have e1 : cyclicFour.val 1 1 = 0 := by decide +kernel
+  have e2 : cyclicFour.val (-1) (-1) = 1 := by decide +kernel
+  rw [e1, mul_one, add_zero] at h1
+  rw [e2, show (-1 : ℤˣ) * -1 = 1 by decide] at h2
+  have h3 : ∀ x y : ZMod 2, x + x = x → y + y + 1 = x → False := by decide
+  exact h3 _ _ h1 h2
 
-/-- Gerbes are classified by H^2 (structural statement). -/
-noncomputable def gerbes_classified_by_H2 (C : Category) (G₀ : Gerbe C) : GerbeClassification C :=
-  { classify := fun _ => PUnit.unit
-    injective := fun _ _ h => h
-    surjective := fun _ => ⟨G₀, rfl⟩ }
-
-
-/-! ## Path lemmas -/
-
-theorem stacks_and_gerbes_path_refl {α : Type u} (x : α) : Path.refl x = Path.refl x :=
-  rfl
-
-theorem stacks_and_gerbes_path_symm {α : Type u} {x y : α} (h : Path x y) : Path.symm h = Path.symm h :=
-  rfl
-
-theorem stacks_and_gerbes_path_trans {α : Type u} {x y z : α}
-    (h₁ : Path x y) (h₂ : Path y z) : Path.trans h₁ h₂ = Path.trans h₁ h₂ :=
-  rfl
-
-theorem stacks_and_gerbes_path_symm_symm {α : Type u} {x y : α} (h : Path x y) :
-    Path.symm (Path.symm h) = h :=
-  Path.symm_symm h
-
-theorem stacks_and_gerbes_path_trans_refl_left {α : Type u} {x y : α} (h : Path x y) :
-    Path.trans (Path.refl x) h = h :=
-  Path.trans_refl_left h
-
-theorem stacks_and_gerbes_path_trans_refl_right {α : Type u} {x y : α} (h : Path x y) :
-    Path.trans h (Path.refl y) = h :=
-  Path.trans_refl_right h
-
-theorem stacks_and_gerbes_path_trans_assoc {α : Type u} {x y z w : α}
-    (h₁ : Path x y) (h₂ : Path y z) (h₃ : Path z w) :
-    Path.trans (Path.trans h₁ h₂) h₃ = Path.trans h₁ (Path.trans h₂ h₃) :=
-  Path.trans_assoc h₁ h₂ h₃
-
-def stacks_and_gerbes_path_toEq_ofEq {α : Type u} {x y : α} (h : x = y) :
-    Path.toEq (Path.mk [Step.mk _ _ h] h) = h :=
-  Path.toEq_ofEq h
-
+/-- So there are at least two classes. -/
+theorem h2_nontrivial :
+    gerbe_class cyclicFour ≠ gerbe_class (trivialCocycle ℤˣ (ZMod 2)) := by
+  intro h
+  obtain ⟨s⟩ := (splitting_iff cyclicFour).2 h
+  exact cyclicFour_not_split.false s
 
 end StacksAndGerbes
 end Topology

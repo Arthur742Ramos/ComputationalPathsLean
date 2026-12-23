@@ -2,9 +2,9 @@
 # Handle Decompositions via Computational Paths
 
 This module formalizes handle decompositions of manifolds using the
-computational paths framework. We define handles of various indices,
-attachment maps, handle slides, handle cancellation, and cobordism
-decomposition into handles.
+computational paths framework. We define handles of various indices, the
+Euler characteristic of a decomposition, handle cancellation, connected sums,
+and the relative homology of cobordisms with handles in two neighbouring indices.
 
 ## Mathematical Background
 
@@ -12,8 +12,21 @@ A handle decomposition expresses a manifold as built by successively
 attaching handles:
 - **k-handle**: D^k × D^{n-k} attached along ∂D^k × D^{n-k}
 - **Handle slide**: isotopy of the attaching sphere
-- **Handle cancellation**: complementary handles (k and k+1) cancel
+- **Handle cancellation**: a k-handle and a (k+1)-handle cancel if the attaching sphere of
+  the second one meets the belt sphere of the first one transversally in exactly one point
 - **Every cobordism admits a handle decomposition** (Morse theory)
+
+## Main results
+
+- `chi_eq_counts`: the Euler characteristic from the numbers of handles
+- `HandleCancellation.chi_eq`: cancellation keeps it, and `removal_changes_chi` shows that
+  removing one handle does not
+- `surface_chi`: a closed surface of genus `g` has Euler characteristic `2 - 2 g`
+- `connectedSum_chi`: the Euler characteristic of a connected sum
+- `isAcyclic_iff`: the relative homology of a cobordism with handles in two neighbouring
+  indices vanishes if and only if its incidence matrix has determinant 1 or -1
+- `HandleCancellation.pair_isAcyclic`: this holds for a pair of handles that cancels, and by
+  `onePair_isAcyclic` it fails for a pair with intersection number 2
 
 ## References
 
@@ -23,223 +36,296 @@ attaching handles:
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.Transvection
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Topology
 namespace HandleDecomposition
 
-open Algebra HomologicalAlgebra
-
-universe u
-
 /-! ## Handles -/
 
-/-- A handle of index k on an n-dimensional manifold. -/
+/-- A handle in dimension `n`. -/
 structure Handle (n : Nat) where
-  /-- Handle index: 0 ≤ k ≤ n. -/
+  /-- The index. -/
   index : Nat
-  /-- Index is at most the dimension. -/
+  /-- It is at most the dimension. -/
   index_le : index ≤ n
-  /-- The core disk D^k (represented by its type). -/
-  core : Type u
-  /-- The cocore disk D^{n-k}. -/
-  cocore : Type u
 
-/-- A 0-handle is a ball D^n. -/
-noncomputable def zeroHandle (n : Nat) (ball : Type u) : Handle n :=
-  { index := 0, index_le := Nat.zero_le n,
-    core := PUnit, cocore := ball }
+/-- A 0-handle: a ball. -/
+def zeroHandle (n : Nat) : Handle n := ⟨0, Nat.zero_le n⟩
 
-/-- An n-handle is a ball D^n attached along the full boundary. -/
-noncomputable def topHandle (n : Nat) (ball : Type u) : Handle n :=
-  { index := n, index_le := Nat.le_refl n,
-    core := ball, cocore := PUnit }
+/-- A handle of top index: a ball that closes a boundary sphere. -/
+def topHandle (n : Nat) : Handle n := ⟨n, le_refl n⟩
 
-/-! ## Attaching Data -/
-
-/-- Attaching data for a handle: how the handle is glued to the boundary. -/
-structure AttachingData.{u_1} (n : Nat) where
-  /-- The handle being attached. -/
-  handle : Handle.{u_1} n
-  /-- The boundary of the manifold before attachment. -/
-  boundary : Type u
-  /-- The attaching region: ∂D^k × D^{n-k} → ∂M. -/
-  attachMap : Type u
-  /-- The belt sphere S^{n-k-1}. -/
-  beltSphere : Type u
-
-/-- The attaching sphere S^{k-1} of a handle of index k. -/
+/-- The attaching sphere of a handle of positive index.  The belt sphere of a handle of top
+index is empty, and its dimension is -1. -/
 structure AttachingSphere (n : Nat) (h : Handle n) where
-  /-- Carrier of the attaching sphere. -/
-  carrier : Type u
-  /-- Dimension of the attaching sphere is k-1 (for k ≥ 1). -/
+  /-- Its dimension. -/
   sphereDim : Nat
-  /-- Dimension matches index minus 1. -/
-  dim_eq : h.index ≥ 1 → Path sphereDim (h.index - 1)
+  /-- The dimension of the belt sphere, with -1 for the empty one. -/
+  beltDim : Int
+  /-- The attaching sphere bounds the core. -/
+  dim_eq : Path (sphereDim + 1) h.index
+  /-- The belt sphere bounds the cocore. -/
+  belt_eq : Path ((h.index : Int) + beltDim + 1) (n : Int)
+
+/-- The attaching sphere and the belt sphere have dimensions that add up to `n - 2`. -/
+theorem AttachingSphere.dims {n : Nat} {h : Handle n} (a : AttachingSphere n h) :
+    (a.sphereDim : Int) + a.beltDim + 2 = n := by
+  have h1 := a.dim_eq.toEq
+  have h2 := a.belt_eq.toEq
+  omega
+
+/-- The belt sphere is empty exactly for the handles of top index. -/
+theorem AttachingSphere.belt_empty_iff {n : Nat} {h : Handle n} (a : AttachingSphere n h) :
+    a.beltDim = -1 ↔ h.index = n := by
+  have h2 := a.belt_eq.toEq
+  omega
+
+/-- Every handle of positive index has an attaching sphere.  This includes the top handles. -/
+noncomputable def attachingSphere {n : Nat} (h : Handle n) (pos : 0 < h.index) :
+    AttachingSphere n h where
+  sphereDim := h.index - 1
+  beltDim := (n : Int) - h.index - 1
+  dim_eq := Path.stepChain (by omega)
+  belt_eq := Path.stepChain (by omega)
 
 /-! ## Handle Decomposition -/
 
-/-- A handle decomposition of a manifold: a sequence of handle attachments. -/
-structure Decomposition.{u_1} (n : Nat) where
-  /-- Carrier type of the manifold. -/
-  manifold : Type u
-  /-- Ordered list of handles. -/
-  handles : List (Handle.{u_1} n)
-  /-- The handles are non-decreasing in index (handles attached in order). -/
-  ordered : ∀ i j : Fin handles.length,
-    i.val ≤ j.val → (handles.get i).index ≤ (handles.get j).index
-  /-- Number of k-handles. -/
-  handleCount : Nat → Nat
-  /-- Handle count equals filtered length. -/
-  count_eq : ∀ k, handleCount k =
-    (handles.filter (fun h => h.index == k)).length
+/-- A handle decomposition: handles in the order in which they are attached. -/
+structure Decomposition (n : Nat) where
+  /-- The handles. -/
+  handles : List (Handle n)
+  /-- The indices don't decrease. -/
+  ordered : handles.Pairwise (fun h k => h.index ≤ k.index)
 
-/-- Every closed manifold admits a handle decomposition (structural
-    witness from Morse theory). -/
-structure ExistenceTheorem.{u_1} (n : Nat) where
-  /-- The closed manifold. -/
-  manifold : Type u
-  /-- A handle decomposition for it. -/
-  decomp : Decomposition.{_, u_1} n
-  /-- Same manifold. -/
-  same : Path decomp.manifold manifold
+/-- Number of handles of index `k`. -/
+def count {n : Nat} (l : List (Handle n)) (k : Nat) : Nat :=
+  (l.filter (fun h => h.index == k)).length
+
+/-- The Euler characteristic of a list of handles. -/
+def chi {n : Nat} (l : List (Handle n)) : Int :=
+  (l.map (fun h => (-1) ^ h.index)).sum
+
+@[simp] theorem chi_nil {n : Nat} : chi ([] : List (Handle n)) = 0 := rfl
+
+@[simp] theorem chi_cons {n : Nat} (h : Handle n) (l : List (Handle n)) :
+    chi (h :: l) = (-1) ^ h.index + chi l := by
+  simp [chi]
+
+theorem chi_append {n : Nat} (l m : List (Handle n)) : chi (l ++ m) = chi l + chi m := by
+  simp [chi]
+
+/-- The Euler characteristic from the numbers of handles. -/
+theorem chi_eq_counts {n : Nat} (l : List (Handle n)) :
+    chi l = ∑ k ∈ Finset.range (n + 1), (-1) ^ k * (count l k : Int) := by
+  induction l with
+  | nil => simp [count]
+  | cons h l ih =>
+      have h1 : ∀ k, (-1 : Int) ^ k * (count (h :: l) k : Int) =
+          (-1) ^ k * (count l k : Int) + if h.index = k then (-1) ^ k else 0 := by
+        intro k
+        unfold count
+        by_cases hk : h.index = k <;> simp [hk]
+        ring
+      rw [Finset.sum_congr rfl (fun k _ => h1 k), Finset.sum_add_distrib, ← ih,
+        Finset.sum_ite_eq, if_pos (Finset.mem_range.2 (Nat.lt_succ_of_le h.index_le)),
+        chi_cons]
+      ring
 
 /-! ## Handle Slides -/
 
-/-- A handle slide: isotopy that moves the attaching sphere of one handle
-    across the belt sphere of another handle of the same index. -/
-structure HandleSlide.{u_1, u_2, u_3} (n : Nat) where
-  /-- The decomposition before the slide. -/
-  before : Decomposition.{u_1, u_2} n
-  /-- The decomposition after the slide. -/
-  after : Decomposition.{_, u_3} n
-  /-- Index of the handle being slid. -/
-  slideIndex : Nat
-  /-- The resulting manifold is diffeomorphic (same Path). -/
-  diffeo : Path before.manifold after.manifold
-  /-- The number of handles is preserved. -/
-  handle_count_preserved : Path before.handles.length after.handles.length
+/-- A handle slide: the attaching maps change, the indices don't. -/
+structure HandleSlide (n : Nat) where
+  /-- The handles before the slide. -/
+  before : List (Handle n)
+  /-- The handles after the slide. -/
+  after : List (Handle n)
+  /-- The indices are the same. -/
+  same_indices : Path (before.map Handle.index) (after.map Handle.index)
 
-/-- Handle slides preserve the diffeomorphism type. -/
-noncomputable def slide_preserves (n : Nat) (s : HandleSlide n) :
-    Path s.before.manifold s.after.manifold :=
-  s.diffeo
+/-- A slide keeps the Euler characteristic. -/
+noncomputable def HandleSlide.chi_eq {n : Nat} (s : HandleSlide n) :
+    Path (chi s.before) (chi s.after) :=
+  Path.stepChain (by
+    have h : ∀ l : List (Handle n), chi l = ((l.map Handle.index).map (fun k => (-1) ^ k)).sum := by
+      intro l
+      rw [List.map_map]
+      rfl
+    rw [h, h, s.same_indices.toEq])
 
 /-! ## Handle Cancellation -/
 
-/-- Handle cancellation: a k-handle and a (k+1)-handle cancel if the
-    attaching sphere of the (k+1)-handle meets the belt sphere of the
-    k-handle transversely in a single point. -/
-structure HandleCancellation.{u_1, u_2, u_3} (n : Nat) where
-  /-- The decomposition before cancellation. -/
-  before : Decomposition.{u_1, u_2} n
-  /-- The decomposition after cancellation (two fewer handles). -/
-  after : Decomposition.{_, u_3} n
-  /-- Index of the cancelling pair. -/
-  cancelIndex : Nat
-  /-- Before has two more handles. -/
-  count_decrease : Path (before.handles.length) (after.handles.length + 2)
-  /-- The manifold is unchanged. -/
-  diffeo : Path before.manifold after.manifold
+/-- Cancellation of a handle of index `k` with one of index `k + 1`: the attaching sphere of
+the upper handle meets the belt sphere of the lower one in exactly one point.  The points are
+given by their signs. -/
+structure HandleCancellation (n : Nat) where
+  /-- The handles that are not touched. -/
+  rest : List (Handle n)
+  /-- The lower handle. -/
+  lower : Handle n
+  /-- The upper handle. -/
+  upper : Handle n
+  /-- Their indices are consecutive. -/
+  consecutive : Path upper.index (lower.index + 1)
+  /-- The signs of the transverse intersections of the attaching sphere of the upper handle
+  with the belt sphere of the lower one. -/
+  signs : List Bool
+  /-- There is exactly one intersection. -/
+  one_point : Path signs.length 1
 
-/-- Handle cancellation preserves the manifold. -/
-noncomputable def cancel_preserves (n : Nat) (c : HandleCancellation n) :
-    Path c.before.manifold c.after.manifold :=
-  c.diffeo
+/-- The intersection number of the two spheres. -/
+def HandleCancellation.incidence {n : Nat} (c : HandleCancellation n) : Int :=
+  (c.signs.map (fun s => if s then 1 else -1)).sum
+
+/-- It is 1 or -1. -/
+theorem HandleCancellation.incidence_eq {n : Nat} (c : HandleCancellation n) :
+    c.incidence = 1 ∨ c.incidence = -1 := by
+  obtain ⟨s, hs⟩ := List.length_eq_one_iff.1 c.one_point.toEq
+  unfold HandleCancellation.incidence
+  rw [hs]
+  cases s
+  · exact Or.inr rfl
+  · exact Or.inl rfl
+
+/-- Cancellation removes two handles. -/
+noncomputable def HandleCancellation.count_decrease {n : Nat} (c : HandleCancellation n) :
+    Path (c.lower :: c.upper :: c.rest).length (c.rest.length + 2) :=
+  Path.stepChain (by simp)
+
+/-- Cancellation keeps the Euler characteristic.  This uses only the indices of the two
+handles. -/
+noncomputable def HandleCancellation.chi_eq {n : Nat} (c : HandleCancellation n) :
+    Path (chi (c.lower :: c.upper :: c.rest)) (chi c.rest) :=
+  Path.stepChain (by
+    rw [chi_cons, chi_cons, c.consecutive.toEq, pow_succ]
+    ring)
+
+/-- Removing a single handle changes it. -/
+theorem removal_changes_chi {n : Nat} (h : Handle n) (l : List (Handle n)) :
+    chi (h :: l) ≠ chi l := by
+  rw [chi_cons]
+  intro he
+  exact pow_ne_zero h.index (show (-1 : Int) ≠ 0 by decide) (by linarith)
+
+/-! ## Closed surfaces -/
+
+/-- The surface of genus `g`: a disc, `2 g` bands and another disc. -/
+def surface (g : Nat) : Decomposition 2 where
+  handles := zeroHandle 2 :: (List.replicate (2 * g) ⟨1, Nat.le_succ 1⟩ ++ [topHandle 2])
+  ordered := by
+    rw [List.pairwise_cons, List.pairwise_append]
+    refine ⟨fun _ _ => Nat.zero_le _, List.pairwise_replicate.2 (Or.inr (le_refl _)),
+      List.pairwise_singleton _ _, ?_⟩
+    intro a ha b hb
+    rw [List.eq_of_mem_replicate ha, List.mem_singleton.1 hb]
+    exact Nat.le_succ 1
+
+/-- Its Euler characteristic is `2 - 2 g`. -/
+noncomputable def surface_chi (g : Nat) : Path (chi (surface g).handles) (2 - 2 * (g : Int)) :=
+  Path.stepChain (by
+    have h : ∀ m, chi (List.replicate m (⟨1, Nat.le_succ 1⟩ : Handle 2)) = -(m : Int) := by
+      intro m
+      induction m with
+      | zero => rfl
+      | succ m ih =>
+          rw [List.replicate_succ, chi_cons, ih]
+          push_cast
+          ring
+    show chi (_ :: _) = _
+    rw [chi_cons, chi_append, h, chi_cons, chi_nil]
+    simp only [zeroHandle, topHandle]
+    push_cast
+    ring)
+
+/-- Surfaces of different genus have different Euler characteristic, so no slides and
+cancellations lead from one to the other. -/
+theorem surface_chi_inj (g h : Nat) (e : chi (surface g).handles = chi (surface h).handles) :
+    g = h := by
+  rw [(surface_chi g).toEq, (surface_chi h).toEq] at e
+  omega
+
+/-! ## Connected sums -/
+
+/-- A closed connected manifold: one 0-handle, one top handle and others in between. -/
+def closed {n : Nat} (l : List (Handle n)) : List (Handle n) :=
+  zeroHandle n :: (l ++ [topHandle n])
+
+/-- The connected sum has the middle handles of both. -/
+def connectedSum {n : Nat} (l m : List (Handle n)) : List (Handle n) :=
+  closed (l ++ m)
+
+/-- The Euler characteristic of a connected sum: the sum of the Euler characteristics less
+that of a sphere. -/
+noncomputable def connectedSum_chi {n : Nat} (l m : List (Handle n)) :
+    Path (chi (connectedSum l m)) (chi (closed l) + chi (closed m) - (1 + (-1) ^ n)) :=
+  Path.stepChain (by
+    simp only [connectedSum, closed, chi_cons, chi_append, chi_nil, zeroHandle, topHandle,
+      pow_zero]
+    ring)
 
 /-! ## Cobordism and Handles -/
 
-/-- A cobordism W between manifolds M₀ and M₁ with a handle decomposition. -/
-structure CobordismHandles.{u_1} (n : Nat) where
-  /-- The cobordism (n+1)-manifold. -/
-  cobordism : Type u
-  /-- Lower boundary. -/
-  lowerBound : Type u
-  /-- Upper boundary. -/
-  upperBound : Type u
-  /-- Handle decomposition of the cobordism. -/
-  decomp : Decomposition.{_, u_1} (n + 1)
-  /-- Cobordism manifold matches the decomposition. -/
-  cobord_eq : Path decomp.manifold cobordism
+/-- A cobordism with handles of index `k` and `k + 1` only, by the intersection numbers of the
+attaching spheres with the belt spheres. -/
+structure CobordismHandles where
+  /-- Number of handles of index `k`, and of index `k + 1`. -/
+  rank : Nat
+  /-- The incidence matrix. -/
+  incidence : Matrix (Fin rank) (Fin rank) Int
 
-/-- The h-cobordism theorem: an h-cobordism (W; M₀, M₁) in dimension ≥ 6
-    with π₁(W) = 0 is a product M₀ × [0,1]. -/
-structure HCobordismTheorem.{u_1, u_2} where
-  /-- Dimension (must be ≥ 6). -/
-  dim : Nat
-  /-- Dimension bound. -/
-  dim_ge : dim ≥ 6
-  /-- The h-cobordism. -/
-  cobordism : CobordismHandles.{u_1, u_2} dim
-  /-- Order of the fundamental group π₁(W). -/
-  pi1Order : Nat
-  /-- Simply connected: π₁(W) is trivial, i.e. has order `1` — a genuine `Nat`
-      computational path (replacing the `True` placeholder). -/
-  simply_connected : Path pi1Order 1
-  /-- All handles cancel: the decomposition is trivial. -/
-  trivial_decomp : Path cobordism.decomp.handles.length 0
-  /-- The boundaries are diffeomorphic. -/
-  boundaries_diffeo : Path cobordism.lowerBound cobordism.upperBound
+/-- The boundary map of the handles is invertible: the integral homology of the cobordism
+relative to its lower end vanishes.  Every h-cobordism has this property.  The converse needs
+conditions on the fundamental groups of the cobordism and of its ends, which are not part of
+these data. -/
+def CobordismHandles.IsAcyclic (W : CobordismHandles) : Prop :=
+  IsUnit W.incidence
 
-/-- The h-cobordism theorem implies boundary diffeomorphism. -/
-noncomputable def hcobordism_diffeo (H : HCobordismTheorem) :
-    Path H.cobordism.lowerBound H.cobordism.upperBound :=
-  H.boundaries_diffeo
+/-- This holds if and only if the determinant is 1 or -1. -/
+theorem isAcyclic_iff (W : CobordismHandles) :
+    W.IsAcyclic ↔ W.incidence.det = 1 ∨ W.incidence.det = -1 := by
+  unfold CobordismHandles.IsAcyclic
+  rw [Matrix.isUnit_iff_isUnit_det, Int.isUnit_iff]
 
-/-! ## Relative Handle Decomposition and Euler Characteristic -/
+/-- Sliding the handle `i` of index `k + 1` over a different handle `j`. -/
+def CobordismHandles.slide (W : CobordismHandles) (i j : Fin W.rank) (c : Int)
+    (_h : i ≠ j) : CobordismHandles where
+  rank := W.rank
+  incidence := Matrix.transvection i j c * W.incidence
 
-/-- Euler characteristic from a handle decomposition: χ = Σ (-1)^k c_k. -/
-structure HandleEuler (n : Nat) (D : Decomposition n) where
-  /-- Euler characteristic. -/
-  euler : Int
-  /-- Euler characteristic equals alternating sum of handle counts. -/
-  euler_eq : Path euler
-    (List.foldl (· + ·) 0
-      (List.map (fun k => if k % 2 == 0 then (D.handleCount k : Int)
-                          else -(D.handleCount k : Int))
-                (List.range (n + 1))))
+/-- A slide keeps the determinant. -/
+noncomputable def CobordismHandles.slide_det (W : CobordismHandles) (i j : Fin W.rank)
+    (c : Int) (h : i ≠ j) : Path (W.slide i j c h).incidence.det W.incidence.det :=
+  Path.stepChain (by
+    show (Matrix.transvection i j c * W.incidence).det = _
+    rw [Matrix.det_mul, Matrix.det_transvection_of_ne i j h, one_mul])
 
-/-- The Euler characteristic from handles is a topological invariant. -/
-noncomputable def handle_euler_eq (n : Nat) (D : Decomposition n) (H : HandleEuler n D) :
-    Int := H.euler
+/-- So it doesn't change whether the relative homology vanishes. -/
+theorem CobordismHandles.slide_isAcyclic (W : CobordismHandles) (i j : Fin W.rank)
+    (c : Int) (h : i ≠ j) : (W.slide i j c h).IsAcyclic ↔ W.IsAcyclic := by
+  rw [isAcyclic_iff, isAcyclic_iff, (W.slide_det i j c h).toEq]
 
+/-- One pair of handles with intersection number `d`. -/
+def onePair (d : Int) : CobordismHandles where
+  rank := 1
+  incidence := Matrix.of (fun _ _ => d)
 
-/-! ## Path lemmas -/
+/-- The relative homology vanishes exactly for `d = 1` or `d = -1`.  For `d = 2` it has
+order 2. -/
+theorem onePair_isAcyclic (d : Int) : (onePair d).IsAcyclic ↔ d = 1 ∨ d = -1 := by
+  rw [isAcyclic_iff]
+  have h : (onePair d).incidence.det = d := Matrix.det_fin_one _
+  rw [h]
 
-theorem handle_decomposition_path_refl {α : Type u} (x : α) : Path.refl x = Path.refl x :=
-  rfl
-
-theorem handle_decomposition_path_symm {α : Type u} {x y : α} (h : Path x y) : Path.symm h = Path.symm h :=
-  rfl
-
-theorem handle_decomposition_path_trans {α : Type u} {x y z : α}
-    (h₁ : Path x y) (h₂ : Path y z) : Path.trans h₁ h₂ = Path.trans h₁ h₂ :=
-  rfl
-
-theorem handle_decomposition_path_symm_symm {α : Type u} {x y : α} (h : Path x y) :
-    Path.symm (Path.symm h) = h :=
-  Path.symm_symm h
-
-theorem handle_decomposition_path_trans_refl_left {α : Type u} {x y : α} (h : Path x y) :
-    Path.trans (Path.refl x) h = h :=
-  Path.trans_refl_left h
-
-theorem handle_decomposition_path_trans_refl_right {α : Type u} {x y : α} (h : Path x y) :
-    Path.trans h (Path.refl y) = h :=
-  Path.trans_refl_right h
-
-theorem handle_decomposition_path_trans_assoc {α : Type u} {x y z w : α}
-    (h₁ : Path x y) (h₂ : Path y z) (h₃ : Path z w) :
-    Path.trans (Path.trans h₁ h₂) h₃ = Path.trans h₁ (Path.trans h₂ h₃) :=
-  Path.trans_assoc h₁ h₂ h₃
-
-def handle_decomposition_path_toEq_ofEq {α : Type u} {x y : α} (h : x = y) :
-    Path.toEq (Path.mk [Step.mk _ _ h] h) = h :=
-  Path.toEq_ofEq h
-
+/-- A pair of handles that cancels has no relative homology. -/
+theorem HandleCancellation.pair_isAcyclic {n : Nat} (c : HandleCancellation n) :
+    (onePair c.incidence).IsAcyclic :=
+  (onePair_isAcyclic _).2 c.incidence_eq
 
 end HandleDecomposition
 end Topology

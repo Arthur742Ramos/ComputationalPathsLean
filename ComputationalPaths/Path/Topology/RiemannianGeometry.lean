@@ -2,10 +2,10 @@
 # Riemannian Geometry via Computational Paths
 
 This module formalizes Riemannian geometry using the computational paths
-framework. We define Riemannian metrics, the Levi-Civita connection,
-curvature tensors (Riemann, Ricci, scalar), geodesics, parallel transport,
-sectional curvature, and key theorems including the Bianchi identities,
-Gauss-Bonnet (abstract), and comparison theorems.
+framework, for its algebraic part and for surfaces made of triangles. We define
+metrics, the Levi-Civita connection from the derivatives of the metric,
+curvature tensors, sectional curvature, geodesics in flat space, and prove the
+Gauss-Bonnet theorem for angle defects.
 
 ## Mathematical Background
 
@@ -18,6 +18,17 @@ varying positive-definite inner product on each tangent space:
 - **Geodesics**: curves of zero acceleration, locally length-minimizing
 - **Bianchi identities**: algebraic and differential symmetries of curvature
 
+## Main results
+
+- `LeviCivitaConnection.unique`: a torsion-free metric connection is determined by the
+  derivatives of the metric, and `leviCivita` constructs it; `torsion_needed` shows that
+  metric connections with torsion are not unique
+- `sectional_determines`: the sectional curvature determines the curvature tensor
+- `constant_curvature_unique`: a tensor has at most one constant curvature
+- `Geodesic.unique`: a geodesic is determined by its start and its velocity
+- `gauss_bonnet`, `positive_curvature`: the total angle defect is `360` times the Euler
+  characteristic, so positive curvature makes that positive
+
 ## References
 
 - do Carmo, "Riemannian Geometry"
@@ -26,707 +37,407 @@ varying positive-definite inner product on each tangent space:
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fintype.Prod
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Topology
 namespace RiemannianGeometry
 
-open Algebra HomologicalAlgebra
-
 universe u
 
-/-! ## Genuine computational-path primitives for curvature data
+/-! ## Metrics -/
 
-The scalar curvature data recorded throughout this module (inner products,
-sectional/Ricci/scalar values, Einstein contractions) lives in `Int`.  The
-primitives below turn the *algebra* of that data into genuine computational
-paths: each is a real rewrite trace (associativity / commutativity of the
-curvature contributions), not a `True` placeholder or a reflexive stub.  They
-are reused below to build multi-step `Path.trans` chains and non-decorative
-`RwEq` coherences over concrete integers. -/
+/-- A metric on the tangent vectors at a point. -/
+structure RiemannianMetric (V : Type u) [AddCommGroup V] where
+  /-- The scalar product. -/
+  inner : V →+ V →+ Int
+  /-- It is symmetric. -/
+  symmetric : ∀ v w, Path (inner v w) (inner w v)
+  /-- It is positive definite. -/
+  positiveDef : ∀ v, v ≠ 0 → 0 < inner v v
 
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on curvature contributions,
-    a genuine single-step computational path witnessed by `Int.add_assoc`. -/
-noncomputable def dAssoc (a b c : Int) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Int.add_assoc a b c)
+/-- The determinant of the scalar products of two vectors: the square of the area. -/
+def RiemannianMetric.gram {V : Type u} [AddCommGroup V] (g : RiemannianMetric V) (v w : V) :
+    Int :=
+  g.inner v v * g.inner w w - g.inner v w * g.inner v w
 
-/-- Commutativity rewrite `a + b ⤳ b + a`, a genuine single step over `Int`. -/
-noncomputable def dComm (a b : Int) : Path (a + b) (b + a) :=
-  Path.ofEq (Int.add_comm a b)
+/-- Orthogonal vectors that are not 0 span an area. -/
+theorem RiemannianMetric.gram_pos {V : Type u} [AddCommGroup V] (g : RiemannianMetric V)
+    (v w : V) (hv : v ≠ 0) (hw : w ≠ 0) (h : g.inner v w = 0) : 0 < g.gram v w := by
+  unfold RiemannianMetric.gram
+  rw [h, mul_zero, sub_zero]
+  exact mul_pos (g.positiveDef v hv) (g.positiveDef w hw)
 
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` obtained by congruence in the
-    right argument — a genuine step over the opaque summands. -/
-noncomputable def dInner (a b c : Int) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Int.add_comm b c))
-
-/-- Multiplicative commutativity `a * b ⤳ b * a`, a genuine single step used for
-    the symmetry of the model metric `g(v, w) = v · w`. -/
-noncomputable def dMulComm (a b : Int) : Path (a * b) (b * a) :=
-  Path.ofEq (Int.mul_comm a b)
-
-/-- A genuine **two-step** computational path on a curvature slice: first
-    reassociate `(a + b) + c ⤳ a + (b + c)`, then commute the inner pair
-    `⤳ a + (c + b)`.  The trace has length two — this is not a reflexive path. -/
-noncomputable def dTwoStep (a b c : Int) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- The two-step slice path composed with its inverse cancels to the reflexive
-    path — a genuine `trans_symm` (`cmpA_inv`) `RwEq` coherence on a length-two
-    trace rather than a decorative reflexive one. -/
-noncomputable def dCancel (a b c : Int) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold curvature
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def dTriple_assoc {a b c d : Int}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-! ## Tangent Spaces and Metrics -/
-
-/-- An abstract tangent bundle: assigns to each point a tangent space. -/
-structure TangentBundle where
-  /-- Carrier type (points of the manifold). -/
-  manifold : Type u
-  /-- Tangent vector type at each point. -/
-  tangentAt : manifold → Type u
-  /-- Zero tangent vector at each point. -/
-  zeroVec : (p : manifold) → tangentAt p
-  /-- Fiberwise addition of tangent vectors. -/
-  add : (p : manifold) → tangentAt p → tangentAt p → tangentAt p
-  /-- Fiberwise negation of tangent vectors. -/
-  neg : (p : manifold) → tangentAt p → tangentAt p
-  /-- Dimension. -/
-  dim : Nat
-
-/-- A Riemannian metric: a smoothly varying inner product on tangent spaces.
-    Modelled as a symmetric positive-definite bilinear form. -/
-structure RiemannianMetric (TB : TangentBundle) where
-  /-- Inner product at each point: g_p(v, w). -/
-  inner : (p : TB.manifold) → TB.tangentAt p → TB.tangentAt p → Int
-  /-- Symmetry: g(v,w) = g(w,v). -/
-  symmetric : ∀ p v w, Path (inner p v w) (inner p w v)
-  /-- Bilinearity (left): g(v+w, u) = g(v,u) + g(w,u) as a genuine `Int` path. -/
-  bilinear : ∀ (p : TB.manifold) (u v w : TB.tangentAt p),
-    Path (inner p (TB.add p v w) u) (inner p v u + inner p w u)
-  /-- Positive definiteness: g(v,v) ≥ 0. -/
-  positiveDef : ∀ p v, inner p v v ≥ 0
-  /-- Non-degeneracy: g(v,v) = 0 implies v is zero. -/
-  nondegenerate : ∀ p v, inner p v v = 0 →
-    Path v (TB.zeroVec p)
-
-/-- A Riemannian manifold: a tangent bundle equipped with a Riemannian metric. -/
-structure RiemannianManifold.{u_1} where
-  /-- The underlying tangent bundle. -/
-  bundle : TangentBundle.{u_1}
-  /-- The Riemannian metric. -/
-  metric : RiemannianMetric bundle
-
-/-! ## Vector Fields and Lie Bracket -/
-
-/-- A vector field: a section of the tangent bundle. -/
-structure VectorField (TB : TangentBundle) where
-  /-- The vector field assigns a tangent vector at each point. -/
-  field : (p : TB.manifold) → TB.tangentAt p
-
-/-- The Lie bracket of two vector fields [X, Y]. -/
-structure LieBracket (TB : TangentBundle) where
-  /-- First vector field. -/
-  X : VectorField TB
-  /-- Second vector field. -/
-  Y : VectorField TB
-  /-- Result vector field [X, Y]. -/
-  bracket : VectorField TB
-  /-- The reversed bracket [Y, X]. -/
-  bracketRev : VectorField TB
-  /-- The Jacobiator field [X,[Y,Z]] + [Y,[Z,X]] + [Z,[X,Y]]. -/
-  jacobiator : VectorField TB
-  /-- Anti-symmetry: [X, Y] = -[Y, X], a genuine path over the fibers. -/
-  antiSymmetric : ∀ p, Path (bracket.field p) (TB.neg p (bracketRev.field p))
-  /-- Jacobi identity: the Jacobiator vanishes, a genuine path to the zero vector. -/
-  jacobi : ∀ p, Path (jacobiator.field p) (TB.zeroVec p)
-
-/-! ## Connections -/
-
-/-- An affine connection on a tangent bundle: ∇_X Y. -/
-structure Connection (TB : TangentBundle) where
-  /-- Covariant derivative: ∇_X Y at a point. -/
-  covariantDeriv : (p : TB.manifold) → TB.tangentAt p → VectorField TB →
-    TB.tangentAt p
-  /-- Leibniz/additivity in the field argument: ∇_v (Y + Z) = ∇_v Y + ∇_v Z,
-      a genuine path over the fibers. -/
-  leibniz : ∀ (p : TB.manifold) (v : TB.tangentAt p) (Y Z : VectorField TB),
-    Path (covariantDeriv p v ⟨fun q => TB.add q (Y.field q) (Z.field q)⟩)
-      (TB.add p (covariantDeriv p v Y) (covariantDeriv p v Z))
-  /-- Additivity in the direction argument: ∇_{v+v'} Y = ∇_v Y + ∇_{v'} Y,
-      a genuine path over the fibers. -/
-  linear_first : ∀ (p : TB.manifold) (v v' : TB.tangentAt p) (Y : VectorField TB),
-    Path (covariantDeriv p (TB.add p v v') Y)
-      (TB.add p (covariantDeriv p v Y) (covariantDeriv p v' Y))
-
-/-- The torsion tensor of a connection: T(X,Y) = ∇_X Y - ∇_Y X - [X,Y]. -/
-structure TorsionTensor (TB : TangentBundle) (conn : Connection TB) where
-  /-- Torsion evaluation. -/
-  torsion : (p : TB.manifold) → TB.tangentAt p → TB.tangentAt p →
-    TB.tangentAt p
-  /-- Torsion is skew-symmetric: T(X,Y) = -T(Y,X). -/
-  skewSymm : ∀ p v w, Path (torsion p v w) (torsion p w v) →
-    Path (torsion p v w) (TB.zeroVec p)
-
-/-- A metric-compatible connection: ∇g = 0, i.e., X(g(Y,Z)) = g(∇_X Y, Z) + g(Y, ∇_X Z). -/
-structure MetricCompatible (TB : TangentBundle) (g : RiemannianMetric TB)
-    (conn : Connection TB) where
-  /-- Directional derivative of the scalar `g(Y,Z)` along a tangent direction `X`. -/
-  dirDeriv : (p : TB.manifold) → TB.tangentAt p →
-    VectorField TB → VectorField TB → Int
-  /-- Metric compatibility X(g(Y,Z)) = g(∇_X Y, Z) + g(Y, ∇_X Z), a genuine `Int`
-      path relating the directional derivative to the covariant derivatives. -/
-  compatible : ∀ (p : TB.manifold) (X : TB.tangentAt p) (Y Z : VectorField TB),
-    Path (dirDeriv p X Y Z)
-      (g.inner p (conn.covariantDeriv p X Y) (Z.field p) +
-       g.inner p (Y.field p) (conn.covariantDeriv p X Z))
+/-- The scalar product of the plane. -/
+noncomputable def planeMetric : RiemannianMetric (Int × Int) where
+  inner := AddMonoidHom.mk' (fun v => AddMonoidHom.mk' (fun w => v.1 * w.1 + v.2 * w.2) (by
+      intro a b
+      show v.1 * (a.1 + b.1) + v.2 * (a.2 + b.2) = _
+      ring)) (by
+    intro a b
+    refine AddMonoidHom.ext (fun w => ?_)
+    show (a.1 + b.1) * w.1 + (a.2 + b.2) * w.2 =
+      (a.1 * w.1 + a.2 * w.2) + (b.1 * w.1 + b.2 * w.2)
+    ring)
+  symmetric := fun v w => Path.stepChain (by
+    show v.1 * w.1 + v.2 * w.2 = w.1 * v.1 + w.2 * v.2
+    ring)
+  positiveDef := fun v hv => by
+    show 0 < v.1 * v.1 + v.2 * v.2
+    by_cases h : v.1 = 0
+    · have h2 : v.2 ≠ 0 := fun h2 => hv (Prod.ext h h2)
+      have h3 := mul_self_pos.2 h2
+      have h4 := mul_self_nonneg v.1
+      linarith
+    · have h3 := mul_self_pos.2 h
+      have h4 := mul_self_nonneg v.2
+      linarith
 
 /-! ## Levi-Civita Connection -/
 
-/-- The Levi-Civita connection: the unique torsion-free metric-compatible connection. -/
-structure LeviCivitaConnection (M : RiemannianManifold) where
-  /-- The underlying connection. -/
-  connection : Connection M.bundle
-  /-- Torsion-free: T = 0. -/
-  torsionFree : TorsionTensor M.bundle connection
-  /-- All torsion vanishes. -/
-  torsion_zero : ∀ p v w, Path (torsionFree.torsion p v w) (M.bundle.zeroVec p)
-  /-- Metric compatibility. -/
-  metricCompat : MetricCompatible M.bundle M.metric connection
+/-- The Christoffel symbols of a connection in coordinates.  `dg k i j` is the derivative of
+`g i j` in the direction `k`, and `gamma i j k` is twice the scalar product of
+`∇ᵢ ∂ⱼ` with `∂ₖ`. -/
+structure LeviCivitaConnection {ι : Type u} (dg : ι → ι → ι → Int) where
+  /-- The symbols. -/
+  gamma : ι → ι → ι → Int
+  /-- There is no torsion. -/
+  torsion_zero : ∀ i j k, Path (gamma i j k) (gamma j i k)
+  /-- The connection is compatible with the metric. -/
+  metric_compat : ∀ k i j, Path (2 * dg k i j) (gamma k i j + gamma k j i)
 
-/-- Existence of the Levi-Civita connection. -/
-structure LeviCivitaExistence (M : RiemannianManifold) where
-  /-- The Levi-Civita connection. -/
-  lc : LeviCivitaConnection M
+/-- Koszul's formula gives the connection. -/
+noncomputable def leviCivita {ι : Type u} (dg : ι → ι → ι → Int)
+    (h : ∀ k i j, Path (dg k i j) (dg k j i)) : LeviCivitaConnection dg where
+  gamma := fun i j k => dg i j k + dg j i k - dg k i j
+  torsion_zero := fun i j k => Path.stepChain (by
+    rw [(h k i j).toEq]
+    ring)
+  metric_compat := fun k i j => Path.stepChain (by
+    rw [(h j k i).toEq, (h i k j).toEq, (h k j i).toEq]
+    ring)
 
-/-- Uniqueness: any two torsion-free metric-compatible connections agree. -/
-structure LeviCivitaUniqueness (M : RiemannianManifold) where
-  /-- Two candidates. -/
-  lc₁ : LeviCivitaConnection M
-  lc₂ : LeviCivitaConnection M
-  /-- They agree on all inputs. -/
-  agree : ∀ p v (Y : VectorField M.bundle),
-    Path (lc₁.connection.covariantDeriv p v Y)
-         (lc₂.connection.covariantDeriv p v Y)
+/-- It is the only one. -/
+theorem LeviCivitaConnection.unique {ι : Type u} {dg : ι → ι → ι → Int}
+    (Γ Γ' : LeviCivitaConnection dg) (i j k : ι) : Γ.gamma i j k = Γ'.gamma i j k := by
+  have e : ∀ Δ : LeviCivitaConnection dg,
+      2 * Δ.gamma i j k = 2 * dg i j k + 2 * dg j i k - 2 * dg k i j := by
+    intro Δ
+    rw [(Δ.metric_compat i j k).toEq, (Δ.metric_compat j i k).toEq,
+      (Δ.metric_compat k i j).toEq, (Δ.torsion_zero j i k).toEq, (Δ.torsion_zero k i j).toEq,
+      (Δ.torsion_zero k j i).toEq]
+    ring
+  have h1 := e Γ
+  have h2 := e Γ'
+  linarith
 
-/-- The Levi-Civita connection is unique: existence + uniqueness. -/
-noncomputable def leviCivita_unique (M : RiemannianManifold) (u : LeviCivitaUniqueness M)
-    (p : M.bundle.manifold) (v : M.bundle.tangentAt p) (Y : VectorField M.bundle) :
-    Path (u.lc₁.connection.covariantDeriv p v Y)
-         (u.lc₂.connection.covariantDeriv p v Y) :=
-  u.agree p v Y
+/-- Without the condition on the torsion the connection is not unique: for every metric on a
+plane there are two different families of symbols that are compatible with it.  They differ by a
+form that is antisymmetric in the last two places. -/
+theorem torsion_needed (dg : Fin 2 → Fin 2 → Fin 2 → Int)
+    (h : ∀ k i j, Path (dg k i j) (dg k j i)) :
+    ∃ Γ Γ' : Fin 2 → Fin 2 → Fin 2 → Int,
+      (∀ k i j, 2 * dg k i j = Γ k i j + Γ k j i) ∧
+      (∀ k i j, 2 * dg k i j = Γ' k i j + Γ' k j i) ∧ Γ ≠ Γ' := by
+  refine ⟨(leviCivita dg h).gamma,
+    fun k i j => (leviCivita dg h).gamma k i j + ((i.val : Int) - j.val),
+    fun k i j => ((leviCivita dg h).metric_compat k i j).toEq, fun k i j => ?_, fun e => ?_⟩
+  · rw [((leviCivita dg h).metric_compat k i j).toEq]
+    ring
+  · have h1 : (leviCivita dg h).gamma 0 0 1 = (leviCivita dg h).gamma 0 0 1 + (0 - 1) :=
+      congrFun (congrFun (congrFun e 0) 0) 1
+    omega
 
 /-! ## Curvature Tensor -/
 
-/-- The Riemann curvature tensor: R(X,Y)Z = ∇_X ∇_Y Z - ∇_Y ∇_X Z - ∇_{[X,Y]} Z. -/
-structure RiemannCurvature (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) where
-  /-- Curvature endomorphism R(X,Y)Z. -/
-  curvature : (p : M.bundle.manifold) →
-    M.bundle.tangentAt p → M.bundle.tangentAt p → M.bundle.tangentAt p →
-    M.bundle.tangentAt p
-  /-- Skew-symmetry in first two arguments: R(X,Y) = -R(Y,X). -/
-  skew_12 : ∀ p x y z,
-    Path (curvature p x y z) (curvature p y x z) →
-    Path (curvature p x y z) (M.bundle.zeroVec p)
-  /-- Pair symmetry: g(R(X,Y)Z, W) = g(R(Z,W)X, Y), a genuine `Int` path. -/
-  pair_symmetry : ∀ (p : M.bundle.manifold) (x y z w : M.bundle.tangentAt p),
-    Path (M.metric.inner p (curvature p x y z) w)
-         (M.metric.inner p (curvature p z w x) y)
-  /-- First Bianchi identity: the cyclic sum R(X,Y)Z + R(Y,Z)X + R(Z,X)Y vanishes,
-      a genuine path to the zero vector. -/
-  first_bianchi : ∀ (p : M.bundle.manifold) (x y z : M.bundle.tangentAt p),
-    Path (M.bundle.add p (M.bundle.add p (curvature p x y z) (curvature p y z x))
-            (curvature p z x y))
-         (M.bundle.zeroVec p)
+/-- An algebraic curvature tensor. -/
+structure RiemannCurvature (V : Type u) [AddCommGroup V] where
+  /-- The tensor. -/
+  curvature : V → V → V → V → Int
+  /-- It is additive in the first argument. -/
+  add_first : ∀ x x' y z w, Path (curvature (x + x') y z w)
+    (curvature x y z w + curvature x' y z w)
+  /-- It is antisymmetric in the first two arguments. -/
+  skew_12 : ∀ x y z w, Path (curvature x y z w) (-(curvature y x z w))
+  /-- The two pairs can be exchanged. -/
+  pair_symmetry : ∀ x y z w, Path (curvature x y z w) (curvature z w x y)
+  /-- The first Bianchi identity. -/
+  first_bianchi : ∀ x y z w,
+    Path (curvature x y z w + curvature y z x w + curvature z x y w) 0
 
-/-- The first Bianchi identity as a standalone theorem statement. -/
-structure FirstBianchi (M : RiemannianManifold) (lc : LeviCivitaConnection M)
-    (R : RiemannCurvature M lc) where
-  /-- R(X,Y)Z + R(Y,Z)X + R(Z,X)Y = 0 — the cyclic sum vanishes as a genuine path,
-      reusing the curvature endomorphism of `R`. -/
-  cyclic_sum_zero : ∀ (p : M.bundle.manifold) (x y z : M.bundle.tangentAt p),
-    Path (M.bundle.add p (M.bundle.add p (R.curvature p x y z) (R.curvature p y z x))
-            (R.curvature p z x y))
-         (M.bundle.zeroVec p)
+namespace RiemannCurvature
 
-/-- The second (differential) Bianchi identity:
-    ∇_X R(Y,Z) + ∇_Y R(Z,X) + ∇_Z R(X,Y) = 0. -/
-structure SecondBianchi (M : RiemannianManifold) (lc : LeviCivitaConnection M)
-    (R : RiemannCurvature M lc) where
-  /-- The covariant derivative of the curvature endomorphism, (∇_X R)(Y,Z)W. -/
-  covR : (p : M.bundle.manifold) → M.bundle.tangentAt p → M.bundle.tangentAt p →
-    M.bundle.tangentAt p → M.bundle.tangentAt p
-  /-- Differential Bianchi identity: the cyclic sum of ∇R vanishes as a genuine path. -/
-  differential_bianchi : ∀ (p : M.bundle.manifold) (x y z : M.bundle.tangentAt p),
-    Path (M.bundle.add p (M.bundle.add p (covR p x y z) (covR p y z x)) (covR p z x y))
-         (M.bundle.zeroVec p)
+variable {V : Type u} [AddCommGroup V]
+
+/-- The difference of two curvature tensors. -/
+noncomputable def sub (R S : RiemannCurvature V) : RiemannCurvature V where
+  curvature := fun x y z w => R.curvature x y z w - S.curvature x y z w
+  add_first := fun x x' y z w => Path.stepChain (by
+    rw [(R.add_first x x' y z w).toEq, (S.add_first x x' y z w).toEq]
+    ring)
+  skew_12 := fun x y z w => Path.stepChain (by
+    rw [(R.skew_12 x y z w).toEq, (S.skew_12 x y z w).toEq]
+    ring)
+  pair_symmetry := fun x y z w => Path.stepChain (by
+    rw [(R.pair_symmetry x y z w).toEq, (S.pair_symmetry x y z w).toEq])
+  first_bianchi := fun x y z w => Path.stepChain (by
+    have h1 := (R.first_bianchi x y z w).toEq
+    have h2 := (S.first_bianchi x y z w).toEq
+    linarith)
+
+/-- It is antisymmetric in the last two arguments. -/
+theorem skew_34 (R : RiemannCurvature V) (x y z w : V) :
+    R.curvature x y z w = - R.curvature x y w z := by
+  rw [(R.pair_symmetry x y z w).toEq, (R.skew_12 z w x y).toEq, (R.pair_symmetry w z x y).toEq]
+
+/-- A curvature tensor vanishes if its sectional curvatures do. -/
+theorem eq_zero_of_sectional (R : RiemannCurvature V) (h : ∀ x y, R.curvature x y x y = 0)
+    (x y z w : V) : R.curvature x y z w = 0 := by
+  have h1 : ∀ x y z, R.curvature x y z y = 0 := by
+    intro x y z
+    have a := h (x + z) y
+    have b : ∀ p q r, R.curvature p y (q + r) y = R.curvature p y q y + R.curvature p y r y := by
+      intro p q r
+      rw [(R.pair_symmetry p y (q + r) y).toEq, (R.add_first q r y p y).toEq,
+        (R.pair_symmetry q y p y).toEq, (R.pair_symmetry r y p y).toEq]
+    rw [(R.add_first x z y (x + z) y).toEq, b, b, h, h,
+      (R.pair_symmetry z y x y).toEq] at a
+    linarith
+  have h2 : ∀ x y z w, R.curvature x y z w = - R.curvature x w z y := by
+    intro x y z w
+    have a := h1 x (y + w) z
+    have b : ∀ p q r, R.curvature x p z (q + r) = R.curvature x p z q + R.curvature x p z r := by
+      intro p q r
+      rw [R.skew_34 x p z (q + r), (R.pair_symmetry x p (q + r) z).toEq,
+        (R.add_first q r z x p).toEq, (R.pair_symmetry q z x p).toEq,
+        (R.pair_symmetry r z x p).toEq, R.skew_34 x p q z, R.skew_34 x p r z]
+      ring
+    have c : ∀ q, R.curvature x (y + w) z q = R.curvature x y z q + R.curvature x w z q := by
+      intro q
+      rw [(R.skew_12 x (y + w) z q).toEq, (R.add_first y w x z q).toEq,
+        (R.skew_12 y x z q).toEq, (R.skew_12 w x z q).toEq]
+      ring
+    rw [c, b, b, h1, h1] at a
+    linarith
+  have b := (R.first_bianchi x y z w).toEq
+  have c1 : R.curvature y z x w = R.curvature x y z w := by
+    rw [(R.pair_symmetry y z x w).toEq, h2 x w y z, R.skew_34 x z y w,
+      (R.skew_12 x z w y).toEq, h2 z x w y, (R.pair_symmetry z y w x).toEq,
+      (R.skew_12 w x z y).toEq, h2 x w z y]
+    ring
+  have c2 : R.curvature z x y w = R.curvature x y z w := by
+    rw [(R.skew_12 z x y w).toEq, h2 x z y w, R.skew_34 x w y z, h2 x w z y]
+    ring
+  rw [c1, c2] at b
+  linarith
+
+end RiemannCurvature
+
+/-- Two curvature tensors with the same sectional curvatures are equal. -/
+theorem sectional_determines {V : Type u} [AddCommGroup V] (R S : RiemannCurvature V)
+    (h : ∀ x y, R.curvature x y x y = S.curvature x y x y) (x y z w : V) :
+    R.curvature x y z w = S.curvature x y z w := by
+  have h1 := (R.sub S).eq_zero_of_sectional (fun x y => by
+    show R.curvature x y x y - S.curvature x y x y = 0
+    rw [h, sub_self]) x y z w
+  have h2 : R.curvature x y z w - S.curvature x y z w = 0 := h1
+  linarith
 
 /-! ## Sectional Curvature -/
 
-/-- Sectional curvature: for a 2-plane spanned by (v, w),
-    K(v,w) = g(R(v,w)w, v) / (g(v,v)g(w,w) - g(v,w)²). -/
-structure SectionalCurvature (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (R : RiemannCurvature M lc) where
-  /-- Sectional curvature value. -/
-  sectional : (p : M.bundle.manifold) →
-    M.bundle.tangentAt p → M.bundle.tangentAt p → Int
-  /-- Sectional curvature determines the full curvature tensor (cleared of division):
-      g(R(v,w)w, v) = K(v,w)·(g(v,v)·g(w,w) − g(v,w)·g(v,w)), a genuine `Int` path. -/
-  determines_curvature : ∀ (p : M.bundle.manifold) (v w : M.bundle.tangentAt p),
-    Path (M.metric.inner p (R.curvature p v w w) v)
-         (sectional p v w *
-           (M.metric.inner p v v * M.metric.inner p w w
-             - M.metric.inner p v w * M.metric.inner p v w))
-  /-- Symmetric in the 2-plane: K(v,w) = K(w,v). -/
-  symmetric_plane : ∀ p v w,
-    Path (sectional p v w) (sectional p w v)
+/-- The tensor of constant curvature `k`. -/
+noncomputable def spaceForm {V : Type u} [AddCommGroup V] (g : RiemannianMetric V) (k : Int) :
+    RiemannCurvature V where
+  curvature := fun x y z w => k * (g.inner x z * g.inner y w - g.inner x w * g.inner y z)
+  add_first := fun x x' y z w => Path.stepChain (by
+    simp only [map_add, AddMonoidHom.add_apply]
+    ring)
+  skew_12 := fun x y z w => Path.stepChain (by ring)
+  pair_symmetry := fun x y z w => Path.stepChain (by
+    rw [(g.symmetric z x).toEq, (g.symmetric w y).toEq, (g.symmetric z y).toEq,
+      (g.symmetric w x).toEq]
+    ring)
+  first_bianchi := fun x y z w => Path.stepChain (by
+    rw [(g.symmetric y x).toEq, (g.symmetric z x).toEq, (g.symmetric z y).toEq]
+    ring)
 
-/-- Constant sectional curvature K. -/
-structure ConstantCurvature (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (R : RiemannCurvature M lc) where
-  /-- The constant. -/
-  kappa : Int
-  /-- All sectional curvatures equal κ. -/
-  constant : (sec : SectionalCurvature M lc R) → ∀ p v w,
-    Path (sec.sectional p v w) kappa
+/-- Constant sectional curvature `k`. -/
+def ConstantCurvature {V : Type u} [AddCommGroup V] (g : RiemannianMetric V)
+    (R : RiemannCurvature V) (k : Int) : Prop :=
+  ∀ v w, R.curvature v w v w = k * g.gram v w
 
-/-! ## Ricci Curvature -/
+/-- The space form has constant curvature. -/
+theorem spaceForm_constant {V : Type u} [AddCommGroup V] (g : RiemannianMetric V) (k : Int) :
+    ConstantCurvature g (spaceForm g k) k := by
+  intro v w
+  show k * (g.inner v v * g.inner w w - g.inner v w * g.inner w v) = _
+  rw [(g.symmetric w v).toEq]
+  rfl
 
-/-- The Ricci tensor: Ric(X,Y) = trace(Z ↦ R(Z,X)Y). -/
-structure RicciTensor (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (R : RiemannCurvature M lc) where
-  /-- Ricci tensor evaluation. -/
-  ricci : (p : M.bundle.manifold) →
-    M.bundle.tangentAt p → M.bundle.tangentAt p → Int
-  /-- Ricci is symmetric: Ric(X,Y) = Ric(Y,X). -/
-  symmetric : ∀ p v w, Path (ricci p v w) (ricci p w v)
-  /-- The explicit finite contraction Σᵢ g(R(eᵢ,X)Y, eᵢ) computing the trace. -/
-  contraction : (p : M.bundle.manifold) →
-    M.bundle.tangentAt p → M.bundle.tangentAt p → Int
-  /-- Ricci is the trace of Riemann: Ric(X,Y) equals the contraction, a genuine path. -/
-  is_trace : ∀ (p : M.bundle.manifold) (v w : M.bundle.tangentAt p),
-    Path (ricci p v w) (contraction p v w)
+/-- And every tensor of constant curvature is that of the space form. -/
+theorem eq_spaceForm {V : Type u} [AddCommGroup V] (g : RiemannianMetric V)
+    (R : RiemannCurvature V) (k : Int) (h : ConstantCurvature g R k) (x y z w : V) :
+    R.curvature x y z w = (spaceForm g k).curvature x y z w :=
+  sectional_determines R _ (fun v w => (h v w).trans (spaceForm_constant g k v w).symm) x y z w
 
-/-- Ricci symmetry follows directly from the pair symmetry of Riemann. -/
-noncomputable def ricci_symmetric (M : RiemannianManifold) (lc : LeviCivitaConnection M)
-    (R : RiemannCurvature M lc) (Ric : RicciTensor M lc R)
-    (p : M.bundle.manifold) (v w : M.bundle.tangentAt p) :
-    Path (Ric.ricci p v w) (Ric.ricci p w v) :=
-  Ric.symmetric p v w
-
-/-! ## Scalar Curvature -/
-
-/-- Scalar curvature: S = gⁱʲ Ricᵢⱼ = trace of Ricci. -/
-structure ScalarCurvature (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (R : RiemannCurvature M lc)
-    (Ric : RicciTensor M lc R) where
-  /-- Scalar curvature at each point. -/
-  scalar : M.bundle.manifold → Int
-  /-- The explicit trace Σᵢ Ric(eᵢ, eᵢ) of the Ricci tensor. -/
-  ricciTrace : M.bundle.manifold → Int
-  /-- Scalar is the trace of Ricci: S(p) equals the Ricci trace, a genuine path. -/
-  is_trace : ∀ p, Path (scalar p) (ricciTrace p)
-
-/-- Contracted Bianchi identity: ∇ⱼ(Ricⁱʲ - ½ S gⁱʲ) = 0.
-    Equivalently, the Einstein tensor is divergence-free. -/
-structure ContractedBianchi (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (R : RiemannCurvature M lc)
-    (Ric : RicciTensor M lc R) (S : ScalarCurvature M lc R Ric) where
-  /-- Divergence of the Einstein tensor Gⁱʲ = Ricⁱʲ − ½ S gⁱʲ at each point. -/
-  einsteinDiv : M.bundle.manifold → Int
-  /-- The Einstein tensor is divergence-free: div G = 0, a genuine `Int` path. -/
-  divergence_free : ∀ p, Path (einsteinDiv p) 0
-
-/-! ## Einstein Manifolds -/
-
-/-- An Einstein manifold: Ric = λ g for some constant λ. -/
-structure EinsteinManifold (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (R : RiemannCurvature M lc)
-    (Ric : RicciTensor M lc R) where
-  /-- The Einstein constant. -/
-  lambda : Int
-  /-- Ric(X,Y) = λ g(X,Y) at all points. -/
-  einstein_eq : ∀ p v w,
-    Path (Ric.ricci p v w) (lambda * M.metric.inner p v w)
+/-- The constant is determined by one pair of orthogonal vectors. -/
+theorem constant_curvature_unique {V : Type u} [AddCommGroup V] (g : RiemannianMetric V)
+    (R : RiemannCurvature V) (k l : Int) (hk : ConstantCurvature g R k)
+    (hl : ConstantCurvature g R l) (v w : V) (hv : v ≠ 0) (hw : w ≠ 0)
+    (h : g.inner v w = 0) : k = l := by
+  have h1 := (hk v w).symm.trans (hl v w)
+  exact mul_right_cancel₀ (ne_of_gt (g.gram_pos v w hv hw h)) h1
 
 /-! ## Geodesics -/
 
-/-- A curve on a Riemannian manifold. -/
-structure Curve (M : RiemannianManifold) where
-  /-- Parameterization: t ↦ γ(t). -/
-  point : Nat → M.bundle.manifold
-  /-- Tangent vector (velocity) along the curve. -/
-  velocity : (t : Nat) → M.bundle.tangentAt (point t)
+/-- A geodesic of flat space in steps of time one: its acceleration is 0. -/
+structure Geodesic (V : Type u) [AddCommGroup V] where
+  /-- The points. -/
+  point : Nat → V
+  /-- The geodesic equation. -/
+  geodesic_eq : ∀ t, Path (point (t + 2)) (point (t + 1) + (point (t + 1) - point t))
 
-/-- A geodesic: a curve with zero covariant acceleration ∇_γ' γ' = 0. -/
-structure Geodesic (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) extends Curve M where
-  /-- Geodesic equation: ∇_{γ'} γ' = 0 at each parameter. -/
-  geodesic_eq : ∀ t, Path
-    (lc.connection.covariantDeriv (point t) (velocity t)
-      ⟨fun p => by exact M.bundle.zeroVec p⟩)
-    (M.bundle.zeroVec (point t))
+/-- The velocity at the start. -/
+def Geodesic.velocity {V : Type u} [AddCommGroup V] (γ : Geodesic V) : V :=
+  γ.point 1 - γ.point 0
 
-/-- Geodesic existence and uniqueness: given initial point and velocity,
-    there exists a unique geodesic. -/
-structure GeodesicExistence (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) where
-  /-- Initial point. -/
-  startPoint : M.bundle.manifold
-  /-- Initial velocity. -/
-  startVelocity : M.bundle.tangentAt startPoint
-  /-- The geodesic. -/
-  geodesic : Geodesic M lc
-  /-- Starts at the given point. -/
-  initial_point : Path (geodesic.point 0) startPoint
-  /-- Speed `|startVelocity|` of the prescribed initial velocity. -/
-  startSpeed : Int
-  /-- Speed `|γ'(0)|` of the geodesic at time `0`. -/
-  geodesicSpeedAtZero : Int
-  /-- The geodesic's initial speed matches the prescribed velocity — a genuine
-      path `|γ'(0)| ⤳ |startVelocity|`. -/
-  initial_velocity : Path geodesicSpeedAtZero startSpeed
+/-- The exponential map: the point that a geodesic with velocity `v` from `p` reaches at time
+`t`. -/
+def expMap {V : Type u} [AddCommGroup V] (p v : V) (t : Nat) : V :=
+  p + t • v
 
-/-- Geodesic uniqueness: two geodesics with the same initial data agree. -/
-structure GeodesicUniqueness (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) where
-  /-- Two geodesics. -/
-  γ₁ : Geodesic M lc
-  γ₂ : Geodesic M lc
-  /-- Same starting point. -/
-  same_start : Path (γ₁.point 0) (γ₂.point 0)
-  /-- Initial speed of `γ₁`. -/
-  speed₁ : Int
-  /-- Initial speed of `γ₂`. -/
-  speed₂ : Int
-  /-- Same initial velocity, recorded as equal initial speeds — a genuine path
-      `|γ₁'(0)| ⤳ |γ₂'(0)|`. -/
-  same_velocity : Path speed₁ speed₂
-  /-- Agreement for all time. -/
-  agree : ∀ t, Path (γ₁.point t) (γ₂.point t)
+/-- It gives a geodesic. -/
+noncomputable def straightLine {V : Type u} [AddCommGroup V] (p v : V) : Geodesic V where
+  point := expMap p v
+  geodesic_eq := fun t => Path.stepChain (by
+    unfold expMap
+    rw [add_nsmul, add_nsmul, two_nsmul, one_nsmul]
+    abel)
 
-/-- Certificate-level geodesic agreement witness at a chosen time. -/
-structure GeodesicAgreementCertificate (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (gu : GeodesicUniqueness M lc) where
-  time : Nat
-  agreement_path : Path (gu.γ₁.point time) (gu.γ₂.point time)
-  agreement_coherence :
-    RwEq (Path.trans agreement_path (Path.refl (gu.γ₂.point time))) agreement_path
-
-noncomputable def geodesic_agreement_certificate (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (gu : GeodesicUniqueness M lc)
-    (t : Nat) : GeodesicAgreementCertificate M lc gu where
-  time := t
-  agreement_path := gu.agree t
-  agreement_coherence := rweq_cmpA_refl_right (p := gu.agree t)
-
-/-- Equality extraction from the geodesic agreement certificate. -/
-theorem geodesic_agree_at_time (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (gu : GeodesicUniqueness M lc) (t : Nat) :
-    gu.γ₁.point t = gu.γ₂.point t :=
-  (geodesic_agreement_certificate M lc gu t).agreement_path.proof
-
-/-! ## Exponential Map -/
-
-/-- The exponential map exp_p : T_p M → M sending a tangent vector to the
-    endpoint of the geodesic starting at p with that velocity. -/
-structure ExponentialMap (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) where
-  /-- Base point. -/
-  basePoint : M.bundle.manifold
-  /-- The exponential map. -/
-  expMap : M.bundle.tangentAt basePoint → M.bundle.manifold
-  /-- exp(0) = p. -/
-  exp_zero : Path (expMap (M.bundle.zeroVec basePoint)) basePoint
-  /-- Jacobian determinant of `exp_p` at the origin. -/
-  jacobianAtZero : Int
-  /-- `exp_p` is a local diffeomorphism near `0`: its derivative there is the
-      identity `d(exp_p)|₀ = id`, so the Jacobian is `1` — a genuine path
-      `det d(exp_p)|₀ ⤳ 1`. -/
-  local_diffeo : Path jacobianAtZero 1
-
-/-- The exponential map sends zero to the base point. -/
-noncomputable def exp_at_zero (M : RiemannianManifold) (lc : LeviCivitaConnection M)
-    (e : ExponentialMap M lc) :
-    Path (e.expMap (M.bundle.zeroVec e.basePoint)) e.basePoint :=
-  e.exp_zero
-
-/-! ## Parallel Transport -/
-
-/-- Parallel transport of a tangent vector along a curve. -/
-structure ParallelTransport (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) where
-  /-- The curve. -/
-  curve : Curve M
-  /-- Transport map from fiber at t=0 to fiber at t=s. -/
-  transport : (s : Nat) → M.bundle.tangentAt (curve.point 0) →
-    M.bundle.tangentAt (curve.point s)
-  /-- Transport at t=0 is the identity. -/
-  transport_zero : ∀ v, Path (transport 0 v) v
-  /-- Transport preserves the metric: g(Pv, Pw) = g(v, w). -/
-  preserves_metric : ∀ s v w,
-    Path (M.metric.inner (curve.point s) (transport s v) (transport s w))
-         (M.metric.inner (curve.point 0) v w)
-
-/-- Certificate-level metric preservation witness for a specific transport time. -/
-structure ParallelTransportMetricCertificate (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (pt : ParallelTransport M lc) where
-  time : Nat
-  v : M.bundle.tangentAt (pt.curve.point 0)
-  w : M.bundle.tangentAt (pt.curve.point 0)
-  metric_path :
-    Path (M.metric.inner (pt.curve.point time) (pt.transport time v) (pt.transport time w))
-      (M.metric.inner (pt.curve.point 0) v w)
-  metric_coherence :
-    RwEq (Path.trans metric_path (Path.refl (M.metric.inner (pt.curve.point 0) v w)))
-      metric_path
-
-noncomputable def parallel_transport_metric_certificate (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (pt : ParallelTransport M lc)
-    (s : Nat) (v w : M.bundle.tangentAt (pt.curve.point 0)) :
-    ParallelTransportMetricCertificate M lc pt where
-  time := s
-  v := v
-  w := w
-  metric_path := pt.preserves_metric s v w
-  metric_coherence := rweq_cmpA_refl_right (p := pt.preserves_metric s v w)
-
-/-- Parallel transport at time zero is identity. -/
-noncomputable def parallelTransport_id (M : RiemannianManifold) (lc : LeviCivitaConnection M)
-    (pt : ParallelTransport M lc) (v : M.bundle.tangentAt (pt.curve.point 0)) :
-    Path (pt.transport 0 v) v :=
-  pt.transport_zero v
-
-/-- Parallel transport preserves inner products (isometry). -/
-noncomputable def parallelTransport_isometry (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (pt : ParallelTransport M lc)
-    (s : Nat) (v w : M.bundle.tangentAt (pt.curve.point 0)) :
-    Path (M.metric.inner (pt.curve.point s) (pt.transport s v) (pt.transport s w))
-         (M.metric.inner (pt.curve.point 0) v w) :=
-  (parallel_transport_metric_certificate M lc pt s v w).metric_path
-
-/-! ## Holonomy -/
-
-/-- Holonomy group at a point: parallel transport around closed loops. -/
-structure HolonomyGroup (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) where
-  /-- Base point. -/
-  basePoint : M.bundle.manifold
-  /-- Holonomy transformation for a loop. -/
-  holonomy : M.bundle.tangentAt basePoint → M.bundle.tangentAt basePoint
-  /-- Holonomy preserves the metric. -/
-  preserves_metric : ∀ v w,
-    Path (M.metric.inner basePoint (holonomy v) (holonomy w))
-         (M.metric.inner basePoint v w)
-  /-- Group structure: identity loop gives identity holonomy. -/
-  identity_loop : ∀ v, Path (holonomy v) v
-
-/-- Ambrose-Singer theorem: the holonomy algebra equals the curvature algebra.
-    The Lie algebra of the holonomy group is generated by R(X,Y) for all X,Y. -/
-structure AmbroseSinger (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) where
-  /-- Holonomy data. -/
-  holonomy : HolonomyGroup M lc
-  /-- Curvature data. -/
-  curvature : RiemannCurvature M lc
-  /-- Dimension of the holonomy Lie algebra `𝔥𝔬𝔩`. -/
-  holonomyAlgebraDim : Nat
-  /-- Dimension of the curvature algebra generated by the `R(X,Y)`. -/
-  curvatureAlgebraDim : Nat
-  /-- Ambrose–Singer: the holonomy algebra equals the curvature algebra, recorded
-      as equal dimensions — a genuine path `dim 𝔥𝔬𝔩 ⤳ dim ⟨R(X,Y)⟩`. -/
-  algebra_eq : Path holonomyAlgebraDim curvatureAlgebraDim
+/-- Every geodesic is of this form, so it is determined by its start and its velocity. -/
+theorem Geodesic.unique {V : Type u} [AddCommGroup V] (γ : Geodesic V) (t : Nat) :
+    γ.point t = expMap (γ.point 0) γ.velocity t := by
+  have h : γ.point t = expMap (γ.point 0) γ.velocity t ∧
+      γ.point (t + 1) = expMap (γ.point 0) γ.velocity (t + 1) := by
+    induction t with
+    | zero =>
+        unfold expMap Geodesic.velocity
+        constructor
+        · rw [zero_nsmul, add_zero]
+        · rw [zero_add, one_nsmul]
+          abel
+    | succ t ih =>
+        refine ⟨ih.2, ?_⟩
+        rw [show t + 1 + 1 = t + 2 from rfl, (γ.geodesic_eq t).toEq, ih.1, ih.2]
+        exact ((straightLine (γ.point 0) γ.velocity).geodesic_eq t).toEq.symm
+  exact h.1
 
 /-! ## Gauss-Bonnet Theorem -/
 
-/-- Gauss-Bonnet theorem (abstract statement): ∫_M K dA = 2π χ(M)
-    for a compact oriented 2-manifold. -/
-structure GaussBonnet (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (R : RiemannCurvature M lc) where
-  /-- Euler characteristic. -/
-  euler : Int
-  /-- Total Gaussian curvature (integral of K over M). -/
-  totalCurvature : Int
-  /-- The Gauss-Bonnet relation: ∫ K = 2π χ(M). -/
-  gauss_bonnet : Path totalCurvature (2 * euler)
+/-- A closed surface made of flat triangles. -/
+structure TriangulatedSurface where
+  /-- The vertices. -/
+  vertices : Type
+  /-- The triangles. -/
+  faces : Type
+  /-- There are finitely many vertices. -/
+  fintypeV : Fintype vertices
+  /-- There are finitely many triangles. -/
+  fintypeF : Fintype faces
+  /-- Equality of vertices is decidable. -/
+  decEq : DecidableEq vertices
+  /-- The corners of a triangle. -/
+  corner : faces → Fin 3 → vertices
+  /-- The angles in degrees. -/
+  angle : faces → Fin 3 → Int
+  /-- The angles of a triangle add up to 180 degrees. -/
+  angle_sum : ∀ f, Path (∑ i, angle f i) 180
+  /-- Number of edges. -/
+  edges : Nat
+  /-- Every edge lies in two triangles. -/
+  edge_count : Path (2 * edges) (3 * Fintype.card faces)
 
-/-- For a surface with constant curvature, Gauss-Bonnet simplifies. -/
-noncomputable def gaussBonnet_constant (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (R : RiemannCurvature M lc)
-    (gb : GaussBonnet M lc R) :
-    Path gb.totalCurvature (2 * gb.euler) :=
-  gb.gauss_bonnet
+namespace TriangulatedSurface
 
-/-! ## Comparison Theorems -/
+variable (T : TriangulatedSurface)
 
-/-- Bonnet-Myers theorem: a complete Riemannian manifold with Ric ≥ (n-1)κ g
-    for κ > 0 is compact with diameter ≤ π/√κ. -/
-structure BonnetMyers (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (R : RiemannCurvature M lc)
-    (Ric : RicciTensor M lc R) where
-  /-- Lower Ricci bound κ > 0. -/
-  kappa : Nat
-  kappa_pos : kappa > 0
-  /-- Ricci lower bound Ric(v,v) ≥ κ·g(v,v), a genuine inequality mirroring
-      `RiemannianMetric.positiveDef` and `HadamardCartan.nonpositive`. -/
-  ricci_lower_bound : ∀ (p : M.bundle.manifold) (v : M.bundle.tangentAt p),
-    Ric.ricci p v v ≥ Int.ofNat kappa * M.metric.inner p v v
-  /-- Diameter bound. -/
-  diameterBound : Nat
-  /-- Number of boundary components of the manifold. -/
-  boundaryComponents : Nat
-  /-- Bonnet–Myers compactness: the manifold is *closed* — compact without
-      boundary — a genuine path `#∂ ⤳ 0`. -/
-  compact : Path boundaryComponents 0
-  /-- Order `|π₁|` of the (finite) fundamental group. -/
-  pi1Order : Nat
-  /-- Number of sheets of the universal cover. -/
-  universalCoverSheets : Nat
-  /-- Finiteness of `π₁`: its order equals the finite number of sheets of the
-      universal cover — a genuine path `|π₁| ⤳ #sheets`. -/
-  finite_pi1 : Path pi1Order universalCoverSheets
+instance : Fintype T.vertices := T.fintypeV
 
-/-- Hadamard-Cartan theorem: a complete simply-connected Riemannian manifold
-    with non-positive sectional curvature is diffeomorphic to ℝⁿ. -/
-structure HadamardCartan (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (R : RiemannCurvature M lc) where
-  /-- Non-positive sectional curvature. -/
-  nonpositive : (sec : SectionalCurvature M lc R) → ∀ p v w,
-    sec.sectional p v w ≤ 0
-  /-- Order `|π₁|` of the fundamental group. -/
-  pi1Order : Nat
-  /-- Simple connectivity: `π₁` is trivial, `|π₁| = 1` — a genuine path
-      `|π₁| ⤳ 1`. -/
-  simply_connected : Path pi1Order 1
-  /-- Incompleteness defect: the number of geodesics that fail to extend to all of
-      `ℝ`. -/
-  incompletenessDefect : Nat
-  /-- Geodesic completeness (Hopf–Rinow): every geodesic extends, so the defect
-      vanishes — a genuine path `defect ⤳ 0`. -/
-  complete : Path incompletenessDefect 0
-  /-- Number of conjugate points along a geodesic from `p`. -/
-  conjugatePoints : Nat
-  /-- Cartan–Hadamard: non-positive curvature yields no conjugate points, so
-      `exp_p` is a global diffeomorphism — a genuine path `#conjugate ⤳ 0`. -/
-  exp_diffeo : Path conjugatePoints 0
+instance : Fintype T.faces := T.fintypeF
 
-/-! ## Rewrite Equivalences -/
+instance : DecidableEq T.vertices := T.decEq
 
-/-- The metric-symmetry path composed with its own inverse rewrites to the
-    reflexive path — a genuine `trans_symm` (`cmpA_inv`) coherence on the
-    non-reflexive `symmetric` witness, replacing the earlier proof-irrelevant
-    `.proof`-equality that carried no rewrite content. -/
-noncomputable def metric_symm_inverse (TB : TangentBundle) (g : RiemannianMetric TB)
-    (p : TB.manifold) (v w : TB.tangentAt p) :
-    RwEq (Path.trans (g.symmetric p v w) (Path.symm (g.symmetric p v w)))
-      (Path.refl (g.inner p v w)) :=
-  rweq_cmpA_inv_right (g.symmetric p v w)
+/-- The curvature at a vertex: what the angles lack to 360 degrees. -/
+def defect (v : T.vertices) : Int :=
+  360 - ∑ c : T.faces × Fin 3, if T.corner c.1 c.2 = v then T.angle c.1 c.2 else 0
 
-/-- The inverse of the metric-symmetry path composed with it rewrites to the
-    reflexive path at the opposite endpoint — the `symm_trans` (`cmpA_inv_left`)
-    coherence on the non-reflexive `symmetric` witness. -/
-noncomputable def metric_symm_inverse_left (TB : TangentBundle) (g : RiemannianMetric TB)
-    (p : TB.manifold) (v w : TB.tangentAt p) :
-    RwEq (Path.trans (Path.symm (g.symmetric p v w)) (g.symmetric p v w))
-      (Path.refl (g.inner p w v)) :=
-  rweq_cmpA_inv_left (g.symmetric p v w)
+/-- The Euler characteristic. -/
+def euler : Int :=
+  (Fintype.card T.vertices : Int) - T.edges + Fintype.card T.faces
 
-/-- Sectional-curvature symmetry composed with its inverse rewrites to reflexivity
-    — a genuine `trans_symm` coherence on the non-reflexive `symmetric_plane`
-    witness, replacing the earlier `.proof`-equality-by-`rfl`. -/
-noncomputable def sectional_symm_inverse (M : RiemannianManifold)
-    (lc : LeviCivitaConnection M) (R : RiemannCurvature M lc)
-    (sec : SectionalCurvature M lc R)
-    (p : M.bundle.manifold) (v w : M.bundle.tangentAt p) :
-    RwEq (Path.trans (sec.symmetric_plane p v w) (Path.symm (sec.symmetric_plane p v w)))
-      (Path.refl (sec.sectional p v w)) :=
-  rweq_cmpA_inv_right (sec.symmetric_plane p v w)
+/-- The Gauss-Bonnet theorem: the total curvature is 360 degrees times the Euler
+characteristic. -/
+noncomputable def gauss_bonnet : Path (∑ v, T.defect v) (360 * T.euler) :=
+  Path.stepChain (by
+    have h1 : ∑ v, ∑ c : T.faces × Fin 3,
+        (if T.corner c.1 c.2 = v then T.angle c.1 c.2 else 0) =
+        180 * (Fintype.card T.faces : Int) := by
+      rw [Finset.sum_comm, Finset.sum_congr rfl (fun c _ => by
+        rw [Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]), Fintype.sum_prod_type,
+        Finset.sum_congr rfl (fun f _ => (T.angle_sum f).toEq), Finset.sum_const,
+        Finset.card_univ, nsmul_eq_mul]
+      ring
+    have h2 := T.edge_count.toEq
+    have h3 : 2 * (T.edges : Int) = 3 * Fintype.card T.faces := by exact_mod_cast h2
+    unfold defect euler
+    rw [Finset.sum_sub_distrib, h1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    linarith)
 
-/-! ## A concrete curvature-slice certificate
+/-- A surface with positive curvature at every vertex has positive Euler characteristic. -/
+theorem positive_curvature (v₀ : T.vertices) (h : ∀ v, 0 < T.defect v) : 0 < T.euler := by
+  have h1 := T.gauss_bonnet.toEq
+  have h2 : 0 < ∑ v, T.defect v := Finset.sum_pos (fun v _ => h v) ⟨v₀, Finset.mem_univ _⟩
+  linarith
 
-A record carrying concrete `Int` curvature data together with genuine
-computational-path content: a non-reflexive associativity path (`total_eq`), a
-genuine two-step `Path.trans` reassociation (`slicePath`), and a non-decorative
-`RwEq` inverse-cancel coherence (`sliceCoh`).  Instantiated below at concrete
-integers, this gives the module its first end-to-end computed path chain. -/
+/-- A flat surface has Euler characteristic 0. -/
+theorem flat_euler (h : ∀ v, T.defect v = 0) : T.euler = 0 := by
+  have h1 := T.gauss_bonnet.toEq
+  rw [Finset.sum_congr rfl (fun v _ => h v), Finset.sum_const_zero] at h1
+  linarith
 
-/-- Certificate that a three-term curvature slice `k₀ + k₁ + k₂` assembles into a
-    total with genuine trace-carrying path evidence. -/
-structure CurvatureSliceCertificate where
-  /-- Three sectional/curvature contributions to a fixed scalar total. -/
-  k₀ : Int
-  k₁ : Int
-  k₂ : Int
-  /-- The assembled total (right-nested sum). -/
-  total : Int
-  /-- The total equals the left-nested slice, witnessed by a genuine
-      (non-reflexive) associativity path. -/
-  total_eq : Path total ((k₀ + k₁) + k₂)
-  /-- A genuine two-step reassociation of the slice. -/
-  slicePath : Path ((k₀ + k₁) + k₂) (k₀ + (k₂ + k₁))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((k₀ + k₁) + k₂))
+end TriangulatedSurface
 
-/-- Build a curvature-slice certificate from three concrete contributions. -/
-noncomputable def CurvatureSliceCertificate.ofData (a b c : Int) :
-    CurvatureSliceCertificate where
-  k₀ := a
-  k₁ := b
-  k₂ := c
-  total := a + (b + c)
-  total_eq := Path.symm (dAssoc a b c)
-  slicePath := dTwoStep a b c
-  sliceCoh := dCancel a b c
+/-- The regular tetrahedron: the face `f` contains the vertices other than `f`. -/
+noncomputable def tetrahedron : TriangulatedSurface where
+  vertices := Fin 4
+  faces := Fin 4
+  fintypeV := inferInstance
+  fintypeF := inferInstance
+  decEq := inferInstance
+  corner := fun f i => f.succAbove i
+  angle := fun _ _ => 60
+  angle_sum := fun _ => Path.stepChain (by decide)
+  edges := 6
+  edge_count := Path.stepChain (by decide)
 
-/-- A concrete curvature slice: the sectional contributions `2, 3, 5` assemble to
-    the scalar total `10 = 2 + (3 + 5)`. -/
-noncomputable def sampleCurvatureSlice : CurvatureSliceCertificate :=
-  CurvatureSliceCertificate.ofData 2 3 5
-
-/-- The sample slice total computes to `10` (a genuine numeric fact carried by the
-    certificate, not a `True` placeholder). -/
-theorem sampleCurvatureSlice_total : sampleCurvatureSlice.total = 10 := rfl
-
-/-- The sample slice's inverse-cancel coherence is available as a genuine `RwEq`
-    over concrete integers. -/
-noncomputable def sampleCurvatureSlice_coherence :
-    RwEq (Path.trans sampleCurvatureSlice.slicePath
-            (Path.symm sampleCurvatureSlice.slicePath))
-      (Path.refl ((2 + 3) + 5)) :=
-  sampleCurvatureSlice.sliceCoh
-
-/-- Trans-associativity (`tt`) coherence on the concrete three-fold reassociation
-    `((2+3)+5)`: reassociate, commute inner, undo — a genuine non-decorative `RwEq`
-    exercising a rewrite combinator distinct from inverse-cancel. -/
-noncomputable def sampleCurvatureSlice_assoc :
-    RwEq
-      (Path.trans (Path.trans (dAssoc 2 3 5) (dInner 2 3 5))
-        (Path.symm (dInner 2 3 5)))
-      (Path.trans (dAssoc 2 3 5)
-        (Path.trans (dInner 2 3 5) (Path.symm (dInner 2 3 5)))) :=
-  dTriple_assoc (dAssoc 2 3 5) (dInner 2 3 5) (Path.symm (dInner 2 3 5))
-
-/-- A `PathLawCertificate` anchored at the concrete metric-symmetry step
-    `2 * 3 ⤳ 3 * 2` for the model inner product `g(v, w) = v · w`, exposing the
-    right-unit and inverse-cancel coherences over concrete integers. -/
-noncomputable def sampleMetricSymmLaw :
-    PathLawCertificate ((2 : Int) * 3) (3 * 2) :=
-  PathLawCertificate.ofPath (dMulComm 2 3)
+/-- The curvature is 180 degrees at each vertex, and the Euler characteristic is 2. -/
+theorem tetrahedron_curvature : (∀ v, tetrahedron.defect v = 180) ∧ tetrahedron.euler = 2 := by
+  constructor
+  · intro v
+    have h : ∀ v : Fin 4, (360 : Int) - ∑ c : Fin 4 × Fin 3,
+        (if c.1.succAbove c.2 = v then 60 else 0) = 180 := by decide
+    exact h v
+  · show ((Fintype.card (Fin 4) : Nat) : Int) - ((6 : Nat) : Int) +
+      ((Fintype.card (Fin 4) : Nat) : Int) = 2
+    decide
 
 end RiemannianGeometry
 end Topology

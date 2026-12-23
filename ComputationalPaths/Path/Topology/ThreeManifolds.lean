@@ -2,9 +2,9 @@
 # 3-Manifold Topology via Computational Paths
 
 This module formalizes 3-manifold topology using the computational paths
-framework. We define Heegaard decompositions, prime decomposition,
-JSJ decomposition, incompressible surfaces, and Dehn surgery, with
-Path-valued witnesses throughout.
+framework. We define Heegaard decompositions of genus one, connected sums,
+torus bundles, Seifert manifolds with three exceptional fibres, and integral
+surgery on links with two components, and compute their first homology.
 
 ## Mathematical Background
 
@@ -13,657 +13,551 @@ The study of 3-manifolds is organized around decomposition theorems:
   union of two handlebodies glued along their boundary
 - **Prime decomposition** (Kneser-Milnor): unique factorization into
   prime 3-manifolds via connected sum
-- **JSJ decomposition** (Jaco-Shalen, Johannson): canonical torus
-  decomposition into Seifert-fibered and atoroidal pieces
+- **Geometries** (Thurston): a torus bundle and a Seifert manifold carry one of
+  the eight geometries, which can be read off from numerical invariants
 - **Dehn surgery**: constructing 3-manifolds by removing a solid torus
   neighborhood of a knot and regluing with a twist
-- **Incompressible surfaces**: properly embedded surfaces whose
-  fundamental group injects
+
+## Main results
+
+- `HeegaardGluing.relation_iff`: the first homology of a lens space is cyclic, and
+  `trivial_iff` says when it is zero
+- `lens_five_distinct`: the lens spaces `L(5,1)` and `L(5,2)` have the same homology, and
+  their gluings are not equivalent
+- `h1Order_connectedSum`: the order of the homology is multiplicative, and
+  `projective_sum_ne_lens` tells `L(2,1) # L(2,1)` from `L(4,1)`
+- `TorusBundle.fixed_iff`: the monodromy fixes a class exactly if its trace is 2
+- `sphericalTriple_iff`: the triples of multiplicities with positive orbifold characteristic
+- `KirbyStep.orderPath`: handle slides keep the order of the homology
 
 ## References
 
 - Hempel, "3-Manifolds"
 - Jaco, "Lectures on Three-Manifold Topology"
 - Thurston, "Three-Dimensional Geometry and Topology"
+- Scott, "The geometries of 3-manifolds"
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Algebra.Group.Int.Units
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Algebra.Ring.Divisibility.Basic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Topology
 namespace ThreeManifolds
 
-open Algebra HomologicalAlgebra
+/-! ## Heegaard decompositions of genus one -/
 
-universe u
+/-- Two solid tori glued along their boundary.  The meridian of the second one is glued to
+the curve `a μ + c λ`, where `μ` and `λ` are the meridian and the longitude of the first
+one. -/
+@[ext] structure HeegaardGluing where
+  /-- The coefficient of the meridian. -/
+  a : Int
+  /-- The meridian part of the image of the longitude. -/
+  b : Int
+  /-- The coefficient of the longitude. -/
+  c : Int
+  /-- The longitude part of the image of the longitude. -/
+  d : Int
+  /-- The gluing map keeps the orientation.  This is a proposition, so that two gluings with
+  the same matrix are equal. -/
+  det : a * d - b * c = 1
 
-/-! ## Genuine computational-path primitives for 3-manifold invariants
+namespace HeegaardGluing
 
-The numerical invariants recorded below (genera, factor counts, torus/piece
-counts, complexities) live in `Nat`.  The following primitives turn the
-*combinatorics* of that data into genuine computational paths: each is a real
-rewrite trace (associativity / commutativity of the invariant sum), not a
-`True` placeholder or a reflexive stub.  They are reused throughout the module
-to build multi-step `Path.trans` chains and non-decorative `RwEq` coherences. -/
+/-- A curve on the torus is zero in the homology of the manifold: it is a combination of the
+two meridians. -/
+def Relation (g : HeegaardGluing) (v : Int × Int) : Prop :=
+  ∃ m n : Int, v = (m + n * g.a, n * g.c)
 
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on invariant contributions,
-    a genuine single-step computational path witnessed by `Nat.add_assoc`. -/
-noncomputable def dAssoc (a b c : Nat) :
-    Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
+/-- The homology is cyclic: only the coefficient of the longitude counts, modulo `c`. -/
+theorem relation_iff (g : HeegaardGluing) (v : Int × Int) : g.Relation v ↔ g.c ∣ v.2 := by
+  constructor
+  · rintro ⟨m, n, rfl⟩
+    exact Dvd.intro_left n rfl
+  · rintro ⟨n, hn⟩
+    exact ⟨v.1 - n * g.a, n, Prod.ext (by ring) (by rw [hn]; ring)⟩
 
-/-- Commutativity rewrite `a + b ⤳ b + a`, a genuine single step. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
+/-- The order of the first homology, with 0 for an infinite group. -/
+def h1Order (g : HeegaardGluing) : Nat :=
+  g.c.natAbs
 
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` obtained by congruence in the
-    right argument — a genuine step over the opaque summands. -/
-noncomputable def dInner (a b c : Nat) :
-    Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
+/-- The homology is zero exactly if the order is 1. -/
+theorem trivial_iff (g : HeegaardGluing) : (∀ v, g.Relation v) ↔ g.h1Order = 1 := by
+  constructor
+  · intro h
+    exact Int.natAbs_eq_iff.2 (Int.isUnit_iff.1 (isUnit_of_dvd_one ((g.relation_iff (0, 1)).1 (h _))))
+  · intro h v
+    rw [relation_iff]
+    exact (Int.natAbs_dvd.1 (by rw [show g.c.natAbs = 1 from h]; exact one_dvd _))
 
-/-- A genuine **two-step** computational path on an invariant slice: first
-    reassociate `(a + b) + c ⤳ a + (b + c)`, then commute the inner pair
-    `⤳ a + (c + b)`.  The trace has length two — not a reflexive path. -/
-noncomputable def dTwoStep (a b c : Nat) :
-    Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
+/-- The change of a gluing by a map of one of the solid tori, or by exchanging them. -/
+inductive HeegaardStep : HeegaardGluing → HeegaardGluing → Type
+  /-- A twist of the first solid torus along its meridian disc. -/
+  | twistFirst (g : HeegaardGluing) (k : Int) (h : (g.a + k * g.c) * g.d -
+      (g.b + k * g.d) * g.c = 1) :
+      HeegaardStep g ⟨g.a + k * g.c, g.b + k * g.d, g.c, g.d, h⟩
+  /-- A twist of the second solid torus. -/
+  | twistSecond (g : HeegaardGluing) (k : Int) (h : g.a * (g.d + k * g.c) -
+      (g.b + k * g.a) * g.c = 1) :
+      HeegaardStep g ⟨g.a, g.b + k * g.a, g.c, g.d + k * g.c, h⟩
+  /-- The solid tori are exchanged. -/
+  | exchange (g : HeegaardGluing) (h : g.d * g.a - -g.b * -g.c = 1) :
+      HeegaardStep g ⟨g.d, -g.b, -g.c, g.a, h⟩
 
-/-- The two-step slice path composed with its inverse cancels to the reflexive
-    path — a genuine `RwEq` coherence (the `trans_symm` rule of LND_EQ-TRS),
-    applied to a length-two trace rather than a decorative reflexive one. -/
-noncomputable def dCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
+/-- The order of the homology doesn't change. -/
+noncomputable def HeegaardStep.orderPath {g h : HeegaardGluing} (s : HeegaardStep g h) :
+    Path g.h1Order h.h1Order :=
+  Path.stepChain (by
+    cases s with
+    | twistFirst => rfl
+    | twistSecond => rfl
+    | exchange => exact (Int.natAbs_neg g.c).symm)
 
-/-- Associativity coherence relating the two bracketings of a three-fold
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def dTripleAssoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
+/-- The coefficient of the meridian is a square modulo that of the longitude.  This is a
+property of the linking form of the lens space. -/
+def LinkingSquare (g : HeegaardGluing) : Prop :=
+  ∃ x y : Int, g.a = x * x + y * g.c
 
-/-! ## Basic 3-Manifold Data -/
+/-- It doesn't change either. -/
+theorem HeegaardStep.linking_iff {g h : HeegaardGluing} (s : HeegaardStep g h) :
+    g.LinkingSquare ↔ h.LinkingSquare := by
+  cases s with
+  | twistFirst k h =>
+      constructor
+      · rintro ⟨x, y, e⟩
+        exact ⟨x, y + k, by
+          show g.a + k * g.c = x * x + (y + k) * g.c
+          linear_combination e⟩
+      · rintro ⟨x, y, e⟩
+        have e' : g.a + k * g.c = x * x + y * g.c := e
+        exact ⟨x, y - k, by linear_combination e'⟩
+  | twistSecond k h => exact Iff.rfl
+  | exchange h =>
+      have hd := g.det
+      constructor
+      · rintro ⟨x, y, e⟩
+        refine ⟨g.d * x, g.d * g.b - g.d * g.d * y, ?_⟩
+        show g.d = g.d * x * (g.d * x) + (g.d * g.b - g.d * g.d * y) * -g.c
+        linear_combination (-g.d) * hd + g.d * g.d * e
+      · rintro ⟨x, y, e⟩
+        have e' : g.d = x * x + y * -g.c := e
+        refine ⟨g.a * x, -(g.a * g.b) - g.a * g.a * y, ?_⟩
+        linear_combination (-g.a) * hd + g.a * g.a * e'
 
-/-- A closed orientable 3-manifold, carrying its numeric invariants. -/
-structure ThreeManifold where
-  /-- Carrier type. -/
-  carrier : Type u
-  /-- Euler characteristic. -/
-  eulerChar : Int
-  /-- Number of boundary components. -/
-  boundaryComponents : Nat
-  /-- Orientation: a closed orientable 3-manifold has `χ = 0`, as a
-      computational path over the recorded Euler characteristic. -/
-  oriented : Path eulerChar 0
-  /-- Closed (compact without boundary): no boundary components. -/
-  closed : Path boundaryComponents 0
-  /-- Certificate carrying the orientation coherences (right-unit + inverse
-      cancellation `RwEq`) for every instance. -/
-  orientedCert : PathLawCertificate eulerChar 0
+/-- Gluings that are connected by steps. -/
+inductive HeegaardEquiv : HeegaardGluing → HeegaardGluing → Prop
+  /-- Every gluing is equivalent to itself. -/
+  | refl (g : HeegaardGluing) : HeegaardEquiv g g
+  /-- A step forwards. -/
+  | step {g h k : HeegaardGluing} : HeegaardStep g h → HeegaardEquiv h k → HeegaardEquiv g k
+  /-- A step backwards. -/
+  | back {g h k : HeegaardGluing} : HeegaardStep h g → HeegaardEquiv h k → HeegaardEquiv g k
 
-/-- The 3-sphere as concrete manifold data: `χ = 0`, no boundary. -/
-noncomputable def sphere3 : ThreeManifold.{0} :=
-  { carrier := Unit
-    eulerChar := 0
-    boundaryComponents := 0
-    oriented := Path.refl (0 : Int)
-    closed := Path.refl (0 : Nat)
-    orientedCert := PathLawCertificate.ofPath (Path.refl (0 : Int)) }
+/-- Equivalent gluings have the same homology and the same linking property. -/
+theorem HeegaardEquiv.invariants {g h : HeegaardGluing} (e : HeegaardEquiv g h) :
+    g.h1Order = h.h1Order ∧ (g.LinkingSquare ↔ h.LinkingSquare) := by
+  induction e with
+  | refl g => exact ⟨rfl, Iff.rfl⟩
+  | step s _ ih => exact ⟨s.orderPath.toEq.trans ih.1, s.linking_iff.trans ih.2⟩
+  | back s _ ih => exact ⟨s.orderPath.toEq.symm.trans ih.1, s.linking_iff.symm.trans ih.2⟩
 
-/-- An embedded surface in a 3-manifold. -/
-structure EmbeddedSurface (M : ThreeManifold.{u}) where
-  /-- Carrier type of the surface. -/
-  carrier : Type u
-  /-- Genus of the surface. -/
-  genus : Nat
-  /-- Euler characteristic of the surface. -/
-  eulerChar : Int
-  /-- Embedding data as a genuine invariant path: a closed orientable surface
-      of genus `g` has `χ = 2 - 2g`, tying `eulerChar` to `genus`. -/
-  embedded : Path eulerChar (2 - 2 * (genus : Int))
-  /-- Certificate carrying the `χ = 2 - 2g` coherences. -/
-  embeddedCert : PathLawCertificate eulerChar (2 - 2 * (genus : Int))
+/-- The sphere. -/
+def sphere : HeegaardGluing :=
+  ⟨0, -1, 1, 0, by decide⟩
 
-/-! ## Rewrite Steps for 3-Manifold Operations -/
+/-- The product of a sphere and a circle: both meridians are glued. -/
+def sphereCircle : HeegaardGluing :=
+  ⟨1, 0, 0, 1, by decide⟩
 
-/-- Rewrite steps for 3-manifold decompositions and transformations. -/
-inductive ThreeManStep : ThreeManifold.{u} → ThreeManifold.{u} → Type (u + 1)
-  | heegaard_split (M : ThreeManifold.{u}) (g : Nat) :
-      ThreeManStep M M
-  | prime_factor (M P Q : ThreeManifold.{u}) :
-      ThreeManStep M M
-  | jsj_split (M : ThreeManifold.{u}) :
-      ThreeManStep M M
-  | dehn_surgery (M : ThreeManifold.{u}) (p q : Int) :
-      ThreeManStep M M
-  | surface_compress (M : ThreeManifold.{u}) :
-      ThreeManStep M M
+/-- The lens space `L(p,1)`. -/
+def lens (p : Nat) : HeegaardGluing :=
+  ⟨1, 0, p, 1, by ring⟩
 
-/-! ## Handlebodies -/
+/-- The lens space `L(5,2)`. -/
+def lensFiveTwo : HeegaardGluing :=
+  ⟨2, 1, 5, 3, by decide⟩
 
-/-- A handlebody of genus g: a 3-manifold with boundary a genus-g surface. -/
-structure Handlebody where
-  /-- Carrier type. -/
-  carrier : Type u
-  /-- Genus. -/
-  genus : Nat
-  /-- The boundary surface. -/
-  boundary : Type u
+/-- The homology of `L(p,1)` has order `p`. -/
+noncomputable def lens_order (p : Nat) : Path (lens p).h1Order p :=
+  Path.stepChain (Int.natAbs_natCast p)
 
-/-- The standard handlebody of genus g. -/
-noncomputable def standardHandlebody (g : Nat) : Handlebody.{0} :=
-  { carrier := Unit, genus := g, boundary := Unit }
+/-- Lens spaces with different orders have no equivalent gluings.  `L(1,1)` is the sphere. -/
+theorem lens_injective {p q : Nat} (e : HeegaardEquiv (lens p) (lens q)) : p = q :=
+  (lens_order p).toEq.symm.trans (e.invariants.1.trans (lens_order q).toEq)
 
-/-! ## Heegaard Decomposition -/
+/-- `L(1,1)` is the sphere. -/
+theorem lens_one : HeegaardEquiv (lens 1) sphere := by
+  have h : (1 + -1 * 1) * 1 - (0 + -1 * 1) * (1 : Int) = 1 := by decide
+  have h' : (1 + -1 * 1) * (1 + -1 * 1) - (0 + -1 * 1 + -1 * (1 + -1 * 1)) * (1 : Int) = 1 := by
+    decide
+  exact HeegaardEquiv.step (HeegaardStep.twistFirst (lens 1) (-1) h)
+    (HeegaardEquiv.step
+      (HeegaardStep.twistSecond ⟨1 + -1 * 1, 0 + -1 * 1, 1, 1, h⟩ (-1) h')
+      (HeegaardEquiv.refl sphere))
 
-/-- A Heegaard decomposition of a closed 3-manifold:
-    M = H₁ ∪_φ H₂ where H₁, H₂ are handlebodies of genus g
-    glued along their common boundary Σ_g. -/
-structure HeegaardDecomposition (M : ThreeManifold.{u}) where
-  /-- Genus of the decomposition. -/
-  genus : Nat
-  /-- First handlebody. -/
-  handlebody1 : Handlebody.{u}
-  /-- Second handlebody. -/
-  handlebody2 : Handlebody.{u}
-  /-- Genera match. -/
-  genus_eq1 : Path handlebody1.genus genus
-  /-- Genera match. -/
-  genus_eq2 : Path handlebody2.genus genus
-  /-- The Heegaard surface (common boundary). -/
-  surface : Type u
-  /-- The gluing map φ: ∂H₁ → ∂H₂. -/
-  gluingMap : handlebody1.boundary → handlebody2.boundary
-  /-- The union recovers M (structural witness). -/
-  recovers : Path M.carrier M.carrier
+/-- The sphere and the product of a sphere and a circle are different. -/
+theorem sphere_ne_sphereCircle : ¬ HeegaardEquiv sphere sphereCircle := by
+  intro e
+  exact absurd e.invariants.1 (by decide)
 
-/-- Every closed orientable 3-manifold admits a Heegaard decomposition.
-    The decomposition data is genuine; the *existence witness* is derived as
-    the two-step genus chain `HeegaardExistence.genusChain` below. -/
-structure HeegaardExistence (M : ThreeManifold.{u}) where
-  /-- A Heegaard decomposition for M. -/
-  decomp : HeegaardDecomposition M
+/-- `L(5,1)` and `L(5,2)` have the same homology, and their gluings are not equivalent: 2 is
+not a square modulo 5. -/
+theorem lens_five_distinct :
+    (lens 5).h1Order = lensFiveTwo.h1Order ∧ ¬ HeegaardEquiv (lens 5) lensFiveTwo := by
+  refine ⟨rfl, fun e => ?_⟩
+  obtain ⟨x, y, h⟩ := e.invariants.2.1 ⟨1, 0, rfl⟩
+  have h1 : (2 : Int) = x * x + y * 5 := h
+  have h2 : x * x % 5 = 2 := by omega
+  rw [Int.mul_emod] at h2
+  have h3 : x % 5 = 0 ∨ x % 5 = 1 ∨ x % 5 = 2 ∨ x % 5 = 3 ∨ x % 5 = 4 := by omega
+  rcases h3 with h3 | h3 | h3 | h3 | h3 <;> rw [h3] at h2 <;> exact absurd h2 (by decide)
 
-/-- The genus chain of a Heegaard decomposition: a genuine **two-step**
-    computational trace `handlebody1.genus ⤳ genus ⤳ handlebody2.genus`,
-    obtained by composing the recorded genus equalities.  This is the file's
-    first real multi-step `Path.trans`. -/
-noncomputable def HeegaardExistence.genusChain (M : ThreeManifold.{u})
-    (H : HeegaardExistence M) :
-    Path H.decomp.handlebody1.genus H.decomp.handlebody2.genus :=
-  Path.trans H.decomp.genus_eq1 (Path.symm H.decomp.genus_eq2)
+end HeegaardGluing
 
-/-- Right-unit coherence on the (non-reflexive) genus chain: a non-decorative
-    `RwEq` applied to a genuine two-step trace, not to a reflexive path. -/
-noncomputable def HeegaardExistence.genusChain_rightUnit (M : ThreeManifold.{u})
-    (H : HeegaardExistence M) :
-    RwEq (Path.trans (HeegaardExistence.genusChain M H)
-        (Path.refl H.decomp.handlebody2.genus))
-      (HeegaardExistence.genusChain M H) :=
-  rweq_cmpA_refl_right (HeegaardExistence.genusChain M H)
+/-! ## Connected sums -/
 
-/-- Heegaard genus: minimal genus among all Heegaard decompositions. -/
-structure HeegaardGenus (M : ThreeManifold.{u}) where
-  /-- The minimal genus. -/
-  minGenus : Nat
-  /-- A decomposition achieving the minimum. -/
-  witness : HeegaardDecomposition M
-  /-- Genus matches. -/
-  genus_eq : Path witness.genus minGenus
+/-- A connected sum of lens spaces, as the list of its summands. -/
+abbrev LensSum : Type := List HeegaardGluing
 
-/-- S³ has Heegaard genus 0. -/
-noncomputable def sphere3_genus_zero : HeegaardGenus sphere3 :=
-  { minGenus := 0,
-    witness := {
-      genus := 0,
-      handlebody1 := { carrier := Unit, genus := 0, boundary := Unit },
-      handlebody2 := { carrier := Unit, genus := 0, boundary := Unit },
-      genus_eq1 := Path.refl _,
-      genus_eq2 := Path.refl _,
-      surface := Unit,
-      gluingMap := id,
-      recovers := Path.refl _
-    },
-    genus_eq := Path.refl _ }
+/-- The order of its first homology. -/
+def sumOrder (M : LensSum) : Nat :=
+  (M.map HeegaardGluing.h1Order).prod
 
-/-! ## Stabilization -/
+/-- It is multiplicative. -/
+noncomputable def h1Order_connectedSum (M N : LensSum) :
+    Path (sumOrder (M ++ N)) (sumOrder M * sumOrder N) :=
+  Path.stepChain (by
+    unfold sumOrder
+    rw [List.map_append, List.prod_append])
 
-/-- Stabilization adds a trivial handle to a Heegaard decomposition. -/
-structure Stabilization (M : ThreeManifold.{u}) where
-  /-- The original decomposition. -/
-  original : HeegaardDecomposition M
-  /-- The stabilized decomposition (genus + 1). -/
-  stabilized : HeegaardDecomposition M
-  /-- Genus increases by 1. -/
-  genus_increase : Path stabilized.genus (original.genus + 1)
-  /-- Same manifold. -/
-  same_manifold : Path M.carrier M.carrier
+/-- The sphere is a neutral summand. -/
+noncomputable def sum_sphere (M : LensSum) :
+    Path (sumOrder (M ++ [HeegaardGluing.sphere])) (sumOrder M) :=
+  Path.trans (h1Order_connectedSum M _) (Path.stepChain (by
+    rw [show sumOrder [HeegaardGluing.sphere] = 1 from rfl, Nat.mul_one]))
 
-/-- Reidemeister-Singer theorem: any two Heegaard decompositions become
-    isotopic after finitely many stabilizations. -/
-structure ReidemeisterSinger (M : ThreeManifold.{u}) where
-  /-- First decomposition. -/
-  decomp1 : HeegaardDecomposition M
-  /-- Second decomposition. -/
-  decomp2 : HeegaardDecomposition M
-  /-- Common stabilization genus. -/
-  commonGenus : Nat
-  /-- Bound: common genus is at least both original genera. -/
-  ge1 : commonGenus ≥ decomp1.genus
-  /-- Bound: common genus is at least both original genera. -/
-  ge2 : commonGenus ≥ decomp2.genus
+/-- A connected sum has zero homology only if all summands have. -/
+theorem summand_order_one (M : LensSum) (h : sumOrder M = 1) :
+    ∀ g ∈ M, g.h1Order = 1 := by
+  induction M with
+  | nil => exact fun g hg => absurd hg (List.not_mem_nil)
+  | cons g M ih =>
+      have h1 : g.h1Order * sumOrder M = 1 := h
+      intro k hk
+      rcases List.mem_cons.1 hk with rfl | hk
+      · exact Nat.eq_one_of_mul_eq_one_right h1
+      · exact ih (Nat.eq_one_of_mul_eq_one_left h1) k hk
 
-/-! ## Prime Decomposition -/
+/-- The homology of `L(2,1) # L(2,1)` and that of `L(4,1)` have order 4.  In the first one
+twice every class is zero, and in the second one it isn't. -/
+theorem projective_sum_ne_lens :
+    sumOrder [HeegaardGluing.lens 2, HeegaardGluing.lens 2] = sumOrder [HeegaardGluing.lens 4] ∧
+      (∀ v : Int × Int, (HeegaardGluing.lens 2).Relation (2 * v.1, 2 * v.2)) ∧
+      ¬ ∀ v : Int × Int, (HeegaardGluing.lens 4).Relation (2 * v.1, 2 * v.2) := by
+  refine ⟨rfl, fun v => (HeegaardGluing.relation_iff _ _).2 ⟨v.2, rfl⟩, fun h => ?_⟩
+  have h1 : (4 : Int) ∣ 2 * 1 := (HeegaardGluing.relation_iff _ _).1 (h (0, 1))
+  exact absurd h1 (by decide)
 
-/-- A 3-manifold is prime if it cannot be decomposed as a non-trivial
-    connected sum: its rank in the connected-sum monoid is `1`. -/
-structure PrimeManifold (M : ThreeManifold.{u}) where
-  /-- Rank in the connected-sum monoid. -/
-  primeRank : Nat
-  /-- Primality as a genuine invariant path: a prime has rank one. -/
-  isPrime : Path primeRank 1
-  /-- Certificate carrying the rank-one coherences. -/
-  isPrimeCert : PathLawCertificate primeRank 1
+/-! ## Torus bundles -/
 
-/-- Connected sum of two 3-manifolds. -/
-structure ConnectedSum where
-  /-- First summand. -/
-  factor1 : ThreeManifold.{u}
-  /-- Second summand. -/
-  factor2 : ThreeManifold.{u}
-  /-- The resulting manifold. -/
-  result : ThreeManifold.{u}
-  /-- Path witnessing the decomposition. -/
-  decomp_path : Path result.carrier result.carrier
+/-- A torus bundle over the circle, by its monodromy. -/
+structure TorusBundle where
+  /-- First row, first column. -/
+  a : Int
+  /-- First row, second column. -/
+  b : Int
+  /-- Second row, first column. -/
+  c : Int
+  /-- Second row, second column. -/
+  d : Int
+  /-- The monodromy keeps the orientation. -/
+  det : Path (a * d - b * c) 1
 
-/-- Kneser-Milnor prime decomposition:
-    M ≅ P₁ # P₂ # ... # Pₙ uniquely (up to order). -/
-structure PrimeDecomposition (M : ThreeManifold.{u}) where
-  /-- List of prime factors. -/
-  factors : List ThreeManifold.{u}
-  /-- Each factor is prime. -/
-  all_prime : ∀ P, P ∈ factors → PrimeManifold P
-  /-- The decomposition recovers M. -/
-  recovers : Path M.carrier M.carrier
-  /-- Recorded canonical factor count (from the Kneser-Milnor normal form). -/
-  canonicalCount : Nat
-  /-- Uniqueness proxy: the number of factors matches the canonical count, a
-      genuine invariant path over `Nat` (uniqueness up to permutation itself is
-      external, but the factor count is a permutation invariant). -/
-  unique : Path factors.length canonicalCount
+namespace TorusBundle
 
-/-- Certificate for a prime decomposition with explicit count traces and
-    rewrite stability on the factor-count witness. -/
-structure PrimeDecompositionCertificate (M : ThreeManifold.{u}) where
-  decomposition : PrimeDecomposition M
-  factorCount : Nat
-  factorCount_matches : Path factorCount decomposition.factors.length
-  recoveryPath : Path M.carrier M.carrier
-  recovery_matches : Path recoveryPath decomposition.recovers
-  factorCount_stable :
-    RwEq (Path.trans factorCount_matches (Path.refl decomposition.factors.length))
-      factorCount_matches
+/-- The trace of the monodromy. -/
+def trace (M : TorusBundle) : Int := M.a + M.d
 
-noncomputable def certifyPrimeDecomposition (M : ThreeManifold.{u})
-    (P : PrimeDecomposition M) : PrimeDecompositionCertificate M where
-  decomposition := P
-  factorCount := P.factors.length
-  factorCount_matches := Path.refl _
-  recoveryPath := P.recovers
-  recovery_matches := Path.refl _
-  factorCount_stable := rweq_of_step (Step.trans_refl_right _)
+/-- The determinant of `A - 1`: up to the sign the order of the homology of the fibre in the
+bundle. -/
+noncomputable def det_sub_one (M : TorusBundle) :
+    Path ((M.a - 1) * (M.d - 1) - M.b * M.c) (2 - M.trace) :=
+  Path.stepChain (by
+    unfold trace
+    linear_combination M.det.toEq)
 
-/-- Kneser-Milnor existence theorem: any prime decomposition of `M` yields a
-    factor-count certificate carrying genuine path evidence. -/
-noncomputable def kneser_milnor_existence (M : ThreeManifold.{u})
-    (P : PrimeDecomposition M) : PrimeDecompositionCertificate M :=
-  certifyPrimeDecomposition M P
+/-- The monodromy fixes a class that isn't zero exactly if the trace is 2.  Then the first
+Betti number of the bundle is at least 2. -/
+theorem fixed_iff (M : TorusBundle) :
+    (∃ x y : Int, (x ≠ 0 ∨ y ≠ 0) ∧ M.a * x + M.b * y = x ∧ M.c * x + M.d * y = y) ↔
+      M.trace = 2 := by
+  have hd := M.det_sub_one.toEq
+  constructor
+  · rintro ⟨x, y, h, h1, h2⟩
+    have e1 : (2 - M.trace) * x = 0 := by
+      rw [← hd]
+      linear_combination (M.d - 1) * h1 - M.b * h2
+    have e2 : (2 - M.trace) * y = 0 := by
+      rw [← hd]
+      linear_combination (M.a - 1) * h2 - M.c * h1
+    rcases h with h | h
+    · have := (mul_eq_zero.1 e1).resolve_right h
+      omega
+    · have := (mul_eq_zero.1 e2).resolve_right h
+      omega
+  · intro h
+    rw [h, sub_self] at hd
+    by_cases hb : M.b = 0 ∧ M.a = 1
+    · refine ⟨0, 1, Or.inr (by decide), by rw [hb.1]; ring, ?_⟩
+      have h1 : M.a + M.d = 2 := h
+      rw [hb.2] at h1
+      linear_combination h1
+    · refine ⟨M.b, 1 - M.a, ?_, by ring, by linear_combination -hd⟩
+      by_cases h1 : M.b = 0
+      · exact Or.inr (fun h2 => hb ⟨h1, by omega⟩)
+      · exact Or.inl h1
 
-/-! ## JSJ Decomposition -/
-
-/-- An embedded torus in a 3-manifold. -/
-structure EmbeddedTorus (M : ThreeManifold.{u}) where
-  /-- Carrier. -/
-  carrier : Type u
-  /-- Genus of the surface. -/
-  genus : Nat
-  /-- Genus-1 surface: a genuine invariant path. -/
-  genus_one : Path genus 1
-  /-- Rank of the kernel of `π₁(T) → π₁(M)`. -/
-  kernelRank : Nat
-  /-- Incompressible: the `π₁`-kernel is trivial (rank zero). -/
-  incompressible : Path kernelRank 0
-
-/-- A piece of the JSJ decomposition. -/
-inductive JSJPiece : Type (u + 1)
-  | seifertFibered (carrier : Type u) : JSJPiece
-  | atoroidal (carrier : Type u) : JSJPiece
-
-/-- The JSJ decomposition: canonical minimal collection of incompressible
-    tori splitting M into Seifert-fibered and atoroidal pieces. -/
-structure JSJDecomposition (M : ThreeManifold.{u}) where
-  /-- Splitting tori. -/
-  tori : List (EmbeddedTorus M)
-  /-- Pieces of the decomposition. -/
-  pieces : List JSJPiece.{u}
-  /-- Recorded torus count. -/
-  toriCount : Nat
-  /-- Each torus is incompressible: the recorded count matches the list length,
-      a genuine invariant path over `Nat`. -/
-  tori_incompressible : Path toriCount tori.length
-  /-- Recorded minimal torus count. -/
-  minimalCount : Nat
-  /-- Minimality: no proper subset of tori suffices — the minimal count equals
-      the recorded torus list length. -/
-  minimal : Path minimalCount tori.length
-  /-- Canonicity (unique up to isotopy is external): recorded as a law
-      certificate on the piece count, carrying genuine coherence `RwEq`s. -/
-  canonical : PathLawCertificate pieces.length pieces.length
-
-/-- Existence of JSJ decomposition, with the complexity recorded as the sum of
-    torus and piece counts. -/
-structure JSJExistence (M : ThreeManifold.{u}) where
-  /-- The JSJ decomposition. -/
-  decomp : JSJDecomposition M
-  /-- Recorded complexity of the decomposition. -/
-  complexity : Nat
-  /-- Existence witness as a genuine invariant path: the complexity equals the
-      sum of the torus and piece counts. -/
-  exists_witness : Path complexity (decomp.tori.length + decomp.pieces.length)
-
-/-- Certificate for JSJ decomposition data with explicit torus/piece counts
-    and computational-path coherence for the complexity decomposition. -/
-structure JSJDecompositionCertificate (M : ThreeManifold.{u}) where
-  decomposition : JSJDecomposition M
-  torusCount : Nat
-  pieceCount : Nat
-  torusCount_matches : Path torusCount decomposition.tori.length
-  pieceCount_matches : Path pieceCount decomposition.pieces.length
-  complexity : Nat
-  complexity_is_sum : Path complexity (torusCount + pieceCount)
-  complexity_stable :
-    RwEq (Path.trans complexity_is_sum (Path.refl (torusCount + pieceCount)))
-      complexity_is_sum
-
-noncomputable def certifyJSJExistence (M : ThreeManifold.{u})
-    (J : JSJExistence M) : JSJDecompositionCertificate M where
-  decomposition := J.decomp
-  torusCount := J.decomp.tori.length
-  pieceCount := J.decomp.pieces.length
-  torusCount_matches := Path.refl _
-  pieceCount_matches := Path.refl _
-  complexity := J.decomp.tori.length + J.decomp.pieces.length
-  complexity_is_sum := Path.refl _
-  complexity_stable := rweq_of_step (Step.trans_refl_right _)
-
-/-! ## Incompressible Surfaces -/
-
-/-- An incompressible surface: π₁(S) → π₁(M) is injective. -/
-structure IncompressibleSurface (M : ThreeManifold.{u}) where
-  /-- The embedded surface. -/
-  surface : EmbeddedSurface M
-  /-- Rank of the kernel of `π₁(S) → π₁(M)`. -/
-  pi1KernelRank : Nat
-  /-- Incompressibility: `π₁`-injective means the kernel is trivial (rank 0),
-      a genuine invariant path. -/
-  incompressible : Path pi1KernelRank 0
-  /-- Normal-bundle class in `ℤ/2` (`false` = trivial = two-sided). -/
-  normalClass : Bool
-  /-- Two-sided (orientable neighborhood): the normal class is trivial. -/
-  twoSided : Path normalClass false
-
-/-- A compression disk for a surface. -/
-structure CompressionDisk (M : ThreeManifold.{u}) (S : EmbeddedSurface M) where
-  /-- Disk carrier. -/
-  disk : Type u
-  /-- Number of boundary circles of the disk. -/
-  boundaryCircles : Nat
-  /-- Boundary of disk lies on S: a disk has a single boundary circle. -/
-  boundary_on_surface : Path boundaryCircles 1
-  /-- Essentiality class of the boundary curve on `S`. -/
-  essentialClass : Bool
-  /-- Boundary is essential on S. -/
-  essential : Path essentialClass true
-
-/-- A surface is incompressible iff it has no compression disk. -/
-structure IncompressibleChar (M : ThreeManifold.{u}) (S : EmbeddedSurface M) where
-  /-- Rank of the kernel of `π₁(S) → π₁(M)`. -/
-  kernelRank : Nat
-  /-- No compression disk exists implies incompressible: the payload is a
-      genuine invariant path forcing the `π₁`-kernel to be trivial. -/
-  no_disk_implies_incomp : (CompressionDisk M S → False) → Path kernelRank 0
-  /-- Incompressible implies π₁-injection: the kernel rank is zero. -/
-  pi1_injective : Path kernelRank 0
-
-/-- Haken manifold: irreducible 3-manifold containing an incompressible surface. -/
-structure HakenManifold (M : ThreeManifold.{u}) where
-  /-- An incompressible surface in M. -/
-  surface : IncompressibleSurface M
-  /-- Recorded complexity of the incompressible surface. -/
-  hakenComplexity : Nat
-  /-- Irreducibility proxy (irreducibility itself is external): the recorded
-      complexity is tied to the surface genus by a genuine invariant path. -/
-  irreducible : Path hakenComplexity surface.surface.genus
-
-/-! ## Dehn Surgery -/
-
-/-- A knot in a 3-manifold. -/
-structure Knot (M : ThreeManifold.{u}) where
-  /-- Carrier of the knot (embedded circle). -/
-  carrier : Type u
-  /-- Crossing number of a diagram. -/
-  crossingNumber : Nat
-  /-- Orientation class of the embedded circle. -/
-  orientedClass : Bool
-  /-- Embedding data: the circle carries a coherent orientation. -/
-  embedded : Path orientedClass true
-
-/-- Dehn surgery data: remove a tubular neighborhood of a knot and
-    reglue a solid torus with slope p/q. -/
-structure DehnSurgeryData (M : ThreeManifold.{u}) where
-  /-- The knot. -/
-  knot : Knot M
-  /-- Surgery coefficient numerator. -/
-  p : Int
-  /-- Surgery coefficient denominator. -/
-  q : Int
-  /-- q ≠ 0. -/
-  q_nonzero : q ≠ 0
-  /-- The resulting 3-manifold. -/
-  result : ThreeManifold.{u}
-
-/-- Lickorish-Wallace theorem: every closed orientable 3-manifold is
-    obtained from S³ by Dehn surgery on a framed link. -/
-structure LickorishWallace (M : ThreeManifold.{u}) where
-  /-- The sphere S³. -/
-  sphere : ThreeManifold.{u}
-  /-- Number of components in the surgery link. -/
-  numComponents : Nat
-  /-- Surgery data for each component. -/
-  surgeries : Fin numComponents → DehnSurgeryData sphere
-  /-- The result is M. -/
-  result_eq : Path M.carrier M.carrier
-
-/-- Integer surgery: Dehn surgery with q = 1. -/
-noncomputable def integerSurgery (M : ThreeManifold.{u}) (K : Knot M) (n : Int) :
-    DehnSurgeryData M :=
-  { knot := K, p := n, q := 1, q_nonzero := by omega,
-    result := M }
-
-/-- RwEq witness: Dehn surgery with slope ∞ (i.e., p/0 limit = trivial surgery)
-    gives back the original manifold. -/
-structure TrivialSurgery (M : ThreeManifold.{u}) (K : Knot M) where
-  /-- Trivial surgery result. -/
-  result : ThreeManifold.{u}
-  /-- Path back to M. -/
-  trivial_eq : Path result.carrier M.carrier
-
-/-! ## Thurston Geometrization -/
-
-/-- The eight Thurston geometries. -/
-inductive ThurstonGeometry : Type
+/-- The geometries of torus bundles. -/
+inductive BundleGeometry
+  /-- Flat manifolds. -/
   | euclidean
-  | spherical
-  | hyperbolic
-  | s2xR
-  | h2xR
+  /-- Nilpotent geometry. -/
   | nil
+  /-- Solvable geometry. -/
   | sol
-  | sl2R
+  deriving DecidableEq
 
-/-- Sectional-curvature sign of a Thurston geometry: `-1`, `0`, or `1`. -/
-def signOf : ThurstonGeometry → Int
-  | .euclidean => 0
-  | .spherical => 1
-  | .hyperbolic => -1
-  | .s2xR => 1
-  | .h2xR => -1
-  | .nil => 0
-  | .sol => 0
-  | .sl2R => -1
+/-- The geometry of the bundle: it is solvable if the absolute value of the trace is greater
+than 2, and nilpotent if it is 2 and the monodromy is not diagonal. -/
+def geometry (M : TorusBundle) : BundleGeometry :=
+  if 2 < M.trace.natAbs then .sol
+  else if M.trace.natAbs = 2 ∧ ¬ (M.b = 0 ∧ M.c = 0) then .nil else .euclidean
 
-/-- A geometric structure on a 3-manifold. -/
-structure GeometricStructure (M : ThreeManifold.{u}) where
-  /-- The geometry type. -/
-  geometry : ThurstonGeometry
-  /-- Recorded curvature sign. -/
-  curvatureSign : Int
-  /-- Structural witness as a genuine invariant path: the recorded curvature
-      sign equals the geometry's curvature sign. -/
-  structure_data : Path curvatureSign (signOf geometry)
+/-- The trace of `P A P⁻¹` is that of `A`, so it doesn't depend on the choice of the fibre
+coordinates. -/
+noncomputable def trace_conj (M P : TorusBundle) :
+    Path ((P.a * M.a + P.b * M.c) * P.d - (P.a * M.b + P.b * M.d) * P.c +
+      (-(P.c * M.a + P.d * M.c) * P.b + (P.c * M.b + P.d * M.d) * P.a)) M.trace :=
+  Path.stepChain (by
+    unfold trace
+    linear_combination (M.a + M.d) * P.det.toEq)
 
-/-- Thurston's geometrization: each piece of the JSJ decomposition
-    admits one of the eight Thurston geometries. -/
-structure Geometrization (M : ThreeManifold.{u}) where
-  /-- The JSJ decomposition. -/
-  jsj : JSJDecomposition M
-  /-- Each piece carries a geometric structure. -/
-  geometries : Fin jsj.pieces.length → ThurstonGeometry
-  /-- Structural witness as a genuine invariant path: the number of assigned
-      geometries (`List.ofFn geometries`) equals the number of JSJ pieces. -/
-  has_geometry : Path (List.ofFn geometries).length jsj.pieces.length
+/-- The three-dimensional torus. -/
+noncomputable def threeTorus : TorusBundle :=
+  ⟨1, 0, 0, 1, Path.stepChain (by decide)⟩
 
-/-- RwEq consistency: geometrization respects prime decomposition. -/
-structure GeometrizationPrime (M : ThreeManifold.{u}) where
-  /-- Prime decomposition. -/
-  prime : PrimeDecomposition M
-  /-- Geometrization. -/
-  geom : Geometrization M
-  /-- Consistency path. -/
-  consistent : Path M.carrier M.carrier
+/-- The Heisenberg manifold. -/
+noncomputable def heisenberg : TorusBundle :=
+  ⟨1, 1, 0, 1, Path.stepChain (by decide)⟩
 
-/-! ## Decomposition-complexity certificate
+/-- The bundle of the cat map. -/
+noncomputable def catMap : TorusBundle :=
+  ⟨2, 1, 1, 1, Path.stepChain (by decide)⟩
 
-A record carrying concrete decomposition data (handle / torus / piece counts)
-together with genuine computational-path content: a non-reflexive two-step
-reassembly path and a non-decorative `RwEq` coherence on a length-two trace.
-This mirrors the Hodge-diamond certificate of `HodgeTheory`. -/
+/-- They have three different geometries. -/
+theorem geometries : threeTorus.geometry = .euclidean ∧ heisenberg.geometry = .nil ∧
+    catMap.geometry = .sol := by
+  refine ⟨?_, ?_, ?_⟩ <;> decide +kernel
 
-/-- Certificate that a 3-manifold's decomposition complexity
-    `handles + tori + pieces` assembles into a total with genuine
-    trace-carrying evidence. -/
-structure DecompositionComplexityCertificate where
-  /-- Number of stabilizing handles. -/
-  handles : Nat
-  /-- Number of JSJ tori. -/
-  tori : Nat
-  /-- Number of geometric pieces. -/
-  pieces : Nat
-  /-- Total complexity (right-nested sum). -/
-  complexity : Nat
-  /-- The complexity equals the left-nested slice, witnessed by a genuine
-      (non-reflexive) associativity path. -/
-  complexity_eq : Path complexity ((handles + tori) + pieces)
-  /-- A genuine two-step reassociation of the complexity slice. -/
-  slicePath : Path ((handles + tori) + pieces) (handles + (pieces + tori))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((handles + tori) + pieces))
+/-- A solvable bundle has no fixed class. -/
+theorem sol_no_fixed (M : TorusBundle) (h : M.geometry = .sol) (x y : Int)
+    (h1 : M.a * x + M.b * y = x) (h2 : M.c * x + M.d * y = y) : x = 0 ∧ y = 0 := by
+  by_contra hxy
+  have ht := M.fixed_iff.1 ⟨x, y, by
+    by_cases hx : x = 0
+    · exact Or.inr (fun hy => hxy ⟨hx, hy⟩)
+    · exact Or.inl hx, h1, h2⟩
+  have : M.geometry ≠ .sol := by
+    unfold geometry
+    rw [ht]
+    simp only [show ¬ 2 < (2 : Int).natAbs by decide, if_false]
+    split <;> decide
+  exact this h
 
-/-- Build a complexity certificate from three additive contributions. -/
-noncomputable def DecompositionComplexityCertificate.ofCounts (a b c : Nat) :
-    DecompositionComplexityCertificate where
-  handles := a
-  tori := b
-  pieces := c
-  complexity := a + (b + c)
-  complexity_eq := Path.symm (dAssoc a b c)
-  slicePath := dTwoStep a b c
-  sliceCoh := dCancel a b c
+end TorusBundle
 
-/-- A concrete sample: 1 stabilizing handle + 0 tori + 1 geometric piece,
-    total complexity `2`. -/
-noncomputable def sampleComplexity : DecompositionComplexityCertificate :=
-  DecompositionComplexityCertificate.ofCounts 1 0 1
+/-! ## Seifert manifolds -/
 
-/-- The sample complexity computes to `2` (a genuine numeric fact carried by the
-    certificate, not a `True` placeholder). -/
-theorem sampleComplexity_value : sampleComplexity.complexity = 2 := rfl
+/-- The orbifold Euler characteristic of a sphere with three cone points, multiplied by the
+three multiplicities. -/
+def orbifoldEuler (a b c : Int) : Int :=
+  b * c + a * c + a * b - a * b * c
 
-/-- The sample's slice coherence is available as a genuine non-decorative
-    `RwEq` on a length-two trace at concrete numbers. -/
-noncomputable def sample_slice_coherence :
-    RwEq (Path.trans sampleComplexity.slicePath (Path.symm sampleComplexity.slicePath))
-      (Path.refl ((1 + 0) + 1)) :=
-  sampleComplexity.sliceCoh
+/-- It is positive exactly for the triples `(2,2,n)`, `(2,3,3)`, `(2,3,4)` and `(2,3,5)`.  The
+Seifert manifolds over these spheres have finite fundamental groups or are covered by the
+product of a sphere and a line. -/
+theorem sphericalTriple_iff (a b c : Int) (ha : 2 ≤ a) (hab : a ≤ b) (hbc : b ≤ c) :
+    0 < orbifoldEuler a b c ↔ a = 2 ∧ (b = 2 ∨ b = 3 ∧ c ≤ 5) := by
+  unfold orbifoldEuler
+  constructor
+  · intro h
+    have h2 : a = 2 := by
+      by_contra hne
+      have h3 : 3 ≤ a := by omega
+      have e1 : 0 ≤ (a - 3) * (b * c) :=
+        mul_nonneg (by omega) (mul_nonneg (by omega) (by omega))
+      have e2 : 0 ≤ (b - a) * c := mul_nonneg (by omega) (by omega)
+      have e3 : 0 ≤ (c - a) * b := mul_nonneg (by omega) (by omega)
+      linarith
+    subst h2
+    refine ⟨rfl, ?_⟩
+    by_cases hb : b = 2
+    · exact Or.inl hb
+    · right
+      by_cases hb3 : b = 3
+      · subst hb3
+        exact ⟨rfl, by omega⟩
+      · exfalso
+        have hc : 4 ≤ c := by omega
+        have e1 : 0 ≤ (b - 4) * (c - 2) := mul_nonneg (by omega) (by omega)
+        linarith
+  · rintro ⟨rfl, rfl | ⟨rfl, hc⟩⟩ <;> omega
 
-/-! ## Additional Theorems -/
+/-- A Seifert manifold over the sphere with three exceptional fibres.  An exceptional fibre
+has a multiplicity of at least 2, and its fibre invariant is coprime to that.  These conditions
+are propositions, so that two manifolds with the same invariants are equal. -/
+structure SeifertThree where
+  /-- The first multiplicity. -/
+  a₁ : Int
+  /-- The second multiplicity. -/
+  a₂ : Int
+  /-- The third multiplicity. -/
+  a₃ : Int
+  /-- The first fibre invariant. -/
+  b₁ : Int
+  /-- The second fibre invariant. -/
+  b₂ : Int
+  /-- The third fibre invariant. -/
+  b₃ : Int
+  /-- The first fibre is exceptional. -/
+  two_le₁ : 2 ≤ a₁
+  /-- The second fibre is exceptional. -/
+  two_le₂ : 2 ≤ a₂
+  /-- The third fibre is exceptional. -/
+  two_le₃ : 2 ≤ a₃
+  /-- The first fibre invariant is coprime to the multiplicity. -/
+  coprime₁ : Int.gcd a₁ b₁ = 1
+  /-- The second fibre invariant is coprime to the multiplicity. -/
+  coprime₂ : Int.gcd a₂ b₂ = 1
+  /-- The third fibre invariant is coprime to the multiplicity. -/
+  coprime₃ : Int.gcd a₃ b₃ = 1
 
-/-- Every Heegaard decomposition yields a genuine two-step genus chain relating
-    its two handlebody genera. -/
-noncomputable def heegaard_decomposition_exists (M : ThreeManifold.{u})
-    (H : HeegaardExistence M) :
-    Path H.decomp.handlebody1.genus H.decomp.handlebody2.genus :=
-  HeegaardExistence.genusChain M H
+/-- The Euler number of the fibration, multiplied by the three multiplicities.  Its absolute
+value is the order of the first homology. -/
+def SeifertThree.eulerNumber (M : SeifertThree) : Int :=
+  M.b₁ * M.a₂ * M.a₃ + M.a₁ * M.b₂ * M.a₃ + M.a₁ * M.a₂ * M.b₃
 
-noncomputable def heegaard_genus_well_defined (M : ThreeManifold.{u})
-    (g : HeegaardGenus M) :
-    Path g.witness.genus g.minGenus :=
-  g.genus_eq
+/-- The fibre invariants can be changed by multiples of the multiplicities, if the sum of the
+changes is 0. -/
+def SeifertThree.shift (M : SeifertThree) (k l : Int) : SeifertThree :=
+  { M with
+    b₁ := M.b₁ + k * M.a₁
+    b₂ := M.b₂ + l * M.a₂
+    b₃ := M.b₃ - (k + l) * M.a₃
+    coprime₁ := (Int.gcd_add_mul_right_right _ _ _).trans M.coprime₁
+    coprime₂ := (Int.gcd_add_mul_right_right _ _ _).trans M.coprime₂
+    coprime₃ := (Int.gcd_sub_mul_right_right _ _ _).trans M.coprime₃ }
 
-noncomputable def prime_decomposition_exists (M : ThreeManifold.{u})
-    (P : PrimeDecomposition M) :
-    Path M.carrier M.carrier :=
-  P.recovers
+/-- This keeps the Euler number. -/
+noncomputable def SeifertThree.eulerNumber_shift (M : SeifertThree) (k l : Int) :
+    Path (M.shift k l).eulerNumber M.eulerNumber :=
+  Path.stepChain (by
+    show (M.b₁ + k * M.a₁) * M.a₂ * M.a₃ + M.a₁ * (M.b₂ + l * M.a₂) * M.a₃ +
+      M.a₁ * M.a₂ * (M.b₃ - (k + l) * M.a₃) =
+        M.b₁ * M.a₂ * M.a₃ + M.a₁ * M.b₂ * M.a₃ + M.a₁ * M.a₂ * M.b₃
+    ring)
 
-/-- The prime factor count is a permutation invariant: it matches the recorded
-    canonical count (genuine invariant path). -/
-noncomputable def prime_decomposition_unique (M : ThreeManifold.{u})
-    (P : PrimeDecomposition M) :
-    Path P.factors.length P.canonicalCount :=
-  P.unique
+/-- The six geometries of closed Seifert manifolds. -/
+inductive SeifertGeometry
+  /-- Spherical geometry. -/
+  | spherical
+  /-- The product of a sphere and a line. -/
+  | sphereLine
+  /-- Flat geometry. -/
+  | euclidean
+  /-- Nilpotent geometry. -/
+  | nil
+  /-- The product of the hyperbolic plane and a line. -/
+  | hyperbolicLine
+  /-- The universal cover of `SL(2,ℝ)`. -/
+  | sl2
+  deriving DecidableEq
 
-/-- The JSJ complexity is the sum of torus and piece counts (genuine path). -/
-noncomputable def jsj_decomposition_exists (M : ThreeManifold.{u})
-    (J : JSJExistence M) :
-    Path J.complexity (J.decomp.tori.length + J.decomp.pieces.length) :=
-  J.exists_witness
+/-- The geometry, by the signs of the orbifold characteristic and of the Euler number. -/
+def SeifertThree.geometry (M : SeifertThree) : SeifertGeometry :=
+  let χ := orbifoldEuler M.a₁ M.a₂ M.a₃
+  if 0 < χ then (if M.eulerNumber = 0 then .sphereLine else .spherical)
+  else if χ = 0 then (if M.eulerNumber = 0 then .euclidean else .nil)
+  else (if M.eulerNumber = 0 then .hyperbolicLine else .sl2)
 
-/-- Geometrization assigns exactly one geometry per JSJ piece (genuine path
-    over the piece count, via `List.ofFn`). -/
-noncomputable def geometrization_piecewise (M : ThreeManifold.{u})
-    (G : Geometrization M) :
-    Path (List.ofFn G.geometries).length G.jsj.pieces.length :=
-  G.has_geometry
+/-- The Poincaré sphere. -/
+def poincareSphere : SeifertThree :=
+  ⟨2, 3, 5, 1, 1, -4, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
-noncomputable def dehn_surgery_realization (M : ThreeManifold.{u})
-    (L : LickorishWallace M) :
-    Path M.carrier M.carrier :=
-  L.result_eq
+/-- The Brieskorn sphere with multiplicities 2, 3 and 7. -/
+def brieskornSphere : SeifertThree :=
+  ⟨2, 3, 7, 1, 1, -6, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
-/-- A Haken manifold's incompressible surface has trivial `π₁`-kernel
-    (genuine invariant path). -/
-noncomputable def incompressible_surface_haken (M : ThreeManifold.{u})
-    (H : HakenManifold M) :
-    Path H.surface.pi1KernelRank 0 :=
-  H.surface.incompressible
+/-- Both have zero first homology, and their geometries are different. -/
+theorem homology_spheres :
+    poincareSphere.eulerNumber.natAbs = 1 ∧ brieskornSphere.eulerNumber.natAbs = 1 ∧
+      poincareSphere.geometry = .spherical ∧ brieskornSphere.geometry = .sl2 := by
+  decide
+
+/-! ## Integral surgery -/
+
+/-- Integral surgery on a link with two components: the framings and the linking number. -/
+structure IntegerSurgery where
+  /-- The first framing. -/
+  framing₁ : Int
+  /-- The second framing. -/
+  framing₂ : Int
+  /-- The linking number. -/
+  linking : Int
+
+/-- The determinant of the linking matrix.  Its absolute value is the order of the first
+homology. -/
+def IntegerSurgery.determinant (L : IntegerSurgery) : Int :=
+  L.framing₁ * L.framing₂ - L.linking * L.linking
+
+/-- The Kirby moves that keep the number of components. -/
+inductive KirbyStep : IntegerSurgery → IntegerSurgery → Type
+  /-- The first handle slides over the second one. -/
+  | slide (L : IntegerSurgery) :
+      KirbyStep L ⟨L.framing₁ + L.framing₂ + 2 * L.linking, L.framing₂,
+        L.linking + L.framing₂⟩
+  /-- The components are exchanged. -/
+  | exchange (L : IntegerSurgery) : KirbyStep L ⟨L.framing₂, L.framing₁, L.linking⟩
+  /-- The orientation of a component is reversed. -/
+  | reverse (L : IntegerSurgery) : KirbyStep L ⟨L.framing₁, L.framing₂, -L.linking⟩
+
+/-- They keep the determinant. -/
+noncomputable def KirbyStep.orderPath {L M : IntegerSurgery} (s : KirbyStep L M) :
+    Path L.determinant M.determinant :=
+  Path.stepChain (by
+    cases s <;> simp only [IntegerSurgery.determinant] <;> ring)
+
+/-- Surgery on the Hopf link with the framings `p` and `q` gives a lens space with homology
+of order `p q - 1`. -/
+noncomputable def hopfSurgery (p q : Int) :
+    Path (IntegerSurgery.determinant ⟨p, q, 1⟩) (p * q - 1) :=
+  Path.stepChain (by
+    unfold IntegerSurgery.determinant
+    ring)
+
+/-- With the framings 0 it gives a manifold with zero homology, and surgery on the unlink
+with these framings doesn't. -/
+theorem hopf_ne_unlink :
+    (IntegerSurgery.determinant ⟨0, 0, 1⟩).natAbs = 1 ∧
+      (IntegerSurgery.determinant ⟨0, 0, 0⟩).natAbs = 0 := by
+  decide
 
 end ThreeManifolds
 end Topology
