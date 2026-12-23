@@ -11,8 +11,10 @@ termination, and no minimal model program is proved.
 The example `wallProgram` shows what the record leaves out. Its objects are a toric wall and a
 number of exceptional divisors, and the moves act on the numbers alone. Here a number `defect`
 counts the steps that are left. Flips and contractions lower it unless they do nothing
-(`defect_lt_or_eq`), so every run without flops stops. A flop keeps it (`defect_flop`) and can be
-repeated for ever.
+(`defect_lt_or_eq`). So a run without flops has at most `defect` moves that change something
+(`changes_le_defect`). The run itself can go on: once nothing is left, a flip or a contraction can
+be applied any number of times and does nothing. A flop keeps the defect (`defect_flop`), and runs
+with flops can change the wall any number of times.
 
 ## References
 
@@ -144,6 +146,32 @@ theorem defect_lt_or_eq (m : Move) (hm : m ≠ Move.flop) (x : ToricWall × Nat)
       refine Or.inl ?_
       show r + (if w.canonicalNumber < 0 then 1 else 0) <
         r + 1 + if w.canonicalNumber < 0 then 1 else 0
+      omega
+
+open FlipsFlopsPaths Classical in
+/-- The number of moves of a run that change something. The first move of the list is applied
+first. -/
+noncomputable def changes : List Move → ToricWall × Nat → Nat
+  | [], _ => 0
+  | m :: ms, x => (if wallProgram.applyMove m x = x then 0 else 1) +
+      changes ms (wallProgram.applyMove m x)
+
+open FlipsFlopsPaths in
+/-- A run of flips and contractions has at most `defect x` moves that change something. -/
+theorem changes_le_defect (ms : List Move) (hms : Move.flop ∉ ms) (x : ToricWall × Nat) :
+    changes ms x ≤ defect x := by
+  induction ms generalizing x with
+  | nil => exact Nat.zero_le _
+  | cons m ms ih =>
+    rw [List.mem_cons, not_or] at hms
+    have h := ih hms.2 (wallProgram.applyMove m x)
+    rw [changes]
+    split
+    · next hx =>
+      rw [hx] at h ⊢
+      omega
+    · next hx =>
+      have := (defect_lt_or_eq m (Ne.symm hms.1) x).resolve_right hx
       omega
 
 open FlipsFlopsPaths in
