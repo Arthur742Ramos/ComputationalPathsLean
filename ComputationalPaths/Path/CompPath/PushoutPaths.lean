@@ -1121,7 +1121,7 @@ theorem mul_inv_eq_one_iff [Neg G₁] [Neg G₂] [Neg H]
 
 end AmalgamatedWords
 
-@[deprecated AmalgamatedWords (since := "2026-12-23")]
+@[deprecated AmalgamatedWords (since := "2026-12-23"), reducible]
 alias AmalgamatedFreeProduct := AmalgamatedWords
 
 /-! ## Full Amalgamated Free Product with Group Laws
@@ -1708,9 +1708,9 @@ abbrev OneGeneratorWord := GeneratorWord Unit
 This is not the free group on two generators, which is `FreeGroupOn Bool`. -/
 abbrev TwoGeneratorWord := GeneratorWord Bool
 
-@[deprecated OneGeneratorWord (since := "2026-12-23")]
+@[deprecated OneGeneratorWord (since := "2026-12-23"), reducible]
 alias FreeGroupOne := OneGeneratorWord
-@[deprecated TwoGeneratorWord (since := "2026-12-23")]
+@[deprecated TwoGeneratorWord (since := "2026-12-23"), reducible]
 alias FreeGroupTwo := TwoGeneratorWord
 
 /-- The word `a`. -/
@@ -4476,25 +4476,25 @@ The Seifert-van Kampen theorem with nontrivial groups is
 The declarations of `AmalgamatedWords` and `OneGeneratorWord` under the former names of the
 two namespaces.  Those of the types themselves stand next to the types. -/
 
-@[deprecated AmalgamatedWords.ofWord (since := "2026-12-23")]
+@[deprecated AmalgamatedWords.ofWord (since := "2026-12-23"), reducible]
 alias AmalgamatedFreeProduct.ofWord := AmalgamatedWords.ofWord
-@[deprecated AmalgamatedWords.one (since := "2026-12-23")]
+@[deprecated AmalgamatedWords.one (since := "2026-12-23"), reducible]
 alias AmalgamatedFreeProduct.one := AmalgamatedWords.one
-@[deprecated AmalgamatedWords.inl (since := "2026-12-23")]
+@[deprecated AmalgamatedWords.inl (since := "2026-12-23"), reducible]
 alias AmalgamatedFreeProduct.inl := AmalgamatedWords.inl
-@[deprecated AmalgamatedWords.inr (since := "2026-12-23")]
+@[deprecated AmalgamatedWords.inr (since := "2026-12-23"), reducible]
 alias AmalgamatedFreeProduct.inr := AmalgamatedWords.inr
 @[deprecated AmalgamatedWords.amalgamate (since := "2026-12-23")]
 alias AmalgamatedFreeProduct.amalgamate := AmalgamatedWords.amalgamate
-@[deprecated AmalgamatedWords.mulWord (since := "2026-12-23")]
+@[deprecated AmalgamatedWords.mulWord (since := "2026-12-23"), reducible]
 alias AmalgamatedFreeProduct.mulWord := AmalgamatedWords.mulWord
 @[deprecated AmalgamatedWords.concat_respects_left (since := "2026-12-23")]
 alias AmalgamatedFreeProduct.concat_respects_left := AmalgamatedWords.concat_respects_left
 @[deprecated AmalgamatedWords.concat_respects_right (since := "2026-12-23")]
 alias AmalgamatedFreeProduct.concat_respects_right := AmalgamatedWords.concat_respects_right
-@[deprecated AmalgamatedWords.mulWordRight (since := "2026-12-23")]
+@[deprecated AmalgamatedWords.mulWordRight (since := "2026-12-23"), reducible]
 alias AmalgamatedFreeProduct.mulWordRight := AmalgamatedWords.mulWordRight
-@[deprecated AmalgamatedWords.mul (since := "2026-12-23")]
+@[deprecated AmalgamatedWords.mul (since := "2026-12-23"), reducible]
 alias AmalgamatedFreeProduct.mul := AmalgamatedWords.mul
 @[deprecated AmalgamatedWords.one_mul' (since := "2026-12-23")]
 alias AmalgamatedFreeProduct.one_mul' := AmalgamatedWords.one_mul'
@@ -4504,13 +4504,13 @@ alias AmalgamatedFreeProduct.mul_one' := AmalgamatedWords.mul_one'
 alias AmalgamatedFreeProduct.mul_assoc' := AmalgamatedWords.mul_assoc'
 @[deprecated AmalgamatedWords.inverse_respects_amalg (since := "2026-12-23")]
 alias AmalgamatedFreeProduct.inverse_respects_amalg := AmalgamatedWords.inverse_respects_amalg
-@[deprecated AmalgamatedWords.inv (since := "2026-12-23")]
+@[deprecated AmalgamatedWords.inv (since := "2026-12-23"), reducible]
 alias AmalgamatedFreeProduct.inv := AmalgamatedWords.inv
 @[deprecated AmalgamatedWords.inv_one (since := "2026-12-23")]
 alias AmalgamatedFreeProduct.inv_one := AmalgamatedWords.inv_one
 @[deprecated AmalgamatedWords.inv_mul (since := "2026-12-23")]
 alias AmalgamatedFreeProduct.inv_mul := AmalgamatedWords.inv_mul
-@[deprecated AmalgamatedWords.length (since := "2026-12-23")]
+@[deprecated AmalgamatedWords.length (since := "2026-12-23"), reducible]
 alias AmalgamatedFreeProduct.length := AmalgamatedWords.length
 @[deprecated AmalgamatedWords.length_one (since := "2026-12-23")]
 alias AmalgamatedFreeProduct.length_one := AmalgamatedWords.length_one
@@ -4530,18 +4530,18 @@ alias AmalgamatedFreeProduct.one_ne_inr := AmalgamatedWords.one_ne_inr
 alias AmalgamatedFreeProduct.eq_one_of_mul_eq_one := AmalgamatedWords.eq_one_of_mul_eq_one
 @[deprecated AmalgamatedWords.mul_inv_eq_one_iff (since := "2026-12-23")]
 alias AmalgamatedFreeProduct.mul_inv_eq_one_iff := AmalgamatedWords.mul_inv_eq_one_iff
-@[deprecated AmalgamatedWords.toFull (since := "2026-12-23")]
+@[deprecated AmalgamatedWords.toFull (since := "2026-12-23"), reducible]
 alias AmalgamatedFreeProduct.toFull := AmalgamatedWords.toFull
 @[deprecated AmalgamatedWords.toFull_surjective (since := "2026-12-23")]
 alias AmalgamatedFreeProduct.toFull_surjective := AmalgamatedWords.toFull_surjective
 @[deprecated AmalgamatedWords.toFull_not_injective (since := "2026-12-23")]
 alias AmalgamatedFreeProduct.toFull_not_injective := AmalgamatedWords.toFull_not_injective
 
-@[deprecated OneGeneratorWord.toInt (since := "2026-12-23")]
+@[deprecated OneGeneratorWord.toInt (since := "2026-12-23"), reducible]
 alias FreeGroupOne.toInt := OneGeneratorWord.toInt
-@[deprecated OneGeneratorWord.ofNat (since := "2026-12-23")]
+@[deprecated OneGeneratorWord.ofNat (since := "2026-12-23"), reducible]
 alias FreeGroupOne.ofNat := OneGeneratorWord.ofNat
-@[deprecated OneGeneratorWord.ofNegNat (since := "2026-12-23")]
+@[deprecated OneGeneratorWord.ofNegNat (since := "2026-12-23"), reducible]
 alias FreeGroupOne.ofNegNat := OneGeneratorWord.ofNegNat
 @[deprecated OneGeneratorWord.toInt_gen (since := "2026-12-23")]
 alias FreeGroupOne.toInt_gen := OneGeneratorWord.toInt_gen
@@ -4557,7 +4557,7 @@ alias FreeGroupOne.toInt_ofNat := OneGeneratorWord.toInt_ofNat
 alias FreeGroupOne.toInt_ofNegNat := OneGeneratorWord.toInt_ofNegNat
 @[deprecated OneGeneratorWord.toInt_not_injective (since := "2026-12-23")]
 alias FreeGroupOne.toInt_not_injective := OneGeneratorWord.toInt_not_injective
-@[deprecated OneGeneratorWord.ofInt (since := "2026-12-23")]
+@[deprecated OneGeneratorWord.ofInt (since := "2026-12-23"), reducible]
 alias FreeGroupOne.ofInt := OneGeneratorWord.ofInt
 @[deprecated OneGeneratorWord.toInt_ofInt (since := "2026-12-23")]
 alias FreeGroupOne.toInt_ofInt := OneGeneratorWord.toInt_ofInt
@@ -4565,7 +4565,7 @@ alias FreeGroupOne.toInt_ofInt := OneGeneratorWord.toInt_ofInt
 alias FreeGroupOne.toInt_cancel := OneGeneratorWord.toInt_cancel
 @[deprecated OneGeneratorWord.ofWord_eq_ofInt (since := "2026-12-23")]
 alias FreeGroupOne.ofWord_eq_ofInt := OneGeneratorWord.ofWord_eq_ofInt
-@[deprecated OneGeneratorWord.freeGroupOnUnitEquivInt (since := "2026-12-23")]
+@[deprecated OneGeneratorWord.freeGroupOnUnitEquivInt (since := "2026-12-23"), reducible]
 alias FreeGroupOne.freeGroupOnUnitEquivInt := OneGeneratorWord.freeGroupOnUnitEquivInt
 @[deprecated OneGeneratorWord.freeGroupOnUnitEquivInt_mul (since := "2026-12-23")]
 alias FreeGroupOne.freeGroupOnUnitEquivInt_mul := OneGeneratorWord.freeGroupOnUnitEquivInt_mul

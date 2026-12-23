@@ -223,21 +223,21 @@ theorem gluedToriWords_mul_comm (f g : Circle → Torus)
 
 @[deprecated amalgamatedWords_eq_of_length_eq (since := "2026-12-23")]
 alias amalgamatedFreeProduct_eq_of_length_eq := amalgamatedWords_eq_of_length_eq
-@[deprecated CirclePushout (since := "2026-12-23")]
+@[deprecated CirclePushout (since := "2026-12-23"), reducible]
 alias ConnectedSum := CirclePushout
-@[deprecated circlePushoutBasepoint (since := "2026-12-23")]
+@[deprecated circlePushoutBasepoint (since := "2026-12-23"), reducible]
 alias connectedSumBasepoint := circlePushoutBasepoint
 @[deprecated circlePushout_hypothesis_impossible (since := "2026-12-23")]
 alias connectedSum_hypothesis_impossible := circlePushout_hypothesis_impossible
-@[deprecated circlePushoutPiOneEquiv (since := "2026-12-23")]
+@[deprecated circlePushoutPiOneEquiv (since := "2026-12-23"), reducible]
 alias connectedSumPiOneEquiv := circlePushoutPiOneEquiv
-@[deprecated GluedTori (since := "2026-12-23")]
+@[deprecated GluedTori (since := "2026-12-23"), reducible]
 alias SurfaceGenus2 := GluedTori
-@[deprecated GluedToriWords (since := "2026-12-23")]
+@[deprecated GluedToriWords (since := "2026-12-23"), reducible]
 alias SurfaceGenus2Group := GluedToriWords
-@[deprecated gluedToriPiOneEquiv (since := "2026-12-23")]
+@[deprecated gluedToriPiOneEquiv (since := "2026-12-23"), reducible]
 alias surfaceGenus2PiOneEquiv := gluedToriPiOneEquiv
-@[deprecated gluedToriWordsEquivNat (since := "2026-12-23")]
+@[deprecated gluedToriWordsEquivNat (since := "2026-12-23"), reducible]
 alias surfaceGenus2GroupEquivNat := gluedToriWordsEquivNat
 @[deprecated gluedToriWords_mul_comm (since := "2026-12-23")]
 alias surfaceGenus2Group_mul_comm := gluedToriWords_mul_comm
@@ -433,13 +433,16 @@ theorem loop_a₁_b₁_not_commute :
 
 /-- No map that respects multiplication embeds the genus-2 surface group in
 `GluedToriWords`. -/
-theorem no_mul_embedding_in_surfaceGenus2Group (f g : Circle → Torus)
+theorem no_mul_embedding_in_gluedToriWords (f g : Circle → Torus)
     (ψ : PiOne → GluedToriWords f g)
     (hψ : ∀ x y, ψ (Presented.PiOne.mul x y) =
       AmalgamatedWords.mul (ψ x) (ψ y)) :
     ¬ Function.Injective ψ := fun h =>
   loop_a₁_b₁_not_commute
     (h (by rw [hψ, hψ, gluedToriWords_mul_comm]))
+
+@[deprecated no_mul_embedding_in_gluedToriWords (since := "2026-12-23")]
+alias no_mul_embedding_in_surfaceGenus2Group := no_mul_embedding_in_gluedToriWords
 
 end Genus2Surface
 

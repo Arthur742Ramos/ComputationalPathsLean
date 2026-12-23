@@ -357,15 +357,15 @@ theorem fdt_implies_typeFP3 : HasFiniteStepRuleList → HasFiniteCriticalPairLis
 The first three are cited in the companion book as well.  The first two promised finite
 derivation type, and the two statements about `RwEq` do not mention the critical pairs. -/
 
-@[deprecated RuleAndCriticalPairLists (since := "2026-12-23")]
+@[deprecated RuleAndCriticalPairLists (since := "2026-12-23"), reducible]
 alias SquierFiniteDerivationType := RuleAndCriticalPairLists
-@[deprecated ruleAndCriticalPairLists (since := "2026-12-23")]
+@[deprecated ruleAndCriticalPairLists (since := "2026-12-23"), reducible]
 alias squierFDT := ruleAndCriticalPairLists
 @[deprecated generatedTwoCell_of_rweq (since := "2026-12-23")]
 alias squier_generates_all_rweq := generatedTwoCell_of_rweq
 @[deprecated ruleAndCriticalPairLists_rule_count (since := "2026-12-23")]
 alias squier_step_generator_count := ruleAndCriticalPairLists_rule_count
-@[deprecated criticalPairNames (since := "2026-12-23")]
+@[deprecated criticalPairNames (since := "2026-12-23"), reducible]
 alias homotopyBasis := criticalPairNames
 @[deprecated criticalPairNames_joinable (since := "2026-12-23")]
 alias homotopyBasis_resolves := criticalPairNames_joinable

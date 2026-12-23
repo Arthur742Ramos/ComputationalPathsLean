@@ -236,11 +236,11 @@ theorem parallel_fourCells_connected {a b : A} {p q : Path a b}
 
 @[deprecated parallel_threeCells_connected (since := "2026-12-23")]
 alias is_3_truncated := parallel_threeCells_connected
-@[deprecated parallelThreeCellsFiller (since := "2026-12-23")]
+@[deprecated parallelThreeCellsFiller (since := "2026-12-23"), reducible]
 alias is_3_truncated_explicit := parallelThreeCellsFiller
 @[deprecated parallel_fourCells_connected (since := "2026-12-23")]
 alias is_n_truncated_for_n_ge_4 := parallel_fourCells_connected
-@[deprecated stabilization_eq_levelThreeFourFillers (since := "2026-12-23")]
+@[deprecated stabilization_eq_levelThreeFourFillers (since := "2026-12-23"), reducible]
 alias stabilization_is_batanin_leinster := stabilization_eq_levelThreeFourFillers
 
 /-! ## §6 Agreement with WeakOmegaGroupoid -/

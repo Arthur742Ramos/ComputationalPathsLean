@@ -115,7 +115,7 @@ product of groups is `CompPath.FullAmalgamatedFreeProduct`. -/
 abbrev AmalgamatedWords (G₁ G₂ H : Type u) (i₁ : H → G₁) (i₂ : H → G₂) : Type u :=
   CompPath.AmalgamatedWords G₁ G₂ H i₁ i₂
 
-@[deprecated AmalgamatedWords (since := "2026-12-23")]
+@[deprecated AmalgamatedWords (since := "2026-12-23"), reducible]
 alias AmalgamatedFreeProduct := AmalgamatedWords
 
 /-! ## HNN Extensions -/

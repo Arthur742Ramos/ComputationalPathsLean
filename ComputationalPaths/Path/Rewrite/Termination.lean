@@ -235,9 +235,9 @@ theorem rankLt_wf : WellFounded rankLt := by
     intro s hs
     exact ih s (rankLt_measure hs)
 
-@[deprecated rankLt (since := "2026-12-23")]
+@[deprecated rankLt (since := "2026-12-23"), reducible]
 alias rpoLt := rankLt
-@[deprecated rankGt (since := "2026-12-23")]
+@[deprecated rankGt (since := "2026-12-23"), reducible]
 alias rpoGt := rankGt
 @[deprecated rankLt_measure (since := "2026-12-23")]
 alias rpoLt_measure := rankLt_measure
@@ -277,7 +277,7 @@ theorem nf_rank_lt_rule_rank (i : Instantiation) :
   · simp only [instRankTerm, canonicalTerm]
     omega
 
-@[deprecated instRankTerm (since := "2026-12-23")]
+@[deprecated instRankTerm (since := "2026-12-23"), reducible]
 alias instRpoTerm := instRankTerm
 @[deprecated nf_rank_lt_rule_rank (since := "2026-12-23")]
 alias inst_rpo_decreases := nf_rank_lt_rule_rank

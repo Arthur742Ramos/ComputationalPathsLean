@@ -320,9 +320,9 @@ theorem PathQuotientGroupoid.map_comp_eq {A B C : Type u} (f : A â†’ B) (g : B â
 
 `FreeGroupoid` and `free_comp_assoc` are cited in the companion book. -/
 
-@[deprecated PathQuotientGroupoid (since := "2026-12-23")]
+@[deprecated PathQuotientGroupoid (since := "2026-12-23"), reducible]
 alias FreeGroupoid := PathQuotientGroupoid
-@[deprecated PathQuotientGroupoid.map (since := "2026-12-23")]
+@[deprecated PathQuotientGroupoid.map (since := "2026-12-23"), reducible]
 alias FreeGroupoid.map := PathQuotientGroupoid.map
 @[deprecated PathQuotientGroupoid.map_id_eq (since := "2026-12-23")]
 alias FreeGroupoid.map_id_eq := PathQuotientGroupoid.map_id_eq
