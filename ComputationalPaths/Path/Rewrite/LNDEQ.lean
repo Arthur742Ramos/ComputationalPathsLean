@@ -179,6 +179,9 @@ noncomputable def complete_sound_rweq_pair (i : Instantiation) :
     PProd (RwEq (A := _) i.p i.q) (i.p.toEq = i.q.toEq) :=
   ⟨i.toRwEq, i.rweq_sound⟩
 
+/-- The normalizations of the two sides of an instantiation are normal and equal.  Normality
+holds for `normalize p` with any path `p`, by the definition of `normalize`; in spite of the
+name, this does not say that rewriting stops. -/
 @[simp] theorem termination_bundle (i : Instantiation) :
     IsNormal (normalize i.p) ∧ IsNormal (normalize i.q) ∧ normalize i.p = normalize i.q :=
   ⟨i.source_isNormal, i.target_isNormal, i.normalize_eq⟩
@@ -793,7 +796,9 @@ theorem critical_pair_tt_lrr_join_toEq {A : Type u} {a b c : A}
   exact ⟨normalize_isNormal _, normalize_isNormal _⟩
 
 set_option backward.isDefEq.respectTransparency false in
-/-- Soundness/completeness/termination package for the `tt/rrr` overlap. -/
+/-- The two reducts of the `tt/rrr` overlap are related by `RwEq`, have the same equality
+proof, and have equal normalizations, which are normal.  The last part holds for
+`normalize` of any path; it is not termination of rewriting. -/
 theorem critical_pair_tt_rrr_sound_complete_termination {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
     RwEqProp
@@ -812,7 +817,9 @@ theorem critical_pair_tt_rrr_sound_complete_termination {A : Type u} {a b c : A}
   · exact normalize_isNormal _
 
 set_option backward.isDefEq.respectTransparency false in
-/-- Soundness/completeness/termination package for the `tt/lrr` overlap. -/
+/-- The two reducts of the `tt/lrr` overlap are related by `RwEq`, have the same equality
+proof, and have equal normalizations, which are normal.  The last part holds for
+`normalize` of any path; it is not termination of rewriting. -/
 theorem critical_pair_tt_lrr_sound_complete_termination {A : Type u} {a b c : A}
     (q : Path a b) (r : Path b c) :
     RwEqProp
@@ -856,7 +863,7 @@ theorem confluence_bridge_tt_lrr_join_exists {A : Type u} {a b c : A}
     (Path.trans (Path.refl a) (Path.trans q r)).toEq = (Path.trans q r).toEq := by
   simp
 
-/-! ## Soundness/completeness/termination refinements for confluence bridges -/
+/-! ## Joins, soundness and normalization for the confluence bridges -/
 
 /-- Completeness extraction from the `tt/rrr` join witness. -/
 noncomputable def critical_pair_tt_rrr_join_rweq {A : Type u} {a b c : A}
@@ -888,7 +895,8 @@ noncomputable def critical_pair_tt_lrr_join_rweq {A : Type u} {a b c : A}
       (Builder.instLrr (A := A) (p := Path.trans q r)).q.toEq :=
   rweq_toEq (critical_pair_tt_lrr_join_rweq (A := A) (q := q) (r := r))
 
-/-- Termination-facing consequence: the shared join can always be normalized (`tt/rrr`). -/
+/-- The two reducts of the `tt/rrr` overlap have a common reduct.  That its normalization is
+normal holds for any path and is not termination of rewriting. -/
 theorem critical_pair_tt_rrr_join_termination {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
     ∃ s,
@@ -898,7 +906,8 @@ theorem critical_pair_tt_rrr_join_termination {A : Type u} {a b c : A}
   rcases critical_pair_tt_rrr_join_exists (A := A) (p := p) (q := q) with ⟨s, hs₁, hs₂⟩
   exact ⟨s, hs₁, hs₂, normalize_isNormal s⟩
 
-/-- Termination-facing consequence: the shared join can always be normalized (`tt/lrr`). -/
+/-- The two reducts of the `tt/lrr` overlap have a common reduct.  That its normalization is
+normal holds for any path and is not termination of rewriting. -/
 theorem critical_pair_tt_lrr_join_termination {A : Type u} {a b c : A}
     (q : Path a b) (r : Path b c) :
     ∃ s,
@@ -934,13 +943,13 @@ noncomputable def confluence_bridge_tt_lrr_sound_complete {A : Type u} {a b c : 
       (critical_pair_tt_lrr_join_rweq (A := A) (q := q) (r := r))
   · exact confluence_bridge_tt_lrr_toEq (A := A) (q := q) (r := r)
 
-/-- Termination bridge in direct path form (`tt/rrr`). -/
+/-- The two reducts have the same normalization, in direct path form (`tt/rrr`). -/
 @[simp] theorem confluence_bridge_tt_rrr_normalize {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
     normalize (Path.trans p (Path.trans q (Path.refl c))) = normalize (Path.trans p q) := by
   simp
 
-/-- Termination bridge in direct path form (`tt/lrr`). -/
+/-- The two reducts have the same normalization, in direct path form (`tt/lrr`). -/
 @[simp] theorem confluence_bridge_tt_lrr_normalize {A : Type u} {a b c : A}
     (q : Path a b) (r : Path b c) :
     normalize (Path.trans (Path.refl a) (Path.trans q r)) = normalize (Path.trans q r) := by
