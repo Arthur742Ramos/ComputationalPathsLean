@@ -54,13 +54,15 @@ noncomputable def GMap.onFixedPoints {G : Type u} {S : StrictGroup G} {X Y : GSp
 
 In the Borel construction `EG` is a contractible space with a *free* action of `G`.  A
 type with a computational path between any two points has at most one point, and `G` acts
-freely on a point only if it is trivial (`BorelData.trivial_of_free`).  So `BorelData`
-can't ask for freeness, and if `eg` has a point, the quotient below is just the orbit space
-(`BorelSpace.toOrbit_mk`, `BorelSpace.ofOrbit_toOrbit`).  The stabilizers, which the
-homotopy quotient remembers, are lost.  `ActionHom` keeps them. -/
+freely on a point only if it is trivial (`BorelData.trivial_of_free`).  So if `BorelData`
+asked for freeness, `eg` would have to be empty for every nontrivial `G`.  If `eg` has a
+point, the quotient below is just the orbit space (`BorelSpace.toOrbit_mk`,
+`BorelSpace.ofOrbit_toOrbit`).  The stabilizers, which the homotopy quotient remembers, are
+lost.  `ActionHom` keeps them. -/
 
-/-- A `G`-space with at most one point, in the role of `EG`.  The action is not free
-unless `G` is trivial; see `BorelData.trivial_of_free`. -/
+/-- A `G`-space with at most one point, in the role of `EG`.  If `eg` has a point, the action is
+free only for trivial `G` (`BorelData.trivial_of_free`).  `eg` may also be empty; then the action
+is free for every `G`, and the quotient below is empty. -/
 structure BorelData (G : Type u) (S : StrictGroup G) where
   eg : GSpace G S
   contractible : ∀ x y : eg.carrier, x = y
