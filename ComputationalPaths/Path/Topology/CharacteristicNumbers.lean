@@ -3,9 +3,9 @@
 
 This module formalizes characteristic numbers — numerical invariants obtained
 by evaluating characteristic classes on the fundamental class. We define
-Stiefel-Whitney numbers, Pontryagin numbers, Chern numbers, and formalize
-the Hirzebruch signature theorem, the Todd genus, and genera as ring
-homomorphisms from the cobordism ring.
+Stiefel-Whitney numbers, Pontryagin numbers, Chern numbers, signatures, the
+Todd genus, and genera as multiplicative invariants. The signature theorem,
+the Riemann-Roch theorem and cobordism invariance are recorded as hypotheses.
 
 ## Mathematical Background
 
@@ -17,6 +17,15 @@ For a closed oriented n-manifold M with fundamental class [M] ∈ H_n(M; ℤ):
 - **Todd genus**: Td(M) = ⟨td(c₁,…,cₖ), [M]⟩
 - **Genera**: ring homomorphisms Ω_* → R from the cobordism ring
 
+## Main results
+
+- `SurfaceIndexTheorem.unique`: the Chern numbers of a complex surface determine its
+  Todd genus and its signature
+- `projectivePlaneIndex`, `productOfCurvesIndex`: the values for `CP²` and for
+  products of curves
+- `no_surface_nine_four`: some pairs of numbers are excluded by Noether's formula
+- `curveGenus`: a genus on products of curves
+
 ## References
 
 - Milnor-Stasheff, "Characteristic Classes"
@@ -25,94 +34,16 @@ For a closed oriented n-manifold M with fundamental class [M] ∈ H_n(M; ℤ):
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Data.Nat.Choose.Basic
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Linarith
 
 namespace ComputationalPaths
 namespace Path
 namespace Topology
 namespace CharacteristicNumbers
 
-open Algebra HomologicalAlgebra
-
 universe u
-
-/-! ## Genuine computational-path primitives for characteristic-number bookkeeping
-
-The invariants recorded in this module — Stiefel–Whitney, Pontryagin and Chern
-numbers, signatures, genera — are numerical, living in `Int`, while partition and
-dimension data live in `Nat`.  The primitives below turn the *arithmetic* of that
-data into genuine computational paths: each is a real rewrite trace
-(associativity / commutativity of an evaluation sum), not a `True` placeholder or
-a reflexive `X = X` stub.  They are reused throughout the module to build
-multi-step `Path.trans` chains and non-decorative `RwEq` coherences over concrete
-numeric handles. -/
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` characteristic numbers,
-    a genuine single step witnessed by `Int.add_comm`. -/
-noncomputable def cnComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int` evaluations. -/
-noncomputable def cnAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` via congruence in the right
-    summand — a genuine step over the evaluation data. -/
-noncomputable def cnInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** characteristic-number path: first reassociate
-    `(x + y) + z ⤳ x + (y + z)`, then commute the inner pair `⤳ x + (z + y)`.
-    The trace has length two — this is not a reflexive path. -/
-noncomputable def cnTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (cnAssoc x y z) (cnInner x y z)
-
-/-- The two-step characteristic-number path composed with its inverse cancels to
-    the reflexive path — a genuine `RwEq` coherence on a length-two trace. -/
-noncomputable def cnTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (cnTwoStep x y z) (Path.symm (cnTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (cnTwoStep x y z)
-
-/-- Associativity coherence relating the two bracketings of a three-fold
-    characteristic-number composite — a genuine use of the `trans_assoc` (`tt`)
-    rewrite on distinct paths. -/
-noncomputable def cnTriple_assoc {a b c d : Int}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- A concrete **three-step** characteristic-number computation over distinct
-    expressions: `(2+3)+5 ⤳ 2+(3+5) ⤳ 2+(5+3) ⤳ (5+3)+2`. -/
-noncomputable def cnThreeStep : Path (((2 : Int) + 3) + 5) ((5 + 3) + 2) :=
-  Path.trans (cnTwoStep 2 3 5) (cnComm 2 (5 + 3))
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat` partition/dimension data. -/
-noncomputable def dimComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat`. -/
-noncomputable def dimAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` on `Nat` via congruence. -/
-noncomputable def dimInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** `Nat` dimension path: reassociate, then commute the
-    inner pair — a length-two trace over the partition data. -/
-noncomputable def dimTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dimAssoc a b c) (dimInner a b c)
-
-/-- The two-step dimension path cancels with its inverse — a non-decorative
-    `RwEq` on a length-two trace. -/
-noncomputable def dimTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (dimTwoStep a b c) (Path.symm (dimTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dimTwoStep a b c)
 
 /-! ## Manifold with Fundamental Class -/
 
@@ -133,10 +64,14 @@ structure ManifoldWithFundClass (n : Nat) where
 structure OrientedManifold.{u_1} (n : Nat) extends ManifoldWithFundClass.{u_1} n where
   /-- Evaluation against the orientation-reversed fundamental class `-[M]`. -/
   revEval : cohomology n → Int
-  /-- Orientation reversal is additively compatible with evaluation:
-      `⟨α,[M]⟩ + ⟨α,-[M]⟩ ⤳ ⟨α,-[M]⟩ + ⟨α,[M]⟩` — a genuine value-level `Int`
-      commutativity path, replacing the old `True` placeholder. -/
-  orient_eval : ∀ α : cohomology n, Path (eval α + revEval α) (revEval α + eval α)
+  /-- Reversing the orientation changes the sign of every characteristic number. -/
+  orient_eval : ∀ α : cohomology n, Path (revEval α) (-(eval α))
+
+/-- The two evaluations cancel. -/
+theorem OrientedManifold.eval_add_revEval {n : Nat} (M : OrientedManifold.{u} n)
+    (α : M.cohomology n) : M.eval α + M.revEval α = 0 := by
+  have h := (M.orient_eval α).toEq
+  omega
 
 /-! ## Stiefel-Whitney Numbers -/
 
@@ -167,15 +102,15 @@ structure SWNumbers (n : Nat) (M : ManifoldWithFundClass n) where
   /-- The SW number for a partition I of n: ⟨w_{i₁}⋯w_{iₖ}, [M]⟩ mod 2. -/
   swNumber : Partition n → Fin 2
 
-/-- Cobordism invariance of SW numbers: cobordant manifolds have
-    the same Stiefel-Whitney numbers (Thom's theorem). -/
+/-- Two manifolds with the same Stiefel-Whitney numbers.  By a theorem of Thom, which is
+not proved here, cobordant manifolds are an example. -/
 structure SWCobordismInvariance.{u_1, u_2} (n : Nat) where
   /-- Two manifolds with SW numbers. -/
   m1 : ManifoldWithFundClass.{u_1} n
   m2 : ManifoldWithFundClass.{u_2} n
   sw1 : SWNumbers n m1
   sw2 : SWNumbers n m2
-  /-- If cobordant, all SW numbers agree. -/
+  /-- All Stiefel-Whitney numbers agree. -/
   invariance : ∀ p : Partition n, sw1.swNumber p = sw2.swNumber p
 
 /-! ## Pontryagin Numbers -/
@@ -198,7 +133,8 @@ structure PontryaginNumbers (k : Nat) (M : OrientedManifold (4 * k)) where
   /-- The Pontryagin number for a partition I of k: ⟨p_{i₁}⋯p_{iₖ}, [M]⟩ ∈ ℤ. -/
   pontNumber : Partition k → Int
 
-/-- Cobordism invariance of Pontryagin numbers. -/
+/-- Two oriented manifolds with the same Pontryagin numbers.  Oriented cobordant manifolds
+are an example, which is not proved here. -/
 structure PontCobordismInvariance.{u_1, u_2} (k : Nat) where
   /-- Two oriented manifolds. -/
   m1 : OrientedManifold.{u_1} (4 * k)
@@ -252,20 +188,15 @@ structure LPolynomial (k : Nat) (M : OrientedManifold (4 * k)) where
   /-- The L-genus: ⟨L(p₁,…,pₖ), [M]⟩. -/
   lGenus : Int
 
-/-- Hirzebruch signature theorem: σ(M) = L-genus of M. -/
+/-- The conclusion of the Hirzebruch signature theorem as data: a signature and an L-genus
+that agree.  The theorem is not proved here. -/
 structure HirzebruchSignature (k : Nat) (M : OrientedManifold (4 * k)) where
   /-- Signature data. -/
   sigData : SignatureData k M
   /-- L-polynomial data. -/
   lPoly : LPolynomial k M
-  /-- The theorem: σ(M) = ⟨L(p₁,…,pₖ), [M]⟩. -/
+  /-- The equation σ(M) = ⟨L(p₁,…,pₖ), [M]⟩. -/
   theorem_eq : Path sigData.signature lPoly.lGenus
-
-/-- The Hirzebruch signature theorem holds. -/
-noncomputable def hirzebruch_signature_eq (k : Nat) (M : OrientedManifold (4 * k))
-    (H : HirzebruchSignature k M) :
-    Path H.sigData.signature H.lPoly.lGenus :=
-  H.theorem_eq
 
 /-! ## Todd Genus and Hirzebruch-Riemann-Roch -/
 
@@ -276,159 +207,172 @@ structure ToddGenus (n : Nat) (M : ComplexManifold n) where
   /-- The Todd genus: Td(M) = ⟨td(c₁,…,cₙ), [M]⟩. -/
   toddValue : Int
 
-/-- Hirzebruch-Riemann-Roch structure: χ(M, E) = ⟨ch(E)·td(M), [M]⟩. -/
+/-- The Hirzebruch-Riemann-Roch formula χ(M, E) = ⟨ch(E)·td(M), [M]⟩ as data.  It is not
+proved here. -/
 structure HirzebruchRiemannRoch (n : Nat) (M : ComplexManifold n) where
   /-- Todd genus data. -/
   todd : ToddGenus n M
   /-- Euler characteristic of a holomorphic vector bundle. -/
   eulerChar : Int
-  /-- Chern character contribution. -/
+  /-- The number ⟨ch(E)·td(M), [M]⟩. -/
   chernChar : Int
   /-- The HRR formula. -/
   hrr_eq : Path eulerChar chernChar
 
+/-! ## Chern numbers of complex surfaces -/
+
+/-- The Chern numbers of a complex surface. -/
+@[ext] structure SurfaceChernNumbers where
+  /-- The number `c₁²`. -/
+  c1sq : Int
+  /-- The number `c₂`, the Euler characteristic. -/
+  c2 : Int
+
+/-- The first Pontryagin number `p₁ = c₁² - 2 c₂`. -/
+def SurfaceChernNumbers.p1 (S : SurfaceChernNumbers) : Int :=
+  S.c1sq - 2 * S.c2
+
+/-- Riemann-Roch for a complex surface: Noether's formula and the signature theorem. -/
+structure SurfaceIndexTheorem (S : SurfaceChernNumbers) where
+  /-- The Todd genus, the holomorphic Euler characteristic. -/
+  todd : Int
+  /-- The signature. -/
+  signature : Int
+  /-- Noether's formula `12 χ = c₁² + c₂`. -/
+  noether : Path (12 * todd) (S.c1sq + S.c2)
+  /-- The signature theorem `3 σ = p₁`. -/
+  hirzebruch : Path (3 * signature) S.p1
+
+/-- The Todd genus and the signature are determined by the Chern numbers. -/
+theorem SurfaceIndexTheorem.unique {S : SurfaceChernNumbers}
+    (I J : SurfaceIndexTheorem S) : I.todd = J.todd ∧ I.signature = J.signature := by
+  have h1 := I.noether.toEq
+  have h2 := J.noether.toEq
+  have h3 := I.hirzebruch.toEq
+  have h4 := J.hirzebruch.toEq
+  constructor <;> omega
+
+/-- The relation `4 χ = σ + e` between the Todd genus, the signature and the Euler
+characteristic. -/
+theorem SurfaceIndexTheorem.four_todd {S : SurfaceChernNumbers}
+    (I : SurfaceIndexTheorem S) : 4 * I.todd = I.signature + S.c2 := by
+  have h1 := I.noether.toEq
+  have h3 := I.hirzebruch.toEq
+  unfold SurfaceChernNumbers.p1 at h3
+  omega
+
+/-- The Chern number of `CPⁿ` for a partition, up to the sign that is always positive:
+the total Chern class is `(1 + x)^(n + 1)`, so `c_i = C(n + 1, i) x^i`. -/
+def cpChern (n : Nat) (p : Partition n) : Int :=
+  ((p.parts.map (fun i => (n + 1).choose i)).prod : Nat)
+
+/-- The Chern numbers of the projective plane. -/
+def projectivePlane : SurfaceChernNumbers where
+  c1sq := cpChern 2 ⟨[1, 1], rfl⟩
+  c2 := cpChern 2 ⟨[2], rfl⟩
+
+/-- They are 9 and 3. -/
+theorem projectivePlane_values : projectivePlane = ⟨9, 3⟩ := by
+  have h1 : cpChern 2 ⟨[1, 1], rfl⟩ = 9 := by decide
+  have h2 : cpChern 2 ⟨[2], rfl⟩ = 3 := by decide
+  unfold projectivePlane
+  rw [h1, h2]
+
+/-- The projective plane has Todd genus 1 and signature 1. -/
+noncomputable def projectivePlaneIndex : SurfaceIndexTheorem projectivePlane where
+  todd := 1
+  signature := 1
+  noether := Path.stepChain (by rw [projectivePlane_values]; decide)
+  hirzebruch := Path.stepChain (by rw [projectivePlane_values]; decide)
+
+/-- The Chern numbers of a product of two curves of genus `g` and `h`. -/
+def productOfCurves (g h : Nat) : SurfaceChernNumbers where
+  c1sq := 8 * (1 - (g : Int)) * (1 - (h : Int))
+  c2 := (2 - 2 * (g : Int)) * (2 - 2 * (h : Int))
+
+/-- A product of curves has signature 0, and its Todd genus is the product of the Todd
+genera `1 - g` and `1 - h`. -/
+noncomputable def productOfCurvesIndex (g h : Nat) :
+    SurfaceIndexTheorem (productOfCurves g h) where
+  todd := (1 - (g : Int)) * (1 - (h : Int))
+  signature := 0
+  noether := Path.stepChain (by unfold productOfCurves; ring)
+  hirzebruch := Path.stepChain (by unfold productOfCurves SurfaceChernNumbers.p1; ring)
+
+/-- The projective plane doesn't have the Chern numbers of a product of curves. -/
+theorem projectivePlane_ne_product (g h : Nat) :
+    projectivePlane ≠ productOfCurves g h := by
+  intro he
+  have h2 : ∀ S : SurfaceChernNumbers, S = productOfCurves g h →
+      ∀ I : SurfaceIndexTheorem S, I.signature = 0 := by
+    rintro S rfl I
+    exact (I.unique (productOfCurvesIndex g h)).2
+  have h3 : projectivePlaneIndex.signature = 0 := h2 _ he _
+  exact absurd (show (1 : Int) = 0 from h3) (by decide)
+
+/-- No complex surface has Chern numbers 9 and 4: Noether's formula would give a
+fractional Todd genus. -/
+theorem no_surface_nine_four : ¬ Nonempty (SurfaceIndexTheorem ⟨9, 4⟩) := by
+  rintro ⟨I⟩
+  have h : 12 * I.todd = 13 := I.noether.toEq
+  omega
+
 /-! ## Genera as Ring Homomorphisms -/
 
-/-- A genus is a ring homomorphism from the cobordism ring Ω_* to a ring R. -/
+/-- A genus on a class of manifolds that is closed under products. -/
 structure Genus where
-  /-- Target ring carrier. -/
+  /-- The manifolds of each dimension. -/
+  manifold : Nat → Type u
+  /-- The product. -/
+  prod : {m n : Nat} → manifold m → manifold n → manifold (m + n)
+  /-- Target ring. -/
   target : Type u
-  /-- Target ring multiplication. -/
+  /-- Its multiplication. -/
   targetMul : target → target → target
-  /-- Target ring addition. -/
-  targetAdd : target → target → target
-  /-- Target zero. -/
-  targetZero : target
-  /-- Target one. -/
-  targetOne : target
-  /-- The genus evaluated on cobordism classes at each degree. -/
-  genusValue : Nat → Type u → target
+  /-- The genus of a manifold. -/
+  genusValue : {n : Nat} → manifold n → target
   /-- Multiplicativity: φ(M × N) = φ(M) · φ(N). -/
-  multiplicative : ∀ (m n : Nat) (M : Type u) (N : Type u),
-    Path (genusValue (m + n) (Prod M N))
-         (targetMul (genusValue m M) (genusValue n N))
+  multiplicative : ∀ {m n : Nat} (M : manifold m) (N : manifold n),
+    Path (genusValue (prod M N)) (targetMul (genusValue M) (genusValue N))
 
-/-- The signature genus is a genus. -/
-structure SignatureGenus.{u_1} extends Genus.{u_1} where
-  /-- Numeric signature assigned to each `4k`-manifold cobordism class. -/
-  sigValue : Nat → Int
-  /-- Additivity of the signature under disjoint union commutes:
-      `σ(M) + σ(N) ⤳ σ(N) + σ(M)` — a genuine value-level `Int` path,
-      replacing the old `True` placeholder. -/
-  is_signature : ∀ j k : Nat, Path (sigValue j + sigValue k) (sigValue k + sigValue j)
+/-- Products of `n` curves, given by the list of genera. -/
+def CurveProduct (n : Nat) : Type :=
+  {l : List Nat // l.length = n}
 
-/-- The Todd genus is a genus. -/
-structure ToddGenusGenus.{u_1} extends Genus.{u_1} where
-  /-- Numeric Todd genus assigned to each complex-dimension cobordism class. -/
-  toddValue : Nat → Int
-  /-- Multiplicativity of the Todd genus commutes:
-      `Td(M) · Td(N) ⤳ Td(N) · Td(M)` — a genuine value-level `Int` path. -/
-  is_todd : ∀ j k : Nat, Path (toddValue j * toddValue k) (toddValue k * toddValue j)
+/-- The product of two such products. -/
+def CurveProduct.prod {m n : Nat} (M : CurveProduct m) (N : CurveProduct n) :
+    CurveProduct (m + n) :=
+  ⟨M.1 ++ N.1, by rw [List.length_append, M.2, N.2]⟩
 
-/-- The Â-genus (A-hat genus) for spin manifolds. -/
-structure AHatGenus.{u_1} extends Genus.{u_1} where
-  /-- Integral value of the Â-genus at each spin cobordism degree. -/
-  ahatValue : Nat → Int
-  /-- Integrality with additivity: `Â(M) + Â(N) ⤳ Â(N) + Â(M)` as integers —
-      a genuine value-level `Int` path. -/
-  integrality : ∀ j k : Nat, Path (ahatValue j + ahatValue k) (ahatValue k + ahatValue j)
+/-- A multiplicative invariant of curves gives a genus on products of curves. -/
+noncomputable def curveGenus (φ : Nat → Int) : Genus.{0} where
+  manifold := CurveProduct
+  prod := CurveProduct.prod
+  target := Int
+  targetMul := fun x y => x * y
+  genusValue := fun M => (M.1.map φ).prod
+  multiplicative := fun M N => Path.stepChain (by
+    show ((M.1 ++ N.1).map φ).prod = _
+    rw [List.map_append, List.prod_append])
 
-/-! ## Concrete characteristic-number certificates -/
+/-- The Todd genus on products of curves. -/
+noncomputable def toddCurveGenus : Genus.{0} :=
+  curveGenus (fun g => 1 - (g : Int))
 
-/-- Certificate that a Chern-number partition sum can be genuinely reassembled.
-    It carries concrete `Int` contributions, a genuine **two-step** reassembly
-    path over them, a law certificate, the non-decorative cancellation coherence
-    of that trace, and an associativity coherence over three genuine
-    commutativity steps. -/
-structure CharNumberCertificate where
-  /-- Concrete characteristic-number contributions of a length-three partition. -/
-  c₁ : Int
-  c₂ : Int
-  c₃ : Int
-  /-- A genuine **two-step** characteristic-number path (`cnTwoStep`):
-      `(c₁+c₂)+c₃ ⤳ c₁+(c₂+c₃) ⤳ c₁+(c₃+c₂)`. -/
-  evalPath : Path ((c₁ + c₂) + c₃) (c₁ + (c₃ + c₂))
-  /-- Law certificate (right-unit + inverse-cancel coherences) over the two-step
-      path. -/
-  evalTrace : PathLawCertificate ((c₁ + c₂) + c₃) (c₁ + (c₃ + c₂))
-  /-- Non-decorative cancellation of the two-step trace with its inverse. -/
-  evalCoh : RwEq (Path.trans evalPath (Path.symm evalPath)) (Path.refl ((c₁ + c₂) + c₃))
-  /-- Associativity coherence over three genuine `cnComm` steps
-      (`trans_assoc`, applied to non-reflexive paths). -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (cnComm c₁ c₂) (cnComm c₂ c₁)) (cnComm c₁ c₂))
-    (Path.trans (cnComm c₁ c₂) (Path.trans (cnComm c₂ c₁) (cnComm c₁ c₂)))
+/-- On a product of two curves it agrees with Noether's formula. -/
+noncomputable def toddCurveGenus_eq (g h : Nat) :
+    Path (toddCurveGenus.genusValue (n := 2) (⟨[g, h], rfl⟩ : CurveProduct 2))
+      (productOfCurvesIndex g h).todd :=
+  Path.stepChain (by
+    show (([g, h] : List Nat).map (fun x : Nat => 1 - (x : Int))).prod = _
+    simp [productOfCurvesIndex])
 
-/-- Build a characteristic-number certificate from concrete contributions using
-    the genuine `cnTwoStep` reassembly and its coherences. -/
-noncomputable def charNumberCertificate (c₁ c₂ c₃ : Int) : CharNumberCertificate where
-  c₁ := c₁
-  c₂ := c₂
-  c₃ := c₃
-  evalPath := cnTwoStep c₁ c₂ c₃
-  evalTrace := PathLawCertificate.ofPath (cnTwoStep c₁ c₂ c₃)
-  evalCoh := cnTwoStep_cancel c₁ c₂ c₃
-  assocCoh := rweq_tt (cnComm c₁ c₂) (cnComm c₂ c₁) (cnComm c₁ c₂)
-
-/-- The concrete capstone certificate at Chern numbers `(2, 3, 5)` of a
-    hypothetical degree-`10` complex surface. -/
-noncomputable def chernCapstone : CharNumberCertificate :=
-  charNumberCertificate 2 3 5
-
-/-- The capstone's reassembled characteristic number computes to the concrete
-    `10` — a genuine computation between distinct expressions. -/
-theorem chernCapstone_value : (2 : Int) + (5 + 3) = 10 := by decide
-
-/-- The capstone's underlying two-step path really has trace length two (its two
-    concatenated step lists), certifying it is not a reflexive stub. -/
-theorem chernCapstone_trace_len : (cnTwoStep 2 3 5).steps.length = 2 := rfl
-
-/-! ## Additional Theorem Stubs -/
-
-theorem sw_numbers_cobordism_invariant_theorem (n : Nat)
-    (S : SWCobordismInvariance.{u} n) (p : Partition n) :
-    S.sw1.swNumber p = S.sw2.swNumber p :=
-  S.invariance p
-
-theorem pontryagin_numbers_cobordism_invariant_theorem (k : Nat)
-    (P : PontCobordismInvariance.{u} k) (p : Partition k) :
-    P.pn1.pontNumber p = P.pn2.pontNumber p :=
-  P.invariance p
-
-/-- Chern classes are well-defined: `c₀ = 1`, witnessed by the genuine
-    value-level `Int` unit path of the Chern class data. -/
-noncomputable def chern_numbers_zero_is_unit (n : Nat)
-    (M : ComplexManifold.{u} n) (C : ChernNumbers n M) :
-    Path (C.classes.chernEval 0) 1 :=
-  C.classes.chern_zero_is_unit
-
-noncomputable def hirzebruch_signature_theorem_statement (k : Nat)
-    (M : OrientedManifold.{u} (4 * k)) (H : HirzebruchSignature k M) :
-    Path H.sigData.signature H.lPoly.lGenus :=
-  H.theorem_eq
-
-noncomputable def todd_genus_hrr_theorem_statement (n : Nat)
-    (M : ComplexManifold.{u} n) (H : HirzebruchRiemannRoch n M) :
-    Path H.eulerChar H.chernChar :=
-  H.hrr_eq
-
-noncomputable def genus_multiplicativity_theorem (G : Genus.{u})
-    (m n : Nat) (M N : Type u) :
-    Path (G.genusValue (m + n) (Prod M N))
-      (G.targetMul (G.genusValue m M) (G.genusValue n N)) :=
-  G.multiplicative m n M N
-
-/-- The signature genus is additive under disjoint union: witnessed by the
-    genuine `Int` commutativity path on the signature values. -/
-noncomputable def signature_genus_additive (S : SignatureGenus.{u})
-    (j k : Nat) : Path (S.sigValue j + S.sigValue k) (S.sigValue k + S.sigValue j) :=
-  S.is_signature j k
-
-/-- The Â-genus is additive/integral: witnessed by the genuine `Int`
-    commutativity path on the Â-genus values. -/
-noncomputable def ahat_integrality (A : AHatGenus.{u})
-    (j k : Nat) : Path (A.ahatValue j + A.ahatValue k) (A.ahatValue k + A.ahatValue j) :=
-  A.integrality j k
+/-- The sum of the genera of the factors is not multiplicative, so it isn't a genus. -/
+theorem sum_of_genera_not_multiplicative :
+    ¬ ∀ (M N : CurveProduct 1), ((M.prod N).1.sum : Nat) = M.1.sum * N.1.sum := by
+  intro h
+  have h1 : (([1] ++ [1] : List Nat)).sum = [1].sum * [1].sum := h ⟨[1], rfl⟩ ⟨[1], rfl⟩
+  exact absurd h1 (by decide)
 
 end CharacteristicNumbers
 end Topology

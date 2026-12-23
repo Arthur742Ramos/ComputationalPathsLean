@@ -6,7 +6,6 @@ This module builds a path-based 2-category interface on top of
 -/
 
 import ComputationalPaths.HigherCategory.Bicategory
-import ComputationalPaths.Path.HigherPathOperations
 
 namespace ComputationalPaths
 namespace HigherCategory
@@ -14,7 +13,6 @@ namespace TwoCategory
 
 open Path
 open Path.OmegaGroupoid
-open Path.HigherPathOperations
 
 universe u
 
@@ -59,7 +57,7 @@ noncomputable def interchangeIdentity {f f' : Hom a b} {g g' : Hom b c}
     ThreeCell
       (Derivation₂.vcomp (whiskerRight α g) (whiskerLeft f' β))
       (Derivation₂.vcomp (whiskerLeft f β) (whiskerRight α g')) :=
-  godementInterchange α β
+  Derivation₃.step (MetaStep₃.interchange α β)
 
 /-- Pentagon identity inherited as a computational 3-cell. -/
 noncomputable def pentagonIdentity (f : Hom a b) (g : Hom b c) (h : Hom c d) (k : Hom d e) :
@@ -102,9 +100,9 @@ theorem hcomp_eq_omega {f f' : Hom a b} {g g' : Hom b c}
     hcomp α β = OmegaGroupoid.hcomp α β := by
   rfl
 
-theorem interchangeIdentity_eq_godement {f f' : Hom a b} {g g' : Hom b c}
+theorem interchangeIdentity_eq_step {f f' : Hom a b} {g g' : Hom b c}
     (α : TwoCell f f') (β : TwoCell g g') :
-    interchangeIdentity α β = godementInterchange α β := by
+    interchangeIdentity α β = Derivation₃.step (MetaStep₃.interchange α β) := by
   rfl
 
 theorem pentagonIdentity_eq_bicategory (f : Hom a b) (g : Hom b c) (h : Hom c d) (k : Hom d e) :
@@ -127,6 +125,74 @@ theorem hcomp_id₂_components (f : Hom a b) (g : Hom b c) :
     hcomp (id₂ f) (id₂ g) =
       OmegaGroupoid.hcomp (Derivation₂.refl f) (Derivation₂.refl g) := by
   rfl
+
+/-! ## The structure is weak
+
+The unit and associativity laws of vertical composition hold up to a 3-cell.
+None of them is an equality of derivations. -/
+
+/-- The left unit law, as a 3-cell. -/
+noncomputable def vcompLeftUnit {f g : Hom a b} (α : TwoCell f g) :
+    ThreeCell (vcomp (id₂ f) α) α :=
+  Derivation₃.step (MetaStep₃.vcomp_refl_left α)
+
+/-- The right unit law, as a 3-cell. -/
+noncomputable def vcompRightUnit {f g : Hom a b} (α : TwoCell f g) :
+    ThreeCell (vcomp α (id₂ g)) α :=
+  Derivation₃.step (MetaStep₃.vcomp_refl_right α)
+
+/-- The associativity law, as a 3-cell. -/
+noncomputable def vcompAssoc {f g h k : Hom a b} (α : TwoCell f g) (β : TwoCell g h)
+    (γ : TwoCell h k) : ThreeCell (vcomp (vcomp α β) γ) (vcomp α (vcomp β γ)) :=
+  Derivation₃.step (MetaStep₃.vcomp_assoc α β γ)
+
+/-- Composing with an identity on the left gives a different derivation. -/
+theorem vcomp_id₂_left_ne {f g : Hom a b} (α : TwoCell f g) : vcomp (id₂ f) α ≠ α := by
+  intro h
+  have h' := _root_.congrArg Derivation₂.depth h
+  simp only [vcomp, id₂, Derivation₂.depth] at h'
+  omega
+
+/-- Composing with an identity on the right gives a different derivation. -/
+theorem vcomp_id₂_right_ne {f g : Hom a b} (α : TwoCell f g) : vcomp α (id₂ g) ≠ α := by
+  intro h
+  have h' := _root_.congrArg Derivation₂.depth h
+  simp only [vcomp, id₂, Derivation₂.depth] at h'
+  omega
+
+/-- The depth of the first factor of a composite, and zero for other derivations. -/
+noncomputable def firstDepth {f g : Hom a b} : TwoCell f g → Nat
+  | .vcomp α _ => α.depth
+  | .refl _ => 0
+  | .step _ => 0
+  | .inv _ => 0
+
+/-- The two ways of bracketing three derivations are always different. -/
+theorem vcomp_assoc_ne {f g h k : Hom a b} (α : TwoCell f g) (β : TwoCell g h)
+    (γ : TwoCell h k) : vcomp (vcomp α β) γ ≠ vcomp α (vcomp β γ) := by
+  intro e
+  have e' := _root_.congrArg firstDepth e
+  simp only [vcomp, firstDepth, Derivation₂.depth] at e'
+  omega
+
+/-- Whiskering is strict on identities. -/
+noncomputable def whiskerLeftId (f : Hom a b) (g : Hom b c) :
+    Path (whiskerLeft f (id₂ g)) (id₂ (Path.trans f g)) :=
+  Path.stepChain rfl
+
+/-- Whiskering is strict on composites. -/
+noncomputable def whiskerLeftVcomp (f : Hom a b) {g h k : Hom b c} (α : TwoCell g h)
+    (β : TwoCell h k) :
+    Path (whiskerLeft f (vcomp α β)) (vcomp (whiskerLeft f α) (whiskerLeft f β)) :=
+  Path.stepChain rfl
+
+/-- The horizontal composite of two identities is not the identity. -/
+theorem hcomp_id₂_ne (f : Hom a b) (g : Hom b c) :
+    hcomp (id₂ f) (id₂ g) ≠ id₂ (Path.trans f g) := by
+  intro h
+  have h' := _root_.congrArg Derivation₂.depth h
+  simp only [hcomp, OmegaGroupoid.hcomp, id₂, Derivation₂.depth] at h'
+  omega
 
 end TwoCategory
 end HigherCategory

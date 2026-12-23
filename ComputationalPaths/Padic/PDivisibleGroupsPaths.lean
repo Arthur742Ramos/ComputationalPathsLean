@@ -1,142 +1,102 @@
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Padic.PerfectoidSpacesPaths
-
-/-!
+/-
 # p-adic geometry paths: p-divisible groups
 
-This module packages p-divisible groups and their interaction with perfectoid
-spaces via explicit `Path.Step` witnesses and derived `RwEq` coherence lemmas.
+In a `p`-divisible group every point is `p` times another one. The data here are a choice of
+such points: for each `x` a tower with `p t₍ₙ₊₁₎ = tₙ` that starts at `x`. The example are the
+rational numbers; modulo the integers they contain the group `ℚₚ/ℤₚ` as the fractions
+`k / pⁿ`.
+
+## Key Results
+
+- `towerPowPath`: `pⁿ` times the point `tₙ` is `x`
+- `no_data_int`: the integers aren't `p`-divisible for `p ≥ 2`
+- `no_data_torsion`: a group in which `pⁿ` is zero isn't either, unless it is trivial
+- `rational`: the example
+- `torsion_iff` and `fraction_eq_iff`: the points of order `pⁿ` in the rational numbers modulo the
+  integers are the fractions `k / pⁿ` with `k` modulo `pⁿ`
+
+## References
+
+- Tate, "p-divisible groups"
 -/
+
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Field.Rat
+import Mathlib.Algebra.Module.Basic
+import Mathlib.Algebra.Module.NatInt
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Algebra.Order.Ring.Nat
+import Mathlib.Algebra.CharZero.Defs
+import Mathlib.Algebra.Order.Ring.Rat
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.NormNum
 
 namespace ComputationalPaths
 namespace Padic
 
 open Path
 
-universe u v w
+universe u
 
-/-- p-divisible group data with explicit step-level compatibility witnesses. -/
-structure PDivisibleGroupPathData (G : Type u) where
-  zero : G
-  add : G → G → G
-  pMul : G → G
+/-- A commutative group with a tower of `p`-th parts for each point. -/
+structure PDivisibleGroupPathData (p : Nat) (G : Type u) [AddCommGroup G] where
+  /-- The point `tₙ` of the tower of `x`. -/
   towerPoint : Nat → G → G
-  divisibilityPath :
-    ∀ n : Nat, ∀ x : G,
-      Path (pMul (towerPoint (n + 1) x)) (towerPoint n x)
-  divisibilityStep :
-    ∀ n : Nat, ∀ x : G,
-      Path.Step
-        (Path.trans (divisibilityPath n x) (Path.refl (towerPoint n x)))
-        (divisibilityPath n x)
-  compatibilityPath :
-    ∀ n : Nat, ∀ x : G,
-      Path (towerPoint n (pMul x)) (pMul (towerPoint n x))
-  compatibilityStep :
-    ∀ n : Nat, ∀ x : G,
-      Path.Step
-        (Path.trans (Path.refl (towerPoint n (pMul x))) (compatibilityPath n x))
-        (compatibilityPath n x)
+  /-- The tower starts at `x`. -/
+  basePath : ∀ x, Path (towerPoint 0 x) x
+  divisibilityPath : ∀ n x, Path (p • towerPoint (n + 1) x) (towerPoint n x)
 
 namespace PDivisibleGroupPathData
 
-variable {G : Type u} (D : PDivisibleGroupPathData G)
+variable {p : Nat} {G : Type u} [AddCommGroup G] (D : PDivisibleGroupPathData p G)
 
-noncomputable def divisibility_rweq (n : Nat) (x : G) :
-    RwEq
-      (Path.trans (D.divisibilityPath n x) (Path.refl (D.towerPoint n x)))
-      (D.divisibilityPath n x) :=
-  rweq_of_step (D.divisibilityStep n x)
+/-- The point `x` is `pⁿ` times the point `tₙ` of its tower. -/
+noncomputable def towerPowPath : (n : Nat) → (x : G) → Path (p ^ n • D.towerPoint n x) x
+  | 0, x => Path.trans (Path.stepChain (by rw [pow_zero, one_smul])) (D.basePath x)
+  | n + 1, x => Path.trans (Path.stepChain (by rw [pow_succ, mul_smul]))
+      (Path.trans (Path.congrArg (p ^ n • ·) (D.divisibilityPath n x)) (towerPowPath n x))
 
-noncomputable def compatibility_rweq (n : Nat) (x : G) :
-    RwEq
-      (Path.trans (Path.refl (D.towerPoint n (D.pMul x))) (D.compatibilityPath n x))
-      (D.compatibilityPath n x) :=
-  rweq_of_step (D.compatibilityStep n x)
-
-noncomputable def divisibility_cancel_rweq (n : Nat) (x : G) :
-    RwEq
-      (Path.trans (Path.symm (D.divisibilityPath n x)) (D.divisibilityPath n x))
-      (Path.refl (D.towerPoint n x)) :=
-  rweq_cmpA_inv_left (D.divisibilityPath n x)
+include D in
+/-- If `pⁿ` is zero on the group, the group is trivial. -/
+theorem no_data_torsion {n : Nat} (h : ∀ x : G, p ^ n • x = 0) (x : G) : x = 0 :=
+  (D.towerPowPath n x).toEq.symm.trans (h _)
 
 end PDivisibleGroupPathData
 
-/-- Bridge data between perfectoid spaces and p-divisible groups. -/
-structure PerfectoidPDivisibleBridge
-    (X : Type u) (R : Type v) (G : Type w)
-    (P : PerfectoidSpacePathData X R) (D : PDivisibleGroupPathData G) where
-  hodgeTateWeight : X → G → Nat
-  hodgeTatePath :
-    ∀ x : X, ∀ g : G,
-      Path (hodgeTateWeight x g) (hodgeTateWeight x g)
-  hodgeTateStep :
-    ∀ x : X, ∀ g : G,
-      Path.Step
-        (Path.trans (hodgeTatePath x g) (Path.refl (hodgeTateWeight x g)))
-        (hodgeTatePath x g)
-  tiltCompatibilityPath :
-    ∀ x : X, ∀ g : G,
-      Path (hodgeTateWeight (P.untilt (P.tilt x)) g) (hodgeTateWeight x g)
-  tiltCompatibilityStep :
-    ∀ x : X, ∀ g : G,
-      Path.Step
-        (Path.trans
-          (Path.refl (hodgeTateWeight (P.untilt (P.tilt x)) g))
-          (tiltCompatibilityPath x g))
-        (tiltCompatibilityPath x g)
+/-- The integers aren't divisible by `p ≥ 2`. -/
+theorem no_data_int {p : Nat} (hp : 2 ≤ p) : IsEmpty (PDivisibleGroupPathData p Int) := by
+  refine ⟨fun D => ?_⟩
+  have h := (D.towerPowPath 1 1).toEq
+  rw [pow_one, nsmul_eq_mul] at h
+  have h1 : (p : Int) ∣ 1 := ⟨_, h.symm⟩
+  have h2 : p ∣ 1 := by exact_mod_cast h1
+  have h3 := Nat.le_of_dvd one_pos h2
+  omega
 
-namespace PerfectoidPDivisibleBridge
+/-- The rational numbers with the tower `x / pⁿ`. -/
+noncomputable def rational {p : Nat} (hp : p ≠ 0) : PDivisibleGroupPathData p ℚ where
+  towerPoint := fun n x => x / p ^ n
+  basePath := fun x => Path.stepChain (by rw [pow_zero, div_one])
+  divisibilityPath := fun n x => Path.stepChain (by
+    have h : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp
+    rw [nsmul_eq_mul, pow_succ]
+    field_simp)
 
-variable {X : Type u} {R : Type v} {G : Type w}
-variable {P : PerfectoidSpacePathData X R}
-variable {D : PDivisibleGroupPathData G}
-variable (B : PerfectoidPDivisibleBridge X R G P D)
+/-- The class of a rational number modulo the integers has an order that divides `pⁿ` exactly if
+the number is a fraction `k / pⁿ`. -/
+theorem torsion_iff {p : Nat} (hp : p ≠ 0) (n : Nat) (x : ℚ) :
+    (∃ k : Int, (p : ℚ) ^ n * x = k) ↔ ∃ k : Int, x = k / (p : ℚ) ^ n := by
+  have h : (p : ℚ) ^ n ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.2 hp)
+  exact exists_congr fun k => by rw [eq_div_iff h, mul_comm]
 
-noncomputable def hodge_tate_rweq (x : X) (g : G) :
-    RwEq
-      (Path.trans (B.hodgeTatePath x g) (Path.refl (B.hodgeTateWeight x g)))
-      (B.hodgeTatePath x g) :=
-  rweq_of_step (B.hodgeTateStep x g)
-
-noncomputable def tilt_compatibility_rweq (x : X) (g : G) :
-    RwEq
-      (Path.trans
-        (Path.refl (B.hodgeTateWeight (P.untilt (P.tilt x)) g))
-        (B.tiltCompatibilityPath x g))
-      (B.tiltCompatibilityPath x g) :=
-  rweq_of_step (B.tiltCompatibilityStep x g)
-
-noncomputable def tilt_compatibility_cancel_rweq (x : X) (g : G) :
-    RwEq
-      (Path.trans
-        (Path.symm (B.tiltCompatibilityPath x g))
-        (B.tiltCompatibilityPath x g))
-      (Path.refl (B.hodgeTateWeight x g)) :=
-  rweq_cmpA_inv_left (B.tiltCompatibilityPath x g)
-
-end PerfectoidPDivisibleBridge
-
-/-- Trivial p-divisible-group path data on `PUnit`. -/
-noncomputable def trivialPDivisibleGroupPathData : PDivisibleGroupPathData PUnit where
-  zero := PUnit.unit
-  add := fun _ _ => PUnit.unit
-  pMul := fun _ => PUnit.unit
-  towerPoint := fun _ _ => PUnit.unit
-  divisibilityPath := fun _ _ => Path.refl PUnit.unit
-  divisibilityStep := fun _ _ => Path.Step.trans_refl_right (Path.refl PUnit.unit)
-  compatibilityPath := fun _ _ => Path.refl PUnit.unit
-  compatibilityStep := fun _ _ => Path.Step.trans_refl_left (Path.refl PUnit.unit)
-
-/-- Trivial bridge from the canonical perfectoid and p-divisible data. -/
-noncomputable def trivialPerfectoidPDivisibleBridge :
-    PerfectoidPDivisibleBridge PUnit PUnit PUnit
-      trivialPerfectoidSpacePathData trivialPDivisibleGroupPathData where
-  hodgeTateWeight := fun _ _ => 0
-  hodgeTatePath := fun _ _ => Path.refl 0
-  hodgeTateStep := fun _ _ => Path.Step.trans_refl_right (Path.refl 0)
-  tiltCompatibilityPath := fun _ _ => Path.refl 0
-  tiltCompatibilityStep := fun _ _ => Path.Step.trans_refl_left (Path.refl 0)
+/-- Two such fractions have the same class modulo the integers exactly if their numerators are
+congruent modulo `pⁿ`. So there are `pⁿ` points of order `pⁿ`. -/
+theorem fraction_eq_iff {p : Nat} (hp : p ≠ 0) (n : Nat) (k l : Int) :
+    (∃ m : Int, (k : ℚ) / (p : ℚ) ^ n - l / (p : ℚ) ^ n = m) ↔ ((p : Int) ^ n) ∣ k - l := by
+  have h : (p : ℚ) ^ n ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.2 hp)
+  refine exists_congr fun m => ?_
+  rw [← sub_div, div_eq_iff h, mul_comm]
+  exact_mod_cast Iff.rfl
 
 end Padic
 end ComputationalPaths

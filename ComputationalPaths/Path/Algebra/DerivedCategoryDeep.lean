@@ -307,16 +307,6 @@ theorem rotate_rotate_X (T : Triangle) : T.rotate.rotate.X = T.Z := rfl
 -- §10  Triangulated Category Axioms (TR1–TR4)
 -- ============================================================
 
-/-- A class of distinguished triangles.  It is a predicate and not a list, because
-TR1 asks for a triangle on every one of infinitely many complexes. -/
-structure TriangulatedStructure where
-  distinguished : Triangle → Prop
-  -- TR1: the triangle X → X → 0 is distinguished
-  hasIdentity : ∀ X : ChainComplex, ∃ T, distinguished T ∧
-    T.X = X ∧ T.Y = X ∧ T.Z = ChainComplex.zero
-  -- TR2: rotation closure
-  rotationClosed : ∀ T, distinguished T → distinguished T.rotate
-
 /-- The triangle `X → X → 0 → X[1]`. -/
 noncomputable def identityTriangle (X : ChainComplex) : Triangle where
   X := X
@@ -332,20 +322,35 @@ noncomputable def identityTriangle (X : ChainComplex) : Triangle where
   hSrc := rfl
   hTgt := rfl
 
+/-- A class of distinguished triangles.  It is a predicate and not a list, because
+TR1 asks for a triangle on every one of infinitely many complexes. -/
+structure TriangulatedStructure where
+  distinguished : Triangle → Prop
+  -- TR1: the triangle X → X → 0 → X[1] on the identity map is distinguished
+  hasIdentity : ∀ X : ChainComplex, distinguished (identityTriangle X)
+  -- TR2: rotation closure
+  rotationClosed : ∀ T, distinguished T → distinguished T.rotate
+
 /-- The largest class: every triangle is distinguished. -/
 noncomputable def TriangulatedStructure.all : TriangulatedStructure where
   distinguished := fun _ => True
-  hasIdentity := fun X => ⟨identityTriangle X, trivial, rfl, rfl, rfl⟩
+  hasIdentity := fun _ => trivial
   rotationClosed := fun _ _ => trivial
 
-/-- TR1 and TR2 force more than the identity triangles: for every `X` some
-distinguished triangle starts at `X → 0`.  A class consisting only of triangles
-with `X = Y` is therefore not triangulated. -/
+/-- TR1 and TR2 force more than the identity triangles: for every `X` the rotated
+triangle `X → 0 → X[1] → X[1]` is distinguished too.  A class consisting only of
+triangles with `X = Y` is therefore not triangulated. -/
 theorem TriangulatedStructure.exists_rotated (S : TriangulatedStructure)
     (X : ChainComplex) :
-    ∃ T, S.distinguished T ∧ T.X = X ∧ T.Y = ChainComplex.zero := by
-  obtain ⟨T, hT, _, hY, hZ⟩ := S.hasIdentity X
-  exact ⟨T.rotate, S.rotationClosed T hT, hY, hZ⟩
+    ∃ T, S.distinguished T ∧ T.X = X ∧ T.Y = ChainComplex.zero :=
+  ⟨(identityTriangle X).rotate, S.rotationClosed _ (S.hasIdentity X), rfl, rfl⟩
+
+/-- The three objects of a triangle don't determine whether it is an identity
+triangle: a class in which no first map is the identity breaks TR1, even if it has a
+triangle `X → X → 0` for every `X`. -/
+theorem TriangulatedStructure.not_of_no_identity (S : TriangulatedStructure)
+    (h : ∀ T, S.distinguished T → T.f ≠ ChainMap.id T.X) : False :=
+  h _ (S.hasIdentity ChainComplex.zero) rfl
 
 /-- Theorem 8: length of trans path = sum of lengths. -/
 theorem triangle_path_length (p : Path ChainComplex a b) (q : Path ChainComplex b c) :

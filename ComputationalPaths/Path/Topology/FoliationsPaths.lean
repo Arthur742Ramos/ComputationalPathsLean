@@ -2,9 +2,8 @@
 # Foliations via Computational Paths
 
 This module formalizes foliation theory using the computational paths
-framework. We define foliations with Path-valued holonomy, the Reeb
-foliation, Novikov's theorem statement, foliation depth, leaf space,
-and transverse structures with Path witnesses.
+framework. We define foliations by their leaf relation, leaf spaces, the
+holonomy of a suspension, foliation depth, and transverse structures.
 
 ## Mathematical Background
 
@@ -18,6 +17,20 @@ into connected (n-q)-dimensional submanifolds (leaves):
 - **Leaf space**: the quotient M/F (often non-Hausdorff)
 - **Transverse structure**: geometric structure on the normal bundle
 
+## Main results
+
+- `linearLeafSpace`: the leaf space of the foliation of the integer lattice by lines of
+  slope `a` is the line of values of `y - a x`
+- `suspension_sheets_le`: if the holonomy has order `n`, a leaf has at most `n` sheets
+- `moebius_core_leaf`, `moebius_other_leaf`: in the Möbius band the other leaves cover
+  the core leaf twice
+- `moebius_riemannian`, `moebius_not_orientable`: its transverse structure
+- `NovikovCompactLeaf.isClosed_points`: a compact leaf in the 3-sphere is a closed set
+- `FoliationDepthData.no_self_limit`: a leaf that accumulates on itself has no depth
+
+The manifolds are discrete models: a foliation is a set of points with its leaves, and its
+dimensions are given as numbers.  Only `NovikovCompactLeaf` has a topology.
+
 ## References
 
 - Candel-Conlon, "Foliations I"
@@ -26,355 +39,268 @@ into connected (n-q)-dimensional submanifolds (leaves):
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.GroupTheory.Perm.Cycle.Basic
+import Mathlib.Data.Int.ModEq
+import Mathlib.Topology.Homeomorph.Lemmas
+import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Topology
 namespace FoliationsPaths
 
-open Algebra HomologicalAlgebra
-
-universe u
-
-/-! ## Genuine computational-path primitives for foliation invariants
-
-The numeric invariants of a foliation — codimension, leaf dimension, holonomy
-order, foliation depth — live in `Nat`.  The primitives below turn the
-*combinatorics* of these invariants into genuine computational paths: each is a
-real rewrite trace (associativity / commutativity of a `Nat` expression), not a
-`True` placeholder or a reflexive stub.  They are reused throughout the module
-to build multi-step `Path.trans` chains and non-decorative `RwEq` coherences. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on foliation invariants,
-    a genuine single-step computational path witnessed by `Nat.add_assoc`. -/
-noncomputable def dimAssoc (a b c : Nat) :
-    Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`, a genuine single step. -/
-noncomputable def dimComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via right-argument
-    congruence — a genuine step over the opaque summands. -/
-noncomputable def dimInnerComm (a b c : Nat) :
-    Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** computational path on an invariant slice: first
-    reassociate `(a + b) + c ⤳ a + (b + c)`, then commute the inner pair
-    `⤳ a + (c + b)`.  The trace has length two — this is not a reflexive path. -/
-noncomputable def dimReassocComm (a b c : Nat) :
-    Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dimAssoc a b c) (dimInnerComm a b c)
-
-/-- The two-step slice path composed with its inverse cancels to the reflexive
-    path — a genuine `RwEq` coherence (the `trans_symm` rule of LND_EQ-TRS),
-    applied to a length-two trace rather than a decorative reflexive one. -/
-noncomputable def dimReassocComm_cancel (a b c : Nat) :
-    RwEq (Path.trans (dimReassocComm a b c) (Path.symm (dimReassocComm a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dimReassocComm a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold
-    invariant composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def dimTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
+universe u v
 
 /-! ## Foliation Data -/
 
-/-- A foliation of codimension q on a manifold. -/
+/-- A foliation, by its leaf relation and its dimensions. -/
 structure FoliationData where
-  /-- Carrier type of the manifold. -/
+  /-- The points. -/
   manifold : Type u
   /-- Dimension of the manifold. -/
   dim : Nat
-  /-- Codimension of the foliation. -/
+  /-- Codimension of the leaves. -/
   codim : Nat
-  /-- Codimension in range. -/
+  /-- The codimension is at most the dimension. -/
   codim_le : codim ≤ dim
-  /-- Leaf dimension = dim - codim. -/
+  /-- Dimension of the leaves. -/
   leafDim : Nat
-  /-- Leaf dimension equation. -/
-  leaf_dim_eq : Path leafDim (dim - codim)
+  /-- The dimensions add up. -/
+  leaf_dim_eq : Path (leafDim + codim) dim
+  /-- Being on the same leaf. -/
+  sameLeaf : Setoid manifold
 
-/-- A leaf of a foliation. -/
+/-- A leaf, given by one of its points. -/
 structure Leaf (F : FoliationData.{u}) where
-  /-- Carrier of the leaf. -/
-  carrier : Type u
-  /-- Dimension of the leaf. -/
-  leafDim : Nat
-  /-- The leaf is path-connected: any two points are joined by a computational
-      path in the carrier. -/
-  path_connected : ∀ x y : carrier, Path x y
-  /-- The leaf is immersed with the foliation's leaf dimension `dim - codim`. -/
-  immersion_dim : Path leafDim (F.dim - F.codim)
+  /-- A point of the leaf. -/
+  base : F.manifold
 
-/-- A compact leaf. -/
-structure CompactLeaf (F : FoliationData.{u}) extends Leaf F where
-  /-- Cardinality of a finite chart cover (compactness datum). -/
-  coverCount : Nat
-  /-- Compactness certified against the groupoid laws on the cover count. -/
-  compact_cert : PathLawCertificate coverCount coverCount
+/-- The points of a leaf. -/
+def Leaf.points {F : FoliationData.{u}} (L : Leaf F) : Set F.manifold :=
+  {x | F.sameLeaf.r L.base x}
 
-/-! ## FoliationStep
-
-A *used* rewrite family over the `Nat` invariants of a foliation.  Each
-constructor names a genuine (true) rewrite on the invariant it acts on, and is
-interpreted as a real computational path by `FoliationStep.toPath`.  The traces
-below compose these steps into multi-step `Path.trans` chains. -/
-
-/-- Rewrite steps for foliation-invariant bookkeeping, indexed by the `Nat`
-    invariant they act on.  Every constructor relates genuinely distinct
-    expressions. -/
-inductive FoliationStep : Nat → Nat → Type
-  | holonomy_compute (a b : Nat) : FoliationStep (a + b) (b + a)
-  | reeb_identify (a b c : Nat) : FoliationStep ((a + b) + c) (a + (b + c))
-  | novikov_apply (a b c : Nat) : FoliationStep (a + (b + c)) (a + (c + b))
-  | depth_compute (a b c : Nat) : FoliationStep ((a + b) + c) (a + (c + b))
-  | transverse_refine (a b : Nat) : FoliationStep (a + b) (b + a)
-
-/-- Interpret a foliation step as a genuine computational path over `Nat`. -/
-noncomputable def FoliationStep.toPath {m n : Nat} (s : FoliationStep m n) :
-    Path m n :=
-  match s with
-  | .holonomy_compute a b => dimComm a b
-  | .reeb_identify a b c => dimAssoc a b c
-  | .novikov_apply a b c => dimInnerComm a b c
-  | .depth_compute a b c => dimReassocComm a b c
-  | .transverse_refine a b => dimComm a b
-
-/-- A genuine **two-step** computational path assembled from foliation steps:
-    `reeb_identify` (reassociate) followed by `novikov_apply` (commute the inner
-    pair) on a three-fold invariant sum.  Its trace has length two. -/
-noncomputable def foliationTrace (a b c : Nat) :
-    Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (FoliationStep.reeb_identify a b c).toPath
-    (FoliationStep.novikov_apply a b c).toPath
-
-/-- The step-assembled trace cancels with its inverse — a non-decorative `RwEq`
-    on a length-two trace built out of the `FoliationStep` family. -/
-noncomputable def foliationTrace_cancel (a b c : Nat) :
-    RwEq (Path.trans (foliationTrace a b c) (Path.symm (foliationTrace a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (foliationTrace a b c)
-
-/-! ## Holonomy -/
-
-/-- A loop in a leaf. -/
-structure LeafLoop (F : FoliationData.{u}) (L : Leaf F) where
-  /-- The loop as a type. -/
-  carrier : Type u
-  /-- Based at a point. -/
-  basepoint : L.carrier
-
-/-- Holonomy group data for a leaf. -/
-structure HolonomyGroup (F : FoliationData.{u}) (L : Leaf F) where
-  /-- Carrier of the holonomy group. -/
-  carrier : Type u
-  /-- Group structure. -/
-  group : StrictGroup carrier
-  /-- Holonomy representation: π₁(L) → Diff(D^q). -/
-  representation : Type u
-
-/-- Path-valued holonomy: a loop in a leaf determines a Path-valued
-    germ of diffeomorphism on a transversal. -/
-structure PathHolonomy (F : FoliationData.{u}) (L : Leaf F) where
-  /-- The leaf loop. -/
-  loop : LeafLoop F L
-  /-- The holonomy germ (transverse diffeomorphism). -/
-  germ : Type u
-  /-- A numeric conjugacy invariant of the germ. -/
-  germOrder : Nat
-  /-- A second numeric conjugacy invariant. -/
-  germCoOrder : Nat
-  /-- Path witness: the germ is well-defined up to conjugacy, recorded as the
-      commutation of its two numeric invariants (a genuine `Nat` step, replacing
-      the former Type-level self-loop). -/
-  well_defined : Path (germOrder + germCoOrder) (germCoOrder + germOrder)
-
-/-- Trivial holonomy: a leaf with trivial holonomy group. -/
-structure TrivialHolonomy (F : FoliationData.{u}) (L : Leaf F) where
-  /-- The holonomy group. -/
-  holGroup : HolonomyGroup F L
-  /-- The numeric order of the holonomy group. -/
-  order : Nat
-  /-- Path witness: the group is trivial, i.e. its order equals `1`. -/
-  trivial_path : Path order 1
-
-/-- Holonomy of a compact leaf determines the nearby leaf structure
-    (Reeb stability theorem). -/
-structure ReebStability (F : FoliationData.{u}) where
-  /-- A compact leaf with finite holonomy. -/
-  compactLeaf : CompactLeaf F
-  /-- Finite holonomy group. -/
-  finiteHolonomy : HolonomyGroup F compactLeaf.toLeaf
-  /-- The order of the finite holonomy group. -/
-  carrierOrder : Nat
-  /-- The holonomy path whose cancellation certifies the finite cover. -/
-  nearbyCoverPath : Path (carrierOrder + 1) (1 + carrierOrder)
-  /-- Nearby leaves are finite covers: the holonomy path cancels with its
-      inverse — a non-decorative `RwEq` (replaces the former `True`). -/
-  nearby_covers : RwEq (Path.trans nearbyCoverPath (Path.symm nearbyCoverPath))
-    (Path.refl (carrierOrder + 1))
-
-/-! ## Reeb Foliation -/
-
-/-- The Reeb component: foliation of a solid torus D² × S¹. -/
-structure ReebComponent where
-  /-- Carrier type. -/
-  carrier : Type u
-  /-- The boundary torus leaf. -/
-  boundaryLeaf : Type u
-  /-- Dimension of the boundary torus leaf. -/
-  boundaryDim : Nat
-  /-- Dimension of the interior (plane) leaves. -/
-  interiorDim : Nat
-  /-- Interior leaves are 2-planes: their dimension equals `2`. -/
-  interiorLeaves : Path interiorDim 2
-  /-- Number of compact leaves (the unique boundary torus). -/
-  compactLeafCount : Nat
-  /-- The boundary torus is the only compact leaf: the count equals `1`. -/
-  unique_compact : Path compactLeafCount 1
-
-/-- The Reeb foliation of S³: two Reeb components glued along
-    their boundary torus. -/
-structure ReebFoliation where
-  /-- First Reeb component. -/
-  component1 : ReebComponent.{u}
-  /-- Second Reeb component. -/
-  component2 : ReebComponent.{u}
-  /-- Gluing identifies the boundary-torus dimensions of both components
-      (a genuine `Nat` path, replacing the former Type-level stand-in). -/
-  gluing : Path component1.boundaryDim component2.boundaryDim
-  /-- The resulting foliation of S³. -/
-  foliationData : FoliationData.{u}
-  /-- Codimension 1. -/
-  codim_one : Path foliationData.codim 1
-
-/-- Standard Reeb foliation construction. -/
-noncomputable def standardReeb : ReebFoliation.{0} :=
-  { component1 :=
-      { carrier := Unit, boundaryLeaf := Unit, boundaryDim := 2,
-        interiorDim := 2, interiorLeaves := Path.refl 2,
-        compactLeafCount := 1, unique_compact := Path.refl 1 },
-    component2 :=
-      { carrier := Unit, boundaryLeaf := Unit, boundaryDim := 2,
-        interiorDim := 2, interiorLeaves := Path.refl 2,
-        compactLeafCount := 1, unique_compact := Path.refl 1 },
-    gluing := Path.refl _,
-    foliationData := ⟨Unit, 3, 1, by omega, 2, Path.refl _⟩,
-    codim_one := Path.refl _ }
-
-/-! ## Novikov's Theorem -/
-
-/-- Novikov's theorem: every C² codimension-1 foliation of S³
-    has a Reeb component. -/
-structure NovikovTheorem where
-  /-- A codimension-1 foliation of S³. -/
-  foliationData : FoliationData.{u}
-  /-- It is codimension 1. -/
-  codim_one : Path foliationData.codim 1
-  /-- On S³: the ambient dimension equals `3` (a genuine `Nat` path). -/
-  on_sphere : Path foliationData.dim 3
-  /-- Contains a Reeb component. -/
-  has_reeb : ReebComponent.{u}
-  /-- Path witness for the Reeb-component inclusion: the codimension and the
-      compact-leaf count of the component commute (a genuine `Nat` step,
-      replacing the former Type-level self-loop). -/
-  inclusion : Path (foliationData.codim + has_reeb.compactLeafCount)
-    (has_reeb.compactLeafCount + foliationData.codim)
-
-/-- Every codimension-1 foliation of S³ has a compact leaf. -/
-structure NovikovCompactLeaf where
-  /-- The foliation. -/
-  foliationData : FoliationData.{u}
-  /-- Codimension 1. -/
-  codim_one : Path foliationData.codim 1
-  /-- A compact leaf (the torus in the Reeb component). -/
-  compactLeaf : CompactLeaf foliationData
-
-/-! ## Foliation Depth -/
-
-/-- Depth of a leaf in a foliation (Epstein hierarchy). -/
-structure LeafDepth (F : FoliationData.{u}) (_L : Leaf F) where
-  /-- Depth value. -/
-  depth : Nat
-  /-- Depth is well-defined: the right-unit extension of the depth-commutation
-      path is the path itself — a non-decorative `RwEq` (the underlying path
-      `depth + (depth+1) ⤳ (depth+1) + depth` is not reflexive). -/
-  well_defined : RwEq
-    (Path.trans (dimComm depth (depth + 1)) (Path.refl ((depth + 1) + depth)))
-    (dimComm depth (depth + 1))
-
-/-- Depth of a foliation: supremum of leaf depths. -/
-structure FoliationDepthData (F : FoliationData.{u}) where
-  /-- Depth value (possibly infinite, encoded as option). -/
-  depth : Option Nat
-  /-- The maximal leaf depth realizing the foliation depth. -/
-  maxLeafDepth : Nat
-  /-- For a finite-depth foliation the recorded depth is realized by the maximal
-      leaf depth (a genuine `Nat` path, replacing the former `→ True`). -/
-  bounded : ∀ d, depth = some d → Path maxLeafDepth d
-
-/-- A compact foliation has finite depth. -/
-structure CompactFoliationDepth (F : FoliationData.{u}) where
-  /-- The foliation depth. -/
-  foldepth : FoliationDepthData F
-  /-- Depth is finite. -/
-  finite : ∃ d, foldepth.depth = some d
+/-- Two leaves with a common point have the same points. -/
+theorem Leaf.points_eq {F : FoliationData.{u}} (L M : Leaf F) (x : F.manifold)
+    (h1 : x ∈ L.points) (h2 : x ∈ M.points) : L.points = M.points := by
+  have h : F.sameLeaf.r L.base M.base := F.sameLeaf.trans' h1 (F.sameLeaf.symm' h2)
+  ext y
+  exact ⟨fun hy => F.sameLeaf.trans' (F.sameLeaf.symm' h) hy, fun hy => F.sameLeaf.trans' h hy⟩
 
 /-! ## Leaf Space -/
 
-/-- The leaf space M/F: the quotient of the manifold by the
-    equivalence relation "same leaf". -/
+/-- A leaf space: a surjection whose fibres are the leaves. -/
 structure LeafSpace (F : FoliationData.{u}) where
-  /-- Carrier of the leaf space. -/
-  carrier : Type u
-  /-- Projection map. -/
+  /-- The points of the leaf space. -/
+  carrier : Type v
+  /-- The projection. -/
   projection : F.manifold → carrier
-  /-- The "same leaf" equivalence relation on the manifold. -/
-  sameLeafRel : F.manifold → F.manifold → Prop
-  /-- Points on the same leaf map to the same point in the leaf space — a
-      genuine Path-valued identification, replacing the former `True`. -/
-  same_leaf : ∀ x y, sameLeafRel x y → Path (projection x) (projection y)
+  /-- It is surjective. -/
+  surjective : ∀ c, ∃ x, projection x = c
+  /-- Points of the same leaf have the same projection. -/
+  same_leaf : ∀ x y, F.sameLeaf.r x y → Path (projection x) (projection y)
+  /-- Points with the same projection are on the same leaf. -/
+  separates : ∀ x y, Path (projection x) (projection y) → F.sameLeaf.r x y
 
-/-- The leaf space is often non-Hausdorff. -/
-structure LeafSpaceHausdorff (F : FoliationData.{u}) where
-  /-- The leaf space. -/
-  space : LeafSpace F
-  /-- Whether it is Hausdorff. -/
-  isHausdorff : Bool
-  /-- Number of distinct limits of a non-convergent sequence (≥ 2 witnesses
-      non-Hausdorffness). -/
-  branchCount : Nat
-  /-- Non-Hausdorff witness for Reeb-type foliations: when not Hausdorff, the
-      branch count commutes with `1` (a genuine `Nat` path under the hypothesis,
-      replacing the former `→ True`). -/
-  nonHausdorff_witness : isHausdorff = false →
-    Path (branchCount + 1) (1 + branchCount)
+/-- The quotient by the leaf relation is a leaf space. -/
+noncomputable def quotientLeafSpace (F : FoliationData.{u}) : LeafSpace.{u, u} F where
+  carrier := Quotient F.sameLeaf
+  projection := Quotient.mk F.sameLeaf
+  surjective := Quotient.exists_rep
+  same_leaf := fun _ _ h => Path.stepChain (Quotient.sound h)
+  separates := fun _ _ p => Quotient.exact p.toEq
 
-/-- A foliation whose leaf space is a manifold (simple foliation). -/
-structure SimpleFoliation (F : FoliationData.{u}) where
-  /-- The leaf space. -/
-  space : LeafSpace F
-  /-- Dimension of the (manifold) leaf space. -/
-  leafSpaceDim : Nat
-  /-- The leaf space is Hausdorff (recorded as concrete `Bool` data). -/
-  hausdorff : Bool
-  /-- The leaf space is a manifold: its dimension equals the codimension
-      (a genuine `Nat` path, replacing the former `True`). -/
-  manifold_structure : Path leafSpaceDim F.codim
+/-- Two leaf spaces of the same foliation are in bijection. -/
+noncomputable def LeafSpace.equiv {F : FoliationData.{u}} (A B : LeafSpace.{u, v} F) :
+    A.carrier ≃ B.carrier where
+  toFun := fun c => B.projection (A.surjective c).choose
+  invFun := fun c => A.projection (B.surjective c).choose
+  left_inv := fun c => by
+    have h := B.separates _ _ (Path.stepChain
+      (B.surjective (B.projection (A.surjective c).choose)).choose_spec)
+    exact (A.same_leaf _ _ h).toEq.trans (A.surjective c).choose_spec
+  right_inv := fun c => by
+    have h := A.separates _ _ (Path.stepChain
+      (A.surjective (A.projection (B.surjective c).choose)).choose_spec)
+    exact (B.same_leaf _ _ h).toEq.trans (B.surjective c).choose_spec
+
+/-- The foliation of the integer lattice by lines of slope `a`. -/
+noncomputable def linearFoliation (a : Int) : FoliationData.{0} where
+  manifold := Int × Int
+  dim := 2
+  codim := 1
+  codim_le := by decide
+  leafDim := 1
+  leaf_dim_eq := Path.stepChain rfl
+  sameLeaf :=
+    { r := fun x y => ∃ t : Int, y = (x.1 + t, x.2 + a * t)
+      iseqv :=
+        { refl := fun x => ⟨0, by simp⟩
+          symm := by
+            rintro ⟨x, y⟩ _ ⟨t, rfl⟩
+            exact ⟨-t, by ext <;> simp⟩
+          trans := by
+            rintro ⟨x, y⟩ _ _ ⟨t, rfl⟩ ⟨s, rfl⟩
+            exact ⟨t + s, by ext <;> simp <;> ring⟩ } }
+
+/-- Its leaf space is the line of values of `y - a x`. -/
+noncomputable def linearLeafSpace (a : Int) : LeafSpace.{0, 0} (linearFoliation a) where
+  carrier := Int
+  projection := fun x : Int × Int => x.2 - a * x.1
+  surjective := fun c => ⟨((0 : Int), c), by simp⟩
+  same_leaf := by
+    rintro ⟨x, y⟩ z h
+    refine Path.stepChain ?_
+    obtain ⟨t, rfl⟩ := h
+    show y - a * x = y + a * t - a * (x + t)
+    ring
+  separates := by
+    rintro ⟨x, y⟩ ⟨x', y'⟩ p
+    have h : y - a * x = y' - a * x' := p.toEq
+    refine ⟨x' - x, ?_⟩
+    ext
+    · show x' = x + (x' - x)
+      ring
+    · show y' = y + a * (x' - x)
+      linarith [mul_sub a x' x]
+
+/-- The points `(0, 0)` and `(0, 1)` lie on different leaves. -/
+theorem linear_leaves_distinct (a : Int) :
+    ¬ (linearFoliation a).sameLeaf.r ((0 : Int), (0 : Int)) ((0 : Int), (1 : Int)) := by
+  intro h
+  have h1 : (0 : Int) - a * 0 = 1 - a * 0 := ((linearLeafSpace a).same_leaf _ _ h).toEq
+  omega
+
+/-- The second coordinate is constant on the leaves only for slope 0. -/
+theorem second_coordinate_iff (a : Int) :
+    (∀ x y : Int × Int, (linearFoliation a).sameLeaf.r x y → x.2 = y.2) ↔ a = 0 := by
+  constructor
+  · intro h
+    have h1 := h (0, 0) (1, a) ⟨1, by simp⟩
+    exact h1.symm
+  · rintro rfl ⟨x, y⟩ _ ⟨t, rfl⟩
+    simp
+
+/-! ## Holonomy -/
+
+/-- The suspension of a permutation of a transversal.  Going once around the base circle
+moves a point of the transversal by the permutation, so the leaves meet the transversal in
+its orbits.  A point stands for the place where a leaf meets the transversal. -/
+noncomputable def suspension {T : Type u} (φ : Equiv.Perm T) : FoliationData.{u} where
+  manifold := T
+  dim := 2
+  codim := 1
+  codim_le := by decide
+  leafDim := 1
+  leaf_dim_eq := Path.stepChain rfl
+  sameLeaf := Equiv.Perm.SameCycle.setoid φ
+
+/-- One turn around the base, forwards or backwards. -/
+inductive FoliationStep {T : Type u} (φ : Equiv.Perm T) : T → T → Type u
+  /-- One turn forwards. -/
+  | forward (x : T) : FoliationStep φ x (φ x)
+  /-- One turn backwards. -/
+  | backward (x : T) : FoliationStep φ (φ x) x
+
+/-- A turn doesn't leave the leaf, so it gives a path in the leaf space. -/
+noncomputable def FoliationStep.toPath {T : Type u} {φ : Equiv.Perm T} {x y : T}
+    (s : FoliationStep φ x y) :
+    Path ((quotientLeafSpace (suspension φ)).projection x)
+      ((quotientLeafSpace (suspension φ)).projection y) :=
+  (quotientLeafSpace (suspension φ)).same_leaf x y (by
+    cases s with
+    | forward => exact Equiv.Perm.sameCycle_apply_right.2 (Equiv.Perm.SameCycle.refl φ _)
+    | backward => exact Equiv.Perm.sameCycle_apply_left.2 (Equiv.Perm.SameCycle.refl φ _))
+
+/-- The return times of a point: the numbers of turns that lead back to it.  They stand for
+the loops in the leaf.  This is not the holonomy group, which is the image of these loops
+in the germs of maps of the transversal: for the identity every number is a return time,
+but the holonomy is trivial. -/
+def returnTimeSubgroup {T : Type u} (φ : Equiv.Perm T) (x : T) : AddSubgroup Int where
+  carrier := {n | (φ ^ n) x = x}
+  zero_mem' := by simp
+  add_mem' := by
+    intro a b ha hb
+    show (φ ^ (a + b)) x = x
+    rw [zpow_add, Equiv.Perm.mul_apply, hb, ha]
+  neg_mem' := by
+    intro a ha
+    show (φ ^ (-a)) x = x
+    rw [zpow_neg, Equiv.Perm.inv_eq_iff_eq]
+    exact Eq.symm ha
+
+/-- Reeb stability for suspensions: if the holonomy has order dividing `n`, every leaf
+meets the transversal in at most `n` points. -/
+theorem suspension_sheets_le {T : Type u} (φ : Equiv.Perm T) (n : Nat) (hn : 0 < n)
+    (h : φ ^ n = 1) (x y : T) (hxy : (suspension φ).sameLeaf.r x y) :
+    ∃ i, i < n ∧ y = (φ ^ i) x := by
+  obtain ⟨k, hk⟩ := (hxy : Equiv.Perm.SameCycle φ x y)
+  have hn' : (n : Int) ≠ 0 := by omega
+  have h1 := Int.emod_nonneg k hn'
+  have h2 := Int.emod_lt_of_pos k (show (0 : Int) < n by omega)
+  refine ⟨(k % n).toNat, by omega, ?_⟩
+  rw [← hk]
+  have h3 : φ ^ k = φ ^ (k % n) := by
+    conv_lhs => rw [← Int.emod_add_mul_ediv k n]
+    rw [zpow_add, zpow_mul, zpow_natCast, h, one_zpow, mul_one]
+  rw [h3, ← zpow_natCast, Int.toNat_of_nonneg h1]
+
+/-- The holonomy of the Möbius band: a reflection of the transversal. -/
+def moebiusHolonomy : Equiv.Perm Int :=
+  Equiv.neg Int
+
+/-- Its square is the identity. -/
+theorem moebius_sq : moebiusHolonomy ^ 2 = 1 := by
+  ext x
+  rw [pow_two]
+  show - -x = x
+  ring
+
+/-- The core leaf meets the transversal in one point. -/
+theorem moebius_core_leaf (y : Int) :
+    (suspension moebiusHolonomy).sameLeaf.r (0 : Int) y ↔ y = 0 := by
+  constructor
+  · intro h
+    obtain ⟨i, hi, rfl⟩ := suspension_sheets_le _ 2 (by decide) moebius_sq _ _ h
+    rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
+    · rfl
+    · rfl
+  · rintro rfl
+    exact Equiv.Perm.SameCycle.refl _ _
+
+/-- Any other leaf meets it in two points: it covers the core leaf twice. -/
+theorem moebius_other_leaf (x y : Int) :
+    (suspension moebiusHolonomy).sameLeaf.r x y ↔ y = x ∨ y = -x := by
+  constructor
+  · intro h
+    obtain ⟨i, hi, rfl⟩ := suspension_sheets_le _ 2 (by decide) moebius_sq _ _ h
+    rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
+    · exact Or.inl rfl
+    · exact Or.inr rfl
+  · rintro (rfl | rfl)
+    · exact Equiv.Perm.SameCycle.refl _ _
+    · exact ⟨1, rfl⟩
+
+/-- For the identity every number is a return time. -/
+theorem returnTimeSubgroup_one {T : Type u} (x : T) :
+    returnTimeSubgroup (1 : Equiv.Perm T) x = ⊤ := by
+  ext n
+  refine ⟨fun _ => trivial, fun _ => ?_⟩
+  show ((1 : Equiv.Perm T) ^ n) x = x
+  rw [one_zpow]
+  rfl
+
+/-- One turn leads back to the same point on the core leaf, and on no other leaf. -/
+theorem moebius_one_turn (x : Int) :
+    (1 : Int) ∈ returnTimeSubgroup moebiusHolonomy x ↔ x = 0 := by
+  have h : (1 : Int) ∈ returnTimeSubgroup moebiusHolonomy x ↔ -x = x := Iff.rfl
+  rw [h]
+  omega
 
 /-! ## Transverse Structure -/
 
-/-- Types of transverse structure. -/
+/-- Kinds of transverse structures. -/
 inductive TransverseType : Type
   | smooth
   | riemannian
@@ -383,182 +309,191 @@ inductive TransverseType : Type
   | conformal
   | symplectic
 
-/-- A transverse structure on a foliation. -/
-structure TransverseStructure (F : FoliationData.{u}) where
-  /-- Type of transverse geometry. -/
+/-- A transverse structure on the suspension of a permutation of the line: a property of
+pairs of points that the holonomy preserves. -/
+structure TransverseStructure (φ : Equiv.Perm Int) where
+  /-- The kind of structure. -/
   transType : TransverseType
-  /-- Dimension of the transverse structure group. -/
-  structureGroupDim : Nat
-  /-- Holonomy takes values in the structure group: the double inverse of the
-      structure-group commutation path collapses — a non-decorative `RwEq` (via
-      the `symm_symm` rule), replacing the former `True`. -/
-  holonomy_preserves : RwEq
-    (Path.symm (Path.symm (dimComm structureGroupDim (structureGroupDim + 1))))
-    (dimComm structureGroupDim (structureGroupDim + 1))
-  /-- Codimension of the transverse geometry (concrete `Nat` datum). -/
-  structure_data : Nat
+  /-- The invariant. -/
+  invariant : Int → Int → Int
+  /-- The holonomy preserves it. -/
+  holonomy_preserves : ∀ x y, Path (invariant (φ x) (φ y)) (invariant x y)
 
-/-- A Riemannian foliation: the transverse metric is holonomy-invariant. -/
-structure RiemannianFoliation (F : FoliationData.{u}) where
-  /-- The transverse structure is Riemannian. -/
-  transverse : TransverseStructure F
-  /-- It is Riemannian type. -/
-  is_riemannian : Path transverse.transType TransverseType.riemannian
-  /-- All leaves share the Riemannian closure descriptor, certified against the
-      groupoid laws (replaces the former `True`). -/
-  closure_cert : PathLawCertificate transverse.transType TransverseType.riemannian
+/-- A Riemannian foliation: the holonomy preserves distances. -/
+def RiemannianFoliation (φ : Equiv.Perm Int) : Prop :=
+  ∀ x y, |φ x - φ y| = |x - y|
 
-/-- Molino's theorem: the closures of leaves of a Riemannian foliation
-    form a singular foliation. -/
-structure MolinoTheorem (F : FoliationData.{u}) where
-  /-- The Riemannian foliation. -/
-  riemannian : RiemannianFoliation F
-  /-- The singular foliation formed by leaf closures. -/
-  closure_foliation : FoliationData.{u}
-  /-- The closure foliation's codimension matches the transverse structure
-      group dimension (a genuine `Nat` path, replacing the former `True`). -/
-  closure_codim : Path closure_foliation.codim riemannian.transverse.structureGroupDim
-  /-- The basic (transverse) cohomology dimension in top degree (a Betti-number
-      datum, replacing the former `True`). -/
-  basic_cohomology : Nat
+/-- A transversely orientable foliation: the holonomy preserves the order. -/
+def TransverselyOrientable (φ : Equiv.Perm Int) : Prop :=
+  ∀ x y, x < y → φ x < φ y
 
-/-- A transversely orientable foliation. -/
-structure TransverselyOrientable (F : FoliationData.{u}) where
-  /-- The orientation sign of the normal bundle (`true` = orientable). -/
-  orientationSign : Bool
-  /-- The normal bundle is orientable: the sign is `true` (a genuine `Bool`
-      path, replacing the former `True`). -/
-  normal_orientable : Path orientationSign true
-  /-- Order of the orientation double cover. -/
-  coverOrder : Nat
-  /-- Path witness for orientation data: the double inverse of the cover
-      commutation path collapses — a non-decorative `RwEq` (via `symm_symm`),
-      replacing the former Type-level self-loop. -/
-  orientation_path : RwEq
-    (Path.symm (Path.symm (dimComm coverOrder (coverOrder + 1))))
-    (dimComm coverOrder (coverOrder + 1))
+/-- Distances are a transverse structure on a Riemannian foliation. -/
+noncomputable def riemannianStructure (φ : Equiv.Perm Int) (h : RiemannianFoliation φ) :
+    TransverseStructure φ where
+  transType := TransverseType.riemannian
+  invariant := fun x y => |x - y|
+  holonomy_preserves := fun x y => Path.stepChain (h x y)
 
-/-- Taut foliation: every leaf intersects some closed transversal. -/
-structure TautFoliation (F : FoliationData.{u}) where
-  /-- Whether every leaf meets a closed transversal (concrete `Bool` datum). -/
-  taut_condition : Bool
-  /-- Codimension 1. -/
-  codim_one : Path F.codim 1
-  /-- Path witness: a genuine **two-step** reassociation of the codimension
-      bookkeeping `(codim + 1) + 1 ⤳ codim + (1 + 1)`, replacing the former
-      Type-level self-loop. -/
-  taut_path : Path ((F.codim + 1) + 1) (F.codim + (1 + 1))
+/-- The Möbius band is Riemannian. -/
+theorem moebius_riemannian : RiemannianFoliation moebiusHolonomy := by
+  intro x y
+  show |-x - -y| = |x - y|
+  rw [show -x - -y = -(x - y) by ring, abs_neg]
 
-/-! ## The foliation-invariant certificate
+/-- It is not transversely orientable. -/
+theorem moebius_not_orientable : ¬ TransverselyOrientable moebiusHolonomy := by
+  intro h
+  have h1 : (-0 : Int) < -1 := h 0 1 (by decide)
+  omega
 
-A record carrying the concrete numeric invariants `dim`, `codim`, `leafDim` of a
-foliation together with genuine computational-path content: a non-reflexive
-two-step reassociation trace, a non-decorative `RwEq` coherence, and a
-`PathLawCertificate` anchoring the leaf-dimension identity. -/
+/-- A permutation that exchanges 0 and 1 and fixes 2 changes a distance, so its suspension
+is not Riemannian. -/
+theorem swap_not_riemannian : ¬ RiemannianFoliation (Equiv.swap 0 1) := by
+  intro h
+  exact absurd (h 0 2) (by decide)
 
-/-- Certificate that a foliation's invariants assemble coherently, with
-    trace-carrying evidence. -/
-structure FoliationCertificate where
-  /-- Ambient manifold dimension. -/
-  dim : Nat
-  /-- Codimension. -/
-  codim : Nat
-  /-- Leaf dimension. -/
-  leafDim : Nat
-  /-- The leaf-dimension identity `leafDim = dim - codim`. -/
-  leaf_dim_eq : Path leafDim (dim - codim)
-  /-- A genuine two-step reassociation of the invariant triple
-      `(codim + leafDim) + codim ⤳ codim + (codim + leafDim)`. -/
-  slicePath : Path ((codim + leafDim) + codim) (codim + (codim + leafDim))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((codim + leafDim) + codim))
-  /-- The leaf-dimension identity certified against the groupoid laws. -/
-  dimCert : PathLawCertificate leafDim (dim - codim)
+/-- A Riemannian and transversely orientable foliation has a translation as holonomy. -/
+theorem translation_of_riemannian_orientable (φ : Equiv.Perm Int)
+    (h1 : RiemannianFoliation φ) (h2 : TransverselyOrientable φ) (x : Int) :
+    φ x = x + φ 0 := by
+  have ha := h1 x 0
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · have hb := h2 x 0 hx
+    rw [abs_of_neg (by omega), abs_of_neg (by omega)] at ha
+    omega
+  · omega
+  · have hb := h2 0 x hx
+    rw [abs_of_pos (by omega), abs_of_pos (by omega)] at ha
+    omega
 
-/-- Build a foliation certificate from concrete invariants and the defining
-    leaf-dimension equation. -/
-noncomputable def FoliationCertificate.ofInvariants
-    (dim codim leafDim : Nat) (h : leafDim = dim - codim) :
-    FoliationCertificate where
-  dim := dim
-  codim := codim
-  leafDim := leafDim
-  leaf_dim_eq := Path.ofEq h
-  slicePath := dimReassocComm codim leafDim codim
-  sliceCoh := dimReassocComm_cancel codim leafDim codim
-  dimCert := PathLawCertificate.ofPath (Path.ofEq h)
+/-! ## Reeb Foliation -/
 
-/-- The Reeb foliation of `S³`: ambient dimension `3`, codimension `1`, leaf
-    dimension `2`.  A concrete instance of the certificate. -/
-noncomputable def reebS3Certificate : FoliationCertificate :=
-  FoliationCertificate.ofInvariants 3 1 2 rfl
+/-- A Reeb component: a solid torus whose boundary is the only compact leaf. -/
+structure ReebComponent where
+  /-- The leaves. -/
+  leaf : Type u
+  /-- The boundary torus. -/
+  boundaryLeaf : leaf
+  /-- Compactness of the leaves. -/
+  compact : leaf → Prop
+  /-- Only the boundary leaf is compact. -/
+  unique_compact : ∀ l, compact l ↔ l = boundaryLeaf
 
-/-- The Reeb `S³` certificate records leaf dimension `2` (a genuine numeric fact
-    carried by the certificate, not a `True` placeholder). -/
-theorem reebS3_leafDim_value : reebS3Certificate.leafDim = 2 := rfl
+/-- The Reeb foliation of the sphere: two components with the same boundary leaf. -/
+structure ReebFoliation where
+  /-- The first component. -/
+  component1 : ReebComponent.{u}
+  /-- The second component. -/
+  component2 : ReebComponent.{u}
 
-/-- The Reeb `S³` certificate records ambient dimension `3`. -/
-theorem reebS3_dim_value : reebS3Certificate.dim = 3 := rfl
+/-- The leaves of the Reeb foliation: the two boundary leaves are glued. -/
+def ReebFoliation.Leaves (R : ReebFoliation.{u}) : Type u :=
+  Option ({l // l ≠ R.component1.boundaryLeaf} ⊕ {l // l ≠ R.component2.boundaryLeaf})
 
-/-- The Reeb `S³` certificate's slice coherence is available as a genuine
-    `RwEq` on a length-two trace. -/
-noncomputable def reebS3_slice_coherence :
-    RwEq (Path.trans reebS3Certificate.slicePath
-        (Path.symm reebS3Certificate.slicePath))
-      (Path.refl ((1 + 2) + 1)) :=
-  reebS3Certificate.sliceCoh
+/-- Compactness of the leaves of the Reeb foliation. -/
+def ReebFoliation.compact (R : ReebFoliation.{u}) : R.Leaves → Prop
+  | none => R.component1.compact R.component1.boundaryLeaf
+  | some (Sum.inl l) => R.component1.compact l.1
+  | some (Sum.inr l) => R.component2.compact l.1
 
-/-! ## Additional Theorem Stubs -/
+/-- The Reeb foliation has exactly one compact leaf. -/
+theorem ReebFoliation.compact_iff (R : ReebFoliation.{u}) (l : R.Leaves) :
+    R.compact l ↔ l = none := by
+  match l with
+  | none => exact ⟨fun _ => rfl, fun _ => (R.component1.unique_compact _).2 rfl⟩
+  | some (Sum.inl l) =>
+      exact ⟨fun h => absurd ((R.component1.unique_compact _).1 h) l.2, fun h => nomatch h⟩
+  | some (Sum.inr l) =>
+      exact ⟨fun h => absurd ((R.component2.unique_compact _).1 h) l.2, fun h => nomatch h⟩
 
-noncomputable def holonomy_well_defined_theorem (F : FoliationData.{u}) (L : Leaf F)
-    (H : PathHolonomy F L) :
-    Path (H.germOrder + H.germCoOrder) (H.germCoOrder + H.germOrder) :=
-  H.well_defined
+/-- The standard component: its open leaves are planes, one for each angle. -/
+def standardComponent (angles : Type) : ReebComponent.{0} where
+  leaf := Option angles
+  boundaryLeaf := none
+  compact := fun l => l = none
+  unique_compact := fun _ => Iff.rfl
 
-/-- Reeb local product structure: the nearby-cover holonomy path cancels with
-    its inverse (a genuine `RwEq`, replacing the former `True` conclusion). -/
-noncomputable def reeb_stability_local_product_theorem (F : FoliationData.{u})
-    (R : ReebStability F) :
-    RwEq (Path.trans R.nearbyCoverPath (Path.symm R.nearbyCoverPath))
-      (Path.refl (R.carrierOrder + 1)) :=
-  R.nearby_covers
+/-- The sphere of dimension three, as the unit sphere in four real coordinates. -/
+def ThreeSphere : Type :=
+  {x : Fin 4 → ℝ // ∑ i, x i ^ 2 = 1}
 
-noncomputable def novikov_reeb_component_theorem
-    (N : NovikovTheorem.{u}) :
-    Path (N.foliationData.codim + N.has_reeb.compactLeafCount)
-      (N.has_reeb.compactLeafCount + N.foliationData.codim) :=
-  N.inclusion
+instance : TopologicalSpace ThreeSphere :=
+  inferInstanceAs (TopologicalSpace {x : Fin 4 → ℝ // ∑ i, x i ^ 2 = 1})
 
-theorem compact_foliation_depth_finite_theorem (F : FoliationData.{u})
-    (C : CompactFoliationDepth F) :
-    ∃ d, C.foldepth.depth = some d :=
-  C.finite
+instance : T2Space ThreeSphere :=
+  inferInstanceAs (T2Space {x : Fin 4 → ℝ // ∑ i, x i ^ 2 = 1})
 
-/-- Non-Hausdorff leaf spaces of Reeb-type foliations: under the non-Hausdorff
-    hypothesis the branch count commutes with `1` (a genuine `Nat` path,
-    replacing the former `→ True` conclusion). -/
-noncomputable def leaf_space_nonhausdorff_reeb_theorem (F : FoliationData.{u})
-    (L : LeafSpaceHausdorff F) :
-    L.isHausdorff = false → Path (L.branchCount + 1) (1 + L.branchCount) :=
-  L.nonHausdorff_witness
+/-- The conclusion of Novikov's theorem as data: a foliation of codimension one on the
+3-sphere, with a compact leaf.  That such a leaf always exists is not proved here.  The
+dimensions are numbers that the foliation carries, and are not derived from the
+topology. -/
+structure NovikovCompactLeaf where
+  /-- The foliation. -/
+  foliationData : FoliationData.{u}
+  /-- It has codimension one. -/
+  codim_one : Path foliationData.codim 1
+  /-- The dimension of the manifold is three. -/
+  dim_three : Path foliationData.dim 3
+  /-- The topology of the manifold. -/
+  topology : TopologicalSpace foliationData.manifold
+  /-- The manifold is the sphere of dimension three. -/
+  on_sphere : foliationData.manifold ≃ₜ ThreeSphere
+  /-- The compact leaf. -/
+  compactLeaf : Leaf foliationData
+  /-- Its set of points is compact. -/
+  isCompact_points : IsCompact compactLeaf.points
 
-/-- Molino closure: the closure foliation's codimension matches the transverse
-    structure-group dimension (a genuine `Nat` path, replacing the former
-    `True` conclusion). -/
-noncomputable def transverse_riemannian_closure_theorem (F : FoliationData.{u})
-    (M : MolinoTheorem F) :
-    Path M.closure_foliation.codim M.riemannian.transverse.structureGroupDim :=
-  M.closure_codim
+/-- The compact leaf is a closed set. -/
+theorem NovikovCompactLeaf.isClosed_points (N : NovikovCompactLeaf.{u}) :
+    @IsClosed _ N.topology N.compactLeaf.points := by
+  let := N.topology
+  have : T2Space N.foliationData.manifold := N.on_sphere.symm.t2Space
+  exact N.isCompact_points.isClosed
 
-noncomputable def taut_foliation_codim_one_theorem (F : FoliationData.{u})
-    (T : TautFoliation F) :
-    Path F.codim 1 :=
-  T.codim_one
+/-- The compact leaf has dimension two. -/
+noncomputable def NovikovCompactLeaf.leafDim_two (N : NovikovCompactLeaf.{u}) :
+    Path N.foliationData.leafDim 2 :=
+  Path.stepChain (by
+    have h1 := N.foliationData.leaf_dim_eq.toEq
+    rw [N.codim_one.toEq, N.dim_three.toEq] at h1
+    omega)
 
-noncomputable def reeb_foliation_codim_one_theorem (R : ReebFoliation.{u}) :
-    Path R.foliationData.codim 1 :=
-  R.codim_one
+/-! ## Foliation Depth -/
+
+/-- The depth of the leaves of a foliation. -/
+structure FoliationDepthData where
+  /-- The leaves. -/
+  leaf : Type u
+  /-- `limit L M` says that `L` accumulates on `M`. -/
+  limit : leaf → leaf → Prop
+  /-- The depth. -/
+  depth : leaf → Nat
+  /-- A leaf has greater depth than the leaves it accumulates on. -/
+  depth_lt : ∀ L M, limit L M → depth M < depth L
+
+/-- A leaf that accumulates on itself has no depth.  So a foliation with a dense leaf has
+infinite depth. -/
+theorem FoliationDepthData.no_self_limit (F : FoliationDepthData.{u}) (L : F.leaf) :
+    ¬ F.limit L L := fun h => lt_irrefl _ (F.depth_lt L L h)
+
+/-- In a Reeb component the open leaves accumulate on the boundary leaf, so the depth is
+1. -/
+def reebDepth (angles : Type) : FoliationDepthData.{0} where
+  leaf := (standardComponent angles).leaf
+  limit := fun L M => L ≠ (none : Option angles) ∧ M = (none : Option angles)
+  depth := fun L : Option angles => if L.isSome then 1 else 0
+  depth_lt := by
+    rintro (_ | L) (_ | M) ⟨h1, h2⟩
+    · exact absurd rfl h1
+    · exact absurd rfl h1
+    · exact Nat.zero_lt_one
+    · exact absurd h2 (by exact fun h => nomatch h)
+
+/-- An open leaf of a Reeb component has depth at least 1 for every depth function. -/
+theorem reeb_open_leaf_depth (F : FoliationDepthData.{u}) (L M : F.leaf)
+    (h : F.limit L M) : 1 ≤ F.depth L := by
+  have h1 := F.depth_lt L M h
+  omega
 
 end FoliationsPaths
 end Topology

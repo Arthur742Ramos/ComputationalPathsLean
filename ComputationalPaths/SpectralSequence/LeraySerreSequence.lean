@@ -124,7 +124,7 @@ noncomputable def fiberBoundaryCompression (s r : Nat) :
       (L.fiberFiltration s r
         (L.differentials.d r 0 0 (L.differentials.d r 0 0 L.e2Base)))
       (L.fiberClass s r) :=
-  Path.congrArg (L.fiberFiltration s r) (L.differentials.dSquaredPath r 0 0)
+  Path.congrArg (L.fiberFiltration s r) (L.differentials.dSquaredPath r 0 0 L.e2Base)
 
 /-- Shifted boundary compression mapped into the limiting term. -/
 noncomputable def shiftedFiberBoundaryCompression (s r : Nat) :

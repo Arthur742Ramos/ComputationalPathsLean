@@ -4,18 +4,25 @@
 
   `CExpr` is a language of operadic expressions: operations with an arity, partial
   composition, identities, permutations, and the bar, cobar, Koszul dual and transfer
-  constructions.  `OpStep` lists rewrite rules between them, and `Path` is a sequence of
+  constructions.  A permutation is a word of adjacent transpositions, and `permFun` is the
+  permutation it stands for.  `OpStep` lists rewrite rules between them, and `Path` is a sequence of
   steps.
 
   The rules are assumed, not proved from a definition of operads.  The terms don't record
   the input slot of a composition, block permutations or the colours of an identity, and
-  the bar-cobar rules stand for weak equivalences.
+  the bar-cobar rules stand for weak equivalences.  A word may also move inputs beyond the
+  arity of the operation it is applied to.
 
   Main results:
 
   * `Path.deg_eq`: the rules keep the operadic degree, which is the arity minus one.
   * `mu_iff`: associative products of different arities are not connected.
   * `comp_mu_iff`: `μ m ∘ μ n` is connected to `μ k` exactly when `k + 1 = m + n`.
+  * `perm_mu_eq`: if `μ n` with two permutations are connected and `n ≠ 1`, the two
+    permutations put the first input in the same place.
+  * `swapSwapPath`: applying the same transposition twice gives the expression back.
+  * `transpositions_not_commute`: the two orders of `(0 1)` and `(1 2)` give expressions
+    that are not connected.
 -/
 
 import ComputationalPaths.Path.Basic.Core
@@ -40,12 +47,29 @@ structure OpSig where
   color  : Nat  -- output color id
 deriving DecidableEq, Repr
 
+/-- Swap `s` and `s + 1`. -/
+def adjSwap (s i : Nat) : Nat :=
+  if i = s then s + 1 else if i = s + 1 then s else i
+
+/-- The permutation that a word of adjacent transpositions stands for: `permFun σ i` is
+the old place of the input that ends up in place `i`. -/
+def permFun : List Nat → Nat → Nat
+  | [], i => i
+  | s :: σ, i => adjSwap s (permFun σ i)
+
+/-- Words are joined by composing the permutations. -/
+theorem permFun_append (σ τ : List Nat) (i : Nat) :
+    permFun (σ ++ τ) i = permFun σ (permFun τ i) := by
+  induction σ with
+  | nil => rfl
+  | cons s σ ih => simp only [List.cons_append, permFun, ih]
+
 /-- Composition expressions — the rewriting domain. -/
 inductive CExpr where
   | op     : OpSig → CExpr
   | comp   : CExpr → CExpr → CExpr
   | ident  : Nat → CExpr
-  | perm   : CExpr → Nat → CExpr
+  | perm   : CExpr → List Nat → CExpr
   | tensor : CExpr → CExpr → CExpr
   | bar    : CExpr → CExpr
   | cobar  : CExpr → CExpr
@@ -69,7 +93,7 @@ inductive OpCtx : Type where
   | hole : OpCtx
   | comp₁ : OpCtx → CExpr → OpCtx
   | comp₂ : CExpr → OpCtx → OpCtx
-  | perm : OpCtx → Nat → OpCtx
+  | perm : OpCtx → List Nat → OpCtx
   | tensor₁ : OpCtx → CExpr → OpCtx
   | tensor₂ : CExpr → OpCtx → OpCtx
   | bar : OpCtx → OpCtx
@@ -102,18 +126,22 @@ inductive OpStep : CExpr → CExpr → Type where
   | unitLeft (c : Nat) (f : CExpr) : OpStep (.comp (.ident c) f) f
   | unitRight (f : CExpr) (c : Nat) : OpStep (.comp f (.ident c)) f
   -- Permutations
-  | permComp (f g : CExpr) (σ : Nat) :
+  | permComp (f g : CExpr) (σ : List Nat) :
       OpStep (.perm (.comp f g) σ) (.comp (.perm f σ) (.perm g σ))
-  | permPerm (x : CExpr) (σ τ : Nat) : OpStep (.perm (.perm x σ) τ) (.perm x (σ + τ))
+  | permNil (x : CExpr) : OpStep (.perm x []) x
+  | permPerm (x : CExpr) (σ τ : List Nat) : OpStep (.perm (.perm x σ) τ) (.perm x (σ ++ τ))
+  | permEq (x : CExpr) (σ τ : List Nat)
+      (h : ∀ i, ComputationalPaths.Path (permFun σ i) (permFun τ i)) :
+      OpStep (.perm x σ) (.perm x τ)
   -- The associative and the commutative operad
   | assComp (n k : Nat) (h : 0 < n) : OpStep (.comp (μ n) (μ k)) (μ (n + k - 1))
   | assUnit : OpStep (.comp (μ 2) η_op) (μ 1)
   | comComp (n k : Nat) (h : 0 < n) : OpStep (.comp (e_op n) (e_op k)) (e_op (n + k - 1))
-  | comPerm (n σ : Nat) : OpStep (.perm (e_op n) σ) (e_op n)
+  | comPerm (n : Nat) (σ : List Nat) : OpStep (.perm (e_op n) σ) (e_op n)
   -- Koszul duality
   | dualDual (x : CExpr) : OpStep x (.dual (.dual x))
   | dualComp (f g : CExpr) : OpStep (.dual (.comp f g)) (.comp (.dual g) (.dual f))
-  | dualPerm (x : CExpr) (σ : Nat) : OpStep (.dual (.perm x σ)) (.perm (.dual x) σ)
+  | dualPerm (x : CExpr) (σ : List Nat) : OpStep (.dual (.perm x σ)) (.perm (.dual x) σ)
   -- Bar and cobar
   | cobarBar (p : CExpr) : OpStep (.cobar (.bar p)) p
   | barCobar (c : CExpr) : OpStep (.bar (.cobar c)) c
@@ -247,6 +275,110 @@ theorem comp_mu_iff (m n k : Nat) (hm : 0 < m) :
     obtain rfl : k = m + n - 1 := by omega
     exact ⟨.single (.assComp m n hm)⟩
 
+-- §2c  What the permutation rules keep apart
+
+/-- The operation `e n` of the commutative operad. -/
+def OpSig.isCom (s : OpSig) : Bool := s.name == "e" ++ toString s.arity
+
+/-- A weight on the inputs.  An operation puts its degree on input zero, except that the
+operations of the commutative operad weigh nothing.  Composition adds weights, and a
+permutation moves them. -/
+def CExpr.weight : CExpr → Nat → Int
+  | .op s, i => if s.isCom then 0 else if i = 0 then s.arity - 1 else 0
+  | .ident _, _ => 0
+  | .comp f g, i | .tensor f g, i => f.weight i + g.weight i
+  | .perm x σ, i => x.weight (permFun σ i)
+  | .bar x, i | .cobar x, i | .dual x, i => x.weight i
+  | .transf _ t, i => t.weight i
+
+theorem mu_isCom (n : Nat) : (OpSig.mk ("μ" ++ toString n) n 0).isCom = false := by
+  have h : ("μ" ++ toString n).toList ≠ ("e" ++ toString n).toList := by
+    rw [String.toList_append, String.toList_append]
+    intro h
+    have h' := congrArg List.head? h
+    simp at h'
+  simp only [OpSig.isCom, beq_eq_false_iff_ne]
+  exact fun e => h (congrArg String.toList e)
+
+theorem e_isCom (n : Nat) : (OpSig.mk ("e" ++ toString n) n 0).isCom = true := by
+  simp [OpSig.isCom]
+
+theorem eta_isCom : (OpSig.mk "η" 0 0).isCom = false := by
+  decide
+
+/-- Expressions of the same weight keep it inside a larger expression. -/
+theorem OpCtx.weight_fill (C : OpCtx) {a b : CExpr} (h : a.weight = b.weight) :
+    (C.fill a).weight = (C.fill b).weight := by
+  induction C with
+  | hole => exact h
+  | _ => funext i; simp_all [OpCtx.fill, CExpr.weight]
+
+/-- Every rule keeps the weight. -/
+theorem OpStep.weight_eq (s : OpStep a b) : a.weight = b.weight := by
+  induction s with
+  | inv _ ih => exact ih.symm
+  | congr C _ ih => exact C.weight_fill ih
+  | permNil x => funext i; simp only [CExpr.weight, permFun]
+  | permPerm x σ τ => funext i; simp only [CExpr.weight, permFun_append]
+  | permEq x σ τ h => funext i; simp only [CExpr.weight, (h i).toEq]
+  | assComp n k h =>
+    funext i
+    simp only [CExpr.weight, μ, mu_isCom]
+    by_cases hi : i = 0
+    · simp only [hi, if_true, Bool.false_eq_true, if_false]
+      omega
+    · simp [hi]
+  | assUnit =>
+    funext i
+    simp only [CExpr.weight, μ, η_op, mu_isCom, eta_isCom]
+    by_cases hi : i = 0 <;> simp [hi]
+  | comComp n k h => funext i; simp only [CExpr.weight, e_op, e_isCom, if_true, Int.add_zero]
+  | comPerm n σ => funext i; simp only [CExpr.weight, e_op, e_isCom, if_true]
+  | _ => funext i; simp only [CExpr.weight] <;> omega
+
+/-- Every path keeps the weight. -/
+theorem Path.weight_eq (p : Path a b) : a.weight = b.weight := by
+  induction p with
+  | nil _ => rfl
+  | cons s _ ih => exact s.weight_eq.trans ih
+
+/-- If `μ n` with two permutations are connected, and `n` is not one, then both
+permutations put the first input in the same place. -/
+theorem perm_mu_eq (n : Nat) (hn : n ≠ 1) (σ τ : List Nat)
+    (h : Nonempty (Path (.perm (μ n) σ) (.perm (μ n) τ))) (i : Nat) :
+    permFun σ i = 0 ↔ permFun τ i = 0 := by
+  obtain ⟨p⟩ := h
+  have hw := congrFun p.weight_eq i
+  simp only [CExpr.weight, μ, mu_isCom] at hw
+  by_cases h₁ : permFun σ i = 0 <;> by_cases h₂ : permFun τ i = 0 <;>
+    simp_all <;> omega
+
+/-- Swapping the first two inputs and then the last two of `μ 3` is not connected to the
+other order. -/
+theorem transpositions_not_commute :
+    ¬ Nonempty (Path (.perm (.perm (μ 3) [0]) [1]) (.perm (.perm (μ 3) [1]) [0])) := by
+  rintro ⟨p⟩
+  have h := (perm_mu_eq 3 (by decide) ([0] ++ [1]) ([1] ++ [0])
+    ⟨(Path.single (.inv (.permPerm (μ 3) [0] [1]))).trans
+      (p.trans (.single (.permPerm (μ 3) [1] [0])))⟩ 1)
+  exact absurd h (by decide)
+
+/-- A word that stands for the identity permutation does nothing. -/
+noncomputable def permIdPath (x : CExpr) (σ : List Nat) (h : ∀ i, permFun σ i = i) :
+    Path (.perm x σ) x :=
+  Path.trans
+    (.single (.permEq x σ [] fun i => ComputationalPaths.Path.stepChain (h i)))
+    (.single (.permNil x))
+
+/-- Swapping twice gives the expression back, although the word is not empty. -/
+noncomputable def swapSwapPath (x : CExpr) (s : Nat) :
+    Path (.perm (.perm x [s]) [s]) x :=
+  Path.trans (.single (.permPerm x [s] [s])) (permIdPath x _ fun i => by
+    simp only [List.cons_append, List.nil_append, permFun, adjSwap]
+    by_cases h₁ : i = s
+    · simp [h₁]
+    · by_cases h₂ : i = s + 1 <;> simp [h₁, h₂])
+
 -- ============================================================
 -- §3  Associativity Paths
 -- ============================================================
@@ -298,18 +430,18 @@ theorem unitCoherence_length (f : CExpr) (c₁ c₂ : Nat) :
 -- ============================================================
 
 /-- Equivariance — permutation commutes with composition. -/
-noncomputable def equivariancePath (f g : CExpr) (σ : Nat) :
+noncomputable def equivariancePath (f g : CExpr) (σ : List Nat) :
     Path (CExpr.perm (CExpr.comp f g) σ)
                (CExpr.comp (CExpr.perm f σ) (CExpr.perm g σ)) :=
   .single (.permComp f g σ)
 
-/-- Double permutation — σ then τ composes. -/
-noncomputable def doublePerm (x : CExpr) (σ τ : Nat) :
-    Path (CExpr.perm (CExpr.perm x σ) τ) (CExpr.perm x (σ + τ)) :=
+/-- Double permutation — σ and then τ is the joined word. -/
+noncomputable def doublePerm (x : CExpr) (σ τ : List Nat) :
+    Path (CExpr.perm (CExpr.perm x σ) τ) (CExpr.perm x (σ ++ τ)) :=
   .single (.permPerm x σ τ)
 
 /-- Equivariance + associativity composite path. -/
-noncomputable def equivAssocPath (f g h : CExpr) (σ : Nat) :
+noncomputable def equivAssocPath (f g h : CExpr) (σ : List Nat) :
     Path (CExpr.perm (CExpr.comp (CExpr.comp f g) h) σ)
                (CExpr.comp (CExpr.perm f σ) (CExpr.comp (CExpr.perm g σ) (CExpr.perm h σ))) :=
   Path.trans (.single (.permComp (.comp f g) h σ))
@@ -318,7 +450,7 @@ noncomputable def equivAssocPath (f g h : CExpr) (σ : Nat) :
       (.single (.assoc (.perm f σ) (.perm g σ) (.perm h σ))))
 
 /-- Equivariance + associativity path length. -/
-theorem equivAssocPath_length (f g h : CExpr) (σ : Nat) :
+theorem equivAssocPath_length (f g h : CExpr) (σ : List Nat) :
     (equivAssocPath f g h σ).length = 3 := rfl
 
 -- ============================================================
@@ -388,7 +520,7 @@ noncomputable def koszulCompPath (f g : CExpr) :
   .single (.dualComp f g)
 
 /-- Koszul + equivariance. -/
-noncomputable def koszulEquivPath (x : CExpr) (σ : Nat) :
+noncomputable def koszulEquivPath (x : CExpr) (σ : List Nat) :
     Path (CExpr.dual (CExpr.perm x σ)) (CExpr.perm (CExpr.dual x) σ) :=
   .single (.dualPerm x σ)
 
@@ -423,7 +555,7 @@ noncomputable def assUnitPath :
 -- ============================================================
 
 /-- Permutations act trivially on the commutative operad. -/
-noncomputable def comCommPath (n : Nat) (σ : Nat) :
+noncomputable def comCommPath (n : Nat) (σ : List Nat) :
     Path (CExpr.perm (e_op n) σ) (e_op n) :=
   .single (.comPerm n σ)
 

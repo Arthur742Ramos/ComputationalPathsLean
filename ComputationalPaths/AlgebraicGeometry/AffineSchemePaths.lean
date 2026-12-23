@@ -1,592 +1,213 @@
-import ComputationalPaths.Path.Rewrite.RwEq
+/-
+# Algebraic geometry paths: affine schemes
 
-/-!
-# Algebraic geometry paths: affine schemes and scheme morphisms
+The spectrum of a commutative ring, its basic open sets and its structure sheaf, with
+the laws stated as computational paths. A point is given by the elements that vanish
+at it.
 
-This module packages the foundational objects of algebraic geometry — commutative
-rings, prime spectra, affine schemes, the Spec functor, structure sheaves, scheme
-morphisms, fiber products, separated and proper morphisms — with explicit
-computational path (`Path.Step`) witnesses and derived `RwEq` coherence lemmas.
+## Key Results
 
-Paths ARE the mathematics: every algebraic-geometric identity is witnessed by a
-`Path` carrying rewrite-step metadata, and coherence is verified through `RwEq`.
+- `SpecPoint`: the points of the spectrum
+- `basicOpenMulPath`, `basicOpenIdempotentPath`: basic open sets of products and idempotents
+- `pullback`: a ring homomorphism gives a map of spectra in the other direction
+- `basicOpen_empty_iff`: `D(f)` is empty exactly if `f` is nilpotent
+- `locality`, `gluing`: the sheaf condition for a cover by two basic open sets
+- `primePoint`: the points of the spectrum of the integers, and `four_not_point`
+- `no_gluing_without_cover`: the sheaf condition fails for open sets that don't cover
+
+## References
+
+- Hartshorne, "Algebraic Geometry", Chapter II
 -/
+
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Data.Nat.Prime.Int
+import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.RingTheory.Nilpotent.Lemmas
+import Mathlib.Tactic.LinearCombination
 
 namespace ComputationalPaths
 namespace AlgebraicGeometry
 
 open Path
 
-universe u
+universe u v w
+
+/-- A point of the spectrum of a ring, given by the elements that vanish at it: they are a prime
+ideal. -/
+structure SpecPoint (R : Type u) [CommRing R] where
+  /-- The elements that vanish. -/
+  vanishes : R → Prop
+  /-- 0 vanishes. -/
+  zero : vanishes 0
+  /-- 1 doesn't vanish. -/
+  one : ¬ vanishes 1
+  /-- The sum of two elements that vanish does. -/
+  add : ∀ {f g}, vanishes f → vanishes g → vanishes (f + g)
+  /-- A product vanishes exactly if a factor does. -/
+  mul : ∀ {f g}, vanishes (f * g) ↔ vanishes f ∨ vanishes g
+
+namespace SpecPoint
+
+variable {R : Type u} {S : Type v} {T : Type w} [CommRing R] [CommRing S] [CommRing T]
+
+/-- Two points with the same vanishing elements are equal. -/
+theorem ext {p q : SpecPoint R} (h : ∀ f, p.vanishes f ↔ q.vanishes f) : p = q := by
+  cases p
+  cases q
+  congr
+  exact funext fun f => propext (h f)
+
+/-- The basic open set `D(f)`: the points at which `f` doesn't vanish. -/
+def basicOpen (f : R) (p : SpecPoint R) : Prop := ¬ p.vanishes f
+
+/-- `D(1)` is the whole spectrum. -/
+noncomputable def basicOpenOnePath (p : SpecPoint R) : Path (basicOpen 1 p) True :=
+  Path.stepChain (eq_true p.one)
+
+/-- `D(0)` is empty. -/
+noncomputable def basicOpenZeroPath (p : SpecPoint R) : Path (basicOpen 0 p) False :=
+  Path.stepChain (eq_false (not_not.2 p.zero))
+
+/-- `D(f g)` is the intersection of `D(f)` and `D(g)`. -/
+noncomputable def basicOpenMulPath (f g : R) (p : SpecPoint R) :
+    Path (basicOpen (f * g) p) (basicOpen f p ∧ basicOpen g p) :=
+  Path.stepChain (propext ((not_congr p.mul).trans not_or))
+
+/-- If a sum doesn't vanish at a point, one of the summands doesn't. -/
+theorem basicOpen_add {f g : R} {p : SpecPoint R} (h : basicOpen (f + g) p) :
+    basicOpen f p ∨ basicOpen g p :=
+  Classical.byContradiction fun h' =>
+    h (p.add (not_not.1 (not_or.1 h').1) (not_not.1 (not_or.1 h').2))
+
+/-- An idempotent `e` divides the spectrum into the two parts `D(e)` and `D(1 - e)`. -/
+noncomputable def basicOpenIdempotentPath {e : R} (he : e * e = e) (p : SpecPoint R) :
+    Path (basicOpen (1 - e) p) (¬ basicOpen e p) :=
+  Path.stepChain (propext (by
+    constructor
+    · intro h h'
+      have h1 : p.vanishes (e * (1 - e)) := by
+        rw [mul_sub, mul_one, he, sub_self]
+        exact p.zero
+      exact (p.mul.1 h1).elim h' h
+    · intro h h'
+      refine p.one ?_
+      have h1 := p.add h' (not_not.1 h)
+      rwa [sub_add_cancel] at h1))
+
+/-- The basic open set of a nilpotent element is empty, and only of these. -/
+theorem basicOpen_empty_iff (f : R) : (∀ p : SpecPoint R, ¬ basicOpen f p) ↔ IsNilpotent f := by
+  rw [nilpotent_iff_mem_prime]
+  constructor
+  · intro h J hJ
+    exact not_not.1 (h ⟨(· ∈ J), J.zero_mem, fun h1 => hJ.ne_top ((Ideal.eq_top_iff_one J).2 h1),
+      J.add_mem, hJ.mul_mem_iff_mem_or_mem⟩)
+  · intro h p hp
+    let J : Ideal R :=
+      { carrier := {g | p.vanishes g}
+        add_mem' := p.add
+        zero_mem' := p.zero
+        smul_mem' := fun _ _ hg => p.mul.2 (Or.inr hg) }
+    refine hp (h J ?_)
+    exact Ideal.isPrime_iff.2 ⟨fun h1 => p.one ((Ideal.eq_top_iff_one _).1 h1), p.mul.1⟩
+
+/-! ## Functoriality -/
+
+/-- The point of the first ring that belongs to a point of the second ring. -/
+def pullback (φ : R →+* S) (q : SpecPoint S) : SpecPoint R where
+  vanishes := fun f => q.vanishes (φ f)
+  zero := by
+    rw [map_zero]
+    exact q.zero
+  one := by
+    rw [map_one]
+    exact q.one
+  add := fun hf hg => by
+    rw [map_add]
+    exact q.add hf hg
+  mul := by
+    intro f g
+    rw [map_mul]
+    exact q.mul
+
+/-- The preimage of `D(f)` is `D(φ f)`. -/
+noncomputable def pullbackOpenPath (φ : R →+* S) (f : R) (q : SpecPoint S) :
+    Path (basicOpen f (pullback φ q)) (basicOpen (φ f) q) :=
+  Path.refl _
+
+/-- The identity gives the identity. -/
+noncomputable def pullbackIdPath (p : SpecPoint R) : Path (pullback (RingHom.id R) p) p :=
+  Path.stepChain (ext fun _ => Iff.rfl)
+
+/-- A composite gives the composite in the other order. -/
+noncomputable def pullbackCompPath (ψ : S →+* T) (φ : R →+* S) (q : SpecPoint T) :
+    Path (pullback (ψ.comp φ) q) (pullback φ (pullback ψ q)) :=
+  Path.stepChain (ext fun _ => Iff.rfl)
+
+end SpecPoint
+
+/-! ## The structure sheaf -/
+
+section Sheaf
+
+variable {R : Type u} [CommRing R]
+
+/-- `D(f)` and `D(g)` cover the spectrum if 1 is a combination of `f` and `g`. -/
+theorem cover {f g : R} (h : IsCoprime f g) (p : SpecPoint R) :
+    SpecPoint.basicOpen f p ∨ SpecPoint.basicOpen g p := by
+  obtain ⟨a, b, h⟩ := h
+  have h1 : SpecPoint.basicOpen (a * f + b * g) p := h ▸ p.one
+  exact (SpecPoint.basicOpen_add h1).imp (fun h' h2 => h' (p.mul.2 (Or.inr h2)))
+    (fun h' h2 => h' (p.mul.2 (Or.inr h2)))
+
+/-- Locality: an element that is zero on both sets of a cover is zero.  It is zero on `D(f)` if
+a power of `f` annihilates it. -/
+noncomputable def locality {f g x : R} (h : IsCoprime f g) {m n : Nat} (hf : f ^ m * x = 0)
+    (hg : g ^ n * x = 0) : Path x 0 :=
+  Path.stepChain (by
+    obtain ⟨a, b, h1⟩ := h.pow (m := m) (n := n)
+    linear_combination a * hf + b * hg - x * h1)
+
+/-- Gluing: fractions `a / f` and `b / g` that agree on the intersection come from one element,
+if `D(f)` and `D(g)` cover. -/
+theorem gluing {f g a b : R} (h : IsCoprime f g) (hab : a * g = b * f) :
+    ∃ s, f * s = a ∧ g * s = b := by
+  obtain ⟨u, v, h1⟩ := h
+  exact ⟨u * a + v * b, by linear_combination a * h1 - v * hab,
+    by linear_combination b * h1 + u * hab⟩
+
+end Sheaf
+
+/-! ## The integers -/
+
+/-- The point of the integers that belongs to a prime number. -/
+def primePoint (p : Nat) (hp : p.Prime) : SpecPoint Int where
+  vanishes := fun n => (p : Int) ∣ n
+  zero := dvd_zero _
+  one := fun h => hp.one_lt.ne' (Nat.dvd_one.1 (Int.natCast_dvd_natCast.1 h))
+  add := fun h h' => dvd_add h h'
+  mul := (Nat.prime_iff_prime_int.1 hp).dvd_mul
+
+/-- Different primes give different points. -/
+theorem primePoint_injective {p q : Nat} (hp : p.Prime) (hq : q.Prime)
+    (h : primePoint p hp = primePoint q hq) : p = q := by
+  have h1 : (primePoint q hq).vanishes p := h ▸ dvd_refl (p : Int)
+  exact ((Nat.prime_dvd_prime_iff_eq hq hp).1 (Int.natCast_dvd_natCast.1 h1)).symm
+
+/-- The multiples of 4 are the vanishing elements of no point. -/
+theorem four_not_point : ¬ ∃ p : SpecPoint Int, ∀ n, p.vanishes n ↔ (4 : Int) ∣ n := by
+  rintro ⟨p, h⟩
+  have h1 : p.vanishes (2 * 2) := (h _).2 (by decide)
+  have h2 : ¬ p.vanishes 2 := fun h' => absurd ((h 2).1 h') (by decide)
+  exact (p.mul.1 h1).elim h2 h2
+
+/-- The sets `D(2)` and `D(4)` don't cover, and the fractions 1/2 and 2/4 agree on the
+intersection, but come from no integer. -/
+theorem no_gluing_without_cover : (1 : Int) * 4 = 2 * 2 ∧ ¬ ∃ s : Int, 2 * s = 1 ∧ 4 * s = 2 := by
+  refine ⟨rfl, ?_⟩
+  rintro ⟨s, h, -⟩
+  omega
 
-noncomputable section
-
-/-! ## Section 1: Commutative ring path data -/
-
-/-- Commutative ring operations with path-level algebraic identities. -/
-structure CRingPathData (R : Type u) where
-  zero : R
-  one : R
-  add : R → R → R
-  mul : R → R → R
-  neg : R → R
-  addAssocPath : ∀ x y z : R, Path (add (add x y) z) (add x (add y z))
-  addCommPath : ∀ x y : R, Path (add x y) (add y x)
-  addZeroPath : ∀ x : R, Path (add x zero) x
-  addNegPath : ∀ x : R, Path (add x (neg x)) zero
-  mulAssocPath : ∀ x y z : R, Path (mul (mul x y) z) (mul x (mul y z))
-  mulCommPath : ∀ x y : R, Path (mul x y) (mul y x)
-  mulOnePath : ∀ x : R, Path (mul x one) x
-  distribPath : ∀ x y z : R, Path (mul x (add y z)) (add (mul x y) (mul x z))
-
-namespace CRingPathData
-
-variable {R : Type u} (CR : CRingPathData R)
-
-noncomputable def addAssoc_rweq (x y z : R) :
-    RwEq
-      (Path.trans (CR.addAssocPath x y z)
-        (Path.refl (CR.add x (CR.add y z))))
-      (CR.addAssocPath x y z) :=
-  rweq_of_step (Path.Step.trans_refl_right (CR.addAssocPath x y z))
-
-noncomputable def addComm_rweq (x y : R) :
-    RwEq
-      (Path.trans (CR.addCommPath x y) (Path.refl (CR.add y x)))
-      (CR.addCommPath x y) :=
-  rweq_of_step (Path.Step.trans_refl_right (CR.addCommPath x y))
-
-noncomputable def addZero_rweq (x : R) :
-    RwEq
-      (Path.trans (Path.refl (CR.add x CR.zero)) (CR.addZeroPath x))
-      (CR.addZeroPath x) :=
-  rweq_of_step (Path.Step.trans_refl_left (CR.addZeroPath x))
-
-noncomputable def addNeg_rweq (x : R) :
-    RwEq
-      (Path.trans (CR.addNegPath x) (Path.refl CR.zero))
-      (CR.addNegPath x) :=
-  rweq_of_step (Path.Step.trans_refl_right (CR.addNegPath x))
-
-noncomputable def mulAssoc_rweq (x y z : R) :
-    RwEq
-      (Path.trans (CR.mulAssocPath x y z)
-        (Path.refl (CR.mul x (CR.mul y z))))
-      (CR.mulAssocPath x y z) :=
-  rweq_of_step (Path.Step.trans_refl_right (CR.mulAssocPath x y z))
-
-noncomputable def mulComm_rweq (x y : R) :
-    RwEq
-      (Path.trans (CR.mulCommPath x y) (Path.refl (CR.mul y x)))
-      (CR.mulCommPath x y) :=
-  rweq_of_step (Path.Step.trans_refl_right (CR.mulCommPath x y))
-
-noncomputable def mulOne_rweq (x : R) :
-    RwEq
-      (Path.trans (CR.mulOnePath x) (Path.refl x))
-      (CR.mulOnePath x) :=
-  rweq_of_step (Path.Step.trans_refl_right (CR.mulOnePath x))
-
-noncomputable def distrib_rweq (x y z : R) :
-    RwEq
-      (Path.trans (Path.refl (CR.mul x (CR.add y z))) (CR.distribPath x y z))
-      (CR.distribPath x y z) :=
-  rweq_of_step (Path.Step.trans_refl_left (CR.distribPath x y z))
-
-noncomputable def mulComm_cancel_rweq (x y : R) :
-    RwEq
-      (Path.trans (Path.symm (CR.mulCommPath x y)) (CR.mulCommPath x y))
-      (Path.refl (CR.mul y x)) :=
-  rweq_cmpA_inv_left (CR.mulCommPath x y)
-
-noncomputable def addComm_cancel_rweq (x y : R) :
-    RwEq
-      (Path.trans (Path.symm (CR.addCommPath x y)) (CR.addCommPath x y))
-      (Path.refl (CR.add y x)) :=
-  rweq_cmpA_inv_left (CR.addCommPath x y)
-
-end CRingPathData
-
-/-! ## Section 2: Prime ideal and Spec path data -/
-
-/-- Prime spectrum: path data for ideals and the Zariski topology on Spec R. -/
-structure SpecPathData (R Point : Type u) where
-  ring : CRingPathData R
-  vanishing : R → Point → Prop
-  basicOpen : R → Point → Prop
-  complementPath : ∀ (f : R) (p : Point),
-    Path (basicOpen f p) (basicOpen f p)
-  basicOpenMulPath : ∀ (f g : R) (p : Point),
-    Path (basicOpen (ring.mul f g) p)
-         (And (basicOpen f p) (basicOpen g p))
-  basicOpenOnePath : ∀ (p : Point),
-    Path (basicOpen ring.one p) True
-  vanishingZeroPath : ∀ (p : Point),
-    Path (vanishing ring.zero p) True
-
-namespace SpecPathData
-
-variable {R Point : Type u} (S : SpecPathData R Point)
-
-noncomputable def complement_rweq (f : R) (p : Point) :
-    RwEq
-      (Path.trans (S.complementPath f p) (Path.refl (S.basicOpen f p)))
-      (S.complementPath f p) :=
-  rweq_of_step (Path.Step.trans_refl_right (S.complementPath f p))
-
-noncomputable def basicOpenMul_rweq (f g : R) (p : Point) :
-    RwEq
-      (Path.trans (S.basicOpenMulPath f g p)
-        (Path.refl (And (S.basicOpen f p) (S.basicOpen g p))))
-      (S.basicOpenMulPath f g p) :=
-  rweq_of_step (Path.Step.trans_refl_right (S.basicOpenMulPath f g p))
-
-noncomputable def basicOpenOne_rweq (p : Point) :
-    RwEq
-      (Path.trans (S.basicOpenOnePath p) (Path.refl True))
-      (S.basicOpenOnePath p) :=
-  rweq_of_step (Path.Step.trans_refl_right (S.basicOpenOnePath p))
-
-noncomputable def vanishingZero_rweq (p : Point) :
-    RwEq
-      (Path.trans (Path.refl (S.vanishing S.ring.zero p)) (S.vanishingZeroPath p))
-      (S.vanishingZeroPath p) :=
-  rweq_of_step (Path.Step.trans_refl_left (S.vanishingZeroPath p))
-
-noncomputable def basicOpenMul_cancel_rweq (f g : R) (p : Point) :
-    RwEq
-      (Path.trans (Path.symm (S.basicOpenMulPath f g p)) (S.basicOpenMulPath f g p))
-      (Path.refl (And (S.basicOpen f p) (S.basicOpen g p))) :=
-  rweq_cmpA_inv_left (S.basicOpenMulPath f g p)
-
-end SpecPathData
-
-/-! ## Section 3: Spec functor path data -/
-
-/-- Spec functor: contravariantly maps ring homomorphisms to scheme morphisms. -/
-structure SpecFunctorPathData (R S Point₁ Point₂ : Type u) where
-  specR : SpecPathData R Point₁
-  specS : SpecPathData S Point₂
-  ringHom : R → S
-  pullback : Point₂ → Point₁
-  pullbackVanishPath : ∀ (f : R) (q : Point₂),
-    Path (specR.vanishing f (pullback q)) (specS.vanishing (ringHom f) q)
-  pullbackOpenPath : ∀ (f : R) (q : Point₂),
-    Path (specR.basicOpen f (pullback q)) (specS.basicOpen (ringHom f) q)
-  functorIdPath : ∀ (q : Point₂),
-    Path (pullback q) (pullback q)
-
-namespace SpecFunctorPathData
-
-variable {R S Point₁ Point₂ : Type u}
-         (F : SpecFunctorPathData R S Point₁ Point₂)
-
-noncomputable def pullbackVanish_rweq (f : R) (q : Point₂) :
-    RwEq
-      (Path.trans (F.pullbackVanishPath f q)
-        (Path.refl (F.specS.vanishing (F.ringHom f) q)))
-      (F.pullbackVanishPath f q) :=
-  rweq_of_step (Path.Step.trans_refl_right (F.pullbackVanishPath f q))
-
-noncomputable def pullbackOpen_rweq (f : R) (q : Point₂) :
-    RwEq
-      (Path.trans (F.pullbackOpenPath f q)
-        (Path.refl (F.specS.basicOpen (F.ringHom f) q)))
-      (F.pullbackOpenPath f q) :=
-  rweq_of_step (Path.Step.trans_refl_right (F.pullbackOpenPath f q))
-
-noncomputable def functorId_rweq (q : Point₂) :
-    RwEq
-      (Path.trans (F.functorIdPath q) (Path.refl (F.pullback q)))
-      (F.functorIdPath q) :=
-  rweq_of_step (Path.Step.trans_refl_right (F.functorIdPath q))
-
-noncomputable def pullbackVanish_cancel_rweq (f : R) (q : Point₂) :
-    RwEq
-      (Path.trans (Path.symm (F.pullbackVanishPath f q)) (F.pullbackVanishPath f q))
-      (Path.refl (F.specS.vanishing (F.ringHom f) q)) :=
-  rweq_cmpA_inv_left (F.pullbackVanishPath f q)
-
-end SpecFunctorPathData
-
-/-! ## Section 4: Structure sheaf path data -/
-
-/-- Structure sheaf on Spec R: sections over basic opens with restriction maps. -/
-structure StructureSheafPathData (R Section : Type u) where
-  ring : CRingPathData R
-  sectionOnOpen : R → Section
-  restrict : R → R → Section → Section
-  localizeMap : R → R → Section
-  sheafLocalityPath : ∀ (f g : R) (s : Section),
-    Path (restrict f g (restrict g f s)) s
-  sheafGluingPath : ∀ (f : R) (s : Section),
-    Path (restrict f f s) s
-  sectionMulPath : ∀ (f g : R),
-    Path (sectionOnOpen (ring.mul f g))
-         (restrict f g (sectionOnOpen (ring.mul f g)))
-  localizeIdPath : ∀ (f : R),
-    Path (localizeMap f f) (sectionOnOpen ring.one)
-  restrictAssocPath : ∀ (f g h : R) (s : Section),
-    Path (restrict f g (restrict g h s)) (restrict f h s)
-
-namespace StructureSheafPathData
-
-variable {R Section : Type u} (Sh : StructureSheafPathData R Section)
-
-noncomputable def sheafLocality_rweq (f g : R) (s : Section) :
-    RwEq
-      (Path.trans (Sh.sheafLocalityPath f g s) (Path.refl s))
-      (Sh.sheafLocalityPath f g s) :=
-  rweq_of_step (Path.Step.trans_refl_right (Sh.sheafLocalityPath f g s))
-
-noncomputable def sheafGluing_rweq (f : R) (s : Section) :
-    RwEq
-      (Path.trans (Path.refl (Sh.restrict f f s)) (Sh.sheafGluingPath f s))
-      (Sh.sheafGluingPath f s) :=
-  rweq_of_step (Path.Step.trans_refl_left (Sh.sheafGluingPath f s))
-
-noncomputable def sectionMul_rweq (f g : R) :
-    RwEq
-      (Path.trans (Sh.sectionMulPath f g)
-        (Path.refl (Sh.restrict f g (Sh.sectionOnOpen (Sh.ring.mul f g)))))
-      (Sh.sectionMulPath f g) :=
-  rweq_of_step (Path.Step.trans_refl_right (Sh.sectionMulPath f g))
-
-noncomputable def localizeId_rweq (f : R) :
-    RwEq
-      (Path.trans (Sh.localizeIdPath f) (Path.refl (Sh.sectionOnOpen Sh.ring.one)))
-      (Sh.localizeIdPath f) :=
-  rweq_of_step (Path.Step.trans_refl_right (Sh.localizeIdPath f))
-
-noncomputable def restrictAssoc_rweq (f g h : R) (s : Section) :
-    RwEq
-      (Path.trans (Sh.restrictAssocPath f g h s)
-        (Path.refl (Sh.restrict f h s)))
-      (Sh.restrictAssocPath f g h s) :=
-  rweq_of_step (Path.Step.trans_refl_right (Sh.restrictAssocPath f g h s))
-
-noncomputable def sheafLocality_cancel_rweq (f g : R) (s : Section) :
-    RwEq
-      (Path.trans (Path.symm (Sh.sheafLocalityPath f g s)) (Sh.sheafLocalityPath f g s))
-      (Path.refl s) :=
-  rweq_cmpA_inv_left (Sh.sheafLocalityPath f g s)
-
-noncomputable def restrictAssoc_cancel_rweq (f g h : R) (s : Section) :
-    RwEq
-      (Path.trans (Path.symm (Sh.restrictAssocPath f g h s))
-        (Sh.restrictAssocPath f g h s))
-      (Path.refl (Sh.restrict f h s)) :=
-  rweq_cmpA_inv_left (Sh.restrictAssocPath f g h s)
-
-end StructureSheafPathData
-
-/-! ## Section 5: Scheme morphism path data -/
-
-/-- Scheme morphism: continuous map + sheaf map with compatibility paths. -/
-structure SchemeMorphismPathData (X Y Ox Oy : Type u) where
-  contMap : X → Y
-  sheafMap : Oy → Ox
-  identityPath : ∀ (s : Oy),
-    Path (sheafMap s) (sheafMap s)
-  sheafMapTransPath : ∀ (s t : Oy)
-    (_p : Path s t),
-    Path (sheafMap s) (sheafMap t)
-
-namespace SchemeMorphismPathData
-
-variable {X Y Ox Oy : Type u} (M : SchemeMorphismPathData X Y Ox Oy)
-
-noncomputable def identity_rweq (s : Oy) :
-    RwEq
-      (Path.trans (M.identityPath s) (Path.refl (M.sheafMap s)))
-      (M.identityPath s) :=
-  rweq_of_step (Path.Step.trans_refl_right (M.identityPath s))
-
-noncomputable def identity_cancel_rweq (s : Oy) :
-    RwEq
-      (Path.trans (Path.symm (M.identityPath s)) (M.identityPath s))
-      (Path.refl (M.sheafMap s)) :=
-  rweq_cmpA_inv_left (M.identityPath s)
-
-end SchemeMorphismPathData
-
-/-! ## Section 6: Scheme morphism composition paths -/
-
-/-- Composition coherence for scheme morphisms. -/
-structure SchemeMorphismCompPathData (X Y Z Ox Oy Oz : Type u) where
-  morphXY : SchemeMorphismPathData X Y Ox Oy
-  morphYZ : SchemeMorphismPathData Y Z Oy Oz
-  compSheafMapPath : ∀ (s : Oz),
-    Path (morphXY.sheafMap (morphYZ.sheafMap s))
-         (morphXY.sheafMap (morphYZ.sheafMap s))
-  compAssocPath : ∀ (s : Oz),
-    Path (morphXY.sheafMap (morphYZ.sheafMap s))
-         (morphXY.sheafMap (morphYZ.sheafMap s))
-
-namespace SchemeMorphismCompPathData
-
-variable {X Y Z Ox Oy Oz : Type u}
-         (C : SchemeMorphismCompPathData X Y Z Ox Oy Oz)
-
-noncomputable def compSheafMap_rweq (s : Oz) :
-    RwEq
-      (Path.trans (Path.refl (C.morphXY.sheafMap (C.morphYZ.sheafMap s)))
-        (C.compSheafMapPath s))
-      (C.compSheafMapPath s) :=
-  rweq_of_step (Path.Step.trans_refl_left (C.compSheafMapPath s))
-
-noncomputable def compAssoc_rweq (s : Oz) :
-    RwEq
-      (Path.trans (C.compAssocPath s)
-        (Path.refl (C.morphXY.sheafMap (C.morphYZ.sheafMap s))))
-      (C.compAssocPath s) :=
-  rweq_of_step (Path.Step.trans_refl_right (C.compAssocPath s))
-
-end SchemeMorphismCompPathData
-
-/-! ## Section 7: Fiber product of schemes -/
-
-/-- Fiber product (pullback) of schemes over a base with projection paths. -/
-structure FiberProductPathData (X Y S FP : Type u) where
-  projX : FP → X
-  projY : FP → Y
-  baseX : X → S
-  baseY : Y → S
-  fiberSquarePath : ∀ (p : FP),
-    Path (baseX (projX p)) (baseY (projY p))
-  projXCompPath : ∀ (p q : FP),
-    Path (projX p) (projX q) → Path (projY p) (projY q)
-  symmetryPath : ∀ (p : FP),
-    Path (projX p) (projX p)
-
-namespace FiberProductPathData
-
-variable {X Y S FP : Type u} (FB : FiberProductPathData X Y S FP)
-
-noncomputable def fiberSquare_rweq (p : FP) :
-    RwEq
-      (Path.trans (FB.fiberSquarePath p)
-        (Path.refl (FB.baseY (FB.projY p))))
-      (FB.fiberSquarePath p) :=
-  rweq_of_step (Path.Step.trans_refl_right (FB.fiberSquarePath p))
-
-noncomputable def fiberSquare_cancel_rweq (p : FP) :
-    RwEq
-      (Path.trans (Path.symm (FB.fiberSquarePath p)) (FB.fiberSquarePath p))
-      (Path.refl (FB.baseY (FB.projY p))) :=
-  rweq_cmpA_inv_left (FB.fiberSquarePath p)
-
-noncomputable def symmetryPath_rweq (p : FP) :
-    RwEq
-      (Path.trans (FB.symmetryPath p) (Path.refl (FB.projX p)))
-      (FB.symmetryPath p) :=
-  rweq_of_step (Path.Step.trans_refl_right (FB.symmetryPath p))
-
-end FiberProductPathData
-
-/-! ## Section 8: Separated morphism path data -/
-
-/-- Separated morphism: the diagonal is a closed immersion. -/
-structure SeparatedMorphismPathData (X S : Type u) where
-  morphism : X → S
-  diagEmbed : X → X → Prop
-  diagClosedPath : ∀ (x y : X),
-    Path (diagEmbed x y) (morphism x = morphism y → x = y)
-  separatedSquarePath : ∀ (x : X),
-    Path (diagEmbed x x) True
-  diagTransPath : ∀ (x _y z : X),
-    Path (diagEmbed x z)
-         (diagEmbed x z)
-
-namespace SeparatedMorphismPathData
-
-variable {X S : Type u} (Sep : SeparatedMorphismPathData X S)
-
-noncomputable def diagClosed_rweq (x y : X) :
-    RwEq
-      (Path.trans (Sep.diagClosedPath x y)
-        (Path.refl (Sep.morphism x = Sep.morphism y → x = y)))
-      (Sep.diagClosedPath x y) :=
-  rweq_of_step (Path.Step.trans_refl_right (Sep.diagClosedPath x y))
-
-noncomputable def separatedSquare_rweq (x : X) :
-    RwEq
-      (Path.trans (Sep.separatedSquarePath x) (Path.refl True))
-      (Sep.separatedSquarePath x) :=
-  rweq_of_step (Path.Step.trans_refl_right (Sep.separatedSquarePath x))
-
-noncomputable def diagClosed_cancel_rweq (x y : X) :
-    RwEq
-      (Path.trans (Path.symm (Sep.diagClosedPath x y)) (Sep.diagClosedPath x y))
-      (Path.refl (Sep.morphism x = Sep.morphism y → x = y)) :=
-  rweq_cmpA_inv_left (Sep.diagClosedPath x y)
-
-end SeparatedMorphismPathData
-
-/-! ## Section 9: Proper morphism path data -/
-
-/-- Proper morphism: separated, of finite type, universally closed. -/
-structure ProperMorphismPathData (X S : Type u) where
-  separated : SeparatedMorphismPathData X S
-  finiteTypeProp : Prop
-  finiteTypePath : Path finiteTypeProp finiteTypeProp
-  univClosedProp : Prop
-  univClosedPath : Path univClosedProp univClosedProp
-
-namespace ProperMorphismPathData
-
-variable {X S : Type u} (P : ProperMorphismPathData X S)
-
-noncomputable def finiteType_rweq :
-    RwEq
-      (Path.trans (P.finiteTypePath) (Path.refl P.finiteTypeProp))
-      P.finiteTypePath :=
-  rweq_of_step (Path.Step.trans_refl_right P.finiteTypePath)
-
-noncomputable def univClosed_rweq :
-    RwEq
-      (Path.trans P.univClosedPath (Path.refl P.univClosedProp))
-      P.univClosedPath :=
-  rweq_of_step (Path.Step.trans_refl_right P.univClosedPath)
-
-end ProperMorphismPathData
-
-/-! ## Section 10: Localization path data -/
-
-/-- Localization of a ring at a multiplicative set, path-level. -/
-structure LocalizationPathData (R Loc : Type u) where
-  ring : CRingPathData R
-  locRing : CRingPathData Loc
-  locMap : R → Loc
-  locMapAddPath : ∀ (x y : R),
-    Path (locMap (ring.add x y)) (locRing.add (locMap x) (locMap y))
-  locMapMulPath : ∀ (x y : R),
-    Path (locMap (ring.mul x y)) (locRing.mul (locMap x) (locMap y))
-  locMapOnePath : Path (locMap ring.one) locRing.one
-  locMapZeroPath : Path (locMap ring.zero) locRing.zero
-  locInvertPath : ∀ (s : R),
-    Path (locRing.mul (locMap s) (locMap s)) (locMap (ring.mul s s))
-
-namespace LocalizationPathData
-
-variable {R Loc : Type u} (L : LocalizationPathData R Loc)
-
-noncomputable def locMapAdd_rweq (x y : R) :
-    RwEq
-      (Path.trans (L.locMapAddPath x y)
-        (Path.refl (L.locRing.add (L.locMap x) (L.locMap y))))
-      (L.locMapAddPath x y) :=
-  rweq_of_step (Path.Step.trans_refl_right (L.locMapAddPath x y))
-
-noncomputable def locMapMul_rweq (x y : R) :
-    RwEq
-      (Path.trans (L.locMapMulPath x y)
-        (Path.refl (L.locRing.mul (L.locMap x) (L.locMap y))))
-      (L.locMapMulPath x y) :=
-  rweq_of_step (Path.Step.trans_refl_right (L.locMapMulPath x y))
-
-noncomputable def locMapOne_rweq :
-    RwEq
-      (Path.trans L.locMapOnePath (Path.refl L.locRing.one))
-      L.locMapOnePath :=
-  rweq_of_step (Path.Step.trans_refl_right L.locMapOnePath)
-
-noncomputable def locMapZero_rweq :
-    RwEq
-      (Path.trans L.locMapZeroPath (Path.refl L.locRing.zero))
-      L.locMapZeroPath :=
-  rweq_of_step (Path.Step.trans_refl_right L.locMapZeroPath)
-
-noncomputable def locInvert_rweq (s : R) :
-    RwEq
-      (Path.trans (L.locInvertPath s)
-        (Path.refl (L.locMap (L.ring.mul s s))))
-      (L.locInvertPath s) :=
-  rweq_of_step (Path.Step.trans_refl_right (L.locInvertPath s))
-
-noncomputable def locMapAdd_cancel_rweq (x y : R) :
-    RwEq
-      (Path.trans (Path.symm (L.locMapAddPath x y)) (L.locMapAddPath x y))
-      (Path.refl (L.locRing.add (L.locMap x) (L.locMap y))) :=
-  rweq_cmpA_inv_left (L.locMapAddPath x y)
-
-noncomputable def locMapMul_cancel_rweq (x y : R) :
-    RwEq
-      (Path.trans (Path.symm (L.locMapMulPath x y)) (L.locMapMulPath x y))
-      (Path.refl (L.locRing.mul (L.locMap x) (L.locMap y))) :=
-  rweq_cmpA_inv_left (L.locMapMulPath x y)
-
-end LocalizationPathData
-
-/-! ## Section 11: Affine scheme path data -/
-
-/-- Affine scheme: Spec of a commutative ring, with structure sheaf. -/
-structure AffineSchemePathData (R Point Section : Type u) where
-  spec : SpecPathData R Point
-  sheaf : StructureSheafPathData R Section
-  globalSectionsPath : ∀ (r : R),
-    Path (sheaf.sectionOnOpen r) (sheaf.sectionOnOpen r)
-  gammaSpecAdjPath : ∀ (r : R),
-    Path (sheaf.sectionOnOpen r) (sheaf.sectionOnOpen r)
-  affineCoverPath : ∀ (f : R) (p : Point),
-    Path (spec.basicOpen f p) (spec.basicOpen f p)
-
-namespace AffineSchemePathData
-
-variable {R Point Section : Type u} (A : AffineSchemePathData R Point Section)
-
-noncomputable def globalSections_rweq (r : R) :
-    RwEq
-      (Path.trans (A.globalSectionsPath r)
-        (Path.refl (A.sheaf.sectionOnOpen r)))
-      (A.globalSectionsPath r) :=
-  rweq_of_step (Path.Step.trans_refl_right (A.globalSectionsPath r))
-
-noncomputable def gammaSpecAdj_rweq (r : R) :
-    RwEq
-      (Path.trans (A.gammaSpecAdjPath r)
-        (Path.refl (A.sheaf.sectionOnOpen r)))
-      (A.gammaSpecAdjPath r) :=
-  rweq_of_step (Path.Step.trans_refl_right (A.gammaSpecAdjPath r))
-
-noncomputable def affineCover_rweq (f : R) (p : Point) :
-    RwEq
-      (Path.trans (A.affineCoverPath f p)
-        (Path.refl (A.spec.basicOpen f p)))
-      (A.affineCoverPath f p) :=
-  rweq_of_step (Path.Step.trans_refl_right (A.affineCoverPath f p))
-
-end AffineSchemePathData
-
-/-! ## Section 12: Trivial instances -/
-
-/-- Trivial commutative ring path data on `PUnit`. -/
-noncomputable def trivialCRingPathData : CRingPathData PUnit where
-  zero := PUnit.unit
-  one := PUnit.unit
-  add := fun _ _ => PUnit.unit
-  mul := fun _ _ => PUnit.unit
-  neg := fun _ => PUnit.unit
-  addAssocPath := fun _ _ _ => Path.refl PUnit.unit
-  addCommPath := fun _ _ => Path.refl PUnit.unit
-  addZeroPath := fun _ => Path.refl PUnit.unit
-  addNegPath := fun _ => Path.refl PUnit.unit
-  mulAssocPath := fun _ _ _ => Path.refl PUnit.unit
-  mulCommPath := fun _ _ => Path.refl PUnit.unit
-  mulOnePath := fun _ => Path.refl PUnit.unit
-  distribPath := fun _ _ _ => Path.refl PUnit.unit
-
-/-- Trivial Spec path data on `PUnit`. -/
-noncomputable def trivialSpecPathData : SpecPathData PUnit PUnit where
-  ring := trivialCRingPathData
-  vanishing := fun _ _ => True
-  basicOpen := fun _ _ => True
-  complementPath := fun _ _ => Path.refl True
-  basicOpenMulPath := fun _ _ _ =>
-    Path.stepChain (propext ⟨fun _ => ⟨trivial, trivial⟩, fun _ => trivial⟩)
-  basicOpenOnePath := fun _ => Path.refl True
-  vanishingZeroPath := fun _ => Path.refl True
-
-end
 end AlgebraicGeometry
 end ComputationalPaths

@@ -491,22 +491,40 @@ theorem TypedPath.length_transport {sig : Signature} {env : SortEnv}
 -- §15  Termination via typed measure
 -- ============================================================
 
-/-- A measure for a rewriting system: every rule of the system decreases it. -/
+/-- Replace the variables of a term. -/
+def Tm.subst (σ : Nat → Sort' → Tm) : Tm → Tm
+  | .var n s => σ n s
+  | .const c => .const c
+  | .app f x => .app (f.subst σ) (x.subst σ)
+
+/-- Replacing each variable by itself changes nothing. -/
+theorem Tm.subst_var (t : Tm) : t.subst .var = t := by
+  induction t with
+  | var _ _ => rfl
+  | const _ => rfl
+  | app _ _ ih₁ ih₂ => rw [Tm.subst, ih₁, ih₂]
+
+/-- A measure for a rewriting system: every instance of every rule decreases it.
+Asking this for the literal rule sides only would not be enough, see
+`TypedMeasure.none_of_growing_rule`. -/
 structure TypedMeasure (trs : TRS) where
   measure : Tm → Nat
-  decreasing : ∀ r ∈ trs.rules, measure r.lhs > measure r.rhs
+  decreasing : ∀ r ∈ trs.rules, ∀ σ : Nat → Sort' → Tm,
+    measure (r.lhs.subst σ) > measure (r.rhs.subst σ)
 
-/-- Theorem 35 – With a measure there is no infinite sequence of root reductions. -/
+/-- Theorem 35 – With a measure there is no infinite sequence of root reductions, where
+each reduction may use its own substitution. -/
 theorem TypedMeasure.reductions_terminate {trs : TRS} (m : TypedMeasure trs) :
-    ¬ ∃ t : Nat → Tm, ∀ n, ∃ r ∈ trs.rules, t n = r.lhs ∧ t (n + 1) = r.rhs := by
+    ¬ ∃ t : Nat → Tm, ∀ n, ∃ r ∈ trs.rules, ∃ σ : Nat → Sort' → Tm,
+      t n = r.lhs.subst σ ∧ t (n + 1) = r.rhs.subst σ := by
   rintro ⟨t, ht⟩
   have bound : ∀ n, m.measure (t n) + n ≤ m.measure (t 0) := by
     intro n
     induction n with
     | zero => exact Nat.le_refl _
     | succ n ih =>
-      obtain ⟨r, hr, h₁, h₂⟩ := ht n
-      have h := m.decreasing r hr
+      obtain ⟨r, hr, σ, h₁, h₂⟩ := ht n
+      have h := m.decreasing r hr σ
       rw [← h₁, ← h₂] at h
       omega
   have := bound (m.measure (t 0) + 1)
@@ -515,15 +533,31 @@ theorem TypedMeasure.reductions_terminate {trs : TRS} (m : TypedMeasure trs) :
 /-- The system with no rules has a measure. -/
 noncomputable def TypedMeasure.ofNoRules (sig : Signature) : TypedMeasure ⟨sig, []⟩ where
   measure := fun _ => 0
-  decreasing := fun _ h => nomatch h
+  decreasing := fun _ h _ => nomatch h
 
 /-- A system with a rule `t → t` has no measure. -/
 theorem TypedMeasure.none_of_reflexive_rule {trs : TRS} (r : TypedRule)
     (hr : r ∈ trs.rules) (h : r.lhs = r.rhs) : ¬ Nonempty (TypedMeasure trs) := by
   rintro ⟨m⟩
-  have := m.decreasing r hr
+  have := m.decreasing r hr .var
   rw [h] at this
   exact Nat.lt_irrefl _ this
+
+/-- `f` applied `n` times to the variable `x₀` of sort `s`. -/
+def Tm.iterate (f : String) (s : Sort') : Nat → Tm
+  | 0 => .var 0 s
+  | n + 1 => .app (.const f) (iterate f s n)
+
+/-- A system with the rule `f(x) → f(f(x))` has no measure.  Its literal sides are two
+different terms, so a function that is larger on the left side alone does exist. -/
+theorem TypedMeasure.none_of_growing_rule {trs : TRS} (r : TypedRule)
+    (hr : r ∈ trs.rules) (f : String) (s : Sort') (hl : r.lhs = Tm.iterate f s 1)
+    (hrhs : r.rhs = Tm.iterate f s 2) : ¬ Nonempty (TypedMeasure trs) := by
+  rintro ⟨m⟩
+  refine m.reductions_terminate ⟨fun n => Tm.iterate f s (n + 1), fun n =>
+    ⟨r, hr, fun _ _ => Tm.iterate f s n, ?_, ?_⟩⟩
+  · rw [hl]; rfl
+  · rw [hrhs]; rfl
 
 -- ============================================================
 -- §16  Diamond property ↔ Confluence

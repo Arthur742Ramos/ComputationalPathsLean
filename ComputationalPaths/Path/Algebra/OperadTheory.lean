@@ -129,9 +129,10 @@ structure OperadAlgebra (O : CleanOperad) where
   carrier : Type v
   /-- The structure map: an arity-n operation acts on n-tuples. -/
   act : {n : Nat} → O.ops n → (Fin n → carrier) → carrier
-  /-- Equivariance: acting by σ on the operation permutes inputs. -/
+  /-- Equivariance: acting by σ on the operation permutes inputs. The operations have a left
+  action, so the inputs are permuted by `σ` and not by its inverse. -/
   equivariant : {n : Nat} → ∀ (σ : Perm n) (θ : O.ops n) (xs : Fin n → carrier),
-    act (O.action σ θ) xs = act θ (xs ∘ σ.invFun)
+    act (O.action σ θ) xs = act θ (xs ∘ σ.toFun)
 
 /-- The trivial algebra over any operad. -/
 noncomputable def OperadAlgebra.trivial (O : CleanOperad) : OperadAlgebra O where

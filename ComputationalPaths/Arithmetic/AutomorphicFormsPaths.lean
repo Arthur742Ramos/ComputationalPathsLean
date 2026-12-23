@@ -1,107 +1,117 @@
-/- 
+/-
 # Arithmetic geometry paths: automorphic forms
 
-This module records automorphic-form path data and a local-global compatibility
-bridge to Galois representation path data, with explicit `Path.Step` witnesses.
+The modular form of weight 2 and level 11 and the elliptic curve
+`y² + y = x³ - x²`, in numbers. The coefficients come from the product
+`q ∏ (1 - qⁿ)² (1 - q¹¹ⁿ)²`, and the traces from counting points modulo primes.
+That they agree for all primes is a theorem of Eichler and Shimura, which is not
+proved here; the module checks it for the primes up to 13.
+
+A coefficient of the infinite product is computed from the factors that can change
+it. `etaPartial_stable` shows that further factors don't, so `coeff n` is the
+correct coefficient for every `n`.
+
+## Key Results
+
+- `etaPartial_stable`: the coefficient of `qⁿ` depends only on the first `n` factors
+- `coefficients`: the coefficients of the form up to the degree 14
+- `coefficients_multiplicative`: `a₂ a₃ = a₆` and similar relations
+- `hecke_eigenvalue`: the form is an eigenvector of the Hecke operator `T₂`
+- `localGlobal`: the traces are the coefficients
+- `wrong_level`: this fails for the product with 14 in place of 11
+
+## References
+
+- Diamond and Shurman, "A First Course in Modular Forms"
 -/
 
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Arithmetic.GaloisRepresentationPaths
+import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 namespace Arithmetic
 
 open Path
 
-universe u v w
+/-! ## The modular form -/
 
-/-- Path package for automorphic forms and Hecke operators. -/
-structure AutomorphicFormPathData (A : Type u) where
-  /-- Fourier coefficients. -/
-  coeff : Nat → A
-  /-- Hecke operators. -/
-  heckeOp : Nat → A → A
-  /-- Commutativity witness for two Hecke operators. -/
-  heckeCommPath :
-    ∀ (m n : Nat) (x : A),
-      Path (heckeOp m (heckeOp n x)) (heckeOp n (heckeOp m x))
-  /-- Step witness for right-unit normalization of Hecke commutativity. -/
-  heckeCommStep :
-    ∀ (m n : Nat) (x : A),
-      Path.Step
-        (Path.trans (heckeCommPath m n x)
-          (Path.refl (heckeOp n (heckeOp m x))))
-        (heckeCommPath m n x)
-  /-- q-expansion self-coherence witness. -/
-  qExpansionPath : ∀ n : Nat, Path (coeff n) (coeff n)
-  /-- Step witness for left-unit normalization of q-expansion coherence. -/
-  qExpansionStep :
-    ∀ n : Nat,
-      Path.Step
-        (Path.trans (Path.refl (coeff n)) (qExpansionPath n))
-        (qExpansionPath n)
+/-- The coefficients of the product of a power series with `1 - qᵏ`. -/
+def mulFactor (k : Nat) (f : Nat → Int) (n : Nat) : Int :=
+  if k ≤ n then f n - f (n - k) else f n
 
-namespace AutomorphicFormPathData
+/-- The coefficients of the product of a power series with the square of `1 - qᵏ`. -/
+def mulSquare (k : Nat) (f : Nat → Int) : Nat → Int := mulFactor k (mulFactor k f)
 
-variable {A : Type u} (F : AutomorphicFormPathData A)
+/-- The coefficients of the product of `q` with the first `m` factors `(1 - qᵏ)² (1 - qᴺᵏ)²`. -/
+def etaPartial (N : Nat) : Nat → Nat → Int
+  | 0 => fun n => if n = 1 then 1 else 0
+  | m + 1 => mulSquare (N * (m + 1)) (mulSquare (m + 1) (etaPartial N m))
 
-noncomputable def hecke_comm_rweq (m n : Nat) (x : A) :
-    RwEq
-      (Path.trans (F.heckeCommPath m n x)
-        (Path.refl (F.heckeOp n (F.heckeOp m x))))
-      (F.heckeCommPath m n x) :=
-  rweq_of_step (F.heckeCommStep m n x)
+/-- The coefficients of the infinite product `q ∏ (1 - qᵏ)² (1 - qᴺᵏ)²`.  The first `n` factors
+give the coefficient of `qⁿ`, see `etaPartial_stable`. -/
+def etaProduct (N n : Nat) : Int := etaPartial N n n
 
-noncomputable def qexpansion_rweq (n : Nat) :
-    RwEq
-      (Path.trans (Path.refl (F.coeff n)) (F.qExpansionPath n))
-      (F.qExpansionPath n) :=
-  rweq_of_step (F.qExpansionStep n)
+/-- A factor `1 - qᵏ` doesn't change the coefficients below the degree `k`. -/
+theorem mulSquare_of_lt {k n : Nat} (h : n < k) (f : Nat → Int) : mulSquare k f n = f n := by
+  have h1 : ∀ g : Nat → Int, mulFactor k g n = g n := fun g => if_neg (Nat.not_le.2 h)
+  exact (h1 _).trans (h1 _)
 
-noncomputable def qexpansion_cancel_rweq (n : Nat) :
-    RwEq
-      (Path.trans (Path.symm (F.qExpansionPath n)) (F.qExpansionPath n))
-      (Path.refl (F.coeff n)) :=
-  rweq_cmpA_inv_left (F.qExpansionPath n)
+/-- The factors after the first `n` don't change the coefficient of `qⁿ`. -/
+theorem etaPartial_stable {N : Nat} (hN : 0 < N) (n d : Nat) :
+    etaPartial N (n + d) n = etaProduct N n := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+      have h1 : n < n + d + 1 := by omega
+      have h2 : n < N * (n + d + 1) := Nat.lt_of_lt_of_le h1 (Nat.le_mul_of_pos_left _ hN)
+      show mulSquare (N * (n + d + 1)) (mulSquare (n + d + 1) (etaPartial N (n + d))) n = _
+      rw [mulSquare_of_lt h2, mulSquare_of_lt h1, ih]
 
-end AutomorphicFormPathData
+/-- The coefficients of the form of level 11. -/
+def coeff (n : Nat) : Int := etaProduct 11 n
 
-/-- Local-global compatibility data linking Galois traces with automorphic
-coefficients using explicit computational rewrite steps. -/
-structure LanglandsCompatibilityPathData
-    {Γ : Type u} {V : Type v} {A : Type w}
-    (G : GaloisRepresentationPathData Γ V) (F : AutomorphicFormPathData A) where
-  /-- Trace values extracted from the Galois side. -/
-  traceValue : Nat → A
-  /-- Local-global compatibility path. -/
-  localGlobalPath : ∀ n : Nat, Path (traceValue n) (F.coeff n)
-  /-- Step witness for right-unit normalization of local-global compatibility. -/
-  localGlobalStep :
-    ∀ n : Nat,
-      Path.Step
-        (Path.trans (localGlobalPath n) (Path.refl (F.coeff n)))
-        (localGlobalPath n)
+/-- The coefficients up to the degree 14. -/
+theorem coefficients : (List.range 15).map coeff =
+    [0, 1, -2, -1, 2, 1, 2, -2, 0, -2, -2, 1, -2, 4, 4] := by
+  decide +kernel
 
-namespace LanglandsCompatibilityPathData
+/-- The coefficients are multiplicative for coprime indices, and at the square of a prime they
+satisfy the Hecke relation. -/
+theorem coefficients_multiplicative :
+    coeff 6 = coeff 2 * coeff 3 ∧ coeff 10 = coeff 2 * coeff 5 ∧ coeff 12 = coeff 3 * coeff 4 ∧
+      coeff 14 = coeff 2 * coeff 7 ∧
+      coeff 4 = coeff 2 * coeff 2 - 2 ∧ coeff 9 = coeff 3 * coeff 3 - 3 := by
+  decide +kernel
 
-variable {Γ : Type u} {V : Type v} {A : Type w}
-variable {G : GaloisRepresentationPathData Γ V}
-variable {F : AutomorphicFormPathData A}
-variable (L : LanglandsCompatibilityPathData G F)
+/-- The Hecke operator `Tₚ` in weight 2 on the coefficients of a form. -/
+def hecke (p : Nat) (f : Nat → Int) (n : Nat) : Int :=
+  f (p * n) + if n % p = 0 then p * f (n / p) else 0
 
-noncomputable def local_global_rweq (n : Nat) :
-    RwEq
-      (Path.trans (L.localGlobalPath n) (Path.refl (F.coeff n)))
-      (L.localGlobalPath n) :=
-  rweq_of_step (L.localGlobalStep n)
+/-- The form is an eigenvector of `T₂` with the eigenvalue `a₂ = -2`, up to the degree 7. -/
+theorem hecke_eigenvalue : ∀ n < 8, hecke 2 coeff n = coeff 2 * coeff n := by
+  decide +kernel
 
-noncomputable def local_global_symm_rweq (n : Nat) :
-    RwEq
-      (Path.trans (Path.symm (L.localGlobalPath n)) (L.localGlobalPath n))
-      (Path.refl (F.coeff n)) :=
-  rweq_cmpA_inv_left (L.localGlobalPath n)
+/-! ## The elliptic curve -/
 
-end LanglandsCompatibilityPathData
+/-- The number of solutions of `y² + y = x³ - x²` modulo `p`. -/
+def affinePoints (p : Nat) : Nat :=
+  ((List.range p).flatMap (fun x => (List.range p).filter (fun y =>
+    (y * y + y + x * x) % p = (x * x * x) % p))).length
+
+/-- The trace of the Frobenius element at `p` on the Tate module of the curve. -/
+def trace (p : Nat) : Int := p - affinePoints p
+
+/-- The traces agree with the coefficients of the form for the primes up to 13. -/
+noncomputable def localGlobal : ∀ p ∈ [2, 3, 5, 7, 11, 13], Path (trace p) (coeff p) :=
+  fun p hp => Path.stepChain (by
+    have key : ∀ p ∈ [2, 3, 5, 7, 11, 13], trace p = coeff p := by
+      decide +kernel
+    exact key p hp)
+
+/-- They don't agree with the coefficients of the product in which 11 is replaced by 14, a
+different level. -/
+theorem wrong_level : trace 5 ≠ etaProduct 14 5 ∨ trace 3 ≠ etaProduct 14 3 ∨
+    trace 13 ≠ etaProduct 14 13 := by
+  decide +kernel
 
 end Arithmetic
 end ComputationalPaths

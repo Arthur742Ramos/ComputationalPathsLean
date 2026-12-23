@@ -35,19 +35,69 @@ noncomputable def comp : ContextShape A → ContextShape A → ContextShape A
   | S, hole => S
   | S, layer f inner => layer f (comp S inner)
 
-/-- Composing two context shapes yields a context (structural induction). -/
-theorem compose_yields_context
-    (S : ContextShape A) :
-    ∀ T : ContextShape A, ∃ Ctx : Context A A, Ctx = toContext (comp S T) := by
-  intro T
+/-- Filling a composite fills the first shape and then the second. -/
+theorem fill_comp (S T : ContextShape A) (a : A) : fill (comp S T) a = fill T (fill S a) := by
   induction T with
-  | hole =>
-      exact ⟨toContext S, rfl⟩
+  | hole => rfl
+  | layer f inner ih => exact _root_.congrArg f ih
+
+/-- The context of a composite is the composite of the contexts. -/
+theorem compose_yields_context (S T : ContextShape A) :
+    toContext (comp S T) = Context.comp (toContext T) (toContext S) := by
+  have h : fill (comp S T) = fun a => fill T (fill S a) := funext (fill_comp S T)
+  show Context.mk _ = Context.mk _
+  rw [h]
+  rfl
+
+/-- Composition of shapes is associative. -/
+theorem comp_assoc (S T U : ContextShape A) : comp (comp S T) U = comp S (comp T U) := by
+  induction U with
+  | hole => rfl
+  | layer f inner ih => exact _root_.congrArg (layer f) ih
+
+/-- The hole is a unit on the left.  On the right it is one by definition. -/
+theorem hole_comp (S : ContextShape A) : comp hole S = S := by
+  induction S with
+  | hole => rfl
+  | layer f inner ih => exact _root_.congrArg (layer f) ih
+
+/-- The action of a shape is the one of its context, as an equality of paths. -/
+theorem map_eq_context_map (S : ContextShape A) {a b : A} (p : Path a b) :
+    map S p = Context.map (toContext S) p := by
+  induction S with
+  | hole => exact (Path.congrArg_id p).symm
   | layer f inner ih =>
-      rcases ih with ⟨Ctx, hCtx⟩
-      refine ⟨Context.comp ⟨f⟩ Ctx, ?_⟩
-      cases hCtx
-      rfl
+    show Path.congrArg f (map inner p) = _
+    rw [ih]
+    exact (Path.congrArg_comp f (fill inner) p).symm
+
+/-- The action of a shape on a composite path. -/
+theorem map_trans (S : ContextShape A) {a b c : A} (p : Path a b) (q : Path b c) :
+    map S (Path.trans p q) = Path.trans (map S p) (map S q) := by
+  rw [map_eq_context_map, map_eq_context_map, map_eq_context_map]
+  exact Context.map_trans (toContext S) p q
+
+/-- Add one and then double. -/
+noncomputable def succThenDouble : ContextShape Nat :=
+  comp (layer (fun n => n + 1) hole) (layer (fun n => 2 * n) hole)
+
+/-- Double and then add one. -/
+noncomputable def doubleThenSucc : ContextShape Nat :=
+  comp (layer (fun n => 2 * n) hole) (layer (fun n => n + 1) hole)
+
+/-- At `1` the first gives `4`. -/
+noncomputable def succThenDouble_one : Path (fill succThenDouble 1) 4 :=
+  Path.stepChain rfl
+
+/-- At `1` the second gives `3`. -/
+noncomputable def doubleThenSucc_one : Path (fill doubleThenSucc 1) 3 :=
+  Path.stepChain rfl
+
+/-- So the order of composition matters. -/
+theorem comp_not_commutative : succThenDouble ≠ doubleThenSucc := by
+  intro h
+  have h' : (4 : Nat) = 3 := _root_.congrArg (fun S => fill S 1) h
+  exact absurd h' (by decide)
 
 end ContextShape
 
