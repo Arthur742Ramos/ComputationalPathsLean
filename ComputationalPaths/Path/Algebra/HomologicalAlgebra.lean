@@ -24,8 +24,8 @@ A path contains an equality of its ends, so the spaces here are discrete: every 
 (`oneBoundaries_eq_top`), and `H₁` and `H₂` have one element (`h1_eq`, `h2_eq`), as they should
 for a discrete space.  That is why `h1EquivPi1` holds without passing to the abelianization.
 
-At the end the file bounds the length of the list of critical pairs from Squier's FDT package.
--/
+Near the end the file records that the rules and the listed critical pairs are finitely
+many. -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
@@ -547,19 +547,13 @@ theorem h2_eq {A : Type u} (x y : H2 A) : x = y := by
     induction y using Quot.ind with
     | _ y => exact Quot.sound (sub_mem (cyc x) (cyc y))
 
-/-- The rules form a finite list, and so do the listed critical pairs. -/
-theorem h2_obstructions_finite_from_squier :
+/-- The rules form a finite list, and the list of critical pairs has 33 entries.  This
+does not bound the second homology. -/
+theorem finiteRules_and_criticalPairs_count :
     ComputationalPaths.Path.Rewriting.HasFiniteStepRuleList ∧
-      ∃ n : Nat, ComputationalPaths.Path.Rewriting.homotopyBasis.length ≤ n := by
-  constructor
-  · exact ComputationalPaths.Path.Rewriting.hasFiniteStepRuleList
-  · exact ⟨ComputationalPaths.Path.Rewriting.homotopyBasisUpperBound,
-      ComputationalPaths.Path.Rewriting.homotopyBasis_finite_bound⟩
-
-/-- Concrete bound extracted from the Squier package. -/
-theorem h2_obstruction_bound_eval :
-    ComputationalPaths.Path.Rewriting.homotopyBasisUpperBound = 66 :=
-  ComputationalPaths.Path.Rewriting.homotopyBasis_bound_eval
+      ComputationalPaths.Path.Rewriting.criticalPairNames.length = 33 :=
+  ⟨ComputationalPaths.Path.Rewriting.hasFiniteStepRuleList,
+    ComputationalPaths.Path.Rewriting.criticalPairNames_length⟩
 
 /-! ## Euler characteristic on path-level cell data -/
 

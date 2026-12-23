@@ -92,7 +92,7 @@ types (for the pushout classes, all spans and basepoints).
 | `HasPushoutSVKDecodeAmalgBijective` | Same word-length obstruction as `HasPushoutSVKEncodeDecode`. | `hasPushoutSVKDecodeAmalgBijective_impossible` |
 
 Declarations that are vacuous for this reason include `seifertVanKampenEquiv`,
-`connectedSumPiOneEquiv`, `surfaceGenus2PiOneEquiv` (through
+`circlePushoutPiOneEquiv`, `gluedToriPiOneEquiv` (through
 `HasPushoutSVKEncodeDecode`), and `wedgePiOneEquivFreeProduct`,
 `figureEightPiOneEquiv`, `figureEightPiOneEquivFreeGroup` (through
 `HasWedgeSVKDecodeBijective`).

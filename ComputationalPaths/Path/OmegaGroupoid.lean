@@ -575,23 +575,6 @@ theorem no_bidirectional_core_step {p q : Path a b} {d₁ d₂ : Derivation₂ p
     · exact (Nat.ne_of_lt hlt₂₁) heq₁₂.symm
     · exact Nat.lt_asymm hred₁₂ hred₂₁
 
-/-- Every outgoing `CoreStep` decreases the core measure.
-
-**This is not a normal form condition.**  By `core_step_decreases` every core step
-decreases the measure, so every derivation satisfies it; see
-`coreStrictNormalForm_of_any`.  The condition that no core rewrite applies is
-`CoreIrreducible`, which is the one that `PalomarOmegaGroupoid.OmegaGroupoidCertificate`
-in `PalomarStatement.lean` asks for. -/
-def CoreStrictNormalForm {p q : Path a b} (d : Derivation₂ p q) : Prop :=
-  ∀ {d' : Derivation₂ p q}, CoreStep d d' →
-    (kboWeight d' < kboWeight d) ∨
-      (kboWeight d' = kboWeight d ∧ redexCount d' < redexCount d)
-
-/-- Every derivation satisfies `CoreStrictNormalForm`, normalized or not. -/
-theorem coreStrictNormalForm_of_any {p q : Path a b} (d : Derivation₂ p q) :
-    CoreStrictNormalForm d :=
-  fun hstep => core_step_decreases hstep
-
 /-- Signed atomic rewrite steps, used to linearize `Derivation₂` trees. -/
 inductive SignedStep : Type (u + 2) where
   | pos {p q : Path a b} : Step p q → SignedStep
@@ -932,23 +915,12 @@ theorem normalizeInv_is_strict
     StrictNormalForm (normalizeInv d) :=
   (normalize_pair_is_strict d).2
 
-/-- Every core step out of `normalizeDeriv d` decreases the measure.  This holds for
-every derivation (`coreStrictNormalForm_of_any`) and says nothing about the
-normalizer.  What the normalizer achieves is `normalizeDeriv_is_strict`,
-`normalizeDeriv_unitFree` and `normalizeDeriv_rewrite_isCancellation`; its output can
-still be rewritten, by `normalizeDeriv_not_coreIrreducible`. -/
-theorem normalizeDeriv_is_core_strict
-    {p q : Path a b} (d : Derivation₂ p q) :
-    CoreStrictNormalForm (normalizeDeriv d) := by
-  intro d' hstep
-  exact core_step_decreases hstep
-
-/-- `normalizeDeriv d` together with its `CoreStrictNormalForm` witness, a condition
-that every derivation satisfies.  `normalizeIrreducible` packages an irreducible
-output instead. -/
+/-- `normalizeDeriv d` together with the proof that it is a strict normal form.  A core
+rewrite may still apply to it (`normalizeDeriv_not_coreIrreducible`);
+`normalizeIrreducible` packages an irreducible output instead. -/
 noncomputable def normalize {p q : Path a b} (d : Derivation₂ p q) :
-    { d' : Derivation₂ p q // CoreStrictNormalForm d' } :=
-  ⟨normalizeDeriv d, normalizeDeriv_is_core_strict d⟩
+    { d' : Derivation₂ p q // StrictNormalForm d' } :=
+  ⟨normalizeDeriv d, normalizeDeriv_is_strict d⟩
 
 /-- The derivation component of `normalize` is definitionally `normalizeDeriv`. -/
 @[simp] theorem normalize_val
@@ -961,16 +933,9 @@ theorem normalize_is_strict
     StrictNormalForm (normalizeDeriv d) :=
   normalizeDeriv_is_strict d
 
-/-- The same statement as `normalizeDeriv_is_core_strict`; it holds for every
-derivation in place of `normalizeDeriv d`. -/
-theorem normalize_is_core_strict
-    {p q : Path a b} (d : Derivation₂ p q) :
-    CoreStrictNormalForm (normalizeDeriv d) :=
-  normalizeDeriv_is_core_strict d
-
 /-- Backwards-compatible alias exposing the same sigma payload as `normalize`. -/
 noncomputable def normalize_core {p q : Path a b} (d : Derivation₂ p q) :
-    { d' : Derivation₂ p q // CoreStrictNormalForm d' } :=
+    { d' : Derivation₂ p q // StrictNormalForm d' } :=
   normalize d
 
 /-- Strict normalization via flatten → reduce adjacent inverses → rebuild. -/
@@ -3099,16 +3064,12 @@ noncomputable def connect_strict {p q : Path a b}
         (.inv (to_reduce_loops₃ d₂)))
   · exact connect_strict_nonloop hpq h₁ h₂
 
-/-- Core-normal connector between `normalize` outputs via `connect_strict`. -/
-noncomputable def connect_core_strict_structural {p q : Path a b}
-    (d₁ d₂ : Derivation₂ p q)
-    (_h₁ : CoreStrictNormalForm (normalize d₁).1)
-    (_h₂ : CoreStrictNormalForm (normalize d₂).1) :
-    Derivation₃ (normalize d₁).1 (normalize d₂).1 := by
-  simpa [normalize_val] using
-    (connect_strict (d₁ := normalizeDeriv d₁) (d₂ := normalizeDeriv d₂)
-      (normalize_is_strict d₁)
-      (normalize_is_strict d₂))
+/-- The outputs of `normalize` on two parallel derivations are connected, via
+`connect_strict`. -/
+noncomputable def connect_normalize {p q : Path a b}
+    (d₁ d₂ : Derivation₂ p q) :
+    Derivation₃ (normalize d₁).1 (normalize d₂).1 :=
+  connect_strict (normalize d₁).2 (normalize d₂).2
 
 /- **Contractibility at Level 3**: any two parallel 2-cells are connected by a 3-cell.
 

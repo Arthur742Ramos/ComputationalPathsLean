@@ -417,7 +417,7 @@ noncomputable def vanKampenPathLevelEquiv (c0 : C)
     [HasPushoutSVKEncodeDecode A B C f g c0] :
     SimpleEquiv
       (FundamentalGroupoid.Hom (Pushout A B C f g) (Pushout.inl (f c0)) (Pushout.inl (f c0)))
-      (AmalgamatedFreeProduct
+      (AmalgamatedWords
         (PiOne A (f c0))
         (PiOne B (g c0))
         (PiOne C c0)
@@ -443,7 +443,7 @@ theorem vanKampenPathLevelEquiv_right_inv (c0 : C)
     [HasPushoutSVKEncodeQuot A B C f g c0]
     [HasPushoutSVKDecodeEncode A B C f g c0]
     [HasPushoutSVKEncodeDecode A B C f g c0]
-    (y : AmalgamatedFreeProduct
+    (y : AmalgamatedWords
       (PiOne A (f c0))
       (PiOne B (g c0))
       (PiOne C c0)
