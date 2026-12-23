@@ -12,7 +12,8 @@ principles decompose into an appeal to the inner `proof` field (which is just
 - `Path.pathInd` — the J-eliminator for the proof component.
 - `Path.basedPathInd` — based path induction fixing one endpoint.
 - `Path.pathRec` — recursion out of paths into an arbitrary type.
-- Various computation rules and uniqueness principles.
+- Various computation rules, and what the value at `refl` does and does not
+  determine (`refl_values_do_not_determine`).
 - Transport lemmas derived from the induction structure.
 -/
 
@@ -97,8 +98,9 @@ theorem pathRec_const {B : Sort v}
 
 /-! ## Uniqueness / η principles -/
 
-/-- Any function out of `Path` that agrees with `base` on `refl` is
-determined by its behavior on `refl` for paths with empty step lists. -/
+/-- If `f` agrees with `base` at every `refl`, it does so at `refl a`.  This only
+restates the hypothesis at one point; it says nothing about `f` on other paths
+(see `refl_values_do_not_determine`). -/
 theorem pathRec_unique_refl {B : Sort v}
     (f : ∀ {a b : A}, Path a b → B)
     (base : A → B)
@@ -106,19 +108,27 @@ theorem pathRec_unique_refl {B : Sort v}
     (a : A) : f (refl a) = base a :=
   hf a
 
-/-- η-expansion for paths with the same proof: two paths with `a = a`
-have the same `proof` field. -/
+/-- The `proof` field of a loop is the one of `refl`.  The traces may differ. -/
 theorem eta_proof (p : Path a a) :
     p.proof = (refl a).proof :=
   -- Structural: equality of Eq-proofs in `Prop`.
   Subsingleton.elim _ _
 
-/-- Two functions that agree on all `refl` paths agree on all `refl`-proof paths. -/
+/-- If `f` and `g` agree at every `refl`, they do so at `refl a`.  This only restates
+the hypothesis at one point.  They may differ on a loop whose proof is `rfl` but
+whose trace is not empty (see `refl_values_do_not_determine`). -/
 theorem funext_refl {B : Sort v}
     (f g : ∀ {a : A}, Path a a → B)
     (h : ∀ a, f (refl a) = g (refl a)) (a : A) :
     f (refl a) = g (refl a) :=
   h a
+
+/-- The values at `refl` do not determine a function on loops: the length of the
+trace and the constant `0` agree at `refl`, and differ on the one-step loop. -/
+theorem refl_values_do_not_determine :
+    ∃ f g : ∀ {a : Unit}, Path a a → Nat,
+      (∀ a : Unit, f (refl a) = g (refl a)) ∧ ∃ p : Path () (), f p ≠ g p :=
+  ⟨fun p => p.steps.length, fun _ => 0, fun _ => rfl, stepChain rfl, by simp [stepChain]⟩
 
 /-! ## Transport from induction -/
 

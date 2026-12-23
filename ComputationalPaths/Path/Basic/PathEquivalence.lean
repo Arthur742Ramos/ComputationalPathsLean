@@ -1,15 +1,20 @@
 /-
 # Path Equivalence — equivalences between path spaces
 
-We define path equivalences (bijective maps between path spaces), show they
-preserve all path operations, establish section-retraction pairs, and
-develop half-adjoint equivalences.
+We define path maps and path equivalences.  A path equivalence is a bijection of
+types together with maps on paths in both directions that undo each other on
+traces.  It follows that it is a bijection on every path space.  We also define
+section-retraction pairs and half-adjoint equivalences.
 
 ## Main results
 
-- `PathMap`: structure-preserving maps between path spaces
-- `PathEquiv`: bijective path maps (equivalences)
-- Preservation of `trans`, `symm`, `refl` by path equivalences
+- `PathMap`: maps on points and paths that preserve `refl`
+- `PathEquiv`: mutually inverse maps on points, with maps on paths whose two
+  composites keep every trace
+- `PathEquiv.mapPath_bijective`: the map on each path space is a bijection
+- `PathEquiv.mapPath_ne_const_refl`: collapsing all loops of `Unit` to `refl` is
+  not a path equivalence
+- Preservation of `trans` and `symm` by the equivalence of a two-sided inverse
 - Section-retraction pairs and their relationship to equivalences
 - Half-adjoint equivalences
 - `congrArg` as an example of a path map
@@ -93,7 +98,9 @@ variable {A : Type u} {B : Type v}
   sect_refl := fun a => by simp
   retr_refl := fun a => by simp
 
-/-- The retraction undoes the section at the path level too. -/
+/-- The retraction undoes the section on the equality proofs of paths.  This says
+nothing about traces: `SectRetract` has no law for them, and any two proofs of one
+equation are equal. -/
 theorem retr_sect_path (sr : SectRetract A B) {a₁ a₂ : A}
     (p : Path a₁ a₂) :
     (sr.retr_path (sr.sect_path p)).proof =
@@ -107,8 +114,12 @@ end SectRetract
 
 /-! ## Path equivalences -/
 
-/-- A path equivalence between types: a pair of path maps forming an
-equivalence (each composite is the identity up to path equality). -/
+/-- A path equivalence between types: mutually inverse maps on points, with maps on
+paths in both directions whose two composites are the identity on traces.
+
+`invPath (mapPath p)` runs from `invFun (toFun a₁)` to `invFun (toFun a₂)`, so it
+can't be compared with `p` as a path without a cast.  Traces are lists over the
+whole type, so the laws `left_trace` and `right_trace` compare them directly. -/
 structure PathEquiv (A : Type u) (B : Type v) where
   toFun : A → B
   invFun : B → A
@@ -118,6 +129,28 @@ structure PathEquiv (A : Type u) (B : Type v) where
   right_inv : ∀ b, toFun (invFun b) = b
   map_refl : ∀ a, mapPath (refl a) = refl (toFun a)
   inv_refl : ∀ b, invPath (refl b) = refl (invFun b)
+  left_trace : ∀ {a₁ a₂ : A} (p : Path a₁ a₂), (invPath (mapPath p)).steps = p.steps
+  right_trace : ∀ {b₁ b₂ : B} (q : Path b₁ b₂), (mapPath (invPath q)).steps = q.steps
+
+/-- A map on paths gives equal traces to paths with equal endpoints and traces. -/
+theorem steps_mapPath_congr {f : A → B}
+    (F : ∀ {a₁ a₂ : A}, Path a₁ a₂ → Path (f a₁) (f a₂))
+    {a₁ a₂ a₁' a₂' : A} (h₁ : a₁ = a₁') (h₂ : a₂ = a₂')
+    (p : Path a₁ a₂) (p' : Path a₁' a₂') (h : p.steps = p'.steps) :
+    (F p).steps = (F p').steps := by
+  subst h₁; subst h₂
+  cases p; cases p'; cases h; rfl
+
+/-- Mapping a trace along `f` and then along a left inverse of `f` gives it back. -/
+theorem steps_congrArg_of_leftInverse {f : A → B} {g : B → A}
+    (h : ∀ a, g (f a) = a) {a₁ a₂ : A} (p : Path a₁ a₂) :
+    (congrArg g (congrArg f p)).steps = p.steps := by
+  have hstep : ∀ s : Step A, Step.map g (Step.map f s) = s := by
+    intro s
+    cases s
+    simp [Step.map, h]
+  simp only [congrArg, List.map_map]
+  exact (List.map_congr_left fun s _ => hstep s).trans (List.map_id _)
 
 namespace PathEquiv
 
@@ -133,6 +166,8 @@ variable {A : Type u} {B : Type v} {C : Type w}
   right_inv := fun _ => Eq.refl _
   map_refl := fun a => by simp
   inv_refl := fun a => by simp
+  left_trace := steps_congrArg_of_leftInverse (f := _root_.id) (g := _root_.id) fun _ => rfl
+  right_trace := steps_congrArg_of_leftInverse (f := _root_.id) (g := _root_.id) fun _ => rfl
 
 /-- Symmetric equivalence. -/
 @[simp] noncomputable def symm (e : PathEquiv A B) : PathEquiv B A where
@@ -144,6 +179,8 @@ variable {A : Type u} {B : Type v} {C : Type w}
   right_inv := e.left_inv
   map_refl := e.inv_refl
   inv_refl := e.map_refl
+  left_trace := e.right_trace
+  right_trace := e.left_trace
 
 /-- Transitive composition of equivalences. -/
 noncomputable def trans (e₁ : PathEquiv A B) (e₂ : PathEquiv B C) : PathEquiv A C where
@@ -167,6 +204,12 @@ noncomputable def trans (e₁ : PathEquiv A B) (e₂ : PathEquiv B C) : PathEqui
   inv_refl := fun c => by
     show e₁.invPath (e₂.invPath (Path.refl c)) = Path.refl (e₁.invFun (e₂.invFun c))
     rw [e₂.inv_refl, e₁.inv_refl]
+  left_trace := fun p =>
+    (steps_mapPath_congr e₁.invPath (e₂.left_inv _) (e₂.left_inv _) _ _
+      (e₂.left_trace (e₁.mapPath p))).trans (e₁.left_trace p)
+  right_trace := fun q =>
+    (steps_mapPath_congr e₂.mapPath (e₁.right_inv _) (e₁.right_inv _) _ _
+      (e₁.right_trace (e₂.invPath q))).trans (e₂.right_trace q)
 
 /-- `symm` of `symm` is the identity. -/
 @[simp] theorem symm_symm (e : PathEquiv A B) :
@@ -193,16 +236,41 @@ noncomputable def toSectRetract (e : PathEquiv A B) : SectRetract A B where
   sect_refl := e.map_refl
   retr_refl := e.inv_refl
 
-/-- An equivalence induces a bijection on path spaces. -/
+/-- The map on paths is injective: a path is determined by its image. -/
 theorem mapPath_injective (e : PathEquiv A B) {a₁ a₂ : A}
     (p q : Path a₁ a₂)
     (h : e.mapPath p = e.mapPath q) :
-    p.proof = q.proof := by
-  cases p with
-  | mk _ proof1 =>
-      cases q with
-      | mk _ proof2 =>
-          cases proof1; cases proof2; rfl
+    p = q := by
+  have hs : p.steps = q.steps := by
+    rw [← e.left_trace p, ← e.left_trace q, h]
+  cases p; cases q; cases hs; rfl
+
+/-- Every path between images is the image of a path. -/
+theorem mapPath_surjective (e : PathEquiv A B) {a₁ a₂ : A}
+    (q : Path (e.toFun a₁) (e.toFun a₂)) :
+    ∃ p : Path a₁ a₂, e.mapPath p = q := by
+  refine ⟨⟨(e.invPath q).steps,
+    (e.left_inv a₁).symm.trans ((e.invPath q).proof.trans (e.left_inv a₂))⟩, ?_⟩
+  have hs := (steps_mapPath_congr e.mapPath (e.left_inv a₁).symm (e.left_inv a₂).symm
+    ⟨(e.invPath q).steps,
+      (e.left_inv a₁).symm.trans ((e.invPath q).proof.trans (e.left_inv a₂))⟩
+    (e.invPath q) rfl).trans (e.right_trace q)
+  generalize e.mapPath _ = r at hs ⊢
+  cases r; cases q; cases hs; rfl
+
+/-- An equivalence induces a bijection on every path space. -/
+theorem mapPath_bijective (e : PathEquiv A B) (a₁ a₂ : A) :
+    (∀ p q : Path a₁ a₂, e.mapPath p = e.mapPath q → p = q) ∧
+      ∀ q : Path (e.toFun a₁) (e.toFun a₂), ∃ p : Path a₁ a₂, e.mapPath p = q :=
+  ⟨e.mapPath_injective, e.mapPath_surjective⟩
+
+/-- No path equivalence of `Unit` sends every loop to `refl`, although that map
+preserves `refl` and lies over the identity on points. -/
+theorem mapPath_ne_const_refl (e : PathEquiv Unit Unit) :
+    ¬ ∀ p : Path () (), e.mapPath p = Path.refl (e.toFun ()) := by
+  intro h
+  have := e.mapPath_injective (Path.stepChain rfl) (Path.refl ()) ((h _).trans (h _).symm)
+  simpa [Path.stepChain] using _root_.congrArg (fun p => p.steps.length) this
 
 end PathEquiv
 
@@ -227,6 +295,8 @@ variable {A : Type u} {B : Type v}
   right_inv := fun _ => Eq.refl _
   map_refl := fun a => by simp
   inv_refl := fun a => by simp
+  left_trace := steps_congrArg_of_leftInverse (f := _root_.id) (g := _root_.id) fun _ => rfl
+  right_trace := steps_congrArg_of_leftInverse (f := _root_.id) (g := _root_.id) fun _ => rfl
   adj := fun a => by simp [Path.congrArg]
 
 /-- Every `PathEquiv` can be promoted to a `HalfAdjEquiv` because
@@ -241,6 +311,8 @@ noncomputable def ofPathEquiv (e : PathEquiv A B) : HalfAdjEquiv A B where
   right_inv := e.right_inv
   map_refl := e.map_refl
   inv_refl := e.inv_refl
+  left_trace := e.left_trace
+  right_trace := e.right_trace
   adj := fun a => by
     simp only [Path.congrArg]
     constructor
@@ -263,7 +335,7 @@ end HalfAdjEquiv
 
 /-! ## congrArg as path equivalence -/
 
-/-- An injective function with a retraction gives a path equivalence. -/
+/-- A function with a two-sided inverse gives a path equivalence. -/
 noncomputable def pathEquivOfEquiv (f : A → B) (g : B → A)
     (hfg : ∀ a, g (f a) = a) (hgf : ∀ b, f (g b) = b) :
     PathEquiv A B where
@@ -275,6 +347,8 @@ noncomputable def pathEquivOfEquiv (f : A → B) (g : B → A)
   right_inv := hgf
   map_refl := fun a => by simp
   inv_refl := fun b => by simp
+  left_trace := steps_congrArg_of_leftInverse hfg
+  right_trace := steps_congrArg_of_leftInverse hgf
 
 /-- `pathEquivOfEquiv` preserves path composition. -/
 theorem pathEquivOfEquiv_trans (f : A → B) (g : B → A)

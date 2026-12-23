@@ -3,10 +3,12 @@ import ComputationalPaths.Path.Basic.Core
 # Termination Bridge
 
 This module bridges the termination and confluence infrastructure for the
-computational-path rewriting system.  It provides the link between the
-`Termination` module's RPO-based termination argument and the `Confluence`
-module's join witnesses, establishing that termination + local confluence
-implies global confluence (Newman's Lemma).
+computational-path rewriting system.  It collects step-length measures, the
+rank measures of rule names from `Termination`, and records that combine
+termination and confluence data.  The rank measures are not a recursive path
+ordering and don't prove termination; for that ordering see
+`Termination.RecursivePathOrdering.PathOrder`.  Newman's lemma is
+`GroupoidTRS.newman_lemma`.
 
 ## Main Results
 
@@ -197,9 +199,9 @@ theorem trans_assoc_complexity (p : Path a b) (q : Path b c) (r : Path c d) :
     complexity (Path.trans p (Path.trans q r)) := by
   simp [complexity]
 
-/-! ## Linking RPO to Path Complexity -/
+/-! ## The rank measure and path length -/
 
-/-- The path's RPO term has measure equal to its step length. -/
+/-- `pathTerm p` holds the step length of `p` as its symbol. -/
 theorem rpo_pathTerm_measure (p : Path a b) :
     RecursivePathOrdering.LNDEQ.pathTerm p =
       { symbol := RecursivePathOrdering.Symbol.pathLen (Path.stepsLength p)
@@ -236,7 +238,7 @@ theorem trans_complexity_additive (p : Path a b) (q : Path b c) :
 
 /-! ## Derivation Length Bounds -/
 
-/-- A derivation of length n increases the combined RPO measure by at least n. -/
+/-- `derivationMeasure` of a list is at least its length. -/
 theorem derivation_length_bound (xs : List Instantiation) :
     xs.length ≤ derivationMeasure xs := by
   induction xs with
@@ -264,10 +266,11 @@ theorem derivation_measure_append (xs ys : List Instantiation) :
 /-! ## Summary
 
 The termination bridge establishes:
-1. **Complexity measures**: step-length and RPO-based measures for paths
+1. **Complexity measures**: step lengths of paths and rank measures of rule names
 2. **Newman's lemma (propositional)**: local confluence + termination → confluence
 3. **Invariants**: congruence operations preserve complexity
-4. **Bounds**: derivation lengths are bounded by RPO measures
+4. **Bounds**: the length of a list of instantiations is at most its
+   `derivationMeasure`
 -/
 
 end TerminationBridge
