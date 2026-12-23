@@ -7,7 +7,7 @@ classification of connected coverings of a graph by stabilizers.
 A `Step` in a type contains a proof that its two ends are equal.  So every map has the
 lifting property of `CoveringMap`, in exactly one way (`CoveringMap.ofFun`,
 `CoveringMap.ext_of_proj`), monodromy fixes every point of the fiber
-(`monodromy_eq_self`), and sections 1 to 3 hold for arbitrary maps.  Section 4 uses edges
+(`monodromy_eq_self`), and sections 1 to 4 hold for arbitrary maps.  Section 5 uses edges
 that join different points, and there coverings carry information.
 
 ## Contents
@@ -19,10 +19,10 @@ that join different points, and there coverings carry information.
    they induce the same monodromy.
 3. **Deck transformations** — Automorphisms of the covering commute with
    projection, proved using `Path`/`Step` structure.
-4. **Stabilizers and classification** — Loops that fix a point of the fiber.
-   `GraphCovering` is a covering of a graph, and `classification_same_stabilizer` proves
-   that two connected coverings with the same stabilizer are isomorphic.  That every
-   subgroup occurs as a stabilizer is not proved.
+4. **Stabilizers** — Loops that fix a point of the fiber; here every loop does.
+5. **Coverings of a graph** — `GraphCovering` is a covering of a graph, and
+   `classification_same_stabilizer` proves that two connected coverings with the same
+   stabilizer are isomorphic.  That every subgroup occurs as a stabilizer is not proved.
 -/
 
 import ComputationalPaths.Path.Basic

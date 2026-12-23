@@ -174,7 +174,12 @@ theorem transportFiber_symm_right {A : Type u} (P : FibrationFamily A)
 
 /-- The Grothendieck projection is compatible with path transport.  The lift of `p`
 that starts at `x` ends at the transported element (`Fibration.liftPath`); this
-endpoint projects to `b`, and the lift itself projects to the class of `p`. -/
+endpoint projects to `b`, and the class of the lift projects to the class of `p`.
+
+The first part holds by definition.  The second is an equation between path classes and says
+nothing about traces: any two parallel paths are `RwEq`, so every morphism from `a` to `b` is the
+class of `p`.  The raw lift has a trace of one step, and its projection is the one-step path from
+`a` to `b`, whatever the trace of `p` is (`CoveringSpace.proj_pathLift_step`). -/
 theorem grothendieckProjection_transport {A : Type u}
     (F : FundamentalGroupoidTypeFunctor A)
     {a b : A} (p : Path a b) (x : F.obj a) :

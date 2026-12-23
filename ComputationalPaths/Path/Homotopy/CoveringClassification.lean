@@ -279,7 +279,9 @@ noncomputable def fiberTransport_cancel_symm_path {P : A → Type u} {a b : A}
   unfold fiberTransport
   exact Path.stepChain (Path.transport_symm_right p y)
 
-/-- Composition law of the action of π₁ on the fiber. -/
+/-- Composition law of the action of π₁ on the fiber.  In `comp α β` the loop `α` comes
+first, so for a general action by transport the factors on the left would be in the other
+order.  Both orders hold here, because every loop acts as the identity. -/
 noncomputable def fiberAction_comp_path {P : A → Type u} {a : A}
     (α β : π₁(A, a)) (x : P a) :
     Path (fiberAction α (fiberAction β x))

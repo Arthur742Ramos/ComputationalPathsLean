@@ -18,6 +18,10 @@ This adjunction is characterized by:
 - adj: Given f : ΣX → Y, define X → ΩY by x ↦ f(merid(x)) · f(merid(x₀))⁻¹
 - coadj: Given g : X → ΩY, define ΣX → Y by gluing along g
 
+In this library the second map keeps only the equality that each loop `g x` proves and not its
+trace.  So `loopToSusp g` is the constant pointed map for every `g`, and the first map gives
+back `g x` only up to `RwEq`.
+
 ## Key Results
 
 - `adjMap`, `suspToLoop`: from a pointed map ΣX → Y to a map X → ΩY
@@ -26,14 +30,16 @@ This adjunction is characterized by:
 - `suspToLoop_loopToSusp`: the other round trip is the identity up to `RwEq`
 - Pointed types and maps infrastructure
 
-`RwEq` relates any two parallel paths, and a pointed map out of ΣX is constant
-(`suspMap_eq_const`), because the poles of ΣX are equal and ΣX is a quotient of two points.
+`RwEq` relates any two parallel paths, and for X with a point a pointed map out of ΣX is
+constant (`suspMap_eq_const`), because the poles of ΣX are equal and ΣX is a quotient of two
+points.
 So both sides of the adjunction have one element up to `RwEq`.  `LoopSpaceAdjunction` packages
 the adjunction, with naturality, for loops as propositional equalities.
 
 ## References
 
-- HoTT Book, Chapter 8.6 (The Suspension)
+- HoTT Book, Section 6.5 (Suspensions, with the adjunction) and Section 8.6 (The
+  Freudenthal suspension theorem)
 - May, "A Concise Course in Algebraic Topology", Chapter 8
 -/
 
@@ -151,7 +157,7 @@ noncomputable def loopPointed (Y : Pointed) : Pointed where
 
 The key maps in the adjunction:
 - adj: Given f : ΣX → Y, define X → ΩY by x ↦ [merid(x) · merid(x₀)⁻¹]
-- coadj: Given g : X → ΩY, define ΣX → Y by gluing along g
+- coadj: Given g : X → ΩY, define ΣX → Y by gluing along g; the trace of `g x` is lost
 -/
 
 /-- Given a pointed map f : ΣX → Y and a basepoint x₀ in X,
@@ -241,7 +247,10 @@ noncomputable def suspToLoop {X : Type u} (x₀ : X) {Y : Pointed}
   adjMap x₀ f.toFun f.map_pt
 
 /-- From maps `X → ΩY` to pointed maps `ΣX → Y`: both poles go to the basepoint, and the
-meridian of `x` goes to the loop `g x`. -/
+meridian of `x` is respected because of the equality that the loop `g x` proves.  The trace of
+`g x` is not used, so all `g` give the same map, the constant one (`loopToSusp_const`).  The
+loop that `suspToLoop` gives back agrees with `g x` up to `RwEq` (`suspToLoop_loopToSusp`), and
+not as a raw path in general. -/
 noncomputable def loopToSusp {X : Type u} {Y : Pointed}
     (g : X → LoopSpace Y.carrier Y.pt) : PointedMap (suspPointed X) Y where
   toFun :=
@@ -252,6 +261,12 @@ noncomputable def loopToSusp {X : Type u} {Y : Pointed}
         cases h with
         | glue x => exact (g x).toEq)
   map_pt := rfl
+
+/-- `loopToSusp g` is the constant map, for every `g` and also for empty `X`. -/
+theorem loopToSusp_const {X : Type u} {Y : Pointed}
+    (g : X → LoopSpace Y.carrier Y.pt) (z : Suspension X) : (loopToSusp g).toFun z = Y.pt := by
+  induction z using Quot.ind with
+  | _ s => rfl
 
 /-- A pointed map out of the suspension of a nonempty type is constant. -/
 theorem suspMap_eq_const {X : Type u} (x₀ : X) {Y : Pointed}
@@ -352,7 +367,7 @@ noncomputable def inducedPi1FromPointed_id_path (X : Pointed) :
 
 The Freudenthal suspension theorem states that for n-connected X,
 the suspension map Σ : π_k(X) → π_{k+1}(ΣX) is an isomorphism
-for k < 2n and surjective for k = 2n.
+for k ≤ 2n and surjective for k = 2n + 1 (Hatcher, Corollary 4.24).
 
 The theorem is not stated or proved here. Below are the definitions of connectivity.
 -/
@@ -413,7 +428,7 @@ This module establishes the suspension-loop space relationship:
 6. **Connectivity**: Path-connected and simply-connected pointed types
 
 The classical adjunction [ΣX, Y]_* ≅ [X, ΩY]_* is about homotopy classes of maps between
-spaces.  Here it degenerates, because every pointed map out of ΣX is constant.
+spaces.  Here it degenerates, because every pointed map out of ΣX is constant if X has a point.
 -/
 
 end SuspensionLoop
