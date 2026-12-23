@@ -129,9 +129,9 @@ noncomputable def twoInv {f g : OneCell a b} (α : TwoCell f g) : TwoCell g f :=
 
 /-! ## Genuine 2-cells as computational rewrites (`RwEq`)
 
-The following are the operations of a weak 2-groupoid on 2-cells: identity, vertical composition (rewrite concatenation), inverse
-(rewrite reversal), whiskering (one-sided congruence) and horizontal
-composition (two-sided congruence).  Each is a real `RwEq` combinator. -/
+The following are the operations of a weak 2-groupoid on 2-cells: identity, vertical
+composition (rewrite concatenation), inverse (rewrite reversal), whiskering (one-sided
+congruence) and horizontal composition (two-sided congruence).  Each is a real `RwEq` combinator. -/
 
 /-- Identity 2-cell as the reflexive rewrite. -/
 noncomputable def rwId (p : OneCell a b) : RwCell p p := rweq_refl p

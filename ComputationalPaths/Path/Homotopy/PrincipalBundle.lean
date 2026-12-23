@@ -445,7 +445,7 @@ the base.
 -/
 
 /-- Transport of points of a principal bundle along paths in the base, compatible with
-constant paths, composition of paths and the action of G.  The horizontal path from `p` to
+constant paths, composition and reversal of paths and the action of G.  The horizontal path from `p` to
 its lifted end point is not recorded, and nothing is smooth or continuous. -/
 structure ConnectionData (G : Type u) (P : Type u) (B : Type u) where
   /-- The principal bundle. -/
@@ -463,6 +463,12 @@ structure ConnectionData (G : Type u) (P : Type u) (B : Type u) where
   lift_trans : ∀ p b c (γ : Path (bundle.proj p) b) (δ : Path b c),
     horizLift p c (Path.trans γ δ) =
       horizLift (horizLift p b γ) c (by rw [lift_proj]; exact δ)
+  /-- Lifting a path and then its reverse returns to the starting point.  This doesn't
+  follow from the laws above: `γ` followed by `symm γ` isn't the constant path, because it
+  keeps the trace. -/
+  lift_symm : ∀ p b (γ : Path (bundle.proj p) b),
+    horizLift (horizLift p b γ) (bundle.proj p)
+      (by rw [lift_proj]; exact Path.symm γ) = p
   /-- Lifting is G-equivariant. -/
   lift_equivariant : ∀ p b (γ : Path (bundle.proj p) b) g,
     horizLift (bundle.action.act p g) b
@@ -491,6 +497,7 @@ noncomputable def product (grp : GroupData G) (B : Type u) : ConnectionData G (B
   lift_proj := fun _ _ _ => rfl
   lift_refl := fun _ => rfl
   lift_trans := fun _ _ _ _ _ => rfl
+  lift_symm := fun _ _ _ => rfl
   lift_equivariant := fun _ _ _ _ => rfl
 
 end ConnectionData

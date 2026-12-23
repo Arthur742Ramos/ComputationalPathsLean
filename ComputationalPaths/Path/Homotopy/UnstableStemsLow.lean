@@ -13,8 +13,8 @@ suspension enters the definitions.
 - `Pi4S2`, `pi4S2_equiv_z2`: pi_4(S2) is Z/2
 - `Pi5S2`, `pi5S2_equiv_z2`: pi_5(S2) is Z/2
 - `eta`, `nu`, `sigma`: names for chosen generators.  In the literature nu and sigma are
-  generators in pi_7(S4) and pi_15(S8), and the generators of the three groups Z/2 here
-  come from eta by suspension and composition.
+  the classes of the Hopf maps in pi_7(S4) = Z + Z/12 and pi_15(S8) = Z + Z/120, and the
+  generators of the three groups Z/2 here come from eta by suspension and composition.
 
 ## References
 

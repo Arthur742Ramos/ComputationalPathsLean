@@ -10,6 +10,7 @@ pullback `CompPath.Pullback`, whose points are pairs `(x, y)` with a path from `
 - `HomotopyPullbackSquare`: a square that commutes up to Path-valued homotopy and whose
   comparison map to the computational pullback is bijective.
 - `HomotopyPullbackSquare.of_eq`: a strictly commuting square with bijective comparison map.
+  This needs `f x ≠ g y` for all `x` and `y` (`ne_of_compareOfEq_surjective`).
 - `pullback_square_commutes`: the square of the computational pullback is one.
 - `not_homotopyPullback_empty`: a commuting square that is not a homotopy pullback.
 
@@ -62,8 +63,22 @@ noncomputable def compareOfEq {X Y Z P : Type u} {f : X → Z} {g : Y → Z}
     CompPath.Pullback X Y Z f g :=
   CompPath.Pullback.mk (p1 p) (p2 p) (Path.stepChain (_root_.congrArg (fun k => k p) h))
 
+/-- The comparison map of a strictly commuting square is surjective only if `f` and `g`
+agree at no pair of points: its values have one-step traces, and the pullback also has the
+point with the empty trace over each such pair. -/
+theorem ne_of_compareOfEq_surjective {X Y Z P : Type u} {f : X → Z} {g : Y → Z}
+    {p1 : P → X} {p2 : P → Y}
+    (h : (fun p => f (p1 p)) = (fun p => g (p2 p)))
+    (surj : ∀ z, ∃ p : P, compareOfEq h p = z) (x : X) (y : Y) : f x ≠ g y := by
+  intro e
+  obtain ⟨p, hp⟩ := surj (CompPath.Pullback.mk x y (Path.mk [] e))
+  have hs := _root_.congrArg
+    (fun z : CompPath.Pullback X Y Z f g => (CompPath.Pullback.comm z).steps.length) hp
+  simp [compareOfEq, CompPath.Pullback.mk] at hs
+
 /-- A strictly commuting square whose comparison map is bijective is a homotopy pullback
-square. -/
+square.  By `ne_of_compareOfEq_surjective` this applies only when `f` and `g` agree
+nowhere, so that `P` is empty. -/
 noncomputable def of_eq {X Y Z P : Type u} {f : X → Z} {g : Y → Z}
     {p1 : P → X} {p2 : P → Y}
     (h : (fun p => f (p1 p)) = (fun p => g (p2 p)))

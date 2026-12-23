@@ -6,8 +6,9 @@ For a strict group `G`, this module wraps the equivalence `piOneBG ≃ G` from
 
 `piOneBG` is the quotient of formal loop expressions, labelled by elements of `G`, by
 their value in `G`.  This is a bijection for one group at a time, not an adjunction: no
-loop or delooping functor, no pointed maps and no naturality appear here.  The names `loopDeloopAdjunction`,
-`unit` and `counit` refer to the bijection and its two directions.
+loop or delooping functor, no pointed maps and no naturality appear here.  The names
+`loopDeloopAdjunction`, `unit` and `counit` refer to the bijection and its two
+directions.
 
 ## Key Results
 

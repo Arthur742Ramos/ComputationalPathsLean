@@ -267,8 +267,8 @@ open HigherHomotopy in
 /-- π₂(S²) is trivial in the computational paths framework.
 
     In classical homotopy theory, π₂(S²) = ℤ. However, in our setting,
-    `contractibility₃` (all parallel 2-cells are connected by a 3-cell) implies that every 2-loop is equivalent to
-    the identity.
+    `contractibility₃` (all parallel 2-cells are connected by a 3-cell) implies that every
+    2-loop is equivalent to the identity.
 
     This reflects the fact that our framework models the "truncated"
     or "set-level" view of homotopy theory, where higher structure
