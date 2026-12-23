@@ -1,23 +1,39 @@
 /-
-# Higher Topos Theory via Computational Paths
+# Sheaves on a site and adjunctions, with path-valued laws
 
-This module develops higher topos theory using computational paths as the
-fundamental witness structure. Presheaf categories, Grothendieck topologies,
-sheaf conditions, higher stacks, geometric morphisms, classifying topoi,
-and Giraud's axioms are all formulated with Path-based witnesses
-(Step/Path/trans/symm/congrArg/transport).
+Categories, functors, presheaves and adjunctions whose equations are given by computational
+paths.  This is ordinary (1-)category theory: the file is called `HigherToposPaths` for
+historical reasons only.
+
+What is proved:
+
+- Grothendieck topologies in the sieve form of Mac Lane and Moerdijk: the maximal sieve
+  covers, covers are stable under pullback, and covering is local (`HTGTop`).  From these,
+  sieves larger than a cover and intersections of two covers are covers (`HTGTop.cov_of_le`,
+  `HTGTop.cov_inter`).
+- Sheaves as presheaves with unique amalgamation of matching families (`HTSheafCond`).  Every
+  presheaf is a sheaf for the trivial topology (`trivialSheaf`).
+- An example on the category of types, where a sieve covers when its maps are jointly
+  surjective (`surjTop`): every representable presheaf is a sheaf (`homSheaf`), and the
+  constant presheaf `Bool` is not (`constBoolPsh_not_sheaf`).  The families that contain the
+  identity or a map from a nonempty type are not a topology, because they are not stable under
+  pullback (`no_top_of_nonempty`).
+- The Yoneda lemma: `yoneda_fwd` and `yoneda_bwd` are inverse to each other.
+- Right adjoints preserve terminal objects (`HTAdj.mapTerminal`), so `constBool` has no left
+  adjoint, while exponentials have one (`expAdj`).
+- Any presheaf with the characteristic properties of the plus construction identifies two
+  sections of `F` exactly when they agree on a cover (`HTPlusConstr.eta_eq_iff`).
+
+Not here: sheafification, topoi, stacks or anything about ∞-categories.
 
 ## References
 
-- Lurie, *Higher Topos Theory*
-- Mac Lane & Moerdijk, *Sheaves in Geometry and Logic*
+- Mac Lane & Moerdijk, *Sheaves in Geometry and Logic*, Chapter III
 - de Queiroz et al., *Propositional equality, identity types, and direct
   computational paths*
 -/
 
 import ComputationalPaths.Path.Basic.Core
-
-set_option linter.unusedVariables false
 
 namespace ComputationalPaths
 namespace Path
@@ -25,10 +41,12 @@ namespace HigherToposPaths
 
 open Path
 
-universe u v w
+universe u v
 
 /-! ## Path-based category infrastructure -/
 
+/-- A category with path-valued laws.  Composition is written in diagram order:
+`comp f g` is `f` followed by `g`. -/
 structure HTCat where
   Obj : Type u
   Hom : Obj → Obj → Type v
@@ -41,6 +59,7 @@ structure HTCat where
 
 variable {C : HTCat.{u, v}}
 
+/-- A functor. -/
 structure HTFun (C D : HTCat.{u, v}) where
   obj : C.Obj → D.Obj
   map : {A B : C.Obj} → C.Hom A B → D.Hom (obj A) (obj B)
@@ -48,6 +67,7 @@ structure HTFun (C D : HTCat.{u, v}) where
   map_comp : {A B E : C.Obj} → (f : C.Hom A B) → (g : C.Hom B E) →
     Path (map (C.comp f g)) (D.comp (map f) (map g))
 
+/-- A natural transformation. -/
 structure HTNat {C D : HTCat.{u, v}} (F G : HTFun C D) where
   app : (A : C.Obj) → D.Hom (F.obj A) (G.obj A)
   natural : {A B : C.Obj} → (f : C.Hom A B) →
@@ -55,6 +75,7 @@ structure HTNat {C D : HTCat.{u, v}} (F G : HTFun C D) where
 
 /-! ## Presheaf categories -/
 
+/-- A presheaf: sections over each object, with contravariant restriction. -/
 structure HTPSh (C : HTCat.{u, v}) where
   sec : C.Obj → Type v
   res : {A B : C.Obj} → C.Hom A B → sec B → sec A
@@ -62,18 +83,19 @@ structure HTPSh (C : HTCat.{u, v}) where
   res_comp : {A B E : C.Obj} → (f : C.Hom A B) → (g : C.Hom B E) →
     (s : sec E) → Path (res (C.comp f g) s) (res f (res g s))
 
+/-- A morphism of presheaves. -/
 structure HTPShMor {C : HTCat.{u, v}} (F G : HTPSh C) where
   comp_at : (A : C.Obj) → F.sec A → G.sec A
   nat : {A B : C.Obj} → (f : C.Hom A B) → (s : F.sec B) →
     Path (comp_at A (F.res f s)) (G.res f (comp_at B s))
 
-/-! ## Theorem 1: Presheaf identity morphism -/
+/-! ## Presheaf identity morphism -/
 
 noncomputable def presheaf_id_mor (F : HTPSh C) : HTPShMor F F where
   comp_at := fun _ s => s
   nat := fun _ _ => Path.refl _
 
-/-! ## Theorem 2: Presheaf morphism composition -/
+/-! ## Presheaf morphism composition -/
 
 noncomputable def presheaf_comp_mor {F G H : HTPSh C}
     (α : HTPShMor F G) (β : HTPShMor G H) : HTPShMor F H where
@@ -83,7 +105,7 @@ noncomputable def presheaf_comp_mor {F G H : HTPSh C}
       (congrArg (β.comp_at A) (α.nat f s))
       (β.nat f (α.comp_at B s))
 
-/-! ## Theorem 3–5: Category laws for presheaf morphisms -/
+/-! ## Category laws for presheaf morphisms -/
 
 theorem presheaf_id_left (F G : HTPSh C)
     (α : HTPShMor F G) (A : C.Obj) (s : F.sec A) :
@@ -103,6 +125,7 @@ theorem presheaf_comp_assoc {F G H K : HTPSh C}
 
 /-! ## Grothendieck topology -/
 
+/-- A sieve on `c`: a family of morphisms into `c` closed under precomposition. -/
 structure HTSieve (C : HTCat.{u, v}) (c : C.Obj) where
   mem : {d : C.Obj} → C.Hom d c → Prop
   closed : {d e : C.Obj} → (f : C.Hom d c) → (g : C.Hom e d) →
@@ -112,11 +135,81 @@ noncomputable def maxSieve (C : HTCat.{u, v}) (c : C.Obj) : HTSieve C c where
   mem := fun _ => True
   closed := fun _ _ _ => True.intro
 
-structure HTGTop (C : HTCat.{u, v}) where
-  cov : (c : C.Obj) → HTSieve C c → Prop
-  max_cov : (c : C.Obj) → cov c (maxSieve C c)
+@[ext] theorem HTSieve.ext {c : C.Obj} {S T : HTSieve C c}
+    (h : ∀ {d : C.Obj} (f : C.Hom d c), S.mem f ↔ T.mem f) : S = T := by
+  cases S with
+  | mk m₁ _ =>
+    cases T with
+    | mk m₂ _ =>
+      have : @m₁ = @m₂ := funext fun d => funext fun f => propext (h f)
+      cases this
+      rfl
 
-/-! ## Theorem 6–7: Topology basics -/
+/-- The pullback of a sieve on `c` along `f : d ⟶ c`: the `g` with `g` then `f` in the
+sieve. -/
+def HTSieve.pullback {c : C.Obj} (S : HTSieve C c) {d : C.Obj} (f : C.Hom d c) :
+    HTSieve C d where
+  mem := fun g => S.mem (C.comp g f)
+  closed := fun g h hg => by
+    rw [(C.assoc h g f).toEq]
+    exact S.closed _ h hg
+
+/-- The intersection of two sieves. -/
+def HTSieve.inter {c : C.Obj} (S T : HTSieve C c) : HTSieve C c where
+  mem := fun f => S.mem f ∧ T.mem f
+  closed := fun f g h => ⟨S.closed f g h.1, T.closed f g h.2⟩
+
+/-- Pulling a sieve back along one of its members gives the maximal sieve. -/
+theorem HTSieve.pullback_of_mem {c : C.Obj} (S : HTSieve C c) {d : C.Obj} {f : C.Hom d c}
+    (hf : S.mem f) : S.pullback f = maxSieve C d :=
+  HTSieve.ext fun g => ⟨fun _ => True.intro, fun _ => S.closed f g hf⟩
+
+/-- A Grothendieck topology (Mac Lane and Moerdijk, III.2, Definition 1). -/
+structure HTGTop (C : HTCat.{u, v}) where
+  /-- The covering sieves of each object. -/
+  cov : (c : C.Obj) → HTSieve C c → Prop
+  /-- The maximal sieve covers. -/
+  max_cov : (c : C.Obj) → cov c (maxSieve C c)
+  /-- Covers are stable under pullback. -/
+  pull_cov : {c d : C.Obj} → {S : HTSieve C c} → cov c S → (f : C.Hom d c) →
+    cov d (S.pullback f)
+  /-- A sieve covers if its pullbacks along the members of a cover do. -/
+  local_cov : {c : C.Obj} → {S : HTSieve C c} → cov c S → (T : HTSieve C c) →
+    (∀ {d : C.Obj} (f : C.Hom d c), S.mem f → cov d (T.pullback f)) → cov c T
+
+/-- A sieve that contains a cover is a cover. -/
+theorem HTGTop.cov_of_le (J : HTGTop C) {c : C.Obj} {S T : HTSieve C c} (hS : J.cov c S)
+    (h : ∀ {d : C.Obj} (f : C.Hom d c), S.mem f → T.mem f) : J.cov c T :=
+  J.local_cov hS T fun f hf => by
+    rw [T.pullback_of_mem (h f hf)]
+    exact J.max_cov _
+
+/-- Two covers have a common refinement, their intersection. -/
+theorem HTGTop.cov_inter (J : HTGTop C) {c : C.Obj} {S T : HTSieve C c}
+    (hS : J.cov c S) (hT : J.cov c T) : J.cov c (S.inter T) :=
+  J.local_cov hS _ fun f hf =>
+    J.cov_of_le (J.pull_cov hT f) fun g hg => ⟨S.closed f g hf, hg⟩
+
+/-- The trivial topology: only the maximal sieves cover. -/
+def trivialTop (C : HTCat.{u, v}) : HTGTop C where
+  cov := fun c S => S = maxSieve C c
+  max_cov := fun _ => rfl
+  pull_cov := fun h f => by subst h; rfl
+  local_cov := fun {c S} h T hT => by
+    subst h
+    refine HTSieve.ext fun f => ⟨fun _ => True.intro, fun _ => ?_⟩
+    have h1 : (T.pullback f).mem (C.id _) := by
+      rw [hT f True.intro]
+      exact True.intro
+    have h2 : T.mem (C.comp (C.id _) f) := h1
+    rwa [(C.id_left f).toEq] at h2
+
+/-- A category with a Grothendieck topology on it. -/
+structure HTSite where
+  cat : HTCat.{u, v}
+  top : HTGTop cat
+
+/-! ## Topology basics -/
 
 theorem max_sieve_covers (J : HTGTop C) (c : C.Obj) :
     J.cov c (maxSieve C c) := J.max_cov c
@@ -127,18 +220,22 @@ theorem sieve_closed {c : C.Obj} (S : HTSieve C c) {d e : C.Obj}
 
 /-! ## Sheaf condition via path descent -/
 
+/-- A matching family for `F` on a sieve: a section over the source of each member,
+compatible with restriction. -/
 structure HTMatch {C : HTCat.{u, v}} (F : HTPSh C) {c : C.Obj} (S : HTSieve C c) where
   fam : {d : C.Obj} → (f : C.Hom d c) → S.mem f → F.sec d
   compat : {d e : C.Obj} → (f : C.Hom d c) → (g : C.Hom e d) →
     (hf : S.mem f) →
     Path (F.res g (fam f hf)) (fam (C.comp g f) (S.closed f g hf))
 
+/-- An amalgamation of a matching family: one section that restricts to all of it. -/
 structure HTAmalg {C : HTCat.{u, v}} {F : HTPSh C} {c : C.Obj}
     {S : HTSieve C c} (m : HTMatch F S) where
   glob : F.sec c
   restricts : {d : C.Obj} → (f : C.Hom d c) → (hf : S.mem f) →
     Path (F.res f glob) (m.fam f hf)
 
+/-- The sheaf condition: matching families on covers have exactly one amalgamation. -/
 structure HTSheafCond {C : HTCat.{u, v}} (J : HTGTop C) (F : HTPSh C) where
   amalg : {c : C.Obj} → {S : HTSieve C c} →
     J.cov c S → (m : HTMatch F S) → HTAmalg m
@@ -146,11 +243,12 @@ structure HTSheafCond {C : HTCat.{u, v}} (J : HTGTop C) (F : HTPSh C) where
     (hS : J.cov c S) → (m : HTMatch F S) →
     (a₁ a₂ : HTAmalg m) → a₁.glob = a₂.glob
 
+/-- A sheaf. -/
 structure HTSheaf (C : HTCat.{u, v}) (J : HTGTop C) where
   psh : HTPSh C
   cond : HTSheafCond J psh
 
-/-! ## Theorem 8: Amalgamation restricts correctly -/
+/-! ## Amalgamation restricts correctly -/
 
 noncomputable def amalg_restricts {J : HTGTop C} {F : HTPSh C}
     {c : C.Obj} {S : HTSieve C c}
@@ -159,7 +257,7 @@ noncomputable def amalg_restricts {J : HTGTop C} {F : HTPSh C}
     Path (F.res f (sc.amalg hS m).glob) (m.fam f hf) :=
   (sc.amalg hS m).restricts f hf
 
-/-! ## Theorem 9: Sheaf uniqueness -/
+/-! ## Sheaf uniqueness -/
 
 theorem sheaf_unique {J : HTGTop C} {F : HTPSh C}
     {c : C.Obj} {S : HTSieve C c}
@@ -167,7 +265,7 @@ theorem sheaf_unique {J : HTGTop C} {F : HTPSh C}
     (a₁ a₂ : HTAmalg m) : a₁.glob = a₂.glob :=
   sc.uniq hS m a₁ a₂
 
-/-! ## Theorem 10: Amalgamation restriction via congrArg -/
+/-! ## Amalgamation restriction via congrArg -/
 
 noncomputable def amalg_restrict_congr {J : HTGTop C} {F : HTPSh C}
     {c : C.Obj} {S : HTSieve C c}
@@ -177,32 +275,30 @@ noncomputable def amalg_restrict_congr {J : HTGTop C} {F : HTPSh C}
          (F.res g (m.fam f hf)) :=
   congrArg (F.res g) ((sc.amalg hS m).restricts f hf)
 
-/-! ## Higher stacks via path groupoid objects -/
+/-- Every presheaf is a sheaf for the trivial topology: a matching family on the maximal
+sieve is determined by its section at the identity. -/
+noncomputable def trivialSheaf (F : HTPSh C) : HTSheafCond (trivialTop C) F where
+  amalg := fun {c S} hS m =>
+    have hid : S.mem (C.id c) := by
+      have h : S = maxSieve C c := hS
+      rw [h]; exact True.intro
+    { glob := m.fam (C.id c) hid
+      restricts := fun f hf => Path.ofEq <| by
+        rw [(m.compat (C.id c) f hid).toEq]
+        have key : ∀ {g : C.Hom _ c} (hg : S.mem g), g = f → m.fam g hg = m.fam f hf := by
+          intro g hg h
+          subst h
+          rfl
+        exact key _ (C.id_right f).toEq }
+  uniq := fun {c S} hS m a₁ a₂ => by
+    have h : S = maxSieve C c := hS
+    have hid : S.mem (C.id c) := by rw [h]; exact True.intro
+    rw [← (F.res_id c a₁.glob).toEq, ← (F.res_id c a₂.glob).toEq,
+      (a₁.restricts _ hid).toEq, (a₂.restricts _ hid).toEq]
 
-structure HTSimp (C : HTCat.{u, v}) where
-  lev : Nat → C.Obj
-  face : (n : Nat) → Fin (n + 2) → C.Hom (lev (n + 1)) (lev n)
-  degen : (n : Nat) → Fin (n + 1) → C.Hom (lev n) (lev (n + 1))
-  face_degen_id : (n : Nat) → (i : Fin (n + 1)) →
-    Path (C.comp (degen n i) (face n i.castSucc)) (C.id (lev n))
+/-! ## Adjunctions -/
 
-structure HTGrpd (C : HTCat.{u, v}) extends HTSimp C where
-  inv : C.Hom (lev 1) (lev 1)
-  inv_inv : Path (C.comp inv inv) (C.id (lev 1))
-
-/-! ## Theorem 11: Groupoid inverse is involutive -/
-
-noncomputable def grpd_inv_involutive (G : HTGrpd C) :
-    Path (C.comp G.inv G.inv) (C.id (G.lev 1)) := G.inv_inv
-
-/-! ## Theorem 12: Groupoid face-degeneracy cancellation -/
-
-noncomputable def grpd_face_degen (G : HTGrpd C) (i : Fin 1) :
-    Path (C.comp (G.degen 0 i) (G.face 0 i.castSucc)) (C.id (G.lev 0)) :=
-  G.face_degen_id 0 i
-
-/-! ## Geometric morphisms via path adjunctions -/
-
+/-- An adjunction, `L` left adjoint to `R`, by unit, counit and the triangle laws. -/
 structure HTAdj {C D : HTCat.{u, v}} (L : HTFun C D) (R : HTFun D C) where
   unit : (A : C.Obj) → C.Hom A (R.obj (L.obj A))
   counit : (B : D.Obj) → D.Hom (L.obj (R.obj B)) B
@@ -268,33 +364,38 @@ theorem constBool_no_left_adjoint (L : HTFun typeCat typeCat) :
     adj.map_terminal one (X := Unit) _ _
   exact Bool.noConfusion (congrFun h ())
 
-structure HTGeom (E F : HTCat.{u, v}) where
-  direct : HTFun E F
-  inverse : HTFun F E
-  adj : HTAdj inverse direct
+/-- The functor `X ↦ X × A` on types. -/
+noncomputable def prodFun (A : Type) : HTFun typeCat typeCat where
+  obj := fun X => X × A
+  map := fun f p => (f p.1, p.2)
+  map_id := fun _ => Path.refl _
+  map_comp := fun _ _ => Path.refl _
 
-/-! ## Theorem 13: Geometric morphism left triangle -/
+/-- The functor `X ↦ (A → X)` on types. -/
+noncomputable def expFun (A : Type) : HTFun typeCat typeCat where
+  obj := fun X => A → X
+  map := fun f h a => f (h a)
+  map_id := fun _ => Path.refl _
+  map_comp := fun _ _ => Path.refl _
 
-noncomputable def geom_tri_L {E F : HTCat.{u, v}} (gm : HTGeom E F) (A : F.Obj) :
-    Path (E.comp (gm.inverse.map (gm.adj.unit A)) (gm.adj.counit (gm.inverse.obj A)))
-         (E.id (gm.inverse.obj A)) :=
-  gm.adj.tri_L A
+/-- Product with `A` is left adjoint to the functions out of `A`: the unit is pairing and
+the counit is evaluation. -/
+noncomputable def expAdj (A : Type) : HTAdj (prodFun A) (expFun A) where
+  unit := fun _ x a => (x, a)
+  counit := fun _ p => p.1 p.2
+  unit_nat := fun _ => Path.refl _
+  counit_nat := fun _ => Path.refl _
+  tri_L := fun _ => Path.refl _
+  tri_R := fun _ => Path.refl _
 
-/-! ## Theorem 14: Geometric morphism right triangle -/
-
-noncomputable def geom_tri_R {E F : HTCat.{u, v}} (gm : HTGeom E F) (B : E.Obj) :
-    Path (F.comp (gm.adj.unit (gm.direct.obj B)) (gm.direct.map (gm.adj.counit B)))
-         (F.id (gm.direct.obj B)) :=
-  gm.adj.tri_R B
-
-/-! ## Theorem 15: Functor composition preserves identity via trans -/
+/-! ## Functor composition preserves identity via trans -/
 
 noncomputable def fun_comp_id {C D E : HTCat.{u, v}}
     (F : HTFun C D) (G : HTFun D E) (A : C.Obj) :
     Path (G.map (F.map (C.id A))) (E.id (G.obj (F.obj A))) :=
   Path.trans (congrArg G.map (F.map_id A)) (G.map_id (F.obj A))
 
-/-! ## Theorem 16: Functor composition preserves composition via trans -/
+/-! ## Functor composition preserves composition via trans -/
 
 noncomputable def fun_comp_comp {C D E : HTCat.{u, v}}
     (F : HTFun C D) (G : HTFun D E)
@@ -303,182 +404,10 @@ noncomputable def fun_comp_comp {C D E : HTCat.{u, v}}
          (E.comp (G.map (F.map f)) (G.map (F.map g))) :=
   Path.trans (congrArg G.map (F.map_comp f g)) (G.map_comp (F.map f) (F.map g))
 
-/-! ## Classifying topos -/
+/-! ## Amalgamation of local data -/
 
-structure HTSite where
-  cat : HTCat.{u, v}
-  top : HTGTop cat
-
-structure HTFlat (C D : HTCat.{u, v}) extends HTFun C D
-
-/-- Move a morphism along paths between its endpoints. -/
-noncomputable def HTCat.homCast (E : HTCat.{u, v}) {X X' Y Y' : E.Obj}
-    (p : Path X X') (q : Path Y Y') (h : E.Hom X Y) : E.Hom X' Y' :=
-  p.toEq ▸ q.toEq ▸ h
-
-theorem HTCat.homCast_heq (E : HTCat.{u, v}) {X X' Y Y' : E.Obj}
-    (p : Path X X') (q : Path Y Y') (h : E.Hom X Y) : HEq (E.homCast p q h) h := by
-  obtain ⟨_, rfl⟩ := p
-  obtain ⟨_, rfl⟩ := q
-  rfl
-
-/-- A classifying topos of a site.  `IsTopos` says which categories count as
-topoi: the universal property is about topoi only, and it fails for arbitrary
-categories (`no_geom_from_empty`).  The inverse image of the classifying morphism
-restricts to the given functor, on objects and on morphisms. -/
-structure HTClassTopos (site : HTSite.{u, v}) (IsTopos : HTCat.{u, v} → Prop) where
-  topos : HTCat.{u, v}
-  isTopos : IsTopos topos
-  embed : HTFun site.cat topos
-  universal : (E : HTCat.{u, v}) → IsTopos E → HTFlat site.cat E → HTGeom E topos
-  restricts : (E : HTCat.{u, v}) → (hE : IsTopos E) → (F : HTFlat site.cat E) →
-    (A : site.cat.Obj) → Path ((universal E hE F).inverse.obj (embed.obj A)) (F.obj A)
-  restricts_map : (E : HTCat.{u, v}) → (hE : IsTopos E) → (F : HTFlat site.cat E) →
-    {A B : site.cat.Obj} → (f : site.cat.Hom A B) →
-    Path (E.homCast (restricts E hE F A) (restricts E hE F B)
-      ((universal E hE F).inverse.map (embed.map f))) (F.map f)
-
-/-- Functors that differ on a morphism have different classifying morphisms, even if they
-agree on objects. -/
-theorem HTClassTopos.map_eq {site : HTSite.{u, v}} {IsTopos : HTCat.{u, v} → Prop}
-    (ct : HTClassTopos site IsTopos) (E : HTCat.{u, v}) (hE : IsTopos E)
-    (F G : HTFlat site.cat E) (h : ct.universal E hE F = ct.universal E hE G)
-    {A B : site.cat.Obj} (f : site.cat.Hom A B) :
-    HEq (F.map f) (G.map f) := by
-  have key : ∀ F : HTFlat site.cat E,
-      HEq ((ct.universal E hE F).inverse.map (ct.embed.map f)) (F.map f) := fun F =>
-    (E.homCast_heq _ _ _).symm.trans (heq_of_eq (ct.restricts_map E hE F f).toEq)
-  exact (key F).symm.trans (h ▸ key G)
-
-/-- The category with one object and one morphism. -/
-noncomputable def pointCat : HTCat.{u, v} where
-  Obj := PUnit
-  Hom := fun _ _ => PUnit
-  id := fun _ => ⟨⟩
-  comp := fun _ _ => ⟨⟩
-  assoc := fun _ _ _ => Path.refl _
-  id_left := fun _ => Path.refl _
-  id_right := fun _ => Path.refl _
-
-/-- The category without objects. -/
-noncomputable def emptyCat : HTCat.{u, v} where
-  Obj := PEmpty
-  Hom := fun _ _ => PUnit
-  id := fun _ => ⟨⟩
-  comp := fun _ _ => ⟨⟩
-  assoc := fun _ _ _ => Path.refl _
-  id_left := fun _ => Path.refl _
-  id_right := fun _ => Path.refl _
-
-/-- No geometric morphism goes from the empty category to a category with an
-object, since its inverse image would have to send that object somewhere. -/
-theorem no_geom_from_empty (T : HTCat.{u, v}) (t : T.Obj) :
-    ¬ Nonempty (HTGeom emptyCat.{u, v} T) :=
-  fun ⟨gm⟩ => PEmpty.elim (gm.inverse.obj t)
-
-/-- The empty category is therefore not among the topoi of a classifying topos
-unless the site is empty as well. -/
-theorem HTClassTopos.not_isTopos_empty {site : HTSite.{u, v}}
-    {IsTopos : HTCat.{u, v} → Prop} (ct : HTClassTopos site IsTopos)
-    (F : HTFlat site.cat emptyCat.{u, v}) (t : ct.topos.Obj) :
-    ¬ IsTopos emptyCat.{u, v} :=
-  fun h => no_geom_from_empty ct.topos t ⟨ct.universal _ h F⟩
-
-/-- The one-point site is classified by the one-point category among the
-categories equal to it. -/
-noncomputable def pointClassTopos (J : HTGTop pointCat.{u, v}) :
-    HTClassTopos ⟨pointCat.{u, v}, J⟩ (· = pointCat) where
-  topos := pointCat
-  isTopos := rfl
-  embed := ⟨fun _ => ⟨⟩, fun _ => ⟨⟩, fun _ => Path.refl _, fun _ _ => Path.refl _⟩
-  universal := fun E hE _ => by
-    subst hE
-    exact
-    { direct := ⟨fun _ => ⟨⟩, fun _ => ⟨⟩, fun _ => Path.refl _, fun _ _ => Path.refl _⟩
-      inverse := ⟨fun _ => ⟨⟩, fun _ => ⟨⟩, fun _ => Path.refl _, fun _ _ => Path.refl _⟩
-      adj := ⟨fun _ => ⟨⟩, fun _ => ⟨⟩, fun _ => Path.refl _, fun _ => Path.refl _,
-        fun _ => Path.refl _, fun _ => Path.refl _⟩ }
-  restricts := fun _ hE F A => Path.ofEq (by subst hE; rfl)
-  restricts_map := fun _ hE F _ _ f => Path.ofEq (by subst hE; rfl)
-
-/-! ## Theorem 17: Embedding preserves identity -/
-
-noncomputable def classify_embed_id {site : HTSite.{u, v}}
-    {IsTopos : HTCat.{u, v} → Prop} (ct : HTClassTopos site IsTopos)
-    (A : site.cat.Obj) :
-    Path (ct.embed.map (site.cat.id A)) (ct.topos.id (ct.embed.obj A)) :=
-  ct.embed.map_id A
-
-/-! ## Theorem 18: Embedding preserves composition -/
-
-noncomputable def classify_embed_comp {site : HTSite.{u, v}}
-    {IsTopos : HTCat.{u, v} → Prop} (ct : HTClassTopos site IsTopos)
-    {A B E : site.cat.Obj} (f : site.cat.Hom A B) (g : site.cat.Hom B E) :=
-  ct.embed.map_comp f g
-
-/-! ## Giraud's axioms via path colimits -/
-
-structure HTCoprod (C : HTCat.{u, v}) (A B : C.Obj) where
-  obj : C.Obj
-  inl : C.Hom A obj
-  inr : C.Hom B obj
-  elim : {X : C.Obj} → C.Hom A X → C.Hom B X → C.Hom obj X
-  inl_elim : {X : C.Obj} → (f : C.Hom A X) → (g : C.Hom B X) →
-    Path (C.comp inl (elim f g)) f
-  inr_elim : {X : C.Obj} → (f : C.Hom A X) → (g : C.Hom B X) →
-    Path (C.comp inr (elim f g)) g
-
-structure HTCoeq (C : HTCat.{u, v}) {A B : C.Obj} (f g : C.Hom A B) where
-  obj : C.Obj
-  proj : C.Hom B obj
-  cond : Path (C.comp f proj) (C.comp g proj)
-  elim : {X : C.Obj} → (h : C.Hom B X) → Path (C.comp f h) (C.comp g h) →
-    C.Hom obj X
-  proj_elim : {X : C.Obj} → (h : C.Hom B X) →
-    (p : Path (C.comp f h) (C.comp g h)) →
-    Path (C.comp proj (elim h p)) h
-
-structure HTEffEpi (C : HTCat.{u, v}) {A B : C.Obj} (e : C.Hom A B) where
-  ker : C.Obj
-  pr1 : C.Hom ker A
-  pr2 : C.Hom ker A
-  rel : Path (C.comp pr1 e) (C.comp pr2 e)
-
-structure HTGiraud (C : HTCat.{u, v}) where
-  has_coprod : (A B : C.Obj) → HTCoprod C A B
-  has_coeq : {A B : C.Obj} → (f g : C.Hom A B) → HTCoeq C f g
-  gens : List C.Obj
-
-/-! ## Theorem 19: Coproduct inl cancellation -/
-
-noncomputable def coprod_inl_cancel {A B : C.Obj}
-    (cp : HTCoprod C A B) {X : C.Obj} (f : C.Hom A X) (g : C.Hom B X) :
-    Path (C.comp cp.inl (cp.elim f g)) f := cp.inl_elim f g
-
-/-! ## Theorem 20: Coproduct inr cancellation -/
-
-noncomputable def coprod_inr_cancel {A B : C.Obj}
-    (cp : HTCoprod C A B) {X : C.Obj} (f : C.Hom A X) (g : C.Hom B X) :
-    Path (C.comp cp.inr (cp.elim f g)) g := cp.inr_elim f g
-
-/-! ## Theorem 21: Coequalizer absorbs relation -/
-
-noncomputable def coeq_absorbs {A B : C.Obj} {f g : C.Hom A B} (cq : HTCoeq C f g) :
-    Path (C.comp f cq.proj) (C.comp g cq.proj) := cq.cond
-
-/-! ## Theorem 22: Coequalizer universal property -/
-
-noncomputable def coeq_univ {A B : C.Obj} {f g : C.Hom A B} (cq : HTCoeq C f g)
-    {X : C.Obj} (h : C.Hom B X) (p : Path (C.comp f h) (C.comp g h)) :
-    Path (C.comp cq.proj (cq.elim h p)) h := cq.proj_elim h p
-
-/-! ## Theorem 23: Effective epi kernel relation -/
-
-noncomputable def eff_epi_rel {A B : C.Obj} {e : C.Hom A B} (eff : HTEffEpi C e) :
-    Path (C.comp eff.pr1 e) (C.comp eff.pr2 e) := eff.rel
-
-/-! ## Path descent -/
-
+/-- The data of a matching family again, with the topology and the sieve as parameters;
+`descent_to_match` is the comparison. -/
 structure HTDescent {C : HTCat.{u, v}} {J : HTGTop C}
     {c : C.Obj} {S : HTSieve C c} (F : HTPSh C) where
   loc : {d : C.Obj} → (f : C.Hom d c) → S.mem f → F.sec d
@@ -486,7 +415,7 @@ structure HTDescent {C : HTCat.{u, v}} {J : HTGTop C}
     (hf : S.mem f) →
     Path (F.res g (loc f hf)) (loc (C.comp g f) (S.closed f g hf))
 
-/-! ## Theorem 24: Descent datum to matching family -/
+/-! ## Descent datum to matching family -/
 
 noncomputable def descent_to_match {J : HTGTop C} {c : C.Obj}
     {S : HTSieve C c} {F : HTPSh C}
@@ -494,7 +423,7 @@ noncomputable def descent_to_match {J : HTGTop C} {c : C.Obj}
   fam := dd.loc
   compat := dd.cocycle
 
-/-! ## Theorem 25: Sheaf descent yields global section -/
+/-! ## Sheaf descent yields global section -/
 
 noncomputable def sheaf_descent {J : HTGTop C} {c : C.Obj}
     {S : HTSieve C c} {F : HTPSh C}
@@ -502,7 +431,7 @@ noncomputable def sheaf_descent {J : HTGTop C} {c : C.Obj}
     (dd : HTDescent (C := C) (J := J) (S := S) F) : F.sec c :=
   (sc.amalg hS (descent_to_match dd)).glob
 
-/-! ## Theorem 26: Descended section restricts to local data -/
+/-! ## Descended section restricts to local data -/
 
 noncomputable def descended_restricts {J : HTGTop C} {c : C.Obj}
     {S : HTSieve C c} {F : HTPSh C}
@@ -514,32 +443,114 @@ noncomputable def descended_restricts {J : HTGTop C} {c : C.Obj}
 
 /-! ## Representable presheaf and Yoneda -/
 
+/-- The presheaf of morphisms into `c`. -/
 noncomputable def yoneda (C : HTCat.{u, v}) (c : C.Obj) : HTPSh C where
   sec := fun d => C.Hom d c
   res := fun f g => C.comp f g
-  res_id := fun A s => C.id_left s
+  res_id := fun _ s => C.id_left s
   res_comp := fun f g s => C.assoc f g s
 
-/-! ## Theorem 27: Yoneda forward map -/
+/-! ## Yoneda forward map -/
 
 noncomputable def yoneda_fwd {c : C.Obj} {F : HTPSh C}
     (α : HTPShMor (yoneda C c) F) : F.sec c :=
   α.comp_at c (C.id c)
 
-/-! ## Theorem 28: Yoneda backward map -/
+/-! ## Yoneda backward map -/
 
 noncomputable def yoneda_bwd {c : C.Obj} {F : HTPSh C}
     (s : F.sec c) : HTPShMor (yoneda C c) F where
-  comp_at := fun d f => F.res f s
-  nat := fun {A B} f g => F.res_comp f g s
+  comp_at := fun _ f => F.res f s
+  nat := fun f g => F.res_comp f g s
 
-/-! ## Theorem 29: Yoneda roundtrip -/
+/-! ## Yoneda roundtrip -/
 
 noncomputable def yoneda_roundtrip {c : C.Obj} {F : HTPSh C} (s : F.sec c) :
     Path (yoneda_fwd (yoneda_bwd s)) s :=
   F.res_id c s
 
-/-! ## Theorem 30: Natural transformation vertical composition -/
+/-- The other roundtrip: a morphism out of `yoneda C c` is determined by the section that it
+gives at the identity. -/
+noncomputable def yoneda_roundtrip' {c : C.Obj} {F : HTPSh C}
+    (α : HTPShMor (yoneda C c) F) {d : C.Obj} (f : C.Hom d c) :
+    Path ((yoneda_bwd (yoneda_fwd α)).comp_at d f) (α.comp_at d f) :=
+  Path.trans (Path.symm (α.nat f (C.id c))) (congrArg (α.comp_at d) (C.id_right f))
+
+/-! ## Example: sheaves on the category of types -/
+
+/-- The topology on types in which a sieve covers `X` when its maps are jointly
+surjective. -/
+def surjTop : HTGTop typeCat where
+  cov := fun X S => ∀ x : X, ∃ (D : Type) (f : D → X) (y : D), S.mem (d := D) f ∧ f y = x
+  max_cov := fun X x => ⟨X, fun y => y, x, True.intro, rfl⟩
+  pull_cov := fun {X Y S} hS f y => by
+    obtain ⟨D, g, z, hg, hz⟩ := hS (f y)
+    refine ⟨Unit, fun _ => y, (), ?_, rfl⟩
+    have h : S.mem (d := Unit) (fun _ => g z) :=
+      S.closed (d := D) (e := Unit) g (fun _ => z) hg
+    rw [hz] at h
+    exact h
+  local_cov := fun {X S} hS T hT x => by
+    obtain ⟨D, f, y, hf, rfl⟩ := hS x
+    obtain ⟨E, g, z, hg, rfl⟩ := hT f hf y
+    exact ⟨E, fun e => f (g e), z, hg, rfl⟩
+
+/-- A cover for `surjTop` contains the map from the one-point type to any point. -/
+theorem surjTop_point {X : Type} {S : HTSieve typeCat X} (hS : surjTop.cov X S) (x : X) :
+    S.mem (d := Unit) (fun _ => x) := by
+  obtain ⟨D, f, y, hf, rfl⟩ := hS x
+  exact S.closed (d := D) (e := Unit) f (fun _ => y) hf
+
+/-- For every type `Y`, the presheaf of functions into `Y` is a sheaf for `surjTop`: functions
+on the sources of a jointly surjective family that match glue to exactly one function. -/
+noncomputable def homSheaf (Y : Type) : HTSheafCond surjTop (yoneda typeCat Y) where
+  amalg := fun {X S} hS m =>
+    { glob := fun x => m.fam (d := Unit) (fun _ => x) (surjTop_point hS x) ()
+      restricts := fun {D} f hf => Path.ofEq <| funext fun y =>
+        (congrFun (m.compat (d := D) (e := Unit) f (fun _ => y) hf).toEq ()).symm }
+  uniq := fun {X S} hS m a₁ a₂ => funext fun x => by
+    have h₁ := congrFun (a₁.restricts (d := Unit) _ (surjTop_point hS x)).toEq ()
+    have h₂ := congrFun (a₂.restricts (d := Unit) _ (surjTop_point hS x)).toEq ()
+    exact h₁.trans h₂.symm
+
+/-- A sheaf for `surjTop` has at most one section over the empty type, because the empty
+sieve covers it. -/
+theorem surjTop_sheaf_empty {F : HTPSh typeCat} (h : HTSheafCond surjTop F)
+    (s t : F.sec Empty) : s = t :=
+  let S : HTSieve typeCat Empty := ⟨fun _ => False, fun _ _ h => h⟩
+  let m : HTMatch F S := ⟨fun _ h => h.elim, fun _ _ h => h.elim⟩
+  h.uniq (S := S) (fun x => x.elim) m ⟨s, fun _ h => h.elim⟩ ⟨t, fun _ h => h.elim⟩
+
+/-- The constant presheaf `Bool` on types. -/
+noncomputable def constBoolPsh : HTPSh typeCat where
+  sec := fun _ => Bool
+  res := fun _ s => s
+  res_id := fun _ _ => Path.refl _
+  res_comp := fun _ _ _ => Path.refl _
+
+/-- The constant presheaf `Bool` is not a sheaf for `surjTop`, although it is one for the
+trivial topology (`trivialSheaf`). -/
+theorem constBoolPsh_not_sheaf : ¬ Nonempty (HTSheafCond surjTop constBoolPsh) :=
+  fun ⟨h⟩ => Bool.noConfusion (surjTop_sheaf_empty h true false)
+
+/-- Calling a sieve a cover when it contains the identity or a map from a nonempty type
+satisfies `max_cov` but is not a topology: the sieve on `Bool` of the maps with only the value
+`true` would cover, and its pullback along the point `false` contains only maps from empty
+types. -/
+theorem no_top_of_nonempty :
+    ¬ ∃ J : HTGTop typeCat, ∀ (X : Type) (S : HTSieve typeCat X), J.cov X S ↔
+      (S.mem (typeCat.id X) ∨ ∃ (D : Type) (f : D → X), S.mem (d := D) f ∧ Nonempty D) := by
+  rintro ⟨J, hJ⟩
+  let S : HTSieve typeCat Bool :=
+    { mem := fun {D} (f : D → Bool) => ∀ y, f y = true
+      closed := fun _ g h y => h (g y) }
+  have hS : J.cov Bool S :=
+    (hJ Bool S).2 (Or.inr ⟨Unit, fun _ => true, fun _ => rfl, ⟨()⟩⟩)
+  rcases (hJ Unit _).1 (J.pull_cov hS (d := Unit) (fun _ => false)) with h | ⟨D, f, h, ⟨y⟩⟩
+  · exact Bool.noConfusion (h ())
+  · exact Bool.noConfusion (h y)
+
+/-! ## Natural transformation vertical composition -/
 
 noncomputable def nat_vcomp {C D : HTCat.{u, v}} {F G H : HTFun C D}
     (α : HTNat F G) (β : HTNat G H) : HTNat F H where
@@ -555,28 +566,120 @@ noncomputable def nat_vcomp {C D : HTCat.{u, v}} {F G H : HTFun C D}
             (congrArg (D.comp (α.app A)) (β.natural f))
             (Path.symm (D.assoc (α.app A) (β.app A) (H.map f))))))
 
-/-! ## Theorem 31: Identity natural transformation -/
+/-! ## Identity natural transformation -/
 
 noncomputable def nat_id {C D : HTCat.{u, v}} (F : HTFun C D) : HTNat F F where
   app := fun A => D.id (F.obj A)
-  natural := fun {A B} f =>
+  natural := fun f =>
     Path.trans (D.id_right (F.map f)) (Path.symm (D.id_left (F.map f)))
 
-/-! ## Theorem 32: Plus construction -/
+/-! ## Plus construction -/
 
+/-- A plus construction of `F` (Mac Lane and Moerdijk, III.5), described by what its sections
+are: each one is glued from a matching family of `F` on a cover, and two matching families glue
+to the same section exactly when they agree on a common refinement.  `HTSheafCond.plus` is an
+instance; existence for an arbitrary presheaf is not proved here. -/
 structure HTPlusConstr {C : HTCat.{u, v}} (J : HTGTop C) (F : HTPSh C) where
   sec' : C.Obj → Type v
   res' : {A B : C.Obj} → C.Hom A B → sec' B → sec' A
   res'_id : (A : C.Obj) → (s : sec' A) → Path (res' (C.id A) s) s
   res'_comp : {A B E : C.Obj} → (f : C.Hom A B) → (g : C.Hom B E) →
     (s : sec' E) → Path (res' (C.comp f g) s) (res' f (res' g s))
+  /-- A section of `F` as a section of the plus construction. -/
   eta : (A : C.Obj) → F.sec A → sec' A
+  /-- The section given by a matching family on a cover. -/
+  glue : {c : C.Obj} → {S : HTSieve C c} → J.cov c S → HTMatch F S → sec' c
+  /-- The glued section restricts to the family. -/
+  glue_res : {c : C.Obj} → {S : HTSieve C c} → (hS : J.cov c S) → (m : HTMatch F S) →
+    {d : C.Obj} → (f : C.Hom d c) → (hf : S.mem f) →
+    Path (res' f (glue hS m)) (eta d (m.fam f hf))
+  /-- Every section is glued from a matching family. -/
+  glue_surj : {c : C.Obj} → (x : sec' c) →
+    ∃ (S : HTSieve C c) (hS : J.cov c S) (m : HTMatch F S), glue hS m = x
+  /-- Two families glue to the same section exactly when they agree on a common cover. -/
+  glue_eq : {c : C.Obj} → {S T : HTSieve C c} → (hS : J.cov c S) → (hT : J.cov c T) →
+    (m : HTMatch F S) → (n : HTMatch F T) →
+    (glue hS m = glue hT n ↔ ∃ R : HTSieve C c, J.cov c R ∧
+      ∀ {d : C.Obj} (f : C.Hom d c), R.mem f →
+        ∃ (h₁ : S.mem f) (h₂ : T.mem f), m.fam f h₁ = n.fam f h₂)
+
+/-- The matching family of the restrictions of one section. -/
+noncomputable def HTMatch.ofSection {F : HTPSh C} {c : C.Obj} (S : HTSieve C c)
+    (s : F.sec c) : HTMatch F S where
+  fam := fun f _ => F.res f s
+  compat := fun f g _ => Path.symm (F.res_comp g f s)
+
+/-- `eta` glues the restrictions of a section over the maximal sieve. -/
+theorem HTPlusConstr.eta_eq_glue {J : HTGTop C} {F : HTPSh C} (pc : HTPlusConstr J F)
+    {c : C.Obj} (s : F.sec c) :
+    pc.eta c s = pc.glue (J.max_cov c) (HTMatch.ofSection _ s) := by
+  rw [← (pc.res'_id c (pc.glue (J.max_cov c) (HTMatch.ofSection _ s))).toEq,
+    (pc.glue_res (J.max_cov c) (HTMatch.ofSection _ s) (C.id c) True.intro).toEq]
+  exact _root_.congrArg (pc.eta c) (F.res_id c s).toEq.symm
+
+/-- `eta` commutes with restriction. -/
+noncomputable def HTPlusConstr.eta_res {J : HTGTop C} {F : HTPSh C} (pc : HTPlusConstr J F)
+    {c d : C.Obj} (f : C.Hom d c) (s : F.sec c) :
+    Path (pc.res' f (pc.eta c s)) (pc.eta d (F.res f s)) :=
+  Path.trans (congrArg (pc.res' f) (Path.ofEq (pc.eta_eq_glue s)))
+    (pc.glue_res (J.max_cov c) (HTMatch.ofSection _ s) f True.intro)
+
+/-- Two sections of `F` become equal in the plus construction exactly when their restrictions
+agree on a cover. -/
+theorem HTPlusConstr.eta_eq_iff {J : HTGTop C} {F : HTPSh C} (pc : HTPlusConstr J F)
+    {c : C.Obj} (s t : F.sec c) :
+    pc.eta c s = pc.eta c t ↔ ∃ R : HTSieve C c, J.cov c R ∧
+      ∀ {d : C.Obj} (f : C.Hom d c), R.mem f → F.res f s = F.res f t := by
+  rw [pc.eta_eq_glue, pc.eta_eq_glue, pc.glue_eq]
+  constructor
+  · rintro ⟨R, hR, h⟩
+    exact ⟨R, hR, fun f hf => (h f hf).2.2⟩
+  · rintro ⟨R, hR, h⟩
+    exact ⟨R, hR, fun f hf => ⟨True.intro, True.intro, h f hf⟩⟩
+
+/-- A sheaf is its own plus construction. -/
+noncomputable def HTSheafCond.plus {J : HTGTop C} {F : HTPSh C} (sc : HTSheafCond J F) :
+    HTPlusConstr J F where
+  sec' := F.sec
+  res' := F.res
+  res'_id := F.res_id
+  res'_comp := F.res_comp
+  eta := fun _ s => s
+  glue := fun hS m => (sc.amalg hS m).glob
+  glue_res := fun hS m _ f hf => (sc.amalg hS m).restricts f hf
+  glue_surj := fun {c} x => ⟨_, J.max_cov c, HTMatch.ofSection _ x,
+    sc.uniq (J.max_cov c) (HTMatch.ofSection _ x) _ ⟨x, fun _ _ => Path.refl _⟩⟩
+  glue_eq := fun {c S T} hS hT m n => by
+    constructor
+    · intro h
+      refine ⟨S.inter T, J.cov_inter hS hT, fun f hf => ⟨hf.1, hf.2, ?_⟩⟩
+      rw [← ((sc.amalg hS m).restricts f hf.1).toEq, h]
+      exact ((sc.amalg hT n).restricts f hf.2).toEq
+    · rintro ⟨R, hR, h⟩
+      let k : HTMatch F R := HTMatch.ofSection R (sc.amalg hS m).glob
+      refine sc.uniq hR k ⟨_, fun _ _ => Path.refl _⟩ ⟨_, fun f hf => Path.ofEq ?_⟩
+      obtain ⟨h₁, h₂, e⟩ := h f hf
+      exact ((sc.amalg hT n).restricts f h₂).toEq.trans
+        (e.symm.trans ((sc.amalg hS m).restricts f h₁).toEq.symm)
+
+/-- In every plus construction of the constant presheaf `Bool` for `surjTop`, the two sections
+over the empty type become equal. -/
+theorem constBoolPsh_plus_empty (pc : HTPlusConstr surjTop constBoolPsh) :
+    pc.eta Empty true = pc.eta Empty false :=
+  (pc.eta_eq_iff (c := Empty) true false).2
+    ⟨⟨fun _ => False, fun _ _ h => h⟩, fun x => x.elim, fun _ h => h.elim⟩
+
+/-- Over the one-point type they stay different. -/
+theorem constBoolPsh_plus_unit (pc : HTPlusConstr surjTop constBoolPsh) :
+    pc.eta Unit true ≠ pc.eta Unit false := fun h => by
+  obtain ⟨_, hR, h⟩ := (pc.eta_eq_iff (c := Unit) true false).1 h
+  exact Bool.noConfusion (h (d := Unit) _ (surjTop_point hR ()))
 
 noncomputable def plus_id {J : HTGTop C} {F : HTPSh C}
     (pc : HTPlusConstr J F) (A : C.Obj) (s : pc.sec' A) :
     Path (pc.res' (C.id A) s) s := pc.res'_id A s
 
-/-! ## Theorem 33: Plus composition -/
+/-! ## Plus composition -/
 
 noncomputable def plus_comp {J : HTGTop C} {F : HTPSh C}
     (pc : HTPlusConstr J F) {A B E : C.Obj}
@@ -584,48 +687,33 @@ noncomputable def plus_comp {J : HTGTop C} {F : HTPSh C}
     Path (pc.res' (C.comp f g) s) (pc.res' f (pc.res' g s)) :=
   pc.res'_comp f g s
 
-/-! ## Theorem 34: Presheaf restriction coherence -/
+/-! ## Presheaf restriction coherence -/
 
 noncomputable def psh_res_coh (F : HTPSh C) {A B E : C.Obj}
     (f : C.Hom A B) (g : C.Hom B E) (s : F.sec E) :
     Path (F.res (C.comp f g) s) (F.res f (F.res g s)) :=
   F.res_comp f g s
 
-/-! ## Theorem 35: Symmetry of presheaf restriction -/
+/-! ## Symmetry of presheaf restriction -/
 
 noncomputable def psh_res_symm (F : HTPSh C) {A B E : C.Obj}
     (f : C.Hom A B) (g : C.Hom B E) (s : F.sec E) :
     Path (F.res f (F.res g s)) (F.res (C.comp f g) s) :=
   Path.symm (F.res_comp f g s)
 
-/-! ## Theorem 36: Functor map respects path -/
+/-! ## Functor map respects path -/
 
 noncomputable def fun_map_path {C D : HTCat.{u, v}} (F : HTFun C D)
     {A B : C.Obj} {f g : C.Hom A B} (p : Path f g) :
     Path (F.map f) (F.map g) :=
   congrArg F.map p
 
-/-! ## Theorem 37: Natural transformation identity component -/
+/-! ## Natural transformation identity component -/
 
 theorem nat_id_comp {C D : HTCat.{u, v}} (F : HTFun C D) (A : C.Obj) :
     (nat_id F).app A = D.id (F.obj A) := rfl
 
-/-! ## Theorem 38: Giraud coproduct elimination -/
-
-noncomputable def giraud_coprod {G : HTGiraud C} (A B : C.Obj)
-    {X : C.Obj} (f : C.Hom A X) (g : C.Hom B X) :
-    Path (C.comp (G.has_coprod A B).inl ((G.has_coprod A B).elim f g)) f :=
-  (G.has_coprod A B).inl_elim f g
-
-/-! ## Theorem 39: Giraud coequalizer -/
-
-noncomputable def giraud_coeq {G : HTGiraud C} {A B : C.Obj}
-    (f g : C.Hom A B) {X : C.Obj} (h : C.Hom B X)
-    (p : Path (C.comp f h) (C.comp g h)) :
-    Path (C.comp (G.has_coeq f g).proj ((G.has_coeq f g).elim h p)) h :=
-  (G.has_coeq f g).proj_elim h p
-
-/-! ## Theorem 40: Descent restriction coherence via congrArg -/
+/-! ## Descent restriction coherence via congrArg -/
 
 noncomputable def descent_restrict_coh {J : HTGTop C}
     {c : C.Obj} {S : HTSieve C c} {F : HTPSh C}
@@ -636,26 +724,26 @@ noncomputable def descent_restrict_coh {J : HTGTop C}
          (F.res g (dd.loc f hf)) :=
   congrArg (F.res g) (descended_restricts sc hS dd f hf)
 
-/-! ## Theorem 41: Presheaf restriction identity -/
+/-! ## Presheaf restriction identity -/
 
 noncomputable def psh_res_id (F : HTPSh C) (A : C.Obj) (s : F.sec A) :
     Path (F.res (C.id A) s) s := F.res_id A s
 
-/-! ## Theorem 42: Adjunction left triangle -/
+/-! ## Adjunction left triangle -/
 
 noncomputable def adj_tri_L {C D : HTCat.{u, v}} {L : HTFun C D} {R : HTFun D C}
     (adj : HTAdj L R) (A : C.Obj) :
     Path (D.comp (L.map (adj.unit A)) (adj.counit (L.obj A)))
          (D.id (L.obj A)) := adj.tri_L A
 
-/-! ## Theorem 43: Adjunction right triangle -/
+/-! ## Adjunction right triangle -/
 
 noncomputable def adj_tri_R {C D : HTCat.{u, v}} {L : HTFun C D} {R : HTFun D C}
     (adj : HTAdj L R) (B : D.Obj) :
     Path (C.comp (adj.unit (R.obj B)) (R.map (adj.counit B)))
          (C.id (R.obj B)) := adj.tri_R B
 
-/-! ## Theorem 44: Functor identity via map_id and congrArg -/
+/-! ## Functor identity via map_id and congrArg -/
 
 noncomputable def fun_id_congr {C D : HTCat.{u, v}} (F : HTFun C D)
     {A B : C.Obj} (f : C.Hom A B) :
