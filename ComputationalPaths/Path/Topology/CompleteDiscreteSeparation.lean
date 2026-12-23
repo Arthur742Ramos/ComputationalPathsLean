@@ -6,8 +6,8 @@ import ComputationalPaths.Path.Topology.QuotientFundamentalGroup
 
 Every continuous interval path is a primitive label, with the discrete topology
 on labels. Homotopy of parallel realized traces is declared as a named rule.
-For fixed endpoints, the equal-slot observable quotient recovers the ordinary
-compact-open path-homotopy quotient, while the full-word quotient is discrete.
+For loops at a fixed basepoint, the equal-slot observable quotient recovers the
+ordinary compact-open loop quotient, while the full-word quotient is discrete.
 Thus geometric completeness does not force the two topologies to agree.
 
 The separation theorem takes nondiscreteness of the ordinary based quotient as

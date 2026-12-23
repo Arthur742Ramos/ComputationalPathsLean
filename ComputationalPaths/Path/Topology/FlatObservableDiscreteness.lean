@@ -147,12 +147,6 @@ local instance : Fintype Label where
   elems := {.a, .b, .c}
   complete := by intro s; cases s <;> simp
 
-private theorem winding_symm (p : _root_.Path (0 : TopologicalCircle) 0) :
-    windingPath p.symm = -windingPath p := by
-  have h := windingPath_eq_of_homotopic (_root_.Path.Homotopic.trans_symm p)
-  rw [windingPath_trans, windingPath_refl] at h
-  omega
-
 noncomputable def signedLoop (s : SignedStep Label) :
     _root_.Path (0 : TopologicalCircle) 0 :=
   Sum.elim (system (standardLoop 1)).realize
@@ -188,15 +182,15 @@ theorem winding_signedLoop (s : SignedStep Label) :
   · cases s with
     | a =>
         change windingPath (standardLoop 1).symm = -1
-        rw [winding_symm]
+        rw [windingPath_symm]
         norm_num [windingPath_standardLoop]
     | b =>
         change windingPath ((standardLoop 1).trans (standardLoop 1)).symm = -2
-        rw [winding_symm, windingPath_trans]
+        rw [windingPath_symm, windingPath_trans]
         norm_num [windingPath_standardLoop]
     | c =>
         change windingPath ((standardLoop 1).trans ((standardLoop 1).trans (standardLoop 1))).symm = -3
-        rw [winding_symm, windingPath_trans, windingPath_trans]
+        rw [windingPath_symm, windingPath_trans, windingPath_trans]
         norm_num [windingPath_standardLoop]
 
 /-- The six actual oriented primitive paths have distinct windings
