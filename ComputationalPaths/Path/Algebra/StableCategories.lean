@@ -1,16 +1,16 @@
 /-
 # Stable Categories with Path-valued Structure
 
-This module extends the existing triangulated/stable category infrastructure
-with Path-valued suspension, exact triangle witnesses, octahedral axiom as
-Path, Verdier quotient construction, and stable step inductive.
+This module adds to `ComputationalPaths.Path.Homotopy.StableCategory` a suspension with paths for
+its laws, exact triangles with paths, data for Verdier quotients, and rewrite steps.
 
 ## Key Results
 
 - `StableStep`: inductive rewrite steps for stable category identities
 - `StableSuspension`: suspension functor with Path-valued data
 - `ExactTrianglePath`: exact triangles with Path witnesses
-- `OctahedralPath`: octahedral axiom formulated via Path
+- `OctahedralPath`: the composite of two maps is the first map of a distinguished triangle.  The
+  octahedral axiom itself is `OctahedralAxiom`, which every `TriangulatedCategory` satisfies.
 - `VerdierData`: Verdier quotient construction data
 - `StableInfinityData`: stable infinity-category skeleton
 
@@ -105,9 +105,11 @@ noncomputable def ExactTrianglePath.ofExact {C : PreAdditiveCategory}
 
 /-! ## Octahedral axiom as Path -/
 
-/-- The octahedral axiom with Path-valued witnesses. -/
+/-- Part of the octahedral axiom: the composite of the first maps of two distinguished triangles is
+the first map of a third.  The maps between the third objects and their triangle are not recorded
+here; they are in `OctahedralAxiom`, which is one of the axioms of `TriangulatedCategory`. -/
 structure OctahedralPath (TC : TriangulatedCategory) where
-  /-- For composable morphisms, the octahedral diagram commutes. -/
+  /-- A distinguished triangle from the source of the first map to the target of the second. -/
   octahedral :
     ∀ {X Y Z : TC.cat.Obj}
       (_f : TC.cat.Hom X Y) (_g : TC.cat.Hom Y Z)
@@ -118,7 +120,7 @@ structure OctahedralPath (TC : TriangulatedCategory) where
     ∃ (Tgf : Triangle TC.cat TC.shift),
       TC.distinguished Tgf ∧ Tgf.X = X ∧ Tgf.Y = Z
 
-/-- The trivial octahedral axiom (using tr2_complete). -/
+/-- This part of the axiom follows from `tr2_complete`. -/
 noncomputable def trivialOctahedral (TC : TriangulatedCategory) :
     OctahedralPath TC where
   octahedral := fun f g _Tf _ _hX _hY _Tg _ _ _ =>

@@ -274,6 +274,7 @@ import ComputationalPaths.Path.Homotopy.TotalSingularComplex
 import ComputationalPaths.Path.Algebra.DoldKanCorrespondence
 import ComputationalPaths.Path.Homotopy.ConfigurationSpace
 import ComputationalPaths.Path.Homotopy.StableCategory
+import ComputationalPaths.Path.Homotopy.GradedVectorSpaces
 import ComputationalPaths.Path.Homotopy.SmashProductAlgebra
 import ComputationalPaths.Path.Homotopy.LocalizationTheory
 import ComputationalPaths.Path.Homotopy.ChromaticHomotopy
