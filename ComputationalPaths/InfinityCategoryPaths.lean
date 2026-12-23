@@ -16,6 +16,15 @@
   every edge is invertible (`CoherenceThm.kan_groupoid`).  A discrete simplicial set
   with two different points has no zero object, so no stable ∞-category has it
   underneath (`discrete_not_stable`).
+
+  Cells may live in any universe.  Colimits are taken over diagrams indexed by simplicial
+  sets of one universe, and `PresentableCat` and `InfTopos` live one universe higher.
+  `PresentableCat` records that all small colimits exist.  `InfTopos` adds pullbacks,
+  universality of colimits and descent (Lurie, *Higher Topos Theory*, Theorem 6.1.3.9 (4)).
+  Accessibility is not recorded in either: see `AccessibleCat`.  A discrete simplicial set
+  with two different points has no colimit of the empty diagram, so no `PresentableCat` has
+  it underneath (`discrete_not_presentable`).  Examples from ordered sets are in
+  `ComputationalPaths.InfinityCategoryNerves`.
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
@@ -78,7 +87,7 @@ structure Simplex (n : Nat) where
 
 /-- Cells and faces, with the identity between iterated faces. -/
 structure FaceSet where
-  cells : Nat → Type
+  cells : Nat → Type u
   face : {n : Nat} → Fin (n + 2) → cells (n + 1) → cells n
   face_face : {n : Nat} → (i j : Fin (n + 2)) → i ≤ j → (σ : cells (n + 2)) →
     face i (face j.succ σ) = face j (face i.castSucc σ)
@@ -98,7 +107,7 @@ structure SSet extends FaceSet where
     degen i.castSucc (degen j σ) = degen j.succ (degen i σ)
 
 /-- The discrete simplicial set on a type: every cell is a point. -/
-def SSet.discrete (X : Type) : SSet where
+def SSet.discrete (X : Type u) : SSet.{u} where
   cells := fun _ => X
   face := fun _ x => x
   face_face := fun _ _ _ _ => rfl
@@ -109,7 +118,7 @@ def SSet.discrete (X : Type) : SSet where
   face_degen_gt := fun _ _ _ _ => rfl
   degen_degen := fun _ _ _ _ => rfl
 
-structure SMap (X Y : SSet) where
+structure SMap (X : SSet.{u}) (Y : SSet.{v}) where
   mapCells : {n : Nat} → X.cells n → Y.cells n
   comm_face : {n : Nat} → (k : Fin (n + 2)) → (σ : X.cells (n + 1)) →
     mapCells (X.face k σ) = Y.face k (mapCells σ)
@@ -120,6 +129,169 @@ noncomputable def SMap.id (X : SSet) : SMap X X where
   mapCells := fun σ => σ
   comm_face := fun _ _ => rfl
   comm_degen := fun _ _ => rfl
+
+@[ext]
+theorem SMap.ext {X : SSet.{u}} {Y : SSet.{v}} {F G : SMap X Y}
+    (h : ∀ (n : Nat) (σ : X.cells n), F.mapCells σ = G.mapCells σ) : F = G := by
+  obtain ⟨f, _, _⟩ := F
+  obtain ⟨g, _, _⟩ := G
+  obtain rfl : @f = @g := by funext n σ; exact h n σ
+  rfl
+
+/-- Composition of maps: first `F`, then `G`. -/
+def SMap.comp {X : SSet.{u}} {Y : SSet.{v}} {Z : SSet.{w}} (G : SMap Y Z) (F : SMap X Y) :
+    SMap X Z where
+  mapCells := fun σ => G.mapCells (F.mapCells σ)
+  comm_face := fun k σ => by rw [F.comm_face, G.comm_face]
+  comm_degen := fun k σ => by rw [F.comm_degen, G.comm_degen]
+
+/-- The degenerate `n`-cell on a vertex. -/
+def SSet.constCell (X : SSet.{u}) (x : X.cells 0) : (n : Nat) → X.cells n
+  | 0 => x
+  | n + 1 => X.degen 0 (constCell X x n)
+
+theorem SSet.face_constCell (X : SSet.{u}) (x : X.cells 0) : (n : Nat) → (i : Fin (n + 2)) →
+    X.face i (X.constCell x (n + 1)) = X.constCell x n
+  | n, i => by
+      rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨j, rfl⟩
+      · exact X.face_degen_self 0 _
+      · rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨k, rfl⟩
+        · exact X.face_degen_succ 0 _
+        · match n, k with
+          | n + 1, k =>
+              refine (X.face_degen_gt k.succ 0 (Fin.succ_pos k) _).trans ?_
+              rw [face_constCell X x n k.succ]
+              rfl
+
+theorem SSet.degen_constCell (X : SSet.{u}) (x : X.cells 0) : (n : Nat) → (i : Fin (n + 1)) →
+    X.degen i (X.constCell x n) = X.constCell x (n + 1)
+  | n, i => by
+      rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨j, rfl⟩
+      · rfl
+      · match n, j with
+        | n + 1, j =>
+            refine (X.degen_degen 0 j (Fin.zero_le _) _).symm.trans ?_
+            rw [degen_constCell X x n j]
+            rfl
+
+/-- The constant map at a vertex. -/
+def SMap.const (K : SSet.{u}) (X : SSet.{v}) (x : X.cells 0) : SMap K X where
+  mapCells := fun {n} _ => X.constCell x n
+  comm_face := fun {n} i _ => (X.face_constCell x n i).symm
+  comm_degen := fun {n} i _ => (X.degen_constCell x n i).symm
+
+/-- The product: pairs of cells of the same dimension. -/
+def SSet.prod (X : SSet.{u}) (Y : SSet.{v}) : SSet.{max u v} where
+  cells := fun n => X.cells n × Y.cells n
+  face := fun i σ => (X.face i σ.1, Y.face i σ.2)
+  face_face := fun i j h σ => Prod.ext (X.face_face i j h σ.1) (Y.face_face i j h σ.2)
+  degen := fun i σ => (X.degen i σ.1, Y.degen i σ.2)
+  face_degen_self := fun i σ => Prod.ext (X.face_degen_self i σ.1) (Y.face_degen_self i σ.2)
+  face_degen_succ := fun i σ => Prod.ext (X.face_degen_succ i σ.1) (Y.face_degen_succ i σ.2)
+  face_degen_lt := fun i j h σ =>
+    Prod.ext (X.face_degen_lt i j h σ.1) (Y.face_degen_lt i j h σ.2)
+  face_degen_gt := fun i j h σ =>
+    Prod.ext (X.face_degen_gt i j h σ.1) (Y.face_degen_gt i j h σ.2)
+  degen_degen := fun i j h σ => Prod.ext (X.degen_degen i j h σ.1) (Y.degen_degen i j h σ.2)
+
+/-! The identities between the monotone maps `i.succAbove : [n] → [n + 1]`, which skips `i`,
+and `i.predAbove : [n + 1] → [n]`, which repeats `i`. -/
+
+section Cosimplicial
+
+set_option linter.unusedSimpArgs false
+
+theorem val_succAbove {n : Nat} (i : Fin (n + 1)) (t : Fin n) :
+    (i.succAbove t).val = if t.val < i.val then t.val else t.val + 1 := by
+  simp only [Fin.succAbove, Fin.lt_def, Fin.val_castSucc]
+  split_ifs <;> rfl
+
+theorem val_predAbove {n : Nat} (i : Fin n) (t : Fin (n + 1)) :
+    (i.predAbove t).val = if i.val < t.val then t.val - 1 else t.val := by
+  simp only [Fin.predAbove, Fin.lt_def, Fin.val_castSucc]
+  split_ifs <;> simp
+
+theorem succAbove_face_face {n : Nat} (i j : Fin (n + 2)) (h : i ≤ j) (t : Fin (n + 1)) :
+    j.succ.succAbove (i.succAbove t) = i.castSucc.succAbove (j.succAbove t) := by
+  apply Fin.ext
+  simp only [val_succAbove, val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def,
+    Fin.lt_def] at *
+  split_ifs <;> omega
+
+theorem predAbove_face_self {n : Nat} (i t : Fin (n + 1)) :
+    i.predAbove (i.castSucc.succAbove t) = t := by
+  apply Fin.ext
+  simp only [val_succAbove, val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def,
+    Fin.lt_def] at *
+  split_ifs <;> omega
+
+theorem predAbove_face_succ {n : Nat} (i t : Fin (n + 1)) :
+    i.predAbove (i.succ.succAbove t) = t := by
+  apply Fin.ext
+  simp only [val_succAbove, val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def,
+    Fin.lt_def] at *
+  split_ifs <;> omega
+
+theorem predAbove_face_lt {n : Nat} (i : Fin (n + 2)) (j : Fin (n + 1)) (h : i ≤ j.castSucc)
+    (t : Fin (n + 2)) :
+    j.succ.predAbove (i.castSucc.succAbove t) = i.succAbove (j.predAbove t) := by
+  apply Fin.ext
+  simp only [val_succAbove, val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def,
+    Fin.lt_def] at *
+  split_ifs <;> omega
+
+theorem predAbove_face_gt {n : Nat} (i : Fin (n + 2)) (j : Fin (n + 1)) (h : j.castSucc < i)
+    (t : Fin (n + 2)) :
+    j.castSucc.predAbove (i.succ.succAbove t) = i.succAbove (j.predAbove t) := by
+  apply Fin.ext
+  simp only [val_succAbove, val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def,
+    Fin.lt_def] at *
+  split_ifs <;> omega
+
+theorem predAbove_degen_degen {n : Nat} (i j : Fin (n + 1)) (h : i ≤ j) (t : Fin (n + 3)) :
+    j.predAbove (i.castSucc.predAbove t) = i.predAbove (j.succ.predAbove t) := by
+  apply Fin.ext
+  simp only [val_succAbove, val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def,
+    Fin.lt_def] at *
+  split_ifs <;> omega
+
+end Cosimplicial
+
+/-- The nerve of a preorder: an `n`-cell is a monotone sequence of `n + 1` elements. -/
+def SSet.nerve (P : Type u) [Preorder P] : SSet.{u} where
+  cells := fun n => { v : Fin (n + 1) → P // Monotone v }
+  face := fun i v =>
+    ⟨fun t => v.1 (i.succAbove t), v.2.comp (Fin.strictMono_succAbove i).monotone⟩
+  face_face := fun i j h v =>
+    Subtype.ext (funext fun t => _root_.congrArg v.1 (succAbove_face_face i j h t))
+  degen := fun i v => ⟨fun t => v.1 (i.predAbove t), v.2.comp (Fin.predAbove_right_monotone i)⟩
+  face_degen_self := fun i v =>
+    Subtype.ext (funext fun t => _root_.congrArg v.1 (predAbove_face_self i t))
+  face_degen_succ := fun i v =>
+    Subtype.ext (funext fun t => _root_.congrArg v.1 (predAbove_face_succ i t))
+  face_degen_lt := fun i j h v =>
+    Subtype.ext (funext fun t => _root_.congrArg v.1 (predAbove_face_lt i j h t))
+  face_degen_gt := fun i j h v =>
+    Subtype.ext (funext fun t => _root_.congrArg v.1 (predAbove_face_gt i j h t))
+  degen_degen := fun i j h v =>
+    Subtype.ext (funext fun t => _root_.congrArg v.1 (predAbove_degen_degen i j h t))
+
+/-- The constant sequence. -/
+def SSet.nerveConst {P : Type u} [Preorder P] (x : P) (n : Nat) : (SSet.nerve P).cells n :=
+  ⟨fun _ => x, monotone_const⟩
+
+/-- A monotone map induces a map of nerves. -/
+def SMap.nerve {P : Type u} {Q : Type v} [Preorder P] [Preorder Q] (f : P → Q)
+    (hf : Monotone f) : SMap (SSet.nerve P) (SSet.nerve Q) where
+  mapCells := fun v => ⟨fun t => f (v.1 t), hf.comp v.2⟩
+  comm_face := fun _ _ => rfl
+  comm_degen := fun _ _ => rfl
+
+/-- The standard simplex `Δⁿ`, the nerve of `0 < 1 < ⋯ < n`. -/
+abbrev SSet.stdSimplex (n : Nat) : SSet.{0} := SSet.nerve (Fin (n + 1))
+
+/-- The edge from `0` to `1` in `Δ¹`. -/
+def SSet.arrow : (SSet.stdSimplex 1).cells 1 := ⟨fun t => t, monotone_id⟩
 
 -- ============================================================
 -- PART III: Horns and Horn Fillers
@@ -159,7 +331,7 @@ def HasAllHornFillers (S : SSet) : Prop :=
       ∃ σ : S.cells (n + 1), ∀ j hj, S.face j σ = x j hj
 
 /-- A discrete simplicial set fills all horns: the faces of a horn are all equal. -/
-theorem discrete_hasAllHornFillers (X : Type) : HasAllHornFillers (SSet.discrete X) := by
+theorem discrete_hasAllHornFillers (X : Type u) : HasAllHornFillers (SSet.discrete X) := by
   intro n k x hx
   have key : ∀ (i j : Fin (n + 2)) (hi : i ≠ k) (hj : j ≠ k), i < j → x j hj = x i hi := by
     intro i j hi hj hij
@@ -186,14 +358,14 @@ theorem discrete_hasAllHornFillers (X : Type) : HasAllHornFillers (SSet.discrete
 -- ============================================================
 
 structure QCat where
-  under : SSet
+  under : SSet.{u}
   innerFill : HasInnerHornFillers under
 
-noncomputable def QCat.Obj (C : QCat) : Type := C.under.cells 0
-noncomputable def QCat.Mor (C : QCat) : Type := C.under.cells 1
-noncomputable def QCat.TwoCell (C : QCat) : Type := C.under.cells 2
-noncomputable def QCat.ThreeCell (C : QCat) : Type := C.under.cells 3
-noncomputable def QCat.Cell (C : QCat) (n : Nat) : Type := C.under.cells n
+noncomputable def QCat.Obj (C : QCat.{u}) : Type u := C.under.cells 0
+noncomputable def QCat.Mor (C : QCat.{u}) : Type u := C.under.cells 1
+noncomputable def QCat.TwoCell (C : QCat.{u}) : Type u := C.under.cells 2
+noncomputable def QCat.ThreeCell (C : QCat.{u}) : Type u := C.under.cells 3
+noncomputable def QCat.Cell (C : QCat.{u}) (n : Nat) : Type u := C.under.cells n
 
 noncomputable def QCat.src (C : QCat) (f : C.Mor) : C.Obj := C.under.face ⟨1, by omega⟩ f
 noncomputable def QCat.tgt (C : QCat) (f : C.Mor) : C.Obj := C.under.face ⟨0, by omega⟩ f
@@ -251,7 +423,7 @@ end QCat.Equiv
 -- ============================================================
 
 structure KanCx where
-  under : SSet
+  under : SSet.{u}
   kanCond : HasAllHornFillers under
 
 noncomputable def KanCx.toQCat (K : KanCx) : QCat where
@@ -259,7 +431,7 @@ noncomputable def KanCx.toQCat (K : KanCx) : QCat where
   innerFill := fun n k _ => K.kanCond n k
 
 /-- The discrete Kan complex on a type. -/
-def KanCx.discrete (X : Type) : KanCx where
+def KanCx.discrete (X : Type u) : KanCx.{u} where
   under := SSet.discrete X
   kanCond := discrete_hasAllHornFillers X
 
@@ -294,7 +466,7 @@ structure ComposablePair (C : QCat) where
 structure MapSpace (C : QCat) (x y : C.Obj) where
   morphisms : List C.Mor
 
-noncomputable def HigherMor (C : QCat) (n : Nat) : Type := C.under.cells n
+noncomputable def HigherMor (C : QCat.{u}) (n : Nat) : Type u := C.under.cells n
 
 -- ============================================================
 -- PART VII: Simplicial Nerve
@@ -333,16 +505,17 @@ structure LeftFib (E C : QCat) where
 structure RightFib (E C : QCat) where
   proj : SMap E.under C.under
 
-structure InfFunctor (C : QCat) where
-  onObj : C.Obj → Type
-  onMor : C.Mor → Type
+structure InfFunctor (C : QCat.{u}) where
+  onObj : C.Obj → Type v
+  onMor : C.Mor → Type v
 
-noncomputable def straighten (C E : QCat) (p : LeftFib E C) : InfFunctor C where
+noncomputable def straighten (C : QCat.{u}) (E : QCat.{v}) (p : LeftFib E C) :
+    InfFunctor.{u, v} C where
   onObj := fun x => { e : E.Obj // p.proj.mapCells e = x }
   onMor := fun f => { e : E.Mor // p.proj.mapCells e = f }
 
-structure UnstrData (C : QCat) (F : InfFunctor C) where
-  totalSpace : QCat
+structure UnstrData (C : QCat.{u}) (F : InfFunctor.{u, v} C) where
+  totalSpace : QCat.{v}
   projection : LeftFib totalSpace C
 
 structure CartFib (E C : QCat) where
@@ -406,6 +579,62 @@ def op : FaceSet where
 
 /-- A vertex is initial if it is terminal in the opposite. -/
 def IsInitial (v : S.cells 0) : Prop := S.op.IsTerminal v
+
+/-- The first vertex of a cell. -/
+def firstVertex : (n : Nat) → S.cells n → S.cells 0
+  | 0, σ => σ
+  | n + 1, σ => firstVertex n (S.face (Fin.last (n + 1)) σ)
+
+theorem op_lastVertex : (n : Nat) → (σ : S.cells n) → S.op.lastVertex n σ = S.firstVertex n σ
+  | 0, _ => rfl
+  | n + 1, σ => by
+      change S.op.lastVertex n (S.face (Fin.rev 0) σ) = S.firstVertex n (S.face (Fin.last _) σ)
+      rw [Fin.rev_zero]
+      exact op_lastVertex n _
+
+/-- A vertex `v` is initial exactly when every boundary of a simplex whose first vertex is `v`
+has a filler. -/
+theorem isInitial_iff (S : FaceSet.{u}) (v : S.cells 0) : S.IsInitial v ↔
+    ∀ (n : Nat) (x : Fin (n + 2) → S.cells n), S.IsSphere n x →
+      S.firstVertex n (x (Fin.last (n + 1))) = v →
+        ∃ σ : S.cells (n + 1), ∀ j, S.face j σ = x j := by
+  constructor
+  · intro h n x hx hv
+    have hs : S.op.IsSphere n fun j => x j.rev := by
+      match n, x, hx with
+      | 0, _, _ => trivial
+      | n + 1, x, hx =>
+          intro i j hij
+          have h := hx j.rev i.rev (Fin.rev_le_rev.mpr hij)
+          change S.face i.rev (x j.succ.rev) = S.face j.rev (x i.castSucc.rev)
+          rw [Fin.rev_succ, Fin.rev_castSucc]
+          exact h.symm
+    obtain ⟨σ, hσ⟩ := h n (fun j => x j.rev) hs (by
+      rw [op_lastVertex, Fin.rev_zero]; exact hv)
+    refine ⟨σ, fun j => ?_⟩
+    have := hσ j.rev
+    change S.face j.rev.rev σ = x j.rev.rev at this
+    rwa [Fin.rev_rev] at this
+  · intro h n x hx hv
+    change Fin (n + 2) → S.cells n at x
+    have hs : S.IsSphere n fun j => x j.rev := by
+      match n, x, hx with
+      | 0, _, _ => trivial
+      | n + 1, x, hx =>
+          intro i j hij
+          have h := hx j.rev i.rev (Fin.rev_le_rev.mpr hij)
+          change S.face j.rev.rev (x i.rev.succ) = S.face i.rev.rev (x j.rev.castSucc) at h
+          rw [Fin.rev_rev, Fin.rev_rev] at h
+          change S.face i (x j.succ.rev) = S.face j (x i.castSucc.rev)
+          rw [Fin.rev_succ, Fin.rev_castSucc]
+          exact h.symm
+    obtain ⟨σ, hσ⟩ := h n (fun j => x j.rev) hs (by
+      rw [Fin.rev_last]
+      exact (S.op_lastVertex n (x 0)).symm.trans hv)
+    refine ⟨σ, fun j => ?_⟩
+    have := hσ j.rev
+    rw [Fin.rev_rev] at this
+    exact this
 
 /-- Cones over the cospan `f : a → c ← b : g`.  An `n`-cell is a pair of `(n+2)`-cells that
 end in `f` and in `g` and agree on the face without `a` and `b`: it is an `n`-simplex joined
@@ -485,17 +714,182 @@ def FactorsThrough (o : S.cells 0) (f : S.cells 1) : Prop :=
 end FaceSet
 
 /-- A terminal vertex of a discrete simplicial set is the only vertex. -/
-theorem discrete_terminal_unique {X : Type} {v : X}
+theorem discrete_terminal_unique {X : Type u} {v : X}
     (h : (SSet.discrete X).IsTerminal v) (w : X) : w = v := by
   obtain ⟨σ, hσ⟩ := h 0 (fun j : Fin 2 => if j = 0 then v else w) trivial rfl
   have h0 : σ = v := hσ 0
   have h1 : σ = w := hσ 1
   exact h1.symm.trans h0
 
+/-! ### Colimits
+
+A cocone under `p : K → X` is a map out of `K × Δ¹` that is `p` at `0` and constant at `1`.
+Lurie writes `K ◇ Δ⁰` for `K × Δ¹` with the end `1` collapsed to a point, and `X^{p/}` for the
+simplicial set of cocones under `p` (*Higher Topos Theory*, Section 4.2.1).  It is equivalent
+to the simplicial set `X_{p/}` that is built from the join, so its initial vertices are the
+colimits of `p`. -/
+
+namespace SSet
+
+variable (K : SSet.{u}) (X : SSet.{v})
+
+/-- A family of cocones, indexed by the points of `Δⁿ`: a map `K × Δ¹ × Δⁿ → X` that at the
+end `1` of `Δ¹` does not depend on `K`.  For `n = 0` this is a cocone, for `n = 1` a natural
+transformation of cocones. -/
+@[ext]
+structure CoconeCell (n : Nat) where
+  map : SMap ((K.prod (stdSimplex 1)).prod (stdSimplex n)) X
+  tip : SMap (stdSimplex n) X
+  map_tip : ∀ {m : Nat} (k : K.cells m) (a : (stdSimplex n).cells m),
+    map.mapCells ((k, nerveConst 1 m), a) = tip.mapCells a
+
+/-- A cocone: a diagram `K → X`, a vertex, and compatible edges from the diagram to it. -/
+abbrev Cocone := CoconeCell K X 0
+
+variable {K X}
+
+namespace CoconeCell
+
+/-- Change of the index simplex along a monotone map. -/
+def restrict {n m : Nat} (T : CoconeCell K X n) (f : Fin (m + 1) → Fin (n + 1))
+    (hf : Monotone f) : CoconeCell K X m where
+  map :=
+    { mapCells := fun σ => T.map.mapCells (σ.1, (SMap.nerve f hf).mapCells σ.2)
+      comm_face := fun i σ => T.map.comm_face i (σ.1, (SMap.nerve f hf).mapCells σ.2)
+      comm_degen := fun i σ => T.map.comm_degen i (σ.1, (SMap.nerve f hf).mapCells σ.2) }
+  tip := T.tip.comp (SMap.nerve f hf)
+  map_tip := fun k a => T.map_tip k ((SMap.nerve f hf).mapCells a)
+
+theorem restrict_congr {n m : Nat} (T : CoconeCell K X n) {f g : Fin (m + 1) → Fin (n + 1)}
+    (hf : Monotone f) (hg : Monotone g) (h : f = g) : T.restrict f hf = T.restrict g hg := by
+  subst h; rfl
+
+/-- The diagram under the cocone with index `i`. -/
+def diagram {n : Nat} (T : CoconeCell K X n) (i : Fin (n + 1)) : SMap K X where
+  mapCells := fun {m} k => T.map.mapCells ((k, nerveConst 0 m), nerveConst i m)
+  comm_face := fun j k => T.map.comm_face j ((k, nerveConst 0 _), nerveConst i _)
+  comm_degen := fun j k => T.map.comm_degen j ((k, nerveConst 0 _), nerveConst i _)
+
+/-- The cocone with index `i`. -/
+def cocone {n : Nat} (T : CoconeCell K X n) (i : Fin (n + 1)) : Cocone K X :=
+  T.restrict (fun _ => i) monotone_const
+
+/-- The tip of the cocone with index `i`. -/
+def tipVertex {n : Nat} (T : CoconeCell K X n) (i : Fin (n + 1)) : X.cells 0 :=
+  T.tip.mapCells (nerveConst i 0)
+
+end CoconeCell
+
+variable (K X) in
+/-- The simplicial set of cocones, with varying diagrams. -/
+def coconeCells : FaceSet.{max u v} where
+  cells := fun n => CoconeCell K X n
+  face := fun i T => T.restrict i.succAbove (Fin.strictMono_succAbove i).monotone
+  face_face := fun i j h T =>
+    T.restrict_congr ((Fin.strictMono_succAbove j.succ).comp (Fin.strictMono_succAbove i)).monotone
+      ((Fin.strictMono_succAbove i.castSucc).comp (Fin.strictMono_succAbove j)).monotone
+      (funext fun t => succAbove_face_face i j h t)
+
+/-- The simplicial set `X^{p/}` of cocones under the diagram `p`. -/
+def cocones (p : SMap K X) : FaceSet.{max u v} where
+  cells := fun n => { T : CoconeCell K X n // ∀ {m : Nat} (k : K.cells m)
+    (a : (stdSimplex n).cells m), T.map.mapCells ((k, nerveConst 0 m), a) = p.mapCells k }
+  face := fun i T => ⟨(coconeCells K X).face i T.1, fun k a => T.2 k _⟩
+  face_face := fun i j h T => Subtype.ext ((coconeCells K X).face_face i j h T.1)
+
+/-- A cocone is a colimit of its diagram if it is an initial vertex of the simplicial set of
+cocones under that diagram (*Higher Topos Theory*, Definition 1.2.13.4). -/
+def Cocone.IsColimit (c : Cocone K X) : Prop :=
+  (cocones (CoconeCell.diagram c 0)).IsInitial ⟨c, fun {m} k a => by
+    obtain rfl : a = nerveConst 0 m :=
+      Subtype.ext (funext fun _ => Subsingleton.elim (α := Fin 1) _ _)
+    rfl⟩
+
+variable (X) in
+/-- Every diagram in `X` that is indexed by a simplicial set in the universe `w` has a
+colimit. -/
+def HasColimits : Prop :=
+  ∀ (K : SSet.{w}) (p : SMap K X), ∃ c : Cocone K X, c.diagram 0 = p ∧ c.IsColimit
+
+/-- If all colimits exist, there is a vertex with an edge to every vertex: the colimit of the
+empty diagram. -/
+theorem HasColimits.exists_initial_edge (h : HasColimits.{v, w} X) :
+    ∃ o : X.cells 0, ∀ x : X.cells 0, ∃ e : X.cells 1, X.face 1 e = o ∧ X.face 0 e = x := by
+  let E : SSet.{w} := SSet.discrete PEmpty
+  let p : SMap E X := ⟨fun k => k.elim, fun _ k => k.elim, fun _ k => k.elim⟩
+  obtain ⟨c, hc, hinit⟩ := h E p
+  refine ⟨c.tipVertex 0, fun x => ?_⟩
+  let d : (cocones (CoconeCell.diagram c 0)).cells 0 :=
+    ⟨⟨⟨fun σ => σ.1.1.elim, fun _ σ => σ.1.1.elim, fun _ σ => σ.1.1.elim⟩,
+      SMap.const _ X x, fun k => k.elim⟩, fun k => k.elim⟩
+  obtain ⟨T, hT⟩ := ((FaceSet.isInitial_iff _ _).mp hinit) 0
+    (fun j : Fin 2 => if j = 0 then d else ⟨c, fun k => k.elim⟩) trivial rfl
+  have h1 : T.1.restrict _ _ = c := _root_.congrArg Subtype.val (hT 1)
+  have h0 : T.1.restrict _ _ = d.1 := _root_.congrArg Subtype.val (hT 0)
+  refine ⟨T.1.tip.mapCells arrow, ?_, ?_⟩
+  · refine (T.1.tip.comm_face 1 arrow).symm.trans ?_
+    have h2 := _root_.congrArg (fun S : CoconeCell E X 0 => S.tip.mapCells (nerveConst 0 0)) h1
+    refine Eq.trans ?_ h2
+    refine _root_.congrArg T.1.tip.mapCells (Subtype.ext (funext fun t => ?_))
+    obtain rfl : t = 0 := Subsingleton.elim (α := Fin 1) _ _
+    rfl
+  · refine (T.1.tip.comm_face 0 arrow).symm.trans ?_
+    have h2 := _root_.congrArg (fun S : CoconeCell E X 0 => S.tip.mapCells (nerveConst 0 0)) h0
+    refine Eq.trans ?_ h2
+    refine _root_.congrArg T.1.tip.mapCells (Subtype.ext (funext fun t => ?_))
+    obtain rfl : t = 0 := Subsingleton.elim (α := Fin 1) _ _
+    rfl
+
+/-! ### Cartesian transformations -/
+
+/-- A natural transformation of diagrams `J → X`, given as a map out of `J × Δ¹`, sends an
+edge `x → y` of `J` to a square with corners `F x`, `F y`, `G x`, `G y`. -/
+def transformationSquare {J : SSet.{u}} (F : SMap (J.prod (stdSimplex 1)) X) (e : J.cells 1) :
+    X.toFaceSet.Square where
+  upper := F.mapCells (J.degen 1 e, (stdSimplex 1).degen 0 arrow)
+  lower := F.mapCells (J.degen 0 e, (stdSimplex 1).degen 1 arrow)
+  diagonal := by
+    refine (F.comm_face 1 _).symm.trans (Eq.trans ?_ (F.comm_face 1 _))
+    refine _root_.congrArg F.mapCells (Prod.ext ?_ ?_)
+    · exact (J.face_degen_self 1 e).trans (J.face_degen_succ 0 e).symm
+    · exact ((stdSimplex 1).face_degen_succ 0 arrow).trans
+        ((stdSimplex 1).face_degen_self 1 arrow).symm
+
+namespace CoconeCell
+
+/-- The transformation is cartesian on the diagrams: the square of every edge of `K` is a
+pullback (*Higher Topos Theory*, Definition 6.1.3.1). -/
+def IsCartesianOnDiagram (T : CoconeCell K X 1) : Prop :=
+  ∀ e : K.cells 1, (transformationSquare T.map (e, nerveConst 0 1)).IsPullback
+
+/-- For every vertex `k` of `K`, the square of the edge from `k` to the tip is a pullback. -/
+def IsCartesianAtTip (T : CoconeCell K X 1) : Prop :=
+  ∀ k : K.cells 0, (transformationSquare T.map (K.degen 0 k, arrow)).IsPullback
+
+end CoconeCell
+
+variable (X) in
+/-- Colimits in `X` are universal: if a transformation of cocones is cartesian, on the
+diagrams and at the tip, and its target is a colimit, then its source is a colimit. -/
+def HasUniversalColimits : Prop :=
+  ∀ (K : SSet.{w}) (T : CoconeCell K X 1), (T.cocone 1).IsColimit →
+    T.IsCartesianOnDiagram → T.IsCartesianAtTip → (T.cocone 0).IsColimit
+
+variable (X) in
+/-- Descent: if a transformation between two colimits is cartesian on the diagrams, it is
+cartesian at the tip. -/
+def HasDescent : Prop :=
+  ∀ (K : SSet.{w}) (T : CoconeCell K X 1), (T.cocone 1).IsColimit →
+    T.IsCartesianOnDiagram → (T.cocone 0).IsColimit → T.IsCartesianAtTip
+
+end SSet
+
 -- The cones below record the apex only, without the edges to the diagram and without the
--- universal property.  `QPullback` and `QPushout` list corners, edges and a triangle, with no
--- condition that they fit together.  `FaceSet.Square.IsPullback` and
--- `FaceSet.Square.IsPushout` above are the definitions with the universal property.
+-- universal property, so `HasQLimits` and `HasQColimits` only say that `C` has an object
+-- whenever there is a diagram.  `QPullback` and `QPushout` list corners, edges and a triangle,
+-- with no condition that they fit together.  The definitions with the universal property are
+-- `SSet.Cocone.IsColimit`, `SSet.HasColimits`, `FaceSet.Square.IsPullback` and
+-- `FaceSet.Square.IsPushout` above.
 
 structure QDiagram (J C : QCat) where
   map : SMap J.under C.under
@@ -544,18 +938,47 @@ structure QPushout (C : QCat) where
 -- PART XI: Presentable ∞-Categories
 -- ============================================================
 
+/-- A quasi-category with a number, and no condition that relates them.
+
+Lurie's definition (*Higher Topos Theory*, 5.4.2.1 and 5.4.2.2) asks for a regular cardinal
+`κ` such that `κ`-filtered colimits exist and a small set of `κ`-compact objects generates
+the category under them.  That is not recorded: `kappa` is a natural number and not a regular
+cardinal, and compact objects need mapping spaces and their colimits, which this file does not
+have.  So an `AccessibleCat` need not be accessible. -/
 structure AccessibleCat where
-  under : QCat
+  under : QCat.{u}
   kappa : Nat
 
--- `cocomplete` holds for every rank.  It is a placeholder and does not say that the
--- category has colimits.
-structure PresentableCat extends AccessibleCat where
-  cocomplete : kappa < kappa + 1
+/-- A quasi-category in which all small colimits exist.  "Small" means indexed by a simplicial
+set of the universe `u`, and the quasi-category itself lives in `Type (u + 1)`.  The gap between
+the universes matters.  With both in one universe, only preordered sets would qualify, up to
+equivalence, by the argument of Freyd for ordinary categories (not proved here).
 
-structure QLocalisation (C : PresentableCat) where
+A presentable ∞-category (*Higher Topos Theory*, Definition 5.5.0.1) is accessible and has all
+small colimits.  Only the second condition is recorded here (see `AccessibleCat`), so every
+presentable ∞-category in `Type (u + 1)` gives a `PresentableCat`, but not conversely. -/
+structure PresentableCat extends AccessibleCat.{u + 1} where
+  cocomplete : under.under.HasColimits.{u + 1, u}
+
+structure QLocalisation (C : PresentableCat.{u}) where
   localMorphisms : C.under.Mor → Prop
-  localisedCat : PresentableCat
+  localisedCat : PresentableCat.{u}
+
+/-- The discrete simplicial set on a type with two different points has no initial vertex, so
+the empty diagram has no colimit in it and it is not underneath any `PresentableCat`. -/
+theorem discrete_not_presentable {X : Type (u + 1)} {a b : X} (hab : a ≠ b)
+    (C : PresentableCat.{u}) : C.under ≠ (KanCx.discrete X).toQCat := by
+  intro h
+  have hc := C.cocomplete
+  rw [h] at hc
+  obtain ⟨o, ho⟩ := hc.exists_initial_edge
+  obtain ⟨e, he, he'⟩ := ho a
+  obtain ⟨f, hf, hf'⟩ := ho b
+  have he : (e : X) = o := he
+  have he' : (e : X) = a := he'
+  have hf : (f : X) = o := hf
+  have hf' : (f : X) = b := hf'
+  exact hab (he'.symm.trans (he.trans (hf.symm.trans hf')))
 
 structure QAdj (C D : QCat) where
   leftAdj : SMap C.under D.under
@@ -565,7 +988,7 @@ structure QAdj (C D : QCat) where
 pushouts exist and the pullback squares are the pushout squares (Lurie, *Higher Algebra*,
 Proposition 1.1.3.4). -/
 structure StableCat where
-  under : QCat
+  under : QCat.{u}
   zero : under.Obj
   zero_terminal : under.under.IsTerminal zero
   zero_initial : under.under.IsInitial zero
@@ -603,7 +1026,7 @@ structure TStr (C : StableCat) where
 
 /-- The discrete simplicial set on a type with two different points has no terminal vertex,
 so it is not underneath any stable ∞-category. -/
-theorem discrete_not_stable {X : Type} {a b : X} (hab : a ≠ b) (C : StableCat) :
+theorem discrete_not_stable {X : Type u} {a b : X} (hab : a ≠ b) (C : StableCat.{u}) :
     C.under ≠ (KanCx.discrete X).toQCat := by
   obtain ⟨U, z, ht, -, -, -, -⟩ := C
   intro h
@@ -704,18 +1127,64 @@ structure Spectrum where
   basepoint : (n : Nat) → (spaces n).Obj
   structMap : (n : Nat) → (spaces n).Mor
 
--- `descent` and `universalColimits` are placeholders that always hold.  They do not
--- express the Giraud axioms.
-structure InfTopos extends PresentableCat where
-  descent : (0 : Nat) < 1
-  universalColimits : (1 : Nat) < 2
+/-- A quasi-category with small colimits and pullbacks, in which colimits are universal and
+satisfy descent.
+
+By *Higher Topos Theory*, Theorem 6.1.3.9, a presentable ∞-category is an ∞-topos exactly when
+the following holds for every transformation of small diagrams with cocones, if its target is
+a colimit and it is cartesian on the diagrams: its source is a colimit if and only if it is also
+cartesian at the tip.  `universalColimits` is the "if" part and `descent` the "only if" part.
+Pullbacks exist in every presentable ∞-category; they are a separate field because
+`PresentableCat` does not record accessibility.  For the same reason an `InfTopos` need not be
+an ∞-topos, while every ∞-topos in `Type (u + 1)` satisfies all the conditions here. -/
+structure InfTopos extends PresentableCat.{u} where
+  pullbacks : under.under.HasPullbacks
+  descent : under.under.HasDescent.{u + 1, u}
+  universalColimits : under.under.HasUniversalColimits.{u + 1, u}
+
+/-- In a simplicial set with one cell in each dimension every cocone is a colimit. -/
+theorem isColimit_discrete_unit {K : SSet.{u}} (c : K.Cocone (SSet.discrete PUnit.{v + 1})) :
+    c.IsColimit := by
+  have hs : ∀ n, Subsingleton ((SSet.cocones (SSet.CoconeCell.diagram c 0)).cells n) :=
+    fun n => ⟨fun S T => Subtype.ext (SSet.CoconeCell.ext
+      (SMap.ext fun _ _ => rfl) (SMap.ext fun _ _ => rfl))⟩
+  have hn : ∀ n, Nonempty ((SSet.cocones (SSet.CoconeCell.diagram c 0)).cells n) :=
+    fun n => ⟨⟨⟨⟨fun _ => ⟨⟩, fun _ _ => rfl, fun _ _ => rfl⟩,
+      ⟨fun _ => ⟨⟩, fun _ _ => rfl, fun _ _ => rfl⟩, fun _ _ => rfl⟩, fun _ _ => rfl⟩⟩
+  have : ∀ n, Subsingleton ((SSet.cocones (SSet.CoconeCell.diagram c 0)).op.cells n) := hs
+  have : ∀ n, Nonempty ((SSet.cocones (SSet.CoconeCell.diagram c 0)).op.cells n) := hn
+  exact isTerminal_of_subsingleton _ _
+
+/-- In a simplicial set with one cell in each dimension every square is a pullback. -/
+theorem isPullback_discrete_unit (Q : (SSet.discrete PUnit.{v + 1}).toFaceSet.Square) :
+    Q.IsPullback := by
+  have : ∀ n, Subsingleton (((SSet.discrete PUnit.{v + 1}).toFaceSet.cones
+      Q.right Q.bottom).cells n) :=
+    fun n => ⟨fun a b => Subtype.ext (Prod.ext rfl rfl)⟩
+  have : ∀ n, Nonempty (((SSet.discrete PUnit.{v + 1}).toFaceSet.cones
+      Q.right Q.bottom).cells n) :=
+    fun n => ⟨⟨(⟨⟩, ⟨⟩), rfl, rfl, rfl⟩⟩
+  exact isTerminal_of_subsingleton _ _
+
+/-- The ∞-topos with one object: sheaves on the empty space.  It is the only example of an
+`InfTopos` given here.  The main example, the ∞-category of spaces, is not constructed. -/
+noncomputable def pointTopos : InfTopos.{u} where
+  under := (KanCx.discrete PUnit.{u + 2}).toQCat
+  kappa := 0
+  cocomplete := fun K p =>
+    ⟨⟨⟨fun _ => ⟨⟩, fun _ _ => rfl, fun _ _ => rfl⟩,
+      ⟨fun _ => ⟨⟩, fun _ _ => rfl, fun _ _ => rfl⟩, fun _ _ => rfl⟩,
+      SMap.ext fun _ _ => rfl, isColimit_discrete_unit _⟩
+  pullbacks := fun _ _ _ => ⟨⟨⟨⟩, ⟨⟩, rfl⟩, rfl, rfl, isPullback_discrete_unit _⟩
+  descent := fun _ _ _ _ _ _ => isPullback_discrete_unit _
+  universalColimits := fun _ _ _ _ _ => isColimit_discrete_unit _
 
 structure GeomMorph (E F : InfTopos) where
   direct : SMap E.under.under F.under.under
   inverse : SMap F.under.under E.under.under
 
-structure ReflSubcat (C : QCat) where
-  subcat : QCat
+structure ReflSubcat (C : QCat.{u}) where
+  subcat : QCat.{u}
   inclusion : SMap subcat.under C.under
   reflector : SMap C.under subcat.under
 
@@ -921,7 +1390,9 @@ theorem kan_to_quasi_cells (K : KanCx) (n : Nat) :
 theorem accessible_rank_lt_succ (C : AccessibleCat) : C.kappa < C.kappa + 1 :=
   Nat.lt_succ_self _
 -- 57
-theorem presentable_cocomp (C : PresentableCat) : C.toAccessibleCat.kappa = C.kappa := rfl
+/-- Every small diagram in a `PresentableCat` has a colimit. -/
+theorem presentable_cocomp (C : PresentableCat.{u}) (K : SSet.{u}) (p : SMap K C.under.under) :
+    ∃ c : K.Cocone C.under.under, c.diagram 0 = p ∧ c.IsColimit := C.cocomplete K p
 -- 57a: every object has an edge to the zero object and an edge from it.
 theorem stable_zero_edges (C : StableCat) (x : C.under.Obj) :
     (∃ f : C.under.Mor, C.under.src f = x ∧ C.under.tgt f = C.zero) ∧

@@ -47,16 +47,16 @@ structure TensorProd (C : SymMonCat) (A : AlgObj C) (M N : ModObj C A) where
 -- PART II: Bousfield Localization
 -- ============================================================
 
-structure BousfieldLoc (C : PresentableCat) where
+structure BousfieldLoc (C : PresentableCat.{u}) where
   localObjs : C.under.Obj → Prop
-  result : PresentableCat
+  result : PresentableCat.{u}
 
 structure LocFunctor (C : PresentableCat) (L : BousfieldLoc C) where
   functor : SMap C.under.under L.result.under.under
 
-structure Nullification (C : PresentableCat) where
+structure Nullification (C : PresentableCat.{u}) where
   nullObjects : C.under.Obj → Prop
-  result : PresentableCat
+  result : PresentableCat.{u}
 
 -- ============================================================
 -- PART III: Quillen Adjunctions and Derived Functors
@@ -76,14 +76,14 @@ structure RDerived (C D : QCat) where
 -- PART IV: Yoneda Embedding
 -- ============================================================
 
-structure YonedaEmb (C : QCat) where
-  embed : C.Obj → InfFunctor C
+structure YonedaEmb (C : QCat.{u}) where
+  embed : C.Obj → InfFunctor.{u, u} C
 
 structure YonedaData (C : QCat) (F : InfFunctor C) (x : C.Obj) where
   eval : F.onObj x
 
-structure MapKan (C : QCat) (x y : C.Obj) where
-  space : KanCx
+structure MapKan (C : QCat.{u}) (x y : C.Obj) where
+  space : KanCx.{u}
   embed : space.under.cells 0 → C.Mor
 
 -- ============================================================
@@ -139,10 +139,11 @@ theorem alg_carrier_loop_len (C : SymMonCat) (A : AlgObj C) :
 -- 105
 theorem calg_is_alg (C : SymMonCat) (A : CAlgObj C) :
     A.toAlgObj.carrier = A.carrier := rfl
--- 106: the localised presentable category carries a genuine strict bound on its
--- accessibility rank (distinct sides), witnessed by its own `cocomplete` field.
+-- 106: the number `kappa` of the localised category is less than its successor.  This holds
+-- for every natural number and says nothing about colimits: for those see
+-- `MoreThm.presentable_cocomp`.
 theorem bousfield_result_rank_lt (C : PresentableCat) (L : BousfieldLoc C) :
-    L.result.kappa < L.result.kappa + 1 := L.result.cocomplete
+    L.result.kappa < L.result.kappa + 1 := Nat.lt_succ_self _
 -- 107: the reflexive loop at a terminal object computes to length zero.
 theorem terminal_loop_len (C : QCat) (T : QTerminal C) :
     pathLen (CPath.nil T.obj) = 0 := rfl
