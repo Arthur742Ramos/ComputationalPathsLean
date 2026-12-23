@@ -45,6 +45,12 @@ structure ArtinBraidGroup.{u_1} (n : Nat) where
   /-- The braid relation for adjacent generators. -/
   braid_rel : Homotopy.ConfigurationSpace.BraidGroupData.BraidRelation data
 
+/-- The braid group on `n` strands with the presentation of Artin. -/
+noncomputable def artinBraidGroup (n : Nat) : ArtinBraidGroup.{0} n where
+  data := Homotopy.ConfigurationSpace.presentedBraidGroup n
+  far_comm := Homotopy.ConfigurationSpace.BraidGroupData.farCommutativity _
+  braid_rel := Homotopy.ConfigurationSpace.BraidGroupData.braidRelation _
+
 /-- Generator notation: sigma_i. -/
 noncomputable def sigma {n : Nat} (B : ArtinBraidGroup n) : Fin (n - 1) → B.data.Braid :=
   B.data.gen
