@@ -513,7 +513,8 @@ noncomputable def dimensionInvariant (𝒢 : ManifoldClass.{u}) (n : Nat) :
   invariant := fun c₁ c₂ _ => by rw [c₁.dim_eq, c₂.dim_eq]
 
 /-- Path witness: dimension invariant is constant on classes. -/
-noncomputable def dimension_constant_path {n : Nat} (c : BordismClass.{u} n) :
+noncomputable def dimension_constant_path (𝒢 : ManifoldClass.{u}) {n : Nat}
+    (c : BordismClass.{u} n) :
     Path ((dimensionInvariant.{u} 𝒢 n).val c) n :=
   Path.stepChain c.dim_eq
 
