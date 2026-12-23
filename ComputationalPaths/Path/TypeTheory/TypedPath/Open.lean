@@ -6,8 +6,8 @@ import ComputationalPaths.Path.TypeTheory.TypedPath.PresentedFull
 
 What are the path terms `a ⟶ b` when `a` and `b` have free variables?  Up to
 equality in the calculus, they are the normal terms whose constants are arrows of
-the presented groupoid instead of vertices, with `a` at the sources of the arrows
-and `b` at the targets.  A path is thus one arrow for every occurrence of a vertex
+the presented groupoid instead of vertices.  The sources of the arrows give the
+normal form of `a`, and the targets give the normal form of `b`.  A path is thus one arrow for every occurrence of a vertex
 in the normal form of `a`, and nothing for the variables.  "Normal" means fixed by
 `Tm.nf`, which picks one term from each conversion class (`Tm.conv_iff_nf`).
 
@@ -23,8 +23,9 @@ Three consequences:
 * `embedR_full_open`: between two *vertices* the closed theorem holds in every
   context.  Every path term equals an embedded base path, unique in the presented
   groupoid.
-* `PathTm.comp_of_vertexFree`: a point without vertices, such as a variable, has
-  no paths but computations, and so no loops but reflexivity.
+* `PathTm.comp_of_vertexFree`: every path from a point without vertices, such as a
+  variable, equals a computation up to `PathEqR`, and so every loop there equals
+  reflexivity.
 * `apply_variable_full`: for a variable `f : base → base`, the paths from `f v` to
   `f w` are the paths `f e` with `e` a base path from `v` to `w`.
 
@@ -114,7 +115,8 @@ theorem OpenClass.read_surjective {a b : Tm G Γ A} (t : NormalArrow R a b) :
 
 /-- **Path terms between open terms.**  In every context `Γ` and at every type
 `A`, the path terms from `a` to `b` up to `PathEqR R` are the normal terms over
-the arrows of the presented groupoid that lie over `a` and `b`. -/
+the arrows of the presented groupoid whose sources form the normal form of `a` and
+whose targets form the normal form of `b`. -/
 noncomputable def openEquiv (R : Relations G) (a b : Tm G Γ A) :
     Path.SimpleEquiv (OpenClass R a b) (NormalArrow R a b) where
   toFun := OpenClass.read
@@ -212,7 +214,8 @@ theorem Tm.VertexFree.lift {a : Tm G Γ A} (h : a.VertexFree) :
       obtain ⟨y, rfl⟩ := ih' h.2
       exact ⟨.app x y, rfl⟩
 
-/-- **Every path from a point without vertices is a computation.** -/
+/-- **Every path from a point without vertices equals a computation**, up to
+`PathEqR`.  The path term itself may contain edges. -/
 theorem PathTm.comp_of_vertexFree {a b : Tm G Γ A} (h : a.VertexFree) (p : PathTm a b) :
     ∃ c : Comp a b, PathEqR R p c.1 := by
   obtain ⟨a₀, rfl⟩ := h.lift
@@ -233,13 +236,13 @@ theorem PathTm.comp_of_vertexFree {a b : Tm G Γ A} (h : a.VertexFree) (p : Path
   refine Eq.trans ?_ (Tm.map_map _ _ _).symm
   exact Tm.map_congr (fun x : PEmpty.{u + 1} => x.elim) _
 
-/-- A point without vertices has only the trivial loop. -/
+/-- Every loop at a point without vertices equals reflexivity up to `PathEqR`. -/
 theorem PathTm.loop_of_vertexFree {a : Tm G Γ A} (h : a.VertexFree) (p : PathTm a a) :
     PathEqR R p (.refl a) :=
   let ⟨c, hc⟩ := p.comp_of_vertexFree (R := R) h
   hc.tr (.law (.coherence c (.refl a)))
 
-/-- A variable of any type has only the trivial loop. -/
+/-- Every loop at a variable, of any type, equals reflexivity up to `PathEqR`. -/
 theorem variable_loop (x : Var Γ A) (p : PathTm (G := G) (.var x) (.var x)) :
     PathEqR R p (.refl _) :=
   p.loop_of_vertexFree (by simp only [Tm.VertexFree])
