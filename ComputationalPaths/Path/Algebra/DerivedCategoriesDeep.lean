@@ -30,7 +30,8 @@ quasi-isomorphisms, so the denominators in `LocalizationWitness` and the maps th
 - triangles, functors that keep quasi-isomorphisms, and the duality adjunction: `ExactTriangle`,
   `RDerivedFunctorData` and `GrothendieckDualityData` in
   `ComputationalPaths.Path.Algebra.GrothendieckDuality`
-- t-structures: `CategoryTheory.Triangulated.TStructure` in Mathlib
+- t-structures: `TStructureData` in `ComputationalPaths/Path/Topology/DerivedCategories.lean`, and
+  `CategoryTheory.Triangulated.TStructure` in Mathlib
 
 The library has no perverse sheaves, and no derived category as a localization.
 
@@ -707,7 +708,7 @@ theorem derivedFunctor_comp_preserves_quasi {S T U : ShiftData}
 /-! ## Quasi-isomorphisms into and out of a complex -/
 
 /-- A quasi-isomorphism into `C`. The terms of `source` are `ℤ`, so they are free, but
-`source` needn't be zero in negative degrees as a projective resolution is; see
+`source` is never zero in negative degrees as a projective resolution is; see
 `Homological.ProjResData`. -/
 structure QuasiIsoInto (C : IntegerTableComplex) where
   source : IntegerTableComplex

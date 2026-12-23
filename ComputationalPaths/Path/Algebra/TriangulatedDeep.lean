@@ -7,7 +7,7 @@ exact triangle morphisms, rotation identities, long exact sequences
 in cohomology, and localization of triangulated categories.
 
 All proofs use genuine Path/Step/trans/symm/congrArg infrastructure.
-No placeholders, no admit, no Path.ofEq.
+`VerdierQuotient.preservesDist` is a placeholder: it asks for nothing.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -187,8 +187,8 @@ theorem doubleRotateXPath_toEq (S : ShiftData) (T : TriangleData S) :
 
 /-! ## §3. Octahedral axiom -/
 
-/-- The octahedral axiom data: given composable morphisms f : X → Y, g : Y → Z,
-  and their distinguished triangles, there exists a fill triangle. -/
+/-- The shape of the octahedral axiom: triangle data for f : X → Y, for g : Y → Z, for g ∘ f, and
+for a fill triangle, with matching objects. Nothing asks that they are distinguished. -/
 structure OctahedralData (S : ShiftData) where
   T_f : TriangleData S    -- triangle on f
   T_g : TriangleData S    -- triangle on g
@@ -268,7 +268,7 @@ structure ThickSubcategory where
 /-- Verdier quotient data: localize a triangulated category at a thick subcategory. -/
 structure VerdierQuotient (S : ShiftData) where
   thick : ThickSubcategory
-  /-- Quotient functor preserves distinguished triangles -/
+  /-- Asks for nothing. The name suggests that the quotient functor keeps distinguished triangles. -/
   preservesDist : ∀ (_T : TriangleData S), True
 
 theorem thick_zero_mem (N : ThickSubcategory) : N.mem zeroComplex :=
@@ -305,7 +305,8 @@ theorem shiftZeroPath_toEq (S : ShiftData) :
 
 /-! ## §5. Long exact sequences via paths -/
 
-/-- A long exact sequence connects cohomology groups of a distinguished triangle. -/
+/-- Integers `H n` for the terms of triangle data, with the additivity that a short exact sequence
+gives for ranks. This is weaker than a long exact sequence. -/
 structure LongExactData (S : ShiftData) (T : TriangleData S) where
   H : Nat → Int → Int  -- cohomology functor H^n applied to objects
   exactAt : ∀ n, H n (T.X.obj n) + H n (T.Z.obj n) = H n (T.Y.obj n)
@@ -400,7 +401,7 @@ theorem vcomp_assoc {S T : ShiftData}
 
 /-! ## §7. Exact triangle detection via paths -/
 
-/-- An exact triangle is one where the composition of any two consecutive maps is zero. -/
+/-- A triangle whose first two maps compose to zero.  Nothing is asked of the other composites. -/
 structure ExactTriangle (S : ShiftData) extends TriangleData S where
   gf_zero : ∀ n x, (compMap f g).component n x = 0
 
@@ -435,7 +436,7 @@ theorem zeroExactTriangle_gf (_S : ShiftData) (C : IntegerTableComplex) (n x : I
 homology. In a distinguished triangle that can't be, by `mappingCone_acyclic_iff`. So
 `ExactTriangle` asks for less than a distinguished triangle; for those see
 `GrothendieckDuality.ExactTriangle`. -/
-theorem zeroExactTriangle_not_distinguished (S : ShiftData) (C : IntegerTableComplex) :
+theorem zeroExactTriangle_isQuasiIso_and_not_acyclic (S : ShiftData) (C : IntegerTableComplex) :
     (zeroExactTriangle S C).f.IsQuasiIso ∧ ¬ (zeroExactTriangle S C).Z.toGroupComplex.Acyclic :=
   ⟨idMap_isQuasiIso C, zeroComplex_not_acyclic⟩
 
