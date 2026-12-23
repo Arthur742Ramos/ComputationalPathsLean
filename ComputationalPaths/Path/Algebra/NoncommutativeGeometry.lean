@@ -65,17 +65,19 @@ theorem real_sym_gam_roundtrip_length
 @[inline] noncomputable def deformation_unit_chain
     (A : ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.CStarAlg)
     (DQ : ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.DeformationQuantData A)
-    (a : A.Carrier) :=
-  ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.deformation_unit_chain A DQ a
+    (f : Nat → A.Carrier) :=
+  ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.deformation_unit_chain A DQ f
 
 theorem deformation_unit_chain_length
     (A : ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.CStarAlg)
     (DQ : ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.DeformationQuantData A)
-    (a : A.Carrier) :
-    _root_.ComputationalPaths.Path.length (deformation_unit_chain A DQ a) =
-      _root_.ComputationalPaths.Path.length (DQ.assoc A.one A.one a) +
-      (_root_.ComputationalPaths.Path.length (DQ.unitL A.one) +
-       _root_.ComputationalPaths.Path.length (DQ.unitL a)) := by
+    (f : Nat → A.Carrier) :
+    _root_.ComputationalPaths.Path.length (deformation_unit_chain A DQ f) =
+      _root_.ComputationalPaths.Path.length
+        (DQ.unitL (DQ.starSeries
+          (ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.DeformationQuantData.const
+            A.one) f)) +
+      _root_.ComputationalPaths.Path.length (DQ.unitL f) := by
   simp [deformation_unit_chain,
     ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.deformation_unit_chain]
 
@@ -91,7 +93,9 @@ theorem deformation_first_chain_length
     (a b : A.Carrier) :
     _root_.ComputationalPaths.Path.length (deformation_first_chain A DQ a b) =
       _root_.ComputationalPaths.Path.length (DQ.firstOrder a b) +
-      _root_.ComputationalPaths.Path.length (A.add_comm (A.mul a b) (A.mul b a)) := by
+      _root_.ComputationalPaths.Path.length
+        (ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.deformation_first_symm
+          A DQ a b) := by
   simp [deformation_first_chain,
     ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.deformation_first_chain,
     ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.deformation_first_symm]

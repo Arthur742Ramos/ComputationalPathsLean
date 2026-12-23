@@ -1,18 +1,30 @@
 /-
-# Noncommutative Geometry and Spectral Triples via Computational Paths
+# Noncommutative Geometry: representations, real structures and deformation quantization
 
-Deep results in noncommutative geometry — C*-algebras, spectral triples,
-Connes distance formula, cyclic/Hochschild cohomology, Chern character,
-Morita equivalence, noncommutative torus, spectral action, index theorems,
-and KK-theory — all with Path-valued witnesses composed via trans/symm/congrArg.
+This module extends `NoncommutativeGeomDeep`. The notions of that module (C*-algebras, spectral
+triples, Connes' distance, Hochschild and cyclic cochains, equivalence bimodules, Fredholm and
+Kasparov modules) have the same names here and are the same objects.
+
+## Key Results
+
+- `GelfandNaimarkRep`: faithful cyclic *-representations; `gelfand_faithful_cyc`: an element is
+  determined by its values on the orbit of the cyclic vector
+- `DeformationQuantData`: star products `a ⋆ b = ab + ħ B₁(a, b) + …`
+- `poisson_leibniz`: on a commutative algebra the first-order commutator is a derivation in each
+  argument
+
+That every C*-algebra has a faithful representation (Gelfand and Naimark) and that every Poisson
+bracket has a star product (Kontsevich) isn't proved.
 
 ## References
 - Connes, "Noncommutative Geometry"
 - Connes & Marcolli, "Noncommutative Geometry, Quantum Fields and Motives"
-- Gracia-Bondía, Várilly & Figueroa, "Elements of Noncommutative Geometry"
+- Kontsevich, "Deformation quantization of Poisson manifolds"
 -/
 
 import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Algebra.NoncommutativeGeomDeep
+import Mathlib.Algebra.BigOperators.NatAntidiagonal
 
 namespace ComputationalPaths
 namespace Path
@@ -23,790 +35,132 @@ open ComputationalPaths.Path
 
 universe u v
 
--- ============================================================================
--- Section 1: C*-Algebra Infrastructure
--- ============================================================================
-
-/-- C*-algebra: algebra with star-involution, norm, and Path-valued axioms. -/
-structure CStarAlg where
-  Carrier : Type u
-  zero : Carrier
-  one : Carrier
-  add : Carrier -> Carrier -> Carrier
-  mul : Carrier -> Carrier -> Carrier
-  star : Carrier -> Carrier
-  norm : Carrier -> Carrier
-  -- Ring axioms
-  add_comm : (a b : Carrier) -> Path (add a b) (add b a)
-  add_zero : (a : Carrier) -> Path (add a zero) a
-  mul_one : (a : Carrier) -> Path (mul a one) a
-  one_mul : (a : Carrier) -> Path (mul one a) a
-  mul_assoc : (a b c : Carrier) -> Path (mul (mul a b) c) (mul a (mul b c))
-  mul_add : (a b c : Carrier) -> Path (mul a (add b c)) (add (mul a b) (mul a c))
-  -- Star axioms
-  star_star : (a : Carrier) -> Path (star (star a)) a
-  star_add : (a b : Carrier) -> Path (star (add a b)) (add (star a) (star b))
-  star_mul : (a b : Carrier) -> Path (star (mul a b)) (mul (star b) (star a))
-  star_zero_eq : Path (star zero) zero
-  star_one_eq : Path (star one) one
-  -- Norm axioms
-  norm_star : (a : Carrier) -> Path (norm (star a)) (norm a)
-  cstar_id : (a : Carrier) -> Path (norm (mul (star a) a)) (mul (norm a) (norm a))
-
-variable (A : CStarAlg.{u})
-
--- ============================================================================
--- Theorem 1: Quadruple star involution
--- ============================================================================
-noncomputable def star_quad (a : A.Carrier) :
-    Path (A.star (A.star (A.star (A.star a)))) a :=
-  Path.trans
-    (congrArg (fun x => A.star (A.star x)) (A.star_star a))
-    (A.star_star a)
-
--- ============================================================================
--- Theorem 2: Star of triple product reversal
--- ============================================================================
-noncomputable def star_triple_product (a b c : A.Carrier) :
-    Path (A.star (A.mul (A.mul a b) c))
-         (A.mul (A.star c) (A.mul (A.star b) (A.star a))) :=
-  Path.trans
-    (A.star_mul (A.mul a b) c)
-    (congrArg (A.mul (A.star c)) (A.star_mul a b))
-
--- ============================================================================
--- Theorem 3: Star of sum commutes with addition commutativity
--- ============================================================================
-noncomputable def star_add_comm (a b : A.Carrier) :
-    Path (A.star (A.add a b)) (A.add (A.star b) (A.star a)) :=
-  Path.trans
-    (A.star_add a b)
-    (A.add_comm (A.star a) (A.star b))
-
--- ============================================================================
--- Theorem 4: Norm of double star equals norm
--- ============================================================================
-noncomputable def norm_star_star (a : A.Carrier) :
-    Path (A.norm (A.star (A.star a))) (A.norm a) :=
-  Path.trans
-    (A.norm_star (A.star a))
-    (A.norm_star a)
-
--- ============================================================================
--- Theorem 5: C*-identity for star element
--- ============================================================================
-noncomputable def cstar_id_star (a : A.Carrier) :
-    Path (A.norm (A.mul (A.star (A.star a)) (A.star a)))
-         (A.mul (A.norm (A.star a)) (A.norm (A.star a))) :=
-  A.cstar_id (A.star a)
-
--- ============================================================================
--- Theorem 6: mul one right via symm
--- ============================================================================
-noncomputable def one_mul_symm (a : A.Carrier) :
-    Path a (A.mul A.one a) :=
-  Path.symm (A.one_mul a)
-
--- ============================================================================
--- Theorem 7: Associativity chain for four elements
--- ============================================================================
-noncomputable def mul_assoc4 (a b c d : A.Carrier) :
-    Path (A.mul (A.mul (A.mul a b) c) d)
-         (A.mul a (A.mul b (A.mul c d))) :=
-  Path.trans
-    (A.mul_assoc (A.mul a b) c d)
-    (A.mul_assoc a b (A.mul c d))
-
--- ============================================================================
--- Section 2: Spectral Triple Structure
--- ============================================================================
-
-/-- Spectral triple (A, H, D). -/
-structure SpectralTriple where
-  alg : CStarAlg.{u}
-  HSpace : Type u
-  hZero : HSpace
-  hAdd : HSpace -> HSpace -> HSpace
-  innerProd : HSpace -> HSpace -> alg.Carrier
-  rep : alg.Carrier -> HSpace -> HSpace
-  dirac : HSpace -> HSpace
-  -- Axioms
-  rep_mul : (a b : alg.Carrier) -> (h : HSpace) ->
-    Path (rep (alg.mul a b) h) (rep a (rep b h))
-  rep_add : (a b : alg.Carrier) -> (h : HSpace) ->
-    Path (rep (alg.add a b) h) (hAdd (rep a h) (rep b h))
-  rep_one : (h : HSpace) -> Path (rep alg.one h) h
-  rep_zero : (h : HSpace) -> Path (rep alg.zero h) hZero
-  dirac_selfadj : (h1 h2 : HSpace) ->
-    Path (innerProd (dirac h1) h2) (innerProd h1 (dirac h2))
-
-variable (S : SpectralTriple.{u})
-
--- ============================================================================
--- Theorem 8: Representation of triple product
--- ============================================================================
-noncomputable def rep_triple_mul (a b c : S.alg.Carrier) (h : S.HSpace) :
-    Path (S.rep (S.alg.mul (S.alg.mul a b) c) h)
-         (S.rep a (S.rep b (S.rep c h))) :=
-  Path.trans
-    (S.rep_mul (S.alg.mul a b) c h)
-    (S.rep_mul a b (S.rep c h))
-
--- ============================================================================
--- Theorem 9: Rep of identity is trivial via trans chain
--- ============================================================================
-noncomputable def rep_one_one (h : S.HSpace) :
-    Path (S.rep (S.alg.mul S.alg.one S.alg.one) h) h :=
-  Path.trans
-    (S.rep_mul S.alg.one S.alg.one h)
-    (Path.trans
-      (congrArg (S.rep S.alg.one) (S.rep_one h))
-      (S.rep_one h))
-
--- ============================================================================
--- Theorem 10: Self-adjointness is symmetric
--- ============================================================================
-noncomputable def dirac_selfadj_symm (h1 h2 : S.HSpace) :
-    Path (S.innerProd h1 (S.dirac h2)) (S.innerProd (S.dirac h1) h2) :=
-  Path.symm (S.dirac_selfadj h1 h2)
-
--- ============================================================================
--- Theorem 11: Rep of zero composed with dirac
--- ============================================================================
-noncomputable def rep_zero_dirac (h : S.HSpace) :
-    Path (S.rep S.alg.zero (S.dirac h)) S.hZero :=
-  S.rep_zero (S.dirac h)
-
--- ============================================================================
--- Theorem 12: Dirac self-adjointness chain
--- ============================================================================
-noncomputable def dirac_selfadj_chain (h1 h2 _h3 : S.HSpace) :
-    Path (S.innerProd (S.dirac h1) h2)
-         (S.innerProd h1 (S.dirac h2)) :=
-  S.dirac_selfadj h1 h2
-
--- ============================================================================
--- Section 3: Connes Distance Formula
--- ============================================================================
-
-/-- Pure state on a C*-algebra. -/
-structure PureState (A : CStarAlg.{u}) where
-  eval : A.Carrier -> A.Carrier
-  eval_one : Path (eval A.one) A.one
-  eval_mul : (a b : A.Carrier) -> Path (eval (A.mul a b)) (A.mul (eval a) (eval b))
-
-/-- Connes distance: d(phi, psi) = sup { |phi(a) - psi(a)| : ||[D, pi(a)]|| <= 1 }
-    We model the sup as a norm on the difference of evaluations. -/
-noncomputable def connesMetric (A : CStarAlg.{u}) (phi psi : PureState A) : A.Carrier :=
-  A.norm (A.add (phi.eval A.one) (A.star (psi.eval A.one)))
-
--- ============================================================================
--- Theorem 13: Connes distance reflexivity
--- ============================================================================
-noncomputable def connes_refl (phi : PureState A) :
-    Path (connesMetric A phi phi)
-         (A.norm (A.add (phi.eval A.one) (A.star (phi.eval A.one)))) :=
-  Path.refl _
-
--- ============================================================================
--- Theorem 14: Connes distance uses state normalization
--- ============================================================================
-noncomputable def connes_normalized (phi psi : PureState A) :
-    Path (connesMetric A phi psi)
-         (A.norm (A.add A.one (A.star A.one))) :=
-  congrArg A.norm
-    (Path.trans
-      (congrArg (fun x => A.add x (A.star (psi.eval A.one))) phi.eval_one)
-      (congrArg (fun x => A.add A.one (A.star x)) psi.eval_one))
-
--- ============================================================================
--- Theorem 15: Connes metric simplifies via star_one
--- ============================================================================
-noncomputable def connes_star_one (_phi _psi : PureState A) :
-    Path (A.norm (A.add A.one (A.star A.one)))
-         (A.norm (A.add A.one A.one)) :=
-  congrArg (fun x => A.norm (A.add A.one x)) A.star_one_eq
-
--- ============================================================================
--- Section 4: Hochschild Cohomology
--- ============================================================================
-
-/-- Hochschild n-cochain (simplified: maps A^{n+1} -> k). -/
-structure HochschildCochain (A : CStarAlg.{u}) where
-  eval : A.Carrier -> A.Carrier
-  eval_zero : Path (eval A.zero) A.zero
-
-/-- Hochschild coboundary operator b. -/
-noncomputable def hochschild_b (A : CStarAlg.{u}) (phi : HochschildCochain A) :
-    HochschildCochain A where
-  eval := fun a => A.add (phi.eval a) (A.star (phi.eval a))
-  eval_zero :=
-    Path.trans
-      (congrArg (fun x => A.add x (A.star (phi.eval A.zero)))  phi.eval_zero)
-      (Path.trans
-        (congrArg (fun x => A.add A.zero (A.star x)) phi.eval_zero)
-        (Path.trans
-          (congrArg (A.add A.zero) A.star_zero_eq)
-          (A.add_zero A.zero)))
-
--- ============================================================================
--- Theorem 16: Coboundary preserves zero
--- ============================================================================
-noncomputable def hochschild_b_zero (phi : HochschildCochain A) :
-    Path ((hochschild_b A phi).eval A.zero) A.zero :=
-  (hochschild_b A phi).eval_zero
-
--- ============================================================================
--- Theorem 17: Coboundary commutes with star (up to path)
--- ============================================================================
-noncomputable def hochschild_b_star_comm (phi : HochschildCochain A) (a : A.Carrier) :
-    Path (A.star ((hochschild_b A phi).eval a))
-         (A.add (A.star (phi.eval a)) (A.star (A.star (phi.eval a)))) :=
-  A.star_add (phi.eval a) (A.star (phi.eval a))
-
--- ============================================================================
--- Theorem 18: Double coboundary structure
--- ============================================================================
-noncomputable def hochschild_b2_eval (phi : HochschildCochain A) (a : A.Carrier) :
-    Path ((hochschild_b A (hochschild_b A phi)).eval a)
-         (A.add (A.add (phi.eval a) (A.star (phi.eval a)))
-                (A.star (A.add (phi.eval a) (A.star (phi.eval a))))) :=
-  Path.refl _
-
--- ============================================================================
--- Theorem 19: Double coboundary star part simplifies
--- ============================================================================
-noncomputable def hochschild_b2_star_part (phi : HochschildCochain A) (a : A.Carrier) :
-    Path (A.star (A.add (phi.eval a) (A.star (phi.eval a))))
-         (A.add (A.star (phi.eval a)) (A.star (A.star (phi.eval a)))) :=
-  A.star_add (phi.eval a) (A.star (phi.eval a))
-
--- ============================================================================
--- Theorem 20: Double star in coboundary simplifies via involution
--- ============================================================================
-noncomputable def hochschild_b2_involution (phi : HochschildCochain A) (a : A.Carrier) :
-    Path (A.star (A.star (phi.eval a))) (phi.eval a) :=
-  A.star_star (phi.eval a)
-
--- ============================================================================
--- Section 5: Cyclic Cohomology
--- ============================================================================
-
-/-- Cyclic cochain: Hochschild cochain with cyclic symmetry. -/
-structure CyclicCochain (A : CStarAlg.{u}) extends HochschildCochain A where
-  cyclic : Path (eval (A.mul A.one A.one)) (eval A.one)
-
--- ============================================================================
--- Theorem 21: Cyclic B operator preserves zero
--- ============================================================================
-noncomputable def cyclic_B_zero (phi : CyclicCochain A) :
-    Path (A.add (phi.eval A.zero) (phi.eval (A.mul A.zero A.one)))
-         (A.add A.zero (phi.eval (A.mul A.zero A.one))) :=
-  congrArg (fun x => A.add x (phi.eval (A.mul A.zero A.one))) phi.eval_zero
-
--- ============================================================================
--- Theorem 22: Cyclic symmetry via one_mul
--- ============================================================================
-noncomputable def cyclic_one_mul (phi : CyclicCochain A) :
-    Path (phi.eval (A.mul A.one A.one)) (phi.eval A.one) :=
-  phi.cyclic
-
--- ============================================================================
--- Theorem 23: Cyclic chain with star
--- ============================================================================
-noncomputable def cyclic_star_chain (phi : CyclicCochain A) :
-    Path (A.star (phi.eval (A.mul A.one A.one)))
-         (A.star (phi.eval A.one)) :=
-  congrArg A.star phi.cyclic
-
--- ============================================================================
--- Section 6: K-Theory and Chern Character
--- ============================================================================
-
-/-- Projection (self-adjoint idempotent). -/
-structure Projection (A : CStarAlg.{u}) where
-  elem : A.Carrier
-  idem : Path (A.mul elem elem) elem
-  selfadj : Path (A.star elem) elem
-
--- ============================================================================
--- Theorem 24: Star of projection squared via trans
--- ============================================================================
-noncomputable def proj_star_squared (e : Projection A) :
-    Path (A.mul (A.star e.elem) (A.star e.elem)) (A.star e.elem) :=
-  Path.trans
-    (Path.symm (A.star_mul e.elem e.elem))
-    (congrArg A.star e.idem)
-
--- ============================================================================
--- Theorem 25: Projection star squared equals projection (full chain)
--- ============================================================================
-noncomputable def proj_star_sq_is_proj (e : Projection A) :
-    Path (A.mul (A.star e.elem) (A.star e.elem)) e.elem :=
-  Path.trans
-    (proj_star_squared A e)
-    e.selfadj
-
--- ============================================================================
--- Theorem 26: Chern character ch(e) = e + star(e)
--- ============================================================================
-noncomputable def chernChar (e : Projection A) : A.Carrier :=
-  A.add e.elem (A.star e.elem)
-
--- ============================================================================
--- Theorem 27: For self-adjoint projection, ch(e) = e + e
--- ============================================================================
-noncomputable def chern_double (e : Projection A) :
-    Path (chernChar A e) (A.add e.elem e.elem) :=
-  congrArg (A.add e.elem) e.selfadj
-
--- ============================================================================
--- Theorem 28: Chern character is self-adjoint
--- ============================================================================
-noncomputable def chern_selfadj (e : Projection A) :
-    Path (A.star (chernChar A e)) (A.add (A.star e.elem) (A.star (A.star e.elem))) :=
-  A.star_add e.elem (A.star e.elem)
-
--- ============================================================================
--- Theorem 29: Chern character star simplifies via involution
--- ============================================================================
-noncomputable def chern_star_simplify (e : Projection A) :
-    Path (A.add (A.star e.elem) (A.star (A.star e.elem)))
-         (A.add (A.star e.elem) e.elem) :=
-  congrArg (A.add (A.star e.elem)) (A.star_star e.elem)
-
--- ============================================================================
--- Theorem 30: Full Chern star chain
--- ============================================================================
-noncomputable def chern_star_full (e : Projection A) :
-    Path (A.star (chernChar A e)) (A.add (A.star e.elem) e.elem) :=
-  Path.trans
-    (chern_selfadj A e)
-    (chern_star_simplify A e)
-
--- ============================================================================
--- Theorem 31: Chern star equals Chern via commutativity
--- ============================================================================
-noncomputable def chern_star_is_chern (e : Projection A) :
-    Path (A.add (A.star e.elem) e.elem) (chernChar A e) :=
-  A.add_comm (A.star e.elem) e.elem
-
--- ============================================================================
--- Section 7: Morita Equivalence
--- ============================================================================
-
-/-- Morita equivalence bimodule. -/
-structure MoritaBimod (A B : CStarAlg.{u}) where
-  Mod : Type u
-  lAct : A.Carrier -> Mod -> Mod
-  rAct : Mod -> B.Carrier -> Mod
-  ipA : Mod -> Mod -> A.Carrier
-  ipB : Mod -> Mod -> B.Carrier
-  -- Axioms
-  lAct_mul : (a1 a2 : A.Carrier) -> (m : Mod) ->
-    Path (lAct (A.mul a1 a2) m) (lAct a1 (lAct a2 m))
-  rAct_mul : (b1 b2 : B.Carrier) -> (m : Mod) ->
-    Path (rAct (rAct m b1) b2) (rAct m (B.mul b1 b2))
-  compat : (a : A.Carrier) -> (b : B.Carrier) -> (m : Mod) ->
-    Path (lAct a (rAct m b)) (rAct (lAct a m) b)
-  ip_conj : (m n : Mod) -> Path (A.star (ipA m n)) (ipA n m)
-  lAct_one : (m : Mod) -> Path (lAct A.one m) m
-  rAct_one : (m : Mod) -> Path (rAct m B.one) m
-
-variable {B : CStarAlg.{u}} (M : MoritaBimod A B)
-
--- ============================================================================
--- Theorem 32: Triple left action via trans
--- ============================================================================
-noncomputable def morita_lAct_triple (a1 a2 a3 : A.Carrier) (m : M.Mod) :
-    Path (M.lAct (A.mul (A.mul a1 a2) a3) m)
-         (M.lAct a1 (M.lAct a2 (M.lAct a3 m))) :=
-  Path.trans
-    (M.lAct_mul (A.mul a1 a2) a3 m)
-    (M.lAct_mul a1 a2 (M.lAct a3 m))
-
--- ============================================================================
--- Theorem 33: Left action of one is identity (reversed)
--- ============================================================================
-noncomputable def morita_lAct_one_symm (m : M.Mod) :
-    Path m (M.lAct A.one m) :=
-  Path.symm (M.lAct_one m)
-
--- ============================================================================
--- Theorem 34: Inner product double conjugation
--- ============================================================================
-noncomputable def morita_ip_double_conj (m n : M.Mod) :
-    Path (A.star (A.star (M.ipA m n))) (M.ipA m n) :=
-  A.star_star (M.ipA m n)
-
--- ============================================================================
--- Theorem 35: Inner product conjugation chain
--- ============================================================================
-noncomputable def morita_ip_conj_chain (m n : M.Mod) :
-    Path (A.star (A.star (M.ipA m n))) (M.ipA m n) :=
-  Path.trans
-    (congrArg A.star (M.ip_conj m n))
-    (M.ip_conj n m)
-
--- ============================================================================
--- Theorem 36: Compatibility with identity
--- ============================================================================
-noncomputable def morita_compat_one (m : M.Mod) :
-    Path (M.lAct A.one (M.rAct m B.one)) (M.rAct (M.lAct A.one m) B.one) :=
-  M.compat A.one B.one m
-
--- ============================================================================
--- Theorem 37: Compatibility simplification chain
--- ============================================================================
-noncomputable def morita_compat_simplify (m : M.Mod) :
-    Path (M.lAct A.one (M.rAct m B.one)) m :=
-  Path.trans
-    (M.compat A.one B.one m)
-    (Path.trans
-      (congrArg (fun x => M.rAct x B.one) (M.lAct_one m))
-      (M.rAct_one m))
-
--- ============================================================================
--- Section 8: Noncommutative Torus
--- ============================================================================
-
-/-- Noncommutative torus T_theta. -/
-structure NCTorus where
-  alg : CStarAlg.{u}
-  U : alg.Carrier
-  V : alg.Carrier
-  theta : alg.Carrier
-  -- VU = theta * UV
-  comm_rel : Path (alg.mul V U) (alg.mul theta (alg.mul U V))
-  -- Unitarity
-  U_unitary : Path (alg.mul (alg.star U) U) alg.one
-  V_unitary : Path (alg.mul (alg.star V) V) alg.one
-  theta_unitary : Path (alg.mul (alg.star theta) theta) alg.one
-
-variable (T : NCTorus.{u})
-
--- ============================================================================
--- Theorem 38: Reverse commutation relation
--- ============================================================================
-noncomputable def nctorus_comm_rev :
-    Path (T.alg.mul T.theta (T.alg.mul T.U T.V)) (T.alg.mul T.V T.U) :=
-  Path.symm T.comm_rel
-
--- ============================================================================
--- Theorem 39: Star of UV via anti-morphism
--- ============================================================================
-noncomputable def nctorus_star_UV :
-    Path (T.alg.star (T.alg.mul T.U T.V))
-         (T.alg.mul (T.alg.star T.V) (T.alg.star T.U)) :=
-  T.alg.star_mul T.U T.V
-
--- ============================================================================
--- Theorem 40: Star of VU equals star of theta*UV
--- ============================================================================
-noncomputable def nctorus_star_VU :
-    Path (T.alg.star (T.alg.mul T.V T.U))
-         (T.alg.star (T.alg.mul T.theta (T.alg.mul T.U T.V))) :=
-  congrArg T.alg.star T.comm_rel
-
--- ============================================================================
--- Theorem 41: Star of VU expanded
--- ============================================================================
-noncomputable def nctorus_star_VU_expanded :
-    Path (T.alg.star (T.alg.mul T.V T.U))
-         (T.alg.mul (T.alg.star T.U) (T.alg.star T.V)) :=
-  T.alg.star_mul T.V T.U
-
--- ============================================================================
--- Theorem 42: U*U = 1 implies norm property
--- ============================================================================
-noncomputable def nctorus_U_norm :
-    Path (T.alg.norm (T.alg.mul (T.alg.star T.U) T.U))
-         (T.alg.mul (T.alg.norm T.U) (T.alg.norm T.U)) :=
-  T.alg.cstar_id T.U
-
--- ============================================================================
--- Section 9: Spectral Action Principle
--- ============================================================================
-
-/-- Spectral action data: trace functional on spectral triple. -/
-structure SpectralAction where
-  triple : SpectralTriple.{u}
-  cutoff : triple.alg.Carrier
-  trFunc : triple.alg.Carrier -> triple.alg.Carrier
-  -- Trace property
-  trace_mul_comm : (a b : triple.alg.Carrier) ->
-    Path (trFunc (triple.alg.mul a b)) (trFunc (triple.alg.mul b a))
-  -- Trace linearity
-  trace_add : (a b : triple.alg.Carrier) ->
-    Path (trFunc (triple.alg.add a b)) (triple.alg.add (trFunc a) (trFunc b))
-
-variable (SA : SpectralAction.{u})
-
--- ============================================================================
--- Theorem 43: Spectral action trace cyclicity
--- ============================================================================
-noncomputable def spectral_trace_cyclic (a b c : SA.triple.alg.Carrier) :
-    Path (SA.trFunc (SA.triple.alg.mul (SA.triple.alg.mul a b) c))
-         (SA.trFunc (SA.triple.alg.mul c (SA.triple.alg.mul a b))) :=
-  SA.trace_mul_comm (SA.triple.alg.mul a b) c
-
--- ============================================================================
--- Theorem 44: Trace of star product
--- ============================================================================
-noncomputable def spectral_trace_star (a : SA.triple.alg.Carrier) :
-    Path (SA.trFunc (SA.triple.alg.mul (SA.triple.alg.star a) a))
-         (SA.trFunc (SA.triple.alg.mul a (SA.triple.alg.star a))) :=
-  SA.trace_mul_comm (SA.triple.alg.star a) a
-
--- ============================================================================
--- Theorem 45: Trace linearity chain
--- ============================================================================
-noncomputable def spectral_trace_linear_chain (a b c : SA.triple.alg.Carrier) :
-    Path (SA.trFunc (SA.triple.alg.add a (SA.triple.alg.add b c)))
-         (SA.triple.alg.add (SA.trFunc a) (SA.triple.alg.add (SA.trFunc b) (SA.trFunc c))) :=
-  Path.trans
-    (SA.trace_add a (SA.triple.alg.add b c))
-    (congrArg (SA.triple.alg.add (SA.trFunc a)) (SA.trace_add b c))
-
--- ============================================================================
--- Section 10: Index Theorems (Connes-Moscovici)
--- ============================================================================
-
-/-- Fredholm module: (A, H, F) with F approximately involutive. -/
-structure FredholmModule where
-  alg : CStarAlg.{u}
-  HSpace : Type u
-  rep : alg.Carrier -> HSpace -> HSpace
-  F : HSpace -> HSpace
-  -- F^2 = 1
-  F_sq : (h : HSpace) -> Path (F (F h)) h
-  -- [F, pi(a)] compact
-  F_commutes : (a : alg.Carrier) -> (h : HSpace) ->
-    Path (F (rep a h)) (rep a (F h))
-  -- Rep hom
-  rep_mul : (a b : alg.Carrier) -> (h : HSpace) ->
-    Path (rep (alg.mul a b) h) (rep a (rep b h))
-  rep_one : (h : HSpace) -> Path (rep alg.one h) h
-
-variable (FM : FredholmModule.{u})
-
--- ============================================================================
--- Theorem 46: Triple F application
--- ============================================================================
-noncomputable def fredholm_F_triple (h : FM.HSpace) :
-    Path (FM.F (FM.F (FM.F h))) (FM.F h) :=
-  congrArg FM.F (FM.F_sq h)
-
--- ============================================================================
--- Theorem 47: Quadruple F application
--- ============================================================================
-noncomputable def fredholm_F_quad (h : FM.HSpace) :
-    Path (FM.F (FM.F (FM.F (FM.F h)))) h :=
-  Path.trans
-    (congrArg FM.F (fredholm_F_triple FM h))
-    (FM.F_sq h)
-
--- ============================================================================
--- Theorem 48: F commutes with rep of product
--- ============================================================================
-noncomputable def fredholm_F_rep_prod (a b : FM.alg.Carrier) (h : FM.HSpace) :
-    Path (FM.F (FM.rep (FM.alg.mul a b) h))
-         (FM.rep a (FM.rep b (FM.F h))) :=
-  Path.trans
-    (FM.F_commutes (FM.alg.mul a b) h)
-    (Path.trans
-      (FM.rep_mul a b (FM.F h))
-      (congrArg (FM.rep a) (Path.refl _)))
-
--- ============================================================================
--- Theorem 49: Index pairing via rep and F
--- ============================================================================
-noncomputable def index_pairing (e : Projection FM.alg) (h : FM.HSpace) :
-    Path (FM.F (FM.rep e.elem (FM.F (FM.rep e.elem h))))
-         (FM.rep e.elem (FM.rep e.elem h)) :=
-  Path.trans
-    (FM.F_commutes e.elem (FM.F (FM.rep e.elem h)))
-    (congrArg (FM.rep e.elem) (FM.F_sq (FM.rep e.elem h)))
-
--- ============================================================================
--- Theorem 50: Index pairing simplification via idempotent
--- ============================================================================
-noncomputable def index_pairing_idem (e : Projection FM.alg) (h : FM.HSpace) :
-    Path (FM.rep (FM.alg.mul e.elem e.elem) h) (FM.rep e.elem h) :=
-  congrArg (fun x => FM.rep x h) e.idem
-
--- ============================================================================
--- Section 11: KK-Theory Structure
--- ============================================================================
-
-/-- Kasparov module for KK(A, B). -/
-structure KasparovMod (A B : CStarAlg.{u}) where
-  Mod : Type u
-  lAct : A.Carrier -> Mod -> Mod
-  rAct : Mod -> B.Carrier -> Mod
-  ipB : Mod -> Mod -> B.Carrier
-  F : Mod -> Mod
-  -- Axioms
-  lAct_mul : (a1 a2 : A.Carrier) -> (m : Mod) ->
-    Path (lAct (A.mul a1 a2) m) (lAct a1 (lAct a2 m))
-  lAct_one : (m : Mod) -> Path (lAct A.one m) m
-  F_sq : (m : Mod) -> Path (F (F m)) m
-  F_compat : (a : A.Carrier) -> (m : Mod) ->
-    Path (F (lAct a m)) (lAct a (F m))
-  rAct_mul : (b1 b2 : B.Carrier) -> (m : Mod) ->
-    Path (rAct (rAct m b1) b2) (rAct m (B.mul b1 b2))
-
-variable {C : CStarAlg.{u}}
-variable (KAB : KasparovMod A B)
-
--- ============================================================================
--- Theorem 51: KK triple left action
--- ============================================================================
-noncomputable def kk_lAct_triple (a1 a2 a3 : A.Carrier) (m : KAB.Mod) :
-    Path (KAB.lAct (A.mul (A.mul a1 a2) a3) m)
-         (KAB.lAct a1 (KAB.lAct a2 (KAB.lAct a3 m))) :=
-  Path.trans
-    (KAB.lAct_mul (A.mul a1 a2) a3 m)
-    (KAB.lAct_mul a1 a2 (KAB.lAct a3 m))
-
--- ============================================================================
--- Theorem 52: KK F triple
--- ============================================================================
-noncomputable def kk_F_triple (m : KAB.Mod) :
-    Path (KAB.F (KAB.F (KAB.F m))) (KAB.F m) :=
-  congrArg KAB.F (KAB.F_sq m)
-
--- ============================================================================
--- Theorem 53: KK F quad
--- ============================================================================
-noncomputable def kk_F_quad (m : KAB.Mod) :
-    Path (KAB.F (KAB.F (KAB.F (KAB.F m)))) m :=
-  Path.trans
-    (congrArg KAB.F (kk_F_triple A KAB m))
-    (KAB.F_sq m)
-
--- ============================================================================
--- Theorem 54: KK F commutes with triple action
--- ============================================================================
-noncomputable def kk_F_lAct_triple (a1 a2 a3 : A.Carrier) (m : KAB.Mod) :
-    Path (KAB.F (KAB.lAct (A.mul (A.mul a1 a2) a3) m))
-         (KAB.lAct a1 (KAB.lAct a2 (KAB.lAct a3 (KAB.F m)))) :=
-  Path.trans
-    (KAB.F_compat (A.mul (A.mul a1 a2) a3) m)
-    (kk_lAct_triple A KAB a1 a2 a3 (KAB.F m))
-
--- ============================================================================
--- Theorem 55: KK one action via F
--- ============================================================================
-noncomputable def kk_F_one (m : KAB.Mod) :
-    Path (KAB.F (KAB.lAct A.one m)) (KAB.F m) :=
-  congrArg KAB.F (KAB.lAct_one m)
-
--- ============================================================================
--- Theorem 56: KK one action identity chain
--- ============================================================================
-noncomputable def kk_one_F_chain (m : KAB.Mod) :
-    Path (KAB.F (KAB.lAct A.one m)) (KAB.lAct A.one (KAB.F m)) :=
-  KAB.F_compat A.one m
-
--- ============================================================================
--- Theorem 57: KK right action triple
--- ============================================================================
-noncomputable def kk_rAct_triple (b1 b2 b3 : B.Carrier) (m : KAB.Mod) :
-    Path (KAB.rAct (KAB.rAct (KAB.rAct m b1) b2) b3)
-         (KAB.rAct m (B.mul (B.mul b1 b2) b3)) :=
-  Path.trans
-    (congrArg (fun x => KAB.rAct x b3) (KAB.rAct_mul b1 b2 m))
-    (KAB.rAct_mul (B.mul b1 b2) b3 m)
-
--- ============================================================================
--- Section 12: Additional Deep Path Compositions
--- ============================================================================
-
--- ============================================================================
--- Theorem 58: Star distributes over add (reversed direction)
--- ============================================================================
-noncomputable def star_add_rev (a b : A.Carrier) :
-    Path (A.add (A.star a) (A.star b)) (A.star (A.add a b)) :=
-  Path.symm (A.star_add a b)
-
--- ============================================================================
--- Theorem 59: C*-identity combined with norm_star
--- ============================================================================
-noncomputable def cstar_norm_chain (a : A.Carrier) :
-    Path (A.norm (A.mul (A.star a) a))
-         (A.mul (A.norm a) (A.norm a)) :=
-  A.cstar_id a
-
--- ============================================================================
--- Theorem 60: Norm of star product via chain
--- ============================================================================
-noncomputable def norm_star_product_chain (a : A.Carrier) :
-    Path (A.norm (A.mul (A.star (A.star a)) (A.star a)))
-         (A.mul (A.norm (A.star a)) (A.norm (A.star a))) :=
-  A.cstar_id (A.star a)
-
--- ============================================================================
--- Theorem 61: Full norm chain: ||a*a|| = ||a||^2 with star simplification
--- ============================================================================
-noncomputable def full_norm_chain (a : A.Carrier) :
-    Path (A.mul (A.norm (A.star a)) (A.norm (A.star a)))
-         (A.mul (A.norm a) (A.norm a)) :=
-  Path.trans
-    (congrArg (fun x => A.mul x (A.norm (A.star a))) (A.norm_star a))
-    (congrArg (A.mul (A.norm a)) (A.norm_star a))
-
--- ============================================================================
--- Theorem 62: Morita inner product chain: star(star(<m,n>)) = <m,n>
--- ============================================================================
-noncomputable def morita_ip_involution (m n : M.Mod) :
-    Path (A.star (A.star (M.ipA m n))) (M.ipA m n) :=
-  A.star_star (M.ipA m n)
-
--- ============================================================================
--- Theorem 63: Morita full conjugation chain
--- ============================================================================
-noncomputable def morita_full_conj_chain (m n : M.Mod) :
-    Path (A.star (A.star (M.ipA m n))) (M.ipA m n) :=
-  Path.trans
-    (congrArg A.star (M.ip_conj m n))
-    (M.ip_conj n m)
-
--- ============================================================================
--- Theorem 64: NC torus star relation chain
--- ============================================================================
-noncomputable def nctorus_star_rel_chain :
-    Path (T.alg.star (T.alg.mul T.V T.U))
-         (T.alg.mul (T.alg.star (T.alg.mul T.U T.V)) (T.alg.star T.theta)) :=
-  Path.trans
-    (congrArg T.alg.star T.comm_rel)
-    (T.alg.star_mul T.theta (T.alg.mul T.U T.V))
-
--- ============================================================================
--- Theorem 65: Spectral rep one chain
--- ============================================================================
-noncomputable def spectral_rep_one_chain (h : S.HSpace) :
-    Path (S.rep (S.alg.mul S.alg.one (S.alg.mul S.alg.one S.alg.one)) h)
-         h :=
-  Path.trans
-    (S.rep_mul S.alg.one (S.alg.mul S.alg.one S.alg.one) h)
-    (Path.trans
-      (congrArg (S.rep S.alg.one) (rep_one_one S h))
-      (S.rep_one h))
+/-! ## The notions of `NoncommutativeGeomDeep` -/
+
+@[inherit_doc NoncommutativeGeomDeep.CStarAlg]
+abbrev CStarAlg := @NoncommutativeGeomDeep.CStarAlg
+@[inherit_doc NoncommutativeGeomDeep.SpectralTriple]
+abbrev SpectralTriple := @NoncommutativeGeomDeep.SpectralTriple
+@[inherit_doc NoncommutativeGeomDeep.PureState]
+abbrev PureState := @NoncommutativeGeomDeep.PureState
+@[inherit_doc NoncommutativeGeomDeep.HochschildCochain]
+abbrev HochschildCochain := @NoncommutativeGeomDeep.HochschildCochain
+@[inherit_doc NoncommutativeGeomDeep.CyclicCochain]
+abbrev CyclicCochain := @NoncommutativeGeomDeep.CyclicCochain
+@[inherit_doc NoncommutativeGeomDeep.Projection]
+abbrev Projection := @NoncommutativeGeomDeep.Projection
+@[inherit_doc NoncommutativeGeomDeep.MoritaBimod]
+abbrev MoritaBimod := @NoncommutativeGeomDeep.MoritaBimod
+@[inherit_doc NoncommutativeGeomDeep.NCTorus]
+abbrev NCTorus := @NoncommutativeGeomDeep.NCTorus
+@[inherit_doc NoncommutativeGeomDeep.SpectralAction]
+abbrev SpectralAction := @NoncommutativeGeomDeep.SpectralAction
+@[inherit_doc NoncommutativeGeomDeep.FredholmModule]
+abbrev FredholmModule := @NoncommutativeGeomDeep.FredholmModule
+@[inherit_doc NoncommutativeGeomDeep.KasparovMod]
+abbrev KasparovMod := @NoncommutativeGeomDeep.KasparovMod
+
+alias star_quad := NoncommutativeGeomDeep.star_quad
+alias star_triple_product := NoncommutativeGeomDeep.star_triple_product
+alias star_add_comm := NoncommutativeGeomDeep.star_add_comm
+alias norm_star_star := NoncommutativeGeomDeep.norm_star_star
+alias cstar_id_star := NoncommutativeGeomDeep.cstar_id_star
+alias one_mul_symm := NoncommutativeGeomDeep.one_mul_symm
+alias mul_assoc4 := NoncommutativeGeomDeep.mul_assoc4
+alias rep_triple_mul := NoncommutativeGeomDeep.rep_triple_mul
+alias rep_one_one := NoncommutativeGeomDeep.rep_one_one
+alias dirac_selfadj_symm := NoncommutativeGeomDeep.dirac_selfadj_symm
+alias rep_zero_dirac := NoncommutativeGeomDeep.rep_zero_dirac
+alias dirac_selfadj_chain := NoncommutativeGeomDeep.dirac_selfadj_chain
+@[inherit_doc NoncommutativeGeomDeep.connesMetric]
+noncomputable abbrev connesMetric := @NoncommutativeGeomDeep.connesMetric
+alias connes_refl := NoncommutativeGeomDeep.connes_refl
+alias connes_normalized := NoncommutativeGeomDeep.connes_normalized
+alias connes_star_one := NoncommutativeGeomDeep.connes_star_one
+@[inherit_doc NoncommutativeGeomDeep.hochschild_b]
+noncomputable abbrev hochschild_b := @NoncommutativeGeomDeep.hochschild_b
+alias hochschild_b_zero := NoncommutativeGeomDeep.hochschild_b_zero
+alias hochschild_b_star_comm := NoncommutativeGeomDeep.hochschild_b_star_comm
+alias hochschild_b2_eval := NoncommutativeGeomDeep.hochschild_b2_eval
+alias hochschild_b2_star_part := NoncommutativeGeomDeep.hochschild_b2_star_part
+alias hochschild_b2_involution := NoncommutativeGeomDeep.hochschild_b2_involution
+alias cyclic_B_zero := NoncommutativeGeomDeep.cyclic_B_zero
+alias cyclic_one_mul := NoncommutativeGeomDeep.cyclic_one_mul
+alias cyclic_star_chain := NoncommutativeGeomDeep.cyclic_star_chain
+alias proj_star_squared := NoncommutativeGeomDeep.proj_star_squared
+alias proj_star_sq_is_proj := NoncommutativeGeomDeep.proj_star_sq_is_proj
+@[inherit_doc NoncommutativeGeomDeep.chernChar]
+noncomputable abbrev chernChar := @NoncommutativeGeomDeep.chernChar
+alias chern_double := NoncommutativeGeomDeep.chern_double
+alias chern_selfadj := NoncommutativeGeomDeep.chern_selfadj
+alias chern_star_simplify := NoncommutativeGeomDeep.chern_star_simplify
+alias chern_star_full := NoncommutativeGeomDeep.chern_star_full
+alias chern_star_is_chern := NoncommutativeGeomDeep.chern_star_is_chern
+alias morita_lAct_triple := NoncommutativeGeomDeep.morita_lAct_triple
+alias morita_lAct_one_symm := NoncommutativeGeomDeep.morita_lAct_one_symm
+alias morita_ip_double_conj := NoncommutativeGeomDeep.morita_ip_double_conj
+alias morita_ip_conj_chain := NoncommutativeGeomDeep.morita_ip_conj_chain
+alias morita_compat_one := NoncommutativeGeomDeep.morita_compat_one
+alias morita_compat_simplify := NoncommutativeGeomDeep.morita_compat_simplify
+alias nctorus_comm_rev := NoncommutativeGeomDeep.nctorus_comm_rev
+alias nctorus_star_UV := NoncommutativeGeomDeep.nctorus_star_UV
+alias nctorus_star_VU := NoncommutativeGeomDeep.nctorus_star_VU
+alias nctorus_star_VU_expanded := NoncommutativeGeomDeep.nctorus_star_VU_expanded
+alias nctorus_U_norm := NoncommutativeGeomDeep.nctorus_U_norm
+alias spectral_trace_cyclic := NoncommutativeGeomDeep.spectral_trace_cyclic
+alias spectral_trace_star := NoncommutativeGeomDeep.spectral_trace_star
+alias spectral_trace_linear_chain := NoncommutativeGeomDeep.spectral_trace_linear_chain
+alias fredholm_F_triple := NoncommutativeGeomDeep.fredholm_F_triple
+alias fredholm_F_quad := NoncommutativeGeomDeep.fredholm_F_quad
+alias fredholm_F_rep_prod := NoncommutativeGeomDeep.fredholm_F_rep_prod
+alias index_pairing := NoncommutativeGeomDeep.index_pairing
+alias index_pairing_idem := NoncommutativeGeomDeep.index_pairing_idem
+alias kk_lAct_triple := NoncommutativeGeomDeep.kk_lAct_triple
+alias kk_F_triple := NoncommutativeGeomDeep.kk_F_triple
+alias kk_F_quad := NoncommutativeGeomDeep.kk_F_quad
+alias kk_F_lAct_triple := NoncommutativeGeomDeep.kk_F_lAct_triple
+alias kk_F_one := NoncommutativeGeomDeep.kk_F_one
+alias kk_one_F_chain := NoncommutativeGeomDeep.kk_one_F_chain
+alias kk_rAct_triple := NoncommutativeGeomDeep.kk_rAct_triple
+alias star_add_rev := NoncommutativeGeomDeep.star_add_rev
+alias cstar_norm_chain := NoncommutativeGeomDeep.cstar_norm_chain
+alias norm_star_product_chain := NoncommutativeGeomDeep.norm_star_product_chain
+alias full_norm_chain := NoncommutativeGeomDeep.full_norm_chain
+alias morita_ip_involution := NoncommutativeGeomDeep.morita_ip_involution
+alias morita_full_conj_chain := NoncommutativeGeomDeep.morita_full_conj_chain
+alias nctorus_star_rel_chain := NoncommutativeGeomDeep.nctorus_star_rel_chain
+alias spectral_rep_one_chain := NoncommutativeGeomDeep.spectral_rep_one_chain
 
 -- ============================================================================
 -- Section 13: Gelfand-Naimark Representation Theory
 -- ============================================================================
 
-/-- Gelfand-Naimark style representation package. -/
+variable (A : CStarAlg.{u})
+
+/-- A faithful *-representation on a Hilbert space with a cyclic vector, as in the construction of
+Gelfand, Naimark and Segal. -/
 structure GelfandNaimarkRep (A : CStarAlg.{u}) where
   Hilb : Type u
-  rep : A.Carrier -> Hilb -> Hilb
+  [normedGroup : NormedAddCommGroup Hilb]
+  [innerProduct : InnerProductSpace ℂ Hilb]
+  [completeH : CompleteSpace Hilb]
+  rep : A.Carrier -> Hilb →L[ℂ] Hilb
   cyc : Hilb
   rep_mul : (a b : A.Carrier) -> (h : Hilb) ->
     Path (rep (A.mul a b) h) (rep a (rep b h))
+  rep_add : (a b : A.Carrier) -> (h : Hilb) -> Path (rep (A.add a b) h) (rep a h + rep b h)
+  rep_smul : (c : ℂ) -> (a : A.Carrier) -> (h : Hilb) -> Path (rep (c • a) h) (c • rep a h)
   rep_one : (h : Hilb) -> Path (rep A.one h) h
-  faithful : (a : A.Carrier) -> Path (rep a cyc) (rep a cyc)
+  /-- The involution goes to the adjoint. -/
+  rep_star : (a : A.Carrier) -> (h k : Hilb) ->
+    Path (inner ℂ (rep (A.star a) h) k) (inner ℂ h (rep a k))
+  /-- The orbit of the cyclic vector is dense. -/
+  cyclic : Dense (Set.range fun a => rep a cyc)
+  /-- Elements with the same operator are equal. -/
+  faithful : (a b : A.Carrier) -> (∀ h, rep a h = rep b h) -> Path a b
+
+attribute [instance] GelfandNaimarkRep.normedGroup GelfandNaimarkRep.innerProduct
+  GelfandNaimarkRep.completeH
 
 variable (GN : GelfandNaimarkRep A)
 
@@ -832,11 +186,34 @@ noncomputable def gelfand_rep_one_one (h : GN.Hilb) :
       (GN.rep_one h))
 
 -- ============================================================================
--- Theorem 68: Faithfulness witness at cyclic vector
+-- Theorem 68: an element is determined by its values on the orbit of the cyclic vector
 -- ============================================================================
-noncomputable def gelfand_faithful_cyc (a : A.Carrier) :
-    Path (GN.rep a GN.cyc) (GN.rep a GN.cyc) :=
-  GN.faithful a
+noncomputable def gelfand_faithful_cyc (a b : A.Carrier)
+    (h : ∀ c, GN.rep a (GN.rep c GN.cyc) = GN.rep b (GN.rep c GN.cyc)) : Path a b :=
+  GN.faithful a b (fun x => congrFun (Continuous.ext_on GN.cyclic (GN.rep a).continuous
+    (GN.rep b).continuous (by
+      rintro _ ⟨c, rfl⟩
+      exact h c)) x)
+
+/-- The complex numbers act on themselves. -/
+noncomputable def complexRep : GelfandNaimarkRep NoncommutativeGeomDeep.complexAlg where
+  Hilb := ℂ
+  rep := fun (a : ℂ) => a • ContinuousLinearMap.id ℂ ℂ
+  cyc := (1 : ℂ)
+  rep_mul := fun a b h => Path.stepChain (_root_.mul_assoc (a : ℂ) b h)
+  rep_add := fun a b h => Path.stepChain (_root_.add_mul (a : ℂ) b h)
+  rep_smul := fun c a h => Path.stepChain (_root_.mul_assoc (c : ℂ) a h)
+  rep_one := fun h => Path.stepChain (_root_.one_mul (h : ℂ))
+  rep_star := fun (a : ℂ) (h : ℂ) (k : ℂ) => Path.stepChain (by
+    show k * Star.star (Star.star a * h) = a * k * Star.star h
+    rw [StarMul.star_mul, _root_.star_star]
+    ring)
+  cyclic := by
+    refine dense_univ.mono fun x _ => ⟨x, ?_⟩
+    exact _root_.mul_one (x : ℂ)
+  faithful := fun a b h => Path.stepChain (by
+    have h1 : (a : ℂ) * 1 = b * 1 := h (1 : ℂ)
+    rwa [_root_.mul_one, _root_.mul_one] at h1)
 
 -- ============================================================================
 -- Section 14: Real/graded data using Sym and Gam
@@ -898,16 +275,174 @@ noncomputable def real_gam_after_sym_sq (h : RG.triple.HSpace) :
 -- Section 15: Deformation Quantization
 -- ============================================================================
 
-/-- Deformation quantization package for operator algebra products. -/
+/-- A formal deformation of the product of `A`: bilinear maps `B₀, B₁, …`, with `B₀` the product, such
+that `a ⋆ b = ab + ħ B₁(a, b) + ħ² B₂(a, b) + …` is associative and 1 is its unit. -/
 structure DeformationQuantData (A : CStarAlg.{u}) where
-  hbar : A.Carrier
-  starProd : A.Carrier -> A.Carrier -> A.Carrier
-  zeroth : (a b : A.Carrier) -> Path (starProd a b) (A.mul a b)
-  unitL : (a : A.Carrier) -> Path (starProd A.one a) a
-  assoc : (a b c : A.Carrier) ->
-    Path (starProd (starProd a b) c) (starProd a (starProd b c))
-  firstOrder : (a b : A.Carrier) ->
-    Path (starProd a b) (A.add (A.mul a b) (A.mul b a))
+  /-- The maps `Bₙ`. -/
+  coeff : Nat -> A.Carrier -> A.Carrier -> A.Carrier
+  coeff_add_left : ∀ n a b c, coeff n (A.add a b) c = A.add (coeff n a c) (coeff n b c)
+  coeff_add_right : ∀ n a b c, coeff n a (A.add b c) = A.add (coeff n a b) (coeff n a c)
+  coeff_smul_left : ∀ n (t : ℂ) a b, coeff n (t • a) b = t • coeff n a b
+  coeff_smul_right : ∀ n (t : ℂ) a b, coeff n a (t • b) = t • coeff n a b
+  zeroth : (a b : A.Carrier) -> Path (coeff 0 a b) (A.mul a b)
+  /-- 1 is a left unit: the corrections vanish at it. -/
+  unit_left : ∀ n a, coeff (n + 1) A.one a = A.zero
+  /-- 1 is a right unit. -/
+  unit_right : ∀ n a, coeff (n + 1) a A.one = A.zero
+  /-- The coefficient of `ħⁿ` in `(a ⋆ b) ⋆ c = a ⋆ (b ⋆ c)`. -/
+  assoc : ∀ n a b c, ∑ p ∈ Finset.antidiagonal n, coeff p.1 (coeff p.2 a b) c =
+    ∑ p ∈ Finset.antidiagonal n, coeff p.1 a (coeff p.2 b c)
+
+namespace DeformationQuantData
+
+variable {A} (DQ : DeformationQuantData A)
+
+/-- The star product of two elements: the coefficients of a series in `ħ`. -/
+def starProd (a b : A.Carrier) : Nat -> A.Carrier := fun n => DQ.coeff n a b
+
+/-- The star product of two series in `ħ`. -/
+noncomputable def starSeries (f g : Nat -> A.Carrier) : Nat -> A.Carrier := fun n =>
+  ∑ p ∈ Finset.antidiagonal n, ∑ q ∈ Finset.antidiagonal p.2, DQ.coeff p.1 (f q.1) (g q.2)
+
+/-- An element as a constant series. -/
+def const (a : A.Carrier) : Nat -> A.Carrier := fun n => if n = 0 then a else 0
+
+theorem coeff_zero_left (n : Nat) (b : A.Carrier) : DQ.coeff n 0 b = 0 := by
+  have h := DQ.coeff_smul_left n 0 0 b
+  rwa [zero_smul, zero_smul] at h
+
+theorem coeff_zero_right (n : Nat) (a : A.Carrier) : DQ.coeff n a 0 = 0 := by
+  have h := DQ.coeff_smul_right n 0 a 0
+  rwa [zero_smul, zero_smul] at h
+
+/-- The product of a constant with a series. -/
+theorem starSeries_const (a : A.Carrier) (g : Nat -> A.Carrier) (n : Nat) :
+    DQ.starSeries (const a) g n = ∑ p ∈ Finset.antidiagonal n, DQ.coeff p.1 a (g p.2) := by
+  refine Finset.sum_congr rfl fun p _ => ?_
+  rw [Finset.sum_eq_single (0, p.2)]
+  · rfl
+  · rintro ⟨i, j⟩ hq hne
+    have hi : i ≠ 0 := by
+      rintro rfl
+      refine hne (Prod.ext rfl ?_)
+      simpa using Finset.mem_antidiagonal.1 hq
+    show DQ.coeff p.1 (if i = 0 then a else 0) _ = 0
+    rw [if_neg hi, DQ.coeff_zero_left]
+  · intro h
+    exact absurd (Finset.mem_antidiagonal.2 (Nat.zero_add _)) h
+
+/-- The star product of two constants has the coefficients `Bₙ(a, b)`. -/
+theorem starSeries_const_const (a b : A.Carrier) :
+    DQ.starSeries (const a) (const b) = DQ.starProd a b := by
+  funext n
+  rw [DQ.starSeries_const, Finset.sum_eq_single (n, 0)]
+  · rfl
+  · rintro ⟨i, j⟩ hq hne
+    have hj : j ≠ 0 := by
+      rintro rfl
+      refine hne (Prod.ext ?_ rfl)
+      simpa using Finset.mem_antidiagonal.1 hq
+    show DQ.coeff i a (if j = 0 then b else 0) = 0
+    rw [if_neg hj, DQ.coeff_zero_right]
+  · intro h
+    exact absurd (Finset.mem_antidiagonal.2 (Nat.add_zero _)) h
+
+/-- 1 is a left unit for series. -/
+noncomputable def unitL (f : Nat -> A.Carrier) : Path (DQ.starSeries (const A.one) f) f :=
+  Path.stepChain (funext fun n => by
+    rw [DQ.starSeries_const, Finset.sum_eq_single (0, n)]
+    · exact (DQ.zeroth _ _).toEq.trans (_root_.one_mul _)
+    · rintro ⟨i, j⟩ hq hne
+      obtain ⟨i, rfl⟩ : ∃ k, i = k + 1 := by
+        refine Nat.exists_eq_succ_of_ne_zero ?_
+        rintro rfl
+        refine hne (Prod.ext rfl ?_)
+        simpa using Finset.mem_antidiagonal.1 hq
+      exact DQ.unit_left i _
+    · intro h
+      exact absurd (Finset.mem_antidiagonal.2 (Nat.zero_add _)) h)
+
+/-- The first-order term of `a ⋆ b - b ⋆ a`. If `A` is commutative it is the Poisson bracket that the
+deformation quantizes. -/
+def poisson (a b : A.Carrier) : A.Carrier := DQ.coeff 1 a b - DQ.coeff 1 b a
+
+/-- The commutator `a ⋆ b - b ⋆ a` as a series. -/
+noncomputable def commutator (a b : A.Carrier) : Nat -> A.Carrier := fun n =>
+  DQ.starSeries (const a) (const b) n - DQ.starSeries (const b) (const a) n
+
+/-- The coefficient of `ħ` in the commutator. -/
+noncomputable def firstOrder (a b : A.Carrier) :
+    Path (DQ.commutator a b 1) (DQ.poisson a b) :=
+  Path.stepChain (by
+    unfold commutator
+    rw [starSeries_const_const, starSeries_const_const]
+    rfl)
+
+/-- The first-order part of associativity: `a B₁(b, c) - B₁(ab, c) + B₁(a, bc) - B₁(a, b) c = 0`. -/
+theorem first_cocycle (a b c : A.Carrier) :
+    a * DQ.coeff 1 b c - DQ.coeff 1 (a * b) c + DQ.coeff 1 a (b * c) - DQ.coeff 1 a b * c = 0 := by
+  have h := DQ.assoc 1 a b c
+  have h0 : ∀ x y, DQ.coeff 0 x y = x * y := fun x y => (DQ.zeroth x y).toEq
+  simp only [Finset.Nat.antidiagonal_succ, Finset.Nat.antidiagonal_zero, Finset.sum_cons,
+    Finset.map_singleton, Finset.sum_singleton, Function.Embedding.prodMap,
+    Function.Embedding.coeFn_mk, Prod.map, Nat.succ_eq_add_one, Function.Embedding.refl_apply,
+    Nat.zero_add, h0] at h
+  have h' : a * DQ.coeff 1 b c + DQ.coeff 1 a (b * c) -
+      (DQ.coeff 1 a b * c + DQ.coeff 1 (a * b) c) = 0 := sub_eq_zero.2 h.symm
+  rw [← h']
+  abel
+
+/-- On a commutative algebra the bracket is a derivation in the first argument:
+`{ab, c} = a {b, c} + {a, c} b`. -/
+theorem poisson_leibniz (hA : ∀ x y : A.Carrier, x * y = y * x) (a b c : A.Carrier) :
+    DQ.poisson (a * b) c = a * DQ.poisson b c + DQ.poisson a c * b := by
+  have h1 := DQ.first_cocycle a b c
+  have h2 := DQ.first_cocycle a c b
+  have h3 := DQ.first_cocycle c a b
+  rw [hA c b] at h2
+  rw [hA c a, hA c (DQ.coeff 1 a b)] at h3
+  unfold poisson
+  rw [_root_.mul_sub, _root_.sub_mul]
+  have h : (DQ.coeff 1 (a * b) c - DQ.coeff 1 c (a * b)) -
+      (a * DQ.coeff 1 b c - a * DQ.coeff 1 c b + (DQ.coeff 1 a c * b - DQ.coeff 1 c a * b)) =
+      -(a * DQ.coeff 1 b c - DQ.coeff 1 (a * b) c + DQ.coeff 1 a (b * c) - DQ.coeff 1 a b * c) +
+      (a * DQ.coeff 1 c b - DQ.coeff 1 (a * c) b + DQ.coeff 1 a (b * c) - DQ.coeff 1 a c * b) -
+      (DQ.coeff 1 a b * c - DQ.coeff 1 (a * c) b + DQ.coeff 1 c (a * b) - DQ.coeff 1 c a * b) := by
+    abel
+  rw [h1, h2, h3] at h
+  exact sub_eq_zero.1 (h.trans (by abel))
+
+/-- The deformation without corrections. -/
+noncomputable def constant (A : CStarAlg.{u}) : DeformationQuantData A where
+  coeff := fun n a b => if n = 0 then a * b else 0
+  coeff_add_left := fun n a b c => by
+    show (if n = 0 then (a + b) * c else 0) = (if n = 0 then a * c else 0) + (if n = 0 then b * c else 0)
+    split_ifs
+    · exact _root_.add_mul a b c
+    · exact (_root_.add_zero 0).symm
+  coeff_add_right := fun n a b c => by
+    show (if n = 0 then a * (b + c) else 0) = (if n = 0 then a * b else 0) + (if n = 0 then a * c else 0)
+    split_ifs
+    · exact _root_.mul_add a b c
+    · exact (_root_.add_zero 0).symm
+  coeff_smul_left := fun n t a b => by
+    split_ifs
+    · exact smul_mul_assoc t a b
+    · exact (smul_zero t).symm
+  coeff_smul_right := fun n t a b => by
+    split_ifs
+    · exact mul_smul_comm t a b
+    · exact (smul_zero t).symm
+  zeroth := fun _ _ => Path.refl _
+  unit_left := fun _ _ => rfl
+  unit_right := fun _ _ => rfl
+  assoc := fun n a b c => Finset.sum_congr rfl fun p _ => by
+    split_ifs <;> first
+      | exact _root_.mul_assoc a b c
+      | rw [zero_mul, mul_zero]
+      | rfl
+
+end DeformationQuantData
 
 variable (DQ : DeformationQuantData A)
 
@@ -915,44 +450,41 @@ variable (DQ : DeformationQuantData A)
 -- Theorem 74: Zeroth-order deformation recovers multiplication
 -- ============================================================================
 noncomputable def deformation_zeroth (a b : A.Carrier) :
-    Path (DQ.starProd a b) (A.mul a b) :=
+    Path (DQ.starProd a b 0) (A.mul a b) :=
   DQ.zeroth a b
 
 -- ============================================================================
 -- Theorem 75: Left unit chain for star product
 -- ============================================================================
-noncomputable def deformation_unit_chain (a : A.Carrier) :
-    Path (DQ.starProd A.one (DQ.starProd A.one a)) a :=
+noncomputable def deformation_unit_chain (f : Nat -> A.Carrier) :
+    Path (DQ.starSeries (DeformationQuantData.const A.one)
+      (DQ.starSeries (DeformationQuantData.const A.one) f)) f :=
   Path.trans
-    (Path.symm (DQ.assoc A.one A.one a))
-    (Path.trans
-      (congrArg (fun x => DQ.starProd x a) (DQ.unitL A.one))
-      (DQ.unitL a))
+    (DQ.unitL (DQ.starSeries (DeformationQuantData.const A.one) f))
+    (DQ.unitL f)
 
 -- ============================================================================
--- Theorem 76: First-order term realizes noncommutative correction
+-- Theorem 76: the first-order term of the commutator is the bracket
 -- ============================================================================
 noncomputable def deformation_first_order (a b : A.Carrier) :
-    Path (DQ.starProd a b) (A.add (A.mul a b) (A.mul b a)) :=
+    Path (DQ.commutator a b 1) (DQ.poisson a b) :=
   DQ.firstOrder a b
 
 -- ============================================================================
--- Theorem 77: First-order correction is symmetric under add_comm
+-- Theorem 77: the bracket is skew
 -- ============================================================================
 noncomputable def deformation_first_symm (a b : A.Carrier) :
-    Path (A.add (A.mul a b) (A.mul b a))
-         (A.add (A.mul b a) (A.mul a b)) :=
-  A.add_comm (A.mul a b) (A.mul b a)
+    Path (DQ.poisson a b) (-DQ.poisson b a) :=
+  Path.stepChain (neg_sub _ _).symm
 
 -- ============================================================================
--- Theorem 78: First-order chain to swapped correction
+-- Theorem 78: First-order chain to the bracket with the arguments exchanged
 -- ============================================================================
 noncomputable def deformation_first_chain (a b : A.Carrier) :
-    Path (DQ.starProd a b)
-         (A.add (A.mul b a) (A.mul a b)) :=
+    Path (DQ.commutator a b 1) (-DQ.poisson b a) :=
   Path.trans
     (DQ.firstOrder a b)
-    (deformation_first_symm A a b)
+    (deformation_first_symm A DQ a b)
 
 end NoncommutativeGeometryDeep
 end Algebra
