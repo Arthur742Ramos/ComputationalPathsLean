@@ -3,13 +3,16 @@
 
 This module packages a lightweight recognition principle for loop spaces using
 computational paths.  A type is recognized as a loop space once it is equipped
-with a `Path`-based equivalence to `LoopSpace` at some basepoint.
+with a `Path`-based equivalence to `LoopSpace` at some basepoint.  This is weaker
+than the recognition principle of topology: there is no condition on composition.
 
 ## Key Results
 
 - `PathSimpleEquiv`: equivalence whose inverse laws are witnessed by `Path`
 - `LoopSpaceRecognition`: data recognizing a type as a loop space
 - `recognizeLoopSpace`, `recognizeLoopSpaceOfSimpleEquiv`: basic constructors
+- `natRecognition`: the natural numbers are the raw loops of a point
+- `not_recognition_of_finite`: a finite type is not recognized
 
 ## References
 
@@ -19,6 +22,7 @@ with a `Path`-based equivalence to `LoopSpace` at some basepoint.
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Homotopy.Loops
+import Mathlib.Data.Fintype.EquivFin
 
 namespace ComputationalPaths
 namespace Path
@@ -39,95 +43,6 @@ structure PathSimpleEquiv (α : Type u) (β : Type v) where
   left_inv : ∀ x : α, Path (invFun (toFun x)) x
   /-- Forward after inverse map is the identity, as a `Path`. -/
   right_inv : ∀ y : β, Path (toFun (invFun y)) y
-
-namespace PathSimpleEquiv
-
-variable {α : Type u} {β : Type v}
-
-/-- Right-unit coherence on the left inverse witness. -/
-noncomputable def left_inv_unit_rweq (e : PathSimpleEquiv α β) (x : α) :
-    RwEq (Path.trans (e.left_inv x) (Path.refl x)) (e.left_inv x) :=
-  rweq_cmpA_refl_right (e.left_inv x)
-
-/-- Left-unit coherence on the right inverse witness. -/
-noncomputable def right_inv_unit_rweq (e : PathSimpleEquiv α β) (y : β) :
-    RwEq (Path.trans (Path.refl (e.toFun (e.invFun y))) (e.right_inv y)) (e.right_inv y) :=
-  rweq_cmpA_refl_left (e.right_inv y)
-
-/-- Cancellation on the left inverse witness. -/
-noncomputable def left_inv_cancel_rweq (e : PathSimpleEquiv α β) (x : α) :
-    RwEq (Path.trans (Path.symm (e.left_inv x)) (e.left_inv x)) (Path.refl x) :=
-  rweq_cmpA_inv_left (e.left_inv x)
-
-/-- Cancellation on the right inverse witness. -/
-noncomputable def right_inv_cancel_rweq (e : PathSimpleEquiv α β) (y : β) :
-    RwEq (Path.trans (e.right_inv y) (Path.symm (e.right_inv y)))
-      (Path.refl (e.toFun (e.invFun y))) :=
-  rweq_cmpA_inv_right (e.right_inv y)
-
-/-- Symmetric form of left-cancellation. -/
-noncomputable def left_inv_cancel_rweq_symm (e : PathSimpleEquiv α β) (x : α) :
-    RwEq (Path.refl x) (Path.trans (Path.symm (e.left_inv x)) (e.left_inv x)) :=
-  rweq_symm (left_inv_cancel_rweq e x)
-
-/-- Symmetric form of right-cancellation. -/
-noncomputable def right_inv_cancel_rweq_symm (e : PathSimpleEquiv α β) (y : β) :
-    RwEq (Path.refl (e.toFun (e.invFun y)))
-      (Path.trans (e.right_inv y) (Path.symm (e.right_inv y))) :=
-  rweq_symm (right_inv_cancel_rweq e y)
-
-/-- Double symmetry on the left inverse witness collapses via rewrite equality. -/
-noncomputable def left_inv_double_symm_rweq (e : PathSimpleEquiv α β) (x : α) :
-    RwEq (Path.symm (Path.symm (e.left_inv x))) (e.left_inv x) :=
-  rweq_ss (e.left_inv x)
-
-/-- Double symmetry on the right inverse witness collapses via rewrite equality. -/
-noncomputable def right_inv_double_symm_rweq (e : PathSimpleEquiv α β) (y : β) :
-    RwEq (Path.symm (Path.symm (e.right_inv y))) (e.right_inv y) :=
-  rweq_ss (e.right_inv y)
-
-/-- Associativity + unit + inverse coherence on the left inverse witness. -/
-noncomputable def left_inv_assoc_cancel_rweq (e : PathSimpleEquiv α β) (x : α) :
-    RwEq
-      (Path.trans (Path.trans (Path.symm (e.left_inv x)) (e.left_inv x)) (Path.refl x))
-      (Path.refl x) := by
-  refine RwEq.trans (rweq_tt (Path.symm (e.left_inv x)) (e.left_inv x) (Path.refl x)) ?_
-  refine RwEq.trans (rweq_trans_congr_right (Path.symm (e.left_inv x)) (left_inv_unit_rweq e x)) ?_
-  exact left_inv_cancel_rweq e x
-
-/-- Right-unit coherence transported through right-cancellation. -/
-noncomputable def right_inv_refl_cancel_rweq (e : PathSimpleEquiv α β) (y : β) :
-    RwEq
-      (Path.trans (Path.refl (e.toFun (e.invFun y)))
-        (Path.trans (e.right_inv y) (Path.symm (e.right_inv y))))
-      (Path.refl (e.toFun (e.invFun y))) := by
-  refine RwEq.trans
-    (rweq_trans_congr_right (Path.refl (e.toFun (e.invFun y))) (right_inv_cancel_rweq e y)) ?_
-  exact rweq_cmpA_refl_left (Path.refl (e.toFun (e.invFun y)))
-
-/-- Left-unit coherence transported through left-cancellation. -/
-noncomputable def left_inv_refl_cancel_rweq (e : PathSimpleEquiv α β) (x : α) :
-    RwEq
-      (Path.trans (Path.refl (e.invFun (e.toFun x)))
-        (Path.trans (e.left_inv x) (Path.symm (e.left_inv x))))
-      (Path.refl (e.invFun (e.toFun x))) := by
-  refine RwEq.trans
-    (rweq_trans_congr_right (Path.refl (e.invFun (e.toFun x)))
-      (rweq_cmpA_inv_right (e.left_inv x))) ?_
-  exact rweq_cmpA_refl_left (Path.refl (e.invFun (e.toFun x)))
-
-/-- Associativity + unit + inverse coherence on the right inverse witness. -/
-noncomputable def right_inv_assoc_cancel_rweq (e : PathSimpleEquiv α β) (y : β) :
-    RwEq
-      (Path.trans (Path.trans (Path.symm (e.right_inv y)) (e.right_inv y)) (Path.refl y))
-      (Path.refl y) := by
-  refine RwEq.trans (rweq_tt (Path.symm (e.right_inv y)) (e.right_inv y) (Path.refl y)) ?_
-  refine RwEq.trans
-    (rweq_trans_congr_right (Path.symm (e.right_inv y))
-      (rweq_cmpA_refl_right (e.right_inv y))) ?_
-  exact rweq_cmpA_inv_left (e.right_inv y)
-
-end PathSimpleEquiv
 
 /-- Identity `PathSimpleEquiv`. -/
 noncomputable def pathSimpleEquivRefl (α : Type u) : PathSimpleEquiv α α :=
@@ -174,7 +89,7 @@ noncomputable def recognizeLoopSpaceOfSimpleEquiv {L : Type u} {A : Type u} (a :
     (e : SimpleEquiv L (LoopSpace A a)) : LoopSpaceRecognition L :=
   recognizeLoopSpaceOfPathSimpleEquiv a (simpleEquivToPathSimpleEquiv e)
 
-/-! ## Basic theorem placeholders -/
+/-! ## The constructors on elements -/
 
 theorem pathSimpleEquivRefl_toFun_apply (α : Type u) (x : α) :
     (pathSimpleEquivRefl α).toFun x = x := by
@@ -260,68 +175,71 @@ theorem recognizeLoopSpaceOfSimpleEquiv_left_inv_toEq {L : Type u} {A : Type u}
     Path.toEq ((recognizeLoopSpaceOfSimpleEquiv a e).equiv.left_inv x) = e.left_inv x := by
   rfl
 
-noncomputable def simpleEquivToPathSimpleEquiv_left_inv_assoc_cancel_rweq {α : Type u} {β : Type v}
-    (e : SimpleEquiv α β) (x : α) :
-    RwEq
-      (Path.trans
-        (Path.trans
-          (Path.symm ((simpleEquivToPathSimpleEquiv e).left_inv x))
-          ((simpleEquivToPathSimpleEquiv e).left_inv x))
-        (Path.refl x))
-      (Path.refl x) := by
-  exact PathSimpleEquiv.left_inv_assoc_cancel_rweq (simpleEquivToPathSimpleEquiv e) x
+/-! ## Which types are recognized
 
-noncomputable def simpleEquivToPathSimpleEquiv_right_inv_refl_cancel_rweq {α : Type u} {β : Type v}
-    (e : SimpleEquiv α β) (y : β) :
-    RwEq
-      (Path.trans
-        (Path.refl ((simpleEquivToPathSimpleEquiv e).toFun ((simpleEquivToPathSimpleEquiv e).invFun y)))
-        (Path.trans
-          ((simpleEquivToPathSimpleEquiv e).right_inv y)
-          (Path.symm ((simpleEquivToPathSimpleEquiv e).right_inv y)))
-      )
-      (Path.refl ((simpleEquivToPathSimpleEquiv e).toFun ((simpleEquivToPathSimpleEquiv e).invFun y))) := by
-  exact PathSimpleEquiv.right_inv_refl_cancel_rweq (simpleEquivToPathSimpleEquiv e) y
+The equivalence is only one of types, without a condition on composition, and raw
+loops can be repeated without limit.  So recognition says that a type is as large
+as the loops of a point of some type; in particular it is infinite. -/
 
-noncomputable def simpleEquivToPathSimpleEquiv_left_inv_refl_cancel_rweq {α : Type u} {β : Type v}
-    (e : SimpleEquiv α β) (x : α) :
-    RwEq
-      (Path.trans
-        (Path.refl ((simpleEquivToPathSimpleEquiv e).invFun ((simpleEquivToPathSimpleEquiv e).toFun x)))
-        (Path.trans
-          ((simpleEquivToPathSimpleEquiv e).left_inv x)
-          (Path.symm ((simpleEquivToPathSimpleEquiv e).left_inv x))))
-      (Path.refl ((simpleEquivToPathSimpleEquiv e).invFun ((simpleEquivToPathSimpleEquiv e).toFun x))) := by
-  exact PathSimpleEquiv.left_inv_refl_cancel_rweq (simpleEquivToPathSimpleEquiv e) x
+/-- The loop that repeats a trivial step `n` times. -/
+noncomputable def repeatLoop {A : Type u} (a : A) (n : Nat) : LoopSpace A a :=
+  Path.mk (List.replicate n ⟨a, a, rfl⟩) rfl
 
-noncomputable def simpleEquivToPathSimpleEquiv_right_inv_assoc_cancel_rweq {α : Type u} {β : Type v}
-    (e : SimpleEquiv α β) (y : β) :
-    RwEq
-      (Path.trans
-        (Path.trans
-          (Path.symm ((simpleEquivToPathSimpleEquiv e).right_inv y))
-          ((simpleEquivToPathSimpleEquiv e).right_inv y))
-        (Path.refl y))
-      (Path.refl y) := by
-  exact PathSimpleEquiv.right_inv_assoc_cancel_rweq (simpleEquivToPathSimpleEquiv e) y
+/-- Different numbers of repetitions give different loops. -/
+theorem repeatLoop_injective {A : Type u} (a : A) :
+    Function.Injective (repeatLoop a) := by
+  intro m n h
+  simpa [repeatLoop] using _root_.congrArg (fun p : LoopSpace A a => p.steps.length) h
 
-noncomputable def recognizeLoopSpaceOfSimpleEquiv_left_inv_double_symm_rweq {L : Type u} {A : Type u}
-    (a : A) (e : SimpleEquiv L (LoopSpace A a)) (x : L) :
-    RwEq
-      (Path.symm (Path.symm ((recognizeLoopSpaceOfSimpleEquiv a e).equiv.left_inv x)))
-      ((recognizeLoopSpaceOfSimpleEquiv a e).equiv.left_inv x) := by
-  exact PathSimpleEquiv.left_inv_double_symm_rweq (recognizeLoopSpaceOfSimpleEquiv a e).equiv x
+/-- The loops of a point are the natural numbers. -/
+noncomputable def loopSpaceUnitEquiv : PathSimpleEquiv Nat (LoopSpace Unit ()) where
+  toFun := repeatLoop ()
+  invFun p := p.steps.length
+  left_inv n := Path.stepChain (by simp [repeatLoop])
+  right_inv p := Path.stepChain (by
+    obtain ⟨steps, proof⟩ := p
+    have h : ∀ l : List (ComputationalPaths.Step Unit),
+        List.replicate l.length ⟨(), (), rfl⟩ = l := by
+      intro l
+      induction l with
+      | nil => rfl
+      | cons s l ih =>
+        rw [List.length_cons, List.replicate_succ, ih]
+    show Path.mk _ _ = Path.mk _ _
+    simp only [h])
 
-noncomputable def recognizeLoopSpaceOfSimpleEquiv_right_inv_assoc_cancel_rweq
-    {L : Type u} {A : Type u} (a : A) (e : SimpleEquiv L (LoopSpace A a)) (p : LoopSpace A a) :
-    RwEq
-      (Path.trans
-        (Path.trans
-          (Path.symm ((recognizeLoopSpaceOfSimpleEquiv a e).equiv.right_inv p))
-          ((recognizeLoopSpaceOfSimpleEquiv a e).equiv.right_inv p))
-        (Path.refl p))
-      (Path.refl p) := by
-  exact PathSimpleEquiv.right_inv_assoc_cancel_rweq (recognizeLoopSpaceOfSimpleEquiv a e).equiv p
+/-- The natural numbers are recognized as the loops of a point. -/
+noncomputable def natRecognition : LoopSpaceRecognition Nat :=
+  recognizeLoopSpaceOfPathSimpleEquiv () loopSpaceUnitEquiv
+
+/-- Under this recognition addition is composition of loops. -/
+noncomputable def natRecognition_add (m n : Nat) :
+    Path (natRecognition.equiv.toFun (m + n))
+      (Path.trans (natRecognition.equiv.toFun m) (natRecognition.equiv.toFun n)) :=
+  Path.stepChain (by
+    show Path.mk (List.replicate (m + n) _) _ =
+      Path.mk (List.replicate m _ ++ List.replicate n _) _
+    simp only [List.replicate_add]
+    rfl)
+
+/-- A recognized type contains a copy of the natural numbers. -/
+theorem recognition_infinite {L : Type u} (R : LoopSpaceRecognition L) :
+    ∃ f : Nat → L, Function.Injective f := by
+  refine ⟨fun n => R.equiv.invFun (repeatLoop R.base n), fun m n h => ?_⟩
+  have h' := _root_.congrArg R.equiv.toFun h
+  rw [(R.equiv.right_inv _).toEq, (R.equiv.right_inv _).toEq] at h'
+  exact repeatLoop_injective R.base h'
+
+/-- So a finite type, such as a finite group, is never recognized. -/
+theorem not_recognition_of_finite (L : Type u) [Finite L] :
+    ¬ Nonempty (LoopSpaceRecognition L) := by
+  rintro ⟨R⟩
+  obtain ⟨f, hf⟩ := recognition_infinite R
+  exact not_injective_infinite_finite f hf
+
+/-- No raw loop space is a point. -/
+theorem not_recognition_unit : ¬ Nonempty (LoopSpaceRecognition PUnit.{u + 1}) :=
+  not_recognition_of_finite _
 
 /-! ## Summary -/
 

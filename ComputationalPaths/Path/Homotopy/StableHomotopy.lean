@@ -189,11 +189,11 @@ noncomputable def stableAdjunction_certificate (n : Nat) (X Y : Pointed)
   leftRoundTrip := stableAdjunction_left_inverse n X Y f
   leftCancel := rweq_cmpA_inv_right (stableAdjunction_left_inverse n X Y f)
 
-/-- Freudenthal preview sends the reflexive loop to the suspension base loop. -/
+/-- Freudenthal preview sends the reflexive loop to the reflexive loop at the base loop. -/
 noncomputable def freudenthal_preview_basepoint (X : Pointed) :
     Path
       ((FreudenthalSuspension.freudenthalPreview X).toFun (Path.refl X.pt))
-      (FreudenthalSuspension.suspBaseLoop (X := X.carrier) X.pt) :=
+      (Path.refl (FreudenthalSuspension.suspBaseLoop (X := X.carrier) X.pt)) :=
   (FreudenthalSuspension.freudenthalPreview X).basepoint
 
 /-- The Freudenthal preview map is definitionally the suspension map. -/
@@ -206,7 +206,7 @@ noncomputable def freudenthal_preview_toFun_def (X : Pointed) :
 noncomputable def freudenthal_suspensionMap_basepoint (X : Pointed) :
     Path
       (FreudenthalSuspension.suspensionMap (X := X.carrier) X.pt (Path.refl X.pt))
-      (FreudenthalSuspension.suspBaseLoop (X := X.carrier) X.pt) :=
+      (Path.refl (FreudenthalSuspension.suspBaseLoop (X := X.carrier) X.pt)) :=
   FreudenthalSuspension.suspensionMap_basepoint (X := X.carrier) X.pt
 
 /-- Spanier-Whitehead duality data encoded by stable equivalences. -/
