@@ -453,12 +453,6 @@ noncomputable def rpnPiOneEquivFin (n : Nat) (h : n ≥ 2) :
       left_inv := by decide
       right_inv := by decide }
 
-/-- The number `rpnCoveringDegree` is 2.  Despite the name, nothing here says that `Sⁿ` is
-the universal cover of RPⁿ: neither space nor the covering map is constructed.  See
-`rpnPiOneEquivFin` for the statement about the presented group. -/
-theorem rpn_universal_cover_is_sphere :
-    rpnCoveringDegree = 2 := rfl
-
 /-! ## Homology Data -/
 
 /-- H_0(RPⁿ; Z) = Z for all n ≥ 0. -/

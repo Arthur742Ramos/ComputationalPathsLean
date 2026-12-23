@@ -2,13 +2,11 @@
 # Nielsen-Schreier Derived Results
 
 This module extends the Nielsen-Schreier base case with derived path witnesses
-for the free group on one generator. We develop additional coherence lemmas,
-rank-formula consequences, and structural results for F₁ and its relationship
-to the integers.
+for the free group on one generator. We develop additional coherence lemmas
+and structural results for F₁ and its relationship to the integers.
 
 ## Key Results
 
-- Path witnesses for rank formula identities
 - Composition coherence for the F₁ ↔ ℤ equivalence
 - Power-law coherence paths
 - Inverse-law path witnesses
@@ -32,27 +30,6 @@ namespace NielsenSchreierDerived
 open CompPath
 
 noncomputable section
-
-/-! ## Rank formula derived identities -/
-
-/-- The rank formula for n = 1 always simplifies: 1 + k * 0 = 1. -/
-noncomputable def rankFormula_always_one (k : Nat) :
-    Path (1 + k * (1 - 1)) 1 :=
-  Path.stepChain (by omega)
-
-/-- Coherence: the rank formula path composed with the simplification path. -/
-noncomputable def rankFormula_coherence (k : Nat) :
-    Path (freeGroupRank 1) 1 :=
-  Path.trans (freeGroup_rank_formula_one_path k) (rankFormula_always_one k)
-
-/-- The rank is definitionally 1. -/
-noncomputable def freeGroupOne_rank_is_one :
-    Path (freeGroupRank 1) 1 :=
-  Path.stepChain rfl
-
-/-- The rank formula coherence composes with rank-is-one. -/
-theorem rankFormula_coherence_eq (k : Nat) :
-    (rankFormula_coherence k).toEq = freeGroupOne_rank_is_one.toEq := rfl
 
 /-! ## Equivalence coherence paths -/
 
@@ -256,13 +233,12 @@ end
 
 We have developed derived results for the Nielsen-Schreier base case:
 
-1. **Rank formula identities**: the rank formula 1 + k(n-1) simplifies for n = 1
-2. **Equivalence coherence**: round-trip paths for the F₁ ↔ ℤ equivalence
-3. **Multiplication coherence**: encoding commutes with multiplication
-4. **Power law coherence**: encoding commutes with powers, succ/add laws
-5. **Associativity / inverse witnesses**: path-valued group laws for F₁
-6. **Transport**: moving predicates across the equivalence
-7. **Generator power form**: coherence for intToFreeGroupOne ↔ genPow
+1. **Equivalence coherence**: round-trip paths for the F₁ ↔ ℤ equivalence
+2. **Multiplication coherence**: encoding commutes with multiplication
+3. **Power law coherence**: encoding commutes with powers, succ/add laws
+4. **Associativity / inverse witnesses**: path-valued group laws for F₁
+5. **Transport**: moving predicates across the equivalence
+6. **Generator power form**: coherence for intToFreeGroupOne ↔ genPow
 -/
 
 end NielsenSchreierDerived

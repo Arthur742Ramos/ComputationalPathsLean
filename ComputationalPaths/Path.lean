@@ -333,7 +333,6 @@ import ComputationalPaths.Path.Topology.MoserTheorem
 import ComputationalPaths.Path.Topology.LagrangianPaths
 import ComputationalPaths.Path.Topology.SheafCohomologyPaths
 import ComputationalPaths.Path.Topology.SheafificationPaths
-import ComputationalPaths.Path.Topology.DerivedSheaves
 import ComputationalPaths.Path.Topology.StacksAndGerbes
 import ComputationalPaths.Path.Topology.ThreeManifolds
 import ComputationalPaths.Path.Topology.MappingClassGroup
@@ -532,7 +531,6 @@ import ComputationalPaths.Path.Algebra.GaloisCohomologyPaths
 import ComputationalPaths.Path.Algebra.GaloisConnectionDeep
 import ComputationalPaths.Path.Algebra.GaloisConnectionDeep3
 import ComputationalPaths.Path.Algebra.GaloisDeep
-import ComputationalPaths.Path.Algebra.GaloisDeep2
 import ComputationalPaths.Path.Algebra.GaloisTheoryDeep
 import ComputationalPaths.Path.Algebra.GameSemanticsDeep
 import ComputationalPaths.Path.Algebra.GameTheoryDeep
@@ -615,7 +613,6 @@ import ComputationalPaths.Path.Algebra.OpetopicSetsDeep
 import ComputationalPaths.Path.Algebra.OptimizationPaths
 import ComputationalPaths.Path.Algebra.OrderPaths
 import ComputationalPaths.Path.Algebra.PartitionPaths
-import ComputationalPaths.Path.Algebra.PersistentHomologyDeep
 import ComputationalPaths.Path.Algebra.PetriNetRewritingDeep
 import ComputationalPaths.Path.Algebra.PolygraphDeep
 import ComputationalPaths.Path.Algebra.PrismaticCohomology
