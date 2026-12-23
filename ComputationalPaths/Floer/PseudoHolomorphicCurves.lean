@@ -260,36 +260,36 @@ noncomputable def trivialStripMapPathData : StripMapPathData PUnit.{u + 1} where
 
 /-! ## Former names -/
 
-@[deprecated StripMapPathData (since := "2026-12-23")]
+@[deprecated StripMapPathData (since := "2026-12-23"), reducible]
 alias PseudoHolomorphicPathData := StripMapPathData
-@[deprecated StripMapPathData.asymptoticBoundary_cancel_rweq (since := "2026-12-23")]
+@[deprecated StripMapPathData.asymptoticBoundary_cancel_rweq (since := "2026-12-23"), reducible]
 alias PseudoHolomorphicPathData.asymptoticBoundary_cancel_rweq := StripMapPathData.asymptoticBoundary_cancel_rweq
-@[deprecated StripMapPathData.asymptoticBoundary_rweq (since := "2026-12-23")]
+@[deprecated StripMapPathData.asymptoticBoundary_rweq (since := "2026-12-23"), reducible]
 alias PseudoHolomorphicPathData.asymptoticBoundary_rweq := StripMapPathData.asymptoticBoundary_rweq
-@[deprecated StripMapPathData.asymptoticBoundary_step (since := "2026-12-23")]
+@[deprecated StripMapPathData.asymptoticBoundary_step (since := "2026-12-23"), reducible]
 alias PseudoHolomorphicPathData.asymptoticBoundary_step := StripMapPathData.asymptoticBoundary_step
-@[deprecated StripMapPathData.boundaryAfterCompactificationPath (since := "2026-12-23")]
+@[deprecated StripMapPathData.boundaryAfterCompactificationPath (since := "2026-12-23"), reducible]
 alias PseudoHolomorphicPathData.boundaryAfterCompactificationPath := StripMapPathData.boundaryAfterCompactificationPath
-@[deprecated StripMapPathData.boundaryAfterCompactification_rweq (since := "2026-12-23")]
+@[deprecated StripMapPathData.boundaryAfterCompactification_rweq (since := "2026-12-23"), reducible]
 alias PseudoHolomorphicPathData.boundaryAfterCompactification_rweq := StripMapPathData.boundaryAfterCompactification_rweq
-@[deprecated StripMapPathData.boundaryAfterCompactification_step (since := "2026-12-23")]
+@[deprecated StripMapPathData.boundaryAfterCompactification_step (since := "2026-12-23"), reducible]
 alias PseudoHolomorphicPathData.boundaryAfterCompactification_step := StripMapPathData.boundaryAfterCompactification_step
-@[deprecated StripMapPathData.cauchyRiemann_rweq (since := "2026-12-23")]
+@[deprecated StripMapPathData.cauchyRiemann_rweq (since := "2026-12-23"), reducible]
 alias PseudoHolomorphicPathData.cauchyRiemann_rweq := StripMapPathData.cauchyRiemann_rweq
-@[deprecated StripMapPathData.cauchyRiemann_step (since := "2026-12-23")]
+@[deprecated StripMapPathData.cauchyRiemann_step (since := "2026-12-23"), reducible]
 alias PseudoHolomorphicPathData.cauchyRiemann_step := StripMapPathData.cauchyRiemann_step
 @[deprecated StripMapPathData.compactification_of_laws (since := "2026-12-23")]
 alias PseudoHolomorphicPathData.compactification_of_laws := StripMapPathData.compactification_of_laws
-@[deprecated StripMapPathData.compactification_rweq (since := "2026-12-23")]
+@[deprecated StripMapPathData.compactification_rweq (since := "2026-12-23"), reducible]
 alias PseudoHolomorphicPathData.compactification_rweq := StripMapPathData.compactification_rweq
-@[deprecated StripMapPathData.compactification_step (since := "2026-12-23")]
+@[deprecated StripMapPathData.compactification_step (since := "2026-12-23"), reducible]
 alias PseudoHolomorphicPathData.compactification_step := StripMapPathData.compactification_step
-@[deprecated StripMapPathData.energyAction_rweq (since := "2026-12-23")]
+@[deprecated StripMapPathData.energyAction_rweq (since := "2026-12-23"), reducible]
 alias PseudoHolomorphicPathData.energyAction_rweq := StripMapPathData.energyAction_rweq
-@[deprecated StripMapPathData.energyAction_step (since := "2026-12-23")]
+@[deprecated StripMapPathData.energyAction_step (since := "2026-12-23"), reducible]
 alias PseudoHolomorphicPathData.energyAction_step := StripMapPathData.energyAction_step
 
-@[deprecated trivialStripMapPathData (since := "2026-12-23")]
+@[deprecated trivialStripMapPathData (since := "2026-12-23"), reducible]
 alias trivialPseudoHolomorphicPathData := trivialStripMapPathData
 
 end PseudoHolomorphicCurves

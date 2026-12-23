@@ -928,28 +928,28 @@ noncomputable def pathInterchangeTwoCategory_assoc_natural_path (A : Type u)
 `GrayCategory` was the name of `InterchangeTwoCategory`.  The Gray-categories of this file
 are `GrayEnrichedCategory`. -/
 
-@[deprecated InterchangeTwoCategory (since := "2026-12-23")]
+@[deprecated InterchangeTwoCategory (since := "2026-12-23"), reducible]
 alias GrayCategory := InterchangeTwoCategory
-@[deprecated InterchangeTwoCategory.interchangePath (since := "2026-12-23")]
+@[deprecated InterchangeTwoCategory.interchangePath (since := "2026-12-23"), reducible]
 alias GrayCategory.interchangePath := InterchangeTwoCategory.interchangePath
-@[deprecated InterchangeTwoCategory.pentagonPath (since := "2026-12-23")]
+@[deprecated InterchangeTwoCategory.pentagonPath (since := "2026-12-23"), reducible]
 alias GrayCategory.pentagonPath := InterchangeTwoCategory.pentagonPath
-@[deprecated InterchangeTwoCategory.trianglePath (since := "2026-12-23")]
+@[deprecated InterchangeTwoCategory.trianglePath (since := "2026-12-23"), reducible]
 alias GrayCategory.trianglePath := InterchangeTwoCategory.trianglePath
 @[deprecated InterchangeTwoCategory.interchange_from_path (since := "2026-12-23")]
 alias GrayCategory.gray_interchange_from_path :=
   InterchangeTwoCategory.interchange_from_path
-@[deprecated InterchangeTwoCategory.interchangePath_of_interchange (since := "2026-12-23")]
+@[deprecated InterchangeTwoCategory.interchangePath_of_interchange (since := "2026-12-23"), reducible]
 alias GrayCategory.gray_interchange_path_from_interchange :=
   InterchangeTwoCategory.interchangePath_of_interchange
 @[deprecated InterchangeTwoCategory.interchange_unit (since := "2026-12-23")]
 alias GrayCategory.gray_interchange_unit := InterchangeTwoCategory.interchange_unit
 @[deprecated InterchangeTwoCategory.interchange_assoc (since := "2026-12-23")]
 alias GrayCategory.gray_interchange_assoc := InterchangeTwoCategory.interchange_assoc
-@[deprecated InterchangeTwoCategory.interchange_assoc_path (since := "2026-12-23")]
+@[deprecated InterchangeTwoCategory.interchange_assoc_path (since := "2026-12-23"), reducible]
 alias GrayCategory.gray_interchange_assoc_path :=
   InterchangeTwoCategory.interchange_assoc_path
-@[deprecated InterchangeTwoCategory.interchange_assoc_rweq (since := "2026-12-23")]
+@[deprecated InterchangeTwoCategory.interchange_assoc_rweq (since := "2026-12-23"), reducible]
 alias GrayCategory.gray_interchange_assoc_rweq :=
   InterchangeTwoCategory.interchange_assoc_rweq
 @[deprecated InterchangeTwoCategory.interchange_assoc_left (since := "2026-12-23")]
@@ -986,7 +986,7 @@ alias GrayCategory.gray_to_tricategory_triangle_nonempty :=
 alias GrayCategory.gray_to_tricategory_full_coherence_data :=
   InterchangeTwoCategory.pentagon_triangle_interchange_nonempty
 
-@[deprecated pathInterchangeTwoCategory (since := "2026-12-23")]
+@[deprecated pathInterchangeTwoCategory (since := "2026-12-23"), reducible]
 alias pathGrayCategory := pathInterchangeTwoCategory
 
 @[deprecated pathInterchangeTwoCategory_interchange_from_path (since := "2026-12-23")]
@@ -996,7 +996,7 @@ alias pathGrayCategory_interchange_from_path :=
 @[deprecated pathInterchangeTwoCategory_assoc_natural (since := "2026-12-23")]
 alias pathGrayCategory_tensor_assoc := pathInterchangeTwoCategory_assoc_natural
 
-@[deprecated pathInterchangeTwoCategory_assoc_natural_path (since := "2026-12-23")]
+@[deprecated pathInterchangeTwoCategory_assoc_natural_path (since := "2026-12-23"), reducible]
 alias pathGrayCategory_tensor_assoc_path := pathInterchangeTwoCategory_assoc_natural_path
 
 @[deprecated pathInterchangeTwoCategory_to_twoCategory (since := "2026-12-23")]

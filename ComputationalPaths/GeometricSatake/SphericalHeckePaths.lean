@@ -289,16 +289,16 @@ theorem simpleClass_coeff : ∀ n : Nat, (simpleClass (X : ℤ[X]) n).coeff n = 
 
 /-! ## Former names -/
 
-@[deprecated leadingConvolution (since := "2026-12-23")]
+@[deprecated leadingConvolution (since := "2026-12-23"), reducible]
 alias convolution := leadingConvolution
 
-@[deprecated supportRadiusLeadingConvolutionPath (since := "2026-12-23")]
+@[deprecated supportRadiusLeadingConvolutionPath (since := "2026-12-23"), reducible]
 alias supportRadiusConvolutionPath := supportRadiusLeadingConvolutionPath
 
-@[deprecated HeckeObjectMonoidPathData (since := "2026-12-23")]
+@[deprecated HeckeObjectMonoidPathData (since := "2026-12-23"), reducible]
 alias SphericalHeckeCategoryPathData := HeckeObjectMonoidPathData
 
-@[deprecated leadingConvolutionMonoid (since := "2026-12-23")]
+@[deprecated leadingConvolutionMonoid (since := "2026-12-23"), reducible]
 alias natSphericalHeckeCategory := leadingConvolutionMonoid
 
 @[deprecated leadingConvolution_add_lower_terms (since := "2026-12-23")]

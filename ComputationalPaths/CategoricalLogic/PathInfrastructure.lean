@@ -1570,16 +1570,16 @@ theorem theoryAssignment_rel_path_toEq {D : Cat.{u,v}} {TD : Terminal D}
 
 /-! ## Former names -/
 
-@[deprecated TheoryNames (since := "2026-12-23")]
+@[deprecated TheoryNames (since := "2026-12-23"), reducible]
 alias GeomTheory := TheoryNames
 
-@[deprecated TheoryAssignment (since := "2026-12-23")]
+@[deprecated TheoryAssignment (since := "2026-12-23"), reducible]
 alias ClassTopos := TheoryAssignment
 
-@[deprecated theoryAssignment_sort_path (since := "2026-12-23")]
+@[deprecated theoryAssignment_sort_path (since := "2026-12-23"), reducible]
 alias class_topos_model_path := theoryAssignment_sort_path
 
-@[deprecated theoryAssignment_rel_path (since := "2026-12-23")]
+@[deprecated theoryAssignment_rel_path (since := "2026-12-23"), reducible]
 alias class_topos_rel_path := theoryAssignment_rel_path
 
 @[deprecated theoryAssignment_sort_path_toEq (since := "2026-12-23")]

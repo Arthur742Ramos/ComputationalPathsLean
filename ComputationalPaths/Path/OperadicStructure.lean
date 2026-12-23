@@ -813,16 +813,16 @@ noncomputable def associahedron_k4 {A : Type u} {a : A}
 
 /-! ## Former names -/
 
-@[deprecated binaryTreeOperad (since := "2026-12-23")]
+@[deprecated binaryTreeOperad (since := "2026-12-23"), reducible]
 alias assocOperad := binaryTreeOperad
 
-@[deprecated BinaryTreeOp (since := "2026-12-23")]
+@[deprecated BinaryTreeOp (since := "2026-12-23"), reducible]
 alias AssocOp := BinaryTreeOp
-@[deprecated BinaryTreeOp.act (since := "2026-12-23")]
+@[deprecated BinaryTreeOp.act (since := "2026-12-23"), reducible]
 alias AssocOp.act := BinaryTreeOp.act
 @[deprecated BinaryTreeOp.arity_graft (since := "2026-12-23")]
 alias AssocOp.arity_graft := BinaryTreeOp.arity_graft
-@[deprecated BinaryTreeOp.graft (since := "2026-12-23")]
+@[deprecated BinaryTreeOp.graft (since := "2026-12-23"), reducible]
 alias AssocOp.graft := BinaryTreeOp.graft
 @[deprecated BinaryTreeOp.graft_assoc (since := "2026-12-23")]
 alias AssocOp.graft_assoc := BinaryTreeOp.graft_assoc
@@ -830,7 +830,7 @@ alias AssocOp.graft_assoc := BinaryTreeOp.graft_assoc
 alias AssocOp.graft_node := BinaryTreeOp.graft_node
 @[deprecated BinaryTreeOp.graft_unit_right (since := "2026-12-23")]
 alias AssocOp.graft_unit_right := BinaryTreeOp.graft_unit_right
-@[deprecated BinaryTreeOp.unit (since := "2026-12-23")]
+@[deprecated BinaryTreeOp.unit (since := "2026-12-23"), reducible]
 alias AssocOp.unit := BinaryTreeOp.unit
 
 @[deprecated binaryTreeOperad_not_associative (since := "2026-12-23")]

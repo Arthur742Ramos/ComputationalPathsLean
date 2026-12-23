@@ -298,10 +298,10 @@ theorem edgelessSquares_iff {M : Type w} {mul : M → M → M} {one : M}
 `DoubleGroupoid` was a second structure with the content of `WeakTwoGroupoid`.  The double
 groupoids of this file are `EdgeDoubleGroupoid`. -/
 
-@[deprecated WeakTwoGroupoid (since := "2026-12-23")]
+@[deprecated WeakTwoGroupoid (since := "2026-12-23"), reducible]
 alias DoubleGroupoid := WeakTwoGroupoid
 
-@[deprecated weakTwoGroupoid (since := "2026-12-23")]
+@[deprecated weakTwoGroupoid (since := "2026-12-23"), reducible]
 alias DoubleGroupoid.pathDoubleGroupoid := weakTwoGroupoid
 
 end Path

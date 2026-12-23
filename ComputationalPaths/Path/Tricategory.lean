@@ -623,7 +623,7 @@ alias tricategory_gray_tensor_naturality := tricategory_vcomp_whiskerRight_whisk
 @[deprecated tricategory_vcomp_whiskerLeft_whiskerRight (since := "2026-12-23")]
 alias tricategory_gray_tensor_naturality' := tricategory_vcomp_whiskerLeft_whiskerRight
 
-@[deprecated tricategory_interchange_path (since := "2026-12-23")]
+@[deprecated tricategory_interchange_path (since := "2026-12-23"), reducible]
 alias tricategory_gray_interchange_path := tricategory_interchange_path
 
 @[deprecated tricategory_interchange_path_steps (since := "2026-12-23")]

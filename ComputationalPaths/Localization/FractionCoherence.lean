@@ -481,22 +481,22 @@ end FunctorCoherence
 
 /-! ## Former names -/
 
-@[deprecated pathReflecting_id (since := "2026-12-23")]
+@[deprecated pathReflecting_id (since := "2026-12-23"), reducible]
 alias locFunctor_id := pathReflecting_id
 
-@[deprecated pathReflecting_reflect_refl (since := "2026-12-23")]
+@[deprecated pathReflecting_reflect_refl (since := "2026-12-23"), reducible]
 alias locFunctor_reflect_refl := pathReflecting_reflect_refl
 
-@[deprecated pathReflecting_comp_reduce (since := "2026-12-23")]
+@[deprecated pathReflecting_comp_reduce (since := "2026-12-23"), reducible]
 alias locFunctor_comp_reduce := pathReflecting_comp_reduce
 
-@[deprecated pathReflecting_double_map (since := "2026-12-23")]
+@[deprecated pathReflecting_double_map (since := "2026-12-23"), reducible]
 alias locFunctor_double_map := pathReflecting_double_map
 
-@[deprecated pathReflecting_reflect_step (since := "2026-12-23")]
+@[deprecated pathReflecting_reflect_step (since := "2026-12-23"), reducible]
 alias locFunctor_reflect_step := pathReflecting_reflect_step
 
-@[deprecated pathReflecting_reflect_roundtrip (since := "2026-12-23")]
+@[deprecated pathReflecting_reflect_roundtrip (since := "2026-12-23"), reducible]
 alias locFunctor_reflect_roundtrip := pathReflecting_reflect_roundtrip
 
 end

@@ -266,7 +266,7 @@ end ConfluenceAndComputation
 
 /-! ## Former names -/
 
-@[deprecated Path.normalizeForm_eq_of_rweq (since := "2026-12-23")]
+@[deprecated Path.normalizeForm_eq_of_rweq (since := "2026-12-23"), reducible]
 alias betaEtaNormalFormsUnique := Path.normalizeForm_eq_of_rweq
 
 end ComputationalPaths.TypeFormers
