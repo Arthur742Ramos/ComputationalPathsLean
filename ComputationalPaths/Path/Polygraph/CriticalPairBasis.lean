@@ -20,7 +20,8 @@ The proof has three parts.
 The last section puts the result as finite derivation type.  A `Schema` is one pair of
 derivations with variables, and `HasFiniteDerivationType` asks for finitely many schemas
 whose substitution instances relate all parallel derivations.  The 48 generic critical
-pairs do (`hasFiniteDerivationType`).
+pairs do (`hasFiniteDerivationType`).  An instance of a schema gives a `Path` between the
+reduced words of its ends (`Schema.wordPath`).
 
 **Not shown**: that no family can be omitted, and anything about cells of dimension four.
 The nine families named in `Generator3CellT` are too few (`nine_families_not_enough`).
@@ -37,7 +38,7 @@ import ComputationalPaths.Path.Polygraph.ThreeCells
 namespace ComputationalPaths.Path.Polygraph.CriticalPairBasis
 
 open Rewrite.GroupoidTRS (Expr)
-open Rewrite.GroupoidConfluence (CStep cstep_termination)
+open Rewrite.GroupoidConfluence (CStep cstep_termination toRW)
 open Rewrite.CriticalPairEnum (CPFamily CriticalPeak Peak peak_cover)
 open Rewriting.AbstractRewriting (Reduction Deriv Homotopic IsHomotopyBasis
   squares_isHomotopyBasis)
@@ -534,7 +535,8 @@ theorem critical_cells_connect {e₁ e₂ : Expr} (d₁ d₂ : RwEqDeriv e₁ e�
   obtain ⟨g, hg⟩ := Hom.exists_ofDeriv (X := criticalCells) d₂
   exact Hom.mk_eq.1 (hf.symm.trans ((Hom.ofDeriv_eq (fun _ _ _ _ h => h) f g).trans hg))
 
-/-- Any two parallel derivations are joined by a 3-cell. -/
+/-- Any two parallel derivations are joined by a 3-cell.  This is existence only: the proof goes
+through quotients, and gives no function that returns a cell for each pair. -/
 theorem nonempty_derivEquivT {e₁ e₂ : Expr} (d₁ d₂ : RwEqDeriv e₁ e₂) :
     Nonempty (DerivEquivT d₁ d₂) := by
   have h := critical_cells_connect d₁ d₂
@@ -592,6 +594,19 @@ inductive Instance (S : Schema) : DerivFamily where
   | mk (σ : Nat → Expr) :
       Instance S (substExpr σ S.source) (substExpr σ S.target) (substDeriv σ S.left)
         (substDeriv σ S.right)
+
+/-- The reduced words of the two ends of an instance of a schema, joined by the `Path` that its
+left derivation gives. -/
+noncomputable def wordPath (S : Schema) (σ : Nat → Expr) :
+    Path (toRW (substExpr σ S.source)) (toRW (substExpr σ S.target)) :=
+  (substDeriv σ S.left).semanticPath
+
+/-- So the two ends of a schema can't be different atoms. -/
+theorem not_atom_atom (S : Schema) {m n : Nat} (hs : S.source = .atom m)
+    (ht : S.target = .atom n) : m = n := by
+  have h := (S.wordPath .atom).toEq
+  rw [hs, ht] at h
+  simpa [substExpr, toRW] using h
 
 /-- The two ways round a critical peak. -/
 def ofPeak {f : CPFamily} {a b c : Expr} {s : CStep a b} {t : CStep a c}

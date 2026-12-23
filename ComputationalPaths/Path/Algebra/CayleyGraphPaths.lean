@@ -539,13 +539,15 @@ theorem freeAbelian_bool_dist (u v : Word Bool) :
 
 /-! ## Graph automorphisms -/
 
-/-- Automorphisms of the Cayley graph preserving adjacency. -/
+/-- Automorphisms of the Cayley graph as an unlabelled graph: bijections of the vertices that
+preserve adjacency in both directions. -/
 structure CayleyGraphAutomorphism (P : GroupPresentation) where
   toFun : CayleyVertex P -> CayleyVertex P
   invFun : CayleyVertex P -> CayleyVertex P
   left_inv : forall v, Path (invFun (toFun v)) v
   right_inv : forall v, Path (toFun (invFun v)) v
   adj_preserve : forall {v w}, Adjacent P v w -> Adjacent P (toFun v) (toFun w)
+  adj_reflect : forall {v w}, Adjacent P (toFun v) (toFun w) -> Adjacent P v w
 
 namespace CayleyGraphAutomorphism
 
@@ -559,9 +561,8 @@ noncomputable def id (P : GroupPresentation) : CayleyGraphAutomorphism P where
   right_inv := fun v =>
     let p : Path v v := Path.refl v
     Path.trans (Path.symm p) p
-  adj_preserve := by
-    intro v w h
-    simpa using h
+  adj_preserve := fun h => h
+  adj_reflect := fun h => h
 
 end CayleyGraphAutomorphism
 
