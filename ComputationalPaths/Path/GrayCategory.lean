@@ -930,6 +930,61 @@ are `GrayEnrichedCategory`. -/
 
 @[deprecated InterchangeTwoCategory (since := "2026-12-23")]
 alias GrayCategory := InterchangeTwoCategory
+@[deprecated InterchangeTwoCategory.interchangePath (since := "2026-12-23")]
+alias GrayCategory.interchangePath := InterchangeTwoCategory.interchangePath
+@[deprecated InterchangeTwoCategory.pentagonPath (since := "2026-12-23")]
+alias GrayCategory.pentagonPath := InterchangeTwoCategory.pentagonPath
+@[deprecated InterchangeTwoCategory.trianglePath (since := "2026-12-23")]
+alias GrayCategory.trianglePath := InterchangeTwoCategory.trianglePath
+@[deprecated InterchangeTwoCategory.interchange_from_path (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_from_path :=
+  InterchangeTwoCategory.interchange_from_path
+@[deprecated InterchangeTwoCategory.interchangePath_of_interchange (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_path_from_interchange :=
+  InterchangeTwoCategory.interchangePath_of_interchange
+@[deprecated InterchangeTwoCategory.interchange_unit (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_unit := InterchangeTwoCategory.interchange_unit
+@[deprecated InterchangeTwoCategory.interchange_assoc (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_assoc := InterchangeTwoCategory.interchange_assoc
+@[deprecated InterchangeTwoCategory.interchange_assoc_path (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_assoc_path :=
+  InterchangeTwoCategory.interchange_assoc_path
+@[deprecated InterchangeTwoCategory.interchange_assoc_rweq (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_assoc_rweq :=
+  InterchangeTwoCategory.interchange_assoc_rweq
+@[deprecated InterchangeTwoCategory.interchange_assoc_left (since := "2026-12-23")]
+alias GrayCategory.gray_tensor_assoc := InterchangeTwoCategory.interchange_assoc_left
+@[deprecated InterchangeTwoCategory.interchange_assoc_left_nonempty (since := "2026-12-23")]
+alias GrayCategory.gray_tensor_product_associative_nonempty :=
+  InterchangeTwoCategory.interchange_assoc_left_nonempty
+@[deprecated InterchangeTwoCategory.hcomp_vcomp (since := "2026-12-23")]
+alias GrayCategory.gray_tensor_functorial := InterchangeTwoCategory.hcomp_vcomp
+@[deprecated InterchangeTwoCategory.interchange_nonempty (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_nonempty :=
+  InterchangeTwoCategory.interchange_nonempty
+@[deprecated InterchangeTwoCategory.interchange_id_left (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_id_left :=
+  InterchangeTwoCategory.interchange_id_left
+@[deprecated InterchangeTwoCategory.interchange_id_right (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_id_right :=
+  InterchangeTwoCategory.interchange_id_right
+@[deprecated InterchangeTwoCategory.interchange_units (since := "2026-12-23")]
+alias GrayCategory.gray_interchange_units := InterchangeTwoCategory.interchange_units
+@[deprecated InterchangeTwoCategory.vcomp_whiskerRight_whiskerLeft (since := "2026-12-23")]
+alias GrayCategory.gray_tensor_naturality :=
+  InterchangeTwoCategory.vcomp_whiskerRight_whiskerLeft
+@[deprecated InterchangeTwoCategory.vcomp_whiskerLeft_whiskerRight (since := "2026-12-23")]
+alias GrayCategory.gray_tensor_naturality' :=
+  InterchangeTwoCategory.vcomp_whiskerLeft_whiskerRight
+@[deprecated InterchangeTwoCategory.pentagon_nonempty (since := "2026-12-23")]
+alias GrayCategory.gray_to_tricategory_pentagon_nonempty :=
+  InterchangeTwoCategory.pentagon_nonempty
+@[deprecated InterchangeTwoCategory.triangle_nonempty (since := "2026-12-23")]
+alias GrayCategory.gray_to_tricategory_triangle_nonempty :=
+  InterchangeTwoCategory.triangle_nonempty
+@[deprecated InterchangeTwoCategory.pentagon_triangle_interchange_nonempty (since := "2026-12-23")]
+alias GrayCategory.gray_to_tricategory_full_coherence_data :=
+  InterchangeTwoCategory.pentagon_triangle_interchange_nonempty
 
 @[deprecated pathInterchangeTwoCategory (since := "2026-12-23")]
 alias pathGrayCategory := pathInterchangeTwoCategory

@@ -224,6 +224,24 @@ end Saturation
 
 @[deprecated PathReflectingFunction (since := "2026-12-23")]
 alias LocalizationFunctor := PathReflectingFunction
+@[deprecated PathReflectingFunction.identity (since := "2026-12-23")]
+alias LocalizationFunctor.identity := PathReflectingFunction.identity
+@[deprecated PathReflectingFunction.mapPath (since := "2026-12-23")]
+alias LocalizationFunctor.mapPath := PathReflectingFunction.mapPath
+@[deprecated PathReflectingFunction.mapPath_preserves_rw (since := "2026-12-23")]
+alias LocalizationFunctor.mapPath_preserves_rw := PathReflectingFunction.mapPath_preserves_rw
+@[deprecated PathReflectingFunction.mapPath_preserves_rweq (since := "2026-12-23")]
+alias LocalizationFunctor.mapPath_preserves_rweq := PathReflectingFunction.mapPath_preserves_rweq
+@[deprecated PathReflectingFunction.mapPath_preserves_step (since := "2026-12-23")]
+alias LocalizationFunctor.mapPath_preserves_step := PathReflectingFunction.mapPath_preserves_step
+@[deprecated PathReflectingFunction.map_reflect_rw (since := "2026-12-23")]
+alias LocalizationFunctor.map_reflect_rw := PathReflectingFunction.map_reflect_rw
+@[deprecated PathReflectingFunction.map_reflect_rweq (since := "2026-12-23")]
+alias LocalizationFunctor.map_reflect_rweq := PathReflectingFunction.map_reflect_rweq
+@[deprecated PathReflectingFunction.obj_injective (since := "2026-12-23")]
+alias LocalizationFunctor.obj_injective := PathReflectingFunction.obj_injective
+@[deprecated PathReflectingFunction.reflects_path_step (since := "2026-12-23")]
+alias LocalizationFunctor.reflects_path_step := PathReflectingFunction.reflects_path_step
 
 @[deprecated ReflectiveLocalization.not_pathReflectingFunction (since := "2026-12-23")]
 alias ReflectiveLocalization.not_localizationFunctor :=

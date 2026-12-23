@@ -75,10 +75,11 @@ theorem smooth_iff (x : X) :
   unfold expectedDim
   omega
 
-/-! In a `DeformationSpacePathData` all fibers are the same point, given by paths. Therefore the next
-three results hold for every function of the point, also for the obstruction rank, which can jump
-in a family (`tangent_jumps`). They are congruences and not the deformation invariance of the
-virtual class. See `classPath` for a statement about points that differ. -/
+/-! In a `ConstantFamilyPathData` all fibers are the same point, given by paths. Therefore
+the next three results hold for every function of the point, also for the obstruction
+rank, which can jump in a family (`tangent_jumps`). They are congruences and not the
+deformation invariance of the virtual class. See `classPath` for a statement about points
+that differ. -/
 
 /-- Equal fibers have the same class. -/
 noncomputable def deformationInvariantClass

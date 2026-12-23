@@ -26,7 +26,7 @@ relation fails for the action without the coefficients
 (`unweighted_not_quantum`).
 
 `QuantumTwoRepBridge` links a 2-representation with the older record
-`CatQuantumGroupPathData`: the action on objects commutes with `e1`, `f1` and `tensor`,
+`CommutingOperatorsPathData`: the action on objects commutes with `e1`, `f1` and `tensor`,
 and these comparisons carry the image of each crossing to the crossing of the images, as
 paths with their traces. An action that erases all traces has no bridge to data with a
 crossing whose trace isn't empty (`no_bridge_of_erased_crossing`). In the example with the
@@ -419,7 +419,7 @@ noncomputable def trivialQuantumTwoRepBridge :
 
 /-- The action on `PUnit` that erases all traces has no bridge to data with a crossing whose trace
 isn't empty: the two sides of `crossingCoherence` have traces of different lengths. -/
-theorem no_bridge_of_erased_crossing (Q : CatQuantumGroupPathData PUnit)
+theorem no_bridge_of_erased_crossing (Q : CommutingOperatorsPathData PUnit)
     (hQ : (Q.crossingPath PUnit.unit PUnit.unit).steps ≠ []) :
     ¬ Nonempty (QuantumTwoRepBridge PUnit Q trivialTwoRepresentationPathData) := by
   rintro ⟨B⟩
@@ -437,12 +437,12 @@ theorem no_bridge_of_erased_crossing (Q : CatQuantumGroupPathData PUnit)
 /-- Such data exist: the crossing on `PUnit` with one step. -/
 theorem oneStepCrossing_no_bridge :
     ¬ Nonempty (QuantumTwoRepBridge PUnit
-      { trivialCatQuantumGroupPathData with crossingPath := fun _ _ => Path.stepChain rfl }
+      { trivialCommutingOperatorsPathData with crossingPath := fun _ _ => Path.stepChain rfl }
       trivialTwoRepresentationPathData) :=
   no_bridge_of_erased_crossing _ (by simp)
 
 /-- The natural numbers with the maximum as `tensor` and the identity for the three maps. -/
-noncomputable def maxQuantumData : CatQuantumGroupPathData Nat where
+noncomputable def maxQuantumData : CommutingOperatorsPathData Nat where
   tensor := max
   shift := fun x => x
   e1 := fun x => x

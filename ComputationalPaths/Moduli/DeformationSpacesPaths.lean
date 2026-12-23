@@ -131,6 +131,37 @@ noncomputable def constantNatFamily : ConstantFamilyPathData Nat where
 
 @[deprecated ConstantFamilyPathData (since := "2026-12-23")]
 alias DeformationSpacePathData := ConstantFamilyPathData
+@[deprecated ConstantFamilyPathData.fiber_eq_special (since := "2026-12-23")]
+alias DeformationSpacePathData.fiber_eq_special := ConstantFamilyPathData.fiber_eq_special
+@[deprecated ConstantFamilyPathData.specializeFrom (since := "2026-12-23")]
+alias DeformationSpacePathData.specializeFrom := ConstantFamilyPathData.specializeFrom
+@[deprecated ConstantFamilyPathData.specializeFrom_cancel_left (since := "2026-12-23")]
+alias DeformationSpacePathData.specializeFrom_cancel_left := ConstantFamilyPathData.specializeFrom_cancel_left
+@[deprecated ConstantFamilyPathData.specializeFrom_refl_right_rweq (since := "2026-12-23")]
+alias DeformationSpacePathData.specializeFrom_refl_right_rweq := ConstantFamilyPathData.specializeFrom_refl_right_rweq
+@[deprecated ConstantFamilyPathData.specializeLoop (since := "2026-12-23")]
+alias DeformationSpacePathData.specializeLoop := ConstantFamilyPathData.specializeLoop
+@[deprecated ConstantFamilyPathData.specializeLoop_contract (since := "2026-12-23")]
+alias DeformationSpacePathData.specializeLoop_contract := ConstantFamilyPathData.specializeLoop_contract
+@[deprecated ConstantFamilyPathData.transport (since := "2026-12-23")]
+alias DeformationSpacePathData.transport := ConstantFamilyPathData.transport
+@[deprecated ConstantFamilyPathData.ConstantFamilyStep (since := "2026-12-23")]
+alias DeformationSpacePathData.DeformationSpaceStep :=
+  ConstantFamilyPathData.ConstantFamilyStep
+@[deprecated ConstantFamilyPathData.ConstantFamilyStep.to_rweq (since := "2026-12-23")]
+alias DeformationSpacePathData.DeformationSpaceStep.to_rweq :=
+  ConstantFamilyPathData.ConstantFamilyStep.to_rweq
+@[deprecated ConstantFamilyPathData.Section (since := "2026-12-23")]
+alias DeformationSpacePathData.Section := ConstantFamilyPathData.Section
+@[deprecated ConstantFamilyPathData.Section.specializeAtZero (since := "2026-12-23")]
+alias DeformationSpacePathData.Section.specializeAtZero :=
+  ConstantFamilyPathData.Section.specializeAtZero
+@[deprecated ConstantFamilyPathData.Section.specializeAtZero_cancel_left (since := "2026-12-23")]
+alias DeformationSpacePathData.Section.specializeAtZero_cancel_left :=
+  ConstantFamilyPathData.Section.specializeAtZero_cancel_left
+@[deprecated ConstantFamilyPathData.Section.specializeAtZero_refl_right_rweq (since := "2026-12-23")]
+alias DeformationSpacePathData.Section.specializeAtZero_refl_right_rweq :=
+  ConstantFamilyPathData.Section.specializeAtZero_refl_right_rweq
 
 @[deprecated constantNatFamily (since := "2026-12-23")]
 alias constantNatDeformation := constantNatFamily

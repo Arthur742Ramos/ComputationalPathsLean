@@ -195,6 +195,28 @@ noncomputable def trivialCommutingOperatorsPathData : CommutingOperatorsPathData
 
 @[deprecated CommutingOperatorsPathData (since := "2026-12-23")]
 alias CatQuantumGroupPathData := CommutingOperatorsPathData
+@[deprecated CommutingOperatorsPathData.braidHexagon_rweq (since := "2026-12-23")]
+alias CatQuantumGroupPathData.braidHexagon_rweq := CommutingOperatorsPathData.braidHexagon_rweq
+@[deprecated CommutingOperatorsPathData.braidHexagon_step (since := "2026-12-23")]
+alias CatQuantumGroupPathData.braidHexagon_step := CommutingOperatorsPathData.braidHexagon_step
+@[deprecated CommutingOperatorsPathData.crossing_cancel_left (since := "2026-12-23")]
+alias CatQuantumGroupPathData.crossing_cancel_left := CommutingOperatorsPathData.crossing_cancel_left
+@[deprecated CommutingOperatorsPathData.crossing_cancel_right (since := "2026-12-23")]
+alias CatQuantumGroupPathData.crossing_cancel_right := CommutingOperatorsPathData.crossing_cancel_right
+@[deprecated CommutingOperatorsPathData.crossing_rweq (since := "2026-12-23")]
+alias CatQuantumGroupPathData.crossing_rweq := CommutingOperatorsPathData.crossing_rweq
+@[deprecated CommutingOperatorsPathData.crossing_step (since := "2026-12-23")]
+alias CatQuantumGroupPathData.crossing_step := CommutingOperatorsPathData.crossing_step
+@[deprecated CommutingOperatorsPathData.nilHecke_rweq (since := "2026-12-23")]
+alias CatQuantumGroupPathData.nilHecke_rweq := CommutingOperatorsPathData.nilHecke_rweq
+@[deprecated CommutingOperatorsPathData.nilHecke_step (since := "2026-12-23")]
+alias CatQuantumGroupPathData.nilHecke_step := CommutingOperatorsPathData.nilHecke_step
+@[deprecated CommutingOperatorsPathData.unitCounitTrianglePath (since := "2026-12-23")]
+alias CatQuantumGroupPathData.unitCounitTrianglePath := CommutingOperatorsPathData.unitCounitTrianglePath
+@[deprecated CommutingOperatorsPathData.unitCounitTriangle_rweq (since := "2026-12-23")]
+alias CatQuantumGroupPathData.unitCounitTriangle_rweq := CommutingOperatorsPathData.unitCounitTriangle_rweq
+@[deprecated CommutingOperatorsPathData.unitCounit_cancel_rweq (since := "2026-12-23")]
+alias CatQuantumGroupPathData.unitCounit_cancel_rweq := CommutingOperatorsPathData.unitCounit_cancel_rweq
 
 @[deprecated trivialCommutingOperatorsPathData (since := "2026-12-23")]
 alias trivialCatQuantumGroupPathData := trivialCommutingOperatorsPathData
