@@ -1,22 +1,24 @@
 /-
-# CW Approximation Theorem via Computational Paths
+# Cellular Approximation and CW Approximation
 
-This module records CW approximation statements in the computational-path setting.
-We model CW approximation data for maps between CW complexes, provide the
-canonical approximation for the identity map, and develop additional
-consequences including composition of approximations, uniqueness up to homotopy,
-and the skeletal filtration properties.
+Two notions have similar names.  A *cellular approximation* of a map between CW complexes is a
+cellular map homotopic to it (`CWApproximationData`, the same as `CellularApproximation`).  A *CW
+approximation* of a space is a weak homotopy equivalence from a CW complex to it
+(`SpaceCWApproximation`).  This module gives both, with composition, uniqueness up to homotopy, and
+the relative version.  The theorems that approximations always exist are not proved.
 
 ## Key Results
 
-- `CWApproximationData`: CW approximation data for a map between CW complexes.
-- `cwApproximation_of_cellular`: cellular maps have trivial CW approximations.
-- `cwApproximation_id`: the identity map on a CW complex has a CW approximation.
-- `cwApproximation_path`: extract the Path-valued homotopy from a CW approximation.
-- `cwApproximation_comp`: composition of CW approximations.
-- `cwApproximation_constant`: constant maps have CW approximations.
-- `skeletal_restriction`: restricting a cellular map to a skeleton.
-- `cellular_homotopy_extension`: homotopy extension for cellular maps.
+- `CWApproximationData`: cellular approximation data for a map between CW complexes.
+- `cwApproximation_of_cellular`, `cwApproximation_id`, `cwApproximation_const`: cellular maps
+  approximate themselves.
+- `cwApproximation_path`: the path that a point follows.
+- `cwApproximation_comp`: composition of approximations.
+- `cwApproximation_homotopy`: two approximations of a map are homotopic.
+- `HomotopyExtensionData`: extension of a homotopy over the cells of the next dimension, and
+  `homotopyExtension_isEmpty`: it can fail.
+- `RelativeCWApproximation`: approximation relative to a subcomplex.
+- `SpaceCWApproximation`: CW approximation of a space.
 
 ## References
 
@@ -25,6 +27,7 @@ and the skeletal filtration properties.
 -/
 
 import ComputationalPaths.Path.Homotopy.CWComplexHomotopy
+import ComputationalPaths.Path.Homotopy.TopologicalHomotopyGroups
 
 namespace ComputationalPaths
 namespace Path
@@ -43,26 +46,27 @@ variable {D : Set Y} [CWComplex D]
 
 /-! ## CW approximation data -/
 
-/-- CW approximation data for a map between CW complexes. -/
+/-- Cellular approximation data for a map between CW complexes. -/
 abbrev CWApproximationData (f : ContinuousMap X Y) : Type (max u v) :=
   CellularApproximation (C := C) (D := D) f
 
-/-- A cellular map admits a CW approximation. -/
+/-- A cellular map approximates itself. -/
 noncomputable def cwApproximation_of_cellular {f : ContinuousMap X Y}
     (hf : IsCellularMap C D f) :
     CWApproximationData (C := C) (D := D) f :=
   cellularApproximation_of_cellular (C := C) (D := D) hf
 
-/-- The identity map on a CW complex admits a CW approximation. -/
+/-- The identity map on a CW complex approximates itself. -/
 noncomputable def cwApproximation_id :
     CWApproximationData (C := C) (D := C) (ContinuousMap.id X) :=
   cwApproximation_of_cellular (C := C) (D := C) (cellular_id (C := C))
 
-/-- Extract the Path-valued homotopy from a CW approximation. -/
+/-- The path that a point of `C` follows during the homotopy from the approximation to the
+map. -/
 noncomputable def cwApproximation_path {f : ContinuousMap X Y}
-    (approx : CWApproximationData (C := C) (D := D) f) (x : X) :
-    Path (approx.map x) (f x) :=
-  approx.homotopic x
+    (approx : CWApproximationData (C := C) (D := D) f) (x : C) :
+    _root_.Path (approx.map x) (f x) :=
+  approx.homotopic.track x
 
 /-! ## Composition of CW Approximations -/
 
@@ -83,10 +87,7 @@ noncomputable def cwApproximation_comp {f : ContinuousMap X Y} {g : ContinuousMa
     CellularApproximation (C := C) (D := E) (g.comp f) where
   map := ag.map.comp af.map
   cellular := cellular_comp (C := C) (D := D) (E := E) af.cellular ag.cellular
-  homotopic := fun x =>
-    Path.trans
-      (HoTT.ap (A := Y) (B := Z) ag.map (af.homotopic x))
-      (ag.homotopic (f x))
+  homotopic := ag.homotopic.comp af.homotopic
 
 /-- Path witness: the composed approximation map equals ag.map ∘ af.map. -/
 noncomputable def cwApproximation_comp_map_path
@@ -113,13 +114,13 @@ noncomputable def cwApproximation_const (y₀ : Y)
     CWApproximationData (C := C) (D := D) (ContinuousMap.const X y₀) :=
   cwApproximation_of_cellular (C := C) (D := D) (cellular_const (C := C) (D := D) y₀ hy₀)
 
-/-- Path witness: the constant-map approximation maps everything to y₀. -/
+/-- Path witness: the constant-map approximation maps everything to `y₀`. -/
 noncomputable def cwApproximation_const_path (y₀ : Y)
     (hy₀ : ∀ n : ENat, y₀ ∈ CWComplex.skeleton (C := D) n) (x : X) :
     Path
       ((cwApproximation_const (C := C) (D := D) y₀ hy₀).map x)
       y₀ :=
-  (cwApproximation_const (C := C) (D := D) y₀ hy₀).homotopic x
+  Path.refl y₀
 
 /-! ## Skeletal Restriction -/
 
@@ -142,57 +143,79 @@ noncomputable def skeletalRestriction_id (n : ENat) :
 
 /-! ## Homotopy Extension Data -/
 
-/-- Data for extending a homotopy of cellular maps. A homotopy on
-    the n-skeleton extends to the (n+1)-skeleton when the
-    obstruction vanishes. -/
-structure HomotopyExtensionData where
-  /-- The skeleton level. -/
-  level : Nat
-  /-- The obstruction cocycle: a function from (level+1)-cells to a coefficient
-      group. The obstruction vanishes when this is identically zero. -/
-  obstructionCocycle : Nat → Nat
-  /-- Whether the obstruction cocycle is identically zero. -/
-  obstructionVanishes : ∀ (cellIndex : Nat), obstructionCocycle cellIndex = 0
+/-- Restriction of a map to the cells of dimension less than `n`. -/
+abbrev restrictLT (C : Set X) [CWComplex C] (f : ContinuousMap X Y) (n : ENat) :
+    ContinuousMap (CWComplex.skeletonLT C n : Set X) Y :=
+  f.restrict (CWComplex.skeletonLT C n : Set X)
 
-/-- When there are no cells, the obstruction vanishes trivially. -/
-noncomputable def homotopyExtension_trivial (n : Nat) : HomotopyExtensionData where
-  level := n
-  obstructionCocycle := fun _ => 0
-  obstructionVanishes := fun _ => rfl
+/-- A homotopy from `f` to `g` on the cells of dimension less than `n` together with an extension
+to the cells of dimension `n`.  Whether an extension exists is the question that obstruction
+theory answers. -/
+structure HomotopyExtensionData (C : Set X) [CWComplex C] (f g : ContinuousMap X Y)
+    (n : ENat) where
+  /-- The homotopy on the cells of dimension less than `n`. -/
+  partialHomotopy : (restrictLT C f n).Homotopy (restrictLT C g n)
+  /-- The homotopy on the cells of dimension at most `n`. -/
+  extended : (restrictLT C f (n + 1)).Homotopy (restrictLT C g (n + 1))
+  /-- The second homotopy extends the first. -/
+  extends_partial : ∀ (t : unitInterval) (x : X) (hx : x ∈ (CWComplex.skeletonLT C n : Set X)),
+    extended (t, ⟨x, CWComplex.skeletonLT_mono le_self_add hx⟩) = partialHomotopy (t, ⟨x, hx⟩)
 
-/-- Path witness: trivial obstruction cocycle is zero everywhere. -/
-theorem homotopyExtension_trivial_vanishes (n : Nat) :
-    (homotopyExtension_trivial n).obstructionVanishes = fun _ => rfl := by
+/-- The constant homotopy extends to the next skeleton by the constant homotopy. -/
+noncomputable def homotopyExtension_trivial (f : ContinuousMap X Y) (n : ENat) :
+    HomotopyExtensionData C f f n where
+  partialHomotopy := .refl _
+  extended := .refl _
+  extends_partial := fun _ _ _ => rfl
+
+/-- The extension of the constant homotopy doesn't move any point. -/
+theorem homotopyExtension_trivial_vanishes (f : ContinuousMap X Y) (n : ENat)
+    (t : unitInterval) (x : (CWComplex.skeletonLT C (n + 1) : Set X)) :
+    (homotopyExtension_trivial (C := C) f n).extended (t, x) = f x :=
   rfl
 
-/-! ## CW Approximation Uniqueness -/
+/-- An extension joins `f x` to `g x` for the points of the new cells. -/
+theorem HomotopyExtensionData.joined {f g : ContinuousMap X Y} {n : ENat}
+    (H : HomotopyExtensionData C f g n) {x : X}
+    (hx : x ∈ (CWComplex.skeletonLT C (n + 1) : Set X)) : Joined (f x) (g x) :=
+  ⟨{ toFun := fun t => H.extended (t, ⟨x, hx⟩)
+     continuous_toFun := by fun_prop
+     source' := H.extended.apply_zero _
+     target' := H.extended.apply_one _ }⟩
 
-/-- Two CW approximations of the same map are homotopic via the underlying
-    homotopies. -/
+/-- If `f` and `g` send a point of the new cells to different path components, no homotopy
+extends. -/
+theorem homotopyExtension_isEmpty {f g : ContinuousMap X Y} {n : ENat} {x : X}
+    (hx : x ∈ (CWComplex.skeletonLT C (n + 1) : Set X)) (h : ¬ Joined (f x) (g x)) :
+    IsEmpty (HomotopyExtensionData C f g n) :=
+  ⟨fun H => h (H.joined hx)⟩
+
+/-! ## Uniqueness -/
+
+/-- Two approximations of the same map are homotopic to each other. -/
 noncomputable def cwApproximation_homotopy
     {f : ContinuousMap X Y}
-    (a₁ a₂ : CWApproximationData (C := C) (D := D) f) (x : X) :
-    Path (a₁.map x) (a₂.map x) :=
-  Path.trans (a₁.homotopic x) (Path.symm (a₂.homotopic x))
+    (a₁ a₂ : CWApproximationData (C := C) (D := D) f) : HomotopyOn C D a₁.map a₂.map :=
+  a₁.homotopic.trans a₂.homotopic.symm
 
-/-- The homotopy between two approximations is reflexive when they agree. -/
+/-- The homotopy of an approximation with itself, along `f` and back. -/
 noncomputable def cwApproximation_homotopy_refl
     {f : ContinuousMap X Y}
-    (a : CWApproximationData (C := C) (D := D) f) (x : X) :
-    Path (a.map x) (a.map x) :=
-  cwApproximation_homotopy (C := C) (D := D) a a x
+    (a : CWApproximationData (C := C) (D := D) f) : HomotopyOn C D a.map a.map :=
+  cwApproximation_homotopy (C := C) (D := D) a a
 
-/-- Path witness: the self-homotopy is equivalent to refl. -/
+/-- Going along `f` and back is homotopic to staying, at every point. -/
 theorem cwApproximation_homotopy_refl_toEq
     {f : ContinuousMap X Y}
-    (a : CWApproximationData (C := C) (D := D) f) (x : X) :
-    (cwApproximation_homotopy_refl (C := C) (D := D) a x).toEq = rfl := by
-  simp
+    (a : CWApproximationData (C := C) (D := D) f) (x : C) :
+    ((a.homotopic.track x).trans (a.homotopic.track x).symm).Homotopic
+      (_root_.Path.refl (a.map x)) :=
+  ⟨(_root_.Path.Homotopy.reflTransSymm _).symm⟩
 
 /-! ## Approximation of Inclusions -/
 
 /-- When C ⊆ D via an inclusion that is cellular, the inclusion
-    admits a trivial CW approximation. -/
+    approximates itself. -/
 noncomputable def cwApproximation_inclusion
     {ι : ContinuousMap X Y}
     (hι : IsCellularMap C D ι) :
@@ -205,31 +228,72 @@ noncomputable def cwApproximation_inclusion
 theorem cwApproximation_id_map :
     (cwApproximation_id (C := C)).map = ContinuousMap.id X := rfl
 
-/-- The identity approximation homotopy is reflexive. -/
-theorem cwApproximation_id_path_toEq (x : X) :
-    (cwApproximation_path (cwApproximation_id (C := C)) x).toEq = rfl := by
-  simp [cwApproximation_id, cwApproximation_of_cellular,
-        cellularApproximation_of_cellular]
+/-- The homotopy of the identity approximation doesn't move any point. -/
+theorem cwApproximation_id_path_toEq (x : C) :
+    cwApproximation_path (cwApproximation_id (C := C)) x = _root_.Path.refl (x : X) := rfl
 
 /-! ## Relative CW Approximation -/
 
-/-- Relative CW approximation data: an approximation that is already
-    cellular on a subcomplex and extends to the whole complex. -/
-structure RelativeCWApproximation {f : ContinuousMap X Y}
-    (hf_sub : IsCellularMap C D f) where
+/-- Cellular approximation relative to a subcomplex `K` on which `f` is already cellular: the
+homotopy doesn't move the points of `K` (Hatcher, Theorem 4.8). -/
+structure RelativeCWApproximation (K : CWComplex.Subcomplex C) {f : ContinuousMap X Y}
+    (hf_sub : ∀ n : ENat, Set.MapsTo f ((K : Set X) ∩ CWComplex.skeleton (C := C) n)
+      (CWComplex.skeleton (C := D) n)) where
   /-- The approximating map. -/
   approx : CWApproximationData (C := C) (D := D) f
-  /-- The approximation agrees with f on the subcomplex
-      where f is already cellular. -/
-  agreement : ∀ x : X, x ∈ C → Path (approx.map x) (f x)
+  /-- The homotopy is constant on the subcomplex. -/
+  agreement : ∀ (t : unitInterval) (x : C), (x : X) ∈ K → approx.homotopic (t, x) = f x
 
-/-- A cellular map has a trivial relative CW approximation. -/
-noncomputable def relativeCWApproximation_of_cellular {f : ContinuousMap X Y}
-    (hf : IsCellularMap C D f) :
-    RelativeCWApproximation (C := C) (D := D) hf where
+/-- The approximation agrees with `f` on the subcomplex. -/
+noncomputable def RelativeCWApproximation.agree {K : CWComplex.Subcomplex C}
+    {f : ContinuousMap X Y}
+    {hf : ∀ n : ENat, Set.MapsTo f ((K : Set X) ∩ CWComplex.skeleton (C := C) n)
+      (CWComplex.skeleton (C := D) n)}
+    (R : RelativeCWApproximation (D := D) K hf) (x : C) (hx : (x : X) ∈ K) :
+    Path (R.approx.map x) (f x) :=
+  Path.stepChain ((R.approx.homotopic.apply_zero x).symm.trans (R.agreement 0 x hx))
+
+/-- A map that is cellular on the whole complex has a relative approximation for every
+subcomplex, itself. -/
+noncomputable def relativeCWApproximation_of_cellular (K : CWComplex.Subcomplex C)
+    {f : ContinuousMap X Y} (hf : IsCellularMap C D f) :
+    RelativeCWApproximation (C := C) (D := D) K (f := f) (fun n _ hx => hf n hx.2) where
   approx := cwApproximation_of_cellular (C := C) (D := D) hf
-  agreement := fun x _ =>
-    (cwApproximation_of_cellular (C := C) (D := D) hf).homotopic x
+  agreement := fun _ _ _ => rfl
+
+/-! ## CW approximation of a space -/
+
+/-- A CW approximation of a space `W`: a CW complex with a weak homotopy equivalence to `W`
+(Hatcher, Section 4.1). -/
+structure SpaceCWApproximation (W : Type v) [TopologicalSpace W] : Type (max (u + 1) v) where
+  /-- The complex. -/
+  complex : Type u
+  /-- Its topology. -/
+  [top : TopologicalSpace complex]
+  /-- It is a Hausdorff space. -/
+  [t2 : T2Space complex]
+  /-- Its cells. -/
+  [cw : CWComplex (Set.univ : Set complex)]
+  /-- The map to `W`. -/
+  map : ContinuousMap complex W
+  /-- The map is a weak homotopy equivalence. -/
+  weakEquiv : Homotopy.TopologicalHomotopyGroups.IsWeakEquiv map
+
+/-- A CW complex is a CW approximation of itself. -/
+noncomputable def SpaceCWApproximation.self (X : Type u) [TopologicalSpace X] [T2Space X]
+    [CWComplex (Set.univ : Set X)] : SpaceCWApproximation.{u, u} X where
+  complex := X
+  map := ContinuousMap.id X
+  weakEquiv := .id X
+
+/-- The groups of a space and of its CW approximation are isomorphic in positive degrees. -/
+noncomputable def SpaceCWApproximation.piEquiv {W : Type v} [TopologicalSpace W]
+    (A : SpaceCWApproximation.{u, v} W) (n : ℕ) (x : A.complex) :
+    letI := A.top
+    HomotopyGroup (Fin (n + 1)) A.complex x ≃* HomotopyGroup (Fin (n + 1)) W (A.map x) :=
+  letI := A.top
+  MulEquiv.ofBijective (Homotopy.TopologicalHomotopyGroups.piHom (Fin (n + 1)) A.map rfl)
+    (A.weakEquiv.bijective (n + 1) x)
 
 /-! ## Path Coherence for CW Structures -/
 
@@ -247,26 +311,13 @@ theorem cellular_comp_coherence
     g (f x) ∈ CWComplex.skeleton (C := E) n :=
   cellular_comp (C := C) (D := D) (E := E) hf hg n hx
 
-/-- Path witness: applying two CW approximation homotopies in sequence
-    gives a path from a₁.map to f. -/
+/-- The path of a point during the homotopy from the approximation to `f`, the same as
+`cwApproximation_path`. -/
 noncomputable def cwApproximation_two_step_path
     {f : ContinuousMap X Y}
-    (a : CWApproximationData (C := C) (D := D) f) (x : X) :
-    Path (a.map x) (f x) :=
-  a.homotopic x
-
-/-! ## Summary
-
-We packaged CW approximation data for maps between CW complexes:
-
-1. **Core**: `CWApproximationData`, trivial approximations for cellular maps
-2. **Composition**: `cwApproximation_comp` composes approximations
-3. **Constants**: constant maps have cellular approximations
-4. **Skeletal**: `SkeletalRestriction` for level-by-level analysis
-5. **Uniqueness**: two approximations are homotopic
-6. **Relative**: approximations that agree on subcomplexes
-7. **Path coherence**: witnesses for all key identities
--/
+    (a : CWApproximationData (C := C) (D := D) f) (x : C) :
+    _root_.Path (a.map x) (f x) :=
+  a.homotopic.track x
 
 end CWApproximation
 end Path

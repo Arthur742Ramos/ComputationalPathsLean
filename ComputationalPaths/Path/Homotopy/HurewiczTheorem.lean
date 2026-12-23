@@ -599,18 +599,21 @@ noncomputable def Pi2 (A : Type u) (a : A) : Type (u + 1) :=
 /-- The second homology group H₂(A). -/
 noncomputable def H₂ (A : Type u) : Type (u + 1) := Algebra.H2 A
 
-/-- The second Hurewicz map h₂: sends a 2-cell to its H₂ representative. -/
+/-- The second Hurewicz map h₂: a 2-cell from `refl` to `refl` is a 2-cycle, and `h₂` sends it to
+its class. -/
 noncomputable def hurewiczMap2 {A : Type u} {a : A} :
     Pi2 A a → H₂ A :=
-  fun w => Quot.mk _ (Algebra.TwoCell.mk a a (Path.refl a) (Path.refl a) w)
+  fun w => Quot.mk _ ⟨Algebra.chain2 w,
+    (Algebra.chainBoundary2_chain2 _).trans (sub_self _)⟩
 
-/-- The map h₂ is constant: a class in `Algebra.H2` depends only on the two paths of a
-2-cell, and for elements of π₂ both are `refl`. -/
+/-- The map h₂ is constant, because `Algebra.H2 A` has one element (`Algebra.h2_eq`). -/
 theorem hurewiczMap2_constant {A : Type u} {a : A} (w w' : Pi2 A a) :
     hurewiczMap2 w = hurewiczMap2 w' :=
-  Quot.sound rfl
+  Algebra.h2_eq _ _
 
-/-- **Higher Hurewicz Witness** -/
+/-- A simply connected type with a map `π₂ → H₂`.  Nothing says that the map is an isomorphism,
+so this is not the higher Hurewicz theorem.  The first field holds for every type, and the map in
+`higherHurewicz` is constant. -/
 structure HigherHurewiczWitness (A : Type u) (a : A) where
   simply_connected : IsSimplyConnected A a
   map : Pi2 A a → H₂ A
@@ -622,15 +625,15 @@ noncomputable def higherHurewicz {A : Type u} {a : A}
 
 /-! ## §7  Comparison with HomologicalAlgebra.H1 -/
 
-/-- Canonical map Algebra.H1 → our H₁ (RwEq ⊆ AbelRel). -/
+/-- Canonical map from `Algebra.H1`, the loops modulo boundaries of 2-chains, to `H₁`, the loops
+modulo `AbelRel`. -/
 noncomputable def algebraH1ToH1 {A : Type u} {a : A} :
     Algebra.H1 A a → H₁ A a :=
   Quot.lift
     (fun p => Quotient.mk (abelSetoid A a) p)
     (by
-      intro p q h
-      rcases h with ⟨h⟩
-      exact Quotient.sound (AbelRel.rweq ⟨h⟩))
+      intro p q _
+      exact Quotient.sound (AbelRel.rweq ⟨QuotientPathInduction.rweqAny p q⟩))
 
 /-- algebraH1ToH1 is surjective. -/
 theorem algebraH1ToH1_surjective {A : Type u} {a : A} :

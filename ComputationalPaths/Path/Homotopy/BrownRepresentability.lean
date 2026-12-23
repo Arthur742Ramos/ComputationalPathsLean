@@ -2,7 +2,9 @@
 # Brown Representability (Path-typed)
 
 This module records Path-typed versions of the Brown representability
-equivalence for contravariant functors on the path homotopy category.
+equivalence for contravariant functors on the path homotopy category.  As in
+`ComputationalPaths.Path.BrownRepresentability`, the hypothesis is a universal element, so this is
+the second step of Brown's theorem.
 We reuse the core representability data and expose Path witnesses for the
 inverse laws and naturality.
 
@@ -11,7 +13,7 @@ inverse laws and naturality.
 - `equiv_leftInvPath`: Path-typed left inverse for representability
 - `equiv_rightInvPath`: Path-typed right inverse for representability
 - `equiv_naturalityPath`: Path-typed naturality
-- `brown_representability_path`: Brown representability in Path form
+- `brown_representability_path`: the inverse law for the equivalence given by a universal element
 
 ## References
 
@@ -81,7 +83,7 @@ noncomputable def equiv_naturalityPath {A : Type u} {F : PathContraFunctor A}
       (FundamentalGroupoid.comp' A p ((R.equiv c).toFun x)) :=
   ComputationalPaths.Path.stepChain (R.naturality (p := p) (x := x))
 
-/-- Brown representability expressed as a Path-typed inverse law. -/
+/-- The inverse law of the equivalence given by a universal element, as a path. -/
 noncomputable def brown_representability_path {A : Type u} {F : PathContraFunctor A}
     (W : WedgeAxiom A F) (MV : MayerVietorisAxiom A F W)
     (b : A) (x : F.obj b) :

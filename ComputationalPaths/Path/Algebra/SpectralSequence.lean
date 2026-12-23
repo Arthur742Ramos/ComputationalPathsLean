@@ -94,8 +94,8 @@ noncomputable def e1ToH1 {A : Type u} {a : A} (n : Nat) :
   Quot.lift
     (fun x : ExactLengthLoop A a n => Quot.mk _ x.1)
     (by
-      intro x y h
-      exact Quot.sound h)
+      rintro x y ⟨h⟩
+      exact Quot.sound (homologous_of_rweq h))
 
 @[simp] theorem e1ToH1_mk {A : Type u} {a : A} {n : Nat}
     (x : ExactLengthLoop A a n) :

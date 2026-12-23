@@ -1,22 +1,30 @@
 /-
 # Brown Representability for the Path Homotopy Category
 
-This module formalizes a Brown representability statement for contravariant
-homotopy functors on the path homotopy category. We express the wedge and
-Mayer-Vietoris axioms via a universal element and a uniqueness principle, and
-prove that these axioms yield a representing object.
+Brown's theorem has two steps.  The first builds a universal element of a functor from the
+wedge axiom and the Mayer-Vietoris axiom, by attaching cells.  The second shows that a universal
+element represents the functor.  This module contains the second step only, for contravariant
+functors on the path homotopy category of a type, which is a groupoid.
+
+The names `WedgeAxiom` and `MayerVietorisAxiom` are historical: together they say that a
+universal element exists.  The axioms of Brown's theorem, about coproducts and about unions of
+subcomplexes, are not stated here, since a groupoid has no coproducts to state them for.
 
 ## Key Results
 
 - `PathContraFunctor`: contravariant functors on the path homotopy category
-- `WedgeAxiom`, `MayerVietorisAxiom`: Brown-style axioms via a universal element
-- `ContraRepresentable`: representability data for contravariant functors
-- `brown_representability`: wedge + Mayer-Vietoris implies representability
+- `WedgeAxiom`: an element from which every other element is obtained by some morphism
+- `MayerVietorisAxiom`: that morphism is unique
+- `brown_representability`: a universal element represents the functor; the naturality of the
+  equivalence is proved, not assumed
+- `contraRepresentable_iff_universal`: the converse, so a functor is representable exactly if it
+  has a universal element
+- `constant_bool_not_representable`: a functor without a universal element
 
 ## References
 
-- Brown, "Representability of Cohomology Theories"
-- Brown, "Topology and Groupoids"
+- Brown, "Cohomology Theories" (Annals of Mathematics 75, 1962)
+- Mac Lane, *Categories for the Working Mathematician*, Section III.1
 -/
 
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
@@ -57,9 +65,11 @@ noncomputable def contraRepresentable (A : Type u) (a : A) : PathContraFunctor A
     intro b c d p q r
     exact FundamentalGroupoid.comp_assoc' (A := A) (p := p) (q := q) (r := r)
 
-/-! ## Brown-style axioms -/
+/-! ## Universal elements -/
 
-/-- Wedge axiom: a universal element with a natural lifting operation. -/
+/-- An element of the functor from which every element is obtained by a morphism.  Despite the
+name this is not the wedge axiom of Brown's theorem, which says that the functor sends wedges to
+products; it is the kind of element that the first step of that theorem constructs. -/
 structure WedgeAxiom (A : Type u) (F : PathContraFunctor A) where
   /-- Representing object candidate. -/
   obj : A
@@ -69,12 +79,9 @@ structure WedgeAxiom (A : Type u) (F : PathContraFunctor A) where
   lift : ∀ {b : A}, F.obj b → FundamentalGroupoid.Hom A b obj
   /-- The lift recovers the original element. -/
   lift_spec : ∀ {b : A} (x : F.obj b), F.map (lift x) elem = x
-  /-- Naturality of the lift with respect to morphisms. -/
-  lift_naturality :
-    ∀ {b c : A} (p : FundamentalGroupoid.Hom A b c) (x : F.obj c),
-      lift (F.map p x) = FundamentalGroupoid.comp' A p (lift x)
 
-/-- Mayer-Vietoris axiom: the universal element yields unique lifts. -/
+/-- The morphism that gives an element is unique.  In Brown's theorem this is a consequence of
+the Mayer-Vietoris axiom; here it is a hypothesis, and the axiom itself is not stated. -/
 structure MayerVietorisAxiom (A : Type u) (F : PathContraFunctor A)
     (W : WedgeAxiom A F) : Prop where
   /-- Uniqueness of lifts determined by the universal element. -/
@@ -98,7 +105,15 @@ structure ContraRepresentable (A : Type u) (F : PathContraFunctor A) where
 
 /-! ## Brown representability -/
 
-/-- The wedge and Mayer-Vietoris axioms determine a representability equivalence. -/
+/-- The chosen morphisms are natural.  This follows from uniqueness. -/
+theorem WedgeAxiom.lift_naturality {A : Type u} {F : PathContraFunctor A}
+    (W : WedgeAxiom A F) (MV : MayerVietorisAxiom A F W) {b c : A}
+    (p : FundamentalGroupoid.Hom A b c) (x : F.obj c) :
+    W.lift (F.map p x) = FundamentalGroupoid.comp' A p (W.lift x) :=
+  MV.unique (by rw [F.map_comp, W.lift_spec, W.lift_spec])
+
+/-- A universal element gives a bijection between the elements at `b` and the morphisms from `b`
+to its object. -/
 noncomputable def wedge_equiv {A : Type u} {F : PathContraFunctor A}
     (W : WedgeAxiom A F) (MV : MayerVietorisAxiom A F W) (b : A) :
     SimpleEquiv (F.obj b) (FundamentalGroupoid.Hom A b W.obj) where
@@ -112,7 +127,7 @@ noncomputable def wedge_equiv {A : Type u} {F : PathContraFunctor A}
     apply MV.unique
     exact W.lift_spec (x := F.map p W.elem)
 
-/-- Brown representability: wedge + Mayer-Vietoris implies representability. -/
+/-- The second step of Brown's theorem: a universal element represents the functor. -/
 noncomputable def brown_representability {A : Type u} {F : PathContraFunctor A}
     (W : WedgeAxiom A F) (MV : MayerVietorisAxiom A F W) :
     ContraRepresentable A F := by
@@ -121,7 +136,52 @@ noncomputable def brown_representability {A : Type u} {F : PathContraFunctor A}
       equiv := fun b => wedge_equiv (W := W) (MV := MV) b
       naturality := ?_ }
   intro b c p x
-  exact W.lift_naturality (p := p) (x := x)
+  exact W.lift_naturality MV p x
+
+/-- The universal element of a representable functor. -/
+noncomputable def ContraRepresentable.wedge {A : Type u} {F : PathContraFunctor A}
+    (R : ContraRepresentable A F) : WedgeAxiom A F where
+  obj := R.obj
+  elem := (R.equiv R.obj).invFun (FundamentalGroupoid.id' A R.obj)
+  lift := fun {b} x => (R.equiv b).toFun x
+  lift_spec := by
+    intro b x
+    have h := R.naturality ((R.equiv b).toFun x)
+      ((R.equiv R.obj).invFun (FundamentalGroupoid.id' A R.obj))
+    rw [(R.equiv R.obj).right_inv, FundamentalGroupoid.comp_id'] at h
+    rw [← (R.equiv b).left_inv (F.map _ _), h, (R.equiv b).left_inv]
+
+/-- A functor is representable exactly if it has a universal element (Mac Lane, III.1). -/
+theorem contraRepresentable_iff_universal {A : Type u} {F : PathContraFunctor A} :
+    Nonempty (ContraRepresentable A F) ↔ ∃ W : WedgeAxiom A F, MayerVietorisAxiom A F W := by
+  constructor
+  · rintro ⟨R⟩
+    refine ⟨R.wedge, ⟨fun {b p q} h => ?_⟩⟩
+    have key : ∀ p : FundamentalGroupoid.Hom A b R.obj,
+        (R.equiv b).toFun (F.map p R.wedge.elem) = p := by
+      intro p
+      show (R.equiv b).toFun (F.map p ((R.equiv R.obj).invFun _)) = p
+      rw [R.naturality, (R.equiv R.obj).right_inv, FundamentalGroupoid.comp_id']
+    exact (key p).symm.trans ((_root_.congrArg _ h).trans (key q))
+  · rintro ⟨W, MV⟩
+    exact ⟨brown_representability W MV⟩
+
+/-- The constant functor with two elements. -/
+def constantBool : PathContraFunctor.{0, 0} Unit where
+  obj := fun _ => Bool
+  map := fun _ x => x
+  map_id := fun _ _ => rfl
+  map_comp := fun _ _ _ => rfl
+
+/-- The constant functor with two elements on a one-point space has no universal element: one
+element can't be sent to the other by a morphism. -/
+theorem constant_bool_not_representable :
+    ¬ Nonempty (ContraRepresentable Unit constantBool) := by
+  rw [contraRepresentable_iff_universal]
+  rintro ⟨W, -⟩
+  have h₁ : W.elem = true := W.lift_spec (b := ()) true
+  have h₂ : W.elem = false := W.lift_spec (b := ()) false
+  exact Bool.noConfusion (h₁.symm.trans h₂)
 
 /-! ## Basic properties and coherence lemmas -/
 
@@ -147,26 +207,12 @@ theorem brown_representability_naturality {A : Type u} {F : PathContraFunctor A}
         (((brown_representability (W := W) (MV := MV)).equiv c).toFun x) :=
   (brown_representability (W := W) (MV := MV)).naturality p x
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /-! ## Summary -/
 
 /-!
-We defined contravariant path homotopy functors, encoded Brown-style wedge and
-Mayer-Vietoris axioms via a universal element, and proved representability from
-these axioms.
+We defined contravariant functors on the path homotopy category and proved that such a functor is
+representable exactly if it has a universal element.  Brown's construction of a universal element
+is not formalized.
 -/
 
 
