@@ -19,7 +19,7 @@ the resulting structure to the existing path bicategory.
 - HoTT Book, Chapter 2
 -/
 
-import ComputationalPaths.Path.BicategoryDerived
+import ComputationalPaths.Path.Bicategory
 
 namespace ComputationalPaths
 namespace Path
