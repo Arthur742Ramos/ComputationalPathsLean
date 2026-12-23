@@ -4,8 +4,15 @@ import ComputationalPaths.Crystalline.DeRhamWittPaths
 /-!
 # Crystalline cohomology paths: crystalline comparison
 
-This module packages comparison maps from crystalline cohomology to the
-de Rham-Witt complex with explicit computational-path witnesses.
+This module records the form of a comparison between two families of classes in the
+first level of a de Rham-Witt tower, with computational paths.
+
+`CrystallineComparisonPathData` consists of two functions `Nat → X → W.level 1`, called
+`crystallineClass` and `deRhamWittClass`, and a path between their values that is natural
+in `x`. So it says that the two functions are equal. Neither function is defined from a
+scheme: crystalline cohomology, the cohomology of the de Rham-Witt complex and the
+comparison isomorphism between them are not constructed here. The only example is the
+one-point model.
 -/
 
 namespace ComputationalPaths
@@ -23,7 +30,8 @@ inductive CrystallineComparisonStep : Type
   | frobeniusCompatibility
   | filtrationCompatibility
 
-/-- Path-preserving crystalline/de Rham-Witt comparison package. -/
+/-- Two families of classes in `W.level 1`, indexed by a degree and a point, with paths between
+their values. The names say which classes are meant; no field ties them to cohomology. -/
 structure CrystallineComparisonPathData {Ring : Type u} [CommRing Ring]
     (W : DeRhamWittPathData Ring) (X : Type v) where
   crystallineClass : Nat → X → W.level 1

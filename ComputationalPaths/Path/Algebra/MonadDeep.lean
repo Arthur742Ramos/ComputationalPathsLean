@@ -1,17 +1,17 @@
 /-
-# Monads via Computational Paths — Deep Proofs
+# The identity monad and its laws as paths
 
-Monadic structures encoded as path operations: unit/bind as path constructors,
-monad laws as multi-step trans/symm/congrArg chains, Kleisli composition,
-distributive laws, and free monad paths.
+`PMon α` is a wrapper with one field of type `α`, so this is the identity monad. All its laws
+hold by computation, and the paths for them are the empty path or composites of such
+paths. Nothing is said about other monads: free monads and distributive laws between
+monads don't occur.
 
-## Main results (28 theorems/defs)
+## Main results
 
-- Monad law coherence via multi-step calc blocks
-- Kleisli composition and its associativity
-- Free monad join/bind coherence
-- Strength and commutativity paths
-- Deep trans/symm/congrArg chains
+- the unit laws and associativity for `pbind`, and the corresponding laws for `pjoin`
+- Kleisli composition with its unit and associativity laws
+- naturality of `pjoin` and `pbind`, and the strength `α × PMon β → PMon (α × β)`
+- composites of these paths with `trans`, `symm` and `congrArg`
 -/
 
 import ComputationalPaths.Path.Basic
@@ -138,7 +138,7 @@ noncomputable def bind_naturality (f : α → β) (g : β → PMon γ) (m : PMon
     Path (pbind (pmap f m) g) (pbind m (fun x => g (f x))) :=
   Path.refl _
 
-/-! ## Strength and distributivity -/
+/-! ## Strength -/
 
 /-- 16. Tensorial strength: pair with a value. -/
 noncomputable def strength (a : α) (mb : PMon β) : PMon (α × β) :=
@@ -150,7 +150,7 @@ noncomputable def strength_natural_fst (f : α → γ) (a : α) (mb : PMon β) :
          (strength (f a) mb) :=
   Path.refl _
 
-/-- 18. Strength distributes over bind. -/
+/-- 18. Strength commutes with bind. -/
 noncomputable def strength_bind (a : α) (mb : PMon β) (g : β → PMon γ) :
     Path (pbind (strength a mb) (fun p => strength p.1 (g p.2)))
          (strength a (pbind mb g)) :=
