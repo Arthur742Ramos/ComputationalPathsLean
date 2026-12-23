@@ -2,10 +2,16 @@
 # Cofiber Sequences for Computational Paths
 
 This module defines mapping cones (cofibers) using computational pushouts and
-packages the Puppe sequence `A → B → Cofiber f → ΣA`. We prove that it is exact as
-a sequence of pointed sets at `B` and at `Cofiber f`: the image of each map is the
-preimage of the basepoint under the next one.  Exactness at `Cofiber f` has content only
-for empty `A`: if `A` has a point, `ΣA` has one element and `B → Cofiber f` is surjective.
+packages the Puppe sequence `A → B → Cofiber f → ΣA`. We prove two statements about images
+and preimages, for arbitrary types `A` and `B`: the image of `f` is the preimage of the cone
+point, and the image of `B` is the preimage of the north pole.
+
+If `A` has a point `a` and `B` gets the point `f a`, all three maps preserve the points, and
+the two statements say that the sequence of pointed sets is exact at `B` and at `Cofiber f`.
+At `Cofiber f` this has no content, since `ΣA` has one element then and `B → Cofiber f` is
+surjective.  If `A` is empty, `Cofiber f → ΣA` sends the cone point to the south pole, which
+is not the north pole (`cofiberToSuspension_basepoint_iff`).  It is then not a map of pointed
+sets, and the statement at `Cofiber f` is not exactness.
 
 ## Key Results
 
@@ -13,8 +19,10 @@ for empty `A`: if `A` has a point, `ΣA` has one element and `B → Cofiber f` i
 - `cofiberToSuspension`: canonical map `Cofiber f → ΣA`
 - `puppeSequence`: the Puppe sequence data
 - `cofiberSequence_exact`: composite maps are null
-- `cofiberInclusion_eq_basepoint_iff`: exactness at `B`
-- `cofiberToSuspension_eq_north_iff`: exactness at `Cofiber f`
+- `cofiberInclusion_eq_basepoint_iff`: the preimage of the cone point is the image of `f`
+- `cofiberToSuspension_eq_north_iff`: the preimage of the north pole is the image of `B`
+- `cofiberToSuspension_basepoint_iff`: `Cofiber f → ΣA` preserves the basepoint exactly when
+  `A` has a point
 
 ## References
 
@@ -141,8 +149,8 @@ private def coneCode (f : A → B) : Cofiber f → Prop :=
       cases h with
       | glue a => exact propext ⟨fun _ => True.intro, fun _ => ⟨a, rfl⟩⟩)
 
-/-- **Exactness at `B`**: a point of `B` goes to the cone point exactly when it lies
-in the image of `f`. -/
+/-- **Image and preimage in `B`**: a point of `B` goes to the cone point exactly when it lies
+in the image of `f`.  `A` and `B` need no basepoints here. -/
 theorem cofiberInclusion_eq_basepoint_iff (f : A → B) (b : B) :
     cofiberInclusion f b = Cofiber.basepoint (f := f) ↔ ∃ a, f a = b := by
   constructor
@@ -165,7 +173,7 @@ private def poleCode (A : Type u) : Suspension A → Prop :=
       cases h with
       | glue a => exact propext ⟨fun _ => ⟨a⟩, fun _ => True.intro⟩)
 
-/-- **Exactness at `Cofiber f`**: a point of the cofiber goes to the north pole exactly
+/-- **Image and preimage in `Cofiber f`**: a point of the cofiber goes to the north pole exactly
 when it comes from `B`.  If `A` has a point, both sides hold for every `x`: the cone point is
 `f a`, and the poles of `ΣA` are equal.  If `A` is empty, the cone point does not come from
 `B`, and the poles differ. -/
@@ -186,6 +194,19 @@ theorem cofiberToSuspension_eq_north_iff (f : A → B) (x : Cofiber f) :
           exact ⟨f a, (Cofiber.glue (f := f) a).toEq⟩
   · rintro ⟨b, rfl⟩
     rfl
+
+/-- The map `Cofiber f → ΣA` sends the cone point to the north pole, the basepoint of `ΣA`,
+exactly when `A` has a point. -/
+theorem cofiberToSuspension_basepoint_iff (f : A → B) :
+    cofiberToSuspension f (Cofiber.basepoint (f := f)) = Suspension.north (X := A) ↔
+      Nonempty A := by
+  rw [cofiberToSuspension_eq_north_iff]
+  constructor
+  · rintro ⟨b, h⟩
+    obtain ⟨a, _⟩ := (cofiberInclusion_eq_basepoint_iff f b).1 h
+    exact ⟨a⟩
+  · rintro ⟨a⟩
+    exact ⟨f a, (Cofiber.glue (f := f) a).toEq⟩
 
 /-! ## Basic path theorem layer
 

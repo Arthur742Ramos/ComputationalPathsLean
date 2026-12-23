@@ -18,6 +18,10 @@ This adjunction is characterized by:
 - adj: Given f : ΣX → Y, define X → ΩY by x ↦ f(merid(x)) · f(merid(x₀))⁻¹
 - coadj: Given g : X → ΩY, define ΣX → Y by gluing along g
 
+In this library the second map keeps only the equality that each loop `g x` proves and not its
+trace.  So `loopToSusp g` is the constant pointed map for every `g`, and the first map gives
+back `g x` only up to `RwEq`.
+
 ## Key Results
 
 - `adjMap`, `suspToLoop`: from a pointed map ΣX → Y to a map X → ΩY
@@ -153,7 +157,7 @@ noncomputable def loopPointed (Y : Pointed) : Pointed where
 
 The key maps in the adjunction:
 - adj: Given f : ΣX → Y, define X → ΩY by x ↦ [merid(x) · merid(x₀)⁻¹]
-- coadj: Given g : X → ΩY, define ΣX → Y by gluing along g
+- coadj: Given g : X → ΩY, define ΣX → Y by gluing along g; the trace of `g x` is lost
 -/
 
 /-- Given a pointed map f : ΣX → Y and a basepoint x₀ in X,
@@ -244,7 +248,9 @@ noncomputable def suspToLoop {X : Type u} (x₀ : X) {Y : Pointed}
 
 /-- From maps `X → ΩY` to pointed maps `ΣX → Y`: both poles go to the basepoint, and the
 meridian of `x` is respected because of the equality that the loop `g x` proves.  The trace of
-`g x` is not used, so all `g` give the same map. -/
+`g x` is not used, so all `g` give the same map, the constant one (`loopToSusp_const`).  The
+loop that `suspToLoop` gives back agrees with `g x` up to `RwEq` (`suspToLoop_loopToSusp`), and
+not as a raw path in general. -/
 noncomputable def loopToSusp {X : Type u} {Y : Pointed}
     (g : X → LoopSpace Y.carrier Y.pt) : PointedMap (suspPointed X) Y where
   toFun :=
@@ -255,6 +261,12 @@ noncomputable def loopToSusp {X : Type u} {Y : Pointed}
         cases h with
         | glue x => exact (g x).toEq)
   map_pt := rfl
+
+/-- `loopToSusp g` is the constant map, for every `g` and also for empty `X`. -/
+theorem loopToSusp_const {X : Type u} {Y : Pointed}
+    (g : X → LoopSpace Y.carrier Y.pt) (z : Suspension X) : (loopToSusp g).toFun z = Y.pt := by
+  induction z using Quot.ind with
+  | _ s => rfl
 
 /-- A pointed map out of the suspension of a nonempty type is constant. -/
 theorem suspMap_eq_const {X : Type u} (x₀ : X) {Y : Pointed}
