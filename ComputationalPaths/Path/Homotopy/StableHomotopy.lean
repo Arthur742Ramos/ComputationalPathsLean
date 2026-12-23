@@ -1,21 +1,33 @@
 /-
 # Stable Homotopy for Computational Paths
 
-This module introduces a lightweight notion of spectra in the computational paths
-framework. We build spectra from path spaces, record a stabilized suspension-loop
-adjunction, and expose the basic stable stems as stable homotopy groups.
+Spectra on pointed types, the iterated suspension-loop adjunction, and a table of the first
+stable stems.
+
+Pointed types have no topology here.  The suspension of a pointed type is a point, and so is its
+type of propositional loops.  This limits what can be said:
+
+- an Omega-spectrum has one point at each level (`OmegaSpectrum.level_eq_pt`);
+- both sides of the iterated adjunction have one element for `n ≥ 1`;
+- any two pointed types are equivalent after one suspension (`suspensionEquiv`).
 
 ## Key Results
 
-- `Spectrum`, `OmegaSpectrum`, `OmegaSpectrum.toSpectrum`
+- `Spectrum`, `Prespectrum`, `OmegaSpectrum`
 - `iteratedLoopPointed`, `pathOmegaSpectrum`, `pathSpectrum`
-- `stableAdjunction` (stabilized suspension-loop adjunction)
-- `StablePi` and basic stem theorems
+- `pathOmegaSpectrum_not_injective`: iterated loop spaces do not form an Omega-spectrum
+- `stableAdjunction` (iterated suspension-loop adjunction)
+- `SmashDual`: duality of pointed types for the smash product; `threePoint_no_dual`: a type with
+  three points has no dual
+- `StablePi`: recorded stable stems, with `ℤ` in degree 0 and nothing above degree 9
+- `StableStemTorsionCertificate`: the exact order of an element
 
 ## References
 
+- Adams, "Stable Homotopy and Generalised Homology", Part III
 - HoTT Book, Chapter 8
-- `StableStems` for concrete stem representatives
+- Dold and Puppe, "Duality, trace and transfer"
+- `StableStems` for the table of stems
 -/
 
 import ComputationalPaths.Path.Homotopy.LoopSpaceAdjunction
@@ -44,23 +56,51 @@ structure Spectrum.{u_1} where
   /-- Structure maps Sigma(level n) -> level (n+1). -/
   structureMap : (n : Nat) → PointedMap (sigmaPointed (level n)) (level (n + 1))
 
-/-- An Omega-spectrum with structure maps into propositional loop spaces. -/
-structure OmegaSpectrum.{u_1} where
+/-- A prespectrum in adjoint form: pointed types with pointed maps from each into the loops of
+the next.  Nothing is asked of the maps. -/
+structure Prespectrum.{u_1} where
   /-- The levelwise pointed types. -/
   level : Nat → Pointed.{u_1}
   /-- Structure maps level n -> OmegaEq(level (n+1)). -/
   structureMap : (n : Nat) → PointedMap (level n) (omegaEqPointed (level (n + 1)))
+
+/-- An Omega-spectrum: a prespectrum whose structure maps `E n → Ω E (n+1)` are bijections. The
+loops are propositional, so each level has one point (`OmegaSpectrum.level_eq_pt`).  For raw
+loops see `Homotopy.OmegaSpectrum`. -/
+structure OmegaSpectrum.{u_1} extends Prespectrum.{u_1} where
+  /-- The structure maps are injective. -/
+  structureMap_injective : ∀ n x y,
+    (structureMap n).toFun x = (structureMap n).toFun y → x = y
+  /-- The structure maps are surjective. -/
+  structureMap_surjective : ∀ n (l : (omegaEqPointed (level (n + 1))).carrier),
+    ∃ x, (structureMap n).toFun x = l
+
+/-- Every level of an Omega-spectrum is a point, since propositional loops are unique. -/
+theorem OmegaSpectrum.level_eq_pt (E : OmegaSpectrum) (n : Nat) (x : (E.level n).carrier) :
+    x = (E.level n).pt :=
+  E.structureMap_injective n _ _ (Subsingleton.elim _ _)
 
 /-- Constant pointed map to the basepoint. -/
 noncomputable def basepointMap (X Y : Pointed) : PointedMap X Y where
   toFun := fun _ => Y.pt
   map_pt := rfl
 
-/-- Convert an Omega-spectrum to a suspension spectrum using the adjunction. -/
-noncomputable def OmegaSpectrum.toSpectrum (E : OmegaSpectrum) : Spectrum where
+/-- Pass from maps `E n → Ω E (n+1)` to maps `Σ E n → E (n+1)` by the adjunction. -/
+noncomputable def Prespectrum.toSpectrum (E : Prespectrum) : Spectrum where
   level := E.level
   structureMap := fun n =>
     (suspLoopAdjunction (X := E.level n) (Y := E.level (n + 1))).invFun (E.structureMap n)
+
+/-- An Omega-spectrum as a spectrum with suspension structure maps. -/
+noncomputable def OmegaSpectrum.toSpectrum (E : OmegaSpectrum) : Spectrum :=
+  E.toPrespectrum.toSpectrum
+
+/-- The Omega-spectrum with one point at each level. -/
+noncomputable def pointOmegaSpectrum : OmegaSpectrum.{u} where
+  level := fun _ => ⟨PUnit, PUnit.unit⟩
+  structureMap := fun _ => basepointMap _ _
+  structureMap_injective := fun _ _ _ _ => rfl
+  structureMap_surjective := fun _ _ => ⟨PUnit.unit, Subsingleton.elim _ _⟩
 
 /-! ## Path-space spectra -/
 
@@ -68,17 +108,34 @@ noncomputable def OmegaSpectrum.toSpectrum (E : OmegaSpectrum) : Spectrum where
 noncomputable def iteratedLoopPointed (n : Nat) (X : Pointed) : Pointed :=
   Nat.recOn n X (fun _ acc => loopPointed acc)
 
-/-- Omega-spectrum built from iterated path spaces. -/
-noncomputable def pathOmegaSpectrum (X : Pointed) : OmegaSpectrum where
+/-- The prespectrum with levels `Ωⁿ X` (raw loops) and constant structure maps.
+
+Despite its name this is not an Omega-spectrum, for any `X` (`pathOmegaSpectrum_not_injective`).
+The levels go in the wrong direction as well: in an Omega-spectrum it is level `n` that is the
+loop space of level `n + 1`. -/
+noncomputable def pathOmegaSpectrum (X : Pointed) : Prespectrum where
   level := fun n => iteratedLoopPointed n X
   structureMap := fun n =>
     basepointMap (iteratedLoopPointed n X) (omegaEqPointed (iteratedLoopPointed (n + 1) X))
 
-/-- Suspension spectrum obtained from the path Omega-spectrum. -/
+/-- From level 1 on the structure maps of `pathOmegaSpectrum X` are not injective: a raw loop can
+have any number of steps. -/
+theorem pathOmegaSpectrum_not_injective (X : Pointed) (n : Nat) :
+    ¬ ∀ x y : ((pathOmegaSpectrum X).level (n + 1)).carrier,
+      ((pathOmegaSpectrum X).structureMap (n + 1)).toFun x =
+        ((pathOmegaSpectrum X).structureMap (n + 1)).toFun y → x = y := by
+  intro h
+  let y := (iteratedLoopPointed n X).pt
+  have h1 : Path.refl y = Path.stepChain (rfl : y = y) :=
+    h (Path.refl y) (Path.stepChain rfl) rfl
+  have h2 : (0 : Nat) = 1 := _root_.congrArg (fun p : Path y y => p.steps.length) h1
+  exact absurd h2 (by decide)
+
+/-- The spectrum with levels `Ωⁿ X` and the structure maps adjoint to the constant ones. -/
 noncomputable def pathSpectrum (X : Pointed) : Spectrum :=
   (pathOmegaSpectrum X).toSpectrum
 
-/-! ## Stabilized suspension-loop adjunction -/
+/-! ## Iterated suspension-loop adjunction -/
 
 /-- Identity path equivalence. -/
 noncomputable def pathSimpleEquivRefl (α : Type u) : PathSimpleEquiv α α :=
@@ -131,16 +188,55 @@ noncomputable def stableAdjunction_succ (n : Nat) (X Y : Pointed) :
         (stableAdjunction n X (omegaEqPointed Y))) :=
   Path.stepChain rfl
 
-/-! ## Stable equivalences, Freudenthal suspension, and Spanier-Whitehead duality -/
+/-! ## The adjunction for all n, and equivalence after suspension -/
 
-/-- Stable equivalence data from iterated suspension-loop adjunctions. -/
+/-- The adjunction `[Σⁿ X, Y] ≅ [X, Ωⁿ Y]` for all `n`.
+
+This is not a stable equivalence of `X` and `Y`: it exists for all `X` and `Y`, by
+`stableAdjunction_stableEquiv`.  For an equivalence after suspension see `SuspensionEquiv`. -/
 abbrev StableEquiv (X Y : Pointed) :=
   (n : Nat) → PathSimpleEquiv (PointedMap (iteratedSigmaPointed n X) Y)
     (PointedMap X (iteratedOmegaEqPointed n Y))
 
-/-- The stabilized adjunction provides a stable equivalence. -/
+/-- The iterated adjunction, for any two pointed types. -/
 noncomputable def stableAdjunction_stableEquiv (X Y : Pointed) : StableEquiv X Y :=
   fun n => stableAdjunction n X Y
+
+/-- `X` and `Y` become equivalent after finitely many suspensions.  For finite complexes this is
+stable equivalence. -/
+structure SuspensionEquiv (X Y : Pointed.{u}) where
+  /-- The number of suspensions. -/
+  shift : Nat
+  /-- The map `Σⁿ X → Σⁿ Y`. -/
+  toMap : PointedMap (iteratedSigmaPointed shift X) (iteratedSigmaPointed shift Y)
+  /-- The map `Σⁿ Y → Σⁿ X`. -/
+  invMap : PointedMap (iteratedSigmaPointed shift Y) (iteratedSigmaPointed shift X)
+  /-- They are inverse to each other. -/
+  left_inv : ∀ x, Path (invMap.toFun (toMap.toFun x)) x
+  /-- They are inverse to each other. -/
+  right_inv : ∀ y, Path (toMap.toFun (invMap.toFun y)) y
+
+/-- Without a topology any two pointed types are equivalent after one suspension, because the
+suspension of a pointed type is a point. -/
+noncomputable def suspensionEquiv (X Y : Pointed.{u}) : SuspensionEquiv X Y where
+  shift := 1
+  toMap := basepointMap _ _
+  invMap := basepointMap _ _
+  left_inv := fun x => Path.stepChain
+    (Subsingleton.elim (α := (sigmaPointed X).carrier) _ x)
+  right_inv := fun y => Path.stepChain
+    (Subsingleton.elim (α := (sigmaPointed Y).carrier) _ y)
+
+/-- Without a suspension two points and one point are not equivalent. -/
+theorem no_suspensionEquiv_zero :
+    ¬ ∃ e : SuspensionEquiv ⟨Bool, false⟩ ⟨Unit, ()⟩, e.shift = 0 := by
+  rintro ⟨⟨n, f, g, h, _⟩, rfl⟩
+  have h1 : g.toFun (f.toFun true) = true := (h true).toEq
+  have h2 : g.toFun (f.toFun false) = false := (h false).toEq
+  have h3 : f.toFun true = f.toFun false := rfl
+  exact Bool.noConfusion (h2.symm.trans ((_root_.congrArg g.toFun h3).symm.trans h1))
+
+/-! ## The adjunction and the Freudenthal suspension -/
 
 /-- Degree-zero stabilized adjunction is the identity equivalence. -/
 noncomputable def stableAdjunction_zero (X Y : Pointed) :
@@ -209,35 +305,96 @@ noncomputable def freudenthal_suspensionMap_basepoint (X : Pointed) :
       (Path.refl (FreudenthalSuspension.suspBaseLoop (X := X.carrier) X.pt)) :=
   FreudenthalSuspension.suspensionMap_basepoint (X := X.carrier) X.pt
 
-/-- Spanier-Whitehead duality data encoded by stable equivalences. -/
+/-! ## Duality
+
+`SpanierWhiteheadDuality` below is an instance of the iterated adjunction and exists for all
+pairs.  `SmashDual` is duality in the usual sense, for pointed types and the smash product.  It
+is Spanier-Whitehead duality without suspensions; the stable form needs spectra with a smash
+product, which are not here. -/
+
+/-- A dual of `X` for the smash product of pointed types, with the unit `S⁰ = Bool`.
+
+The evaluation `D ∧ X → S⁰` is a function of two variables that sends basepoints to the
+basepoint.  The coevaluation `S⁰ → X ∧ D` is given by the point `(coevLeft, coevRight)`.  The last
+two fields are the triangle identities. -/
+structure SmashDual (X : Pointed.{u}) where
+  /-- The dual. -/
+  dual : Pointed.{u}
+  /-- Evaluation. -/
+  ev : dual.carrier → X.carrier → Bool
+  /-- Evaluation at the basepoint of the dual. -/
+  ev_pt_left : ∀ x, ev dual.pt x = false
+  /-- Evaluation at the basepoint of `X`. -/
+  ev_pt_right : ∀ d, ev d X.pt = false
+  /-- First coordinate of the coevaluation. -/
+  coevLeft : X.carrier
+  /-- Second coordinate of the coevaluation. -/
+  coevRight : dual.carrier
+  /-- The composite `X → X ∧ D ∧ X → X` is the identity. -/
+  triangle_left : ∀ x, Path (if ev coevRight x then coevLeft else X.pt) x
+  /-- The composite `D → D ∧ X ∧ D → D` is the identity. -/
+  triangle_right : ∀ d, Path (if ev d coevLeft then coevRight else dual.pt) d
+
+/-- The sphere `S⁰` is its own dual. -/
+noncomputable def sphereZeroDual : SmashDual ⟨Bool, false⟩ where
+  dual := ⟨Bool, false⟩
+  ev := fun d x => d && x
+  ev_pt_left := fun _ => rfl
+  ev_pt_right := fun d => by cases d <;> rfl
+  coevLeft := true
+  coevRight := true
+  triangle_left := fun x => Path.stepChain (by cases x <;> rfl)
+  triangle_right := fun d => Path.stepChain (by cases d <;> rfl)
+
+/-- A pointed type with a dual has at most two points. -/
+theorem SmashDual.eq_or_eq {X : Pointed} (D : SmashDual X) (x : X.carrier) :
+    x = D.coevLeft ∨ x = X.pt := by
+  have h := (D.triangle_left x).toEq
+  by_cases hx : D.ev D.coevRight x = true
+  · exact Or.inl (h.symm.trans (if_pos hx))
+  · exact Or.inr (h.symm.trans (if_neg hx))
+
+/-- So a pointed type with three points has no dual. -/
+theorem threePoint_no_dual : ¬ Nonempty (SmashDual ⟨Fin 3, 0⟩) := by
+  rintro ⟨D⟩
+  have h1 := D.eq_or_eq (1 : Fin 3)
+  have h2 := D.eq_or_eq (2 : Fin 3)
+  have h3 : ∀ c : Fin 3, ¬ ((1 = c ∨ (1 : Fin 3) = 0) ∧ (2 = c ∨ (2 : Fin 3) = 0)) := by decide
+  exact h3 _ ⟨h1, h2⟩
+
+/-- A second pointed type together with the iterated adjunction between the two.
+
+This is not Spanier-Whitehead duality, and it is no condition on the two types: every pair has
+it.  See `SmashDual` for duality with evaluation and coevaluation. -/
 structure SpanierWhiteheadDuality.{u_1, u_2} (X : Pointed.{u_1}) where
   dual : Pointed.{u_2}
   stableEquiv : StableEquiv X dual
 
-/-- Canonical self-duality witness induced by stabilized adjunction. -/
+/-- The iterated adjunction between `X` and itself.  It does not make `X` self-dual: see
+`threePoint_no_dual`. -/
 noncomputable def canonicalSpanierWhiteheadDuality (X : Pointed) :
     SpanierWhiteheadDuality X where
   dual := X
   stableEquiv := fun n => stableAdjunction n X X
 
-/-- Canonical Spanier-Whitehead duality has dual object equal to X. -/
+/-- The second type of the canonical pair is X. -/
 noncomputable def canonicalSWDuality_dual (X : Pointed) :
     Path (canonicalSpanierWhiteheadDuality X).dual X :=
   Path.stepChain rfl
 
-/-- Canonical Spanier-Whitehead duality specializes to stable adjunction. -/
+/-- The canonical pair carries the iterated adjunction. -/
 noncomputable def canonicalSWDuality_level (n : Nat) (X : Pointed) :
     Path ((canonicalSpanierWhiteheadDuality X).stableEquiv n) (stableAdjunction n X X) :=
   Path.stepChain rfl
 
-/-- Left inverse law for canonical Spanier-Whitehead duality. -/
+/-- Left inverse law for the canonical pair. -/
 noncomputable def canonicalSWDuality_left_inverse (n : Nat) (X : Pointed)
     (f : PointedMap (iteratedSigmaPointed n X) X) :
     Path (((canonicalSpanierWhiteheadDuality X).stableEquiv n).invFun
       (((canonicalSpanierWhiteheadDuality X).stableEquiv n).toFun f)) f :=
   ((canonicalSpanierWhiteheadDuality X).stableEquiv n).left_inv f
 
-/-- Right inverse law for canonical Spanier-Whitehead duality. -/
+/-- Right inverse law for the canonical pair. -/
 noncomputable def canonicalSWDuality_right_inverse (n : Nat) (X : Pointed)
     (g : PointedMap X (iteratedOmegaEqPointed n X)) :
     Path (((canonicalSpanierWhiteheadDuality X).stableEquiv n).toFun
@@ -246,8 +403,10 @@ noncomputable def canonicalSWDuality_right_inverse (n : Nat) (X : Pointed)
 
 /-! ## Stable homotopy groups of spheres (basic stems) -/
 
-/-- Stable homotopy groups in the basic stem range. -/
+/-- The stable homotopy groups of spheres in degrees 0 to 9, recorded from Toda's tables and
+not computed.  Above degree 9 nothing is recorded, and the type is empty, which no group is. -/
 noncomputable def StablePi : Nat → Type
+  | 0 => Int
   | 1 => StableStems.StableStem1
   | 2 => StableStems.StableStem2
   | 3 => StableStems.StableStem3
@@ -257,7 +416,28 @@ noncomputable def StablePi : Nat → Type
   | 7 => StableStems.StableStem7
   | 8 => StableStems.StableStem8
   | 9 => StableStems.StableStem9
-  | _ => Unit
+  | _ => Empty
+
+/-- Exactly the degrees up to 9 are recorded. -/
+theorem stablePi_nonempty_iff (n : Nat) : Nonempty (StablePi n) ↔ n ≤ 9 := by
+  constructor
+  · rintro ⟨x⟩
+    by_cases h : n ≤ 9
+    · exact h
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 10 := ⟨n - 10, by omega⟩
+      exact nomatch (show Empty from x)
+  · intro h
+    match n, h with
+    | 0, _ => exact ⟨(0 : Int)⟩
+    | 1, _ => exact ⟨StableStems.eta⟩
+    | 2, _ => exact ⟨StableStems.etaSquared⟩
+    | 3, _ => exact ⟨StableStems.nu⟩
+    | 4, _ => exact ⟨()⟩
+    | 5, _ => exact ⟨()⟩
+    | 6, _ => exact ⟨StableStems.nuSquared⟩
+    | 7, _ => exact ⟨StableStems.sigma⟩
+    | 8, _ => exact ⟨StableStems.epsilon⟩
+    | 9, _ => exact ⟨StableStems.mu⟩
 
 /-- pi_s_1 is Z2. -/
 noncomputable def stablePi_one_def : Path (StablePi 1) StableStems.Z2 :=
@@ -283,82 +463,151 @@ noncomputable def stablePi_five_trivial : ∀ x : StablePi 5, Path x () := fun x
 noncomputable def stablePi_seven_def : Path (StablePi 7) StableStems.Z240 :=
   Path.stepChain rfl
 
-/-- The eta class has order two in the first stable stem. -/
+/-- Two copies of the eta class are zero.  The exact order is in `etaTorsionCertificate`. -/
 noncomputable def stablePi_one_two_torsion :
     Path ((2 : Nat) • StableStems.eta) (0 : StableStems.StableStem1) :=
   Path.stepChain StableStems.two_eta_zero
 
-/-- The eta-squared class has order two in the second stable stem. -/
+/-- Two copies of the eta-squared class are zero.  The exact order is in
+`etaSquaredTorsionCertificate`. -/
 noncomputable def stablePi_two_two_torsion :
     Path ((2 : Nat) • StableStems.etaSquared) (0 : StableStems.StableStem2) :=
   Path.stepChain StableStems.two_etaSquared_zero
 
-/-- The nu class has order twenty-four in the third stable stem. -/
+/-- Twenty-four copies of the nu class are zero.  The exact order is in `nuTorsionCertificate`. -/
 noncomputable def stablePi_three_twentyfour_torsion :
     Path ((24 : Nat) • StableStems.nu) (0 : StableStems.StableStem3) :=
   Path.stepChain StableStems.twentyfour_nu_zero
 
-/-- The sigma class has order two hundred forty in the seventh stable stem. -/
+/-- Two hundred and forty copies of the sigma class are zero.  The exact order is in
+`sigmaTorsionCertificate`. -/
 noncomputable def stablePi_seven_twohundredforty_torsion :
     Path ((240 : Nat) • StableStems.sigma) (0 : StableStems.StableStem7) :=
   Path.stepChain StableStems.twohundredforty_sigma_zero
 
-/-- Certificate for a named stable-stem torsion calculation. -/
+/-- Add `x` to `z`, `n` times. -/
+def iteratedSum {A : Type} (add : A → A → A) (z x : A) : Nat → A
+  | 0 => z
+  | n + 1 => add (iteratedSum add z x n) x
+
+/-- The order of a named element of a stable stem: `order` is the least positive number of copies
+of the element that add up to zero. -/
 structure StableStemTorsionCertificate where
   /-- Stable stem index. -/
   stemIndex : Nat
-  /-- Claimed order/multiple. -/
+  /-- The order of the element. -/
   order : Nat
+  /-- It is positive. -/
+  order_pos : 0 < order
   /-- Carrier in which the torsion calculation is checked. -/
   carrier : Type
   /-- Named element of the carrier. -/
   generator : carrier
   /-- Zero element of the carrier. -/
   zeroElement : carrier
-  /-- The computed multiple of the named element. -/
+  /-- Addition of the carrier. -/
+  add : carrier → carrier → carrier
+  /-- The multiple of the named element. -/
   multiple : carrier
+  /-- It is the sum of `order` copies of the element. -/
+  multiplePath : Path multiple (iteratedSum add zeroElement generator order)
   /-- Computational path witnessing the torsion relation. -/
   torsionPath : Path multiple zeroElement
+  /-- Fewer copies do not add up to zero. -/
+  minimal : ∀ k, 0 < k → k < order → iteratedSum add zeroElement generator k ≠ zeroElement
+
+/-- In `ℤ/n` the sum of `k` copies of 1 is `k` modulo `n`. -/
+theorem iteratedSum_fin (n : Nat) (hn : 1 < n) (k : Nat) :
+    (iteratedSum (fun a b : Fin n => a + b) ⟨0, by omega⟩ ⟨1, hn⟩ k).val = k % n := by
+  induction k with
+  | zero => exact (Nat.zero_mod n).symm
+  | succ k ih =>
+      show ((iteratedSum (fun a b : Fin n => a + b) ⟨0, by omega⟩ ⟨1, hn⟩ k).val + 1) % n = _
+      rw [ih, Nat.mod_add_mod]
+
+theorem iteratedSum_fin_ne (n : Nat) (hn : 1 < n) (k : Nat) (h0 : 0 < k) (hk : k < n) :
+    iteratedSum (fun a b : Fin n => a + b) ⟨0, by omega⟩ ⟨1, hn⟩ k ≠ ⟨0, by omega⟩ := by
+  intro h
+  have h1 := iteratedSum_fin n hn k
+  rw [h, Nat.mod_eq_of_lt hk] at h1
+  exact absurd h1.symm (Nat.ne_of_gt h0)
+
+theorem iteratedSum_fin_self (n : Nat) (hn : 1 < n) :
+    iteratedSum (fun a b : Fin n => a + b) ⟨0, by omega⟩ ⟨1, hn⟩ n = ⟨0, by omega⟩ :=
+  Fin.ext ((iteratedSum_fin n hn n).trans (Nat.mod_self n))
+
+/-- Being killed by a number is not enough: 48 copies of `ν` add up to zero, and the order of `ν`
+is 24, so no certificate for `ν` has order 48. -/
+theorem nu_order_not_48 (C : StableStemTorsionCertificate) (hC : C.carrier = Fin 24)
+    (hadd : HEq C.add (fun a b : Fin 24 => a + b)) (h0 : HEq C.zeroElement (0 : Fin 24))
+    (hg : HEq C.generator (1 : Fin 24)) : C.order ≠ 48 := by
+  obtain ⟨_, order, hpos, carrier, g, z, add, m, _, _, hmin⟩ := C
+  cases hC
+  cases hadd
+  cases h0
+  cases hg
+  rintro (rfl : order = 48)
+  exact hmin 24 (by omega) (by omega) (iteratedSum_fin_self 24 (by omega))
 
 /-- Torsion certificate for eta in the first stable stem. -/
 noncomputable def etaTorsionCertificate : StableStemTorsionCertificate where
   stemIndex := 1
   order := 2
+  order_pos := by decide
   carrier := StablePi 1
   generator := StableStems.eta
   zeroElement := (0 : StableStems.StableStem1)
+  add := fun a b : Fin 2 => a + b
   multiple := (2 : Nat) • StableStems.eta
+  multiplePath := Path.stepChain
+    (Eq.trans (stablePi_one_two_torsion).toEq (iteratedSum_fin_self 2 (by decide)).symm)
   torsionPath := stablePi_one_two_torsion
+  minimal := iteratedSum_fin_ne 2 (by decide)
 
 /-- Torsion certificate for eta squared in the second stable stem. -/
 noncomputable def etaSquaredTorsionCertificate : StableStemTorsionCertificate where
   stemIndex := 2
   order := 2
+  order_pos := by decide
   carrier := StablePi 2
   generator := StableStems.etaSquared
   zeroElement := (0 : StableStems.StableStem2)
+  add := fun a b : Fin 2 => a + b
   multiple := (2 : Nat) • StableStems.etaSquared
+  multiplePath := Path.stepChain
+    (Eq.trans (stablePi_two_two_torsion).toEq (iteratedSum_fin_self 2 (by decide)).symm)
   torsionPath := stablePi_two_two_torsion
+  minimal := iteratedSum_fin_ne 2 (by decide)
 
 /-- Torsion certificate for nu in the third stable stem. -/
 noncomputable def nuTorsionCertificate : StableStemTorsionCertificate where
   stemIndex := 3
   order := 24
+  order_pos := by decide
   carrier := StablePi 3
   generator := StableStems.nu
   zeroElement := (0 : StableStems.StableStem3)
+  add := fun a b : Fin 24 => a + b
   multiple := (24 : Nat) • StableStems.nu
+  multiplePath := Path.stepChain
+    (Eq.trans (stablePi_three_twentyfour_torsion).toEq (iteratedSum_fin_self 24 (by decide)).symm)
   torsionPath := stablePi_three_twentyfour_torsion
+  minimal := iteratedSum_fin_ne 24 (by decide)
 
 /-- Torsion certificate for sigma in the seventh stable stem. -/
 noncomputable def sigmaTorsionCertificate : StableStemTorsionCertificate where
   stemIndex := 7
   order := 240
+  order_pos := by decide
   carrier := StablePi 7
   generator := StableStems.sigma
   zeroElement := (0 : StableStems.StableStem7)
+  add := fun a b : Fin 240 => a + b
   multiple := (240 : Nat) • StableStems.sigma
+  multiplePath := Path.stepChain
+    (Eq.trans (stablePi_seven_twohundredforty_torsion).toEq (iteratedSum_fin_self 240 (by decide)).symm)
   torsionPath := stablePi_seven_twohundredforty_torsion
+  minimal := iteratedSum_fin_ne 240 (by decide)
 
 /-- pi_s_8 is generated by a Z2 x Z2 basis. -/
 noncomputable def stablePi_eight_generators :
@@ -493,18 +742,18 @@ noncomputable def cp_pathSpectrum_level_path (X : Pointed) (n : Nat) :
     Path ((pathSpectrum X).level n) ((pathOmegaSpectrum X).toSpectrum.level n) :=
   Path.stepChain rfl
 
-/-- Every stable stem element has a reflexive computational-path witness. -/
+/-- The reflexive path at an element of a recorded stem. -/
 noncomputable def cp_stablePi_refl (n : Nat) (x : StablePi n) : Path x x :=
   Path.refl x
 
-/-- Left round-trip for canonical Spanier-Whitehead duality data. -/
+/-- Left round-trip for the canonical pair. -/
 noncomputable def cp_canonicalSW_left_path (n : Nat) (X : Pointed)
     (f : PointedMap (iteratedSigmaPointed n X) X) :
     Path (((canonicalSpanierWhiteheadDuality X).stableEquiv n).invFun
       (((canonicalSpanierWhiteheadDuality X).stableEquiv n).toFun f)) f :=
   canonicalSWDuality_left_inverse n X f
 
-/-- Right round-trip for canonical Spanier-Whitehead duality data. -/
+/-- Right round-trip for the canonical pair. -/
 noncomputable def cp_canonicalSW_right_path (n : Nat) (X : Pointed)
     (g : PointedMap X (iteratedOmegaEqPointed n X)) :
     Path (((canonicalSpanierWhiteheadDuality X).stableEquiv n).toFun
@@ -513,8 +762,9 @@ noncomputable def cp_canonicalSW_right_path (n : Nat) (X : Pointed)
 
 /-! ## Summary -/
 
--- We defined spectra from path spaces, stabilized the suspension-loop adjunction,
--- and recorded the basic stable homotopy groups via the stable stems.
+-- We defined spectra, prespectra and Omega-spectra of pointed types, iterated the
+-- suspension-loop adjunction, defined duality for the smash product of pointed types,
+-- and recorded the first stable stems with the orders of their generators.
 
 end StableHomotopy
 end Homotopy

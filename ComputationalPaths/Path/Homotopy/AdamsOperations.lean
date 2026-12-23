@@ -92,6 +92,8 @@ noncomputable def trivial {M : Type u} (S : StrictMonoid M) (R : KTheoryRing S) 
   psi := fun _ x => x
   psi_one := by intro _; rfl
   psi_zero := rfl
+  psi_add := fun _ _ _ => rfl
+  psi_comp := fun _ _ _ => rfl
   psi_hom := fun _ => KTheoryRing.ringHomId R.ring
   psi_hom_spec := by intro _ _; rfl
 

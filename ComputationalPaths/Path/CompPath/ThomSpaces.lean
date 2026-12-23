@@ -46,8 +46,8 @@ abbrev ThomClass (H : ReducedCohomologyTheory) {K B Total V : Type u}
 
 /-- Thom isomorphism (CompPath-level alias). -/
 abbrev ThomIsomorphism (H : ReducedCohomologyTheory) {K B Total V : Type u}
-    (bundle : VectorBundleData K B Total V) (Th : ThomSpace bundle) (b0 : B) :=
-  Homotopy.ThomSpectra.ThomIsomorphism H bundle Th b0
+    (bundle : VectorBundleData K B Total V) (Th : ThomSpace bundle) :=
+  Homotopy.ThomSpectra.ThomIsomorphism H bundle Th
 
 /-- Basepointed helper used in Thom constructions (alias). -/
 noncomputable def thomBasePointed (B : Type u) (b : B) : SuspensionLoop.Pointed :=
@@ -121,11 +121,11 @@ structure OrientedVectorBundle (H : ReducedCohomologyTheory)
 
 /-- Thom isomorphism data for an oriented bundle. -/
 structure OrientedThomIsomorphism (H : ReducedCohomologyTheory)
-    {K B Total V : Type u} (bundle : VectorBundleData K B Total V) (b0 : B) where
+    {K B Total V : Type u} (bundle : VectorBundleData K B Total V) where
   /-- Orientation data. -/
   orientation : BundleOrientation H bundle
   /-- Thom isomorphism. -/
-  isomorphism : ThomIsomorphism H bundle orientation.thomSpace b0
+  isomorphism : ThomIsomorphism H bundle orientation.thomSpace
   /-- Degree matches the bundle rank. -/
   degree_eq_rank : isomorphism.degree = bundle.rank
   /-- The Thom class agrees with the orientation class (heterogeneous equality). -/
@@ -134,21 +134,21 @@ structure OrientedThomIsomorphism (H : ReducedCohomologyTheory)
 namespace OrientedThomIsomorphism
 
 variable {H : ReducedCohomologyTheory}
-variable {K B Total V : Type u} {bundle : VectorBundleData K B Total V} {b0 : B}
+variable {K B Total V : Type u} {bundle : VectorBundleData K B Total V}
 
 /-- `Path`-typed witness of degree alignment for the Thom isomorphism. -/
-noncomputable def degreePath (T : OrientedThomIsomorphism H bundle b0) :
+noncomputable def degreePath (T : OrientedThomIsomorphism H bundle) :
     Path T.isomorphism.degree bundle.rank :=
   Path.stepChain T.degree_eq_rank
 
 /-- Degree path followed by its inverse contracts to reflexivity. -/
-noncomputable def degreePath_cancel_right (T : OrientedThomIsomorphism H bundle b0) :
+noncomputable def degreePath_cancel_right (T : OrientedThomIsomorphism H bundle) :
     RwEq (Path.trans (degreePath T) (Path.symm (degreePath T)))
       (Path.refl T.isomorphism.degree) :=
   rweq_cmpA_inv_right (degreePath T)
 
 /-- Reassociate-and-cancel coherence for Thom-isomorphism degree data. -/
-noncomputable def degreePath_reassoc_cancel (T : OrientedThomIsomorphism H bundle b0) :
+noncomputable def degreePath_reassoc_cancel (T : OrientedThomIsomorphism H bundle) :
     RwEq
       (Path.trans (Path.trans (Path.refl T.isomorphism.degree) (degreePath T))
         (Path.symm (degreePath T)))
@@ -160,7 +160,7 @@ noncomputable def degreePath_reassoc_cancel (T : OrientedThomIsomorphism H bundl
   exact rweq_cmpA_refl_left (Path.refl T.isomorphism.degree)
 
 /-- Heterogeneous witness that the Thom class matches the orientation class. -/
-noncomputable def classPath (T : OrientedThomIsomorphism H bundle b0) :
+noncomputable def classPath (T : OrientedThomIsomorphism H bundle) :
     HEq T.isomorphism.thomClass T.orientation.thomClass.thom :=
   T.class_eq
 
@@ -180,9 +180,9 @@ theorem thomClass_alias_cast (H : ReducedCohomologyTheory) {K B Total V : Type u
   rfl
 
 theorem thomIsomorphism_alias_cast (H : ReducedCohomologyTheory) {K B Total V : Type u}
-    (bundle : VectorBundleData K B Total V) (Th : ThomSpace bundle) (b0 : B)
-    (iso : ThomIsomorphism H bundle Th b0) :
-    (show Homotopy.ThomSpectra.ThomIsomorphism H bundle Th b0 from iso) = iso := by
+    (bundle : VectorBundleData K B Total V) (Th : ThomSpace bundle)
+    (iso : ThomIsomorphism H bundle Th) :
+    (show Homotopy.ThomSpectra.ThomIsomorphism H bundle Th from iso) = iso := by
   rfl
 
 theorem thomBasePointed_alias_eq (B : Type u) (b : B) :
@@ -237,25 +237,25 @@ theorem orientedVectorBundle_degreePath_toEq
 namespace OrientedThomIsomorphism
 
 variable {H : ReducedCohomologyTheory}
-variable {K B Total V : Type u} {bundle : VectorBundleData K B Total V} {b0 : B}
+variable {K B Total V : Type u} {bundle : VectorBundleData K B Total V}
 
-theorem degreePath_def (T : OrientedThomIsomorphism H bundle b0) :
+theorem degreePath_def (T : OrientedThomIsomorphism H bundle) :
     degreePath T = Path.stepChain T.degree_eq_rank := by
   rfl
 
-theorem degreePath_toEq (T : OrientedThomIsomorphism H bundle b0) :
+theorem degreePath_toEq (T : OrientedThomIsomorphism H bundle) :
     Path.toEq (degreePath T) = T.degree_eq_rank := by
   rfl
 
-theorem classPath_def (T : OrientedThomIsomorphism H bundle b0) :
+theorem classPath_def (T : OrientedThomIsomorphism H bundle) :
     classPath T = T.class_eq := by
   rfl
 
-theorem degreePath_cancel_right_def (T : OrientedThomIsomorphism H bundle b0) :
+theorem degreePath_cancel_right_def (T : OrientedThomIsomorphism H bundle) :
     degreePath_cancel_right T = rweq_cmpA_inv_right (degreePath T) := by
   rfl
 
-theorem degree_eq_orientation_degree (T : OrientedThomIsomorphism H bundle b0) :
+theorem degree_eq_orientation_degree (T : OrientedThomIsomorphism H bundle) :
     T.isomorphism.degree = T.orientation.thomClass.degree := by
   rw [T.degree_eq_rank, T.orientation.degree_eq_rank]
 
