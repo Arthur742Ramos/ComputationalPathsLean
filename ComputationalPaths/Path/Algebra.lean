@@ -28,7 +28,6 @@ import ComputationalPaths.Path.Algebra.CrystallineCohomologyPaths
 import ComputationalPaths.Path.Algebra.DifferentialGradedLiePaths
 import ComputationalPaths.Path.Algebra.EquivariantHomotopyPaths
 import ComputationalPaths.Path.Algebra.GaloisDeformationPaths
-import ComputationalPaths.Path.Algebra.HigherCategoryPaths2
 import ComputationalPaths.Path.Algebra.HomologicalAlgebraDeep4
 import ComputationalPaths.Path.Algebra.InfinityCosmoPaths
 import ComputationalPaths.Path.Algebra.LogarithmicGeometryPaths
