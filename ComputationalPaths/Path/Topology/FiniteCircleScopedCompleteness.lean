@@ -18,12 +18,6 @@ namespace FiniteCircleTorusPresentation
 open BasedScopedTraceGroup
 open ConcreteCircleWinding
 
-private theorem windingPath_symm (γ : _root_.Path (0 : TopologicalCircle) 0) :
-    windingPath γ.symm = -windingPath γ := by
-  have h := windingPath_eq_of_homotopic (_root_.Path.Homotopic.trans_symm γ)
-  rw [windingPath_trans, windingPath_refl] at h
-  omega
-
 theorem circleTraceEndpoints_eq
     {a b : TopologicalCircle}
     (p : GeometricTrace circleStepSystem.toGeometricStepSystem a b) :

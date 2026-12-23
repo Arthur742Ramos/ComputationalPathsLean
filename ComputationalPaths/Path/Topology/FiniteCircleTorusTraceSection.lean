@@ -3,11 +3,12 @@ import ComputationalPaths.Path.Topology.TopologicalWindingHomeomorph
 import ComputationalPaths.Path.Topology.TraceSensitiveTopologicalCompPath
 
 /-!
-# A continuous finite-alphabet circle trace choice
+# Continuous finite-alphabet trace choices for the circle and the torus
 
-The choice uses signed powers of the single generator. Its continuity uses
-local constancy of winding; it does not assert completeness for a particular
-set of scoped rules.
+The circle choice uses signed powers of the single generator, and the torus
+choice a power of each of its two generators. Continuity uses local constancy
+of winding. The comparisons of quotient topologies at the end take completeness
+of the scoped rules on based loops as a hypothesis.
 -/
 
 namespace ComputationalPaths
@@ -17,13 +18,6 @@ namespace FiniteCircleTorusPresentation
 
 open scoped ContinuousMap Topology
 open ConcreteCircleWinding
-
-private theorem circleWinding_symm
-    (γ : _root_.Path (0 : TopologicalCircle) 0) :
-    windingPath γ.symm = -windingPath γ := by
-  have h := windingPath_eq_of_homotopic (_root_.Path.Homotopic.trans_symm γ)
-  rw [windingPath_trans, windingPath_refl] at h
-  omega
 
 theorem circleWinding_power (n : Nat) :
     windingPath (GeometricTrace.realize (circlePower n)) = (n : Int) := by
@@ -41,7 +35,7 @@ theorem circleWinding_canonical (z : Int) :
   | ofNat n => exact circleWinding_power n
   | negSucc n =>
       change windingPath (GeometricTrace.realize (circlePower (n + 1))).symm = _
-      rw [circleWinding_symm, circleWinding_power]
+      rw [windingPath_symm, circleWinding_power]
       rfl
 
 theorem circleCanonical_homotopic (γ : _root_.Path (0 : TopologicalCircle) 0) :
