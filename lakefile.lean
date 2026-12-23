@@ -18,7 +18,6 @@ lean_lib ComputationalPaths where
     `ComputationalPaths.Path.Context,
     `ComputationalPaths.Path.CoveringSpace,
     `ComputationalPaths.CwF,
-    `ComputationalPaths.DeformationTheory,
     `ComputationalPaths.Examples,
     `ComputationalPaths.Path.HIT,
     `ComputationalPaths.Path.Homotopy,

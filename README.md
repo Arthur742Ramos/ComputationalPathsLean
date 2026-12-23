@@ -159,13 +159,11 @@ ComputationalPathsLean/
 │   ├── Birational/
 │   ├── Chromatic/
 │   ├── Cobordism/
-│   ├── Condensed/
 │   ├── Crystalline/
 │   ├── Etale/
 │   ├── Floer/
 │   ├── Hodge/
 │   ├── KacMoody/
-│   ├── Langlands/
 │   ├── Motivic/
 │   ├── OperadicAlgebra/
 │   ├── Perfectoid/
