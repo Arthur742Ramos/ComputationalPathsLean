@@ -160,7 +160,7 @@ theorem dominant1_eq_game {S1 S2 : Type u} {g1 g2 : Game S1 S2}
 
 /-! ## Pareto Optimality -/
 
-/-- A profile is Pareto dominated if another profile improves both payoffs. -/
+/-- `q` Pareto improves `p`: no payoff is lower at `q`, and at least one is higher. -/
 noncomputable def ParetoImproves {S1 S2 : Type u} (g : Game S1 S2)
     (p q : Profile S1 S2) : Prop :=
   payoff1_at g q ≥ payoff1_at g p ∧

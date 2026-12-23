@@ -106,7 +106,7 @@ noncomputable def vertexRefl {V : Type u} (v : V) : Path v v :=
 
 /-! ## Graph morphisms -/
 
-/-- A graph morphism preserving adjacency with Path witnesses. -/
+/-- A graph morphism: a map of the vertices that keeps adjacency. -/
 structure GraphMorphism {V : Type u} {W : Type v}
     (G : Graph V) (H : Graph W) where
   mapV : V → W

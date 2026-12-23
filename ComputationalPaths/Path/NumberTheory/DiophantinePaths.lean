@@ -161,7 +161,7 @@ noncomputable def linDio_scale_path (a b x y k : Nat) :
     Path (linDio a b (k * x) (k * y)) (k * linDio a b x y) :=
   dioStep _ _ (linDio_scale a b x y k)
 
-/-! ## Pell equations: x² - dy² = ±1 (using Nat: x² = dy² + 1) -/
+/-! ## Pell equations: x² - dy² = 1, written over Nat as x² = dy² + 1 -/
 
 /-- Pell norm: x² for comparison with dy² + 1 -/
 @[simp] def pellLhs (x : Nat) : Nat := x * x

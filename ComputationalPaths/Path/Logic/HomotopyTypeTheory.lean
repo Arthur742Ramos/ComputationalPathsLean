@@ -117,7 +117,8 @@ theorem no_univalence_computation :
 /-- Predicate that a type is an n-type: all iterated path spaces
     at level > n are contractible. -/
 inductive NType : Type u → Nat → Prop where
-  /-- A type is a 0-type (set) if all path spaces are propositional. -/
+  /-- A type is a 0-type (set) if parallel paths carry the same equality.  Their traces
+  may differ. -/
   | zero_type {A : Type u} :
       (∀ (a b : A) (p q : Path a b), p.toEq = q.toEq) →
       NType A 0

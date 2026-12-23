@@ -2,7 +2,7 @@
 # Process Algebra via Computational Paths
 
 Labelled transition systems with CCS-like actions, paths between pairs of states,
-strong bisimulation, and restriction and relabelling of traces.
+strong bisimulation, and traces with the actions on a label deleted or with new labels.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -86,13 +86,13 @@ theorem parPath_trans {S : Type u} {l₁ l₂ l₃ r₁ r₂ r₃ : S}
   cases pr₁ with | mk s3 e3 => cases pr₂ with | mk s4 e4 =>
   cases e1; cases e2; cases e3; cases e4; rfl
 
-/-- 6. Left projection of parallel path. -/
+/-- 6. A path of the left component gives a path of pairs that keeps the right one. -/
 noncomputable def parPath_left {S : Type u} {l₁ l₂ r : S}
     (pl : Path l₁ l₂) :
     Path (ParState.mk l₁ r) (ParState.mk l₂ r) :=
   Path.congrArg (fun l => ParState.mk l r) pl
 
-/-- 7. Right projection of parallel path. -/
+/-- 7. A path of the right component gives a path of pairs that keeps the left one. -/
 noncomputable def parPath_right {S : Type u} {l r₁ r₂ : S}
     (pr : Path r₁ r₂) :
     Path (ParState.mk l r₁) (ParState.mk l r₂) :=
@@ -185,26 +185,29 @@ noncomputable def bisim_trans_path {S : Type u} {s₁ s₂ s₃ : S}
     (p : Path s₁ s₂) (q : Path s₂ s₃) : Path s₁ s₃ :=
   p.trans q
 
-/-! ## Restriction and Relabeling -/
+/-! ## Deleting actions and relabelling -/
 
-/-- Restricted trace: filter out actions on a label. -/
+/-- Delete the actions on a label from a trace.  On traces this is hiding, as in CSP.
+Restriction in CCS is different: it forbids the actions, so it keeps only the traces in
+which they don't occur. -/
 noncomputable def restrictTrace {L : Type u} [DecidableEq L] (l : L) (t : List (Act L)) : List (Act L) :=
   t.filter (fun a => match a with
     | .send l' => l' != l
     | .recv l' => l' != l
     | .tau     => true)
 
-/-- 16. Restricting on an empty trace gives empty trace. -/
+/-- 16. Deleting actions from the empty trace gives the empty trace. -/
 noncomputable def restrict_nil {L : Type u} [DecidableEq L] (l : L) :
     Path (restrictTrace l ([] : List (Act L))) [] :=
   Path.refl []
 
-/-- Relabel a trace. -/
+/-- Relabel an action. -/
 noncomputable def relabelAct {L : Type u} (f : L → L) : Act L → Act L
   | .send l => .send (f l)
   | .recv l => .recv (f l)
   | .tau    => .tau
 
+/-- Relabel every action of a trace. -/
 noncomputable def relabelTrace {L : Type u} (f : L → L) (t : List (Act L)) : List (Act L) :=
   t.map (relabelAct f)
 
@@ -229,13 +232,13 @@ noncomputable def relabel_nil {L : Type u} (f : L → L) :
     Path (relabelTrace f ([] : List (Act L))) [] :=
   Path.refl []
 
-/-- 20. Congruence for restriction over paths. -/
+/-- 20. Congruence for `restrictTrace` over paths. -/
 noncomputable def restrict_congruence {L : Type u} [DecidableEq L]
     (l : L) {t₁ t₂ : List (Act L)} (p : Path t₁ t₂) :
     Path (restrictTrace l t₁) (restrictTrace l t₂) :=
   Path.congrArg (restrictTrace l) p
 
-/-- 21. Relabeling is functorial: congruence along paths. -/
+/-- 21. Congruence for `relabelTrace` over paths. -/
 noncomputable def relabel_congruence {L : Type u} (f : L → L)
     {t₁ t₂ : List (Act L)} (p : Path t₁ t₂) :
     Path (relabelTrace f t₁) (relabelTrace f t₂) :=
