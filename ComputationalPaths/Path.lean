@@ -385,9 +385,6 @@ import ComputationalPaths.Path.Topology.IndexTheoryAdvanced
 import ComputationalPaths.Path.Topology.CharacterVarieties
 import ComputationalPaths.Path.Topology.MorseTheoryAdvanced
 import ComputationalPaths.Path.Topology.CalibrationGeometry
-import ComputationalPaths.Path.Algebra.AnalyticNumberTheory
-import ComputationalPaths.Path.Topology.MicroLocalAnalysis
-import ComputationalPaths.Path.Topology.GeometricAnalysis
 import ComputationalPaths.Path.Algebra.LatticePaths
 import ComputationalPaths.Path.Algebra.OrderedRewriting
 import ComputationalPaths.Path.Algebra.GaloisPaths
@@ -468,7 +465,6 @@ import ComputationalPaths.Path.Algebra.DerivativesDeep
 import ComputationalPaths.Path.Algebra.DerivedCategoriesDeep
 import ComputationalPaths.Path.Algebra.DescentDeep
 import ComputationalPaths.Path.Algebra.DifferentialAlgebraPaths
-import ComputationalPaths.Path.Algebra.DifferentialGeomDeep
 import ComputationalPaths.Path.Algebra.DiophantinePaths
 import ComputationalPaths.Path.Algebra.DomainTheoryDeep
 import ComputationalPaths.Path.Algebra.EffectAlgebraDeep
@@ -485,7 +481,6 @@ import ComputationalPaths.Path.Algebra.GameTheoryDeep
 import ComputationalPaths.Path.Algebra.GarsideDeep
 import ComputationalPaths.Path.Algebra.GarsidesDeep
 import ComputationalPaths.Path.Algebra.GarsidesTheoryDeep
-import ComputationalPaths.Path.Algebra.GradedAlgebraDeep
 import ComputationalPaths.Path.Algebra.GrandUnificationDeep
 import ComputationalPaths.Path.Algebra.GraphRewritingDeep
 import ComputationalPaths.Path.Algebra.GrobnerPaths
@@ -548,13 +543,9 @@ import ComputationalPaths.Path.Algebra.ProcessAlgebraDeep
 import ComputationalPaths.Path.Algebra.ProfiniteGroups
 import ComputationalPaths.Path.Algebra.PropDeep
 import ComputationalPaths.Path.Algebra.QuantumComputingDeep
-import ComputationalPaths.Path.Algebra.QuantumGroupDeep
 import ComputationalPaths.Path.Algebra.QuantumGroupDeep2
 import ComputationalPaths.Path.Algebra.QuantumPathsDeep
-import ComputationalPaths.Path.Algebra.RepresentationDeep
 -- import ComputationalPaths.Path.Algebra.RepresentationPaths  -- circular: imports ComputationalPaths
-import ComputationalPaths.Path.Algebra.RepresentationStabilityDeep
--- import ComputationalPaths.Path.Algebra.RepresentationTheoryDeep  -- DISABLED: naturality_square conflict with HomologicalAlgebraDeep
 import ComputationalPaths.Path.Algebra.RewritingSystemsDeep
 import ComputationalPaths.Path.Algebra.RingSpectrumPaths
 import ComputationalPaths.Path.Algebra.SchurWeylDeep
@@ -568,8 +559,6 @@ import ComputationalPaths.Path.Algebra.StackPaths
 import ComputationalPaths.Path.Algebra.SteenrodOperations
 import ComputationalPaths.Path.Algebra.StringDiagramDeep
 -- import ComputationalPaths.Path.Algebra.StringRewritingDeep  -- DISABLED: instDecidableEqSym conflict with Mathlib.Data.Sym.Basic
-import ComputationalPaths.Path.Algebra.TQFTPathDeep
-import ComputationalPaths.Path.Algebra.TQFTPathsDeep
 import ComputationalPaths.Path.Algebra.TermRewritingDeep
 import ComputationalPaths.Path.Algebra.TopKTheory
 import ComputationalPaths.Path.Algebra.ToposPathsDeep
@@ -774,11 +763,9 @@ import ComputationalPaths.Path.Topology.BanachPaths
 import ComputationalPaths.Path.Topology.CellularPaths
 import ComputationalPaths.Path.Topology.Cobordism
 import ComputationalPaths.Path.Topology.CobordismDeep2
-import ComputationalPaths.Path.Topology.CobordismDeepPaths
 import ComputationalPaths.Path.Topology.CohomologyPaths
 import ComputationalPaths.Path.Topology.ContactGeometry
 import ComputationalPaths.Path.Topology.DifferentialForms
-import ComputationalPaths.Path.Topology.DifferentialPaths
 import ComputationalPaths.Path.Topology.DistributionPaths
 import ComputationalPaths.Path.Topology.DonaldsonTheory
 import ComputationalPaths.Path.Topology.FiberBundlePaths
@@ -788,8 +775,7 @@ import ComputationalPaths.Path.Topology.GeometricFlows
 import ComputationalPaths.Path.Topology.Gerbes
 import ComputationalPaths.Path.Topology.HigherChernWeil
 import ComputationalPaths.Path.Topology.HilbertPaths
-import ComputationalPaths.Path.Topology.ManifoldPaths
-import ComputationalPaths.Path.Topology.MorseTheory
+import ComputationalPaths.Path.Topology.MorseTheoryDeep
 import ComputationalPaths.Path.Topology.OperatorPaths
 import ComputationalPaths.Path.Topology.PathConnectedness
 import ComputationalPaths.Path.Topology.PersistentHomologyPaths
