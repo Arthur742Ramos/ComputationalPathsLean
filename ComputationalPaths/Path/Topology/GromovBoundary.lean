@@ -57,11 +57,24 @@ theorem ray_diverges {X : Type u} {M : MetricData X} {basepoint : X}
   simp at h
   omega
 
-/-- Convert a geodesic ray to a sequence at infinity. -/
+/-- The Gromov product of two points of a ray is the smaller of their parameters. -/
+theorem ray_product {X : Type u} {M : MetricData X} {basepoint : X}
+    (r : GeodesicRay M basepoint) (i j : Nat) :
+    M.gromovProduct basepoint (r.point i) (r.point j) = min i j := by
+  have h₀ : ∀ n, M.dist basepoint (r.point n) = n := by
+    intro n
+    have h := Path.toEq (r.isGeodesic 0 n)
+    rw [Path.toEq r.start_eq] at h
+    simpa using h
+  have h := Path.toEq (r.isGeodesic i j)
+  simp only [MetricData.gromovProduct, h₀, h]
+  split <;> omega
+
+/-- Convert a geodesic ray to a sequence that converges at infinity. -/
 noncomputable def rayToSeq {X : Type u} {M : MetricData X} {basepoint : X}
     (r : GeodesicRay M basepoint) : SeqAtInfinity M basepoint where
   seq := r.point
-  diverges := ray_diverges r
+  diverges N := ⟨N, fun i j hi hj => by rw [ray_product]; omega⟩
 
 /-! ## Equivalence of Geodesic Rays -/
 
