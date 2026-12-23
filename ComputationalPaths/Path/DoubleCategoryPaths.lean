@@ -30,7 +30,6 @@ figure-eight.
 - HoTT Book, Chapter 2
 -/
 
-import ComputationalPaths.Path.BicategoryDerived
 import ComputationalPaths.Path.TwoCategory
 import ComputationalPaths.Path.CompPath.PresentedSeifertVanKampen
 import ComputationalPaths.Path.CompPath.TorusPresented

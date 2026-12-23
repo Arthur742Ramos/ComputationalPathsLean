@@ -31,14 +31,11 @@ import ComputationalPaths.Path.ActionGroupoid
 import ComputationalPaths.Path.EquivariantPaths
 import ComputationalPaths.Path.GroupoidDerived
 import ComputationalPaths.Path.PathAlgebraDerived
-import ComputationalPaths.Path.PathAlgebraIdentities
-import ComputationalPaths.Path.PathConcatenation
 import ComputationalPaths.Path.PathAlgebraHomomorphism
 import ComputationalPaths.Path.PathAlgebraModule
 import ComputationalPaths.Path.LimitsColimits
 import ComputationalPaths.Path.MonoidalCoherence
 import ComputationalPaths.Path.OperadicStructure
-import ComputationalPaths.Path.SymmetricMonoidal
 import ComputationalPaths.Path.NaturalTransformationPaths
 import ComputationalPaths.Path.YonedaLemma
 import ComputationalPaths.Path.BrownRepresentability
@@ -52,7 +49,6 @@ import ComputationalPaths.Path.CoherenceDerived
 import ComputationalPaths.Path.BiContextDerived
 import ComputationalPaths.Path.LoopDerived
 import ComputationalPaths.Path.Bicategory
-import ComputationalPaths.Path.BicategoryDerived
 import ComputationalPaths.Path.EnrichedCategory
 import ComputationalPaths.Path.SimplicialPath
 import ComputationalPaths.Path.SimplicialHomotopy
@@ -62,9 +58,7 @@ import ComputationalPaths.Path.TwoCategory
 import ComputationalPaths.Path.GrayCategory
 import ComputationalPaths.Path.Tricategory
 import ComputationalPaths.Path.HigherCoherenceDerived
-import ComputationalPaths.Path.WhiskerOperations
 import ComputationalPaths.Path.HigherPathOperations
-import ComputationalPaths.Path.HigherGroupoidCoherence
 import ComputationalPaths.Path.AdditiveNumberTheory
 import ComputationalPaths.Path.Homotopy.Loops
 import ComputationalPaths.Path.Homotopy.LoopSpace
@@ -77,10 +71,8 @@ import ComputationalPaths.Path.Homotopy.LoopGroupAlgebra
 import ComputationalPaths.Path.Homotopy.SamelsonProduct
 import ComputationalPaths.Path.Homotopy.HigherHomotopy
 import ComputationalPaths.Path.Homotopy.HigherHomotopyGroups
-import ComputationalPaths.Path.Homotopy.HomotopyGroup
 import ComputationalPaths.Path.Homotopy.EckmannHilton
 import ComputationalPaths.Path.Homotopy.AbelianFundamentalGroup
-import ComputationalPaths.Path.Homotopy.OmegaTwoCoherence
 import ComputationalPaths.Path.Homotopy.Truncation
 import ComputationalPaths.Path.Homotopy.TruncationLevels
 import ComputationalPaths.Path.Homotopy.PostnikovTower
@@ -151,8 +143,6 @@ import ComputationalPaths.Path.Homotopy.DerivedFunctor
 import ComputationalPaths.Path.Homotopy.DerivedFunctorHomotopy
 import ComputationalPaths.Path.Homotopy.GrothendieckConstruction
 import ComputationalPaths.Path.Homotopy.ProductFundamentalGroup
-import ComputationalPaths.Path.Homotopy.PiOneDerived
--- import ComputationalPaths.Path.Homotopy.HigherProductHomotopy  -- TEMPORARILY DISABLED: unsolved goals + PiN/ULift mismatches (lines 135, 228-231, 249, 288)
 import ComputationalPaths.Path.Homotopy.LieGroups
 import ComputationalPaths.Path.Homotopy.Hurewicz
 import ComputationalPaths.Path.Homotopy.LSCategory
@@ -164,7 +154,6 @@ import ComputationalPaths.Path.Homotopy.Sets
 import ComputationalPaths.Path.Homotopy.Reflexivity
 import ComputationalPaths.Path.Homotopy.IdentityType
 import ComputationalPaths.Path.Homotopy.EilenbergMacLane
-import ComputationalPaths.Path.Homotopy.MooreSpace
 import ComputationalPaths.Path.Homotopy.Coproduct
 import ComputationalPaths.Path.Homotopy.CoproductPaths
 import ComputationalPaths.Path.CompPath.CircleCompPath
@@ -288,7 +277,6 @@ import ComputationalPaths.Path.Homotopy.SmashProductAlgebra
 import ComputationalPaths.Path.Homotopy.LocalizationTheory
 import ComputationalPaths.Path.Homotopy.ChromaticHomotopy
 import ComputationalPaths.Path.Homotopy.PeriodicityTheorem
-import ComputationalPaths.Path.Homotopy.NilpotenceTheorem
 import ComputationalPaths.Path.Homotopy.SullivanConjecture
 import ComputationalPaths.Path.Homotopy.FormalGroupLaw
 import ComputationalPaths.Path.Algebra.SpectralSequenceConvergence
@@ -307,9 +295,7 @@ import ComputationalPaths.Path.Homotopy.SurgeryTheory
 import ComputationalPaths.Path.Homotopy.EtaleCohomology
 import ComputationalPaths.Path.Algebra.MotivicCohomology
 import ComputationalPaths.Path.Homotopy.FloerHomotopy
-import ComputationalPaths.Path.Category.BicategoryPaths
 import ComputationalPaths.Path.Category.EnrichedCategory
-import ComputationalPaths.Path.Category.DoubleCategory
 import ComputationalPaths.Path.Category.KanExtension
 import ComputationalPaths.Path.Category.GrothendieckConstruction
 import ComputationalPaths.Path.Algebra.AlgebraicKTheoryPaths
@@ -385,8 +371,6 @@ import ComputationalPaths.Path.Algebra.ArithmeticPaths
 import ComputationalPaths.Path.Algebra.PolynomialPaths
 import ComputationalPaths.Path.Algebra.MatrixPaths
 import ComputationalPaths.Path.Topology.ChromaticHomotopy
-import ComputationalPaths.Path.Category.HigherTopos
-import ComputationalPaths.Path.Category.LocalizationPaths
 import ComputationalPaths.Path.Category.EnrichedCategories
 import ComputationalPaths.Path.Category.TwoCategories
 import ComputationalPaths.Path.Category.ToposTheoryAdv
@@ -467,7 +451,6 @@ import ComputationalPaths.Path.StableHomotopyPaths
 import ComputationalPaths.Path.CobordismPaths
 import ComputationalPaths.Path.KTheoryPaths
 import ComputationalPaths.Path.HomologicalAlgebraPaths
-import ComputationalPaths.Path.SheafPaths
 import ComputationalPaths.Path.Algebra.AbelianCatDeep2
 import ComputationalPaths.Path.Algebra.AbelianCategoryDeep
 import ComputationalPaths.Path.Algebra.AbelianCategoryPaths
@@ -730,7 +713,6 @@ import ComputationalPaths.Path.Category.InfinityTopoi
 import ComputationalPaths.Path.Category.KanExtensionPaths
 import ComputationalPaths.Path.Category.LimitPaths
 import ComputationalPaths.Path.Category.LocalePaths
-import ComputationalPaths.Path.Category.ModelCategoryDeep
 import ComputationalPaths.Path.Category.ModelPaths
 import ComputationalPaths.Path.Category.MonadicPathDeep
 -- import ComputationalPaths.Path.Category.MonoidalCoherenceDeep  -- circular: imports ComputationalPaths
@@ -860,7 +842,6 @@ import ComputationalPaths.Path.Homotopy.NatCharacterization
 import ComputationalPaths.Path.Homotopy.ObstructionTheoryDeep
 import ComputationalPaths.Path.Homotopy.Pi2Surfaces
 import ComputationalPaths.Path.Homotopy.SimplicialDeep
--- import ComputationalPaths.Path.Homotopy.SmaleParadox  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Homotopy.SmashProduct
 import ComputationalPaths.Path.Homotopy.SpectralPaths
 import ComputationalPaths.Path.Homotopy.SpectralSequence
@@ -993,7 +974,6 @@ import ComputationalPaths.Path.Homotopy.PresentedContinuousGeometricAdapter
 import ComputationalPaths.Path.Homotopy.PresentedAmbientGeometricAdapter
 import ComputationalPaths.Path.Homotopy.PresentedAmbientContinuousGeometricAdapter
 import ComputationalPaths.Path.TransportDeep
-import ComputationalPaths.Path.Homotopy.KillerExamples
 import ComputationalPaths.Path.Rewrite.ConfluenceDeepType
 import ComputationalPaths.Path.Rewrite.RewritingDeep
 import ComputationalPaths.Path.OmegaGroupoid.EckmannHiltonProof

@@ -1,7 +1,7 @@
 /-
 # Higher Coherence Derived Properties
 
-This module extends `BicategoryDerived` and `CoherenceDerived` with further
+This module extends `Bicategory` and `CoherenceDerived` with further
 higher coherence results for the computational path 2-category.
 
 ## Key Results
@@ -19,7 +19,6 @@ higher coherence results for the computational path 2-category.
 - Mac Lane, "Categories for the Working Mathematician"
 -/
 
-import ComputationalPaths.Path.BicategoryDerived
 import ComputationalPaths.Path.CoherenceDerived
 
 namespace ComputationalPaths.Path
