@@ -109,35 +109,43 @@ noncomputable def transportCompWithUnitsRwEq {i j k : Fin B.curve.nPoints}
 
 end ConformalBlockData
 
-/-- OPE-to-conformal-block compatibility witnessed by computational paths. -/
+/-- A map `fuse` on pairs of states with a mode that satisfies the iterate formula of the products
+(`OPEData.iterate_formula`). The space of blocks has to be an abelian group, because the formula
+contains a sum. -/
 structure ConformalBlockOPECompat {V : VertexAlgebraData.{u}}
-    (O : OPEData V) (B : ConformalBlockData V) where
+    (O : OPEData V) (B : ConformalBlockData V) [AddCommGroup B.Block] where
   /-- Fusion map landing in conformal blocks. -/
   fuse : Fin B.curve.nPoints → V.State → V.State → Int → B.Block
-  /-- OPE associativity respected by fusion. -/
+  /-- The iterate formula for the fusion map. -/
   fusion_assoc :
-    ∀ (i : Fin B.curve.nPoints) (a b c : V.State) (m n : Int),
-      Path (fuse i a (O.coeff b c n) m) (fuse i (O.coeff a b m) c n)
+    ∀ (i : Fin B.curve.nPoints) (a b c : V.State) (m n : Int) (N : Nat),
+      (∀ j : Nat, N ≤ j → O.coeff b c (n + j) = 0) → (∀ j : Nat, N ≤ j → O.coeff a c j = 0) →
+      Path (fuse i (O.coeff a b m) c n)
+        (∑ j ∈ Finset.range N, (sign j * binomial m j) •
+          (fuse i a (O.coeff b c (n + j)) (m - j) -
+            sign m • fuse i b (O.coeff a c j) (m + n - j)))
   /-- Vacuum insertion compatibility. -/
   vacuum_insert :
     ∀ (i : Fin B.curve.nPoints) (a : V.State),
-      Path (fuse i V.vacuum a 0) (B.insert i a)
+      Path (fuse i V.vacuum a (-1)) (B.insert i a)
 
 namespace ConformalBlockOPECompat
 
 variable {V : VertexAlgebraData.{u}}
-variable {O : OPEData V} {B : ConformalBlockData V}
+variable {O : OPEData V} {B : ConformalBlockData V} [AddCommGroup B.Block]
 variable (F : ConformalBlockOPECompat O B)
 
 /-- Fused associativity path contracts with its inverse. -/
 noncomputable def fusionAssocCancelRwEq
-    (i : Fin B.curve.nPoints) (a b c : V.State) (m n : Int) :
+    (i : Fin B.curve.nPoints) (a b c : V.State) (m n : Int) (N : Nat)
+    (h₁ : ∀ j : Nat, N ≤ j → O.coeff b c (n + j) = 0)
+    (h₂ : ∀ j : Nat, N ≤ j → O.coeff a c j = 0) :
     RwEq
       (Path.trans
-        (F.fusion_assoc i a b c m n)
-        (Path.symm (F.fusion_assoc i a b c m n)))
-      (Path.refl (F.fuse i a (O.coeff b c n) m)) :=
-  rweq_cmpA_inv_right (F.fusion_assoc i a b c m n)
+        (F.fusion_assoc i a b c m n N h₁ h₂)
+        (Path.symm (F.fusion_assoc i a b c m n N h₁ h₂)))
+      (Path.refl (F.fuse i (O.coeff a b m) c n)) :=
+  rweq_cmpA_inv_right (F.fusion_assoc i a b c m n N h₁ h₂)
 
 /-- Right-unit insertion on the vacuum compatibility path normalizes by rewrite. -/
 noncomputable def vacuumInsertRightUnitRwEq (i : Fin B.curve.nPoints) (a : V.State) :
@@ -163,11 +171,14 @@ noncomputable def trivialConformalBlockData (V : VertexAlgebraData.{u}) : Confor
   transport_refl := fun _ ψ => Path.refl ψ
   transport_comp := fun {_ _ _} _ _ ψ => Path.refl ψ
 
+noncomputable instance (V : VertexAlgebraData.{u}) :
+    AddCommGroup (trivialConformalBlockData V).Block := V.group
+
 /-- Canonical compatibility from any OPE data to the trivial conformal block. -/
 noncomputable def trivialOPECompat {V : VertexAlgebraData.{u}} (O : OPEData V) :
     ConformalBlockOPECompat O (trivialConformalBlockData V) where
   fuse := fun _ a b n => O.coeff a b n
-  fusion_assoc := fun _ a b c m n => O.assoc a b c m n
+  fusion_assoc := fun _ a b c m n N h₁ h₂ => Path.stepChain (O.iterate_formula a b c m n N h₁ h₂)
   vacuum_insert := fun _ a => O.vacuum_left a
 
 end VertexAlgebra
