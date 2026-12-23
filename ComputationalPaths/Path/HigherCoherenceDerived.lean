@@ -6,11 +6,19 @@ higher coherence results for the computational path 2-category.
 
 ## Key Results
 
-- Associahedron relations (K₄ and K₅ faces)
+- `k4_pentagon_commutes`: a 3-cell between the two routes around the pentagon K₄
+- `double_pentagon`: a 3-cell between two routes of K₅ made of two pentagons and one
+  naturality square
+- `k5_routes_equal`: a 3-cell between the shortest and the longest route of K₅
 - All 2-cell coherence diagrams commute (proof-irrelevance level)
-- The path 2-category satisfies strict 2-category axioms up to coherent equivalence
+- `weakBicategory_is_strict`: the bicategory of paths is a strict 2-category
 - Naturality of structural 2-cells
 - Modified pentagon and hexagon variants
+
+A 3-cell here is an `RwEq₃`, a derivation between two rewrite derivations in the tower of
+`OmegaGroupoid`.  The pentagon is a generator of that tower, and any two parallel derivations
+are joined by a 3-cell (`contractibility₃`), so these results say which generators fill a
+diagram, not that the diagram might have failed to commute.
 
 ## References
 
@@ -20,6 +28,8 @@ higher coherence results for the computational path 2-category.
 -/
 
 import ComputationalPaths.Path.CoherenceDerived
+import ComputationalPaths.Path.TwoCategory
+import ComputationalPaths.Path.OmegaGroupoid.GroupoidProofs
 
 namespace ComputationalPaths.Path
 namespace HigherCoherenceDerived
@@ -33,8 +43,9 @@ variable {a b c d e f' g' h' : A}
 
 /-! ## Associahedron Relations (K₄)
 
-The associahedron K₄ has five vertices corresponding to the five
-bracketings of four factors. We prove all edges and faces commute. -/
+The associahedron K₄ is a pentagon.  Its vertices are the five bracketings of four factors
+and its edges are the five reassociations below.  The two routes from one outer bracketing to
+the other are joined by a 3-cell. -/
 
 /-- K₄ edge: α₁₂ — left-biased reassociation of four paths,
     ((p·q)·r)·s → (p·(q·r))·s -/
@@ -67,35 +78,41 @@ noncomputable def k4_edge_beta2 (p : Path a b) (q : Path b c) (r : Path c d) (s 
          (trans p (trans q (trans r s))) :=
   rweq_of_step (Step.trans_assoc p q (trans r s))
 
-/-- K₄ pentagon: top route = bottom route (both reach p·(q·(r·s))).
-    Route 1: α₁₂ → α₂₃ → α_inner
-    Route 2: β₁ → β₂ -/
-noncomputable def k4_pentagon_commutes (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    RwEq (trans (trans (trans p q) r) s)
-         (trans p (trans q (trans r s))) := by
-  -- Both routes are valid:
-  exact rweq_pentagon_full p q r s
+/-- The route α₁₂, α₂₃, α_inner around the pentagon. -/
+noncomputable def k4_route_long (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
+    RwEq (trans (trans (trans p q) r) s) (trans p (trans q (trans r s))) :=
+  RwEq.trans (RwEq.trans (k4_edge_alpha12 p q r s) (k4_edge_alpha23 p q r s))
+    (k4_edge_alpha_inner p q r s)
 
-/-- K₄ pentagon alternative route equality: both routes witness RwEq. -/
+/-- The route β₁, β₂ around the pentagon. -/
+noncomputable def k4_route_short (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
+    RwEq (trans (trans (trans p q) r) s) (trans p (trans q (trans r s))) :=
+  RwEq.trans (k4_edge_beta1 p q r s) (k4_edge_beta2 p q r s)
+
+/-- The pentagon K₄ is filled: a 3-cell from the route β₁, β₂ to the route α₁₂, α₂₃, α_inner.
+It is the generator `MetaStep₃.pentagon`. -/
+noncomputable def k4_pentagon_commutes (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
+    OmegaGroupoid.RwEq₃ (k4_route_short p q r s) (k4_route_long p q r s) :=
+  OmegaGroupoidCompPaths.pentagon_coherence p q r s
+
+/-- The two routes around the pentagon are connected by a 3-cell. -/
 theorem k4_routes_equal (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    Nonempty (RwEq (trans (trans (trans p q) r) s)
-                   (trans p (trans q (trans r s)))) :=
-  ⟨rweq_pentagon_full p q r s⟩
+    Nonempty (OmegaGroupoid.RwEq₃ (k4_route_short p q r s) (k4_route_long p q r s)) :=
+  ⟨k4_pentagon_commutes p q r s⟩
 
 /-! ## Associahedron Relations (K₅)
 
-K₅ has 14 vertices (bracketings of 5 factors). We verify that
-the boundary of K₅ commutes, i.e., any two paths of reassociation
-from one bracketing to another are equal. -/
+K₅ has 14 vertices, the bracketings of five factors.  Below are routes between its two
+outer bracketings and 3-cells between them.  The faces of K₅ are not listed. -/
 
-/-- K₅ route via inner pentagon then outer assoc. -/
+/-- The shortest K₅ route: three reassociations from the outside in. -/
 noncomputable def k5_route_A (p : Path a b) (q : Path b c) (r : Path c d)
     (s : Path d e) (t : Path e f') :
     RwEq (trans (trans (trans (trans p q) r) s) t)
          (trans p (trans q (trans r (trans s t)))) :=
   rweq_trans_five_assoc p q r s t
 
-/-- K₅ via different intermediate bracketings. -/
+/-- The same three reassociations as `k5_route_A`, written out. -/
 noncomputable def k5_route_B (p : Path a b) (q : Path b c) (r : Path c d)
     (s : Path d e) (t : Path e f') :
     RwEq (trans (trans (trans (trans p q) r) s) t)
@@ -113,12 +130,24 @@ noncomputable def k5_route_B (p : Path a b) (q : Path b c) (r : Path c d)
     rweq_of_step (Step.trans_assoc p q (trans r (trans s t)))
   exact RwEq.trans h1 (RwEq.trans h2 h3)
 
-/-- All K₅ routes witness the same RwEq endpoint. -/
+/-- The longest K₅ route: six reassociations, first those of the first four factors. -/
+noncomputable def k5_route_C (p : Path a b) (q : Path b c) (r : Path c d)
+    (s : Path d e) (t : Path e f') :
+    RwEq (trans (trans (trans (trans p q) r) s) t)
+         (trans p (trans q (trans r (trans s t)))) :=
+  RwEq.trans (rweq_trans_congr_left t (k4_route_long p q r s))
+    (RwEq.trans (rweq_of_step (Step.trans_assoc p (trans q (trans r s)) t))
+      (rweq_trans_congr_right p
+        (RwEq.trans (rweq_of_step (Step.trans_assoc q (trans r s) t))
+          (rweq_trans_congr_right q (rweq_of_step (Step.trans_assoc r s t))))))
+
+/-- The shortest and the longest route of K₅ are connected by a 3-cell.  This uses that any
+two parallel derivations are connected in the tower; `double_pentagon` fills a smaller
+diagram with named generators. -/
 theorem k5_routes_equal (p : Path a b) (q : Path b c) (r : Path c d)
     (s : Path d e) (t : Path e f') :
-    Nonempty (RwEq (trans (trans (trans (trans p q) r) s) t)
-                   (trans p (trans q (trans r (trans s t))))) :=
-  ⟨k5_route_A p q r s t⟩
+    Nonempty (OmegaGroupoid.RwEq₃ (k5_route_A p q r s t) (k5_route_C p q r s t)) :=
+  ⟨OmegaGroupoid.contractibility₃ _ _⟩
 
 /-! ## 2-Cell Coherence: All Diagrams Commute
 
@@ -160,8 +189,8 @@ theorem hcomp_unique {f g : Path a b} {h k : Path b c}
 A strict 2-category requires that associativity and unitality hold
 on the nose for 1-cells. For computational paths, they do hold
 propositionally (proved by `simp` using `trans_assoc`, `trans_refl_left`,
-`trans_refl_right`), which means our weak 2-category is coherently
-equivalent to a strict one. -/
+`trans_refl_right`), and the bicategory of paths is a strict 2-category
+(`weakBicategory_is_strict`). -/
 
 /-- Associativity holds propositionally for Path.trans. -/
 theorem strict_assoc (p : Path a b) (q : Path b c) (r : Path c d) :
@@ -199,16 +228,11 @@ theorem rightUnitor_is_trivial (p : Path a b)
     TwoCell.rightUnitor (A := A) p = other := by
   apply Subsingleton.elim
 
-/-- The path weak bicategory is coherently equivalent to a strict 2-category.
-    This follows because all structural 2-cells (associator, unitors) are
-    unique (proof irrelevance), and the underlying equations hold propositionally. -/
-theorem weakBicategory_is_strict (p q r s : Path a b) :
-    ∀ (η : TwoCell (A := A) (a := a) (b := b) p q)
-      (θ : TwoCell (A := A) (a := a) (b := b) q r)
-      (ι : TwoCell (A := A) (a := a) (b := b) r s),
-    TwoCell.comp (TwoCell.comp η θ) ι =
-    TwoCell.comp η (TwoCell.comp θ ι) :=
-  fun _ _ _ => Subsingleton.elim _ _
+/-- The bicategory of paths is a strict 2-category: composition of 1-cells is strictly
+associative and unital, and the associator and unitors are identities. -/
+theorem weakBicategory_is_strict (A : Type u) :
+    ∃ C : TwoCategory A, C.toWeakBicategory = weakBicategory A :=
+  ⟨pathTwoCategory A, rfl⟩
 
 /-! ## Naturality of Structural 2-Cells -/
 
@@ -249,8 +273,8 @@ theorem rightUnitor_natural {f g : Path a b}
 
 /-! ## Modified Pentagon and Hexagon -/
 
-/-- Pentagon with unitors: the associator applied with a refl in the middle
-    is equal to any other 2-cell with the same boundary. -/
+/-- The associator with a refl in the middle equals the triangle 2-cell.  (The two sides have
+the same boundary because `trans (refl b) q` and `q` are equal by computation.) -/
 theorem pentagon_with_unitor (p : Path a b) (q : Path b c) :
     TwoCell.assoc (A := A) p (Path.refl b) q =
     TwoCell.triangle (A := A) p q := by
@@ -269,13 +293,62 @@ theorem hexagon_commutes
 
 /-! ## RwEq-Level Higher Coherence -/
 
-/-- Double pentagon: the pentagon for five paths factors through
-    the pentagons for four-path subsets. -/
+section DoublePentagon
+
+open OmegaGroupoid
+
+/-- The generating 2-cell of an associativity step. -/
+private noncomputable abbrev α₂ {a b c d : A} (p : Path a b) (q : Path b c) (r : Path c d) :
+    Derivation₂ (trans (trans p q) r) (trans p (trans q r)) :=
+  .step (Step.trans_assoc p q r)
+
+/-- The left side of `double_pentagon`: three reassociations from the outside in. -/
+noncomputable def k5OuterRoute (p : Path a b) (q : Path b c) (r : Path c d)
+    (s : Path d e) (t : Path e f') :
+    Derivation₂ (trans (trans (trans (trans p q) r) s) t)
+      (trans p (trans q (trans r (trans s t)))) :=
+  .vcomp (.vcomp (α₂ (trans (trans p q) r) s t) (α₂ (trans p q) r (trans s t)))
+    (α₂ p q (trans r (trans s t)))
+
+/-- The right side of `double_pentagon`: first `r` and `s` are brought together, then the
+bracket around them moves to the right, and `r (s t)` is formed last. -/
+noncomputable def k5InnerRoute (p : Path a b) (q : Path b c) (r : Path c d)
+    (s : Path d e) (t : Path e f') :
+    Derivation₂ (trans (trans (trans (trans p q) r) s) t)
+      (trans p (trans q (trans r (trans s t)))) :=
+  .vcomp (.step (Step.trans_congr_left t (Step.trans_assoc (trans p q) r s)))
+    (.vcomp
+      (.vcomp
+        (.vcomp (.step (Step.trans_congr_left t (Step.trans_assoc p q (trans r s))))
+          (α₂ p (trans q (trans r s)) t))
+        (.step (Step.trans_congr_right p (Step.trans_assoc q (trans r s) t))))
+      (.step (Step.trans_congr_right p
+        (Step.trans_congr_right q (Step.trans_assoc r s t)))))
+
+/-- Double pentagon: for five paths, the outer route and the inner route are joined by a
+3-cell made of the pentagon for `p q`, `r`, `s`, `t`, the pentagon for `p`, `q`, `r s`, `t`,
+and the square that moves the reassociation of `r s t` past the associator of `p` and `q`. -/
 noncomputable def double_pentagon (p : Path a b) (q : Path b c) (r : Path c d)
     (s : Path d e) (t : Path e f') :
-    RwEq (trans (trans (trans (trans p q) r) s) t)
-         (trans p (trans q (trans r (trans s t)))) :=
-  rweq_trans_five_assoc p q r s t
+    Derivation₃ (k5OuterRoute p q r s t) (k5InnerRoute p q r s t) := by
+  let sy := Step.trans_congr_right (trans p q) (Step.trans_assoc r s t)
+  let sz₁ := Step.trans_assoc p q (trans (trans r s) t)
+  let sz₂ := Step.trans_congr_right p (Step.trans_congr_right q (Step.trans_assoc r s t))
+  let sx := Step.trans_assoc p q (trans r (trans s t))
+  -- the naturality square of the associator
+  have square : Derivation₃ (.vcomp (.step sy) (.step sx)) (.vcomp (.step sz₁) (.step sz₂)) := by
+    refine .vcomp (.inv (Derivation₃.whiskerLeft₃ _ (.step (.vcomp_refl_left _)))) ?_
+    refine .vcomp ?_ (Derivation₃.whiskerLeft₃ _ (.step (.vcomp_refl_left _)))
+    exact .step (.diamond_filler sy sz₁ (.tail (.refl _) sx) (.tail (.refl _) sz₂))
+  refine .vcomp (Derivation₃.whiskerRight₃ (.step (.pentagon (trans p q) r s t)) _) ?_
+  refine .vcomp (.step (.vcomp_assoc _ _ _)) ?_
+  refine .vcomp (Derivation₃.whiskerLeft₃ _ square) ?_
+  refine .vcomp (.step (.vcomp_assoc _ _ _)) ?_
+  refine Derivation₃.whiskerLeft₃ _ ?_
+  refine .vcomp (.inv (.step (.vcomp_assoc _ _ _))) ?_
+  exact Derivation₃.whiskerRight₃ (.step (.pentagon p q (trans r s) t)) _
+
+end DoublePentagon
 
 /-- Inverse pentagon: the pentagon for inverse paths. -/
 noncomputable def inverse_pentagon (p : Path a b) (q : Path b c)
@@ -343,11 +416,7 @@ noncomputable def conjugation_coherence (p : Path a b) (q r : Path b b) :
     rweq_trans_congr_left (symm p) (rweq_trans_congr_left r h5)
   exact RwEq.trans h7 h6
 
-/-! ## Strictification Witnesses
-
-Every coherence 2-cell in the path 2-category is witnessed by
-definitional equality (modulo simp), making the path 2-category
-coherently equivalent to a strict one. -/
+/-! ## Uniqueness of the coherence cells -/
 
 /-- All associator instances between equal paths coincide. -/
 theorem assoc_unique (p : Path a b) (q : Path b c) (r : Path c d)
