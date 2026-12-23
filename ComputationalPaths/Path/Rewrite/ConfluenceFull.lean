@@ -1,18 +1,26 @@
 import ComputationalPaths.Path.Basic.Core
 /-
-# Full Confluence Assembly
+# Soundness, `Path.normalize` and a confluence report
 
-This module assembles the full confluence picture for the computational-path
-rewriting system.  It draws together the local confluence data, the strip
-lemma infrastructure, and termination to provide a unified API for
-downstream consumers.
+This module collects facts about two different things.
+
+For raw paths: steps keep the underlying equality, transport doesn't depend on the
+trace, and `Path.normalize` sends any two parallel paths to the same one-step trace.
+`IsNormal p` says that `p` is this trace.  It doesn't say that no step applies: every raw
+path has a `Step` to itself, so `Step` doesn't terminate on raw paths, and `Rw` relates
+any two parallel ones (`TraceCollapse.lean`).
+
+For abstract expressions: the completed groupoid rules `CStep` terminate and are
+confluent.  `standardReport` records this together with their 48 families of critical
+pairs.
 
 ## Main Results
 
-- `ConfluenceData`: a structure packaging all confluence components
-- `ConfluenceReport`: diagnostic record for confluence verification
+- `ConfluenceData`: normal forms in the sense of `IsNormal`, and soundness of `RwEq`
+- `ConfluenceReport`, `standardReport`: critical pairs, termination and confluence of
+  the groupoid rules on expressions
 - Soundness: Step/Rw/RwEq all preserve `toEq`
-- Normal form existence, uniqueness, and idempotence
+- Existence, uniqueness, and idempotence of `Path.normalize`
 - Transport invariance under Rw/RwEq
 - Congruence closure for RwEq
 
@@ -28,6 +36,7 @@ import ComputationalPaths.Path.Rewrite.Rw
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Confluence
 import ComputationalPaths.Path.Rewrite.Normalization
+import ComputationalPaths.Path.Rewrite.CriticalPairEnum
 
 namespace ComputationalPaths
 namespace Path
@@ -40,7 +49,8 @@ variable {A : Type u} {a b c : A}
 
 /-! ## Confluence Data Package -/
 
-/-- A bundle of confluence-related data for a specific type and endpoints. -/
+/-- Facts about `IsNormal` and `RwEq` for given endpoints.  Confluence of a rewrite relation
+is not among them. -/
 structure ConfluenceData (A : Type u) (a b : A) where
   /-- Every path normalizes. -/
   has_normal_form : ∀ (p : Path a b), ∃ (nf : Path a b), IsNormal nf ∧ p.toEq = nf.toEq
@@ -49,7 +59,7 @@ structure ConfluenceData (A : Type u) (a b : A) where
   /-- RwEq preserves toEq. -/
   rweq_sound : ∀ (p q : Path a b), RwEq p q → p.toEq = q.toEq
 
-/-- The canonical confluence data. -/
+/-- These facts hold for all endpoints. -/
 noncomputable def confluenceData (A : Type u) (a b : A) : ConfluenceData A a b where
   has_normal_form := fun p =>
     ⟨Path.normalize p, normalize_isNormal p, by simp⟩
@@ -99,7 +109,7 @@ theorem normal_forms_unique (nf₁ nf₂ : Path a b)
 theorem normalize_idempotent (p : Path a b) :
     Path.normalize (Path.normalize p) = Path.normalize p := by simp
 
-/-- Normalization is confluent. -/
+/-- Any two parallel paths have the same normal form, related by rewriting or not. -/
 theorem normalize_confluent (p q : Path a b) :
     Path.normalize p = Path.normalize q := by simp
 
@@ -156,22 +166,50 @@ theorem rw_to_normal_is_normalize {p q : Path a b}
 
 /-! ## Confluence Report -/
 
-/-- A diagnostic record for confluence verification. -/
+open GroupoidTRS (Expr)
+open GroupoidConfluence (CStep CRTC CStepProp)
+open CriticalPairEnum (CPFamily CriticalPeak)
+
+/-- The statements that a confluence check of a rewrite system makes.  A report is only a
+list of claims; they are proved separately. -/
 structure ConfluenceReport where
+  /-- The number of families of critical pairs. -/
   criticalPairs : Nat
-  allClose : Bool
-  terminates : Bool
-  confluent : Bool
+  /-- Every critical pair can be joined. -/
+  allClose : Prop
+  /-- The relation terminates. -/
+  terminates : Prop
+  /-- The relation is confluent. -/
+  confluent : Prop
 
-/-- The standard report for the computational path TRS. -/
-noncomputable def standardReport : ConfluenceReport :=
-  { criticalPairs := 0, allClose := true, terminates := true, confluent := true }
+/-- The report for the completed groupoid rules `CStep` on abstract expressions.  For
+`Step` on raw paths the claim of termination would be false
+(`QuotientPathInduction.step_not_wellFounded`). -/
+def standardReport : ConfluenceReport where
+  criticalPairs := CPFamily.all.length
+  allClose := ∀ (f : CPFamily) (a b c : Expr) (s : CStep a b) (t : CStep a c),
+    CriticalPeak f s t → ∃ d, CRTC b d ∧ CRTC c d
+  terminates := WellFounded fun q p : Expr => CStepProp p q
+  confluent := ∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d
 
-@[simp] theorem standardReport_confluent : standardReport.confluent = true := rfl
-@[simp] theorem standardReport_terminates : standardReport.terminates = true := rfl
-@[simp] theorem standardReport_allClose : standardReport.allClose = true := rfl
+/-- There are 48 families, listed without repetition. -/
+theorem standardReport_criticalPairs :
+    standardReport.criticalPairs = 48 ∧ CPFamily.all.Nodup ∧ ∀ f, f ∈ CPFamily.all :=
+  CriticalPairEnum.critical_pair_family_count
 
-/-! ## Transport through Confluence -/
+/-- The completed groupoid rules are confluent. -/
+theorem standardReport_confluent : standardReport.confluent :=
+  GroupoidConfluence.confluence
+
+/-- The completed groupoid rules terminate. -/
+theorem standardReport_terminates : standardReport.terminates :=
+  GroupoidConfluence.cstep_termination
+
+/-- Every critical pair of the completed groupoid rules can be joined. -/
+theorem standardReport_allClose : standardReport.allClose :=
+  fun _ _ _ _ _ _ k => CriticalPairEnum.all_critical_pairs_joinable k
+
+/-! ## Transport along related paths -/
 
 /-- Transport along Rw-related paths gives the same result. -/
 theorem transport_rw_eq {D : A → Sort v} {p q : Path a b}
@@ -250,8 +288,9 @@ noncomputable def rweq_trans_congr_both {p₁ p₂ : Path a b} {q₁ q₂ : Path
 
 /-! ## Summary -/
 
-/-- The computational path TRS has soundness, normal form existence,
-and normal form uniqueness. -/
+/-- Steps on raw paths are sound, and between two points there is exactly one path with
+`IsNormal`, if there is a path at all.  Confluence is `standardReport_confluent`, for
+expressions. -/
 theorem confluence_summary :
     (∀ {p q : Path a b}, Step p q → p.toEq = q.toEq) ∧
     (∀ (_ : Path a b), ∃ nf : Path a b, IsNormal nf) ∧

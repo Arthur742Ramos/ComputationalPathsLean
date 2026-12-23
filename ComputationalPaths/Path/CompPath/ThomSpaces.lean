@@ -8,6 +8,10 @@ isomorphisms, and basic orientation data in the computational-path framework.
 
 - `ThomSpace`, `ThomClass`, `ThomIsomorphism` (CompPath-level aliases).
 - `BundleOrientation`, `OrientedVectorBundle`, `OrientedThomIsomorphism`.
+- `BundleOrientation.restricts_to_generator`: an orientation is a class that generates the
+  cohomology of each fibre.
+- `BundleOrientation.nonempty`: every bundle has one here.  The bundles have no topology, so all
+  classes are zero (`Homotopy.ThomSpectra.thom_eq_zero`) and the condition always holds.
 
 ## References
 
@@ -55,7 +59,10 @@ noncomputable def thomBasePointed (B : Type u) (b : B) : SuspensionLoop.Pointed 
 
 /-! ## Orientation theory -/
 
-/-- Orientation data for a vector bundle in a reduced cohomology theory. -/
+/-- Orientation of a vector bundle in a reduced cohomology theory: a Thom space with a Thom class
+in the degree of the rank.  The condition on the fibres, that the class restricts to a generator
+of the cohomology of each one, is part of `ThomClass`.  On pointed types without a topology it
+always holds: see `BundleOrientation.nonempty`. -/
 structure BundleOrientation (H : ReducedCohomologyTheory) {K B Total V : Type u}
     (bundle : VectorBundleData K B Total V) where
   /-- Chosen Thom space. -/
@@ -64,11 +71,6 @@ structure BundleOrientation (H : ReducedCohomologyTheory) {K B Total V : Type u}
   thomClass : ThomClass H bundle thomSpace
   /-- Orientation degree matches the bundle rank. -/
   degree_eq_rank : thomClass.degree = bundle.rank
-  /-- Obstruction to compatibility of the Thom class with the orientation. -/
-  compatDefect : Nat
-  /-- Compatibility of the Thom class with the orientation class, recorded as a
-      vanishing computational path. -/
-  compatible : Path compatDefect 0
 
 namespace BundleOrientation
 
@@ -104,10 +106,42 @@ noncomputable def degreePath_reassoc_cancel (O : BundleOrientation H bundle) :
     (rweq_trans_congr_right (Path.refl O.thomClass.degree) (degreePath_cancel_right O))
   exact rweq_cmpA_refl_left (Path.refl O.thomClass.degree)
 
-/-- The compatibility obstruction vanishes, extracted from the stored path. -/
+/-- The Thom class of an orientation restricts to a generator on each fibre: every class of the
+fibre is an integral multiple of the restriction. -/
+theorem restricts_to_generator (O : BundleOrientation H bundle) (b : B)
+    (y : H.cohomology O.thomClass.degree (Homotopy.ThomSpectra.plusPointed V)) :
+    ∃ n, y = cohomologyMultiple H O.thomClass.degree _
+          (H.map O.thomClass.degree (O.thomSpace.fibreMap b) O.thomClass.thom) n ∨
+        y = H.neg O.thomClass.degree _ (cohomologyMultiple H O.thomClass.degree _
+          (H.map O.thomClass.degree (O.thomSpace.fibreMap b) O.thomClass.thom) n) :=
+  O.thomClass.generates b y
+
+/-- Every bundle has an orientation in this sense, with the zero class.  The bundles have no
+topology, so all cohomology classes of pointed types are zero, and zero is a generator. -/
+theorem nonempty (H : ReducedCohomologyTheory) (bundle : VectorBundleData K B Total V) :
+    Nonempty (BundleOrientation H bundle) :=
+  ⟨{ thomSpace := Homotopy.ThomSpectra.ThomSpace.ofBundle bundle
+     thomClass :=
+      { degree := bundle.rank
+        thom := H.zero _ _
+        normalized := Path.refl _
+        generates := fun _ y => ⟨0, Or.inl (H.eq_zero _ _ y)⟩ }
+     degree_eq_rank := rfl }⟩
+
+/-- The distance between the degree of the Thom class and the rank of the bundle. -/
+def compatDefect (O : BundleOrientation H bundle) : Nat :=
+  (O.thomClass.degree - bundle.rank) + (bundle.rank - O.thomClass.degree)
+
+/-- The Thom class lies in the degree of the rank, so this distance is zero. -/
 theorem compatible_obstruction_zero (O : BundleOrientation H bundle) :
-    O.compatDefect = 0 :=
-  Path.toEq O.compatible
+    O.compatDefect = 0 := by
+  unfold compatDefect
+  rw [O.degree_eq_rank, Nat.sub_self]
+
+/-- `compatible_obstruction_zero` as a computational path. -/
+noncomputable def compatible (O : BundleOrientation H bundle) :
+    Path O.compatDefect 0 :=
+  Path.stepChain O.compatible_obstruction_zero
 
 end BundleOrientation
 

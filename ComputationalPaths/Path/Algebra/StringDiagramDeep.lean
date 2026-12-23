@@ -17,7 +17,9 @@
     Yang-Baxter equation cross the same number of strands.
 
   `Cell2 p q` is equality of paths as lists of moves.  It doesn't contain the coherence
-  laws: `pentagon_no_cell` shows that the two sides of the pentagon are different paths.
+  laws: `pentagon_no_cell` shows that the two sides of the pentagon are different paths,
+  and `reidemeisterII_no_cell` and `reidemeisterIII_no_cell` say the same of the two sides
+  of the second and third Reidemeister moves.
 -/
 
 import ComputationalPaths.Path.Basic.Core
@@ -652,32 +654,52 @@ theorem double_whisker {p q : WPath b c} (l : WPath a b) (r : WPath c d) (σ : C
   whiskerL l (whiskerR σ r)
 
 -- ============================================================
--- §14  Planar Isotopy — Reidemeister-like Moves
+-- §14  The Diagrams in the Reidemeister Moves
 -- ============================================================
 
-/-- Reidemeister II: braid ∘ braid = roundtrip. -/
+/-- One side of the second Reidemeister move: two wires braid twice.  The move cancels a
+crossing against its inverse.  Here there is one kind of crossing, `braidSwap`, and it is
+its own inverse (`WStep.symm`).  The move says that this diagram equals the one without
+crossings.  That equation isn't stated here, and it fails for lists of moves
+(`reidemeisterII_no_cell`). -/
 noncomputable def reidemeisterII (a b : Wire) :
     WPath (Wire.tensor a b) (Wire.tensor a b) :=
   .cons (.braidSwap (a := a) (b := b))
     (.cons (.braidSwap (a := b) (b := a)) (.nil _))
 
-/-- R2 has length 2. -/
+/-- The diagram has two moves. -/
 theorem reidemeisterII_length (a b : Wire) :
     (reidemeisterII a b).length = 2 := by
   simp [reidemeisterII, WPath.length, WPath.nil]
 
-/-- Reidemeister III via Yang-Baxter. -/
+/-- One side of the third Reidemeister move, which is the left side of the Yang-Baxter
+equation.  The move says that it equals `yangBaxterRHS`.  That equation isn't stated here,
+and it fails for lists of moves (`reidemeisterIII_no_cell`). -/
 noncomputable def reidemeisterIII (a b c : Wire) :
     WPath (Wire.tensor a (Wire.tensor b c))
           (Wire.tensor c (Wire.tensor b a)) :=
   yangBaxterLHS a b c
 
-/-- R3 has length 5. -/
+/-- The diagram has five moves. -/
 theorem reidemeisterIII_length (a b c : Wire) :
     (reidemeisterIII a b c).length = 5 := by
   exact yangBaxter_lhs_length a b c
 
-/-- R2 symm also length 2. -/
+/-- The two sides of the second Reidemeister move are different lists of moves. -/
+theorem reidemeisterII_no_cell (a b : Wire) :
+    ¬ Cell2 (reidemeisterII a b) (WPath.nil (Wire.tensor a b)) := by
+  intro h
+  have := congrArg WPath.length h.witness
+  simp [reidemeisterII_length, WPath.length] at this
+
+/-- The two sides of the third Reidemeister move are different lists of moves. -/
+theorem reidemeisterIII_no_cell (a b c : Wire) :
+    ¬ Cell2 (reidemeisterIII a b c) (yangBaxterRHS a b c) := by
+  intro h
+  have := congrArg WPath.length h.witness
+  simp [reidemeisterIII_length, yangBaxterRHS, WPath.length] at this
+
+/-- The inverse of the diagram has length 2 too. -/
 theorem reidemeisterII_symm_length (a b : Wire) :
     (reidemeisterII a b).symm.length = 2 := by
   simp [reidemeisterII, WPath.symm, WPath.single, WPath.trans,

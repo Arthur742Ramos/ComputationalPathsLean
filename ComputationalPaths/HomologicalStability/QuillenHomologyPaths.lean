@@ -4,9 +4,16 @@ import ComputationalPaths.HomologicalStability.ScanningMapPaths
 /-!
 # Homological stability paths: Quillen homology
 
-This module records Quillen-homology flavored coherence data with explicit
-computational paths, primitive step witnesses, and compatibility with scanning
-maps from `ScanningMapPaths`.
+This module records a formal pattern: three maps `derive`, `indecomposables` and
+`stabilize` on one type with two commutation laws, given by computational paths.
+
+Quillen homology is the derived functor of taking the indecomposables of an algebra.
+None of its parts is here: there are no algebras, resolutions or homology groups, and
+the maps are arbitrary functions. The law `linearizationPath`, which says that
+`indecomposables` turns `derive` into `stabilize`, is an assumption of the record and
+not a known property of Quillen homology. `ScanningQuillenBridge` puts such a record
+next to a scanning map from `ScanningMapPaths`; no field relates the two. The only
+example is the one-point model.
 -/
 
 namespace ComputationalPaths
@@ -41,7 +48,8 @@ noncomputable def rweq_of_quillen_step {A : Type u} {a b : A}
     {p q : Path a b} (s : QuillenHomologyStep p q) : RwEq p q :=
   rweq_of_step (QuillenHomologyStep.toStep s)
 
-/-- Minimal Quillen-homology path package over a carrier type. -/
+/-- Three maps on a type with two commutation laws. The names are suggestions only; see the header
+of this file. -/
 structure QuillenHomologyPathData (A : Type u) where
   derive : A → A
   indecomposables : A → A
@@ -69,7 +77,7 @@ noncomputable def linearization_rweq (x : A) :
       (Q.linearizationPath x) :=
   rweq_of_quillen_step (Q.linearizationStep x)
 
-/-- Transport of Quillen-homology classes along stabilization. -/
+/-- The path `stabilizationPath` with `indecomposables` applied to it. -/
 noncomputable def stabilizationTransport (x : A) :
     Path
       (Q.indecomposables (Q.derive (Q.stabilize x)))
@@ -105,7 +113,7 @@ noncomputable def linearizationRoundTrip_rweq (x : A) :
 
 end QuillenHomologyPathData
 
-/-- Compatibility package linking scanning maps and Quillen homology paths. -/
+/-- A scanning map and a record `QuillenHomologyPathData` on its target. No law relates them. -/
 structure ScanningQuillenBridge (X : Type u) (Y : Type v) where
   scanning : ScanningMapData X Y
   quillen : QuillenHomologyPathData Y
@@ -128,7 +136,7 @@ noncomputable def scanLinearization_cancel_rweq (x : X) :
       (Path.refl (B.quillen.stabilize (B.quillen.indecomposables (B.scanning.scan x)))) :=
   rweq_cmpA_inv_left (B.scanLinearizationPath x)
 
-/-- Stabilized scanning map comparison in Quillen homology. -/
+/-- The commutation path of the scanning map with `stabilize` applied to it. -/
 noncomputable def stabilizedScanningPath (x : X) :
     Path
       (B.quillen.stabilize (B.scanning.scan (B.scanning.sourceStabilize x)))

@@ -1,9 +1,18 @@
 /-
 # Deep Enriched Category Theory via Computational Paths
 
-Enriched categories where hom-objects ARE Path types, composition IS trans,
-enriched functors, enriched natural transformations, ends/coends as path
-limits. Pentagon and triangle coherence via multi-step trans chains.
+The category whose objects are the elements of a type and whose arrows are paths,
+with composition `trans`, its functors and natural transformations, and families of
+elements compatible with transport along paths.  Reversal `symm` is a dagger: it is its
+own inverse as an operation and reverses composites.  It doesn't give inverse arrows,
+because `trans f (symm f)` keeps the steps of both paths (`homComp_dagger_eq_id_iff`).
+Inverse laws hold only up to the rewrite equivalence `RwEq`, which isn't used here.
+
+The laws hold as equations between paths, so the pentagon and the triangle compare
+proofs of one equation and hold by proof irrelevance.  `PathEnd` and `PathCoend` are
+wedges and cowedges, without a universal property.  Since a path gives an equality of
+its ends, every family is a wedge and a cowedge (`PathEnd.ofFamily`,
+`PathCoend.ofFamily`).
 -/
 
 import ComputationalPaths.Path.Basic.Core
@@ -76,6 +85,17 @@ theorem homDagger_comp {a b c : A} (f : Hom a b) (g : Hom b c) :
 theorem homDagger_id (a : A) : homDagger (homId a) = homId a := by
   unfold homDagger homId
   exact Path.symm_refl a
+
+/-- The dagger is an inverse only for paths with an empty trace. -/
+theorem homComp_dagger_eq_id_iff {a b : A} (f : Hom a b) :
+    homComp f (homDagger f) = homId a ↔ f.steps = [] := by
+  constructor
+  · intro h
+    have h' := _root_.congrArg Path.steps h
+    exact (List.append_eq_nil_iff.1 h').1
+  · intro h
+    cases f with
+    | mk steps proof => cases proof; cases h; rfl
 
 /-! ## Enriched Functor -/
 
@@ -210,13 +230,9 @@ end EnrichedNatTrans
 
 /-! ## Pentagon coherence for enriched composition -/
 
-/-- Pentagon identity: the two canonical ways to reassociate a 4-fold
-    composition agree. Multi-step calc chain through trans_assoc applications. -/
+/-- The two ends of the pentagon for a 4-fold composition are equal. -/
 theorem pentagon_coherence {a b c d e : A}
     (f : Hom a b) (g : Hom b c) (h : Hom c d) (k : Hom d e) :
-    -- Route 1: ((fg)h)k → (fg)(hk) → f(g(hk))
-    -- Route 2: ((fg)h)k → (f(gh))k → f((gh)k) → f(g(hk))
-    -- Both routes yield the same result
     homComp (homComp (homComp f g) h) k = homComp f (homComp g (homComp h k)) := by
   unfold homComp
   exact Path.trans_assoc_fourfold f g h k
@@ -242,7 +258,7 @@ theorem pentagon_route2 {a b c d e : A}
     _ = Path.trans f (Path.trans g (Path.trans h k)) := by
           rw [Path.trans_assoc g h k]
 
-/-- Pentagon routes are equal (coherence). -/
+/-- The two routes are proofs of one equation, so they are equal by proof irrelevance. -/
 theorem pentagon_routes_agree {a b c d e : A}
     (f : Hom a b) (g : Hom b c) (h : Hom c d) (k : Hom d e) :
     pentagon_route1 f g h k = pentagon_route2 f g h k := by
@@ -267,7 +283,7 @@ theorem triangle_right {a b c : A}
   unfold homComp homId
   rw [Path.trans_refl_left g]
 
-/-- Both triangle routes agree. -/
+/-- Both triangle routes agree, by proof irrelevance. -/
 theorem triangle_routes_agree {a b c : A}
     (f : Hom a b) (g : Hom b c) :
     triangle_coherence f g =
@@ -284,7 +300,7 @@ theorem enriched_transport_comp {D : A → Type v} {a b c : A}
   unfold homComp
   exact Path.transport_trans f g x
 
-/-- Transport along dagger is inverse to transport.
+/-- Transport along dagger is inverse to transport, which only uses the equality of the ends.
     Multi-step using transport_symm_left. -/
 theorem enriched_transport_dagger_left {D : A → Type v} {a b : A}
     (f : Hom a b) (x : D a) :
@@ -299,27 +315,52 @@ theorem enriched_transport_dagger_right {D : A → Type v} {a b : A}
   unfold homDagger
   exact Path.transport_symm_right f y
 
-/-! ## Ends as equalizers over path actions -/
+/-! ## Wedges and cowedges over path actions -/
 
-/-- An end over a bifunctor: an element compatible with all path actions.
-    This is the path-enriched analogue of ∫_c T(c,c). -/
+/-- A wedge for `T`: a family of elements of `T a a` compatible with transport along
+paths in both arguments.  The end of `T` is the type of these families. -/
 structure PathEnd (T : A → A → Type v) where
   elem : (a : A) → T a a
   wedge : ∀ {a b : A} (f : Hom a b),
     Path.transport (D := fun x => T a x) f (elem a) =
     Path.transport (D := fun x => T x b) (homDagger f) (elem b)
 
-/-- A coend cocone: elements in target compatible with path actions. -/
+/-- Every family is a wedge, because the ends of a path are equal. -/
+def PathEnd.ofFamily {T : A → A → Type v} (elem : (a : A) → T a a) : PathEnd T where
+  elem := elem
+  wedge f := by
+    cases f with
+    | mk steps h => cases h; rfl
+
+/-- A cowedge from `T` to `X`: for a path `f` from `a` to `b` and `t` in `T b a`, moving `t`
+to `T a a` in the first argument and to `T b b` in the second gives the same value.  A
+coend is a universal cowedge; no universal property is asked for here. -/
 structure PathCoend (T : A → A → Type v) (X : Type v) where
   inject : (a : A) → T a a → X
-  cowedge : ∀ {a b : A} (f : Hom a b) (t : T b b),
-    inject b t = inject b (Path.transport (D := fun x => T x x)
-      (homComp (homDagger f) f) t)
+  cowedge : ∀ {a b : A} (f : Hom a b) (t : T b a),
+    inject a (Path.transport (D := fun x => T x a) (homDagger f) t) =
+    inject b (Path.transport (D := fun x => T b x) f t)
 
-/-! ## Enriched Yoneda lemma -/
+/-- The values of a cowedge at `a` and at `b` agree along a path from `a` to `b`. -/
+theorem PathCoend.inject_transport {T : A → A → Type v} {X : Type v} (C : PathCoend T X)
+    {a b : A} (f : Hom a b) (t : T a a) :
+    C.inject b (Path.transport (D := fun x => T x x) f t) = C.inject a t := by
+  cases f with
+  | mk steps h => cases h; rfl
 
-/-- The enriched Yoneda map: from a natural family to an element.
-    Given a family of maps Hom(a, x) → F(x) natural in x, evaluate at id_a. -/
+/-- Every family of maps is a cowedge, because the ends of a path are equal. -/
+def PathCoend.ofFamily {T : A → A → Type v} {X : Type v} (inject : (a : A) → T a a → X) :
+    PathCoend T X where
+  inject := inject
+  cowedge f t := by
+    cases f with
+    | mk steps h => cases h; rfl
+
+/-! ## Evaluation at the identity -/
+
+/-- The map in the Yoneda lemma from families to elements: evaluate a family of maps
+`Hom a x → F x` at the identity of `a`.  Naturality of the family isn't asked for, and the
+lemma itself isn't proved. -/
 noncomputable def yonedaMap {F : A → Type v}
     (η : (x : A) → Hom a x → F x) : F a :=
   η a (homId a)
@@ -380,8 +421,9 @@ theorem enriched_whiskerRight {a b c : A} (h : Hom a b) {f g : Hom b c} (α : f 
     homComp h f = homComp h g := by
   exact homComp_congrRight h α
 
-/-- Interchange law for enriched whiskering.
-    Multi-step: compose left and right whiskerings. -/
+/-- Congruence of composition in both arguments.  Despite the name this isn't the
+interchange law, which compares two composites of 2-cells; between equalities that law
+is proof irrelevance. -/
 theorem enriched_interchange {a b c : A}
     {f f' : Hom a b} {g g' : Hom b c}
     (α : f = f') (β : g = g') :

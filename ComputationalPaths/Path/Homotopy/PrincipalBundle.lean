@@ -1,9 +1,12 @@
 /-
 # Principal G-Bundles in the Computational Paths Framework
 
-This module formalizes principal G-bundles, where the structure group G acts
+This module formalizes principal G-bundles of sets, where the structure group G acts
 freely and transitively on each fiber. We define principal bundle structure,
-associated bundles, gauge transformations, and connection-like data.
+associated bundles, gauge transformations, and parallel transport of points.
+
+There is no topology: local triviality isn't asked, and every such bundle of sets is
+trivial.
 
 ## Mathematical Background
 
@@ -22,11 +25,14 @@ right on P freely and transitively on each fiber. The key constructions:
 | `PrincipalBundleData` | Principal G-bundle structure |
 | `GAction` | Right G-action on total space |
 | `action_assoc` | G-action is associative |
-| `AssociatedBundleData` | Associated bundle P ×_G F |
+| `trivialBundle` | The bundle B × G |
+| `associatedRel` | (p · g, f) ~ (p, g · f), an equivalence relation |
+| `AssociatedBundleData` | Principal bundle with a G-set F |
+| `AssociatedBundleData.space` | Associated bundle P ×_G F |
 | `GaugeTransformation` | G-equivariant automorphism |
 | `gauge_id` | Identity gauge transformation |
 | `gauge_comp` | Composition of gauge transformations |
-| `ConnectionData` | Connection on a principal bundle |
+| `ConnectionData` | Equivariant, functorial transport of points along paths |
 
 ## References
 
@@ -148,13 +154,16 @@ end GAction
 
 /-! ## Principal Bundle Data
 
-A principal G-bundle is a bundle where G acts freely and transitively on fibers.
+A principal G-bundle of sets is a surjective map with an action of G that is free and
+transitive on fibers.
 -/
 
-/-- Data for a principal G-bundle. -/
+/-- A principal G-bundle of sets.  No topology and no local triviality is recorded. -/
 structure PrincipalBundleData (G : Type u) (P : Type u) (B : Type u) where
   /-- The bundle projection. -/
   proj : P → B
+  /-- Every fiber has a point. -/
+  surj : ∀ b, ∃ p, proj p = b
   /-- The right G-action on P. -/
   action : GAction G P
   /-- The action preserves fibers: p · g projects to the same point as p. -/
@@ -184,12 +193,35 @@ noncomputable def act_id_path (pb : PrincipalBundleData G P B) (p : P) :
     Path (pb.action.act p pb.action.grp.e) p :=
   Path.stepChain (pb.act_id p)
 
+/-- The trivial principal bundle `B × G → B`, with `G` acting by right multiplication. -/
+noncomputable def trivialBundle (grp : GroupData G) (B : Type u) :
+    PrincipalBundleData G (B × G) B where
+  proj := Prod.fst
+  surj := fun b => ⟨(b, grp.e), rfl⟩
+  action :=
+    { grp := grp
+      act := fun p g => (p.1, grp.mul p.2 g)
+      act_e := fun p => by rw [grp.mul_e]
+      act_mul := fun p g h => by rw [grp.mul_assoc] }
+  proj_act := fun _ _ => rfl
+  free := fun p g h => by
+    have h₂ : grp.mul p.2 g = p.2 := _root_.congrArg Prod.snd h
+    have h₃ := _root_.congrArg (grp.mul (grp.inv p.2)) h₂
+    rwa [← grp.mul_assoc, grp.inv_mul, grp.e_mul] at h₃
+  transitive := by
+    rintro ⟨b, x⟩ ⟨b', y⟩ h
+    cases h
+    refine ⟨grp.mul (grp.inv x) y, ?_⟩
+    show (b, grp.mul x (grp.mul (grp.inv x) y)) = (b, y)
+    rw [← grp.mul_assoc, grp.mul_inv, grp.e_mul]
+
 end PrincipalBundleData
 
 /-! ## Associated Bundles
 
-Given a principal G-bundle P → B and a left G-space F, the associated bundle
-P ×_G F → B has fibers homeomorphic to F.
+Given a principal G-bundle P → B and a left G-set F, the associated bundle
+P ×_G F → B is the quotient of P × F by (p · g, f) ~ (p, g · f).  Its fibers are in
+bijection with F.
 -/
 
 /-- A left action of G on F. -/
@@ -206,13 +238,13 @@ structure LeftGAction (G : Type u) (F : Type u) where
 /-- The total space of the associated bundle (before quotienting). -/
 noncomputable def AssociatedTotal (P : Type u) (F : Type u) : Type u := P × F
 
-/-- The associated bundle equivalence relation:
-    (p · g, f) ~ (p, g · f). -/
+/-- The associated bundle equivalence relation: `(p, f₁)` is related to `(p · g, f₂)` when
+    `f₁ = g · f₂`, that is (p · g, f) ~ (p, g · f). -/
 noncomputable def associatedRel {G P F : Type u}
     (rightAct : GAction G P) (leftAct : LeftGAction G F) :
     AssociatedTotal P F → AssociatedTotal P F → Prop :=
   fun ⟨p1, f1⟩ ⟨p2, f2⟩ =>
-    ∃ g, rightAct.act p1 g = p2 ∧ leftAct.act g f1 = f2
+    ∃ g, rightAct.act p1 g = p2 ∧ f1 = leftAct.act g f2
 
 /-- The associated relation is reflexive (when the group structures are the same). -/
 theorem associatedRel_refl {G P F : Type u}
@@ -223,9 +255,47 @@ theorem associatedRel_refl {G P F : Type u}
   refine ⟨rightAct.grp.e, rightAct.act_e p, ?_⟩
   have : rightAct.grp.e = leftAct.grp.e := by rw [hgrp]
   rw [this]
-  exact leftAct.act_e f
+  exact (leftAct.act_e f).symm
 
-/-- Data for an associated bundle. -/
+/-- The associated relation is symmetric. -/
+theorem associatedRel_symm {G P F : Type u}
+    (rightAct : GAction G P) (leftAct : LeftGAction G F)
+    (hgrp : leftAct.grp = rightAct.grp)
+    {x y : AssociatedTotal P F} (h : associatedRel rightAct leftAct x y) :
+    associatedRel rightAct leftAct y x := by
+  obtain ⟨p, f⟩ := x
+  obtain ⟨q, f'⟩ := y
+  obtain ⟨g, h₁, h₂⟩ := h
+  refine ⟨rightAct.grp.inv g, ?_, ?_⟩
+  · rw [← h₁, rightAct.act_inv_act]
+  · rw [h₂, ← hgrp, ← leftAct.act_mul, leftAct.grp.inv_mul, leftAct.act_e]
+
+/-- The associated relation is transitive. -/
+theorem associatedRel_trans {G P F : Type u}
+    (rightAct : GAction G P) (leftAct : LeftGAction G F)
+    (hgrp : leftAct.grp = rightAct.grp)
+    {x y z : AssociatedTotal P F} (h : associatedRel rightAct leftAct x y)
+    (h' : associatedRel rightAct leftAct y z) : associatedRel rightAct leftAct x z := by
+  obtain ⟨p, f⟩ := x
+  obtain ⟨q, f'⟩ := y
+  obtain ⟨r, f''⟩ := z
+  obtain ⟨g, h₁, h₂⟩ := h
+  obtain ⟨k, h₃, h₄⟩ := h'
+  refine ⟨rightAct.grp.mul g k, ?_, ?_⟩
+  · rw [← rightAct.act_mul, h₁, h₃]
+  · rw [h₂, h₄, ← hgrp, leftAct.act_mul]
+
+/-- The defining identification of the associated bundle: (p · g, f) ~ (p, g · f). -/
+theorem associatedRel_act {G P F : Type u}
+    (rightAct : GAction G P) (leftAct : LeftGAction G F)
+    (hgrp : leftAct.grp = rightAct.grp) (p : P) (g : G) (f : F) :
+    associatedRel rightAct leftAct
+      (show AssociatedTotal P F from (rightAct.act p g, f))
+      (show AssociatedTotal P F from (p, leftAct.act g f)) :=
+  associatedRel_symm rightAct leftAct hgrp ⟨g, rfl, rfl⟩
+
+/-- Data for an associated bundle: a principal bundle and a set with an action of the same
+group.  The associated bundle itself is `AssociatedBundleData.space`. -/
 structure AssociatedBundleData (G : Type u) (P : Type u) (B : Type u) (F : Type u) where
   /-- The principal bundle. -/
   principal : PrincipalBundleData G P B
@@ -238,7 +308,7 @@ namespace AssociatedBundleData
 
 variable {G P B F : Type u}
 
-/-- The projection of the associated bundle maps to B. -/
+/-- The projection of P × F to B, before passing to the quotient. -/
 noncomputable def assocProj (ab : AssociatedBundleData G P B F) :
     AssociatedTotal P F → B :=
   fun ⟨p, _⟩ => ab.principal.proj p
@@ -261,6 +331,42 @@ noncomputable def assocProj_wd_path (ab : AssociatedBundleData G P B F)
     (h : associatedRel ab.principal.action ab.fiberAction x y) :
     Path (ab.assocProj x) (ab.assocProj y) :=
   Path.stepChain (ab.assocProj_wd x y h)
+
+/-- The associated bundle P ×_G F. -/
+def space (ab : AssociatedBundleData G P B F) : Type u :=
+  Quot (associatedRel (F := F) ab.principal.action ab.fiberAction)
+
+/-- The projection P ×_G F → B. -/
+noncomputable def spaceProj (ab : AssociatedBundleData G P B F) : ab.space → B :=
+  Quot.lift ab.assocProj ab.assocProj_wd
+
+/-- Over the image of `p`, the points `(p, f)` of the associated bundle are all different.
+With `spaceFiber_surjective` this identifies the fiber with F. -/
+theorem spaceFiber_injective (ab : AssociatedBundleData G P B F) (p : P) (f f' : F)
+    (h : (Quot.mk _ (p, f) : ab.space) = Quot.mk _ (p, f')) : f = f' := by
+  have key : ∀ x y : AssociatedTotal P F,
+      (Quot.mk _ x : ab.space) = Quot.mk _ y →
+        associatedRel ab.principal.action ab.fiberAction x y := by
+    intro x y hxy
+    have e := _root_.congrArg
+      (Quot.lift (fun z => associatedRel ab.principal.action ab.fiberAction x z)
+        (fun z w hzw => propext
+          ⟨fun h₁ => associatedRel_trans _ _ ab.grp_eq h₁ hzw,
+           fun h₁ => associatedRel_trans _ _ ab.grp_eq h₁
+             (associatedRel_symm _ _ ab.grp_eq hzw)⟩)) hxy
+    exact e.mp (associatedRel_refl _ _ ab.grp_eq x)
+  obtain ⟨g, h₁, h₂⟩ := key _ _ h
+  have hg := ab.principal.free p g h₁
+  rw [h₂, hg, ← ab.grp_eq, ab.fiberAction.act_e]
+
+/-- Every point of the associated bundle over the image of `p` is `(p, f)` for some `f`. -/
+theorem spaceFiber_surjective (ab : AssociatedBundleData G P B F) (p : P) (z : ab.space)
+    (h : ab.spaceProj z = ab.principal.proj p) : ∃ f : F, z = Quot.mk _ (p, f) := by
+  induction z using Quot.ind with
+  | _ x =>
+    obtain ⟨q, f⟩ := x
+    obtain ⟨g, hg⟩ := ab.principal.transitive p q h.symm
+    exact ⟨ab.fiberAction.act g f, (Quot.sound ⟨g, hg, rfl⟩).symm⟩
 
 end AssociatedBundleData
 
@@ -333,15 +439,18 @@ end GaugeTransformation
 
 /-! ## Connection Data
 
-A connection on a principal bundle is abstractly modeled as data that
-allows "horizontal lifting" of paths in the base to paths in the total space.
+A connection on a principal bundle gives horizontal lifts of paths.  Here only the end
+point of the lift is recorded, so the data is a parallel transport of points along paths in
+the base.
 -/
 
-/-- Abstract connection data on a principal bundle. -/
+/-- Transport of points of a principal bundle along paths in the base, compatible with
+constant paths, composition and reversal of paths and the action of G.  The horizontal path
+from `p` to its lifted end point is not recorded, and nothing is smooth or continuous. -/
 structure ConnectionData (G : Type u) (P : Type u) (B : Type u) where
   /-- The principal bundle. -/
   bundle : PrincipalBundleData G P B
-  /-- Horizontal lift of a path in the base.
+  /-- The end point of the horizontal lift of a path in the base.
       Given a point p in P over the start of the path,
       return a point in P over the end. -/
   horizLift : (p : P) → (b : B) → Path (bundle.proj p) b → P
@@ -350,6 +459,16 @@ structure ConnectionData (G : Type u) (P : Type u) (B : Type u) where
     bundle.proj (horizLift p b γ) = b
   /-- Lifting the trivial path is the identity. -/
   lift_refl : ∀ p, horizLift p (bundle.proj p) (Path.refl (bundle.proj p)) = p
+  /-- Lifting a composite is lifting its two parts in turn. -/
+  lift_trans : ∀ p b c (γ : Path (bundle.proj p) b) (δ : Path b c),
+    horizLift p c (Path.trans γ δ) =
+      horizLift (horizLift p b γ) c (by rw [lift_proj]; exact δ)
+  /-- Lifting a path and then its reverse returns to the starting point.  This doesn't
+  follow from the laws above: `γ` followed by `symm γ` isn't the constant path, because it
+  keeps the trace. -/
+  lift_symm : ∀ p b (γ : Path (bundle.proj p) b),
+    horizLift (horizLift p b γ) (bundle.proj p)
+      (by rw [lift_proj]; exact Path.symm γ) = p
   /-- Lifting is G-equivariant. -/
   lift_equivariant : ∀ p b (γ : Path (bundle.proj p) b) g,
     horizLift (bundle.action.act p g) b
@@ -371,6 +490,16 @@ noncomputable def lift_refl_path (conn : ConnectionData G P B) (p : P) :
     Path (conn.horizLift p (conn.bundle.proj p) (Path.refl (conn.bundle.proj p))) p :=
   Path.stepChain (conn.lift_refl p)
 
+/-- The product connection on the trivial bundle: only the base point moves. -/
+noncomputable def product (grp : GroupData G) (B : Type u) : ConnectionData G (B × G) B where
+  bundle := PrincipalBundleData.trivialBundle grp B
+  horizLift := fun p b _ => (b, p.2)
+  lift_proj := fun _ _ _ => rfl
+  lift_refl := fun _ => rfl
+  lift_trans := fun _ _ _ _ _ => rfl
+  lift_symm := fun _ _ _ => rfl
+  lift_equivariant := fun _ _ _ _ => rfl
+
 end ConnectionData
 
 /-! ## Summary
@@ -378,10 +507,10 @@ end ConnectionData
 We have formalized:
 - Abstract group structure with Path witnesses
 - Right G-actions and left G-actions
-- Principal G-bundle data (free, transitive fiber action)
-- Associated bundles P ×_G F with well-defined projection
+- Principal G-bundles of sets (surjective, with free and transitive action on fibers)
+- Associated bundles P ×_G F with projection and fibers F
 - Gauge transformations (G-equivariant automorphisms)
-- Connection data (horizontal lifting)
+- Transport of points along paths in the base, with its laws
 -/
 
 end PrincipalBundle

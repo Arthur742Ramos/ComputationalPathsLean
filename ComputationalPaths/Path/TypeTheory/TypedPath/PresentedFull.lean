@@ -13,8 +13,8 @@ Relations add equations but no path terms, so `embedR_full` needs no new logical
 relation: `embed_full` already produces the base path, and it proves the equation
 without using a relation.  The new content is in `embedR_eq_iff`.
 
-As in `Full.lean`, fullness is about closed terms.  Nothing is claimed about
-paths in a nonempty context or about loops at function types.
+As in `Full.lean`, fullness is about closed terms.  `Open.lean` says what the path
+terms are in a nonempty context and at every type.
 -/
 
 namespace ComputationalPaths.TypedPath

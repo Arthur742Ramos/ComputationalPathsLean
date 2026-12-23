@@ -44,7 +44,8 @@ noncomputable def longExactSequencePi1 {B : Type u} {P : B → Type u} (b : B) (
 @[deprecated Fibration.connectingMapPi1 (since := "2026-12-23")]
 alias connectingHomomorphism := Fibration.connectingMapPi1
 
-/-- The composite at the total space term is trivial (image ⊆ kernel). -/
+/-- The composite at the total space term is trivial (image ⊆ kernel).  The other half of
+exactness is `(longExactSequencePi1 b x₀).ker_sub_im_E`. -/
 noncomputable def exact_at_totalSpace {B : Type u} {P : B → Type u} (b : B) (x₀ : P b) :
     ∀ α : π₁(P b, x₀),
       Path
@@ -54,7 +55,8 @@ noncomputable def exact_at_totalSpace {B : Type u} {P : B → Type u} (b : B) (x
   intro α
   exact Path.stepChain ((longExactSequencePi1 (P := P) b x₀).exact_at_E α)
 
-/-- The composite at the base term is trivial (image ⊆ kernel). -/
+/-- The composite at the base term is trivial (image ⊆ kernel).  The other half of
+exactness is `(longExactSequencePi1 b x₀).ker_sub_im_B`. -/
 noncomputable def exact_at_base {B : Type u} {P : B → Type u} (b : B) (x₀ : P b) :
     ∀ β : π₁(Total (P := P), ⟨b, x₀⟩),
       Path
@@ -67,8 +69,9 @@ noncomputable def exact_at_base {B : Type u} {P : B → Type u} (b : B) (x₀ : 
 /-! ## Summary
 
 This module re-exports the π₁ segment of the long exact sequence for a
-type-family fibration, together with the boundary map and exactness at the
-total-space and base terms.
+type-family fibration, together with the boundary map.  Exactness at the total-space and
+base terms is in the fields of `longExactSequencePi1`; `exact_at_totalSpace` and
+`exact_at_base` give only the half image ⊆ kernel.
 -/
 end HomotopyExactSequence
 end Homotopy

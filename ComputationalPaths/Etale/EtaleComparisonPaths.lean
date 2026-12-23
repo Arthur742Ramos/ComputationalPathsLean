@@ -4,8 +4,15 @@ import ComputationalPaths.Etale.EtaleSitePaths
 /-!
 # Etale cohomology paths: comparison theorems
 
-This module packages etale/singular comparison data as path-preserving
-constructions over the etale-site interface.
+This module records the form of a comparison between two families of invariants of the
+objects of a site, with computational paths.
+
+`EtaleComparisonPathData` consists of two functions `Nat → Obj → Coeff`, called
+`etaleCohomology` and `singularCohomology`, and a path between their values that is
+natural in the object. So it says that the two functions are equal. Neither function is
+computed from the site: there are no cohomology groups, no torsion coefficients and no
+base field, and the comparison theorem of Artin is not stated here. The only example has
+both invariants zero.
 -/
 
 namespace ComputationalPaths
@@ -23,7 +30,8 @@ inductive EtaleComparisonStep : Type
   | mapTransport
   | comparisonUnit
 
-/-- Path-preserving comparison package between etale and singular cohomology. -/
+/-- Two families of invariants with values in `Coeff`, indexed by a degree and an object, with paths
+between their values. The names say which invariants are meant; no field ties them to cohomology. -/
 structure EtaleComparisonPathData {Obj Cover : Type u}
     (S : EtaleSitePathData Obj Cover) (Coeff : Type v) where
   etaleCohomology : Nat → Obj → Coeff

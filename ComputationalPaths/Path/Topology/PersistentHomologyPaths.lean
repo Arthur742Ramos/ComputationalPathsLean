@@ -1,17 +1,21 @@
 /-
-# Persistent Homology via Computational Paths (deep version)
+# Barcodes via Computational Paths
 
-Filtrations, persistence modules, barcodes, stability, and the
-fundamental theorem of persistent homology — modeled through genuine
-multi-step `Path` chains.
+Barcodes as lists of intervals `[birth, death)` in the natural numbers, where an
+interval may have no end.  The dimension at a time is the number of intervals that
+contain it.
 
-## Design
+## Main results
 
-Instead of wrapping `simp` / `rfl` results with `Path.mk [Step.mk _ _ h] h`, we define
-concrete algebraic operations (barcode concat, filtration maps, etc.)
-and derive every `Path` theorem from `trans`, `symm`, `congrArg` chains
-over those definitions.  The result is a real path-rewriting trace for
-each theorem.
+- `moduleDim_concat`: the dimensions of two barcodes add up under concatenation
+- `PersistenceInterval.lifetime_infinite`, `intervalDist_infinite`: an interval without
+  end has no finite lifetime, and is at no finite distance from one with an end
+- `PersistenceInterval.aliveAt_of_dist`: if two intervals are at distance `e` and one of
+  them contains `t` and `t + 2 e`, the other one contains `t + e`
+
+Persistence modules, filtered complexes, the decomposition into intervals and the
+stability theorem are not formalized.  The other results are laws of concatenation,
+of the length of a list, and of alternating sums of three numbers.
 -/
 
 import ComputationalPaths.Path.Basic.Core
@@ -26,21 +30,38 @@ universe u
 -- § Filtration structures
 -- ============================================================================
 
-/-- A persistence interval (birth, death). Death = 0 means infinite. -/
+/-- A persistence interval `[birth, death)`.  The death is `none` for an interval without end.
+If it is not after the birth, the interval is empty. -/
 structure PersistenceInterval where
   birth : Nat
-  death : Nat
+  death : Option Nat
   deriving Repr, DecidableEq
 
-/-- Lifetime of a persistence interval. -/
-noncomputable def PersistenceInterval.lifetime (iv : PersistenceInterval) : Nat :=
-  if iv.death == 0 then 0 else iv.death - iv.birth
+/-- Lifetime of a persistence interval, `none` if it is infinite. -/
+def PersistenceInterval.lifetime (iv : PersistenceInterval) : Option Nat :=
+  iv.death.map (fun d => d - iv.birth)
+
+/-- An interval without end has an infinite lifetime. -/
+theorem PersistenceInterval.lifetime_infinite (b : Nat) :
+    (PersistenceInterval.mk b none).lifetime = none := rfl
+
+/-- The lifetime of a finite interval. -/
+theorem PersistenceInterval.lifetime_finite (b d : Nat) :
+    (PersistenceInterval.mk b (some d)).lifetime = some (d - b) := rfl
 
 /-- Whether an interval is alive at time t. -/
-noncomputable def PersistenceInterval.aliveAt (iv : PersistenceInterval) (t : Nat) : Bool :=
-  iv.birth ≤ t && (iv.death == 0 || t < iv.death)
+def PersistenceInterval.aliveAt (iv : PersistenceInterval) (t : Nat) : Bool :=
+  decide (iv.birth ≤ t) && match iv.death with
+    | none => true
+    | some d => decide (t < d)
 
-/-- Persistence module dimension at time t (simplified). -/
+/-- An interval is alive from its birth until before its death. -/
+theorem PersistenceInterval.aliveAt_iff (iv : PersistenceInterval) (t : Nat) :
+    iv.aliveAt t = true ↔ iv.birth ≤ t ∧ ∀ d, iv.death = some d → t < d := by
+  obtain ⟨b, _ | d⟩ := iv <;> simp [PersistenceInterval.aliveAt]
+
+/-- The number of intervals of a barcode that are alive at time t.  This is the dimension at t of
+the persistence module with this barcode. -/
 noncomputable def moduleDim (intervals : List PersistenceInterval) (t : Nat) : Nat :=
   intervals.filter (fun iv => iv.aliveAt t) |>.length
 
@@ -69,6 +90,11 @@ theorem barcode_concat_empty_left (b : List PersistenceInterval) :
 theorem barcode_concat_assoc (b1 b2 b3 : List PersistenceInterval) :
     barcodeConcat (barcodeConcat b1 b2) b3 = barcodeConcat b1 (barcodeConcat b2 b3) := by
   simp [barcodeConcat, List.append_assoc]
+
+/-- The dimension of a concatenation is the sum of the dimensions. -/
+theorem moduleDim_concat (b1 b2 : List PersistenceInterval) (t : Nat) :
+    moduleDim (barcodeConcat b1 b2) t = moduleDim b1 t + moduleDim b2 t := by
+  simp [moduleDim, barcodeConcat, List.filter_append]
 
 theorem moduleDim_empty (t : Nat) : moduleDim [] t = 0 := by
   simp [moduleDim, List.filter]
@@ -155,7 +181,8 @@ noncomputable def barcode_double_congrArg (b1 b2 b3 : List PersistenceInterval) 
 -- § Betti numbers and module dimension
 -- ============================================================================
 
-/-- Betti number at filtration level t is module dimension. -/
+/-- The number of intervals alive at t, under the name of the Betti number that it is if the
+barcode is that of the homology of a filtration.  No homology is defined here. -/
 noncomputable def bettiNumber (ivs : List PersistenceInterval) (t : Nat) : Nat :=
   moduleDim ivs t
 
@@ -172,7 +199,13 @@ noncomputable def betti_empty_roundtrip (t : Nat) :
     Path (bettiNumber [] t) (bettiNumber [] t) :=
   Path.trans (betti_empty_step t) (betti_empty_symm t)
 
-/-- moduleDim of concat is sum via congrArg on filter. -/
+/-- The Betti number of a concatenation is the sum of the Betti numbers. -/
+noncomputable def betti_concat_step (b1 b2 : List PersistenceInterval) (t : Nat) :
+    Path (bettiNumber (barcodeConcat b1 b2) t) (bettiNumber b1 t + bettiNumber b2 t) :=
+  Path.stepChain (moduleDim_concat b1 b2 t)
+
+/-- bettiNumber(concat([],b),t) = bettiNumber(b,t) via congrArg.  The sum formula for any two
+barcodes is `betti_concat_step`. -/
 noncomputable def betti_empty_concat (b : List PersistenceInterval) (t : Nat) :
     Path (bettiNumber (barcodeConcat barcodeEmpty b) t)
          (bettiNumber b t) :=
@@ -195,7 +228,7 @@ noncomputable def betti_nested_empty (b1 b2 : List PersistenceInterval) (t : Nat
 -- § Filtration maps and functoriality
 -- ============================================================================
 
-/-- Filtration map: monotone function between filtration indices. -/
+/-- A function between filtration indices, applied to an index.  It need not be monotone. -/
 noncomputable def filtrationMap (f : Nat → Nat) (n : Nat) : Nat := f n
 
 theorem filtrationMap_id_eq (n : Nat) : filtrationMap id n = n := rfl
@@ -225,7 +258,8 @@ noncomputable def filtrationMap_functor_2step (g : Nat → Nat) (n : Nat) :
 -- § Euler characteristic
 -- ============================================================================
 
-/-- Simplified Euler characteristic from alternating Betti numbers. -/
+/-- The alternating sum of three numbers, which is the Euler characteristic if they are the only
+Betti numbers. -/
 noncomputable def eulerChar (b0 b1 b2 : Nat) : Int := (b0 : Int) - (b1 : Int) + (b2 : Int)
 
 theorem euler_trivial_eq : eulerChar 1 0 0 = 1 := by simp [eulerChar]
@@ -304,23 +338,71 @@ noncomputable def diagram_size_double_cons (iv1 iv2 : PersistenceInterval)
 -- § Stability aspects
 -- ============================================================================
 
-/-- Bottleneck distance between two intervals (simplified). -/
-noncomputable def intervalDist (i1 i2 : PersistenceInterval) : Nat :=
-  let d1 := if i1.birth ≤ i2.birth then i2.birth - i1.birth else i1.birth - i2.birth
-  let d2 := if i1.death ≤ i2.death then i2.death - i1.death else i1.death - i2.death
-  max d1 d2
+/-- The distance of two natural numbers. -/
+def natDist (m n : Nat) : Nat :=
+  if m ≤ n then n - m else m - n
 
-theorem intervalDist_self_eq (iv : PersistenceInterval) : intervalDist iv iv = 0 := by
-  simp [intervalDist]
+/-- The distance between two intervals as points of a persistence diagram, the maximum of the
+distances of births and deaths.  It is `none`, for infinite, if exactly one of them has no end.
+The bottleneck distance of diagrams is a minimum over matchings and isn't defined here. -/
+def intervalDist (i1 i2 : PersistenceInterval) : Option Nat :=
+  match i1.death, i2.death with
+  | none, none => some (natDist i1.birth i2.birth)
+  | some d1, some d2 => some (max (natDist i1.birth i2.birth) (natDist d1 d2))
+  | _, _ => none
+
+theorem intervalDist_self_eq (iv : PersistenceInterval) : intervalDist iv iv = some 0 := by
+  obtain ⟨b, _ | d⟩ := iv <;> simp [intervalDist, natDist]
+
+/-- An interval without end is at infinite distance from every interval with an end. -/
+theorem intervalDist_infinite (b1 b2 d : Nat) :
+    intervalDist ⟨b1, none⟩ ⟨b2, some d⟩ = none := rfl
+
+/-- If two intervals are at distance `e`, and the first one contains `t` and `t + 2 e`, then the
+second one contains `t + e`. -/
+theorem PersistenceInterval.aliveAt_of_dist {i1 i2 : PersistenceInterval} {e : Nat}
+    (h : intervalDist i1 i2 = some e) {t : Nat} (h1 : i1.aliveAt t = true)
+    (h2 : i1.aliveAt (t + 2 * e) = true) : i2.aliveAt (t + e) = true := by
+  rw [PersistenceInterval.aliveAt_iff] at h1 h2 ⊢
+  obtain ⟨b1, d1⟩ := i1
+  obtain ⟨b2, d2⟩ := i2
+  have hb := h1.1
+  have hd := h2.2
+  cases d1 with
+  | none =>
+      cases d2 with
+      | none =>
+          have h3 : natDist b1 b2 = e := Option.some.inj h
+          unfold natDist at h3
+          refine ⟨?_, fun d hd' => nomatch hd'⟩
+          show b2 ≤ t + e
+          have hb' : b1 ≤ t := hb
+          split at h3 <;> omega
+      | some d2 => exact nomatch h
+  | some d1 =>
+      cases d2 with
+      | none => exact nomatch h
+      | some d2 =>
+          have h3 : max (natDist b1 b2) (natDist d1 d2) = e := Option.some.inj h
+          have h4 : natDist b1 b2 ≤ e := h3 ▸ Nat.le_max_left _ _
+          have h5 : natDist d1 d2 ≤ e := h3 ▸ Nat.le_max_right _ _
+          have h6 : t + 2 * e < d1 := hd d1 rfl
+          have hb' : b1 ≤ t := hb
+          unfold natDist at h4 h5
+          refine ⟨?_, fun d hd' => ?_⟩
+          · show b2 ≤ t + e
+            split at h4 <;> omega
+          · obtain rfl : d2 = d := Option.some.inj hd'
+            split at h5 <;> omega
 
 /-- Step: dist(iv, iv) = 0. -/
 noncomputable def intervalDist_self_step (iv : PersistenceInterval) :
-    Path (intervalDist iv iv) 0 :=
+    Path (intervalDist iv iv) (some 0) :=
   Path.stepChain (intervalDist_self_eq iv)
 
 /-- symm: 0 = dist(iv, iv). -/
 noncomputable def intervalDist_self_symm (iv : PersistenceInterval) :
-    Path 0 (intervalDist iv iv) :=
+    Path (some 0) (intervalDist iv iv) :=
   Path.symm (intervalDist_self_step iv)
 
 /-- Round-trip on dist reflexivity. -/
@@ -328,24 +410,26 @@ noncomputable def intervalDist_self_roundtrip (iv : PersistenceInterval) :
     Path (intervalDist iv iv) (intervalDist iv iv) :=
   Path.trans (intervalDist_self_step iv) (intervalDist_self_symm iv)
 
-/-- congrArg: Nat.succ over dist reflexivity. -/
+/-- congrArg: the successor of the distance, over dist reflexivity. -/
 noncomputable def intervalDist_self_succ (iv : PersistenceInterval) :
-    Path (Nat.succ (intervalDist iv iv)) (Nat.succ 0) :=
-  Path.congrArg Nat.succ (intervalDist_self_step iv)
+    Path ((intervalDist iv iv).map Nat.succ) (some 1) :=
+  Path.congrArg (Option.map Nat.succ) (intervalDist_self_step iv)
 
 -- ============================================================================
--- § Persistence module maps
+-- § Functions of filtration indices
 -- ============================================================================
 
+/-- A function has equal values at equal indices.  This is not about maps of persistence modules,
+and the monotonicity isn't used. -/
 theorem persistenceMap_congr_eq (f : Nat → Nat) (_mono : ∀ a b, a ≤ b → f a ≤ f b)
     (a b : Nat) (h : a = b) : f a = f b := by subst h; rfl
 
-/-- Step: persistence map congruence. -/
+/-- The constant path at a value of a function. -/
 noncomputable def persistenceMap_congr_step (f : Nat → Nat)
     (a : Nat) : Path (f a) (f a) :=
   Path.refl (f a)
 
-/-- congrArg: mapping a function g over a persistence map application. -/
+/-- congrArg: two functions applied to a path of indices. -/
 noncomputable def persistenceMap_congrArg (f g : Nat → Nat)
     (a b : Nat) (p : Path a b) :
     Path (f (g a)) (f (g b)) :=

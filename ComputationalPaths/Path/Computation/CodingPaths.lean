@@ -1,11 +1,15 @@
 /-
 # Error-Correcting Codes via Computational Paths
 
-Code words, Hamming weight, parity checks, XOR algebra, linear codes,
-syndrome decoding, code composition. All paths via `refl`, `trans`, `symm`,
-`congrArg`, `transport` — zero `Path.mk [Step.mk _ _ h] h`.
+Code words, Hamming weight, parity checks, XOR algebra, linear codes over the field
+with two elements, syndromes and code composition.  No decoding procedure is given.
 
-## Main results (40+ theorems)
+## Main results
+
+- `LinearCode.range_xor`, `ValidCodeWord.xor`: the words of a linear code, and the words
+  that pass a parity check, are closed under XOR.
+- `notWord_not_linear`: bitwise negation isn't a linear encoder.
+- `ValidCodeWord.of_syndrome_eq`: words with the same syndrome differ by a valid word.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -159,16 +163,42 @@ noncomputable def parity_congrArg {n : Nat} {w1 w2 : CodeWord n} (p : Path w1 w2
 
 /-! ## Linear codes -/
 
-/-- A linear code: generator as a function. -/
+/-- An encoder of a linear code over the field with two elements: a map that respects
+XOR.  Over this field that is linearity, and the zero word goes to the zero word
+(`LinearCode.encode_zero`).  The map need not be injective, so the dimension of the code
+can be less than `k`. -/
 structure LinearCode (n k : Nat) where
   encode : CodeWord k → CodeWord n
+  encode_xor : ∀ w₁ w₂, encode (xorWords k w₁ w₂) = xorWords n (encode w₁) (encode w₂)
+
+/-- A linear encoder sends the zero word to the zero word. -/
+theorem LinearCode.encode_zero {n k : Nat} (c : LinearCode n k) :
+    c.encode (zeroWord k) = zeroWord n := by
+  have h := c.encode_xor (zeroWord k) (zeroWord k)
+  rwa [xor_self_zero, xor_self_zero] at h
+
+/-- The words of a linear code are closed under XOR. -/
+theorem LinearCode.range_xor {n k : Nat} (c : LinearCode n k) {v₁ v₂ : CodeWord n}
+    (h₁ : ∃ w, c.encode w = v₁) (h₂ : ∃ w, c.encode w = v₂) :
+    ∃ w, c.encode w = xorWords n v₁ v₂ := by
+  obtain ⟨w₁, rfl⟩ := h₁
+  obtain ⟨w₂, rfl⟩ := h₂
+  exact ⟨xorWords k w₁ w₂, c.encode_xor w₁ w₂⟩
+
+/-- Bitwise negation isn't a linear encoder, for words of positive length. -/
+theorem notWord_not_linear (n : Nat) :
+    ¬ ∃ c : LinearCode (n + 1) (n + 1), c.encode = notWord (n + 1) := by
+  rintro ⟨c, hc⟩
+  have h := c.encode_zero
+  rw [hc, not_zero] at h
+  exact absurd (congrFun h ⟨0, Nat.succ_pos n⟩) (by simp)
 
 /-- Identity code. -/
-@[simp] noncomputable def identityCode (n : Nat) : LinearCode n n := ⟨id⟩
+@[simp] noncomputable def identityCode (n : Nat) : LinearCode n n := ⟨id, fun _ _ => rfl⟩
 
 /-- Repetition code: repeat the single bit. -/
 @[simp] noncomputable def repetitionCode (r : Nat) : LinearCode r 1 :=
-  ⟨fun w => fun _ => w ⟨0, by omega⟩⟩
+  ⟨fun w => fun _ => w ⟨0, by omega⟩, fun _ _ => rfl⟩
 
 -- 22. Identity code preserves words
 theorem identityCode_encode (n : Nat) (w : CodeWord n) :
@@ -195,7 +225,8 @@ noncomputable def repetition_path (r : Nat) (w : CodeWord 1) (i j : Fin r) :
 @[simp] noncomputable def codeCompose {n1 n2 k : Nat}
     (inner : LinearCode n1 k) (outer : LinearCode n2 n1) :
     LinearCode n2 k :=
-  ⟨outer.encode ∘ inner.encode⟩
+  ⟨outer.encode ∘ inner.encode, fun w₁ w₂ => by
+    simp only [Function.comp_apply, inner.encode_xor, outer.encode_xor]⟩
 
 -- 26. Code composition is associative
 theorem codeCompose_assoc {n1 n2 n3 k : Nat}
@@ -225,11 +256,12 @@ noncomputable def codeCompose_id_right_path {n k : Nat} (c : LinearCode n k) :
 noncomputable def codeCompose_id_left_path {n k : Nat} (c : LinearCode n k) :
     Path (codeCompose (identityCode k) c) c := Path.refl _
 
-/-! ## Syndrome decoding -/
+/-! ## Syndromes -/
 
-/-- Parity check matrix. -/
+/-- A parity check: a linear map to words of length `m`, as given by a matrix. -/
 structure ParityCheck (n m : Nat) where
   check : CodeWord n → CodeWord m
+  check_xor : ∀ w₁ w₂, check (xorWords n w₁ w₂) = xorWords m (check w₁) (check w₂)
 
 /-- Syndrome of a word. -/
 @[simp] noncomputable def syndrome {n m : Nat} (H : ParityCheck n m) (w : CodeWord n) : CodeWord m :=
@@ -238,6 +270,24 @@ structure ParityCheck (n m : Nat) where
 /-- Valid code word: zero syndrome. -/
 structure ValidCodeWord {n m : Nat} (H : ParityCheck n m) (w : CodeWord n) where
   valid : H.check w = zeroWord m
+
+/-- The zero word is valid. -/
+theorem ValidCodeWord.zero {n m : Nat} (H : ParityCheck n m) :
+    ValidCodeWord H (zeroWord n) := by
+  refine ⟨?_⟩
+  have h := H.check_xor (zeroWord n) (zeroWord n)
+  rwa [xor_self_zero, xor_self_zero] at h
+
+/-- The valid words are closed under XOR. -/
+theorem ValidCodeWord.xor {n m : Nat} {H : ParityCheck n m} {w₁ w₂ : CodeWord n}
+    (h₁ : ValidCodeWord H w₁) (h₂ : ValidCodeWord H w₂) :
+    ValidCodeWord H (xorWords n w₁ w₂) :=
+  ⟨by rw [H.check_xor, h₁.valid, h₂.valid, xor_self_zero]⟩
+
+/-- Words with the same syndrome differ by a valid word. -/
+theorem ValidCodeWord.of_syndrome_eq {n m : Nat} {H : ParityCheck n m} {w₁ w₂ : CodeWord n}
+    (h : syndrome H w₁ = syndrome H w₂) : ValidCodeWord H (xorWords n w₁ w₂) :=
+  ⟨by rw [H.check_xor, show H.check w₁ = H.check w₂ from h, xor_self_zero]⟩
 
 -- 32. Valid syndrome path
 noncomputable def validSyndromePath {n m : Nat} (H : ParityCheck n m)

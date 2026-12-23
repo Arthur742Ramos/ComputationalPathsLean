@@ -26,7 +26,8 @@ varying positive-definite inner product on each tangent space:
 - `sectional_determines`: the sectional curvature determines the curvature tensor
 - `constant_curvature_unique`: a tensor has at most one constant curvature
 - `Geodesic.unique`: a geodesic is determined by its start and its velocity
-- `gauss_bonnet`, `positive_curvature`: the total angle defect is `360` times the Euler
+- `gauss_bonnet`, `positive_curvature`: for triangles glued at their corners with
+  `2 E = 3 F`, as in a closed surface, the total angle defect is `360` times the Euler
   characteristic, so positive curvature makes that positive
 
 ## References
@@ -342,7 +343,10 @@ theorem Geodesic.unique {V : Type u} [AddCommGroup V] (γ : Geodesic V) (t : Nat
 
 /-! ## Gauss-Bonnet Theorem -/
 
-/-- A closed surface made of flat triangles. -/
+/-- Flat triangles with glued corners and as many edges as in a closed surface.  This is weaker
+than a triangulated surface: only the number of edges is given, not which triangles share them,
+and the triangles around a vertex need not form a disc.  The theorem below holds without these
+conditions. -/
 structure TriangulatedSurface where
   /-- The vertices. -/
   vertices : Type
@@ -362,7 +366,7 @@ structure TriangulatedSurface where
   angle_sum : ∀ f, Path (∑ i, angle f i) 180
   /-- Number of edges. -/
   edges : Nat
-  /-- Every edge lies in two triangles. -/
+  /-- The number of edges if every edge lies in two triangles. -/
   edge_count : Path (2 * edges) (3 * Fintype.card faces)
 
 namespace TriangulatedSurface

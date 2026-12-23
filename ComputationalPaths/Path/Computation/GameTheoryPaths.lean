@@ -2,8 +2,8 @@
 # Game Theory via Computational Paths
 
 Strategies, Nash equilibrium, payoff functions, best response,
-zero-sum games, minimax aspects, dominance, Pareto optimality.
-All coherence witnessed by `Path`.
+zero-sum games, dominance, Pareto optimality, maps of games that keep the
+payoffs, mixed strategies and symmetric games.
 
 ## References
 
@@ -160,7 +160,7 @@ theorem dominant1_eq_game {S1 S2 : Type u} {g1 g2 : Game S1 S2}
 
 /-! ## Pareto Optimality -/
 
-/-- A profile is Pareto dominated if another profile improves both payoffs. -/
+/-- `q` Pareto improves `p`: no payoff is lower at `q`, and at least one is higher. -/
 noncomputable def ParetoImproves {S1 S2 : Type u} (g : Game S1 S2)
     (p q : Profile S1 S2) : Prop :=
   payoff1_at g q ≥ payoff1_at g p ∧
@@ -188,17 +188,22 @@ theorem pareto_eq {S1 S2 : Type u} (g : Game S1 S2)
 
 /-! ## Game Morphisms and Paths -/
 
-/-- A morphism between games that maps strategies. -/
+/-- A morphism between games: maps of the strategies of each player that keep both
+payoffs. -/
 structure GameMorphism (S1 S2 T1 T2 : Type u)
     (g : Game S1 S2) (h : Game T1 T2) where
   mapS1 : S1 → T1
   mapS2 : S2 → T2
+  payoff1_eq : ∀ s1 s2, h.payoff1 (mapS1 s1) (mapS2 s2) = g.payoff1 s1 s2
+  payoff2_eq : ∀ s1 s2, h.payoff2 (mapS1 s1) (mapS2 s2) = g.payoff2 s1 s2
 
 /-- Identity game morphism. -/
 noncomputable def GameMorphism.id {S1 S2 : Type u} (g : Game S1 S2) :
     GameMorphism S1 S2 S1 S2 g g where
   mapS1 := fun x => x
   mapS2 := fun x => x
+  payoff1_eq := fun _ _ => rfl
+  payoff2_eq := fun _ _ => rfl
 
 /-- Identity morphism maps profiles identically. -/
 theorem game_morph_id_profile {S1 S2 : Type u} (g : Game S1 S2)
@@ -214,6 +219,8 @@ noncomputable def GameMorphism.comp {S1 S2 T1 T2 U1 U2 : Type u}
     GameMorphism S1 S2 U1 U2 g k where
   mapS1 := f2.mapS1 ∘ f1.mapS1
   mapS2 := f2.mapS2 ∘ f1.mapS2
+  payoff1_eq := fun s1 s2 => (f2.payoff1_eq _ _).trans (f1.payoff1_eq s1 s2)
+  payoff2_eq := fun s1 s2 => (f2.payoff2_eq _ _).trans (f1.payoff2_eq s1 s2)
 
 /-- Morphism maps profiles. -/
 noncomputable def GameMorphism.mapProfile {S1 S2 T1 T2 : Type u}
@@ -226,6 +233,24 @@ theorem morph_id_profile {S1 S2 : Type u} (g : Game S1 S2)
     (p : Profile S1 S2) :
     (GameMorphism.id g).mapProfile p = p := by
   simp [GameMorphism.id, GameMorphism.mapProfile]
+
+/-- A profile whose image under a morphism is a Nash equilibrium is one itself. -/
+theorem GameMorphism.nash_of_map {S1 S2 T1 T2 : Type u} {g : Game S1 S2} {h : Game T1 T2}
+    (f : GameMorphism S1 S2 T1 T2 g h) (p : Profile S1 S2)
+    (hn : IsNashEquilibrium h (f.mapProfile p)) : IsNashEquilibrium g p := by
+  constructor
+  · intro s1'
+    rw [← f.payoff1_eq, ← f.payoff1_eq]
+    exact hn.1 (f.mapS1 s1')
+  · intro s2'
+    rw [← f.payoff2_eq, ← f.payoff2_eq]
+    exact hn.2 (f.mapS2 s2')
+
+/-- Games with one strategy each and different payoffs have no morphism between them. -/
+theorem no_morphism_of_payoff_ne {g h : Game PUnit.{u + 1} PUnit.{u + 1}}
+    (hne : g.payoff1 ⟨⟩ ⟨⟩ ≠ h.payoff1 ⟨⟩ ⟨⟩) :
+    ¬ Nonempty (GameMorphism PUnit PUnit PUnit PUnit g h) :=
+  fun ⟨f⟩ => hne (f.payoff1_eq ⟨⟩ ⟨⟩).symm
 
 /-! ## Game Equivalences as Paths -/
 
@@ -258,13 +283,30 @@ theorem game_path_trans_proof {S1 S2 : Type u}
 
 /-! ## Mixed Strategies -/
 
-/-- A mixed strategy is a probability distribution (list of weight-action pairs). -/
+/-- A mixed strategy: a probability distribution with finite support and rational weights,
+given by a list of weights and strategies.  The weights aren't negative and add up to 1.
+Different lists can describe the same distribution. -/
 structure MixedStrategy (S : Type u) where
-  support : List (Nat × S)
+  support : List (Rat × S)
+  nonneg : ∀ w ∈ support, 0 ≤ w.1
+  sum_one : (support.map Prod.fst).sum = 1
 
 /-- Pure strategy as a mixed strategy with weight 1. -/
 noncomputable def pureToMixed {S : Type u} (s : S) : MixedStrategy S :=
-  ⟨[(1, s)]⟩
+  ⟨[(1, s)], by simp; decide, by simp [Rat.add_zero]⟩
+
+/-- Each of two strategies with probability one half. -/
+noncomputable def evenMix {S : Type u} (s t : S) : MixedStrategy S :=
+  ⟨[(1 / 2, s), (1 / 2, t)], by simp; decide +kernel, by simp; decide +kernel⟩
+
+/-- The empty list isn't a mixed strategy. -/
+theorem MixedStrategy.support_ne_nil {S : Type u} (m : MixedStrategy S) :
+    m.support ≠ [] := by
+  intro h
+  have hs := m.sum_one
+  rw [h] at hs
+  have h01 : (0 : Rat) ≠ 1 := by decide
+  exact h01 hs
 
 /-- Two pure strategies are equal iff their underlying strategies are. -/
 theorem pureToMixed_eq {S : Type u} {s1 s2 : S} :
@@ -313,12 +355,21 @@ noncomputable def symmetric_payoff_path {S : Type u} (g : Game S S)
     Path (g.payoff1 s1 s2) (g.payoff2 s2 s1) :=
   Path.mk [Step.mk _ _ (hsym s1 s2)] (hsym s1 s2)
 
-/-- Symmetric game: Nash at (s1,s2) implies best response symmetry. -/
+/-- In a symmetric game, exchanging the strategies of a Nash equilibrium gives a Nash
+equilibrium. -/
 theorem symmetric_nash_br {S : Type u} (g : Game S S)
-    (_hsym : IsSymmetric g) (s1 s2 : S)
+    (hsym : IsSymmetric g) (s1 s2 : S)
     (hn : IsNashEquilibrium g ⟨s1, s2⟩) :
-    ∀ s1', g.payoff1 s1 s2 ≥ g.payoff1 s1' s2 :=
-  hn.1
+    IsNashEquilibrium g ⟨s2, s1⟩ := by
+  constructor
+  · intro s1'
+    show g.payoff1 s2 s1 ≥ g.payoff1 s1' s1
+    rw [hsym, hsym]
+    exact hn.2 s1'
+  · intro s2'
+    show g.payoff2 s2 s1 ≥ g.payoff2 s2 s2'
+    rw [← hsym, ← hsym]
+    exact hn.1 s2'
 
 end GameTheoryPaths
 end Computation

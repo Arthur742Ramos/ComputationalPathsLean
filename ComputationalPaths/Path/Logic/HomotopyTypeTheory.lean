@@ -1,16 +1,21 @@
 /-
 # Homotopy Type Theory via Computational Paths
 
-This module formalizes HoTT concepts using computational paths:
-univalence as Path equivalence, transport, n-types, truncation,
-higher inductive types modeled by Step, and encode-decode.
+This module states some notions of Homotopy Type Theory for computational paths:
+equivalences, a map from equivalences to equalities, n-types, truncation, the
+constructors of higher inductive types, and encode-decode.
 
 ## Mathematical Background
 
-Homotopy Type Theory interprets types as spaces and identity types
-as path spaces. Our computational paths framework naturally models
-this: `Path a b` is the identity type, `Path.trans` is concatenation,
-`Path.symm` is inversion, and `Step` provides the higher structure.
+Homotopy Type Theory interprets types as spaces and identity types as path spaces.
+Lean's equality is proof-irrelevant, so much of that theory degenerates here.  The
+computation rule of univalence is inconsistent (`no_univalence_computation`).
+
+The n-types and truncations below are about the equality `p.toEq` that a path carries.  In
+this sense every type is an n-type for every `n`, and a truncation is a copy of the type
+(`TruncationOp.incl_bijective`).  This says nothing about the traces of paths: a type with an
+element has different parallel paths, so its path spaces aren't all contractible
+(`paths_not_unique`).
 
 ## Key Results
 
@@ -18,11 +23,13 @@ this: `Path a b` is the identity type, `Path.trans` is concatenation,
 |-----------------------------|---------------------------------------|
 | `HTTStep`                   | Rewrite steps for HoTT operations    |
 | `PathEquiv`                 | Equivalence of types via paths        |
-| `NType`                     | n-type predicate                      |
-| `TruncationOp`              | Truncation operation                  |
-| `HITData`                   | Higher inductive type data            |
+| `NType`                     | n-types, for the underlying equality  |
+| `paths_not_unique`          | Parallel paths can be different       |
+| `TruncationOp`              | Truncation, by its universal property |
+| `HITData`                   | Constructors of a higher inductive type |
 | `EncodeDecode`              | Encode-decode method                  |
-| `univalence_coherence`      | Univalence coherence                  |
+| `univalence_coherence`      | `ua` of the identity is `rfl`         |
+| `no_univalence_computation` | The rule for transport along `ua` fails |
 
 ## References
 
@@ -86,30 +93,49 @@ noncomputable def PathEquiv.compose {A B C : Type u}
 
 /-! ## Univalence -/
 
-/-- Univalence principle: equivalences of types correspond to equalities.
-    We model this as a structure carrying the `ua` map and its computation
-    rule. -/
+/-- A map `ua` from equivalences of types to equalities that sends the identity to `rfl`.
+    The second field always holds, because equality proofs are unique.  The computation
+    rule of univalence, that transport along `ua e` is `e`, is left out: it contradicts
+    the uniqueness of equality proofs (`no_univalence_computation`). -/
 structure UnivalenceWitness where
   /-- An equivalence of types gives rise to an equality. -/
   ua : {A B : Type u} → PathEquiv A B → A = B
   /-- The identity equivalence gives reflexivity. -/
   ua_id : (A : Type u) → ua (PathEquiv.idEquiv A) = rfl
 
+/-- The equivalence of `Bool` with itself that exchanges the two values. -/
+noncomputable def boolSwap : PathEquiv Bool Bool where
+  toFun := not
+  invFun := not
+  right_inv := fun b => Path.stepChain (Bool.not_not b)
+  left_inv := fun b => Path.stepChain (Bool.not_not b)
+
+/-- No map from equivalences to equalities satisfies the computation rule of univalence.
+Transport along any proof of `Bool = Bool` is the identity, and `boolSwap` isn't. -/
+theorem no_univalence_computation :
+    ¬ ∃ ua : {A B : Type} → PathEquiv A B → A = B,
+      ∀ (A B : Type) (e : PathEquiv A B) (a : A), _root_.cast (ua e) a = e.toFun a := by
+  rintro ⟨ua, h⟩
+  exact absurd (h Bool Bool boolSwap true) (by simp [boolSwap])
+
 /-! ## n-Types -/
 
-/-- Predicate that a type is an n-type: all iterated path spaces
-    at level > n are contractible. -/
+/-- The n-types, with paths compared by their underlying equality only: the condition at
+    level 0 is `p.toEq = q.toEq`, not `p = q`.  It always holds (`every_type_is_ntype`), so
+    this isn't the statement that iterated spaces of computational paths are contractible,
+    which is false (`paths_not_unique`). -/
 inductive NType : Type u → Nat → Prop where
-  /-- A type is a 0-type (set) if all path spaces are propositional. -/
+  /-- A type is a 0-type (set) if parallel paths carry the same equality.  Their traces
+  may differ. -/
   | zero_type {A : Type u} :
       (∀ (a b : A) (p q : Path a b), p.toEq = q.toEq) →
       NType A 0
-  /-- A type is an (n+1)-type if all its path spaces are n-types. -/
+  /-- A type is an (n+1)-type if all its path spaces are n-types, in the same sense. -/
   | succ_type {A : Type u} {n : Nat} :
       (∀ (a b : A), NType (Path a b) n) →
       NType A (n + 1)
 
-/-- Every type is a 1-type by proof irrelevance. -/
+/-- Every type is a 1-type in the sense of `NType`, by proof irrelevance. -/
 theorem every_type_is_1type (A : Type u) : NType A 1 := by
   apply NType.succ_type
   intro a b
@@ -117,10 +143,24 @@ theorem every_type_is_1type (A : Type u) : NType A 1 := by
   intro p q _ _
   rfl
 
+/-- Every type is an n-type for every n in the sense of `NType`, by proof irrelevance. -/
+theorem every_type_is_ntype (n : Nat) (A : Type u) : NType A n := by
+  induction n generalizing A with
+  | zero => exact NType.zero_type fun _ _ _ _ => rfl
+  | succ n ih => exact NType.succ_type fun a b => ih (Path a b)
+
+/-- Computational paths are not unique: `Path.refl a` and the path with one step from `a` to
+`a` carry the same equality and have different traces. -/
+theorem paths_not_unique {A : Type u} (a : A) :
+    ∃ p q : Path a a, p.toEq = q.toEq ∧ p ≠ q :=
+  ⟨Path.refl a, Path.stepChain rfl, rfl, Path.refl_ne_ofEq a⟩
+
 /-! ## Truncation -/
 
-/-- Truncation operation: given a type A and a level n, produce the
-    n-truncation of A. We model this as a quotient. -/
+/-- An n-truncation of a type A, given by its universal property: maps from A to n-types
+    factor through the inclusion, in exactly one way.  Here n-types are those of `NType`,
+    for the underlying equality.  Every type is one (`every_type_is_ntype`), so this makes the carrier a copy of A
+    (`TruncationOp.incl_bijective`). -/
 structure TruncationOp (A : Type u) (n : Nat) where
   /-- The truncated type. -/
   carrier : Type u
@@ -133,15 +173,20 @@ structure TruncationOp (A : Type u) (n : Nat) where
   /-- The factoring map commutes with inclusion. -/
   factor_comm : {B : Type u} → (hB : NType B n) → (f : A → B) →
     (a : A) → factor hB f (incl a) = f a
+  /-- The factoring map is the only one that commutes with inclusion. -/
+  factor_unique : {B : Type u} → (hB : NType B n) → (f : A → B) → (g : carrier → B) →
+    (∀ a, g (incl a) = f a) → g = factor hB f
 
-/-- The 0-truncation (set truncation) quotients by full relation.
-    We model it here as the constant type for simplicity. -/
+/-- A 0-truncation (set truncation), given by its universal property for sets.  A set is
+    a type whose parallel paths carry the same equality, whatever their traces.  This
+    condition always holds, so the carrier is a copy of A
+    (`SetTruncation.incl_bijective`). -/
 structure SetTruncation (A : Type u) where
   /-- The set-truncated type. -/
   carrier : Type u
   /-- The inclusion map. -/
   incl : A → carrier
-  /-- All paths in the carrier are equal. -/
+  /-- Parallel paths in the carrier carry the same equality. -/
   path_irrel : (x y : carrier) → (p q : Path x y) → p.toEq = q.toEq
   /-- Factoring through the truncation. -/
   factor : {B : Type u} → (B_set : ∀ (x y : B) (p q : Path x y), p.toEq = q.toEq) →
@@ -149,11 +194,52 @@ structure SetTruncation (A : Type u) where
   /-- The factoring map commutes with inclusion. -/
   factor_comm : {B : Type u} → (hB : ∀ (x y : B) (p q : Path x y), p.toEq = q.toEq) →
     (f : A → B) → (a : A) → factor hB f (incl a) = f a
+  /-- The factoring map is the only one that commutes with inclusion. -/
+  factor_unique : {B : Type u} → (hB : ∀ (x y : B) (p q : Path x y), p.toEq = q.toEq) →
+    (f : A → B) → (g : carrier → B) → (∀ a, g (incl a) = f a) → g = factor hB f
+
+/-- A map through which every map factors in exactly one way is a bijection. -/
+theorem bijective_of_factor {A C : Type u} (incl : A → C)
+    (h : ∀ (B : Type u) (f : A → B), ∃ g : C → B, (∀ a, g (incl a) = f a) ∧
+      ∀ g' : C → B, (∀ a, g' (incl a) = f a) → g' = g) :
+    (∀ a b, incl a = incl b → a = b) ∧ ∀ c, ∃ a, incl a = c := by
+  constructor
+  · intro a b hab
+    obtain ⟨g, hg, _⟩ := h A id
+    exact (hg a).symm.trans ((_root_.congrArg g hab).trans (hg b))
+  · intro c
+    obtain ⟨g, _, hu⟩ := h (ULift.{u} Prop) fun _ => ⟨True⟩
+    have h₁ := hu (fun _ => ⟨True⟩) fun _ => rfl
+    have h₂ := hu (fun c => ⟨∃ a, incl a = c⟩) fun a =>
+      _root_.congrArg ULift.up (eq_true ⟨a, rfl⟩)
+    have h₃ := _root_.congrArg ULift.down (congrFun (h₁.trans h₂.symm) c)
+    exact _root_.cast h₃ True.intro
+
+/-- The carrier of an n-truncation is a copy of the type. -/
+theorem TruncationOp.incl_bijective {A : Type u} {n : Nat} (T : TruncationOp A n) :
+    (∀ a b, T.incl a = T.incl b → a = b) ∧ ∀ c, ∃ a, T.incl a = c :=
+  bijective_of_factor T.incl fun B f =>
+    ⟨T.factor (every_type_is_ntype n B) f, T.factor_comm _ f, T.factor_unique _ f⟩
+
+/-- The carrier of a set truncation is a copy of the type. -/
+theorem SetTruncation.incl_bijective {A : Type u} (T : SetTruncation A) :
+    (∀ a b, T.incl a = T.incl b → a = b) ∧ ∀ c, ∃ a, T.incl a = c :=
+  bijective_of_factor T.incl fun _ f =>
+    ⟨T.factor (fun _ _ _ _ => rfl) f, T.factor_comm _ f, T.factor_unique _ f⟩
+
+/-- Every type is its own n-truncation. -/
+def TruncationOp.self (A : Type u) (n : Nat) : TruncationOp A n where
+  carrier := A
+  incl := fun a => a
+  isNType := every_type_is_ntype n A
+  factor := fun _ f => f
+  factor_comm := fun _ _ _ => rfl
+  factor_unique := fun _ _ _ h => funext h
 
 /-! ## Higher Inductive Types -/
 
-/-- Data for a higher inductive type: point constructors and path
-    constructors, modeled by computational path steps. -/
+/-- The constructors of a higher inductive type: points, and paths with their ends.  This
+    is a directed graph; no type is generated from it here. -/
 structure HITData where
   /-- Point constructors. -/
   points : Type u
@@ -171,12 +257,20 @@ noncomputable def circleHIT : HITData where
   pathSrc := fun _ => PUnit.unit
   pathTgt := fun _ => PUnit.unit
 
-/-- The suspension ΣA as a HIT: two points, paths from each a:A. -/
+/-- The suspension ΣA as a HIT: two points, north (`false`) and south (`true`), and a path
+    from north to south for each a : A (HoTT Book, Section 6.5). -/
 noncomputable def suspensionHIT (A : Type u) : HITData where
-  points := A ⊕ A
+  points := ULift Bool
   pathGens := A
-  pathSrc := fun a => Sum.inl a
-  pathTgt := fun a => Sum.inr a
+  pathSrc := fun _ => ⟨false⟩
+  pathTgt := fun _ => ⟨true⟩
+
+/-- All paths of a suspension have the same ends, and these are different points. -/
+theorem suspensionHIT_ends {A : Type u} (a b : A) :
+    (suspensionHIT A).pathSrc a = (suspensionHIT A).pathSrc b ∧
+      (suspensionHIT A).pathTgt a = (suspensionHIT A).pathTgt b ∧
+      (suspensionHIT A).pathSrc a ≠ (suspensionHIT A).pathTgt a :=
+  ⟨rfl, rfl, fun h => Bool.noConfusion (_root_.congrArg ULift.down h)⟩
 
 /-! ## HTT Step -/
 
@@ -322,7 +416,7 @@ noncomputable def transport_refl_rweq {A : Type u} {B : A → Type u}
     {a : A} (x : B a) :=
   rweq_transport_refl_beta (A := A) (B := B) (a := a) x
 
-/-- n-type is closed under path spaces. -/
+/-- The path spaces of an (n+1)-type are n-types, in the sense of `NType`. -/
 theorem ntype_path_space {A : Type u} {n : Nat}
     (h : NType A (n + 1)) (a b : A) :
     NType (Path a b) n := by
@@ -339,7 +433,8 @@ noncomputable def encode_decode_rweq {A : Type u} {a₀ : A} {P : A → Type u}
       (Path.refl x) :=
   rweq_cmpA_inv_left (ed.encode_decode x)
 
-/-- Univalence coherence: ua of idEquiv is rfl. -/
+/-- `ua` of the identity is `rfl`.  This holds for every map from equivalences to
+equalities, by proof irrelevance. -/
 theorem univalence_coherence
     (U : UnivalenceWitness) (A : Type u) :
     U.ua (PathEquiv.idEquiv A) = rfl :=
@@ -350,7 +445,7 @@ theorem circleHIT_pathGens :
     circleHIT.pathGens = PUnit :=
   rfl
 
-/-- Suspension has the right number of path generators. -/
+/-- The path generators of the suspension of A are the elements of A. -/
 theorem suspensionHIT_pathGens (A : Type u) :
     (suspensionHIT A).pathGens = A :=
   rfl
