@@ -18,7 +18,9 @@ What is proved:
   constant presheaf `Bool` is not (`constBoolPsh_not_sheaf`).  The families that contain the
   identity or a map from a nonempty type are not a topology, because they are not stable under
   pullback (`no_top_of_nonempty`).
-- The Yoneda lemma: `yoneda_fwd` and `yoneda_bwd` are inverse to each other.
+- The Yoneda lemma: `yoneda_fwd` and `yoneda_bwd` are inverse to each other on sections and
+  on the components of morphisms.  The naturality path that a morphism stores need not come
+  back.
 - Right adjoints preserve terminal objects (`HTAdj.mapTerminal`), so `constBool` has no left
   adjoint, while exponentials have one (`expAdj`).
 - Any presheaf with the characteristic properties of the plus construction identifies two
@@ -471,8 +473,9 @@ noncomputable def yoneda_roundtrip {c : C.Obj} {F : HTPSh C} (s : F.sec c) :
     Path (yoneda_fwd (yoneda_bwd s)) s :=
   F.res_id c s
 
-/-- The other roundtrip: a morphism out of `yoneda C c` is determined by the section that it
-gives at the identity. -/
+/-- The other roundtrip, component by component: the components of a morphism out of
+`yoneda C c` are determined by the section that it gives at the identity.  Its naturality
+path `nat` need not be. -/
 noncomputable def yoneda_roundtrip' {c : C.Obj} {F : HTPSh C}
     (α : HTPShMor (yoneda C c) F) {d : C.Obj} (f : C.Hom d c) :
     Path ((yoneda_bwd (yoneda_fwd α)).comp_at d f) (α.comp_at d f) :=
