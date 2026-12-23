@@ -3,8 +3,20 @@ import ComputationalPaths.Birational.FlipsFlopsPaths
 /-!
 # Birational paths: path-preserving MMP
 
-This module models elementary MMP moves (flips, flops, divisorial contractions)
-as computational paths preserving canonical data.
+`MMPPathData` records three maps of a type, named after the elementary moves of the minimal model
+program (flips, flops, divisorial contractions), and a function that is constant along all of them.
+The three maps have the same law. The record says nothing about canonical divisors, nefness or
+termination, and no minimal model program is proved.
+
+The example `wallProgram` shows what the record leaves out. Its objects are a toric wall and a
+number of exceptional divisors, and the moves act on the numbers alone. Here a number `defect`
+counts the steps that are left. Flips and contractions lower it unless they do nothing
+(`defect_lt_or_eq`), so every run without flops stops. A flop keeps it (`defect_flop`) and can be
+repeated for ever.
+
+## References
+
+- Kollár and Mori, "Birational Geometry of Algebraic Varieties", Section 2.2
 -/
 
 namespace ComputationalPaths
@@ -15,14 +27,14 @@ open Path
 
 universe u
 
-/-- Path-preserving MMP data extending flip/flop data by contractions. -/
+/-- Flip and flop data with a third map `contract`, along which `canonical` is constant too. -/
 structure MMPPathData (X : Type u) where
   birational : FlipsFlopsPaths.FlipFlopPathData X
   contract : X → X
   contractPath : ∀ x : X,
     Path (birational.canonical (contract x)) (birational.canonical x)
 
-/-- Elementary moves in the birational MMP. -/
+/-- Names for the elementary moves of the minimal model program. -/
 inductive Move
   | flip
   | flop
@@ -88,6 +100,68 @@ noncomputable def flipThenFlopNormalize (x : X) :
   rweq_of_step (Path.Step.trans_refl_right _)
 
 end MMPPathData
+
+/-! ## Walls with exceptional divisors -/
+
+open FlipsFlopsPaths in
+/-- The moves on a toric wall together with a number of exceptional divisors: flips and flops act
+on the wall, and a contraction removes one divisor if there is one. -/
+noncomputable def wallProgram : MMPPathData (ToricWall × Nat) where
+  birational :=
+    { flip := fun x => (x.1.flip, x.2)
+      flop := fun x => (x.1.flop, x.2)
+      canonical := fun x => (x.1.base, 0)
+      center := fun x => (x.1.base, 0)
+      flipPath := fun x => Path.congrArg (fun w => (w, 0)) (toricFlipFlop.flipPath x.1)
+      flopPath := fun x => Path.congrArg (fun w => (w, 0)) (toricFlipFlop.flopPath x.1) }
+  contract := fun x => (x.1, x.2 - 1)
+  contractPath := fun _ => Path.refl _
+
+open FlipsFlopsPaths in
+/-- The number of steps that are left: one for each exceptional divisor, and one if the canonical
+divisor is negative on the curve of the wall. -/
+def defect (x : ToricWall × Nat) : Nat := x.2 + if x.1.canonicalNumber < 0 then 1 else 0
+
+open FlipsFlopsPaths in
+/-- A flip or a contraction lowers the defect or does nothing. -/
+theorem defect_lt_or_eq (m : Move) (hm : m ≠ Move.flop) (x : ToricWall × Nat) :
+    defect (wallProgram.applyMove m x) < defect x ∨ wallProgram.applyMove m x = x := by
+  obtain ⟨w, r⟩ := x
+  cases m with
+  | flop => exact absurd rfl hm
+  | flip =>
+    by_cases h : w.canonicalNumber < 0
+    · refine Or.inl ?_
+      show r + (if w.flip.canonicalNumber < 0 then 1 else 0) <
+        r + if w.canonicalNumber < 0 then 1 else 0
+      rw [if_neg (Int.not_lt.2 w.canonicalNumber_flip), if_pos h]
+      omega
+    · exact Or.inr (Prod.ext (if_neg h) rfl)
+  | contract =>
+    cases r with
+    | zero => exact Or.inr rfl
+    | succ r =>
+      refine Or.inl ?_
+      show r + (if w.canonicalNumber < 0 then 1 else 0) <
+        r + 1 + if w.canonicalNumber < 0 then 1 else 0
+      omega
+
+open FlipsFlopsPaths in
+/-- A flop keeps the defect. -/
+noncomputable def defect_flop (x : ToricWall × Nat) :
+    Path (defect (wallProgram.applyMove Move.flop x)) (defect x) :=
+  Path.stepChain (by
+    show x.2 + (if x.1.flop.canonicalNumber < 0 then 1 else 0) = _
+    rw [x.1.canonicalNumber_flop]
+    rfl)
+
+open FlipsFlopsPaths in
+/-- The defect is zero exactly if there is no divisor to contract and the canonical divisor isn't
+negative on the curve. -/
+theorem defect_eq_zero_iff (x : ToricWall × Nat) : defect x = 0 ↔
+    x.2 = 0 ∧ 0 ≤ x.1.canonicalNumber := by
+  unfold defect
+  split <;> omega
 
 end MMPPaths
 end Birational
