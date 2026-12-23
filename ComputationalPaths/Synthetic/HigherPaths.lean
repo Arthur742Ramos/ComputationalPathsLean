@@ -142,8 +142,9 @@ noncomputable def loopSpaceFun {X Y : Pointed} (f : PointedMap X Y) :
 /-! ## Higher coherences for loop space -/
 
 /-- Reassociation of four loops, along the two edges of the pentagon that pass through
-`(p · q) · (r · s)`. This is one of the two routes. That both routes agree is
-`OmegaGroupoid.pentagonCoherence`, for all paths. -/
+`(p · q) · (r · s)`. This is one of the two routes. The two routes are different rewrite
+certificates (`Path.pentagon_routes_ne`). The 3-cell `OmegaGroupoid.pentagonCoherence`
+relates them, for all paths. -/
 noncomputable def loop_pentagon {a : A} (p q r s : Ω a) :
     RwEq (loopConcat (loopConcat (loopConcat p q) r) s)
          (loopConcat p (loopConcat q (loopConcat r s))) :=

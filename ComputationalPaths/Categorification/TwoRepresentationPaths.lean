@@ -26,9 +26,12 @@ relation fails for the action without the coefficients
 (`unweighted_not_quantum`).
 
 `QuantumTwoRepBridge` links a 2-representation with the older record
-`CatQuantumGroupPathData`: the action on objects commutes with `e1` and `f1` and respects
-the crossing. In the example with the maximum of two numbers as
-`tensor`, exactly the monotone functions have such a bridge (`maxBridge_iff`).
+`CatQuantumGroupPathData`: the action on objects commutes with `e1`, `f1` and `tensor`,
+and these comparisons carry the image of each crossing to the crossing of the images, as
+paths with their traces. An action that erases all traces has no bridge to data with a
+crossing whose trace isn't empty (`no_bridge_of_erased_crossing`). In the example with the
+maximum of two numbers as `tensor`, exactly the monotone functions have a bridge
+(`maxBridge_iff`).
 -/
 
 namespace ComputationalPaths
@@ -303,9 +306,14 @@ theorem unweighted_not_quantum :
 
 end QuantumAction
 
-/-- Compatibility of the action `T` with the data `Q`: the action on objects commutes with `e1` and
-`f1`, and it sends `e1 X ⊗ f1 Y` to the other side of the crossing of the images,
-`f1 (T Y) ⊗ e1 (T X)`. -/
+/-- Compatibility of the action `T` with the data `Q`: the action on objects commutes with `e1`,
+`f1` and `tensor`, and it respects the crossing.
+
+In `crossingCoherence` both sides go from `T (e1 X ⊗ f1 Y)` to `f1 (T Y) ⊗ e1 (T X)`. The left side
+is the image of the crossing, followed by the comparisons. The right side is the comparisons,
+followed by the crossing of the images. The same family `tensorPath` is used for both orders of the
+factors. With a separate comparison for each order, traces could be chosen that always meet the
+condition. -/
 structure QuantumTwoRepBridge (Obj : Type u)
     (Q : CatQuantumGroupPathData Obj)
     (T : TwoRepresentationPathData Obj) where
@@ -313,10 +321,18 @@ structure QuantumTwoRepBridge (Obj : Type u)
     ∀ X : Obj, Path (T.actObj (Q.e1 X)) (Q.e1 (T.actObj X))
   fActionPath :
     ∀ X : Obj, Path (T.actObj (Q.f1 X)) (Q.f1 (T.actObj X))
-  crossingActionPath :
+  tensorPath :
+    ∀ X Y : Obj, Path (T.actObj (Q.tensor X Y)) (Q.tensor (T.actObj X) (T.actObj Y))
+  crossingCoherence :
     ∀ X Y : Obj,
-      Path (T.actObj (Q.tensor (Q.e1 X) (Q.f1 Y)))
-        (Q.tensor (Q.f1 (T.actObj Y)) (Q.e1 (T.actObj X)))
+      Path
+        (Path.trans (T.actMor (Q.crossingPath X Y))
+          (Path.trans (tensorPath (Q.f1 Y) (Q.e1 X))
+            (Path.map2 Q.tensor (fActionPath Y) (eActionPath X))))
+        (Path.trans
+          (Path.trans (tensorPath (Q.e1 X) (Q.f1 Y))
+            (Path.map2 Q.tensor (eActionPath X) (fActionPath Y)))
+          (Q.crossingPath (T.actObj X) (T.actObj Y)))
 
 namespace QuantumTwoRepBridge
 
@@ -324,6 +340,32 @@ variable {Obj : Type u}
 variable {Q : CatQuantumGroupPathData Obj}
 variable {T : TwoRepresentationPathData Obj}
 variable (B : QuantumTwoRepBridge Obj Q T)
+
+/-- The action keeps products of the form `e1 X ⊗ f1 Y`. -/
+noncomputable def tensorActionPath (X Y : Obj) :
+    Path (T.actObj (Q.tensor (Q.e1 X) (Q.f1 Y)))
+      (Q.tensor (Q.e1 (T.actObj X)) (Q.f1 (T.actObj Y))) :=
+  Path.trans (B.tensorPath (Q.e1 X) (Q.f1 Y))
+    (Path.map2 Q.tensor (B.eActionPath X) (B.fActionPath Y))
+
+/-- The action keeps products of the form `f1 Y ⊗ e1 X`. -/
+noncomputable def tensorActionPathSwapped (X Y : Obj) :
+    Path (T.actObj (Q.tensor (Q.f1 Y) (Q.e1 X)))
+      (Q.tensor (Q.f1 (T.actObj Y)) (Q.e1 (T.actObj X))) :=
+  Path.trans (B.tensorPath (Q.f1 Y) (Q.e1 X))
+    (Path.map2 Q.tensor (B.fActionPath Y) (B.eActionPath X))
+
+/-- The path from `T (e1 X ⊗ f1 Y)` to `f1 (T Y) ⊗ e1 (T X)` through the crossing of the images. -/
+noncomputable def crossingActionPath (X Y : Obj) :
+    Path (T.actObj (Q.tensor (Q.e1 X) (Q.f1 Y)))
+      (Q.tensor (Q.f1 (T.actObj Y)) (Q.e1 (T.actObj X))) :=
+  Path.trans (B.tensorActionPath X Y) (Q.crossingPath (T.actObj X) (T.actObj Y))
+
+/-- The path through the image of the crossing is `crossingActionPath`. -/
+noncomputable def crossingImagePath (X Y : Obj) :
+    Path (Path.trans (T.actMor (Q.crossingPath X Y)) (B.tensorActionPathSwapped X Y))
+      (B.crossingActionPath X Y) :=
+  B.crossingCoherence X Y
 
 /-- Step witness: right-unit normalization for crossing-action transport. -/
 noncomputable def crossingAction_step (X Y : Obj) :
@@ -333,13 +375,6 @@ noncomputable def crossingAction_step (X Y : Obj) :
         (Path.refl (Q.tensor (Q.f1 (T.actObj Y)) (Q.e1 (T.actObj X)))))
       (B.crossingActionPath X Y) :=
   Path.Step.trans_refl_right (B.crossingActionPath X Y)
-
-/-- The action keeps products of the form `e1 X ⊗ f1 Y`. -/
-noncomputable def tensorActionPath (X Y : Obj) :
-    Path (T.actObj (Q.tensor (Q.e1 X) (Q.f1 Y)))
-      (Q.tensor (Q.e1 (T.actObj X)) (Q.f1 (T.actObj Y))) :=
-  Path.trans (B.crossingActionPath X Y)
-    (Path.symm (Q.crossingPath (T.actObj X) (T.actObj Y)))
 
 noncomputable def crossingAction_rweq (X Y : Obj) :
     RwEq
@@ -379,7 +414,32 @@ noncomputable def trivialQuantumTwoRepBridge :
       trivialTwoRepresentationPathData where
   eActionPath := fun _ => Path.refl PUnit.unit
   fActionPath := fun _ => Path.refl PUnit.unit
-  crossingActionPath := fun _ _ => Path.refl PUnit.unit
+  tensorPath := fun _ _ => Path.refl PUnit.unit
+  crossingCoherence := fun _ _ => Path.refl _
+
+/-- The action on `PUnit` that erases all traces has no bridge to data with a crossing whose trace
+isn't empty: the two sides of `crossingCoherence` have traces of different lengths. -/
+theorem no_bridge_of_erased_crossing (Q : CatQuantumGroupPathData PUnit)
+    (hQ : (Q.crossingPath PUnit.unit PUnit.unit).steps ≠ []) :
+    ¬ Nonempty (QuantumTwoRepBridge PUnit Q trivialTwoRepresentationPathData) := by
+  rintro ⟨B⟩
+  have h := _root_.congrArg (fun p => p.steps.length)
+    (B.crossingCoherence PUnit.unit PUnit.unit).toEq
+  simp only [trivialTwoRepresentationPathData, Path.trans, Path.map2, Path.mapLeft, Path.mapRight,
+    Path.congrArg, Path.refl, List.length_append, List.length_map, List.length_nil] at h
+  have h' : (B.tensorPath PUnit.unit PUnit.unit).steps.length +
+      ((B.fActionPath PUnit.unit).steps.length + (B.eActionPath PUnit.unit).steps.length) =
+      (B.tensorPath PUnit.unit PUnit.unit).steps.length +
+      ((B.eActionPath PUnit.unit).steps.length + (B.fActionPath PUnit.unit).steps.length) +
+      (Q.crossingPath PUnit.unit PUnit.unit).steps.length := (Nat.zero_add _).symm.trans h
+  exact hQ (List.length_eq_zero_iff.1 (by omega))
+
+/-- Such data exist: the crossing on `PUnit` with one step. -/
+theorem oneStepCrossing_no_bridge :
+    ¬ Nonempty (QuantumTwoRepBridge PUnit
+      { trivialCatQuantumGroupPathData with crossingPath := fun _ _ => Path.stepChain rfl }
+      trivialTwoRepresentationPathData) :=
+  no_bridge_of_erased_crossing _ (by simp)
 
 /-- The natural numbers with the maximum as `tensor` and the identity for the three maps. -/
 noncomputable def maxQuantumData : CatQuantumGroupPathData Nat where
@@ -393,6 +453,14 @@ noncomputable def maxQuantumData : CatQuantumGroupPathData Nat where
   counitPath := fun x => Path.stepChain (Nat.max_self x).symm
   braidHexagonPath := fun x y z => Path.stepChain (Nat.max_assoc x y z)
 
+/-- One-step paths along the two ways round a square have the same trace. -/
+theorem stepChain_square {A : Type u} {a b c d : A} (h₁ : a = b) (h₂ : b = d) (h₃ : a = c)
+    (h₄ : c = d) :
+    Path.trans (Path.stepChain h₁) (Path.stepChain h₂) =
+      Path.trans (Path.stepChain h₃) (Path.stepChain h₄) := by
+  subst h₁ h₂ h₃
+  rfl
+
 /-- The action of a function `f` on the numbers has a bridge to `maxQuantumData` exactly if `f` is
 monotone. -/
 theorem maxBridge_iff (f : Nat → Nat) :
@@ -400,15 +468,22 @@ theorem maxBridge_iff (f : Nat → Nat) :
       ∀ x y, x ≤ y → f x ≤ f y := by
   constructor
   · rintro ⟨B⟩ x y h
-    have h1 : f (max x y) = max (f y) (f x) := (B.crossingActionPath x y).toEq
+    have h1 : f (max x y) = max (f x) (f y) := (B.tensorPath x y).toEq
     rw [Nat.max_eq_right h] at h1
     omega
   · intro h
-    refine ⟨⟨fun _ => Path.refl _, fun _ => Path.refl _, fun x y => Path.stepChain ?_⟩⟩
-    show f (max x y) = max (f y) (f x)
-    rcases Nat.le_total x y with h1 | h1
-    · rw [Nat.max_eq_right h1, Nat.max_eq_left (h x y h1)]
-    · rw [Nat.max_eq_left h1, Nat.max_eq_right (h y x h1)]
+    have hf : ∀ x y, f (max x y) = max (f x) (f y) := by
+      intro x y
+      rcases Nat.le_total x y with h1 | h1
+      · rw [Nat.max_eq_right h1, Nat.max_eq_right (h x y h1)]
+      · rw [Nat.max_eq_left h1, Nat.max_eq_left (h y x h1)]
+    exact ⟨{
+      eActionPath := fun _ => Path.refl _
+      fActionPath := fun _ => Path.refl _
+      tensorPath := fun x y => Path.stepChain (hf x y)
+      crossingCoherence := fun x y => Path.stepChain
+        (stepChain_square (_root_.congrArg f (Nat.max_comm x y)) (hf y x) (hf x y)
+          (Nat.max_comm (f x) (f y))) }⟩
 
 end TwoRepresentationPaths
 end Categorification
