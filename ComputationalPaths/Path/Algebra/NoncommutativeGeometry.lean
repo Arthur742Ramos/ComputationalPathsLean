@@ -13,6 +13,8 @@ import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths.Path.Algebra.NoncommutativeGeometry
 
+universe u
+
 /-! ## Representative extended noncommutative-geometry paths -/
 
 @[inline] noncomputable def gelfand_rep_triple
@@ -63,34 +65,34 @@ theorem real_sym_gam_roundtrip_length
     ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.real_sym_gam_roundtrip]
 
 @[inline] noncomputable def deformation_unit_chain
-    (A : ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.CStarAlg)
+    (A : Type u) [Ring A] [Algebra ℂ A]
     (DQ : ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.DeformationQuantData A)
-    (f : Nat → A.Carrier) :=
+    (f : Nat → A) :=
   ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.deformation_unit_chain A DQ f
 
 theorem deformation_unit_chain_length
-    (A : ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.CStarAlg)
+    (A : Type u) [Ring A] [Algebra ℂ A]
     (DQ : ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.DeformationQuantData A)
-    (f : Nat → A.Carrier) :
+    (f : Nat → A) :
     _root_.ComputationalPaths.Path.length (deformation_unit_chain A DQ f) =
       _root_.ComputationalPaths.Path.length
         (DQ.unitL (DQ.starSeries
           (ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.DeformationQuantData.const
-            A.one) f)) +
+            (1 : A)) f)) +
       _root_.ComputationalPaths.Path.length (DQ.unitL f) := by
   simp [deformation_unit_chain,
     ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.deformation_unit_chain]
 
 @[inline] noncomputable def deformation_first_chain
-    (A : ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.CStarAlg)
+    (A : Type u) [Ring A] [Algebra ℂ A]
     (DQ : ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.DeformationQuantData A)
-    (a b : A.Carrier) :=
+    (a b : A) :=
   ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.deformation_first_chain A DQ a b
 
 theorem deformation_first_chain_length
-    (A : ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.CStarAlg)
+    (A : Type u) [Ring A] [Algebra ℂ A]
     (DQ : ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep.DeformationQuantData A)
-    (a b : A.Carrier) :
+    (a b : A) :
     _root_.ComputationalPaths.Path.length (deformation_first_chain A DQ a b) =
       _root_.ComputationalPaths.Path.length (DQ.firstOrder a b) +
       _root_.ComputationalPaths.Path.length

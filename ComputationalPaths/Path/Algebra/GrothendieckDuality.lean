@@ -14,9 +14,13 @@ and Serre duality.
   `exactTriangle_ne_point` is about sequences with composite zero that aren't exact
 - `GrothendieckDualityData.homEquiv`: the bijection between maps `f_* C → D` and `C → f^! D`
 - `squareDuality`: a duality in which the functors aren't the identity
-- `SerreDualityData.dim_eq`: the dimension is determined by the dualizing complex
+- `GrothendieckDualityData.dualizingComplex_eq_zero` and `SerreDualityData.dim_eq_zero`: for
+  complexes in the degrees `n ≥ 0` the dualizing complex is zero in positive degrees, so only
+  dimension 0 occurs in `SerreDualityData`
 
-The derived category isn't constructed, and no duality for a map of schemes is proved.
+The derived category isn't constructed, and no duality for a map of schemes is proved. Serre duality
+for a variety of positive dimension needs complexes with terms in negative degrees, because
+`Hⁱ(X, F)` is the homology of the pushforward in degree `-i`. They aren't treated here.
 
 ## References
 
@@ -565,11 +569,113 @@ noncomputable def squareDuality : GrothendieckDualityData.{u} where
   triangle_left := fun _ => ChainMap.ext fun _ x => Prod.ext (add_zero x.1) (zero_add x.2)
   triangle_right := fun _ => ChainMap.ext fun _ x => Prod.ext (add_zero x.1) (zero_add x.2)
 
+/-! ## The dualizing complex in positive degrees -/
+
+namespace ChainComplex
+
+/-- The complex without its term of degree 0, moved down by one, with the differential `-∂`. -/
+noncomputable def tail (D : ChainComplex.{u}) : ChainComplex.{u} where
+  obj := fun n => D.obj (n + 1)
+  diff := fun n => -D.diff (n + 1)
+  diff_sq := fun n x => by
+    show -D.diff (n + 1) (-D.diff (n + 2) x) = 0
+    rw [map_neg, neg_neg]
+    exact D.diff_sq (n + 1) x
+
+/-- A complex without homology that covers the terms of `D` in positive degrees: the cone of the
+identity of `D.tail`. -/
+noncomputable def cover (D : ChainComplex.{u}) : ChainComplex.{u} := cone (ChainMap.id D.tail)
+
+/-- The map from the cover: `∂` in degree 0, and the first component in positive degrees. -/
+noncomputable def coverMap (D : ChainComplex.{u}) : ChainMap D.cover D where
+  map := fun n => match n with
+    | 0 => D.diff 0
+    | n + 1 => AddMonoidHom.fst (D.obj (n + 1)) (D.obj (n + 2))
+  comm := fun n x => match n, x with
+    | 0, x => by
+      let a : D.obj 1 := x.1
+      let b : D.obj 2 := x.2
+      show D.diff 0 (a + -D.diff 1 b) = D.diff 0 a
+      rw [map_add, map_neg, D.diff_sq, neg_zero, add_zero]
+    | n + 1, x => by
+      show -(-D.diff (n + 1) x.1) = D.diff (n + 1) x.1
+      exact neg_neg _
+
+/-- A cycle `(a, b)` of the cover is the boundary of `(b, 0)`. -/
+theorem cover_homology (D : ChainComplex.{u}) (n : Nat) (z : D.cover.Homology n) : z = 0 := by
+  have hsnd : ∀ n (a : D.obj (n + 1)) (b : D.obj (n + 2)),
+      D.cover.diff n ((a, b) : D.obj (n + 1) × D.obj (n + 2)) = 0 → a + -D.diff (n + 1) b = 0
+    | 0, _, _, h => h
+    | _ + 1, _, _, h => _root_.congrArg Prod.snd h
+  induction z using QuotientAddGroup.induction_on with
+  | H x =>
+    obtain ⟨x, hx⟩ := x
+    refine (D.cover.toData.homologyClass_eq_zero_iff hx).2 ?_
+    match n, x, hx with
+    | 0, x, _ =>
+      let b : D.obj 1 := x
+      refine ⟨((b, 0) : D.obj 1 × D.obj 2), ?_⟩
+      show b + -D.diff 1 0 = b
+      rw [map_zero, neg_zero, add_zero]
+    | n + 1, x, hx =>
+      let a : D.obj (n + 1) := x.1
+      let b : D.obj (n + 2) := x.2
+      have h : a + -D.diff (n + 1) b = 0 := hsnd n a b hx
+      refine ⟨((b, 0) : D.obj (n + 2) × D.obj (n + 3)), Prod.ext ?_ ?_⟩
+      · show -(-D.diff (n + 1) b) = a
+        rw [neg_neg]
+        exact (add_neg_eq_zero.1 h).symm
+      · show b + -D.diff (n + 2) 0 = b
+        rw [map_zero, neg_zero, add_zero]
+
+/-- If a complex has no homology in degree 0, there is only one chain map to the integers in
+degree 0. -/
+theorem eq_of_homology_zero {X : ChainComplex.{u}} (h : ∀ z : X.Homology 0, z = 0)
+    (f g : ChainMap X point) : f = g := by
+  have key : ∀ (k : ChainMap X point) (x : X.obj 0), k.map 0 x = 0 := fun k x => by
+    obtain ⟨y, rfl⟩ := (X.toData.homologyClass_eq_zero_iff (n := 0) (x := x) True.intro).1 (h _)
+    exact k.comm 0 y
+  refine ChainMap.ext fun n x => ?_
+  cases n with
+  | zero => rw [key, key]
+  | succ n => rfl
+
+end ChainComplex
+
+/-- The dualizing complex is zero in positive degrees. The map to it from its cover corresponds
+to a map from the pushforward of the cover to `ℤ`, which is zero because that pushforward has no
+homology. -/
+theorem GrothendieckDualityData.dualizingComplex_eq_zero (G : GrothendieckDualityData.{u}) (n : Nat)
+    (x : G.dualizingComplex.obj (n + 1)) : x = 0 := by
+  let D := G.dualizingComplex
+  -- the pushforward of the trivial complex is trivial
+  have h0 : ∀ z : (G.pushForward.mapObj ChainComplex.trivial).Homology 0, z = 0 := fun z => by
+    have h1 : ChainMap.id (G.pushForward.mapObj ChainComplex.trivial) = ChainMap.zero _ _ :=
+      (G.homEquiv _ _).injective (ChainMap.ext fun n x => by
+        obtain rfl : x = 0 := rfl
+        rw [_root_.map_zero, _root_.map_zero])
+    rw [← ChainMap.homologyMap_id _ 0 z, h1]
+    induction z using QuotientAddGroup.induction_on with
+    | H x => rfl
+  have hq : QuasiIso (ChainMap.zero D.cover ChainComplex.trivial) := fun n =>
+    ⟨fun a b _ => (D.cover_homology n a).trans (D.cover_homology n b).symm,
+      fun z => ⟨0, by
+        induction z using QuotientAddGroup.induction_on with
+        | H x => rfl⟩⟩
+  have h2 : ∀ z : (G.pushForward.mapObj D.cover).Homology 0, z = 0 := fun z =>
+    (G.pushForward.map_quasiIso _ hq 0).1 ((h0 _).trans (h0 _).symm)
+  have h3 : D.coverMap = ChainMap.zero D.cover D :=
+    (G.homEquiv D.cover ChainComplex.point).symm.injective
+      (ChainComplex.eq_of_homology_zero h2 _ _)
+  exact _root_.congrArg (fun k : ChainMap D.cover D =>
+    k.map (n + 1) ((x, 0) : D.obj (n + 1) × D.obj (n + 2))) h3
+
 /-! ## Serre Duality -/
 
-/-- Serre duality data for a smooth projective variety: a duality whose dualizing complex has
-homology only in the degree `dim`, where it isn't zero. For a smooth variety this homology is the
-canonical sheaf. -/
+/-- Serre duality data in the shape that it has for a smooth projective variety: a duality whose
+dualizing complex has homology only in the degree `dim`, where it isn't zero. For a smooth variety
+this homology is the canonical sheaf. With the complexes of this file, which start in degree 0, the
+only possible dimension is 0; see `SerreDualityData.dim_eq_zero`. -/
 structure SerreDualityData where
   /-- Dimension of the variety. -/
   dim : Nat
@@ -588,6 +694,20 @@ theorem SerreDualityData.dim_eq (S T : SerreDualityData.{u}) (hST : S.duality = 
   have h0 := S.homology_eq_zero T.dim (Ne.symm hne)
   rw [hST] at h0
   exact hz (h0 z)
+
+/-- The dimension is 0. For complexes that start in degree 0 the dualizing complex has no homology
+in positive degrees, so varieties of positive dimension aren't covered. -/
+theorem SerreDualityData.dim_eq_zero (S : SerreDualityData.{u}) : S.dim = 0 := by
+  obtain ⟨n, d, h, h'⟩ := S
+  cases n with
+  | zero => rfl
+  | succ n =>
+    obtain ⟨z, hz⟩ := h'
+    refine absurd ?_ hz
+    induction z using QuotientAddGroup.induction_on with
+    | H x =>
+      obtain rfl : x = 0 := Subtype.ext (d.dualizingComplex_eq_zero n x.1)
+      rfl
 
 /-- Serre duality for a point. -/
 noncomputable def SerreDualityData.point : SerreDualityData.{u} where

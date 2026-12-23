@@ -2273,7 +2273,9 @@ noncomputable def koszul : List R → ModuleComplex R
   | x :: xs => coneOf x (koszul xs)
 
 /-- The list is a regular sequence, read from its end: each `x` is regular on the quotient of the
-ring by the entries after it, which is the homology of degree 0 of their Koszul complex. -/
+ring by the entries after it, which is the homology of degree 0 of their Koszul complex. The
+quotient by all entries may be zero, which some authors exclude; the notion here is also called
+weakly regular. -/
 def IsRegular : List R → Prop
   | [] => True
   | x :: xs => IsRegular xs ∧ (koszul xs).RegularOn x
@@ -2315,7 +2317,8 @@ noncomputable def koszul_rweq (n : Nat) (x : K.complex.term (n + 2)) :
     RwEq (Path.trans (K.ddZero n x) (Path.refl _)) (K.ddZero n x) :=
   hom_right_unit _
 
-/-- One integer is a regular sequence exactly when it isn't zero. -/
+/-- One integer is a regular sequence exactly when it isn't zero. The integers 1 and -1 are
+included, because the quotient may be zero. -/
 theorem isRegular_int_iff (a : ℤ) : ModuleComplex.IsRegular [a] ↔ a ≠ 0 := by
   constructor
   · rintro ⟨-, h⟩ rfl

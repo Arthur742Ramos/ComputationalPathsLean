@@ -1110,7 +1110,8 @@ theorem isCompactOp_of_proper [ProperSpace H] (T : H →L[ℂ] H) : IsCompactOp 
 end Compact
 
 /-- Fredholm module (A, H, F): a representation on a Hilbert space and a self-adjoint operator with
-`F² = 1`, whose commutators with the algebra are compact. -/
+`F² = 1`, whose commutators with the algebra are compact. No grading of the space is recorded, so
+this is an odd Fredholm module; an even one has in addition a grading for which `F` is odd. -/
 structure FredholmModule where
   alg : CStarAlg.{u}
   HSpace : Type u
@@ -1167,7 +1168,9 @@ theorem fredholm_F_rep_prod (a b : FM.alg.Carrier) :
   rw [map_sub, sub_add_sub_cancel]
 
 /-- Theorem 49: for a projection `e` the operator `F e F e - e` is compact. So `e F e` is invertible
-modulo compact operators on the range of `e`, and its index is the pairing of `F` with `e`. -/
+modulo compact operators on the range of `e`. It is self-adjoint there, so its index is zero. The
+index that pairs `F` with `e` is that of `e F e` from the even to the odd part of the range, for a
+grading that `FredholmModule` doesn't record. -/
 theorem index_pairing (e : Projection FM.alg) :
     IsCompactOp (FM.F.comp ((FM.rep e.elem).comp (FM.F.comp (FM.rep e.elem))) - FM.rep e.elem) := by
   have h := (FM.F_commutes e.elem).comp_right (FM.F.comp (FM.rep e.elem))
@@ -1188,9 +1191,10 @@ noncomputable def index_pairing_idem (e : Projection FM.alg) (h : FM.HSpace) :
 -- Section 11: KK-Theory Structure
 -- ============================================================================
 
-/-- Kasparov module for KK(A, B), in the normalized form with `F² = 1`: a Hilbert module over `B` with a
+/-- Kasparov module, in the normalized form with `F² = 1`: a Hilbert module over `B` with a
 representation of `A` by adjointable operators and a self-adjoint operator `F`, whose commutators
-with `A` are compact. The compact operators of a Hilbert module are the limits in norm of sums of the
+with `A` are compact. No grading is recorded, so these are the modules for the odd group KK¹(A, B);
+those for KK(A, B) have in addition a grading for which `F` is odd. The compact operators of a Hilbert module are the limits in norm of sums of the
 operators `p ↦ m ⟨n, p⟩`. -/
 structure KasparovMod (A B : CStarAlg.{u}) where
   Mod : Type u

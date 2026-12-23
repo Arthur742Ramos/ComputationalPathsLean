@@ -75,7 +75,8 @@ noncomputable def rweq_of_lie_step {A : Type u} {a b : A}
 
 /-! ## Lie Bracket Structure -/
 
-/-- Lie bracket data: antisymmetric biadditive operation with Jacobi identity. -/
+/-- Lie bracket data: antisymmetric biadditive operation with Jacobi identity. The law `[x, x] = 0`
+isn't a field. Antisymmetry gives `2 [x, x] = 0`, which is enough if no element has order 2. -/
 structure LieBracketData (A : Type u) where
   bracket : A → A → A
   zero : A
@@ -505,7 +506,8 @@ end SolvableData
 /-- A root system in the additive group of `L`: a finite family of different elements, the roots,
 with coroots, which are additive functions to the integers. A coroot has the value 2 at its root,
 and the reflection `x ↦ x - ⟨x, α⟩ α` permutes the roots and their coroots. For a semisimple Lie
-algebra the roots lie in the dual of a Cartan subalgebra; the bracket of `L` isn't used here. -/
+algebra the roots lie in the dual of a Cartan subalgebra; the bracket of `L` isn't used here. The
+roots needn't generate the group, and `2α` may be a root together with `α`. -/
 structure RootData where
   /-- The names of the roots. -/
   index : Type

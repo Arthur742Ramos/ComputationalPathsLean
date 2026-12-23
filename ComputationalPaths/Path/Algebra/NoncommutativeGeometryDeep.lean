@@ -9,9 +9,10 @@ Kasparov modules) have the same names here and are the same objects.
 
 - `GelfandNaimarkRep`: faithful cyclic *-representations; `gelfand_faithful_cyc`: an element is
   determined by its values on the orbit of the cyclic vector
-- `DeformationQuantData`: star products `a ⋆ b = ab + ħ B₁(a, b) + …`
-- `poisson_leibniz`: on a commutative algebra the first-order commutator is a derivation in each
-  argument
+- `DeformationQuantData`: star products `a ⋆ b = ab + ħ B₁(a, b) + …` on a complex algebra
+- `poisson_leibniz`, `poisson_leibniz_right` and `poisson_jacobi`: on a commutative algebra the
+  first-order commutator is a Poisson bracket
+- `heisenbergDeformation`: a star product with `{x, y} = z`
 
 That every C*-algebra has a faithful representation (Gelfand and Naimark) and that every Poisson
 bracket has a star product (Kontsevich) isn't proved.
@@ -25,6 +26,8 @@ bracket has a star product (Kontsevich) isn't proved.
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Algebra.NoncommutativeGeomDeep
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
+import Mathlib.Algebra.TrivSqZeroExt.Basic
+import Mathlib.Tactic.LinearCombination
 
 namespace ComputationalPaths
 namespace Path
@@ -219,7 +222,9 @@ noncomputable def complexRep : GelfandNaimarkRep NoncommutativeGeomDeep.complexA
 -- Section 14: Real/graded data using Sym and Gam
 -- ============================================================================
 
-/-- Real-graded package for spectral triples using ASCII names `Sym` and `Gam`. -/
+/-- A spectral triple with two commuting involutions `Sym` and `Gam` of its space. For the real
+structure `J` and the grading `γ` of a real spectral triple the following is missing: that `J` is
+antiunitary with `J² = ±1` and `γ` is unitary, and how they commute with `D` and with the algebra. -/
 structure RealGradedData where
   triple : SpectralTriple.{u}
   Sym : triple.HSpace -> triple.HSpace
@@ -275,48 +280,53 @@ noncomputable def real_gam_after_sym_sq (h : RG.triple.HSpace) :
 -- Section 15: Deformation Quantization
 -- ============================================================================
 
-/-- A formal deformation of the product of `A`: bilinear maps `B₀, B₁, …`, with `B₀` the product, such
-that `a ⋆ b = ab + ħ B₁(a, b) + ħ² B₂(a, b) + …` is associative and 1 is its unit. -/
-structure DeformationQuantData (A : CStarAlg.{u}) where
+/-- A formal deformation of the product of a complex algebra `R`: bilinear maps `B₀, B₁, …`, with
+`B₀` the product, such that `a ⋆ b = ab + ħ B₁(a, b) + ħ² B₂(a, b) + …` is associative and 1 is its
+unit.
+
+`R` is any algebra, for example the smooth functions on a manifold, and needn't be a C*-algebra. The
+derivations of a commutative C*-algebra are zero, so there the bracket `poisson` would always be
+zero, by `poisson_leibniz`. -/
+structure DeformationQuantData (R : Type u) [Ring R] [Algebra ℂ R] where
   /-- The maps `Bₙ`. -/
-  coeff : Nat -> A.Carrier -> A.Carrier -> A.Carrier
-  coeff_add_left : ∀ n a b c, coeff n (A.add a b) c = A.add (coeff n a c) (coeff n b c)
-  coeff_add_right : ∀ n a b c, coeff n a (A.add b c) = A.add (coeff n a b) (coeff n a c)
+  coeff : Nat -> R -> R -> R
+  coeff_add_left : ∀ n a b c, coeff n (a + b) c = coeff n a c + coeff n b c
+  coeff_add_right : ∀ n a b c, coeff n a (b + c) = coeff n a b + coeff n a c
   coeff_smul_left : ∀ n (t : ℂ) a b, coeff n (t • a) b = t • coeff n a b
   coeff_smul_right : ∀ n (t : ℂ) a b, coeff n a (t • b) = t • coeff n a b
-  zeroth : (a b : A.Carrier) -> Path (coeff 0 a b) (A.mul a b)
+  zeroth : (a b : R) -> Path (coeff 0 a b) (a * b)
   /-- 1 is a left unit: the corrections vanish at it. -/
-  unit_left : ∀ n a, coeff (n + 1) A.one a = A.zero
+  unit_left : ∀ n a, coeff (n + 1) 1 a = 0
   /-- 1 is a right unit. -/
-  unit_right : ∀ n a, coeff (n + 1) a A.one = A.zero
+  unit_right : ∀ n a, coeff (n + 1) a 1 = 0
   /-- The coefficient of `ħⁿ` in `(a ⋆ b) ⋆ c = a ⋆ (b ⋆ c)`. -/
   assoc : ∀ n a b c, ∑ p ∈ Finset.antidiagonal n, coeff p.1 (coeff p.2 a b) c =
     ∑ p ∈ Finset.antidiagonal n, coeff p.1 a (coeff p.2 b c)
 
 namespace DeformationQuantData
 
-variable {A} (DQ : DeformationQuantData A)
+variable {R : Type u} [Ring R] [Algebra ℂ R] (DQ : DeformationQuantData R)
 
 /-- The star product of two elements: the coefficients of a series in `ħ`. -/
-def starProd (a b : A.Carrier) : Nat -> A.Carrier := fun n => DQ.coeff n a b
+def starProd (a b : R) : Nat -> R := fun n => DQ.coeff n a b
 
 /-- The star product of two series in `ħ`. -/
-noncomputable def starSeries (f g : Nat -> A.Carrier) : Nat -> A.Carrier := fun n =>
+noncomputable def starSeries (f g : Nat -> R) : Nat -> R := fun n =>
   ∑ p ∈ Finset.antidiagonal n, ∑ q ∈ Finset.antidiagonal p.2, DQ.coeff p.1 (f q.1) (g q.2)
 
 /-- An element as a constant series. -/
-def const (a : A.Carrier) : Nat -> A.Carrier := fun n => if n = 0 then a else 0
+def const (a : R) : Nat -> R := fun n => if n = 0 then a else 0
 
-theorem coeff_zero_left (n : Nat) (b : A.Carrier) : DQ.coeff n 0 b = 0 := by
+theorem coeff_zero_left (n : Nat) (b : R) : DQ.coeff n 0 b = 0 := by
   have h := DQ.coeff_smul_left n 0 0 b
   rwa [zero_smul, zero_smul] at h
 
-theorem coeff_zero_right (n : Nat) (a : A.Carrier) : DQ.coeff n a 0 = 0 := by
+theorem coeff_zero_right (n : Nat) (a : R) : DQ.coeff n a 0 = 0 := by
   have h := DQ.coeff_smul_right n 0 a 0
   rwa [zero_smul, zero_smul] at h
 
 /-- The product of a constant with a series. -/
-theorem starSeries_const (a : A.Carrier) (g : Nat -> A.Carrier) (n : Nat) :
+theorem starSeries_const (a : R) (g : Nat -> R) (n : Nat) :
     DQ.starSeries (const a) g n = ∑ p ∈ Finset.antidiagonal n, DQ.coeff p.1 a (g p.2) := by
   refine Finset.sum_congr rfl fun p _ => ?_
   rw [Finset.sum_eq_single (0, p.2)]
@@ -332,7 +342,7 @@ theorem starSeries_const (a : A.Carrier) (g : Nat -> A.Carrier) (n : Nat) :
     exact absurd (Finset.mem_antidiagonal.2 (Nat.zero_add _)) h
 
 /-- The star product of two constants has the coefficients `Bₙ(a, b)`. -/
-theorem starSeries_const_const (a b : A.Carrier) :
+theorem starSeries_const_const (a b : R) :
     DQ.starSeries (const a) (const b) = DQ.starProd a b := by
   funext n
   rw [DQ.starSeries_const, Finset.sum_eq_single (n, 0)]
@@ -348,7 +358,7 @@ theorem starSeries_const_const (a b : A.Carrier) :
     exact absurd (Finset.mem_antidiagonal.2 (Nat.add_zero _)) h
 
 /-- 1 is a left unit for series. -/
-noncomputable def unitL (f : Nat -> A.Carrier) : Path (DQ.starSeries (const A.one) f) f :=
+noncomputable def unitL (f : Nat -> R) : Path (DQ.starSeries (const 1) f) f :=
   Path.stepChain (funext fun n => by
     rw [DQ.starSeries_const, Finset.sum_eq_single (0, n)]
     · exact (DQ.zeroth _ _).toEq.trans (_root_.one_mul _)
@@ -362,16 +372,16 @@ noncomputable def unitL (f : Nat -> A.Carrier) : Path (DQ.starSeries (const A.on
     · intro h
       exact absurd (Finset.mem_antidiagonal.2 (Nat.zero_add _)) h)
 
-/-- The first-order term of `a ⋆ b - b ⋆ a`. If `A` is commutative it is the Poisson bracket that the
+/-- The first-order term of `a ⋆ b - b ⋆ a`. If `R` is commutative it is the Poisson bracket that the
 deformation quantizes. -/
-def poisson (a b : A.Carrier) : A.Carrier := DQ.coeff 1 a b - DQ.coeff 1 b a
+def poisson (a b : R) : R := DQ.coeff 1 a b - DQ.coeff 1 b a
 
 /-- The commutator `a ⋆ b - b ⋆ a` as a series. -/
-noncomputable def commutator (a b : A.Carrier) : Nat -> A.Carrier := fun n =>
+noncomputable def commutator (a b : R) : Nat -> R := fun n =>
   DQ.starSeries (const a) (const b) n - DQ.starSeries (const b) (const a) n
 
 /-- The coefficient of `ħ` in the commutator. -/
-noncomputable def firstOrder (a b : A.Carrier) :
+noncomputable def firstOrder (a b : R) :
     Path (DQ.commutator a b 1) (DQ.poisson a b) :=
   Path.stepChain (by
     unfold commutator
@@ -379,7 +389,7 @@ noncomputable def firstOrder (a b : A.Carrier) :
     rfl)
 
 /-- The first-order part of associativity: `a B₁(b, c) - B₁(ab, c) + B₁(a, bc) - B₁(a, b) c = 0`. -/
-theorem first_cocycle (a b c : A.Carrier) :
+theorem first_cocycle (a b c : R) :
     a * DQ.coeff 1 b c - DQ.coeff 1 (a * b) c + DQ.coeff 1 a (b * c) - DQ.coeff 1 a b * c = 0 := by
   have h := DQ.assoc 1 a b c
   have h0 : ∀ x y, DQ.coeff 0 x y = x * y := fun x y => (DQ.zeroth x y).toEq
@@ -394,7 +404,7 @@ theorem first_cocycle (a b c : A.Carrier) :
 
 /-- On a commutative algebra the bracket is a derivation in the first argument:
 `{ab, c} = a {b, c} + {a, c} b`. -/
-theorem poisson_leibniz (hA : ∀ x y : A.Carrier, x * y = y * x) (a b c : A.Carrier) :
+theorem poisson_leibniz (hA : ∀ x y : R, x * y = y * x) (a b c : R) :
     DQ.poisson (a * b) c = a * DQ.poisson b c + DQ.poisson a c * b := by
   have h1 := DQ.first_cocycle a b c
   have h2 := DQ.first_cocycle a c b
@@ -412,16 +422,63 @@ theorem poisson_leibniz (hA : ∀ x y : A.Carrier, x * y = y * x) (a b c : A.Car
   rw [h1, h2, h3] at h
   exact sub_eq_zero.1 (h.trans (by abel))
 
+/-- The bracket is a derivation in the second argument: `{a, bc} = b {a, c} + {a, b} c`. -/
+theorem poisson_leibniz_right (hR : ∀ x y : R, x * y = y * x) (a b c : R) :
+    DQ.poisson a (b * c) = b * DQ.poisson a c + DQ.poisson a b * c := by
+  have h : ∀ x y, DQ.poisson x y = -DQ.poisson y x := fun x y => (neg_sub _ _).symm
+  rw [h a, DQ.poisson_leibniz hR, h a c, h a b, mul_neg, neg_mul, neg_add]
+
+theorem coeff_sub_left (n : Nat) (a b c : R) :
+    DQ.coeff n (a - b) c = DQ.coeff n a c - DQ.coeff n b c := by
+  have h := DQ.coeff_add_left n (a - b) b c
+  rw [sub_add_cancel] at h
+  exact eq_sub_of_add_eq h.symm
+
+theorem coeff_sub_right (n : Nat) (a b c : R) :
+    DQ.coeff n a (b - c) = DQ.coeff n a b - DQ.coeff n a c := by
+  have h := DQ.coeff_add_right n a (b - c) c
+  rw [sub_add_cancel] at h
+  exact eq_sub_of_add_eq h.symm
+
+/-- The second-order part of associativity. -/
+theorem second_order (a b c : R) :
+    DQ.coeff 2 a b * c + DQ.coeff 1 (DQ.coeff 1 a b) c + DQ.coeff 2 (a * b) c -
+      (a * DQ.coeff 2 b c + DQ.coeff 1 a (DQ.coeff 1 b c) + DQ.coeff 2 a (b * c)) = 0 := by
+  have h := DQ.assoc 2 a b c
+  have h0 : ∀ x y, DQ.coeff 0 x y = x * y := fun x y => (DQ.zeroth x y).toEq
+  have h2 : Finset.antidiagonal 2 = {(0, 2), (1, 1), (2, 0)} := rfl
+  simp only [h2, Finset.sum_insert (show ((0, 2) : Nat × Nat) ∉ ({(1, 1), (2, 0)} : Finset _) by decide),
+    Finset.sum_insert (show ((1, 1) : Nat × Nat) ∉ ({(2, 0)} : Finset _) by decide),
+    Finset.sum_singleton, h0] at h
+  refine sub_eq_zero.2 ((Eq.trans ?_ h).trans ?_) <;> abel
+
+/-- On a commutative algebra the bracket satisfies the Jacobi identity. So it is a Poisson bracket. -/
+theorem poisson_jacobi (hR : ∀ x y : R, x * y = y * x) (a b c : R) :
+    DQ.poisson a (DQ.poisson b c) + DQ.poisson b (DQ.poisson c a) +
+      DQ.poisson c (DQ.poisson a b) = 0 := by
+  have h1 := DQ.second_order a b c
+  have h2 := DQ.second_order b c a
+  have h3 := DQ.second_order c a b
+  have h4 := DQ.second_order b a c
+  have h5 := DQ.second_order a c b
+  have h6 := DQ.second_order c b a
+  rw [hR (DQ.coeff 2 a b) c] at h1
+  rw [hR (DQ.coeff 2 b c) a, hR c a] at h2
+  rw [hR (DQ.coeff 2 c a) b, hR c a] at h3
+  rw [hR (DQ.coeff 2 b a) c, hR b a] at h4
+  rw [hR (DQ.coeff 2 a c) b, hR c b] at h5
+  rw [hR (DQ.coeff 2 c b) a, hR c b, hR b a] at h6
+  simp only [poisson, coeff_sub_left, coeff_sub_right]
+  linear_combination (norm := abel) h4 + h5 + h6 - h1 - h2 - h3
+
 /-- The deformation without corrections. -/
-noncomputable def constant (A : CStarAlg.{u}) : DeformationQuantData A where
+noncomputable def constant (R : Type u) [Ring R] [Algebra ℂ R] : DeformationQuantData R where
   coeff := fun n a b => if n = 0 then a * b else 0
   coeff_add_left := fun n a b c => by
-    show (if n = 0 then (a + b) * c else 0) = (if n = 0 then a * c else 0) + (if n = 0 then b * c else 0)
     split_ifs
     · exact _root_.add_mul a b c
     · exact (_root_.add_zero 0).symm
   coeff_add_right := fun n a b c => by
-    show (if n = 0 then a * (b + c) else 0) = (if n = 0 then a * b else 0) + (if n = 0 then a * c else 0)
     split_ifs
     · exact _root_.mul_add a b c
     · exact (_root_.add_zero 0).symm
@@ -444,47 +501,126 @@ noncomputable def constant (A : CStarAlg.{u}) : DeformationQuantData A where
 
 end DeformationQuantData
 
-variable (DQ : DeformationQuantData A)
+/-! ### A deformation with a bracket that isn't zero -/
+
+/-- The commutative algebra `ℂ ⊕ ℂ³` in which products of elements of `ℂ³` are zero. -/
+abbrev HeisenbergAlg : Type := TrivSqZeroExt ℂ (ℂ × ℂ × ℂ)
+
+/-- `B₁` for the basis `x, y, z` of `ℂ³`: `B₁(x, y) = z`, and zero on the other pairs. -/
+def heisenbergTerm (a b : HeisenbergAlg) : HeisenbergAlg :=
+  TrivSqZeroExt.inr (0, 0, a.snd.1 * b.snd.2.1)
+
+/-- The star product `a ⋆ b = ab + ħ B₁(a, b)`. -/
+noncomputable def heisenbergDeformation : DeformationQuantData HeisenbergAlg where
+  coeff := fun n => match n with
+    | 0 => fun a b => a * b
+    | 1 => heisenbergTerm
+    | _ + 2 => fun _ _ => 0
+  coeff_add_left := fun n a b c => match n with
+    | 0 => _root_.add_mul a b c
+    | 1 => by ext <;> simp [heisenbergTerm, _root_.add_mul]
+    | _ + 2 => (_root_.add_zero 0).symm
+  coeff_add_right := fun n a b c => match n with
+    | 0 => _root_.mul_add a b c
+    | 1 => by ext <;> simp [heisenbergTerm, _root_.mul_add]
+    | _ + 2 => (_root_.add_zero 0).symm
+  coeff_smul_left := fun n t a b => match n with
+    | 0 => smul_mul_assoc t a b
+    | 1 => by ext <;> simp [heisenbergTerm, _root_.mul_assoc]
+    | _ + 2 => (smul_zero t).symm
+  coeff_smul_right := fun n t a b => match n with
+    | 0 => mul_smul_comm t a b
+    | 1 => by ext <;> simp [heisenbergTerm, mul_left_comm]
+    | _ + 2 => (smul_zero t).symm
+  zeroth := fun _ _ => Path.refl _
+  unit_left := fun n a => match n with
+    | 0 => by ext <;> simp [heisenbergTerm]
+    | _ + 1 => rfl
+  unit_right := fun n a => match n with
+    | 0 => by ext <;> simp [heisenbergTerm]
+    | _ + 1 => rfl
+  assoc := fun n a b c => by
+    match n with
+    | 0 =>
+      rw [Finset.Nat.antidiagonal_zero, Finset.sum_singleton, Finset.sum_singleton]
+      exact _root_.mul_assoc a b c
+    | 1 =>
+      rw [Finset.Nat.sum_antidiagonal_succ, Finset.Nat.sum_antidiagonal_succ]
+      simp only [Finset.Nat.antidiagonal_zero, Finset.sum_singleton]
+      show heisenbergTerm a b * c + heisenbergTerm (a * b) c =
+        a * heisenbergTerm b c + heisenbergTerm a (b * c)
+      ext <;> simp [heisenbergTerm]
+      ring
+    | n + 2 =>
+      rw [Finset.sum_eq_zero, Finset.sum_eq_zero]
+      · rintro ⟨p, q⟩ hpq
+        have h := Finset.mem_antidiagonal.1 hpq
+        match p, q, h with
+        | 0, _ + 2, _ => exact mul_zero a
+        | 1, _ + 2, _ => ext <;> simp [heisenbergTerm]
+        | 1, 1, _ => ext <;> simp [heisenbergTerm]
+        | _ + 2, _, _ => rfl
+      · rintro ⟨p, q⟩ hpq
+        have h := Finset.mem_antidiagonal.1 hpq
+        match p, q, h with
+        | 0, _ + 2, _ => exact zero_mul c
+        | 1, _ + 2, _ => ext <;> simp [heisenbergTerm]
+        | 1, 1, _ => ext <;> simp [heisenbergTerm]
+        | _ + 2, _, _ => rfl
+
+/-- Its bracket is `{x, y} = z`, which isn't zero. -/
+theorem heisenberg_poisson :
+    heisenbergDeformation.poisson (TrivSqZeroExt.inr (1, 0, 0)) (TrivSqZeroExt.inr (0, 1, 0)) =
+        TrivSqZeroExt.inr (0, 0, 1) ∧
+      (TrivSqZeroExt.inr (0, 0, 1) : HeisenbergAlg) ≠ 0 := by
+  constructor
+  · show heisenbergTerm _ _ - heisenbergTerm _ _ = _
+    ext <;> simp [heisenbergTerm]
+  · intro h
+    have h1 := _root_.congrArg (fun a : HeisenbergAlg => a.snd.2.2) h
+    exact one_ne_zero h1
+
+variable (R : Type u) [Ring R] [Algebra ℂ R] (DQ : DeformationQuantData R)
 
 -- ============================================================================
 -- Theorem 74: Zeroth-order deformation recovers multiplication
 -- ============================================================================
-noncomputable def deformation_zeroth (a b : A.Carrier) :
-    Path (DQ.starProd a b 0) (A.mul a b) :=
+noncomputable def deformation_zeroth (a b : R) :
+    Path (DQ.starProd a b 0) (a * b) :=
   DQ.zeroth a b
 
 -- ============================================================================
 -- Theorem 75: Left unit chain for star product
 -- ============================================================================
-noncomputable def deformation_unit_chain (f : Nat -> A.Carrier) :
-    Path (DQ.starSeries (DeformationQuantData.const A.one)
-      (DQ.starSeries (DeformationQuantData.const A.one) f)) f :=
+noncomputable def deformation_unit_chain (f : Nat -> R) :
+    Path (DQ.starSeries (DeformationQuantData.const (1 : R))
+      (DQ.starSeries (DeformationQuantData.const (1 : R)) f)) f :=
   Path.trans
-    (DQ.unitL (DQ.starSeries (DeformationQuantData.const A.one) f))
+    (DQ.unitL (DQ.starSeries (DeformationQuantData.const (1 : R)) f))
     (DQ.unitL f)
 
 -- ============================================================================
 -- Theorem 76: the first-order term of the commutator is the bracket
 -- ============================================================================
-noncomputable def deformation_first_order (a b : A.Carrier) :
+noncomputable def deformation_first_order (a b : R) :
     Path (DQ.commutator a b 1) (DQ.poisson a b) :=
   DQ.firstOrder a b
 
 -- ============================================================================
 -- Theorem 77: the bracket is skew
 -- ============================================================================
-noncomputable def deformation_first_symm (a b : A.Carrier) :
+noncomputable def deformation_first_symm (a b : R) :
     Path (DQ.poisson a b) (-DQ.poisson b a) :=
   Path.stepChain (neg_sub _ _).symm
 
 -- ============================================================================
 -- Theorem 78: First-order chain to the bracket with the arguments exchanged
 -- ============================================================================
-noncomputable def deformation_first_chain (a b : A.Carrier) :
+noncomputable def deformation_first_chain (a b : R) :
     Path (DQ.commutator a b 1) (-DQ.poisson b a) :=
   Path.trans
     (DQ.firstOrder a b)
-    (deformation_first_symm A DQ a b)
+    (deformation_first_symm R DQ a b)
 
 end NoncommutativeGeometryDeep
 end Algebra
