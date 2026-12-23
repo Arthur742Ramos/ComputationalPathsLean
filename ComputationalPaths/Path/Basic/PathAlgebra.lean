@@ -158,8 +158,8 @@ theorem symm_trans_eq_refl_iff (p : Path a b) :
   simp [trans_eq_refl_iff, symm]
 
 /-- A class of paths that is closed under inverses and composites contains at most one path between
-any two points exactly when its paths have an empty trace.  So a choice of coherent paths between
-points can't record any steps. -/
+any two points exactly when its paths have an empty trace.  So a choice of one path
+between points that respects inverses and composites can't record any steps. -/
 theorem unique_iff_steps_nil {D : ∀ {x y : A}, Path x y → Prop}
     (hsymm : ∀ {x y : A} {p : Path x y}, D p → D (symm p))
     (htrans : ∀ {x y z : A} {p : Path x y} {q : Path y z}, D p → D q → D (trans p q)) :
@@ -182,7 +182,7 @@ theorem steps_nil_closed :
       p.steps = [] → q.steps = [] → (trans p q).steps = []) :=
   ⟨fun _ => rfl, fun h => by simp [symm, h], fun h₁ h₂ => by simp [trans, h₁, h₂]⟩
 
-/-- The class of all paths is closed too, but has two loops at every point. -/
+/-- The class of all paths is closed too, but has two different loops at every point. -/
 theorem not_unique_loop (x : A) : ¬ ∀ p q : Path x x, p = q := fun h =>
   absurd ((eq_refl_iff _).mp (h (ofEq rfl) (refl x))) (by simp [ofEq])
 

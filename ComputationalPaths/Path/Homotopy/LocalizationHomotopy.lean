@@ -19,7 +19,7 @@ nothing relates its map on carriers to its maps on groups.
 - `PCompletedGroup.eq_zero_of_rational`: the p-completion of a rational group is zero
 - `trivial_of_rational_of_complete`, `trivial_of_isSLocal_of_complete`: a p-complete group is zero
   if it is rational, or local for a set of primes without p
-- `not_isPComplete_rat`: ℚ is not p-complete
+- `not_isPComplete_rat`: ℚ is not p-complete for p > 0
 - `FractalSquare`: Sullivan's arithmetic square, with an example for a type whose groups are zero
 - `FractalSquarePullback.ext`: in a pullback square a point is determined by its rational and
   p-complete images
@@ -476,6 +476,10 @@ theorem isPComplete_of_killed (p k : Nat) (G : AbelianGroup.{u})
     obtain ⟨y, hy⟩ := goal
     exact ⟨y, hy.trans (_root_.congrArg (G.add _) (G.mulBy_eq _ y).symm)⟩
 
+/-- Every group is 0-complete, because `0ⁿG` is zero for `n > 0`. -/
+theorem isPComplete_zero (G : AbelianGroup.{u}) : IsPComplete 0 G :=
+  isPComplete_of_killed 0 1 G fun _ => rfl
+
 /-- If multiplication by `p` is surjective, so is multiplication by every power of `p`. -/
 theorem AbelianGroup.mulBy_pow_surjective {p : Nat} {G : AbelianGroup.{u}}
     (h : Function.Surjective (G.mulBy p)) : ∀ n, Function.Surjective (G.mulBy (p ^ n))
@@ -495,7 +499,7 @@ theorem GroupHom.eq_zero_of_divisible {p : Nat} {G H : AbelianGroup.{u}} (f : Gr
     exact ⟨f.toFun y, by rw [← f.map_mulBy, hy]⟩
 
 /-- A rational group that is `p`-complete is zero.  For `p = 0` this fails, since every group is
-0-complete. -/
+0-complete (`isPComplete_zero`), also ℚ. -/
 theorem trivial_of_rational_of_complete {p : Nat} (hp : 0 < p) {G : AbelianGroup.{u}}
     (h : IsRational G) (hc : IsPComplete p G) (x : G.carrier) : x = G.zero :=
   (GroupHom.id G).eq_zero_of_divisible (h.bijective p hp).2 hc x
@@ -507,7 +511,7 @@ theorem trivial_of_isSLocal_of_complete {p : Nat} (hp : Nat.Prime p) {S : PrimeS
     (x : G.carrier) : x = G.zero :=
   (GroupHom.id G).eq_zero_of_divisible (h p hp hS).2 hc x
 
-/-- The rational numbers are not `p`-complete for a prime `p`. -/
+/-- The rational numbers are not `p`-complete for any `p > 0`, prime or not. -/
 theorem not_isPComplete_rat {p : Nat} (hp : 0 < p) : ¬ IsPComplete p ratGroup := fun h =>
   one_ne_zero (α := Rat) (trivial_of_rational_of_complete hp isRational_rat h (1 : Rat))
 
