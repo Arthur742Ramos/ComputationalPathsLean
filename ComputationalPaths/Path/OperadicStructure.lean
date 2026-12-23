@@ -1,14 +1,24 @@
 /-
 # Operadic Structure on Loop Spaces
 
-This module packages parenthesized loop composition as an associative operad and
-records the associahedron (K4) coherence for its action on loop spaces.
+This module defines nonsymmetric operads and their algebras, with the unit and
+associativity laws.  The operad `assocOperad` of planar binary trees under grafting acts on
+loops by concatenation in the order that a tree prescribes.
+
+`assocOperad` is the free operad on one binary operation: the two trees with three leaves are
+different operations.  The associative operad, with one operation in each arity, is
+`associativeOperad`.  Counting leaves is the map from the first to the second, and since
+concatenation of raw loops is strictly associative, the action on loops factors through it.
 
 ## Key Results
 
-- `assocOperad`: the operad of associative parenthesizations
+- `Operad`, `OperadAction`: nonsymmetric operads and their algebras
+- `assocOperad`: the operad of planar binary trees
+- `associativeOperad`: the associative operad, and its action `loopAssociativeAction` on loops
+- `assocOperad_not_associative`: two trees of the same arity can differ
 - `loopOperadAction`: action on loop spaces by concatenation
-- `associahedron_k4`: pentagon coherence for the operad action
+- `loop_action_factors`: that action only depends on the number of leaves
+- `associahedron_k4`: the 3-cell between the two routes around the pentagon, for loops
 
 ## References
 
@@ -53,22 +63,117 @@ noncomputable def of3 (a b c : α) : Vec α 3 :=
 noncomputable def of4 (a b c d : α) : Vec α 4 :=
   Vec.cons a (Vec.cons b (Vec.cons c (Vec.cons d Vec.nil)))
 
+/-- Change the stated length of a vector. -/
+def castLength {m n : Nat} (h : m = n) (xs : Vec α m) : Vec α n :=
+  h ▸ xs
+
 /-- Split a vector at a fixed length. -/
 noncomputable def split : {m n : Nat} → Vec α (m + n) → Vec α m × Vec α n
-  | 0, n, xs =>
-      (Vec.nil, by
-        simpa [Nat.zero_add] using xs)
+  | 0, n, xs => (Vec.nil, castLength (Nat.zero_add n) xs)
   | Nat.succ m, n, xs =>
-      let xs' : Vec α (Nat.succ (m + n)) := by
-        simpa [Nat.succ_add] using xs
-      match xs' with
+      match castLength (Nat.succ_add m n) xs with
       | Vec.cons x xs'' =>
           let (xs1, xs2) := split (m := m) (n := n) xs''
           (Vec.cons x xs1, xs2)
 
+/-- The entries of a vector, as a list. -/
+def toList : {n : Nat} → Vec α n → List α
+  | _, nil => []
+  | _, cons x xs => x :: toList xs
+
+/-- Apply a function to every entry. -/
+def map {β : Type v} (f : α → β) : {n : Nat} → Vec α n → Vec β n
+  | _, nil => nil
+  | _, cons x xs => cons (f x) (map f xs)
+
+/-- The vector with every entry equal to `x`. -/
+def replicate (x : α) : (n : Nat) → Vec α n
+  | 0 => nil
+  | n + 1 => cons x (replicate x n)
+
+theorem length_toList : {n : Nat} → (xs : Vec α n) → xs.toList.length = n
+  | _, nil => rfl
+  | _, cons _ xs => _root_.congrArg Nat.succ (length_toList xs)
+
+/-- A vector is determined by its list of entries. -/
+theorem ext_toList : {n : Nat} → {xs ys : Vec α n} → xs.toList = ys.toList → xs = ys
+  | _, nil, nil, _ => rfl
+  | _, cons x xs, cons y ys, h => by
+      have h' := List.cons.inj h
+      rw [h'.1, ext_toList (xs := xs) (ys := ys) h'.2]
+
+theorem toList_castLength {m n : Nat} (h : m = n) (xs : Vec α m) :
+    (castLength h xs).toList = xs.toList := by
+  subst h
+  rfl
+
+theorem toList_map {β : Type v} (f : α → β) : {n : Nat} → (xs : Vec α n) →
+    (xs.map f).toList = xs.toList.map f
+  | _, nil => rfl
+  | _, cons x xs => _root_.congrArg (f x :: ·) (toList_map f xs)
+
+theorem toList_replicate (x : α) : (n : Nat) → (replicate x n).toList = List.replicate n x
+  | 0 => rfl
+  | n + 1 => _root_.congrArg (x :: ·) (toList_replicate x n)
+
+/-- The two parts of a split vector give back its entries. -/
+theorem toList_split : {m n : Nat} → (xs : Vec α (m + n)) →
+    xs.split.1.toList ++ xs.split.2.toList = xs.toList
+  | 0, n, xs => toList_castLength (Nat.zero_add n) xs
+  | Nat.succ m, n, xs => by
+      rw [← toList_castLength (Nat.succ_add m n) xs]
+      unfold split
+      generalize castLength (Nat.succ_add m n) xs = ys
+      cases ys with
+      | cons y ys => exact _root_.congrArg (y :: ·) (toList_split ys)
+
+/-- The parts of a split vector are determined by a decomposition of its entries. -/
+theorem split_eq {m n : Nat} {xs : Vec α (m + n)} {ys : Vec α m} {zs : Vec α n}
+    (h : xs.toList = ys.toList ++ zs.toList) : xs.split = (ys, zs) := by
+  have h' : xs.split.1.toList ++ xs.split.2.toList = ys.toList ++ zs.toList :=
+    (toList_split xs).trans h
+  have hl : xs.split.1.toList.length = ys.toList.length := by
+    rw [length_toList, length_toList]
+  have h2 := List.append_inj h' hl
+  exact Prod.ext (ext_toList h2.1) (ext_toList h2.2)
+
+theorem split_map {β : Type v} (f : α → β) {m n : Nat} (xs : Vec α (m + n)) :
+    (xs.map f).split = (xs.split.1.map f, xs.split.2.map f) := by
+  apply split_eq
+  rw [toList_map, toList_map, toList_map, ← List.map_append, toList_split]
+
 end Vec
 
-/-! ## Associative Operad Trees -/
+/-! ## Operads -/
+
+/-- A nonsymmetric operad (May; Leinster, Section 2.2): operations with an arity, a unit, and
+grafting of operations into the inputs of an operation.  The laws are stated through lists of
+entries, so that no change of arity has to be named: grafting adds up the arities, the unit is
+neutral on both sides, and grafting is associative. -/
+structure Operad (Op : Type u) where
+  /-- Arity of each operation. -/
+  arity : Op → Nat
+  /-- Unit operation. -/
+  unit : Op
+  /-- Operadic grafting (substitution). -/
+  graft : (f : Op) → Vec Op (arity f) → Op
+  /-- The unit has one input. -/
+  arity_unit : arity unit = 1
+  /-- The arity of a graft is the sum of the arities. -/
+  arity_graft : ∀ (f : Op) (gs : Vec Op (arity f)),
+    arity (graft f gs) = (gs.toList.map arity).sum
+  /-- Grafting `g` into the unit gives `g`. -/
+  graft_unit_left : ∀ (gs : Vec Op (arity unit)) (g : Op), gs.toList = [g] → graft unit gs = g
+  /-- Grafting units into `f` gives `f`. -/
+  graft_unit_right : ∀ f : Op, graft f (Vec.replicate unit (arity f)) = f
+  /-- Associativity.  `B` lists operations together with operations to graft into them, and
+  `hs` is the concatenation of the inner lists. -/
+  graft_assoc : ∀ (f : Op) (B : Vec (Σ g : Op, Vec Op (arity g)) (arity f))
+    (hs : Vec Op (arity (graft f (B.map Sigma.fst)))),
+    hs.toList = B.toList.flatMap (fun b => b.2.toList) →
+      graft (graft f (B.map Sigma.fst)) hs = graft f (B.map fun b => graft b.1 b.2)
+
+/-! ## Planar binary trees -/
 
 /-- Planar binary trees encoding parenthesizations. -/
 inductive AssocTree : Type u
@@ -95,22 +200,149 @@ noncomputable def AssocOp.graft : (op : AssocOp) → Vec AssocOp (AssocTree.arit
         (m := AssocTree.arity t1) (n := AssocTree.arity t2) ops
       AssocTree.node (AssocOp.graft t1 ops1) (AssocOp.graft t2 ops2)
 
-/-- Non-symmetric operad data given by arities and grafting. -/
-structure Operad (Op : Type u) where
-  /-- Arity of each operation. -/
-  arity : Op → Nat
-  /-- Unit operation. -/
-  unit : Op
-  /-- Operadic grafting (substitution). -/
-  graft : (f : Op) → Vec Op (arity f) → Op
+theorem AssocOp.graft_node (t₁ t₂ : AssocTree) (ops : Vec AssocOp (AssocTree.node t₁ t₂).arity) :
+    AssocOp.graft (AssocTree.node t₁ t₂) ops =
+      AssocTree.node (AssocOp.graft t₁ (Vec.split (m := t₁.arity) (n := t₂.arity) ops).1)
+        (AssocOp.graft t₂ (Vec.split (m := t₁.arity) (n := t₂.arity) ops).2) := rfl
 
-/-- Operad of associative parenthesizations. -/
+private theorem sum_append' (xs ys : List Nat) : (xs ++ ys).sum = xs.sum + ys.sum := by
+  induction xs with
+  | nil => exact (Nat.zero_add _).symm
+  | cons x xs ih => rw [List.cons_append, List.sum_cons, List.sum_cons, ih, Nat.add_assoc]
+
+theorem AssocOp.arity_graft : ∀ (t : AssocOp) (gs : Vec AssocOp (AssocTree.arity t)),
+    AssocTree.arity (AssocOp.graft t gs) = (gs.toList.map AssocTree.arity).sum
+  | AssocTree.leaf, Vec.cons _ Vec.nil => rfl
+  | AssocTree.node t₁ t₂, gs => by
+      rw [AssocOp.graft_node]
+      show AssocTree.arity _ + AssocTree.arity _ = _
+      rw [arity_graft t₁, arity_graft t₂, ← sum_append', ← List.map_append]
+      exact _root_.congrArg (fun l => (List.map AssocTree.arity l).sum)
+        (Vec.toList_split (m := t₁.arity) (n := t₂.arity) gs)
+
+private theorem replicate_append (x : AssocOp) (m n : Nat) :
+    (Vec.replicate x (m + n)).toList =
+      (Vec.replicate x m).toList ++ (Vec.replicate x n).toList := by
+  rw [Vec.toList_replicate, Vec.toList_replicate, Vec.toList_replicate,
+    List.replicate_append_replicate]
+
+theorem AssocOp.graft_unit_right : ∀ t : AssocOp,
+    AssocOp.graft t (Vec.replicate AssocOp.unit (AssocTree.arity t)) = t
+  | AssocTree.leaf => rfl
+  | AssocTree.node t₁ t₂ => by
+      rw [AssocOp.graft_node]
+      have h := Vec.split_eq (m := t₁.arity) (n := t₂.arity)
+        (xs := Vec.replicate AssocOp.unit (t₁.arity + t₂.arity))
+        (replicate_append AssocOp.unit t₁.arity t₂.arity)
+      show AssocTree.node (AssocOp.graft t₁ (Vec.split (m := t₁.arity) (n := t₂.arity)
+          (Vec.replicate AssocOp.unit (t₁.arity + t₂.arity))).1)
+        (AssocOp.graft t₂ (Vec.split (m := t₁.arity) (n := t₂.arity)
+          (Vec.replicate AssocOp.unit (t₁.arity + t₂.arity))).2) = _
+      rw [h, graft_unit_right t₁, graft_unit_right t₂]
+
+/-- Splitting the entries of a flattened list of blocks along a tree with two branches. -/
+private theorem split_blocks {X : Type v} {Y : Type u} {ar : Y → Nat} {m n : Nat}
+    (B : Vec (Σ g : Y, Vec X (ar g)) (m + n)) {k l : Nat}
+    (hk : k = ((B.split.1.toList.map fun b => ar b.1).sum))
+    (hs : Vec X (k + l)) (h : hs.toList = B.toList.flatMap (fun b => b.2.toList)) :
+    hs.split.1.toList = B.split.1.toList.flatMap (fun b => b.2.toList) ∧
+      hs.split.2.toList = B.split.2.toList.flatMap (fun b => b.2.toList) := by
+  have h1 : hs.split.1.toList ++ hs.split.2.toList =
+      B.split.1.toList.flatMap (fun b => b.2.toList) ++
+        B.split.2.toList.flatMap (fun b => b.2.toList) := by
+    rw [Vec.toList_split, h, ← List.flatMap_append, Vec.toList_split]
+  refine List.append_inj h1 ?_
+  rw [Vec.length_toList, hk, List.length_flatMap]
+  refine _root_.congrArg List.sum (List.map_congr_left fun b _ => ?_)
+  exact (Vec.length_toList b.2).symm
+
+theorem AssocOp.graft_assoc : ∀ (t : AssocOp)
+    (B : Vec (Σ g : AssocOp, Vec AssocOp (AssocTree.arity g)) (AssocTree.arity t))
+    (hs : Vec AssocOp (AssocTree.arity (AssocOp.graft t (B.map Sigma.fst)))),
+    hs.toList = B.toList.flatMap (fun b => b.2.toList) →
+      AssocOp.graft (AssocOp.graft t (B.map Sigma.fst)) hs =
+        AssocOp.graft t (B.map fun b => AssocOp.graft b.1 b.2)
+  | AssocTree.leaf, Vec.cons ⟨g, gs⟩ Vec.nil, hs, h => by
+      have h' : hs = gs := Vec.ext_toList (h.trans (List.append_nil _))
+      exact _root_.congrArg (AssocOp.graft g) h'
+  | AssocTree.node t₁ t₂, B, hs, h => by
+      have e1 : AssocOp.graft (AssocTree.node t₁ t₂) (B.map Sigma.fst) =
+          AssocTree.node
+            (AssocOp.graft t₁ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).1.map Sigma.fst))
+            (AssocOp.graft t₂ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).2.map Sigma.fst)) := by
+        rw [AssocOp.graft_node]
+        exact _root_.congrArg
+          (fun z => AssocTree.node (AssocOp.graft t₁ z.1) (AssocOp.graft t₂ z.2))
+          (Vec.split_map (m := t₁.arity) (n := t₂.arity) Sigma.fst B)
+      have e2 : AssocOp.graft (AssocTree.node t₁ t₂) (B.map fun b => AssocOp.graft b.1 b.2) =
+          AssocTree.node
+            (AssocOp.graft t₁ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).1.map
+              fun b => AssocOp.graft b.1 b.2))
+            (AssocOp.graft t₂ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).2.map
+              fun b => AssocOp.graft b.1 b.2)) := by
+        rw [AssocOp.graft_node]
+        exact _root_.congrArg
+          (fun z => AssocTree.node (AssocOp.graft t₁ z.1) (AssocOp.graft t₂ z.2))
+          (Vec.split_map (m := t₁.arity) (n := t₂.arity) (fun b => AssocOp.graft b.1 b.2) B)
+      revert hs h
+      rw [e1, e2]
+      intro hs h
+      have key := split_blocks (ar := AssocTree.arity) (m := t₁.arity) (n := t₂.arity) B
+        (k := AssocTree.arity (AssocOp.graft t₁
+          ((Vec.split (m := t₁.arity) (n := t₂.arity) B).1.map Sigma.fst)))
+        (l := AssocTree.arity (AssocOp.graft t₂
+          ((Vec.split (m := t₁.arity) (n := t₂.arity) B).2.map Sigma.fst)))
+        (by rw [AssocOp.arity_graft, Vec.toList_map, List.map_map]; rfl) hs h
+      rw [AssocOp.graft_node, graft_assoc t₁ _ _ key.1, graft_assoc t₂ _ _ key.2]
+
+/-- The operad of planar binary trees under grafting: the free nonsymmetric operad on one
+binary operation.  It is called `assocOperad` for its trees of parentheses; its operations do
+not satisfy the associative law (`assocOperad_not_associative`). -/
 noncomputable def assocOperad : Operad AssocOp where
   arity := AssocTree.arity
   unit := AssocOp.unit
   graft := AssocOp.graft
+  arity_unit := rfl
+  arity_graft := AssocOp.arity_graft
+  graft_unit_left := fun gs g h => by
+    match gs, h with
+    | Vec.cons x Vec.nil, h => exact (List.cons.inj h).1
+  graft_unit_right := AssocOp.graft_unit_right
+  graft_assoc := AssocOp.graft_assoc
 
-/-- Left unit law for substitution in the associative operad. -/
+/-- The associative operad: one operation in each arity, so an operation is its arity.
+Grafting adds up the arities. -/
+def associativeOperad : Operad Nat where
+  arity := id
+  unit := 1
+  graft := fun _ gs => gs.toList.sum
+  arity_unit := rfl
+  arity_graft := fun _ gs => by
+    rw [List.map_id]
+    rfl
+  graft_unit_left := fun gs g h => by
+    rw [h]
+    exact Nat.add_zero g
+  graft_unit_right := fun n => by
+    show ((Vec.replicate 1 n).toList).sum = n
+    rw [Vec.toList_replicate, List.sum_replicate_nat, Nat.mul_one]
+  graft_assoc := fun f B hs h => by
+    show hs.toList.sum = (B.map fun b => b.2.toList.sum).toList.sum
+    rw [h, Vec.toList_map]
+    induction B.toList with
+    | nil => rfl
+    | cons b l ih => rw [List.flatMap_cons, sum_append', ih, List.map_cons, List.sum_cons]
+
+/-- Counting leaves respects grafting: it is a map of operads from binary trees to the
+associative operad. -/
+theorem arity_graft_eq (t : AssocOp) (gs : Vec AssocOp (AssocTree.arity t)) :
+    AssocTree.arity (assocOperad.graft t gs) =
+      associativeOperad.graft (AssocTree.arity t) (gs.map AssocTree.arity) := by
+  show _ = (gs.map AssocTree.arity).toList.sum
+  rw [Vec.toList_map]
+  exact AssocOp.arity_graft t gs
+
+/-- Left unit law for grafting of trees, on one tree. -/
 theorem assoc_operad_unit_left (op : AssocOp) :
     assocOperad.graft assocOperad.unit (Vec.singleton op) = op := by
   rfl
@@ -122,10 +354,19 @@ theorem assoc_operad_unit_arity :
 
 /-! ## Operad Action on Loop Spaces -/
 
-/-- Action of an operad on a carrier type. -/
+/-- An algebra over a nonsymmetric operad: every operation acts on vectors of inputs, the
+unit acts as the identity, and grafting acts as substitution. -/
 structure OperadAction (Op : Type u) (O : Operad Op) (X : Type v) where
   /-- Evaluate an operation on a vector of inputs. -/
   act : (op : Op) → Vec X (O.arity op) → X
+  /-- The unit returns its input. -/
+  act_unit : ∀ (xs : Vec X (O.arity O.unit)) (x : X), xs.toList = [x] → act O.unit xs = x
+  /-- A graft acts by evaluating the inner operations first.  `B` lists the inner operations
+  with their inputs, and `xs` is the concatenation of those inputs. -/
+  act_graft : ∀ (f : Op) (B : Vec (Σ g : Op, Vec X (O.arity g)) (O.arity f))
+    (xs : Vec X (O.arity (O.graft f (B.map Sigma.fst)))),
+    xs.toList = B.toList.flatMap (fun b => b.2.toList) →
+      act (O.graft f (B.map Sigma.fst)) xs = act f (B.map fun b => act b.1 b.2)
 
 /-- Evaluate a parenthesization tree on loop space inputs. -/
 noncomputable def AssocTree.eval {A : Type u} {a : A} :
@@ -142,10 +383,108 @@ noncomputable def AssocOp.act {A : Type u} {a : A} (op : AssocOp) :
     Vec (LoopSpace A a) (AssocTree.arity op) → LoopSpace A a :=
   AssocTree.eval op
 
-/-- The associative operad action on loop spaces by concatenation. -/
+theorem AssocTree.eval_node {A : Type u} {a : A} (t₁ t₂ : AssocTree)
+    (xs : Vec (LoopSpace A a) (AssocTree.node t₁ t₂).arity) :
+    AssocTree.eval (AssocTree.node t₁ t₂) xs =
+      LoopSpace.comp (AssocTree.eval t₁ (Vec.split (m := t₁.arity) (n := t₂.arity) xs).1)
+        (AssocTree.eval t₂ (Vec.split (m := t₁.arity) (n := t₂.arity) xs).2) := rfl
+
+theorem AssocTree.eval_graft {A : Type u} {a : A} : ∀ (t : AssocTree)
+    (B : Vec (Σ g : AssocOp, Vec (LoopSpace A a) (AssocTree.arity g)) (AssocTree.arity t))
+    (xs : Vec (LoopSpace A a) (AssocTree.arity (AssocOp.graft t (B.map Sigma.fst)))),
+    xs.toList = B.toList.flatMap (fun b => b.2.toList) →
+      AssocTree.eval (AssocOp.graft t (B.map Sigma.fst)) xs =
+        AssocTree.eval t (B.map fun b => AssocTree.eval b.1 b.2)
+  | AssocTree.leaf, Vec.cons ⟨g, gs⟩ Vec.nil, xs, h => by
+      have h' : xs = gs := Vec.ext_toList (h.trans (List.append_nil _))
+      exact _root_.congrArg (AssocTree.eval g) h'
+  | AssocTree.node t₁ t₂, B, xs, h => by
+      have e1 : AssocOp.graft (AssocTree.node t₁ t₂) (B.map Sigma.fst) =
+          AssocTree.node
+            (AssocOp.graft t₁ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).1.map Sigma.fst))
+            (AssocOp.graft t₂ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).2.map Sigma.fst)) := by
+        rw [AssocOp.graft_node]
+        exact _root_.congrArg
+          (fun z => AssocTree.node (AssocOp.graft t₁ z.1) (AssocOp.graft t₂ z.2))
+          (Vec.split_map (m := t₁.arity) (n := t₂.arity) Sigma.fst B)
+      have e2 : AssocTree.eval (AssocTree.node t₁ t₂) (B.map fun b => AssocTree.eval b.1 b.2) =
+          LoopSpace.comp
+            (AssocTree.eval t₁ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).1.map
+              fun b => AssocTree.eval b.1 b.2))
+            (AssocTree.eval t₂ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).2.map
+              fun b => AssocTree.eval b.1 b.2)) := by
+        rw [AssocTree.eval_node]
+        exact _root_.congrArg
+          (fun z => LoopSpace.comp (AssocTree.eval t₁ z.1) (AssocTree.eval t₂ z.2))
+          (Vec.split_map (m := t₁.arity) (n := t₂.arity)
+            (fun b : Σ g : AssocOp, Vec (LoopSpace A a) (AssocTree.arity g) =>
+              AssocTree.eval b.1 b.2) B)
+      revert xs h
+      rw [e1, e2]
+      intro xs h
+      have key := split_blocks (ar := AssocTree.arity) (m := t₁.arity) (n := t₂.arity) B
+        (k := AssocTree.arity (AssocOp.graft t₁
+          ((Vec.split (m := t₁.arity) (n := t₂.arity) B).1.map Sigma.fst)))
+        (l := AssocTree.arity (AssocOp.graft t₂
+          ((Vec.split (m := t₁.arity) (n := t₂.arity) B).2.map Sigma.fst)))
+        (by rw [AssocOp.arity_graft, Vec.toList_map, List.map_map]; rfl) xs h
+      rw [AssocTree.eval_node, eval_graft t₁ _ _ key.1, eval_graft t₂ _ _ key.2]
+
+/-- The action of binary trees on loops: concatenate in the order that the tree prescribes. -/
 noncomputable def loopOperadAction (A : Type u) (a : A) :
     OperadAction AssocOp assocOperad (LoopSpace A a) where
   act := fun op xs => AssocOp.act op xs
+  act_unit := fun xs x h => by
+    match xs, h with
+    | Vec.cons y Vec.nil, h => exact (List.cons.inj h).1
+  act_graft := AssocTree.eval_graft
+
+/-- The concatenation of a list of loops. -/
+noncomputable def concatLoops {A : Type u} {a : A} : List (LoopSpace A a) → LoopSpace A a
+  | [] => LoopSpace.id
+  | p :: ps => LoopSpace.comp p (concatLoops ps)
+
+theorem concatLoops_append {A : Type u} {a : A} (ps qs : List (LoopSpace A a)) :
+    concatLoops (ps ++ qs) = LoopSpace.comp (concatLoops ps) (concatLoops qs) := by
+  induction ps with
+  | nil => exact (Path.trans_refl_left (concatLoops qs)).symm
+  | cons p ps ih =>
+      exact (_root_.congrArg (LoopSpace.comp p) ih).trans
+        (Path.trans_assoc p (concatLoops ps) (concatLoops qs)).symm
+
+/-- The associative operad acts on loops by concatenation.  This uses that concatenation of
+raw loops is strictly associative and unital. -/
+noncomputable def loopAssociativeAction (A : Type u) (a : A) :
+    OperadAction Nat associativeOperad (LoopSpace A a) where
+  act := fun _ xs => concatLoops xs.toList
+  act_unit := fun xs x h => by
+    rw [h]
+    exact Path.trans_refl_right x
+  act_graft := fun f B xs h => by
+    rw [h, Vec.toList_map]
+    induction B.toList with
+    | nil => rfl
+    | cons b l ih =>
+        rw [List.flatMap_cons, concatLoops_append, ih, List.map_cons]
+        rfl
+
+/-- The action of a tree on loops only depends on the number of its leaves: it is the action
+of the associative operad. -/
+theorem loop_action_factors {A : Type u} {a : A} : ∀ (t : AssocTree)
+    (xs : Vec (LoopSpace A a) (AssocTree.arity t)),
+    (loopOperadAction A a).act t xs = (loopAssociativeAction A a).act (AssocTree.arity t) xs
+  | AssocTree.leaf, Vec.cons p Vec.nil => (Path.trans_refl_right p).symm
+  | AssocTree.node t₁ t₂, xs => by
+      show AssocTree.eval (AssocTree.node t₁ t₂) xs = concatLoops xs.toList
+      have h₁ := loop_action_factors t₁ (Vec.split (m := t₁.arity) (n := t₂.arity) xs).1
+      have h₂ := loop_action_factors t₂ (Vec.split (m := t₁.arity) (n := t₂.arity) xs).2
+      have h₃ : concatLoops xs.toList =
+          concatLoops ((Vec.split (m := t₁.arity) (n := t₂.arity) xs).1.toList ++
+            (Vec.split (m := t₁.arity) (n := t₂.arity) xs).2.toList) :=
+        _root_.congrArg concatLoops (Vec.toList_split (m := t₁.arity) (n := t₂.arity) xs).symm
+      rw [AssocTree.eval_node, h₃, concatLoops_append]
+      exact (_root_.congrArg (LoopSpace.comp · _) h₁).trans
+        (_root_.congrArg (LoopSpace.comp _) h₂)
 
 /-! ## Operad Laws from Path Composition -/
 
@@ -160,6 +499,16 @@ noncomputable def assocTreeTripleLeft : AssocOp :=
 /-- Right-associated arity-3 tree. -/
 noncomputable def assocTreeTripleRight : AssocOp :=
   AssocTree.node AssocTree.leaf (AssocTree.node AssocTree.leaf AssocTree.leaf)
+
+/-- The two trees with three leaves are different operations of `assocOperad`. -/
+theorem assocOperad_not_associative :
+    assocOperad.arity assocTreeTripleLeft = assocOperad.arity assocTreeTripleRight ∧
+      assocTreeTripleLeft ≠ assocTreeTripleRight :=
+  ⟨rfl, fun h => by injection h with h _; exact AssocTree.noConfusion h⟩
+
+/-- Two operations of the associative operad with the same arity are equal. -/
+theorem associativeOperad_unique {m n : Nat}
+    (h : associativeOperad.arity m = associativeOperad.arity n) : m = n := h
 
 /-- Binary grafting is tree node formation. -/
 theorem assoc_operad_graft_binary (x y : AssocOp) :
@@ -178,14 +527,15 @@ theorem assoc_operad_graft_triple_right (x y z : AssocOp) :
       AssocTree.node x (AssocTree.node y z) := by
   rfl
 
-/-- Associativity shape: left-nested binary graft equals left arity-3 graft. -/
+/-- Two nested binary grafts on the left are one graft into the left tree with three leaves. -/
 theorem assoc_operad_associativity_left_explicit (x y z : AssocOp) :
     assocOperad.graft assocTreeBinary
       (Vec.of2 (assocOperad.graft assocTreeBinary (Vec.of2 x y)) z) =
     assocOperad.graft assocTreeTripleLeft (Vec.of3 x y z) := by
   rfl
 
-/-- Associativity shape: right-nested binary graft equals right arity-3 graft. -/
+/-- Two nested binary grafts on the right are one graft into the right tree with three
+leaves. -/
 theorem assoc_operad_associativity_right_explicit (x y z : AssocOp) :
     assocOperad.graft assocTreeBinary
       (Vec.of2 x (assocOperad.graft assocTreeBinary (Vec.of2 y z))) =
@@ -197,44 +547,35 @@ theorem assoc_operad_action_unit {A : Type u} {a : A} (p : LoopSpace A a) :
     AssocOp.act assocOperad.unit (Vec.singleton p) = p := by
   rfl
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Associativity law for the loop operad action. -/
 noncomputable def loop_action_associativity {A : Type u} {a : A}
     (p q r : LoopSpace A a) :
     RwEq (AssocOp.act assocTreeTripleLeft (Vec.of3 p q r))
-      (AssocOp.act assocTreeTripleRight (Vec.of3 p q r)) := by
-  simpa [assocTreeTripleLeft, assocTreeTripleRight, AssocOp.act, AssocTree.eval, Vec.of3,
-    Vec.split, LoopSpace.comp] using
-    (Homotopy.LoopSpaceAlgebra.comp_assoc_rweq (A := A) (a := a) p q r)
+      (AssocOp.act assocTreeTripleRight (Vec.of3 p q r)) :=
+  Homotopy.LoopSpaceAlgebra.comp_assoc_rweq (A := A) (a := a) p q r
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Left unit law for binary loop composition in the operad action. -/
 noncomputable def loop_action_unit_left {A : Type u} {a : A}
     (p : LoopSpace A a) :
     RwEq (AssocOp.act assocTreeBinary
-      (Vec.of2 (LoopSpace.id (A := A) (a := a)) p)) p := by
-  simpa [assocTreeBinary, AssocOp.act, AssocTree.eval, Vec.of2, Vec.split, LoopSpace.comp] using
-    (Homotopy.LoopSpaceAlgebra.id_comp_rweq (A := A) (a := a) p)
+      (Vec.of2 (LoopSpace.id (A := A) (a := a)) p)) p :=
+  Homotopy.LoopSpaceAlgebra.id_comp_rweq (A := A) (a := a) p
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Right unit law for binary loop composition in the operad action. -/
 noncomputable def loop_action_unit_right {A : Type u} {a : A}
     (p : LoopSpace A a) :
     RwEq (AssocOp.act assocTreeBinary
-      (Vec.of2 p (LoopSpace.id (A := A) (a := a)))) p := by
-  simpa [assocTreeBinary, AssocOp.act, AssocTree.eval, Vec.of2, Vec.split, LoopSpace.comp] using
-    (Homotopy.LoopSpaceAlgebra.comp_id_rweq (A := A) (a := a) p)
+      (Vec.of2 p (LoopSpace.id (A := A) (a := a)))) p :=
+  Homotopy.LoopSpaceAlgebra.comp_id_rweq (A := A) (a := a) p
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Associativity for nested binary operad action on loops. -/
 noncomputable def loop_action_associativity_binary {A : Type u} {a : A}
     (p q r : LoopSpace A a) :
     RwEq (AssocOp.act assocTreeBinary
       (Vec.of2 (AssocOp.act assocTreeBinary (Vec.of2 p q)) r))
       (AssocOp.act assocTreeBinary
-        (Vec.of2 p (AssocOp.act assocTreeBinary (Vec.of2 q r)))) := by
-  simpa [assocTreeBinary, AssocOp.act, AssocTree.eval, Vec.of2, Vec.split, LoopSpace.comp] using
-    (Homotopy.LoopSpaceAlgebra.comp_assoc_rweq (A := A) (a := a) p q r)
+        (Vec.of2 p (AssocOp.act assocTreeBinary (Vec.of2 q r)))) :=
+  Homotopy.LoopSpaceAlgebra.comp_assoc_rweq (A := A) (a := a) p q r
 
 /-- Left unit compatibility for binary operad action written via operad unit. -/
 noncomputable def loop_action_unit_left_via_operad_unit {A : Type u} {a : A}
@@ -252,7 +593,9 @@ noncomputable def loop_action_unit_right_via_operad_unit {A : Type u} {a : A}
       (AssocOp.act assocTreeBinary (Vec.of2 p q)) := by
   exact rweq_of_eq rfl
 
-/-- Path composition gives the associativity and unit laws of an operad action. -/
+/-- The associativity and unit laws of loop concatenation, as rewrites.  The operad action
+itself is `loopOperadAction`, and the one of the associative operad
+`loopAssociativeAction`. -/
 noncomputable def path_composition_defines_operad {A : Type u} {a : A} :
     (∀ p q r : LoopSpace A a,
       RwEq (LoopSpace.comp (LoopSpace.comp p q) r)
@@ -380,14 +723,15 @@ noncomputable def loop_action_s2_interchange_comp {A : Type u} {a : A}
         (Symm2.actVec2 σ (Symm2.actVec2 τ (Vec.of2 p q)))) :=
   symm2_act_comp_interchange (A := A) (a := a) σ τ p q
 
-/-- Operad action distributes over unit operations on binary composition. -/
+/-- Associativity of loop concatenation, as a rewrite. -/
 noncomputable def loop_action_binary_distribute {A : Type u} {a : A}
     (p q r : LoopSpace A a) :
     RwEq (LoopSpace.comp (LoopSpace.comp p q) r)
       (LoopSpace.comp p (LoopSpace.comp q r)) := by
   exact Homotopy.LoopSpaceAlgebra.comp_assoc_rweq (A := A) (a := a) p q r
 
-/-- The Stasheff K3 coherence (associativity) is captured by the operad action. -/
+/-- The edge of the associahedron K₃: a rewrite between the actions of the two trees with
+three leaves. -/
 noncomputable def associahedron_k3 {A : Type u} {a : A}
     (p q r : LoopSpace A a) :
     RwEq (AssocOp.act assocTreeTripleLeft (Vec.of3 p q r))
@@ -438,15 +782,23 @@ noncomputable def assocTreeRight : AssocOp :=
   AssocTree.node AssocTree.leaf
     (AssocTree.node AssocTree.leaf (AssocTree.node AssocTree.leaf AssocTree.leaf))
 
-set_option backward.isDefEq.respectTransparency false in
-/-- Associahedron K4 coherence for the loop operad action. -/
-noncomputable def associahedron_k4 {A : Type u} {a : A}
+/-- A rewrite between the actions of the two outer trees with four leaves. -/
+noncomputable def associahedron_k4_edge {A : Type u} {a : A}
     (p q r s : LoopSpace A a) :
     RwEq (AssocOp.act assocTreeLeft (Vec.of4 p q r s))
-      (AssocOp.act assocTreeRight (Vec.of4 p q r s)) := by
-  simpa [assocTreeLeft, assocTreeRight, AssocOp.act, AssocTree.eval, Vec.of4,
-    Vec.split, LoopSpace.comp] using
-      (RwEq.refl (LoopSpace.comp p (LoopSpace.comp q (LoopSpace.comp r s))))
+      (AssocOp.act assocTreeRight (Vec.of4 p q r s)) :=
+  HigherCoherenceDerived.k4_route_short p q r s
+
+/-- The associahedron K₄ for loops: the two routes around the pentagon, from the action of
+`assocTreeLeft` to the action of `assocTreeRight`, are joined by a 3-cell. -/
+noncomputable def associahedron_k4 {A : Type u} {a : A}
+    (p q r s : LoopSpace A a) :
+    OmegaGroupoid.RwEq₃
+      (p := AssocOp.act assocTreeLeft (Vec.of4 p q r s))
+      (q := AssocOp.act assocTreeRight (Vec.of4 p q r s))
+      (HigherCoherenceDerived.k4_route_short p q r s)
+      (HigherCoherenceDerived.k4_route_long p q r s) :=
+  HigherCoherenceDerived.k4_pentagon_commutes p q r s
 
 end OperadicStructure
 end Path
