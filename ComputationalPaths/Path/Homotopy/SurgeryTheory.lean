@@ -16,26 +16,40 @@ normal map f : M → X, surgery modifies M to make f more connected:
 4. **Normal maps**: degree-one maps with bundle data
 5. **Poincaré duality spaces**: spaces satisfying Poincaré duality
 
-The spaces and manifolds here are only recorded data, so a normal bordism between
-any two normal maps exists (`normalInvariantSet_eq`).  The part of the theory that
-is worked out is algebraic: in dimension `4k + 2` the surgery obstruction of a
-simply connected problem is the Arf invariant of a quadratic form over ℤ/2.
+This file defines the objects of the theory.  The spaces are topological spaces, but their homology
+groups are recorded, not computed, and a manifold has no charts.  The theorems of surgery theory
+(surgery below the middle dimension, exactness of the surgery sequence, the s-cobordism theorem,
+periodicity in odd degrees) are not proved; where a structure contains one of them as a condition,
+its docstring says so.  Normal bordisms have no condition on their boundary, so any two normal maps
+are bordant here (`normalInvariantSet_eq`).
+
+The part of the theory that is worked out is algebraic: the group ring with its involution,
+quadratic forms over it, the even L-groups, the Whitehead group, and the Arf invariant, which in
+dimension `4k + 2` is the surgery obstruction of a simply connected problem.
 
 ## Key Results
 
 | Definition/Theorem | Description |
 |-------------------|-------------|
-| `PoincareDualitySpace` | Poincaré duality space data |
+| `PoincareDualitySpace` | Poincaré duality space: duality is the cap product with `[X]` |
 | `PoincarePair` | Poincaré pair data, with duality relative to the boundary |
 | `intervalPair` | The interval with its two endpoints, mod 2 |
 | `intervalPair_no_absolute_duality` | The interval has no absolute duality |
-| `NormalMap` | Normal map (degree-one map with bundle data) |
-| `SurgeryData` | Surgery on a manifold |
-| `WallGroup` | Wall L-groups |
-| `SurgeryExactSequence` | Surgery exact sequence |
-| `surgery_identity_normal` | A map recorded with degree one is a normal map |
-| `surgery_kills_homotopy` | Surgery raises the connectivity by one |
+| `NormalMap` | Map with `f_*[M] = [X]` and bundle data |
+| `NormalMap.class_ne_zero` | The source of a normal map has a nonzero class if the target has |
+| `SurgeryData` | Remove `S^k × D^{n-k}` and glue `D^{k+1} × S^{n-k-1}` |
+| `surgery_kills_homotopy` | After surgery to a `(k+1)`-connected map, `π_k` injects |
+| `groupRingInvolution`, `InvolutionData.eq` | The involution of `ℤ[π]` exists and is unique |
+| `QuadraticForm`, `hyperbolicPlane` | Quadratic forms over `ℤ[π]`, with an example |
+| `trivial_form_even` | Over `ℤ` the values `λ(x, x)` are even |
+| `EvenLGroup`, `WallGroup` | The groups `L_{2k}(π, w)` by forms |
+| `evenPeriodicity` | `L_{2k} ≅ L_{2k+4}` |
+| `SurgeryExactSequence` | Surgery exact sequence with the action of `L_{n+1}` |
 | `not_of_obstruction_ne_zero` | A nonzero obstruction rules out a manifold structure |
+| `HCobordism`, `productCobordism` | h-cobordisms, and the product `M × [0,1]` |
+| `WhiteheadGroup` | `Wh(π)` by invertible matrices over `ℤ[π]` |
+| `arfHom` | The Arf invariant as a homomorphism on every even L-group |
+| `arfWallGroup_elliptic` | The elliptic form has order 2 in `L₂` of the trivial group |
 | `arf_eq_of_iso` | The Arf invariant is an isomorphism invariant |
 | `hyperbolic_not_iso_elliptic` | Two forms with the same bilinear form that differ |
 | `cubic_not_quadratic` | The cubic `x y z` is not a quadratic form |
@@ -50,7 +64,22 @@ simply connected problem is the Arf invariant of a quadratic form over ℤ/2.
 import ComputationalPaths.Path.Homotopy.PoincareDuality
 import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
 import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Homotopy.TopologicalHomotopyGroups
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.MonoidAlgebra.Basic
+import Mathlib.Algebra.Ring.Int.Units
+import Mathlib.Data.Matrix.Block
+import Mathlib.Data.Matrix.Basic
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Data.Fin.VecNotation
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.FinCases
+import Mathlib.GroupTheory.FreeAbelianGroup
+import Mathlib.GroupTheory.QuotientGroup.Defs
+import Mathlib.Topology.Category.TopCat.Sphere
+import Mathlib.Topology.Homotopy.Equiv
+import Mathlib.Logic.Relation
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Prod
 
@@ -61,7 +90,7 @@ namespace SurgeryTheory
 
 open PoincareDuality HomologicalAlgebra
 
-universe u
+universe u v
 
 /-! ## Poincaré Duality Spaces
 
@@ -77,44 +106,74 @@ structure FiniteCWData where
   /-- Finite: zero cells above some dimension. -/
   finite : ∃ N : Nat, ∀ n, n > N → cells n = 0
 
-/-- A space with its homology and cohomology, before any duality is asked for. -/
+/-- A pointed space with homology and cohomology groups, before any duality is asked for.  The
+groups and the numbers of cells are recorded, not computed from the space. -/
 structure SpaceData where
   /-- Underlying type. -/
   carrier : Type u
+  /-- Its topology. -/
+  [top : TopologicalSpace carrier]
   /-- Basepoint. -/
   base : carrier
-  /-- Fundamental group (abstract). -/
-  pi1 : Type u
   /-- CW structure. -/
   cw : FiniteCWData
-  /-- Homology groups. -/
-  homology : Nat → Type u
-  /-- Cohomology groups. -/
-  cohomology : Nat → Type u
+  /-- Homology and cohomology groups. -/
+  groups : HomCohomGroups.{u}
 
-/-- A Poincaré duality space of formal dimension n. -/
+attribute [instance] SpaceData.top
+
+/-- The fundamental group of the space. -/
+abbrev SpaceData.pi1 (X : SpaceData.{u}) : Type u := FundamentalGroup X.carrier X.base
+
+/-- Homology groups. -/
+abbrev SpaceData.homology (X : SpaceData.{u}) : Nat → Type u := X.groups.homology
+
+/-- Cohomology groups. -/
+abbrev SpaceData.cohomology (X : SpaceData.{u}) : Nat → Type u := X.groups.cohomology
+
+/-- A Poincaré duality space of formal dimension n: the cap product with the fundamental class is
+an isomorphism `Hᵏ(X) → H_{n-k}(X)` for `k ≤ n`.  Coefficients are the recorded groups; Wall's
+definition uses all local coefficients. -/
 structure PoincareDualitySpace (n : Nat) extends SpaceData.{u} where
+  /-- The cap product. -/
+  cap : CapProduct groups
   /-- The fundamental class [X] ∈ H_n. -/
-  fundamentalClass : homology n
-  /-- Duality map: H^k → H_{n-k}. -/
-  dualityMap : (k : Nat) → cohomology k → homology (n - k)
+  fundamentalClass : groups.homology n
   /-- Duality inverse. -/
-  dualityInv : (k : Nat) → homology (n - k) → cohomology k
+  dualityInv : (k : Nat) → groups.homology (n - k) → groups.cohomology k
   /-- The round trip on cohomology, up to the formal dimension. -/
-  duality_left_inv : ∀ k, k ≤ n → ∀ x, Path (dualityInv k (dualityMap k x)) x
+  duality_left_inv : ∀ k, k ≤ n → ∀ x, Path (dualityInv k (cap.cap n k fundamentalClass x)) x
   /-- The round trip on homology, up to the formal dimension. -/
-  duality_right_inv : ∀ k, k ≤ n → ∀ y, Path (dualityMap k (dualityInv k y)) y
+  duality_right_inv : ∀ k, k ≤ n → ∀ y, Path (cap.cap n k fundamentalClass (dualityInv k y)) y
+
+/-- Duality map: H^k → H_{n-k}, the cap product with [X]. -/
+def PoincareDualitySpace.dualityMap {n : Nat} (X : PoincareDualitySpace.{u} n) (k : Nat) :
+    X.cohomology k →+ X.homology (n - k) :=
+  X.cap.cap n k X.fundamentalClass
+
+/-- The duality data of a Poincaré duality space. -/
+def PoincareDualitySpace.toDuality {n : Nat} (X : PoincareDualitySpace.{u} n) :
+    PoincareDualityData.{u} n where
+  groups := X.groups
+  cap := X.cap
+  fundamentalClass := X.fundamentalClass
+  dualityInv := X.dualityInv
+  left_inv := X.duality_left_inv
+  right_inv := X.duality_right_inv
 
 /-- A Poincaré duality pair (X, ∂X) of formal dimension n.  Duality is relative to the
-boundary: H^k(X) ≅ H_{n-k}(X, ∂X) and H^k(X, ∂X) ≅ H_{n-k}(X).  The space X itself
-need not satisfy Poincaré duality. -/
+boundary: the cap products with [X, ∂X] ∈ H_n(X, ∂X) give H^k(X) ≅ H_{n-k}(X, ∂X) and
+H^k(X, ∂X) ≅ H_{n-k}(X).  The space X itself need not satisfy Poincaré duality.  The relative groups
+are recorded; the exact sequence of the pair is not. -/
 structure PoincarePair.{u_1} (n : Nat) where
   /-- The space X. -/
   space : SpaceData.{u_1}
   /-- The boundary ∂X. -/
   boundary : Type u
+  /-- Its topology. -/
+  [boundaryTop : TopologicalSpace boundary]
   /-- Inclusion ∂X → X. -/
-  inclusion : boundary → space.carrier
+  inclusion : ContinuousMap boundary space.carrier
   /-- Recorded formal dimension of the boundary `∂X`.  It is an integer, because the
   empty boundary of a pair of dimension 0 has dimension -1. -/
   boundaryDim : Int
@@ -122,28 +181,48 @@ structure PoincarePair.{u_1} (n : Nat) where
   boundary_dim : Path (boundaryDim + 1) (n : Int)
   /-- A boundary of negative dimension is empty. -/
   boundary_empty : boundaryDim < 0 → boundary → False
-  /-- Relative homology groups H_k(X, ∂X). -/
-  relHomology : Nat → Type u_1
-  /-- Relative cohomology groups H^k(X, ∂X). -/
-  relCohomology : Nat → Type u_1
+  /-- Relative homology and cohomology groups H_k(X, ∂X), H^k(X, ∂X). -/
+  relGroups : HomCohomGroups.{u_1}
   /-- The fundamental class [X, ∂X] ∈ H_n(X, ∂X). -/
-  fundamentalClass : relHomology n
-  /-- Duality map: H^k(X) → H_{n-k}(X, ∂X). -/
-  dualityMap : (k : Nat) → space.cohomology k → relHomology (n - k)
-  /-- Its inverse. -/
-  dualityInv : (k : Nat) → relHomology (n - k) → space.cohomology k
+  fundamentalClass : relGroups.homology n
+  /-- The cap product H_n(X, ∂X) ⊗ H^k(X) → H_{n-k}(X, ∂X). -/
+  capAbs : (k : Nat) → relGroups.homology n →+ space.groups.cohomology k →+
+    relGroups.homology (n - k)
+  /-- The cap product H_n(X, ∂X) ⊗ H^k(X, ∂X) → H_{n-k}(X). -/
+  capRel : (k : Nat) → relGroups.homology n →+ relGroups.cohomology k →+
+    space.groups.homology (n - k)
+  /-- The inverse of the first duality map. -/
+  dualityInv : (k : Nat) → relGroups.homology (n - k) → space.groups.cohomology k
   /-- The round trip on cohomology, up to the formal dimension. -/
-  duality_left_inv : ∀ k, k ≤ n → ∀ x, Path (dualityInv k (dualityMap k x)) x
+  duality_left_inv : ∀ k, k ≤ n → ∀ x, Path (dualityInv k (capAbs k fundamentalClass x)) x
   /-- The round trip on relative homology, up to the formal dimension. -/
-  duality_right_inv : ∀ k, k ≤ n → ∀ y, Path (dualityMap k (dualityInv k y)) y
-  /-- Duality map: H^k(X, ∂X) → H_{n-k}(X). -/
-  relDualityMap : (k : Nat) → relCohomology k → space.homology (n - k)
-  /-- Its inverse. -/
-  relDualityInv : (k : Nat) → space.homology (n - k) → relCohomology k
+  duality_right_inv : ∀ k, k ≤ n → ∀ y, Path (capAbs k fundamentalClass (dualityInv k y)) y
+  /-- The inverse of the second duality map. -/
+  relDualityInv : (k : Nat) → space.groups.homology (n - k) → relGroups.cohomology k
   /-- The round trip on relative cohomology, up to the formal dimension. -/
-  relDuality_left_inv : ∀ k, k ≤ n → ∀ x, Path (relDualityInv k (relDualityMap k x)) x
+  relDuality_left_inv : ∀ k, k ≤ n → ∀ x, Path (relDualityInv k (capRel k fundamentalClass x)) x
   /-- The round trip on homology, up to the formal dimension. -/
-  relDuality_right_inv : ∀ k, k ≤ n → ∀ y, Path (relDualityMap k (relDualityInv k y)) y
+  relDuality_right_inv : ∀ k, k ≤ n → ∀ y, Path (capRel k fundamentalClass (relDualityInv k y)) y
+
+namespace PoincarePair
+
+variable {n : Nat} (P : PoincarePair.{u, v} n)
+
+/-- Relative homology groups H_k(X, ∂X). -/
+abbrev relHomology : Nat → Type v := P.relGroups.homology
+
+/-- Relative cohomology groups H^k(X, ∂X). -/
+abbrev relCohomology : Nat → Type v := P.relGroups.cohomology
+
+/-- Duality map: H^k(X) → H_{n-k}(X, ∂X), the cap product with [X, ∂X]. -/
+def dualityMap (k : Nat) : P.space.cohomology k →+ P.relHomology (n - k) :=
+  P.capAbs k P.fundamentalClass
+
+/-- Duality map: H^k(X, ∂X) → H_{n-k}(X), the cap product with [X, ∂X]. -/
+def relDualityMap (k : Nat) : P.relCohomology k →+ P.space.homology (n - k) :=
+  P.capRel k P.fundamentalClass
+
+end PoincarePair
 
 /-- A Poincaré duality space is a Poincaré pair with empty boundary, in every
 dimension including 0. -/
@@ -151,18 +230,18 @@ noncomputable def PoincareDualitySpace.closedPair {n : Nat}
     (X : PoincareDualitySpace.{u} n) : PoincarePair.{u, u} n where
   space := X.toSpaceData
   boundary := PEmpty
-  inclusion := fun x => PEmpty.elim x
+  boundaryTop := ⊥
+  inclusion := ⟨fun x => PEmpty.elim x, continuous_bot⟩
   boundaryDim := (n : Int) - 1
   boundary_dim := Path.stepChain (Int.sub_add_cancel (n : Int) 1)
   boundary_empty := fun _ x => PEmpty.elim x
-  relHomology := X.homology
-  relCohomology := X.cohomology
+  relGroups := X.groups
   fundamentalClass := X.fundamentalClass
-  dualityMap := X.dualityMap
+  capAbs := X.cap.cap n
+  capRel := X.cap.cap n
   dualityInv := X.dualityInv
   duality_left_inv := X.duality_left_inv
   duality_right_inv := X.duality_right_inv
-  relDualityMap := X.dualityMap
   relDualityInv := X.dualityInv
   relDuality_left_inv := X.duality_left_inv
   relDuality_right_inv := X.duality_right_inv
@@ -178,29 +257,29 @@ def pointBits : Nat → Bool
   | _ + 1 => false
 
 /-- The point is a Poincaré duality space of dimension 0, mod 2. -/
-noncomputable def pointSpace : PoincareDualitySpace.{0} 0 where
-  carrier := Unit
-  base := ()
-  pi1 := Unit
-  cw :=
-    { cells := pointCells
-      finite := ⟨0, fun n hn => by
-        match n, hn with
-        | _ + 1, _ => rfl⟩ }
-  homology := (groupsOfBits pointBits).homology
-  cohomology := (groupsOfBits pointBits).cohomology
-  fundamentalClass := ⟨true, fun _ => rfl⟩
-  dualityMap := fun k x => moveClass (k ≤ 0) (fun hk => by rw [Nat.le_zero.mp hk]) x
-  dualityInv := fun k y => moveClass (k ≤ 0) (fun hk => by rw [Nat.le_zero.mp hk]) y
-  duality_left_inv := fun _ hk x => Path.stepChain (moveClass_moveClass _ _ _ hk x)
-  duality_right_inv := fun _ hk y => Path.stepChain (moveClass_moveClass _ _ _ hk y)
+noncomputable def pointSpace : PoincareDualitySpace.{0} 0 :=
+  let D := dualityOfBits pointBits 0 rfl (fun k hk => by rw [Nat.le_zero.mp hk])
+  { carrier := Unit
+    base := ()
+    cw :=
+      { cells := pointCells
+        finite := ⟨0, fun n hn => by
+          match n, hn with
+          | _ + 1, _ => rfl⟩ }
+    groups := groupsOfBits pointBits
+    cap := D.cap
+    fundamentalClass := D.fundamentalClass
+    dualityInv := D.dualityInv
+    duality_left_inv := D.left_inv
+    duality_right_inv := D.right_inv }
 
 /-- The point with empty boundary is a Poincaré pair of dimension 0, and its boundary
 has dimension -1. -/
 noncomputable def pointPair_boundaryDim : Path pointSpace.closedPair.boundaryDim (-1) :=
   Path.stepChain (by decide)
 
-/-- The cells of the interval: two endpoints and one edge. -/
+/-- The cells of the interval: two endpoints and one edge.  `intervalCells` counts them by
+dimension. -/
 inductive IntervalCell where
   | left
   | right
@@ -230,35 +309,46 @@ theorem intervalBits_dual (k : Nat) (hk : k ≤ 1) :
 /-- The interval with its two endpoints is a Poincaré pair of dimension 1, mod 2. -/
 noncomputable def intervalPair : PoincarePair.{0, 0} 1 where
   space :=
-    { carrier := IntervalCell
-      base := IntervalCell.left
-      pi1 := Unit
+    { carrier := unitInterval
+      base := 0
       cw :=
         { cells := intervalCells
           finite := ⟨1, fun n hn => by
             match n, hn with
             | 1, h => exact absurd h (Nat.lt_irrefl 1)
             | _ + 2, _ => rfl⟩ }
-      homology := (groupsOfBits intervalBits).homology
-      cohomology := (groupsOfBits intervalBits).cohomology }
+      groups := groupsOfBits intervalBits }
   boundary := Bool
-  inclusion := fun b => if b then IntervalCell.right else IntervalCell.left
+  inclusion := ⟨fun b => if b then 1 else 0, continuous_of_discreteTopology⟩
   boundaryDim := 0
   boundary_dim := Path.stepChain (by decide)
   boundary_empty := fun h _ => absurd h (by decide)
-  relHomology := (groupsOfBits relIntervalBits).homology
-  relCohomology := (groupsOfBits relIntervalBits).cohomology
+  relGroups := groupsOfBits relIntervalBits
   fundamentalClass := ⟨true, fun _ => rfl⟩
-  dualityMap := fun k x => moveClass (k ≤ 1) (fun hk => (intervalBits_dual k hk).1) x
+  capAbs := fun k => bitMul (decide (k ≤ 1)) (fun hk _ h => by
+    rw [← (intervalBits_dual k (of_decide_eq_true hk)).1]; exact h)
+  capRel := fun k => bitMul (decide (k ≤ 1)) (fun hk _ h => by
+    rw [← (intervalBits_dual k (of_decide_eq_true hk)).2]; exact h)
   dualityInv := fun k y =>
     moveClass (k ≤ 1) (fun hk => (intervalBits_dual k hk).1.symm) y
-  duality_left_inv := fun _ hk x => Path.stepChain (moveClass_moveClass _ _ _ hk x)
-  duality_right_inv := fun _ hk y => Path.stepChain (moveClass_moveClass _ _ _ hk y)
-  relDualityMap := fun k x => moveClass (k ≤ 1) (fun hk => (intervalBits_dual k hk).2) x
+  duality_left_inv := fun k hk x => Path.stepChain (Subtype.ext (by
+    refine (moveClass_val _ _ hk _).trans ?_
+    show (decide (k ≤ 1) && (true && x.1)) = x.1
+    simp [hk]))
+  duality_right_inv := fun k hk y => Path.stepChain (Subtype.ext (by
+    refine (_root_.congrArg (fun z : Bool => decide (k ≤ 1) && (true && z))
+      (moveClass_val _ _ hk _)).trans ?_
+    simp [hk]))
   relDualityInv := fun k y =>
     moveClass (k ≤ 1) (fun hk => (intervalBits_dual k hk).2.symm) y
-  relDuality_left_inv := fun _ hk x => Path.stepChain (moveClass_moveClass _ _ _ hk x)
-  relDuality_right_inv := fun _ hk y => Path.stepChain (moveClass_moveClass _ _ _ hk y)
+  relDuality_left_inv := fun k hk x => Path.stepChain (Subtype.ext (by
+    refine (moveClass_val _ _ hk _).trans ?_
+    show (decide (k ≤ 1) && (true && x.1)) = x.1
+    simp [hk]))
+  relDuality_right_inv := fun k hk y => Path.stepChain (Subtype.ext (by
+    refine (_root_.congrArg (fun z : Bool => decide (k ≤ 1) && (true && z))
+      (moveClass_val _ _ hk _)).trans ?_
+    simp [hk]))
 
 /-- The space of this pair is not a Poincaré duality space of dimension 1: H¹ has one
 element and H₀ has two. -/
@@ -281,10 +371,7 @@ theorem intervalPair_no_absolute_duality :
         (h ⟨true, fun _ => rfl⟩ ⟨false, fun h => Bool.noConfusion h⟩)
       exact Bool.noConfusion h'
   obtain ⟨h1, h2⟩ := key X.toSpaceData hX
-  exact h2 (fun a b =>
-    (X.duality_right_inv 1 (Nat.le_refl 1) a).toEq.symm.trans
-      ((_root_.congrArg (X.dualityMap 1) (h1 _ _)).trans
-        (X.duality_right_inv 1 (Nat.le_refl 1) b).toEq))
+  exact h2 (X.toDuality.homology_unique (k := 1) (Nat.le_refl 1) h1)
 
 /-! ## Normal Maps
 
@@ -292,10 +379,13 @@ A normal map is a degree-one map f : M → X together with
 a stable bundle map covering f.
 -/
 
-/-- Abstract manifold with structure group data. -/
-structure ManifoldWithStructure (n : Nat) where
+/-- A space recorded as a manifold of dimension `n`.  There are no charts, and the normal bundle is
+only a type. -/
+structure ManifoldData (n : Nat) where
   /-- Carrier type. -/
   carrier : Type u
+  /-- Its topology. -/
+  [top : TopologicalSpace carrier]
   /-- Recorded dimension of the manifold. -/
   dimension : Nat
   /-- The recorded dimension is `n`. -/
@@ -303,20 +393,48 @@ structure ManifoldWithStructure (n : Nat) where
   /-- Normal bundle data (abstract). -/
   normalBundle : Type u
 
-/-- A degree-one normal map f : M → X. -/
+attribute [instance] ManifoldData.top
+
+/-- Data of a closed oriented manifold: a space with homology groups and a fundamental class. -/
+structure ManifoldWithStructure (n : Nat) extends ManifoldData.{u} n where
+  /-- Homology and cohomology groups. -/
+  groups : HomCohomGroups.{u}
+  /-- The fundamental class [M] ∈ H_n(M). -/
+  fundamentalClass : groups.homology n
+
+/-- A degree-one normal map f : M → X.  The maps on homology are recorded next to the map of
+spaces, and the bundle data is only a type. -/
 structure NormalMap (n : Nat) where
   /-- Source manifold M. -/
   source : ManifoldWithStructure.{u} n
   /-- Target Poincaré duality space X. -/
   target : PoincareDualitySpace.{u} n
   /-- The map f : M → X. -/
-  map : source.carrier → target.carrier
+  map : ContinuousMap source.carrier target.carrier
+  /-- The induced maps on homology. -/
+  mapHomology : (k : Nat) → source.groups.homology k →+ target.groups.homology k
   /-- Bundle data: stable isomorphism of normal bundles. -/
   bundleData : Type u
   /-- The mapping degree `deg f`. -/
   degree : Int
-  /-- Degree one: `f_*[M] = [X]`. -/
+  /-- The degree says where the fundamental class goes: `f_*[M] = deg f · [X]`. -/
+  degree_spec : Path (mapHomology n source.fundamentalClass) (degree • target.fundamentalClass)
+  /-- The degree is one. -/
   degree_one : Path degree 1
+
+/-- `f_*[M] = [X]` for a normal map. -/
+noncomputable def NormalMap.map_fundamentalClass {n : Nat} (f : NormalMap.{u} n) :
+    Path (f.mapHomology n f.source.fundamentalClass) f.target.fundamentalClass :=
+  Path.trans f.degree_spec (Path.stepChain (by rw [f.degree_one.toEq, one_smul]))
+
+/-- If the fundamental class of the target isn't zero, neither is that of the source.  So a
+manifold with zero class has no normal map to such a space. -/
+theorem NormalMap.class_ne_zero {n : Nat} (f : NormalMap.{u} n)
+    (h : f.target.fundamentalClass ≠ 0) : f.source.fundamentalClass ≠ 0 := by
+  intro h₀
+  have h₁ := f.map_fundamentalClass.toEq
+  rw [h₀, map_zero] at h₁
+  exact h h₁.symm
 
 /-- Normal bordism between normal maps. -/
 structure NormalBordism {n : Nat} (f g : NormalMap.{u} n) where
@@ -354,160 +472,559 @@ theorem normalInvariantSet_eq (n : Nat) (X : PoincareDualitySpace.{u} n)
            dimension := n + 1
            dim_eq := Path.refl (n + 1) }⟩
 
-/-- Any map from `M` to `X`, recorded with degree one, is a normal map. -/
+/-- A map from `M` to `X` with maps on homology that send `[M]` to `[X]` is a normal map. -/
 theorem surgery_identity_normal (n : Nat) (M : ManifoldWithStructure.{u} n)
-    (X : PoincareDualitySpace.{u} n) (f : M.carrier → X.carrier) :
+    (X : PoincareDualitySpace.{u} n) (f : ContinuousMap M.carrier X.carrier)
+    (φ : (k : Nat) → M.groups.homology k →+ X.groups.homology k)
+    (hφ : φ n M.fundamentalClass = X.fundamentalClass) :
     ∃ nm : NormalMap.{u} n, nm.source = M ∧ nm.target = X := by
   exact ⟨{
     source := M
     target := X
     map := f
+    mapHomology := φ
     bundleData := PUnit
     degree := 1
+    degree_spec := Path.stepChain (hφ.trans (one_smul _ _).symm)
     degree_one := Path.refl 1
   }, rfl, rfl⟩
 
 /-! ## Surgery Below the Middle Dimension -/
 
-/-- Surgery data: modifying M by removing S^k × D^{n-k} and gluing D^{k+1} × S^{n-k-1}. -/
-structure SurgeryData.{u_1, u_2} (n : Nat) where
+/-- Surgery on a `k`-sphere: remove the interior of an embedded `S^k × D^{n-k}` from `M` and glue
+`D^{k+1} × S^{n-k-1}` along `S^k × S^{n-k-1}` (Ranicki, Definition 2.1).  In Mathlib's notation `S^k`
+is the boundary of `D^{k+1}`, and `S^{n-k-1}` that of `D^{n-k}`. -/
+structure SurgeryData (n : Nat) where
   /-- The manifold being modified. -/
-  source : ManifoldWithStructure.{u_1} n
+  source : ManifoldWithStructure.{u} n
   /-- The surgery dimension k. -/
   surgeryDim : Nat
   /-- k < n (surgery below the top dimension). -/
   dim_bound : surgeryDim < n
-  /-- The embedded sphere S^k × D^{n-k} to remove. -/
-  embeddedSphere : Type u
+  /-- The embedded S^k × D^{n-k} to remove. -/
+  embeddedSphere : ContinuousMap
+    ((TopCat.diskBoundary.{0} (surgeryDim + 1)) × (TopCat.disk.{0} (n - surgeryDim)))
+    source.carrier
+  /-- It is an embedding. -/
+  isEmbedding : Topology.IsEmbedding embeddedSphere
   /-- The resulting manifold after surgery. -/
-  result : ManifoldWithStructure.{u_2} n
+  result : ManifoldWithStructure.{u} n
+  /-- The part that stays: `M` without the image of `S^k` times the interior of the disk. -/
+  kept : ContinuousMap
+    {x // ∀ q, embeddedSphere q = x → q.2 ∈ Set.range (TopCat.diskBoundaryInclusion _)}
+    result.carrier
+  /-- The part that stays is embedded. -/
+  kept_isEmbedding : Topology.IsEmbedding kept
+  /-- The new piece D^{k+1} × S^{n-k-1}. -/
+  handle : ContinuousMap
+    ((TopCat.disk.{0} (surgeryDim + 1)) × (TopCat.diskBoundary.{0} (n - surgeryDim)))
+    result.carrier
+  /-- The new piece is embedded. -/
+  handle_isEmbedding : Topology.IsEmbedding handle
+  /-- The two pieces cover the result. -/
+  covers : ∀ y, y ∈ Set.range kept ∨ y ∈ Set.range handle
+  /-- They meet exactly along S^k × S^{n-k-1}. -/
+  glue : ∀ x q, kept x = handle q ↔
+    ∃ s t, x.1 = embeddedSphere (s, TopCat.diskBoundaryInclusion _ t) ∧
+      q = (TopCat.diskBoundaryInclusion _ s, t)
 
-/-- Surgery below the middle dimension: for k < n/2, surgery on a k-connected
-    normal map produces a (k+1)-connected normal map. -/
-structure SurgeryBelowMiddle.{u_1, u_2, u_3, u_4} (n : Nat) where
+/-- One manifold comes from another by finitely many surgeries on `k`-spheres. -/
+def SurgeryChain (n k : Nat) : ManifoldWithStructure.{u} n → ManifoldWithStructure.{u} n → Prop :=
+  Relation.ReflTransGen fun M N =>
+    ∃ S : SurgeryData.{u} n, S.source = M ∧ S.result = N ∧ S.surgeryDim = k
+
+open TopologicalHomotopyGroups in
+/-- Surgery below the middle dimension that has been carried out: a `k`-connected normal map with
+`2k < n`, and a `(k+1)`-connected normal map to the same space whose source comes from the first one
+by surgeries on `k`-spheres.  That such surgeries always exist (Wall, Theorem 1.2) is not proved; the
+connectivity of the result is part of the data. -/
+structure SurgeryBelowMiddle (n : Nat) where
   /-- The normal map. -/
-  normalMap : NormalMap.{u_1} n
+  normalMap : NormalMap.{u} n
   /-- Current connectivity. -/
   connectivity : Nat
+  /-- The map has this connectivity. -/
+  connected : IsKConnected connectivity normalMap.map
   /-- Below middle dimension. -/
   below_middle : 2 * connectivity < n
-  /-- Surgery improves connectivity. -/
-  improved : SurgeryData.{u_2, u_3, u_4} n
-  /-- The resulting normal map has higher connectivity. -/
+  /-- The normal map after the surgeries. -/
+  improved : NormalMap.{u} n
+  /-- The target is the same. -/
+  target_eq : improved.target = normalMap.target
+  /-- The source comes from surgeries. -/
+  chain : SurgeryChain n connectivity normalMap.source improved.source
+  /-- The connectivity of the resulting normal map. -/
   improved_connectivity : Nat
   /-- Connectivity increased by 1. -/
   connectivity_improved : improved_connectivity = connectivity + 1
+  /-- The resulting map has this connectivity. -/
+  improved_connected : IsKConnected improved_connectivity improved.map
 
-/-- Surgery kills homotopy groups below the middle dimension. -/
-theorem surgery_kills_homotopy (n : Nat) (S : SurgeryBelowMiddle n) :
-    S.improved_connectivity = S.connectivity + 1 :=
-  S.connectivity_improved
+open TopologicalHomotopyGroups in
+/-- **Surgery kills homotopy groups below the middle dimension**: after the surgeries no nonzero
+element of `π_k` goes to zero in the target, because the new map is `(k+1)`-connected. -/
+theorem surgery_kills_homotopy (n : Nat) (S : SurgeryBelowMiddle.{u} n)
+    (x : S.improved.source.carrier) :
+    Function.Injective (piMap (Fin S.connectivity) S.improved.map
+      (rfl : S.improved.map x = S.improved.map x)) :=
+  (S.improved_connected.bijective S.connectivity
+    (by rw [S.connectivity_improved]; exact Nat.lt_succ_self _) x).1
 
-/-! ## Wall Groups -/
+open TopologicalHomotopyGroups in
+/-- A normal map that is a weak equivalence needs no surgery. -/
+def SurgeryBelowMiddle.ofWeakEquiv {n : Nat} (f : NormalMap.{u} n) (hf : IsWeakEquiv f.map)
+    (k : Nat) (hk : 2 * k < n) : SurgeryBelowMiddle.{u} n where
+  normalMap := f
+  connectivity := k
+  connected := hf.isKConnected k
+  below_middle := hk
+  improved := f
+  target_eq := rfl
+  chain := Relation.ReflTransGen.refl
+  improved_connectivity := k + 1
+  connectivity_improved := rfl
+  improved_connected := hf.isKConnected (k + 1)
 
-/-- Group ring data ℤ[π]. -/
+/-! ## Group rings and quadratic forms -/
+
+/-- A group π with an orientation character w : π → {±1}. -/
 structure GroupRingData where
   /-- The fundamental group π. -/
   pi : Type u
-  /-- Group multiplication. -/
-  mul : pi → pi → pi
-  /-- Group identity. -/
-  one : pi
-  /-- Group inverse. -/
-  inv : pi → pi
-  /-- Elements of ℤ[π]. -/
-  carrier : Type u
-  /-- Zero. -/
-  zero : carrier
-  /-- Addition. -/
-  add : carrier → carrier → carrier
-  /-- Ring multiplication. -/
-  ringMul : carrier → carrier → carrier
-  /-- Ring unit. -/
-  ringOne : carrier
+  [group : Group pi]
+  /-- The orientation character. -/
+  orientation : pi →* ℤˣ
 
-/-- Involution on ℤ[π]: g ↦ w(g)g⁻¹ where w : π → {±1} is the orientation character. -/
-structure InvolutionData (R : GroupRingData) where
+attribute [instance] GroupRingData.group
+
+namespace GroupRingData
+
+/-- The group ring ℤ[π]. -/
+abbrev carrier (R : GroupRingData.{u}) : Type u := MonoidAlgebra ℤ R.pi
+
+/-- Group multiplication. -/
+def mul (R : GroupRingData.{u}) (g h : R.pi) : R.pi := g * h
+
+/-- Group identity. -/
+def one (R : GroupRingData.{u}) : R.pi := 1
+
+/-- Group inverse. -/
+def inv (R : GroupRingData.{u}) (g : R.pi) : R.pi := g⁻¹
+
+/-- Zero of ℤ[π]. -/
+noncomputable def zero (R : GroupRingData.{u}) : R.carrier := 0
+
+/-- Addition of ℤ[π]. -/
+noncomputable def add (R : GroupRingData.{u}) (x y : R.carrier) : R.carrier := x + y
+
+/-- Multiplication of ℤ[π]. -/
+noncomputable def ringMul (R : GroupRingData.{u}) (x y : R.carrier) : R.carrier := x * y
+
+/-- The unit of ℤ[π]. -/
+noncomputable def ringOne (R : GroupRingData.{u}) : R.carrier := 1
+
+/-- The element `n · g` of the group ring. -/
+noncomputable abbrev elem (R : GroupRingData.{u}) (g : R.pi) (n : ℤ) : R.carrier := MonoidAlgebra.single g n
+
+/-- The trivial group. -/
+def trivial : GroupRingData.{0} where
+  pi := Unit
+  orientation := 1
+
+end GroupRingData
+
+/-- The involution on ℤ[π] for the orientation character w: the additive map with g ↦ w(g) g⁻¹.  It
+reverses products and is its own inverse. -/
+structure InvolutionData (R : GroupRingData.{u}) where
   /-- The involution. -/
   invol : R.carrier → R.carrier
+  /-- It is additive. -/
+  invol_add : ∀ x y, invol (x + y) = invol x + invol y
+  /-- Its value on a group element. -/
+  invol_elem : ∀ g, invol (R.elem g 1) = R.elem g⁻¹ (R.orientation g : ℤ)
+  /-- It reverses products. -/
+  invol_mul : ∀ x y, invol (x * y) = invol y * invol x
   /-- The involution is an involution (Path-witnessed). -/
   invol_invol : ∀ x, Path (invol (invol x)) x
 
-/-- The data of a quadratic form over ℤ[π] with involution.  No relation between
-    the two forms is recorded here; see `QuadraticRefinement` for ℤ/2. -/
-structure QuadraticForm (R : GroupRingData) where
+/-- Additive maps on the group ring agree if they agree on the elements of the group. -/
+theorem groupRing_hom_ext {π : Type u} [Group π] {A : Type v} [AddCommGroup A]
+    {f f' : MonoidAlgebra ℤ π →+ A}
+    (h : ∀ g, f (MonoidAlgebra.single g 1) = f' (MonoidAlgebra.single g 1)) : f = f' := by
+  refine AddMonoidHom.ext fun x => ?_
+  induction x using MonoidAlgebra.induction_on with
+  | of g => exact h g
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | smul n x hx => rw [map_zsmul, map_zsmul, hx]
+
+/-- The involution is determined by its values on group elements. -/
+theorem InvolutionData.eq {R : GroupRingData.{u}} (I J : InvolutionData R) :
+    I.invol = J.invol := by
+  let f : InvolutionData R → R.carrier →+ R.carrier := fun K => AddMonoidHom.mk' K.invol K.invol_add
+  have h : f I = f J :=
+    groupRing_hom_ext fun g => (I.invol_elem g).trans (J.invol_elem g).symm
+  exact funext fun x => DFunLike.congr_fun h x
+
+/-- The homomorphism `ℤ[π] → ℤ[π]ᵒᵖ` with g ↦ w(g) g⁻¹. -/
+noncomputable def barHom (R : GroupRingData.{u}) : R.carrier →ₐ[ℤ] (R.carrier)ᵐᵒᵖ :=
+  MonoidAlgebra.lift ℤ _ _
+    { toFun := fun g => MulOpposite.op (R.elem g⁻¹ (R.orientation g : ℤ))
+      map_one' := by
+        rw [inv_one, map_one, Units.val_one]; rfl
+      map_mul' := fun g h => by
+        rw [← MulOpposite.op_mul, MonoidAlgebra.single_mul_single, mul_inv_rev, map_mul,
+          Units.val_mul, mul_comm (R.orientation h : ℤ)] }
+
+theorem barHom_single (R : GroupRingData.{u}) (g : R.pi) (n : ℤ) :
+    barHom R (MonoidAlgebra.single g n) =
+      MulOpposite.op (R.elem g⁻¹ (n * (R.orientation g : ℤ))) := by
+  rw [barHom, MonoidAlgebra.lift_single]
+  show n • MulOpposite.op (R.elem g⁻¹ (R.orientation g : ℤ)) = _
+  rw [← MulOpposite.op_smul, MonoidAlgebra.smul_single, smul_eq_mul]
+
+/-- The conjugate of an element of the group ring. -/
+noncomputable def GroupRingData.bar (R : GroupRingData.{u}) (x : R.carrier) : R.carrier :=
+  (barHom R x).unop
+
+namespace GroupRingData
+
+variable (R : GroupRingData.{u})
+
+theorem bar_single (g : R.pi) (n : ℤ) :
+    R.bar (MonoidAlgebra.single g n) = R.elem g⁻¹ (n * (R.orientation g : ℤ)) := by
+  rw [bar, barHom_single]; rfl
+
+theorem bar_add (x y : R.carrier) : R.bar (x + y) = R.bar x + R.bar y := by
+  rw [bar, map_add]; rfl
+
+theorem bar_zero : R.bar 0 = 0 := by rw [bar, map_zero]; rfl
+
+theorem bar_neg (x : R.carrier) : R.bar (-x) = -R.bar x := by rw [bar, map_neg]; rfl
+
+theorem bar_zsmul (n : ℤ) (x : R.carrier) : R.bar (n • x) = n • R.bar x := by
+  rw [bar, map_zsmul]; rfl
+
+theorem bar_mul (x y : R.carrier) : R.bar (x * y) = R.bar y * R.bar x := by
+  rw [bar, map_mul]; rfl
+
+/-- Conjugation as an additive map. -/
+noncomputable def _root_.ComputationalPaths.Path.Homotopy.SurgeryTheory.groupRingBarHom
+    (R : GroupRingData.{u}) : R.carrier →+ R.carrier :=
+  AddMonoidHom.mk' R.bar R.bar_add
+
+theorem bar_bar (x : R.carrier) : R.bar (R.bar x) = x := by
+  let f : R.carrier →+ R.carrier := AddMonoidHom.mk' (fun x => R.bar (R.bar x))
+    (fun x y => by rw [bar_add, bar_add])
+  have h : f = AddMonoidHom.id _ := by
+    refine groupRing_hom_ext fun g => ?_
+    show R.bar (R.bar (MonoidAlgebra.single g 1)) = MonoidAlgebra.single g 1
+    rw [bar_single, bar_single, inv_inv, map_inv, mul_assoc, ← Units.val_mul, mul_inv_cancel,
+      Units.val_one, mul_one]
+  exact DFunLike.congr_fun h x
+
+end GroupRingData
+
+/-- The involution of the group ring. -/
+noncomputable def groupRingInvolution (R : GroupRingData.{u}) : InvolutionData R where
+  invol := R.bar
+  invol_add := R.bar_add
+  invol_elem := fun g => by rw [R.bar_single, one_mul]
+  invol_mul := R.bar_mul
+  invol_invol := fun x => Path.stepChain (R.bar_bar x)
+
+/-- A quadratic form over ℤ[π] with sign `ε = ±1` (Wall, Theorem 5.2), on a left module: a
+sesquilinear form `λ` with `λ(y, x) = ε λ(x, y)‾`, and a function `μ` with `λ(x, x) = μ(x) + ε μ(x)‾`
+whose values matter only modulo `a - ε ā`.  Up to such elements `μ(x + y) = μ(x) + μ(y) + λ(x, y)`
+and `μ(a x) = a μ(x) ā`. -/
+structure QuadraticForm (R : GroupRingData.{u}) where
+  /-- The sign. -/
+  sign : ℤˣ
   /-- The module. -/
   module : Type u
-  /-- Zero. -/
-  zero : module
-  /-- Addition. -/
-  add : module → module → module
-  /-- The quadratic form. -/
+  [addGroup : AddCommGroup module]
+  [moduleStructure : Module R.carrier module]
+  /-- The quadratic form μ, by representatives. -/
   form : module → R.carrier
-  /-- The associated bilinear form. -/
+  /-- The associated sesquilinear form λ. -/
   bilinear : module → module → R.carrier
+  /-- λ is additive in the first argument. -/
+  bilinear_add : ∀ x y z, bilinear (x + y) z = bilinear x z + bilinear y z
+  /-- λ is linear in the first argument. -/
+  bilinear_smul : ∀ a x y, bilinear (a • x) y = a * bilinear x y
+  /-- λ is ε-hermitian. -/
+  hermitian : ∀ x y, bilinear y x = (sign : ℤ) • R.bar (bilinear x y)
+  /-- λ on the diagonal. -/
+  diagonal : ∀ x, bilinear x x = form x + (sign : ℤ) • R.bar (form x)
+  /-- μ of a sum. -/
+  form_add : ∀ x y, ∃ a, form (x + y) - form x - form y - bilinear x y =
+    a - (sign : ℤ) • R.bar a
+  /-- μ of a multiple. -/
+  form_smul : ∀ a x, ∃ c, form (a • x) - a * form x * R.bar a = c - (sign : ℤ) • R.bar c
 
-/-- Wall L-groups L_n(π, w). -/
+/-- The hyperbolic plane over ℤ[π]: μ(a, b) = a b̄. -/
+noncomputable def hyperbolicPlane (R : GroupRingData.{u}) (ε : ℤˣ) : QuadraticForm R where
+  sign := ε
+  module := R.carrier × R.carrier
+  form := fun x => x.1 * R.bar x.2
+  bilinear := fun x y => x.1 * R.bar y.2 + (ε : ℤ) • (x.2 * R.bar y.1)
+  bilinear_add := fun x y z => by
+    simp only [Prod.fst_add, Prod.snd_add, add_mul, smul_add]; abel
+  bilinear_smul := fun a x y => by
+    simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_add, mul_assoc, mul_smul_comm]
+  hermitian := fun x y => by
+    have hε : (ε : ℤ) * (ε : ℤ) = 1 := Int.units_coe_mul_self ε
+    simp only [R.bar_add, R.bar_mul, R.bar_zsmul, R.bar_bar, smul_add, smul_smul, hε, one_smul]
+    abel
+  diagonal := fun x => by simp only [R.bar_mul, R.bar_bar]
+  form_add := fun x y => ⟨y.1 * R.bar x.2, by
+    simp only [Prod.fst_add, Prod.snd_add, R.bar_add, R.bar_mul, R.bar_bar, add_mul, mul_add]
+    abel⟩
+  form_smul := fun a x => ⟨0, by
+    simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, R.bar_mul, R.bar_zero, smul_zero,
+      mul_assoc, sub_self]⟩
+
+/-- Over the group ring of the trivial group the conjugation is the identity. -/
+theorem trivial_bar (x : GroupRingData.trivial.carrier) : GroupRingData.trivial.bar x = x := by
+  let f : GroupRingData.trivial.carrier →+ GroupRingData.trivial.carrier :=
+    AddMonoidHom.mk' GroupRingData.trivial.bar GroupRingData.trivial.bar_add
+  have h : f = AddMonoidHom.id _ := by
+    refine groupRing_hom_ext fun g => ?_
+    refine (GroupRingData.trivial.bar_single g 1).trans ?_
+    exact _root_.congrArg (MonoidAlgebra.single g) (mul_one 1)
+  exact DFunLike.congr_fun h x
+
+/-- **Over ℤ the values λ(x, x) of a quadratic form with sign 1 are even.**  So the form `x y` on
+ℤ, with λ(1, 1) = 1, has no quadratic refinement. -/
+theorem trivial_form_even (Q : QuadraticForm GroupRingData.trivial) (h : Q.sign = 1)
+    (x : Q.module) : ∃ a, Q.bilinear x x = a + a := by
+  refine ⟨Q.form x, ?_⟩
+  rw [Q.diagonal, h, trivial_bar, Units.val_one, one_smul]
+
+/-! ## Wall Groups -/
+
+section EvenLGroups
+
+variable (R : GroupRingData.{u})
+
+/-- The conjugate transpose of a matrix over ℤ[π]. -/
+noncomputable def adjoint {m n : ℕ} (A : Matrix (Fin m) (Fin n) R.carrier) :
+    Matrix (Fin n) (Fin m) R.carrier :=
+  fun i j => R.bar (A j i)
+
+/-- A nonsingular quadratic form with sign ε on the free module of rank `r`, given by a matrix ψ:
+the quadratic form is `x ψ x*`, and its hermitian form ψ + ε ψ* is invertible (Ranicki, Chapter
+11). -/
+structure EvenForm (ε : ℤˣ) (r : ℕ) where
+  /-- The matrix. -/
+  matrix : Matrix (Fin r) (Fin r) R.carrier
+  /-- The hermitian form is nonsingular. -/
+  nonsingular : IsUnit (matrix + (ε : ℤ) • adjoint R matrix)
+
+/-- The block sum of two square matrices. -/
+def blockSum {A : Type*} [Zero A] {m n : ℕ} (M : Matrix (Fin m) (Fin m) A)
+    (N : Matrix (Fin n) (Fin n) A) : Matrix (Fin (m + n)) (Fin (m + n)) A :=
+  (Matrix.fromBlocks M 0 0 N).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
+
+/-- The matrix of the hyperbolic plane. -/
+noncomputable def hyperbolicMatrix : Matrix (Fin 2) (Fin 2) R.carrier := fun i j =>
+  if i = 0 ∧ j = 1 then 1 else 0
+
+/-- The relations between the classes of forms: a block sum is a sum, matrices that differ by
+χ - ε χ* give the same quadratic form, a change of basis doesn't matter, and the hyperbolic plane is
+zero. -/
+inductive EvenLRelation (ε : ℤˣ) : FreeAbelianGroup (Σ r, EvenForm R ε r) → Prop where
+  | sum {m n : ℕ} (ψ : EvenForm R ε m) (φ : EvenForm R ε n) (θ : EvenForm R ε (m + n))
+      (h : θ.matrix = blockSum ψ.matrix φ.matrix) :
+      EvenLRelation ε (.of ⟨_, θ⟩ - (.of ⟨_, ψ⟩ + .of ⟨_, φ⟩))
+  | even {r : ℕ} (ψ φ : EvenForm R ε r) (χ : Matrix (Fin r) (Fin r) R.carrier)
+      (h : φ.matrix = ψ.matrix + (χ - (ε : ℤ) • adjoint R χ)) :
+      EvenLRelation ε (.of ⟨_, φ⟩ - .of ⟨_, ψ⟩)
+  | basis {r : ℕ} (ψ φ : EvenForm R ε r) (P : (Matrix (Fin r) (Fin r) R.carrier)ˣ)
+      (h : φ.matrix = P.1 * ψ.matrix * adjoint R P.1) :
+      EvenLRelation ε (.of ⟨_, φ⟩ - .of ⟨_, ψ⟩)
+  | hyperbolic (ψ : EvenForm R ε 2) (h : ψ.matrix = hyperbolicMatrix R) :
+      EvenLRelation ε (.of ⟨_, ψ⟩)
+
+/-- **The even L-group** of quadratic forms with sign ε: the abelian group generated by the
+nonsingular forms on free modules, modulo `EvenLRelation`.  This is `L_{2k}(π, w)` for
+`ε = (-1)ᵏ` (Wall, Chapter 5; with free modules and all changes of basis it is the decoration `h`).
+-/
+abbrev EvenLGroup (ε : ℤˣ) : Type u :=
+  FreeAbelianGroup (Σ r, EvenForm R ε r) ⧸ AddSubgroup.closure {x | EvenLRelation R ε x}
+
+/-- The class of a form. -/
+def EvenForm.toL {ε : ℤˣ} {r : ℕ} (ψ : EvenForm R ε r) : EvenLGroup R ε :=
+  QuotientAddGroup.mk (FreeAbelianGroup.of ⟨r, ψ⟩)
+
+/-- The class of a block sum is the sum of the classes. -/
+theorem EvenForm.toL_sum {ε : ℤˣ} {m n : ℕ} (ψ : EvenForm R ε m) (φ : EvenForm R ε n)
+    (θ : EvenForm R ε (m + n)) (h : θ.matrix = blockSum ψ.matrix φ.matrix) :
+    θ.toL = ψ.toL + φ.toL := by
+  have h₁ : (QuotientAddGroup.mk (FreeAbelianGroup.of ⟨_, θ⟩ -
+      (FreeAbelianGroup.of ⟨_, ψ⟩ + FreeAbelianGroup.of ⟨_, φ⟩)) : EvenLGroup R ε) = 0 :=
+    (QuotientAddGroup.eq_zero_iff _).2 (AddSubgroup.subset_closure (.sum ψ φ θ h))
+  exact sub_eq_zero.1 h₁
+
+/-- The hyperbolic plane is zero in the L-group. -/
+theorem EvenForm.toL_hyperbolic {ε : ℤˣ} (ψ : EvenForm R ε 2)
+    (h : ψ.matrix = hyperbolicMatrix R) : ψ.toL = 0 :=
+  (QuotientAddGroup.eq_zero_iff _).2 (AddSubgroup.subset_closure (.hyperbolic ψ h))
+
+end EvenLGroups
+
+/-- The sign (-1)ᵏ. -/
+def evenSign (k : Nat) : ℤˣ := (-1) ^ k
+
+/-- A Wall group L_n(π, w).  In even degrees `n = 2k` it is the group of quadratic forms with sign
+(-1)ᵏ.  In odd degrees, where the definition uses formations, only an abelian group is recorded. -/
 structure WallGroup.{u_1} (n : Nat) where
-  /-- The group ring. -/
+  /-- The group with its orientation character. -/
   groupRing : GroupRingData.{u_1}
   /-- The involution. -/
   involution : InvolutionData groupRing
   /-- The carrier of L_n. -/
   carrier : Type u
-  /-- Zero element. -/
-  zero : carrier
-  /-- Addition. -/
-  add : carrier → carrier → carrier
-  /-- Negation. -/
-  neg : carrier → carrier
-  /-- Associativity (Path-witnessed). -/
-  add_assoc : ∀ a b c, Path (add (add a b) c) (add a (add b c))
-  /-- Left identity (Path-witnessed). -/
-  zero_add : ∀ a, Path (add zero a) a
-  /-- Left inverse (Path-witnessed). -/
-  neg_add : ∀ a, Path (add (neg a) a) zero
+  [addGroup : AddCommGroup carrier]
+  /-- In even degrees the group is the one given by forms. -/
+  even : ∀ k, n = 2 * k → Nonempty (carrier ≃+ EvenLGroup groupRing (evenSign k))
 
-/-- L-groups are 4-periodic: L_n ≅ L_{n+4}. -/
-structure LGroupPeriodicity.{u_1, u_2, u_3, u_4} (n : Nat) where
+attribute [instance] WallGroup.addGroup
+
+namespace WallGroup
+
+variable {n : Nat} (L : WallGroup.{u, v} n)
+
+/-- Zero element. -/
+def zero : L.carrier := 0
+
+/-- Addition. -/
+def add (a b : L.carrier) : L.carrier := a + b
+
+/-- Negation. -/
+def neg (a : L.carrier) : L.carrier := -a
+
+/-- Associativity (Path-witnessed). -/
+noncomputable def add_assoc (a b c : L.carrier) :
+    Path (L.add (L.add a b) c) (L.add a (L.add b c)) :=
+  Path.stepChain (_root_.add_assoc a b c)
+
+/-- Left identity (Path-witnessed). -/
+noncomputable def zero_add (a : L.carrier) : Path (L.add L.zero a) a :=
+  Path.stepChain (_root_.zero_add a)
+
+/-- Left inverse (Path-witnessed). -/
+noncomputable def neg_add (a : L.carrier) : Path (L.add (L.neg a) a) L.zero :=
+  Path.stepChain (neg_add_cancel a)
+
+end WallGroup
+
+/-- The Wall group in degree 2k. -/
+noncomputable def evenWallGroup (R : GroupRingData.{u}) (k : Nat) : WallGroup.{u, u} (2 * k) where
+  groupRing := R
+  involution := groupRingInvolution R
+  carrier := EvenLGroup R (evenSign k)
+  even := fun j hj => by
+    obtain rfl : k = j := Nat.eq_of_mul_eq_mul_left Nat.two_pos hj
+    exact ⟨AddEquiv.refl _⟩
+
+/-- L-groups are 4-periodic: an isomorphism L_n(π) ≅ L_{n+4}(π) for the same group.  For odd `n` the
+groups are only recorded, so this is data; for even `n` see `evenPeriodicity`. -/
+structure LGroupPeriodicity.{u_1, u_2, u_3} (n : Nat) where
   /-- L_n data. -/
-  ln : WallGroup.{u_1, u_2} n
+  ln : WallGroup.{u_2, u_1} n
   /-- L_{n+4} data. -/
-  ln4 : WallGroup.{u_3, u_4} (n + 4)
+  ln4 : WallGroup.{u_3, u_1} (n + 4)
+  /-- The group is the same. -/
+  sameRing : ln4.groupRing = ln.groupRing
   /-- The periodicity isomorphism. -/
-  forward : ln.carrier → ln4.carrier
+  forward : ln.carrier →+ ln4.carrier
   /-- The inverse. -/
-  backward : ln4.carrier → ln.carrier
+  backward : ln4.carrier →+ ln.carrier
   /-- Round-trip (Path-witnessed). -/
   left_inv : ∀ x, Path (backward (forward x)) x
   /-- Round-trip (Path-witnessed). -/
   right_inv : ∀ x, Path (forward (backward x)) x
 
+theorem evenSign_add_two (k : Nat) : evenSign (k + 2) = evenSign k := by
+  rw [evenSign, pow_add, ← evenSign]
+  exact mul_one _
+
+/-- **Periodicity in even degrees**: L_{2k}(π) ≅ L_{2k+4}(π), because the sign of the forms is the
+same. -/
+noncomputable def evenPeriodicity (R : GroupRingData.{u}) (k : Nat) :
+    LGroupPeriodicity.{u, u, u} (2 * k) where
+  ln := evenWallGroup R k
+  ln4 :=
+    { groupRing := R
+      involution := groupRingInvolution R
+      carrier := EvenLGroup R (evenSign k)
+      even := fun j hj => by
+        obtain rfl : j = k + 2 := by omega
+        rw [evenSign_add_two]
+        exact ⟨AddEquiv.refl _⟩ }
+  sameRing := rfl
+  forward := AddMonoidHom.id _
+  backward := AddMonoidHom.id _
+  left_inv := fun x => Path.refl x
+  right_inv := fun x => Path.refl x
+
 /-! ## Surgery Exact Sequence -/
 
-/-- The surgery exact sequence:
-    ... → L_{n+1}(π₁X) → S(X) → [X, G/O] → L_n(π₁X). -/
-structure SurgeryExactSequence.{u_1, u_2, u_3, u_4, u_5} (n : Nat) where
+/-- The surgery exact sequence (Wall, Chapter 10)
+    L_{n+1}(π₁X) → S(X) → [X, G/O] → L_n(π₁X).
+The first arrow is an action of the group on the set S(X).  Exactness, which is a theorem for
+`n ≥ 5`, is part of the data. -/
+structure SurgeryExactSequence.{u_1, u_2, u_3} (n : Nat) where
   /-- The target space X. -/
   target : PoincareDualitySpace.{u_1} n
   /-- The Wall group L_n(π₁X). -/
-  wallGroup : WallGroup.{u_2, u_3} n
+  wallGroup : WallGroup.{u_2, u_1} n
   /-- The Wall group L_{n+1}(π₁X). -/
-  wallGroupNext : WallGroup.{u_4, u_5} (n + 1)
+  wallGroupNext : WallGroup.{u_3, u_1} (n + 1)
+  /-- The Wall groups are those of the fundamental group of X. -/
+  piIso : wallGroup.groupRing.pi ≃* target.pi1
+  /-- Both Wall groups belong to the same group and character. -/
+  sameRing : wallGroupNext.groupRing = wallGroup.groupRing
   /-- The structure set S(X). -/
   structureSet : Type (u + 1)
   /-- The normal invariant set [X, G/O]. -/
   normalInvariants : Type (u + 1)
-  /-- Map: L_{n+1} → S(X). -/
-  mapFromWallNext : wallGroupNext.carrier → structureSet
+  /-- The action of L_{n+1} on S(X). -/
+  act : wallGroupNext.carrier → structureSet → structureSet
+  /-- Zero acts as the identity. -/
+  act_zero : ∀ s, act 0 s = s
+  /-- A sum acts by acting twice. -/
+  act_add : ∀ a b s, act (a + b) s = act a (act b s)
+  /-- The base point of S(X). -/
+  baseStructure : structureSet
   /-- Map: S(X) → [X, G/O]. -/
   mapToNormal : structureSet → normalInvariants
   /-- Map: [X, G/O] → L_n(π₁X) (surgery obstruction). -/
   surgeryObstruction : normalInvariants → wallGroup.carrier
+  /-- Exactness at S(X): two structures have the same normal invariant exactly when they lie in the
+  same orbit. -/
+  exact_at_structure : ∀ s t, mapToNormal s = mapToNormal t ↔ ∃ a, act a s = t
   /-- Exactness at [X, G/O]: a normal invariant comes from a manifold structure
   exactly when its surgery obstruction vanishes. -/
-  exact_at_normal : ∀ x, surgeryObstruction x = wallGroup.zero ↔
-    ∃ s, mapToNormal s = x
+  exact_at_normal : ∀ x, surgeryObstruction x = 0 ↔ ∃ s, mapToNormal s = x
+
+/-- Map: L_{n+1} → S(X), the orbit of the base point. -/
+def SurgeryExactSequence.mapFromWallNext {n : Nat} (S : SurgeryExactSequence n)
+    (a : S.wallGroupNext.carrier) : S.structureSet :=
+  S.act a S.baseStructure
+
+/-- The structures with the same normal invariant as the base point are the image of L_{n+1}. -/
+theorem SurgeryExactSequence.mapFromWallNext_exact {n : Nat} (S : SurgeryExactSequence n)
+    (t : S.structureSet) :
+    S.mapToNormal t = S.mapToNormal S.baseStructure ↔ ∃ a, S.mapFromWallNext a = t :=
+  eq_comm.trans (S.exact_at_structure S.baseStructure t)
+
+/-- If L_{n+1} is trivial, a structure is determined by its normal invariant. -/
+theorem SurgeryExactSequence.mapToNormal_injective {n : Nat} (S : SurgeryExactSequence n)
+    (h : ∀ a : S.wallGroupNext.carrier, a = 0) : Function.Injective S.mapToNormal := by
+  intro s t e
+  obtain ⟨a, ha⟩ := (S.exact_at_structure s t).1 e
+  rw [← ha, h a, S.act_zero]
 
 /-- A normal invariant with nonzero surgery obstruction doesn't come from a manifold
 structure on `X`. -/
@@ -538,41 +1055,153 @@ noncomputable def surgery_obstruction_zero_add (n : Nat)
 
 /-! ## s-Cobordism Theorem -/
 
-/-- An h-cobordism: a cobordism where both inclusions are homotopy equivalences. -/
-structure HCobordism.{u_1, u_2, u_3} (n : Nat) where
+/-- An h-cobordism: a cobordism between two closed manifolds where both inclusions are homotopy
+equivalences.  The ends are embedded and disjoint; that they are the whole boundary is not
+recorded, since there are no charts. -/
+structure HCobordism (n : Nat) where
   /-- Left boundary manifold. -/
-  left : ManifoldWithStructure.{u_1} n
+  left : ManifoldData.{u} n
   /-- Right boundary manifold. -/
-  right : ManifoldWithStructure.{u_2} n
+  right : ManifoldData.{u} n
   /-- The cobordism manifold. -/
-  cobordism : ManifoldWithStructure.{u_3} (n + 1)
-  /-- Recorded rank of the left relative homology (`0` for an h-cobordism). -/
-  leftRank : Nat
-  /-- Recorded rank of the right relative homology (`0` for an h-cobordism). -/
-  rightRank : Nat
-  /-- The left inclusion is a homology equivalence. -/
-  leftHE : Path leftRank 0
-  /-- The right inclusion is a homology equivalence. -/
-  rightHE : Path rightRank 0
+  cobordism : ManifoldData.{u} (n + 1)
+  /-- The inclusion of the left end. -/
+  inclLeft : ContinuousMap left.carrier cobordism.carrier
+  /-- The inclusion of the right end. -/
+  inclRight : ContinuousMap right.carrier cobordism.carrier
+  /-- The left end is embedded. -/
+  left_isEmbedding : Topology.IsEmbedding inclLeft
+  /-- The right end is embedded. -/
+  right_isEmbedding : Topology.IsEmbedding inclRight
+  /-- The ends are disjoint. -/
+  disjoint : ∀ x y, inclLeft x ≠ inclRight y
+  /-- The left inclusion is a homotopy equivalence. -/
+  leftHE : ∃ e : ContinuousMap.HomotopyEquiv left.carrier cobordism.carrier, e.toFun = inclLeft
+  /-- The right inclusion is a homotopy equivalence. -/
+  rightHE : ∃ e : ContinuousMap.HomotopyEquiv right.carrier cobordism.carrier,
+    e.toFun = inclRight
 
-/-- Whitehead torsion of an h-cobordism. -/
-structure WhiteheadTorsion (n : Nat) (W : HCobordism n) where
-  /-- The Whitehead group Wh(π₁). -/
-  whiteheadGroup : Type u
+/-- The ends of an h-cobordism are homotopy equivalent. -/
+theorem HCobordism.ends_equiv {n : Nat} (W : HCobordism.{u} n) :
+    Nonempty (ContinuousMap.HomotopyEquiv W.left.carrier W.right.carrier) := by
+  obtain ⟨e, -⟩ := W.leftHE
+  obtain ⟨f, -⟩ := W.rightHE
+  exact ⟨e.trans f.symm⟩
+
+/-- The cobordism is a product: it is homeomorphic to `M × [0,1]`, with the left end at 0. -/
+def HCobordism.IsProduct {n : Nat} (W : HCobordism.{u} n) : Prop :=
+  ∃ h : W.cobordism.carrier ≃ₜ W.left.carrier × unitInterval, ∀ x, h (W.inclLeft x) = (x, 0)
+
+/-- A level `x ↦ (x, c)` of a product with the interval is a homotopy equivalence. -/
+theorem level_homotopyEquiv (M : Type u) [TopologicalSpace M] (c : unitInterval)
+    (H : ContinuousMap (unitInterval × unitInterval) unitInterval)
+    (h0 : ∀ s, H (0, s) = c) (h1 : ∀ s, H (1, s) = s) :
+    ∃ e : ContinuousMap.HomotopyEquiv M (M × unitInterval),
+      e.toFun = ⟨fun x => (x, c), by fun_prop⟩ :=
+  ⟨{ toFun := ⟨fun x => (x, c), by fun_prop⟩
+     invFun := ⟨Prod.fst, continuous_fst⟩
+     left_inv := ⟨ContinuousMap.Homotopy.refl _⟩
+     right_inv := ⟨{ toFun := fun q => (q.2.1, H (q.1, q.2.2))
+                     continuous_toFun := by fun_prop
+                     map_zero_left := fun x => Prod.ext rfl (h0 x.2)
+                     map_one_left := fun x => Prod.ext rfl (h1 x.2) }⟩ }, rfl⟩
+
+/-- The product `M × [0,1]` is an h-cobordism from `M` to itself. -/
+noncomputable def productCobordism {n : Nat} (M : ManifoldData.{u} n) : HCobordism.{u} n where
+  left := M
+  right := M
+  cobordism :=
+    { carrier := M.carrier × unitInterval
+      dimension := n + 1
+      dim_eq := Path.refl (n + 1)
+      normalBundle := M.normalBundle }
+  inclLeft := ⟨fun x => (x, 0), by fun_prop⟩
+  inclRight := ⟨fun x => (x, 1), by fun_prop⟩
+  left_isEmbedding := isEmbedding_prodMkLeft 0
+  right_isEmbedding := isEmbedding_prodMkLeft 1
+  disjoint := fun _ _ h => zero_ne_one (_root_.congrArg Prod.snd h)
+  leftHE := level_homotopyEquiv M.carrier 0
+    ⟨fun p => p.1 * p.2, TopologicalHomotopyGroups.continuous_interval_mul continuous_fst
+      continuous_snd⟩ (fun s => zero_mul s) (fun s => one_mul s)
+  rightHE := level_homotopyEquiv M.carrier 1
+    ⟨fun p => unitInterval.symm (p.1 * unitInterval.symm p.2),
+      unitInterval.continuous_symm.comp (TopologicalHomotopyGroups.continuous_interval_mul
+        continuous_fst (unitInterval.continuous_symm.comp continuous_snd))⟩
+    (fun s => by
+      show unitInterval.symm (0 * unitInterval.symm s) = 1
+      rw [zero_mul, unitInterval.symm_zero])
+    (fun s => by
+      show unitInterval.symm (1 * unitInterval.symm s) = s
+      rw [one_mul, unitInterval.symm_symm])
+
+theorem productCobordism_isProduct {n : Nat} (M : ManifoldData.{u} n) :
+    (productCobordism M).IsProduct :=
+  ⟨Homeomorph.refl _, fun _ => rfl⟩
+
+/-- The relations of the Whitehead group between invertible matrices over ℤ[π]: a product of
+matrices is a sum, adding a 1 on the diagonal changes nothing, and `±g` is zero. -/
+inductive WhiteheadRelation (π : Type u) [Group π] :
+    FreeAbelianGroup (Σ n, (Matrix (Fin n) (Fin n) (MonoidAlgebra ℤ π))ˣ) → Prop where
+  | mul {n : ℕ} (A B : (Matrix (Fin n) (Fin n) (MonoidAlgebra ℤ π))ˣ) :
+      WhiteheadRelation π (.of ⟨n, A * B⟩ - (.of ⟨n, A⟩ + .of ⟨n, B⟩))
+  | stable {n : ℕ} (A : (Matrix (Fin n) (Fin n) (MonoidAlgebra ℤ π))ˣ)
+      (B : (Matrix (Fin (n + 1)) (Fin (n + 1)) (MonoidAlgebra ℤ π))ˣ)
+      (h : B.1 = blockSum A.1 (1 : Matrix (Fin 1) (Fin 1) (MonoidAlgebra ℤ π))) :
+      WhiteheadRelation π (.of ⟨_, B⟩ - .of ⟨_, A⟩)
+  | unit (g : π) (ε : ℤˣ) (A : (Matrix (Fin 1) (Fin 1) (MonoidAlgebra ℤ π))ˣ)
+      (h : A.1 0 0 = MonoidAlgebra.single g (ε : ℤ)) :
+      WhiteheadRelation π (.of ⟨1, A⟩)
+
+/-- **The Whitehead group** `Wh(π) = K₁(ℤ[π]) / ±π`: the abelian group generated by the invertible
+matrices over ℤ[π], modulo `WhiteheadRelation`. -/
+abbrev WhiteheadGroup (π : Type u) [Group π] : Type u :=
+  FreeAbelianGroup (Σ n, (Matrix (Fin n) (Fin n) (MonoidAlgebra ℤ π))ˣ) ⧸
+    AddSubgroup.closure {x | WhiteheadRelation π x}
+
+/-- The class of an invertible matrix. -/
+def WhiteheadGroup.mk {π : Type u} [Group π] {n : ℕ}
+    (A : (Matrix (Fin n) (Fin n) (MonoidAlgebra ℤ π))ˣ) : WhiteheadGroup π :=
+  QuotientAddGroup.mk (FreeAbelianGroup.of ⟨n, A⟩)
+
+/-- The class of a product is the sum of the classes. -/
+theorem WhiteheadGroup.mk_mul {π : Type u} [Group π] {n : ℕ}
+    (A B : (Matrix (Fin n) (Fin n) (MonoidAlgebra ℤ π))ˣ) :
+    WhiteheadGroup.mk (A * B) = WhiteheadGroup.mk A + WhiteheadGroup.mk B := by
+  have h : (QuotientAddGroup.mk (FreeAbelianGroup.of ⟨n, A * B⟩ -
+      (FreeAbelianGroup.of ⟨n, A⟩ + FreeAbelianGroup.of ⟨n, B⟩)) : WhiteheadGroup π) = 0 :=
+    (QuotientAddGroup.eq_zero_iff _).2 (AddSubgroup.subset_closure (.mul A B))
+  exact sub_eq_zero.1 h
+
+/-- An element of the Whitehead group of `π₁(W)` recorded as the torsion of an h-cobordism.  The
+torsion of the cellular chain complex, which would determine it, is not constructed. -/
+structure WhiteheadTorsion (n : Nat) (W : HCobordism.{u} n) where
+  /-- A base point. -/
+  basepoint : W.cobordism.carrier
   /-- The torsion element. -/
-  torsion : whiteheadGroup
-  /-- Zero torsion. -/
-  zero : whiteheadGroup
+  torsion : WhiteheadGroup (FundamentalGroup W.cobordism.carrier basepoint)
 
-/-- s-Cobordism theorem: an h-cobordism with trivial Whitehead torsion
-    is diffeomorphic to the product M × [0,1] (for n ≥ 5). -/
-structure SCobordismTheorem.{u_1, u_2, u_3, u_4} (n : Nat) where
+namespace WhiteheadTorsion
+
+variable {n : Nat} {W : HCobordism.{u} n} (τ : WhiteheadTorsion n W)
+
+/-- The Whitehead group Wh(π₁). -/
+abbrev whiteheadGroup : Type u := WhiteheadGroup (FundamentalGroup W.cobordism.carrier τ.basepoint)
+
+/-- Zero torsion. -/
+def zero : τ.whiteheadGroup := 0
+
+end WhiteheadTorsion
+
+/-- The hypotheses of the s-cobordism theorem: an h-cobordism of dimension at least 6 with trivial
+torsion.  The theorem says that then `hcob.IsProduct`, by a diffeomorphism; this is neither proved
+nor assumed here.  Only the dimension of the product is recorded. -/
+structure SCobordismTheorem (n : Nat) where
   /-- Dimension hypothesis. -/
   dim_ge_5 : n ≥ 5
   /-- The h-cobordism. -/
-  hcob : HCobordism.{u_1, u_2, u_3} n
+  hcob : HCobordism.{u} n
   /-- Its torsion. -/
-  torsion : WhiteheadTorsion.{u_4, _, _, _} n hcob
+  torsion : WhiteheadTorsion.{u} n hcob
   /-- Torsion is trivial. -/
   torsion_trivial : Path torsion.torsion torsion.zero
   /-- Recorded dimension of the product collar `M × [0,1]`. -/
@@ -580,10 +1209,22 @@ structure SCobordismTheorem.{u_1, u_2, u_3, u_4} (n : Nat) where
   /-- The product with an interval has one dimension more than `M`. -/
   isProduct : Path productDim (n + 1)
 
-/-- The collar in the s-cobordism theorem has the dimension of the h-cobordism. -/
+/-- The product collar has the dimension of the h-cobordism.  This compares two numbers; it isn't
+the conclusion of the s-cobordism theorem. -/
 noncomputable def scobordism_product_path {n : Nat} (S : SCobordismTheorem n) :
     Path S.productDim S.hcob.cobordism.dimension :=
   Path.trans S.isProduct (Path.symm S.hcob.cobordism.dim_eq)
+
+/-- The product cobordism of a nonempty manifold, with zero torsion, satisfies the hypotheses; for
+it the conclusion is `productCobordism_isProduct`. -/
+noncomputable def productSCobordism {n : Nat} (hn : n ≥ 5) (M : ManifoldData.{u} n)
+    (x : M.carrier) : SCobordismTheorem.{u} n where
+  dim_ge_5 := hn
+  hcob := productCobordism M
+  torsion := ⟨(x, 0), 0⟩
+  torsion_trivial := Path.refl _
+  productDim := n + 1
+  isProduct := Path.refl (n + 1)
 
 /-! ## The Arf invariant
 
@@ -773,38 +1414,428 @@ theorem arf_sum :
       (fun v => xor (xor v.1 (v.1 && v.2)) v.2)) = false
   decide
 
-/-- The Arf invariants as the Wall group `L₂` of the trivial group: ℤ/2, over the
-group ring ℤ. -/
-noncomputable def arfWallGroup : WallGroup.{0} 2 where
-  groupRing :=
-    { pi := Unit
-      mul := fun _ _ => ()
-      one := ()
-      inv := fun _ => ()
-      carrier := Int
-      zero := 0
-      add := fun x y => x + y
-      ringMul := fun x y => x * y
-      ringOne := 1 }
-  involution :=
-    { invol := fun x => x
-      invol_invol := fun x => Path.refl x }
-  carrier := Bool
-  zero := false
-  add := xor
-  neg := fun b => b
-  add_assoc := fun a b c => Path.stepChain (by revert a b c; decide)
-  zero_add := fun a => Path.stepChain (by revert a; decide)
-  neg_add := fun a => Path.stepChain (by revert a; decide)
+/-! ### The Arf invariant on the even L-groups
+
+For every group π the coefficients can be reduced to ℤ/2.  A form of rank `r` then gives a quadratic
+function `q` on (ℤ/2)ʳ.  The sum of `(-1)^{q(v)}` over all `v` is not zero, multiplicative on block
+sums and unchanged by the other relations.  So its sign is a homomorphism on the L-group.  It is
+negative exactly if `q` takes the value 1 more often than 0, that is, if the Arf invariant is 1. -/
+
+section ArfOnL
+
+open Matrix
+
+variable (R : GroupRingData.{u})
+
+/-- Reduction of the coefficients, with all group elements going to 1. -/
+noncomputable def reduce : R.carrier →+* ZMod 2 :=
+  (MonoidAlgebra.lift ℤ (ZMod 2) R.pi 1).toRingHom
+
+theorem reduce_single (g : R.pi) (n : ℤ) : reduce R (MonoidAlgebra.single g n) = (n : ZMod 2) := by
+  show MonoidAlgebra.lift ℤ (ZMod 2) R.pi 1 (MonoidAlgebra.single g n) = _
+  rw [MonoidAlgebra.lift_single, MonoidHom.one_apply, zsmul_eq_mul, mul_one]
+
+theorem reduce_bar (x : R.carrier) : reduce R (R.bar x) = reduce R x := by
+  have h : (reduce R).toAddMonoidHom.comp (groupRingBarHom R) = (reduce R).toAddMonoidHom := by
+    refine groupRing_hom_ext fun g => ?_
+    show reduce R (R.bar (MonoidAlgebra.single g 1)) = reduce R (MonoidAlgebra.single g 1)
+    rw [R.bar_single, reduce_single, reduce_single, one_mul]
+    rcases Int.units_eq_one_or (R.orientation g) with h | h <;> rw [h] <;> rfl
+  exact DFunLike.congr_fun h x
+
+/-- The sign (-1)^a of an element of ℤ/2. -/
+def signOf (a : ZMod 2) : ℤ := if a = 0 then 1 else -1
+
+theorem signOf_add (a b : ZMod 2) : signOf (a + b) = signOf a * signOf b := by
+  revert a b; decide
+
+/-- The quadratic function of a matrix over ℤ/2. -/
+def quadOf {ι : Type*} [Fintype ι] (A : Matrix ι ι (ZMod 2)) (v : ι → ZMod 2) : ZMod 2 :=
+  v ⬝ᵥ (A *ᵥ v)
+
+/-- The Gauss sum: the number of zeros minus the number of ones of the quadratic function. -/
+def gauss {ι : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix ι ι (ZMod 2)) : ℤ :=
+  ∑ v : ι → ZMod 2, signOf (quadOf A v)
+
+section
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+
+theorem dot_transpose (A : Matrix ι ι (ZMod 2)) (v w : ι → ZMod 2) :
+    v ⬝ᵥ (Aᵀ *ᵥ w) = w ⬝ᵥ (A *ᵥ v) := by
+  rw [mulVec_transpose, dotProduct_mulVec, dotProduct_comm]
+
+theorem quadOf_add (A : Matrix ι ι (ZMod 2)) (v w : ι → ZMod 2) :
+    quadOf A (v + w) = quadOf A v + quadOf A w + v ⬝ᵥ ((A + Aᵀ) *ᵥ w) := by
+  unfold quadOf
+  rw [mulVec_add, add_dotProduct, dotProduct_add, dotProduct_add, add_mulVec, dotProduct_add,
+    dot_transpose]
+  ring
+
+/-- The sum of the signs of a linear function is zero, unless the function is. -/
+theorem sum_linear (u : ι → ZMod 2) :
+    ∑ v : ι → ZMod 2, signOf (v ⬝ᵥ u) = if u = 0 then (2 : ℤ) ^ Fintype.card ι else 0 := by
+  split_ifs with h
+  · subst h
+    simp [signOf]
+  · obtain ⟨i, hi⟩ := Function.ne_iff.1 h
+    have hi1 : u i = 1 := by
+      have : ∀ a : ZMod 2, a ≠ 0 → a = 1 := by decide
+      exact this _ hi
+    have h₁ : ∀ v : ι → ZMod 2,
+        signOf (v ⬝ᵥ u) = -signOf ((Equiv.addRight (Pi.single i (1 : ZMod 2)) v) ⬝ᵥ u) := by
+      intro v
+      rw [Equiv.coe_addRight, add_dotProduct, single_one_dotProduct, hi1, signOf_add]
+      have : signOf 1 = -1 := by decide
+      rw [this, mul_neg_one, neg_neg]
+    have hs : ∑ v : ι → ZMod 2, signOf (v ⬝ᵥ u) = ∑ v : ι → ZMod 2, -signOf (v ⬝ᵥ u) :=
+      Fintype.sum_equiv (Equiv.addRight (Pi.single i (1 : ZMod 2)))
+        (fun v => signOf (v ⬝ᵥ u)) (fun v => -signOf (v ⬝ᵥ u)) h₁
+    rw [Finset.sum_neg_distrib] at hs
+    omega
+
+/-- The square of the Gauss sum of a nonsingular form is a power of 2. -/
+theorem gauss_sq (A : Matrix ι ι (ZMod 2)) (hA : IsUnit (A + Aᵀ)) :
+    gauss A * gauss A = 2 ^ Fintype.card ι := by
+  have h₁ : gauss A * gauss A =
+      ∑ v : ι → ZMod 2, ∑ w : ι → ZMod 2, signOf (quadOf A w) * signOf (v ⬝ᵥ ((A + Aᵀ) *ᵥ w)) := by
+    unfold gauss
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun v _ => ?_
+    rw [Finset.mul_sum]
+    refine (Fintype.sum_equiv (Equiv.addLeft v) _ _ fun w => ?_).symm
+    show signOf (quadOf A w) * _ = signOf (quadOf A v) * signOf (quadOf A (v + w))
+    rw [quadOf_add, signOf_add, signOf_add]
+    have : signOf (quadOf A v) * signOf (quadOf A v) = 1 := by
+      rw [← signOf_add]
+      have : ∀ a : ZMod 2, signOf (a + a) = 1 := by decide
+      exact this _
+    linear_combination (-signOf (quadOf A w) * signOf (v ⬝ᵥ ((A + Aᵀ) *ᵥ w))) * this
+  rw [h₁, Finset.sum_comm]
+  have h₂ : ∀ w : ι → ZMod 2, ∑ v : ι → ZMod 2,
+      signOf (quadOf A w) * signOf (v ⬝ᵥ ((A + Aᵀ) *ᵥ w)) =
+        if w = 0 then (2 : ℤ) ^ Fintype.card ι else 0 := by
+    intro w
+    rw [← Finset.mul_sum, sum_linear]
+    by_cases hw : w = 0
+    · subst hw
+      simp [quadOf, signOf]
+    · have : (A + Aᵀ) *ᵥ w ≠ 0 := by
+        intro h
+        apply hw
+        obtain ⟨B, hB⟩ := hA.exists_left_inv
+        rw [← one_mulVec w, ← hB, ← mulVec_mulVec, h, mulVec_zero]
+      rw [if_neg this, if_neg hw, mul_zero]
+  rw [Finset.sum_congr rfl fun w _ => h₂ w]
+  simp
+
+/-- The Gauss sum of a nonsingular form is not zero. -/
+theorem gauss_ne_zero (A : Matrix ι ι (ZMod 2)) (hA : IsUnit (A + Aᵀ)) : gauss A ≠ 0 := by
+  intro h
+  have := gauss_sq A hA
+  rw [h, zero_mul] at this
+  exact (pow_ne_zero _ two_ne_zero) this.symm
+
+/-- The Gauss sum of an orthogonal sum is the product. -/
+theorem gauss_fromBlocks (A : Matrix ι ι (ZMod 2)) (B : Matrix κ κ (ZMod 2)) :
+    gauss (fromBlocks A 0 0 B) = gauss A * gauss B := by
+  unfold gauss
+  rw [Finset.sum_mul_sum, ← Fintype.sum_prod_type']
+  refine Fintype.sum_equiv (Equiv.sumArrowEquivProdArrow ι κ (ZMod 2)) _ _ fun v => ?_
+  rw [← signOf_add]
+  refine _root_.congrArg signOf ?_
+  unfold quadOf
+  rw [dotProduct_block, fromBlocks_mulVec]
+  simp only [zero_mulVec, add_zero, zero_add]
+  rfl
+
+/-- Renaming the basis doesn't change the Gauss sum. -/
+theorem gauss_submatrix (A : Matrix ι ι (ZMod 2)) (e : κ ≃ ι) :
+    gauss (A.submatrix e e) = gauss A := by
+  unfold gauss
+  refine Fintype.sum_equiv (Equiv.arrowCongr e (Equiv.refl _)) _ _ fun v => ?_
+  refine _root_.congrArg signOf ?_
+  unfold quadOf
+  rw [submatrix_mulVec_equiv]
+  show v ⬝ᵥ ((A *ᵥ (v ∘ e.symm)) ∘ e) = (v ∘ e.symm) ⬝ᵥ (A *ᵥ (v ∘ e.symm))
+  rw [comp_equiv_symm_dotProduct]
+
+/-- A change of basis doesn't change the Gauss sum. -/
+theorem gauss_basis (A P : Matrix ι ι (ZMod 2)) (hP : IsUnit P) :
+    gauss (P * A * Pᵀ) = gauss A := by
+  obtain ⟨P, rfl⟩ := hP
+  have h₁ : ∀ v : ι → ZMod 2, quadOf (P.1 * A * P.1ᵀ) v = quadOf A (P.1ᵀ *ᵥ v) := by
+    intro v
+    unfold quadOf
+    rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec v, mulVec_transpose]
+  unfold gauss
+  refine Fintype.sum_equiv
+    { toFun := fun v => P.1ᵀ *ᵥ v
+      invFun := fun v => (P⁻¹).1ᵀ *ᵥ v
+      left_inv := fun v => by
+        show (P⁻¹).1ᵀ *ᵥ (P.1ᵀ *ᵥ v) = v
+        rw [mulVec_mulVec, ← transpose_mul, Units.mul_inv, transpose_one, one_mulVec]
+      right_inv := fun v => by
+        show P.1ᵀ *ᵥ ((P⁻¹).1ᵀ *ᵥ v) = v
+        rw [mulVec_mulVec, ← transpose_mul, Units.inv_mul, transpose_one, one_mulVec] } _ _
+    fun v => _root_.congrArg signOf (h₁ v)
+
+/-- Adding χ + χᵀ doesn't change the quadratic function mod 2. -/
+theorem gauss_even (A X : Matrix ι ι (ZMod 2)) : gauss (A + (X + Xᵀ)) = gauss A := by
+  unfold gauss
+  refine Finset.sum_congr rfl fun v _ => _root_.congrArg signOf ?_
+  unfold quadOf
+  rw [add_mulVec, dotProduct_add, add_mulVec, dotProduct_add, dot_transpose]
+  have : ∀ a b : ZMod 2, a + (b + b) = a := by decide
+  exact this _ _
+
+end
+
+/-- The reduction of a form mod 2. -/
+noncomputable def EvenForm.reduced {R : GroupRingData.{u}} {ε : ℤˣ} {r : ℕ} (ψ : EvenForm R ε r) :
+    Matrix (Fin r) (Fin r) (ZMod 2) :=
+  ψ.matrix.map (reduce R)
+
+theorem map_adjoint {m n : ℕ} (A : Matrix (Fin m) (Fin n) R.carrier) :
+    (adjoint R A).map (reduce R) = (A.map (reduce R))ᵀ := by
+  ext i j
+  exact reduce_bar R (A j i)
+
+theorem reduce_sign (ε : ℤˣ) (x : R.carrier) : reduce R ((ε : ℤ) • x) = reduce R x := by
+  rw [map_zsmul]
+  rcases Int.units_eq_one_or ε with h | h
+  · rw [h, Units.val_one, one_smul]
+  · rw [h, Units.val_neg, Units.val_one, neg_smul, one_smul]
+    exact ZMod.neg_eq_self_mod_two _
+
+theorem map_sign {m n : ℕ} (ε : ℤˣ) (A : Matrix (Fin m) (Fin n) R.carrier) :
+    ((ε : ℤ) • A).map (reduce R) = A.map (reduce R) := by
+  ext i j
+  exact reduce_sign R ε (A i j)
+
+theorem EvenForm.reduced_nonsingular {ε : ℤˣ} {r : ℕ} (ψ : EvenForm R ε r) :
+    IsUnit (ψ.reduced + ψ.reducedᵀ) := by
+  have h := ψ.nonsingular.map (RingHom.mapMatrix (reduce R) :
+    Matrix (Fin r) (Fin r) R.carrier →+* Matrix (Fin r) (Fin r) (ZMod 2))
+  rw [map_add] at h
+  have e : (RingHom.mapMatrix (reduce R)) ((ε : ℤ) • adjoint R ψ.matrix) = ψ.reducedᵀ :=
+    (map_sign R ε _).trans (map_adjoint R _)
+  rw [e] at h
+  exact h
+
+/-- The sign of a nonzero integer as a unit. -/
+noncomputable def signUnit (a : ℤ) : ℤˣ := if 0 < a then 1 else -1
+
+theorem signUnit_mul {a b : ℤ} (ha : a ≠ 0) (hb : b ≠ 0) :
+    signUnit (a * b) = signUnit a * signUnit b := by
+  unfold signUnit
+  rcases lt_or_gt_of_ne ha with ha | ha <;> rcases lt_or_gt_of_ne hb with hb | hb
+  · rw [if_pos (mul_pos_of_neg_of_neg ha hb), if_neg ha.not_gt, if_neg hb.not_gt]; rfl
+  · rw [if_neg (mul_neg_of_neg_of_pos ha hb).not_gt, if_neg ha.not_gt, if_pos hb]; rfl
+  · rw [if_neg (mul_neg_of_pos_of_neg ha hb).not_gt, if_pos ha, if_neg hb.not_gt]; rfl
+  · rw [if_pos (mul_pos ha hb), if_pos ha, if_pos hb]; rfl
+
+/-- **The Arf invariant as a homomorphism** from the even L-group to {±1}, written additively: the
+sign of the Gauss sum. -/
+noncomputable def arfHom (ε : ℤˣ) : EvenLGroup R ε →+ Additive ℤˣ :=
+  QuotientAddGroup.lift _
+    (FreeAbelianGroup.lift fun ψ : Σ r, EvenForm R ε r =>
+      Additive.ofMul (signUnit (gauss ψ.2.reduced)))
+    (by
+      rw [AddSubgroup.closure_le]
+      intro x hx
+      show FreeAbelianGroup.lift _ x = 0
+      cases hx with
+      | sum ψ φ θ h =>
+        rw [map_sub, map_add, FreeAbelianGroup.lift_apply_of, FreeAbelianGroup.lift_apply_of,
+          FreeAbelianGroup.lift_apply_of, sub_eq_zero]
+        have e : θ.reduced =
+            (fromBlocks ψ.reduced 0 0 φ.reduced).submatrix finSumFinEquiv.symm
+              finSumFinEquiv.symm := by
+          unfold EvenForm.reduced
+          rw [h, blockSum, ← submatrix_map, fromBlocks_map]
+          rw [Matrix.map_zero _ (map_zero _), Matrix.map_zero _ (map_zero _)]
+        show Additive.ofMul (signUnit (gauss θ.reduced)) =
+          Additive.ofMul (signUnit (gauss ψ.reduced) * signUnit (gauss φ.reduced))
+        rw [e, gauss_submatrix, gauss_fromBlocks,
+          signUnit_mul (gauss_ne_zero _ (ψ.reduced_nonsingular R))
+            (gauss_ne_zero _ (φ.reduced_nonsingular R))]
+      | even ψ φ χ h =>
+        rw [map_sub, FreeAbelianGroup.lift_apply_of, FreeAbelianGroup.lift_apply_of, sub_eq_zero]
+        have e : φ.reduced = ψ.reduced + (χ.map (reduce R) + (χ.map (reduce R))ᵀ) := by
+          unfold EvenForm.reduced
+          rw [h, Matrix.map_add _ (map_add _), Matrix.map_sub _ (map_sub _), map_sign, map_adjoint]
+          ext i j
+          rw [Matrix.add_apply, Matrix.add_apply, Matrix.sub_apply, Matrix.add_apply]
+          have : ∀ a b c : ZMod 2, a + (b - c) = a + (b + c) := by decide
+          exact this _ _ _
+        show Additive.ofMul (signUnit (gauss φ.reduced)) =
+          Additive.ofMul (signUnit (gauss ψ.reduced))
+        rw [e, gauss_even]
+      | basis ψ φ P h =>
+        rw [map_sub, FreeAbelianGroup.lift_apply_of, FreeAbelianGroup.lift_apply_of, sub_eq_zero]
+        have e : φ.reduced = P.1.map (reduce R) * ψ.reduced * (P.1.map (reduce R))ᵀ := by
+          unfold EvenForm.reduced
+          rw [h, Matrix.map_mul, Matrix.map_mul, map_adjoint]
+        have hP : IsUnit (P.1.map (reduce R)) :=
+          P.isUnit.map (RingHom.mapMatrix (reduce R) :
+            Matrix _ _ R.carrier →+* Matrix _ _ (ZMod 2))
+        show Additive.ofMul (signUnit (gauss φ.reduced)) =
+          Additive.ofMul (signUnit (gauss ψ.reduced))
+        rw [e, gauss_basis _ _ hP]
+      | hyperbolic ψ h =>
+        rw [FreeAbelianGroup.lift_apply_of]
+        have e : ψ.reduced = !![0, 1; 0, 0] := by
+          unfold EvenForm.reduced
+          rw [h]
+          ext i j
+          fin_cases i <;> fin_cases j <;> simp [hyperbolicMatrix]
+        show Additive.ofMul (signUnit (gauss ψ.reduced)) = Additive.ofMul 1
+        rw [e]
+        have : gauss (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) (ZMod 2)) = 2 := by decide
+        rw [this]
+        rfl)
+
+theorem arfHom_toL {ε : ℤˣ} {r : ℕ} (ψ : EvenForm R ε r) :
+    arfHom R ε ψ.toL = Additive.ofMul (signUnit (gauss ψ.reduced)) :=
+  FreeAbelianGroup.lift_apply_of _ _
+
+/-! ### The elliptic form in degree 4k + 2 -/
+
+/-- An integer matrix as a matrix over the group ring. -/
+noncomputable def intMatrix {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) :
+    Matrix (Fin m) (Fin n) R.carrier :=
+  A.map (Int.castRingHom R.carrier)
+
+theorem bar_intCast (n : ℤ) : R.bar (n : R.carrier) = n := by
+  have h : R.bar 1 = 1 := by
+    show R.bar (MonoidAlgebra.single 1 1) = MonoidAlgebra.single 1 1
+    rw [R.bar_single, inv_one, map_one, Units.val_one, mul_one]
+  rw [← zsmul_one, R.bar_zsmul, h]
+
+theorem adjoint_intMatrix {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) :
+    adjoint R (intMatrix R A) = intMatrix R Aᵀ := by
+  refine Matrix.ext fun i j => ?_
+  exact bar_intCast R (A j i)
+
+theorem intMatrix_mul {l m n : ℕ} (A : Matrix (Fin l) (Fin m) ℤ) (B : Matrix (Fin m) (Fin n) ℤ) :
+    intMatrix R (A * B) = intMatrix R A * intMatrix R B :=
+  Matrix.map_mul
+
+theorem intMatrix_add {m n : ℕ} (A B : Matrix (Fin m) (Fin n) ℤ) :
+    intMatrix R (A + B) = intMatrix R A + intMatrix R B :=
+  Matrix.map_add _ (map_add _) A B
+
+theorem intMatrix_one {n : ℕ} : intMatrix R (1 : Matrix (Fin n) (Fin n) ℤ) = 1 :=
+  Matrix.map_one _ (map_zero _) (map_one _)
+
+theorem intMatrix_neg {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) :
+    intMatrix R (-A) = -intMatrix R A := by
+  refine Matrix.ext fun i j => ?_
+  exact map_neg (Int.castRingHom R.carrier) (A i j)
+
+theorem intMatrix_blockSum {m n : ℕ} (A : Matrix (Fin m) (Fin m) ℤ) (B : Matrix (Fin n) (Fin n) ℤ) :
+    intMatrix R (blockSum A B) = blockSum (intMatrix R A) (intMatrix R B) := by
+  unfold intMatrix blockSum
+  rw [← submatrix_map, fromBlocks_map, Matrix.map_zero _ (map_zero _), Matrix.map_zero _ (map_zero _)]
+
+/-- An invertible integer matrix over the group ring. -/
+noncomputable def intUnit {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℤ) (h₁ : A * B = 1)
+    (h₂ : B * A = 1) : (Matrix (Fin n) (Fin n) R.carrier)ˣ where
+  val := intMatrix R A
+  inv := intMatrix R B
+  val_inv := by rw [← intMatrix_mul, h₁, intMatrix_one]
+  inv_val := by rw [← intMatrix_mul, h₂, intMatrix_one]
+
+/-- The skew-quadratic form of an integer matrix `A` with `A - Aᵀ` invertible. -/
+noncomputable def intForm {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℤ) (h₁ : (A - Aᵀ) * B = 1)
+    (h₂ : B * (A - Aᵀ) = 1) : EvenForm R (evenSign 1) n where
+  matrix := intMatrix R A
+  nonsingular := by
+    have e : intMatrix R A + ((evenSign 1 : ℤˣ) : ℤ) • adjoint R (intMatrix R A) =
+        intMatrix R (A - Aᵀ) := by
+      have hs : ((evenSign 1 : ℤˣ) : ℤ) = -1 := by decide
+      rw [hs, neg_one_zsmul, adjoint_intMatrix, sub_eq_add_neg, intMatrix_add, intMatrix_neg]
+    rw [e]
+    exact (intUnit R _ B h₁ h₂).isUnit
+
+/-- The elliptic form `x² + xy + y²` over ℤ[π]. -/
+noncomputable def ellipticL : EvenForm R (evenSign 1) 2 :=
+  intForm R !![1, 1; 0, 1] !![0, -1; 1, 0] (by decide) (by decide)
+
+/-- The hyperbolic plane `xy` over ℤ[π]. -/
+noncomputable def hyperbolicL : EvenForm R (evenSign 1) 2 :=
+  intForm R !![0, 1; 0, 0] !![0, -1; 1, 0] (by decide) (by decide)
+
+theorem hyperbolicL_toL : (hyperbolicL R).toL = 0 := by
+  refine EvenForm.toL_hyperbolic R _ ?_
+  refine Matrix.ext fun i j => ?_
+  show ((!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℤ) i j : R.carrier) = hyperbolicMatrix R i j
+  fin_cases i <;> fin_cases j <;> simp [hyperbolicMatrix]
+
+/-- The class of the elliptic form is not zero, for every group π: its Arf invariant is 1. -/
+theorem ellipticL_ne_zero : (ellipticL R).toL ≠ 0 := by
+  intro h
+  have h₁ := (arfHom_toL R (ellipticL R)).symm.trans ((_root_.congrArg _ h).trans (map_zero _))
+  have e : (ellipticL R).reduced = !![1, 1; 0, 1] := by
+    ext i j
+    show reduce R (((!![1, 1; 0, 1] : Matrix (Fin 2) (Fin 2) ℤ) i j : ℤ) : R.carrier) = _
+    rw [map_intCast]
+    fin_cases i <;> fin_cases j <;> rfl
+  have g : gauss (!![1, 1; 0, 1] : Matrix (Fin 2) (Fin 2) (ZMod 2)) = -2 := by decide
+  rw [e, g] at h₁
+  have h₂ : signUnit (-2) = 1 := h₁
+  rw [signUnit, if_neg (by decide)] at h₂
+  exact absurd h₂ (by decide)
+
+/-- Twice the elliptic form is two hyperbolic planes, after a change of basis over ℤ and a change of
+the matrix by some χ + χ*.  So its class has order 2. -/
+theorem ellipticL_add_self : (ellipticL R).toL + (ellipticL R).toL = 0 := by
+  let J : Matrix (Fin 4) (Fin 4) ℤ := !![0, -1, 0, 0; 1, 0, 0, 0; 0, 0, 0, -1; 0, 0, 1, 0]
+  let P : Matrix (Fin 4) (Fin 4) ℤ := !![0, 1, 0, 1; 0, 1, -1, 0; 1, 0, -1, -1; 1, 1, -1, -1]
+  let P' : Matrix (Fin 4) (Fin 4) ℤ := !![1, -1, 1, 0; 0, 0, -1, 1; 0, -1, -1, 1; 1, 0, 1, -1]
+  let X : Matrix (Fin 4) (Fin 4) ℤ := !![1, 0, -1, 0; 0, 1, 2, 3; 0, 0, 2, 4; 0, 0, 0, 3]
+  let E : Matrix (Fin 4) (Fin 4) ℤ := !![1, 1, 0, 0; 0, 1, 0, 0; 0, 0, 1, 1; 0, 0, 0, 1]
+  let H : Matrix (Fin 4) (Fin 4) ℤ := !![0, 1, 0, 0; 0, 0, 0, 0; 0, 0, 0, 1; 0, 0, 0, 0]
+  let Q : Matrix (Fin 4) (Fin 4) ℤ := H + (X + Xᵀ)
+  let e := intForm R E J (by decide) (by decide)
+  let h := intForm R H J (by decide) (by decide)
+  let q := intForm R Q J (by decide) (by decide)
+  have he : e.toL = (ellipticL R).toL + (ellipticL R).toL :=
+    EvenForm.toL_sum R (ellipticL R) (ellipticL R) e
+      ((_root_.congrArg (intMatrix R)
+        (show E = blockSum !![1, 1; 0, 1] !![1, 1; 0, 1] by decide)).trans (intMatrix_blockSum R _ _))
+  have hh : h.toL = (hyperbolicL R).toL + (hyperbolicL R).toL :=
+    EvenForm.toL_sum R (hyperbolicL R) (hyperbolicL R) h
+      ((_root_.congrArg (intMatrix R)
+        (show H = blockSum !![0, 1; 0, 0] !![0, 1; 0, 0] by decide)).trans (intMatrix_blockSum R _ _))
+  have h₁ : q.toL = e.toL := by
+    refine sub_eq_zero.1 ((QuotientAddGroup.eq_zero_iff _).2 (AddSubgroup.subset_closure
+      (.basis e q (intUnit R P P' (by decide) (by decide)) ?_)))
+    show intMatrix R Q = intMatrix R P * intMatrix R E * adjoint R (intMatrix R P)
+    rw [adjoint_intMatrix, ← intMatrix_mul, ← intMatrix_mul]
+    exact _root_.congrArg (intMatrix R) (by decide)
+  have h₂ : q.toL = h.toL := by
+    refine sub_eq_zero.1 ((QuotientAddGroup.eq_zero_iff _).2 (AddSubgroup.subset_closure
+      (.even h q (intMatrix R X) ?_)))
+    show intMatrix R (H + (X + Xᵀ)) = intMatrix R H + _
+    have hs : ((evenSign 1 : ℤˣ) : ℤ) = -1 := by decide
+    rw [hs, neg_one_zsmul, sub_neg_eq_add, adjoint_intMatrix, ← intMatrix_add, ← intMatrix_add]
+  rw [← he, ← h₁, h₂, hh, hyperbolicL_toL, add_zero]
+
+end ArfOnL
+
+/-- The Wall group L₂ of the trivial group, given by forms over ℤ.  The Arf invariant is a
+homomorphism from it to {±1} (`arfHom`); that this is an isomorphism is not proved here. -/
+noncomputable def arfWallGroup : WallGroup.{0, 0} 2 :=
+  evenWallGroup GroupRingData.trivial 1
 
 /-- The class of the elliptic form is not zero in `L₂`, and twice it is. -/
 theorem arfWallGroup_elliptic :
-    arf ellipticForm.form ≠ arfWallGroup.zero ∧
-      arfWallGroup.add (arf ellipticForm.form) (arf ellipticForm.form) =
-        arfWallGroup.zero := by
-  rw [arf_elliptic]
-  exact ⟨fun h => Bool.noConfusion h, rfl⟩
-
+    (ellipticL GroupRingData.trivial).toL ≠ arfWallGroup.zero ∧
+      arfWallGroup.add (ellipticL GroupRingData.trivial).toL
+        (ellipticL GroupRingData.trivial).toL = arfWallGroup.zero :=
+  ⟨ellipticL_ne_zero _, ellipticL_add_self _⟩
 end SurgeryTheory
 end Homotopy
 end Path
