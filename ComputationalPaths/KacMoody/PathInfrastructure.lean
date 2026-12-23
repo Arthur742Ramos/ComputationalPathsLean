@@ -1,5 +1,6 @@
 import ComputationalPaths.KacMoody.KacMoodyAlgebraPaths
 import ComputationalPaths.KacMoody.WeylGroupPaths
+import ComputationalPaths.Path.Rewrite.RwEq
 
 /-!
 # Kac-Moody path infrastructure
@@ -16,7 +17,8 @@ open Path
 universe u v w
 
 /-- Compatibility package between Kac-Moody Lie and Weyl path models. -/
-structure PathPreservingKacMoodyData (L : Type u) (W : Type v) (I : Type w) where
+structure PathPreservingKacMoodyData (L : Type u) [LieRing L] (W : Type v) [Group W]
+    (I : Type w) where
   algebra : KacMoodyAlgebraPathData L I
   weyl : WeylGroupPathData W I
   act : W → L → L
@@ -36,7 +38,7 @@ structure PathPreservingKacMoodyData (L : Type u) (W : Type v) (I : Type w) wher
 
 namespace PathPreservingKacMoodyData
 
-variable {L : Type u} {W : Type v} {I : Type w}
+variable {L : Type u} [LieRing L] {W : Type v} [Group W] {I : Type w}
 variable (K : PathPreservingKacMoodyData L W I)
 
 noncomputable def simpleAction_rweq (i : I) :
@@ -52,37 +54,38 @@ noncomputable def simpleAction_cancel_rweq (i : I) :
   rweq_cmpA_inv_left (K.simpleActionPath i)
 
 /-- Transport the Serre relation along a simple Weyl action. -/
-noncomputable def transportedSerrePath (i j : I) :
+noncomputable def transportedSerrePath (i j : I) (h : i ≠ j) :
     Path
       (K.act (K.weyl.simpleRef i)
-        (K.algebra.adPower 2 (K.algebra.simpleRoot i) (K.algebra.simpleRoot j)))
-      (K.act (K.weyl.simpleRef i) K.algebra.zero) :=
-  K.actPath (Path.refl (K.weyl.simpleRef i)) (K.algebra.serrePath i j)
+        (adPower (1 - K.algebra.cartan i j).toNat (K.algebra.simpleRoot i)
+          (K.algebra.simpleRoot j)))
+      (K.act (K.weyl.simpleRef i) 0) :=
+  K.actPath (Path.refl (K.weyl.simpleRef i)) (K.algebra.serrePath i j h)
 
 /-- Primitive normalization step for transported Serre relations. -/
-noncomputable def transportedSerreStep (i j : I) :
+noncomputable def transportedSerreStep (i j : I) (h : i ≠ j) :
     Path.Step
       (Path.trans
-        (transportedSerrePath K i j)
-        (Path.refl (K.act (K.weyl.simpleRef i) K.algebra.zero)))
-      (transportedSerrePath K i j) :=
-  Path.Step.trans_refl_right (transportedSerrePath K i j)
+        (transportedSerrePath K i j h)
+        (Path.refl (K.act (K.weyl.simpleRef i) 0)))
+      (transportedSerrePath K i j h) :=
+  Path.Step.trans_refl_right (transportedSerrePath K i j h)
 
-noncomputable def transportedSerre_rweq (i j : I) :
+noncomputable def transportedSerre_rweq (i j : I) (h : i ≠ j) :
     RwEq
       (Path.trans
-        (transportedSerrePath K i j)
-        (Path.refl (K.act (K.weyl.simpleRef i) K.algebra.zero)))
-      (transportedSerrePath K i j) :=
-  rweq_of_step (transportedSerreStep K i j)
+        (transportedSerrePath K i j h)
+        (Path.refl (K.act (K.weyl.simpleRef i) 0)))
+      (transportedSerrePath K i j h) :=
+  rweq_of_step (transportedSerreStep K i j h)
 
 /-- Involutivity transported to the Lie action on a simple root. -/
 noncomputable def reflectionSquarePath (i : I) :
     Path
       (K.act
-        (K.weyl.mul (K.weyl.simpleRef i) (K.weyl.simpleRef i))
+        (K.weyl.simpleRef i * K.weyl.simpleRef i)
         (K.algebra.simpleRoot i))
-      (K.act K.weyl.one (K.algebra.simpleRoot i)) :=
+      (K.act 1 (K.algebra.simpleRoot i)) :=
   K.actPath (K.weyl.involutivePath i) (Path.refl (K.algebra.simpleRoot i))
 
 /-- Primitive normalization step for reflection-square transport. -/
@@ -90,7 +93,7 @@ noncomputable def reflectionSquareStep (i : I) :
     Path.Step
       (Path.trans
         (reflectionSquarePath K i)
-        (Path.refl (K.act K.weyl.one (K.algebra.simpleRoot i))))
+        (Path.refl (K.act 1 (K.algebra.simpleRoot i))))
       (reflectionSquarePath K i) :=
   Path.Step.trans_refl_right (reflectionSquarePath K i)
 
@@ -98,7 +101,7 @@ noncomputable def reflectionSquare_rweq (i : I) :
     RwEq
       (Path.trans
         (reflectionSquarePath K i)
-        (Path.refl (K.act K.weyl.one (K.algebra.simpleRoot i))))
+        (Path.refl (K.act 1 (K.algebra.simpleRoot i))))
       (reflectionSquarePath K i) :=
   rweq_of_step (reflectionSquareStep K i)
 
