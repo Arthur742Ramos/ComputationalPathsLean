@@ -13,6 +13,9 @@ symbols applied to fixed-arity arguments.
 - Substitution as path transport (congrArg)
 - Critical pairs and joinability
 - Confluence, local confluence, Newman's lemma
+- A decreasing measure that is monotone in both arguments of `app` proves termination
+  (`RuleMeasure.isTerminating`); a rule `l → r` where `r` is an instance of `l` prevents it
+  (`not_isTerminating_of_rhs_instance`)
 - Normal form uniqueness
 
 ## References
@@ -286,6 +289,146 @@ theorem newman {rules : List TRule}
         -- ab_tgt →* d₁ →* d₂ and ab_tgt →* d₁ →* d₃
         obtain ⟨d₄, hd₂d₄, hd₃d₄⟩ := ihab d₂ d₃ (hbd₁.trans hd₁d₂) (hbd₁.trans hd₁d₃)
         exact ⟨d₄, hbd₂.trans hd₂d₄, hcd₃.trans hd₃d₄⟩
+
+/-- A terminating system has no infinite reduction. -/
+theorem IsTerminating.no_infinite_reduction {rules : List TRule} (h : IsTerminating rules) :
+    ¬ ∃ t : Nat → Term, ∀ n, Nonempty (TStep rules (t n) (t (n + 1))) := by
+  rintro ⟨t, ht⟩
+  have key : ∀ a n, t n ≠ a := by
+    intro a
+    induction a using h.induction with
+    | _ a ih =>
+      intro n hn
+      exact ih (t (n + 1)) (hn ▸ ht n) (n + 1) rfl
+  exact key (t 0) 0 rfl
+
+/-! ### Termination by a measure -/
+
+/-- A measure for a list of rules: every instance of every rule makes it smaller.  This is about
+reductions at the root; for reductions inside a term see `RuleMeasure.IsMonotone`. -/
+structure RuleMeasure (rules : List TRule) where
+  /-- The measure of a term. -/
+  value : Term → Nat
+  /-- Every instance of a rule decreases it. -/
+  decreasing : ∀ r ∈ rules, ∀ σ : Subst,
+    value (applySubst σ r.rhs) < value (applySubst σ r.lhs)
+
+/-- A smaller argument of `app` gives a smaller term. -/
+structure RuleMeasure.IsMonotone {rules : List TRule} (m : RuleMeasure rules) : Prop where
+  appL : ∀ {f f' : Term} (x : Term), m.value f' < m.value f →
+    m.value (.app f' x) < m.value (.app f x)
+  appR : ∀ (f : Term) {x x' : Term}, m.value x' < m.value x →
+    m.value (.app f x') < m.value (.app f x)
+
+/-- With a measure there is no infinite sequence of reductions at the root, where each reduction
+may use its own rule and substitution. -/
+theorem RuleMeasure.no_infinite_root_reduction {rules : List TRule} (m : RuleMeasure rules) :
+    ¬ ∃ t : Nat → Term, ∀ n, ∃ r ∈ rules, ∃ σ : Subst,
+      t n = applySubst σ r.lhs ∧ t (n + 1) = applySubst σ r.rhs := by
+  rintro ⟨t, ht⟩
+  have bound : ∀ n, m.value (t n) + n ≤ m.value (t 0) := by
+    intro n
+    induction n with
+    | zero => exact Nat.le_refl _
+    | succ n ih =>
+      obtain ⟨r, hr, σ, h₁, h₂⟩ := ht n
+      have h := m.decreasing r hr σ
+      rw [← h₁, ← h₂] at h
+      omega
+  have := bound (m.value (t 0) + 1)
+  omega
+
+/-- Every reduction, at any position, decreases a monotone measure. -/
+theorem RuleMeasure.value_lt_of_step {rules : List TRule} (m : RuleMeasure rules)
+    (hm : m.IsMonotone) {s t : Term} (h : TStep rules s t) : m.value t < m.value s := by
+  induction h with
+  | root r σ hr => exact m.decreasing r hr σ
+  | appL _ ih => exact hm.appL _ ih
+  | appR _ ih => exact hm.appR _ ih
+
+/-- A system with a monotone measure is terminating. -/
+theorem RuleMeasure.isTerminating {rules : List TRule} (m : RuleMeasure rules)
+    (hm : m.IsMonotone) : IsTerminating rules :=
+  Subrelation.wf (fun ⟨h⟩ => m.value_lt_of_step hm h) (InvImage.wf m.value Nat.lt_wfRel.wf)
+
+/-- A rule whose right side is an instance of its left side can be applied forever at the root. -/
+theorem infinite_root_reduction_of_rhs_instance {rules : List TRule} {r : TRule}
+    (hr : r ∈ rules) (τ : Subst) (h : r.rhs = applySubst τ r.lhs) :
+    ∃ t : Nat → Term, ∀ n, ∃ r ∈ rules, ∃ σ : Subst,
+      t n = applySubst σ r.lhs ∧ t (n + 1) = applySubst σ r.rhs := by
+  let σ : Nat → Subst := fun n => Nat.rec Subst.id (fun _ ρ => Subst.comp ρ τ) n
+  exact ⟨fun n => applySubst (σ n) r.lhs, fun n => ⟨r, hr, σ n, rfl, by
+    rw [h, ← applySubst_comp]⟩⟩
+
+/-- A system with a rule whose right side is an instance of its left side has no measure. -/
+theorem RuleMeasure.isEmpty_of_rhs_instance {rules : List TRule} {r : TRule}
+    (hr : r ∈ rules) (τ : Subst) (h : r.rhs = applySubst τ r.lhs) :
+    ¬ Nonempty (RuleMeasure rules) := fun ⟨m⟩ =>
+  m.no_infinite_root_reduction (infinite_root_reduction_of_rhs_instance hr τ h)
+
+/-- Such a system is not terminating. -/
+theorem not_isTerminating_of_rhs_instance {rules : List TRule} {r : TRule}
+    (hr : r ∈ rules) (τ : Subst) (h : r.rhs = applySubst τ r.lhs) :
+    ¬ IsTerminating rules := by
+  intro hw
+  obtain ⟨t, ht⟩ := infinite_root_reduction_of_rhs_instance hr τ h
+  refine hw.no_infinite_reduction ⟨t, fun n => ?_⟩
+  obtain ⟨r, hr, σ, h₁, h₂⟩ := ht n
+  rw [h₁, h₂]
+  exact ⟨.root r σ hr⟩
+
+/-- A rule `t → t` prevents termination, and there is no measure for it. -/
+theorem not_isTerminating_of_reflexive_rule {rules : List TRule} {r : TRule}
+    (hr : r ∈ rules) (h : r.lhs = r.rhs) :
+    ¬ IsTerminating rules ∧ ¬ Nonempty (RuleMeasure rules) :=
+  have h' : r.rhs = applySubst Subst.id r.lhs := by rw [applySubst_id, h]
+  ⟨not_isTerminating_of_rhs_instance hr _ h', RuleMeasure.isEmpty_of_rhs_instance hr _ h'⟩
+
+/-- The rule `f x → f (f x)`, with the constant `c` for `f`. -/
+def growingRule (c : Nat) : TRule :=
+  ⟨.app (.const c) (.var 0), .app (.const c) (.app (.const c) (.var 0))⟩
+
+/-- The rule `f x → f (f x)` prevents termination, and there is no measure for it.  Its two sides
+are different terms, so a function that is larger on the left side alone does exist: the condition
+on a measure has to be about all instances. -/
+theorem not_isTerminating_of_growing_rule {rules : List TRule} {c : Nat}
+    (hr : growingRule c ∈ rules) :
+    ¬ IsTerminating rules ∧ ¬ Nonempty (RuleMeasure rules) :=
+  have h : (growingRule c).rhs =
+      applySubst (fun _ => .app (.const c) (.var 0)) (growingRule c).lhs := rfl
+  ⟨not_isTerminating_of_rhs_instance hr _ h, RuleMeasure.isEmpty_of_rhs_instance hr _ h⟩
+
+/-- The rule `k x y → x` of combinatory logic, with the constant 0 for `k`. -/
+def projectionRule : TRule :=
+  ⟨.app (.app (.const 0) (.var 0)) (.var 1), .var 0⟩
+
+/-- The system with the rule `k x y → x` is terminating: the size is a monotone measure. -/
+theorem projectionRule_isTerminating : IsTerminating [projectionRule] :=
+  RuleMeasure.isTerminating
+    { value := Term.size
+      decreasing := by
+        intro r hr σ
+        obtain rfl := List.mem_singleton.mp hr
+        simp only [projectionRule, applySubst, Term.size]
+        omega }
+    { appL := fun x h => by simp only [Term.size] at h ⊢; omega
+      appR := fun f _ _ h => by simp only [Term.size] at h ⊢; omega }
+
+/-- Monotonicity can't be dropped from `RuleMeasure.isTerminating`: the rule `a → f a` has a
+measure, which is 1 at `a` and 0 elsewhere, but `a → f a → f (f a) → ⋯` never ends. -/
+theorem measure_without_monotonicity :
+    ∃ rules, Nonempty (RuleMeasure rules) ∧ ¬ IsTerminating rules := by
+  refine ⟨[⟨.const 0, .app (.const 1) (.const 0)⟩],
+    ⟨{ value := fun t => if t = .const 0 then 1 else 0, decreasing := ?_ }⟩, fun h => ?_⟩
+  · intro r hr σ
+    obtain rfl := List.mem_singleton.mp hr
+    simp
+  · let t : Nat → Term := fun n => Nat.rec (.const 0) (fun _ s => .app (.const 1) s) n
+    refine h.no_infinite_reduction ⟨t, fun n => ?_⟩
+    induction n with
+    | zero => exact ⟨.root ⟨.const 0, .app (.const 1) (.const 0)⟩ Subst.id
+        (List.mem_singleton.mpr rfl)⟩
+    | succ n ih => exact ih.elim fun s => ⟨.appR s⟩
 
 /-! ## Substitution as Path Transport -/
 

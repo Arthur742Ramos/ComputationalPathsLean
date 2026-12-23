@@ -339,27 +339,6 @@ noncomputable def cell_cobord_id (p : A) : Path (M.cell (M.cobord p M.base)) (M.
 noncomputable def attach_unit_loop (p : A) : Path (M.attach p M.base) (M.attach p M.base) :=
   Path.trans (attach_unit_path (M := M) p) (Path.symm (attach_unit_path (M := M) p))
 
-/-- The path from `base` to `bdry (bdry p)` and back isn't the reflexive path: its trace has two
-steps. As a statement about elements this is only `base = base`. -/
-theorem bdry_squared_roundtrip (p : A) :
-    Path.trans (bdry_squared_symm_path (M := M) p) (bdry_squared_path (M := M) p) ≠
-      Path.refl M.base :=
-  fun h => List.cons_ne_nil _ _ (_root_.congrArg Path.steps h)
-
-/-- The path from `p` to `attach p base` and back isn't the reflexive path. As a statement about
-elements this is only `p = p`. -/
-theorem attach_unit_roundtrip (M : MorseAlg A) (p : A) :
-    Path.trans (Path.symm (attach_unit_path (M := M) p)) (attach_unit_path (M := M) p) ≠
-      Path.refl p :=
-  fun h => List.cons_ne_nil _ _ (_root_.congrArg Path.steps h)
-
-/-- The path from `euler p` to `crit p` and back isn't the reflexive path. As a statement about
-elements this is only `euler p = euler p`. -/
-theorem euler_to_crit_roundtrip (p : A) :
-    Path.trans (euler_to_crit (M := M) p) (Path.symm (euler_to_crit (M := M) p)) ≠
-      Path.refl (M.euler p) :=
-  fun h => List.cons_ne_nil _ _ (_root_.congrArg Path.steps h)
-
 end
 
 end MorseAlg

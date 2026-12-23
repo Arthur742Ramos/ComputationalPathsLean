@@ -1,45 +1,58 @@
 /-
-# Deep Derived Algebraic Geometry via Computational Paths
+# Rewriting of ring terms with an integer value
 
-Simplicial commutative rings, cotangent complexes, deformation theory,
-Postnikov towers — formalized with domain-specific `DExpr`/`DStep`/`DPath`
-inductives. Zero `Path.mk [Step.mk _ _ h] h`.
+`DExpr` is a language of formal terms: generators `elem k i`, zeros, a unit, sums,
+products, negatives, and unary symbols for face maps, degeneracies, morphisms and a
+differential.  `DStep` lists rewrite rules between terms (commutative ring rules, rules for
+additive and multiplicative morphisms, `d² = 0`), closed under every term constructor, and
+`DPath a b` is the type of finite zigzags of steps.
 
-## References
+What is proved:
 
-- Lurie, *Derived Algebraic Geometry* I–XIV
-- Toën–Vezzosi, *Homotopical Algebraic Geometry II*
-- Illusie, *Complexe cotangent et déformations*
+- Give each generator any integer.  The resulting value `DExpr.value` is kept by every step
+  (`value_step`), so by every path (`value_path`, and `DPath.toPath` as a computational path).
+- Hence the rules do not collapse the generators: `elem k i` and `elem l j` are joined only if
+  `k = l` and `i = j` (`dpath_elem_iff`), and no generator is joined to a zero or to the unit
+  (`no_path_elem_zero`, `no_path_elem_one`).
+- Give `elem k i` the value `i` up to grade `n` and `0` above.  Identifying terms with the same
+  value is an equivalence that contains the rewriting, sends the generators above grade `n` to
+  zero, and keeps the generators of one grade `k ≤ n` apart (`valuePostnikov`,
+  `valuePostnikov_elem`).  It does identify `elem k i` with `elem l i` for `k, l ≤ n`, and
+  `elem k 0` with zero.
+
+What this is not: derived geometry.  The grades are labels only.  Terms of different grades can
+be added, and the zeros of all grades are joined (`zero_zero_path`).  There are no simplicial
+identities and no Leibniz rule, faces and degeneracies have no rule except that they commute with
+morphisms, and no rule says that a morphism keeps the unit.  The value sends every differential
+to `0`, so it cannot tell `diff a` from zero.
 -/
 
 import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths.Path.Geometry.DerivedAlgGeomDeep
 
-universe u
+/-! ## 1. Terms -/
 
-/-! ## 1. Graded Module Expression Language -/
-
-/-- Expressions in a graded commutative ring / module setting. -/
+/-- Formal ring terms with extra unary symbols.  The numbers on `elem`, `zero`, `face` and
+`degen` are labels: no rule asks that they match. -/
 inductive DExpr : Type where
-  | elem   : Nat → Nat → DExpr        -- (grade, index) — element at grade n
-  | zero   : Nat → DExpr               -- zero at grade n
-  | one    : DExpr                      -- unit in grade 0
+  | elem   : Nat → Nat → DExpr        -- (grade, index), a generator
+  | zero   : Nat → DExpr               -- zero labelled n
+  | one    : DExpr                      -- unit
   | add    : DExpr → DExpr → DExpr
   | mul    : DExpr → DExpr → DExpr
   | neg    : DExpr → DExpr
-  | face   : Nat → Nat → DExpr → DExpr    -- face map d_i at level n
-  | degen  : Nat → Nat → DExpr → DExpr    -- degeneracy s_i at level n
+  | face   : Nat → Nat → DExpr → DExpr    -- symbol for d_i at level n
+  | degen  : Nat → Nat → DExpr → DExpr    -- symbol for s_i at level n
   | hom    : Nat → DExpr → DExpr           -- morphism #k applied
-  | diff   : DExpr → DExpr                 -- differential / boundary
-  | sect   : DExpr → DExpr                 -- section (splitting)
+  | diff   : DExpr → DExpr                 -- symbol for a differential
   deriving Repr, DecidableEq
 
-/-! ## 2. Elementary Rewrite Steps -/
+/-! ## 2. Rewrite steps -/
 
-/-- Elementary rewrite steps for derived algebraic geometry. -/
+/-- Rewrite rules between terms, applied at any depth. -/
 inductive DStep : DExpr → DExpr → Type where
-  -- Graded ring axioms
+  -- Commutative ring rules
   | add_comm   : (a b : DExpr) → DStep (.add a b) (.add b a)
   | add_assoc  : (a b c : DExpr) →
       DStep (.add (.add a b) c) (.add a (.add b c))
@@ -64,20 +77,18 @@ inductive DStep : DExpr → DExpr → Type where
   | hom_id     : (a : DExpr) → DStep (.hom 0 a) a   -- morphism 0 = identity
   | hom_comp   : (j k : Nat) → (a : DExpr) →
       DStep (.hom j (.hom k a)) (.hom (j + k) a)
-  -- Face / degeneracy / simplicial identities
+  -- Morphisms commute with faces and degeneracies
   | face_hom   : (n i k : Nat) → (a : DExpr) →
       DStep (.hom k (.face n i a)) (.face n i (.hom k a))
   | degen_hom  : (n i k : Nat) → (a : DExpr) →
       DStep (.hom k (.degen n i a)) (.degen n i (.hom k a))
-  -- Differential (chain complex)
+  -- Differential: additive, square zero, commutes with morphisms
   | diff_zero  : (n : Nat) → DStep (.diff (.zero n)) (.zero 0)
   | diff_add   : (a b : DExpr) →
       DStep (.diff (.add a b)) (.add (.diff a) (.diff b))
   | diff_diff  : (a : DExpr) → DStep (.diff (.diff a)) (.zero 0)  -- d² = 0
   | diff_hom   : (k : Nat) → (a : DExpr) →
       DStep (.diff (.hom k a)) (.hom k (.diff a))  -- chain map
-  -- Section / retraction
-  | sect_retract : (a : DExpr) → DStep (.hom 0 (.sect a)) a  -- proj ∘ sect = id
   -- Congruence
   | congr_add_l : {a b : DExpr} → DStep a b → (c : DExpr) →
       DStep (.add a c) (.add b c)
@@ -93,10 +104,12 @@ inductive DStep : DExpr → DExpr → Type where
   | congr_diff : {a b : DExpr} → DStep a b → DStep (.diff a) (.diff b)
   | congr_face : (n i : Nat) → {a b : DExpr} → DStep a b →
       DStep (.face n i a) (.face n i b)
+  | congr_degen : (n i : Nat) → {a b : DExpr} → DStep a b →
+      DStep (.degen n i a) (.degen n i b)
 
 /-! ## 3. Path = Sequence of Steps -/
 
-/-- A `DPath` is a freely generated path from steps. -/
+/-- Zigzags of steps: the free reflexive, transitive and symmetric closure of `DStep`. -/
 inductive DPath : DExpr → DExpr → Type where
   | refl  : (a : DExpr) → DPath a a
   | step  : DStep a b → DPath a b
@@ -113,23 +126,23 @@ noncomputable def DPath.length : DPath a b → Nat
   | .trans p q => p.length + q.length
   | .symm p    => p.length
 
--- 1. Refl has length 0
+-- Refl has length 0
 theorem dpath_refl_length (a : DExpr) : (DPath.refl a).length = 0 := rfl
 
--- 2. Step has length 1
+-- Step has length 1
 theorem dpath_step_length (s : DStep a b) : (DPath.step s).length = 1 := rfl
 
--- 3. Symm preserves length
+-- Symm preserves length
 theorem dpath_symm_length (p : DPath a b) :
     (DPath.symm p).length = p.length := rfl
 
--- 4. Trans adds lengths
+-- Trans adds lengths
 theorem dpath_trans_length (p : DPath a b) (q : DPath b c) :
     (DPath.trans p q).length = p.length + q.length := rfl
 
 /-! ## 5. Congruence Lifts -/
 
--- 5. Lift path through add-left
+-- Lift path through add-left
 noncomputable def DPath.congr_add_left (p : DPath a b) (c : DExpr) : DPath (.add a c) (.add b c) :=
   match p with
   | .refl _    => .refl _
@@ -137,7 +150,7 @@ noncomputable def DPath.congr_add_left (p : DPath a b) (c : DExpr) : DPath (.add
   | .trans p q => .trans (p.congr_add_left c) (q.congr_add_left c)
   | .symm p    => .symm (p.congr_add_left c)
 
--- 6. Lift path through add-right
+-- Lift path through add-right
 noncomputable def DPath.congr_add_right (c : DExpr) (p : DPath a b) : DPath (.add c a) (.add c b) :=
   match p with
   | .refl _    => .refl _
@@ -145,7 +158,7 @@ noncomputable def DPath.congr_add_right (c : DExpr) (p : DPath a b) : DPath (.ad
   | .trans p q => .trans (p.congr_add_right c) (q.congr_add_right c)
   | .symm p    => .symm (p.congr_add_right c)
 
--- 7. Lift path through mul-left
+-- Lift path through mul-left
 noncomputable def DPath.congr_mul_left (p : DPath a b) (c : DExpr) : DPath (.mul a c) (.mul b c) :=
   match p with
   | .refl _    => .refl _
@@ -153,7 +166,7 @@ noncomputable def DPath.congr_mul_left (p : DPath a b) (c : DExpr) : DPath (.mul
   | .trans p q => .trans (p.congr_mul_left c) (q.congr_mul_left c)
   | .symm p    => .symm (p.congr_mul_left c)
 
--- 8. Lift path through mul-right
+-- Lift path through mul-right
 noncomputable def DPath.congr_mul_right (c : DExpr) (p : DPath a b) : DPath (.mul c a) (.mul c b) :=
   match p with
   | .refl _    => .refl _
@@ -161,7 +174,7 @@ noncomputable def DPath.congr_mul_right (c : DExpr) (p : DPath a b) : DPath (.mu
   | .trans p q => .trans (p.congr_mul_right c) (q.congr_mul_right c)
   | .symm p    => .symm (p.congr_mul_right c)
 
--- 9. Lift path through negation
+-- Lift path through negation
 noncomputable def DPath.congr_neg (p : DPath a b) : DPath (.neg a) (.neg b) :=
   match p with
   | .refl _    => .refl _
@@ -169,7 +182,7 @@ noncomputable def DPath.congr_neg (p : DPath a b) : DPath (.neg a) (.neg b) :=
   | .trans p q => .trans p.congr_neg q.congr_neg
   | .symm p    => .symm p.congr_neg
 
--- 10. Lift path through a morphism
+-- Lift path through a morphism
 noncomputable def DPath.congr_hom (k : Nat) (p : DPath a b) : DPath (.hom k a) (.hom k b) :=
   match p with
   | .refl _    => .refl _
@@ -177,7 +190,7 @@ noncomputable def DPath.congr_hom (k : Nat) (p : DPath a b) : DPath (.hom k a) (
   | .trans p q => .trans (p.congr_hom k) (q.congr_hom k)
   | .symm p    => .symm (p.congr_hom k)
 
--- 11. Lift path through differential
+-- Lift path through differential
 noncomputable def DPath.congr_diff (p : DPath a b) : DPath (.diff a) (.diff b) :=
   match p with
   | .refl _    => .refl _
@@ -185,7 +198,7 @@ noncomputable def DPath.congr_diff (p : DPath a b) : DPath (.diff a) (.diff b) :
   | .trans p q => .trans p.congr_diff q.congr_diff
   | .symm p    => .symm p.congr_diff
 
--- 12. Lift path through face map
+-- Lift path through face map
 noncomputable def DPath.congr_face (n i : Nat) (p : DPath a b) : DPath (.face n i a) (.face n i b) :=
   match p with
   | .refl _    => .refl _
@@ -193,57 +206,66 @@ noncomputable def DPath.congr_face (n i : Nat) (p : DPath a b) : DPath (.face n 
   | .trans p q => .trans (p.congr_face n i) (q.congr_face n i)
   | .symm p    => .symm (p.congr_face n i)
 
+-- Lift path through degeneracy
+noncomputable def DPath.congr_degen (n i : Nat) (p : DPath a b) :
+    DPath (.degen n i a) (.degen n i b) :=
+  match p with
+  | .refl _    => .refl _
+  | .step s    => .step (.congr_degen n i s)
+  | .trans p q => .trans (p.congr_degen n i) (q.congr_degen n i)
+  | .symm p    => .symm (p.congr_degen n i)
+
 /-! ## 6. Morphism Paths -/
 
--- 13. Identity morphism
+-- Identity morphism
 noncomputable def hom_id_path (a : DExpr) : DPath (.hom 0 a) a :=
   .step (.hom_id a)
 
--- 14. Morphism preserves zero
+-- Morphism preserves zero
 noncomputable def hom_zero_path (k n : Nat) : DPath (.hom k (.zero n)) (.zero n) :=
   .step (.hom_zero k n)
 
--- 15. Morphism distributes over addition
+-- Morphism distributes over addition
 noncomputable def hom_add_path (k : Nat) (a b : DExpr) :
     DPath (.hom k (.add a b)) (.add (.hom k a) (.hom k b)) :=
   .step (.hom_add k a b)
 
--- 16. Morphism composition
+-- Morphism composition
 noncomputable def hom_comp_path (j k : Nat) (a : DExpr) :
     DPath (.hom j (.hom k a)) (.hom (j + k) a) :=
   .step (.hom_comp j k a)
 
--- 17. Left identity for morphism composition
+-- Left identity for morphism composition
 noncomputable def hom_comp_id_left (k : Nat) (a : DExpr) :
     DPath (.hom 0 (.hom k a)) (.hom k a) :=
   .step (.hom_id (.hom k a))
 
--- 18. Functoriality: hom k preserves zero in two steps
+-- Functoriality: hom k preserves zero in two steps
 noncomputable def hom_zero_two_step (j k n : Nat) :
     DPath (.hom j (.hom k (.zero n))) (.zero n) :=
   .trans (.congr_hom j (hom_zero_path k n)) (hom_zero_path j n)
 
-/-! ## 7. Chain Complex Paths (d² = 0) -/
+/-! ## 7. Paths with the differential -/
 
--- 19. d(0) = 0
+-- d(0) = 0
 noncomputable def diff_zero_path (n : Nat) : DPath (.diff (.zero n)) (.zero 0) :=
   .step (.diff_zero n)
 
--- 20. d² = 0
+-- d² = 0
 noncomputable def diff_sq_path (a : DExpr) : DPath (.diff (.diff a)) (.zero 0) :=
   .step (.diff_diff a)
 
--- 21. d distributes over addition
+-- d distributes over addition
 noncomputable def diff_add_path (a b : DExpr) :
     DPath (.diff (.add a b)) (.add (.diff a) (.diff b)) :=
   .step (.diff_add a b)
 
--- 22. Chain map compatibility: d ∘ f = f ∘ d
+-- Chain map compatibility: d ∘ f = f ∘ d
 noncomputable def chain_map_path (k : Nat) (a : DExpr) :
     DPath (.diff (.hom k a)) (.hom k (.diff a)) :=
   .step (.diff_hom k a)
 
--- 23. Chain map on sum, then differential
+-- Chain map on sum, then differential
 noncomputable def chain_map_add (k : Nat) (a b : DExpr) :
     DPath (.diff (.hom k (.add a b)))
           (.add (.hom k (.diff a)) (.hom k (.diff b))) :=
@@ -251,63 +273,49 @@ noncomputable def chain_map_add (k : Nat) (a b : DExpr) :
     (.trans (.congr_hom k (.step (.diff_add a b)))
             (.step (.hom_add k (.diff a) (.diff b))))
 
--- 24. d² on a sum is zero
+-- d² on a sum is zero
 noncomputable def diff_sq_add (a b : DExpr) :
     DPath (.diff (.diff (.add a b))) (.zero 0) :=
   .step (.diff_diff (.add a b))
 
--- 25. Composite chain maps commute with d
+-- Composite chain maps commute with d
 noncomputable def chain_comp_diff (j k : Nat) (a : DExpr) :
     DPath (.diff (.hom j (.hom k a))) (.hom j (.hom k (.diff a))) :=
   .trans (.step (.diff_hom j (.hom k a)))
          (.congr_hom j (.step (.diff_hom k a)))
 
-/-! ## 8. Section / Retraction Paths -/
+/-! ## 8. Face / Degeneracy Paths -/
 
--- 26. Section retraction
-noncomputable def sect_retract_path (a : DExpr) : DPath (.hom 0 (.sect a)) a :=
-  .step (.sect_retract a)
-
--- 27. Double section retraction via trans
-noncomputable def double_retract (a : DExpr) :
-    DPath (.hom 0 (.sect (.hom 0 (.sect a)))) a :=
-  .trans (.step (.sect_retract (.hom 0 (.sect a))))
-         (.step (.sect_retract a))
-
--- 28. Section commutes with addition (composite path)
-noncomputable def sect_add_retract (a b : DExpr) :
-    DPath (.hom 0 (.add (.sect a) (.sect b)))
-          (.add a b) :=
-  .trans (.step (.hom_add 0 (.sect a) (.sect b)))
-    (.trans ((sect_retract_path a).congr_add_left (.hom 0 (.sect b)))
-            ((sect_retract_path b).congr_add_right a))
-
-/-! ## 9. Face / Degeneracy Paths -/
-
--- 29. Face commutes with morphism
+-- Face commutes with morphism
 noncomputable def face_hom_path (n i k : Nat) (a : DExpr) :
     DPath (.hom k (.face n i a)) (.face n i (.hom k a)) :=
   .step (.face_hom n i k a)
 
--- 30. Degeneracy commutes with morphism
+-- Degeneracy commutes with morphism
 noncomputable def degen_hom_path (n i k : Nat) (a : DExpr) :
     DPath (.hom k (.degen n i a)) (.degen n i (.hom k a)) :=
   .step (.degen_hom n i k a)
 
--- 31. Face then hom then back (round trip)
+-- Face then hom then back (round trip)
 noncomputable def face_hom_roundtrip (n i : Nat) (a : DExpr) :
     DPath (.hom 0 (.face n i a)) (.face n i a) :=
   .trans (.step (.face_hom n i 0 a))
          (.congr_face n i (hom_id_path a))
 
-/-! ## 10. Distributivity and Algebra -/
+-- Degeneracy then hom then back (round trip), rewriting under the degeneracy
+noncomputable def degen_hom_roundtrip (n i : Nat) (a : DExpr) :
+    DPath (.hom 0 (.degen n i a)) (.degen n i a) :=
+  .trans (.step (.degen_hom n i 0 a))
+         (.congr_degen n i (hom_id_path a))
 
--- 32. Full distributivity path
+/-! ## 9. Distributivity and Algebra -/
+
+-- Full distributivity path
 noncomputable def distrib_path (a b c : DExpr) :
     DPath (.mul a (.add b c)) (.add (.mul a b) (.mul a c)) :=
   .step (.distrib a b c)
 
--- 33. Morphism commutes with distributivity
+-- Morphism commutes with distributivity
 noncomputable def hom_distrib (k : Nat) (a b c : DExpr) :
     DPath (.hom k (.mul a (.add b c)))
           (.add (.mul (.hom k a) (.hom k b)) (.mul (.hom k a) (.hom k c))) :=
@@ -315,28 +323,91 @@ noncomputable def hom_distrib (k : Nat) (a b c : DExpr) :
     (.trans ((hom_add_path k b c).congr_mul_right (.hom k a))
             (.step (.distrib (.hom k a) (.hom k b) (.hom k c))))
 
--- 34. Morphism preserves neg-cancel: hom k (a + (-a)) ~~> 0
+-- Morphism preserves neg-cancel: hom k (a + (-a)) ~~> 0
 noncomputable def hom_neg_chain (k : Nat) (a : DExpr) :
     DPath (.hom k (.add a (.neg a))) (.zero 0) :=
   .trans (.congr_hom k (.step (.add_neg a)))
          (.step (.hom_zero k 0))
 
-/-! ## 11. Postnikov / Truncation -/
+/-- The zeros of any two grades are joined, so a grade is only a label. -/
+noncomputable def zero_zero_path (m n : Nat) : DPath (.zero m) (.zero n) :=
+  .trans (.symm (.step (.add_zero n (.zero m)))) (.step (.zero_add m (.zero n)))
 
-/-- An `n`-truncation: a coarser relation than path-connectedness that kills the
-elements above degree `n`.  The rewrite rules alone kill none of them, so the
-truncation has to add relations. -/
+/-! ## 10. The integer value and cut-offs -/
+
+/-- The integer value of a term when the generator `elem k i` gets the value `v k i`.  Faces,
+degeneracies and morphisms do nothing, and every differential gets the value `0`. -/
+def DExpr.value (v : Nat → Nat → Int) : DExpr → Int
+  | .elem k i => v k i
+  | .zero _ => 0
+  | .one => 1
+  | .add a b => a.value v + b.value v
+  | .mul a b => a.value v * b.value v
+  | .neg a => - a.value v
+  | .face _ _ a => a.value v
+  | .degen _ _ a => a.value v
+  | .hom _ a => a.value v
+  | .diff _ => 0
+
+/-- Every rewrite step keeps the value, whatever the generators are sent to. -/
+theorem value_step (v : Nat → Nat → Int) {a b : DExpr} (s : DStep a b) :
+    a.value v = b.value v := by
+  induction s <;> simp_all [DExpr.value, Int.add_assoc, Int.mul_assoc, Int.mul_add,
+    Int.add_right_neg, Int.add_comm, Int.mul_comm]
+
+/-- The computational path between the values of two joined terms, with one trace entry for
+each rewrite step. -/
+noncomputable def DPath.toPath (v : Nat → Nat → Int) {a b : DExpr} :
+    DPath a b → Path (a.value v) (b.value v)
+  | .refl _ => Path.refl _
+  | .step s => Path.ofEq (value_step v s)
+  | .trans p q => Path.trans (p.toPath v) (q.toPath v)
+  | .symm p => Path.symm (p.toPath v)
+
+/-- Every path keeps the value. -/
+theorem value_path (v : Nat → Nat → Int) {a b : DExpr} (p : DPath a b) :
+    a.value v = b.value v :=
+  (p.toPath v).toEq
+
+/-- Two generators are joined by a path only if they are the same generator. -/
+theorem dpath_elem_iff (k i l j : Nat) :
+    Nonempty (DPath (.elem k i) (.elem l j)) ↔ k = l ∧ i = j := by
+  constructor
+  · rintro ⟨p⟩
+    have h := value_path (fun a b => if a = k ∧ b = i then 1 else 0) p
+    by_cases hj : l = k ∧ j = i
+    · exact ⟨hj.1.symm, hj.2.symm⟩
+    · simp [DExpr.value, hj] at h
+  · rintro ⟨rfl, rfl⟩
+    exact ⟨.refl _⟩
+
+/-- No generator is joined to a zero: the rules alone kill none of them. -/
+theorem no_path_elem_zero (k i m : Nat) : ¬ Nonempty (DPath (.elem k i) (.zero m)) := by
+  rintro ⟨p⟩
+  have h := value_path (fun _ _ => 1) p
+  simp [DExpr.value] at h
+
+/-- No generator is joined to the unit. -/
+theorem no_path_elem_one (k i : Nat) : ¬ Nonempty (DPath (.elem k i) .one) := by
+  rintro ⟨p⟩
+  have h := value_path (fun _ _ => 0) p
+  simp [DExpr.value] at h
+
+/-- A cut-off at grade `n`: an equivalence relation on terms that contains the rewriting and
+identifies every generator above grade `n` with zero.  Since the rules kill no generator
+(`no_path_elem_zero`), it has to add identifications.  The name comes from Postnikov
+truncation, which this imitates on terms; it is not a Postnikov tower of a ring. -/
 structure PostnikovData (n : Nat) where
-  /-- The identifications made in the truncation. -/
+  /-- The identifications made by the cut-off. -/
   rel : DExpr → DExpr → Prop
   /-- `rel` is an equivalence relation. -/
   equiv : Equivalence rel
-  /-- Expressions joined by a path are identified. -/
+  /-- Terms joined by a path are identified. -/
   of_path : ∀ {a b : DExpr}, DPath a b → rel a b
-  /-- Elements above degree `n` are identified with zero. -/
+  /-- Generators above grade `n` are identified with zero. -/
   truncate : ∀ (k : Nat), n < k → ∀ i, rel (.elem k i) (.zero k)
 
--- 35. Adjacent Postnikov levels
+/-- A cut-off at grade `n` is also one at grade `n + 1`. -/
 def postnikov_coarsen (P : PostnikovData n) :
     PostnikovData (n + 1) where
   rel := P.rel
@@ -344,136 +415,88 @@ def postnikov_coarsen (P : PostnikovData n) :
   of_path := P.of_path
   truncate k hk i := P.truncate k (by omega) i
 
-/-- Integer value of an expression that sends elements above degree `n` to zero
-and `elem k i` to `i` otherwise. -/
-def truncValue (n : Nat) : DExpr → Int
-  | .elem k i => if n < k then 0 else i
-  | .zero _ => 0
-  | .one => 1
-  | .add a b => truncValue n a + truncValue n b
-  | .mul a b => truncValue n a * truncValue n b
-  | .neg a => - truncValue n a
-  | .face _ _ a => truncValue n a
-  | .degen _ _ a => truncValue n a
-  | .hom _ a => truncValue n a
-  | .diff _ => 0
-  | .sect a => truncValue n a
+/-- The value that sends generators above grade `n` to zero and `elem k i` to `i`
+otherwise. -/
+def truncValue (n : Nat) : DExpr → Int :=
+  DExpr.value fun k i => if n < k then 0 else i
 
 /-- Every rewrite step preserves the truncated value. -/
 theorem truncValue_step (n : Nat) {a b : DExpr} (s : DStep a b) :
-    truncValue n a = truncValue n b := by
-  induction s <;> simp_all [truncValue, Int.add_assoc, Int.mul_assoc, Int.mul_add,
-    Int.add_right_neg, Int.add_comm, Int.mul_comm]
+    truncValue n a = truncValue n b :=
+  value_step _ s
 
 /-- Every path preserves the truncated value. -/
 theorem truncValue_path (n : Nat) {a b : DExpr} (p : DPath a b) :
-    truncValue n a = truncValue n b := by
-  induction p with
-  | refl => rfl
-  | step s => exact truncValue_step n s
-  | trans _ _ h₁ h₂ => exact h₁.trans h₂
-  | symm _ h => exact h.symm
+    truncValue n a = truncValue n b :=
+  value_path _ p
 
-/-- The truncation that identifies expressions with the same truncated value. -/
+/-- The cut-off that identifies terms with the same truncated value.  It forgets the grade of
+the generators up to `n`: `elem k i` and `elem l i` have the same value. -/
 def valuePostnikov (n : Nat) : PostnikovData n where
   rel a b := truncValue n a = truncValue n b
   equiv := ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂⟩
   of_path := truncValue_path n
-  truncate k hk i := by simp [truncValue, hk]
+  truncate k hk i := by simp [truncValue, DExpr.value, hk]
 
-/-- The value truncation keeps the elements of degree at most `n` apart. -/
+/-- The value cut-off keeps the generators of one grade `k ≤ n` apart. -/
 theorem valuePostnikov_elem (n k i j : Nat) (hk : k ≤ n) :
     (valuePostnikov n).rel (.elem k i) (.elem k j) ↔ i = j := by
-  simp only [valuePostnikov, truncValue, Nat.not_lt.mpr hk, if_false]
+  simp only [valuePostnikov, truncValue, DExpr.value, Nat.not_lt.mpr hk, if_false]
   exact Int.ofNat_inj
 
-/-- Without added relations nothing is killed: no path joins `elem k 1` to zero. -/
-theorem no_path_elem_zero (k m : Nat) : ¬ Nonempty (DPath (.elem k 1) (.zero m)) := by
-  rintro ⟨p⟩
-  have h := truncValue_path k p
-  simp [truncValue] at h
+/-! ## 11. Lengths of composites (bookkeeping only) -/
 
-/-! ## 12. Path Algebra -/
-
--- 36. Refl-trans preserves length
+-- Refl-trans preserves length
 theorem dpath_refl_trans_length (p : DPath a b) :
     (DPath.trans (.refl a) p).length = p.length := by
   simp [DPath.length]
 
--- 37. Trans-refl preserves length
+-- Trans-refl preserves length
 theorem dpath_trans_refl_length (p : DPath a b) :
     (DPath.trans p (.refl b)).length = p.length := by
   simp [DPath.length]
 
--- 38. Concat associativity on length
+-- Concat associativity on length
 theorem dpath_concat_assoc_length (p : DPath a b) (q : DPath b c) (r : DPath c d) :
     (DPath.concat (DPath.concat p q) r).length =
     (DPath.concat p (DPath.concat q r)).length := by
   simp [DPath.concat, DPath.length, Nat.add_assoc]
 
--- 39. Symm-symm preserves length
+-- Symm-symm preserves length
 theorem dpath_symm_symm_length (p : DPath a b) :
     (DPath.symm (.symm p)).length = p.length := rfl
 
-/-! ## 13. Square-Zero Extensions -/
+/-! ## 12. Extended Composite Paths -/
 
-/-- A square-zero extension: total with projection and section. -/
-structure SqZeroData where
-  base : DExpr
-  total : DExpr
-  proj_sect : DPath (.hom 0 (.sect base)) base  -- proj ∘ sect = id
-
--- 40. Construct a standard square-zero datum
-noncomputable def stdSqZero (a : DExpr) : SqZeroData where
-  base := a
-  total := .sect a
-  proj_sect := sect_retract_path a
-
-/-! ## 14. Obstruction Theory -/
-
-/-- An obstruction class vanishes iff there's a path to zero. -/
-structure ObsData where
-  obs : DExpr
-  target : DExpr
-  vanish : DPath obs (.zero 0) → DPath target target
-
--- 41. Trivial obstruction
-noncomputable def trivialObs (a : DExpr) : ObsData where
-  obs := .zero 0
-  target := a
-  vanish := fun _ => .refl a
-
-/-! ## 15. Extended Composite Paths -/
-
--- 42. Chain map composition: f;g commutes with d, two-step
+-- Chain map composition: f;g commutes with d, two-step
 noncomputable def chain_comp_two (j k : Nat) (a : DExpr) :
     DPath (.diff (.hom j (.hom k a)))
           (.hom (j + k) (.diff a)) :=
   .trans (chain_comp_diff j k a) (.step (.hom_comp j k (.diff a)))
 
--- 43. Morphism on differential of sum
+-- Morphism on differential of sum
 noncomputable def hom_diff_add (k : Nat) (a b : DExpr) :
     DPath (.hom k (.diff (.add a b)))
           (.add (.hom k (.diff a)) (.hom k (.diff b))) :=
   .trans (.congr_hom k (diff_add_path a b))
          (.step (.hom_add k (.diff a) (.diff b)))
 
--- 44. d(f(0)) = 0 chain
+-- d(f(0)) = 0 chain
 noncomputable def diff_hom_zero (k n : Nat) :
     DPath (.diff (.hom k (.zero n))) (.zero 0) :=
   .trans (.congr_diff (hom_zero_path k n)) (.step (.diff_zero n))
 
--- 45. Neg-neg through hom
+-- Neg-neg through hom
 noncomputable def hom_neg_neg (k : Nat) (a : DExpr) :
     DPath (.hom k (.neg (.neg a))) (.hom k a) :=
   .congr_hom k (.step (.neg_neg a))
 
--- 46. Face map on zero (composite)
+-- Face map on zero (composite)
 noncomputable def face_zero (n i k : Nat) :
     DPath (.face n i (.hom k (.zero n))) (.face n i (.zero n)) :=
   .congr_face n i (hom_zero_path k n)
 
--- 47. Morphism composition on sum
+-- Morphism composition on sum
 noncomputable def hom_comp_add (j k : Nat) (a b : DExpr) :
     DPath (.hom j (.hom k (.add a b)))
           (.add (.hom (j + k) a) (.hom (j + k) b)) :=
@@ -487,20 +510,14 @@ noncomputable def hom_comp_add (j k : Nat) (a b : DExpr) :
     DPath.congr_add_right (.hom (j + k) a) (.step (.hom_comp j k b))
   .trans p1 (.trans p2 (.trans p3 p4))
 
--- 48. d² on hom
+-- d² on hom
 noncomputable def diff_sq_hom (k : Nat) (a : DExpr) :
     DPath (.diff (.diff (.hom k a))) (.zero 0) :=
   .step (.diff_diff (.hom k a))
 
--- 49. Zero add zero is zero
+-- Zero add zero is zero
 noncomputable def zero_add_zero (n : Nat) :
     DPath (.add (.zero n) (.zero n)) (.zero n) :=
   .step (.zero_add n (.zero n))
-
--- 50. Section retract on sum
-noncomputable def sect_retract_add (a b : DExpr) :
-    DPath (.add (.hom 0 (.sect a)) (.hom 0 (.sect b))) (.add a b) :=
-  .trans ((sect_retract_path a).congr_add_left _)
-         ((sect_retract_path b).congr_add_right a)
 
 end ComputationalPaths.Path.Geometry.DerivedAlgGeomDeep
