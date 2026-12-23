@@ -8,6 +8,9 @@ classifying squares are carried by `Path` witnesses.
 ## Key Results
 
 - `Classifies`: a square is a pullback of "true"
+- `Classifies.isMono`: only monomorphisms are pullbacks of "true"
+- `bool_not_classified`: the function from `Bool` to the type with one element isn't a pullback of
+  "true", although there is a commuting square with lifts
 - `types` and `propClassifier`: in the category of types, `Prop` is a subobject classifier
 - `mono_iff_injective`: the monomorphisms between types are the injective functions
 - `commuting_square_not_enough`: if the squares only had to commute, `Ω` would have at most one
@@ -51,13 +54,26 @@ def IsMono (C : ToposCategory.{u, v}) {A B : C.Obj} (m : C.Hom A B) : Prop :=
   ∀ {Z : C.Obj} (g h : C.Hom Z A), C.comp g m = C.comp h m → g = h
 
 /-- The square of `m` and `χ` is a pullback of `truth`: it commutes, and a map `g` for which
-`g` followed by `χ` is "true" factors through `m`. -/
+`g` followed by `χ` is "true" factors through `m` in exactly one way. -/
 structure Classifies {C : ToposCategory.{u, v}} (T : TerminalObject C) {Omega A B : C.Obj}
     (truth : C.Hom T.one Omega) (m : C.Hom A B) (χ : C.Hom B Omega) where
   square : Path (C.comp m χ) (C.comp (T.toOne A) truth)
   lift : {Z : C.Obj} → (g : C.Hom Z B) → Path (C.comp g χ) (C.comp (T.toOne Z) truth) → C.Hom Z A
   liftPath : ∀ {Z : C.Obj} (g : C.Hom Z B) (h : Path (C.comp g χ) (C.comp (T.toOne Z) truth)),
     Path (C.comp (lift g h) m) g
+  liftUnique : ∀ {Z : C.Obj} (g : C.Hom Z B) (h : Path (C.comp g χ) (C.comp (T.toOne Z) truth))
+    (k : C.Hom Z A), Path (C.comp k m) g → Path k (lift g h)
+
+/-- A pullback of "true" is a monomorphism, because "true" is one. -/
+theorem Classifies.isMono {C : ToposCategory.{u, v}} {T : TerminalObject C} {Omega A B : C.Obj}
+    {truth : C.Hom T.one Omega} {m : C.Hom A B} {χ : C.Hom B Omega}
+    (c : Classifies T truth m χ) : IsMono C m := by
+  intro Z g k e
+  have h : Path (C.comp (C.comp g m) χ) (C.comp (T.toOne Z) truth) := Path.stepChain (by
+    rw [(C.assoc g m χ).toEq, c.square.toEq, ← (C.assoc g (T.toOne A) truth).toEq,
+      (T.uniq (C.comp g (T.toOne A)) (T.toOne Z)).toEq])
+  exact (c.liftUnique _ h g (Path.refl _)).toEq.trans
+    (c.liftUnique _ h k (Path.stepChain e.symm)).toEq.symm
 
 /-- Subobject classifier data with explicit classifying squares. -/
 structure SubobjectClassifier (C : ToposCategory.{u, v}) (T : TerminalObject C) where
@@ -150,17 +166,29 @@ noncomputable def propClassifier : SubobjectClassifier types unitTerminal where
   Omega := Prop
   truth := fun _ => True
   classify := fun {A B : Type} (m : A → B) _ (b : B) => ∃ a, m a = b
-  classifies := fun {A B : Type} (m : A → B) _ =>
+  classifies := fun {A B : Type} (m : A → B) hm =>
     { square := Path.stepChain (funext fun a => eq_true ⟨a, rfl⟩)
       lift := fun g h z => Classical.choose (of_eq_true (congrFun h.toEq z))
       liftPath := fun g h => Path.stepChain (funext fun z =>
-        Classical.choose_spec (of_eq_true (congrFun h.toEq z))) }
+        Classical.choose_spec (of_eq_true (congrFun h.toEq z)))
+      liftUnique := fun g h k e => Path.stepChain (funext fun z =>
+        (mono_iff_injective m).1 hm ((congrFun e.toEq z).trans
+          (Classical.choose_spec (of_eq_true (congrFun h.toEq z))).symm)) }
   classify_unique := fun {A B : Type} (m : A → B) _ (χ : B → Prop) h =>
     Path.stepChain (funext fun b => propext ⟨fun hb =>
       ⟨h.lift (Z := Unit) (fun _ => b) (Path.stepChain (funext fun _ => eq_true hb)) (),
         congrFun (h.liftPath (Z := Unit) (fun _ => b) _).toEq ()⟩, fun ⟨a, ha⟩ => by
       rw [← ha]
       exact of_eq_true (congrFun h.square.toEq a)⟩)
+
+/-- No predicate classifies the function from `Bool` to the type with one element. With the
+constant predicate "true" the square commutes and each map has a lift, but the lifts aren't
+unique. -/
+theorem bool_not_classified (χ : Unit → Prop) :
+    ¬ Nonempty (Classifies (C := types) (A := Bool) (B := Unit) unitTerminal propClassifier.truth
+      (fun _ => ()) χ) :=
+  fun ⟨c⟩ => absurd ((mono_iff_injective (A := Bool) (B := Unit) fun _ => ()).1 c.isMono
+    (a₁ := true) (a₂ := false) rfl) (by decide)
 
 /-- Suppose that for each function `m` there is only one `χ` such that `χ` is "true" on the
 values of `m`. Then `Ω` has at most one element. So the condition that the square is a pullback

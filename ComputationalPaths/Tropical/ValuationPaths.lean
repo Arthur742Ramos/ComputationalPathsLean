@@ -76,7 +76,8 @@ theorem min_attained_twice {x y z : K} (h : x + y + z = 0) :
     exact (V.val_add_of_lt h1).symm
 
 /-- The values of the coordinates of a point on the line `x + y + 1 = 0` are on a tropical line,
-which has the three rays `a = b ≤ 0`, `b = 0 ≤ a` and `a = 0 ≤ b`. -/
+which has the three rays `a = b ≤ 0`, `b = 0 ≤ a` and `a = 0 ≤ b`. For integers these are the rays
+with the directions `lineDirection` (`on_line_iff`). -/
 theorem line_tropicalization {x y : K} (h : x + y + 1 = 0) :
     (V.val x = V.val y ∧ V.val x ≤ 0) ∨ (V.val y = 0 ∧ 0 ≤ V.val x) ∨
       (V.val x = 0 ∧ 0 ≤ V.val y) := by

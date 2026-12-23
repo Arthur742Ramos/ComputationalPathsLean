@@ -5,12 +5,14 @@ The first part of the data of a stack is a fibre for each index and a map betwee
 for each path between two indices, with a functor law. There are no covers here, and no
 condition that descent data come from an object.
 
-The maps may depend on the trace of the path. If they only depend on its class under `RwEq`,
-they are the ordinary transport.
+The maps may depend on the trace of the path. `RwEq` relates any two paths with the same
+endpoints, so a transition that respects `RwEq` doesn't depend on the trace at all
+(`invariant_iff`). Then it is the ordinary transport.
 
 ## Key Results
 
 - `canonical`: the ordinary transport
+- `invariant_iff`: to respect `RwEq` means to have the same map for all parallel paths
 - `eq_canonical_of_invariant`: a transition that respects `RwEq` is the ordinary transport
 - `traceLength`: the transition that adds the length of the trace
 - `traceLength_not_invariant` and `traceLength_not_surjective`: it doesn't respect `RwEq`, and it
@@ -48,9 +50,17 @@ noncomputable def transportThreePath {i j k l : Idx} (p : Path i j) (q : Path j 
       (T.transport r (T.transport q (T.transport p x))) :=
   Path.trans (T.transport_trans p (Path.trans q r) x) (T.transport_trans q r (T.transport p x))
 
-/-- A transition respects `RwEq` if paths related by `RwEq` have the same map. -/
+/-- A transition respects `RwEq` if paths related by `RwEq` have the same map. As `RwEq` relates
+all paths with the same endpoints, this says that the map doesn't depend on the trace: there are
+no parallel paths in different classes. -/
 def Invariant : Prop :=
   ∀ {i j : Idx} (p q : Path i j), Nonempty (RwEq p q) → ∀ x, T.transport p x = T.transport q x
+
+/-- A transition respects `RwEq` exactly if any two paths with the same endpoints have the same
+map. -/
+theorem invariant_iff : T.Invariant ↔
+    ∀ {i j : Idx} (p q : Path i j) (x : Fiber i), T.transport p x = T.transport q x :=
+  ⟨fun h _ _ p q => h p q ⟨QuotientPathInduction.rweqAny p q⟩, fun h _ _ p q _ => h p q⟩
 
 /-- The ordinary transport. -/
 noncomputable def canonical (Fiber : Idx → Type v) : DescentTransition Idx Fiber where
@@ -63,7 +73,7 @@ theorem eq_canonical_of_invariant (h : T.Invariant) {i j : Idx} (p : Path i j) (
     T.transport p x = (canonical Fiber).transport p x := by
   have e : i = j := p.toEq
   subst e
-  rw [h p (Path.refl i) ⟨QuotientPathInduction.rweqAny _ _⟩ x, (T.transport_refl i x).toEq]
+  rw [T.invariant_iff.1 h p (Path.refl i) x, (T.transport_refl i x).toEq]
   exact ((canonical Fiber).transport_refl i x).toEq.symm
 
 end DescentTransition

@@ -7,6 +7,7 @@ alternating sum over the ways to leave out one member.
 
 ## Key Results
 
+- `Nerve.ofCover`: the nerve of a family of subsets
 - `Nerve.complex`: the coboundary squares to zero, for every nerve
 - `loopSum_coboundary`: on three members the sum around the loop is zero for coboundaries
 - `winding_cocycle` and `winding_not_coboundary`: if three members have no common point but any two
@@ -41,12 +42,30 @@ structure CechComplex where
   coboundary_sq : ∀ (n : Nat) (x : cochains n),
     Path (coboundary (n + 1) (coboundary n x)) 0
 
-/-- The nerve of a cover with the index set `ι`: the families that have a common point. -/
+/-- The nerve of a cover with the index set `ι`: the families that have a common point. Whether
+a family is in the nerve only depends on its members, so the nerve is closed under reindexing. -/
 structure Nerve (ι : Type u) where
   mem : {n : Nat} → (Fin (n + 1) → ι) → Prop
-  face : ∀ {n : Nat} {s : Fin (n + 2) → ι}, mem s → ∀ i : Fin (n + 2), mem (s ∘ i.succAbove)
+  /-- Members can be left out, repeated and permuted. -/
+  reindex : ∀ {m n : Nat} {s : Fin (n + 1) → ι}, mem s → ∀ f : Fin (m + 1) → Fin (n + 1),
+    mem (s ∘ f)
 
 namespace Nerve
+
+/-- One member can be left out. -/
+theorem face {ι : Type u} (K : Nerve ι) {n : Nat} {s : Fin (n + 2) → ι} (h : K.mem s)
+    (i : Fin (n + 2)) : K.mem (s ∘ i.succAbove) :=
+  K.reindex h i.succAbove
+
+/-- If a member is in the nerve, the pair in which it is repeated is in the nerve too. -/
+theorem mem_repeat {ι : Type u} (K : Nerve ι) {i : ι} (h : K.mem (n := 0) fun _ => i) :
+    K.mem (n := 1) fun _ => i :=
+  K.reindex h fun _ => 0
+
+/-- The nerve of a family of subsets of `X`: the families of indices whose subsets have a common
+point. -/
+def ofCover {ι : Type u} {X : Type v} (U : ι → X → Prop) : Nerve ι :=
+  ⟨fun s => ∃ x, ∀ i, U (s i) x, fun ⟨x, h⟩ f => ⟨x, fun i => h (f i)⟩⟩
 
 variable {ι : Type u} (K : Nerve ι) (A : Type v) [AddCommGroup A]
 
@@ -95,8 +114,9 @@ noncomputable def complex : CechComplex where
 def full (ι : Type u) : Nerve ι := ⟨fun _ => True, fun _ _ => trivial⟩
 
 /-- The nerve of a cover with three members, any two of which have a common point, but not all
-three. A family is in the nerve if it leaves out one member. -/
-def circle : Nerve (Fin 3) := ⟨fun s => ∃ v, ∀ i, s i ≠ v, fun ⟨v, h⟩ _ => ⟨v, fun _ => h _⟩⟩
+three. A family is in the nerve if it leaves out one member. This is the cover of three points
+by their complements. -/
+def circle : Nerve (Fin 3) := ofCover fun i v => i ≠ v
 
 end Nerve
 
