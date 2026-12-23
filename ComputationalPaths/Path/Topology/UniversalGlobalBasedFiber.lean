@@ -3,12 +3,13 @@ import ComputationalPaths.Path.Topology.UniversalQuotientTransfer
 import ComputationalPaths.Path.Topology.ScopedGeometricRewriteFundamental
 
 /-!
-# Based paths inside the compact-open path space
+# The based fiber of the global universal quotient
 
 The fixed-endpoint path space is the subspace of the endpoint-varying
-compact-open path space cut out by the two endpoint equations. This is the
-first topology comparison needed to identify the based fiber of the global
-universal quotient.
+compact-open path space cut out by the two endpoint equations. If the global
+path-class projection is open, the based fiber of the global quotient is
+therefore homeomorphic to the ordinary loop quotient
+(`basedGlobalFiberHomeomorph`).
 -/
 
 namespace ComputationalPaths
@@ -225,6 +226,8 @@ noncomputable def basedGlobalFiberHomeomorph (x : A)
     exact (Equiv.continuous_symm_iff e).2
       (isOpenMap_basedGlobalClassMap x hopen)
 
+/-- The based fiber is discrete. The hypothesis `hopen` follows from the other
+two, by `universalPathClassProjection_isOpenMap_of_semilocallySimplyConnected`. -/
 theorem basedGlobalFiber_discrete (x : A)
     [LocallyPathConnectedSpace A]
     (hsemi : QuotientFundamentalGroup.SemilocallySimplyConnected A)

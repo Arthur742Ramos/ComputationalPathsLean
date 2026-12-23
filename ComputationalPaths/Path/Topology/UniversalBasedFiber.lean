@@ -9,7 +9,8 @@ endpoints with the ordinary path-homotopy quotient.  This file records the
 topological part of that comparison for based loops.  The topology here is
 the final topology of the fixed endpoint raw carrier.  Identifying it with
 the subspace topology inherited from the endpoint-varying quotient requires
-an additional restriction argument.
+an additional restriction argument, given in `UniversalGlobalBasedFiber` when
+the path-class projection is open.
 -/
 
 namespace ComputationalPaths
@@ -59,8 +60,9 @@ theorem universalBasedFiber_discrete
     (continuous_toBasedPathClass x)
     (quotientEquiv (A := A) (a := x) (b := x)).injective
 
-/-- On fixed based fibres, the product of the two coherent-path quotient
-maps is quotient. This identifies the final pair topology with the ordinary
+/-- On a locally path connected, semilocally simply connected space, the product
+of the two coherent-path quotient maps on fixed based fibres is a quotient map.
+There this identifies the final pair topology with the ordinary
 product topology for the endpoint-fixed presentation. -/
 theorem universalBasedPair_isQuotient
     [LocallyPathConnectedSpace A]

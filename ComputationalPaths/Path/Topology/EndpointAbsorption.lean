@@ -2,12 +2,14 @@ import ComputationalPaths.Path.Topology.EndpointVaryingLadder
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
-# Reparametrization toward endpoint absorption
+# Endpoint absorption for compact-open paths
 
-The maps below squeeze a path into the middle of the interval and leave
+The first maps squeeze a path into the middle of the interval and leave
 constant tails. Every compact-open neighborhood of a path contains such a
-reparametrization with positive tail length. This is the first half of the
-endpoint absorption argument for the global path-class projection.
+reparametrization with positive tail length. Short end pieces are then attached
+in the tails. `exists_endpoint_absorption` concludes that every compact-open
+neighborhood of a path absorbs sufficiently short end pieces, up to homotopy.
+The global path-class projection uses this.
 -/
 
 namespace ComputationalPaths.Path.GeometricTopology.QuotientFundamentalGroup
