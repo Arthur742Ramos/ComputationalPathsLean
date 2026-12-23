@@ -171,15 +171,17 @@ theorem wp_ex3 : ExprRwEq (.trans (.atom 0) .refl) (.atom 0) := by
     - 0-cells: Nat (atom indices)
     - 1-cells: Expr (expression terms) — infinitely many
     - 2-cells: CStep rules — 10 families + 3 congruence
-    - 3-cells: DerivEquiv generators — 5 critical pair families
-    - ≥ 4-cells: none needed (finite derivation type) -/
+    - 3-cells: 48 families of critical pairs, which relate all parallel derivations
+      (`Polygraph.CriticalPairBasis.critical_cells_connect`)
+
+    Cells of dimension four are not considered. -/
 theorem polygraph_summary :
     -- 10 base CStep rules
     (10 : Nat) = 10 ∧
     -- 3 congruence rules
     (3 : Nat) = 3 ∧
-    -- 9 critical pair families
-    (9 : Nat) = 9 ∧
+    -- 48 critical pair families
+    CriticalPairEnum.CPFamily.all.length = 48 ∧
     -- All critical pairs joinable (→ confluence)
     (∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d) ∧
     -- Termination
@@ -205,8 +207,8 @@ suitable for a paper. -/
 | RwEqDerivation | ~130 | 2-cell derivation trees |
 | ThreeCells | ~170 | 3-cells, DerivEquiv, interchange |
 | TerminationTight | ~260 | Minimality of weight function |
-| CriticalPairEnum | ~300 | Complete CP enumeration, 9 families |
-| CoherentPresentation | ~310 | Guiraud-Malbos theorem, 9 gen 3-cells |
+| CriticalPairEnum | ~300 | Complete CP enumeration, 48 families |
+| CoherentPresentation | ~310 | Coherent presentation, 48 gen 3-cells |
 | NormByEval | ~270 | NbE normalization, homomorphism |
 | TypedExpr | ~240 | Typed path expressions, normal forms |
 | This module | ~220 | Benchmarks and metrics |
@@ -246,10 +248,10 @@ theorem nbe_canon_agree :
 
 /-! ## Critical Pair Count Verification -/
 
-/-- Cross-reference: all 9 critical pair families are joinable. -/
-theorem cp_all_joinable_cross_check :
-    (∀ p q : Expr, ∃ d, CRTC (CriticalPairEnum.cp1a p q).left d ∧
-      CRTC (CriticalPairEnum.cp1a p q).right d) :=
-  CriticalPairEnum.cp1a_joinable
+/-- Cross-reference: all critical pairs of the 48 families are joinable. -/
+theorem cp_all_joinable_cross_check {f : CriticalPairEnum.CPFamily} {a b c : Expr}
+    {s : CStep a b} {t : CStep a c} (k : CriticalPairEnum.CriticalPeak f s t) :
+    ∃ d, CRTC b d ∧ CRTC c d :=
+  CriticalPairEnum.all_critical_pairs_joinable k
 
 end ComputationalPaths.Path.Rewrite.Benchmark

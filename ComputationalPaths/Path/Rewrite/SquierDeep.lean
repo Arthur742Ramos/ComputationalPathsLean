@@ -30,8 +30,9 @@ completed groupoid rules on expressions this gives a homotopy basis
 (`AbstractRewriting.cstep_empty_not_homotopyBasis`).
 
 Finite derivation type of a monoid is still not formalized.  It asks for a finite basis
-up to the action of contexts on derivations; `cstepSquare` is infinite, and we don't
-reduce it to finitely many schemas.
+up to the action of contexts on derivations; `cstepSquare` is infinite.  For the groupoid
+rules on expressions, `Polygraph/CriticalPairBasis.lean` reduces it to the 48 critical pairs
+(`Polygraph.CriticalPairBasis.hasFiniteDerivationType`).
 -/
 
 /-! ## Basic and generated 2-cells -/
