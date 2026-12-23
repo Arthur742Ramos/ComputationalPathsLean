@@ -1,23 +1,18 @@
 /-
-# Integer tables shaped like chain complexes, and chain complexes over ℤ
+# Integer tables shaped like chain complexes
 
-Part of this file is about a small model. An `IntegerTableComplex` has `ℤ` in every
-degree, additive differentials with square zero, and a table `obj` of integer labels that
-has nothing to do with its terms. `TriangleData`, `TruncationData`, `PerverseSheafData`,
-`BidualData` and `DModuleData` are records about such tables. They have the data of the
-notions they are close to and few or none of the laws, and each docstring says which are
-missing.
+This file is about a small model. An `IntegerTableComplex` has `ℤ` in every degree, additive
+differentials with square zero, and a table `obj` of integer labels that has nothing to do with its
+terms. `TriangleData`, `TruncationData`, `PerverseSheafData`, `BidualData` and `DModuleData` are
+records about such tables. They have the data of the notions they are close to and few or none of
+the laws, and each docstring says which are missing.
 
-The rest has complexes of abelian groups in all integer degrees. The model uses their
-quasi-isomorphisms, so the denominators in `LocalizationWitness` and the maps that a
+Complexes of abelian groups are in `ComputationalPaths.Path.Algebra.GroupComplex`. The model uses
+their quasi-isomorphisms, so the denominators in `LocalizationWitness` and the maps that a
 `DerivedFunctor` has to keep are quasi-isomorphisms.
 
 ## Main results
 
-- `GroupComplex`, `GroupComplex.Homology`, `GroupComplexMap.IsQuasiIso`: complexes of abelian
-  groups, their homology, and quasi-isomorphisms
-- `mappingCone_acyclic_iff`: a map is a quasi-isomorphism exactly when its mapping cone has no
-  homology
 - `zeroMap_not_isQuasiIso`: the zero map of `zeroComplex` isn't a quasi-isomorphism
 - `WeylModule`: modules over the Weyl algebra in one variable over ℤ, with ℤ[X] as an example;
   `weylModule_int_empty`: the group ℤ carries no such structure
@@ -43,8 +38,8 @@ The library has no perverse sheaves, and no derived category as a localization.
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Topology.LawCertificates
+import ComputationalPaths.Path.Algebra.GroupComplex
 import Mathlib.Algebra.Polynomial.Derivative
-import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
@@ -222,242 +217,6 @@ noncomputable def derivedTwoStep (x y : Int) : Path ((x + y) + 0) (y + x) :=
 noncomputable def dThreeStep (a b c : Int) :
     Path (((a + b) + c) + 0) (a + (c + b)) :=
   Path.trans (DerivedStep.add_zero ((a + b) + c)).toPath (dTwoStep a b c)
-
-/-! ## Complexes of abelian groups -/
-
-/-- A chain complex of abelian groups in all integer degrees. -/
-structure GroupComplex where
-  /-- The term of degree `n`. -/
-  obj : Int → Type u
-  [grp : ∀ n, AddCommGroup (obj n)]
-  /-- The differential. -/
-  diff : (n : Int) → obj n →+ obj (n - 1)
-  diff_sq : ∀ n (x : obj n), diff (n - 1) (diff n x) = 0
-
-attribute [instance] GroupComplex.grp
-
-namespace GroupComplex
-
-variable (C : GroupComplex.{u})
-
-/-- `y` is the image of some `x` in degree `m = n + 1`. The equation is written `m - 1 =
-n`, to match the type of the differential. -/
-def IsBoundary (n : Int) (y : C.obj n) : Prop :=
-  ∃ (m : Int) (h : m - 1 = n) (x : C.obj m), h ▸ C.diff m x = y
-
-theorem isBoundary_diff (m : Int) (x : C.obj m) : C.IsBoundary (m - 1) (C.diff m x) :=
-  ⟨m, rfl, x, rfl⟩
-
-/-- In degree `m - 1` the boundaries are the image of the differential from degree `m`. -/
-theorem isBoundary_iff (m : Int) (y : C.obj (m - 1)) :
-    C.IsBoundary (m - 1) y ↔ ∃ x, C.diff m x = y := by
-  refine ⟨fun ⟨m', h, x, hx⟩ => ?_, fun ⟨x, hx⟩ => hx ▸ C.isBoundary_diff m x⟩
-  obtain rfl : m' = m := by omega
-  exact ⟨x, hx⟩
-
-theorem IsBoundary.diff_eq_zero {C : GroupComplex.{u}} {n : Int} {y : C.obj n}
-    (h : C.IsBoundary n y) : C.diff n y = 0 := by
-  obtain ⟨m, rfl, x, rfl⟩ := h
-  exact C.diff_sq m x
-
-/-- The cycles of degree `n`. -/
-def cycles (n : Int) : AddSubgroup (C.obj n) := (C.diff n).ker
-
-/-- The boundaries, as a subgroup of the cycles. -/
-def boundaries (n : Int) : AddSubgroup (C.cycles n) where
-  carrier := {x | C.IsBoundary n x.1}
-  zero_mem' := by
-    obtain ⟨m, rfl⟩ : ∃ m, n = m - 1 := ⟨n + 1, by omega⟩
-    exact (C.isBoundary_iff m 0).2 ⟨0, map_zero _⟩
-  add_mem' := by
-    rintro ⟨x, hx⟩ ⟨y, hy⟩ h1 h2
-    obtain ⟨m, rfl⟩ : ∃ m, n = m - 1 := ⟨n + 1, by omega⟩
-    obtain ⟨a, rfl⟩ := (C.isBoundary_iff m x).1 h1
-    obtain ⟨b, rfl⟩ := (C.isBoundary_iff m y).1 h2
-    exact (C.isBoundary_iff m _).2 ⟨a + b, map_add _ a b⟩
-  neg_mem' := by
-    rintro ⟨x, hx⟩ h1
-    obtain ⟨m, rfl⟩ : ∃ m, n = m - 1 := ⟨n + 1, by omega⟩
-    obtain ⟨a, rfl⟩ := (C.isBoundary_iff m x).1 h1
-    exact (C.isBoundary_iff m _).2 ⟨-a, map_neg _ a⟩
-
-/-- Homology: cycles modulo boundaries. -/
-abbrev Homology (n : Int) : Type u := C.cycles n ⧸ C.boundaries n
-
-/-- The class of a cycle. -/
-def homologyClass (n : Int) (x : C.obj n) (hx : C.diff n x = 0) : C.Homology n :=
-  QuotientAddGroup.mk ⟨x, hx⟩
-
-theorem homologyClass_eq_zero_iff (n : Int) (x : C.obj n) (hx : C.diff n x = 0) :
-    C.homologyClass n x hx = 0 ↔ C.IsBoundary n x :=
-  QuotientAddGroup.eq_zero_iff _
-
-/-- All homology is zero. -/
-def Acyclic : Prop := ∀ n (z : C.Homology n), z = 0
-
-/-- A complex has no homology exactly when every cycle is a boundary. -/
-theorem acyclic_iff : C.Acyclic ↔ ∀ n x, C.diff n x = 0 → C.IsBoundary n x := by
-  refine ⟨fun h n x hx => (C.homologyClass_eq_zero_iff n x hx).1 (h n _), fun h n z => ?_⟩
-  induction z using QuotientAddGroup.induction_on with
-  | H x => exact (C.homologyClass_eq_zero_iff n x.1 x.2).2 (h n x.1 x.2)
-
-end GroupComplex
-
-/-- Homomorphisms in every degree that commute with the differentials. -/
-structure GroupComplexMap (C D : GroupComplex.{u}) where
-  /-- The homomorphism in degree `n`. -/
-  map : (n : Int) → C.obj n →+ D.obj n
-  comm : ∀ n (x : C.obj n), map (n - 1) (C.diff n x) = D.diff n (map n x)
-
-namespace GroupComplexMap
-
-variable {C D E : GroupComplex.{u}}
-
-/-- The identity. -/
-def id (C : GroupComplex.{u}) : GroupComplexMap C C where
-  map := fun n => AddMonoidHom.id (C.obj n)
-  comm := fun _ _ => rfl
-
-/-- First `f`, then `g`. -/
-def comp (f : GroupComplexMap C D) (g : GroupComplexMap D E) : GroupComplexMap C E where
-  map := fun n => (g.map n).comp (f.map n)
-  comm := fun n x => by
-    show g.map (n - 1) (f.map (n - 1) (C.diff n x)) = E.diff n (g.map n (f.map n x))
-    rw [f.comm, g.comm]
-
-variable (f : GroupComplexMap C D)
-
-theorem map_cycle {n : Int} {x : C.obj n} (hx : C.diff n x = 0) : D.diff n (f.map n x) = 0 := by
-  rw [← f.comm, hx, map_zero]
-
-theorem map_boundary {n : Int} {x : C.obj n} (hx : C.IsBoundary n x) :
-    D.IsBoundary n (f.map n x) := by
-  obtain ⟨m, rfl, y, rfl⟩ := hx
-  exact ⟨m, rfl, f.map m y, (f.comm m y).symm⟩
-
-/-- The map on homology. -/
-def homologyMap (n : Int) : C.Homology n →+ D.Homology n :=
-  QuotientAddGroup.map (C.boundaries n) (D.boundaries n)
-    (((f.map n).comp (C.cycles n).subtype).codRestrict (D.cycles n) fun x => f.map_cycle x.2)
-    fun _ hx => f.map_boundary hx
-
-theorem homologyMap_class (n : Int) (x : C.obj n) (hx : C.diff n x = 0) :
-    f.homologyMap n (C.homologyClass n x hx) =
-      D.homologyClass n (f.map n x) (f.map_cycle hx) := rfl
-
-theorem homologyMap_id (n : Int) (z : C.Homology n) : (id C).homologyMap n z = z := by
-  induction z using QuotientAddGroup.induction_on with
-  | H x => rfl
-
-theorem homologyMap_comp (g : GroupComplexMap D E) (n : Int) (z : C.Homology n) :
-    (f.comp g).homologyMap n z = g.homologyMap n (f.homologyMap n z) := by
-  induction z using QuotientAddGroup.induction_on with
-  | H x => rfl
-
-/-- A quasi-isomorphism: the maps on homology are bijective in every degree. -/
-def IsQuasiIso : Prop := ∀ n, Function.Bijective (f.homologyMap n)
-
-theorem isQuasiIso_id (C : GroupComplex.{u}) : (id C).IsQuasiIso := fun n =>
-  ⟨fun x y h => by rwa [homologyMap_id, homologyMap_id] at h, fun z => ⟨z, homologyMap_id n z⟩⟩
-
-theorem IsQuasiIso.comp {f : GroupComplexMap C D} {g : GroupComplexMap D E}
-    (hf : f.IsQuasiIso) (hg : g.IsQuasiIso) : (f.comp g).IsQuasiIso := fun n => by
-  have h : ⇑((f.comp g).homologyMap n) = g.homologyMap n ∘ f.homologyMap n :=
-    funext (homologyMap_comp f g n)
-  rw [h]
-  exact (hg n).comp (hf n)
-
-/-- The two halves of being a quasi-isomorphism, in terms of cycles. -/
-theorem isQuasiIso_iff : f.IsQuasiIso ↔
-    (∀ n x, C.diff n x = 0 → D.IsBoundary n (f.map n x) → C.IsBoundary n x) ∧
-      ∀ n y, D.diff n y = 0 → ∃ x, C.diff n x = 0 ∧ D.IsBoundary n (y - f.map n x) := by
-  constructor
-  · intro h
-    refine ⟨fun n x hx hb => ?_, fun n y hy => ?_⟩
-    · refine (C.homologyClass_eq_zero_iff n x hx).1 ((h n).1 ?_)
-      rw [homologyMap_class, map_zero]
-      exact (D.homologyClass_eq_zero_iff n _ _).2 hb
-    · obtain ⟨z, hz⟩ := (h n).2 (D.homologyClass n y hy)
-      induction z using QuotientAddGroup.induction_on with
-      | H x =>
-        refine ⟨x.1, x.2, ?_⟩
-        have h1 := QuotientAddGroup.eq.1 hz
-        have h2 : D.IsBoundary n (-(f.map n x.1) + y) := h1
-        rwa [neg_add_eq_sub] at h2
-  · rintro ⟨h1, h2⟩ n
-    refine ⟨(injective_iff_map_eq_zero _).2 fun z hz => ?_, fun z => ?_⟩
-    · induction z using QuotientAddGroup.induction_on with
-      | H x =>
-        exact (C.homologyClass_eq_zero_iff n x.1 x.2).2
-          (h1 n x.1 x.2 ((D.homologyClass_eq_zero_iff n _ (f.map_cycle x.2)).1 hz))
-    · induction z using QuotientAddGroup.induction_on with
-      | H y =>
-        obtain ⟨x, hx, hb⟩ := h2 n y.1 y.2
-        refine ⟨C.homologyClass n x hx, QuotientAddGroup.eq.2 ?_⟩
-        have h3 : D.IsBoundary n (-(f.map n x) + y.1) := by rwa [neg_add_eq_sub]
-        exact h3
-
-end GroupComplexMap
-
-/-! ## The mapping cone -/
-
-/-- The mapping cone: `Cₙ₋₁ × Dₙ` in degree `n`, with `d(x, y) = (-dx, dy + f x)`. -/
-def mappingCone {C D : GroupComplex.{u}} (f : GroupComplexMap C D) : GroupComplex.{u} where
-  obj := fun n => C.obj (n - 1) × D.obj n
-  diff := fun n => (-((C.diff (n - 1)).comp (AddMonoidHom.fst _ _))).prod
-    ((D.diff n).comp (AddMonoidHom.snd _ _) + (f.map (n - 1)).comp (AddMonoidHom.fst _ _))
-  diff_sq := fun n ⟨x, y⟩ => by
-    refine Prod.ext ?_ ?_
-    · show -C.diff (n - 1 - 1) (-C.diff (n - 1) x) = 0
-      rw [map_neg, neg_neg, C.diff_sq]
-    · show D.diff (n - 1) (D.diff n y + f.map (n - 1) x) + f.map (n - 1 - 1) (-C.diff (n - 1) x) = 0
-      rw [map_add, D.diff_sq, zero_add, map_neg, f.comm, add_neg_cancel]
-
-theorem mappingCone_diff {C D : GroupComplex.{u}} (f : GroupComplexMap C D) (n : Int)
-    (x : C.obj (n - 1)) (y : D.obj n) :
-    (mappingCone f).diff n (x, y) = (-C.diff (n - 1) x, D.diff n y + f.map (n - 1) x) := rfl
-
-/-- A chain map is a quasi-isomorphism exactly when its mapping cone has no homology. -/
-theorem mappingCone_acyclic_iff {C D : GroupComplex.{u}} (f : GroupComplexMap C D) :
-    (mappingCone f).Acyclic ↔ f.IsQuasiIso := by
-  rw [GroupComplex.acyclic_iff, f.isQuasiIso_iff]
-  constructor
-  · intro h
-    refine ⟨fun n x hx hb => ?_, fun n y hy => ?_⟩
-    · obtain ⟨m, rfl, y, hy⟩ := hb
-      have hy' : D.diff m y = f.map (m - 1) x := hy
-      obtain ⟨m', rfl, ⟨a, b⟩, hab⟩ := h m (x, -y) (by
-        rw [mappingCone_diff, map_neg, hy', neg_add_cancel, hx, neg_zero]
-        rfl)
-      have h1 : -C.diff (m' - 1) a = x := _root_.congrArg Prod.fst hab
-      exact ⟨m' - 1, rfl, -a, by rw [← h1]; exact map_neg _ a⟩
-    · obtain ⟨m, rfl, ⟨a, b⟩, hab⟩ := h n (0, y) (by
-        rw [mappingCone_diff, hy, map_zero, map_zero, neg_zero, add_zero]
-        rfl)
-      have h1 : -C.diff (m - 1) a = 0 := _root_.congrArg Prod.fst hab
-      have h2 : D.diff m b + f.map (m - 1) a = y := _root_.congrArg Prod.snd hab
-      refine ⟨a, neg_eq_zero.1 h1, ?_⟩
-      rw [← h2, add_sub_cancel_right]
-      exact D.isBoundary_diff m b
-  · rintro ⟨h1, h2⟩ n ⟨x, y⟩ hxy
-    have hx : C.diff (n - 1) x = 0 := neg_eq_zero.1 (_root_.congrArg Prod.fst hxy)
-    have hy : D.diff n y + f.map (n - 1) x = 0 := _root_.congrArg Prod.snd hxy
-    obtain ⟨a, ha⟩ := (C.isBoundary_iff n x).1 (h1 (n - 1) x hx
-      ⟨n, rfl, -y, (map_neg _ y).trans (neg_eq_of_add_eq_zero_right hy)⟩)
-    obtain ⟨c, hc, hb⟩ := h2 n (y + f.map n a) (by rw [map_add, ← f.comm, ha, hy])
-    obtain ⟨m, rfl, b, hb'⟩ := hb
-    have hb'' : D.diff m b = y + f.map (m - 1) a - f.map (m - 1) c := hb'
-    refine ⟨m, rfl, (c - a, b), ?_⟩
-    show (mappingCone f).diff m (c - a, b) = (x, y)
-    rw [mappingCone_diff, map_sub, map_sub, hc, ha, hb'', zero_sub, neg_neg]
-    refine Prod.ext rfl ?_
-    show y + f.map (m - 1) a - f.map (m - 1) c + (f.map (m - 1) c - f.map (m - 1) a) = y
-    abel
-
-/-- The mapping cone of the identity has no homology. -/
-theorem mappingCone_id_acyclic (C : GroupComplex.{u}) :
-    (mappingCone (GroupComplexMap.id C)).Acyclic :=
-  (mappingCone_acyclic_iff _).2 (GroupComplexMap.isQuasiIso_id C)
 
 /-! ## The integer tables as complexes of groups -/
 
