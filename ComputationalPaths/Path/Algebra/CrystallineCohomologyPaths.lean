@@ -13,14 +13,21 @@ examples (`WittVectors.ofPrime`, `DieudonneModule.wittModule`, `DividedPower.ofI
 for them the versions of these laws without the numerical factor are false
 (`WittVectors.ofPrime_fv_ne`, `DividedPower.padic_gamma_one_mul_ne`).
 
+A PD-envelope is a ring with a universal property (`PDEnvelope`).  It is unique up to a unique
+isomorphism (`PDEnvelope.existsUnique_equiv`), and `ℚ` is the envelope of the unit ideal of `ℤ`
+(`PDEnvelope.unitInt`).  That envelopes exist in general is not proved.
+
 ## References
 
 - Berthelot, "Cohomologie cristalline des schémas de caractéristique p > 0"
+- Berthelot and Ogus, "Notes on Crystalline Cohomology", Section 3
+- The Stacks project, Section 07H7 (divided power envelopes)
 - Illusie, "Complexe de de Rham-Witt et cohomologie cristalline"
 - Fontaine, "Groupes p-divisibles sur les corps locaux"
 -/
 
 import ComputationalPaths.Path.Basic
+import Mathlib.RingTheory.DividedPowers.DPMorphism
 import Mathlib.RingTheory.DividedPowers.Padic
 import Mathlib.RingTheory.WittVector.Identities
 import Mathlib.RingTheory.WittVector.Teichmuller
@@ -233,28 +240,330 @@ end DividedPower
 
 /-! ## PD-Envelopes -/
 
-/-- A map of a ring with divided powers to itself that commutes with the `γ_n`.  A PD-envelope
-is a new ring with a universal property; that is not recorded here (the fields `inclusion`
-and `universal` only say that a value equals itself). -/
-structure PDEnvelope (R : Type u) where
-  base_ring : DividedPower R
-  envelope : R → R
-  inclusion : ∀ x : R, Path (envelope x) (envelope x)  -- canonical map
-  universal : ∀ x : R, base_ring.ideal x →
-    Path (envelope x) (envelope x)
-  envelope_gamma : ∀ n : Nat, ∀ x : R, base_ring.ideal x →
-    Path (base_ring.gamma n (envelope x)) (envelope (base_ring.gamma n x))
+/-- A divided power envelope of an ideal `J` of `B`, over a base `(A, I, γ)` with divided
+powers.  It is an initial object among the rings under `B` that have a PD ideal containing the
+image of `J` and compatible with `γ`: a ring `carrier` with divided powers `pd` on an ideal
+`ideal`, and a ring map `envelope : B → carrier` which
+
+* carries `J` into `ideal` (`inclusion`),
+* carries the divided powers of `I` to those of `ideal` (`envelope_gamma`),
+
+such that every ring map `f : B → C` into a ring with divided powers `δ` on an ideal `K` which
+does the same factors through `envelope` by exactly one PD morphism (`lift`, `universal`,
+`universal_unique`).
+
+This is the definition of the Stacks project, Section 07H7, under its assumption `I B ⊆ J`
+(`base_le`), which makes compatibility with `γ` mean that `A → C` is a PD morphism.  Berthelot
+and Ogus, Theorem 3.19, also treat ideals `J` that do not contain `I B`; that case is not
+covered.  For the envelope without a base take `A = ℤ` and the zero ideal, where the
+conditions on `γ` hold for every `B` and `C` (`isDPMorphism_bot`).
+
+The rings `C` range over the universe of `B`.  That every ideal has an envelope is a theorem of
+Berthelot which is not proved here; `self`, `ofRat` and `unitInt` are examples. -/
+structure PDEnvelope {A : Type v} {B : Type u} [CommRing A] [CommRing B] [_root_.Algebra A B]
+    {I : Ideal A} (γ : DividedPowers I) (J : Ideal B) where
+  base_le : I.map (algebraMap A B) ≤ J
+  carrier : Type u
+  [commRing : CommRing carrier]
+  ideal : Ideal carrier
+  pd : DividedPowers ideal
+  envelope : B →+* carrier  -- canonical map
+  inclusion : J.map envelope ≤ ideal
+  envelope_gamma : ∀ (n : Nat) (a : A), a ∈ I →
+    Path (pd.dpow n (envelope (algebraMap A B a))) (envelope (algebraMap A B (γ.dpow n a)))
+  lift : ∀ {C : Type u} [CommRing C] {K : Ideal C} (δ : DividedPowers K) (f : B →+* C),
+    J.map f ≤ K → DividedPowers.IsDPMorphism γ δ (f.comp (algebraMap A B)) →
+      DividedPowers.DPMorphism pd δ
+  universal : ∀ {C : Type u} [CommRing C] {K : Ideal C} (δ : DividedPowers K) (f : B →+* C)
+    (hf : J.map f ≤ K) (hγ : DividedPowers.IsDPMorphism γ δ (f.comp (algebraMap A B))) (b : B),
+    Path (lift δ f hf hγ (envelope b)) (f b)
+  universal_unique : ∀ {C : Type u} [CommRing C] {K : Ideal C} (δ : DividedPowers K)
+    (f : B →+* C) (hf : J.map f ≤ K)
+    (hγ : DividedPowers.IsDPMorphism γ δ (f.comp (algebraMap A B)))
+    (g : DividedPowers.DPMorphism pd δ), (∀ b, g (envelope b) = f b) →
+      ∀ d, Path (g d) (lift δ f hf hγ d)
 
 namespace PDEnvelope
 
-variable {R : Type u} (PDE : PDEnvelope R)
+attribute [instance] PDEnvelope.commRing
 
-noncomputable def envelope_gamma_eq (n : Nat) (x : R) (h : PDE.base_ring.ideal x) :
-    PDE.base_ring.gamma n (PDE.envelope x) = PDE.envelope (PDE.base_ring.gamma n x) :=
-  (PDE.envelope_gamma n x h).toEq
+open DividedPowers
 
-noncomputable def envelope_self (x : R) : Path (PDE.envelope x) (PDE.envelope x) :=
-  Path.refl _
+section Maps
+
+variable {A : Type v} {B : Type w} [CommRing A] [CommRing B] {I : Ideal A} {J : Ideal B}
+
+/-- Every ring map is compatible with the divided powers of the zero ideal. -/
+theorem isDPMorphism_bot (δ : DividedPowers J) (f : A →+* B) :
+    IsDPMorphism (dividedPowersBot A) δ f := by
+  rw [isDPMorphism_iff]
+  refine ⟨by simp, fun n hn a ha => ?_⟩
+  rw [Ideal.mem_bot.mp ha, map_zero, δ.dpow_eval_zero hn,
+    (dividedPowersBot A).dpow_eval_zero hn, map_zero]
+
+/-- Where all `n!` are invertible, divided powers are `x ^ n / n!`, so a ring map that respects
+the ideals respects them. -/
+theorem isDPMorphism_of_isUnit (hI : DividedPowers I) (δ : DividedPowers J) (f : A →+* B)
+    (hf : I.map f ≤ J) (hu : ∀ n : Nat, IsUnit ((n.factorial : Nat) : B)) :
+    IsDPMorphism hI δ f := by
+  refine ⟨hf, fun {n} a ha => ?_⟩
+  apply (hu n).mul_left_cancel
+  rw [δ.factorial_mul_dpow_eq_pow (hf (Ideal.mem_map_of_mem f ha)), ← map_pow,
+    ← hI.factorial_mul_dpow_eq_pow ha, map_mul, map_natCast]
+
+/-- A ring map out of a `ℚ`-algebra that respects the ideals respects divided powers. -/
+theorem isDPMorphism_of_rat [_root_.Algebra ℚ A] (hI : DividedPowers I) (δ : DividedPowers J)
+    (f : A →+* B) (hf : I.map f ≤ J) : IsDPMorphism hI δ f :=
+  isDPMorphism_of_isUnit hI δ f hf fun n => by
+    simpa using (IsUnit.natCast_factorial_of_algebra (A := A) ℚ n).map f
+
+/-- If the unit ideal has divided powers then every `n!` is invertible, with inverse
+`γ_n(1)`. -/
+theorem isUnit_factorial_of_one_mem (δ : DividedPowers J) (h : (1 : B) ∈ J) (n : Nat) :
+    IsUnit ((n.factorial : Nat) : B) :=
+  IsUnit.of_mul_eq_one _ ((δ.factorial_mul_dpow_eq_pow h).trans (one_pow n))
+
+end Maps
+
+variable {A : Type v} {B : Type u} [CommRing A] [CommRing B] [_root_.Algebra A B]
+  {I : Ideal A} {γ : DividedPowers I} {J : Ideal B} (PDE : PDEnvelope γ J)
+
+/-- The divided powers of the base. -/
+noncomputable def base_ring (_ : PDEnvelope γ J) : DividedPower A :=
+  DividedPower.ofIdeal γ
+
+/-- The divided powers of the envelope. -/
+noncomputable def toDividedPower : DividedPower PDE.carrier :=
+  DividedPower.ofIdeal PDE.pd
+
+/-- The divided powers of the envelope extend those of the base. -/
+theorem envelope_gamma_eq (n : Nat) (a : A) (h : PDE.base_ring.ideal a) :
+    PDE.toDividedPower.gamma n (PDE.envelope (algebraMap A B a)) =
+      PDE.envelope (algebraMap A B (PDE.base_ring.gamma n a)) :=
+  (PDE.envelope_gamma n a h).toEq
+
+/-- The map from the base to the envelope is a PD morphism. -/
+theorem base_isDPMorphism :
+    IsDPMorphism γ PDE.pd (PDE.envelope.comp (algebraMap A B)) := by
+  refine ⟨?_, fun {n} a ha => (PDE.envelope_gamma n a ha).toEq⟩
+  rw [← Ideal.map_map]
+  exact (Ideal.map_mono PDE.base_le).trans PDE.inclusion
+
+/-- Two PD morphisms out of an envelope that agree on `B` are equal. -/
+theorem hom_ext {C : Type u} [CommRing C] {K : Ideal C} {δ : DividedPowers K}
+    (g h : DPMorphism PDE.pd δ) (hgh : ∀ b, g (PDE.envelope b) = h (PDE.envelope b))
+    (d : PDE.carrier) : g d = h d := by
+  have hc := g.isDPMorphism.comp δ PDE.base_isDPMorphism
+  have hJ : J.map (g.toRingHom.comp PDE.envelope) ≤ K := by
+    rw [← Ideal.map_map]
+    exact (Ideal.map_mono PDE.inclusion).trans g.ideal_comp
+  exact (PDE.universal_unique δ (g.toRingHom.comp PDE.envelope) hJ hc g (fun _ => rfl) d).toEq.trans
+    (PDE.universal_unique δ (g.toRingHom.comp PDE.envelope) hJ hc h
+      (fun b => (hgh b).symm) d).toEq.symm
+
+/-- The identity is the only PD morphism from an envelope to itself that fixes the image
+of `B`. -/
+noncomputable def envelope_self (g : DPMorphism PDE.pd PDE.pd)
+    (hg : ∀ b, g (PDE.envelope b) = PDE.envelope b) (d : PDE.carrier) : Path (g d) d :=
+  Path.stepChain (PDE.hom_ext g (DPMorphism.id PDE.pd) hg d)
+
+/-! ### Uniqueness of the envelope -/
+
+/-- The PD morphism from one envelope of `J` to another. -/
+def comparison (E E' : PDEnvelope γ J) : DPMorphism E.pd E'.pd :=
+  E.lift E'.pd E'.envelope E'.inclusion E'.base_isDPMorphism
+
+theorem comparison_envelope (E E' : PDEnvelope γ J) (b : B) :
+    E.comparison E' (E.envelope b) = E'.envelope b :=
+  (E.universal E'.pd E'.envelope E'.inclusion E'.base_isDPMorphism b).toEq
+
+/-- The comparison morphisms are inverse to each other. -/
+noncomputable def comparison_comparison (E E' : PDEnvelope γ J) (d : E.carrier) :
+    Path (E'.comparison E (E.comparison E' d)) d :=
+  E.envelope_self ((E'.comparison E).comp (E.comparison E')) (fun b =>
+    (_root_.congrArg (E'.comparison E) (E.comparison_envelope E' b)).trans
+      (E'.comparison_envelope E b)) d
+
+/-- Two envelopes of the same ideal are isomorphic. -/
+noncomputable def equiv (E E' : PDEnvelope γ J) : E.carrier ≃+* E'.carrier :=
+  RingEquiv.ofRingHom (E.comparison E').toRingHom (E'.comparison E).toRingHom
+    (RingHom.ext fun d => (E'.comparison_comparison E d).toEq)
+    (RingHom.ext fun d => (E.comparison_comparison E' d).toEq)
+
+/-- The envelope is unique up to a unique isomorphism: between two envelopes of `J` there is
+exactly one ring isomorphism under `B` that respects the divided powers, and its inverse
+respects them too. -/
+theorem existsUnique_equiv (E E' : PDEnvelope γ J) :
+    ∃! e : E.carrier ≃+* E'.carrier,
+      (IsDPMorphism E.pd E'.pd (e : E.carrier →+* E'.carrier) ∧
+        IsDPMorphism E'.pd E.pd (e.symm : E'.carrier →+* E.carrier)) ∧
+      ∀ b, e (E.envelope b) = E'.envelope b := by
+  refine ⟨E.equiv E', ⟨⟨(E.comparison E').isDPMorphism, (E'.comparison E).isDPMorphism⟩,
+    E.comparison_envelope E'⟩, fun e he => RingEquiv.ext fun d => ?_⟩
+  exact E.hom_ext (DPMorphism.mk' he.1.1) (E.comparison E')
+    (fun b => (he.2 b).trans (E.comparison_envelope E' b).symm) d
+
+/-- The isomorphism carries the PD ideal of one envelope onto that of the other. -/
+theorem mem_ideal_equiv (E E' : PDEnvelope γ J) (d : E.carrier) :
+    E.equiv E' d ∈ E'.ideal ↔ d ∈ E.ideal := by
+  constructor
+  · intro h
+    have h1 := (E'.comparison E).ideal_comp (Ideal.mem_map_of_mem _ h)
+    rwa [show (E'.comparison E).toRingHom (E.equiv E' d) = d from
+      (E.comparison_comparison E' d).toEq] at h1
+  · exact fun h => (E.comparison E').ideal_comp (Ideal.mem_map_of_mem _ h)
+
+/-! ### Ideals that already have divided powers -/
+
+/-- If `J` has divided powers that extend those of the base, then `B` embeds in the envelope:
+the identity of `B` factors through it. -/
+theorem envelope_injective (hJ : DividedPowers J)
+    (hγ : IsDPMorphism γ hJ (algebraMap A B)) : Function.Injective PDE.envelope := by
+  have h := fun b => (PDE.universal hJ (RingHom.id B) (Ideal.map_id J).le hγ b).toEq
+  exact Function.LeftInverse.injective h
+
+/-- If `B` is its own envelope, or just maps onto it, then `J` has at most one structure of
+divided powers that extends the base.  So when `J` has two such structures, the identity of
+`B` is not an envelope of `J`, whichever of them `B` is given. -/
+theorem dividedPowers_unique (hs : Function.Surjective PDE.envelope) (h₁ h₂ : DividedPowers J)
+    (hγ₁ : IsDPMorphism γ h₁ (algebraMap A B)) (hγ₂ : IsDPMorphism γ h₂ (algebraMap A B)) :
+    h₁ = h₂ := by
+  have hid : J.map (RingHom.id B) ≤ J := (Ideal.map_id J).le
+  have u₁ := fun b => (PDE.universal h₁ (RingHom.id B) hid hγ₁ b).toEq
+  have u₂ := fun b => (PDE.universal h₂ (RingHom.id B) hid hγ₂ b).toEq
+  refine DividedPowers.ext _ _ fun n x hx => ?_
+  have hx' := PDE.inclusion (Ideal.mem_map_of_mem PDE.envelope hx)
+  obtain ⟨y, hy⟩ := hs (PDE.pd.dpow n (PDE.envelope x))
+  have e₁ := (PDE.lift h₁ (RingHom.id B) hid hγ₁).dpow_comp (n := n) _ hx'
+  have e₂ := (PDE.lift h₂ (RingHom.id B) hid hγ₂).dpow_comp (n := n) _ hx'
+  rw [← hy] at e₁ e₂
+  simp only [DPMorphism.toRingHom_apply, u₁, u₂, RingHom.id_apply] at e₁ e₂
+  exact e₁.trans e₂.symm
+
+/-- `B` with the identity map is an envelope of `J` when `J` has divided powers `hJ` that
+every admissible map out of `B` respects. -/
+noncomputable def ofIdentity (hJ : DividedPowers J) (hγ : IsDPMorphism γ hJ (algebraMap A B))
+    (H : ∀ {C : Type u} [CommRing C] {K : Ideal C} (δ : DividedPowers K) (f : B →+* C),
+      J.map f ≤ K → IsDPMorphism γ δ (f.comp (algebraMap A B)) → IsDPMorphism hJ δ f) :
+    PDEnvelope γ J where
+  base_le := hγ.ideal_comp
+  carrier := B
+  ideal := J
+  pd := hJ
+  envelope := RingHom.id B
+  inclusion := (Ideal.map_id J).le
+  envelope_gamma := fun _ a ha => Path.stepChain (hγ.dpow_comp a ha)
+  lift := fun δ f hf h => DPMorphism.mk' (H δ f hf h)
+  universal := fun _ _ _ _ _ => Path.refl _
+  universal_unique := fun _ _ _ _ _ hg d => Path.stepChain (hg d)
+
+/-- If `J = I B` and the divided powers of `I` extend to `J`, then `B` is the envelope of `J`
+over the base. -/
+noncomputable def ofExtension (hJ : DividedPowers J) (hγ : IsDPMorphism γ hJ (algebraMap A B))
+    (h : J = I.map (algebraMap A B)) : PDEnvelope γ J :=
+  ofIdentity hJ hγ fun δ f _ hf => IsDPMorphism.of_comp γ hJ δ (algebraMap A B) f h hγ hf
+
+/-- Over the base `(R, I, γ)`, the ring `R` itself is the envelope of `I`. -/
+noncomputable def self {R : Type u} [CommRing R] {I : Ideal R} (γ : DividedPowers I) :
+    PDEnvelope γ I :=
+  ofExtension γ (DPMorphism.id γ).isDPMorphism (Ideal.map_id I).symm
+
+/-- The `p`-adic integers are the envelope of `(p)` over themselves. -/
+noncomputable def padic (p : Nat) [Fact p.Prime] :
+    PDEnvelope (PadicInt.dividedPowers p) (Ideal.span {(p : ℤ_[p])}) :=
+  self _
+
+open scoped Classical in
+/-- A `ℚ`-algebra is the envelope of each of its ideals, with `γ_n(x) = x ^ n / n!`. -/
+noncomputable def ofRat [_root_.Algebra ℚ B] (γ : DividedPowers I) (J : Ideal B)
+    (h : I.map (algebraMap A B) ≤ J) : PDEnvelope γ J :=
+  ofIdentity (RatAlgebra.dividedPowers J)
+    (isDPMorphism_of_isUnit _ _ _ h (IsUnit.natCast_factorial_of_algebra ℚ))
+    fun δ f hf _ => isDPMorphism_of_rat _ δ f hf
+
+/-! ### The unit ideal of `ℤ` -/
+
+/-- The unit ideal of `ℤ` has no divided powers, since `2 γ₂(1) = 1` has no solution. -/
+theorem isEmpty_dividedPowers_top_int : IsEmpty (DividedPowers (⊤ : Ideal ℤ)) := by
+  refine ⟨fun h => ?_⟩
+  have h2 := h.factorial_mul_dpow_eq_pow (n := 2) (a := 1) Submodule.mem_top
+  rw [one_pow] at h2
+  exact absurd (Int.isUnit_iff.mp (IsUnit.of_mul_eq_one _ h2)) (by decide)
+
+/-- A nonzero integer is invertible in every ring where the unit ideal has divided powers. -/
+theorem isUnit_intCast {C : Type u} [CommRing C] {K : Ideal C} (δ : DividedPowers K)
+    (h : (1 : C) ∈ K) {m : ℤ} (hm : m ≠ 0) : IsUnit (m : C) := by
+  have h1 := isUnit_factorial_of_one_mem δ h m.natAbs
+  have h2 : m ∣ ((m.natAbs.factorial : Nat) : ℤ) :=
+    Int.natAbs_dvd.mp (Int.natCast_dvd_natCast.mpr
+      (Nat.dvd_factorial (Int.natAbs_pos.mpr hm) le_rfl))
+  have h3 : (m : C) ∣ ((m.natAbs.factorial : Nat) : ℤ) := Int.cast_dvd_cast _ _ h2
+  rw [Int.cast_natCast] at h3
+  exact isUnit_of_dvd_unit h3 h1
+
+/-- The envelope of the unit ideal of `ℤ` is `ℚ`, with the inclusion `ℤ → ℚ` as canonical
+map. -/
+noncomputable def unitInt : PDEnvelope (dividedPowersBot ℤ) (⊤ : Ideal ℤ) := by
+  classical
+  have key : ∀ {C : Type} [CommRing C] {K : Ideal C}, DividedPowers K → ∀ f : ℤ →+* C,
+      (⊤ : Ideal ℤ).map f ≤ K → ∀ y : nonZeroDivisors ℤ, IsUnit (f y) := by
+    intro C _ K δ f hf y
+    have h1 : (1 : C) ∈ K := by
+      simpa using hf (Ideal.mem_map_of_mem f (Submodule.mem_top (x := (1 : ℤ))))
+    simpa using isUnit_intCast δ h1 (nonZeroDivisors.coe_ne_zero y)
+  refine
+    { base_le := le_top
+      carrier := ℚ
+      ideal := ⊤
+      pd := RatAlgebra.dividedPowers ⊤
+      envelope := Int.castRingHom ℚ
+      inclusion := le_top
+      envelope_gamma := fun _ a ha =>
+        Path.stepChain ((isDPMorphism_bot (RatAlgebra.dividedPowers (⊤ : Ideal ℚ))
+          ((Int.castRingHom ℚ).comp (algebraMap ℤ ℤ))).dpow_comp a ha)
+      lift := fun δ f hf _ => DPMorphism.mk' (isDPMorphism_of_rat _ δ
+        (IsLocalization.lift (M := nonZeroDivisors ℤ) (S := ℚ) (key δ f hf)) (by
+          have h1 := hf (Ideal.mem_map_of_mem f (Submodule.mem_top (x := (1 : ℤ))))
+          rw [map_one] at h1
+          exact le_top.trans ((Ideal.eq_top_iff_one _).mpr h1).ge))
+      universal := fun δ f hf _ b => Path.stepChain
+        (IsLocalization.lift_eq (M := nonZeroDivisors ℤ) (S := ℚ) (key δ f hf) b)
+      universal_unique := fun _ _ _ _ g _ d => Path.stepChain
+        (RingHom.congr_fun (RingHom.ext_rat g.toRingHom _) d) }
+
+/-- Every envelope of the unit ideal of `ℤ` is isomorphic to `ℚ`. -/
+noncomputable def unitIntEquiv (E : PDEnvelope (dividedPowersBot ℤ) (⊤ : Ideal ℤ)) :
+    E.carrier ≃+* ℚ :=
+  E.equiv unitInt
+
+/-! ### A PD endomorphism that is not an envelope -/
+
+/-- The first factor of `ℚ × ℚ`, as an ideal. -/
+def firstFactor : Ideal (ℚ × ℚ) := RingHom.ker (RingHom.snd ℚ ℚ)
+
+/-- The ring map `(a, b) ↦ (b, b)` of `ℚ × ℚ`, which is zero on `firstFactor`. -/
+def collapse : ℚ × ℚ →+* ℚ × ℚ := (RingHom.snd ℚ ℚ).prod (RingHom.snd ℚ ℚ)
+
+/-- `collapse` commutes with every system of divided powers on `firstFactor`. -/
+noncomputable def collapse_gamma (h : DividedPowers firstFactor) (n : Nat) (x : ℚ × ℚ)
+    (hx : (DividedPower.ofIdeal h).ideal x) :
+    Path ((DividedPower.ofIdeal h).gamma n (collapse x))
+      (collapse ((DividedPower.ofIdeal h).gamma n x)) :=
+  Path.stepChain ((isDPMorphism_of_rat h h collapse (Ideal.map_le_iff_le_comap.mpr
+    fun _ hy => hy)).dpow_comp x hx)
+
+/-- `collapse` is not an envelope of `firstFactor`, although it commutes with the divided
+powers: the envelope map has to be injective here. -/
+theorem collapse_not_envelope :
+    ¬ ∃ (E : PDEnvelope (dividedPowersBot ℤ) firstFactor) (e : E.carrier ≃+* ℚ × ℚ),
+      ∀ x, e (E.envelope x) = collapse x := by
+  classical
+  rintro ⟨E, e, he⟩
+  have h : E.envelope (1, 0) = E.envelope 0 := e.injective (by
+    rw [he, he]; simp [collapse])
+  have h1 := E.envelope_injective (RatAlgebra.dividedPowers firstFactor)
+    (isDPMorphism_bot _ _) h
+  simp at h1
 
 end PDEnvelope
 
