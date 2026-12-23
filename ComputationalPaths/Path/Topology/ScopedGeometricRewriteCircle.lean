@@ -1,4 +1,5 @@
 import ComputationalPaths.Path.Topology.ScopedGeometricRewriteFunctor
+import ComputationalPaths.Path.CompPath.CircleTopologicalRealization
 import ComputationalPaths.Path.Topology.ConcreteCircleWinding
 import ComputationalPaths.Path.Topology.TopologicalWindingHomeomorph
 
