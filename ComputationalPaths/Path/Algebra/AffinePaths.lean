@@ -1,11 +1,20 @@
 /-
-# Affine Algebraic Geometry via Computational Paths
+# Polynomials in one variable over ℤ and their zeros
 
-Affine varieties, coordinate rings, Zariski topology aspects, morphisms,
-Nullstellensatz aspects — modelled with computational paths over polynomial
-evaluation in ℤ.
+Polynomials are lists of coefficients. Evaluation at an integer turns the sum, the product
+and the composition of lists into those of functions, and the set of integer zeros of a
+polynomial is its variety. The equations are given by computational paths.
 
-## Main results (25+ theorems)
+## Main results
+
+- `eval_addPoly`, `eval_mulPoly`, `eval_compose_path`: evaluation is compatible with sums,
+  products and composition
+- `variety_inter_subset`: common zeros of two polynomials are zeros of the sum
+- `variety_mulPoly`: the zeros of a product are the zeros of the factors
+
+ℤ isn't an algebraically closed field, and the Nullstellensatz is not stated here:
+`nullstellensatz_zero` only says that the zero polynomial vanishes everywhere. Ideals and
+coordinate rings don't occur.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -49,6 +58,16 @@ abbrev Poly := List Int
 @[simp] noncomputable def scalePoly (c : Int) : Poly → Poly
   | [] => []
   | a :: p' => (c * a) :: scalePoly c p'
+
+/-- Multiplication of polynomials. -/
+noncomputable def mulPoly : Poly → Poly → Poly
+  | [], _ => []
+  | a :: p', q => addPoly (scalePoly a q) (0 :: mulPoly p' q)
+
+/-- The composition `p ∘ q`: the polynomial `q` is put in for the variable of `p`. -/
+noncomputable def compPoly : Poly → Poly → Poly
+  | [], _ => []
+  | a :: p', q => addPoly [a] (mulPoly q (compPoly p' q))
 
 /-! ## Affine variety points (zero sets) -/
 
@@ -116,6 +135,48 @@ noncomputable def eval_add_const_path (a b : Int) (x : AffPoint) :
   by
     simpa [eval_add_const a b x] using
       (Path.trans (Path.refl (a + b)) (Path.refl (a + b)))
+
+/-- The value of a sum is the sum of the values. -/
+theorem eval_addPoly (p q : Poly) (x : AffPoint) :
+    evalPoly (addPoly p q) x = evalPoly p x + evalPoly q x := by
+  induction p generalizing q with
+  | nil => simp
+  | cons a p ih =>
+    cases q with
+    | nil => simp
+    | cons b q =>
+      have h := ih q
+      simp only [evalPoly] at h
+      simp only [evalPoly, addPoly, List.foldr_cons, h, Int.mul_add]
+      omega
+
+/-- The value of a multiple is the multiple of the value. -/
+theorem eval_scalePoly (c : Int) (p : Poly) (x : AffPoint) :
+    evalPoly (scalePoly c p) x = c * evalPoly p x := by
+  induction p with
+  | nil => simp
+  | cons a p ih =>
+    simp only [evalPoly] at ih
+    simp only [evalPoly, scalePoly, List.foldr_cons, ih, Int.mul_add, Int.mul_left_comm]
+
+/-- The value of a product is the product of the values. -/
+theorem eval_mulPoly (p q : Poly) (x : AffPoint) :
+    evalPoly (mulPoly p q) x = evalPoly p x * evalPoly q x := by
+  induction p with
+  | nil => simp [mulPoly]
+  | cons a p ih =>
+    rw [mulPoly, eval_addPoly, eval_scalePoly]
+    simp only [evalPoly] at ih
+    simp only [evalPoly, List.foldr_cons, ih, Int.add_mul, Int.zero_add, Int.mul_assoc]
+
+/-- The value of `p ∘ q` at `x` is the value of `p` at the value of `q`. -/
+theorem eval_compPoly (p q : Poly) (x : AffPoint) :
+    evalPoly (compPoly p q) x = evalPoly p (evalPoly q x) := by
+  induction p with
+  | nil => simp [compPoly]
+  | cons a p ih =>
+    rw [compPoly, eval_addPoly, eval_mulPoly, ih]
+    simp [evalPoly]
 
 -- 7. Empty polynomial addition identity
 theorem addPoly_nil_left (p : Poly) : addPoly [] p = p := by
@@ -193,7 +254,8 @@ noncomputable def eval_neg_const_path (a : Int) (x : AffPoint) :
         (Path.refl (-(evalPoly (constPoly a) x)))
         (Path.refl (-(evalPoly (constPoly a) x))))
 
--- 19. Nullstellensatz aspect: zero poly vanishes everywhere
+/-- The zero polynomial vanishes everywhere. This isn't the Nullstellensatz, which is about the
+polynomials that vanish on the variety of an ideal. -/
 theorem nullstellensatz_zero (x : AffPoint) : isZero zeroPoly x := by
   simp
 
@@ -202,20 +264,29 @@ theorem const_nonzero_empty_variety (c : Int) (hc : c ≠ 0) (x : AffPoint) :
     ¬ isZero (constPoly c) x := by
   simp [hc]
 
--- 21. Morphism composition: evaluate at composition of maps
-noncomputable def eval_compose_path (p : Poly) (f : AffPoint → AffPoint) (x : AffPoint) :
-    Path (evalPoly p (f x)) (evalPoly p (f x)) :=
-  Path.trans
-    (Path.refl (evalPoly p (f x)))
-    (Path.symm (Path.refl (evalPoly p (f x))))
+/-- The polynomial maps `x ↦ p x` and `x ↦ q x` compose to the one of `compPoly p q`. -/
+noncomputable def eval_compose_path (p q : Poly) (x : AffPoint) :
+    Path (evalPoly (compPoly p q) x) (evalPoly p (evalPoly q x)) :=
+  Path.stepChain (eval_compPoly p q x)
 
--- 22. Zariski: intersection of varieties corresponds to sum of ideals
--- V(f) ∩ V(g) ⊆ V(f+g) for constants
+/-- The common zeros of `p` and `q` are zeros of `p + q`. -/
+theorem variety_inter_subset (p q : Poly) (x : AffPoint)
+    (hp : variety p x) (hq : variety q x) : variety (addPoly p q) x := by
+  show evalPoly (addPoly p q) x = 0
+  rw [eval_addPoly, show evalPoly p x = 0 from hp, show evalPoly q x = 0 from hq, Int.add_zero]
+
+/-- The variety of a product is the union of the varieties of the factors. -/
+theorem variety_mulPoly (p q : Poly) (x : AffPoint) :
+    variety (mulPoly p q) x ↔ variety p x ∨ variety q x := by
+  show evalPoly (mulPoly p q) x = 0 ↔ evalPoly p x = 0 ∨ evalPoly q x = 0
+  rw [eval_mulPoly, Int.mul_eq_zero]
+
+/-- The case of two constants of `variety_inter_subset`. The variety of a constant is empty or
+everything, so this says only that `0 + 0 = 0`. -/
 theorem zariski_const_inter (a b : Int) (x : AffPoint)
     (ha : isZero (constPoly a) x) (hb : isZero (constPoly b) x) :
-    isZero (addPoly (constPoly a) (constPoly b)) x := by
-  simp at ha hb ⊢
-  omega
+    isZero (addPoly (constPoly a) (constPoly b)) x :=
+  variety_inter_subset (constPoly a) (constPoly b) x ha hb
 
 -- 23. Transport evaluation along point path
 noncomputable def transport_eval (p : Poly) {x y : AffPoint} (h : Path x y) :

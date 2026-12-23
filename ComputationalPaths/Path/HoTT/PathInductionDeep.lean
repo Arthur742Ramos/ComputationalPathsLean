@@ -183,7 +183,8 @@ theorem transport_path_left_proof {a b c : A} (p : Path b c) (q : Path b a) :
 
 /-! ## 16. Adjointness of transport -/
 
-/-- transport p and transport (symm p) form an adjunction. -/
+/-- `transport p` and `transport (symm p)` are inverse to each other, as an equivalence of
+two equations. -/
 theorem transport_adjoint {B : A → Sort v} {a b : A}
     (p : Path a b) (x : B a) (y : B b) :
     (transport p x = y) ↔ (x = transport (symm p) y) := by
@@ -317,13 +318,12 @@ theorem pathOver_refl_iff {B : A → Sort v} {a : A} (u v : B a) :
   · intro h; exact h
   · intro h; exact h
 
-/-- PathOver along ofEq reduces to Eq.rec. -/
+/-- PathOver along `ofEq h` is equality after rewriting `u` along `h`. -/
 theorem pathOver_ofEq {B : A → Sort v} {a b : A}
     (h : a = b) (u : B a) (v : B b) :
-    PathOver (ofEq h) u v ↔ transport (ofEq h) u = v := by
-  constructor
-  · intro hyp; exact hyp
-  · intro hyp; exact hyp
+    PathOver (ofEq h) u v ↔ (h ▸ u : B b) = v := by
+  cases h
+  exact Iff.rfl
 
 /-! ## 24. Transport and congrArg interaction (deep) -/
 
@@ -347,25 +347,24 @@ theorem transport_double_congrArg {B C : Type u} {D : C → Sort v}
     _ = transport (D := D ∘ g ∘ f) p x := by
         cases p with | mk steps proof => cases proof; rfl
 
-/-! ## 25. Hedberg ingredients -/
+/-! ## 25. Inverse laws up to rewriting
 
-/-- **Hedberg ingredient (rewrite form).** For any computational path, the
-    out-and-back loop rewrites to reflexivity: `p ⬝ p⁻¹ ⤳* refl`.  A genuine
-    `trans_symm` coherence in the LND_EQ-TRS (`rweq_cmpA_inv_right`), replacing
-    the proof-irrelevant `Subsingleton.elim` identification of two `Eq`
-    witnesses, which certified nothing about the trace structure. -/
+Hedberg's theorem (a type with decidable equality is a set) isn't treated here; see
+`Hedberg.hedberg` in `Path/Foundations/TruncationLevels.lean`. -/
+
+/-- For any path, `p ⬝ p⁻¹` rewrites to `refl` (the `trans_symm` rule). -/
 noncomputable def path_loop_contract {a b : A} (p : Path a b) :
     RwEq (Path.trans p (Path.symm p)) (Path.refl a) :=
   rweq_cmpA_inv_right p
 
-/-- The mirror Hedberg ingredient: `p⁻¹ ⬝ p ⤳* refl`, via `rweq_cmpA_inv_left`. -/
+/-- For any path, `p⁻¹ ⬝ p` rewrites to `refl` (the `symm_trans` rule). -/
 noncomputable def path_loop_contract' {a b : A} (p : Path a b) :
     RwEq (Path.trans (Path.symm p) p) (Path.refl b) :=
   rweq_cmpA_inv_left p
 
 /-! ## 26. symm interaction with transport -/
 
-/-- Symmetry transport chain: a 4-step derivation. -/
+/-- Transport along `p` and back along `symm p` is the identity. -/
 theorem symm_transport_chain {B : A → Sort v} {a b : A}
     (p : Path a b) (x : B a) :
     transport (symm p) (transport p x) = x := by
@@ -443,15 +442,11 @@ theorem transport_functorial_inv {B : A → Sort v} {a b : A}
     transport (symm p) (transport p x) = x :=
   transport_symm_left p x
 
-/-! ## 31. Genuine computational paths over concrete data (LND_EQ-TRS)
+/-! ## 31. Paths between sums of numbers
 
-The J-eliminator and transport machinery above is developed over an abstract
-carrier `A`.  Here we exhibit its *computational* content on concrete `Nat`/`Int`
-data: genuine rewrite paths between **distinct** arithmetic expressions, composed
-into multi-step `Path.trans` chains, together with non-decorative `RwEq`
-derivations (associativity, inverse cancellation, double symmetry, unit) in the
-LND_EQ-TRS.  Nothing here is a reflexive `X = X` stub or a `Subsingleton`
-identification — every path relates syntactically different endpoints. -/
+Paths that reassociate and commute sums of natural numbers and integers, with
+instances of the laws of `RwEq`.  They are examples of paths with a trace and don't use
+path induction: every law below holds for all paths. -/
 
 /-- Associator path `(a+b)+c ⤳ a+(b+c)` over `Nat`: a genuine single step
     witnessed by `Nat.add_assoc` between distinct expressions. -/
@@ -536,15 +531,11 @@ noncomputable def dTwoStepInt_cancel (a b c : Int) :
       (Path.refl ((a + b) + c)) :=
   rweq_cmpA_inv_right (dTwoStepInt a b c)
 
-/-! ### A concrete reassociation certificate
+/-! ### The reassociation example as a record -/
 
-Instantiated at the numbers `2, 3, 4`, packaging a genuine multi-step
-`Path.trans` chain with non-decorative `RwEq` coherences — real trace-carrying
-evidence, never a `True` placeholder. -/
-
-/-- A certificate that a concrete reassociation law over `Nat` is witnessed by a
-    genuine length-two computational path together with non-decorative rewrite
-    coherences in the LND_EQ-TRS. -/
+/-- A path between two bracketings of a sum of three natural numbers, with its inverse and
+    right-unit laws up to `RwEq`.  Both laws hold for every path, so the record says
+    nothing about path induction. -/
 structure ReassocCertificate where
   /-- Left summand. -/
   a : Nat
@@ -559,8 +550,7 @@ structure ReassocCertificate where
   /-- Right-unit law for the chain — a genuine `rweq_cmpA_refl_right`. -/
   rightUnit : RwEq (Path.trans chain (Path.refl (a + (c + b)))) chain
 
-/-- Build a reassociation certificate from three summands, using the genuine
-    `dTwoStep` chain and its LND_EQ-TRS coherences. -/
+/-- The record for three given summands, with the path `dTwoStep`. -/
 noncomputable def ReassocCertificate.build (a b c : Nat) : ReassocCertificate where
   a := a
   b := b
@@ -569,12 +559,11 @@ noncomputable def ReassocCertificate.build (a b c : Nat) : ReassocCertificate wh
   cancel := rweq_cmpA_inv_right (dTwoStep a b c)
   rightUnit := rweq_cmpA_refl_right (dTwoStep a b c)
 
-/-- The reassociation certificate over the concrete numbers `2, 3, 4 : Nat`. -/
+/-- The record at the numbers `2, 3, 4`. -/
 noncomputable def reassocCertificate234 : ReassocCertificate :=
   ReassocCertificate.build 2 3 4
 
-/-- The concrete certificate's endpoints compute to genuine numeric values:
-    `(2+3)+4 = 9` and `2+(4+3) = 9`.  Real arithmetic, not a `True` placeholder. -/
+/-- Both ends of the path in `reassocCertificate234` are `9`. -/
 theorem reassocCertificate234_endpoints :
     (((2 : Nat) + 3) + 4 = 9) ∧ ((2 : Nat) + (4 + 3) = 9) :=
   ⟨rfl, rfl⟩
@@ -583,9 +572,8 @@ theorem reassocCertificate234_endpoints :
     on a length-two trace at the numbers `2, 3, 4`. -/
 noncomputable def reassocCertificate234_cancel := reassocCertificate234.cancel
 
-/-- A `PathLawCertificate` (from the topology certificate library) for the
-    concrete associator `(2+3)+4 ⤳ 2+(3+4)`, packaging its right-unit and
-    inverse-cancellation `RwEq` laws around a genuine trace-carrying path. -/
+/-- The path `(2+3)+4 ⤳ 2+(3+4)` with its right-unit and inverse laws, as a
+    `PathLawCertificate`.  The laws hold for every path. -/
 noncomputable def assocLawCertificate234 :=
   Topology.PathLawCertificate.ofPath (dAssoc 2 3 4)
 

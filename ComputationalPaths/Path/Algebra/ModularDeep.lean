@@ -1,10 +1,22 @@
 /-
-# Deep Modular Arithmetic via Computational Paths — Domain Rewrite System
+# Rewriting of commutative ring expressions
 
-Ring expressions with genuine rewrite steps for commutativity,
-distributivity, exponentiation, CRT, Fermat/Euler, ideals.
+`RExpr` has terms for sums, products, negatives and powers, `RStep` lists the laws of
+commutative rings as rewrite rules, and `RPath` is the congruence that they generate.
+Integer literals have no rules, so they behave like variables.
 
-Zero `Path.mk` — every path built from `step`, `trans`, `symm`, `congrAdd/Mul`.
+In spite of the name of the file, no modulus occurs, and there is no modular arithmetic.
+Some paths are the algebra that is used for well-known theorems, with the number theory as a
+hypothesis:
+
+- Fermat and Euler: `fermatStep` and `eulerStep` are the law `a^(m+n) = a^m · a^n`.
+  `eulerSimplify` and `eulerDouble` assume a path from `a^φ` to 1, and `fermatToOne` assumes one
+  from `a^p` to `a`. Neither theorem is proved. For `φ = 0` and for `p = 1` the paths are
+  `powZero` and `powOne`. For `φ ≥ 1` and `p ≥ 2` the rules alone give such a path only for
+  special `a`, such as 1.
+- Chinese remainder theorem: `crtFactor` is distributivity, and the other paths named after
+  the theorem assume that `t² + s²` rewrites to 1.
+- Ideals: the paths of section 9 are congruence rules.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -221,29 +233,30 @@ noncomputable def powOneBase : RPath (RExpr.pow 𝟏 0) 𝟏 :=
   powZero 𝟏
 
 -- ============================================================
--- § 7. Fermat/Euler style paths (theorems 29–34)
+-- § 7. Powers as in the theorems of Fermat and Euler (29–34)
 -- ============================================================
 
-/-- 29. If we know a^p rewrites to a, iterated: a^(p*(k+1)) path.
-    a^(p+pk) → a^p * a^(pk) via powAdd -/
+/-- 29. The law of exponents `a^(p + pk) → a^p * a^pk`, for any exponents. It says nothing about
+    primes. -/
 noncomputable def fermatStep (a : RExpr) (p pk : Nat) :
     RPath (RExpr.pow a (p + pk)) ((RExpr.pow a p).mul (RExpr.pow a pk)) :=
   powAdd a p pk
 
-/-- 30. Euler step: given a^φ rewrites to 1, then a^(φ + r) → a^φ * a^r -/
+/-- 30. The law of exponents `a^(φ + r) → a^φ * a^r`, for any exponents. It is used for
+    `eulerSimplify`. -/
 noncomputable def eulerStep (a : RExpr) (phi r : Nat) :
     RPath (RExpr.pow a (phi + r)) ((RExpr.pow a phi).mul (RExpr.pow a r)) :=
   powAdd a phi r
 
-/-- 31. Euler simplification chain:
-    a^(φ+r) → a^φ * a^r, then if a^φ = 1: 1 * a^r → a^r (3-step) -/
+/-- 31. If `a^φ` rewrites to 1, then
+    `a^(φ+r) → a^φ * a^r → 1 * a^r → a^r` (3-step) -/
 noncomputable def eulerSimplify (a : RExpr) (phi r : Nat) (hphi : RPath (RExpr.pow a phi) 𝟏) :
     RPath (RExpr.pow a (phi + r)) (RExpr.pow a r) :=
   trans (eulerStep a phi r)
     (trans (congrMul hphi (refl (RExpr.pow a r)))
       (mulOneL (RExpr.pow a r)))
 
-/-- 32. Double Euler: a^(2φ+r) → a^r (multi-step via two eulerSimplify) -/
+/-- 32. If `a^φ` rewrites to 1, then `a^(2φ+r) → a^r` -/
 noncomputable def eulerDouble (a : RExpr) (phi r : Nat) (hphi : RPath (RExpr.pow a phi) 𝟏) :
     RPath (RExpr.pow a (phi + phi + r)) (RExpr.pow a r) :=
   have h1 : phi + phi + r = phi + (phi + r) := by omega
@@ -255,10 +268,10 @@ noncomputable def eulerDouble (a : RExpr) (phi r : Nat) (hphi : RPath (RExpr.pow
       (trans (mulOneL (RExpr.pow a (phi + r)))
         (eulerSimplify a phi r hphi)))
 
-/-- 33. Fermat roundtrip: a^p → a, then a → a^1 via symm of powOne -/
-noncomputable def fermatToOne (a : RExpr) (hferm : RPath (RExpr.pow a 1) a) :
-    RPath (RExpr.pow a 1) a :=
-  hferm
+/-- 33. If `a^p` rewrites to `a`, then `a^p → a → a^1`, the last step backwards along `powOne` -/
+noncomputable def fermatToOne (a : RExpr) (p : Nat) (hferm : RPath (RExpr.pow a p) a) :
+    RPath (RExpr.pow a p) (RExpr.pow a 1) :=
+  trans hferm (symm (powOne a))
 
 /-- 34. Power of product: distribute via comm + assoc
     (a*b)^2 → (a*b)*(a*b) (via powTwo) -/
@@ -267,65 +280,61 @@ noncomputable def powProdTwo (a b : RExpr) :
   powTwo (a.mul b)
 
 -- ============================================================
--- § 8. Chinese Remainder style paths (theorems 35–39)
+-- § 8. Distributivity as in the Chinese remainder theorem (35–39)
 -- ============================================================
 
-/-- 35. Bezout-style identity path:
-    s*s + t*t → this is structural, commutativity of summands -/
+/-- 35. The sum of two squares is commutative -/
 noncomputable def bezoutComm (s t : RExpr) :
     RPath ((s.mul s).add (t.mul t)) ((t.mul t).add (s.mul s)) :=
   addComm (s.mul s) (t.mul t)
 
-/-- 36. CRT decompose-reconstruct uses distributivity:
+/-- 36. Distributivity, backwards:
     r*(t*t) + r*(s*s) → r*(t*t + s*s) -/
 noncomputable def crtFactor (r s t : RExpr) :
     RPath ((r.mul (t.mul t)).add (r.mul (s.mul s)))
           (r.mul ((t.mul t).add (s.mul s))) :=
   symm (distL r (t.mul t) (s.mul s))
 
-/-- 37. CRT roundtrip with Bezout:
-    r*(t²+s²) → r*1 → r, given t²+s² rewrites to 1 (3-step) -/
+/-- 37. If t²+s² rewrites to 1, then r*(t²+s²) → r*1 → r -/
 noncomputable def crtRoundtrip (r s t : RExpr) (hbez : RPath ((t.mul t).add (s.mul s)) 𝟏) :
     RPath (r.mul ((t.mul t).add (s.mul s))) r :=
   trans (congrMul (refl r) hbez) (mulOneR r)
 
-/-- 38. Full CRT chain: decompose + factor + roundtrip (5-step) -/
+/-- 38. If t²+s² rewrites to 1, then r*t² + r*s² → r*(t²+s²) → r. This is the algebra behind the
+    reconstruction step of the Chinese remainder theorem; no modulus occurs -/
 noncomputable def crtFullChain (r s t : RExpr) (hbez : RPath ((t.mul t).add (s.mul s)) 𝟏) :
     RPath ((r.mul (t.mul t)).add (r.mul (s.mul s))) r :=
   trans (crtFactor r s t) (crtRoundtrip r s t hbez)
 
-/-- 39. CRT with commuted Bezout -/
+/-- 39. The same with the squares in the hypothesis exchanged -/
 noncomputable def crtCommuted (r s t : RExpr) (hbez : RPath ((s.mul s).add (t.mul t)) 𝟏) :
     RPath ((r.mul (t.mul t)).add (r.mul (s.mul s))) r :=
   crtFullChain r s t (trans (bezoutComm t s) hbez)
 
 -- ============================================================
--- § 9. Ideal & quotient structure (theorems 40–44)
+-- § 9. Congruence rules (40–44)
 -- ============================================================
 
-/-- 40. Ideal absorption: a + (-a) → 0 (additive inverse) -/
+/-- 40. The law a + (-a) → 0 -/
 noncomputable def idealAbsorb (a : RExpr) : RPath (a.add (a.neg)) 𝟎 :=
   addNegR a
 
-/-- 41. Ideal closure under multiplication:
-    if a ≡ 0 then r*a ≡ r*0 ≡ 0 (2-step chain) -/
+/-- 41. If a rewrites to 0, then r*a → r*0 → 0 -/
 noncomputable def idealMulClosed (r a : RExpr) (h : RPath a 𝟎) :
     RPath (r.mul a) 𝟎 :=
   trans (congrMul (refl r) h) (mulZeroR r)
 
-/-- 42. Sum of ideal elements stays zero:
-    if a ≡ 0 and b ≡ 0 then a+b ≡ 0+0 ≡ 0 (2-step) -/
+/-- 42. If a and b rewrite to 0, then a+b → 0+0 → 0 -/
 noncomputable def idealAddClosed (a b : RExpr) (ha : RPath a 𝟎) (hb : RPath b 𝟎) :
     RPath (a.add b) 𝟎 :=
   trans (congrAdd ha hb) (addZeroR 𝟎)
 
-/-- 43. Quotient well-definedness for addition:
-    if a ≡ a' and b ≡ b' then a+b ≡ a'+b' -/
+/-- 43. Congruence for sums: if a → a' and b → b', then a+b → a'+b' -/
 noncomputable def quotAddWD (a a' b b' : RExpr) (ha : RPath a a') (hb : RPath b b') :
     RPath (a.add b) (a'.add b') :=
   congrAdd ha hb
 
-/-- 44. Quotient well-definedness for multiplication -/
+/-- 44. Congruence for products -/
 noncomputable def quotMulWD (a a' b b' : RExpr) (ha : RPath a a') (hb : RPath b b') :
     RPath (a.mul b) (a'.mul b') :=
   congrMul ha hb

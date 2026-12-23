@@ -1,12 +1,15 @@
 /-
 # Polynomial Operations as Computational Paths
 
-Polynomial-like operations modeled as paths: list-based coefficient
-representations with addition/multiplication rewrite rules, degree
-properties, evaluation homomorphism paths, and root-finding as path
-termination.
+Polynomials over the integers as lists of coefficients, constant term first,
+with addition, negation, scaling, multiplication and evaluation.
 
-## Main results (22 theorems)
+* Addition is commutative and associative (`polyAdd_comm`, `polyAdd_assoc`).
+* Evaluation respects sums and products (`polyEval_add`, `polyEval_mul`).
+* A linear factor gives a root (`polyEval_linear_mul`).
+
+Lists that differ by zeros at the end are different here, although they give the
+same polynomial.  `polyDeg` is the length of the list, not the degree.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -45,7 +48,8 @@ noncomputable def polyScale (c : Int) : Poly → Poly
 noncomputable def polyEval (p : Poly) (x : Int) : Int :=
   p.foldr (fun a acc => a + acc * x) 0
 
-/-- Degree (length). -/
+/-- The number of coefficients.  When the last coefficient isn't zero, this is one more
+than the degree; zeros at the end count too. -/
 noncomputable def polyDeg (p : Poly) : Nat := p.length
 
 /-! ## Addition identity -/
@@ -56,7 +60,7 @@ theorem polyAdd_nil_right (p : Poly) : polyAdd p [] = p := by
 noncomputable def polyAdd_zero_right_path (p : Poly) : Path (polyAdd p zeroPoly) p :=
   Path.mk [Step.mk _ _ (polyAdd_nil_right p)] (polyAdd_nil_right p)
 
-/-! ## Commutativity via well-founded recursion -/
+/-! ## Commutativity -/
 
 theorem polyAdd_comm (p q : Poly) : polyAdd p q = polyAdd q p := by
   induction p generalizing q with
@@ -129,7 +133,56 @@ theorem polyEval_cons (a : Int) (as : Poly) (x : Int) :
     polyEval (a :: as) x = a + polyEval as x * x := by
   simp [polyEval, List.foldr]
 
-/-! ## Degree -/
+/-- Evaluation respects sums. -/
+theorem polyEval_add (p q : Poly) (x : Int) :
+    polyEval (polyAdd p q) x = polyEval p x + polyEval q x := by
+  induction p generalizing q with
+  | nil => simp [polyAdd, polyEval_nil]
+  | cons a as ih =>
+    cases q with
+    | nil => simp [polyAdd, polyEval_nil]
+    | cons b bs =>
+      simp only [polyAdd, polyEval_cons, ih, Int.add_mul]
+      omega
+
+/-- Evaluation respects scaling. -/
+theorem polyEval_scale (c : Int) (p : Poly) (x : Int) :
+    polyEval (polyScale c p) x = c * polyEval p x := by
+  induction p with
+  | nil => simp [polyScale, polyEval_nil]
+  | cons a as ih => simp only [polyScale, polyEval_cons, ih, Int.mul_add, Int.mul_assoc]
+
+/-- The product of two polynomials: `(a + X p) q = a q + X (p q)`. -/
+noncomputable def polyMul : Poly → Poly → Poly
+  | [], _ => []
+  | (a :: as), q => polyAdd (polyScale a q) (0 :: polyMul as q)
+
+/-- Evaluation respects products. -/
+theorem polyEval_mul (p q : Poly) (x : Int) :
+    polyEval (polyMul p q) x = polyEval p x * polyEval q x := by
+  induction p with
+  | nil => simp [polyMul, polyEval_nil]
+  | cons a as ih =>
+    simp only [polyMul, polyEval_add, polyEval_scale, polyEval_cons, ih, Int.add_mul,
+      Int.zero_add, Int.mul_assoc, Int.mul_comm x]
+
+noncomputable def polyEval_add_path (p q : Poly) (x : Int) :
+    Path (polyEval (polyAdd p q) x) (polyEval p x + polyEval q x) :=
+  Path.mk [Step.mk _ _ (polyEval_add p q x)] (polyEval_add p q x)
+
+noncomputable def polyEval_mul_path (p q : Poly) (x : Int) :
+    Path (polyEval (polyMul p q) x) (polyEval p x * polyEval q x) :=
+  Path.mk [Step.mk _ _ (polyEval_mul p q x)] (polyEval_mul p q x)
+
+/-- `r` is a root of `(X - r) p`. -/
+theorem polyEval_linear_mul (r : Int) (p : Poly) :
+    polyEval (polyMul [-r, 1] p) r = 0 := by
+  have h : polyEval [-r, 1] r = 0 := by
+    simp only [polyEval_cons, polyEval_nil]
+    omega
+  rw [polyEval_mul, h, Int.zero_mul]
+
+/-! ## Number of coefficients -/
 
 theorem polyDeg_nil : polyDeg zeroPoly = 0 := rfl
 

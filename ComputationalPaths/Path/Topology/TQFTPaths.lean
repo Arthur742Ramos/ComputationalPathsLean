@@ -13,6 +13,10 @@ monoidal category (typically vector spaces). The Atiyah-Segal axioms encode
 functoriality, monoidality, and gluing of cobordisms. In dimension two, TQFTs
 are classified by commutative Frobenius algebras.
 
+The disjoint union is not part of `CobordismCategory` and `TQFTFunctor`, which are a
+plain category and a plain functor. It only enters in `partition_disjoint_union`, for
+the numbers of closed surfaces. The classification is not proved.
+
 ## Main results
 
 - `partition_disjoint_union`: the partition function is multiplicative
@@ -45,7 +49,9 @@ universe u v
 
 /-! ## Cobordism categories -/
 
-/-- A category of cobordisms. -/
+/-- A category, with the names of a category of cobordisms.  Any category is an example: that the
+morphisms are cobordisms isn't required, and the monoidal structure given by disjoint union is
+not included. -/
 structure CobordismCategory where
   /-- The closed manifolds. -/
   Obj : Type u
@@ -81,7 +87,8 @@ noncomputable def tqftStepPath {C : CobordismCategory.{u, v}} {X Y : C.Obj}
   | TQFTStep.left_id f => C.left_id f
   | TQFTStep.right_id f => C.right_id f
 
-/-- A functor of cobordism categories. -/
+/-- A functor between two such categories.  A TQFT is moreover symmetric monoidal, which is not
+recorded here. -/
 structure TQFTFunctor (C D : CobordismCategory.{u, v}) where
   /-- The values on manifolds. -/
   objMap : C.Obj → D.Obj

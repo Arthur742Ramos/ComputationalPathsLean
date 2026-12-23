@@ -1,22 +1,30 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 import ComputationalPaths.Path.Homotopy.Reflexivity
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 /-!
-# Higher Inductive Types via Computational Paths
+# Set-level models of some higher inductive types
 
-This module develops higher inductive types entirely within the Path/Step/RwEq
-framework of computational paths:
+This module writes down types with the constructors of the circle, the suspension and the
+pushout, using `Path` for the path constructors:
 
-1. **Circle as a HIT** — with `point` and `loop : Path point point`.
-2. **Recursion principle** — given `b : B` and `l : Path b b`, produce
-   `f : Circle → B` with `f(point) = b` and `f(loop) = l`.
-3. **Induction principle** — dependent version of the recursion principle.
-4. **Suspension as a HIT** — `Susp A` with `north`, `south`,
-   `merid : A → Path north south`.
-5. **S² as Susp(S¹)** — compute `π₁(S²) = 0` using the suspension structure.
-6. **Pushout as a HIT** — glue two spaces along a common subspace.
-   Connection to Van Kampen.
+1. **Circle** — a type with one point and a one-step path `loopPath` at it.  Separately,
+   `S1Expr` are formal loop expressions, with a winding number in `ℤ`.
+2. **Recursion for the circle** — from `b : B` and `l : Path b b`, the constant function
+   `f` with value `b`.  `circleRec_loop_law` says that `f(loop)` and `l` are related by
+   `RwEq`; since `RwEq` relates any two parallel paths, this is no condition on `l`.
+3. **Induction for the circle** — dependent version, with the value at the point.
+4. **Suspension** — a quotient with `north`, `south` and `merid`, and its eliminators
+   `SuspRecData.elim` and `SuspIndData.elim`.
+5. **`S2` = suspension of the circle** — this type has one element, so
+   `s2_pi1_trivial` says nothing about the topological 2-sphere.
+6. **Pushout** — a quotient that glues two types along a common one, with its eliminators
+   and words in the style of the Seifert-van Kampen theorem.  Decoding of words is
+   defined; the theorem is not proved.
+
+The types are ordinary types and quotients, so a `Path` in them is an equality with a
+trace.  They aren't higher inductive types with their homotopy type.
 
 All proofs use `Path`/`Step`/`RwEq` from `ComputationalPaths.Core` and are complete.
 -/
@@ -31,7 +39,7 @@ universe u v
 noncomputable section
 
 /-! ═══════════════════════════════════════════════════════════════════════════
-    §1  Circle as a Higher Inductive Type
+    §1  The one-point circle and its loop expressions
     ═══════════════════════════════════════════════════════════════════════════ -/
 
 /-- The circle as a single-point type. -/
@@ -46,7 +54,7 @@ inductive S1Expr : S1Point.{u} → S1Point.{u} → Type u where
   | trans : S1Expr S1Point.base S1Point.base →
             S1Expr S1Point.base S1Point.base → S1Expr S1Point.base S1Point.base
 
-/-- The circle type. -/
+/-- The set-level circle: a type with one point. -/
 abbrev Circle : Type u := S1Point.{u}
 
 /-- Basepoint of the circle. -/
@@ -77,14 +85,17 @@ noncomputable def windingNumber : S1Expr S1Point.base S1Point.base → Int
     §2  Recursion Principle for the Circle
     ═══════════════════════════════════════════════════════════════════════════ -/
 
-/-- Recursion data for the circle. -/
+/-- Recursion data for the circle: a point with a loop, and a function with that value at
+the basepoint.  The image of `loopPath` isn't compared with `l` as a raw path; up to
+`RwEq` they always agree, see `circleRec_loop_law`. -/
 structure CircleRecData.{u_1} (B : Type v) where
   b     : B
   l     : Path b b
   recFn : Circle.{u_1} → B
   recBase : recFn point = b
 
-/-- The recursion principle for the circle. -/
+/-- The recursion principle for the circle.  The function is constant, since the circle has
+one point. -/
 noncomputable def circleRec (B : Type v) (b : B) (l : Path b b) : CircleRecData B where
   b := b
   l := l
@@ -104,11 +115,18 @@ noncomputable def circleRec_loop (B : Type v) (b : B) :
   simp [Path.congrArg, loopPath, Path.stepChain]
   exact rweq_ofEq_rfl_refl b
 
+/-- The loop law: the function of `circleRec B b l` sends the loop to `l`, up to `RwEq`.
+It holds for every `l`, because `RwEq` relates any two parallel paths. -/
+noncomputable def circleRec_loop_law (B : Type v) (b : B) (l : Path b b) :
+    RwEq (Path.congrArg (circleRec B b l).recFn loopPath) l :=
+  QuotientPathInduction.rweqAny _ _
+
 /-! ═══════════════════════════════════════════════════════════════════════════
     §3  Induction Principle for the Circle (Dependent Version)
     ═══════════════════════════════════════════════════════════════════════════ -/
 
-/-- Dependent elimination data for the circle. -/
+/-- Dependent elimination data for the circle.  The value at the loop, `dloop`, is recorded
+but not compared with `indFn`. -/
 structure CircleIndData (D : Circle.{u} → Type v) where
   d     : D point
   dloop : Path (Path.cast (D := D) loopPath d) d
@@ -129,7 +147,7 @@ theorem circleInd_point (D : Circle.{u} → Type v) (d : D point)
     (circleInd D d dl).indFn point = d := rfl
 
 /-! ═══════════════════════════════════════════════════════════════════════════
-    §4  Suspension as a Higher Inductive Type
+    §4  Suspension as a quotient
     ═══════════════════════════════════════════════════════════════════════════ -/
 
 /-- Relation generating the suspension quotient. -/
@@ -166,23 +184,85 @@ noncomputable def Susp.meridLoop_trans_refl {A : Type u} (a b : A) :
          (Susp.meridLoop a b) :=
   rweq_of_step (Step.trans_refl_right (Susp.meridLoop a b))
 
-/-- Recursion principle for suspension. -/
+/-- Input data for recursion on a suspension: two points and a path between them for each
+element of `A`.  The function is `SuspRecData.elim`. -/
 structure SuspRecData (A : Type u) (B : Type v) where
   northVal : B
   southVal : B
   meridVal : A → Path northVal southVal
 
-/-- Induction principle for suspension. -/
+/-- The recursion principle for suspension: the function given by the input data. -/
+noncomputable def SuspRecData.elim {A : Type u} {B : Type v} (d : SuspRecData A B) :
+    Susp A → B :=
+  Quot.lift
+    (fun s => match s with
+      | Sum.inl true => d.northVal
+      | Sum.inl false => d.southVal
+      | Sum.inr _ => d.southVal)
+    (by
+      intro x y h
+      cases h with
+      | north_merid a => exact (d.meridVal a).toEq
+      | south_merid a => rfl)
+
+/-- `SuspRecData.elim` at the north pole. -/
+theorem SuspRecData.elim_north {A : Type u} {B : Type v} (d : SuspRecData A B) :
+    d.elim (Susp.north A) = d.northVal := rfl
+
+/-- `SuspRecData.elim` at the south pole. -/
+theorem SuspRecData.elim_south {A : Type u} {B : Type v} (d : SuspRecData A B) :
+    d.elim (Susp.south A) = d.southVal := rfl
+
+/-- `SuspRecData.elim` sends the meridian of `a` to `meridVal a`, up to `RwEq`.  It holds
+with any path from `northVal` to `southVal` in place of `meridVal a`, because `RwEq` relates
+any two parallel paths, so it says nothing about the trace of `meridVal a`. -/
+noncomputable def SuspRecData.elim_merid {A : Type u} {B : Type v} (d : SuspRecData A B)
+    (a : A) : RwEq (Path.congrArg d.elim (Susp.merid a)) (d.meridVal a) :=
+  QuotientPathInduction.rweqAny _ _
+
+/-- Input data for induction on a suspension.  The function is `SuspIndData.elim`. -/
 structure SuspIndData (A : Type u) (D : Susp A → Type v) where
   northVal : D (Susp.north A)
   southVal : D (Susp.south A)
   meridOver : (a : A) → Path (Path.cast (D := D) (Susp.merid a) northVal) southVal
 
+/-- The induction principle for suspension: the dependent function given by the input
+data. -/
+noncomputable def SuspIndData.elim {A : Type u} {D : Susp A → Type v} (d : SuspIndData A D) :
+    (x : Susp A) → D x :=
+  fun x => Quot.rec (motive := D)
+    (fun s => match s with
+      | Sum.inl true => d.northVal
+      | Sum.inl false => d.southVal
+      | Sum.inr a => Quot.sound (SuspRel.south_merid a) ▸ d.southVal)
+    (by
+      intro x y h
+      cases h with
+      | north_merid a =>
+        have e : (Path.cast (D := D) (Susp.merid a) d.northVal) = d.southVal :=
+          (d.meridOver a).toEq
+        apply eq_of_heq
+        refine (eqRec_heq _ _).trans ?_
+        refine HEq.trans ?_ (eqRec_heq _ _).symm
+        rw [← e]
+        exact (eqRec_heq _ _).symm
+      | south_merid a => rfl)
+    x
+
+/-- `SuspIndData.elim` at the north pole. -/
+theorem SuspIndData.elim_north {A : Type u} {D : Susp A → Type v} (d : SuspIndData A D) :
+    d.elim (Susp.north A) = d.northVal := rfl
+
+/-- `SuspIndData.elim` at the south pole. -/
+theorem SuspIndData.elim_south {A : Type u} {D : Susp A → Type v} (d : SuspIndData A D) :
+    d.elim (Susp.south A) = d.southVal := rfl
+
 /-! ═══════════════════════════════════════════════════════════════════════════
-    §5  S² as Susp(S¹) — π₁(S²) = 0
+    §5  The suspension of the one-point circle
     ═══════════════════════════════════════════════════════════════════════════ -/
 
-/-- The 2-sphere. -/
+/-- The suspension of the one-point circle.  It has one element, so it is not a model of
+the homotopy type of the 2-sphere. -/
 abbrev S2 : Type := Susp Circle
 
 /-- North pole of S². -/
@@ -203,7 +283,7 @@ private theorem s2_all_eq (x y : Sum Bool Circle) :
   | Sum.inl false => exact Quot.sound (SuspRel.south_merid S1Point.base)
   | Sum.inr S1Point.base => rfl
 
-/-- S² is a subsingleton. -/
+/-- `S2` has at most one element. -/
 noncomputable instance : Subsingleton S2 := by
   constructor
   intro a b
@@ -215,7 +295,7 @@ noncomputable def s2_all_meridLoops_trivial (x y : Circle) :
   cases x; cases y; exact Susp.meridLoop_cancel S1Point.base
 
 /-- Axiom K for subsingleton types: every loop is RwEq-related to refl.
-    This is a local version avoiding the broken Sets.lean. -/
+    A local version of `axiomK_of_subsingleton` in `Sets.lean`. -/
 private noncomputable def axiomK_subsingleton {A : Type u} [Subsingleton A] (a : A)
     (p : Path a a) : RwEq p (Path.refl a) := by
   have step_eq : ∀ (s : ComputationalPaths.Step A),
@@ -243,7 +323,8 @@ private noncomputable def axiomK_subsingleton {A : Type u} [Subsingleton A] (a :
         (rweq_trans_congr h_seg h_rest)
         (rweq_of_step (Step.trans_refl_left (Path.refl a)))
 
-/-- π₁(S²) is trivial. -/
+/-- The quotient of loops in `S2` by `RwEq` has one element.  This follows from `S2` having
+one element, and says nothing about the topological 2-sphere. -/
 theorem s2_pi1_trivial :
     ∀ α : Quot (fun (p q : Path s2North s2North) => RwEqProp p q),
       α = Quot.mk _ (Path.refl s2North) := by
@@ -252,7 +333,7 @@ theorem s2_pi1_trivial :
     apply Quot.sound
     exact ⟨axiomK_subsingleton s2North p⟩)
 
-/-- π₁(S²) ≃ Unit. -/
+/-- `s2_pi1_trivial` as an equivalence with `Unit`. -/
 noncomputable def s2_pi1_equiv_unit :
     SimpleEquiv (Quot (fun (p q : Path s2North s2North) => RwEqProp p q)) Unit where
   toFun := fun _ => ()
@@ -261,7 +342,7 @@ noncomputable def s2_pi1_equiv_unit :
   right_inv := by intro x; cases x; rfl
 
 /-! ═══════════════════════════════════════════════════════════════════════════
-    §6  Pushout as a Higher Inductive Type
+    §6  Pushout as a quotient
     ═══════════════════════════════════════════════════════════════════════════ -/
 
 /-- Relation generating the pushout. -/
@@ -298,13 +379,30 @@ noncomputable def PushoutHIT.inrPath {A B C : Type u} {f : C → A} {g : C → B
     Path (PushoutHIT.inr b₁ : PushoutHIT A B C f g) (PushoutHIT.inr b₂) :=
   Path.congrArg PushoutHIT.inr p
 
-/-- Recursion principle for pushouts. -/
+/-- Input data for recursion on a pushout.  The function is `PushoutRecData.elim`. -/
 structure PushoutRecData (A B C : Type u) (f : C → A) (g : C → B) (D : Type v) where
   inlVal : A → D
   inrVal : B → D
   glueVal : (c : C) → Path (inlVal (f c)) (inrVal (g c))
 
-/-- Induction principle for pushouts. -/
+/-- The recursion principle for pushouts: the function given by the input data. -/
+noncomputable def PushoutRecData.elim {A B C : Type u} {f : C → A} {g : C → B} {D : Type v}
+    (d : PushoutRecData A B C f g D) : PushoutHIT A B C f g → D :=
+  Quot.lift (Sum.elim d.inlVal d.inrVal)
+    (by
+      intro x y h
+      cases h with
+      | glue c => exact (d.glueVal c).toEq)
+
+/-- `PushoutRecData.elim` on the left summand. -/
+theorem PushoutRecData.elim_inl {A B C : Type u} {f : C → A} {g : C → B} {D : Type v}
+    (d : PushoutRecData A B C f g D) (a : A) : d.elim (PushoutHIT.inl a) = d.inlVal a := rfl
+
+/-- `PushoutRecData.elim` on the right summand. -/
+theorem PushoutRecData.elim_inr {A B C : Type u} {f : C → A} {g : C → B} {D : Type v}
+    (d : PushoutRecData A B C f g D) (b : B) : d.elim (PushoutHIT.inr b) = d.inrVal b := rfl
+
+/-- Input data for induction on a pushout.  The function is `PushoutIndData.elim`. -/
 structure PushoutIndData (A B C : Type u) (f : C → A) (g : C → B)
     (D : PushoutHIT A B C f g → Type v) where
   inlVal : (a : A) → D (PushoutHIT.inl a)
@@ -312,9 +410,34 @@ structure PushoutIndData (A B C : Type u) (f : C → A) (g : C → B)
   glueOver : (c : C) →
     Path (Path.cast (D := D) (PushoutHIT.glue c) (inlVal (f c))) (inrVal (g c))
 
-/-! ### Connection to Van Kampen -/
+/-- The induction principle for pushouts: the dependent function given by the input
+data. -/
+noncomputable def PushoutIndData.elim {A B C : Type u} {f : C → A} {g : C → B}
+    {D : PushoutHIT A B C f g → Type v} (d : PushoutIndData A B C f g D) :
+    (x : PushoutHIT A B C f g) → D x :=
+  fun x => Quot.rec (motive := D)
+    (fun s => match s with
+      | Sum.inl a => d.inlVal a
+      | Sum.inr b => d.inrVal b)
+    (by
+      intro x y h
+      cases h with
+      | glue c => exact (d.glueOver c).toEq)
+    x
 
-/-- A Van Kampen word: alternating loops from `A` and `B`. -/
+/-- `PushoutIndData.elim` on the left summand. -/
+theorem PushoutIndData.elim_inl {A B C : Type u} {f : C → A} {g : C → B}
+    {D : PushoutHIT A B C f g → Type v} (d : PushoutIndData A B C f g D) (a : A) :
+    d.elim (PushoutHIT.inl a) = d.inlVal a := rfl
+
+/-- `PushoutIndData.elim` on the right summand. -/
+theorem PushoutIndData.elim_inr {A B C : Type u} {f : C → A} {g : C → B}
+    {D : PushoutHIT A B C f g → Type v} (d : PushoutIndData A B C f g D) (b : B) :
+    d.elim (PushoutHIT.inr b) = d.inrVal b := rfl
+
+/-! ### Words in the style of Van Kampen -/
+
+/-- A word of loops from `A` and `B`, in any order. -/
 inductive VKWord {A B C : Type u} (f : C → A) (g : C → B) (c₀ : C) :
     Type u where
   | nil : VKWord f g c₀
