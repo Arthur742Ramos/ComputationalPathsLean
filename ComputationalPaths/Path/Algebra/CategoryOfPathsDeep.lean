@@ -11,7 +11,8 @@
   of the library's `ComputationalPaths.Path`, whose paths carry an equation.
 
   Reversal `Path.symm` turns composites around, but it is no inverse: `p.trans p.symm` has
-  twice the length of `p`.  A functor is given by a map of objects and a map of steps.
+  twice the length of `p`.  A `PathFunctor` is given by a map of objects and a map of steps to
+  steps, so it keeps the length.  Functors that send a step to a longer path aren't covered.
 
   The Yoneda lemma is stated for functors to types (`PathAction`): natural maps from the
   paths that start at `a` to `F` correspond to the elements of `F` at `a` (`yoneda_left_inv`,

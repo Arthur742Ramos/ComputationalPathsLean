@@ -4,7 +4,7 @@
 The CwF is the one of `CwFDeep`: contexts are Lean types and type families are types in
 context. This file adds booleans, natural numbers with their eliminator, and binary
 products, with their computation rules and their stability under substitution.
-These rules are equalities that hold by `rfl`.
+These rules are equalities, and all but `boolElim_subst` hold by `rfl`.
 
 For the identity type, symmetry and transitivity are given by operations on paths, and
 the groupoid laws are `RwEq`s in each point of the context. W-types and universes are not
@@ -48,6 +48,14 @@ theorem boolElim_true {Γ : Ctx} {C : Ty Γ} (ct cf : Tm Γ C) :
 theorem boolElim_false {Γ : Ctx} {C : Ty Γ} (ct cf : Tm Γ C) :
     boolElim ct cf (falseTm Γ) = cf := rfl
 
+theorem boolElim_subst {Γ Δ : Ctx} {C : Ty Γ} (ct cf : Tm Γ C) (b : Tm Γ (BoolTy Γ))
+    (σ : Sub Δ Γ) :
+    tmSub (boolElim ct cf b) σ =
+      boolElim (C := tySub C σ) (tmSub ct σ) (tmSub cf σ) (tmSub b σ) := by
+  funext δ
+  simp only [tmSub, boolElim]
+  cases b (σ δ) <;> rfl
+
 /-! ## Natural number type former -/
 
 noncomputable def NatTy (Γ : Ctx) : Ty Γ := fun _ => Nat
@@ -82,6 +90,14 @@ theorem natElim_succ {Γ : Ctx} (C : Ty (ctxExt Γ (NatTy Γ)))
     (z : Tm Γ (fun γ => C ⟨γ, Nat.zero⟩))
     (s : (γ : Γ) → (n : Nat) → C ⟨γ, n⟩ → C ⟨γ, Nat.succ n⟩) (n : Tm Γ (NatTy Γ)) :
     natElim C z s (succTm n) = fun γ => s γ (n γ) (natElim C z s n γ) := rfl
+
+/-- The eliminator is stable under substitution. -/
+theorem natElim_subst {Γ Δ : Ctx} (C : Ty (ctxExt Γ (NatTy Γ)))
+    (z : Tm Γ (fun γ => C ⟨γ, Nat.zero⟩))
+    (s : (γ : Γ) → (n : Nat) → C ⟨γ, n⟩ → C ⟨γ, Nat.succ n⟩) (n : Tm Γ (NatTy Γ))
+    (σ : Sub Δ Γ) :
+    tmSub (natElim C z s n) σ =
+      natElim (tySub C (fun ⟨δ, k⟩ => ⟨σ δ, k⟩)) (tmSub z σ) (fun δ => s (σ δ)) (tmSub n σ) := rfl
 
 /-! ## Path-level identity type coherences -/
 
@@ -237,6 +253,9 @@ theorem pairTm_eta {Γ : Ctx} {A B : Ty Γ} (t : Tm Γ (ProdTy A B)) :
 
 theorem prodTy_subst {Γ Δ : Ctx} {A B : Ty Γ} (σ : Sub Δ Γ) :
     tySub (ProdTy A B) σ = ProdTy (tySub A σ) (tySub B σ) := rfl
+
+theorem pairTm_subst {Γ Δ : Ctx} {A B : Ty Γ} (a : Tm Γ A) (b : Tm Γ B) (σ : Sub Δ Γ) :
+    tmSub (pairTm a b) σ = pairTm (tmSub a σ) (tmSub b σ) := rfl
 
 /-! ## Composition coherences for substitutions -/
 

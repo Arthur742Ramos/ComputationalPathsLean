@@ -730,7 +730,7 @@ noncomputable def taylor_idem_symm {A : Type u} {n : Nat} (t : TaylorOp A n) (x 
   Path.symm (t.idempotent x)
 
 -- ============================================================================
--- SECTION 18: Pixley Operations and Congruence Distributivity
+-- SECTION 18: Pixley Operations
 -- ============================================================================
 
 /-- A Pixley operation -/

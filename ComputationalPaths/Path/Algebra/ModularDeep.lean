@@ -11,7 +11,8 @@ hypothesis:
 
 - Fermat and Euler: `fermatStep` and `eulerStep` are the law `a^(m+n) = a^m · a^n`.
   `eulerSimplify` and `eulerDouble` assume a path from `a^φ` to 1, and `fermatToOne` assumes one
-  from `a^p` to `a`. Neither theorem is proved, and the rules alone give such a path only for
+  from `a^p` to `a`. Neither theorem is proved. For `φ = 0` and for `p = 1` the paths are
+  `powZero` and `powOne`. For `φ ≥ 1` and `p ≥ 2` the rules alone give such a path only for
   special `a`, such as 1.
 - Chinese remainder theorem: `crtFactor` is distributivity, and the other paths named after
   the theorem assume that `t² + s²` rewrites to 1.

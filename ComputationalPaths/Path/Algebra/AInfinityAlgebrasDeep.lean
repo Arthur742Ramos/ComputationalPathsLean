@@ -9,8 +9,12 @@ universe u
 `AInfExpr` is a language of terms for A∞-algebras, and `AInfStep` lists rewrite rules
 between them.  The rules are assumed, not proved from a definition of A∞-algebras.
 In particular formality, minimal models and Kadeishvili's theorem are rules here, and
-they apply to every term.  Signs are left out except in the fourth Stasheff relation.
-Its signs there are the ones for inputs of even degree: the terms carry no degrees, so
+they apply to every term.  So is `m2_comm_homotopy`: the product of an A∞-algebra need
+not be commutative up to homotopy.
+
+The Stasheff relation for two inputs is `stasheff_3` and the one for three inputs is
+`stasheff_4_m1m3`; the numbers in these names are one too high.  Signs are left out except
+in the relation for three inputs.  Its signs there are the ones for inputs of even degree: the terms carry no degrees, so
 the Koszul signs `(-1)^|x|` and `(-1)^(|x| + |y|)` on the second and third insertion of
 `m₁` don't appear, and for odd inputs the rule is only a formal approximation.
 
@@ -211,11 +215,11 @@ inductive AInfStep : AInfExpr → AInfExpr → Type where
                              (AInfExpr.add (AInfExpr.mul a b) (AInfExpr.mul a c))
   -- m1 is a differential: m1² = 0
   | m1_squared_zero : AInfStep (AInfExpr.m1 (AInfExpr.m1 x)) AInfExpr.zero
-  -- m1 is a derivation of m2 (Stasheff relation n=3)
+  -- m1 is a derivation of m2 (the Stasheff relation for two inputs)
   | stasheff_3 : AInfStep (AInfExpr.m1 (AInfExpr.m2 x y))
                            (AInfExpr.add (AInfExpr.m2 (AInfExpr.m1 x) y)
                                          (AInfExpr.m2 x (AInfExpr.m1 y)))
-  -- Stasheff relation n=4, solved for m1∘m3: the associator minus m3∘d
+  -- The Stasheff relation for three inputs, solved for m1∘m3: the associator minus m3∘d
   | stasheff_4_m1m3 : AInfStep (AInfExpr.m1 (AInfExpr.m3 x y z))
                                 (AInfExpr.add
                                   (AInfExpr.add
@@ -225,7 +229,7 @@ inductive AInfStep : AInfExpr → AInfExpr → Type where
                                     (AInfExpr.add (AInfExpr.m3 (AInfExpr.m1 x) y z)
                                       (AInfExpr.add (AInfExpr.m3 x (AInfExpr.m1 y) z)
                                                     (AInfExpr.m3 x y (AInfExpr.m1 z))))))
-  -- m2 graded commutativity (up to homotopy)
+  -- Commutativity of m2 up to homotopy, an extra assumption that is no law of A∞-algebras
   | m2_comm_homotopy : AInfStep (AInfExpr.m2 x y)
                                  (AInfExpr.add (AInfExpr.m2 y x)
                                                (AInfExpr.m1 (AInfExpr.m3 x y (AInfExpr.one))))

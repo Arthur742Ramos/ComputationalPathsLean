@@ -156,10 +156,11 @@ theorem transport_endpoint_correct : (p : Path a b) →
   | .cons _ p => transport_endpoint_correct p
 
 -- ============================================================
--- §6  J-eliminator (path induction)
+-- §6  Case analysis on paths
 -- ============================================================
 
-/-- Theorem 17 – J-eliminator: induction on Path structure. -/
+/-- Theorem 17 – case analysis on a path: it is empty or it starts with a step.  The J rule of type
+theory needs only the case of the empty path; for words that isn't enough. -/
 noncomputable def J_elim {C : (b : HPoint) → Path a b → Prop}
     (base : C a (.nil a))
     (step : ∀ {b c} (s : Step a b) (q : Path b c), C c (.cons s q))
@@ -168,7 +169,7 @@ noncomputable def J_elim {C : (b : HPoint) → Path a b → Prop}
   | nil => exact base
   | cons s q _ => exact step s q
 
-/-- Theorem 18 – J computes on refl. -/
+/-- Theorem 18 – `J_elim` at the empty path, by proof irrelevance. -/
 theorem J_refl_computes {C : (b : HPoint) → Path a b → Prop}
     (base : C a (.nil a))
     (step : ∀ {b c} (s : Step a b) (q : Path b c), C c (.cons s q))
@@ -547,7 +548,7 @@ theorem trunclevel_add_succ (t : TruncLevel) (n : Nat) :
     t.add (n + 1) = .succ (t.add n) := rfl
 
 -- ============================================================
--- §17  Eckmann–Hilton / Loop2
+-- §17  2-loops
 -- ============================================================
 
 abbrev Loop2 (a : HPoint) := Path2 (Path.refl a) (Path.refl a)

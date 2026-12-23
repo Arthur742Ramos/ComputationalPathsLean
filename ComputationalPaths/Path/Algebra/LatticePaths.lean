@@ -10,8 +10,8 @@ total preorder. `pathMeet` picks the shorter of two paths and `pathJoin` the lon
 - `pathMeet` and `pathJoin` are idempotent and satisfy the absorption laws
 - `congrArg_pathMeet`, `congrArg_pathJoin`, `symm_pathMeet`, `symm_pathJoin`: `congrArg f` and
   `symm` keep both operations
-- `pathMeet_not_comm`: the operations aren't commutative, since two different paths can have the
-  same length. So this is no lattice in the usual sense
+- `pathMeet_not_comm`, `pathJoin_not_comm`: the operations aren't commutative, since two different
+  paths can have the same length. So this is no lattice in the usual sense
 - `trans_symm_cancel`, `symm_trans_cancel`: a loop and its inverse compose to the equation of
   the empty path. These are inverse laws, not laws for complements in a lattice
 -/
@@ -92,6 +92,12 @@ theorem pathMeet_not_comm : ∃ p q : Path true true, pathMeet p q ≠ pathMeet 
   refine ⟨⟨[⟨true, true, rfl⟩], rfl⟩, ⟨[⟨false, false, rfl⟩], rfl⟩, fun h => ?_⟩
   have h1 := _root_.congrArg Path.steps h
   simp [pathMeet] at h1
+
+/-- Two different loops of the same length: `pathJoin` picks the second one in both orders. -/
+theorem pathJoin_not_comm : ∃ p q : Path true true, pathJoin p q ≠ pathJoin q p := by
+  refine ⟨⟨[⟨true, true, rfl⟩], rfl⟩, ⟨[⟨false, false, rfl⟩], rfl⟩, fun h => ?_⟩
+  have h1 := _root_.congrArg Path.steps h
+  simp [pathJoin] at h1
 
 /-- Meet agrees at proof level (UIP). -/
 theorem pathMeet_toEq {a b : A} (p q : Path a b) :
