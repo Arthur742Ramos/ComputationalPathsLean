@@ -153,7 +153,8 @@ open PreAdditiveCategory (IsIso zero_comp comp_zero neg_comp comp_neg)
 /-! ## Shift functor -/
 
 /-- A shift (suspension) functor on a preadditive category: an additive functor from the category
-to itself that is an equivalence, which is stated as fully faithful and essentially surjective. -/
+to itself that is an equivalence, which is stated as fully faithful and essentially surjective.
+Verdier and Neeman ask for an automorphism, which is a special case. -/
 structure ShiftFunctor (C : PreAdditiveCategory.{u}) where
   /-- Action on objects. -/
   shiftObj : C.Obj → C.Obj
@@ -400,7 +401,8 @@ def OctahedralAxiom {C : PreAdditiveCategory.{u}} {T : ShiftFunctor C}
       C.comp k v = j ∧ C.comp v q = C.comp r (T.shiftHom f)
 
 /-- Verdier's axioms TR1 to TR4 for a class of distinguished triangles (Verdier, *Des catégories
-dérivées des catégories abéliennes*, II.1; Neeman, *Triangulated Categories*, 1.1.2 and 1.3.13). -/
+dérivées des catégories abéliennes*, II.1; Neeman, *Triangulated Categories*, 1.1.2 and 1.3.13, who
+states TR4 with mapping cones instead of the octahedron). -/
 structure IsTriangulation (C : PreAdditiveCategory.{u}) (T : ShiftFunctor C)
     (distinguished : Triangle C T → Prop) : Prop where
   /-- TR1: a triangle that is isomorphic to a distinguished one is distinguished. -/

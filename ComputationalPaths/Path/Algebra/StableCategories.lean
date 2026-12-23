@@ -2,7 +2,7 @@
 # Stable Categories with Path-valued Structure
 
 This module adds to `ComputationalPaths.Path.Homotopy.StableCategory` a suspension with paths for
-its laws, exact triangles with paths, data for Verdier quotients, and rewrite steps.
+its laws, exact triangles with paths, parts of the data of a Verdier quotient, and rewrite steps.
 
 ## Key Results
 
@@ -11,7 +11,8 @@ its laws, exact triangles with paths, data for Verdier quotients, and rewrite st
 - `ExactTrianglePath`: exact triangles with Path witnesses
 - `OctahedralPath`: the composite of two maps is the first map of a distinguished triangle.  The
   octahedral axiom itself is `OctahedralAxiom`, which every `TriangulatedCategory` satisfies.
-- `VerdierData`: Verdier quotient construction data
+- `VerdierData`: a map on objects that is constant on a class of objects.  The Verdier quotient, its
+  morphisms and its universal property are not constructed.
 - `StableInfinityData`: stable infinity-category skeleton
 
 ## References
@@ -71,7 +72,8 @@ noncomputable def StableSuspension.ofShift (C : PreAdditiveCategory)
 
 /-! ## Desuspension -/
 
-/-- Desuspension data: a right adjoint to suspension. -/
+/-- Maps on objects and on morphisms, with the unit and the counit that a right adjoint of the
+suspension has.  The laws of a functor, naturality and the triangle identities are not recorded. -/
 structure Desuspension (C : PreAdditiveCategory) (S : StableSuspension C) where
   /-- Desuspension on objects. -/
   desuspObj : C.Obj → C.Obj
@@ -129,7 +131,9 @@ noncomputable def trivialOctahedral (TC : TriangulatedCategory) :
 
 /-! ## Verdier quotient data -/
 
-/-- A thick subcategory: closed under shifts and direct summands. -/
+/-- A class of objects that is closed under the shift and contains the zero objects.  A thick
+subcategory is also closed under the inverse shift, isomorphisms, third objects of distinguished
+triangles and direct summands; these conditions are not recorded. -/
 structure ThickSubcategory (TC : TriangulatedCategory) where
   /-- Membership predicate on objects. -/
   mem : TC.cat.Obj → Prop
@@ -138,26 +142,30 @@ structure ThickSubcategory (TC : TriangulatedCategory) where
   /-- Contains zero (if it exists). -/
   zero_mem : ∀ (Z : ZeroObject TC.cat), mem Z.zero
 
-/-- Verdier quotient construction data. -/
+/-- A map on objects that sends all objects of the subcategory to one value.  This is not the
+Verdier quotient: it has no morphisms here, and in the usual construction the objects of the
+subcategory become isomorphic to zero, not equal. -/
 structure VerdierData (TC : TriangulatedCategory) where
-  /-- The thick subcategory to quotient by. -/
+  /-- The class of objects to quotient by. -/
   sub : ThickSubcategory TC
-  /-- The quotient category objects. -/
+  /-- The values of the map. -/
   quotObj : Type u
   /-- Projection on objects. -/
   proj : TC.cat.Obj → quotObj
-  /-- Objects in the subcategory map to the same quotient class. -/
+  /-- Objects in the subcategory have the same value. -/
   proj_eq : ∀ X, sub.mem X → ∀ Y, sub.mem Y → proj X = proj Y
 
-/-- A localization sequence: a fiber sequence of triangulated categories. -/
+/-- A triangulated category with a class of objects and `VerdierData` for which the objects of the
+class are exactly those with the same value as one of its members.  The functors of a localization
+sequence are not recorded. -/
 structure LocalizationSequence.{u_1, u_2} where
   /-- The ambient triangulated category. -/
   ambient : TriangulatedCategory.{u_1}
   /-- The subcategory. -/
   sub : ThickSubcategory ambient
-  /-- The Verdier quotient. -/
+  /-- The map on objects.  Its own class `verdier.sub` is not required to be `sub`. -/
   verdier : VerdierData.{u_2, _} ambient
-  /-- The subcategory agrees with the kernel of projection. -/
+  /-- An object with the same value as an object of `sub` is in `sub`. -/
   kernel_eq : ∀ X : ambient.cat.Obj,
     sub.mem X ↔ ∃ Y, sub.mem Y ∧ verdier.proj X = verdier.proj Y
 
