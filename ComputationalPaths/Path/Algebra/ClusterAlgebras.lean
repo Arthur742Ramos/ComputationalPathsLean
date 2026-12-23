@@ -261,9 +261,9 @@ noncomputable def MutatedSeed.identity (n : Nat) (S : Seed n) (k : Fin n)
   skew_preserved := S.matrix.skew_symm
   diag_preserved := S.matrix.diag_zero
 
-/-- The converse: if the matrix is unchanged, the column at `k` vanishes. -/
+/-- The converse: if mutation leaves the entries in column `k` unchanged, they vanish. -/
 theorem MutatedSeed.column_eq_zero {n : Nat} {S : Seed n} {k : Fin n} (M : MutatedSeed n S k)
-    (h : M.new_matrix = S.matrix) (i : Fin n) : S.matrix.entry i k = 0 := by
+    {i : Fin n} (h : M.new_matrix.entry i k = S.matrix.entry i k) : S.matrix.entry i k = 0 := by
   have h₁ := (M.entry_mutated i k).toEq
   rw [h, mutateEntry, if_pos (Or.inr rfl)] at h₁
   omega

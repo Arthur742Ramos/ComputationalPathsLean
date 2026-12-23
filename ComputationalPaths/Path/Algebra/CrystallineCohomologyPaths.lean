@@ -425,13 +425,14 @@ end CrystallineDeRhamComparison
 
 /-! ## F-Crystals -/
 
-/-- An F-crystal. -/
-structure FCrystal (R : Type u) where
+/-- An F-crystal over a ring with a Frobenius: a module with an additive map that is
+semilinear over the ring endomorphism `sigma`. -/
+structure FCrystal (R : Type u) [CommRing R] where
   module : Type u
   add : module → module → module
   zero : module
   smul : R → module → module
-  sigma : R → R  -- the Frobenius of the base
+  sigma : R →+* R  -- the Frobenius of the base
   frobenius : module → module
   add_assoc : ∀ a b c, Path (add (add a b) c) (add a (add b c))
   add_zero : ∀ a, Path (add a zero) a
@@ -439,10 +440,15 @@ structure FCrystal (R : Type u) where
   frob_additive : ∀ a b, Path (frobenius (add a b)) (add (frobenius a) (frobenius b))
   frob_linear : ∀ (r : R) (m : module),
     Path (frobenius (smul r m)) (smul (sigma r) (frobenius m))  -- semilinearity
+  one_smul : ∀ a, Path (smul 1 a) a
+  zero_smul : ∀ a, Path (smul 0 a) zero
+  mul_smul : ∀ r s a, Path (smul (r * s) a) (smul r (smul s a))
+  add_smul : ∀ r s a, Path (smul (r + s) a) (add (smul r a) (smul s a))
+  smul_add : ∀ r a b, Path (smul r (add a b)) (add (smul r a) (smul r b))
 
 namespace FCrystal
 
-variable {R : Type u} (FC : FCrystal R)
+variable {R : Type u} [CommRing R] (FC : FCrystal R)
 
 noncomputable def add_assoc_eq (a b c : FC.module) :
     FC.add (FC.add a b) c = FC.add a (FC.add b c) :=
@@ -455,9 +461,32 @@ noncomputable def frob_additive_eq (a b : FC.module) :
     FC.frobenius (FC.add a b) = FC.add (FC.frobenius a) (FC.frobenius b) :=
   (FC.frob_additive a b).toEq
 
-noncomputable def frob_zero :
-    Path (FC.frobenius FC.zero) (FC.frobenius FC.zero) :=
-  Path.refl _
+/-- Frobenius keeps zero: `F(0) = F(0 • 0) = σ(0) • F(0) = 0 • F(0) = 0`. -/
+noncomputable def frob_zero : Path (FC.frobenius FC.zero) FC.zero :=
+  Path.trans (congrArg FC.frobenius (Path.symm (FC.zero_smul FC.zero)))
+    (Path.trans (FC.frob_linear 0 FC.zero)
+      (Path.trans (congrArg (fun r => FC.smul r (FC.frobenius FC.zero))
+          (Path.stepChain (map_zero FC.sigma)))
+        (FC.zero_smul _)))
+
+/-- The unit F-crystal: the base ring with its Frobenius. -/
+noncomputable def unit (σ : R →+* R) : FCrystal R where
+  module := R
+  add := (· + ·)
+  zero := 0
+  smul := (· * ·)
+  sigma := σ
+  frobenius := σ
+  add_assoc := fun a b c => Path.stepChain (_root_.add_assoc a b c)
+  add_zero := fun a => Path.stepChain (_root_.add_zero a)
+  zero_add := fun a => Path.stepChain (_root_.zero_add a)
+  frob_additive := fun a b => Path.stepChain (map_add σ a b)
+  frob_linear := fun r m => Path.stepChain (map_mul σ r m)
+  one_smul := fun a => Path.stepChain (_root_.one_mul a)
+  zero_smul := fun a => Path.stepChain (MulZeroClass.zero_mul a)
+  mul_smul := fun r s a => Path.stepChain (_root_.mul_assoc r s a)
+  add_smul := fun r s a => Path.stepChain (_root_.add_mul r s a)
+  smul_add := fun r a b => Path.stepChain (_root_.mul_add r a b)
 
 noncomputable def add_four_assoc (a b c d : FC.module) :
     Path (FC.add (FC.add (FC.add a b) c) d)
