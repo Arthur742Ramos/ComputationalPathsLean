@@ -90,36 +90,20 @@ variable {i₁ : H → G₁} {i₂ : H → G₂}
 
 theorem word_length_concat (w₁ w₂ : FreeProductWord G₁ G₂) :
     FreeProductWord.length (FreeProductWord.concat w₁ w₂) =
-      FreeProductWord.length w₁ + FreeProductWord.length w₂ := by
-  induction w₁ with
-  | nil =>
-      simp [FreeProductWord.concat, FreeProductWord.length]
-  | consLeft x rest ih =>
-      simp only [FreeProductWord.concat, word_length_consLeft, ih]
-      omega
-  | consRight y rest ih =>
-      simp only [FreeProductWord.concat, word_length_consRight, ih]
-      omega
+      FreeProductWord.length w₁ + FreeProductWord.length w₂ :=
+  FreeProductWord.length_concat w₁ w₂
 
 theorem amalgRelation_preserves_length
     {w₁ w₂ : FreeProductWord G₁ G₂}
     (h : AmalgRelation i₁ i₂ w₁ w₂) :
-    FreeProductWord.length w₁ = FreeProductWord.length w₂ := by
-  cases h <;>
-    simp only [word_length_concat, FreeProductWord.singleLeft,
-      FreeProductWord.singleRight, word_length_consLeft, word_length_consRight,
-      word_length_nil] <;>
-    omega
+    FreeProductWord.length w₁ = FreeProductWord.length w₂ :=
+  (AmalgEquiv.step h).length_eq
 
 theorem amalgEquiv_preserves_length
     {w₁ w₂ : FreeProductWord G₁ G₂}
     (h : AmalgEquiv i₁ i₂ w₁ w₂) :
-    FreeProductWord.length w₁ = FreeProductWord.length w₂ := by
-  induction h with
-  | refl _ => rfl
-  | step h => exact amalgRelation_preserves_length h
-  | symm _ ih => exact ih.symm
-  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+    FreeProductWord.length w₁ = FreeProductWord.length w₂ :=
+  h.length_eq
 
 /-- Word length descends to the amalgamation-only quotient. -/
 noncomputable def amalgLength :
