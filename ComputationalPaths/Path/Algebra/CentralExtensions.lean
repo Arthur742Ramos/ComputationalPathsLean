@@ -16,7 +16,7 @@ extensions of cyclic groups.
 | `comm_of_split`                 | A split extension of a commutative group is commutative |
 | `comm_of_cyclic`                | A central extension of a cyclic group is commutative |
 | `stem_of_cyclic`                | So cyclic groups have no stem extension          |
-| `heisenberg_stem`               | The Heisenberg group is a stem extension         |
+| `heisenbergStem`                | The Heisenberg group is a stem extension         |
 | `lift_unique`                   | Lifts from a perfect group are unique            |
 
 ## References
@@ -43,6 +43,8 @@ namespace Algebra
 namespace CentralExtensions
 
 universe u v w
+
+open scoped commutatorElement
 
 /-! ## Central Extensions -/
 
@@ -229,20 +231,25 @@ theorem comm_of_cyclic (X : CentralExtension A E G) (g : G)
 
 /-! ## Stem Extensions -/
 
-/-- A stem extension: every element of the kernel is a commutator. -/
+/-- A stem extension: the kernel lies in the commutator subgroup. -/
 structure StemExtension (A : Type u) (E : Type v) (G : Type w) [CommGroup A] [Group E]
     [Group G] extends CentralExtension A E G where
-  /-- The kernel consists of commutators. -/
-  stem_property : ∀ a : A, ∃ x y : E, injection a = x * y * x⁻¹ * y⁻¹
+  /-- The kernel consists of products of commutators. -/
+  stem_property : ∀ a : A, injection a ∈ commutator E
 
 /-- A stem extension of a cyclic group has a trivial kernel, so the Schur multiplier of a
 cyclic group is trivial. -/
 theorem stem_of_cyclic (X : StemExtension A E G) (g : G)
     (hg : ∀ h : G, ∃ n : Int, g ^ n = h) (a : A) : a = 1 := by
-  obtain ⟨x, y, h⟩ := X.stem_property a
+  have h1 : commutator E ≤ ⊥ := by
+    rw [commutator_def, Subgroup.commutator_le]
+    intro x _ y _
+    rw [Subgroup.mem_bot, commutatorElement_def,
+      comm_of_cyclic X.toCentralExtension g hg x y]
+    group
   apply X.injective
-  rw [h, map_one, comm_of_cyclic X.toCentralExtension g hg x y]
-  group
+  rw [map_one]
+  exact Subgroup.mem_bot.1 (h1 (X.stem_property a))
 
 end Commutative
 
@@ -274,11 +281,16 @@ theorem heisenberg_commutator {R : Type u} [Ring R] (r : R) :
 noncomputable def heisenbergStem (R : Type u) [Ring R] :
     StemExtension (Multiplicative R) (heisenberg R).Ext (Multiplicative (R × R)) where
   toCentralExtension := (heisenberg R).extension
-  stem_property := fun a =>
-    ⟨⟨1, Multiplicative.ofAdd (a.toAdd, 0)⟩, ⟨1, Multiplicative.ofAdd (0, 1)⟩, by
-      rw [← heisenberg_commutator a.toAdd]
+  stem_property := fun a => by
+    let x : (heisenberg R).Ext := ⟨1, Multiplicative.ofAdd (a.toAdd, 0)⟩
+    let y : (heisenberg R).Ext := ⟨1, Multiplicative.ofAdd (0, 1)⟩
+    have h : (heisenberg R).extension.injection a * (y * x) = x * y :=
+      heisenberg_commutator a.toAdd
+    have h1 : (heisenberg R).extension.injection a = ⁅x, y⁆ := by
+      rw [commutatorElement_def, ← h]
       group
-      rfl⟩
+    rw [h1, commutator_def]
+    exact Subgroup.commutator_mem_commutator (Subgroup.mem_top x) (Subgroup.mem_top y)
 
 /-- It has no homomorphic section, so its cocycle is not a coboundary. -/
 theorem heisenberg_not_split : IsEmpty (heisenberg Int).Trivialization := by
@@ -291,8 +303,6 @@ theorem heisenberg_not_split : IsEmpty (heisenberg Int).Trivialization := by
   exact absurd h2 (by decide)
 
 /-! ## Lifts from perfect groups -/
-
-open scoped commutatorElement
 
 /-- Two homomorphisms from a perfect group to a central extension that agree in the quotient
 are equal.  This is the uniqueness in the universal property of a universal central

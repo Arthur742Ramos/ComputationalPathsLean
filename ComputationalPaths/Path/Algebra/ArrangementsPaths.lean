@@ -15,7 +15,9 @@ deletion-restriction formula, and Zaslavsky's theorem for the braid arrangement.
 | `deletion_restriction`    | The counts for deletion and restriction           |
 | `braid_count`             | Points off the braid arrangement                  |
 | `braidPoly_eq_count`      | Its characteristic polynomial, with roots 0, …, n-1 |
-| `chamber_unique`          | A chamber is an ordering of the coordinates       |
+| `Chamber`                 | Points off an arrangement, up to being on the same sides |
+| `chamber_unique`          | A point off the braid arrangement orders the coordinates |
+| `braidChamberEquiv`       | Its chambers correspond to the permutations       |
 | `zaslavsky_braid`         | `|χ(-1)|` is the number of chambers               |
 
 ## References
@@ -29,8 +31,10 @@ import ComputationalPaths.Path.Basic.Core
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Fintype.Perm
+import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Order.Fin.Basic
+import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
@@ -97,13 +101,16 @@ def diagonal {n : Nat} (i j : Fin n) : Hyperplane n where
   normal := fun k => (if k = i then 1 else 0) - (if k = j then 1 else 0)
   offset := 0
 
+/-- The left side of its equation. -/
+theorem diagonal_sum {n : Nat} (i j : Fin n) {R : Type} [CommRing R] (x : Fin n → R) :
+    ∑ k, ((diagonal i j).normal k : R) * x k = x i - x j := by
+  simp [diagonal, sub_mul, Finset.sum_sub_distrib]
+
 /-- Its points. -/
 theorem diagonal_contains {n : Nat} (i j : Fin n) {R : Type} [CommRing R] (x : Fin n → R) :
     (diagonal i j).Contains x ↔ x i = x j := by
-  have h : ∑ k, ((diagonal i j).normal k : R) * x k = x i - x j := by
-    simp [diagonal, sub_mul, Finset.sum_sub_distrib]
   unfold Hyperplane.Contains
-  rw [h]
+  rw [diagonal_sum]
   simp [diagonal, sub_eq_zero]
 
 /-- The braid arrangement: all hyperplanes `x i = x j`. -/
@@ -111,20 +118,21 @@ def braid (n : Nat) : Arrangement n :=
   (List.finRange n).flatMap (fun i =>
     ((List.finRange n).filter (fun j => i < j)).map (diagonal i))
 
+/-- The hyperplane `x i = x j` with `i < j` belongs to it. -/
+theorem diagonal_mem_braid {n : Nat} {i j : Fin n} (h : i < j) : diagonal i j ∈ braid n := by
+  simp only [braid, List.mem_flatMap, List.mem_map, List.mem_filter, List.mem_finRange,
+    true_and, decide_eq_true_eq]
+  exact ⟨i, j, h, rfl⟩
+
 /-- The points off the braid arrangement have different coordinates. -/
 theorem off_braid_iff {n : Nat} {R : Type} [CommRing R] (x : Fin n → R) :
     (∀ H ∈ braid n, ¬ H.Contains x) ↔ Function.Injective x := by
   constructor
   · intro h i j hij
     by_contra hne
-    have hmem : ∀ a b : Fin n, a < b → diagonal a b ∈ braid n := by
-      intro a b hab
-      simp only [braid, List.mem_flatMap, List.mem_map, List.mem_filter, List.mem_finRange,
-        true_and, decide_eq_true_eq]
-      exact ⟨a, b, hab, rfl⟩
     rcases lt_or_gt_of_ne hne with hlt | hlt
-    · exact h _ (hmem i j hlt) ((diagonal_contains i j x).2 hij)
-    · exact h _ (hmem j i hlt) ((diagonal_contains j i x).2 hij.symm)
+    · exact h _ (diagonal_mem_braid hlt) ((diagonal_contains i j x).2 hij)
+    · exact h _ (diagonal_mem_braid hlt) ((diagonal_contains j i x).2 hij.symm)
   · intro h H hH
     simp only [braid, List.mem_flatMap, List.mem_map, List.mem_filter, List.mem_finRange,
       true_and, decide_eq_true_eq] at hH
@@ -181,11 +189,36 @@ theorem braidPoly_neg_one (n : Nat) : braidPoly n (-1) = (-1) ^ n * (n.factorial
 
 /-! ## Chambers -/
 
-/-- A point off the braid arrangement over the integers lies in exactly one chamber: there is
-one permutation with the same order of the coordinates. -/
-theorem chamber_unique {n : Nat} (x : Fin n → Int) (hx : Function.Injective x) :
+/-- The left side of the equation of a hyperplane minus the right side. -/
+def Hyperplane.value {d : Nat} (H : Hyperplane d) {R : Type} [CommRing R] (x : Fin d → R) : R :=
+  ∑ i, (H.normal i : R) * x i - (H.offset : R)
+
+section Chambers
+
+variable (R : Type) [CommRing R] [LinearOrder R]
+
+/-- Two points off an arrangement are in the same chamber if they are on the same side of each
+hyperplane. -/
+def chamberSetoid {d : Nat} (A : Arrangement d) :
+    Setoid {x : Fin d → R // ∀ H ∈ A, ¬ H.Contains x} where
+  r := fun x y => ∀ H ∈ A, 0 < H.value x.1 ↔ 0 < H.value y.1
+  iseqv :=
+    { refl := fun _ _ _ => Iff.rfl
+      symm := fun h H hH => (h H hH).symm
+      trans := fun h k H hH => (h H hH).trans (k H hH) }
+
+/-- The chambers of an arrangement over an ordered ring.  Over the real numbers these are the
+connected components of the complement, which is not proved here. -/
+def Chamber {d : Nat} (A : Arrangement d) : Type := Quotient (chamberSetoid R A)
+
+end Chambers
+
+/-- A point with different coordinates orders them: there is one permutation with the same
+order. -/
+theorem chamber_unique {n : Nat} {R : Type} [LinearOrder R] (x : Fin n → R)
+    (hx : Function.Injective x) :
     ∃! σ : Equiv.Perm (Fin n), ∀ i j, x i < x j ↔ σ i < σ j := by
-  let s : Finset Int := Finset.univ.image x
+  let s : Finset R := Finset.univ.image x
   have hs : s.card = n := by
     rw [Finset.card_image_of_injective _ hx, Finset.card_univ, Fintype.card_fin]
   let e : Fin n ≃o s := s.orderIsoOfFin hs
@@ -214,17 +247,101 @@ theorem chamber_unique {n : Nat} (x : Fin n → Int) (hx : Function.Injective x)
   rw [Equiv.symm_apply_apply] at h2
   exact _root_.congrArg Fin.val h2
 
+section BraidChambers
+
+variable {R : Type} [CommRing R] [LinearOrder R]
+
+/-- The permutation of a point off the braid arrangement. -/
+noncomputable def orderPerm {n : Nat} (x : {x : Fin n → R // ∀ H ∈ braid n, ¬ H.Contains x}) :
+    Equiv.Perm (Fin n) :=
+  (chamber_unique x.1 ((off_braid_iff x.1).1 x.2)).choose
+
+/-- It has the order of the coordinates. -/
+theorem orderPerm_spec {n : Nat} (x : {x : Fin n → R // ∀ H ∈ braid n, ¬ H.Contains x}) :
+    ∀ i j, x.1 i < x.1 j ↔ orderPerm x i < orderPerm x j :=
+  (chamber_unique x.1 ((off_braid_iff x.1).1 x.2)).choose_spec.1
+
+/-- It is the only one. -/
+theorem orderPerm_eq {n : Nat} (x : {x : Fin n → R // ∀ H ∈ braid n, ¬ H.Contains x})
+    (σ : Equiv.Perm (Fin n)) (h : ∀ i j, x.1 i < x.1 j ↔ σ i < σ j) : orderPerm x = σ :=
+  (chamber_unique x.1 ((off_braid_iff x.1).1 x.2)).unique (orderPerm_spec x) h
+
+variable [IsStrictOrderedRing R]
+
+/-- The side of the hyperplane `x i = x j` is the order of the two coordinates. -/
+theorem diagonal_value_pos {n : Nat} (i j : Fin n) (x : Fin n → R) :
+    0 < (diagonal i j).value x ↔ x j < x i := by
+  have h : (diagonal i j).value x = x i - x j := by
+    show ∑ k, ((diagonal i j).normal k : R) * x k - ((0 : Int) : R) = _
+    rw [diagonal_sum, Int.cast_zero, sub_zero]
+  rw [h]
+  exact sub_pos
+
+/-- Two points off the braid arrangement are in the same chamber exactly if their coordinates
+have the same order. -/
+theorem braid_same_chamber_iff {n : Nat}
+    (x y : {x : Fin n → R // ∀ H ∈ braid n, ¬ H.Contains x}) :
+    (chamberSetoid R (braid n)).r x y ↔ ∀ i j, x.1 i < x.1 j ↔ y.1 i < y.1 j := by
+  have hx := (off_braid_iff x.1).1 x.2
+  have hy := (off_braid_iff y.1).1 y.2
+  constructor
+  · intro h
+    have key : ∀ i j : Fin n, i < j → (x.1 j < x.1 i ↔ y.1 j < y.1 i) := by
+      intro i j hij
+      have h1 := h (diagonal i j) (diagonal_mem_braid hij)
+      rwa [diagonal_value_pos, diagonal_value_pos] at h1
+    intro i j
+    rcases lt_trichotomy i j with hij | rfl | hij
+    · have hxn : x.1 i ≠ x.1 j := fun e => ne_of_lt hij (hx e)
+      have hyn : y.1 i ≠ y.1 j := fun e => ne_of_lt hij (hy e)
+      rw [← not_iff_not, not_lt, not_lt, hxn.symm.le_iff_lt, hyn.symm.le_iff_lt]
+      exact key i j hij
+    · exact ⟨fun h => absurd h (lt_irrefl _), fun h => absurd h (lt_irrefl _)⟩
+    · exact key j i hij
+  · intro h H hH
+    simp only [braid, List.mem_flatMap, List.mem_map, List.mem_filter, List.mem_finRange,
+      true_and, decide_eq_true_eq] at hH
+    obtain ⟨i, j, _, rfl⟩ := hH
+    rw [diagonal_value_pos, diagonal_value_pos]
+    exact h j i
+
+variable (R)
+
+/-- The chambers of the braid arrangement correspond to the permutations. -/
+noncomputable def braidChamberEquiv (n : Nat) : Chamber R (braid n) ≃ Equiv.Perm (Fin n) :=
+  Equiv.ofBijective
+    (Quotient.lift (s := chamberSetoid R (braid n)) orderPerm (fun x y h =>
+      orderPerm_eq x _ (fun i j =>
+        ((braid_same_chamber_iff x y).1 h i j).trans (orderPerm_spec y i j))))
+    (by
+      constructor
+      · intro a b
+        refine Quotient.inductionOn₂ a b (fun x y h => ?_)
+        have h1 : orderPerm x = orderPerm y := h
+        refine Quotient.sound ((braid_same_chamber_iff x y).2 (fun i j => ?_))
+        rw [orderPerm_spec x, orderPerm_spec y, h1]
+      · intro σ
+        have hlt : ∀ i j, ((σ i).val : R) < ((σ j).val : R) ↔ σ i < σ j := fun i j =>
+          Nat.cast_lt.trans Iff.rfl
+        have hinj : Function.Injective (fun i => ((σ i).val : R)) := fun i j h =>
+          σ.injective (Fin.ext (Nat.cast_injective h))
+        exact ⟨Quotient.mk (chamberSetoid R (braid n)) ⟨_, (off_braid_iff _).2 hinj⟩,
+          orderPerm_eq _ σ hlt⟩)
+
 /-- Zaslavsky's theorem for the braid arrangement: the absolute value of the characteristic
-polynomial at -1 is the number of chambers. -/
+polynomial at -1 is the number of chambers, over any ordered ring. -/
 noncomputable def zaslavsky_braid (n : Nat) :
-    Path (braidPoly n (-1)).natAbs (Fintype.card (Equiv.Perm (Fin n))) :=
+    Path (braidPoly n (-1)).natAbs (Nat.card (Chamber R (braid n))) :=
   Path.stepChain (by
-    rw [braidPoly_neg_one, Fintype.card_perm, Fintype.card_fin, Int.natAbs_mul,
-      Int.natAbs_pow, Int.natAbs_natCast]
+    rw [Nat.card_congr (braidChamberEquiv R n), Nat.card_eq_fintype_card, braidPoly_neg_one,
+      Fintype.card_perm, Fintype.card_fin, Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast]
     simp)
 
-/-- Three lines through a point: `x₀ = x₁`, `x₀ = x₂` and `x₁ = x₂` have 6 chambers.  Three
-lines in general position have 7. -/
+end BraidChambers
+
+/-- The arrangement of `x₀ = x₁`, `x₀ = x₂` and `x₁ = x₂` has 3 hyperplanes and the value 6,
+which is the number of chambers by `zaslavsky_braid`.  Three lines in general position have
+7. -/
 theorem braid_three : (braidPoly 3 (-1)).natAbs = 6 ∧ (braid 3).length = 3 := by
   decide
 

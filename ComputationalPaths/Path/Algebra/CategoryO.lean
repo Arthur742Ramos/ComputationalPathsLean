@@ -1,9 +1,15 @@
 /-
 # Category O via Computational Paths
 
-This module formalizes the BGG category O of the Lie algebra `sl₂` using
-computational paths: Verma modules, central characters, blocks, multiplicities,
-and the reciprocity of Bernstein, Gelfand and Gelfand.
+This module formalizes computations with Verma modules of the Lie algebra `sl₂`
+using computational paths: the action on finite sums of weight vectors, its local
+nilpotence, central characters, and dimensions of weight spaces.  The coefficients
+are integers.
+
+The last section has numerical and polynomial preliminaries only.  The category O
+itself, projective covers, filtrations by Verma modules and the identification of
+Kazhdan-Lusztig polynomials are not formalized, so the reciprocity of Bernstein,
+Gelfand and Gelfand is not proved here.
 
 ## Key Constructions
 
@@ -11,13 +17,14 @@ and the reciprocity of Bernstein, Gelfand and Gelfand.
 |--------------------------|------------------------------------------------|
 | `Sl2Action`              | Operators with the relations of `sl₂`          |
 | `Sl2Action.casimir_comm` | The Casimir element is central                 |
-| `verma`                  | Verma module, with formal sums as elements     |
+| `verma`                  | Verma module, with finite sums as elements     |
+| `raise_locally_nilpotent` | A power of the raising operator kills a vector |
 | `verma_casimir`          | It acts by `λ (λ + 2)` on a Verma module       |
 | `linkage`                | Verma modules with the same central character  |
 | `singular_iff`           | Singular vectors of a Verma module             |
 | `character_sequence`     | Weights of a Verma module and its quotient     |
-| `KLPolynomial.eval_one`  | The value at 1 is the sum of the coefficients  |
-| `bgg_reciprocity`        | Cartan matrix from the multiplicities          |
+| `KLPolynomial.eval_one`  | The value at 1 of a polynomial given by a list |
+| `bgg_reciprocity`        | The matrix `DᵀD` for a table `D` of multiplicities |
 
 ## References
 
@@ -26,10 +33,11 @@ and the reciprocity of Bernstein, Gelfand and Gelfand.
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Pi.Basic
+import Mathlib.Algebra.Group.Finsupp
 import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Algebra.Ring.Basic
 import Mathlib.Algebra.Module.End
+import Mathlib.Data.Finset.Range
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
@@ -92,36 +100,75 @@ end Sl2Action
 
 /-! ## Verma modules -/
 
-/-- The formal sums `Σ xₖ vₖ` of weight vectors, where `vₖ` has the weight `λ - 2 k`. -/
-abbrev WeightVectors : Type := Nat → Int
+/-- The finite sums `Σ xₖ vₖ` of weight vectors, where `vₖ` has the weight `λ - 2 k`. -/
+abbrev WeightVectors : Type := Nat →₀ Int
 
 /-- `f vₖ = vₖ₊₁`. -/
-def lower : AddMonoid.End WeightVectors where
-  toFun := fun x k => match k with
-    | 0 => 0
-    | k + 1 => x k
-  map_zero' := by funext k; cases k <;> rfl
-  map_add' := fun x y => by funext k; cases k <;> simp
+noncomputable def lower : AddMonoid.End WeightVectors where
+  toFun := fun x => Finsupp.onFinset (x.support.image Nat.succ)
+    (fun k => match k with
+      | 0 => 0
+      | k + 1 => x k)
+    (fun k hk => by
+      cases k with
+      | zero => exact absurd rfl hk
+      | succ k => exact Finset.mem_image.2 ⟨k, Finsupp.mem_support_iff.2 hk, rfl⟩)
+  map_zero' := by
+    refine Finsupp.ext (fun k => ?_)
+    cases k <;> rfl
+  map_add' := fun x y => by
+    refine Finsupp.ext (fun k => ?_)
+    cases k with
+    | zero => exact (add_zero (0 : Int)).symm
+    | succ k => rfl
 
 /-- `e vₖ = k (λ - k + 1) vₖ₋₁`. -/
-def raise (wt : Int) : AddMonoid.End WeightVectors where
-  toFun := fun x k => ((k : Int) + 1) * (wt - k) * x (k + 1)
-  map_zero' := by funext k; simp
-  map_add' := fun x y => by funext k; simp only [Pi.add_apply]; ring
+noncomputable def raise (wt : Int) : AddMonoid.End WeightVectors where
+  toFun := fun x => Finsupp.onFinset (x.support.image Nat.pred)
+    (fun k => ((k : Int) + 1) * (wt - k) * x (k + 1))
+    (fun k hk => Finset.mem_image.2
+      ⟨k + 1, Finsupp.mem_support_iff.2 (right_ne_zero_of_mul hk), rfl⟩)
+  map_zero' := Finsupp.ext (fun k => mul_zero (((k : Int) + 1) * (wt - k)))
+  map_add' := fun x y =>
+    Finsupp.ext (fun k => mul_add (((k : Int) + 1) * (wt - k)) (x (k + 1)) (y (k + 1)))
 
 /-- `h vₖ = (λ - 2 k) vₖ`. -/
-def weight (wt : Int) : AddMonoid.End WeightVectors where
-  toFun := fun x k => (wt - 2 * k) * x k
-  map_zero' := by funext k; simp
-  map_add' := fun x y => by funext k; simp only [Pi.add_apply]; ring
+noncomputable def weight (wt : Int) : AddMonoid.End WeightVectors where
+  toFun := fun x => Finsupp.onFinset x.support (fun k => (wt - 2 * k) * x k)
+    (fun _ hk => Finsupp.mem_support_iff.2 (right_ne_zero_of_mul hk))
+  map_zero' := Finsupp.ext (fun k => mul_zero (wt - 2 * (k : Int)))
+  map_add' := fun x y => Finsupp.ext (fun k => mul_add (wt - 2 * (k : Int)) (x k) (y k))
 
-/-- The Verma module with a highest weight. -/
+/-- A vector without coefficients from `N` on is killed by the `N`-th power of the raising
+operator. -/
+theorem raise_pow_eq_zero (wt : Int) (N : Nat) :
+    ∀ x : WeightVectors, (∀ k, N ≤ k → x k = 0) → (raise wt ^ N) x = 0 := by
+  induction N with
+  | zero => exact fun x hx => Finsupp.ext (fun k => hx k (Nat.zero_le k))
+  | succ N ih =>
+      intro x hx
+      rw [pow_succ]
+      show (raise wt ^ N) (raise wt x) = 0
+      refine ih _ (fun k hk => ?_)
+      show ((k : Int) + 1) * (wt - k) * x (k + 1) = 0
+      rw [hx (k + 1) (Nat.succ_le_succ hk), mul_zero]
+
+/-- The raising operator is locally nilpotent, as the modules in category O require.  This
+fails for infinite sums. -/
+theorem raise_locally_nilpotent (wt : Int) (x : WeightVectors) :
+    ∃ N : Nat, (raise wt ^ N) x = 0 := by
+  obtain ⟨N, hN⟩ := x.support.exists_nat_subset_range
+  refine ⟨N, raise_pow_eq_zero wt N x (fun k hk => ?_)⟩
+  by_contra h
+  exact absurd (Finset.mem_range.1 (hN (Finsupp.mem_support_iff.2 h))) (Nat.not_lt.2 hk)
+
+/-- The Verma module with a highest weight, over the integers. -/
 noncomputable def verma (wt : Int) : Sl2Action (AddMonoid.End WeightVectors) where
   e := raise wt
   f := lower
   h := weight wt
   ef := Path.stepChain (by
-    refine AddMonoidHom.ext (fun x => funext (fun k => ?_))
+    refine AddMonoidHom.ext (fun x => Finsupp.ext (fun k => ?_))
     cases k with
     | zero =>
         show ((0 : Nat) + 1 : Int) * (wt - (0 : Nat)) * x 0 = 0 + (wt - 2 * (0 : Nat)) * x 0
@@ -133,7 +180,7 @@ noncomputable def verma (wt : Int) : Sl2Action (AddMonoid.End WeightVectors) whe
         push_cast
         ring)
   he := Path.stepChain (by
-    refine AddMonoidHom.ext (fun x => funext (fun k => ?_))
+    refine AddMonoidHom.ext (fun x => Finsupp.ext (fun k => ?_))
     rw [two_mul]
     show (wt - 2 * k) * (((k : Int) + 1) * (wt - k) * x (k + 1)) =
       ((k : Int) + 1) * (wt - k) * ((wt - 2 * (k + 1 : Nat)) * x (k + 1)) +
@@ -141,7 +188,7 @@ noncomputable def verma (wt : Int) : Sl2Action (AddMonoid.End WeightVectors) whe
     push_cast
     ring)
   hf := Path.stepChain (by
-    refine AddMonoidHom.ext (fun x => funext (fun k => ?_))
+    refine AddMonoidHom.ext (fun x => Finsupp.ext (fun k => ?_))
     rw [two_mul]
     cases k with
     | zero =>
@@ -208,15 +255,15 @@ theorem singular_iff (wt : Int) (k : Nat) :
 
 /-- The coefficient in `singular_iff` is that of the raising operator. -/
 theorem raise_basis (wt : Int) (k j : Nat) :
-    raise wt (fun i => if i = k + 1 then 1 else 0) j =
+    raise wt (Finsupp.single (k + 1) 1) j =
       if j = k then ((k + 1 : Nat) : Int) * (wt - (k + 1 : Nat) + 1) else 0 := by
-  show ((j : Int) + 1) * (wt - j) * (if j + 1 = k + 1 then 1 else 0) = _
+  show ((j : Int) + 1) * (wt - j) * (Finsupp.single (k + 1) (1 : Int)) (j + 1) = _
   by_cases h : j = k
   · subst h
-    simp only [if_true]
+    rw [Finsupp.single_eq_same, if_pos rfl]
     push_cast
     ring
-  · rw [if_neg h, if_neg (by omega), mul_zero]
+  · rw [if_neg h, Finsupp.single_apply, if_neg (by omega), mul_zero]
 
 /-! ## Characters -/
 
@@ -235,49 +282,60 @@ noncomputable def character_sequence (n : Nat) (μ : Int) :
     unfold vermaDim simpleDim
     split_ifs <;> omega)
 
-/-! ## Kazhdan-Lusztig Theory -/
+/-! ## Numerical and polynomial preliminaries
 
-/-- Kazhdan-Lusztig polynomial represented as list of nat coefficients. -/
+A type for the coefficients of a Kazhdan-Lusztig polynomial, and the numbers that the
+reciprocity of Bernstein, Gelfand and Gelfand predicts for a block with two weights. -/
+
+/-- A polynomial with natural coefficients, the type of the Kazhdan-Lusztig polynomials.
+No polynomial is identified here as the one of a pair of Weyl group elements. -/
 structure KLPolynomial where
-  /-- The coefficients, beginning with the constant one. -/
+  /-- The coefficients, beginning with the leading one. -/
   coeffs : List Nat
 
-/-- The value of the polynomial. -/
+/-- The value of the polynomial, by Horner's rule: `[a, b]` has the value `a q + b`. -/
 def KLPolynomial.eval (p : KLPolynomial) (q : Nat) : Nat :=
-  p.coeffs.foldr (fun a b => a + q * b) 0
+  p.coeffs.foldl (fun acc c => acc * q + c) 0
+
+/-- The order of the coefficients: `q + 2` at 3 is 5. -/
+theorem KLPolynomial.eval_example : KLPolynomial.eval ⟨[1, 2]⟩ 3 = 5 := by decide
 
 /-- The value at 1 is the sum of the coefficients. -/
 noncomputable def KLPolynomial.eval_one (p : KLPolynomial) : Path (p.eval 1) p.coeffs.sum :=
   Path.stepChain (by
-    obtain ⟨l⟩ := p
-    induction l with
-    | nil => rfl
-    | cons a l ih =>
-        show a + 1 * KLPolynomial.eval ⟨l⟩ 1 = a + l.sum
-        rw [ih, Nat.one_mul])
+    have key : ∀ (l : List Nat) (a : Nat),
+        l.foldl (fun acc c => acc * 1 + c) a = a + l.sum := by
+      intro l
+      induction l with
+      | nil => exact fun _ => rfl
+      | cons b l ih =>
+          intro a
+          rw [List.foldl_cons, ih, List.sum_cons, Nat.mul_one, Nat.add_assoc]
+    exact (key p.coeffs 0).trans (Nat.zero_add _))
 
-/-- The multiplicities of the simple modules in the Verma modules of a block with two weights.
-The index `true` is the dominant weight. -/
+/-- A table for the multiplicities of the simple modules in the Verma modules of a block with
+two weights.  The index `true` is the dominant weight.  The table is a definition; its first
+row agrees with the dimensions of the weight spaces by `multiplicity_dim`. -/
 def multiplicity : Bool → Bool → Nat
   | true, _ => 1
   | false, true => 0
   | false, false => 1
 
-/-- The Cartan matrix of the block: the multiplicity of a simple module in a projective
-cover. -/
+/-- The matrix `DᵀD` for the table `D` of multiplicities.  By reciprocity it is the Cartan
+matrix of the block, which is not proved here. -/
 def cartan (s t : Bool) : Nat :=
   multiplicity true s * multiplicity true t + multiplicity false s * multiplicity false t
 
-/-- The reciprocity of Bernstein, Gelfand and Gelfand, for the block of `sl₂`: a projective
-cover has a filtration by Verma modules with the same multiplicities.  The projective cover of
-the dominant simple module has two composition factors, and the other one has three. -/
+/-- The entries of `cartan`.  These are the numbers that the reciprocity of Bernstein, Gelfand
+and Gelfand predicts for the multiplicities of the simple modules in the projective covers.
+Only the matrix product is computed: there are no projective covers in this file. -/
 theorem bgg_reciprocity :
     (cartan true true, cartan true false, cartan false true, cartan false false) =
       (1, 1, 1, 2) := by
   decide
 
-/-- The composition factors of the Verma module with a dominant weight are those of
-`character_sequence`. -/
+/-- The row of `multiplicity` for the dominant weight agrees with `character_sequence`: the
+dimensions of the weight spaces add up. -/
 theorem multiplicity_dim (n : Nat) (μ : Int) :
     vermaDim n μ = multiplicity true true * simpleDim n μ +
       multiplicity true false * vermaDim (-n - 2) μ := by

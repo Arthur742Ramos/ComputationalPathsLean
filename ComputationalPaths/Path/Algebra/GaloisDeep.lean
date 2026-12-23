@@ -11,7 +11,8 @@ coverings. The last section has the conjugation of the Gaussian integers.
 - `fixed_closed`: sets of fixed points are determined by their stabilizers
 - `orbit_stabilizer`: the orbit-stabilizer theorem
 - `GMap.unique`, `gmap_exists_iff`: maps from a transitive G-set
-- `deck_iff`: deck transformations of a transitive G-set
+- `endo_iff`: endomorphisms of a transitive G-set
+- `deck_iff`: deck transformations, the bijective endomorphisms
 - `gaussian_fixed`: the Gaussian integers fixed by conjugation are the integers
 
 The fundamental theorem for field extensions is `IsGalois.intermediateFieldEquivSubgroup`
@@ -115,15 +116,43 @@ theorem gmap_exists_iff (x : X) (hx : ∀ x', ∃ g : G, g • x = x') (y : Y) :
     · show (hx x).choose • y = y
       rw [key _ 1 ((hx x).choose_spec.trans (one_smul G x).symm), one_smul]
 
-/-- For the deck transformations: some endomorphism of a transitive G-set sends `x` to
-`g • x` exactly if conjugation by `g⁻¹` maps the stabilizer of `x` into itself. -/
-theorem deck_iff (x : X) (hx : ∀ x', ∃ g : G, g • x = x') (g : G) :
+/-- An element fixes `g • x` exactly if its conjugate by `g⁻¹` fixes `x`. -/
+theorem fix_smul_iff (x : X) (g h : G) : h • g • x = g • x ↔ (g⁻¹ * h * g) • x = x := by
+  rw [mul_smul, mul_smul, inv_smul_eq_iff]
+
+/-- Some endomorphism of a transitive G-set sends `x` to `g • x` exactly if conjugation by
+`g⁻¹` maps the stabilizer of `x` into itself.  For an infinite stabilizer the endomorphism
+need not be injective. -/
+theorem endo_iff (x : X) (hx : ∀ x', ∃ g : G, g • x = x') (g : G) :
     (∃ φ : GMap G X X, φ.toFun x = g • x) ↔
       ∀ h ∈ MulAction.stabilizer G x, g⁻¹ * h * g ∈ MulAction.stabilizer G x := by
   rw [gmap_exists_iff x hx]
-  refine forall_congr' (fun h => forall_congr' (fun _ => ?_))
-  show h • g • x = g • x ↔ (g⁻¹ * h * g) • x = x
-  rw [mul_smul, mul_smul, inv_smul_eq_iff]
+  exact forall_congr' (fun h => forall_congr' (fun _ => fix_smul_iff x g h))
+
+/-- Some deck transformation, that is some bijective endomorphism, of a transitive G-set sends
+`x` to `g • x` exactly if conjugation by `g⁻¹` maps the stabilizer of `x` onto itself, so
+exactly if `g` is in the normalizer of the stabilizer. -/
+theorem deck_iff (x : X) (hx : ∀ x', ∃ g : G, g • x = x') (g : G) :
+    (∃ φ : GMap G X X, Function.Bijective φ.toFun ∧ φ.toFun x = g • x) ↔
+      ∀ h, h ∈ MulAction.stabilizer G x ↔ g⁻¹ * h * g ∈ MulAction.stabilizer G x := by
+  constructor
+  · rintro ⟨φ, hφ, e⟩ h
+    show h • x = x ↔ (g⁻¹ * h * g) • x = x
+    rw [← fix_smul_iff, ← e, ← (φ.equivariant h x).toEq]
+    exact hφ.1.eq_iff.symm
+  · intro H
+    obtain ⟨φ, e⟩ := (endo_iff x hx g).2 (fun h hh => (H h).1 hh)
+    refine ⟨φ, ⟨fun x₁ x₂ h12 => ?_, fun y => ?_⟩, e⟩
+    · obtain ⟨a, rfl⟩ := hx x₁
+      obtain ⟨b, rfl⟩ := hx x₂
+      rw [(φ.equivariant a x).toEq, (φ.equivariant b x).toEq, e] at h12
+      have h1 : (b⁻¹ * a) • g • x = g • x := by rw [mul_smul, h12, inv_smul_smul]
+      have h2 : (b⁻¹ * a) • x = x := (H (b⁻¹ * a)).2 ((fix_smul_iff x g _).1 h1)
+      rw [mul_smul, inv_smul_eq_iff] at h2
+      exact h2
+    · obtain ⟨a, rfl⟩ := hx y
+      refine ⟨(a * g⁻¹) • x, ?_⟩
+      rw [(φ.equivariant _ x).toEq, e, mul_smul, inv_smul_smul]
 
 end Action
 

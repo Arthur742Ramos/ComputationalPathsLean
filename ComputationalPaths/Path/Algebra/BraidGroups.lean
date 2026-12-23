@@ -15,7 +15,8 @@ the group on three strands, and the Jones polynomial of its closures.
 | `permutationRep`                | The permutation of the strands                  |
 | `full_twist_pure`               | A pure braid that is not trivial                |
 | `burau`                         | The reduced Burau representation of `B₃`        |
-| `jones_conj`                    | The Jones polynomial is a function of the closure |
+| `jones`                         | The Jones polynomial, normalized by the exponent sum |
+| `jones_conj`, `jones_step`      | Conjugation and the Artin relations don't change it |
 | `jones_unknot`, `jones_trefoil` | Its values on the unknot and the trefoil        |
 
 ## References
@@ -208,15 +209,47 @@ theorem full_twist_pure :
 def exponentSum {n : Nat} (w : BraidWord n) : Int :=
   (w.map (fun x => if x.2 then (1 : Int) else -1)).sum
 
-/-- The Jones polynomial of the closure of a braid on three strands with exponent sum `2 k`:
-`t^k (t + t⁻¹ + trace)`. -/
-noncomputable def jones {R : Type u} [CommRing R] (t : Rˣ) (k : Int) (w : BraidWord 2) : R :=
+/-- The exponent sum of a composition of words. -/
+theorem exponentSum_append {n : Nat} (v w : BraidWord n) :
+    exponentSum (v ++ w) = exponentSum v + exponentSum w := by
+  simp [exponentSum]
+
+/-- The exponent sum of a word with one more crossing. -/
+theorem exponentSum_cons {n : Nat} (x : Fin n × Bool) (w : BraidWord n) :
+    exponentSum (x :: w) = (if x.2 then 1 else -1) + exponentSum w := by
+  simp [exponentSum]
+
+/-- A step doesn't change the exponent sum. -/
+theorem BraidStep.exponentSum_eq {n : Nat} {v w : BraidWord n} (s : BraidStep v w) :
+    exponentSum v = exponentSum w := by
+  cases s with
+  | cancel v w i b =>
+      cases b <;> simp [exponentSum_append, exponentSum_cons]
+  | far v w i j h => simp only [exponentSum_append, exponentSum_cons]
+  | braid v w i j h => simp only [exponentSum_append, exponentSum_cons]
+
+/-- The Jones polynomial of the closure of a braid on three strands, at a unit `t` of a
+commutative ring: `t^k (t + t⁻¹ + trace)`, where `2 k` is the exponent sum.  The proof `hk`
+makes `k` a function of the word, so a word has only one value.  A word with an odd exponent
+sum needs a square root of `t` and is not covered. -/
+noncomputable def jones {R : Type u} [CommRing R] (t : Rˣ) (k : Int) (w : BraidWord 2)
+    (_hk : exponentSum w = 2 * k) : R :=
   ((t ^ k : Rˣ) : R) * ((t : R) + ((t⁻¹ : Rˣ) : R) + (burauMatrix t w).trace)
+
+/-- The value depends on the word alone: two normalizations of the same word agree. -/
+theorem jones_unique {R : Type u} [CommRing R] (t : Rˣ) {k l : Int} {w : BraidWord 2}
+    (hk : exponentSum w = 2 * k) (hl : exponentSum w = 2 * l) :
+    jones t k w hk = jones t l w hl := by
+  have h : k = l := by omega
+  subst h
+  rfl
 
 /-- A Markov move of the first kind doesn't change the closure, and it doesn't change the
 polynomial. -/
-noncomputable def jones_conj {R : Type u} [CommRing R] (t : Rˣ) (k : Int) (v w : BraidWord 2) :
-    Path (jones t k (v ++ w)) (jones t k (w ++ v)) :=
+noncomputable def jones_conj {R : Type u} [CommRing R] (t : Rˣ) (k : Int) (v w : BraidWord 2)
+    (hk : exponentSum (v ++ w) = 2 * k) :
+    Path (jones t k (v ++ w) hk) (jones t k (w ++ v)
+      (by rw [exponentSum_append] at hk ⊢; omega)) :=
   Path.stepChain (by
     unfold jones burauMatrix
     rw [BraidRep.eval_append, BraidRep.eval_append, Units.val_mul, Units.val_mul,
@@ -224,7 +257,8 @@ noncomputable def jones_conj {R : Type u} [CommRing R] (t : Rˣ) (k : Int) (v w 
 
 /-- A step doesn't change it either. -/
 noncomputable def jones_step {R : Type u} [CommRing R] (t : Rˣ) (k : Int) {v w : BraidWord 2}
-    (s : BraidStep v w) : Path (jones t k v) (jones t k w) :=
+    (s : BraidStep v w) (hk : exponentSum v = 2 * k) :
+    Path (jones t k v hk) (jones t k w (s.exponentSum_eq.symm.trans hk)) :=
   Path.congrArg (fun g : GL2 R =>
     ((t ^ k : Rˣ) : R) * ((t : R) + ((t⁻¹ : Rˣ) : R) + Matrix.trace g.val))
     (s.evalPath (burau t))
@@ -235,16 +269,22 @@ def unknotWord : BraidWord 2 := [(0, true), (1, true)]
 /-- The closure of this braid is the trefoil. -/
 def trefoilWord : BraidWord 2 := [(0, true), (0, true), (0, true), (1, true)]
 
+/-- The exponent sum of the unknot word. -/
+theorem unknot_exponent : exponentSum unknotWord = 2 * 1 := rfl
+
+/-- The exponent sum of the trefoil word. -/
+theorem trefoil_exponent : exponentSum trefoilWord = 2 * 2 := rfl
+
 /-- The polynomial of the unknot is 1. -/
 noncomputable def jones_unknot {R : Type u} [CommRing R] (t : Rˣ) :
-    Path (jones t 1 unknotWord) 1 :=
+    Path (jones t 1 unknotWord unknot_exponent) 1 :=
   Path.stepChain (by
     simp [jones, burauMatrix, BraidRep.eval, burau, burau₁, burau₂, unknotWord,
       Matrix.trace_fin_two])
 
 /-- The polynomial of the trefoil is `t + t³ - t⁴`. -/
 noncomputable def jones_trefoil {R : Type u} [CommRing R] (t : Rˣ) :
-    Path (jones t 2 trefoilWord) ((t : R) + t ^ 3 - t ^ 4) :=
+    Path (jones t 2 trefoilWord trefoil_exponent) ((t : R) + t ^ 3 - t ^ 4) :=
   Path.stepChain (by
     have h : (t : R) * ((t⁻¹ : Rˣ) : R) = 1 := by simp
     simp [jones, burauMatrix, BraidRep.eval, burau, burau₁, burau₂, trefoilWord,
@@ -253,7 +293,8 @@ noncomputable def jones_trefoil {R : Type u} [CommRing R] (t : Rˣ) :
 
 /-- For `t = 2` modulo 5 the two values are 1 and 4. -/
 theorem trefoil_ne_unknot :
-    ∃ t : (ZMod 5)ˣ, jones t 2 trefoilWord ≠ jones t 1 unknotWord := by
+    ∃ t : (ZMod 5)ˣ, jones t 2 trefoilWord trefoil_exponent ≠
+      jones t 1 unknotWord unknot_exponent := by
   refine ⟨⟨2, 3, by decide, by decide⟩, ?_⟩
   rw [(jones_trefoil _).toEq, (jones_unknot _).toEq]
   decide
