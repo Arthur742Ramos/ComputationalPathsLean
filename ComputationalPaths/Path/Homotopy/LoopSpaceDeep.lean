@@ -13,7 +13,7 @@ Develops loop space theory entirely within the Path/Step/RwEq framework:
 5. **James construction** — words in loops (`JamesWord`), and their quotient by the
    basepoint relation (`JamesSpace`)
 6. **Bar construction** — the nerve of the monoid Ω(A,a), with the simplicial identities
-7. **Suspension** — the loops merid(a) · merid(a₀)⁻¹, the unit of Σ ⊣ Ω
+7. **Suspension** — the loops merid(a) · merid(a₀)⁻¹; in ΣA they are the unit of Σ ⊣ Ω
 
 `RwEq` relates any two parallel paths (`QuotientPathInduction.rweqAny`), so the laws that
 hold only up to `RwEq` could not fail.  The equations between raw paths can.
@@ -793,12 +793,13 @@ theorem suspLoop_eq {A : Type u} (S : SuspData A) (a : A) :
 
 /-! ## §9  Loop-Suspension Adjunction -/
 
-/-- The unit of Σ ⊣ Ω: A → ΩΣA, sending a to the loop merid(a) · merid(a₀)⁻¹. -/
+/-- The map that sends a to the loop merid(a) · merid(a₀)⁻¹.  If `S` is the suspension of `A`,
+this is the unit A → ΩΣA of Σ ⊣ Ω.  `S` may be any type with two poles and meridians. -/
 noncomputable def loopSuspUnit {A : Type u} (S : SuspData A) (a₀ : A) (a : A) :
     LoopSpace S.carrier S.north :=
   suspLoop S a a₀
 
-/-- The unit sends the basepoint to the identity loop, up to rewriting. -/
+/-- `loopSuspUnit` sends the basepoint to the identity loop, up to rewriting. -/
 noncomputable def loopSuspUnit_base {A : Type u} (S : SuspData A) (a₀ : A) :
     RwEq (loopSuspUnit S a₀ a₀) (loopOne S.north) :=
   rweq_cmpA_inv_right (S.merid a₀)

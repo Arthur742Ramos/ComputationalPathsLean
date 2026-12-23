@@ -23,8 +23,8 @@ For computational paths:
 
 ## Key Results
 
-- `IteratedLoopSpace n A a` : The n-fold loop space
-- `π n A a` : The n-th homotopy group
+- `Loop1Space`, `Loop2Space`, `Loop3Space` : loops of dimension 1, 2 and 3
+- `PiN n A a` : the family of homotopy groups
 - `piTwo_comm` : π₂ is abelian
 - `piN_comm_for_n_ge_2` : the multiplication `piNMul` on `PiN n` is commutative for n ≥ 2
 - `piTwo_eq_id`, `piThree_eq_id`, `piN_eq_basepoint` : these groups have one element
