@@ -1,21 +1,25 @@
 /-
 # Modal Logic via Computational Paths
 
-This module models modal logic using computational paths:
-Kripke frames as path graphs, accessibility as steps, modal operators
-(□ and ◇) as path quantifiers, frame conditions as path properties,
-and bisimulation as path equivalence.
+Kripke frames, the modal operators □ and ◇ on predicates of worlds, the axioms that
+hold in reflexive, transitive, symmetric and Euclidean frames, and bisimulations.
+
+The operators quantify over accessible worlds.  A computational path between two worlds
+says that they are equal, which is not accessibility; along such a path modal truth is
+transported (`transport_box`).
 
 ## Key Results
 
 | Definition/Theorem                    | Description                              |
 |--------------------------------------|------------------------------------------|
-| `KripkeFrame`                        | Kripke frame as accessibility structure  |
-| `boxOp` / `diamondOp`               | Modal operators via paths                |
+| `KripkeFrame`                        | Worlds with an accessibility relation    |
+| `boxOp` / `diamondOp`               | Modal operators                          |
 | `reflexive_frame_T`                  | T axiom from reflexive frames            |
 | `transitive_frame_4`                 | Axiom 4 from transitive frames           |
 | `symmetric_frame_B`                  | Axiom B from symmetric frames            |
-| `bisimulation`                       | Bisimulation as path equivalence         |
+| `euclidean_frame_5`                  | Axiom 5 from Euclidean frames            |
+| `euclidean_of_axiom_5`               | Axiom 5 holds only in Euclidean frames   |
+| `Bisimulation`                       | Relation with the zig and zag conditions |
 
 ## References
 
@@ -34,8 +38,7 @@ universe u
 
 /-! ## Kripke Frames -/
 
-/-- A Kripke frame: a set of worlds with an accessibility relation,
-    modeled using computational paths. -/
+/-- A Kripke frame: a set of worlds with a decidable accessibility relation. -/
 structure KripkeFrame (W : Type u) where
   /-- Accessibility relation between worlds. -/
   acc : W → W → Prop
@@ -60,9 +63,29 @@ structure EquivalenceFrame (W : Type u) extends KripkeFrame W where
   trans : ∀ w₁ w₂ w₃ : W, acc w₁ w₂ → acc w₂ w₃ → acc w₁ w₃
   symm : ∀ w₁ w₂ : W, acc w₁ w₂ → acc w₂ w₁
 
-/-! ## Accessibility as Paths -/
+/-- A Euclidean Kripke frame: worlds accessible from the same world access each other. -/
+structure EuclideanFrame (W : Type u) extends KripkeFrame W where
+  euclid : ∀ w₁ w₂ w₃ : W, acc w₁ w₂ → acc w₁ w₃ → acc w₂ w₃
 
-/-- An accessibility path: a chain of accessible worlds. -/
+/-- Every equivalence frame is Euclidean. -/
+def EquivalenceFrame.toEuclideanFrame {W : Type u} (F : EquivalenceFrame W) :
+    EuclideanFrame W where
+  toKripkeFrame := F.toKripkeFrame
+  euclid := fun w₁ w₂ w₃ h₂ h₃ => F.trans w₂ w₁ w₃ (F.symm w₁ w₂ h₂) h₃
+
+/-- A Euclidean frame that isn't reflexive, so not an equivalence frame: `false` accesses
+only `true`, and so does `true`. -/
+def lookFrame : EuclideanFrame Bool where
+  acc := fun _ w => w = true
+  decAcc := fun _ w => inferInstanceAs (Decidable (w = true))
+  euclid := fun _ _ _ _ h => h
+
+theorem lookFrame_not_reflexive : ¬ ∀ w, lookFrame.acc w w :=
+  fun h => Bool.noConfusion (show false = true from h false)
+
+/-! ## Accessibility chains -/
+
+/-- A chain of accessible worlds. -/
 inductive AccPath {W : Type u} (F : KripkeFrame W) : W → W → Type u where
   | single : F.acc w₁ w₂ → AccPath F w₁ w₂
   | refl : AccPath F w w
@@ -82,7 +105,7 @@ noncomputable def AccPath.reverse {W : Type u} {F : SymmetricFrame W} {w₁ w₂
   | refl => refl
   | chain p q => chain (reverse q) (reverse p)
 
-/-! ## Modal Operators as Path Quantifiers -/
+/-! ## Modal Operators -/
 
 /-- A valuation assigns truth values at worlds. -/
 abbrev Valuation (W : Type u) := W → Prop
@@ -116,7 +139,7 @@ theorem diamond_box_dual {W : Type u} (F : KripkeFrame W) (φ : Valuation W)
     exact Classical.byContradiction fun hndiam =>
       hnbox fun w' hacc hphi => hndiam ⟨w', hacc, hphi⟩
 
-/-! ## Frame Conditions as Path Properties -/
+/-! ## Frame Conditions and Axioms -/
 
 /-- T axiom: □φ → φ (from reflexive frames). -/
 theorem reflexive_frame_T {W : Type u} (F : ReflexiveFrame W)
@@ -139,12 +162,19 @@ theorem symmetric_frame_B {W : Type u} (F : SymmetricFrame W)
   intro hphi w' hacc
   exact ⟨w, F.symm w w' hacc, hphi⟩
 
-/-- Axiom 5: ◇φ → □◇φ (from euclidean frames). -/
-theorem euclidean_frame_5 {W : Type u} (F : EquivalenceFrame W)
+/-- Axiom 5: ◇φ → □◇φ (from Euclidean frames). -/
+theorem euclidean_frame_5 {W : Type u} (F : EuclideanFrame W)
     (φ : Valuation W) (w : W) :
     diamondOp F.toKripkeFrame φ w → boxOp F.toKripkeFrame (diamondOp F.toKripkeFrame φ) w := by
   intro ⟨w', hacc, hphi⟩ w'' hacc'
-  exact ⟨w', F.trans w'' w w' (F.symm w w'' hacc') hacc, hphi⟩
+  exact ⟨w', F.euclid w w'' w' hacc' hacc, hphi⟩
+
+/-- If axiom 5 holds for all valuations, then the frame is Euclidean. -/
+theorem euclidean_of_axiom_5 {W : Type u} (F : KripkeFrame W)
+    (h : ∀ (φ : Valuation W) (w : W), diamondOp F φ w → boxOp F (diamondOp F φ) w)
+    (w₁ w₂ w₃ : W) (h₂ : F.acc w₁ w₂) (h₃ : F.acc w₁ w₃) : F.acc w₂ w₃ := by
+  obtain ⟨w, hacc, rfl⟩ := h (fun w => w = w₃) w₁ ⟨w₃, h₃, rfl⟩ w₂ h₂
+  exact hacc
 
 /-- K axiom: □(φ → ψ) → □φ → □ψ (for all frames). -/
 theorem K_axiom {W : Type u} (F : KripkeFrame W)
@@ -176,9 +206,10 @@ theorem diamond_monotone {W : Type u} (F : KripkeFrame W) (φ ψ : Valuation W)
   intro ⟨w', hacc, hphi⟩
   exact ⟨w', hacc, h w' hphi⟩
 
-/-! ## Bisimulation as Path Equivalence -/
+/-! ## Bisimulation -/
 
-/-- A bisimulation between two Kripke frames. -/
+/-- A bisimulation between two Kripke frames.  Valuations aren't part of a frame; the
+theorems below ask that they agree on related worlds. -/
 structure Bisimulation {W₁ W₂ : Type u}
     (F₁ : KripkeFrame W₁) (F₂ : KripkeFrame W₂) where
   /-- The bisimulation relation. -/
@@ -237,9 +268,9 @@ theorem bisimulation_preserves_diamond {W₁ W₂ : Type u}
     obtain ⟨w₁', hacc₁, hrel'⟩ := B.zag w₁ w₂ w₂' hrel hacc₂
     exact ⟨w₁', hacc₁, (hphi w₁' w₂' hrel').mpr hphi₂⟩
 
-/-! ## Path-based Frame Properties -/
+/-! ## Chains and paths between worlds -/
 
-/-- In a reflexive frame, accessibility paths include self-loops. -/
+/-- The empty chain at a world.  Reflexivity of the frame isn't used. -/
 noncomputable def refl_frame_self_path {W : Type u} (F : ReflexiveFrame W) (w : W) :
     AccPath F.toKripkeFrame w w := AccPath.refl
 
@@ -248,24 +279,23 @@ noncomputable def acc_path_compose {W : Type u} (F : KripkeFrame W)
     (w₁ w₂ w₃ : W) (p : AccPath F w₁ w₂) (q : AccPath F w₂ w₃) :
     AccPath F w₁ w₃ := AccPath.chain p q
 
-/-- In a transitive frame, single-step accessibility implies path existence. -/
+/-- An accessible world is reached by a chain of length one.  Transitivity of the frame
+isn't used. -/
 noncomputable def trans_frame_path {W : Type u} (F : TransitiveFrame W)
     (w₁ w₂ : W) (h : F.toKripkeFrame.acc w₁ w₂) :
     AccPath F.toKripkeFrame w₁ w₂ := AccPath.single h
 
-/-- CongrArg on valuations along paths. -/
+/-- A valuation has the same truth value at both ends of a path between worlds. -/
 theorem valuation_congrArg {W : Type u} (φ : Valuation W)
     (w₁ w₂ : W) (p : Path w₁ w₂) :
-    Path.congrArg φ p = Path.congrArg φ p := rfl
+    φ w₁ ↔ φ w₂ :=
+  Iff.of_eq (Path.congrArg φ p).toEq
 
-/-- Transport of modal truth along world paths. -/
+/-- Transport of modal truth along a path between worlds. -/
 theorem transport_box {W : Type u} (F : KripkeFrame W)
     (φ : Valuation W) (w₁ w₂ : W) (p : Path w₁ w₂) :
-    Path.transport (D := fun w => boxOp F φ w → boxOp F φ w) p id = id := by
-  cases p with
-  | mk steps proof =>
-    cases proof
-    simp
+    boxOp F φ w₁ → boxOp F φ w₂ :=
+  Path.transport (D := boxOp F φ) p
 
 /-- Box of conjunction distributes. -/
 theorem box_conj_distrib {W : Type u} (F : KripkeFrame W)
