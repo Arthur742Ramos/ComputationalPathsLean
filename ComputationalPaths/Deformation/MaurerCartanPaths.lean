@@ -1,4 +1,10 @@
-/-
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Ring.Units
+import Mathlib.Data.Matrix.Mul
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Tactic.Abel
+
+/-!
 # Deformation paths: Maurer-Cartan equations
 
 Deformations of a differential `D` in a ring. An odd element `x` is a solution of the
@@ -18,12 +24,6 @@ exactly if `D + x` is again a differential. The units of the ring act on the sol
 
 - Manetti, "Deformation theory via differential graded Lie algebras"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Ring.Units
-import Mathlib.Data.Matrix.Mul
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
 namespace Deformation

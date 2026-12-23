@@ -17,7 +17,7 @@ morphisms (`no_triangle_of_moving_shift`).
 
 What is left of a triangle after passing to classes in an abelian group is the relation
 `[Y] = [X] + [Z]`, with the shift as negation. Section `Classes` proves the rotation and
-the octahedral axiom for it, and that both need the signs.
+the octahedral axiom for it, and that the rotation needs the sign (`rotation_needs_sign`).
 -/
 
 namespace ComputationalPaths

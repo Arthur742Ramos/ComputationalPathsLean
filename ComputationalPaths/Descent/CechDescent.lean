@@ -1,4 +1,12 @@
-/-
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Basic
+import Mathlib.Algebra.Group.Units.Basic
+import Mathlib.Algebra.Ring.Int.Units
+import Mathlib.Data.Fin.VecNotation
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Group
+
+/-!
 # Čech descent via computational paths
 
 Gluing for a cover of a type by subsets. Sections that agree on the overlaps come from
@@ -12,22 +20,18 @@ condition on the triple overlaps is needed.
 - `no_datum`: sections that disagree on an overlap can't be glued
 - `TransitionData`: transition functions with the cocycle condition
 - `trivialization`: transition functions are trivial if no continuity is asked for
-- `circle_trivial_iff`: for constant transition functions on a circle covered by three arcs
-  the product of the three functions is the obstruction
-- `moebius_not_trivial`: the Möbius band isn't trivial
+- `arcs`, `no_triple_overlap`: three points covered by three subsets that overlap in pairs, the
+  combinatorial pattern of a circle covered by three arcs
+- `circle_trivial_iff`: three group elements, one for each overlap in this pattern, come from
+  one element for each subset exactly if their product is 1
+- `moebius_not_trivial`: the elements 1, 1, -1, the signs of the Möbius band, don't
+
+The last two are statements about groups. No topological circle or bundle is constructed.
 
 ## References
 
 - Bott and Tu, "Differential Forms in Algebraic Topology", §8
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Basic
-import Mathlib.Algebra.Group.Units.Basic
-import Mathlib.Algebra.Ring.Int.Units
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Group
 
 namespace ComputationalPaths
 namespace Descent
@@ -122,17 +126,19 @@ theorem trivialization : ∃ h : I → X → G, ∀ i j x, C.mem i x → C.mem j
 
 end TransitionData
 
-/-! ## A circle covered by three arcs -/
+/-! ## The pattern of a circle covered by three arcs -/
 
-/-- Three arcs on a circle with one point in each overlap: the arc `i` contains the points `i`
-and `i + 1`, and no point is in all three. -/
+/-- Three points covered by three subsets: the subset `i` contains the points `i` and `i + 1`.
+Any two subsets have one point in common, and no point is in all three, as for three arcs that
+cover a circle. -/
 def arcs : Cover (Fin 3) (Fin 3) where
   mem := fun i x => x = i ∨ x = i + 1
   covers := fun x => ⟨x, Or.inl rfl⟩
 
-/-- Constant functions `a`, `b`, `c` on the overlaps of the arcs 0 and 1, 1 and 2, and 2 and 0
-satisfy the cocycle condition, because there is no triple overlap. They are trivial with constant
-functions `h` on the arcs exactly if their product is 1. -/
+/-- The group calculation for constant transition functions on three arcs: elements `a`, `b`, `c`
+for the overlaps of the arcs 0 and 1, 1 and 2, and 2 and 0 are quotients of three elements
+`h 0`, `h 1`, `h 2`, one for each arc, exactly if their product is 1. The theorem is about
+elements of a group; it doesn't construct `TransitionData` for `arcs`. -/
 theorem circle_trivial_iff (a b c : G) :
     (∃ h : Fin 3 → G, a = h 0 * (h 1)⁻¹ ∧ b = h 1 * (h 2)⁻¹ ∧ c = h 2 * (h 0)⁻¹) ↔
       a * b * c = 1 := by
@@ -149,18 +155,20 @@ theorem circle_trivial_iff (a b c : G) :
     · show c = c * 1⁻¹
       rw [inv_one, mul_one]
 
-/-- No point is in all three arcs. -/
+/-- No point is in all three subsets. -/
 theorem no_triple_overlap : ¬ ∃ x : Fin 3, ∀ i, arcs.mem i x := by
   unfold arcs
   decide
 
-/-- The transition functions of the Möbius band: one of them is -1. -/
+/-- The signs 1, 1, -1, as for the Möbius band, don't come from one constant sign for each arc.
+This is the combinatorial obstruction to a constant trivialization, not a statement about the
+topological bundle. -/
 theorem moebius_not_trivial : ¬ ∃ h : Fin 3 → ℤˣ,
     1 = h 0 * (h 1)⁻¹ ∧ 1 = h 1 * (h 2)⁻¹ ∧ -1 = h 2 * (h 0)⁻¹ := by
   rw [circle_trivial_iff]
   decide
 
-/-- With two factors -1 the band is trivial. -/
+/-- The signs 1, -1, -1 come from one constant sign for each arc. -/
 theorem double_twist_trivial : ∃ h : Fin 3 → ℤˣ,
     1 = h 0 * (h 1)⁻¹ ∧ -1 = h 1 * (h 2)⁻¹ ∧ -1 = h 2 * (h 0)⁻¹ := by
   rw [circle_trivial_iff]

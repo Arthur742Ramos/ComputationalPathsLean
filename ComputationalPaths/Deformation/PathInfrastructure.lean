@@ -1,9 +1,16 @@
-/-
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Deformation.MaurerCartanPaths
+import ComputationalPaths.Deformation.LInfinityPaths
+import Mathlib.Algebra.Ring.Basic
+import Mathlib.Algebra.Ring.Associator
+
+/-!
 # Deformation path infrastructure
 
 The L-infinity algebra of a differential in a ring: the differential of an odd element
-is the anticommutator with `D`, that of an even element is the commutator. Its
-Maurer-Cartan elements are those of `MaurerCartanPaths`.
+is the anticommutator with `D`, that of an even element is the commutator. The bracket of
+two odd elements is the anticommutator `x y + y x`, and `x x` is half of the bracket of `x`
+with itself. The Maurer-Cartan elements are those of `MaurerCartanPaths`.
 
 ## Key Results
 
@@ -12,12 +19,6 @@ Maurer-Cartan elements are those of `MaurerCartanPaths`.
 - `differential_squared`: the square of the differential is the commutator with `D²`
 - `no_data_of_idempotent`: it isn't zero for an idempotent matrix
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Deformation.MaurerCartanPaths
-import ComputationalPaths.Deformation.LInfinityPaths
-import Mathlib.Algebra.Ring.Basic
-import Mathlib.Algebra.Ring.Associator
 
 namespace ComputationalPaths
 namespace Deformation
@@ -43,13 +44,20 @@ noncomputable def differential_squared (D x : R) :
     simp only [mul_assoc]
     abel)
 
-/-- The L-infinity algebra of a differential. -/
+/-- The L-infinity algebra of a differential. The bracket of two odd elements is the
+anticommutator, that of an odd and an even element is the commutator. -/
 noncomputable def ofDifferential (D : R) (hD : D * D = 0) :
     LInfinityPaths.LInfinityPathData R R R where
   l1 := oddDifferential D
   l1' := evenDifferential D
-  l2 := AddMonoidHom.mul
+  l2 := AddMonoidHom.mul + AddMonoidHom.mul.flip
+  square := fun x => x * x
   l2' := AddMonoidHom.mul - AddMonoidHom.mul.flip
+  squareAdd := fun x y => Path.stepChain (by
+    show (x + y) * (x + y) = x * x + y * y + (x * y + y * x)
+    rw [add_mul, mul_add, mul_add]
+    abel)
+  bracketSelf := fun _ => Path.refl _
   l1Squared := fun x => Path.trans (differential_squared D x)
     (Path.stepChain (by rw [hD, zero_mul, mul_zero, sub_zero]))
   leibniz := fun x => Path.stepChain (by
@@ -60,6 +68,11 @@ noncomputable def ofDifferential (D : R) (hD : D * D = 0) :
   jacobi := fun x => Path.stepChain (by
     show x * (x * x) - x * x * x = 0
     rw [mul_assoc, sub_self])
+  jacobiMixed := fun x y => Path.stepChain (by
+    show x * (x * y + y * x) - (x * y + y * x) * x + (y * (x * x) - x * x * y) = 0
+    rw [mul_add, add_mul]
+    simp only [mul_assoc]
+    abel)
 
 /-- The two curvatures agree. -/
 noncomputable def curvatureAgrees (D : R) (hD : D * D = 0) (x : R) :

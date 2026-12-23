@@ -1,26 +1,3 @@
-/-
-# Geometric invariant theory paths: quotients of group actions
-
-The quotient of an action by invariant functions, and what it forgets. The example is
-the multiplicative group of a field that acts on the plane by `t (x, y) = (t x, t⁻¹ y)`.
-The only invariant is `x y`. It separates the orbits where it isn't zero, and the axes
-without the origin and the origin are three orbits with the value 0.
-
-## Key Results
-
-- `QuotientStackPathData`: an action with an invariant map and an invariant subset
-- `hyperbolic`: the example
-- `orbit_of_semistable`: on the semistable points the invariant separates the orbits
-- `axes_not_separated`: it doesn't separate the orbits on the axes
-- `first_coordinate_not_invariant`: the first coordinate doesn't descend to the quotient
-- `monomial_invariant_iff`: the invariant monomials are the powers of `x y`
-- `stabilizer_iff`: only the origin has stabilizers
-
-## References
-
-- Mumford, Fogarty and Kirwan, "Geometric Invariant Theory"
--/
-
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Field.Rat
@@ -29,6 +6,33 @@ import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.NormNum
+
+/-!
+# Geometric invariant theory paths: quotients of group actions
+
+The quotient of an action by invariant functions, and what it forgets. The example is
+the multiplicative group of a field that acts on the plane by `t (x, y) = (t x, t⁻¹ y)`.
+The chosen invariant is `x y`. It separates the orbits where it isn't zero, and the axes
+without the origin and the origin are three orbits with the value 0. Over the rational
+numbers the invariant monomials are the powers of `x y`; over a field with fewer units
+there can be others.
+
+## Key Results
+
+- `QuotientStackPathData`: an action with an invariant map and an invariant subset
+- `hyperbolic`: the example
+- `orbit_of_semistable`: on the semistable points the invariant separates the orbits
+- `axes_not_separated`: it doesn't separate the orbits on the axes
+- `first_coordinate_not_invariant`: over the rational numbers the first coordinate doesn't
+  descend to the quotient
+- `monomial_invariant_iff`: over the rational numbers the invariant monomials are the powers
+  of `x y`
+- `stabilizer_iff`: the origin is fixed by all units, any other point only by 1
+
+## References
+
+- Mumford, Fogarty and Kirwan, "Geometric Invariant Theory"
+-/
 
 namespace ComputationalPaths
 namespace GIT
@@ -89,7 +93,7 @@ variable {K : Type u} [Field K]
 /-- The action `t (x, y) = (t x, t⁻¹ y)`. -/
 def act (t : Kˣ) (p : K × K) : K × K := (t * p.1, ↑t⁻¹ * p.2)
 
-/-- The action with its invariant `x y`; a point is semistable if the invariant isn't zero. -/
+/-- The action with the invariant `x y`; a point is semistable if the invariant isn't zero. -/
 noncomputable def hyperbolic (K : Type u) [Field K] : QuotientStackPathData (K × K) Kˣ K where
   action := act
   quotientMap := fun p => p.1 * p.2
@@ -152,7 +156,8 @@ theorem stabilizer_iff (p : K × K) (t : Kˣ) : act t p = p ↔ t = 1 ∨ p = 0 
 
 end Hyperbolic
 
-/-- The first coordinate isn't invariant, so no such data have it as the map to the quotient. -/
+/-- Over the rational numbers the first coordinate isn't invariant, so no such data have it as the
+map to the quotient. -/
 theorem first_coordinate_not_invariant :
     ¬ ∃ Q : QuotientStackPathData (Rat × Rat) Ratˣ Rat, Q.action = act ∧
       Q.quotientMap = Prod.fst := by
@@ -162,7 +167,7 @@ theorem first_coordinate_not_invariant :
   have h3 : (2 : Rat) * 1 = 1 := h
   norm_num at h3
 
-/-- The monomial `xᵃ yᵇ` is invariant exactly if `a = b`. -/
+/-- Over the rational numbers the monomial `xᵃ yᵇ` is invariant exactly if `a = b`. -/
 theorem monomial_invariant_iff (a b : Nat) :
     (∀ (t : Ratˣ) (p : Rat × Rat), (act t p).1 ^ a * (act t p).2 ^ b = p.1 ^ a * p.2 ^ b) ↔
       a = b := by

@@ -13,7 +13,9 @@ normalized using `Path.Step`, and compared using `RwEq`.
 
 ## Key Results
 
-- `subsetSite`: the subsets of a type with intersection as pullback, and `union_not_pullback`
+- `subsetSite`: the subsets of a type with inclusions as arrows and intersection as pullback, and
+  `union_not_pullback`. The interface has single arrows and no covering families, so this isn't
+  a Grothendieck topology
 - `sqrt_lift`: a square root lifts in exactly one way along an ideal of square zero if
   twice the root is a unit; this is the lifting property that makes `y ↦ y²` étale there
 - `no_lift_at_zero`: at the root 0 there may be no lift
@@ -39,7 +41,9 @@ inductive EtaleSiteStep : Type
   | coverCompose
   | restrictionTransport
 
-/-- Minimal data for an etale site with path-preserving pullback and restriction. -/
+/-- Minimal data for an etale site with path-preserving pullback and restriction. An element of
+`Cover` is a single arrow, and `composeCover` is only required to have the right source. Covering
+families and their axioms aren't part of the data. -/
 structure EtaleSitePathData (Obj Cover : Type u) where
   source : Cover → Obj
   target : Cover → Obj
@@ -127,23 +131,53 @@ noncomputable def trivialEtaleSitePathData : EtaleSitePathData PUnit PUnit where
 
 /-! ## Subsets -/
 
-/-- The subsets of a type, given by functions to `Bool`, with the intersection as pullback and the
-whole type as base. A cover is a pair of subsets. -/
-noncomputable def subsetSite (X : Type u) : EtaleSitePathData (X → Bool) ((X → Bool) × (X → Bool))
-    where
-  source := Prod.fst
-  target := Prod.snd
+/-- The inclusions of subsets of a type, where the subsets are given by functions to `Bool`: pairs
+such that the first subset is contained in the second. -/
+def Inclusion (X : Type u) : Type u :=
+  {p : (X → Bool) × (X → Bool) // ∀ x, p.1 x = true → p.2 x = true}
+
+/-- The subsets of a type with the inclusions as arrows, the intersection as pullback and the whole
+type as base. The composite of two inclusions goes from the source of the first to the union of
+their targets, so that it is an inclusion for any two of them; if they can be composed, the union
+is the target of the second (`subsetSite_compose`). -/
+noncomputable def subsetSite (X : Type u) : EtaleSitePathData (X → Bool) (Inclusion X) where
+  source := fun f => f.1.1
+  target := fun f => f.1.2
   pullbackObj := fun U V x => U x && V x
-  composeCover := fun f g => (f.1, g.2)
+  composeCover := fun f g => ⟨(f.1.1, fun x => f.1.2 x || g.1.2 x), fun x h => by
+    show (f.1.2 x || g.1.2 x) = true
+    rw [f.2 x h, Bool.true_or]⟩
   baseObj := fun _ => true
   pullbackAssocPath := fun _ _ _ => Path.stepChain (funext fun _ => Bool.and_assoc _ _ _)
-  coverComposePath := fun f _ => Path.refl f.1
+  coverComposePath := fun f _ => Path.refl f.1.1
   restrictionPath := fun _ => Path.stepChain (funext fun _ => Bool.and_true _)
   restrictionMap := fun p => Path.congrArg (fun U x => U x && true) p
 
-/-- With the union instead of the intersection and the same base there are no such data. -/
-theorem union_not_pullback :
-    ¬ ∃ S : EtaleSitePathData (Unit → Bool) ((Unit → Bool) × (Unit → Bool)),
+/-- If the target of `f` is the source of `g`, the composite has the target of `g`. -/
+theorem subsetSite_compose {X : Type u} (f g : Inclusion X)
+    (h : (subsetSite X).target f = (subsetSite X).source g) :
+    (subsetSite X).target ((subsetSite X).composeCover f g) = (subsetSite X).target g := by
+  funext x
+  have h1 : f.1.2 x = g.1.1 x := congrFun h x
+  have h2 := g.2 x
+  show (f.1.2 x || g.1.2 x) = g.1.2 x
+  rw [h1]
+  cases h3 : g.1.1 x
+  · exact Bool.false_or _
+  · rw [h2 h3, Bool.or_true]
+
+/-- There is no arrow from the whole type to the empty subset if the type has an element. -/
+theorem subsetSite_no_arrow {X : Type u} (x : X) :
+    ¬ ∃ f, (subsetSite X).source f = (fun _ => true) ∧
+      (subsetSite X).target f = fun _ => false := by
+  rintro ⟨f, h1, h2⟩
+  have h := f.2 x (congrFun h1 x)
+  exact Bool.false_ne_true ((congrFun h2 x).symm.trans h)
+
+/-- With the union instead of the intersection and the same base there are no such data, whatever
+the arrows are. -/
+theorem union_not_pullback {Cover : Type} :
+    ¬ ∃ S : EtaleSitePathData (Unit → Bool) Cover,
       S.pullbackObj = (fun U V x => U x || V x) ∧ S.baseObj = fun _ => true := by
   rintro ⟨S, h1, h2⟩
   have h := (S.restrictionPath (fun _ => false)).toEq
