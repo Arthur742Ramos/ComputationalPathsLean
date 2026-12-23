@@ -25,9 +25,9 @@ facts about addition, applied to the counts of RPⁿ.
 | `RPnCWData` | Cell counts of RPⁿ |
 | `rpnPiOneEquivZ2` | The presented group is Z/2 for n ≥ 2 |
 | `rpnEulerChar` | Euler characteristics of projective spaces |
-| `cellReassoc` / `cellReassoc4` | Genuine multi-step `Path.trans` reassociations of RPⁿ cell counts |
-| `cellReassoc_cancel` / `cellReassoc_reassoc` | Non-decorative `RwEq` rewrites (`trans_symm`, `trans_assoc`) |
-| `CellReassocCertificate` | Concrete cell-reassociation certificate at the RP² counts `1,1,1` |
+| `cellReassoc` / `cellReassoc4` | `a + b + c = a + (c + b)`, and the same for four numbers, as paths in `Nat` |
+| `cellReassoc_cancel` / `cellReassoc_reassoc` | Inverse and associativity laws up to `RwEq` for these paths; nothing about RPⁿ |
+| `CellReassocCertificate` | Such a path with the two laws; `rp2CellCertificate` has the numbers `1,1,1` |
 
 ## References
 
@@ -527,14 +527,14 @@ noncomputable def cellReassoc4 (a b c d : Nat) :
     (Path.trans (cellAssoc a b (c + d))
       (Path.congrArg (fun t => a + t) (cellInner b c d)))
 
-/-- Non-decorative `RwEq`: the two-step reassociation cancels with its inverse,
+/-- The two-step reassociation cancels with its inverse, up to `RwEq`,
 via the `trans_symm` rule `rweq_cmpA_inv_right`. -/
 noncomputable def cellReassoc_cancel (a b c : Nat) :
     RwEq (Path.trans (cellReassoc a b c) (Path.symm (cellReassoc a b c)))
       (Path.refl ((a + b) + c)) :=
   rweq_cmpA_inv_right (cellReassoc a b c)
 
-/-- Non-decorative `RwEq`: reassociating the composite
+/-- Associativity up to `RwEq` for the composite
 `(assoc · inner) · inner⁻¹ ⤳ assoc · (inner · inner⁻¹)` via `rweq_tt`. -/
 noncomputable def cellReassoc_reassoc (a b c : Nat) :
     RwEq
@@ -544,13 +544,12 @@ noncomputable def cellReassoc_reassoc (a b c : Nat) :
         (Path.trans (cellInner a b c) (Path.symm (cellInner a b c)))) :=
   rweq_tt (cellAssoc a b c) (cellInner a b c) (Path.symm (cellInner a b c))
 
-/-- Non-decorative `RwEq`: double symmetry of the commutator collapses via
-`rweq_ss`. -/
+/-- The double inverse of the commutator is the commutator, up to `RwEq` (`rweq_ss`). -/
 noncomputable def cellComm_double_symm (a b : Nat) :
     RwEq (Path.symm (Path.symm (cellComm a b))) (cellComm a b) :=
   rweq_ss (cellComm a b)
 
-/-- Non-decorative `RwEq`: the inverse-cancellation transported through `symm`
+/-- The inverse of the cancellation `cellReassoc_cancel`, up to `RwEq`,
 via `rweq_symm_congr`. -/
 noncomputable def cellReassoc_cancel_symm (a b c : Nat) :
     RwEq
@@ -558,8 +557,7 @@ noncomputable def cellReassoc_cancel_symm (a b c : Nat) :
       (Path.symm (Path.refl ((a + b) + c))) :=
   rweq_symm_congr (cellReassoc_cancel a b c)
 
-/-- Non-decorative `RwEq`: whiskering the cancellation on the left by a further
-loop `q` via `rweq_trans_congr_left`. -/
+/-- The cancellation `cellReassoc_cancel` followed by a further loop `q` via `rweq_trans_congr_left`. -/
 noncomputable def cellReassoc_cancel_whisker (a b c : Nat)
     (q : Path ((a + b) + c) ((a + b) + c)) :
     RwEq
@@ -568,10 +566,8 @@ noncomputable def cellReassoc_cancel_whisker (a b c : Nat)
       (Path.trans (Path.refl ((a + b) + c)) q) :=
   rweq_trans_congr_left q (cellReassoc_cancel a b c)
 
-/-- Genuine quotient coherence: in the rewrite quotient, the reassociation loop
-`route · route⁻¹` is identified with the reflexive class — a real identification
-of *distinct* `Nat`-path representatives, not a proof-irrelevant `Bool`
-triviality. -/
+/-- In the rewrite quotient the loop `route · route⁻¹` has the class of the reflexive path.  All
+loops of `Nat` have this class. -/
 theorem cellReassoc_cancel_quot (a b c : Nat) :
     ((Quot.mk _ (Path.trans (cellReassoc a b c) (Path.symm (cellReassoc a b c)))) :
       PathRwQuot Nat ((a + b) + c) ((a + b) + c)) =
