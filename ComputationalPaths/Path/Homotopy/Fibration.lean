@@ -16,8 +16,17 @@ making them "fibrations" in the type-theoretic sense.
 
 - `Fiber p b`: The fiber of p over b
 - `FiberSeq`: Fiber sequence F → E → B
-- `connectingMap`: The boundary map ∂ : π_n(B) → π_{n-1}(F)
-- Long exact sequence of homotopy groups
+- `connectingMap₁`, `connectingMapPi1`: The boundary map ∂ : π₁(B) → F
+- `LongExactSequencePi1`, `longExactSequence`: F's loops, E's loops, B's loops and the
+  fiber, with exactness (image = kernel) at π₁(E) and π₁(B)
+- `LowDegreeFibrationSequence`, `lowDegreeFibrationSequence`: the continuation to π₀,
+  with exactness at π₀(F) and π₀(E)
+
+The part of the long exact sequence with π_n for n ≥ 2 is not here.  The groups that do
+occur are small: `π₁(A, a)` is the quotient of loops by `RwEq` and has one element
+(`PiOne.eq_id`), and `Pi0 A` is `A` (`Pi0.mk_injective`).  So exactness at π₁(E) and
+π₁(B) can't fail for any fibration.  Exactness at π₀(E) says that a point of E lies over
+b exactly when it comes from the fiber over b.
 
 ## References
 
@@ -317,7 +326,7 @@ Key exactness properties:
 2. At π_n(B): im(proj_*) = ker(∂)
 3. At π_{n-1}(F): im(∂) = ker(incl_*)
 
-For computational paths, we establish these at the π₁ level.
+For computational paths, we establish these for n = 1.
 -/
 
 /-- Image of a map on π₁ (as a predicate). -/
@@ -328,13 +337,11 @@ noncomputable def imageOnPi1 (f : A → B) (a : A) : π₁(B, f a) → Prop :=
 noncomputable def kernelOnPi1 (f : A → B) (a : A) : π₁(A, a) → Prop :=
   fun α => inducedPi1Map f a α = Quot.mk _ (Path.refl (f a))
 
-/-! ## Long Exact Sequence of Homotopy Groups
+/-! ## The Exact Sequence at the π₁ Level
 
-The computational paths framework collapses higher homotopies beyond π₂ to
-`PUnit` (see `HigherHomotopy.PiN`). We provide a structure-level long exact
-sequence that is compatible with that truncation. For n ≥ 3 the maps are
-trivial by definition, while for n = 1 and n = 2 we recover the explicit
-connecting map at the π₁ level.
+`HigherHomotopy.PiN` is a one-point type for `n = 0` and `n ≥ 3`, and `π₂` has one
+element too, so we do not write down the sequence above π₁. Below are the maps
+π₁(F) → π₁(E) → π₁(B) → F with exactness at the two middle terms.
 -/
 
 /-- Structure capturing exactness at a point in the sequence.
@@ -345,8 +352,9 @@ structure ExactAt {X Y Z : Type u} (f : X → Y) (g : Y → Z) (z₀ : Z) where
   /-- Kernel is contained in image. -/
   ker_subset_im : ∀ y, Path (g y) z₀ → Σ x, Path (f x) y
 
-/-- Induced maps on higher homotopy groups for a function.
-    For n ≥ 3, `PiN` is `PUnit`, so the map is the unique constant map. -/
+/-- Induced maps on `PiN` for a function.  For `n = 1` this is `inducedPi1Map`.  In the
+    other degrees it is the constant map at the identity, which is the only map because
+    `PiN n` has one element there (`HigherHomotopy.piTwo_eq_id` for `n = 2`). -/
 noncomputable def inducedPiNMap (n : Nat) (f : A → B) (a : A) :
     HigherHomotopy.PiN n A a → HigherHomotopy.PiN n B (f a) := by
   cases n with
@@ -367,8 +375,9 @@ noncomputable def inducedPiNMap (n : Nat) (f : A → B) (a : A) :
               intro _
               exact ULift.up PUnit.unit
 
-/-- The long exact sequence at the π₁ level for a type family fibration.
-    We have: π₁(F) →i* π₁(E) →p* π₁(B) →∂ π₀(F) -/
+/-- The exact sequence at the π₁ level for a type family fibration:
+    π₁(F) →i* π₁(E) →p* π₁(B) →∂ F, exact at π₁(E) and at π₁(B).
+    The last map lands in the fiber, which is a pointed set and not a group. -/
 structure LongExactSequencePi1 {P : B → Type u} (b : B) (x₀ : P b) where
   /-- The induced map i_* : π₁(F) → π₁(E). -/
   incl_star : π₁(P b, x₀) → π₁(Total P, ⟨b, x₀⟩)
@@ -376,12 +385,30 @@ structure LongExactSequencePi1 {P : B → Type u} (b : B) (x₀ : P b) where
   proj_star : π₁(Total P, ⟨b, x₀⟩) → π₁(B, b)
   /-- The connecting map ∂ : π₁(B) → P(b). -/
   boundary : π₁(B, b) → P b
-  /-- Exactness at π₁(E): im(incl_*) = ker(proj_*). -/
+  /-- First half of exactness at π₁(E): im(incl_*) ⊆ ker(proj_*). -/
   exact_at_E : ∀ α : π₁(P b, x₀),
     proj_star (incl_star α) = Quot.mk _ (Path.refl b)
-  /-- Exactness at π₁(B): im(proj_*) = ker(∂). -/
+  /-- First half of exactness at π₁(B): im(proj_*) ⊆ ker(∂). -/
   exact_at_B : ∀ β : π₁(Total P, ⟨b, x₀⟩),
     boundary (proj_star β) = x₀
+  /-- Second half of exactness at π₁(E): ker(proj_*) ⊆ im(incl_*). -/
+  ker_sub_im_E : ∀ β : π₁(Total P, ⟨b, x₀⟩),
+    proj_star β = Quot.mk _ (Path.refl b) → ∃ α, incl_star α = β
+  /-- Second half of exactness at π₁(B): ker(∂) ⊆ im(proj_*). -/
+  ker_sub_im_B : ∀ γ : π₁(B, b), boundary γ = x₀ → ∃ β, proj_star β = γ
+
+/-- A loop in the base that fixes `x₀` lifts to a loop in the total space: follow the
+lift of the loop and close it up in the fiber. -/
+noncomputable def liftLoop {P : B → Type u} {b : B} {x₀ : P b} (l : LoopSpace B b)
+    (h : connectingMap₁ b x₀ l = x₀) : LoopSpace (Total P) ⟨b, x₀⟩ :=
+  Path.trans (liftPath l x₀)
+    (Path.stepChain (_root_.congrArg (fun x => (⟨b, x⟩ : Total P)) h))
+
+/-- The lifted loop projects to the class of the loop one started with. -/
+theorem inducedPi1Map_liftLoop {P : B → Type u} {b : B} {x₀ : P b} (l : LoopSpace B b)
+    (h : connectingMap₁ b x₀ l = x₀) :
+    inducedPi1Map Total.proj ⟨b, x₀⟩ (Quot.mk _ (liftLoop l h)) = (Quot.mk _ l : π₁(B, b)) :=
+  Quot.sound (QuotientPathInduction.rweq_total _ _)
 
 /-- Construct the long exact sequence for a type family.
     The construction uses the induced maps on π₁ and the connecting map. -/
@@ -431,6 +458,12 @@ noncomputable def longExactSequence {P : B → Type u} (b : B) (x₀ : P b) :
       -- Thus: transport (congrArg Total.proj l) x₀ = transport (sigmaFst l) x₀
       -- And (sigmaSnd l).toEq proves: transport (sigmaFst l) x₀ = x₀
       exact (sigmaSnd l).toEq
+  ker_sub_im_E := fun β _ =>
+    -- π₁(E) has one element, the class of the constant loop, and it comes from the fiber
+    ⟨Quot.mk _ (Path.refl x₀), (PiOne.eq_id _).trans (PiOne.eq_id β).symm⟩
+  ker_sub_im_B := fun γ h => by
+    induction γ using Quot.ind with
+    | _ l => exact ⟨Quot.mk _ (liftLoop l h), inducedPi1Map_liftLoop l h⟩
 
 /-! ## The low-degree π₀ tail
 
@@ -439,10 +472,9 @@ continues
 
 `π₁(B,b) → π₀(P b) → π₀(Total P) → π₀(B)`.
 
-The structure below packages these three maps together with the pointed
-adjacent-composition laws.  It deliberately does not call those laws full
-exactness of pointed sets; an image/kernel formulation at `π₀` needs a separate
-pointed-set exactness interface.
+The structure below packages these three maps with exactness of pointed sets at
+`π₀(P b)` and at `π₀(Total P)`: each image is the preimage of the base component under
+the next map.
 -/
 
 /-- The connecting map with codomain the path-component quotient. -/
@@ -487,7 +519,33 @@ theorem fiberPi0ToTotalPi0_boundaryPi0
        _root_.ComputationalPaths.Pi0.mk_eq_of_path
          (Path.symm (liftPath loop x₀))
 
-/-- The checked low-degree tail of the fibration sequence. -/
+/-- A component of the fiber that goes to the base component of the total space comes
+from a loop in the base. -/
+theorem boundaryPi0_surjective_onto_kernel
+    {P : B → Type u} (b : B) (x₀ : P b) (x : _root_.ComputationalPaths.Pi0 (P b))
+    (h : fiberPi0ToTotalPi0 (P := P) b x =
+      _root_.ComputationalPaths.Pi0.mk (⟨b, x₀⟩ : Total P)) :
+    ∃ α, boundaryPi0 b x₀ α = x := by
+  obtain ⟨y, rfl⟩ := _root_.ComputationalPaths.Pi0.surjective x
+  have h' : (⟨b, y⟩ : Total P) = ⟨b, x₀⟩ := _root_.ComputationalPaths.Pi0.mk_injective h
+  -- the equality of pairs is a loop `l` at `b` with `transport l x₀ = y`
+  refine ⟨Quot.mk _ (sigmaFst (Path.stepChain h'.symm)), ?_⟩
+  exact _root_.congrArg _root_.ComputationalPaths.Pi0.mk
+    (sigmaSnd (Path.stepChain h'.symm)).toEq
+
+/-- A component of the total space that lies over the component of `b` comes from the
+fiber over `b`. -/
+theorem fiberPi0ToTotalPi0_surjective_onto_kernel
+    {P : B → Type u} (b : B) (e : _root_.ComputationalPaths.Pi0 (Total P))
+    (h : totalPi0ToBasePi0 (P := P) e = _root_.ComputationalPaths.Pi0.mk b) :
+    ∃ x, fiberPi0ToTotalPi0 (P := P) b x = e := by
+  obtain ⟨⟨b', y⟩, rfl⟩ := _root_.ComputationalPaths.Pi0.surjective e
+  have h' : b' = b := _root_.ComputationalPaths.Pi0.mk_injective h
+  subst h'
+  exact ⟨_root_.ComputationalPaths.Pi0.mk y, rfl⟩
+
+/-- The low-degree tail of the fibration sequence, with exactness at `π₀(F)` and
+`π₀(E)`. -/
 structure LowDegreeFibrationSequence {P : B → Type u} (b : B) (x₀ : P b) where
   /-- `π₁(B,b) → π₀(F)`. -/
   boundary₀ : π₁(B, b) → _root_.ComputationalPaths.Pi0 (P b)
@@ -499,15 +557,24 @@ structure LowDegreeFibrationSequence {P : B → Type u} (b : B) (x₀ : P b) whe
   proj₀ :
     _root_.ComputationalPaths.Pi0 (Total P) →
       _root_.ComputationalPaths.Pi0 B
-  /-- Consecutive `boundary₀` and `incl₀` land at the chosen component. -/
+  /-- First half of exactness at `π₀(F)`: `incl₀ ∘ boundary₀` is constant at the chosen
+  component. -/
   incl_boundary₀ :
     ∀ α, incl₀ (boundary₀ α) =
       _root_.ComputationalPaths.Pi0.mk (⟨b, x₀⟩ : Total P)
-  /-- Consecutive `incl₀` and `proj₀` land at the base component. -/
+  /-- First half of exactness at `π₀(E)`: `proj₀ ∘ incl₀` is constant at the base
+  component. -/
   proj_incl₀ :
     ∀ x, proj₀ (incl₀ x) = _root_.ComputationalPaths.Pi0.mk b
+  /-- Second half of exactness at `π₀(F)`. -/
+  ker_incl₀ :
+    ∀ x, incl₀ x = _root_.ComputationalPaths.Pi0.mk (⟨b, x₀⟩ : Total P) →
+      ∃ α, boundary₀ α = x
+  /-- Second half of exactness at `π₀(E)`. -/
+  ker_proj₀ :
+    ∀ e, proj₀ e = _root_.ComputationalPaths.Pi0.mk b → ∃ x, incl₀ x = e
 
-/-- Construct the checked low-degree tail for any type-family fibration. -/
+/-- The low-degree tail for any type-family fibration. -/
 noncomputable def lowDegreeFibrationSequence
     {P : B → Type u} (b : B) (x₀ : P b) :
     LowDegreeFibrationSequence b x₀ where
@@ -516,8 +583,11 @@ noncomputable def lowDegreeFibrationSequence
   proj₀ := totalPi0ToBasePi0
   incl_boundary₀ := fiberPi0ToTotalPi0_boundaryPi0 b x₀
   proj_incl₀ := totalPi0ToBasePi0_fiberPi0ToTotalPi0 b
+  ker_incl₀ := boundaryPi0_surjective_onto_kernel b x₀
+  ker_proj₀ := fiberPi0ToTotalPi0_surjective_onto_kernel b
 
-/-- Exactness theorem: in a long exact sequence, composing adjacent maps gives trivial result. -/
+/-- The composite `p_* ∘ i_*` in the exact sequence is trivial.  This is the inclusion
+im ⊆ ker at π₁(E); the other half is the field `ker_sub_im_E`. -/
 theorem les_composition_trivial {P : B → Type u} (b : B) (x₀ : P b)
     (les : LongExactSequencePi1 (P := P) b x₀) :
     ∀ α : π₁(P b, x₀), les.proj_star (les.incl_star α) = Quot.mk _ (Path.refl b) :=
@@ -539,16 +609,10 @@ This module establishes fibration theory for computational paths:
 
 6. **Exactness**: Canonical fiber sequences are exact
 
-7. **Induced maps**: f : A → B induces f_* : π_n(A) → π_n(B)
+7. **Induced maps**: f : A → B induces f_* : π₁(A) → π₁(B)
 
-8. **Long exact sequence**: π₁(F) → π₁(E) → π₁(B) → π₀(F) → π₀(E) → π₀(B);
-   exactness is proved at π₁, while the π₀ tail carries checked pointed
-   adjacent-composition laws
-
-This provides the foundation for:
-- Long exact sequence of homotopy groups
-- Computations via fiber sequences
-- Connections between π_n of related spaces
+8. **Exact sequence**: π₁(F) → π₁(E) → π₁(B) → π₀(F) → π₀(E) → π₀(B),
+   exact at the four middle terms.  The homotopy groups above π₁ are not included.
 -/
 
 end Fibration

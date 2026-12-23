@@ -5,7 +5,8 @@ Lightweight definitions:
 - G-spaces for strict group actions
 - equivariant maps/equivalences
 - fixed points
-- Borel construction as a quotient
+- the quotient `(EG × X)/G` for a one-point `EG`, which is the orbit space of `X`
+- the action groupoid, which is the homotopy quotient `EG ×_G X` as a groupoid
 
 All proofs are complete.
 -/
@@ -49,12 +50,36 @@ noncomputable def GMap.onFixedPoints {G : Type u} {S : StrictGroup G} {X Y : GSp
 
 
 
-/-- Borel data: EG as a contractible G-space. -/
+/-! ## The Borel quotient
+
+In the Borel construction `EG` is a contractible space with a *free* action of `G`.  A
+type with a computational path between any two points has at most one point, and `G` acts
+freely on a point only if it is trivial (`BorelData.trivial_of_free`).  So `BorelData`
+can't ask for freeness, and if `eg` has a point, the quotient below is just the orbit space
+(`BorelSpace.toOrbit_mk`, `BorelSpace.ofOrbit_toOrbit`).  The stabilizers, which the
+homotopy quotient remembers, are lost.  `ActionHom` keeps them. -/
+
+/-- A `G`-space with at most one point, in the role of `EG`.  The action is not free
+unless `G` is trivial; see `BorelData.trivial_of_free`. -/
 structure BorelData (G : Type u) (S : StrictGroup G) where
   eg : GSpace G S
   contractible : ∀ x y : eg.carrier, x = y
 
-/-- The Borel construction EG ×_G X as a quotient by the diagonal action relation. -/
+/-- If the action on `eg` is free and `eg` has a point, then `G` is trivial. -/
+theorem BorelData.trivial_of_free {G : Type u} {S : StrictGroup G} (bd : BorelData G S)
+    (e : bd.eg.carrier) (free : ∀ g x, bd.eg.action.act g x = x → g = S.one) (g : G) :
+    g = S.one :=
+  free g e (bd.contractible _ _)
+
+/-- The one-point `G`-space. -/
+def BorelData.point (G : Type u) (S : StrictGroup G) : BorelData G S where
+  eg :=
+    { carrier := PUnit
+      action := { act := fun _ x => x, act_one := fun _ => rfl, act_mul := fun _ _ _ => rfl } }
+  contractible := fun _ _ => rfl
+
+/-- The quotient of `eg × X` by the diagonal action.  If `eg` has a point, it has only one,
+and this is the orbit space of `X` and not the homotopy quotient `EG ×_G X`. -/
 noncomputable def BorelSpace {G : Type u} {S : StrictGroup G}
     (bd : BorelData G S) (X : GSpace G S) : Type u :=
   Quot (fun (p q : bd.eg.carrier × X.carrier) =>
@@ -73,6 +98,105 @@ theorem BorelSpace.sound {G : Type u} {S : StrictGroup G}
     BorelSpace.mk bd X p =
       BorelSpace.mk bd X (bd.eg.action.act g p.1, X.action.act g p.2) :=
   Quot.sound ⟨g, rfl, rfl⟩
+
+/-- Projection of the Borel quotient to the orbit space of `X`. -/
+noncomputable def BorelSpace.toOrbit {G : Type u} {S : StrictGroup G}
+    (bd : BorelData G S) (X : GSpace G S) :
+    BorelSpace bd X → EquivariantPaths.OrbitSpace X.action :=
+  Quot.lift (fun p => EquivariantPaths.orbitMap X.action p.2)
+    (fun _ _ ⟨g, _, h⟩ => Quot.sound ⟨g, h⟩)
+
+/-- A point `e` of `eg` gives a map back from the orbit space. -/
+noncomputable def BorelSpace.ofOrbit {G : Type u} {S : StrictGroup G}
+    (bd : BorelData G S) (X : GSpace G S) (e : bd.eg.carrier) :
+    EquivariantPaths.OrbitSpace X.action → BorelSpace bd X :=
+  Quot.lift (fun x => BorelSpace.mk bd X (e, x))
+    (fun _ _ ⟨g, h⟩ => Quot.sound ⟨g, bd.contractible _ _, h⟩)
+
+theorem BorelSpace.toOrbit_mk {G : Type u} {S : StrictGroup G}
+    (bd : BorelData G S) (X : GSpace G S) (p : bd.eg.carrier × X.carrier) :
+    BorelSpace.toOrbit bd X (BorelSpace.mk bd X p) =
+      EquivariantPaths.orbitMap X.action p.2 := rfl
+
+/-- The Borel quotient is the orbit space: one round trip. -/
+theorem BorelSpace.ofOrbit_toOrbit {G : Type u} {S : StrictGroup G}
+    (bd : BorelData G S) (X : GSpace G S) (e : bd.eg.carrier) (z : BorelSpace bd X) :
+    BorelSpace.ofOrbit bd X e (BorelSpace.toOrbit bd X z) = z := by
+  induction z using Quot.ind with
+  | _ p =>
+    obtain ⟨e', x⟩ := p
+    exact _root_.congrArg (fun t => BorelSpace.mk bd X (t, x)) (bd.contractible e e')
+
+/-- The Borel quotient is the orbit space: the other round trip. -/
+theorem BorelSpace.toOrbit_ofOrbit {G : Type u} {S : StrictGroup G}
+    (bd : BorelData G S) (X : GSpace G S) (e : bd.eg.carrier)
+    (z : EquivariantPaths.OrbitSpace X.action) :
+    BorelSpace.toOrbit bd X (BorelSpace.ofOrbit bd X e z) = z := by
+  induction z using Quot.ind with
+  | _ x => rfl
+
+/-! ## The action groupoid
+
+The homotopy quotient of a `G`-set `X` is the classifying space of its action groupoid:
+the objects are the points of `X`, and an arrow from `x` to `y` is a group element that
+takes `x` to `y`.  For `X` a point this is the group `G`, the groupoid model of `BG`. -/
+
+/-- Arrows of the action groupoid of `X`. -/
+def ActionHom {G : Type u} {S : StrictGroup G} (X : GSpace G S) (x y : X.carrier) : Type u :=
+  { g : G // X.action.act g x = y }
+
+namespace ActionHom
+
+variable {G : Type u} {S : StrictGroup G} {X : GSpace G S}
+
+theorem ext {x y : X.carrier} {a b : ActionHom X x y} (h : a.1 = b.1) : a = b :=
+  Subtype.ext h
+
+/-- The identity arrow. -/
+def id (x : X.carrier) : ActionHom X x x := ⟨S.one, X.action.act_one x⟩
+
+/-- Composition: first `a`, then `b`. -/
+def comp {x y z : X.carrier} (a : ActionHom X x y) (b : ActionHom X y z) : ActionHom X x z :=
+  ⟨S.mul b.1 a.1, by rw [X.action.act_mul, a.2, b.2]⟩
+
+/-- The inverse arrow. -/
+def inv {x y : X.carrier} (a : ActionHom X x y) : ActionHom X y x :=
+  ⟨S.inv a.1, by
+    obtain ⟨g, rfl⟩ := a
+    show X.action.act (S.inv g) (X.action.act g x) = x
+    rw [← X.action.act_mul, S.mul_left_inv, X.action.act_one]⟩
+
+theorem id_comp {x y : X.carrier} (a : ActionHom X x y) : comp (id x) a = a :=
+  ext (S.mul_one a.1)
+
+theorem comp_id {x y : X.carrier} (a : ActionHom X x y) : comp a (id y) = a :=
+  ext (S.one_mul a.1)
+
+theorem comp_assoc {w x y z : X.carrier} (a : ActionHom X w x) (b : ActionHom X x y)
+    (c : ActionHom X y z) : comp (comp a b) c = comp a (comp b c) :=
+  ext (S.mul_assoc c.1 b.1 a.1).symm
+
+theorem comp_inv {x y : X.carrier} (a : ActionHom X x y) : comp a (inv a) = id x :=
+  ext (S.mul_left_inv a.1)
+
+theorem inv_comp {x y : X.carrier} (a : ActionHom X x y) : comp (inv a) a = id y :=
+  ext (S.mul_right_inv a.1)
+
+/-- Two points are joined by an arrow exactly when they have the same image in the orbit
+space, so the components of the action groupoid are the orbits. -/
+theorem nonempty_iff (x y : X.carrier) :
+    Nonempty (ActionHom X x y) ↔
+      EquivariantPaths.orbitMap X.action x = EquivariantPaths.orbitMap X.action y := by
+  rw [EquivariantPaths.orbitMap_eq_iff]
+  exact ⟨fun ⟨a⟩ => ⟨a.1, a.2⟩, fun ⟨g, h⟩ => ⟨⟨g, h⟩⟩⟩
+
+/-- The arrows from a point to itself are the elements of its stabilizer.  In the one-point
+`G`-space every group element is one. -/
+theorem point_surjective (g : G) :
+    ∃ a : ActionHom (BorelData.point G S).eg PUnit.unit PUnit.unit, a.1 = g :=
+  ⟨⟨g, rfl⟩, rfl⟩
+
+end ActionHom
 
 
 

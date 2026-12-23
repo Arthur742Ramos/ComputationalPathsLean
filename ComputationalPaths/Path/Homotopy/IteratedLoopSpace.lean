@@ -2,26 +2,32 @@
 # Iterated Loop Spaces
 
 This module formalizes iterated loop spaces Ω^n in the computational paths
-framework. We define n-fold loop spaces, iterated delooping, recognition for
-En spaces, and group completion.
+framework. We define n-fold loop spaces, sequences of maps into loop spaces, their
+version with invertible maps, and the group completion of a monoid.
 
 ## Key Results
 
 - `OmegaN`: iterated loop space Ω^n(X)
-- `IteratedDelooping`: n-fold delooping data
-- `EnSpaceData`: recognition data for En spaces
-- `GroupCompletion`: group completion of a monoid-like space
+- `IteratedDelooping`: pointed maps `level k → Ω (level (k+1))`; they need not be
+  invertible, and every pointed type has the constant ones (`IteratedDelooping.constant`)
+- `EnSpaceData`: an n-fold delooping, where these maps are invertible
+- `GroupCompletion`: group completion of a monoid, with its universal property
+- `natGroupCompletion`: the integers are the group completion of the natural numbers
+- `GroupCompletion.map_nat_injective`: the natural numbers embed in any completion, so the
+  trivial group is not one
 
 ## References
 
 - May, "The Geometry of Iterated Loop Spaces"
 - Boardman & Vogt, "Homotopy Invariant Algebraic Structures"
 - Segal, "Categories and cohomology theories"
+- Bourbaki, "Algebra I", Chapter I, §2.4 (group of fractions of a monoid)
 -/
 
 import ComputationalPaths.Path.Homotopy.LoopSpaceAlgebra
 import ComputationalPaths.Path.Homotopy.SuspensionLoop
 import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Algebra.GroupStructures
 
 namespace ComputationalPaths
 namespace Path
@@ -100,10 +106,12 @@ noncomputable def omegaN_comp_id (n : Nat) {X : Pointed}
 
 /-! ## Iterated delooping -/
 
-/-- Data for an n-fold delooping: a sequence of pointed types
-    where each is the loop space of the next. -/
+/-- The maps of an n-fold delooping: pointed types `level 0 = X, …, level n` with pointed
+    maps `level k → Ω (level (k+1))`.  The maps need not be equivalences, so this alone does
+    not say that a level is the loop space of the next: see `IteratedDelooping.constant`.
+    `EnSpaceData` adds inverses, and then it does. -/
 structure IteratedDelooping (X : Pointed) (n : Nat) where
-  /-- The delooping levels. B 0 = X, B k is the k-th delooping. -/
+  /-- The levels. B 0 = X; B k is a k-th delooping if the structure maps are invertible. -/
   level : Fin (n + 1) → Pointed
   /-- Level 0 is X. -/
   level_zero : level ⟨0, Nat.zero_lt_succ n⟩ = X
@@ -117,6 +125,14 @@ noncomputable def IteratedDelooping.zero (X : Pointed) : IteratedDelooping X 0 w
   level := fun _ => X
   level_zero := rfl
   structureMap := fun k => Fin.elim0 k
+
+/-- Constant levels with constant maps.  Every pointed type has this for every `n`, so
+    `IteratedDelooping X n` puts no condition on `X`. -/
+noncomputable def IteratedDelooping.constant (X : Pointed) (n : Nat) :
+    IteratedDelooping X n where
+  level := fun _ => X
+  level_zero := rfl
+  structureMap := fun _ => { toFun := fun _ => Path.refl X.pt, map_pt := rfl }
 
 /-! ## En space recognition -/
 
@@ -191,9 +207,20 @@ noncomputable def mul_assoc_path (x y z : X.carrier) :
     Path (M.mul (M.mul x y) z) (M.mul x (M.mul y z)) :=
   Path.stepChain (M.mul_assoc x y z)
 
+/-- The monoid as a `StrictMonoid` with the basepoint as unit. -/
+def toStrictMonoid : Algebra.StrictMonoid X.carrier where
+  mul := M.mul
+  one := X.pt
+  mul_assoc := M.mul_assoc
+  one_mul := M.mul_pt_left
+  mul_one := M.mul_pt_right
+
 end PointedMonoidData
 
-/-- Group completion data: a monoid together with its group completion. -/
+/-- A monoid with its group completion: a group and a homomorphism to it such that every
+    homomorphism from the monoid to a group (in the universe of the completion) factors
+    through it in exactly one way.  This is the completion of a discrete monoid.  For a
+    topological monoid it is only the effect on path components of the map `M → ΩBM`. -/
 structure GroupCompletion.{u_1, u_2} (X : Pointed.{u_1}) where
   /-- Monoid structure on X. -/
   monoid : PointedMonoidData X
@@ -211,6 +238,46 @@ structure GroupCompletion.{u_1, u_2} (X : Pointed.{u_1}) where
   /-- Right inverse in the completion. -/
   inv_right : ∀ y : completion.carrier,
     completionMul y (inv y) = completion.pt
+  /-- Multiplication in the completion is associative. -/
+  completionMul_assoc : ∀ x y z : completion.carrier,
+    completionMul (completionMul x y) z = completionMul x (completionMul y z)
+  /-- The basepoint of the completion is a left unit. -/
+  pt_completionMul : ∀ y : completion.carrier, completionMul completion.pt y = y
+  /-- The basepoint of the completion is a right unit. -/
+  completionMul_pt : ∀ y : completion.carrier, completionMul y completion.pt = y
+  /-- The completion map is multiplicative. -/
+  map_mul : ∀ x y : X.carrier,
+    map.toFun (monoid.mul x y) = completionMul (map.toFun x) (map.toFun y)
+  /-- The extension of a homomorphism to a group. -/
+  lift : {H : Type u_2} → (S : Algebra.StrictGroup H) →
+    Algebra.MonoidHom X.carrier H monoid.toStrictMonoid S.toStrictMonoid →
+    completion.carrier → H
+  /-- The extension is multiplicative. -/
+  lift_mul : ∀ {H : Type u_2} (S : Algebra.StrictGroup H)
+    (h : Algebra.MonoidHom X.carrier H monoid.toStrictMonoid S.toStrictMonoid) (x y),
+    lift S h (completionMul x y) = S.mul (lift S h x) (lift S h y)
+  /-- The extension agrees with the homomorphism on the monoid. -/
+  lift_map : ∀ {H : Type u_2} (S : Algebra.StrictGroup H)
+    (h : Algebra.MonoidHom X.carrier H monoid.toStrictMonoid S.toStrictMonoid) (x),
+    lift S h (map.toFun x) = h.toFun x
+  /-- The extension is unique. -/
+  lift_unique : ∀ {H : Type u_2} (S : Algebra.StrictGroup H)
+    (h : Algebra.MonoidHom X.carrier H monoid.toStrictMonoid S.toStrictMonoid)
+    (k : completion.carrier → H),
+    (∀ x y, k (completionMul x y) = S.mul (k x) (k y)) →
+    (∀ x, k (map.toFun x) = h.toFun x) → ∀ y, k y = lift S h y
+
+/-- The completion is a group. -/
+def GroupCompletion.group {X : Pointed} (G : GroupCompletion X) :
+    Algebra.StrictGroup G.completion.carrier where
+  mul := G.completionMul
+  one := G.completion.pt
+  mul_assoc := G.completionMul_assoc
+  one_mul := G.pt_completionMul
+  mul_one := G.completionMul_pt
+  inv := G.inv
+  mul_left_inv := G.inv_left
+  mul_right_inv := G.inv_right
 
 /-- Path-valued left inverse. -/
 noncomputable def GroupCompletion.inv_left_path {X : Pointed} (G : GroupCompletion X)
@@ -237,6 +304,95 @@ noncomputable def GroupCompletion.trivial : GroupCompletion { carrier := Unit, p
   inv := fun _ => ()
   inv_left := fun _ => rfl
   inv_right := fun _ => rfl
+  completionMul_assoc := fun _ _ _ => rfl
+  pt_completionMul := fun _ => rfl
+  completionMul_pt := fun _ => rfl
+  map_mul := fun _ _ => rfl
+  lift := fun S _ _ => S.one
+  lift_mul := fun S _ _ _ => (S.one_mul S.one).symm
+  lift_map := fun _ h _ => h.map_one.symm
+  lift_unique := fun _ h _ _ hk _ => (hk ()).trans h.map_one
+
+/-- The natural numbers with addition. -/
+def natAddMonoid : PointedMonoidData { carrier := Nat, pt := 0 } where
+  mul := fun m n : Nat => m + n
+  mul_pt_left := Nat.zero_add
+  mul_pt_right := Nat.add_zero
+  mul_assoc := Nat.add_assoc
+
+/-- The integers with addition. -/
+def intAddGroup : Algebra.StrictGroup Int where
+  mul := fun m n => m + n
+  one := 0
+  mul_assoc := Int.add_assoc
+  one_mul := Int.zero_add
+  mul_one := Int.add_zero
+  inv := fun n => -n
+  mul_left_inv := Int.add_left_neg
+  mul_right_inv := Int.add_right_neg
+
+/-- A homomorphism from the natural numbers is given by the powers of its value at 1. -/
+theorem natHom_eq_pow {H : Type u} (S : Algebra.StrictGroup H)
+    (h : Algebra.MonoidHom Nat H natAddMonoid.toStrictMonoid S.toStrictMonoid) (n : Nat) :
+    S.pow (h.toFun 1) n = h.toFun n := by
+  induction n with
+  | zero => exact h.map_one.symm
+  | succ n ih =>
+      rw [S.pow_succ, ih]
+      exact (h.map_mul n 1).symm
+
+/-- **The integers are the group completion of the natural numbers.** -/
+noncomputable def natGroupCompletion : GroupCompletion { carrier := Nat, pt := 0 } where
+  monoid := natAddMonoid
+  completion := { carrier := Int, pt := 0 }
+  map := { toFun := fun n : Nat => (n : Int), map_pt := rfl }
+  completionMul := intAddGroup.mul
+  inv := intAddGroup.inv
+  inv_left := intAddGroup.mul_left_inv
+  inv_right := intAddGroup.mul_right_inv
+  completionMul_assoc := intAddGroup.mul_assoc
+  pt_completionMul := intAddGroup.one_mul
+  completionMul_pt := intAddGroup.mul_one
+  map_mul := Int.natCast_add
+  lift := fun S h z => S.zpow (h.toFun (1 : Nat)) z
+  lift_mul := fun S h m n => S.zpow_add (h.toFun (1 : Nat)) m n
+  lift_map := fun S h n => (S.zpow_ofNat _ n).trans (natHom_eq_pow S h n)
+  lift_unique := by
+    intro H S h k hmul hmap z
+    have hnat : ∀ n : Nat, k (n : Int) = S.zpow (h.toFun (1 : Nat)) n := fun n =>
+      (hmap n).trans ((S.zpow_ofNat _ n).trans (natHom_eq_pow S h n)).symm
+    cases z with
+    | ofNat n => exact hnat n
+    | negSucc n =>
+        -- both sides are inverse to the value at `n + 1`
+        have h0 : k 0 = S.one := (hmap (0 : Nat)).trans h.map_one
+        have h1 : S.mul (k (Int.negSucc n)) (k ((n + 1 : Nat) : Int)) = S.one := by
+          rw [← hmul, ← h0]
+          exact _root_.congrArg k (Int.add_left_neg ((n + 1 : Nat) : Int))
+        have h2 : S.mul (S.zpow (h.toFun (1 : Nat)) (Int.negSucc n))
+            (k ((n + 1 : Nat) : Int)) = S.one := by
+          rw [hnat, ← S.zpow_add]
+          exact _root_.congrArg (S.zpow (h.toFun (1 : Nat)))
+            (Int.add_left_neg ((n + 1 : Nat) : Int))
+        exact S.mul_right_cancel _ _ _ (h1.trans h2.symm)
+
+/-- The natural numbers embed in any group completion of `(ℕ, +)`.  So the trivial group with
+    the constant map, which has the group laws, is not a completion. -/
+theorem GroupCompletion.map_nat_injective
+    (G : GroupCompletion.{0, 0} { carrier := Nat, pt := 0 }) (hG : G.monoid = natAddMonoid)
+    (m n : Nat) (h : G.map.toFun m = G.map.toFun n) : m = n := by
+  let j : Algebra.MonoidHom Nat Int G.monoid.toStrictMonoid intAddGroup.toStrictMonoid :=
+    { toFun := fun n => (n : Int)
+      map_mul := by
+        rw [hG]
+        exact Int.natCast_add
+      map_one := rfl }
+  have h' : (m : Int) = n := by
+    have hm := G.lift_map intAddGroup j m
+    have hn := G.lift_map intAddGroup j n
+    rw [h] at hm
+    exact hm.symm.trans hn
+  exact Int.ofNat.inj h'
 
 /-- `Path` witness for the left inverse law in the trivial group completion. -/
 noncomputable def GroupCompletion.trivial_inv_left_path

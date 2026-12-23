@@ -12,6 +12,8 @@ evaluation fibration and relate free loops to conjugacy classes in PiOne.
 - `freeLoopFiberSeq`: evaluation fibration `LoopSpace -> FreeLoopSpace -> X`
 - `piOneConjClass`, `freeLoopConjClass`: conjugacy classes in PiOne and the
   induced map from free loops
+- `freeLoopMap`, `freeLoopMap_id`, `freeLoopMap_comp`: `X ↦ LX` is a functor
+- `freeLoopFiberSeq_functorial`: a map `X → Y` induces a map of evaluation fibrations
 
 ## References
 
@@ -120,10 +122,32 @@ theorem freeLoopBase_section {X : Type u} (x : X) :
 
 
 
-/-- The fiber sequence is functorial. -/
-theorem freeLoopFiberSeq_functorial {X Y : Type u} (f : X → Y) (_x₀ : X) :
-    ∃ (_map : FreeLoopSpace X → FreeLoopSpace Y), True := by
-  exact ⟨fun ⟨x, l⟩ => ⟨f x, Path.congrArg f l⟩, trivial⟩
+/-- The map `LX → LY` induced by `f : X → Y`: apply `f` to the point and to the loop. -/
+noncomputable def freeLoopMap {X Y : Type u} (f : X → Y) :
+    FreeLoopSpace X → FreeLoopSpace Y :=
+  fun l => ⟨f l.1, Path.congrArg f l.2⟩
+
+/-- The identity induces the identity on free loops. -/
+theorem freeLoopMap_id {X : Type u} (l : FreeLoopSpace X) :
+    freeLoopMap (fun x : X => x) l = l := by
+  obtain ⟨x, p⟩ := l
+  exact _root_.congrArg (Sigma.mk x) (Path.congrArg_id p)
+
+/-- A composite induces the composite on free loops. -/
+theorem freeLoopMap_comp {X Y Z : Type u} (g : Y → Z) (f : X → Y) (l : FreeLoopSpace X) :
+    freeLoopMap (fun x => g (f x)) l = freeLoopMap g (freeLoopMap f l) := by
+  obtain ⟨x, p⟩ := l
+  exact _root_.congrArg (Sigma.mk (g (f x))) (Path.congrArg_comp g f p)
+
+/-- **Functoriality of the evaluation fibration.**  The map `LX → LY` induced by `f`
+lies over `f`, and on the fiber over `x₀` it is `Ω(X, x₀) → Ω(Y, f x₀)`,
+`l ↦ congrArg f l`. -/
+theorem freeLoopFiberSeq_functorial {X Y : Type u} (f : X → Y) (x₀ : X) :
+    (∀ l : FreeLoopSpace X, freeLoopEval (freeLoopMap f l) = f (freeLoopEval l)) ∧
+    (∀ l : LoopSpace X x₀,
+      freeLoopMap f ((freeLoopFiberSeq X x₀).incl l) =
+        (freeLoopFiberSeq Y (f x₀)).incl (Path.congrArg f l)) :=
+  ⟨fun _ => rfl, fun _ => rfl⟩
 
 
 

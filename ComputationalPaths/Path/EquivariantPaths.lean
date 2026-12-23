@@ -1,17 +1,27 @@
 /-
 # Equivariant Paths and Orbit Spaces
 
-This module introduces equivariant paths for strict group actions by working in
-the orbit space.  Equivariant homotopies are homotopies after passing to orbit
-spaces, and the orbit projection induces the canonical map on π₁.
+This module builds the orbit space of a strict group action.  It studies paths
+between orbits, homotopies between equivariant maps, and the map on π₁ induced by
+the orbit projection.
+
+Two kinds of homotopy are kept apart.  An `EquivariantHomotopy` is a homotopy
+between equivariant maps that commutes with the action.  An `OrbitHomotopy` only
+joins the images in the orbit space; it is much weaker, since for a transitive
+action it relates any two maps (`orbitHomotopy_of_transitive`).
 
 ## Key Results
 
 - `OrbitRel`, `OrbitSpace`, `orbitMap`: orbit space construction
-- `EquivariantPath`, `equivariantPath_of_path`: equivariant paths as orbit paths
-- `EquivariantHomotopy`: homotopies in the orbit space
+- `orbitMap_eq_iff`: two points have the same image exactly when they lie in one orbit
+- `EquivariantPath`, `equivariantPath_of_path`: paths between orbits
+- `equivariantPath_nonempty_iff`: such a path exists exactly within an orbit
+- `EquivariantHomotopy`: homotopies between equivariant maps that commute with the action
+- `OrbitHomotopy`, `EquivariantHomotopy.toOrbitHomotopy`: homotopies in the orbit space
+- `orbitHomotopy_not_equivariant`: an orbit homotopy between maps that are not
+  equivariantly homotopic
 - `orbitSpacePiOneMap`: induced map on π₁ by the orbit projection
-- `orbitSpacePiOneMap_ofLoop`: orbit-space fundamental group theorem on loops
+- `orbitSpacePiOneMap_ofLoop`: its value on the class of a loop
 -/
 
 import ComputationalPaths.Path.ActionGroupoid
@@ -55,6 +65,24 @@ theorem orbitMap_act (g : G) (x : X) :
     orbitMap A x = orbitMap A (A.act g x) := by
   exact orbitMap_eq_of_rel (A := A) ⟨g, rfl⟩
 
+/-- The orbit relation of a group action is an equivalence relation. -/
+theorem orbitRel_equivalence : Equivalence (OrbitRel (A := A)) where
+  refl := fun x => ⟨S.one, A.act_one x⟩
+  symm := by
+    rintro x y ⟨g, rfl⟩
+    exact ⟨S.inv g, by rw [← A.act_mul, S.mul_left_inv, A.act_one]⟩
+  trans := by
+    rintro x y z ⟨g, rfl⟩ ⟨h, rfl⟩
+    exact ⟨S.mul h g, A.act_mul h g x⟩
+
+/-- Two points have the same image in the orbit space exactly when they lie in one
+orbit. -/
+theorem orbitMap_eq_iff {x y : X} :
+    orbitMap A x = orbitMap A y ↔ OrbitRel (A := A) x y := by
+  refine ⟨fun h => ?_, orbitMap_eq_of_rel A⟩
+  let s : Setoid X := ⟨OrbitRel (A := A), orbitRel_equivalence A⟩
+  exact Quotient.exact (s := s) h
+
 end OrbitSpace
 
 /-! ## Equivariant paths -/
@@ -64,9 +92,18 @@ section EquivariantPaths
 variable {G : Type u} {X : Type v} {S : StrictGroup G}
 variable (A : GroupAction G S X)
 
-/-- A G-equivariant path between x and y is a path between their orbits. -/
+/-- A path between the orbits of `x` and `y` in the orbit space.  It holds no chosen
+group element and no path in `X`.  One exists exactly when `x` and `y` lie in the same
+orbit: see `equivariantPath_nonempty_iff`. -/
 abbrev EquivariantPath (x y : X) : Type v :=
   Path (orbitMap A x) (orbitMap A y)
+
+/-- There is a path between the orbits of `x` and `y` exactly when some group element
+takes `x` to `y`. -/
+theorem equivariantPath_nonempty_iff (x y : X) :
+    Nonempty (EquivariantPath A x y) ↔ OrbitRel (A := A) x y := by
+  rw [← orbitMap_eq_iff]
+  exact ⟨fun ⟨p⟩ => p.toEq, fun h => ⟨Path.stepChain h⟩⟩
 
 /-- Project a path to the orbit space. -/
 noncomputable def equivariantPath_of_path {x y : X} (p : Path x y) :
@@ -109,37 +146,126 @@ section EquivariantHomotopy
 
 variable {G : Type u} {X : Type v} {Y : Type w} {S : StrictGroup G}
 
-/-- Equivariant homotopy: homotopy after passing to orbit spaces. -/
-noncomputable def EquivariantHomotopy (A : GroupAction G S X) (B : GroupAction G S Y)
-    (f g : X → Y) : Type (max v w) :=
-  (let _ := A
-   FunHomotopy (A := X) (B := OrbitSpace B)
-     (fun x => orbitMap B (f x))
-     (fun x => orbitMap B (g x)))
+/-- `f` commutes with the actions of `G` on `X` and `Y`. -/
+def IsEquivariant (A : GroupAction G S X) (B : GroupAction G S Y) (f : X → Y) : Prop :=
+  ∀ k x, f (A.act k x) = B.act k (f x)
 
-/-- Reflexivity of equivariant homotopy. -/
-@[simp] noncomputable def equivariantHomotopy_refl (A : GroupAction G S X) (B : GroupAction G S Y)
-    (f : X → Y) :
-    EquivariantHomotopy A B f f :=
-  fun _ => Path.refl _
+/-- An equivariant homotopy `H` between two equivariant maps `f` and `g`: a path
+`H x` from `f x` to `g x` for every `x`, with `H (k · x) = k · H x`
+(tom Dieck, *Transformation Groups*).
+
+The two sides of the last equation have different endpoints `f (k · x)` and
+`k · f x`, which are equal by equivariance.  A `Path` is determined by its endpoints and
+its trace, so the condition compares the traces. -/
+structure EquivariantHomotopy (A : GroupAction G S X) (B : GroupAction G S Y)
+    (f g : X → Y) : Type (max v w) where
+  /-- The source is equivariant. -/
+  source : IsEquivariant A B f
+  /-- The target is equivariant. -/
+  target : IsEquivariant A B g
+  /-- The homotopy. -/
+  toHomotopy : FunHomotopy f g
+  /-- The homotopy commutes with the action. -/
+  equivariant : ∀ k x,
+    (toHomotopy (A.act k x)).steps = (Path.congrArg (B.act k) (toHomotopy x)).steps
+
+/-- Reflexivity of equivariant homotopy, for an equivariant map. -/
+noncomputable def equivariantHomotopy_refl (A : GroupAction G S X) (B : GroupAction G S Y)
+    (f : X → Y) (hf : IsEquivariant A B f) :
+    EquivariantHomotopy A B f f where
+  source := hf
+  target := hf
+  toHomotopy := fun _ => Path.refl _
+  equivariant := fun _ _ => rfl
 
 /-- Symmetry of equivariant homotopy. -/
-@[simp] noncomputable def equivariantHomotopy_symm (A : GroupAction G S X) (B : GroupAction G S Y)
+noncomputable def equivariantHomotopy_symm (A : GroupAction G S X) (B : GroupAction G S Y)
     {f g : X → Y} (H : EquivariantHomotopy A B f g) :
-    EquivariantHomotopy A B g f :=
-  fun x => Path.symm (H x)
+    EquivariantHomotopy A B g f where
+  source := H.target
+  target := H.source
+  toHomotopy := fun x => Path.symm (H.toHomotopy x)
+  equivariant := fun k x => by
+    rw [Path.congrArg_symm, Path.symm_steps, Path.symm_steps, H.equivariant k x]
 
 /-- Transitivity of equivariant homotopy. -/
-@[simp] noncomputable def equivariantHomotopy_trans (A : GroupAction G S X) (B : GroupAction G S Y)
+noncomputable def equivariantHomotopy_trans (A : GroupAction G S X) (B : GroupAction G S Y)
     {f g h : X → Y}
     (H₁ : EquivariantHomotopy A B f g)
     (H₂ : EquivariantHomotopy A B g h) :
-    EquivariantHomotopy A B f h :=
-  fun x => Path.trans (H₁ x) (H₂ x)
+    EquivariantHomotopy A B f h where
+  source := H₁.source
+  target := H₂.target
+  toHomotopy := fun x => Path.trans (H₁.toHomotopy x) (H₂.toHomotopy x)
+  equivariant := fun k x => by
+    rw [Path.congrArg_trans, Path.trans_steps, Path.trans_steps, H₁.equivariant k x,
+      H₂.equivariant k x]
+
+/-- Equivariantly homotopic maps are equal, because a path in `Y` contains an
+equality. -/
+theorem EquivariantHomotopy.eq {A : GroupAction G S X} {B : GroupAction G S Y}
+    {f g : X → Y} (H : EquivariantHomotopy A B f g) : f = g :=
+  funext fun x => (H.toHomotopy x).toEq
+
+/-- A homotopy over the orbit space: a path between the orbits of `f x` and `g x` for
+every `x`.  The maps need not be equivariant. -/
+abbrev OrbitHomotopy (B : GroupAction G S Y) (f g : X → Y) : Type (max v w) :=
+  FunHomotopy (A := X) (B := OrbitSpace B)
+    (fun x => orbitMap B (f x))
+    (fun x => orbitMap B (g x))
+
+/-- An equivariant homotopy gives a homotopy over the orbit space. -/
+noncomputable def EquivariantHomotopy.toOrbitHomotopy {A : GroupAction G S X}
+    {B : GroupAction G S Y} {f g : X → Y} (H : EquivariantHomotopy A B f g) :
+    OrbitHomotopy B f g :=
+  fun x => equivariantPath_of_path B (H.toHomotopy x)
+
+/-- For a transitive action any two maps are homotopic over the orbit space. -/
+noncomputable def orbitHomotopy_of_transitive (B : GroupAction G S Y)
+    (hB : ∀ y z : Y, ∃ k, B.act k y = z) (f g : X → Y) : OrbitHomotopy B f g :=
+  fun x => Path.stepChain (orbitMap_eq_of_rel B (hB (f x) (g x)))
 
 end EquivariantHomotopy
 
-/-! ## Orbit space fundamental group theorem -/
+/-! ### The two notions differ
+
+The group with two elements acts on `Bool` by `xor`.  The identity and the negation are
+equivariant and have the same image in the orbit space, but they are not equivariantly
+homotopic. -/
+
+/-- The group with two elements: `Bool` with `xor`. -/
+def boolXorGroup : StrictGroup Bool where
+  mul := xor
+  one := false
+  mul_assoc := by decide
+  one_mul := by decide
+  mul_one := by decide
+  inv := fun x => x
+  mul_left_inv := by decide
+  mul_right_inv := by decide
+
+/-- The action of `boolXorGroup` on itself by translation. -/
+def boolXorAction : GroupAction Bool boolXorGroup Bool where
+  act := xor
+  act_one := by decide
+  act_mul := by decide
+
+/-- The identity and the negation of `Bool` are equivariant and homotopic over the
+orbit space, but not equivariantly homotopic. -/
+theorem orbitHomotopy_not_equivariant :
+    IsEquivariant boolXorAction boolXorAction (fun x => x) ∧
+    IsEquivariant boolXorAction boolXorAction not ∧
+    Nonempty (OrbitHomotopy boolXorAction (fun x : Bool => x) not) ∧
+    ¬ Nonempty (EquivariantHomotopy boolXorAction boolXorAction (fun x => x) not) := by
+  refine ⟨fun _ _ => rfl, ?_, ⟨orbitHomotopy_of_transitive _ ?_ _ _⟩, ?_⟩
+  · unfold IsEquivariant boolXorAction
+    decide
+  · unfold boolXorAction
+    decide
+  · rintro ⟨H⟩
+    exact Bool.noConfusion (_root_.congrFun H.eq true)
+
+/-! ## The map on fundamental groups -/
 
 section OrbitSpaceFundamentalGroup
 
@@ -151,20 +277,31 @@ noncomputable def orbitSpacePiOneMap (x : X) :
     π₁(X, x) → π₁(OrbitSpace A, orbitMap A x) :=
   inducedPiOneMap (orbitMap A) x
 
-/-- **Orbit Space Fundamental Group Theorem**: the orbit projection sends
-    loops to their equivariant images in the orbit space. -/
+/-- Computation rule: `orbitSpacePiOneMap` sends the class of a loop to the class of
+its image in the orbit space.
+
+This says nothing about the size of `π₁` of the orbit space.  For a free, properly
+discontinuous action on a simply connected topological space, `π₁(X/G)` is `G` (Hatcher,
+Proposition 1.40).  Nothing like it can hold here, because `π₁(X/G)` has only one
+element: see `orbitSpace_piOne_eq_id`. -/
 theorem orbitSpacePiOneMap_ofLoop (x : X) (p : LoopSpace X x) :
     orbitSpacePiOneMap (A := A) x (LoopQuot.ofLoop p) =
       LoopQuot.ofLoop (equivariantPath_of_path (A := A) p) := by
   rfl
 
+/-- The quotient of loops by `RwEq` has one element at every point of the orbit space,
+whatever the group is. -/
+theorem orbitSpace_piOne_eq_id (x : X) (α : π₁(OrbitSpace A, orbitMap A x)) :
+    α = PiOne.id :=
+  PiOne.eq_id α
+
 end OrbitSpaceFundamentalGroup
 
 /-! ## Summary
 
-We defined orbit spaces for strict group actions, packaged equivariant paths and
-equivariant homotopies via orbit projections, and recorded the induced map on
-fundamental groups for the orbit projection.
+We defined orbit spaces for strict group actions and paths between orbits, defined
+equivariant homotopies and compared them with homotopies over the orbit space, and
+recorded the map on fundamental groups induced by the orbit projection.
 -/
 
 end EquivariantPaths

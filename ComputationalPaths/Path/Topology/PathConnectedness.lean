@@ -6,6 +6,19 @@ A type is *path-connected* when every two points are joined by a computational
 path. We define path components, show they partition the type, build π₀ as
 a quotient, establish the universal property, and prove functoriality under
 maps.
+
+## What these notions are here
+
+A computational path from `a` to `b` contains a proof of `a = b`.  So nothing in
+this file sees a topology:
+
+- `pathRelated_iff_eq`: two points are joined by a path exactly when they are equal;
+- `pathComponent_iff_eq`: the path component of `a` is `{a}`;
+- `Pi0.mk_injective`, `Pi0.toPoint_mk`, `Pi0.mk_toPoint`: `Pi0 A` is `A` itself;
+- `pathConnected_iff_unique`: `PathConnected A` says that `A` has exactly one point.
+
+For topological spaces use Mathlib's `Joined`, `PathConnectedSpace` and
+`ZerothHomotopy`.
 -/
 
 import ComputationalPaths.Path.Basic.Core
@@ -18,7 +31,9 @@ universe u v w
 
 /-! ## PathConnected predicate -/
 
-/-- A type is path-connected when every two elements are joined by a `Path`. -/
+/-- A type is path-connected when it has a point and every two elements are joined
+by a computational `Path`.  Since a `Path` contains an equality, this says that `A`
+has exactly one element: see `pathConnected_iff_unique`. -/
 class PathConnected (A : Type u) : Prop where
   nonempty : Nonempty A
   joined : ∀ a b : A, Nonempty (Path a b)
@@ -26,6 +41,24 @@ class PathConnected (A : Type u) : Prop where
 /-- The relation "there exists a path from `a` to `b`". -/
 noncomputable def PathRelated {A : Type u} (a b : A) : Prop :=
   Nonempty (Path a b)
+
+/-- Two points are joined by a computational path exactly when they are equal. -/
+theorem pathRelated_iff_eq {A : Type u} {a b : A} : PathRelated a b ↔ a = b :=
+  ⟨fun ⟨p⟩ => p.toEq, fun h => ⟨Path.stepChain h⟩⟩
+
+/-- `PathConnected A` says that `A` has exactly one element. -/
+theorem pathConnected_iff_unique {A : Type u} :
+    PathConnected A ↔ ∃ a : A, ∀ b : A, b = a := by
+  constructor
+  · rintro ⟨⟨a⟩, h⟩
+    exact ⟨a, fun b => pathRelated_iff_eq.mp (h b a)⟩
+  · rintro ⟨a, h⟩
+    exact ⟨⟨a⟩, fun x y => pathRelated_iff_eq.mpr ((h x).trans (h y).symm)⟩
+
+/-- `Bool` has two points, so it is not path-connected. -/
+theorem not_pathConnected_bool : ¬ PathConnected Bool := by
+  intro h
+  exact Bool.noConfusion (pathRelated_iff_eq.mp (h.joined true false))
 
 /-! ## PathRelated is an equivalence relation -/
 
@@ -50,9 +83,14 @@ noncomputable def pathSetoid (A : Type u) : Setoid A :=
 
 /-! ## Path components -/
 
-/-- The path component of `a` is the predicate on all points related to `a` by a path. -/
+/-- The path component of `a` is the predicate on all points related to `a` by a path.
+It holds of `a` only: see `pathComponent_iff_eq`. -/
 noncomputable def pathComponent {A : Type u} (a : A) (b : A) : Prop :=
   PathRelated a b
+
+/-- The path component of `a` is the one-point set `{a}`. -/
+theorem pathComponent_iff_eq {A : Type u} {a b : A} : pathComponent a b ↔ a = b :=
+  pathRelated_iff_eq
 
 theorem mem_pathComponent_self {A : Type u} (a : A) : pathComponent a a :=
   pathRelated_refl a
@@ -72,7 +110,9 @@ theorem pathComponent_trans {A : Type u} {a b c : A}
 
 /-! ## π₀: set of path components -/
 
-/-- π₀(A): the type of path components (quotient by path-relatedness). -/
+/-- π₀(A): the type of path components (quotient by path-relatedness).  Path-related
+points are equal, so this is `A` again: `Pi0.mk` is a bijection (`Pi0.mk_injective`,
+`Pi0.surjective`). -/
 noncomputable def Pi0 (A : Type u) : Type u :=
   Quotient (pathSetoid A)
 
@@ -96,6 +136,21 @@ theorem Pi0.mk_eq_of_path {A : Type u} {a b : A} (p : Path a b) :
 theorem Pi0.surjective {A : Type u} : Function.Surjective (@Pi0.mk A) := by
   intro x
   exact Quotient.inductionOn x (fun a => ⟨a, rfl⟩)
+
+/-- Different points lie in different components. -/
+theorem Pi0.mk_injective {A : Type u} : Function.Injective (@Pi0.mk A) := by
+  intro a b h
+  exact pathRelated_iff_eq.mp (Pi0.mk_eq_iff.mp h)
+
+/-- The only point of a component. -/
+noncomputable def Pi0.toPoint {A : Type u} : Pi0 A → A :=
+  Quotient.lift (fun a => a) (fun _ _ h => pathRelated_iff_eq.mp h)
+
+theorem Pi0.toPoint_mk {A : Type u} (a : A) : Pi0.toPoint (Pi0.mk a) = a := rfl
+
+theorem Pi0.mk_toPoint {A : Type u} (x : Pi0 A) : Pi0.mk (Pi0.toPoint x) = x := by
+  obtain ⟨a, rfl⟩ := Pi0.surjective x
+  rfl
 
 /-! ## Universal property of π₀ -/
 

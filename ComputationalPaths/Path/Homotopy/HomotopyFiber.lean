@@ -135,7 +135,8 @@ noncomputable def longExactSequence {f : A → B} (b : B) (x0 : HomotopyFiber f 
     Fibration.LongExactSequencePi1 (P := family f) b x0 :=
   Fibration.longExactSequence (P := family f) b x0
 
-/-- Exactness at the total space term for the homotopy fiber sequence. -/
+/-- The composite at the total space term of the homotopy fiber sequence is trivial
+(image ⊆ kernel).  For equality see `LongExactSequence.exact_at_totalSpace_iff`. -/
 theorem exact_at_totalSpace {f : A → B} (b : B) (x0 : HomotopyFiber f b) :
     ∀ α : π₁(HomotopyFiber f b, x0),
       inducedPi1Map Total.proj ⟨b, x0⟩
@@ -143,7 +144,7 @@ theorem exact_at_totalSpace {f : A → B} (b : B) (x0 : HomotopyFiber f b) :
         Quot.mk _ (Path.refl b) :=
   LongExactSequence.exact_at_totalSpace (P := family f) b x0
 
-/-- `Path` witness for exactness at the total-space term. -/
+/-- `Path` witness that the composite at the total-space term is trivial. -/
 noncomputable def exact_at_totalSpace_path {f : A → B} (b : B) (x0 : HomotopyFiber f b)
     (α : π₁(HomotopyFiber f b, x0)) :
     Path
@@ -152,13 +153,14 @@ noncomputable def exact_at_totalSpace_path {f : A → B} (b : B) (x0 : HomotopyF
       (Quot.mk _ (Path.refl b)) :=
   Path.stepChain (exact_at_totalSpace (f := f) b x0 α)
 
-/-- Exactness at the base term for the homotopy fiber sequence. -/
+/-- The composite at the base term of the homotopy fiber sequence is trivial
+(image ⊆ kernel).  For equality see `LongExactSequence.exact_at_base_iff`. -/
 theorem exact_at_base {f : A → B} (b : B) (x0 : HomotopyFiber f b) :
     ∀ β : π₁(Total (P := family f), ⟨b, x0⟩),
       connectingMapPi1 b x0 (inducedPi1Map Total.proj ⟨b, x0⟩ β) = x0 :=
   LongExactSequence.exact_at_base (P := family f) b x0
 
-/-- `Path` witness for exactness at the base term. -/
+/-- `Path` witness that the composite at the base term is trivial. -/
 noncomputable def exact_at_base_path {f : A → B} (b : B) (x0 : HomotopyFiber f b)
     (β : π₁(Total (P := family f), ⟨b, x0⟩)) :
     Path (connectingMapPi1 b x0 (inducedPi1Map Total.proj ⟨b, x0⟩ β)) x0 :=

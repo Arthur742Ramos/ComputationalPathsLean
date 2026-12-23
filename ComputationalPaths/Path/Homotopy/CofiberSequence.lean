@@ -2,8 +2,9 @@
 # Cofiber Sequences for Computational Paths
 
 This module defines mapping cones (cofibers) using computational pushouts and
-packages the Puppe sequence `A → B → Cofiber f → ΣA`. We also record the
-composite-trivial exactness statements for the cofiber sequence.
+packages the Puppe sequence `A → B → Cofiber f → ΣA`. We prove that it is exact as
+a sequence of pointed sets at `B` and at `Cofiber f`: the image of each map is the
+preimage of the basepoint under the next one.
 
 ## Key Results
 
@@ -11,6 +12,8 @@ composite-trivial exactness statements for the cofiber sequence.
 - `cofiberToSuspension`: canonical map `Cofiber f → ΣA`
 - `puppeSequence`: the Puppe sequence data
 - `cofiberSequence_exact`: composite maps are null
+- `cofiberInclusion_eq_basepoint_iff`: exactness at `B`
+- `cofiberToSuspension_eq_north_iff`: exactness at `Cofiber f`
 
 ## References
 
@@ -98,7 +101,9 @@ noncomputable def puppeSequence (f : A → B) : PuppeSequence A B f where
 
 /-! ## Exactness (composite is trivial) -/
 
-/-- Exactness data for the cofiber sequence: composites are null. -/
+/-- The composites in the cofiber sequence are null.  This is only the inclusion of
+images in kernels; the other inclusions are `cofiberInclusion_eq_basepoint_iff` and
+`cofiberToSuspension_eq_north_iff`. -/
 structure CofiberSequenceExact (A B : Type u) (f : A → B) where
   /-- The composite `A → B → Cofiber f` is null via the glue paths. -/
   exact_left :
@@ -114,7 +119,7 @@ structure CofiberSequenceExact (A B : Type u) (f : A → B) where
           (cofiberInclusion (A := A) (B := B) f b))
         (Suspension.north (X := A))
 
-/-- The cofiber sequence attached to `f` is exact in the composite-trivial sense. -/
+/-- The composites in the cofiber sequence attached to `f` are null. -/
 noncomputable def cofiberSequence_exact (f : A → B) : CofiberSequenceExact A B f := by
   refine { exact_left := ?_, exact_right := ?_ }
   · intro a
@@ -123,48 +128,121 @@ noncomputable def cofiberSequence_exact (f : A → B) : CofiberSequenceExact A B
     change Path (Suspension.north (X := A)) (Suspension.north (X := A))
     exact Path.refl _
 
-/-! ## Summary -/
+/-- Predicate on the cofiber that marks the image of `f` in `B` and the cone point. -/
+private def coneCode (f : A → B) : Cofiber f → Prop :=
+  Quot.lift
+    (fun s =>
+      match s with
+      | Sum.inl b => ∃ a, f a = b
+      | Sum.inr _ => True)
+    (by
+      intro x y h
+      cases h with
+      | glue a => exact propext ⟨fun _ => True.intro, fun _ => ⟨a, rfl⟩⟩)
 
+/-- **Exactness at `B`**: a point of `B` goes to the cone point exactly when it lies
+in the image of `f`. -/
+theorem cofiberInclusion_eq_basepoint_iff (f : A → B) (b : B) :
+    cofiberInclusion f b = Cofiber.basepoint (f := f) ↔ ∃ a, f a = b := by
+  constructor
+  · intro h
+    have h' : coneCode f (cofiberInclusion f b) = coneCode f (Cofiber.basepoint (f := f)) :=
+      _root_.congrArg (coneCode f) h
+    exact _root_.cast h'.symm True.intro
+  · rintro ⟨a, rfl⟩
+    exact (Cofiber.glue (f := f) a).toEq
 
-/-! ## Basic path theorem layer -/
+/-- Predicate on the suspension: the south pole lies over north only if `A` has a point. -/
+private def poleCode (A : Type u) : Suspension A → Prop :=
+  Quot.lift
+    (fun s =>
+      match s with
+      | Sum.inl _ => True
+      | Sum.inr _ => Nonempty A)
+    (by
+      intro x y h
+      cases h with
+      | glue a => exact propext ⟨fun _ => ⟨a⟩, fun _ => True.intro⟩)
 
-theorem path_refl_1 {A : Type _} (a : A) :
-    Path.refl a = Path.refl a := by
-  rfl
+/-- **Exactness at `Cofiber f`**: a point of the cofiber goes to the north pole exactly
+when it comes from `B`.  For the cone point this needs a point of `A`, and the poles of
+`ΣA` differ when `A` is empty. -/
+theorem cofiberToSuspension_eq_north_iff (f : A → B) (x : Cofiber f) :
+    cofiberToSuspension f x = Suspension.north (X := A) ↔
+      ∃ b, cofiberInclusion f b = x := by
+  constructor
+  · intro h
+    induction x using Quot.ind with
+    | _ s =>
+      cases s with
+      | inl b => exact ⟨b, rfl⟩
+      | inr s =>
+          have h' : poleCode A (Suspension.south (X := A)) = poleCode A (Suspension.north (X := A)) :=
+            _root_.congrArg (poleCode A) h
+          obtain ⟨a⟩ : Nonempty A := _root_.cast h'.symm True.intro
+          cases s
+          exact ⟨f a, (Cofiber.glue (f := f) a).toEq⟩
+  · rintro ⟨b, rfl⟩
+    rfl
 
-theorem path_refl_2 {A : Type _} (a : A) :
-    Path.trans (Path.refl a) (Path.refl a) =
-      Path.trans (Path.refl a) (Path.refl a) := by
-  rfl
+/-! ## Basic path theorem layer
 
+The groupoid laws on raw paths.  The unit laws, associativity and the laws for `symm`
+hold as equations.  The inverse law does not: `path_trans_symm_shape` says when it does.
+-/
+
+/-- Left unit law. -/
+theorem path_refl_1 {A : Type _} {a b : A} (p : Path a b) :
+    Path.trans (Path.refl a) p = p :=
+  Path.trans_refl_left p
+
+/-- Right unit law. -/
+theorem path_refl_2 {A : Type _} {a b : A} (p : Path a b) :
+    Path.trans p (Path.refl b) = p :=
+  Path.trans_refl_right p
+
+/-- The reflexive path is its own reverse. -/
 theorem path_symm_refl {A : Type _} (a : A) :
-    Path.symm (Path.refl a) = Path.symm (Path.refl a) := by
-  rfl
+    Path.symm (Path.refl a) = Path.refl a :=
+  Path.symm_refl a
 
+/-- The inverse law for the reflexive path. -/
 theorem path_trans_refl {A : Type _} (a : A) :
-    Path.trans (Path.refl a) (Path.symm (Path.refl a)) =
-      Path.trans (Path.refl a) (Path.symm (Path.refl a)) := by
-  rfl
+    Path.trans (Path.refl a) (Path.symm (Path.refl a)) = Path.refl a := by
+  simp
 
-theorem path_trans_assoc_shape {A : Type _} (a : A) :
-    Path.trans (Path.trans (Path.refl a) (Path.refl a)) (Path.refl a) =
-      Path.trans (Path.trans (Path.refl a) (Path.refl a)) (Path.refl a) := by
-  rfl
+/-- Associativity. -/
+theorem path_trans_assoc_shape {A : Type _} {a b c d : A}
+    (p : Path a b) (q : Path b c) (r : Path c d) :
+    Path.trans (Path.trans p q) r = Path.trans p (Path.trans q r) :=
+  Path.trans_assoc p q r
 
-theorem path_symm_trans_shape {A : Type _} (a : A) :
-    Path.symm (Path.trans (Path.refl a) (Path.refl a)) =
-      Path.symm (Path.trans (Path.refl a) (Path.refl a)) := by
-  rfl
+/-- Reversal is contravariant. -/
+theorem path_symm_trans_shape {A : Type _} {a b c : A} (p : Path a b) (q : Path b c) :
+    Path.symm (Path.trans p q) = Path.trans (Path.symm q) (Path.symm p) :=
+  Path.symm_trans p q
 
-theorem path_trans_symm_shape {A : Type _} (a : A) :
-    Path.trans (Path.symm (Path.refl a)) (Path.refl a) =
-      Path.trans (Path.symm (Path.refl a)) (Path.refl a) := by
-  rfl
+/-- The inverse law holds as an equation only for a path with an empty trace.  For
+other paths it holds up to `RwEq` (`rweq_cmpA_inv_left`). -/
+theorem path_trans_symm_shape {A : Type _} {a b : A} (p : Path a b) :
+    Path.trans (Path.symm p) p = Path.refl b ↔ p.steps = [] := by
+  cases p with
+  | mk s h =>
+      cases h
+      constructor
+      · intro e
+        have e' := _root_.congrArg Path.steps e
+        simp only [Path.trans, Path.symm, Path.refl, List.append_eq_nil_iff] at e'
+        exact e'.2
+      · intro e
+        have e' : s = [] := e
+        subst e'
+        rfl
 
-theorem path_double_symm_refl {A : Type _} (a : A) :
-    Path.symm (Path.symm (Path.refl a)) =
-      Path.symm (Path.symm (Path.refl a)) := by
-  rfl
+/-- Reversing twice gives the path back. -/
+theorem path_double_symm_refl {A : Type _} {a b : A} (p : Path a b) :
+    Path.symm (Path.symm p) = p :=
+  Path.symm_symm p
 
 end CofiberSequence
 end Homotopy

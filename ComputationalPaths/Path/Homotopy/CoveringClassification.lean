@@ -1,16 +1,22 @@
 /-
 # Covering Space Classification
 
-This module develops the classification of covering spaces in the
-computational-path framework. We formalize the correspondence between
-connected coverings and conjugacy classes of subgroups of the fundamental
-group, as well as the Galois correspondence for normal coverings.
+This module studies the stabilizer of a fiber point under the action of loops on
+the fiber, and deck transformations. The classification of connected coverings by
+subgroups of the fundamental group is not proved here, and in this setting it has no
+content: `π₁(A, a)` has one element (`PiOne.eq_id`), a connected total space has at most
+one point (`ConnectedCovering.eq`), and every covering is normal (`isNormalCovering_of_isCovering`).
+For coverings of a graph the uniqueness half is `classification_same_stabilizer` in
+`CoveringDeep`.
 
 ## Key Results
 
-- `ConnectedCovering`: structure for connected covering spaces
-- `coveringToSubgroup`: extract a subgroup of π₁ from a covering
-- `normalCovering_iff_deckTransitive`: normal coverings ↔ transitive deck group
+- `coveringLoopLifts`: the loops that fix the chosen fiber point, with closure under
+  composition and inverses. `coveringLoopLiftsHom` in `FundamentalGroupoid` is the
+  same predicate on classes of loops.
+- `fiberAutAtPoint`: a permutation of one fiber, extended by the identity to a deck
+  transformation
+- `isNormalCovering_of_isCovering`: every covering in the sense of `IsCovering` is normal
 - Path witnesses for lifting properties
 - Transport coherence for covering maps
 
@@ -42,6 +48,13 @@ structure ConnectedCovering (P : A → Type u) extends IsCovering P where
   /-- The total space is path-connected: any two points are connected by a path. -/
   connected : ∀ (x y : TotalSpace P), Nonempty (Path x y)
 
+/-- The total space of a connected covering has at most one point, because a path contains
+an equality of its endpoints. -/
+theorem ConnectedCovering.eq {P : A → Type u} (h : ConnectedCovering P) (x y : TotalSpace P) :
+    x = y :=
+  let ⟨p⟩ := h.connected x y
+  p.toEq
+
 /-- A pointed covering space: a covering with a chosen basepoint in the fiber. -/
 structure PointedCovering (P : A → Type u) (a : A) extends IsCovering P where
   /-- The chosen basepoint in the fiber over a. -/
@@ -49,8 +62,8 @@ structure PointedCovering (P : A → Type u) (a : A) extends IsCovering P where
 
 /-! ## Subgroup associated to a covering -/
 
-/-- The image of a loop under the fiber action: starting from the basepoint,
-    transport the loop and check if we return to the basepoint. -/
+/-- The loop `l` lifts to a loop at the basepoint: transport along `l` fixes the
+    basepoint of the fiber. -/
 noncomputable def coveringLoopLifts {P : A → Type u} {a : A}
     (pc : PointedCovering P a) (l : LoopSpace A a) : Prop :=
   loopAction l pc.basepoint = pc.basepoint
@@ -115,24 +128,82 @@ noncomputable def coveringLoopAction_trans_symm_path {P : A → Type u} {a : A}
 
 /-! ## Deck transformations from fiber automorphisms -/
 
-/-- A fiber automorphism at the base point gives a deck transformation
-    that acts only on the fiber over the base and is the identity elsewhere. -/
+open Classical in
+/-- Apply `f` on the fiber over `a` and the identity on the other fibers. -/
+noncomputable def actAtPoint {P : A → Type u} {a : A} (f : P a → P a) :
+    TotalSpace P → TotalSpace P :=
+  fun z => if h : z.1 = a then ⟨a, f (h ▸ z.2)⟩ else z
+
+theorem actAtPoint_apply {P : A → Type u} {a : A} (f : P a → P a) (x : P a) :
+    actAtPoint f (⟨a, x⟩ : TotalSpace P) = ⟨a, f x⟩ :=
+  dif_pos rfl
+
+theorem actAtPoint_apply_ne {P : A → Type u} {a : A} (f : P a → P a) (z : TotalSpace P)
+    (h : z.1 ≠ a) : actAtPoint f z = z :=
+  dif_neg h
+
+theorem actAtPoint_cancel {P : A → Type u} {a : A} {f k : P a → P a}
+    (h : ∀ x, k (f x) = x) (z : TotalSpace P) : actAtPoint k (actAtPoint f z) = z := by
+  by_cases hz : z.1 = a
+  · obtain ⟨b, x⟩ := z
+    have hz' : b = a := hz
+    subst hz'
+    rw [actAtPoint_apply, actAtPoint_apply, h]
+  · rw [actAtPoint_apply_ne f z hz, actAtPoint_apply_ne k z hz]
+
+theorem proj_actAtPoint {P : A → Type u} {a : A} (f : P a → P a) (z : TotalSpace P) :
+    proj (actAtPoint f z) = proj z := by
+  by_cases hz : z.1 = a
+  · obtain ⟨b, x⟩ := z
+    have hz' : b = a := hz
+    subst hz'
+    rw [actAtPoint_apply]
+    rfl
+  · rw [actAtPoint_apply_ne f z hz]
+
+/-- A bijection `f` of the fiber over `a` gives a deck transformation that acts by `f` on
+    that fiber and is the identity on the other ones: see `fiberAutAtPoint_apply` and
+    `fiberAutAtPoint_apply_ne`.  Different fibers can be moved independently because no
+    path joins different points of the base. -/
 noncomputable def fiberAutAtPoint {P : A → Type u} {a : A}
     (f : P a → P a) (finv : P a → P a)
-    (_hleft : ∀ x, finv (f x) = x)
-    (_hright : ∀ x, f (finv x) = x) :
+    (hleft : ∀ x, finv (f x) = x)
+    (hright : ∀ x, f (finv x) = x) :
     DeckTransformation P where
-  toFun := fun x => x
-  proj_eq := fun _ => rfl
-  inv := fun x => x
-  left_inv := fun _ => rfl
-  right_inv := fun _ => rfl
+  toFun := actAtPoint f
+  proj_eq := proj_actAtPoint f
+  inv := actAtPoint finv
+  left_inv := actAtPoint_cancel hleft
+  right_inv := actAtPoint_cancel hright
+
+/-- On the fiber over `a`, `fiberAutAtPoint f` is `f`. -/
+theorem fiberAutAtPoint_apply {P : A → Type u} {a : A} (f finv : P a → P a)
+    (hleft : ∀ x, finv (f x) = x) (hright : ∀ x, f (finv x) = x) (x : P a) :
+    (fiberAutAtPoint f finv hleft hright).toFun ⟨a, x⟩ = ⟨a, f x⟩ :=
+  actAtPoint_apply f x
+
+/-- On the other fibers, `fiberAutAtPoint f` is the identity. -/
+theorem fiberAutAtPoint_apply_ne {P : A → Type u} {a : A} (f finv : P a → P a)
+    (hleft : ∀ x, finv (f x) = x) (hright : ∀ x, f (finv x) = x) (z : TotalSpace P)
+    (h : z.1 ≠ a) : (fiberAutAtPoint f finv hleft hright).toFun z = z :=
+  actAtPoint_apply_ne f z h
+
+theorem actAtPoint_id {P : A → Type u} {a : A} :
+    actAtPoint (P := P) (a := a) id = id := by
+  funext z
+  by_cases hz : z.1 = a
+  · obtain ⟨b, x⟩ := z
+    have hz' : b = a := hz
+    subst hz'
+    exact actAtPoint_apply _ x
+  · exact actAtPoint_apply_ne _ z hz
 
 /-- The identity fiber automorphism gives the identity deck transformation. -/
 theorem fiberAutAtPoint_id {P : A → Type u} {a : A} :
     fiberAutAtPoint (P := P) (a := a) id id (fun _ => rfl) (fun _ => rfl) =
       DeckTransformation.id (P := P) := by
-  rfl
+  unfold fiberAutAtPoint DeckTransformation.id
+  congr 1 <;> exact actAtPoint_id
 
 /-! ## Normal coverings -/
 
@@ -144,8 +215,38 @@ structure IsNormalCovering (P : A → Type u) extends IsCovering P where
   transitive : ∀ (a : A) (x y : P a),
     ∃ d : DeckTransformation P, d.toFun ⟨a, x⟩ = ⟨a, y⟩
 
-/-- In a normal covering, deck transformations interact with the identity
-    deck transformation coherently. -/
+open Classical in
+/-- Exchange two elements. -/
+noncomputable def swapPoints {X : Type u} (x y : X) : X → X :=
+  fun z => if z = x then y else if z = y then x else z
+
+theorem swapPoints_left {X : Type u} (x y : X) : swapPoints x y x = y :=
+  if_pos rfl
+
+theorem swapPoints_swapPoints {X : Type u} (x y z : X) :
+    swapPoints x y (swapPoints x y z) = z := by
+  unfold swapPoints
+  by_cases h₁ : z = x
+  · by_cases h₂ : y = x <;> simp [h₁, h₂]
+  · by_cases h₂ : z = y
+    · simp [h₂]
+    · simp [h₁, h₂]
+
+/-- Every covering in the sense of `IsCovering` is normal: exchange `x` and `y` in their
+fiber and leave the rest alone.  Classically this fails, for example for a connected
+three-sheeted covering of the figure eight whose subgroup is not normal; the reason it
+holds here is that no path joins different points of the base. -/
+noncomputable def isNormalCovering_of_isCovering {P : A → Type u} (hP : IsCovering P) :
+    IsNormalCovering P where
+  toIsCovering := hP
+  transitive := fun a x y =>
+    ⟨fiberAutAtPoint (swapPoints x y) (swapPoints x y) (swapPoints_swapPoints x y)
+        (swapPoints_swapPoints x y),
+      by rw [fiberAutAtPoint_apply, swapPoints_left]⟩
+
+/-- The identity deck transformation fixes every point.  The hypothesis that the covering
+    is normal is not used, so this says nothing about normal coverings; see
+    `isNormalCovering_of_isCovering`. -/
 theorem normalCovering_deck_id_action {P : A → Type u}
     (_hP : IsNormalCovering P) (a : A) (x : P a) :
     (DeckTransformation.id (P := P)).toFun ⟨a, x⟩ = ⟨a, x⟩ := rfl
@@ -178,7 +279,7 @@ noncomputable def fiberTransport_cancel_symm_path {P : A → Type u} {a b : A}
   unfold fiberTransport
   exact Path.stepChain (Path.transport_symm_right p y)
 
-/-- The fiber action is a group homomorphism (composition law). -/
+/-- Composition law of the action of π₁ on the fiber. -/
 noncomputable def fiberAction_comp_path {P : A → Type u} {a : A}
     (α β : π₁(A, a)) (x : P a) :
     Path (fiberAction α (fiberAction β x))
@@ -192,15 +293,14 @@ noncomputable def fiberAction_id_path {P : A → Type u} {a : A} (x : P a) :
 
 /-! ## Summary
 
-We have developed the classification theory of covering spaces:
-
-1. **Connected/pointed coverings**: Structure for basepointed covering spaces
-2. **Subgroup correspondence**: Loops that lift characterize a subgroup of π₁
-3. **Closure properties**: Lifting is closed under refl, symm, trans
-4. **Deck transformations**: Loops induce deck transformations
-5. **Normal coverings**: Transitive deck group action characterization
-6. **Transport coherence**: Path witnesses for composition, cancellation
-7. **Fiber action paths**: Group homomorphism property as Path witnesses
+1. **Connected/pointed coverings**: the total space of a connected one has at most
+   one point
+2. **Stabilizer**: the loops that lift to loops at the basepoint are closed under refl,
+   symm and trans
+3. **Deck transformations**: a permutation of one fiber extends to one
+4. **Normal coverings**: every covering in this sense is normal
+5. **Transport coherence**: Path witnesses for composition, cancellation
+6. **Fiber action paths**: identity and composition laws as Path witnesses
 -/
 
 end CoveringClassification
