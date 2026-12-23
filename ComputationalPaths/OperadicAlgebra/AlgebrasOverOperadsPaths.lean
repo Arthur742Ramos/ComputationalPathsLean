@@ -7,9 +7,9 @@ import Mathlib.Algebra.BigOperators.Fin
 # Algebras over operads as computational paths
 
 An algebra over an operad has an operation on `A` for each abstract operation, with a unit
-law and equivariance. The symmetric groups act on the abstract operations from the left, so
-the operation `σ θ` permutes the inputs by `σ`. `CleanOperad` has no composition, so there is
-no associativity law for the algebras.
+law, an associativity law and equivariance. The symmetric groups act on the abstract operations
+from the left, so the operation `σ θ` permutes the inputs by `σ`. Associativity says that a
+composite operation acts by substitution.
 
 ## Key Results
 
@@ -67,6 +67,12 @@ structure AlgebraOverOperadPathData
   equivariantPath :
     {n : Nat} → ∀ (σ : Path.Algebra.OperadTheory.Perm n) (θ : O.ops n) (xs : Fin n → A),
       Path (act (O.action σ θ) xs) (act θ (xs ∘ σ.toFun))
+  /-- A composite operation acts by substitution. -/
+  compositionPath :
+    {n N : Nat} → ∀ (θ : O.ops n) (k : Fin n → Nat) (φ : ∀ j, O.ops (k j))
+      (e : Path.Algebra.OperadTheory.InputLabelling k N) (xs : Fin N → A),
+      Path (act (O.comp θ k φ e) xs)
+        (act θ (fun j => act (φ j) (fun i => xs (e.toFun j i))))
   /-- Right-unit normalization for unit action. -/
   unitActionStep :
     ∀ x : A,
@@ -123,11 +129,12 @@ noncomputable def AlgebraOverOperadPathData.trivial (O : Path.Algebra.OperadTheo
   act := fun _ _ => ()
   unitActionPath := fun _ => Path.refl ()
   equivariantPath := fun _ _ _ => Path.refl ()
+  compositionPath := fun _ _ _ _ _ => Path.refl ()
   unitActionStep := fun _ => OperadAlgebraStep.right_unit (Path.refl ())
   equivariantStep := fun _ _ _ => OperadAlgebraStep.left_unit (Path.refl ())
 
-/-- Upgrade an `OperadTheory.OperadAlgebra` to path-preserving coherence data,
-using an explicit unit path witness. -/
+/-- Upgrade an `OperadTheory.OperadAlgebra` to path-preserving coherence data.  The unit path
+can be chosen; `Path.stepChain (alg.act_unit x)` is always one. -/
 noncomputable def AlgebraOverOperadPathData.ofOperadAlgebra
     (O : Path.Algebra.OperadTheory.CleanOperad)
     (alg : Path.Algebra.OperadTheory.OperadAlgebra O)
@@ -136,6 +143,7 @@ noncomputable def AlgebraOverOperadPathData.ofOperadAlgebra
   act := alg.act
   unitActionPath := unitPath
   equivariantPath := fun σ θ xs => Path.stepChain (alg.equivariant σ θ xs)
+  compositionPath := fun θ k φ e xs => Path.stepChain (alg.act_comp θ k φ e xs)
   unitActionStep := fun x => OperadAlgebraStep.right_unit (unitPath x)
   equivariantStep := fun σ θ xs =>
     OperadAlgebraStep.left_unit (Path.stepChain (alg.equivariant σ θ xs))
@@ -193,6 +201,7 @@ noncomputable def endomorphismAlgebra (X : Type u) :
   act := fun f xs => f xs
   unitActionPath := fun x => Path.refl x
   equivariantPath := fun σ f xs => Path.refl (f (xs ∘ σ.toFun))
+  compositionPath := fun _ _ _ _ _ => Path.refl _
   unitActionStep := fun _ => OperadAlgebraStep.right_unit _
   equivariantStep := fun _ _ _ => OperadAlgebraStep.left_unit _
 
@@ -209,10 +218,21 @@ noncomputable def AlgebraOverOperadPathData.toEndomorphism
     rw [h]
     exact (D.unitActionPath (xs 0)).toEq
   map_equivariant := fun σ θ => funext fun xs => (D.equivariantPath σ θ xs).toEq
+  map_comp := fun θ k φ e => funext fun xs => (D.compositionPath θ k φ e xs).toEq
 
 /-- A permutation as an equivalence. -/
 def permEquiv {n : Nat} (σ : Path.Algebra.OperadTheory.Perm n) : Fin n ≃ Fin n :=
   ⟨σ.toFun, σ.invFun, σ.left_inv, σ.right_inv⟩
+
+/-- The sum over all inputs of a composite is the sum of the partial sums. -/
+theorem sum_labelling {M : Type v} [AddCommMonoid M] {n N : Nat} {k : Fin n → Nat}
+    (e : Path.Algebra.OperadTheory.InputLabelling k N) (xs : Fin N → M) :
+    ∑ x, xs x = ∑ j, ∑ i, xs (e.toFun j i) := by
+  have hb : Function.Bijective (fun z : Σ j, Fin (k j) => e.toFun z.1 z.2) :=
+    ⟨fun ⟨_, _⟩ ⟨_, _⟩ h => e.inj h, fun x => by
+      obtain ⟨j, i, h⟩ := e.surj x
+      exact ⟨⟨j, i⟩, h⟩⟩
+  rw [← hb.sum_comp xs, ← Finset.univ_sigma_univ, Finset.sum_sigma]
 
 /-- In a commutative monoid the sum of `n` elements is the only operation of arity `n`. -/
 noncomputable def commutativeAlgebra (M : Type v) [AddCommMonoid M] :
@@ -220,6 +240,7 @@ noncomputable def commutativeAlgebra (M : Type v) [AddCommMonoid M] :
   act := fun _ xs => ∑ i, xs i
   unitActionPath := fun _ => Path.stepChain (Fin.sum_univ_one _)
   equivariantPath := fun σ _ xs => Path.stepChain (Equiv.sum_comp (permEquiv σ) xs).symm
+  compositionPath := fun _ _ _ e xs => Path.stepChain (sum_labelling e xs)
   unitActionStep := fun _ => OperadAlgebraStep.right_unit _
   equivariantStep := fun _ _ _ => OperadAlgebraStep.left_unit _
 

@@ -5,7 +5,7 @@ import ComputationalPaths.Path.Algebra.LittleCubesOperad
 # E_n-operad algebra paths
 
 Path-level infrastructure for algebras over little-cubes operads, reusing the
-shared operadic Step layer.
+shared operadic Step layer.  `EnOperadAlgebraPathData.loopSpacePathData` is the example of `n`-fold loops.
 -/
 
 namespace ComputationalPaths
@@ -162,10 +162,17 @@ noncomputable def EnOperadAlgebraPathData.ofEnAlgebra
     { act := A.act
       unitActionPath := fun x => LittleCubesOperad.EnAlgebra.unit_act_path A x
       equivariantPath := fun σ θ xs => Path.stepChain (A.equivariant σ θ xs)
+      compositionPath := fun θ k φ e xs => Path.stepChain (A.act_comp θ k φ e xs)
       unitActionStep := fun x =>
         OperadAlgebraStep.right_unit (LittleCubesOperad.EnAlgebra.unit_act_path A x)
       equivariantStep := fun σ θ xs =>
         OperadAlgebraStep.left_unit (Path.stepChain (A.equivariant σ θ xs)) }
+
+/-- The `n`-fold loops of a pointed type as `E_n`-operad algebra path data. -/
+noncomputable def EnOperadAlgebraPathData.loopSpacePathData
+    (n : Nat) (X : Path.SuspensionLoop.Pointed.{u}) :
+    EnOperadAlgebraPathData n (LittleCubesOperad.CubeLoop n X) :=
+  EnOperadAlgebraPathData.ofEnAlgebra n (LittleCubesOperad.cubeLoops n X)
 
 /-- Trivial `E_n`-operad algebra path data on `Unit`. -/
 noncomputable def EnOperadAlgebraPathData.trivial (n : Nat) : EnOperadAlgebraPathData n Unit :=
