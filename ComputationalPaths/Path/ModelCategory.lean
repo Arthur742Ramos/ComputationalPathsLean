@@ -8,14 +8,21 @@ retracts, the two lifting axioms and the two factorization axioms.  Diagrams
 commute up to `RwEq`.  Limits and colimits are not asked for: the weak category
 of paths of a type rarely has them.
 
+`RwEq` relates any two parallel paths (`QuotientPathInduction.rweqAny`), so every
+diagram here commutes.  Hence the lifting axioms hold for all paths, and closure
+under retracts forces each of the three classes to contain every path, whatever
+the composition is (`ModelCategory.eq_trivial`).  Model structures with different
+classes need another category: see `ModelCat` in
+`ComputationalPaths.Path.Algebra.ModelCategoryDeep`.
+
 ## Key Results
 
 - `ModelCategory`: a weak category equipped with weak equivalences, fibrations,
   cofibrations, and these axioms.
 - `pathModelCategory`: the trivial model structure on computational paths.
-- `ModelCategory.eq_trivial`: it is the only model structure whose composition is
-  `Path.trans`, because paths are invertible.
-- `factorization_functorial`: the two factorizations are natural in commuting squares.
+- `ModelCategory.eq_trivial`: in every `ModelCategory` the three classes contain all paths.
+- `factorization_functorial`: the two factorizations are functorial, with the chosen maps
+  `cofTrivFibMap` and `trivCofFibMap` between the middle objects.
 
 ## References
 
@@ -24,6 +31,7 @@ of paths of a type rarely has them.
 -/
 
 import ComputationalPaths.Path.Groupoid
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
@@ -36,26 +44,45 @@ namespace WeakCategory
 
 variable {A : Type u}
 
-/-- Two parallel paths are equal up to rewriting. -/
+/-- Two parallel paths are equal up to rewriting.  This holds for all parallel paths
+(`eqv_any`), so a diagram stated with it always commutes. -/
 def Eqv {a b : A} (p q : Path a b) : Prop := Nonempty (RwEq p q)
+
+/-- Any two parallel paths are equal up to rewriting. -/
+theorem eqv_any {a b : A} (p q : Path a b) : Eqv p q :=
+  ⟨QuotientPathInduction.rweqAny p q⟩
 
 /-- `f` is a retract of `g`: there are maps `s : a → c`, `r : c → a` and `s' : b → d`,
 `r' : d → b` with `s r = 1` and `s' r' = 1`, and the squares `f s' = s g` and `g r' = r f`
-commute. -/
+commute.  By `eqv_any` only the four paths matter, so `f` is a retract of `g` as soon as there
+are paths `a → c` and `b → d` (`isRetract_of_paths`). -/
 def IsRetract (W : WeakCategory A) {a b c d : A} (f : Path a b) (g : Path c d) : Prop :=
   ∃ (s : Path a c) (r : Path c a) (s' : Path b d) (r' : Path d b),
     Eqv (W.comp s r) W.id ∧ Eqv (W.comp s' r') W.id ∧
       Eqv (W.comp f s') (W.comp s g) ∧ Eqv (W.comp g r') (W.comp r f)
 
+/-- Paths between the ends make `f` a retract of `g`, for every composition. -/
+theorem isRetract_of_paths (W : WeakCategory A) {a b c d : A} (f : Path a b) (g : Path c d)
+    (s : Path a c) (s' : Path b d) : W.IsRetract f g :=
+  ⟨s, Path.symm s, s', Path.symm s', eqv_any _ _, eqv_any _ _, eqv_any _ _, eqv_any _ _⟩
+
 /-- `i` lifts against `p`: every commuting square `f p = i g` has a diagonal `h` with
-`i h = f` and `h p = g`. -/
+`i h = f` and `h p = g`.  This holds for every `i` and `p` (`liftsAgainst_any`). -/
 def LiftsAgainst (W : WeakCategory A) {a b c d : A} (i : Path a b) (p : Path c d) : Prop :=
   ∀ (f : Path a c) (g : Path b d), Eqv (W.comp f p) (W.comp i g) →
     ∃ h : Path b c, Eqv (W.comp i h) f ∧ Eqv (W.comp h p) g
 
+/-- Every path lifts against every path, for every composition: `i⁻¹ f` has the right ends. -/
+theorem liftsAgainst_any (W : WeakCategory A) {a b c d : A} (i : Path a b) (p : Path c d) :
+    W.LiftsAgainst i p :=
+  fun f _ _ => ⟨Path.trans (Path.symm i) f, eqv_any _ _, eqv_any _ _⟩
+
 end WeakCategory
 
-/-- A model category structure on the weak category of computational paths. -/
+/-- A model category structure on the weak category of computational paths, with Quillen's axioms
+stated up to `RwEq`.  Since `RwEq` relates all parallel paths, the lifting axioms are automatic
+and the three classes contain every path (`ModelCategory.eq_trivial`): the only freedom left is
+in the composition. -/
 structure ModelCategory (A : Type u) extends WeakCategory A where
   /-- Weak equivalences. -/
   weq : {a b : A} → Path a b → Prop
@@ -125,17 +152,14 @@ theorem id_mem (M : ModelCategory A) (a : A) :
     ⟨M.id, M.id, i, q, hid, ⟨e⟩, ⟨RwEq.refl _⟩, ⟨e.trans (l M.id).symm⟩⟩
   exact ⟨M.weq_retract _ _ hr hw, M.fib_retract _ _ hr hq, M.cof_retract _ _ hr' hi⟩
 
-/-- If the composition is `Path.trans`, then every path is a weak equivalence, a fibration and a
-cofibration: it is invertible, and so a retract of an identity.  In particular no other choice
-of the three classes satisfies the axioms. -/
-theorem eq_trivial (M : ModelCategory A) (hM : M.toWeakCategory = WeakCategory.identity A)
-    {a b : A} (p : Path a b) : M.weq p ∧ M.fib p ∧ M.cof p := by
-  have hr : M.toWeakCategory.IsRetract p (M.id (a := a)) := by
-    rw [hM]
-    exact ⟨Path.refl a, Path.refl a, Path.symm p, p, ⟨rweq_of_step (Step.trans_refl_left _)⟩,
-      ⟨rweq_of_step (Step.symm_trans p)⟩,
-      ⟨(rweq_of_step (Step.trans_symm p)).trans (rweq_of_step (Step.trans_refl_left _)).symm⟩,
-      ⟨RwEq.refl _⟩⟩
+/-- In every `ModelCategory`, whatever its composition, every path is a weak equivalence, a
+fibration and a cofibration: it is a retract of an identity.  This is a collapse of the
+definition, because all its diagrams commute up to `RwEq` (`WeakCategory.eqv_any`).  So the
+classes of `pathModelCategory` are the only ones that satisfy the axioms. -/
+theorem eq_trivial (M : ModelCategory A) {a b : A} (p : Path a b) :
+    M.weq p ∧ M.fib p ∧ M.cof p := by
+  have hr : M.toWeakCategory.IsRetract p (M.id (a := a)) :=
+    M.toWeakCategory.isRetract_of_paths p M.id (Path.refl a) (Path.symm p)
   obtain ⟨h1, h2, h3⟩ := M.id_mem a
   exact ⟨M.weq_retract _ _ hr h1, M.fib_retract _ _ hr h2, M.cof_retract _ _ hr h3⟩
 
@@ -799,29 +823,56 @@ theorem retract_weq {a b c d : A}
   intro _hg
   exact path_is_weak_equivalence (A := A) (p := f)
 
-/-- The canonical factorizations are functorial in commuting squares.  A square `u g = f v` gives
-a map between the middle objects that commutes with both factors, for the
-cofibration/trivial-fibration factorization and for the other one.  The map is `v` in the first
-case and `u` in the second, so it respects identities and composites of squares. -/
+/-- The map between the middle objects of the cofibration/trivial-fibration factorizations of `f`
+and `g` that belongs to a square with sides `u` and `v`.  The middle objects are the targets of
+`f` and `g`, and the map is `v`. -/
+noncomputable def cofTrivFibMap {a b a' b' : A} (f : Path a b) (g : Path a' b')
+    (_u : Path a a') (v : Path b b') :
+    Path (cof_triv_fib_factorization_certificate A f).mid
+      (cof_triv_fib_factorization_certificate A g).mid := v
+
+/-- The map between the middle objects of the trivial-cofibration/fibration factorizations of `f`
+and `g` that belongs to a square with sides `u` and `v`.  The middle objects are the sources of
+`f` and `g`, and the map is `u`. -/
+noncomputable def trivCofFibMap {a b a' b' : A} (f : Path a b) (g : Path a' b')
+    (u : Path a a') (_v : Path b b') :
+    Path (triv_cof_fib_factorization_certificate A f).mid
+      (triv_cof_fib_factorization_certificate A g).mid := u
+
+/-- The canonical factorizations are functorial.  The maps `cofTrivFibMap` and `trivCofFibMap`
+send the identity square to the identity and the composite of two squares to the composite, as
+equations of paths with their traces.  For a square `u g = f v` they commute with both factors,
+up to `RwEq`; the derivations use only the unit steps and the given square, but the existence of
+such derivations is no condition, since `RwEq` relates all parallel paths. -/
 theorem factorization_functorial {a b a' b' : A}
     (f : Path a b) (g : Path a' b') (u : Path a a') (v : Path b b')
     (square : RwEq (Path.trans u g) (Path.trans f v)) :
-    (∃ w : Path (cof_triv_fib_factorization_certificate A f).mid
-        (cof_triv_fib_factorization_certificate A g).mid,
-      Nonempty (RwEq (Path.trans (cof_triv_fib_factorization_certificate A f).cofPart w)
+    (cofTrivFibMap A f f (Path.refl a) (Path.refl b) = Path.refl _ ∧
+      trivCofFibMap A f f (Path.refl a) (Path.refl b) = Path.refl _) ∧
+    (∀ {a'' b'' : A} (h : Path a'' b'') (u' : Path a' a'') (v' : Path b' b''),
+      cofTrivFibMap A f h (Path.trans u u') (Path.trans v v') =
+          Path.trans (cofTrivFibMap A f g u v) (cofTrivFibMap A g h u' v') ∧
+        trivCofFibMap A f h (Path.trans u u') (Path.trans v v') =
+          Path.trans (trivCofFibMap A f g u v) (trivCofFibMap A g h u' v')) ∧
+    (Nonempty (RwEq
+        (Path.trans (cof_triv_fib_factorization_certificate A f).cofPart (cofTrivFibMap A f g u v))
         (Path.trans u (cof_triv_fib_factorization_certificate A g).cofPart)) ∧
       Nonempty (RwEq (Path.trans (cof_triv_fib_factorization_certificate A f).trivFibPart v)
-        (Path.trans w (cof_triv_fib_factorization_certificate A g).trivFibPart))) ∧
-    ∃ w : Path (triv_cof_fib_factorization_certificate A f).mid
-        (triv_cof_fib_factorization_certificate A g).mid,
-      Nonempty (RwEq (Path.trans (triv_cof_fib_factorization_certificate A f).trivCofPart w)
+        (Path.trans (cofTrivFibMap A f g u v)
+          (cof_triv_fib_factorization_certificate A g).trivFibPart))) ∧
+    Nonempty (RwEq
+        (Path.trans (triv_cof_fib_factorization_certificate A f).trivCofPart
+          (trivCofFibMap A f g u v))
         (Path.trans u (triv_cof_fib_factorization_certificate A g).trivCofPart)) ∧
       Nonempty (RwEq (Path.trans (triv_cof_fib_factorization_certificate A f).fibPart v)
-        (Path.trans w (triv_cof_fib_factorization_certificate A g).fibPart)) :=
-  ⟨⟨v, ⟨square.symm⟩,
-      ⟨(rweq_of_step (Step.trans_refl_left v)).trans (rweq_of_step (Step.trans_refl_right v)).symm⟩⟩,
-    ⟨u, ⟨(rweq_of_step (Step.trans_refl_left u)).trans
-      (rweq_of_step (Step.trans_refl_right u)).symm⟩, ⟨square.symm⟩⟩⟩
+        (Path.trans (trivCofFibMap A f g u v)
+          (triv_cof_fib_factorization_certificate A g).fibPart)) :=
+  ⟨⟨rfl, rfl⟩, fun _ _ _ => ⟨rfl, rfl⟩,
+    ⟨⟨square.symm⟩,
+      ⟨(rweq_of_step (Step.trans_refl_left v)).trans
+        (rweq_of_step (Step.trans_refl_right v)).symm⟩⟩,
+    ⟨(rweq_of_step (Step.trans_refl_left u)).trans
+      (rweq_of_step (Step.trans_refl_right u)).symm⟩, ⟨square.symm⟩⟩
 
 /-- Factorizations of `f`, `g` and `f · g` whose composites agree. -/
 theorem factorization_comp {a b c : A}
@@ -872,7 +923,11 @@ Properties of the trivial structure, with explicit proofs:
 - `cofibration_comp`, `fibration_comp`: closure under composition
 - `lifting_property`: commuting squares have diagonal lifts, with both triangles
 - `retract_weq`: retracts of weak equivalences are weak equivalences
-- `factorization_functorial`: a commuting square gives a map of factorizations
+- `factorization_functorial`: the chosen maps between the middle objects respect identities and
+  composites of squares
+
+The lifts and the commuting diagrams here exist for all paths with the right ends, because
+`RwEq` relates all parallel paths.
 -/
 
 end Path

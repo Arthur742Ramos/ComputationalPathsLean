@@ -578,8 +578,8 @@ structure SliceTerminal (C : QuasiCategory) (c : C.obj) where
   because their paths carry traces. -/
   unique : ∀ x (f g : SliceHom x obj), f.hom = g.hom
 
-/-- Slices of the one-object quasi-category with one morphism have a terminal
-object. -/
+/-- In the one-object quasi-category with one morphism, the slices have an object with exactly one
+map from every other object. -/
 noncomputable def pointSliceTerminal (c : (labelledCategory PUnit.{u + 1}).obj) :
     SliceTerminal (labelledCategory PUnit.{u + 1}) c where
   obj := ⟨labelledObj _, labelledHom _ ⟨⟩ _ _⟩
