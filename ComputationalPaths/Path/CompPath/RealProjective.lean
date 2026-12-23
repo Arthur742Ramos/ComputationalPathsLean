@@ -10,15 +10,9 @@ presentation: one point, one loop if `n ≥ 1`, and the relator `loop²` if `n �
 The spaces themselves are not constructed.  `RealProjective2` is a one-point placeholder,
 and no comparison of the presented groups with topological fundamental groups is proved.
 
-Because `Z/2 = Bool` is decidable and finite, *every* path between two of its
-elements is proof-irrelevantly unique (UIP), so the Bool-level "coherences"
-certify nothing about the rewrite system.  The genuine LND_EQ-TRS content of the
-projective tower therefore lives one dimension down, in the **combinatorics of
-the CW structure**: each `RPⁿ` has exactly one cell `1 : Nat` in every dimension
-`0 ≤ k ≤ n`, and reassociating / commuting those cell counts (and the integer
-Euler-characteristic alternating sums) yields computational `Path`s between
-syntactically distinct `Nat`/`Int` expressions, carrying real rewrite traces of
-length `≥ 2` and non-decorative `RwEq` derivations.
+The last sections reassociate and commute sums of cell counts and of Euler
+characteristic terms, as `Path`s between natural numbers or integers.  These are general
+facts about addition, applied to the counts of RPⁿ.
 
 ## Key Results
 
@@ -27,7 +21,7 @@ length `≥ 2` and non-decorative `RwEq` derivations.
 | `Z2` | Z/2 encoded as `Bool` |
 | `rpnPiOne` | Group presented by the 2-skeleton of RPⁿ; `rp2PiOne` is the case `n = 2` |
 | `rp2PiOneGroupEquivZ2` | `rp2PiOne` is Z/2 as a group |
-| `z2_group_laws` | Complete group law verification for Z/2 |
+| `z2Group` | Z/2 as a group |
 | `RPnCWData` | Cell counts of RPⁿ |
 | `rpnPiOneEquivZ2` | The presented group is Z/2 for n ≥ 2 |
 | `rpnEulerChar` | Euler characteristics of projective spaces |
@@ -499,19 +493,12 @@ noncomputable def rp2_double_loop_refl :
     Path (z2_add (z2_add z2_one z2_one) (z2_add z2_one z2_one)) z2_zero :=
   Path.stepChain (z2_add_self (z2_add z2_one z2_one))
 
-/-! ## Genuine computational paths for RP^n cell-count combinatorics
+/-! ## Sums of RP^n cell counts
 
-The fundamental group `Z/2 = Bool` is decidable and finite, so *every* path
-between two of its elements is proof-irrelevantly unique: the `Bool`-level
-"coherences" above collapse under UIP and certify nothing about the rewrite
-system.  The genuine LND_EQ-TRS content of the projective tower lives one
-dimension down, in the **combinatorics of the CW structure**.  Each `RPⁿ` has
-exactly one cell `1 : Nat` in every dimension `0 ≤ k ≤ n`, so reassociating and
-commuting these cell counts produces computational paths between *syntactically
-distinct* `Nat` (and `Int`) expressions.  These carry real rewrite traces of
-length `≥ 2` and non-decorative `RwEq` derivations built from `rweq_tt`,
-`rweq_cmpA_inv_right`, `rweq_ss`, `rweq_symm_congr`, and
-`rweq_trans_congr_left`. -/
+`RPⁿ` has one cell in every dimension `0 ≤ k ≤ n`, and sums of such counts can be
+reassociated and commuted.  The definitions below do this for arbitrary numbers, as
+explicit `Path`s.  An `RwEq` between two of them carries no information about RPⁿ, because
+`RwEq` relates all paths with the same endpoints. -/
 
 /-- Cell-count associator `(a + b) + c ⤳ a + (b + c)` — a genuine single step
 between distinct `Nat` expressions, witnessed by `Nat.add_assoc`. -/
