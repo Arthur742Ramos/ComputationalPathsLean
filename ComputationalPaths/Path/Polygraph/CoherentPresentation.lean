@@ -1,57 +1,56 @@
 /-
-# Coherent Presentation Theorem (Guiraud–Malbos 2009)
+# A coherent presentation from the critical pairs
 
-This module formalizes the **Coherent Presentation Theorem** of Guiraud and
-Malbos (2009): a convergent (i.e., confluent + terminating) 2-polygraph
-extends to a coherent presentation by adjoining one generating 3-cell per
-critical pair.
+The completed groupoid rules (`CStep`) terminate and are confluent.  Such a system has a
+coherent presentation: the rules, together with one 3-cell for each critical pair, relate
+any two parallel derivations (Squier; Guiraud and Malbos).  `CriticalPairBasis.lean` proves
+this for the 48 families of critical pairs of `CriticalPairEnum.lean`.  This file packages
+the result.
 
-## Main Results
+## Main results
 
-1. `CoherentPresentation`: structure bundling a convergent 2-polygraph with
-   its generating 3-cells (one per critical pair resolution).
-2. `coherentPresentation_groupoid`: instantiation for the completed groupoid TRS,
-   showing that the 5 critical pair families generate all 3-cells.
-3. `fdt_of_coherent`: finite derivation type follows from coherent presentation.
+1. `CoherentPresentation`: a convergent system for `CStep` with finitely many schemas of
+   3-cells that relate all parallel derivations.  `coherentPresentation_groupoid` is the
+   instance with the 48 generic critical pairs.
+2. `fdt_of_coherent`: such a presentation gives finite derivation type.
+3. `coherent_presentation_complete`: every peak of two steps closes to a square that the
+   critical cells fill.
+4. `quotient_is_free_group`: expressions modulo the rules have the universal property of
+   the free group on the atoms.
 
-## Mathematical Background
+The `gen3_` definitions give the confluence diagrams of nine of the critical pairs by hand.
 
-A **coherent presentation** of a monoid M is a (3,1)-polygraph Σ such that:
-- Σ₁ (1-cells) are generators of M
-- Σ₂ (2-cells) are relations with a convergent orientation
-- Σ₃ (3-cells) generate all syzygies between relations
-
-Guiraud–Malbos proved: if (Σ₁, Σ₂) is a convergent presentation,
-then adjoining one 3-cell for each critical pair resolution yields
-a coherent presentation. Our formalization instantiates this for the
-groupoid TRS, where:
-- Σ₁ = {atom n | n : Nat}
-- Σ₂ = 10 CStep rules (8 base + 2 cancellation)
-- Σ₃ = 5 critical pair resolution families
+**Not shown**: anything about cells of dimension four, and that the 48 schemas are
+irredundant.
 
 ## References
 
-- Guiraud & Malbos, "Higher-dimensional normalisation strategies for
-  acyclicity" (2009)
-- Squier, "Word problems and a homological finiteness condition" (1987)
-- Lafont, "A new finiteness condition for monoids" (1995)
+- Guiraud & Malbos, "Higher-dimensional normalisation strategies for acyclicity" (2012)
+- Squier, Otto & Kobayashi, "A finiteness condition for rewriting systems" (1994)
+- Malbos & Mimram, "Homological computations for term rewriting systems" (2016)
 -/
 
-import ComputationalPaths.Path.Polygraph.ThreeCells
+import ComputationalPaths.Path.Polygraph.CriticalPairBasis
 import ComputationalPaths.Path.Rewrite.Squier
 
 namespace ComputationalPaths.Path.Polygraph.CoherentPresentation
+
+universe u
 
 open Rewrite.GroupoidTRS (Expr RTC)
 open Rewrite.GroupoidConfluence (CStep CStepProp CRTC ExprRwEq canon toRW confluence
   cstep_termination reach_canon toRW_invariant toRW_invariant_rtc
   local_confluence exprRwEq_of_crtc rwAppend)
 open Rewrite.Squier (CriticalPair)
+open Rewrite.CriticalPairEnum (CPFamily)
+open Rewriting.AbstractRewriting (Reduction)
+open CriticalPairBasis (Schema HasFiniteDerivationType instances criticalSchemas criticalCells
+  criticalSchemas_connect)
 
 /-! ## Abstract Framework: Convergent Presentations -/
 
-/-- A convergent 2-polygraph on expressions:
-    a finite set of rewrite rules that is confluent and terminating. -/
+/-- A convergent rewriting relation on expressions: confluent and terminating.  Only the
+relation is recorded, not a set of rules. -/
 structure Convergent2Polygraph where
   /-- The step relation -/
   step : Expr → Expr → Prop
@@ -67,14 +66,10 @@ noncomputable def groupoidPolygraph : Convergent2Polygraph where
   terminating := cstep_termination
   confluent := confluence
 
-/-! ## Critical Pair Resolution as Generating 3-Cells
+/-! ## Confluence diagrams of critical pairs -/
 
-Each critical pair in Squier.lean was shown to be resolvable:
-both sides of the fork reduce to a common normal form. Each resolution
-gives a 3-cell in the polygraph. -/
-
-/-- A generating 3-cell: a specific resolution of a critical pair,
-    recorded as derivation data witnessing joinability. -/
+/-- A confluence diagram: two steps from one source and a join of their targets.  The two
+steps need not form a critical pair. -/
 structure Generating3Cell where
   /-- The critical pair source -/
   source : Expr
@@ -84,12 +79,16 @@ structure Generating3Cell where
   right : Expr
   /-- Common join target -/
   nf : Expr
+  /-- The step to the left reduct -/
+  step_left : CStep source left
+  /-- The step to the right reduct -/
+  step_right : CStep source right
   /-- Left reduct reduces to join target -/
   join_left : CRTC left nf
   /-- Right reduct reduces to join target -/
   join_right : CRTC right nf
 
-/-! ## Concrete Generating 3-Cells for the Groupoid TRS -/
+/-! ## Nine of the diagrams -/
 
 /-- CP1: `trans_refl_left` vs `trans_assoc` on `trans (trans refl p) q`. -/
 noncomputable def gen3_refl_left_assoc (p q : Expr) : Generating3Cell where
@@ -97,6 +96,8 @@ noncomputable def gen3_refl_left_assoc (p q : Expr) : Generating3Cell where
   left := .trans p q
   right := .trans .refl (.trans p q)
   nf := .trans p q
+  step_left := .trans_congr_left q (.trans_refl_left p)
+  step_right := .trans_assoc .refl p q
   join_left := .refl _
   join_right := CRTC.single (.trans_refl_left (.trans p q))
 
@@ -106,6 +107,8 @@ noncomputable def gen3_symm_assoc (p q : Expr) : Generating3Cell where
   left := .trans .refl q
   right := .trans p (.trans (.symm p) q)
   nf := q
+  step_left := .trans_congr_left q (.trans_symm p)
+  step_right := .trans_assoc p (.symm p) q
   join_left := CRTC.single (.trans_refl_left q)
   join_right := CRTC.single (.trans_cancel_left p q)
 
@@ -115,6 +118,8 @@ noncomputable def gen3_symm_trans_assoc (p q : Expr) : Generating3Cell where
   left := .trans .refl q
   right := .trans (.symm p) (.trans p q)
   nf := q
+  step_left := .trans_congr_left q (.symm_trans p)
+  step_right := .trans_assoc (.symm p) p q
   join_left := CRTC.single (.trans_refl_left q)
   join_right := CRTC.single (.trans_cancel_right p q)
 
@@ -124,6 +129,8 @@ noncomputable def gen3_refl_right_assoc (p q : Expr) : Generating3Cell where
   left := .trans p q
   right := .trans p (.trans .refl q)
   nf := .trans p q
+  step_left := .trans_congr_left q (.trans_refl_right p)
+  step_right := .trans_assoc p .refl q
   join_left := .refl _
   join_right := CRTC.trans_congr_right p (CRTC.single (.trans_refl_left q))
 
@@ -133,24 +140,12 @@ noncomputable def gen3_assoc_assoc (p q r s : Expr) : Generating3Cell where
   left := .trans (.trans p q) (.trans r s)
   right := .trans (.trans p (.trans q r)) s
   nf := .trans p (.trans q (.trans r s))
+  step_left := .trans_assoc (.trans p q) r s
+  step_right := .trans_congr_left s (.trans_assoc p q r)
   join_left := CRTC.single (.trans_assoc p q (.trans r s))
   join_right :=
     (CRTC.single (.trans_assoc p (.trans q r) s)).trans
       (CRTC.trans_congr_right p (CRTC.single (.trans_assoc q r s)))
-
-/-! ## The Coherent Presentation -/
-
-/-- A coherent presentation: convergent 2-polygraph + generating 3-cells. -/
-structure CoherentPresentation where
-  /-- The underlying convergent 2-polygraph -/
-  poly : Convergent2Polygraph
-  /-- Number of generating 3-cell families -/
-  numGenerators : Nat
-  /-- Number of critical-pair families to be resolved -/
-  numCriticalPairs : Nat
-  /-- Each generator resolves exactly one critical pair, so the generator count
-      equals the critical-pair count: a genuine computational path. -/
-  generators_resolve_cps : Path numGenerators numCriticalPairs
 
 /-- CP6: `symm_trans_congr` vs `symm_congr ∘ trans_refl_left` on `symm (trans refl p)`. -/
 noncomputable def gen3_symm_congr_refl_left (p : Expr) : Generating3Cell where
@@ -158,6 +153,8 @@ noncomputable def gen3_symm_congr_refl_left (p : Expr) : Generating3Cell where
   left := .trans (.symm p) (.symm .refl)
   right := .symm p
   nf := .symm p
+  step_left := .symm_trans_congr .refl p
+  step_right := .symm_congr (.trans_refl_left p)
   join_left :=
     (CRTC.trans_congr_right (.symm p) (CRTC.single .symm_refl)).trans
       (CRTC.single (.trans_refl_right _))
@@ -169,6 +166,8 @@ noncomputable def gen3_symm_congr_refl_right (p : Expr) : Generating3Cell where
   left := .trans (.symm .refl) (.symm p)
   right := .symm p
   nf := .symm p
+  step_left := .symm_trans_congr p .refl
+  step_right := .symm_congr (.trans_refl_right p)
   join_left :=
     (CRTC.trans_congr_left (.symm p) (CRTC.single .symm_refl)).trans
       (CRTC.single (.trans_refl_left _))
@@ -180,6 +179,8 @@ noncomputable def gen3_cancel_left_assoc (p q r : Expr) : Generating3Cell where
   left := .trans q r
   right := .trans p (.trans (.trans (.symm p) q) r)
   nf := .trans q r
+  step_left := .trans_congr_left r (.trans_cancel_left p q)
+  step_right := .trans_assoc p (.trans (.symm p) q) r
   join_left := .refl _
   join_right :=
     (CRTC.trans_congr_right p
@@ -192,74 +193,64 @@ noncomputable def gen3_cancel_right_assoc (p q r : Expr) : Generating3Cell where
   left := .trans q r
   right := .trans (.symm p) (.trans (.trans p q) r)
   nf := .trans q r
+  step_left := .trans_congr_left r (.trans_cancel_right p q)
+  step_right := .trans_assoc (.symm p) (.trans p q) r
   join_left := .refl _
   join_right :=
     (CRTC.trans_congr_right (.symm p)
       (CRTC.single (.trans_assoc p q r))).trans
       (CRTC.single (.trans_cancel_right p (.trans q r)))
 
-/-- The completed groupoid TRS has a coherent presentation with 9 generating
-    3-cell families (one per critical pair family). -/
+/-! ## The coherent presentation -/
+
+/-- A coherent presentation of the completed groupoid rules: a convergent system with the
+steps of `CStep`, and a finite list of schemas of 3-cells whose substitution instances,
+with the structural laws, relate any two parallel derivations. -/
+structure CoherentPresentation where
+  /-- The rewriting relation -/
+  poly : Convergent2Polygraph
+  /-- It is the relation whose derivations `RwEqDeriv` records -/
+  step_iff : ∀ p q : Expr, poly.step p q ↔ CStepProp p q
+  /-- The generating 3-cells -/
+  generators : List Schema
+  /-- Any two parallel derivations are related by the generators -/
+  generates : ∀ {e₁ e₂ : Expr} (d₁ d₂ : RwEqDeriv e₁ e₂), CellEquiv (instances generators) d₁ d₂
+
+/-- The number of generating 3-cells. -/
+def CoherentPresentation.numGenerators (P : CoherentPresentation) : Nat := P.generators.length
+
+/-- The coherent presentation with one generating 3-cell for each of the 48 families of
+critical pairs. -/
 noncomputable def coherentPresentation_groupoid : CoherentPresentation where
   poly := groupoidPolygraph
-  numGenerators := 9
-  numCriticalPairs := 9
-  generators_resolve_cps := Path.refl 9
+  step_iff := fun _ _ => Iff.rfl
+  generators := criticalSchemas
+  generates := criticalSchemas_connect
 
-/-! ## Finite Derivation Type -/
+/-! ## Finite derivation type -/
 
-/-- The groupoid TRS has **finite derivation type** (FDT):
-    the 3-cells (derivation equivalences) are finitely generated.
+/-- A coherent presentation gives **finite derivation type**: the relations between
+derivations are generated by finitely many schemas. -/
+theorem fdt_of_coherent (P : CoherentPresentation) : HasFiniteDerivationType :=
+  ⟨P.generators, P.generates⟩
 
-    This follows from the coherent presentation: the 9 critical pair
-    resolution families, together with the structural axioms of `DerivEquiv`
-    (interchange, congruence, symmetry), generate all derivation equivalences. -/
-theorem fdt_of_coherent :
-    -- 9 critical pair families, each joinable
-    (∀ p q : Expr, ∃ nf, CRTC (gen3_refl_left_assoc p q).left nf ∧
-      CRTC (gen3_refl_left_assoc p q).right nf) ∧
-    (∀ p q : Expr, ∃ nf, CRTC (gen3_symm_assoc p q).left nf ∧
-      CRTC (gen3_symm_assoc p q).right nf) ∧
-    (∀ p q : Expr, ∃ nf, CRTC (gen3_symm_trans_assoc p q).left nf ∧
-      CRTC (gen3_symm_trans_assoc p q).right nf) ∧
-    (∀ p q : Expr, ∃ nf, CRTC (gen3_refl_right_assoc p q).left nf ∧
-      CRTC (gen3_refl_right_assoc p q).right nf) ∧
-    (∀ p q r s : Expr, ∃ nf, CRTC (gen3_assoc_assoc p q r s).left nf ∧
-      CRTC (gen3_assoc_assoc p q r s).right nf) ∧
-    (∀ p : Expr, ∃ nf, CRTC (gen3_symm_congr_refl_left p).left nf ∧
-      CRTC (gen3_symm_congr_refl_left p).right nf) ∧
-    (∀ p : Expr, ∃ nf, CRTC (gen3_symm_congr_refl_right p).left nf ∧
-      CRTC (gen3_symm_congr_refl_right p).right nf) ∧
-    (∀ p q r : Expr, ∃ nf, CRTC (gen3_cancel_left_assoc p q r).left nf ∧
-      CRTC (gen3_cancel_left_assoc p q r).right nf) ∧
-    (∀ p q r : Expr, ∃ nf, CRTC (gen3_cancel_right_assoc p q r).left nf ∧
-      CRTC (gen3_cancel_right_assoc p q r).right nf) := by
-  exact ⟨
-    fun p q => ⟨_, (gen3_refl_left_assoc p q).join_left, (gen3_refl_left_assoc p q).join_right⟩,
-    fun p q => ⟨_, (gen3_symm_assoc p q).join_left, (gen3_symm_assoc p q).join_right⟩,
-    fun p q => ⟨_, (gen3_symm_trans_assoc p q).join_left, (gen3_symm_trans_assoc p q).join_right⟩,
-    fun p q => ⟨_, (gen3_refl_right_assoc p q).join_left, (gen3_refl_right_assoc p q).join_right⟩,
-    fun p q r s => ⟨_, (gen3_assoc_assoc p q r s).join_left, (gen3_assoc_assoc p q r s).join_right⟩,
-    fun p => ⟨_, (gen3_symm_congr_refl_left p).join_left, (gen3_symm_congr_refl_left p).join_right⟩,
-    fun p => ⟨_, (gen3_symm_congr_refl_right p).join_left, (gen3_symm_congr_refl_right p).join_right⟩,
-    fun p q r => ⟨_, (gen3_cancel_left_assoc p q r).join_left, (gen3_cancel_left_assoc p q r).join_right⟩,
-    fun p q r => ⟨_, (gen3_cancel_right_assoc p q r).join_left, (gen3_cancel_right_assoc p q r).join_right⟩⟩
+/-! ## The cells of the presentation
 
-/-! ## Connection to the Polygraph Hierarchy
+| Dimension | Cells | Generators |
+|-----------|-------|------------|
+| 1 | expressions | the atoms |
+| 2 | derivations | the 10 rules |
+| 3 | relations between derivations | the 48 critical pairs |
 
-| Level | Cells | Count | Description |
-|-------|-------|-------|-------------|
-| 0     | Objects | ℕ (atoms) | Expression generators |
-| 1     | 1-cells | ∞ | All expressions |
-| 2     | 2-cells | 10 families | CStep rewrite rules |
-| 3     | 3-cells | 9 families | Critical pair resolutions |
-| ≥4    | k-cells | 0 | No higher generators needed |
+Cells of dimension four are not considered. -/
 
-The vanishing of generators above dimension 3 is the content of FDT. -/
-
-/-- The polygraph dimension is at most 3. -/
+/-- The presentation has 48 generating 3-cells, and it needs some: the structural laws alone
+do not relate all parallel derivations.  This does not say that the dimension is at most
+three, which would be a statement about relations between 3-cells. -/
 theorem polygraph_dimension_three :
-    coherentPresentation_groupoid.numGenerators = 9 := rfl
+    coherentPresentation_groupoid.numGenerators = 48 ∧
+      ¬ ∀ {e₁ e₂ : Expr} (d₁ d₂ : RwEqDeriv e₁ e₂), DerivEquiv d₁ d₂ :=
+  ⟨rfl, fun h => d_left_not_derivEquiv_d_right (h _ _)⟩
 
 /-- Convergence of the groupoid polygraph: confluence + termination. -/
 def convergence :
@@ -267,34 +258,150 @@ def convergence :
     WellFounded (fun q p : Expr => CStepProp p q) :=
   ⟨confluence, cstep_termination⟩
 
-/-! ## Coherent Presentation implies all 3-cells are generated
+/-! ## Peaks and normal forms -/
 
-The key content of a coherent presentation is that any derivation equivalence
-(3-cell) between two derivations of the same rewrite fact can be expressed
-as a composition of the generating 3-cells together with structural operations
-(interchange, whiskering, symmetry, identity).
-
-We formalize this as: every critical pair of the 10-rule TRS is resolved by
-one of our 9 generating 3-cell families, and no other obstructions exist
-because the TRS terminates. -/
-
-/-- Each generating 3-cell witnesses a diamond that closes a critical fork.
-    The join target always reduces to the same normal form as the source. -/
+/-- The join target of the first diagram has the same reduced word as its source. -/
 theorem gen3_join_correct (p q : Expr) :
     toRW (gen3_refl_left_assoc p q).nf = toRW (gen3_refl_left_assoc p q).source := by
   simp [gen3_refl_left_assoc, toRW]
 
-/-- The coherent presentation is complete: 9 families suffice for all forks. -/
-def coherent_presentation_complete :
-    ∀ a b c : Expr, CStepProp a b → CStepProp a c →
-      ∃ d, CRTC b d ∧ CRTC c d :=
-  local_confluence
+/-- Every peak of two steps closes to a square, and the critical cells relate its two
+sides. -/
+theorem coherent_presentation_complete {a b c : Expr} (s : CStep a b) (t : CStep a c) :
+    ∃ (d : Expr) (f : Reduction CStep b d) (g : Reduction CStep c d),
+      CellEquiv criticalCells ((RwEqDeriv.ofStep s).trans (.ofReduction f))
+        ((RwEqDeriv.ofStep t).trans (.ofReduction g)) := by
+  obtain ⟨d, f, g, h⟩ := CriticalPairBasis.Hom.square (X := criticalCells)
+    (fun _ _ _ _ h => h) (Rewrite.CriticalPairEnum.peak_cover s t)
+  rw [CriticalPairBasis.Hom.red_eq, CriticalPairBasis.Hom.red_eq] at h
+  exact ⟨d, f, g, CriticalPairBasis.Hom.mk_eq.1 h⟩
 
-/-- Alternative characterization: coherent presentation via the quotient.
-    The quotient Expr/ExprRwEq is isomorphic to the free group, which is
-    finitely presented with the same generators. -/
+/-! ## The quotient is the free group -/
+
+/-- The operations of a group with their laws.  The remaining laws follow. -/
+structure GroupLaws {G : Type u} (mul : G → G → G) (one : G) (inv : G → G) : Prop where
+  mul_assoc : ∀ x y z, mul (mul x y) z = mul x (mul y z)
+  one_mul : ∀ x, mul one x = x
+  inv_mul : ∀ x, mul (inv x) x = one
+
+namespace GroupLaws
+
+variable {G : Type u} {mul : G → G → G} {one : G} {inv : G → G} (h : GroupLaws mul one inv)
+include h
+
+theorem inv_mul_cancel (x y : G) : mul (inv x) (mul x y) = y := by
+  rw [← h.mul_assoc, h.inv_mul, h.one_mul]
+
+theorem mul_inv (x : G) : mul x (inv x) = one := by
+  rw [← h.inv_mul_cancel (inv x) (mul x (inv x)), h.inv_mul_cancel x (inv x), h.inv_mul]
+
+theorem mul_one (x : G) : mul x one = x := by
+  rw [← h.inv_mul x, ← h.mul_assoc, h.mul_inv, h.one_mul]
+
+theorem eq_inv {x y : G} (e : mul x y = one) : y = inv x := by
+  rw [← h.inv_mul_cancel x y, e, h.mul_one]
+
+end GroupLaws
+
+/-- The value of an expression in a group, for given values of the atoms. -/
+def evalExpr {G : Type u} (mul : G → G → G) (one : G) (inv : G → G) (g : Nat → G) : Expr → G
+  | .atom n => g n
+  | .refl => one
+  | .symm e => inv (evalExpr mul one inv g e)
+  | .trans e₁ e₂ => mul (evalExpr mul one inv g e₁) (evalExpr mul one inv g e₂)
+
+theorem evalExpr_step {G : Type u} {mul : G → G → G} {one : G} {inv : G → G}
+    (h : GroupLaws mul one inv) (g : Nat → G) {p q : Expr} (s : CStep p q) :
+    evalExpr mul one inv g p = evalExpr mul one inv g q := by
+  induction s with
+  | symm_refl => exact (h.eq_inv (h.one_mul one)).symm
+  | symm_symm p => exact (h.eq_inv (h.inv_mul _)).symm
+  | trans_refl_left p => exact h.one_mul _
+  | trans_refl_right p => exact h.mul_one _
+  | trans_symm p => exact h.mul_inv _
+  | symm_trans p => exact h.inv_mul _
+  | symm_trans_congr p q =>
+      refine (h.eq_inv ?_).symm
+      simp only [evalExpr]
+      rw [h.mul_assoc, ← h.mul_assoc _ (inv _) (inv _), h.mul_inv, h.one_mul, h.mul_inv]
+  | trans_assoc p q r => exact h.mul_assoc _ _ _
+  | trans_cancel_left p q =>
+      simp only [evalExpr]; rw [← h.mul_assoc, h.mul_inv, h.one_mul]
+  | trans_cancel_right p q => exact h.inv_mul_cancel _ _
+  | symm_congr _ ih => simp only [evalExpr, ih]
+  | trans_congr_left _ _ ih => simp only [evalExpr, ih]
+  | trans_congr_right _ _ ih => simp only [evalExpr, ih]
+
+/-- Expressions modulo the rules. -/
+abbrev ExprQuotient := Rewrite.GroupoidConfluence.ExprRwQuot
+
+namespace ExprQuotient
+
+/-- The product induced by `trans`. -/
+def mul : ExprQuotient → ExprQuotient → ExprQuotient :=
+  Quot.lift (fun p => Quot.lift (fun q => Quot.mk _ (p.trans q))
+      fun _ _ h => Quot.sound (RwEqDeriv.exprRwEq_transCongrRight p h))
+    fun _ _ h => funext fun x => Quot.inductionOn x fun q =>
+      Quot.sound (RwEqDeriv.exprRwEq_transCongrLeft q h)
+
+/-- The class of `refl`. -/
+def one : ExprQuotient := Quot.mk _ .refl
+
+/-- The inverse induced by `symm`. -/
+def inv : ExprQuotient → ExprQuotient :=
+  Quot.lift (fun p => Quot.mk _ p.symm) fun _ _ h => Quot.sound (RwEqDeriv.exprRwEq_symmCongr h)
+
+theorem groupLaws : GroupLaws mul one inv where
+  mul_assoc x y z := Quot.inductionOn x fun p => Quot.inductionOn y fun q =>
+    Quot.inductionOn z fun r => Quot.sound (.step (.trans_assoc p q r))
+  one_mul x := Quot.inductionOn x fun p => Quot.sound (.step (.trans_refl_left p))
+  inv_mul x := Quot.inductionOn x fun p => Quot.sound (.step (.symm_trans p))
+
+end ExprQuotient
+
+/-- **Expressions modulo the rules are the free group on the atoms.**  They form a group, and
+every map from the atoms to a group extends to a unique homomorphism. -/
 theorem quotient_is_free_group :
-    ∀ e : Expr, ExprRwEq e (canon e) :=
-  fun e => exprRwEq_of_crtc (reach_canon e)
+    GroupLaws ExprQuotient.mul ExprQuotient.one ExprQuotient.inv ∧
+    ∀ {G : Type u} {mul : G → G → G} {one : G} {inv : G → G}, GroupLaws mul one inv →
+      ∀ g : Nat → G, ∃ φ : ExprQuotient → G,
+        ((∀ n, φ (Quot.mk _ (.atom n)) = g n) ∧
+          ∀ x y, φ (ExprQuotient.mul x y) = mul (φ x) (φ y)) ∧
+        ∀ ψ : ExprQuotient → G, (∀ n, ψ (Quot.mk _ (.atom n)) = g n) →
+          (∀ x y, ψ (ExprQuotient.mul x y) = mul (ψ x) (ψ y)) → ψ = φ := by
+  refine ⟨ExprQuotient.groupLaws, fun {G mul one inv} h g => ?_⟩
+  have key : ∀ {p q : Expr}, ExprRwEq p q →
+      evalExpr mul one inv g p = evalExpr mul one inv g q := by
+    intro p q e
+    induction e with
+    | refl _ => rfl
+    | step s => exact evalExpr_step h g s
+    | symm _ ih => exact ih.symm
+    | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  refine ⟨Quot.lift (evalExpr mul one inv g) fun _ _ => key, ⟨fun _ => rfl, ?_⟩, ?_⟩
+  · intro x y
+    induction x using Quot.ind
+    induction y using Quot.ind
+    rfl
+  · intro ψ hatom hmul
+    have hone : ψ ExprQuotient.one = one := by
+      have e := hmul ExprQuotient.one ExprQuotient.one
+      rw [ExprQuotient.groupLaws.one_mul] at e
+      rw [← h.inv_mul_cancel (ψ ExprQuotient.one) (ψ ExprQuotient.one), ← e, h.inv_mul]
+    funext x
+    induction x using Quot.ind with
+    | _ p =>
+      show ψ (Quot.mk _ p) = evalExpr mul one inv g p
+      induction p with
+      | atom n => exact hatom n
+      | refl => exact hone
+      | symm p ih =>
+          have e := hmul (Quot.mk _ p) (ExprQuotient.inv (Quot.mk _ p))
+          rw [ExprQuotient.groupLaws.mul_inv, hone] at e
+          rw [evalExpr, ← ih]
+          exact h.eq_inv e.symm
+      | trans p q ihp ihq =>
+          rw [evalExpr, ← ihp, ← ihq]
+          exact hmul (Quot.mk _ p) (Quot.mk _ q)
 
 end ComputationalPaths.Path.Polygraph.CoherentPresentation
