@@ -23,7 +23,7 @@ Key related invariants:
 | `CyclicBarData` | Cyclic bar construction skeleton |
 | `THHData` | THH with cyclic structure |
 | `CyclotomicData` | Cyclotomic structure on THH |
-| `TRData` | Iterated fixed-point TR construction |
+| `TRData` | Iterated fixed-point TR construction, a tower of commutative groups |
 | `TCData` | Topological cyclic homology |
 | `BokstedtPeriodicity` | Bokstedt periodicity structure |
 | `finiteFieldTR` | TR in degree 0 of the field with p elements: ℤ/pⁿ⁺¹ |
@@ -131,27 +131,72 @@ def multiple {X : Type u} (zero : X) (add : X → X → X) : Nat → X → X
   | 0, _ => zero
   | m + 1, x => add (multiple zero add m x) x
 
-/-- TR^n(A; p): the levels of the TR tower, with their addition. -/
+/-- TR^n(A; p): the levels of the TR tower.  Each level is a commutative group, and the
+three maps between the levels are additive. -/
 structure TRData (A : RingSpectrum) where
   /-- The prime. -/
   prime : Nat
-  /-- Prime is > 1. -/
-  prime_pos : prime > 1
+  /-- It is a prime number. -/
+  isPrime : Nat.Prime prime
   /-- TR at each level. -/
   level : (n : Nat) → Type u
   /-- The zero of each level. -/
   zero : (n : Nat) → level n
   /-- The addition of each level. -/
   add : (n : Nat) → level n → level n → level n
+  /-- The negatives of each level. -/
+  neg : (n : Nat) → level n → level n
+  /-- Addition is associative. -/
+  add_assoc : (n : Nat) → (x y z : level n) →
+    Path (add n (add n x y) z) (add n x (add n y z))
+  /-- Addition is commutative. -/
+  add_comm : (n : Nat) → (x y : level n) → Path (add n x y) (add n y x)
+  /-- Zero is neutral. -/
+  zero_add : (n : Nat) → (x : level n) → Path (add n (zero n) x) x
+  /-- Negatives cancel. -/
+  neg_add : (n : Nat) → (x : level n) → Path (add n (neg n x) x) (zero n)
   /-- Restriction maps R : TR^{n+1} -> TR^n. -/
   restriction : (n : Nat) → level (n + 1) → level n
   /-- Frobenius maps F : TR^{n+1} -> TR^n. -/
   frobenius : (n : Nat) → level (n + 1) → level n
   /-- Verschiebung maps V : TR^n -> TR^{n+1}. -/
   verschiebung : (n : Nat) → level n → level (n + 1)
+  /-- Restriction is additive. -/
+  restriction_add : (n : Nat) → (x y : level (n + 1)) →
+    Path (restriction n (add (n + 1) x y)) (add n (restriction n x) (restriction n y))
+  /-- The Frobenius is additive. -/
+  frobenius_add : (n : Nat) → (x y : level (n + 1)) →
+    Path (frobenius n (add (n + 1) x y)) (add n (frobenius n x) (frobenius n y))
+  /-- The Verschiebung is additive. -/
+  verschiebung_add : (n : Nat) → (x y : level n) →
+    Path (verschiebung n (add n x y))
+      (add (n + 1) (verschiebung n x) (verschiebung n y))
   /-- FV = p: the composite is the sum of `p` copies. -/
   fv_relation : (n : Nat) → (x : level n) →
     Path (frobenius n (verschiebung n x)) (multiple (zero n) (add n) prime x)
+
+/-- The prime of a TR tower is greater than 1. -/
+theorem TRData.prime_pos {A : RingSpectrum} (T : TRData A) : T.prime > 1 :=
+  T.isPrime.one_lt
+
+/-- `FV` is the identity on a level only if `p - 1` kills that level: if `F(V x) = x`,
+then the sum of `p - 1` copies of `x` is zero. -/
+theorem TRData.multiple_eq_zero_of_fv {A : RingSpectrum} (T : TRData A) (n : Nat)
+    (x : T.level n) (h : T.frobenius n (T.verschiebung n x) = x) :
+    multiple (T.zero n) (T.add n) (T.prime - 1) x = T.zero n := by
+  have hp : T.prime = T.prime - 1 + 1 :=
+    (Nat.sub_add_cancel (Nat.le_of_lt T.prime_pos)).symm
+  have h1 := (T.fv_relation n x).toEq
+  rw [h, hp] at h1
+  have h2 : x = T.add n (multiple (T.zero n) (T.add n) (T.prime - 1) x) x := h1
+  generalize multiple (T.zero n) (T.add n) (T.prime - 1) x = m at h2 ⊢
+  have hz := (T.neg_add n x).toEq
+  calc m = T.add n (T.zero n) m := (T.zero_add n m).toEq.symm
+    _ = T.add n (T.add n (T.neg n x) x) m := by rw [hz]
+    _ = T.add n (T.neg n x) (T.add n x m) := (T.add_assoc n _ _ _).toEq
+    _ = T.add n (T.neg n x) (T.add n m x) := by rw [(T.add_comm n x m).toEq]
+    _ = T.add n (T.neg n x) x := by rw [← h2]
+    _ = T.zero n := hz
 
 /-! ### TR of the field with p elements, in degree zero -/
 
@@ -169,38 +214,60 @@ theorem multiple_zmod (N m : Nat) (x : ZMod N) :
       rw [ih]
       rw [Nat.cast_succ, add_mul, one_mul]
 
-/-- The degree-zero part of the TR tower of the field with `p` elements.  Level `n`
+/-- Multiplication by `p` takes residues mod `pⁿ⁺¹` to residues mod `pⁿ⁺²`. -/
+theorem mul_mod_pow_succ (n a : Nat) :
+    p * (a % p ^ (n + 1)) % p ^ (n + 1 + 1) = p * a % p ^ (n + 1 + 1) := by
+  have h : p ^ (n + 1 + 1) = p * p ^ (n + 1) := by
+    rw [Nat.pow_succ p (n + 1), Nat.mul_comm]
+  rw [h, Nat.mul_mod_mul_left, Nat.mul_mod_mul_left, Nat.mod_mod]
+
+/-- The degree-zero part of the TR tower of the field with `p` elements, `p` prime.  Level `n`
 is the ring of Witt vectors of length `n + 1`, which is ℤ/pⁿ⁺¹.  Restriction and
 Frobenius are both reduction, and the Verschiebung is multiplication by `p`. -/
-noncomputable def finiteFieldTR (A : RingSpectrum) (hp : p > 1) : TRData.{_, 0} A where
+noncomputable def finiteFieldTR (A : RingSpectrum) (hp : Nat.Prime p) :
+    TRData.{_, 0} A where
   prime := p
-  prime_pos := hp
+  isPrime := hp
   level := fun n => ZMod (p ^ (n + 1))
   zero := fun _ => 0
   add := fun _ x y => x + y
+  neg := fun _ x => -x
+  add_assoc := fun _ x y z => Path.stepChain (_root_.add_assoc x y z)
+  add_comm := fun _ x y => Path.stepChain (_root_.add_comm x y)
+  zero_add := fun _ x => Path.stepChain (_root_.zero_add x)
+  neg_add := fun _ x => Path.stepChain (neg_add_cancel x)
   restriction := fun _ x => ZMod.cast x
   frobenius := fun _ x => ZMod.cast x
   verschiebung := fun _ x => ((p * x.val : Nat) : ZMod _)
+  restriction_add := fun n x y => Path.stepChain
+    (ZMod.cast_add (Nat.pow_dvd_pow p (Nat.le_succ (n + 1))) x y)
+  frobenius_add := fun n x y => Path.stepChain
+    (ZMod.cast_add (Nat.pow_dvd_pow p (Nat.le_succ (n + 1))) x y)
+  verschiebung_add := fun n x y => Path.stepChain (by
+    have : NeZero (p ^ (n + 1)) :=
+      ⟨Nat.pos_iff_ne_zero.mp (Nat.pow_pos hp.pos)⟩
+    rw [← Nat.cast_add, ZMod.natCast_eq_natCast_iff', ZMod.val_add, mul_mod_pow_succ,
+      Nat.mul_add])
   fv_relation := fun n x => Path.stepChain (by
     have : NeZero (p ^ (n + 1)) :=
-      ⟨Nat.pos_iff_ne_zero.mp (Nat.pow_pos (Nat.lt_trans Nat.zero_lt_one hp))⟩
+      ⟨Nat.pos_iff_ne_zero.mp (Nat.pow_pos hp.pos)⟩
     have hd : p ^ (n + 1) ∣ p ^ (n + 1 + 1) := Nat.pow_dvd_pow p (Nat.le_succ _)
     rw [multiple_zmod, ZMod.cast_natCast hd, Nat.cast_mul, ZMod.natCast_zmod_val])
 
 /-- At the prime 2, F(V 1) = 2 in ℤ/4. -/
 noncomputable def finiteFieldTR_two (A : RingSpectrum) :
-    Path ((finiteFieldTR 2 A (by decide)).frobenius 1
-        ((finiteFieldTR 2 A (by decide)).verschiebung 1 (1 : ZMod 4)))
+    Path ((finiteFieldTR 2 A Nat.prime_two).frobenius 1
+        ((finiteFieldTR 2 A Nat.prime_two).verschiebung 1 (1 : ZMod 4)))
       (2 : ZMod 4) :=
-  Path.trans ((finiteFieldTR 2 A (by decide)).fv_relation 1 (1 : ZMod 4))
+  Path.trans ((finiteFieldTR 2 A Nat.prime_two).fv_relation 1 (1 : ZMod 4))
     (Path.stepChain (by
       show multiple (0 : ZMod 4) (fun x y => x + y) 2 1 = 2
       decide))
 
 /-- So the composite FV is not the identity. -/
 theorem finiteFieldTR_frobenius_verschiebung_ne (A : RingSpectrum) :
-    (finiteFieldTR 2 A (by decide)).frobenius 1
-        ((finiteFieldTR 2 A (by decide)).verschiebung 1 (1 : ZMod 4)) ≠ (1 : ZMod 4) := by
+    (finiteFieldTR 2 A Nat.prime_two).frobenius 1
+        ((finiteFieldTR 2 A Nat.prime_two).verschiebung 1 (1 : ZMod 4)) ≠ (1 : ZMod 4) := by
   intro h
   have h2 : (2 : ZMod 4) = 1 := (finiteFieldTR_two A).toEq.symm.trans h
   revert h2

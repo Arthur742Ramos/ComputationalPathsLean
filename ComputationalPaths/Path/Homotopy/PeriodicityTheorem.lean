@@ -8,8 +8,9 @@ classes of the Morava K-theories.
 The spectra themselves are only names here.  What is formalized is what the
 theorems say about degrees and types:
 
-- a `v_n`-self-map has a degree divisible by `|v_n| = 2(p^n - 1)`, and two of them
-  have iterates of equal degree;
+- some iterate of a `v_n`-self-map acts on `K(n)` as a power of `v_n`, so the degree
+  of that iterate is divisible by `|v_n| = 2(p^n - 1)`; the degree of the map itself
+  need not be;
 - a thick subcategory is determined by the types of the complexes in it, and a
   set of types that is closed upwards is `{k | n ≤ k}` for one `n`, or empty;
 - `K(n)` vanishes exactly on the complexes of type greater than `n`, so different
@@ -18,8 +19,15 @@ theorems say about degrees and types:
 ## Key Results
 
 - `vnDegree_strictMono`: the degrees `|v_n|` grow with `n`
-- `VnSelfMap.commonIterate`: two `v_n`-self-maps have iterates of equal degree
-- `no_v1_self_map_of_degree_three`: at the prime 2 no `v_1`-self-map has degree 3
+- `VnSelfMap.vnDegree_dvd_scalarIterate`: a chosen iterate has degree divisible by
+  `|v_n|`
+- `VnSelfMap.commonIterate`: two positive degrees have a common multiple.  This is
+  arithmetic; that the iterated maps agree, as Hopkins and Smith prove, is not shown
+  here
+- `no_v1_self_map_of_degree_three`: at the prime 2 no map of degree 3 acts on `K(1)`
+  as a power of `v_1`
+- `degreeThreeSelfMap`: a `v_1`-self-map may have degree 3 when only its eighth
+  iterate acts as a power of `v_1`
 - `moravaK_periodicity_lt`: `K(n)` and `K(m)` have different periods
 - `ThickTypes.classification`: the numerical part of the thick subcategory theorem
 - `moravaKBousfieldClass_ne`: `K(n)` and `K(m)` have different Bousfield classes
@@ -71,10 +79,14 @@ noncomputable def vnDegree_two_values :
 
 /-! ## v_n self-maps -/
 
-/-- A `v_n`-self-map on a type-`n` finite p-local spectrum.  For `n ≥ 1` its degree
-is positive, and it is a multiple of `|v_n|` because the map acts on `K(n)` as a
-power of `v_n`.  A `v_0`-self-map is multiplication by a power of `p` and has degree
-zero. -/
+/-- The recorded data of a `v_n`-self-map on a type-`n` finite p-local spectrum: a
+map, its degree, and an iterate that acts on `K(n)` as a power of `v_n`.
+
+A `v_n`-self-map induces an isomorphism on `K(n)`, and only some iterate of it has to
+act as a power of `v_n`.  So `|v_n|` divides the degree of that iterate, not always
+the degree of the map.  For `n ≥ 1` the degree is positive; a `v_0`-self-map, such as
+multiplication by `p`, has degree zero.  The action on `K(n)` is not formalized: only
+its consequence for the degree is recorded. -/
 structure VnSelfMap (p : Prime) (n : Nat) (X : TypeNComplex p n) where
   /-- The underlying self-map. -/
   selfMap : X.carrier → X.carrier
@@ -82,8 +94,12 @@ structure VnSelfMap (p : Prime) (n : Nat) (X : TypeNComplex p n) where
   period : Nat
   /-- Above height zero the degree is positive. -/
   period_pos : 0 < n → 0 < period
-  /-- The degree is a multiple of `|v_n|`. -/
-  period_dvd : vnDegree p n ∣ period
+  /-- The number of iterations after which the map acts as a power of `v_n`. -/
+  scalarPower : Nat
+  /-- At least one iteration is taken. -/
+  scalarPower_pos : 0 < scalarPower
+  /-- The degree of that iterate is a multiple of `|v_n|`. -/
+  period_dvd : vnDegree p n ∣ scalarPower * period
 
 namespace VnSelfMap
 
@@ -94,50 +110,100 @@ def iterate (v : VnSelfMap p n X) (k : Nat) (hk : 0 < k) : VnSelfMap p n X where
   selfMap := iterateSelfMap v.selfMap k
   period := k * v.period
   period_pos := fun hn => Nat.mul_pos hk (v.period_pos hn)
-  period_dvd := Nat.dvd_trans v.period_dvd (Nat.dvd_mul_left _ _)
+  scalarPower := v.scalarPower
+  scalarPower_pos := v.scalarPower_pos
+  period_dvd := by
+    rw [Nat.mul_left_comm]
+    exact Nat.dvd_trans v.period_dvd (Nat.dvd_mul_left _ _)
 
-/-- Uniqueness up to iteration, in degrees: two `v_n`-self-maps of the same complex
-have positive iterates of equal degree. -/
+/-- The iterate that acts on `K(n)` as a power of `v_n`. -/
+def scalarIterate (v : VnSelfMap p n X) : VnSelfMap p n X where
+  selfMap := iterateSelfMap v.selfMap v.scalarPower
+  period := v.scalarPower * v.period
+  period_pos := fun hn => Nat.mul_pos v.scalarPower_pos (v.period_pos hn)
+  scalarPower := 1
+  scalarPower_pos := Nat.zero_lt_one
+  period_dvd := by
+    rw [Nat.one_mul]
+    exact v.period_dvd
+
+/-- The degree of a map that itself acts as a power of `v_n` is a multiple of
+`|v_n|`. -/
+theorem vnDegree_dvd_period (v : VnSelfMap p n X) (hv : v.scalarPower = 1) :
+    vnDegree p n ∣ v.period := by
+  have h := v.period_dvd
+  rwa [hv, Nat.one_mul] at h
+
+/-- So `|v_n|` divides the degree of the chosen iterate of any `v_n`-self-map. -/
+theorem vnDegree_dvd_scalarIterate (v : VnSelfMap p n X) :
+    vnDegree p n ∣ v.scalarIterate.period :=
+  v.scalarIterate.vnDegree_dvd_period rfl
+
+/-- Iterating each of two `v_n`-self-maps as often as the degree of the other gives
+equal degrees.  This is only commutativity of multiplication: it does not say that
+the iterated maps agree, which is the uniqueness part of the Hopkins-Smith theorem. -/
 noncomputable def commonIterate (v w : VnSelfMap p n X) (hn : 0 < n) :
     Path (v.iterate w.period (w.period_pos hn)).period
       (w.iterate v.period (v.period_pos hn)).period :=
   Path.stepChain (Nat.mul_comm w.period v.period)
 
-/-- The degree of a `v_n`-self-map is at least `|v_n|` above height zero. -/
-theorem vnDegree_le_period (v : VnSelfMap p n X) (hn : 0 < n) :
-    vnDegree p n ≤ v.period :=
-  Nat.le_of_dvd (v.period_pos hn) v.period_dvd
+/-- Above height zero, a map that itself acts as a power of `v_n` has degree at least
+`|v_n|`. -/
+theorem vnDegree_le_period (v : VnSelfMap p n X) (hv : v.scalarPower = 1)
+    (hn : 0 < n) : vnDegree p n ≤ v.period :=
+  Nat.le_of_dvd (v.period_pos hn) (v.vnDegree_dvd_period hv)
 
 /-- At height zero the degree is zero. -/
 theorem period_of_height_zero {X : TypeNComplex p 0} (v : VnSelfMap p 0 X) :
     v.period = 0 := by
+  have h0 : vnDegree p 0 = 0 := by simp [vnDegree]
   have h := v.period_dvd
-  simpa [vnDegree] using h
+  rw [h0] at h
+  rcases Nat.mul_eq_zero.mp (Nat.eq_zero_of_zero_dvd h) with h1 | h1
+  · exact absurd h1 (Nat.pos_iff_ne_zero.mp v.scalarPower_pos)
+  · exact h1
 
 end VnSelfMap
 
-/-- At the prime 2 there is no `v_1`-self-map of degree 3. -/
+/-- At the prime 2 there is no self-map of degree 3 that itself acts on `K(1)` as a
+power of `v_1`. -/
 theorem no_v1_self_map_of_degree_three (X : TypeNComplex.{u} primeTwo 1) :
-    ¬ ∃ v : VnSelfMap primeTwo 1 X, v.period = 3 := by
-  rintro ⟨v, hv⟩
-  have h := v.period_dvd
+    ¬ ∃ v : VnSelfMap primeTwo 1 X, v.scalarPower = 1 ∧ v.period = 3 := by
+  rintro ⟨v, hs, hv⟩
+  have h := v.vnDegree_dvd_period hs
   rw [hv] at h
   revert h
   decide
+
+/-- Without that condition degree 3 is allowed.  On the wedge of the suspensions
+`Σ^(3i) M` of the mod 2 Moore spectrum `M`, for `0 ≤ i < 8`, the cyclic shift, with the
+cube of Adams' map of degree 8 where it wraps around, is a `v_1`-self-map of degree 3.
+Its eighth iterate has degree 24 and acts as a power of `v_1`.  This records those
+degrees for a given map; the wedge is not constructed. -/
+def degreeThreeSelfMap (X : TypeNComplex.{u} primeTwo 1) (f : X.carrier → X.carrier) :
+    VnSelfMap primeTwo 1 X where
+  selfMap := f
+  period := 3
+  period_pos := fun _ => by decide
+  scalarPower := 8
+  scalarPower_pos := by decide
+  period_dvd := by decide
 
 /-- Degree 8, the degree of Adams' self-map of the mod 2 Moore spectrum, is
 allowed. -/
 theorem adams_degree_allowed : vnDegree primeTwo 1 ∣ 8 := by
   decide
 
-/-- The existence part of the Hopkins-Smith periodicity theorem: a choice of a
-`v_n`-self-map on every type-`n` complex.  This is a hypothesis for the results
-below, not something proved here. -/
+/-- The data that the existence part of the Hopkins-Smith periodicity theorem
+provides: a choice of a `v_n`-self-map on every type-`n` complex.  The theorem itself
+is not proved here. -/
 structure HopkinsSmithPeriodicity.{u_1} (p : Prime) (n : Nat) where
   /-- A chosen `v_n`-self-map for every type-`n` complex. -/
   vnSelfMap : (X : TypeNComplex.{u_1} p n) → VnSelfMap p n X
 
-/-- Two choices of self-maps agree in degree after iteration. -/
+/-- For two choices of self-maps, the iterates in `VnSelfMap.commonIterate` have equal
+degree.  Like that statement this is arithmetic of degrees: it does not say that the
+iterated maps agree. -/
 noncomputable def HopkinsSmithPeriodicity.choice_unique {p : Prime} {n : Nat}
     (H H' : HopkinsSmithPeriodicity.{u} p n) (hn : 0 < n) (X : TypeNComplex.{u} p n) :
     Path ((H.vnSelfMap X).iterate (H'.vnSelfMap X).period

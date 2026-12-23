@@ -8,7 +8,8 @@ and the Wu formula relating Steenrod squares to Stiefel-Whitney classes.
 ## Key Results
 
 - `ThomSpace`, `ThomClass`, `ThomIsomorphism`
-- `ThomSpectrumMO`, `ThomSpectrumMU`
+- `ThomSpectrumMO`, `ThomSpectrumMU`: recorded data; for MU, level `2n` is the
+  recorded Thom space of a bundle of real rank `2n`
 - `PontryaginThomConstruction`
 - `WuFormula`: the Stiefel-Whitney classes are the Steenrod squares of the Wu
   classes
@@ -134,14 +135,37 @@ end ThomIsomorphism
 /-- The Thom spectrum MO (unoriented cobordism). -/
 abbrev ThomSpectrumMO := CobordismTheory.ThomSpectrumMO
 
-/-- The Thom spectrum MU (complex cobordism). -/
+/-- Data for the Thom spectrum MU (complex cobordism): a spectrum whose level `2n` is
+the recorded Thom space of a bundle of real rank `2n`.
+
+This does not characterize MU.  `ThomSpace` records a pointed type with a zero section,
+not the one-point compactification of the fibres, and nothing here says that the bundle
+is the universal one over `BU(n)` or how the structure maps act on Thom spaces. -/
 structure ThomSpectrumMU.{u_1} where
   /-- The underlying spectrum. -/
   spectrum : Spectrum.{u_1}
-  /-- The real fibre dimension of the bundle whose Thom space is level `2n`. -/
-  fibreDim : Nat → Nat
-  /-- The universal complex bundle of rank `n` has real fibre dimension `2n`. -/
-  level_is_thom : (n : Nat) → Path (fibreDim n) (2 * n)
+  /-- The scalars of the bundles, standing for the real numbers. -/
+  scalars : Type u_1
+  /-- The base of the `n`th bundle, standing for `BU(n)`. -/
+  base : Nat → Type u_1
+  /-- Its total space. -/
+  total : Nat → Type u_1
+  /-- Its model fibre, standing for `ℂⁿ`. -/
+  fibre : Nat → Type u_1
+  /-- The `n`th bundle, seen as a real vector bundle. -/
+  bundle : (n : Nat) → VectorBundleData scalars (base n) (total n) (fibre n)
+  /-- The `n`th bundle has real rank `2n`. -/
+  rank_eq : (n : Nat) → Path (bundle n).rank (2 * n)
+  /-- The Thom space of the `n`th bundle. -/
+  thom : (n : Nat) → ThomSpace.{u_1, u_1} (bundle n)
+  /-- Level `2n` of the spectrum is that Thom space. -/
+  level_is_thom : (n : Nat) → Path (spectrum.level (2 * n)) (thom n).space
+
+/-- The Thom isomorphism of the `n`th bundle of MU shifts degrees by `2n`. -/
+noncomputable def ThomSpectrumMU.thomIsomorphism_degree (M : ThomSpectrumMU.{u})
+    {H : ReducedCohomologyTheory} (n : Nat) {b0 : M.base n}
+    (T : ThomIsomorphism H (M.bundle n) (M.thom n) b0) : Path T.degree (2 * n) :=
+  Path.trans T.degree_eq (M.rank_eq n)
 
 /-- Alias for MO. -/
 abbrev MO := ThomSpectrumMO

@@ -26,6 +26,9 @@ simply connected problem is the Arf invariant of a quadratic form over ℤ/2.
 | Definition/Theorem | Description |
 |-------------------|-------------|
 | `PoincareDualitySpace` | Poincaré duality space data |
+| `PoincarePair` | Poincaré pair data, with duality relative to the boundary |
+| `intervalPair` | The interval with its two endpoints, mod 2 |
+| `intervalPair_no_absolute_duality` | The interval has no absolute duality |
 | `NormalMap` | Normal map (degree-one map with bundle data) |
 | `SurgeryData` | Surgery on a manifold |
 | `WallGroup` | Wall L-groups |
@@ -35,6 +38,7 @@ simply connected problem is the Arf invariant of a quadratic form over ℤ/2.
 | `not_of_obstruction_ne_zero` | A nonzero obstruction rules out a manifold structure |
 | `arf_eq_of_iso` | The Arf invariant is an isomorphism invariant |
 | `hyperbolic_not_iso_elliptic` | Two forms with the same bilinear form that differ |
+| `cubic_not_quadratic` | The cubic `x y z` is not a quadratic form |
 
 ## References
 
@@ -73,8 +77,8 @@ structure FiniteCWData where
   /-- Finite: zero cells above some dimension. -/
   finite : ∃ N : Nat, ∀ n, n > N → cells n = 0
 
-/-- A Poincaré duality space of formal dimension n. -/
-structure PoincareDualitySpace (n : Nat) where
+/-- A space with its homology and cohomology, before any duality is asked for. -/
+structure SpaceData where
   /-- Underlying type. -/
   carrier : Type u
   /-- Basepoint. -/
@@ -87,6 +91,9 @@ structure PoincareDualitySpace (n : Nat) where
   homology : Nat → Type u
   /-- Cohomology groups. -/
   cohomology : Nat → Type u
+
+/-- A Poincaré duality space of formal dimension n. -/
+structure PoincareDualitySpace (n : Nat) extends SpaceData.{u} where
   /-- The fundamental class [X] ∈ H_n. -/
   fundamentalClass : homology n
   /-- Duality map: H^k → H_{n-k}. -/
@@ -98,18 +105,186 @@ structure PoincareDualitySpace (n : Nat) where
   /-- The round trip on homology, up to the formal dimension. -/
   duality_right_inv : ∀ k, k ≤ n → ∀ y, Path (dualityMap k (dualityInv k y)) y
 
-/-- A Poincaré duality pair (X, ∂X). -/
+/-- A Poincaré duality pair (X, ∂X) of formal dimension n.  Duality is relative to the
+boundary: H^k(X) ≅ H_{n-k}(X, ∂X) and H^k(X, ∂X) ≅ H_{n-k}(X).  The space X itself
+need not satisfy Poincaré duality. -/
 structure PoincarePair.{u_1} (n : Nat) where
   /-- The space X. -/
-  space : PoincareDualitySpace.{u_1} n
+  space : SpaceData.{u_1}
   /-- The boundary ∂X. -/
   boundary : Type u
   /-- Inclusion ∂X → X. -/
   inclusion : boundary → space.carrier
-  /-- Recorded formal dimension of the boundary `∂X`. -/
-  boundaryDim : Nat
+  /-- Recorded formal dimension of the boundary `∂X`.  It is an integer, because the
+  empty boundary of a pair of dimension 0 has dimension -1. -/
+  boundaryDim : Int
   /-- The boundary has one dimension less than the space. -/
-  boundary_dim : Path (boundaryDim + 1) n
+  boundary_dim : Path (boundaryDim + 1) (n : Int)
+  /-- A boundary of negative dimension is empty. -/
+  boundary_empty : boundaryDim < 0 → boundary → False
+  /-- Relative homology groups H_k(X, ∂X). -/
+  relHomology : Nat → Type u_1
+  /-- Relative cohomology groups H^k(X, ∂X). -/
+  relCohomology : Nat → Type u_1
+  /-- The fundamental class [X, ∂X] ∈ H_n(X, ∂X). -/
+  fundamentalClass : relHomology n
+  /-- Duality map: H^k(X) → H_{n-k}(X, ∂X). -/
+  dualityMap : (k : Nat) → space.cohomology k → relHomology (n - k)
+  /-- Its inverse. -/
+  dualityInv : (k : Nat) → relHomology (n - k) → space.cohomology k
+  /-- The round trip on cohomology, up to the formal dimension. -/
+  duality_left_inv : ∀ k, k ≤ n → ∀ x, Path (dualityInv k (dualityMap k x)) x
+  /-- The round trip on relative homology, up to the formal dimension. -/
+  duality_right_inv : ∀ k, k ≤ n → ∀ y, Path (dualityMap k (dualityInv k y)) y
+  /-- Duality map: H^k(X, ∂X) → H_{n-k}(X). -/
+  relDualityMap : (k : Nat) → relCohomology k → space.homology (n - k)
+  /-- Its inverse. -/
+  relDualityInv : (k : Nat) → space.homology (n - k) → relCohomology k
+  /-- The round trip on relative cohomology, up to the formal dimension. -/
+  relDuality_left_inv : ∀ k, k ≤ n → ∀ x, Path (relDualityInv k (relDualityMap k x)) x
+  /-- The round trip on homology, up to the formal dimension. -/
+  relDuality_right_inv : ∀ k, k ≤ n → ∀ y, Path (relDualityMap k (relDualityInv k y)) y
+
+/-- A Poincaré duality space is a Poincaré pair with empty boundary, in every
+dimension including 0. -/
+noncomputable def PoincareDualitySpace.closedPair {n : Nat}
+    (X : PoincareDualitySpace.{u} n) : PoincarePair.{u, u} n where
+  space := X.toSpaceData
+  boundary := PEmpty
+  inclusion := fun x => PEmpty.elim x
+  boundaryDim := (n : Int) - 1
+  boundary_dim := Path.stepChain (Int.sub_add_cancel (n : Int) 1)
+  boundary_empty := fun _ x => PEmpty.elim x
+  relHomology := X.homology
+  relCohomology := X.cohomology
+  fundamentalClass := X.fundamentalClass
+  dualityMap := X.dualityMap
+  dualityInv := X.dualityInv
+  duality_left_inv := X.duality_left_inv
+  duality_right_inv := X.duality_right_inv
+  relDualityMap := X.dualityMap
+  relDualityInv := X.dualityInv
+  relDuality_left_inv := X.duality_left_inv
+  relDuality_right_inv := X.duality_right_inv
+
+/-- The number of cells of a point. -/
+def pointCells : Nat → Nat
+  | 0 => 1
+  | _ + 1 => 0
+
+/-- A point has one class mod 2, in degree 0. -/
+def pointBits : Nat → Bool
+  | 0 => true
+  | _ + 1 => false
+
+/-- The point is a Poincaré duality space of dimension 0, mod 2. -/
+noncomputable def pointSpace : PoincareDualitySpace.{0} 0 where
+  carrier := Unit
+  base := ()
+  pi1 := Unit
+  cw :=
+    { cells := pointCells
+      finite := ⟨0, fun n hn => by
+        match n, hn with
+        | _ + 1, _ => rfl⟩ }
+  homology := (groupsOfBits pointBits).homology
+  cohomology := (groupsOfBits pointBits).cohomology
+  fundamentalClass := ⟨true, fun _ => rfl⟩
+  dualityMap := fun k x => moveClass (k ≤ 0) (fun hk => by rw [Nat.le_zero.mp hk]) x
+  dualityInv := fun k y => moveClass (k ≤ 0) (fun hk => by rw [Nat.le_zero.mp hk]) y
+  duality_left_inv := fun _ hk x => Path.stepChain (moveClass_moveClass _ _ _ hk x)
+  duality_right_inv := fun _ hk y => Path.stepChain (moveClass_moveClass _ _ _ hk y)
+
+/-- The point with empty boundary is a Poincaré pair of dimension 0, and its boundary
+has dimension -1. -/
+noncomputable def pointPair_boundaryDim : Path pointSpace.closedPair.boundaryDim (-1) :=
+  Path.stepChain (by decide)
+
+/-- The cells of the interval: two endpoints and one edge. -/
+inductive IntervalCell where
+  | left
+  | right
+  | edge
+
+/-- The number of cells of the interval in each dimension. -/
+def intervalCells : Nat → Nat
+  | 0 => 2
+  | 1 => 1
+  | _ + 2 => 0
+
+/-- The interval relative to its endpoints has one class mod 2, in degree 1. -/
+def relIntervalBits : Nat → Bool
+  | 0 => false
+  | 1 => true
+  | _ + 2 => false
+
+/-- The degrees of the classes of the interval and of the interval relative to its
+endpoints are exchanged by `k ↦ 1 - k`. -/
+theorem intervalBits_dual (k : Nat) (hk : k ≤ 1) :
+    intervalBits k = relIntervalBits (1 - k) ∧
+      relIntervalBits k = intervalBits (1 - k) := by
+  match k, hk with
+  | 0, _ => exact ⟨rfl, rfl⟩
+  | 1, _ => exact ⟨rfl, rfl⟩
+
+/-- The interval with its two endpoints is a Poincaré pair of dimension 1, mod 2. -/
+noncomputable def intervalPair : PoincarePair.{0, 0} 1 where
+  space :=
+    { carrier := IntervalCell
+      base := IntervalCell.left
+      pi1 := Unit
+      cw :=
+        { cells := intervalCells
+          finite := ⟨1, fun n hn => by
+            match n, hn with
+            | 1, h => exact absurd h (Nat.lt_irrefl 1)
+            | _ + 2, _ => rfl⟩ }
+      homology := (groupsOfBits intervalBits).homology
+      cohomology := (groupsOfBits intervalBits).cohomology }
+  boundary := Bool
+  inclusion := fun b => if b then IntervalCell.right else IntervalCell.left
+  boundaryDim := 0
+  boundary_dim := Path.stepChain (by decide)
+  boundary_empty := fun h _ => absurd h (by decide)
+  relHomology := (groupsOfBits relIntervalBits).homology
+  relCohomology := (groupsOfBits relIntervalBits).cohomology
+  fundamentalClass := ⟨true, fun _ => rfl⟩
+  dualityMap := fun k x => moveClass (k ≤ 1) (fun hk => (intervalBits_dual k hk).1) x
+  dualityInv := fun k y =>
+    moveClass (k ≤ 1) (fun hk => (intervalBits_dual k hk).1.symm) y
+  duality_left_inv := fun _ hk x => Path.stepChain (moveClass_moveClass _ _ _ hk x)
+  duality_right_inv := fun _ hk y => Path.stepChain (moveClass_moveClass _ _ _ hk y)
+  relDualityMap := fun k x => moveClass (k ≤ 1) (fun hk => (intervalBits_dual k hk).2) x
+  relDualityInv := fun k y =>
+    moveClass (k ≤ 1) (fun hk => (intervalBits_dual k hk).2.symm) y
+  relDuality_left_inv := fun _ hk x => Path.stepChain (moveClass_moveClass _ _ _ hk x)
+  relDuality_right_inv := fun _ hk y => Path.stepChain (moveClass_moveClass _ _ _ hk y)
+
+/-- The space of this pair is not a Poincaré duality space of dimension 1: H¹ has one
+element and H₀ has two. -/
+theorem intervalPair_no_absolute_duality :
+    ¬ ∃ X : PoincareDualitySpace.{0} 1, X.toSpaceData = intervalPair.space := by
+  rintro ⟨X, hX⟩
+  have key : ∀ S : SpaceData.{0}, S = intervalPair.space →
+      (∀ x y : S.cohomology 1, x = y) ∧ ¬ ∀ a b : S.homology 0, a = b := by
+    rintro S rfl
+    constructor
+    · rintro ⟨x, hx⟩ ⟨y, hy⟩
+      cases x with
+      | true => exact absurd (hx rfl) (by decide)
+      | false =>
+        cases y with
+        | true => exact absurd (hy rfl) (by decide)
+        | false => rfl
+    · intro h
+      have h' := _root_.congrArg Subtype.val
+        (h ⟨true, fun _ => rfl⟩ ⟨false, fun h => Bool.noConfusion h⟩)
+      exact Bool.noConfusion h'
+  obtain ⟨h1, h2⟩ := key X.toSpaceData hX
+  exact h2 (fun a b =>
+    (X.duality_right_inv 1 (Nat.le_refl 1) a).toEq.symm.trans
+      ((_root_.congrArg (X.dualityMap 1) (h1 _ _)).trans
+        (X.duality_right_inv 1 (Nat.le_refl 1) b).toEq))
 
 /-! ## Normal Maps
 
@@ -416,18 +591,67 @@ A quadratic refinement of a bilinear form over ℤ/2 is not determined by the fo
 The Arf invariant, the value that the refinement takes most often, separates two of
 them on (ℤ/2)², and it is the surgery obstruction in dimension `4k + 2`. -/
 
-/-- A quadratic form over ℤ/2 with its bilinear form, on a finite group written
-additively.  ℤ/2 is `Bool` with exclusive or as addition. -/
+/-- A quadratic form with its bilinear form, on a vector space over ℤ/2.  ℤ/2 is `Bool`
+with exclusive or as addition, and a vector space over it is a commutative group in
+which every element is its own negative. -/
 structure QuadraticRefinement (V : Type u) where
+  /-- The zero vector. -/
+  zero : V
   /-- Addition of vectors. -/
   add : V → V → V
+  /-- Addition is associative. -/
+  add_assoc : ∀ u v w, Path (add (add u v) w) (add u (add v w))
+  /-- Addition is commutative. -/
+  add_comm : ∀ u v, Path (add u v) (add v u)
+  /-- Zero is neutral. -/
+  zero_add : ∀ v, Path (add zero v) v
+  /-- Every vector is its own negative. -/
+  add_self : ∀ v, Path (add v v) zero
   /-- The quadratic form. -/
   form : V → Bool
   /-- The bilinear form. -/
   bilinear : V → V → Bool
+  /-- The bilinear form is additive in the first argument. -/
+  bilinear_add_left : ∀ u v w,
+    Path (bilinear (add u v) w) (xor (bilinear u w) (bilinear v w))
+  /-- The bilinear form is additive in the second argument. -/
+  bilinear_add_right : ∀ u v w,
+    Path (bilinear u (add v w)) (xor (bilinear u v) (bilinear u w))
   /-- The bilinear form is the deviation of the quadratic form from being
   additive. -/
   polarization : ∀ u v, Path (form (add u v)) (xor (xor (form u) (form v)) (bilinear u v))
+
+/-- A quadratic form vanishes at zero. -/
+theorem QuadraticRefinement.form_zero {V : Type u} (Q : QuadraticRefinement V) :
+    Q.form Q.zero = false := by
+  have h := (Q.polarization Q.zero Q.zero).toEq
+  have hb := (Q.bilinear_add_left Q.zero Q.zero Q.zero).toEq
+  rw [(Q.zero_add Q.zero).toEq] at h hb
+  revert h hb
+  cases Q.form Q.zero <;> cases Q.bilinear Q.zero Q.zero <;> decide
+
+/-- Addition on (ℤ/2)³. -/
+def addTriple (u v : Bool × Bool × Bool) : Bool × Bool × Bool :=
+  (xor u.1 v.1, xor u.2.1 v.2.1, xor u.2.2 v.2.2)
+
+/-- The cubic `x y z` on (ℤ/2)³ is not a quadratic form: its deviation from being
+additive is not bilinear. -/
+theorem cubic_not_quadratic :
+    ¬ ∃ Q : QuadraticRefinement (Bool × Bool × Bool),
+        Q.add = addTriple ∧ Q.form = fun v => v.1 && (v.2.1 && v.2.2) := by
+  rintro ⟨Q, ha, hf⟩
+  have hp := fun u v => (Q.polarization u v).toEq
+  have hb := (Q.bilinear_add_left (true, false, false) (false, true, false)
+    (false, false, true)).toEq
+  have h1 := hp (true, true, false) (false, false, true)
+  have h2 := hp (true, false, false) (false, false, true)
+  have h3 := hp (false, true, false) (false, false, true)
+  rw [ha] at hb h1 h2 h3
+  rw [hf] at h1 h2 h3
+  simp only [addTriple, Bool.xor_false, Bool.false_xor, Bool.and_true,
+    Bool.and_false] at hb h1 h2 h3
+  rw [← h1, ← h2, ← h3] at hb
+  exact Bool.noConfusion hb
 
 /-- The Arf invariant: whether the form takes the value 1 more often than 0. -/
 def arf {V : Type u} [Fintype V] (q : V → Bool) : Bool :=
@@ -451,18 +675,62 @@ def addPair (u v : Bool × Bool) : Bool × Bool :=
 def pairing (u v : Bool × Bool) : Bool :=
   xor (u.1 && v.2) (u.2 && v.1)
 
+/-- `addPair` is associative. -/
+theorem addPair_assoc (u v w : Bool × Bool) :
+    addPair (addPair u v) w = addPair u (addPair v w) := by
+  rcases u with ⟨_ | _, _ | _⟩ <;> rcases v with ⟨_ | _, _ | _⟩ <;>
+    rcases w with ⟨_ | _, _ | _⟩ <;> rfl
+
+/-- `addPair` is commutative. -/
+theorem addPair_comm (u v : Bool × Bool) : addPair u v = addPair v u := by
+  rcases u with ⟨_ | _, _ | _⟩ <;> rcases v with ⟨_ | _, _ | _⟩ <;> rfl
+
+/-- The zero pair is neutral. -/
+theorem zero_addPair (v : Bool × Bool) : addPair (false, false) v = v := by
+  rcases v with ⟨_ | _, _ | _⟩ <;> rfl
+
+/-- Every pair is its own negative. -/
+theorem addPair_self (v : Bool × Bool) : addPair v v = (false, false) := by
+  rcases v with ⟨_ | _, _ | _⟩ <;> rfl
+
+/-- `pairing` is additive in the first argument. -/
+theorem pairing_add_left (u v w : Bool × Bool) :
+    pairing (addPair u v) w = xor (pairing u w) (pairing v w) := by
+  rcases u with ⟨_ | _, _ | _⟩ <;> rcases v with ⟨_ | _, _ | _⟩ <;>
+    rcases w with ⟨_ | _, _ | _⟩ <;> rfl
+
+/-- `pairing` is additive in the second argument. -/
+theorem pairing_add_right (u v w : Bool × Bool) :
+    pairing u (addPair v w) = xor (pairing u v) (pairing u w) := by
+  rcases u with ⟨_ | _, _ | _⟩ <;> rcases v with ⟨_ | _, _ | _⟩ <;>
+    rcases w with ⟨_ | _, _ | _⟩ <;> rfl
+
 /-- The hyperbolic form `x y`. -/
 noncomputable def hyperbolicForm : QuadraticRefinement (Bool × Bool) where
+  zero := (false, false)
   add := addPair
+  add_assoc := fun u v w => Path.stepChain (addPair_assoc u v w)
+  add_comm := fun u v => Path.stepChain (addPair_comm u v)
+  zero_add := fun v => Path.stepChain (zero_addPair v)
+  add_self := fun v => Path.stepChain (addPair_self v)
   form := fun v => v.1 && v.2
   bilinear := pairing
+  bilinear_add_left := fun u v w => Path.stepChain (pairing_add_left u v w)
+  bilinear_add_right := fun u v w => Path.stepChain (pairing_add_right u v w)
   polarization := fun u v => Path.stepChain (by revert u v; decide)
 
 /-- The elliptic form `x² + x y + y²`. -/
 noncomputable def ellipticForm : QuadraticRefinement (Bool × Bool) where
+  zero := (false, false)
   add := addPair
+  add_assoc := fun u v w => Path.stepChain (addPair_assoc u v w)
+  add_comm := fun u v => Path.stepChain (addPair_comm u v)
+  zero_add := fun v => Path.stepChain (zero_addPair v)
+  add_self := fun v => Path.stepChain (addPair_self v)
   form := fun v => xor (xor v.1 (v.1 && v.2)) v.2
   bilinear := pairing
+  bilinear_add_left := fun u v w => Path.stepChain (pairing_add_left u v w)
+  bilinear_add_right := fun u v w => Path.stepChain (pairing_add_right u v w)
   polarization := fun u v => Path.stepChain (by revert u v; decide)
 
 /-- The hyperbolic form has Arf invariant 0. -/
