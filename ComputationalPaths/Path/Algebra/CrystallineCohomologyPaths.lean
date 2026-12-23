@@ -2,8 +2,9 @@
 # Crystalline Cohomology via Computational Paths
 
 Crystalline cohomology, divided power structures, PD-envelopes, de Rham-Witt
-complex, comparison with de Rham, F-crystals, Dieudonné modules — all
-formalized through computational paths.
+complex, comparison with de Rham, F-crystals, Dieudonné modules, with laws given by
+computational paths.  Several records hold only part of the usual definition; their
+docstrings say which part.
 
 The operators satisfy `F V = p` (`fv_witt`, `fv_relation`, `fv_identity`), where `p · x` is
 the sum of `p` copies of `x`, and divided powers satisfy
@@ -44,16 +45,45 @@ theorem natMul_eq_mul {A : Type u} [CommRing A] (n : Nat) (x : A) :
   | zero => simp [natMul]
   | succ n ih => simp only [natMul, ih]; push_cast; ring
 
+/-- The sum `f 0 + ... + f (n - 1)`. -/
+def sumBelow {M : Type u} (add : M → M → M) (zero : M) (f : Nat → M) : Nat → M
+  | 0 => zero
+  | n + 1 => add (sumBelow add zero f n) (f n)
+
+/-- In a ring, `sumBelow` is the sum over `Finset.range n`. -/
+theorem sumBelow_eq_sum {A : Type u} [CommRing A] (f : Nat → A) (n : Nat) :
+    sumBelow (· + ·) 0 f n = (Finset.range n).sum f := by
+  induction n with
+  | zero => simp [sumBelow]
+  | succ n ih => simp only [sumBelow, ih, Finset.sum_range_succ]
+
+/-- The power `a ^ n`: the product of `n` copies of `a`. -/
+def natPow {M : Type u} (mul : M → M → M) (one : M) (a : M) : Nat → M
+  | 0 => one
+  | n + 1 => mul (natPow mul one a n) a
+
+/-- In a ring, `natPow` is the usual power. -/
+theorem natPow_eq_pow {A : Type u} [CommRing A] (a : A) (n : Nat) :
+    natPow (· * ·) 1 a n = a ^ n := by
+  induction n with
+  | zero => simp [natPow]
+  | succ n ih => simp only [natPow, ih, pow_succ]
+
 /-! ## Divided Power Structures -/
 
-/-- A divided power (PD) structure on an ideal. -/
+/-- A divided power (PD) structure on an ideal of a commutative semiring: the laws of the
+semiring, closure of the ideal, and the laws of Berthelot for the operations `γ_n`. -/
 structure DividedPower (R : Type u) where
   add : R → R → R
   mul : R → R → R
   zero : R
   one : R
   ideal : R → Prop
+  ideal_zero : ideal zero
+  ideal_add : ∀ x y : R, ideal x → ideal y → ideal (add x y)
+  ideal_mul : ∀ a x : R, ideal x → ideal (mul a x)
   gamma : Nat → R → R  -- divided power operations γ_n
+  gamma_mem : ∀ n : Nat, n ≠ 0 → ∀ x : R, ideal x → ideal (gamma n x)
   gamma_zero : ∀ x : R, ideal x → Path (gamma 0 x) one
   gamma_one : ∀ x : R, ideal x → Path (gamma 1 x) x
   gamma_add : ∀ n m : Nat, ∀ x : R, ideal x →
@@ -62,7 +92,13 @@ structure DividedPower (R : Type u) where
   gamma_comp : ∀ n m : Nat, m ≠ 0 → ∀ x : R, ideal x →
     Path (gamma n (gamma m x))
       (natMul add zero (Nat.uniformBell n m) (gamma (n * m) x))  -- (nm)!/(n!(m!)^n)
+  gamma_sum : ∀ n : Nat, ∀ x y : R, ideal x → ideal y →
+    Path (gamma n (add x y))
+      (sumBelow add zero (fun i => mul (gamma i x) (gamma (n - i) y)) (n + 1))
+  gamma_mul : ∀ n : Nat, ∀ a x : R, ideal x →
+    Path (gamma n (mul a x)) (mul (natPow mul one a n) (gamma n x))
   add_assoc : ∀ a b c : R, Path (add (add a b) c) (add a (add b c))
+  add_comm : ∀ a b : R, Path (add a b) (add b a)
   mul_assoc : ∀ a b c : R, Path (mul (mul a b) c) (mul a (mul b c))
   add_zero : ∀ a : R, Path (add a zero) a
   zero_add : ∀ a : R, Path (add zero a) a
@@ -145,14 +181,22 @@ noncomputable def ofIdeal {A : Type u} [CommRing A] {I : Ideal A} (hI : DividedP
   zero := 0
   one := 1
   ideal := (· ∈ I)
+  ideal_zero := I.zero_mem
+  ideal_add := fun _ _ hx hy => I.add_mem hx hy
+  ideal_mul := fun a _ hx => I.mul_mem_left a hx
   gamma := hI.dpow
+  gamma_mem := fun _ hn _ hx => hI.dpow_mem hn hx
   gamma_zero := fun _ h => Path.stepChain (hI.dpow_zero h)
   gamma_one := fun _ h => Path.stepChain (hI.dpow_one h)
   gamma_add := fun n m x h => Path.stepChain (by
     rw [natMul_eq_mul, hI.mul_dpow h, _root_.mul_comm])
   gamma_comp := fun n m hm x h => Path.stepChain (by
     rw [natMul_eq_mul, hI.dpow_comp hm h, _root_.mul_comm])
+  gamma_sum := fun _ _ _ hx hy => Path.stepChain (by
+    rw [sumBelow_eq_sum, hI.dpow_add' hx hy])
+  gamma_mul := fun _ _ _ hx => Path.stepChain (by rw [natPow_eq_pow, hI.dpow_mul hx])
   add_assoc := fun a b c => Path.stepChain (_root_.add_assoc a b c)
+  add_comm := fun a b => Path.stepChain (_root_.add_comm a b)
   mul_assoc := fun a b c => Path.stepChain (_root_.mul_assoc a b c)
   add_zero := fun a => Path.stepChain (_root_.add_zero a)
   zero_add := fun a => Path.stepChain (_root_.zero_add a)
@@ -189,7 +233,9 @@ end DividedPower
 
 /-! ## PD-Envelopes -/
 
-/-- PD-envelope data. -/
+/-- A map of a ring with divided powers to itself that commutes with the `γ_n`.  A PD-envelope
+is a new ring with a universal property; that is not recorded here (the fields `inclusion`
+and `universal` only say that a value equals itself). -/
 structure PDEnvelope (R : Type u) where
   base_ring : DividedPower R
   envelope : R → R
@@ -303,7 +349,7 @@ noncomputable def zero_neutral_both (n : Int) (a : CC.group n) :
   Path.trans (CC.add_zero n (CC.add n (CC.zero_elem n) a))
              (CC.zero_add n a)
 
-/-- Frobenius preserves zero. -/
+/-- Adding zero before applying Frobenius changes nothing. -/
 noncomputable def frobenius_add_zero (n : Int) (a : CC.group n) :
     Path (CC.frobenius n (CC.add n a (CC.zero_elem n))) (CC.frobenius n a) :=
   congrArg (CC.frobenius n) (CC.add_zero n a)
@@ -312,11 +358,13 @@ end CrystallineCohomology
 
 /-! ## de Rham-Witt Complex -/
 
-/-- The de Rham-Witt complex. -/
+/-- The operators of a de Rham-Witt complex, with all degrees of a level taken together:
+`d² = 0`, `F d V = d` and `F V = p`.  The grading, the product, the additivity of `d`, `F`
+and `V`, and the laws of the restriction are not recorded. -/
 structure DeRhamWittComplex (R : Type u) where
   p : Nat
   prime : p.Prime
-  witt_vec : Nat → Type u  -- W_n(R)
+  witt_vec : Nat → Type u  -- W_nΩ, all degrees together
   differential : ∀ n : Nat, witt_vec n → witt_vec n  -- d
   frobenius_op : ∀ n : Nat, witt_vec (n + 1) → witt_vec n  -- F
   verschiebung : ∀ n : Nat, witt_vec n → witt_vec (n + 1)  -- V
@@ -361,8 +409,8 @@ noncomputable def add_assoc_eq (n : Nat) (a b c : DRW.witt_vec n) :
 /-- Triple d is zero. -/
 noncomputable def d_cubed (n : Nat) (x : DRW.witt_vec n) :
     Path (DRW.differential n (DRW.differential n (DRW.differential n x)))
-         (DRW.differential n (DRW.zero_witt n)) :=
-  congrArg (DRW.differential n) (DRW.d_squared n x)
+         (DRW.zero_witt n) :=
+  DRW.d_squared n (DRW.differential n x)
 
 /-- FV applied twice is multiplication by `p` twice. -/
 noncomputable def fv_twice (n : Nat) (x : DRW.witt_vec n) :
@@ -425,7 +473,9 @@ end CrystallineDeRhamComparison
 
 /-! ## F-Crystals -/
 
-/-- An F-crystal. -/
+/-- The Frobenius of an F-crystal: an additive map `F` with `F(r m) = σ(r) F(m)` for a map
+`σ` of the base.  The laws of a module, the ring structure of the base and the condition
+that `F` is invertible after inverting `p` are not recorded. -/
 structure FCrystal (R : Type u) where
   module : Type u
   add : module → module → module
@@ -524,7 +574,9 @@ end FIsocrystal
 
 /-! ## Dieudonné Modules -/
 
-/-- A Dieudonné module. -/
+/-- The operators of a Dieudonné module: additive maps `F` and `V` with `F V = V F = p`.
+The action of the Witt vectors of `k`, and the semilinearity of `F` and `V` over it, are not
+recorded. -/
 structure DieudonneModule (k : Type u) where
   p : Nat
   prime : p.Prime
@@ -650,7 +702,9 @@ end DieudonneModule
 
 /-! ## Witt Vectors -/
 
-/-- Ring of Witt vectors. -/
+/-- The ring of Witt vectors with Frobenius and Verschiebung: the laws of a commutative ring,
+`F` additive and multiplicative, `V` additive, `V(x F(y)) = V(x) y` and `F V = p`.  No law is
+recorded for the Teichmüller map. -/
 structure WittVectors (k : Type u) where
   p : Nat
   prime : p.Prime
@@ -659,6 +713,7 @@ structure WittVectors (k : Type u) where
   mul : witt → witt → witt
   zero : witt
   one : witt
+  neg : witt → witt
   frobenius : witt → witt
   verschiebung : witt → witt
   teichmuller : k → witt
@@ -670,6 +725,13 @@ structure WittVectors (k : Type u) where
   one_mul : ∀ a, Path (mul one a) a
   add_comm : ∀ a b, Path (add a b) (add b a)
   mul_comm : ∀ a b, Path (mul a b) (mul b a)
+  neg_add : ∀ a, Path (add (neg a) a) zero
+  add_mul : ∀ a b c, Path (mul (add a b) c) (add (mul a c) (mul b c))
+  frob_additive : ∀ a b, Path (frobenius (add a b)) (add (frobenius a) (frobenius b))
+  frob_mul : ∀ a b, Path (frobenius (mul a b)) (mul (frobenius a) (frobenius b))
+  versch_additive : ∀ a b, Path (verschiebung (add a b)) (add (verschiebung a) (verschiebung b))
+  versch_mul_frob : ∀ a b,
+    Path (verschiebung (mul a (frobenius b))) (mul (verschiebung a) b)
   -- FV = p
   fv_witt : ∀ x, Path (frobenius (verschiebung x)) (natMul add zero p x)
 
@@ -734,6 +796,7 @@ noncomputable def ofPrime (p : Nat) [Fact p.Prime] (k : Type u) [CommRing k] :
   mul := (· * ·)
   zero := 0
   one := 1
+  neg := fun a => -a
   frobenius := WittVector.frobenius
   verschiebung := WittVector.verschiebung
   teichmuller := WittVector.teichmuller p
@@ -745,6 +808,12 @@ noncomputable def ofPrime (p : Nat) [Fact p.Prime] (k : Type u) [CommRing k] :
   one_mul := fun a => Path.stepChain (_root_.one_mul a)
   add_comm := fun a b => Path.stepChain (_root_.add_comm a b)
   mul_comm := fun a b => Path.stepChain (_root_.mul_comm a b)
+  neg_add := fun a => Path.stepChain (neg_add_cancel a)
+  add_mul := fun a b c => Path.stepChain (_root_.add_mul a b c)
+  frob_additive := fun a b => Path.stepChain (map_add _ a b)
+  frob_mul := fun a b => Path.stepChain (map_mul _ a b)
+  versch_additive := fun a b => Path.stepChain (map_add _ a b)
+  versch_mul_frob := fun a b => Path.stepChain (WittVector.verschiebung_mul_frobenius a b)
   fv_witt := fun x => Path.stepChain (by
     rw [natMul_eq_mul, WittVector.frobenius_verschiebung])
 

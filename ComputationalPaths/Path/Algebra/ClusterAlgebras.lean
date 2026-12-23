@@ -1,9 +1,9 @@
 /-
 # Cluster Algebras via Computational Paths
 
-This module formalizes cluster algebras using computational paths:
-Path-valued mutation, exchange relations, cluster variables, Laurent
-phenomenon as Path, and finite type classification.
+Mutation of skew-symmetric exchange matrices, by the rule of Fomin and Zelevinsky, and
+records for seeds, exchange relations, Laurent expansions and finite type.  The Laurent
+phenomenon and the classification of finite type are not proved here.
 
 ## Key Constructions
 
@@ -13,11 +13,11 @@ phenomenon as Path, and finite type classification.
 | `Seed`                          | Seed = exchange matrix + cluster variables       |
 | `mutateEntry`                   | Matrix mutation at direction k                   |
 | `ExchangeMatrix.mutate`        | Mutation of an exchange matrix, an involution    |
-| `MutatedSeed`                   | Seed mutation at direction k                     |
+| `MutatedSeed`                   | Matrix part of seed mutation at direction k      |
 | `ClusterVariable`              | Cluster variable data                            |
 | `ExchangeRelation`             | Exchange relation as Path                        |
-| `LaurentPhenomenon`            | Laurent phenomenon as Path witness               |
-| `FiniteTypeClassification`     | Finite type ↔ Dynkin diagram                     |
+| `LaurentPhenomenon`            | Seed and coefficients for Laurent expansions     |
+| `FiniteTypeClassification`     | Matrix, Dynkin type and a count of variables     |
 | `ClusterStep`                  | Domain-specific rewrite steps                    |
 
 ## References
@@ -98,7 +98,8 @@ noncomputable def dIntNegNeg (a : Int) : Path (-(-a)) a :=
 
 /-! ## Exchange Matrices -/
 
-/-- An exchange matrix: a skew-symmetric integer matrix. -/
+/-- An exchange matrix: a skew-symmetric integer matrix, which is the case of quivers.
+Fomin and Zelevinsky also allow skew-symmetrizable matrices, which this type leaves out. -/
 structure ExchangeMatrix (n : Nat) where
   /-- Matrix entries. -/
   entry : Fin n → Fin n → Int
@@ -210,7 +211,7 @@ theorem mutateEntry_mutate {n : Nat} (B : ExchangeMatrix n) (k i j : Fin n) :
   rw [mutateEntry, h₁, h₂, h₃, mutateEntry]
   simp only [hi, hj, or_self, if_false, gt_iff_lt, Left.neg_pos_iff, Left.neg_neg_iff,
     neg_mul_neg]
-  split_ifs <;> first | omega | ring
+  split_ifs <;> omega
 
 /-- Matrix mutation is involutive: `μ_k(μ_k(B)) = B`. -/
 structure MutationInvolution (n : Nat) (B : ExchangeMatrix n) (k : Fin n) where
@@ -228,7 +229,8 @@ noncomputable def mutationInvolution {n : Nat} (B : ExchangeMatrix n) (k : Fin n
   mutated_entry := fun _ _ => Path.refl _
   double_mut := fun i j => pathOfEqChain (mutateEntry_mutate B k i j)
 
-/-- Seed mutation at direction k. -/
+/-- The matrix part of seed mutation at direction `k`.  The new cluster variable is not part
+of this record; its relation to the old ones is `ExchangeRelation.exchange`. -/
 structure MutatedSeed (n : Nat) (S : Seed n) (k : Fin n) where
   /-- The new exchange matrix. -/
   new_matrix : ExchangeMatrix n
@@ -239,7 +241,7 @@ structure MutatedSeed (n : Nat) (S : Seed n) (k : Fin n) where
   /-- Diagonal remains zero. -/
   diag_preserved : ∀ i, Path (new_matrix.entry i i) 0
 
-/-- The mutation of a seed. -/
+/-- The matrix part of the mutation of a seed exists at every direction. -/
 noncomputable def MutatedSeed.mutate (n : Nat) (S : Seed n) (k : Fin n) : MutatedSeed n S k where
   new_matrix := S.matrix.mutate k
   entry_mutated := fun _ _ => Path.refl _
@@ -341,8 +343,9 @@ structure ClusterVariable.{u_1, u_2} (n : Nat) where
   /-- The direction (which variable). -/
   index : Fin n
 
-/-- Laurent phenomenon: every cluster variable is a Laurent polynomial
-    in the initial cluster variables. -/
+/-- Data for Laurent expansions: an initial seed, and coefficients with two laws of
+    addition.  The Laurent phenomenon itself, that every cluster variable is a Laurent
+    polynomial in the initial ones, is not stated here. -/
 structure LaurentPhenomenon.{u_1, u_2} (n : Nat) where
   /-- Initial seed. -/
   initial : Seed.{u_1} n
@@ -400,7 +403,9 @@ inductive DynkinType where
   | F4 : DynkinType
   | G2 : DynkinType
 
-/-- Finite type cluster algebra classification data. -/
+/-- Data of a cluster algebra of finite type.  The fields are independent: the record does
+not say that the matrix has the given Dynkin type.  Matrices of type `Bₙ` and `Cₙ`
+with `n ≥ 2`, `F₄` and `G₂` are not skew-symmetric, so `ExchangeMatrix` has none of them. -/
 structure FiniteTypeClassification (n : Nat) where
   /-- The exchange matrix. -/
   matrix : ExchangeMatrix n
@@ -410,7 +415,7 @@ structure FiniteTypeClassification (n : Nat) where
   rank : Nat
   /-- Number of exchangeable directions contributing beyond the rank. -/
   exchangeable : Nat
-  /-- Number of cluster variables is finite. -/
+  /-- Number of cluster variables. -/
   num_clusters : Nat
   /-- The finite count decomposes as `rank + exchangeable`: a genuine arithmetic
       law witnessed by a computational path between DISTINCT expressions, replacing

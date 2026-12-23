@@ -24,7 +24,8 @@ universe u v
 /-! ## Pre-additive category -/
 
 /-- Minimal pre-additive category bundle: objects, hom-sets, identity,
-    composition, zero morphisms, negation, and the standard axioms. -/
+    composition, zero morphisms and negation, with the laws of a category.  There is no
+    addition of morphisms, and no law for zero or negation. -/
 structure PreAdditiveCategory where
   /-- Objects of the category. -/
   Obj : Type u
@@ -73,7 +74,8 @@ structure Triangle (C : PreAdditiveCategory.{u}) (T : ShiftFunctor C) where
 
 /-! ## Triangle morphisms -/
 
-/-- A morphism between two triangles over the same shift functor. -/
+/-- Maps between the objects of two triangles that commute with their first and second maps.
+A morphism of triangles also commutes with the third maps `h`; this record leaves that out. -/
 structure TriangleMorphism {C : PreAdditiveCategory.{u}} {T : ShiftFunctor C}
     (S₁ S₂ : Triangle C T) where
   f_map : C.Hom S₁.X S₂.X
@@ -127,7 +129,8 @@ variable {C : PreAdditiveCategory.{u}}
 theorem id_eq_zero (Z : ZeroObject C) : C.id Z.zero = C.zero Z.zero Z.zero :=
   (Z.from_zero_unique _).trans (Z.from_zero_unique _).symm
 
-/-- Two zero objects are isomorphic, by the maps between them. -/
+/-- Going from one zero object to another and back is the identity.  With the two exchanged
+this says that they are isomorphic. -/
 noncomputable def isoPath (Z W : ZeroObject C) :
     Path (C.comp (Z.from_zero W.zero) (W.from_zero Z.zero)) (C.id Z.zero) :=
   Path.trans (Path.stepChain (Z.from_zero_unique _))
@@ -137,8 +140,10 @@ end ZeroObject
 
 /-! ## Triangulated category -/
 
-/-- A triangulated category: a pre-additive category with a shift functor
-    and a class of distinguished triangles satisfying the standard axioms. -/
+/-- Part of the data of a triangulated category: a category with a shift functor and a class
+    of distinguished triangles, in which every morphism is the first map of one.  The other
+    axioms (closure under isomorphism, the triangle of an identity, rotation, morphisms of
+    triangles, the octahedral axiom) are not recorded. -/
 structure TriangulatedCategory where
   /-- The underlying pre-additive category. -/
   cat : PreAdditiveCategory.{u}
@@ -146,7 +151,7 @@ structure TriangulatedCategory where
   shift : ShiftFunctor cat
   /-- Predicate selecting distinguished triangles. -/
   distinguished : Triangle cat shift → Prop
-  /-- Every morphism extends to a distinguished triangle (TR2). -/
+  /-- Every morphism extends to a distinguished triangle (part of Verdier's TR1). -/
   tr2_complete : {X Y : cat.Obj} → (f : cat.Hom X Y) →
     ∃ (Z : cat.Obj) (g : cat.Hom Y Z) (h : cat.Hom Z (shift.shiftObj X)),
       distinguished ⟨X, Y, Z, f, g, h⟩
@@ -209,8 +214,7 @@ theorem modFour_identities_not_exact :
   revert h
   decide
 
-/-- A morphism of triangles is a pair of commuting squares: from the exact triangle
-to itself, multiplication by 3 in each place is one. -/
+/-- Multiplication by 3 in each place commutes with the maps of the exact triangle. -/
 def modFourMorphism :
     TriangleMorphism (modFourTriangle 2 2 2) (modFourTriangle 2 2 2) where
   f_map := (3 : ZMod 4)
