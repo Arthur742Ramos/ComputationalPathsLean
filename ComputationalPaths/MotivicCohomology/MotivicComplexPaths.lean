@@ -4,16 +4,18 @@
 This module packages motivic-complex data with explicit computational-path
 witnesses and primitive `Path.Step` normalization infrastructure.
 
-The example is the complex of weight zero of a point. In homological degree `m` it is the
+The example is the complex of weight zero of a point. In homological degree `m ≥ 0` it is the
 group of integers, and its differential is the alternating sum of the `m + 1` faces of a
-simplex, each of which is the identity.
+simplex, each of which is the identity. The complex is indexed cohomologically, so these are the
+degrees `n = -m ≤ 0`. In positive degrees it is the zero group.
 
 ## Key Results
 
-- `multiplication`: the integers in all degrees with a differential that multiplies by `c n`
+- `multiplication`: the integers in the degrees `n ≤ 0`; the differential multiplies by `c n`
 - `faceSum_eq`: the alternating sum of `k` ones is 0 or 1
 - `pointComplex`: the complex of a point
-- `pointComplex_exact` and `pointComplex_zero`: its cohomology is the integers in degree 0
+- `pointComplex_exact`: its cohomology is zero in all degrees except 0
+- `pointComplex_zero` and `pointDegreeZero`: in degree 0 it is the group of integers
 - `identity_not_complex`: the identity in all degrees is no differential
 -/
 
@@ -103,17 +105,20 @@ end MotivicComplexPathData
 
 /-! ## The complex of a point -/
 
-/-- The integers in every degree; the differential multiplies by `c n`. -/
-noncomputable def multiplication (c : Int → Int) (hc : ∀ n, c (n + 1) * c n = 0) :
-    MotivicComplexPathData PUnit where
+/-- The integers in the degrees `n ≤ 0` and the zero group in positive degrees. The differential
+multiplies by `c n`, which has to be zero from degree 0 on. -/
+noncomputable def multiplication (c : Int → Int) (hc : ∀ n, c (n + 1) * c n = 0)
+    (h0 : ∀ n, 0 ≤ n → c n = 0) : MotivicComplexPathData PUnit where
   base := PUnit.unit
-  term := fun _ => Int
-  zero := fun _ => 0
-  add := fun _ x y => x + y
-  differential := fun n x => c n * x
-  addZeroPath := fun _ x => Path.stepChain (add_zero x)
+  term := fun n => { x : Int // 0 < n → x = 0 }
+  zero := fun _ => ⟨0, fun _ => rfl⟩
+  add := fun _ x y => ⟨x.1 + y.1, fun h => by rw [x.2 h, y.2 h, add_zero]⟩
+  differential := fun n x => ⟨c n * x.1, fun h => by rw [h0 n (by omega), zero_mul]⟩
+  addZeroPath := fun _ x => Path.stepChain (Subtype.ext (add_zero x.1))
   addZeroStep := fun _ _ => Path.Step.trans_refl_right _
-  dSquaredPath := fun n x => Path.stepChain (by rw [← mul_assoc, hc, zero_mul])
+  dSquaredPath := fun n x => Path.stepChain (Subtype.ext (by
+    show c (n + 1) * (c n * x.1) = 0
+    rw [← mul_assoc, hc, zero_mul]))
   dSquaredStep := fun _ _ => Path.Step.trans_refl_right _
 
 /-- The alternating sum `1 - 1 + 1 - …` with `k` terms. -/
@@ -150,37 +155,65 @@ theorem pointCoefficient_mul (n : Int) : pointCoefficient (n + 1) * pointCoeffic
     · rw [if_neg h1, mul_zero]
   · rw [pointCoefficient, if_neg h, zero_mul]
 
+theorem pointCoefficient_of_nonneg {n : Int} (h : 0 ≤ n) : pointCoefficient n = 0 := by
+  rw [pointCoefficient, if_neg (by omega)]
+
 /-- The complex of weight zero of a point. -/
 noncomputable def pointComplex : MotivicComplexPathData PUnit :=
-  multiplication pointCoefficient pointCoefficient_mul
+  multiplication pointCoefficient pointCoefficient_mul fun _ => pointCoefficient_of_nonneg
 
-/-- In negative degrees the complex is exact: every cocycle is a coboundary. -/
-theorem pointComplex_exact {n : Int} (h : n + 1 < 0) (x : Int)
-    (hx : pointComplex.differential (n + 1) x = (0 : Int)) :
-    ∃ y : Int, pointComplex.differential n y = x := by
-  have hx' : pointCoefficient (n + 1) * x = 0 := hx
-  show ∃ y : Int, pointCoefficient n * y = x
-  rw [pointCoefficient_of_neg h] at hx'
-  rw [pointCoefficient_of_neg (by omega)]
+/-- In all degrees except 0 the complex is exact: every cocycle is a coboundary. -/
+theorem pointComplex_exact {n : Int} (h : n + 1 ≠ 0) (x : pointComplex.term (n + 1))
+    (hx : pointComplex.differential (n + 1) x = pointComplex.zero (n + 1 + 1)) :
+    ∃ y : pointComplex.term n, pointComplex.differential n y = x := by
+  obtain ⟨x, hx0⟩ := x
+  by_cases hpos : 0 < n + 1
+  · refine ⟨pointComplex.zero n, Subtype.ext ?_⟩
+    show pointCoefficient n * 0 = x
+    rw [mul_zero, hx0 hpos]
+  have hneg : n + 1 < 0 := by omega
+  have hx' : pointCoefficient (n + 1) * x = 0 := _root_.congrArg Subtype.val hx
+  rw [pointCoefficient_of_neg hneg] at hx'
   by_cases h1 : Even n
-  · exact ⟨x, by rw [if_pos h1, one_mul]⟩
+  · refine ⟨⟨x, fun h2 => by omega⟩, Subtype.ext ?_⟩
+    show pointCoefficient n * x = x
+    rw [pointCoefficient_of_neg (by omega), if_pos h1, one_mul]
   · rw [if_pos (Int.not_even_iff_odd.1 h1).add_one, one_mul] at hx'
-    exact ⟨0, by rw [hx', mul_zero]⟩
+    refine ⟨pointComplex.zero n, Subtype.ext ?_⟩
+    show pointCoefficient n * 0 = x
+    rw [hx', mul_zero]
 
-/-- In degree 0 all integers are cocycles and only 0 is a coboundary, so the cohomology is the
-group of integers. -/
-theorem pointComplex_zero : (∀ x : Int, pointComplex.differential 0 x = (0 : Int)) ∧
-    ∀ x : Int, (∃ y : Int, pointComplex.differential (-1) y = x) ↔ x = 0 := by
-  have h0 : pointCoefficient 0 = 0 := rfl
+/-- In degree 0 every element is a cocycle, and only 0 is a coboundary. -/
+theorem pointComplex_zero :
+    (∀ x : pointComplex.term 0, pointComplex.differential 0 x = pointComplex.zero (0 + 1)) ∧
+      ∀ x : pointComplex.term (-1 + 1),
+        (∃ y : pointComplex.term (-1), pointComplex.differential (-1) y = x) ↔
+          x = pointComplex.zero (-1 + 1) := by
+  have h0 : pointCoefficient 0 = 0 := pointCoefficient_of_nonneg (by decide)
   have h1 : pointCoefficient (-1) = 0 := by decide
-  refine ⟨fun x => ?_, fun x => ⟨?_, fun h => ⟨0, ?_⟩⟩⟩
-  · show pointCoefficient 0 * x = 0
+  refine ⟨fun x => Subtype.ext ?_, fun x => ⟨?_, fun h => ⟨pointComplex.zero (-1), ?_⟩⟩⟩
+  · show pointCoefficient 0 * x.1 = 0
     rw [h0, zero_mul]
-  · rintro ⟨y, hy⟩
-    have hy' : pointCoefficient (-1) * y = x := hy
-    rw [← hy', h1, zero_mul]
-  · show pointCoefficient (-1) * 0 = x
-    rw [mul_zero, h]
+  · rintro ⟨y, rfl⟩
+    refine Subtype.ext ?_
+    show pointCoefficient (-1) * y.1 = 0
+    rw [h1, zero_mul]
+  · rw [h]
+    refine Subtype.ext ?_
+    show pointCoefficient (-1) * 0 = 0
+    rw [mul_zero]
+
+/-- The elements of degree 0 are the integers. -/
+def pointDegreeZero : pointComplex.term 0 ≃ Int where
+  toFun := fun x => x.1
+  invFun := fun k => ⟨k, fun h => absurd h (by decide)⟩
+  left_inv := fun _ => rfl
+  right_inv := fun _ => rfl
+
+/-- The addition in degree 0 is the addition of integers. -/
+noncomputable def pointDegreeZeroAddPath (x y : pointComplex.term 0) :
+    Path (pointDegreeZero (pointComplex.add 0 x y)) (pointDegreeZero x + pointDegreeZero y) :=
+  Path.refl _
 
 /-- The integers with the identity as differential in all degrees aren't a complex. -/
 theorem identity_not_complex : ¬ ∃ C : MotivicComplexPathData PUnit, ∃ e : ∀ n, Int → C.term n,

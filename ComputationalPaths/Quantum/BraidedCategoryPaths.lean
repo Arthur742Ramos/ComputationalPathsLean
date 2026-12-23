@@ -24,7 +24,6 @@ import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.Group.Basic
 import Mathlib.Algebra.Group.TypeTags.Basic
 import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
 namespace Quantum
