@@ -24,7 +24,6 @@ import ComputationalPaths.Path.Rewrite.PathExpr
 import ComputationalPaths.Path.Rewrite.HigherRewriting
 import ComputationalPaths.Path.Rewrite.ExprConfluence
 import ComputationalPaths.Path.Rewrite.PathExprConfluence
-import ComputationalPaths.Path.Rewrite.ConfluenceProofPathExpr
 import ComputationalPaths.Path.Rewrite.StringRewriting
 import ComputationalPaths.Path.Rewrite.TermRewriting
 
