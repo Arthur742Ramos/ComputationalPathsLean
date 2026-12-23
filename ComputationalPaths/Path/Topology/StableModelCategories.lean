@@ -84,8 +84,8 @@ noncomputable def StableShiftData.ofShift (C : PreAdditiveCategory)
   shift_unshift := shift_unshift
   unshift_shift := unshift_shift
 
-/-- How zero maps and negatives behave under composition and shift. `PreAdditiveCategory` has the
-operations without laws. -/
+/-- How zero maps and negatives behave under composition and shift. These laws hold in every
+preadditive category with a shift: see `zeroLaws`. -/
 structure ZeroLaws (C : PreAdditiveCategory) (S : StableShiftData C) : Prop where
   /-- Zero before a map. -/
   zero_comp : ∀ {X Y Z : C.Obj} (g : C.Hom Y Z), C.comp (C.zero X Y) g = C.zero X Z
@@ -102,6 +102,15 @@ structure ZeroLaws (C : PreAdditiveCategory) (S : StableShiftData C) : Prop wher
   /-- The shift of zero. -/
   shift_zero : ∀ X Y : C.Obj,
     S.shift.shiftHom (C.zero X Y) = C.zero (S.shift.shiftObj X) (S.shift.shiftObj Y)
+
+/-- The laws for zero follow from the additivity of composition and of the shift. -/
+theorem zeroLaws (C : PreAdditiveCategory) (S : StableShiftData C) : ZeroLaws C S where
+  zero_comp := PreAdditiveCategory.zero_comp
+  comp_zero := PreAdditiveCategory.comp_zero
+  neg_comp := PreAdditiveCategory.neg_comp
+  comp_neg := PreAdditiveCategory.comp_neg
+  neg_zero := PreAdditiveCategory.neg_zero
+  shift_zero := S.shift.shift_zero
 
 /-! ## Triangles with trivial composites -/
 
@@ -170,11 +179,8 @@ noncomputable def ExactTriangleData.rotate (L : ZeroLaws C S) (E : ExactTriangle
 
 /-! ## Isomorphisms of triangles -/
 
-/-- A morphism of triangles whose three maps have two-sided inverses, and which commutes with the
-last maps too. `TriangleMorphism` leaves this out. -/
+/-- A morphism of triangles whose three maps have two-sided inverses. -/
 structure TriangleIso (T₁ T₂ : Triangle C S.shift) extends TriangleMorphism T₁ T₂ where
-  /-- The last square. -/
-  comm_h : C.comp T₁.h (S.shift.shiftHom f_map) = C.comp h_map T₂.h
   /-- Inverse of the first map. -/
   f_inv : C.Hom T₂.X T₁.X
   /-- Inverse of the second map. -/
@@ -197,9 +203,6 @@ structure TriangleIso (T₁ T₂ : Triangle C S.shift) extends TriangleMorphism 
 /-- The identity isomorphism. -/
 noncomputable def TriangleIso.refl (T : Triangle C S.shift) : TriangleIso T T where
   toTriangleMorphism := TriangleMorphism.id T
-  comm_h := by
-    show C.comp T.h (S.shift.shiftHom (C.id T.X)) = C.comp (C.id T.Z) T.h
-    rw [(S.shift_id_path T.X).toEq, C.comp_id, C.id_comp]
   f_inv := C.id T.X
   g_inv := C.id T.Y
   h_inv := C.id T.Z
@@ -209,6 +212,12 @@ noncomputable def TriangleIso.refl (T : Triangle C S.shift) : TriangleIso T T wh
   f_f_inv := C.id_comp _
   g_g_inv := C.id_comp _
   h_h_inv := C.id_comp _
+
+/-- Its underlying morphism is an isomorphism in the sense of `TriangleMorphism.IsIso`. -/
+theorem TriangleIso.isIso {T₁ T₂ : Triangle C S.shift} (i : TriangleIso T₁ T₂) :
+    i.toTriangleMorphism.IsIso :=
+  ⟨⟨i.f_inv, i.f_f_inv, i.f_inv_f⟩, ⟨i.g_inv, i.g_g_inv, i.g_inv_g⟩,
+    ⟨i.h_inv, i.h_h_inv, i.h_inv_h⟩⟩
 
 /-- If `a` is invertible on the left by `i`, a square determines its other side. -/
 private theorem square_solve {X X' Y Y' : C.Obj} {i : C.Hom X' X} {a : C.Hom X X'}
@@ -399,32 +408,29 @@ def mulCategory : PreAdditiveCategory.{0} where
   Hom _ _ := Int
   id _ := (1 : Int)
   comp a b := (a * b : Int)
+  add a b := (a + b : Int)
   zero _ _ := (0 : Int)
   neg a := (-a : Int)
   id_comp := Int.one_mul
   comp_id := Int.mul_one
   assoc := Int.mul_assoc
+  add_assoc := Int.add_assoc
+  add_comm := Int.add_comm
+  zero_add := Int.zero_add
+  neg_add_cancel := Int.add_left_neg
+  add_comp := Int.add_mul
+  comp_add := Int.mul_add
 
 /-- The identity as a shift. -/
 noncomputable def mulShift : StableShiftData mulCategory where
-  shift :=
-    { shiftObj := fun X => X
-      shiftHom := fun a => a
-      shift_id := fun _ => rfl
-      shift_comp := fun _ _ => rfl }
+  shift := ShiftFunctor.identity mulCategory
   shift_id_path _ := Path.refl _
   shift_comp_path _ _ := Path.refl _
   unshift X := X
   shift_unshift _ := Path.refl _
   unshift_shift _ := Path.refl _
 
-theorem mulLaws : ZeroLaws mulCategory mulShift where
-  zero_comp := Int.zero_mul
-  comp_zero := Int.mul_zero
-  neg_comp := Int.neg_mul
-  comp_neg := Int.mul_neg
-  neg_zero _ _ := rfl
-  shift_zero _ _ := rfl
+theorem mulLaws : ZeroLaws mulCategory mulShift := zeroLaws _ _
 
 /-- The triangle with maps `a`, `b` and `c`. -/
 def mulTriangle (a b c : Int) : Triangle mulCategory mulShift.shift where
