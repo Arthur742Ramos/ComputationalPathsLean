@@ -8,10 +8,11 @@ import Mathlib.Tactic.Ring
 
 This module has two notions.
 
-`LocalizationFunctor` is a function on a type together with a choice, for every path between two
-values, of a path between the arguments. In spite of its name it isn't a localization: the
-function is injective (`obj_injective`), it has no unit, no class of arrows is inverted, and it
-needn't be idempotent. The action on paths is accompanied by explicit `Step` witnesses showing:
+`PathReflectingFunction` is a function on a type together with a choice, for every path
+between two values, of a path between the arguments. It isn't a localization: the function
+is injective (`obj_injective`), it has no unit, no class of arrows is inverted, and it
+needn't be idempotent. The action on paths is accompanied by explicit `Step` witnesses
+showing:
 
 1. path preservation (`mapPath p ▷ congrArg obj p`), and
 2. path reflection (`mapPath (reflectPath q) ▷* q`).
@@ -19,7 +20,7 @@ needn't be idempotent. The action on paths is accompanied by explicit `Step` wit
 `ReflectiveLocalization` is a localization of an ordered set: a monotone function with a unit
 `a ≤ L a` that is idempotent. It inverts the arrows `a ≤ b` with `L a = L b`, and every function
 that does so too factors through it (`factorPath`). Except in trivial cases it isn't a
-`LocalizationFunctor` (`not_localizationFunctor`).
+`PathReflectingFunction` (`not_pathReflectingFunction`).
 
 The example is the localization of the subgroups of an abelian group at the powers of `n`: a
 subgroup goes to the elements with a multiple `nᵏ x` in it. For `n = 2` it sends the subgroup
@@ -41,7 +42,7 @@ universe u v
 
 /-- A function `obj` with a path between `a` and `b` for every path between `obj a` and `obj b`.
 Such a function is injective. It isn't a localization; see `ReflectiveLocalization`. -/
-structure LocalizationFunctor (A : Type u) where
+structure PathReflectingFunction (A : Type u) where
   /-- Action on objects. -/
   obj : A → A
   /-- Reflection of localized paths back to source paths. -/
@@ -51,16 +52,16 @@ structure LocalizationFunctor (A : Type u) where
     ∀ {a b : A} (q : Path (obj a) (obj b)),
       Path.Step (Path.congrArg obj (reflectPath q)) q
 
-namespace LocalizationFunctor
+namespace PathReflectingFunction
 
-variable {A : Type u} (L : LocalizationFunctor A)
+variable {A : Type u} (L : PathReflectingFunction A)
 
 /-- The function is injective. -/
 theorem obj_injective : Function.Injective L.obj := fun _ _ h =>
   (L.reflectPath (Path.stepChain h)).toEq
 
 /-- The identity is an example. -/
-noncomputable def identity (A : Type u) : LocalizationFunctor A where
+noncomputable def identity (A : Type u) : PathReflectingFunction A where
   obj := fun a => a
   reflectPath := fun q => Path.trans q (Path.refl _)
   reflect_step := fun {_ b} q =>
@@ -104,7 +105,7 @@ def reflects_path_step {a b : A} (q : Path (L.obj a) (L.obj b)) :
     Path.Step (Path.congrArg L.obj (L.reflectPath q)) q :=
   L.reflect_step q
 
-end LocalizationFunctor
+end PathReflectingFunction
 
 /-! ## Localizations of ordered sets -/
 
@@ -138,9 +139,9 @@ noncomputable def factorPath {B : Type v} (g : A → B) (hg : ∀ a b, L.Inverte
   Path.stepChain (hg _ _ (L.inverted_unit a))
 
 /-- If the localization inverts an arrow between two different objects, its function isn't that
-of a `LocalizationFunctor`. -/
-theorem not_localizationFunctor {a b : A} (h : L.Inverted a b) (hab : a ≠ b) :
-    ¬ ∃ F : LocalizationFunctor A, F.obj = L.obj := by
+of a `PathReflectingFunction`. -/
+theorem not_pathReflectingFunction {a b : A} (h : L.Inverted a b) (hab : a ≠ b) :
+    ¬ ∃ F : PathReflectingFunction A, F.obj = L.obj := by
   rintro ⟨F, hF⟩
   exact hab (F.obj_injective (by rw [hF, h.2]))
 
@@ -208,16 +209,28 @@ theorem saturation_three : ¬ (saturation Int 2).Inverted (AddSubgroup.zmultiple
   have h3 := h2 k
   omega
 
-/-- So this localization isn't a `LocalizationFunctor`. -/
-theorem saturation_not_localizationFunctor :
-    ¬ ∃ F : LocalizationFunctor (AddSubgroup Int), F.obj = (saturation Int 2).obj := by
-  refine (saturation Int 2).not_localizationFunctor saturation_four fun h => ?_
+/-- So the function of this localization isn't that of a `PathReflectingFunction`. -/
+theorem saturation_not_pathReflectingFunction :
+    ¬ ∃ F : PathReflectingFunction (AddSubgroup Int), F.obj = (saturation Int 2).obj := by
+  refine (saturation Int 2).not_pathReflectingFunction saturation_four fun h => ?_
   have h1 : (1 : Int) ∈ AddSubgroup.zmultiples (4 : Int) := h ▸ AddSubgroup.mem_top 1
   obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.1 h1
   rw [smul_eq_mul] at hm
   omega
 
 end Saturation
+
+/-! ## Former names -/
+
+@[deprecated PathReflectingFunction (since := "2026-12-23")]
+alias LocalizationFunctor := PathReflectingFunction
+
+@[deprecated ReflectiveLocalization.not_pathReflectingFunction (since := "2026-12-23")]
+alias ReflectiveLocalization.not_localizationFunctor :=
+  ReflectiveLocalization.not_pathReflectingFunction
+
+@[deprecated saturation_not_pathReflectingFunction (since := "2026-12-23")]
+alias saturation_not_localizationFunctor := saturation_not_pathReflectingFunction
 
 end Localization
 end ComputationalPaths

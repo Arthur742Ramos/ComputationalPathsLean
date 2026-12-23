@@ -427,25 +427,27 @@ theorem saturated_triple {a b c d : A}
 
 end Saturation
 
-/-! ## 7. Localization functor coherence -/
+/-! ## 7. Functions that reflect paths
+
+These are results about `PathReflectingFunction`, which isn't a localization. -/
 
 section FunctorCoherence
 
 variable {A : Type u}
 
-/-- Theorem 45: Localization functor preserves identity paths. -/
-noncomputable def locFunctor_id (L : LocalizationFunctor A) (a : A) :
+/-- Theorem 45: A path-reflecting function preserves identity paths. -/
+noncomputable def pathReflecting_id (L : PathReflectingFunction A) (a : A) :
     RwEq (L.mapPath (Path.refl a)) (Path.congrArg L.obj (Path.refl a)) :=
   L.mapPath_preserves_rweq (Path.refl a)
 
-/-- Theorem 46: Localization functor reflects identity to identity. -/
-noncomputable def locFunctor_reflect_refl (L : LocalizationFunctor A) (a : A)
+/-- Theorem 46: A loop at a value is reflected to a loop at the argument. -/
+noncomputable def pathReflecting_reflect_refl (L : PathReflectingFunction A) (a : A)
     (q : Path (L.obj a) (L.obj a)) :
     Path a a :=
   L.reflectPath q
 
-/-- Theorem 47: Composed localization maps reduce. -/
-noncomputable def locFunctor_comp_reduce (L : LocalizationFunctor A)
+/-- Theorem 47: The two trailing identity segments reduce. -/
+noncomputable def pathReflecting_comp_reduce (L : PathReflectingFunction A)
     {a b : A} (p : Path a b) :
     RwEq
       (Path.trans (L.mapPath p) (Path.refl (L.obj b)))
@@ -454,28 +456,48 @@ noncomputable def locFunctor_comp_reduce (L : LocalizationFunctor A)
   · exact rweq_of_step (Path.Step.trans_refl_right (L.mapPath p))
   · exact L.mapPath_preserves_rweq p
 
-/-- Theorem 48: Double map reduces via reflection. -/
-noncomputable def locFunctor_double_map (L : LocalizationFunctor A)
+/-- Theorem 48: One trailing identity segment reduces. -/
+noncomputable def pathReflecting_double_map (L : PathReflectingFunction A)
     {a b : A} (p : Path a b) :
     RwEq
       (Path.trans (L.mapPath p) (Path.refl (L.obj b)))
       (L.mapPath p) :=
   rweq_of_step (Path.Step.trans_refl_right (L.mapPath p))
 
-/-- Theorem 49: Reflection and map compose to produce a step. -/
-def locFunctor_reflect_step (L : LocalizationFunctor A)
+/-- Theorem 49: Mapping a reflected path is one step away from the path. -/
+def pathReflecting_reflect_step (L : PathReflectingFunction A)
     {a b : A} (q : Path (L.obj a) (L.obj b)) :
     Path.Step (Path.congrArg L.obj (L.reflectPath q)) q :=
   L.reflect_step q
 
 /-- Theorem 50: Reflection-map roundtrip as RwEq. -/
-noncomputable def locFunctor_reflect_roundtrip (L : LocalizationFunctor A)
+noncomputable def pathReflecting_reflect_roundtrip (L : PathReflectingFunction A)
     {a b : A} (q : Path (L.obj a) (L.obj b)) :
     RwEq (L.mapPath (L.reflectPath q)) q :=
   rweq_trans (L.mapPath_preserves_rweq (L.reflectPath q))
     (rweq_of_step (L.reflect_step q))
 
 end FunctorCoherence
+
+/-! ## Former names -/
+
+@[deprecated pathReflecting_id (since := "2026-12-23")]
+alias locFunctor_id := pathReflecting_id
+
+@[deprecated pathReflecting_reflect_refl (since := "2026-12-23")]
+alias locFunctor_reflect_refl := pathReflecting_reflect_refl
+
+@[deprecated pathReflecting_comp_reduce (since := "2026-12-23")]
+alias locFunctor_comp_reduce := pathReflecting_comp_reduce
+
+@[deprecated pathReflecting_double_map (since := "2026-12-23")]
+alias locFunctor_double_map := pathReflecting_double_map
+
+@[deprecated pathReflecting_reflect_step (since := "2026-12-23")]
+alias locFunctor_reflect_step := pathReflecting_reflect_step
+
+@[deprecated pathReflecting_reflect_roundtrip (since := "2026-12-23")]
+alias locFunctor_reflect_roundtrip := pathReflecting_reflect_roundtrip
 
 end
 

@@ -41,7 +41,7 @@ structure ModuliSpacePathData (Obj : Type v) (Mor : Obj → Obj → Type u)
     [∀ X Y, AddCommGroup (Mor X Y)] (Gen : Type w) [AddCommGroup Gen] where
   fukaya : FukayaCategoryPathData Obj Mor
   graded : GradedFloerPathData Gen
-  pseudo : PseudoHolomorphicPathData Gen
+  pseudo : StripMapPathData Gen
   chordOf : {X Y : Obj} → Mor X Y → Gen
   stripBoundaryPath :
     ∀ {X Y : Obj} (f : Mor X Y),
@@ -210,7 +210,7 @@ noncomputable def trivialModuliSpacePathData :
     ModuliSpacePathData PUnit.{v + 1} (fun _ _ => PUnit.{u + 1}) PUnit.{w + 1} where
   fukaya := FukayaCategoryPaths.trivialFukayaCategoryPathData
   graded := GradedPaths.trivialGradedFloerPathData
-  pseudo := PseudoHolomorphicCurves.trivialPseudoHolomorphicPathData
+  pseudo := PseudoHolomorphicCurves.trivialStripMapPathData
   chordOf := fun _ => PUnit.unit
   stripBoundaryPath := fun _ => Path.refl PUnit.unit
   pseudoCurvePath := fun _ => Path.refl PUnit.unit

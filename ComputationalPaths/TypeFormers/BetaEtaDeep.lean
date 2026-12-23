@@ -1,6 +1,7 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.OmegaGroupoid.GroupoidProofs
+import Batteries.Tactic.Alias
 namespace ComputationalPaths.TypeFormers
 
 open ComputationalPaths
@@ -254,21 +255,18 @@ noncomputable def lambdaApplicationComputationRwEq
       (Path.refl (body arg)) :=
   Path.RwEq.step (lambdaApplicationComputationStep body arg)
 
-/-- Paths related by rewriting have the same `normalizeForm`.  This isn't uniqueness of βη normal
-forms of terms: `normalizeForm` keeps only the equality that a path proves, so it depends only on
-the endpoints (`normalizeForm_eq_of_endpoints`) and the hypothesis isn't needed. -/
-theorem betaEtaNormalFormsUnique
-    {X : Type u} {x y : X} {p q : Path x y}
-    (h : Path.RwEq p q) :
-    Path.normalizeForm (A := X) (a := x) (b := y) p =
-      Path.normalizeForm (A := X) (a := x) (b := y) q :=
-  Path.normalizeForm_eq_of_rweq h
-
-/-- Any two paths with the same endpoints have the same `normalizeForm`. -/
+/-- Any two paths with the same endpoints have the same `normalizeForm`, because it keeps
+only the equality that a path proves.  So `Path.normalizeForm_eq_of_rweq`, its case for
+paths related by rewriting, isn't uniqueness of βη normal forms of terms. -/
 theorem normalizeForm_eq_of_endpoints {X : Type u} {x y : X} (p q : Path x y) :
     Path.normalizeForm (A := X) (a := x) (b := y) p =
       Path.normalizeForm (A := X) (a := x) (b := y) q := rfl
 
 end ConfluenceAndComputation
+
+/-! ## Former names -/
+
+@[deprecated Path.normalizeForm_eq_of_rweq (since := "2026-12-23")]
+alias betaEtaNormalFormsUnique := Path.normalizeForm_eq_of_rweq
 
 end ComputationalPaths.TypeFormers

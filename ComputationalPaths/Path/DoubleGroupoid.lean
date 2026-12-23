@@ -1,13 +1,13 @@
 /-
-# Double groupoids and the 2-groupoid of computational paths
+# Double groupoids of computational paths
 
 In a double groupoid (Ehresmann; Brown and Spencer) there are two groupoids on the same
 objects, one of horizontal and one of vertical arrows, and squares with four edges that
 compose in both directions.  `EdgeDoubleGroupoid` is this notion.
 
-The older name `DoubleGroupoid` belongs to a smaller structure: a weak 2-groupoid, whose
-2-cells are squares with two edges only.  Computational paths and rewrite equalities form
-one, `pathDoubleGroupoid`.
+Computational paths with rewrite equalities as 2-cells form a weak 2-groupoid,
+`weakTwoGroupoid` in `Path/Bicategory.lean`.  Its 2-cells have two edges only, so it is
+not a double groupoid.
 
 ## Key Results
 
@@ -17,7 +17,6 @@ one, `pathDoubleGroupoid`.
 - `pathEdgeDoubleGroupoid`: commuting squares of path classes
 - `twoCell_iff_square`: a 2-cell between two paths is a square with constant vertical edges
 - `edgelessSquares_iff`: a group gives squares without edges exactly when it is commutative
-- `DoubleGroupoid`, `pathDoubleGroupoid`: the weak 2-groupoid of computational paths
 
 ## References
 
@@ -28,68 +27,12 @@ one, `pathDoubleGroupoid`.
 import ComputationalPaths.Path.Bicategory
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.TraceCollapse
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
 
-/-! ## The weak 2-groupoid -/
-
 universe u' v w
-
-/-- A weak 2-groupoid, under an older name.  Its 2-cells have two edges, so this is not a
-double groupoid; that notion is `EdgeDoubleGroupoid`.  The interchange law is the field
-`interchange` of `WeakBicategory`. -/
-structure DoubleGroupoid.{u_1, u_2} (Obj : Type u') extends WeakTwoGroupoid.{_, u_1, u_2} Obj
-
-namespace DoubleGroupoid
-
-open TwoCell
-
-universe u
-
-variable {A : Type u}
-variable {a b c : A}
-
-/-! ## Operations on the 2-cells of paths -/
-
-/-- Vertical composition of 2-cells between paths. -/
-@[simp] noncomputable def squareVComp {p q r : Path a b}
-    (η : TwoCell (A := A) (a := a) (b := b) p q)
-    (θ : TwoCell (A := A) (a := a) (b := b) q r) :
-    TwoCell (A := A) (a := a) (b := b) p r :=
-  TwoCell.comp (A := A) (a := a) (b := b) (p := p) (q := q) (r := r) η θ
-
-/-- Horizontal composition of 2-cells between paths. -/
-@[simp] noncomputable def squareHComp {f g : Path a b} {h k : Path b c}
-    (η : TwoCell (A := A) (a := a) (b := b) f g)
-    (θ : TwoCell (A := A) (a := b) (b := c) h k) :
-    TwoCell (A := A) (a := a) (b := c)
-      (Path.trans f h) (Path.trans g k) :=
-  TwoCell.hcomp (A := A) (a := a) (b := b) (c := c)
-    (f := f) (g := g) (h := h) (k := k) η θ
-
-/-- Interchange law for the two compositions. -/
-@[simp] theorem square_interchange
-    {f₀ f₁ f₂ : Path a b} {g₀ g₁ g₂ : Path b c}
-    (η₁ : TwoCell (A := A) (a := a) (b := b) f₀ f₁)
-    (η₂ : TwoCell (A := A) (a := a) (b := b) f₁ f₂)
-    (θ₁ : TwoCell (A := A) (a := b) (b := c) g₀ g₁)
-    (θ₂ : TwoCell (A := A) (a := b) (b := c) g₁ g₂) :
-    squareVComp (squareHComp η₁ θ₁) (squareHComp η₂ θ₂) =
-      squareHComp (squareVComp η₁ η₂) (squareVComp θ₁ θ₂) :=
-  TwoCell.comp_hcomp_hcomp (A := A) (a := a) (b := b) (c := c)
-    (η₁ := η₁) (η₂ := η₂) (θ₁ := θ₁) (θ₂ := θ₂)
-
-/-- Computational paths and their 2-cells, as a weak 2-groupoid. -/
-noncomputable def pathDoubleGroupoid (A : Type u) : DoubleGroupoid (Obj := A) where
-  toWeakTwoGroupoid := weakTwoGroupoid A
-
-/-- The underlying bicategory is the standard bicategory of computational paths. -/
-@[simp] theorem pathDoubleGroupoid_to_weakBicategory (A : Type u) :
-    (pathDoubleGroupoid A).toWeakBicategory = weakBicategory A := by
-  rfl
-
-end DoubleGroupoid
 
 /-! ## Double groupoids -/
 
@@ -349,6 +292,17 @@ theorem edgelessSquares_iff {M : Type w} {mul : M → M → M} {one : M}
     rwa [one_mul, mul_one, one_mul, mul_one] at h'
   · intro comm x y z t
     rw [assoc, assoc, ← assoc y, ← assoc z, comm y z]
+
+/-! ## Former names
+
+`DoubleGroupoid` was a second structure with the content of `WeakTwoGroupoid`.  The double
+groupoids of this file are `EdgeDoubleGroupoid`. -/
+
+@[deprecated WeakTwoGroupoid (since := "2026-12-23")]
+alias DoubleGroupoid := WeakTwoGroupoid
+
+@[deprecated weakTwoGroupoid (since := "2026-12-23")]
+alias DoubleGroupoid.pathDoubleGroupoid := weakTwoGroupoid
 
 end Path
 end ComputationalPaths

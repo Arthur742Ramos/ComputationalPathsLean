@@ -2,20 +2,21 @@
 # Operadic Structure on Loop Spaces
 
 This module defines nonsymmetric operads and their algebras, with the unit and
-associativity laws.  The operad `assocOperad` of planar binary trees under grafting acts on
-loops by concatenation in the order that a tree prescribes.
+associativity laws.  The operad `binaryTreeOperad` of planar binary trees under grafting
+acts on loops by concatenation in the order that a tree prescribes.
 
-`assocOperad` is the free operad on one binary operation: the two trees with three leaves are
-different operations.  The associative operad, with one operation in each arity, is
-`associativeOperad`.  Counting leaves is the map from the first to the second, and since
-concatenation of raw loops is strictly associative, the action on loops factors through it.
+`binaryTreeOperad` is the free operad on one binary operation: the two trees with three
+leaves are different operations.  The associative operad, with one operation in each
+arity, is `associativeOperad`.  Counting leaves is the map from the first to the second,
+and since concatenation of raw loops is strictly associative, the action on loops factors
+through it.
 
 ## Key Results
 
 - `Operad`, `OperadAction`: nonsymmetric operads and their algebras
-- `assocOperad`: the operad of planar binary trees
+- `binaryTreeOperad`: the operad of planar binary trees
 - `associativeOperad`: the associative operad, and its action `loopAssociativeAction` on loops
-- `assocOperad_not_associative`: two trees of the same arity can differ
+- `binaryTreeOperad_not_associative`: two trees of the same arity can differ
 - `loopOperadAction`: action on loop spaces by concatenation
 - `loop_action_factors`: that action only depends on the number of leaves
 - `associahedron_k4`: the 3-cell between the two routes around the pentagon, for loops
@@ -29,6 +30,7 @@ concatenation of raw loops is strictly associative, the action on loops factors 
 
 import ComputationalPaths.Path.Homotopy.LoopSpaceAlgebra
 import ComputationalPaths.Path.HigherCoherenceDerived
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -186,58 +188,61 @@ noncomputable def AssocTree.arity : AssocTree → Nat
   | AssocTree.node t1 t2 => AssocTree.arity t1 + AssocTree.arity t2
 
 /-- Operadic operations are parenthesization trees. -/
-abbrev AssocOp := AssocTree
+abbrev BinaryTreeOp := AssocTree
 
 /-- Unit operation (single leaf). -/
-noncomputable def AssocOp.unit : AssocOp :=
+noncomputable def BinaryTreeOp.unit : BinaryTreeOp :=
   AssocTree.leaf
 
 /-- Graft operations into the leaves of a parenthesization tree. -/
-noncomputable def AssocOp.graft : (op : AssocOp) → Vec AssocOp (AssocTree.arity op) → AssocOp
+noncomputable def BinaryTreeOp.graft :
+    (op : BinaryTreeOp) → Vec BinaryTreeOp (AssocTree.arity op) → BinaryTreeOp
   | AssocTree.leaf, Vec.cons op Vec.nil => op
   | AssocTree.node t1 t2, ops =>
       let (ops1, ops2) := Vec.split
         (m := AssocTree.arity t1) (n := AssocTree.arity t2) ops
-      AssocTree.node (AssocOp.graft t1 ops1) (AssocOp.graft t2 ops2)
+      AssocTree.node (BinaryTreeOp.graft t1 ops1) (BinaryTreeOp.graft t2 ops2)
 
-theorem AssocOp.graft_node (t₁ t₂ : AssocTree) (ops : Vec AssocOp (AssocTree.node t₁ t₂).arity) :
-    AssocOp.graft (AssocTree.node t₁ t₂) ops =
-      AssocTree.node (AssocOp.graft t₁ (Vec.split (m := t₁.arity) (n := t₂.arity) ops).1)
-        (AssocOp.graft t₂ (Vec.split (m := t₁.arity) (n := t₂.arity) ops).2) := rfl
+theorem BinaryTreeOp.graft_node (t₁ t₂ : AssocTree)
+    (ops : Vec BinaryTreeOp (AssocTree.node t₁ t₂).arity) :
+    BinaryTreeOp.graft (AssocTree.node t₁ t₂) ops =
+      AssocTree.node (BinaryTreeOp.graft t₁ (Vec.split (m := t₁.arity) (n := t₂.arity) ops).1)
+        (BinaryTreeOp.graft t₂ (Vec.split (m := t₁.arity) (n := t₂.arity) ops).2) := rfl
 
 private theorem sum_append' (xs ys : List Nat) : (xs ++ ys).sum = xs.sum + ys.sum := by
   induction xs with
   | nil => exact (Nat.zero_add _).symm
   | cons x xs ih => rw [List.cons_append, List.sum_cons, List.sum_cons, ih, Nat.add_assoc]
 
-theorem AssocOp.arity_graft : ∀ (t : AssocOp) (gs : Vec AssocOp (AssocTree.arity t)),
-    AssocTree.arity (AssocOp.graft t gs) = (gs.toList.map AssocTree.arity).sum
+theorem BinaryTreeOp.arity_graft :
+    ∀ (t : BinaryTreeOp) (gs : Vec BinaryTreeOp (AssocTree.arity t)),
+    AssocTree.arity (BinaryTreeOp.graft t gs) = (gs.toList.map AssocTree.arity).sum
   | AssocTree.leaf, Vec.cons _ Vec.nil => rfl
   | AssocTree.node t₁ t₂, gs => by
-      rw [AssocOp.graft_node]
+      rw [BinaryTreeOp.graft_node]
       show AssocTree.arity _ + AssocTree.arity _ = _
       rw [arity_graft t₁, arity_graft t₂, ← sum_append', ← List.map_append]
       exact _root_.congrArg (fun l => (List.map AssocTree.arity l).sum)
         (Vec.toList_split (m := t₁.arity) (n := t₂.arity) gs)
 
-private theorem replicate_append (x : AssocOp) (m n : Nat) :
+private theorem replicate_append (x : BinaryTreeOp) (m n : Nat) :
     (Vec.replicate x (m + n)).toList =
       (Vec.replicate x m).toList ++ (Vec.replicate x n).toList := by
   rw [Vec.toList_replicate, Vec.toList_replicate, Vec.toList_replicate,
     List.replicate_append_replicate]
 
-theorem AssocOp.graft_unit_right : ∀ t : AssocOp,
-    AssocOp.graft t (Vec.replicate AssocOp.unit (AssocTree.arity t)) = t
+theorem BinaryTreeOp.graft_unit_right : ∀ t : BinaryTreeOp,
+    BinaryTreeOp.graft t (Vec.replicate BinaryTreeOp.unit (AssocTree.arity t)) = t
   | AssocTree.leaf => rfl
   | AssocTree.node t₁ t₂ => by
-      rw [AssocOp.graft_node]
+      rw [BinaryTreeOp.graft_node]
       have h := Vec.split_eq (m := t₁.arity) (n := t₂.arity)
-        (xs := Vec.replicate AssocOp.unit (t₁.arity + t₂.arity))
-        (replicate_append AssocOp.unit t₁.arity t₂.arity)
-      show AssocTree.node (AssocOp.graft t₁ (Vec.split (m := t₁.arity) (n := t₂.arity)
-          (Vec.replicate AssocOp.unit (t₁.arity + t₂.arity))).1)
-        (AssocOp.graft t₂ (Vec.split (m := t₁.arity) (n := t₂.arity)
-          (Vec.replicate AssocOp.unit (t₁.arity + t₂.arity))).2) = _
+        (xs := Vec.replicate BinaryTreeOp.unit (t₁.arity + t₂.arity))
+        (replicate_append BinaryTreeOp.unit t₁.arity t₂.arity)
+      show AssocTree.node (BinaryTreeOp.graft t₁ (Vec.split (m := t₁.arity) (n := t₂.arity)
+          (Vec.replicate BinaryTreeOp.unit (t₁.arity + t₂.arity))).1)
+        (BinaryTreeOp.graft t₂ (Vec.split (m := t₁.arity) (n := t₂.arity)
+          (Vec.replicate BinaryTreeOp.unit (t₁.arity + t₂.arity))).2) = _
       rw [h, graft_unit_right t₁, graft_unit_right t₂]
 
 /-- Splitting the entries of a flattened list of blocks along a tree with two branches. -/
@@ -256,59 +261,63 @@ private theorem split_blocks {X : Type v} {Y : Type u} {ar : Y → Nat} {m n : N
   refine _root_.congrArg List.sum (List.map_congr_left fun b _ => ?_)
   exact (Vec.length_toList b.2).symm
 
-theorem AssocOp.graft_assoc : ∀ (t : AssocOp)
-    (B : Vec (Σ g : AssocOp, Vec AssocOp (AssocTree.arity g)) (AssocTree.arity t))
-    (hs : Vec AssocOp (AssocTree.arity (AssocOp.graft t (B.map Sigma.fst)))),
+theorem BinaryTreeOp.graft_assoc : ∀ (t : BinaryTreeOp)
+    (B : Vec (Σ g : BinaryTreeOp, Vec BinaryTreeOp (AssocTree.arity g)) (AssocTree.arity t))
+    (hs : Vec BinaryTreeOp (AssocTree.arity (BinaryTreeOp.graft t (B.map Sigma.fst)))),
     hs.toList = B.toList.flatMap (fun b => b.2.toList) →
-      AssocOp.graft (AssocOp.graft t (B.map Sigma.fst)) hs =
-        AssocOp.graft t (B.map fun b => AssocOp.graft b.1 b.2)
+      BinaryTreeOp.graft (BinaryTreeOp.graft t (B.map Sigma.fst)) hs =
+        BinaryTreeOp.graft t (B.map fun b => BinaryTreeOp.graft b.1 b.2)
   | AssocTree.leaf, Vec.cons ⟨g, gs⟩ Vec.nil, hs, h => by
       have h' : hs = gs := Vec.ext_toList (h.trans (List.append_nil _))
-      exact _root_.congrArg (AssocOp.graft g) h'
+      exact _root_.congrArg (BinaryTreeOp.graft g) h'
   | AssocTree.node t₁ t₂, B, hs, h => by
-      have e1 : AssocOp.graft (AssocTree.node t₁ t₂) (B.map Sigma.fst) =
+      have e1 : BinaryTreeOp.graft (AssocTree.node t₁ t₂) (B.map Sigma.fst) =
           AssocTree.node
-            (AssocOp.graft t₁ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).1.map Sigma.fst))
-            (AssocOp.graft t₂ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).2.map Sigma.fst)) := by
-        rw [AssocOp.graft_node]
+            (BinaryTreeOp.graft t₁
+              ((Vec.split (m := t₁.arity) (n := t₂.arity) B).1.map Sigma.fst))
+            (BinaryTreeOp.graft t₂
+              ((Vec.split (m := t₁.arity) (n := t₂.arity) B).2.map Sigma.fst)) := by
+        rw [BinaryTreeOp.graft_node]
         exact _root_.congrArg
-          (fun z => AssocTree.node (AssocOp.graft t₁ z.1) (AssocOp.graft t₂ z.2))
+          (fun z => AssocTree.node (BinaryTreeOp.graft t₁ z.1) (BinaryTreeOp.graft t₂ z.2))
           (Vec.split_map (m := t₁.arity) (n := t₂.arity) Sigma.fst B)
-      have e2 : AssocOp.graft (AssocTree.node t₁ t₂) (B.map fun b => AssocOp.graft b.1 b.2) =
+      have e2 : BinaryTreeOp.graft (AssocTree.node t₁ t₂)
+            (B.map fun b => BinaryTreeOp.graft b.1 b.2) =
           AssocTree.node
-            (AssocOp.graft t₁ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).1.map
-              fun b => AssocOp.graft b.1 b.2))
-            (AssocOp.graft t₂ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).2.map
-              fun b => AssocOp.graft b.1 b.2)) := by
-        rw [AssocOp.graft_node]
+            (BinaryTreeOp.graft t₁ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).1.map
+              fun b => BinaryTreeOp.graft b.1 b.2))
+            (BinaryTreeOp.graft t₂ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).2.map
+              fun b => BinaryTreeOp.graft b.1 b.2)) := by
+        rw [BinaryTreeOp.graft_node]
         exact _root_.congrArg
-          (fun z => AssocTree.node (AssocOp.graft t₁ z.1) (AssocOp.graft t₂ z.2))
-          (Vec.split_map (m := t₁.arity) (n := t₂.arity) (fun b => AssocOp.graft b.1 b.2) B)
+          (fun z => AssocTree.node (BinaryTreeOp.graft t₁ z.1) (BinaryTreeOp.graft t₂ z.2))
+          (Vec.split_map (m := t₁.arity) (n := t₂.arity) (fun b => BinaryTreeOp.graft b.1 b.2) B)
       revert hs h
       rw [e1, e2]
       intro hs h
       have key := split_blocks (ar := AssocTree.arity) (m := t₁.arity) (n := t₂.arity) B
-        (k := AssocTree.arity (AssocOp.graft t₁
+        (k := AssocTree.arity (BinaryTreeOp.graft t₁
           ((Vec.split (m := t₁.arity) (n := t₂.arity) B).1.map Sigma.fst)))
-        (l := AssocTree.arity (AssocOp.graft t₂
+        (l := AssocTree.arity (BinaryTreeOp.graft t₂
           ((Vec.split (m := t₁.arity) (n := t₂.arity) B).2.map Sigma.fst)))
-        (by rw [AssocOp.arity_graft, Vec.toList_map, List.map_map]; rfl) hs h
-      rw [AssocOp.graft_node, graft_assoc t₁ _ _ key.1, graft_assoc t₂ _ _ key.2]
+        (by rw [BinaryTreeOp.arity_graft, Vec.toList_map, List.map_map]; rfl) hs h
+      rw [BinaryTreeOp.graft_node, graft_assoc t₁ _ _ key.1, graft_assoc t₂ _ _ key.2]
 
-/-- The operad of planar binary trees under grafting.  This is the free nonsymmetric operad on one
-binary operation; its universal property is not proved here.  It is called `assocOperad` for its trees of parentheses; its operations do
-not satisfy the associative law (`assocOperad_not_associative`). -/
-noncomputable def assocOperad : Operad AssocOp where
+/-- The operad of planar binary trees under grafting.  This is the free nonsymmetric
+operad on one binary operation; its universal property is not proved here.  That operation
+does not satisfy the associative law (`binaryTreeOperad_not_associative`); the associative
+operad is `associativeOperad`. -/
+noncomputable def binaryTreeOperad : Operad BinaryTreeOp where
   arity := AssocTree.arity
-  unit := AssocOp.unit
-  graft := AssocOp.graft
+  unit := BinaryTreeOp.unit
+  graft := BinaryTreeOp.graft
   arity_unit := rfl
-  arity_graft := AssocOp.arity_graft
+  arity_graft := BinaryTreeOp.arity_graft
   graft_unit_left := fun gs g h => by
     match gs, h with
     | Vec.cons x Vec.nil, h => exact (List.cons.inj h).1
-  graft_unit_right := AssocOp.graft_unit_right
-  graft_assoc := AssocOp.graft_assoc
+  graft_unit_right := BinaryTreeOp.graft_unit_right
+  graft_assoc := BinaryTreeOp.graft_assoc
 
 /-- The associative operad: one operation in each arity, so an operation is its arity.
 Grafting adds up the arities. -/
@@ -335,21 +344,21 @@ def associativeOperad : Operad Nat where
 
 /-- Counting leaves respects grafting: it is a map of operads from binary trees to the
 associative operad. -/
-theorem arity_graft_eq (t : AssocOp) (gs : Vec AssocOp (AssocTree.arity t)) :
-    AssocTree.arity (assocOperad.graft t gs) =
+theorem arity_graft_eq (t : BinaryTreeOp) (gs : Vec BinaryTreeOp (AssocTree.arity t)) :
+    AssocTree.arity (binaryTreeOperad.graft t gs) =
       associativeOperad.graft (AssocTree.arity t) (gs.map AssocTree.arity) := by
   show _ = (gs.map AssocTree.arity).toList.sum
   rw [Vec.toList_map]
-  exact AssocOp.arity_graft t gs
+  exact BinaryTreeOp.arity_graft t gs
 
 /-- Left unit law for grafting of trees, on one tree. -/
-theorem assoc_operad_unit_left (op : AssocOp) :
-    assocOperad.graft assocOperad.unit (Vec.singleton op) = op := by
+theorem binaryTreeOperad_unit_left (op : BinaryTreeOp) :
+    binaryTreeOperad.graft binaryTreeOperad.unit (Vec.singleton op) = op := by
   rfl
 
 /-- The operadic unit has arity one. -/
-theorem assoc_operad_unit_arity :
-    assocOperad.arity assocOperad.unit = 1 := by
+theorem binaryTreeOperad_unit_arity :
+    binaryTreeOperad.arity binaryTreeOperad.unit = 1 := by
   rfl
 
 /-! ## Operad Action on Loop Spaces -/
@@ -379,7 +388,7 @@ noncomputable def AssocTree.eval {A : Type u} {a : A} :
       LoopSpace.comp (AssocTree.eval t1 xs1) (AssocTree.eval t2 xs2)
 
 /-- Action of a tree operation on loop space. -/
-noncomputable def AssocOp.act {A : Type u} {a : A} (op : AssocOp) :
+noncomputable def BinaryTreeOp.act {A : Type u} {a : A} (op : BinaryTreeOp) :
     Vec (LoopSpace A a) (AssocTree.arity op) → LoopSpace A a :=
   AssocTree.eval op
 
@@ -390,22 +399,24 @@ theorem AssocTree.eval_node {A : Type u} {a : A} (t₁ t₂ : AssocTree)
         (AssocTree.eval t₂ (Vec.split (m := t₁.arity) (n := t₂.arity) xs).2) := rfl
 
 theorem AssocTree.eval_graft {A : Type u} {a : A} : ∀ (t : AssocTree)
-    (B : Vec (Σ g : AssocOp, Vec (LoopSpace A a) (AssocTree.arity g)) (AssocTree.arity t))
-    (xs : Vec (LoopSpace A a) (AssocTree.arity (AssocOp.graft t (B.map Sigma.fst)))),
+    (B : Vec (Σ g : BinaryTreeOp, Vec (LoopSpace A a) (AssocTree.arity g)) (AssocTree.arity t))
+    (xs : Vec (LoopSpace A a) (AssocTree.arity (BinaryTreeOp.graft t (B.map Sigma.fst)))),
     xs.toList = B.toList.flatMap (fun b => b.2.toList) →
-      AssocTree.eval (AssocOp.graft t (B.map Sigma.fst)) xs =
+      AssocTree.eval (BinaryTreeOp.graft t (B.map Sigma.fst)) xs =
         AssocTree.eval t (B.map fun b => AssocTree.eval b.1 b.2)
   | AssocTree.leaf, Vec.cons ⟨g, gs⟩ Vec.nil, xs, h => by
       have h' : xs = gs := Vec.ext_toList (h.trans (List.append_nil _))
       exact _root_.congrArg (AssocTree.eval g) h'
   | AssocTree.node t₁ t₂, B, xs, h => by
-      have e1 : AssocOp.graft (AssocTree.node t₁ t₂) (B.map Sigma.fst) =
+      have e1 : BinaryTreeOp.graft (AssocTree.node t₁ t₂) (B.map Sigma.fst) =
           AssocTree.node
-            (AssocOp.graft t₁ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).1.map Sigma.fst))
-            (AssocOp.graft t₂ ((Vec.split (m := t₁.arity) (n := t₂.arity) B).2.map Sigma.fst)) := by
-        rw [AssocOp.graft_node]
+            (BinaryTreeOp.graft t₁
+              ((Vec.split (m := t₁.arity) (n := t₂.arity) B).1.map Sigma.fst))
+            (BinaryTreeOp.graft t₂
+              ((Vec.split (m := t₁.arity) (n := t₂.arity) B).2.map Sigma.fst)) := by
+        rw [BinaryTreeOp.graft_node]
         exact _root_.congrArg
-          (fun z => AssocTree.node (AssocOp.graft t₁ z.1) (AssocOp.graft t₂ z.2))
+          (fun z => AssocTree.node (BinaryTreeOp.graft t₁ z.1) (BinaryTreeOp.graft t₂ z.2))
           (Vec.split_map (m := t₁.arity) (n := t₂.arity) Sigma.fst B)
       have e2 : AssocTree.eval (AssocTree.node t₁ t₂) (B.map fun b => AssocTree.eval b.1 b.2) =
           LoopSpace.comp
@@ -417,23 +428,23 @@ theorem AssocTree.eval_graft {A : Type u} {a : A} : ∀ (t : AssocTree)
         exact _root_.congrArg
           (fun z => LoopSpace.comp (AssocTree.eval t₁ z.1) (AssocTree.eval t₂ z.2))
           (Vec.split_map (m := t₁.arity) (n := t₂.arity)
-            (fun b : Σ g : AssocOp, Vec (LoopSpace A a) (AssocTree.arity g) =>
+            (fun b : Σ g : BinaryTreeOp, Vec (LoopSpace A a) (AssocTree.arity g) =>
               AssocTree.eval b.1 b.2) B)
       revert xs h
       rw [e1, e2]
       intro xs h
       have key := split_blocks (ar := AssocTree.arity) (m := t₁.arity) (n := t₂.arity) B
-        (k := AssocTree.arity (AssocOp.graft t₁
+        (k := AssocTree.arity (BinaryTreeOp.graft t₁
           ((Vec.split (m := t₁.arity) (n := t₂.arity) B).1.map Sigma.fst)))
-        (l := AssocTree.arity (AssocOp.graft t₂
+        (l := AssocTree.arity (BinaryTreeOp.graft t₂
           ((Vec.split (m := t₁.arity) (n := t₂.arity) B).2.map Sigma.fst)))
-        (by rw [AssocOp.arity_graft, Vec.toList_map, List.map_map]; rfl) xs h
+        (by rw [BinaryTreeOp.arity_graft, Vec.toList_map, List.map_map]; rfl) xs h
       rw [AssocTree.eval_node, eval_graft t₁ _ _ key.1, eval_graft t₂ _ _ key.2]
 
 /-- The action of binary trees on loops: concatenate in the order that the tree prescribes. -/
 noncomputable def loopOperadAction (A : Type u) (a : A) :
-    OperadAction AssocOp assocOperad (LoopSpace A a) where
-  act := fun op xs => AssocOp.act op xs
+    OperadAction BinaryTreeOp binaryTreeOperad (LoopSpace A a) where
+  act := fun op xs => BinaryTreeOp.act op xs
   act_unit := fun xs x h => by
     match xs, h with
     | Vec.cons y Vec.nil, h => exact (List.cons.inj h).1
@@ -489,20 +500,20 @@ theorem loop_action_factors {A : Type u} {a : A} : ∀ (t : AssocTree)
 /-! ## Operad Laws from Path Composition -/
 
 /-- Binary composition tree. -/
-noncomputable def assocTreeBinary : AssocOp :=
+noncomputable def assocTreeBinary : BinaryTreeOp :=
   AssocTree.node AssocTree.leaf AssocTree.leaf
 
 /-- Left-associated arity-3 tree. -/
-noncomputable def assocTreeTripleLeft : AssocOp :=
+noncomputable def assocTreeTripleLeft : BinaryTreeOp :=
   AssocTree.node (AssocTree.node AssocTree.leaf AssocTree.leaf) AssocTree.leaf
 
 /-- Right-associated arity-3 tree. -/
-noncomputable def assocTreeTripleRight : AssocOp :=
+noncomputable def assocTreeTripleRight : BinaryTreeOp :=
   AssocTree.node AssocTree.leaf (AssocTree.node AssocTree.leaf AssocTree.leaf)
 
-/-- The two trees with three leaves are different operations of `assocOperad`. -/
-theorem assocOperad_not_associative :
-    assocOperad.arity assocTreeTripleLeft = assocOperad.arity assocTreeTripleRight ∧
+/-- The two trees with three leaves are different operations of `binaryTreeOperad`. -/
+theorem binaryTreeOperad_not_associative :
+    binaryTreeOperad.arity assocTreeTripleLeft = binaryTreeOperad.arity assocTreeTripleRight ∧
       assocTreeTripleLeft ≠ assocTreeTripleRight :=
   ⟨rfl, fun h => by injection h with h _; exact AssocTree.noConfusion h⟩
 
@@ -511,86 +522,86 @@ theorem associativeOperad_unique {m n : Nat}
     (h : associativeOperad.arity m = associativeOperad.arity n) : m = n := h
 
 /-- Binary grafting is tree node formation. -/
-theorem assoc_operad_graft_binary (x y : AssocOp) :
-    assocOperad.graft assocTreeBinary (Vec.of2 x y) = AssocTree.node x y := by
+theorem binaryTreeOperad_graft_binary (x y : BinaryTreeOp) :
+    binaryTreeOperad.graft assocTreeBinary (Vec.of2 x y) = AssocTree.node x y := by
   rfl
 
 /-- Left-associated ternary grafting. -/
-theorem assoc_operad_graft_triple_left (x y z : AssocOp) :
-    assocOperad.graft assocTreeTripleLeft (Vec.of3 x y z) =
+theorem binaryTreeOperad_graft_triple_left (x y z : BinaryTreeOp) :
+    binaryTreeOperad.graft assocTreeTripleLeft (Vec.of3 x y z) =
       AssocTree.node (AssocTree.node x y) z := by
   rfl
 
 /-- Right-associated ternary grafting. -/
-theorem assoc_operad_graft_triple_right (x y z : AssocOp) :
-    assocOperad.graft assocTreeTripleRight (Vec.of3 x y z) =
+theorem binaryTreeOperad_graft_triple_right (x y z : BinaryTreeOp) :
+    binaryTreeOperad.graft assocTreeTripleRight (Vec.of3 x y z) =
       AssocTree.node x (AssocTree.node y z) := by
   rfl
 
 /-- Two nested binary grafts on the left are one graft into the left tree with three leaves. -/
-theorem assoc_operad_associativity_left_explicit (x y z : AssocOp) :
-    assocOperad.graft assocTreeBinary
-      (Vec.of2 (assocOperad.graft assocTreeBinary (Vec.of2 x y)) z) =
-    assocOperad.graft assocTreeTripleLeft (Vec.of3 x y z) := by
+theorem binaryTreeOperad_graft_nested_left (x y z : BinaryTreeOp) :
+    binaryTreeOperad.graft assocTreeBinary
+      (Vec.of2 (binaryTreeOperad.graft assocTreeBinary (Vec.of2 x y)) z) =
+    binaryTreeOperad.graft assocTreeTripleLeft (Vec.of3 x y z) := by
   rfl
 
 /-- Two nested binary grafts on the right are one graft into the right tree with three
 leaves. -/
-theorem assoc_operad_associativity_right_explicit (x y z : AssocOp) :
-    assocOperad.graft assocTreeBinary
-      (Vec.of2 x (assocOperad.graft assocTreeBinary (Vec.of2 y z))) =
-    assocOperad.graft assocTreeTripleRight (Vec.of3 x y z) := by
+theorem binaryTreeOperad_graft_nested_right (x y z : BinaryTreeOp) :
+    binaryTreeOperad.graft assocTreeBinary
+      (Vec.of2 x (binaryTreeOperad.graft assocTreeBinary (Vec.of2 y z))) =
+    binaryTreeOperad.graft assocTreeTripleRight (Vec.of3 x y z) := by
   rfl
 
 /-- Unit operation acts as identity on loop inputs. -/
-theorem assoc_operad_action_unit {A : Type u} {a : A} (p : LoopSpace A a) :
-    AssocOp.act assocOperad.unit (Vec.singleton p) = p := by
+theorem binaryTreeOperad_action_unit {A : Type u} {a : A} (p : LoopSpace A a) :
+    BinaryTreeOp.act binaryTreeOperad.unit (Vec.singleton p) = p := by
   rfl
 
 /-- Associativity law for the loop operad action. -/
 noncomputable def loop_action_associativity {A : Type u} {a : A}
     (p q r : LoopSpace A a) :
-    RwEq (AssocOp.act assocTreeTripleLeft (Vec.of3 p q r))
-      (AssocOp.act assocTreeTripleRight (Vec.of3 p q r)) :=
+    RwEq (BinaryTreeOp.act assocTreeTripleLeft (Vec.of3 p q r))
+      (BinaryTreeOp.act assocTreeTripleRight (Vec.of3 p q r)) :=
   Homotopy.LoopSpaceAlgebra.comp_assoc_rweq (A := A) (a := a) p q r
 
 /-- Left unit law for binary loop composition in the operad action. -/
 noncomputable def loop_action_unit_left {A : Type u} {a : A}
     (p : LoopSpace A a) :
-    RwEq (AssocOp.act assocTreeBinary
+    RwEq (BinaryTreeOp.act assocTreeBinary
       (Vec.of2 (LoopSpace.id (A := A) (a := a)) p)) p :=
   Homotopy.LoopSpaceAlgebra.id_comp_rweq (A := A) (a := a) p
 
 /-- Right unit law for binary loop composition in the operad action. -/
 noncomputable def loop_action_unit_right {A : Type u} {a : A}
     (p : LoopSpace A a) :
-    RwEq (AssocOp.act assocTreeBinary
+    RwEq (BinaryTreeOp.act assocTreeBinary
       (Vec.of2 p (LoopSpace.id (A := A) (a := a)))) p :=
   Homotopy.LoopSpaceAlgebra.comp_id_rweq (A := A) (a := a) p
 
 /-- Associativity for nested binary operad action on loops. -/
 noncomputable def loop_action_associativity_binary {A : Type u} {a : A}
     (p q r : LoopSpace A a) :
-    RwEq (AssocOp.act assocTreeBinary
-      (Vec.of2 (AssocOp.act assocTreeBinary (Vec.of2 p q)) r))
-      (AssocOp.act assocTreeBinary
-        (Vec.of2 p (AssocOp.act assocTreeBinary (Vec.of2 q r)))) :=
+    RwEq (BinaryTreeOp.act assocTreeBinary
+      (Vec.of2 (BinaryTreeOp.act assocTreeBinary (Vec.of2 p q)) r))
+      (BinaryTreeOp.act assocTreeBinary
+        (Vec.of2 p (BinaryTreeOp.act assocTreeBinary (Vec.of2 q r)))) :=
   Homotopy.LoopSpaceAlgebra.comp_assoc_rweq (A := A) (a := a) p q r
 
 /-- Left unit compatibility for binary operad action written via operad unit. -/
 noncomputable def loop_action_unit_left_via_operad_unit {A : Type u} {a : A}
     (p q : LoopSpace A a) :
-    RwEq (AssocOp.act assocTreeBinary
-      (Vec.of2 (AssocOp.act assocOperad.unit (Vec.singleton p)) q))
-      (AssocOp.act assocTreeBinary (Vec.of2 p q)) := by
+    RwEq (BinaryTreeOp.act assocTreeBinary
+      (Vec.of2 (BinaryTreeOp.act binaryTreeOperad.unit (Vec.singleton p)) q))
+      (BinaryTreeOp.act assocTreeBinary (Vec.of2 p q)) := by
   exact rweq_of_eq rfl
 
 /-- Right unit compatibility for binary operad action written via operad unit. -/
 noncomputable def loop_action_unit_right_via_operad_unit {A : Type u} {a : A}
     (p q : LoopSpace A a) :
-    RwEq (AssocOp.act assocTreeBinary
-      (Vec.of2 p (AssocOp.act assocOperad.unit (Vec.singleton q))))
-      (AssocOp.act assocTreeBinary (Vec.of2 p q)) := by
+    RwEq (BinaryTreeOp.act assocTreeBinary
+      (Vec.of2 p (BinaryTreeOp.act binaryTreeOperad.unit (Vec.singleton q))))
+      (BinaryTreeOp.act assocTreeBinary (Vec.of2 p q)) := by
   exact rweq_of_eq rfl
 
 /-- The associativity and unit laws of loop concatenation, as rewrites.  The operad action
@@ -685,41 +696,41 @@ theorem symm2_comp_assoc (σ τ υ : Symm2) :
 /-- Interchange of binary operad action with composed symmetric action. -/
 noncomputable def symm2_act_comp_interchange {A : Type u} {a : A}
     (σ τ : Symm2) (p q : LoopSpace A a) :
-    RwEq (AssocOp.act assocTreeBinary
+    RwEq (BinaryTreeOp.act assocTreeBinary
       (Symm2.actVec2 (Symm2.comp σ τ) (Vec.of2 p q)))
-      (AssocOp.act assocTreeBinary
+      (BinaryTreeOp.act assocTreeBinary
         (Symm2.actVec2 σ (Symm2.actVec2 τ (Vec.of2 p q)))) := by
   cases σ <;> cases τ <;> exact rweq_of_eq rfl
 
 /-- Interchange law between loop composition and the `S₂`-action on inputs. -/
 noncomputable def loop_action_s2_interchange {A : Type u} {a : A}
     (σ : Symm2) (p q : LoopSpace A a) :
-    RwEq (AssocOp.act assocTreeBinary (Symm2.actVec2 σ (Vec.of2 p q)))
+    RwEq (BinaryTreeOp.act assocTreeBinary (Symm2.actVec2 σ (Vec.of2 p q)))
       (match σ with
-       | Symm2.id => AssocOp.act assocTreeBinary (Vec.of2 p q)
-       | Symm2.swap => AssocOp.act assocTreeBinary (Vec.of2 q p)) := by
+       | Symm2.id => BinaryTreeOp.act assocTreeBinary (Vec.of2 p q)
+       | Symm2.swap => BinaryTreeOp.act assocTreeBinary (Vec.of2 q p)) := by
   cases σ <;> exact rweq_of_eq rfl
 
 /-- Identity permutation leaves binary operad action unchanged. -/
 noncomputable def loop_action_s2_interchange_id {A : Type u} {a : A}
     (p q : LoopSpace A a) :
-    RwEq (AssocOp.act assocTreeBinary (Symm2.actVec2 Symm2.id (Vec.of2 p q)))
-      (AssocOp.act assocTreeBinary (Vec.of2 p q)) := by
+    RwEq (BinaryTreeOp.act assocTreeBinary (Symm2.actVec2 Symm2.id (Vec.of2 p q)))
+      (BinaryTreeOp.act assocTreeBinary (Vec.of2 p q)) := by
   exact rweq_of_eq rfl
 
 /-- Swap permutation interchanges binary operad action inputs. -/
 noncomputable def loop_action_s2_interchange_swap {A : Type u} {a : A}
     (p q : LoopSpace A a) :
-    RwEq (AssocOp.act assocTreeBinary (Symm2.actVec2 Symm2.swap (Vec.of2 p q)))
-      (AssocOp.act assocTreeBinary (Vec.of2 q p)) := by
+    RwEq (BinaryTreeOp.act assocTreeBinary (Symm2.actVec2 Symm2.swap (Vec.of2 p q)))
+      (BinaryTreeOp.act assocTreeBinary (Vec.of2 q p)) := by
   exact rweq_of_eq rfl
 
 /-- Interchange for composed `S₂` actions on binary operad inputs. -/
 noncomputable def loop_action_s2_interchange_comp {A : Type u} {a : A}
     (σ τ : Symm2) (p q : LoopSpace A a) :
-    RwEq (AssocOp.act assocTreeBinary
+    RwEq (BinaryTreeOp.act assocTreeBinary
       (Symm2.actVec2 (Symm2.comp σ τ) (Vec.of2 p q)))
-      (AssocOp.act assocTreeBinary
+      (BinaryTreeOp.act assocTreeBinary
         (Symm2.actVec2 σ (Symm2.actVec2 τ (Vec.of2 p q)))) :=
   symm2_act_comp_interchange (A := A) (a := a) σ τ p q
 
@@ -734,27 +745,27 @@ noncomputable def loop_action_binary_distribute {A : Type u} {a : A}
 three leaves. -/
 noncomputable def associahedron_k3 {A : Type u} {a : A}
     (p q r : LoopSpace A a) :
-    RwEq (AssocOp.act assocTreeTripleLeft (Vec.of3 p q r))
-      (AssocOp.act assocTreeTripleRight (Vec.of3 p q r)) :=
+    RwEq (BinaryTreeOp.act assocTreeTripleLeft (Vec.of3 p q r))
+      (BinaryTreeOp.act assocTreeTripleRight (Vec.of3 p q r)) :=
   loop_action_associativity p q r
 
 /-- Grafting unit leaves the binary tree unchanged. -/
-theorem assoc_operad_graft_unit_binary :
-    assocOperad.graft assocTreeBinary
-      (Vec.of2 AssocOp.unit AssocOp.unit) = assocTreeBinary := by
+theorem binaryTreeOperad_graft_unit_binary :
+    binaryTreeOperad.graft assocTreeBinary
+      (Vec.of2 BinaryTreeOp.unit BinaryTreeOp.unit) = assocTreeBinary := by
   rfl
 
 /-- Operad action on singleton vector reduces to the identity map. -/
 theorem loop_action_singleton {A : Type u} {a : A} (p : LoopSpace A a) :
-    AssocOp.act AssocTree.leaf (Vec.singleton p) = p := by
+    BinaryTreeOp.act AssocTree.leaf (Vec.singleton p) = p := by
   rfl
 
 /-- Swap followed by swap on binary operad action returns to original. -/
 theorem loop_action_swap_involutive {A : Type u} {a : A}
     (p q : LoopSpace A a) :
-    AssocOp.act assocTreeBinary
+    BinaryTreeOp.act assocTreeBinary
       (Symm2.actVec2 Symm2.swap (Symm2.actVec2 Symm2.swap (Vec.of2 p q))) =
-    AssocOp.act assocTreeBinary (Vec.of2 p q) := by
+    BinaryTreeOp.act assocTreeBinary (Vec.of2 p q) := by
   rfl
 
 /-- Binary tree has arity 2. -/
@@ -772,21 +783,21 @@ theorem assocTreeTripleRight_arity : AssocTree.arity assocTreeTripleRight = 3 :=
 /-! ## Associahedron Coherence -/
 
 /-- Left-associated arity-4 operation. -/
-noncomputable def assocTreeLeft : AssocOp :=
+noncomputable def assocTreeLeft : BinaryTreeOp :=
   AssocTree.node
     (AssocTree.node (AssocTree.node AssocTree.leaf AssocTree.leaf) AssocTree.leaf)
     AssocTree.leaf
 
 /-- Right-associated arity-4 operation. -/
-noncomputable def assocTreeRight : AssocOp :=
+noncomputable def assocTreeRight : BinaryTreeOp :=
   AssocTree.node AssocTree.leaf
     (AssocTree.node AssocTree.leaf (AssocTree.node AssocTree.leaf AssocTree.leaf))
 
 /-- A rewrite between the actions of the two outer trees with four leaves. -/
 noncomputable def associahedron_k4_edge {A : Type u} {a : A}
     (p q r s : LoopSpace A a) :
-    RwEq (AssocOp.act assocTreeLeft (Vec.of4 p q r s))
-      (AssocOp.act assocTreeRight (Vec.of4 p q r s)) :=
+    RwEq (BinaryTreeOp.act assocTreeLeft (Vec.of4 p q r s))
+      (BinaryTreeOp.act assocTreeRight (Vec.of4 p q r s)) :=
   HigherCoherenceDerived.k4_route_short p q r s
 
 /-- The associahedron K₄ for loops: the two routes around the pentagon, from the action of
@@ -794,11 +805,49 @@ noncomputable def associahedron_k4_edge {A : Type u} {a : A}
 noncomputable def associahedron_k4 {A : Type u} {a : A}
     (p q r s : LoopSpace A a) :
     OmegaGroupoid.RwEq₃
-      (p := AssocOp.act assocTreeLeft (Vec.of4 p q r s))
-      (q := AssocOp.act assocTreeRight (Vec.of4 p q r s))
+      (p := BinaryTreeOp.act assocTreeLeft (Vec.of4 p q r s))
+      (q := BinaryTreeOp.act assocTreeRight (Vec.of4 p q r s))
       (HigherCoherenceDerived.k4_route_short p q r s)
       (HigherCoherenceDerived.k4_route_long p q r s) :=
   HigherCoherenceDerived.k4_pentagon_commutes p q r s
+
+/-! ## Former names -/
+
+@[deprecated binaryTreeOperad (since := "2026-12-23")]
+alias assocOperad := binaryTreeOperad
+
+@[deprecated BinaryTreeOp (since := "2026-12-23")]
+alias AssocOp := BinaryTreeOp
+
+@[deprecated binaryTreeOperad_not_associative (since := "2026-12-23")]
+alias assocOperad_not_associative := binaryTreeOperad_not_associative
+
+@[deprecated binaryTreeOperad_action_unit (since := "2026-12-23")]
+alias assoc_operad_action_unit := binaryTreeOperad_action_unit
+
+@[deprecated binaryTreeOperad_graft_nested_left (since := "2026-12-23")]
+alias assoc_operad_associativity_left_explicit := binaryTreeOperad_graft_nested_left
+
+@[deprecated binaryTreeOperad_graft_nested_right (since := "2026-12-23")]
+alias assoc_operad_associativity_right_explicit := binaryTreeOperad_graft_nested_right
+
+@[deprecated binaryTreeOperad_graft_binary (since := "2026-12-23")]
+alias assoc_operad_graft_binary := binaryTreeOperad_graft_binary
+
+@[deprecated binaryTreeOperad_graft_triple_left (since := "2026-12-23")]
+alias assoc_operad_graft_triple_left := binaryTreeOperad_graft_triple_left
+
+@[deprecated binaryTreeOperad_graft_triple_right (since := "2026-12-23")]
+alias assoc_operad_graft_triple_right := binaryTreeOperad_graft_triple_right
+
+@[deprecated binaryTreeOperad_graft_unit_binary (since := "2026-12-23")]
+alias assoc_operad_graft_unit_binary := binaryTreeOperad_graft_unit_binary
+
+@[deprecated binaryTreeOperad_unit_arity (since := "2026-12-23")]
+alias assoc_operad_unit_arity := binaryTreeOperad_unit_arity
+
+@[deprecated binaryTreeOperad_unit_left (since := "2026-12-23")]
+alias assoc_operad_unit_left := binaryTreeOperad_unit_left
 
 end OperadicStructure
 end Path

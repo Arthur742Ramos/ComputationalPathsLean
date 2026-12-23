@@ -13,6 +13,7 @@ IV, VI and VII, and, for hyperdoctrines, F. W. Lawvere, *Adjointness in foundati
 -/
 
 import ComputationalPaths.Path.Basic.Core
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -1525,47 +1526,67 @@ theorem logical_preserves_triple_comp_toEq (LF : LogicalFunctor E F TE TF ΩE Ω
 
 /-! ## Assignments of objects and truth values to a theory -/
 
-/-- The names used by a theory: its sorts, its relation and function symbols and names for its
-axioms.  The arities of the symbols and the formulas of the axioms are not recorded, so this is
-not yet a geometric theory. -/
-structure GeomTheory where
+/-- The names used by a theory: its sorts, its relation and function symbols and names for
+its axioms.  A geometric theory has arities for the symbols and formulas for the axioms as
+well, and they are not recorded here. -/
+structure TheoryNames where
   Sort_ : Type u
   RelSymbol : Type u
   FunSymbol : Type u
   axioms_ : Type u
 
-/-- An assignment of an object to each sort and of a truth value `1 → Ω` to each relation symbol of
-a `GeomTheory`.  This is not a classifying topos: function symbols are not interpreted, no axiom
-is required to hold, and no universal property is stated. -/
-structure ClassTopos.{u_1} (C : Cat.{u,v}) (T : Terminal C)
+/-- An assignment of an object to each sort and of a truth value `1 → Ω` to each relation
+symbol of a `TheoryNames`.  This is not a classifying topos: function symbols are not
+interpreted, no axiom is required to hold, and no universal property is stated. -/
+structure TheoryAssignment.{u_1} (C : Cat.{u,v}) (T : Terminal C)
     (Ω : SubobjectClassifier C T) where
-  theory : GeomTheory.{u_1}
-  generic_model_obj : GeomTheory.Sort_ theory → C.Obj
-  generic_model_rel : GeomTheory.RelSymbol theory → C.Hom T.one Ω.Ω
+  theory : TheoryNames.{u_1}
+  sortObj : TheoryNames.Sort_ theory → C.Obj
+  relValue : TheoryNames.RelSymbol theory → C.Hom T.one Ω.Ω
 
 /-- The constant path at the object of a sort. -/
-noncomputable def class_topos_model_path {D : Cat.{u,v}} {TD : Terminal D}
+noncomputable def theoryAssignment_sort_path {D : Cat.{u,v}} {TD : Terminal D}
     {ΩD : SubobjectClassifier D TD}
-    (CT : ClassTopos D TD ΩD) (s : CT.theory.Sort_) :
-    Path (CT.generic_model_obj s) (CT.generic_model_obj s) :=
+    (CT : TheoryAssignment D TD ΩD) (s : CT.theory.Sort_) :
+    Path (CT.sortObj s) (CT.sortObj s) :=
   Path.refl _
 
 /-- The constant path at the truth value of a symbol. -/
-noncomputable def class_topos_rel_path {D : Cat.{u,v}} {TD : Terminal D}
+noncomputable def theoryAssignment_rel_path {D : Cat.{u,v}} {TD : Terminal D}
     {ΩD : SubobjectClassifier D TD}
-    (CT : ClassTopos D TD ΩD) (r : CT.theory.RelSymbol) :
-    Path (CT.generic_model_rel r) (CT.generic_model_rel r) :=
+    (CT : TheoryAssignment D TD ΩD) (r : CT.theory.RelSymbol) :
+    Path (CT.relValue r) (CT.relValue r) :=
   Path.refl _
 
-theorem class_topos_model_path_toEq {D : Cat.{u,v}} {TD : Terminal D}
+theorem theoryAssignment_sort_path_toEq {D : Cat.{u,v}} {TD : Terminal D}
     {ΩD : SubobjectClassifier D TD}
-    (CT : ClassTopos D TD ΩD) (s : CT.theory.Sort_) :
-    (class_topos_model_path CT s).toEq = rfl := rfl
+    (CT : TheoryAssignment D TD ΩD) (s : CT.theory.Sort_) :
+    (theoryAssignment_sort_path CT s).toEq = rfl := rfl
 
-theorem class_topos_rel_path_toEq {D : Cat.{u,v}} {TD : Terminal D}
+theorem theoryAssignment_rel_path_toEq {D : Cat.{u,v}} {TD : Terminal D}
     {ΩD : SubobjectClassifier D TD}
-    (CT : ClassTopos D TD ΩD) (r : CT.theory.RelSymbol) :
-    (class_topos_rel_path CT r).toEq = rfl := rfl
+    (CT : TheoryAssignment D TD ΩD) (r : CT.theory.RelSymbol) :
+    (theoryAssignment_rel_path CT r).toEq = rfl := rfl
+
+/-! ## Former names -/
+
+@[deprecated TheoryNames (since := "2026-12-23")]
+alias GeomTheory := TheoryNames
+
+@[deprecated TheoryAssignment (since := "2026-12-23")]
+alias ClassTopos := TheoryAssignment
+
+@[deprecated theoryAssignment_sort_path (since := "2026-12-23")]
+alias class_topos_model_path := theoryAssignment_sort_path
+
+@[deprecated theoryAssignment_rel_path (since := "2026-12-23")]
+alias class_topos_rel_path := theoryAssignment_rel_path
+
+@[deprecated theoryAssignment_sort_path_toEq (since := "2026-12-23")]
+alias class_topos_model_path_toEq := theoryAssignment_sort_path_toEq
+
+@[deprecated theoryAssignment_rel_path_toEq (since := "2026-12-23")]
+alias class_topos_rel_path_toEq := theoryAssignment_rel_path_toEq
 
 end CategoricalLogic
 end Path

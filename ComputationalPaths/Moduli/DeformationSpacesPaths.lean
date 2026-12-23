@@ -6,9 +6,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Moduli deformation spaces with computational paths
 
-`DeformationSpacePathData` is a sequence of objects with a path from each one to the one before
-and from the first one to a special object. A path exists only between equal objects, so this
-covers only constant families (`fiber_eq_special`).
+`ConstantFamilyPathData` is a sequence of objects with a path from each one to the one
+before and from the first one to a special object. A path exists only between equal
+objects, so this covers only constant families (`fiber_eq_special`).
 
 `FormalFamily` is the notion that allows the fibres to vary. It is a formal deformation over the
 `p`-adic integers in terms of rings: a sequence of rings `Aₙ`, flat over `ℤ/pⁿ⁺¹`, with
@@ -31,9 +31,9 @@ open Path
 universe u
 
 /-- A constant family with explicit paths between nearby fibers. The paths make all fibers equal to
-the special one (`DeformationSpacePathData.fiber_eq_special`). For fibers that vary see
+the special one (`ConstantFamilyPathData.fiber_eq_special`). For fibers that vary see
 `FormalFamily`. -/
-structure DeformationSpacePathData (X : Type u) where
+structure ConstantFamilyPathData (X : Type u) where
   /-- Formal family of fibers indexed by a chart parameter. -/
   fiber : Nat → X
   /-- Distinguished special fiber. -/
@@ -43,9 +43,9 @@ structure DeformationSpacePathData (X : Type u) where
   /-- One-step transition in the formal parameter direction. -/
   transition : ∀ n : Nat, Path (fiber (n + 1)) (fiber n)
 
-namespace DeformationSpacePathData
+namespace ConstantFamilyPathData
 
-variable {X : Type u} (D : DeformationSpacePathData X)
+variable {X : Type u} (D : ConstantFamilyPathData X)
 
 /-- Transport along parameter paths. -/
 noncomputable def transport {n m : Nat} (p : Path n m) : Path (D.fiber n) (D.fiber m) :=
@@ -63,16 +63,16 @@ theorem fiber_eq_special (n : Nat) : D.fiber n = D.specialFiber := (D.specialize
 noncomputable def specializeLoop (n : Nat) : Path (D.fiber (n + 1)) (D.fiber (n + 1)) :=
   Path.trans (D.specializeFrom (n + 1)) (Path.symm (D.specializeFrom (n + 1)))
 
-/-- Primitive normalization steps for deformation-space path expressions. -/
-inductive DeformationSpaceStep : {a b : X} → Path a b → Path a b → Type u
+/-- Primitive normalization steps for path expressions between fibers. -/
+inductive ConstantFamilyStep : {a b : X} → Path a b → Path a b → Type u
   | contract_right {a b : X} (p : Path a b) :
-      DeformationSpaceStep (Path.trans p (Path.refl b)) p
+      ConstantFamilyStep (Path.trans p (Path.refl b)) p
   | contract_left {a b : X} (p : Path a b) :
-      DeformationSpaceStep (Path.trans (Path.refl a) p) p
+      ConstantFamilyStep (Path.trans (Path.refl a) p) p
 
-/-- Deformation-space primitive steps induce global rewrite equivalences. -/
-noncomputable def DeformationSpaceStep.to_rweq {a b : X} {p q : Path a b}
-    (h : DeformationSpaceStep p q) : RwEq p q := by
+/-- These steps induce rewrite equivalences. -/
+noncomputable def ConstantFamilyStep.to_rweq {a b : X} {p q : Path a b}
+    (h : ConstantFamilyStep p q) : RwEq p q := by
   cases h
   · exact rweq_of_step (Path.Step.trans_refl_right _)
   · exact rweq_of_step (Path.Step.trans_refl_left _)
@@ -93,7 +93,7 @@ noncomputable def specializeLoop_contract (n : Nat) :
     RwEq (D.specializeLoop n) (Path.refl (D.fiber (n + 1))) :=
   rweq_cmpA_inv_right (D.specializeFrom (n + 1))
 
-/-- A section through the deformation family with explicit path lifts. -/
+/-- A section through the constant family with explicit path lifts. -/
 structure Section where
   value : Nat → X
   lift : ∀ n : Nat, Path (value n) (D.fiber n)
@@ -118,14 +118,22 @@ noncomputable def specializeAtZero_cancel_left (s : D.Section) :
 
 end Section
 
-end DeformationSpacePathData
+end ConstantFamilyPathData
 
-/-- Constant deformation-space model on `Nat`. -/
-noncomputable def constantNatDeformation : DeformationSpacePathData Nat where
+/-- The constant family with the value 0. -/
+noncomputable def constantNatFamily : ConstantFamilyPathData Nat where
   fiber := fun _ => 0
   specialFiber := 0
   specialize := Path.refl 0
   transition := fun _ => Path.refl 0
+
+/-! ## Former names -/
+
+@[deprecated ConstantFamilyPathData (since := "2026-12-23")]
+alias DeformationSpacePathData := ConstantFamilyPathData
+
+@[deprecated constantNatFamily (since := "2026-12-23")]
+alias constantNatDeformation := constantNatFamily
 
 /-! ## Families with varying fibers -/
 
@@ -211,9 +219,9 @@ noncomputable def integerSection (p : Nat) (hp : 0 < p) (z : Int) : (residues p 
   liftPath := fun n => Path.stepChain
     (map_intCast (ZMod.castHom (pow_dvd_pow p (Nat.le_succ (n + 1))) (ZMod (p ^ (n + 1)))) z)
 
-/-- The fibers `ℤ/2` and `ℤ/4` differ, so the family isn't a `DeformationSpacePathData`. -/
+/-- The fibers `ℤ/2` and `ℤ/4` differ, so the family isn't a `ConstantFamilyPathData`. -/
 theorem residues_not_constant :
-    ¬ ∃ D : DeformationSpacePathData Type, D.fiber = (residues 2 (by decide)).fiber := by
+    ¬ ∃ D : ConstantFamilyPathData Type, D.fiber = (residues 2 (by decide)).fiber := by
   rintro ⟨D, h⟩
   have h1 : ZMod (2 ^ (1 + 1)) = ZMod (2 ^ (0 + 1)) :=
     (congrFun h 1).symm.trans ((D.transition 0).toEq.trans (congrFun h 0))

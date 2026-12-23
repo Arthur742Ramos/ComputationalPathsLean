@@ -26,8 +26,8 @@ This module records both parts separately, and both only on the level of equatio
 
 No 2-category, functor or natural transformation is constructed.
 
-The older record `CatQuantumGroupPathData` has equations with similar names that are not those of
-a categorified quantum group; see its docstring.
+`CommutingOperatorsPathData` is a separate record: an operation and three maps with four
+equations. These aren't the relations of a categorified quantum group; see its docstring.
 
 ## References
 
@@ -52,16 +52,16 @@ inductive CatQGroupStep : Type
   | biadjunctionCounit
   | bubble
 
-/-- An operation `tensor` and three maps `e1`, `f1`, `shift` with four equations. This isn't a
-categorified quantum group, whose relations are recorded by `SlTwoActionPathData` and
-`NilHeckePathData`:
+/-- An operation `tensor` and three maps `e1`, `f1`, `shift` with four equations. The
+values of `e1` and `f1` commute under `tensor`. The relations of a categorified quantum
+group are different ones, and `SlTwoActionPathData` and `NilHeckePathData` record them:
 
 - `crossingPath` exchanges `e1 X` and `f1 Y` without the term that depends on the weight;
 - `nilHeckePath` is a path from an element to itself, so it is no condition;
 - `unitPath` and `counitPath` say that `f1 (e1 X)` and `e1 (f1 X)` do nothing to `shift X`, while
   the unit and the counit of an adjunction are transformations that aren't invertible;
 - `braidHexagonPath` is a case of the associative law. -/
-structure CatQuantumGroupPathData (Obj : Type u) where
+structure CommutingOperatorsPathData (Obj : Type u) where
   tensor : Obj → Obj → Obj
   shift : Obj → Obj
   e1 : Obj → Obj
@@ -87,10 +87,10 @@ structure CatQuantumGroupPathData (Obj : Type u) where
       Path (tensor (tensor (e1 X) (f1 Y)) (shift Z))
         (tensor (e1 X) (tensor (f1 Y) (shift Z)))
 
-namespace CatQuantumGroupPathData
+namespace CommutingOperatorsPathData
 
 variable {Obj : Type u}
-variable (Q : CatQuantumGroupPathData Obj)
+variable (Q : CommutingOperatorsPathData Obj)
 
 /-- Step witness: right-unit normalization for crossings. -/
 noncomputable def crossing_step (X Y : Obj) :
@@ -177,10 +177,10 @@ noncomputable def unitCounit_cancel_rweq (X : Obj) :
       (Path.refl (Q.tensor (Q.e1 (Q.f1 X)) (Q.shift X))) :=
   rweq_cmpA_inv_left (Q.unitCounitTrianglePath X)
 
-end CatQuantumGroupPathData
+end CommutingOperatorsPathData
 
 /-- The model with one element. -/
-noncomputable def trivialCatQuantumGroupPathData : CatQuantumGroupPathData PUnit where
+noncomputable def trivialCommutingOperatorsPathData : CommutingOperatorsPathData PUnit where
   tensor := fun _ _ => PUnit.unit
   shift := fun _ => PUnit.unit
   e1 := fun _ => PUnit.unit
@@ -190,6 +190,14 @@ noncomputable def trivialCatQuantumGroupPathData : CatQuantumGroupPathData PUnit
   unitPath := fun _ => Path.refl PUnit.unit
   counitPath := fun _ => Path.refl PUnit.unit
   braidHexagonPath := fun _ _ _ => Path.refl PUnit.unit
+
+/-! ## Former names -/
+
+@[deprecated CommutingOperatorsPathData (since := "2026-12-23")]
+alias CatQuantumGroupPathData := CommutingOperatorsPathData
+
+@[deprecated trivialCommutingOperatorsPathData (since := "2026-12-23")]
+alias trivialCatQuantumGroupPathData := trivialCommutingOperatorsPathData
 
 /-! ## Actions on isomorphism classes -/
 

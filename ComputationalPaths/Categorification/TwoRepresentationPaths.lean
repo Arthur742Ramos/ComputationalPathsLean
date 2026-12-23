@@ -300,7 +300,7 @@ end QuantumAction
 
 /-- Compatibility data between categorified quantum groups and a 2-representation. -/
 structure QuantumTwoRepBridge (Obj : Type u)
-    (Q : CatQuantumGroupPathData Obj)
+    (Q : CommutingOperatorsPathData Obj)
     (T : TwoRepresentationPathData Obj) where
   eActionPath :
     ∀ X : Obj, Path (T.actObj (Q.e1 X)) (Q.e1 (T.actObj X))
@@ -317,7 +317,7 @@ structure QuantumTwoRepBridge (Obj : Type u)
 namespace QuantumTwoRepBridge
 
 variable {Obj : Type u}
-variable {Q : CatQuantumGroupPathData Obj}
+variable {Q : CommutingOperatorsPathData Obj}
 variable {T : TwoRepresentationPathData Obj}
 variable (B : QuantumTwoRepBridge Obj Q T)
 
@@ -364,7 +364,7 @@ noncomputable def trivialTwoRepresentationPathData : TwoRepresentationPathData P
 /-- Trivial bridge between the trivial categorified quantum group and 2-representation. -/
 noncomputable def trivialQuantumTwoRepBridge :
     QuantumTwoRepBridge PUnit
-      trivialCatQuantumGroupPathData
+      trivialCommutingOperatorsPathData
       trivialTwoRepresentationPathData where
   eActionPath := fun _ => Path.refl PUnit.unit
   fActionPath := fun _ => Path.refl PUnit.unit

@@ -76,24 +76,24 @@ theorem smooth_iff (x : X) :
 
 /-- Deformation invariance of virtual classes along specialization paths. -/
 noncomputable def deformationInvariantClass
-    (D : DeformationSpacePathData X) (n : Nat) :
+    (D : ConstantFamilyPathData X) (n : Nat) :
     Path (C.classOf (D.fiber n)) (C.classOf D.specialFiber) :=
   Path.congrArg C.classOf (D.specializeFrom n)
 
 /-- Deformation invariance of expected dimensions along specialization paths. -/
 noncomputable def deformationInvariantDim
-    (D : DeformationSpacePathData X) (n : Nat) :
+    (D : ConstantFamilyPathData X) (n : Nat) :
     Path (C.expectedDim (D.fiber n)) (C.expectedDim D.specialFiber) :=
   Path.congrArg C.expectedDim (D.specializeFrom n)
 
 /-- Deformation invariance of obstruction ranks along specialization paths. -/
 noncomputable def deformationInvariantRank
-    (D : DeformationSpacePathData X) (n : Nat) :
+    (D : ConstantFamilyPathData X) (n : Nat) :
     Path (C.obstructionRank (D.fiber n)) (C.obstructionRank D.specialFiber) :=
   Path.congrArg C.obstructionRank (D.specializeFrom n)
 
 noncomputable def deformationInvariantClass_refl_right_rweq
-    (D : DeformationSpacePathData X) (n : Nat) :
+    (D : ConstantFamilyPathData X) (n : Nat) :
     RwEq
       (Path.trans
         (C.deformationInvariantClass D n)
@@ -102,7 +102,7 @@ noncomputable def deformationInvariantClass_refl_right_rweq
   rweq_of_step (Path.Step.trans_refl_right (C.deformationInvariantClass D n))
 
 noncomputable def deformationInvariantClass_cancel_left
-    (D : DeformationSpacePathData X) (n : Nat) :
+    (D : ConstantFamilyPathData X) (n : Nat) :
     RwEq
       (Path.trans
         (Path.symm (C.deformationInvariantClass D n))
@@ -111,7 +111,7 @@ noncomputable def deformationInvariantClass_cancel_left
   rweq_cmpA_inv_left (C.deformationInvariantClass D n)
 
 noncomputable def deformationInvariantDim_refl_right_rweq
-    (D : DeformationSpacePathData X) (n : Nat) :
+    (D : ConstantFamilyPathData X) (n : Nat) :
     RwEq
       (Path.trans
         (C.deformationInvariantDim D n)
@@ -120,7 +120,7 @@ noncomputable def deformationInvariantDim_refl_right_rweq
   rweq_of_step (Path.Step.trans_refl_right (C.deformationInvariantDim D n))
 
 noncomputable def deformationInvariantRank_refl_left_rweq
-    (D : DeformationSpacePathData X) (n : Nat) :
+    (D : ConstantFamilyPathData X) (n : Nat) :
     RwEq
       (Path.trans
         (Path.refl (C.obstructionRank (D.fiber n)))
