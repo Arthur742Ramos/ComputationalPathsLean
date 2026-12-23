@@ -15,7 +15,6 @@ import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.LNDEQ
 import ComputationalPaths.Path.Rewrite.Termination
-import ComputationalPaths.Path.Rewrite.PathComplexity
 import ComputationalPaths.Path.Rewrite.Confluence
 import ComputationalPaths.Path.Rewrite.ConfluenceProof
 import ComputationalPaths.Path.Rewrite.Normalization
@@ -361,7 +360,6 @@ import ComputationalPaths.Path.Algebra.SimplicialHomotopyTheory
 import ComputationalPaths.Path.Algebra.TorsionTheory
 import ComputationalPaths.Path.Algebra.LocalCohomology
 import ComputationalPaths.Path.Algebra.SchemeMorphisms
-import ComputationalPaths.Path.Algebra.MatroidPaths
 import ComputationalPaths.Path.Algebra.SymmetricFunctions
 import ComputationalPaths.Path.Algebra.ClusterAlgebras
 import ComputationalPaths.Path.Algebra.MatroidTheory
@@ -405,13 +403,7 @@ import ComputationalPaths.Path.Topology.IndexTheoryAdvanced
 import ComputationalPaths.Path.Topology.CharacterVarieties
 import ComputationalPaths.Path.Topology.MorseTheoryAdvanced
 import ComputationalPaths.Path.Topology.CalibrationGeometry
-import ComputationalPaths.Path.Foundations.CubicalTypeTheory
-import ComputationalPaths.Path.Foundations.ModalHomotopyType
-import ComputationalPaths.Path.Foundations.DirectedTypeTheory
-import ComputationalPaths.Path.Foundations.ConstructiveMath
 import ComputationalPaths.Path.Algebra.AnalyticNumberTheory
-import ComputationalPaths.Path.Algebra.AdditiveCombin
-import ComputationalPaths.Path.Algebra.AlgebraicCombinatorics
 import ComputationalPaths.Path.Topology.MicroLocalAnalysis
 import ComputationalPaths.Path.Topology.GeometricAnalysis
 import ComputationalPaths.Path.Algebra.LatticePaths
@@ -494,11 +486,9 @@ import ComputationalPaths.Path.Algebra.CommutativeAlgebraDeep
 import ComputationalPaths.Path.Algebra.CompletionTheoryDeep
 import ComputationalPaths.Path.Algebra.ConcurrencyTheoryDeep
 import ComputationalPaths.Path.Algebra.ConfluenceStructuresDeep
-import ComputationalPaths.Path.Algebra.ConvexPolytopes
 import ComputationalPaths.Path.Algebra.CryptographicProtocolsDeep
 import ComputationalPaths.Path.Algebra.CubicalMethodsDeep
 import ComputationalPaths.Path.Algebra.CubicalPathsDeep
-import ComputationalPaths.Path.Algebra.CubicalTypeTheoryDeep
 import ComputationalPaths.Path.Algebra.DGAlgebraDeep
 import ComputationalPaths.Path.Algebra.DeformationContexts
 import ComputationalPaths.Path.Algebra.DeformationQuantization
@@ -525,7 +515,6 @@ import ComputationalPaths.Path.Algebra.EquationalLogicDeep
 import ComputationalPaths.Path.Algebra.FactorizationAlgebra
 import ComputationalPaths.Path.Algebra.FibrationDeep
 import ComputationalPaths.Path.Algebra.FieldPaths
-import ComputationalPaths.Path.Algebra.FilterPaths
 import ComputationalPaths.Path.Algebra.ForcingSetTheoryDeep
 import ComputationalPaths.Path.Algebra.FormalLanguageDeep
 import ComputationalPaths.Path.Algebra.GaloisCohomologyPaths
@@ -576,8 +565,6 @@ import ComputationalPaths.Path.Algebra.LieGroupDeep
 import ComputationalPaths.Path.Algebra.LocaleTheoryDeep
 import ComputationalPaths.Path.Algebra.LocalizationDeep
 import ComputationalPaths.Path.Algebra.LocalizationPaths
-import ComputationalPaths.Path.Algebra.MatroidPathDeep
-import ComputationalPaths.Path.Algebra.MatroidTheoryDeep
 import ComputationalPaths.Path.Algebra.MazurkiewiczTracesDeep
 -- import ComputationalPaths.Path.Algebra.MeasurePaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Algebra.MilnorWittKTheory
@@ -603,7 +590,6 @@ import ComputationalPaths.Path.Algebra.NielsenSchreier
 import ComputationalPaths.Path.Algebra.NielsenSchreierDerived
 import ComputationalPaths.Path.Algebra.NoncommutativeGeom
 import ComputationalPaths.Path.Algebra.NoncommutativeGeometry
-import ComputationalPaths.Path.Algebra.NormalizationStrategiesDeep
 import ComputationalPaths.Path.Algebra.NumberFieldPaths
 import ComputationalPaths.Path.Algebra.NumberTheoryDeep
 import ComputationalPaths.Path.Algebra.OperadCoherenceDeep
@@ -617,7 +603,6 @@ import ComputationalPaths.Path.Algebra.OrderPaths
 import ComputationalPaths.Path.Algebra.PartitionPaths
 import ComputationalPaths.Path.Algebra.PersistentHomologyDeep
 import ComputationalPaths.Path.Algebra.PetriNetRewritingDeep
-import ComputationalPaths.Path.Algebra.PolygraphDeep
 import ComputationalPaths.Path.Algebra.PrismaticCohomology
 -- import ComputationalPaths.Path.Algebra.ProbabilityPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Algebra.ProcessAlgebraDeep
@@ -790,17 +775,11 @@ import ComputationalPaths.Path.Foundations.UniversalProperties
 import ComputationalPaths.Path.Geometry.DerivedAlgGeomDeep
 import ComputationalPaths.Path.Geometry.SchemePaths
 import ComputationalPaths.Path.Graph.ColoringPaths
-import ComputationalPaths.Path.Graph.FlowPaths
 import ComputationalPaths.Path.Graph.GraphPaths
-import ComputationalPaths.Path.Graph.TreePaths
-import ComputationalPaths.Path.Groupoid.ActionGroupoidPaths
-import ComputationalPaths.Path.Groupoid.CoveringPaths
 import ComputationalPaths.Path.Groupoid.FundGroupoidPaths
 import ComputationalPaths.Path.Groupoid.FundamentalGroupoidDeep
 import ComputationalPaths.Path.Groupoid.HigherGroupoidPaths
-import ComputationalPaths.Path.Groupoid.OmegaGroupoidDeep
 import ComputationalPaths.Path.Groupoid.PathGroupoidDeep
-import ComputationalPaths.Path.Groupoid.SymmetryGroupoidPaths
 import ComputationalPaths.Path.Groupoid.TwoGroupoidPaths
 import ComputationalPaths.Path.HIT.Pushout
 import ComputationalPaths.Path.HIT.Sphere
@@ -893,7 +872,6 @@ import ComputationalPaths.Path.Polygraph.HomotopyBasis
 import ComputationalPaths.Path.Polygraph.ThreeCells
 import ComputationalPaths.Path.Rewrite.Benchmark
 import ComputationalPaths.Path.Rewrite.ConfluenceFull
-import ComputationalPaths.Path.Rewrite.ConfluenceProofPathExpr
 import ComputationalPaths.Path.Rewrite.ConfluenceVariations
 import ComputationalPaths.Path.Rewrite.CriticalPairEnum
 import ComputationalPaths.Path.Rewrite.CriticalPairs
@@ -916,7 +894,6 @@ import ComputationalPaths.Path.Rewrite.StripLemma
 import ComputationalPaths.Path.Rewrite.TermRewriting
 import ComputationalPaths.Path.Rewrite.TerminationBridge
 import ComputationalPaths.Path.Rewrite.TerminationTight
-import ComputationalPaths.Path.Rewrite.TransportConfluence
 import ComputationalPaths.Path.Rewrite.TypedExpr
 import ComputationalPaths.Path.Rewrite.WordProblem
 import ComputationalPaths.Path.Rewrite
