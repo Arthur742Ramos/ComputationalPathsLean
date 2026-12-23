@@ -1,19 +1,24 @@
 /-
 # Path 2-Category Structure
 
-This module packages the 2-category structure of computational paths by
-combining the bicategorical primitives with the double-groupoid interchange law.
-We make the 0/1/2-cells explicit and record the vertical/horizontal unit laws.
+A 2-category is a bicategory whose composition of 1-cells is strictly associative and
+unital and whose associator and unitors are identities.  This module defines 2-categories
+in this way, on top of `WeakBicategory`, and shows that computational paths form one:
+`Path.trans` concatenates traces, so its laws hold as equations of raw paths.
 
 ## Key Results
 
 - `Path1Cell`/`Path2Cell`: explicit `Path`-based 1/2-cells for the path 2-category.
-- `TwoCategory`: a 2-category interface extending `WeakBicategory`.
+- `TwoCategory`: a (strict) 2-category, extending `WeakBicategory`.
 - `pathTwoCategory`: the computational-path 2-category.
+- `commutativeMonoidTwoCategory`: a commutative monoid as the 2-cells on one object, an
+  example whose 2-cells carry data.
+- `twistedBicategory_not_strict`: a bicategory with an associator that is not an identity.
 - `pathTwoCategory_to_weakBicategory`: compatibility with `weakBicategory`.
 
 ## References
 
+- Johnson and Yau, *2-Dimensional Categories*, Definition 2.3.2 and Proposition 2.3.4
 - Leinster, "Higher Operads, Higher Categories"
 - HoTT Book, Chapter 2
 -/
@@ -27,59 +32,28 @@ namespace Path
 
 universe u v w
 
-/-- A locally strict 2-category: a weak bicategory equipped with strict vertical
-composition laws, horizontal unit laws, and the interchange law. -/
+/-- A 2-category: a bicategory where composition of 1-cells is strictly associative and
+unital, and where the associator and the unitors are identity 2-cells.  The last three
+fields are heterogeneous equalities, because the two sides have the same type only after
+the strict laws are used.  The laws for 2-cells, the pentagon and the triangle are fields
+of `WeakBicategory`. -/
 structure TwoCategory.{u_1, u_2} (Obj : Type u) extends WeakBicategory.{_, u_1, u_2} (Obj := Obj) where
-  /-- Vertical composition is associative. -/
-  vcomp_assoc :
-    ∀ {a b : Obj} {f g h i : Hom a b}
-      (η : TwoCell f g) (θ : TwoCell g h) (ι : TwoCell h i),
-      vcomp (vcomp η θ) ι = vcomp η (vcomp θ ι)
-  /-- Left identity for vertical composition. -/
-  vcomp_left_id :
-    ∀ {a b : Obj} {f g : Hom a b} (η : TwoCell f g),
-      vcomp (id₂ f) η = η
-  /-- Right identity for vertical composition. -/
-  vcomp_right_id :
-    ∀ {a b : Obj} {f g : Hom a b} (η : TwoCell f g),
-      vcomp η (id₂ g) = η
-  /-- Horizontal composition with a right identity 2-cell. -/
-  hcomp_id_left :
-    ∀ {a b c : Obj} {f g : Hom a b} {h : Hom b c}
-      (η : TwoCell f g),
-      hcomp η (id₂ h) = whiskerRight h η
-  /-- Horizontal composition with a left identity 2-cell. -/
-  hcomp_id_right :
-    ∀ {a b c : Obj} {f : Hom a b} {g h : Hom b c}
-      (η : TwoCell g h),
-      hcomp (id₂ f) η = whiskerLeft f η
-  /-- Interchange law between vertical and horizontal composition. -/
-  interchange :
-    ∀ {a b c : Obj} {f₀ f₁ f₂ : Hom a b} {g₀ g₁ g₂ : Hom b c}
-      (η₁ : TwoCell f₀ f₁) (η₂ : TwoCell f₁ f₂)
-      (θ₁ : TwoCell g₀ g₁) (θ₂ : TwoCell g₁ g₂),
-      vcomp (hcomp η₁ θ₁) (hcomp η₂ θ₂) =
-        hcomp (vcomp η₁ η₂) (vcomp θ₁ θ₂)
-  /-- Pentagon coherence witnessed by an explicit computational-path 3-cell
-  between the two standard composites of associators. -/
-  pentagon_path :
-    ∀ {a b c d e : Obj}
-      (f : Hom a b) (g : Hom b c) (h : Hom c d) (k : Hom d e),
-      CellPath
-        (vcomp
-          (vcomp (whiskerRight k (assoc f g h))
-                 (assoc f (comp g h) k))
-          (whiskerLeft f (assoc g h k)))
-        (vcomp (assoc (comp f g) h k) (assoc f g (comp h k)))
-  /-- Triangle coherence witnessed by an explicit computational-path 3-cell
-  between the two standard composites built from associator and unitors. -/
-  triangle_path :
-    ∀ {a b c : Obj} (f : Hom a b) (g : Hom b c),
-      CellPath
-        (vcomp
-          (assoc f (id₁ b) g)
-          (whiskerLeft f (leftUnitor g)))
-        (whiskerRight g (rightUnitor f))
+  /-- Composition of 1-cells is associative. -/
+  comp_assoc :
+    ∀ {a b c d : Obj} (f : Hom a b) (g : Hom b c) (h : Hom c d),
+      comp (comp f g) h = comp f (comp g h)
+  /-- Identities are left units for 1-cells. -/
+  id_comp : ∀ {a b : Obj} (f : Hom a b), comp (id₁ a) f = f
+  /-- Identities are right units for 1-cells. -/
+  comp_id : ∀ {a b : Obj} (f : Hom a b), comp f (id₁ b) = f
+  /-- The associator is an identity. -/
+  assoc_eq_id :
+    ∀ {a b c d : Obj} (f : Hom a b) (g : Hom b c) (h : Hom c d),
+      HEq (assoc f g h) (id₂ (comp (comp f g) h))
+  /-- The left unitor is an identity. -/
+  leftUnitor_eq_id : ∀ {a b : Obj} (f : Hom a b), HEq (leftUnitor f) (id₂ f)
+  /-- The right unitor is an identity. -/
+  rightUnitor_eq_id : ∀ {a b : Obj} (f : Hom a b), HEq (rightUnitor f) (id₂ f)
 
 namespace TwoCategory
 
@@ -117,6 +91,23 @@ noncomputable def triangleRightRoute (C : TwoCategory (Obj := Obj))
     {a b c : Obj} (f : C.Hom a b) (g : C.Hom b c) :
     C.TwoCell (C.comp (C.comp f (C.id₁ b)) g) (C.comp f g) :=
   C.whiskerRight g (C.rightUnitor f)
+
+/-- Pentagon coherence as a computational-path 3-cell between the two composites of
+associators. -/
+noncomputable def pentagon_path (C : TwoCategory (Obj := Obj))
+    {a b c d e : Obj}
+    (f : C.Hom a b) (g : C.Hom b c) (h : C.Hom c d) (k : C.Hom d e) :
+    CellPath (pentagonLeftRoute C f g h k) (pentagonRightRoute C f g h k) :=
+  Path.stepChain (_root_.congrArg PLift.up
+    ((C.pentagon_left f g h k).trans (C.pentagon_right f g h k).symm))
+
+/-- Triangle coherence as a computational-path 3-cell between the two composites of the
+associator and the unitors. -/
+noncomputable def triangle_path (C : TwoCategory (Obj := Obj))
+    {a b c : Obj} (f : C.Hom a b) (g : C.Hom b c) :
+    CellPath (triangleLeftRoute C f g) (triangleRightRoute C f g) :=
+  Path.stepChain (_root_.congrArg PLift.up
+    ((C.triangle_left f g).trans (C.triangle_right f g).symm))
 
 /-- Explicit computational-path witness for the pentagon identity. -/
 noncomputable def pentagonPath (C : TwoCategory (Obj := Obj))
@@ -236,53 +227,123 @@ abbrev Path1Cell {A : Type u} (a b : A) : Type u :=
 abbrev Path2Cell {A : Type u} {a b : A} (p q : Path a b) : Prop :=
   Nonempty (RwEq (A := A) (a := a) (b := b) p q)
 
-/-- The 2-category carried by computational paths. -/
+/-- The 2-category carried by computational paths.  Its 1-cells are raw paths, whose
+composition is strictly associative and unital. -/
 noncomputable def pathTwoCategory (A : Type u) : TwoCategory (Obj := A) where
   toWeakBicategory := weakBicategory A
-  vcomp_assoc := by
-    intro a b f g h i η θ ι
-    apply Subsingleton.elim
-  vcomp_left_id := by
-    intro a b f g η
-    apply Subsingleton.elim
-  vcomp_right_id := by
-    intro a b f g η
-    apply Subsingleton.elim
-  hcomp_id_left := by
-    intro a b c f g h η
-    apply Subsingleton.elim
-  hcomp_id_right := by
-    intro a b c f g h η
-    apply Subsingleton.elim
-  interchange := by
-    intro a b c f₀ f₁ f₂ g₀ g₁ g₂ η₁ η₂ θ₁ θ₂
-    exact
-      (DoubleGroupoid.pathDoubleGroupoid (A := A)).interchange
-        (a := a) (b := b) (c := c)
-        (f₀ := f₀) (f₁ := f₁) (f₂ := f₂)
-        (g₀ := g₀) (g₁ := g₁) (g₂ := g₂)
-        (η₁ := η₁) (η₂ := η₂) (θ₁ := θ₁) (θ₂ := θ₂)
-  pentagon_path := by
-    intro a b c d e f g h k
-    exact
-      TwoCell.pentagonCoherence (A := A)
-        (a := a) (b := b) (c := c) (d := d) (e := e) f g h k
-  triangle_path := by
-    intro a b c f g
-    exact
-      TwoCell.triangleCoherence (A := A)
-        (a := a) (b := b) (c := c) f g
+  comp_assoc := fun p q r => Path.trans_assoc p q r
+  id_comp := fun p => Path.trans_refl_left p
+  comp_id := fun p => Path.trans_refl_right p
+  assoc_eq_id := fun _ _ _ => proof_irrel_heq _ _
+  leftUnitor_eq_id := fun _ => proof_irrel_heq _ _
+  rightUnitor_eq_id := fun _ => proof_irrel_heq _ _
 
 /-- The underlying bicategory of the path 2-category is the standard path bicategory. -/
 @[simp] theorem pathTwoCategory_to_weakBicategory (A : Type u) :
     (pathTwoCategory A).toWeakBicategory = weakBicategory A := by
   rfl
 
+/-! ## Examples whose 2-cells carry data -/
+
+section Examples
+
+universe w'
+
+variable {M : Type w'} {mul : M → M → M} {one : M}
+
+/-- A commutative monoid as the 2-cells of a 2-category with one object and one 1-cell. -/
+def commutativeMonoidTwoCategory (M : Type w') (mul : M → M → M) (one : M)
+    (assoc : ∀ x y z, mul (mul x y) z = mul x (mul y z))
+    (one_mul : ∀ x, mul one x = x) (mul_one : ∀ x, mul x one = x)
+    (comm : ∀ x y, mul x y = mul y x) : TwoCategory Unit where
+  toWeakBicategory := twoFoldDeloopingBicategory M mul one assoc one_mul mul_one comm
+  comp_assoc := fun _ _ _ => rfl
+  id_comp := fun _ => rfl
+  comp_id := fun _ => rfl
+  assoc_eq_id := fun _ _ _ => HEq.rfl
+  leftUnitor_eq_id := fun _ => HEq.rfl
+  rightUnitor_eq_id := fun _ => HEq.rfl
+
+end Examples
+
+/-- The sign of the associator below: `-1` when all three 1-cells are the nontrivial one. -/
+def associatorSign (x y z : Bool) : Bool := x && y && z
+
+/-- One object, the group of order two as the 1-cells (`false` is the identity), and two
+automorphisms, `1 = false` and `-1 = true`, of each 1-cell.  The associator is `-1` on the
+nontrivial 1-cell three times.  This is the bicategory of the nontrivial 3-cocycle of the
+group of order two. -/
+def twistedBicategory : WeakBicategory.{0, 1, 1} Unit where
+  Hom := fun _ _ => Bool
+  TwoCell := fun x y => {_s : Bool // x = y}
+  id₁ := fun _ => false
+  comp := fun x y => x ^^ y
+  id₂ := fun _ => ⟨false, rfl⟩
+  vcomp := fun η θ => ⟨η.1 ^^ θ.1, η.2.trans θ.2⟩
+  whiskerLeft := fun x _ _ η => ⟨η.1, _root_.congrArg (x ^^ ·) η.2⟩
+  whiskerRight := fun x η => ⟨η.1, _root_.congrArg (· ^^ x) η.2⟩
+  hcomp := fun η θ => ⟨η.1 ^^ θ.1, by rw [η.2, θ.2]⟩
+  assoc := fun x y z => ⟨associatorSign x y z, Bool.xor_assoc x y z⟩
+  leftUnitor := fun x => ⟨false, Bool.false_xor x⟩
+  rightUnitor := fun x => ⟨false, Bool.xor_false x⟩
+  pentagon := fun x y z t => ⟨associatorSign (x ^^ y) z t ^^ associatorSign x y (z ^^ t), by
+    rw [Bool.xor_assoc, Bool.xor_assoc]⟩
+  triangle := fun x y => ⟨false, by rw [Bool.xor_false]⟩
+  vcomp_assoc := fun η θ ι => Subtype.ext (Bool.xor_assoc η.1 θ.1 ι.1)
+  vcomp_left_id := fun η => Subtype.ext (Bool.false_xor η.1)
+  vcomp_right_id := fun η => Subtype.ext (Bool.xor_false η.1)
+  hcomp_id := fun _ _ => rfl
+  interchange := fun η₁ η₂ θ₁ θ₂ => Subtype.ext (by
+    show ((η₁.1 ^^ θ₁.1) ^^ (η₂.1 ^^ θ₂.1)) = ((η₁.1 ^^ η₂.1) ^^ (θ₁.1 ^^ θ₂.1))
+    cases η₁.1 <;> cases η₂.1 <;> cases θ₁.1 <;> cases θ₂.1 <;> rfl)
+  hcomp_id_left := fun η => Subtype.ext (Bool.xor_false η.1)
+  hcomp_id_right := fun η => Subtype.ext (Bool.false_xor η.1)
+  assocInv := fun x y z => ⟨associatorSign x y z, (Bool.xor_assoc x y z).symm⟩
+  assoc_assocInv := fun x y z => Subtype.ext (Bool.xor_self (associatorSign x y z))
+  assocInv_assoc := fun x y z => Subtype.ext (Bool.xor_self (associatorSign x y z))
+  leftUnitorInv := fun x => ⟨false, (Bool.false_xor x).symm⟩
+  leftUnitor_leftUnitorInv := fun _ => rfl
+  leftUnitorInv_leftUnitor := fun _ => rfl
+  rightUnitorInv := fun x => ⟨false, (Bool.xor_false x).symm⟩
+  rightUnitor_rightUnitorInv := fun _ => rfl
+  rightUnitorInv_rightUnitor := fun _ => rfl
+  assoc_natural := by
+    rintro _ _ _ _ x _ y _ z _ ⟨η, rfl⟩ ⟨θ, rfl⟩ ⟨ι, rfl⟩
+    refine Subtype.ext ?_
+    show (((η ^^ θ) ^^ ι) ^^ associatorSign x y z) =
+      (associatorSign x y z ^^ (η ^^ (θ ^^ ι)))
+    rw [Bool.xor_comm, Bool.xor_assoc η]
+  leftUnitor_natural := fun η => Subtype.ext (Bool.xor_comm η.1 false)
+  rightUnitor_natural := fun η => Subtype.ext (Bool.xor_comm η.1 false)
+  pentagon_left := fun x y z t => Subtype.ext (by
+    show ((associatorSign x y z ^^ associatorSign x (y ^^ z) t) ^^ associatorSign y z t) =
+      (associatorSign (x ^^ y) z t ^^ associatorSign x y (z ^^ t))
+    cases x <;> cases y <;> cases z <;> cases t <;> rfl)
+  pentagon_right := fun _ _ _ _ => rfl
+  triangle_left := fun x y => Subtype.ext (by
+    show (associatorSign x false y ^^ false) = false
+    cases x <;> cases y <;> rfl)
+  triangle_right := fun _ _ => rfl
+
+/-- `twistedBicategory` is not a 2-category, although its composition of 1-cells is strictly
+associative and unital: its associator is not an identity. -/
+theorem twistedBicategory_not_strict :
+    ¬ ∃ C : TwoCategory Unit, C.toWeakBicategory = twistedBicategory := by
+  rintro ⟨C, hC⟩
+  have h : ∀ (W : WeakBicategory.{0, 1, 1} Unit), C.toWeakBicategory = W →
+      ∀ (f g k : W.Hom () ()), HEq (W.assoc f g k) (W.id₂ (W.comp (W.comp f g) k)) := by
+    rintro _ rfl f g k
+    exact C.assoc_eq_id f g k
+  have h' := h _ hC true true true
+  have h'' : (⟨true, rfl⟩ : {_s : Bool // ((true ^^ true) ^^ true) = (true ^^ (true ^^ true))}) =
+      ⟨false, rfl⟩ := eq_of_heq h'
+  exact absurd (_root_.congrArg Subtype.val h'') (by decide)
+
 /-! ## Summary -/
 
 /-!
-We introduced a strict 2-category interface, instantiated it for computational
-paths, and connected the resulting structure to the existing path bicategory.
+We defined 2-categories, showed that computational paths form one, and gave a bicategory
+that is not a 2-category.
 -/
 
 end Path

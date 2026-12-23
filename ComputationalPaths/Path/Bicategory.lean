@@ -4,10 +4,28 @@
 Computational paths (rewrites between elements of a type) naturally assemble
 into a weak 2-category: the 0-cells are the elements themselves, 1-cells are
 the paths between points, and 2-cells witness rewrites between parallel paths.
-This file packages the basic 2-cell operations—vertical composition,
-whiskering, horizontal composition, and the canonical associator/unitors—so
-that later developments can build the full bicategory structure on top of the
-computational-path machinery.
+This file packages the basic 2-cell operations (vertical composition,
+whiskering, horizontal composition, and the canonical associator and unitors) and the
+bicategory that they form.
+
+`TwoCell` is a proposition, so a theorem whose conclusion is a `TwoCell` only names a chosen
+2-cell between two paths, and an equation between two 2-cells holds by proof irrelevance.
+The names `vcomp_assoc`, `assoc_naturality`, `unitor_naturality` and `hcomp_vcomp_naturality`
+belong to the first kind; the laws as equations are `vcomp_assoc_eq`, `assoc_naturality_eq`,
+`leftUnitor_naturality_eq`, `rightUnitor_naturality_eq` and `interchange_law`.
+
+## Main definitions
+
+- `WeakBicategoryData`: the operations of a bicategory, without laws
+- `WeakBicategory`: a bicategory, with all laws as equations between 2-cells
+- `WeakTwoGroupoid`: a bicategory with invertible 2-cells and weakly invertible 1-cells
+- `weakBicategory`, `weakTwoGroupoid`: the examples given by computational paths
+- `twoFoldDelooping_isBicategory_iff`: a monoid gives a bicategory with one object and one
+  1-cell exactly when it is commutative
+
+## References
+
+- Johnson and Yau, *2-Dimensional Categories*, Chapter 2
 -/
 
 import ComputationalPaths.Path.Basic
@@ -90,7 +108,8 @@ end ThreeCell
   rcases θ with ⟨θ'⟩
   exact ⟨RwEq.trans η' θ'⟩
 
-/-- Vertical composition can be iterated associatively using `RwEq.trans`. -/
+/-- The composite of three 2-cells, bracketed to the right.  This is a chosen 2-cell and
+not the associative law, which is `vcomp_assoc_eq`. -/
 @[simp] theorem vcomp_assoc {p q r s : Path a b}
     (η₁ : TwoCell (A := A) (a := a) (b := b) p q)
     (η₂ : TwoCell (A := A) (a := a) (b := b) q r)
@@ -129,7 +148,7 @@ end ThreeCell
     comp (comp η₁ η₂) η₃ = comp η₁ (comp η₂ η₃) :=
   vcomp_assoc_eq (A := A) (a := a) (b := b) η₁ η₂ η₃
 
-/-- Step-based vertical functoriality with left-associated composition. -/
+/-- The composite of three 2-cells, bracketed to the left. -/
 @[simp] theorem vcomp_functorial_step_left {p q r s : Path a b}
     (η₁ : TwoCell (A := A) (a := a) (b := b) p q)
     (η₂ : TwoCell (A := A) (a := a) (b := b) q r)
@@ -140,7 +159,7 @@ end ThreeCell
   rcases η₃ with ⟨η₃'⟩
   exact ⟨rweq_trans (rweq_trans η₁' η₂') η₃'⟩
 
-/-- Step-based vertical functoriality with right-associated composition. -/
+/-- The composite of three 2-cells, bracketed to the right. -/
 @[simp] theorem vcomp_functorial_step_right {p q r s : Path a b}
     (η₁ : TwoCell (A := A) (a := a) (b := b) p q)
     (η₂ : TwoCell (A := A) (a := a) (b := b) q r)
@@ -176,7 +195,8 @@ end ThreeCell
   rcases η with ⟨η'⟩
   exact ⟨rweq_trans_congr_right f η'⟩
 
-/-- Left whiskering distributes over vertical composition. -/
+/-- The composite of two left-whiskered 2-cells.  That it equals the whiskered composite is
+`whiskerLeft_comp_eq`. -/
 @[simp] theorem whiskerLeft_comp (f : Path a b) {g₀ g₁ g₂ : Path b c}
     (η₁ : TwoCell (A := A) (a := b) (b := c) g₀ g₁)
     (η₂ : TwoCell (A := A) (a := b) (b := c) g₁ g₂) :
@@ -192,7 +212,8 @@ end ThreeCell
   rcases η with ⟨η'⟩
   exact ⟨rweq_trans_congr_left h η'⟩
 
-/-- Right whiskering distributes over vertical composition. -/
+/-- The composite of two right-whiskered 2-cells.  That it equals the whiskered composite is
+`whiskerRight_comp_eq`. -/
 @[simp] theorem whiskerRight_comp {f₀ f₁ f₂ : Path a b} (h : Path b c)
     (η₁ : TwoCell (A := A) (a := a) (b := b) f₀ f₁)
     (η₂ : TwoCell (A := A) (a := a) (b := b) f₁ f₂) :
@@ -201,12 +222,12 @@ end ThreeCell
   rcases η₂ with ⟨η₂'⟩
   exact ⟨rweq_trans (rweq_trans_congr_left h η₁') (rweq_trans_congr_left h η₂')⟩
 
-/-- Whiskering preserves identity 2-cells on the left. -/
+/-- The left-whiskered identity 2-cell. -/
 @[simp] theorem id2_whiskerLeft (f : Path a b) (g : Path b c) :
     TwoCell (A := A) (a := a) (b := c) (Path.trans f g) (Path.trans f g) := by
   exact ⟨rweq_trans_congr_right f (RwEq.refl g)⟩
 
-/-- Whiskering preserves identity 2-cells on the right. -/
+/-- The right-whiskered identity 2-cell. -/
 @[simp] theorem id2_whiskerRight (f : Path a b) (g : Path b c) :
     TwoCell (A := A) (a := a) (b := c) (Path.trans f g) (Path.trans f g) := by
   exact ⟨rweq_trans_congr_left g (RwEq.refl f)⟩
@@ -223,8 +244,8 @@ right, then whiskering on the left. -/
     (whiskerRight (A := A) (a := a) (b := b) (c := c) (h := h) η)
     (whiskerLeft  (A := A) (a := a) (b := b) (c := c) (f := g) θ)
 
-/-- Naturality of horizontal composition with respect to vertical
-composition on both sides. -/
+/-- A chosen 2-cell from `f₀ · g₀` to `f₂ · g₂` made of four 2-cells.  The law that the two
+ways of composing them agree is `interchange_law`. -/
 @[simp] theorem hcomp_vcomp_naturality
     {f₀ f₁ f₂ : Path a b} {g₀ g₁ g₂ : Path b c}
     (η₁ : TwoCell (A := A) (a := a) (b := b) f₀ f₁)
@@ -240,7 +261,7 @@ composition on both sides. -/
     (rweq_trans_congr_left (q := g₀) (rweq_trans η₁' η₂'))
     (rweq_trans_congr_right f₂ (rweq_trans θ₁' θ₂'))⟩
 
-/-- Step-based horizontal functoriality witness. -/
+/-- The same 2-cell as `hcomp_vcomp_naturality`. -/
 @[simp] theorem hcomp_functorial_step
     {f₀ f₁ f₂ : Path a b} {g₀ g₁ g₂ : Path b c}
     (η₁ : TwoCell (A := A) (a := a) (b := b) f₀ f₁)
@@ -250,7 +271,7 @@ composition on both sides. -/
     TwoCell (A := A) (a := a) (b := c) (Path.trans f₀ g₀) (Path.trans f₂ g₂) :=
   hcomp_vcomp_naturality (A := A) (a := a) (b := b) (c := c) η₁ η₂ θ₁ θ₂
 
-/-- Step-based horizontal functoriality in the left variable. -/
+/-- The chosen 2-cell of `hcomp_vcomp_naturality` with an identity as the last 2-cell. -/
 @[simp] theorem hcomp_functorial_left_step
     {f₀ f₁ f₂ : Path a b} {g₀ g₁ : Path b c}
     (η₁ : TwoCell (A := A) (a := a) (b := b) f₀ f₁)
@@ -263,7 +284,7 @@ composition on both sides. -/
       (g₀ := g₀) (g₁ := g₁) (g₂ := g₁)
       η₁ η₂ θ (id (A := A) (a := b) (b := c) g₁))
 
-/-- Step-based horizontal functoriality in the right variable. -/
+/-- The chosen 2-cell of `hcomp_vcomp_naturality` with an identity as the second 2-cell. -/
 @[simp] theorem hcomp_functorial_right_step
     {f₀ f₁ : Path a b} {g₀ g₁ g₂ : Path b c}
     (η : TwoCell (A := A) (a := a) (b := b) f₀ f₁)
@@ -342,7 +363,8 @@ composition on both sides. -/
   ⟨rweq_of_step (Step.trans_assoc (A := A)
     (a := a) (b := b) (c := c) (d := d) p q r)⟩
 
-/-- Naturality of the associator under 2-cells in each argument. -/
+/-- The diagonal of the naturality square of the associator: a chosen 2-cell.  That the two
+sides of the square agree is `assoc_naturality_eq`. -/
 @[simp] theorem assoc_naturality
     {p p' : Path a b} {q q' : Path b c} {r r' : Path c d}
     (η : TwoCell (A := A) (a := a) (b := b) p p')
@@ -373,7 +395,9 @@ composition on both sides. -/
       (Path.trans p (Path.refl b)) p :=
   ⟨rweq_of_step (Step.trans_refl_right (A := A) (a := a) (b := b) p)⟩
 
-/-- Naturality of unitors along a 2-cell. -/
+/-- A chosen 2-cell that removes a unit on the left, applies `η`, and adds a unit on the
+right.  The naturality squares are `leftUnitor_naturality_eq` and
+`rightUnitor_naturality_eq`. -/
 @[simp] theorem unitor_naturality {p q : Path a b}
     (η : TwoCell (A := A) (a := a) (b := b) p q) :
     TwoCell (A := A) (a := a) (b := b)
@@ -386,9 +410,49 @@ composition on both sides. -/
       η'
       (rweq_symm (rweq_of_step (Step.trans_refl_right (A := A) (a := a) (b := b) q))))⟩
 
+/-- The naturality square of the associator commutes. -/
+theorem assoc_naturality_eq
+    {p p' : Path a b} {q q' : Path b c} {r r' : Path c d}
+    (η : TwoCell (A := A) (a := a) (b := b) p p')
+    (θ : TwoCell (A := A) (a := b) (b := c) q q')
+    (ι : TwoCell (A := A) (a := c) (b := d) r r') :
+    comp (hcomp (hcomp η θ) ι) (assoc (A := A) p' q' r') =
+      comp (assoc (A := A) p q r) (hcomp η (hcomp θ ι)) := by
+  apply Subsingleton.elim
+
+/-- The naturality square of the left unitor commutes. -/
+theorem leftUnitor_naturality_eq {p q : Path a b}
+    (η : TwoCell (A := A) (a := a) (b := b) p q) :
+    comp (whiskerLeft (A := A) (Path.refl a) η) (leftUnitor (A := A) q) =
+      comp (leftUnitor (A := A) p) η := by
+  apply Subsingleton.elim
+
+/-- The naturality square of the right unitor commutes. -/
+theorem rightUnitor_naturality_eq {p q : Path a b}
+    (η : TwoCell (A := A) (a := a) (b := b) p q) :
+    comp (whiskerRight (A := A) (Path.refl b) η) (rightUnitor (A := A) q) =
+      comp (rightUnitor (A := A) p) η := by
+  apply Subsingleton.elim
+
+/-- Left whiskering of a composite is the composite of the whiskered 2-cells. -/
+theorem whiskerLeft_comp_eq (f : Path a b) {g₀ g₁ g₂ : Path b c}
+    (η₁ : TwoCell (A := A) (a := b) (b := c) g₀ g₁)
+    (η₂ : TwoCell (A := A) (a := b) (b := c) g₁ g₂) :
+    whiskerLeft (A := A) f (comp η₁ η₂) =
+      comp (whiskerLeft (A := A) f η₁) (whiskerLeft (A := A) f η₂) := by
+  apply Subsingleton.elim
+
+/-- Right whiskering of a composite is the composite of the whiskered 2-cells. -/
+theorem whiskerRight_comp_eq {f₀ f₁ f₂ : Path a b} (h : Path b c)
+    (η₁ : TwoCell (A := A) (a := a) (b := b) f₀ f₁)
+    (η₂ : TwoCell (A := A) (a := a) (b := b) f₁ f₂) :
+    whiskerRight (A := A) h (comp η₁ η₂) =
+      comp (whiskerRight (A := A) h η₁) (whiskerRight (A := A) h η₂) := by
+  apply Subsingleton.elim
+
 /-- Horizontal composition exchanges with vertical composition (the
-interchange law).  The statement produces the canonical 2-cell that
-corresponds to the standard diagrammatic equality from bicategory theory. -/
+interchange law).  This is one of its two sides; the other is `interchange'`, and
+`interchange_law` says that they agree. -/
 @[simp] noncomputable def interchange
     {f₀ f₁ f₂ : Path a b} {g₀ g₁ g₂ : Path b c}
     (η₁ : TwoCell (A := A) (a := a) (b := b) f₀ f₁)
@@ -437,7 +501,8 @@ then vertically, useful for establishing the interchange equality. -/
   interchange' (A := A) (a := a) (b := b) (c := c)
     (η₁ := η₁) (η₂ := η₂) (θ₁ := θ₁) (θ₂ := θ₂)
 
-/-- Step-based pentagon coherence chain. -/
+/-- A chosen 2-cell between the two outer bracketings of four paths, made of three
+associators. -/
 @[simp] theorem pentagon_step
     {a b c d e : A}
     (p : Path a b) (q : Path b c)
@@ -451,8 +516,8 @@ then vertically, useful for establishing the interchange equality. -/
       (rweq_tt p (Path.trans q r) s)
       (rweq_trans_congr_right p (rweq_tt q r s)))⟩
 
-/-- Pentagon coherence: any four composable computational paths associate to
-the same composite up to a rewrite-equality 2-cell. -/
+/-- The chosen 2-cell between the two outer bracketings of four paths.  Mac Lane's pentagon,
+which compares the two routes between them, is `pentagon_left_route_eq_right_route`. -/
 @[simp] theorem pentagon
     {a b c d e : A}
     (p : Path a b) (q : Path b c)
@@ -462,8 +527,8 @@ the same composite up to a rewrite-equality 2-cell. -/
       (Path.trans p (Path.trans q (Path.trans r s))) := by
   exact pentagon_step (A := A) (a := a) (b := b) (c := c) (d := d) (e := e) p q r s
 
-/-- Triangle coherence: inserting a reflexive path behaves as the identity
-up to a rewrite-equality 2-cell. -/
+/-- A chosen 2-cell that removes a reflexive path between two factors.  Mac Lane's triangle,
+which compares the two ways to do this, is `triangle_left_route_eq_right_route`. -/
 @[simp] theorem triangle
     {a b c : A} (p : Path a b) (q : Path b c) :
     TwoCell (A := A) (a := a) (b := c)
@@ -586,7 +651,7 @@ horizontal composites. -/
         (hcomp (A := A) (a := a) (b := b) (c := c) η₂ θ₂) := by
   simp
 
-/-- Explicit pentagon coherence as a canonical 2-cell. -/
+/-- The same chosen 2-cell as `pentagon`. -/
 @[simp] theorem pentagon_coherence_two_cell
     {a b c d e : A}
     (p : Path a b) (q : Path b c)
@@ -843,10 +908,10 @@ section WeakBicategoryStructure
 
 universe u' v w
 
-/-- Data and coherence laws for a weak bicategory.  The record is formulated
-using explicit 1- and 2-cell operations so that concrete models (such as
-computational paths) can be packaged into this interface. -/
-structure WeakBicategory (Obj : Type u') where
+/-- The operations of a bicategory without any law: 0-, 1- and 2-cells, vertical and
+horizontal composition, whiskering, and chosen 2-cells of the shapes of the associator,
+the unitors, the pentagon and the triangle.  `WeakBicategory` adds the laws. -/
+structure WeakBicategoryData (Obj : Type u') where
   Hom : Obj → Obj → Sort v
   TwoCell : ∀ {a b : Obj}, Hom a b → Hom a b → Sort w
   id₁ : ∀ a, Hom a a
@@ -887,35 +952,152 @@ structure WeakBicategory (Obj : Type u') where
       (f : Hom a b) → (g : Hom b c) →
       TwoCell (comp (comp f (id₁ b)) g) (comp f g)
 
+/-- A bicategory (Bénabou; Johnson and Yau, *2-Dimensional Categories*,
+Definition 2.1.3), written with composition in diagrammatic order.
+
+Vertical composition makes each `Hom a b` a category, horizontal composition is a
+functor, whiskering is horizontal composition with an identity, the associator and the
+unitors are invertible and natural, and the pentagon and the triangle commute.  The
+fields `pentagon` and `triangle` of `WeakBicategoryData` are the common values of the two
+sides of these diagrams. -/
+structure WeakBicategory.{u₀, v₀, w₀} (Obj : Type u₀)
+    extends WeakBicategoryData.{u₀, v₀, w₀} Obj where
+  /-- Vertical composition is associative. -/
+  vcomp_assoc :
+    ∀ {a b : Obj} {f g h i : Hom a b}
+      (η : TwoCell f g) (θ : TwoCell g h) (ι : TwoCell h i),
+      vcomp (vcomp η θ) ι = vcomp η (vcomp θ ι)
+  /-- Left identity for vertical composition. -/
+  vcomp_left_id :
+    ∀ {a b : Obj} {f g : Hom a b} (η : TwoCell f g),
+      vcomp (id₂ f) η = η
+  /-- Right identity for vertical composition. -/
+  vcomp_right_id :
+    ∀ {a b : Obj} {f g : Hom a b} (η : TwoCell f g),
+      vcomp η (id₂ g) = η
+  /-- Horizontal composition preserves identity 2-cells. -/
+  hcomp_id :
+    ∀ {a b c : Obj} (f : Hom a b) (g : Hom b c),
+      hcomp (id₂ f) (id₂ g) = id₂ (comp f g)
+  /-- Interchange law between vertical and horizontal composition. -/
+  interchange :
+    ∀ {a b c : Obj} {f₀ f₁ f₂ : Hom a b} {g₀ g₁ g₂ : Hom b c}
+      (η₁ : TwoCell f₀ f₁) (η₂ : TwoCell f₁ f₂)
+      (θ₁ : TwoCell g₀ g₁) (θ₂ : TwoCell g₁ g₂),
+      vcomp (hcomp η₁ θ₁) (hcomp η₂ θ₂) =
+        hcomp (vcomp η₁ η₂) (vcomp θ₁ θ₂)
+  /-- Right whiskering is horizontal composition with an identity on the right. -/
+  hcomp_id_left :
+    ∀ {a b c : Obj} {f g : Hom a b} {h : Hom b c}
+      (η : TwoCell f g),
+      hcomp η (id₂ h) = whiskerRight h η
+  /-- Left whiskering is horizontal composition with an identity on the left. -/
+  hcomp_id_right :
+    ∀ {a b c : Obj} {f : Hom a b} {g h : Hom b c}
+      (η : TwoCell g h),
+      hcomp (id₂ f) η = whiskerLeft f η
+  /-- The inverse of the associator. -/
+  assocInv :
+    ∀ {a b c d : Obj} (f : Hom a b) (g : Hom b c) (h : Hom c d),
+      TwoCell (comp f (comp g h)) (comp (comp f g) h)
+  assoc_assocInv :
+    ∀ {a b c d : Obj} (f : Hom a b) (g : Hom b c) (h : Hom c d),
+      vcomp (assoc f g h) (assocInv f g h) = id₂ (comp (comp f g) h)
+  assocInv_assoc :
+    ∀ {a b c d : Obj} (f : Hom a b) (g : Hom b c) (h : Hom c d),
+      vcomp (assocInv f g h) (assoc f g h) = id₂ (comp f (comp g h))
+  /-- The inverse of the left unitor. -/
+  leftUnitorInv : ∀ {a b : Obj} (f : Hom a b), TwoCell f (comp (id₁ a) f)
+  leftUnitor_leftUnitorInv :
+    ∀ {a b : Obj} (f : Hom a b),
+      vcomp (leftUnitor f) (leftUnitorInv f) = id₂ (comp (id₁ a) f)
+  leftUnitorInv_leftUnitor :
+    ∀ {a b : Obj} (f : Hom a b),
+      vcomp (leftUnitorInv f) (leftUnitor f) = id₂ f
+  /-- The inverse of the right unitor. -/
+  rightUnitorInv : ∀ {a b : Obj} (f : Hom a b), TwoCell f (comp f (id₁ b))
+  rightUnitor_rightUnitorInv :
+    ∀ {a b : Obj} (f : Hom a b),
+      vcomp (rightUnitor f) (rightUnitorInv f) = id₂ (comp f (id₁ b))
+  rightUnitorInv_rightUnitor :
+    ∀ {a b : Obj} (f : Hom a b),
+      vcomp (rightUnitorInv f) (rightUnitor f) = id₂ f
+  /-- Naturality of the associator in all three arguments. -/
+  assoc_natural :
+    ∀ {a b c d : Obj} {f f' : Hom a b} {g g' : Hom b c} {h h' : Hom c d}
+      (η : TwoCell f f') (θ : TwoCell g g') (ι : TwoCell h h'),
+      vcomp (hcomp (hcomp η θ) ι) (assoc f' g' h') =
+        vcomp (assoc f g h) (hcomp η (hcomp θ ι))
+  /-- Naturality of the left unitor. -/
+  leftUnitor_natural :
+    ∀ {a b : Obj} {f g : Hom a b} (η : TwoCell f g),
+      vcomp (whiskerLeft (id₁ a) η) (leftUnitor g) = vcomp (leftUnitor f) η
+  /-- Naturality of the right unitor. -/
+  rightUnitor_natural :
+    ∀ {a b : Obj} {f g : Hom a b} (η : TwoCell f g),
+      vcomp (whiskerRight (id₁ b) η) (rightUnitor g) = vcomp (rightUnitor f) η
+  /-- The pentagon cell is the composite of three associators. -/
+  pentagon_left :
+    ∀ {a b c d e : Obj}
+      (f : Hom a b) (g : Hom b c) (h : Hom c d) (k : Hom d e),
+      vcomp
+          (vcomp (whiskerRight k (assoc f g h)) (assoc f (comp g h) k))
+          (whiskerLeft f (assoc g h k)) = pentagon f g h k
+  /-- The pentagon cell is the composite of two associators. -/
+  pentagon_right :
+    ∀ {a b c d e : Obj}
+      (f : Hom a b) (g : Hom b c) (h : Hom c d) (k : Hom d e),
+      vcomp (assoc (comp f g) h k) (assoc f g (comp h k)) = pentagon f g h k
+  /-- The triangle cell is the associator followed by the left unitor. -/
+  triangle_left :
+    ∀ {a b c : Obj} (f : Hom a b) (g : Hom b c),
+      vcomp (assoc f (id₁ b) g) (whiskerLeft f (leftUnitor g)) = triangle f g
+  /-- The triangle cell is the whiskered right unitor. -/
+  triangle_right :
+    ∀ {a b c : Obj} (f : Hom a b) (g : Hom b c),
+      whiskerRight g (rightUnitor f) = triangle f g
+
 end WeakBicategoryStructure
 
-/-! ### The interchange law is not a consequence of the record
+/-! ### What the laws exclude
 
-`WeakBicategory` has no field for the interchange law.  In `weakBicategory` below
-it holds for free, because `TwoCell` is a proposition.  With one object, one
-1-cell and the elements of a monoid `M` as 2-cells, where one multiplication is both
-the vertical and the horizontal composition, it says that `M` is commutative.  This is
-the Eckmann–Hilton argument with content that can fail.  The monoid laws are needed:
-`mul x y := x` satisfies interchange on every type. -/
+With one object, one 1-cell and the elements of a monoid `M` as 2-cells, where one
+multiplication is both the vertical and the horizontal composition, the interchange law
+says that `M` is commutative.  This is the Eckmann–Hilton argument with content that can
+fail.  The monoid laws are needed: `mul x y := x` satisfies interchange on every type.
+So the operations of `twoFoldDelooping M` form a bicategory exactly when `M` is
+commutative.  In `weakBicategory` below all laws hold for free, because `TwoCell` is a
+proposition there. -/
 
 section Delooping
 
 universe w'
 
-/-- The interchange law for a `WeakBicategory`: composing two 2-cells side by
+/-- The interchange law for the operations of a bicategory: composing two 2-cells side by
 side and then vertically agrees with composing vertically first. -/
-def WeakBicategory.Interchange.{u₀, v₀, w₀} {Obj : Type u₀}
-    (W : WeakBicategory.{u₀, v₀, w₀} Obj) : Prop :=
+def WeakBicategoryData.Interchange.{u₀, v₀, w₀} {Obj : Type u₀}
+    (W : WeakBicategoryData.{u₀, v₀, w₀} Obj) : Prop :=
   ∀ {a b c : Obj} {f₀ f₁ f₂ : W.Hom a b} {g₀ g₁ g₂ : W.Hom b c}
     (η₁ : W.TwoCell f₀ f₁) (η₂ : W.TwoCell f₁ f₂)
     (θ₁ : W.TwoCell g₀ g₁) (θ₂ : W.TwoCell g₁ g₂),
     W.vcomp (W.hcomp η₁ θ₁) (W.hcomp η₂ θ₂) =
       W.hcomp (W.vcomp η₁ η₂) (W.vcomp θ₁ θ₂)
 
+/-- The interchange law for a bicategory.  It always holds: `WeakBicategory.interchange_holds`. -/
+def WeakBicategory.Interchange.{u₀, v₀, w₀} {Obj : Type u₀}
+    (W : WeakBicategory.{u₀, v₀, w₀} Obj) : Prop :=
+  W.toWeakBicategoryData.Interchange
+
+/-- Every bicategory satisfies the interchange law. -/
+theorem WeakBicategory.interchange_holds.{u₀, v₀, w₀} {Obj : Type u₀}
+    (W : WeakBicategory.{u₀, v₀, w₀} Obj) : W.Interchange :=
+  fun η₁ η₂ θ₁ θ₂ => W.interchange η₁ η₂ θ₁ θ₂
+
 /-- One object, one 1-cell and `M` as the 2-cells, with `mul` as both vertical
-and horizontal composition. -/
+and horizontal composition.  These are only the operations; they form a bicategory when
+`mul` is a commutative monoid (`twoFoldDeloopingBicategory`). -/
 def twoFoldDelooping (M : Type w') (mul : M → M → M) (one : M) :
-    WeakBicategory Unit where
+    WeakBicategoryData Unit where
   Hom := fun _ _ => Unit
   TwoCell := fun _ _ => M
   id₁ := fun _ => ()
@@ -950,21 +1132,75 @@ theorem twoFoldDelooping_interchange_iff {M : Type w'} {mul : M → M → M} {on
     intro _ _ _ _ _ _ _ _ _ η₁ η₂ θ₁ θ₂
     exact key η₁ η₂ θ₁ θ₂
 
-/-- Words in two letters under concatenation satisfy every field of
-`WeakBicategory` and break the interchange law. -/
+/-- For words in two letters under concatenation the operations are associative and unital,
+and the interchange law fails. -/
 theorem twoFoldDelooping_words_not_interchange :
     ¬ (twoFoldDelooping (List Bool) (· ++ ·) []).Interchange := by
   rw [twoFoldDelooping_interchange_iff List.append_assoc List.nil_append List.append_nil]
   exact fun h => absurd (h [true] [false]) (by decide)
 
+/-- A commutative monoid is a bicategory with one object and one 1-cell. -/
+def twoFoldDeloopingBicategory (M : Type w') (mul : M → M → M) (one : M)
+    (assoc : ∀ x y z, mul (mul x y) z = mul x (mul y z))
+    (one_mul : ∀ x, mul one x = x) (mul_one : ∀ x, mul x one = x)
+    (comm : ∀ x y, mul x y = mul y x) : WeakBicategory Unit where
+  toWeakBicategoryData := twoFoldDelooping M mul one
+  vcomp_assoc := assoc
+  vcomp_left_id := one_mul
+  vcomp_right_id := mul_one
+  hcomp_id := fun _ _ => one_mul one
+  interchange := (twoFoldDelooping_interchange_iff assoc one_mul mul_one).2 comm
+  hcomp_id_left := mul_one
+  hcomp_id_right := one_mul
+  assocInv := fun _ _ _ => one
+  assoc_assocInv := fun _ _ _ => one_mul one
+  assocInv_assoc := fun _ _ _ => one_mul one
+  leftUnitorInv := fun _ => one
+  leftUnitor_leftUnitorInv := fun _ => one_mul one
+  leftUnitorInv_leftUnitor := fun _ => one_mul one
+  rightUnitorInv := fun _ => one
+  rightUnitor_rightUnitorInv := fun _ => one_mul one
+  rightUnitorInv_rightUnitor := fun _ => one_mul one
+  assoc_natural := fun η θ ι =>
+    (mul_one _).trans ((assoc η θ ι).trans (one_mul _).symm)
+  leftUnitor_natural := fun η => (mul_one η).trans (one_mul η).symm
+  rightUnitor_natural := fun η => (mul_one η).trans (one_mul η).symm
+  pentagon_left := fun _ _ _ _ => (_root_.congrArg (mul · one) (one_mul one)).trans (one_mul one)
+  pentagon_right := fun _ _ _ _ => one_mul one
+  triangle_left := fun _ _ => one_mul one
+  triangle_right := fun _ _ => rfl
+
+/-- The operations that a monoid gives on one object and one 1-cell satisfy the laws of a
+bicategory exactly when the monoid is commutative. -/
+theorem twoFoldDelooping_isBicategory_iff {M : Type w'} {mul : M → M → M} {one : M}
+    (assoc : ∀ x y z, mul (mul x y) z = mul x (mul y z))
+    (one_mul : ∀ x, mul one x = x) (mul_one : ∀ x, mul x one = x) :
+    (∃ W : WeakBicategory Unit, W.toWeakBicategoryData = twoFoldDelooping M mul one) ↔
+      ∀ x y : M, mul x y = mul y x := by
+  constructor
+  · rintro ⟨W, hW⟩
+    have h : W.toWeakBicategoryData.Interchange := W.interchange_holds
+    rw [hW] at h
+    exact (twoFoldDelooping_interchange_iff assoc one_mul mul_one).1 h
+  · exact fun comm => ⟨twoFoldDeloopingBicategory M mul one assoc one_mul mul_one comm, rfl⟩
+
 end Delooping
 
 section WeakTwoGroupoidStructure
 
-/-- Weak 2-groupoid: a weak bicategory where every 1-cell admits a
-weak inverse (up to 2-cells). -/
+/-- A weak 2-groupoid: a bicategory where every 2-cell is invertible and every 1-cell has
+an inverse up to (invertible) 2-cells. -/
 structure WeakTwoGroupoid.{u', u_1, u_2} (Obj : Type u')
     extends WeakBicategory.{u', u_1, u_2} Obj where
+  /-- Inversion on 2-cells. -/
+  inv₂ :
+    ∀ {a b : Obj} {f g : Hom a b}, TwoCell f g → TwoCell g f
+  /-- Left inverse law for 2-cells. -/
+  vcomp_left_inv :
+    ∀ {a b : Obj} {f g : Hom a b} (η : TwoCell f g), vcomp (inv₂ η) η = id₂ g
+  /-- Right inverse law for 2-cells. -/
+  vcomp_right_inv :
+    ∀ {a b : Obj} {f g : Hom a b} (η : TwoCell f g), vcomp η (inv₂ η) = id₂ f
   /-- Inversion on 1-cells. -/
   inv₁ :
     ∀ {a b : Obj}, Hom a b → Hom b a
@@ -979,7 +1215,8 @@ structure WeakTwoGroupoid.{u', u_1, u_2} (Obj : Type u')
 
 end WeakTwoGroupoidStructure
 
-/-- Computational paths and rewrite-equality 2-cells form a weak bicategory. -/
+/-- Computational paths and rewrite-equality 2-cells form a bicategory.  Its 2-cells are
+propositions, so every equation between 2-cells holds by proof irrelevance. -/
 noncomputable def weakBicategory (A : Type u) :
     WeakBicategory (Obj := A) where
   Hom := fun a b => Path a b
@@ -1013,12 +1250,38 @@ noncomputable def weakBicategory (A : Type u) :
       (d := d) (e := e) f g h k
   triangle := fun {a b c} (f : Path a b) (g : Path b c) =>
     TwoCell.triangle (A := A) (a := a) (b := b) (c := c) f g
+  vcomp_assoc := by intros; apply Subsingleton.elim
+  vcomp_left_id := by intros; apply Subsingleton.elim
+  vcomp_right_id := by intros; apply Subsingleton.elim
+  hcomp_id := by intros; apply Subsingleton.elim
+  interchange := by intros; apply Subsingleton.elim
+  hcomp_id_left := by intros; apply Subsingleton.elim
+  hcomp_id_right := by intros; apply Subsingleton.elim
+  assocInv := fun p q r => TwoCell.assoc_inv p q r
+  assoc_assocInv := by intros; apply Subsingleton.elim
+  assocInv_assoc := by intros; apply Subsingleton.elim
+  leftUnitorInv := fun p => TwoCell.leftUnitor_inv p
+  leftUnitor_leftUnitorInv := by intros; apply Subsingleton.elim
+  leftUnitorInv_leftUnitor := by intros; apply Subsingleton.elim
+  rightUnitorInv := fun p => TwoCell.rightUnitor_inv p
+  rightUnitor_rightUnitorInv := by intros; apply Subsingleton.elim
+  rightUnitorInv_rightUnitor := by intros; apply Subsingleton.elim
+  assoc_natural := by intros; apply Subsingleton.elim
+  leftUnitor_natural := by intros; apply Subsingleton.elim
+  rightUnitor_natural := by intros; apply Subsingleton.elim
+  pentagon_left := by intros; apply Subsingleton.elim
+  pentagon_right := by intros; apply Subsingleton.elim
+  triangle_left := by intros; apply Subsingleton.elim
+  triangle_right := by intros; apply Subsingleton.elim
 
 /-- Computational paths organise into a weak 2-groupoid: every path has an
 inverse up to rewrite equality. -/
 noncomputable def weakTwoGroupoid (A : Type u) :
     WeakTwoGroupoid (Obj := A) where
   toWeakBicategory := weakBicategory A
+  inv₂ := fun η => TwoCell.inv η
+  vcomp_left_inv := by intros; apply Subsingleton.elim
+  vcomp_right_inv := by intros; apply Subsingleton.elim
   inv₁ := fun {_ _} f => Path.symm f
   leftInv₁ := fun {_ _} f =>
     ⟨rweq_cmpA_inv_left (A := A) (p := f)⟩

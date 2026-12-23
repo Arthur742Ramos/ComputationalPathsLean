@@ -164,6 +164,11 @@ noncomputable def dualAlgebra : AlgebraOverOperadPathData O K.dualCarrier where
   equivariantPath := fun σ θ ys => Path.trans (K.dualActPath (O.action σ θ) ys)
     (Path.trans (Path.congrArg K.duality.bar (K.algebra.equivariantPath σ θ _))
       (Path.symm (K.dualActPath θ (ys ∘ σ.toFun))))
+  compositionPath := fun θ k φ e ys => Path.trans (K.dualActPath (O.comp θ k φ e) ys)
+    (Path.trans (Path.congrArg K.duality.bar (K.algebra.compositionPath θ k φ e _))
+      (Path.trans (K.barActionPath θ _)
+        (Path.stepChain (_root_.congrArg (K.dualAct θ)
+          (funext fun j => (K.dualActPath (φ j) fun i => ys (e.toFun j i)).toEq.symm)))))
   unitActionStep := fun _ => OperadAlgebraStep.right_unit _
   equivariantStep := fun _ _ _ => OperadAlgebraStep.left_unit _
 
@@ -180,6 +185,11 @@ noncomputable def allAlgebra :
     ⟨fun h i => h (σ.toFun i), fun h i => by
       have h1 : xs (σ.toFun (σ.invFun i)) = true := h (σ.invFun i)
       rwa [σ.right_inv] at h1⟩)
+  compositionPath := fun _ _ _ e xs => Path.stepChain (decide_eq_decide.2
+    ⟨fun h j => decide_eq_true (fun i => h (e.toFun j i)), fun h x => by
+      obtain ⟨j, i, hx⟩ := e.surj x
+      rw [← hx]
+      exact of_decide_eq_true (h j) i⟩)
   unitActionStep := fun _ => OperadAlgebraStep.right_unit _
   equivariantStep := fun _ _ _ => OperadAlgebraStep.left_unit _
 

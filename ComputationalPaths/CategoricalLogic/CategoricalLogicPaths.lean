@@ -1,16 +1,11 @@
 /-
 # Categorical Logic via Computational Paths — Advanced Structures
 
-This module continues the categorical logic development with:
-- Categorical models of intuitionistic propositional and predicate logic
-- Lattice-theoretic path constructions for internal logic
-- Sheaf semantics and local operators
-- Grothendieck topologies and coverage
-- Logical relations and morphisms between hyperdoctrines
-- Completeness of internal logic via computational paths
+This module continues with local operators, sequents on truth values, morphisms of hyperdoctrines,
+presheaves and their natural transformations, and distributive lattices, with their laws as paths.
 
-All constructions use Step/Path/trans/symm/congrArg — paths ARE the mathematics.
-No placeholders, no Path.ofEq.
+`IPLModel`, `Coverage`, `SheafCondition` and `FOStructure` record only a part of what their names
+suggest; their docstrings say which.
 -/
 
 import ComputationalPaths.CategoricalLogic.PathInfrastructure
@@ -26,7 +21,9 @@ open CategoricalLogic
 
 /-! ## Intuitionistic propositional logic model -/
 
-/-- An intuitionistic propositional model via computational paths. -/
+/-- A preordered set of propositions with commutative, associative and idempotent operations "and"
+and "or" and their units.  The preorder isn't related to the operations and implication has no law;
+for intuitionistic propositional logic use `HeytingAlgebra`. -/
 structure IPLModel where
   Prop_ : Type u
   entails : Prop_ → Prop_ → Prop
@@ -168,7 +165,9 @@ theorem ipl_and_comm_symm_path_toEq (p q : M.Prop_) :
 
 /-! ## Grothendieck topology and coverage -/
 
-/-- A Grothendieck topology (coverage) on a category. -/
+/-- A contravariant family of sets on a category with a chosen stable element, the place for the
+covering sieves.  What a sieve covers and the transitivity axiom of a Grothendieck topology are not
+recorded. -/
 structure Coverage (C : Cat.{u,v}) where
   Sieve : C.Obj → Type w
   maximal : (A : C.Obj) → Sieve A
@@ -230,10 +229,33 @@ structure LocalOperator (C : Cat.{u,v}) (T : Terminal C) (Ω : SubobjectClassifi
   j : C.Hom Ω.Ω Ω.Ω
   j_true : C.comp Ω.true_arrow j = Ω.true_arrow
   j_idem : C.comp j j = j
+  /-- `j (a ∧ b) = j a ∧ j b`, for every choice of the connectives.  This says nothing when `Ω` has
+  no `InternalLogic`; in a topos there is one. -/
   j_and : ∀ (L : InternalLogic C T Ω),
-    C.comp L.andOp j = C.comp j (C.comp L.andOp j)
+    C.comp L.andOp j = C.comp (L.products.map j j) L.andOp
+
+/-- The identity is a local operator. -/
+def LocalOperator.id (C : Cat.{u,v}) (T : Terminal C) (Ω : SubobjectClassifier C T) :
+    LocalOperator C T Ω where
+  j := C.id Ω.Ω
+  j_true := C.comp_id_right _
+  j_idem := C.comp_id_right _
+  j_and := fun L => by rw [L.products.map_id, C.comp_id_left, C.comp_id_right]
 
 variable {LO : LocalOperator C T Ω}
+
+/-- A local operator is monotone. -/
+theorem LocalOperator.mono (L : InternalLogic C T Ω) (hΩ : Ω.HasTruthSets) {X : C.Obj}
+    {a b : C.Hom X Ω.Ω} (h : Ω.le a b) : Ω.le (C.comp a LO.j) (C.comp b LO.j) := by
+  have e : L.and_ a b = a :=
+    Ω.le_antisymm hΩ (L.and_le_left a b)
+      ((L.le_and_iff a a b).2 ⟨Ω.le_refl a, h⟩)
+  have k : L.and_ (C.comp a LO.j) (C.comp b LO.j) = C.comp a LO.j := by
+    have := _root_.congrArg (fun x => C.comp x LO.j) e
+    unfold InternalLogic.and_ at this ⊢
+    rwa [C.comp_assoc, LO.j_and L, ← C.comp_assoc, L.products.pair_map] at this
+  rw [← k]
+  exact L.and_le_right _ _
 
 noncomputable def lt_j_true_path :
     Path (C.comp Ω.true_arrow LO.j) Ω.true_arrow :=
@@ -274,7 +296,8 @@ theorem lt_j_true_symm_path_toEq :
 
 /-! ## Sheaf conditions via paths -/
 
-/-- A sheaf condition for a coverage. -/
+/-- A presheaf on `C`.  The coverage `J` isn't used and no gluing is asked, so this is not a sheaf
+condition. -/
 structure SheafCondition (C : Cat.{u,v}) (J : Coverage C) where
   F : C.Obj → Type w
   restrict : {A B : C.Obj} → C.Hom A B → F B → F A
@@ -325,7 +348,7 @@ noncomputable def sheaf_restrict_congrArg {A B : C.Obj}
 
 /-! ## Hyperdoctrine morphisms -/
 
-/-- A morphism of hyperdoctrines preserving logical structure. -/
+/-- A morphism of hyperdoctrines: it preserves the Heyting algebra operations and substitution. -/
 structure HyperdoctrineMorphism
     (C : Cat.{u,v}) (H₁ H₂ : Hyperdoctrine C) where
   mapPred : {A : C.Obj} → H₁.Pred A → H₂.Pred A
@@ -333,6 +356,8 @@ structure HyperdoctrineMorphism
     mapPred (H₁.meet φ ψ) = H₂.meet (mapPred φ) (mapPred ψ)
   preserves_join : ∀ {A : C.Obj} (φ ψ : H₁.Pred A),
     mapPred (H₁.join φ ψ) = H₂.join (mapPred φ) (mapPred ψ)
+  preserves_imp : ∀ {A : C.Obj} (φ ψ : H₁.Pred A),
+    mapPred (H₁.imp φ ψ) = H₂.imp (mapPred φ) (mapPred ψ)
   preserves_top : ∀ {A : C.Obj},
     mapPred (H₁.top A) = H₂.top A
   preserves_bot : ∀ {A : C.Obj},
@@ -349,6 +374,10 @@ noncomputable def hm_preserves_meet_path {A : C.Obj} (φ ψ : H₁.Pred A) :
 noncomputable def hm_preserves_join_path {A : C.Obj} (φ ψ : H₁.Pred A) :
     Path (HM.mapPred (H₁.join φ ψ)) (H₂.join (HM.mapPred φ) (HM.mapPred ψ)) :=
   eq_chain (HM.preserves_join φ ψ)
+
+noncomputable def hm_preserves_imp_path {A : C.Obj} (φ ψ : H₁.Pred A) :
+    Path (HM.mapPred (H₁.imp φ ψ)) (H₂.imp (HM.mapPred φ) (HM.mapPred ψ)) :=
+  eq_chain (HM.preserves_imp φ ψ)
 
 noncomputable def hm_preserves_top_path {A : C.Obj} :
     Path (HM.mapPred (H₁.top A)) (H₂.top A) :=
@@ -399,7 +428,7 @@ theorem hm_meet_subst_coherence_toEq {A B : C.Obj}
 
 /-! ## Categorical semantics of intuitionistic predicate logic -/
 
-/-- A first-order structure in a category. -/
+/-- One object with unary predicates and unary functions on it. -/
 structure FOStructure (C : Cat.{u,v}) (T : Terminal C)
     (Ω : SubobjectClassifier C T) where
   domain : C.Obj
@@ -438,7 +467,8 @@ noncomputable def fo_rel_after_fun_congrArg (r : FO.relations) (f : FO.functions
 
 /-! ## Distributive lattice paths -/
 
-/-- A distributive lattice for modeling classical propositional logic. -/
+/-- Two commutative monoid structures of which the first distributes over the second.  The
+absorption laws of a lattice are not asked. -/
 structure DistLattice where
   carrier : Type u
   meet_ : carrier → carrier → carrier
@@ -530,24 +560,35 @@ structure Sequent (C : Cat.{u,v}) (T : Terminal C) (Ω : SubobjectClassifier C T
   antecedent : C.Hom context Ω.Ω
   consequent : C.Hom context Ω.Ω
 
-/-- A derivation is a proof that the antecedent factors through the consequent. -/
+/-- A derivation of the sequent `a ⊢ b`: the truth value `a ⇒ b` is true. -/
 structure Derivation (C : Cat.{u,v}) (T : Terminal C) (Ω : SubobjectClassifier C T)
     (S : Sequent C T Ω) (L : InternalLogic C T Ω) where
-  witness : C.comp S.antecedent L.impOp = S.consequent →
-    C.comp S.antecedent L.impOp = S.consequent
+  witness : L.imp_ S.antecedent S.consequent = Ω.trueAt S.context
+
+/-- A sequent has a derivation exactly when the antecedent is below the consequent. -/
+theorem derivation_iff_le (S : Sequent C T Ω) (L : InternalLogic C T Ω) :
+    Nonempty (Derivation C T Ω S L) ↔ Ω.le S.antecedent S.consequent :=
+  ⟨fun ⟨D⟩ => (L.imp_eq_true_iff _ _).1 D.witness, fun h => ⟨⟨(L.imp_eq_true_iff _ _).2 h⟩⟩⟩
 
 noncomputable def derivation_path {S : Sequent C T Ω} {L : InternalLogic C T Ω}
-    (D : Derivation C T Ω S L)
-    (h : C.comp S.antecedent L.impOp = S.consequent) :
-    Path (C.comp S.antecedent L.impOp) S.consequent :=
-  eq_chain (D.witness h)
+    (D : Derivation C T Ω S L) :
+    Path (L.imp_ S.antecedent S.consequent) (Ω.trueAt S.context) :=
+  eq_chain D.witness
 
-/-- Identity derivation: if antecedent equals consequent. -/
-noncomputable def identity_sequent_path {Γ : C.Obj} (φ : C.Hom Γ Ω.Ω) :
-    Path φ φ :=
-  Path.refl φ
+/-- The identity derivation: `φ ⇒ φ` is true. -/
+noncomputable def identity_sequent_path (L : InternalLogic C T Ω) {Γ : C.Obj}
+    (φ : C.Hom Γ Ω.Ω) :
+    Path (L.imp_ φ φ) (Ω.trueAt Γ) :=
+  eq_chain ((L.imp_eq_true_iff φ φ).2 (Ω.le_refl φ))
 
-/-- Weakening: the antecedent can be composed with identity. -/
+/-- Cut: derivations of `a ⊢ b` and `b ⊢ c` give one of `a ⊢ c`. -/
+def Derivation.cut {L : InternalLogic C T Ω} {Γ : C.Obj} {a b c : C.Hom Γ Ω.Ω}
+    (D : Derivation C T Ω ⟨Γ, a, b⟩ L) (D' : Derivation C T Ω ⟨Γ, b, c⟩ L) :
+    Derivation C T Ω ⟨Γ, a, c⟩ L :=
+  ⟨(L.imp_eq_true_iff _ _).2 (Ω.le_trans ((L.imp_eq_true_iff _ _).1 D.witness)
+    ((L.imp_eq_true_iff _ _).1 D'.witness))⟩
+
+/-- Composing a truth value with the identity of `Ω`. -/
 noncomputable def weakening_path {Γ : C.Obj} (φ : C.Hom Γ Ω.Ω) :
     Path (C.comp φ (C.id Ω.Ω)) φ :=
   comp_id_right_path φ
@@ -634,32 +675,26 @@ noncomputable def nt_id_naturality {A B : C.Obj} (f : C.Hom A B) (x : F.obj B) :
 theorem nt_id_naturality_toEq {A B : C.Obj} (f : C.Hom A B) (x : F.obj B) :
     (nt_id_naturality (F := F) f x).toEq = rfl := rfl
 
-/-! ## Topos path summary constructions -/
+/-! ## Combined paths -/
 
-/-- Complete Heyting algebra path chain: meet(a, join(b,c)) via distributivity. -/
-noncomputable def cha_distribute_chain (HA : HeytingAlgebra)
-    (hd : ∀ (a b c : HA.carrier),
-      HA.meet_ a (HA.join_ b c) = HA.join_ (HA.meet_ a b) (HA.meet_ a c))
-    (a b c : HA.carrier) :
+/-- The distributive law of a Heyting algebra as a path. -/
+noncomputable def cha_distribute_chain (HA : HeytingAlgebra) (a b c : HA.carrier) :
     Path (HA.meet_ a (HA.join_ b c)) (HA.join_ (HA.meet_ a b) (HA.meet_ a c)) :=
-  eq_chain (hd a b c)
+  eq_chain (HA.distribute a b c)
 
-theorem cha_distribute_chain_toEq (HA : HeytingAlgebra)
-    (hd : ∀ (a b c : HA.carrier),
-      HA.meet_ a (HA.join_ b c) = HA.join_ (HA.meet_ a b) (HA.meet_ a c))
-    (a b c : HA.carrier) :
-    (cha_distribute_chain HA hd a b c).toEq = hd a b c := by
+theorem cha_distribute_chain_toEq (HA : HeytingAlgebra) (a b c : HA.carrier) :
+    (cha_distribute_chain HA a b c).toEq = HA.distribute a b c := by
   simp
 
-/-- Categorical logic summary: composing subobject classifier with internal logic. -/
+/-- True and true is true. -/
 noncomputable def categorical_logic_chain (L : InternalLogic C T Ω) :
-    Path (C.comp Ω.true_arrow L.andOp) Ω.true_arrow :=
+    Path (L.and_ Ω.true_arrow Ω.true_arrow) Ω.true_arrow :=
   and_idempotent_path L
 
-/-- Full chain: truth → and → truth → or → truth → imp → truth. -/
+/-- A path from "true and true" through "true or true" to "true implies true". -/
 noncomputable def full_logic_chain (L : InternalLogic C T Ω) :
-    Path (C.comp Ω.true_arrow L.andOp)
-         (C.comp Ω.true_arrow L.impOp) :=
+    Path (L.and_ Ω.true_arrow Ω.true_arrow)
+         (L.imp_ Ω.true_arrow Ω.true_arrow) :=
   Path.trans
     (and_idempotent_path L)
     (Path.trans

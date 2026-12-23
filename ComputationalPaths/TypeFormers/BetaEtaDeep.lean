@@ -1,5 +1,6 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.OmegaGroupoid.GroupoidProofs
 namespace ComputationalPaths.TypeFormers
 
 open ComputationalPaths
@@ -189,29 +190,53 @@ variable {A B : Type u}
 variable {f g : A → B}
 variable {a : A}
 
+/-- The β step on `app (lam (fun x => app p x)) a`. -/
 noncomputable def piBetaThenEtaAt (p : Path f g) :
     Path.RwEq (Path.app (Path.lamCongr (fun x => Path.app p x)) a) (Path.app p a) :=
   Path.RwEq.step (piBetaStep (p := fun x => Path.app p x) a)
 
+/-- The η step inside `app (lam (fun x => app p x)) a`.  It ends at the same path as the β step. -/
 noncomputable def piEtaThenBetaAt (p : Path f g) :
     Path.RwEq (Path.app (Path.lamCongr (fun x => Path.app p x)) a) (Path.app p a) := by
   exact Path.rweq_congrArg_of_rweq (f := fun h : A → B => h a) (piEtaRwEq p)
 
+/-- The critical pair of β and η for functions: `app (lam (fun x => app p x)) a` reduces by β at
+the root and by η inside, both times to `app p a`, and a 3-cell relates the two reductions.  The
+3-cell comes from `contractibility₃`, which relates any two parallel rewrite derivations.  So this
+isn't evidence that the two reductions agree without such a rule.  For terms of the typed calculus
+the corresponding law is `TypedPath.PathEq.app_triangle`; it follows there from the rule
+`lam_triangle` and fails without it (`TypedPath.eta_beta_independent`). -/
 noncomputable def piBetaEtaConfluentAt (p : Path f g) :
+    Path.OmegaGroupoid.RwEq₃ (piBetaThenEtaAt (a := a) p) (piEtaThenBetaAt (a := a) p) :=
+  Path.OmegaGroupoid.contractibility₃ _ _
+
+/-- The loop of rewrites at `app p a` that goes back along β and then along η. -/
+noncomputable def piBetaEtaLoopAt (p : Path f g) :
     Path.RwEq (Path.app p a) (Path.app p a) :=
   Path.RwEq.trans (Path.RwEq.symm (piBetaThenEtaAt (a := a) p)) (piEtaThenBetaAt (a := a) p)
 
 variable {a₁ a₂ : A} {b₁ b₂ : B}
 
+/-- The β step on `fst (pair (fst r) (snd r))`. -/
 noncomputable def prodBetaThenEtaFst (r : Path (a₁, b₁) (a₂, b₂)) :
     Path.RwEq (Path.fst (Path.prodMk (Path.fst r) (Path.snd r))) (Path.fst r) :=
   Path.RwEq.step (prodFstBetaStep (p := Path.fst r) (q := Path.snd r))
 
+/-- The η step inside `fst (pair (fst r) (snd r))`.  It ends at the same path as the β step. -/
 noncomputable def prodEtaThenBetaFst (r : Path (a₁, b₁) (a₂, b₂)) :
     Path.RwEq (Path.fst (Path.prodMk (Path.fst r) (Path.snd r))) (Path.fst r) := by
   exact Path.rweq_congrArg_of_rweq (f := Prod.fst) (prodEtaRwEq r)
 
+/-- The critical pair of β and η for products: `fst (pair (fst r) (snd r))` reduces by β at the
+root and by η inside, both times to `fst r`, and a 3-cell relates the two reductions.  It comes from
+`contractibility₃`, as in `piBetaEtaConfluentAt`; in the typed calculus the corresponding
+law is `TypedPath.PathEq.fst_triangle`. -/
 noncomputable def prodBetaEtaConfluentFst (r : Path (a₁, b₁) (a₂, b₂)) :
+    Path.OmegaGroupoid.RwEq₃ (prodBetaThenEtaFst r) (prodEtaThenBetaFst r) :=
+  Path.OmegaGroupoid.contractibility₃ _ _
+
+/-- The loop of rewrites at `fst r` that goes back along β and then along η. -/
+noncomputable def prodBetaEtaLoopFst (r : Path (a₁, b₁) (a₂, b₂)) :
     Path.RwEq (Path.fst r) (Path.fst r) :=
   Path.RwEq.trans (Path.RwEq.symm (prodBetaThenEtaFst r)) (prodEtaThenBetaFst r)
 
@@ -229,12 +254,20 @@ noncomputable def lambdaApplicationComputationRwEq
       (Path.refl (body arg)) :=
   Path.RwEq.step (lambdaApplicationComputationStep body arg)
 
+/-- Paths related by rewriting have the same `normalizeForm`.  This isn't uniqueness of βη normal
+forms of terms: `normalizeForm` keeps only the equality that a path proves, so it depends only on
+the endpoints (`normalizeForm_eq_of_endpoints`) and the hypothesis isn't needed. -/
 theorem betaEtaNormalFormsUnique
     {X : Type u} {x y : X} {p q : Path x y}
     (h : Path.RwEq p q) :
     Path.normalizeForm (A := X) (a := x) (b := y) p =
       Path.normalizeForm (A := X) (a := x) (b := y) q :=
   Path.normalizeForm_eq_of_rweq h
+
+/-- Any two paths with the same endpoints have the same `normalizeForm`. -/
+theorem normalizeForm_eq_of_endpoints {X : Type u} {x y : X} (p q : Path x y) :
+    Path.normalizeForm (A := X) (a := x) (b := y) p =
+      Path.normalizeForm (A := X) (a := x) (b := y) q := rfl
 
 end ConfluenceAndComputation
 
