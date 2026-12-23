@@ -19,16 +19,13 @@ import ComputationalPaths.Path.Algebra.FloerHomologyPaths
 import ComputationalPaths.Path.Algebra.GeometricLanglandsPaths
 import ComputationalPaths.Path.Algebra.TropicalGeometryPaths
 import ComputationalPaths.Path.Algebra.QuantumTopologyPaths
-import ComputationalPaths.Path.Algebra.BraveNewAlgebraPaths
 import ComputationalPaths.Path.Algebra.CobordismCategoryPaths
 import ComputationalPaths.Path.Algebra.CertifiedIntegerMatrixPreimage
 import ComputationalPaths.Path.Algebra.CrystallineCohomologyPaths
 import ComputationalPaths.Path.Algebra.DifferentialGradedLiePaths
-import ComputationalPaths.Path.Algebra.EquivariantHomotopyPaths
 import ComputationalPaths.Path.Algebra.InfinityCosmoPaths
 import ComputationalPaths.Path.Algebra.ModularFormsPaths
 import ComputationalPaths.Path.Algebra.NoncommutativeGeometryPaths
 import ComputationalPaths.Path.Algebra.SpectralAlgebraDeep
-import ComputationalPaths.Path.Algebra.SyntheticHomotopyPaths
 import ComputationalPaths.Path.Algebra.p_AdicHodgePaths
 import ComputationalPaths.Path.Algebra.TStructureDeep
