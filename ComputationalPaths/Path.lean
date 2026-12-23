@@ -128,7 +128,6 @@ import ComputationalPaths.Path.Homotopy.LoopSpaceDelooping
 import ComputationalPaths.Path.Homotopy.OmegaSpectrum
 import ComputationalPaths.Path.Homotopy.JamesConstruction
 import ComputationalPaths.Path.Homotopy.HSpaces
-import ComputationalPaths.Path.Homotopy.EHPSequence
 import ComputationalPaths.Path.Homotopy.StableHomotopy
 import ComputationalPaths.Path.Homotopy.StableHomotopyGroups
 import ComputationalPaths.Path.Homotopy.GeneralizedCohomology
@@ -204,7 +203,6 @@ import ComputationalPaths.Path.CompPath.BouquetN
 import ComputationalPaths.Path.CompPath.SuspensionSpace
 import ComputationalPaths.Path.CompPath.SphereCompPath
 import ComputationalPaths.Path.CompPath.SuspensionCircle
-import ComputationalPaths.Path.CompPath.Pi5S3
 import ComputationalPaths.Path.CompPath.KleinBottle
 import ComputationalPaths.Path.CompPath.MobiusBand
 import ComputationalPaths.Path.CompPath.FlagManifold
@@ -212,10 +210,8 @@ import ComputationalPaths.Path.CompPath.RealProjective
 import ComputationalPaths.Path.CompPath.ProjectiveSpace
 import ComputationalPaths.Path.CompPath.ClassicalPresentationsScoped
 import ComputationalPaths.Path.CompPath.StiefelManifold
-import ComputationalPaths.Path.CompPath.GrassmannManifold
 import ComputationalPaths.Path.CompPath.LensSpace
 import ComputationalPaths.Path.CompPath.LensSpaceAlgebra
-import ComputationalPaths.Path.CompPath.MilnorFibration
 -- removed legacy assumption-heavy modules (Mobius/Lens/Hopf/Pi2/Pi3/CP/Freudenthal/Cellular)
 import ComputationalPaths.Path.OmegaGroupoid
 import ComputationalPaths.Path.InfinityGroupoid
@@ -237,10 +233,7 @@ import ComputationalPaths.Path.Algebra.GaloisRepresentations
 import ComputationalPaths.Path.Algebra.FreeGroupProperties
 import ComputationalPaths.Path.Homotopy.HurewiczTheorem
 import ComputationalPaths.Path.Homotopy.SerreModC
-import ComputationalPaths.Path.Homotopy.BlakersMasseyImproved
-import ComputationalPaths.Path.Homotopy.WhiteheadTower
 import ComputationalPaths.Path.Homotopy.LoopSpaceHomology
-import ComputationalPaths.Path.Homotopy.EilenbergZilber
 import ComputationalPaths.Path.Homotopy.RationalHomotopy
 import ComputationalPaths.Path.Homotopy.PhantomMaps
 import ComputationalPaths.Path.Homotopy.EquivariantHomotopy
@@ -285,7 +278,6 @@ import ComputationalPaths.Path.Homotopy.FormalGroupLaw
 import ComputationalPaths.Path.Algebra.SpectralSequenceConvergence
 import ComputationalPaths.Path.Algebra.StabilityTheorem
 import ComputationalPaths.Path.Homotopy.ParametrizedHomotopy
-import ComputationalPaths.Path.Homotopy.GoodwillieCalculus
 import ComputationalPaths.Path.Homotopy.THH
 import ComputationalPaths.Path.Homotopy.AlgebraicKTheoryHomotopy
 import ComputationalPaths.Path.Algebra.DerivedAlgebraicGeometry
@@ -424,7 +416,6 @@ import ComputationalPaths.Path.Topology.UniformPaths
 import ComputationalPaths.Path.Topology.CompactPaths
 import ComputationalPaths.Path.Homotopy.CubicalPaths
 import ComputationalPaths.Path.Homotopy.ChainComplexPaths
-import ComputationalPaths.Path.Homotopy.CWComplexPaths
 import ComputationalPaths.Path.Category.OperadPaths
 import ComputationalPaths.Path.Category.MultiCategoryPaths
 import ComputationalPaths.Path.Category.DoubleCategoryPaths
@@ -474,7 +465,6 @@ import ComputationalPaths.Path.Algebra.ArrangementsPaths
 -- import ComputationalPaths.Path.Algebra.AutomataPathsDeep  -- DISABLED: AStep conflict with AdjunctionCoherenceDeep._sizeOf_inst
 import ComputationalPaths.Path.Algebra.BirationalGeometryDeep
 import ComputationalPaths.Path.Algebra.BraidGroups
-import ComputationalPaths.Path.Algebra.CWComplexPathDeep
 import ComputationalPaths.Path.Algebra.CartesianClosedDeep
 import ComputationalPaths.Path.Algebra.CategoricalRewritingDeep
 import ComputationalPaths.Path.Algebra.CategoryEquivDeep
@@ -646,7 +636,6 @@ import ComputationalPaths.Path.Algebra.SheafDeep
 import ComputationalPaths.Path.Algebra.SheafPaths
 import ComputationalPaths.Path.Algebra.SheafPathsDeep
 import ComputationalPaths.Path.Algebra.Simplicial
-import ComputationalPaths.Path.Algebra.SimplicialPathsDeep
 import ComputationalPaths.Path.Algebra.SpectraPathDeep
 import ComputationalPaths.Path.Algebra.SpectraPathsDeep
 import ComputationalPaths.Path.Algebra.SpectralSequencesDeep
@@ -821,15 +810,12 @@ import ComputationalPaths.Path.HoTT.SyntheticHomotopy
 import ComputationalPaths.Path.HoTT.Descent
 import ComputationalPaths.Path.Homotopy.AdamsSpectralSequence
 import ComputationalPaths.Path.Homotopy.BlakersMassey
-import ComputationalPaths.Path.Homotopy.CellularApproximation
-import ComputationalPaths.Path.Homotopy.CellularHomology
 import ComputationalPaths.Path.Homotopy.CofiberSequence
 import ComputationalPaths.Path.Homotopy.CofibrationPaths
 import ComputationalPaths.Path.Homotopy.CohomologyDeep
 import ComputationalPaths.Path.Homotopy.CombinatorialSpectra
 import ComputationalPaths.Path.Homotopy.CoveringClassification
 import ComputationalPaths.Path.Homotopy.CubicalSets
-import ComputationalPaths.Path.Homotopy.FiberBundleDeep
 import ComputationalPaths.Path.Homotopy.FibrationDeep
 import ComputationalPaths.Path.Homotopy.FibrationPaths
 import ComputationalPaths.Path.Homotopy.FreeLoopSpace
@@ -845,17 +831,12 @@ import ComputationalPaths.Path.Homotopy.LoopSpacePaths
 import ComputationalPaths.Path.Homotopy.ModelCategory
 import ComputationalPaths.Path.Homotopy.NatCharacterization
 import ComputationalPaths.Path.Homotopy.ObstructionTheoryDeep
-import ComputationalPaths.Path.Homotopy.Pi2Surfaces
 import ComputationalPaths.Path.Homotopy.SimplicialDeep
 import ComputationalPaths.Path.Homotopy.SmashProduct
 import ComputationalPaths.Path.Homotopy.SpectralPaths
 import ComputationalPaths.Path.Homotopy.SpectralSequence
 import ComputationalPaths.Path.Homotopy.SpectralSequenceDeep
-import ComputationalPaths.Path.Homotopy.StableDeep2
-import ComputationalPaths.Path.Homotopy.StableHomotopyPaths
 import ComputationalPaths.Path.Homotopy.StableStems
-import ComputationalPaths.Path.Homotopy.SuspensionDeep
-import ComputationalPaths.Path.Homotopy.SuspensionPaths
 import ComputationalPaths.Path.Homotopy.UnstableStemsLow
 import ComputationalPaths.Path.LocalizationPaths
 import ComputationalPaths.Path.Logic.CategoricalLogicDeep
