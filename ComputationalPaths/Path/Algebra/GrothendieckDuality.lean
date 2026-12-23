@@ -571,9 +571,10 @@ def squareDuality : GrothendieckDualityData.{u} where
 
 /-! ### The duality of dimension `d` -/
 
-/-- The shift by `-d` has the shift by `d` as its right adjoint. For `d ≥ 0` and complexes of constant sheaves
-on `ℝᵈ` this is the shape of Verdier duality: cohomology with compact support sits in degree `d`,
-and the dualizing complex is `ℤ` in homological degree `d`. No sheaves are defined here. -/
+/-- The shift by `-d` has the shift by `d` as its right adjoint. For `d ≥ 0` and
+complexes of constant sheaves on `ℝᵈ` this is the shape of Verdier duality: cohomology with compact
+support raises the cohomological degree by `d`, and the dualizing complex is `ℤ` in homological
+degree `d`. No sheaves are defined here. -/
 def shiftDuality (d : Int) : GrothendieckDualityData.{u} where
   pushForward := RDerivedFunctorData.shift (-d)
   exceptionalPullback := RDerivedFunctorData.shift d
