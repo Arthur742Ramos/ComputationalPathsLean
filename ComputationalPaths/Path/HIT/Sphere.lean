@@ -1,39 +1,32 @@
 /-
-# The 2-Sphere and its Trivial Fundamental Group
+# The set-level suspension of the circle
 
-This module defines the 2-sphere S² as the suspension of the circle S¹,
-and proves that π₁(S²) ≅ 1 using the Seifert-van Kampen theorem.
+`Circle` is the suspension of `ULift Bool` and `Sphere2` is the suspension of `Circle`,
+where a suspension is a pushout, defined as a quotient of `PUnit' ⊕ PUnit'`.
 
-Here `Circle` is the local abbreviation `Suspension (ULift Bool)` below, not
-`CompPath.Circle`.  References to classical `π₁(S¹) = ℤ` are background and
-do not assert that the current one-constructor `CompPath.Circle` has that
-genuine loop quotient.
+These are sets, not spaces.  A set-level suspension of a type with an element identifies
+the two poles, so `Circle` and `Sphere2` have exactly one element each
+(`Sphere2.circle_subsingleton`, `Sphere2.subsingletonSphere2`).  They have the
+constructors of S¹ and S², but not their homotopy type.  The results on π₁ and π₂ below
+follow from this, and say nothing about the topological spheres:
 
-## Mathematical Background
+- `sphere2_pi1_trivial`: every element of `π₁(Sphere2)` is the class of `refl`, because
+  `Sphere2` has one element.  In fact any two parallel paths in any type are related by
+  `RwEq`, so `π₁(A, a)` has one element for every `A`.
+- `sphere2_pi2_trivial`: every element of `π₂(Sphere2)` is the identity, because any two
+  parallel 2-cells are joined by a 3-cell (`contractibility₃`).  For the topological
+  sphere, π₂(S²) is ℤ.
 
-The 2-sphere can be constructed as:
-- S² = Σ(S¹) = Suspension of the circle
-- Equivalently: S² = Pushout PUnit' PUnit' S¹
+For the topological sphere, π₁(S²) = 1 follows from the Seifert-van Kampen theorem: the
+two hemispheres are simply connected and meet in a connected set.  That argument is not
+used here.  The lemmas `trivial_left_inclusion` and `trivial_right_inclusion` are the
+step in which both inclusions of `π₁(PUnit')` are trivial.
 
-The SVK theorem gives:
-  π₁(Pushout A B C f g) ≃ π₁(A) *_{π₁(C)} π₁(B)
-
-For the suspension Σ(S¹):
-- A = PUnit' (north pole region, contractible)
-- B = PUnit' (south pole region, contractible)
-- C = S¹ (equator)
-- f, g : S¹ → PUnit' (constant maps)
-
-Since π₁(PUnit') = 1 (trivial), we get:
-  π₁(S²) = π₁(Σ(local Circle)) = 1 *_{π₁(local Circle)} 1 = 1
-
-The key insight is that when both π₁(A) and π₁(B) are trivial, the amalgamated
-free product collapses to the trivial group regardless of what π₁(C) is.
+`Circle` is the local abbreviation below, not `CompPath.Circle`.
 
 ## References
 
-- HoTT Book, Chapter 8.1 (π₁(S¹) = ℤ)
-- HoTT Book, Chapter 8.6 (Suspension and π_n)
+- HoTT Book, Sections 6.5 (suspensions) and 8.1 (π₁(S¹) = ℤ)
 -/
 
 import ComputationalPaths.Path.HIT.Pushout
@@ -49,7 +42,8 @@ universe u
 
 /-! ## Circle as Suspension of Bool -/
 
-/-- The circle S¹, defined as the suspension of Bool. -/
+/-- The set-level suspension of `Bool`.  It has one element
+(`Sphere2.circle_subsingleton`), so it models S¹ by its constructors only. -/
 abbrev Circle : Type u := Suspension (ULift.{u} Bool)
 
 instance nonemptyULiftBool : Nonempty (ULift.{u} Bool) := ⟨⟨true⟩⟩
@@ -58,8 +52,9 @@ noncomputable instance nonemptyCircle : Nonempty (Circle : Type u) :=
 
 /-! ## The 2-Sphere as Suspension of S¹ -/
 
-/-- The 2-sphere S², defined as the suspension of the circle.
-    S² = Σ(S¹) = Pushout PUnit' PUnit' Circle -/
+/-- The set-level suspension of `Circle`, that is `Pushout PUnit' PUnit' Circle`.  It has
+    one element (`Sphere2.subsingletonSphere2`), so it models S² by its constructors
+    only. -/
 abbrev Sphere2 : Type u := Suspension Circle
 
 namespace Sphere2
@@ -79,13 +74,19 @@ noncomputable def basepoint : Sphere2 := north
 
 noncomputable instance : Nonempty Sphere2 := ⟨basepoint⟩
 
+/-- `Circle` has at most one element: the meridians identify its two poles. -/
+theorem circle_subsingleton : Subsingleton (Circle : Type u) :=
+  @Pushout.instSubsingleton_of_subsingleton_of_nonempty
+    PUnit' PUnit' (ULift.{u} Bool) (fun _ => PUnit'.unit) (fun _ => PUnit'.unit) _ _ _
+
+/-- `Sphere2` has at most one element. -/
 noncomputable instance subsingletonSphere2 : Subsingleton (Sphere2 : Type u) :=
   @Pushout.instSubsingleton_of_subsingleton_of_nonempty
     PUnit' PUnit' Circle (fun _ => PUnit'.unit) (fun _ => PUnit'.unit) _ _ _
 
-/-! ## Path Connectivity of S²
+/-! ## Path connectivity
 
-S² is path-connected because it's a suspension of a non-empty type.
+`Sphere2` is path-connected, as a suspension of a type with an element.
 -/
 
 /-- PUnit' is path-connected (trivially, it has one point). -/
@@ -94,9 +95,9 @@ theorem punit_isPathConnected : IsPathConnected PUnit'.{u} := by
   cases a; cases b
   exact ⟨Path.refl _⟩
 
-/-- S² is path-connected. -/
+/-- `Sphere2` is path-connected. -/
 theorem sphere2_isPathConnected : IsPathConnected Sphere2 := by
-  -- S² = Pushout PUnit' PUnit' Circle
+  -- Sphere2 = Pushout PUnit' PUnit' Circle
   -- Both PUnit' components are path-connected, and Circle is nonempty
   exact Pushout.isPathConnected_of_components
     punit_isPathConnected
@@ -145,9 +146,9 @@ noncomputable def punit_pi1_equiv_unit :
     cases u
     rfl
 
-/-! ## SVK Application: π₁(S²) = 1
+/-! ## The pushout square
 
-The suspension Σ(S¹) is a pushout:
+`Sphere2` is the pushout of the two constant maps `Circle → PUnit'`:
 ```
     S¹ ───g──→ PUnit'
     │           │
@@ -156,13 +157,6 @@ The suspension Σ(S¹) is a pushout:
     ▼           ▼
   PUnit' ─inl→ Σ(S¹)
 ```
-
-where f and g are the constant maps to the unique point.
-
-By SVK:
-  π₁(Σ(local Circle)) ≃ π₁(PUnit') *_{π₁(local Circle)} π₁(PUnit')
-            = 1 *_{ℤ} 1
-            = 1
 -/
 
 /-- The constant map from Circle to PUnit'. -/
@@ -171,11 +165,7 @@ noncomputable def circleToNorth : Circle → PUnit'.{u} := fun _ => PUnit'.unit
 /-- The constant map from Circle to PUnit'. -/
 noncomputable def circleToSouth : Circle → PUnit'.{u} := fun _ => PUnit'.unit
 
-/-! ## Key Lemmas for Trivial Decode
-
-The central insight is that when decoding words over trivial groups (π₁(PUnit')),
-each letter contributes nothing, so the result is always refl.
--/
+/-! ## The two inclusions of π₁(PUnit') are trivial -/
 
 /-- congrArg of any function applied to refl is refl. -/
 theorem congrArg_refl_eq_refl {A B : Type u} (f : A → B) (a : A) :
@@ -245,29 +235,14 @@ theorem trivial_right_inclusion
   apply Quot.sound
   exact rweqProp_of_rweq (glue_conj_refl_rweq c₀)
 
-/- The decode function and amalgamated free product triviality theorems
-   require FreeProductWord / AmalgamatedFreeProduct from CompPath.PushoutPaths.
-   The main theorem sphere2_pi1_trivial below uses pi1_trivial_of_subsingleton
-   instead, which provides a direct proof.
-
-theorem trivial_decode ...
-theorem amalg_trivial_is_one ...
--/
-
-/-- The fundamental group of S² is trivial.
-
-    Proof:
-    1. S² = Σ(S¹) = Pushout PUnit' PUnit' S¹
-    2. By SVK: π₁(S²) ≃ π₁(PUnit') *_{π₁(local Circle)} π₁(PUnit')
-    3. Every element x of the amalgamated free product satisfies:
-       decode(x) = Quot.mk _ refl (by trivial_decode)
-    4. By the SVK equivalence: α = decode(encode(α)) = Quot.mk _ refl
--/
+/-- Every element of `π₁(Sphere2)` is the class of `refl`, because `Sphere2` has one
+    element (`subsingletonSphere2`).  The Seifert-van Kampen theorem isn't used, and the
+    statement says nothing about the topological 2-sphere. -/
 theorem sphere2_pi1_trivial :
     ∀ (α : π₁(Sphere2.{u}, (basepoint : Sphere2.{u}))), α = Quot.mk _ (Path.refl _) := by
   exact pi1_trivial_of_subsingleton (A := Sphere2.{u}) (a := (basepoint : Sphere2.{u}))
 
-/-- π₁(S²) ≃ 1 (the trivial group). -/
+/-- `π₁(Sphere2)` has one element; see `sphere2_pi1_trivial`. -/
 noncomputable def sphere2_pi1_equiv_unit :
     SimpleEquiv (π₁(Sphere2.{u}, (basepoint : Sphere2.{u}))) Unit where
   toFun := fun _ => ()
@@ -292,9 +267,8 @@ open HigherHomotopy in
 /-- π₂(S²) is trivial in the computational paths framework.
 
     In classical homotopy theory, π₂(S²) = ℤ. However, in our setting,
-    the contractibility₃ axiom (which asserts all parallel 2-cells are
-    connected by a 3-cell) implies that every 2-loop is equivalent to
-    the identity.
+    `contractibility₃` (all parallel 2-cells are connected by a 3-cell) implies that every
+    2-loop is equivalent to the identity.
 
     This reflects the fact that our framework models the "truncated"
     or "set-level" view of homotopy theory, where higher structure
@@ -324,28 +298,11 @@ end Sphere2
 
 /-! ## Summary
 
-We have shown that the 2-sphere S² = Σ(S¹) has:
-  - π₁(S²) ≃ 1 (trivial fundamental group)
-  - π₂(S²) ≃ 1 (in the computational paths framework)
+- `Circle` and `Sphere2` have one element each.
+- `π₁(Sphere2)` has one element, because `Sphere2` has one.
+- `π₂(Sphere2)` has one element, because any two parallel 2-cells are joined by a 3-cell.
 
-**π₁(S²) = 1** via Seifert-van Kampen:
-  π₁(Σ(local Circle)) ≃ π₁(PUnit') *_{π₁(local Circle)} π₁(PUnit') = 1 *_{ℤ} 1 = 1
-
-Key facts used:
-1. S² = Σ(S¹) is the suspension of the circle
-2. Σ(A) = Pushout PUnit' PUnit' A for any type A
-3. π₁(PUnit') = 1 (trivial, as PUnit' has only one point)
-4. When both factors in an amalgamated free product are trivial,
-   the result is trivial regardless of the amalgamating group
-
-**π₂(S²) = 1** via contractibility₃:
-In the computational paths framework, the ω-groupoid structure provides
-contractibility at level 3: any two parallel 2-cells (Derivation₂s) are
-connected by a 3-cell (Derivation₃). This means π₂ collapses to the trivial group.
-
-Note: In classical homotopy theory, π₂(S²) = ℤ. The difference arises because
-our framework's contractibility axiom identifies all 2-loops, modeling a
-"truncated" view where higher structure is quotiented away.
+For the topological sphere, π₂(S²) is ℤ, so `Sphere2` doesn't have its homotopy type.
 -/
 
 end Path
