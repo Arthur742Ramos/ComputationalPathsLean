@@ -35,7 +35,6 @@ import ComputationalPaths.Path.Algebra.LogarithmicGeometryPaths
 import ComputationalPaths.Path.Algebra.ModularFormsPaths
 import ComputationalPaths.Path.Algebra.MotivicGaloisPaths
 import ComputationalPaths.Path.Algebra.NoncommutativeGeometryPaths
-import ComputationalPaths.Path.Algebra.PerverseSheavesPaths
 import ComputationalPaths.Path.Algebra.PrismaticCohomologyPaths
 import ComputationalPaths.Path.Algebra.SpectralAlgebraDeep
 import ComputationalPaths.Path.Algebra.SpectralSequenceDeep

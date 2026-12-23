@@ -4,16 +4,21 @@
 The part of Galois theory that holds for every group action: the correspondence
 between sets of fixed points and stabilizers, the orbit-stabilizer theorem, and
 the maps between transitive G-sets, which are the maps between connected
-coverings. The last section has the conjugation of the Gaussian integers.
+coverings. The last two sections have the conjugation of the Gaussian integers and the
+Frobenius automorphism of the field with four elements.
 
 ## Main results
 - `galois_connection`: fixed points and stabilizers are a Galois connection
 - `fixed_closed`: sets of fixed points are determined by their stabilizers
+- `fixing_fixedBy_ne`: a set of group elements without the unit isn't determined by its
+  fixed points
 - `orbit_stabilizer`: the orbit-stabilizer theorem
 - `GMap.unique`, `gmap_exists_iff`: maps from a transitive G-set
 - `endo_iff`: endomorphisms of a transitive G-set
 - `deck_iff`: deck transformations, the bijective endomorphisms
 - `gaussian_fixed`: the Gaussian integers fixed by conjugation are the integers
+- `F4.eq_one_or_frobenius`, `F4.fixedBy_frobenius`, `F4.fixing_fixedBy_frobenius`: the Galois
+  group of the field with four elements, its fixed field, and the group that fixes it
 
 The fundamental theorem for field extensions is `IsGalois.intermediateFieldEquivSubgroup`
 in Mathlib.
@@ -55,6 +60,13 @@ noncomputable def fixed_closed (H : Set G) :
   Path.stepChain (Set.Subset.antisymm
     (fun _ hx g hg => hx g (fun _ hy => hy g hg))
     ((galois_connection _ _).2 (fun _ hg => hg)))
+
+/-- The elements that fix a set of points include the unit, so a set without the unit isn't
+determined by its fixed points. -/
+theorem fixing_fixedBy_ne {H : Set G} (h : (1 : G) ∉ H) : fixing G (fixedBy X H) ≠ H := by
+  intro e
+  rw [← e] at h
+  exact h fun x _ => one_smul G x
 
 /-! ## Orbits -/
 
@@ -179,6 +191,143 @@ theorem unit_not_fixed : (⟨0, 1⟩ : Zsqrtd (-1)) ∉
   intro h
   have h1 : (-1 : Int) = 1 := _root_.congrArg Zsqrtd.im (h _ rfl)
   omega
+
+/-! ## The field with four elements -/
+
+/-- The field with four elements: `0`, `1`, `ω` and `ω + 1 = ω²`. -/
+inductive F4 : Type
+  | zero
+  | one
+  | omega
+  | omegaSq
+  deriving DecidableEq
+
+namespace F4
+
+/-- Addition: every element is its own negative, and the sum of two of `1`, `ω`, `ω²` is the
+third. -/
+def add : F4 → F4 → F4
+  | zero, y => y
+  | x, zero => x
+  | one, one => zero
+  | one, omega => omegaSq
+  | one, omegaSq => omega
+  | omega, one => omegaSq
+  | omega, omega => zero
+  | omega, omegaSq => one
+  | omegaSq, one => omega
+  | omegaSq, omega => one
+  | omegaSq, omegaSq => zero
+
+/-- Multiplication: `1`, `ω`, `ω²` is a cyclic group of order 3. -/
+def mul : F4 → F4 → F4
+  | zero, _ => zero
+  | _, zero => zero
+  | one, y => y
+  | x, one => x
+  | omega, omega => omegaSq
+  | omega, omegaSq => one
+  | omegaSq, omega => one
+  | omegaSq, omegaSq => omega
+
+instance : Zero F4 := ⟨zero⟩
+
+instance : One F4 := ⟨one⟩
+
+instance : Add F4 := ⟨add⟩
+
+instance : Mul F4 := ⟨mul⟩
+
+instance : Neg F4 := ⟨fun x => x⟩
+
+instance : CommRing F4 where
+  add_assoc := by intro x y z; cases x <;> cases y <;> cases z <;> rfl
+  zero_add := by intro x; cases x <;> rfl
+  add_zero := by intro x; cases x <;> rfl
+  add_comm := by intro x y; cases x <;> cases y <;> rfl
+  neg_add_cancel := by intro x; cases x <;> rfl
+  mul_assoc := by intro x y z; cases x <;> cases y <;> cases z <;> rfl
+  one_mul := by intro x; cases x <;> rfl
+  mul_one := by intro x; cases x <;> rfl
+  zero_mul := by intro x; cases x <;> rfl
+  mul_zero := by intro x; cases x <;> rfl
+  mul_comm := by intro x y; cases x <;> cases y <;> rfl
+  left_distrib := by intro x y z; cases x <;> cases y <;> cases z <;> rfl
+  right_distrib := by intro x y z; cases x <;> cases y <;> cases z <;> rfl
+  nsmul := nsmulRec
+  zsmul := zsmulRec
+
+/-- The ring is a field: the square of an element that isn't zero is its inverse. -/
+theorem mul_sq_eq_one {x : F4} (hx : x ≠ 0) : x * (x * x) = 1 := by
+  cases x
+  · exact absurd rfl hx
+  all_goals rfl
+
+/-- The Frobenius automorphism `x ↦ x²`. It swaps `ω` and `ω²`. -/
+def frobenius : RingAut F4 where
+  toFun := fun x => x * x
+  invFun := fun x => x * x
+  left_inv := by intro x; cases x <;> rfl
+  right_inv := by intro x; cases x <;> rfl
+  map_mul' := by intro x y; cases x <;> cases y <;> rfl
+  map_add' := by intro x y; cases x <;> cases y <;> rfl
+
+theorem frobenius_ne_one : frobenius ≠ 1 := by
+  intro h
+  have h1 : omegaSq = omega := RingEquiv.congr_fun h omega
+  exact absurd h1 (by decide)
+
+/-- The Galois group has the two elements `1` and `frobenius`. -/
+theorem eq_one_or_frobenius (g : RingAut F4) : g = 1 ∨ g = frobenius := by
+  have h0 : g zero = zero := map_zero g
+  have h1 : g one = one := map_one g
+  have hs : g omegaSq = g omega * g omega := map_mul g omega omega
+  cases hw : g omega with
+  | zero => exact absurd (g.injective (hw.trans h0.symm)) (by decide)
+  | one => exact absurd (g.injective (hw.trans h1.symm)) (by decide)
+  | omega =>
+    rw [hw] at hs
+    exact Or.inl (RingEquiv.ext fun x => by cases x <;> assumption)
+  | omegaSq =>
+    rw [hw] at hs
+    exact Or.inr (RingEquiv.ext fun x => by cases x <;> assumption)
+
+/-- The elements fixed by the Frobenius automorphism are those of the prime field. -/
+theorem fixedBy_frobenius : fixedBy F4 ({frobenius} : Set (RingAut F4)) = {0, 1} := by
+  ext x
+  constructor
+  · intro h
+    have h1 : x * x = x := h frobenius rfl
+    cases x
+    · exact Or.inl rfl
+    · exact Or.inr rfl
+    · exact absurd h1 (by decide)
+    · exact absurd h1 (by decide)
+  · rintro (rfl | rfl) g hg <;> rw [Set.mem_singleton_iff.1 hg] <;> rfl
+
+/-- They are also the elements fixed by the whole Galois group. -/
+theorem fixedBy_univ : fixedBy F4 (Set.univ : Set (RingAut F4)) = {0, 1} := by
+  rw [← fixedBy_frobenius]
+  ext x
+  refine ⟨fun h g _ => h g trivial, fun h g _ => ?_⟩
+  rcases eq_one_or_frobenius g with rfl | rfl
+  · exact one_smul _ x
+  · exact h _ rfl
+
+/-- So the round trip from `{frobenius}`, which isn't a subgroup, gives the whole Galois
+group. -/
+noncomputable def fixing_fixedBy_frobenius :
+    Path (fixing (RingAut F4) (fixedBy F4 ({frobenius} : Set (RingAut F4)))) Set.univ :=
+  Path.stepChain (Set.eq_univ_of_forall fun g x hx => by
+    rw [fixedBy_frobenius, ← fixedBy_univ] at hx
+    exact hx g trivial)
+
+/-- It doesn't give `{frobenius}` back. -/
+theorem fixing_fixedBy_frobenius_ne :
+    fixing (RingAut F4) (fixedBy F4 ({frobenius} : Set (RingAut F4))) ≠ {frobenius} :=
+  fixing_fixedBy_ne fun h => frobenius_ne_one (Set.mem_singleton_iff.1 h).symm
+
+end F4
 
 end GaloisDeep
 end Algebra
