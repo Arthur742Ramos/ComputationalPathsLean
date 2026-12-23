@@ -39,17 +39,10 @@ structure GMap {G : Type u} {S : StrictGroup G} (X Y : GSpace G S) where
 noncomputable def FixedPoints {G : Type u} {S : StrictGroup G} (X : GSpace G S) : Type u :=
   { x : X.carrier // ∀ g : G, X.action.act g x = x }
 
-
-
-
 /-- Restriction of an equivariant map to fixed points. -/
 noncomputable def GMap.onFixedPoints {G : Type u} {S : StrictGroup G} {X Y : GSpace G S}
     (f : GMap X Y) : FixedPoints X → FixedPoints Y
   | ⟨x, hx⟩ => ⟨f.toFun x, fun g => by rw [← f.equivariant, hx g]⟩
-
-
-
-
 
 /-! ## The quotient by the diagonal action
 
@@ -181,6 +174,12 @@ theorem comp_assoc {w x y z : X.carrier} (a : ActionHom X w x) (b : ActionHom X 
     (c : ActionHom X y z) : comp (comp a b) c = comp a (comp b c) :=
   ext (S.mul_assoc c.1 b.1 a.1).symm
 
+/-- Path witness for associativity in the action groupoid. -/
+noncomputable def comp_assoc_path {w x y z : X.carrier} (a : ActionHom X w x)
+    (b : ActionHom X x y) (c : ActionHom X y z) :
+    Path (comp (comp a b) c) (comp a (comp b c)) :=
+  Path.stepChain (comp_assoc a b c)
+
 theorem comp_inv {x y : X.carrier} (a : ActionHom X x y) : comp a (inv a) = id x :=
   ext (S.mul_left_inv a.1)
 
@@ -202,9 +201,6 @@ theorem point_surjective (g : G) :
   ⟨⟨g, rfl⟩, rfl⟩
 
 end ActionHom
-
-
-
 
 /-- Equivariant equivalence (strict inverse on points). -/
 structure GEquiv {G : Type u} {S : StrictGroup G} (X Y : GSpace G S) where
@@ -240,46 +236,5 @@ alias BorelSpace.toOrbit_ofOrbit := DiagonalQuotient.toOrbit_ofOrbit
 
 end EquivariantHomotopy
 end Homotopy
-
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def homotopyEquivariantHomotopyAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def homotopyEquivariantHomotopyComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def homotopyEquivariantHomotopyInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def homotopyEquivariantHomotopyTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (homotopyEquivariantHomotopyAssoc a b c) (homotopyEquivariantHomotopyInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def homotopyEquivariantHomotopyCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (homotopyEquivariantHomotopyTwoStep a b c) (Path.symm (homotopyEquivariantHomotopyTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (homotopyEquivariantHomotopyTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def homotopyEquivariantHomotopyAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end Path
 end ComputationalPaths
