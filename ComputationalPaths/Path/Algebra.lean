@@ -28,7 +28,6 @@ import ComputationalPaths.Path.Algebra.DifferentialGradedLiePaths
 import ComputationalPaths.Path.Algebra.EquivariantHomotopyPaths
 import ComputationalPaths.Path.Algebra.GaloisDeformationPaths
 import ComputationalPaths.Path.Algebra.HigherCategoryPaths2
-import ComputationalPaths.Path.Algebra.HomologicalAlgebraDeep4
 import ComputationalPaths.Path.Algebra.InfinityCosmoPaths
 import ComputationalPaths.Path.Algebra.LogarithmicGeometryPaths
 import ComputationalPaths.Path.Algebra.ModularFormsPaths
@@ -36,7 +35,6 @@ import ComputationalPaths.Path.Algebra.MotivicGaloisPaths
 import ComputationalPaths.Path.Algebra.NoncommutativeGeometryPaths
 import ComputationalPaths.Path.Algebra.PrismaticCohomologyPaths
 import ComputationalPaths.Path.Algebra.SpectralAlgebraDeep
-import ComputationalPaths.Path.Algebra.SpectralSequenceDeep
 import ComputationalPaths.Path.Algebra.SyntheticHomotopyPaths
 import ComputationalPaths.Path.Algebra.p_AdicHodgePaths
 import ComputationalPaths.Path.Algebra.TStructureDeep

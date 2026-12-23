@@ -16,7 +16,6 @@ import ComputationalPaths.OperadicAlgebra.EnOperads
 import ComputationalPaths.Path.Logic.DependentTypeDeep
 import ComputationalPaths.Path.Logic.LinearLogicDeep
 import ComputationalPaths.Path.OperadPaths
-import ComputationalPaths.Path.DerivedCategoryPaths
 import ComputationalPaths.Path.AlgebraicTopologyPaths
 import ComputationalPaths.Path.MotivicHomotopyPaths
 import ComputationalPaths.Path.HigherToposPaths
@@ -29,7 +28,6 @@ import ComputationalPaths.SpectralSequence.PathInfrastructure
 import ComputationalPaths.CategoricalLogic.PathInfrastructure
 import ComputationalPaths.CategoricalLogic.CategoricalLogicPaths
 import ComputationalPaths.Homological.PathInfrastructure
-import ComputationalPaths.Homological.DeepPaths
 import ComputationalPaths.LieAlgebra.PathInfrastructure
 import ComputationalPaths.SheafCohomology.PathInfrastructure
 import ComputationalPaths.TwoCategoryInstances
