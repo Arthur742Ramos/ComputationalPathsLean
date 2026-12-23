@@ -2,18 +2,22 @@
 # Lens Space Algebra
 
 This module develops algebraic structures associated with lens spaces
-in the computational-path framework. We build upon the fundamental group
-model π₁(L(p,q)) ≅ ℤ/p from the LensSpace module and add:
+in the computational-path framework. In the LensSpace module the carrier is a
+point and ℤ/p is taken as the fundamental group by definition. The parameters `p` and `q` are
+arbitrary, but the lens space L(p,q) = S³/(ℤ/p) exists only for coprime `p` and `q`. Remarks about
+its geometry are meant for that case. We add:
 
 - Group structure on ℤ/p with Path coherence
 - Lens space loop group structure
-- Covering space degree data
+- Numerical covering data: a number of sheets that divides p
+- The Euler characteristic, from given numbers of cells: one in each dimension 0 to 3
 - Loop power coherence
 - SimpleEquiv coherence
 - Path.stepChain coherence witnesses throughout
 -/
 
 import ComputationalPaths.Path.CompPath.LensSpace
+import ComputationalPaths.Path.CompPath.SuspensionSpace
 import ComputationalPaths.Path.Homotopy.Reflexivity
 import ComputationalPaths.Path.Rewrite.Quot
 
@@ -268,22 +272,22 @@ def loopInv_inv_path (p q : Nat) (α : lensSpaceLoopSpace p q) :
 
 /-! ## Specific lens spaces -/
 
-/-- L(2,1) ≅ RP³: the real projective 3-space. -/
+/-- The generator of ℤ/2, taken as the first homology of RP³ = L(2,1). -/
 def rp3AsLens_h1 : Zp 2 := ⟨1, by omega⟩
 
-/-- The H₁ of RP³ has order 2. -/
+/-- Twice the generator of the H₁ of RP³ is zero. -/
 theorem rp3_h1_order : zpAdd 2 (by omega) rp3AsLens_h1 rp3AsLens_h1 = zpZero 2 (by omega) := by
   simp [rp3AsLens_h1, zpAdd, zpZero]
 
-/-- Path witness for H₁(RP³) having order 2. -/
+/-- Path witness for twice the generator of H₁(RP³) being zero. -/
 def rp3_h1_order_path :
     Path (zpAdd 2 (by omega) rp3AsLens_h1 rp3AsLens_h1) (zpZero 2 (by omega)) :=
   Path.stepChain rp3_h1_order
 
-/-- L(3,1): a lens space with ℤ/3 fundamental group. -/
+/-- The generator of ℤ/3, taken as the first homology of L(3,1). -/
 def l31_h1 : Zp 3 := ⟨1, by omega⟩
 
-/-- The generator of ℤ/3 has order 3. -/
+/-- Three times the generator of ℤ/3 is zero. -/
 theorem l31_h1_order :
     zpAdd 3 (by omega) (zpAdd 3 (by omega) l31_h1 l31_h1) l31_h1 =
       zpZero 3 (by omega) := by
@@ -295,7 +299,7 @@ def l31_h1_order_path :
          (zpZero 3 (by omega)) :=
   Path.stepChain l31_h1_order
 
-/-- L(5,1): generator of ℤ/5 has order 5. -/
+/-- The generator of ℤ/5, taken as the first homology of L(5,1). -/
 def l51_gen : Zp 5 := ⟨1, by omega⟩
 
 /-- 5 * generator = 0 in ℤ/5. -/
@@ -314,7 +318,9 @@ def l51_order_path :
 
 /-! ## Covering space data -/
 
-/-- A covering space of L(p,q) has degree dividing p. -/
+/-- The numerical data of a connected covering of L(p,q), for coprime `p` and `q`: its number of
+sheets, which divides p because it is the index of a subgroup of ℤ/p.  No space and no covering
+map is recorded, and `p` and `q` are not assumed to be coprime. -/
 structure LensCovering (p q : Nat) (hp : p > 0) where
   /-- Number of sheets. -/
   sheets : Nat
@@ -323,13 +329,15 @@ structure LensCovering (p q : Nat) (hp : p > 0) where
   /-- Sheets divides p. -/
   divides : p % sheets = 0
 
-/-- The universal cover of L(p,q) has p sheets. -/
+/-- The data with p sheets.  If `p` and `q` are coprime, they are those of the universal
+cover S³ → L(p,q).  Otherwise the action of ℤ/p on S³ has fixed points, for example for `p = 2`
+and `q = 0`, and the quotient map is not a covering. -/
 def universalCover (p q : Nat) (hp : p > 0) : LensCovering p q hp where
   sheets := p
   sheets_pos := hp
   divides := Nat.mod_self p
 
-/-- The trivial (identity) cover has 1 sheet. -/
+/-- The numerical data of the identity covering: 1 sheet. -/
 def trivialCover (p q : Nat) (hp : p > 0) : LensCovering p q hp where
   sheets := 1
   sheets_pos := by omega
@@ -409,10 +417,20 @@ def lensSpacePiOneEquivZp_roundtrip_path (p : Nat) (x : lensSpacePiOne p) :
 
 /-! ## Euler characteristic of lens spaces -/
 
-/-- Euler characteristic of an odd-dimensional lens space L(p,q) is 0. -/
-def lensEulerChar (_p : Nat) (_hp : _p > 0) : Int := 0
+/-- Given numbers of cells: one in each dimension 0, 1, 2 and 3, as in the usual cell structure on
+L(p,q) for coprime `p` and `q`.  No cell decomposition is constructed, and nothing links these
+numbers to the type `LensSpace p q`, which is a single point. -/
+def lensCW (_p : Nat) : SuspCWData where
+  baseCells := fun k => if k ≤ 3 then 1 else 0
+  baseDim := 3
+  cells_above := fun _ hk => if_neg (Nat.not_le_of_lt hk)
 
-/-- Euler characteristic of L(p,q) is always 0. -/
+/-- The alternating sum of the numbers of cells in `lensCW`.  This is the Euler characteristic of
+the usual 3-dimensional lens space, not of the type `LensSpace p q`: a point has Euler
+characteristic 1. -/
+def lensEulerChar (_p : Nat) (_hp : _p > 0) : Int := (lensCW _p).euler
+
+/-- It is 1 - 1 + 1 - 1 = 0. -/
 theorem lensEulerChar_zero (p : Nat) (hp : p > 0) :
     lensEulerChar p hp = 0 := rfl
 

@@ -1,9 +1,15 @@
 /-
-# CwF universe structure and contextual morphism coherence
+# Comprehension, substitutions and identity types in the CwF of types
 
-Builds CwF comprehension coherences, CwF morphism algebra, and
-dependent-path groupoid laws at the CwF level, all witnessed by
-explicit `Path.Step` / `RwEq` rewriting.
+The CwF is the one of `CwFDeep`. This file has the laws of context extension, the
+category of contexts and substitutions, the stability of Σ, Π and products under
+substitution, and groupoid laws for the identity type. The laws of substitution are
+equalities, nearly all by `rfl`. The groupoid laws are `RwEq`s in each point of the
+context.
+
+In spite of the name of the file, there is no universe type here. `CwFMorphism` is a
+substitution in this one CwF, not a morphism between two CwFs, which would map contexts,
+types and terms and preserve context extension.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -19,7 +25,7 @@ open ComputationalPaths.Path
 
 universe u
 
-/-! ## Comprehension coherences with Path witnesses -/
+/-! ## Laws of context extension -/
 
 /-- Projection–extension β-law: proj ∘ ext(σ,t) = σ. -/
 theorem proj_ext_beta {Γ Δ : Ctx} {A : Ty Γ} (σ : Sub Δ Γ) (t : Tm Δ (tySub A σ)) :
@@ -39,17 +45,18 @@ theorem ext_naturality {Γ Δ Θ : Ctx} {A : Ty Γ}
     (σ : Sub Δ Γ) (t : Tm Δ (tySub A σ)) (τ : Sub Θ Δ) :
     extSub (subComp σ τ) (tmSub t τ) = subComp (extSub σ t) τ := rfl
 
-/-! ## A strict CwF morphism and its algebra -/
+/-! ## Substitutions as a record -/
 
-/-- A strict CwF morphism between contexts. -/
+/-- A substitution from `Γ` to `Δ`, as a record with one field. This is a morphism in the category
+of contexts of the CwF, not a morphism of CwFs. -/
 structure CwFMorphism (Γ Δ : Ctx) where
   sub : Sub Γ Δ
 
-/-- The identity CwF morphism. -/
+/-- The identity substitution. -/
 noncomputable def cwfMorphId (Γ : Ctx) : CwFMorphism Γ Γ where
   sub := subId Γ
 
-/-- Composition of CwF morphisms. -/
+/-- Composition of substitutions. -/
 noncomputable def cwfMorphComp {Γ Δ Θ : Ctx}
     (F : CwFMorphism Γ Δ) (G : CwFMorphism Δ Θ) : CwFMorphism Γ Θ where
   sub := subComp G.sub F.sub
@@ -131,6 +138,8 @@ theorem piTy_subst {Γ Δ : Ctx} {A : Ty Γ} {B : Ty (ctxExt Γ A)} (σ : Sub Δ
 
 /-! ## Identity type groupoid laws as RwEq witnesses -/
 
+/-- Reassociation of four paths, along the two edges of the pentagon that pass through
+`(p · q) · (r · s)`. The equality of the two routes is not stated. -/
 noncomputable def groupoid_pentagon {Γ : Ctx} {A : Ty Γ}
     {a b c d e : Tm Γ A}
     (p : Tm Γ (IdTy a b)) (q : Tm Γ (IdTy b c))
@@ -141,6 +150,7 @@ noncomputable def groupoid_pentagon {Γ : Ctx} {A : Ty Γ}
     (RwEq.step (Path.Step.trans_assoc (Path.trans (p γ) (q γ)) (r γ) (s γ)))
     (RwEq.step (Path.Step.trans_assoc (p γ) (q γ) (Path.trans (r γ) (s γ))))
 
+/-- The path `q` cancels with its inverse on the right. The unit `refl` stays. -/
 noncomputable def groupoid_right_whisker {Γ : Ctx} {A : Ty Γ}
     {a b c : Tm Γ A}
     (p : Tm Γ (IdTy a b)) (q : Tm Γ (IdTy b c)) (γ : Γ) :
@@ -151,6 +161,7 @@ noncomputable def groupoid_right_whisker {Γ : Ctx} {A : Ty Γ}
     (rweq_trans_congr_right (p γ)
       (RwEq.step (Path.Step.trans_symm (q γ))))
 
+/-- The path `p` cancels with its inverse on the left. The unit `refl` stays. -/
 noncomputable def groupoid_left_whisker {Γ : Ctx} {A : Ty Γ}
     {a b c : Tm Γ A}
     (p : Tm Γ (IdTy a b)) (q : Tm Γ (IdTy b c)) (γ : Γ) :

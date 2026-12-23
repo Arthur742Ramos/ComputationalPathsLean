@@ -2,7 +2,7 @@
 # Path induction and J-eliminator via computational paths
 
 This module develops HoTT-style path induction principles using
-computational paths: the J-eliminator (for the proof field), transport
+computational paths: the J-eliminator (for `Eq`, so for the proof field), transport
 computation rules, dependent action on paths (apd), path-over types,
 and derived path algebra.
 -/
@@ -83,7 +83,8 @@ theorem self_path_proof_rfl {a : A} (p : Path a a) :
 theorem proof_uip {a b : A} (h₁ h₂ : a = b) : h₁ = h₂ :=
   Subsingleton.elim _ _
 
-/-- Proof irrelevance for Path proofs. -/
+/-- Forgetting the trace of `p` and taking the one-step path of its proof keeps the
+proof. -/
 theorem path_Subsingleton.elim {a b : A} (p : Path a b) :
     p.proof = (ofEq p.proof).proof := rfl
 
@@ -145,11 +146,13 @@ theorem apd_refl_path {B : A → Type v} (f : (x : A) → B x) (a : A) :
     Path.apd (B := B) f (refl a) = refl (f a) :=
   Path.apd_refl f a
 
-/-- The proof field of apd is proof-irrelevant. -/
+/-- For two paths `p` and `q` with the same ends, the proof fields of `apd f p` and
+`apd f q` agree.  Their types mention `transport p` and `transport q`, so the equality is
+heterogeneous. -/
 theorem apd_Subsingleton.elim {B : A → Type v} (f : (x : A) → B x) {a b : A}
-    (p : Path a b) :
-    (Path.apd (B := B) f p).proof = (Path.apd (B := B) f p).proof :=
-  rfl
+    (p q : Path a b) :
+    HEq (Path.apd (B := B) f p).proof (Path.apd (B := B) f q).proof :=
+  proof_irrel_heq _ _
 
 /-- apd steps are empty for refl. -/
 theorem apd_refl_steps {B : A → Type v} (f : (x : A) → B x) (a : A) :

@@ -1,21 +1,24 @@
 /-
-  Process Algebra and CCS/CSP via Computational Paths
-  ====================================================
+  Process algebra (CCS) and computational paths
+  =============================================
 
-  We model process algebra (CCS/CSP-style) through computational paths,
-  treating structural congruence as Path equalities in a groupoid structure.
+  Two separate parts:
 
-  Topics covered:
-  - Process syntax: nil, prefix, choice, parallel, restriction, relabeling
-  - Structural congruence as Path equalities
-  - Labeled transition system (LTS) semantics
-  - Strong, weak, and branching bisimulation
-  - Bisimulation equivalence as Path groupoid
-  - Expansion law
-  - Milner's CCS laws
-  - Trace equivalence vs bisimulation
-  - Hennessy-Milner logic characterization
-  - All congruence/equivalence via Path.trans/symm/congrArg
+  - `ProcAlg` is an abstract algebra of processes.  The laws of choice and parallel
+    composition are assumed as equations, and paths are built from them.
+  - `CProc` is a syntax for CCS processes with nil, prefix, choice, parallel composition
+    and restriction, but no relabeling and no recursion, with its transition system
+    `LTS`.  The laws assumed in `ProcAlg` are not proved for it.
+
+  Results on `CProc`:
+
+  - `par_tau_tau_not_nil`: two τ steps don't synchronize.  Only a send and a receive on
+    the same channel do.
+  - `expansion_law`, `expansion_law_sync`: the expansion law for two prefixed processes,
+    up to strong bisimilarity.
+  - `strongBisim_satisfies`: bisimilar processes satisfy the same Hennessy-Milner
+    formulas.  The converse is not proved.
+  - `strongBisim_traceEquiv`: bisimilar processes have the same traces.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -41,11 +44,19 @@ inductive Action where
   | name : String → Action
   deriving DecidableEq
 
-/-- Complement of an action (for CCS synchronization) -/
-noncomputable def Action.complement : Action → Action
+/-- The complement of an action: send and receive on the same channel are complementary.
+`tau` and named actions have no complement; they are sent to themselves, and `LTS.par_sync`
+leaves them out by asking for `IsChannel`. -/
+def Action.complement : Action → Action
   | Action.send n => Action.recv n
   | Action.recv n => Action.send n
   | a => a
+
+/-- Sends and receives: the actions that can synchronize. -/
+def Action.IsChannel : Action → Prop
+  | Action.send _ => True
+  | Action.recv _ => True
+  | _ => False
 
 -- ============================================================
 -- Section 2: Abstract Process Algebra with Path-valued Axioms
@@ -53,7 +64,7 @@ noncomputable def Action.complement : Action → Action
 
 /-- Abstract process algebra: operations + structural congruence axioms as Paths -/
 structure ProcAlg where
-  /-- Carrier: process terms (up to α-equivalence) -/
+  /-- Carrier: process terms up to structural congruence -/
   Proc : Type u
   /-- Nil process -/
   nil : Proc
@@ -669,7 +680,7 @@ inductive LTS : CProc → Action → CProc → Prop where
   | choice_right : LTS Q a Q' → LTS (CProc.choice P Q) a Q'
   | par_left : LTS P a P' → LTS (CProc.par P Q) a (CProc.par P' Q)
   | par_right : LTS Q a Q' → LTS (CProc.par P Q) a (CProc.par P Q')
-  | par_sync : LTS P a P' → LTS Q (Action.complement a) Q' →
+  | par_sync : a.IsChannel → LTS P a P' → LTS Q (Action.complement a) Q' →
       LTS (CProc.par P Q) Action.tau (CProc.par P' Q')
   | restrict : LTS P a P' → a ≠ Action.send n → a ≠ Action.recv n →
       LTS (CProc.restrict n P) a (CProc.restrict n P')
@@ -926,10 +937,21 @@ theorem par_right_trans {P Q : CProc} {a : Action} {Q' : CProc}
 -- Theorem 75: Synchronization transition
 -- ============================================================
 
-theorem sync_trans {P Q P' Q' : CProc} {a : Action}
+theorem sync_trans {P Q P' Q' : CProc} {a : Action} (ha : a.IsChannel)
     (hP : P —[a]→ P') (hQ : Q —[Action.complement a]→ Q') :
     (CProc.par P Q) —[Action.tau]→ (CProc.par P' Q') :=
-  LTS.par_sync hP hQ
+  LTS.par_sync ha hP hQ
+
+/-- Two processes that can only do `τ` don't synchronize: one step of `τ | τ` can't
+finish both. -/
+theorem par_tau_tau_not_nil :
+    ¬ ((CProc.par (CProc.act Action.tau CProc.nil) (CProc.act Action.tau CProc.nil))
+      —[Action.tau]→ (CProc.par CProc.nil CProc.nil)) := by
+  intro h
+  cases h with
+  | par_sync ha hP hQ =>
+    cases hP
+    exact ha
 
 -- ============================================================
 -- Theorem 76: Empty trace means identity
@@ -1073,7 +1095,7 @@ theorem nil_satisfies_box (a : Action) (φ : HML) :
   intro P' h; cases h
 
 -- ============================================================
--- Theorem 93: HML box-diamond duality for nil
+-- Theorem 93: Nil satisfies every box formula and no diamond formula
 -- ============================================================
 
 theorem nil_box_diamond_dual (a : Action) (φ : HML) :
@@ -1104,7 +1126,7 @@ theorem strongBisim_diamond_tt {R : CProc → CProc → Prop}
   exact ⟨Q', hQ'⟩
 
 -- ============================================================
--- Theorem 96: Expansion law: left prefix transition
+-- Theorem 96: Prefix step on the left of a parallel composition
 -- ============================================================
 
 theorem expansion_left_trans (a : Action) (P Q : CProc) :
@@ -1112,7 +1134,7 @@ theorem expansion_left_trans (a : Action) (P Q : CProc) :
   LTS.par_left LTS.prefix
 
 -- ============================================================
--- Theorem 97: Expansion law: right prefix transition
+-- Theorem 97: Prefix step on the right of a parallel composition
 -- ============================================================
 
 theorem expansion_right_trans (a : Action) (P Q : CProc) :
@@ -1120,13 +1142,126 @@ theorem expansion_right_trans (a : Action) (P Q : CProc) :
   LTS.par_right LTS.prefix
 
 -- ============================================================
--- Theorem 98: Expansion law: synchronization
+-- Theorem 98: Synchronization of two complementary prefixes
 -- ============================================================
 
-theorem expansion_sync (a : Action) (P Q : CProc) :
+theorem expansion_sync (a : Action) (ha : a.IsChannel) (P Q : CProc) :
     (CProc.par (CProc.act a P) (CProc.act (Action.complement a) Q))
       —[Action.tau]→ (CProc.par P Q) :=
-  LTS.par_sync LTS.prefix LTS.prefix
+  LTS.par_sync ha LTS.prefix LTS.prefix
+
+/-- Two processes with exactly the same transitions are strongly bisimilar. -/
+theorem strongBisim_of_same_transitions {P Q : CProc}
+    (h : ∀ a R, (P —[a]→ R) ↔ (Q —[a]→ R)) : StrongBisim P Q := by
+  refine ⟨fun A B => A = B ∨ (A = P ∧ B = Q), ?_, Or.inr ⟨rfl, rfl⟩⟩
+  intro A B hAB
+  rcases hAB with rfl | ⟨rfl, rfl⟩
+  · exact ⟨fun a P' hP => ⟨P', hP, Or.inl rfl⟩, fun a Q' hQ => ⟨Q', hQ, Or.inl rfl⟩⟩
+  · exact ⟨fun a P' hP => ⟨P', (h a P').1 hP, Or.inl rfl⟩,
+      fun a Q' hQ => ⟨Q', (h a Q').2 hQ, Or.inl rfl⟩⟩
+
+/-- Expansion law for two prefixes that can't synchronize:
+`a.P | b.Q ~ a.(P | b.Q) + b.(a.P | Q)`. -/
+theorem expansion_law (a b : Action) (P Q : CProc)
+    (hab : ¬ (a.IsChannel ∧ b = a.complement)) :
+    StrongBisim (CProc.par (CProc.act a P) (CProc.act b Q))
+      (CProc.choice (CProc.act a (CProc.par P (CProc.act b Q)))
+        (CProc.act b (CProc.par (CProc.act a P) Q))) := by
+  apply strongBisim_of_same_transitions
+  intro c R
+  constructor
+  · intro h
+    cases h with
+    | par_left h => cases h; exact LTS.choice_left LTS.prefix
+    | par_right h => cases h; exact LTS.choice_right LTS.prefix
+    | par_sync ha hP hQ =>
+      obtain ⟨rfl, rfl⟩ := prefix_deterministic hP
+      obtain ⟨hb, rfl⟩ := prefix_deterministic hQ
+      exact absurd ⟨ha, hb⟩ hab
+  · intro h
+    cases h with
+    | choice_left h => cases h; exact LTS.par_left LTS.prefix
+    | choice_right h => cases h; exact LTS.par_right LTS.prefix
+
+/-- Expansion law for two complementary prefixes, with the synchronization as a third
+summand: `a.P | ā.Q ~ (a.(P | ā.Q) + ā.(a.P | Q)) + τ.(P | Q)`. -/
+theorem expansion_law_sync (a : Action) (ha : a.IsChannel) (P Q : CProc) :
+    StrongBisim (CProc.par (CProc.act a P) (CProc.act a.complement Q))
+      (CProc.choice
+        (CProc.choice (CProc.act a (CProc.par P (CProc.act a.complement Q)))
+          (CProc.act a.complement (CProc.par (CProc.act a P) Q)))
+        (CProc.act Action.tau (CProc.par P Q))) := by
+  apply strongBisim_of_same_transitions
+  intro c R
+  constructor
+  · intro h
+    cases h with
+    | par_left h =>
+      obtain ⟨rfl, rfl⟩ := prefix_deterministic h
+      exact LTS.choice_left (LTS.choice_left LTS.prefix)
+    | par_right h =>
+      obtain ⟨rfl, rfl⟩ := prefix_deterministic h
+      exact LTS.choice_left (LTS.choice_right LTS.prefix)
+    | par_sync _ hP hQ =>
+      obtain ⟨rfl, rfl⟩ := prefix_deterministic hP
+      obtain ⟨_, rfl⟩ := prefix_deterministic hQ
+      exact LTS.choice_right LTS.prefix
+  · intro h
+    cases h with
+    | choice_left h =>
+      cases h with
+      | choice_left h =>
+        obtain ⟨rfl, rfl⟩ := prefix_deterministic h
+        exact LTS.par_left LTS.prefix
+      | choice_right h =>
+        obtain ⟨rfl, rfl⟩ := prefix_deterministic h
+        exact LTS.par_right LTS.prefix
+    | choice_right h =>
+      obtain ⟨rfl, rfl⟩ := prefix_deterministic h
+      exact LTS.par_sync ha LTS.prefix LTS.prefix
+
+/-- Bisimilar processes satisfy the same Hennessy-Milner formulas. -/
+theorem strongBisim_satisfies {P Q : CProc} (h : StrongBisim P Q) (φ : HML) :
+    satisfies P φ ↔ satisfies Q φ := by
+  obtain ⟨R, hR, hPQ⟩ := h
+  induction φ generalizing P Q with
+  | tt => exact Iff.rfl
+  | ff => exact Iff.rfl
+  | conj φ ψ ih₁ ih₂ => exact and_congr (ih₁ hPQ) (ih₂ hPQ)
+  | disj φ ψ ih₁ ih₂ => exact or_congr (ih₁ hPQ) (ih₂ hPQ)
+  | neg φ ih => exact not_congr (ih hPQ)
+  | diamond a φ ih =>
+    constructor
+    · rintro ⟨P', hP, hs⟩
+      obtain ⟨Q', hQ, hr⟩ := (hR P Q hPQ).1 a P' hP
+      exact ⟨Q', hQ, (ih hr).1 hs⟩
+    · rintro ⟨Q', hQ, hs⟩
+      obtain ⟨P', hP, hr⟩ := (hR P Q hPQ).2 a Q' hQ
+      exact ⟨P', hP, (ih hr).2 hs⟩
+  | box a φ ih =>
+    constructor
+    · intro hs Q' hQ
+      obtain ⟨P', hP, hr⟩ := (hR P Q hPQ).2 a Q' hQ
+      exact (ih hr).1 (hs P' hP)
+    · intro hs P' hP
+      obtain ⟨Q', hQ, hr⟩ := (hR P Q hPQ).1 a P' hP
+      exact (ih hr).2 (hs Q' hQ)
+
+/-- Bisimilar processes have the same traces. -/
+theorem strongBisim_traceEquiv {P Q : CProc} (h : StrongBisim P Q) : TraceEquiv P Q := by
+  have key : ∀ (t : List Action) (P Q : CProc), StrongBisim P Q → hasTrace P t →
+      hasTrace Q t := by
+    intro t
+    induction t with
+    | nil => exact fun _ Q _ _ => ⟨Q, MultiStep.empty⟩
+    | cons a t ih =>
+      rintro P Q ⟨R, hR, hPQ⟩ ⟨S, hS⟩
+      cases hS with
+      | step hP hS =>
+        obtain ⟨Q', hQ, hr⟩ := (hR P Q hPQ).1 a _ hP
+        obtain ⟨S', hS'⟩ := ih _ Q' ⟨R, hR, hr⟩ ⟨S, hS⟩
+        exact ⟨S', MultiStep.step hQ hS'⟩
+  exact fun t => ⟨key t P Q h, key t Q P (strongBisim_symm h)⟩
 
 -- ============================================================
 -- Theorem 99: Choice preserves left traces

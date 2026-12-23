@@ -1,17 +1,20 @@
 /-
 # Classifying space functor for strict groups
 
-This module packages the delooping construction into the classifying space
-functor `B : Groups → Spaces`, and records the naturality of the
-`π₁(BG) ≃ G` identification.
+This module packages the delooping construction as a functor on groups.  The
+type `B G` has one point, so on points `BMap` ignores the homomorphism.  The
+group is carried by `piOneBG`, the words in elements of `G` modulo evaluation in
+`G`.  So `piOneBGEquiv` is an equivalence between these classes of words and `G`,
+and not a computation of the paths of the type `B G`.  The homomorphism acts on
+the words, and `piOneBGEquiv_naturality` is about that action.
 
 ## Key Results
 
-- `B`: classifying space functor on objects
-- `BMap`: action on group homomorphisms
+- `B`: the one-point carrier of the delooping
+- `BMap`: the map between two such carriers
 - `BMap_id`, `BMap_comp`: functoriality
-- `piOneBGEquiv`: `π₁(BG) ≃ G`
-- `piOneBGEquiv_naturality`: naturality of the equivalence
+- `piOneBGEquiv` (imported): loop words modulo evaluation are equivalent to `G`
+- `piOneBGEquiv_naturality`: evaluation commutes with homomorphisms
 
 ## References
 
@@ -34,10 +37,12 @@ universe u
 
 /-! ## Classifying space functor -/
 
-/-- Classifying space functor on objects (alias of `BG`). -/
+/-- Classifying space functor on objects (alias of `BG`).  This is a one-point type for every
+`G`; the group is only in the loop words `piOneBG`. -/
 abbrev B (G : Type u) : Type u := BG G
 
-/-- The classifying space map induced by a group homomorphism. -/
+/-- The map of carriers for a group homomorphism.  It sends the point to the point and doesn't
+use the homomorphism, which acts on loop words by `piOneBGMap`. -/
 noncomputable def BMap {G H : Type u} {S : StrictGroup G} {T : StrictGroup H} (_ : GroupHom G H S T) :
     B G → B H
   | Delooping.base => Delooping.base
@@ -60,9 +65,10 @@ theorem BMap_comp {G H K : Type u} {S : StrictGroup G} {T : StrictGroup H} {U : 
   cases x
   rfl
 
-/-! ## π₁ of classifying spaces -/
+/-! ## Loop words of classifying spaces -/
 
-/-- Naturality of the `π₁(BG) ≃ G` equivalence. -/
+/-- Naturality of `piOneBGEquiv`: evaluating the image of a class of loop words under `f` is
+applying `f` to its value. -/
 theorem piOneBGEquiv_naturality {G H : Type u} {S : StrictGroup G} {T : StrictGroup H}
     (f : GroupHom G H S T) (x : piOneBG (S := S)) :
     piOneBGEquiv (S := T) (piOneBGMap (S := S) (T := T) f x) =

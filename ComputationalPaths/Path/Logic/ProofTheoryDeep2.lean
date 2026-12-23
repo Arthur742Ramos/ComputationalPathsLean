@@ -381,12 +381,13 @@ noncomputable def focus_blur_positive (A : SeqFormula) :
     PTPath (SeqFormula.disj A SeqFormula.bot) A :=
   .cons .blurPositive .nil
 
-/-- Bang dereliction then contraction chain. -/
+/-- Contraction of `!`, the same single step as `bang_contraction`.  Dereliction isn't
+used. -/
 noncomputable def bang_derelict_via_contraction (A : SeqFormula) :
     PTPath (SeqFormula.bang A) (SeqFormula.tensor (SeqFormula.bang A) (SeqFormula.bang A)) :=
   .cons .bangContraction .nil
 
-/-- Congruence: negation distributes through path. -/
+/-- Congruence: a path between formulas gives one between their negations. -/
 noncomputable def neg_congruence (A B : SeqFormula) (p : PTPath A B) :
     PTPath (SeqFormula.neg A) (SeqFormula.neg B) :=
   PTPath.congrArg (.neg .hole) p
@@ -416,7 +417,8 @@ noncomputable def exchange_symm (A B : SeqFormula) :
     PTPath (SeqFormula.conj B A) (SeqFormula.conj A B) :=
   PTPath.symm (hauptsatz_exchange A B)
 
-/-- Cut elimination + weakening chain. -/
+/-- Removing the factor `unit` next to `atom n ∧ ¬ atom n`: a single step.  The
+contradiction isn't reduced further. -/
 noncomputable def cut_atom_then_weaken (n : Nat) (_X : SeqFormula) :
     PTPath (SeqFormula.conj (SeqFormula.conj (SeqFormula.atom n) (SeqFormula.neg (SeqFormula.atom n))) SeqFormula.unit)
            (SeqFormula.conj (SeqFormula.atom n) (SeqFormula.neg (SeqFormula.atom n))) :=
@@ -427,13 +429,15 @@ noncomputable def triple_neg_reduce (A : SeqFormula) :
     PTPath (SeqFormula.neg (SeqFormula.neg (SeqFormula.neg A))) (SeqFormula.neg A) :=
   PTPath.congrArg (.neg .hole) (.cons .dneg .nil)
 
-/-- De Morgan + double negation chain. -/
+/-- De Morgan's law for a conjunction whose first factor is a double negation: a single
+step.  The double negation is kept. -/
 noncomputable def de_morgan_dneg (A B : SeqFormula) :
     PTPath (SeqFormula.neg (SeqFormula.conj (SeqFormula.neg (SeqFormula.neg A)) B))
            (SeqFormula.disj (SeqFormula.neg (SeqFormula.neg (SeqFormula.neg A))) (SeqFormula.neg B)) :=
   .cons .deMorgan .nil
 
-/-- GoI: compose then execute. -/
+/-- Composition of implications next to a factor `A`.  The implication isn't applied to
+`A`; for that see `goi_execution`. -/
 noncomputable def goi_compose_execute (A B C : SeqFormula) :
     PTDer (SeqFormula.tensor A (SeqFormula.tensor (SeqFormula.impl A B) (SeqFormula.impl B C)))
            (SeqFormula.tensor A (SeqFormula.impl A C)) :=
@@ -451,18 +455,19 @@ noncomputable def linear_compose_chain (A B C : SeqFormula) :
            (SeqFormula.impl A C) :=
   .goiTrace
 
-/-- Focalization: positive formula chain. -/
+/-- Falsity is neutral for a disjunction `A ∨ B`: a single step. -/
 noncomputable def focalization_positive_chain (A B : SeqFormula) :
     PTPath (SeqFormula.disj (SeqFormula.disj A B) SeqFormula.bot)
            (SeqFormula.disj A B) :=
   .cons .blurPositive .nil
 
-/-- NbE reify-reflect roundtrip. -/
+/-- Two identity steps, named after the reify and reflect maps of normalization by
+evaluation.  No evaluation takes place. -/
 noncomputable def nbe_roundtrip (A : SeqFormula) :
     PTPath A A :=
   .cons .nbeReify (.cons .nbeReflect .nil)
 
-/-- NbE under congruence. -/
+/-- The two identity steps of `nbe_roundtrip` inside the first factor of a conjunction. -/
 noncomputable def nbe_congruence (A B : SeqFormula) :
     PTPath (SeqFormula.conj A B) (SeqFormula.conj A B) :=
   PTPath.congrArg (.conj₁ .hole B) (.cons .nbeReify (.cons .nbeReflect .nil))
@@ -479,24 +484,25 @@ noncomputable def deep_medial_neg (A B C D : SeqFormula) :
            (SeqFormula.neg (SeqFormula.disj (SeqFormula.conj A C) (SeqFormula.conj B D))) :=
   .neg .deepMedial
 
-/-- Sequent structural: exchange + contraction. -/
+/-- Exchange of two equal factors, then contraction. -/
 noncomputable def exchange_contract (A : SeqFormula) :
     PTPath (SeqFormula.conj A A) A :=
-  .cons .hauptsatzContract .nil
+  .cons .hauptsatzExchange (.cons .hauptsatzContract .nil)
 
-/-- Quest duality chain: quest then double negation. -/
+/-- The duality of `?` and `!` for a double negation: a single step.  The negations are
+kept. -/
 noncomputable def quest_chain (A : SeqFormula) :
     PTPath (SeqFormula.quest (SeqFormula.neg (SeqFormula.neg A)))
            (SeqFormula.neg (SeqFormula.bang (SeqFormula.neg (SeqFormula.neg (SeqFormula.neg A))))) :=
   .cons .questDual .nil
 
-/-- Tensor-par + de Morgan combined. -/
+/-- Tensor-par duality under a negation: a single step. -/
 noncomputable def tensor_par_de_morgan (A B : SeqFormula) :
     PTPath (SeqFormula.neg (SeqFormula.tensor A B))
            (SeqFormula.neg (SeqFormula.neg (SeqFormula.par (SeqFormula.neg A) (SeqFormula.neg B)))) :=
   PTPath.congrArg (.neg .hole) (.cons .tensorPar .nil)
 
-/-- Deep switch + exchange chain. -/
+/-- The switch rule, the same single step as `deep_switch`.  Exchange isn't used. -/
 noncomputable def deep_switch_exchange (A B C : SeqFormula) :
     PTDer (SeqFormula.conj A (SeqFormula.disj B C))
            (SeqFormula.disj (SeqFormula.conj A B) C) :=
