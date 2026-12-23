@@ -11,7 +11,6 @@ of the subgroup of the k-th powers directly.
 - `freeGroupOne_coset_iff`: two elements are in the same left coset of the subgroup generated
   by `g ^ k` if and only if their exponents are equal modulo k.
 - `freeGroupOne_index_path`: one direction of this, as a `Path`.
-- `freeGroup_rank_formula_one_path`: the arithmetic `1 = 1 + k * (1 - 1)` only.
 - `intToFreeGroupOne_eq_genPow_path`: Path witness for the generator power form.
 - `freeGroupOneToInt_mul_path`: Path witness for multiplication in F1.
 - `freeGroupOneToInt_pow_path`: Path witness for powers in F1.
@@ -35,12 +34,6 @@ open CompPath
 noncomputable section
 
 /-! ## Path witnesses -/
-
-/-- The arithmetic of the rank formula `1 + k * (n - 1)` for `n = 1`.  No subgroup or index
-occurs in it. -/
-noncomputable def freeGroup_rank_formula_one_path (k : Nat) :
-    Path (freeGroupRank 1) (1 + k * (1 - 1)) :=
-  freeGroup_rank_formula_one k
 
 /-- Two elements of F₁ are in the same left coset of the subgroup of powers of `g ^ k` if and
 only if their exponents have the same remainder modulo `k`.  Every integer is an exponent
@@ -100,11 +93,6 @@ noncomputable def intToFreeGroupOne_freeGroupOneToInt_path (x : BouquetFreeGroup
   intro w
   simp [freeGroupOneToInt]
   exact (bouquetWord_one_equiv_single w).symm
-
-
-theorem freeGroup_rank_formula_one_path_toEq (k : Nat) :
-    (freeGroup_rank_formula_one_path k).toEq = (freeGroup_rank_formula_one k).toEq := by
-  simp
 
 
 theorem intToFreeGroupOne_eq_genPow_path_toEq (k : Int) :

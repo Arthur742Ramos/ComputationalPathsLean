@@ -2935,9 +2935,6 @@ theorem id_mor_def (C : QCat) (x : C.Obj) :
     C.idMor x = C.under.degen ⟨0, by omega⟩ x := rfl
 -- 9
 theorem kan_is_quasi (K : KanCx) : K.toQCat.under = K.under := rfl
--- 10
-/-- Arithmetic of indices only.  For the faces of a cell see `num_faces`. -/
-theorem face_dim (n : Nat) : n + 1 - 1 = n := by omega
 -- 11
 theorem inner_horn_2_1 : isInnerHorn 2 ⟨1, by omega⟩ := by
   simp [isInnerHorn]
@@ -3050,9 +3047,6 @@ theorem triple_pTrans_len {α : Type u} {a b c d : α}
     (p : CPath α a b) (q : CPath α b c) (r : CPath α c d) :
     pathLen (pTrans (pTrans p q) r) = pathLen p + pathLen q + pathLen r := by
   rw [InfCatThm.pathLen_pTrans, InfCatThm.pathLen_pTrans]
--- 39
-/-- Arithmetic of indices only. -/
-theorem face_reduces (n : Nat) : n + 1 < n + 2 := by omega
 -- 40
 theorem two_cell_is_2 (C : QCat) : C.TwoCell = C.under.cells 2 := rfl
 -- 41: a genuine two-step computational path 0 ⤳ 1 ⤳ 2 in the CPath model has
@@ -3208,12 +3202,6 @@ theorem pSymm_nil_len {α : Type u} (a : α) : pathLen (pSymm (CPath.nil a)) = 0
 theorem cell_n (C : QCat) (n : Nat) : C.Cell n = C.under.cells n := rfl
 -- 77
 theorem three_cell_is_3 (C : QCat) : C.ThreeCell = C.under.cells 3 := rfl
--- 78
-/-- Arithmetic of indices only. -/
-theorem degen_dim (n : Nat) : n + 1 + 1 = n + 2 := by omega
--- 79
-/-- Arithmetic of indices only. -/
-theorem face_degen_dim (n : Nat) : (n + 1 + 1) - 1 = n + 1 := by omega
 -- 80
 /-- Every edge of a Kan complex is invertible: the inverses fill the two outer horns. -/
 theorem kan_groupoid (K : KanCx) : isInfGroupoid K.toQCat := by

@@ -116,6 +116,11 @@ noncomputable def addReassocSwapInvCoh {R : Type u} (RR : CommRingData R) (a b c
          (Path.refl (RR.add (RR.add a b) c)) :=
   rweq_cmpA_inv_right (addReassocSwapPath RR a b c)
 
+/-- Certificate for the reassociate-swap trace. -/
+noncomputable def addReassocCert {R : Type u} (RR : CommRingData R) (a b c : R) :
+    PathLawCertificate (RR.add (RR.add a b) c) (RR.add a (RR.add c b)) :=
+  PathLawCertificate.ofPath (addReassocSwapPath RR a b c)
+
 /-- Associativity coherence for the three-fold route `assoc · innerComm ·
 innerComm⁻¹`: the two bracketings agree via the `tt` rewrite. -/
 noncomputable def addAssocRwCoh {R : Type u} (RR : CommRingData R) (a b c : R) :
@@ -1039,64 +1044,6 @@ theorem no_multiplicative_log :
   refine ⟨fun E => ?_⟩
   obtain ⟨φ⟩ := strictIso_of_log E (ringOf_of ℤ)
   exact Cobordism.no_strict_iso_int.false φ
-
-/-! ## Certificates for the addition of numbers
-
-Paths for the associative and commutative laws of `Nat`.  They don't concern formal group laws. -/
-
-/-- Concrete additive-model reassociation `(a + b) + c ⤳ a + (b + c)` over
-`Nat`. -/
-noncomputable def natAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Concrete inner commutation `a + (b + c) ⤳ a + (c + b)` over `Nat`. -/
-noncomputable def natInnerComm (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- Two-step `Nat` trace `(a + b) + c ⤳ a + (c + b)`: a genuine length-two
-`Path.trans` chain. -/
-noncomputable def natTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (natAssoc a b c) (natInnerComm a b c)
-
-/-- The two-step `Nat` trace is invertible: `twoStep ∘ twoStep⁻¹ ⤳ refl`. -/
-noncomputable def natTwoStepInv (a b c : Nat) :
-    RwEq (Path.trans (natTwoStep a b c) (Path.symm (natTwoStep a b c)))
-         (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (natTwoStep a b c)
-
-/-- Congruence coherence: rewriting an inverse-cancel subterm inside a longer
-trace via `rweq_trans_congr_right`, relating two genuinely different path
-expressions. -/
-noncomputable def natCongrInvCoh (a b c : Nat) :
-    RwEq (Path.trans (natAssoc a b c)
-            (Path.trans (natInnerComm a b c) (Path.symm (natInnerComm a b c))))
-         (Path.trans (natAssoc a b c) (Path.refl (a + (b + c)))) :=
-  rweq_trans_congr_right (natAssoc a b c)
-    (rweq_cmpA_inv_right (natInnerComm a b c))
-
-/-- Certificate for the two-step `Nat` reassociation trace. -/
-noncomputable def natReassocCert (a b c : Nat) :
-    PathLawCertificate ((a + b) + c) (a + (c + b)) :=
-  PathLawCertificate.ofPath (natTwoStep a b c)
-
-/-- Concrete certificate at literal numbers `a = 2, b = 3, c = 5`:
-`(2 + 3) + 5 ⤳ 2 + (5 + 3)` with its right-unit and inverse-cancel `RwEq`
-coherences, all at concrete `Nat` data. -/
-noncomputable def natReassocCert₂₃₅ :
-    PathLawCertificate ((2 + 3) + 5) (2 + (5 + 3)) :=
-  natReassocCert 2 3 5
-
-/-- Concrete non-decorative `RwEq` at literal numbers: the two-step trace
-`(2 + 3) + 5 ⤳ 2 + (5 + 3)` composed with its inverse rewrites to `refl`. -/
-noncomputable def natReassocInv₂₃₅ :
-    RwEq (Path.trans (natTwoStep 2 3 5) (Path.symm (natTwoStep 2 3 5)))
-         (Path.refl ((2 + 3) + 5)) :=
-  natTwoStepInv 2 3 5
-
-/-- Certificate for the abstract-ring reassociate-swap trace. -/
-noncomputable def addReassocCert {R : Type u} (RR : CommRingData R) (a b c : R) :
-    PathLawCertificate (RR.add (RR.add a b) c) (RR.add a (RR.add c b)) :=
-  PathLawCertificate.ofPath (addReassocSwapPath RR a b c)
 
 end FormalGroupLaw
 end Homotopy

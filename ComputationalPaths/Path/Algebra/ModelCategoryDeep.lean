@@ -21,9 +21,9 @@ Limits and colimits are not asked for.
 - `QuillenPair.right_trivFib`, `QuillenPair.right_fib`: the right adjoint preserves
   trivial fibrations and fibrations
 - `DerivedFunctor.comparison`: a functor on a cofibrant replacement, compared with the functor
+- `CofibrantlyGenerated`: generating cofibrations and trivial cofibrations, by lifting
 
-`CofGenData`, `SmallObjIteration` and `SimplicialEnrichment` are only numbers, as their
-docstrings say.
+The small object argument and simplicial model categories are not here.
 -/
 
 import ComputationalPaths.Path.Homotopy.NerveRealization
@@ -450,13 +450,6 @@ noncomputable def cof_trivfib_zero_source_path {mc : ModelCat.{u}} (fact : CofTr
     Path (mc.cat.comp fact.cofPart fact.trivFibPart) g :=
   Path.stepChain (cof_trivfib_zero_source fact hs g)
 
--- 10. Factorization commutativity
-/-- Arithmetic only. -/
-theorem fact_comm (a b : Nat) : a + b = b + a := by omega
-
-noncomputable def fact_comm_path (a b : Nat) : Path (a + b) (b + a) :=
-  Path.stepChain (fact_comm a b)
-
 -- ============================================================================
 -- § 7. Two-of-three property
 -- ============================================================================
@@ -673,37 +666,6 @@ theorem HomotopyRel.weq_iff {mc : ModelCat.{u}} (hr : HomotopyRel mc) :
   rw [← hr.homotopy_eq.1, ← hr.homotopy_eq.2]
   exact ⟨fun h => mc.weq_comp _ _ h1 (mc.weq_cancel_left _ _ h0 h),
     fun h => mc.weq_comp _ _ h0 (mc.weq_cancel_left _ _ h1 h)⟩
-
-/-! The statements up to the next section are arithmetic of natural numbers and say nothing about homotopies.
-For those see `HomotopyRel.refl` and `HomotopyRel.symm`. -/
-
--- 18.
-/-- Arithmetic only. -/
-theorem homotopy_refl_sum (n : Nat) : n + n = n * 2 := by omega
-
-noncomputable def homotopy_refl_sum_path (n : Nat) : Path (n + n) (n * 2) :=
-  Path.stepChain (homotopy_refl_sum n)
-
--- 19.
-/-- Arithmetic only. -/
-theorem homotopy_sym_sum (a b : Nat) : a + b = b + a := by omega
-
-noncomputable def homotopy_sym_sum_path (a b : Nat) : Path (a + b) (b + a) :=
-  Path.stepChain (homotopy_sym_sum a b)
-
--- 20.
-/-- Arithmetic only. -/
-theorem homotopy_zero_left (n : Nat) : 0 + n = n := by omega
-
-noncomputable def homotopy_zero_left_path (n : Nat) : Path (0 + n) n :=
-  Path.stepChain (homotopy_zero_left n)
-
--- 21.
-/-- Arithmetic only. -/
-theorem homotopy_zero_right (n : Nat) : n + 0 = n := by omega
-
-noncomputable def homotopy_zero_right_path (n : Nat) : Path (n + 0) n :=
-  Path.stepChain (homotopy_zero_right n)
 
 -- ============================================================================
 -- § 10. Quillen adjunction
@@ -966,172 +928,8 @@ structure CofibrantlyGenerated (mc : ModelCat.{u}) where
   fib_iff : ∀ {x y} (p : mc.cat.Hom x y),
     mc.isFib p ↔ ∀ j, LiftsAgainst mc.cat (genTrivCof j) p
 
-/-- Two numbers and their sum, meant as the numbers of generating cofibrations and generating trivial
-cofibrations.  It says nothing about a model category; for that see `CofibrantlyGenerated`. -/
-structure CofGenData where
-  genCofCard : Nat     -- number of generating cofibrations
-  genTrivCofCard : Nat -- number of generating trivial cofibrations
-  totalCard : Nat
-  total_eq : totalCard = genCofCard + genTrivCofCard
-
--- 27. Total generators
-theorem cofgen_total (cg : CofGenData) :
-    cg.totalCard = cg.genCofCard + cg.genTrivCofCard := cg.total_eq
-
-noncomputable def cofgen_total_path (cg : CofGenData) :
-    Path cg.totalCard (cg.genCofCard + cg.genTrivCofCard) :=
-  Path.stepChain cg.total_eq
-
--- 28. Zero generating cofibrations
-theorem cofgen_zero_cof (cg : CofGenData) (hc : cg.genCofCard = 0) :
-    cg.totalCard = cg.genTrivCofCard := by
-  rw [cg.total_eq, hc]; simp
-
-noncomputable def cofgen_zero_cof_path (cg : CofGenData) (hc : cg.genCofCard = 0) :
-    Path cg.totalCard cg.genTrivCofCard :=
-  Path.stepChain (cofgen_zero_cof cg hc)
-
--- 29. Zero generating trivial cofibrations
-theorem cofgen_zero_trivcof (cg : CofGenData) (ht : cg.genTrivCofCard = 0) :
-    cg.totalCard = cg.genCofCard := by
-  rw [cg.total_eq, ht]; simp
-
-noncomputable def cofgen_zero_trivcof_path (cg : CofGenData) (ht : cg.genTrivCofCard = 0) :
-    Path cg.totalCard cg.genCofCard :=
-  Path.stepChain (cofgen_zero_trivcof cg ht)
-
--- 30. Both zero implies total zero
-theorem cofgen_both_zero (cg : CofGenData)
-    (hc : cg.genCofCard = 0) (ht : cg.genTrivCofCard = 0) :
-    cg.totalCard = 0 := by
-  rw [cg.total_eq, hc, ht]
-
-noncomputable def cofgen_both_zero_path (cg : CofGenData)
-    (hc : cg.genCofCard = 0) (ht : cg.genTrivCofCard = 0) :
-    Path cg.totalCard 0 :=
-  Path.stepChain (cofgen_both_zero cg hc ht)
-
 -- ============================================================================
--- § 13. Small object argument
--- ============================================================================
-
-/-- Numbers of cells: how many are added at each step, and how many there are up to that step.  It is
-a count for the small object argument, not the construction itself. -/
-structure SmallObjIteration where
-  step : Nat
-  cellCount : Nat → Nat  -- cells added at each step
-  cumulative : Nat → Nat  -- cumulative cell count
-  cumulative_zero : cumulative 0 = cellCount 0
-  cumulative_succ : ∀ k, cumulative (k + 1) = cumulative k + cellCount (k + 1)
-
-noncomputable def SmallObjIteration.mk_simple (n : Nat) : SmallObjIteration :=
-  { step := n, cellCount := fun k => k, cumulative := fun k => k * (k + 1) / 2
-    cumulative_zero := rfl
-    cumulative_succ := fun k => by
-      have h : (k + 1) * (k + 1 + 1) = k * (k + 1) + 2 * (k + 1) := by
-        rw [Nat.mul_comm (k + 1) (k + 1 + 1), Nat.add_assoc k 1 1, Nat.add_mul]
-      show (k + 1) * (k + 1 + 1) / 2 = k * (k + 1) / 2 + (k + 1)
-      omega }
-
--- 31. Simple iteration step
-theorem small_obj_simple_step (n : Nat) :
-    (SmallObjIteration.mk_simple n).step = n := rfl
-
-noncomputable def small_obj_simple_step_path (n : Nat) :
-    Path (SmallObjIteration.mk_simple n).step n :=
-  Path.stepChain (small_obj_simple_step n)
-
--- 32. Cell count at step k
-theorem small_obj_cellcount (n k : Nat) :
-    (SmallObjIteration.mk_simple n).cellCount k = k := rfl
-
-noncomputable def small_obj_cellcount_path (n k : Nat) :
-    Path ((SmallObjIteration.mk_simple n).cellCount k) k :=
-  Path.stepChain (small_obj_cellcount n k)
-
--- 33. Cell count at zero
-theorem small_obj_cellcount_zero (n : Nat) :
-    (SmallObjIteration.mk_simple n).cellCount 0 = 0 :=
-  small_obj_cellcount n 0
-
-noncomputable def small_obj_cellcount_zero_path (n : Nat) :
-    Path ((SmallObjIteration.mk_simple n).cellCount 0) 0 :=
-  Path.stepChain (small_obj_cellcount_zero n)
-
--- 34. Cumulative at zero
-theorem small_obj_cumul_zero (n : Nat) :
-    (SmallObjIteration.mk_simple n).cumulative 0 = 0 := by
-  simp [SmallObjIteration.mk_simple]
-
-noncomputable def small_obj_cumul_zero_path (n : Nat) :
-    Path ((SmallObjIteration.mk_simple n).cumulative 0) 0 :=
-  Path.stepChain (small_obj_cumul_zero n)
-
--- 35. Cumulative at one
-theorem small_obj_cumul_one (n : Nat) :
-    (SmallObjIteration.mk_simple n).cumulative 1 = 1 := by
-  simp [SmallObjIteration.mk_simple]
-
-noncomputable def small_obj_cumul_one_path (n : Nat) :
-    Path ((SmallObjIteration.mk_simple n).cumulative 1) 1 :=
-  Path.stepChain (small_obj_cumul_one n)
-
--- ============================================================================
--- § 14. Simplicial model category
--- ============================================================================
-
-/-- Three functions of two numbers with `map (a ⊗ b) c = map a (c ^ b)`: the shape of the
-tensor-hom adjunction of a simplicial model category, for numbers.  It is not an enrichment of a
-category. -/
-structure SimplicialEnrichment where
-  mappingSpace : Nat → Nat → Nat
-  tensorObj : Nat → Nat → Nat
-  cotensorObj : Nat → Nat → Nat
-  tensor_hom_adj : ∀ a b c, mappingSpace (tensorObj a b) c =
-                             mappingSpace a (cotensorObj b c)
-
--- 36. Tensor-hom adjunction
-theorem simplicial_adj (se : SimplicialEnrichment) (a b c : Nat) :
-    se.mappingSpace (se.tensorObj a b) c = se.mappingSpace a (se.cotensorObj b c) :=
-  se.tensor_hom_adj a b c
-
-noncomputable def simplicial_adj_path (se : SimplicialEnrichment) (a b c : Nat) :
-    Path (se.mappingSpace (se.tensorObj a b) c)
-         (se.mappingSpace a (se.cotensorObj b c)) :=
-  Path.stepChain (se.tensor_hom_adj a b c)
-
--- 37. Constant mapping space
-noncomputable def SimplicialEnrichment.const (v : Nat) : SimplicialEnrichment :=
-  { mappingSpace := fun _ _ => v,
-    tensorObj := fun _ _ => 0,
-    cotensorObj := fun _ _ => 0,
-    tensor_hom_adj := fun _ _ _ => rfl }
-
-theorem simplicial_const_map (v a b : Nat) :
-    (SimplicialEnrichment.const v).mappingSpace a b = v := rfl
-
-noncomputable def simplicial_const_map_path (v a b : Nat) :
-    Path ((SimplicialEnrichment.const v).mappingSpace a b) v :=
-  Path.stepChain (simplicial_const_map v a b)
-
--- 38. Constant tensor is zero
-theorem simplicial_const_tensor (v a b : Nat) :
-    (SimplicialEnrichment.const v).tensorObj a b = 0 := rfl
-
-noncomputable def simplicial_const_tensor_path (v a b : Nat) :
-    Path ((SimplicialEnrichment.const v).tensorObj a b) 0 :=
-  Path.stepChain (simplicial_const_tensor v a b)
-
--- 39. Constant cotensor is zero
-theorem simplicial_const_cotensor (v a b : Nat) :
-    (SimplicialEnrichment.const v).cotensorObj a b = 0 := rfl
-
-noncomputable def simplicial_const_cotensor_path (v a b : Nat) :
-    Path ((SimplicialEnrichment.const v).cotensorObj a b) 0 :=
-  Path.stepChain (simplicial_const_cotensor v a b)
-
--- ============================================================================
--- § 15. Cylinder and path objects
+-- § 13. Equations of cylinders
 -- ============================================================================
 
 -- 40. Cylinder projection-inclusion (i_0)
@@ -1160,7 +958,7 @@ noncomputable def cyl_incl_agree_path {mc : ModelCat.{u}} (c : CylinderObj mc) :
   Path.stepChain (cyl_incl_agree c)
 
 -- ============================================================================
--- § 16. Path object data
+-- § 14. Path objects
 -- ============================================================================
 
 /-- Path object (dual to cylinder): two maps out of it with a weak equivalence as common
@@ -1218,7 +1016,7 @@ noncomputable def pathobj_ev_agree_path {mc : ModelCat.{u}} (po : PathObj mc) :
   Path.stepChain (pathobj_ev_agree po)
 
 -- ============================================================================
--- § 17. Composition and symmetry paths
+-- § 15. Composition and symmetry paths
 -- ============================================================================
 
 -- 46. Trans chain: trivFib implies fib then weq
@@ -1247,39 +1045,9 @@ noncomputable def transport_derived {mc : ModelCat.{u}} {D : SmallCatData.{v}}
     E (df.original (df.cofibrant_replacement n)) :=
   Path.transport (derived_eq_orig_path df n) x
 
--- 50.
-/-- Arithmetic only. -/
-noncomputable def homotopy_double_zero_path : Path (0 + 0) 0 :=
-  Path.stepChain (homotopy_zero_left 0)
-
 -- ============================================================================
--- § 18. Nat arithmetic, with no relation to model categories
+-- § 16. Classes and lifting squares
 -- ============================================================================
-
--- 51. Double addition associativity
-theorem double_add_assoc (a b c : Nat) : (a + b) + c = a + (b + c) := by omega
-
-noncomputable def double_add_assoc_path (a b c : Nat) :
-    Path ((a + b) + c) (a + (b + c)) :=
-  Path.stepChain (double_add_assoc a b c)
-
--- 52. Multiplication by 2
-theorem mul_two_eq_add (n : Nat) : n * 2 = n + n := by omega
-
-noncomputable def mul_two_eq_add_path (n : Nat) : Path (n * 2) (n + n) :=
-  Path.stepChain (mul_two_eq_add n)
-
--- 53. Removing two trailing zero summands preserves a natural number.
-theorem triple_zero (n : Nat) : n + 0 + 0 = n := by omega
-
-noncomputable def triple_zero_path (n : Nat) : Path (n + 0 + 0) n :=
-  Path.stepChain (triple_zero n)
-
--- 54. Add self is mul 2
-theorem add_self_mul2 (n : Nat) : n + n = 2 * n := by omega
-
-noncomputable def add_self_mul2_path (n : Nat) : Path (n + n) (2 * n) :=
-  Path.stepChain (add_self_mul2 n)
 
 -- 55. MorphType decidable equality witness
 theorem morphtype_weq_ne_fib : MorphType.weq ≠ MorphType.fib := by
@@ -1298,28 +1066,6 @@ noncomputable def lift_upper_lower_chain {C : SmallCatData.{u}} (ld : LiftData C
   Path.trans (Path.congrArg (fun k => C.comp k ld.p) (Path.stepChain ld.upper_comm.symm))
     (Path.trans (Path.stepChain (C.comp_assoc ld.i ld.lift ld.p))
       (Path.congrArg (C.comp ld.i) (Path.stepChain ld.lower_comm)))
-
--- 57. CofGen commutativity
-theorem cofgen_comm (cg : CofGenData) :
-    cg.genCofCard + cg.genTrivCofCard = cg.genTrivCofCard + cg.genCofCard := by omega
-
-noncomputable def cofgen_comm_path (cg : CofGenData) :
-    Path (cg.genCofCard + cg.genTrivCofCard) (cg.genTrivCofCard + cg.genCofCard) :=
-  Path.stepChain (cofgen_comm cg)
-
--- 58. CofGen total via commutativity path chain
-noncomputable def cofgen_total_comm_path (cg : CofGenData) :
-    Path cg.totalCard (cg.genTrivCofCard + cg.genCofCard) :=
-  Path.trans (cofgen_total_path cg) (cofgen_comm_path cg)
-
--- 59.
-/-- Arithmetic only. -/
-theorem homotopy_trans_arith (a b c : Nat) :
-    (a + b) + (b + c) = a + (2 * b + c) := by omega
-
-noncomputable def homotopy_trans_arith_path (a b c : Nat) :
-    Path ((a + b) + (b + c)) (a + (2 * b + c)) :=
-  Path.stepChain (homotopy_trans_arith a b c)
 
 end ModelCategoryDeep
 end Algebra
