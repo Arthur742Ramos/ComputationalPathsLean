@@ -2,9 +2,10 @@
 # Quasi-categories and inner Kan complexes
 
 This module introduces quasi-categories as simplicial sets with inner horn
-fillers. We package composition via the inner horn Lambda^2_1, provide mapping
-spaces as Kan complexes, define a minimal homotopy category data structure, and
-define left/right fibration data. The nerve of `0 < 1` is the worked example.
+fillers. We package composition via the inner horn Lambda^2_1, build the homotopy
+category, say what mapping spaces have to satisfy in low dimensions, and define
+left/right fibration data. The examples are nerves of small categories, in
+particular of `0 < 1`.
 
 ## Key Results
 
@@ -13,9 +14,12 @@ define left/right fibration data. The nerve of `0 < 1` is the worked example.
 | `QuasiCategory` | Quasi-categories as inner Kan complexes |
 | `QuasiCategory.comp` | Composition via inner horn fillers |
 | `QuasiCategory.comp_assoc` | Composition is associative up to a 2-simplex |
-| `MappingSpaceData` | Mapping spaces as Kan complexes |
-| `HomotopyCategoryData` | Minimal homotopy category data |
-| `NerveQuasiCategory` | Nerve data with an inner Kan structure |
+| `QuasiCategory.compositionSystem` | The horns `Λ²₁`, `Λ³₁` and `Λ³₂` as rules for composites |
+| `HomotopyCategoryData` | Edges up to homotopy, with composition and the category laws |
+| `homotopyCategoryLaws` | Every quasi-category has a homotopy category |
+| `MappingSpaceData` | Kan complexes with the edges as vertices and homotopies as edges |
+| `nerveQuasiCategory` | The nerve of a small category is a quasi-category |
+| `nerve_homotopic_iff` | In a nerve, homotopic edges are equal |
 | `LeftFibrationData` | Left fibration horn lifting |
 | `RightFibrationData` | Right fibration horn lifting |
 | `left_fibration_pullback` | Left fibrations are stable under pullback |
@@ -155,9 +159,140 @@ theorem Hom.composable {C : QuasiCategory} {a b c : C.obj} (f : C.Hom a b) (g : 
 
 end QuasiCategory
 
+/-! ## Composition up to homotopy -/
+
+namespace QuasiCategory
+
+variable (C : QuasiCategory.{u})
+
+/-- Three triangles that fit together as the faces `d₀`, `d₂`, `d₃` of a 3-simplex are the
+faces of one: the horn `Λ³₁`. -/
+theorem fill_three_one (α β γ : C.twoSimplex)
+    (h02 : C.sset.face 1 ⟨0, by omega⟩ β = C.sset.face 1 ⟨1, by omega⟩ α)
+    (h03 : C.sset.face 1 ⟨0, by omega⟩ γ = C.sset.face 1 ⟨2, by omega⟩ α)
+    (h23 : C.sset.face 1 ⟨2, by omega⟩ γ = C.sset.face 1 ⟨2, by omega⟩ β) :
+    ∃ ω : C.sset.obj 3, C.sset.face 2 ⟨0, by omega⟩ ω = α ∧
+      C.sset.face 2 ⟨2, by omega⟩ ω = β ∧ C.sset.face 2 ⟨3, by omega⟩ ω = γ := by
+  let horn : HornData C.sset 2 ⟨1, by omega⟩ :=
+    { faces := fun i _ => if i.val = 0 then α else if i.val = 2 then β else γ
+      compat := by
+        intro i j hi hj hij
+        have hi1 : i.val ≠ 1 := fun e => hi (Fin.ext e)
+        have hj1 : j.val ≠ 1 := fun e => hj (Fin.ext e)
+        have hj4 : j.val < 4 := j.2
+        have e20 : ¬ (2 : Nat) = 0 := by decide
+        have e30 : ¬ (3 : Nat) = 0 := by decide
+        have e32 : ¬ (3 : Nat) = 2 := by decide
+        have hcases : (i.val = 0 ∧ j.val = 2) ∨ (i.val = 0 ∧ j.val = 3) ∨
+            (i.val = 2 ∧ j.val = 3) := by omega
+        rcases hcases with ⟨ei, ej⟩ | ⟨ei, ej⟩ | ⟨ei, ej⟩
+        · simp only [ei, ej, e20, if_true, if_false]; exact h02
+        · simp only [ei, ej, e30, e32, if_true, if_false]; exact h03
+        · simp only [ei, ej, e20, e30, e32, if_true, if_false]; exact h23 }
+  have hk : InnerHorn 2 ⟨1, by omega⟩ := by constructor <;> decide
+  let F := C.innerKan.fill 2 ⟨1, by omega⟩ hk horn
+  exact ⟨F.simplex,
+    F.face_match ⟨0, by omega⟩ (fun e => absurd (_root_.congrArg Fin.val e) (by decide)),
+    F.face_match ⟨2, by omega⟩ (fun e => absurd (_root_.congrArg Fin.val e) (by decide)),
+    F.face_match ⟨3, by omega⟩ (fun e => absurd (_root_.congrArg Fin.val e) (by decide))⟩
+
+/-- Three triangles that fit together as the faces `d₀`, `d₁`, `d₃` of a 3-simplex are the
+faces of one: the horn `Λ³₂`. -/
+theorem fill_three_two (α β γ : C.twoSimplex)
+    (h01 : C.sset.face 1 ⟨0, by omega⟩ β = C.sset.face 1 ⟨0, by omega⟩ α)
+    (h03 : C.sset.face 1 ⟨0, by omega⟩ γ = C.sset.face 1 ⟨2, by omega⟩ α)
+    (h13 : C.sset.face 1 ⟨1, by omega⟩ γ = C.sset.face 1 ⟨2, by omega⟩ β) :
+    ∃ ω : C.sset.obj 3, C.sset.face 2 ⟨0, by omega⟩ ω = α ∧
+      C.sset.face 2 ⟨1, by omega⟩ ω = β ∧ C.sset.face 2 ⟨3, by omega⟩ ω = γ := by
+  let horn : HornData C.sset 2 ⟨2, by omega⟩ :=
+    { faces := fun i _ => if i.val = 0 then α else if i.val = 1 then β else γ
+      compat := by
+        intro i j hi hj hij
+        have hi1 : i.val ≠ 2 := fun e => hi (Fin.ext e)
+        have hj1 : j.val ≠ 2 := fun e => hj (Fin.ext e)
+        have hj4 : j.val < 4 := j.2
+        have e10 : ¬ (1 : Nat) = 0 := by decide
+        have e30 : ¬ (3 : Nat) = 0 := by decide
+        have e31 : ¬ (3 : Nat) = 1 := by decide
+        have hcases : (i.val = 0 ∧ j.val = 1) ∨ (i.val = 0 ∧ j.val = 3) ∨
+            (i.val = 1 ∧ j.val = 3) := by omega
+        rcases hcases with ⟨ei, ej⟩ | ⟨ei, ej⟩ | ⟨ei, ej⟩
+        · simp only [ei, ej, e10, if_true, if_false]; exact h01
+        · simp only [ei, ej, e30, e31, if_true, if_false]; exact h03
+        · simp only [ei, ej, e10, e30, e31, if_true, if_false]; exact h13 }
+  have hk : InnerHorn 2 ⟨2, by omega⟩ := by constructor <;> decide
+  let F := C.innerKan.fill 2 ⟨2, by omega⟩ hk horn
+  exact ⟨F.simplex,
+    F.face_match ⟨0, by omega⟩ (fun e => absurd (_root_.congrArg Fin.val e) (by decide)),
+    F.face_match ⟨1, by omega⟩ (fun e => absurd (_root_.congrArg Fin.val e) (by decide)),
+    F.face_match ⟨3, by omega⟩ (fun e => absurd (_root_.congrArg Fin.val e) (by decide))⟩
+
+/-- `h` is a composite of `f` and `g`: there is a 2-simplex with first edge `f`, second edge
+`g` and long edge `h`. -/
+def IsComposite (f g h : C.mor) : Prop :=
+  ∃ σ : C.twoSimplex, C.sset.face 1 ⟨2, by omega⟩ σ = f ∧
+    C.sset.face 1 ⟨0, by omega⟩ σ = g ∧ C.sset.face 1 ⟨1, by omega⟩ σ = h
+
+/-- The chosen composite is a composite. -/
+theorem isComposite_comp (f g : C.mor) (hfg : C.Composable f g) :
+    C.IsComposite f g (C.comp f g hfg) :=
+  ⟨_, C.compFiller_first f g hfg, C.compFiller_second f g hfg, rfl⟩
+
+/-- Composites of edges in a quasi-category satisfy the rules of a `CompositionSystem`. -/
+noncomputable def compositionSystem : CompositionSystem C.obj C.mor where
+  src := C.source
+  tgt := C.target
+  idn := C.id
+  IsComp := C.IsComposite
+  src_idn := C.source_id
+  tgt_idn := C.target_id
+  ends := by
+    rintro f g h ⟨σ, rfl, rfl, rfl⟩
+    exact ⟨C.identities.face_face 0 ⟨0, by omega⟩ ⟨2, by omega⟩ (by decide) σ,
+      (C.identities.face_face 0 ⟨1, by omega⟩ ⟨2, by omega⟩ (by decide) σ).symm,
+      C.identities.face_face 0 ⟨0, by omega⟩ ⟨1, by omega⟩ (by decide) σ⟩
+  exists_comp := fun f g h => ⟨_, C.isComposite_comp f g ⟨h⟩⟩
+  idn_comp := fun f => ⟨C.sset.degen 1 ⟨0, by omega⟩ f,
+    C.identities.face_degen_gt 0 ⟨2, by omega⟩ ⟨0, by omega⟩ (by decide) f,
+    C.identities.face_degen_self 1 ⟨0, by omega⟩ f,
+    C.identities.face_degen_succ 1 ⟨0, by omega⟩ f⟩
+  comp_idn := fun f => ⟨C.sset.degen 1 ⟨1, by omega⟩ f,
+    C.identities.face_degen_succ 1 ⟨1, by omega⟩ f,
+    C.identities.face_degen_lt 0 ⟨0, by omega⟩ ⟨1, by omega⟩ (by decide) f,
+    C.identities.face_degen_self 1 ⟨1, by omega⟩ f⟩
+  assoc_right := by
+    rintro f g h fg gh x ⟨γ, γ2, γ0, γ1⟩ ⟨α, α2, α0, α1⟩ ⟨β, β2, β0, β1⟩
+    obtain ⟨ω, h0, h2, h3⟩ := C.fill_three_one α β γ (β0.trans α1.symm) (γ0.trans α2.symm)
+      (γ2.trans β2.symm)
+    refine ⟨C.sset.face 2 ⟨1, by omega⟩ ω, ?_, ?_, ?_⟩
+    · exact (C.identities.face_face 1 ⟨1, by omega⟩ ⟨3, by omega⟩ (by decide) ω).symm.trans
+        ((_root_.congrArg _ h3).trans γ1)
+    · exact (C.identities.face_face 1 ⟨0, by omega⟩ ⟨1, by omega⟩ (by decide) ω).trans
+        ((_root_.congrArg _ h0).trans α0)
+    · exact (C.identities.face_face 1 ⟨1, by omega⟩ ⟨2, by omega⟩ (by decide) ω).symm.trans
+        ((_root_.congrArg _ h2).trans β1)
+  assoc_left := by
+    rintro f g h fg gh x ⟨γ, γ2, γ0, γ1⟩ ⟨α, α2, α0, α1⟩ ⟨β, β2, β0, β1⟩
+    obtain ⟨ω, h0, h1, h3⟩ := C.fill_three_two α β γ (β0.trans α0.symm) (γ0.trans α2.symm)
+      (γ1.trans β2.symm)
+    refine ⟨C.sset.face 2 ⟨2, by omega⟩ ω, ?_, ?_, ?_⟩
+    · exact (C.identities.face_face 1 ⟨2, by omega⟩ ⟨3, by omega⟩ (by decide) ω).symm.trans
+        ((_root_.congrArg _ h3).trans γ2)
+    · exact (C.identities.face_face 1 ⟨0, by omega⟩ ⟨2, by omega⟩ (by decide) ω).trans
+        ((_root_.congrArg _ h0).trans α1)
+    · exact (C.identities.face_face 1 ⟨1, by omega⟩ ⟨2, by omega⟩ (by decide) ω).trans
+        ((_root_.congrArg _ h1).trans β1)
+
+/-- Two edges are homotopic: there is a 2-simplex with sides `f`, an identity, and `g`. -/
+def Homotopic (f g : C.mor) : Prop := C.compositionSystem.Homotopic f g
+
+end QuasiCategory
+
 /-! ## Mapping spaces -/
 
-/-- Mapping space data for a quasi-category, valued in Kan complexes. -/
+/-- Mapping space data for a quasi-category, valued in Kan complexes.  The vertices of
+`Map(x, y)` are the edges from `x` to `y`, and two of them are joined by an edge exactly when
+they are homotopic.  Nothing is recorded about the simplices of dimension 2 and more. -/
 structure MappingSpaceData.{u_1, u_2} (C : QuasiCategory.{u_1}) where
   /-- Mapping space simplicial set. -/
   map : C.obj → C.obj → SSetData.{u_2}
@@ -165,6 +300,13 @@ structure MappingSpaceData.{u_1, u_2} (C : QuasiCategory.{u_1}) where
   identities : ∀ x y : C.obj, SimplicialIdentities (map x y)
   /-- Each mapping space is a Kan complex. -/
   kan : ∀ x y : C.obj, KanFillerProperty (map x y)
+  /-- Vertices are edges of `C` from `x` to `y`. -/
+  vertices : ∀ x y : C.obj, SimpleEquiv ((map x y).obj 0) (C.Hom x y)
+  /-- Edges join homotopic vertices. -/
+  edges : ∀ (x y : C.obj) (v w : (map x y).obj 0),
+    (∃ e : (map x y).obj 1, (map x y).face 0 ⟨1, by omega⟩ e = v ∧
+      (map x y).face 0 ⟨0, by omega⟩ e = w) ↔
+    C.Homotopic ((vertices x y).toFun v).1 ((vertices x y).toFun w).1
 
 namespace MappingSpaceData
 
@@ -179,25 +321,45 @@ abbrev Map (M : MappingSpaceData C) (x y : C.obj) : SSetData :=
       KanFillerProperty (Map M x y) :=
     M.kan x y
 
+/-- If there is no edge from `x` to `y`, the mapping space is empty in every dimension. -/
+theorem map_empty (M : MappingSpaceData C) {x y : C.obj} (h : ¬ Nonempty (C.Hom x y)) :
+    ∀ n, ¬ Nonempty ((M.map x y).obj n)
+  | 0, ⟨v⟩ => h ⟨(M.vertices x y).toFun v⟩
+  | n + 1, ⟨σ⟩ => M.map_empty h n ⟨(M.map x y).face n ⟨0, by omega⟩ σ⟩
+
 end MappingSpaceData
 
 /-! ## Homotopy category data -/
 
-/-- Raw homotopy category data associated to a quasi-category, before quotienting
-by 2-simplex homotopy and proving the category laws. -/
-structure RawHomotopyCategoryData (C : QuasiCategory) where
-  /-- Objects. -/
-  obj : Type u
+/-- The operations of a homotopy category of `C`, before the category laws: morphisms are
+represented by edges of `C`, and the class of a composite is the composite of the classes. -/
+structure RawHomotopyCategoryData.{u_1, u_2} (C : QuasiCategory.{u_1}) where
   /-- Morphisms. -/
-  hom : obj → obj → Type u
+  hom : C.obj → C.obj → Type u_2
+  /-- The class of an edge. -/
+  cls : {a b : C.obj} → C.Hom a b → hom a b
   /-- Identities. -/
-  id : (a : obj) → hom a a
+  id : (a : C.obj) → hom a a
   /-- Composition. -/
-  comp : {a b c : obj} → hom a b → hom b c → hom a c
+  comp : {a b c : C.obj} → hom a b → hom b c → hom a c
+  /-- The degenerate edge represents the identity. -/
+  cls_id : ∀ a : C.obj, cls ⟨C.id a, C.source_id a, C.target_id a⟩ = id a
+  /-- A 2-simplex with edges `f`, `g`, `h` gives `[h] = [f][g]`. -/
+  cls_comp : ∀ {a b c : C.obj} (f : C.Hom a b) (g : C.Hom b c) (h : C.Hom a c),
+    C.IsComposite f.1 g.1 h.1 → cls h = comp (cls f) (cls g)
 
-/-- Law-bearing homotopy category data.  The laws are explicit path witnesses
-rather than `True` placeholders. -/
-structure HomotopyCategoryData.{u_1, u_2} (C : QuasiCategory.{u_1}) extends RawHomotopyCategoryData.{u_2, _} C where
+/-- The objects are those of `C`. -/
+def RawHomotopyCategoryData.obj {C : QuasiCategory.{u}} (_ : RawHomotopyCategoryData.{u, v} C) :
+    Type u := C.obj
+
+/-- The homotopy category of `C`: a category whose morphisms are the edges of `C` up to
+homotopy.  The laws are path witnesses. -/
+structure HomotopyCategoryData.{u_1, u_2} (C : QuasiCategory.{u_1}) extends
+    RawHomotopyCategoryData.{u_1, u_2} C where
+  /-- Every morphism is the class of an edge. -/
+  cls_surjective : ∀ {a b} (x : hom a b), ∃ f : C.Hom a b, cls f = x
+  /-- Two edges have the same class exactly when they are homotopic. -/
+  cls_eq_iff : ∀ {a b} (f g : C.Hom a b), cls f = cls g ↔ C.Homotopic f.1 g.1
   /-- Left identity law as a computational path. -/
   id_comp : ∀ {a b} (f : hom a b), Path (comp (id a) f) f
   /-- Right identity law as a computational path. -/
@@ -206,17 +368,18 @@ structure HomotopyCategoryData.{u_1, u_2} (C : QuasiCategory.{u_1}) extends RawH
   comp_assoc : ∀ {a b c d} (f : hom a b) (g : hom b c) (h : hom c d),
     Path (comp (comp f g) h) (comp f (comp g h))
 
-/-- The raw homotopy-category operations induced by a quasi-category.  The composite
-of two morphisms is the chosen one, so the category laws hold only up to 2-simplices:
-see `QuasiCategory.id_comp'` and `QuasiCategory.comp_assoc`. -/
-noncomputable def homotopyCategory (C : QuasiCategory) : RawHomotopyCategoryData C where
-  obj := C.obj
-  hom := C.Hom
-  id := fun a => ⟨C.id a, C.source_id a, C.target_id a⟩
-  comp := fun f g => ⟨C.comp f.1 g.1 (QuasiCategory.Hom.composable f g),
-    (C.source_comp _ _ _).trans f.2.1, (C.target_comp _ _ _).trans g.2.2⟩
+/-- The operations of the homotopy category of a quasi-category: morphisms are homotopy
+classes of edges, and the composite of two classes is the class of any composite. -/
+noncomputable def homotopyCategory (C : QuasiCategory.{u}) : RawHomotopyCategoryData.{u, u} C where
+  hom := C.compositionSystem.HoHom
+  cls := CompositionSystem.cls (S := C.compositionSystem)
+  id := C.compositionSystem.homotopyCategory.id
+  comp := CompositionSystem.hoComp
+  cls_id := fun _ => rfl
+  cls_comp := fun _ _ _ H => CompositionSystem.cls_of_isComp H
 
-/-- Upgrade raw homotopy-category operations with externally supplied path laws. -/
+/-- The homotopy category from its operations and proofs of the three laws.  The laws hold for
+every quasi-category, see `homotopyCategoryLaws`. -/
 noncomputable def homotopyCategoryWithLaws (C : QuasiCategory)
     (id_comp : ∀ {a b} (f : (homotopyCategory C).hom a b),
       Path ((homotopyCategory C).comp ((homotopyCategory C).id a) f) f)
@@ -231,21 +394,39 @@ noncomputable def homotopyCategoryWithLaws (C : QuasiCategory)
         ((homotopyCategory C).comp f ((homotopyCategory C).comp g h))) :
     HomotopyCategoryData C where
   toRawHomotopyCategoryData := homotopyCategory C
+  cls_surjective := fun x => by
+    induction x using Quotient.ind with | _ f => exact ⟨f, rfl⟩
+  cls_eq_iff := fun f g => CompositionSystem.cls_eq_iff (S := C.compositionSystem) f g
   id_comp := id_comp
   comp_id := comp_id
   comp_assoc := comp_assoc
 
+/-- Every quasi-category has a homotopy category (Boardman and Vogt).  The laws come from
+fillers of the horns `Λ³₁` and `Λ³₂`. -/
+noncomputable def homotopyCategoryLaws (C : QuasiCategory.{u}) : HomotopyCategoryData.{u, u} C :=
+  homotopyCategoryWithLaws C
+    (fun f => Path.stepChain (C.compositionSystem.homotopyCategory.id_comp f))
+    (fun f => Path.stepChain (C.compositionSystem.homotopyCategory.comp_id f))
+    (fun f g h => Path.stepChain (C.compositionSystem.homotopyCategory.comp_assoc f g h))
+
 /-! ## Nerves as quasi-categories -/
 
-/-- Nerve data for a small category together with an inner Kan structure on it.  For
-the ordered set `0 < 1` see `intervalQuasiCategory`. -/
+/-- A nerve of a small category as a quasi-category. -/
 structure NerveQuasiCategory.{u_1, u_2} (C : SmallCatData.{u_1}) where
   /-- Nerve data. -/
-  nerveData : AbstractNerveData.{_, u_2} C
+  nerveData : AbstractNerveData.{u_1, u_2} C
   /-- The simplicial identities. -/
   identities : SimplicialIdentities nerveData.sset
   /-- The nerve satisfies the inner Kan condition. -/
   innerKan : InnerKanProperty nerveData.sset
+
+/-- Every nerve of a small category satisfies the simplicial identities and fills inner
+horns. -/
+def NerveQuasiCategory.ofNerve {C : SmallCatData.{u}} (N : AbstractNerveData.{u, v} C) :
+    NerveQuasiCategory C where
+  nerveData := N
+  identities := N.identities
+  innerKan := N.innerKan
 
 /-- The nerve as a quasi-category. -/
 def NerveQuasiCategory.toQuasiCategory {C : SmallCatData} (N : NerveQuasiCategory C) :
@@ -253,6 +434,54 @@ def NerveQuasiCategory.toQuasiCategory {C : SmallCatData} (N : NerveQuasiCategor
   sset := N.nerveData.sset
   identities := N.identities
   innerKan := N.innerKan
+
+/-- The simplicial set of composable chains as a quasi-category. -/
+def nerveQuasiCategory (C : SmallCatData.{u}) : QuasiCategory.{u} where
+  sset := nerve C
+  identities := nerve_identities C
+  innerKan := nerveInnerKan C
+
+/-- In a nerve, homotopic edges are equal. -/
+theorem nerve_homotopic_iff {C : SmallCatData.{u}} (e e' : (nerve C).obj 1) :
+    (nerveQuasiCategory C).Homotopic e e' ↔ e = e' := by
+  constructor
+  · intro h
+    obtain ⟨a, b, f, ⟨⟩⟩ := e
+    obtain ⟨a', b', f', ⟨⟩⟩ := e'
+    have ha : a' = a := _root_.congrArg Sigma.fst h.src_eq
+    have hb : b' = b := _root_.congrArg Sigma.fst h.tgt_eq
+    subst ha
+    subst hb
+    have hf : f' = C.comp f (C.id b') := (nerve_isComp_iff f (C.id b') f').mp h
+    rw [hf, C.comp_id]
+  · rintro rfl
+    exact CompositionSystem.Homotopic.refl _
+
+/-- The mapping spaces of a nerve are the sets of morphisms, as discrete simplicial sets. -/
+def nerveMappingSpaces (C : SmallCatData.{u}) :
+    MappingSpaceData.{u, u} (nerveQuasiCategory C) where
+  map := fun x y => discreteSSet ((nerveQuasiCategory C).Hom x y)
+  identities := fun _ _ => discreteSSet_identities _
+  kan := fun _ _ => discreteKan _
+  vertices := fun _ _ =>
+    { toFun := fun f => f, invFun := fun f => f, left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+  edges := fun x y v w => by
+    refine Iff.trans ?_ (nerve_homotopic_iff v.1 w.1).symm
+    constructor
+    · rintro ⟨e, he, he'⟩
+      exact _root_.congrArg Subtype.val ((show e = v from he).symm.trans he')
+    · intro h
+      exact ⟨v, rfl, Subtype.ext h⟩
+
+/-- The homotopy category of a nerve has the morphisms of the category: two morphisms with the
+same class are equal. -/
+theorem nerve_homotopyCategory_faithful (C : SmallCatData.{u})
+    {a b : (nerveQuasiCategory C).obj} (f g : (nerveQuasiCategory C).Hom a b)
+    (h : (homotopyCategoryLaws (nerveQuasiCategory C)).cls f =
+      (homotopyCategoryLaws (nerveQuasiCategory C)).cls g) : f = g :=
+  Subtype.ext ((nerve_homotopic_iff _ _).mp
+    (((homotopyCategoryLaws (nerveQuasiCategory C)).cls_eq_iff f g).mp h))
 
 /-! ## Left and right fibrations -/
 
@@ -537,12 +766,9 @@ theorem interval_no_hom_back :
   all_goals intros
   all_goals omega
 
-/-- Its homotopy category satisfies the category laws. -/
+/-- Its homotopy category. -/
 noncomputable def intervalHomotopyCategory : HomotopyCategoryData intervalQuasiCategory :=
-  homotopyCategoryWithLaws intervalQuasiCategory
-    (fun _ => Path.stepChain (interval_hom_eq _ _))
-    (fun _ => Path.stepChain (interval_hom_eq _ _))
-    (fun _ _ _ => Path.stepChain (interval_hom_eq _ _))
+  homotopyCategoryLaws intervalQuasiCategory
 
 /-- No map from the interval to a point is a left fibration: the horn that would give
 an inverse of the edge has no filler. -/
@@ -557,9 +783,8 @@ theorem interval_not_leftFibration :
 /-! ## Summary
 
 We defined quasi-categories as inner Kan complexes, implemented composition
-from inner horn fillers, recorded mapping spaces as Kan complexes, introduced a
-minimal homotopy category data structure, and packaged left/right fibration
-data.
+from inner horn fillers, built the homotopy category, tied mapping spaces to the
+edges and their homotopies, and packaged left/right fibration data.
 -/
 
 end Homotopy

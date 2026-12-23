@@ -1,7 +1,8 @@
 /-
 # Model Category Examples
 
-Examples of model category structures using computational paths.
+Notions around model categories from `ModelCategoryExamplesDeep`, with paths for their basic
+equations.
 -/
 
 import ComputationalPaths.Path.Homotopy.ModelCategory
@@ -160,11 +161,11 @@ noncomputable def wfsComposite_trans_path {A B : Type u} (w : WFS A B)
   ComputationalPaths.Path.Homotopy.ModelCategoryExamplesDeep.leftDerivedPath D p
 
 theorem leftDerivedPath_refl {A B : Type u} (D : LeftDerived A B) (a : A) :
-    leftDerivedPath D (Path.refl a) = Path.refl (D.F a) :=
+    leftDerivedPath D (Path.refl a) = Path.refl (D.derived a) :=
   ComputationalPaths.Path.Homotopy.ModelCategoryExamplesDeep.leftDerivedPath_refl D a
 
 noncomputable def leftDerivedPath_refl_path {A B : Type u} (D : LeftDerived A B) (a : A) :
-    Path (leftDerivedPath D (Path.refl a)) (Path.refl (D.F a)) :=
+    Path (leftDerivedPath D (Path.refl a)) (Path.refl (D.derived a)) :=
   Path.stepChain (leftDerivedPath_refl D a)
 
 end ComputationalPaths.Path.Homotopy.ModelCategoryExamples

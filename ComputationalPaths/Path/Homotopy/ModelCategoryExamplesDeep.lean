@@ -1,22 +1,29 @@
 /-
-# Deep Model Category Examples — Computational Paths
+# Notions around model categories, with their action on paths
 
-Develops model category structures entirely within the Path/Step/RwEq framework:
+This file states notions that occur with model categories, each with its defining equations,
+and the action of the maps involved on computational paths:
 
-1. **Chain complex model structure** — differentials, boundaries, cycles, homology
-2. **Simplicial model structure** — faces, degeneracies, Kan fillers
-3. **Quillen adjunctions** — adjoint functors preserving model structure
-4. **Derived functors** — left/right derived via cofibrant/fibrant replacement
-5. **Cylinder and path objects** — factorization axioms
-6. **Retract arguments** — closure under retracts
-7. **Ken Brown's lemma** — weak equivalences between fibrant objects
+1. **Chain complexes** of abelian groups, with `d ∘ d = 0`, and chain maps
+2. **Simplicial objects** with the simplicial identities
+3. **Adjunctions** between types with their paths as maps
+4. **Cylinder and path objects**, and the homotopies they define
+5. **Weak factorization systems** on types, with injections and surjections as example
+6. **Retracts**
+7. **Derived functors** by cofibrant and fibrant replacement
+8. **Preservation of weak equivalences**, for the trivial model structure on paths
 
-All proofs use Path.trans, Path.symm, Path.refl, congrArg, transport.
-No sorry, no admit, no Path.ofEq.
+No model structure on chain complexes or simplicial sets is constructed here.
 -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.ModelCategory
+import ComputationalPaths.Path.Homotopy.SimplicialSet
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+import Mathlib.Algebra.Group.Basic
+import Mathlib.Algebra.Group.Int.Defs
+import Mathlib.Logic.IsEmpty.Defs
 
 namespace ComputationalPaths.Path.Homotopy.ModelCategoryExamplesDeep
 
@@ -28,9 +35,49 @@ noncomputable section
 
 /-! ## §1  Chain Complex Basics -/
 
-/-- A chain complex is a sequence of types with differentials. -/
+/-- A chain complex is a sequence of abelian groups with additive differentials that compose to
+zero. -/
 structure ChainComplex (C : Nat → Type u) where
+  /-- The group structures. -/
+  grp : (n : Nat) → AddCommGroup (C n)
   d : {n : Nat} → C (n + 1) → C n
+  /-- The differential is additive. -/
+  d_add : ∀ {n : Nat} (x y : C (n + 1)),
+    d ((grp (n + 1)).toAdd.add x y) = (grp n).toAdd.add (d x) (d y)
+  /-- The differential composes to zero. -/
+  d_d : ∀ {n : Nat} (x : C (n + 2)), d (d x) = (grp n).toZero.zero
+
+/-- The zero of degree `n`. -/
+def ChainComplex.zero {C : Nat → Type u} (cx : ChainComplex C) (n : Nat) : C n :=
+  (cx.grp n).toZero.zero
+
+/-- `d (d x) = 0` as a path. -/
+noncomputable def dd_zero_path {C : Nat → Type u} (cx : ChainComplex C) {n : Nat}
+    (x : C (n + 2)) : Path (cx.d (cx.d x)) (cx.zero n) :=
+  Path.stepChain (cx.d_d x)
+
+/-- The chain complex with `ℤ` in every degree, multiplication by `k` from degree 1 to degree 0,
+and zero maps above. -/
+def timesComplex (k : Int) : ChainComplex (fun _ => Int) where
+  grp := fun _ => inferInstance
+  d := fun {n} x => if n = 0 then k * x else 0
+  d_add := fun {n} x y => by
+    change (if n = 0 then k * (x + y) else 0) =
+      (if n = 0 then k * x else 0) + (if n = 0 then k * y else 0)
+    split
+    · exact Int.mul_add k x y
+    · rfl
+  d_d := fun {n} x => by
+    change (if n = 0 then k * (if n + 1 = 0 then k * x else 0) else 0) = 0
+    rw [if_neg (Nat.succ_ne_zero n), Int.mul_zero, ite_self]
+
+/-- The identity in every degree is not the differential of a chain complex on `ℤ`. -/
+theorem identity_not_differential :
+    ¬ ∃ cx : ChainComplex (fun _ => Int), ∀ (n : Nat) (x : Int), cx.d (n := n) x = x := by
+  rintro ⟨cx, h⟩
+  have hz : ∀ x : Int, x = cx.zero 0 := fun x =>
+    ((h 0 (cx.d (n := 1) x)).trans (h 1 x)).symm.trans (cx.d_d (n := 0) x)
+  exact absurd ((hz 0).trans (hz 1).symm) (by decide)
 
 /-- Graded element: a pair (n, x) where x : C n. -/
 structure GradedElem (C : Nat → Type u) where
@@ -60,7 +107,7 @@ theorem dMap_symm {C : Nat → Type u} (cx : ChainComplex C)
     dMap cx (Path.symm p) = Path.symm (dMap cx p) := by
   simp [dMap]
 
-/-- Double differential. -/
+/-- Double differential on paths. -/
 noncomputable def ddMap {C : Nat → Type u} (cx : ChainComplex C)
     {n : Nat} {x y : C (n + 2)} (p : Path x y) :
     Path (cx.d (cx.d x)) (cx.d (cx.d y)) :=
@@ -80,10 +127,33 @@ theorem ddMap_trans {C : Nat → Type u} (cx : ChainComplex C)
 
 /-! ## §2  Chain Maps -/
 
-/-- A chain map between chain complexes. -/
+/-- A chain map between chain complexes: additive maps that commute with the differentials. -/
 structure ChainMap {C D : Nat → Type u}
     (cC : ChainComplex C) (cD : ChainComplex D) where
   f : {n : Nat} → C n → D n
+  /-- The maps are additive. -/
+  f_add : ∀ {n : Nat} (x y : C n),
+    f ((cC.grp n).toAdd.add x y) = (cD.grp n).toAdd.add (f x) (f y)
+  /-- They commute with the differentials. -/
+  comm : ∀ {n : Nat} (x : C (n + 1)), f (cC.d x) = cD.d (f x)
+
+/-- The commuting square of a chain map as a path. -/
+noncomputable def chainMap_comm_path {C D : Nat → Type u}
+    {cC : ChainComplex C} {cD : ChainComplex D} (φ : ChainMap cC cD) {n : Nat} (x : C (n + 1)) :
+    Path (φ.f (cC.d x)) (cD.d (φ.f x)) :=
+  Path.stepChain (φ.comm x)
+
+/-- A chain map sends cycles to cycles. -/
+theorem chainMap_cycle {C D : Nat → Type u}
+    {cC : ChainComplex C} {cD : ChainComplex D} (φ : ChainMap cC cD) {n : Nat} (x : C (n + 1))
+    (hx : cC.d x = cC.zero n) : cD.d (φ.f x) = cD.zero n := by
+  have h0 : φ.f (cC.zero n) = cD.zero n := by
+    let _ := cC.grp n
+    let _ := cD.grp n
+    have h : φ.f (0 + 0 : C n) = φ.f (0 : C n) + φ.f (0 : C n) := φ.f_add 0 0
+    rw [add_zero] at h
+    exact left_eq_add.mp h
+  rw [← φ.comm, hx, h0]
 
 /-- Chain map applied to paths. -/
 noncomputable def chainMapPath {C D : Nat → Type u}
@@ -121,6 +191,8 @@ noncomputable def chainMapComp {C D E : Nat → Type u}
     {cC : ChainComplex C} {cD : ChainComplex D} {cE : ChainComplex E}
     (ψ : ChainMap cD cE) (φ : ChainMap cC cD) : ChainMap cC cE where
   f := fun x => ψ.f (φ.f x)
+  f_add := fun x y => (_root_.congrArg ψ.f (φ.f_add x y)).trans (ψ.f_add _ _)
+  comm := fun x => (_root_.congrArg ψ.f (φ.comm x)).trans (ψ.comm _)
 
 /-- Composition of chain maps on paths. -/
 theorem chainMapComp_path {C D E : Nat → Type u}
@@ -135,6 +207,8 @@ theorem chainMapComp_path {C D E : Nat → Type u}
 noncomputable def chainMapId {C : Nat → Type u}
     (cC : ChainComplex C) : ChainMap cC cC where
   f := fun x => x
+  f_add := fun _ _ => rfl
+  comm := fun _ => rfl
 
 /-- Identity chain map acts trivially on paths. -/
 theorem chainMapId_path {C : Nat → Type u}
@@ -144,10 +218,27 @@ theorem chainMapId_path {C : Nat → Type u}
 
 /-! ## §3  Simplicial Structure -/
 
-/-- A simplicial object: sequence of types with face and degeneracy maps. -/
+/-- A simplicial object in types: a sequence of types with face and degeneracy maps that satisfy
+the simplicial identities. -/
 structure SimplicialObject (X : Nat → Type u) where
   face : {n : Nat} → (i : Fin (n + 2)) → X (n + 1) → X n
   degen : {n : Nat} → (i : Fin (n + 1)) → X n → X (n + 1)
+  /-- The simplicial identities. -/
+  identities : KanComplex.SimplicialIdentities ⟨X, fun _ i => face i, fun _ i => degen i⟩
+
+/-- The nerve of a small category. -/
+def nerveObject (C : NerveRealization.SmallCatData.{u}) :
+    SimplicialObject (NerveRealization.nerve C).obj where
+  face := fun {n} i => (NerveRealization.nerve C).face n i
+  degen := fun {n} i => (NerveRealization.nerve C).degen n i
+  identities := NerveRealization.nerve_identities C
+
+/-- The identity `d_i d_j = d_{j-1} d_i` for `i < j`, as a path. -/
+noncomputable def face_face_path {X : Nat → Type u} (S : SimplicialObject X)
+    {n : Nat} (i j : Fin (n + 3)) (h : i.val < j.val) (x : X (n + 2)) :
+    Path (S.face (⟨i.val, by omega⟩ : Fin (n + 2)) (S.face j x))
+      (S.face (⟨j.val - 1, by omega⟩ : Fin (n + 2)) (S.face i x)) :=
+  Path.stepChain (S.identities.face_face n i j h x)
 
 /-- Face map applied to paths. -/
 noncomputable def faceMap {X : Nat → Type u} (S : SimplicialObject X)
@@ -202,7 +293,12 @@ theorem faceFace_refl {X : Nat → Type u} (S : SimplicialObject X)
 
 /-! ## §4  Quillen Adjunction -/
 
-/-- Data for a Quillen adjunction L ⊣ R. -/
+/-- Data for an adjunction L ⊣ R between two types with their paths as maps.  In the trivial model
+structure on paths every path belongs to every class, so L and R preserve the classes
+(`quillenAdj_preserves`).  The triangle identities hold up to `RwEq`
+(`quillenAdj_triangles`), because parallel paths of a type are related by `RwEq`; that they
+hold for the traces is the extra condition `TriangleId`.  Since the unit and the counit are
+paths, L and R are inverse to each other on points. -/
 structure QuillenAdjData (A B : Type u) where
   L : A → B
   R : B → A
@@ -214,10 +310,42 @@ noncomputable def leftPath {A B : Type u} (Q : QuillenAdjData A B)
     {a₁ a₂ : A} (p : Path a₁ a₂) : Path (Q.L a₁) (Q.L a₂) :=
   Path.congrArg Q.L p
 
+/-- Any two parallel paths are related by `RwEq`. -/
+theorem parallel_rweq {A : Type u} {a b : A} (p q : Path a b) : Nonempty (RwEq p q) :=
+  ⟨QuotientPathInduction.rweqAny p q⟩
+
 /-- Right functor on paths. -/
 noncomputable def rightPath {A B : Type u} (Q : QuillenAdjData A B)
     {b₁ b₂ : B} (p : Path b₁ b₂) : Path (Q.R b₁) (Q.R b₂) :=
   Path.congrArg Q.R p
+
+/-- The identity adjunction. -/
+noncomputable def quillenAdjId (A : Type u) : QuillenAdjData A A where
+  L := fun a => a
+  R := fun a => a
+  unit := fun a => Path.refl a
+  counit := fun a => Path.refl a
+
+/-- There is no such adjunction between types with different numbers of points. -/
+theorem quillenAdj_bool_unit : IsEmpty (QuillenAdjData Bool Unit) :=
+  ⟨fun Q => absurd ((Q.unit true).toEq.trans (Q.unit false).toEq.symm) (by decide)⟩
+
+/-- Both functors preserve cofibrations, fibrations and weak equivalences of the trivial model
+structure. -/
+theorem quillenAdj_preserves {A B : Type u} (Q : QuillenAdjData A B) :
+    (∀ {a₁ a₂ : A} (p : Path a₁ a₂), (pathModelCategory B).cof (leftPath Q p) ∧
+      (pathModelCategory B).weq (leftPath Q p)) ∧
+    ∀ {b₁ b₂ : B} (p : Path b₁ b₂), (pathModelCategory A).fib (rightPath Q p) ∧
+      (pathModelCategory A).weq (rightPath Q p) :=
+  ⟨fun p => ⟨rfl, path_is_weak_equivalence B (leftPath Q p)⟩,
+    fun p => ⟨rfl, path_is_weak_equivalence A (rightPath Q p)⟩⟩
+
+/-- The triangle identities up to `RwEq`. -/
+theorem quillenAdj_triangles {A B : Type u} (Q : QuillenAdjData A B) (a : A) (b : B) :
+    Nonempty (RwEq (Path.trans (leftPath Q (Q.unit a)) (Q.counit (Q.L a))) (Path.refl (Q.L a))) ∧
+      Nonempty (RwEq (Path.trans (Q.unit (Q.R b)) (rightPath Q (Q.counit b)))
+        (Path.refl (Q.R b))) :=
+  ⟨parallel_rweq _ _, parallel_rweq _ _⟩
 
 /-- Left functor respects refl. -/
 theorem leftPath_refl {A B : Type u} (Q : QuillenAdjData A B) (a : A) :
@@ -282,8 +410,8 @@ theorem roundTripRL_trans {A B : Type u} (Q : QuillenAdjData A B)
 
 /-! ## §5  Unit-Counit Triangle Identities -/
 
-/-- The triangle identity: counit(L a) ∘ L(unit(a)) = refl(L a)
-    represented as a path equality. -/
+/-- The triangle identities, as equations between paths with their traces:
+    L(unit(a)) followed by counit(L a) is refl(L a), and the same for R. -/
 structure TriangleId (Q : QuillenAdjData A B) where
   leftTriangle : (a : A) →
     Path.trans (leftPath Q (Q.unit a)) (Q.counit (Q.L a)) = Path.refl (Q.L a)
@@ -304,12 +432,31 @@ theorem triangleRight {A B : Type u} (Q : QuillenAdjData A B)
 
 /-! ## §6  Cylinder Objects -/
 
-/-- A cylinder object for a type A. -/
+/-- A cylinder object for a type A: both ends of the cylinder project to the identity.  That the
+projection is a weak equivalence isn't asked for, since no model structure on types is given. -/
 structure CylinderObj (A : Type u) where
   cyl : Type u
   i₀ : A → cyl
   i₁ : A → cyl
   proj : cyl → A
+  /-- The projection is a retraction of the first end. -/
+  proj_i₀ : ∀ a, proj (i₀ a) = a
+  /-- The projection is a retraction of the second end. -/
+  proj_i₁ : ∀ a, proj (i₁ a) = a
+
+/-- Two copies of `A` as a cylinder. -/
+def twoCopies (A : Type u) : CylinderObj A where
+  cyl := A × Bool
+  i₀ := fun a => (a, false)
+  i₁ := fun a => (a, true)
+  proj := Prod.fst
+  proj_i₀ := fun _ => rfl
+  proj_i₁ := fun _ => rfl
+
+/-- The two ends over the same point have the same projection. -/
+noncomputable def cylEnds_path {A : Type u} (C : CylinderObj A) (a : A) :
+    Path (C.proj (C.i₀ a)) (C.proj (C.i₁ a)) :=
+  Path.trans (Path.stepChain (C.proj_i₀ a)) (Path.symm (Path.stepChain (C.proj_i₁ a)))
 
 /-- Cylinder inclusion i₀ on paths. -/
 noncomputable def cylI₀Path {A : Type u} (C : CylinderObj A)
@@ -346,12 +493,25 @@ theorem cylI₀Path_trans {A : Type u} (C : CylinderObj A)
 
 /-! ## §7  Path Objects -/
 
-/-- A path object for a type B. -/
+/-- A path object for a type B: the diagonal is constant at both ends. -/
 structure PathObj (B : Type u) where
   pathSpace : Type u
   ev₀ : pathSpace → B
   ev₁ : pathSpace → B
   diag : B → pathSpace
+  /-- The diagonal starts at its point. -/
+  ev₀_diag : ∀ b, ev₀ (diag b) = b
+  /-- The diagonal ends at its point. -/
+  ev₁_diag : ∀ b, ev₁ (diag b) = b
+
+/-- The type of all computational paths in `B`. -/
+def computationalPathObj (B : Type u) : PathObj B where
+  pathSpace := Σ (x y : B), Path x y
+  ev₀ := fun p => p.1
+  ev₁ := fun p => p.2.1
+  diag := fun b => ⟨b, b, Path.refl b⟩
+  ev₀_diag := fun _ => rfl
+  ev₁_diag := fun _ => rfl
 
 /-- Path object ev₀ on paths. -/
 noncomputable def pathObjEv₀ {B : Type u} (P : PathObj B)
@@ -375,12 +535,13 @@ theorem pathObjEv₀Diag_refl {B : Type u} (P : PathObj B) (b : B) :
 
 /-! ## §8  Fibrant/Cofibrant Replacement -/
 
-/-- Fibrant replacement data. -/
+/-- Fibrant replacement data, for the points of a type: the replacement is joined to the point by
+a path. -/
 structure FibReplacement (A : Type u) where
   fibRepl : A → A
   replMap : (a : A) → Path a (fibRepl a)
 
-/-- Cofibrant replacement data. -/
+/-- Cofibrant replacement data, for the points of a type. -/
 structure CofReplacement (A : Type u) where
   cofRepl : A → A
   replMap : (a : A) → Path (cofRepl a) a
@@ -455,11 +616,97 @@ theorem retractRI_refl {A B : Type u} (R : RetractData A B) (a : A) :
 
 /-! ## §10  Weak Factorization System -/
 
-/-- A weak factorization system: every map factors as left class ∘ right class. -/
+/-- `i` lifts against `p`: every commuting square of functions has a diagonal. -/
+def Lifts {A B C D : Type u} (i : A → B) (p : C → D) : Prop :=
+  ∀ (f : A → C) (g : B → D), (∀ a, p (f a) = g (i a)) →
+    ∃ h : B → C, (∀ a, h (i a) = f a) ∧ ∀ b, p (h b) = g b
+
+/-- A weak factorization system on types: two classes of functions, each the class of functions
+with the lifting property against the other, such that every function factors. -/
+structure WeakFactorizationSystem where
+  left : {A B : Type u} → (A → B) → Prop
+  right : {A B : Type u} → (A → B) → Prop
+  left_iff : ∀ {A B : Type u} (i : A → B),
+    left i ↔ ∀ {C D : Type u} (p : C → D), right p → Lifts i p
+  right_iff : ∀ {C D : Type u} (p : C → D),
+    right p ↔ ∀ {A B : Type u} (i : A → B), left i → Lifts i p
+  factor : ∀ {A B : Type u} (f : A → B), ∃ (M : Type u) (i : A → M) (p : M → B),
+    left i ∧ right p ∧ ∀ a, p (i a) = f a
+
+/-- Injections lift against surjections. -/
+theorem injective_lifts_surjective {A B C D : Type u} {i : A → B} {p : C → D}
+    (hi : Function.Injective i) (hp : Function.Surjective p) : Lifts i p := by
+  classical
+  intro f g h
+  refine ⟨fun b => if hb : ∃ a, i a = b then f hb.choose else (hp (g b)).choose, ?_, ?_⟩
+  · intro a
+    have ha : ∃ a', i a' = i a := ⟨a, rfl⟩
+    exact (dif_pos ha).trans (_root_.congrArg f (hi ha.choose_spec))
+  · intro b
+    by_cases hb : ∃ a, i a = b
+    · exact (_root_.congrArg p (dif_pos hb)).trans
+        ((h _).trans (_root_.congrArg g hb.choose_spec))
+    · exact (_root_.congrArg p (dif_neg hb)).trans (hp (g b)).choose_spec
+
+/-- The function from the disjoint union of `A` and `B` to `B` that is `f` on `A`. -/
+def sumMap {A B : Type u} (f : A → B) : A ⊕ B → B := Sum.elim f fun b => b
+
+theorem sumMap_surjective {A B : Type u} (f : A → B) : Function.Surjective (sumMap f) :=
+  fun b => ⟨Sum.inr b, rfl⟩
+
+/-- Injections and surjections form a weak factorization system on types. -/
+def injectiveSurjective : WeakFactorizationSystem.{u} where
+  left := Function.Injective
+  right := Function.Surjective
+  left_iff := fun i => by
+    constructor
+    · exact fun hi _ _ p hp => injective_lifts_surjective hi hp
+    · intro h a a' haa
+      obtain ⟨k, hk, -⟩ := h (sumMap i) (sumMap_surjective i) Sum.inl (fun b => b) fun _ => rfl
+      exact Sum.inl.inj ((hk a).symm.trans ((_root_.congrArg k haa).trans (hk a')))
+  right_iff := fun p => by
+    constructor
+    · exact fun hp _ _ i hi => injective_lifts_surjective hi hp
+    · intro h d
+      obtain ⟨k, -, hk⟩ := h (fun e : PEmpty => (e.elim : PUnit)) (fun e => e.elim)
+        (fun e => e.elim) (fun _ => d) fun e => e.elim
+      exact ⟨k ⟨⟩, hk ⟨⟩⟩
+  factor := fun f => ⟨_, Sum.inl, sumMap f, fun _ _ h => Sum.inl.inj h, sumMap_surjective f, fun _ => rfl⟩
+
+/-- The factorization of a map A → B in a weak factorization system: the map is a map of the left
+class followed by one of the right class. -/
 structure WFS (A B : Type u) where
+  /-- The weak factorization system. -/
+  system : WeakFactorizationSystem.{u}
+  /-- The map that is factored. -/
+  map : A → B
   mid : Type u
   leftMap : A → mid
   rightMap : mid → B
+  left_mem : system.left leftMap
+  right_mem : system.right rightMap
+  /-- The composite is the given map. -/
+  factor : ∀ a, rightMap (leftMap a) = map a
+
+/-- The factorization of `f` as an injection into the disjoint union and a surjection. -/
+def wfsSum {A B : Type u} (f : A → B) : WFS A B where
+  system := injectiveSurjective
+  map := f
+  mid := A ⊕ B
+  leftMap := Sum.inl
+  rightMap := sumMap f
+  left_mem := fun _ _ h => Sum.inl.inj h
+  right_mem := sumMap_surjective f
+  factor := fun _ => rfl
+
+/-- The factorization at a point, as a path. -/
+noncomputable def wfsFactor_path {A B : Type u} (w : WFS A B) (a : A) :
+    Path (w.rightMap (w.leftMap a)) (w.map a) :=
+  Path.stepChain (w.factor a)
+
+/-- The left map lifts against the right map. -/
+theorem wfs_lifts {A B : Type u} (w : WFS A B) : Lifts w.leftMap w.rightMap :=
+  (w.system.left_iff w.leftMap).mp w.left_mem w.rightMap w.right_mem
 
 /-- Left map on paths. -/
 noncomputable def wfsLeftPath {A B : Type u} (w : WFS A B)
@@ -471,7 +718,7 @@ noncomputable def wfsRightPath {A B : Type u} (w : WFS A B)
     {x y : w.mid} (p : Path x y) : Path (w.rightMap x) (w.rightMap y) :=
   Path.congrArg w.rightMap p
 
-/-- Composite of WFS equals original map (as paths). -/
+/-- The composite of the two maps of a factorization, on paths. -/
 noncomputable def wfsComposite {A B : Type u} (w : WFS A B)
     {a₁ a₂ : A} (p : Path a₁ a₂) :
     Path (w.rightMap (w.leftMap a₁)) (w.rightMap (w.leftMap a₂)) :=
@@ -509,6 +756,13 @@ noncomputable def leftHom_i₁_path {A B : Type u} {C : CylinderObj A}
     Path (H.hom (C.i₁ a)) (g a) :=
   Path.stepChain (H.hom_i₁ a)
 
+/-- With two copies of `A` as cylinder any two maps are left homotopic, which is why a cylinder in
+a model category has to be weakly equivalent to `A`. -/
+def twoCopies_homotopy {A B : Type u} (f g : A → B) : LeftHomotopy (twoCopies A) f g where
+  hom := fun x => if x.2 then g x.1 else f x.1
+  hom_i₀ := fun _ => rfl
+  hom_i₁ := fun _ => rfl
+
 /-- Right homotopy between maps, witnessed by a path object. -/
 structure RightHomotopy {A B : Type u} (P : PathObj B) (f g : A → B) where
   hom : A → P.pathSpace
@@ -527,52 +781,83 @@ noncomputable def rightHom_ev₁_path {A B : Type u} {P : PathObj B}
     Path (P.ev₁ (H.hom a)) (g a) :=
   Path.stepChain (H.hom_ev₁ a)
 
-/-! ## §12  Ken Brown's Lemma Components -/
+/-- Maps that are right homotopic for the object of computational paths are joined by a path at
+every point. -/
+noncomputable def rightHomotopy_path {A B : Type u} {f g : A → B}
+    (H : RightHomotopy (computationalPathObj B) f g) (a : A) : Path (f a) (g a) :=
+  Path.trans (Path.symm (rightHom_ev₀_path H a))
+    (Path.trans (H.hom a).2.2 (rightHom_ev₁_path H a))
 
-/-- A functor preserves path equivalences if it maps equivs to equivs. -/
-structure PathEquivPreserving (F : A → B) where
-  preserves : {a₁ a₂ : A} → (Path a₁ a₂ → Path a₂ a₁) →
-    (Path (F a₁) (F a₂) → Path (F a₂) (F a₁))
+/-! ## §12  Preservation of weak equivalences -/
+
+/-- A function preserves weak equivalences of the trivial model structures on paths. -/
+structure PathEquivPreserving {A B : Type u} (F : A → B) : Prop where
+  preserves : ∀ {a₁ a₂ : A} (p : Path a₁ a₂),
+    pathWeakEquivalence A p → pathWeakEquivalence B (Path.congrArg F p)
+
+/-- Every function does: its action on paths respects composites and inverses, so it sends an
+inverse of `p` to one of `F p`. -/
+theorem pathEquivPreserving {A B : Type u} (F : A → B) : PathEquivPreserving F where
+  preserves := fun p _ => path_is_weak_equivalence B (Path.congrArg F p)
 
 /-- Composition of path-equiv-preserving functors. -/
-noncomputable def pathEquivPresComp {A B C : Type u}
+theorem pathEquivPresComp {A B C : Type u}
     (F : A → B) (G : B → C)
     (pF : PathEquivPreserving F) (pG : PathEquivPreserving G) :
     PathEquivPreserving (G ∘ F) where
-  preserves := fun inv =>
-    pG.preserves (pF.preserves inv)
+  preserves := fun p hp => by
+    have h := pG.preserves (Path.congrArg F p) (pF.preserves p hp)
+    rwa [← Path.congrArg_comp] at h
 
 /-! ## §13  Derived Functors -/
 
-/-- Left derived functor data. -/
+/-- The left derived functor of F, by a cofibrant replacement Q in the source: a ↦ F (Q a). -/
 structure LeftDerived (A B : Type u) where
   cofRepl : CofReplacement A
   F : A → B
 
+/-- The derived functor on points. -/
+def LeftDerived.derived {A B : Type u} (D : LeftDerived A B) (a : A) : B :=
+  D.F (D.cofRepl.cofRepl a)
+
+/-- The comparison from the derived functor to the functor. -/
+noncomputable def LeftDerived.comparison {A B : Type u} (D : LeftDerived A B) (a : A) :
+    Path (D.derived a) (D.F a) :=
+  Path.congrArg D.F (D.cofRepl.replMap a)
+
 /-- Apply left derived to paths. -/
 noncomputable def leftDerivedPath {A B : Type u} (D : LeftDerived A B)
-    {a₁ a₂ : A} (p : Path a₁ a₂) : Path (D.F a₁) (D.F a₂) :=
-  Path.congrArg D.F p
+    {a₁ a₂ : A} (p : Path a₁ a₂) : Path (D.derived a₁) (D.derived a₂) :=
+  Path.congrArg D.F (cofReplPath D.cofRepl p)
 
 /-- Left derived on refl. -/
 theorem leftDerivedPath_refl {A B : Type u} (D : LeftDerived A B) (a : A) :
-    leftDerivedPath D (Path.refl a) = Path.refl (D.F a) := by
-  simp [leftDerivedPath]
+    leftDerivedPath D (Path.refl a) = Path.refl (D.derived a) := by
+  simp [leftDerivedPath, cofReplPath, LeftDerived.derived]
 
-/-- Right derived functor data. -/
+/-- The right derived functor of G, by a fibrant replacement R in the source: a ↦ G (R a). -/
 structure RightDerived (A B : Type u) where
-  fibRepl : FibReplacement B
+  fibRepl : FibReplacement A
   G : A → B
+
+/-- The derived functor on points. -/
+def RightDerived.derived {A B : Type u} (D : RightDerived A B) (a : A) : B :=
+  D.G (D.fibRepl.fibRepl a)
+
+/-- The comparison from the functor to the derived functor. -/
+noncomputable def RightDerived.comparison {A B : Type u} (D : RightDerived A B) (a : A) :
+    Path (D.G a) (D.derived a) :=
+  Path.congrArg D.G (D.fibRepl.replMap a)
 
 /-- Apply right derived to paths. -/
 noncomputable def rightDerivedPath {A B : Type u} (D : RightDerived A B)
-    {a₁ a₂ : A} (p : Path a₁ a₂) : Path (D.G a₁) (D.G a₂) :=
-  Path.congrArg D.G p
+    {a₁ a₂ : A} (p : Path a₁ a₂) : Path (D.derived a₁) (D.derived a₂) :=
+  Path.congrArg D.G (fibReplPath D.fibRepl p)
 
 /-- Right derived on refl. -/
 theorem rightDerivedPath_refl {A B : Type u} (D : RightDerived A B) (a : A) :
-    rightDerivedPath D (Path.refl a) = Path.refl (D.G a) := by
-  simp [rightDerivedPath]
+    rightDerivedPath D (Path.refl a) = Path.refl (D.derived a) := by
+  simp [rightDerivedPath, fibReplPath, RightDerived.derived]
 
 /-! ## §14  Localization at Weak Equivalences -/
 
@@ -616,11 +901,14 @@ noncomputable def weakEquivId (A : Type u) : WeakEquiv (id : A → A) where
   leftInv := fun _ => rfl
   rightInv := fun _ => rfl
 
-/-- Composition of left-derived path with cofibrant replacement. -/
-theorem leftDerived_cofRepl {A B : Type u} (D : LeftDerived A B) (a : A) :
-    leftDerivedPath D (D.cofRepl.replMap a) =
-    Path.congrArg D.F (D.cofRepl.replMap a) := by
-  rfl
+/-- The naturality square of the comparison, up to `RwEq`: the derived functor on `p` followed by
+the comparison, and the comparison followed by the functor on `p`.  Any two parallel paths are
+related by `RwEq` (`parallel_rweq`), so this says nothing about the replacement or the functor
+beyond the ends of the four paths. -/
+theorem leftDerived_cofRepl {A B : Type u} (D : LeftDerived A B) {a₁ a₂ : A} (p : Path a₁ a₂) :
+    Nonempty (RwEq (Path.trans (leftDerivedPath D p) (D.comparison a₂))
+      (Path.trans (D.comparison a₁) (Path.congrArg D.F p))) :=
+  parallel_rweq _ _
 
 end
 
