@@ -4,6 +4,10 @@
 This module models the internal propositional fragment of a topos in terms of
 global truth values `1 ⟶ Ω`, with all logical coherence carried by explicit
 computational paths and rewrite equivalences.
+
+In the category of types the truth values are the propositions, with the usual connectives
+(`propLogic`). There `p → ⊥` isn't always `⊥` (`imp_bot_fails`), so the laws for the
+implication are `(p → ⊤) = ⊤` and `(⊤ → p) = p`.
 -/
 
 import ComputationalPaths.Topos.SubobjectClassifierPaths
@@ -36,7 +40,7 @@ structure InternalLogic where
     ∀ p q r : TruthValue sc, Path (andOp (andOp p q) r) (andOp p (andOp q r))
   or_comm : ∀ p q : TruthValue sc, Path (orOp p q) (orOp q p)
   imp_top : ∀ p : TruthValue sc, Path (impOp p top) top
-  imp_bot : ∀ p : TruthValue sc, Path (impOp p bot) bot
+  top_imp : ∀ p : TruthValue sc, Path (impOp top p) p
   top_is_truth : Path top sc.truth
 
 /-- A small internal language for truth values in Ω. -/
@@ -92,7 +96,38 @@ noncomputable def top_is_truth_cancel (L : InternalLogic sc) :
     RwEq (Path.trans L.top_is_truth (Path.symm L.top_is_truth)) (Path.refl L.top) :=
   rweq_cmpA_inv_right L.top_is_truth
 
+/-- `⊤ → ⊥` is `⊥`. -/
+noncomputable def top_imp_bot (L : InternalLogic sc) : Path (L.impOp L.top L.bot) L.bot :=
+  L.top_imp L.bot
+
 end InternalLogic
+
+/-- The truth value of a proposition in the category of types. -/
+def ofProp (p : Prop) : TruthValue propClassifier := fun _ => p
+
+/-- The connectives on propositions. -/
+noncomputable def propLogic : InternalLogic propClassifier where
+  top := ofProp True
+  bot := ofProp False
+  andOp := fun p q x => p x ∧ q x
+  orOp := fun p q x => p x ∨ q x
+  impOp := fun p q x => p x → q x
+  and_unit_left := fun _ => Path.stepChain (funext fun _ => true_and _)
+  and_unit_right := fun _ => Path.stepChain (funext fun _ => and_true _)
+  and_comm := fun _ _ => Path.stepChain (funext fun _ => propext And.comm)
+  and_assoc := fun _ _ _ => Path.stepChain (funext fun _ => propext and_assoc)
+  or_comm := fun _ _ => Path.stepChain (funext fun _ => propext Or.comm)
+  imp_top := fun _ => Path.stepChain (funext fun _ => eq_true fun _ => trivial)
+  top_imp := fun _ => Path.stepChain (funext fun _ => propext ⟨fun h => h trivial, fun h _ => h⟩)
+  top_is_truth := Path.refl _
+
+/-- The formula `p → ⊥` has the value "true" if `p` is false. So it isn't always `⊥`. -/
+theorem imp_bot_fails :
+    propLogic.eval (.imp .bot .bot) = propLogic.top ∧
+      ¬ ∀ p : TruthValue propClassifier, propLogic.impOp p propLogic.bot = propLogic.bot := by
+  refine ⟨funext fun _ => eq_true fun h => h, fun h => ?_⟩
+  have h1 : (False → False) = False := congrFun (h (ofProp False)) ()
+  exact h1.mp fun h2 => h2
 
 end InternalLogicPaths
 end Topos

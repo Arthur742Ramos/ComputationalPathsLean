@@ -232,7 +232,7 @@ structure OperadModule (O : CleanOperad) where
   add_zero_right : ∀ x, add x zero = x
   /-- Equivariance of the action. -/
   equivariant : {n : Nat} → ∀ (σ : Perm n) (θ : O.ops n) (xs : Fin n → carrier),
-    act (O.action σ θ) xs = act θ (xs ∘ σ.invFun)
+    act (O.action σ θ) xs = act θ (xs ∘ σ.toFun)
 
 /-- Path-valued addition-zero laws. -/
 noncomputable def OperadModule.add_zero_left_path {O : CleanOperad} (M : OperadModule O) (x : M.carrier) :

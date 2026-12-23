@@ -175,11 +175,10 @@ noncomputable def differentialSquareCertificate {r : Nat} (E : SpectralSequenceP
 /-! ## Connection to Stable Homotopy
 
 The Adams spectral sequence connects Ext groups to stable homotopy.
-We reference the stable stems computed via the James construction.
+The target is part of the data.  Its fields don't say that the `E_∞` page is the
+associated graded of a filtration of the target, so they don't state convergence in
+the usual sense.
 -/
-
-/-- Reference to stable stem types (placeholder). -/
-abbrev StableStem (_k : Nat) : Type := Unit
 
 /-- Convergence target data for an Adams E₂ page and a fixed stem.
     Each bidegree with `t - s = stem` contributes to a chosen target carrier. -/
@@ -322,6 +321,84 @@ noncomputable def trivialConvergence_certificate (stem : Nat) :
   contributionPath := Path.stepChain rfl
   zeroContributionPath := Path.stepChain rfl
   squareCertificate := trivialConvergence_d_squared_certificate stem 0 stem
+
+/-! ## Example: a page with a nonzero differential
+
+All groups are the integers.  The differential `d₂` is the identity for `s ≡ 0, 1`
+modulo `4` and zero for the other `s`. -/
+
+/-- The integers in every bidegree. -/
+noncomputable def intBiGradedGroup : BiGradedGroup where
+  carrier := fun _ _ => Int
+  zero := fun _ _ => 0
+  add := fun _ _ a b => a + b
+  neg := fun _ _ a => -a
+  add_assoc := fun _ _ a b c => Path.stepChain (Int.add_assoc a b c)
+  zero_add := fun _ _ a => Path.stepChain (Int.zero_add a)
+  add_zero := fun _ _ a => Path.stepChain (Int.add_zero a)
+  add_left_neg := fun _ _ a => Path.stepChain (Int.add_left_neg a)
+  add_right_neg := fun _ _ a => Path.stepChain (Int.add_right_neg a)
+
+/-- The differential that is the identity on every second pair of columns. -/
+noncomputable def alternatingDifferential : Differential intBiGradedGroup 2 where
+  map := fun s _ (x : Int) => if s % 4 < 2 then x else (0 : Int)
+  map_zero := fun s _ => Path.stepChain (ite_self (0 : Int))
+  map_add := fun s _ (a b : Int) => Path.stepChain (by
+    show (if s % 4 < 2 then a + b else (0 : Int)) =
+      (if s % 4 < 2 then a else 0) + (if s % 4 < 2 then b else 0)
+    split <;> simp)
+
+/-- The page with this differential. -/
+noncomputable def alternatingPage : SpectralSequencePage 2 where
+  groups := intBiGradedGroup
+  differential := alternatingDifferential
+
+/-- The value of its differential. -/
+theorem alternatingPage_d (s t : Nat) (x : Int) :
+    alternatingPage.d s t x = if s % 4 < 2 then x else (0 : Int) := rfl
+
+/-- It squares to zero, as the columns `s` and `s + 2` are never both of the first
+kind. -/
+noncomputable instance : HasDifferentialSquaredZero alternatingPage where
+  d_squared_zero := fun s _ (x : Int) => Path.stepChain (by
+    show (if (s + 2) % 4 < 2 then (if s % 4 < 2 then x else (0 : Int)) else 0) = 0
+    split
+    · split
+      · omega
+      · rfl
+    · rfl)
+
+/-- The differential is not zero. -/
+noncomputable def alternatingPage_d_one : Path (alternatingPage.d 0 1 (1 : Int)) (1 : Int) :=
+  Path.stepChain rfl
+
+/-- In the columns from `2` on, a class with differential zero is itself a
+differential.  So these columns vanish on the next page. -/
+theorem alternatingPage_exact (s t : Nat) (y : Int) :
+    alternatingPage.d (s + 2) (t + 1) y = (0 : Int) ↔
+      ∃ x : Int, alternatingPage.d s t x = y := by
+  simp only [alternatingPage_d]
+  by_cases h : s % 4 < 2
+  · have h' : ¬ (s + 2) % 4 < 2 := by omega
+    rw [if_neg h']
+    exact ⟨fun _ => ⟨y, if_pos h⟩, fun _ => rfl⟩
+  · have h' : (s + 2) % 4 < 2 := by omega
+    rw [if_pos h']
+    exact ⟨fun hy => ⟨0, (if_neg h).trans hy.symm⟩, fun ⟨_, hx⟩ => hx.symm.trans (if_neg h)⟩
+
+/-- Multiplication by one in all columns respects the groups. -/
+noncomputable def identityPage : SpectralSequencePage 2 where
+  groups := intBiGradedGroup
+  differential :=
+    { map := fun _ _ x => x
+      map_zero := fun _ _ => Path.refl _
+      map_add := fun _ _ _ _ => Path.refl _ }
+
+/-- It is not a page of a spectral sequence: its square is not zero. -/
+theorem identityPage_not_squared_zero : ¬ Nonempty (HasDifferentialSquaredZero identityPage) := by
+  rintro ⟨h⟩
+  have h' : (1 : Int) = 0 := (h.d_squared_zero 0 0 (1 : Int)).toEq
+  exact absurd h' (by decide)
 
 end AdamsSpectralSequence
 end Path

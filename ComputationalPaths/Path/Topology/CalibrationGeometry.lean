@@ -18,6 +18,15 @@ McLean's deformation theory, and the Harvey-Lawson foundational results.
   controlled by a Dirac-type operator
 - **Harvey-Lawson**: foundational existence and regularity results
 
+## Main results
+
+- `CalibratedChain.volume_le`: a calibrated chain has the least volume in its class
+- `kahler_sq_le_areaSq`: Wirtinger's inequality for planes in ℂ²
+- `kahler_calibrated_iff`: equality holds exactly for complex lines
+- `real_plane_not_calibrated`: the real plane isn't calibrated by the Kähler form
+
+The manifolds with special holonomy are only recorded data.
+
 ## References
 
 - Harvey-Lawson, "Calibrated Geometries"
@@ -27,63 +36,192 @@ McLean's deformation theory, and the Harvey-Lawson foundational results.
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Topology
 namespace CalibrationGeometry
 
-open Algebra HomologicalAlgebra
-
 universe u
 
-/-! ## Genuine computational-path primitives for calibration data
+/-! ## The calibration argument
 
-The dimension/volume/curvature data recorded throughout this module lives in
-`Nat` (and `Int`).  The primitives below turn the *combinatorics* of that data
-into genuine computational paths: each is a real rewrite trace (associativity /
-commutativity of a numeric composite), not a `True` placeholder or a reflexive
-stub.  They are reused to build multi-step `Path.trans` chains and non-decorative
-`RwEq` coherences over concrete numerals. -/
+A submanifold is cut into pieces.  Each piece has the integral of the calibration over
+it and a volume. -/
 
-/-- The associativity rewrite `(a + b) + c ⤳ a + (b + c)` on numeric
-    contributions, a genuine single-step computational path via `Nat.add_assoc`. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
+/-- The integral of the calibration over the pieces. -/
+def chainForm (c : List (Int × Int)) : Int :=
+  (c.map Prod.fst).sum
 
-/-- The commutativity rewrite `a + b ⤳ b + a`, a genuine single step. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
+/-- The volume of the pieces. -/
+def chainVolume (c : List (Int × Int)) : Int :=
+  (c.map Prod.snd).sum
 
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` obtained by congruence in the
-    right argument — a genuine step over the opaque summands. -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
+/-- If the calibration is at most the volume on each piece, it is so in total. -/
+theorem chainForm_le_chainVolume (c : List (Int × Int)) (h : ∀ x ∈ c, x.1 ≤ x.2) :
+    chainForm c ≤ chainVolume c := by
+  induction c with
+  | nil => exact le_refl _
+  | cons a c ih =>
+      have h1 := h a (List.mem_cons_self ..)
+      have h2 := ih (fun x hx => h x (List.mem_cons_of_mem _ hx))
+      simp only [chainForm, chainVolume, List.map_cons, List.sum_cons] at *
+      omega
 
-/-- A genuine **two-step** computational path on a numeric slice: first
-    reassociate `(a + b) + c ⤳ a + (b + c)`, then commute the inner pair
-    `⤳ a + (c + b)`.  The trace has length two — this is not a reflexive path. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
+/-- If the calibration is the volume on each piece, it is so in total. -/
+theorem chainForm_eq_chainVolume (c : List (Int × Int)) (h : ∀ x ∈ c, x.1 = x.2) :
+    chainForm c = chainVolume c := by
+  induction c with
+  | nil => rfl
+  | cons a c ih =>
+      have h1 := h a (List.mem_cons_self ..)
+      have h2 := ih (fun x hx => h x (List.mem_cons_of_mem _ hx))
+      simp only [chainForm, chainVolume, List.map_cons, List.sum_cons] at *
+      omega
 
-/-- The two-step slice path composed with its inverse cancels to the reflexive
-    path — a genuine `RwEq` coherence (`trans_symm` of LND_EQ-TRS) on a
-    length-two trace rather than a decorative reflexive one. -/
-noncomputable def dCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
+/-- A calibrated chain: the calibration restricts to the volume form on each piece. -/
+structure CalibratedChain where
+  /-- The integral of the calibration and the volume, for each piece. -/
+  pieces : List (Int × Int)
+  /-- They agree. -/
+  calibrated : ∀ x ∈ pieces, Path x.1 x.2
 
-/-- Associativity coherence relating the two bracketings of a three-fold numeric
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def dTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
+/-- A competitor of a calibrated chain. -/
+structure Competitor (C : CalibratedChain) where
+  /-- The integral of the calibration and the volume, for each piece. -/
+  pieces : List (Int × Int)
+  /-- The calibration has comass at most 1. -/
+  comass_le_one : ∀ x ∈ pieces, x.1 ≤ x.2
+  /-- The competitor is homologous, so the closed form has the same integral. -/
+  homologous : Path (chainForm pieces) (chainForm C.pieces)
+
+/-- The theorem of Harvey and Lawson: a calibrated chain has the least volume among
+its competitors. -/
+theorem CalibratedChain.volume_le (C : CalibratedChain) (T : Competitor C) :
+    chainVolume C.pieces ≤ chainVolume T.pieces := by
+  have h1 := chainForm_eq_chainVolume C.pieces (fun x hx => (C.calibrated x hx).toEq)
+  have h2 := chainForm_le_chainVolume T.pieces T.comass_le_one
+  have h3 := T.homologous.toEq
+  omega
+
+/-- A competitor with the same volume is calibrated too. -/
+theorem CalibratedChain.calibrated_of_volume_eq (C : CalibratedChain) (T : Competitor C)
+    (h : chainVolume T.pieces = chainVolume C.pieces) : ∀ x ∈ T.pieces, x.1 = x.2 := by
+  have h1 := chainForm_eq_chainVolume C.pieces (fun x hx => (C.calibrated x hx).toEq)
+  have h3 := T.homologous.toEq
+  have h4 : chainForm T.pieces = chainVolume T.pieces := by omega
+  have key : ∀ c : List (Int × Int), (∀ x ∈ c, x.1 ≤ x.2) →
+      chainForm c = chainVolume c → ∀ x ∈ c, x.1 = x.2 := by
+    intro c
+    induction c with
+    | nil => exact fun _ _ x hx => absurd hx (List.not_mem_nil)
+    | cons a c ih =>
+        intro hc he x hx
+        have ha := hc a (List.mem_cons_self ..)
+        have hc' : ∀ x ∈ c, x.1 ≤ x.2 := fun x hx => hc x (List.mem_cons_of_mem _ hx)
+        have hle := chainForm_le_chainVolume c hc'
+        simp only [chainForm, chainVolume, List.map_cons, List.sum_cons] at he hle
+        rcases List.mem_cons.1 hx with rfl | hx
+        · omega
+        · exact ih hc' (by simp only [chainForm, chainVolume]; omega) x hx
+  exact key T.pieces T.comass_le_one h4
+
+/-! ## Wirtinger's inequality in dimension four
+
+The Kähler form of ℂ² is a calibration.  The planes are spanned by two integer
+vectors. -/
+
+/-- A vector of ℂ² with integer coordinates `(x₁ + i y₁, x₂ + i y₂)`. -/
+@[ext] structure Vec4 where
+  /-- Real part of the first coordinate. -/
+  x1 : Int
+  /-- Imaginary part of the first coordinate. -/
+  y1 : Int
+  /-- Real part of the second coordinate. -/
+  x2 : Int
+  /-- Imaginary part of the second coordinate. -/
+  y2 : Int
+
+/-- The inner product. -/
+def inner4 (u v : Vec4) : Int :=
+  u.x1 * v.x1 + u.y1 * v.y1 + u.x2 * v.x2 + u.y2 * v.y2
+
+/-- Multiplication by `i`. -/
+def rotate (u : Vec4) : Vec4 :=
+  ⟨-u.y1, u.x1, -u.y2, u.x2⟩
+
+/-- The Kähler form `ω`. -/
+def kahler (u v : Vec4) : Int :=
+  u.x1 * v.y1 - u.y1 * v.x1 + (u.x2 * v.y2 - u.y2 * v.x2)
+
+/-- The real part of the holomorphic volume form `dz₁ ∧ dz₂`. -/
+def reVolume (u v : Vec4) : Int :=
+  u.x1 * v.x2 - u.x2 * v.x1 - (u.y1 * v.y2 - u.y2 * v.y1)
+
+/-- Its imaginary part. -/
+def imVolume (u v : Vec4) : Int :=
+  u.x1 * v.y2 - u.y2 * v.x1 + (u.y1 * v.x2 - u.x2 * v.y1)
+
+/-- The square of the area of the parallelogram spanned by two vectors. -/
+def areaSq (u v : Vec4) : Int :=
+  inner4 u u * inner4 v v - inner4 u v ^ 2
+
+/-- The squared area is the sum of the squares of the three forms. -/
+theorem areaSq_eq (u v : Vec4) :
+    areaSq u v = kahler u v ^ 2 + reVolume u v ^ 2 + imVolume u v ^ 2 := by
+  unfold areaSq kahler reVolume imVolume inner4
+  ring
+
+/-- Wirtinger's inequality: the Kähler form is at most the area. -/
+theorem kahler_sq_le_areaSq (u v : Vec4) : kahler u v ^ 2 ≤ areaSq u v := by
+  rw [areaSq_eq]
+  nlinarith [sq_nonneg (reVolume u v), sq_nonneg (imVolume u v)]
+
+/-- Equality holds exactly when `dz₁ ∧ dz₂` vanishes on the plane, so that the plane is
+a complex line. -/
+theorem kahler_calibrated_iff (u v : Vec4) :
+    kahler u v ^ 2 = areaSq u v ↔ reVolume u v = 0 ∧ imVolume u v = 0 := by
+  rw [areaSq_eq]
+  constructor
+  · intro h
+    constructor
+    · exact pow_eq_zero_iff (two_ne_zero) |>.1
+        (by nlinarith [sq_nonneg (reVolume u v), sq_nonneg (imVolume u v)])
+    · exact pow_eq_zero_iff (two_ne_zero) |>.1
+        (by nlinarith [sq_nonneg (reVolume u v), sq_nonneg (imVolume u v)])
+  · rintro ⟨h1, h2⟩
+    rw [h1, h2]
+    ring
+
+/-- The plane of `u` and `i u` is calibrated by the Kähler form. -/
+noncomputable def kahler_complex_line (u : Vec4) :
+    Path (kahler u (rotate u) ^ 2) (areaSq u (rotate u)) :=
+  Path.stepChain (by
+    unfold kahler areaSq rotate inner4
+    ring)
+
+/-- A Lagrangian plane on which the imaginary part vanishes is calibrated by the real
+part of `dz₁ ∧ dz₂`: it is special Lagrangian. -/
+noncomputable def special_lagrangian_plane (u v : Vec4) (hL : Path (kahler u v) 0)
+    (hIm : Path (imVolume u v) 0) : Path (reVolume u v ^ 2) (areaSq u v) :=
+  Path.stepChain (by
+    rw [areaSq_eq, hL.toEq, hIm.toEq]
+    ring)
+
+/-- The real plane has area 1 and Kähler form 0.  So it is not calibrated by the Kähler
+form, and Wirtinger's inequality is strict there. -/
+theorem real_plane_not_calibrated :
+    kahler ⟨1, 0, 0, 0⟩ ⟨0, 0, 1, 0⟩ ^ 2 < areaSq ⟨1, 0, 0, 0⟩ ⟨0, 0, 1, 0⟩ := by
+  decide
+
+/-- It is special Lagrangian. -/
+theorem real_plane_special :
+    kahler ⟨1, 0, 0, 0⟩ ⟨0, 0, 1, 0⟩ = 0 ∧ imVolume ⟨1, 0, 0, 0⟩ ⟨0, 0, 1, 0⟩ = 0 ∧
+      reVolume ⟨1, 0, 0, 0⟩ ⟨0, 0, 1, 0⟩ = 1 := by
+  decide
 
 /-! ## Calibrations -/
 
@@ -129,24 +267,16 @@ structure CalibratedSubmanifold (M : RiemannianData) where
   dim_match : Path subDim calibration.degree
   /-- Submanifold type. -/
   submanifold : Type u
-  /-- Volume of the calibrated submanifold. -/
-  calibVolume : Nat
-  /-- Volume of any homologous competitor. -/
-  otherVolume : Nat
-  /-- Volume minimizing in its homology class. -/
-  volume_minimizing : calibVolume ≤ otherVolume
+  /-- The calibration and the volume on its pieces. -/
+  chain : CalibratedChain
 
 /-- Harvey-Lawson's fundamental theorem: calibrated submanifolds are
     absolutely volume minimizing in their homology class. -/
 structure HarveyLawsonMinimizing.{u_1, u_2} (M : RiemannianData.{u_1}) where
   /-- The calibrated submanifold. -/
   calibSub : CalibratedSubmanifold.{u_2, _} M
-  /-- Volume of calibrated submanifold. -/
-  calibVolume : Nat
-  /-- Volume of any homologous submanifold. -/
-  otherVolume : Nat
-  /-- Calibrated ≤ other. -/
-  minimizing : calibVolume ≤ otherVolume
+  /-- A homologous submanifold. -/
+  competitor : Competitor calibSub.chain
 
 /-! ## Special Holonomy -/
 
@@ -202,22 +332,12 @@ structure LagrangianSubmanifold (cy : CalabiYauManifold) where
 /-- A special Lagrangian submanifold: calibrated by Re(Ω), with Im(Ω)|_L = 0. -/
 structure SpecialLagrangian.{u_1, u_2} (cy : CalabiYauManifold.{u_1}) extends
     LagrangianSubmanifold.{u_2, _} cy where
-  /-- Value of Re(Ω) restricted to L. -/
-  reOmegaValue : Nat
-  /-- Value of the volume form on L. -/
-  volValue : Nat
-  /-- Calibrated by Re(Ω): the restriction equals the volume form. -/
-  calibrated_by_reOmega : Path reOmegaValue volValue
+  /-- The values of Re(Ω) and of the volume form on its pieces. -/
+  chain : CalibratedChain
   /-- Value of Im(Ω) restricted to L. -/
   imOmegaValue : Nat
   /-- Im(Ω) vanishes on L. -/
   imOmega_zero : Path imOmegaValue 0
-  /-- Volume of the special Lagrangian. -/
-  calibVol : Nat
-  /-- Volume of a homologous competitor. -/
-  otherVol : Nat
-  /-- Minimal (volume minimizing). -/
-  minimal : calibVol ≤ otherVol
 
 /-- The phase of a Lagrangian: θ where Ω|_L = e^{iθ} vol_L. -/
 structure LagrangianPhase.{u_1, u_2} (cy : CalabiYauManifold.{u_1}) where
@@ -268,18 +388,8 @@ structure AssociativeSubmanifold (g : G2Manifold) where
   assocDim : Nat
   /-- dim = 3. -/
   dim_eq_3 : Path assocDim 3
-  /-- Value of φ restricted to the 3-fold. -/
-  phiRestriction : Nat
-  /-- Value of the volume form. -/
-  volForm : Nat
-  /-- Calibrated by φ: the restriction equals the volume form. -/
-  calibrated_by_phi : Path phiRestriction volForm
-  /-- Volume of the associative submanifold. -/
-  calibVolume : Nat
-  /-- Volume of a homologous competitor. -/
-  otherVolume : Nat
-  /-- Volume minimizing. -/
-  volume_minimizing : calibVolume ≤ otherVolume
+  /-- The values of φ and of the volume form on its pieces. -/
+  chain : CalibratedChain
 
 /-- A coassociative 4-fold: calibrated by the G₂ dual 4-form *φ. -/
 structure CoassociativeSubmanifold (g : G2Manifold) where
@@ -289,12 +399,8 @@ structure CoassociativeSubmanifold (g : G2Manifold) where
   coassocDim : Nat
   /-- dim = 4. -/
   dim_eq_4 : Path coassocDim 4
-  /-- Value of *φ restricted to the 4-fold. -/
-  psiRestriction : Nat
-  /-- Value of the volume form. -/
-  volForm : Nat
-  /-- Calibrated by *φ: the restriction equals the volume form. -/
-  calibrated_by_psi : Path psiRestriction volForm
+  /-- The values of *φ and of the volume form on its pieces. -/
+  chain : CalibratedChain
   /-- Value of φ restricted to the 4-fold. -/
   phiRestrict : Nat
   /-- φ restricts to zero. -/
@@ -307,9 +413,6 @@ structure JoyceG2Construction.{u_1} where
   /-- Betti numbers. -/
   b2 : Nat
   b3 : Nat
-  /-- Constructed from T⁷/Γ: the resolution assembles the Betti contributions,
-      recorded as a genuine commutativity path `b² + b³ ⤳ b³ + b²`. -/
-  orbifold_resolution : Path (b2 + b3) (b3 + b2)
 
 /-! ## Spin(7) Geometry -/
 
@@ -334,18 +437,8 @@ structure CayleySubmanifold (s : Spin7Manifold) where
   cayleyDim : Nat
   /-- dim = 4. -/
   dim_eq_4 : Path cayleyDim 4
-  /-- Value of Φ restricted to the 4-fold. -/
-  cayleyRestriction : Nat
-  /-- Value of the volume form. -/
-  volForm : Nat
-  /-- Calibrated by Φ: the restriction equals the volume form. -/
-  calibrated_by_cayley : Path cayleyRestriction volForm
-  /-- Volume of the Cayley submanifold. -/
-  calibVolume : Nat
-  /-- Volume of a homologous competitor. -/
-  otherVolume : Nat
-  /-- Volume minimizing. -/
-  volume_minimizing : calibVolume ≤ otherVolume
+  /-- The values of Φ and of the volume form on its pieces. -/
+  chain : CalibratedChain
 
 /-- Compact Spin(7) manifolds: Joyce's construction. -/
 structure JoyceSpin7Construction.{u_1} where
@@ -353,11 +446,12 @@ structure JoyceSpin7Construction.{u_1} where
   spin7Manifold : Spin7Manifold.{u_1}
   /-- Betti numbers. -/
   b2 : Nat
+  b3 : Nat
   b4plus : Nat
   b4minus : Nat
-  /-- Constructed from T⁸/Γ: the resolution assembles the self-dual/anti-self-dual
-      Betti contributions, recorded as a genuine commutativity path. -/
-  orbifold_resolution : Path (b4plus + b4minus) (b4minus + b4plus)
+  /-- A compact manifold with holonomy Spin(7) has Â-genus 1, which gives this
+  relation. -/
+  a_hat_one : Path (b3 + b4plus) (b2 + 2 * b4minus + 25)
 
 /-! ## McLean Deformation Theory -/
 
@@ -386,10 +480,6 @@ structure McLeanAssociative.{u_1, u_2} (g : G2Manifold.{u_1}) where
   expectedDim : Nat
   /-- Deformation operator is Dirac-type: its index gives the expected dimension. -/
   dirac_index_eq : Path (Int.toNat deformIndex) expectedDim
-  /-- Can be obstructed: the obstruction bookkeeping commutes, recorded as a
-      genuine commutativity path. -/
-  possibly_obstructed :
-    Path (expectedDim + Int.toNat deformIndex) (Int.toNat deformIndex + expectedDim)
 
 /-- McLean's theorem for coassociative 4-folds: unobstructed deformations
     parametrized by H²₊(L). -/
@@ -435,121 +525,22 @@ structure McLeanCayley.{u_1, u_2} (s : Spin7Manifold.{u_1}) where
   /-- Can be obstructed: the twisted Dirac index gives the expected dimension. -/
   possibly_obstructed : Path (Int.toNat twistedDiracIndex) expectedDim
 
-/-! ## Local calibration certificates -/
-
-/-- Computational-path certificate for calibrated dimension data. -/
-structure CalibratedDimensionCertificate (M : RiemannianData)
-    (cs : CalibratedSubmanifold M) where
-  volumeBuffer : Nat
-  dimensionPath : Path cs.subDim cs.calibration.degree
-  shiftedPath : Path (cs.subDim + volumeBuffer) (cs.calibration.degree + volumeBuffer)
-  shiftedTrace : PathLawCertificate (cs.subDim + volumeBuffer)
-    (cs.calibration.degree + volumeBuffer)
-  roundtrip : RwEq (Path.trans shiftedPath (Path.symm shiftedPath))
-    (Path.refl (cs.subDim + volumeBuffer))
-
-/-- Build a calibrated-dimension certificate from the explicit path witness. -/
-noncomputable def calibrated_dimension_certificate (M : RiemannianData)
-    (cs : CalibratedSubmanifold M) : CalibratedDimensionCertificate M cs where
-  volumeBuffer := 1
-  dimensionPath := cs.dim_match
-  shiftedPath := Path.congrArg (fun n => n + 1) cs.dim_match
-  shiftedTrace := PathLawCertificate.ofPath (Path.congrArg (fun n => n + 1) cs.dim_match)
-  roundtrip := rweq_cmpA_inv_right (Path.congrArg (fun n => n + 1) cs.dim_match)
-
-/-- A multi-step transitivity normalization for calibrated dimensions. -/
-noncomputable def calibrated_dimension_trans_trace (M : RiemannianData)
-    (cs : CalibratedSubmanifold M) :
-    RwEq
-      (Path.trans (Path.trans cs.dim_match (Path.refl cs.calibration.degree))
-        (Path.refl cs.calibration.degree))
-      cs.dim_match := by
-  apply rweq_trans
-  · exact rweq_tt cs.dim_match (Path.refl cs.calibration.degree) (Path.refl cs.calibration.degree)
-  · apply rweq_trans
-    · exact rweq_trans_congr_right cs.dim_match
-        (rweq_cmpA_refl_left (Path.refl cs.calibration.degree))
-    · exact rweq_cmpA_refl_right cs.dim_match
-
-/-- Ricci-flat certificate for special-holonomy dimensions, now carrying genuine
-    curvature-path evidence (mirroring the dimension-path machinery). -/
-structure SpecialHolonomyRicciCertificate (actualDim expectedDim : Nat) where
-  /-- Ricci scalar curvature (numeric handle). -/
-  ricciScalar : Nat
-  /-- Ricci-flatness as a genuine path `ricciScalar ⤳ 0`. -/
-  ricciFlat : Path ricciScalar 0
-  /-- Trace certificate for the Ricci-flatness path. -/
-  ricciTrace : PathLawCertificate ricciScalar 0
-  /-- Round-trip coherence for the Ricci path (non-decorative `RwEq`). -/
-  ricciRoundtrip : RwEq (Path.trans ricciFlat (Path.symm ricciFlat)) (Path.refl ricciScalar)
-  dimPath : Path actualDim expectedDim
-  dimTrace : PathLawCertificate actualDim expectedDim
-  dimRoundtrip : RwEq (Path.trans dimPath (Path.symm dimPath)) (Path.refl actualDim)
-
-/-- G₂ Ricci-flat certificate carrying explicit path evidence. -/
-noncomputable def g2_ricci_flat_certificate (g : G2Manifold) :
-    SpecialHolonomyRicciCertificate g.dim 7 where
-  ricciScalar := g.ricciScalar
-  ricciFlat := g.ricci_flat
-  ricciTrace := PathLawCertificate.ofPath g.ricci_flat
-  ricciRoundtrip := rweq_cmpA_inv_right g.ricci_flat
-  dimPath := g.dim_eq_7
-  dimTrace := PathLawCertificate.ofPath g.dim_eq_7
-  dimRoundtrip := rweq_cmpA_inv_right g.dim_eq_7
-
-/-- Spin(7) Ricci-flat certificate carrying explicit path evidence. -/
-noncomputable def spin7_ricci_flat_certificate (s : Spin7Manifold) :
-    SpecialHolonomyRicciCertificate s.dim 8 where
-  ricciScalar := s.ricciScalar
-  ricciFlat := s.ricci_flat
-  ricciTrace := PathLawCertificate.ofPath s.ricci_flat
-  ricciRoundtrip := rweq_cmpA_inv_right s.ricci_flat
-  dimPath := s.dim_eq_8
-  dimTrace := PathLawCertificate.ofPath s.dim_eq_8
-  dimRoundtrip := rweq_cmpA_inv_right s.dim_eq_8
-
-/-- Multi-step transitivity normalization for the associative dimension path:
-    `(a.dim_eq_3 ⬝ refl) ⬝ refl ⤳ a.dim_eq_3`, a genuine `RwEq` composing
-    `trans_assoc`, congruence, and two `refl`-cancellations. -/
-noncomputable def associative_dim_trans_trace (g : G2Manifold)
-    (a : AssociativeSubmanifold g) :
-    RwEq
-      (Path.trans (Path.trans a.dim_eq_3 (Path.refl 3)) (Path.refl 3))
-      a.dim_eq_3 := by
-  apply rweq_trans
-  · exact rweq_tt a.dim_eq_3 (Path.refl 3) (Path.refl 3)
-  · apply rweq_trans
-    · exact rweq_trans_congr_right a.dim_eq_3 (rweq_cmpA_refl_left (Path.refl 3))
-    · exact rweq_cmpA_refl_right a.dim_eq_3
-
-/-- Multi-step transitivity normalization for the Cayley dimension path. -/
-noncomputable def cayley_dim_trans_trace (s : Spin7Manifold)
-    (c : CayleySubmanifold s) :
-    RwEq
-      (Path.trans (Path.trans c.dim_eq_4 (Path.refl 4)) (Path.refl 4))
-      c.dim_eq_4 := by
-  apply rweq_trans
-  · exact rweq_tt c.dim_eq_4 (Path.refl 4) (Path.refl 4)
-  · apply rweq_trans
-    · exact rweq_trans_congr_right c.dim_eq_4 (rweq_cmpA_refl_left (Path.refl 4))
-    · exact rweq_cmpA_refl_right c.dim_eq_4
-
 /-! ## Theorems -/
 
 /-- Calibrated submanifolds are volume minimizing (Harvey-Lawson). -/
 theorem calibrated_volume_minimizing (M : RiemannianData)
-    (hl : HarveyLawsonMinimizing M) : hl.calibVolume ≤ hl.otherVolume :=
-  hl.minimizing
+    (hl : HarveyLawsonMinimizing M) :
+    chainVolume hl.calibSub.chain.pieces ≤ chainVolume hl.competitor.pieces :=
+  hl.calibSub.chain.volume_le hl.competitor
 
 /-- Dimension of calibrated submanifold equals degree of calibration. -/
 noncomputable def calibrated_dim_eq_degree (M : RiemannianData) (cs : CalibratedSubmanifold M) :
     Path cs.subDim cs.calibration.degree := cs.dim_match
 
-/-- Special Lagrangians are volume minimizing (a genuine `Nat` inequality now,
-    not a `True` stub). -/
+/-- Special Lagrangians are volume minimizing. -/
 theorem sLag_minimal (cy : CalabiYauManifold) (sl : SpecialLagrangian cy)
-    : sl.calibVol ≤ sl.otherVol :=
-  sl.minimal
+    (T : Competitor sl.chain) : chainVolume sl.chain.pieces ≤ chainVolume T.pieces :=
+  sl.chain.volume_le T
 
 /-- Special Lagrangian dimension equals complex dimension. -/
 noncomputable def sLag_dim (cy : CalabiYauManifold) (sl : SpecialLagrangian cy) :
@@ -573,11 +564,11 @@ noncomputable def spin7_dim (s : Spin7Manifold) : Path s.dim 8 := s.dim_eq_8
 noncomputable def cayley_dim (s : Spin7Manifold) (c : CayleySubmanifold s) :
     Path c.cayleyDim 4 := c.dim_eq_4
 
-/-- G₂ manifolds are Ricci-flat: a genuine curvature path `ricciScalar ⤳ 0`. -/
+/-- G₂ manifolds are Ricci-flat. -/
 noncomputable def g2_ricci_flat (g : G2Manifold) : Path g.ricciScalar 0 :=
   g.ricci_flat
 
-/-- Spin(7) manifolds are Ricci-flat: a genuine curvature path `ricciScalar ⤳ 0`. -/
+/-- Spin(7) manifolds are Ricci-flat. -/
 noncomputable def spin7_ricci_flat (s : Spin7Manifold) : Path s.ricciScalar 0 :=
   s.ricci_flat
 
@@ -585,7 +576,7 @@ noncomputable def spin7_ricci_flat (s : Spin7Manifold) : Path s.ricciScalar 0 :=
 noncomputable def cy_real_dim (cy : CalabiYauManifold) : Path cy.dim (2 * cy.complexDim) :=
   cy.real_dim_eq
 
-/-- McLean: coassociative deformations are unobstructed (`coker = 0` as a path). -/
+/-- McLean: coassociative deformations are unobstructed (`coker = 0`). -/
 noncomputable def mclean_coassoc_unobstructed (g : G2Manifold) (mc : McLeanCoassociative g)
     : Path mc.cokerDim 0 :=
   mc.unobstructed
@@ -596,93 +587,27 @@ noncomputable def mclean_sLag_unobstructed (cy : CalabiYauManifold)
     Path msl.cokerDim 0 :=
   msl.unobstructed
 
-/-- Joyce G₂ construction produces compact G₂ manifolds, witnessed by the
-    Betti-assembly commutativity path of the resolution. -/
-noncomputable def joyce_g2_compact (jc : JoyceG2Construction) :
-    Path (jc.b2 + jc.b3) (jc.b3 + jc.b2) :=
-  jc.orbifold_resolution
+/-- In Joyce's construction of Spin(7) manifolds the self-dual Betti number is
+determined by the others. -/
+theorem joyce_spin7_b4plus (js : JoyceSpin7Construction) :
+    js.b4plus = js.b2 + 2 * js.b4minus + 25 - js.b3 := by
+  have h := js.a_hat_one.toEq
+  omega
 
-/-- Joyce Spin(7) construction produces compact Spin(7) manifolds, witnessed by
-    the Betti-assembly commutativity path of the resolution. -/
-noncomputable def joyce_spin7_compact (js : JoyceSpin7Construction) :
-    Path (js.b4plus + js.b4minus) (js.b4minus + js.b4plus) :=
-  js.orbifold_resolution
-
-/-- Associative submanifolds in G₂ are volume minimizing (a genuine `Nat`
-    inequality). -/
+/-- Associative submanifolds in G₂ are volume minimizing. -/
 theorem associative_volume_min (g : G2Manifold) (a : AssociativeSubmanifold g)
-    : a.calibVolume ≤ a.otherVolume :=
-  a.volume_minimizing
+    (T : Competitor a.chain) : chainVolume a.chain.pieces ≤ chainVolume T.pieces :=
+  a.chain.volume_le T
 
-/-- Cayley submanifolds in Spin(7) are volume minimizing (a genuine `Nat`
-    inequality). -/
+/-- Coassociative submanifolds in G₂ are volume minimizing. -/
+theorem coassociative_volume_min (g : G2Manifold) (c : CoassociativeSubmanifold g)
+    (T : Competitor c.chain) : chainVolume c.chain.pieces ≤ chainVolume T.pieces :=
+  c.chain.volume_le T
+
+/-- Cayley submanifolds in Spin(7) are volume minimizing. -/
 theorem cayley_volume_min (s : Spin7Manifold) (c : CayleySubmanifold s)
-    : c.calibVolume ≤ c.otherVolume :=
-  c.volume_minimizing
-
-/-! ## Concrete computational-path certificates
-
-A record carrying concrete calibration slice data together with genuine
-computational-path content: a non-reflexive two-step reassociation path, a trace
-certificate, and a non-decorative `RwEq` coherence on a length-two trace,
-instantiated below at literal numerals. -/
-
-/-- Certificate that a three-term calibration slice `left + mid + right` assembles
-    with genuine trace-carrying path evidence. -/
-structure CalibrationConcreteCertificate where
-  /-- Left, middle, right slice contributions. -/
-  left : Nat
-  mid : Nat
-  right : Nat
-  /-- The assembled total (right-nested sum). -/
-  total : Nat
-  /-- The total equals the left-nested slice, witnessed by a genuine
-      (non-reflexive) associativity path. -/
-  total_eq : Path total ((left + mid) + right)
-  /-- A genuine two-step reassociation of the slice. -/
-  slicePath : Path ((left + mid) + right) (left + (right + mid))
-  /-- Trace certificate for the slice path. -/
-  sliceTrace : PathLawCertificate ((left + mid) + right) (left + (right + mid))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  sliceRoundtrip : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((left + mid) + right))
-
-/-- Build a concrete calibration certificate from three slice contributions. -/
-noncomputable def CalibrationConcreteCertificate.ofSlice (a b c : Nat) :
-    CalibrationConcreteCertificate where
-  left := a
-  mid := b
-  right := c
-  total := a + (b + c)
-  total_eq := Path.symm (dAssoc a b c)
-  slicePath := dTwoStep a b c
-  sliceTrace := PathLawCertificate.ofPath (dTwoStep a b c)
-  sliceRoundtrip := dCancel a b c
-
-/-- Concrete instance at literal numerals `1, 20, 1` — the K3-type middle slice
-    with total Betti number `b₂ = 1 + 20 + 1 = 22`. -/
-noncomputable def calibK3Certificate : CalibrationConcreteCertificate :=
-  CalibrationConcreteCertificate.ofSlice 1 20 1
-
-/-- The concrete K3 slice total computes to `22` (a genuine numeric fact carried
-    by the certificate, not a `True` placeholder). -/
-theorem calibK3_total_value : calibK3Certificate.total = 22 := rfl
-
-/-- The K3 slice coherence is available as a genuine `RwEq` on a length-two trace
-    over literal numerals. -/
-noncomputable def calibK3_slice_coherence :
-    RwEq (Path.trans calibK3Certificate.slicePath (Path.symm calibK3Certificate.slicePath))
-      (Path.refl ((1 + 20) + 1)) :=
-  calibK3Certificate.sliceRoundtrip
-
-/-- Concrete Calabi-Yau dimension coherence at complex dimension `3`:
-    `2 · 3 ⤳ 3 · 2`, a genuine commutativity step (`Nat.mul_comm`) over literal
-    numerals, both sides being the real dimension `6`. -/
-noncomputable def cyRealDimConcrete : Path (2 * 3) (3 * 2) :=
-  Path.ofEq (Nat.mul_comm 2 3)
-
-/-- Both sides of the concrete Calabi-Yau dimension path evaluate to `6`. -/
-theorem cyRealDim_value : (2 * 3 : Nat) = 6 ∧ (3 * 2 : Nat) = 6 := ⟨rfl, rfl⟩
+    (T : Competitor c.chain) : chainVolume c.chain.pieces ≤ chainVolume T.pieces :=
+  c.chain.volume_le T
 
 end CalibrationGeometry
 end Topology

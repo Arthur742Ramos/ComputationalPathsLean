@@ -71,7 +71,7 @@ noncomputable def boundaryShiftToLimit (r p q : Nat) :
     Path
       (C.embed p q (E.shift r p q (D.d r p q (D.d r p q (E.base p q)))))
       (C.embed p q (E.shift r p q (E.base p q))) :=
-  Path.congrArg (fun x => C.embed p q (E.shift r p q x)) (D.dSquaredPath r p q)
+  Path.congrArg (fun x => C.embed p q (E.shift r p q x)) (D.dSquaredPath r p q (E.base p q))
 
 /-- Composite convergence witness: shifted boundaries converge to the limit base term. -/
 noncomputable def convergedBoundary (r p q : Nat) :

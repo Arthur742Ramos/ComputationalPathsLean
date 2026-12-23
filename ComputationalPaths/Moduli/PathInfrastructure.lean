@@ -33,7 +33,7 @@ noncomputable def canonicalClassCompat :
     Path
       (M.virtualClass.classOf (M.deformation.fiber 0))
       (M.virtualClass.classOf M.deformation.specialFiber) :=
-  M.virtualClass.mapClass M.deformation.specialize
+  Path.congrArg M.virtualClass.classOf M.deformation.specialize
 
 noncomputable def classCompat_cancel_left :
     RwEq

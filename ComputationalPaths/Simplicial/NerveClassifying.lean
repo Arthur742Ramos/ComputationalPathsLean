@@ -1,15 +1,27 @@
 /-
-# Simplicial nerve and classifying space paths
+# The nerve of a category in low dimensions
 
-This module packages the nerve construction and geometric realization
-coherence within the computational-path framework. The nerve of a
-categorical structure is assembled from composable morphism data, and
-the face/degeneracy equations are tracked by explicit `Path`, `Step`,
-and `RwEq` witnesses.
+This module packages categories, functors and natural transformations with path witnesses,
+and the simplices of the nerve up to dimension 3: chains of one, two and three composable
+morphisms. The outer faces leave out a morphism at an end, and the inner faces compose two
+neighbours.
+
+## Key Results
+
+- `Triple.face_face`: the simplicial identities between the faces
+- `innerFacePath`: the identity between the two inner faces, from associativity
+- `innerFace_iff_assoc`: this identity holds exactly for associative operations
+- `ofMonoid` and `ofHom`: monoids and their homomorphisms as categories and functors
+- `translation_not_functor`: `x ↦ x + 1` isn't a functor
+
+There is no classifying space here.
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Simplicial.PathCoherence
+import Mathlib.Algebra.Group.Hom.Defs
+import Mathlib.Algebra.Group.TypeTags.Basic
+import Mathlib.Algebra.Ring.Int.Defs
 
 namespace ComputationalPaths
 namespace Simplicial
@@ -92,29 +104,98 @@ noncomputable def assoc_cancel_right {x y z w : C}
 
 end CategoryData
 
-/-- Nerve data: the simplicial set extracted from categorical data,
-with explicit face and degeneracy operations. -/
-structure NerveData (C : Type u) (D : CategoryData C) where
-  /-- n-simplices are (n+1)-tuples of composable morphisms. -/
-  simplex : Nat → Type u
-  /-- 0-simplices are objects. -/
-  zero_eq : simplex 0 = C
-  /-- Face map d_i drops the i-th vertex. -/
-  face : (n : Nat) → Fin (n + 2) → simplex (n + 1) → simplex n
-  /-- Degeneracy map s_i inserts an identity at the i-th vertex. -/
-  degen : (n : Nat) → Fin (n + 1) → simplex n → simplex (n + 1)
+/-! ## Chains of composable morphisms -/
 
-namespace NerveData
+/-- An edge of the nerve: a morphism with its ends. -/
+structure Edge {C : Type u} (hom : C → C → Type u) where
+  src : C
+  tgt : C
+  map : hom src tgt
 
-variable {C : Type u} {D : CategoryData C} (N : NerveData C D)
+/-- A simplex of dimension 2: two composable morphisms. -/
+structure Pair {C : Type u} (hom : C → C → Type u) where
+  (x y z : C)
+  f : hom x y
+  g : hom y z
 
-/-- The inner face map d_1 on 1-simplices composes morphisms. -/
-noncomputable def inner_face_1_composition
-    (σ : N.simplex 1) :
-    Path (N.face 0 ⟨1, by omega⟩ σ) (N.face 0 ⟨1, by omega⟩ σ) :=
-  Path.refl _
+/-- A simplex of dimension 3: three composable morphisms. -/
+structure Triple {C : Type u} (hom : C → C → Type u) where
+  (x y z w : C)
+  f : hom x y
+  g : hom y z
+  h : hom z w
 
-end NerveData
+section Faces
+
+variable {C : Type u} {hom : C → C → Type u}
+  (comp : ⦃x y z : C⦄ → hom x y → hom y z → hom x z)
+
+/-- The faces of a pair of morphisms. -/
+def Pair.face (s : Pair hom) : Fin 3 → Edge hom
+  | 0 => ⟨s.y, s.z, s.g⟩
+  | 1 => ⟨s.x, s.z, comp s.f s.g⟩
+  | 2 => ⟨s.x, s.y, s.f⟩
+
+/-- The faces of a triple of morphisms. -/
+def Triple.face (s : Triple hom) : Fin 4 → Pair hom
+  | 0 => ⟨s.y, s.z, s.w, s.g, s.h⟩
+  | 1 => ⟨s.x, s.z, s.w, comp s.f s.g, s.h⟩
+  | 2 => ⟨s.x, s.y, s.w, s.f, comp s.g s.h⟩
+  | 3 => ⟨s.x, s.y, s.z, s.f, s.g⟩
+
+/-- The simplicial identities `d_i d_{j+1} = d_j d_i` for `i ≤ j`, except for `i = j = 1`. They
+hold for every operation. -/
+theorem Triple.face_face (s : Triple hom) (i j : Fin 3) (h : i ≤ j) (h1 : ¬ (i = 1 ∧ j = 1)) :
+    (s.face comp j.succ).face comp i = (s.face comp i.castSucc).face comp j := by
+  match i, j, h, h1 with
+  | 0, 0, _, _ => rfl
+  | 0, 1, _, _ => rfl
+  | 0, 2, _, _ => rfl
+  | 1, 2, _, _ => rfl
+  | 2, 2, _, _ => rfl
+  | 1, 1, _, h1 => exact absurd ⟨rfl, rfl⟩ h1
+
+/-- A pair is determined by its two outer faces. -/
+theorem Pair.ext_outer {s t : Pair hom} (h2 : s.face comp 2 = t.face comp 2)
+    (h0 : s.face comp 0 = t.face comp 0) : s = t := by
+  cases s
+  cases t
+  simp only [Pair.face, Edge.mk.injEq] at h2 h0
+  obtain ⟨rfl, rfl, h2⟩ := h2
+  obtain ⟨-, rfl, h0⟩ := h0
+  rw [eq_of_heq h2, eq_of_heq h0]
+
+end Faces
+
+/-- The composition of a category, as an operation on the chains. -/
+def CategoryData.op {C : Type u} (D : CategoryData C) :
+    ⦃x y z : C⦄ → D.hom x y → D.hom y z → D.hom x z := fun _ _ _ f g => D.comp f g
+
+/-- The remaining identity `d₁ d₂ = d₁ d₁` is associativity. -/
+noncomputable def innerFacePath {C : Type u} (D : CategoryData C) (s : Triple D.hom) :
+    Path ((s.face D.op 2).face D.op 1) ((s.face D.op 1).face D.op 1) :=
+  Path.congrArg (Edge.mk s.x s.w) (Path.symm (D.assoc s.f s.g s.h))
+
+/-- For an operation on a type, as composition of loops on one object, the remaining identity
+holds exactly if the operation is associative. -/
+theorem innerFace_iff_assoc {M : Type} (op : M → M → M) :
+    (∀ s : Triple fun _ _ : Unit => M,
+      (s.face (fun _ _ _ => op) 2).face (fun _ _ _ => op) 1 =
+        (s.face (fun _ _ _ => op) 1).face (fun _ _ _ => op) 1) ↔
+        ∀ a b c, op (op a b) c = op a (op b c) := by
+  constructor
+  · intro h a b c
+    have h1 := h ⟨(), (), (), (), a, b, c⟩
+    simp only [Triple.face, Pair.face, Edge.mk.injEq, heq_eq_eq, true_and] at h1
+    exact h1.symm
+  · intro h s
+    exact _root_.congrArg (Edge.mk s.x s.w) (h s.f s.g s.h).symm
+
+/-- Subtraction of integers gives no simplicial set. -/
+theorem subtraction_no_nerve : ¬ ∀ s : Triple fun _ _ : Unit => Int,
+    (s.face (fun _ _ _ a b => a - b) 2).face (fun _ _ _ a b => a - b) 1 =
+      (s.face (fun _ _ _ a b => a - b) 1).face (fun _ _ _ a b => a - b) 1 :=
+  fun h => absurd ((innerFace_iff_assoc fun a b : Int => a - b).1 h 1 1 1) (by decide)
 
 /-- A functor between categories, with path-level coherence for
 preservation of identity and composition. -/
@@ -243,6 +324,50 @@ noncomputable def naturality_refl_left (α : PathNatTrans F G)
   rweq_cmpA_refl_left (α.naturality f)
 
 end PathNatTrans
+
+/-! ## Monoids -/
+
+/-- A monoid as a category with one object. -/
+noncomputable def ofMonoid (M : Type) [Monoid M] : CategoryData Unit where
+  hom := fun _ _ => M
+  id := fun _ => 1
+  comp := fun a b => a * b
+  id_comp := fun a => Path.stepChain (one_mul a)
+  comp_id := fun a => Path.stepChain (mul_one a)
+  assoc := fun a b c => Path.stepChain (mul_assoc a b c)
+
+/-- A homomorphism as a functor. -/
+noncomputable def ofHom {M N : Type} [Monoid M] [Monoid N] (f : M →* N) :
+    PathFunctor (ofMonoid M) (ofMonoid N) where
+  obj := fun x => x
+  mapHom := fun (a : M) => f a
+  map_id := fun _ => Path.stepChain (map_one f)
+  map_comp := fun (a b : M) => Path.stepChain (map_mul f a b)
+
+/-- The functors between monoids are the homomorphisms. -/
+theorem functor_iff_hom {M N : Type} [Monoid M] [Monoid N] (f : M → N) :
+    (∃ F : PathFunctor (ofMonoid M) (ofMonoid N), ∀ a : M, F.mapHom (x := ()) (y := ()) a = f a) ↔
+      ∃ g : M →* N, ∀ a, g a = f a := by
+  constructor
+  · rintro ⟨F, h⟩
+    refine ⟨⟨⟨f, ?_⟩, fun a b => ?_⟩, fun _ => rfl⟩
+    · rw [← h]
+      exact (F.map_id ()).toEq
+    · show f (a * b) = f a * f b
+      rw [← h, ← h, ← h]
+      exact (F.map_comp (x := ()) (y := ()) (z := ()) a b).toEq
+  · rintro ⟨g, h⟩
+    exact ⟨ofHom g, h⟩
+
+/-- The map `x ↦ x + 1` on the integers isn't a functor, because it moves the unit. -/
+theorem translation_not_functor :
+    ¬ ∃ F : PathFunctor (ofMonoid (Multiplicative Int)) (ofMonoid (Multiplicative Int)),
+      ∀ a : Multiplicative Int, F.mapHom (x := ()) (y := ()) a = a * Multiplicative.ofAdd 1 := by
+  rintro ⟨F, h⟩
+  have h1 := ((functor_iff_hom _).1 ⟨F, h⟩).choose_spec 1
+  rw [map_one] at h1
+  have h2 : (1 : Multiplicative Int) = 1 * Multiplicative.ofAdd 1 := h1
+  exact absurd h2 (by decide)
 
 end NerveClassifying
 end Simplicial

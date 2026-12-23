@@ -487,7 +487,8 @@ noncomputable def zeta : LFunctionData where
   coeff_mul := fun _ _ _ => Path.refl 1
   functionalSym := fun _ => Path.refl 2
 
-/-- Adding one to the index is not a sequence of such coefficients. -/
+/-- The sequence `n ↦ n + 1` is not a sequence of such coefficients: its value at
+index one is two, and `a1_one` asks for one. -/
 theorem coeff_ne_succ : L.coeff ≠ fun n => n + 1 := by
   intro h
   have h1 := L.a1_one.toEq

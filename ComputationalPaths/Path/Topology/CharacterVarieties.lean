@@ -15,6 +15,23 @@ and spectral curves using the computational paths framework.
 - **WKB approximation**: asymptotic analysis of flat connections as ℏ → 0
 - **Spectral curves**: Σ̃ → Σ encoding eigenvalues of the Higgs field
 
+## Main results
+
+- `Representation.torus_commutes`: a representation of the torus group is a pair of
+  commuting elements
+- `doubleRep`: every pair of elements gives a representation of the genus 2 group
+- `symmetricRep_irreducible`: one of them, in the symmetric group on three letters,
+  is irreducible
+- `torusBracket`: the Goldman bracket of the torus satisfies the Jacobi identity
+- `hitchinBaseDim_eq`: in genus `g ≥ 2` the dimension of the Hitchin base is
+  `n² (g - 1) + 1`
+- `hitchinBaseDim_zero`, `hitchinBaseDim_one`: it is 0 in genus 0 and `n` in genus 1
+- `spectralGenus_eq_baseDim`: in genus `g ≥ 2` it is also the genus of the spectral curve
+
+The moduli spaces are only recorded by their dimensions.  The dimensions of representation
+and character varieties are those of the irreducible locus, for genus at least 2 and a
+structure group with finite centre.
+
 ## References
 
 - Goldman, "The symplectic nature of fundamental groups of surfaces"
@@ -24,674 +41,571 @@ and spectral curves using the computational paths framework.
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Algebra.Group.Commutator
+import Mathlib.Algebra.Group.Basic
+import Mathlib.GroupTheory.Perm.Basic
+import Mathlib.Data.Fintype.Perm
+import Mathlib.Tactic.Group
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Linarith
 
 namespace ComputationalPaths
 namespace Path
 namespace Topology
 namespace CharacterVarieties
 
-open Algebra HomologicalAlgebra
-
 universe u
-
-/-! ## Genuine computational-path primitives for character-variety numerics
-
-The dimension / genus / covering bookkeeping recorded throughout this module
-lives in `Nat` and `Int`.  The primitives below turn that arithmetic into
-genuine computational paths — real rewrite traces (associativity, commutativity,
-distributivity), not `True` placeholders or reflexive self-loops — and are
-reused to build multi-step `Path.trans` chains and non-decorative `RwEq`
-coherences for the moduli-space dimension formulas. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` over `Nat`, a genuine
-    single-step computational path witnessed by `Nat.add_assoc`. -/
-noncomputable def dimAssoc (a b c : Nat) :
-    Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` over `Nat`. -/
-noncomputable def dimComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` by congruence in the right
-    argument — a genuine step over the summands. -/
-noncomputable def dimInnerComm (a b c : Nat) :
-    Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** computational path on a dimension slice: first
-    reassociate `(a + b) + c ⤳ a + (b + c)`, then commute the inner pair
-    `⤳ a + (c + b)`.  Its trace has length two — not a reflexive path. -/
-noncomputable def dimReassocComm (a b c : Nat) :
-    Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dimAssoc a b c) (dimInnerComm a b c)
-
-/-- The two-step slice path composed with its inverse cancels to the reflexive
-    path — a genuine `RwEq` coherence (`trans_symm` of LND_EQ-TRS) on a
-    length-two trace, not a decorative reflexive one. -/
-noncomputable def dimReassocComm_cancel (a b c : Nat) :
-    RwEq (Path.trans (dimReassocComm a b c) (Path.symm (dimReassocComm a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dimReassocComm a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def dimTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` over `Int`. -/
-noncomputable def zAssoc (a b c : Int) :
-    Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Int.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` over `Int`. -/
-noncomputable def zComm (a b : Int) : Path (a + b) (b + a) :=
-  Path.ofEq (Int.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` over `Int`, by congruence. -/
-noncomputable def zInnerComm (a b c : Int) :
-    Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Int.add_comm b c))
-
-/-- A genuine **two-step** computational path over `Int`: reassociate then
-    commute the inner pair.  Used for the signed dimension identities below. -/
-noncomputable def zReassocComm (a b c : Int) :
-    Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (zAssoc a b c) (zInnerComm a b c)
-
-/-- The two-step `Int` path cancels with its inverse — a non-decorative `RwEq`. -/
-noncomputable def zReassocComm_cancel (a b c : Int) :
-    RwEq (Path.trans (zReassocComm a b c) (Path.symm (zReassocComm a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (zReassocComm a b c)
 
 /-! ## Surface Groups and Representations -/
 
-/-- A surface group: fundamental group of a closed oriented surface of genus g. -/
+/-- The fundamental group of a closed surface, by its standard presentation. -/
 structure SurfaceGroup where
-  /-- Genus of the surface. -/
+  /-- Genus. -/
   genus : Nat
-  /-- Number of generators (2g). -/
+  /-- Number of generators. -/
   numGenerators : Nat
-  /-- Consistent: numGenerators = 2 * genus. -/
+  /-- There are two generators for each handle. -/
   gen_eq : Path numGenerators (2 * genus)
-  /-- Euler characteristic 2 - 2g. -/
+  /-- Euler characteristic. -/
   eulerChar : Int
+  /-- It is `2 - 2g`. -/
+  euler_eq : Path eulerChar (2 - 2 * (genus : Int))
 
-/-- A Lie group (abstract) serving as structure group. -/
+/-- The surface group of genus `g`. -/
+noncomputable def surfaceGroup (g : Nat) : SurfaceGroup where
+  genus := g
+  numGenerators := 2 * g
+  gen_eq := Path.refl _
+  eulerChar := 2 - 2 * (g : Int)
+  euler_eq := Path.refl _
+
+/-- The structure group, with its numerical invariants. -/
 structure LieGroupData where
-  /-- Group type. -/
+  /-- Underlying type. -/
   carrier : Type u
+  /-- The group structure. -/
+  group : Group carrier
   /-- Dimension. -/
   dim : Nat
   /-- Rank. -/
   rank : Nat
-  /-- Compact or complex flag. -/
+  /-- Whether the group is compact. -/
   isCompact : Bool
 
-/-- Surface-relation certificate for a sampled generator image.
+instance (G : LieGroupData.{u}) : Group G.carrier := G.group
 
-    The defining relator `∏ᵢ [aᵢ, bᵢ] = 1` of a genus-`g` surface group is a word
-    whose commutator letter blocks `(g + g) + g` reassociate to `g + (g + g)`.
-    The certificate carries this reassociation as a genuine computational path
-    between DISTINCT bracketings (no reflexive self-loop). -/
-structure SurfaceRelationCertificate (sg : SurfaceGroup) (G : LieGroupData)
-    (generatorImages : Nat → G.carrier) where
-  /-- Sampled generator index whose image enters the relator. -/
-  generator : Nat
-  /-- Reassociation of the relator letter blocks `(g+g)+g ⤳ g+(g+g)`. -/
-  relatorReassoc :
-    Path ((sg.genus + sg.genus) + sg.genus) (sg.genus + (sg.genus + sg.genus))
-  /-- Trace certificate for the reassociation (endpoints genuinely distinct). -/
-  relationTrace :
-    PathLawCertificate ((sg.genus + sg.genus) + sg.genus)
-      (sg.genus + (sg.genus + sg.genus))
+/-- The centre is finite.  Among connected reductive groups these are the semisimple
+ones. -/
+def LieGroupData.FiniteCenter (G : LieGroupData.{u}) : Prop :=
+  {z : G.carrier | ∀ h : G.carrier, z * h = h * z}.Finite
 
-/-- A representation of a surface group into a Lie group. -/
-structure Representation (sg : SurfaceGroup) (G : LieGroupData) where
-  /-- Images of generators. -/
-  generatorImages : Nat → G.carrier
-  /-- Relation satisfied: product of commutators = 1 (abstract). -/
-  relation_satisfied : SurfaceRelationCertificate sg G generatorImages
+/-- The product of the commutators `[aᵢ, bᵢ]` of a list of pairs. -/
+def relator {C : Type u} [Group C] (l : List (C × C)) : C :=
+  (l.map (fun p => p.1 * p.2 * p.1⁻¹ * p.2⁻¹)).prod
 
-/-- Expected-dimension certificate for representation varieties.
+/-- A representation of the surface group: images of the generators that satisfy the
+relation `[a₁, b₁] ⋯ [a_g, b_g] = 1`. -/
+structure Representation (sg : SurfaceGroup) (G : LieGroupData.{u}) where
+  /-- The images of the generators `aᵢ, bᵢ`. -/
+  images : List (G.carrier × G.carrier)
+  /-- There is a pair for each handle. -/
+  length_eq : Path images.length sg.genus
+  /-- The relation of the surface group holds. -/
+  relation_satisfied : Path (relator images) 1
 
-    The representation variety `Hom(π₁Σ, G)` has expected dimension
-    `(2g - 2)·dim G`.  The certificate records this closed form and witnesses its
-    distributed shape `2g·dim G - 2·dim G` as a genuine (non-reflexive)
-    computational path over `Int` — the free target has been eliminated. -/
-structure ExpectedDimensionCertificate (sg : SurfaceGroup) (G : LieGroupData)
-    (dimension : Int) where
-  /-- The variety dimension equals the closed form `(2g - 2)·dim G`. -/
-  dimensionPath :
-    Path dimension ((2 * (sg.genus : Int) - 2) * (G.dim : Int))
-  /-- Distributivity `(2g-2)·d ⤳ 2g·d - 2·d`, a genuine non-reflexive path. -/
-  distributed :
-    Path ((2 * (sg.genus : Int) - 2) * (G.dim : Int))
-      (2 * (sg.genus : Int) * (G.dim : Int) - 2 * (G.dim : Int))
-  /-- Trace certificate for the distributivity path. -/
-  dimensionTrace :
-    PathLawCertificate ((2 * (sg.genus : Int) - 2) * (G.dim : Int))
-      (2 * (sg.genus : Int) * (G.dim : Int) - 2 * (G.dim : Int))
+/-- A representation is irreducible if only central elements commute with its
+image. -/
+def Representation.Irreducible {sg : SurfaceGroup} {G : LieGroupData.{u}}
+    (ρ : Representation sg G) : Prop :=
+  ∀ g : G.carrier, (∀ p ∈ ρ.images, g * p.1 = p.1 * g ∧ g * p.2 = p.2 * g) →
+    ∀ h : G.carrier, g * h = h * g
 
-/-- The representation variety: Hom(π₁(Σ), G). -/
-structure RepresentationVariety (sg : SurfaceGroup) (G : LieGroupData) where
-  /-- Dimension of the variety. -/
+/-- An irreducible representation. -/
+structure IrreducibleRep (sg : SurfaceGroup) (G : LieGroupData.{u}) extends
+    Representation sg G where
+  /-- Only central elements stabilize it. -/
+  irreducible : toRepresentation.Irreducible
+
+/-- The conjugate of a representation. -/
+noncomputable def Representation.conj {sg : SurfaceGroup} {G : LieGroupData.{u}}
+    (ρ : Representation sg G) (g : G.carrier) : Representation sg G where
+  images := ρ.images.map (fun p => (g * p.1 * g⁻¹, g * p.2 * g⁻¹))
+  length_eq := Path.trans (Path.stepChain (List.length_map _)) ρ.length_eq
+  relation_satisfied := Path.stepChain (by
+    have key : ∀ l : List (G.carrier × G.carrier),
+        relator (l.map (fun p => (g * p.1 * g⁻¹, g * p.2 * g⁻¹))) =
+          g * relator l * g⁻¹ := by
+      intro l
+      induction l with
+      | nil => simp [relator]
+      | cons a l ih =>
+          simp only [relator, List.map_cons, List.prod_cons] at *
+          rw [ih]
+          group
+    rw [key, ρ.relation_satisfied.toEq]
+    group)
+
+/-- The two images of a representation of the torus group commute. -/
+theorem Representation.torus_commutes {G : LieGroupData.{u}} {a b : G.carrier}
+    (ρ : Representation (surfaceGroup 1) G) (h : ρ.images = [(a, b)]) : a * b = b * a := by
+  have hr := ρ.relation_satisfied.toEq
+  rw [h] at hr
+  simp only [relator, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil,
+    mul_one] at hr
+  rwa [mul_inv_eq_one, mul_inv_eq_iff_eq_mul] at hr
+
+/-- Any two elements give a representation of the genus 2 group, because
+`[a, b] [b, a] = 1`. -/
+noncomputable def doubleRep (G : LieGroupData.{u}) (a b : G.carrier) :
+    Representation (surfaceGroup 2) G where
+  images := [(a, b), (b, a)]
+  length_eq := Path.refl _
+  relation_satisfied := Path.stepChain (by
+    simp only [relator, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil]
+    group)
+
+/-- The symmetric group on three letters. -/
+def symmetricThree : LieGroupData.{0} where
+  carrier := Equiv.Perm (Fin 3)
+  group := inferInstance
+  dim := 0
+  rank := 0
+  isCompact := true
+
+/-- Two transpositions that generate it. -/
+def swap01 : Equiv.Perm (Fin 3) := Equiv.swap 0 1
+
+/-- The second transposition. -/
+def swap12 : Equiv.Perm (Fin 3) := Equiv.swap 1 2
+
+/-- They don't commute, so they don't give a representation of the torus group. -/
+theorem no_torus_rep_of_swaps :
+    ¬ ∃ ρ : Representation (surfaceGroup 1) symmetricThree,
+        ρ.images = [((swap01 : Equiv.Perm (Fin 3)), (swap12 : Equiv.Perm (Fin 3)))] := by
+  rintro ⟨ρ, h⟩
+  have hc : swap01 * swap12 = swap12 * swap01 := ρ.torus_commutes h
+  have h0 : (swap01 * swap12) 0 = (swap12 * swap01) 0 := by rw [hc]
+  revert h0
+  decide
+
+/-- In genus 2 they give an irreducible representation. -/
+theorem symmetricRep_irreducible :
+    (doubleRep symmetricThree swap01 swap12).Irreducible := by
+  intro g hg
+  have h := hg (swap01, swap12) (by exact List.mem_cons_self ..)
+  have key : ∀ g : Equiv.Perm (Fin 3),
+      (∀ i, (g * swap01) i = (swap01 * g) i) → (∀ i, (g * swap12) i = (swap12 * g) i) →
+        ∀ i, g i = i := by
+    decide
+  have h1 : g = (1 : Equiv.Perm (Fin 3)) := Equiv.ext
+    (key g (fun i => by
+        have := h.1
+        exact _root_.congrArg (fun p : Equiv.Perm (Fin 3) => p i) this)
+      (fun i => by
+        have := h.2
+        exact _root_.congrArg (fun p : Equiv.Perm (Fin 3) => p i) this))
+  intro k
+  rw [h1]
+  exact (one_mul (M := Equiv.Perm (Fin 3)) k).trans (mul_one (M := Equiv.Perm (Fin 3)) k).symm
+
+/-- The trivial representation there is reducible. -/
+theorem trivialRep_not_irreducible :
+    ¬ (doubleRep symmetricThree (1 : Equiv.Perm (Fin 3))
+        (1 : Equiv.Perm (Fin 3))).Irreducible := by
+  intro h
+  have hc : swap01 * swap12 = swap12 * swap01 := h swap01 (by
+    intro p hp
+    have hp' : p = ((1 : Equiv.Perm (Fin 3)), (1 : Equiv.Perm (Fin 3))) := by
+      rcases List.mem_cons.1 hp with h | h
+      · exact h
+      · exact List.mem_singleton.1 h
+    rw [hp']
+    exact ⟨((mul_one (M := Equiv.Perm (Fin 3)) _).trans
+        (one_mul (M := Equiv.Perm (Fin 3)) _).symm),
+      ((mul_one (M := Equiv.Perm (Fin 3)) _).trans
+        (one_mul (M := Equiv.Perm (Fin 3)) _).symm)⟩) swap12
+  have h0 : (swap01 * swap12) 0 = (swap12 * swap01) 0 := by rw [hc]
+  revert h0
+  decide
+
+/-- The irreducible locus of the representation variety, for a reductive group with finite
+centre and genus at least 2: `2g` elements with one relation.  In genus 0 and 1 the
+relation is not transverse and the formula fails. -/
+structure RepresentationVariety (sg : SurfaceGroup) (G : LieGroupData.{u}) where
+  /-- The genus is at least 2. -/
+  genus_ge : 2 ≤ sg.genus
+  /-- The structure group has finite centre. -/
+  finite_center : G.FiniteCenter
+  /-- Dimension of the irreducible locus. -/
   dimension : Int
-  /-- Expected dimension = (2g - 2) · dim G. -/
-  expected_dim : ExpectedDimensionCertificate sg G dimension
+  /-- It is `(2g - 1) dim G`. -/
+  expected_dim : Path dimension ((2 * (sg.genus : Int) - 1) * (G.dim : Int))
   /-- Number of components. -/
   numComponents : Nat
 
 /-! ## Character Variety -/
 
-/-- The character variety: Hom(π₁(Σ), G)//G, the GIT quotient. -/
-structure CharacterVariety (sg : SurfaceGroup) (G : LieGroupData) where
-  /-- Dimension = (2g - 2) · dim G + 2 for g ≥ 2. -/
+/-- The irreducible locus of the character variety, for a reductive group with finite
+centre and genus at least 2: representations up to conjugation.  In genus 1 the formula
+fails: for `SL₂` the dimension is 2, not 0. -/
+structure CharacterVariety (sg : SurfaceGroup) (G : LieGroupData.{u}) where
+  /-- The genus is at least 2. -/
+  genus_ge : 2 ≤ sg.genus
+  /-- The structure group has finite centre. -/
+  finite_center : G.FiniteCenter
+  /-- Dimension of the irreducible locus. -/
   dimension : Int
-  /-- Smooth locus. -/
-  smoothLocusDim : Int
-  /-- Singular points from reducible representations. -/
+  /-- It is `(2g - 2) dim G`. -/
+  expected_dim : Path dimension ((2 * (sg.genus : Int) - 2) * (G.dim : Int))
+  /-- Whether there are singularities. -/
   hasSingularities : Bool
 
-/-- An irreducible representation: the stabilizer is the center of G.
+/-- Conjugation takes away `dim G` dimensions. -/
+theorem charvar_dimension {sg : SurfaceGroup} {G : LieGroupData.{u}}
+    (R : RepresentationVariety sg G) (X : CharacterVariety sg G) :
+    R.dimension - X.dimension = (G.dim : Int) := by
+  rw [R.expected_dim.toEq, X.expected_dim.toEq]
+  ring
 
-    Irreducibility forces the stabilizer to be the finite center `Z(G)`, hence
-    `dim Z(G) = 0`; this is recorded as the genuine cancellation
-    `dim G + (-dim G) ⤳ 0` (distinct endpoints, mirroring the Jacobi obligation)
-    rather than a reflexive self-loop. -/
-structure IrreducibilityCertificate (sg : SurfaceGroup) (G : LieGroupData)
-    (generatorImages : Nat → G.carrier) where
-  /-- Sampled generator index. -/
-  generator : Nat
-  /-- The stabilizer dimension `dim G - dim G` cancels to `0`. -/
-  stabilizerPath : Path ((G.dim : Int) + (-(G.dim : Int))) 0
-  /-- Trace certificate for the cancellation. -/
-  stabilizerTrace : PathLawCertificate ((G.dim : Int) + (-(G.dim : Int))) 0
+/-- The dimension is `-χ` times the dimension of the group. -/
+noncomputable def charvar_dimension_euler {sg : SurfaceGroup} {G : LieGroupData.{u}}
+    (X : CharacterVariety sg G) : Path X.dimension (-sg.eulerChar * (G.dim : Int)) :=
+  Path.trans X.expected_dim (Path.stepChain (by
+    rw [sg.euler_eq.toEq]
+    ring))
 
-structure IrreducibleRep (sg : SurfaceGroup) (G : LieGroupData) extends
-    Representation sg G where
-  /-- Irreducibility witness. -/
-  irreducible : IrreducibilityCertificate sg G generatorImages
+/-- The dimension is at least twice the dimension of the group. -/
+theorem CharacterVariety.two_mul_dim_le {sg : SurfaceGroup} {G : LieGroupData.{u}}
+    (X : CharacterVariety sg G) : 2 * (G.dim : Int) ≤ X.dimension := by
+  rw [X.expected_dim.toEq]
+  have h : (2 : Int) ≤ sg.genus := by exact_mod_cast X.genus_ge
+  exact mul_le_mul_of_nonneg_right (by linarith) (Int.natCast_nonneg _)
 
-/-- The smooth locus of the character variety: irreducible representations.
+/-- The character variety of the symmetric group on three letters in genus 2 is a finite
+set of points. -/
+noncomputable def symmetricCharacterVariety :
+    CharacterVariety (surfaceGroup 2) symmetricThree where
+  genus_ge := le_refl 2
+  finite_center := @Set.toFinite (Equiv.Perm (Fin 3)) _ _
+  dimension := 0
+  expected_dim := Path.stepChain rfl
+  hasSingularities := false
 
-    The tangent space at an irreducible `ρ` is `H¹(Σ; Ad ρ)`, of dimension
-    `(2g - 2)·dim G`; the certificate carries this closed form and its
-    distributed shape as genuine paths (free target eliminated). -/
-structure TangentCohomologyCertificate (sg : SurfaceGroup) (G : LieGroupData)
-    (tangentDim : Int) where
-  /-- Tangent dimension equals `dim H¹ = (2g - 2)·dim G`. -/
-  tangentPath :
-    Path tangentDim ((2 * (sg.genus : Int) - 2) * (G.dim : Int))
-  /-- Distributivity `(2g-2)·d ⤳ 2g·d - 2·d`, a genuine non-reflexive path. -/
-  distributed :
-    Path ((2 * (sg.genus : Int) - 2) * (G.dim : Int))
-      (2 * (sg.genus : Int) * (G.dim : Int) - 2 * (G.dim : Int))
-  /-- Trace certificate for the distributivity path. -/
-  tangentTrace :
-    PathLawCertificate ((2 * (sg.genus : Int) - 2) * (G.dim : Int))
-      (2 * (sg.genus : Int) * (G.dim : Int) - 2 * (G.dim : Int))
+/-! ## Goldman bracket and symplectic form -/
 
-structure SmoothLocus (sg : SurfaceGroup) (G : LieGroupData) where
-  /-- The character variety. -/
-  charVar : CharacterVariety sg G
-  /-- Tangent space dimension at an irreducible rep = (2g-2) dim G. -/
-  tangentDim : Int
-  /-- Tangent space ≅ H¹(Σ; Ad ρ). -/
-  tangent_is_cohomology : TangentCohomologyCertificate sg G tangentDim
+/-- A Goldman bracket on a lattice of classes of curves: `{a, b} = i(a, b) (a + b)`,
+where `i` is the intersection number. -/
+structure GoldmanBracket where
+  /-- The classes. -/
+  classes : Type u
+  /-- Addition of classes. -/
+  add : classes → classes → classes
+  /-- The intersection number. -/
+  index : classes → classes → Int
+  /-- The bracket is skew-symmetric. -/
+  skew : ∀ a b, Path (index a b) (-(index b a))
+  /-- The coefficient of `a + b + c` in the Jacobi identity. -/
+  jacobi : ∀ a b c, Path (index b c * index a (add b c) + index c a * index b (add c a) +
+    index a b * index c (add a b)) 0
 
-/-! ## Goldman Symplectic Form -/
+/-- The intersection number of classes on the torus. -/
+def det2 (a b : Int × Int) : Int :=
+  a.1 * b.2 - a.2 * b.1
 
-/-- The Goldman symplectic form on the character variety.
+/-- The Goldman bracket of the torus. -/
+noncomputable def torusBracket : GoldmanBracket.{0} where
+  classes := Int × Int
+  add := fun a b => (a.1 + b.1, a.2 + b.2)
+  index := det2
+  skew := fun a b => Path.stepChain (by unfold det2; ring)
+  jacobi := fun a b c => Path.stepChain (by unfold det2; ring)
 
-    The form is skew: `ω(a, b) = -ω(b, a)`.  The certificate carries this
-    skew-symmetry as a genuine path between DISTINCT expressions, replacing the
-    former reflexive self-loop. -/
-structure GoldmanFormCertificate (pairing : Int → Int → Int) where
-  tangentA : Int
-  tangentB : Int
-  /-- Skew-symmetry witness `ω(a, b) ⤳ -ω(b, a)`. -/
-  formPath : Path (pairing tangentA tangentB) (-(pairing tangentB tangentA))
-  /-- Trace certificate for the skew-symmetry path. -/
-  formTrace :
-    PathLawCertificate (pairing tangentA tangentB) (-(pairing tangentB tangentA))
+/-- The meridian and the longitude meet once. -/
+theorem torus_index_one : det2 (1, 0) (0, 1) = 1 := by decide
 
-structure GoldmanSymplecticForm (sg : SurfaceGroup) (G : LieGroupData) where
-  /-- The character variety. -/
-  charVar : CharacterVariety sg G
-  /-- Pairing value on tangent vectors. -/
-  pairing : Int → Int → Int
-  /-- Skew-symmetry. -/
+/-- The dot product satisfies neither law: it is not the index of a Goldman bracket. -/
+theorem dot_not_goldman (B : GoldmanBracket.{0}) (e : B.classes ≃ Int × Int)
+    (h : ∀ a b, B.index a b = (e a).1 * (e b).1 + (e a).2 * (e b).2) : False := by
+  have hs := (B.skew (e.symm (1, 0)) (e.symm (1, 0))).toEq
+  rw [h, Equiv.apply_symm_apply] at hs
+  revert hs
+  decide
+
+/-- A symplectic form on a tangent lattice. -/
+structure GoldmanSymplecticForm where
+  /-- The tangent lattice. -/
+  tangent : Type u
+  /-- The zero vector. -/
+  zero : tangent
+  /-- The form. -/
+  pairing : tangent → tangent → Int
+  /-- It is skew-symmetric. -/
   skewSymmetric : ∀ a b, Path (pairing a b) (-(pairing b a))
-  /-- Non-degeneracy on smooth locus. -/
-  nonDegenerate : GoldmanFormCertificate pairing
-  /-- Closedness: dω = 0. -/
-  closed : GoldmanFormCertificate pairing
+  /-- It is nondegenerate. -/
+  nonDegenerate : ∀ a, (∀ b, pairing a b = 0) → a = zero
 
-/-- Goldman bracket: Poisson bracket on functions on the character variety
-    defined via intersection of curves.
+/-- The intersection form on the classes of the torus is symplectic. -/
+noncomputable def torusSymplecticForm : GoldmanSymplecticForm.{0} where
+  tangent := Int × Int
+  zero := (0, 0)
+  pairing := det2
+  skewSymmetric := fun a b => Path.stepChain (by unfold det2; ring)
+  nonDegenerate := fun a h => by
+    have h1 := h (0, 1)
+    have h2 := h (1, 0)
+    simp only [det2] at h1 h2
+    exact Prod.ext (by show a.1 = 0; omega) (by show a.2 = 0; omega)
 
-    The bracket is computed by the signed intersection number and is skew:
-    `{a, b} ⤳ -{b, a}`; the certificate carries this as a genuine path between
-    distinct expressions (free target eliminated). -/
-structure GoldmanIntersectionCertificate (bracket : Int → Int → Int) where
-  curveA : Int
-  curveB : Int
-  /-- Skew intersection witness `{a, b} ⤳ -{b, a}`. -/
-  bracketPath : Path (bracket curveA curveB) (-(bracket curveB curveA))
-  /-- Trace certificate for the skew intersection path. -/
-  intersectionTrace :
-    PathLawCertificate (bracket curveA curveB) (-(bracket curveB curveA))
-
-structure GoldmanBracket (sg : SurfaceGroup) (G : LieGroupData) where
-  /-- Bracket of trace functions. -/
-  bracket : Int → Int → Int
-  /-- Skew-symmetry. -/
-  skew : ∀ a b, Path (bracket a b) (-(bracket b a))
-  /-- Jacobi identity. -/
-  jacobi : ∀ a b c, Path (bracket a (bracket b c) + bracket b (bracket c a) +
-                           bracket c (bracket a b)) 0
-  /-- Bracket computes via intersections. -/
-  intersection_formula : GoldmanIntersectionCertificate bracket
+/-- A vector pairs to zero with itself. -/
+theorem goldman_self (ω : GoldmanSymplecticForm.{u}) (a : ω.tangent) :
+    ω.pairing a a = 0 := by
+  have h := (ω.skewSymmetric a a).toEq
+  omega
 
 /-! ## Higgs Bundles and Hitchin System -/
 
-/-- A Higgs bundle (E, Φ) on a Riemann surface.
-
-    For a traceless (SL-type) Higgs field the spectral weights sum to zero:
-    `w + (-w) ⤳ 0`, a genuine path between distinct expressions replacing the
-    former reflexive self-loop. -/
-structure HiggsFieldCertificate (rank : Nat) (degree : Int) where
-  spectralWeight : Int
-  /-- Tracelessness `w + (-w) ⤳ 0` of the spectral weights. -/
-  fieldPath : Path (spectralWeight + (-spectralWeight)) 0
-  /-- Trace certificate for the tracelessness path. -/
-  fieldTrace : PathLawCertificate (spectralWeight + (-spectralWeight)) 0
-
+/-- A Higgs bundle, by its numerical invariants. -/
 structure HiggsBundle where
-  /-- Rank of the bundle. -/
-  rank : Nat
-  /-- Degree of the bundle. -/
-  degree : Int
-  /-- Higgs field Φ ∈ H⁰(End(E) ⊗ K). -/
-  higgsFieldData : HiggsFieldCertificate rank degree
-  /-- Stability condition. -/
-  stable : Bool
-
-/-- The moduli space of stable Higgs bundles M_Higgs. -/
-structure HiggsModuli (sg : SurfaceGroup) where
   /-- Rank. -/
   rank : Nat
   /-- Degree. -/
   degree : Int
-  /-- Dimension = 2(g-1) · rank². -/
-  dimension : Int
-  /-- Hyperkähler structure: the real dimension is even, split by the two
-      complex structures `I` and `J` into equal halves `dim + dim ⤳ 2·dim`. -/
-  hyperKahler : PathLawCertificate (dimension + dimension) (2 * dimension)
+  /-- Whether the bundle is stable. -/
+  stable : Bool
 
-/-- The Hitchin map: M_Higgs → B sending (E, Φ) ↦ char. poly. of Φ. -/
+/-- The number of sections of the `i`-th power of the canonical bundle of a curve of
+genus `g`.  The power 0 is trivial.  For `i ≥ 2` the power has negative degree in genus 0,
+is trivial in genus 1, and in higher genus Riemann-Roch gives the number. -/
+def canonicalSections (g : Int) (i : Nat) : Int :=
+  if i = 0 then 1
+  else if i = 1 then g
+  else if g = 0 then 0
+  else if g = 1 then 1
+  else (2 * (i : Int) - 1) * (g - 1)
+
+/-- The trivial bundle has one section. -/
+theorem canonicalSections_zero (g : Int) : canonicalSections g 0 = 1 :=
+  if_pos rfl
+
+/-- On an elliptic curve every power is trivial, so it has one section. -/
+theorem canonicalSections_genus_one (i : Nat) : canonicalSections 1 i = 1 := by
+  unfold canonicalSections
+  split_ifs <;> first | rfl | omega
+
+/-- The dimension of the Hitchin base for rank `n`: the coefficients of the
+characteristic polynomial are sections of the powers `1, …, n`. -/
+def hitchinBaseDim (g : Int) : Nat → Int
+  | 0 => 0
+  | n + 1 => hitchinBaseDim g n + canonicalSections g (n + 1)
+
+/-- In genus 0 the base is a point. -/
+theorem hitchinBaseDim_zero (n : Nat) : hitchinBaseDim 0 n = 0 := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [hitchinBaseDim, ih, zero_add]
+      have h0 : ¬ n + 1 = 0 := by omega
+      simp only [canonicalSections, h0, if_false, if_true]
+      split_ifs <;> rfl
+
+/-- In genus 1 its dimension is the rank. -/
+theorem hitchinBaseDim_one (n : Nat) : hitchinBaseDim 1 n = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [hitchinBaseDim, ih, canonicalSections_genus_one]
+      push_cast
+      rfl
+
+/-- In genus `g ≥ 2` its dimension is `n² (g - 1) + 1`. -/
+theorem hitchinBaseDim_eq (g : Int) (hg : 2 ≤ g) (n : Nat) :
+    hitchinBaseDim g (n + 1) = ((n : Int) + 1) ^ 2 * (g - 1) + 1 := by
+  induction n with
+  | zero =>
+      simp only [hitchinBaseDim, canonicalSections]
+      norm_num
+  | succ n ih =>
+      rw [hitchinBaseDim, ih]
+      have h0 : ¬ n + 1 + 1 = 0 := by omega
+      have h1 : ¬ n + 1 + 1 = 1 := by omega
+      have h2 : ¬ g = 0 := by omega
+      have h3 : ¬ g = 1 := by omega
+      simp only [canonicalSections, h0, h1, h2, h3, if_false]
+      push_cast
+      ring
+
+/-- The Hitchin map from the moduli space of Higgs bundles of degree 0. -/
 structure HitchinMap (sg : SurfaceGroup) where
-  /-- Rank. -/
+  /-- Rank of the bundles. -/
   rank : Nat
-  /-- Base dimension (Hitchin base). -/
+  /-- Dimension of the base. -/
   baseDim : Int
-  /-- Generic fiber dimension (a Prym variety). -/
-  fiberDim : Nat
-  /-- Properness: `dim M_Higgs = dim fiber + dim base` is symmetric in its
-      two summands, `fiber + base ⤳ base + fiber`. -/
-  proper : PathLawCertificate ((fiberDim : Int) + baseDim) (baseDim + (fiberDim : Int))
-  /-- Generic fiber is an abelian variety: its dimension equals the base
-      dimension, `dim fiber ⤳ dim base`. -/
-  generic_fiber_abelian : Path (fiberDim : Int) baseDim
+  /-- The base is the space of characteristic polynomials. -/
+  base_eq : Path baseDim (hitchinBaseDim sg.genus rank)
+  /-- Dimension of the generic fibre. -/
+  fiberDim : Int
+  /-- The generic fibre is Lagrangian: it has half the dimension. -/
+  generic_fiber_abelian : Path fiberDim baseDim
 
-/-- The Hitchin section: a section of the Hitchin fibration
-    giving a connected component of M_Higgs. -/
+/-- The dimension of the moduli space, for rank `n ≥ 1` and genus at least 2. -/
+theorem hitchin_moduli_dim {sg : SurfaceGroup} (hm : HitchinMap sg) (hg : 2 ≤ sg.genus)
+    (n : Nat) (h : hm.rank = n + 1) :
+    hm.baseDim + hm.fiberDim = 2 * ((n : Int) + 1) ^ 2 * ((sg.genus : Int) - 1) + 2 := by
+  rw [hm.generic_fiber_abelian.toEq, hm.base_eq.toEq, h,
+    hitchinBaseDim_eq _ (by exact_mod_cast hg)]
+  ring
+
+/-- Over an elliptic curve the moduli space has twice the rank as dimension. -/
+theorem hitchin_moduli_dim_genus_one (hm : HitchinMap (surfaceGroup 1)) :
+    hm.baseDim + hm.fiberDim = 2 * (hm.rank : Int) := by
+  have h : hm.baseDim = hitchinBaseDim 1 hm.rank := hm.base_eq.toEq
+  rw [hm.generic_fiber_abelian.toEq, h, hitchinBaseDim_one]
+  ring
+
+/-- A section of the Hitchin map. -/
 structure HitchinSection (sg : SurfaceGroup) where
   /-- The Hitchin map. -/
   hitchinMap : HitchinMap sg
-  /-- Dimension of the section image. -/
+  /-- Dimension of the section. -/
   sectionDim : Int
-  /-- Section exists: its image has the Hitchin base dimension,
-      `dim section ⤳ dim base`. -/
+  /-- It is the dimension of the base. -/
   section_exists : Path sectionDim hitchinMap.baseDim
-  /-- Image is Lagrangian, i.e. half-dimensional: `2·(section dim) ⤳
-      section dim + section dim`. -/
-  lagrangian : PathLawCertificate (2 * sectionDim) (sectionDim + sectionDim)
 
-/-- Hitchin component: the connected component of M_flat containing
-    Fuchsian representations, for split real groups. -/
-structure HitchinComponent (sg : SurfaceGroup) (G : LieGroupData) where
-  /-- The character variety. -/
-  charVar : CharacterVariety sg G
-  /-- Parametrization dimension. -/
-  paramDim : Int
-  /-- Contractibility (higher Teichmüller): the component is a cell of the
-      Teichmüller dimension `(2g-2)·dim G`, witnessed in distributed form
-      `(2g-2)·d ⤳ 2g·d - 2·d`. -/
-  contractible :
-    PathLawCertificate ((2 * (sg.genus : Int) - 2) * (G.dim : Int))
-      (2 * (sg.genus : Int) * (G.dim : Int) - 2 * (G.dim : Int))
+/-- The section and the generic fibre have complementary dimensions, and both have half
+the dimension of the moduli space. -/
+noncomputable def hitchin_section_lagrangian {sg : SurfaceGroup} (hs : HitchinSection sg) :
+    Path (2 * hs.sectionDim) (hs.hitchinMap.baseDim + hs.hitchinMap.fiberDim) :=
+  Path.stepChain (by
+    rw [hs.section_exists.toEq, hs.hitchinMap.generic_fiber_abelian.toEq]
+    ring)
 
 /-! ## Non-Abelian Hodge Correspondence -/
 
-/-- Flat connection data: a representation ρ gives a flat bundle. -/
-structure FlatConnection (sg : SurfaceGroup) (G : LieGroupData) where
-  /-- The representation. -/
+/-- A flat connection, with its holonomy. -/
+structure FlatConnection (sg : SurfaceGroup) (G : LieGroupData.{u}) where
+  /-- The holonomy representation. -/
   rep : Representation sg G
-  /-- Curvature value of the connection. -/
+  /-- Curvature. -/
   curvature : Int
-  /-- Curvature is zero: `F + (-F) ⤳ 0` (flatness as additive cancellation). -/
-  flat : Path (curvature + (-curvature)) 0
+  /-- The curvature vanishes. -/
+  flat : Path curvature 0
 
-/-- The de Rham moduli space M_dR: flat connections modulo gauge. -/
-structure DeRhamModuli (sg : SurfaceGroup) (G : LieGroupData) where
-  /-- Dimension. -/
-  dimension : Int
-  /-- Complex algebraic (holomorphic symplectic) structure forces even
-      dimension: `2·dim ⤳ dim + dim`. -/
-  algebraic : PathLawCertificate (2 * dimension) (dimension + dimension)
+/-- The non-abelian Hodge correspondence, by dimensions: the moduli space of Higgs
+bundles is diffeomorphic to the de Rham moduli space. -/
+structure NonAbelianHodge (sg : SurfaceGroup) where
+  /-- The Hitchin map on the Higgs side. -/
+  hitchinMap : HitchinMap sg
+  /-- Dimension of the de Rham moduli space. -/
+  deRhamDim : Int
+  /-- The dimensions agree. -/
+  diffeomorphism : Path deRhamDim (hitchinMap.baseDim + hitchinMap.fiberDim)
 
-/-- Non-abelian Hodge correspondence: the diffeomorphism
-    M_flat ≅ M_Higgs relating flat connections to Higgs bundles. -/
-structure NonAbelianHodge (sg : SurfaceGroup) (G : LieGroupData) where
-  /-- Higgs moduli. -/
-  higgsModuli : HiggsModuli sg
-  /-- De Rham moduli. -/
-  deRhamModuli : DeRhamModuli sg G
-  /-- Diffeomorphism (not holomorphic): the two moduli spaces share a
-      dimension, `dim M_Higgs ⤳ dim M_dR`. -/
-  diffeomorphism : PathLawCertificate higgsModuli.dimension deRhamModuli.dimension
-  /-- Harmonic metric mediates the correspondence: its energy pairing is
-      symmetric, `dim M_Higgs + dim M_dR ⤳ dim M_dR + dim M_Higgs`. -/
-  harmonic_metric :
-    Path (higgsModuli.dimension + deRhamModuli.dimension)
-      (deRhamModuli.dimension + higgsModuli.dimension)
+/-- The dimension of the de Rham moduli space is even. -/
+theorem nah_even {sg : SurfaceGroup} (nah : NonAbelianHodge sg) :
+    nah.deRhamDim = 2 * nah.hitchinMap.baseDim := by
+  rw [nah.diffeomorphism.toEq, nah.hitchinMap.generic_fiber_abelian.toEq]
+  ring
 
 /-! ## Opers -/
 
-/-- An oper: a flat connection with a reduction to a Borel subgroup
-    satisfying a transversality condition. -/
-structure Oper (sg : SurfaceGroup) (G : LieGroupData) where
-  /-- Underlying flat connection. -/
+/-- An oper: a flat connection with a transversal reduction to a Borel subgroup. -/
+structure Oper (sg : SurfaceGroup) (G : LieGroupData.{u}) where
+  /-- The flat connection. -/
   flatConn : FlatConnection sg G
-  /-- Dimension of the Borel flag reduction. -/
+  /-- Length of the flag. -/
   flagDim : Nat
-  /-- Borel reduction: the flag/rank contributions to the reduction commute,
-      `flagDim + rank ⤳ rank + flagDim`. -/
-  borelReduction :
-    PathLawCertificate ((flagDim : Int) + (G.rank : Int)) ((G.rank : Int) + (flagDim : Int))
-  /-- Transversality: the flag transversal to the reduction has the rank
-      dimension, `dim flag ⤳ rank`. -/
-  transversal : Path (flagDim : Int) (G.rank : Int)
+  /-- The flag is complete. -/
+  transversal : Path flagDim G.rank
 
-/-- The space of opers Op_G(Σ). -/
-structure OperSpace (sg : SurfaceGroup) (G : LieGroupData) where
-  /-- Dimension (= dim Hitchin base). -/
-  dimension : Int
-  /-- Base dimension of the Hitchin fibration the oper space is modelled on. -/
-  operBaseDim : Int
-  /-- Opers form an affine space over the Hitchin base: `dim ⤳ operBaseDim`. -/
-  affine : PathLawCertificate dimension operBaseDim
-
-/-- Opers are identified with the Hitchin section under non-abelian Hodge. -/
-structure OperHitchinCorrespondence (sg : SurfaceGroup) (G : LieGroupData) where
-  /-- Oper space. -/
-  operSp : OperSpace sg G
-  /-- Hitchin section. -/
+/-- The space of opers is an affine space over the Hitchin base. -/
+structure OperSpace (sg : SurfaceGroup) where
+  /-- The Hitchin section it corresponds to. -/
   hitchinSec : HitchinSection sg
-  /-- Correspondence: oper-space and Hitchin-section dimensions agree,
-      `dim Op ⤳ dim section`. -/
-  correspondence : Path operSp.dimension hitchinSec.sectionDim
+  /-- Dimension of the space of opers. -/
+  dimension : Int
+  /-- It is the dimension of the Hitchin base. -/
+  affine : Path dimension hitchinSec.hitchinMap.baseDim
+
+/-- Opers and the Hitchin section have the same dimension. -/
+noncomputable def oper_hitchin_corr {sg : SurfaceGroup} (os : OperSpace sg) :
+    Path os.dimension os.hitchinSec.sectionDim :=
+  Path.trans os.affine (Path.symm os.hitchinSec.section_exists)
 
 /-! ## Spectral Curves and WKB -/
 
-/-- A spectral curve: the curve Σ̃ ⊂ T*Σ defined by det(Φ - λ) = 0. -/
+/-- The spectral curve of a Higgs bundle, a branched cover of the surface. -/
 structure SpectralCurve (sg : SurfaceGroup) where
   /-- Genus of the spectral curve. -/
   spectralGenus : Nat
-  /-- Degree of the covering Σ̃ → Σ. -/
+  /-- Degree of the covering. -/
   coveringDegree : Nat
-  /-- Ramification data. -/
+  /-- Number of simple branch points. -/
   ramificationPoints : Nat
-  /-- Riemann-Hurwitz: `n·(2g - 2) + R` in distributed form
-      `2ng - 2n + R`, a genuine `Int` path for the covering `Σ̃ → Σ`. -/
-  riemann_hurwitz :
-    PathLawCertificate
-      ((coveringDegree : Int) * (2 * (sg.genus : Int) - 2) + (ramificationPoints : Int))
-      (2 * (coveringDegree : Int) * (sg.genus : Int)
-        - 2 * (coveringDegree : Int) + (ramificationPoints : Int))
+  /-- The Riemann-Hurwitz formula. -/
+  riemann_hurwitz : Path (2 * (spectralGenus : Int) - 2)
+    ((coveringDegree : Int) * (2 * (sg.genus : Int) - 2) + (ramificationPoints : Int))
 
-/-- The WKB approximation: asymptotic expansion of flat sections
-    as ℏ → 0 in the family ℏ∇ + Φ/ℏ. -/
+/-- The branch points are the zeros of the discriminant, a section of the power
+`n (n - 1)` of the canonical bundle.  Then, in genus at least 2, the genus of the spectral
+curve is the dimension of the Hitchin base, as it must be for its Jacobian to be the
+fibre. -/
+theorem spectralGenus_eq_baseDim {sg : SurfaceGroup} (sc : SpectralCurve sg)
+    (hg : 2 ≤ sg.genus) (n : Nat)
+    (hn : sc.coveringDegree = n + 1)
+    (hr : (sc.ramificationPoints : Int) =
+      ((n : Int) + 1) * n * (2 * (sg.genus : Int) - 2)) :
+    (sc.spectralGenus : Int) = hitchinBaseDim sg.genus (n + 1) := by
+  have h := sc.riemann_hurwitz.toEq
+  rw [hn, hr] at h
+  rw [hitchinBaseDim_eq _ (by exact_mod_cast hg)]
+  push_cast at h
+  linarith
+
+/-- The number of branch points is even. -/
+theorem ramification_even {sg : SurfaceGroup} (sc : SpectralCurve sg) :
+    sc.ramificationPoints % 2 = 0 := by
+  have h := sc.riemann_hurwitz.toEq
+  have h2 : (sc.coveringDegree : Int) * (2 * (sg.genus : Int) - 2) =
+      2 * ((sc.coveringDegree : Int) * ((sg.genus : Int) - 1)) := by ring
+  rw [h2] at h
+  omega
+
+/-- The spectral curve for rank 2 over a surface of genus 2: a double cover with 4
+branch points, of genus 5. -/
+noncomputable def genusTwoSpectralCurve : SpectralCurve (surfaceGroup 2) where
+  spectralGenus := 5
+  coveringDegree := 2
+  ramificationPoints := 4
+  riemann_hurwitz := Path.stepChain (by decide)
+
+/-- WKB approximation data for a flat connection. -/
 structure WKBApproximation (sg : SurfaceGroup) where
-  /-- Spectral curve. -/
+  /-- The spectral curve. -/
   spectralCurve : SpectralCurve sg
-  /-- Leading order term. -/
+  /-- Leading order in `ℏ`. -/
   leadingOrder : Int
-  /-- WKB exponent along paths. -/
+  /-- Exponent. -/
   wkbExponent : Int
-  /-- Stokes phenomenon: the leading-order and exponent contributions to a
-      Stokes jump commute, `leadingOrder + wkbExponent ⤳ wkbExponent + leadingOrder`. -/
-  stokes :
-    PathLawCertificate (leadingOrder + wkbExponent) (wkbExponent + leadingOrder)
 
-/-- Stokes data: the wall-crossing data in WKB analysis. -/
+/-- Stokes data at an irregular singularity, with unipotent factors `1 + sᵢ E`. -/
 structure StokesData where
-  /-- Number of Stokes rays. -/
-  numRays : Nat
-  /-- Stokes matrices. -/
-  stokesMultipliers : Nat → Int
-  /-- Product formula around singularity: the ordered product of the first two
-      Stokes multipliers is order-independent up to the monodromy,
-      `s₀ + s₁ ⤳ s₁ + s₀`. -/
-  product_formula :
-    PathLawCertificate (stokesMultipliers 0 + stokesMultipliers 1)
-      (stokesMultipliers 1 + stokesMultipliers 0)
+  /-- The multipliers, one for each ray. -/
+  stokesMultipliers : List Int
+  /-- The multiplier of the formal monodromy. -/
+  monodromy : Int
+  /-- The product of the Stokes factors is the monodromy. -/
+  product_formula : Path monodromy stokesMultipliers.sum
 
-/-- The spectral network: a graph on Σ encoding WKB trajectories. -/
+/-- A spectral network on the surface. -/
 structure SpectralNetwork (sg : SurfaceGroup) where
-  /-- Number of edges. -/
+  /-- The spectral curve. -/
+  spectralCurve : SpectralCurve sg
+  /-- Number of walls. -/
   numEdges : Nat
   /-- Number of joints. -/
   numJoints : Nat
-  /-- The spectral curve. -/
-  spectralCurve : SpectralCurve sg
-  /-- Wall-crossing (Kontsevich-Soibelman): the edge and joint counts entering
-      the wall-crossing product commute, `edges + joints ⤳ joints + edges`. -/
-  wall_crossing :
-    PathLawCertificate ((numEdges : Int) + (numJoints : Int))
-      ((numJoints : Int) + (numEdges : Int))
-
-/-! ## Theorems -/
-
-/-- Goldman symplectic form is skew-symmetric. -/
-noncomputable def goldman_skew (sg : SurfaceGroup) (G : LieGroupData)
-    (ω : GoldmanSymplecticForm sg G) (a b : Int) :
-    Path (ω.pairing a b) (-(ω.pairing b a)) :=
-  ω.skewSymmetric a b
-
-/-- Goldman bracket satisfies the Jacobi identity. -/
-noncomputable def goldman_jacobi (sg : SurfaceGroup) (G : LieGroupData)
-    (br : GoldmanBracket sg G) (a b c : Int) :
-    Path (br.bracket a (br.bracket b c) + br.bracket b (br.bracket c a) +
-          br.bracket c (br.bracket a b)) 0 :=
-  br.jacobi a b c
-
-/-- Goldman skew-symmetry round-trip: composing the skew path `{a,b} ⤳ -{b,a}`
-    with its inverse cancels to the reflexive path — a genuine non-decorative
-    `RwEq` coherence on the (non-reflexive) skew witness. -/
-noncomputable def goldman_skew_coherence (sg : SurfaceGroup) (G : LieGroupData)
-    (br : GoldmanBracket sg G) (a b : Int) :
-    RwEq (Path.trans (br.skew a b) (Path.symm (br.skew a b)))
-      (Path.refl (br.bracket a b)) :=
-  rweq_cmpA_inv_right (br.skew a b)
-
-/-- Non-abelian Hodge gives a diffeomorphism M_flat ≅ M_Higgs, in particular an
-    equality of dimensions. -/
-noncomputable def nah_diffeomorphism (sg : SurfaceGroup) (G : LieGroupData)
-    (nah : NonAbelianHodge sg G) :
-    PathLawCertificate nah.higgsModuli.dimension nah.deRhamModuli.dimension :=
-  nah.diffeomorphism
-
-/-- Hitchin map is proper (dimension additivity of fiber and base). -/
-noncomputable def hitchin_proper (sg : SurfaceGroup) (hm : HitchinMap sg) :
-    PathLawCertificate ((hm.fiberDim : Int) + hm.baseDim)
-      (hm.baseDim + (hm.fiberDim : Int)) :=
-  hm.proper
-
-/-- Generic Hitchin fiber is an abelian variety (Prym) of the base dimension. -/
-noncomputable def hitchin_fiber_abelian (sg : SurfaceGroup) (hm : HitchinMap sg) :
-    Path (hm.fiberDim : Int) hm.baseDim :=
-  hm.generic_fiber_abelian
-
-/-- Hitchin section image is Lagrangian (half-dimensional). -/
-noncomputable def hitchin_section_lagrangian (sg : SurfaceGroup) (hs : HitchinSection sg) :
-    PathLawCertificate (2 * hs.sectionDim) (hs.sectionDim + hs.sectionDim) :=
-  hs.lagrangian
-
-/-- Hitchin component is contractible of the Teichmüller dimension. -/
-noncomputable def hitchin_component_contractible (sg : SurfaceGroup) (G : LieGroupData)
-    (hc : HitchinComponent sg G) :
-    PathLawCertificate ((2 * (sg.genus : Int) - 2) * (G.dim : Int))
-      (2 * (sg.genus : Int) * (G.dim : Int) - 2 * (G.dim : Int)) :=
-  hc.contractible
-
-/-- Character variety dimension for genus ≥ 2. -/
-noncomputable def charvar_dimension (sg : SurfaceGroup) (G : LieGroupData)
-    (cv : CharacterVariety sg G) : Int :=
-  cv.dimension
-
-/-- Tangent space at irreducible ρ is H¹(Σ; Ad ρ). -/
-noncomputable def tangent_is_group_cohomology (sg : SurfaceGroup) (G : LieGroupData)
-    (sl : SmoothLocus sg G) :
-    TangentCohomologyCertificate sg G sl.tangentDim :=
-  sl.tangent_is_cohomology
-
-/-- Surface group generators satisfy the relation. -/
-noncomputable def surface_group_relation (sg : SurfaceGroup) :
-    Path sg.numGenerators (2 * sg.genus) := sg.gen_eq
-
-/-- Spectral curve satisfies Riemann-Hurwitz. -/
-noncomputable def spectral_riemann_hurwitz (sg : SurfaceGroup)
-    (sc : SpectralCurve sg) :
-    PathLawCertificate
-      ((sc.coveringDegree : Int) * (2 * (sg.genus : Int) - 2) + (sc.ramificationPoints : Int))
-      (2 * (sc.coveringDegree : Int) * (sg.genus : Int)
-        - 2 * (sc.coveringDegree : Int) + (sc.ramificationPoints : Int)) :=
-  sc.riemann_hurwitz
-
-/-- Stokes data satisfies the product formula. -/
-noncomputable def stokes_product (sd : StokesData) :
-    PathLawCertificate (sd.stokesMultipliers 0 + sd.stokesMultipliers 1)
-      (sd.stokesMultipliers 1 + sd.stokesMultipliers 0) :=
-  sd.product_formula
-
-/-- WKB has Stokes phenomenon at walls. -/
-noncomputable def wkb_stokes (sg : SurfaceGroup) (wkb : WKBApproximation sg) :
-    PathLawCertificate (wkb.leadingOrder + wkb.wkbExponent)
-      (wkb.wkbExponent + wkb.leadingOrder) :=
-  wkb.stokes
-
-/-- Opers form an affine space modelled on the Hitchin base. -/
-noncomputable def opers_affine (sg : SurfaceGroup) (G : LieGroupData)
-    (os : OperSpace sg G) :
-    PathLawCertificate os.dimension os.operBaseDim :=
-  os.affine
-
-/-- Oper-Hitchin correspondence: matching dimensions. -/
-noncomputable def oper_hitchin_corr (sg : SurfaceGroup) (G : LieGroupData)
-    (ohc : OperHitchinCorrespondence sg G) :
-    Path ohc.operSp.dimension ohc.hitchinSec.sectionDim :=
-  ohc.correspondence
-
-/-- Goldman bracket computes via intersection numbers. -/
-noncomputable def goldman_intersection_formula (sg : SurfaceGroup) (G : LieGroupData)
-    (gb : GoldmanBracket sg G) :
-    GoldmanIntersectionCertificate gb.bracket :=
-  gb.intersection_formula
-
-/-- Higgs moduli has hyperkähler structure (even real dimension). -/
-noncomputable def higgs_hyperkahler (sg : SurfaceGroup) (hm : HiggsModuli sg) :
-    PathLawCertificate (hm.dimension + hm.dimension) (2 * hm.dimension) :=
-  hm.hyperKahler
-
-/-- Spectral network encodes wall-crossing. -/
-noncomputable def spectral_network_wall_crossing (sg : SurfaceGroup)
-    (sn : SpectralNetwork sg) :
-    PathLawCertificate ((sn.numEdges : Int) + (sn.numJoints : Int))
-      ((sn.numJoints : Int) + (sn.numEdges : Int)) :=
-  sn.wall_crossing
-
-/-! ## A concrete character-variety dimension certificate
-
-A self-contained record carrying concrete dimension data together with genuine
-computational-path content: a non-reflexive two-step reassembly path and a
-non-decorative `RwEq` coherence on a length-two trace.  Instantiated below at
-the SL(2, ℂ) character variety of a genus-2 surface. -/
-
-/-- Certificate that three additive contributions `d₀ + d₁ + d₂` assemble into
-    a character-variety dimension with genuine trace-carrying evidence. -/
-structure CharVarDimensionCertificate where
-  /-- The three additive contributions to a fixed dimension. -/
-  d₀ : Nat
-  d₁ : Nat
-  d₂ : Nat
-  /-- The assembled dimension (right-nested sum). -/
-  total : Nat
-  /-- The dimension equals the left-nested slice, via a genuine
-      (non-reflexive) associativity path. -/
-  total_eq : Path total ((d₀ + d₁) + d₂)
-  /-- A genuine two-step reassociation of the slice. -/
-  slicePath : Path ((d₀ + d₁) + d₂) (d₀ + (d₂ + d₁))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((d₀ + d₁) + d₂))
-
-/-- Build a dimension certificate from three contributions. -/
-noncomputable def CharVarDimensionCertificate.ofContributions (a b c : Nat) :
-    CharVarDimensionCertificate where
-  d₀ := a
-  d₁ := b
-  d₂ := c
-  total := a + (b + c)
-  total_eq := Path.symm (dimAssoc a b c)
-  slicePath := dimReassocComm a b c
-  sliceCoh := dimReassocComm_cancel a b c
-
-/-- The SL(2, ℂ) character variety of a genus-2 surface has complex dimension
-    `(2g - 2)·dim G = 2·3 = 6`, here assembled as `1 + 2 + 3`. -/
-noncomputable def sl2Genus2CharVar : CharVarDimensionCertificate :=
-  CharVarDimensionCertificate.ofContributions 1 2 3
-
-/-- The genus-2 SL(2) character variety dimension computes to `6` — a genuine
-    numeric fact carried by the certificate, not a `True` placeholder. -/
-theorem sl2Genus2CharVar_dim : sl2Genus2CharVar.total = 6 := rfl
-
-/-- The certificate's slice coherence is available as a genuine `RwEq`. -/
-noncomputable def sl2Genus2_slice_coherence :
-    RwEq (Path.trans sl2Genus2CharVar.slicePath (Path.symm sl2Genus2CharVar.slicePath))
-      (Path.refl ((1 + 2) + 3)) :=
-  sl2Genus2CharVar.sliceCoh
-
-/-- A concrete genus-2 surface group: `numGenerators = 4 = 2·2` and Euler
-    characteristic `2 - 2·2 = -2`, with the generator count carried by a genuine
-    path. -/
-noncomputable def genus2Surface : SurfaceGroup where
-  genus := 2
-  numGenerators := 4
-  gen_eq := Path.ofEq (by omega)
-  eulerChar := -2
-
-/-- The concrete genus-2 surface indeed has `4` generators. -/
-theorem genus2Surface_gens : genus2Surface.numGenerators = 4 := rfl
+  /-- Three walls start at each simple branch point. -/
+  edges_from_branch : 3 * spectralCurve.ramificationPoints ≤ numEdges
 
 end CharacterVarieties
 end Topology

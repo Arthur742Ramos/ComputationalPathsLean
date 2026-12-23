@@ -25,6 +25,9 @@ other process, and the expansion law needs two actions that can't synchronise.
 
 * `ProcStep.net_eq`: conversion keeps the number of sends minus the number of receives.
 * `ProcPath.sends_iff`: processes with different numbers of sends are not convertible.
+* `Proc.Trans.sync_convertible`: conversion and transitions use the same complementary
+  actions.
+* `Proc.Trans.rename_iff`: the transitions of a renamed process.
 * `Proc.Trans.expansion_iff`: the expansion law, as an equality of transitions.
 * `Proc.Trans.expansion_fails`: the law fails for a send and a receive on one channel.
 -/
@@ -43,7 +46,7 @@ inductive Proc : Type where
   | choice : Proc → Proc → Proc
   | par : Proc → Proc → Proc
   | restrict : Nat → Proc → Proc
-  | rename : Nat → Proc → Proc          -- rename channel n
+  | rename : Nat → Nat → Proc → Proc    -- rename channel m to k
   -- Bisimulation / equivalence witnesses
   | bisim_class : Proc → Proc         -- bisimulation equivalence class
   | trace_class : Proc → Proc         -- trace equivalence class
@@ -78,13 +81,21 @@ def PAction.channel : PAction → Option Nat
   | .send n | .recv n | .coname n => some n
   | .tau => none
 
+/-- Rename the channel `m` of an action to `k`.  The internal action has no channel. -/
+def PAction.rename (m k : Nat) : PAction → PAction
+  | .send c => .send (if c = m then k else c)
+  | .recv c => .recv (if c = m then k else c)
+  | .coname c => .coname (if c = m then k else c)
+  | .tau => .tau
+
 /-- Does the channel `n` occur in the process? -/
 def Proc.mentions (n : Nat) : Proc → Bool
   | .nil => false
   | .prefix a p | .hm_diamond a p | .hm_box a p => a.channel == some n || p.mentions n
   | .choice p q | .par p q | .hm_and p q => p.mentions n || q.mentions n
-  | .restrict m p | .rename m p | .pi_new m p | .pi_input m p | .pi_scope_ext m p =>
+  | .restrict m p | .pi_new m p | .pi_input m p | .pi_scope_ext m p =>
     m == n || p.mentions n
+  | .rename m k p => m == n || k == n || p.mentions n
   | .pi_output m v p => m == n || v == n || p.mentions n
   | .bisim_class p | .trace_class p | .failure_class p | .divergence p | .hm_neg p
   | .tau_close p | .weak_bisim p | .expand p | .decompose p | .prime p => p.mentions n
@@ -113,7 +124,7 @@ inductive ProcCtx : Type where
   | hm_diamond : PAction → ProcCtx → ProcCtx
   | hm_box : PAction → ProcCtx → ProcCtx
   | restrict : Nat → ProcCtx → ProcCtx
-  | rename : Nat → ProcCtx → ProcCtx
+  | rename : Nat → Nat → ProcCtx → ProcCtx
   | pi_new : Nat → ProcCtx → ProcCtx
   | pi_input : Nat → ProcCtx → ProcCtx
   | pi_scope_ext : Nat → ProcCtx → ProcCtx
@@ -142,7 +153,7 @@ def ProcCtx.fill : ProcCtx → Proc → Proc
   | .hm_diamond a C, x => .hm_diamond a (C.fill x)
   | .hm_box a C, x => .hm_box a (C.fill x)
   | .restrict a C, x => .restrict a (C.fill x)
-  | .rename a C, x => .rename a (C.fill x)
+  | .rename m k C, x => .rename m k (C.fill x)
   | .pi_new a C, x => .pi_new a (C.fill x)
   | .pi_input a C, x => .pi_input a (C.fill x)
   | .pi_scope_ext a C, x => .pi_scope_ext a (C.fill x)
@@ -164,6 +175,9 @@ inductive ProcStep : Proc → Proc → Type where
   | sync : ProcStep (Proc.par (Proc.prefix (PAction.send n) p)
                                (Proc.prefix (PAction.recv n) q))
                      (Proc.prefix PAction.tau (Proc.par p q))
+  | sync_coname : ProcStep (Proc.par (Proc.prefix (PAction.send n) p)
+                                      (Proc.prefix (PAction.coname n) q))
+                            (Proc.prefix PAction.tau (Proc.par p q))
   -- Restriction
   | restrict_nil : ProcStep (Proc.restrict n Proc.nil) Proc.nil
   | restrict_par : Path (Proc.mentions n q) false →
@@ -274,7 +288,7 @@ def Proc.net : Proc → Int
   | .hm_diamond a p | .hm_box a p => p.net - a.net
   | .pi_output _ _ p => 1 + p.net
   | .pi_input _ p => p.net - 1
-  | .restrict _ p | .rename _ p | .pi_new _ p | .pi_scope_ext _ p
+  | .restrict _ p | .rename _ _ p | .pi_new _ p | .pi_scope_ext _ p
   | .bisim_class p | .trace_class p | .failure_class p | .divergence p | .hm_neg p
   | .tau_close p | .weak_bisim p | .expand p | .decompose p | .prime p => p.net
 
@@ -342,6 +356,7 @@ inductive Proc.Trans : Proc → PAction → Proc → Prop where
       Trans (.par p q) .tau (.par p' q')
   | restrict (n : Nat) : Trans p a p' → a.channel ≠ some n →
       Trans (.restrict n p) a (.restrict n p')
+  | rename (m k : Nat) : Trans p a p' → Trans (.rename m k p) (a.rename m k) (.rename m k p')
 
 namespace Proc.Trans
 
@@ -378,6 +393,44 @@ theorem restrict_send (n : Nat) (p : Proc) (a : PAction) (q : Proc) :
   | restrict _ h hn =>
     obtain ⟨rfl, _⟩ := prefix_iff.mp h
     exact hn rfl
+
+/-- A renamed process has exactly the renamed transitions of the process. -/
+theorem rename_iff {m k : Nat} {p q : Proc} {b : PAction} :
+    Trans (.rename m k p) b q ↔
+      ∃ a p', Trans p a p' ∧ b = a.rename m k ∧ q = .rename m k p' := by
+  constructor
+  · intro h
+    cases h with
+    | rename _ _ h => exact ⟨_, _, h, rfl, rfl⟩
+  · rintro ⟨a, p', h, rfl, rfl⟩
+    exact .rename m k h
+
+/-- After `m` is renamed to another channel `k`, a send on `m` is a send on `k` only. -/
+theorem rename_send {m k : Nat} (hk : k ≠ m) (p q : Proc) :
+    Trans (.rename m k (.prefix (.send m) p)) (.send k) (.rename m k p) ∧
+      ¬ Trans (.rename m k (.prefix (.send m) p)) (.send m) q := by
+  constructor
+  · have h := Trans.rename m k (Trans.prefix (.send m) p)
+    simpa only [PAction.rename, if_true] using h
+  · intro h
+    obtain ⟨a, p', h, hb, -⟩ := rename_iff.mp h
+    obtain ⟨rfl, -⟩ := prefix_iff.mp h
+    simp only [PAction.rename, if_true, PAction.send.injEq] at hb
+    exact hk hb.symm
+
+/-- Two prefixes that can synchronise are convertible to the result of doing so. -/
+theorem sync_convertible {a b : PAction} (h : a.Complementary b) (p q : Proc) :
+    Nonempty (ProcPath (.par (.prefix a p) (.prefix b q)) (.prefix .tau (.par p q))) := by
+  have flip : ∀ {a b : PAction} {p q : Proc},
+      ProcStep (.par (.prefix b q) (.prefix a p)) (.prefix .tau (.par q p)) →
+      Nonempty (ProcPath (.par (.prefix a p) (.prefix b q)) (.prefix .tau (.par p q))) :=
+    fun s => ⟨.cons .par_comm (.cons s
+      (.single (.congrArg (.prefix .tau .hole) .par_comm)))⟩
+  cases a <;> cases b <;> simp only [PAction.Complementary] at h <;> subst h
+  · exact ⟨.single .sync⟩
+  · exact ⟨.single .sync_coname⟩
+  · exact flip .sync
+  · exact flip .sync_coname
 
 /-- The expansion law: when `a` and `b` can't synchronise, two parallel prefixes have
 the same transitions as the choice between the two orders. -/

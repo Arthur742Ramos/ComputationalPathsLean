@@ -32,8 +32,9 @@ for singular cohomology that works over arbitrary base fields:
 | `EtaleSheaf.sections_empty` | A sheaf has one section over the empty type, so a constant presheaf is not a sheaf |
 
 Smooth and unramified are the infinitesimal lifting conditions: lifts through a square-zero
-extension exist, and there is at most one.  Finiteness is recorded as finite type, which
-over a noetherian ring is the same as finite presentation.
+extension exist, and there is at most one.  Finiteness is finite presentation
+(`FinitePresentation`): finitely many generators and finitely many relations.  Finite type
+alone would not be enough over a ring that is not noetherian.
 
 The sheaves here are sheaves on types with jointly surjective families as covers.  They are
 not linked to the étale maps of rings, and the cohomology, comparison and base change
@@ -161,7 +162,151 @@ def Generates {R S : Type u} {RR : CRingData R} {RS : CRingData S} (f : AlgHom R
   ∀ P : S → Prop, (∀ r, P (f.toFun r)) → (∀ s, s ∈ gens → P s) →
     (∀ a b, P a → P b → P (RS.add a b)) → (∀ a b, P a → P b → P (RS.mul a b)) → ∀ s, P s
 
-/-- An étale map: smooth, unramified and of finite type. -/
+/-- Polynomial expressions with coefficients in `R` and variables in `G`. -/
+inductive AlgTerm (R : Type u) (G : Type) : Type u where
+  | coeff : R → AlgTerm R G
+  | gen : G → AlgTerm R G
+  | add : AlgTerm R G → AlgTerm R G → AlgTerm R G
+  | mul : AlgTerm R G → AlgTerm R G → AlgTerm R G
+
+/-- The value of an expression in an algebra, for given values of the variables. -/
+def AlgTerm.eval {R S : Type u} {G : Type} (RS : CRingData S) (f : R → S) (v : G → S) :
+    AlgTerm R G → S
+  | .coeff r => f r
+  | .gen x => v x
+  | .add a b => RS.add (a.eval RS f v) (b.eval RS f v)
+  | .mul a b => RS.mul (a.eval RS f v) (b.eval RS f v)
+
+/-- Replace each coefficient by an expression and each variable by an expression. -/
+def AlgTerm.bind {R S : Type u} {G H : Type} (c : S → AlgTerm R H) (x : G → AlgTerm R H) :
+    AlgTerm S G → AlgTerm R H
+  | .coeff s => c s
+  | .gen g => x g
+  | .add a b => .add (a.bind c x) (b.bind c x)
+  | .mul a b => .mul (a.bind c x) (b.bind c x)
+
+theorem AlgTerm.eval_bind {R S T : Type u} {G H : Type} (RT : CRingData T) (f : R → T)
+    (v : H → T) (c : S → AlgTerm R H) (x : G → AlgTerm R H) (t : AlgTerm S G) :
+    (t.bind c x).eval RT f v =
+      t.eval RT (fun s => (c s).eval RT f v) (fun g => (x g).eval RT f v) := by
+  induction t with
+  | coeff _ => rfl
+  | gen _ => rfl
+  | add _ _ ih₁ ih₂ => simp only [AlgTerm.bind, AlgTerm.eval, ih₁, ih₂]
+  | mul _ _ ih₁ ih₂ => simp only [AlgTerm.bind, AlgTerm.eval, ih₁, ih₂]
+
+/-- A homomorphism can be applied to the values. -/
+theorem AlgHom.map_eval {R S T : Type u} {G : Type} {RS : CRingData S} {RT : CRingData T}
+    (l : AlgHom RS RT) (f : R → S) (v : G → S) (t : AlgTerm R G) :
+    l.toFun (t.eval RS f v) = t.eval RT (fun r => l.toFun (f r)) (fun g => l.toFun (v g)) := by
+  induction t with
+  | coeff _ => rfl
+  | gen _ => rfl
+  | add _ _ ih₁ ih₂ => simp only [AlgTerm.eval, l.map_add, ih₁, ih₂]
+  | mul _ _ ih₁ ih₂ => simp only [AlgTerm.eval, l.map_mul, ih₁, ih₂]
+
+/-- A finite presentation of `S` over `R`: finitely many generators, finitely many
+relations between them that hold in `S`, and a homomorphism from `S` for every choice of
+values that satisfies the relations. -/
+structure FinitePresentation {R S : Type u} {RR : CRingData R} {RS : CRingData S}
+    (f : AlgHom RR RS) where
+  /-- Names of the generators. -/
+  Gen : Type
+  /-- There are finitely many. -/
+  names : List Gen
+  names_complete : ∀ x, x ∈ names
+  /-- The generators in `S`. -/
+  val : Gen → S
+  /-- Every element is a polynomial in the generators. -/
+  generates : ∀ s, ∃ t : AlgTerm R Gen, t.eval RS f.toFun val = s
+  /-- The relations. -/
+  rels : List (AlgTerm R Gen × AlgTerm R Gen)
+  /-- They hold in `S`. -/
+  rels_hold : ∀ r ∈ rels, r.1.eval RS f.toFun val = r.2.eval RS f.toFun val
+  /-- They imply every other relation. -/
+  extend : ∀ (T : Type u) (RT : CRingData T) (g : AlgHom RR RT) (v : Gen → T),
+    (∀ r ∈ rels, r.1.eval RT g.toFun v = r.2.eval RT g.toFun v) →
+      ∃ l : AlgHom RS RT, (∀ r, l.toFun (f.toFun r) = g.toFun r) ∧ ∀ x, l.toFun (val x) = v x
+
+/-- The identity needs no generators and no relations. -/
+def FinitePresentation.id {R : Type u} (RR : CRingData R) :
+    FinitePresentation (AlgHom.id RR) where
+  Gen := Empty
+  names := []
+  names_complete := fun x => x.elim
+  val := fun x => x.elim
+  generates := fun s => ⟨.coeff s, rfl⟩
+  rels := []
+  rels_hold := fun _ h => nomatch h
+  extend := fun _ _ g _ _ => ⟨g, fun _ => rfl, fun x => x.elim⟩
+
+/-- Composites of finitely presented maps are finitely presented. -/
+noncomputable def FinitePresentation.comp {R S T : Type u} {RR : CRingData R}
+    {RS : CRingData S} {RT : CRingData T} {f : AlgHom RR RS} {g : AlgHom RS RT}
+    (Q : FinitePresentation g) (P : FinitePresentation f) : FinitePresentation (g.comp f) :=
+  let lift : AlgTerm R P.Gen → AlgTerm R (P.Gen ⊕ Q.Gen) := AlgTerm.bind .coeff fun x => .gen (.inl x)
+  let expand : AlgTerm S Q.Gen → AlgTerm R (P.Gen ⊕ Q.Gen) :=
+    AlgTerm.bind (fun s => lift (P.generates s).choose) fun x => .gen (.inr x)
+  have lift_eval : ∀ {U : Type u} (RU : CRingData U) (a : R → U) (v : P.Gen ⊕ Q.Gen → U)
+      (t : AlgTerm R P.Gen), (lift t).eval RU a v = t.eval RU a (fun x => v (.inl x)) :=
+    fun RU a v t => AlgTerm.eval_bind RU a v _ _ t
+  -- If `l` extends the values on `P.Gen`, then `expand t` has the value of `t` along `l`.
+  have expand_eval : ∀ {U : Type u} (RU : CRingData U) (a : R → U) (v : P.Gen ⊕ Q.Gen → U)
+      (l : AlgHom RS RU), (∀ r, l.toFun (f.toFun r) = a r) →
+      (∀ x, l.toFun (P.val x) = v (.inl x)) → ∀ t : AlgTerm S Q.Gen,
+      (expand t).eval RU a v = t.eval RU l.toFun (fun x => v (.inr x)) := by
+    intro U RU a v l ha hv t
+    have hc : (fun s => (lift (P.generates s).choose).eval RU a v) = l.toFun := by
+      funext s
+      have h := _root_.congrArg l.toFun (P.generates s).choose_spec
+      rw [l.map_eval, funext ha, funext hv] at h
+      exact (lift_eval RU a v _).trans h
+    refine (AlgTerm.eval_bind RU a v _ _ t).trans ?_
+    rw [hc]
+    rfl
+  { Gen := P.Gen ⊕ Q.Gen
+    names := P.names.map .inl ++ Q.names.map .inr
+    names_complete := by
+      rintro (x | x)
+      · exact List.mem_append_left _ (List.mem_map_of_mem (P.names_complete x))
+      · exact List.mem_append_right _ (List.mem_map_of_mem (Q.names_complete x))
+    val := Sum.elim (fun x => g.toFun (P.val x)) Q.val
+    generates := by
+      intro s
+      obtain ⟨t, ht⟩ := Q.generates s
+      exact ⟨expand t, (expand_eval RT _ _ g (fun _ => rfl) (fun _ => rfl) t).trans ht⟩
+    rels := P.rels.map (fun r => (lift r.1, lift r.2)) ++
+      Q.rels.map (fun r => (expand r.1, expand r.2))
+    rels_hold := by
+      intro r hr
+      rcases List.mem_append.mp hr with hr | hr
+      · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hr
+        have h := _root_.congrArg g.toFun (P.rels_hold q hq)
+        rw [g.map_eval, g.map_eval] at h
+        exact (lift_eval RT _ (Sum.elim (fun x => g.toFun (P.val x)) Q.val) q.1).trans
+          (h.trans (lift_eval RT _ (Sum.elim (fun x => g.toFun (P.val x)) Q.val) q.2).symm)
+      · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hr
+        exact (expand_eval RT _ _ g (fun _ => rfl) (fun _ => rfl) q.1).trans
+          ((Q.rels_hold q hq).trans
+            (expand_eval RT _ (Sum.elim (fun x => g.toFun (P.val x)) Q.val) g (fun _ => rfl)
+              (fun _ => rfl) q.2).symm)
+    extend := by
+      intro U RU a v hv
+      obtain ⟨l, hl, hlv⟩ := P.extend U RU a (fun x => v (.inl x)) (by
+        intro q hq
+        have h := hv _ (List.mem_append_left _ (List.mem_map_of_mem hq))
+        exact (lift_eval RU _ v q.1).symm.trans (h.trans (lift_eval RU _ v q.2)))
+      obtain ⟨m, hm, hmv⟩ := Q.extend U RU l (fun x => v (.inr x)) (by
+        intro q hq
+        have h := hv _ (List.mem_append_right _ (List.mem_map_of_mem hq))
+        exact (expand_eval RU _ v l hl hlv q.1).symm.trans
+          (h.trans (expand_eval RU _ v l hl hlv q.2)))
+      refine ⟨m, fun r => (hm _).trans (hl r), ?_⟩
+      rintro (x | x)
+      · exact (hm _).trans (hlv x)
+      · exact hmv x }
+
+/-- An étale map: smooth, unramified and of finite presentation. -/
 structure EtaleMap where
   /-- Source ring. -/
   sourceRing : Type u
@@ -181,6 +326,8 @@ structure EtaleMap where
   generators : List targetRing
   /-- The generators generate. -/
   finite_type : Generates map generators
+  /-- The map is of finite presentation. -/
+  presentation : FinitePresentation map
 
 /-- The identity map is étale. -/
 def etaleId (R : Type u) (RR : CRingData R) : EtaleMap where
@@ -194,6 +341,7 @@ def etaleId (R : Type u) (RR : CRingData R) : EtaleMap where
     AlgHom.ext fun s => (hl.left s).trans (hl'.left s).symm
   generators := []
   finite_type := fun _ hf _ _ _ s => hf s
+  presentation := .id RR
 
 /-- Composites of smooth maps are smooth. -/
 theorem IsSmooth.comp {R S T : Type u} {RR : CRingData R} {RS : CRingData S}
@@ -233,10 +381,11 @@ theorem Generates.comp {R S T : Type u} {RR : CRingData R} {RS : CRingData S}
     exact hmul _ _ ha hb
 
 /-- Composites of étale maps are étale. -/
-def etale_comp_is_etale {R S T : Type u} (RR : CRingData R) (RS : CRingData S)
+noncomputable def etale_comp_is_etale {R S T : Type u} (RR : CRingData R) (RS : CRingData S)
     (RT : CRingData T) (f : AlgHom RR RS) (g : AlgHom RS RT)
     (hf : IsSmooth f ∧ IsUnramified f) (hg : IsSmooth g ∧ IsUnramified g)
-    (l : List S) (m : List T) (hl : Generates f l) (hm : Generates g m) : EtaleMap where
+    (l : List S) (m : List T) (hl : Generates f l) (hm : Generates g m)
+    (P : FinitePresentation f) (Q : FinitePresentation g) : EtaleMap where
   sourceRing := R
   targetRing := T
   sourceStr := RR
@@ -246,6 +395,7 @@ def etale_comp_is_etale {R S T : Type u} (RR : CRingData R) (RS : CRingData S)
   unramified := hg.2.comp hf.2
   generators := l.map g.toFun ++ m
   finite_type := hm.comp hl
+  presentation := Q.comp P
 
 /-- Two lifts along an étale map agree, as a computational path. -/
 noncomputable def EtaleMap.lift_path (e : EtaleMap) {B C : Type u} {RB : CRingData B}
@@ -505,6 +655,13 @@ structure EtaleLES.{u_1, u_2, u_3, u_4} (X : SchemeData.{u_1}) where
   include' : (n : Nat) → cohomF'.group n → cohomF.group n
   /-- The map induced by F → F''. -/
   project : (n : Nat) → cohomF.group n → cohomF''.group n
+  /-- The three maps are homomorphisms. -/
+  connecting_add : ∀ n a b, connecting n ((cohomF''.groupStr n).add a b) =
+    (cohomF'.groupStr (n + 1)).add (connecting n a) (connecting n b)
+  include_add : ∀ n a b, include' n ((cohomF'.groupStr n).add a b) =
+    (cohomF.groupStr n).add (include' n a) (include' n b)
+  project_add : ∀ n a b, project n ((cohomF.groupStr n).add a b) =
+    (cohomF''.groupStr n).add (project n a) (project n b)
   /-- Exactness at H^n(F). -/
   exact_middle : ∀ n y, project n y = (cohomF''.groupStr n).zero ↔ ∃ x, include' n x = y
   /-- Exactness at H^n(F''). -/

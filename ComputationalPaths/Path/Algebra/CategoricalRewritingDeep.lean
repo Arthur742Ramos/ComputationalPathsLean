@@ -10,8 +10,10 @@
 
   * `ARS.Confluent.joinable_of_path` (Church-Rosser): in a confluent system, two points
     joined by a path reduce to a common point.
-  * `Convergent.path_iff`: in a convergent system, two points are joined by a path exactly
-    when they have the same normal form.  `Convergent.hasNF` finds the normal form.
+  * `ARS.Confluent.path_iff`: in a confluent system, two points with given normal forms are
+    joined by a path exactly when the normal forms agree.
+  * `ARS.Terminating.hasNF`: in a terminating system every point has a normal form.  This is
+    an existence proof and computes nothing.
   * `subTwo_path_iff`: for the system `n + 2 → n`, paths join exactly the numbers of the
     same parity.  `fork_not_confluent` is a system that is not confluent.
 
@@ -565,31 +567,38 @@ theorem congrArg_trans_naturality_left {a b c : α}
     congrArg (Path.trans r) σ.eq = (whiskerL r σ).eq := rfl
 
 -- ============================================================
--- §15  Coherent presentations
+-- §15  Boundaries of cells
 -- ============================================================
 
-/-- Generating 1-cells and 2-cells, where the boundary of each 2-cell is generated. -/
-structure CoherentPres (α : Type) where
+/-- Boundary data for cells: a list of 1-cells, given by their endpoints, and a list of
+2-cells, given by the two 1-cells on their boundary.  This is combinatorial data only.
+It is not linked to a rewriting system or its paths, and it doesn't say that the 2-cells
+fill every loop, so it is not a coherent presentation. -/
+structure CellBoundaries (α : Type) where
   generators1 : List (α × α)
   generators2 : List ((α × α) × (α × α))
-  complete    : ∀ g, g ∈ generators2 → g.1 ∈ generators1 ∧ g.2 ∈ generators1
+  /-- The boundary of each 2-cell is in the list of 1-cells. -/
+  supported   : ∀ g, g ∈ generators2 → g.1 ∈ generators1 ∧ g.2 ∈ generators1
+  /-- The two 1-cells on the boundary of a 2-cell are parallel. -/
+  parallel    : ∀ g, g ∈ generators2 → g.1 = g.2
 
-/-- Coherent presentation generators have declared 1-cell boundaries. -/
-theorem coherent_dim_nonneg (C : CoherentPres α) :
-    ∀ g, g ∈ C.generators2 → g.1 ∈ C.generators1 ∧ g.2 ∈ C.generators1 :=
-  C.complete
+/-- The 1-cells of `collapse`, with a 2-cell from each rule to itself. -/
+def collapseBoundaries : CellBoundaries Nat where
+  generators1 := collapseConvergent.rules
+  generators2 := collapseConvergent.rules.map fun r => (r, r)
+  supported := by
+    intro g hg
+    obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hg
+    exact ⟨hr, hr⟩
+  parallel := by
+    intro g hg
+    obtain ⟨r, _, rfl⟩ := List.mem_map.mp hg
+    rfl
 
-/-- A named projection for the boundary support carried by a coherent presentation. -/
-theorem coherentPres_generator_supported (C : CoherentPres α)
-    {g : (α × α) × (α × α)} (hg : g ∈ C.generators2) :
-    g.1 ∈ C.generators1 ∧ g.2 ∈ C.generators1 :=
-  C.complete g hg
-
-/-- Any two presentations with same 2-cell generators
-    produce the same quotient (2-cell uniqueness). -/
-theorem coherent_pres_unique {p q : Path R a b}
-    (_C : CoherentPres α) (σ τ : Cell2 p q) : σ = τ :=
-  cell2_unique σ τ
+/-- Two rules with different sources don't bound a 2-cell. -/
+theorem CellBoundaries.not_mem_of_ne (C : CellBoundaries α) {r s : α × α}
+    (h : r ≠ s) : (r, s) ∉ C.generators2 :=
+  fun hg => h (C.parallel _ hg)
 
 -- ============================================================
 -- §16  Path algebra transport and functoriality

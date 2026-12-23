@@ -8,6 +8,7 @@ rewrite witnesses for both cancellation directions.
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Equivalence
@@ -214,6 +215,124 @@ noncomputable def inducedPathEquiv (E : CategoricalEquivalence C D F G) (x y : C
   right_inv := map_unmap_rweq (E := E)
 
 end InducedPathEquivalence
+
+/-! ## When such data exist
+
+Every law of a `CategoricalEquivalence` is a rewrite equality between parallel
+paths, so it holds for any choice of paths.  What remains is a condition on the
+objects: `F` and `G` have to be inverse to each other. -/
+
+section Existence
+
+open QuotientPathInduction (rweqAny)
+
+variable {C : Type u} {D : Type v} {F : C → D} {G : D → C}
+
+/-- `G` undoes `F` on objects. -/
+noncomputable def objectLeftInverse (E : CategoricalEquivalence C D F G) (x : C) :
+    Path (G (F x)) x :=
+  (E.unitIso x).inv
+
+/-- `F` undoes `G` on objects. -/
+noncomputable def objectRightInverse (E : CategoricalEquivalence C D F G) (y : D) :
+    Path (F (G y)) y :=
+  (E.counitIso y).hom
+
+/-- An isomorphism witness with one rewrite step in each direction. -/
+noncomputable def isoWitnessOfEq {A : Type u} {a b : A} (h : a = b) : IsoWitness a b where
+  hom := Path.ofEq h
+  inv := Path.ofEq h.symm
+  hom_inv := rweqAny _ _
+  inv_hom := rweqAny _ _
+
+/-- Mutually inverse functions give a categorical equivalence with one-step units. -/
+noncomputable def ofInverse (hl : ∀ x, G (F x) = x) (hr : ∀ y, F (G y) = y) :
+    CategoricalEquivalence C D F G where
+  unitIso x := isoWitnessOfEq (hl x).symm
+  counitIso y := isoWitnessOfEq (hr y)
+  unit_naturality _ := rweqAny _ _
+  counit_naturality _ := rweqAny _ _
+  map_unit_hom _ := rweqAny _ _
+  map_unit_inv _ := rweqAny _ _
+
+/-- The data exist exactly when the two functions are inverse to each other. -/
+theorem nonempty_iff :
+    Nonempty (CategoricalEquivalence C D F G) ↔
+      (∀ x, G (F x) = x) ∧ ∀ y, F (G y) = y :=
+  ⟨fun ⟨E⟩ => ⟨fun x => (objectLeftInverse E x).toEq, fun y => (objectRightInverse E y).toEq⟩,
+    fun h => ⟨ofInverse h.1 h.2⟩⟩
+
+/-- No functions make `Bool` and `Unit` equivalent. -/
+theorem no_equivalence_bool_unit (F : Bool → Unit) (G : Unit → Bool) :
+    ¬ Nonempty (CategoricalEquivalence Bool Unit F G) := by
+  rw [nonempty_iff]
+  rintro ⟨h, -⟩
+  have h₁ := h true
+  have h₂ := h false
+  rw [show F true = F false from rfl, h₂] at h₁
+  exact Bool.noConfusion h₁
+
+/-- A `RwPathEquiv` only needs functions in both directions, so it exists exactly
+when the two equalities are equivalent.  For `inducedPathEquiv` this says that
+`F` is injective. -/
+theorem rwPathEquiv_nonempty_iff {A : Type u} {B : Type v} {a₁ a₂ : A} {b₁ b₂ : B} :
+    Nonempty (RwPathEquiv a₁ a₂ b₁ b₂) ↔ (a₁ = a₂ ↔ b₁ = b₂) :=
+  ⟨fun ⟨e⟩ => ⟨fun h => (e.toFun (Path.ofEq h)).toEq, fun h => (e.invFun (Path.ofEq h)).toEq⟩,
+    fun h => ⟨
+      { toFun := fun p => Path.ofEq (h.mp p.toEq)
+        invFun := fun q => Path.ofEq (h.mpr q.toEq)
+        left_inv := fun _ => rweqAny _ _
+        right_inv := fun _ => rweqAny _ _ }⟩⟩
+
+end Existence
+
+/-! ## The round trip on traces
+
+`unmap_map_rweq` can't be an equality of paths: the round trip also records the
+two units. -/
+
+section RoundTrip
+
+variable {C : Type u} {D : Type v} {F : C → D} {G : D → C}
+
+/-- The trace of the round trip contains the traces of both units. -/
+theorem steps_unmap_map (E : CategoricalEquivalence C D F G) {x y : C} (p : Path x y) :
+    (unmapPath E (mapPath E p)).steps.length =
+      (E.unitIso x).hom.steps.length + p.steps.length + (E.unitIso y).inv.steps.length := by
+  simp [unmapPath, mapPath]
+  omega
+
+/-- With one-step units the round trip is never the path that one started from. -/
+theorem unmap_map_ne (hl : ∀ x, G (F x) = x) (hr : ∀ y, F (G y) = y)
+    {x y : C} (p : Path x y) :
+    unmapPath (ofInverse hl hr) (mapPath (ofInverse hl hr) p) ≠ p := by
+  intro h
+  have h' := _root_.congrArg (fun q : Path x y => q.steps.length) h
+  simp only [steps_unmap_map] at h'
+  simp [ofInverse, isoWitnessOfEq] at h'
+  omega
+
+/-- Translation of the integers by one, with translation by minus one as inverse. -/
+noncomputable def shiftEquivalence :
+    CategoricalEquivalence Int Int (fun n => n + 1) (fun n => n - 1) :=
+  ofInverse (fun n => by omega) (fun n => by omega)
+
+/-- The identity with reflexive units. -/
+noncomputable def identityEquivalence (C : Type u) :
+    CategoricalEquivalence C C (fun x => x) (fun x => x) where
+  unitIso x := ⟨Path.refl x, Path.refl x, .refl _, .refl _⟩
+  counitIso x := ⟨Path.refl x, Path.refl x, .refl _, .refl _⟩
+  unit_naturality _ := QuotientPathInduction.rweqAny _ _
+  counit_naturality _ := QuotientPathInduction.rweqAny _ _
+  map_unit_hom _ := .refl _
+  map_unit_inv _ := .refl _
+
+/-- For the identity with reflexive units the round trip is an equality. -/
+theorem identity_unmap_map {x y : C} (p : Path x y) :
+    unmapPath (identityEquivalence C) (mapPath (identityEquivalence C) p) = p := by
+  simp [unmapPath, mapPath, identityEquivalence]
+
+end RoundTrip
 
 end PathInfrastructure
 

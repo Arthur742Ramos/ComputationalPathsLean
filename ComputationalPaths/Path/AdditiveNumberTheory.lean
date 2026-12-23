@@ -1,235 +1,199 @@
 /-
-# Additive number theory via computational paths
+# Additive Number Theory
 
-This module provides a lightweight, axioms-free formalization of additive number
-theory in the computational paths setting. We model Waring's problem, Goldbach
-representations, Vinogradov's theorem, and the circle method as formal data
-equipped with Path witnesses for additive decompositions.
+Representations of natural numbers as sums: of powers (Waring's problem), of two
+primes (Goldbach's problem) and of three primes (Vinogradov's theorem). The
+general statements on primes are not proved here, only checked for small
+numbers. For the circle method the module proves the identity it starts from: the
+number of representations is a coefficient of a power of a generating function.
 
 ## Key Results
 
-- `AdditiveStructure` and `AdditiveDecomposition`
-- `AdditiveFunction` and `AdditiveStep`
-- `WaringProblem`, `GoldbachProblem`, `VinogradovProblem`
-- `CircleMethodData`
+- `WaringRepresentation`: a number as a sum of `k`-th powers
+- `four_squares`, `seven_not_three_squares`: four squares are enough, three are not
+- `twenty_three_not_eight_cubes`: some number needs nine cubes
+- `goldbach_small`, `eleven_not_goldbach`: Goldbach's problem up to 40, and for 11
+- `vinogradov_small`: sums of three primes up to 40
+- `representation_count`: the number of representations as a coefficient
 
 ## References
 
-- Hardy and Littlewood, "Some Problems of Partitio Numerorum"
-- Vinogradov, "The Method of Trigonometric Sums in the Theory of Numbers"
-- Vaughan, "The Hardy-Littlewood Method"
 - Nathanson, "Additive Number Theory: The Classical Bases"
+- Vaughan, "The Hardy-Littlewood Method"
 -/
 
-import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Polynomial.BigOperators
+import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.NumberTheory.SumFourSquares
+import Mathlib.Tactic.IntervalCases
 
 namespace ComputationalPaths
 namespace Path
-
-universe u v w
-
-/-! ## Additive structures -/
-
-/-- An additive structure with Path witnesses for the basic laws. -/
-structure AdditiveStructure where
-  /-- Carrier type. -/
-  carrier : Type u
-  /-- Additive zero. -/
-  zero : carrier
-  /-- Addition. -/
-  add : carrier -> carrier -> carrier
-  /-- Associativity. -/
-  add_assoc : forall a b c, Path (add (add a b) c) (add a (add b c))
-  /-- Commutativity. -/
-  add_comm : forall a b, Path (add a b) (add b a)
-  /-- Left identity. -/
-  zero_add : forall a, Path (add zero a) a
-  /-- Right identity. -/
-  add_zero : forall a, Path (add a zero) a
-
-namespace AdditiveStructure
-
-/-- Sum of the first `n` terms of a sequence. -/
-noncomputable def sum (A : AdditiveStructure) (f : Nat -> A.carrier) : Nat -> A.carrier
-  | 0 => A.zero
-  | n + 1 => A.add (sum A f n) (f n)
-
-/-- Congruence on the left input of addition. -/
-noncomputable def add_path_left (A : AdditiveStructure) {a b : A.carrier} (p : Path a b)
-    (c : A.carrier) : Path (A.add a c) (A.add b c) :=
-  Path.congrArg (fun x => A.add x c) p
-
-/-- Two-term sum path used in Goldbach-style decompositions. -/
-noncomputable def sum_two_path (A : AdditiveStructure) (p q : A.carrier) :
-    Path (sum A (fun i => match i with | 0 => p | _ => q) 2)
-      (A.add p q) :=
-  add_path_left A (A.zero_add p) q
-
-/-- Three-term sum path used in Vinogradov-style decompositions. -/
-noncomputable def sum_three_path (A : AdditiveStructure) (p q r : A.carrier) :
-    Path (sum A (fun i => match i with | 0 => p | 1 => q | _ => r) 3)
-      (A.add p (A.add q r)) :=
-  Path.trans
-    (add_path_left A (sum_two_path A p q) r)
-    (A.add_assoc p q r)
-
-end AdditiveStructure
-
-/-! ## Additive decompositions -/
-
-/-- An additive decomposition of a target value. -/
-structure AdditiveDecomposition (A : AdditiveStructure) (target : A.carrier) where
-  /-- Number of summands. -/
-  length : Nat
-  /-- Summand sequence. -/
-  terms : Nat -> A.carrier
-  /-- Path witness for the additive decomposition. -/
-  sumPath : Path (AdditiveStructure.sum A terms length) target
-
-/-! ## Additive functions and steps -/
-
-/-- An additive counting or representation function. -/
-structure AdditiveFunction (S : Type u) (V : Type v) where
-  /-- Evaluation. -/
-  eval : S -> V
-
-namespace AdditiveFunction
-
-/-- Pointwise Path equality between additive functions. -/
-noncomputable def PointwisePath {S : Type u} {V : Type v} (F G : AdditiveFunction S V) :
-    Type (max u v) :=
-  forall s : S, Path (F.eval s) (G.eval s)
-
-end AdditiveFunction
-
-/-- Rewrite steps between additive presentations. -/
-inductive AdditiveStep {S : Type u} {V : Type v} :
-    AdditiveFunction S V -> AdditiveFunction S V -> Type (max u v) where
-  /-- Step justified by an explicit decomposition. -/
-  | byDecomposition (F G : AdditiveFunction S V)
-      (h : AdditiveFunction.PointwisePath F G) : AdditiveStep F G
-  /-- Step justified by Waring's problem. -/
-  | byWaring (F G : AdditiveFunction S V)
-      (h : AdditiveFunction.PointwisePath F G) : AdditiveStep F G
-  /-- Step justified by Goldbach representations. -/
-  | byGoldbach (F G : AdditiveFunction S V)
-      (h : AdditiveFunction.PointwisePath F G) : AdditiveStep F G
-  /-- Step justified by Vinogradov's theorem. -/
-  | byVinogradov (F G : AdditiveFunction S V)
-      (h : AdditiveFunction.PointwisePath F G) : AdditiveStep F G
-  /-- Step justified by the circle method. -/
-  | byCircleMethod (F G : AdditiveFunction S V)
-      (h : AdditiveFunction.PointwisePath F G) : AdditiveStep F G
-
-namespace AdditiveStep
-
-/-- Build a decomposition step from a pointwise Path. -/
-noncomputable def ofPointwisePath {S : Type u} {V : Type v} {F G : AdditiveFunction S V}
-    (h : AdditiveFunction.PointwisePath F G) : AdditiveStep F G :=
-  AdditiveStep.byDecomposition F G h
-
-end AdditiveStep
+namespace AdditiveNumberTheory
 
 /-! ## Waring's problem -/
 
-/-- Waring representation: a sum of k-th powers. -/
-structure WaringRepresentation (A : AdditiveStructure)
-    (power : Nat -> A.carrier -> A.carrier) (k : Nat) (n : A.carrier) where
-  /-- Number of summands. -/
-  length : Nat
-  /-- Underlying terms. -/
-  terms : Nat -> A.carrier
-  /-- Path witness for the k-th power sum. -/
-  sumPath : Path
-    (AdditiveStructure.sum A (fun i => power k (terms i)) length) n
+/-- A representation of `n` as a sum of `length` powers with the exponent `k`. -/
+structure WaringRepresentation (k length n : Nat) where
+  /-- The numbers whose powers are added. -/
+  terms : Fin length → Nat
+  /-- The sum of the powers. -/
+  sumPath : Path (∑ i, terms i ^ k) n
 
-/-- Waring problem data with uniform length control. -/
-structure WaringProblem (A : AdditiveStructure) where
-  /-- Power operation. -/
-  power : Nat -> A.carrier -> A.carrier
-  /-- Number of summands g(k). -/
-  g : Nat -> Nat
-  /-- Waring representations. -/
-  representation : forall k n, WaringRepresentation A power k n
-  /-- Path witness that the representation length equals g(k). -/
-  lengthPath : forall k n, Path (representation k n).length (g k)
+/-- Every number is a sum of four squares (Lagrange). -/
+theorem four_squares (n : Nat) : Nonempty (WaringRepresentation 2 4 n) := by
+  obtain ⟨a, b, c, d, h⟩ := Nat.sum_four_squares n
+  refine ⟨⟨![a, b, c, d], Path.stepChain ?_⟩⟩
+  simpa [Fin.sum_univ_four] using h
 
-/-! ## Prime predicates and Goldbach representations -/
+/-- The number 7 is not a sum of three squares, so four are needed. -/
+theorem seven_not_three_squares : IsEmpty (WaringRepresentation 2 3 7) := by
+  refine ⟨fun w => ?_⟩
+  have h := w.sumPath.toEq
+  rw [Fin.sum_univ_three] at h
+  have b : ∀ i, w.terms i ^ 2 ≤ 7 → w.terms i ≤ 2 := fun i hi => by
+    by_contra h1
+    have : 3 ^ 2 ≤ w.terms i ^ 2 := Nat.pow_le_pow_left (by omega) 2
+    omega
+  have h0 := b 0 (by omega)
+  have h1 := b 1 (by omega)
+  have h2 := b 2 (by omega)
+  generalize w.terms 0 = x at *
+  generalize w.terms 1 = y at *
+  generalize w.terms 2 = z at *
+  interval_cases x <;> interval_cases y <;> interval_cases z <;> omega
 
-/-- A prime predicate as a Type-valued predicate. -/
-structure PrimePredicate (N : Type u) where
-  /-- Predicate for primality. -/
-  isPrime : N -> Type u
+/-- The number 23 is not a sum of eight cubes: a cube of at most 23 is 0, 1 or 8, and 23 is
+`8 + 8 + 7`. -/
+theorem twenty_three_not_eight_cubes : IsEmpty (WaringRepresentation 3 8 23) := by
+  refine ⟨fun w => ?_⟩
+  have h := w.sumPath.toEq
+  have b : ∀ i, ∃ u v, w.terms i ^ 3 = u + 8 * v ∧ u + v ≤ 1 := by
+    intro i
+    have h1 : w.terms i ^ 3 ≤ 23 :=
+      (Finset.single_le_sum (f := fun i => w.terms i ^ 3) (fun _ _ => Nat.zero_le _)
+        (Finset.mem_univ i)).trans h.le
+    have h2 : w.terms i ≤ 2 := by
+      by_contra h3
+      have : 3 ^ 3 ≤ w.terms i ^ 3 := Nat.pow_le_pow_left (by omega) 3
+      omega
+    generalize w.terms i = x at *
+    interval_cases x
+    · exact ⟨0, 0, rfl, by decide⟩
+    · exact ⟨1, 0, rfl, by decide⟩
+    · exact ⟨0, 1, rfl, by decide⟩
+  choose u v h1 h2 using b
+  have h3 : ∑ i, w.terms i ^ 3 = ∑ i, u i + 8 * ∑ i, v i := by
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl (fun i _ => h1 i)
+  have h4 : ∑ i, u i + ∑ i, v i ≤ 8 := by
+    rw [← Finset.sum_add_distrib]
+    simpa using Finset.sum_le_card_nsmul Finset.univ (fun i => u i + v i) 1 (fun i _ => h2 i)
+  omega
 
-/-- A Goldbach representation of a number as a sum of two primes. -/
-structure GoldbachRepresentation (A : AdditiveStructure)
-    (prime : PrimePredicate A.carrier) (n : A.carrier) where
-  /-- First prime. -/
-  p : A.carrier
-  /-- Second prime. -/
-  q : A.carrier
-  /-- Primality of p. -/
-  pPrime : prime.isPrime p
-  /-- Primality of q. -/
-  qPrime : prime.isPrime q
-  /-- Path witness for p + q = n. -/
-  sumPath : Path (A.add p q) n
+/-- Nine cubes are enough for 23. -/
+noncomputable def twenty_three_nine_cubes : WaringRepresentation 3 9 23 where
+  terms := ![2, 2, 1, 1, 1, 1, 1, 1, 1]
+  sumPath := Path.stepChain (by decide)
 
-/-- Goldbach problem data: even numbers admit Goldbach representations. -/
-structure GoldbachProblem (A : AdditiveStructure) (prime : PrimePredicate A.carrier) where
-  /-- Even predicate. -/
-  even : A.carrier -> Type u
-  /-- Goldbach representation for even numbers. -/
-  representation : forall n, even n -> GoldbachRepresentation A prime n
+/-! ## Sums of primes -/
 
-/-! ## Vinogradov's theorem framework -/
+/-- A representation of `n` as a sum of two primes. -/
+structure GoldbachRepresentation (n : Nat) where
+  /-- The first prime. -/
+  p : Nat
+  /-- The second prime. -/
+  q : Nat
+  /-- `p` is prime. -/
+  pPrime : p.Prime
+  /-- `q` is prime. -/
+  qPrime : q.Prime
+  /-- The sum. -/
+  sumPath : Path (p + q) n
 
-/-- A Vinogradov representation as a sum of three primes. -/
-structure VinogradovRepresentation (A : AdditiveStructure)
-    (prime : PrimePredicate A.carrier) (n : A.carrier) where
-  /-- Prime summands. -/
-  p : A.carrier
-  q : A.carrier
-  r : A.carrier
-  /-- Primality witnesses. -/
-  pPrime : prime.isPrime p
-  qPrime : prime.isPrime q
-  rPrime : prime.isPrime r
-  /-- Path witness for p + q + r = n. -/
-  sumPath : Path (A.add p (A.add q r)) n
+/-- A representation of `n` as a sum of three primes. -/
+structure VinogradovRepresentation (n : Nat) where
+  /-- The first prime. -/
+  p : Nat
+  /-- The sum of the other two. -/
+  rest : Nat
+  /-- `p` is prime. -/
+  pPrime : p.Prime
+  /-- The other two primes. -/
+  others : GoldbachRepresentation rest
+  /-- The sum. -/
+  sumPath : Path (p + rest) n
 
-/-- Vinogradov problem data: large odd numbers are sums of three primes. -/
-structure VinogradovProblem (A : AdditiveStructure)
-    (prime : PrimePredicate A.carrier) where
-  /-- Odd predicate. -/
-  odd : A.carrier -> Type u
-  /-- Largeness predicate. -/
-  large : A.carrier -> Type u
-  /-- Vinogradov representation for odd large numbers. -/
-  representation :
-    forall n, odd n -> large n -> VinogradovRepresentation A prime n
+/-- Goldbach's problem for the even numbers from 4 to 40. -/
+theorem goldbach_small (n : Nat) (h : 2 ≤ n) (h' : n ≤ 20) :
+    Nonempty (GoldbachRepresentation (2 * n)) := by
+  have key : ∀ n ∈ Finset.Icc 2 20, ∃ p ∈ Finset.range (2 * n + 1),
+      p.Prime ∧ (2 * n - p).Prime := by
+    decide
+  obtain ⟨p, hp, h1, h2⟩ := key n (Finset.mem_Icc.2 ⟨h, h'⟩)
+  have h3 := Finset.mem_range.1 hp
+  exact ⟨⟨p, 2 * n - p, h1, h2, Path.stepChain (by omega)⟩⟩
 
-/-! ## Circle method data -/
+/-- An odd number is a sum of two primes only if it is 2 more than a prime. -/
+theorem goldbach_odd (n : Nat) (hn : n % 2 = 1) :
+    Nonempty (GoldbachRepresentation n) ↔ (n - 2).Prime ∧ 2 ≤ n := by
+  constructor
+  · rintro ⟨⟨p, q, hp, hq, h⟩⟩
+    have h1 := h.toEq
+    rcases hp.eq_two_or_odd with rfl | h2
+    · have h3 : n - 2 = q := by omega
+      exact ⟨h3 ▸ hq, by omega⟩
+    · rcases hq.eq_two_or_odd with rfl | h3
+      · have h4 : n - 2 = p := by omega
+        exact ⟨h4 ▸ hp, by omega⟩
+      · omega
+  · rintro ⟨h, h'⟩
+    exact ⟨⟨2, n - 2, Nat.prime_two, h, Path.stepChain (by omega)⟩⟩
 
-/-- Data for the circle method decomposition. -/
-structure CircleMethodData (S : Type u) (A : AdditiveStructure) where
-  /-- Total contribution. -/
-  total : AdditiveFunction S A.carrier
-  /-- Major arc contribution. -/
-  major : AdditiveFunction S A.carrier
-  /-- Minor arc contribution. -/
-  minor : AdditiveFunction S A.carrier
-  /-- Path witness for total = major + minor. -/
-  split : forall s, Path (total.eval s) (A.add (major.eval s) (minor.eval s))
+/-- The number 11 is not a sum of two primes. -/
+theorem eleven_not_goldbach : IsEmpty (GoldbachRepresentation 11) := by
+  refine ⟨fun w => ?_⟩
+  exact absurd ((goldbach_odd 11 rfl).1 ⟨w⟩).1 (by decide)
 
-/-! ## Summary -/
+/-- Every number from 6 to 40 is a sum of three primes. -/
+theorem vinogradov_small (n : Nat) (h : 6 ≤ n) (h' : n ≤ 40) :
+    Nonempty (VinogradovRepresentation n) := by
+  rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
+  · obtain ⟨w⟩ := goldbach_small (m - 1) (by omega) (by omega)
+    exact ⟨⟨2, 2 * (m - 1), Nat.prime_two, w, Path.stepChain (by omega)⟩⟩
+  · obtain ⟨w⟩ := goldbach_small (m - 1) (by omega) (by omega)
+    exact ⟨⟨3, 2 * (m - 1), Nat.prime_three, w, Path.stepChain (by omega)⟩⟩
 
-/-!
-We introduced additive structures and decomposition witnesses, then packaged
-classical additive number theory statements (Waring, Goldbach, Vinogradov) and
-the circle method as Path-based data. The `AdditiveStep` relation records the
-rewrite steps between additive presentations.
--/
+/-! ## The circle method -/
 
+open Polynomial in
+/-- The generating function of a finite set. -/
+noncomputable def generating (A : Finset Nat) : Nat[X] := ∑ a ∈ A, X ^ a
+
+/-- The number of representations of `n` as a sum of an element of `A` and one of `B`. -/
+def representations (A B : Finset Nat) (n : Nat) : Nat :=
+  ((A ×ˢ B).filter (fun p => p.1 + p.2 = n)).card
+
+/-- It is a coefficient of the product of the generating functions. -/
+noncomputable def representation_count (A B : Finset Nat) (n : Nat) :
+    Path ((generating A * generating B).coeff n) (representations A B n) :=
+  Path.stepChain (by
+    unfold generating representations
+    rw [Finset.sum_mul_sum, ← Finset.sum_product', Polynomial.finsetSum_coeff,
+      Finset.card_filter]
+    refine Finset.sum_congr rfl (fun p _ => ?_)
+    rw [← pow_add, Polynomial.coeff_X_pow]
+    exact if_congr eq_comm rfl rfl)
+
+/-- For the primes up to 10 there are three representations of 10 and none of 11. -/
+theorem representations_example :
+    representations {2, 3, 5, 7} {2, 3, 5, 7} 10 = 3 ∧
+      representations {2, 3, 5, 7} {2, 3, 5, 7} 11 = 0 := by
+  decide
+
+end AdditiveNumberTheory
 end Path
 end ComputationalPaths
