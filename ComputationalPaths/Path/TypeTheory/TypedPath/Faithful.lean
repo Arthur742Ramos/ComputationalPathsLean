@@ -1,4 +1,4 @@
-import ComputationalPaths.Path.TypeTheory.TypedPath.Model
+import ComputationalPaths.Path.TypeTheory.TypedPath.Presented
 import ComputationalPaths.Path.Rewrite.GroupoidConfluence
 import ComputationalPaths.Path.Rewrite.TraceCollapse
 
@@ -9,8 +9,10 @@ import ComputationalPaths.Path.Rewrite.TraceCollapse
 the groupoid laws alone identify them.  Products, functions, beta, eta and
 interchange add no equation between base paths, in any context.
 
-The proof interprets the calculus in groupoids with the free groupoid on `G` at
-the base type, and reads the class of a base path off its interpretation.
+This is `embedR_eq_iff` of `Presented.lean` for the empty set of relations.  The
+proof there interprets the calculus in groupoids with the presented groupoid at
+the base type, here the free groupoid on `G`, and reads the class of a base path
+off its interpretation.
 
 The end of the file has two concrete graphs.  On the circle the `n`-fold loops
 are pairwise distinct, while `QuotientPathInduction.rweqAny` identifies the
@@ -53,96 +55,17 @@ def trans {v w x : G.Vertex} : BaseClass G v w → BaseClass G w x → BaseClass
 
 end BaseClass
 
-/-- Arrows of the free groupoid. -/
-structure FreeArrow (G : Graph.{u}) where
-  dom : G.Vertex
-  cod : G.Vertex
-  cls : BaseClass G dom cod
-
-/-- The free groupoid on a graph. -/
-def freeGpd (G : Graph.{u}) : Gpd.{u} where
-  Ob := G.Vertex
-  Ar := FreeArrow G
-  src p := p.dom
-  tgt p := p.cod
-  one v := ⟨v, v, (BasePath.refl v).cls⟩
-  inv p := ⟨_, _, p.cls.symm⟩
-  mul p q h := ⟨p.dom, q.cod, p.cls.trans (h ▸ q.cls)⟩
-  src_one _ := rfl
-  tgt_one _ := rfl
-  src_inv _ := rfl
-  tgt_inv _ := rfl
-  src_mul _ _ _ := rfl
-  tgt_mul _ _ _ := rfl
-  one_mul x p h := by
-    obtain ⟨v, w, p⟩ := p
-    cases h
-    induction p using Quotient.ind with | _ p =>
-    exact congrArg (FreeArrow.mk _ _) (BasePath.cls_eq_iff.2 (.refl_trans p))
-  mul_one p x h := by
-    obtain ⟨v, w, p⟩ := p
-    cases h
-    induction p using Quotient.ind with | _ p =>
-    exact congrArg (FreeArrow.mk _ _) (BasePath.cls_eq_iff.2 (.trans_refl p))
-  mul_inv p h := by
-    obtain ⟨v, w, p⟩ := p
-    induction p using Quotient.ind with | _ p =>
-    exact congrArg (FreeArrow.mk _ _) (BasePath.cls_eq_iff.2 (.trans_symm p))
-  inv_mul p h := by
-    obtain ⟨v, w, p⟩ := p
-    induction p using Quotient.ind with | _ p =>
-    exact congrArg (FreeArrow.mk _ _) (BasePath.cls_eq_iff.2 (.symm_trans p))
-  assoc p q r h h' k k' := by
-    obtain ⟨v, w, p⟩ := p
-    obtain ⟨w', x, q⟩ := q
-    obtain ⟨x', y, r⟩ := r
-    cases h; cases k
-    induction p using Quotient.ind with | _ p =>
-    induction q using Quotient.ind with | _ q =>
-    induction r using Quotient.ind with | _ r =>
-    exact congrArg (FreeArrow.mk _ _) (BasePath.cls_eq_iff.2 (.assoc p q r))
-
-/-- The interpretation of `G` in its own free groupoid. -/
-def freeInterp (G : Graph.{u}) : Interp G where
-  B := freeGpd G
-  vertex v := v
-  edge {v w} e := ⟨v, w, (BasePath.edge e).cls⟩
-  src_edge _ := rfl
-  tgt_edge _ := rfl
-
-/-- Every type of a model has a point as soon as the base has one. -/
-def Interp.point (M : Interp G) (x : M.B.Ob) : ∀ A, (M.ty A).Ob
-  | .base => x
-  | .prod A B => (M.point x A, M.point x B)
-  | .arr _ B =>
-    { ob := fun _ => M.point x B
-      ar := fun _ => (M.ty B).one (M.point x B)
-      src_ar := fun _ => (M.ty B).src_one _
-      tgt_ar := fun _ => (M.ty B).tgt_one _
-      ar_one := fun _ => rfl
-      ar_mul := fun _ _ _ => ((M.ty B).one_mul _ _ _).symm }
+/-- The interpretation of `G` in its own free groupoid, the groupoid presented
+by `G` with no relations. -/
+abbrev freeInterp (G : Graph.{u}) : Interp G := (Relations.none G).interp
 
 /-! ## Faithfulness -/
-
-/-- An embedded base path is interpreted by its own class. -/
-theorem path_embed {v w : G.Vertex} (p : BasePath G v w) (γ : ((freeInterp G).ctx Γ).Ob) :
-    ((freeInterp G).path (embed p)).app γ = ⟨v, w, p.cls⟩ := by
-  induction p with
-  | edge e => rfl
-  | refl v => rfl
-  | symm p ih => exact congrArg (freeGpd G).inv ih
-  | trans p q ih ih' =>
-      exact
-        Gpd.mul_congr (freeGpd G) ih ih' (by rw [ih, ih']; rfl) rfl
 
 /-- **Distinct loops stay distinct.**  If the typed path calculus identifies two
 base paths, in any context, then the groupoid laws already do. -/
 theorem embed_faithful {v w : G.Vertex} {p q : BasePath G v w}
-    (h : PathEq (embed (Γ := Γ) p) (embed q)) : BaseEq p q := by
-  have e := (freeInterp G).sound h fun A _ => (freeInterp G).point v A
-  rw [path_embed, path_embed] at e
-  injection e with _ _ e
-  exact BasePath.cls_eq_iff.1 (eq_of_heq (heq_of_eq e))
+    (h : PathEq (embed (Γ := Γ) p) (embed q)) : BaseEq p q :=
+  baseEqR_none.1 (embedR_faithful (pathEqR_none.2 h))
 
 /-- Conservativity: on base paths the calculus proves the groupoid laws and
 nothing more. -/
