@@ -761,6 +761,31 @@ theorem twistedSub_inst (w : M.Twist) {u u' : Tm G Γ B} (q : PathTm u u') (γ :
 /-- Path terms with every computation step interpreted by an identity. -/
 abbrev path {a b : Tm G Γ A} (p : PathTm a b) : Nat (M.tm a) (M.tm b) := M.twisted (.one M) p
 
+theorem path_ren {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (ρ : Ren Γ Δ) (γ),
+    (M.path (p.ren ρ)).app γ = (M.path p).app fun A x => γ A (ρ A x) :=
+  M.twisted_ren _ p
+
+theorem path_subst {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (σ : Sub G Γ Δ) (γ),
+    (M.path (p.subst σ)).app γ = (M.path p).app (M.sub σ γ) :=
+  M.twisted_subst _ p
+
+/-- The value of a path of substitutions, with every computation step interpreted
+by an identity. -/
+abbrev subPath {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ : (M.ctx Δ).Ob) : (M.ctx Γ).Ar :=
+  M.twistedSub (.one M) q γ
+
+theorem subPath_lift {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ : (M.ctx Δ).Ob) (x : (M.ty B).Ob) :
+    M.subPath q.lift (push γ x) = push (M.subPath q γ) ((M.ty B).one x) :=
+  M.twistedSub_lift _ q γ x
+
+theorem path_act (t : Tm G Γ A) : ∀ {Δ : Ctx} {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ),
+    (M.path (t.act q)).app γ = (M.tm t).ar (M.subPath q γ) :=
+  M.twisted_act _ t
+
+theorem subPath_inst {u u' : Tm G Γ B} (q : PathTm u u') (γ : (M.ctx Γ).Ob) :
+    M.subPath (instPath q) γ = push ((M.ctx Γ).one γ) ((M.path q).app γ) :=
+  M.twistedSub_inst _ q γ
+
 /-- Points joined by a computation denote the same functor. -/
 theorem tm_comp {a b : Tm G Γ A} (p : PathTm a b) : p.IsComp → M.tm a = M.tm b := by
   induction p with
