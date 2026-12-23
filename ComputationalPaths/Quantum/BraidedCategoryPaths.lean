@@ -1,12 +1,30 @@
-import ComputationalPaths.Path.Rewrite.RwEq
-
-/-!
+/-
 # Quantum group paths: braided categories
 
-This module packages braided-category coherence as computational paths.
-Tensor transport and braiding naturality are represented as path-preserving
-constructions, with explicit `Path.Step` normalization witnesses.
+A braiding exchanges the factors of a tensor product. For objects graded by a commutative
+group with a strict tensor product, the braiding of the degrees `x` and `y` multiplies by a
+scalar `c x y`, and the two hexagon equations say that `c` is multiplicative in each
+variable.
+
+## Key Results
+
+- `BraidedCategoryPathData`: such a braiding
+- `selfBraidPath`: the braiding of a sum with itself
+- `super`: the signs of graded vector spaces, a symmetric braiding
+- `anyons`: a braiding with a cube root of 1, and `anyons_not_symmetric`
+- `no_semion`: with a strict tensor product the braiding of a degree of order 2 with itself has the
+  square 1, so there is no such braiding with a fourth root of 1
+
+## References
+
+- Joyal and Street, "Braided tensor categories"
 -/
+
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Basic
+import Mathlib.Algebra.Group.TypeTags.Basic
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
 namespace Quantum
@@ -14,108 +32,84 @@ namespace BraidedCategoryPaths
 
 open Path
 
-universe u
+universe u v
 
-/-- Braided-category data on objects with path-preserving tensor structure. -/
-structure BraidedCategoryPathData (Obj : Type u) where
-  tensor : Obj → Obj → Obj
-  braid : (X Y : Obj) → Path (tensor X Y) (tensor Y X)
-  tensorMap :
-    {X1 X2 Y1 Y2 : Obj} →
-      Path X1 X2 → Path Y1 Y2 → Path (tensor X1 Y1) (tensor X2 Y2)
-  braidNaturality :
-    {X1 X2 Y1 Y2 : Obj} →
-      (p : Path X1 X2) → (q : Path Y1 Y2) →
-        Path
-          (Path.trans (tensorMap p q) (braid X2 Y2))
-          (Path.trans (braid X1 Y1) (tensorMap q p))
-  hexagonPath :
-    (X Y Z : Obj) →
-      Path (tensor (tensor X Y) Z) (tensor (tensor Y Z) X)
+/-- The braiding of a category graded by `G` with a strict tensor product. -/
+structure BraidedCategoryPathData (G : Type u) (A : Type v) [AddCommGroup G] [CommGroup A] where
+  /-- The scalar of the exchange of degrees `x` and `y`. -/
+  braid : G → G → A
+  /-- To move `x + y` past `z`, move first `y` and then `x`. -/
+  hexagonLeftPath : ∀ x y z, Path (braid (x + y) z) (braid x z * braid y z)
+  /-- To move `x` past `y + z`, move it first past `y` and then past `z`. -/
+  hexagonRightPath : ∀ x y z, Path (braid x (y + z)) (braid x y * braid x z)
 
 namespace BraidedCategoryPathData
 
-variable {Obj : Type u} (B : BraidedCategoryPathData Obj)
+variable {G : Type u} {A : Type v} [AddCommGroup G] [CommGroup A] (B : BraidedCategoryPathData G A)
 
-/-- Step witness: right-unit normalization for tensorial path transport. -/
-noncomputable def tensorMap_step {X1 X2 Y1 Y2 : Obj}
-    (p : Path X1 X2) (q : Path Y1 Y2) :
-    Path.Step
-      (Path.trans (B.tensorMap p q) (Path.refl (B.tensor X2 Y2)))
-      (B.tensorMap p q) :=
-  Path.Step.trans_refl_right (B.tensorMap p q)
+/-- The braiding with the unit object is trivial. -/
+noncomputable def braidZeroPath (x : G) : Path (B.braid 0 x) 1 :=
+  Path.stepChain (by
+    have h := (B.hexagonLeftPath 0 0 x).toEq
+    rw [add_zero] at h
+    exact mul_eq_left.1 h.symm)
 
-noncomputable def tensorMap_rweq {X1 X2 Y1 Y2 : Obj}
-    (p : Path X1 X2) (q : Path Y1 Y2) :
-    RwEq
-      (Path.trans (B.tensorMap p q) (Path.refl (B.tensor X2 Y2)))
-      (B.tensorMap p q) :=
-  rweq_of_step (B.tensorMap_step p q)
+/-- The braiding with the unit object on the right is trivial. -/
+noncomputable def zeroBraidPath (x : G) : Path (B.braid x 0) 1 :=
+  Path.stepChain (by
+    have h := (B.hexagonRightPath x 0 0).toEq
+    rw [add_zero] at h
+    exact mul_eq_left.1 h.symm)
 
-/-- Step witness: right-unit normalization for braiding naturality. -/
-noncomputable def braidNaturality_step {X1 X2 Y1 Y2 : Obj}
-    (p : Path X1 X2) (q : Path Y1 Y2) :
-    Path.Step
-      (Path.trans
-        (B.braidNaturality p q)
-        (Path.refl (Path.trans (B.braid X1 Y1) (B.tensorMap q p))))
-      (B.braidNaturality p q) :=
-  Path.Step.trans_refl_right (B.braidNaturality p q)
+/-- The braiding of a sum with itself: the double braiding of `x` and `y` appears as a factor. -/
+noncomputable def selfBraidPath (x y : G) :
+    Path (B.braid (x + y) (x + y))
+      (B.braid x x * B.braid y y * (B.braid x y * B.braid y x)) :=
+  Path.stepChain (by
+    rw [(B.hexagonLeftPath _ _ _).toEq, (B.hexagonRightPath _ _ _).toEq,
+      (B.hexagonRightPath _ _ _).toEq, mul_comm (B.braid y x), mul_mul_mul_comm])
 
-noncomputable def braidNaturality_rweq {X1 X2 Y1 Y2 : Obj}
-    (p : Path X1 X2) (q : Path Y1 Y2) :
-    RwEq
-      (Path.trans
-        (B.braidNaturality p q)
-        (Path.refl (Path.trans (B.braid X1 Y1) (B.tensorMap q p))))
-      (B.braidNaturality p q) :=
-  rweq_of_step (B.braidNaturality_step p q)
-
-noncomputable def braidNaturality_cancel_left {X1 X2 Y1 Y2 : Obj}
-    (p : Path X1 X2) (q : Path Y1 Y2) :
-    RwEq
-      (Path.trans
-        (Path.symm (B.braidNaturality p q))
-        (B.braidNaturality p q))
-      (Path.refl (Path.trans (B.braid X1 Y1) (B.tensorMap q p))) :=
-  rweq_cmpA_inv_left (B.braidNaturality p q)
-
-noncomputable def braid_cancel_left (X Y : Obj) :
-    RwEq
-      (Path.trans (Path.symm (B.braid X Y)) (B.braid X Y))
-      (Path.refl (B.tensor Y X)) :=
-  rweq_cmpA_inv_left (B.braid X Y)
-
-noncomputable def braid_cancel_right (X Y : Obj) :
-    RwEq
-      (Path.trans (B.braid X Y) (Path.symm (B.braid X Y)))
-      (Path.refl (B.tensor X Y)) :=
-  rweq_cmpA_inv_right (B.braid X Y)
-
-/-- Step witness: right-unit normalization for the hexagon path. -/
-noncomputable def hexagon_step (X Y Z : Obj) :
-    Path.Step
-      (Path.trans
-        (B.hexagonPath X Y Z)
-        (Path.refl (B.tensor (B.tensor Y Z) X)))
-      (B.hexagonPath X Y Z) :=
-  Path.Step.trans_refl_right (B.hexagonPath X Y Z)
-
-noncomputable def hexagon_rweq (X Y Z : Obj) :
-    RwEq
-      (Path.trans
-        (B.hexagonPath X Y Z)
-        (Path.refl (B.tensor (B.tensor Y Z) X)))
-      (B.hexagonPath X Y Z) :=
-  rweq_of_step (B.hexagon_step X Y Z)
-
-noncomputable def hexagon_cancel_right (X Y Z : Obj) :
-    RwEq
-      (Path.trans (B.hexagonPath X Y Z) (Path.symm (B.hexagonPath X Y Z)))
-      (Path.refl (B.tensor (B.tensor X Y) Z)) :=
-  rweq_cmpA_inv_right (B.hexagonPath X Y Z)
+/-- If `x + x` is zero, the braiding of `x` with itself has the square 1. -/
+theorem braid_self_sq {x : G} (hx : x + x = 0) : B.braid x x * B.braid x x = 1 := by
+  rw [← (B.hexagonLeftPath x x x).toEq, hx, (B.braidZeroPath x).toEq]
 
 end BraidedCategoryPathData
+
+/-- The braiding with the scalar `m x y` in the additive group of a ring of residues. -/
+noncomputable def ofForm (n : Nat) (m : ZMod n) :
+    BraidedCategoryPathData (ZMod n) (Multiplicative (ZMod n)) where
+  braid := fun x y => Multiplicative.ofAdd (m * x * y)
+  hexagonLeftPath := fun x y z => Path.stepChain (by rw [mul_add, add_mul, ofAdd_add])
+  hexagonRightPath := fun x y z => Path.stepChain (by rw [mul_add, ofAdd_add])
+
+/-- The braiding of vector spaces with an even and an odd part. -/
+noncomputable def super : BraidedCategoryPathData (ZMod 2) (Multiplicative (ZMod 2)) := ofForm 2 1
+
+/-- Two odd vectors anticommute, and the braiding is symmetric. -/
+theorem super_symmetric : super.braid 1 1 ≠ 1 ∧ ∀ x y, super.braid x y * super.braid y x = 1 := by
+  refine ⟨?_, ?_⟩
+  · show Multiplicative.ofAdd (1 * 1 * 1 : ZMod 2) ≠ 1
+    decide
+  · show ∀ x y : ZMod 2, Multiplicative.ofAdd (1 * x * y) * Multiplicative.ofAdd (1 * y * x) = 1
+    decide
+
+/-- The braiding of three kinds of particles with a cube root of 1. -/
+noncomputable def anyons : BraidedCategoryPathData (ZMod 3) (Multiplicative (ZMod 3)) := ofForm 3 1
+
+/-- This braiding isn't symmetric: a double exchange isn't the identity. -/
+theorem anyons_not_symmetric : anyons.braid 1 1 * anyons.braid 1 1 ≠ 1 := by
+  show Multiplicative.ofAdd (1 * 1 * 1 : ZMod 3) * Multiplicative.ofAdd (1 * 1 * 1 : ZMod 3) ≠ 1
+  decide
+
+/-- There is no strict braiding with the degrees modulo 2 for which the scalar of the odd degree
+has order 4. -/
+theorem no_semion : ¬ ∃ B : BraidedCategoryPathData (ZMod 2) (Multiplicative (ZMod 4)),
+    B.braid 1 1 = Multiplicative.ofAdd 1 := by
+  rintro ⟨B, h⟩
+  have h1 := B.braid_self_sq (x := 1) (by decide)
+  rw [h] at h1
+  exact absurd h1 (by decide)
+
 end BraidedCategoryPaths
 end Quantum
 end ComputationalPaths

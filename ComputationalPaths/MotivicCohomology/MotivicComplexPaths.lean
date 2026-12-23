@@ -3,9 +3,23 @@
 
 This module packages motivic-complex data with explicit computational-path
 witnesses and primitive `Path.Step` normalization infrastructure.
+
+The example is the complex of weight zero of a point. In homological degree `m` it is the
+group of integers, and its differential is the alternating sum of the `m + 1` faces of a
+simplex, each of which is the identity.
+
+## Key Results
+
+- `multiplication`: the integers in all degrees with a differential that multiplies by `c n`
+- `faceSum_eq`: the alternating sum of `k` ones is 0 or 1
+- `pointComplex`: the complex of a point
+- `pointComplex_exact` and `pointComplex_zero`: its cohomology is the integers in degree 0
+- `identity_not_complex`: the identity in all degrees is no differential
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Algebra.Ring.Int.Parity
 
 namespace ComputationalPaths
 namespace MotivicCohomology
@@ -86,6 +100,96 @@ noncomputable def trivial (X : Type u) (x0 : X) : MotivicComplexPathData X where
   dSquaredStep := fun _ _ => Path.Step.trans_refl_right (Path.refl PUnit.unit)
 
 end MotivicComplexPathData
+
+/-! ## The complex of a point -/
+
+/-- The integers in every degree; the differential multiplies by `c n`. -/
+noncomputable def multiplication (c : Int → Int) (hc : ∀ n, c (n + 1) * c n = 0) :
+    MotivicComplexPathData PUnit where
+  base := PUnit.unit
+  term := fun _ => Int
+  zero := fun _ => 0
+  add := fun _ x y => x + y
+  differential := fun n x => c n * x
+  addZeroPath := fun _ x => Path.stepChain (add_zero x)
+  addZeroStep := fun _ _ => Path.Step.trans_refl_right _
+  dSquaredPath := fun n x => Path.stepChain (by rw [← mul_assoc, hc, zero_mul])
+  dSquaredStep := fun _ _ => Path.Step.trans_refl_right _
+
+/-- The alternating sum `1 - 1 + 1 - …` with `k` terms. -/
+def faceSum : Nat → Int
+  | 0 => 0
+  | k + 1 => 1 - faceSum k
+
+theorem faceSum_eq (k : Nat) : faceSum k = if Even k then 0 else 1 := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [faceSum, ih]
+    simp only [Nat.even_add_one]
+    by_cases h : Even k <;> simp [h]
+
+/-- The coefficient of the differential from degree `n` to degree `n + 1`: the sum over the faces
+of a simplex of dimension `-n`, and zero from degree 0 on. -/
+def pointCoefficient (n : Int) : Int := if n < 0 then faceSum ((-n).toNat + 1) else 0
+
+theorem pointCoefficient_of_neg {n : Int} (h : n < 0) :
+    pointCoefficient n = if Even n then 1 else 0 := by
+  rw [pointCoefficient, if_pos h, faceSum_eq]
+  have h1 : Even (-n).toNat ↔ Even n := by
+    rw [Nat.even_iff, Int.even_iff]
+    omega
+  simp only [Nat.even_add_one, h1]
+  by_cases h2 : Even n <;> simp [h2]
+
+theorem pointCoefficient_mul (n : Int) : pointCoefficient (n + 1) * pointCoefficient n = 0 := by
+  by_cases h : n + 1 < 0
+  · rw [pointCoefficient_of_neg h, pointCoefficient_of_neg (by omega)]
+    by_cases h1 : Even n
+    · rw [if_neg (Int.not_even_iff_odd.2 h1.add_one), zero_mul]
+    · rw [if_neg h1, mul_zero]
+  · rw [pointCoefficient, if_neg h, zero_mul]
+
+/-- The complex of weight zero of a point. -/
+noncomputable def pointComplex : MotivicComplexPathData PUnit :=
+  multiplication pointCoefficient pointCoefficient_mul
+
+/-- In negative degrees the complex is exact: every cocycle is a coboundary. -/
+theorem pointComplex_exact {n : Int} (h : n + 1 < 0) (x : Int)
+    (hx : pointComplex.differential (n + 1) x = (0 : Int)) :
+    ∃ y : Int, pointComplex.differential n y = x := by
+  have hx' : pointCoefficient (n + 1) * x = 0 := hx
+  show ∃ y : Int, pointCoefficient n * y = x
+  rw [pointCoefficient_of_neg h] at hx'
+  rw [pointCoefficient_of_neg (by omega)]
+  by_cases h1 : Even n
+  · exact ⟨x, by rw [if_pos h1, one_mul]⟩
+  · rw [if_pos (Int.not_even_iff_odd.1 h1).add_one, one_mul] at hx'
+    exact ⟨0, by rw [hx', mul_zero]⟩
+
+/-- In degree 0 all integers are cocycles and only 0 is a coboundary, so the cohomology is the
+group of integers. -/
+theorem pointComplex_zero : (∀ x : Int, pointComplex.differential 0 x = (0 : Int)) ∧
+    ∀ x : Int, (∃ y : Int, pointComplex.differential (-1) y = x) ↔ x = 0 := by
+  have h0 : pointCoefficient 0 = 0 := rfl
+  have h1 : pointCoefficient (-1) = 0 := by decide
+  refine ⟨fun x => ?_, fun x => ⟨?_, fun h => ⟨0, ?_⟩⟩⟩
+  · show pointCoefficient 0 * x = 0
+    rw [h0, zero_mul]
+  · rintro ⟨y, hy⟩
+    have hy' : pointCoefficient (-1) * y = x := hy
+    rw [← hy', h1, zero_mul]
+  · show pointCoefficient (-1) * 0 = x
+    rw [mul_zero, h]
+
+/-- The integers with the identity as differential in all degrees aren't a complex. -/
+theorem identity_not_complex : ¬ ∃ C : MotivicComplexPathData PUnit, ∃ e : ∀ n, Int → C.term n,
+    (∀ n, Function.Injective (e n)) ∧ (∀ n, e n 0 = C.zero n) ∧
+      ∀ n x, C.differential n (e n x) = e (n + 1) x := by
+  rintro ⟨C, e, he, h0, hd⟩
+  have h := (C.dSquaredPath 0 (e 0 1)).toEq
+  rw [hd, hd, ← h0] at h
+  exact absurd (he _ h) (by decide)
 
 end MotivicCohomology
 end ComputationalPaths
