@@ -234,7 +234,8 @@ structure AdamsConvergenceTarget {r : Nat} (E2 : SpectralSequencePage r) (stem :
     IsPermanentCycle s t (E2.groups.add s t x y)
   /-- The differential of the page is zero on them. -/
   cycle_d2 : ∀ s t x, IsPermanentCycle s t x → E2.d s t x = E2.groups.zero (s + r) (t + r - 1)
-  /-- The classes that are boundaries on some page. -/
+  /-- The classes that are boundaries on some page.  In the stem they form a subgroup, see
+  `boundary_add` and `boundary_neg`. -/
   IsBoundary : ∀ s t, E2.groups.carrier s t → Prop
   /-- Zero is a boundary. -/
   boundary_zero : ∀ s t, IsBoundary s t (E2.groups.zero s t)

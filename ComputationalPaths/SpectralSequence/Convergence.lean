@@ -6,19 +6,23 @@ cycles modulo boundaries, and they are the graded pieces of a filtration of the 
 witnesses record that page transitions stabilize and that boundaries map to the base element of
 the limit.
 
-The pages of `Pages` all have the same terms, and those are sets with a base element.  So the
-limiting terms are compared with cycles and boundaries of all pages at once, and the
-identification with the graded pieces is a bijection that keeps the base element, and not a
-homomorphism.  When two permanent cycles have the same class is stated only if one of them is the
-base element, because sets have no differences.
+The pages of `Pages` all have the same terms, so the limiting terms are compared with cycles and
+boundaries of all pages at once.  Those terms are sets with a base element.  Convergence is about
+groups, so the data here include a group structure on each term, with the base element as zero and
+additive differentials.
 
 ## Key Results
 
 - `Convergence`: limiting terms, abutment, filtration
+- `Convergence.limitEquiv`: the limiting term is the group of permanent cycles modulo the boundaries
+- `Convergence.gradedEquiv`: it is also the graded piece `F^p/F^{p+1}` of the abutment
+- `Convergence.embed_eq_iff`: two permanent cycles have the same class exactly if their difference
+  is a boundary
 - `Convergence.limit_trivial_iff`: when a limiting term is a point
 - `splitConvergence`: for the pages `ℤ/2` with zero differential the abutment `(ℤ/2)ⁿ⁺¹`, filtered
   by the number of leading zeros
 - `no_convergence_to_point`: those pages do not converge to the zero group
+- `no_collapse`: for the pages `ℤ/3` with zero differential the classes of 1 and 2 are different
 
 ## References
 
@@ -30,6 +34,7 @@ import ComputationalPaths.SpectralSequence.Differentials
 import Mathlib.Algebra.Group.Subgroup.Lattice
 import Mathlib.Algebra.Group.Pi.Basic
 import Mathlib.Algebra.Group.PUnit
+import Mathlib.GroupTheory.QuotientGroup.Basic
 
 namespace ComputationalPaths
 namespace SpectralSequence
@@ -41,10 +46,21 @@ universe u
 /-- Convergence of a spectral sequence in the first quadrant to a graded abelian group with a
 finite filtration. -/
 structure Convergence (E : Pages.{u}) (D : Differentials E) where
+  /-- The terms of the pages are abelian groups. -/
+  termGroup : ∀ p q, AddCommGroup (E.term p q)
+  /-- The base element is zero. -/
+  base_zero : ∀ p q, E.base p q = 0
+  /-- The differentials are additive. -/
+  d_add : ∀ r p q x y, D.d r p q (x + y) = D.d r p q x + D.d r p q y
   /-- Limiting terms at each bidegree, `E_∞^{p,q}`. -/
   limit : Nat → Nat → Type u
+  /-- They are abelian groups. -/
+  limitGroup : ∀ p q, AddCommGroup (limit p q)
   /-- Structural map from page terms to limiting terms.  It is meaningful on permanent cycles. -/
   embed : (p q : Nat) → E.term p q → limit p q
+  /-- It is additive on permanent cycles. -/
+  embed_add : ∀ p q x y, (∀ r, D.IsCycle r p q x) → (∀ r, D.IsCycle r p q y) →
+    embed p q (x + y) = embed p q x + embed p q y
   /-- Every element of the limit comes from a permanent cycle. -/
   embed_surjective : ∀ p q (y : limit p q), ∃ x, (∀ r, D.IsCycle r p q x) ∧ embed p q x = y
   /-- A permanent cycle is trivial in the limit exactly if it is a boundary on some page. -/
@@ -64,13 +80,13 @@ structure Convergence (E : Pages.{u}) (D : Differentials E) where
   filtration_end : ∀ n, filtration n (n + 1) = ⊥
   /-- The projection `F^p H^{p+q} → E_∞^{p,q}`. -/
   symbol : (p q : Nat) → filtration (p + q) p → limit p q
+  /-- It is additive. -/
+  symbol_add : ∀ p q a b, symbol p q (a + b) = symbol p q a + symbol p q b
   /-- It is surjective. -/
   symbol_surjective : ∀ p q y, ∃ a, symbol p q a = y
   /-- Its fibres are the cosets of `F^{p+1}`. -/
   symbol_eq_iff : ∀ p q a b, symbol p q a = symbol p q b ↔
     a.1 - b.1 ∈ filtration (p + q) (p + 1)
-  /-- It sends zero to the class of the base element. -/
-  symbol_zero : ∀ p q, symbol p q 0 = embed p q (E.base p q)
   /-- Stabilization witness for shifted base terms. -/
   stabilizePath :
     ∀ (r p q : Nat),
@@ -91,7 +107,110 @@ structure Convergence (E : Pages.{u}) (D : Differentials E) where
 
 namespace Convergence
 
+attribute [instance] limitGroup group
+
 variable {E : Pages.{u}} {D : Differentials E} (C : Convergence E D)
+
+/-- A term of the pages, with its group structure. -/
+def Term (_ : Convergence E D) (p q : Nat) : Type u := E.term p q
+
+instance (p q : Nat) : AddCommGroup (C.Term p q) := C.termGroup p q
+
+/-- The differential of page `r` as a homomorphism. -/
+def dHom (r p q : Nat) : C.Term p q →+ C.Term p q :=
+  AddMonoidHom.mk' (D.d r p q) (C.d_add r p q)
+
+/-- The group of permanent cycles. -/
+def permanentCycles (p q : Nat) : AddSubgroup (C.Term p q) := ⨅ r, (C.dHom r p q).ker
+
+theorem mem_permanentCycles {p q : Nat} {x : C.Term p q} :
+    x ∈ C.permanentCycles p q ↔ ∀ r, D.IsCycle r p q x := by
+  refine AddSubgroup.mem_iInf.trans (forall_congr' fun r => ?_)
+  show D.d r p q x = _ ↔ D.d r p q x = E.base p q
+  rw [C.base_zero]
+  exact Iff.rfl
+
+/-- The class of a permanent cycle in the limit, as a homomorphism. -/
+def classHom (p q : Nat) : C.permanentCycles p q →+ C.limit p q :=
+  AddMonoidHom.mk' (fun x => C.embed p q x.1) fun x y =>
+    C.embed_add p q x.1 y.1 (C.mem_permanentCycles.1 x.2) (C.mem_permanentCycles.1 y.2)
+
+theorem classHom_surjective (p q : Nat) : Function.Surjective (C.classHom p q) := fun y => by
+  obtain ⟨x, hx, h⟩ := C.embed_surjective p q y
+  exact ⟨⟨x, C.mem_permanentCycles.2 hx⟩, h⟩
+
+/-- The class of the base element is zero. -/
+theorem embed_base (p q : Nat) : C.embed p q (E.base p q) = 0 := by
+  rw [C.base_zero]
+  exact (C.classHom p q).map_zero
+
+/-- The class of a permanent cycle is zero exactly if the cycle is a boundary on some page. -/
+theorem classHom_eq_zero_iff (p q : Nat) (x : C.permanentCycles p q) :
+    C.classHom p q x = 0 ↔ ∃ r, D.IsBoundary r p q x.1 := by
+  rw [← C.embed_eq_base_iff p q x.1 (C.mem_permanentCycles.1 x.2), C.embed_base]
+  exact Iff.rfl
+
+/-- The group of the permanent cycles that are boundaries on some page. -/
+def boundaries (p q : Nat) : AddSubgroup (C.permanentCycles p q) where
+  carrier := { x | ∃ r, D.IsBoundary r p q x.1 }
+  zero_mem' := (C.classHom_eq_zero_iff p q 0).1 (map_zero _)
+  add_mem' := fun {x y} hx hy => (C.classHom_eq_zero_iff p q (x + y)).1 (by
+    rw [map_add, (C.classHom_eq_zero_iff p q x).2 hx, (C.classHom_eq_zero_iff p q y).2 hy,
+      add_zero])
+  neg_mem' := fun {x} hx => (C.classHom_eq_zero_iff p q (-x)).1 (by
+    rw [map_neg, (C.classHom_eq_zero_iff p q x).2 hx, neg_zero])
+
+/-- The boundaries are the kernel of the map to the limit. -/
+theorem classHom_ker (p q : Nat) : (C.classHom p q).ker = C.boundaries p q :=
+  AddSubgroup.ext (C.classHom_eq_zero_iff p q)
+
+/-- The limiting term is the group of permanent cycles modulo the boundaries. -/
+noncomputable def limitEquiv (p q : Nat) :
+    C.permanentCycles p q ⧸ C.boundaries p q ≃+ C.limit p q :=
+  (QuotientAddGroup.quotientAddEquivOfEq (C.classHom_ker p q).symm).trans
+    (QuotientAddGroup.quotientKerEquivOfSurjective _ (C.classHom_surjective p q))
+
+/-- Two permanent cycles have the same class in the limit exactly if their difference is a boundary
+on some page. -/
+theorem embed_eq_iff (p q : Nat) (x y : C.Term p q) (hx : ∀ r, D.IsCycle r p q x)
+    (hy : ∀ r, D.IsCycle r p q y) :
+    C.embed p q x = C.embed p q y ↔ ∃ r, D.IsBoundary r p q (x - y : C.Term p q) := by
+  let x' : C.permanentCycles p q := ⟨x, C.mem_permanentCycles.2 hx⟩
+  let y' : C.permanentCycles p q := ⟨y, C.mem_permanentCycles.2 hy⟩
+  refine Iff.trans ?_ (C.classHom_eq_zero_iff p q (x' - y'))
+  rw [map_sub, sub_eq_zero]
+  exact Iff.rfl
+
+/-- If only the base element is a boundary, different permanent cycles have different classes. -/
+theorem embed_injective (p q : Nat) (h : ∀ r x, D.IsBoundary r p q x → x = E.base p q)
+    (x y : C.Term p q) (hx : ∀ r, D.IsCycle r p q x) (hy : ∀ r, D.IsCycle r p q y)
+    (e : C.embed p q x = C.embed p q y) : x = y := by
+  obtain ⟨r, hr⟩ := (C.embed_eq_iff p q x y hx hy).1 e
+  exact sub_eq_zero.1 ((h r _ hr).trans (C.base_zero p q))
+
+/-- The projection of the filtration as a homomorphism. -/
+def symbolHom (p q : Nat) : C.filtration (p + q) p →+ C.limit p q :=
+  AddMonoidHom.mk' (C.symbol p q) (C.symbol_add p q)
+
+/-- It sends zero to the class of the base element. -/
+theorem symbol_zero (p q : Nat) : C.symbol p q 0 = C.embed p q (E.base p q) :=
+  (C.symbolHom p q).map_zero.trans (C.embed_base p q).symm
+
+/-- Its kernel is `F^{p+1}`. -/
+theorem symbolHom_ker (p q : Nat) : (C.symbolHom p q).ker =
+    (C.filtration (p + q) (p + 1)).addSubgroupOf (C.filtration (p + q) p) := by
+  ext a
+  rw [AddMonoidHom.mem_ker, ← (C.symbolHom p q).map_zero, AddSubgroup.mem_addSubgroupOf]
+  refine (C.symbol_eq_iff p q a 0).trans ?_
+  show a.1 - 0 ∈ _ ↔ _
+  rw [sub_zero]
+
+/-- The graded piece `F^p/F^{p+1}` of the abutment is the limiting term. -/
+noncomputable def gradedEquiv (p q : Nat) :
+    C.filtration (p + q) p ⧸
+        (C.filtration (p + q) (p + 1)).addSubgroupOf (C.filtration (p + q) p) ≃+ C.limit p q :=
+  (QuotientAddGroup.quotientAddEquivOfEq (C.symbolHom_ker p q).symm).trans
+    (QuotientAddGroup.quotientKerEquivOfSurjective _ (C.symbol_surjective p q))
 
 /-- A limiting term is a point exactly if every permanent cycle is a boundary. -/
 theorem limit_trivial_iff (p q : Nat) :
@@ -119,7 +238,6 @@ element lies in `F^{p+1}`. -/
 theorem symbol_mem_iff (p q : Nat) (a : C.filtration (p + q) p) (x : E.term p q)
     (hx : ∀ r, D.IsCycle r p q x) (h : C.symbol p q a = C.embed p q x) :
     a.1 ∈ C.filtration (p + q) (p + 1) ↔ ∃ r, D.IsBoundary r p q x := by
-  let := C.group (p + q)
   rw [← C.embed_eq_base_iff p q x hx, ← h, ← C.symbol_zero, C.symbol_eq_iff]
   show _ ↔ a.1 - 0 ∈ _
   rw [sub_zero]
@@ -172,8 +290,13 @@ end Convergence
 
 /-- Trivial convergence package over trivial pages and differentials. -/
 noncomputable def trivialConvergence : Convergence trivialPages trivialDifferentials where
+  termGroup := fun _ _ => inferInstanceAs (AddCommGroup PUnit)
+  base_zero := fun _ _ => rfl
+  d_add := fun _ _ _ _ _ => rfl
   limit := fun _ _ => PUnit
+  limitGroup := fun _ _ => inferInstance
   embed := fun _ _ _ => PUnit.unit
+  embed_add := fun _ _ _ _ _ _ => rfl
   embed_surjective := fun _ _ _ => ⟨PUnit.unit, fun _ => rfl, rfl⟩
   embed_eq_base_iff := fun _ _ _ _ => ⟨fun _ => ⟨0, PUnit.unit, rfl⟩, fun _ => rfl⟩
   abutment := fun _ => PUnit
@@ -183,9 +306,9 @@ noncomputable def trivialConvergence : Convergence trivialPages trivialDifferent
   filtration_zero := fun _ => rfl
   filtration_end := fun _ => Subsingleton.elim _ _
   symbol := fun _ _ _ => PUnit.unit
+  symbol_add := fun _ _ _ _ => rfl
   symbol_surjective := fun _ _ _ => ⟨⟨PUnit.unit, trivial⟩, rfl⟩
   symbol_eq_iff := fun _ _ _ _ => ⟨fun _ => trivial, fun _ => rfl⟩
-  symbol_zero := fun _ _ => rfl
   stabilizePath := fun _ _ _ => Path.refl PUnit.unit
   stabilizeStep := fun _ _ _ => Path.Step.trans_refl_right (Path.refl PUnit.unit)
   boundaryToLimit := fun _ _ _ => Path.refl PUnit.unit
@@ -210,8 +333,13 @@ def leadingZeros (n p : Nat) : AddSubgroup (Fin (n + 1) → ZMod 2) where
 /-- These pages converge to `(ℤ/2)ⁿ⁺¹` in degree `n`, filtered by the number of leading zeros. -/
 noncomputable def splitConvergence :
     Convergence (constantPages (ZMod 2) 0) zeroDifferentials where
+  termGroup := fun _ _ => inferInstanceAs (AddCommGroup (ZMod 2))
+  base_zero := fun _ _ => rfl
+  d_add := fun _ _ _ x y => mul_add (R := ZMod 2) 0 x y
   limit := fun _ _ => ZMod 2
+  limitGroup := fun _ _ => inferInstance
   embed := fun _ _ x => x
+  embed_add := fun _ _ _ _ _ _ => rfl
   embed_surjective := fun _ _ y => ⟨y, fun _ => zero_mul (M₀ := ZMod 2) y, rfl⟩
   embed_eq_base_iff := fun _ _ x _ => by
     constructor
@@ -231,6 +359,7 @@ noncomputable def splitConvergence :
     rw [AddSubgroup.mem_bot]
     exact ⟨fun hf => funext fun i => hf i i.2, fun hf i _ => congrFun hf i⟩
   symbol := fun p q f => f.1 ⟨p, by omega⟩
+  symbol_add := fun _ _ _ _ => rfl
   symbol_surjective := fun p q y =>
     ⟨⟨fun i => if i.1 = p then y else 0, fun i hi => if_neg (Nat.ne_of_lt hi)⟩, if_pos rfl⟩
   symbol_eq_iff := fun p q f g => by
@@ -243,7 +372,6 @@ noncomputable def splitConvergence :
         rw [hi', h, sub_self]
     · intro h
       exact sub_eq_zero.1 (h ⟨p, by omega⟩ (Nat.lt_succ_self p))
-  symbol_zero := fun _ _ => rfl
   stabilizePath := fun _ _ _ => Path.refl _
   stabilizeStep := fun _ _ _ => Path.Step.trans_refl_right _
   boundaryToLimit := fun _ _ _ => Path.stepChain (zero_mul (M₀ := ZMod 2) _)
@@ -259,6 +387,15 @@ theorem no_convergence_to_point
     have h1 : (0 : ZMod 2) = 1 := (zero_mul (M₀ := ZMod 2) y).symm.trans hy
     exact absurd h1 (by decide)
   exact ⟨h, fun h' => h (C.limit_trivial_of_abutment p q h')⟩
+
+/-- Different classes stay different in the limit: with zero differential on `ℤ/3`, a map that
+identifies 1 and 2 is not the map to a limit. -/
+theorem no_collapse (C : Convergence (constantPages (ZMod 3) 0)
+    (residueDifferentials 3 0 (by decide))) (p q : Nat) :
+    C.embed p q (1 : ZMod 3) ≠ C.embed p q (2 : ZMod 3) := fun h =>
+  absurd (C.embed_injective p q (fun _ _ ⟨y, hy⟩ => hy.symm.trans (zero_mul (M₀ := ZMod 3) y))
+    (1 : ZMod 3) (2 : ZMod 3) (fun _ => zero_mul (M₀ := ZMod 3) 1)
+    (fun _ => zero_mul (M₀ := ZMod 3) 2) h) (by decide : ¬ (1 : ZMod 3) = 2)
 
 end SpectralSequence
 end ComputationalPaths

@@ -45,6 +45,8 @@ class.  There the classes are elementary symmetric functions, and the axioms are
 | `StiefelWhitneyData` | Stiefel-Whitney class axioms |
 | `whitney_sum_chern_trivial` | c(E ⊕ trivial) = c(E), from the sum formula |
 | `ChernClassData.chern_one_ne_zero` | c_1 is not always zero |
+| `ChernClassData.chern_line_generates` | c_1 of the hyperplane bundle generates H² |
+| `no_stiefelWhitney_klein` | No classes w_k if H¹ of the normalization is `ℤ/2 × ℤ/2` |
 | `EulerClassData` | Euler class axioms |
 | `PontryaginClassData`, `EulerSquare` | Pontryagin classes, and e(E)² = p_n(E) |
 | `splitChern`, `splitStiefelWhitney`, `splitEuler`, `splitPontryagin` | The example |
@@ -295,6 +297,12 @@ Chern classes c_k(E) ∈ H^{2k}(X; ℤ) for complex bundles.
 
 theorem double_add (i j : Nat) : 2 * i + 2 * j = 2 * (i + j) := (Nat.mul_add 2 i j).symm
 
+/-- An additive function on the integers is multiplication by its value at 1. -/
+theorem additive_int (f : Int → Int) (hf : ∀ m n, f (m + n) = f m + f n) (n : Int) :
+    f n = n * f 1 := by
+  have h := map_zsmul (AddMonoidHom.mk' f hf) n 1
+  rwa [smul_eq_mul, smul_eq_mul, _root_.mul_one] at h
+
 /-- Chern classes for the bundles of a bundle theory, by the axioms of Hirzebruch. -/
 structure ChernClassData (T : BundleTheory.{u}) where
   /-- The Chern class c_k(E) ∈ H^{2k}. -/
@@ -321,8 +329,12 @@ structure ChernClassData (T : BundleTheory.{u}) where
   line_rank : line.rank = 1
   /-- The generator of H². -/
   generator : (T.ring lineBase).carrier (2 * 1)
-  /-- It is not zero. -/
-  generator_ne_zero : generator ≠ (T.ring lineBase).zero (2 * 1)
+  /-- H² of this base is ℤ. -/
+  degree : (T.ring lineBase).carrier (2 * 1) ≃ Int
+  /-- The identification is additive. -/
+  degree_add : ∀ x y, degree ((T.ring lineBase).add _ x y) = degree x + degree y
+  /-- It sends the generator to 1. -/
+  degree_generator : degree generator = 1
   /-- Normalization: c_1 of this line bundle is the generator. -/
   chern_line : chern 1 line = generator
 
@@ -366,6 +378,34 @@ theorem chern_rank_zero (k : Nat) (hk : k > 0) (E : Bundle T X) (hE : E.rank = 0
 theorem chern_one_trivial (n : Nat) :
     C.chern 1 (Bundle.trivial T X n) = (T.ring X).zero (2 * 1) :=
   C.chern_trivial 1 X n (by omega)
+
+/-- The identification of H² with ℤ sends zero to zero. -/
+theorem degree_zero : C.degree ((T.ring C.lineBase).zero (2 * 1)) = 0 := by
+  have h := C.degree_add ((T.ring C.lineBase).zero _) ((T.ring C.lineBase).zero _)
+  rw [(T.ring C.lineBase).zero_add] at h
+  omega
+
+/-- The generator is not zero. -/
+theorem generator_ne_zero : C.generator ≠ (T.ring C.lineBase).zero (2 * 1) := by
+  intro h
+  have h1 := C.degree_generator
+  rw [h, C.degree_zero] at h1
+  exact absurd h1 (by decide)
+
+/-- The first Chern class of the line bundle generates H²: an additive function on H² that is zero
+on it is zero. -/
+theorem chern_line_generates (f : (T.ring C.lineBase).carrier (2 * 1) → Int)
+    (hf : ∀ x y, f ((T.ring C.lineBase).add _ x y) = f x + f y) (h : f (C.chern 1 C.line) = 0)
+    (x : (T.ring C.lineBase).carrier (2 * 1)) : f x = 0 := by
+  have h1 := additive_int (fun n => f (C.degree.symm n)) (fun m n => by
+    rw [← hf]
+    refine _root_.congrArg f (C.degree.injective ?_)
+    rw [C.degree_add]
+    simp only [Equiv.apply_symm_apply]) (C.degree x)
+  have h2 : C.degree.symm 1 = C.chern 1 C.line := by
+    rw [C.degree.symm_apply_eq, C.chern_line, C.degree_generator]
+  simp only [Equiv.symm_apply_apply, h2, h] at h1
+  rwa [Int.mul_zero] at h1
 
 /-- The first Chern class is not zero for all bundles. -/
 theorem chern_one_ne_zero : C.chern 1 C.line ≠ (T.ring C.lineBase).zero (2 * 1) := by
@@ -505,6 +545,8 @@ structure StiefelWhitneyData (T : BundleTheory.{u}) where
   generator : (T.ring lineBase).carrier 1
   /-- It is not zero. -/
   generator_ne_zero : generator ≠ (T.ring lineBase).zero 1
+  /-- It generates: there is no class in H¹ but zero and the generator. -/
+  eq_zero_or_generator : ∀ x, x = (T.ring lineBase).zero 1 ∨ x = generator
   /-- Normalization: w_1 of this line bundle is the generator. -/
   sw_line : sw 1 line = generator
 
@@ -971,8 +1013,24 @@ def splitChern : ChernClassData complexSplit where
   line := ([1], 0)
   line_rank := rfl
   generator := ⟨1, fun h => absurd (Nat.dvd_mul_right 2 1) h⟩
-  generator_ne_zero := fun h => absurd (congrArg Subtype.val h) (by decide : ¬ (1 : Int) = 0)
+  degree := ⟨Subtype.val, fun n => ⟨n, fun h => absurd (Nat.dvd_mul_right 2 1) h⟩,
+    fun _ => rfl, fun _ => rfl⟩
+  degree_add := fun _ _ => rfl
+  degree_generator := rfl
   chern_line := PolyClass.ext (by decide)
+
+/-- For every choice of Chern classes on these bundles, `c_1` of the line bundle of the
+normalization is `x` or `-x`.  So `c_1 = 2x` is excluded. -/
+theorem complexSplit_chern_line (C : ChernClassData complexSplit) :
+    (C.chern 1 C.line : PolyClass Int 2 (2 * 1)).1 = 1 ∨
+      (C.chern 1 C.line : PolyClass Int 2 (2 * 1)).1 = -1 := by
+  let c : Int → (complexSplit.ring C.lineBase).carrier (2 * 1) :=
+    fun n => (⟨n, fun h => absurd (Nat.dvd_mul_right 2 1) h⟩ : PolyClass Int 2 (2 * 1))
+  have h := additive_int (fun n => C.degree (c n)) (fun m n => C.degree_add (c m) (c n))
+    (C.chern 1 C.line : PolyClass Int 2 (2 * 1)).1
+  have h1 : C.degree (c (C.chern 1 C.line : PolyClass Int 2 (2 * 1)).1) = 1 :=
+    (_root_.congrArg C.degree C.chern_line).trans C.degree_generator
+  exact Int.isUnit_iff.1 (IsUnit.of_mul_eq_one _ (h.symm.trans h1))
 
 /-- For the sum of two hyperplane bundles, `c = 1 + 2x + x²`. -/
 theorem splitChern_example :
@@ -1002,7 +1060,20 @@ def splitStiefelWhitney : StiefelWhitneyData realSplit where
   line_rank := rfl
   generator := ⟨1, fun h => absurd (Nat.one_dvd 1) h⟩
   generator_ne_zero := fun h => absurd (congrArg Subtype.val h) (by decide : ¬ (1 : ZMod 2) = 0)
+  eq_zero_or_generator := fun x =>
+    ((by decide : ∀ a : ZMod 2, a = 0 ∨ a = 1) x.1).imp PolyClass.ext PolyClass.ext
   sw_line := PolyClass.ext (by decide)
+
+/-- With coefficients `ℤ/2 × ℤ/2` there are no Stiefel-Whitney classes: H¹ has more than two
+elements, so no class generates it. -/
+theorem no_stiefelWhitney_klein : IsEmpty (StiefelWhitneyData
+    (splitBundles (ZMod 2 × ZMod 2) 1 1 (by decide) (Or.inr rfl))) := ⟨fun W => by
+  let c : ZMod 2 × ZMod 2 → PolyClass (ZMod 2 × ZMod 2) 1 1 :=
+    fun a => ⟨a, fun h => absurd (Nat.one_dvd 1) h⟩
+  have h : ∀ a, a ≠ 0 → c a = W.generator := fun a ha =>
+    (W.eq_zero_or_generator (c a)).resolve_left fun h => ha (congrArg Subtype.val h)
+  have h1 : c (1, 0) = c (0, 1) := (h _ (by decide)).trans (h _ (by decide)).symm
+  exact absurd (congrArg Subtype.val h1) (by decide : ¬ ((1, 0) : ZMod 2 × ZMod 2) = (0, 1))⟩
 
 /-- The value of the Euler class: the product of the first classes, or zero if there is a trivial
 summand. -/
