@@ -1,9 +1,14 @@
 /-
 # Higher Groupoid Structure via Computational Paths
 
-2-paths (paths between paths), horizontal/vertical composition,
-interchange law, Eckmann-Hilton argument.  All operations are structural
-path operations leveraging proof irrelevance.
+2-paths (equalities between paths), horizontal/vertical composition,
+interchange law, Eckmann-Hilton argument.
+
+A 2-path is a proof of an equality between two raw paths, and any two such proofs are
+equal (`twoPath_subsingleton`).  So all equations between 2-paths below, Eckmann-Hilton,
+interchange and the pentagon included, hold by proof irrelevance.  What has content is
+which 2-paths exist, for instance the associator `assoc2` and `map2_hcomp`'s use of
+`congrArg_trans`.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -148,16 +153,14 @@ theorem map2_symm (f : A → B) {p q : Path a b}
     map2 f (twoSymm α) = twoSymm (map2 f α) :=
   Subsingleton.elim _ _
 
-/-- map2 preserves horizontal composition. -/
+/-- map2 preserves horizontal composition: after moving both ends along
+`congrArg_trans`, `map2 f (hcomp α β)` is `hcomp (map2 f α) (map2 f β)`. -/
 theorem map2_hcomp (f : A → B) {p₁ p₂ : Path a b} {q₁ q₂ : Path b c}
     (α : TwoPath p₁ p₂) (β : TwoPath q₁ q₂) :
-    (show TwoPath (Path.congrArg f (Path.trans p₁ q₁))
-                   (Path.congrArg f (Path.trans p₂ q₂)) from
-      map2 f (hcomp α β)) =
-    (show TwoPath (Path.congrArg f (Path.trans p₁ q₁))
-                   (Path.congrArg f (Path.trans p₂ q₂)) from
-      map2 f (hcomp α β)) :=
-  rfl
+    twoTrans (twoSymm (Path.congrArg_trans f p₁ q₁))
+        (twoTrans (map2 f (hcomp α β)) (Path.congrArg_trans f p₂ q₂)) =
+      hcomp (map2 f α) (map2 f β) :=
+  Subsingleton.elim _ _
 
 /-! ## 3-paths and coherence -/
 

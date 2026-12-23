@@ -34,8 +34,9 @@ Floer homology is an infinite-dimensional analogue of Morse homology:
 - `ModTwoChainMap.comp`: continuation maps compose
 
 The analysis is not formalized: moduli spaces, their counts, the Conley-Zehnder indices and
-the PSS isomorphism are data.  The manifold is a discrete model of dimension two: every point
-can be displaced by integer vectors, and differences along unit vectors take the place of
+the PSS isomorphism are data.  A `FloerSolution` is any cylinder with the given ends, and
+`MorseBottData` only counts dimensions.  The manifold is a discrete model of dimension two: every
+point can be displaced by integer vectors, and differences along unit vectors take the place of
 derivatives, in Hamilton's equation and in the linearized flow.
 
 ## References
@@ -311,12 +312,12 @@ structure NonDegenerateOrbits (M : FloerData.{u}) where
 
 /-! ## Floer Equation and Moduli Spaces -/
 
-/-- A solution of the Floer equation, in a discrete model: a cylinder between two
-orbits. -/
+/-- The shape of a solution of the Floer equation, in a discrete model: a cylinder between two
+orbits, constant in `s` near its ends.  The Floer equation itself is not imposed. -/
 structure FloerSolution (M : FloerData.{u}) (γm γp : PeriodicOrbit M) where
   /-- The cylinder. -/
   solution : Int → Nat → M.carrier
-  /-- It is constant outside a bounded interval. -/
+  /-- For `|s|` at least this number the cylinder agrees with the orbits. -/
   cutoff : Int
   /-- The negative end. -/
   asymp_minus : ∀ s t, s ≤ -cutoff → Path (solution s t) (γm.orbit.loop t)
@@ -329,7 +330,8 @@ theorem FloerSolution.ends_eq {M : FloerData.{u}} {γm γp : PeriodicOrbit M}
     γm.orbit.loop t = γp.orbit.loop t :=
   (w.asymp_minus 0 t (by omega)).toEq.symm.trans (w.asymp_plus 0 t h).toEq
 
-/-- The moduli space of solutions, up to translation. -/
+/-- A moduli space of solutions, up to translation, as a given set with a virtual dimension.  No
+relation between the set and `FloerSolution` is recorded. -/
 structure FloerModuli (M : FloerData.{u}) (γm γp : PeriodicOrbit M) where
   /-- The solutions. -/
   solutions : Type u
@@ -767,7 +769,9 @@ theorem constantSpectral_neg (M : FloerData.{u}) (x : M.carrier) :
 
 /-! ## Morse-Bott Theory -/
 
-/-- Morse-Bott data: a critical manifold of positive dimension. -/
+/-- The dimensions in a Morse-Bott situation: a critical manifold, the directions in which the
+Hessian is negative and positive, and the ambient manifold.  The Hessian and the clean
+intersection are not recorded, only the count of dimensions that follows from them. -/
 structure MorseBottData (M : FloerData.{u}) where
   /-- The critical manifold. -/
   critManifold : Type u
@@ -779,7 +783,7 @@ structure MorseBottData (M : FloerData.{u}) where
   negativeDim : Nat
   /-- Dimension of the positive normal directions. -/
   positiveDim : Nat
-  /-- The intersection is clean: the Hessian is nondegenerate in normal directions. -/
+  /-- The dimensions add up, as they do if the Hessian is nondegenerate in normal directions. -/
   clean : Path (critDim + negativeDim + positiveDim) ambientDim
 
 /-- After a perturbation, a critical point of index `i` on the critical manifold has an

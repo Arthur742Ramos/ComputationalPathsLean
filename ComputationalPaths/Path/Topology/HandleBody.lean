@@ -20,6 +20,8 @@ Handlebody theory studies manifolds built by attaching handles:
 ## Main results
 
 - `total_cells`: there is one cell for each handle
+- `HandleCancellation.intersection_unit`: spheres that meet in one point have intersection
+  number 1 or -1; `three_points_unit`: three signs can also have the sum 1
 - `cancel_euler`, `trade_euler`: cancelling or trading handles keeps the Euler
   characteristic
 - `KirbyDiagram.slide_det`: a handle slide keeps the determinant of the linking matrix
@@ -151,8 +153,12 @@ theorem dual_euler {n : Nat} (l : List (RichHandle n)) :
 
 /-! ## Handle Cancellation -/
 
+/-- The signed count of intersection points, given by their signs. -/
+def signedCount (l : List Bool) : Int :=
+  (l.map (fun s => if s then 1 else -1)).sum
+
 /-- A pair of handles that cancel: the attaching sphere of the upper handle meets the belt
-sphere of the lower handle in one point. -/
+sphere of the lower handle in one point.  The points are given by their signs. -/
 structure HandleCancellation (n : Nat) where
   /-- The lower handle. -/
   lowerHandle : RichHandle n
@@ -160,15 +166,33 @@ structure HandleCancellation (n : Nat) where
   upperHandle : RichHandle n
   /-- Their indices are consecutive. -/
   consecutive : Path upperHandle.index (lowerHandle.index + 1)
-  /-- The algebraic intersection number. -/
-  intersectionNumber : Int
-  /-- It is a unit. -/
-  intersection_sq_one : Path (intersectionNumber * intersectionNumber) 1
+  /-- The signs of the transverse intersections of the two spheres. -/
+  signs : List Bool
+  /-- There is exactly one intersection. -/
+  one_point : Path signs.length 1
+
+/-- The algebraic intersection number. -/
+def HandleCancellation.intersectionNumber {n : Nat} (c : HandleCancellation n) : Int :=
+  signedCount c.signs
 
 /-- The intersection number is 1 or -1. -/
 theorem HandleCancellation.intersection_unit {n : Nat} (c : HandleCancellation n) :
-    c.intersectionNumber = 1 ∨ c.intersectionNumber = -1 :=
-  mul_self_eq_one_iff.1 c.intersection_sq_one.toEq
+    c.intersectionNumber = 1 ∨ c.intersectionNumber = -1 := by
+  obtain ⟨s, hs⟩ := List.length_eq_one_iff.1 c.one_point.toEq
+  unfold HandleCancellation.intersectionNumber
+  rw [hs]
+  cases s
+  · exact Or.inr rfl
+  · exact Or.inl rfl
+
+/-- So its square is 1. -/
+noncomputable def HandleCancellation.intersection_sq_one {n : Nat} (c : HandleCancellation n) :
+    Path (c.intersectionNumber * c.intersectionNumber) 1 :=
+  Path.stepChain (mul_self_eq_one_iff.2 c.intersection_unit)
+
+/-- Three intersection points with signs +, + and - also have the signed count 1, so the number
+alone doesn't say that the spheres meet in one point. -/
+theorem three_points_unit : signedCount [true, true, false] = 1 := rfl
 
 /-- Cancelling a pair keeps the Euler characteristic. -/
 theorem cancel_euler {n : Nat} (c : HandleCancellation n) (l : List (RichHandle n)) :

@@ -1,14 +1,17 @@
 /-
-# Flag manifolds via computational paths
+# Chains of composable paths
 
-Flags are modeled as finite chains of composable `Path` segments.
-The flag manifold of `A` is the sigma type of endpoints equipped with such a flag.
+The type called `Flag` here is a finite chain of composable `Path` segments, and
+`FlagManifold A` is the type of all such chains in `A` with their endpoints.  These
+are not the flags of geometry: there are no nested subspaces, no dimensions and no
+manifold.  The names are kept for the files that use them.
 
 ## Key Results
 
 - `Flag`: inductive chains of paths with specified endpoints.
-- `Flag.toPath`: composite path of a flag.
-- `FlagManifold`: sigma type of endpoints and a flag.
+- `Flag.toPath`: composite path of a chain.
+- `Flag.length_append`: lengths add under concatenation.
+- `FlagManifold`: sigma type of endpoints and a chain.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -21,7 +24,8 @@ universe u
 
 /-! ## Flag chains -/
 
-/-- A flag is a finite chain of composable `Path` segments from `a` to `b`. -/
+/-- A finite chain of composable `Path` segments from `a` to `b`.  It is not a flag of
+subspaces. -/
 inductive Flag (A : Type u) : A → A → Type u
   | refl (a : A) : Flag A a a
   | step {a b c : A} (p : Path a b) (q : Flag A b c) : Flag A a c
@@ -64,9 +68,10 @@ theorem toPath_append {a b c : A} (p : Flag A a b) (q : Flag A b c) :
 
 end Flag
 
-/-! ## The flag manifold -/
+/-! ## The type of all chains -/
 
-/-- The flag manifold of `A` is the type of endpoints equipped with a flag. -/
+/-- The type of all chains of paths in `A`, with their endpoints.  It is not a manifold of flags
+of subspaces. -/
 noncomputable def FlagManifold (A : Type u) : Type u :=
   Σ a b : A, Flag A a b
 
@@ -74,11 +79,11 @@ noncomputable def FlagManifold (A : Type u) : Type u :=
 @[simp] noncomputable def flagRefl {A : Type u} (a : A) : Flag A a a :=
   Flag.refl a
 
-/-- Basepoint of the flag manifold at `a`. -/
+/-- The empty chain at `a`, as an element of `FlagManifold A`. -/
 @[simp] noncomputable def flagManifoldBase {A : Type u} (a : A) : FlagManifold A :=
   ⟨a, a, flagRefl a⟩
 
-/-! ## Deeper properties of flags and the flag manifold -/
+/-! ## Concatenation, length and reversal -/
 
 /-- Appending a reflexive flag on the right is the identity. -/
 theorem Flag.append_refl_right {A : Type u} {a b : A} (f : Flag A a b) :
@@ -148,7 +153,7 @@ theorem Flag.length_reverse {A : Type u} {a b : A} (f : Flag A a b) :
   | step p q ih =>
       simp [Flag.reverse, Flag.length_append, Flag.length, ih]
 
-/-- The flag manifold base is the trivial flag. -/
+/-- The chain in `flagManifoldBase a` is the empty chain. -/
 theorem flagManifoldBase_eq {A : Type u} (a : A) :
     (flagManifoldBase a).2.2 = flagRefl a := by
   rfl

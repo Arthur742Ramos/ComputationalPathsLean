@@ -2,17 +2,22 @@
 # Homotopy Groups via Computational Paths
 
 This module develops homotopy group theory using the computational paths framework:
-loop spaces, π_n as path equivalence classes, group structure on π_1,
-long exact sequence aspects, and the Hurewicz map.
+loop spaces, the group structure on π_1, induced maps, lifts of paths, exactness for
+maps of pointed types, and the map from π_1 to its abelianization.
+
+Since `RwEq` relates any two parallel paths, `π₁(A, a)` has one element for every type `A`,
+and so has `H₁ A a`.  The constructions below use only the group laws and `inducedπ₁_mul`,
+not this fact.
 
 ## Key Results
 
 - Loop space algebra: composition, inverses, identity
 - Group structure on π_1 via RwEq quotient
 - Induced homomorphisms on loop spaces
-- Hurewicz homomorphism from π_1 to H_1
-- Fiber sequence aspects
-- Naturality of loop maps
+- `H₁`, the abelianization of π_1, with its product; `hurewicz_mul`, `H₁mul_comm`,
+  `hurewicz_natural`
+- `PathLift`: lifts of a path through a map, traces included
+- `ExactAt`: image equal to kernel
 
 ## References
 
@@ -155,46 +160,51 @@ theorem loopMap_comp_fun {C : Type u} (f : B → C) (g : A → B) {a : A}
 
 /-! ## Fiber Sequence and Connecting Map -/
 
-/-- Path lifting structure for a fibration. -/
+/-- A lift of the path `γ` through `p`, starting at `e`: an end point, a path to it, and the
+condition that this path projects to `γ` step by step. -/
 structure PathLift {E B : Type u} (p : E → B) (e : E) {b₁ b₂ : B}
-    (_γ : Path b₁ b₂) (h : p e = b₁) where
+    (γ : Path b₁ b₂) (h : p e = b₁) where
   /-- The lifted endpoint. -/
   endpoint : E
-  /-- The lifted path projects to the original. -/
+  /-- The lifted path. -/
+  path : Path e endpoint
+  /-- The lifted endpoint lies over the end of `γ`. -/
   proj_eq : p endpoint = b₂
+  /-- The lifted path projects to `γ`: the images of its steps are the steps of `γ`. -/
+  proj_steps : (Path.congrArg p path).steps = γ.steps
 
 /-- Trivial path lift along refl. -/
 noncomputable def trivialPathLift {E B : Type u} (p : E → B) (e : E) :
     PathLift p e (Path.refl (p e)) rfl where
   endpoint := e
+  path := Path.refl e
   proj_eq := rfl
+  proj_steps := rfl
 
-/-- Path lift preserves fiber membership. -/
+/-- The image of a path in the total space has that path as a lift. -/
+noncomputable def pathLiftOfPath {E B : Type u} (p : E → B) {e e' : E} (q : Path e e') :
+    PathLift p e (Path.congrArg p q) rfl where
+  endpoint := e'
+  path := q
+  proj_eq := rfl
+  proj_steps := rfl
+
+/-- Not every path has a lift with its trace: the constant map to `true` has no lift of the
+loop at `true` whose trace is one step at `false`. -/
+theorem pathLift_isEmpty :
+    PathLift (fun _ : Unit => true) () (Path.mk [Step.mk false false rfl] rfl) rfl → False := by
+  intro l
+  have h := _root_.congrArg (List.map Step.src) l.proj_steps
+  cases hs : l.path.steps with
+  | nil => simp [hs] at h
+  | cons s t => simp [hs] at h
+
+/-- The end of a lift of a loop at `b` lies over `b`. -/
 noncomputable def pathLift_fiber {E B : Type u} (p : E → B) (e : E) {b : B}
     (γ : Path b b) (h : p e = b)
     (lift : PathLift p e γ h) :
     Path (p lift.endpoint) b :=
   Path.stepChain lift.proj_eq
-
-/-! ## Hurewicz Map -/
-
-/-- The first homology group H_1 as abelianization of π_1 (quotient structure). -/
-noncomputable def H₁ (A : Type u) (a : A) : Type u :=
-  Quot (fun (x y : π₁(A, a)) => ∃ c : π₁(A, a), π₁mul x c = π₁mul c y)
-
-/-- The Hurewicz map π_1 → H_1. -/
-noncomputable def hurewiczMap {a : A} : π₁(A, a) → H₁ A a :=
-  fun x => Quot.mk _ x
-
-/-- Hurewicz map preserves identity. -/
-theorem hurewicz_id {a : A} :
-    hurewiczMap (π₁id a) = (Quot.mk _ (π₁id a) : H₁ A a) := by
-  rfl
-
-/-- Hurewicz map is natural with respect to the quotient. -/
-theorem hurewicz_natural {a : A} (x : π₁(A, a)) :
-    hurewiczMap x = (Quot.mk _ x : H₁ A a) := by
-  rfl
 
 /-! ## Transport of Loops -/
 
@@ -219,16 +229,31 @@ theorem loopMap_transport (f : A → B) {a₁ a₂ : A} (p : Path a₁ a₂)
       transportLoop (Path.congrArg f p) (loopMap f l) := by
   simp [transportLoop, loopMap]
 
-/-! ## Exact Sequence Aspects -/
+/-! ## Exactness -/
 
-/-- Exactness data: the image of one map is contained in the kernel of the next. -/
+/-- Exactness at `Y`: the image of `f` is the kernel of `g`, the set of points that `g`
+sends to `z₀`. -/
 structure ExactAt {X Y Z : Type u} (f : X → Y) (g : Y → Z) (z₀ : Z) : Prop where
   /-- Image is contained in kernel. -/
   im_sub_ker : ∀ x : X, g (f x) = z₀
+  /-- Kernel is contained in image. -/
+  ker_sub_im : ∀ y : Y, g y = z₀ → ∃ x : X, f x = y
 
-/-- Exactness of id composed with constant map. -/
-theorem exactAtId (a : A) : ExactAt (fun _ : A => a) (fun _ : A => a) a where
+/-- The identity followed by a constant map is exact. -/
+theorem exactAtId (a : A) : ExactAt (fun x : A => x) (fun _ : A => a) a where
   im_sub_ker := fun _ => rfl
+  ker_sub_im := fun y _ => ⟨y, rfl⟩
+
+/-- A null composite is not enough: a constant map followed by itself is exact only if the
+type has one element. -/
+theorem exactAt_const_iff (a : A) :
+    ExactAt (fun _ : A => a) (fun _ : A => a) a ↔ ∀ y : A, a = y := by
+  constructor
+  · intro ex y
+    obtain ⟨_, h⟩ := ex.ker_sub_im y rfl
+    exact h
+  · intro h
+    exact ⟨fun _ => rfl, fun y _ => ⟨a, h y⟩⟩
 
 /-- The composite of adjacent maps in an exact sequence is null. -/
 theorem exact_composite_null {X Y Z : Type u} {f : X → Y} {g : Y → Z} {z₀ : Z}
@@ -237,12 +262,12 @@ theorem exact_composite_null {X Y Z : Type u} {f : X → Y} {g : Y → Z} {z₀ 
 
 /-! ## Suspension and Loop Map -/
 
-/-- The suspension map on loops: a loop in A gives rise to a
-    2-cell in ΣA via the meridian. -/
+/-- The suspension map on loops: a loop `l` in A gives the 2-cell `merid l` in ΣA, a loop
+    at the meridian of `a` in the type of paths from the north to the south pole. -/
 noncomputable def suspensionLoopMap {a : A}
-    (_l : LoopSpace A a) :
+    (l : LoopSpace A a) :
     Path (Suspension.merid (X := A) a) (Suspension.merid (X := A) a) :=
-  Path.refl _
+  Path.congrArg (fun x => Suspension.merid (X := A) x) l
 
 /-- The suspension of refl is the identity 2-cell. -/
 theorem suspensionLoopMap_refl {a : A} :
@@ -250,16 +275,38 @@ theorem suspensionLoopMap_refl {a : A} :
       Path.refl (Suspension.merid (X := A) a) := by
   rfl
 
+/-- The suspension map preserves composition of loops. -/
+theorem suspensionLoopMap_comp {a : A} (l₁ l₂ : LoopSpace A a) :
+    suspensionLoopMap (loopComp l₁ l₂) =
+      Path.trans (suspensionLoopMap l₁) (suspensionLoopMap l₂) := by
+  simp [suspensionLoopMap, loopComp]
+
+/-- The suspension map depends on the loop: a one-step loop doesn't go to the identity
+2-cell. -/
+theorem suspensionLoopMap_ofEq_ne {a : A} :
+    suspensionLoopMap (Path.ofEq (rfl : a = a)) ≠
+      Path.refl (Suspension.merid (X := A) a) := by
+  intro h
+  have hs := _root_.congrArg Path.steps h
+  simp [suspensionLoopMap] at hs
+
 /-! ## Path Space Fibration -/
 
 /-- Path space fibration: projects to the endpoint. -/
 noncomputable def pathSpaceProj (a : A) : (Σ b : A, Path a b) → A :=
   fun ⟨b, _⟩ => b
 
-/-- The fiber of the path space projection over a is the loop space. -/
+/-- The fiber of the path space projection over a, written out.  For its identification with
+the loops at a, see `pathSpaceFiberEquiv`. -/
 theorem pathSpaceProj_fiber (a : A) :
     Fiber (pathSpaceProj a) a = { x : (Σ b : A, Path a b) // pathSpaceProj a x = a } := by
   rfl
+
+/-- The fiber of the path space projection over a is equivalent to the type of loops at a,
+traces included. -/
+noncomputable def pathSpaceFiberEquiv (a : A) :
+    SimpleEquiv (Fiber (pathSpaceProj a) a) (LoopSpace A a) :=
+  fiberEquivFamily (P := fun b => Path a b) a
 
 /-! ## Naturality Theorems -/
 
@@ -309,6 +356,77 @@ theorem inducedπ₁_mul (f : A → B) {a : A} (x y : π₁(A, a)) :
   | _ l₁ =>
   induction y using Quot.ind with
   | _ l₂ => simp [inducedπ₁, π₁mul, loopMap]
+
+/-! ## Abelianization and the Hurewicz map -/
+
+/-- Two elements of π_1 are related if they are `u·c·d·v` and `u·d·c·v`. -/
+inductive CommRel (A : Type u) (a : A) : π₁(A, a) → π₁(A, a) → Prop
+  | swap (u c d v : π₁(A, a)) :
+      CommRel A a (π₁mul (π₁mul u (π₁mul c d)) v) (π₁mul (π₁mul u (π₁mul d c)) v)
+
+/-- The first homology group H_1 as the abelianization of π_1: the quotient by the
+equivalence relation generated by swapping two factors.  This relation is the congruence
+generated by commutators. -/
+def H₁ (A : Type u) (a : A) : Type u :=
+  Quot (CommRel A a)
+
+/-- The Hurewicz map π_1 → H_1. -/
+def hurewiczMap {a : A} : π₁(A, a) → H₁ A a :=
+  fun x => Quot.mk _ x
+
+/-- The product on H_1, induced by the product on π_1. -/
+noncomputable def H₁mul {a : A} : H₁ A a → H₁ A a → H₁ A a :=
+  Quot.lift
+    (fun x => Quot.lift (fun y => hurewiczMap (π₁mul x y))
+      (by
+        rintro _ _ ⟨u, c, d, v⟩
+        have h := CommRel.swap (π₁mul x u) c d v
+        simp only [π₁mul_assoc] at h ⊢
+        exact Quot.sound h))
+    (by
+      rintro _ _ ⟨u, c, d, v⟩
+      funext z
+      induction z using Quot.ind with
+      | _ y =>
+        have h := CommRel.swap u c d (π₁mul v y)
+        simp only [π₁mul_assoc] at h
+        show hurewiczMap _ = hurewiczMap _
+        simp only [π₁mul_assoc]
+        exact Quot.sound h)
+
+/-- The Hurewicz map preserves products. -/
+theorem hurewicz_mul {a : A} (x y : π₁(A, a)) :
+    hurewiczMap (π₁mul x y) = H₁mul (hurewiczMap x) (hurewiczMap y) := rfl
+
+/-- H_1 is commutative. -/
+theorem H₁mul_comm {a : A} (x y : H₁ A a) : H₁mul x y = H₁mul y x := by
+  induction x using Quot.ind with
+  | _ x =>
+  induction y using Quot.ind with
+  | _ y =>
+    have h := CommRel.swap (π₁id a) x y (π₁id a)
+    rw [π₁mul_id_right, π₁mul_id_right, π₁mul_id_left, π₁mul_id_left] at h
+    exact Quot.sound h
+
+/-- The Hurewicz map sends the identity of π_1 to a neutral element of H_1. -/
+theorem hurewicz_id {a : A} (z : H₁ A a) :
+    H₁mul (hurewiczMap (π₁id a)) z = z := by
+  induction z using Quot.ind with
+  | _ x =>
+    show hurewiczMap (π₁mul (π₁id a) x) = hurewiczMap x
+    rw [π₁mul_id_left]
+
+/-- The map on H_1 induced by a function. -/
+noncomputable def H₁map (f : A → B) {a : A} : H₁ A a → H₁ B (f a) :=
+  Quot.lift (fun x => hurewiczMap (inducedπ₁ f x))
+    (by
+      rintro _ _ ⟨u, c, d, v⟩
+      simp only [inducedπ₁_mul]
+      exact Quot.sound (CommRel.swap _ _ _ _))
+
+/-- The Hurewicz map is natural: it commutes with the maps induced by `f : A → B`. -/
+theorem hurewicz_natural (f : A → B) {a : A} (x : π₁(A, a)) :
+    H₁map f (hurewiczMap x) = hurewiczMap (inducedπ₁ f x) := rfl
 
 end HomotopyGroupPaths
 end ComputationalPaths.Path

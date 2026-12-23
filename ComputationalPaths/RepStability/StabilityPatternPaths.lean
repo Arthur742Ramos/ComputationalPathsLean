@@ -4,8 +4,15 @@ import ComputationalPaths.RepStability.FIModulePaths
 /-!
 # Representation stability paths: stability patterns
 
-This module records common representation-stability patterns with explicit
-computational paths: central stability, detector idempotence, and periodicity.
+This module records a formal pattern on a type: a map `shift`, an idempotent map
+`detectStable` that commutes with it, and a number `period` such that `period` further
+shifts change nothing. The laws are given by computational paths.
+
+This isn't central stability of an FI-module, which says that `V (n + 1)` is determined by
+`V n` and `V (n - 1)`; the field `centralStabilityPath` is only the commutation law. The
+period may be 0, and then the law of periodicity is no condition. The pattern of an
+FI-module is of this kind, and it can't be otherwise, since the shift raises the degree
+(`period_eq_zero_of_shift_eq`). `bijective_shift` shows what a positive period means.
 -/
 
 namespace ComputationalPaths
@@ -28,15 +35,17 @@ noncomputable def stagedShift {Carrier : Type u} (f : Carrier → Carrier) : Nat
   | 0, x => x
   | n + 1, x => f (stagedShift f n x)
 
-/-- Minimal computational-path interface for representation stability patterns. -/
+/-- A shift and an idempotent that commute, and a period of the shift. The period may be 0. -/
 structure StabilityPatternPathData (Carrier : Type u) where
   shift : Carrier → Carrier
   detectStable : Carrier → Carrier
   period : Nat
+  /-- The idempotent commutes with the shift. -/
   centralStabilityPath :
     ∀ x : Carrier, Path (detectStable (shift x)) (shift (detectStable x))
   detectIdempotentPath :
     ∀ x : Carrier, Path (detectStable (detectStable x)) (detectStable x)
+  /-- `period` further shifts change nothing. For the period 0 this holds for every shift. -/
   periodicityPath :
     ∀ (n : Nat) (x : Carrier),
       Path (stagedShift shift (n + period) x) (stagedShift shift n x)
@@ -56,13 +65,13 @@ noncomputable def stage (n : Nat) (x : Carrier) : Carrier :=
 @[simp] theorem stage_succ (n : Nat) (x : Carrier) :
     S.stage (n + 1) x = S.shift (S.stage n x) := rfl
 
-/-- Central-stability witness transported to stage `n`. -/
+/-- The commutation of the idempotent and the shift at stage `n`. -/
 noncomputable def centralAtStage (n : Nat) (x : Carrier) :
     Path (S.detectStable (S.shift (S.stage n x)))
       (S.shift (S.detectStable (S.stage n x))) :=
   S.centralStabilityPath (S.stage n x)
 
-/-- Composite path: idempotent detection followed by central stability. -/
+/-- Composite path: idempotence, followed by the commutation with the shift. -/
 noncomputable def centralDetectPath (x : Carrier) :
     Path (S.detectStable (S.detectStable (S.shift x)))
       (S.shift (S.detectStable x)) :=
@@ -137,13 +146,32 @@ noncomputable def periodicity_cancel_rweq (n : Nat) (x : Carrier) :
       (Path.refl (S.stage n x)) :=
   rweq_cmpA_inv_left (S.periodicityPath n x)
 
+/-- If the period is positive, the shift is a bijection. -/
+theorem bijective_shift (h : 0 < S.period) :
+    Function.Injective S.shift ∧ Function.Surjective S.shift := by
+  obtain ⟨k, hk⟩ : ∃ k, S.period = k + 1 := ⟨S.period - 1, by omega⟩
+  have h1 : ∀ x, stagedShift S.shift (k + 1) x = x := fun x => by
+    have h2 := (S.periodicityPath 0 x).toEq
+    rwa [hk, Nat.zero_add] at h2
+  have h3 : ∀ n x, stagedShift S.shift n (S.shift x) = S.shift (stagedShift S.shift n x) := by
+    intro n x
+    induction n with
+    | zero => rfl
+    | succ n ih => exact _root_.congrArg S.shift ih
+  refine ⟨fun x y hxy => ?_, fun x => ⟨stagedShift S.shift k x, h1 x⟩⟩
+  have h4 : stagedShift S.shift (k + 1) x = stagedShift S.shift (k + 1) y := by
+    show S.shift _ = S.shift _
+    rw [← h3, ← h3, hxy]
+  rwa [h1, h1] at h4
+
 end StabilityPatternPathData
 
 open FIModulePaths
 
 /-- The pattern on all elements of the groups of an FI-module together whose shift is the
 stabilization map. The detector is the identity and the period is 0, so the laws of the pattern
-hold for any shift and say nothing about the FI-module. -/
+hold for any shift and say nothing about the FI-module. No other period is possible
+(`period_eq_zero_of_shift_eq`). -/
 noncomputable def coarsePatternOfFIModule {V : Nat → Type u} [∀ n, AddCommGroup (V n)]
     (F : FIModulePathData V) : StabilityPatternPathData (Σ n, V n) where
   shift := fun x => ⟨x.1 + 1, F.stabilize x.1 x.2⟩
@@ -153,7 +181,17 @@ noncomputable def coarsePatternOfFIModule {V : Nat → Type u} [∀ n, AddCommGr
   detectIdempotentPath := fun x => Path.refl x
   periodicityPath := fun _ _ => Path.refl _
 
-/-- Trivial model instantiating the stability-pattern computational interface. -/
+/-- A pattern whose shift is the stabilization of an FI-module has period 0, because the shift
+raises the degree. -/
+theorem period_eq_zero_of_shift_eq {V : Nat → Type u} [∀ n, AddCommGroup (V n)]
+    (F : FIModulePathData V) (S : StabilityPatternPathData (Σ n, V n))
+    (h : S.shift = (coarsePatternOfFIModule F).shift) : S.period = 0 := by
+  by_contra h0
+  obtain ⟨x, hx⟩ := (S.bijective_shift (Nat.pos_of_ne_zero h0)).2 ⟨0, 0⟩
+  rw [h] at hx
+  exact absurd (_root_.congrArg Sigma.fst hx) (Nat.succ_ne_zero x.1)
+
+/-- The pattern on a type with one element. -/
 noncomputable def trivialStabilityPatternPathData : StabilityPatternPathData PUnit where
   shift := fun _ => PUnit.unit
   detectStable := fun _ => PUnit.unit

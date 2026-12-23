@@ -1,17 +1,23 @@
 /-
-# Ring Spectrum Paths — Prime Spectrum, Zariski Topology, Localization, Structure Sheaf
-
-This module encodes the prime spectrum of a commutative ring, the Zariski
-topology as a path structure, localization at prime ideals, and the
-structure sheaf, all witnessed by computational `Path` values.
+# Prime ideals, basic open sets and fractions of a commutative ring
 
 ## Key Constructions
 
-- `SpecRing`: commutative ring data with Path-witnessed axioms
-- `PrimeIdealData`: prime ideals with Path-witnessed closure properties
-- `ZariskiOpen`: basic open sets D(f) and their path algebra
-- `LocalizationData`: localization at a multiplicative set
-- `StructureSheafData`: the structure sheaf on Spec R
+- `SpecRing`: a commutative ring whose laws are given by paths
+- `PrimeIdealData`: prime ideals
+- `basicOpen`: the basic open sets D(f), as predicates on prime ideals, with
+  D(f) ∩ D(g) = D(fg)
+- `vanishing`: the closed sets V(S)
+- `LocalizationData`, `SheafSection`: fractions with denominators in a
+  multiplicative set, and in the powers of `f`
+- `specMap`: the map on prime ideals induced by a ring homomorphism
+
+## What is not here
+
+The Zariski topology is not built as a topology.  The relations on fractions,
+`fracEquiv` and `sectionEquiv`, are defined, but only reflexivity of the first is
+proved, and no quotient by them is taken.  So there is no localized ring, no
+restriction map, no gluing and no structure sheaf.
 
 ## References
 
@@ -122,12 +128,15 @@ noncomputable def primeComplement {R : Type u} {ring : SpecRing R}
     | inl h => exact ha h
     | inr h => exact hb h
 
+/-- A fraction with its denominator in `S`.  Equal fractions, in the sense of `fracEquiv`,
+are not identified, so this is not yet the localization. -/
 structure LocalizationData {R : Type u} (ring : SpecRing R)
     (S : MultSet ring) where
   num : R
   den : R
   den_mem : S.mem den
 
+/-- Equality of fractions: `t (a d - c b) = 0` for some `t` in `S`. -/
 noncomputable def fracEquiv {R : Type u} {ring : SpecRing R} {S : MultSet ring}
     (x y : LocalizationData ring S) : Prop :=
   ∃ t : R, S.mem t ∧
@@ -152,6 +161,8 @@ noncomputable def fracEquivReflPath {R : Type u} {ring : SpecRing R} {S : MultSe
 
 /-! ## Localization at a prime -/
 
+/-- Fractions with denominators outside the prime ideal `p`, before the quotient by
+`fracEquiv`. -/
 noncomputable def localizeAtPrime {R : Type u} {ring : SpecRing R}
     (p : PrimeIdealData ring) :=
   LocalizationData ring (primeComplement p)
@@ -234,13 +245,16 @@ theorem basicOpen_pow {R : Type u} (ring : SpecRing R)
       | zero => simp [ringPow]; exact p.not_mem_one
       | succ m => exact ih (by omega))
 
-/-! ## Structure sheaf sections -/
+/-! ## Fractions on a basic open set -/
 
+/-- A fraction whose denominator is a power of `f`.  It stands for a section of the
+structure sheaf over D(f); restriction and gluing are not defined. -/
 structure SheafSection {R : Type u} (ring : SpecRing R) (f : R) where
   num : R
   den : R
   den_power : ∃ n : Nat, den = ringPow ring f n
 
+/-- Equality of two fractions over D(f). -/
 noncomputable def sectionEquiv {R : Type u} {ring : SpecRing R} {f : R}
     (s t : SheafSection ring f) : Prop :=
   ∃ k : Nat,

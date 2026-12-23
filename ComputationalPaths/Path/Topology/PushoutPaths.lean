@@ -179,15 +179,18 @@ theorem mapPushout_inr {C' : Type u} {A' : Type v} {B' : Type w}
     mapPushout hC hA hB commL commR (inr b) = @inr C' A' B' f' g' (hB b) :=
   rfl
 
-/-! ## inl and inr are injective -/
+/-! ## Paths between points of one side
 
-/-- `inl` is injective when the pushout relation doesn't identify distinct `inl` points.
-For general pushouts this requires further assumptions; here we prove the
-raw-level statement. -/
+The inclusions `inl` and `inr` are not injective in general: a gluing can identify two points of
+the same side. -/
+
+/-- An equality between two points of the left side gives a path with this equality as its proof.
+This doesn't say that `a₁ = a₂`. -/
 theorem inl_eq_inl_of_eq {a₁ a₂ : A} (h : @inl C A B f g a₁ = inl a₂) :
     ∃ (p : Path (@inl C A B f g a₁) (inl a₂)), p.proof = h :=
   ⟨Path.mk [Step.mk _ _ h] h, rfl⟩
 
+/-- The same for the right side. -/
 theorem inr_eq_inr_of_eq {b₁ b₂ : B} (h : @inr C A B f g b₁ = inr b₂) :
     ∃ (p : Path (@inr C A B f g b₁) (inr b₂)), p.proof = h :=
   ⟨Path.mk [Step.mk _ _ h] h, rfl⟩
@@ -216,13 +219,24 @@ theorem transport_gluePath_rev (E : Pushout f g → Sort x) (c : C)
 /-! ## Mayer-Vietoris / van Kampen flavour -/
 
 /-- In the pushout, a path from `inl a` to `inr b` exists iff there is a
-chain of gluing identifications connecting them. This is trivially witnessed
-by the quotient equality. -/
+chain of gluing identifications connecting them, that is if `PushoutRel` relates the
+two points of the disjoint union. -/
 theorem path_inl_inr_iff (a : A) (b : B) :
-    Nonempty (Path (@inl C A B f g a) (inr b)) ↔ (inl a : Pushout f g) = inr b := by
+    Nonempty (Path (@inl C A B f g a) (inr b)) ↔
+      PushoutRel f g (PushoutRaw.inl a) (PushoutRaw.inr b) := by
   constructor
-  · intro ⟨p⟩; exact p.proof
-  · intro h; exact ⟨Path.mk [Step.mk _ _ h] h⟩
+  · intro ⟨p⟩; exact Quotient.exact (s := pushoutSetoid f g) p.proof
+  · intro h
+    have h' : @inl C A B f g a = inr b := Quotient.sound (s := pushoutSetoid f g) h
+    exact ⟨Path.mk [Step.mk _ _ h'] h'⟩
+
+/-- Without gluing data there is no path between the two sides. -/
+theorem no_path_inl_inr_of_isEmpty (hC : C → False) (a : A) (b : B) :
+    ¬ Nonempty (Path (@inl C A B f g a) (inr b)) := by
+  rintro ⟨p⟩
+  have h : False = True := _root_.congrArg
+    (Cocone.desc (f := f) (g := g) ⟨fun _ => False, fun _ => True, fun c => (hC c).elim⟩) p.proof
+  exact h ▸ trivial
 
 /-- Two glue paths compose to give a path between inl-points
 when they share a common right endpoint. -/
@@ -259,35 +273,32 @@ noncomputable def glueLoop_contracts (c : C) :
       (Path.refl (@inl C A B f g (f c))) := by
   exact rweq_cmpA_inv_right (gluePath c)
 
-/-! ## Genuine computational-path primitives over the gluing index arithmetic
+/-! ## Laws of addition
 
-The pushout is glued along an index type `C`; when that data is instantiated at
-`Nat`/`Int` handles (cell dimensions, boundary counts, attaching degrees) the
-*arithmetic* of the gluing bookkeeping carries genuine computational paths.  The
-definitions below are real multi-step rewrite traces — associativity and
-commutativity of index sums — not reflexive stubs, and are packaged into a
-concrete certificate at explicit numeric data. -/
+The rest of the file is about sums of natural numbers and integers.  The paths are the
+associativity and commutativity of addition.  Nothing here is about the pushout above, and the
+numbers have no relation to `f`, `g` or `C`, although the names speak of gluing. -/
 
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` index data. -/
+/-- Associativity `(a + b) + c ⤳ a + (b + c)` of natural numbers. -/
 noncomputable def glueAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
   Path.ofEq (Nat.add_assoc a b c)
 
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat` index data. -/
+/-- Commutativity `a + b ⤳ b + a` of natural numbers. -/
 noncomputable def glueComm (a b : Nat) : Path (a + b) (b + a) :=
   Path.ofEq (Nat.add_comm a b)
 
 /-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-argument — a genuine step over the summands. -/
+argument. -/
 noncomputable def glueInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
   Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
 
-/-- A genuine **two-step** index path: reassociate `(a + b) + c ⤳ a + (b + c)`,
-then commute the inner pair `⤳ a + (c + b)`.  Trace length two, not reflexive. -/
+/-- A path in two steps between sums: reassociate `(a + b) + c ⤳ a + (b + c)`,
+then commute the inner pair `⤳ a + (c + b)`. -/
 noncomputable def glueTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
   Path.trans (glueAssoc a b c) (glueInner a b c)
 
 /-- The two-step index path composed with its inverse cancels to the reflexive
-path — a non-decorative `RwEq` coherence on a length-two trace. -/
+path. -/
 noncomputable def glueTwoStep_cancel (a b c : Nat) :
     RwEq (Path.trans (glueTwoStep a b c) (Path.symm (glueTwoStep a b c)))
       (Path.refl ((a + b) + c)) :=
@@ -297,22 +308,21 @@ noncomputable def glueTwoStep_cancel (a b c : Nat) :
 noncomputable def glueOuterComm (a b c : Nat) : Path ((a + b) + c) (c + (a + b)) :=
   Path.ofEq (Nat.add_comm (a + b) c)
 
-/-- A genuine **three-step** index path
-`(a + b) + c ⤳ c + (a + b) ⤳ c + (b + a) ⤳ (c + b) + a`, each step a real
-`Nat.add_comm`/`Nat.add_assoc` rewrite between distinct expressions. -/
+/-- A path in three steps between sums:
+`(a + b) + c ⤳ c + (a + b) ⤳ c + (b + a) ⤳ (c + b) + a`. -/
 noncomputable def glueThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
   Path.trans (glueOuterComm a b c)
     (Path.trans (Path.ofEq (_root_.congrArg (fun t => c + t) (Nat.add_comm a b)))
       (Path.ofEq (Nat.add_assoc c b a).symm))
 
 /-- Associativity coherence relating the two bracketings of a three-fold composite
-of genuine index steps — a use of the `tt` (`trans_assoc`) rewrite. -/
+of paths — a use of the `tt` (`trans_assoc`) rewrite. -/
 noncomputable def glueTriple_assoc {a b c d : Nat}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
   rweq_tt p q r
 
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` boundary/degree data. -/
+/-- Commutativity `x + y ⤳ y + x` of integers. -/
 noncomputable def glueEnergyComm (x y : Int) : Path (x + y) (y + x) :=
   Path.ofEq (Int.add_comm x y)
 
@@ -324,40 +334,37 @@ noncomputable def glueEnergyAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z
 noncomputable def glueEnergyInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
   Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
 
-/-- A genuine **two-step** `Int` index path: reassociate, then commute the inner
-pair. -/
+/-- A path in two steps between sums of integers: reassociate, then commute the inner pair. -/
 noncomputable def glueEnergyTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
   Path.trans (glueEnergyAssoc x y z) (glueEnergyInner x y z)
 
-/-- The two-step `Int` index path cancels with its inverse — non-decorative `RwEq`. -/
+/-- The two-step `Int` index path cancels with its inverse. -/
 noncomputable def glueEnergyTwoStep_cancel (x y z : Int) :
     RwEq (Path.trans (glueEnergyTwoStep x y z) (Path.symm (glueEnergyTwoStep x y z)))
       (Path.refl ((x + y) + z)) :=
   rweq_cmpA_inv_right (glueEnergyTwoStep x y z)
 
-/-- Certificate that pushout index arithmetic reassociates coherently: a genuine
-two-step `Nat` path over three index slices, its law certificate, the non-decorative
-cancellation `RwEq` of that trace, and a three-fold associativity coherence over
-genuine commutativity steps. -/
+/-- Three natural numbers with a path between two ways of adding them, and rewrite equalities of
+this path with its reverse and of three commutativity paths.  It holds no data of a pushout and
+says nothing about gluing. -/
 structure PushoutGlueCertificate where
-  /-- Three index-slice contributions to the gluing bookkeeping. -/
+  /-- The three numbers. -/
   a : Nat
   b : Nat
   c : Nat
-  /-- A genuine two-step index path (`glueTwoStep`). -/
+  /-- A path between the two sums, such as `glueTwoStep`. -/
   slicePath : Path ((a + b) + c) (a + (c + b))
   /-- Law certificate over the two-step path. -/
   sliceTrace : PathLawCertificate ((a + b) + c) (a + (c + b))
-  /-- Non-decorative cancellation of the two-step trace. -/
+  /-- Cancellation of the two-step trace. -/
   sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath)) (Path.refl ((a + b) + c))
-  /-- Associativity coherence over three genuine `glueComm` steps (`trans_assoc`
+  /-- Associativity coherence over three `glueComm` steps (`trans_assoc`
       applied to non-reflexive paths). -/
   assocCoh : RwEq
     (Path.trans (Path.trans (glueComm a b) (glueComm b a)) (glueComm a b))
     (Path.trans (glueComm a b) (Path.trans (glueComm b a) (glueComm a b)))
 
-/-- Build the pushout gluing certificate from index data `(a, b, c)`.  The slice
-path is the genuine `glueTwoStep` trace, not a reflexive stub. -/
+/-- The certificate for three numbers, with the path `glueTwoStep`. -/
 noncomputable def pushoutGlueCertificate (a b c : Nat) : PushoutGlueCertificate where
   a := a
   b := b
@@ -367,11 +374,11 @@ noncomputable def pushoutGlueCertificate (a b c : Nat) : PushoutGlueCertificate 
   sliceCoh := glueTwoStep_cancel a b c
   assocCoh := rweq_tt (glueComm a b) (glueComm b a) (glueComm a b)
 
-/-- The pushout gluing certificate instantiated at concrete index data `(2, 3, 5)`. -/
+/-- The certificate for the numbers 2, 3 and 5. -/
 noncomputable def pushoutGlueCertificate_concrete : PushoutGlueCertificate :=
   pushoutGlueCertificate 2 3 5
 
-/-- The concrete reassembled index value computes to `10`. -/
+/-- The sum of these numbers is 10. -/
 theorem pushoutGlueCertificate_value : (2 : Nat) + (5 + 3) = 10 := by decide
 
 end Pushout

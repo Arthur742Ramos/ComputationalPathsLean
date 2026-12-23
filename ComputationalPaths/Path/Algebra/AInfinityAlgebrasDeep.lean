@@ -9,10 +9,19 @@ universe u
 `AInfExpr` is a language of terms for A∞-algebras, and `AInfStep` lists rewrite rules
 between them.  The rules are assumed, not proved from a definition of A∞-algebras.
 In particular formality, minimal models and Kadeishvili's theorem are rules here, and
-they apply to every term.  Signs are left out except in the fourth Stasheff relation.
-Its signs there are the ones for inputs of even degree: the terms carry no degrees, so
+they apply to every term.  So is `m2_comm_homotopy`: the product of an A∞-algebra need
+not be commutative up to homotopy.
+
+The Stasheff relation for two inputs is `stasheff_3` and the one for three inputs is
+`stasheff_4_m1m3`; the numbers in these names are one too high.  Signs are left out except
+in the relation for three inputs.  Its signs there are the ones for inputs of even degree: the terms carry no degrees, so
 the Koszul signs `(-1)^|x|` and `(-1)^(|x| + |y|)` on the second and third insertion of
 `m₁` don't appear, and for odd inputs the rule is only a formal approximation.
+
+The boundary of the associahedron `K_n` is the sum of its facets, again without signs.
+There is a facet `K_r × K_s` for each way to put one pair of brackets around `s`
+consecutive inputs of `n`, where `r + s = n + 1` and `2 ≤ s < n` (`assocFacets`).
+The boundary isn't connected to `K_n` itself (`AInfPath.boundary_K_ne`).
 
 `AInfPath.element_iff` shows that the rules don't connect everything: different
 elements stay apart. -/
@@ -63,6 +72,25 @@ inductive AInfExpr : Type where
   -- Tensor product of A∞-algebras
   | tensor : AInfExpr → AInfExpr → AInfExpr
   deriving Repr, BEq
+
+/-- The sum of a list of terms. -/
+def AInfExpr.sum : List AInfExpr → AInfExpr
+  | [] => .zero
+  | x :: xs => .add x (AInfExpr.sum xs)
+
+/-- The facets of the associahedron `K_n`.  The entry `face (i + 1) (k + 2) (K_r × K_(k + 2))`
+with `r = n - 1 - k` is the facet where `k + 2` inputs, starting from the input `i + 1`,
+are in brackets; `i < r`. -/
+def assocFacets (n : Nat) : List AInfExpr :=
+  (List.range (n - 2)).flatMap fun k =>
+    (List.range (n - 1 - k)).map fun i =>
+      .face (i + 1) (k + 2) (.tensor (.assocK (n - 1 - k)) (.assocK (k + 2)))
+
+/-- `K_2` is a point, `K_3` an interval with 2 ends, `K_4` a pentagon, and `K_5` and `K_6` have 9
+and 14 facets. -/
+theorem assocFacets_length :
+    [2, 3, 4, 5, 6].map (fun n => (assocFacets n).length) = [0, 2, 5, 9, 14] := by
+  decide
 
 /-- Terms with one hole.  A step may be applied inside any term, so congruence is
 stated for these contexts.  Arbitrary functions on terms would relate every two
@@ -187,11 +215,11 @@ inductive AInfStep : AInfExpr → AInfExpr → Type where
                              (AInfExpr.add (AInfExpr.mul a b) (AInfExpr.mul a c))
   -- m1 is a differential: m1² = 0
   | m1_squared_zero : AInfStep (AInfExpr.m1 (AInfExpr.m1 x)) AInfExpr.zero
-  -- m1 is a derivation of m2 (Stasheff relation n=3)
+  -- m1 is a derivation of m2 (the Stasheff relation for two inputs)
   | stasheff_3 : AInfStep (AInfExpr.m1 (AInfExpr.m2 x y))
                            (AInfExpr.add (AInfExpr.m2 (AInfExpr.m1 x) y)
                                          (AInfExpr.m2 x (AInfExpr.m1 y)))
-  -- Stasheff relation n=4, solved for m1∘m3: the associator minus m3∘d
+  -- The Stasheff relation for three inputs, solved for m1∘m3: the associator minus m3∘d
   | stasheff_4_m1m3 : AInfStep (AInfExpr.m1 (AInfExpr.m3 x y z))
                                 (AInfExpr.add
                                   (AInfExpr.add
@@ -201,7 +229,7 @@ inductive AInfStep : AInfExpr → AInfExpr → Type where
                                     (AInfExpr.add (AInfExpr.m3 (AInfExpr.m1 x) y z)
                                       (AInfExpr.add (AInfExpr.m3 x (AInfExpr.m1 y) z)
                                                     (AInfExpr.m3 x y (AInfExpr.m1 z))))))
-  -- m2 graded commutativity (up to homotopy)
+  -- Commutativity of m2 up to homotopy, an extra assumption that is no law of A∞-algebras
   | m2_comm_homotopy : AInfStep (AInfExpr.m2 x y)
                                  (AInfExpr.add (AInfExpr.m2 y x)
                                                (AInfExpr.m1 (AInfExpr.m3 x y (AInfExpr.one))))
@@ -257,9 +285,9 @@ inductive AInfStep : AInfExpr → AInfExpr → Type where
   | tensor_assoc : AInfStep (AInfExpr.tensor (AInfExpr.tensor a b) c)
                              (AInfExpr.tensor a (AInfExpr.tensor b c))
   | tensor_unit : AInfStep (AInfExpr.tensor a AInfExpr.one) a
-  -- Boundary of associahedra
+  -- Boundary of associahedra: the sum of the facets
   | boundary_K : AInfStep (AInfExpr.boundary (AInfExpr.assocK n))
-                           (AInfExpr.assocK n)
+                           (AInfExpr.sum (assocFacets n))
 
 inductive AInfPath : AInfExpr → AInfExpr → Type where
   | nil  : (a : AInfExpr) → AInfPath a a
@@ -267,8 +295,9 @@ inductive AInfPath : AInfExpr → AInfExpr → Type where
 
 /-! ## An interpretation in the integers
 
-Read `m₂`, products and tensor products as multiplication, and the differential, `m₃`
-and Massey products as zero.  Every rule becomes an equation between integers. -/
+Read `m₂`, products and tensor products as multiplication, and the differential, `m₃`,
+Massey products, boundaries and faces as zero.  Every rule becomes an equation between
+integers. -/
 
 mutual
 
@@ -283,11 +312,11 @@ def AInfExpr.val : AInfExpr → Int
   | .mul x y | .m2 x y | .tensor x y => x.val * y.val
   | .mn n xs => if n = 2 then AInfExpr.valProd xs else 0
   | .assocK n => n
-  | .boundary x | .identity x | .projection x | .inclusion x => x.val
+  | .identity x | .projection x | .inclusion x => x.val
   | .bar x | .cobar x | .cohomology x | .cocycle x => x.val
   | .minimalModel x | .formalAlg x => x.val
   | .morph _ x | .morphComp _ x | .quasiIso _ x => x.val
-  | .m1 _ | .m3 _ _ _ | .m4 _ _ _ _ | .face _ _ _ => 0
+  | .m1 _ | .m3 _ _ _ | .m4 _ _ _ _ | .boundary _ | .face _ _ _ => 0
   | .homotopyTransfer _ _ | .homotopy _ | .transferredM _ _ => 0
   | .massey _ _ _ | .masseyHigher _ | .indeterminacy _ => 0
   | .barElem _ | .coboundary _ => 0
@@ -305,6 +334,21 @@ theorem AInfExpr.valProd_append (l r : List AInfExpr) :
   | nil => simp [AInfExpr.valProd]
   | cons x l ih => simp [AInfExpr.valProd, ih, Int.mul_assoc]
 
+/-- A sum of terms of value zero has value zero. -/
+theorem AInfExpr.val_sum_eq_zero (l : List AInfExpr) (h : ∀ x ∈ l, x.val = 0) :
+    (AInfExpr.sum l).val = 0 := by
+  induction l with
+  | nil => simp [AInfExpr.sum, AInfExpr.val]
+  | cons x l ih =>
+    simp [AInfExpr.sum, AInfExpr.val, h x List.mem_cons_self,
+      ih fun y hy => h y (List.mem_cons_of_mem _ hy)]
+
+theorem val_sum_assocFacets (n : Nat) : (AInfExpr.sum (assocFacets n)).val = 0 := by
+  refine AInfExpr.val_sum_eq_zero _ fun x hx => ?_
+  obtain ⟨k, _, hx⟩ := List.mem_flatMap.1 hx
+  obtain ⟨i, _, rfl⟩ := List.mem_map.1 hx
+  simp [AInfExpr.val]
+
 /-- Equal values stay equal inside a context. -/
 theorem AInfCtx.val_fill (C : AInfCtx) {a b : AInfExpr} (h : a.val = b.val) :
     (C.fill a).val = (C.fill b).val := by
@@ -317,6 +361,7 @@ theorem AInfStep.val_eq {a b : AInfExpr} (s : AInfStep a b) : a.val = b.val := b
   | symm _ ih => exact ih.symm
   | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
   | congrArg C _ ih => exact C.val_fill ih
+  | @boundary_K n => rw [val_sum_assocFacets, AInfExpr.val]
   | _ => simp [AInfExpr.val, AInfExpr.valProd, Int.add_assoc, Int.mul_assoc, Int.mul_add, Int.add_mul,
       Int.add_comm, Int.add_left_comm, Int.mul_comm, Int.mul_left_comm, Int.add_right_neg]
 
@@ -344,6 +389,14 @@ theorem AInfPath.element_iff (m n : Nat) : Nonempty (AInfPath (.element m) (.ele
 theorem AInfPath.one_ne_zero : ¬ Nonempty (AInfPath .one .zero) := by
   rintro ⟨p⟩
   exact absurd p.val_eq (by simp [AInfExpr.val])
+
+/-- For `n ≠ 0` the boundary of the associahedron `K_n` is not connected to `K_n`. -/
+theorem AInfPath.boundary_K_ne {n : Nat} (h : n ≠ 0) :
+    ¬ Nonempty (AInfPath (.boundary (.assocK n)) (.assocK n)) := by
+  rintro ⟨p⟩
+  have h1 := p.val_eq
+  simp only [AInfExpr.val] at h1
+  omega
 
 namespace AInfPath
 
@@ -649,9 +702,10 @@ noncomputable def tensor_comm_involutive :
 -- 13. Associahedra boundary
 -- =========================================================================
 
+/-- The boundary of `K_n` is the sum of its facets. -/
 noncomputable def boundary_K_path (n : Nat) :
     AInfPath (AInfExpr.boundary (AInfExpr.assocK n))
-             (AInfExpr.assocK n) :=
+             (AInfExpr.sum (assocFacets n)) :=
   .cons .boundary_K (.nil _)
 
 -- =========================================================================

@@ -6,6 +6,7 @@ with values in the natural numbers.
 
 ## Main results
 
+- `QuasiIsometry.toCoarse`: a quasi-isometry is a coarse equivalence
 - `doubling`: doubling the natural numbers is quasi-isometric
 - `no_quasiIsometricMap_to_point`: the natural numbers have no such map to a point
 - `bounded_invariant`: boundedness is invariant under quasi-isometry
@@ -245,8 +246,10 @@ theorem no_quasiIsometricMap_to_point (lam eps : Nat) :
 
 /-! ## Coarse Equivalence -/
 
-/-- A coarse equivalence: a quasi-isometry where the distance bounds
-    are given uniformly. -/
+/-- A coarse equivalence: maps in both directions that are inverse up to a bounded distance, where
+the distance of two images is bounded by some function of the distance of the points.  This is
+more general than a quasi-isometry, for which the function is `λ r + ε`: see
+`QuasiIsometry.toCoarse`. -/
 structure CoarseEquivalence {X : Type u} {Y : Type v}
     (MX : MetricData X) (MY : MetricData Y) where
   /-- Forward function. -/

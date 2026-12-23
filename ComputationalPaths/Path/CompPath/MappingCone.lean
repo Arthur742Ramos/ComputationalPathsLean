@@ -5,8 +5,12 @@ Defines the mapping cone (cofiber) of a map `f : A -> B` as a pushout of `B`
 and `PUnit'` along `A` in the computational-path setting.
 
 We develop the full cofiber interface: glue paths, inverse glue, functoriality,
-composition of cofibers, the cofiber of the identity, the cofiber of
-a constant map, transport along glue paths, and the cofiber sequence structure.
+the cofiber of the identity, the cofiber of the map to a point, transport along glue
+paths, and the maps `B → Cf(f) → ΣA`.  Exactness of the cofiber sequence is not proved.
+
+These are quotient types, in which the gluing paths are equalities.  They don't have the homotopy
+type of the spaces they are named after: the suspension of an inhabited type is a single point
+(`susp_eq_north`), so `Susp Bool` is not a circle.
 
 ## Key Results
 
@@ -17,7 +21,10 @@ a constant map, transport along glue paths, and the cofiber sequence structure.
 - `Cofiber.loop`: loop at basepoint through a glued pair.
 - `cofiberMap`: functoriality of the cofiber.
 - `cofiberIdSubsingleton`: Cf(id) is a subsingleton.
-- `cofiberConstEquivSusp`: Cf(const) ≅ ΣA (as a type equivalence).
+- `cofiberToSusp`: the map `Cf(f) → ΣA` that collapses `B` to a pole.
+- `cofiberConstEquivSusp`: a bijection from the cofiber of `A → 1` to ΣA.  For a constant map to
+  another `B` the cofiber is `B ∨ ΣA`, which is not treated.
+- `Cofiber.link_steps`: the trace of a linking path goes to the cone point and back.
 
 ## References
 
@@ -27,6 +34,8 @@ a constant map, transport along glue paths, and the cofiber sequence structure.
 -/
 
 import ComputationalPaths.Path.CompPath.PushoutCompPath
+import ComputationalPaths.Path.CompPath.SuspensionSpace
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
 
 namespace ComputationalPaths
 namespace Path
@@ -98,9 +107,19 @@ noncomputable def link (a a' : A) :
     Path (inl (f := f) (f a)) (inl (f := f) (f a')) :=
   Path.trans (glue f a) (glueInv f a')
 
-/-- The link path has proof equal to the congruence proof. -/
+/-- The proof of the link path equals the composite of the two gluing proofs.  Any two proofs of
+this equality are equal, so this holds for every path between these points and says nothing about
+the trace.  How `link` is composed is in `link_steps`. -/
 theorem link_proof (a a' : A) :
-    (link f a a').proof = (link f a a').proof := rfl
+    (link f a a').proof = (glue f a).proof.trans (glue f a').proof.symm := rfl
+
+/-- The trace of the link path has two steps: from `f a` to the cone point, and from there to
+`f a'`. -/
+theorem link_steps (a a' : A) :
+    (link f a a').steps =
+      [ComputationalPaths.Step.mk (inl (f := f) (f a)) (basepoint (f := f)) (glue f a).proof,
+        ComputationalPaths.Step.mk (basepoint (f := f)) (inl (f := f) (f a'))
+          (glue f a').proof.symm] := rfl
 
 /-- The glue path composed with its inverse has trivial toEq. -/
 noncomputable def glue_cancel_rweq (a : A) :
@@ -277,7 +296,8 @@ noncomputable def cofiber_transport_loop_const_path
 noncomputable def cofiberInclusion (f : A → B) : B → Cofiber f :=
   Cofiber.inl (f := f)
 
-/-- The projection from Cf(f) to the basepoint is well-defined. -/
+/-- The map from Cf(f) to a point.  The collapse of `B` in the cofiber sequence is
+`cofiberToSusp`. -/
 noncomputable def cofiberCollapse (f : A → B) : Cofiber f → PUnit' :=
   fun _ => PUnit'.unit
 
@@ -289,6 +309,56 @@ theorem cofiberCollapse_const (f : A → B) (x y : Cofiber f) :
 noncomputable def cofiberCollapse_const_path (f : A → B) (x y : Cofiber f) :
     Path (cofiberCollapse f x) (cofiberCollapse f y) :=
   Path.refl _
+
+/-! ## Collapse onto the suspension -/
+
+/-- The map `Cf(f) → ΣA` that sends all of `B` to the north pole and the cone point to the south
+pole.  The gluing path of `a` goes to the meridian of `a`. -/
+noncomputable def cofiberToSusp (f : A → B) : Cofiber f → Susp A :=
+  Quot.lift
+    (fun s => match s with
+      | Sum.inl _ => suspNorth A
+      | Sum.inr _ => suspSouth A)
+    (fun _ _ r => by
+      cases r with
+      | glue a => exact (suspMerid a).proof)
+
+theorem cofiberToSusp_inl (f : A → B) (b : B) :
+    cofiberToSusp f (Cofiber.inl (f := f) b) = suspNorth A := rfl
+
+theorem cofiberToSusp_basepoint (f : A → B) :
+    cofiberToSusp f (Cofiber.basepoint (f := f)) = suspSouth A := rfl
+
+/-- The composite `B → Cf(f) → ΣA` is constant. -/
+noncomputable def cofiberToSusp_inclusion_path (f : A → B) (b b' : B) :
+    Path (cofiberToSusp f (cofiberInclusion f b)) (cofiberToSusp f (cofiberInclusion f b')) :=
+  Path.trans (Path.stepChain (cofiberToSusp_inl f b))
+    (Path.symm (Path.stepChain (cofiberToSusp_inl f b')))
+
+/-- A bijection, by `cofiberToSusp`, from the cofiber of the map from `A` to a point to the
+suspension of `A`.  Both are quotient types of two points, and the statement is about these
+types, not about the homotopy types of the usual spaces: by `susp_eq_north` both sides are a
+single point as soon as `A` is inhabited. -/
+noncomputable def cofiberConstEquivSusp (A : Type u) :
+    SimpleEquiv (Cofiber (fun _ : A => (PUnit'.unit : PUnit'.{u}))) (Susp A) where
+  toFun := cofiberToSusp _
+  invFun := Quot.lift
+    (fun s => match s with
+      | Sum.inl b => Cofiber.inl (f := fun _ : A => (PUnit'.unit : PUnit'.{u})) b
+      | Sum.inr _ => Cofiber.basepoint (f := fun _ : A => (PUnit'.unit : PUnit'.{u})))
+    (fun _ _ r => by
+      cases r with
+      | glue a => exact (Cofiber.glue (fun _ : A => (PUnit'.unit : PUnit'.{u})) a).proof)
+  left_inv := fun x => by
+    refine Quot.inductionOn x fun s => ?_
+    cases s with
+    | inl b => cases b; rfl
+    | inr b => cases b; rfl
+  right_inv := fun x => by
+    refine Quot.inductionOn x fun s => ?_
+    cases s with
+    | inl b => cases b; rfl
+    | inr b => cases b; rfl
 
 /-! ## Summary -/
 

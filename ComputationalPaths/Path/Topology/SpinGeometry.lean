@@ -19,8 +19,10 @@ the frame bundle from SO(n) to Spin(n). Key concepts:
 
 ## Main results
 
-- `CliffordAlgebra.anticommute`: `u v + v u = - 2 ⟨u, v⟩`
-- `quaternionClifford`: the Clifford algebra of the plane, which is not commutative
+- `CliffordMap.anticommute`: `u v + v u = - 2 ⟨u, v⟩`, for every map with `v² = - q(v)`
+- `CliffordAlgebra`: a ring with the universal map of this kind
+- `quaternionClifford`: the integral quaternions are the Clifford algebra of the plane, which is
+  not commutative; `zeroRing_not_clifford`: the zero ring isn't it
 - `conj_norm`, `cover_kernel`: conjugation by an integral unit quaternion keeps the norm, and
   only 1 and -1 act trivially
 - `dirac_sq`: the square of a Dirac operator in the plane is the Laplacian and a curvature
@@ -41,6 +43,7 @@ import Mathlib.Algebra.Group.Hom.Instances
 import Mathlib.Algebra.Quaternion
 import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Module
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
 
@@ -80,17 +83,27 @@ theorem QuadraticForm.eval_zero {V : Type u} [AddCommGroup V] (q : QuadraticForm
     q.eval 0 = 0 := by
   rw [(q.eval_self 0).toEq, map_zero]
 
-/-- A Clifford algebra: a ring that contains the vectors, with `v² = - q(v)`. -/
-structure CliffordAlgebra (V : Type u) [AddCommGroup V] (q : QuadraticForm V) (A : Type v)
+/-- An additive map from the vectors to a ring with `v² = - q(v)`.  It need not be injective. -/
+structure CliffordMap (V : Type u) [AddCommGroup V] (q : QuadraticForm V) (A : Type v)
     [Ring A] where
-  /-- The vectors in the algebra. -/
+  /-- The images of the vectors. -/
   embed : V →+ A
   /-- The Clifford relation. -/
   clifford_rel : ∀ v, Path (embed v * embed v) (-((q.eval v : Int) : A))
 
+/-- A Clifford algebra of an integral quadratic form (Lawson–Michelsohn, I.1): a ring with a map
+`v ↦ v` that satisfies `v² = - q(v)`, such that every other map of this kind extends to the ring
+in exactly one way.  The rings in the universal property are those of the size of `A`. -/
+structure CliffordAlgebra (V : Type u) [AddCommGroup V] (q : QuadraticForm V) (A : Type v)
+    [Ring A] extends CliffordMap V q A where
+  /-- The universal property. -/
+  universal : ∀ (R : Type v) [Ring R] (f : CliffordMap V q R),
+    ∃ φ : A →+* R, (∀ v, φ (embed v) = f.embed v) ∧
+      ∀ ψ : A →+* R, (∀ v, ψ (embed v) = f.embed v) → ψ = φ
+
 /-- Two vectors anticommute up to their scalar product. -/
-noncomputable def CliffordAlgebra.anticommute {V : Type u} [AddCommGroup V]
-    {q : QuadraticForm V} {A : Type v} [Ring A] (cl : CliffordAlgebra V q A) (v w : V) :
+noncomputable def CliffordMap.anticommute {V : Type u} [AddCommGroup V]
+    {q : QuadraticForm V} {A : Type v} [Ring A] (cl : CliffordMap V q A) (v w : V) :
     Path (cl.embed v * cl.embed w + cl.embed w * cl.embed v)
       (-(((2 * q.bilin v w : Int)) : A)) :=
   Path.stepChain (by
@@ -104,6 +117,13 @@ noncomputable def CliffordAlgebra.anticommute {V : Type u} [AddCommGroup V]
           (((q.eval v : Int) : A) + ((q.eval w : Int) : A)) := by abel
     rw [h2, h]
     abel)
+
+/-- In particular they do in the Clifford algebra. -/
+noncomputable def CliffordAlgebra.anticommute {V : Type u} [AddCommGroup V]
+    {q : QuadraticForm V} {A : Type v} [Ring A] (cl : CliffordAlgebra V q A) (v w : V) :
+    Path (cl.embed v * cl.embed w + cl.embed w * cl.embed v)
+      (-(((2 * q.bilin v w : Int)) : A)) :=
+  cl.toCliffordMap.anticommute v w
 
 /-- The square of the length in the plane. -/
 noncomputable def planeForm : QuadraticForm (Int × Int) where
@@ -137,24 +157,85 @@ def planeVector : (Int × Int) →+ ℍ[ℤ] where
 
 @[simp] theorem planeVector_imK (v : Int × Int) : (planeVector v).imK = 0 := rfl
 
-/-- The integral quaternions are a Clifford algebra of the plane. -/
-noncomputable def quaternionClifford : CliffordAlgebra (Int × Int) planeForm ℍ[ℤ] where
+/-- The vectors of the plane as quaternions satisfy the Clifford relation. -/
+noncomputable def quaternionCliffordMap : CliffordMap (Int × Int) planeForm ℍ[ℤ] where
   embed := planeVector
   clifford_rel := fun v => Path.stepChain (by
     show planeVector v * planeVector v = -((v.1 * v.1 + v.2 * v.2 : Int) : ℍ[ℤ])
     ext <;> simp <;> ring)
 
-/-- It is not commutative. -/
+/-- Two elements of a ring with squares -1 that anticommute give a map from the integral
+quaternions. -/
+def quaternionLift {R : Type v} [Ring R] (a b : R) (ha : a * a = -1) (hb : b * b = -1)
+    (hab : b * a = -(a * b)) : ℍ[ℤ] →+* R where
+  toFun := fun x => x.re • (1 : R) + x.imI • a + x.imJ • b + x.imK • (a * b)
+  map_one' := by simp
+  map_zero' := by simp
+  map_add' := fun x y => by
+    simp only [Quaternion.re_add, Quaternion.imI_add, Quaternion.imJ_add, Quaternion.imK_add]
+    module
+  map_mul' := fun x y => by
+    have h1 : a * (a * b) = -b := by rw [← mul_assoc, ha, neg_one_mul]
+    have h2 : a * b * a = b := by rw [mul_assoc, hab, mul_neg, h1, neg_neg]
+    have h3 : a * b * b = -a := by rw [mul_assoc, hb, mul_neg_one]
+    have h4 : b * (a * b) = a := by rw [← mul_assoc, hab, neg_mul, h3, neg_neg]
+    have h5 : a * b * (a * b) = -1 := by rw [← mul_assoc, h2, hb]
+    simp only [mul_add, add_mul, smul_mul_smul_comm, one_mul, mul_one, ha, hb, hab, h1, h2, h3,
+      h4, h5, Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul, Quaternion.imK_mul]
+    module
+
+/-- The integral quaternions are the Clifford algebra of the plane. -/
+noncomputable def quaternionClifford : CliffordAlgebra (Int × Int) planeForm ℍ[ℤ] where
+  toCliffordMap := quaternionCliffordMap
+  universal := fun R _ f => by
+    have ha : f.embed (1, 0) * f.embed (1, 0) = -1 := by
+      rw [(f.clifford_rel (1, 0)).toEq]
+      simp [planeForm]
+    have hb : f.embed (0, 1) * f.embed (0, 1) = -1 := by
+      rw [(f.clifford_rel (0, 1)).toEq]
+      simp [planeForm]
+    have hab : f.embed (0, 1) * f.embed (1, 0) = -(f.embed (1, 0) * f.embed (0, 1)) := by
+      have h := (f.anticommute (0, 1) (1, 0)).toEq
+      have h0 : planeForm.bilin (0, 1) (1, 0) = 0 := rfl
+      rw [h0] at h
+      exact eq_neg_of_add_eq_zero_left (by simpa using h)
+    have hv : ∀ v : Int × Int, v = v.1 • ((1 : Int), (0 : Int)) + v.2 • ((0 : Int), (1 : Int)) :=
+      fun v => by ext <;> simp
+    refine ⟨quaternionLift _ _ ha hb hab, fun v => ?_, fun ψ hψ => ?_⟩
+    · show (0 : Int) • (1 : R) + v.1 • f.embed (1, 0) + v.2 • f.embed (0, 1) +
+        (0 : Int) • (f.embed (1, 0) * f.embed (0, 1)) = f.embed v
+      conv_rhs => rw [hv v, map_add, map_zsmul, map_zsmul]
+      simp
+    · refine RingHom.ext fun x => ?_
+      have hx : x = x.re • (1 : ℍ[ℤ]) + x.imI • planeVector (1, 0) + x.imJ • planeVector (0, 1) +
+          x.imK • (planeVector (1, 0) * planeVector (0, 1)) := by
+        ext <;> simp
+      have h1 : ψ (planeVector (1, 0)) = f.embed (1, 0) := hψ (1, 0)
+      have h2 : ψ (planeVector (0, 1)) = f.embed (0, 1) := hψ (0, 1)
+      conv_lhs => rw [hx]
+      simp only [map_add, map_zsmul, map_mul, map_one, h1, h2]
+      rfl
+
+/-- The zero ring is not the Clifford algebra of the plane, although the zero map to it satisfies
+the Clifford relation. -/
+theorem zeroRing_not_clifford (cl : CliffordAlgebra (Int × Int) planeForm PUnit.{1}) : False := by
+  obtain ⟨φ, -, -⟩ := cl.universal ℍ[ℤ] quaternionCliffordMap
+  have h : (1 : ℍ[ℤ]) = 0 := by
+    rw [← map_one φ, ← map_zero φ]
+  exact one_ne_zero h
+
+/-- The Clifford algebra of the plane is not commutative. -/
 theorem quaternionClifford_not_comm :
     quaternionClifford.embed (1, 0) * quaternionClifford.embed (0, 1) ≠
       quaternionClifford.embed (0, 1) * quaternionClifford.embed (1, 0) := by
   intro h
   have h1 := _root_.congrArg QuaternionAlgebra.imK h
-  simp [quaternionClifford] at h1
+  simp [quaternionClifford, quaternionCliffordMap] at h1
 
-/-- In a commutative ring without 2-torsion orthogonal vectors have product 0. -/
+/-- Under a Clifford map to a commutative ring without 2-torsion, orthogonal vectors have product
+0. -/
 theorem commutative_clifford {V : Type u} [AddCommGroup V] {q : QuadraticForm V} {A : Type v}
-    [CommRing A] (cl : CliffordAlgebra V q A) (h2 : ∀ a : A, a + a = 0 → a = 0) (v w : V)
+    [CommRing A] (cl : CliffordMap V q A) (h2 : ∀ a : A, a + a = 0 → a = 0) (v w : V)
     (h : q.bilin v w = 0) : cl.embed v * cl.embed w = 0 := by
   apply h2
   have h1 := (cl.anticommute v w).toEq
