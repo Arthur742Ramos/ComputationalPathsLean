@@ -14,7 +14,9 @@ Key identities additionally carry computational `Path` witnesses.
 - `hopfMap`, `hopfFibration`: the classical Hopf map, with a proof that it is locally trivial
 - `HopfFibrationData.fiber_nonempty`: such a map is surjective, so a constant map isn't one
   (`const_not_hopf`)
+- `HopfFibrationData.fiber_homeomorph_circle`: every fiber is homeomorphic to `S¹`
 - `hopfFiberSeq`: the fiber sequence `S¹ → S³ → S²`
+- `hopfFiberIncl_isEmbedding`, `range_hopfFiberIncl`: the map `S¹ → S³` is an embedding onto the fiber
 - `hopfFiberSeq_exact`: exactness at the total space
 - `hopfInducedPi1Map`: induced map on `π₁` from the Hopf projection
 
@@ -105,6 +107,40 @@ def IsTrivialOver {E B : Type*} [TopologicalSpace E] [TopologicalSpace B] (F : T
     [TopologicalSpace F] (p : E → B) (U : Set B) : Prop :=
   ∃ h : (p ⁻¹' U) ≃ₜ U × F, ∀ x, ((h x).1 : B) = p x
 
+/-- The fiber of a map has the subspace topology. -/
+instance instTopologicalSpaceFiber {E B : Type u} [TopologicalSpace E] (p : E → B) (b : B) :
+    TopologicalSpace (Fiber p b) :=
+  instTopologicalSpaceSubtype
+
+/-- If `p` is trivial over `U` with fiber `F`, then the fiber of `p` over each point of `U` is
+homeomorphic to `F`. -/
+theorem IsTrivialOver.fiberHomeomorph {E B : Type u} {F : Type*} [TopologicalSpace E]
+    [TopologicalSpace B] [TopologicalSpace F] {p : E → B} {U : Set B} (hU : IsTrivialOver F p U) {b : B} (hb : b ∈ U) :
+    Nonempty (Fiber p b ≃ₜ F) := by
+  obtain ⟨h, hh⟩ := hU
+  have mem : ∀ x : Fiber p b, x.1 ∈ p ⁻¹' U := fun x => by
+    show p x.1 ∈ U
+    rw [x.2]; exact hb
+  refine ⟨{ toFun := fun x => (h ⟨x.1, mem x⟩).2
+            invFun := fun c => ⟨(h.symm (⟨b, hb⟩, c)).1, by rw [← hh, h.apply_symm_apply]⟩
+            left_inv := ?_
+            right_inv := ?_
+            continuous_toFun := ?_
+            continuous_invFun := ?_ }⟩
+  · rintro ⟨x, hx⟩
+    subst hx
+    apply Subtype.ext
+    show (h.symm (⟨p x, hb⟩, (h ⟨x, hb⟩).2)).1 = x
+    have e : ((⟨p x, hb⟩ : U), (h ⟨x, hb⟩).2) = h ⟨x, hb⟩ :=
+      Prod.ext (Subtype.ext (hh ⟨x, hb⟩).symm) rfl
+    rw [e, h.symm_apply_apply]
+  · intro c
+    show (h (h.symm (⟨b, hb⟩, c))).2 = c
+    rw [h.apply_symm_apply]
+  · exact continuous_snd.comp (h.continuous.comp (Continuous.subtype_mk continuous_subtype_val _))
+  · exact Continuous.subtype_mk (continuous_subtype_val.comp
+      (h.symm.continuous.comp (continuous_const.prodMk continuous_id))) _
+
 /-- Data for the Hopf fibration `S³ → S²` with fiber `S¹`: a fiber bundle with these three
 spaces.  A bundle over `S²` with fiber `S¹` whose total space is `S³` is the Hopf bundle up to
 orientation, but this classification is not proved here. -/
@@ -123,24 +159,34 @@ structure HopfFibrationData.{u_1, u_2} where
   base_proj : proj baseTotal = base
   /-- Identification of the fiber over `base` with `S¹`. -/
   fiberEquiv : SimpleEquiv.{_, u_2 + 1} (Fiber proj base) S1
+  /-- The identification is continuous. -/
+  fiberEquiv_continuous : Continuous fiberEquiv.toFun
+  /-- Its inverse is continuous. -/
+  fiberEquiv_symm_continuous : Continuous fiberEquiv.invFun
 
-/-- The fibers over all points are circles. -/
+/-- The chosen identification of the fiber over the base point with `S¹`, as a homeomorphism. -/
+def HopfFibrationData.fiberHomeomorph.{u_1, u_2} (data : HopfFibrationData.{u_1, u_2}) :
+    Fiber data.proj data.base ≃ₜ S1.{u_2} where
+  toFun := data.fiberEquiv.toFun
+  invFun := data.fiberEquiv.invFun
+  left_inv := data.fiberEquiv.left_inv
+  right_inv := data.fiberEquiv.right_inv
+  continuous_toFun := data.fiberEquiv_continuous
+  continuous_invFun := data.fiberEquiv_symm_continuous
+
+/-- The fibers over all points are homeomorphic to the circle. -/
+theorem HopfFibrationData.fiber_homeomorph_circle.{u_1, u_2}
+    (data : HopfFibrationData.{u_1, u_2}) (b : S2) :
+    Nonempty (Fiber data.proj b ≃ₜ S1.{u_2}) := by
+  obtain ⟨U, -, hb, hU⟩ := data.locally_trivial b
+  exact hU.fiberHomeomorph hb
+
+/-- The fibers over all points are in bijection with the circle.  `fiber_homeomorph_circle` has the
+topology too. -/
 theorem HopfFibrationData.fiber_circle.{u_1, u_2} (data : HopfFibrationData.{u_1, u_2})
     (b : S2) : Nonempty (SimpleEquiv (Fiber data.proj b) S1.{u_2}) := by
-  obtain ⟨U, -, hb, h, hh⟩ := data.locally_trivial b
-  refine ⟨⟨fun x => (h ⟨x.1, by show data.proj x.1 ∈ U; rw [x.2]; exact hb⟩).2,
-    fun c => ⟨(h.symm (⟨b, hb⟩, c)).1, ?_⟩, ?_, ?_⟩⟩
-  · rw [← hh, h.apply_symm_apply]
-  · rintro ⟨x, hx⟩
-    subst hx
-    apply Subtype.ext
-    show (h.symm (⟨data.proj x, hb⟩, (h ⟨x, hb⟩).2)).1 = x
-    have e : ((⟨data.proj x, hb⟩ : U), (h ⟨x, hb⟩).2) = h ⟨x, hb⟩ :=
-      Prod.ext (Subtype.ext (hh ⟨x, hb⟩).symm) rfl
-    rw [e, h.symm_apply_apply]
-  · intro c
-    show (h (h.symm (⟨b, hb⟩, c))).2 = c
-    rw [h.apply_symm_apply]
+  obtain ⟨h⟩ := data.fiber_homeomorph_circle b
+  exact ⟨⟨h, h.symm, h.symm_apply_apply, h.apply_symm_apply⟩⟩
 
 /-- The Hopf projection is surjective. -/
 theorem HopfFibrationData.fiber_nonempty (data : HopfFibrationData) (b : S2) :
@@ -463,23 +509,23 @@ theorem hopfMap_locally_trivial (b : S2.{u}) :
 def hopfBasePoint : S3.{u} :=
   spherePoint ![1, 0, 0, 0] (by simp [Fin.sum_univ_four])
 
-/-- The fiber of the Hopf map over the image of the base point is a circle. -/
+/-- The fiber of the Hopf map over the image of the base point is homeomorphic to the circle. -/
+theorem hopfMap_fiber_homeomorph :
+    Nonempty (Fiber hopfMap.{u} (hopfMap hopfBasePoint) ≃ₜ S1.{v}) := by
+  obtain ⟨U, -, hb, hU⟩ := hopfMap_locally_trivial.{u, v} (hopfMap hopfBasePoint)
+  exact hU.fiberHomeomorph hb
+
+/-- A homeomorphism from the fiber of the Hopf map over the image of the base point to the
+circle. -/
+def hopfMapFiberHomeomorph : Fiber hopfMap.{u} (hopfMap hopfBasePoint) ≃ₜ S1.{v} :=
+  Classical.choice hopfMap_fiber_homeomorph
+
+/-- The fiber of the Hopf map over the image of the base point is in bijection with the circle, by
+the homeomorphism `hopfMapFiberHomeomorph`. -/
 theorem hopfMap_fiber_circle :
-    Nonempty (SimpleEquiv (Fiber hopfMap.{u} (hopfMap hopfBasePoint)) S1.{v}) := by
-  obtain ⟨U, -, hb, h, hh⟩ := hopfMap_locally_trivial.{u, v} (hopfMap hopfBasePoint)
-  refine ⟨⟨fun x => (h ⟨x.1, by show hopfMap x.1 ∈ U; rw [x.2]; exact hb⟩).2,
-    fun c => ⟨(h.symm (⟨_, hb⟩, c)).1, ?_⟩, ?_, ?_⟩⟩
-  · rw [← hh, h.apply_symm_apply]
-  · rintro ⟨x, hx⟩
-    apply Subtype.ext
-    have hx' : hopfMap x ∈ U := by rw [hx]; exact hb
-    show (h.symm (⟨_, hb⟩, (h ⟨x, hx'⟩).2)).1 = x
-    have e : ((⟨_, hb⟩ : U), (h ⟨x, hx'⟩).2) = h ⟨x, hx'⟩ :=
-      Prod.ext (Subtype.ext (by rw [hh]; exact hx.symm)) rfl
-    rw [e, h.symm_apply_apply]
-  · intro c
-    show (h (h.symm (⟨_, hb⟩, c))).2 = c
-    rw [h.apply_symm_apply]
+    Nonempty (SimpleEquiv (Fiber hopfMap.{u} (hopfMap hopfBasePoint)) S1.{v}) :=
+  let h := hopfMapFiberHomeomorph
+  ⟨⟨h, h.symm, h.symm_apply_apply, h.apply_symm_apply⟩⟩
 
 /-- **The classical Hopf fibration.** -/
 noncomputable def hopfFibration : HopfFibrationData.{u, v} where
@@ -489,7 +535,13 @@ noncomputable def hopfFibration : HopfFibrationData.{u, v} where
   base := hopfMap hopfBasePoint
   baseTotal := hopfBasePoint
   base_proj := rfl
-  fiberEquiv := Classical.choice hopfMap_fiber_circle
+  fiberEquiv :=
+    { toFun := hopfMapFiberHomeomorph
+      invFun := hopfMapFiberHomeomorph.symm
+      left_inv := hopfMapFiberHomeomorph.symm_apply_apply
+      right_inv := hopfMapFiberHomeomorph.apply_symm_apply }
+  fiberEquiv_continuous := hopfMapFiberHomeomorph.continuous
+  fiberEquiv_symm_continuous := hopfMapFiberHomeomorph.symm.continuous
 
 /-! ## Path witnesses for the Hopf data -/
 
@@ -546,6 +598,22 @@ noncomputable def hopfFiberSeq (data : HopfFibrationData) : FiberSeq S1 S3 S2 wh
 /-- The inclusion of the Hopf fiber into the total space. -/
 noncomputable def hopfFiberIncl (data : HopfFibrationData) : S1 → S3 :=
   (hopfFiberSeq data).incl
+
+/-- The fiber inclusion is a topological embedding of the circle. -/
+theorem hopfFiberIncl_isEmbedding (data : HopfFibrationData) :
+    Topology.IsEmbedding (hopfFiberIncl data) :=
+  Topology.IsEmbedding.subtypeVal.comp data.fiberHomeomorph.symm.isEmbedding
+
+/-- The image of the fiber inclusion is the whole fiber over the base point. -/
+theorem range_hopfFiberIncl (data : HopfFibrationData) :
+    Set.range (hopfFiberIncl data) = data.proj ⁻¹' {data.base} := by
+  ext x
+  constructor
+  · rintro ⟨c, rfl⟩
+    exact (data.fiberEquiv.invFun c).2
+  · intro hx
+    exact ⟨data.fiberEquiv.toFun ⟨x, hx⟩,
+      _root_.congrArg Subtype.val (data.fiberEquiv.left_inv ⟨x, hx⟩)⟩
 
 /-- The projection of the fiber inclusion is the Hopf basepoint. -/
 noncomputable def hopfFiberIncl_proj (data : HopfFibrationData) (x : S1) :

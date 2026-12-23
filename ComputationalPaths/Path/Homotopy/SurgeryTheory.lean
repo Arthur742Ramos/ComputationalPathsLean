@@ -38,6 +38,9 @@ dimension `4k + 2` is the surgery obstruction of a simply connected problem.
 | `NormalMap` | Map with `f_*[M] = [X]` and bundle data |
 | `NormalMap.class_ne_zero` | The source of a normal map has a nonzero class if the target has |
 | `SurgeryData` | Remove `S^k × D^{n-k}` and glue `D^{k+1} × S^{n-k-1}` |
+| `SurgeryOver` | Surgery on a map to `X`: the trace maps to `X` |
+| `SurgeryOver.sphere_nullhomotopic` | Surgery over `X` needs a sphere that is trivial in `X` |
+| `SurgeryData.parallelSphere_nullhomotopic` | The sphere is trivial after the surgery |
 | `surgery_kills_homotopy` | After surgery to a `(k+1)`-connected map, `π_k` injects |
 | `groupRingInvolution`, `InvolutionData.eq` | The involution of `ℤ[π]` exists and is unique |
 | `QuadraticForm`, `hyperbolicPlane` | Quadratic forms over `ℤ[π]`, with an example |
@@ -79,6 +82,7 @@ import Mathlib.GroupTheory.FreeAbelianGroup
 import Mathlib.GroupTheory.QuotientGroup.Defs
 import Mathlib.Topology.Category.TopCat.Sphere
 import Mathlib.Topology.Homotopy.Equiv
+import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Logic.Relation
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Prod
@@ -530,15 +534,130 @@ structure SurgeryData (n : Nat) where
     ∃ s t, x.1 = embeddedSphere (s, TopCat.diskBoundaryInclusion _ t) ∧
       q = (TopCat.diskBoundaryInclusion _ s, t)
 
-/-- One manifold comes from another by finitely many surgeries on `k`-spheres. -/
+/-- A disk is contractible, so a map that factors through it is homotopic to a constant map. -/
+theorem nullhomotopic_of_disk {m : Nat} {A Y : Type*} [TopologicalSpace A] [TopologicalSpace Y]
+    (j : ContinuousMap A (TopCat.disk.{0} m)) (h : ContinuousMap (TopCat.disk.{0} m) Y) :
+    (h.comp j).Nullhomotopic := by
+  have : ContractibleSpace (Metric.closedBall (0 : EuclideanSpace ℝ (Fin m)) 1) :=
+    (convex_closedBall _ _).contractibleSpace ⟨0, Metric.mem_closedBall_self zero_le_one⟩
+  have : ContractibleSpace (TopCat.disk.{0} m) :=
+    (Homeomorph.ulift (X := Metric.closedBall (0 : EuclideanSpace ℝ (Fin m)) 1)).contractibleSpace
+  exact ((id_nullhomotopic (TopCat.disk.{0} m)).comp_right h).comp_left j
+
+/-- The parallel copy `S^k × {t}` of the sphere, for `t` in the boundary of the disk.  It lies in the
+part of the manifold that stays. -/
+noncomputable def SurgeryData.parallelSphere {n : Nat} (S : SurgeryData.{u} n)
+    (t : TopCat.diskBoundary.{0} (n - S.surgeryDim)) :
+    ContinuousMap (TopCat.diskBoundary.{0} (S.surgeryDim + 1))
+      {x // ∀ q, S.embeddedSphere q = x → q.2 ∈ Set.range (TopCat.diskBoundaryInclusion _)} where
+  toFun s := ⟨S.embeddedSphere (s, TopCat.diskBoundaryInclusion _ t), fun q hq => by
+    rw [S.isEmbedding.injective hq]; exact ⟨t, rfl⟩⟩
+  continuous_toFun :=
+    (S.embeddedSphere.continuous.comp (continuous_id.prodMk continuous_const)).subtype_mk _
+
+/-- **The surgery kills the sphere**: in the new manifold the parallel copy of the sphere is homotopic
+to a constant map, because it bounds the disk `D^{k+1} × {t}` of the new piece. -/
+theorem SurgeryData.parallelSphere_nullhomotopic {n : Nat} (S : SurgeryData.{u} n)
+    (t : TopCat.diskBoundary.{0} (n - S.surgeryDim)) :
+    (S.kept.comp (S.parallelSphere t)).Nullhomotopic := by
+  have e : S.kept.comp (S.parallelSphere t) =
+      (S.handle.comp ((ContinuousMap.id _).prodMk (ContinuousMap.const _ t))).comp
+        (TopCat.diskBoundaryInclusion (S.surgeryDim + 1)).hom :=
+    ContinuousMap.ext fun s => (S.glue _ _).2 ⟨s, t, rfl, rfl⟩
+  rw [e]
+  exact nullhomotopic_of_disk _ _
+
+/-- A surgery on `M` over a space `X`: maps `f : M → X` and `g : M' → X` of the manifolds before and
+after, which are the two ends of a map of the trace to `X`.  The trace is `M × [0,1]` with
+`D^{k+1} × D^{n-k}` attached along the embedded `S^k × D^{n-k}`; on `M × [0,1]` the map is constant in
+the second variable, and `core` is the map on the piece that is attached. -/
+structure SurgeryOver {n : Nat} (S : SurgeryData.{u} n) {X : Type u} [TopologicalSpace X]
+    (f : ContinuousMap S.source.carrier X) (g : ContinuousMap S.result.carrier X) where
+  /-- The map on D^{k+1} × D^{n-k}. -/
+  core : ContinuousMap
+    ((TopCat.disk.{0} (S.surgeryDim + 1)) × (TopCat.disk.{0} (n - S.surgeryDim))) X
+  /-- On S^k × D^{n-k} it is `f` on the embedded piece. -/
+  core_source : ∀ s v, core (TopCat.diskBoundaryInclusion _ s, v) = f (S.embeddedSphere (s, v))
+  /-- On D^{k+1} × S^{n-k-1} it is `g` on the new piece. -/
+  core_result : ∀ v t, core (v, TopCat.diskBoundaryInclusion _ t) = g (S.handle (v, t))
+  /-- On the part that stays the two maps agree. -/
+  kept_eq : ∀ x, g (S.kept x) = f x.1
+
+/-- Surgery over `X` is possible only on a sphere that is homotopic to a constant map in `X`. -/
+theorem SurgeryOver.sphere_nullhomotopic {n : Nat} {S : SurgeryData.{u} n} {X : Type u}
+    [TopologicalSpace X] {f : ContinuousMap S.source.carrier X}
+    {g : ContinuousMap S.result.carrier X} (T : SurgeryOver S f g)
+    (v : TopCat.disk.{0} (n - S.surgeryDim)) :
+    (f.comp (S.embeddedSphere.comp
+      ((ContinuousMap.id _).prodMk (ContinuousMap.const _ v)))).Nullhomotopic := by
+  have e : f.comp (S.embeddedSphere.comp ((ContinuousMap.id _).prodMk (ContinuousMap.const _ v))) =
+      (T.core.comp ((ContinuousMap.id _).prodMk (ContinuousMap.const _ v))).comp
+        (TopCat.diskBoundaryInclusion (S.surgeryDim + 1)).hom :=
+    ContinuousMap.ext fun s => (T.core_source s v).symm
+  rw [e]
+  exact nullhomotopic_of_disk _ _
+
+/-- The map after a surgery over `X` is determined by the map before it and the map on the piece
+that is attached. -/
+theorem SurgeryOver.result_unique {n : Nat} {S : SurgeryData.{u} n} {X : Type u}
+    [TopologicalSpace X] {f : ContinuousMap S.source.carrier X}
+    {g g' : ContinuousMap S.result.carrier X} (T : SurgeryOver S f g) (T' : SurgeryOver S f g')
+    (h : T.core = T'.core) : g = g' := by
+  refine ContinuousMap.ext fun y => ?_
+  rcases S.covers y with ⟨x, rfl⟩ | ⟨⟨v, t⟩, rfl⟩
+  · rw [T.kept_eq, T'.kept_eq]
+  · rw [← T.core_result, ← T'.core_result, h]
+
+/-- One step between maps from manifolds to `X`: a homotopy of the map, or a surgery on a `k`-sphere
+over `X`. -/
+inductive SurgeryMove (n k : Nat) (X : Type u) [TopologicalSpace X] :
+    (Σ M : ManifoldWithStructure.{u} n, ContinuousMap M.carrier X) →
+    (Σ M : ManifoldWithStructure.{u} n, ContinuousMap M.carrier X) → Prop
+  /-- Change the map by a homotopy. -/
+  | homotopy {M : ManifoldWithStructure.{u} n} {f g : ContinuousMap M.carrier X}
+      (h : f.Homotopic g) : SurgeryMove n k X ⟨M, f⟩ ⟨M, g⟩
+  /-- Do a surgery whose trace maps to `X`. -/
+  | surgery (S : SurgeryData.{u} n) (hk : S.surgeryDim = k)
+      {f : ContinuousMap S.source.carrier X} {g : ContinuousMap S.result.carrier X}
+      (T : SurgeryOver S f g) : SurgeryMove n k X ⟨S.source, f⟩ ⟨S.result, g⟩
+
+/-- The map `g : N → X` comes from `f : M → X` by finitely many homotopies and surgeries on
+`k`-spheres over `X`. -/
+def SurgeryChainOver (n k : Nat) {X : Type u} [TopologicalSpace X]
+    {M N : ManifoldWithStructure.{u} n} (f : ContinuousMap M.carrier X)
+    (g : ContinuousMap N.carrier X) : Prop :=
+  Relation.ReflTransGen (SurgeryMove n k X) ⟨M, f⟩ ⟨N, g⟩
+
+/-- One manifold comes from another by finitely many surgeries on `k`-spheres.  This says nothing
+about maps from them; `SurgeryChainOver` does. -/
 def SurgeryChain (n k : Nat) : ManifoldWithStructure.{u} n → ManifoldWithStructure.{u} n → Prop :=
   Relation.ReflTransGen fun M N =>
     ∃ S : SurgeryData.{u} n, S.source = M ∧ S.result = N ∧ S.surgeryDim = k
 
+/-- Without the maps, a chain of surgeries over `X` is a chain of surgeries. -/
+theorem SurgeryChainOver.chain {n k : Nat} {X : Type u} [TopologicalSpace X]
+    {M N : ManifoldWithStructure.{u} n} {f : ContinuousMap M.carrier X}
+    {g : ContinuousMap N.carrier X} (h : SurgeryChainOver n k f g) : SurgeryChain n k M N := by
+  have key : ∀ q, Relation.ReflTransGen (SurgeryMove n k X) ⟨M, f⟩ q → SurgeryChain n k M q.1 := by
+    intro q hq
+    induction hq with
+    | refl => exact Relation.ReflTransGen.refl
+    | tail _ m ih =>
+      cases m with
+      | homotopy _ => exact ih
+      | surgery S hk _ => exact ih.tail ⟨S, rfl, rfl, hk⟩
+  exact key _ h
+
+/-- The map of a normal map, as a map to a space that is equal to its target. -/
+def NormalMap.mapTo {n : Nat} (f : NormalMap.{u} n) {X : PoincareDualitySpace.{u} n}
+    (h : f.target = X) : ContinuousMap f.source.carrier X.carrier :=
+  h ▸ f.map
+
 open TopologicalHomotopyGroups in
 /-- Surgery below the middle dimension that has been carried out: a `k`-connected normal map with
-`2k + 1 < n`, and a `(k+1)`-connected normal map to the same space whose source comes from the first
-one by surgeries on `k`-spheres.  That such surgeries always exist (Wall, Theorem 1.2) is not proved;
+`2k + 1 < n`, and a `(k+1)`-connected normal map to the same space that comes from the first one by
+homotopies and surgeries on `k`-spheres over that space.  The recorded maps on homology and the
+bundle data of the two normal maps are not compared.  That such surgeries always exist (Wall, Theorem 1.2) is not proved;
 the connectivity of the result is part of the data.  For `n = 2k + 1` and `n = 2k` they need not
 exist: there the obstructions in the groups `L_n` begin. -/
 structure SurgeryBelowMiddle (n : Nat) where
@@ -554,8 +673,8 @@ structure SurgeryBelowMiddle (n : Nat) where
   improved : NormalMap.{u} n
   /-- The target is the same. -/
   target_eq : improved.target = normalMap.target
-  /-- The source comes from surgeries. -/
-  chain : SurgeryChain n connectivity normalMap.source improved.source
+  /-- The map comes from the first one by homotopies and surgeries over the target. -/
+  chain : SurgeryChainOver n connectivity normalMap.map (improved.mapTo target_eq)
   /-- The connectivity of the resulting normal map. -/
   improved_connectivity : Nat
   /-- Connectivity increased by 1. -/
