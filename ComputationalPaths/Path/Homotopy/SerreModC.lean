@@ -20,7 +20,7 @@ homology groups of spaces.  `ModCHurewiczData` contains the C-isomorphism as inp
 - `WhiteheadTheorem.piNInduced`: the map on homotopy groups induced by a function.
 - `WhiteheadTheorem.whiteheadTheorem`: a weak equivalence has an inverse.
 - `WhiteheadTheorem.bool_not_weakEquiv`: the map from two points to one is not a weak equivalence.
-- `ModCWhiteheadData`, `modC_whitehead`, `modCWhiteheadOfWeakEquiv`: weak equivalences are
+- `ModCWhiteheadData`, `ModCWhiteheadData.toWhiteheadEquiv`, `modCWhiteheadOfWeakEquiv`: weak equivalences are
   C-isomorphisms on homotopy groups for every class C.
 - `finiteSerreClass`: finite types.  `not_cIsomorphismOfGroups_finite` is a homomorphism that
   isn't an isomorphism modulo finite groups.
@@ -309,10 +309,10 @@ theorem modCWhiteheadOfWeakEquiv (C : SerreClass) {A B : Type u} {f : A → B}
   toWeakEquivData := w
   cisom_piN := fun n a => cIsomorphismOfPointedTypes_of_bijective C (w.bijective_piN n a) _
 
-/-- The inverse of a map with mod C Whitehead data.  It comes from the weak equivalence; the
-C-isomorphisms are not used.  The mod C Whitehead theorem of Serre, which compares homotopy and
-homology modulo C, is not stated here. -/
-noncomputable def modC_whitehead {C : SerreClass} {A B : Type u} {f : A → B}
+/-- Builds `WhiteheadTheorem.WhiteheadEquiv f` from the underlying `WeakEquivData` without using
+the C-isomorphisms.  Serre's mod C Whitehead theorem, which compares homotopy and homology modulo C,
+is not stated here. -/
+noncomputable def ModCWhiteheadData.toWhiteheadEquiv {C : SerreClass} {A B : Type u} {f : A → B}
     (w : ModCWhiteheadData C f) : WhiteheadTheorem.WhiteheadEquiv f :=
   WhiteheadTheorem.whiteheadTheorem f w.toWeakEquivData
 
@@ -473,6 +473,9 @@ theorem double_cIsomorphismOfGroups_finite :
 theorem modC_hurewicz {C : SerreClass} {G H : Type u} (data : ModCHurewiczData C G H) :
     CIsomorphismOfPointedTypes C data.toFun data.oneH :=
   data.cIsom
+
+@[deprecated ModCWhiteheadData.toWhiteheadEquiv (since := "2026-12-23"), reducible]
+alias modC_whitehead := ModCWhiteheadData.toWhiteheadEquiv
 
 @[deprecated CIsomorphismOfPointedTypes (since := "2026-12-23"), reducible]
 alias CIsomorphism := CIsomorphismOfPointedTypes

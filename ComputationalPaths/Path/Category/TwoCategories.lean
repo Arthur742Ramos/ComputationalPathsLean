@@ -33,12 +33,13 @@ rewriting: that any two computations made of beta and eta steps agree is
 ## What is only recorded
 
 Several names in the later sections promise more than they hold: flexible 2-monads and
-cofibrant replacements, the records on doctrinal adjunction, and the Eilenberg–Moore
-2-category.  Their docstrings say what they are.  A `TwoPathCertificate x x` made by
-`TwoPathCertificate.refl` says nothing about `x`.  Four theorems are neither stated nor
-proved here: Power's strictification of pseudo-algebras, the existence of flexible
-replacements, Kelly's doctrinal adjunction beyond the bijection above, and the interchange
-law for modifications.
+cofibrant replacements (`IsFlexible`, `CofibrantReplacement`), and transformation/icon
+records without their laws (`LaxTransformation₂`, `OplaxTransformation₂`,
+`PseudoTransformation₂`, `IconData`).  Their docstrings say what they are.  A
+`TwoPathCertificate x x` made by `TwoPathCertificate.refl` says nothing about `x`.  Four
+theorems are neither stated nor proved here: Power's strictification of pseudo-algebras,
+the existence of flexible replacements, Kelly's doctrinal adjunction beyond the bijection
+above, and the interchange law for modifications.
 
 ## References
 
@@ -1903,37 +1904,12 @@ theorem hcomp_functorial (C : StrictTwoCategory) [HasHcompFunctorial C]
     C.hcomp (C.id₂ f) (C.id₂ g) = C.id₂ (C.comp₁ f g) :=
   HasHcompFunctorial.hcomp_id f g
 
-/-- A reflexive path at `f ; g`.  That whiskering is functorial is
-`StrictTwoCategory.whiskerLeft_vcomp`. -/
-noncomputable def whisker_left_functorial (C : StrictTwoCategory)
-    {a b c : C.Obj} (f : C.Hom a b) {g h : C.Hom b c} (_α : C.TwoHom g h) :
-    TwoPathCertificate (C.comp₁ f g) (C.comp₁ f g) :=
-  TwoPathCertificate.refl _
-
-/-- A reflexive path at `f ; h`.  That whiskering is functorial is
-`StrictTwoCategory.whiskerRight_vcomp`. -/
-noncomputable def whisker_right_functorial (C : StrictTwoCategory)
-    {a b c : C.Obj} {f g : C.Hom a b} (_α : C.TwoHom f g) (h : C.Hom b c) :
-    TwoPathCertificate (C.comp₁ f h) (C.comp₁ f h) :=
-  TwoPathCertificate.refl _
-
 /-- The 1-cell `l ; r` of the monad of an adjunction.  Its unit and multiplication are not
 recorded. -/
 noncomputable def monadFromAdjunction₂ (C : StrictTwoCategory)
     {a b : C.Obj} (l : C.Hom a b) (r : C.Hom b a) (_adj : Adjunction₂ C l r) :
     C.Hom a a :=
   C.comp₁ l r
-
-/-- A reflexive path at `f ; u`.  It says nothing about mates. -/
-noncomputable def mates_of_identity (C : StrictTwoCategory)
-    {a b : C.Obj} (f : C.Hom a b) (u : C.Hom b a) (_adj : Adjunction₂ C f u) :
-    TwoPathCertificate (C.comp₁ f u) (C.comp₁ f u) :=
-  TwoPathCertificate.refl _
-
-/-- A reflexive path at the carrier of a strict algebra.  It says nothing about morphisms. -/
-noncomputable def lax_to_strict_factorization (C : StrictTwoCategory) (M : TwoMonad C) :
-    ∀ A : StrictAlgebra C M, TwoPathCertificate A.carrier A.carrier :=
-  fun A => TwoPathCertificate.refl A.carrier
 
 end ComputationalPaths
 
@@ -1945,8 +1921,8 @@ universe u v w
 
 /-! ## Extended Bicategorical Coherence and 2-Monadic Structures -/
 
-/-! Most declarations in this section only record cells, or give reflexive paths under the name
-of a theorem.  The definitions with laws and the theorems are above. -/
+/-! Most declarations in this section only record cells without their laws.  The definitions with
+laws and the theorems are above. -/
 
 /-- A strict 2-category that is biequivalent to `B`, by a pseudofunctor to `B`. -/
 structure BicategoryCoherenceData.{u_1, u_2, u_3, u_4, u_5, u_6}
@@ -1962,32 +1938,6 @@ structure StrictificationWitness (B : BicategoryData.{u, v, w}) where
   evaluation : PseudoFunctor strictPart.toBicategory B
   isBiequivalence : evaluation.IsBiequivalence
 
-structure MatesSquare (C : StrictTwoCategory) where
-  a : C.Obj
-  b : C.Obj
-  a' : C.Obj
-  b' : C.Obj
-  h : C.Hom a a'
-  k : C.Hom b b'
-
-/-- A square with a reflexive path at one of its sides.  The mates correspondence is
-`mates_bijection`. -/
-structure MatesBijection (C : StrictTwoCategory) where
-  square : MatesSquare C
-  correspondence : TwoPathCertificate square.h square.h
-
-/-- Two objects.  No adjunction is recorded. -/
-structure DoctrinalAdjunctionData (C : StrictTwoCategory) where
-  leftObj : C.Obj
-  rightObj : C.Obj
-  witness : TwoPathCertificate leftObj leftObj
-
-/-- 1-cells between the values of two 2-monads, without naturality and without compatibility
-with the units and multiplications. -/
-structure TwoMonadMorphism (C : StrictTwoCategory) (M N : TwoMonad C) where
-  component : (a : C.Obj) → C.Hom (M.T a) (N.T a)
-  coherence : (a : C.Obj) → TwoPathCertificate (component a) (component a)
-
 /-- A strict morphism of strict algebras: a 1-cell that commutes with the actions. -/
 structure TwoMonadAlgebraMorphism (C : StrictTwoCategory) (M : TwoMonad C)
     (A B : StrictAlgebra C M) where
@@ -1997,12 +1947,6 @@ structure TwoMonadAlgebraMorphism (C : StrictTwoCategory) (M : TwoMonad C)
 
 structure EMObject (C : StrictTwoCategory) (M : TwoMonad C) where
   algebra : StrictAlgebra C M
-
-/-- A graph.  Neither algebras nor a universal property are recorded, despite the names. -/
-structure EilenbergMooreTwoCategory (C : StrictTwoCategory) (M : TwoMonad C) where
-  Obj : Type u
-  Hom : Obj → Obj → Type v
-  hasUniversalProperty : (x : Obj) → TwoPathCertificate x x
 
 /-- The components and cells of a transformation, without its laws.  With the laws this is
 `LaxNatTransformation`. -/
@@ -2041,14 +1985,6 @@ structure IconData (B₁ B₂ : BicategoryData)
   iconCell : {a b : B₁.Obj} → (f : B₁.Hom a b) →
     B₂.TwoHom (F.mapHom f) (objectAgreement ▸ G.mapHom f)
 
-/-- A family of 2-cells between the components of two transformations.  The modification axiom
-is not recorded; with it this is `Modification`. -/
-structure ModificationData (B₁ B₂ : BicategoryData)
-    {F G : LaxFunctor B₁ B₂}
-    (α β : LaxTransformation₂ B₁ B₂ F G) where
-  component : (a : B₁.Obj) → B₂.TwoHom (α.component a) (β.component a)
-  coherence : (a : B₁.Obj) → TwoPathCertificate (component a) (component a)
-
 /-! ## Additional Theorems -/
 
 /-- Every bicategory has a strictification on the same objects. -/
@@ -2058,158 +1994,6 @@ noncomputable def bicategory_coherence_strictification_exists (B : BicategoryDat
   comparison := TwoPathCertificate.refl B.Obj
   evaluation := B.evaluation
   isBiequivalence := B.evaluation_isBiequivalence
-
-/-- A reflexive path at the type of objects.  Uniqueness of strictifications is not stated. -/
-noncomputable def bicategory_coherence_unique_up_to_biequivalence (B : BicategoryData) :
-    TwoPathCertificate B.Obj B.Obj :=
-  TwoPathCertificate.refl B.Obj
-
-/-- The reflexive path stored in `M`.  The bijection is `mates_bijection`. -/
-noncomputable def mates_correspondence_is_bijective (C : StrictTwoCategory)
-    (M : MatesBijection C) : TwoPathCertificate M.square.h M.square.h :=
-  M.correspondence
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def mates_correspondence_respects_vertical (C : StrictTwoCategory)
-    (M : MatesBijection C) : TwoPathCertificate M.square.k M.square.k :=
-  TwoPathCertificate.refl M.square.k
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def mates_correspondence_respects_horizontal (C : StrictTwoCategory)
-    (M : MatesBijection C) : TwoPathCertificate M.square.h M.square.h :=
-  M.correspondence
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def doctrinal_adjunction_characterization (C : StrictTwoCategory)
-    (D : DoctrinalAdjunctionData C) : TwoPathCertificate D.leftObj D.leftObj :=
-  D.witness
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def doctrinal_adjunction_lifts_left_adjoint (C : StrictTwoCategory)
-    (D : DoctrinalAdjunctionData C) : TwoPathCertificate D.leftObj D.leftObj :=
-  D.witness
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def doctrinal_adjunction_lifts_right_adjoint (C : StrictTwoCategory)
-    (D : DoctrinalAdjunctionData C) : TwoPathCertificate D.rightObj D.rightObj :=
-  TwoPathCertificate.refl D.rightObj
-
-/-- The left unit law of a 2-monad.  No 2-category of algebras is constructed. -/
-theorem two_monad_algebra_2category_exists (C : StrictTwoCategory) (M : TwoMonad C) :
-    ∀ a : C.Obj, C.comp₁ (M.η (M.T a)) (M.μ a) = C.id₁ (M.T a) :=
-  M.leftUnitLaw
-
-/-- The graph of objects and 1-cells of `C`.  It is not an Eilenberg–Moore object. -/
-noncomputable def eilenberg_moore_for_twomonad_exists (C : StrictTwoCategory) (M : TwoMonad C) :
-    EilenbergMooreTwoCategory C M where
-  Obj := C.Obj
-  Hom := C.Hom
-  hasUniversalProperty := fun x => TwoPathCertificate.refl x
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def eilenberg_moore_universal_property (C : StrictTwoCategory) (M : TwoMonad C)
-    (E : EilenbergMooreTwoCategory C M) :
-    ∀ x : E.Obj, TwoPathCertificate x x :=
-  E.hasUniversalProperty
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def lax_transformation_whiskering_law (B₁ B₂ : BicategoryData)
-    {F G : LaxFunctor B₁ B₂} (η : LaxTransformation₂ B₁ B₂ F G) :
-    ∀ a : B₁.Obj, TwoPathCertificate (η.component a) (η.component a) :=
-  fun a => TwoPathCertificate.refl (η.component a)
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def oplax_transformation_whiskering_law (B₁ B₂ : BicategoryData)
-    {F G : LaxFunctor B₁ B₂} (η : OplaxTransformation₂ B₁ B₂ F G) :
-    ∀ a : B₁.Obj, TwoPathCertificate (η.component a) (η.component a) :=
-  fun a => TwoPathCertificate.refl (η.component a)
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def pseudo_transformation_gives_lax_and_oplax (B₁ B₂ : BicategoryData)
-    {F G : LaxFunctor B₁ B₂} (η : PseudoTransformation₂ B₁ B₂ F G) :
-    ∀ a : B₁.Obj, TwoPathCertificate (η.component a) (η.component a) :=
-  fun a => TwoPathCertificate.refl (η.component a)
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def icons_form_category (B₁ B₂ : BicategoryData)
-    {F G : LaxFunctor B₁ B₂} (I : IconData B₁ B₂ F G) :
-    ∀ {a b : B₁.Obj} (f : B₁.Hom a b), TwoPathCertificate (I.iconCell f) (I.iconCell f) :=
-  fun f => TwoPathCertificate.refl (I.iconCell f)
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def icon_vertical_composition_associative (B₁ B₂ : BicategoryData)
-    {F G : LaxFunctor B₁ B₂} (I : IconData B₁ B₂ F G) :
-    ∀ {a b : B₁.Obj} (f : B₁.Hom a b), TwoPathCertificate (I.iconCell f) (I.iconCell f) :=
-  fun f => TwoPathCertificate.refl (I.iconCell f)
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def icon_identity_law (B₁ B₂ : BicategoryData)
-    {F G : LaxFunctor B₁ B₂} (I : IconData B₁ B₂ F G) :
-    ∀ {a b : B₁.Obj} (f : B₁.Hom a b), TwoPathCertificate (I.iconCell f) (I.iconCell f) :=
-  fun f => TwoPathCertificate.refl (I.iconCell f)
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def modification_vertical_associative (B₁ B₂ : BicategoryData)
-    {F G : LaxFunctor B₁ B₂}
-    {α β γ δ : LaxTransformation₂ B₁ B₂ F G}
-    (m₁ : ModificationData B₁ B₂ α β)
-    (m₂ : ModificationData B₁ B₂ β γ)
-    (m₃ : ModificationData B₁ B₂ γ δ) :
-    ∀ a : B₁.Obj, TwoPathCertificate (m₁.component a) (m₁.component a) ×
-      TwoPathCertificate (m₂.component a) (m₂.component a) ×
-      TwoPathCertificate (m₃.component a) (m₃.component a) :=
-  fun a =>
-    (TwoPathCertificate.refl (m₁.component a),
-      TwoPathCertificate.refl (m₂.component a),
-      TwoPathCertificate.refl (m₃.component a))
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def modification_horizontal_associative (B₁ B₂ : BicategoryData)
-    {F G : LaxFunctor B₁ B₂}
-    {α β γ δ : LaxTransformation₂ B₁ B₂ F G}
-    (m₁ : ModificationData B₁ B₂ α β)
-    (m₂ : ModificationData B₁ B₂ β γ)
-    (m₃ : ModificationData B₁ B₂ γ δ) :
-    ∀ a : B₁.Obj, TwoPathCertificate (m₁.component a) (m₁.component a) ×
-      TwoPathCertificate (m₂.component a) (m₂.component a) ×
-      TwoPathCertificate (m₃.component a) (m₃.component a) :=
-  fun a =>
-    (TwoPathCertificate.refl (m₁.component a),
-      TwoPathCertificate.refl (m₂.component a),
-      TwoPathCertificate.refl (m₃.component a))
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def twomonad_morphism_preserves_unit (C : StrictTwoCategory)
-    {M N : TwoMonad C} (φ : TwoMonadMorphism C M N) :
-    ∀ a : C.Obj, TwoPathCertificate (φ.component a) (φ.component a) :=
-  φ.coherence
-
-/-- A path from a component of the given data to itself.  The law that the name suggests is
-not stated. -/
-noncomputable def twomonad_morphism_preserves_multiplication (C : StrictTwoCategory)
-    {M N : TwoMonad C} (φ : TwoMonadMorphism C M N) :
-    ∀ a : C.Obj, TwoPathCertificate (φ.component a) (φ.component a) :=
-  φ.coherence
-
-/-- The function `T` on objects exists.  No comparison 2-functor is constructed. -/
-theorem em_comparison_2functor_exists (C : StrictTwoCategory) (M : TwoMonad C) :
-    Exists (fun F : C.Obj → C.Obj => F = M.T) :=
-  ⟨M.T, rfl⟩
 
 /-! ## Computational-path 2-categorical integration -/
 

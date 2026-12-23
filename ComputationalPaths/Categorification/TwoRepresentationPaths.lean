@@ -25,7 +25,7 @@ functors in a categorical action. The functors themselves are not constructed. T
 relation fails for the action without the coefficients
 (`unweighted_not_quantum`).
 
-`QuantumTwoRepBridge` links a 2-representation with the older record
+`CommutingValuesTwoRepBridge` links a 2-representation with the older record
 `CommutingValuesPathData`: the action on objects commutes with `e1`, `f1` and `tensor`,
 and these comparisons carry the image of each crossing to the crossing of the images, as
 paths with their traces. An action that erases all traces has no bridge to data with a
@@ -314,7 +314,7 @@ is the image of the crossing, followed by the comparisons. The right side is the
 followed by the crossing of the images. The same family `tensorPath` is used for both orders of the
 factors. With a separate comparison for each order, traces could be chosen that always meet the
 condition. -/
-structure QuantumTwoRepBridge (Obj : Type u)
+structure CommutingValuesTwoRepBridge (Obj : Type u)
     (Q : CommutingValuesPathData Obj)
     (T : TwoRepresentationPathData Obj) where
   eActionPath :
@@ -334,12 +334,12 @@ structure QuantumTwoRepBridge (Obj : Type u)
             (Path.map2 Q.tensor (eActionPath X) (fActionPath Y)))
           (Q.crossingPath (T.actObj X) (T.actObj Y)))
 
-namespace QuantumTwoRepBridge
+namespace CommutingValuesTwoRepBridge
 
 variable {Obj : Type u}
 variable {Q : CommutingValuesPathData Obj}
 variable {T : TwoRepresentationPathData Obj}
-variable (B : QuantumTwoRepBridge Obj Q T)
+variable (B : CommutingValuesTwoRepBridge Obj Q T)
 
 /-- The action keeps products of the form `e1 X ⊗ f1 Y`. -/
 noncomputable def tensorActionPath (X Y : Obj) :
@@ -396,7 +396,7 @@ noncomputable def fAction_cancel_rweq (X : Obj) :
       (Path.refl (Q.f1 (T.actObj X))) :=
   rweq_cmpA_inv_left (B.fActionPath X)
 
-end QuantumTwoRepBridge
+end CommutingValuesTwoRepBridge
 
 /-- Trivial 2-representation used as a base computational-path model. -/
 noncomputable def trivialTwoRepresentationPathData : TwoRepresentationPathData PUnit where
@@ -408,8 +408,8 @@ noncomputable def trivialTwoRepresentationPathData : TwoRepresentationPathData P
   mate2Cell := fun _ => Path.refl (Path.refl PUnit.unit)
 
 /-- The bridge between `trivialCommutingValuesPathData` and the trivial 2-representation. -/
-noncomputable def trivialQuantumTwoRepBridge :
-    QuantumTwoRepBridge PUnit
+noncomputable def trivialCommutingValuesTwoRepBridge :
+    CommutingValuesTwoRepBridge PUnit
       trivialCommutingValuesPathData
       trivialTwoRepresentationPathData where
   eActionPath := fun _ => Path.refl PUnit.unit
@@ -421,7 +421,7 @@ noncomputable def trivialQuantumTwoRepBridge :
 isn't empty: the two sides of `crossingCoherence` have traces of different lengths. -/
 theorem no_bridge_of_erased_crossing (Q : CommutingValuesPathData PUnit)
     (hQ : (Q.crossingPath PUnit.unit PUnit.unit).steps ≠ []) :
-    ¬ Nonempty (QuantumTwoRepBridge PUnit Q trivialTwoRepresentationPathData) := by
+    ¬ Nonempty (CommutingValuesTwoRepBridge PUnit Q trivialTwoRepresentationPathData) := by
   rintro ⟨B⟩
   have h := _root_.congrArg (fun p => p.steps.length)
     (B.crossingCoherence PUnit.unit PUnit.unit).toEq
@@ -436,21 +436,21 @@ theorem no_bridge_of_erased_crossing (Q : CommutingValuesPathData PUnit)
 
 /-- Such data exist: the crossing on `PUnit` with one step. -/
 theorem oneStepCrossing_no_bridge :
-    ¬ Nonempty (QuantumTwoRepBridge PUnit
+    ¬ Nonempty (CommutingValuesTwoRepBridge PUnit
       { trivialCommutingValuesPathData with crossingPath := fun _ _ => Path.stepChain rfl }
       trivialTwoRepresentationPathData) :=
   no_bridge_of_erased_crossing _ (by simp)
 
 /-- The natural numbers with the maximum as `tensor` and the identity for the three maps. -/
-noncomputable def maxQuantumData : CommutingValuesPathData Nat where
+noncomputable def maxCommutingValuesData : CommutingValuesPathData Nat where
   tensor := max
   shift := fun x => x
   e1 := fun x => x
   f1 := fun x => x
   crossingPath := fun x y => Path.stepChain (Nat.max_comm x y)
-  nilHeckePath := fun _ => Path.refl _
-  unitPath := fun x => Path.stepChain (Nat.max_self x)
-  counitPath := fun x => Path.stepChain (Nat.max_self x).symm
+  selfLoopPath := fun _ => Path.refl _
+  feCancelPath := fun x => Path.stepChain (Nat.max_self x)
+  efIntroPath := fun x => Path.stepChain (Nat.max_self x).symm
   braidHexagonPath := fun x y z => Path.stepChain (Nat.max_assoc x y z)
 
 /-- One-step paths along the two ways round a square have the same trace. -/
@@ -461,10 +461,10 @@ theorem stepChain_square {A : Type u} {a b c d : A} (h₁ : a = b) (h₂ : b = d
   subst h₁ h₂ h₃
   rfl
 
-/-- The action of a function `f` on the numbers has a bridge to `maxQuantumData` exactly if `f` is
+/-- The action of a function `f` on the numbers has a bridge to `maxCommutingValuesData` exactly if `f` is
 monotone. -/
 theorem maxBridge_iff (f : Nat → Nat) :
-    Nonempty (QuantumTwoRepBridge Nat maxQuantumData (TwoRepresentationPathData.ofFunction f)) ↔
+    Nonempty (CommutingValuesTwoRepBridge Nat maxCommutingValuesData (TwoRepresentationPathData.ofFunction f)) ↔
       ∀ x y, x ≤ y → f x ≤ f y := by
   constructor
   · rintro ⟨B⟩ x y h
@@ -484,6 +484,33 @@ theorem maxBridge_iff (f : Nat → Nat) :
       crossingCoherence := fun x y => Path.stepChain
         (stepChain_square (_root_.congrArg f (Nat.max_comm x y)) (hf y x) (hf x y)
           (Nat.max_comm (f x) (f y))) }⟩
+
+/-! ## Former names -/
+
+@[deprecated CommutingValuesTwoRepBridge (since := "2026-12-23"), reducible]
+alias QuantumTwoRepBridge := CommutingValuesTwoRepBridge
+@[deprecated CommutingValuesTwoRepBridge.tensorActionPath (since := "2026-12-23"), reducible]
+alias QuantumTwoRepBridge.tensorActionPath := CommutingValuesTwoRepBridge.tensorActionPath
+@[deprecated CommutingValuesTwoRepBridge.tensorActionPathSwapped (since := "2026-12-23"), reducible]
+alias QuantumTwoRepBridge.tensorActionPathSwapped := CommutingValuesTwoRepBridge.tensorActionPathSwapped
+@[deprecated CommutingValuesTwoRepBridge.crossingActionPath (since := "2026-12-23"), reducible]
+alias QuantumTwoRepBridge.crossingActionPath := CommutingValuesTwoRepBridge.crossingActionPath
+@[deprecated CommutingValuesTwoRepBridge.crossingImagePath (since := "2026-12-23"), reducible]
+alias QuantumTwoRepBridge.crossingImagePath := CommutingValuesTwoRepBridge.crossingImagePath
+@[deprecated CommutingValuesTwoRepBridge.crossingAction_step (since := "2026-12-23"), reducible]
+alias QuantumTwoRepBridge.crossingAction_step := CommutingValuesTwoRepBridge.crossingAction_step
+@[deprecated CommutingValuesTwoRepBridge.crossingAction_rweq (since := "2026-12-23"), reducible]
+alias QuantumTwoRepBridge.crossingAction_rweq := CommutingValuesTwoRepBridge.crossingAction_rweq
+@[deprecated CommutingValuesTwoRepBridge.eAction_cancel_rweq (since := "2026-12-23"), reducible]
+alias QuantumTwoRepBridge.eAction_cancel_rweq := CommutingValuesTwoRepBridge.eAction_cancel_rweq
+@[deprecated CommutingValuesTwoRepBridge.fAction_cancel_rweq (since := "2026-12-23"), reducible]
+alias QuantumTwoRepBridge.fAction_cancel_rweq := CommutingValuesTwoRepBridge.fAction_cancel_rweq
+
+@[deprecated trivialCommutingValuesTwoRepBridge (since := "2026-12-23"), reducible]
+alias trivialQuantumTwoRepBridge := trivialCommutingValuesTwoRepBridge
+
+@[deprecated maxCommutingValuesData (since := "2026-12-23"), reducible]
+alias maxQuantumData := maxCommutingValuesData
 
 end TwoRepresentationPaths
 end Categorification
