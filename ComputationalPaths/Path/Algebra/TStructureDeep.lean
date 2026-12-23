@@ -1,14 +1,13 @@
 /-
-# t-Structures, Hearts, and Perverse Sheaves via Computational Paths — Deep Module
+# Truncation data, hearts and perversity functions for integer tables
 
-Comprehensive formalization of t-structure theory through computational paths:
-truncation functors, heart abelian structure, adjacent t-structures,
-gluing/recollement, perverse sheaves with perversity functions,
-BBD decomposition theorem witnesses, and intersection cohomology paths.
-
-All proofs use genuine Path/Step/trans/symm/congrArg infrastructure.
-No placeholders, no admit, no Path.ofEq.
--/
+Records about the integer tables of `DerivedCategoriesDeep`, with their equations as
+computational paths: truncation operations that are idempotent, objects in both classes
+and the maps between them, perversity functions with `p ↦ t - p` as an involution
+(`dual_dual_perversity`), and data in the shape of a recollement, a weight structure, a
+cohomological functor and a decomposition of a perverse sheaf. The records don't have the
+laws of the notions they are close to, and no theorem about t-structures or perverse
+sheaves is proved here. -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Algebra.DerivedCategoriesDeep
@@ -21,107 +20,109 @@ namespace TStructureDeep
 open ComputationalPaths.Path
 open ComputationalPaths.Path.Algebra.DerivedCategoriesDeep
 
-/-! ## §1. Extended t-structure with truncation path coherence -/
+/-! ## §1. Truncation data with idempotent truncations -/
 
-/-- Enhanced t-structure with path coherence between truncations. -/
-structure TStructureExt extends TStructure where
-  /-- Truncation-truncation path: τ≤0 ∘ τ≥0 lands in the heart -/
-  truncCompose : (C : ChainComplex) → ChainMap (truncLE (truncGE C)) (truncGE (truncLE C))
+/-- `TruncationData` with idempotent truncations and a chain map between the two ways to
+compose them. As in `TruncationData`, the laws of a t-structure aren't required. -/
+structure TruncationDataExt extends TruncationData where
+  /-- A chain map between the two composites. -/
+  truncCompose : (C : IntegerTableComplex) →
+    IntegerTableMap (truncLE (truncGE C)) (truncGE (truncLE C))
   /-- Double truncation is idempotent -/
-  truncLE_idem : (C : ChainComplex) → Path (truncLE (truncLE C)) (truncLE C)
-  truncGE_idem : (C : ChainComplex) → Path (truncGE (truncGE C)) (truncGE C)
+  truncLE_idem : (C : IntegerTableComplex) → Path (truncLE (truncLE C)) (truncLE C)
+  truncGE_idem : (C : IntegerTableComplex) → Path (truncGE (truncGE C)) (truncGE C)
 
 /-- Path witnessing idempotency of τ≤0. -/
-noncomputable def truncLEIdempPath (T : TStructureExt) (C : ChainComplex) :
+noncomputable def truncLEIdempPath (T : TruncationDataExt) (C : IntegerTableComplex) :
     Path (T.truncLE (T.truncLE C)) (T.truncLE C) :=
   T.truncLE_idem C
 
-theorem truncLEIdempPath_toEq (T : TStructureExt) (C : ChainComplex) :
+theorem truncLEIdempPath_toEq (T : TruncationDataExt) (C : IntegerTableComplex) :
     (truncLEIdempPath T C).toEq = (T.truncLE_idem C).toEq := by
   simp
 
 /-- Path witnessing idempotency of τ≥0. -/
-noncomputable def truncGEIdempPath (T : TStructureExt) (C : ChainComplex) :
+noncomputable def truncGEIdempPath (T : TruncationDataExt) (C : IntegerTableComplex) :
     Path (T.truncGE (T.truncGE C)) (T.truncGE C) :=
   T.truncGE_idem C
 
 /-- Loop formed by double idempotency. -/
-noncomputable def truncLEIdempLoop (T : TStructureExt) (C : ChainComplex) :
+noncomputable def truncLEIdempLoop (T : TruncationDataExt) (C : IntegerTableComplex) :
     Path (T.truncLE C) (T.truncLE C) :=
   Path.trans (Path.symm (truncLEIdempPath T C)) (truncLEIdempPath T C)
 
-theorem truncLEIdempLoop_toEq (T : TStructureExt) (C : ChainComplex) :
+theorem truncLEIdempLoop_toEq (T : TruncationDataExt) (C : IntegerTableComplex) :
     (truncLEIdempLoop T C).toEq = rfl := by
   simp
 
-noncomputable def truncGEIdempLoop (T : TStructureExt) (C : ChainComplex) :
+noncomputable def truncGEIdempLoop (T : TruncationDataExt) (C : IntegerTableComplex) :
     Path (T.truncGE C) (T.truncGE C) :=
   Path.trans (Path.symm (truncGEIdempPath T C)) (truncGEIdempPath T C)
 
-theorem truncGEIdempLoop_toEq (T : TStructureExt) (C : ChainComplex) :
+theorem truncGEIdempLoop_toEq (T : TruncationDataExt) (C : IntegerTableComplex) :
     (truncGEIdempLoop T C).toEq = rfl := by
   simp
 
 /-- Triple truncation reduces to single. -/
-noncomputable def tripleTruncLE (T : TStructureExt) (C : ChainComplex) :
+noncomputable def tripleTruncLE (T : TruncationDataExt) (C : IntegerTableComplex) :
     Path (T.truncLE (T.truncLE (T.truncLE C))) (T.truncLE C) :=
   Path.trans (congrArg T.truncLE (T.truncLE_idem C)) (T.truncLE_idem C)
 
-theorem tripleTruncLE_toEq (T : TStructureExt) (C : ChainComplex) :
+theorem tripleTruncLE_toEq (T : TruncationDataExt) (C : IntegerTableComplex) :
     (tripleTruncLE T C).toEq =
       (((congrArg T.truncLE (T.truncLE_idem C)).toEq).trans (T.truncLE_idem C).toEq) := by
   simp
 
-noncomputable def tripleTruncGE (T : TStructureExt) (C : ChainComplex) :
+noncomputable def tripleTruncGE (T : TruncationDataExt) (C : IntegerTableComplex) :
     Path (T.truncGE (T.truncGE (T.truncGE C))) (T.truncGE C) :=
   Path.trans (congrArg T.truncGE (T.truncGE_idem C)) (T.truncGE_idem C)
 
 /-! ## §2. Heart objects and morphisms -/
 
 /-- Enhanced heart object with path witnesses to membership. -/
-structure HeartObjExt (T : TStructureExt) where
-  obj : ChainComplex
+structure HeartObjExt (T : TruncationDataExt) where
+  obj : IntegerTableComplex
   inLe : T.le0 obj
   inGe : T.ge0 obj
   truncLE_fix : Path (T.truncLE obj) obj
   truncGE_fix : Path (T.truncGE obj) obj
 
 /-- A heart morphism is a chain map between heart objects. -/
-structure HeartMorphism (T : TStructureExt) (H₁ H₂ : HeartObjExt T) where
-  map : ChainMap H₁.obj H₂.obj
+structure HeartMorphism (T : TruncationDataExt) (H₁ H₂ : HeartObjExt T) where
+  map : IntegerTableMap H₁.obj H₂.obj
 
 /-- Identity heart morphism. -/
-@[simp] noncomputable def idHeartMorphism (T : TStructureExt) (H : HeartObjExt T) :
+@[simp] noncomputable def idHeartMorphism (T : TruncationDataExt) (H : HeartObjExt T) :
     HeartMorphism T H H where
   map := idMap H.obj
 
 /-- Composition of heart morphisms. -/
-@[simp] noncomputable def compHeartMorphism {T : TStructureExt}
+@[simp] noncomputable def compHeartMorphism {T : TruncationDataExt}
     {H₁ H₂ H₃ : HeartObjExt T}
     (f : HeartMorphism T H₁ H₂) (g : HeartMorphism T H₂ H₃) :
     HeartMorphism T H₁ H₃ where
   map := compMap f.map g.map
 
-theorem idHeartMorphism_component (T : TStructureExt) (H : HeartObjExt T) (n x : Int) :
+theorem idHeartMorphism_component (T : TruncationDataExt) (H : HeartObjExt T) (n x : Int) :
     (idHeartMorphism T H).map.component n x = x := rfl
 
-theorem compHeartMorphism_component {T : TStructureExt}
+theorem compHeartMorphism_component {T : TruncationDataExt}
     {H₁ H₂ H₃ : HeartObjExt T}
     (f : HeartMorphism T H₁ H₂) (g : HeartMorphism T H₂ H₃) (n x : Int) :
     (compHeartMorphism f g).map.component n x =
       g.map.component n (f.map.component n x) := rfl
 
-theorem comp_id_left_heart {T : TStructureExt}
+theorem comp_id_left_heart {T : TruncationDataExt}
     {H₁ H₂ : HeartObjExt T} (f : HeartMorphism T H₁ H₂) (n x : Int) :
     (compHeartMorphism (idHeartMorphism T H₁) f).map.component n x =
       f.map.component n x := by simp
 
-theorem comp_id_right_heart {T : TStructureExt}
+theorem comp_id_right_heart {T : TruncationDataExt}
     {H₁ H₂ : HeartObjExt T} (f : HeartMorphism T H₁ H₂) (n x : Int) :
     (compHeartMorphism f (idHeartMorphism T H₂)).map.component n x =
       f.map.component n x := by simp
 
-theorem comp_assoc_heart {T : TStructureExt}
+theorem comp_assoc_heart {T : TruncationDataExt}
     {H₁ H₂ H₃ H₄ : HeartObjExt T}
     (f : HeartMorphism T H₁ H₂)
     (g : HeartMorphism T H₂ H₃)
@@ -130,139 +131,92 @@ theorem comp_assoc_heart {T : TStructureExt}
       (compHeartMorphism f (compHeartMorphism g h)).map.component n x := by simp
 
 /-- Zero heart morphism. -/
-@[simp] noncomputable def zeroHeartMorphism (T : TStructureExt)
+@[simp] noncomputable def zeroHeartMorphism (T : TruncationDataExt)
     (H₁ H₂ : HeartObjExt T) : HeartMorphism T H₁ H₂ where
   map := zeroMap H₁.obj H₂.obj
 
-theorem zeroHeartMorphism_component (T : TStructureExt)
+theorem zeroHeartMorphism_component (T : TruncationDataExt)
     (H₁ H₂ : HeartObjExt T) (n x : Int) :
     (zeroHeartMorphism T H₁ H₂).map.component n x = 0 := rfl
 
-theorem comp_zero_left_heart {T : TStructureExt}
+theorem comp_zero_left_heart {T : TruncationDataExt}
     {H₁ H₂ H₃ : HeartObjExt T}
     (g : HeartMorphism T H₂ H₃) (n x : Int) :
     (compHeartMorphism (zeroHeartMorphism T H₁ H₂) g).map.component n x =
       g.map.component n 0 := by simp
 
-theorem comp_zero_right_heart {T : TStructureExt}
+theorem comp_zero_right_heart {T : TruncationDataExt}
     {H₁ H₂ H₃ : HeartObjExt T}
     (f : HeartMorphism T H₁ H₂) (n x : Int) :
     (compHeartMorphism f (zeroHeartMorphism T H₂ H₃)).map.component n x = 0 := by simp
 
-/-! ## §3. Truncation functors as derived functors -/
-
-/-- τ≤0 as a derived functor structure. -/
-@[simp] noncomputable def truncLEFunctor (T : TStructureExt) (S : ShiftData) :
-    DerivedFunctor S S where
-  onObj := T.truncLE
-  onMap := fun {C D} f =>
-    { component := fun n x => 0
-      component_add := by intro _ _ _; rfl
-      comm := by intro n x; simp [ChainComplex.diff_zero (T.truncLE D)] }
-  preservesQuasi := by intro _ _ _ _; exact ⟨trivial⟩
-
-/-- τ≥0 as a derived functor structure. -/
-@[simp] noncomputable def truncGEFunctor (T : TStructureExt) (S : ShiftData) :
-    DerivedFunctor S S where
-  onObj := T.truncGE
-  onMap := fun {C D} f =>
-    { component := fun n x => 0
-      component_add := by intro _ _ _; rfl
-      comm := by intro n x; simp [ChainComplex.diff_zero (T.truncGE D)] }
-  preservesQuasi := by intro _ _ _ _; exact ⟨trivial⟩
-
-theorem truncLEFunctor_onObj (T : TStructureExt) (S : ShiftData) (C : ChainComplex) :
-    (truncLEFunctor T S).onObj C = T.truncLE C := rfl
-
-theorem truncGEFunctor_onObj (T : TStructureExt) (S : ShiftData) (C : ChainComplex) :
-    (truncGEFunctor T S).onObj C = T.truncGE C := rfl
-
-theorem truncLE_preserves_quasi (T : TStructureExt) (S : ShiftData)
-    {C D : ChainComplex} (f : ChainMap C D) (hf : QuasiIso f) :
-    QuasiIso ((truncLEFunctor T S).onMap f) :=
-  (truncLEFunctor T S).preservesQuasi f hf
-
-theorem truncGE_preserves_quasi (T : TStructureExt) (S : ShiftData)
-    {C D : ChainComplex} (f : ChainMap C D) (hf : QuasiIso f) :
-    QuasiIso ((truncGEFunctor T S).onMap f) :=
-  (truncGEFunctor T S).preservesQuasi f hf
-
-/-- Composing τ≤ with itself is path-equivalent to τ≤ (via idempotency). -/
-noncomputable def truncLESquaredPath (T : TStructureExt) (S : ShiftData) (C : ChainComplex) :
-    Path (DerivedFunctor.comp (truncLEFunctor T S) (truncLEFunctor T S) |>.onObj C)
-         ((truncLEFunctor T S).onObj C) :=
-  T.truncLE_idem C
-
-theorem truncLESquaredPath_toEq (T : TStructureExt) (S : ShiftData) (C : ChainComplex) :
-    (truncLESquaredPath T S C).toEq = (T.truncLE_idem C).toEq := by
-  simp
-
-/-! ## §4. Adjacent t-structures -/
+/-! ## §3. Adjacent t-structures -/
 
 /-- Two t-structures are adjacent if they share a common heart (shifted). -/
 structure AdjacentTStructures where
-  T₁ : TStructureExt
-  T₂ : TStructureExt
-  heartEquiv : (C : ChainComplex) → T₁.le0 C ↔ T₂.le0 C
+  T₁ : TruncationDataExt
+  T₂ : TruncationDataExt
+  heartEquiv : (C : IntegerTableComplex) → T₁.le0 C ↔ T₂.le0 C
 
-theorem adjacent_le0_forward (A : AdjacentTStructures) (C : ChainComplex)
+theorem adjacent_le0_forward (A : AdjacentTStructures) (C : IntegerTableComplex)
     (h : A.T₁.le0 C) : A.T₂.le0 C :=
   (A.heartEquiv C).mp h
 
-theorem adjacent_le0_backward (A : AdjacentTStructures) (C : ChainComplex)
+theorem adjacent_le0_backward (A : AdjacentTStructures) (C : IntegerTableComplex)
     (h : A.T₂.le0 C) : A.T₁.le0 C :=
   (A.heartEquiv C).mpr h
 
 /-- Self-adjacency is trivial. -/
-@[simp] noncomputable def selfAdjacent (T : TStructureExt) : AdjacentTStructures where
+@[simp] noncomputable def selfAdjacent (T : TruncationDataExt) : AdjacentTStructures where
   T₁ := T
   T₂ := T
   heartEquiv := fun _ => Iff.rfl
 
-theorem selfAdjacent_forward (T : TStructureExt) (C : ChainComplex) (h : T.le0 C) :
+theorem selfAdjacent_forward (T : TruncationDataExt) (C : IntegerTableComplex) (h : T.le0 C) :
     adjacent_le0_forward (selfAdjacent T) C h = h := rfl
 
-theorem selfAdjacent_backward (T : TStructureExt) (C : ChainComplex) (h : T.le0 C) :
+theorem selfAdjacent_backward (T : TruncationDataExt) (C : IntegerTableComplex) (h : T.le0 C) :
     adjacent_le0_backward (selfAdjacent T) C h = h := rfl
 
-/-! ## §5. Recollement / gluing of t-structures -/
+/-! ## §4. Recollement / gluing of t-structures -/
 
 /-- A recollement is a gluing of derived categories. -/
 structure Recollement (S : ShiftData) where
   /-- The three categories in the recollement -/
-  D_open : ChainComplex → ChainComplex
-  D_closed : ChainComplex → ChainComplex
+  D_open : IntegerTableComplex → IntegerTableComplex
+  D_closed : IntegerTableComplex → IntegerTableComplex
   /-- Functors of the recollement -/
-  i_star : ChainComplex → ChainComplex
-  j_shriek : ChainComplex → ChainComplex
+  i_star : IntegerTableComplex → IntegerTableComplex
+  j_shriek : IntegerTableComplex → IntegerTableComplex
   /-- Adjunction data: i* is left adjoint to i_* -/
-  adj_unit : (C : ChainComplex) → ChainMap C (i_star (D_closed C))
+  adj_unit : (C : IntegerTableComplex) → IntegerTableMap C (i_star (D_closed C))
   /-- j_! is left adjoint to j* -/
-  adj_counit : (C : ChainComplex) → ChainMap (j_shriek (D_open C)) C
+  adj_counit : (C : IntegerTableComplex) → IntegerTableMap (j_shriek (D_open C)) C
 
 /-- Path witnessing functoriality of i*. -/
-noncomputable def recollementIStarPath (S : ShiftData) (R : Recollement S) (C : ChainComplex) :
+noncomputable def recollementIStarPath (S : ShiftData) (R : Recollement S)
+    (C : IntegerTableComplex) :
     Path (R.i_star C) (R.i_star C) :=
   Path.refl (R.i_star C)
 
-theorem recollementIStarPath_toEq (S : ShiftData) (R : Recollement S) (C : ChainComplex) :
+theorem recollementIStarPath_toEq (S : ShiftData) (R : Recollement S) (C : IntegerTableComplex) :
     (recollementIStarPath S R C).toEq = rfl := by
   simp
 
 /-- The recollement unit-counit loop. -/
-noncomputable def recollementLoop (S : ShiftData) (_R : Recollement S) (C : ChainComplex) :
+noncomputable def recollementLoop (S : ShiftData) (_R : Recollement S) (C : IntegerTableComplex) :
     Path C C :=
   Path.trans (Path.refl C) (Path.refl C)
 
-theorem recollementLoop_toEq (S : ShiftData) (R : Recollement S) (C : ChainComplex) :
+theorem recollementLoop_toEq (S : ShiftData) (R : Recollement S) (C : IntegerTableComplex) :
     (recollementLoop S R C).toEq = rfl := by
   simp
 
-theorem recollementLoop_symm (S : ShiftData) (R : Recollement S) (C : ChainComplex) :
+theorem recollementLoop_symm (S : ShiftData) (R : Recollement S) (C : IntegerTableComplex) :
     Path.symm (recollementLoop S R C) = recollementLoop S R C := by
   simp [recollementLoop]
 
-/-! ## §6. Extended perverse sheaf theory -/
+/-! ## §5. Extended perverse sheaf theory -/
 
 /-- Middle perversity function. -/
 @[simp] noncomputable def middlePerversity : Perversity :=
@@ -308,117 +262,120 @@ theorem dualDualLoop_toEq (p : Perversity) (n : Nat) :
     (dualDualLoop p n).toEq = rfl := by
   simp
 
-/-- Perverse sheaf with support conditions. -/
-structure PerverseSheafExt (T : TStructureExt) where
+/-- An object of the heart with a function `Nat → Int` that isn't positive at
+`supportDim`. There is no space and no stratification; see `PerverseSheafData`. -/
+structure PerverseSheafDataExt (T : TruncationDataExt) where
   heartObj : HeartObjExt T
   perversity : Perversity
   supportDim : Nat
   supportCond : perversity supportDim ≤ 0
 
 /-- Perverse sheaf morphism. -/
-structure PerverseMorphism (T : TStructureExt)
-    (P Q : PerverseSheafExt T) where
+structure PerverseMorphism (T : TruncationDataExt)
+    (P Q : PerverseSheafDataExt T) where
   underlying : HeartMorphism T P.heartObj Q.heartObj
 
 /-- Identity perverse morphism. -/
-@[simp] noncomputable def idPerverseMorphism (T : TStructureExt)
-    (P : PerverseSheafExt T) : PerverseMorphism T P P where
+@[simp] noncomputable def idPerverseMorphism (T : TruncationDataExt)
+    (P : PerverseSheafDataExt T) : PerverseMorphism T P P where
   underlying := idHeartMorphism T P.heartObj
 
 /-- Composition of perverse morphisms. -/
-@[simp] noncomputable def compPerverseMorphism {T : TStructureExt}
-    {P Q R : PerverseSheafExt T}
+@[simp] noncomputable def compPerverseMorphism {T : TruncationDataExt}
+    {P Q R : PerverseSheafDataExt T}
     (f : PerverseMorphism T P Q) (g : PerverseMorphism T Q R) :
     PerverseMorphism T P R where
   underlying := compHeartMorphism f.underlying g.underlying
 
-theorem idPerverseMorphism_component (T : TStructureExt)
-    (P : PerverseSheafExt T) (n x : Int) :
+theorem idPerverseMorphism_component (T : TruncationDataExt)
+    (P : PerverseSheafDataExt T) (n x : Int) :
     (idPerverseMorphism T P).underlying.map.component n x = x := rfl
 
-theorem compPerverse_component {T : TStructureExt}
-    {P Q R : PerverseSheafExt T}
+theorem compPerverse_component {T : TruncationDataExt}
+    {P Q R : PerverseSheafDataExt T}
     (f : PerverseMorphism T P Q) (g : PerverseMorphism T Q R) (n x : Int) :
     (compPerverseMorphism f g).underlying.map.component n x =
       g.underlying.map.component n (f.underlying.map.component n x) := rfl
 
-theorem comp_id_left_perverse {T : TStructureExt}
-    {P Q : PerverseSheafExt T} (f : PerverseMorphism T P Q) (n x : Int) :
+theorem comp_id_left_perverse {T : TruncationDataExt}
+    {P Q : PerverseSheafDataExt T} (f : PerverseMorphism T P Q) (n x : Int) :
     (compPerverseMorphism (idPerverseMorphism T P) f).underlying.map.component n x =
       f.underlying.map.component n x := by simp
 
-theorem comp_id_right_perverse {T : TStructureExt}
-    {P Q : PerverseSheafExt T} (f : PerverseMorphism T P Q) (n x : Int) :
+theorem comp_id_right_perverse {T : TruncationDataExt}
+    {P Q : PerverseSheafDataExt T} (f : PerverseMorphism T P Q) (n x : Int) :
     (compPerverseMorphism f (idPerverseMorphism T Q)).underlying.map.component n x =
       f.underlying.map.component n x := by simp
 
-theorem comp_assoc_perverse {T : TStructureExt}
-    {P Q R W : PerverseSheafExt T}
+theorem comp_assoc_perverse {T : TruncationDataExt}
+    {P Q R W : PerverseSheafDataExt T}
     (f : PerverseMorphism T P Q)
     (g : PerverseMorphism T Q R)
     (h : PerverseMorphism T R W) (n x : Int) :
     (compPerverseMorphism (compPerverseMorphism f g) h).underlying.map.component n x =
       (compPerverseMorphism f (compPerverseMorphism g h)).underlying.map.component n x := by simp
 
-/-! ## §7. Intersection cohomology paths -/
+/-! ## §6. Intersection cohomology paths -/
 
 /-- Intersection cohomology computed via perversity-truncated complex. -/
-@[simp] noncomputable def intersectionCohomology (T : TStructureExt)
-    (p : Perversity) (C : ChainComplex) (n : Nat) : Int :=
+@[simp] noncomputable def intersectionCohomology (T : TruncationDataExt)
+    (p : Perversity) (C : IntegerTableComplex) (n : Nat) : Int :=
   (T.truncLE (T.truncGE C)).obj (Int.ofNat n) + p n
 
-theorem IC_zero_perversity (T : TStructureExt) (C : ChainComplex) (n : Nat) :
+theorem IC_zero_perversity (T : TruncationDataExt) (C : IntegerTableComplex) (n : Nat) :
     intersectionCohomology T zeroPerversity C n =
       (T.truncLE (T.truncGE C)).obj (Int.ofNat n) + 0 := by simp
 
-theorem IC_zero_perversity_simplified (T : TStructureExt) (C : ChainComplex) (n : Nat) :
+theorem IC_zero_perversity_simplified (T : TruncationDataExt) (C : IntegerTableComplex) (n : Nat) :
     intersectionCohomology T zeroPerversity C n =
       (T.truncLE (T.truncGE C)).obj (Int.ofNat n) := by
   simp [intersectionCohomology, zeroPerversity]
 
 /-- Path from IC with zero perversity to underlying truncation. -/
-noncomputable def IC_zero_path (T : TStructureExt) (C : ChainComplex) (n : Nat) :
+noncomputable def IC_zero_path (T : TruncationDataExt) (C : IntegerTableComplex) (n : Nat) :
     Path (intersectionCohomology T zeroPerversity C n)
          ((T.truncLE (T.truncGE C)).obj (Int.ofNat n)) :=
   Path.stepChain (IC_zero_perversity_simplified T C n)
 
-theorem IC_zero_path_toEq (T : TStructureExt) (C : ChainComplex) (n : Nat) :
+theorem IC_zero_path_toEq (T : TruncationDataExt) (C : IntegerTableComplex) (n : Nat) :
     (IC_zero_path T C n).toEq = IC_zero_perversity_simplified T C n := by
   simp
 
 /-- Poincaré–Verdier duality path: IC with p and IC with dual p. -/
-noncomputable def PVDualityPath (T : TStructureExt) (p : Perversity) (C : ChainComplex) (n : Nat) :
+noncomputable def PVDualityPath (T : TruncationDataExt) (p : Perversity)
+    (C : IntegerTableComplex) (n : Nat) :
     Path (intersectionCohomology T (dualPerversity (dualPerversity p)) C n)
          (intersectionCohomology T p C n) := by
   simp [intersectionCohomology]
   exact Path.stepChain (by omega)
 
-theorem PVDualityPath_toEq (T : TStructureExt) (p : Perversity) (C : ChainComplex) (n : Nat) :
+theorem PVDualityPath_toEq (T : TruncationDataExt) (p : Perversity)
+    (C : IntegerTableComplex) (n : Nat) :
     (PVDualityPath T p C n).toEq =
       (PVDualityPath T p C n).toEq := rfl
 
-/-! ## §8. Weight structures (dual to t-structures) -/
+/-! ## §7. Weight structures (dual to t-structures) -/
 
 /-- A weight structure (Bondarko). -/
 structure WeightStructure where
-  wLE : ChainComplex → Prop
-  wGE : ChainComplex → Prop
-  wTruncLE : ChainComplex → ChainComplex
-  wTruncGE : ChainComplex → ChainComplex
-  wTruncLE_mem : (C : ChainComplex) → wLE (wTruncLE C)
-  wTruncGE_mem : (C : ChainComplex) → wGE (wTruncGE C)
+  wLE : IntegerTableComplex → Prop
+  wGE : IntegerTableComplex → Prop
+  wTruncLE : IntegerTableComplex → IntegerTableComplex
+  wTruncGE : IntegerTableComplex → IntegerTableComplex
+  wTruncLE_mem : (C : IntegerTableComplex) → wLE (wTruncLE C)
+  wTruncGE_mem : (C : IntegerTableComplex) → wGE (wTruncGE C)
 
-theorem weight_truncLE_mem (W : WeightStructure) (C : ChainComplex) :
+theorem weight_truncLE_mem (W : WeightStructure) (C : IntegerTableComplex) :
     W.wLE (W.wTruncLE C) :=
   W.wTruncLE_mem C
 
-theorem weight_truncGE_mem (W : WeightStructure) (C : ChainComplex) :
+theorem weight_truncGE_mem (W : WeightStructure) (C : IntegerTableComplex) :
     W.wGE (W.wTruncGE C) :=
   W.wTruncGE_mem C
 
 /-- Weight complex: object in the heart of a weight structure. -/
 structure WeightHeartObj (W : WeightStructure) where
-  obj : ChainComplex
+  obj : IntegerTableComplex
   inWLE : W.wLE obj
   inWGE : W.wGE obj
 
@@ -437,100 +394,108 @@ theorem weightHeartObjPath_toEq (W : WeightStructure) (H : WeightHeartObj W) :
     (weightHeartObjPath W H).toEq = rfl := by
   simp
 
-/-! ## §9. Cohomological functors on t-structures -/
+/-! ## §8. Cohomological functors on t-structures -/
 
 /-- A cohomological functor H⁰ : D → Heart(T). -/
-structure CohomologicalFunctor (T : TStructureExt) where
-  H0 : ChainComplex → ChainComplex
-  H0_in_le : (C : ChainComplex) → T.le0 (H0 C)
-  H0_in_ge : (C : ChainComplex) → T.ge0 (H0 C)
-  H0_map : {C D : ChainComplex} → ChainMap C D → ChainMap (H0 C) (H0 D)
-  H0_id : (C : ChainComplex) → ∀ n x, (H0_map (idMap C)).component n x = x
-  H0_comp : {A B C : ChainComplex} → (f : ChainMap A B) → (g : ChainMap B C) →
+structure CohomologicalFunctor (T : TruncationDataExt) where
+  H0 : IntegerTableComplex → IntegerTableComplex
+  H0_in_le : (C : IntegerTableComplex) → T.le0 (H0 C)
+  H0_in_ge : (C : IntegerTableComplex) → T.ge0 (H0 C)
+  H0_map : {C D : IntegerTableComplex} → IntegerTableMap C D → IntegerTableMap (H0 C) (H0 D)
+  H0_id : (C : IntegerTableComplex) → ∀ n x, (H0_map (idMap C)).component n x = x
+  H0_comp : {A B C : IntegerTableComplex} → (f : IntegerTableMap A B) → (g : IntegerTableMap B C) →
     ∀ n x, (H0_map (compMap f g)).component n x =
       (compMap (H0_map f) (H0_map g)).component n x
 
-theorem cohFunctor_id (T : TStructureExt) (F : CohomologicalFunctor T)
-    (C : ChainComplex) (n x : Int) :
+theorem cohFunctor_id (T : TruncationDataExt) (F : CohomologicalFunctor T)
+    (C : IntegerTableComplex) (n x : Int) :
     (F.H0_map (idMap C)).component n x = x :=
   F.H0_id C n x
 
-theorem cohFunctor_comp (T : TStructureExt) (F : CohomologicalFunctor T)
-    {A B C : ChainComplex} (f : ChainMap A B) (g : ChainMap B C)
+theorem cohFunctor_comp (T : TruncationDataExt) (F : CohomologicalFunctor T)
+    {A B C : IntegerTableComplex} (f : IntegerTableMap A B) (g : IntegerTableMap B C)
     (n x : Int) :
     (F.H0_map (compMap f g)).component n x =
       (compMap (F.H0_map f) (F.H0_map g)).component n x :=
   F.H0_comp f g n x
 
 /-- Path witnessing that H⁰ respects identity. -/
-noncomputable def cohFunctorIdPath (T : TStructureExt) (F : CohomologicalFunctor T)
-    (C : ChainComplex) (n x : Int) :
+noncomputable def cohFunctorIdPath (T : TruncationDataExt) (F : CohomologicalFunctor T)
+    (C : IntegerTableComplex) (n x : Int) :
     Path ((F.H0_map (idMap C)).component n x) x :=
   Path.stepChain (F.H0_id C n x)
 
-theorem cohFunctorIdPath_toEq (T : TStructureExt) (F : CohomologicalFunctor T)
-    (C : ChainComplex) (n x : Int) :
+theorem cohFunctorIdPath_toEq (T : TruncationDataExt) (F : CohomologicalFunctor T)
+    (C : IntegerTableComplex) (n x : Int) :
     (cohFunctorIdPath T F C n x).toEq = F.H0_id C n x := by
   simp
 
 /-- Path witnessing that H⁰ respects composition. -/
-noncomputable def cohFunctorCompPath (T : TStructureExt) (F : CohomologicalFunctor T)
-    {A B C : ChainComplex} (f : ChainMap A B) (g : ChainMap B C)
+noncomputable def cohFunctorCompPath (T : TruncationDataExt) (F : CohomologicalFunctor T)
+    {A B C : IntegerTableComplex} (f : IntegerTableMap A B) (g : IntegerTableMap B C)
     (n x : Int) :
     Path ((F.H0_map (compMap f g)).component n x)
          ((compMap (F.H0_map f) (F.H0_map g)).component n x) :=
   Path.stepChain (F.H0_comp f g n x)
 
-theorem cohFunctorCompPath_toEq (T : TStructureExt) (F : CohomologicalFunctor T)
-    {A B C : ChainComplex} (f : ChainMap A B) (g : ChainMap B C)
+theorem cohFunctorCompPath_toEq (T : TruncationDataExt) (F : CohomologicalFunctor T)
+    {A B C : IntegerTableComplex} (f : IntegerTableMap A B) (g : IntegerTableMap B C)
     (n x : Int) :
     (cohFunctorCompPath T F f g n x).toEq = F.H0_comp f g n x := by
   simp
 
 /-- Loop: H⁰(id) → id → H⁰(id). -/
-noncomputable def cohFunctorIdLoop (T : TStructureExt) (F : CohomologicalFunctor T)
-    (C : ChainComplex) (n x : Int) :
+noncomputable def cohFunctorIdLoop (T : TruncationDataExt) (F : CohomologicalFunctor T)
+    (C : IntegerTableComplex) (n x : Int) :
     Path ((F.H0_map (idMap C)).component n x) ((F.H0_map (idMap C)).component n x) :=
   Path.trans (cohFunctorIdPath T F C n x) (Path.symm (cohFunctorIdPath T F C n x))
 
-theorem cohFunctorIdLoop_toEq (T : TStructureExt) (F : CohomologicalFunctor T)
-    (C : ChainComplex) (n x : Int) :
+theorem cohFunctorIdLoop_toEq (T : TruncationDataExt) (F : CohomologicalFunctor T)
+    (C : IntegerTableComplex) (n x : Int) :
     (cohFunctorIdLoop T F C n x).toEq = rfl := by
   simp
 
-/-! ## §10. BBD decomposition theorem data -/
+/-! ## §9. BBD decomposition theorem data -/
 
 /-- Data for the BBD decomposition theorem:
     a perverse sheaf decomposes as a direct sum of shifted IC complexes. -/
-structure BBDDecomposition (T : TStructureExt) where
-  perverse : PerverseSheafExt T
+structure BBDDecomposition (T : TruncationDataExt) where
+  perverse : PerverseSheafDataExt T
   numSummands : Nat
   summandPerversity : Fin numSummands → Perversity
   summandShift : Fin numSummands → Int
   /-- Each summand is an IC complex -/
-  summandObj : Fin numSummands → ChainComplex
+  summandObj : Fin numSummands → IntegerTableComplex
   /-- The decomposition assembles correctly -/
   assemblyEq : perverse.heartObj.obj.obj 0 = 0
 
 /-- Path witnessing the BBD decomposition. -/
-noncomputable def bbdDecompPath (T : TStructureExt) (D : BBDDecomposition T) :
+noncomputable def bbdDecompPath (T : TruncationDataExt) (D : BBDDecomposition T) :
     Path (D.perverse.heartObj.obj.obj 0)
          0 :=
   Path.stepChain D.assemblyEq
 
-theorem bbdDecompPath_toEq (T : TStructureExt) (D : BBDDecomposition T) :
+theorem bbdDecompPath_toEq (T : TruncationDataExt) (D : BBDDecomposition T) :
     (bbdDecompPath T D).toEq = D.assemblyEq := by
   simp
 
 /-- Symmetry of decomposition. -/
-noncomputable def bbdDecompSymm (T : TStructureExt) (D : BBDDecomposition T) :
+noncomputable def bbdDecompSymm (T : TruncationDataExt) (D : BBDDecomposition T) :
     Path 0
          (D.perverse.heartObj.obj.obj 0) :=
   Path.symm (bbdDecompPath T D)
 
-theorem bbdDecomp_round_trip (T : TStructureExt) (D : BBDDecomposition T) :
+theorem bbdDecomp_round_trip (T : TruncationDataExt) (D : BBDDecomposition T) :
     (Path.trans (bbdDecompPath T D) (bbdDecompSymm T D)).toEq = rfl := by
   simp
+
+/-! ## Former names -/
+
+@[deprecated TruncationDataExt (since := "2026-12-23"), reducible]
+alias TStructureExt := TruncationDataExt
+
+@[deprecated PerverseSheafDataExt (since := "2026-12-23"), reducible]
+alias PerverseSheafExt := PerverseSheafDataExt
 
 end TStructureDeep
 end Algebra

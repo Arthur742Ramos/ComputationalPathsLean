@@ -32,6 +32,7 @@ level `0` for these types.
 
 import ComputationalPaths.Path.CompPath.PushoutCompPath
 import ComputationalPaths.Path.Rewrite.RwEq
+import Batteries.Tactic.Alias
 
 set_option linter.unusedSimpArgs false
 
@@ -451,12 +452,12 @@ theorem suspMeridLoop_symm_toEq (x y : X) :
     (Path.symm (suspMeridLoop x y)).toEq = (suspMeridLoop y x).toEq := by
   exact rweq_toEq (suspMeridLoop_symm_rweq (X := X) x y)
 
-/-! ## Smash Product Connection -/
+/-! ## Cells of products and spheres -/
 
 /-- The dimension of the product of a cell of dimension `dimX` and one of dimension
-`dimY`.  These are the cells of `X ∧ Y` away from the base point.  No smash product and no
-cofiber sequence is constructed here. -/
-noncomputable def smashSuspDimShift (dimX dimY : Nat) : Nat := dimX + dimY
+`dimY`.  These are the cells of the smash product away from the base point; the smash
+product itself is not constructed here. -/
+noncomputable def productCellDim (dimX dimY : Nat) : Nat := dimX + dimY
 
 /-- The cell structure of the sphere `Sⁿ` with two cells in each dimension up to `n`. -/
 noncomputable def sphereCW (n : Nat) : SuspCWData where
@@ -473,6 +474,11 @@ theorem susp_sphere_dim (n : Nat) : suspCW (sphereCW n) = sphereCW (n + 1) := by
     | zero => rfl
     | succ k => simp [suspCWCellCount, sphereCW]
   exact SuspCWData.ext h rfl
+
+/-! ## Former names -/
+
+@[deprecated productCellDim (since := "2026-12-23"), reducible]
+alias smashSuspDimShift := productCellDim
 
 end CompPath
 end Path

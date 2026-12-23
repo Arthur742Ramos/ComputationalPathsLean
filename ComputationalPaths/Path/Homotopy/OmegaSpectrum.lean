@@ -10,8 +10,8 @@ that is lists of steps, and an equivalence is a bijection with it.
 - `Prespectrum`, `Prespectrum.shift`
 - `OmegaSpectrum`, `OmegaSpectrum.shift`
 - `treeOmegaSpectrum`: an Omega-spectrum
-- `iteratedLoopPointed`, `pathOmegaSpectrum`: a prespectrum with constant maps
-- `pathOmegaSpectrum_not_surjective`: it is not an Omega-spectrum, for any `X`
+- `iteratedLoopPointed`, `constantLoopPrespectrum`: a prespectrum with constant maps
+- `constantLoopPrespectrum_not_surjective`: it is not an Omega-spectrum, for any `X`
 
 ## References
 
@@ -22,6 +22,7 @@ that is lists of steps, and an equivalence is a bijection with it.
 
 import ComputationalPaths.Path.Homotopy.SuspensionLoop
 import ComputationalPaths.Path.Rewrite.RwEq
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -136,21 +137,21 @@ noncomputable def iteratedLoopPointed (n : Nat) (X : Pointed) : Pointed :=
 
 /-- The prespectrum with levels `Ωⁿ X` and constant structure maps.
 
-Despite its name this is not an Omega-spectrum, for any `X`
-(`pathOmegaSpectrum_not_surjective`).  The levels go in the wrong direction as well: in an
-Omega-spectrum it is level `n` that is the loop space of level `n + 1`. -/
-noncomputable def pathOmegaSpectrum (X : Pointed) : Prespectrum where
+It is not an Omega-spectrum, for any `X` (`constantLoopPrespectrum_not_surjective`).  The
+levels go in the wrong direction as well: in an Omega-spectrum it is level `n` that is the
+loop space of level `n + 1`.  For an Omega-spectrum see `treeOmegaSpectrum`. -/
+noncomputable def constantLoopPrespectrum (X : Pointed) : Prespectrum where
   level := fun n => iteratedLoopPointed n X
   structureMap := fun n =>
     basepointMap (iteratedLoopPointed n X) (loopPointed (iteratedLoopPointed (n + 1) X))
 
-/-- No structure map of `pathOmegaSpectrum X` is surjective: a loop with one step is not
-reached. -/
-theorem pathOmegaSpectrum_not_surjective (X : Pointed) (n : Nat) :
-    ¬ ∀ l : (loopPointed ((pathOmegaSpectrum X).level (n + 1))).carrier,
-      ∃ x, ((pathOmegaSpectrum X).structureMap n).toFun x = l := by
+/-- No structure map of `constantLoopPrespectrum X` is surjective: a loop with one step is
+not reached. -/
+theorem constantLoopPrespectrum_not_surjective (X : Pointed) (n : Nat) :
+    ¬ ∀ l : (loopPointed ((constantLoopPrespectrum X).level (n + 1))).carrier,
+      ∃ x, ((constantLoopPrespectrum X).structureMap n).toFun x = l := by
   intro h
-  let y := ((pathOmegaSpectrum X).level (n + 1)).pt
+  let y := ((constantLoopPrespectrum X).level (n + 1)).pt
   obtain ⟨x, hx⟩ := h (Path.stepChain (rfl : y = y))
   have h' : (0 : Nat) = 1 :=
     _root_.congrArg (fun p : Path y y => p.steps.length) hx
@@ -204,9 +205,9 @@ theorem basepointMap_map_pt (X Y : Pointed) :
     (basepointMap X Y).map_pt = rfl := by
   rfl
 
-/-- Level zero of `pathOmegaSpectrum X` is `X`. -/
-@[simp] theorem pathOmegaSpectrum_level_zero (X : Pointed) :
-    (pathOmegaSpectrum X).level 0 = X := by
+/-- Level zero of `constantLoopPrespectrum X` is `X`. -/
+@[simp] theorem constantLoopPrespectrum_level_zero (X : Pointed) :
+    (constantLoopPrespectrum X).level 0 = X := by
   rfl
 
 /-- Two OmegaSpectra with the same levels and maps are equal. -/
@@ -220,15 +221,26 @@ theorem omegaSpectrum_ext (E₁ E₂ : OmegaSpectrum)
   cases hm
   rfl
 
-/-- Shifting `pathOmegaSpectrum` shifts the iterated loop level. -/
-theorem pathOmegaSpectrum_shift_level (X : Pointed) (n : Nat) :
-    (pathOmegaSpectrum X).shift.level n = iteratedLoopPointed (n + 1) X := by
+/-- Shifting `constantLoopPrespectrum` shifts the iterated loop level. -/
+theorem constantLoopPrespectrum_shift_level (X : Pointed) (n : Nat) :
+    (constantLoopPrespectrum X).shift.level n = iteratedLoopPointed (n + 1) X := by
   rfl
 
 /-- The pathAnchor produces a refl path. -/
 theorem pathAnchor_is_refl {A : Type} (a : A) :
     pathAnchor a = Path.refl a := by
   rfl
+
+/-! ## Former names -/
+
+@[deprecated constantLoopPrespectrum (since := "2026-12-23"), reducible]
+alias pathOmegaSpectrum := constantLoopPrespectrum
+@[deprecated constantLoopPrespectrum_not_surjective (since := "2026-12-23")]
+alias pathOmegaSpectrum_not_surjective := constantLoopPrespectrum_not_surjective
+@[deprecated constantLoopPrespectrum_level_zero (since := "2026-12-23")]
+alias pathOmegaSpectrum_level_zero := constantLoopPrespectrum_level_zero
+@[deprecated constantLoopPrespectrum_shift_level (since := "2026-12-23")]
+alias pathOmegaSpectrum_shift_level := constantLoopPrespectrum_shift_level
 
 end Homotopy
 

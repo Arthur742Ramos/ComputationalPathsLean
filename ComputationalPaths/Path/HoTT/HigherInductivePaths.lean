@@ -12,15 +12,17 @@ and `S3'` have one point (`sphere_unique`).
   all loops are `RwEq`, but for the raw loops of the presented circle, with one generator
   and no relators.  There `windingNumber_eq_iff_homotopy` says that the winding number
   decides homotopy.
-* **`HopfFiber`** is the constant family with fibre `Circle`, and `hopfTotalEquivProd`
-  says that its total space is the product.  It is not the Hopf fibration, which is not
-  constructed here.
+* **`ConstantCircleFamily`** is the constant family with fibre `Circle` over the suspension of
+  the circle, and `constantCircleFamilyTotalEquivProd` says that its total space is the
+  product.  The Hopf fibration itself is `Homotopy.HopfFibration.hopfFibration`, between
+  Mathlib's spheres.
 -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.HoTT.PushoutPaths
 import ComputationalPaths.Path.HoTT.HITDeep
 import ComputationalPaths.Path.CompPath.CirclePresented
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path.HoTT.HigherInductivePaths
 
@@ -468,73 +470,81 @@ on itself.  That is not possible with these types: the glueing data are equaliti
 types, and any two proofs of `Circle = Circle` agree.  What follows is the constant
 family. -/
 
-/-- The constant family with fibre `Circle` over `Susp Circle`, glued by `rfl`.  Despite
-its name, it is not the Hopf fibration (`hopfTotalEquivProd`). -/
-noncomputable def HopfFiber : Pushouts.Susp Circle → Type :=
+/-- The constant family with fibre `Circle` over `Susp Circle`, glued by `rfl`.  Its total
+space is the product (`constantCircleFamilyTotalEquivProd`).  For the Hopf fibration see
+`Homotopy.HopfFibration.hopfFibration`. -/
+noncomputable def ConstantCircleFamily : Pushouts.Susp Circle → Type :=
   Pushouts.Pushout.lift
     (fun _ => Circle)
     (fun _ => Circle)
     (fun _ => rfl)
 
-/-! ## 48. Hopf fiber over north is Circle -/
+/-! ## 48. The fibre over north is Circle -/
 
-theorem hopf_fiber_north : HopfFiber (@Pushouts.Susp.north Circle) = Circle := rfl
+theorem constantCircleFamily_north :
+    ConstantCircleFamily (@Pushouts.Susp.north Circle) = Circle := rfl
 
-/-! ## 49. Hopf fiber over south is Circle -/
+/-! ## 49. The fibre over south is Circle -/
 
-theorem hopf_fiber_south : HopfFiber (@Pushouts.Susp.south Circle) = Circle := rfl
+theorem constantCircleFamily_south :
+    ConstantCircleFamily (@Pushouts.Susp.south Circle) = Circle := rfl
 
-/-! ## 50. Hopf fiber north/south agreement -/
+/-! ## 50. The fibres over north and south agree -/
 
-theorem hopf_fiber_merid_proof (l : Circle) :
-    (Pushouts.Susp.merid (A := Circle) l).proof ▸ (rfl : HopfFiber Pushouts.Susp.north = Circle) =
-    (rfl : HopfFiber Pushouts.Susp.south = Circle) :=
+theorem constantCircleFamily_merid_proof (l : Circle) :
+    (Pushouts.Susp.merid (A := Circle) l).proof ▸
+      (rfl : ConstantCircleFamily Pushouts.Susp.north = Circle) =
+    (rfl : ConstantCircleFamily Pushouts.Susp.south = Circle) :=
   Subsingleton.elim _ _
 
-/-! ## 51. Hopf fiber over merid path is constant (at proof level) -/
+/-! ## 51. The family is constant along a meridian (at proof level) -/
 
-theorem hopf_fiber_const (l : Circle) :
-    _root_.congrArg HopfFiber (Pushouts.Susp.merid (A := Circle) l).proof = rfl :=
+theorem constantCircleFamily_congrArg_merid (l : Circle) :
+    _root_.congrArg ConstantCircleFamily (Pushouts.Susp.merid (A := Circle) l).proof = rfl :=
   Subsingleton.elim _ _
 
 /-! ## Total space structure -/
 
-/-- Total space of `HopfFiber`.  It is the product (`hopfTotalEquivProd`) and not the
-3-sphere. -/
-noncomputable def HopfTotal : Type := Σ (p : Pushouts.Susp Circle), HopfFiber p
+/-- Total space of `ConstantCircleFamily`, which is the product of base and fibre
+(`constantCircleFamilyTotalEquivProd`). -/
+noncomputable def ConstantCircleFamilyTotal : Type :=
+  Σ (p : Pushouts.Susp Circle), ConstantCircleFamily p
 
 /-- Projection from total space. -/
-noncomputable def hopfProj : HopfTotal → Pushouts.Susp Circle := Sigma.fst
+noncomputable def constantCircleFamilyProj :
+    ConstantCircleFamilyTotal → Pushouts.Susp Circle := Sigma.fst
 
-theorem hopfFiber_eq (p : Pushouts.Susp Circle) : HopfFiber p = Circle := by
+theorem constantCircleFamily_eq (p : Pushouts.Susp Circle) :
+    ConstantCircleFamily p = Circle := by
   induction p using Quot.ind with
   | mk s => cases s <;> rfl
 
-/-- **The total space of `HopfFiber` is the product of base and fibre**, by an equivalence
-over the base.  For the Hopf fibration the total space is `S³`, not `S² × S¹`. -/
-noncomputable def hopfTotalEquivProd :
-    SimpleEquiv HopfTotal (Pushouts.Susp Circle × Circle) where
-  toFun := fun x => (hopfProj x, _root_.cast (hopfFiber_eq x.1) x.2)
-  invFun := fun y => ⟨y.1, _root_.cast (hopfFiber_eq y.1).symm y.2⟩
+/-- **The total space of `ConstantCircleFamily` is the product of base and fibre**, by an
+equivalence over the base.  The Hopf fibration has the total space `S³`, not `S² × S¹`. -/
+noncomputable def constantCircleFamilyTotalEquivProd :
+    SimpleEquiv ConstantCircleFamilyTotal (Pushouts.Susp Circle × Circle) where
+  toFun := fun x => (constantCircleFamilyProj x, _root_.cast (constantCircleFamily_eq x.1) x.2)
+  invFun := fun y => ⟨y.1, _root_.cast (constantCircleFamily_eq y.1).symm y.2⟩
   left_inv := by
     rintro ⟨p, x⟩
     exact Sigma.ext rfl (heq_of_eq (cast_cast _ _ x))
   right_inv := by
     rintro ⟨p, x⟩
-    simp [hopfProj]
+    simp [constantCircleFamilyProj]
 
-/-! ## 52. Hopf projection on north fiber -/
+/-! ## 52. The projection on the fibre over north -/
 
-theorem hopf_proj_north (x : Circle) :
-    hopfProj ⟨Pushouts.Susp.north, x⟩ = Pushouts.Susp.north := rfl
+theorem constantCircleFamilyProj_north (x : Circle) :
+    constantCircleFamilyProj ⟨Pushouts.Susp.north, x⟩ = Pushouts.Susp.north := rfl
 
-/-! ## 53. Hopf section over north -/
+/-! ## 53. The inclusion of the fibre over north -/
 
-noncomputable def hopfSection_north : Circle → HopfTotal :=
+/-- The inclusion of the fibre over the north pole into the total space. -/
+noncomputable def constantCircleFamilyFiberNorth : Circle → ConstantCircleFamilyTotal :=
   fun x => ⟨Pushouts.Susp.north, x⟩
 
-theorem hopf_section_proj (x : Circle) :
-    hopfProj (hopfSection_north x) = Pushouts.Susp.north := rfl
+theorem constantCircleFamilyProj_fiberNorth (x : Circle) :
+    constantCircleFamilyProj (constantCircleFamilyFiberNorth x) = Pushouts.Susp.north := rfl
 
 /-! ## Sphere constructions -/
 
@@ -651,5 +661,32 @@ theorem smash_left_symm_symm {A B : Type u} {a₀ : A} {b₀ : B} (a : A) :
     Path.symm (Path.symm (Smash.leftPath (a₀ := a₀) (b₀ := b₀) a)) =
     Smash.leftPath (a₀ := a₀) (b₀ := b₀) a := by
   simp [Smash.leftPath, Path.symm]
+
+/-! ## Former names -/
+
+@[deprecated ConstantCircleFamily (since := "2026-12-23"), reducible]
+alias HopfFiber := ConstantCircleFamily
+@[deprecated ConstantCircleFamilyTotal (since := "2026-12-23"), reducible]
+alias HopfTotal := ConstantCircleFamilyTotal
+@[deprecated constantCircleFamilyProj (since := "2026-12-23"), reducible]
+alias hopfProj := constantCircleFamilyProj
+@[deprecated constantCircleFamily_eq (since := "2026-12-23")]
+alias hopfFiber_eq := constantCircleFamily_eq
+@[deprecated constantCircleFamilyTotalEquivProd (since := "2026-12-23"), reducible]
+alias hopfTotalEquivProd := constantCircleFamilyTotalEquivProd
+@[deprecated constantCircleFamily_north (since := "2026-12-23")]
+alias hopf_fiber_north := constantCircleFamily_north
+@[deprecated constantCircleFamily_south (since := "2026-12-23")]
+alias hopf_fiber_south := constantCircleFamily_south
+@[deprecated constantCircleFamily_merid_proof (since := "2026-12-23")]
+alias hopf_fiber_merid_proof := constantCircleFamily_merid_proof
+@[deprecated constantCircleFamily_congrArg_merid (since := "2026-12-23")]
+alias hopf_fiber_const := constantCircleFamily_congrArg_merid
+@[deprecated constantCircleFamilyProj_north (since := "2026-12-23")]
+alias hopf_proj_north := constantCircleFamilyProj_north
+@[deprecated constantCircleFamilyFiberNorth (since := "2026-12-23"), reducible]
+alias hopfSection_north := constantCircleFamilyFiberNorth
+@[deprecated constantCircleFamilyProj_fiberNorth (since := "2026-12-23")]
+alias hopf_section_proj := constantCircleFamilyProj_fiberNorth
 
 end ComputationalPaths.Path.HoTT.HigherInductivePaths
