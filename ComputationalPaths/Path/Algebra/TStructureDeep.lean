@@ -253,6 +253,124 @@ theorem dualDualPath_toEq (p : Perversity) (n : Nat) :
     (dualDualPath p n).toEq = dual_dual_perversity p n := by
   simp
 
+/-! ### The perversities of Goresky and MacPherson
+
+Goresky and MacPherson ("Intersection homology theory", 1980) call a function `p` of the
+codimension `k ≥ 2` a perversity if `p 2 = 0` and `p k ≤ p (k + 1) ≤ p k + 1`.  Here the
+argument is `n = k - 2`.  The zero, top and two middle perversities satisfy the conditions, and
+the complement of a function satisfies them exactly if the function does
+(`gmDual_isGMPerversity_iff`).
+
+The convention differs from the one of `middlePerversity`, `topPerversity` and
+`dualPerversity` above.  `topPerversity` starts at 1 and decreases, `middlePerversity` is minus
+the function `gmMiddle` below (`middlePerversity_not_isGMPerversity`), and `dualPerversity` takes
+no perversity in this sense to another one (`dualPerversity_not_isGMPerversity`). -/
+
+/-- The conditions of Goresky and MacPherson, for a function of the codimension minus 2. -/
+structure IsGMPerversity (p : Perversity) : Prop where
+  /-- The value in codimension 2 is zero. -/
+  zero : p 0 = 0
+  /-- The function doesn't decrease. -/
+  mono : ∀ n, p n ≤ p (n + 1)
+  /-- It grows by at most 1. -/
+  step : ∀ n, p (n + 1) ≤ p n + 1
+
+/-- Such a function lies between the zero perversity and the top perversity `n`. -/
+theorem IsGMPerversity.bounds {p : Perversity} (h : IsGMPerversity p) (n : Nat) :
+    0 ≤ p n ∧ p n ≤ (n : Int) := by
+  induction n with
+  | zero => rw [h.zero]; exact ⟨Int.le_refl 0, Int.le_refl 0⟩
+  | succ n ih =>
+    have h1 := h.mono n
+    have h2 := h.step n
+    omega
+
+/-- The top perversity `k - 2` in codimension `k`. -/
+def gmTop : Perversity := fun n => (n : Int)
+
+/-- The lower middle perversity, `(k - 2) / 2` rounded down in codimension `k`. -/
+def gmMiddle : Perversity := fun n => (n : Int) / 2
+
+/-- The upper middle perversity, `(k - 2) / 2` rounded up in codimension `k`. -/
+def gmUpperMiddle : Perversity := fun n => ((n : Int) + 1) / 2
+
+/-- The complementary perversity: the top perversity minus `p`. -/
+def gmDual (p : Perversity) : Perversity := fun n => gmTop n - p n
+
+theorem zeroPerversity_isGMPerversity : IsGMPerversity zeroPerversity where
+  zero := rfl
+  mono := fun _ => Int.le_refl 0
+  step := fun _ => Int.le_of_lt Int.zero_lt_one
+
+theorem gmMiddle_isGMPerversity : IsGMPerversity gmMiddle where
+  zero := rfl
+  mono := fun n => by unfold gmMiddle; omega
+  step := fun n => by unfold gmMiddle; omega
+
+/-- Taking the complement twice gives the perversity back. -/
+noncomputable def gmDual_gmDual (p : Perversity) : Path (gmDual (gmDual p)) p :=
+  Path.stepChain (funext fun n => by unfold gmDual; omega)
+
+/-- The complement of a perversity in the sense of Goresky and MacPherson is one. -/
+theorem IsGMPerversity.gmDual {p : Perversity} (h : IsGMPerversity p) :
+    IsGMPerversity (gmDual p) where
+  zero := by
+    show (0 : Int) - p 0 = 0
+    rw [h.zero]; rfl
+  mono := fun n => by
+    have h1 := h.step n
+    show (n : Int) - p n ≤ ((n + 1 : Nat) : Int) - p (n + 1)
+    omega
+  step := fun n => by
+    have h1 := h.mono n
+    show ((n + 1 : Nat) : Int) - p (n + 1) ≤ (n : Int) - p n + 1
+    omega
+
+/-- And only of such a perversity. -/
+theorem gmDual_isGMPerversity_iff (p : Perversity) :
+    IsGMPerversity (gmDual p) ↔ IsGMPerversity p := by
+  refine ⟨fun h => ?_, IsGMPerversity.gmDual⟩
+  have h1 := h.gmDual
+  rwa [(gmDual_gmDual p).toEq] at h1
+
+/-- The complement of the zero perversity is the top perversity. -/
+noncomputable def gmDual_zero : Path (gmDual zeroPerversity) gmTop :=
+  Path.stepChain (funext fun n => Int.sub_zero (n : Int))
+
+theorem gmTop_isGMPerversity : IsGMPerversity gmTop :=
+  gmDual_zero.toEq ▸ zeroPerversity_isGMPerversity.gmDual
+
+/-- The complement of the lower middle perversity is the upper middle perversity. -/
+noncomputable def gmDual_gmMiddle : Path (gmDual gmMiddle) gmUpperMiddle :=
+  Path.stepChain (funext fun n => by unfold gmDual gmTop gmMiddle gmUpperMiddle; omega)
+
+theorem gmUpperMiddle_isGMPerversity : IsGMPerversity gmUpperMiddle :=
+  gmDual_gmMiddle.toEq ▸ gmMiddle_isGMPerversity.gmDual
+
+/-- The lower middle perversity is its own complement in the even codimensions and in no
+other. -/
+theorem gmDual_gmMiddle_eq_iff (n : Nat) : gmDual gmMiddle n = gmMiddle n ↔ n % 2 = 0 := by
+  unfold gmDual gmTop gmMiddle
+  omega
+
+/-- The perversity `middlePerversity` of this file is minus the lower middle perversity. -/
+theorem middlePerversity_eq_neg (n : Nat) : middlePerversity n = -gmMiddle n := rfl
+
+/-- It isn't a perversity in the sense of Goresky and MacPherson, because it decreases. -/
+theorem middlePerversity_not_isGMPerversity : ¬ IsGMPerversity middlePerversity := by
+  intro h
+  exact absurd (h.mono 1) (by decide)
+
+/-- `dualPerversity` never gives such a perversity from another one: its value at 0 is 1. -/
+theorem dualPerversity_not_isGMPerversity {p : Perversity} (h : IsGMPerversity p) :
+    ¬ IsGMPerversity (dualPerversity p) := by
+  intro h1
+  have h2 : (0 : Int) + 1 - p 0 = 0 := h1.zero
+  rw [h.zero] at h2
+  exact absurd h2 (by decide)
+
+/-! ### The loop of the double dual, and objects with a perversity -/
+
 /-- Round trip: dual-dual is identity path. -/
 noncomputable def dualDualLoop (p : Perversity) (n : Nat) :
     Path (p n) (p n) :=
