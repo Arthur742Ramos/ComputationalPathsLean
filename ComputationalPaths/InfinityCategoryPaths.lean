@@ -782,20 +782,50 @@ end CoconeCell
 
 variable (K X) in
 /-- The simplicial set of cocones, with varying diagrams. -/
-def coconeCells : FaceSet.{max u v} where
+def coconeCells : SSet.{max u v} where
   cells := fun n => CoconeCell K X n
   face := fun i T => T.restrict i.succAbove (Fin.strictMono_succAbove i).monotone
   face_face := fun i j h T =>
     T.restrict_congr ((Fin.strictMono_succAbove j.succ).comp (Fin.strictMono_succAbove i)).monotone
       ((Fin.strictMono_succAbove i.castSucc).comp (Fin.strictMono_succAbove j)).monotone
       (funext fun t => succAbove_face_face i j h t)
+  degen := fun i T => T.restrict i.predAbove (Fin.predAbove_right_monotone i)
+  face_degen_self := fun i T =>
+    T.restrict_congr ((Fin.predAbove_right_monotone i).comp
+      (Fin.strictMono_succAbove i.castSucc).monotone) monotone_id
+      (funext fun t => predAbove_face_self i t)
+  face_degen_succ := fun i T =>
+    T.restrict_congr ((Fin.predAbove_right_monotone i).comp
+      (Fin.strictMono_succAbove i.succ).monotone) monotone_id
+      (funext fun t => predAbove_face_succ i t)
+  face_degen_lt := fun i j h T =>
+    T.restrict_congr ((Fin.predAbove_right_monotone j.succ).comp
+      (Fin.strictMono_succAbove i.castSucc).monotone)
+      ((Fin.strictMono_succAbove i).monotone.comp (Fin.predAbove_right_monotone j))
+      (funext fun t => predAbove_face_lt i j h t)
+  face_degen_gt := fun i j h T =>
+    T.restrict_congr ((Fin.predAbove_right_monotone j.castSucc).comp
+      (Fin.strictMono_succAbove i.succ).monotone)
+      ((Fin.strictMono_succAbove i).monotone.comp (Fin.predAbove_right_monotone j))
+      (funext fun t => predAbove_face_gt i j h t)
+  degen_degen := fun i j h T =>
+    T.restrict_congr ((Fin.predAbove_right_monotone j).comp
+      (Fin.predAbove_right_monotone i.castSucc))
+      ((Fin.predAbove_right_monotone i).comp (Fin.predAbove_right_monotone j.succ))
+      (funext fun t => predAbove_degen_degen i j h t)
 
 /-- The simplicial set `X^{p/}` of cocones under the diagram `p`. -/
-def cocones (p : SMap K X) : FaceSet.{max u v} where
+def cocones (p : SMap K X) : SSet.{max u v} where
   cells := fun n => { T : CoconeCell K X n // ∀ {m : Nat} (k : K.cells m)
     (a : (stdSimplex n).cells m), T.map.mapCells ((k, nerveConst 0 m), a) = p.mapCells k }
   face := fun i T => ⟨(coconeCells K X).face i T.1, fun k a => T.2 k _⟩
   face_face := fun i j h T => Subtype.ext ((coconeCells K X).face_face i j h T.1)
+  degen := fun i T => ⟨(coconeCells K X).degen i T.1, fun k a => T.2 k _⟩
+  face_degen_self := fun i T => Subtype.ext ((coconeCells K X).face_degen_self i T.1)
+  face_degen_succ := fun i T => Subtype.ext ((coconeCells K X).face_degen_succ i T.1)
+  face_degen_lt := fun i j h T => Subtype.ext ((coconeCells K X).face_degen_lt i j h T.1)
+  face_degen_gt := fun i j h T => Subtype.ext ((coconeCells K X).face_degen_gt i j h T.1)
+  degen_degen := fun i j h T => Subtype.ext ((coconeCells K X).degen_degen i j h T.1)
 
 /-- A cocone is a colimit of its diagram if it is an initial vertex of the simplicial set of
 cocones under that diagram (*Higher Topos Theory*, Definition 1.2.13.4, which uses the

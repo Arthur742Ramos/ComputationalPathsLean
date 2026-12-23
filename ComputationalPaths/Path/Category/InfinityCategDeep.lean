@@ -967,8 +967,9 @@ noncomputable def fiber_seq_exact_inv {Q : QuasiCategory.{u}} (fs : FiberSeq Q)
   Path.symm fs.exactPath
 
 /-- A cofibre sequence `total → cofib → susp`: a pushout square with corners `total`, `cofib`, a
-zero object and `susp`.  The names are those of the continuation of a fibre sequence
-`fib → total → cofib`, whose third term is the suspension of `fib`. -/
+zero object and `susp`, so `susp` is the cofibre of the first map.  In a stable ∞-category, if
+`total → cofib` continues a fibre sequence `fib → total → cofib`, then `susp` is the suspension
+of `fib`; without stability this can fail. -/
 structure CofiberSeq (Q : QuasiCategory.{u}) where
   zeroObject : ZeroObject Q
   square : Q.toSSet.simplicial.toFaceSet.Square
