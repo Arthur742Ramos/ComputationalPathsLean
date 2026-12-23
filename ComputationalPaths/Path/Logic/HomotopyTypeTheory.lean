@@ -8,9 +8,14 @@ constructors of higher inductive types, and encode-decode.
 ## Mathematical Background
 
 Homotopy Type Theory interprets types as spaces and identity types as path spaces.
-Lean's equality is proof-irrelevant, so much of that theory degenerates here: every type
-is an n-type for every `n`, a truncation is a copy of the type (`TruncationOp.incl_bijective`),
-and the computation rule of univalence is inconsistent (`no_univalence_computation`).
+Lean's equality is proof-irrelevant, so much of that theory degenerates here.  The
+computation rule of univalence is inconsistent (`no_univalence_computation`).
+
+The n-types and truncations below are about the equality `p.toEq` that a path carries.  In
+this sense every type is an n-type for every `n`, and a truncation is a copy of the type
+(`TruncationOp.incl_bijective`).  This says nothing about the traces of paths: a type with an
+element has different parallel paths, so its path spaces aren't all contractible
+(`paths_not_unique`).
 
 ## Key Results
 
@@ -18,7 +23,8 @@ and the computation rule of univalence is inconsistent (`no_univalence_computati
 |-----------------------------|---------------------------------------|
 | `HTTStep`                   | Rewrite steps for HoTT operations    |
 | `PathEquiv`                 | Equivalence of types via paths        |
-| `NType`                     | n-type predicate                      |
+| `NType`                     | n-types, for the underlying equality  |
+| `paths_not_unique`          | Parallel paths can be different       |
 | `TruncationOp`              | Truncation, by its universal property |
 | `HITData`                   | Constructors of a higher inductive type |
 | `EncodeDecode`              | Encode-decode method                  |
@@ -114,20 +120,22 @@ theorem no_univalence_computation :
 
 /-! ## n-Types -/
 
-/-- Predicate that a type is an n-type: all iterated path spaces
-    at level > n are contractible. -/
+/-- The n-types, with paths compared by their underlying equality only: the condition at
+    level 0 is `p.toEq = q.toEq`, not `p = q`.  It always holds (`every_type_is_ntype`), so
+    this isn't the statement that iterated spaces of computational paths are contractible,
+    which is false (`paths_not_unique`). -/
 inductive NType : Type u → Nat → Prop where
   /-- A type is a 0-type (set) if parallel paths carry the same equality.  Their traces
   may differ. -/
   | zero_type {A : Type u} :
       (∀ (a b : A) (p q : Path a b), p.toEq = q.toEq) →
       NType A 0
-  /-- A type is an (n+1)-type if all its path spaces are n-types. -/
+  /-- A type is an (n+1)-type if all its path spaces are n-types, in the same sense. -/
   | succ_type {A : Type u} {n : Nat} :
       (∀ (a b : A), NType (Path a b) n) →
       NType A (n + 1)
 
-/-- Every type is a 1-type by proof irrelevance. -/
+/-- Every type is a 1-type in the sense of `NType`, by proof irrelevance. -/
 theorem every_type_is_1type (A : Type u) : NType A 1 := by
   apply NType.succ_type
   intro a b
@@ -135,17 +143,23 @@ theorem every_type_is_1type (A : Type u) : NType A 1 := by
   intro p q _ _
   rfl
 
-/-- Every type is an n-type for every n, by proof irrelevance. -/
+/-- Every type is an n-type for every n in the sense of `NType`, by proof irrelevance. -/
 theorem every_type_is_ntype (n : Nat) (A : Type u) : NType A n := by
   induction n generalizing A with
   | zero => exact NType.zero_type fun _ _ _ _ => rfl
   | succ n ih => exact NType.succ_type fun a b => ih (Path a b)
 
+/-- Computational paths are not unique: `Path.refl a` and the path with one step from `a` to
+`a` carry the same equality and have different traces. -/
+theorem paths_not_unique {A : Type u} (a : A) :
+    ∃ p q : Path a a, p.toEq = q.toEq ∧ p ≠ q :=
+  ⟨Path.refl a, Path.stepChain rfl, rfl, Path.refl_ne_ofEq a⟩
+
 /-! ## Truncation -/
 
 /-- An n-truncation of a type A, given by its universal property: maps from A to n-types
-    factor through the inclusion, in exactly one way.  Every type is an n-type here
-    (`every_type_is_ntype`), so this makes the carrier a copy of A
+    factor through the inclusion, in exactly one way.  Here n-types are those of `NType`,
+    for the underlying equality.  Every type is one (`every_type_is_ntype`), so this makes the carrier a copy of A
     (`TruncationOp.incl_bijective`). -/
 structure TruncationOp (A : Type u) (n : Nat) where
   /-- The truncated type. -/
@@ -163,15 +177,16 @@ structure TruncationOp (A : Type u) (n : Nat) where
   factor_unique : {B : Type u} → (hB : NType B n) → (f : A → B) → (g : carrier → B) →
     (∀ a, g (incl a) = f a) → g = factor hB f
 
-/-- A 0-truncation (set truncation), given by its universal property for sets.  The
-    condition on sets always holds here, so the carrier is a copy of A
+/-- A 0-truncation (set truncation), given by its universal property for sets.  A set is
+    a type whose parallel paths carry the same equality, whatever their traces.  This
+    condition always holds, so the carrier is a copy of A
     (`SetTruncation.incl_bijective`). -/
 structure SetTruncation (A : Type u) where
   /-- The set-truncated type. -/
   carrier : Type u
   /-- The inclusion map. -/
   incl : A → carrier
-  /-- All paths in the carrier are equal. -/
+  /-- Parallel paths in the carrier carry the same equality. -/
   path_irrel : (x y : carrier) → (p q : Path x y) → p.toEq = q.toEq
   /-- Factoring through the truncation. -/
   factor : {B : Type u} → (B_set : ∀ (x y : B) (p q : Path x y), p.toEq = q.toEq) →
@@ -401,7 +416,7 @@ noncomputable def transport_refl_rweq {A : Type u} {B : A → Type u}
     {a : A} (x : B a) :=
   rweq_transport_refl_beta (A := A) (B := B) (a := a) x
 
-/-- n-type is closed under path spaces. -/
+/-- The path spaces of an (n+1)-type are n-types, in the sense of `NType`. -/
 theorem ntype_path_space {A : Type u} {n : Nat}
     (h : NType A (n + 1)) (a b : A) :
     NType (Path a b) n := by

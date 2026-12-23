@@ -8,7 +8,9 @@ reassociation.
 `RwEq` and `Rw` relate any two raw paths with the same endpoints
 (`Path/Rewrite/TraceCollapse.lean`), so a statement of the form `RwEq p q` below says
 nothing beyond the endpoints: only the steps in its proof carry information.  The
-statements about `Reassoc` can fail.
+statements about `Reassoc` can fail, and so can equations between paths, which compare
+traces.  A `Reassociation` is a chain of reassociations as data, so its type says that
+nothing else is used.
 
 The traces are lists of labels written by hand.  They describe the steps of the proofs
 next to them and are not computed from these proofs.
@@ -21,6 +23,10 @@ next to them and are not computed from these proofs.
 - `pentagonTrace`, `triangleTrace`: labels for the steps of these routes.
 - `macLane_coherence_any_bracketing`: two bracketings are linked by reassociation if and
   only if they compose the same paths in the same order.
+- `Bracketing.reassociate`, `Reassociation.toRwEq`: such a link as a chain of
+  reassociations, and the `RwEq` between the composites that is built from `trans_assoc`
+  and congruence along this chain.
+- `Reassoc.comp_eq`: linked bracketings have equal composites, with equal traces.
 
 The part of Mac Lane's coherence theorem that says that all diagrams of associators and
 unitors commute compares different chains of reassociations.  It is not proved here.
@@ -362,6 +368,76 @@ theorem macLane_coherence_any_bracketing {a b : A} (s t : Bracketing a b) :
     Reassoc s t ↔ s.chain = t.chain :=
   ⟨Reassoc.chain_eq, fun h =>
     .trans s.reassoc_toRight (h ▸ .symm t.reassoc_toRight)⟩
+
+/-! ### Reassociation as data -/
+
+/-- A chain of reassociations that leads from one bracketing to another: the certificate
+behind `Reassoc`, with the same rules. -/
+inductive Reassociation : {a b : A} → Bracketing a b → Bracketing a b → Type u
+  | refl {a b : A} (s : Bracketing a b) : Reassociation s s
+  | symm {a b : A} {s t : Bracketing a b} : Reassociation s t → Reassociation t s
+  | trans {a b : A} {s t u : Bracketing a b} :
+      Reassociation s t → Reassociation t u → Reassociation s u
+  | assoc {a b c d : A} (s : Bracketing a b) (t : Bracketing b c) (u : Bracketing c d) :
+      Reassociation (.node (.node s t) u) (.node s (.node t u))
+  | node {a b c : A} {s s' : Bracketing a b} {t t' : Bracketing b c} :
+      Reassociation s s' → Reassociation t t' → Reassociation (.node s t) (.node s' t')
+
+/-- The rewrite of the composites along a chain of reassociations.  Each rule goes to the
+rule of `RwEq` with the same meaning, so `trans_assoc` is the only rewrite rule used, inside
+composites or not. -/
+noncomputable def Reassociation.toRwEq : {a b : A} → {s t : Bracketing a b} →
+    Reassociation s t → RwEq s.comp t.comp
+  | _, _, _, _, .refl s => RwEq.refl s.comp
+  | _, _, _, _, .symm h => RwEq.symm h.toRwEq
+  | _, _, _, _, .trans h k => RwEq.trans h.toRwEq k.toRwEq
+  | _, _, _, _, .assoc s t u => RwEq.step (Step.trans_assoc s.comp t.comp u.comp)
+  | _, _, _, _, .node h k => rweq_trans_congr h.toRwEq k.toRwEq
+
+/-- The chain of `PathChain.toRight_append`. -/
+def PathChain.reassociateAppend : {a b c : A} → (l : PathChain a b) → (m : PathChain b c) →
+    Reassociation (.node l.toRight m.toRight) (l.append m).toRight
+  | _, _, _, .one _, _ => .refl _
+  | _, _, _, .cons _ l, m => .trans (.assoc _ _ _) (.node (.refl _) (l.reassociateAppend m))
+
+/-- The chain of `Bracketing.reassoc_toRight`, by recursion on the tree. -/
+def Bracketing.reassociateToRight : {a b : A} → (s : Bracketing a b) →
+    Reassociation s s.chain.toRight
+  | _, _, .leaf _ => .refl _
+  | _, _, .node s t => .trans (.node s.reassociateToRight t.reassociateToRight)
+      (s.chain.reassociateAppend t.chain)
+
+/-- Two bracketings of the same paths in the same order are joined by an explicit chain of
+reassociations.  With `Reassociation.toRwEq` this gives the rewrite between the composites. -/
+def Bracketing.reassociate {a b : A} (s t : Bracketing a b) (h : s.chain = t.chain) :
+    Reassociation s t :=
+  .trans s.reassociateToRight (h ▸ .symm t.reassociateToRight)
+
+/-- A chain of reassociations links its two ends. -/
+theorem Reassociation.toReassoc {a b : A} {s t : Bracketing a b} (h : Reassociation s t) :
+    Reassoc s t := by
+  induction h with
+  | refl s => exact .refl s
+  | symm _ ih => exact .symm ih
+  | trans _ _ ih₁ ih₂ => exact .trans ih₁ ih₂
+  | assoc s t u => exact .assoc s t u
+  | node _ _ ih₁ ih₂ => exact .node ih₁ ih₂
+
+/-- `Reassoc` says that there is a chain of reassociations. -/
+theorem reassoc_iff_nonempty {a b : A} (s t : Bracketing a b) :
+    Reassoc s t ↔ Nonempty (Reassociation s t) :=
+  ⟨fun h => ⟨s.reassociate t h.chain_eq⟩, fun ⟨h⟩ => h.toReassoc⟩
+
+/-- Linked bracketings have equal composites.  This compares the traces: `trans` is
+associative as an operation on lists of steps. -/
+theorem Reassoc.comp_eq {a b : A} {s t : Bracketing a b} (h : Reassoc s t) :
+    s.comp = t.comp := by
+  induction h with
+  | refl => rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | assoc s t u => exact Path.trans_assoc s.comp t.comp u.comp
+  | node _ _ ih₁ ih₂ => simp only [Bracketing.comp, ih₁, ih₂]
 
 /-- The other four bracketings of four paths are linked by reassociation to `p(q(rs))`. -/
 theorem macLane_coherence_4fold_all {a b c d e : A}
