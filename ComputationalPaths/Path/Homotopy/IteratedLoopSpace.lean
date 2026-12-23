@@ -21,7 +21,8 @@ version with invertible maps, and the group completion of a monoid.
 - May, "The Geometry of Iterated Loop Spaces"
 - Boardman & Vogt, "Homotopy Invariant Algebraic Structures"
 - Segal, "Categories and cohomology theories"
-- Bourbaki, "Algebra I", Chapter I, §2.4 (group of fractions of a monoid)
+- Bourbaki, "Algebra I", Chapter I, §2.4 (the commutative case: monoid of fractions of a
+  commutative monoid)
 -/
 
 import ComputationalPaths.Path.Homotopy.LoopSpaceAlgebra
