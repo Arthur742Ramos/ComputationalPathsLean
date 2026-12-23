@@ -1,5 +1,6 @@
 import ComputationalPaths.Path.Topology.ScopedGeometricRewriteFunctor
-import ComputationalPaths.Path.CompPath.CircleTopologicalRealization
+import ComputationalPaths.Path.Topology.ConcreteCircleWinding
+import ComputationalPaths.Path.Topology.TopologicalWindingHomeomorph
 
 /-!
 # A concrete topological-circle presentation
@@ -28,8 +29,7 @@ universe u
 
 namespace ScopedGeometricRewrite
 
-open ComputationalPaths.Path.CompPath
-open ComputationalPaths.Path.CompPath.CircleTopologicalRealization
+open ConcreteCircleWinding
 
 attribute [local instance] _root_.Path.Homotopic.setoid
 
@@ -505,6 +505,20 @@ noncomputable def circleLoopEquivInt : CircleLoopClass ≃ Int where
   invFun := circleLoopDecode
   left_inv := circleLoopDecode_encode
   right_inv := circleLoopEncode_decode
+
+theorem continuous_circleLoopEncode :
+    Continuous (circleLoopEncode : CircleLoopClass → ℤ) := by
+  apply circleLoopClassMk_isQuotient.continuous_iff.2
+  change Continuous (fun p : CircleOpenLoop =>
+    topologicalWinding (Quotient.mk' p.geometric))
+  exact continuous_topologicalWinding.comp
+    ((continuous_quotient_mk').comp
+      (continuous_open_geometric circleLoopStepSystem.toGeometricStepSystem))
+
+noncomputable def circleLoopHomeomorphInt : CircleLoopClass ≃ₜ ℤ where
+  toEquiv := circleLoopEquivInt
+  continuous_toFun := continuous_circleLoopEncode
+  continuous_invFun := continuous_of_discreteTopology
 
 theorem circleScoped_nontrivial :
     circleLoopToScoped (circleLoopDecode 0) ≠
