@@ -1,14 +1,15 @@
 /-
 # Deep Truncation Theory via Computational Paths
 
-Facts about contractible types, propositions, connected types and the propositional
-truncation `PTrunc`.  Many of them compare two proofs of the same equality, which agree in
-every type.  `STrunc` is not the set truncation: it identifies any two points, as `PTrunc`
-does.
+Facts about contractible types, propositions, connected types, the propositional
+truncation `PTrunc` and the set truncation `STrunc`.  Many of them compare two proofs of the
+same equality, which agree in every type.  For the same reason every type is a set, so
+`STrunc A` is a copy of `A` (`strunc_mk_bijective`), while `PTrunc A` has at most one element.
 -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.HoTT.TruncationPaths
+import ComputationalPaths.Path.Logic.HomotopyTypeTheory
 
 namespace ComputationalPaths
 namespace Path
@@ -228,31 +229,89 @@ theorem ptrunc_cancel (a b : A) :
       (rfl : PTrunc.mk a = PTrunc.mk a) := by
   apply Subsingleton.elim
 
-/-! ## The quotient `STrunc` -/
+/-! ## The set truncation -/
 
-/-- The relation that identifies any two points, the same as `PTruncRel`. -/
+/-- The relation that identifies points joined by a path. -/
 inductive STruncRel (A : Type u) : A → A → Prop where
-  | identify (a b : A) : STruncRel A a b
+  | identify {a b : A} (p : Path a b) : STruncRel A a b
 
-/-- The quotient of `A` in which any two points are equal.  Despite its name it is not the
-set truncation `‖A‖₀`, which would identify only points joined by a path: for `Bool` this
-quotient has one element, and `‖Bool‖₀` has two. -/
-noncomputable def STrunc (A : Type u) : Type u := Quot (STruncRel A)
+/-- The set truncation `‖A‖₀`: the quotient of `A` that identifies points joined by a path.  A
+path carries an equality between its ends, so nothing new is identified, and `STrunc A` is a copy
+of `A` (`strunc_mk_bijective`).  In HoTT this holds exactly for sets, and here every type is one. -/
+def STrunc (A : Type u) : Type u := Quot (STruncRel A)
 
-noncomputable def STrunc.mk (a : A) : STrunc A := Quot.mk _ a
+/-- The class of a point. -/
+def STrunc.mk (a : A) : STrunc A := Quot.mk _ a
 
-noncomputable def STrunc.path (a b : A) : Path (STrunc.mk a : STrunc A) (STrunc.mk b) :=
-  Path.mk [Step.mk _ _ (Quot.sound (STruncRel.identify a b))]
-    (Quot.sound (STruncRel.identify a b))
+/-- Points joined by a path have the same class.  The trace is one step, whatever the trace of
+`p` is. -/
+noncomputable def STrunc.path {a b : A} (p : Path a b) : Path (STrunc.mk a) (STrunc.mk b) :=
+  Path.mk [Step.mk _ _ (Quot.sound (STruncRel.identify p))]
+    (Quot.sound (STruncRel.identify p))
 
 /-- 32. Two proofs of the same equality in `STrunc A` agree.  This holds in every type. -/
 theorem strunc_isSet : ∀ (x y : STrunc A) (p q : x = y), p = q :=
   fun _ _ _ _ => Subsingleton.elim _ _
 
-/-- 33. STrunc path steps are singleton. -/
-theorem strunc_path_steps (a b : A) :
-    (STrunc.path a b).steps.length = 1 := by
+/-- 33. The path between the classes of two joined points is one step. -/
+theorem strunc_path_steps {a b : A} (p : Path a b) :
+    (STrunc.path p).steps.length = 1 := by
   simp [STrunc.path]
+
+/-- Elimination: a map that has a path between its values at joined points factors through the
+truncation.  Every map has one, by `Path.congrArg`.  In HoTT the target `C` has to be a set, and
+here every type is one, so `C` is arbitrary. -/
+def STrunc.lift {C : Type v} (f : A → C) (h : ∀ a b : A, Path a b → Path (f a) (f b)) :
+    STrunc A → C :=
+  Quot.lift f fun a b ⟨p⟩ => (h a b p).proof
+
+/-- `STrunc.lift` computes on classes. -/
+theorem strunc_lift_mk {C : Type v} (f : A → C) (h : ∀ a b : A, Path a b → Path (f a) (f b))
+    (a : A) : STrunc.lift f h (STrunc.mk a) = f a := rfl
+
+/-- `STrunc.lift f` is the only map with the values of `f` on classes. -/
+theorem strunc_lift_unique {C : Type v} (f : A → C)
+    (h : ∀ a b : A, Path a b → Path (f a) (f b)) (g : STrunc A → C)
+    (hg : ∀ a, g (STrunc.mk a) = f a) : g = STrunc.lift f h := by
+  funext x
+  obtain ⟨a⟩ := x
+  exact hg a
+
+/-- Two points have the same class exactly if a path joins them. -/
+theorem strunc_mk_eq_iff (a b : A) : STrunc.mk a = STrunc.mk b ↔ Nonempty (Path a b) := by
+  refine ⟨fun h => ⟨Path.stepChain ?_⟩, fun ⟨p⟩ => (STrunc.path p).proof⟩
+  exact _root_.congrArg (STrunc.lift (fun x : A => x) fun _ _ p => p) h
+
+/-- `STrunc A` is a copy of `A`. -/
+theorem strunc_mk_bijective :
+    (∀ a b : A, STrunc.mk a = STrunc.mk b → a = b) ∧ ∀ x : STrunc A, ∃ a, STrunc.mk a = x := by
+  refine ⟨fun a b h => ?_, by rintro ⟨a⟩; exact ⟨a, rfl⟩⟩
+  obtain ⟨p⟩ := (strunc_mk_eq_iff a b).1 h
+  exact p.proof
+
+/-- `STrunc A` has the universal property of the set truncation. -/
+noncomputable def strunc_setTruncation (A : Type u) :
+    ComputationalPaths.Path.Logic.HomotopyTypeTheory.SetTruncation A where
+  carrier := STrunc A
+  incl := STrunc.mk
+  path_irrel := fun _ _ _ _ => rfl
+  factor := fun _ f => STrunc.lift f fun _ _ p => Path.congrArg f p
+  factor_comm := fun _ _ _ => rfl
+  factor_unique := fun _ f g hg => strunc_lift_unique f _ g hg
+
+/-- The set truncation of `Bool` has two elements.  Its propositional truncation has one, by
+`ptrunc_isProp`. -/
+theorem strunc_bool_ne : STrunc.mk true ≠ STrunc.mk false :=
+  fun h => Bool.noConfusion (strunc_mk_bijective.1 _ _ h)
+
+/-- The map to the propositional truncation, which identifies any two points. -/
+noncomputable def STrunc.toPTrunc : STrunc A → PTrunc A :=
+  STrunc.lift PTrunc.mk fun a b _ => PTrunc.path a b
+
+/-- For `Bool` the map to the propositional truncation isn't injective. -/
+theorem strunc_toPTrunc_not_injective :
+    ¬ ∀ x y : STrunc Bool, STrunc.toPTrunc x = STrunc.toPTrunc y → x = y :=
+  fun h => strunc_bool_ne (h _ _ (ptrunc_isProp _ _))
 
 /-! ## Truncation level arithmetic -/
 
