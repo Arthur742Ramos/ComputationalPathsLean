@@ -1,15 +1,16 @@
 /-
 # Relational Algebra via Computational Paths
 
-Relations, selection, projection, join, union — modelled through
-an inductive `DbStep` rewrite system.  Every path-valued def uses
-genuine `Path` operations (`Path.refl`, `Path.trans`, `Path.symm`,
-`Path.congrArg`, or the `⟨[], proof⟩` empty-step constructor).
-**Zero** `Path.mk`.
+Selection, projection, join and union on tables, modelled as lists of rows, with an
+inductive `DbStep` of rewrites between tables.
+
+Rows can be repeated and their order counts, so these aren't Codd's relations, which are
+sets: `union` and `projection` keep duplicates, as `UNION ALL` and a plain `SELECT` do in
+SQL.  `union_card` and `projection_card` hold for this reason and fail for sets.
 
 ## References
 
-- Codd, "A Relational Model of Data for Large Shared Data Banks"
+- Codd, "A Relational Model of Data for Large Shared Data Banks" (for relations as sets)
 - Abiteboul, Hull & Vianu, "Foundations of Databases"
 -/
 
@@ -25,40 +26,47 @@ universe u v
 
 open ComputationalPaths.Path
 
-/-! ## Relation type -/
+/-! ## Tables -/
 
-/-- A relation over a tuple type. -/
+/-- A table over a tuple type: a list of rows, with repetitions and in a fixed order. -/
 structure Relation (T : Type u) where
   tuples : List T
 
-/-- Empty relation. -/
+/-- The table with no rows. -/
 noncomputable def Relation.empty (T : Type u) : Relation T := ⟨[]⟩
 
-/-- Singleton relation. -/
+/-- The table with one row. -/
 noncomputable def Relation.singleton {T : Type u} (t : T) : Relation T := ⟨[t]⟩
 
-/-- Cardinality. -/
+/-- The number of rows, counted with repetition. -/
 noncomputable def Relation.card {T : Type u} (r : Relation T) : Nat := r.tuples.length
 
 /-! ## Relational operations -/
 
+/-- The rows that satisfy `p`. -/
 noncomputable def selection {T : Type u} (r : Relation T) (p : T → Bool) : Relation T :=
   ⟨r.tuples.filter p⟩
 
+/-- Apply `f` to every row.  Rows that become equal are all kept. -/
 noncomputable def projection {T : Type u} {S : Type v} (r : Relation T) (f : T → S) : Relation S :=
   ⟨r.tuples.map f⟩
 
+/-- The rows of the first table followed by those of the second.  A row in both tables is
+kept twice. -/
 noncomputable def union {T : Type u} (r1 r2 : Relation T) : Relation T :=
   ⟨r1.tuples ++ r2.tuples⟩
 
+/-- All pairs of a row of the first table and a row of the second. -/
 noncomputable def crossProduct {T S : Type u} (r1 : Relation T) (r2 : Relation S) : Relation (T × S) :=
   ⟨r1.tuples.flatMap (fun t => r2.tuples.map (fun s => (t, s)))⟩
 
+/-- The pairs of rows that satisfy `p`.  This is an equi-join if `p` compares columns for
+equality, and a theta-join in general. -/
 noncomputable def equiJoin {T S : Type u} (r1 : Relation T) (r2 : Relation S) (p : T × S → Bool) :
     Relation (T × S) :=
   ⟨(crossProduct r1 r2).tuples.filter p⟩
 
-/-! ## Domain-specific rewrite steps (indexing only — Prop) -/
+/-! ## Domain-specific rewrite steps -/
 
 /-- Elementary rewrites in relational algebra. -/
 inductive DbStep (T : Type u) : Relation T → Relation T → Type u where
@@ -136,6 +144,22 @@ theorem projection_card {T : Type u} {S : Type v} (r : Relation T) (f : T → S)
     (projection r f).card = r.card := by
   simp [projection, Relation.card, List.length_map]
 
+/-- Keeping duplicates matters: the union of a table with itself has twice as many rows,
+so it is a different table unless there are no rows. -/
+theorem union_self_eq_iff {T : Type u} (r : Relation T) :
+    union r r = r ↔ r.card = 0 := by
+  constructor
+  · intro h
+    have := _root_.congrArg Relation.card h
+    rw [union_card] at this
+    omega
+  · intro h
+    cases r with
+    | mk l =>
+      cases l with
+      | nil => rfl
+      | cons _ _ => simp [Relation.card] at h
+
 -- 13
 theorem selection_empty {T : Type u} (p : T → Bool) :
     selection (Relation.empty T) p = Relation.empty T := rfl
@@ -189,7 +213,7 @@ theorem union_card_assoc {T : Type u} (r1 r2 r3 : Relation T) :
     (union (union r1 r2) r3).card = r1.card + r2.card + r3.card := by
   simp [union, Relation.card, List.length_append]; omega
 
-/-! ## Path witnesses — zero Path.mk -/
+/-! ## Path witnesses -/
 
 -- 24
 noncomputable def selection_true_path {T : Type u} (r : Relation T) :

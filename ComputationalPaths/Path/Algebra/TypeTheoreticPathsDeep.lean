@@ -7,13 +7,13 @@ paths on concrete types (Bool, Nat).  We develop:
 * J eliminator via transport
 * Based path induction
 * ap (action on paths via congrArg)
-* Function extensionality (propositional)
+* Function extensionality (Lean's `funext`)
 * Quasi-equivalences
-* Eckmann–Hilton argument (2-paths commute)
+* 2-paths, which are equalities in `Prop`.  Any two of them with the same ends are equal
+  by proof irrelevance, so the Eckmann–Hilton statement holds without its argument.
 
-Every theorem uses zero sorry, zero Path.ofEq, zero local Step
-redefinition.  All steps are constructed via Step.mk with concrete
-decidable-equality witnesses.
+The steps of the example paths go from a point to itself: they are written with
+`Step.mk` and `rfl`.
 -/
 
 import ComputationalPaths.Path.Basic.Core
@@ -179,7 +179,7 @@ noncomputable def apSuccNatWitness :
 
 /-! ## Section 4 — Function extensionality -/
 
-/-- Propositional function extensionality via proof irrelevance. -/
+/-- Function extensionality: Lean's `funext`. -/
 theorem funext_path {A : Type u} {B : Type v} {f g : A → B}
     (h : ∀ x, f x = g x) : f = g :=
   funext h
@@ -313,7 +313,7 @@ theorem qequiv_trans_refl_right {A B : Type u} (e : QEquiv A B) :
 theorem qequiv_symm_symm {A B : Type u} (e : QEquiv A B) :
     (QEquiv.symm (QEquiv.symm e)).toFun = e.toFun := rfl
 
-/-! ## Section 6 — Eckmann–Hilton argument -/
+/-! ## Section 6 — 2-paths and proof irrelevance -/
 
 /-- 2-paths: equalities between paths (Prop level). -/
 noncomputable def TwoPath {A : Type u} {a b : A} (p q : Path a b) := p = q
@@ -323,7 +323,8 @@ noncomputable def vcomp {A : Type u} {a b : A} {p q r : Path a b}
     (α : TwoPath p q) (β : TwoPath q r) : TwoPath p r :=
   α.trans β
 
-/-- Eckmann–Hilton: 2-paths on a loop space commute. -/
+/-- The conclusion of Eckmann–Hilton: 2-paths at `refl` commute.  Here it is proof
+irrelevance: any two proofs of the same equality are equal, at any path. -/
 theorem eckmann_hilton {A : Type u} {a : A}
     (α β : TwoPath (Path.refl a) (Path.refl a)) :
     vcomp α β = vcomp β α := by
@@ -359,13 +360,15 @@ theorem eckmann_hilton_nat
     vcomp α β = vcomp β α :=
   eckmann_hilton α β
 
-/-- Eckmann-Hilton via interchange: h-comp = v-comp for loops. -/
+/-- The same statement as `eckmann_hilton`.  No horizontal composition or interchange law
+is used; `whisker_nat` is the interchange of the two whiskerings. -/
 theorem eckmann_hilton_interchange {A : Type u} {a : A}
     (α β : TwoPath (Path.refl a) (Path.refl a)) :
     vcomp α β = vcomp β α :=
   eckmann_hilton α β
 
-/-- Eckmann-Hilton data anchored by a concrete loop and unit rewrite evidence. -/
+/-- A loop with two 2-paths on it, a rewrite for the right unit, and their commuting,
+which always holds by proof irrelevance. -/
 structure EckmannHiltonAnchor {A : Type u} (a : A) where
   loop : Path a a
   alpha : TwoPath loop loop
@@ -589,7 +592,8 @@ theorem transport_ap_eq {A B : Type u} {P : B → Type u}
 
 /-! ## Section 18 — Equivalence characterization -/
 
-/-- Half-adjoint equivalence data. -/
+/-- Half-adjoint equivalence data.  `adj` compares two proofs of one equation, so it holds
+automatically here. -/
 structure HalfAdjEquiv (A : Type u) (B : Type v) where
   toFun : A → B
   invFun : B → A

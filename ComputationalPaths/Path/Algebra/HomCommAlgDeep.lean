@@ -1,10 +1,14 @@
 /-
-# Homological Commutative Algebra via Computational Paths — Deep Rewrite System
+# A rewriting system for free ℤ-modules of finite rank
 
-Free ℤ-module algebra (direct sum, tensor, Hom, Ext, Tor) modelled as
-a domain-specific rewriting system with genuine multi-step Path operations.
+The terms of `FMExpr` are built from `ℤⁿ` by direct sum, tensor product, Hom, Ext¹ and Tor₁.
+Each term stands for a free ℤ-module of finite rank, which is why the rules send Ext¹ and
+Tor₁ to zero. `FMStep` lists isomorphisms between such modules as rewrite rules, and
+`FMPath` is the congruence that they generate for direct sum, tensor product and Hom. The
+rules are assumed; the modules themselves aren't constructed.
 
-Zero `Path.mk [Step.mk _ _ h] h` — every path built from `step`, `trans`, `symm`, `congrDS/Ten`.
+`FMPath.nonempty_iff_rank` says that the rules are complete: two terms are joined by a path
+exactly if they have the same rank. So `ℤ²` and `ℤ³` are not joined.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -56,7 +60,16 @@ inductive FMStep : FMExpr → FMExpr → Type where
   -- Distributivity
   | tenDistR (M N K : FMExpr) : FMStep (M ⊗ (N ⊕ K)) ((M ⊗ N) ⊕ (M ⊗ K))
   | tenDistL (M N K : FMExpr) : FMStep ((M ⊕ N) ⊗ K) ((M ⊗ K) ⊕ (N ⊗ K))
-  -- Hom/Ext/Tor for free modules
+  -- Ranks
+  | rankZero : FMStep (ℤ^ 0) 𝟎
+  | rankAdd (m n : Nat) : FMStep (ℤ^ m ⊕ ℤ^ n) (ℤ^ (m + n))
+  -- Hom: additive in both arguments, and Hom(ℤ, N) is N
+  | homUnitL (N : FMExpr) : FMStep (.hom (ℤ^ 1) N) N
+  | homZeroL (N : FMExpr) : FMStep (.hom 𝟎 N) 𝟎
+  | homZeroR (M : FMExpr) : FMStep (.hom M 𝟎) 𝟎
+  | homDistL (M N K : FMExpr) : FMStep (.hom (M ⊕ N) K) (.hom M K ⊕ .hom N K)
+  | homDistR (M N K : FMExpr) : FMStep (.hom M (N ⊕ K)) (.hom M N ⊕ .hom M K)
+  -- Ext/Tor for free modules
   | ext1Free (M N : FMExpr) : FMStep (.ext1 M N) 𝟎
   | tor1Free (M N : FMExpr) : FMStep (.tor1 M N) 𝟎
 
@@ -74,8 +87,71 @@ inductive FMPath : FMExpr → FMExpr → Type where
       FMPath M M' → FMPath N N' → FMPath (M ⊕ N) (M' ⊕ N')
   | congrTen {M M' N N' : FMExpr} :
       FMPath M M' → FMPath N N' → FMPath (M ⊗ N) (M' ⊗ N')
+  | congrHom {M M' N N' : FMExpr} :
+      FMPath M M' → FMPath N N' → FMPath (.hom M N) (.hom M' N')
+
+/-- The rank of the free module that a term stands for. -/
+def FMExpr.rank : FMExpr → Nat
+  | .zero => 0
+  | .ofRank n => n
+  | .ds M N => M.rank + N.rank
+  | .ten M N => M.rank * N.rank
+  | .hom M N => N.rank * M.rank
+  | .ext1 _ _ => 0
+  | .tor1 _ _ => 0
+
+/-- Each rule keeps the rank. -/
+theorem FMStep.rank_eq {M N : FMExpr} (s : FMStep M N) : M.rank = N.rank := by
+  cases s <;> simp only [FMExpr.rank] <;> grind
+
+/-- Each path keeps the rank. -/
+theorem FMPath.rank_eq {M N : FMExpr} (p : FMPath M N) : M.rank = N.rank := by
+  induction p with
+  | refl _ => rfl
+  | step s => exact s.rank_eq
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | symm _ ih => exact ih.symm
+  | congrDS _ _ ih₁ ih₂ => simp only [FMExpr.rank, ih₁, ih₂]
+  | congrTen _ _ ih₁ ih₂ => simp only [FMExpr.rank, ih₁, ih₂]
+  | congrHom _ _ ih₁ ih₂ => simp only [FMExpr.rank, ih₁, ih₂]
 
 namespace FMPath
+
+/-- `ℤᵐ ⊗ ℤⁿ` is `ℤᵐⁿ`. This follows from distributivity. -/
+noncomputable def tenRank (m : Nat) : (n : Nat) → FMPath (ℤ^ m ⊗ ℤ^ n) (ℤ^ (m * n))
+  | 0 => trans (congrTen (refl _) (step .rankZero))
+      (trans (step (.tenZeroR _)) (symm (step .rankZero)))
+  | n + 1 => trans (congrTen (refl _) (symm (step (.rankAdd n 1))))
+      (trans (step (.tenDistR _ _ _))
+        (trans (congrDS (tenRank m n) (step (.tenUnitR _))) (step (.rankAdd (m * n) m))))
+
+/-- `Hom(ℤᵐ, ℤⁿ)` is `ℤⁿᵐ`. -/
+noncomputable def homRank (n : Nat) : (m : Nat) → FMPath (.hom (ℤ^ m) (ℤ^ n)) (ℤ^ (n * m))
+  | 0 => trans (congrHom (step .rankZero) (refl _))
+      (trans (step (.homZeroL _)) (symm (step .rankZero)))
+  | m + 1 => trans (congrHom (symm (step (.rankAdd m 1))) (refl _))
+      (trans (step (.homDistL _ _ _))
+        (trans (congrDS (homRank n m) (step (.homUnitL _))) (step (.rankAdd (n * m) n))))
+
+/-- Each term is joined to `ℤʳ`, where `r` is its rank. -/
+noncomputable def toRank : (M : FMExpr) → FMPath M (ℤ^ M.rank)
+  | .zero => symm (step .rankZero)
+  | .ofRank n => refl (ℤ^ n)
+  | .ds M N => trans (congrDS (toRank M) (toRank N)) (step (.rankAdd _ _))
+  | .ten M N => trans (congrTen (toRank M) (toRank N)) (tenRank _ _)
+  | .hom M N => trans (congrHom (toRank M) (toRank N)) (homRank _ _)
+  | .ext1 M N => trans (step (.ext1Free M N)) (symm (step .rankZero))
+  | .tor1 M N => trans (step (.tor1Free M N)) (symm (step .rankZero))
+
+/-- Two terms are joined by a path exactly if they have the same rank. -/
+theorem nonempty_iff_rank (M N : FMExpr) : Nonempty (FMPath M N) ↔ M.rank = N.rank := by
+  constructor
+  · rintro ⟨p⟩
+    exact p.rank_eq
+  · intro h
+    have p := toRank M
+    rw [h] at p
+    exact ⟨trans p (symm (toRank N))⟩
 
 -- ============================================================
 -- § 4. Direct sum algebra (theorems 1–10)

@@ -115,12 +115,12 @@ noncomputable def inr_path {b₁ b₂ : B} (h : (Sum.inr b₁ : A ⊕ B) = Sum.i
     b₁ = b₂ :=
   Sum.inr.inj h
 
-/-- `Sum.inl` is injective as equality. -/
+/-- `Sum.inl` sends equal elements to equal elements. -/
 theorem inl_eq {a₁ a₂ : A} (h : a₁ = a₂) :
     (Sum.inl a₁ : A ⊕ B) = Sum.inl a₂ :=
   congrArg Sum.inl h
 
-/-- `Sum.inr` is injective as equality. -/
+/-- `Sum.inr` sends equal elements to equal elements. -/
 theorem inr_eq {b₁ b₂ : B} (h : b₁ = b₂) :
     (Sum.inr b₁ : A ⊕ B) = Sum.inr b₂ :=
   congrArg Sum.inr h
@@ -258,8 +258,8 @@ noncomputable def pathSpace_symm_trans (p : Path a b) :
     RwEq (Path.trans (Path.symm p) p) (Path.refl b) :=
   rweq_cmpA_inv_left p
 
-/-- Path induction on the propositional content: to prove `C (p.toEq)`
-for all `p`, it suffices to prove `C rfl`. -/
+/-- A property of equalities that holds for `p.toEq`, for every path `p`, holds for
+every equality.  (This is not path induction: the end points are fixed.) -/
 theorem eq_ind {C : (a = b) → Prop}
     (h : ∀ (p : Path a b), C p.toEq) (e : a = b) : C e := by
   exact h (Path.mk [Step.mk _ _ e] e)
@@ -341,24 +341,34 @@ theorem universal_unique {D : Type u}
     (x : D) : u x = universal d₁ d₂ comm x :=
   ext (h₁ x) (h₂ x)
 
-/-- Pullback of identity functions: f = g = id gives the diagonal. -/
+/-- A pair is the pair of components of a point of the pullback exactly when `f` and `g`
+agree on it. -/
+theorem exists_iff (a : A) (b : B) :
+    (∃ p : Pullback f g, pr₁ p = a ∧ pr₂ p = b) ↔ f a = g b :=
+  ⟨fun ⟨p, h₁, h₂⟩ => by subst h₁; subst h₂; exact p.comm,
+   fun h => ⟨⟨a, b, h⟩, rfl, rfl⟩⟩
+
+/-- In the pullback of two copies of `n ↦ n % 2`, the pair `(2, 4)` occurs and the pair
+`(2, 3)` doesn't. -/
+theorem parity_pullback :
+    (∃ p : Pullback (· % 2 : Nat → Nat) (· % 2), pr₁ p = 2 ∧ pr₂ p = 4) ∧
+      ¬ ∃ p : Pullback (· % 2 : Nat → Nat) (· % 2), pr₁ p = 2 ∧ pr₂ p = 3 := by
+  rw [exists_iff, exists_iff]
+  decide
+
+/-- Pullback of identity functions: the two components of a point agree. -/
 theorem pullback_id_ext (p : Pullback (id : A → A) (id : A → A)) :
     p.fst = p.snd :=
   p.comm
 
 end PullbackPath
 
-/-! ## Genuine computational paths over concrete cone data
+/-! ## Paths between sums of natural numbers
 
-The universal property of the product and the pullback says a map into `A × B`
-(resp. into the fibre product) is *determined by its component maps*.  Here we
-exhibit the component-level content on concrete `Nat` data: genuine multi-step
-`Path.trans` chains between **distinct** arithmetic expressions, together with
-the non-decorative `RwEq` coherences (associativity, inverse-cancellation,
-reflexive units) they satisfy in the LND_EQ-TRS, and a packaged law certificate
-instantiated at concrete numbers.  Unlike the proof-irrelevant `Subsingleton`
-identifications of `Eq` proofs, these certify real facts about the rewriting
-system. -/
+The paths in this section reassociate and commute sums of natural numbers, with their
+laws up to `RwEq`.  Despite the names, they involve no cone, product or pullback; the
+universal properties are proved above (`PullbackPath.universal_unique`,
+`PullbackPath.exists_iff`). -/
 
 namespace ConeCertificate
 
@@ -415,16 +425,15 @@ noncomputable def cRoute2_symm_congr (a b c : Nat) :
       (Path.symm (Path.refl ((a + b) + c))) :=
   rweq_symm_congr (cRoute2_cancel a b c)
 
-/-- A coherence certificate for the cone/product component data over concrete
-`Nat` numbers.  It records three components, a genuine two-step reassociation
-route between distinct expressions, and non-decorative `RwEq` witnesses that the
-route satisfies the right-unit and inverse-cancellation laws of the LND_EQ-TRS. -/
+/-- Three natural numbers, a path `(a+b)+c ⤳ a+(c+b)`, and its right-unit and inverse laws
+up to `RwEq`.  Despite the name, the record says nothing about a cone, a product or a
+pullback; for those see `PullbackPath.universal_unique`. -/
 structure ConeLawCertificate where
-  /-- First component. -/
+  /-- First summand. -/
   a : Nat
-  /-- Second component. -/
+  /-- Second summand. -/
   b : Nat
-  /-- Third component. -/
+  /-- Third summand. -/
   c : Nat
   /-- Two-step reassociation route (a genuine length-two `Path.trans` chain). -/
   route : Path ((a + b) + c) (a + (c + b))
@@ -433,7 +442,7 @@ structure ConeLawCertificate where
   /-- Inverse-cancellation law: `route ⬝ route⁻¹` rewrites to the reflexive loop. -/
   inverseCancel : RwEq (Path.trans route (Path.symm route)) (Path.refl ((a + b) + c))
 
-/-- Build a cone certificate from three concrete components. -/
+/-- The record for three given numbers. -/
 noncomputable def ConeLawCertificate.build (a b c : Nat) : ConeLawCertificate where
   a := a
   b := b
@@ -442,7 +451,7 @@ noncomputable def ConeLawCertificate.build (a b c : Nat) : ConeLawCertificate wh
   rightUnit := rweq_cmpA_refl_right (cRoute2 a b c)
   inverseCancel := rweq_cmpA_inv_right (cRoute2 a b c)
 
-/-- The cone certificate at the concrete numbers `2, 3, 5`. -/
+/-- The record at the numbers `2, 3, 5`. -/
 noncomputable def coneCertificate_2_3_5 : ConeLawCertificate :=
   ConeLawCertificate.build 2 3 5
 

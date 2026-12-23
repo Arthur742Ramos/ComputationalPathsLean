@@ -473,8 +473,10 @@ theorem coherence_dim3 {p q : Path R a b} (σ τ : Cell2 p q) : Cell3 σ τ :=
 -- §12  Eckmann-Hilton for endomorphism 2-cells
 -- ============================================================
 
-/-- Eckmann-Hilton — all endo-2-cells on the identity collapse to identity.
-    This is the key ingredient for commutativity of π₂. -/
+/-- Every 2-cell from the empty path to itself is the identity.  This holds by proof
+    irrelevance, since a 2-cell is an equality of paths.  The Eckmann-Hilton argument, which
+    derives commutativity from the interchange law, isn't used, and nothing is said about a
+    second homotopy group. -/
 theorem eckmann_hilton {a : α}
     (σ : Cell2 (Path.nil a) (Path.nil a : Path R a a)) :
     σ = Cell2.id (Path.nil a) :=
@@ -538,9 +540,21 @@ def collapseConvergent : FiniteConvergent collapse where
           simp at h
           omega) Nat.lt_wfRel.wf }
 
-/-- Any two paths to the same NF have a connecting 2-cell. -/
+/-- Equal paths to a point `nf` have a 2-cell between them.  The assumption `p = q` is needed:
+    two paths to the same normal form can differ, and then there is no 2-cell
+    (`exists_no_two_cell`). -/
 theorem unf_two_cell {nf : α} (p q : Path R a nf) (h : p = q) :
     Cell2 p q := ⟨h⟩
+
+/-- The point `0` is a normal form of `collapse`, and the two paths `1 → 0` and `1 → 0 → 0`, where
+    the last step is trivial, have no 2-cell between them. -/
+theorem exists_no_two_cell :
+    collapse.NormalForm 0 ∧ ∃ p q : Path collapse 1 0, ¬ Nonempty (Cell2 p q) := by
+  have h : collapse.rel 1 0 := List.mem_cons_self
+  refine ⟨fun b hb => by simp [collapse] at hb, .single (.rule "r" 1 0 h),
+    .cons (.rule "r" 1 0 h) (.single (.refl 0)), ?_⟩
+  rintro ⟨⟨e⟩⟩
+  exact absurd (congrArg Path.length e) (by simp [Path.single, Path.length])
 
 -- ============================================================
 -- §14  congrArg lifting chains
@@ -626,8 +640,8 @@ theorem transport_trans {a a' : α} (h : a = a') (p : Path R a b) (q : Path R b 
 -- §17  Rewriting 2-category law verification
 -- ============================================================
 
-/-- Pentagon coherence for trans associativity.
-    Given four composable paths, the two ways to re-associate coincide. -/
+/-- Four composable paths bracketed to the left and to the right have the same composite.
+    The two routes of the pentagon are both proofs of this equation. -/
 theorem pentagon_coherence
     (p : Path R a b) (q : Path R b c) (r : Path R c d) (s : Path R d e) :
     ((p.trans q).trans r).trans s = p.trans (q.trans (r.trans s)) := by

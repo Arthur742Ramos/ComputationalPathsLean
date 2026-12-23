@@ -1,11 +1,12 @@
 /-
-# Spectral Theory via Computational Paths
+# 2×2 matrices over the natural numbers and eigenvectors of diagonal ones
 
-Eigenvalues, eigenvectors, spectral decomposition, and resolvent concepts
-modeled through genuine computational-paths operations: `stepChain`, `trans`,
-`symm`, `congrArg`, `transport`. Zero `Path.mk [Step.mk _ _ h] h`.
+Addition, scaling and trace of 2×2 matrices of natural numbers, their action on
+vectors, and paths for the laws of these operations.  `isNEigenvalue` is the
+eigenvalue condition, and the diagonal entries of `diagNMat a b` satisfy it
+(`diag_isNEigenvalue_fst`, `diag_isNEigenvalue_snd`).
 
-## Main results (35+ theorems/defs)
+There is no product of matrices, no spectral decomposition and no resolvent.
 -/
 
 import ComputationalPaths.Path.Basic.Core
@@ -52,11 +53,12 @@ noncomputable def NMat2.id : NMat2 := ⟨1, 0, 0, 1⟩
 noncomputable def NMat2.zero : NMat2 := ⟨0, 0, 0, 0⟩
 noncomputable def NMat2.trace (m : NMat2) : Nat := m.a11 + m.a22
 
+/-- `v` is an eigenvector of `m` with eigenvalue `lam`: `m v = lam v` and `v ≠ 0`. -/
 noncomputable def isNEigenvalue (m : NMat2) (lam : Nat) (v : NVec2) : Prop :=
   m.mulVec v = NVec2.smul lam v ∧ v ≠ NVec2.zero
 
 -- ============================================================================
--- § Core spectral theorems with genuine paths
+-- § Identity and zero matrices, trace
 -- ============================================================================
 
 -- 1. Identity matrix applied to any vector gives that vector
@@ -221,6 +223,30 @@ noncomputable def diag_eigen_snd_path (a b : Nat) :
     Path ((diagNMat a b).mulVec ⟨0, 1⟩) (NVec2.smul b ⟨0, 1⟩) :=
   Path.stepChain (diag_eigen_snd a b)
 
+/-- `a` is an eigenvalue of `diag(a, b)`. -/
+theorem diag_isNEigenvalue_fst (a b : Nat) : isNEigenvalue (diagNMat a b) a ⟨1, 0⟩ :=
+  ⟨diag_eigen_fst a b, by simp [NVec2.zero]⟩
+
+/-- `b` is an eigenvalue of `diag(a, b)`. -/
+theorem diag_isNEigenvalue_snd (a b : Nat) : isNEigenvalue (diagNMat a b) b ⟨0, 1⟩ :=
+  ⟨diag_eigen_snd a b, by simp [NVec2.zero]⟩
+
+/-- A diagonal matrix has no other eigenvalues. -/
+theorem diag_isNEigenvalue_iff (a b lam : Nat) :
+    (∃ v, isNEigenvalue (diagNMat a b) lam v) ↔ lam = a ∨ lam = b := by
+  constructor
+  · rintro ⟨⟨x, y⟩, h, hv⟩
+    simp only [diagNMat, NMat2.mulVec, NVec2.smul, NVec2.mk.injEq, Nat.zero_mul,
+      Nat.add_zero, Nat.zero_add] at h
+    by_cases hx : x = 0
+    · by_cases hy : y = 0
+      · exact absurd (by rw [hx, hy]; rfl) hv
+      · exact Or.inr (Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hy) h.2).symm
+    · exact Or.inl (Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hx) h.1).symm
+  · rintro (rfl | rfl)
+    · exact ⟨_, diag_isNEigenvalue_fst _ _⟩
+    · exact ⟨_, diag_isNEigenvalue_snd _ _⟩
+
 -- ============================================================================
 -- § Matrix-vector linearity
 -- ============================================================================
@@ -262,7 +288,7 @@ noncomputable def nvec_add_comm_path (v w : NVec2) :
   Path.stepChain (nvec_add_comm v w)
 
 -- ============================================================================
--- § Compound spectral paths via trans, symm, congrArg
+-- § Composed paths
 -- ============================================================================
 
 -- 22. Eigenvalue + symmetry roundtrip
