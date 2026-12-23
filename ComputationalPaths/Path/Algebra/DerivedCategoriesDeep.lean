@@ -1061,9 +1061,15 @@ theorem weylModule_int_empty : IsEmpty (WeylModule Int) := by
 
 @[deprecated IntegerTableComplex (since := "2026-12-23")]
 alias ChainComplex := IntegerTableComplex
+@[deprecated IntegerTableComplex.diff_zero (since := "2026-12-23")]
+alias ChainComplex.diff_zero := IntegerTableComplex.diff_zero
+@[deprecated IntegerTableComplex.toGroupComplex (since := "2026-12-23")]
+alias ChainComplex.toGroupComplex := IntegerTableComplex.toGroupComplex
 
 @[deprecated IntegerTableMap (since := "2026-12-23")]
 alias ChainMap := IntegerTableMap
+@[deprecated IntegerTableMap.toGroupMap (since := "2026-12-23")]
+alias ChainMap.toGroupMap := IntegerTableMap.toGroupMap
 
 @[deprecated IntegerTableComplex.diff_sq (since := "2026-12-23")]
 alias chainComplex_diff_sq := IntegerTableComplex.diff_sq
@@ -1112,6 +1118,8 @@ alias tStructure_truncGE_mem := TruncationData.truncGE_mem
 
 @[deprecated PerverseSheafData (since := "2026-12-23")]
 alias PerverseSheaf := PerverseSheafData
+@[deprecated PerverseSheafData.obj (since := "2026-12-23")]
+alias PerverseSheaf.obj := PerverseSheafData.obj
 
 @[deprecated perverseSheafData_in_le (since := "2026-12-23")]
 alias perverse_in_le := perverseSheafData_in_le
