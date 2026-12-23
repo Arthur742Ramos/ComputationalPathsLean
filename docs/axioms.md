@@ -58,7 +58,7 @@ These classes have concrete, `sorry`-free instances.
 | `HasTorusPiOneEncode` | `instHasTorusPiOneEncode_ofCircle` | `Path/CompPath/TorusStep.lean:97` | Delegates to circle via projection |
 | `HasGlueNaturalLoopRwEq` | `instHasGlueNaturalLoopRwEq_Wedge` | `Path/CompPath/PushoutCompPath.lean:458` | Wedge specialisation (`C = PUnit'`) |
 | `HasWedgeProvenanceEncode` | `instHasWedgeProvenanceEncode_FigureEight` | `Path/CompPath/FigureEight.lean:135` | Provenance tagging for figure-eight |
-| `HasDifferentialSquaredZero` | `(trivialPage r)` | `Path/Homotopy/AdamsSpectralSequence.lean:185` | Trivial spectral sequence page |
+| `HasDifferentialSquaredZero` | `(trivialPage r)` | `Path/Homotopy/AdamsSpectralSequence.lean` | Trivial spectral sequence page |
 | `HasVcompAssoc` | `instHasVcompAssoc_EqTwoCat` | `TwoCategoryInstances.lean` | `PLift Eq` 2-cells; proof irrelevance |
 | `HasHcompFunctorial` | `instHasHcompFunctorial_EqTwoCat` | `TwoCategoryInstances.lean` | `PLift Eq` 2-cells; proof irrelevance |
 | `HasInterchange` | `instHasInterchange_EqTwoCat` | `TwoCategoryInstances.lean` | `PLift Eq` 2-cells; proof irrelevance |
@@ -152,7 +152,7 @@ those, see the presented theorems named in §3.
 
 | Class | Status | Notes |
 |-------|--------|-------|
-| `HasDifferentialSquaredZero` | ✅ for trivial page; 🔴 for non-trivial | Trivial instance at `AdamsSpectralSequence.lean:185`. Non-trivial requires computing `d ∘ d` on actual spectral sequence pages. |
+| `HasDifferentialSquaredZero` | ✅ | Instances for the trivial page, for `alternatingPage` and for `eightTower` in `AdamsSpectralSequence.lean`. `identityPage` is proved to have none. |
 | `HasVcompAssoc` | ✅ | Instantiated on `EqTwoCat` (see §2). |
 | `HasHcompFunctorial` | ✅ | Instantiated on `EqTwoCat` (see §2). |
 | `HasInterchange` | ✅ | Instantiated on `EqTwoCat` (see §2). |

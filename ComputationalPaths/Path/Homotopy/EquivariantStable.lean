@@ -47,7 +47,7 @@ abbrev MackeyFunctor (G : Type u) (S : StrictGroup G) :=
 abbrev SpectralMackeyFunctor (G : Type u) (S : StrictGroup G) :=
   Algebra.SpectralMackey.SpectralMackeyFunctor G S
 
-/-- The Burnside Mackey functor (constant Nat). -/
+/-- The Burnside Mackey functor: the Grothendieck group of finite G-sets over a finite G-set. -/
 noncomputable abbrev burnsideMackeyFunctor (G : Type u) (S : StrictGroup G) : MackeyFunctor G S :=
   Algebra.SpectralMackey.burnsideMackeyFunctor G S
 
