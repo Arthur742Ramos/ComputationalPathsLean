@@ -10,7 +10,7 @@ and fundamental domains, words up to amalgamation and HNN extensions.
 
 - `BSGraph`, `BSGraphOfGroups`
 - `BSFundamentalGroup`
-- `AmalgamatedFreeProduct` (words up to amalgamation, not a group), `HNNExtension`
+- `AmalgamatedWords` (words up to amalgamation, not a group), `HNNExtension`
 - `BSTree`, `BSTreeAction`, `BSFundamentalDomain`
 
 ## References
@@ -105,15 +105,18 @@ noncomputable def bsEdgeInclusion {G : BSGraph.{u}} {H : BSGraphOfGroups G}
 
 /-! ## Amalgamated Free Products -/
 
-/-- Another name for `CompPath.AmalgamatedFreeProduct`: words in `G₁` and `G₂` up to
+/-- Another name for `CompPath.AmalgamatedWords`: words in `G₁` and `G₂` up to
 exchanging `i₁ h` and `i₂ h`.
 
-Despite its name, this is not the amalgamated free product of groups.  Letters are
+This is not the amalgamated free product of groups.  Letters are
 never combined and identity letters are never removed, so only the empty word has an
-inverse (`CompPath.AmalgamatedFreeProduct.eq_one_of_mul_eq_one`).  The amalgamated free
+inverse (`CompPath.AmalgamatedWords.eq_one_of_mul_eq_one`).  The amalgamated free
 product of groups is `CompPath.FullAmalgamatedFreeProduct`. -/
-abbrev AmalgamatedFreeProduct (G₁ G₂ H : Type u) (i₁ : H → G₁) (i₂ : H → G₂) : Type u :=
-  CompPath.AmalgamatedFreeProduct G₁ G₂ H i₁ i₂
+abbrev AmalgamatedWords (G₁ G₂ H : Type u) (i₁ : H → G₁) (i₂ : H → G₂) : Type u :=
+  CompPath.AmalgamatedWords G₁ G₂ H i₁ i₂
+
+@[deprecated AmalgamatedWords (since := "2026-12-23")]
+alias AmalgamatedFreeProduct := AmalgamatedWords
 
 /-! ## HNN Extensions -/
 
@@ -252,10 +255,13 @@ theorem bassSerre_bsEdgeInclusion_def {G : BSGraph}
     {H : BSGraphOfGroups G} (e : G.Edge) :
     bsEdgeInclusion e = Quot.mk (BSRel H) [BSLetter.ofEdge e] := rfl
 
-theorem bassSerre_amalgamatedFreeProduct_def
+theorem bassSerre_amalgamatedWords_def
     (G₁ G₂ H : Type u) (i₁ : H → G₁) (i₂ : H → G₂) :
-    AmalgamatedFreeProduct G₁ G₂ H i₁ i₂ =
-      CompPath.AmalgamatedFreeProduct G₁ G₂ H i₁ i₂ := rfl
+    AmalgamatedWords G₁ G₂ H i₁ i₂ =
+      CompPath.AmalgamatedWords G₁ G₂ H i₁ i₂ := rfl
+
+@[deprecated bassSerre_amalgamatedWords_def (since := "2026-12-23")]
+alias bassSerre_amalgamatedFreeProduct_def := bassSerre_amalgamatedWords_def
 
 theorem bassSerre_hnnExtension_def {G : Type u} (D : HNNData G) :
     HNNExtension D = Quot (HNNRel D) := rfl

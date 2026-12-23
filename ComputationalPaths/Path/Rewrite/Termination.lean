@@ -12,7 +12,7 @@ file contains two unrelated things.
   (`RuleSchema.decreases`).  So these 38 rules, applied anywhere in a term,
   terminate (`orientedRules_terminate`).  The remaining schema, `ttsv`, does not
   decrease for any well-founded precedence with this status (`ttsv_not_oriented`).
-* `Rule.rank`, `Term.rpoLt`, `instRpoTerm` and the derivation measures order rule
+* `Rule.rank`, `Term.rankLt`, `instRankTerm` and the derivation measures order rule
   names by a number.  They do not compare the two sides of a rule, and termination
   of rewriting does not follow from them.
 
@@ -26,6 +26,7 @@ import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.LNDEQ
 import ComputationalPaths.Path.Rewrite.GroupoidTRS
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -167,7 +168,7 @@ end LNDEQ
 
 The declarations in this section replace an instantiated rule by its name and a
 number.  They are not a recursive path ordering, in spite of their names: a `Term`
-here has no subterms, and `rpoLt` compares two numbers.  The recursive path ordering
+here has no subterms, and `rankLt` compares two numbers.  The recursive path ordering
 is `PathOrder`, below.
 -/
 
@@ -208,31 +209,42 @@ namespace Term
 
 /-- The rank order: `s` has the smaller symbol rank, and its number is not larger.
 
-In spite of the name, this is not the recursive path ordering, which compares the
-arguments of two terms recursively.  See `PathOrder`. -/
-noncomputable def rpoLt (s t : Term) : Prop :=
+This is not the recursive path ordering, which compares the arguments of two terms
+recursively.  See `PathOrder`. -/
+noncomputable def rankLt (s t : Term) : Prop :=
   Symbol.rank s.symbol < Symbol.rank t.symbol ∧ s.pathLenSum ≤ t.pathLenSum
 
-/-- rpoGt is the inverse: s is strictly greater than t. -/
-noncomputable def rpoGt (s t : Term) : Prop := rpoLt t s
+/-- `rankGt` is the inverse: s is strictly greater than t. -/
+noncomputable def rankGt (s t : Term) : Prop := rankLt t s
 
-theorem rpoLt_measure {s t : Term} (h : rpoLt s t) :
+theorem rankLt_measure {s t : Term} (h : rankLt s t) :
     s.measure < t.measure := by
   rcases h with ⟨hrank, hweight⟩
   simp only [measure]
   omega
 
-theorem rpoGt_measure {s t : Term} (h : rpoGt s t) :
-    t.measure < s.measure := rpoLt_measure h
+theorem rankGt_measure {s t : Term} (h : rankGt s t) :
+    t.measure < s.measure := rankLt_measure h
 
-theorem rpoLt_wf : WellFounded rpoLt := by
+theorem rankLt_wf : WellFounded rankLt := by
   apply WellFounded.intro
   intro t
   induction t using (InvImage.wf measure Nat.lt_wfRel.wf).induction with
   | h x ih =>
     constructor
     intro s hs
-    exact ih s (rpoLt_measure hs)
+    exact ih s (rankLt_measure hs)
+
+@[deprecated rankLt (since := "2026-12-23")]
+alias rpoLt := rankLt
+@[deprecated rankGt (since := "2026-12-23")]
+alias rpoGt := rankGt
+@[deprecated rankLt_measure (since := "2026-12-23")]
+alias rpoLt_measure := rankLt_measure
+@[deprecated rankGt_measure (since := "2026-12-23")]
+alias rpoGt_measure := rankGt_measure
+@[deprecated rankLt_wf (since := "2026-12-23")]
+alias rpoLt_wf := rankLt_wf
 
 end Term
 
@@ -248,7 +260,7 @@ namespace LNDEQ
 
 /-- The name of the rule of an instantiation, with the sum of the lengths of its two
 sides.  The two sides are not kept apart. -/
-@[simp] noncomputable def instRpoTerm (i : Instantiation) : Term :=
+@[simp] noncomputable def instRankTerm (i : Instantiation) : Term :=
   { symbol := Symbol.rule i.rule
   , pathLenSum := Path.stepsLength i.p + Path.stepsLength i.q }
 
@@ -257,13 +269,18 @@ sides.  The two sides are not kept apart. -/
 This does not say that firing a rule lowers anything: it compares the rule's name
 with a fixed marker, not the source of the step with its target.  For the two sides
 of a rule see `RuleSchema.decreases`. -/
-theorem inst_rpo_decreases (i : Instantiation) :
-    Term.rpoGt (instRpoTerm i) canonicalTerm := by
+theorem nf_rank_lt_rule_rank (i : Instantiation) :
+    Term.rankGt (instRankTerm i) canonicalTerm := by
   constructor
-  · simp only [instRpoTerm, canonicalTerm, Symbol.rank]
+  · simp only [instRankTerm, canonicalTerm, Symbol.rank]
     omega
-  · simp only [instRpoTerm, canonicalTerm]
+  · simp only [instRankTerm, canonicalTerm]
     omega
+
+@[deprecated instRankTerm (since := "2026-12-23")]
+alias instRpoTerm := instRankTerm
+@[deprecated nf_rank_lt_rule_rank (since := "2026-12-23")]
+alias inst_rpo_decreases := nf_rank_lt_rule_rank
 
 end LNDEQ
 
@@ -963,10 +980,10 @@ theorem derivationComplexity_cons (i : Instantiation)
 
 /-- The rank of the rule name plus the lengths of the two sides. -/
 noncomputable def instMeasure (i : Instantiation) : Nat :=
-  (RecursivePathOrdering.LNDEQ.instRpoTerm i).measure
+  (RecursivePathOrdering.LNDEQ.instRankTerm i).measure
 
 theorem instMeasure_pos (i : Instantiation) : 0 < instMeasure i := by
-  simp only [instMeasure, RecursivePathOrdering.LNDEQ.instRpoTerm,
+  simp only [instMeasure, RecursivePathOrdering.LNDEQ.instRankTerm,
     RecursivePathOrdering.Term.measure, RecursivePathOrdering.Symbol.rank]
   omega
 

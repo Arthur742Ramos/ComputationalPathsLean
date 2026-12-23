@@ -1131,7 +1131,7 @@ noncomputable abbrev infinitySeifertVanKampen (c0 : C)
     [CompPath.HasPushoutSVKEncodeDecode A B C f g c0] :
     SimpleEquiv
       (PiOne (CompPath.Pushout A B C f g) (CompPath.Pushout.inl (f c0)))
-      (CompPath.AmalgamatedFreeProduct
+      (CompPath.AmalgamatedWords
         (PiOne A (f c0))
         (PiOne B (g c0))
         (PiOne C c0)

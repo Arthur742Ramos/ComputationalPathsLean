@@ -246,7 +246,7 @@ theorem trivial_right_inclusion
   exact rweqProp_of_rweq (glue_conj_refl_rweq c₀)
 
 /- The decode function and amalgamated free product triviality theorems
-   require FreeProductWord / AmalgamatedFreeProduct from CompPath.PushoutPaths.
+   require FreeProductWord / AmalgamatedWords from CompPath.PushoutPaths.
    The main theorem sphere2_pi1_trivial below uses pi1_trivial_of_subsingleton
    instead, which provides a direct proof.
 

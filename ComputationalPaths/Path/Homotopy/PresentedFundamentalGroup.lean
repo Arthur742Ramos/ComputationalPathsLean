@@ -336,8 +336,8 @@ def freePresentation (G : Graph.{u, v}) : Presentation G where
 
 /-- The free groupoid on a graph: raw paths up to the groupoid laws alone.
 
-Compare `Algebra.FreeGroupoid`, the groupoid of paths modulo `RwEq`, which has at most
-one arrow between two objects. -/
+Compare `Algebra.PathQuotientGroupoid`, the groupoid of paths modulo `RwEq`, which has at
+most one arrow between two objects. -/
 noncomputable def freeGroupoid (G : Graph.{u, v}) : Algebra.CPGroupoid :=
   groupoid (freePresentation G)
 
@@ -446,8 +446,8 @@ def intGroupoid : Algebra.CPGroupoid.{0, 0} where
   comp_inv := Int.add_right_neg
 
 /-- An edge from a point to itself is not the identity in the free groupoid: the functor
-to the integers that sends every edge to `1` separates them.  In `Algebra.FreeGroupoid`
-every loop is the identity. -/
+to the integers that sends every edge to `1` separates them.  In
+`Algebra.PathQuotientGroupoid` every loop is the identity. -/
 theorem freeGroupoid_loop_ne_id {G : Graph.{u, v}} {x : G.Point} (e : G.Edge x x) :
     (PathClass.ofRaw (RawPath.edge e) : (freeGroupoid G).Hom x x) ≠
       (freeGroupoid G).id x := by

@@ -1,6 +1,7 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.OmegaGroupoid
+import Batteries.Tactic.Alias
 namespace ComputationalPaths.Path.OmegaGroupoidCompPaths
 
 open ComputationalPaths.Path.OmegaGroupoid
@@ -62,25 +63,16 @@ theorem tower_contractible_at_two_and_three (p q : CPath a b) :
       ∀ d₁ d₂ : Derivation₂ p q, Nonempty (Derivation₃ d₁ d₂) :=
   ⟨⟨contractibility₂ p q⟩, fun d₁ d₂ => level3_contractible d₁ d₂⟩
 
-/-- The statement formerly named `tower_does_not_collapse`.  It never said that:
-a derivation gives a rewrite equivalence, and parallel derivations are connected.
-The tower does collapse at level 2; see `tower_contractible_at_two_and_three`. -/
+/-- A derivation gives a rewrite equivalence, and parallel derivations are connected.
+The tower collapses at level 2; see `tower_contractible_at_two_and_three`. -/
 theorem rweqProp_and_level3_connected
     (d : Derivation₂ p q) (d₁ d₂ : Derivation₂ p q) :
     RwEqProp p q ∧ Nonempty (Derivation₃ d₁ d₂) :=
   ⟨rweqProp_of_rweq (level2_requires_rewrite d), level3_contractible d₁ d₂⟩
 
-/-- Deprecated: the name says the opposite of what holds, since the tower does collapse
-(`tower_contractible_at_two_and_three`).  Use `rweqProp_and_level3_connected`. -/
-@[deprecated rweqProp_and_level3_connected (since := "2026-12-22")]
-theorem tower_does_not_collapse
-    (d : Derivation₂ p q) (d₁ d₂ : Derivation₂ p q) :
-    RwEqProp p q ∧ Nonempty (Derivation₃ d₁ d₂) :=
-  rweqProp_and_level3_connected d d₁ d₂
-
 end TowerContractibility
 
-section BataninLeinster
+section LevelThreeFour
 
 /-- Fillers at two levels of the derivation tower: a 3-cell between any two parallel
 2-cells, and a 4-cell between any two parallel 3-cells.
@@ -89,7 +81,7 @@ The condition of Batanin and Leinster is a contraction on a globular operad, in 
 dimension.  Neither an operad nor a level above 4 appears here.  That notion is
 `OmegaFoundations.NormalizedContractibleOperad` in `NativeWeakOmegaGroupoid.lean`, and
 `OmegaFoundations.NativeWeakOmega.operad` is the one that acts on computational paths. -/
-structure BataninLeinsterWitness (A : Type u) where
+structure LevelThreeFourFillers (A : Type u) where
   contract₃ :
     ∀ {a b : A} {p q : CPath a b} (d₁ d₂ : Derivation₂ p q),
       Derivation₃ d₁ d₂
@@ -99,17 +91,24 @@ structure BataninLeinsterWitness (A : Type u) where
       Derivation₄ m₁ m₂
 
 /-- The fillers `contractibility₃` and `contractibility₄` at levels 3 and 4. -/
-noncomputable def bataninLeinsterWitness (A : Type u) : BataninLeinsterWitness A where
+noncomputable def levelThreeFourFillers (A : Type u) : LevelThreeFourFillers A where
   contract₃ := contractibility₃
   contract₄ := contractibility₄
 
 /-- The level-3 filler is the one stored in `compPathOmegaGroupoid`. -/
-noncomputable def bataninLeinster_contract₃_eq_weakOmega (A : Type u)
+noncomputable def levelThreeFourFillers_contract₃_eq_weakOmega (A : Type u)
     {a b : A} {p q : CPath a b} (d₁ d₂ : Derivation₂ p q) :
-    (bataninLeinsterWitness A).contract₃ d₁ d₂ =
+    (levelThreeFourFillers A).contract₃ d₁ d₂ =
       (compPathOmegaGroupoid A).contract₃ d₁ d₂ :=
   rfl
 
-end BataninLeinster
+@[deprecated LevelThreeFourFillers (since := "2026-12-23")]
+alias BataninLeinsterWitness := LevelThreeFourFillers
+@[deprecated levelThreeFourFillers (since := "2026-12-23")]
+alias bataninLeinsterWitness := levelThreeFourFillers
+@[deprecated levelThreeFourFillers_contract₃_eq_weakOmega (since := "2026-12-23")]
+alias bataninLeinster_contract₃_eq_weakOmega := levelThreeFourFillers_contract₃_eq_weakOmega
+
+end LevelThreeFour
 
 end ComputationalPaths.Path.OmegaGroupoidCompPaths
