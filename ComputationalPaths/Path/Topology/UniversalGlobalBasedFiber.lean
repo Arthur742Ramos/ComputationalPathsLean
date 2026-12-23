@@ -93,7 +93,7 @@ theorem basedGlobalProjection_val (x : A) (γ : _root_.Path x x) :
     (basedGlobalProjection x γ).val =
       universalPathClassProjection (A := A) γ.toContinuousMap := rfl
 
-private theorem fundamentalArrowCode_cast {a b a' b' : A}
+theorem fundamentalArrowCode_cast {a b a' b' : A}
     (ha : a = a') (hb : b = b')
     (q : _root_.Path.Homotopic.Quotient a b) :
     (⟨a, b, q⟩ : FundamentalArrowCode A) =
@@ -102,61 +102,75 @@ private theorem fundamentalArrowCode_cast {a b a' b' : A}
   cases hb
   simp
 
-set_option backward.isDefEq.respectTransparency false in
-theorem basedGlobalProjection_code (x : A) (γ : _root_.Path x x) :
+/-- The realized arrow of a path class is the ordinary homotopy class of the path,
+with its endpoints. -/
+theorem universalPathClassProjection_code
+    {a b : A} (gamma : _root_.Path a b) :
     (universalRealizedFundamentalArrowHomeomorph (A := A)
-      (basedGlobalProjection x γ).val).val =
-      (⟨x, x, Quotient.mk' γ⟩ : FundamentalArrowCode A) := by
+      (universalPathClassProjection (A := A) gamma.toContinuousMap)).val =
+      (⟨a, b, _root_.Path.Homotopic.Quotient.mk gamma⟩ : FundamentalArrowCode A) := by
   change TotalOpenGeometricCompPath.totalCode
     (continuousPathStepSystem A)
-    (universalTraceSensitiveChoice (A := A) γ.toContinuousMap) = _
-  let p : _root_.Path (γ 0) (γ 1) :=
-    (continuousPathStep γ.toContinuousMap).geometric
-  change (⟨γ 0, γ 1, Quotient.mk' p⟩ : FundamentalArrowCode A) =
-    ⟨x, x, Quotient.mk' γ⟩
-  rw [fundamentalArrowCode_cast γ.source γ.target]
-  have hpath : p.cast γ.source.symm γ.target.symm = γ := by
+    (universalTraceSensitiveChoice (A := A) gamma.toContinuousMap) = _
+  let p : _root_.Path (gamma 0) (gamma 1) :=
+    (continuousPathStep gamma.toContinuousMap).geometric
+  change (⟨gamma 0, gamma 1, _root_.Path.Homotopic.Quotient.mk p⟩ : FundamentalArrowCode A) =
+    ⟨a, b, _root_.Path.Homotopic.Quotient.mk gamma⟩
+  rw [fundamentalArrowCode_cast gamma.source gamma.target]
+  have hpath : p.cast gamma.source.symm gamma.target.symm = gamma := by
     apply _root_.Path.ext
     funext t
     rfl
   have hq : (_root_.Path.Homotopic.Quotient.mk p).cast
-      γ.source.symm γ.target.symm =
-        _root_.Path.Homotopic.Quotient.mk γ := by
+      gamma.source.symm gamma.target.symm =
+        _root_.Path.Homotopic.Quotient.mk gamma := by
     rw [← _root_.Path.Homotopic.Quotient.mk_cast, hpath]
-  exact _root_.congrArg (fun q : _root_.Path.Homotopic.Quotient x x =>
-    (⟨x, x, q⟩ : FundamentalArrowCode A)) hq
+  exact _root_.congrArg (fun q : _root_.Path.Homotopic.Quotient a b =>
+    (⟨a, b, q⟩ : FundamentalArrowCode A)) hq
+
+/-- Two paths with the same endpoints have the same universal path class exactly
+when they are homotopic. -/
+theorem universalPathClassProjection_eq_iff_homotopic
+    {a b : A} (gamma delta : _root_.Path a b) :
+    universalPathClassProjection (A := A) gamma.toContinuousMap =
+      universalPathClassProjection (A := A) delta.toContinuousMap ↔
+      gamma.Homotopic delta := by
+  constructor
+  · intro h
+    have hcode :
+        (⟨a, b, _root_.Path.Homotopic.Quotient.mk gamma⟩ : FundamentalArrowCode A) =
+          ⟨a, b, _root_.Path.Homotopic.Quotient.mk delta⟩ := by
+      rw [← universalPathClassProjection_code gamma, ← universalPathClassProjection_code delta]
+      exact _root_.congrArg (fun c : ScopedClass
+        (universalPresentation (A := A)) =>
+        (universalRealizedFundamentalArrowHomeomorph (A := A) c).val) h
+    have hrest :
+        (⟨b, _root_.Path.Homotopic.Quotient.mk gamma⟩ :
+          Σ y : A, _root_.Path.Homotopic.Quotient a y) =
+        ⟨b, _root_.Path.Homotopic.Quotient.mk delta⟩ := by
+      exact eq_of_heq (Sigma.ext_iff.mp hcode).2
+    have hq : _root_.Path.Homotopic.Quotient.mk gamma = _root_.Path.Homotopic.Quotient.mk delta := by
+      exact eq_of_heq (Sigma.ext_iff.mp hrest).2
+    exact Quotient.exact hq
+  · intro h
+    apply (universalRealizedFundamentalArrowHomeomorph
+      (A := A)).injective
+    apply Subtype.ext
+    rw [universalPathClassProjection_code, universalPathClassProjection_code]
+    exact _root_.congrArg (fun q : _root_.Path.Homotopic.Quotient a b =>
+      (⟨a, b, q⟩ : FundamentalArrowCode A)) (Quotient.sound h)
+
+theorem basedGlobalProjection_code (x : A) (γ : _root_.Path x x) :
+    (universalRealizedFundamentalArrowHomeomorph (A := A)
+      (basedGlobalProjection x γ).val).val =
+      (⟨x, x, Quotient.mk' γ⟩ : FundamentalArrowCode A) :=
+  universalPathClassProjection_code γ
 
 theorem basedGlobalProjection_eq_iff (x : A)
     (γ δ : _root_.Path x x) :
     basedGlobalProjection x γ = basedGlobalProjection x δ ↔
-      _root_.Path.Homotopic γ δ := by
-  constructor
-  · intro h
-    have hcode :
-        (⟨x, x, Quotient.mk' γ⟩ : FundamentalArrowCode A) =
-          ⟨x, x, Quotient.mk' δ⟩ := by
-      rw [← basedGlobalProjection_code x γ,
-        ← basedGlobalProjection_code x δ]
-      exact _root_.congrArg (fun c : ScopedClass
-        (universalPresentation (A := A)) =>
-        (universalRealizedFundamentalArrowHomeomorph (A := A) c).val)
-        (_root_.congrArg Subtype.val h)
-    have hrest :
-        (⟨x, Quotient.mk' γ⟩ :
-          Σ y : A, _root_.Path.Homotopic.Quotient x y) =
-        ⟨x, Quotient.mk' δ⟩ := by
-      exact eq_of_heq (Sigma.ext_iff.mp hcode).2
-    have hq : Quotient.mk' γ = Quotient.mk' δ := by
-      exact eq_of_heq (Sigma.ext_iff.mp hrest).2
-    exact Quotient.exact hq
-  · intro h
-    apply Subtype.ext
-    apply (universalRealizedFundamentalArrowHomeomorph
-      (A := A)).injective
-    apply Subtype.ext
-    rw [basedGlobalProjection_code, basedGlobalProjection_code]
-    exact _root_.congrArg (fun q : _root_.Path.Homotopic.Quotient x x =>
-      (⟨x, x, q⟩ : FundamentalArrowCode A)) (Quotient.sound h)
+      _root_.Path.Homotopic γ δ :=
+  Subtype.ext_iff.trans (universalPathClassProjection_eq_iff_homotopic γ δ)
 
 noncomputable def basedGlobalClassMap (x : A) :
     QuotientFundamentalGroup.LoopQuot A x → universalBasedArrowSet x :=

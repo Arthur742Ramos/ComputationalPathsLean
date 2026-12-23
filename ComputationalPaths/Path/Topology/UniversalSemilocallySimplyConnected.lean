@@ -57,71 +57,6 @@ namespace ComputationalPaths.Path.GeometricTopology.ScopedGeometricRewrite
 open scoped ContinuousMap Topology unitInterval
 open QuotientFundamentalGroup
 
-private theorem projectionCode_cast {A : Type*} [TopologicalSpace A]
-    {a b a' b' : A} (ha : a = a') (hb : b = b')
-    (q : _root_.Path.Homotopic.Quotient a b) :
-    (⟨a, b, q⟩ : FundamentalArrowCode A) =
-      ⟨a', b', q.cast ha.symm hb.symm⟩ := by
-  cases ha
-  cases hb
-  simp
-
-private theorem projection_code
-    {A : Type*} [TopologicalSpace A]
-    {a b : A} (gamma : _root_.Path a b) :
-    (universalRealizedFundamentalArrowHomeomorph (A := A)
-      (universalPathClassProjection (A := A) gamma.toContinuousMap)).val =
-      (⟨a, b, _root_.Path.Homotopic.Quotient.mk gamma⟩ : FundamentalArrowCode A) := by
-  change TotalOpenGeometricCompPath.totalCode
-    (continuousPathStepSystem A)
-    (universalTraceSensitiveChoice (A := A) gamma.toContinuousMap) = _
-  let p : _root_.Path (gamma 0) (gamma 1) :=
-    (continuousPathStep gamma.toContinuousMap).geometric
-  change (⟨gamma 0, gamma 1, _root_.Path.Homotopic.Quotient.mk p⟩ : FundamentalArrowCode A) =
-    ⟨a, b, _root_.Path.Homotopic.Quotient.mk gamma⟩
-  rw [projectionCode_cast gamma.source gamma.target]
-  have hpath : p.cast gamma.source.symm gamma.target.symm = gamma := by
-    apply _root_.Path.ext
-    funext t
-    rfl
-  have hq : (_root_.Path.Homotopic.Quotient.mk p).cast
-      gamma.source.symm gamma.target.symm =
-        _root_.Path.Homotopic.Quotient.mk gamma := by
-    rw [← _root_.Path.Homotopic.Quotient.mk_cast, hpath]
-  exact _root_.congrArg (fun q : _root_.Path.Homotopic.Quotient a b =>
-    (⟨a, b, q⟩ : FundamentalArrowCode A)) hq
-
-private theorem projection_eq_iff_homotopic
-    {A : Type*} [TopologicalSpace A]
-    {a b : A} (gamma delta : _root_.Path a b) :
-    universalPathClassProjection (A := A) gamma.toContinuousMap =
-      universalPathClassProjection (A := A) delta.toContinuousMap ↔
-      gamma.Homotopic delta := by
-  constructor
-  · intro h
-    have hcode :
-        (⟨a, b, _root_.Path.Homotopic.Quotient.mk gamma⟩ : FundamentalArrowCode A) =
-          ⟨a, b, _root_.Path.Homotopic.Quotient.mk delta⟩ := by
-      rw [← projection_code gamma, ← projection_code delta]
-      exact _root_.congrArg (fun c : ScopedClass
-        (universalPresentation (A := A)) =>
-        (universalRealizedFundamentalArrowHomeomorph (A := A) c).val) h
-    have hrest :
-        (⟨b, _root_.Path.Homotopic.Quotient.mk gamma⟩ :
-          Σ y : A, _root_.Path.Homotopic.Quotient a y) =
-        ⟨b, _root_.Path.Homotopic.Quotient.mk delta⟩ := by
-      exact eq_of_heq (Sigma.ext_iff.mp hcode).2
-    have hq : _root_.Path.Homotopic.Quotient.mk gamma = _root_.Path.Homotopic.Quotient.mk delta := by
-      exact eq_of_heq (Sigma.ext_iff.mp hrest).2
-    exact Quotient.exact hq
-  · intro h
-    apply (universalRealizedFundamentalArrowHomeomorph
-      (A := A)).injective
-    apply Subtype.ext
-    rw [projection_code, projection_code]
-    exact _root_.congrArg (fun q : _root_.Path.Homotopic.Quotient a b =>
-      (⟨a, b, q⟩ : FundamentalArrowCode A)) (Quotient.sound h)
-
 private theorem projection_eq_iff_varying_homotopic
     {A : Type*} [TopologicalSpace A]
     (gamma delta : C(I, A)) :
@@ -138,8 +73,8 @@ private theorem projection_eq_iff_varying_homotopic
             FundamentalArrowCode A) =
           ⟨delta 0, delta 1,
             _root_.Path.Homotopic.Quotient.mk (pathOfContinuousMap delta)⟩ := by
-      rw [← projection_code (pathOfContinuousMap gamma),
-        ← projection_code (pathOfContinuousMap delta)]
+      rw [← universalPathClassProjection_code (pathOfContinuousMap gamma),
+        ← universalPathClassProjection_code (pathOfContinuousMap delta)]
       exact _root_.congrArg (fun c : ScopedClass
         (universalPresentation (A := A)) =>
         (universalRealizedFundamentalArrowHomeomorph (A := A) c).val) h
@@ -154,7 +89,7 @@ private theorem projection_eq_iff_varying_homotopic
           ⟨gamma 0, gamma 1,
             (_root_.Path.Homotopic.Quotient.mk (pathOfContinuousMap delta)).cast
               hsrc htgt⟩ := by
-      simpa using projectionCode_cast hsrc.symm htgt.symm
+      simpa using fundamentalArrowCode_cast hsrc.symm htgt.symm
         (_root_.Path.Homotopic.Quotient.mk (pathOfContinuousMap delta))
     have hcode' := hcode.trans hcast
     have hrest :
@@ -176,7 +111,7 @@ private theorem projection_eq_iff_varying_homotopic
         delta := by
       ext t
       rfl
-    have hpath := (projection_eq_iff_homotopic
+    have hpath := (universalPathClassProjection_eq_iff_homotopic
       (pathOfContinuousMap gamma)
       ((pathOfContinuousMap delta).cast hsrc htgt)).2 hhom
     rw [hcm] at hpath
@@ -226,7 +161,7 @@ theorem universalPathClassProjection_isOpenMap_of_semilocallySimplyConnected
       habsorb beta0.symm beta1 hbeta0symm hbeta1
     have hpathHom : (pathOfContinuousMap zeta).Homotopic omega :=
       hzetaHom.trans homegaHom.symm
-    have hprojEq := (projection_eq_iff_homotopic
+    have hprojEq := (universalPathClassProjection_eq_iff_homotopic
       (pathOfContinuousMap zeta) omega).2 hpathHom
     refine ⟨omega.toContinuousMap, homega, ?_⟩
     change universalPathClassProjection (A := A) zeta =
