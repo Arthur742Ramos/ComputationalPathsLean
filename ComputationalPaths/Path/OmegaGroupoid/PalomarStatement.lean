@@ -9,11 +9,15 @@ calculus.
 The selected certificate has two synchronized presentations:
 
 * the Type-valued derivation tower, in dimensions up to five, with core rewrite
-  steps that decrease an explicit measure and a normalizer `normalizeDeriv` that
-  joins every derivation to a strict normal form; and
-* the RwEq-level presentation, which exposes cancellation,
-  explicit Mac Lane pentagon and triangle routes, inverse-cancellation
-  coherence, interchange, and Eckmann--Hilton commutativity.
+  steps that decrease an explicit measure, and two normalizers: `normalizeDeriv`
+  reaches a strict normal form, and `strict_normalize` also cancels each step
+  against its inverse, so that no core rewrite applies to its output; and
+* the RwEq-level presentation on the path operations, with the laws of a bicategory
+  whose 2-cells are invertible, up to 3-cells.  It exposes cancellation, explicit
+  Mac Lane pentagon and triangle routes built from the associator and the unitors,
+  inverse-cancellation coherence, interchange, and Eckmann--Hilton commutativity.
+
+`omegaGroupoidCertificate` is the certificate of a type `A`.
 
 The route-count fields make the coherence content inspectable: the pentagon
 routes use two and three primitive rewrite edges, while the triangle routes
@@ -27,13 +31,18 @@ What some fields do and do not say:
 * `normalization_core` is the normalization statement: the output of
   `normalizeDeriv` is a strict normal form.  Such an output can still contain a
   step next to its inverse (`normalizeDeriv_not_coreIrreducible`).
-* `normalization_is_core_strict` adds nothing to it.  `CoreStrictNormalForm` holds
-  for every derivation (`coreStrictNormalForm_of_any`).  The irreducibility
-  statement is `strict_normalize_coreIrreducible`, about the normalizer
-  `strict_normalize`; it is not part of the certificate.
+* `normalization_irreducible` is about `strict_normalize`.  It can fail: with
+  `normalizeDeriv` in its place it is false (`normalizeDeriv_not_coreIrreducible`).
+  `normalization_reduced_word` says which word the output spells.  Neither says that
+  core rewrites lead from a derivation to its normal form.
+* `presentation_laws` ties the pentagon and triangle routes of `presentation_omega` to
+  its associator and unitors.  Those equations can fail
+  (`presentation_omega_ne_swappedPentagon`).  Its other laws ask for 3-cells.
 * Any two parallel paths are joined by a derivation, and any two parallel
   derivations by a 3-cell (`contractible_from_level_two`).  The content of the route
-  fields is therefore which routes they name, not that their ends can be joined.
+  fields is therefore which routes they name, which the `_eq` fields fix, and not that
+  their ends can be joined.  For the same reason the two bridge fields choose a 3-cell
+  and add no condition.
 
 The weak omega-groupoid in all dimensions, as an algebra for a normalized
 contractible globular operad, is not part of this certificate.  It is
@@ -69,8 +78,7 @@ def rwEqStepCount {A : Type u} {a b : A} {p q : Path a b} : RwEq p q → Nat
 /-! ## The selected proof-relevant certificate -/
 
 /-- The selected data and laws for the derivation tower and the RwEq-level presentation
-on `A`.  The header of this file says what the fields do and do not state; in
-particular `normalization_is_core_strict` holds for every derivation. -/
+on `A`.  The header of this file says what the fields do and do not state. -/
 structure OmegaGroupoidCertificate (A : Type u) where
   /- The two repository-native packages. -/
   derivation_omega :
@@ -80,9 +88,19 @@ structure OmegaGroupoidCertificate (A : Type u) where
   derivation_cells_are_explicit :
     derivation_omega.cells =
       _root_.ComputationalPaths.Path.OmegaGroupoid.CellType A
+  derivation_cells_are_tower_cells : derivation_omega.HasTowerCells
   stabilization_is_canonical :
     derivation_omega.stabilization =
       _root_.ComputationalPaths.Path.OmegaGroupoid.stabilization_theorem A
+
+  /- The presentation is on the path operations, and its associator, unitors and routes
+  satisfy the laws of a bicategory with invertible 2-cells, up to 3-cells. -/
+  presentation_id : ∀ a : A, presentation_omega.id₁ a = Path.refl a
+  presentation_comp : ∀ {a b c : A} (f : Path a b) (g : Path b c),
+    presentation_omega.comp₁ f g = Path.trans f g
+  presentation_inv : ∀ {a b : A} (f : Path a b),
+    presentation_omega.inv₁ f = Path.symm f
+  presentation_laws : presentation_omega.CoherenceLaws
 
   /- The Type-valued 2-cell presentation and its exact RwEq interface. -/
   presentation_bridge : ∀ {a b : A} {p q : Path a b},
@@ -102,18 +120,25 @@ structure OmegaGroupoidCertificate (A : Type u) where
     _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂.ofRwEq
         (_root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂.toRwEq d) = d
 
-  /- Normalization: a strict normal form, core steps that decrease a measure, and a
-  3-cell from each derivation to its normal form.  The field
-  `normalization_is_core_strict` holds for every derivation, normalized or not. -/
+  /- Normalization.  `normalizeDeriv` gives a strict normal form.  `strict_normalize`
+  gives a derivation that spells the reduced word and to which no core rewrite applies.
+  Core steps decrease a measure, and a 3-cell joins each derivation to both normal
+  forms. -/
   normalization_core : ∀ {a b : A} {p q : Path a b}
     (d : _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂ p q),
     _root_.ComputationalPaths.Path.OmegaGroupoid.StrictNormalForm
         (_root_.ComputationalPaths.Path.OmegaGroupoid.normalizeDeriv d) ∧
       0 < _root_.ComputationalPaths.Path.OmegaGroupoid.kboWeight d
-  normalization_is_core_strict : ∀ {a b : A} {p q : Path a b}
+  normalization_irreducible : ∀ {a b : A} {p q : Path a b}
     (d : _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂ p q),
-    _root_.ComputationalPaths.Path.OmegaGroupoid.CoreStrictNormalForm
-      (_root_.ComputationalPaths.Path.OmegaGroupoid.normalizeDeriv d)
+    _root_.ComputationalPaths.Path.OmegaGroupoid.CoreIrreducible
+      (_root_.ComputationalPaths.Path.OmegaGroupoid.strict_normalize d)
+  normalization_reduced_word : ∀ {a b : A} {p q : Path a b}
+    (d : _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂ p q),
+    _root_.ComputationalPaths.Path.OmegaGroupoid.flatten
+        (_root_.ComputationalPaths.Path.OmegaGroupoid.strict_normalize d) =
+      _root_.ComputationalPaths.Path.OmegaGroupoid.reduce_signed
+        (_root_.ComputationalPaths.Path.OmegaGroupoid.flatten d)
   core_step_decreases : ∀ {a b : A} {p q : Path a b}
     {d₁ d₂ : _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂ p q},
     _root_.ComputationalPaths.Path.OmegaGroupoid.CoreStep d₁ d₂ →
@@ -127,6 +152,10 @@ structure OmegaGroupoidCertificate (A : Type u) where
     (d : _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂ p q),
     _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₃ d
       (_root_.ComputationalPaths.Path.OmegaGroupoid.normalizeDeriv d)
+  strict_normalization_bridge : ∀ {a b : A} {p q : Path a b}
+    (d : _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂ p q),
+    _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₃ d
+      (_root_.ComputationalPaths.Path.OmegaGroupoid.strict_normalize d)
 
   /- Explicit pentagon routes and a 3-cell between them. -/
   pentagon_right_route : ∀ {a b c d e : A}
@@ -139,6 +168,18 @@ structure OmegaGroupoidCertificate (A : Type u) where
     RwEq
       (Path.trans (Path.trans (Path.trans f g) h) k)
       (Path.trans f (Path.trans g (Path.trans h k)))
+  pentagon_right_route_eq : ∀ {a b c d e : A}
+    (f : Path a b) (g : Path b c) (h : Path c d) (k : Path d e),
+    pentagon_right_route f g h k =
+      RwEq.trans (RwEq.step (Step.trans_assoc (Path.trans f g) h k))
+        (RwEq.step (Step.trans_assoc f g (Path.trans h k)))
+  pentagon_left_route_eq : ∀ {a b c d e : A}
+    (f : Path a b) (g : Path b c) (h : Path c d) (k : Path d e),
+    pentagon_left_route f g h k =
+      RwEq.trans
+        (RwEq.trans (RwEq.step (Step.trans_congr_left k (Step.trans_assoc f g h)))
+          (RwEq.step (Step.trans_assoc f (Path.trans g h) k)))
+        (RwEq.step (Step.trans_congr_right f (Step.trans_assoc g h k)))
   pentagon_route_step_counts : ∀ {a b c d e : A}
     (f : Path a b) (g : Path b c) (h : Path c d) (k : Path d e),
     rwEqStepCount (pentagon_right_route f g h k) = 2 ∧
@@ -160,6 +201,13 @@ structure OmegaGroupoidCertificate (A : Type u) where
     RwEq
       (Path.trans (Path.trans f (Path.refl b)) g)
       (Path.trans f g)
+  triangle_left_route_eq : ∀ {a b c : A} (f : Path a b) (g : Path b c),
+    triangle_left_route f g =
+      RwEq.trans (RwEq.step (Step.trans_assoc f (Path.refl b) g))
+        (RwEq.step (Step.trans_congr_right f (Step.trans_refl_left g)))
+  triangle_right_route_eq : ∀ {a b c : A} (f : Path a b) (g : Path b c),
+    triangle_right_route f g =
+      RwEq.step (Step.trans_congr_left g (Step.trans_refl_right f))
   triangle_route_step_counts : ∀ {a b c : A} (f : Path a b) (g : Path b c),
     rwEqStepCount (triangle_left_route f g) = 2 ∧
       rwEqStepCount (triangle_right_route f g) = 1
@@ -174,6 +222,14 @@ structure OmegaGroupoidCertificate (A : Type u) where
     RwEq (Path.trans (Path.trans p (Path.symm p)) p) p
   inverse_route_cancel_then_unit : ∀ {a b : A} (p : Path a b),
     RwEq (Path.trans (Path.trans p (Path.symm p)) p) p
+  inverse_route_assoc_then_cancel_eq : ∀ {a b : A} (p : Path a b),
+    inverse_route_assoc_then_cancel p =
+      RwEq.trans (RwEq.step (Step.trans_assoc p (Path.symm p) p))
+        (RwEq.step (Step.trans_cancel_left p p))
+  inverse_route_cancel_then_unit_eq : ∀ {a b : A} (p : Path a b),
+    inverse_route_cancel_then_unit p =
+      RwEq.trans (RwEq.step (Step.trans_congr_left p (Step.trans_symm p)))
+        (RwEq.step (Step.trans_refl_left p))
   inverse_coherence : ∀ {a b : A} (p : Path a b),
     _root_.ComputationalPaths.Path.OmegaGroupoid.RwEq₃
       (inverse_route_assoc_then_cancel p)
@@ -208,6 +264,88 @@ structure OmegaGroupoidCertificate (A : Type u) where
       _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₃.step
         (_root_.ComputationalPaths.Path.OmegaGroupoid.MetaStep₃.rweq_transport
           (d₁ := d) (d₂ := d) rfl)
+
+/-! ## The certificate of a type -/
+
+open ComputationalPaths.Path.OmegaGroupoid
+
+/-- The certificate of a type `A`, assembled from the results of the library. -/
+noncomputable def omegaGroupoidCertificate (A : Type u) : OmegaGroupoidCertificate A where
+  derivation_omega := compPathStabilizedOmegaGroupoid A
+  presentation_omega := compPathOmegaWeakGroupoid A
+  derivation_cells_are_explicit := rfl
+  derivation_cells_are_tower_cells := compPathStabilizedOmegaGroupoid_hasTowerCells A
+  stabilization_is_canonical := rfl
+  presentation_id _ := rfl
+  presentation_comp _ _ := rfl
+  presentation_inv _ := rfl
+  presentation_laws := compPathCoherenceLaws A
+  presentation_bridge :=
+    ⟨fun ⟨d⟩ => ⟨d.toRwEq⟩, fun ⟨h⟩ => ⟨Derivation₂.ofRwEq h⟩⟩
+  two_cell_sound := Derivation₂.toRwEq
+  two_cell_complete := Derivation₂.ofRwEq
+  two_cell_to_rw_eq_roundtrip := Derivation₂.toRwEq_ofRwEq
+  two_cell_reification_roundtrip := Derivation₂.ofRwEq_toRwEq
+  normalization_core d := ⟨normalizeDeriv_is_strict d, kboWeight_pos d⟩
+  normalization_irreducible := strict_normalize_coreIrreducible
+  normalization_reduced_word d := (strict_normalize_spec d).1
+  core_step_decreases := OmegaGroupoid.core_step_decreases
+  normalization_bridge := to_normal_form₃
+  strict_normalization_bridge d := contractibility₃ d (strict_normalize d)
+  pentagon_right_route := OmegaGroupoidCompPaths.pentagon_right_route
+  pentagon_left_route := OmegaGroupoidCompPaths.pentagon_left_route
+  pentagon_right_route_eq _ _ _ _ := rfl
+  pentagon_left_route_eq _ _ _ _ := rfl
+  pentagon_route_step_counts _ _ _ _ := ⟨rfl, rfl⟩
+  pentagon_routes_distinct _ _ _ _ h :=
+    absurd (_root_.congrArg rwEqStepCount h) (show ¬ ((2 : Nat) = 3) by decide)
+  pentagon_coherence := OmegaGroupoidCompPaths.pentagon_coherence
+  triangle_left_route := OmegaGroupoidCompPaths.triangle_left_route
+  triangle_right_route := OmegaGroupoidCompPaths.triangle_right_route
+  triangle_left_route_eq _ _ := rfl
+  triangle_right_route_eq _ _ := rfl
+  triangle_route_step_counts _ _ := ⟨rfl, rfl⟩
+  triangle_routes_distinct _ _ h :=
+    absurd (_root_.congrArg rwEqStepCount h) (show ¬ ((2 : Nat) = 1) by decide)
+  triangle_coherence := OmegaGroupoidCompPaths.triangle_coherence
+  inverse_route_assoc_then_cancel := OmegaGroupoidCompPaths.inverse_route_assoc_then_cancel
+  inverse_route_cancel_then_unit := OmegaGroupoidCompPaths.inverse_route_cancel_then_unit
+  inverse_route_assoc_then_cancel_eq _ := rfl
+  inverse_route_cancel_then_unit_eq _ := rfl
+  inverse_coherence := OmegaGroupoidCompPaths.inverse_coherence
+  interchange_coherence := EckmannHilton.interchange
+  eckmann_hilton := EckmannHilton.eckmann_hilton
+  path_trace_nontrivial a h := by
+    have hs := _root_.congrArg (fun r : Path a a => r.steps) h
+    simp [Path.ofEq, Path.refl] at hs
+  two_cell_syntax_nontrivial _ h := by cases h
+  three_cell_syntax_nontrivial _ h := by cases h
+
+/-! ## Data that the certificate rejects -/
+
+/-- On an inhabited type no certificate has the presentation whose two pentagon routes are
+both the long one, although that presentation is an `OmegaWeakGroupoid`. -/
+theorem presentation_omega_ne_swappedPentagon {A : Type u} (a : A)
+    (C : OmegaGroupoidCertificate A) :
+    C.presentation_omega ≠ swappedPentagon A := by
+  intro h
+  exact swappedPentagon_no_coherenceLaws A a (h ▸ C.presentation_laws)
+
+/-- No certificate has a derivation tower whose underlying record has constant cells. -/
+theorem weak_omega_ne_withConstantCells {A : Type u} (C : OmegaGroupoidCertificate A) :
+    C.derivation_omega.weak_omega ≠ WeakOmegaGroupoid.withConstantCells A := by
+  intro h
+  exact WeakOmegaGroupoid.withConstantCells_not_hasTowerCells A
+    (h ▸ C.derivation_cells_are_tower_cells.weak_cells_eq)
+
+/-- The irreducibility field is false for `normalizeDeriv`: at every path there is a
+derivation whose `normalizeDeriv` still has a core rewrite. -/
+theorem normalization_irreducible_fails_for_normalizeDeriv {A : Type u} {a b : A}
+    (p : Path a b) :
+    ¬ ∀ {p q : Path a b} (d : Derivation₂ p q), CoreIrreducible (normalizeDeriv d) := by
+  intro h
+  obtain ⟨d, hd⟩ := normalizeDeriv_not_coreIrreducible p
+  exact hd (h d)
 
 end PalomarOmegaGroupoid
 end Path
