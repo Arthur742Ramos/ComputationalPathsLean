@@ -114,7 +114,8 @@ end HomotopyOn
 /-! ## Cellular approximation data -/
 
 /-- A cellular approximation of `f` on `C`: a cellular map that is homotopic to `f`, as maps from
-`C` to `D` (Hatcher, Theorem 4.8). -/
+`C` to `D` (Hatcher, Theorem 4.8).  Both maps are defined on the whole space `X` around `C`, which
+asks for more than a map on `C`; for `C = univ` it is the usual notion. -/
 structure CellularApproximation (f : ContinuousMap X Y) : Type (max u v) where
   /-- The approximating cellular map. -/
   map : ContinuousMap X Y

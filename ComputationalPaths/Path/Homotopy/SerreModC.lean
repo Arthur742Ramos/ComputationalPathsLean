@@ -10,7 +10,8 @@ homology groups of spaces.  `modC_hurewicz` only returns the C-isomorphism that 
 ## Key Results
 
 - `SerreClass`: Serre class predicate with closure properties.
-- `CIsomorphism`: kernel/cokernel membership in a Serre class.
+- `CIsomorphism`: kernel/cokernel membership in a Serre class, with the cokernel of pointed sets.
+  `double_not_cIsomorphism_finite` shows that this is stronger than Serre's condition for groups.
 - `ModCHurewiczData`, `modC_hurewicz`: a map with a C-isomorphism as part of the data.
 - `WhiteheadTheorem.piNInduced`: the map on homotopy groups induced by a function.
 - `WhiteheadTheorem.whiteheadTheorem`: a weak equivalence has an inverse.
@@ -236,11 +237,15 @@ inductive CokernelRel {A B : Type u} (f : A → B) (b0 : B) : B → B → Prop
       CokernelRel f b0 b d
 
 /-- The pointed set-level cokernel is the quotient collapsing the image to
-the distinguished codomain element. -/
+the distinguished codomain element.  For a homomorphism of groups this is larger than the quotient
+group by the image, because different elements outside the image stay different. -/
 noncomputable def cCokernel {A B : Type u} (f : A → B) (b0 : B) : Type u :=
   Quot (CokernelRel f b0)
 
-/-- A C-isomorphism: kernel and cokernel lie in a Serre class. -/
+/-- A C-isomorphism of pointed types: the kernel and the set-level cokernel `cCokernel` lie in the
+class.  Serre's notion is about homomorphisms and uses the quotient group as the cokernel, which is a
+weaker condition: multiplication by 2 on the integers is an isomorphism modulo finite groups, but it
+isn't one here (`double_not_cIsomorphism_finite`). -/
 structure CIsomorphism (C : SerreClass) {A B : Type u} (f : A → B) (b0 : B) : Prop where
   /-- Kernel lies in C. -/
   ker_in_C : C.mem (cKernel f b0)
@@ -350,6 +355,32 @@ theorem not_cIsomorphism_finite :
     @_root_.Finite.of_injective _ _ hf
       (fun x : Int => (⟨x, rfl⟩ : cKernel (fun _ : Int => (0 : Int)) 0))
       (fun _ _ e => _root_.congrArg Subtype.val e)
+  exact not_finite Int
+
+/-- Multiplication by 2 on the integers is not a `CIsomorphism` for finite types: the odd numbers
+stay different in the set-level cokernel.  Its cokernel as a homomorphism is the finite group ℤ/2, so
+Serre's notion differs from this one. -/
+theorem double_not_cIsomorphism_finite :
+    ¬ CIsomorphism finiteSerreClass.{0} (fun x : Int => 2 * x) 0 := by
+  intro h
+  have hf : _root_.Finite (cCokernel (fun x : Int => 2 * x) 0) := h.coker_in_C
+  -- send the even numbers to 0 and keep the odd ones
+  let g : Int → Int := fun b => if b % 2 = 0 then 0 else b
+  have hg : ∀ b c, CokernelRel (fun x : Int => 2 * x) 0 b c → g b = g c := by
+    intro b c r
+    induction r with
+    | refl b => rfl
+    | image a => simp [g]
+    | symm _ ih => exact ih.symm
+    | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  have : _root_.Finite Int :=
+    @_root_.Finite.of_injective _ _ hf
+      (fun n : Int => (Quot.mk _ (2 * n + 1) : cCokernel (fun x : Int => 2 * x) 0))
+      (fun m n e => by
+        have e' : g (2 * m + 1) = g (2 * n + 1) := _root_.congrArg (Quot.lift g hg) e
+        simp only [g] at e'
+        rw [if_neg (by omega), if_neg (by omega)] at e'
+        omega)
   exact not_finite Int
 
 end SerreModC

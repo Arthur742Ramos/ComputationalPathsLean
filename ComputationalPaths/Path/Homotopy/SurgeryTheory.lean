@@ -164,7 +164,8 @@ def PoincareDualitySpace.toDuality {n : Nat} (X : PoincareDualitySpace.{u} n) :
 /-- A Poincaré duality pair (X, ∂X) of formal dimension n.  Duality is relative to the
 boundary: the cap products with [X, ∂X] ∈ H_n(X, ∂X) give H^k(X) ≅ H_{n-k}(X, ∂X) and
 H^k(X, ∂X) ≅ H_{n-k}(X).  The space X itself need not satisfy Poincaré duality.  The relative groups
-are recorded; the exact sequence of the pair is not. -/
+are recorded; the exact sequence of the pair and the duality of the boundary, which the usual
+definition also asks for, are not. -/
 structure PoincarePair.{u_1} (n : Nat) where
   /-- The space X. -/
   space : SpaceData.{u_1}
@@ -513,14 +514,15 @@ structure SurgeryData (n : Nat) where
   kept : ContinuousMap
     {x // ∀ q, embeddedSphere q = x → q.2 ∈ Set.range (TopCat.diskBoundaryInclusion _)}
     result.carrier
-  /-- The part that stays is embedded. -/
-  kept_isEmbedding : Topology.IsEmbedding kept
+  /-- The part that stays is embedded as a closed subset. -/
+  kept_isEmbedding : Topology.IsClosedEmbedding kept
   /-- The new piece D^{k+1} × S^{n-k-1}. -/
   handle : ContinuousMap
     ((TopCat.disk.{0} (surgeryDim + 1)) × (TopCat.diskBoundary.{0} (n - surgeryDim)))
     result.carrier
-  /-- The new piece is embedded. -/
-  handle_isEmbedding : Topology.IsEmbedding handle
+  /-- The new piece is embedded as a closed subset.  So the result has the topology of the two pieces
+  glued together. -/
+  handle_isEmbedding : Topology.IsClosedEmbedding handle
   /-- The two pieces cover the result. -/
   covers : ∀ y, y ∈ Set.range kept ∨ y ∈ Set.range handle
   /-- They meet exactly along S^k × S^{n-k-1}. -/
@@ -535,9 +537,10 @@ def SurgeryChain (n k : Nat) : ManifoldWithStructure.{u} n → ManifoldWithStruc
 
 open TopologicalHomotopyGroups in
 /-- Surgery below the middle dimension that has been carried out: a `k`-connected normal map with
-`2k < n`, and a `(k+1)`-connected normal map to the same space whose source comes from the first one
-by surgeries on `k`-spheres.  That such surgeries always exist (Wall, Theorem 1.2) is not proved; the
-connectivity of the result is part of the data. -/
+`2k + 1 < n`, and a `(k+1)`-connected normal map to the same space whose source comes from the first
+one by surgeries on `k`-spheres.  That such surgeries always exist (Wall, Theorem 1.2) is not proved;
+the connectivity of the result is part of the data.  For `n = 2k + 1` and `n = 2k` they need not
+exist: there the obstructions in the groups `L_n` begin. -/
 structure SurgeryBelowMiddle (n : Nat) where
   /-- The normal map. -/
   normalMap : NormalMap.{u} n
@@ -546,7 +549,7 @@ structure SurgeryBelowMiddle (n : Nat) where
   /-- The map has this connectivity. -/
   connected : IsKConnected connectivity normalMap.map
   /-- Below middle dimension. -/
-  below_middle : 2 * connectivity < n
+  below_middle : 2 * connectivity + 1 < n
   /-- The normal map after the surgeries. -/
   improved : NormalMap.{u} n
   /-- The target is the same. -/
@@ -573,7 +576,7 @@ theorem surgery_kills_homotopy (n : Nat) (S : SurgeryBelowMiddle.{u} n)
 open TopologicalHomotopyGroups in
 /-- A normal map that is a weak equivalence needs no surgery. -/
 def SurgeryBelowMiddle.ofWeakEquiv {n : Nat} (f : NormalMap.{u} n) (hf : IsWeakEquiv f.map)
-    (k : Nat) (hk : 2 * k < n) : SurgeryBelowMiddle.{u} n where
+    (k : Nat) (hk : 2 * k + 1 < n) : SurgeryBelowMiddle.{u} n where
   normalMap := f
   connectivity := k
   connected := hf.isKConnected k
@@ -982,7 +985,8 @@ noncomputable def evenPeriodicity (R : GroupRingData.{u}) (k : Nat) :
 /-- The surgery exact sequence (Wall, Chapter 10)
     L_{n+1}(π₁X) → S(X) → [X, G/O] → L_n(π₁X).
 The first arrow is an action of the group on the set S(X).  Exactness, which is a theorem for
-`n ≥ 5`, is part of the data. -/
+`n ≥ 5`, is part of the data.  S(X) and [X, G/O] are any two sets with these maps, and the
+orientation character of the Wall groups isn't compared with that of X. -/
 structure SurgeryExactSequence.{u_1, u_2, u_3} (n : Nat) where
   /-- The target space X. -/
   target : PoincareDualitySpace.{u_1} n
@@ -994,9 +998,9 @@ structure SurgeryExactSequence.{u_1, u_2, u_3} (n : Nat) where
   piIso : wallGroup.groupRing.pi ≃* target.pi1
   /-- Both Wall groups belong to the same group and character. -/
   sameRing : wallGroupNext.groupRing = wallGroup.groupRing
-  /-- The structure set S(X). -/
+  /-- The set that plays the role of the structure set S(X). -/
   structureSet : Type (u + 1)
-  /-- The normal invariant set [X, G/O]. -/
+  /-- The set that plays the role of the normal invariants [X, G/O]. -/
   normalInvariants : Type (u + 1)
   /-- The action of L_{n+1} on S(X). -/
   act : wallGroupNext.carrier → structureSet → structureSet

@@ -15,6 +15,7 @@ need.
 - `IsWeakEquiv.of_comp`: a two-out-of-three law
 - `TopologicalKSpace`: a space with one homotopy group
 - `circleKSpace`: the circle is a `K(ℤ, 1)`
+- `circle_trivial_at`, `circle_not_trivial_at`: the groups of the circle at any point, by translation
 - `circle_not_trivial`: the fundamental group of the circle has more than one element
 
 ## References
@@ -83,6 +84,14 @@ theorem piMap_congr {f g : C(X, Y)} (hfg : f = g) {x : X} {y : Y} (hf : f x = y)
 theorem bijective_piMap_iff (f : C(X, Y)) {x : X} {y : Y} (h : f x = y) :
     Function.Bijective (piMap N f h) ↔ Function.Bijective (piMap N f (rfl : f x = f x)) := by
   subst h; rfl
+
+/-- A map with a continuous left inverse is injective on homotopy groups. -/
+theorem piMap_injective {f : C(X, Y)} {g : C(Y, X)} (hgf : g.comp f = ContinuousMap.id X) {x : X}
+    {y : Y} (h : f x = y) : Function.Injective (piMap N f h) := by
+  have hg : g y = x := by rw [← h]; exact DFunLike.congr_fun hgf x
+  have key : ∀ a : HomotopyGroup N X x, piMap N g hg (piMap N f h a) = a := fun a =>
+    (piMap_comp g f h hg a).symm.trans ((congrFun (piMap_congr hgf _ rfl) a).trans (piMap_id a))
+  exact fun a b e => (key a).symm.trans ((_root_.congrArg _ e).trans (key b))
 
 theorem piMap_transAt [DecidableEq N] (f : C(X, Y)) {x : X} {y : Y} (h : f x = y) (i : N)
     (p q : GenLoop N X x) :
@@ -356,6 +365,21 @@ theorem circle_trivial_of_ne (k : ℕ) (hk : k ≠ 1) :
           (fun t ht => (cover_eq_zero_iff _).1 ((hF t).trans (p.2 t ht))) h0)
   exact ⟨fun a b => (key a).trans (key b).symm⟩
 
+/-- A translation of the circle. -/
+def translate (c : Circle) : C(Circle, Circle) := ⟨fun x => x + c, by fun_prop⟩
+
+/-- The translation that moves `x` to 0 is injective on homotopy groups. -/
+theorem translate_injective (N : Type) (x : Circle) :
+    Function.Injective (piMap N (translate (-x)) (add_neg_cancel x : translate (-x) x = 0)) :=
+  piMap_injective (f := translate (-x)) (g := translate x)
+    (ContinuousMap.ext fun y => neg_add_cancel_right y x) _
+
+/-- The homotopy groups of the circle other than the first are trivial at every point. -/
+theorem circle_trivial_at (k : ℕ) (hk : k ≠ 1) (x : Circle) :
+    Subsingleton (HomotopyGroup (Fin k) Circle x) :=
+  haveI := circle_trivial_of_ne k hk
+  (translate_injective (Fin k) x).subsingleton
+
 /-- The integers as a subgroup of the line. -/
 def integerEquiv : Multiplicative (AddSubgroup.zmultiples (1 : ℝ)) ≃* Multiplicative ℤ :=
   AddEquiv.toMultiplicative
@@ -384,6 +408,15 @@ theorem circle_not_trivial : ¬ Subsingleton (HomotopyGroup (Fin 1) Circle 0) :=
   have := circlePiOne.symm.toEquiv.injective.subsingleton
   exact absurd (Subsingleton.elim (Multiplicative.ofAdd (0 : ℤ)) (Multiplicative.ofAdd 1))
     (by decide)
+
+/-- The fundamental group of the circle is not trivial at any point. -/
+theorem circle_not_trivial_at (x : Circle) : ¬ Subsingleton (HomotopyGroup (Fin 1) Circle x) := by
+  intro h
+  have hi : Function.Injective (piMap (Fin 1) (translate x)
+      (zero_add x : translate x 0 = x)) :=
+    piMap_injective (f := translate x) (g := translate (-x))
+      (ContinuousMap.ext fun y => add_neg_cancel_right y x) _
+  exact circle_not_trivial hi.subsingleton
 
 /-- The map from the circle to a point is `1`-connected, but it isn't a weak equivalence. -/
 theorem circle_to_point :

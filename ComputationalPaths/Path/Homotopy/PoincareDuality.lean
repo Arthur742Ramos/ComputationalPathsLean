@@ -180,8 +180,10 @@ def groupsOfBits (b : Nat → Bool) : HomCohomGroups.{0} where
   homology := fun k => Bit (b k)
   cohomology := fun k => Bit (b k)
 
-/-- The cap product for Betti numbers 0 and 1 that are symmetric about the middle dimension:
-products with the unit class and products of the class in degree `n`. -/
+/-- A cap product for Betti numbers 0 and 1 that are symmetric about the middle dimension.  It has
+the products with the unit class and the products of the class in degree `n`; all others are set to
+zero.  For a point and a sphere there are no others.  For the complex projective plane this is not
+the cap product of the space, where the class in `H₂` and the one in `H²` have a nonzero product. -/
 def capOfBits (b : Nat → Bool) (n : Nat) (h0 : b 0 = true)
     (h : ∀ k, k ≤ n → b k = b (n - k)) : CapProduct (groupsOfBits b) where
   cap := fun m k => bitMul (decide (k ≤ m) && (decide (k = 0) || decide (m = n))) (by

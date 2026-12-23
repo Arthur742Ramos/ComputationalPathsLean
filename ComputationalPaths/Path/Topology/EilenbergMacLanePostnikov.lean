@@ -237,18 +237,15 @@ def pointConnected (n : Nat) : NConnected PUnit.{u + 1} n where
   base := PUnit.unit
   low_trivial := fun _ _ => subsingleton_of_subsingleton _ _
 
-/-- The fundamental group of the circle at 0 is not trivial, so 0 is not the base point of such a
-structure for n = 2. -/
-theorem circle_not_twoConnected (C : NConnected Circle 2) : C.base ≠ 0 := by
-  intro h
-  have := C.low_trivial 1 (by decide)
-  rw [h] at this
-  exact circle_not_trivial this
+/-- The circle is not such a space for n = 2, because its fundamental group is not trivial. -/
+theorem circle_not_twoConnected : IsEmpty (NConnected Circle 2) :=
+  ⟨fun C => circle_not_trivial_at C.base (C.low_trivial 1 (by decide))⟩
 
 /-! ## Eilenberg-MacLane Space -/
 
 /-- An Eilenberg-MacLane space K(G,n) for an abelian group G: a pointed space with π_n ≅ G and all
-other homotopy groups trivial. -/
+other homotopy groups trivial.  They are trivial at every point, which matters for n = 0, where the
+space has one component for each element of G. -/
 structure EMSpaceData (G : Type u) (n : Nat) where
   /-- Abelian group structure. -/
   abelian : AbelianGroupData G
@@ -268,7 +265,7 @@ structure EMSpaceData (G : Type u) (n : Nat) where
   pi_n_add : ∀ [Nonempty (Fin n)] (a b : HomotopyGroup (Fin n) space base),
     pi_n_iso (a * b) = abelian.add (pi_n_iso a) (pi_n_iso b)
   /-- The other homotopy groups are trivial. -/
-  other_trivial : ∀ k, k ≠ n → Subsingleton (HomotopyGroup (Fin k) space base)
+  other_trivial : ∀ k, k ≠ n → ∀ x : space, Subsingleton (HomotopyGroup (Fin k) space x)
 
 attribute [instance] EMSpaceData.top
 
@@ -276,7 +273,7 @@ attribute [instance] EMSpaceData.top
 def EMSpaceData.connected {G : Type u} {n : Nat} (K : EMSpaceData G n) :
     NConnected K.space n where
   base := K.base
-  low_trivial := fun k hk => K.other_trivial k (Nat.ne_of_lt hk)
+  low_trivial := fun k hk => K.other_trivial k (Nat.ne_of_lt hk) K.base
 
 /-- Path witness for π_n at basepoint. -/
 noncomputable def EMSpaceData.basePointPath {G : Type u} {n : Nat}
@@ -307,7 +304,7 @@ def pointEM (n : Nat) : EMSpaceData PUnit.{u + 1} n where
       fun _ => ⟨piBase n _, rfl⟩⟩
   pi_n_base := rfl
   pi_n_add := fun _ _ => rfl
-  other_trivial := fun _ _ => subsingleton_of_subsingleton _ _
+  other_trivial := fun _ _ _ => subsingleton_of_subsingleton _ _
 
 /-- An abelian group with the discrete topology is a K(G,0). -/
 def discreteEM {G : Type u} (grp : AbelianGroupData G) : EMSpaceData G 0 :=
@@ -341,7 +338,7 @@ def discreteEM {G : Type u} (grp : AbelianGroupData G) : EMSpaceData G 0 :=
         exact ⟨Quotient.mk _ ⟨ContinuousMap.const _ g, fun _ ⟨i, _⟩ => i.elim0⟩, rfl⟩
     pi_n_base := rfl
     pi_n_add := fun {h} _ _ => (h.elim fun i => i.elim0)
-    other_trivial := fun k hk =>
+    other_trivial := fun k hk _ =>
       haveI : Nonempty (Fin k) := ⟨⟨0, Nat.pos_of_ne_zero hk⟩⟩
       subsingleton_of_discrete _ _ }
 
@@ -355,7 +352,7 @@ noncomputable def circleEM : EMSpaceData ℤ 1 where
   pi_n_base := _root_.congrArg Multiplicative.toAdd
     ((_root_.congrArg circleKSpace.iso HomotopyGroup.one_def.symm).trans (map_one circleKSpace.iso))
   pi_n_add := fun a b => _root_.congrArg Multiplicative.toAdd (map_mul circleKSpace.iso a b)
-  other_trivial := circleKSpace.trivial_of_ne
+  other_trivial := circle_trivial_at
 
 /-! ## Loop Space Equivalence -/
 
@@ -613,8 +610,8 @@ def toHomotopyFibre {k : C(B, K)} {z : K} (f : C(E, B))
 end HomotopyFibre
 
 /-- The k-invariant that builds X⟨n+1⟩ from X⟨n⟩: a map X⟨n⟩ → K(π_{n+1}(X), n+2), that is, a
-representative of a class in H^{n+2}(X⟨n⟩; π_{n+1}(X)), whose homotopy fibre is X⟨n+1⟩.  Such a map
-exists for simple spaces; that is not proved here. -/
+representative of a class in H^{n+2}(X⟨n⟩; π_{n+1}(X)), whose homotopy fibre is X⟨n+1⟩.  For a connected
+simple space such maps exist for a suitable choice of the stages; that is not proved here. -/
 structure KInvariantData (X : Type u) [TopologicalSpace X] (n : Nat) where
   /-- The n-th Postnikov stage. -/
   stage_n : PostnikovStageData X n
@@ -740,7 +737,8 @@ noncomputable def TruncationMap.compNaturalityPath {X Y : Type u} [TopologicalSp
 /-! ## Whitehead Tower (dual) -/
 
 /-- A Whitehead tower of X: spaces over X, where the n-th has trivial homotopy groups up to n and the
-homotopy groups of X above n.  The maps are not required to be fibrations. -/
+homotopy groups of X, at the image of its base point, above n.  The maps are not required to be
+fibrations. -/
 structure WhiteheadTowerData (X : Type u) [TopologicalSpace X] where
   /-- The n-connected cover X⟨n⟩. -/
   covers : Nat → Type u

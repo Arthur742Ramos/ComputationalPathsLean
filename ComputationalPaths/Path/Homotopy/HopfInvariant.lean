@@ -23,7 +23,7 @@ the mapping cone, with value 1 on the Hopf map.  Two things are recorded here.
 
 ## References
 
-- Hatcher, *Algebraic Topology*, Section 4F
+- Hatcher, *Algebraic Topology*, Section 4.B
 -/
 
 import ComputationalPaths.Path.Basic
@@ -95,7 +95,7 @@ structure HopfInvariantData (data : HopfFibrationData) where
   /-- Homotopic maps have the same invariant. -/
   homotopy_invariant : ∀ f g : ContinuousMap S3 S2, f.Homotopic g →
     hopfInvariant f = hopfInvariant g
-  /-- A chosen element of `π₃(S³)`. -/
+  /-- A chosen element of `π₃(S³)`; classically the class of the identity map. -/
   fundamental : HomotopyGroup (Fin 3) S3 data.baseTotal
   /-- The invariant on `π₃(S²)`, a homomorphism. -/
   onPi : HomotopyGroup (Fin 3) S2 data.base →* Multiplicative Int

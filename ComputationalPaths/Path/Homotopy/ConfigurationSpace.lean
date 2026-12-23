@@ -19,8 +19,9 @@ is the quotient by the symmetric group action.
 
 ### Fadell-Neuwirth Fibrations
 
-The forgetful map Conf_{n+1}(X) → Conf_n(X) that drops the last point is a
-fibration with fiber X \ {x₁, ..., xₙ}. This is the Fadell-Neuwirth fibration.
+For a manifold X without boundary the forgetful map Conf_{n+1}(X) → Conf_n(X) that drops
+the last point is a fibration with fiber X \ {x₁, ..., xₙ}. This is the Fadell-Neuwirth
+fibration.
 
 ### Braid Groups
 
@@ -290,7 +291,8 @@ noncomputable def toUnordered_perm_path {A : Type u} {n : Nat}
 /-! ## Fadell-Neuwirth Fibration -/
 
 /-- The map of the Fadell-Neuwirth fibration, which forgets the last point.  Its fibers are
-computed in `fn_proj_fiber`.  That it is a fibration if `A` is a manifold is not proved. -/
+computed in `fn_proj_fiber`.  That it is a fibration if `A` is a manifold without boundary is
+not proved. -/
 structure FadellNeuwirthData (A : Type u) (n : Nat) where
   /-- The projection is the forgetLast map. -/
   proj : OrderedConfig A (n + 1) → OrderedConfig A n

@@ -253,12 +253,19 @@ theorem homotopy_invariance {C D : AbComplex3.{u}} {f g : AbChainMap3 C D}
 
 /-! ## Mayer-Vietoris Sequence -/
 
-/-- The part `H(C) → H(A) × H(B) → H(P)` of a Mayer-Vietoris sequence, exact in the middle. -/
+/-- The part `H(C) → H(A) × H(B) → H(P)` of a Mayer-Vietoris sequence: two homomorphisms, exact in the
+middle. -/
 structure MayerVietorisSequence (C A B P : AbComplex3.{u}) where
   /-- The map H(C) -> H(A) x H(B). -/
   connecting : Homology C → Homology A × Homology B
   /-- The map H(A) x H(B) -> H(P). -/
   fold : Homology A × Homology B → Homology P
+  /-- The first map is a homomorphism. -/
+  connecting_add : ∀ x y, connecting (homologyAdd C x y) =
+    (homologyAdd A (connecting x).1 (connecting y).1, homologyAdd B (connecting x).2 (connecting y).2)
+  /-- The second map is a homomorphism. -/
+  fold_add : ∀ x y, fold (homologyAdd A x.1 y.1, homologyAdd B x.2 y.2) =
+    homologyAdd P (fold x) (fold y)
   /-- Exactness at the middle term: the kernel of the second map is the image of the first. -/
   exact_at_pieces : ∀ y, fold y = homology_zero P ↔ ∃ x, connecting x = y
 
@@ -302,6 +309,22 @@ def mayerVietorisOfShortExact {C A B P : AbComplex3.{u}} (S : MayerVietorisSquar
     refine ⟨z - w, Subtype.ext ?_⟩
     show P.d₂ (z - w) = S.j.f₁ x.1 - S.k.f₁ y.1 - (S.j.f₁ x'.1 - S.k.f₁ y'.1)
     rw [map_sub, hz', hw']; abel) q.1 q.2
+  connecting_add := fun x y =>
+    Prod.ext (homologyMap_add S.a x y) (homologyMap_add S.b x y)
+  fold_add := by
+    rintro ⟨x, y⟩ ⟨x', y'⟩
+    induction x using Quotient.inductionOn with
+    | _ x =>
+      induction y using Quotient.inductionOn with
+      | _ y =>
+        induction x' using Quotient.inductionOn with
+        | _ x' =>
+          induction y' using Quotient.inductionOn with
+          | _ y' =>
+            refine _root_.congrArg (homologyClass P) (Subtype.ext ?_)
+            show S.j.f₁ (x.1 + x'.1) - S.k.f₁ (y.1 + y'.1) =
+              S.j.f₁ x.1 - S.k.f₁ y.1 + (S.j.f₁ x'.1 - S.k.f₁ y'.1)
+            rw [map_add, map_add]; abel
   exact_at_pieces := by
     rintro ⟨x, y⟩
     induction x using Quotient.inductionOn with

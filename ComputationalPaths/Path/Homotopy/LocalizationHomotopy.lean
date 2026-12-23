@@ -17,6 +17,7 @@ nothing relates its map on carriers to its maps on groups.
 - `not_isRational_int`: ℤ is not rational, so the identity isn't its rationalization
 - `isPComplete_of_killed`: a group killed by a power of p is p-complete
 - `not_isPComplete_rat`: ℚ is not p-complete
+- `FractalSquare`: Sullivan's arithmetic square, with an example for a type whose groups are zero
 - `FractalSquarePullback.ext`: in a pullback square a point is determined by its rational and
   p-complete images
 - `LocalizationRel.killed_iff`, `localizationRel_not_total`: related types have the same maps to
@@ -504,8 +505,9 @@ noncomputable def PCompletedGroup.self (G : AbelianGroup.{u}) (p : Nat) (h : IsP
   universal_comm := fun _ _ _ _ => rfl
   universal_unique := fun _ _ _ _ hg => hg
 
-/-- A p-completion: a map of carriers and a completion of every recorded group.  For a space this
-is the usual completion if its homotopy groups are finitely generated. -/
+/-- A p-completion: a map of carriers and a completion of every recorded group.  For a simply
+connected space with finitely generated homotopy groups these are the groups of the usual
+completion. -/
 structure PCompletion (X : HomotopyType.{u}) (p : Nat) where
   completed : HomotopyType.{u}
   complMap : X.carrier → completed.carrier
@@ -515,12 +517,33 @@ structure PCompletion (X : HomotopyType.{u}) (p : Nat) where
 
 /-! ## Sullivan's Arithmetic Square -/
 
+/-- The product of a family of groups over all primes. -/
+def primeProduct (G : (p : Nat) → Nat.Prime p → AbelianGroup.{u}) : AbelianGroup.{u} where
+  carrier := (p : Nat) → (hp : Nat.Prime p) → (G p hp).carrier
+  zero := fun p hp => (G p hp).zero
+  add := fun x y p hp => (G p hp).add (x p hp) (y p hp)
+  neg := fun x p hp => (G p hp).neg (x p hp)
+  add_zero := fun x => funext fun p => funext fun hp => (G p hp).add_zero (x p hp)
+  zero_add := fun x => funext fun p => funext fun hp => (G p hp).zero_add (x p hp)
+  add_assoc := fun x y z => funext fun p => funext fun hp =>
+    (G p hp).add_assoc (x p hp) (y p hp) (z p hp)
+  add_neg := fun x => funext fun p => funext fun hp => (G p hp).add_neg (x p hp)
+  add_comm := fun x y => funext fun p => funext fun hp => (G p hp).add_comm (x p hp) (y p hp)
+
 /-- The arithmetic square: `X` maps to its rationalization and to its completions at all primes,
-and both map to a common target, the rationalization of the product of the completions. -/
+and both map to the rationalization of the product of the completions.  As for the other
+constructions in this file, the maps are maps of carriers, and nothing relates them to the
+groups. -/
 structure FractalSquare (X : HomotopyType.{u}) where
   rational : Rationalization X
   pComplete : (p : Nat) → Nat.Prime p → PCompletion X p
   rationalOfProduct : HomotopyType.{u}
+  /-- The rationalizations of the products of the completed groups. -/
+  productRationalization : (n : Nat) →
+    RationalizedGroup (primeProduct fun p hp => (pComplete p hp).completed.homotopyGroup n)
+  /-- They are the groups of the common target. -/
+  product_groups_agree : (n : Nat) →
+    GroupIso (productRationalization n).rationalized (rationalOfProduct.homotopyGroup n)
   /-- The map from the rationalization. -/
   fromRational : rational.rationalized.carrier → rationalOfProduct.carrier
   /-- The map from the product of the completions. -/
@@ -556,6 +579,44 @@ theorem FractalSquarePullback.ext {X : HomotopyType.{u}} {sq : FractalSquare X}
   have hc : (fun p hp => (sq.pComplete p hp).complMap x) =
       fun p hp => (sq.pComplete p hp).complMap y := funext fun p => funext fun hp => h p hp
   congr 1
+
+/-- The arithmetic square of a type whose groups are zero.  The rational corner and the completions
+are the type itself, and the common target is the set of families of points over the primes. -/
+noncomputable def FractalSquare.ofTrivialGroups (X : HomotopyType.{u})
+    (hX : ∀ n, ∀ x : (X.homotopyGroup n).carrier, x = (X.homotopyGroup n).zero) :
+    FractalSquare X where
+  rational :=
+    { rationalized := X
+      ratMap := fun x => x
+      groupRationalization := fun n => RationalizedGroup.self _
+        ⟨fun _ _ => ⟨fun a b _ => (hX n a).trans (hX n b).symm,
+          fun b => ⟨b, (hX n _).trans (hX n b).symm⟩⟩⟩
+      groups_agree := fun n => GroupIso.refl (X.homotopyGroup n) }
+  pComplete := fun p _ =>
+    { completed := X
+      complMap := fun x => x
+      groupCompletion := fun n => PCompletedGroup.self _ p (isPComplete_of_trivial p _ (hX n))
+      groups_agree := fun n => GroupIso.refl (X.homotopyGroup n) }
+  rationalOfProduct :=
+    { carrier := (p : Nat) → Nat.Prime p → X.carrier
+      homotopyGroup := fun n => primeProduct fun _ _ => X.homotopyGroup n }
+  productRationalization := fun n => RationalizedGroup.self _
+    ⟨fun _ _ => ⟨fun a b _ => funext fun p => funext fun hp =>
+        (hX n (a p hp)).trans (hX n (b p hp)).symm,
+      fun b => ⟨b, funext fun p => funext fun hp => (hX n _).trans (hX n (b p hp)).symm⟩⟩⟩
+  product_groups_agree := fun _ => GroupIso.refl _
+  fromRational := fun x _ _ => x
+  fromProduct := fun c => c
+  commutes := fun _ => rfl
+
+/-- That square is a pullback. -/
+noncomputable def FractalSquarePullback.ofTrivialGroups (X : HomotopyType.{u})
+    (hX : ∀ n, ∀ x : (X.homotopyGroup n).carrier, x = (X.homotopyGroup n).zero) :
+    FractalSquarePullback X (FractalSquare.ofTrivialGroups X hX) where
+  reconstruct := fun r _ _ => r
+  rational_reconstruct := fun _ _ _ => rfl
+  complete_reconstruct := fun _ _ h p hp => congrFun (congrFun h p) hp
+  reconstruct_id := fun _ => rfl
 
 /-! ## Localization Relation -/
 
