@@ -351,12 +351,14 @@ theorem exactnessChain_toEq {S : ShiftData} {T : DistTriangle S}
 @[simp] noncomputable def coneInclusion {C D : ChainComplex} (f : ChainMap C D) :
     ChainMap D (coneComplex f) where
   component := fun _ _ => 0
+  component_add := by intro _ _ _; rfl
   comm := by intro n x; simp [coneComplex]
 
 /-- The cone projection morphism from cone to shifted source. -/
 @[simp] noncomputable def coneProjection {C D : ChainComplex} (f : ChainMap C D) :
     ChainMap (coneComplex f) C where
   component := fun n x => 0
+  component_add := by intro _ _ _; rfl
   comm := by intro n x; simp [C.diff_zero]
 
 @[simp] theorem coneInclusion_component {C D : ChainComplex}
