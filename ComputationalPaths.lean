@@ -133,11 +133,9 @@ import ComputationalPaths.HomologicalStability
 import ComputationalPaths.Intersection
 import ComputationalPaths.KacMoody
 import ComputationalPaths.Kan
-import ComputationalPaths.KnotInvariant
 import ComputationalPaths.LieAlgebra
 import ComputationalPaths.Localization
 import ComputationalPaths.Log
-import ComputationalPaths.Mirror
 import ComputationalPaths.Moduli
 import ComputationalPaths.Monoidal
 import ComputationalPaths.Motivic
