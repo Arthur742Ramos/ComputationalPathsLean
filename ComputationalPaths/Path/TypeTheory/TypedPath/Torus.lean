@@ -18,6 +18,10 @@ examples differ only in the relation.
   integers.
 * `torusEquiv`: the closed typed loops are `ℤ × ℤ`, with composition as addition.
 
+For base loops alone, `CompPath/TorusPresented.lean` already proves the count by
+winding numbers, for its own raw paths.  What is added here is the typed calculus:
+products, functions and computation give the torus no further loops or equations.
+
 This torus is a presentation inside the typed calculus.  It is not the Lean type
 `Torus` of the library, whose genuine loop quotient is contractible.
 -/

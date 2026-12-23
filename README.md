@@ -113,6 +113,9 @@ Representative results and modules include:
   and genuine-vs-synthetic circle/torus no-bridge theorems)
 - `ComputationalPaths/Path/TypeTheory/TypedPath/` (a typed calculus of path terms
   with products and functions over a graph, where distinct loops stay distinct.
+  Over a groupoid presented by generators and relations, closed paths between
+  base points are the arrows of that groupoid (`presentedEquivTyped`).  For the
+  torus the closed loops are `ℤ × ℤ` (`torusEquiv`).
   Any two beta-eta computations between the same points are equal
   (`PathEq.coherence`), derived from two local triangles and the naturality
   rules.  Neither triangle follows from the other rules)
