@@ -276,7 +276,8 @@ theorem cayleyMetric_separated (P : GroupPresentation.{u}) : (cayleyMetric P).Se
   fun _ _ => eq_of_wordDist_eq_zero P
 
 /-- A hyperbolic group (Gromov): a group with finitely many generators whose Cayley graph is
-δ-hyperbolic for the word metric. -/
+δ-hyperbolic for the word metric.  The condition is about the given generators.  That it
+doesn't depend on their choice is a theorem that is not proved here. -/
 structure HyperbolicGroup.{u_1} extends GroupPresentation.{u_1} where
   /-- The generators. -/
   gens : List Gen
@@ -397,8 +398,9 @@ noncomputable def intHyperbolicGroup : HyperbolicGroup.{0} where
 /-- The integers as a word-hyperbolic group. -/
 noncomputable def intWordHyperbolic : WordHyperbolic.{0} := intHyperbolicGroup.toWordHyperbolic
 
-/-- **The free abelian group of rank two is not hyperbolic**, for any δ.  The points `(n, 0)`,
-`(n, n)` and `(0, n)` violate the four-point condition for `n > δ`. -/
+/-- **The free abelian group of rank two is not hyperbolic**, for any δ, with its two standard
+generators.  The points `(n, 0)`, `(n, n)` and `(0, n)` violate the four-point condition for
+`n > δ`. -/
 theorem plane_not_hyperbolic (G : HyperbolicGroup.{0}) :
     G.toGroupPresentation ≠ freeAbelian Bool := by
   obtain ⟨P, gens, hgens, δ, h⟩ := G
@@ -434,7 +436,8 @@ structure QuasiGeodesic {X : Type u} (M : MetricData X) (lam eps : Nat) where
 
 /-- The Morse Lemma as a statement: in a δ-hyperbolic space, every quasi-geodesic stays
 within a bounded distance of any geodesic segment with the same endpoints, with one bound for
-all of them (Bridson and Haefliger, III.H.1.7).  It is not proved here. -/
+all of them.  This is one half of the theorem of Bridson and Haefliger, III.H.1.7, which bounds
+the Hausdorff distance of the two.  It is not proved here. -/
 noncomputable def MorseLemma {X : Type u} (H : DeltaHyperbolic X) (lam eps : Nat) : Prop :=
   ∃ R : Nat,
     ∀ (qg : QuasiGeodesic H.toMetricData lam eps)

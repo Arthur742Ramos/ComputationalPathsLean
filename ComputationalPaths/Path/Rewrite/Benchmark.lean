@@ -167,29 +167,30 @@ theorem wp_ex3 : ExprRwEq (.trans (.atom 0) .refl) (.atom 0) := by
 
 /-! ## Polygraph Dimension Summary -/
 
-/-- The polygraph has the following structure:
-    - 0-cells: Nat (atom indices)
-    - 1-cells: Expr (expression terms) — infinitely many
-    - 2-cells: CStep rules — 10 families + 3 congruence
-    - 3-cells: 48 families of critical pairs, which relate all parallel derivations
-      (`Polygraph.CriticalPairBasis.critical_cells_connect`)
+/-- The completed groupoid rules in numbers: ten names of rules and 48 families of critical
+pairs, each list complete and without repetition.  The rules are confluent and terminate, and
+two expressions are equivalent if and only if they have the same reduced word.
 
-    Cells of dimension four are not considered. -/
+The cells are those listed in `Polygraph/ThreeCells.lean`: expressions, derivations, and
+relations between derivations, which the critical pairs generate
+(`Polygraph.CriticalPairBasis.critical_cells_connect`). -/
 theorem polygraph_summary :
-    -- 10 base CStep rules
-    (10 : Nat) = 10 ∧
-    -- 3 congruence rules
-    (3 : Nat) = 3 ∧
-    -- 48 critical pair families
-    CriticalPairEnum.CPFamily.all.length = 48 ∧
-    -- All critical pairs joinable (→ confluence)
+    -- The names of the ten rules
+    (∃ l : List Polygraph.RuleName, l.length = 10 ∧ l.Nodup ∧ ∀ r, r ∈ l) ∧
+    -- The 48 families of critical pairs
+    (CriticalPairEnum.CPFamily.all.length = 48 ∧ CriticalPairEnum.CPFamily.all.Nodup ∧
+      ∀ f, f ∈ CriticalPairEnum.CPFamily.all) ∧
+    -- Confluence
     (∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d) ∧
     -- Termination
     WellFounded (fun q p : Expr => GroupoidConfluence.CStepProp p q) ∧
-    -- Decidable word problem
-    (∀ e₁ e₂ : Expr, ExprRwEq e₁ e₂ ∨ ¬ ExprRwEq e₁ e₂) := by
-  exact ⟨rfl, rfl, rfl, confluence, cstep_termination,
-    fun e₁ e₂ => if h : ExprRwEq e₁ e₂ then Or.inl h else Or.inr h⟩
+    -- The word problem, solved by reduced words
+    (∀ e₁ e₂ : Expr, ExprRwEq e₁ e₂ ↔ toRW e₁ = toRW e₂) :=
+  ⟨⟨[.symm_refl, .symm_symm, .trans_refl_left, .trans_refl_right, .trans_symm, .symm_trans,
+      .symm_trans_congr, .trans_assoc, .trans_cancel_left, .trans_cancel_right], rfl,
+      by decide, fun r => by cases r <;> decide⟩,
+    CriticalPairEnum.critical_pair_family_count, confluence, cstep_termination,
+    fun e₁ e₂ => (toRW_eq_iff_exprRwEq e₁ e₂).symm⟩
 
 /-! ## Formalization Effort Summary
 

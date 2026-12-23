@@ -21,7 +21,7 @@ pairs of derivations.
    the structural relation.
 3. `nine_families_not_enough`: the nine families with names of their own in
    `Generator3CellT` do not relate all parallel derivations.  All 48 families do: see
-   `CoherentPresentation.critical_cells_connect`.
+   `CriticalPairBasis.critical_cells_connect`.
 
 ## References
 
@@ -455,7 +455,7 @@ inductive Generator3CellT : {e₁ e₂ : Expr} → RwEqDeriv e₁ e₂ → RwEqD
 
 /-- 3-cells as data: the structural relation and the critical-pair generators, closed under
 composition and contexts.  Any two parallel derivations are joined by such a cell
-(`CoherentPresentation.nonempty_derivEquivT`). -/
+(`CriticalPairBasis.nonempty_derivEquivT`). -/
 inductive DerivEquivT : {e₁ e₂ : Expr} → RwEqDeriv e₁ e₂ → RwEqDeriv e₁ e₂ → Type where
   | refl {e₁ e₂ : Expr} (d : RwEqDeriv e₁ e₂) : DerivEquivT d d
   | symm {e₁ e₂ : Expr} {d₁ d₂ : RwEqDeriv e₁ e₂} :

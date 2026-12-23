@@ -17,6 +17,7 @@ the result.
    critical cells fill.
 4. `quotient_is_free_group`: expressions modulo the rules have the universal property of
    the free group on the atoms.
+5. `evalPath`: the value of a derivation in a group, a `Path` between the values of its ends.
 
 The `gen3_` definitions give the confluence diagrams of nine of the critical pairs by hand.
 
@@ -331,6 +332,29 @@ theorem evalExpr_step {G : Type u} {mul : G → G → G} {one : G} {inv : G → 
   | symm_congr _ ih => simp only [evalExpr, ih]
   | trans_congr_left _ _ ih => simp only [evalExpr, ih]
   | trans_congr_right _ _ ih => simp only [evalExpr, ih]
+
+/-- The value of a derivation in a group: a `Path` between the values of its two ends.  Each rule
+gives one step, and `symm`, composition and contexts go to the operations on `Path`s. -/
+noncomputable def evalPath {G : Type u} {mul : G → G → G} {one : G} {inv : G → G}
+    (h : GroupLaws mul one inv) (g : Nat → G) : {p q : Expr} → RwEqDeriv p q →
+      Path (evalExpr mul one inv g p) (evalExpr mul one inv g q)
+  | _, _, .symm_refl => .stepChain (evalExpr_step h g .symm_refl)
+  | _, _, .symm_symm p => .stepChain (evalExpr_step h g (.symm_symm p))
+  | _, _, .trans_refl_left p => .stepChain (evalExpr_step h g (.trans_refl_left p))
+  | _, _, .trans_refl_right p => .stepChain (evalExpr_step h g (.trans_refl_right p))
+  | _, _, .trans_symm p => .stepChain (evalExpr_step h g (.trans_symm p))
+  | _, _, .symm_trans p => .stepChain (evalExpr_step h g (.symm_trans p))
+  | _, _, .symm_trans_congr p q => .stepChain (evalExpr_step h g (.symm_trans_congr p q))
+  | _, _, .trans_assoc p q r => .stepChain (evalExpr_step h g (.trans_assoc p q r))
+  | _, _, .trans_cancel_left p q => .stepChain (evalExpr_step h g (.trans_cancel_left p q))
+  | _, _, .trans_cancel_right p q => .stepChain (evalExpr_step h g (.trans_cancel_right p q))
+  | _, _, .symm_congr d => Path.congrArg inv (evalPath h g d)
+  | _, _, .trans_congr_left r d =>
+      Path.congrArg (fun x => mul x (evalExpr mul one inv g r)) (evalPath h g d)
+  | _, _, .trans_congr_right p d =>
+      Path.congrArg (mul (evalExpr mul one inv g p)) (evalPath h g d)
+  | _, _, .symm d => Path.symm (evalPath h g d)
+  | _, _, .trans d₁ d₂ => Path.trans (evalPath h g d₁) (evalPath h g d₂)
 
 /-- Expressions modulo the rules. -/
 abbrev ExprQuotient := Rewrite.GroupoidConfluence.ExprRwQuot

@@ -1210,7 +1210,7 @@ This module establishes:
    - n = 0: the loop quotient is trivial (`bouquetPiOne_zero_trivial`)
    - n = 1: F₁ = ℤ (via `freeGroupOneEquivInt`)
 
-4. **The loop quotient is not the free group** (`no_piOneN_equiv_freeGroup`): it has one
+5. **The loop quotient is not the free group** (`no_piOneN_equiv_freeGroup`): it has one
    element for every n, and F_n has more than one for n ≥ 1.
 
 Not proved: that F_n is the n-fold free product of ℤ.
