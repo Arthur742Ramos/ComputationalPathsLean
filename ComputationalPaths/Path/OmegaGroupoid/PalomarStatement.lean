@@ -1,12 +1,12 @@
 /-
 # Publication boundary for the computational-path omega-groupoid
 
-This file is the deliberately small statement-facing boundary for the
-Palomar artifact.  It packages the repository's actual proof-relevant
-computational-path developments rather than introducing a second toy cell
-calculus.
+This file states, in one record, what the library proves about the derivation tower and
+its RwEq-level presentation.  It was written for a Palomar submission.  The current
+submission is a different one, the associativity certificate in `Challenge.lean` and
+`Solution.lean`, and doesn't use this file.
 
-The selected certificate has two synchronized presentations:
+The certificate has two presentations:
 
 * the Type-valued derivation tower, in dimensions up to five, with core rewrite
   steps that decrease an explicit measure, and two normalizers: `normalizeDeriv`
@@ -32,17 +32,20 @@ What some fields do and do not say:
   `normalizeDeriv` is a strict normal form.  Such an output can still contain a
   step next to its inverse (`normalizeDeriv_not_coreIrreducible`).
 * `normalization_irreducible` is about `strict_normalize`.  It can fail: with
-  `normalizeDeriv` in its place it is false (`normalizeDeriv_not_coreIrreducible`).
+  `normalizeDeriv` in its place it is false as soon as `A` has a point
+  (`normalizeDeriv_not_coreIrreducible`).
   `normalization_reduced_word` says which word the output spells.  Neither says that
   core rewrites lead from a derivation to its normal form.
 * `presentation_laws` ties the pentagon and triangle routes of `presentation_omega` to
   its associator and unitors.  Those equations can fail
   (`presentation_omega_ne_swappedPentagon`).  Its other laws ask for 3-cells.
+* `presentation_is_canonical` fixes the presentation, so `presentation_laws` is a statement
+  about computational paths and not about some record that satisfies them.
 * Any two parallel paths are joined by a derivation, and any two parallel
   derivations by a 3-cell (`contractible_from_level_two`).  The content of the route
   fields is therefore which routes they name, which the `_eq` fields fix, and not that
-  their ends can be joined.  For the same reason the two bridge fields choose a 3-cell
-  and add no condition.
+  their ends can be joined.  For the same reason `presentation_bridge` and all fields
+  that ask only for a 3-cell add no condition: they choose a cell.
 
 The weak omega-groupoid in all dimensions, as an algebra for a normalized
 contractible globular operad, is not part of this certificate.  It is
@@ -93,16 +96,14 @@ structure OmegaGroupoidCertificate (A : Type u) where
     derivation_omega.stabilization =
       _root_.ComputationalPaths.Path.OmegaGroupoid.stabilization_theorem A
 
-  /- The presentation is on the path operations, and its associator, unitors and routes
-  satisfy the laws of a bicategory with invertible 2-cells, up to 3-cells. -/
-  presentation_id : ∀ a : A, presentation_omega.id₁ a = Path.refl a
-  presentation_comp : ∀ {a b c : A} (f : Path a b) (g : Path b c),
-    presentation_omega.comp₁ f g = Path.trans f g
-  presentation_inv : ∀ {a b : A} (f : Path a b),
-    presentation_omega.inv₁ f = Path.symm f
+  /- The presentation is the one of computational paths, and its associator, unitors and
+  routes satisfy the laws of a bicategory with invertible 2-cells, up to 3-cells. -/
+  presentation_is_canonical :
+    presentation_omega =
+      _root_.ComputationalPaths.Path.OmegaGroupoid.compPathOmegaWeakGroupoid A
   presentation_laws : presentation_omega.CoherenceLaws
 
-  /- The Type-valued 2-cell presentation and its exact RwEq interface. -/
+  /- Derivations and `RwEq` certificates are the same data. -/
   presentation_bridge : ∀ {a b : A} {p q : Path a b},
     Nonempty
         (_root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂ p q) ↔
@@ -111,6 +112,11 @@ structure OmegaGroupoidCertificate (A : Type u) where
     _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂ p q → RwEq p q
   two_cell_complete : ∀ {a b : A} {p q : Path a b},
     RwEq p q → _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂ p q
+  two_cell_sound_eq : ∀ {a b : A} {p q : Path a b}
+    (d : _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂ p q),
+    two_cell_sound d = _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂.toRwEq d
+  two_cell_complete_eq : ∀ {a b : A} {p q : Path a b} (h : RwEq p q),
+    two_cell_complete h = _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂.ofRwEq h
   two_cell_to_rw_eq_roundtrip : ∀ {a b : A} {p q : Path a b}
     (h : RwEq p q),
     _root_.ComputationalPaths.Path.OmegaGroupoid.Derivation₂.toRwEq
@@ -276,14 +282,14 @@ noncomputable def omegaGroupoidCertificate (A : Type u) : OmegaGroupoidCertifica
   derivation_cells_are_explicit := rfl
   derivation_cells_are_tower_cells := compPathStabilizedOmegaGroupoid_hasTowerCells A
   stabilization_is_canonical := rfl
-  presentation_id _ := rfl
-  presentation_comp _ _ := rfl
-  presentation_inv _ := rfl
+  presentation_is_canonical := rfl
   presentation_laws := compPathCoherenceLaws A
   presentation_bridge :=
     ⟨fun ⟨d⟩ => ⟨d.toRwEq⟩, fun ⟨h⟩ => ⟨Derivation₂.ofRwEq h⟩⟩
   two_cell_sound := Derivation₂.toRwEq
   two_cell_complete := Derivation₂.ofRwEq
+  two_cell_sound_eq _ := rfl
+  two_cell_complete_eq _ := rfl
   two_cell_to_rw_eq_roundtrip := Derivation₂.toRwEq_ofRwEq
   two_cell_reification_roundtrip := Derivation₂.ofRwEq_toRwEq
   normalization_core d := ⟨normalizeDeriv_is_strict d, kboWeight_pos d⟩
