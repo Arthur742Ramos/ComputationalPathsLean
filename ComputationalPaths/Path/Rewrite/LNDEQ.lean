@@ -903,7 +903,7 @@ noncomputable def critical_pair_tt_lrr_join_rweq {A : Type u} {a b c : A}
 
 /-- The two reducts of the `tt/rrr` overlap have a common reduct.  That its normalization is
 normal holds for any path and is not termination of rewriting. -/
-theorem critical_pair_tt_rrr_join_normal {A : Type u} {a b c : A}
+theorem critical_pair_tt_rrr_join_normalize_isNormal {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
     ∃ s,
       Rw (Builder.instTt (A := A) (p := p) (q := q) (r := Path.refl c)).q s ∧
@@ -914,7 +914,7 @@ theorem critical_pair_tt_rrr_join_normal {A : Type u} {a b c : A}
 
 /-- The two reducts of the `tt/lrr` overlap have a common reduct.  That its normalization is
 normal holds for any path and is not termination of rewriting. -/
-theorem critical_pair_tt_lrr_join_normal {A : Type u} {a b c : A}
+theorem critical_pair_tt_lrr_join_normalize_isNormal {A : Type u} {a b c : A}
     (q : Path a b) (r : Path b c) :
     ∃ s,
       Rw (Builder.instTt (A := A) (p := Path.refl a) (q := q) (r := r)).q s ∧
@@ -981,10 +981,10 @@ noncomputable def confluence_bridge_tt_lrr_sound_complete {A : Type u} {a b c : 
 alias critical_pair_tt_rrr_sound_complete_termination := critical_pair_tt_rrr_sound_complete_normal
 @[deprecated critical_pair_tt_lrr_sound_complete_normal (since := "2026-12-23")]
 alias critical_pair_tt_lrr_sound_complete_termination := critical_pair_tt_lrr_sound_complete_normal
-@[deprecated critical_pair_tt_rrr_join_normal (since := "2026-12-23")]
-alias critical_pair_tt_rrr_join_termination := critical_pair_tt_rrr_join_normal
-@[deprecated critical_pair_tt_lrr_join_normal (since := "2026-12-23")]
-alias critical_pair_tt_lrr_join_termination := critical_pair_tt_lrr_join_normal
+@[deprecated critical_pair_tt_rrr_join_normalize_isNormal (since := "2026-12-23")]
+alias critical_pair_tt_rrr_join_termination := critical_pair_tt_rrr_join_normalize_isNormal
+@[deprecated critical_pair_tt_lrr_join_normalize_isNormal (since := "2026-12-23")]
+alias critical_pair_tt_lrr_join_termination := critical_pair_tt_lrr_join_normalize_isNormal
 
 end LNDEQ
 end Rewrite

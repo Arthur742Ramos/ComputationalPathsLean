@@ -93,7 +93,7 @@ noncomputable def modalUnitPath (M : Modality) {A : Type u} (a : A) :
     Path (M.unit a) (M.unit a) :=
   Path.refl (M.unit a)
 
-/-! ## Reflective subuniverse -/
+/-! ## Classes of types closed under path classes -/
 
 /-- A class of types closed under path classes.  This is one closure property of
 reflective subuniverses, without a reflector.  The reflective subuniverses are the
