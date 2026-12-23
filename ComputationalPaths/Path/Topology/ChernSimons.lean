@@ -1,17 +1,22 @@
 /-
 # Chern-Simons theory via computational paths
-+
+
 This module records a lightweight Chern-Simons setup in the computational-paths
 framework. We keep the data abstract: a space of connections with curvature,
 a Chern-Simons functional, a gauge action, and the resulting moduli of flat
-connections. Gauge equivalence is represented by explicit path witnesses.
-+
+connections. Gauge equivalence is represented by explicit path witnesses.  No path
+integral is defined, so a `WittenInvariant` is only a function on flat classes with
+a given value at one of them.
+
 ## Key Results
 - `ConnectionSpace`: connections with curvature and Chern-Simons functional
 - `GaugePath`: path-valued gauge equivalence
 - `FlatModuli`: quotient of flat connections by gauge equivalence
-- `WittenInvariant`: invariant structure on flat moduli
-+
+- `WittenInvariant`: a normalized function on flat moduli
+- `WittenInvariant.eq_of_gaugePath`: it has the normalized value on the whole gauge
+  class of the chosen connection
+- `chernSimonsInvariant`: the Chern-Simons functional as an example
+
 ## References
 - Chern-Simons, "Characteristic Forms and Geometric Invariants"
 - Witten, "Quantum Field Theory and the Jones Polynomial"
@@ -141,33 +146,58 @@ noncomputable def FlatModuli (T : ConnectionSpace B G S) : Type _ :=
 
 /-! ## Witten invariants -/
 
-/-- Witten's invariant structure on flat moduli. -/
-structure WittenInvariant (T : ConnectionSpace B G S) where
+/-- A function on the gauge classes of flat connections that has the value `one` at the class of
+the connection `vacuum`, as Witten's invariant is normalized at the trivial connection.  Nothing
+else about Witten's invariant is recorded. -/
+structure WittenInvariant (T : ConnectionSpace B G S) (vacuum : FlatConnection T)
+    (one : T.Scalar) where
   /-- The invariant assigned to a flat gauge class. -/
   invariant : FlatModuli T → T.Scalar
-  /-- The normalization constant of the invariant. -/
-  normValue : Int
-  /-- Formal normalization constraint: the invariant is normalized so that its
-      normalization constant equals `1` (e.g. `Z(S³) = 1`) — a genuine `Int`
-      computational path (replacing the `True` placeholder). -/
-  normalization : Path normValue 1
+  /-- The normalization: the value at the class of `vacuum` is `one`. -/
+  normalization : Path (invariant (Quot.mk _ vacuum)) one
+
+/-- The invariant has the normalized value at every flat connection that is gauge equivalent to
+the chosen one. -/
+noncomputable def WittenInvariant.eq_of_gaugePath {T : ConnectionSpace B G S}
+    {vacuum : FlatConnection T} {one : T.Scalar} (W : WittenInvariant T vacuum one)
+    (A : FlatConnection T) (h : GaugePath T vacuum.conn A.conn) :
+    Path (W.invariant (Quot.mk _ A)) one :=
+  Path.trans
+    (Path.symm (Path.congrArg W.invariant
+      (Path.stepChain (Quot.sound (r := flatGaugeRel (T := T)) (gaugePath_to_orbit T h)))))
+    W.normalization
+
+/-- The Chern-Simons functional is gauge invariant, so it is a function on flat classes.  It is
+normalized by its value at the chosen connection. -/
+noncomputable def chernSimonsInvariant (T : ConnectionSpace B G S) (vacuum : FlatConnection T) :
+    WittenInvariant T vacuum (T.cs vacuum.conn) where
+  invariant := Quot.lift (fun A => T.cs A.conn) (by
+    rintro A A' ⟨g, h⟩
+    exact ((T.cs_gauge g A.conn).toEq.symm).trans (_root_.congrArg T.cs h))
+  normalization := Path.refl _
 
 /-! ## Summary
 
 We packaged abstract Chern-Simons data as a space of connections with curvature,
 introduced path-valued gauge equivalence, defined flat moduli as a quotient,
-and recorded Witten's invariant structure on the moduli.
+and defined normalized functions on the moduli.
 -/
 
 
-/-! ## Path lemmas -/
+/-! ## Path lemmas
 
+These are laws of paths in any type.  They have no relation to Chern-Simons theory, and the first
+three only say that a path is equal to itself. -/
+
+/-- The constant path is equal to itself. -/
 theorem chern_simons_path_refl {α : Type u} (x : α) : Path.refl x = Path.refl x :=
   rfl
 
+/-- The reverse of a path is equal to itself. -/
 theorem chern_simons_path_symm {α : Type u} {x y : α} (h : Path x y) : Path.symm h = Path.symm h :=
   rfl
 
+/-- The composite of two paths is equal to itself. -/
 theorem chern_simons_path_trans {α : Type u} {x y z : α}
     (h₁ : Path x y) (h₂ : Path y z) : Path.trans h₁ h₂ = Path.trans h₁ h₂ :=
   rfl
