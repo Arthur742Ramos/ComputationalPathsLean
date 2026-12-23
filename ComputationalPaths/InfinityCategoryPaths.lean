@@ -1471,6 +1471,14 @@ def InfNatTrans.components {C D : QCat} {F G : SMap C.under D.under} (η : InfNa
 /-- A natural equivalence between functors of quasi-categories. -/
 abbrev InfNatIso (C D : QCat) (F G : SMap C.under D.under) := SMap.NatEquiv F G
 
+/-- The transformation of an equivalence. -/
+def InfNatIso.forward {C D : QCat} {F G : SMap C.under D.under} (e : InfNatIso C D F G) :
+    InfNatTrans C D F G := SMap.NatEquiv.forward e
+
+/-- The inverse transformation. -/
+def InfNatIso.backward {C D : QCat} {F G : SMap C.under D.under} (e : InfNatIso C D F G) :
+    InfNatTrans C D G F := SMap.NatEquiv.backward e
+
 /-- The ∞-category of functors from `C` to `D`: the simplicial set of maps, with fillers for
 its inner horns.  The fillers always exist (*Higher Topos Theory*, Proposition 1.2.7.3), but
 that is not proved here, so they are a field. -/
@@ -1842,6 +1850,264 @@ def SMap.op {X : SSet.{u}} {Y : SSet.{v}} (F : SMap X Y) : SMap X.op Y.op where
   mapCells := fun σ => F.mapCells σ
   comm_face := fun i σ => F.comm_face i.rev σ
   comm_degen := fun i σ => F.comm_degen i.rev σ
+
+namespace SSet
+
+variable {K : SSet.{u}} {X : SSet.{v}} {Y : SSet.{w}}
+
+/-- The image of a family of cocones under a map. -/
+def CoconeCell.postcomp {n : Nat} (T : CoconeCell K X n) (G : SMap X Y) : CoconeCell K Y n where
+  map := G.comp T.map
+  tip := G.comp T.tip
+  map_tip := fun k a => _root_.congrArg G.mapCells (T.map_tip k a)
+
+/-- The edge of a cocone from the diagram at `k` to the tip. -/
+def Cocone.injection (c : Cocone K X) (k : K.cells 0) : X.cells 1 :=
+  c.map.mapCells ((K.degen 0 k, arrow), nerveConst 0 1)
+
+theorem Cocone.injection_source (c : Cocone K X) (k : K.cells 0) :
+    X.face 1 (c.injection k) = (c.diagram 0).mapCells k := by
+  refine (c.map.comm_face 1 _).symm.trans ?_
+  refine _root_.congrArg c.map.mapCells
+    (Prod.ext (Prod.ext (K.face_degen_succ 0 k) (Subtype.ext (funext fun t => ?_))) rfl)
+  obtain rfl : t = 0 := Subsingleton.elim (α := Fin 1) _ _
+  rfl
+
+theorem Cocone.injection_target (c : Cocone K X) (k : K.cells 0) :
+    X.face 0 (c.injection k) = c.tipVertex 0 := by
+  refine (c.map.comm_face 0 _).symm.trans (Eq.trans ?_ (c.map_tip k (nerveConst 0 0)))
+  refine _root_.congrArg c.map.mapCells
+    (Prod.ext (Prod.ext (K.face_degen_self 0 k) (Subtype.ext (funext fun t => ?_))) rfl)
+  obtain rfl : t = 0 := Subsingleton.elim (α := Fin 1) _ _
+  rfl
+
+/-- Two cells of `Δ¹` with the same vertices are equal. -/
+theorem edge_ext {n : Nat} {a b : (stdSimplex n).cells 1} (h0 : a.1 0 = b.1 0)
+    (h1 : a.1 1 = b.1 1) : a = b := by
+  refine Subtype.ext (funext fun t => ?_)
+  rcases Fin.eq_zero_or_eq_succ t with rfl | ⟨s, rfl⟩
+  · exact h0
+  · obtain rfl : s = 0 := Subsingleton.elim (α := Fin 1) _ _
+    exact h1
+
+private theorem stdSimplex_zero_eq {m : Nat} (a : (stdSimplex 0).cells m) : a = nerveConst 0 m :=
+  Subtype.ext (funext fun _ => Subsingleton.elim (α := Fin 1) _ _)
+
+private theorem stdSimplex_vertex_eq {n : Nat} {a b : (stdSimplex n).cells 0}
+    (h : a.1 0 = b.1 0) : a = b :=
+  Subtype.ext (funext fun t => by
+    obtain rfl : t = 0 := Subsingleton.elim (α := Fin 1) _ _
+    exact h)
+
+/-- The edge between the tips of the two cocones in a 1-cell of cocones. -/
+def CoconeCell.tipEdge (T : CoconeCell K X 1) : X.cells 1 := T.tip.mapCells arrow
+
+theorem CoconeCell.tipEdge_source (T : CoconeCell K X 1) :
+    X.face 1 T.tipEdge = CoconeCell.tipVertex ((coconeCells K X).face 1 T) 0 :=
+  (T.tip.comm_face 1 arrow).symm.trans
+    (_root_.congrArg T.tip.mapCells (stdSimplex_vertex_eq rfl))
+
+theorem CoconeCell.tipEdge_target (T : CoconeCell K X 1) :
+    X.face 0 T.tipEdge = CoconeCell.tipVertex ((coconeCells K X).face 0 T) 0 :=
+  (T.tip.comm_face 0 arrow).symm.trans
+    (_root_.congrArg T.tip.mapCells (stdSimplex_vertex_eq rfl))
+
+/-- The triangles in a 1-cell of cocones under a fixed diagram `p`: for every vertex `k`, some
+edge is a composite of the injection of the first cocone and the edge between the tips, and
+also of an identity and the injection of the second cocone. -/
+theorem cocones_triangles {p : SMap K X} (T : (cocones p).cells 1) (k : K.cells 0) :
+    ∃ δ, X.IsComposite (Cocone.injection ((coconeCells K X).face 1 T.1) k) T.1.tipEdge δ ∧
+      X.IsComposite (X.idEdge (p.mapCells k))
+        (Cocone.injection ((coconeCells K X).face 0 T.1) k) δ := by
+  -- the square `Δ¹ × Δ¹` over the vertex `k`, cut along its diagonal
+  let s0 : (stdSimplex 1).cells 2 := (stdSimplex 1).degen 0 arrow
+  let s1 : (stdSimplex 1).cells 2 := (stdSimplex 1).degen 1 arrow
+  have kf : ∀ i, K.face i (K.constCell k 2) = K.degen 0 k := K.face_constCell k 1
+  have side : ∀ (i : Fin 3) (a b : (stdSimplex 1).cells 2),
+      X.face i (T.1.map.mapCells ((K.constCell k 2, a), b)) =
+        T.1.map.mapCells ((K.degen 0 k, (stdSimplex 1).face i a), (stdSimplex 1).face i b) :=
+    fun i a b => (T.1.map.comm_face i _).symm.trans
+      (_root_.congrArg T.1.map.mapCells (Prod.ext (Prod.ext (kf i) rfl) rfl))
+  have s02 : (stdSimplex 1).face 2 s0 = nerveConst 0 1 := edge_ext rfl rfl
+  have s00 : (stdSimplex 1).face 0 s0 = arrow := edge_ext rfl rfl
+  have s01 : (stdSimplex 1).face 1 s0 = arrow := edge_ext rfl rfl
+  have s12 : (stdSimplex 1).face 2 s1 = arrow := edge_ext rfl rfl
+  have s10 : (stdSimplex 1).face 0 s1 = nerveConst 1 1 := edge_ext rfl rfl
+  have s11 : (stdSimplex 1).face 1 s1 = arrow := edge_ext rfl rfl
+  refine ⟨T.1.map.mapCells ((K.degen 0 k, arrow), arrow),
+    ⟨T.1.map.mapCells ((K.constCell k 2, s1), s0), ?_, ?_, ?_⟩,
+    ⟨T.1.map.mapCells ((K.constCell k 2, s0), s1), ?_, ?_, ?_⟩⟩
+  · rw [side, s12, s02]
+    exact _root_.congrArg (fun b => T.1.map.mapCells ((K.degen 0 k, arrow), b))
+      (edge_ext rfl rfl)
+  · rw [side, s10, s00]; exact T.1.map_tip _ _
+  · rw [side, s11, s01]
+  · rw [side, s02, s12]; exact (T.2 _ _).trans (p.comm_degen 0 k)
+  · rw [side, s00, s10]
+    exact _root_.congrArg (fun b => T.1.map.mapCells ((K.degen 0 k, arrow), b))
+      (edge_ext rfl rfl)
+  · rw [side, s01, s11]
+
+/-- In a quasi-category the triangles with the injections commute. -/
+theorem cocones_isComposite {C : QCat.{v}} {p : SMap K C.under} (T : (cocones p).cells 1)
+    (k : K.cells 0) :
+    C.under.IsComposite (Cocone.injection ((coconeCells K C.under).face 1 T.1) k) T.1.tipEdge
+      (Cocone.injection ((coconeCells K C.under).face 0 T.1) k) := by
+  obtain ⟨δ, hδ, hδ'⟩ := cocones_triangles T k
+  have h2 := C.compositionSystem.idn_comp
+    (Cocone.injection ((coconeCells K C.under).face 0 T.1) k)
+  have h3 : C.src (Cocone.injection ((coconeCells K C.under).face 0 T.1) k) = p.mapCells k :=
+    (Cocone.injection_source _ k).trans (T.2 k _)
+  change C.under.IsComposite (C.idMor (C.src _)) _ _ at h2
+  rw [h3] at h2
+  exact Path.Homotopy.CompositionSystem.IsComp.congr_right (S := C.compositionSystem) hδ
+    (Path.Homotopy.CompositionSystem.IsComp.unique (S := C.compositionSystem) hδ' h2)
+
+/-- The same for cones, which are cocones in the opposite of a quasi-category: the projection
+of the second cone is a composite of the edge between the tips and the projection of the
+first. -/
+theorem cocones_op_isComposite {C : QCat.{v}} {p : SMap K C.under.op}
+    (T : (cocones p).cells 1) (k : K.cells 0) :
+    C.under.IsComposite T.1.tipEdge (Cocone.injection (X := C.under.op) ((coconeCells K C.under.op).face 1 T.1) k)
+      (Cocone.injection (X := C.under.op) ((coconeCells K C.under.op).face 0 T.1) k) := by
+  obtain ⟨δ, ⟨σ, h2, h0, h1⟩, ⟨τ, t2, t0, t1⟩⟩ := cocones_triangles T k
+  have hδ : C.under.IsComposite T.1.tipEdge
+      (Cocone.injection (X := C.under.op) ((coconeCells K C.under.op).face 1 T.1) k) δ := ⟨σ, h0, h2, h1⟩
+  have hδ' : C.under.IsComposite (Cocone.injection (X := C.under.op) ((coconeCells K C.under.op).face 0 T.1) k)
+      (C.under.idEdge (p.mapCells k)) δ := ⟨τ, t0, t2, t1⟩
+  have h2 := C.compositionSystem.comp_idn
+    (Cocone.injection (X := C.under.op) ((coconeCells K C.under.op).face 0 T.1) k)
+  have h3 : C.tgt (Cocone.injection (X := C.under.op) ((coconeCells K C.under.op).face 0 T.1) k) = p.mapCells k :=
+    (Cocone.injection_source (X := C.under.op) _ k).trans (T.2 k _)
+  change C.under.IsComposite _ (C.idMor (C.tgt _)) _ at h2
+  rw [h3] at h2
+  exact Path.Homotopy.CompositionSystem.IsComp.congr_right (S := C.compositionSystem) hδ
+    (Path.Homotopy.CompositionSystem.IsComp.unique (S := C.compositionSystem) hδ' h2)
+
+/-- Edges from an initial vertex to the same vertex are homotopic. -/
+theorem IsInitial.isComposite {Y : SSet.{u}} {v : Y.cells 0} (hv : Y.IsInitial v)
+    (e e' : Y.cells 1) (h1 : Y.face 1 e = v) (h1' : Y.face 1 e' = v)
+    (h0 : Y.face 0 e = Y.face 0 e') : Y.IsComposite e (Y.idEdge (Y.face 0 e)) e' := by
+  obtain ⟨σ, hσ⟩ := ((FaceSet.isInitial_iff _ _).mp hv) 1
+    (fun j : Fin 3 => if j = 0 then Y.idEdge (Y.face 0 e) else if j = 1 then e' else e)
+    (by
+      intro i j hij
+      match i, j, hij with
+      | ⟨0, _⟩, ⟨0, _⟩, _ => exact h0.symm.trans (Y.face_degen_self 0 _).symm
+      | ⟨0, _⟩, ⟨1, _⟩, _ => exact (Y.face_degen_succ 0 (Y.face 0 e)).symm
+      | ⟨1, _⟩, ⟨1, _⟩, _ => exact h1.trans h1'.symm) h1
+  exact ⟨σ, hσ 2, hσ 0, hσ 1⟩
+
+/-- A colimit cocone has a 1-cell to every cocone with the same diagram. -/
+theorem Cocone.IsColimit.exists_cell {c : Cocone K X} (hc : c.IsColimit) {p : SMap K X}
+    (hp : c.diagram 0 = p) (d : Cocone K X) (hd : d.diagram 0 = p) :
+    ∃ T : (cocones p).cells 1, (coconeCells K X).face 1 T.1 = c ∧
+      (coconeCells K X).face 0 T.1 = d := by
+  subst hp
+  let dv : (cocones (CoconeCell.diagram c 0)).cells 0 := ⟨d, fun {m} k a => by
+    rw [stdSimplex_zero_eq a]
+    exact _root_.congrArg (fun F : SMap K X => F.mapCells k) hd⟩
+  let cv : (cocones (CoconeCell.diagram c 0)).cells 0 := ⟨c, fun {m} k a => by
+    rw [stdSimplex_zero_eq a]; rfl⟩
+  obtain ⟨T, hT⟩ := ((FaceSet.isInitial_iff _ _).mp hc) 0
+    (fun j : Fin 2 => if j = 0 then dv else cv) trivial rfl
+  exact ⟨T, _root_.congrArg Subtype.val (hT 1), _root_.congrArg Subtype.val (hT 0)⟩
+
+/-- The 1-cell from a colimit cocone to a given cocone is unique up to homotopy; in particular
+the edges between the tips are homotopic. -/
+theorem Cocone.IsColimit.tipEdge_unique {c : Cocone K X} (hc : c.IsColimit) {p : SMap K X}
+    (hp : c.diagram 0 = p) (T T' : (cocones p).cells 1)
+    (h1 : (coconeCells K X).face 1 T.1 = c) (h1' : (coconeCells K X).face 1 T'.1 = c)
+    (h0 : (coconeCells K X).face 0 T.1 = (coconeCells K X).face 0 T'.1) :
+    X.IsComposite T.1.tipEdge (X.idEdge (X.face 0 T.1.tipEdge)) T'.1.tipEdge := by
+  subst hp
+  obtain ⟨σ, h2, h3, h4⟩ := IsInitial.isComposite hc T T' (Subtype.ext h1) (Subtype.ext h1')
+    (Subtype.ext h0)
+  have tip : ∀ (i : Fin 3) {R : (cocones (CoconeCell.diagram c 0)).cells 1},
+      (cocones (CoconeCell.diagram c 0)).face i σ = R →
+      X.face i (σ.1.tip.mapCells ⟨id, monotone_id⟩) = R.1.tipEdge := by
+    rintro i _ rfl
+    refine (σ.1.tip.comm_face i _).symm.trans (_root_.congrArg σ.1.tip.mapCells ?_)
+    exact Subtype.ext (funext fun t => _root_.congrArg i.succAbove (by
+      match t with
+      | ⟨0, _⟩ => rfl
+      | ⟨1, _⟩ => rfl))
+  refine ⟨σ.1.tip.mapCells ⟨id, monotone_id⟩, tip 2 h2, (tip 0 h3).trans ?_, tip 1 h4⟩
+  rw [T.1.tipEdge_target]
+  refine Eq.trans ?_ ((CoconeCell.tip ((coconeCells K X).face 0 T.1)).comm_degen 0 (nerveConst 0 0))
+  exact _root_.congrArg (CoconeCell.tip ((coconeCells K X).face 0 T.1)).mapCells
+    (Subtype.ext (funext fun _ => Subsingleton.elim (α := Fin 1) _ _))
+
+/-- A colimit cocone `c` has an edge `e` from its tip to the tip of every cocone `d` with the
+same diagram.  For every vertex `k` of the diagram, some edge is a composite of the injection
+of `c` and `e`, and also of an identity and the injection of `d`. -/
+theorem Cocone.IsColimit.exists_edge {c : Cocone K X} (hc : c.IsColimit) (d : Cocone K X)
+    (hd : d.diagram 0 = c.diagram 0) :
+    ∃ e : X.cells 1, X.face 1 e = c.tipVertex 0 ∧ X.face 0 e = d.tipVertex 0 ∧
+      ∀ k : K.cells 0, ∃ δ, X.IsComposite (c.injection k) e δ ∧
+        X.IsComposite (X.idEdge ((c.diagram 0).mapCells k)) (d.injection k) δ := by
+  obtain ⟨T, h1, h0⟩ := hc.exists_cell rfl d hd
+  have h := cocones_triangles T
+  rw [h1, h0] at h
+  exact ⟨T.1.tipEdge,
+    T.1.tipEdge_source.trans (_root_.congrArg (fun a : Cocone K _ => a.tipVertex 0) h1),
+    T.1.tipEdge_target.trans (_root_.congrArg (fun a : Cocone K _ => a.tipVertex 0) h0), h⟩
+
+/-- In a quasi-category, a colimit cocone maps to every cocone with the same diagram, and the
+triangles with the injections commute. -/
+theorem Cocone.IsColimit.exists_triangles {C : QCat.{v}} {c : Cocone K C.under}
+    (hc : c.IsColimit) (d : Cocone K C.under) (hd : d.diagram 0 = c.diagram 0) :
+    ∃ e : C.Mor, C.src e = c.tipVertex 0 ∧ C.tgt e = d.tipVertex 0 ∧
+      ∀ k : K.cells 0, C.under.IsComposite (c.injection k) e (d.injection k) := by
+  obtain ⟨T, h1, h0⟩ := hc.exists_cell rfl d hd
+  have h := cocones_isComposite T
+  rw [h1, h0] at h
+  exact ⟨T.1.tipEdge,
+    T.1.tipEdge_source.trans (_root_.congrArg (fun a : Cocone K _ => a.tipVertex 0) h1),
+    T.1.tipEdge_target.trans (_root_.congrArg (fun a : Cocone K _ => a.tipVertex 0) h0), h⟩
+
+/-- A simplicial set is filtered if it has a vertex and every boundary of a simplex extends to
+the faces, other than the last, of a simplex one dimension higher: there is a cone over every
+boundary.  For quasi-categories this is the usual notion (*Higher Topos Theory*, Lemma
+5.3.1.12). -/
+def IsFiltered (X : SSet.{u}) : Prop :=
+  Nonempty (X.cells 0) ∧ ∀ (n : Nat) (x : Fin (n + 2) → X.cells n), X.IsSphere n x →
+    ∃ y : (j : Fin (n + 3)) → j ≠ Fin.last (n + 2) → X.cells (n + 1),
+      IsHorn X.toFaceSet (n + 1) (Fin.last (n + 2)) y ∧
+        ∀ i : Fin (n + 2), X.face (Fin.last (n + 1)) (y i.castSucc (Fin.castSucc_lt_last i).ne) =
+          x i
+
+/-- A point is filtered. -/
+theorem isFiltered_point : (SSet.discrete PUnit.{u + 1}).IsFiltered :=
+  ⟨⟨⟨⟩⟩, fun _ _ _ => ⟨fun _ _ => ⟨⟩, fun _ _ _ _ _ => rfl, fun _ => rfl⟩⟩
+
+/-- Two different points are not filtered: no vertex receives edges from both. -/
+theorem discrete_not_isFiltered {A : Type u} {a b : A} (hab : a ≠ b) :
+    ¬ (SSet.discrete A).IsFiltered := by
+  rintro ⟨-, h⟩
+  obtain ⟨y, hy, hx⟩ := h 0 (fun i => if i = 0 then a else b) trivial
+  have h0 : y (Fin.castSucc 0) _ = a := hx 0
+  have h1 : y (Fin.castSucc 1) _ = b := hx 1
+  have h2 := hy 0 0 (Fin.le_refl _) (Fin.castSucc_lt_last _).ne (by decide)
+  exact hab (h0.symm.trans (h2.symm.trans h1))
+
+/-- The simplicial set of `SSetData` with the simplicial identities. -/
+def ofData (S : Path.Homotopy.KanComplex.SSetData.{u})
+    (h : Path.Homotopy.KanComplex.SimplicialIdentities S) : SSet.{u} where
+  cells := S.obj
+  face := fun {n} i x => S.face n i x
+  face_face := fun {n} i j hij x =>
+    h.face_face n i.castSucc j.succ (Nat.lt_succ_of_le hij) x
+  degen := fun {n} i x => S.degen n i x
+  face_degen_self := fun {n} i x => h.face_degen_self n i x
+  face_degen_succ := fun {n} i x => h.face_degen_succ n i x
+  face_degen_lt := fun {n} i j hij x =>
+    h.face_degen_lt n i j.succ (Nat.lt_succ_of_le hij) x
+  face_degen_gt := fun {n} i j hij x =>
+    h.face_degen_gt n i.succ j (Nat.succ_lt_succ hij) x
+  degen_degen := fun {n} i j hij x => h.degen_degen n i j hij x
+
+end SSet
 
 structure QDiagram (J C : QCat) where
   map : SMap J.under C.under
@@ -2468,18 +2734,25 @@ structure InfTopos extends PresentableCat.{u} where
   descent : under.under.HasDescent.{u + 1, u}
   universalColimits : under.under.HasUniversalColimits.{u + 1, u}
 
-/-- In a simplicial set with one cell in each dimension every cocone is a colimit. -/
-theorem isColimit_discrete_unit {K : SSet.{u}} (c : K.Cocone (SSet.discrete PUnit.{v + 1})) :
-    c.IsColimit := by
+/-- In a simplicial set with at most one cell in each dimension every cocone is a colimit. -/
+theorem isColimit_of_subsingleton {K : SSet.{u}} {X : SSet.{v}}
+    [∀ n, Subsingleton (X.cells n)] (c : K.Cocone X) : c.IsColimit := by
   have hs : ∀ n, Subsingleton ((SSet.cocones (SSet.CoconeCell.diagram c 0)).cells n) :=
     fun n => ⟨fun S T => Subtype.ext (SSet.CoconeCell.ext
-      (SMap.ext fun _ _ => rfl) (SMap.ext fun _ _ => rfl))⟩
+      (SMap.ext fun _ _ => Subsingleton.elim _ _) (SMap.ext fun _ _ => Subsingleton.elim _ _))⟩
   have hn : ∀ n, Nonempty ((SSet.cocones (SSet.CoconeCell.diagram c 0)).cells n) :=
-    fun n => ⟨⟨⟨⟨fun _ => ⟨⟩, fun _ _ => rfl, fun _ _ => rfl⟩,
-      ⟨fun _ => ⟨⟩, fun _ _ => rfl, fun _ _ => rfl⟩, fun _ _ => rfl⟩, fun _ _ => rfl⟩⟩
+    fun n => ⟨(SSet.cocones (SSet.CoconeCell.diagram c 0)).constCell
+      ⟨c, fun _ _ => Subsingleton.elim _ _⟩ n⟩
   have : ∀ n, Subsingleton ((SSet.cocones (SSet.CoconeCell.diagram c 0)).toFaceSet.op.cells n) := hs
   have : ∀ n, Nonempty ((SSet.cocones (SSet.CoconeCell.diagram c 0)).toFaceSet.op.cells n) := hn
   exact isTerminal_of_subsingleton _ _
+
+/-- In a simplicial set with one cell in each dimension every cocone is a colimit. -/
+theorem isColimit_discrete_unit {K : SSet.{u}} (c : K.Cocone (SSet.discrete PUnit.{v + 1})) :
+    c.IsColimit := by
+  have : ∀ n, Subsingleton ((SSet.discrete PUnit.{v + 1}).cells n) :=
+    fun _ => inferInstanceAs (Subsingleton PUnit)
+  exact isColimit_of_subsingleton c
 
 /-- In a simplicial set with one cell in each dimension every square is a pullback. -/
 theorem isPullback_discrete_unit (Q : (SSet.discrete PUnit.{v + 1}).toFaceSet.Square) :
