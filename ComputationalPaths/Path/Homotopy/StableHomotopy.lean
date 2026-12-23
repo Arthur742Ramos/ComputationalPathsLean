@@ -191,7 +191,8 @@ noncomputable def stableAdjunction_succ (n : Nat) (X Y : Pointed) :
 
 /-! ## The adjunction for all n, and equivalence after suspension -/
 
-/-- The adjunction `[Σⁿ X, Y] ≅ [X, Ωⁿ Y]` for all `n`.
+/-- A bijection `[Σⁿ X, Y] ≅ [X, Ωⁿ Y]` for each `n`, with no naturality asked.  The iterated
+adjunction gives one.
 
 This is not a stable equivalence of `X` and `Y`: it exists for all `X` and `Y`, by
 `stableAdjunction_iterated`.  For an equivalence after suspension see `SuspensionEquiv`. -/

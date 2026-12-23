@@ -881,10 +881,17 @@ noncomputable def binomial_self_path (n : Nat) : Path (binomial n n) 1 :=
 These two said that a square of the zero class is zero.  The Cartan formula is
 `CupSteenrodData.cartan`. -/
 
+/-- `SteenrodData.sq_zero_elem`, with the argument names it had. -/
 @[deprecated SteenrodData.sq_zero_elem (since := "2026-12-23")]
-alias cartan_trivial := SteenrodData.sq_zero_elem
-@[deprecated SteenrodData.sq_zero_elem_path (since := "2026-12-23"), reducible]
-alias cartan_trivial_path := SteenrodData.sq_zero_elem_path
+theorem cartan_trivial {M : GradedF2Module} (S : SteenrodData M) (k n : Nat) :
+    S.sq k n (M.zero n) = M.zero (n + k) :=
+  S.sq_zero_elem k n
+
+/-- `SteenrodData.sq_zero_elem_path`, with the argument names it had. -/
+@[deprecated SteenrodData.sq_zero_elem_path (since := "2026-12-23")]
+noncomputable abbrev cartan_trivial_path {M : GradedF2Module} (S : SteenrodData M) (k n : Nat) :
+    Path (S.sq k n (M.zero n)) (M.zero (n + k)) :=
+  S.sq_zero_elem_path k n
 
 end SteenrodOperations
 end ComputationalPaths

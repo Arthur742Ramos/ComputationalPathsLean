@@ -378,7 +378,11 @@ theorem double_not_cIsomorphismOfPointedTypes_finite :
 /-! ## C-isomorphisms of abelian groups -/
 
 /-- A C-isomorphism in the sense of Serre: a homomorphism of abelian groups whose kernel
-and cokernel lie in the class. -/
+and cokernel lie in the class.
+
+`SerreClass` is a class of types, closed under every subtype and every quotient, such as the finite
+types of `finiteSerreClass`.  Serre's classes are closed only under subgroups and quotient groups,
+and some of them, such as the finite 2-groups, are no `SerreClass`. -/
 structure CIsomorphismOfGroups (C : SerreClass) {A B : Type u} [AddCommGroup A] [AddCommGroup B]
     (f : A →+ B) : Prop where
   /-- The kernel lies in C. -/
@@ -428,7 +432,8 @@ theorem not_cIsomorphismOfGroups_finite :
       (fun _ _ e => _root_.congrArg Subtype.val e)
   exact not_finite ℤ
 
-/-- So it is not a `CIsomorphismOfPointedTypes` either. -/
+/-- The constant map 0 on the integers, as a map of pointed types, is not an isomorphism modulo
+finite types: its kernel is infinite. -/
 theorem not_cIsomorphismOfPointedTypes_finite :
     ¬ CIsomorphismOfPointedTypes finiteSerreClass.{0} (fun _ : Int => (0 : Int)) 0 := fun h =>
   not_cIsomorphismOfGroups_finite
@@ -463,8 +468,11 @@ theorem double_cIsomorphismOfGroups_finite :
 
 `modC_hurewicz` returned the field of its input.  It was not the mod C Hurewicz theorem. -/
 
+/-- The field `ModCHurewiczData.cIsom`, with the argument names it had. -/
 @[deprecated ModCHurewiczData.cIsom (since := "2026-12-23")]
-alias modC_hurewicz := ModCHurewiczData.cIsom
+theorem modC_hurewicz {C : SerreClass} {G H : Type u} (data : ModCHurewiczData C G H) :
+    CIsomorphismOfPointedTypes C data.toFun data.oneH :=
+  data.cIsom
 
 @[deprecated CIsomorphismOfPointedTypes (since := "2026-12-23"), reducible]
 alias CIsomorphism := CIsomorphismOfPointedTypes
