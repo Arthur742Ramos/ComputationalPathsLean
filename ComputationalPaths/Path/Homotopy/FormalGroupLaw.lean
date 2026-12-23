@@ -19,7 +19,7 @@ translate between these laws and Mathlib's `FormalGroup`.
 | `LazardRing.coeff_ne_zero` | The universal law is not additive |
 | `QuillenTheorem` | A ring isomorphism `MU_* ≅ L` that respects the laws, as data |
 | `PTypicalFGL` | p-typical laws, with the p-series computed from the law |
-| `multiplicative_not_typical` | The multiplicative law is not p-typical for odd p |
+| `multiplicative_never_typical` | The multiplicative law is not p-typical for any p |
 | `HondaFormalGroup` | A p-typical law with `[p](x) = x^(p^n)` in characteristic p |
 | `FormalGroupLogExp` | Logarithm and exponential of a law |
 | `no_multiplicative_log` | The multiplicative law over the integers has no logarithm |
@@ -712,6 +712,62 @@ theorem multiplicative_not_typical {R : Type u} [CommRing R] [Nontrivial R] (p :
   rw [PowerSeries.coeff_X_pow, if_pos rfl, _root_.map_zero] at h4
   exact one_ne_zero h4
 
+/-- Nor is it 2-typical: for a primitive cube root of unity `ζ` the formal sum of `x`, `ζ x` and
+`ζ² x` is `(1 + x)(1 + ζ x)(1 + ζ² x) - 1 = x³`.  So the multiplicative law is not `p`-typical for
+any `p`. -/
+theorem multiplicative_never_typical {R : Type u} [CommRing R] [Nontrivial R] (p : Nat) :
+    ¬ IsPTypical (FormalGroup.𝔾ₘ : FormalGroup R) p := by
+  by_cases hp : p = 2
+  swap
+  · exact multiplicative_not_typical p hp
+  subst hp
+  intro h
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
+  let : Field (R ⧸ m) := Ideal.Quotient.field m
+  let q : Polynomial (R ⧸ m) := Polynomial.X ^ 2 + Polynomial.X + 1
+  have hd : q.degree = 2 := by
+    show (Polynomial.X ^ 2 + Polynomial.X + 1 : Polynomial (R ⧸ m)).degree = 2
+    compute_degree!
+  have : Nontrivial (AdjoinRoot q) := AdjoinRoot.nontrivial q (by rw [hd]; decide)
+  let ζ : AdjoinRoot q := AdjoinRoot.root q
+  have hζ : ζ ^ 2 + ζ + 1 = 0 := by
+    have h1 := AdjoinRoot.eval₂_root q
+    simpa [q] using h1
+  have h1 := h 3 Nat.prime_three (by decide) (AdjoinRoot q)
+    ((AdjoinRoot.of q).comp (Ideal.Quotient.mk m)) ζ (by
+      rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one]
+      linear_combination hζ)
+  have hF : (FormalGroup.𝔾ₘ : FormalGroup R).map
+      ((AdjoinRoot.of q).comp (Ideal.Quotient.mk m)) = FormalGroup.𝔾ₘ := by
+    apply FormalGroup.ext
+    simp
+  rw [hF] at h1
+  have hs : ∀ a : Fin 2 → PowerSeries (AdjoinRoot q), MvPowerSeries.HasSubst a →
+      MvPowerSeries.subst a (FormalGroup.𝔾ₘ : FormalGroup (AdjoinRoot q)).toPowerSeries =
+        a 0 + a 1 + a 0 * a 1 := by
+    intro a hh
+    rw [FormalGroup.𝔾ₘ_toPowerSeries, MvPowerSeries.subst_add hh, MvPowerSeries.subst_add hh,
+      MvPowerSeries.subst_mul hh, MvPowerSeries.subst_X hh, MvPowerSeries.subst_X hh]
+  have hr : ∀ n, rootSum (FormalGroup.𝔾ₘ : FormalGroup (AdjoinRoot q)) ζ (n + 1) =
+      rootSum FormalGroup.𝔾ₘ ζ n + PowerSeries.C (ζ ^ n) * PowerSeries.X +
+        rootSum FormalGroup.𝔾ₘ ζ n * (PowerSeries.C (ζ ^ n) * PowerSeries.X) := by
+    intro n
+    rw [rootSum, hs _ (rootSum_constantCoeff _ ζ n)]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  have h0 : rootSum (FormalGroup.𝔾ₘ : FormalGroup (AdjoinRoot q)) ζ 0 = 0 := rfl
+  have hC : (PowerSeries.C ζ : PowerSeries (AdjoinRoot q)) ^ 2 + PowerSeries.C ζ + 1 = 0 := by
+    have h2 := _root_.congrArg (PowerSeries.C (R := AdjoinRoot q)) hζ
+    simpa only [_root_.map_add, _root_.map_pow, _root_.map_one, _root_.map_zero] using h2
+  rw [hr, hr, hr, h0] at h1
+  simp only [_root_.map_pow, pow_zero, pow_one, _root_.map_one] at h1
+  have h3 : (PowerSeries.X : PowerSeries (AdjoinRoot q)) ^ 3 = 0 := by
+    set c : PowerSeries (AdjoinRoot q) := PowerSeries.C ζ with hc
+    linear_combination h1 - (PowerSeries.X + c * PowerSeries.X ^ 2 +
+      (c - 1) * PowerSeries.X ^ 3) * hC
+  have h4 := _root_.congrArg (PowerSeries.coeff 3) h3
+  rw [PowerSeries.coeff_X_pow, if_pos rfl, _root_.map_zero] at h4
+  exact one_ne_zero h4
+
 /-- The coefficient of `xⁿ` in the series `[m](x)` of a formal group law: the formal sum of `m`
 copies of `x`. -/
 noncomputable def multipleCoeff {R : Type u} {RR : CommRingData R} (F : FormalGroupLaw R RR)
@@ -763,7 +819,7 @@ noncomputable def PTypicalFGL.additive (p : Prime) {R : Type u} (RR : CommRingDa
 /-- The Honda formal group law Gamma_n of height n at p: a `p`-typical law with
 `[p](x) = x^(p^n)` over a ring of characteristic `p`.  No example is constructed here.  The
 multiplicative law has `[p](x) = x^p` modulo `p` (`multiplicative_multiple`), but it is not
-`p`-typical for odd `p`. -/
+`p`-typical (`multiplicative_never_typical`). -/
 structure HondaFormalGroup (p : Prime) (n : Nat) where
   /-- Base ring. -/
   ring : Type u

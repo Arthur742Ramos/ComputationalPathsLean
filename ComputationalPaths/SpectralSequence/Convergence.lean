@@ -8,7 +8,9 @@ the limit.
 
 The pages of `Pages` all have the same terms, and those are sets with a base element.  So the
 limiting terms are compared with cycles and boundaries of all pages at once, and the
-identification with the graded pieces is a bijection and not a homomorphism.
+identification with the graded pieces is a bijection that keeps the base element, and not a
+homomorphism.  When two permanent cycles have the same class is stated only if one of them is the
+base element, because sets have no differences.
 
 ## Key Results
 
@@ -67,6 +69,8 @@ structure Convergence (E : Pages.{u}) (D : Differentials E) where
   /-- Its fibres are the cosets of `F^{p+1}`. -/
   symbol_eq_iff : ∀ p q a b, symbol p q a = symbol p q b ↔
     a.1 - b.1 ∈ filtration (p + q) (p + 1)
+  /-- It sends zero to the class of the base element. -/
+  symbol_zero : ∀ p q, symbol p q 0 = embed p q (E.base p q)
   /-- Stabilization witness for shifted base terms. -/
   stabilizePath :
     ∀ (r p q : Nat),
@@ -109,6 +113,16 @@ theorem limit_trivial_of_abutment (p q : Nat) (h : ∀ a b : C.abutment (p + q),
   obtain ⟨a, rfl⟩ := C.symbol_surjective p q y
   obtain ⟨b, rfl⟩ := C.symbol_surjective p q y'
   exact _root_.congrArg _ (Subtype.ext (h _ _))
+
+/-- A permanent cycle that represents an element of `F^p` is a boundary on some page exactly if the
+element lies in `F^{p+1}`. -/
+theorem symbol_mem_iff (p q : Nat) (a : C.filtration (p + q) p) (x : E.term p q)
+    (hx : ∀ r, D.IsCycle r p q x) (h : C.symbol p q a = C.embed p q x) :
+    a.1 ∈ C.filtration (p + q) (p + 1) ↔ ∃ r, D.IsBoundary r p q x := by
+  let := C.group (p + q)
+  rw [← C.embed_eq_base_iff p q x hx, ← h, ← C.symbol_zero, C.symbol_eq_iff]
+  show _ ↔ a.1 - 0 ∈ _
+  rw [sub_zero]
 
 /-- Canonical limiting representative at a bidegree. -/
 noncomputable def eventualTerm (p q : Nat) : C.limit p q :=
@@ -171,6 +185,7 @@ noncomputable def trivialConvergence : Convergence trivialPages trivialDifferent
   symbol := fun _ _ _ => PUnit.unit
   symbol_surjective := fun _ _ _ => ⟨⟨PUnit.unit, trivial⟩, rfl⟩
   symbol_eq_iff := fun _ _ _ _ => ⟨fun _ => trivial, fun _ => rfl⟩
+  symbol_zero := fun _ _ => rfl
   stabilizePath := fun _ _ _ => Path.refl PUnit.unit
   stabilizeStep := fun _ _ _ => Path.Step.trans_refl_right (Path.refl PUnit.unit)
   boundaryToLimit := fun _ _ _ => Path.refl PUnit.unit
@@ -228,6 +243,7 @@ noncomputable def splitConvergence :
         rw [hi', h, sub_self]
     · intro h
       exact sub_eq_zero.1 (h ⟨p, by omega⟩ (Nat.lt_succ_self p))
+  symbol_zero := fun _ _ => rfl
   stabilizePath := fun _ _ _ => Path.refl _
   stabilizeStep := fun _ _ _ => Path.Step.trans_refl_right _
   boundaryToLimit := fun _ _ _ => Path.stepChain (zero_mul (M₀ := ZMod 2) _)

@@ -385,7 +385,11 @@ noncomputable def shiftCellsMap {X Y : Nat → Pointed.{v}} (f : ∀ m, PointedM
   | 0 => PointedMap.id onePoint
   | m + 1 => f m
 
-/-- Wedges of spheres, with maps that send spheres to spheres. -/
+/-- Wedges of spheres, with maps that send spheres to spheres.
+
+The cofibre here is the quotient of the target by the image.  For an inclusion of spheres that is
+the cofibre.  For a map that is not injective the cofibre of topology has more cells, coming from
+`ΣA`.  The exactness axiom concerns only `A → X → C_f` and holds with both. -/
 @[reducible] noncomputable def cellWedges : SpaceModel.{v} where
   Obj := Nat → Pointed.{v}
   Hom := fun X Y => ∀ m, PointedMap (X m) (Y m)

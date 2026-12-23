@@ -463,22 +463,24 @@ noncomputable def stablePi_five_trivial : ∀ x : StablePi 5, Path x () := fun x
 noncomputable def stablePi_seven_def : Path (StablePi 7) StableStems.Z240 :=
   Path.stepChain rfl
 
-/-- The eta class has order two in the first stable stem. -/
+/-- Two copies of the eta class are zero.  The exact order is in `etaTorsionCertificate`. -/
 noncomputable def stablePi_one_two_torsion :
     Path ((2 : Nat) • StableStems.eta) (0 : StableStems.StableStem1) :=
   Path.stepChain StableStems.two_eta_zero
 
-/-- The eta-squared class has order two in the second stable stem. -/
+/-- Two copies of the eta-squared class are zero.  The exact order is in
+`etaSquaredTorsionCertificate`. -/
 noncomputable def stablePi_two_two_torsion :
     Path ((2 : Nat) • StableStems.etaSquared) (0 : StableStems.StableStem2) :=
   Path.stepChain StableStems.two_etaSquared_zero
 
-/-- The nu class has order twenty-four in the third stable stem. -/
+/-- Twenty-four copies of the nu class are zero.  The exact order is in `nuTorsionCertificate`. -/
 noncomputable def stablePi_three_twentyfour_torsion :
     Path ((24 : Nat) • StableStems.nu) (0 : StableStems.StableStem3) :=
   Path.stepChain StableStems.twentyfour_nu_zero
 
-/-- The sigma class has order two hundred forty in the seventh stable stem. -/
+/-- Two hundred and forty copies of the sigma class are zero.  The exact order is in
+`sigmaTorsionCertificate`. -/
 noncomputable def stablePi_seven_twohundredforty_torsion :
     Path ((240 : Nat) • StableStems.sigma) (0 : StableStems.StableStem7) :=
   Path.stepChain StableStems.twohundredforty_sigma_zero

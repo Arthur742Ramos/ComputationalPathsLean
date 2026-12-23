@@ -360,6 +360,12 @@ structure WuFormula where
   steenrod : SteenrodData cohomology
   /-- The cup product. -/
   cup : ∀ p q, cohomology.carrier p → cohomology.carrier q → cohomology.carrier (p + q)
+  /-- It is additive in the first factor. -/
+  cup_add_left : ∀ p q x y z, cup p q (cohomology.add p x y) z =
+    cohomology.add _ (cup p q x z) (cup p q y z)
+  /-- It is additive in the second factor. -/
+  cup_add_right : ∀ p q x y z, cup p q x (cohomology.add q y z) =
+    cohomology.add _ (cup p q x y) (cup p q x z)
   /-- Poincaré duality: a class whose products with all classes of the complementary degree are
   zero is zero. -/
   duality : ∀ i, i ≤ dim → ∀ a : cohomology.carrier i,
@@ -401,9 +407,7 @@ theorem wuClass_vanish (i : Nat) (hi : i ≤ W.dim) (h : W.dim < 2 * i) :
   exact castDegree_eq_zero _ _ h1
 
 /-- The Wu classes are determined by the squares and the product. -/
-theorem wuClass_unique (hadd : ∀ p q x y z, W.cup p q (W.cohomology.add p x y) z =
-      W.cohomology.add _ (W.cup p q x z) (W.cup p q y z))
-    (i : Nat) (hi : i ≤ W.dim) (v : W.cohomology.carrier i)
+theorem wuClass_unique (i : Nat) (hi : i ≤ W.dim) (v : W.cohomology.carrier i)
     (hv : ∀ x, castDegree W.cohomology (Nat.add_sub_cancel' hi) (W.cup i (W.dim - i) v x) =
       castDegree W.cohomology (Nat.sub_add_cancel hi) (W.steenrod.sq i (W.dim - i) x)) :
     v = W.wuClass i := by
@@ -414,7 +418,7 @@ theorem wuClass_unique (hadd : ∀ p q x y z, W.cup p q (W.cohomology.add p x y)
     exact hxy
   have h0 : W.cohomology.add i v (W.wuClass i) = W.cohomology.zero i := by
     refine W.duality i hi _ fun x => ?_
-    rw [hadd, hc _ _ _ ((hv x).trans (W.wu_represents i hi x).toEq.symm), W.cohomology.add_self]
+    rw [W.cup_add_left, hc _ _ _ ((hv x).trans (W.wu_represents i hi x).toEq.symm), W.cohomology.add_self]
   calc v = W.cohomology.add i v (W.cohomology.zero i) := (W.cohomology.add_zero i v).symm
     _ = W.cohomology.add i (W.cohomology.add i v (W.wuClass i)) (W.wuClass i) := by
         rw [W.cohomology.add_assoc, W.cohomology.add_self]
@@ -507,6 +511,16 @@ noncomputable def projectiveCup : CupSteenrodData projectiveModule where
   cup_add_right := fun _ _ (x y y' : F2) => by
     show (x && xor y y') = xor (x && y) (x && y')
     cases x <;> cases y <;> cases y' <;> rfl
+  one := (true : F2)
+  cup_one := fun _ (x : F2) => by
+    show (x && true) = x
+    cases x <;> rfl
+  cup_comm := fun _ _ (x y : F2) => heq_of_eq (by
+    show (x && y) = (y && x)
+    cases x <;> cases y <;> rfl)
+  cup_assoc := fun _ _ _ (x y z : F2) => heq_of_eq (by
+    show ((x && y) && z) = (x && (y && z))
+    cases x <;> cases y <;> cases z <;> rfl)
   cartan := fun k p q x y => Path.stepChain (by
     refine Eq.trans ?_ (projective_cartanPartial k p q x y (k + 1) (Nat.le_refl _)).symm
     show (parity ((p + q).choose k) && _) = _
@@ -553,6 +567,8 @@ noncomputable def projectiveWu (n : Nat) (hn : n ≤ 8) : WuFormula.{0} where
   cohomology := projectiveModule
   steenrod := projectiveSteenrod
   cup := fun _ _ (x y : F2) => (x && y : F2)
+  cup_add_left := fun p q => projectiveCup.cup_add_left p q
+  cup_add_right := fun p q => projectiveCup.cup_add_right p q
   duality := fun i _ (a : F2) h => by
     have h1 : (a && true) = false := h (true : F2)
     show a = false

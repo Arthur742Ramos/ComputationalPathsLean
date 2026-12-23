@@ -90,7 +90,8 @@ theorem four_not_prime : ¬ ∃ p : Prime, p.val = 4 := by
   rintro ⟨⟨_, h⟩, rfl⟩
   exact absurd h (by decide)
 
-/-- The field `K(n)_* / (v_n - 1)`: the rational numbers for `n = 0`, and `𝔽_p` for `n > 0`. -/
+/-- The field over which `K(n)`-homology is a vector space once its grading is forgotten:
+`K(n)_* / (v_n - 1) = 𝔽_p` for `n > 0`, and `K(0)_* = ℚ`. -/
 def residueField (p : Prime) : Nat → Type
   | 0 => ℚ
   | _ + 1 => ZMod p.val
@@ -393,11 +394,22 @@ structure SpectraWithMaps (p : Prime) extends FiniteSpectra.{u} where
   comp : {X Y Z : Obj} → Hom Y Z → Hom X Y → Hom X Z
   /-- The identity has degree 0. -/
   degree_id : ∀ X, degree (id X) = 0
+  /-- The identity is neutral on the left. -/
+  id_comp : ∀ {X Y : Obj} (f : Hom X Y), comp (id Y) f = f
+  /-- The identity is neutral on the right. -/
+  comp_id : ∀ {X Y : Obj} (f : Hom X Y), comp f (id X) = f
+  /-- Composition is associative. -/
+  assoc : ∀ {W X Y Z : Obj} (h : Hom Y Z) (g : Hom X Y) (f : Hom W X),
+    comp (comp h g) f = comp h (comp g f)
   /-- Degrees add. -/
   degree_comp : ∀ {X Y Z : Obj} (g : Hom Y Z) (f : Hom X Y),
     degree (comp g f) = degree g + degree f
   /-- The null maps. -/
   IsNull : {X Y : Obj} → Hom X Y → Prop
+  /-- A null map followed by any map is null. -/
+  null_comp : ∀ {X Y Z : Obj} (g : Hom Y Z) (f : Hom X Y), IsNull f → IsNull (comp g f)
+  /-- Any map followed by a null map is null. -/
+  comp_null : ∀ {X Y Z : Obj} (g : Hom Y Z) (f : Hom X Y), IsNull g → IsNull (comp g f)
   /-- The action on `K(n)`-homology. -/
   act : (n : Nat) → {X Y : Obj} → Hom X Y →
     Matrix (Fin (dim n Y)) (Fin (dim n X)) (residueField p n)
@@ -423,6 +435,13 @@ theorem degree_iterate {X : S.Obj} (f : S.Hom X X) (k : Nat) :
   induction k with
   | zero => rw [iterate, S.degree_id, Nat.zero_mul]
   | succ k ih => rw [iterate, S.degree_comp, ih, Nat.succ_mul]
+
+/-- All later iterates of a map with a null iterate are null. -/
+theorem isNull_iterate_add {X : S.Obj} (f : S.Hom X X) (k j : Nat)
+    (h : S.IsNull (S.iterate f k)) : S.IsNull (S.iterate f (k + j)) := by
+  induction j with
+  | zero => exact h
+  | succ j ih => exact S.comp_null _ f ih
 
 /-- Iterates act by powers. -/
 theorem act_iterate (n : Nat) {X : S.Obj} (f : S.Hom X X) (k : Nat) :
@@ -545,8 +564,18 @@ noncomputable def typeMaps (p : Prime) : SpectraWithMaps.{0} p where
   id := fun _ => ⟨0, fun _ => 1⟩
   comp := fun g f => ⟨g.degree + f.degree, fun n => g.act n * f.act n⟩
   degree_id := fun _ => rfl
+  id_comp := fun f => TypeMap.ext (Nat.zero_add _) (funext fun n => Matrix.one_mul (f.act n))
+  comp_id := fun f => TypeMap.ext (Nat.add_zero _) (funext fun n => Matrix.mul_one (f.act n))
+  assoc := fun h g f => TypeMap.ext (Nat.add_assoc _ _ _)
+    (funext fun n => Matrix.mul_assoc (h.act n) (g.act n) (f.act n))
   degree_comp := fun _ _ => rfl
   IsNull := fun f => ∀ n, f.act n = 0
+  null_comp := fun g f h n => by
+    show g.act n * f.act n = 0
+    rw [h n, Matrix.mul_zero]
+  comp_null := fun g f h n => by
+    show g.act n * f.act n = 0
+    rw [h n, Matrix.zero_mul]
   act := fun n {_ _} f => f.act n
   act_id := fun _ _ => rfl
   act_comp := fun _ {_ _ _} _ _ => rfl

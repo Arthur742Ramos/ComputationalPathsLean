@@ -274,7 +274,7 @@ noncomputable def cartanPartial {M : GradedF2Module} (S : SteenrodData M)
           (cup (p + m) (q + (k - m)) (S.sq m p x) (S.sq (k - m) q y))
        else M.zero _)
 
-/-- Steenrod squares on a graded algebra: a bilinear cup product, with the Cartan formula and
+/-- Steenrod squares on a graded commutative ℤ/2-algebra, with the Cartan formula and
 `Sq^n x = x²` in degree `n`.  The Adem relations are not a field; see `AdemRelations`. -/
 structure CupSteenrodData (M : GradedF2Module) extends SteenrodData M where
   /-- The cup product. -/
@@ -285,6 +285,15 @@ structure CupSteenrodData (M : GradedF2Module) extends SteenrodData M where
   /-- It is additive in the second factor. -/
   cup_add_right : ∀ p q (x : M.carrier p) (y y' : M.carrier q),
     cup p q x (M.add q y y') = M.add (p + q) (cup p q x y) (cup p q x y')
+  /-- The unit, in degree 0. -/
+  one : M.carrier 0
+  /-- It is a unit. -/
+  cup_one : ∀ p (x : M.carrier p), cup p 0 x one = x
+  /-- The product is commutative, without signs since `2 = 0`. -/
+  cup_comm : ∀ p q (x : M.carrier p) (y : M.carrier q), HEq (cup p q x y) (cup q p y x)
+  /-- The product is associative. -/
+  cup_assoc : ∀ p q r (x : M.carrier p) (y : M.carrier q) (z : M.carrier r),
+    HEq (cup (p + q) r (cup p q x y) z) (cup p (q + r) x (cup q r y z))
   /-- The Cartan formula `Sq^k (x y) = Σ_{i ≤ k} Sq^i x · Sq^{k-i} y`. -/
   cartan : ∀ k p q (x : M.carrier p) (y : M.carrier q),
     Path (sq k (p + q) (cup p q x y)) (cartanPartial toSteenrodData cup k p q x y (k + 1))

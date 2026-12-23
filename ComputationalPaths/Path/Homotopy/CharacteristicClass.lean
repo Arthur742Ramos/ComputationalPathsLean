@@ -84,7 +84,10 @@ theorem Contractible.group_trivial {X G : Type u} [Group G] [MulAction G X] (c :
 /-- A principal bundle over a space `X` with group `G`: a space with a continuous free action whose
 orbits are the fibres of the projection.  The element of `G` that carries a point to another point
 of its fibre depends continuously on them, and the projection has local sections, so the bundle is
-locally trivial (Husemöller, "Fibre Bundles", Chapter 4). -/
+locally trivial (Husemöller, "Fibre Bundles", Chapter 4).
+
+That `G` is a topological group is not asked.  If the total space has a point it follows
+(`continuous_mul`, `continuous_inv`). -/
 structure PrincipalBundle (G : Type u) [Group G] [TopologicalSpace G]
     (X : Type v) [TopologicalSpace X] where
   /-- The total space. -/
@@ -131,6 +134,28 @@ theorem div_unique (P : PrincipalBundle.{u, v, w} G X) (g : G) (d e : P.total)
     rw [mul_smul, h1, ← h, inv_smul_smul]
   exact (inv_mul_eq_one.1 (P.free _ _ h2)).symm
 
+/-- If the total space has a point, the multiplication of the group is continuous. -/
+theorem continuous_mul (P : PrincipalBundle.{u, v, w} G X) (d : P.total) :
+    Continuous fun x : G × G => x.1 * x.2 := by
+  have h1 : Continuous fun x : G × G => x.1 • x.2 • d :=
+    P.continuous_act.comp (continuous_fst.prodMk
+      (P.continuous_act.comp (continuous_snd.prodMk continuous_const)))
+  have h : Continuous fun x : G × G =>
+      (⟨(d, x.1 • x.2 • d), by rw [(P.proj_act _ _).toEq, (P.proj_act _ _).toEq]⟩ :
+        {x : P.total × P.total // P.proj x.1 = P.proj x.2}) :=
+    Continuous.subtype_mk (continuous_const.prodMk h1) _
+  exact (P.continuous_div.comp h).congr fun x => P.div_unique _ d _ (mul_smul x.1 x.2 d)
+
+/-- And so is the inverse. -/
+theorem continuous_inv (P : PrincipalBundle.{u, v, w} G X) (d : P.total) :
+    Continuous fun x : G => x⁻¹ := by
+  have h1 : Continuous fun x : G => x • d :=
+    P.continuous_act.comp (continuous_id.prodMk continuous_const)
+  have h : Continuous fun x : G => (⟨(x • d, d), (P.proj_act x d).toEq⟩ :
+      {x : P.total × P.total // P.proj x.1 = P.proj x.2}) :=
+    Continuous.subtype_mk (h1.prodMk continuous_const) _
+  exact (P.continuous_div.comp h).congr fun x => P.div_unique _ _ _ (inv_smul_smul x d)
+
 /-- The projection is surjective. -/
 theorem proj_surjective (P : PrincipalBundle.{u, v, w} G X) : Function.Surjective P.proj := by
   intro x
@@ -153,6 +178,24 @@ structure Iso (P : PrincipalBundle.{u, v, w} G X) (Q : PrincipalBundle.{u, v, w'
   equivariant : ∀ (g : G) (e : P.total), Path (homeo (g • e)) (g • homeo e)
   /-- It lies over the identity of `X`. -/
   over : ∀ e, Path (Q.proj (homeo e)) (P.proj e)
+
+/-- The inverse isomorphism. -/
+noncomputable def Iso.symm {P : PrincipalBundle.{u, v, w} G X} {Q : PrincipalBundle.{u, v, w'} G X}
+    (e : Iso P Q) : Iso Q P where
+  homeo := e.homeo.symm
+  equivariant := fun g x => Path.stepChain (by
+    rw [Homeomorph.symm_apply_eq, (e.equivariant _ _).toEq, Homeomorph.apply_symm_apply])
+  over := fun x => Path.stepChain (by
+    rw [← (e.over _).toEq, Homeomorph.apply_symm_apply])
+
+/-- Composition of isomorphisms. -/
+noncomputable def Iso.trans {P : PrincipalBundle.{u, v, w} G X} {Q : PrincipalBundle.{u, v, w'} G X}
+    {R : PrincipalBundle.{u, v, v'} G X} (e : Iso P Q) (f : Iso Q R) : Iso P R where
+  homeo := e.homeo.trans f.homeo
+  equivariant := fun g x => Path.stepChain (by
+    show f.homeo (e.homeo (g • x)) = g • f.homeo (e.homeo x)
+    rw [(e.equivariant _ _).toEq, (f.equivariant _ _).toEq])
+  over := fun x => Path.trans (f.over _) (e.over x)
 
 /-- The product bundle `G × X`. -/
 noncomputable def product (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -537,8 +580,8 @@ noncomputable def classifyingHomotopyRefl {X BG : Type u} (f : ClassifyingMap X 
   homotopy := fun x => Path.refl (f.toFun x)
 
 /-- The conclusion of the classification theorem for a space `X`, as data: principal bundles over
-`X` up to isomorphism correspond to homotopy classes of continuous maps `X → BG`, and a map
-gives the pullback of the universal bundle.  It is a theorem for paracompact spaces, which is not
+`X` up to isomorphism correspond to homotopy classes of continuous maps `X → BG` (`iso_iff` and
+`classify_roundtrip`), and a map gives the pullback of the universal bundle.  It is a theorem for paracompact spaces, which is not
 proved here.  For a point see `classificationPoint`. -/
 structure ClassificationTheorem (G : Type u) (X : Type u) [TopologicalSpace X] where
   /-- Classifying space. -/
@@ -548,6 +591,11 @@ structure ClassificationTheorem (G : Type u) (X : Type u) [TopologicalSpace X] w
   /-- Isomorphic bundles have homotopic maps. -/
   map_iso : ∀ P Q, Nonempty (@PrincipalBundle.Iso G cs.group cs.topG X _ P Q) →
     ContinuousMap.Homotopic (mapOfBundle P) (mapOfBundle Q)
+  /-- Homotopic maps have isomorphic pullbacks. -/
+  pullback_homotopic : ∀ f g : C(X, cs.BG), ContinuousMap.Homotopic f g →
+    Nonempty (@PrincipalBundle.Iso G cs.group cs.topG X _
+      (@PrincipalBundle.pullback G cs.group cs.topG cs.BG _ X _ cs.bundle f)
+      (@PrincipalBundle.pullback G cs.group cs.topG cs.BG _ X _ cs.bundle g))
   /-- The pullback along the map of a bundle is the bundle. -/
   bundle_roundtrip : ∀ P, Nonempty (@PrincipalBundle.Iso G cs.group cs.topG X _
     (@PrincipalBundle.pullback G cs.group cs.topG cs.BG _ X _ cs.bundle (mapOfBundle P)) P)
@@ -570,6 +618,19 @@ theorem homotopic_of_iso (T : ClassificationTheorem G X) (f g : C(X, T.cs.BG))
       (T.bundleOfMap f) (T.bundleOfMap g))) : ContinuousMap.Homotopic f g :=
   ((T.classify_roundtrip f).symm.trans (T.map_iso _ _ h)).trans (T.classify_roundtrip g)
 
+/-- Bundles are isomorphic exactly if their maps are homotopic. -/
+theorem iso_iff (T : ClassificationTheorem G X)
+    (P Q : @PrincipalBundle.{u, u, u} G T.cs.group T.cs.topG X _) :
+    Nonempty (@PrincipalBundle.Iso G T.cs.group T.cs.topG X _ P Q) ↔
+      ContinuousMap.Homotopic (T.mapOfBundle P) (T.mapOfBundle Q) := by
+  refine ⟨T.map_iso P Q, fun h => ?_⟩
+  let := T.cs.group
+  let := T.cs.topG
+  obtain ⟨e⟩ := T.bundle_roundtrip P
+  obtain ⟨f⟩ := T.pullback_homotopic _ _ h
+  obtain ⟨g⟩ := T.bundle_roundtrip Q
+  exact ⟨(e.symm.trans f).trans g⟩
+
 end ClassificationTheorem
 
 /-- The classification over a point: every principal bundle over a point is isomorphic to the
@@ -579,6 +640,12 @@ noncomputable def classificationPoint {G : Type u} (cs : ClassifyingSpaceData G)
   cs := cs
   mapOfBundle := fun _ => ContinuousMap.const _ cs.base
   map_iso := fun _ _ _ => ContinuousMap.Homotopic.refl _
+  pullback_homotopic := fun _ _ _ => by
+    let := cs.group
+    let := cs.topG
+    exact ⟨PrincipalBundle.isoOverPoint _ _
+      (PrincipalBundle.proj_surjective _ PUnit.unit).choose
+      (PrincipalBundle.proj_surjective _ PUnit.unit).choose⟩
   bundle_roundtrip := fun P => by
     let := cs.group
     let := cs.topG
@@ -862,6 +929,9 @@ structure GaussFamily (K : Type u) [Field K] (n : Nat) (X : Type u) where
   gauss : ∀ x, fiber x →ₗ[K] (Nat →₀ K)
   /-- It is injective. -/
   injective : ∀ x, Function.Injective (gauss x)
+  /-- The fibres have finite dimension.  Mathlib's `finrank` is 0 for a space of infinite dimension,
+  so for `n = 0` the next field does not imply it. -/
+  finite : ∀ x, Module.Finite K (fiber x)
   /-- The dimension of the image is `n`. -/
   rank : ∀ x, Path (Module.finrank K (LinearMap.range (gauss x))) n
 
@@ -881,6 +951,7 @@ def pullback {Y : Type u} (E : GaussFamily K n X) (f : Y → X) : GaussFamily K 
   fiber := fun y => E.fiber (f y)
   gauss := fun y => E.gauss (f y)
   injective := fun y => E.injective (f y)
+  finite := fun y => E.finite (f y)
   rank := fun y => E.rank (f y)
 
 end GaussFamily
@@ -983,25 +1054,36 @@ to itself. -/
 noncomputable def grassmannian (K : Type u) [Field K] (n : Nat) :
     GrassmannianClassification.{u} n where
   K := K
-  Gr := {W : Submodule K (Nat →₀ K) // Module.finrank K W = n}
-  base := ⟨_, finrank_coordinatePlane K n⟩
+  Gr := {W : Submodule K (Nat →₀ K) // Module.Finite K W ∧ Module.finrank K W = n}
+  base := ⟨_, FiniteDimensional.span_of_finite K (Set.finite_range _),
+    finrank_coordinatePlane K n⟩
   universal :=
     { fiber := fun W => W.1
       gauss := fun W => W.1.subtype
       injective := fun W => W.1.injective_subtype
-      rank := fun W => Path.stepChain (by rw [Submodule.range_subtype, W.2]) }
-  classify := fun E x => ⟨LinearMap.range (E.gauss x), (E.rank x).toEq⟩
+      finite := fun W => W.2.1
+      rank := fun W => Path.stepChain (by rw [Submodule.range_subtype, W.2.2]) }
+  classify := fun E x => ⟨LinearMap.range (E.gauss x),
+    haveI := E.finite x
+    Module.Finite.range (E.gauss x), (E.rank x).toEq⟩
   classify_range := fun E x => Path.stepChain (Submodule.range_subtype _)
   plane_injective := fun g h e => Subtype.ext (by
     rwa [Submodule.range_subtype, Submodule.range_subtype] at e)
 
-/-- The Grassmannian is not a point for `0 < n`: the classifying maps of two families can
+/-- The only subspace of dimension 0 is the zero space. -/
+theorem grassmannian_zero (K : Type u) [Field K] (W : (grassmannian K 0).Gr) : W.1 = ⊥ :=
+  haveI := W.2.1
+  Submodule.finrank_eq_zero.1 W.2.2
+
+/-- The Grassmannian of lines is not a point: the classifying maps of two families of lines can
 differ. -/
 theorem grassmannian_ne_point (K : Type u) [Field K] :
     ∃ g h : (grassmannian K 1).Gr, g ≠ h := by
   have hr : ∀ i : Nat, Module.finrank K (Submodule.span K {Finsupp.single i (1 : K)}) = 1 :=
     fun i => finrank_span_singleton (by simp)
-  refine ⟨⟨_, hr 0⟩, ⟨_, hr 1⟩, fun h => ?_⟩
+  have hf : ∀ i : Nat, Module.Finite K (Submodule.span K {Finsupp.single i (1 : K)}) :=
+    fun i => FiniteDimensional.span_of_finite K (Set.finite_singleton _)
+  refine ⟨⟨_, hf 0, hr 0⟩, ⟨_, hf 1, hr 1⟩, fun h => ?_⟩
   have h1 : Finsupp.single 0 (1 : K) ∈ Submodule.span K {Finsupp.single 1 (1 : K)} := by
     rw [← show Submodule.span K {Finsupp.single 0 (1 : K)} =
       Submodule.span K {Finsupp.single 1 (1 : K)} from _root_.congrArg Subtype.val h]

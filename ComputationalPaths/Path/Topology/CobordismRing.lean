@@ -16,7 +16,7 @@ laws. Key results:
 - **Lazard ring**: the universal ring L classifying formal group laws
 - **Quillen's theorem**: MU_* ≅ L ≅ ℤ[x₁, x₂, …] with |x_i| = 2i
 - **Brown-Peterson spectrum**: BP with BP_* = ℤ_{(p)}[v₁, v₂, …]
-- **Adams-Novikov spectral sequence**: E₂ = Ext_{BP_*BP}(BP_*, BP_*) ⇒ π_*(S)
+- **Adams-Novikov spectral sequence**: E₂ = Ext_{BP_*BP}(BP_*, BP_*) ⇒ π_*(S)_{(p)}
 - **Landweber exact functor theorem**: criteria for MU_*-modules to give
   cohomology theories
 
@@ -386,7 +386,7 @@ structure BrownPetersonSpectrum where
   coeffRing : Type u
   /-- Its ring structure. -/
   ring : CommRing coeffRing
-  /-- Hazewinkel generators v_n. -/
+  /-- The generators v_n, for instance those of Hazewinkel. -/
   vGen : Nat → coeffRing
   /-- By convention `v₀ = p`. -/
   vGen_zero : Path (vGen 0) (prime : coeffRing)

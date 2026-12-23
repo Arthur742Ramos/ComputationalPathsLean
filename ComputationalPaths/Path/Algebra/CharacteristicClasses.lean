@@ -694,6 +694,8 @@ structure PontryaginClassData (T : BundleTheory.{u}) where
   /-- Naturality. -/
   pont_natural : ∀ k {X Y} (f : T.Map X Y) (E : Bundle T Y),
     pont k (T.pull f E) = T.restrict f (4 * k) (pont k E)
+  /-- p_k(trivial) = 0 for k > 0. -/
+  pont_trivial : ∀ k X (n : Nat), k > 0 → pont k (T.triv X n) = (T.ring X).zero (4 * k)
   /-- Sum formula: 2 p(E ⊕ F) = 2 p(E) p(F). -/
   pont_sum : ∀ k {X} (E F : Bundle T X),
     (T.ring X).add _ (pont k (T.sum E F)) (pont k (T.sum E F)) =
@@ -712,6 +714,14 @@ theorem pont_zero_is_one (E : Bundle T X) : P.pont 0 E = (T.ring X).one :=
 /-- `Path`-typed witness of `p_0(E) = 1`. -/
 noncomputable def pont_zero_is_onePath (E : Bundle T X) : Path (P.pont 0 E) (T.ring X).one :=
   Path.stepChain (P.pont_zero E)
+
+/-- Adding a trivial bundle changes a Pontryagin class at most by an element of order 2. -/
+theorem pont_sum_trivial (E : Bundle T X) (n k : Nat) :
+    (T.ring X).add _ (P.pont k (T.sum E (T.triv X n))) (P.pont k (T.sum E (T.triv X n))) =
+      (T.ring X).add _ (P.pont k E) (P.pont k E) := by
+  rw [P.pont_sum, (T.ring X).cauchy_one (4 * ·) four_mul_add (fun i => P.pont i E)
+    (fun j => P.pont j (T.triv X n)) rfl (P.pont_zero _)
+    (fun j hj => P.pont_trivial j X n hj) k]
 
 /-- Pontryagin classes vanish above half the rank. -/
 theorem pont_vanishing_above (k : Nat) (E : Bundle T X) (hk : 2 * k > E.rank) :
@@ -1046,6 +1056,7 @@ def splitPontryagin : PontryaginClassData orientedSplit where
       rw [List.map_map, List.map_map]
       exact List.map_congr_left fun a _ => mul_pow f a 2
     rw [h, esymm_map, ← pow_mul, show 4 * k / 2 = 2 * k by omega])
+  pont_trivial := fun _ _ _ h => PolyClass.ext (esymm_nil h)
   pont_sum := fun k {_} E F => by
     have h := esymm_cauchy (A := Int) (d := 2) (Or.inl rfl) (4 * ·) four_mul_add
       (fun k => ⟨2 * k, by omega⟩) (E.1.map (· ^ 2)) (F.1.map (· ^ 2)) k

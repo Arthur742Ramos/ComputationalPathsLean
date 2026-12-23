@@ -472,7 +472,8 @@ theorem k0Nat_injective {u v : KTheory.K0 KTheory.natMonoid}
   rw [← KTheory.k0Nat.left_inv u, h, KTheory.k0Nat.left_inv]
 
 /-- For a complex bundle of rank `n` over a point the Thom space is `S²ⁿ`, its reduced K-theory is
-`ℤ`, and `ρᵏ = kⁿ`. -/
+`ℤ`, and `ρᵏ = kⁿ`.  Only the rank of the given bundle is used; that its base is a point is not
+checked. -/
 noncomputable def sphereCannibalistic {K B E V : Type}
     (bundle : VectorBundle.VectorBundleData K B E V) (k : Nat) :
     CannibalisticClass (K := K) (B := B) (E := E) (V := V) (S := KTheory.natMonoid) where

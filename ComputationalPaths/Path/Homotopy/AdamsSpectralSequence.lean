@@ -208,7 +208,9 @@ some page are part of the data, and `E_∞` is their quotient.
 The target has a decreasing filtration `F⁰ ⊇ F¹ ⊇ …` with intersection zero.  A permanent cycle
 `x` in filtration `s` contributes an element of `Fˢ`, well defined modulo `Fˢ⁺¹`; this
 is an isomorphism from cycles modulo boundaries to `Fˢ/Fˢ⁺¹`.  In the Adams spectral
-sequence the target is the `p`-completion of the stem. -/
+sequence the target is the `p`-completion of the stem.  That the target is complete for the
+filtration is not asked, so the target need not be determined by the page: an infinite tower
+of copies of `ℤ/p` fits the integers as well as the `p`-adic integers. -/
 structure AdamsConvergenceTarget {r : Nat} (E2 : SpectralSequencePage r) (stem : Nat) where
   /-- The target stable stem carrier. -/
   carrier : Type u
@@ -224,10 +226,20 @@ structure AdamsConvergenceTarget {r : Nat} (E2 : SpectralSequencePage r) (stem :
   filtration_inf : ∀ a, (∀ s, a ∈ filtration s) → a = 0
   /-- The classes that survive to `E_∞`. -/
   IsPermanentCycle : ∀ s t, E2.groups.carrier s t → Prop
+  /-- Negatives of permanent cycles are permanent cycles. -/
+  cycle_neg : ∀ s t x, IsPermanentCycle s t x → IsPermanentCycle s t (E2.groups.neg s t x)
+  /-- Sums of permanent cycles are permanent cycles.  Zero is one by `boundary_cycle`, so they form
+  a subgroup. -/
+  cycle_add : ∀ s t x y, IsPermanentCycle s t x → IsPermanentCycle s t y →
+    IsPermanentCycle s t (E2.groups.add s t x y)
   /-- The differential of the page is zero on them. -/
   cycle_d2 : ∀ s t x, IsPermanentCycle s t x → E2.d s t x = E2.groups.zero (s + r) (t + r - 1)
   /-- The classes that are boundaries on some page. -/
   IsBoundary : ∀ s t, E2.groups.carrier s t → Prop
+  /-- Zero is a boundary. -/
+  boundary_zero : ∀ s t, IsBoundary s t (E2.groups.zero s t)
+  /-- Boundaries are permanent cycles. -/
+  boundary_cycle : ∀ s t x, IsBoundary s t x → IsPermanentCycle s t x
   /-- The values of the differential of the page are among them. -/
   boundary_d2 : ∀ s t x, IsBoundary (s + r) (t + r - 1) (E2.d s t x)
   /-- An element of the target for each E₂ class in the stem.  It is meaningful on permanent
@@ -264,6 +276,36 @@ theorem AdamsConvergenceTarget.boundary_of_trivial {r : Nat} {E2 : SpectralSeque
   (T.contribution_kernel s _ rfl x hx).1 (by
     rw [h (T.contribution s (s + stem) rfl x)]
     exact zero_mem _)
+
+/-- In the stem the sum of two boundaries is a boundary. -/
+theorem AdamsConvergenceTarget.boundary_add {r : Nat} {E2 : SpectralSequencePage r} {stem : Nat}
+    (T : AdamsConvergenceTarget E2 stem) (s : Nat) (x y : E2.groups.carrier s (s + stem))
+    (hx : T.IsBoundary s _ x) (hy : T.IsBoundary s _ y) :
+    T.IsBoundary s _ (E2.groups.add s _ x y) := by
+  have cx := T.boundary_cycle _ _ _ hx
+  have cy := T.boundary_cycle _ _ _ hy
+  refine (T.contribution_kernel s _ rfl _ (T.cycle_add _ _ _ _ cx cy)).1 ?_
+  have h := T.contribution_add s _ rfl x y cx cy
+  have h' := (T.filtration (s + 1)).add_mem ((T.contribution_kernel s _ rfl x cx).2 hx)
+    ((T.contribution_kernel s _ rfl y cy).2 hy)
+  have h2 := (T.filtration (s + 1)).add_mem h h'
+  rwa [sub_add_cancel] at h2
+
+/-- The negative of a boundary is a boundary.  So in the stem `E_∞`, the permanent cycles modulo
+the boundaries, is a quotient group. -/
+theorem AdamsConvergenceTarget.boundary_neg {r : Nat} {E2 : SpectralSequencePage r} {stem : Nat}
+    (T : AdamsConvergenceTarget E2 stem) (s : Nat) (x : E2.groups.carrier s (s + stem))
+    (hx : T.IsBoundary s _ x) : T.IsBoundary s _ (E2.groups.neg s _ x) := by
+  have cx := T.boundary_cycle _ _ _ hx
+  have cn := T.cycle_neg _ _ _ cx
+  refine (T.contribution_kernel s _ rfl _ cn).1 ?_
+  have h := T.contribution_add s _ rfl _ x cn cx
+  rw [(E2.groups.add_left_neg s _ x).toEq, (T.zero_contribution s _ rfl).toEq] at h
+  have h1 := (T.filtration (s + 1)).neg_mem
+    ((T.filtration (s + 1)).add_mem h ((T.contribution_kernel s _ rfl x cx).2 hx))
+  have e : ∀ a b : T.carrier, -(0 - (a + b) + b) = a := fun a b => by
+    rw [zero_sub, neg_add, neg_neg, add_neg_cancel_right]
+  rwa [e] at h1
 
 /-- If no permanent cycle in the stem survives, the target is zero, provided that the filtration
 is finite. -/
@@ -369,8 +411,12 @@ noncomputable def trivialConvergence (stem : Nat) : AdamsConvergence where
     filtration_le := fun _ => le_refl _
     filtration_inf := fun _ _ => rfl
     IsPermanentCycle := fun _ _ _ => True
+    cycle_neg := fun _ _ _ _ => trivial
+    cycle_add := fun _ _ _ _ _ _ => trivial
     cycle_d2 := fun _ _ _ _ => rfl
     IsBoundary := fun _ _ _ => True
+    boundary_zero := fun _ _ => trivial
+    boundary_cycle := fun _ _ _ _ => trivial
     boundary_d2 := fun _ _ _ => trivial
     contribution := fun _ _ _ _ => ()
     zero_contribution := fun _ _ _ => Path.stepChain rfl
@@ -575,8 +621,12 @@ noncomputable def eightTowerConvergence : AdamsConvergenceTarget eightTower 3 wh
         rw [pow_succ, mul_assoc]⟩
   filtration_inf := fun a h => (mem_eightFiltration_four a 4 (le_refl 4)).1 (h 4)
   IsPermanentCycle := fun _ _ _ => True
+  cycle_neg := fun _ _ _ _ => trivial
+  cycle_add := fun _ _ _ _ _ _ => trivial
   cycle_d2 := fun _ _ _ _ => rfl
   IsBoundary := fun s t x => x = (0 : towerGroup s t)
+  boundary_zero := fun _ _ => rfl
+  boundary_cycle := fun _ _ _ _ => trivial
   boundary_d2 := fun _ _ _ => rfl
   contribution := fun s _ _ x => 2 ^ (s - 1) * (ZMod.val (n := 2) (show towerGroup _ _ from x).1 : ZMod 8)
   zero_contribution := fun s _ _ => Path.stepChain (by
