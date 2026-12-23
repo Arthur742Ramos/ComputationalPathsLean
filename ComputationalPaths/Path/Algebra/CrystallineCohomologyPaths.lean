@@ -424,7 +424,7 @@ theorem envelope_injective (hJ : DividedPowers J)
 
 /-- If `B` is its own envelope, or just maps onto it, then `J` has at most one structure of
 divided powers that extends the base.  So when `J` has two such structures, the identity of
-`B` is an envelope for neither of them. -/
+`B` is not an envelope of `J`, whichever of them `B` is given. -/
 theorem dividedPowers_unique (hs : Function.Surjective PDE.envelope) (h₁ h₂ : DividedPowers J)
     (hγ₁ : IsDPMorphism γ h₁ (algebraMap A B)) (hγ₂ : IsDPMorphism γ h₂ (algebraMap A B)) :
     h₁ = h₂ := by
@@ -463,7 +463,7 @@ noncomputable def ofExtension (hJ : DividedPowers J) (hγ : IsDPMorphism γ hJ (
     (h : J = I.map (algebraMap A B)) : PDEnvelope γ J :=
   ofIdentity hJ hγ fun δ f _ hf => IsDPMorphism.of_comp γ hJ δ (algebraMap A B) f h hγ hf
 
-/-- The base ring is the envelope of its own PD ideal. -/
+/-- Over the base `(R, I, γ)`, the ring `R` itself is the envelope of `I`. -/
 noncomputable def self {R : Type u} [CommRing R] {I : Ideal R} (γ : DividedPowers I) :
     PDEnvelope γ I :=
   ofExtension γ (DPMorphism.id γ).isDPMorphism (Ideal.map_id I).symm
