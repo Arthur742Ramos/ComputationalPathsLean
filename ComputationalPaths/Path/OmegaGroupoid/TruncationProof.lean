@@ -37,9 +37,9 @@ packages the imported core connector rather than replacing it.
   confluence-chosen canonical derivations and the current core connector.
 - `OmegaGroupoidExplicit`: The legacy raw-`Path` ω-groupoid structure with
   explicit Step chains.
-- `constructivePolygraphOmegaGroupoid`: the primary fully constructive result,
-  packaging the proof-relevant explicit-syntax/polygraph 3-cells together with
-  convergence of the completed groupoid rewriting system.
+- `constructivePolygraphOmegaGroupoid`: the result on explicit syntax.  It has the
+  generating 3-cells of nine families as data, the existence of a 3-cell between any two
+  parallel derivations, and convergence of the completed groupoid rewriting system.
 - `OmegaGroupoidWithProofRelevantShadow`: honest frontier bundle combining the
   legacy raw-`Path` witness with the constructive explicit-syntax theorem.
 - `omega_groupoid_explicit_is_weak_omega`: the Path-level compatibility theorem
@@ -618,9 +618,8 @@ hard boundary is still the residual strict-connector transport fallback.
 The contractibility at level 4+ is then inherited from the existing
 `OmegaGroupoid` higher-cell infrastructure.
 
-For the user's fully constructive/proof-relevant request, the primary result in
-this section is therefore the explicit polygraph theorem promoted below, not the
-legacy raw-`Path` compatibility witness. -/
+The explicit polygraph theorem below avoids this fallback.  Its generating cells are data, but
+that a 3-cell joins any two parallel derivations is an existence statement. -/
 
 section MainTheorem
 
@@ -660,8 +659,8 @@ structure BataninLeinsterData (A : Type u) where
     which encode the Step chains from `GroupoidProofs.lean`.
 
     This theorem still inherits the residual `OmegaGroupoid.strict_transport₃`
-    boundary through `contract₃_via_loop_normalizer`; the fully constructive
-    replacement exported by this module is `constructivePolygraphOmegaGroupoid`.
+    boundary through `contract₃_via_loop_normalizer`; the replacement on
+    explicit syntax exported by this module is `constructivePolygraphOmegaGroupoid`.
     -/
 noncomputable def bataninLeinsterData : BataninLeinsterData A where
   contract₃ := fun d₁ d₂ => contract₃_via_loop_normalizer d₁ d₂
@@ -740,14 +739,17 @@ noncomputable def explicitPolygraphCoherentPresentation :
 theorem explicitPolygraph_num3cells :
     explicitPolygraphCoherentPresentation.num3cells = 48 := rfl
 
-/-- Fully constructive explicit-syntax ω-groupoid frontier.
+/-- The ω-groupoid frontier on explicit syntax.
 
     This package never routes through raw `Path`, so it avoids the residual
     proof-irrelevance boundary in `OmegaGroupoid.strict_transport₃`.  Instead it
     records exactly the proof-relevant data already established on the polygraph
     side: the existence of a 3-cell between any two parallel derivations, explicit
     generators for nine families of critical pairs, and convergence of the completed
-    groupoid rewriting system. -/
+    groupoid rewriting system.
+
+    Only these generators are data.  The existence of cells and the convergence are
+    propositions, whose proofs use `Classical.choice`, so no cell can be computed from them. -/
 structure ConstructivePolygraphOmegaGroupoid where
   presentation3d :
     ComputationalPaths.Path.Polygraph.HomotopyBasis.ProofRelevantCoherentPresentation3D
@@ -756,9 +758,7 @@ structure ConstructivePolygraphOmegaGroupoid where
     WellFounded (fun q p : Expr => CStepProp p q) ∧
     (∀ a b c : Expr, CStepProp a b → CStepProp a c → ∃ d, CRTC b d ∧ CRTC c d)
 
-/-- The completed groupoid polygraph already provides the fully constructive
-    proof-relevant ω-groupoid shadow used as the primary constructive theorem of
-    this module. -/
+/-- The completed groupoid polygraph gives this structure. -/
 noncomputable def constructivePolygraphOmegaGroupoid :
     ConstructivePolygraphOmegaGroupoid where
   presentation3d := explicitPolygraphCoherentPresentation
@@ -772,7 +772,8 @@ theorem constructivePolygraph_num2cells :
 theorem constructivePolygraph_num3cells :
     constructivePolygraphOmegaGroupoid.presentation3d.num3cells = 48 := rfl
 
-/-- Any two parallel derivations of the constructive polygraph are joined by a 3-cell. -/
+/-- Any two parallel derivations of the constructive polygraph are joined by a 3-cell.  This is
+existence only: no cell is chosen. -/
 theorem constructivePolygraph_connects {e₁ e₂ : Expr}
     (d₁ d₂ : ComputationalPaths.Path.Polygraph.RwEqDeriv e₁ e₂) :
     Nonempty (ComputationalPaths.Path.Polygraph.DerivEquivT d₁ d₂) :=
@@ -808,13 +809,13 @@ theorem constructivePolygraph_convergent :
 alias constructivePolygraph_acyclic_above_3 := constructivePolygraph_convergent
 
 /-- Current honest frontier package: the legacy Path-level explicit ω-groupoid
-    together with the fully constructive proof-relevant explicit-syntax theorem. -/
+    together with the explicit-syntax theorem. -/
 structure OmegaGroupoidWithProofRelevantShadow (A : Type u) where
   omega : OmegaGroupoidExplicit A
   constructiveShadow : ConstructivePolygraphOmegaGroupoid
 
-/-- Bundle the current Path-level ω-groupoid witness with the fully constructive
-    explicit polygraph theorem exported by this file. -/
+/-- Bundle the current Path-level ω-groupoid witness with the explicit polygraph theorem
+    exported by this file. -/
 noncomputable def mkOmegaGroupoidWithProofRelevantShadow (A : Type u) :
     OmegaGroupoidWithProofRelevantShadow A where
   omega := mkOmegaGroupoidExplicit A
@@ -957,7 +958,7 @@ end PureConfluenceContractibility
     - All from explicit Step/MetaStep constructors
     - Still inherits the residual raw-`Path` transport fallback
 
-5. **Fully constructive explicit-syntax theorem**
+5. **Explicit-syntax theorem**
    (`constructivePolygraphOmegaGroupoid`):
    - Existence of a 3-cell between any two parallel derivations, generated by the 48
      families of critical pairs, and explicit `Generator3CellT` witnesses for nine of them

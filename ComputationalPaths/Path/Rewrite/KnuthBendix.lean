@@ -12,13 +12,16 @@ the example.
 - `superposeTwo`: the overlaps of two rules at all positions that are not variables, by
   unification.  Each pair comes from a peak of two steps (`superposeTwo_peak`), and its
   two sides are equal in the theory of the rules (`superposeTwo_sound`).
-- `completionStep`, `completionLoop`: orient, superpose, inter-reduce.
+- `rewriteOnce?_eq_none`: the rewriting function stops exactly at the normal forms.
+- `completionStep`, `completionLoop`: orient, inter-reduce, superpose.  Overlaps that are
+  solved or already pending are not added (`completionStep_pending`).
 - `completion_preserves_equational_theory`: at every stage, the pending equations and the
   rules together have the same equational theory as the equations at the start.
 - `complete_oriented`: every rule that completion produces is oriented.  So the rules
   terminate at every stage (`complete_terminates`).
 - `complete_groupoidEquations`: completion of the eight groupoid equations finds the two
-  cancellation rules.  `groupoidRules_overlaps_join`: all overlaps of the ten rules join.
+  cancellation rules, and then nothing is pending (`complete_groupoidEquations_stable`).
+  `groupoidRules_overlaps_join`: all overlaps of the ten rules join.
 - `StepToKBRule`: maps each of the 77 Step constructors to a concrete KBRule.
   Rules outside the groupoid fragment all go to one placeholder shape.
 - `stepShapeRel_wellFounded`: the shape instances decrease a measure.  This is
@@ -677,6 +680,66 @@ end
 /-- The substitution given by a list of values. -/
 def ofBindings (b : List (Nat × KBTerm)) (n : Nat) : KBTerm := (b.lookup n).getD (.var n)
 
+theorem ofBindings_eq {b : List (Nat × KBTerm)} {n : Nat} {t : KBTerm}
+    (h : b.lookup n = some t) : ofBindings b n = t := by
+  rw [ofBindings, h]; rfl
+
+mutual
+/-- **Matching is complete.**  If `t` is the instance of the pattern `p` by `σ`, and `σ` agrees
+with the values found so far, then matching succeeds.  The values that it returns extend the
+old ones and agree with `σ`, and all their extensions turn `p` into `t`. -/
+theorem matchTerm_complete (σ : Nat → KBTerm) : ∀ (p : KBTerm) (b : List (Nat × KBTerm)),
+    (∀ n u, b.lookup n = some u → u = σ n) →
+      ∃ b', matchTerm p (p.subst σ) b = some b' ∧ (∀ n u, b'.lookup n = some u → u = σ n) ∧
+        (∀ n u, b.lookup n = some u → b'.lookup n = some u) ∧
+          ∀ c : List (Nat × KBTerm), (∀ n u, b'.lookup n = some u → c.lookup n = some u) →
+            p.subst (ofBindings c) = p.subst σ
+  | .var n, b, hb => by
+      cases h : b.lookup n with
+      | some u =>
+          have e := hb n u h
+          refine ⟨b, by simp [matchTerm, subst, h, e], hb, fun _ _ k => k, fun c hc => ?_⟩
+          exact (ofBindings_eq (hc n u h)).trans e
+      | none =>
+          have look : ∀ m, List.lookup m ((n, σ n) :: b) =
+              if m = n then some (σ n) else b.lookup m := by
+            intro m
+            rw [List.lookup_cons]
+            by_cases k : m = n
+            · simp [k]
+            · rw [if_neg k, beq_eq_false_iff_ne.2 k]
+          refine ⟨(n, σ n) :: b, by simp [matchTerm, subst, h], fun m u k => ?_, fun m u k => ?_,
+            fun c hc => ?_⟩
+          · rw [look] at k
+            split at k
+            · next e => cases k; rw [e]
+            · exact hb m u k
+          · rw [look, if_neg, k]
+            rintro rfl
+            cases h.symm.trans k
+          · exact ofBindings_eq (hc n (σ n) (by rw [look, if_pos rfl]))
+  | .app f ps, b, hb => by
+      obtain ⟨b', h, h₁, h₂, h₃⟩ := matchList_complete σ ps b hb
+      refine ⟨b', by rw [subst, matchTerm, if_pos rfl, h], h₁, h₂, fun c hc => ?_⟩
+      rw [subst, subst, h₃ c hc]
+
+/-- The same for lists. -/
+theorem matchList_complete (σ : Nat → KBTerm) : ∀ (ps : List KBTerm) (b : List (Nat × KBTerm)),
+    (∀ n u, b.lookup n = some u → u = σ n) →
+      ∃ b', matchList ps (substList σ ps) b = some b' ∧
+        (∀ n u, b'.lookup n = some u → u = σ n) ∧
+        (∀ n u, b.lookup n = some u → b'.lookup n = some u) ∧
+          ∀ c : List (Nat × KBTerm), (∀ n u, b'.lookup n = some u → c.lookup n = some u) →
+            substList (ofBindings c) ps = substList σ ps
+  | [], b, hb => ⟨b, by rw [substList, matchList], hb, fun _ _ k => k, fun _ _ => rfl⟩
+  | p :: ps, b, hb => by
+      obtain ⟨b₁, h, h₁, h₂, h₃⟩ := matchTerm_complete σ p b hb
+      obtain ⟨b₂, k, k₁, k₂, k₃⟩ := matchList_complete σ ps b₁ h₁
+      refine ⟨b₂, by rw [substList, matchList, h, Option.bind_some, k], k₁,
+        fun n u e => k₂ n u (h₂ n u e), fun c hc => ?_⟩
+      rw [substList, substList, h₃ c fun n u e => hc n u (k₂ n u e), k₃ c hc]
+end
+
 mutual
 /-- `n` occurs in the term. -/
 def occurs (n : Nat) : KBTerm → Bool
@@ -726,10 +789,34 @@ def rewriteRootWithRule? (r : KBRule) (t : KBTerm) : Option KBTerm :=
       if r.lhs.subst (KBTerm.ofBindings b) = t then some (r.rhs.subst (KBTerm.ofBindings b))
       else none
 
-/-- Apply the first rule that matches somewhere in the term. -/
-def rewriteOnce? (rules : List KBRule) (t : KBTerm) : Option KBTerm :=
-  t.holes.findSome? fun h =>
-    (rules.findSome? fun r => rewriteRootWithRule? r h.1).map h.2
+/-- A rule applies at the root of every instance of its left side. -/
+theorem rewriteRootWithRule?_ne_none (r : KBRule) (σ : Nat → KBTerm) :
+    rewriteRootWithRule? r (r.lhs.subst σ) ≠ none := by
+  obtain ⟨b, h, _, _, k⟩ := KBTerm.matchTerm_complete σ r.lhs [] fun _ _ h => nomatch h
+  simp [rewriteRootWithRule?, h, k b fun _ _ h => h]
+
+/-- Apply the first rule that matches at the root. -/
+def rewriteRoot? (rules : List KBRule) (t : KBTerm) : Option KBTerm :=
+  rules.findSome? fun r => rewriteRootWithRule? r t
+
+mutual
+/-- Rewrite at the first position where a rule applies: the root, if possible, and otherwise in
+the arguments from left to right.  A variable has a root position too. -/
+def rewriteOnce? (rules : List KBRule) : KBTerm → Option KBTerm
+  | .var n => rewriteRoot? rules (.var n)
+  | .app f args =>
+      match rewriteRoot? rules (.app f args) with
+      | some u => some u
+      | none => (rewriteOnceList? rules args).map (.app f)
+
+/-- Rewrite the first term of a list that can be rewritten. -/
+def rewriteOnceList? (rules : List KBRule) : List KBTerm → Option (List KBTerm)
+  | [] => none
+  | t :: ts =>
+      match rewriteOnce? rules t with
+      | some u => some (u :: ts)
+      | none => (rewriteOnceList? rules ts).map (t :: ·)
+end
 
 theorem rewriteRootWithRule?_sound {rules : List KBRule} {r : KBRule} (hr : r ∈ rules)
     {t u : KBTerm} (h : rewriteRootWithRule? r t = some u) : KBStep rules t u := by
@@ -740,15 +827,84 @@ theorem rewriteRootWithRule?_sound {rules : List KBRule} {r : KBRule} (hr : r �
     · next e => cases h; exact e ▸ .root _ hr
     · cases h
 
+theorem rewriteRoot?_sound {rules : List KBRule} {t u : KBTerm}
+    (h : rewriteRoot? rules t = some u) : KBStep rules t u := by
+  obtain ⟨r, hr, h⟩ := List.exists_of_findSome?_eq_some h
+  exact rewriteRootWithRule?_sound hr h
+
+mutual
 /-- What `rewriteOnce?` returns is a rewrite step. -/
-theorem rewriteOnce?_sound {rules : List KBRule} {t u : KBTerm}
-    (h : rewriteOnce? rules t = some u) : KBStep rules t u := by
-  obtain ⟨c, hc, h⟩ := List.exists_of_findSome?_eq_some h
-  obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.1 h
-  obtain ⟨r, hr, hv⟩ := List.exists_of_findSome?_eq_some hv
-  obtain ⟨hctx, e⟩ := KBTerm.holes_spec t c hc
-  have := hctx.step (rewriteRootWithRule?_sound hr hv)
-  rwa [e] at this
+theorem rewriteOnce?_sound {rules : List KBRule} : ∀ {t u : KBTerm},
+    rewriteOnce? rules t = some u → KBStep rules t u
+  | .var _, _, h => rewriteRoot?_sound (by rwa [rewriteOnce?] at h)
+  | .app f args, u, h => by
+      rw [rewriteOnce?] at h
+      split at h
+      · next k => cases h; exact rewriteRoot?_sound k
+      · obtain ⟨us, hus, rfl⟩ := Option.map_eq_some_iff.1 h
+        obtain ⟨pre, s, v, post, rfl, rfl, hs⟩ := rewriteOnceList?_sound hus
+        exact .arg f pre post hs
+
+/-- What `rewriteOnceList?` returns is a rewrite step in one term of the list. -/
+theorem rewriteOnceList?_sound {rules : List KBRule} : ∀ {ts us : List KBTerm},
+    rewriteOnceList? rules ts = some us →
+      ∃ pre s u post, ts = pre ++ s :: post ∧ us = pre ++ u :: post ∧ KBStep rules s u
+  | [], _, h => by rw [rewriteOnceList?] at h; cases h
+  | t :: ts, us, h => by
+      rw [rewriteOnceList?] at h
+      split at h
+      · next u k => cases h; exact ⟨[], t, u, ts, rfl, rfl, rewriteOnce?_sound k⟩
+      · obtain ⟨vs, hvs, rfl⟩ := Option.map_eq_some_iff.1 h
+        obtain ⟨pre, s, u, post, rfl, rfl, hs⟩ := rewriteOnceList?_sound hvs
+        exact ⟨t :: pre, s, u, post, rfl, rfl, hs⟩
+end
+
+theorem rewriteOnceList?_ne_none {rules : List KBRule} {s : KBTerm} (post : List KBTerm)
+    (h : rewriteOnce? rules s ≠ none) :
+    ∀ pre : List KBTerm, rewriteOnceList? rules (pre ++ s :: post) ≠ none
+  | [] => by
+      rw [List.nil_append, rewriteOnceList?]
+      split
+      · nofun
+      · next k => exact absurd k h
+  | t :: pre => by
+      rw [List.cons_append, rewriteOnceList?]
+      split
+      · nofun
+      · exact fun k => rewriteOnceList?_ne_none post h pre (Option.map_eq_none_iff.1 k)
+
+/-- **`rewriteOnce?` stops exactly at the normal forms**: it returns nothing if and only if no
+rule applies at any position, for any substitution. -/
+theorem rewriteOnce?_eq_none {rules : List KBRule} {t : KBTerm} :
+    rewriteOnce? rules t = none ↔ ∀ u, ¬ KBStep rules t u := by
+  constructor
+  · intro h u hs
+    induction hs with
+    | @root r σ hr =>
+        have k : rewriteRoot? rules (r.lhs.subst σ) ≠ none := fun k =>
+          rewriteRootWithRule?_ne_none r σ (List.findSome?_eq_none_iff.1 k r hr)
+        generalize r.lhs.subst σ = t at h k
+        cases t with
+        | var n => exact k (by rwa [rewriteOnce?] at h)
+        | app f args =>
+            rw [rewriteOnce?] at h
+            split at h
+            · cases h
+            · next e => exact k e
+    | arg f pre post _ ih =>
+        rw [rewriteOnce?] at h
+        split at h
+        · cases h
+        · exact rewriteOnceList?_ne_none post ih pre (Option.map_eq_none_iff.1 h)
+  · intro h
+    cases k : rewriteOnce? rules t with
+    | none => rfl
+    | some u => exact absurd (rewriteOnce?_sound k) (h u)
+
+/-- A rule whose left side is a variable applies to every term, a variable included.  Such a
+rule is never oriented, so completion doesn't produce it. -/
+theorem rewriteOnce?_var_lhs :
+    rewriteOnce? [⟨.var 0, .app 0 []⟩] (.var 0) = some (.app 0 []) := by decide
 
 /-- Rewrite until no rule applies, at most `fuel` times. -/
 def normalizeWithFuel : Nat → List KBRule → KBTerm → KBTerm
@@ -1025,13 +1181,13 @@ theorem superposeTwo_sound {rules : List KBRule} {cp : CPair} (h : cp ∈ superp
   obtain ⟨hl, hr⟩ := superposeTwo_peak h₁ h₂ h
   exact .trans (.symm hl.theory) hr.theory
 
-/-! ## Completion loop: orient, superpose, inter-reduce -/
+/-! ## Completion loop: orient, inter-reduce, superpose -/
 
 /-- Equations still to treat, and the rules so far. -/
 structure CompletionState where
   pending : List KBEquation
   rules : List KBRule
-  deriving Repr
+  deriving Repr, DecidableEq
 
 /-- The equations and the rules of a state together. -/
 def CompletionState.equations (st : CompletionState) : List KBEquation :=
@@ -1043,10 +1199,20 @@ def orientationPass (st : CompletionState) : CompletionState :=
   { pending := oriented.2
     rules := st.rules ++ oriented.1 }
 
-/-- Add the equations of all overlaps. -/
+/-- Keep the first copy of each equation. -/
+def dedupEquations : List KBEquation → List KBEquation
+  | [] => []
+  | e :: es => e :: (dedupEquations es).filter fun e' => decide (e' ≠ e)
+
+/-- Normalize equations with the rules, drop those that become solved, and keep one copy of
+each of the others. -/
+def reduceEquations (rules : List KBRule) (es : List KBEquation) : List KBEquation :=
+  dedupEquations ((es.map (simplifyEquation rules)).filter fun e => decide (e.lhs ≠ e.rhs))
+
+/-- Add the equations of all overlaps.  Only the unsolved ones stay pending. -/
 def superpositionPass (st : CompletionState) : CompletionState :=
-  let cps := superposeRules st.rules
-  { pending := st.pending ++ cps.map CPair.toEquation
+  { pending := reduceEquations st.rules
+      (st.pending ++ (superposeRules st.rules).map CPair.toEquation)
     rules := st.rules }
 
 /-- Take out the rules with a reducible left side, and compose the rest. -/
@@ -1081,6 +1247,14 @@ theorem CompletionState.in_iff (st : CompletionState) (axioms : List KBEquation)
   simp only [List.forall_mem_append, List.forall_mem_map]
   exact Iff.rfl
 
+theorem simplifyEquation_theory {axioms : List KBEquation} {rules : List KBRule}
+    (h : KBTheory.Holds axioms rules) (e : KBEquation) :
+    KBTheory axioms (simplifyEquation rules e).lhs (simplifyEquation rules e).rhs ↔
+      KBTheory axioms e.lhs e.rhs := by
+  have h₁ := h.theory (normalizeTerm_theory rules e.lhs)
+  have h₂ := h.theory (normalizeTerm_theory rules e.rhs)
+  exact ⟨fun k => .trans h₁ (.trans k (.symm h₂)), fun k => .trans (.symm h₁) (.trans k h₂)⟩
+
 theorem orientationPass_in (st : CompletionState) (axioms : List KBEquation) :
     (orientationPass st).In axioms ↔ st.In axioms := by
   unfold CompletionState.In orientationPass
@@ -1091,10 +1265,7 @@ theorem orientationPass_in (st : CompletionState) (axioms : List KBEquation) :
         ∀ e ∈ st.pending, KBTheory axioms e.lhs e.rhs) := by
     intro hr
     rw [List.forall_mem_map]
-    refine forall₂_congr fun e _ => ?_
-    have h₁ := hr.theory (normalizeTerm_theory st.rules e.lhs)
-    have h₂ := hr.theory (normalizeTerm_theory st.rules e.rhs)
-    exact ⟨fun k => .trans h₁ (.trans k (.symm h₂)), fun k => .trans (.symm h₁) (.trans k h₂)⟩
+    exact forall₂_congr fun e _ => simplifyEquation_theory hr e
   constructor
   · rintro ⟨h₁, h₂⟩
     obtain ⟨hr, h₂⟩ := List.forall_mem_append.1 h₂
@@ -1103,17 +1274,48 @@ theorem orientationPass_in (st : CompletionState) (axioms : List KBEquation) :
     obtain ⟨h₂, h₁⟩ := h.2 ((key hr).2 h₁)
     exact ⟨h₁, List.forall_mem_append.2 ⟨hr, h₂⟩⟩
 
+theorem mem_dedupEquations {e : KBEquation} : ∀ {es : List KBEquation},
+    e ∈ dedupEquations es ↔ e ∈ es
+  | [] => Iff.rfl
+  | a :: es => by
+      rw [dedupEquations, List.mem_cons, List.mem_filter, mem_dedupEquations, List.mem_cons,
+        decide_eq_true_iff]
+      by_cases h : e = a <;> simp [h]
+
+theorem dedupEquations_nodup : ∀ es : List KBEquation, (dedupEquations es).Nodup
+  | [] => .nil
+  | e :: es => by
+      rw [dedupEquations, List.nodup_cons]
+      exact ⟨fun h => by simpa using (List.mem_filter.1 h).2, (dedupEquations_nodup es).filter _⟩
+
+/-- Each pending equation after a round is unsolved, and there is only one copy of it. -/
+theorem completionStep_pending (st : CompletionState) :
+    (completionStep st).pending.Nodup ∧ ∀ e ∈ (completionStep st).pending, e.lhs ≠ e.rhs :=
+  ⟨dedupEquations_nodup _, fun _ h =>
+    of_decide_eq_true (List.mem_filter.1 (mem_dedupEquations.1 h)).2⟩
+
+theorem reduceEquations_theory {axioms : List KBEquation} {rules : List KBRule}
+    (h : KBTheory.Holds axioms rules) (es : List KBEquation) :
+    (∀ e ∈ reduceEquations rules es, KBTheory axioms e.lhs e.rhs) ↔
+      ∀ e ∈ es, KBTheory axioms e.lhs e.rhs := by
+  constructor
+  · intro k e he
+    refine (simplifyEquation_theory h e).1 ?_
+    by_cases c : (simplifyEquation rules e).lhs = (simplifyEquation rules e).rhs
+    · rw [c]; exact .refl _
+    · exact k _ (mem_dedupEquations.2
+        (List.mem_filter.2 ⟨List.mem_map_of_mem he, decide_eq_true c⟩))
+  · intro k e he
+    obtain ⟨e, he', rfl⟩ := List.mem_map.1 (List.mem_filter.1 (mem_dedupEquations.1 he)).1
+    exact (simplifyEquation_theory h e).2 (k e he')
+
 theorem superpositionPass_in (st : CompletionState) (axioms : List KBEquation) :
     (superpositionPass st).In axioms ↔ st.In axioms := by
   unfold CompletionState.In superpositionPass
   dsimp only
-  constructor
-  · rintro ⟨h₁, h₂⟩
-    exact ⟨(List.forall_mem_append.1 h₁).1, h₂⟩
-  · rintro ⟨h₁, h₂⟩
-    refine ⟨List.forall_mem_append.2 ⟨h₁, ?_⟩, h₂⟩
-    rw [List.forall_mem_map]
-    exact fun cp hcp => h₂.theory (superposeTwo_sound hcp)
+  refine and_congr_left fun h => ?_
+  rw [reduceEquations_theory h, List.forall_mem_append, List.forall_mem_map]
+  exact ⟨fun k => k.1, fun k => ⟨k, fun cp hcp => h.theory (superposeTwo_sound hcp)⟩⟩
 
 theorem interReductionPass_in (st : CompletionState) (axioms : List KBEquation) :
     (interReductionPass st).In axioms ↔ st.In axioms := by
@@ -1290,6 +1492,28 @@ theorem complete_groupoidEquations :
     (complete 2 groupoidEquations).rules = groupoidRules.take 8 ++
       [⟨encode_trans (.var 1) (encode_trans (encode_symm (.var 1)) (.var 4)), .var 4⟩,
         ⟨encode_trans (encode_symm (.var 1)) (encode_trans (.var 1) (.var 4)), .var 4⟩] := by
+  decide +kernel
+
+/-- After these two rounds nothing is pending, and further rounds change nothing. -/
+theorem complete_groupoidEquations_stable (n : Nat) :
+    (complete 2 groupoidEquations).pending = [] ∧
+      complete (n + 2) groupoidEquations = complete 2 groupoidEquations := by
+  refine ⟨by decide +kernel, ?_⟩
+  have fixed : completionStep (complete 2 groupoidEquations) = complete 2 groupoidEquations := by
+    decide +kernel
+  have loop : ∀ (n : Nat) (st : CompletionState), completionStep st = st →
+      completionLoop n st = st := by
+    intro n
+    induction n with
+    | zero => exact fun _ _ => rfl
+    | succ n ih => exact fun st h => by rw [completionLoop, h, ih st h]
+  have split : ∀ (n : Nat) (st : CompletionState),
+      completionLoop (n + 2) st = completionLoop n (completionLoop 2 st) := fun _ _ => rfl
+  exact (split n _).trans (loop n _ fixed)
+
+/-- The rule `f(x) → x` overlaps itself, but that overlap is solved, so nothing is pending. -/
+theorem complete_unary : complete 1 [⟨.app 3 [.var 0], .var 0⟩] =
+    { pending := [], rules := [⟨.app 3 [.var 0], .var 0⟩] } := by
   decide +kernel
 
 /-- The ten rules have 65 computed overlaps: the 48 critical pairs of `CriticalPairEnum`, the
