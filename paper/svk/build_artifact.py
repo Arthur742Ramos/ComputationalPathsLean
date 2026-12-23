@@ -159,7 +159,7 @@ def render_theorem_manifest() -> str:
 
 ## Topological circle comparison
 
-- `ComputationalPaths.Path.CompPath.CircleTopologicalRealization.isCoveringMap_circleCover`
+- `ComputationalPaths.Path.GeometricTopology.ConcreteCircleWinding.isCoveringMap_circleCover`
 - `ComputationalPaths.Path.CompPath.CircleTopologicalRealization.topologicalPiOneEquivInt`
 - `ComputationalPaths.Path.CompPath.CircleTopologicalRealization.presentedCircleTopologicalPiOneGroupEquiv`
 - `ComputationalPaths.Path.CompPath.CircleNerveAmbient.circleAmbientHomotopyEquiv`

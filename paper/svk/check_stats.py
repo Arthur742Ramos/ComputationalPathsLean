@@ -28,6 +28,7 @@ SVK_CORE = [
     SRC / "Path/Homotopy/PresentedAmbientContinuousGeometricAdapter.lean",
     SRC / "Path/CompPath/CircleScoped.lean",
     SRC / "Path/CompPath/CirclePresented.lean",
+    SRC / "Path/Topology/ConcreteCircleWinding.lean",
     SRC / "Path/CompPath/CircleTopologicalRealization.lean",
     SRC / "Path/CompPath/CircleNerveAmbient.lean",
     SRC / "Path/CompPath/ClassicalPresentationsScoped.lean",
