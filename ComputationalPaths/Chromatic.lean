@@ -2,4 +2,3 @@
 
 import ComputationalPaths.Chromatic.PathInfrastructure
 import ComputationalPaths.Chromatic.ConvergenceThick
-import ComputationalPaths.Chromatic.BousfieldNilpotence
