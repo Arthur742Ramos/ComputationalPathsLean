@@ -83,41 +83,5 @@ theorem interchanger_ends_ne {f f' : Hom a b} {g g' : Hom b c}
 
 end GrayCategory
 
--- ============================================================
--- SECTION Arithmetic paths on Nat
--- ============================================================
--- Paths between sums of natural numbers.  They do not concern Gray categories;
--- the result with content in this file is `interchanger_ends_ne` above.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def higherCategoryGrayCategoryAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def higherCategoryGrayCategoryComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def higherCategoryGrayCategoryInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A two-step path: reassociate, then commute the inner pair. -/
-noncomputable def higherCategoryGrayCategoryTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (higherCategoryGrayCategoryAssoc a b c) (higherCategoryGrayCategoryInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path,
-    by the `trans_symm` rule. -/
-noncomputable def higherCategoryGrayCategoryCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (higherCategoryGrayCategoryTwoStep a b c) (Path.symm (higherCategoryGrayCategoryTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (higherCategoryGrayCategoryTwoStep a b c)
-
-/-- Associativity of composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths. -/
-noncomputable def higherCategoryGrayCategoryAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end HigherCategory
 end ComputationalPaths

@@ -582,43 +582,6 @@ fallback is the constructor `MetaStep₃.rweq_transport`.  A comparison of reduc
 | `whisker_right₃` | `flatten`, various |
 -/
 
-
--- ============================================================
--- Example paths between natural numbers.  Nothing above uses them.
--- ============================================================
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one step. -/
-noncomputable def omegaGroupoidNormalizerAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one step. -/
-noncomputable def omegaGroupoidNormalizerComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def omegaGroupoidNormalizerInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A two-step path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def omegaGroupoidNormalizerTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (omegaGroupoidNormalizerAssoc a b c) (omegaGroupoidNormalizerInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    by the `trans_symm` rule. -/
-noncomputable def omegaGroupoidNormalizerCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (omegaGroupoidNormalizerTwoStep a b c) (Path.symm (omegaGroupoidNormalizerTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (omegaGroupoidNormalizerTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths. -/
-noncomputable def omegaGroupoidNormalizerAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
-
 /-! ## Former names -/
 
 @[deprecated contractibility₃_via_connect (since := "2026-12-23"), reducible]

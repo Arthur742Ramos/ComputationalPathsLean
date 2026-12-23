@@ -91,51 +91,17 @@ theorem tAdd_eq_min (a b : TropicalSemiring) :
 theorem tMul_eq_add (a b : TropicalSemiring) :
     tMul a b = Tropical.trop (Tropical.untrop a + Tropical.untrop b) := rfl
 
+/-- Computational path witnessing associativity of tropical addition. -/
+def tAdd_assoc_path (a b c : TropicalSemiring) :
+    ComputationalPaths.Path (tAdd (tAdd a b) c) (tAdd a (tAdd b c)) :=
+  ComputationalPaths.Path.stepChain (tAdd_assoc a b c)
+
+/-- Computational path witnessing left distributivity of tropical multiplication over addition. -/
+def tMul_tAdd_left_distrib_path (a b c : TropicalSemiring) :
+    ComputationalPaths.Path (tMul a (tAdd b c)) (tAdd (tMul a b) (tMul a c)) :=
+  ComputationalPaths.Path.stepChain (tMul_tAdd_left_distrib a b c)
+
 end
 
-
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-open ComputationalPaths
-open ComputationalPaths.Path
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def tropicalGeometryTropicalSemiringAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def tropicalGeometryTropicalSemiringComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def tropicalGeometryTropicalSemiringInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def tropicalGeometryTropicalSemiringTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (tropicalGeometryTropicalSemiringAssoc a b c) (tropicalGeometryTropicalSemiringInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def tropicalGeometryTropicalSemiringCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (tropicalGeometryTropicalSemiringTwoStep a b c) (Path.symm (tropicalGeometryTropicalSemiringTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (tropicalGeometryTropicalSemiringTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def tropicalGeometryTropicalSemiringAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end TropicalGeometry
 end ComputationalPathsLean
