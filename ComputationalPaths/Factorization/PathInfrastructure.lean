@@ -5,14 +5,26 @@ This module packages weak factorization systems and model structures in the
 computational-path setting. Factorizations carry explicit `Path.Step` witnesses
 so unit-normalization is available as `RwEq`.
 
-The classes of a `WeakFactorizationSystemPaths` consist of paths with their traces, and
-`composePath` is an equality of such paths. So a factorization splits the trace
-(`trace_split`), and the classes can't be chosen freely (`no_factorization`).
+The category is that of the paths in a type with their traces: composition is `Path.trans`, and
+two arrows are equal if their traces are. Its isomorphisms are the paths with an empty trace.
+A factorization splits the trace (`trace_split`), and so the classes can't be chosen freely
+(`no_factorization`).
+
+In a `WeakFactorizationSystemPaths` each of the two classes consists of the paths that lift
+against the other one, and every path factors. Closure under composition is a theorem. The
+paths can't all be in both classes (`not_all_all`). A `ModelStructurePaths` has two such systems,
+made from the cofibrations, the fibrations and the weak equivalences, and the weak equivalences
+satisfy 2-out-of-3. The paths can't all be in the three classes (`not_all_model`).
 
 `DividesFactorization` is a factorization system on the positive integers ordered by
 divisibility: `a ∣ b` is in the left class if `b / a` is a power of 2 and in the right
 class if `b / a` is odd. Every arrow factors in exactly one way, and the left class lifts
 against the right one, but not against all arrows.
+
+## References
+
+- Hovey, "Model Categories", Section 1.1
+- Riehl, "Categorical Homotopy Theory", Chapter 11
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
@@ -71,22 +83,106 @@ theorem no_factorization {A : Type u} {R : {a b : A} → Path a b → Prop} (a :
     IsEmpty (FactorizationWitness A (fun p => p.steps ≠ []) R (Path.refl a)) :=
   ⟨fun F => F.left_mem (List.append_eq_nil_iff.1 F.trace_split).1⟩
 
-/-- Weak factorization systems packaged with path-level factor data. -/
+/-! ## Lifting -/
+
+/-- Two paths with the same trace are equal. -/
+theorem path_eq_of_steps {A : Type u} {a b : A} {p q : Path a b} (h : p.steps = q.steps) :
+    p = q := by
+  cases p
+  cases q
+  cases h
+  rfl
+
+/-- The path `i` lifts against `p`: every commutative square with `i` on the left and `p` on the
+right has a diagonal. -/
+def Lifts {A : Type u} {a b c d : A} (i : Path a b) (p : Path c d) : Prop :=
+  ∀ (top : Path a c) (bot : Path b d), Path.trans i bot = Path.trans top p →
+    ∃ l : Path b c, Path.trans i l = top ∧ Path.trans l p = bot
+
+/-- A path with an empty trace lifts against all paths. -/
+theorem lifts_of_left_nil {A : Type u} {a b c d : A} {i : Path a b} (hi : i.steps = [])
+    (p : Path c d) : Lifts i p := by
+  intro top bot h
+  have h1 : i.steps ++ bot.steps = top.steps ++ p.steps := _root_.congrArg Path.steps h
+  have h2 : (Path.symm i).steps = [] := by
+    show (i.steps.reverse.map _) = []
+    rw [hi]
+    rfl
+  refine ⟨Path.trans (Path.symm i) top, path_eq_of_steps ?_, path_eq_of_steps ?_⟩
+  · show i.steps ++ ((Path.symm i).steps ++ top.steps) = top.steps
+    rw [hi, h2, List.nil_append, List.nil_append]
+  · show (Path.symm i).steps ++ top.steps ++ p.steps = bot.steps
+    rw [h2, List.nil_append, ← h1, hi, List.nil_append]
+
+/-- All paths lift against a path with an empty trace. -/
+theorem lifts_of_right_nil {A : Type u} {a b c d : A} (i : Path a b) {p : Path c d}
+    (hp : p.steps = []) : Lifts i p := by
+  intro top bot h
+  have h1 : i.steps ++ bot.steps = top.steps ++ p.steps := _root_.congrArg Path.steps h
+  have h2 : (Path.symm p).steps = [] := by
+    show (p.steps.reverse.map _) = []
+    rw [hp]
+    rfl
+  refine ⟨Path.trans bot (Path.symm p), path_eq_of_steps ?_, path_eq_of_steps ?_⟩
+  · show i.steps ++ (bot.steps ++ (Path.symm p).steps) = top.steps
+    rw [h2, List.append_nil, h1, hp, List.append_nil]
+  · show bot.steps ++ (Path.symm p).steps ++ p.steps = bot.steps
+    rw [h2, hp, List.append_nil, List.append_nil]
+
+/-- A path that lifts against itself has an empty trace. -/
+theorem steps_nil_of_lifts_self {A : Type u} {a b : A} {f : Path a b} (h : Lifts f f) :
+    f.steps = [] := by
+  obtain ⟨l, hl, _⟩ := h (Path.refl a) (Path.refl b)
+    (by rw [Path.trans_refl_right, Path.trans_refl_left])
+  exact (List.append_eq_nil_iff.1 (_root_.congrArg Path.steps hl)).1
+
+/-- A weak factorization system: every path factors into one of the left class and one of the
+right class, and each class consists of the paths that lift against the other one. -/
 structure WeakFactorizationSystemPaths (A : Type u) where
   leftClass : {a b : A} → Path a b → Prop
   rightClass : {a b : A} → Path a b → Prop
   factor : ∀ {a b : A} (f : Path a b),
     FactorizationWitness A leftClass rightClass f
-  left_closed_trans :
-    ∀ {a b c : A} (f : Path a b) (g : Path b c),
-      leftClass f → leftClass g → leftClass (Path.trans f g)
-  right_closed_trans :
-    ∀ {a b c : A} (f : Path a b) (g : Path b c),
-      rightClass f → rightClass g → rightClass (Path.trans f g)
+  left_iff : ∀ {a b : A} (i : Path a b),
+    leftClass i ↔ ∀ {c d : A} (p : Path c d), rightClass p → Lifts i p
+  right_iff : ∀ {c d : A} (p : Path c d),
+    rightClass p ↔ ∀ {a b : A} (i : Path a b), leftClass i → Lifts i p
 
 namespace WeakFactorizationSystemPaths
 
 variable {A : Type u} (W : WeakFactorizationSystemPaths A)
+
+/-- The left class is closed under composition. -/
+theorem left_closed_trans {a b c : A} (f : Path a b) (g : Path b c) (hf : W.leftClass f)
+    (hg : W.leftClass g) : W.leftClass (Path.trans f g) := by
+  refine (W.left_iff _).2 fun p hp top bot h => ?_
+  rw [Path.trans_assoc] at h
+  obtain ⟨l, h1, h2⟩ := (W.left_iff f).1 hf p hp top (Path.trans g bot) h
+  obtain ⟨m, h3, h4⟩ := (W.left_iff g).1 hg p hp l bot h2.symm
+  exact ⟨m, by rw [Path.trans_assoc, h3, h1], h4⟩
+
+/-- The right class is closed under composition. -/
+theorem right_closed_trans {a b c : A} (f : Path a b) (g : Path b c) (hf : W.rightClass f)
+    (hg : W.rightClass g) : W.rightClass (Path.trans f g) := by
+  refine (W.right_iff _).2 fun i hi top bot h => ?_
+  rw [← Path.trans_assoc] at h
+  obtain ⟨l, h1, h2⟩ := (W.right_iff g).1 hg i hi (Path.trans top f) bot h
+  obtain ⟨m, h3, h4⟩ := (W.right_iff f).1 hf i hi top l h1
+  exact ⟨m, h3, by rw [← Path.trans_assoc, h4, h2]⟩
+
+/-- The paths with an empty trace are in the left class. -/
+theorem left_of_nil {a b : A} {f : Path a b} (hf : f.steps = []) : W.leftClass f :=
+  (W.left_iff f).2 fun p _ => lifts_of_left_nil hf p
+
+/-- The paths with an empty trace are in the right class. -/
+theorem right_of_nil {a b : A} {f : Path a b} (hf : f.steps = []) : W.rightClass f :=
+  (W.right_iff f).2 fun i _ => lifts_of_right_nil i hf
+
+/-- A path is in both classes exactly if its trace is empty. -/
+theorem left_and_right_iff {a b : A} (f : Path a b) :
+    W.leftClass f ∧ W.rightClass f ↔ f.steps = [] :=
+  ⟨fun h => steps_nil_of_lifts_self ((W.left_iff f).1 h.1 f h.2),
+    fun h => ⟨W.left_of_nil h, W.right_of_nil h⟩⟩
 
 /-- Composite associated to the chosen factorization of `f`. -/
 noncomputable def factorComposite {a b : A} (f : Path a b) : Path a b :=
@@ -110,32 +206,38 @@ noncomputable def factor_left_unit_rweq {a b : A} (f : Path a b) :
 
 end WeakFactorizationSystemPaths
 
-/-- The trivial weak factorization system where every path lies in both classes. -/
-noncomputable def trivialWeakFactorizationSystem (A : Type u) : WeakFactorizationSystemPaths A where
-  leftClass := fun {a _} _ => a = a
-  rightClass := fun {a _} _ => a = a
-  factor := by
-    intro a b f
-    refine
-      { mid := b
-        left := f
-        right := Path.refl b
-        left_mem := rfl
-        right_mem := rfl
-        composePath := ?_
-        rightUnitStep := ?_
-        leftUnitStep := ?_ }
-    · exact Path.stepChain (Path.trans_refl_right f)
-    · exact Path.Step.trans_refl_right (Path.trans f (Path.refl b))
-    · exact Path.Step.trans_refl_left (Path.trans f (Path.refl b))
-  left_closed_trans := fun _ _ _ _ => rfl
-  right_closed_trans := fun _ _ _ _ => rfl
+/-- On a type with an element `a`, in no weak factorization system all paths are in both classes,
+because a path from `a` to `a` can have a trace with one step. -/
+theorem not_all_all {A : Type u} (a : A) : ¬ ∃ W : WeakFactorizationSystemPaths A,
+    (∀ {b c : A} (f : Path b c), W.leftClass f) ∧ ∀ {b c : A} (f : Path b c), W.rightClass f := by
+  rintro ⟨W, h1, h2⟩
+  exact List.cons_ne_nil _ _
+    ((W.left_and_right_iff (Path.stepChain (rfl : a = a))).1 ⟨h1 _, h2 _⟩)
 
-/-- The factorization system whose left class are the paths with an empty trace. -/
+/-- The trivial weak factorization system: every path is in the left class, and the right class
+consists of the isomorphisms, which are the paths with an empty trace. -/
+noncomputable def trivialWeakFactorizationSystem (A : Type u) : WeakFactorizationSystemPaths A where
+  leftClass := fun _ => True
+  rightClass := fun p => p.steps = []
+  factor := fun {_ b} f =>
+    { mid := b
+      left := f
+      right := Path.refl b
+      left_mem := trivial
+      right_mem := rfl
+      composePath := Path.stepChain (Path.trans_refl_right f)
+      rightUnitStep := Path.Step.trans_refl_right _
+      leftUnitStep := Path.Step.trans_refl_left _ }
+  left_iff := fun i => ⟨fun _ _ _ _ hp => lifts_of_right_nil i hp, fun _ => trivial⟩
+  right_iff := fun p =>
+    ⟨fun hp _ _ i _ => lifts_of_right_nil i hp, fun h => steps_nil_of_lifts_self (h p trivial)⟩
+
+/-- The other trivial system: the left class consists of the isomorphisms, which are the paths
+with an empty trace, and every path is in the right class. -/
 noncomputable def traceFactorizationSystem (A : Type u) : WeakFactorizationSystemPaths A where
   leftClass := fun p => p.steps = []
   rightClass := fun _ => True
-  factor := fun {a b} f =>
+  factor := fun {a _} f =>
     { mid := a
       left := Path.refl a
       right := f
@@ -144,10 +246,9 @@ noncomputable def traceFactorizationSystem (A : Type u) : WeakFactorizationSyste
       composePath := Path.stepChain (Path.trans_refl_left f)
       rightUnitStep := Path.Step.trans_refl_right _
       leftUnitStep := Path.Step.trans_refl_left _ }
-  left_closed_trans := fun f g hf hg => by
-    show f.steps ++ g.steps = []
-    rw [hf, hg, List.append_nil]
-  right_closed_trans := fun _ _ _ _ => trivial
+  left_iff := fun i =>
+    ⟨fun hi _ _ p _ => lifts_of_left_nil hi p, fun h => steps_nil_of_lifts_self (h i trivial)⟩
+  right_iff := fun p => ⟨fun _ _ _ _ hi => lifts_of_left_nil hi p, fun _ => trivial⟩
 
 /-- Every other factorization for these classes has the same trace on the right. -/
 theorem traceFactorization_right {A : Type u} {a b : A} {f : Path a b}
@@ -201,31 +302,57 @@ theorem no_lift : Left 1 2 ∧ (1 : Nat) ∣ 1 ∧ (2 : Nat) ∣ 2 ∧ ¬ (2 : N
 
 end DividesFactorization
 
-/-- Model-structure data with factorization axioms tracked by explicit steps. -/
+/-- A model structure on the category of paths. The cofibrations and the trivial fibrations form
+one weak factorization system, the trivial cofibrations and the fibrations the other one, and the
+weak equivalences satisfy 2-out-of-3. In this formulation the closure of the weak equivalences
+under retracts is a consequence, which isn't proved here. -/
 structure ModelStructurePaths (A : Type u) where
   weakEquivalence : {a b : A} → Path a b → Prop
   cofibration : {a b : A} → Path a b → Prop
   fibration : {a b : A} → Path a b → Prop
   cofTrivFib : WeakFactorizationSystemPaths A
   trivCofFib : WeakFactorizationSystemPaths A
-  weq_refl : ∀ (a : A), weakEquivalence (Path.refl a)
+  cofibration_iff : ∀ {a b : A} (f : Path a b), cofTrivFib.leftClass f ↔ cofibration f
+  trivialFibration_iff : ∀ {a b : A} (f : Path a b),
+    cofTrivFib.rightClass f ↔ fibration f ∧ weakEquivalence f
+  trivialCofibration_iff : ∀ {a b : A} (f : Path a b),
+    trivCofFib.leftClass f ↔ cofibration f ∧ weakEquivalence f
+  fibration_iff : ∀ {a b : A} (f : Path a b), trivCofFib.rightClass f ↔ fibration f
   weq_trans :
     ∀ {a b c : A} (f : Path a b) (g : Path b c),
       weakEquivalence f → weakEquivalence g → weakEquivalence (Path.trans f g)
-  cof_factor_step :
-    ∀ {a b : A} (f : Path a b),
-      Path.Step
-        (Path.trans (cofTrivFib.factorComposite f) (Path.refl b))
-        (cofTrivFib.factorComposite f)
-  fib_factor_step :
-    ∀ {a b : A} (f : Path a b),
-      Path.Step
-        (Path.trans (Path.refl a) (trivCofFib.factorComposite f))
-        (trivCofFib.factorComposite f)
+  weq_cancel_left :
+    ∀ {a b c : A} (f : Path a b) (g : Path b c),
+      weakEquivalence f → weakEquivalence (Path.trans f g) → weakEquivalence g
+  weq_cancel_right :
+    ∀ {a b c : A} (f : Path a b) (g : Path b c),
+      weakEquivalence g → weakEquivalence (Path.trans f g) → weakEquivalence f
 
 namespace ModelStructurePaths
 
 variable {A : Type u} (M : ModelStructurePaths A)
+
+/-- The reflexive paths are weak equivalences, because they are trivial cofibrations. -/
+theorem weq_refl (a : A) : M.weakEquivalence (Path.refl a) :=
+  ((M.trivialCofibration_iff _).1 (M.trivCofFib.left_of_nil rfl)).2
+
+/-- A path in all three classes has an empty trace. -/
+theorem steps_nil_of_all {a b : A} {f : Path a b} (h1 : M.cofibration f) (h2 : M.fibration f)
+    (h3 : M.weakEquivalence f) : f.steps = [] :=
+  (M.cofTrivFib.left_and_right_iff f).1
+    ⟨(M.cofibration_iff f).2 h1, (M.trivialFibration_iff f).2 ⟨h2, h3⟩⟩
+
+noncomputable def cof_factor_step {a b : A} (f : Path a b) :
+    Path.Step
+      (Path.trans (M.cofTrivFib.factorComposite f) (Path.refl b))
+      (M.cofTrivFib.factorComposite f) :=
+  M.cofTrivFib.factor_right_unit_step f
+
+noncomputable def fib_factor_step {a b : A} (f : Path a b) :
+    Path.Step
+      (Path.trans (Path.refl a) (M.trivCofFib.factorComposite f))
+      (M.trivCofFib.factorComposite f) :=
+  M.trivCofFib.factor_left_unit_step f
 
 noncomputable def cof_factor_rweq {a b : A} (f : Path a b) :
     RwEq
@@ -241,21 +368,30 @@ noncomputable def fib_factor_rweq {a b : A} (f : Path a b) :
 
 end ModelStructurePaths
 
-/-- The trivial model structure induced by the trivial weak factorization system. -/
+/-- On a type with an element, no model structure has all paths in all three classes. -/
+theorem not_all_model {A : Type u} (a : A) : ¬ ∃ M : ModelStructurePaths A,
+    (∀ {b c : A} (f : Path b c), M.cofibration f) ∧ (∀ {b c : A} (f : Path b c), M.fibration f) ∧
+      ∀ {b c : A} (f : Path b c), M.weakEquivalence f := by
+  rintro ⟨M, h1, h2, h3⟩
+  exact List.cons_ne_nil _ _
+    (M.steps_nil_of_all (h1 (Path.stepChain (rfl : a = a))) (h2 _) (h3 _))
+
+/-- The trivial model structure: the weak equivalences are the isomorphisms, which are the paths
+with an empty trace, and all paths are cofibrations and fibrations. Its two factorization systems
+are the two trivial ones. -/
 noncomputable def trivialModelStructurePaths (A : Type u) : ModelStructurePaths A where
-  weakEquivalence := fun _ => True
+  weakEquivalence := fun p => p.steps = []
   cofibration := fun _ => True
   fibration := fun _ => True
   cofTrivFib := trivialWeakFactorizationSystem A
-  trivCofFib := trivialWeakFactorizationSystem A
-  weq_refl := fun _ => trivial
-  weq_trans := fun _ _ _ _ => trivial
-  cof_factor_step := by
-    intro a b f
-    exact (trivialWeakFactorizationSystem A).factor_right_unit_step f
-  fib_factor_step := by
-    intro a b f
-    exact (trivialWeakFactorizationSystem A).factor_left_unit_step f
+  trivCofFib := traceFactorizationSystem A
+  cofibration_iff := fun _ => Iff.rfl
+  trivialFibration_iff := fun _ => ⟨fun h => ⟨trivial, h⟩, And.right⟩
+  trivialCofibration_iff := fun _ => ⟨fun h => ⟨trivial, h⟩, And.right⟩
+  fibration_iff := fun _ => Iff.rfl
+  weq_trans := fun _ _ hf hg => List.append_eq_nil_iff.2 ⟨hf, hg⟩
+  weq_cancel_left := fun _ _ _ h => (List.append_eq_nil_iff.1 h).2
+  weq_cancel_right := fun _ _ _ h => (List.append_eq_nil_iff.1 h).1
 
 end Factorization
 end ComputationalPaths

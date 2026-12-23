@@ -1,29 +1,24 @@
 /-
 # The Bouquet of n Circles (Wedge of n Copies of S¹)
 
-This module formalizes the bouquet of n circles (∨ⁿS¹) and the free group on n
-generators. It builds a candidate decode map into the fundamental group; the
-full π₁ equivalence is not yet formalized.
+This module defines a bouquet of n circles (∨ⁿS¹) from the circle and wedge of `CompPath`,
+and the free group on n generators as a quotient of words.
+
+**The fundamental group of this bouquet is not the free group.**  `PiOneN n` consists of
+loops modulo `RwEq`, and `RwEq` relates any two parallel paths, so `PiOneN n` has one element
+(`piOneN_subsingleton`).  For n ≥ 1 there is no equivalence with the free group
+(`no_piOneN_equiv_freeGroup`).  The classical theorem π₁(∨ⁿS¹) ≃ F_n holds for presented
+loops instead; for two circles see
+`CompPath.PresentedSeifertVanKampen.figureEightPresentedPiOneEquiv`.
 
 ## Main Results
 
 - `BouquetN n`: The bouquet of n circles as a computational-path construction
 - `BouquetFreeGroup n`: The free group on n generators
-- `BouquetN.decode_def`: candidate map `BouquetFreeGroup n → PiOneN n`
-
-## Mathematical Background
-
-The bouquet of n circles is the wedge sum of n copies of S¹ at a common point.
-Classically it generalizes:
-- n = 0: The single point (π₁ = 1)
-- n = 1: The classical circle S¹ (π₁ = ℤ)
-- n = 2: The figure-eight S¹ ∨ S¹ (π₁ = F₂ = ℤ * ℤ)
-- n ≥ 2: The free group on n generators
-
-The expected equivalence π₁(∨ⁿS¹) ≃ F_n is standard, but the proof is not yet
-formalized here.  In particular, it must not be inferred from the current
-one-constructor `CompPath.Circle`, whose genuine `PathRwQuot` loop fiber is
-contractible; the synthetic winding quotient is a separate presentation.
+- `freeGroupOneEquivInt`: F₁ ≃ ℤ
+- `BouquetN.decode_def`: a map `BouquetFreeGroup n → PiOneN n`, which sends each generator to
+  its loop.  It is constant, since the target has one element
+- `piOneN_subsingleton`, `no_piOneN_equiv_freeGroup`
 
 ## References
 
@@ -37,6 +32,7 @@ import ComputationalPaths.Path.CompPath.PushoutPaths
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Rewrite.PathTactic
 import ComputationalPaths.Path.Homotopy.Sets
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
@@ -76,8 +72,8 @@ end Fin'B
 
 /-! ## The Free Group on n Generators
 
-We represent the free group on n generators as reduced words in the
-alphabet {g₀, g₁, ..., g_{n-1}} with integer exponents.
+The free group on n generators is the quotient of words in the letters gᵢᵏ, for i < n and
+k ≠ 0, by the relation `BouquetRel`.  The words need not be reduced.
 -/
 
 /-- A letter in the free group: an index (which generator) and a non-zero power. -/
@@ -89,13 +85,12 @@ structure BouquetLetter (n : Nat) where
   /-- Powers are non-zero. -/
   power_ne_zero : power ≠ 0
 
-/-- A word in the free group on n generators: a list of letters where adjacent
-    letters have different generators (reduced form). -/
+/-- A word in the letters of the free group on n generators.  Adjacent letters may have the
+same generator; `isReduced` tests whether they don't, and `BouquetRel` combines them. -/
 inductive BouquetWord (n : Nat) where
   /-- The empty word (identity element). -/
   | nil : BouquetWord n
-  /-- Cons a letter onto a word. The adjacent generator constraint is not
-      enforced in the type but in the relation. -/
+  /-- Cons a letter onto a word. -/
   | cons : BouquetLetter n → BouquetWord n → BouquetWord n
   deriving Inhabited
 
@@ -335,10 +330,10 @@ abbrev PiOneN (n : Nat) : Type u := π₁(BouquetN n, bouquetBase)
 /-- The i-th loop as an element of the fundamental group. -/
 noncomputable def loopClass {n : Nat} (i : Fin'B n) : PiOneN n := Quot.mk _ (bouquetLoop i)
 
-/-! ## Encode-Decode Equivalence
+/-! ## Decoding words
 
-We establish π₁(BouquetN n) ≃ FreeGroupN n via encode-decode.
--/
+This section sends words to loops, and shows that related words have `RwEq` loops.  There is
+no inverse map: `PiOneN n` has one element. -/
 
 /-- Iterate a loop positively. -/
 noncomputable def iterateLoopPos {A : Type u} {a : A} (l : Path a a) : Nat → Path a a
@@ -877,7 +872,8 @@ noncomputable def decodeWord_respects_rel {n : Nat} (w₁ w₂ : BouquetWord n)
     RwEq (decodeWord w₁) (decodeWord w₂) :=
   rweq_of_rweqProp (decodeWord_respects_rel_prop w₁ w₂ h)
 
-/-- Candidate decode from `BouquetFreeGroup` to the fundamental group. -/       
+/-- The map from `BouquetFreeGroup` to the loop quotient induced by `decodeWord`.  It is
+constant, because the loop quotient has one element (`piOneN_subsingleton`). -/
 noncomputable def decode_def {n : Nat} : BouquetFreeGroup n → PiOneN n :=       
   Quot.lift
     (fun w => Quot.mk (rwEqRel _ _ _) (decodeWord w))
@@ -958,14 +954,40 @@ theorem bouquetPiOne_zero_trivial (x : BouquetN.PiOneN.{u} 0) :
   exact
     (pi1_trivial_of_subsingleton (A := BouquetN 0) (a := bouquetBase (n := 0)) x)
 
-/-! ## Free Group Decomposition: F_n ≃ ℤ * ... * ℤ
+/-! ## The loop quotient is not the free group -/
 
-The free group on n generators decomposes as an iterated free product:
-- F₀ ≃ 1 (trivial)
-- F₁ ≃ ℤ
-- F_{n+1} ≃ ℤ * F_n
+/-- The loop quotient of the bouquet has one element, for every n. -/
+theorem piOneN_subsingleton (n : Nat) : Subsingleton (BouquetN.PiOneN.{u} n) :=
+  ⟨fun x y => Quot.inductionOn x fun p => Quot.inductionOn y fun q =>
+    Quot.sound (rweqProp_of_rweq (QuotientPathInduction.rweqAny p q))⟩
 
-This establishes that F_n is isomorphic to the n-fold free product of ℤ.        
+/-- The sum of the exponents of a word. -/
+noncomputable def totalPower {n : Nat} : BouquetWord n → Int
+  | .nil => 0
+  | .cons l rest => l.power + totalPower rest
+
+theorem totalPower_respects_rel {n : Nat} {w₁ w₂ : BouquetWord n} (h : BouquetRel n w₁ w₂) :
+    totalPower w₁ = totalPower w₂ := by
+  induction h <;> simp only [totalPower] at * <;> omega
+
+/-- A generator is not the identity of the free group. -/
+theorem gen_ne_one {n : Nat} (i : Fin'B n) : BouquetFreeGroup.gen i ≠ BouquetFreeGroup.one :=
+  fun h => absurd (_root_.congrArg (Quot.lift totalPower fun _ _ => totalPower_respects_rel) h)
+    (by simp [BouquetFreeGroup.gen, BouquetFreeGroup.one, BouquetWord.singleton, totalPower])
+
+/-- For at least one circle, no bijection exists between the loop quotient of the bouquet and
+the free group. -/
+theorem no_piOneN_equiv_freeGroup (n : Nat)
+    (e : SimpleEquiv (BouquetN.PiOneN.{u} (n + 1)) (BouquetFreeGroup (n + 1))) : False :=
+  gen_ne_one Fin'B.fzero (by
+    rw [← e.right_inv (BouquetFreeGroup.gen Fin'B.fzero), ← e.right_inv BouquetFreeGroup.one,
+      (piOneN_subsingleton (n + 1)).elim (e.invFun (BouquetFreeGroup.gen Fin'B.fzero))
+        (e.invFun BouquetFreeGroup.one)])
+
+/-! ## The free group on one generator, and free products
+
+F₁ ≃ ℤ is proved below.  The free group on n generators is the n-fold free product of ℤ;
+that is not proved here, and only the definitions for it are given.
 -/
 
 /-! ### Part 1: F₁ ≃ ℤ -/
@@ -1141,7 +1163,7 @@ noncomputable def IteratedFreeProduct (G : Type u) : Nat → Type u
 /-- The n-fold free product of ℤ. -/
 abbrev IntFreeProductN (n : Nat) : Type := IteratedFreeProduct Int n
 
-/-! ### Part 3: F_{n+1} ≃ ℤ * F_n (Decomposition) -/
+/-! ### Part 3: Letters of F_{n+1} as letters of ℤ and F_n -/
 
 /-- Convert a BouquetLetter (n+1) to either an Int (if generator 0) or a BouquetLetter n. -/
 inductive DecomposedLetter (n : Nat) where
@@ -1165,17 +1187,13 @@ noncomputable def projectLetter {n : Nat} (l : BouquetLetter (n + 1)) : Decompos
   | Fin'B.fzero => DecomposedLetter.first l.power l.power_ne_zero
   | Fin'B.fsucc i => DecomposedLetter.rest ⟨i, l.power, l.power_ne_zero⟩
 
-/-- A word in F_{n+1} decomposes into a word alternating between ℤ and F_n. -/
+/-- Sequences of nonzero powers of the first generator and nonempty words in the others.  They
+need not alternate: two entries of the same kind can be adjacent. -/
 inductive DecomposedWord (n : Nat) where
   | nil : DecomposedWord n
   | consFirst (power : Int) (hne : power ≠ 0) (rest : DecomposedWord n) : DecomposedWord n
-  | consRest (w : BouquetWord n) (hw : w ≠ BouquetWord.nil) (rest : DecomposedWord n) : DecomposedWord n
-
-/-! ### Part 4: Decomposition (not yet formalized)
-
-The expected equivalence F_n ≃ ℤ * ... * ℤ (n copies) is standard but not
-formalized here. We keep the iterated free-product definitions for future work.
--/
+  | consRest (w : BouquetWord n) (hw : w ≠ BouquetWord.nil) (rest : DecomposedWord n) :
+      DecomposedWord n
 
 /-! ## Summary
 
@@ -1185,21 +1203,17 @@ This module establishes:
 
 2. **BouquetFreeGroup Definition**: Free group on n generators as quotient of words
 
-3. **Decode Map** (`BouquetN.decode_def`): candidate map from free group words
-   to π₁(∨ⁿS¹) that respects the quotient relation.
+3. **Decode Map** (`BouquetN.decode_def`): a map from the free group to the loop
+   quotient `PiOneN n`, constant because the target has one element.
 
 4. **Special Cases**:
-   - n = 0: π₁ = 1 (trivial, via `bouquetPiOne_zero_trivial`)
+   - n = 0: the loop quotient is trivial (`bouquetPiOne_zero_trivial`)
    - n = 1: F₁ = ℤ (via `freeGroupOneEquivInt`)
-   - n = 2: F₂ is the free group on two generators (figure-eight expected)
 
-## Deferred equivalences
+5. **The loop quotient is not the free group** (`no_piOneN_equiv_freeGroup`): it has one
+   element for every n, and F_n has more than one for n ≥ 1.
 
-`BouquetN` now uses the computational-path circle and pushout machinery.
-
-**Equivalences not yet formalized:** the equivalence `π₁(BouquetN n) ≃
-BouquetFreeGroup n` and the n-fold free-product decomposition are not yet
-formalized.
+Not proved: that F_n is the n-fold free product of ℤ.
 
 ## Proved Theorems (previously axioms)
 

@@ -1,5 +1,17 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.GroupoidConfluence
+
+/-
+# The word problem for the groupoid rules
+
+`normalForm` sends an expression to a reduced word in signed letters: first the word of all
+letters, then cancellation.  `groupoidRwEq_iff_normalForm` shows that two expressions have
+the same normal form if and only if they are related by the equivalence closure of the
+completed groupoid rules (`GroupoidRwEq`), so comparing normal forms decides that relation
+(`decideGroupoidRwEq_spec`).
+-/
+
 namespace ComputationalPaths.Path.Confluence
 
 open ComputationalPaths
@@ -150,20 +162,129 @@ noncomputable def normalizeWith_normal (s : ReductionStrategy) (p : Expr) :
   | innermost => simpa [normalizeWith] using normalizeInnermost_normal p
   | outermost => simpa [normalizeWith] using normalizeOutermost_normal p
 
-/-- Decidable rewrite equality for the groupoid fragment via normal forms. -/
-noncomputable def GroupoidRwEq (p q : Expr) : Prop :=
-  normalForm p = normalForm q
+/-! ## Rewrite equality -/
 
-noncomputable instance groupoidRwEq_decidable (p q : Expr) : Decidable (GroupoidRwEq p q) := by
-  unfold GroupoidRwEq normalForm normalizeWith normalizeOutermost
-  infer_instance
+/-- The same expression in the syntax of `GroupoidTRS.lean`, on which the rules are
+defined. -/
+def Expr.toTRS : Expr → Rewrite.GroupoidTRS.Expr
+  | .atom n => .atom n
+  | .refl => .refl
+  | .symm p => .symm p.toTRS
+  | .trans p q => .trans p.toTRS q.toTRS
 
+/-- Rewrite equality: the equivalence closure of the completed groupoid rules `CStep`,
+which apply anywhere in an expression. -/
+def GroupoidRwEq (p q : Expr) : Prop :=
+  Rewrite.GroupoidConfluence.ExprRwEq p.toTRS q.toTRS
+
+section NormalForm
+
+open Rewrite.GroupoidConfluence
+
+/-- A letter as a signed generator. -/
+def Letter.toGen : Letter → Gen
+  | .pos n => .pos n
+  | .neg n => .neg n
+
+theorem Letter.toGen_injective {g h : Letter} (e : g.toGen = h.toGen) : g = h := by
+  cases g <;> cases h <;> cases e <;> rfl
+
+theorem Letter.toGen_inv (g : Letter) : g.inv.toGen = g.toGen.inv := by cases g <;> rfl
+
+theorem map_push (g : Letter) (w : List Letter) :
+    (push g w).map Letter.toGen = prepend g.toGen (w.map Letter.toGen) := by
+  cases w with
+  | nil => rfl
+  | cons h t =>
+      by_cases e : g.inv = h
+      · subst e
+        simp [push, prepend, Letter.toGen_inv]
+      · have e' : ¬ g.toGen.inv = h.toGen := fun k =>
+          e (Letter.toGen_injective ((Letter.toGen_inv g).trans k))
+        simp [push, prepend, e, e']
+
+/-- Cancellation in a list of signed generators. -/
+def reduceGen : List Gen → List Gen
+  | [] => []
+  | g :: w => prepend g (reduceGen w)
+
+theorem map_reduceWord (w : List Letter) :
+    (reduceWord w).map Letter.toGen = reduceGen (w.map Letter.toGen) := by
+  induction w with
+  | nil => rfl
+  | cons g w ih => rw [reduceWord, map_push, ih]; rfl
+
+theorem reduceGen_reduced : ∀ w : List Gen, Reduced (reduceGen w)
+  | [] => reduced_nil
+  | g :: w => prepend_reduced g _ (reduceGen_reduced w)
+
+theorem reduceGen_append (w₁ w₂ : List Gen) :
+    reduceGen (w₁ ++ w₂) = rwAppend (reduceGen w₁) (reduceGen w₂) := by
+  induction w₁ with
+  | nil => rfl
+  | cons g w ih =>
+      show prepend g (reduceGen (w ++ w₂)) = _
+      rw [ih, ← rwAppend_prepend g _ _ (reduceGen_reduced w) (reduceGen_reduced w₂)]
+      rfl
+
+theorem reduceGen_inv (w : List Gen) :
+    reduceGen (w.reverse.map Gen.inv) = rwInv (reduceGen w) := by
+  induction w with
+  | nil => rfl
+  | cons g w ih =>
+      rw [List.reverse_cons, List.map_append, reduceGen_append, ih, reduceGen,
+        rwInv_prepend g _ (reduceGen_reduced w)]
+      rfl
+
+theorem map_rawWord : ∀ p : Expr, reduceGen ((rawWord p).map Letter.toGen) = toRW p.toTRS
+  | .atom _ => rfl
+  | .refl => rfl
+  | .symm p => by
+      have e : ((rawWord p).reverse.map Letter.inv).map Letter.toGen =
+          ((rawWord p).map Letter.toGen).reverse.map Gen.inv := by
+        simp [List.map_reverse, List.map_map, Function.comp_def, Letter.toGen_inv]
+      show reduceGen (((rawWord p).reverse.map Letter.inv).map Letter.toGen) = _
+      rw [e, reduceGen_inv, map_rawWord p]
+      rfl
+  | .trans p q => by
+      show reduceGen ((rawWord p ++ rawWord q).map Letter.toGen) = _
+      rw [List.map_append, reduceGen_append, map_rawWord p, map_rawWord q]
+      rfl
+
+/-- The normal form is the reduced word that `GroupoidConfluence.toRW` computes. -/
+theorem map_normalForm (p : Expr) : (normalForm p).map Letter.toGen = toRW p.toTRS := by
+  show (reduceWord (rawWord p)).map Letter.toGen = _
+  rw [map_reduceWord, map_rawWord]
+
+theorem map_toGen_injective : ∀ {w₁ w₂ : List Letter},
+    w₁.map Letter.toGen = w₂.map Letter.toGen → w₁ = w₂
+  | [], [], _ => rfl
+  | [], _ :: _, h => nomatch h
+  | _ :: _, [], h => nomatch h
+  | g :: w₁, h :: w₂, e => by
+      have e := List.cons.inj e
+      rw [Letter.toGen_injective e.1, map_toGen_injective e.2]
+
+/-- **Two expressions are rewrite-equal if and only if they have the same normal form.** -/
+theorem groupoidRwEq_iff_normalForm (p q : Expr) :
+    GroupoidRwEq p q ↔ normalForm p = normalForm q := by
+  rw [GroupoidRwEq, ← toRW_eq_iff_exprRwEq, ← map_normalForm, ← map_normalForm]
+  exact ⟨map_toGen_injective, fun h => h ▸ rfl⟩
+
+end NormalForm
+
+/-- Rewrite equality is decidable, by comparing normal forms. -/
+noncomputable instance groupoidRwEq_decidable (p q : Expr) : Decidable (GroupoidRwEq p q) :=
+  decidable_of_iff _ (groupoidRwEq_iff_normalForm p q).symm
+
+/-- Compare the normal forms of two expressions. -/
 noncomputable def decideGroupoidRwEq (p q : Expr) : Bool :=
-  decide (GroupoidRwEq p q)
+  decide (normalForm p = normalForm q)
 
-noncomputable def decideGroupoidRwEq_spec (p q : Expr) :
+/-- Comparing normal forms decides rewrite equality. -/
+theorem decideGroupoidRwEq_spec (p q : Expr) :
     decideGroupoidRwEq p q = true ↔ GroupoidRwEq p q := by
-  simp [decideGroupoidRwEq]
+  rw [groupoidRwEq_iff_normalForm, decideGroupoidRwEq, decide_eq_true_iff]
 
 /-- Complexity measure used for explicit termination arguments on expressions. -/
 noncomputable def exprComplexity : Expr → Nat

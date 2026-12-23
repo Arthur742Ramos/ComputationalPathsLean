@@ -41,6 +41,14 @@ def HasLLP {a b c d : A} (i : Path a b) (p : Path c d) : Prop :=
     LiftingProblem i p top bot →
     Nonempty (LiftSolution i p top bot)
 
+/-- The left lifting property is the lifting property that defines a weak factorization system. -/
+theorem hasLLP_iff_lifts {a b c d : A} (i : Path a b) (p : Path c d) :
+    HasLLP i p ↔ Lifts i p :=
+  ⟨fun h top bot e => (h top bot ⟨Path.stepChain e⟩).elim fun s =>
+      ⟨s.lift, s.upper_triangle.toEq, s.lower_triangle.toEq⟩,
+    fun h top bot e => (h top bot e.commutes.toEq).elim fun l hl =>
+      ⟨⟨l, Path.stepChain hl.1, Path.stepChain hl.2⟩⟩⟩
+
 /-- The right lifting property: `p` has RLP w.r.t. `i`. -/
 def HasRLP {a b c d : A} (p : Path c d) (i : Path a b) : Prop :=
   HasLLP i p
@@ -170,7 +178,21 @@ noncomputable def isRetract_self {a b : A} (f : Path a b) : IsRetract f f where
     (Path.stepChain (Path.trans_refl_left f))
     (Path.symm (Path.stepChain (Path.trans_refl_right f)))
 
-/-- A WFS left class is closed under composition with retract data. -/
+/-- The left class of a weak factorization system is closed under retracts. -/
+theorem wfs_left_retract_closed (W : WeakFactorizationSystemPaths A)
+    {a b c d : A} {f : Path a b} {g : Path c d} (R : IsRetract f g) (hg : W.leftClass g) :
+    W.leftClass f := by
+  refine (W.left_iff f).2 fun p hp top bot h => ?_
+  obtain ⟨l, h1, h2⟩ := (W.left_iff g).1 hg p hp (Path.trans R.topRet top)
+    (Path.trans R.botRet bot) (by
+      rw [← Path.trans_assoc, ← R.sq_right.toEq, Path.trans_assoc, h, Path.trans_assoc])
+  refine ⟨Path.trans R.botSec l, ?_, ?_⟩
+  · rw [← Path.trans_assoc, ← R.sq_left.toEq, Path.trans_assoc, h1, ← Path.trans_assoc,
+      R.sec_ret_top.toEq, Path.trans_refl_left]
+  · rw [Path.trans_assoc, h2, ← Path.trans_assoc, R.sec_ret_bot.toEq, Path.trans_refl_left]
+
+/-- The left class of a weak factorization system is closed under composition with paths of the
+class on both sides. -/
 theorem wfs_left_comp_closed (W : WeakFactorizationSystemPaths A)
     {a b c d : A} {g : Path c d}
     (f₁ : Path a c) (f₂ : Path d b)

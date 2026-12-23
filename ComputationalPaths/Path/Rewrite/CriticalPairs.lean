@@ -225,10 +225,13 @@ theorem allCriticalPairs_complete : ∀ c : CriticalPairCase, c ∈ allCriticalP
   intro c
   cases c <;> simp [allCriticalPairs]
 
-/-- The pair of rewrite rules producing the given overlap schema. -/
+/-- The two rules that apply to the source of the given overlap schema, inside a context
+where needed.  `symm_congr` or `trans_congr_left`/`right` stands for a step inside a
+variable.  For instance the source of `symm_congr_trans_assoc` is `((p · q) · r)⁻¹`, where
+`symm_trans_congr` applies at the root and `trans_assoc` under `symm`. -/
 noncomputable def CriticalPairCase.rules : CriticalPairCase → StepRule × StepRule
   | .trans_assoc_trans_refl_left => (.trans_assoc, .trans_refl_left)
-  | .trans_assoc_trans_refl_right => (.trans_assoc, .trans_refl_left)
+  | .trans_assoc_trans_refl_right => (.trans_assoc, .trans_refl_right)
   | .trans_assoc_trans_symm => (.trans_assoc, .trans_symm)
   | .trans_assoc_symm_trans => (.trans_assoc, .symm_trans)
   | .trans_assoc_trans_assoc => (.trans_assoc, .trans_assoc)
@@ -241,8 +244,8 @@ noncomputable def CriticalPairCase.rules : CriticalPairCase → StepRule × Step
   | .trans_assoc_trans_refl_inner_right => (.trans_assoc, .trans_refl_right)
   | .symm_symm_symm_refl => (.symm_symm, .symm_refl)
   | .symm_symm_symm_trans_congr => (.symm_symm, .symm_trans_congr)
-  | .symm_trans_congr_trans_refl_left => (.symm_trans_congr, .trans_refl_right)
-  | .symm_trans_congr_trans_refl_right => (.symm_trans_congr, .trans_refl_left)
+  | .symm_trans_congr_trans_refl_left => (.symm_trans_congr, .trans_refl_left)
+  | .symm_trans_congr_trans_refl_right => (.symm_trans_congr, .trans_refl_right)
   | .trans_cancel_left_trans_refl_left_inner => (.trans_cancel_left, .trans_refl_left)
   | .trans_cancel_right_symm_refl => (.trans_cancel_right, .symm_refl)
   | .trans_assoc_trans_cancel_left => (.trans_assoc, .trans_cancel_left)
@@ -257,9 +260,9 @@ noncomputable def CriticalPairCase.rules : CriticalPairCase → StepRule × Step
   | .trans_refl_right_trans_assoc => (.trans_refl_right, .trans_assoc)
   | .trans_symm_trans_assoc => (.trans_symm, .trans_assoc)
   | .symm_trans_trans_assoc => (.symm_trans, .trans_assoc)
-  | .symm_congr_trans_assoc => (.symm_congr, .trans_assoc)
-  | .symm_congr_trans_symm => (.symm_congr, .trans_symm)
-  | .symm_congr_symm_trans => (.symm_congr, .symm_trans)
+  | .symm_congr_trans_assoc => (.symm_trans_congr, .trans_assoc)
+  | .symm_congr_trans_symm => (.symm_trans_congr, .trans_symm)
+  | .symm_congr_symm_trans => (.symm_trans_congr, .symm_trans)
 
 theorem CriticalPairCase.rules_in_catalogue (c : CriticalPairCase) :
     c.rules.1 ∈ allStepRules ∧ c.rules.2 ∈ allStepRules := by

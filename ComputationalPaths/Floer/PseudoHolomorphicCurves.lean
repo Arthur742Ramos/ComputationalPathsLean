@@ -1,24 +1,39 @@
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Floer.FloerComplex
+import Mathlib.Analysis.Calculus.FDeriv.Linear
+import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
+import Mathlib.Analysis.Complex.Basic
 
 /-!
 # Floer theory paths: pseudo-holomorphic curves
 
-This module packages a minimal pseudo-holomorphic-curve interface for Floer
-theory with explicit computational paths. Cauchy-Riemann compatibility,
-asymptotic boundary behavior, energy/action transport, and compactification
-coherence are represented by `Path`, normalized by `Path.Step`, and compared
-by `RwEq`.
+The module has two separate parts, and no theorem connects them.
+
+The first part is the equation for maps. `IsPseudoHolomorphic J u` says that a map `u` from the
+complex plane to a real vector space with an almost complex structure `J` is differentiable and
+that its derivative satisfies `du (i v) = J (du v)`. For a target with a constant complex
+structure this is the Cauchy-Riemann equation. For the plane itself the solutions are the
+holomorphic maps (`isPseudoHolomorphic_iff`), and the conjugation is no solution
+(`conj_not_pseudoHolomorphic`). Curves in manifolds, moduli spaces and compactness aren't treated.
+
+The second part, `PseudoHolomorphicPathData`, is a record on the chain level. It holds functions
+on the group of a Floer complex and equations between them, and is named after the counts of
+curves that would give such functions. It contains no curve. Its laws are given by `Path`s,
+normalized by `Path.Step`, and compared by `RwEq`.
+
+## References
+
+- McDuff and Salamon, "J-holomorphic Curves and Symplectic Topology"
 -/
 
 namespace ComputationalPaths
 namespace Floer
 namespace PseudoHolomorphicCurves
 
-open Path
+open ComputationalPaths.Path
 open FloerComplex
 
-universe u
+universe u v
 
 /-- Domain-specific rewrite tags for pseudo-holomorphic coherence moves. -/
 inductive PseudoHolomorphicStep : Type
@@ -29,12 +44,78 @@ inductive PseudoHolomorphicStep : Type
   | boundaryAfterCompactification
   | cancellation
 
-/--
-Path-level interface for pseudo-holomorphic curves in Floer theory.
-The fields model strip equations, compactification/boundary behavior,
-and energy compatibility with action filtration.
--/
-structure PseudoHolomorphicPathData (Gen : Type u) where
+/-! ## The equation -/
+
+section Equation
+
+variable {E : Type v} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- An almost complex structure on a real vector space, seen as a manifold: for each point `p` an
+endomorphism `J p` of the tangent space, which depends continuously on `p` and has square `-1`. -/
+structure AlmostComplexStructure (E : Type v) [NormedAddCommGroup E] [NormedSpace ℝ E] where
+  toFun : E → E →L[ℝ] E
+  continuous_toFun : Continuous toFun
+  squarePath : ∀ p v, Path (toFun p (toFun p v)) (-v)
+
+/-- The map `u` is pseudo-holomorphic: its derivative turns the multiplication by `i` into `J`. -/
+def IsPseudoHolomorphic (J : AlmostComplexStructure E) (u : ℂ → E) : Prop :=
+  Differentiable ℝ u ∧
+    ∀ z v, fderiv ℝ u z (Complex.I * v) = J.toFun (u z) (fderiv ℝ u z v)
+
+/-- The multiplication by `i` on the complex plane. -/
+noncomputable def standardStructure : AlmostComplexStructure ℂ where
+  toFun := fun _ => Complex.I • ContinuousLinearMap.id ℝ ℂ
+  continuous_toFun := continuous_const
+  squarePath := fun _ v => Path.stepChain (by
+    show Complex.I * (Complex.I * v) = -v
+    rw [← mul_assoc, Complex.I_mul_I, neg_one_mul])
+
+/-- The pseudo-holomorphic maps from the plane to itself are the holomorphic maps. -/
+theorem isPseudoHolomorphic_iff (u : ℂ → ℂ) :
+    IsPseudoHolomorphic standardStructure u ↔ Differentiable ℂ u := by
+  constructor
+  · rintro ⟨h1, h2⟩ z
+    refine (differentiableAt_iff_restrictScalars ℝ (h1 z)).2
+      ⟨(ContinuousLinearMap.id ℂ ℂ).smulRight (fderiv ℝ u z 1), ContinuousLinearMap.ext fun v => ?_⟩
+    show v * fderiv ℝ u z 1 = fderiv ℝ u z v
+    have h3 : fderiv ℝ u z (Complex.I * 1) = Complex.I * fderiv ℝ u z 1 := h2 z 1
+    have h4 : v = v.re • (1 : ℂ) + v.im • (Complex.I * 1) := by
+      rw [mul_one, Complex.real_smul, Complex.real_smul, mul_one, Complex.re_add_im]
+    conv_rhs => rw [h4, map_add, map_smul, map_smul, h3, Complex.real_smul, Complex.real_smul]
+    conv_lhs => rw [← Complex.re_add_im v]
+    ring
+  · intro h
+    refine ⟨fun z => (h z).restrictScalars ℝ, fun z v => ?_⟩
+    rw [(h z).fderiv_restrictScalars ℝ]
+    show fderiv ℂ u z (Complex.I • v) = Complex.I • fderiv ℂ u z v
+    rw [map_smul]
+
+/-- The conjugation is differentiable over the real numbers, but not pseudo-holomorphic. -/
+theorem conj_not_pseudoHolomorphic :
+    ¬ IsPseudoHolomorphic standardStructure (starRingEnd ℂ) := by
+  rintro ⟨_, h⟩
+  have h1 : fderiv ℝ (starRingEnd ℂ) 0 = Complex.conjCLE.toContinuousLinearMap :=
+    Complex.conjCLE.toContinuousLinearMap.fderiv
+  have h2 := h 0 1
+  rw [h1] at h2
+  have h3 : (starRingEnd ℂ) (Complex.I * 1) = Complex.I * (starRingEnd ℂ) 1 := h2
+  have h4 := _root_.congrArg Complex.im h3
+  norm_num at h4
+
+end Equation
+
+/-! ## The record on the chain level -/
+
+/-- Three functions on a Floer complex, `strip`, `compactify` and `energy`, with four equations.
+The names say which geometric statement an equation is modelled on:
+
+- `cauchyRiemannPath`: `strip` commutes with the differential. This isn't the Cauchy-Riemann
+  equation, which is `IsPseudoHolomorphic`.
+- `asymptoticBoundaryPath`: `compactify` after `strip` is the continuation map.
+- `energyActionPath`: `energy` after `strip` is the action level.
+- `compactificationPath`: `strip`, the differential and `compactify` give the differential followed
+  by the continuation map. This follows from the first two laws (`compactification_of_laws`). -/
+structure PseudoHolomorphicPathData (Gen : Type u) [AddCommGroup Gen] where
   complex : FloerComplexPathData Gen
   strip : Gen → Gen
   compactify : Gen → Gen
@@ -56,9 +137,15 @@ structure PseudoHolomorphicPathData (Gen : Type u) where
 
 namespace PseudoHolomorphicPathData
 
-variable {Gen : Type u} (P : PseudoHolomorphicPathData Gen)
+variable {Gen : Type u} [AddCommGroup Gen] (P : PseudoHolomorphicPathData Gen)
 
-/-- Boundary transport induced by compactifying a Cauchy-Riemann strip. -/
+/-- The law `compactificationPath` follows from `cauchyRiemannPath` and `asymptoticBoundaryPath`. -/
+theorem compactification_of_laws (x : Gen) :
+    P.compactify (P.complex.differential (P.strip x)) =
+      P.complex.continuation (P.complex.differential x) := by
+  rw [← (P.cauchyRiemannPath x).toEq, (P.asymptoticBoundaryPath _).toEq]
+
+/-- The image of a boundary under `strip` and `compactify`. -/
 noncomputable def boundaryAfterCompactificationPath (x : Gen) :
     Path
       (P.compactify (P.strip (P.complex.differential x)))
@@ -160,8 +247,8 @@ noncomputable def asymptoticBoundary_cancel_rweq (x : Gen) :
 
 end PseudoHolomorphicPathData
 
-/-- Trivial model instantiating pseudo-holomorphic computational-path data. -/
-noncomputable def trivialPseudoHolomorphicPathData : PseudoHolomorphicPathData PUnit where
+/-- The trivial model: the group is zero. -/
+noncomputable def trivialPseudoHolomorphicPathData : PseudoHolomorphicPathData PUnit.{u + 1} where
   complex := FloerComplex.trivialFloerComplexPathData
   strip := fun _ => PUnit.unit
   compactify := fun _ => PUnit.unit

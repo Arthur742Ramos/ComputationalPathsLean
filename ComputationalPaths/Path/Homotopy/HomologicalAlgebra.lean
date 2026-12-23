@@ -1,9 +1,10 @@
 /-
 # Homological Algebra for Path Chain Complexes
 
-This module formalizes basic homological algebra in the computational paths
-framework. We define chain complexes of path groups, prove exactness, and
-establish the five lemma for path group homomorphisms.
+This module formalizes basic homological algebra for pointed sets: chain complexes of
+length three, exactness, and short exact sequences.  The short five lemma needs group
+structures, and we state it for them.  We also give a diagram of pointed sets for which it
+fails.
 
 ## Key Results
 
@@ -13,7 +14,10 @@ establish the five lemma for path group homomorphisms.
 | `Exact` | Exactness at a term |
 | `ChainMap3` | Chain map between complexes |
 | `ShortExact` | Short exact sequence |
-| `shortFiveLemma_surj` | The short five lemma (surjection part) |
+| `shortFiveLemma_surj` | Short five lemma: `β` is surjective if `α` and `γ` are |
+| `shortFiveLemma_inj` | Short five lemma: `β` is injective if `α` and `γ` are |
+| `shortFiveLemma_fails_for_pointedSets` | Without group structures it is false |
+| `exactness_transfer` | Exactness passes along a map of sequences |
 
 ## References
 
@@ -26,6 +30,7 @@ import ComputationalPaths.Path.Homotopy.Loops
 import ComputationalPaths.Path.Homotopy.FundamentalGroup
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Algebra.GroupStructures
 
 namespace ComputationalPaths
 namespace Path
@@ -166,7 +171,9 @@ noncomputable def ChainMap3.id (C : ChainComplex3.{u}) : ChainMap3 C C where
 
 /-! ## Short Exact Sequences and the Five Lemma -/
 
-/-- A short exact sequence: 0 → A → B → C → 0. -/
+/-- A short exact sequence of pointed sets: 0 → A → B → C → 0.  Injectivity and
+surjectivity are asked for directly, since for pointed sets a trivial kernel does not make a
+map injective. -/
 structure ShortExact where
   /-- The left term. -/
   A : PointedSet.{u}
@@ -198,32 +205,135 @@ structure ShortExactMorphism (S T : ShortExact.{u}) where
   /-- Right square commutes. -/
   comm_right : ∀ x, γ.toFun (S.g.toFun x) = T.g.toFun (β.toFun x)
 
-/-- Short five lemma (surjectivity on g-level): if γ is surjective,
-then we can factor through the diagram. -/
+/-- **Short five lemma, surjectivity** (Weibel, Exercise 1.3.3): if `α` and `γ` are
+surjective, then so is `β`.
+
+The proof divides in `T.B`, so it needs group structures on the middle and right terms
+whose identities are the base elements, for which `β` and `T.g` are homomorphisms.  They
+need not be abelian. -/
 theorem shortFiveLemma_surj (S T : ShortExact.{u})
     (m : ShortExactMorphism S T)
+    (GSB : Algebra.StrictGroup S.B.carrier) (GTB : Algebra.StrictGroup T.B.carrier)
+    (GTC : Algebra.StrictGroup T.C.carrier) (hone : GTC.one = T.C.zero)
+    (hβ : ∀ x y, m.β.toFun (GSB.mul x y) = GTB.mul (m.β.toFun x) (m.β.toFun y))
+    (hg : ∀ x y, T.g.toFun (GTB.mul x y) = GTC.mul (T.g.toFun x) (T.g.toFun y))
+    (hα_surj : ∀ a, ∃ a', m.α.toFun a' = a)
     (hγ_surj : ∀ c, ∃ c', m.γ.toFun c' = c) :
-    ∀ _ : T.C.carrier, ∃ b : S.B.carrier,
-      m.γ.toFun (S.g.toFun b) = T.g.toFun (m.β.toFun b) := by
-  intro tc
-  obtain ⟨c', _⟩ := hγ_surj tc
-  obtain ⟨b, _⟩ := S.g_surj c'
-  exact ⟨b, by rw [m.comm_right b]⟩
+    ∀ y : T.B.carrier, ∃ x : S.B.carrier, m.β.toFun x = y := by
+  intro y
+  obtain ⟨c, hc⟩ := hγ_surj (T.g.toFun y)
+  obtain ⟨b, hb⟩ := S.g_surj c
+  -- `β b` and `y` have the same image in `T.C`
+  have hgb : T.g.toFun (m.β.toFun b) = T.g.toFun y := by rw [← m.comm_right, hb, hc]
+  -- so `y · (β b)⁻¹` lies in the kernel of `T.g`
+  have hker : T.g.toFun (GTB.mul y (GTB.inv (m.β.toFun b))) = T.C.zero := by
+    apply GTC.mul_right_cancel _ _ (T.g.toFun (m.β.toFun b))
+    rw [← hg, GTB.mul_assoc, GTB.mul_left_inv, GTB.mul_one, ← hone, GTC.one_mul, hgb]
+  obtain ⟨a, ha⟩ := T.exact.ker_sub_im _ hker
+  obtain ⟨a', ha'⟩ := hα_surj a
+  refine ⟨GSB.mul (S.f.toFun a') b, ?_⟩
+  rw [hβ, m.comm_left, ha', ha, GTB.mul_assoc, GTB.mul_left_inv, GTB.mul_one]
 
-/-- Exactness transfers along chain maps. -/
+/-- **Short five lemma, injectivity**: if `α` and `γ` are injective, then so is `β`.
+Here `β` and `S.g` have to be homomorphisms. -/
+theorem shortFiveLemma_inj (S T : ShortExact.{u})
+    (m : ShortExactMorphism S T)
+    (GSB : Algebra.StrictGroup S.B.carrier) (GTB : Algebra.StrictGroup T.B.carrier)
+    (GSC : Algebra.StrictGroup S.C.carrier) (honeB : GSB.one = S.B.zero)
+    (honeC : GSC.one = S.C.zero)
+    (hβ : ∀ x y, m.β.toFun (GSB.mul x y) = GTB.mul (m.β.toFun x) (m.β.toFun y))
+    (hg : ∀ x y, S.g.toFun (GSB.mul x y) = GSC.mul (S.g.toFun x) (S.g.toFun y))
+    (hα_inj : ∀ a a', m.α.toFun a = m.α.toFun a' → a = a')
+    (hγ_inj : ∀ c c', m.γ.toFun c = m.γ.toFun c' → c = c') :
+    ∀ x y : S.B.carrier, m.β.toFun x = m.β.toFun y → x = y := by
+  intro x y hxy
+  have hgxy : S.g.toFun x = S.g.toFun y :=
+    hγ_inj _ _ (by rw [m.comm_right, m.comm_right, hxy])
+  -- `x · y⁻¹` lies in the kernel of `S.g`
+  have hker : S.g.toFun (GSB.mul x (GSB.inv y)) = S.C.zero := by
+    apply GSC.mul_right_cancel _ _ (S.g.toFun y)
+    rw [← hg, GSB.mul_assoc, GSB.mul_left_inv, GSB.mul_one, ← honeC, GSC.one_mul, hgxy]
+  obtain ⟨a, ha⟩ := S.exact.ker_sub_im _ hker
+  -- its preimage in `S.A` goes to the base element of `T.A`
+  have hβone : m.β.toFun (GSB.mul x (GSB.inv y)) = T.B.zero := by
+    have h1 : GTB.mul (m.β.toFun (GSB.mul x (GSB.inv y))) (m.β.toFun y) =
+        GTB.mul (m.β.toFun GSB.one) (m.β.toFun y) := by
+      rw [← hβ, ← hβ, GSB.mul_assoc, GSB.mul_left_inv, GSB.mul_one, GSB.one_mul, hxy]
+    rw [GTB.mul_right_cancel _ _ _ h1, honeB, m.β.map_zero]
+  have ha0 : a = S.A.zero := by
+    apply hα_inj
+    apply T.f_inj
+    rw [← m.comm_left, ha, hβone, m.α.map_zero, T.f.map_zero]
+  have hone : GSB.mul x (GSB.inv y) = GSB.mul y (GSB.inv y) := by
+    rw [← ha, ha0, S.f.map_zero, GSB.mul_right_inv, honeB]
+  exact GSB.mul_right_cancel _ _ _ hone
+
+/-- The short five lemma is false for pointed sets.  In the diagram below the left and
+right maps are bijective and the rows are exact, but the middle map from two points to
+three is not surjective. -/
+theorem shortFiveLemma_fails_for_pointedSets :
+    ∃ (S T : ShortExact.{0}) (m : ShortExactMorphism S T),
+      (∀ a, ∃ a', m.α.toFun a' = a) ∧ (∀ c, ∃ c', m.γ.toFun c' = c) ∧
+      ¬ ∀ y, ∃ x, m.β.toFun x = y := by
+  let pt : PointedSet.{0} := ⟨Fin 1, 0⟩
+  let two : PointedSet.{0} := ⟨Fin 2, 0⟩
+  let three : PointedSet.{0} := ⟨Fin 3, 0⟩
+  let S : ShortExact.{0} :=
+    { A := pt, B := two, C := two
+      f := zeroHom pt two
+      g := PointedHom.id two
+      f_inj := fun x y _ => Subsingleton.elim (α := Fin 1) x y
+      g_surj := fun c => ⟨c, rfl⟩
+      exact := ⟨fun _ => rfl, fun _ h => ⟨(0 : Fin 1), h.symm⟩⟩ }
+  let g : PointedHom three two :=
+    { toFun := fun x : Fin 3 => if x = 0 then (0 : Fin 2) else 1, map_zero := rfl }
+  have hg : ∀ x : Fin 3, (if x = 0 then (0 : Fin 2) else 1) = 0 → (0 : Fin 3) = x := by decide
+  let T : ShortExact.{0} :=
+    { A := pt, B := three, C := two
+      f := zeroHom pt three
+      g := g
+      f_inj := fun x y _ => Subsingleton.elim (α := Fin 1) x y
+      g_surj := by
+        show ∀ c : Fin 2, ∃ b : Fin 3, (if b = 0 then (0 : Fin 2) else 1) = c
+        decide
+      exact := ⟨fun _ => rfl, fun y h => ⟨(0 : Fin 1), hg y h⟩⟩ }
+  let m : ShortExactMorphism S T :=
+    { α := PointedHom.id pt
+      β := { toFun := fun x : Fin 2 => if x = 0 then (0 : Fin 3) else 1, map_zero := rfl }
+      γ := PointedHom.id two
+      comm_left := fun _ => rfl
+      comm_right := by
+        show ∀ x : Fin 2, x =
+          if (if x = 0 then (0 : Fin 3) else 1) = 0 then (0 : Fin 2) else 1
+        decide }
+  refine ⟨S, T, m, fun a => ⟨a, rfl⟩, fun c => ⟨c, rfl⟩, ?_⟩
+  show ¬ ∀ y : Fin 3, ∃ x : Fin 2, (if x = 0 then (0 : Fin 3) else 1) = y
+  decide
+
+/-- **Exactness transfers along a map of sequences.**  Suppose the top row
+`A → B → C` is exact, `α` and `β` are surjective, and only the base element goes to the
+base element under `γ`.  Then the bottom row is exact.  In particular exactness passes along
+isomorphisms. -/
 theorem exactness_transfer {A B C A' B' C' : PointedSet.{u}}
-    (_f : PointedHom A B) (g : PointedHom B C)
-    (_f' : PointedHom A' B') (_g' : PointedHom B' C')
-    (_α : PointedHom A A') (β : PointedHom B B') (γ : PointedHom C C')
-    (_hcomm1 : ∀ x, β.toFun (_f.toFun x) = _f'.toFun (_α.toFun x))
-    (hcomm2 : ∀ x, γ.toFun (g.toFun x) = _g'.toFun (β.toFun x))
-    (_hex : Exact _f g) :
-    ∀ x, g.toFun x = C.zero →
-      _g'.toFun (β.toFun x) = C'.zero := by
-  intro x hx
-  have h := hcomm2 x
-  rw [hx] at h
-  rw [← h, γ.map_zero]
+    (f : PointedHom A B) (g : PointedHom B C)
+    (f' : PointedHom A' B') (g' : PointedHom B' C')
+    (α : PointedHom A A') (β : PointedHom B B') (γ : PointedHom C C')
+    (hcomm1 : ∀ x, β.toFun (f.toFun x) = f'.toFun (α.toFun x))
+    (hcomm2 : ∀ x, γ.toFun (g.toFun x) = g'.toFun (β.toFun x))
+    (hα_surj : ∀ a, ∃ a', α.toFun a' = a) (hβ_surj : ∀ b, ∃ b', β.toFun b' = b)
+    (hγ_ker : ∀ c, γ.toFun c = C'.zero → c = C.zero)
+    (hex : Exact f g) :
+    Exact f' g' where
+  im_sub_ker := by
+    intro a'
+    obtain ⟨a, rfl⟩ := hα_surj a'
+    rw [← hcomm1, ← hcomm2, hex.im_sub_ker, γ.map_zero]
+  ker_sub_im := by
+    intro b' hb'
+    obtain ⟨b, rfl⟩ := hβ_surj b'
+    rw [← hcomm2] at hb'
+    obtain ⟨a, rfl⟩ := hex.ker_sub_im b (hγ_ker _ hb')
+    exact ⟨α.toFun a, (hcomm1 a).symm⟩
 
 /-! ## Loop Space as a Pointed Set -/
 

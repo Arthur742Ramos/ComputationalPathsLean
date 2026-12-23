@@ -23,9 +23,21 @@ For computational paths:
 
 ## Key Results
 
-- `IteratedLoopSpace n A a` : The n-fold loop space
-- `π n A a` : The n-th homotopy group
-- `piN_comm_for_n_ge_2` : π_n is abelian for n ≥ 2 (Eckmann-Hilton)
+- `Loop1Space`, `Loop2Space`, `Loop3Space` : loops of dimension 1, 2 and 3
+- `PiN n A a` : the family of homotopy groups
+- `piTwo_comm` : π₂ is abelian
+- `piN_comm_for_n_ge_2` : the multiplication `piNMul` on `PiN n` is commutative for n ≥ 2
+- `piTwo_eq_id`, `piThree_eq_id`, `piN_eq_basepoint` : these groups have one element
+
+## Limits
+
+The contraction cells of the derivation tower connect any two parallel 2-cells and any two
+parallel 3-cells.  So `π₂(A, a)` and `PiThree A a` have exactly one element for every type
+`A`, and so has `PiN n A a` in every degree (`π₁` as well, see `PiOne.eq_id`).  `PiN n` is
+defined as a one-point type for `n ≥ 3`, which agrees with the tower
+(`piThree_eq_id` for `n = 3`), and for `n = 0`, which does not: the path components are
+`PiZero A`.  None of these groups can tell two pointed types apart.  For topological
+spaces use Mathlib's `HomotopyGroup`.
 
 ## References
 
@@ -265,25 +277,41 @@ theorem piTwo_comm {a : A} (x y : π₂(A, a)) :
   -- By contractibility₃, all parallel Derivation₂s are connected
   exact ⟨contractibility₃ _ _⟩
 
+/-- `π₂(A, a)` has one element: the contraction cells join any 2-loop to the constant
+one. -/
+theorem piTwo_eq_id {a : A} (x : π₂(A, a)) : x = PiTwo.id := by
+  induction x using Quotient.ind
+  exact Quotient.sound ⟨contractibility₃ _ _⟩
+
+/-- The third homotopy group of the tower: 3-loops up to 4-cells. -/
+noncomputable def PiThree (A : Type u) (a : A) : Type (u + 2) :=
+  Quot (Loop3Eq (A := A) (a := a))
+
+/-- `PiThree A a` has one element.  This is why `PiN 3` below may be a one-point type. -/
+theorem piThree_eq_id {a : A} (x : PiThree A a) :
+    x = Quot.mk _ (Derivation₃.refl (Derivation₂.refl (Path.refl a))) := by
+  induction x using Quot.ind
+  exact Quot.sound ⟨contractibility₄ _ _⟩
+
 /-! ## The General π_n Definition
 
-For a uniform treatment, we define π_n using the cell types from the ω-groupoid.
+For a uniform treatment, we collect the groups in one family.
 -/
 
-/-- The n-th homotopy group for n ≥ 1.
-    π₁ = fundamental group (loops / RwEq)
-    πₙ for n ≥ 2 uses the ω-groupoid tower -/
+/-- The family of homotopy groups.
+    π₁ is the fundamental group (loops / RwEq) and π₂ comes from the ω-groupoid tower.
+    For n ≥ 3 it is a one-point type, not a quotient of n-loops; in degree 3 this agrees
+    with `PiThree` (`piThree_eq_id`).  For n = 0 it is a one-point type too, and this is not
+    the set of path components, which is `PiZero A`. -/
 noncomputable def PiN (n : Nat) (A : Type u) (a : A) : Type (u + 2) :=
   match n with
   | 0 => ULift.{u + 2, 0} PUnit  -- placeholder; the path components are `PiZero A` below
   | 1 => ULift.{u + 2, u} (π₁(A, a))
   | 2 => π₂(A, a)
   | _ + 3 =>
-      -- For n ≥ 3, we use contractibility to show π_n collapses
-      -- By contractibility₃, all 2-cells are equivalent
-      -- By contractibility₄, all 3-cells are equivalent
-      -- Thus π₃, π₄, ... become trivial quotients
-      ULift.{u + 2, 0} PUnit  -- Placeholder: proper definition requires more infrastructure
+      -- By contractibility₄ all parallel 3-cells are joined by a 4-cell, so the quotient
+      -- in degree 3 has one element; higher degrees are set to a point as well
+      ULift.{u + 2, 0} PUnit
 
 notation "πₙ(" n ", " A ", " a ")" => PiN n A a
 
@@ -295,16 +323,37 @@ noncomputable def piNBasepoint (n : Nat) (A : Type u) (a : A) : PiN n A a :=
   | 2 => PiTwo.id
   | _ + 3 => ULift.up PUnit.unit
 
+/-- The multiplication on `PiN n`: composition of loops for `n = 1`, vertical composition
+of 2-loops for `n = 2`, and the only operation on a point in the other degrees. -/
+noncomputable def piNMul : (n : Nat) → {A : Type u} → {a : A} →
+    PiN n A a → PiN n A a → PiN n A a
+  | 0, _, _ => fun _ _ => ULift.up PUnit.unit
+  | 1, _, _ => fun x y => ULift.up (PiOne.mul x.down y.down)
+  | 2, _, _ => PiTwo.mul
+  | _ + 3, _, _ => fun _ _ => ULift.up PUnit.unit
+
+/-- `PiN n A a` has one element, for every type and every degree. -/
+theorem piN_eq_basepoint (n : Nat) {A : Type u} {a : A} (x : PiN n A a) :
+    x = piNBasepoint n A a := by
+  match n, x with
+  | 0, _ => rfl
+  | 1, x => exact _root_.congrArg ULift.up (PiOne.eq_id x.down)
+  | 2, x => exact piTwo_eq_id x
+  | _ + 3, _ => rfl
+
+/-- **πₙ is abelian for n ≥ 2.**  For `n = 2` this is `piTwo_comm`; from `n = 3` on `PiN n`
+is a point by definition. -/
+theorem piN_comm_for_n_ge_2 (n : Nat) (hn : 2 ≤ n) {A : Type u} {a : A} (x y : PiN n A a) :
+    piNMul n x y = piNMul n y x := by
+  match n, hn, x, y with
+  | 2, _, x, y => exact piTwo_comm x y
+  | _ + 3, _, _, _ => rfl
+
 /-! ## Trivial Higher Groups
 
-A key feature of the computational paths framework is that contractibility
-at level 3 (via the explicit inverse-loop contraction route for `contractibility₃`)
-implies that π_n is trivial for n ≥ 3
-when working over contractible loop spaces.
-
-More precisely, for a general space, we need to analyze when higher loops
-become trivial. The ω-groupoid structure tells us that at sufficiently high
-dimensions, all cells are equivalent.
+`contractibility₃` joins any two parallel 2-cells and `contractibility₄` any two
+parallel 3-cells, over every type. So π₂ and π₃ of the tower are trivial for every
+space (`piTwo_eq_id`, `piThree_eq_id`).
 -/
 
 /-- For any pointed type, π₂ is abelian. -/
@@ -340,26 +389,41 @@ theorem piZero_bool_ne :
 
 /-! ## Path Connectivity
 
-A type is n-connected if π_k(A, a) is trivial for all k ≤ n and all basepoints a.
+A type is n-connected if it has a point, one path component, and π_k(A, a) is trivial
+for 1 ≤ k ≤ n and all basepoints a.  Here path components are points and the groups are
+trivial, so each of the three classes below says that `A` has exactly one element.
 -/
 
-/-- A type is 0-connected if it has a point. -/
+/-- A type is 0-connected if it has a point and only one path component. -/
 class ZeroConnected (A : Type u) where
   point : A
+  connected : ∀ x y : PiZero A, x = y
 
-/-- A type is 1-connected (simply connected) if π₁ is trivial. -/
+/-- A 0-connected type has exactly one element. -/
+theorem ZeroConnected.eq_point {A : Type u} (h : ZeroConnected A) (x : A) : x = h.point :=
+  (piZero_mk_eq_iff x h.point).mp (h.connected _ _)
+
+/-- A type is 1-connected (simply connected) if it is 0-connected and π₁ is trivial. -/
 class SimplyConnected (A : Type u) extends ZeroConnected A where
   pi1_trivial : ∀ (a : A), ∀ (α : π₁(A, a)), α = Quot.mk _ (Path.refl a)
 
-/-- A type is 2-connected if both π₁ and π₂ are trivial. -/
+/-- A type is 2-connected if it is 0-connected and both π₁ and π₂ are trivial. -/
 class TwoConnected (A : Type u) extends SimplyConnected A where
   pi2_trivial : ∀ (a : A), ∀ (α : π₂(A, a)), α = PiTwo.id
 
-/-- `ZeroConnected` only asks for a point.  `Bool` satisfies it although its two
-points lie in different path components. -/
-theorem zeroConnected_bool_not_connected :
-    Nonempty (ZeroConnected Bool) ∧ ¬ ∀ x y : PiZero Bool, x = y :=
-  ⟨⟨⟨true⟩⟩, fun h => piZero_bool_ne (h _ _)⟩
+/-- `Bool` is not 0-connected: its two points lie in different path components. -/
+theorem zeroConnected_bool_not_connected : ¬ Nonempty (ZeroConnected Bool) :=
+  fun ⟨h⟩ => piZero_bool_ne (h.connected _ _)
+
+/-- The point is 2-connected. -/
+instance twoConnectedPUnit : TwoConnected PUnit.{u + 1} where
+  point := PUnit.unit
+  connected := fun x y => by
+    induction x using Quot.ind
+    induction y using Quot.ind
+    rfl
+  pi1_trivial := fun _ α => PiOne.eq_id α
+  pi2_trivial := fun _ α => piTwo_eq_id α
 
 /-! ## Summary
 
@@ -377,19 +441,16 @@ This module establishes higher homotopy groups for computational paths:
 3. **Homotopy Groups**:
    - π₁(A, a) = Loop1Space / RwEq (already defined in FundamentalGroup)
    - π₂(A, a) = Loop2Space / Loop2Eq
-   - πₙ for n ≥ 3 defined via the ω-groupoid tower
+   - π₃ of the tower is `PiThree`; `PiN n` is a one-point type for n ≥ 3
 
 4. **Key Theorems**:
-   - piTwo_comm: π₂ is abelian (Eckmann-Hilton argument)
+   - piTwo_comm: π₂ is abelian, proved from the contraction cells, since π₂ has one element
    - Group structure on π₂ via vcomp
 
 5. **Connection to ω-Groupoid**:
    - The derivation tower (Derivation₂, Derivation₃, Derivation₄, ...)
      provides the cells for defining higher loop spaces
-   - Contractibility at level 3+ ensures higher equivalences collapse
-
-This implements part of the Future Work from the SVK paper:
-"Extension to higher homotopy groups π_n (n > 1)"
+   - Contractibility at level 3+ collapses π₂ and everything above it to a point
 -/
 
 end HigherHomotopy

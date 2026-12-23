@@ -5,9 +5,12 @@ Defines the join `X * Y` as the computational pushout of the projection maps
 `X × Y → X` and `X × Y → Y`.  This provides canonical inclusions and a
 `Path`-valued glue constructor without introducing axioms.
 
-We develop functoriality, symmetry, associativity witnesses,
+We develop functoriality, symmetry, associativity,
 join with unit, join with empty, path algebra for glue paths,
 transport along glue paths, and iterated joins.
+
+`JoinSpace` is a quotient type without higher paths, so it is the set of components of the
+homotopy join.  If both factors are inhabited it has one point (`joinSpace_unique`).
 
 ## Key Results
 
@@ -18,8 +21,11 @@ transport along glue paths, and iterated joins.
 - `JoinSpace.glueTri`: triangle of glue paths.
 - `joinMap`: functoriality of the join.
 - `joinSymmMap`: symmetry of the join.
-- `joinUnit`: X * 1 via pushout.
-- `iterJoin`: iterated join X^{*n}.
+- `joinAssoc`: associativity, `(X * Y) * Z ≃ X * (Y * Z)`.
+- `JoinUnit`: X * 1 via pushout, a cone.
+- `joinEmptyEquiv`: the empty type is the unit of the join, `X * 0 ≃ X`.
+- `iterJoin`: iterated join X^{*n}, with `X^{*0} = 0`.
+- `iterJoinSuccEquiv`: `X^{*(n+1)} ≃ X * X^{*n}` for every `n`.
 
 ## References
 
@@ -28,6 +34,7 @@ transport along glue paths, and iterated joins.
 -/
 
 import ComputationalPaths.Path.CompPath.PushoutCompPath
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
 
 namespace ComputationalPaths
 namespace Path
@@ -257,6 +264,88 @@ noncomputable def joinSymmMap_involutive_path {X Y : Type u} (z : JoinSpace X Y)
     Path (joinSymmMap (joinSymmMap z)) z :=
   Path.stepChain (joinSymmMap_involutive z)
 
+/-! ## Associativity of the join -/
+
+/-- `(X * Y) * Z → X * (Y * Z)`: a point of a factor goes to the same point. -/
+noncomputable def joinAssocMap {X Y Z : Type u} :
+    JoinSpace (JoinSpace X Y) Z → JoinSpace X (JoinSpace Y Z) :=
+  Quot.lift
+    (fun s => match s with
+      | Sum.inl w => Quot.lift
+          (fun s => match s with
+            | Sum.inl x => JoinSpace.inl x
+            | Sum.inr y => JoinSpace.inr (JoinSpace.inl y))
+          (fun a b r => by
+            cases r with
+            | glue c => exact (JoinSpace.glue c.1 (JoinSpace.inl c.2)).proof) w
+      | Sum.inr z => JoinSpace.inr (JoinSpace.inr z))
+    (fun a b r => by
+      cases r with
+      | glue c =>
+        obtain ⟨w, z⟩ := c
+        induction w using Quot.ind with
+        | mk s =>
+          cases s with
+          | inl x => exact (JoinSpace.glue x (JoinSpace.inr z)).proof
+          | inr y => exact _root_.congrArg JoinSpace.inr (JoinSpace.glue y z).proof)
+
+/-- `X * (Y * Z) → (X * Y) * Z`. -/
+noncomputable def joinAssocInv {X Y Z : Type u} :
+    JoinSpace X (JoinSpace Y Z) → JoinSpace (JoinSpace X Y) Z :=
+  Quot.lift
+    (fun s => match s with
+      | Sum.inl x => JoinSpace.inl (JoinSpace.inl x)
+      | Sum.inr w => Quot.lift
+          (fun s => match s with
+            | Sum.inl y => JoinSpace.inl (JoinSpace.inr y)
+            | Sum.inr z => JoinSpace.inr z)
+          (fun a b r => by
+            cases r with
+            | glue c => exact (JoinSpace.glue (JoinSpace.inr c.1) c.2).proof) w)
+    (fun a b r => by
+      cases r with
+      | glue c =>
+        obtain ⟨x, w⟩ := c
+        induction w using Quot.ind with
+        | mk s =>
+          cases s with
+          | inl y => exact _root_.congrArg JoinSpace.inl (JoinSpace.glue x y).proof
+          | inr z => exact (JoinSpace.glue (JoinSpace.inl x) z).proof)
+
+/-- **The join is associative.** -/
+noncomputable def joinAssoc (X Y Z : Type u) :
+    SimpleEquiv (JoinSpace (JoinSpace X Y) Z) (JoinSpace X (JoinSpace Y Z)) where
+  toFun := joinAssocMap
+  invFun := joinAssocInv
+  left_inv := by
+    intro w
+    induction w using Quot.ind with
+    | mk s =>
+      cases s with
+      | inl w =>
+        induction w using Quot.ind with
+        | mk s => cases s <;> rfl
+      | inr z => rfl
+  right_inv := by
+    intro w
+    induction w using Quot.ind with
+    | mk s =>
+      cases s with
+      | inl x => rfl
+      | inr w =>
+        induction w using Quot.ind with
+        | mk s => cases s <;> rfl
+
+/-- If both factors are inhabited, the join has one point.  This is all that is left of
+the join in types without higher paths. -/
+theorem joinSpace_unique {X Y : Type u} (x : X) (y : Y) (w : JoinSpace X Y) :
+    w = JoinSpace.inl x := by
+  induction w using Quot.ind with
+  | mk s =>
+    cases s with
+    | inl x' => exact (JoinSpace.glueTri x' x y).proof
+    | inr y' => exact (JoinSpace.glueInv x y').proof
+
 /-! ## Join with unit -/
 
 /-- Join with the unit type X * 1. -/
@@ -296,6 +385,34 @@ noncomputable def JoinEmpty (X : Type u) : Type u := JoinSpace X PEmpty
 noncomputable def joinEmptyInl {X : Type u} (x : X) : JoinEmpty X :=
   JoinSpace.inl x
 
+/-- **The empty type is the unit of the join**: `X * 0 ≃ X`. -/
+noncomputable def joinEmptyEquiv (X : Type u) : SimpleEquiv (JoinEmpty X) X where
+  toFun := Quot.lift
+    (fun s => match s with
+      | Sum.inl x => x
+      | Sum.inr e => e.elim)
+    (fun a b r => by
+      cases r with
+      | glue c => exact c.2.elim)
+  invFun := joinEmptyInl
+  left_inv := by
+    intro w
+    induction w using Quot.ind with
+    | mk s =>
+      cases s with
+      | inl x => rfl
+      | inr e => exact e.elim
+  right_inv := fun _ => rfl
+
+/-- The one-point type is not a unit for the join: `X * 1` is a cone, and no bijection
+relates it to `X` when `X` has two points. -/
+theorem joinUnit_not_equiv {X : Type u} {x x' : X} (h : x ≠ x') :
+    ¬ Nonempty (SimpleEquiv (JoinUnit X) X) := fun ⟨e⟩ =>
+  h ((e.right_inv x).symm.trans
+    ((_root_.congrArg e.toFun
+      ((joinSpace_unique x PUnit'.unit (e.invFun x)).trans
+        (joinSpace_unique x PUnit'.unit (e.invFun x')).symm)).trans (e.right_inv x')))
+
 /-! ## Transport along glue paths -/
 
 /-- Transport along a glue path in a constant family. -/
@@ -306,14 +423,15 @@ theorem joinSpace_transport_glue_const
 
 /-! ## Iterated join -/
 
-/-- Iterated join: X^{*n} = X * X * ⋯ * X (n copies). -/
+/-- Iterated join: X^{*n} = X * X * ⋯ * X (n copies).  The join of no copies is the empty
+type, the unit of the join (`joinEmptyEquiv`). -/
 noncomputable def iterJoin (X : Type u) : Nat → Type u
-  | 0 => PUnit'
+  | 0 => PEmpty
   | 1 => X
   | Nat.succ (Nat.succ n) => JoinSpace X (iterJoin X (n + 1))
 
-/-- X^{*0} = 1 (the unit type). -/
-theorem iterJoin_zero (X : Type u) : iterJoin X 0 = PUnit' := rfl
+/-- X^{*0} = 0 (the empty type). -/
+theorem iterJoin_zero (X : Type u) : iterJoin X 0 = PEmpty := rfl
 
 /-- X^{*1} = X. -/
 theorem iterJoin_one (X : Type u) : iterJoin X 1 = X := rfl
@@ -324,12 +442,17 @@ theorem iterJoin_two (X : Type u) :
 
 /-- Path witnesses for iterated join equalities. -/
 noncomputable def iterJoin_zero_path (X : Type u) :
-    Path (iterJoin X 0) PUnit' := Path.refl _
+    Path (iterJoin X 0) PEmpty := Path.refl _
 
 noncomputable def iterJoin_one_path (X : Type u) :
     Path (iterJoin X 1) X := Path.refl _
 
-/-! ## Summary -/
+/-- `X^{*(n+1)} ≃ X * X^{*n}` for every `n`.  For `n = 0` this needs `X^{*0}` to be the unit
+of the join. -/
+noncomputable def iterJoinSuccEquiv (X : Type u) :
+    (n : Nat) → SimpleEquiv (JoinSpace X (iterJoin X n)) (iterJoin X (n + 1))
+  | 0 => joinEmptyEquiv X
+  | _ + 1 => SimpleEquiv.refl _
 
 end CompPath
 end Path

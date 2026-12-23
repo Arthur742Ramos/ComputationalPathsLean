@@ -1,12 +1,17 @@
 /-
-# Nielsen-Schreier Base Case (Path Witnesses)
+# Path witnesses for the free group on one generator
 
-This module records Path-typed witnesses for the Nielsen-Schreier base case
-for the free group on one generator, reusing the computations from BouquetN
-and FreeGroupProperties.
+This module records `Path` witnesses for computations in F₁ from `BouquetN` and
+`FreeGroupProperties`.  The Nielsen-Schreier theorem for F₁, that every subgroup is generated
+by one power of the generator and has the expected index, is
+`freeGroupOne_subgroup` in `FreeGroupProperties`.  `freeGroupOne_coset_iff` describes the cosets
+of the subgroup of the k-th powers directly.
 
 ## Key Results
-- `freeGroup_rank_formula_one_path`: Path witness of the rank formula base case.
+- `freeGroupOne_coset_iff`: two elements are in the same left coset of the subgroup generated
+  by `g ^ k` if and only if their exponents are equal modulo k.
+- `freeGroupOne_index_path`: one direction of this, as a `Path`.
+- `freeGroup_rank_formula_one_path`: the arithmetic `1 = 1 + k * (1 - 1)` only.
 - `intToFreeGroupOne_eq_genPow_path`: Path witness for the generator power form.
 - `freeGroupOneToInt_mul_path`: Path witness for multiplication in F1.
 - `freeGroupOneToInt_pow_path`: Path witness for powers in F1.
@@ -29,12 +34,41 @@ open CompPath
 
 noncomputable section
 
-/-! ## Nielsen-Schreier base case: Path witnesses -/
+/-! ## Path witnesses -/
 
-/-- Path witness for the Nielsen-Schreier rank formula base case. -/
+/-- The arithmetic of the rank formula `1 + k * (n - 1)` for `n = 1`.  No subgroup or index
+occurs in it. -/
 noncomputable def freeGroup_rank_formula_one_path (k : Nat) :
     Path (freeGroupRank 1) (1 + k * (1 - 1)) :=
   freeGroup_rank_formula_one k
+
+/-- Two elements of F₁ are in the same left coset of the subgroup of powers of `g ^ k` if and
+only if their exponents have the same remainder modulo `k`.  Every integer is an exponent
+(`freeGroupOneToInt_genPow`), so for `k > 0` there are `k` cosets. -/
+theorem freeGroupOne_coset_iff (k : Nat) (x y : BouquetFreeGroup 1) :
+    (∃ m : Int, BouquetFreeGroup.mul (BouquetFreeGroup.inv x) y =
+      BouquetFreeGroup.genPow Fin'B.fzero (m * k)) ↔
+      freeGroupOneToInt x % k = freeGroupOneToInt y % k := by
+  constructor
+  · rintro ⟨m, hm⟩
+    have e := _root_.congrArg freeGroupOneToInt hm
+    rw [freeGroupOneToInt_mul, freeGroupOneToInt_inv, freeGroupOneToInt_genPow] at e
+    rw [show freeGroupOneToInt y = freeGroupOneToInt x + m * k by omega,
+      Int.add_mul_emod_self_right]
+  · intro h
+    obtain ⟨m, hm⟩ := Int.dvd_of_emod_eq_zero (Int.emod_eq_emod_iff_emod_sub_eq_zero.1 h.symm)
+    refine ⟨m, freeGroupOneToInt_injective ?_⟩
+    rw [freeGroupOneToInt_mul, freeGroupOneToInt_inv, freeGroupOneToInt_genPow,
+      Int.mul_comm m, ← hm]
+    omega
+
+/-- The exponents of two elements of the same left coset of the subgroup of powers of `g ^ k`
+have the same remainder modulo `k`.  For the converse see `freeGroupOne_coset_iff`. -/
+noncomputable def freeGroupOne_index_path (k : Nat) (x y : BouquetFreeGroup 1)
+    (h : ∃ m : Int, BouquetFreeGroup.mul (BouquetFreeGroup.inv x) y =
+      BouquetFreeGroup.genPow Fin'B.fzero (m * k)) :
+    Path (freeGroupOneToInt x % k) (freeGroupOneToInt y % k) :=
+  Path.stepChain ((freeGroupOne_coset_iff k x y).1 h)
 
 /-- Path witness for the generator power form in F1. -/
 noncomputable def intToFreeGroupOne_eq_genPow_path (k : Int) :
@@ -124,9 +158,9 @@ end
 /-! ## Summary -/
 
 /-
-We provide Path-typed witnesses for the base-case Nielsen-Schreier equalities:
-rank formula, generator power normalization, multiplicativity, power law, and
-the two round-trip equalities between F1 and Int.
+We provide `Path` witnesses for F₁: exponents modulo k along a coset, generator power
+normalization, multiplicativity, power law, and the two round-trip equalities between F1 and
+Int.
 -/
 
 end Algebra

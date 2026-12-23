@@ -37,7 +37,7 @@ theorem faceMap_large_path_length {A : Type u}
     {SC : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData C}
     (f : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialMap SA SB)
     (g : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialMap SB SC)
-    (n : Nat) (i : Nat) (x : A (n + 1)) :=
+    (n : Nat) (i : Fin (n + 2)) (x : A (n + 1)) :=
   ComputationalPaths.Path.Algebra.SimplicialDeep.simplicialMap_compose_face_path f g n i x
 
 theorem simplicialMap_compose_face_path_length {A B C : Nat → Type u}
@@ -46,7 +46,7 @@ theorem simplicialMap_compose_face_path_length {A B C : Nat → Type u}
     {SC : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData C}
     (f : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialMap SA SB)
     (g : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialMap SB SC)
-    (n : Nat) (i : Nat) (x : A (n + 1)) :
+    (n : Nat) (i : Fin (n + 2)) (x : A (n + 1)) :
     _root_.ComputationalPaths.Path.length (simplicialMap_compose_face_path f g n i x) = 2 := by
   simp [simplicialMap_compose_face_path,
     ComputationalPaths.Path.Algebra.SimplicialDeep.simplicialMap_compose_face_path,
@@ -54,18 +54,18 @@ theorem simplicialMap_compose_face_path_length {A B C : Nat → Type u}
 
 @[inline] noncomputable def kanFiller_face_path {A : Nat → Type u}
     {S : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData A}
-    {n k : Nat}
+    {n : Nat} {k : Fin (n + 2)}
     {horn : ComputationalPaths.Path.Algebra.SimplicialDeep.HornData A S n k}
     (kf1 kf2 : ComputationalPaths.Path.Algebra.SimplicialDeep.KanFiller S n k horn)
-    (i : Nat) (h : i ≠ k) :=
+    (i : Fin (n + 2)) (h : i ≠ k) :=
   ComputationalPaths.Path.Algebra.SimplicialDeep.kanFiller_face_path kf1 kf2 i h
 
 theorem kanFiller_face_path_length {A : Nat → Type u}
     {S : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData A}
-    {n k : Nat}
+    {n : Nat} {k : Fin (n + 2)}
     {horn : ComputationalPaths.Path.Algebra.SimplicialDeep.HornData A S n k}
     (kf1 kf2 : ComputationalPaths.Path.Algebra.SimplicialDeep.KanFiller S n k horn)
-    (i : Nat) (h : i ≠ k) :
+    (i : Fin (n + 2)) (h : i ≠ k) :
     _root_.ComputationalPaths.Path.length (kanFiller_face_path kf1 kf2 i h) = 2 := by
   simp [kanFiller_face_path,
     ComputationalPaths.Path.Algebra.SimplicialDeep.kanFiller_face_path,
@@ -87,7 +87,8 @@ theorem boundary_sq_path_length {A : Nat → Type u}
     {f g : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialMap S T}
     (H : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialHomotopy S T f g)
     (n : Nat) (x : A n)
-    (connect : T.face n 0 (H.homotopy n 0 x) = T.face n (n + 1) (H.homotopy n n x)) :=
+    (connect : T.face n 0 (H.homotopy n 0 x) =
+      T.face n (Fin.last (n + 1)) (H.homotopy n (Fin.last n) x)) :=
   ComputationalPaths.Path.Algebra.SimplicialDeep.homotopy_f_to_g_path H n x connect
 
 theorem homotopy_f_to_g_path_length {A B : Nat → Type u}
@@ -96,7 +97,8 @@ theorem homotopy_f_to_g_path_length {A B : Nat → Type u}
     {f g : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialMap S T}
     (H : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialHomotopy S T f g)
     (n : Nat) (x : A n)
-    (connect : T.face n 0 (H.homotopy n 0 x) = T.face n (n + 1) (H.homotopy n n x)) :
+    (connect : T.face n 0 (H.homotopy n 0 x) =
+      T.face n (Fin.last (n + 1)) (H.homotopy n (Fin.last n) x)) :
     _root_.ComputationalPaths.Path.length (homotopy_f_to_g_path H n x connect) = 3 := by
   simp [homotopy_f_to_g_path,
     ComputationalPaths.Path.Algebra.SimplicialDeep.homotopy_f_to_g_path,
@@ -105,34 +107,37 @@ theorem homotopy_f_to_g_path_length {A B : Nat → Type u}
 
 @[inline] noncomputable def doldkan_roundtrip_congrArg {A B : Nat → Type u}
     (DK : ComputationalPaths.Path.Algebra.SimplicialDeep.DoldKanData A B)
-    (n : Nat) (x : A n) :=
-  ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_roundtrip_congrArg DK n x
+    (n : Nat) (x : A n)
+    (hx : ComputationalPaths.Path.Algebra.SimplicialDeep.IsNormalized DK.moore n x) :=
+  ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_roundtrip_congrArg DK n x hx
 
 theorem doldkan_roundtrip_congrArg_length {A B : Nat → Type u}
     (DK : ComputationalPaths.Path.Algebra.SimplicialDeep.DoldKanData A B)
-    (n : Nat) (x : A n) :
-    _root_.ComputationalPaths.Path.length (doldkan_roundtrip_congrArg DK n x) = 1 := by
+    (n : Nat) (x : A n)
+    (hx : ComputationalPaths.Path.Algebra.SimplicialDeep.IsNormalized DK.moore n x) :
+    _root_.ComputationalPaths.Path.length (doldkan_roundtrip_congrArg DK n x hx) = 1 := by
   simp [doldkan_roundtrip_congrArg,
     ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_roundtrip_congrArg,
     ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_GamN_path]
 
 theorem doldkan_roundtrip_eq {A B : Nat → Type u}
     (DK : ComputationalPaths.Path.Algebra.SimplicialDeep.DoldKanData A B)
-    (n : Nat) (x : A n) :
+    (n : Nat) (x : A n)
+    (hx : ComputationalPaths.Path.Algebra.SimplicialDeep.IsNormalized DK.moore n x) :
     _root_.ComputationalPaths.Path.toEq
         (ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_full_roundtrip DK n x) =
       _root_.ComputationalPaths.Path.toEq
-        (ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_roundtrip_congrArg DK n x) :=
-  ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_roundtrip_eq DK n x
+        (ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_roundtrip_congrArg DK n x hx) :=
+  ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_roundtrip_eq DK n x hx
 
 @[inline] noncomputable def basepoint_face_degen_roundtrip {A : Nat → Type u}
     (BS : ComputationalPaths.Path.Algebra.SimplicialDeep.BasedSimplicialData A)
-    (n : Nat) (j : Nat) :=
+    (n : Nat) (j : Fin (n + 1)) :=
   ComputationalPaths.Path.Algebra.SimplicialDeep.basepoint_face_degen_roundtrip BS n j
 
 theorem basepoint_face_degen_roundtrip_length {A : Nat → Type u}
     (BS : ComputationalPaths.Path.Algebra.SimplicialDeep.BasedSimplicialData A)
-    (n : Nat) (j : Nat) :
+    (n : Nat) (j : Fin (n + 1)) :
     _root_.ComputationalPaths.Path.length (basepoint_face_degen_roundtrip BS n j) = 2 := by
   simp [basepoint_face_degen_roundtrip,
     ComputationalPaths.Path.Algebra.SimplicialDeep.basepoint_face_degen_roundtrip,

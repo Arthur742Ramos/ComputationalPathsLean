@@ -1,10 +1,11 @@
 /-
 # Fiber Bundles in the Computational Paths Framework
 
-This module formalizes fiber bundles using computational paths. A fiber bundle
-is a map `p : E → B` that is locally trivial: around every point of B, the
-total space E looks like a product B × F. We model bundle projections, local
-trivializations, transition functions, and structure groups.
+This module formalizes the set-level part of the theory of fiber bundles. A fiber
+bundle is a map `p : E → B` that is locally trivial: around every point of B, the
+total space E looks like a product B × F. Here there is no topology and no cover. We
+record a map with a bijection of each fiber with F, the transition functions between
+two such identifications, and structure groups.
 
 ## Mathematical Background
 
@@ -13,18 +14,19 @@ A fiber bundle with fiber F consists of:
 - For each point b : B, the fiber p⁻¹(b) is "equivalent" to F
 - Local triviality: B is covered by open-like sets on which p is a product
 
-In our type-theoretic setting, we work with abstract bundle data rather than
-topological opens. A "trivialization" is a pair of mutually inverse maps
-between the fiber and the model fiber F.
+The third condition is missing here. A "trivialization" below is a pair of mutually
+inverse maps between each fiber and the model fiber F, chosen point by point. For
+topological bundles use Mathlib's `FiberBundle`.
 
 ## Key Results
 
 | Definition/Theorem | Statement |
 |-------------------|-----------|
 | `FiberBundleData` | Bundle projection with fiber identification |
-| `LocalTrivialization` | Local product structure for a bundle |
+| `LocalTrivializationSimple` | A map with a bijection of each fiber with F |
 | `TransitionFunction` | Transition between two trivializations |
-| `transition_cocycle` | Cocycle condition for transitions |
+| `transition_cocycle` | Cocycle condition `g₁₃ = g₂₃ ∘ g₁₂` |
+| `CocycleData.ofTrivializations` | Three trivializations satisfy it |
 | `StructureGroup` | Group of fiber automorphisms |
 | `structureGroup_id` | Identity is a structure group element |
 | `structureGroup_comp` | Structure group is closed under composition |
@@ -58,7 +60,8 @@ A fiber bundle is given by a projection map together with a way to identify
 each fiber with a model fiber F.
 -/
 
-/-- Data for a fiber bundle with base B, total space E, and fiber F. -/
+/-- A map `E → B` with a bijection of each fiber with F.  The bijections are chosen point
+by point; nothing says that they fit together locally. -/
 structure FiberBundleData (B : Type u) (E : Type u) (F : Type u) where
   /-- The bundle projection. -/
   proj : E → B
@@ -110,11 +113,13 @@ end FiberBundleData
 /-! ## Local Trivializations
 
 A local trivialization is a product decomposition of the total space over
-a subset of the base. We model this as a pair of indices with trivializations,
-rather than requiring topological opens.
+an open subset of the base. Without a topology we only have the bijections of the
+single fibers with F.
 -/
 
-/-- A local trivialization of a bundle as fiberwise equivalences. -/
+/-- A map `E → B` with mutually inverse maps between each fiber and F.  This is the data
+of `FiberBundleData`, unbundled.  It is not a local trivialization: there is no open set
+and no continuity. -/
 structure LocalTrivializationSimple (B : Type u) (E : Type u) (F : Type u) where
   /-- The bundle projection. -/
   proj : E → B
@@ -272,7 +277,8 @@ noncomputable def comp_assoc_path (g h k : TransitionFunction F) (f : F) :
 
 end TransitionFunction
 
-/-- Transition function between two trivializations of the same projection. -/
+/-- Transition function from the first trivialization to the second, over `b`: the
+coordinate `f` in chart 1 goes to the coordinate of the same point in chart 2. -/
 noncomputable def transitionSimple {B : Type u} {E : Type u} {F : Type u}
     (proj : E → B)
     (triv1 : (b : B) → Fiber proj b → F)
@@ -330,8 +336,10 @@ noncomputable def transitionSimple_right_inv_path {B : Type u} {E : Type u} {F :
 /-! ## Cocycle Condition
 
 For three trivializations, the transition functions satisfy
-  g₁₃ = g₁₂ ∘ g₂₃
-(the cocycle condition).
+  g₁₃ = g₂₃ ∘ g₁₂
+(the cocycle condition), where `gᵢⱼ` changes coordinates from chart i to chart j, as in
+`transitionSimple`. Steenrod writes `gⱼᵢ` for this map, so his condition is
+`gₖⱼ gⱼᵢ = gₖᵢ` (*The Topology of Fibre Bundles*, Section 2).
 -/
 
 /-- Cocycle data: three transition functions satisfying the cocycle condition. -/
@@ -342,13 +350,50 @@ structure CocycleData (F : Type u) where
   g23 : TransitionFunction F
   /-- Transition from chart 1 to chart 3. -/
   g13 : TransitionFunction F
-  /-- The cocycle condition: g13 = g12 ∘ g23. -/
-  cocycle : ∀ f, g13.toFun f = (TransitionFunction.comp g12 g23).toFun f
+  /-- The cocycle condition: g13 = g23 ∘ g12. -/
+  cocycle : ∀ f, g13.toFun f = (TransitionFunction.comp g23 g12).toFun f
 
 /-- `Path`-typed cocycle condition. -/
 noncomputable def transition_cocycle {F : Type u} (cd : CocycleData F) (f : F) :
-    Path (cd.g13.toFun f) ((TransitionFunction.comp cd.g12 cd.g23).toFun f) :=
+    Path (cd.g13.toFun f) ((TransitionFunction.comp cd.g23 cd.g12).toFun f) :=
   Path.stepChain (cd.cocycle f)
+
+/-- The transition functions between three trivializations of one map satisfy the cocycle
+condition. -/
+noncomputable def CocycleData.ofTrivializations {B : Type u} {E : Type u} {F : Type u}
+    (proj : E → B)
+    (triv1 triv2 triv3 : (b : B) → Fiber proj b → F)
+    (untriv1 untriv2 untriv3 : (b : B) → F → Fiber proj b)
+    (left1 : ∀ b x, untriv1 b (triv1 b x) = x)
+    (right1 : ∀ b f, triv1 b (untriv1 b f) = f)
+    (left2 : ∀ b x, untriv2 b (triv2 b x) = x)
+    (right2 : ∀ b f, triv2 b (untriv2 b f) = f)
+    (left3 : ∀ b x, untriv3 b (triv3 b x) = x)
+    (right3 : ∀ b f, triv3 b (untriv3 b f) = f)
+    (b : B) : CocycleData F where
+  g12 := transitionSimple proj triv1 untriv1 triv2 untriv2 left1 right1 left2 right2 b
+  g23 := transitionSimple proj triv2 untriv2 triv3 untriv3 left2 right2 left3 right3 b
+  g13 := transitionSimple proj triv1 untriv1 triv3 untriv3 left1 right1 left3 right3 b
+  cocycle := fun f => by
+    show triv3 b (untriv1 b f) = triv3 b (untriv2 b (triv2 b (untriv1 b f)))
+    rw [left2]
+
+/-- The order of the factors matters.  There are transition functions on a three-element
+fiber that satisfy `g13 = g23 ∘ g12` but not `g13 = g12 ∘ g23`. -/
+theorem cocycle_order_matters :
+    ∃ cd : CocycleData (Fin 3),
+      ∃ f, cd.g13.toFun f ≠ (TransitionFunction.comp cd.g12 cd.g23).toFun f := by
+  let s : TransitionFunction (Fin 3) :=
+    { toFun := fun x => if x = 0 then 1 else if x = 1 then 0 else 2
+      invFun := fun x => if x = 0 then 1 else if x = 1 then 0 else 2
+      left_inv := by decide
+      right_inv := by decide }
+  let t : TransitionFunction (Fin 3) :=
+    { toFun := fun x => if x = 1 then 2 else if x = 2 then 1 else 0
+      invFun := fun x => if x = 1 then 2 else if x = 2 then 1 else 0
+      left_inv := by decide
+      right_inv := by decide }
+  exact ⟨⟨s, t, TransitionFunction.comp t s, fun _ => rfl⟩, 0, by decide⟩
 
 /-- Trivial cocycle data where all transitions are identity. -/
 noncomputable def trivialCocycle (F : Type u) : CocycleData F where
@@ -361,7 +406,7 @@ noncomputable def trivialCocycle (F : Type u) : CocycleData F where
 noncomputable def trivialCocycle_path (F : Type u) (f : F) :
     Path
       ((trivialCocycle F).g13.toFun f)
-      ((TransitionFunction.comp (trivialCocycle F).g12 (trivialCocycle F).g23).toFun f) :=
+      ((TransitionFunction.comp (trivialCocycle F).g23 (trivialCocycle F).g12).toFun f) :=
   transition_cocycle (trivialCocycle F) f
 
 /-! ## Structure Group
@@ -576,8 +621,7 @@ noncomputable def pullbackBundle_model_roundtrip_path {A : Type u} {B : Type u} 
 /-! ## Summary
 
 We have formalized:
-- Fiber bundle data with fiber equivalences
-- Local trivializations (simplified form)
+- Maps with a bijection of each fiber with a model fiber
 - Transition functions with composition, inversion, cocycle condition
 - Structure groups (closed under id, comp, inv)
 - Trivial bundles and pullback bundles

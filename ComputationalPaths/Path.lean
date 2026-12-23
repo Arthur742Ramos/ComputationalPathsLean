@@ -885,6 +885,7 @@ import ComputationalPaths.Path.OmegaGroupoid.ConfluenceWithCells
 import ComputationalPaths.Path.OmegaGroupoid.TypedRewriting
 import ComputationalPaths.Path.OperadPaths
 import ComputationalPaths.Path.Polygraph.CoherentPresentation
+import ComputationalPaths.Path.Polygraph.CriticalPairBasis
 import ComputationalPaths.Path.Polygraph.GarsideTheory
 import ComputationalPaths.Path.Polygraph.HomotopyBasis
 import ComputationalPaths.Path.Polygraph.ThreeCells

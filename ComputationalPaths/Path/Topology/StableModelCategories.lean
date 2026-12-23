@@ -537,6 +537,14 @@ noncomputable def mulStable : StableModelCatData mulCategory where
   weq _ := True
   fib _ := True
   cof _ := True
+  weq_comp _ _ _ _ := trivial
+  weq_cancel_left _ _ _ _ := trivial
+  weq_cancel_right _ _ _ _ := trivial
+  weq_retract _ _ _ _ := trivial
+  fib_retract _ _ _ _ := trivial
+  cof_retract _ _ _ _ := trivial
+  cof_lifts i p _ _ _ := path_liftsAgainst Unit i p
+  triv_cof_lifts i p _ _ _ := path_liftsAgainst Unit i p
   factorization_cof_triv_fib p :=
     ⟨_, Path.refl _, p, trivial, trivial, trivial, rw_of_step (Step.trans_refl_left p)⟩
   factorization_triv_cof_fib p :=

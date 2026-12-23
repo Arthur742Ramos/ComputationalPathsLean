@@ -12,6 +12,9 @@ of the circle and to loop-space algebra.
 - `sigmaPointed`, `omegaEqPointed`, `sigmaFunctor`, `omegaEqFunctor`
 - `suspToLoopEq`, `loopEqToSusp`, `suspLoopAdjunction`
 - `unit`, `counit`, `unit_naturality`, `counit_naturality`
+- `PointedAdjunction`: an adjunction, given by a natural bijection of mapping sets, with its
+  unit and counit; `PointedAdjunction.triangle_left` and `triangle_right` are the triangle
+  identities
 - `sigma_circle_carrier`, `sigma_circle_basepoint`
 - `omegaEq_base_rweq`
  
@@ -391,15 +394,30 @@ noncomputable def counit_naturality {X Y : Pointed} (f : PointedMap X Y) :
     exact h_base.symm
   exact h_left.trans h_right
  
-/-- Package the adjunction data for Sigma and OmegaEq. -/
+/-- An adjunction `F ⊣ G` between functors on pointed types: a bijection of mapping sets
+that is natural in both variables, with the unit and counit that belong to it (Mac Lane,
+*Categories for the Working Mathematician*, IV.1).  The triangle identities follow:
+`PointedAdjunction.triangle_left` and `PointedAdjunction.triangle_right`. -/
 structure PointedAdjunction (F G : PointedFunctor) where
   /-- Hom-set equivalence. -/
   homEquiv :
       ∀ X Y, SimpleEquiv (PointedMap (F.obj X) Y) (PointedMap X (G.obj Y))
+  /-- Naturality of the equivalence in `X`. -/
+  homEquiv_natural_left : ∀ {X X' Y} (g : PointedMap (F.obj X) Y) (f : PointedMap X' X),
+      (homEquiv X' Y).toFun (PointedMap.comp g (F.map f)) =
+        PointedMap.comp ((homEquiv X Y).toFun g) f
+  /-- Naturality of the equivalence in `Y`. -/
+  homEquiv_natural_right : ∀ {X Y Y'} (k : PointedMap Y Y') (g : PointedMap (F.obj X) Y),
+      (homEquiv X Y').toFun (PointedMap.comp k g) =
+        PointedMap.comp (G.map k) ((homEquiv X Y).toFun g)
   /-- Unit map. -/
   unit : ∀ X, PointedMap X (G.obj (F.obj X))
+  /-- The unit corresponds to the identity of `F X`. -/
+  unit_eq : ∀ X, unit X = (homEquiv X (F.obj X)).toFun (PointedMap.id (F.obj X))
   /-- Counit map. -/
   counit : ∀ Y, PointedMap (F.obj (G.obj Y)) Y
+  /-- The counit corresponds to the identity of `G Y`. -/
+  counit_eq : ∀ Y, counit Y = (homEquiv (G.obj Y) Y).invFun (PointedMap.id (G.obj Y))
   /-- Unit naturality. -/
   unit_naturality : ∀ {X Y} (f : PointedMap X Y),
       PointedMap.comp (G.map (F.map f)) (unit X) =
@@ -409,11 +427,76 @@ structure PointedAdjunction (F G : PointedFunctor) where
       PointedMap.comp f (counit X) =
         PointedMap.comp (counit Y) (F.map (G.map f))
  
-/-- Sigma is left adjoint to OmegaEq on pointed spaces. -/
+namespace PointedAdjunction
+
+private theorem comp_id' {X Y : Pointed} (f : PointedMap X Y) :
+    PointedMap.comp f (PointedMap.id X) = f :=
+  PointedMap.ext rfl
+
+private theorem id_comp' {X Y : Pointed} (f : PointedMap X Y) :
+    PointedMap.comp (PointedMap.id Y) f = f :=
+  PointedMap.ext rfl
+
+variable {F G : PointedFunctor} (adj : PointedAdjunction F G)
+
+/-- The unit determines the bijection: `g` corresponds to `G g ∘ η`. -/
+theorem homEquiv_eq {X Y : Pointed} (g : PointedMap (F.obj X) Y) :
+    (adj.homEquiv X Y).toFun g = PointedMap.comp (G.map g) (adj.unit X) := by
+  rw [adj.unit_eq, ← adj.homEquiv_natural_right, comp_id']
+
+/-- **Triangle identity** `ε_{F X} ∘ F(η_X) = id`. -/
+theorem triangle_left (X : Pointed) :
+    PointedMap.comp (adj.counit (F.obj X)) (F.map (adj.unit X)) =
+      PointedMap.id (F.obj X) := by
+  have h : (adj.homEquiv X (F.obj X)).toFun
+        (PointedMap.comp (adj.counit (F.obj X)) (F.map (adj.unit X))) =
+      (adj.homEquiv X (F.obj X)).toFun (PointedMap.id (F.obj X)) := by
+    rw [adj.homEquiv_natural_left, adj.counit_eq, (adj.homEquiv _ _).right_inv, id_comp',
+      adj.unit_eq]
+  rw [← (adj.homEquiv X (F.obj X)).left_inv (PointedMap.comp _ _), h,
+    (adj.homEquiv X (F.obj X)).left_inv]
+
+/-- **Triangle identity** `G(ε_Y) ∘ η_{G Y} = id`. -/
+theorem triangle_right (Y : Pointed) :
+    PointedMap.comp (G.map (adj.counit Y)) (adj.unit (G.obj Y)) =
+      PointedMap.id (G.obj Y) := by
+  rw [← adj.homEquiv_eq, adj.counit_eq, (adj.homEquiv _ _).right_inv]
+
+end PointedAdjunction
+
+/-- The identity functor on pointed types. -/
+noncomputable def idPointedFunctor : PointedFunctor where
+  obj := fun X => X
+  map := fun f => f
+  map_id := fun _ => rfl
+  map_comp := fun _ _ => rfl
+
+/-- The identity functor is adjoint to itself.  Unlike the mapping sets of
+`sigmaOmegaAdjunction`, the ones here have many elements. -/
+noncomputable def idPointedAdjunction :
+    PointedAdjunction idPointedFunctor idPointedFunctor where
+  homEquiv := fun X Y => SimpleEquiv.refl (PointedMap X Y)
+  homEquiv_natural_left := fun _ _ => rfl
+  homEquiv_natural_right := fun _ _ => rfl
+  unit := fun X => PointedMap.id X
+  unit_eq := fun _ => rfl
+  counit := fun Y => PointedMap.id Y
+  counit_eq := fun _ => rfl
+  unit_naturality := fun _ => PointedMap.ext rfl
+  counit_naturality := fun _ => PointedMap.ext rfl
+
+/-- Sigma is left adjoint to OmegaEq on pointed spaces.  All mapping sets involved have one
+element, so each law holds because its two sides are elements of such a set. -/
 noncomputable def sigmaOmegaAdjunction : PointedAdjunction sigmaFunctor omegaEqFunctor where
   homEquiv := fun X Y => suspLoopAdjunction (X := X) (Y := Y)
+  homEquiv_natural_left := fun {X X' Y} _ _ =>
+    (instSubsingleton_pointedMap_omegaEq X' Y).elim _ _
+  homEquiv_natural_right := fun {X Y Y'} _ _ =>
+    (instSubsingleton_pointedMap_omegaEq X Y').elim _ _
   unit := unit
+  unit_eq := fun _ => rfl
   counit := counit
+  counit_eq := fun _ => rfl
   unit_naturality := by
     intro X Y f
     exact unit_naturality (X := X) (Y := Y) f
