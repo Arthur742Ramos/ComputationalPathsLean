@@ -15,7 +15,6 @@ import ComputationalPaths.Path.Algebra.ProbabilityPaths
 import ComputationalPaths.Path.Algebra.RepresentationPaths
 import ComputationalPaths.Path.Algebra.RepresentationTheoryDeep
 import ComputationalPaths.Path.Algebra.StringRewritingDeep
-import ComputationalPaths.Path.Algebra.PerfectoidPaths
 import ComputationalPaths.Path.Algebra.FloerHomologyPaths
 import ComputationalPaths.Path.Algebra.GeometricLanglandsPaths
 import ComputationalPaths.Path.Algebra.TropicalGeometryPaths
@@ -26,14 +25,10 @@ import ComputationalPaths.Path.Algebra.CertifiedIntegerMatrixPreimage
 import ComputationalPaths.Path.Algebra.CrystallineCohomologyPaths
 import ComputationalPaths.Path.Algebra.DifferentialGradedLiePaths
 import ComputationalPaths.Path.Algebra.EquivariantHomotopyPaths
-import ComputationalPaths.Path.Algebra.GaloisDeformationPaths
 import ComputationalPaths.Path.Algebra.HigherCategoryPaths2
 import ComputationalPaths.Path.Algebra.InfinityCosmoPaths
-import ComputationalPaths.Path.Algebra.LogarithmicGeometryPaths
 import ComputationalPaths.Path.Algebra.ModularFormsPaths
-import ComputationalPaths.Path.Algebra.MotivicGaloisPaths
 import ComputationalPaths.Path.Algebra.NoncommutativeGeometryPaths
-import ComputationalPaths.Path.Algebra.PrismaticCohomologyPaths
 import ComputationalPaths.Path.Algebra.SpectralAlgebraDeep
 import ComputationalPaths.Path.Algebra.SyntheticHomotopyPaths
 import ComputationalPaths.Path.Algebra.p_AdicHodgePaths

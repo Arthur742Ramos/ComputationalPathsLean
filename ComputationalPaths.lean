@@ -17,7 +17,6 @@ import ComputationalPaths.Path.Logic.DependentTypeDeep
 import ComputationalPaths.Path.Logic.LinearLogicDeep
 import ComputationalPaths.Path.OperadPaths
 import ComputationalPaths.Path.AlgebraicTopologyPaths
-import ComputationalPaths.Path.MotivicHomotopyPaths
 import ComputationalPaths.Path.HigherToposPaths
 import ComputationalPaths.Path.SimplicialHomotopyPaths
 import ComputationalPaths.Path.EnrichedCategoryPaths
