@@ -566,10 +566,11 @@ structure SliceHom {C : QuasiCategory} {c : C.obj}
   /-- The triangle `x → y → c` commutes. -/
   comm : CompositeTriangle C hom.mor y.arrow.mor x.arrow.mor
 
-/-- An object of the slice `C / c` with exactly one map from every other object, as a 1-simplex
-of `C`.  This is stronger than being terminal in the slice, where the map is unique only up to
-homotopy.  For the notion up to homotopy, and with all higher simplices, see `TerminalCone`. -/
-structure SliceTerminal (C : QuasiCategory) (c : C.obj) where
+/-- An object of the slice `C / c` with exactly one map from every other object, as a
+1-simplex of `C`, as in `StrictTerminalObject`.  This is stronger than being terminal in
+the slice, where the map is unique only up to homotopy.  For the notion up to homotopy,
+and with all higher simplices, see `TerminalCone`. -/
+structure StrictSliceTerminal (C : QuasiCategory) (c : C.obj) where
   /-- The terminal slice object. -/
   obj : SliceObj C c
   /-- Unique slice map into the terminal object. -/
@@ -580,8 +581,8 @@ structure SliceTerminal (C : QuasiCategory) (c : C.obj) where
 
 /-- In the one-object quasi-category with one morphism, the slices have an object with exactly one
 map from every other object. -/
-noncomputable def pointSliceTerminal (c : (labelledCategory PUnit.{u + 1}).obj) :
-    SliceTerminal (labelledCategory PUnit.{u + 1}) c where
+noncomputable def pointStrictSliceTerminal (c : (labelledCategory PUnit.{u + 1}).obj) :
+    StrictSliceTerminal (labelledCategory PUnit.{u + 1}) c where
   obj := ⟨labelledObj _, labelledHom _ ⟨⟩ _ _⟩
   toTerminal := fun _ => ⟨labelledHom _ ⟨⟩ _ _, labelledTriangle _ _ _ _⟩
   unique := fun _ f g => by
@@ -592,13 +593,23 @@ noncomputable def pointSliceTerminal (c : (labelledCategory PUnit.{u + 1}).obj) 
 
 /-- If the one-object quasi-category has two morphisms, then no object of its slices has exactly
 one map from every other object. -/
-theorem no_sliceTerminal (L : Type u) [Inhabited L] (a b : L) (hab : a ≠ b)
-    (c : (labelledCategory L).obj) : ¬ Nonempty (SliceTerminal (labelledCategory L) c) := by
+theorem no_strictSliceTerminal (L : Type u) [Inhabited L] (a b : L) (hab : a ≠ b)
+    (c : (labelledCategory L).obj) :
+    ¬ Nonempty (StrictSliceTerminal (labelledCategory L) c) := by
   rintro ⟨T⟩
   have h := T.unique T.obj ⟨labelledHom L a _ _, labelledTriangle _ _ _ _⟩
     ⟨labelledHom L b _ _, labelledTriangle _ _ _ _⟩
   exact hab ((labelOf_labelledMor L a).symm.trans
     ((_root_.congrArg (fun f => labelOf (QCHom.mor f)) h).trans (labelOf_labelledMor L b)))
+
+/-! ### Former names -/
+
+@[deprecated StrictSliceTerminal (since := "2026-12-23")]
+alias SliceTerminal := StrictSliceTerminal
+@[deprecated pointStrictSliceTerminal (since := "2026-12-23")]
+alias pointSliceTerminal := pointStrictSliceTerminal
+@[deprecated no_strictSliceTerminal (since := "2026-12-23")]
+alias no_sliceTerminal := no_strictSliceTerminal
 
 /-! ## Limits and colimits via terminal cones -/
 

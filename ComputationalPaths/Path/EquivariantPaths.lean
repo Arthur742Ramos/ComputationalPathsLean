@@ -14,8 +14,8 @@ action it relates any two maps (`orbitHomotopy_of_transitive`).
 
 - `OrbitRel`, `OrbitSpace`, `orbitMap`: orbit space construction
 - `orbitMap_eq_iff`: two points have the same image exactly when they lie in one orbit
-- `EquivariantPath`, `equivariantPath_of_path`: paths between orbits
-- `equivariantPath_nonempty_iff`: such a path exists exactly within an orbit
+- `OrbitSpacePath`, `orbitSpacePath_of_path`: paths in the orbit space
+- `orbitSpacePath_nonempty_iff`: such a path exists exactly within an orbit
 - `EquivariantHomotopy`: homotopies between equivariant maps that commute with the action
 - `OrbitHomotopy`, `EquivariantHomotopy.toOrbitHomotopy`: homotopies in the orbit space
 - `orbitHomotopy_not_equivariant`: an orbit homotopy between maps that are not
@@ -27,6 +27,7 @@ action it relates any two maps (`orbitHomotopy_of_transitive`).
 import ComputationalPaths.Path.ActionGroupoid
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
 import ComputationalPaths.Path.Homotopy.HoTT
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -85,60 +86,61 @@ theorem orbitMap_eq_iff {x y : X} :
 
 end OrbitSpace
 
-/-! ## Equivariant paths -/
+/-! ## Paths in the orbit space -/
 
-section EquivariantPaths
+section OrbitSpacePaths
 
 variable {G : Type u} {X : Type v} {S : StrictGroup G}
 variable (A : GroupAction G S X)
 
 /-- A path between the orbits of `x` and `y` in the orbit space.  It holds no chosen
-group element and no path in `X`.  One exists exactly when `x` and `y` lie in the same
-orbit: see `equivariantPath_nonempty_iff`. -/
-abbrev EquivariantPath (x y : X) : Type v :=
+group element and no path in `X`; `ComputationalPaths.Path.CompPath.OrbitPath` holds a group
+element.  One exists exactly when `x` and `y` lie in the same orbit: see
+`orbitSpacePath_nonempty_iff`. -/
+abbrev OrbitSpacePath (x y : X) : Type v :=
   Path (orbitMap A x) (orbitMap A y)
 
 /-- There is a path between the orbits of `x` and `y` exactly when some group element
 takes `x` to `y`. -/
-theorem equivariantPath_nonempty_iff (x y : X) :
-    Nonempty (EquivariantPath A x y) ↔ OrbitRel (A := A) x y := by
+theorem orbitSpacePath_nonempty_iff (x y : X) :
+    Nonempty (OrbitSpacePath A x y) ↔ OrbitRel (A := A) x y := by
   rw [← orbitMap_eq_iff]
   exact ⟨fun ⟨p⟩ => p.toEq, fun h => ⟨Path.stepChain h⟩⟩
 
 /-- Project a path to the orbit space. -/
-noncomputable def equivariantPath_of_path {x y : X} (p : Path x y) :
-    EquivariantPath A x y :=
+noncomputable def orbitSpacePath_of_path {x y : X} (p : Path x y) :
+    OrbitSpacePath A x y :=
   Path.congrArg (orbitMap A) p
 
-/-- Equivariant paths preserve reflexivity. -/
-@[simp] theorem equivariantPath_of_path_refl (x : X) :
-    equivariantPath_of_path (A := A) (Path.refl x) =
+/-- The projection of a reflexive path is reflexive. -/
+@[simp] theorem orbitSpacePath_of_path_refl (x : X) :
+    orbitSpacePath_of_path (A := A) (Path.refl x) =
       Path.refl (orbitMap A x) := by
   rfl
 
-/-- Equivariant paths preserve symmetry. -/
-@[simp] theorem equivariantPath_of_path_symm {x y : X} (p : Path x y) :
-    equivariantPath_of_path (A := A) (Path.symm p) =
-      Path.symm (equivariantPath_of_path (A := A) p) := by
-  simp [equivariantPath_of_path]
+/-- The projection commutes with symmetry. -/
+@[simp] theorem orbitSpacePath_of_path_symm {x y : X} (p : Path x y) :
+    orbitSpacePath_of_path (A := A) (Path.symm p) =
+      Path.symm (orbitSpacePath_of_path (A := A) p) := by
+  simp [orbitSpacePath_of_path]
 
-/-- Equivariant paths preserve concatenation. -/
-@[simp] theorem equivariantPath_of_path_trans {x y z : X}
+/-- The projection commutes with concatenation. -/
+@[simp] theorem orbitSpacePath_of_path_trans {x y z : X}
     (p : Path x y) (q : Path y z) :
-    equivariantPath_of_path (A := A) (Path.trans p q) =
-      Path.trans (equivariantPath_of_path (A := A) p)
-        (equivariantPath_of_path (A := A) q) := by
-  simp [equivariantPath_of_path]
+    orbitSpacePath_of_path (A := A) (Path.trans p q) =
+      Path.trans (orbitSpacePath_of_path (A := A) p)
+        (orbitSpacePath_of_path (A := A) q) := by
+  simp [orbitSpacePath_of_path]
 
-/-- Equivariant path projection respects rewrite equality. -/
-noncomputable def equivariantPath_respects_rweq {x y : X} {p q : Path x y}
+/-- The projection respects rewrite equality. -/
+noncomputable def orbitSpacePath_respects_rweq {x y : X} {p q : Path x y}
     (h : RwEq p q) :
-    RwEq (equivariantPath_of_path (A := A) p)
-      (equivariantPath_of_path (A := A) q) := by
-  simpa [equivariantPath_of_path] using
+    RwEq (orbitSpacePath_of_path (A := A) p)
+      (orbitSpacePath_of_path (A := A) q) := by
+  simpa [orbitSpacePath_of_path] using
     (rweq_congrArg_of_rweq (f := orbitMap A) h)
 
-end EquivariantPaths
+end OrbitSpacePaths
 
 /-! ## Equivariant homotopies -/
 
@@ -218,7 +220,7 @@ abbrev OrbitHomotopy (B : GroupAction G S Y) (f g : X → Y) : Type (max v w) :=
 noncomputable def EquivariantHomotopy.toOrbitHomotopy {A : GroupAction G S X}
     {B : GroupAction G S Y} {f g : X → Y} (H : EquivariantHomotopy A B f g) :
     OrbitHomotopy B f g :=
-  fun x => equivariantPath_of_path B (H.toHomotopy x)
+  fun x => orbitSpacePath_of_path B (H.toHomotopy x)
 
 /-- For a transitive action any two maps are homotopic over the orbit space. -/
 noncomputable def orbitHomotopy_of_transitive (B : GroupAction G S Y)
@@ -286,7 +288,7 @@ Proposition 1.40).  Nothing like it can hold here, because `π₁(X/G)` has only
 element: see `orbitSpace_piOne_eq_id`. -/
 theorem orbitSpacePiOneMap_ofLoop (x : X) (p : LoopSpace X x) :
     orbitSpacePiOneMap (A := A) x (LoopQuot.ofLoop p) =
-      LoopQuot.ofLoop (equivariantPath_of_path (A := A) p) := by
+      LoopQuot.ofLoop (orbitSpacePath_of_path (A := A) p) := by
   rfl
 
 /-- The quotient of loops by `RwEq` has one element at every point of the orbit space,
@@ -303,6 +305,23 @@ We defined orbit spaces for strict group actions and paths between orbits, defin
 equivariant homotopies and compared them with homotopies over the orbit space, and
 recorded the map on fundamental groups induced by the orbit projection.
 -/
+
+/-! ## Former names -/
+
+@[deprecated OrbitSpacePath (since := "2026-12-23")]
+alias EquivariantPath := OrbitSpacePath
+@[deprecated orbitSpacePath_nonempty_iff (since := "2026-12-23")]
+alias equivariantPath_nonempty_iff := orbitSpacePath_nonempty_iff
+@[deprecated orbitSpacePath_of_path (since := "2026-12-23")]
+alias equivariantPath_of_path := orbitSpacePath_of_path
+@[deprecated orbitSpacePath_of_path_refl (since := "2026-12-23")]
+alias equivariantPath_of_path_refl := orbitSpacePath_of_path_refl
+@[deprecated orbitSpacePath_of_path_symm (since := "2026-12-23")]
+alias equivariantPath_of_path_symm := orbitSpacePath_of_path_symm
+@[deprecated orbitSpacePath_of_path_trans (since := "2026-12-23")]
+alias equivariantPath_of_path_trans := orbitSpacePath_of_path_trans
+@[deprecated orbitSpacePath_respects_rweq (since := "2026-12-23")]
+alias equivariantPath_respects_rweq := orbitSpacePath_respects_rweq
 
 end EquivariantPaths
 end Path

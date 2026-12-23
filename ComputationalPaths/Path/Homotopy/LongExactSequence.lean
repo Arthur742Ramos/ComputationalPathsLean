@@ -24,6 +24,7 @@ is not here.
 -/
 
 import ComputationalPaths.Path.Homotopy.Fibration
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path
 namespace LongExactSequence
@@ -34,7 +35,7 @@ universe u
 
 variable {A : Type u} {B : Type u} {E : Type u}
 
-/-! ## Connecting Homomorphism Properties -/
+/-! ## Properties of the connecting map -/
 
 /-- The connecting map sends the identity loop to the basepoint. -/
 theorem connectingMap_refl {P : B → Type u} (b : B) (x₀ : P b) :
@@ -50,15 +51,10 @@ theorem connectingMap_trans {P : B → Type u} (b : B) (x₀ : P b)
     connectingMap₁ b (connectingMap₁ b x₀ l₁) l₂ :=
   connectingMap₁_trans b x₀ l₁ l₂
 
-/-- The connecting map on π₁, from `Fibration`.  Despite its name it is a map of pointed
-sets: its values lie in the fiber, which is not a group. -/
-noncomputable def connectingHomomorphism {P : B → Type u} (b : B) (x₀ : P b) :
-    π₁(B, b) → P b :=
-  connectingMapPi1 b x₀
-
-/-- The connecting map sends the identity class to x₀. -/
-theorem connectingHomomorphism_id {P : B → Type u} (b : B) (x₀ : P b) :
-    connectingHomomorphism b x₀ (Quot.mk _ (Path.refl b)) = x₀ :=
+/-- The connecting map on π₁ sends the identity class to x₀, so it is a map of pointed
+sets. -/
+theorem connectingMapPi1_refl {P : B → Type u} (b : B) (x₀ : P b) :
+    connectingMapPi1 b x₀ (Quot.mk _ (Path.refl b)) = x₀ :=
   connectingMap_refl b x₀
 
 /-! ## Exactness Properties -/
@@ -193,6 +189,16 @@ satisfies:
 3. **Action on the fiber**: ∂(l₁ · l₂) = transport_{l₂}(∂(l₁))
 4. **Naturality**: ∂ commutes with maps of fibrations
 -/
+
+/-! ## Former names
+
+`connectingHomomorphism` repeated the definition of `Fibration.connectingMapPi1`.  Its
+values lie in the fiber, which is not a group. -/
+
+@[deprecated Fibration.connectingMapPi1 (since := "2026-12-23")]
+alias connectingHomomorphism := Fibration.connectingMapPi1
+@[deprecated connectingMapPi1_refl (since := "2026-12-23")]
+alias connectingHomomorphism_id := connectingMapPi1_refl
 
 end LongExactSequence
 end Path

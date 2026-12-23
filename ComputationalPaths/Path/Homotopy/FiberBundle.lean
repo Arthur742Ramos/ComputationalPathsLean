@@ -23,7 +23,7 @@ topological bundles use Mathlib's `FiberBundle`.
 | Definition/Theorem | Statement |
 |-------------------|-----------|
 | `FiberBundleData` | Bundle projection with fiber identification |
-| `LocalTrivializationSimple` | A map with a bijection of each fiber with F |
+| `FiberwiseTrivialization` | A map with a bijection of each fiber with F |
 | `TransitionFunction` | Transition between two trivializations |
 | `transition_cocycle` | Cocycle condition `g₁₃ = g₂₃ ∘ g₁₂` |
 | `CocycleData.ofTrivializations` | Three trivializations satisfy it |
@@ -44,6 +44,7 @@ topological bundles use Mathlib's `FiberBundle`.
 import ComputationalPaths.Path.Homotopy.Fibration
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Rewrite.RwEq
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -110,7 +111,7 @@ noncomputable def model_roundtrip_path (bd : FiberBundleData B E F) (b : B)
 
 end FiberBundleData
 
-/-! ## Local Trivializations
+/-! ## Fiberwise trivializations
 
 A local trivialization is a product decomposition of the total space over
 an open subset of the base. Without a topology we only have the bijections of the
@@ -120,7 +121,7 @@ single fibers with F.
 /-- A map `E → B` with mutually inverse maps between each fiber and F.  This is the data
 of `FiberBundleData`, unbundled.  It is not a local trivialization: there is no open set
 and no continuity. -/
-structure LocalTrivializationSimple (B : Type u) (E : Type u) (F : Type u) where
+structure FiberwiseTrivialization (B : Type u) (E : Type u) (F : Type u) where
   /-- The bundle projection. -/
   proj : E → B
   /-- Forward map: fiber element to the model fiber. -/
@@ -134,40 +135,45 @@ structure LocalTrivializationSimple (B : Type u) (E : Type u) (F : Type u) where
   right_inv : ∀ (b : B) (f : F),
     trivialize b (untrivialize b f) = f
 
-namespace LocalTrivializationSimple
+namespace FiberwiseTrivialization
 
 variable {B : Type u} {E : Type u} {F : Type u}
 
-/-- Convert a simple trivialization to a `SimpleEquiv` at each point. -/
-noncomputable def toEquiv (lt : LocalTrivializationSimple B E F) (b : B) :
+/-- The `SimpleEquiv` between the fiber over `b` and F. -/
+noncomputable def toEquiv (lt : FiberwiseTrivialization B E F) (b : B) :
     SimpleEquiv (Fiber lt.proj b) F where
   toFun := lt.trivialize b
   invFun := lt.untrivialize b
   left_inv := lt.left_inv b
   right_inv := lt.right_inv b
 
-/-- A simple trivialization yields a `FiberBundleData`. -/
-noncomputable def toFiberBundleData (lt : LocalTrivializationSimple B E F) :
+/-- A fiberwise trivialization yields a `FiberBundleData`. -/
+noncomputable def toFiberBundleData (lt : FiberwiseTrivialization B E F) :
     FiberBundleData B E F where
   proj := lt.proj
   fiberEquiv := lt.toEquiv
 
 /-- `Path`-typed left inverse. -/
-noncomputable def left_inv_path (lt : LocalTrivializationSimple B E F) (b : B)
+noncomputable def left_inv_path (lt : FiberwiseTrivialization B E F) (b : B)
     (x : Fiber lt.proj b) :
     Path (lt.untrivialize b (lt.trivialize b x)) x :=
   Path.stepChain (lt.left_inv b x)
 
 /-- `Path`-typed right inverse. -/
-noncomputable def right_inv_path (lt : LocalTrivializationSimple B E F) (b : B)
+noncomputable def right_inv_path (lt : FiberwiseTrivialization B E F) (b : B)
     (f : F) : Path (lt.trivialize b (lt.untrivialize b f)) f :=
   Path.stepChain (lt.right_inv b f)
 
-end LocalTrivializationSimple
+end FiberwiseTrivialization
+
+/-! ### Former name -/
+
+@[deprecated FiberwiseTrivialization (since := "2026-12-23")]
+alias LocalTrivializationSimple := FiberwiseTrivialization
 
 /-! ## Transition Functions
 
-Given two local trivializations over a common region, the transition function
+Given two trivializations of the same fibers, the transition function
 describes how to pass from one trivialization to the other.
 -/
 

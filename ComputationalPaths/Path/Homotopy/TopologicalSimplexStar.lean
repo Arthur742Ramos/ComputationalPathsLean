@@ -1171,9 +1171,9 @@ theorem outsideMass_nonneg
     0 ≤ h.outsideMass p :=
   bot_le
 
-/-- The unit law `0 + m = m` for the outside mass `m`, as a path.  Despite the name it does not
-say that `m` is nonnegative; that is `outsideMass_nonneg`. -/
-noncomputable def outsideMassNonnegativePath
+/-- The unit law `0 + m = m` for the outside mass `m`, as a path.  That `m` is nonnegative
+is `outsideMass_nonneg`. -/
+noncomputable def outsideMassZeroAddPath
     {X : SSet.{u}} {k n : ℕ}
     {c : X _⦋k⦌} {t : X _⦋n⦌}
     (h : SimplexCoreFace X c t) (p : ⦋n⦌.toTopObj) :
@@ -1181,15 +1181,22 @@ noncomputable def outsideMassNonnegativePath
   Path.stepChain (zero_add _)
 
 /-- The path of the unit law followed by the reflexive path is `RwEq` to it. -/
-noncomputable def outsideMassNonnegativeCoherence
+noncomputable def outsideMassZeroAddCoherence
     {X : SSet.{u}} {k n : ℕ}
     {c : X _⦋k⦌} {t : X _⦋n⦌}
     (h : SimplexCoreFace X c t) (p : ⦋n⦌.toTopObj) :
     RwEq
-      (Path.trans (outsideMassNonnegativePath h p)
+      (Path.trans (outsideMassZeroAddPath h p)
         (Path.refl (h.outsideMass p)))
-      (outsideMassNonnegativePath h p) :=
-  rweq_cmpA_refl_right (outsideMassNonnegativePath h p)
+      (outsideMassZeroAddPath h p) :=
+  rweq_cmpA_refl_right (outsideMassZeroAddPath h p)
+
+/-! ## Former names -/
+
+@[deprecated outsideMassZeroAddPath (since := "2026-12-23")]
+alias outsideMassNonnegativePath := outsideMassZeroAddPath
+@[deprecated outsideMassZeroAddCoherence (since := "2026-12-23")]
+alias outsideMassNonnegativeCoherence := outsideMassZeroAddCoherence
 
 end TopologicalNerve
 end Path

@@ -5,7 +5,8 @@ Lightweight definitions:
 - G-spaces for strict group actions
 - equivariant maps/equivalences
 - fixed points
-- the quotient `(EG × X)/G` for a one-point `EG`, which is the orbit space of `X`
+- the quotient of `E × X` by the diagonal action, for a `G`-space `E` with at most one
+  point; if `E` has a point, this is the orbit space of `X`
 - the action groupoid, which is the homotopy quotient `EG ×_G X` as a groupoid
 
 All proofs are complete.
@@ -50,90 +51,92 @@ noncomputable def GMap.onFixedPoints {G : Type u} {S : StrictGroup G} {X Y : GSp
 
 
 
-/-! ## The Borel quotient
+/-! ## The quotient by the diagonal action
 
 In the Borel construction `EG` is a contractible space with a *free* action of `G`.  A
 type with a computational path between any two points has at most one point, and `G` acts
-freely on a point only if it is trivial (`BorelData.trivial_of_free`).  So if `BorelData`
-asked for freeness, `eg` would have to be empty for every nontrivial `G`.  If `eg` has a
-point, the quotient below is just the orbit space (`BorelSpace.toOrbit_mk`,
-`BorelSpace.ofOrbit_toOrbit`).  The stabilizers, which the homotopy quotient remembers, are
-lost.  `ActionHom` keeps them. -/
+freely on a point only if it is trivial (`SubsingletonGSpace.trivial_of_free`).  So if
+`SubsingletonGSpace` asked for freeness, `eg` would have to be empty for every nontrivial
+`G`.  If `eg` has a point, the quotient below is just the orbit space
+(`DiagonalQuotient.toOrbit_mk`, `DiagonalQuotient.ofOrbit_toOrbit`).  The stabilizers,
+which the homotopy quotient remembers, are lost.  `ActionHom` keeps them. -/
 
-/-- A `G`-space with at most one point, in the role of `EG`.  If `eg` has a point, the action is
-free only for trivial `G` (`BorelData.trivial_of_free`).  `eg` may also be empty; then the action
-is free for every `G`, and the quotient below is empty. -/
-structure BorelData (G : Type u) (S : StrictGroup G) where
+/-- A `G`-space with at most one point, in the role of `EG`.  If `eg` has a point, the
+action is free only for trivial `G` (`SubsingletonGSpace.trivial_of_free`).  `eg` may also
+be empty; then the action is free for every `G`, and the quotient below is empty. -/
+structure SubsingletonGSpace (G : Type u) (S : StrictGroup G) where
   eg : GSpace G S
-  contractible : ∀ x y : eg.carrier, x = y
+  subsingleton : ∀ x y : eg.carrier, x = y
 
 /-- If the action on `eg` is free and `eg` has a point, then `G` is trivial. -/
-theorem BorelData.trivial_of_free {G : Type u} {S : StrictGroup G} (bd : BorelData G S)
-    (e : bd.eg.carrier) (free : ∀ g x, bd.eg.action.act g x = x → g = S.one) (g : G) :
+theorem SubsingletonGSpace.trivial_of_free {G : Type u} {S : StrictGroup G}
+    (bd : SubsingletonGSpace G S) (e : bd.eg.carrier)
+    (free : ∀ g x, bd.eg.action.act g x = x → g = S.one) (g : G) :
     g = S.one :=
-  free g e (bd.contractible _ _)
+  free g e (bd.subsingleton _ _)
 
 /-- The one-point `G`-space. -/
-def BorelData.point (G : Type u) (S : StrictGroup G) : BorelData G S where
+def SubsingletonGSpace.point (G : Type u) (S : StrictGroup G) : SubsingletonGSpace G S where
   eg :=
     { carrier := PUnit
       action := { act := fun _ x => x, act_one := fun _ => rfl, act_mul := fun _ _ _ => rfl } }
-  contractible := fun _ _ => rfl
+  subsingleton := fun _ _ => rfl
 
 /-- The quotient of `eg × X` by the diagonal action.  If `eg` has a point, it has only one,
 and this is the orbit space of `X` and not the homotopy quotient `EG ×_G X`. -/
-noncomputable def BorelSpace {G : Type u} {S : StrictGroup G}
-    (bd : BorelData G S) (X : GSpace G S) : Type u :=
+noncomputable def DiagonalQuotient {G : Type u} {S : StrictGroup G}
+    (bd : SubsingletonGSpace G S) (X : GSpace G S) : Type u :=
   Quot (fun (p q : bd.eg.carrier × X.carrier) =>
     ∃ g : G, bd.eg.action.act g p.1 = q.1 ∧ X.action.act g p.2 = q.2)
 
-/-- Map into the Borel quotient. -/
-noncomputable def BorelSpace.mk {G : Type u} {S : StrictGroup G}
-    (bd : BorelData G S) (X : GSpace G S) :
-    bd.eg.carrier × X.carrier → BorelSpace bd X :=
+/-- Map into the quotient by the diagonal action. -/
+noncomputable def DiagonalQuotient.mk {G : Type u} {S : StrictGroup G}
+    (bd : SubsingletonGSpace G S) (X : GSpace G S) :
+    bd.eg.carrier × X.carrier → DiagonalQuotient bd X :=
   fun p => Quot.mk _ p
 
-/-- Soundness lemma for the Borel quotient. -/
-theorem BorelSpace.sound {G : Type u} {S : StrictGroup G}
-    (bd : BorelData G S) (X : GSpace G S)
+/-- Pairs in one orbit of the diagonal action have the same class. -/
+theorem DiagonalQuotient.sound {G : Type u} {S : StrictGroup G}
+    (bd : SubsingletonGSpace G S) (X : GSpace G S)
     (p : bd.eg.carrier × X.carrier) (g : G) :
-    BorelSpace.mk bd X p =
-      BorelSpace.mk bd X (bd.eg.action.act g p.1, X.action.act g p.2) :=
+    DiagonalQuotient.mk bd X p =
+      DiagonalQuotient.mk bd X (bd.eg.action.act g p.1, X.action.act g p.2) :=
   Quot.sound ⟨g, rfl, rfl⟩
 
-/-- Projection of the Borel quotient to the orbit space of `X`. -/
-noncomputable def BorelSpace.toOrbit {G : Type u} {S : StrictGroup G}
-    (bd : BorelData G S) (X : GSpace G S) :
-    BorelSpace bd X → EquivariantPaths.OrbitSpace X.action :=
+/-- Projection of the quotient to the orbit space of `X`. -/
+noncomputable def DiagonalQuotient.toOrbit {G : Type u} {S : StrictGroup G}
+    (bd : SubsingletonGSpace G S) (X : GSpace G S) :
+    DiagonalQuotient bd X → EquivariantPaths.OrbitSpace X.action :=
   Quot.lift (fun p => EquivariantPaths.orbitMap X.action p.2)
     (fun _ _ ⟨g, _, h⟩ => Quot.sound ⟨g, h⟩)
 
 /-- A point `e` of `eg` gives a map back from the orbit space. -/
-noncomputable def BorelSpace.ofOrbit {G : Type u} {S : StrictGroup G}
-    (bd : BorelData G S) (X : GSpace G S) (e : bd.eg.carrier) :
-    EquivariantPaths.OrbitSpace X.action → BorelSpace bd X :=
-  Quot.lift (fun x => BorelSpace.mk bd X (e, x))
-    (fun _ _ ⟨g, h⟩ => Quot.sound ⟨g, bd.contractible _ _, h⟩)
+noncomputable def DiagonalQuotient.ofOrbit {G : Type u} {S : StrictGroup G}
+    (bd : SubsingletonGSpace G S) (X : GSpace G S) (e : bd.eg.carrier) :
+    EquivariantPaths.OrbitSpace X.action → DiagonalQuotient bd X :=
+  Quot.lift (fun x => DiagonalQuotient.mk bd X (e, x))
+    (fun _ _ ⟨g, h⟩ => Quot.sound ⟨g, bd.subsingleton _ _, h⟩)
 
-theorem BorelSpace.toOrbit_mk {G : Type u} {S : StrictGroup G}
-    (bd : BorelData G S) (X : GSpace G S) (p : bd.eg.carrier × X.carrier) :
-    BorelSpace.toOrbit bd X (BorelSpace.mk bd X p) =
+theorem DiagonalQuotient.toOrbit_mk {G : Type u} {S : StrictGroup G}
+    (bd : SubsingletonGSpace G S) (X : GSpace G S) (p : bd.eg.carrier × X.carrier) :
+    DiagonalQuotient.toOrbit bd X (DiagonalQuotient.mk bd X p) =
       EquivariantPaths.orbitMap X.action p.2 := rfl
 
-/-- The Borel quotient is the orbit space: one round trip. -/
-theorem BorelSpace.ofOrbit_toOrbit {G : Type u} {S : StrictGroup G}
-    (bd : BorelData G S) (X : GSpace G S) (e : bd.eg.carrier) (z : BorelSpace bd X) :
-    BorelSpace.ofOrbit bd X e (BorelSpace.toOrbit bd X z) = z := by
+/-- If `eg` has a point, the quotient is the orbit space: one round trip. -/
+theorem DiagonalQuotient.ofOrbit_toOrbit {G : Type u} {S : StrictGroup G}
+    (bd : SubsingletonGSpace G S) (X : GSpace G S) (e : bd.eg.carrier)
+    (z : DiagonalQuotient bd X) :
+    DiagonalQuotient.ofOrbit bd X e (DiagonalQuotient.toOrbit bd X z) = z := by
   induction z using Quot.ind with
   | _ p =>
     obtain ⟨e', x⟩ := p
-    exact _root_.congrArg (fun t => BorelSpace.mk bd X (t, x)) (bd.contractible e e')
+    exact _root_.congrArg (fun t => DiagonalQuotient.mk bd X (t, x)) (bd.subsingleton e e')
 
-/-- The Borel quotient is the orbit space: the other round trip. -/
-theorem BorelSpace.toOrbit_ofOrbit {G : Type u} {S : StrictGroup G}
-    (bd : BorelData G S) (X : GSpace G S) (e : bd.eg.carrier)
+/-- If `eg` has a point, the quotient is the orbit space: the other round trip. -/
+theorem DiagonalQuotient.toOrbit_ofOrbit {G : Type u} {S : StrictGroup G}
+    (bd : SubsingletonGSpace G S) (X : GSpace G S) (e : bd.eg.carrier)
     (z : EquivariantPaths.OrbitSpace X.action) :
-    BorelSpace.toOrbit bd X (BorelSpace.ofOrbit bd X e z) = z := by
+    DiagonalQuotient.toOrbit bd X (DiagonalQuotient.ofOrbit bd X e z) = z := by
   induction z using Quot.ind with
   | _ x => rfl
 
@@ -195,7 +198,7 @@ theorem nonempty_iff (x y : X.carrier) :
 /-- The arrows from a point to itself are the elements of its stabilizer.  In the one-point
 `G`-space every group element is one. -/
 theorem point_surjective (g : G) :
-    ∃ a : ActionHom (BorelData.point G S).eg PUnit.unit PUnit.unit, a.1 = g :=
+    ∃ a : ActionHom (SubsingletonGSpace.point G S).eg PUnit.unit PUnit.unit, a.1 = g :=
   ⟨⟨g, rfl⟩, rfl⟩
 
 end ActionHom
@@ -210,9 +213,12 @@ structure GEquiv {G : Type u} {S : StrictGroup G} (X Y : GSpace G S) where
   right_inv : ∀ y, toFun.toFun (invFun.toFun y) = y
   left_inv : ∀ x, invFun.toFun (toFun.toFun x) = x
 
+/-! ## Former names -/
 
-
-
+@[deprecated SubsingletonGSpace (since := "2026-12-23")]
+alias BorelData := SubsingletonGSpace
+@[deprecated DiagonalQuotient (since := "2026-12-23")]
+alias BorelSpace := DiagonalQuotient
 
 end EquivariantHomotopy
 end Homotopy

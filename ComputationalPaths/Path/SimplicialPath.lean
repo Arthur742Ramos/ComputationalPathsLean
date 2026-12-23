@@ -30,6 +30,7 @@ equalities: `SimplicialPath.toSSet` and `SimplicialPath.ofIdentities` go back an
 -/
 
 import ComputationalPaths.Path.Homotopy.SimplicialSet
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -598,10 +599,10 @@ theorem IsCoskeletal.face_determines {X : Nat → Type u} {S : SimplicialPath X}
 
 /-- In the constant simplicial structure the faces of a 1-simplex determine it.
 
-The name is a misnomer: this is only the uniqueness half of being 0-coskeletal, and the
-constant structure is not 0-coskeletal (`constant_not_0_coskeletal`).  It is 1-coskeletal
+This is the uniqueness half of being 0-coskeletal.  The other half fails
+(`constant_not_0_coskeletal`), but the structure is 1-coskeletal
 (`constant_is_1_coskeletal`). -/
-theorem constant_is_0_coskeletal (A : Type u) (a : A) (x y : pathSimplices A a 1)
+theorem constant_faces_determine_edge (A : Type u) (a : A) (x y : pathSimplices A a 1)
     (h : ∀ i, (simplicialPath A a).face 0 i x = (simplicialPath A a).face 0 i y) : x = y :=
   h 0
 
@@ -677,26 +678,21 @@ theorem indiscrete_is_0_coskeletal (P : Type u) : IsCoskeletal (indiscrete P) 0 
 
 /-! ## The type of all simplices -/
 
-/-- The type of all simplices, of every dimension: the disjoint union of the `X n`.  The name
-is a misnomer: this is not the geometric realization, which glues a topological simplex for each
-element of `X n` along the faces and degeneracies. -/
-noncomputable def GeometricRealizationType {X : Nat → Type u}
-    (_S : SimplicialPath X) : Type u :=
+/-- The type of all simplices, of every dimension: the disjoint union of the `X n`.  This
+is not the geometric realization, which glues a topological simplex for each element of
+`X n` along the faces and degeneracies. -/
+def AllSimplices {X : Nat → Type u} (_S : SimplicialPath X) : Type u :=
   (n : Nat) × X n
-
-/-- The type of all simplices, under a name that says so. -/
-abbrev AllSimplices {X : Nat → Type u} (S : SimplicialPath X) : Type u :=
-  GeometricRealizationType S
 
 /-- Inclusion of n-simplices into the type of all simplices. -/
 noncomputable def includeSimplices {X : Nat → Type u}
     (S : SimplicialPath X) (n : Nat) (x : X n) :
-    GeometricRealizationType S :=
+    AllSimplices S :=
   ⟨n, x⟩
 
 /-- The dimension of a simplex. -/
 noncomputable def simplexDimension {X : Nat → Type u}
-    (_S : SimplicialPath X) (σ : GeometricRealizationType _S) : Nat :=
+    (_S : SimplicialPath X) (σ : AllSimplices _S) : Nat :=
   σ.1
 
 /-! ## Summary -/
@@ -707,6 +703,13 @@ structure on loops, the nerve of the category of loops and the indiscrete simpli
 examples.  We defined augmented and truncated simplicial objects, simplicial maps, homotopies by
 prism maps and coskeletal objects.
 -/
+
+/-! ## Former names -/
+
+@[deprecated constant_faces_determine_edge (since := "2026-12-23")]
+alias constant_is_0_coskeletal := constant_faces_determine_edge
+@[deprecated AllSimplices (since := "2026-12-23")]
+alias GeometricRealizationType := AllSimplices
 
 end Path
 end ComputationalPaths
