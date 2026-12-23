@@ -346,8 +346,8 @@ def coordVS {K : Type u} (R : ScalarRing K) (n : Nat) : VectorSpace K (Fin n →
 bundle is determined by its model fibre. -/
 theorem rank_unique {K : Type u} (R : ScalarRing K) (h01 : R.zero ≠ R.one) {m n : Nat}
     (e : LinearIso (coordVS R m) (coordVS R n)) : m = n := by
-  letI := R.toCommRing
-  haveI : Nontrivial K := ⟨⟨R.zero, R.one, h01⟩⟩
+  let := R.toCommRing
+  have : Nontrivial K := ⟨⟨R.zero, R.one, h01⟩⟩
   let f : (Fin m → K) ≃ₗ[K] (Fin n → K) :=
     { toFun := e.fwd.toFun
       map_add' := e.fwd.map_add

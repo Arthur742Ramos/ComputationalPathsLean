@@ -336,15 +336,15 @@ noncomputable def ofLaw {R : Type u} [inst : CommRing R] (F : Cobordism.FormalGr
   series := ⟨F.coeff⟩
   unit_left := fun i => Path.stepChain (by
     subst h
-    letI := ringOf RR
+    let := ringOf RR
     exact F.unit_right i)
   unit_right := fun j => Path.stepChain (by
     subst h
-    letI := ringOf RR
+    let := ringOf RR
     exact F.unit_left j)
   assoc := fun i j k => Path.stepChain (by
     subst h
-    letI := ringOf RR
+    let := ringOf RR
     have hs : toSeries2 ⟨F.coeff⟩ = F.law.toPowerSeries := by
       funext d
       show F.coeff (d 0) (d 1) = _
@@ -509,14 +509,14 @@ noncomputable def LazardRing.ofUniversal (L : Topology.CobordismRing.LazardRing.
       map_add := map_add f
       map_mul := map_mul f }
   classify_spec := fun {R} RR F i j => Path.stepChain (by
-    letI := ringOf RR
+    let := ringOf RR
     have h := (L.classify_path F.toLaw.law).toEq
     have h1 := _root_.congrArg (fun G => MvPowerSeries.coeff
       (Finsupp.single 0 i + Finsupp.single 1 j) (FormalGroup.toPowerSeries G)) h
     simp only [FormalGroup.map_toPowerSeries, MvPowerSeries.coeff_map] at h1
     exact h1.trans (F.toLaw_coeff i j))
   classify_unique := fun {R} RR F g hg x => Path.stepChain (by
-    letI := ringOf RR
+    let := ringOf RR
     let g' : L.carrier →+* R :=
       { toFun := g.toFun
         map_zero' := g.map_zero
@@ -600,7 +600,7 @@ noncomputable def QuillenTheorem.isoCoh (Q : QuillenTheorem) (y : Q.lazard.carri
 /-- `toLazard` preserves zero. -/
 theorem QuillenTheorem.map_zero (Q : QuillenTheorem) :
     Q.toLazard Q.muPlus.ring.zero = Q.lazard.ring.zero := by
-  letI := ringOf Q.lazard.ring
+  let := ringOf Q.lazard.ring
   have h := (Q.map_add Q.muPlus.ring.zero Q.muPlus.ring.zero).toEq
   rw [Q.muPlus.ring.add_zero] at h
   exact left_eq_add.1 h
@@ -737,7 +737,7 @@ structure PTypicalFGL (p : Prime) (R : Type u) (RR : CommRingData R) extends
 theorem additiveFGL_law {R : Type u} (RR : CommRingData R) :
     letI := ringOf RR
     (additiveFGL RR).toLaw.law = FormalGroup.𝔾ₐ := by
-  letI := ringOf RR
+  let := ringOf RR
   apply FormalGroup.ext
   apply MvPowerSeries.ext
   intro d
@@ -750,7 +750,7 @@ noncomputable def PTypicalFGL.additive (p : Prime) {R : Type u} (RR : CommRingDa
     PTypicalFGL p R RR where
   toFormalGroupLaw := additiveFGL RR
   typical := by
-    letI := ringOf RR
+    let := ringOf RR
     rw [additiveFGL_law]
     exact additive_typical p.val
   vCoeff := fun k => multipleCoeff (additiveFGL RR) p.val (p.val ^ k)
@@ -807,7 +807,7 @@ theorem height_unique (H : HondaFormalGroup.{u} p n) (m : Nat)
 theorem ne_additive (H : HondaFormalGroup.{u} p n) :
     H.ptypical.toFormalGroupLaw ≠ additiveFGL H.ringData := by
   intro h
-  letI := ringOf H.ringData
+  let := ringOf H.ringData
   apply H.one_ne_zero
   have h1 := (H.honda_relation (p.val ^ n)).toEq
   rw [if_pos rfl, (H.ptypical.pSeries_eq _).toEq, h, multipleCoeff, additiveFGL_law,
@@ -905,7 +905,7 @@ def identitySeries {R : Type u} (RR : CommRingData R) : FormalPowerSeries R :=
 theorem toSeries_identity {R : Type u} (RR : CommRingData R) :
     letI := ringOf RR
     toSeries (identitySeries RR) = PowerSeries.X := by
-  letI := ringOf RR
+  let := ringOf RR
   ext n
   rw [toSeries, PowerSeries.coeff_mk, PowerSeries.coeff_X]
   rfl
@@ -916,17 +916,17 @@ noncomputable def FormalGroupLogExp.additive {R : Type u} (RR : CommRingData R) 
   log := ⟨identitySeries RR, Path.refl _, Path.refl _⟩
   exp := ⟨identitySeries RR, Path.refl _, Path.refl _⟩
   log_exp := fun n => Path.stepChain (by
-    letI := ringOf RR
+    let := ringOf RR
     rw [composeCoeff, toSeries_identity, PowerSeries.subst_X PowerSeries.HasSubst.X',
       PowerSeries.coeff_X]
     rfl)
   exp_log := fun n => Path.stepChain (by
-    letI := ringOf RR
+    let := ringOf RR
     rw [composeCoeff, toSeries_identity, PowerSeries.subst_X PowerSeries.HasSubst.X',
       PowerSeries.coeff_X]
     rfl)
   log_additive := fun i j => Path.stepChain (by
-    letI := ringOf RR
+    let := ringOf RR
     have hs : toSeries2 (additiveFGL RR).series =
         (MvPowerSeries.X 0 + MvPowerSeries.X 1 : MvPowerSeries (Fin 2) R) :=
       (_root_.congrArg FormalGroup.toPowerSeries (additiveFGL_law RR)).trans
@@ -943,7 +943,7 @@ theorem strictIso_of_log {R : Type u} {RR : CommRingData R}
     Nonempty (Cobordism.FGLIsomorphism R (Cobordism.multiplicativeFGL R)
       (Cobordism.additiveFGL R)) := by
   subst hR
-  letI := ringOf RR
+  let := ringOf RR
   refine ⟨{ series := toSeries E.log.series, preserves_zero := ?_, strict := ?_, compat := ?_ }⟩
   · rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, toSeries, PowerSeries.coeff_mk]
     exact E.log.constant_term.toEq

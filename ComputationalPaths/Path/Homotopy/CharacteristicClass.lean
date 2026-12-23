@@ -352,8 +352,8 @@ theorem joined_base (cs : ClassifyingSpaceData G) (b : cs.BG) : Joined b cs.base
 classifying space only for the trivial group. -/
 theorem group_trivial (cs : ClassifyingSpaceData G) (h : Subsingleton cs.EG) :
     Subsingleton G := by
-  letI := cs.group
-  letI := cs.topG
+  let := cs.group
+  let := cs.topG
   refine ⟨fun a b => ?_⟩
   have key : ∀ g : G, g = 1 := fun g =>
     cs.bundle.free g cs.center (@Subsingleton.elim cs.EG h _ _)
@@ -580,8 +580,8 @@ noncomputable def classificationPoint {G : Type u} (cs : ClassifyingSpaceData G)
   mapOfBundle := fun _ => ContinuousMap.const _ cs.base
   map_iso := fun _ _ _ => ContinuousMap.Homotopic.refl _
   bundle_roundtrip := fun P => by
-    letI := cs.group
-    letI := cs.topG
+    let := cs.group
+    let := cs.topG
     exact ⟨PrincipalBundle.isoOverPoint _ _
       (PrincipalBundle.proj_surjective _ PUnit.unit).choose
       (P.proj_surjective PUnit.unit).choose⟩
