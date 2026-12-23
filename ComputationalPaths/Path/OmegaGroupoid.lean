@@ -579,9 +579,9 @@ theorem no_bidirectional_core_step {p q : Path a b} {d₁ d₂ : Derivation₂ p
 
 **This is not a normal form condition.**  By `core_step_decreases` every core step
 decreases the measure, so every derivation satisfies it; see
-`coreStrictNormalForm_of_any`.  The predicate is kept because the registered
-certificate `PalomarOmegaGroupoid.OmegaGroupoidCertificate` mentions it.  The
-condition that no core rewrite applies is `CoreIrreducible`. -/
+`coreStrictNormalForm_of_any`.  The predicate is kept because the certificate
+`PalomarOmegaGroupoid.OmegaGroupoidCertificate` in `PalomarStatement.lean` mentions
+it.  The condition that no core rewrite applies is `CoreIrreducible`. -/
 def CoreStrictNormalForm {p q : Path a b} (d : Derivation₂ p q) : Prop :=
   ∀ {d' : Derivation₂ p q}, CoreStep d d' →
     (kboWeight d' < kboWeight d) ∨
@@ -1418,7 +1418,8 @@ theorem rebuild_from_isSignedWord {p q : Path a b}
           | chain h₃ => exact .chain (.cons_inv s h₃)
 
 /-- `strict_normalize d` spells exactly the reduced word of `d`, with no unit factors.
-In particular its fallback to `normalizeDeriv` is never used. -/
+The proof shows that the rebuilt word always ends at `q`, so the fallback to
+`normalizeDeriv` is never used. -/
 theorem strict_normalize_spec {p q : Path a b} (d : Derivation₂ p q) :
     flatten (strict_normalize d) = reduce_signed (flatten d) ∧
       UnitFreeNormalForm (strict_normalize d) := by

@@ -196,9 +196,9 @@ The first five fields are equations between 2-cells.  They fix the named routes,
 `pentagon₃` and `triangle₃` become the pentagon and triangle laws for the associator
 and the unitors.  They can fail; see `swappedPentagon_no_coherenceLaws`.
 
-The other fields ask for 3-cells: vertical composition is a groupoid, whiskering is
-functorial, horizontal composition is built from whiskering, and the associator and
-the unitors are natural.  In the derivation tower a 3-cell joins any two parallel
+The other fields ask for 3-cells: composition and whiskering respect 3-cells, vertical
+composition is a groupoid, whiskering is functorial, horizontal composition is built
+from whiskering, and the associator and the unitors are natural.  In the derivation tower a 3-cell joins any two parallel
 2-cells (`contractibility₃`), so these fields choose cells and cannot fail for this
 notion of 3-cell. -/
 structure CoherenceLaws (G : OmegaWeakGroupoid A) where
@@ -226,6 +226,15 @@ structure CoherenceLaws (G : OmegaWeakGroupoid A) where
   /-- The other triangle route is the right unitor, whiskered. -/
   triangleRight_eq : ∀ {a b c : A} (p : Path a b) (q : Path b c),
     G.triangleRight₂ p q = G.whiskerRight₂ (G.rightUnitor₂ p) q
+  /-- Vertical composition respects 3-cells. -/
+  vcomp_congr : ∀ {a b : A} {p q r : Path a b} {α α' : RwEq p q} {β β' : RwEq q r},
+    RwEq₃ α α' → RwEq₃ β β' → RwEq₃ (G.vcomp₂ α β) (G.vcomp₂ α' β')
+  /-- Left whiskering respects 3-cells. -/
+  whiskerLeft_congr : ∀ {a b c : A} (p : Path a b) {q q' : Path b c} {β β' : RwEq q q'},
+    RwEq₃ β β' → RwEq₃ (G.whiskerLeft₂ p β) (G.whiskerLeft₂ p β')
+  /-- Right whiskering respects 3-cells. -/
+  whiskerRight_congr : ∀ {a b c : A} {p p' : Path a b} {α α' : RwEq p p'} (q : Path b c),
+    RwEq₃ α α' → RwEq₃ (G.whiskerRight₂ α q) (G.whiskerRight₂ α' q)
   /-- Left unit law of vertical composition. -/
   id_vcomp : ∀ {a b : A} {p q : Path a b} (α : RwEq p q),
     RwEq₃ (G.vcomp₂ G.id₂ α) α
@@ -311,13 +320,17 @@ theorem hcomp_eq_whiskers {A : Type u} {a b c : A} {p p' : Path a b} {q q' : Pat
 /-- **The laws for computational paths.**  The routes are, definitionally, the ones built
 from the associator and the unitors.  The unit, associativity and inverse 3-cells are
 the groupoid constructors of `MetaStep₃`, and functoriality of whiskering holds on the
-nose.  The three naturality cells are `contractibility₃`. -/
+nose.  Composites of 3-cells give `vcomp_congr`.  The two whiskering congruences and the
+three naturality cells are `contractibility₃`. -/
 def compPathCoherenceLaws (A : Type u) : (compPathOmegaWeakGroupoid A).CoherenceLaws where
   pentagonRight_eq _ _ _ _ := rfl
   pentagonLeft_eq _ _ _ _ := rfl
   pentagonPair_eq _ _ _ _ := rfl
   triangleLeft_eq _ _ := rfl
   triangleRight_eq _ _ := rfl
+  vcomp_congr h k := .vcomp (Derivation₃.vcomp_congr_left₃ h) (Derivation₃.vcomp_congr_right₃ k)
+  whiskerLeft_congr _ _ _ _ _ _ := contractibility₃ _ _
+  whiskerRight_congr _ _ := contractibility₃ _ _
   id_vcomp α := .step (.vcomp_refl_left (derivation₂_of_rweq α))
   vcomp_id α := .step (.vcomp_refl_right (derivation₂_of_rweq α))
   vcomp_assoc α β γ := .step (.vcomp_assoc (derivation₂_of_rweq α)

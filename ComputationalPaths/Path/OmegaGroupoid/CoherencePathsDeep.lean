@@ -567,9 +567,14 @@ theorem signMonoidal_braid_eq_false (B : BraidingLaws signMonoidal) :
 `signMonoidal_braid_eq_false` it still is not a braiding: the hexagon is what
 rejects it. -/
 theorem signMonoidal_minus_natural_symmetric :
-    (∀ f g : Bool, (f.xor g).xor true = Bool.xor true (g.xor f)) ∧
-      Bool.xor true true = false := by
-  decide
+    let s : signMonoidal.Hom (signMonoidal.tensor () ()) (signMonoidal.tensor () ()) := true
+    (∀ f g : signMonoidal.Hom () (),
+      signMonoidal.comp (signMonoidal.tensorHom f g) s =
+        signMonoidal.comp s (signMonoidal.tensorHom g f)) ∧
+      signMonoidal.comp s s = signMonoidal.id (signMonoidal.tensor () ()) := by
+  have h : (∀ f g : Bool, (f.xor g).xor true = Bool.xor true (g.xor f)) ∧
+      Bool.xor true true = false := by decide
+  exact h
 
 /-! ## Part II. A tensor product on the elements of a type -/
 
