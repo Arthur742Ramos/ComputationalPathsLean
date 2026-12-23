@@ -9,9 +9,8 @@ These two parts use only the groupoid laws, `step_eq` and whiskering.
 **The comparison of two normal forms uses more.**  It is `OmegaGroupoid.connect_strict`,
 which treats many shapes by the groupoid laws and otherwise falls back on
 `OmegaGroupoid.strict_transport₃`.  That is the constructor `MetaStep₃.rweq_transport`, which
-joins any two parallel derivations.  So the 3-cells of `contractibility₃_genuine`,
-`loop_contraction_genuine`, `normalForm_unique` and `reduced_loop_is_refl` are not shown to
-come from the groupoid laws, in spite of the names of the first two.
+joins any two parallel derivations.  So the 3-cells of `contractibility₃_via_connect` and
+`loop_contraction_via_connect` are not shown to come from the groupoid laws.
 
 For the explicit syntax, where such a constructor is absent, any two parallel derivations are
 joined by the critical pairs: see `Polygraph.CriticalPairBasis.critical_cells_connect`.
@@ -38,7 +37,7 @@ The MetaStep₃ constructors provide Derivation₃ witnesses for each rewrite:
 
 ## Main definition
 
-`contractibility₃_genuine`: a 3-cell between any two parallel derivations, by the three
+`contractibility₃_via_connect`: a 3-cell between any two parallel derivations, by the three
 stages above.
 
 ## Step constructors from MetaStep₃ used
@@ -59,6 +58,7 @@ stages above.
 
 import ComputationalPaths.Path.OmegaGroupoid
 import ComputationalPaths.Path.Rewrite.RwEq
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path.OmegaGroupoid.Normalizer
 
@@ -328,7 +328,8 @@ noncomputable def cancel_witness {p q : Path a b}
       (Derivation₃.vcomp_congr_right₃ (d₁ := .inv (.step s₁)) hstep)
       (.step (.vcomp_inv_left (.step s₁)))
 
-/-- A chain is **reduced** if it contains no adjacent canceling pairs. -/
+/-- A chain is **reduced** if it contains no adjacent canceling pairs.  It is not proved
+here that the groupoid laws alone relate two reduced chains with the same ends. -/
 inductive IsReduced {A : Type u} {a b : A} : {p q : Path a b} → FlatChain p q → Prop where
   | nil : (p : Path a b) → IsReduced (.nil p)
   | singleton : (ss : SignedStep p q) → IsReduced (.cons ss (.nil q))
@@ -418,59 +419,6 @@ noncomputable def to_normal_form₃ {p q : Path a b} (d : Derivation₂ p q) :
     Derivation₃ d (canonical_normal_form d) :=
   (normalize d).2
 
-/-! ## §8  Normal Form Uniqueness
-
-The key lemma: two reduced `FlatChain`s between the same endpoints
-must be equal (as derivations, up to `Derivation₃`).
-
-### Why this works
-
-The paths `Path a b` form the vertices of a graph where edges are
-`Step p q` (or equivalently, `Nonempty (Step p q)`).  Although `Step` is
-Type-valued, parallel steps with the same endpoints are still comparable via
-`step_eq`, so once the intermediate vertices and signs are fixed we can
-identify the corresponding derivation fragments.
-
-In the free groupoid on a simple graph, a **reduced word** from vertex
-`p` to vertex `q` is a sequence of edges `e₁, e₂, ..., eₙ` (each with
-a sign ±) such that no two consecutive edges are the same edge with
-opposite signs. 
-
-**Theorem (Free groupoid normal form)**: In a free groupoid on a simple
-graph, two reduced words between the same vertices are equal if and only
-if they traverse the same sequence of edges with the same signs.
-
-Since any two steps between the same endpoints are connected by `step_eq`,
-two reduced chains between
-the same endpoints that traverse "the same vertices in the same order"
-are connected by a sequence of `step_eq` applications.
-
-Such a uniqueness statement is not proved here.  The definitions below go through
-`connect_strict`, which works for all strict derivations. -/
-
-/-- Any two flat chains between the same endpoints are joined by a 3-cell, from
-`connect_strict`.  The reducedness hypotheses are not used, so in spite of the name this
-says nothing about uniqueness of reduced chains. -/
-noncomputable def normalForm_unique {p q : Path a b}
-    (c₁ c₂ : FlatChain p q)
-    (_h₁ : IsReduced c₁) (_h₂ : IsReduced c₂) :
-    Derivation₃ c₁.toDerivation₂ c₂.toDerivation₂ := by
-  exact connect_strict
-    (d₁ := c₁.toDerivation₂) (d₂ := c₂.toDerivation₂)
-    (FlatChain.toDerivation₂_is_strict c₁)
-    (FlatChain.toDerivation₂_is_strict c₂)
-
-/-- A flat chain from `p` to `p` is joined to `refl p` by a 3-cell, from `connect_strict`.
-The reducedness hypothesis is not used.  This is not the statement that a reduced loop is
-empty. -/
-noncomputable def reduced_loop_is_refl {p : Path a b}
-    (c : FlatChain p p) (_h : IsReduced c) :
-    Derivation₃ c.toDerivation₂ (.refl p) := by
-  exact connect_strict
-    (d₁ := c.toDerivation₂) (d₂ := .refl p)
-    (FlatChain.toDerivation₂_is_strict c)
-    (StrictNormalForm.refl p)
-
 /-! ## §9  Contractibility₃
 
 Wire the normalizer into contractibility₃. -/
@@ -484,7 +432,7 @@ Wire the normalizer into contractibility₃. -/
 The last stage can use `MetaStep₃.rweq_transport`, which joins any two parallel derivations.
 So this is the same kind of evidence as `OmegaGroupoid.contractibility₃`, and it doesn't show
 that the groupoid laws suffice. -/
-noncomputable def contractibility₃_genuine {p q : Path a b}
+noncomputable def contractibility₃_via_connect {p q : Path a b}
     (d₁ d₂ : Derivation₂ p q) : Derivation₃ d₁ d₂ := by
   exact .vcomp (to_normalizeStrict₃ d₁) <|
     .vcomp
@@ -494,10 +442,10 @@ noncomputable def contractibility₃_genuine {p q : Path a b}
         (normalizeStrict d₂).2)
       (.inv (to_normalizeStrict₃ d₂))
 
-/-- Any loop derivation is joined to `refl`, by `contractibility₃_genuine`. -/
-noncomputable def loop_contraction_genuine {p : Path a b}
+/-- Any loop derivation is joined to `refl`, by `contractibility₃_via_connect`. -/
+noncomputable def loop_contraction_via_connect {p : Path a b}
     (d : Derivation₂ p p) : Derivation₃ d (.refl p) :=
-  contractibility₃_genuine d (.refl p)
+  contractibility₃_via_connect d (.refl p)
 
 /-! ## §8  Alternative: Direct Structural Induction
 
@@ -610,14 +558,13 @@ noncomputable def absorbUnits {p q : Path a b} (d : Derivation₂ p q) :
 5. **Flattening**: `flatten : Derivation₂ → FlatChain` with `Derivation₃` witness
 6. **Normalization**: `normalize` first uses `strict_normalize`, then `flatten`
 7. **Direct normalization**: `pushInvToLeaves`, `rightAssociate`, `absorbUnits`
-8. **Comparison**: `contractibility₃_genuine`, through `connect_strict`
+8. **Comparison**: `contractibility₃_via_connect`, through `connect_strict`
 
 ### What remains
 
-`SignedStep.coherence`, `normalForm_unique`, `reduced_loop_is_refl` and
-`contractibility₃_genuine` go through `connect_strict`, whose fallback is the constructor
-`MetaStep₃.rweq_transport`.  A comparison of reduced chains by the groupoid laws alone is not
-given.
+`SignedStep.coherence` and `contractibility₃_via_connect` go through `connect_strict`, whose
+fallback is the constructor `MetaStep₃.rweq_transport`.  A comparison of reduced chains
+(`IsReduced`) by the groupoid laws alone is not given.
 
 ### MetaStep₃ constructors used
 
@@ -671,4 +618,12 @@ noncomputable def omegaGroupoidNormalizerAssocCoh {α : Type} {a b c d : α}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
   Path.rweq_tt p q r
+
+/-! ## Former names -/
+
+@[deprecated contractibility₃_via_connect (since := "2026-12-23"), reducible]
+alias contractibility₃_genuine := contractibility₃_via_connect
+@[deprecated loop_contraction_via_connect (since := "2026-12-23"), reducible]
+alias loop_contraction_genuine := loop_contraction_via_connect
+
 end ComputationalPaths.Path.OmegaGroupoid.Normalizer

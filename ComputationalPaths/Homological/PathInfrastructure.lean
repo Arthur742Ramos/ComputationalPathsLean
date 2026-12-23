@@ -12,6 +12,9 @@ and homomorphisms as maps. The laws are given as computational paths.
 - `FiveLemmaSquare.fiveInject` and `fiveSurject`: the five lemma for short sequences
 - `ProjResData.exists_lift` and `lift_homotopic`: the comparison theorem for projective
   resolutions; `ComparisonThm.comparison`: derived functors don't depend on the resolution
+- `mulComplex_isResolution_iff`: when a complex of multiplications on `ℤ` is a resolution;
+  `doublingComplex_not_isResolution` and `doubling_not_homotopyEquiv_resolving`: a complex with
+  the homology of a resolution in degree 0 that isn't one
 - `HorseshoeData.exists_corner` and `middle`: the horseshoe lemma
 - `SESComplexData.toLES`: the long exact homology sequence
 - `LeftDerived.d0`, `RightDerived.d0`, `ExtFunctorData.ext0` and `TorFunctorData.tor0`: the
@@ -24,8 +27,9 @@ and homomorphisms as maps. The laws are given as computational paths.
 
 ## Not proved
 
-`BalancingTor`, `YonedaExt`, `UCTSplit`, `KunnethSplit`, `DimShift` and `DerivedLoc` are records of
-values with the named equation as an assumption. There is no example of a spectral sequence but
+The computation of `Tor` from a resolution of the second variable, the Yoneda description
+of `Ext`, the universal coefficient theorem, the Künneth theorem, dimension shifting and
+the localization at the quasi-isomorphisms. There is no example of a spectral sequence but
 the degenerate one, and convergence isn't defined.
 
 ## Reference
@@ -956,6 +960,164 @@ noncomputable def intResolution : ProjResData ℤ PointTerm where
   augSurject := fun x => ⟨x, rfl⟩
   augExact := fun _ hx => ⟨PUnit.unit, hx.symm⟩
   acyclic := fun _ _ _ => ⟨PUnit.unit, rfl⟩
+
+/-! ### Complexes of multiplications
+
+Complexes with `ℤ` in every degree, whose differentials are multiplications by integers. They
+show what exactness in positive degrees adds to the homology in degree 0. -/
+
+/-- The complex `… → ℤ → ℤ → ℤ` whose differential from degree `n + 1` to degree `n` is the
+multiplication by `c n`. -/
+noncomputable def mulComplex (c : Nat → ℤ) (h : ∀ n, c n * c (n + 1) = 0) :
+    ChainComplexData (fun _ => ℤ) where
+  diff := fun n => AddMonoidHom.mulLeft (c n)
+  ddZero := fun n x => Path.stepChain (by
+    show c n * (c (n + 1) * x) = 0
+    rw [← mul_assoc, h, zero_mul])
+
+theorem mulComplex_diff (c : Nat → ℤ) (h : ∀ n, c n * c (n + 1) = 0) (n : Nat) (x : ℤ) :
+    (mulComplex c h).diff n x = c n * x := rfl
+
+/-- The multiplications by `c 0, c 1, …` are the differentials of a complex exactly if the
+products of consecutive factors are zero. -/
+theorem exists_mulComplex_iff (c : Nat → ℤ) :
+    (∃ C : ChainComplexData (fun _ => ℤ), ∀ n x, C.diff n x = c n * x) ↔
+      ∀ n, c n * c (n + 1) = 0 := by
+  constructor
+  · rintro ⟨C, hC⟩ n
+    have h1 := C.dd n (1 : ℤ)
+    rwa [hC, hC, mul_one] at h1
+  · intro h
+    exact ⟨mulComplex c h, fun _ _ => rfl⟩
+
+/-- If every factor 0 is followed by a unit, `mulComplex c h` resolves its homology in
+degree 0. -/
+noncomputable def mulResolution (c : Nat → ℤ) (h : ∀ n, c n * c (n + 1) = 0)
+    (hc : ∀ n, c n = 0 → IsUnit (c (n + 1))) :
+    ProjResData (ℤ ⧸ (mulComplex c h).boundaries 0) (fun _ => ℤ) where
+  chain := mulComplex c h
+  projective := fun _ => inferInstanceAs (Module.Projective ℤ ℤ)
+  augment := QuotientAddGroup.mk' _
+  augDZero := fun x => Path.stepChain ((QuotientAddGroup.eq_zero_iff _).2 ⟨x, rfl⟩)
+  augSurject := QuotientAddGroup.mk'_surjective _
+  augExact := fun x hx => (QuotientAddGroup.eq_zero_iff x).1 hx
+  acyclic := fun n x hx => by
+    have h1 : c n * x = 0 := hx
+    rcases mul_eq_zero.1 h1 with h2 | h2
+    · obtain ⟨u, hu⟩ := hc n h2
+      refine ⟨(↑u⁻¹ : ℤ) * x, ?_⟩
+      show c (n + 1) * ((↑u⁻¹ : ℤ) * x) = x
+      rw [← hu, Units.mul_inv_cancel_left]
+    · exact ⟨0, by rw [map_zero, h2]⟩
+
+/-- A complex of multiplications resolves some group exactly if every factor 0 is followed by a
+unit, that is by `1` or `-1`. -/
+theorem mulComplex_isResolution_iff (c : Nat → ℤ) (h : ∀ n, c n * c (n + 1) = 0) :
+    (∃ (M : Type) (_ : AddCommGroup M) (P : ProjResData M (fun _ => ℤ)),
+      P.chain = mulComplex c h) ↔ ∀ n, c n = 0 → IsUnit (c (n + 1)) := by
+  constructor
+  · rintro ⟨M, _, P, hP⟩ n hn
+    have h1 := P.acyclic n
+    rw [hP] at h1
+    obtain ⟨y, hy⟩ := h1 (1 : ℤ) (show c n * 1 = 0 by rw [hn, zero_mul])
+    exact IsUnit.of_mul_eq_one y hy
+  · intro hc
+    exact ⟨_, _, mulResolution c h hc, rfl⟩
+
+/-- The factors `2, 0, 2, 0, …`. -/
+def doublingFactor (n : Nat) : ℤ := if n % 2 = 0 then 2 else 0
+
+/-- The factors `2, 0, 1, 0, 1, 0, …`. -/
+def resolvingFactor (n : Nat) : ℤ := if n = 0 then 2 else if n % 2 = 0 then 1 else 0
+
+theorem doublingFactor_mul_succ (n : Nat) : doublingFactor n * doublingFactor (n + 1) = 0 := by
+  unfold doublingFactor
+  split_ifs <;> first | contradiction | omega
+
+theorem resolvingFactor_mul_succ (n : Nat) :
+    resolvingFactor n * resolvingFactor (n + 1) = 0 := by
+  unfold resolvingFactor
+  split_ifs <;> first | contradiction | omega
+
+/-- The complex with the factors `2, 0, 2, 0, …`. -/
+noncomputable def doublingComplex : ChainComplexData (fun _ => ℤ) :=
+  mulComplex doublingFactor doublingFactor_mul_succ
+
+/-- The complex with the factors `2, 0, 1, 0, 1, 0, …`. -/
+noncomputable def resolvingComplex : ChainComplexData (fun _ => ℤ) :=
+  mulComplex resolvingFactor resolvingFactor_mul_succ
+
+/-- The two complexes have the same boundaries in degree 0, the even integers, and so the same
+homology in degree 0. -/
+theorem mem_boundaries_zero_iff (x : ℤ) :
+    (x ∈ doublingComplex.boundaries 0 ↔ Even x) ∧
+      (x ∈ resolvingComplex.boundaries 0 ↔ Even x) := by
+  have key : (∃ y : ℤ, 2 * y = x) ↔ Even x := by
+    rw [even_iff_two_dvd]
+    exact ⟨fun ⟨y, hy⟩ => ⟨y, hy.symm⟩, fun ⟨y, hy⟩ => ⟨y, hy.symm⟩⟩
+  exact ⟨key, key⟩
+
+/-- The complex with the factors `2, 0, 1, 0, 1, 0, …` is a resolution. -/
+theorem resolvingComplex_isResolution :
+    ∃ (M : Type) (_ : AddCommGroup M) (P : ProjResData M (fun _ => ℤ)),
+      P.chain = resolvingComplex := by
+  refine (mulComplex_isResolution_iff _ _).2 fun n hn => ?_
+  have h1 : resolvingFactor (n + 1) = 1 := by
+    unfold resolvingFactor at hn ⊢
+    split_ifs at hn ⊢ <;> first | contradiction | omega
+  rw [h1]
+  exact isUnit_one
+
+/-- The complex with the factors `2, 0, 2, 0, …` has the same homology in degree 0, but it isn't
+a resolution of any group. -/
+theorem doublingComplex_not_isResolution :
+    ¬ ∃ (M : Type) (_ : AddCommGroup M) (P : ProjResData M (fun _ => ℤ)),
+      P.chain = doublingComplex := by
+  intro h
+  have h1 : IsUnit (2 : ℤ) := (mulComplex_isResolution_iff _ _).1 h 1 rfl
+  exact absurd (Int.isUnit_iff.1 h1) (by decide)
+
+/-- In degree 2 the class of 1 isn't zero in the homology of the complex with the factors
+`2, 0, 2, 0, …`, and the homology of the other complex is zero. So no chain map from the first
+to the second is injective on homology in degree 2. -/
+theorem doubling_homologyMap_not_injective (φ : ChainMapData doublingComplex resolvingComplex) :
+    ¬ Function.Injective (φ.homologyMap 2) := by
+  intro h
+  have h1 : (1 : ℤ) ∈ doublingComplex.cycles 2 := show (0 : ℤ) * 1 = 0 from rfl
+  have h2 : φ.homologyMap 2 (doublingComplex.homologyClass 2 (1 : ℤ) h1) = 0 := by
+    rw [ChainMapData.homologyMap_class, ChainComplexData.homologyClass_eq_zero_iff]
+    exact ⟨φ.f 2 (1 : ℤ), show (1 : ℤ) * φ.f 2 (1 : ℤ) = _ from one_mul _⟩
+  obtain ⟨b, hb⟩ :=
+    (doublingComplex.homologyClass_eq_zero_iff h1).1 (h (h2.trans (map_zero _).symm))
+  have h3 : (2 : ℤ) * b = 1 := hb
+  omega
+
+/-- The two complexes aren't homotopy equivalent: no composite through the second complex is
+homotopic to the identity of the first. -/
+theorem doubling_not_homotopyEquiv_resolving :
+    ¬ ∃ (φ : ChainMapData doublingComplex resolvingComplex)
+        (ψ : ChainMapData resolvingComplex doublingComplex),
+      Nonempty (ChainHomotopyData (ChainMapData.comp φ ψ)
+        (ChainMapData.idMap doublingComplex)) := by
+  rintro ⟨φ, ψ, ⟨H⟩⟩
+  refine doubling_homologyMap_not_injective φ (Function.LeftInverse.injective
+    (g := ψ.homologyMap 2) fun z => ?_)
+  rw [← ChainMapData.homologyMap_comp, H.homologyMap_eq, ChainMapData.homologyMap_id]
+
+/-- In particular they aren't isomorphic: no chain map from the first to the second has even a
+left inverse. -/
+theorem doubling_not_iso_resolving :
+    ¬ ∃ (φ : ChainMapData doublingComplex resolvingComplex)
+        (ψ : ChainMapData resolvingComplex doublingComplex),
+      ∀ n x, ψ.f n (φ.f n x) = x := by
+  rintro ⟨φ, ψ, h⟩
+  refine doubling_not_homotopyEquiv_resolving ⟨φ, ψ, ⟨⟨fun _ => 0, fun x => ?_, fun n x => ?_⟩⟩⟩
+  · exact Path.stepChain (by
+      show doublingComplex.diff 0 0 = ψ.f 0 (φ.f 0 x) - x
+      rw [h, sub_self, map_zero])
+  · exact Path.stepChain (by
+      show doublingComplex.diff (n + 1) 0 + 0 = ψ.f (n + 1) (φ.f (n + 1) x) - x
+      rw [h, sub_self, map_zero, add_zero])
 
 /-- An abelian group is injective if homomorphisms into it extend along injective ones. -/
 def IsInjective (I : Type u) [AddCommGroup I] : Prop :=
@@ -2553,181 +2715,6 @@ noncomputable def fhZero_rweq (c : C) :
   hom_right_unit _
 
 end ExactTriData
-
-/-! ## Named equations
-
-The records from here on are not the theorems they are named after. Each holds values in a type
-`A` and one or two equations between them, which are assumed. Nothing connects the values with a
-complex, a resolution or a functor. -/
-
-/-! ### Balancing Tor -/
-
-/-- Two sequences with equal entries. That `Tor` can be computed from a resolution of either
-variable isn't proved here. -/
-structure BalancingTor (A : Type u) where
-  torL : Nat → A
-  torR : Nat → A
-  balance : ∀ n : Nat, Path (torL n) (torR n)
-
-namespace BalancingTor
-
-variable {A : Type u} (B : BalancingTor A)
-
-noncomputable def balanced (n : Nat) : Path (B.torL n) (B.torR n) := B.balance n
-noncomputable def balancedSymm (n : Nat) : Path (B.torR n) (B.torL n) := Path.symm (B.balance n)
-
-noncomputable def balance_roundtrip (n : Nat) :
-    RwEq (Path.trans (B.balance n) (Path.symm (B.balance n))) (Path.refl _) :=
-  hom_inverse_cancel _
-
-noncomputable def balance_roundtrip_left (n : Nat) :
-    RwEq (Path.trans (Path.symm (B.balance n)) (B.balance n)) (Path.refl _) :=
-  hom_inverse_cancel_left _
-
-end BalancingTor
-
-/-! ### Yoneda Ext -/
-
-/-- For each `n` an associative and commutative operation on the same type. The Baer sum of
-extensions is an operation of this kind; extensions are not defined here. -/
-structure YonedaExt (A : Type u) where
-  baerSum : Nat → A → A → A
-  baerAssoc : ∀ (n : Nat) (x y z : A),
-    Path (baerSum n (baerSum n x y) z) (baerSum n x (baerSum n y z))
-  baerComm : ∀ (n : Nat) (x y : A),
-    Path (baerSum n x y) (baerSum n y x)
-
-namespace YonedaExt
-
-variable {A : Type u} (Y : YonedaExt A)
-
-noncomputable def assoc (n : Nat) (x y z : A) :
-    Path (Y.baerSum n (Y.baerSum n x y) z) (Y.baerSum n x (Y.baerSum n y z)) :=
-  Y.baerAssoc n x y z
-
-noncomputable def comm (n : Nat) (x y : A) :
-    Path (Y.baerSum n x y) (Y.baerSum n y x) :=
-  Y.baerComm n x y
-
-noncomputable def pentagon (n : Nat) (w x y z : A) :
-    Path (Y.baerSum n (Y.baerSum n (Y.baerSum n w x) y) z)
-         (Y.baerSum n w (Y.baerSum n x (Y.baerSum n y z))) := by
-  -- Step 1: assoc on outer: ((wx)y)z → (wx)(yz)
-  have h1 := Y.baerAssoc n (Y.baerSum n w x) y z
-  -- Step 2: assoc on left part: (wx)(yz) → w(x(yz))
-  have h2 := Y.baerAssoc n w x (Y.baerSum n y z)
-  exact Path.trans h1 h2
-
-noncomputable def assoc_rweq (n : Nat) (x y z : A) :
-    RwEq (Path.trans (Y.baerAssoc n x y z) (Path.refl _)) (Y.baerAssoc n x y z) :=
-  hom_right_unit _
-
-noncomputable def comm_rweq (n : Nat) (x y : A) :
-    RwEq (Path.trans (Y.baerComm n x y) (Path.refl _)) (Y.baerComm n x y) :=
-  hom_right_unit _
-
-end YonedaExt
-
-/-! ### UCT -/
-
-/-- Three sequences with `cohomology n = homPart n + extPart n`. The universal coefficient theorem
-is an exact sequence of groups; it isn't proved here. -/
-structure UCTSplit (A : Type u) where
-  add : A → A → A
-  cohomology : Nat → A
-  homPart : Nat → A
-  extPart : Nat → A
-  split : ∀ n : Nat, Path (cohomology n) (add (homPart n) (extPart n))
-
-namespace UCTSplit
-
-variable {A : Type u} (U : UCTSplit A)
-
-noncomputable def uctSplit (n : Nat) : Path (U.cohomology n) (U.add (U.homPart n) (U.extPart n)) :=
-  U.split n
-
-noncomputable def uct_rweq (n : Nat) :
-    RwEq (Path.trans (U.split n) (Path.refl _)) (U.split n) :=
-  hom_right_unit _
-
-end UCTSplit
-
-/-! ### Künneth -/
-
-/-- Three sequences with `tensorHom n = tensorSum n + torTerm n`. The Künneth theorem is an exact
-sequence of groups; it isn't proved here. -/
-structure KunnethSplit (A : Type u) where
-  add : A → A → A
-  tensorHom : Nat → A
-  tensorSum : Nat → A
-  torTerm : Nat → A
-  split : ∀ n : Nat, Path (tensorHom n) (add (tensorSum n) (torTerm n))
-
-namespace KunnethSplit
-
-variable {A : Type u} (K : KunnethSplit A)
-
-noncomputable def kunnethSplit (n : Nat) :
-    Path (K.tensorHom n) (K.add (K.tensorSum n) (K.torTerm n)) :=
-  K.split n
-
-/-- If the `Tor` term is a neutral element, the other summand is all there is. -/
-noncomputable def torFreeSplit (n : Nat) {zero : A} (addZero : ∀ x, Path (K.add x zero) x)
-    (torZero : Path (K.torTerm n) zero) : Path (K.tensorHom n) (K.tensorSum n) :=
-  Path.trans (K.split n)
-    (Path.trans (Path.congrArg (K.add (K.tensorSum n)) torZero) (addZero _))
-
-noncomputable def kunneth_rweq (n : Nat) :
-    RwEq (Path.trans (K.split n) (Path.refl _)) (K.split n) :=
-  hom_right_unit _
-
-end KunnethSplit
-
-/-! ### Dimension Shifting -/
-
-/-- Two sequences, one of which is the other moved by one place. The isomorphism of `Ext` groups
-of a syzygy isn't proved here. -/
-structure DimShift (A : Type u) where
-  ext : Nat → A
-  extShifted : Nat → A
-  shift : ∀ n : Nat, Path (ext (n + 1)) (extShifted n)
-
-namespace DimShift
-
-variable {A : Type u} (D : DimShift A)
-
-noncomputable def dimShift (n : Nat) : Path (D.ext (n + 1)) (D.extShifted n) := D.shift n
-
-noncomputable def shift_rweq (n : Nat) :
-    RwEq (Path.trans (D.shift n) (Path.refl _)) (D.shift n) :=
-  hom_right_unit _
-
-noncomputable def shift_roundtrip (n : Nat) :
-    RwEq (Path.trans (D.shift n) (Path.symm (D.shift n))) (Path.refl _) :=
-  hom_inverse_cancel _
-
-end DimShift
-
-/-! ### Derived Localization -/
-
-/-- A function `localize` with the same value at `x` and `qiso x`. -/
-structure DerivedLoc (A : Type u) where
-  localize : A → A
-  qiso : A → A
-  locQiso : ∀ x : A, Path (localize (qiso x)) (localize x)
-
-namespace DerivedLoc
-
-variable {A : Type u} (D : DerivedLoc A)
-
-noncomputable def locQuasiIso (x : A) : Path (D.localize (D.qiso x)) (D.localize x) :=
-  D.locQiso x
-
-noncomputable def loc_rweq (x : A) :
-    RwEq (Path.trans (D.locQiso x) (Path.refl _)) (D.locQiso x) :=
-  hom_right_unit _
-
-end DerivedLoc
 
 /-! ## Grothendieck SS -/
 

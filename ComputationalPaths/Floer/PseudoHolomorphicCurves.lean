@@ -16,10 +16,10 @@ structure this is the Cauchy-Riemann equation. For the plane itself the solution
 holomorphic maps (`isPseudoHolomorphic_iff`), and the conjugation is no solution
 (`conj_not_pseudoHolomorphic`). Curves in manifolds, moduli spaces and compactness aren't treated.
 
-The second part, `PseudoHolomorphicPathData`, is a record on the chain level. It holds functions
-on the group of a Floer complex and equations between them, and is named after the counts of
-curves that would give such functions. It contains no curve. Its laws are given by `Path`s,
-normalized by `Path.Step`, and compared by `RwEq`.
+The second part, `StripMapPathData`, is a record on the chain level. It holds functions on
+the group of a Floer complex and equations between them. In Floer theory such functions
+come from counts of strips. The record contains no curve and no count. Its laws are given
+by `Path`s, normalized by `Path.Step`, and compared by `RwEq`.
 
 ## References
 
@@ -115,7 +115,7 @@ The names say which geometric statement an equation is modelled on:
 - `energyActionPath`: `energy` after `strip` is the action level.
 - `compactificationPath`: `strip`, the differential and `compactify` give the differential followed
   by the continuation map. This follows from the first two laws (`compactification_of_laws`). -/
-structure PseudoHolomorphicPathData (Gen : Type u) [AddCommGroup Gen] where
+structure StripMapPathData (Gen : Type u) [AddCommGroup Gen] where
   complex : FloerComplexPathData Gen
   strip : Gen → Gen
   compactify : Gen → Gen
@@ -135,9 +135,9 @@ structure PseudoHolomorphicPathData (Gen : Type u) [AddCommGroup Gen] where
         (compactify (complex.differential (strip x)))
         (complex.continuation (complex.differential x))
 
-namespace PseudoHolomorphicPathData
+namespace StripMapPathData
 
-variable {Gen : Type u} [AddCommGroup Gen] (P : PseudoHolomorphicPathData Gen)
+variable {Gen : Type u} [AddCommGroup Gen] (P : StripMapPathData Gen)
 
 /-- The law `compactificationPath` follows from `cauchyRiemannPath` and `asymptoticBoundaryPath`. -/
 theorem compactification_of_laws (x : Gen) :
@@ -245,10 +245,10 @@ noncomputable def asymptoticBoundary_cancel_rweq (x : Gen) :
       (Path.refl (P.complex.continuation x)) :=
   rweq_cmpA_inv_left (P.asymptoticBoundaryPath x)
 
-end PseudoHolomorphicPathData
+end StripMapPathData
 
 /-- The trivial model: the group is zero. -/
-noncomputable def trivialPseudoHolomorphicPathData : PseudoHolomorphicPathData PUnit.{u + 1} where
+noncomputable def trivialStripMapPathData : StripMapPathData PUnit.{u + 1} where
   complex := FloerComplex.trivialFloerComplexPathData
   strip := fun _ => PUnit.unit
   compactify := fun _ => PUnit.unit
@@ -257,6 +257,40 @@ noncomputable def trivialPseudoHolomorphicPathData : PseudoHolomorphicPathData P
   asymptoticBoundaryPath := fun _ => Path.refl PUnit.unit
   energyActionPath := fun _ => Path.refl 0
   compactificationPath := fun _ => Path.refl PUnit.unit
+
+/-! ## Former names -/
+
+@[deprecated StripMapPathData (since := "2026-12-23"), reducible]
+alias PseudoHolomorphicPathData := StripMapPathData
+@[deprecated StripMapPathData.asymptoticBoundary_cancel_rweq (since := "2026-12-23"), reducible]
+alias PseudoHolomorphicPathData.asymptoticBoundary_cancel_rweq := StripMapPathData.asymptoticBoundary_cancel_rweq
+@[deprecated StripMapPathData.asymptoticBoundary_rweq (since := "2026-12-23"), reducible]
+alias PseudoHolomorphicPathData.asymptoticBoundary_rweq := StripMapPathData.asymptoticBoundary_rweq
+@[deprecated StripMapPathData.asymptoticBoundary_step (since := "2026-12-23"), reducible]
+alias PseudoHolomorphicPathData.asymptoticBoundary_step := StripMapPathData.asymptoticBoundary_step
+@[deprecated StripMapPathData.boundaryAfterCompactificationPath (since := "2026-12-23"), reducible]
+alias PseudoHolomorphicPathData.boundaryAfterCompactificationPath := StripMapPathData.boundaryAfterCompactificationPath
+@[deprecated StripMapPathData.boundaryAfterCompactification_rweq (since := "2026-12-23"), reducible]
+alias PseudoHolomorphicPathData.boundaryAfterCompactification_rweq := StripMapPathData.boundaryAfterCompactification_rweq
+@[deprecated StripMapPathData.boundaryAfterCompactification_step (since := "2026-12-23"), reducible]
+alias PseudoHolomorphicPathData.boundaryAfterCompactification_step := StripMapPathData.boundaryAfterCompactification_step
+@[deprecated StripMapPathData.cauchyRiemann_rweq (since := "2026-12-23"), reducible]
+alias PseudoHolomorphicPathData.cauchyRiemann_rweq := StripMapPathData.cauchyRiemann_rweq
+@[deprecated StripMapPathData.cauchyRiemann_step (since := "2026-12-23"), reducible]
+alias PseudoHolomorphicPathData.cauchyRiemann_step := StripMapPathData.cauchyRiemann_step
+@[deprecated StripMapPathData.compactification_of_laws (since := "2026-12-23")]
+alias PseudoHolomorphicPathData.compactification_of_laws := StripMapPathData.compactification_of_laws
+@[deprecated StripMapPathData.compactification_rweq (since := "2026-12-23"), reducible]
+alias PseudoHolomorphicPathData.compactification_rweq := StripMapPathData.compactification_rweq
+@[deprecated StripMapPathData.compactification_step (since := "2026-12-23"), reducible]
+alias PseudoHolomorphicPathData.compactification_step := StripMapPathData.compactification_step
+@[deprecated StripMapPathData.energyAction_rweq (since := "2026-12-23"), reducible]
+alias PseudoHolomorphicPathData.energyAction_rweq := StripMapPathData.energyAction_rweq
+@[deprecated StripMapPathData.energyAction_step (since := "2026-12-23"), reducible]
+alias PseudoHolomorphicPathData.energyAction_step := StripMapPathData.energyAction_step
+
+@[deprecated trivialStripMapPathData (since := "2026-12-23"), reducible]
+alias trivialPseudoHolomorphicPathData := trivialStripMapPathData
 
 end PseudoHolomorphicCurves
 end Floer

@@ -248,7 +248,7 @@ noncomputable def contract₃_via_loop_normalizer
       (Derivation₃.vcomp
         (Derivation₃.inv (Derivation₃.step (MetaStep₃.vcomp_assoc d₁ (Derivation₂.inv d₂) d₂)))
         (Derivation₃.vcomp
-          (Derivation₃.whiskerRight₃ (Normalizer.loop_contraction_genuine loop) d₂)
+          (Derivation₃.whiskerRight₃ (Normalizer.loop_contraction_via_connect loop) d₂)
           (Derivation₃.step (MetaStep₃.vcomp_refl_left d₂)))))
 
 /-- Connect any `Derivation₂` to its confluence-chosen canonical form.
