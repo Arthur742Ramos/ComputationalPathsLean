@@ -3,13 +3,15 @@
 
 Two notions of an algebra with a product for every number of arguments.
 
-`AInfinityAlgebra` is a product for every list in which insertion of a product into a product is an
-equality. So all products are iterated binary ones (`AInfinityAlgebra.mul_cons`) and the binary
-product is associative. There is no differential and no independent higher product. The product of
-one element `x` needn't be `x`, so the chosen unit acts as a unit only on the values of the products
-(`AInfinityAlgebra.unit_left_value`, `AInfinityAlgebra.unit_right_value`). It is a unit of the
-binary product exactly when `mul [x] = x` for all `x` (`AInfinityAlgebra.unit_left_iff`,
-`AInfinityAlgebra.unit_right_iff`), and `constantProduct` is an example where it isn't.
+`ListProductAlgebra` is a product for every list in which insertion of a product into a
+product is an equality. So all products are iterated binary ones
+(`ListProductAlgebra.mul_cons`) and the binary product is associative. There is no
+differential and no independent higher product. The product of one element `x` needn't be
+`x`, so the chosen unit acts as a unit only on the values of the products
+(`ListProductAlgebra.unit_left_value`, `ListProductAlgebra.unit_right_value`). It is a
+unit of the binary product exactly when `mul [x] = x` for all `x`
+(`ListProductAlgebra.unit_left_iff`, `ListProductAlgebra.unit_right_iff`), and
+`constantProduct` is an example where it isn't.
 
 `StasheffAlgebra` is an A-infinity algebra: products `b₁, b₂, b₃, …` of degree 1 on a graded
 abelian group with the identities of Stasheff. `b₁` is a differential, `b₂` is associative only up to
@@ -17,7 +19,7 @@ the homotopy `b₃`, and so on.
 
 ## Key Definitions
 
-- `AInfinityAlgebra`, `AInfinityHom`: products of lists with a strict insertion law, and their
+- `ListProductAlgebra`, `ListProductHom`: products of lists with a strict insertion law, and their
   homomorphisms
 - `StasheffAlgebra`: A-infinity algebras, with the first three identities as theorems
 - `DGRing.toStasheff`: differential graded rings are A-infinity algebras
@@ -46,21 +48,21 @@ namespace Algebra
 
 universe u v
 
-/-! ## A-infinity algebras -/
+/-! ## Products of lists -/
 
-/-- Multiary multiplication represented by lists. -/
-noncomputable def AInfinityMul (A : Type u) : Type u := List A → A
+/-- An operation that has a value for every list. -/
+noncomputable def ListProduct (A : Type u) : Type u := List A → A
 
 /-- A product for every list, in which a product can be inserted into another one without a change,
 and a chosen element that can be left out at both ends of a list.
 
 This is weaker than an associative product with a unit: `mul [x] = x` isn't required, only
 `mul [mul [x]] = mul [x]` follows. So `unit` needn't be a unit of the binary product; see
-`unit_left_iff` and `constantProduct`. Despite the name there is no differential and no homotopy;
+`unit_left_iff` and `constantProduct`. There is no differential and no homotopy;
 A-infinity algebras are `StasheffAlgebra`. -/
-structure AInfinityAlgebra (A : Type u) where
+structure ListProductAlgebra (A : Type u) where
   /-- Multiary multiplication. -/
-  mul : AInfinityMul A
+  mul : ListProduct A
   /-- The chosen element. It is a unit for the binary product only if `mul [x] = x`. -/
   unit : A
   /-- The chosen element can be left out at the front of a list. -/
@@ -72,9 +74,9 @@ structure AInfinityAlgebra (A : Type u) where
     ∀ (xs ys zs : List A),
       Path (mul (xs ++ [mul ys] ++ zs)) (mul (xs ++ ys ++ zs))
 
-namespace AInfinityAlgebra
+namespace ListProductAlgebra
 
-variable {A : Type u} (S : AInfinityAlgebra A)
+variable {A : Type u} (S : ListProductAlgebra A)
 
 /-- Unary multiplication. -/
 noncomputable def mul1 (x : A) : A := S.mul [x]
@@ -183,10 +185,10 @@ noncomputable def unit_left_inv_right_rweq (x : A) :
       (Path.refl (S.mul [S.unit, x])) :=
   RwEq.step (Step.trans_symm (S.unit_left_one x))
 
-end AInfinityAlgebra
+end ListProductAlgebra
 
 /-- All products equal to one element `a`, which is also the chosen element. -/
-noncomputable def constantProduct {A : Type u} (a : A) : AInfinityAlgebra A where
+noncomputable def constantProduct {A : Type u} (a : A) : ListProductAlgebra A where
   mul := fun _ => a
   unit := a
   unit_left := fun _ => Path.refl a
@@ -199,12 +201,12 @@ theorem constantProduct_unit_left_ne {A : Type u} {a x : A} (h : x ≠ a) :
     (constantProduct a).mul [(constantProduct a).unit, x] ≠ x :=
   fun e => h e.symm
 
-/-! ## A-infinity morphisms -/
+/-! ## Homomorphisms of products of lists -/
 
-/-- A homomorphism between two structures `AInfinityAlgebra`: a function that preserves all products
-and the chosen element. -/
-structure AInfinityHom (A : Type u) (B : Type v)
-    (S : AInfinityAlgebra A) (T : AInfinityAlgebra B) where
+/-- A homomorphism between two structures `ListProductAlgebra`: a function that preserves
+all products and the chosen element. -/
+structure ListProductHom (A : Type u) (B : Type v)
+    (S : ListProductAlgebra A) (T : ListProductAlgebra B) where
   /-- Underlying function. -/
   toFun : A → B
   /-- Multiplication preservation up to a computational path. -/
@@ -214,30 +216,41 @@ structure AInfinityHom (A : Type u) (B : Type v)
   /-- Unit preservation as a computational path. -/
   map_unit : Path (toFun S.unit) T.unit
 
-namespace AInfinityHom
+namespace ListProductHom
 
 variable {A : Type u} {B : Type v}
-variable {S : AInfinityAlgebra A} {T : AInfinityAlgebra B}
+variable {S : ListProductAlgebra A} {T : ListProductAlgebra B}
 
-noncomputable instance : CoeFun (AInfinityHom A B S T) (fun _ => A → B) :=
-  ⟨AInfinityHom.toFun⟩
+noncomputable instance : CoeFun (ListProductHom A B S T) (fun _ => A → B) :=
+  ⟨ListProductHom.toFun⟩
 
 /-- Morphisms preserve nullary multiplication. -/
-theorem map_mul_nil (f : AInfinityHom A B S T) :
+theorem map_mul_nil (f : ListProductHom A B S T) :
     f (S.mul []) = T.mul ([] : List B) :=
   (f.map_mul []).toEq
 
 /-- Morphisms preserve unary multiplication. -/
-theorem map_mul_singleton (f : AInfinityHom A B S T) (x : A) :
+theorem map_mul_singleton (f : ListProductHom A B S T) (x : A) :
     f (S.mul [x]) = T.mul [f x] :=
   (f.map_mul [x]).toEq
 
 /-- Morphisms preserve binary multiplication. -/
-theorem map_mul_pair (f : AInfinityHom A B S T) (x y : A) :
+theorem map_mul_pair (f : ListProductHom A B S T) (x y : A) :
     f (S.mul [x, y]) = T.mul [f x, f y] :=
   (f.map_mul [x, y]).toEq
 
-end AInfinityHom
+end ListProductHom
+
+/-! ## Former names -/
+
+@[deprecated ListProduct (since := "2026-12-23")]
+alias AInfinityMul := ListProduct
+
+@[deprecated ListProductAlgebra (since := "2026-12-23")]
+alias AInfinityAlgebra := ListProductAlgebra
+
+@[deprecated ListProductHom (since := "2026-12-23")]
+alias AInfinityHom := ListProductHom
 
 /-! ## A-infinity algebras with Stasheff's identities -/
 
@@ -513,10 +526,10 @@ def tripleProduct : StasheffAlgebra (ZMod 2 × ZMod 2) where
     obtain ⟨c, -, rfl⟩ := List.mem_map.1 ht
     exact tripleMul_zero_fst _ _ _ (tripleMul_fst _)
 
-/-- Its products don't come from an `AInfinityAlgebra`, whatever the unit: there all products are
-iterated binary ones, and here the binary product is zero. -/
+/-- Its products don't come from a `ListProductAlgebra`, whatever the unit: there all
+products are iterated binary ones, and here the binary product is zero. -/
 theorem tripleProduct_not_strict :
-    ¬ ∃ S : AInfinityAlgebra (ZMod 2 × ZMod 2), S.mul = tripleProduct.b := by
+    ¬ ∃ S : ListProductAlgebra (ZMod 2 × ZMod 2), S.mul = tripleProduct.b := by
   rintro ⟨S, hS⟩
   have h := S.mul_cons (1, 0) [(1, 0), (1, 0)]
   rw [hS] at h

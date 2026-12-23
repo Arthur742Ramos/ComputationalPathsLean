@@ -56,8 +56,10 @@ abbrev Projection := @NoncommutativeGeomDeep.Projection
 abbrev MoritaBimod := @NoncommutativeGeomDeep.MoritaBimod
 @[inherit_doc NoncommutativeGeomDeep.NCTorus]
 abbrev NCTorus := @NoncommutativeGeomDeep.NCTorus
-@[inherit_doc NoncommutativeGeomDeep.SpectralAction]
-abbrev SpectralAction := @NoncommutativeGeomDeep.SpectralAction
+@[inherit_doc NoncommutativeGeomDeep.TraceData]
+abbrev TraceData := @NoncommutativeGeomDeep.TraceData
+@[deprecated TraceData (since := "2026-12-23")]
+alias SpectralAction := TraceData
 @[inherit_doc NoncommutativeGeomDeep.FredholmModule]
 abbrev FredholmModule := @NoncommutativeGeomDeep.FredholmModule
 @[inherit_doc NoncommutativeGeomDeep.KasparovMod]
@@ -92,13 +94,6 @@ alias cyclic_one_mul := NoncommutativeGeomDeep.cyclic_one_mul
 alias cyclic_star_chain := NoncommutativeGeomDeep.cyclic_star_chain
 alias proj_star_squared := NoncommutativeGeomDeep.proj_star_squared
 alias proj_star_sq_is_proj := NoncommutativeGeomDeep.proj_star_sq_is_proj
-@[inherit_doc NoncommutativeGeomDeep.chernChar]
-noncomputable abbrev chernChar := @NoncommutativeGeomDeep.chernChar
-alias chern_double := NoncommutativeGeomDeep.chern_double
-alias chern_selfadj := NoncommutativeGeomDeep.chern_selfadj
-alias chern_star_simplify := NoncommutativeGeomDeep.chern_star_simplify
-alias chern_star_full := NoncommutativeGeomDeep.chern_star_full
-alias chern_star_is_chern := NoncommutativeGeomDeep.chern_star_is_chern
 alias morita_lAct_triple := NoncommutativeGeomDeep.morita_lAct_triple
 alias morita_lAct_one_symm := NoncommutativeGeomDeep.morita_lAct_one_symm
 alias morita_ip_double_conj := NoncommutativeGeomDeep.morita_ip_double_conj

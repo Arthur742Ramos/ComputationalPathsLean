@@ -1,13 +1,16 @@
 /-
-# Integer tables shaped like derived categories, and chain complexes over ℤ
+# Integer tables shaped like chain complexes, and chain complexes over ℤ
 
-The first part of this file is about a small model. A `ChainComplex` here has `ℤ` in every degree,
-additive differentials with square zero, and a table `obj` of integer labels that has nothing to
-do with its terms. `Ext`, `Tor`, `coneComplex`, `leftDerived` and `rightDerived` are operations on
-this data. They aren't the notions of homological algebra with those names, and each docstring says
-what they are.
+Part of this file is about a small model. An `IntegerTableComplex` has `ℤ` in every
+degree, additive differentials with square zero, and a table `obj` of integer labels that
+has nothing to do with its terms. `TriangleData`, `TruncationData`, `PerverseSheafData`,
+`BidualData` and `DModuleData` are records about such tables. They have the data of the
+notions they are close to and few or none of the laws, and each docstring says which are
+missing.
 
-The last part has complexes of abelian groups in all integer degrees.
+The rest has complexes of abelian groups in all integer degrees. The model uses their
+quasi-isomorphisms, so the denominators in `LocalizationWitness` and the maps that a
+`DerivedFunctor` has to keep are quasi-isomorphisms.
 
 ## Main results
 
@@ -15,13 +18,13 @@ The last part has complexes of abelian groups in all integer degrees.
   groups, their homology, and quasi-isomorphisms
 - `mappingCone_acyclic_iff`: a map is a quasi-isomorphism exactly when its mapping cone has no
   homology
-- `placeholder_quasiIso_not_isQuasiIso`: the placeholder `QuasiIso` holds for a map that isn't one
+- `zeroMap_not_isQuasiIso`: the zero map of `zeroComplex` isn't a quasi-isomorphism
 - `WeylModule`: modules over the Weyl algebra in one variable over ℤ, with ℤ[X] as an example;
   `weylModule_int_empty`: the group ℤ carries no such structure
 
 ## Where the other notions are
 
-- `Ext`, `Tor`, projective and injective resolutions, left and right derived functors:
+- Ext, Tor, projective and injective resolutions, left and right derived functors:
   `ExtFunctorData`, `TorFunctorData`, `ProjResData`, `InjResData`, `LeftDerived` and
   `RightDerived` in `ComputationalPaths.Homological.PathInfrastructure`
 - triangles, functors that keep quasi-isomorphisms, and the duality adjunction: `ExactTriangle`,
@@ -58,7 +61,7 @@ open ComputationalPaths.Path.Topology
 /-- A complex with the group `ℤ` in every degree, and an integer label in every degree. The label
 `obj n` isn't the term of degree `n`, and no law relates it to the differential. For complexes of
 abelian groups see `GroupComplex`. -/
-structure ChainComplex where
+structure IntegerTableComplex where
   /-- The label in degree `n`. -/
   obj : Int → Int
   /-- The differential from degree `n` to degree `n - 1`. -/
@@ -66,86 +69,78 @@ structure ChainComplex where
   diff_add : ∀ n x y, diff n (x + y) = diff n x + diff n y
   diff_sq : ∀ n x, diff (n - 1) (diff n x) = 0
 
-theorem ChainComplex.diff_zero (C : ChainComplex) (n : Int) : C.diff n 0 = 0 := by
+theorem IntegerTableComplex.diff_zero (C : IntegerTableComplex) (n : Int) : C.diff n 0 = 0 := by
   have h := C.diff_add n 0 0
   rw [Int.add_zero] at h
   omega
 
 /-- Additive maps in every degree that commute with the differentials. The labels play no part. -/
-structure ChainMap (C D : ChainComplex) where
+structure IntegerTableMap (C D : IntegerTableComplex) where
   component : Int → Int → Int
   component_add : ∀ n x y, component n (x + y) = component n x + component n y
   comm : ∀ n x, component (n - 1) (C.diff n x) = D.diff n (component n x)
 
 /-- Zero differentials and zero labels. Its terms are still `ℤ`, so its homology isn't zero. -/
-@[simp] noncomputable def zeroComplex : ChainComplex where
+@[simp] noncomputable def zeroComplex : IntegerTableComplex where
   obj := fun _ => 0
   diff := fun _ _ => 0
   diff_add := by intro _ _ _; rfl
   diff_sq := by intro _ _; rfl
 
-@[simp] noncomputable def idMap (C : ChainComplex) : ChainMap C C where
+@[simp] noncomputable def idMap (C : IntegerTableComplex) : IntegerTableMap C C where
   component := fun _ x => x
   component_add := by intro _ _ _; rfl
   comm := by intro _ _; rfl
 
-@[simp] noncomputable def zeroMap (C D : ChainComplex) : ChainMap C D where
+@[simp] noncomputable def zeroMap (C D : IntegerTableComplex) : IntegerTableMap C D where
   component := fun _ _ => 0
   component_add := by intro _ _ _; rfl
   comm := by
     intro n x
     simp [D.diff_zero]
 
-@[simp] noncomputable def compMap {A B C : ChainComplex}
-    (f : ChainMap A B) (g : ChainMap B C) : ChainMap A C where
+@[simp] noncomputable def compMap {A B C : IntegerTableComplex}
+    (f : IntegerTableMap A B) (g : IntegerTableMap B C) : IntegerTableMap A C where
   component := fun n x => g.component n (f.component n x)
   component_add := by intro n x y; rw [f.component_add, g.component_add]
   comm := by
     intro n x
     rw [f.comm n x, g.comm n (f.component n x)]
 
-theorem chainComplex_diff_sq (C : ChainComplex) (n x : Int) :
-    C.diff (n - 1) (C.diff n x) = 0 :=
-  C.diff_sq n x
-
-theorem chainComplex_diff_zero (C : ChainComplex) (n : Int) :
-    C.diff n 0 = 0 :=
-  C.diff_zero n
-
 @[simp] theorem zeroComplex_obj (n : Int) : zeroComplex.obj n = 0 := rfl
 
 @[simp] theorem zeroComplex_diff (n x : Int) : zeroComplex.diff n x = 0 := rfl
 
-@[simp] theorem idMap_component (C : ChainComplex) (n x : Int) :
+@[simp] theorem idMap_component (C : IntegerTableComplex) (n x : Int) :
     (idMap C).component n x = x := rfl
 
-@[simp] theorem zeroMap_component (C D : ChainComplex) (n x : Int) :
+@[simp] theorem zeroMap_component (C D : IntegerTableComplex) (n x : Int) :
     (zeroMap C D).component n x = 0 := rfl
 
-@[simp] theorem compMap_component {A B C : ChainComplex}
-    (f : ChainMap A B) (g : ChainMap B C) (n x : Int) :
+@[simp] theorem compMap_component {A B C : IntegerTableComplex}
+    (f : IntegerTableMap A B) (g : IntegerTableMap B C) (n x : Int) :
     (compMap f g).component n x = g.component n (f.component n x) := rfl
 
-@[simp] theorem comp_id_left {A B : ChainComplex}
-    (f : ChainMap A B) (n x : Int) :
+@[simp] theorem comp_id_left {A B : IntegerTableComplex}
+    (f : IntegerTableMap A B) (n x : Int) :
     (compMap (idMap A) f).component n x = f.component n x := rfl
 
-@[simp] theorem comp_id_right {A B : ChainComplex}
-    (f : ChainMap A B) (n x : Int) :
+@[simp] theorem comp_id_right {A B : IntegerTableComplex}
+    (f : IntegerTableMap A B) (n x : Int) :
     (compMap f (idMap B)).component n x = f.component n x := rfl
 
-@[simp] theorem comp_assoc_component {A B C D : ChainComplex}
-    (f : ChainMap A B) (g : ChainMap B C) (h : ChainMap C D)
+@[simp] theorem comp_assoc_component {A B C D : IntegerTableComplex}
+    (f : IntegerTableMap A B) (g : IntegerTableMap B C) (h : IntegerTableMap C D)
     (n x : Int) :
     (compMap (compMap f g) h).component n x =
       (compMap f (compMap g h)).component n x := rfl
 
-@[simp] theorem comp_zero_left {A B C : ChainComplex}
-    (g : ChainMap B C) (n x : Int) :
+@[simp] theorem comp_zero_left {A B C : IntegerTableComplex}
+    (g : IntegerTableMap B C) (n x : Int) :
     (compMap (zeroMap A B) g).component n x = g.component n 0 := rfl
 
-@[simp] theorem comp_zero_right {A B C : ChainComplex}
-    (f : ChainMap A B) (n x : Int) :
+@[simp] theorem comp_zero_right {A B C : IntegerTableComplex}
+    (f : IntegerTableMap A B) (n x : Int) :
     (compMap f (zeroMap B C)).component n x = 0 := rfl
 
 /-! ## Domain-specific rewrite steps -/
@@ -227,622 +222,6 @@ noncomputable def dThreeStep (a b c : Int) :
     Path (((a + b) + c) + 0) (a + (c + b)) :=
   Path.trans (DerivedStep.add_zero ((a + b) + c)).toPath (dTwoStep a b c)
 
-/-! ## Quasi-isomorphisms and localization -/
-
-/-- A placeholder that holds for every chain map: its only field is `True`. For the notion itself
-see `GroupComplexMap.IsQuasiIso`; `placeholder_quasiIso_not_isQuasiIso` has a map where the two
-differ. It is kept because `TStructureDeep` builds it for the zero maps of its truncations. -/
-structure QuasiIso {C D : ChainComplex} (f : ChainMap C D) : Prop where
-  witness : True
-
-noncomputable def quasiIso_id (C : ChainComplex) : QuasiIso (idMap C) :=
-  ⟨trivial⟩
-
-theorem quasiIso_id_apply (C : ChainComplex) : QuasiIso (idMap C) :=
-  quasiIso_id C
-
-/-- A pair of chain maps out of one complex. The left one should be a quasi-isomorphism, but
-`leftIsQuasi` is the placeholder, so nothing is asked of it. -/
-structure LocalizationWitness (C D : ChainComplex) where
-  roof : ChainComplex
-  left : ChainMap roof C
-  right : ChainMap roof D
-  leftIsQuasi : QuasiIso left
-
-@[simp] noncomputable def localizationId (C : ChainComplex) : LocalizationWitness C C where
-  roof := C
-  left := idMap C
-  right := idMap C
-  leftIsQuasi := quasiIso_id C
-
-theorem localization_left_quasi {C D : ChainComplex}
-    (L : LocalizationWitness C D) : QuasiIso L.left :=
-  L.leftIsQuasi
-
-@[simp] theorem localizationId_left_component (C : ChainComplex) (n x : Int) :
-    (localizationId C).left.component n x = x := rfl
-
-@[simp] theorem localizationId_right_component (C : ChainComplex) (n x : Int) :
-    (localizationId C).right.component n x = x := rfl
-
-/-- Single-step path from the roof's left leg commuting with the
-    differentials of the chain-map square:
-    `left.component (n-1) (roof.diff n x) ⤳ C.diff n (left.component n x)`.
-    Distinct endpoints, extracted from `ChainMap.comm`. -/
-noncomputable def localizationLeftCommPath {C D : ChainComplex}
-    (L : LocalizationWitness C D) (n x : Int) :
-    Path (L.left.component (n - 1) (L.roof.diff n x))
-      (C.diff n (L.left.component n x)) :=
-  Path.ofEq (L.left.comm n x)
-
-/-- The commutation-square step composed with its inverse cancels to `refl` — an `RwEq` on a
-    non-reflexive path. -/
-noncomputable def localizationLeftCommPath_cancel {C D : ChainComplex}
-    (L : LocalizationWitness C D) (n x : Int) :
-    RwEq (Path.trans (localizationLeftCommPath L n x)
-        (Path.symm (localizationLeftCommPath L n x)))
-      (Path.refl (L.left.component (n - 1) (L.roof.diff n x))) :=
-  rweq_cmpA_inv_right (localizationLeftCommPath L n x)
-
-/-! ## Shift and triangulated structure -/
-
-/-- Two operations on complexes, inverse to each other, with an action of the first on maps. Not
-required: that `mapSym` respects identities and composites, or that `Sym` moves degrees by one. The
-identity is an example. -/
-structure ShiftData where
-  Sym : ChainComplex → ChainComplex
-  unsym : ChainComplex → ChainComplex
-  mapSym : {C D : ChainComplex} → ChainMap C D → ChainMap (Sym C) (Sym D)
-  Sym_unsym : (C : ChainComplex) → Path (Sym (unsym C)) C
-  unsym_Sym : (C : ChainComplex) → Path (unsym (Sym C)) C
-
-@[simp] noncomputable def idShiftData : ShiftData where
-  Sym := fun C => C
-  unsym := fun C => C
-  mapSym := fun {_C _D} f => f
-  Sym_unsym := fun C => Path.refl C
-  unsym_Sym := fun C => Path.refl C
-
-@[simp] theorem idShift_mapSym_component {C D : ChainComplex}
-    (f : ChainMap C D) (n x : Int) :
-    (idShiftData.mapSym f).component n x = f.component n x := rfl
-
-noncomputable def Sym_unsym_path (S : ShiftData) (C : ChainComplex) :
-    Path (S.Sym (S.unsym C)) C :=
-  S.Sym_unsym C
-
-noncomputable def unsym_Sym_path (S : ShiftData) (C : ChainComplex) :
-    Path (S.unsym (S.Sym C)) C :=
-  S.unsym_Sym C
-
-noncomputable def symUnsymLoop (S : ShiftData) (C : ChainComplex) :
-    Path (S.Sym (S.unsym C)) (S.Sym (S.unsym C)) :=
-  Path.trans (S.Sym_unsym C) (Path.symm (S.Sym_unsym C))
-
-/-- The `Sym∘unsym ⤳ id` witness composed with its inverse cancels to `refl` — an `RwEq`
-    (`trans_symm`) on the `Sym_unsym` path,
-    replacing the former decorative `.toEq = rfl` stub. -/
-noncomputable def symUnsymLoop_cancel (S : ShiftData) (C : ChainComplex) :
-    RwEq (symUnsymLoop S C) (Path.refl (S.Sym (S.unsym C))) :=
-  rweq_cmpA_inv_right (S.Sym_unsym C)
-
-/-- Three composable maps `X → Y → Z → Sym X`. No law is asked, so this is a triangle but needn't
-be a distinguished one. For triangles isomorphic to that of a mapping cone see
-`GrothendieckDuality.ExactTriangle`. -/
-structure DistTriangle (S : ShiftData) where
-  X : ChainComplex
-  Y : ChainComplex
-  Z : ChainComplex
-  f : ChainMap X Y
-  g : ChainMap Y Z
-  h : ChainMap Z (S.Sym X)
-
-noncomputable def rotateTriangle (S : ShiftData) (T : DistTriangle S) : DistTriangle S where
-  X := T.Y
-  Y := T.Z
-  Z := S.Sym T.X
-  f := T.g
-  g := T.h
-  h := S.mapSym T.f
-
-noncomputable def rotateTwice (S : ShiftData) (T : DistTriangle S) : DistTriangle S :=
-  rotateTriangle S (rotateTriangle S T)
-
-@[simp] theorem rotateTriangle_X (S : ShiftData) (T : DistTriangle S) :
-    (rotateTriangle S T).X = T.Y := rfl
-
-@[simp] theorem rotateTriangle_Y (S : ShiftData) (T : DistTriangle S) :
-    (rotateTriangle S T).Y = T.Z := rfl
-
-@[simp] theorem rotateTriangle_f (S : ShiftData) (T : DistTriangle S) :
-    (rotateTriangle S T).f = T.g := rfl
-
-@[simp] theorem rotateTriangle_g (S : ShiftData) (T : DistTriangle S) :
-    (rotateTriangle S T).g = T.h := rfl
-
-@[simp] theorem rotateTwice_X (S : ShiftData) (T : DistTriangle S) :
-    (rotateTwice S T).X = T.Z := rfl
-
-/-- Single-step path from the triangle's first leg `f` commuting with the
-    differentials: `f.component (n-1) (X.diff n x) ⤳ Y.diff n (f.component n x)`,
-    extracted from the chain-map square (distinct endpoints). -/
-noncomputable def triangleFCommPath (S : ShiftData) (T : DistTriangle S) (n x : Int) :
-    Path (T.f.component (n - 1) (T.X.diff n x))
-      (T.Y.diff n (T.f.component n x)) :=
-  Path.ofEq (T.f.comm n x)
-
-/-- The `f`-commutation step composed with its inverse cancels to `refl` — an `RwEq` on a
-    non-reflexive path. -/
-noncomputable def triangleFCommPath_cancel (S : ShiftData) (T : DistTriangle S) (n x : Int) :
-    RwEq (Path.trans (triangleFCommPath S T n x)
-        (Path.symm (triangleFCommPath S T n x)))
-      (Path.refl (T.f.component (n - 1) (T.X.diff n x))) :=
-  rweq_cmpA_inv_right (triangleFCommPath S T n x)
-
-/-! ## Derived functors -/
-
-/-- An operation on complexes and chain maps. Not required: that it respects identities and
-composites, or that it commutes with the shifts `S` and `T`. `preservesQuasi` is about the
-placeholder and always holds. For functors that keep quasi-isomorphisms see
-`GrothendieckDuality.RDerivedFunctorData`. -/
-structure DerivedFunctor (S T : ShiftData) where
-  onObj : ChainComplex → ChainComplex
-  onMap : {C D : ChainComplex} → ChainMap C D → ChainMap (onObj C) (onObj D)
-  preservesQuasi :
-    ∀ {C D : ChainComplex} (f : ChainMap C D), QuasiIso f → QuasiIso (onMap f)
-
-namespace DerivedFunctor
-
-@[simp] noncomputable def id (S : ShiftData) : DerivedFunctor S S where
-  onObj := fun C => C
-  onMap := fun {C D} f => f
-  preservesQuasi := by
-    intro _ _ _ hf
-    exact hf
-
-@[simp] noncomputable def comp {S T U : ShiftData}
-    (F : DerivedFunctor S T) (G : DerivedFunctor T U) : DerivedFunctor S U where
-  onObj := fun C => G.onObj (F.onObj C)
-  onMap := fun {C D} f => G.onMap (F.onMap f)
-  preservesQuasi := by
-    intro _ _ f hf
-    exact G.preservesQuasi (F.onMap f) (F.preservesQuasi f hf)
-
-end DerivedFunctor
-
-/-- This is `F` itself, not its left derived functor; see `Homological.LeftDerived`. -/
-@[simp] noncomputable def leftDerived {S T : ShiftData} (F : DerivedFunctor S T) : DerivedFunctor S T := F
-/-- This is `F` itself, not its right derived functor; see `Homological.RightDerived`. -/
-@[simp] noncomputable def rightDerived {S T : ShiftData} (F : DerivedFunctor S T) : DerivedFunctor S T := F
-
-@[simp] theorem derivedFunctor_id_onObj (S : ShiftData) (C : ChainComplex) :
-    (DerivedFunctor.id S).onObj C = C := rfl
-
-@[simp] theorem derivedFunctor_id_onMap_component (S : ShiftData)
-    {C D : ChainComplex} (f : ChainMap C D) (n x : Int) :
-    ((DerivedFunctor.id S).onMap f).component n x = f.component n x := rfl
-
-@[simp] theorem derivedFunctor_comp_onObj {S T U : ShiftData}
-    (F : DerivedFunctor S T) (G : DerivedFunctor T U) (C : ChainComplex) :
-    (DerivedFunctor.comp F G).onObj C = G.onObj (F.onObj C) := rfl
-
-@[simp] theorem derivedFunctor_comp_onMap_component {S T U : ShiftData}
-    (F : DerivedFunctor S T) (G : DerivedFunctor T U)
-    {C D : ChainComplex} (f : ChainMap C D) (n x : Int) :
-    ((DerivedFunctor.comp F G).onMap f).component n x =
-      (G.onMap (F.onMap f)).component n x := rfl
-
-theorem derivedFunctor_comp_preserves_quasi {S T U : ShiftData}
-    (F : DerivedFunctor S T) (G : DerivedFunctor T U)
-    {C D : ChainComplex} (f : ChainMap C D) (hf : QuasiIso f) :
-    QuasiIso ((DerivedFunctor.comp F G).onMap f) :=
-  (DerivedFunctor.comp F G).preservesQuasi f hf
-
-@[simp] theorem leftDerived_eq_self {S T : ShiftData} (F : DerivedFunctor S T) :
-    leftDerived F = F := rfl
-
-@[simp] theorem rightDerived_eq_self {S T : ShiftData} (F : DerivedFunctor S T) :
-    rightDerived F = F := rfl
-
-@[simp] theorem leftDerived_eq_rightDerived {S T : ShiftData} (F : DerivedFunctor S T) :
-    leftDerived F = rightDerived F := rfl
-
-/-! ## Cones, resolutions, Ext and Tor -/
-
-/-- The labels of the mapping cone with the zero differential. It isn't the mapping cone, whose
-differential involves `f`; see `mappingCone`. -/
-@[simp] noncomputable def coneComplex {C D : ChainComplex} (_f : ChainMap C D) : ChainComplex where
-  obj := fun n => C.obj (n - 1) + D.obj n
-  diff := fun _ _ => 0
-  diff_add := by intro _ _ _; rfl
-  diff_sq := by intro _ _; rfl
-
-@[simp] theorem cone_obj_formula {C D : ChainComplex} (f : ChainMap C D) (n : Int) :
-    (coneComplex f).obj n = C.obj (n - 1) + D.obj n := rfl
-
-@[simp] theorem cone_diff_zero {C D : ChainComplex} (f : ChainMap C D) (n x : Int) :
-    (coneComplex f).diff n x = 0 := rfl
-
-@[simp] theorem cone_diff_sq {C D : ChainComplex} (f : ChainMap C D) (n x : Int) :
-    (coneComplex f).diff (n - 1) ((coneComplex f).diff n x) = 0 := rfl
-
-/-- A chain map into `C`. Not required: that `source` is zero in negative degrees, or, since
-`quasiToTarget` is the placeholder, that the map is a quasi-isomorphism. See
-    `Homological.ProjResData`. -/
-structure ProjectiveResolution (C : ChainComplex) where
-  source : ChainComplex
-  toTarget : ChainMap source C
-  quasiToTarget : QuasiIso toTarget
-
-/-- A chain map out of `C`. Not required: that the terms of `target` are injective (`ℤ` isn't), or
-that the map is a quasi-isomorphism. See `Homological.InjResData`. -/
-structure InjectiveResolution (C : ChainComplex) where
-  target : ChainComplex
-  fromTarget : ChainMap C target
-  quasiFromTarget : QuasiIso fromTarget
-
-/-- The sum of two labels. It isn't an `Ext` group; see `Homological.ExtFunctorData`, whose
-`ext_two_int_ne_zero` and `ext_int_eq_zero` show that `Ext` isn't symmetric. -/
-@[simp] noncomputable def Ext (n : Nat) (A B : ChainComplex) : Int :=
-  A.obj (Int.ofNat n) + B.obj (Int.ofNat n)
-
-/-- The difference of two labels. It isn't a `Tor` group; see `Homological.TorFunctorData`, whose
-`tor_cyclic_ne_zero` shows that `Tor` of a group with itself needn't be zero. -/
-@[simp] noncomputable def Tor (n : Nat) (A B : ChainComplex) : Int :=
-  A.obj (Int.ofNat n) - B.obj (Int.ofNat n)
-
-/-- The sum of the labels of `P.source` and `B`. -/
-@[simp] noncomputable def ExtViaProjective (n : Nat) {A B : ChainComplex}
-    (P : ProjectiveResolution A) : Int :=
-  Ext n P.source B
-
-/-- The difference of the labels of `P.source` and `B`. -/
-@[simp] noncomputable def TorViaProjective (n : Nat) {A B : ChainComplex}
-    (P : ProjectiveResolution A) : Int :=
-  Tor n P.source B
-
-theorem projectiveResolution_quasi {A : ChainComplex}
-    (P : ProjectiveResolution A) : QuasiIso P.toTarget :=
-  P.quasiToTarget
-
-theorem injectiveResolution_quasi {A : ChainComplex}
-    (I : InjectiveResolution A) : QuasiIso I.fromTarget :=
-  I.quasiFromTarget
-
-@[simp] theorem Ext_formula (n : Nat) (A B : ChainComplex) :
-    Ext n A B = A.obj (Int.ofNat n) + B.obj (Int.ofNat n) := rfl
-
-@[simp] theorem Tor_formula (n : Nat) (A B : ChainComplex) :
-    Tor n A B = A.obj (Int.ofNat n) - B.obj (Int.ofNat n) := rfl
-
-@[simp] theorem Ext_zero_zero (n : Nat) :
-    Ext n zeroComplex zeroComplex = 0 := by
-  simp [Ext]
-
-@[simp] theorem Tor_zero_zero (n : Nat) :
-    Tor n zeroComplex zeroComplex = 0 := by
-  simp [Tor]
-
-@[simp] theorem ExtViaProjective_eq (n : Nat) {A B : ChainComplex}
-    (P : ProjectiveResolution A) :
-    ExtViaProjective n (B := B) P = Ext n P.source B := rfl
-
-@[simp] theorem TorViaProjective_eq (n : Nat) {A B : ChainComplex}
-    (P : ProjectiveResolution A) :
-    TorViaProjective n (B := B) P = Tor n P.source B := rfl
-
-/-- The sum of labels is symmetric. This says nothing about `Ext` groups. -/
-theorem Ext_comm (n : Nat) (A B : ChainComplex) :
-    Ext n A B = Ext n B A := by
-  simp [Ext, Int.add_comm]
-
-theorem Tor_as_add_neg (n : Nat) (A B : ChainComplex) :
-    Tor n A B = A.obj (Int.ofNat n) + (-B.obj (Int.ofNat n)) := by
-  simpa [Tor] using
-    (Int.sub_eq_add_neg (a := A.obj (Int.ofNat n)) (b := B.obj (Int.ofNat n)))
-
-/-- Single-step path realizing Ext-symmetry `Ext n A B ⤳ Ext n B A` over
-    the `Int` rank data (distinct endpoints). -/
-noncomputable def ExtCommPath (n : Nat) (A B : ChainComplex) :
-    Path (Ext n A B) (Ext n B A) :=
-  Path.ofEq (Ext_comm n A B)
-
-/-- The Ext-symmetry step composed with its inverse cancels to `refl` — an `RwEq` involution on a
-    non-reflexive path over the labels. -/
-noncomputable def ExtCommPath_cancel (n : Nat) (A B : ChainComplex) :
-    RwEq (Path.trans (ExtCommPath n A B) (Path.symm (ExtCommPath n A B)))
-      (Path.refl (Ext n A B)) :=
-  rweq_cmpA_inv_right (ExtCommPath n A B)
-
-/-- **Two-step** path over the `Int` object ranks of three
-    complexes at degree `n`: reassociate `((A + B) + C)`, then commute the inner
-    pair, yielding `A + (C + B)`.  Trace length two. -/
-noncomputable def objSliceTwoStep (n : Int) (A B C : ChainComplex) :
-    Path ((A.obj n + B.obj n) + C.obj n)
-      (A.obj n + (C.obj n + B.obj n)) :=
-  dTwoStep (A.obj n) (B.obj n) (C.obj n)
-
-/-- The three-rank slice path composed with its inverse cancels to `refl` — an `RwEq` on a
-    length-two trace over the labels. -/
-noncomputable def objSliceTwoStep_cancel (n : Int) (A B C : ChainComplex) :
-    RwEq (Path.trans (objSliceTwoStep n A B C) (Path.symm (objSliceTwoStep n A B C)))
-      (Path.refl ((A.obj n + B.obj n) + C.obj n)) :=
-  dCancel (A.obj n) (B.obj n) (C.obj n)
-
-/-! ## Grothendieck duality -/
-
-/-- An operation `dual` with maps between `C` and `dual (dual C)`, both ways. Not required: that
-`dual` acts on maps, that the two maps are natural or inverse to each other. See
-`GrothendieckDuality.GrothendieckDualityData` for the adjunction. -/
-structure GrothendieckDuality where
-  dual : ChainComplex → ChainComplex
-  unit : (C : ChainComplex) → ChainMap C (dual (dual C))
-  counit : (C : ChainComplex) → ChainMap (dual (dual C)) C
-
-/-- Single-step path from the duality unit's commutation square:
-    `(unit C).component (n-1) (C.diff n x) ⤳ (dual (dual C)).diff n ((unit C).component n x)`. -/
-noncomputable def dualityUnitCommPath (G : GrothendieckDuality)
-    (C : ChainComplex) (n x : Int) :
-    Path ((G.unit C).component (n - 1) (C.diff n x))
-      ((G.dual (G.dual C)).diff n ((G.unit C).component n x)) :=
-  Path.ofEq ((G.unit C).comm n x)
-
-/-- Single-step path from the duality counit's commutation square. -/
-noncomputable def dualityCounitCommPath (G : GrothendieckDuality)
-    (C : ChainComplex) (n x : Int) :
-    Path ((G.counit C).component (n - 1) ((G.dual (G.dual C)).diff n x))
-      (C.diff n ((G.counit C).component n x)) :=
-  Path.ofEq ((G.counit C).comm n x)
-
-/-- The unit-commutation step composed with its inverse cancels to `refl` — an `RwEq` on a
-    non-reflexive path. -/
-noncomputable def dualityUnitCommPath_cancel (G : GrothendieckDuality)
-    (C : ChainComplex) (n x : Int) :
-    RwEq (Path.trans (dualityUnitCommPath G C n x)
-        (Path.symm (dualityUnitCommPath G C n x)))
-      (Path.refl ((G.unit C).component (n - 1) (C.diff n x))) :=
-  rweq_cmpA_inv_right (dualityUnitCommPath G C n x)
-
-/-! ## t-structures, hearts, and perverse sheaves -/
-
-/-- Two classes of complexes and an operation into each. Not required: closure under shifts,
-`Hom(X, Y) = 0` for `X` in the first class and `Y` in the shift of the second, or the triangle
-through the two truncations. See `CategoryTheory.Triangulated.TStructure` in Mathlib. -/
-structure TStructure where
-  le0 : ChainComplex → Prop
-  ge0 : ChainComplex → Prop
-  truncLE : ChainComplex → ChainComplex
-  truncGE : ChainComplex → ChainComplex
-  truncLE_mem : (C : ChainComplex) → le0 (truncLE C)
-  truncGE_mem : (C : ChainComplex) → ge0 (truncGE C)
-
-/-- A complex in both classes. -/
-structure HeartObj (T : TStructure) where
-  obj : ChainComplex
-  inLe : T.le0 obj
-  inGe : T.ge0 obj
-
-theorem tStructure_truncLE_mem (T : TStructure) (C : ChainComplex) :
-    T.le0 (T.truncLE C) :=
-  T.truncLE_mem C
-
-theorem tStructure_truncGE_mem (T : TStructure) (C : ChainComplex) :
-    T.ge0 (T.truncGE C) :=
-  T.truncGE_mem C
-
-theorem heart_in_le (T : TStructure) (H : HeartObj T) : T.le0 H.obj :=
-  H.inLe
-
-theorem heart_in_ge (T : TStructure) (H : HeartObj T) : T.ge0 H.obj :=
-  H.inGe
-
-abbrev Perversity := Nat → Int
-
-/-- An object of the heart with a function `Nat → Int`. There is no space, no stratification, and
-no condition that relates the two. -/
-structure PerverseSheaf (T : TStructure) where
-  heartObj : HeartObj T
-  perversity : Perversity
-
-noncomputable def PerverseSheaf.obj {T : TStructure} (P : PerverseSheaf T) : ChainComplex :=
-  P.heartObj.obj
-
-theorem perverse_in_le (T : TStructure) (P : PerverseSheaf T) :
-    T.le0 P.obj :=
-  P.heartObj.inLe
-
-theorem perverse_in_ge (T : TStructure) (P : PerverseSheaf T) :
-    T.ge0 P.obj :=
-  P.heartObj.inGe
-
-/-- **Two-step** path over the `Int` perversity data:
-    `(perversity m + perversity n) + 0 ⤳ perversity m + perversity n ⤳
-    perversity n + perversity m`, assembled from the file's own `DerivedStep`
-    calculus (trace length two). -/
-noncomputable def perversityTwoStep (T : TStructure) (P : PerverseSheaf T) (m n : Nat) :
-    Path ((P.perversity m + P.perversity n) + 0)
-      (P.perversity n + P.perversity m) :=
-  Path.trans (DerivedStep.add_zero (P.perversity m + P.perversity n)).toPath
-    (DerivedStep.add_comm (P.perversity m) (P.perversity n)).toPath
-
-/-- The perversity commutation step composed with its inverse cancels to `refl` —
-    an `RwEq` over concrete `Int` perversity data. -/
-noncomputable def perversityCommPath_cancel (T : TStructure) (P : PerverseSheaf T) (m n : Nat) :
-    RwEq (Path.trans (DerivedStep.add_comm (P.perversity m) (P.perversity n)).toPath
-        (Path.symm (DerivedStep.add_comm (P.perversity m) (P.perversity n)).toPath))
-      (Path.refl (P.perversity m + P.perversity n)) :=
-  rweq_cmpA_inv_right (DerivedStep.add_comm (P.perversity m) (P.perversity n)).toPath
-
-/-! ## Sheaf sections and D-modules -/
-
-/-- A complex with a function `Int → Int` that keeps zero. There is no space and no sheaf. -/
-structure SheafObject where
-  baseComplex : ChainComplex
-  Gam : Int → Int
-  Gam_zero : Gam 0 = 0
-
-/-- Single-step path witnessing the section functor vanishing at zero:
-    `Gam 0 ⤳ 0` over the `Int` section data. -/
-noncomputable def sheafGamZeroPath (S : SheafObject) : Path (S.Gam 0) 0 :=
-  Path.ofEq S.Gam_zero
-
-theorem sheaf_Gam_zero (S : SheafObject) : S.Gam 0 = 0 :=
-  S.Gam_zero
-
-/-- A complex, an action map where `0` acts as the identity, and a `SheafObject`. Additivity, the
-other laws of an action and the relation of the Weyl algebra aren't required; see `WeylModule`. -/
-structure DModule where
-  baseComplex : ChainComplex
-  action : Int → Int → Int
-  action_zero : ∀ x, action 0 x = x
-  sheafPart : SheafObject
-
-/-- The underlying complex. It isn't the de Rham complex. -/
-@[simp] noncomputable def deRham (M : DModule) : ChainComplex := M.baseComplex
-
-theorem dmodule_action_zero (M : DModule) (x : Int) :
-    M.action 0 x = x :=
-  M.action_zero x
-
-theorem dmodule_underlying_obj (M : DModule) (n : Int) :
-    (deRham M).obj n = M.baseComplex.obj n := rfl
-
-theorem dmodule_deRham_eq (M : DModule) : deRham M = M.baseComplex := rfl
-
-theorem dmodule_sheaf_Gam_zero (M : DModule) :
-    M.sheafPart.Gam 0 = 0 :=
-  M.sheafPart.Gam_zero
-
-/-- **Two-step** path over the `Int` action data:
-    `(action 0 x) + 0 ⤳ action 0 x ⤳ x`, using the module unit law (distinct
-    endpoints throughout). -/
-noncomputable def dmoduleActionPath (M : DModule) (x : Int) :
-    Path (M.action 0 x + 0) x :=
-  Path.trans (DerivedStep.add_zero (M.action 0 x)).toPath
-    (Path.ofEq (M.action_zero x))
-
-/-- The action path composed with its inverse cancels to `refl` — an `RwEq` on a length-two trace
-    over concrete `Int` action data. -/
-noncomputable def dmoduleActionPath_cancel (M : DModule) (x : Int) :
-    RwEq (Path.trans (dmoduleActionPath M x) (Path.symm (dmoduleActionPath M x)))
-      (Path.refl (M.action 0 x + 0)) :=
-  rweq_cmpA_inv_right (dmoduleActionPath M x)
-
-/-! ## Additional bridges -/
-
-theorem localizationId_left_is_quasi (C : ChainComplex) :
-    QuasiIso (localizationId C).left :=
-  (localizationId C).leftIsQuasi
-
-theorem localizationId_right_zero (C : ChainComplex) (n : Int) :
-    (localizationId C).right.component n 0 = 0 := by
-  simp
-
-/-- Existence of the `Sym∘unsym ⤳ id` witness path (distinct endpoints in
-    general). -/
-theorem symUnsym_path_exists (S : ShiftData) (C : ChainComplex) :
-    Nonempty (Path (S.Sym (S.unsym C)) C) :=
-  ⟨S.Sym_unsym C⟩
-
-@[simp] theorem rotateTwice_Y (S : ShiftData) (T : DistTriangle S) :
-    (rotateTwice S T).Y = S.Sym T.X := rfl
-
-@[simp] theorem rotateTwice_f (S : ShiftData) (T : DistTriangle S) :
-    (rotateTwice S T).f = T.h := rfl
-
-@[simp] theorem derivedFunctor_comp_id_left_onObj {S T : ShiftData}
-    (F : DerivedFunctor S T) (C : ChainComplex) :
-    (DerivedFunctor.comp (DerivedFunctor.id S) F).onObj C = F.onObj C := rfl
-
-@[simp] theorem derivedFunctor_comp_id_right_onObj {S T : ShiftData}
-    (F : DerivedFunctor S T) (C : ChainComplex) :
-    (DerivedFunctor.comp F (DerivedFunctor.id T)).onObj C = F.onObj C := rfl
-
-@[simp] theorem Ext_self_formula (n : Nat) (A : ChainComplex) :
-    Ext n A A = A.obj (Int.ofNat n) + A.obj (Int.ofNat n) := rfl
-
-@[simp] theorem Tor_self_formula (n : Nat) (A : ChainComplex) :
-    Tor n A A = A.obj (Int.ofNat n) - A.obj (Int.ofNat n) := rfl
-
-theorem dmoduleActionPath_exists (M : DModule) (x : Int) :
-    Nonempty (Path (M.action 0 x + 0) x) :=
-  ⟨dmoduleActionPath M x⟩
-
-theorem perverse_dmodule_bridge (T : TStructure)
-    (P : PerverseSheaf T) (M : DModule) :
-    T.le0 P.obj ∧ M.sheafPart.Gam 0 = 0 :=
-  ⟨P.heartObj.inLe, M.sheafPart.Gam_zero⟩
-
-theorem localization_left_comm_exists {C D : ChainComplex}
-    (L : LocalizationWitness C D) (n x : Int) :
-    Nonempty (Path (L.left.component (n - 1) (L.roof.diff n x))
-      (C.diff n (L.left.component n x))) :=
-  ⟨localizationLeftCommPath L n x⟩
-
-theorem duality_unit_comm_exists (G : GrothendieckDuality) (C : ChainComplex) (n x : Int) :
-    Nonempty (Path ((G.unit C).component (n - 1) (C.diff n x))
-      ((G.dual (G.dual C)).diff n ((G.unit C).component n x))) :=
-  ⟨dualityUnitCommPath G C n x⟩
-
-/-! ## Derived-category law certificate
-
-A record packaging concrete `Int` rank contributions with computational
-path evidence: a non-reflexive two-step reassociation and its non-decorative
-inverse-cancel `RwEq`, instantiated at concrete numbers. -/
-
-/-- A certificate that a derived-category degree/rank bookkeeping law has been
-    anchored to concrete `Int` contributions carrying path evidence. -/
-structure DerivedLawCertificate where
-  /-- Three concrete `Int` rank/degree contributions. -/
-  r₀ : Int
-  r₁ : Int
-  r₂ : Int
-  /-- The left-nested total. -/
-  total : Int
-  /-- The total equals the reassociated slice, via a (non-reflexive) path. -/
-  total_eq : Path total (r₀ + (r₂ + r₁))
-  /-- A two-step reassociation of the slice. -/
-  slicePath : Path ((r₀ + r₁) + r₂) (r₀ + (r₂ + r₁))
-  /-- The reassociation cancels with its inverse (`RwEq`). -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((r₀ + r₁) + r₂))
-
-/-- Build a certificate from three concrete `Int` contributions, reusing the
-    two-step slice path and its inverse-cancel coherence. -/
-noncomputable def DerivedLawCertificate.ofContributions (a b c : Int) :
-    DerivedLawCertificate where
-  r₀ := a
-  r₁ := b
-  r₂ := c
-  total := (a + b) + c
-  total_eq := dTwoStep a b c
-  slicePath := dTwoStep a b c
-  sliceCoh := dCancel a b c
-
-/-- A concrete certificate over the ranks `(3, 5, 2)`, carrying multi-step
-    path content anchored at those numbers. -/
-noncomputable def sampleDerivedCertificate : DerivedLawCertificate :=
-  DerivedLawCertificate.ofContributions 3 5 2
-
-/-- The sample certificate's total computes to the concrete `Int` value `10` — a
-    numeric fact carried by the certificate, not a reflexive placeholder. -/
-theorem sampleDerived_total_value : sampleDerivedCertificate.total = 10 := rfl
-
-/-- The sample certificate's slice coherence as an `RwEq` on a length-two
-    trace instantiated at the concrete ranks `(3, 5, 2)`. -/
-noncomputable def sampleDerived_slice_coherence :
-    RwEq (Path.trans sampleDerivedCertificate.slicePath
-      (Path.symm sampleDerivedCertificate.slicePath))
-      (Path.refl (((3 : Int) + 5) + 2)) :=
-  sampleDerivedCertificate.sliceCoh
-
-/-- A `PathLawCertificate` (from `Topology.LawCertificates`) at concrete `Int`
-    anchors, built from the two-step degree path `dTwoStep 3 5 2`, carrying its
-    right-unit and inverse-cancel `RwEq` coherences. -/
-noncomputable def derivedPathLawCert :
-    PathLawCertificate (((3 : Int) + 5) + 2) (3 + (2 + 5)) :=
-  PathLawCertificate.ofPath (dTwoStep 3 5 2)
-
 /-! ## Complexes of abelian groups -/
 
 /-- A chain complex of abelian groups in all integer degrees. -/
@@ -860,8 +239,8 @@ namespace GroupComplex
 
 variable (C : GroupComplex.{u})
 
-/-- `y` is the image of some `x` in degree `m = n + 1`. The equation is written `m - 1 = n`, to
-match the type of the differential. -/
+/-- `y` is the image of some `x` in degree `m = n + 1`. The equation is written `m - 1 =
+n`, to match the type of the differential. -/
 def IsBoundary (n : Int) (y : C.obj n) : Prop :=
   ∃ (m : Int) (h : m - 1 = n) (x : C.obj m), h ▸ C.diff m x = y
 
@@ -1081,29 +460,533 @@ theorem mappingCone_id_acyclic (C : GroupComplex.{u}) :
 
 /-! ## The integer tables as complexes of groups -/
 
-/-- The complex of groups behind an integer table: `ℤ` in every degree. The labels are lost. -/
-def ChainComplex.toGroupComplex (C : ChainComplex) : GroupComplex.{0} where
+/-- The complex of groups behind an integer table: `ℤ` in every degree. The labels are
+lost. -/
+def IntegerTableComplex.toGroupComplex (C : IntegerTableComplex) : GroupComplex.{0} where
   obj := fun _ => Int
   diff := fun n => AddMonoidHom.mk' (C.diff n) (C.diff_add n)
   diff_sq := C.diff_sq
 
 /-- The map of complexes of groups. -/
-def ChainMap.toGroupMap {C D : ChainComplex} (f : ChainMap C D) :
+def IntegerTableMap.toGroupMap {C D : IntegerTableComplex} (f : IntegerTableMap C D) :
     GroupComplexMap C.toGroupComplex D.toGroupComplex where
   map := fun n => AddMonoidHom.mk' (f.component n) (f.component_add n)
   comm := f.comm
 
-/-- The placeholder `QuasiIso` holds for the zero map of the complex with `ℤ` in every degree and
-zero differentials. That map isn't a quasi-isomorphism. -/
-theorem placeholder_quasiIso_not_isQuasiIso :
-    QuasiIso (zeroMap zeroComplex zeroComplex) ∧
-      ¬ (zeroMap zeroComplex zeroComplex).toGroupMap.IsQuasiIso := by
-  refine ⟨⟨trivial⟩, fun h => ?_⟩
+/-- A quasi-isomorphism of integer tables: the map of complexes of groups behind it is
+bijective on homology. -/
+abbrev IntegerTableMap.IsQuasiIso {C D : IntegerTableComplex} (f : IntegerTableMap C D) : Prop :=
+  f.toGroupMap.IsQuasiIso
+
+theorem idMap_isQuasiIso (C : IntegerTableComplex) : (idMap C).IsQuasiIso :=
+  GroupComplexMap.isQuasiIso_id C.toGroupComplex
+
+theorem compMap_toGroupMap {A B C : IntegerTableComplex} (f : IntegerTableMap A B)
+    (g : IntegerTableMap B C) : (compMap f g).toGroupMap = f.toGroupMap.comp g.toGroupMap := rfl
+
+theorem compMap_isQuasiIso {A B C : IntegerTableComplex} {f : IntegerTableMap A B}
+    {g : IntegerTableMap B C} (hf : f.IsQuasiIso) (hg : g.IsQuasiIso) :
+    (compMap f g).IsQuasiIso := by
+  unfold IntegerTableMap.IsQuasiIso
+  rw [compMap_toGroupMap]
+  exact GroupComplexMap.IsQuasiIso.comp hf hg
+
+/-- `zeroComplex` has the homology `ℤ` in every degree. -/
+theorem zeroComplex_not_acyclic : ¬ zeroComplex.toGroupComplex.Acyclic := by
+  intro h
+  obtain ⟨m, _, x, hx⟩ := (GroupComplex.acyclic_iff _).1 h 0 (1 : Int) rfl
+  obtain rfl : m = 1 := by omega
+  have h1 : (0 : Int) = 1 := hx
+  exact absurd h1 (by decide)
+
+/-- The zero map of the complex with `ℤ` in every degree and zero differentials isn't a
+quasi-isomorphism. -/
+theorem zeroMap_not_isQuasiIso : ¬ (zeroMap zeroComplex zeroComplex).IsQuasiIso := by
+  intro h
   obtain ⟨m, _, x, hx⟩ :=
     ((GroupComplexMap.isQuasiIso_iff _).1 h).1 0 (1 : Int) rfl ⟨1, rfl, (0 : Int), rfl⟩
   obtain rfl : m = 1 := by omega
   have h1 : (0 : Int) = 1 := hx
   exact absurd h1 (by decide)
+
+/-! ## Localization -/
+
+/-- A pair of chain maps out of one complex, of which the left one is a quasi-isomorphism.
+Each such pair represents a map `C → D` in the derived category. When two of them
+represent the same map isn't defined here. -/
+structure LocalizationWitness (C D : IntegerTableComplex) where
+  roof : IntegerTableComplex
+  left : IntegerTableMap roof C
+  right : IntegerTableMap roof D
+  leftIsQuasi : left.IsQuasiIso
+
+@[simp] noncomputable def localizationId (C : IntegerTableComplex) : LocalizationWitness C C where
+  roof := C
+  left := idMap C
+  right := idMap C
+  leftIsQuasi := idMap_isQuasiIso C
+
+theorem localization_left_quasi {C D : IntegerTableComplex}
+    (L : LocalizationWitness C D) : L.left.IsQuasiIso :=
+  L.leftIsQuasi
+
+@[simp] theorem localizationId_left_component (C : IntegerTableComplex) (n x : Int) :
+    (localizationId C).left.component n x = x := rfl
+
+@[simp] theorem localizationId_right_component (C : IntegerTableComplex) (n x : Int) :
+    (localizationId C).right.component n x = x := rfl
+
+/-- Single-step path from the roof's left leg commuting with the
+    differentials of the chain-map square:
+    `left.component (n-1) (roof.diff n x) ⤳ C.diff n (left.component n x)`.
+    Distinct endpoints, extracted from `IntegerTableMap.comm`. -/
+noncomputable def localizationLeftCommPath {C D : IntegerTableComplex}
+    (L : LocalizationWitness C D) (n x : Int) :
+    Path (L.left.component (n - 1) (L.roof.diff n x))
+      (C.diff n (L.left.component n x)) :=
+  Path.ofEq (L.left.comm n x)
+
+/-- The commutation-square step composed with its inverse cancels to `refl` — an `RwEq` on a
+    non-reflexive path. -/
+noncomputable def localizationLeftCommPath_cancel {C D : IntegerTableComplex}
+    (L : LocalizationWitness C D) (n x : Int) :
+    RwEq (Path.trans (localizationLeftCommPath L n x)
+        (Path.symm (localizationLeftCommPath L n x)))
+      (Path.refl (L.left.component (n - 1) (L.roof.diff n x))) :=
+  rweq_cmpA_inv_right (localizationLeftCommPath L n x)
+
+/-! ## Shift and triangulated structure -/
+
+/-- Two operations on complexes, inverse to each other, with an action of the first on
+maps. Not required: that `mapSym` respects identities and composites, or that `Sym` moves
+degrees by one. The identity is an example. -/
+structure ShiftData where
+  Sym : IntegerTableComplex → IntegerTableComplex
+  unsym : IntegerTableComplex → IntegerTableComplex
+  mapSym : {C D : IntegerTableComplex} → IntegerTableMap C D → IntegerTableMap (Sym C) (Sym D)
+  Sym_unsym : (C : IntegerTableComplex) → Path (Sym (unsym C)) C
+  unsym_Sym : (C : IntegerTableComplex) → Path (unsym (Sym C)) C
+
+@[simp] noncomputable def idShiftData : ShiftData where
+  Sym := fun C => C
+  unsym := fun C => C
+  mapSym := fun {_C _D} f => f
+  Sym_unsym := fun C => Path.refl C
+  unsym_Sym := fun C => Path.refl C
+
+@[simp] theorem idShift_mapSym_component {C D : IntegerTableComplex}
+    (f : IntegerTableMap C D) (n x : Int) :
+    (idShiftData.mapSym f).component n x = f.component n x := rfl
+
+noncomputable def Sym_unsym_path (S : ShiftData) (C : IntegerTableComplex) :
+    Path (S.Sym (S.unsym C)) C :=
+  S.Sym_unsym C
+
+noncomputable def unsym_Sym_path (S : ShiftData) (C : IntegerTableComplex) :
+    Path (S.unsym (S.Sym C)) C :=
+  S.unsym_Sym C
+
+noncomputable def symUnsymLoop (S : ShiftData) (C : IntegerTableComplex) :
+    Path (S.Sym (S.unsym C)) (S.Sym (S.unsym C)) :=
+  Path.trans (S.Sym_unsym C) (Path.symm (S.Sym_unsym C))
+
+/-- The `Sym∘unsym ⤳ id` witness composed with its inverse cancels to `refl` — an `RwEq`
+    (`trans_symm`) on the `Sym_unsym` path,
+    replacing the former decorative `.toEq = rfl` stub. -/
+noncomputable def symUnsymLoop_cancel (S : ShiftData) (C : IntegerTableComplex) :
+    RwEq (symUnsymLoop S C) (Path.refl (S.Sym (S.unsym C))) :=
+  rweq_cmpA_inv_right (S.Sym_unsym C)
+
+/-- Three composable maps `X → Y → Z → Sym X`. No law is asked, so it needn't be a
+distinguished triangle, and the composites needn't be zero. For triangles isomorphic to
+that of a mapping cone see `GrothendieckDuality.ExactTriangle`. -/
+structure TriangleData (S : ShiftData) where
+  X : IntegerTableComplex
+  Y : IntegerTableComplex
+  Z : IntegerTableComplex
+  f : IntegerTableMap X Y
+  g : IntegerTableMap Y Z
+  h : IntegerTableMap Z (S.Sym X)
+
+noncomputable def rotateTriangle (S : ShiftData) (T : TriangleData S) : TriangleData S where
+  X := T.Y
+  Y := T.Z
+  Z := S.Sym T.X
+  f := T.g
+  g := T.h
+  h := S.mapSym T.f
+
+noncomputable def rotateTwice (S : ShiftData) (T : TriangleData S) : TriangleData S :=
+  rotateTriangle S (rotateTriangle S T)
+
+@[simp] theorem rotateTriangle_X (S : ShiftData) (T : TriangleData S) :
+    (rotateTriangle S T).X = T.Y := rfl
+
+@[simp] theorem rotateTriangle_Y (S : ShiftData) (T : TriangleData S) :
+    (rotateTriangle S T).Y = T.Z := rfl
+
+@[simp] theorem rotateTriangle_f (S : ShiftData) (T : TriangleData S) :
+    (rotateTriangle S T).f = T.g := rfl
+
+@[simp] theorem rotateTriangle_g (S : ShiftData) (T : TriangleData S) :
+    (rotateTriangle S T).g = T.h := rfl
+
+@[simp] theorem rotateTwice_X (S : ShiftData) (T : TriangleData S) :
+    (rotateTwice S T).X = T.Z := rfl
+
+/-- Single-step path from the triangle's first leg `f` commuting with the
+    differentials: `f.component (n-1) (X.diff n x) ⤳ Y.diff n (f.component n x)`,
+    extracted from the chain-map square (distinct endpoints). -/
+noncomputable def triangleFCommPath (S : ShiftData) (T : TriangleData S) (n x : Int) :
+    Path (T.f.component (n - 1) (T.X.diff n x))
+      (T.Y.diff n (T.f.component n x)) :=
+  Path.ofEq (T.f.comm n x)
+
+/-- The `f`-commutation step composed with its inverse cancels to `refl` — an `RwEq` on a
+    non-reflexive path. -/
+noncomputable def triangleFCommPath_cancel (S : ShiftData) (T : TriangleData S) (n x : Int) :
+    RwEq (Path.trans (triangleFCommPath S T n x)
+        (Path.symm (triangleFCommPath S T n x)))
+      (Path.refl (T.f.component (n - 1) (T.X.diff n x))) :=
+  rweq_cmpA_inv_right (triangleFCommPath S T n x)
+
+/-! ## Derived functors -/
+
+/-- An operation on complexes and chain maps that keeps quasi-isomorphisms. Not required:
+that it respects identities and composites, or that it commutes with the shifts `S` and
+`T`. For functors that keep quasi-isomorphisms see
+`GrothendieckDuality.RDerivedFunctorData`. -/
+structure DerivedFunctor (S T : ShiftData) where
+  onObj : IntegerTableComplex → IntegerTableComplex
+  onMap : {C D : IntegerTableComplex} → IntegerTableMap C D → IntegerTableMap (onObj C) (onObj D)
+  preservesQuasi :
+    ∀ {C D : IntegerTableComplex} (f : IntegerTableMap C D), f.IsQuasiIso → (onMap f).IsQuasiIso
+
+namespace DerivedFunctor
+
+@[simp] noncomputable def id (S : ShiftData) : DerivedFunctor S S where
+  onObj := fun C => C
+  onMap := fun {C D} f => f
+  preservesQuasi := by
+    intro _ _ _ hf
+    exact hf
+
+@[simp] noncomputable def comp {S T U : ShiftData}
+    (F : DerivedFunctor S T) (G : DerivedFunctor T U) : DerivedFunctor S U where
+  onObj := fun C => G.onObj (F.onObj C)
+  onMap := fun {C D} f => G.onMap (F.onMap f)
+  preservesQuasi := by
+    intro _ _ f hf
+    exact G.preservesQuasi (F.onMap f) (F.preservesQuasi f hf)
+
+end DerivedFunctor
+
+@[simp] theorem derivedFunctor_id_onObj (S : ShiftData) (C : IntegerTableComplex) :
+    (DerivedFunctor.id S).onObj C = C := rfl
+
+@[simp] theorem derivedFunctor_id_onMap_component (S : ShiftData)
+    {C D : IntegerTableComplex} (f : IntegerTableMap C D) (n x : Int) :
+    ((DerivedFunctor.id S).onMap f).component n x = f.component n x := rfl
+
+@[simp] theorem derivedFunctor_comp_onObj {S T U : ShiftData}
+    (F : DerivedFunctor S T) (G : DerivedFunctor T U) (C : IntegerTableComplex) :
+    (DerivedFunctor.comp F G).onObj C = G.onObj (F.onObj C) := rfl
+
+@[simp] theorem derivedFunctor_comp_onMap_component {S T U : ShiftData}
+    (F : DerivedFunctor S T) (G : DerivedFunctor T U)
+    {C D : IntegerTableComplex} (f : IntegerTableMap C D) (n x : Int) :
+    ((DerivedFunctor.comp F G).onMap f).component n x =
+      (G.onMap (F.onMap f)).component n x := rfl
+
+theorem derivedFunctor_comp_preserves_quasi {S T U : ShiftData}
+    (F : DerivedFunctor S T) (G : DerivedFunctor T U)
+    {C D : IntegerTableComplex} (f : IntegerTableMap C D) (hf : f.IsQuasiIso) :
+    ((DerivedFunctor.comp F G).onMap f).IsQuasiIso :=
+  (DerivedFunctor.comp F G).preservesQuasi f hf
+
+/-! ## Quasi-isomorphisms into and out of a complex -/
+
+/-- A quasi-isomorphism into `C`. The terms of `source` are `ℤ`, so they are free, but
+`source` needn't be zero in negative degrees as a projective resolution is; see
+`Homological.ProjResData`. -/
+structure QuasiIsoInto (C : IntegerTableComplex) where
+  source : IntegerTableComplex
+  toTarget : IntegerTableMap source C
+  quasiToTarget : toTarget.IsQuasiIso
+
+/-- A quasi-isomorphism out of `C`. It is never an injective resolution, because the terms
+of `target` are `ℤ`, which isn't an injective group; see `Homological.InjResData`. -/
+structure QuasiIsoFrom (C : IntegerTableComplex) where
+  target : IntegerTableComplex
+  fromTarget : IntegerTableMap C target
+  quasiFromTarget : fromTarget.IsQuasiIso
+
+/-! ## Sums of labels -/
+
+/-- **Two-step** path over the `Int` object ranks of three
+    complexes at degree `n`: reassociate `((A + B) + C)`, then commute the inner
+    pair, yielding `A + (C + B)`.  Trace length two. -/
+noncomputable def objSliceTwoStep (n : Int) (A B C : IntegerTableComplex) :
+    Path ((A.obj n + B.obj n) + C.obj n)
+      (A.obj n + (C.obj n + B.obj n)) :=
+  dTwoStep (A.obj n) (B.obj n) (C.obj n)
+
+/-- The three-rank slice path composed with its inverse cancels to `refl` — an `RwEq` on a
+    length-two trace over the labels. -/
+noncomputable def objSliceTwoStep_cancel (n : Int) (A B C : IntegerTableComplex) :
+    RwEq (Path.trans (objSliceTwoStep n A B C) (Path.symm (objSliceTwoStep n A B C)))
+      (Path.refl ((A.obj n + B.obj n) + C.obj n)) :=
+  dCancel (A.obj n) (B.obj n) (C.obj n)
+
+/-! ## A dual operation -/
+
+/-- An operation `dual` with maps between `C` and `dual (dual C)`, both ways. Not required: that
+`dual` acts on maps, that the two maps are natural or inverse to each other. See
+`GrothendieckDuality.GrothendieckDualityData` for the adjunction. -/
+structure BidualData where
+  dual : IntegerTableComplex → IntegerTableComplex
+  unit : (C : IntegerTableComplex) → IntegerTableMap C (dual (dual C))
+  counit : (C : IntegerTableComplex) → IntegerTableMap (dual (dual C)) C
+
+/-- Single-step path from the duality unit's commutation square:
+    `(unit C).component (n-1) (C.diff n x) ⤳ (dual (dual C)).diff n ((unit C).component n x)`. -/
+noncomputable def bidualUnitCommPath (G : BidualData)
+    (C : IntegerTableComplex) (n x : Int) :
+    Path ((G.unit C).component (n - 1) (C.diff n x))
+      ((G.dual (G.dual C)).diff n ((G.unit C).component n x)) :=
+  Path.ofEq ((G.unit C).comm n x)
+
+/-- Single-step path from the duality counit's commutation square. -/
+noncomputable def bidualCounitCommPath (G : BidualData)
+    (C : IntegerTableComplex) (n x : Int) :
+    Path ((G.counit C).component (n - 1) ((G.dual (G.dual C)).diff n x))
+      (C.diff n ((G.counit C).component n x)) :=
+  Path.ofEq ((G.counit C).comm n x)
+
+/-- The unit-commutation step composed with its inverse cancels to `refl` — an `RwEq` on a
+    non-reflexive path. -/
+noncomputable def bidualUnitCommPath_cancel (G : BidualData)
+    (C : IntegerTableComplex) (n x : Int) :
+    RwEq (Path.trans (bidualUnitCommPath G C n x)
+        (Path.symm (bidualUnitCommPath G C n x)))
+      (Path.refl ((G.unit C).component (n - 1) (C.diff n x))) :=
+  rweq_cmpA_inv_right (bidualUnitCommPath G C n x)
+
+/-! ## t-structures, hearts, and perverse sheaves -/
+
+/-- Two classes of complexes and an operation into each. Not required: closure under shifts,
+`Hom(X, Y) = 0` for `X` in the first class and `Y` in the shift of the second, or the triangle
+through the two truncations. See `CategoryTheory.Triangulated.TStructure` in Mathlib. -/
+structure TruncationData where
+  le0 : IntegerTableComplex → Prop
+  ge0 : IntegerTableComplex → Prop
+  truncLE : IntegerTableComplex → IntegerTableComplex
+  truncGE : IntegerTableComplex → IntegerTableComplex
+  truncLE_mem : (C : IntegerTableComplex) → le0 (truncLE C)
+  truncGE_mem : (C : IntegerTableComplex) → ge0 (truncGE C)
+
+/-- A complex in both classes. -/
+structure HeartObj (T : TruncationData) where
+  obj : IntegerTableComplex
+  inLe : T.le0 obj
+  inGe : T.ge0 obj
+
+theorem heart_in_le (T : TruncationData) (H : HeartObj T) : T.le0 H.obj :=
+  H.inLe
+
+theorem heart_in_ge (T : TruncationData) (H : HeartObj T) : T.ge0 H.obj :=
+  H.inGe
+
+abbrev Perversity := Nat → Int
+
+/-- An object of the heart with a function `Nat → Int`. There is no space, no stratification, and
+no condition that relates the two. -/
+structure PerverseSheafData (T : TruncationData) where
+  heartObj : HeartObj T
+  perversity : Perversity
+
+noncomputable def PerverseSheafData.obj {T : TruncationData} (P : PerverseSheafData T) :
+    IntegerTableComplex :=
+  P.heartObj.obj
+
+theorem perverseSheafData_in_le (T : TruncationData) (P : PerverseSheafData T) :
+    T.le0 P.obj :=
+  P.heartObj.inLe
+
+theorem perverseSheafData_in_ge (T : TruncationData) (P : PerverseSheafData T) :
+    T.ge0 P.obj :=
+  P.heartObj.inGe
+
+/-- **Two-step** path over the `Int` perversity data:
+    `(perversity m + perversity n) + 0 ⤳ perversity m + perversity n ⤳
+    perversity n + perversity m`, assembled from the file's own `DerivedStep`
+    calculus (trace length two). -/
+noncomputable def perversityTwoStep (T : TruncationData) (P : PerverseSheafData T) (m n : Nat) :
+    Path ((P.perversity m + P.perversity n) + 0)
+      (P.perversity n + P.perversity m) :=
+  Path.trans (DerivedStep.add_zero (P.perversity m + P.perversity n)).toPath
+    (DerivedStep.add_comm (P.perversity m) (P.perversity n)).toPath
+
+/-- The perversity commutation step composed with its inverse cancels to `refl` —
+    an `RwEq` over concrete `Int` perversity data. -/
+noncomputable def perversityCommPath_cancel (T : TruncationData) (P : PerverseSheafData T)
+    (m n : Nat) :
+    RwEq (Path.trans (DerivedStep.add_comm (P.perversity m) (P.perversity n)).toPath
+        (Path.symm (DerivedStep.add_comm (P.perversity m) (P.perversity n)).toPath))
+      (Path.refl (P.perversity m + P.perversity n)) :=
+  rweq_cmpA_inv_right (DerivedStep.add_comm (P.perversity m) (P.perversity n)).toPath
+
+/-! ## Sheaf sections and D-modules -/
+
+/-- A complex with a function `Int → Int` that keeps zero. There is no space and no sheaf. -/
+structure SheafObject where
+  baseComplex : IntegerTableComplex
+  Gam : Int → Int
+  Gam_zero : Gam 0 = 0
+
+/-- Single-step path witnessing the section functor vanishing at zero:
+    `Gam 0 ⤳ 0` over the `Int` section data. -/
+noncomputable def sheafGamZeroPath (S : SheafObject) : Path (S.Gam 0) 0 :=
+  Path.ofEq S.Gam_zero
+
+theorem sheaf_Gam_zero (S : SheafObject) : S.Gam 0 = 0 :=
+  S.Gam_zero
+
+/-- A complex, an action map where `0` acts as the identity, and a `SheafObject`. Additivity, the
+other laws of an action and the relation of the Weyl algebra aren't required; see `WeylModule`. -/
+structure DModuleData where
+  baseComplex : IntegerTableComplex
+  action : Int → Int → Int
+  action_zero : ∀ x, action 0 x = x
+  sheafPart : SheafObject
+
+theorem dmoduleData_sheaf_Gam_zero (M : DModuleData) :
+    M.sheafPart.Gam 0 = 0 :=
+  M.sheafPart.Gam_zero
+
+/-- **Two-step** path over the `Int` action data:
+    `(action 0 x) + 0 ⤳ action 0 x ⤳ x`, using the module unit law (distinct
+    endpoints throughout). -/
+noncomputable def dmoduleDataActionPath (M : DModuleData) (x : Int) :
+    Path (M.action 0 x + 0) x :=
+  Path.trans (DerivedStep.add_zero (M.action 0 x)).toPath
+    (Path.ofEq (M.action_zero x))
+
+/-- The action path composed with its inverse cancels to `refl` — an `RwEq` on a length-two trace
+    over concrete `Int` action data. -/
+noncomputable def dmoduleDataActionPath_cancel (M : DModuleData) (x : Int) :
+    RwEq (Path.trans (dmoduleDataActionPath M x) (Path.symm (dmoduleDataActionPath M x)))
+      (Path.refl (M.action 0 x + 0)) :=
+  rweq_cmpA_inv_right (dmoduleDataActionPath M x)
+
+/-! ## Additional bridges -/
+
+theorem localizationId_left_is_quasi (C : IntegerTableComplex) :
+    (localizationId C).left.IsQuasiIso :=
+  (localizationId C).leftIsQuasi
+
+theorem localizationId_right_zero (C : IntegerTableComplex) (n : Int) :
+    (localizationId C).right.component n 0 = 0 := by
+  simp
+
+/-- Existence of the `Sym∘unsym ⤳ id` witness path (distinct endpoints in
+    general). -/
+theorem symUnsym_path_exists (S : ShiftData) (C : IntegerTableComplex) :
+    Nonempty (Path (S.Sym (S.unsym C)) C) :=
+  ⟨S.Sym_unsym C⟩
+
+@[simp] theorem rotateTwice_Y (S : ShiftData) (T : TriangleData S) :
+    (rotateTwice S T).Y = S.Sym T.X := rfl
+
+@[simp] theorem rotateTwice_f (S : ShiftData) (T : TriangleData S) :
+    (rotateTwice S T).f = T.h := rfl
+
+@[simp] theorem derivedFunctor_comp_id_left_onObj {S T : ShiftData}
+    (F : DerivedFunctor S T) (C : IntegerTableComplex) :
+    (DerivedFunctor.comp (DerivedFunctor.id S) F).onObj C = F.onObj C := rfl
+
+@[simp] theorem derivedFunctor_comp_id_right_onObj {S T : ShiftData}
+    (F : DerivedFunctor S T) (C : IntegerTableComplex) :
+    (DerivedFunctor.comp F (DerivedFunctor.id T)).onObj C = F.onObj C := rfl
+
+theorem dmoduleDataActionPath_exists (M : DModuleData) (x : Int) :
+    Nonempty (Path (M.action 0 x + 0) x) :=
+  ⟨dmoduleDataActionPath M x⟩
+
+theorem perverseSheafData_dmoduleData_bridge (T : TruncationData)
+    (P : PerverseSheafData T) (M : DModuleData) :
+    T.le0 P.obj ∧ M.sheafPart.Gam 0 = 0 :=
+  ⟨P.heartObj.inLe, M.sheafPart.Gam_zero⟩
+
+theorem localization_left_comm_exists {C D : IntegerTableComplex}
+    (L : LocalizationWitness C D) (n x : Int) :
+    Nonempty (Path (L.left.component (n - 1) (L.roof.diff n x))
+      (C.diff n (L.left.component n x))) :=
+  ⟨localizationLeftCommPath L n x⟩
+
+theorem bidual_unit_comm_exists (G : BidualData) (C : IntegerTableComplex) (n x : Int) :
+    Nonempty (Path ((G.unit C).component (n - 1) (C.diff n x))
+      ((G.dual (G.dual C)).diff n ((G.unit C).component n x))) :=
+  ⟨bidualUnitCommPath G C n x⟩
+
+/-! ## Derived-category law certificate
+
+A record packaging concrete `Int` rank contributions with computational
+path evidence: a non-reflexive two-step reassociation and its non-decorative
+inverse-cancel `RwEq`, instantiated at concrete numbers. -/
+
+/-- A certificate that a derived-category degree/rank bookkeeping law has been
+    anchored to concrete `Int` contributions carrying path evidence. -/
+structure DerivedLawCertificate where
+  /-- Three concrete `Int` rank/degree contributions. -/
+  r₀ : Int
+  r₁ : Int
+  r₂ : Int
+  /-- The left-nested total. -/
+  total : Int
+  /-- The total equals the reassociated slice, via a (non-reflexive) path. -/
+  total_eq : Path total (r₀ + (r₂ + r₁))
+  /-- A two-step reassociation of the slice. -/
+  slicePath : Path ((r₀ + r₁) + r₂) (r₀ + (r₂ + r₁))
+  /-- The reassociation cancels with its inverse (`RwEq`). -/
+  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
+    (Path.refl ((r₀ + r₁) + r₂))
+
+/-- Build a certificate from three concrete `Int` contributions, reusing the
+    two-step slice path and its inverse-cancel coherence. -/
+noncomputable def DerivedLawCertificate.ofContributions (a b c : Int) :
+    DerivedLawCertificate where
+  r₀ := a
+  r₁ := b
+  r₂ := c
+  total := (a + b) + c
+  total_eq := dTwoStep a b c
+  slicePath := dTwoStep a b c
+  sliceCoh := dCancel a b c
+
+/-- A concrete certificate over the ranks `(3, 5, 2)`, carrying multi-step
+    path content anchored at those numbers. -/
+noncomputable def sampleDerivedCertificate : DerivedLawCertificate :=
+  DerivedLawCertificate.ofContributions 3 5 2
+
+/-- The sample certificate's total computes to the concrete `Int` value `10` — a
+    numeric fact carried by the certificate, not a reflexive placeholder. -/
+theorem sampleDerived_total_value : sampleDerivedCertificate.total = 10 := rfl
+
+/-- The sample certificate's slice coherence as an `RwEq` on a length-two
+    trace instantiated at the concrete ranks `(3, 5, 2)`. -/
+noncomputable def sampleDerived_slice_coherence :
+    RwEq (Path.trans sampleDerivedCertificate.slicePath
+      (Path.symm sampleDerivedCertificate.slicePath))
+      (Path.refl (((3 : Int) + 5) + 2)) :=
+  sampleDerivedCertificate.sliceCoh
+
+/-- A `PathLawCertificate` (from `Topology.LawCertificates`) at concrete `Int`
+    anchors, built from the two-step degree path `dTwoStep 3 5 2`, carrying its
+    right-unit and inverse-cancel `RwEq` coherences. -/
+noncomputable def derivedPathLawCert :
+    PathLawCertificate (((3 : Int) + 5) + 2) (3 + (2 + 5)) :=
+  PathLawCertificate.ofPath (dTwoStep 3 5 2)
 
 /-! ## Modules over the Weyl algebra -/
 
@@ -1174,6 +1057,91 @@ theorem weylModule_int_empty : IsEmpty (WeylModule Int) := by
   rw [hom W.d (W.x 1), hom W.x (W.d 1), mul_comm, sub_self] at h
   exact absurd h (by decide)
 
+/-! ## Former names -/
+
+@[deprecated IntegerTableComplex (since := "2026-12-23")]
+alias ChainComplex := IntegerTableComplex
+
+@[deprecated IntegerTableMap (since := "2026-12-23")]
+alias ChainMap := IntegerTableMap
+
+@[deprecated IntegerTableComplex.diff_sq (since := "2026-12-23")]
+alias chainComplex_diff_sq := IntegerTableComplex.diff_sq
+
+@[deprecated IntegerTableComplex.diff_zero (since := "2026-12-23")]
+alias chainComplex_diff_zero := IntegerTableComplex.diff_zero
+
+@[deprecated TriangleData (since := "2026-12-23")]
+alias DistTriangle := TriangleData
+
+@[deprecated QuasiIsoInto (since := "2026-12-23")]
+alias ProjectiveResolution := QuasiIsoInto
+
+@[deprecated QuasiIsoInto.quasiToTarget (since := "2026-12-23")]
+alias projectiveResolution_quasi := QuasiIsoInto.quasiToTarget
+
+@[deprecated QuasiIsoFrom (since := "2026-12-23")]
+alias InjectiveResolution := QuasiIsoFrom
+
+@[deprecated QuasiIsoFrom.quasiFromTarget (since := "2026-12-23")]
+alias injectiveResolution_quasi := QuasiIsoFrom.quasiFromTarget
+
+@[deprecated BidualData (since := "2026-12-23")]
+alias GrothendieckDuality := BidualData
+
+@[deprecated bidualUnitCommPath (since := "2026-12-23")]
+alias dualityUnitCommPath := bidualUnitCommPath
+
+@[deprecated bidualCounitCommPath (since := "2026-12-23")]
+alias dualityCounitCommPath := bidualCounitCommPath
+
+@[deprecated bidualUnitCommPath_cancel (since := "2026-12-23")]
+alias dualityUnitCommPath_cancel := bidualUnitCommPath_cancel
+
+@[deprecated bidual_unit_comm_exists (since := "2026-12-23")]
+alias duality_unit_comm_exists := bidual_unit_comm_exists
+
+@[deprecated TruncationData (since := "2026-12-23")]
+alias TStructure := TruncationData
+
+@[deprecated TruncationData.truncLE_mem (since := "2026-12-23")]
+alias tStructure_truncLE_mem := TruncationData.truncLE_mem
+
+@[deprecated TruncationData.truncGE_mem (since := "2026-12-23")]
+alias tStructure_truncGE_mem := TruncationData.truncGE_mem
+
+@[deprecated PerverseSheafData (since := "2026-12-23")]
+alias PerverseSheaf := PerverseSheafData
+
+@[deprecated perverseSheafData_in_le (since := "2026-12-23")]
+alias perverse_in_le := perverseSheafData_in_le
+
+@[deprecated perverseSheafData_in_ge (since := "2026-12-23")]
+alias perverse_in_ge := perverseSheafData_in_ge
+
+@[deprecated DModuleData (since := "2026-12-23")]
+alias DModule := DModuleData
+
+@[deprecated DModuleData.baseComplex (since := "2026-12-23")]
+alias deRham := DModuleData.baseComplex
+
+@[deprecated DModuleData.action_zero (since := "2026-12-23")]
+alias dmodule_action_zero := DModuleData.action_zero
+
+@[deprecated dmoduleData_sheaf_Gam_zero (since := "2026-12-23")]
+alias dmodule_sheaf_Gam_zero := dmoduleData_sheaf_Gam_zero
+
+@[deprecated dmoduleDataActionPath (since := "2026-12-23")]
+alias dmoduleActionPath := dmoduleDataActionPath
+
+@[deprecated dmoduleDataActionPath_cancel (since := "2026-12-23")]
+alias dmoduleActionPath_cancel := dmoduleDataActionPath_cancel
+
+@[deprecated dmoduleDataActionPath_exists (since := "2026-12-23")]
+alias dmoduleActionPath_exists := dmoduleDataActionPath_exists
+
+@[deprecated perverseSheafData_dmoduleData_bridge (since := "2026-12-23")]
+alias perverse_dmodule_bridge := perverseSheafData_dmoduleData_bridge
 
 end DerivedCategoriesDeep
 end Algebra
