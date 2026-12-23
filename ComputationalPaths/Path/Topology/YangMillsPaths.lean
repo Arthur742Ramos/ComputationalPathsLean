@@ -44,6 +44,7 @@ numbers.
 - Atiyah–Hitchin–Drinfeld–Manin, "Construction of instantons"
 -/
 
+import ComputationalPaths.Path.Rewrite.PostComposition
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Topology.LawCertificates
 
@@ -705,6 +706,8 @@ noncomputable def gaugePathWitness (x y : Connection G P)
 noncomputable def gaugeRewrite {x y : Connection G P} (p q : Path x y) : Prop :=
   ∃ r : Path y y, q = Path.trans p r
 
+/-- Confluence of `gaugeRewrite`, with equality of traces.  It fails as soon as there are
+two connections (`gaugeRewriteConfluent_iff`). -/
 noncomputable def gaugeRewriteConfluent : Prop :=
   ∀ {x y : Connection G P} (p q₁ q₂ : Path x y),
     gaugeRewrite p q₁ →
@@ -715,7 +718,10 @@ theorem gaugeRewrite_refl {x y : Connection G P} (p : Path x y) :
     gaugeRewrite p (Path.trans p (Path.refl y)) := by
   exact ⟨Path.refl y, rfl⟩
 
--- gaugeRewrite_confluence: unprovable with structural step-list equality (deleted)
+/-- `gaugeRewrite` is confluent exactly when the bundle has at most one connection. -/
+theorem gaugeRewriteConfluent_iff :
+    gaugeRewriteConfluent (G := G) (P := P) ↔ Subsingleton (Connection G P) :=
+  Iff.trans ⟨fun h _ _ => h, fun h _ _ => h _ _⟩ postCompose_confluent_iff
 
 theorem gaugeRewrite_coherence {x y z w : Connection G P}
     (p : Path x y) (q : Path y z) (r : Path z w) :
@@ -775,6 +781,15 @@ noncomputable def sampleBundle : PrincipalBundle intLie where
 /-- A concrete connection on the integer model (the trivial flat connection). -/
 def sampleConnection : Connection intLie sampleBundle where
   form := fun _ => (0 : Int)
+
+/-- The bundle `sampleBundle` has the connections `0` and `1`, so its `gaugeRewrite` is
+not confluent. -/
+theorem sampleBundle_gaugeRewrite_not_confluent :
+    ¬ gaugeRewriteConfluent (G := intLie) (P := sampleBundle) := by
+  intro h
+  have hc : sampleConnection = ⟨fun _ => (1 : Int)⟩ :=
+    (gaugeRewriteConfluent_iff.mp h).elim _ _
+  exact absurd (congrFun (_root_.congrArg Connection.form hc) ()) (by decide)
 
 /-- The genuine holonomy conjugation-reduction path at `g = 3`, `hol = 5`:
     `(-3) + (3 + 5) ⤳ 5`, a length-three trace over the integer group axioms. -/

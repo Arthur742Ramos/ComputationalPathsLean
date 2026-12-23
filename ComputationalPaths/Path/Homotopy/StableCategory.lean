@@ -8,11 +8,13 @@ DerivedCategories, StableModelCategories).
 
 The residues mod 4 form a category with one object, in which
 `2, 2, 2` is an exact triangle and `1, 1, 1` is not
-(`modFour_exact_iff`, `modFour_identities_not_exact`).
+(`modFour_exact_iff`, `modFour_identities_not_exact`).  That category has no zero object
+(`modFour_no_zeroObject`); matrices over the same ring do (`modFourMatrixZero`).
 -/
 
 import ComputationalPaths.Path.Homotopy.Loops
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Data.Matrix.Mul
 import Mathlib.Data.ZMod.Basic
 
 namespace ComputationalPaths.Path.Homotopy.StableCategory
@@ -22,7 +24,8 @@ universe u v
 /-! ## Pre-additive category -/
 
 /-- Minimal pre-additive category bundle: objects, hom-sets, identity,
-    composition, zero morphisms, negation, and the standard axioms. -/
+    composition, zero morphisms and negation, with the laws of a category.  There is no
+    addition of morphisms, and no law for zero or negation. -/
 structure PreAdditiveCategory where
   /-- Objects of the category. -/
   Obj : Type u
@@ -71,7 +74,8 @@ structure Triangle (C : PreAdditiveCategory.{u}) (T : ShiftFunctor C) where
 
 /-! ## Triangle morphisms -/
 
-/-- A morphism between two triangles over the same shift functor. -/
+/-- Maps between the objects of two triangles that commute with their first and second maps.
+A morphism of triangles also commutes with the third maps `h`; this record leaves that out. -/
 structure TriangleMorphism {C : PreAdditiveCategory.{u}} {T : ShiftFunctor C}
     (S₁ S₂ : Triangle C T) where
   f_map : C.Hom S₁.X S₂.X
@@ -103,7 +107,8 @@ structure ExactTriangle {C : PreAdditiveCategory.{u}} {T : ShiftFunctor C}
 
 /-! ## Zero object -/
 
-/-- A zero object in a pre-additive category. -/
+/-- A zero object in a pre-additive category: an object with exactly one morphism to and
+from every object. -/
 structure ZeroObject (C : PreAdditiveCategory.{u}) where
   /-- The zero object. -/
   zero : C.Obj
@@ -111,11 +116,34 @@ structure ZeroObject (C : PreAdditiveCategory.{u}) where
   from_zero : (X : C.Obj) → C.Hom zero X
   /-- Morphism from any object to zero. -/
   to_zero : (X : C.Obj) → C.Hom X zero
+  /-- There is no other morphism from zero. -/
+  from_zero_unique : ∀ {X : C.Obj} (f : C.Hom zero X), f = from_zero X
+  /-- There is no other morphism to zero. -/
+  to_zero_unique : ∀ {X : C.Obj} (f : C.Hom X zero), f = to_zero X
+
+namespace ZeroObject
+
+variable {C : PreAdditiveCategory.{u}}
+
+/-- The identity of a zero object is the zero morphism. -/
+theorem id_eq_zero (Z : ZeroObject C) : C.id Z.zero = C.zero Z.zero Z.zero :=
+  (Z.from_zero_unique _).trans (Z.from_zero_unique _).symm
+
+/-- Going from one zero object to another and back is the identity.  With the two exchanged
+this says that they are isomorphic. -/
+noncomputable def isoPath (Z W : ZeroObject C) :
+    Path (C.comp (Z.from_zero W.zero) (W.from_zero Z.zero)) (C.id Z.zero) :=
+  Path.trans (Path.stepChain (Z.from_zero_unique _))
+    (Path.symm (Path.stepChain (Z.from_zero_unique (C.id Z.zero))))
+
+end ZeroObject
 
 /-! ## Triangulated category -/
 
-/-- A triangulated category: a pre-additive category with a shift functor
-    and a class of distinguished triangles satisfying the standard axioms. -/
+/-- Part of the data of a triangulated category: a category with a shift functor and a class
+    of distinguished triangles, in which every morphism is the first map of one.  The other
+    axioms (closure under isomorphism, the triangle of an identity, rotation, morphisms of
+    triangles, the octahedral axiom) are not recorded. -/
 structure TriangulatedCategory where
   /-- The underlying pre-additive category. -/
   cat : PreAdditiveCategory.{u}
@@ -123,7 +151,7 @@ structure TriangulatedCategory where
   shift : ShiftFunctor cat
   /-- Predicate selecting distinguished triangles. -/
   distinguished : Triangle cat shift → Prop
-  /-- Every morphism extends to a distinguished triangle (TR2). -/
+  /-- Every morphism extends to a distinguished triangle (part of Verdier's TR1). -/
   tr2_complete : {X Y : cat.Obj} → (f : cat.Hom X Y) →
     ∃ (Z : cat.Obj) (g : cat.Hom Y Z) (h : cat.Hom Z (shift.shiftObj X)),
       distinguished ⟨X, Y, Z, f, g, h⟩
@@ -186,8 +214,7 @@ theorem modFour_identities_not_exact :
   revert h
   decide
 
-/-- A morphism of triangles is a pair of commuting squares: from the exact triangle
-to itself, multiplication by 3 in each place is one. -/
+/-- Multiplication by 3 in each place commutes with the maps of the exact triangle. -/
 def modFourMorphism :
     TriangleMorphism (modFourTriangle 2 2 2) (modFourTriangle 2 2 2) where
   f_map := (3 : ZMod 4)
@@ -204,6 +231,44 @@ theorem modFour_no_morphism :
   have h := m.comm_f
   rw [h1, h2] at h
   exact absurd (show (2 : ZMod 4) * 0 = 1 * 2 from h) (by decide)
+
+/-- This category has no zero object, because `1 ≠ 0` mod 4. -/
+theorem modFour_no_zeroObject : IsEmpty (ZeroObject modFourCategory) := by
+  constructor
+  intro Z
+  have h : (1 : ZMod 4) = 0 := Z.id_eq_zero
+  exact absurd h (by decide)
+
+/-- Matrices of integers mod 4: the objects are natural numbers, and a morphism `m → n` is
+an `m × n` matrix. -/
+def modFourMatrixCategory : PreAdditiveCategory.{0} where
+  Obj := Nat
+  Hom := fun m n => Matrix (Fin m) (Fin n) (ZMod 4)
+  id := fun _ => 1
+  comp := fun f g => f * g
+  zero := fun _ _ => 0
+  neg := fun f => -f
+  id_comp := fun f => Matrix.one_mul f
+  comp_id := fun f => Matrix.mul_one f
+  assoc := fun f g h => Matrix.mul_assoc f g h
+
+/-- Its zero object is `0`: a matrix with no rows or no columns has no entries. -/
+def modFourMatrixZero : ZeroObject modFourMatrixCategory where
+  zero := (0 : Nat)
+  from_zero := fun _ => fun i _ => i.elim0
+  to_zero := fun _ => fun _ j => j.elim0
+  from_zero_unique := fun _ => funext fun i => i.elim0
+  to_zero_unique := fun _ => funext fun _ => funext fun j => j.elim0
+
+/-- The object `1` is not a zero object. -/
+theorem modFourMatrix_zero_ne_one (Z : ZeroObject modFourMatrixCategory) :
+    Z.zero ≠ (1 : Nat) := by
+  intro h
+  obtain ⟨z, a, b, ha, hb⟩ := Z
+  change z = (1 : Nat) at h
+  subst h
+  have h' := congrFun (congrFun (ZeroObject.id_eq_zero ⟨_, a, b, ha, hb⟩) (0 : Fin 1)) (0 : Fin 1)
+  exact absurd (show (1 : ZMod 4) = 0 from h') (by decide)
 
 end ModFour
 
