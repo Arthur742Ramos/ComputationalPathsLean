@@ -49,6 +49,7 @@ import ComputationalPaths.Path.Rewrite.GroupoidTRS
 import ComputationalPaths.Path.Rewrite.NewmanLemma
 import ComputationalPaths.Path.Rewrite.PathExpr
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path.Rewrite.GroupoidConfluence
 
@@ -1087,9 +1088,9 @@ theorem cstep_not_diamond : ¬ Diamond CStepProp := by
   exact h₃ ⟨d, .inr hb, .inr hc⟩
 
 /-- Local confluence of `CStep` gives confluence, by termination and Newman's lemma.
-The word "diamond" in the name is historical: the hypothesis is local confluence,
-since `CStep` does not have the diamond property (`cstep_not_diamond`). -/
-theorem cstep_diamond_implies_confluence (hlocal : LocallyConfluent CStepProp) :
+The hypothesis is not the diamond property, which `CStep` does not have
+(`cstep_not_diamond`). -/
+theorem cstep_confluence_of_locallyConfluent (hlocal : LocallyConfluent CStepProp) :
     ∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d :=
   confluence_of_locallyConfluent_of_termination cstep_termination hlocal
 
@@ -1098,14 +1099,12 @@ lemma.  `local_confluence` is itself a corollary of `confluence`, so this is not
 independent proof. -/
 theorem cstep_confluence_via_local_confluence :
     ∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d :=
-  cstep_diamond_implies_confluence cstep_locallyConfluent
+  cstep_confluence_of_locallyConfluent cstep_locallyConfluent
 
-/-- The same statement as `cstep_confluence_via_local_confluence`, under its former
-name.  The proof uses local confluence, not the diamond property, which `CStep`
-does not have (`cstep_not_diamond`). -/
-theorem cstep_confluence_via_diamond :
-    ∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d :=
-  cstep_confluence_via_local_confluence
+@[deprecated cstep_confluence_of_locallyConfluent (since := "2026-12-23")]
+alias cstep_diamond_implies_confluence := cstep_confluence_of_locallyConfluent
+@[deprecated cstep_confluence_via_local_confluence (since := "2026-12-23")]
+alias cstep_confluence_via_diamond := cstep_confluence_via_local_confluence
 
 /-! ## Bridge to Path-Level Rewriting
 

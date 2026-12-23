@@ -113,23 +113,7 @@ noncomputable def rewritingTheoryAssocWitness {A : Type u} {a b c d : A}
       (Path.trans p (Path.trans q r)) :=
   RwEq.step (Step.trans_assoc p q r)
 
-/-! ## (5) HoTT-only primitives vs ComputationalPaths rewrite infrastructure -/
-
-/-- Three types, with the names of features that HoTT has and this library does not.
-
-The fields are arbitrary types without conditions, so this record states nothing about
-univalence, higher inductive types or identity types, and every `A` has one
-(`hottOnlyPrimitives_nonempty`).  For a statement about univalence see
-`UnivalenceAnalog.lean`: `full_univalence_fails` proves that its analogue for
-computational paths is false. -/
-structure HoTTOnlyPrimitives (A : Type u) where
-  univalence : Type (u + 1)
-  higherInductiveTypes : Type (u + 1)
-  nonTruncatedIdentity : {a b : A} → HoTTId a b → Type (u + 1)
-
-/-- The record `HoTTOnlyPrimitives` can always be filled, with one-element types. -/
-theorem hottOnlyPrimitives_nonempty (A : Type u) : Nonempty (HoTTOnlyPrimitives A) :=
-  ⟨⟨PUnit, PUnit, fun _ => PUnit⟩⟩
+/-! ## (5) What the rewrite infrastructure provides -/
 
 structure CompPathsStrengths (A : Type u) where
   explicitTrace : {a b : A} → Path a b → List (ComputationalPaths.Step A)
@@ -153,9 +137,8 @@ theorem compPathsStrengths_trace_is_explicit {A : Type u} {a b : A}
 
 /-! ## (6) `PathRwQuot` as a quotient of the paths between two points
 
-`IsOneTruncation` records a map out of the paths that respects `RwEq`.  This is weaker
-than being a truncation, since it has no universal property.  `IsRwEqQuotient` states the
-universal property, and `pathRwQuot_isRwEqQuotient` proves it for `PathRwQuot`.
+`IsRwEqQuotient` states the universal property of a quotient by `RwEq`, and
+`pathRwQuot_isRwEqQuotient` proves it for `PathRwQuot`.
 
 The quotient has at most one element (`pathRwQuot_eq`), because `RwEq` relates all paths
 with the same endpoints.  So it is a proposition, equivalent to `a = b`, and does not
@@ -169,19 +152,6 @@ abbrev Derivation3 {A : Type u} {a b : A} {p q : Path a b}
     (d₁ d₂ : OmegaGroupoid.Derivation₂ p q) : Type (u+2) :=
   OmegaGroupoid.Derivation₃ d₁ d₂
 
-/-- A map from the paths between `a` and `b` to `PathRwQuot A a b` that respects `RwEq`,
-together with the contractibility of the derivations between derivations.
-
-Despite its name, this does not say that `PathRwQuot` is a 1-truncation.  It has no
-universal property, and every pair of points has exactly one such structure
-(`isOneTruncation_subsingleton`), since `PathRwQuot A a b` has at most one element.  The
-universal property is `IsRwEqQuotient`. -/
-structure IsOneTruncation (A : Type u) (a b : A) where
-  proj : Path a b → PathRwQuot A a b
-  proj_respects_rweq : ∀ {p q : Path a b}, RwEq p q → proj p = proj q
-  level3_contractible :
-    ∀ {p q : Path a b} (d₁ d₂ : Derivation2 p q), Nonempty (Derivation3 d₁ d₂)
-
 @[simp] noncomputable def toPathRwQuot {A : Type u} {a b : A}
     (p : Path a b) : PathRwQuot A a b :=
   Quot.mk _ p
@@ -190,23 +160,6 @@ theorem toPathRwQuot_respects_rweq {A : Type u} {a b : A}
     {p q : Path a b} (h : RwEq p q) :
     toPathRwQuot p = toPathRwQuot q := by
   exact Quot.sound (rweqProp_of_rweq h)
-
-/-- The quotient map as an `IsOneTruncation`; see there for what this does and does not
-say. -/
-noncomputable def pathRwQuotOneTruncationData {A : Type u} (a b : A) :
-    IsOneTruncation A a b where
-  proj := toPathRwQuot
-  proj_respects_rweq := by
-    intro p q h
-    exact toPathRwQuot_respects_rweq h
-  level3_contractible := by
-    intro p q d₁ d₂
-    exact ⟨OmegaGroupoid.contractibility₃ d₁ d₂⟩
-
-/-- Another name for `pathRwQuotOneTruncationData`. -/
-noncomputable def pathRwQuot_is_one_truncation {A : Type u} (a b : A) :
-    IsOneTruncation A a b :=
-  pathRwQuotOneTruncationData (A := A) a b
 
 /-- `PathRwQuot A a b` has at most one element. -/
 theorem pathRwQuot_eq {A : Type u} {a b : A} (x y : PathRwQuot A a b) : x = y := by
@@ -219,14 +172,6 @@ theorem pathRwQuot_eq {A : Type u} {a b : A} (x y : PathRwQuot A a b) : x = y :=
 theorem pathRwQuot_nonempty_iff {A : Type u} (a b : A) :
     Nonempty (PathRwQuot A a b) ↔ a = b :=
   ⟨fun ⟨x⟩ => x.toEq, fun h => ⟨PathRwQuot.ofEq h⟩⟩
-
-/-- There is only one `IsOneTruncation A a b`, so it carries no information. -/
-theorem isOneTruncation_subsingleton {A : Type u} (a b : A) :
-    Subsingleton (IsOneTruncation A a b) := by
-  refine ⟨?_⟩
-  rintro ⟨f, _, _⟩ ⟨g, _, _⟩
-  obtain rfl : f = g := funext fun p => pathRwQuot_eq (f p) (g p)
-  rfl
 
 /-- A map `π` out of the paths between two points is a quotient by `RwEq` if it respects
 `RwEq` and every other map that respects `RwEq` factors through it in exactly one way. -/
