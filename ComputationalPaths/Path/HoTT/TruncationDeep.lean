@@ -259,7 +259,8 @@ theorem strunc_path_steps {a b : A} (p : Path a b) :
   simp [STrunc.path]
 
 /-- Elimination: a map that has a path between its values at joined points factors through the
-truncation.  Every map has one, by `Path.congrArg`, because every type is a set here. -/
+truncation.  Every map has one, by `Path.congrArg`.  In HoTT the target `C` has to be a set, and
+here every type is one, so `C` is arbitrary. -/
 def STrunc.lift {C : Type v} (f : A → C) (h : ∀ a b : A, Path a b → Path (f a) (f b)) :
     STrunc A → C :=
   Quot.lift f fun a b ⟨p⟩ => (h a b p).proof
