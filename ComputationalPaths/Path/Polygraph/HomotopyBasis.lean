@@ -13,8 +13,9 @@ homotopy basis (`nine_generator_families_not_basis`).
 
 1. `HomotopyBasis`, `groupoidHomotopyBasis`: the definition and the instance with 48 cells.
 2. `generator_family_witness`: an explicit 3-cell for each of the nine families.
-3. `proofRelevantCoherentPresentation3d`: the presentation with rules, critical pairs and a
-   cell between any two parallel derivations, together with the data of the nine families.
+3. `proofRelevantCoherentPresentation3d`: the presentation with rules, critical pairs and the
+   existence of a cell between any two parallel derivations, together with the data of the
+   nine families.
 4. `coherentPresentation3d`: the same without the data of the nine families.
 
 **Not shown**: that the 48 cells are irredundant, and anything about cells of dimension
@@ -329,8 +330,10 @@ theorem generator_family_semantics :
       · simpa using RwEqDeriv.toRW_eq (cp_cancel_right_assoc_left p q r)
       · simpa using RwEqDeriv.toRW_eq (cp_cancel_right_assoc_right p q r)
 
-/-- A coherent presentation of the completed groupoid rules with 3-cells as data, together
-with explicit cells, joins and reduced words for the nine families above. -/
+/-- A coherent presentation of the completed groupoid rules, together with explicit cells, joins
+and reduced words for the nine families above.  Only the cells of these families
+(`generatorWitness`) are data.  That a 3-cell joins any two parallel derivations (`connects`) is
+recorded as existence, without a chosen cell. -/
 structure ProofRelevantCoherentPresentation3D where
   /-- Number of rules -/
   num2cells : Nat
@@ -344,7 +347,7 @@ structure ProofRelevantCoherentPresentation3D where
   convergent :
     (∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d) ∧
     WellFounded (fun q p : Expr => CStepProp p q)
-  /-- Any two parallel derivations are joined by a 3-cell -/
+  /-- A 3-cell between any two parallel derivations exists -/
   connects : ∀ {e₁ e₂ : Expr} (d₁ d₂ : RwEqDeriv e₁ e₂), Nonempty (DerivEquivT d₁ d₂)
   generatorWitness : ∀ fam : GeneratorFamily, GeneratorWitnessType fam
   generatorResolves : ∀ fam : GeneratorFamily, GeneratorResolutionType fam
@@ -417,7 +420,7 @@ alias acyclic_above_3 := completed_groupoid_trs_convergent
 /-! ## The 3-Dimensional Coherent Presentation -/
 
 /-- A 3-dimensional coherent presentation of the completed groupoid rules: the rules, the
-families of critical pairs, convergence, and a 3-cell between any two parallel
+families of critical pairs, convergence, and the existence of a 3-cell between any two parallel
 derivations. -/
 structure CoherentPresentation3D where
   /-- Number of rules -/
@@ -431,7 +434,7 @@ structure CoherentPresentation3D where
   /-- Convergence of 2-cells -/
   convergent : (∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d) ∧
                WellFounded (fun q p : Expr => CStepProp p q)
-  /-- Any two parallel derivations are joined by a 3-cell -/
+  /-- A 3-cell between any two parallel derivations exists -/
   basis : ∀ {e₁ e₂ : Expr} (d₁ d₂ : RwEqDeriv e₁ e₂), Nonempty (DerivEquivT d₁ d₂)
 
 /-- The coherent presentation of the completed groupoid rules. -/
