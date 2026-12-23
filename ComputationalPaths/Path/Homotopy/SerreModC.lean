@@ -466,7 +466,7 @@ theorem double_cIsomorphismOfGroups_finite :
 @[deprecated ModCHurewiczData.cIsom (since := "2026-12-23")]
 alias modC_hurewicz := ModCHurewiczData.cIsom
 
-@[deprecated CIsomorphismOfPointedTypes (since := "2026-12-23")]
+@[deprecated CIsomorphismOfPointedTypes (since := "2026-12-23"), reducible]
 alias CIsomorphism := CIsomorphismOfPointedTypes
 @[deprecated cIsomorphismOfPointedTypes_trivial (since := "2026-12-23")]
 alias cIsomorphism_trivial := cIsomorphismOfPointedTypes_trivial

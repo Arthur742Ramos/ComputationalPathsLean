@@ -96,7 +96,7 @@ noncomputable def representable_of_universalElement_path {A : Type u} {F : PathC
 
 /-! ## Former names -/
 
-@[deprecated representable_of_universalElement_path (since := "2026-12-23")]
+@[deprecated representable_of_universalElement_path (since := "2026-12-23"), reducible]
 alias brown_representability_path := representable_of_universalElement_path
 
 /-! ## Summary -/

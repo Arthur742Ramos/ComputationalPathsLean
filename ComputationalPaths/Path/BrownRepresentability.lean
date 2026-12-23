@@ -215,23 +215,23 @@ theorem representable_of_universalElement_naturality {A : Type u} {F : PathContr
 `WedgeAxiom` and `MayerVietorisAxiom` are not the axioms of Brown's theorem, and
 `brown_representability` is only its second step. -/
 
-@[deprecated WeakUniversalElement (since := "2026-12-23")]
+@[deprecated WeakUniversalElement (since := "2026-12-23"), reducible]
 alias WedgeAxiom := WeakUniversalElement
 @[deprecated WeakUniversalElement.lift_naturality (since := "2026-12-23")]
 alias WedgeAxiom.lift_naturality := WeakUniversalElement.lift_naturality
-@[deprecated UniversalElementUnique (since := "2026-12-23")]
+@[deprecated UniversalElementUnique (since := "2026-12-23"), reducible]
 alias MayerVietorisAxiom := UniversalElementUnique
-@[deprecated universalElement_equiv (since := "2026-12-23")]
+@[deprecated universalElement_equiv (since := "2026-12-23"), reducible]
 alias wedge_equiv := universalElement_equiv
 @[deprecated universalElement_equiv_inv_toFun (since := "2026-12-23")]
 alias wedge_equiv_inv_toFun := universalElement_equiv_inv_toFun
 @[deprecated universalElement_equiv_toFun_inv (since := "2026-12-23")]
 alias wedge_equiv_toFun_inv := universalElement_equiv_toFun_inv
-@[deprecated representable_of_universalElement (since := "2026-12-23")]
+@[deprecated representable_of_universalElement (since := "2026-12-23"), reducible]
 alias brown_representability := representable_of_universalElement
 @[deprecated representable_of_universalElement_naturality (since := "2026-12-23")]
 alias brown_representability_naturality := representable_of_universalElement_naturality
-@[deprecated ContraRepresentable.universalElement (since := "2026-12-23")]
+@[deprecated ContraRepresentable.universalElement (since := "2026-12-23"), reducible]
 alias ContraRepresentable.wedge := ContraRepresentable.universalElement
 
 /-! ## Summary -/

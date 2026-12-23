@@ -386,19 +386,19 @@ theorem circlePresented_proj_not_injective :
 None of these is a k-invariant.  For k-invariants of topological spaces see
 `Topology.EilenbergMacLanePostnikov.KInvariantData`. -/
 
-@[deprecated StageFunctionData (since := "2026-12-23")]
+@[deprecated StageFunctionData (since := "2026-12-23"), reducible]
 alias KInvariantData := StageFunctionData
-@[deprecated StageFunctionData.toStageFunction (since := "2026-12-23")]
+@[deprecated StageFunctionData.toStageFunction (since := "2026-12-23"), reducible]
 alias KInvariantData.toKInvariant := StageFunctionData.toStageFunction
-@[deprecated StageFunction (since := "2026-12-23")]
+@[deprecated StageFunction (since := "2026-12-23"), reducible]
 alias KInvariant := StageFunction
 @[deprecated StageFunction.constant (since := "2026-12-23")]
 alias KInvariant.constant := StageFunction.constant
-@[deprecated canonicalStageFunctionData (since := "2026-12-23")]
+@[deprecated canonicalStageFunctionData (since := "2026-12-23"), reducible]
 alias canonicalKInvariantData := canonicalStageFunctionData
-@[deprecated canonicalStageFunction (since := "2026-12-23")]
+@[deprecated canonicalStageFunction (since := "2026-12-23"), reducible]
 alias canonicalKInvariant := canonicalStageFunction
-@[deprecated bondingStageFunction (since := "2026-12-23")]
+@[deprecated bondingStageFunction (since := "2026-12-23"), reducible]
 alias bondingKInvariant := bondingStageFunction
 
 end ComputationalPaths.Path.Homotopy.PostnikovTower

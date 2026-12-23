@@ -883,7 +883,7 @@ These two said that a square of the zero class is zero.  The Cartan formula is
 
 @[deprecated SteenrodData.sq_zero_elem (since := "2026-12-23")]
 alias cartan_trivial := SteenrodData.sq_zero_elem
-@[deprecated SteenrodData.sq_zero_elem_path (since := "2026-12-23")]
+@[deprecated SteenrodData.sq_zero_elem_path (since := "2026-12-23"), reducible]
 alias cartan_trivial_path := SteenrodData.sq_zero_elem_path
 
 end SteenrodOperations
