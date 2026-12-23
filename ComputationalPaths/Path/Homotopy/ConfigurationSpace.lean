@@ -356,7 +356,7 @@ noncomputable def fn_proj_fiber (fn : FadellNeuwirthData A n) (c : OrderedConfig
     SimpleEquiv {d : OrderedConfig A (n + 1) // fn.proj d = c} (fn.fiberDescription c) where
   toFun := fun d => ⟨d.1.val (Fin.last n), fun i q => by
     have hd : forgetLast d.1 = c := (fn.fn_proj_extends d.1).symm.trans d.2
-    have hi : c.val i = d.1.val ⟨i.val, by omega⟩ := 
+    have hi : c.val i = d.1.val ⟨i.val, by omega⟩ :=
       (_root_.congrArg (fun e : OrderedConfig A n => e.val i) hd).symm
     exact orderedConfig_ne d.1 (i := ⟨i.val, by omega⟩) (j := Fin.last n)
       (fun h => absurd (_root_.congrArg Fin.val h) (Nat.ne_of_lt i.isLt)) (hi ▸ q.toEq)⟩

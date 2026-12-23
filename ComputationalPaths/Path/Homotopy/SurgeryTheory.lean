@@ -761,6 +761,15 @@ structure QuadraticForm (R : GroupRingData.{u}) where
   /-- μ of a multiple. -/
   form_smul : ∀ a x, ∃ c, form (a • x) - a * form x * R.bar a = c - (sign : ℤ) • R.bar c
 
+attribute [instance] QuadraticForm.addGroup QuadraticForm.moduleStructure
+
+/-- Zero of the module. -/
+def QuadraticForm.zero {R : GroupRingData.{u}} (Q : QuadraticForm R) : Q.module := 0
+
+/-- Addition of the module. -/
+def QuadraticForm.add {R : GroupRingData.{u}} (Q : QuadraticForm R) (x y : Q.module) : Q.module :=
+  x + y
+
 /-- The hyperbolic plane over ℤ[π]: μ(a, b) = a b̄. -/
 noncomputable def hyperbolicPlane (R : GroupRingData.{u}) (ε : ℤˣ) : QuadraticForm R where
   sign := ε
