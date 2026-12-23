@@ -1,18 +1,22 @@
 /-
-# Trace Extraction from Computational Paths
+# Labelled rewrite traces, written by hand
 
-This module demonstrates what ONLY computational paths can do — visible proof
-traces. We extract explicit rewrite traces from RwEq proofs, recording each
-Step applied, and show how a Path between two terms can be decomposed into
-its constituent Steps.
+For a few standard reductions (units, inverses, associativity, the triangle and the
+pentagon) this module gives a chain of rewrite steps and, next to it, a list of labels
+that names the steps.
+
+The lists are written by hand.  No function here reads a derivation, and the lemmas
+about `Rw` and `RwEq` don't mention the lists.  They relate raw paths with the same
+endpoints, which are always related (`Path/Rewrite/TraceCollapse.lean`), so their
+content is the chain of steps in the proof.
 
 ## Key Results
 
 - `StepLabel`: labels identifying which rewrite rule was applied.
 - `TraceEntry`: a single entry in a rewrite trace.
-- `assocTrace`: explicit trace for associativity.
-- `unitLeftTrace`: explicit trace for left unit.
-- `fullNormTrace`: 3-step trace for full normalization.
+- `assocTrace`: the label for associativity.
+- `unitLeftTrace`: the label for the left unit.
+- `fullNormTrace`: three labels for a reduction to `refl`.
 - `triangle_rw`: the triangle identity as a multi-step Rw proof.
 - `fullNorm_rw`: multi-step Rw proof with explicit step structure.
 
@@ -51,7 +55,7 @@ inductive StepLabel : Type
   | other : String → StepLabel
   deriving Inhabited
 
-/-- A single entry in a rewrite trace. -/
+/-- A single entry in a list of labels. -/
 structure TraceEntry where
   /-- Label identifying which rewrite rule was applied. -/
   label : StepLabel
@@ -59,14 +63,14 @@ structure TraceEntry where
   description : String
   deriving Inhabited
 
-/-! ## Explicit trace examples -/
+/-! ## Examples -/
 
 section Examples
 
 variable {a b c d : A}
 
-/-- Trace for associativity: `(p ⬝ q) ⬝ r ▷ p ⬝ (q ⬝ r)`.
-    This is a single-step trace. -/
+/-- Hand-written label for associativity: `(p ⬝ q) ⬝ r ▷ p ⬝ (q ⬝ r)`.
+    One label. -/
 noncomputable def assocTrace : List TraceEntry :=
   [{ label := StepLabel.transAssoc
      description := "(p ⬝ q) ⬝ r ▷ p ⬝ (q ⬝ r)" }]
@@ -74,26 +78,22 @@ noncomputable def assocTrace : List TraceEntry :=
 /-- The associativity trace has length 1. -/
 theorem assocTrace_length : assocTrace.length = 1 := by rfl
 
-/-- Trace for left unit elimination: `refl ⬝ p ▷ p`.
-    Single-step trace. -/
+/-- Hand-written label for left unit elimination: `refl ⬝ p ▷ p`. -/
 noncomputable def unitLeftTrace : List TraceEntry :=
   [{ label := StepLabel.transReflLeft
      description := "refl ⬝ p ▷ p" }]
 
-/-- Trace for right unit elimination: `p ⬝ refl ▷ p`.
-    Single-step trace. -/
+/-- Hand-written label for right unit elimination: `p ⬝ refl ▷ p`. -/
 noncomputable def unitRightTrace : List TraceEntry :=
   [{ label := StepLabel.transReflRight
      description := "p ⬝ refl ▷ p" }]
 
-/-- Trace for right inverse cancellation: `p ⬝ p⁻¹ ▷ refl`.
-    Single-step trace. -/
+/-- Hand-written label for right inverse cancellation: `p ⬝ p⁻¹ ▷ refl`. -/
 noncomputable def inverseTrace : List TraceEntry :=
   [{ label := StepLabel.transSym
      description := "p ⬝ p⁻¹ ▷ refl" }]
 
-/-- Full normalization trace for `((refl ⬝ p) ⬝ p⁻¹) ⬝ refl → refl`.
-    This demonstrates a 3-step reduction sequence:
+/-- Hand-written labels for the steps `((refl ⬝ p) ⬝ p⁻¹) ⬝ refl → refl` of `fullNorm_rw`:
     1. Right unit: `((refl ⬝ p) ⬝ p⁻¹) ⬝ refl ▷ (refl ⬝ p) ⬝ p⁻¹`
     2. Left unit (under congr): `(refl ⬝ p) ⬝ p⁻¹ ▷ p ⬝ p⁻¹`
     3. Right inverse: `p ⬝ p⁻¹ ▷ refl`
@@ -109,7 +109,7 @@ noncomputable def fullNormTrace : List TraceEntry :=
 
 theorem fullNormTrace_length : fullNormTrace.length = 3 := by rfl
 
-/-- The corresponding Rw proof witnessing the 3-step trace above. -/
+/-- The reduction that `fullNormTrace` describes. -/
 theorem fullNorm_rw (p : Path a b) :
     Rw (Path.trans (Path.trans (Path.trans (Path.refl a) p) (Path.symm p))
           (Path.refl a))
@@ -138,8 +138,7 @@ section TriangleTrace
 
 variable {a b c : A}
 
-/-- Trace for the triangle identity: `(p ⬝ refl) ⬝ q ▷ p ⬝ q`.
-    Two-step sequence:
+/-- Hand-written labels for the steps `(p ⬝ refl) ⬝ q ▷ p ⬝ q` of `triangle_rw`:
     1. Associativity: `(p ⬝ refl) ⬝ q ▷ p ⬝ (refl ⬝ q)`
     2. Right congr + left unit: `p ⬝ (refl ⬝ q) ▷ p ⬝ q`
 -/
@@ -178,13 +177,13 @@ noncomputable def triangle_left_rweq (p : Path a b) (q : Path b c) :
          (Path.trans p q) :=
   rweq_of_rw (triangle_left_rw p q)
 
-/-- Left and right triangle routes compose to a coherent loop. -/
+/-- One route of the triangle followed by the other one backwards. -/
 noncomputable def triangle_left_right_coherence (p : Path a b) (q : Path b c) :
     RwEq (Path.trans (Path.trans p (Path.refl b)) q)
          (Path.trans (Path.trans p (Path.refl b)) q) :=
   rweq_trans (triangle_rweq p q) (rweq_symm (triangle_left_rweq p q))
 
-/-- `triangleTrace` is sound as an `RwEq` witness. -/
+/-- The reduction that `triangleTrace` describes.  The list isn't part of the statement. -/
 noncomputable def triangleTrace_soundness (p : Path a b) (q : Path b c) :
     RwEq (Path.trans (Path.trans p (Path.refl b)) q)
          (Path.trans p q) :=
@@ -198,7 +197,7 @@ section PentagonTrace
 
 variable {a b c d e : A}
 
-/-- Trace for the pentagon identity (left path, 2 steps).
+/-- Hand-written labels for the two steps of `pentagon_left_rw`.
     1. Outer associator: `((pq)r)s → (pq)(rs)`
     2. Inner associator: `(pq)(rs) → p(q(rs))`
 -/
@@ -209,7 +208,7 @@ noncomputable def pentagonLeftTrace : List TraceEntry :=
       description := "(pq)(rs) → p(q(rs))" }
   ]
 
-/-- Trace for the pentagon identity (right path, 3 steps).
+/-- Hand-written labels for the three steps of `pentagon_right_rw`.
     1. Congr + associator: `((pq)r)s → (p(qr))s`
     2. Outer associator: `(p(qr))s → p((qr)s)`
     3. Congr + associator: `p((qr)s) → p(q(rs))`
@@ -226,7 +225,7 @@ noncomputable def pentagonRightTrace : List TraceEntry :=
 theorem pentagonLeftTrace_length : pentagonLeftTrace.length = 2 := by rfl
 theorem pentagonRightTrace_length : pentagonRightTrace.length = 3 := by rfl
 
-/-- Both paths of the pentagon reach the same target. Total trace: 5 steps. -/
+/-- The two lists have five labels together. -/
 theorem pentagonTotalTrace_length :
     pentagonLeftTrace.length + pentagonRightTrace.length = 5 := by rfl
 
@@ -250,32 +249,35 @@ theorem pentagon_right_rw (p : Path a b) (q : Path b c) (r : Path c d) (s : Path
     · exact Step.trans_assoc p (trans q r) s
   · exact Step.trans_congr_right p (Step.trans_assoc q r s)
 
-/-- Both paths agree via RwEq: this IS Mac Lane coherence. -/
+/-- The `RwEq` given by the left route.  It relates the first and the last bracketing and
+doesn't compare the two routes. -/
 noncomputable def pentagon_coherence (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     RwEq (trans (trans (trans p q) r) s)
          (trans p (trans q (trans r s))) :=
   rweq_of_rw (pentagon_left_rw p q r s)
 
-/-- Pentagon coherence via the right route explicitly. -/
+/-- The `RwEq` given by the right route. -/
 noncomputable def pentagon_right_coherence (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     RwEq (trans (trans (trans p q) r) s)
          (trans p (trans q (trans r s))) :=
   rweq_of_rw (pentagon_right_rw p q r s)
 
-/-- Left and right pentagon routes compose to a coherent loop. -/
+/-- The left route of the pentagon followed by the right one backwards. -/
 noncomputable def pentagon_left_right_coherence (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     RwEq (trans (trans (trans p q) r) s)
          (trans (trans (trans p q) r) s) :=
   rweq_trans (pentagon_coherence p q r s)
     (rweq_symm (pentagon_right_coherence p q r s))
 
-/-- `pentagonLeftTrace` is sound as an `RwEq` witness. -/
+/-- The reduction that `pentagonLeftTrace` describes.  The list isn't part of the
+statement. -/
 noncomputable def pentagonLeftTrace_soundness (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     RwEq (trans (trans (trans p q) r) s)
          (trans p (trans q (trans r s))) :=
   pentagon_coherence p q r s
 
-/-- `pentagonRightTrace` is sound as an `RwEq` witness. -/
+/-- The reduction that `pentagonRightTrace` describes.  The list isn't part of the
+statement. -/
 noncomputable def pentagonRightTrace_soundness (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     RwEq (trans (trans (trans p q) r) s)
          (trans p (trans q (trans r s))) :=
@@ -289,7 +291,7 @@ section InverseTrace
 
 variable {a b : A}
 
-/-- Trace for `(p⁻¹)⁻¹ → p` via double symmetry cancellation. -/
+/-- Hand-written label for `(p⁻¹)⁻¹ → p`. -/
 noncomputable def doubleSymmTrace : List TraceEntry :=
   [{ label := StepLabel.symmSymm
      description := "(p⁻¹)⁻¹ ▷ p" }]
@@ -301,7 +303,7 @@ theorem doubleSym_rw (p : Path a b) :
     Rw (Path.symm (Path.symm p)) p :=
   rw_of_step (Step.symm_symm p)
 
-/-- Trace for `refl⁻¹ → refl` via symmetry of reflexivity. -/
+/-- Hand-written label for `refl⁻¹ → refl`. -/
 noncomputable def symmReflTrace : List TraceEntry :=
   [{ label := StepLabel.symmRefl
      description := "refl⁻¹ ▷ refl" }]

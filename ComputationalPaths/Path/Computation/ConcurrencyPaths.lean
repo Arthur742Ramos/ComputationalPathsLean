@@ -1,13 +1,14 @@
 /-
 # Concurrent Rewriting via Computational Paths
 
-Parallel rewriting steps, independence of steps, diamond lemma for
-independent steps, Church-Rosser for concurrent reduction, and
-serialization of parallel paths.
+Rules applied in parallel to the entries of a list, rules that don't overlap, the
+diamond and Church-Rosser properties of a relation, and the two orders in which paths on
+the two components of a pair can be composed.
 -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.CompPath.AbstractReductionSystems
 
 namespace ComputationalPaths
 namespace Path
@@ -18,24 +19,46 @@ universe u
 
 /-! ## Parallel Rewriting Infrastructure -/
 
-/-- A rewrite rule: source pattern rewrites to target pattern. -/
+/-- A rewrite rule between equal elements: `lhs` is replaced by `rhs`. -/
 structure RewriteRule (A : Type u) where
   lhs : A
   rhs : A
   eq  : lhs = rhs
 
-/-- A parallel rewrite step applies multiple independent rules. -/
+/-- A parallel rewrite step on a list of elements: one rule for each entry, all applied
+at once. -/
 structure ParStep (A : Type u) where
-  src : A
-  tgt : A
+  src : List A
+  tgt : List A
   rules : List (RewriteRule A)
-  eq : src = tgt
+  src_eq : src = rules.map RewriteRule.lhs
+  tgt_eq : tgt = rules.map RewriteRule.rhs
 
-/-- Two rewrite rules are independent (non-overlapping). -/
+/-- Rules relate equal elements, so a parallel step does too. -/
+theorem ParStep.eq {A : Type u} (s : ParStep A) : s.src = s.tgt := by
+  rw [s.src_eq, s.tgt_eq]
+  exact List.map_congr_left fun r _ => r.eq
+
+/-- A parallel step uses as many rules as its source has entries. -/
+theorem ParStep.length_rules {A : Type u} (s : ParStep A) :
+    s.rules.length = s.src.length := by
+  rw [s.src_eq, List.length_map]
+
+/-- Two rewrite rules are independent if they don't overlap.  Elements of `A` have no
+subterms here, so two rules overlap exactly if they have the same left side. -/
 structure Independent (A : Type u) (r₁ r₂ : RewriteRule A) : Prop where
-  commute : ∀ (f : A → A → A), f r₁.rhs r₂.rhs = f r₁.rhs r₂.rhs
+  lhs_ne : r₁.lhs ≠ r₂.lhs
 
-/-- A parallel rewrite context: two steps that can fire independently. -/
+/-- At most one of two independent rules applies to an element. -/
+theorem Independent.not_both {A : Type u} {r₁ r₂ : RewriteRule A}
+    (h : Independent A r₁ r₂) (x : A) : ¬ (x = r₁.lhs ∧ x = r₂.lhs) :=
+  fun ⟨h₁, h₂⟩ => h.lhs_ne (h₁.symm.trans h₂)
+
+/-- A rule overlaps with itself. -/
+theorem not_independent_self {A : Type u} (r : RewriteRule A) : ¬ Independent A r r :=
+  fun h => h.lhs_ne rfl
+
+/-- Two steps, with no condition that links them. -/
 structure ParRewrite (A : Type u) where
   step1 : ComputationalPaths.Step A
   step2 : ComputationalPaths.Step A
@@ -87,21 +110,39 @@ theorem path_eq_diamond (A : Type u) :
   intro a b c hab hac
   exact ⟨c, by subst hab; exact hac, rfl⟩
 
-/-- Church-Rosser: if there are paths from a to b and a to c, then
-    there exist paths to a common target. -/
+/-- Church-Rosser: two elements that are linked by a chain of steps in either direction
+reduce, in many steps, to a common element (Baader and Nipkow, Definition 2.1.3). -/
 structure ChurchRosser (A : Type u) (R : A → A → Prop) : Prop where
-  cr : ∀ a b c, R a b → R a c → ∃ d, R b d ∧ R c d
+  cr : ∀ a b, CompPath.ARS.Conv R a b →
+    ∃ c, CompPath.ARS.Star R a c ∧ CompPath.ARS.Star R b c
+
+/-- The diamond property gives the Church-Rosser property. -/
+theorem Diamond.churchRosser {A : Type u} {R : A → A → Prop} (h : Diamond A R) :
+    ChurchRosser A R :=
+  ⟨fun _ _ => CompPath.ARS.diamond_church_rosser fun hab hac => h.diamond _ _ _ hab hac⟩
 
 /-- 5. Equality is Church-Rosser. -/
 theorem eq_church_rosser (A : Type u) :
-    ChurchRosser A (fun a b => a = b) := by
-  constructor
-  intro a b c hab hac
-  exact ⟨c, by subst hab; exact hac, rfl⟩
+    ChurchRosser A (fun a b => a = b) :=
+  (path_eq_diamond A).churchRosser
 
-/-! ## Independence and Serialization -/
+/-- The relation with the steps `0 → 1` and `0 → 2` isn't Church-Rosser. -/
+theorem not_churchRosser_fork :
+    ¬ ChurchRosser Nat (fun a b => a = 0 ∧ (b = 1 ∨ b = 2)) := by
+  intro h
+  obtain ⟨c, h₁, h₂⟩ := h.cr 1 2
+    (.bwd (b := 0) ⟨rfl, .inl rfl⟩ (.fwd ⟨rfl, .inr rfl⟩ .refl))
+  cases h₁ with
+  | refl =>
+    cases h₂ with
+    | cons s _ => exact absurd s.1 (by decide)
+  | cons s _ => exact absurd s.1 (by decide)
 
-/-- 6. Independent steps commute: applying in either order gives same result. -/
+/-! ## Serialization -/
+
+/-- 6. Two paths with the same endpoints carry the same equality, by proof irrelevance.
+Nothing here is about `Independent` rules; for steps on the two components of a pair, in
+either order, see `serialize_agree`. -/
 theorem independent_commute {A : Type u} {a b : A}
     (p : Path a b) (q : Path a b) :
     p.toEq = q.toEq := by
@@ -138,7 +179,7 @@ theorem serialize_left_eq_concPath {A : Type u} {a₁ a₂ b₁ b₂ : A}
 
 /-! ## Confluence Properties -/
 
-/-- 11. Reflexive path is confluent with any path. -/
+/-- 11. The reflexive path.  The second argument isn't used. -/
 noncomputable def confluence_refl {A : Type u} (a : A) (_p : Path a a) :
     Path a a :=
   Path.refl a

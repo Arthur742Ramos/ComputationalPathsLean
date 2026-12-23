@@ -2,12 +2,16 @@
 # Diophantine Equations via Computational Paths
 
 Pythagorean triples, Pell equations, sum-of-squares representations, linear
-Diophantine equations, and Brahmagupta–Fibonacci identity formalised through
-genuine computational path rewriting with domain-specific inductives.
+Diophantine equations and the Brahmagupta–Fibonacci identity.
 
-Every path is built from explicit `Step` witnesses — zero `Path.mk [Step.mk _ _ h] h`.
+Each path is a proved equation of numbers, recorded as a trace with one entry
+(`dioStep`), or is composed from such paths.
 
-## Main results (48 theorems / path constructions)
+## Main results
+
+- `scale_pythNorm`, `swap_pyth`: scaling and exchanging the sides of a triple.
+- `linDio_add`, `linDio_scale`: linear expressions are additive and homogeneous.
+- `brahmagupta_fibonacci`: a product of two sums of two squares is a sum of two squares.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -211,7 +215,20 @@ theorem twentyfive_sum_sq : sumSq 3 4 = 25 := by decide
 
 noncomputable def twentyfive_sum_sq_path : Path (sumSq 3 4) 25 := dioStep _ _ twentyfive_sum_sq
 
-/-- 19. Brahmagupta–Fibonacci identity (for specific small values) -/
+/-- Brahmagupta–Fibonacci identity:
+(a² + b²)(c² + d²) = (ac + bd)² + (ad − bc)², over the integers. -/
+theorem brahmagupta_fibonacci (a b c d : Int) :
+    (a * a + b * b) * (c * c + d * d) =
+      (a * c + b * d) * (a * c + b * d) + (a * d - b * c) * (a * d - b * c) := by
+  grind
+
+noncomputable def brahmagupta_fibonacci_path (a b c d : Int) :
+    Path ((a * a + b * b) * (c * c + d * d))
+      ((a * c + b * d) * (a * c + b * d) + (a * d - b * c) * (a * d - b * c)) :=
+  dioStep _ _ (brahmagupta_fibonacci a b c d)
+
+/-- 19. The Brahmagupta–Fibonacci identity for (a, b) = (1, 2) and (c, d) = (2, 1):
+5 · 5 = 4² + 3². -/
 theorem brahmagupta_1221 : sumSq 1 2 * sumSq 2 1 = sumSq 4 3 := by decide
 
 noncomputable def brahmagupta_1221_path : Path (sumSq 1 2 * sumSq 2 1) (sumSq 4 3) :=

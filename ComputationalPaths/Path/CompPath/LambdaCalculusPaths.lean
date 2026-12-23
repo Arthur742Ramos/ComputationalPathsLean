@@ -1,21 +1,24 @@
 /-
 # Lambda Calculus Paths via Computational Paths
 
-Formalizes lambda calculus rewriting as computational paths: beta reduction,
-normal forms, standardization, Church-Rosser via parallel reduction (Tait-Martin-Löf),
-and connections to the Path infrastructure from Core.
+Formalizes rewriting in the lambda calculus: beta reduction, parallel beta reduction
+(Tait-Martin-Löf), normal forms, eta reduction, weak head reduction, and connections to
+the Path infrastructure from Core.
+
+The diamond property of parallel beta, the Church-Rosser theorem and the
+standardization theorem are not proved here.  Two consequences of Church-Rosser take it
+as the hypothesis `CR_statement`.
 
 ## Main Results
 
 - Lambda terms (de Bruijn indices)
-- Substitution and its properties
+- Substitution (definition only)
 - Beta reduction as single-step rewriting
-- Parallel beta reduction
-- Diamond property for parallel beta
-- Church-Rosser theorem for beta reduction
+- Parallel beta reduction, which lies between one step and many steps of beta
 - Normal forms and their properties
-- Eta expansion/reduction
-- Standardization (head reduction)
+- Uniqueness of normal forms, given `CR_statement`
+- Eta reduction, inside any subterm
+- Weak head reduction
 - Connection to computational Path
 
 ## References
@@ -154,7 +157,8 @@ end BetaConv
 
 /-! ## Parallel Beta Reduction (Tait–Martin-Löf) -/
 
-/-- Parallel beta reduction: reduce all redexes simultaneously. -/
+/-- Parallel beta reduction: contract any set of redexes of the term, possibly none,
+simultaneously. -/
 inductive ParBeta : LTerm → LTerm → Prop where
   | var (n : Nat) : ParBeta (.var n) (.var n)
   | app {t t' s s' : LTerm} : ParBeta t t' → ParBeta s s' →
@@ -216,7 +220,7 @@ theorem lam_nf {t : LTerm} (h : BetaNF t) : BetaNF (.lam t) := by
     cases hs with
     | lam step => exact h _ ⟨step⟩
 
-/-- An application is in NF iff both parts are NF and it's not a beta-redex. -/
+/-- An application is in normal form if both parts are and the first part isn't a lambda. -/
 theorem app_nf_of_not_lam {t s : LTerm} (ht : BetaNF t) (hs : BetaNF s)
     (hnotlam : ∀ body, t ≠ .lam body) :
     BetaNF (.app t s) := by
@@ -254,75 +258,100 @@ noncomputable def freeIn (n : Nat) : LTerm → Bool
   | .app t s => freeIn n t || freeIn n s
   | .lam t => freeIn (n + 1) t
 
-/-- Eta reduction: λ(t 0) → shift(-1,0,t) when 0 ∉ FV(t). -/
+/-- One-step eta reduction: λ(t 0) → shift(-1,0,t) when 0 ∉ FV(t), in any subterm
+(Barendregt, Section 3.3). -/
 inductive EtaStep : LTerm → LTerm → Type where
   | eta (t : LTerm) (h : freeIn 0 t = false) :
       EtaStep (.lam (.app t (.var 0))) (LTerm.shift (-1) 0 t)
+  | appL {t t' s : LTerm} : EtaStep t t' → EtaStep (.app t s) (.app t' s)
+  | appR {t s s' : LTerm} : EtaStep s s' → EtaStep (.app t s) (.app t s')
+  | lam {t t' : LTerm} : EtaStep t t' → EtaStep (.lam t) (.lam t')
+
+/-- An eta step inside an application: `x (λy. z y) → x z`. -/
+theorem etaStep_inside_app :
+    Nonempty (EtaStep (.app (.var 0) (.lam (.app (.var 2) (.var 0))))
+      (.app (.var 0) (.var 1))) :=
+  ⟨.appR (.eta (.var 2) (by decide))⟩
+
+/-- `λx. x x` has no eta step, because `x` is free in the function part. -/
+theorem no_etaStep_selfApp (s : LTerm) :
+    ¬ Nonempty (EtaStep (.lam (.app (.var 0) (.var 0))) s) := by
+  rintro ⟨h⟩
+  cases h with
+  | eta _ h => exact absurd h (by decide)
+  | lam h =>
+    cases h with
+    | appL h => cases h
+    | appR h => cases h
 
 /-- Beta-eta step: union of beta and eta steps. -/
 inductive BetaEtaStep : LTerm → LTerm → Type where
   | beta : BetaStep t s → BetaEtaStep t s
   | eta : EtaStep t s → BetaEtaStep t s
 
-/-! ## Standardization (Head Reduction) -/
+/-! ## Weak head reduction
 
-/-- Head reduction: only reduce the head redex. -/
+There is no rule under a lambda, so this is weak head reduction.  In Barendregt's head
+reduction `λx. (λy. y) x` still has a head redex; here it has none. -/
+
+/-- Weak head reduction: contract the redex at the head of an application, never under a
+lambda. -/
 inductive HeadStep : LTerm → LTerm → Type where
   | beta (body arg : LTerm) :
       HeadStep (.app (.lam body) arg) (LTerm.betaBody body arg)
   | appHead {t t' s : LTerm} :
       HeadStep t t' → HeadStep (.app t s) (.app t' s)
 
-/-- Multi-step head reduction. -/
+/-- Multi-step weak head reduction. -/
 inductive HeadStar : LTerm → LTerm → Prop where
   | refl : HeadStar t t
   | cons : HeadStep t s → HeadStar s u → HeadStar t u
 
-/-- Head step is a beta step. -/
+/-- A weak head step is a beta step. -/
 def head_is_beta : HeadStep t s → BetaStep t s
   | .beta body arg => .beta body arg
   | .appHead h => .appL (head_is_beta h)
 
-/-- Multi-step head reduction implies multi-step beta. -/
+/-- Multi-step weak head reduction implies multi-step beta. -/
 theorem head_star_is_beta_star : HeadStar t s → BetaStar t s := by
   intro h
   induction h with
   | refl => exact .refl
   | cons step _ ih => exact .cons (head_is_beta step) ih
 
-/-- Head normal form: no head redex. -/
+/-- Weak head normal form: no weak head step is possible. -/
 noncomputable def HeadNF (t : LTerm) : Prop := ∀ s, ¬Nonempty (HeadStep t s)
 
-/-- Variables are head normal forms. -/
+/-- Variables are weak head normal forms. -/
 theorem var_head_nf (n : Nat) : HeadNF (.var n) := by
   intro s hs
   cases hs with
   | intro h => cases h
 
-/-- Lambdas are head normal forms (head reduction doesn't go under binders). -/
+/-- Lambdas are weak head normal forms, also those that aren't head normal forms, such as
+`λx. (λy. y) x`. -/
 theorem lam_head_nf (t : LTerm) : HeadNF (.lam t) := by
   intro s hs
   cases hs with
   | intro h => cases h
 
-/-- Beta NF implies Head NF. -/
+/-- A beta normal form is a weak head normal form. -/
 theorem beta_nf_head_nf {t : LTerm} (h : BetaNF t) : HeadNF t := by
   intro s hs
   cases hs with
   | intro hs =>
     exact h s ⟨head_is_beta hs⟩
 
-/-! ## Church-Rosser via conversion join -/
+/-! ## Consequences of Church-Rosser -/
 
--- The full Church-Rosser proof requires the substitution lemma for ParBeta.
--- We state the key intermediate results that would compose into the full proof.
+-- A proof of Church-Rosser needs the substitution lemma for ParBeta, which isn't here.
 
-/-- If `t` converts to `s`, they reduce to a common reduct (Church-Rosser).
-    This is the key consequence of confluence. -/
+/-- The statement of the Church-Rosser theorem: if `t` converts to `s`, they reduce to a
+common reduct.  It is used as a hypothesis below and is not proved here. -/
 noncomputable def CR_statement : Prop :=
   ∀ t s : LTerm, BetaConv t s → ∃ u, BetaStar t u ∧ BetaStar s u
 
-/-- Normal forms are unique (consequence of CR). -/
+/-- Normal forms are unique, given the Church-Rosser theorem. -/
 theorem nf_unique_of_cr (hCR : CR_statement) {t nf1 nf2 : LTerm}
     (h1 : BetaStar t nf1) (hn1 : BetaNF nf1)
     (h2 : BetaStar t nf2) (hn2 : BetaNF nf2) : nf1 = nf2 := by
@@ -331,7 +360,7 @@ theorem nf_unique_of_cr (hCR : CR_statement) {t nf1 nf2 : LTerm}
   obtain ⟨u, hu1, hu2⟩ := hCR nf1 nf2 conv
   rw [nf_star_eq hn1 hu1, nf_star_eq hn2 hu2]
 
-/-- In a CR system, conversion to a NF means reduction to it. -/
+/-- Conversion to a normal form means reduction to it, given the Church-Rosser theorem. -/
 theorem nf_reduces_of_cr (hCR : CR_statement) {t nf : LTerm}
     (hconv : BetaConv t nf) (hnf : BetaNF nf) : BetaStar t nf := by
   obtain ⟨u, hu1, hu2⟩ := hCR t nf hconv

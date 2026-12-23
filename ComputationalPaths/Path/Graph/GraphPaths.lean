@@ -1,19 +1,23 @@
 /-
-# Graphs as Path Systems
+# Simple graphs, walks and paths between vertices
 
-This module models graphs as computational path systems: vertices as types,
-edges as Steps, walks as Paths, connectivity via path existence, graph
-morphisms as path-preserving maps, subgraph paths, and complement graphs.
+Simple graphs given by a symmetric, irreflexive relation on vertices, with walks,
+connectivity, graph morphisms, subgraphs and complements.
+
+Walks are not computational paths.  A walk is a list of vertices in which neighbours are
+adjacent, and it can join different vertices.  A `Path a b` between vertices says that
+`a = b`; the lemmas about such paths don't mention edges.
 
 ## Key Constructions
 
 | Definition/Theorem                | Description                                    |
 |-----------------------------------|------------------------------------------------|
-| `Graph`                           | Graph with adjacency and Path witnesses        |
-| `Walk`                            | Walk as computational Path over vertices        |
-| `Connected`                       | Connectivity via walk existence                |
-| `GraphMorphism`                   | Edge-preserving maps with Path witnesses       |
-| `Subgraph`                        | Subgraph with inherited path structure         |
+| `Graph`                           | Simple graph given by its adjacency relation   |
+| `Walk`                            | List of vertices, neighbours being adjacent    |
+| `Connected`                       | Existence of a walk between two vertices       |
+| `not_connected_of_edgeless`       | Without edges, only equal vertices are connected |
+| `GraphMorphism`                   | Maps of vertices that keep adjacency           |
+| `Subgraph`                        | Vertices and edges chosen from a graph         |
 
 ## References
 
@@ -32,29 +36,47 @@ universe u v
 
 /-! ## Graph definition -/
 
-/-- A graph with vertex type V and adjacency predicate, plus symmetry witness. -/
+/-- A simple graph on the vertices V: a symmetric adjacency relation without loops. -/
 structure Graph (V : Type u) where
   adj : V → V → Prop
   adj_symm : ∀ {u v : V}, adj u v → adj v u
   adj_irrefl : ∀ (v : V), ¬ adj v v
 
-/-- An edge step witnessing adjacency as a computational Step. -/
+/-- Two vertices and a Boolean mark.  No graph is involved, so the mark is not checked
+against an adjacency relation. -/
 structure EdgeStep (V : Type u) where
   src : V
   tgt : V
-  adj_witness : Bool  -- adjacency marker
+  adj_witness : Bool  -- unchecked mark
 
-/-- A walk in a graph as a list of vertices with Path coherence. -/
+/-- Neighbours in the list are related by `adj`. -/
+def Consecutive {V : Type u} (adj : V → V → Prop) : List V → Prop
+  | [] => True
+  | [_] => True
+  | u :: v :: l => adj u v ∧ Consecutive adj (v :: l)
+
+/-- A walk in a graph from `s` to `t`: a list of vertices that starts at `s` and ends at `t`,
+with an edge between any two neighbours in the list (Diestel, Section 1.3). -/
 structure Walk {V : Type u} (G : Graph V) (s t : V) where
   vertices : List V
   start_eq : Path (vertices.head?) (some s)
   end_eq : Path (vertices.getLast?) (some t)
+  edges : Consecutive G.adj vertices
 
 /-- The trivial walk staying at one vertex. -/
 noncomputable def Walk.trivial {V : Type u} (G : Graph V) (v : V) : Walk G v v :=
   { vertices := [v]
     start_eq := Path.refl (some v)
-    end_eq := Path.refl (some v) }
+    end_eq := Path.refl (some v)
+    edges := True.intro }
+
+/-- The walk along one edge. -/
+noncomputable def Walk.ofAdj {V : Type u} {G : Graph V} {u v : V} (h : G.adj u v) :
+    Walk G u v :=
+  { vertices := [u, v]
+    start_eq := Path.refl (some u)
+    end_eq := Path.refl (some v)
+    edges := ⟨h, True.intro⟩ }
 
 /-- Walk length as number of edges. -/
 noncomputable def Walk.length {V : Type u} {G : Graph V} {s t : V} (w : Walk G s t) : Nat :=
@@ -102,30 +124,60 @@ noncomputable def GraphMorphism.comp {V : Type u} {W : Type v} {X : Type u}
   { mapV := fun v => g.mapV (f.mapV v)
     preserves_adj := fun h => g.preserves_adj (f.preserves_adj h) }
 
-/-- A morphism maps vertices via congrArg coherence. -/
+/-- A morphism maps each entry of the trace of a path between vertices. -/
 theorem morphism_congrArg_coherence {V : Type u} {W : Type v}
     {G : Graph V} {H : Graph W}
     (f : GraphMorphism G H) {a b : V} (p : Path a b) :
-    Path.congrArg f.mapV p = Path.congrArg f.mapV p :=
+    (Path.congrArg f.mapV p).steps = p.steps.map (Step.map f.mapV) :=
   rfl
 
 /-! ## Subgraph -/
 
-/-- A subgraph defined by a vertex predicate. -/
+/-- A subgraph: some of the vertices, and some of the edges between them. -/
 structure Subgraph {V : Type u} (G : Graph V) where
   vertexPred : V → Prop
-  adj_closed : ∀ {u v : V}, vertexPred u → vertexPred v → G.adj u v → G.adj u v
+  adj : V → V → Prop
+  adj_symm : ∀ {u v : V}, adj u v → adj v u
+  adj_sub : ∀ {u v : V}, adj u v → G.adj u v
+  adj_vertex : ∀ {u v : V}, adj u v → vertexPred u
 
-/-- Subgraph adjacency is inherited. -/
+/-- An edge of a subgraph is an edge of the graph, and its ends are vertices of the
+subgraph. -/
 theorem subgraph_adj_inherited {V : Type u} {G : Graph V} (S : Subgraph G)
-    {u v : V} (hu : S.vertexPred u) (hv : S.vertexPred v) (h : G.adj u v) :
-    G.adj u v :=
-  S.adj_closed hu hv h
+    {u v : V} (h : S.adj u v) :
+    G.adj u v ∧ S.vertexPred u ∧ S.vertexPred v :=
+  ⟨S.adj_sub h, S.adj_vertex h, S.adj_vertex (S.adj_symm h)⟩
 
-/-- Full subgraph (all vertices). -/
+/-- Full subgraph (all vertices and all edges). -/
 noncomputable def fullSubgraph {V : Type u} (G : Graph V) : Subgraph G :=
   { vertexPred := fun _ => True
-    adj_closed := fun _ _ h => h }
+    adj := G.adj
+    adj_symm := G.adj_symm
+    adj_sub := fun h => h
+    adj_vertex := fun _ => True.intro }
+
+/-- The subgraph induced by a set of vertices: all edges of the graph between them. -/
+def inducedSubgraph {V : Type u} (G : Graph V) (P : V → Prop) : Subgraph G :=
+  { vertexPred := P
+    adj := fun u v => P u ∧ P v ∧ G.adj u v
+    adj_symm := fun ⟨hu, hv, h⟩ => ⟨hv, hu, G.adj_symm h⟩
+    adj_sub := fun h => h.2.2
+    adj_vertex := fun h => h.1 }
+
+/-- The subgraph with all vertices and no edges. -/
+def edgelessSubgraph {V : Type u} (G : Graph V) : Subgraph G :=
+  { vertexPred := fun _ => True
+    adj := fun _ _ => False
+    adj_symm := fun h => h
+    adj_sub := fun h => h.elim
+    adj_vertex := fun h => h.elim }
+
+/-- The same vertices can carry different subgraphs. -/
+theorem fullSubgraph_ne_edgeless {V : Type u} {G : Graph V} {u v : V} (h : G.adj u v) :
+    fullSubgraph G ≠ edgelessSubgraph G := by
+  intro he
+  have : (edgelessSubgraph G).adj u v := he ▸ (h : (fullSubgraph G).adj u v)
+  exact this
 
 /-! ## Degree and neighborhood -/
 
@@ -133,7 +185,7 @@ noncomputable def fullSubgraph {V : Type u} (G : Graph V) : Subgraph G :=
 noncomputable def neighborhood {V : Type u} (G : Graph V) (v : V) : V → Prop :=
   fun u => G.adj v u
 
-/-- Neighborhood symmetry: u in N(v) iff v in N(u). -/
+/-- Neighborhood symmetry: if u is in N(v), then v is in N(u). -/
 theorem neighborhood_symm {V : Type u} (G : Graph V) (u v : V) :
     neighborhood G v u → neighborhood G u v :=
   G.adj_symm
@@ -145,18 +197,38 @@ theorem connected_refl {V : Type u} (G : Graph V) (v : V) :
     Connected G v v :=
   ⟨Walk.trivial G v⟩
 
+/-- Adjacent vertices are connected. -/
+theorem connected_of_adj {V : Type u} {G : Graph V} {u v : V} (h : G.adj u v) :
+    Connected G u v :=
+  ⟨Walk.ofAdj h⟩
+
+/-- In a graph without edges, different vertices aren't connected. -/
+theorem not_connected_of_edgeless {V : Type u} {G : Graph V} (hG : ∀ u v, ¬ G.adj u v)
+    {s t : V} (hne : s ≠ t) : ¬ Connected G s t := by
+  rintro ⟨vertices, hs, ht, hw⟩
+  have hs := hs.toEq
+  have ht := ht.toEq
+  match vertices, hs, ht, hw with
+  | [_], hs, ht, _ => exact hne (Option.some.inj (hs.symm.trans ht))
+  | _ :: _ :: _, _, _, hw => exact hG _ _ hw.1
+
+/-- A graph without edges on two or more vertices isn't fully connected. -/
+theorem not_fullyConnected_of_edgeless {V : Type u} {G : Graph V}
+    (hG : ∀ u v, ¬ G.adj u v) {s t : V} (hne : s ≠ t) : ¬ FullyConnected G :=
+  fun h => not_connected_of_edgeless hG hne (h s t)
+
 /-- Trivial walk has length 0. -/
 theorem trivial_walk_length {V : Type u} (G : Graph V) (v : V) :
     (Walk.trivial G v).length = 0 := by
   simp [Walk.length, Walk.trivial]
 
-/-- Path composition corresponds to walk concatenation at the type level. -/
+/-- The equality of a composite path is the composite of the equalities. -/
 theorem path_trans_coherence {V : Type u} {a b c : V}
     (p : Path a b) (q : Path b c) :
     (Path.trans p q).proof = p.proof.trans q.proof :=
   rfl
 
-/-- Path symmetry inverts walks. -/
+/-- The equality of an inverse path is the inverse equality. -/
 theorem path_symm_coherence {V : Type u} {a b : V}
     (p : Path a b) :
     (Path.symm p).proof = p.proof.symm :=
@@ -178,11 +250,12 @@ theorem comp_morphism_congrArg {V : Type u} {W : Type v} {X : Type u}
   simp [GraphMorphism.comp]
   rfl
 
-/-- Transport along a vertex path preserves type families. -/
+/-- Transport along a vertex path and back is the identity. -/
 theorem transport_vertex_path {V : Type u} {D : V → Type v}
     {a b : V} (p : Path a b) (x : D a) :
-    Path.transport p x = Path.transport p x :=
-  rfl
+    Path.transport (Path.symm p) (Path.transport p x) = x := by
+  cases p with
+  | mk _ h => cases h; rfl
 
 /-- congrArg distributes over trans for graph morphisms. -/
 theorem congrArg_trans_graph {V : Type u} {W : Type v}
@@ -211,7 +284,7 @@ noncomputable def complementGraph {V : Type u} [DecidableEq V] (G : Graph V)
     adj_symm := fun ⟨hne, hnadj⟩ => ⟨fun h => hne h.symm, fun h => hnadj (G.adj_symm h)⟩
     adj_irrefl := fun _v ⟨hne, _⟩ => hne rfl }
 
-/-- Complement of complement restores adjacency for connected vertices. -/
+/-- Adjacent vertices aren't adjacent in the complement. -/
 theorem complement_adj_not_adj {V : Type u} [DecidableEq V] (G : Graph V)
     (adj_dec : ∀ u v, Decidable (G.adj u v))
     {u v : V} (_hne : u ≠ v) (h : G.adj u v) :

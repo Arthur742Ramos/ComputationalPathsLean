@@ -1,9 +1,11 @@
 /-
 # Identity Type Structure via Computational Paths
 
-J-eliminator via paths, based path induction, characterization of identity
-in product/sum/function types, Hedberg's theorem aspects, decidable equality
-path properties.
+J-eliminator for equalities and for the equality that a path carries, based path
+induction, paths in product, sum and function types, and transport.
+
+Lean's equality is proof-irrelevant, so Hedberg's theorem is immediate here and
+decidability plays no part in it.
 
 ## References
 
@@ -48,16 +50,26 @@ theorem basedPathInd_refl {A : Type u} (a : A)
     (prefl : P a rfl) :
     basedPathInd a P prefl rfl = prefl := rfl
 
-/-- J-eliminator at the Path level: any property true at refl is true for all paths. -/
+/-- J for paths, for properties of the underlying equality: if such a property holds at
+`rfl`, it holds for every path.  For properties of the whole path this fails, because they
+can look at the trace (`pathJ_fails_for_traces`). -/
 theorem pathJ {A : Type u} {a b : A}
-    (p : Path a b) (P : Path a b → Prop)
-    (prefl : ∀ q : Path a b, P q) : P p :=
-  prefl p
+    (p : Path a b) (P : (c : A) → a = c → Prop)
+    (prefl : P a rfl) : P b p.toEq :=
+  J P prefl p.toEq
 
+/-- For loops: a property of the underlying equality that holds at `rfl` holds for every
+loop. -/
 theorem pathJ_apply {A : Type u} {a : A}
-    (P : Path a a → Prop)
-    (huniv : ∀ q : Path a a, P q)
-    (q : Path a a) : P q := huniv q
+    (P : a = a → Prop) (prefl : P rfl)
+    (q : Path a a) : P q.toEq := prefl
+
+/-- "The trace is empty" holds for the reflexive path but not for all loops, so a property
+of paths that holds at `refl` need not hold for all paths. -/
+theorem pathJ_fails_for_traces {A : Type u} (a : A) :
+    ∃ P : (b : A) → Path a b → Prop, P a (Path.refl a) ∧ ¬ ∀ (b : A) (p : Path a b), P b p :=
+  ⟨fun _ p => p.steps = [], rfl, fun h =>
+    List.cons_ne_nil _ _ (h a (Path.mk [Step.mk a a rfl] rfl))⟩
 
 /-! ## Identity in product types -/
 
@@ -190,7 +202,8 @@ theorem happly_symm {A : Type u} {B : Type v} {f g : A → B}
 
 /-! ## Decidable equality path properties -/
 
-/-- Hedberg's lemma aspect: all Eq-proofs for decidable types are equal. -/
+/-- Any two proofs of `a = b` are equal.  This is the conclusion of Hedberg's theorem, but
+here it is proof irrelevance and holds for every type: decidability isn't used. -/
 theorem hedberg_eq {A : Type u} [DecidableEq A]
     {a b : A} (p q : a = b) : p = q := by
   apply Subsingleton.elim
@@ -199,7 +212,7 @@ theorem hedberg_eq {A : Type u} [DecidableEq A]
 theorem path_toEq_unique {A : Type u} {a b : A} (p q : Path a b) :
     p.toEq = q.toEq := rfl
 
-/-- Decidable equality gives a canonical path. -/
+/-- The one-step path of an equality.  Decidability isn't used. -/
 noncomputable def decEqPath {A : Type u} [DecidableEq A] (a b : A) (h : a = b) : Path a b :=
   Path.mk [Step.mk _ _ h] h
 
@@ -228,7 +241,16 @@ theorem transport_fun {A : Type u} {B C : A → Type v}
     fun b => Path.transport (D := C) p (f (Path.transport (D := B) (Path.symm p) b)) := by
   cases p with | mk _ proof => cases proof; rfl
 
-/-- Transport in sigma type (simplified). -/
+/-- Transport of a dependent pair whose type varies along the path: the first component is
+transported in its own family. -/
+theorem transport_sigma_family_fst {A : Type u} {B : A → Type v} {C : (a : A) → B a → Type v}
+    {a₁ a₂ : A} (p : Path a₁ a₂) (x : Σ b : B a₁, C a₁ b) :
+    (Path.transport (D := fun a => Σ b : B a, C a b) p x).1 =
+      Path.transport (D := B) p x.1 := by
+  cases p with | mk _ proof => cases proof; rfl
+
+/-- Transport of a dependent pair in a constant family keeps the first component.  For a
+family that varies see `transport_sigma_family_fst`. -/
 theorem transport_sigma_fst {A : Type u} {B : A → Type v}
     {a₁ a₂ : A} (p : Path a₁ a₂) (x : Sigma B) :
     (Path.transport (D := fun _ => Sigma B) p x).1 = x.1 := by

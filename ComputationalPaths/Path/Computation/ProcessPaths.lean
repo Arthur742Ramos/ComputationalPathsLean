@@ -1,9 +1,8 @@
 /-
 # Process Algebra via Computational Paths
 
-CCS-like processes with action prefixing as steps, parallel composition
-of paths, restriction/relabeling, bisimulation as path equivalence,
-and trace semantics — all grounded in the computational-paths framework.
+Labelled transition systems with CCS-like actions, paths between pairs of states,
+strong bisimulation, and restriction and relabelling of traces.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -40,7 +39,7 @@ structure ParState (S : Type u) where
 structure ProcLTS (L : Type u) (S : Type u) where
   trans : S → Act L → S → Prop
 
-/-- A process trace: sequence of visible actions. -/
+/-- A process trace: a list of actions, `tau` included. -/
 noncomputable def ProcTrace (L : Type u) := List (Act L)
 
 /-! ## Process Path Constructions -/
@@ -126,33 +125,62 @@ noncomputable def trace_assoc {L : Type u} (t₁ t₂ t₃ : List (Act L)) :
 
 /-! ## Bisimulation via Paths -/
 
-/-- A bisimulation relation over an LTS. -/
+/-- A strong bisimulation over an LTS: related states can do the same actions and stay
+related (Milner, "Communication and Concurrency", Chapter 4).  Every action counts, `tau`
+included. -/
 structure Bisim {L S : Type u} (lts : ProcLTS L S) (R : S → S → Prop) where
-  sim_forth : ∀ s₁ s₂ s₁', R s₁ s₂ → lts.trans s₁ (Act.tau) s₁' →
-    ∃ s₂', lts.trans s₂ (Act.tau) s₂' ∧ R s₁' s₂'
-  sim_back  : ∀ s₁ s₂ s₂', R s₁ s₂ → lts.trans s₂ (Act.tau) s₂' →
-    ∃ s₁', lts.trans s₁ (Act.tau) s₁' ∧ R s₁' s₂'
+  sim_forth : ∀ s₁ s₂ (a : Act L) s₁', R s₁ s₂ → lts.trans s₁ a s₁' →
+    ∃ s₂', lts.trans s₂ a s₂' ∧ R s₁' s₂'
+  sim_back  : ∀ s₁ s₂ (a : Act L) s₂', R s₁ s₂ → lts.trans s₂ a s₂' →
+    ∃ s₁', lts.trans s₁ a s₁' ∧ R s₁' s₂'
 
 /-- 12. Identity relation is always a bisimulation. -/
 theorem id_bisim {L S : Type u} (lts : ProcLTS L S) :
     Bisim lts (fun s₁ s₂ => s₁ = s₂) := by
   constructor
-  · intro s₁ s₂ s₁' heq ht
+  · intro s₁ s₂ a s₁' heq ht
     exact ⟨s₁', by rw [← heq]; exact ht, rfl⟩
-  · intro s₁ s₂ s₂' heq ht
+  · intro s₁ s₂ a s₂' heq ht
     exact ⟨s₂', by rw [heq]; exact ht, rfl⟩
 
-/-- 13. Reflexivity of bisimulation equivalence via Path. -/
+/-- The converse of a bisimulation is a bisimulation. -/
+theorem Bisim.converse {L S : Type u} {lts : ProcLTS L S} {R : S → S → Prop}
+    (h : Bisim lts R) : Bisim lts (fun s₁ s₂ => R s₂ s₁) :=
+  ⟨fun s₁ s₂ a s₁' => h.sim_back s₂ s₁ a s₁', fun s₁ s₂ a s₂' => h.sim_forth s₂ s₁ a s₂'⟩
+
+/-- The composite of two bisimulations is a bisimulation. -/
+theorem Bisim.comp {L S : Type u} {lts : ProcLTS L S} {R Q : S → S → Prop}
+    (hR : Bisim lts R) (hQ : Bisim lts Q) :
+    Bisim lts (fun s₁ s₃ => ∃ s₂, R s₁ s₂ ∧ Q s₂ s₃) := by
+  constructor
+  · rintro s₁ s₃ a s₁' ⟨s₂, h₁₂, h₂₃⟩ ht
+    obtain ⟨s₂', ht₂, h₁₂'⟩ := hR.sim_forth _ _ _ _ h₁₂ ht
+    obtain ⟨s₃', ht₃, h₂₃'⟩ := hQ.sim_forth _ _ _ _ h₂₃ ht₂
+    exact ⟨s₃', ht₃, s₂', h₁₂', h₂₃'⟩
+  · rintro s₁ s₃ a s₃' ⟨s₂, h₁₂, h₂₃⟩ ht
+    obtain ⟨s₂', ht₂, h₂₃'⟩ := hQ.sim_back _ _ _ _ h₂₃ ht
+    obtain ⟨s₁', ht₁, h₁₂'⟩ := hR.sim_back _ _ _ _ h₁₂ ht₂
+    exact ⟨s₁', ht₁, s₂', h₁₂', h₂₃'⟩
+
+/-- No bisimulation relates a state that can act to one that can't. -/
+theorem Bisim.not_rel_of_stuck {L S : Type u} {lts : ProcLTS L S} {R : S → S → Prop}
+    (h : Bisim lts R) {s₁ s₁' s₂ : S} {a : Act L} (ht : lts.trans s₁ a s₁')
+    (hs : ∀ b s, ¬ lts.trans s₂ b s) : ¬ R s₁ s₂ := by
+  intro hR
+  obtain ⟨s₂', ht₂, _⟩ := h.sim_forth _ _ _ _ hR ht
+  exact hs _ _ ht₂
+
+/-- 13. The reflexive path at a state.  For bisimulations see `id_bisim`. -/
 noncomputable def bisim_refl_path {S : Type u} (s : S) :
     Path s s :=
   Path.refl s
 
-/-- 14. Symmetry of bisimulation equivalence via Path. -/
+/-- 14. The inverse of a path between states.  For bisimulations see `Bisim.converse`. -/
 noncomputable def bisim_symm_path {S : Type u} {s₁ s₂ : S} (p : Path s₁ s₂) :
     Path s₂ s₁ :=
   p.symm
 
-/-- 15. Transitivity of bisimulation equivalence via Path. -/
+/-- 15. The composite of paths between states.  For bisimulations see `Bisim.comp`. -/
 noncomputable def bisim_trans_path {S : Type u} {s₁ s₂ s₃ : S}
     (p : Path s₁ s₂) (q : Path s₂ s₃) : Path s₁ s₃ :=
   p.trans q
@@ -232,14 +260,17 @@ theorem parPath_symm_toEq {S : Type u} {l₁ l₂ r₁ r₂ : S}
   cases pl with | mk sl eql => cases pr with | mk sr eqr =>
   cases eql; cases eqr; rfl
 
-/-- 25. Parallel path transports along component paths. -/
+/-- 25. Transport along a parallel path is transport along the left component and then the
+right one. -/
 theorem parPath_transport {S : Type u} (D : ParState S → Type u)
     {l₁ l₂ r₁ r₂ : S}
     (pl : Path l₁ l₂) (pr : Path r₁ r₂)
     (x : D (ParState.mk l₁ r₁)) :
     Path.transport (D := D) (parPath pl pr) x =
-      Path.transport (D := D) (parPath pl pr) x :=
-  rfl
+      Path.transport (D := D) (parPath_right pr)
+        (Path.transport (D := D) (parPath_left pl) x) := by
+  cases pl with | mk sl eql => cases pr with | mk sr eqr =>
+  cases eql; cases eqr; rfl
 
 end ProcessPaths
 end Computation

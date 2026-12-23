@@ -1,25 +1,29 @@
 /-
-# Coherence Traces: 2-cell and 3-cell rewrite traces for monoidal coherence
+# Pentagon, triangle and rebracketing of path composites
 
-This module demonstrates the crown jewel of computational paths: explicit
-2-cell and 3-cell rewrite traces for monoidal category coherence. We show:
+This module writes out the two routes of the pentagon and of the triangle as chains
+of rewrite steps, and shows which bracketings of a composite are linked by
+reassociation.
 
-1. The pentagon identity as a 5-step Path of associator applications.
-2. The triangle identity as a 3-step Path of associator + unitor.
-3. Mac Lane coherence: any two parallel coherence paths are RwEq-equivalent.
+`RwEq` and `Rw` relate any two raw paths with the same endpoints
+(`Path/Rewrite/TraceCollapse.lean`), so a statement of the form `RwEq p q` below says
+nothing beyond the endpoints: only the steps in its proof carry information.  The
+statements about `Reassoc` can fail.
 
-All coherence proofs carry visible, extractable rewrite traces —
-something unique to the computational paths framework.
+The traces are lists of labels written by hand.  They describe the steps of the proofs
+next to them and are not computed from these proofs.
 
 ## Key Results
 
-- `pentagonTrace`: 5-step explicit trace for the pentagon identity.
-- `triangleTrace`: 3-step explicit trace for the triangle identity.
-- `pentagon_rw`: pentagon as a multi-step `Rw` proof.
-- `triangle_rw`: triangle as a multi-step `Rw` proof.
-- `coherence_parallel_rweq`: Mac Lane coherence — any two parallel
-  coherence paths are RwEq-equivalent (the key theorem).
-- `coherence_3cell`: 3-cell witnessing homotopy between coherence paths.
+- `pentagon_left_path`, `pentagon_right_path`: the two routes of the pentagon, with two
+  and three steps.
+- `triangle_top_right`, `triangle_left`: the two routes of the triangle.
+- `pentagonTrace`, `triangleTrace`: labels for the steps of these routes.
+- `macLane_coherence_any_bracketing`: two bracketings are linked by reassociation if and
+  only if they compose the same paths in the same order.
+
+The part of Mac Lane's coherence theorem that says that all diagrams of associators and
+unitors commute compares different chains of reassociations.  It is not proved here.
 
 ## References
 
@@ -54,12 +58,13 @@ structure CoherenceStep where
   description : String
   deriving Inhabited, Repr
 
-/-- A coherence trace: sequence of labeled steps. -/
+/-- A coherence trace: a list of labels.  Nothing ties it to a derivation. -/
 noncomputable def CoherenceTraceData : Type := List CoherenceStep
 
 /-! ## Pentagon identity trace -/
 
-/-- The 5-step trace for the pentagon identity.
+/-- Labels, written by hand, for the five steps on the two routes of the pentagon: two
+steps on the left route and three on the right one.
 
 The pentagon identity states that the following diagram commutes:
 ```
@@ -80,10 +85,10 @@ is `trans_assoc`. The 5 steps are:
 1. `((pq)r)s → (pq)(rs)` — outer associator
 2. `(pq)(rs) → p(q(rs))` — inner associator
 Then the other side:
-3. `((pq)r)s → (p(qr))s` — left associator under congr_right
+3. `((pq)r)s → (p(qr))s` — left associator under congr_left
 4. `(p(qr))s → p((qr)s)` — outer associator
-5. `p((qr)s) → p(q(rs))` — inner associator under congr_left
-Both sides arrive at `p(q(rs))`, showing the pentagon commutes. -/
+5. `p((qr)s) → p(q(rs))` — inner associator under congr_right
+Both routes end at `p(q(rs))`; see `pentagon_left_path` and `pentagon_right_path`. -/
 noncomputable def pentagonTrace : CoherenceTraceData :=
   [ { rule := "trans_assoc"
       description := "((p⬝q)⬝r)⬝s ▷ (p⬝q)⬝(r⬝s)  [outer α]" }
@@ -125,21 +130,21 @@ theorem pentagon_right_path {a b c d e : A}
     · exact Step.trans_assoc p (trans q r) s
   · exact Step.trans_congr_right p (Step.trans_assoc q r s)
 
-/-- Pentagon coherence: left and right paths are RwEq-equivalent. -/
+/-- The `RwEq` given by the left route of the pentagon. -/
 noncomputable def pentagon_coherence {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     RwEq (trans (trans (trans p q) r) s)
          (trans p (trans q (trans r s))) :=
   rweq_of_rw (pentagon_left_path p q r s)
 
-/-- Pentagon coherence using the right route explicitly. -/
+/-- The `RwEq` given by the right route of the pentagon. -/
 noncomputable def pentagon_coherence_right {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     RwEq (trans (trans (trans p q) r) s)
          (trans p (trans q (trans r s))) :=
   rweq_of_rw (pentagon_right_path p q r s)
 
-/-- Left and right pentagon routes compose to a coherent loop. -/
+/-- The left route of the pentagon followed by the right one backwards. -/
 noncomputable def pentagon_left_right_coherence {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     RwEq (trans (trans (trans p q) r) s)
@@ -147,7 +152,7 @@ noncomputable def pentagon_left_right_coherence {a b c d e : A}
   rweq_trans (pentagon_coherence p q r s)
     (rweq_symm (pentagon_coherence_right p q r s))
 
-/-- The explicit pentagon trace is sound at the `RwEq` level. -/
+/-- The left route again.  The statement doesn't mention `pentagonTrace`. -/
 noncomputable def pentagonTrace_soundness {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     RwEq (trans (trans (trans p q) r) s)
@@ -163,7 +168,8 @@ noncomputable def pentagon_coherence' {a b c d e : A}
 
 /-! ## Triangle identity trace -/
 
-/-- The 3-step trace for the triangle identity.
+/-- Labels, written by hand, for the three steps on the two routes of the triangle: two on
+the first route and one on the second.
 
 The triangle identity states:
 ```
@@ -208,7 +214,7 @@ theorem triangle_left {a b c : A}
        (trans p q) :=
   rw_of_step (Step.trans_congr_left q (Step.trans_refl_right p))
 
-/-- Triangle coherence: both paths are RwEq-equivalent. -/
+/-- The `RwEq` given by the route through the associator. -/
 noncomputable def triangle_coherence {a b c : A}
     (p : Path a b) (q : Path b c) :
     RwEq (trans (trans p (refl b)) q)
@@ -229,7 +235,7 @@ noncomputable def triangle_coherence_right {a b c : A}
          (trans p q) :=
   rweq_of_rw (triangle_top_right p q)
 
-/-- Left and right triangle routes compose to a coherent loop. -/
+/-- One route of the triangle followed by the other one backwards. -/
 noncomputable def triangle_left_right_coherence {a b c : A}
     (p : Path a b) (q : Path b c) :
     RwEq (trans (trans p (refl b)) q)
@@ -237,7 +243,8 @@ noncomputable def triangle_left_right_coherence {a b c : A}
   rweq_trans (triangle_coherence_right p q)
     (rweq_symm (triangle_coherence_left p q))
 
-/-- The explicit triangle trace is sound at the `RwEq` level. -/
+/-- The route through the associator again.  The statement doesn't mention
+`triangleTrace`. -/
 noncomputable def triangleTrace_soundness {a b c : A}
     (p : Path a b) (q : Path b c) :
     RwEq (trans (trans p (refl b)) q)
@@ -251,18 +258,17 @@ noncomputable def triangle_coherence' {a b c : A}
          (trans p q) :=
   CoherenceDerived.rweq_triangle_full p q
 
-/-! ## Mac Lane coherence: parallel coherence paths are RwEq-equivalent -/
+/-! ## Rebracketing longer composites -/
 
-/-- Two parallel associator paths agree: both sides of the pentagon
-    reach the same normal form `p ⬝ (q ⬝ (r ⬝ s))`. -/
+/-- The composite `((pq)r)s` is related to `p(q(rs))`.  This is the common source and target
+of the two routes of the pentagon; the routes themselves are not compared. -/
 noncomputable def coherence_parallel_rweq {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     RwEq (trans (trans (trans p q) r) s)
          (trans p (trans q (trans r s))) :=
   CoherenceDerived.rweq_pentagon_full p q r s
 
-/-- Any two ways of fully right-associating a 5-fold composition agree.
-    We show `((pq)r)(st) → p(q(r(st)))`. -/
+/-- For five paths, `((pq)r)(st)` is related to `p(q(r(st)))`. -/
 noncomputable def coherence_5fold {a b c d e f : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e)
     (t : Path e f) :
@@ -270,64 +276,131 @@ noncomputable def coherence_5fold {a b c d e f : A}
          (trans p (trans q (trans r (trans s t)))) :=
   PathAlgebraDerived.rweq_trans_four_assoc p q r (trans s t)
 
-/-! ## 3-cells: homotopies between coherence paths
-
-A 3-cell is a witness that two 2-cells (coherence paths) are
-themselves equal up to rewriting. In our framework, this is
-an RwEq between two RwEq proofs' representative paths. -/
-
-/-- The two sides of the pentagon identity (left path and right path)
-    are equal as 1-cells. This is the content of Mac Lane coherence. -/
+/-- The same relation as `coherence_parallel_rweq`.  Despite the name this is a 2-cell: a
+3-cell would compare the two routes of the pentagon, as `pentagonCoherence` in
+`Path/OmegaGroupoid.lean` does. -/
 noncomputable def coherence_3cell_pentagon {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     RwEq (trans (trans (trans p q) r) s)
          (trans p (trans q (trans r s))) :=
   coherence_parallel_rweq p q r s
 
-/-- The triangle and pentagon together determine all coherence:
-    any two bracketings of a path composition are RwEq-equivalent.
-    This is the computational-paths formulation of Mac Lane's coherence theorem. -/
-noncomputable def macLane_coherence_any_bracketing {a b c d : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (trans (trans p q) r) (trans p (trans q r)) :=
-  rweq_of_step (Step.trans_assoc p q r)
+/-- A bracketing of a composite of paths: a binary tree with paths as leaves. -/
+inductive Bracketing : A → A → Type u
+  | leaf {a b : A} (p : Path a b) : Bracketing a b
+  | node {a b c : A} (s : Bracketing a b) (t : Bracketing b c) : Bracketing a c
 
-/-- Extended Mac Lane coherence: all bracketings of a 4-fold composition
-    are RwEq-equivalent. Shown by reduction to the fully right-associated form. -/
-noncomputable def macLane_coherence_4fold_all {a b c d e : A}
+/-- A nonempty list of composable paths. -/
+inductive PathChain : A → A → Type u
+  | one {a b : A} (p : Path a b) : PathChain a b
+  | cons {a b c : A} (p : Path a b) (l : PathChain b c) : PathChain a c
+
+/-- Concatenation of composable lists. -/
+def PathChain.append : {a b c : A} → PathChain a b → PathChain b c → PathChain a c
+  | _, _, _, .one p, m => .cons p m
+  | _, _, _, .cons p l, m => .cons p (l.append m)
+
+theorem PathChain.append_assoc {a b c d : A} (l : PathChain a b) (m : PathChain b c)
+    (n : PathChain c d) : (l.append m).append n = l.append (m.append n) := by
+  induction l with
+  | one p => rfl
+  | cons p l ih => exact _root_.congrArg (PathChain.cons p) (ih m)
+
+/-- The bracketing to the right. -/
+def PathChain.toRight : {a b : A} → PathChain a b → Bracketing a b
+  | _, _, .one p => .leaf p
+  | _, _, .cons p l => .node (.leaf p) l.toRight
+
+/-- The composite path that a bracketing describes. -/
+noncomputable def Bracketing.comp : {a b : A} → Bracketing a b → Path a b
+  | _, _, .leaf p => p
+  | _, _, .node s t => trans s.comp t.comp
+
+/-- The paths that a bracketing composes, in order. -/
+def Bracketing.chain : {a b : A} → Bracketing a b → PathChain a b
+  | _, _, .leaf p => .one p
+  | _, _, .node s t => s.chain.append t.chain
+
+/-- Bracketings that are linked by reassociating composites, inside a larger one or not. -/
+inductive Reassoc : {a b : A} → Bracketing a b → Bracketing a b → Prop
+  | refl {a b : A} (s : Bracketing a b) : Reassoc s s
+  | symm {a b : A} {s t : Bracketing a b} : Reassoc s t → Reassoc t s
+  | trans {a b : A} {s t u : Bracketing a b} : Reassoc s t → Reassoc t u → Reassoc s u
+  | assoc {a b c d : A} (s : Bracketing a b) (t : Bracketing b c) (u : Bracketing c d) :
+      Reassoc (.node (.node s t) u) (.node s (.node t u))
+  | node {a b c : A} {s s' : Bracketing a b} {t t' : Bracketing b c} :
+      Reassoc s s' → Reassoc t t' → Reassoc (.node s t) (.node s' t')
+
+/-- Joining two bracketings to the right and rebracketing to the right. -/
+theorem PathChain.toRight_append {a b c : A} (l : PathChain a b) (m : PathChain b c) :
+    Reassoc (.node l.toRight m.toRight) (l.append m).toRight := by
+  induction l with
+  | one p => exact .refl _
+  | cons p l ih => exact .trans (.assoc _ _ _) (.node (.refl _) (ih m))
+
+/-- Every bracketing can be reassociated to the right. -/
+theorem Bracketing.reassoc_toRight {a b : A} (s : Bracketing a b) :
+    Reassoc s s.chain.toRight := by
+  induction s with
+  | leaf p => exact .refl _
+  | node s t ihs iht => exact .trans (.node ihs iht) (s.chain.toRight_append t.chain)
+
+/-- Reassociation keeps the paths and their order. -/
+theorem Reassoc.chain_eq {a b : A} {s t : Bracketing a b} (h : Reassoc s t) :
+    s.chain = t.chain := by
+  induction h with
+  | refl => rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | assoc s t u => exact PathChain.append_assoc _ _ _
+  | node _ _ ih₁ ih₂ => simp only [Bracketing.chain, ih₁, ih₂]
+
+/-- Two bracketings are linked by reassociation if and only if they compose the same paths
+in the same order.  Mac Lane's theorem says in addition that any two such links agree;
+that part is not proved here. -/
+theorem macLane_coherence_any_bracketing {a b : A} (s t : Bracketing a b) :
+    Reassoc s t ↔ s.chain = t.chain :=
+  ⟨Reassoc.chain_eq, fun h =>
+    .trans s.reassoc_toRight (h ▸ .symm t.reassoc_toRight)⟩
+
+/-- The other four bracketings of four paths are linked by reassociation to `p(q(rs))`. -/
+theorem macLane_coherence_4fold_all {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    -- bracketing 1: ((pq)r)s
-    -- bracketing 2: (p(qr))s
-    -- bracketing 3: p((qr)s)
-    -- bracketing 4: (pq)(rs)
-    -- bracketing 5: p(q(rs))
-    -- All five are RwEq-equivalent (we show 1 ≈ 5)
-    RwEq (trans (trans (trans p q) r) s)
-         (trans p (trans q (trans r s))) :=
-  CoherenceDerived.rweq_pentagon_full p q r s
+    let right : Bracketing a e := .node (.leaf p) (.node (.leaf q) (.node (.leaf r) (.leaf s)))
+    -- ((pq)r)s
+    Reassoc (.node (.node (.node (.leaf p) (.leaf q)) (.leaf r)) (.leaf s)) right ∧
+    -- (p(qr))s
+    Reassoc (.node (.node (.leaf p) (.node (.leaf q) (.leaf r))) (.leaf s)) right ∧
+    -- p((qr)s)
+    Reassoc (.node (.leaf p) (.node (.node (.leaf q) (.leaf r)) (.leaf s))) right ∧
+    -- (pq)(rs)
+    Reassoc (.node (.node (.leaf p) (.leaf q)) (.node (.leaf r) (.leaf s))) right := by
+  simp only [macLane_coherence_any_bracketing]
+  exact ⟨rfl, rfl, rfl, rfl⟩
 
-/-! ## Coherence trace extraction -/
+/-! ## Labels for the two routes of the pentagon -/
 
-/-- Extract the trace from the pentagon left path (2 steps). -/
+/-- Labels, written by hand, for the two steps of `pentagon_left_path`. -/
 noncomputable def pentagonLeftTrace : CoherenceTraceData :=
   [ { rule := "trans_assoc", description := "((pq)r)s → (pq)(rs)" }
   , { rule := "trans_assoc", description := "(pq)(rs) → p(q(rs))" }
   ]
 
-/-- Extract the trace from the pentagon right path (3 steps). -/
+/-- Labels, written by hand, for the three steps of `pentagon_right_path`. -/
 noncomputable def pentagonRightTrace : CoherenceTraceData :=
   [ { rule := "trans_assoc + congr_left", description := "((pq)r)s → (p(qr))s" }
   , { rule := "trans_assoc", description := "(p(qr))s → p((qr)s)" }
   , { rule := "trans_assoc + congr_right", description := "p((qr)s) → p(q(rs))" }
   ]
 
-/-- The left path has 2 steps. -/
+/-- The first list has two labels. -/
 theorem pentagonLeftTrace_length : pentagonLeftTrace.length = 2 := by rfl
 
-/-- The right path has 3 steps. -/
+/-- The second list has three labels. -/
 theorem pentagonRightTrace_length : pentagonRightTrace.length = 3 := by rfl
 
-/-- Both traces arrive at the same target, witnessing Mac Lane coherence. -/
+/-- The two lists have five labels together.  This counts labels only; that both routes end
+at `p(q(rs))` is in the types of `pentagon_left_path` and `pentagon_right_path`. -/
 theorem pentagonTraces_agree : pentagonLeftTrace.length + pentagonRightTrace.length = 5 := by
   rfl
 

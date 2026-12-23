@@ -1,21 +1,29 @@
 import ComputationalPaths.Path.Basic.Core
 /-
-# Strip Lemma for Confluence
+# Strip lemma and joinability of paths
 
-This module develops the strip lemma (also known as the "diamond-to-confluence"
-lifting lemma) for the computational-path rewriting system.  The strip lemma
-states that if a single step can always be closed against another single step
-(local confluence / diamond property), then a single step can be closed against
-any multi-step chain.  Iterating then gives full confluence.
+The strip lemma says: if any two steps from the same source can be joined with at most
+one step on each side, then one step can be joined with any chain of steps, again with at
+most one step at the end of the chain.  Confluence follows.  `strip_of_diamond` states it
+for `Step` and `Rw`; `DiamondProperties.diamond_strip` has a version for any relation.
+
+Joining with *many* steps on each side (local confluence) is not enough for this; there
+Newman's lemma needs termination.
+
+On raw paths joinability is no restriction: `Rw` relates any two parallel paths
+(`TraceCollapse.lean`), so any two are joinable (`joinable_any`).  The examples below show
+which rules do the joining.  Confluence with content is proved for abstract expressions,
+in `GroupoidConfluence.lean`.
 
 ## Main Results
 
-- `DiamondWitness`, `StripWitness`: packaging for diamond/strip closings
-- `strip_preserves_toEq`: the strip join preserves propositional equality
-- `Joinable`: Prop-level joinability and its algebraic properties
+- `strip_of_diamond`: the strip lemma
+- `DiamondWitness`, `StripWitness`: a common reduct of two paths, under two names
+- `strip_preserves_toEq`: both sides of a peak carry the same equality
+- `Joinable`: joinability as a proposition, and its algebraic properties
 - `join_lift_symm_prop`, `join_lift_trans_*`: lifting joinability
-- `unique_normal_form_of_rweq`: uniqueness of normal forms up to RwEq
-- Concrete strip closings for canonical path-algebra rules
+- `unique_normal_form_of_rweq`: uniqueness of normal forms in the sense of `IsNormal`
+- Joins for the groupoid rules
 
 ## References
 
@@ -40,9 +48,9 @@ universe u
 
 variable {A : Type u} {a b : A}
 
-/-! ## Diamond Property -/
+/-! ## Common reducts -/
 
-/-- Witness structure for a diamond closing. -/
+/-- A common reduct of two paths, by many steps on each side. -/
 structure DiamondWitness {A : Type u} {a b : A}
     (q r : Path a b) where
   meet : Path a b
@@ -77,9 +85,10 @@ noncomputable def DiamondWitness.symm {A : Type u} {a b : A}
     {q r : Path a b} (d : DiamondWitness q r) : DiamondWitness r q :=
   { meet := d.meet, left := d.right, right := d.left }
 
-/-! ## Strip Property -/
+/-! ## Strip closings -/
 
-/-- Witness structure for a strip closing. -/
+/-- A common reduct of two paths.  The data are the same as in `DiamondWitness`: neither
+side is limited to one step. -/
 structure StripWitness {A : Type u} {a b : A}
     (q r : Path a b) where
   meet : Path a b
@@ -116,9 +125,33 @@ noncomputable def StripWitness.comp {A : Type u} {a b : A}
   , left_rw := s₁.left_rw
   , right_rw := h ▸ s₂.right_rw }
 
+/-! ## The strip lemma -/
+
+/-- **Strip lemma.**  Suppose that any two steps from the same path can be joined with at
+most one step on each side.  Then a step `p → q` and a chain `p →* r` can be joined, with
+at most one step from `r`. -/
+theorem strip_of_diamond
+    (hD : ∀ {p q r : Path a b}, Step p q → Step p r →
+      ∃ s, (q = s ∨ Nonempty (Step q s)) ∧ (r = s ∨ Nonempty (Step r s)))
+    {p q r : Path a b} (hq : Step p q) (hr : Rw p r) :
+    ∃ s, Rw q s ∧ (r = s ∨ Nonempty (Step r s)) := by
+  induction hr with
+  | refl => exact ⟨q, Rw.refl q, .inr ⟨hq⟩⟩
+  | tail _ h ih =>
+    obtain ⟨s, hqs, rfl | hs⟩ := ih
+    · exact ⟨_, rw_trans hqs (rw_of_step h), .inl rfl⟩
+    · obtain ⟨hs⟩ := hs
+      obtain ⟨t, hst, hrt⟩ := hD hs h
+      refine ⟨t, ?_, hrt⟩
+      rcases hst with rfl | hst
+      · exact hqs
+      · obtain ⟨hst⟩ := hst
+        exact rw_trans hqs (rw_of_step hst)
+
 /-! ## Preservation Theorems -/
 
-/-- The strip join preserves propositional equality. -/
+/-- The two ends of a peak, one step and a chain from the same path, carry the same
+equality.  No join is constructed. -/
 def strip_preserves_toEq {p q r : Path a b}
     (hstep : Step (A := A) p q)
     (hrw : Rw (A := A) (a := a) (b := b) p r) :
@@ -154,6 +187,10 @@ theorem rw_determines_toEq {p q₁ q₂ : Path a b}
 noncomputable def Joinable {A : Type u} {a b : A} (p q : Path a b) : Prop :=
   ∃ s : Path a b, Rw p s ∧ Rw q s
 
+/-- Any two parallel raw paths are joinable, because `Rw` relates them already. -/
+theorem joinable_any (p q : Path a b) : Joinable p q :=
+  ⟨q, QuotientPathInduction.rw_any p q, Rw.refl q⟩
+
 /-- Joinability is reflexive. -/
 theorem join_refl_prop (p : Path a b) : Joinable p p :=
   ⟨p, Rw.refl p, Rw.refl p⟩
@@ -174,7 +211,7 @@ theorem joinable_of_rw {p q : Path a b}
     (h : Rw p q) : Joinable p q :=
   ⟨q, h, Rw.refl q⟩
 
-/-- If p = q (definitionally equal paths), then they are joinable. -/
+/-- If p = q, then they are joinable. -/
 theorem joinable_of_eq {p q : Path a b}
     (h : p = q) : Joinable p q := by
   subst h; exact join_refl_prop p
@@ -218,7 +255,7 @@ theorem join_lift_trans_both {c : A} {p₁ p₂ : Path a b} {q₁ q₂ : Path b 
 
 /-! ## Normal Form Uniqueness -/
 
-/-- Normal forms are unique up to RwEq. -/
+/-- Two paths that satisfy `IsNormal` are equal, related by `RwEq` or not. -/
 noncomputable def unique_normal_form_of_rweq
     {p q : Path a b}
     (_h : RwEq p q)
@@ -241,7 +278,7 @@ theorem normalization_confluence (p q : Path a b) :
     Path.normalize p = Path.normalize q := by
   simp [Path.normalize]
 
-/-! ## Concrete Strip Closings -/
+/-! ## Joins for the groupoid rules -/
 
 /-- Symmetry-symmetry strip: `symm (symm p)` joins with `p`. -/
 theorem strip_symm_symm (p : Path a b) :
@@ -323,8 +360,8 @@ theorem stripWidth_of_isNormal {p : Path a b} (h : IsNormal p) :
     stripWidth p = 1 := by
   unfold IsNormal at h; rw [h]; simp [stripWidth, Path.stepChain]
 
-/-- Width is monotone under Rw: rewriting can only change width
-(but the toEq is preserved). -/
+/-- Rewriting keeps the underlying equality.  It doesn't keep the width, which can go up or
+down. -/
 theorem stripWidth_rw_toEq {p q : Path a b}
     (h : Rw p q) : p.toEq = q.toEq :=
   rw_toEq h

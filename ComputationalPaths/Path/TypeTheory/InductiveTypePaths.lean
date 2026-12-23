@@ -184,13 +184,26 @@ theorem natHylo_zero_toEq {X : Type u} (z : X) (s : X → X)
 
 /-! ## Fusion laws as path equalities -/
 
-/-- Catamorphism fusion: if h is an algebra hom, h ∘ cata = cata'. -/
+/-- Catamorphism fusion: if h is an algebra hom, h ∘ cata = cata'.  The first map can be
+any homomorphism from the initial algebra; the catamorphism of `A` is the only one. -/
 noncomputable def cata_fusion (A B : NatAlg) (h : NatAlgHom A B)
     (hA : NatAlgHom NatAlg.initial A)
-    (n : Nat)
-    (heq : h.map (hA.map n) = (natCata B) n) :
+    (n : Nat) :
     Path (h.map (hA.map n)) (natCata B n) :=
-  Path.mk [Step.mk _ _ heq] heq
+  natCata_unique B
+    { map := fun n => h.map (hA.map n)
+      map_zero := (_root_.congrArg h.map hA.map_zero).trans h.map_zero
+      map_succ := fun x => (_root_.congrArg h.map (hA.map_succ x)).trans (h.map_succ _) } n
+
+/-- Doubling is the catamorphism with step `k ↦ k + 2`, by fusion of doubling with the
+identity. -/
+noncomputable def double_eq_cata (n : Nat) :
+    Path (A := Nat) (2 * n) (natCata { Carrier := Nat, zero := 0, succ := fun k => k + 2 } n) :=
+  cata_fusion NatAlg.initial { Carrier := Nat, zero := 0, succ := fun k => k + 2 }
+    { map := fun (n : Nat) => (2 * n : Nat)
+      map_zero := rfl
+      map_succ := fun x => Nat.mul_succ 2 x }
+    { map := fun n => n, map_zero := rfl, map_succ := fun _ => rfl } n
 
 /-- Catamorphism identity law: fold with initial algebra constructors is identity. -/
 noncomputable def cata_id_path (n : Nat) :
