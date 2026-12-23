@@ -1,11 +1,23 @@
+import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Deformation.MaurerCartanPaths
 import ComputationalPaths.Deformation.LInfinityPaths
+import Mathlib.Algebra.Ring.Basic
+import Mathlib.Algebra.Ring.Associator
 
 /-!
 # Deformation path infrastructure
 
-This module packages Maurer-Cartan and L-infinity constructions as a single
-path-preserving deformation interface.
+The L-infinity algebra of a differential in a ring: the differential of an odd element
+is the anticommutator with `D`, that of an even element is the commutator. The bracket of
+two odd elements is the anticommutator `x y + y x`, and `x x` is half of the bracket of `x`
+with itself. The Maurer-Cartan elements are those of `MaurerCartanPaths`.
+
+## Key Results
+
+- `ofDifferential`: the L-infinity algebra of a differential
+- `curvatureAgrees`, `toLInfinityMaurerCartan`: the two notions of a solution agree
+- `differential_squared`: the square of the differential is the commutator with `D²`
+- `no_data_of_idempotent`: it isn't zero for an idempotent matrix
 -/
 
 namespace ComputationalPaths
@@ -15,63 +27,82 @@ open Path
 
 universe u
 
-/-- Compatibility package between DGLie and truncated L-infinity path models. -/
-structure PathPreservingDeformationData (A : Type u) where
-  dg : MaurerCartanPaths.DGLiePathData A
-  linf : LInfinityPaths.LInfinityPathData A
-  addCompat : ∀ x y : A, Path (linf.add x y) (dg.add x y)
-  zeroCompat : Path linf.zero dg.zero
-  differentialCompat : ∀ x : A, Path (linf.l1 x) (dg.diff x)
-  bracketCompat : ∀ x y : A, Path (linf.l2 x y) (dg.bracket x y)
+variable {R : Type u} [Ring R]
 
-namespace PathPreservingDeformationData
+/-- The differential of an odd element. -/
+def oddDifferential (D : R) : R →+ R := AddMonoidHom.mulLeft D + AddMonoidHom.mulRight D
 
-variable {A : Type u} (D : PathPreservingDeformationData A)
+/-- The differential of an even element. -/
+def evenDifferential (D : R) : R →+ R := AddMonoidHom.mulLeft D - AddMonoidHom.mulRight D
 
-noncomputable def differentialCompatCancelLeft (x : A) :
-    RwEq
-      (Path.trans (Path.symm (D.differentialCompat x)) (D.differentialCompat x))
-      (Path.refl (D.dg.diff x)) :=
-  rweq_cmpA_inv_left (D.differentialCompat x)
+/-- The square of the differential is the commutator with `D²`. -/
+noncomputable def differential_squared (D x : R) :
+    Path (evenDifferential D (oddDifferential D x)) (D * D * x - x * (D * D)) :=
+  Path.stepChain (by
+    show D * (D * x + x * D) - (D * x + x * D) * D = _
+    rw [mul_add, add_mul]
+    simp only [mul_assoc]
+    abel)
 
-noncomputable def bracketCompatCancelLeft (x y : A) :
-    RwEq
-      (Path.trans (Path.symm (D.bracketCompat x y)) (D.bracketCompat x y))
-      (Path.refl (D.dg.bracket x y)) :=
-  rweq_cmpA_inv_left (D.bracketCompat x y)
+/-- The L-infinity algebra of a differential. The bracket of two odd elements is the
+anticommutator, that of an odd and an even element is the commutator. -/
+noncomputable def ofDifferential (D : R) (hD : D * D = 0) :
+    LInfinityPaths.LInfinityPathData R R R where
+  l1 := oddDifferential D
+  l1' := evenDifferential D
+  l2 := AddMonoidHom.mul + AddMonoidHom.mul.flip
+  square := fun x => x * x
+  l2' := AddMonoidHom.mul - AddMonoidHom.mul.flip
+  squareAdd := fun x y => Path.stepChain (by
+    show (x + y) * (x + y) = x * x + y * y + (x * y + y * x)
+    rw [add_mul, mul_add, mul_add]
+    abel)
+  bracketSelf := fun _ => Path.refl _
+  l1Squared := fun x => Path.trans (differential_squared D x)
+    (Path.stepChain (by rw [hD, zero_mul, mul_zero, sub_zero]))
+  leibniz := fun x => Path.stepChain (by
+    show D * (x * x) - x * x * D = -(x * (D * x + x * D) - (D * x + x * D) * x)
+    rw [mul_add, add_mul]
+    simp only [mul_assoc]
+    abel)
+  jacobi := fun x => Path.stepChain (by
+    show x * (x * x) - x * x * x = 0
+    rw [mul_assoc, sub_self])
+  jacobiMixed := fun x y => Path.stepChain (by
+    show x * (x * y + y * x) - (x * y + y * x) * x + (y * (x * x) - x * x * y) = 0
+    rw [mul_add, add_mul]
+    simp only [mul_assoc]
+    abel)
 
-/-- Convert a DGLie Maurer-Cartan element to the compatible L-infinity one. -/
-noncomputable def toLInfinityMaurerCartan
-    (mc : MaurerCartanPaths.MaurerCartanElement D.dg) :
-    LInfinityPaths.MaurerCartanElement D.linf where
+/-- The two curvatures agree. -/
+noncomputable def curvatureAgrees (D : R) (hD : D * D = 0) (x : R) :
+    Path (LInfinityPaths.curvature (ofDifferential D hD) x) (MaurerCartanPaths.curvature D x) :=
+  Path.refl _
+
+/-- A solution for the ring is one for the L-infinity algebra. -/
+noncomputable def toLInfinityMaurerCartan {D : R} (hD : D * D = 0)
+    (mc : MaurerCartanPaths.MaurerCartanElement D) :
+    LInfinityPaths.MaurerCartanElement (ofDifferential D hD) where
   element := mc.element
-  equation :=
-    Path.trans
-      (D.linf.addPath
-        (D.differentialCompat mc.element)
-        (D.bracketCompat mc.element mc.element))
-      (Path.trans
-        (D.addCompat (D.dg.diff mc.element) (D.dg.bracket mc.element mc.element))
-        (Path.trans
-          mc.equation
-          (Path.symm D.zeroCompat)))
+  equation := Path.trans (curvatureAgrees D hD mc.element) mc.equation
 
-/-- Primitive normalization step for converted MC equations. -/
-noncomputable def toLInfinityStep
-    (mc : MaurerCartanPaths.MaurerCartanElement D.dg) :
-    Path.Step
-      (Path.trans (toLInfinityMaurerCartan D mc).equation (Path.refl D.linf.zero))
-      (toLInfinityMaurerCartan D mc).equation :=
-  Path.Step.trans_refl_right (toLInfinityMaurerCartan D mc).equation
+/-- A solution for the L-infinity algebra deforms `D` to a differential. -/
+theorem deformed_differential {D : R} (hD : D * D = 0)
+    (mc : LInfinityPaths.MaurerCartanElement (ofDifferential D hD)) :
+    (D + mc.element) * (D + mc.element) = 0 :=
+  (MaurerCartanPaths.isMaurerCartan_iff hD _).1
+    ((curvatureAgrees D hD mc.element).toEq.symm.trans mc.equation.toEq)
 
-noncomputable def toLInfinityRweq
-    (mc : MaurerCartanPaths.MaurerCartanElement D.dg) :
-    RwEq
-      (Path.trans (toLInfinityMaurerCartan D mc).equation (Path.refl D.linf.zero))
-      (toLInfinityMaurerCartan D mc).equation :=
-  rweq_of_step (toLInfinityStep D mc)
-
-end PathPreservingDeformationData
+/-- For an idempotent matrix instead of a differential no L-infinity algebra has these
+differentials. -/
+theorem no_data_of_idempotent :
+    ¬ ∃ L : LInfinityPaths.LInfinityPathData (Matrix (Fin 2) (Fin 2) Int)
+        (Matrix (Fin 2) (Fin 2) Int) (Matrix (Fin 2) (Fin 2) Int),
+      L.l1 = oddDifferential !![1, 0; 0, 0] ∧ L.l1' = evenDifferential !![1, 0; 0, 0] := by
+  rintro ⟨L, h1, h2⟩
+  have h := (L.l1Squared !![0, 1; 0, 0]).toEq
+  rw [h1, h2, (differential_squared _ _).toEq] at h
+  exact absurd h (by decide)
 
 end Deformation
 end ComputationalPaths
