@@ -5,6 +5,10 @@ The category of types and functions with `Prop` as the object of truth values.  
 classifier, the logical operations, power objects, the hyperdoctrine of subsets with quantifiers,
 and the forcing relation, all in the sense of `CategoricalLogic/PathInfrastructure.lean`.
 
+Two laws of the model are given as computational paths: the characteristic map of a subset is the
+predicate that defines it (`typeOmega_chi_path`), and `U` forces `φ` exactly when `φ` follows from
+an element of `U` (`typeForcing_path`).
+
 The last section shows what the laws exclude: a one-point object of truth values, the
 Beck-Chevalley condition for all commutative squares, and "everything is forced".
 -/
@@ -91,6 +95,12 @@ theorem typeOmega_hasTruthSets : typeOmega.HasTruthSets := by
   refine ⟨{x : X // a x}, Subtype.val, isPullback_of_exists (fun x => eq_true x.2)
     (fun b _ h => ⟨⟨b, of_eq_true h⟩, rfl, rfl⟩) (fun _ _ h _ => Subtype.ext h)⟩
 
+/-- The characteristic map of the subset `{x // a x}` is the predicate `a`. -/
+noncomputable def typeOmega_chi_path {X : Type} (a : X → Prop) :
+    Path (typeOmega.chi (A := {x : X // a x}) (B := X) Subtype.val
+      fun _ _ h => funext fun y => Subtype.ext (congrFun h y)) a :=
+  Path.stepChain (funext fun _ => propext ⟨fun ⟨x, hx⟩ => hx ▸ x.2, fun h => ⟨⟨_, h⟩, rfl⟩⟩)
+
 /-- The connectives of `Prop`. -/
 def typeLogic : InternalLogic typeCat typeTerminal typeOmega where
   products := typeProducts
@@ -173,6 +183,11 @@ def typeForcing : KripkeJoyal typeCat typeTerminal typeOmega :=
 element. -/
 theorem typeForcing_iff (U : Type) (φ : Unit → Prop) : typeForcing.forces U φ ↔ (U → φ ()) :=
   ⟨fun h u => of_eq_true (congrFun h u), fun h => funext fun u => eq_true (h u)⟩
+
+/-- `typeForcing_iff` as a path between the two statements. -/
+noncomputable def typeForcing_path (U : Type) (φ : Unit → Prop) :
+    Path (typeForcing.forces U φ) (U → φ ()) :=
+  Path.stepChain (propext (typeForcing_iff U φ))
 
 /-! ## What the laws exclude -/
 
