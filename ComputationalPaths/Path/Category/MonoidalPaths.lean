@@ -1,17 +1,17 @@
 /-
-# Monoidal Structure on Computational Paths
+# Composition of Paths, in Monoidal Notation
 
-This module develops the monoidal structure on computational paths:
-tensor of paths, unit paths, associator/unitor coherence, braiding/symmetry,
-and pentagon/triangle identities for the path tensor.
+`PathTensor p q` is the composite `Path.trans p q`, for paths that can be composed.
+For loops at one point this is a monoid.
 
-## Key Results
-
-- `PathTensor`: tensor product of paths as concatenation
-- Associator, left/right unitor coherence
-- Pentagon and triangle identities
-- Braiding/symmetry and hexagon coherence
-- Naturality of structural morphisms under RwEq
+- `associator`, `left_unitor`, `right_unitor`: composition is strictly associative
+  and unital.  These are equations between paths, not structural isomorphisms.
+- `pentagon`, `triangle`: the two ends of the pentagon and of the triangle are
+  equal.  Any two proofs of that are equal by proof irrelevance
+  (`pentagon_irrelevance`), so there is no further coherence to prove.
+- `braiding`, `hexagon_left`, `hexagon_right`: taking inverses reverses the order of
+  composition.  There is no braiding: a composite `p ⊗ q` of paths `a → b → c` has no
+  `q ⊗ p` to compare it with, and for loops the two can differ.
 
 ## References
 
@@ -31,7 +31,7 @@ universe u
 variable {A : Type u}
 variable {a b c d e f' : A}
 
-/-! ## Tensor product of paths -/
+/-! ## Composition as a tensor -/
 
 /-- The tensor product of paths is path composition (concatenation of traces). -/
 @[simp] noncomputable def PathTensor (p : Path a b) (q : Path b c) : Path a c :=
@@ -41,32 +41,32 @@ variable {a b c d e f' : A}
 @[simp] noncomputable def PathUnit (a : A) : Path a a :=
   Path.refl a
 
-/-! ## Associator coherence -/
+/-! ## Associativity -/
 
 /-- The associator: `(p ⊗ q) ⊗ r = p ⊗ (q ⊗ r)`. -/
 @[simp] theorem associator (p : Path a b) (q : Path b c) (r : Path c d) :
     PathTensor (PathTensor p q) r = PathTensor p (PathTensor q r) :=
   Path.trans_assoc p q r
 
-/-- The associator is natural in the first argument. -/
+/-- Congruence of a triple composite in the first argument. -/
 theorem associator_natural_first {p p' : Path a b} (hp : p = p')
     (q : Path b c) (r : Path c d) :
     PathTensor (PathTensor p q) r = PathTensor (PathTensor p' q) r := by
   subst hp; rfl
 
-/-- The associator is natural in the second argument. -/
+/-- Congruence of a triple composite in the second argument. -/
 theorem associator_natural_second (p : Path a b) {q q' : Path b c} (hq : q = q')
     (r : Path c d) :
     PathTensor (PathTensor p q) r = PathTensor (PathTensor p q') r := by
   subst hq; rfl
 
-/-- The associator is natural in the third argument. -/
+/-- Congruence of a triple composite in the third argument. -/
 theorem associator_natural_third (p : Path a b) (q : Path b c)
     {r r' : Path c d} (hr : r = r') :
     PathTensor (PathTensor p q) r = PathTensor (PathTensor p q) r' := by
   subst hr; rfl
 
-/-! ## Unitor coherence -/
+/-! ## Units -/
 
 /-- Left unitor: `I ⊗ p = p`. -/
 @[simp] theorem left_unitor (p : Path a b) :
@@ -78,12 +78,12 @@ theorem associator_natural_third (p : Path a b) (q : Path b c)
     PathTensor p (PathUnit b) = p :=
   Path.trans_refl_right p
 
-/-- Left unitor naturality: compatible with path substitution. -/
+/-- Congruence of composition with a unit on the left. -/
 theorem left_unitor_natural {p p' : Path a b} (h : p = p') :
     PathTensor (PathUnit a) p = PathTensor (PathUnit a) p' := by
   subst h; rfl
 
-/-- Right unitor naturality: compatible with path substitution. -/
+/-- Congruence of composition with a unit on the right. -/
 theorem right_unitor_natural {p p' : Path a b} (h : p = p') :
     PathTensor p (PathUnit b) = PathTensor p' (PathUnit b) := by
   subst h; rfl
@@ -98,15 +98,16 @@ theorem pentagon_irrelevance (p : Path a b) (q : Path b c) (r : Path c d) (s : P
     h₁ = h₂ := by
   apply Subsingleton.elim
 
-/-- Pentagon coherence: all reassociations of a fivefold tensor agree. -/
+/-- The two outer bracketings of a fivefold composite are equal. -/
 theorem pentagon_coherence
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) (t : Path e f') :
     PathTensor (PathTensor (PathTensor (PathTensor p q) r) s) t =
     PathTensor p (PathTensor q (PathTensor r (PathTensor s t))) := by
   simp [PathTensor]
 
-/-- Pentagon identity: the two standard routes from `((p ⊗ q) ⊗ r) ⊗ s`
-to `p ⊗ (q ⊗ (r ⊗ s))` are equal. -/
+/-- The two ends of the pentagon, `((p ⊗ q) ⊗ r) ⊗ s` and `p ⊗ (q ⊗ (r ⊗ s))`, are
+equal.  The two routes between them are proofs of this equation, and
+`pentagon_irrelevance` says that they agree. -/
 theorem pentagon (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     PathTensor (PathTensor (PathTensor p q) r) s =
     PathTensor p (PathTensor q (PathTensor r s)) := by
@@ -114,74 +115,83 @@ theorem pentagon (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
 
 /-! ## Triangle identity -/
 
-/-- Triangle identity: the right unitor and left unitor are compatible with the
-associator. -/
+/-- The associator at a unit in the middle. -/
 theorem triangle (p : Path a b) (q : Path b c) :
     PathTensor (PathTensor p (PathUnit b)) q =
     PathTensor p (PathTensor (PathUnit b) q) := by
   simp
 
-/-- Triangle identity (alternate form). -/
+/-- A unit in the middle can be dropped. -/
 theorem triangle_alt (p : Path a b) (q : Path b c) :
     PathTensor (PathTensor p (PathUnit b)) q =
     PathTensor p q := by
   simp
 
-/-! ## Braiding / symmetry -/
+/-! ## Inverses reverse composition -/
 
-/-- Braiding via symmetry: `symm (p ⊗ q) = symm q ⊗ symm p`. -/
+/-- The inverse of a composite: `symm (p ⊗ q) = symm q ⊗ symm p`.  Despite the name this
+isn't a braiding, which would compare `p ⊗ q` with `q ⊗ p`. -/
 theorem braiding (p : Path a b) (q : Path b c) :
     Path.symm (PathTensor p q) = PathTensor (Path.symm q) (Path.symm p) :=
   Path.symm_trans p q
 
-/-- Braiding is natural with respect to path equality. -/
+/-- Congruence of the inverse of a composite. -/
 theorem braiding_natural {p p' : Path a b} {q q' : Path b c}
     (hp : p = p') (hq : q = q') :
     Path.symm (PathTensor p q) = Path.symm (PathTensor p' q') := by
   subst hp; subst hq; rfl
 
-/-- Double braiding yields the original via symm_symm. -/
+/-- The inverse of the inverse is the path itself. -/
 theorem braiding_double (p : Path a b) :
     Path.symm (Path.symm p) = p :=
   Path.symm_symm p
 
-/-! ## Hexagon identities -/
+/-! ## Inverses of triple composites -/
 
-/-- Left hexagon: braiding distributes over the associator. -/
+/-- The inverse of `(p ⊗ q) ⊗ r`.  This isn't a hexagon identity, which needs a braiding. -/
 theorem hexagon_left (p : Path a b) (q : Path b c) (r : Path c d) :
     Path.symm (PathTensor (PathTensor p q) r) =
     PathTensor (Path.symm r) (PathTensor (Path.symm q) (Path.symm p)) := by
   rw [associator p q r, braiding p (PathTensor q r), braiding q r]
   rw [associator (Path.symm r) (Path.symm q) (Path.symm p)]
 
-/-- Right hexagon: braiding distributes over the associator (other direction). -/
+/-- The inverse of `p ⊗ (q ⊗ r)`.  This isn't a hexagon identity either. -/
 theorem hexagon_right (p : Path a b) (q : Path b c) (r : Path c d) :
     Path.symm (PathTensor p (PathTensor q r)) =
     PathTensor (Path.symm r) (PathTensor (Path.symm q) (Path.symm p)) := by
   rw [braiding p (PathTensor q r), braiding q r]
   rw [associator (Path.symm r) (Path.symm q) (Path.symm p)]
 
-/-! ## Functoriality of the tensor -/
+/-- For loops the order of composition matters, so there is no equation `p ⊗ q = q ⊗ p`:
+loops are lists of steps, and two one-step loops with different steps don't commute. -/
+theorem tensor_not_commutative :
+    ∃ p q : Path (0 : Nat) 0, PathTensor p q ≠ PathTensor q p := by
+  refine ⟨⟨[⟨0, 0, rfl⟩], rfl⟩, ⟨[⟨1, 1, rfl⟩], rfl⟩, ?_⟩
+  intro h
+  have h' := _root_.congrArg (fun p => p.steps.map (fun s => s.src)) h
+  simp [Path.trans] at h'
 
-/-- The tensor is functorial: applying congrArg on the left component. -/
+/-! ## Congruence of composition -/
+
+/-- Congruence of composition on the left. -/
 theorem tensor_congrArg_left {p p' : Path a b} (h : p = p') (q : Path b c) :
     PathTensor p q = PathTensor p' q := by
   subst h; rfl
 
-/-- The tensor is functorial: applying congrArg on the right component. -/
+/-- Congruence of composition on the right. -/
 theorem tensor_congrArg_right (p : Path a b) {q q' : Path b c} (h : q = q') :
     PathTensor p q = PathTensor p q' := by
   subst h; rfl
 
-/-- The tensor preserves congrArg. -/
+/-- Congruence of composition on both sides. -/
 theorem tensor_congrArg_both {p p' : Path a b} {q q' : Path b c}
     (hp : p = p') (hq : q = q') :
     PathTensor p q = PathTensor p' q' := by
   subst hp; subst hq; rfl
 
-/-! ## Symmetry of the monoidal unit -/
+/-! ## Inverse and square of the unit -/
 
-/-- Symmetry of the unit path is itself. -/
+/-- The unit is its own inverse. -/
 @[simp] theorem symm_unit (a : A) :
     Path.symm (PathUnit a) = PathUnit a :=
   Path.symm_refl a
@@ -219,9 +229,10 @@ theorem transport_unit {D : A → Sort u} (a : A) (x : D a) :
     Path.transport (PathUnit a) x = x :=
   Path.transport_refl x
 
-/-! ## Derived Mac Lane coherence -/
+/-! ## Further reassociations -/
 
-/-- Mac Lane coherence: any two reassociations with the same endpoints coincide. -/
+/-- Two proofs of the same reassociation are equal.  This is proof irrelevance, the same
+statement as `pentagon_irrelevance`, and not Mac Lane's coherence theorem. -/
 theorem mac_lane_coherence_general
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e)
     (h₁ h₂ : PathTensor (PathTensor (PathTensor p q) r) s =
@@ -229,7 +240,7 @@ theorem mac_lane_coherence_general
     h₁ = h₂ := by
   apply Subsingleton.elim
 
-/-- All bracketings of a triple tensor are equal. -/
+/-- The two bracketings of a triple composite are equal. -/
 @[simp] theorem triple_tensor_coherence (p : Path a b) (q : Path b c) (r : Path c d) :
     PathTensor (PathTensor p q) r = PathTensor p (PathTensor q r) :=
   associator p q r

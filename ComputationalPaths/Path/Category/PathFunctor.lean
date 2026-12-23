@@ -1,12 +1,11 @@
 /-
 # Path Functors — Functors Between Path Categories
 
-A path functor is a structure-preserving map between types that lifts to
-an action on computational paths.  Since every function `f : A → B` induces
-`Path.congrArg f : Path a b → Path (f a) (f b)` that preserves `refl`,
-`trans`, `symm`, and step structure, every function is automatically a
-path functor.  We formalize this, prove the universal property of the free
-path functor from a graph, and develop composition/identity infrastructure.
+A path functor is a function between types together with a map on paths that
+preserves `refl`, `trans` and `symm`.  Every function `f : A → B` gives one, with
+`Path.congrArg f` as the map on paths.  A function can have other path maps too:
+`PathFunctor.eraseSteps` drops the steps.  We also define the free path category on
+a graph and prove that a map of edges extends to it in exactly one way.
 
 ## Key Results
 
@@ -17,8 +16,8 @@ path functor from a graph, and develop composition/identity infrastructure.
 | `PathFunctor.id`             | Identity path functor                              |
 | `PathFunctor.comp`           | Composition of path functors                       |
 | `Graph` / `FreePath`         | Free path category on a directed graph             |
-| `FreePath.universalProperty` | Universal property of the free construction        |
-| Functoriality laws           | Preservation of refl, trans, symm, steps           |
+| `PathFunctor.eraseSteps_ne`  | The map on paths need not be `congrArg`            |
+| `FreePath.lift_unique`       | Universal property of the free construction        |
 
 ## References
 
@@ -38,9 +37,9 @@ universe u v w
 -- §1  Path Functor Definition
 -- ============================================================
 
-/-- A path functor from `A` to `B` is given by an object map `obj` and
-    a path map that is definitionally `congrArg obj`.  The structure
-    records the map and witnesses the three functoriality laws. -/
+/-- A path functor from `A` to `B`: an object map `obj` and a map on paths that
+    preserves identities, composites and inverses.  The path map need not be
+    `congrArg obj`; see `PathFunctor.eraseSteps`. -/
 structure PathFunctor (A : Type u) (B : Type v) where
   /-- The object map. -/
   obj : A → B
@@ -70,6 +69,22 @@ noncomputable def ofFun (f : A → B) : PathFunctor A B where
   map_refl := fun a => by simp [Path.congrArg, Path.refl]
   map_trans := fun p q => congrArg_trans f p q
   map_symm := fun p => congrArg_symm f p
+
+/-- The path functor of a function `f` that drops the steps of a path. -/
+def eraseSteps (f : A → B) : PathFunctor A B where
+  obj := f
+  mapPath := fun p => ⟨[], _root_.congrArg f p.proof⟩
+  map_refl := fun _ => rfl
+  map_trans := fun _ _ => rfl
+  map_symm := fun _ => rfl
+
+/-- The map on paths of a path functor need not be `congrArg` of its object map. -/
+theorem eraseSteps_ne (f : A → B) (a : A) :
+    (eraseSteps f).mapPath (Path.mk (a := a) (b := a) [Step.mk a a rfl] rfl) ≠
+      Path.congrArg f (Path.mk (a := a) (b := a) [Step.mk a a rfl] rfl) := by
+  intro h
+  have h' := _root_.congrArg (fun p => p.steps.length) h
+  simp [eraseSteps, Path.congrArg] at h'
 
 /-- The identity path functor. -/
 noncomputable def id : PathFunctor A A where
@@ -106,11 +121,11 @@ noncomputable def comp (F : PathFunctor A B) (G : PathFunctor B C) : PathFunctor
   map_symm := fun p => by
     rw [F.map_symm, G.map_symm]
 
-/-- Composition of path functors is associative on objects. -/
+/-- The object map of a composite. -/
 @[simp] theorem comp_obj (F : PathFunctor A B) (G : PathFunctor B C)
     (a : A) : (comp F G).obj a = G.obj (F.obj a) := rfl
 
-/-- Composition of path functors is associative on path maps. -/
+/-- The path map of a composite. -/
 @[simp] theorem comp_mapPath (F : PathFunctor A B) (G : PathFunctor B C)
     {a b : A} (p : Path a b) :
     (comp F G).mapPath p = G.mapPath (F.mapPath p) := rfl
@@ -269,8 +284,8 @@ theorem FreePath.lift_unique {V : Type u} {G : Graph.{u, v} V} {B : Type w}
 -- §7  Additional Path Functor Theorems
 -- ============================================================
 
-/-- A path functor preserves proof irrelevance: the toEq of mapped paths
-    matches the congruence of the original toEq. -/
+/-- The equality given by a mapped path is the congruence of the original one.  Both are
+    proofs of the same equation. -/
 theorem map_toEq' (F : PathFunctor A B) {a b : A} (p : Path a b) :
     (F.mapPath p).toEq = _root_.congrArg F.obj p.toEq :=
   Subsingleton.elim _ _
@@ -280,12 +295,12 @@ theorem map_symm_symm' (F : PathFunctor A B) {a b : A} (p : Path a b) :
     F.mapPath (Path.symm (Path.symm p)) = F.mapPath p := by
   rw [symm_symm]
 
-/-- Composition of path functors is associative. -/
+/-- Composition of path functors is associative on objects. -/
 theorem comp_assoc'
     (F : PathFunctor A B) (G : PathFunctor B C) {E : Type w} (H : PathFunctor C E) :
     (comp (comp F G) H).obj = (comp F (comp G H)).obj := rfl
 
-/-- The ofFun construction is itself functorial: it preserves composition. -/
+/-- `ofFun` preserves composition on objects.  On paths this is `congrArg_comp'`. -/
 theorem ofFun_comp' (f : A → B) (g : B → C) :
     (ofFun (fun x => g (f x))).obj = (comp (ofFun f) (ofFun g)).obj := rfl
 

@@ -1,15 +1,19 @@
 /-
 # Type Theory Syntax and Judgmental Equality via Computational Paths
 
-This module develops a deep embedding of a simple type theory (base, arrow,
-product, unit types) with its term language, typing judgments, reduction,
-and proves metatheoretic properties all witnessed by computational paths.
+This module defines the simply typed lambda calculus with base, arrow, product and
+unit types: de Bruijn terms, renaming, substitution, typing and reduction.
 
-Key design: since beta-reduction relates syntactically distinct terms
-(`app (lam b) s ≠ subst1 s b` as inductive data), paths operate on:
-(1) types, contexts, and semantic values where equalities hold definitionally,
-(2) type derivations and their coherence properties,
-(3) functorial lifting of type/context paths through semantic operations.
+* `HasType.rename`, `HasType.subst`: typing is stable under renaming and substitution.
+* `preservation`: a reduction step keeps the type.
+* `red1_parred`: a reduction step is a parallel reduction.
+
+Confluence, progress and normalization are not proved.
+
+Beta reduction relates different terms (`app (lam b) s ≠ subst1 s b` as inductive
+data), so it is a relation and not a path.  The other theorems are about paths between
+equal types, terms and contexts: the operations carry them along, and respect
+composition and inverses.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -60,7 +64,9 @@ noncomputable def rename (f : Fin n → Fin m) : Tm n → Tm m
   | .snd t     => .snd (rename f t)
   | .unit      => .unit
 
-noncomputable def shift : Tm n → Tm (n + 1) := rename Fin.castSucc
+/-- Weakening by a new innermost variable.  The new variable has index 0, as in `liftRen`
+and `exts`, so every free variable moves up by one. -/
+noncomputable def shift : Tm n → Tm (n + 1) := rename Fin.succ
 
 noncomputable def exts (sigma : Fin n → Tm m) : Fin (n + 1) → Tm (m + 1) :=
   Fin.cases (.var ⟨0, Nat.zero_lt_succ m⟩) (fun i => shift (sigma i))
@@ -90,6 +96,47 @@ inductive HasType : (Gam : Ctx) → Tm Gam.length → Ty → Prop where
   | snd   : HasType Gam p (Ty.prod A B) → HasType Gam (.snd p) B
   | unit  : HasType Gam .unit .unit
 
+/-- Typing is stable under renamings that respect the types of the variables. -/
+theorem HasType.rename {Gam : Ctx} {t : Tm Gam.length} {A : Ty} (h : HasType Gam t A) :
+    ∀ {Del : Ctx} (rho : Fin Gam.length → Fin Del.length),
+      (∀ i, Del.get (rho i) = Gam.get i) →
+      HasType Del (TypeTheorySyntaxDeep.rename rho t) A := by
+  induction h with
+  | var h => exact fun rho hr => .var ((hr _).trans h)
+  | app _ _ ih₁ ih₂ => exact fun rho hr => .app (ih₁ rho hr) (ih₂ rho hr)
+  | @lam A Gam b B _ ih =>
+    exact fun {Del} rho hr => .lam (ih (Del := A :: Del) (liftRen rho) (Fin.cases rfl hr))
+  | pair _ _ ih₁ ih₂ => exact fun rho hr => .pair (ih₁ rho hr) (ih₂ rho hr)
+  | fst _ ih => exact fun rho hr => .fst (ih rho hr)
+  | snd _ ih => exact fun rho hr => .snd (ih rho hr)
+  | unit => exact fun _ _ => .unit
+
+/-- Weakening keeps the type. -/
+theorem HasType.shift {Gam : Ctx} {t : Tm Gam.length} {A : Ty} (h : HasType Gam t A)
+    (B : Ty) : HasType (B :: Gam) (TypeTheorySyntaxDeep.shift t) A :=
+  h.rename (Del := B :: Gam) Fin.succ (fun _ => rfl)
+
+/-- Typing is stable under substitutions by terms of the right types. -/
+theorem HasType.subst {Gam : Ctx} {t : Tm Gam.length} {A : Ty} (h : HasType Gam t A) :
+    ∀ {Del : Ctx} (sigma : Fin Gam.length → Tm Del.length),
+      (∀ i, HasType Del (sigma i) (Gam.get i)) → HasType Del (substTm sigma t) A := by
+  induction h with
+  | var h => exact fun sigma hs => h ▸ hs _
+  | app _ _ ih₁ ih₂ => exact fun sigma hs => .app (ih₁ sigma hs) (ih₂ sigma hs)
+  | @lam A Gam b B _ ih =>
+    exact fun {Del} sigma hs => .lam (ih (Del := A :: Del) (exts sigma)
+      (Fin.cases (.var rfl) (fun i => (hs i).shift A)))
+  | pair _ _ ih₁ ih₂ => exact fun sigma hs => .pair (ih₁ sigma hs) (ih₂ sigma hs)
+  | fst _ ih => exact fun sigma hs => .fst (ih sigma hs)
+  | snd _ ih => exact fun sigma hs => .snd (ih sigma hs)
+  | unit => exact fun _ _ => .unit
+
+/-- Substituting a term of type `A` for the innermost variable keeps the type. -/
+theorem HasType.subst1 {Gam : Ctx} {A B : Ty} {b : Tm (Gam.length + 1)} {s : Tm Gam.length}
+    (hb : HasType (A :: Gam) b B) (hs : HasType Gam s A) :
+    HasType Gam (TypeTheorySyntaxDeep.subst1 s b) B :=
+  hb.subst _ (Fin.cases hs (fun _ => .var rfl))
+
 /-! ## Reduction -/
 
 inductive Red1 : Tm n → Tm n → Prop where
@@ -103,6 +150,27 @@ inductive Red1 : Tm n → Tm n → Prop where
   | pairR    : Red1 t t' → Red1 (.pair s t) (.pair s t')
   | fstCong  : Red1 t t' → Red1 (.fst t) (.fst t')
   | sndCong  : Red1 t t' → Red1 (.snd t) (.snd t')
+
+/-- A free variable isn't captured under a binder: `(λ. λ. x₁) x₀` reduces to `λ. x₁`,
+where `x₁` is the free variable `x₀` seen from under the binder. -/
+theorem beta_no_capture (A B : Ty) :
+    Red1 (n := 1) (.app (.lam A (.lam B (.var 1))) (.var 0)) (.lam B (.var 1)) :=
+  Red1.beta (ty := A) (b := .lam B (.var 1)) (s := .var 0)
+
+/-- Type preservation: a reduction step keeps the type. -/
+theorem preservation : ∀ {Gam : Ctx} {s t : Tm Gam.length} {A : Ty},
+    Red1 s t → HasType Gam s A → HasType Gam t A
+  | _, _, _, _, .beta, .app (.lam hb) hs => hb.subst1 hs
+  | _, _, _, _, .fstBeta, .fst (.pair hs _) => hs
+  | _, _, _, _, .sndBeta, .snd (.pair _ ht) => ht
+  | _, _, _, _, .appL r, .app hs ht => .app (preservation r hs) ht
+  | _, _, _, _, .appR r, .app hs ht => .app hs (preservation r ht)
+  | Gam, _, _, _, .lamBody (ty := ty) r, .lam hb =>
+      .lam (preservation (Gam := ty :: Gam) r hb)
+  | _, _, _, _, .pairL r, .pair hs ht => .pair (preservation r hs) ht
+  | _, _, _, _, .pairR r, .pair hs ht => .pair hs (preservation r ht)
+  | _, _, _, _, .fstCong r, .fst h => .fst (preservation r h)
+  | _, _, _, _, .sndCong r, .snd h => .snd (preservation r h)
 
 /-- Parallel reduction. -/
 inductive ParRed : Tm n → Tm n → Prop where
@@ -149,7 +217,10 @@ noncomputable def tmTag : Tm n → Nat
   | .snd _     => 5
   | .unit      => 6
 
-/-- Simple base-type interpretation. -/
+/-- A number read off the shape of a term: follow the head of applications, pairs and
+projections to a variable, and return 0 at a `lam` or `unit`.  This is not a semantics:
+it ignores arguments and types, doesn't use `semTy`, and isn't kept by reduction
+(`interpBase_not_invariant`). -/
 noncomputable def interpBase : Tm n → (Fin n → Nat) → Nat
   | .var i,     env => env i
   | .app s _,   env => interpBase s env
@@ -159,6 +230,11 @@ noncomputable def interpBase : Tm n → (Fin n → Nat) → Nat
   | .snd t,     env => interpBase t env
   | .unit,      _   => 0
 
+/-- `(λ. x₀) x₀` reduces to `x₀`, but their `interpBase` values differ. -/
+theorem interpBase_not_invariant : ∃ (s t : Tm 1) (env : Fin 1 → Nat),
+    Red1 s t ∧ interpBase s env ≠ interpBase t env :=
+  ⟨.app (.lam .base (.var 0)) (.var 0), .var 0, fun _ => 1, Red1.beta, Nat.zero_ne_one⟩
+
 /-- subst1 as a function on the substituted term. -/
 noncomputable def subst1_fun (b : Tm (n + 1)) : Tm n → Tm n :=
   fun s => subst1 s b
@@ -166,11 +242,9 @@ noncomputable def subst1_fun (b : Tm (n + 1)) : Tm n → Tm n :=
 /-!
 ## Theorems 1–75
 
-All paths here operate on types, natural numbers, Lean types, and
-other domains where propositional equality holds. The point: each
-syntactic operation (substitution, weakening, typing, interpretation)
-is a *function*, and `congrArg` / `trans` / `symm` lift equalities
-through these functions to establish coherence of the metatheory.
+Most of these paths join equal types, terms, contexts or numbers.  Each
+syntactic operation (substitution, weakening, `interpBase`) is a function, so
+`congrArg` carries paths through it, and respects `trans` and `symm`.
 -/
 
 -- ═══════════════════════════════════════════════════════════
@@ -417,7 +491,7 @@ theorem shift_trans (p : Path s t) (q : Path t u) :
   Path.congrArg_trans shift p q
 
 -- ═══════════════════════════════════════════════════════════
--- §5. Interpretation coherence (Theorems 46–55)
+-- §5. Paths through interpBase, tmSize and tmTag (Theorems 46–55)
 -- ═══════════════════════════════════════════════════════════
 
 -- Theorem 46: Interpretation congruence
@@ -593,7 +667,7 @@ theorem subst1_refl (b : Tm (n + 1)) (s : Tm n) :
     subst1_cong b (Path.refl s) = Path.refl (subst1 s b) := by
   simp [subst1_cong, subst1_fun]
 
--- Theorem 74: Shift then size = size then shift-size (composition)
+-- Theorem 74: Carrying a path through `tmSize ∘ shift` in one step or in two
 theorem shift_size_comp (p : Path s t) :
     Path.congrArg (fun tm => tmSize (shift tm)) p =
       Path.congrArg tmSize (Path.congrArg shift p) :=

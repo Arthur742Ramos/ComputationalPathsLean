@@ -9,7 +9,9 @@ universe u
 `SpAlgExpr` is a language of terms for spectral sequences, and `SpAlgStep` lists
 rewrite rules between them.  The rules are assumed, not proved from filtered
 complexes.  A convergence rule only rewrites a page to a term `converges E H`: it
-names the target and proves no convergence.  Signs are left out.
+names the target and proves no convergence.  Signs are left out, and so are the
+conditions of each theorem.  For example the Serre rule for the second page needs
+coefficients in a field and a trivial action of the fundamental group of the base.
 
 `SpAlgPath.element_iff` shows that the rules don't connect everything: different
 elements stay apart. -/
@@ -38,9 +40,15 @@ inductive SpAlgExpr : Type where
   | edgeHom : SpAlgExpr → SpAlgExpr
   | baseChange : SpAlgExpr → SpAlgExpr
   -- Specific spectral sequences
-  | serreE2 : SpAlgExpr → SpAlgExpr → SpAlgExpr
-  | adamsE2 : SpAlgExpr → SpAlgExpr → SpAlgExpr
-  | eilenbergMooreE2 : SpAlgExpr → SpAlgExpr → SpAlgExpr
+  /-- `serreE2 f b e`: the Serre spectral sequence of a fibration with fibre `f`, base
+  `b` and total space `e`. -/
+  | serreE2 : SpAlgExpr → SpAlgExpr → SpAlgExpr → SpAlgExpr
+  /-- `adamsE2 x y t`: the Adams spectral sequence with second page `Ext x y` and target
+  `t`. -/
+  | adamsE2 : SpAlgExpr → SpAlgExpr → SpAlgExpr → SpAlgExpr
+  /-- `eilenbergMooreE2 x y p`: the Eilenberg-Moore spectral sequence with second page
+  `Tor x y`, for a pullback `p`. -/
+  | eilenbergMooreE2 : SpAlgExpr → SpAlgExpr → SpAlgExpr → SpAlgExpr
   | barSS : SpAlgExpr → SpAlgExpr
   -- Convergence
   | converges : SpAlgExpr → SpAlgExpr → SpAlgExpr
@@ -84,12 +92,15 @@ inductive SpAlgCtx : Type where
   | cupProduct₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
   | edgeHom : SpAlgCtx → SpAlgCtx
   | baseChange : SpAlgCtx → SpAlgCtx
-  | serreE2₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
-  | serreE2₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
-  | adamsE2₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
-  | adamsE2₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
-  | eilenbergMooreE2₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
-  | eilenbergMooreE2₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | serreE2₁ : SpAlgCtx → SpAlgExpr → SpAlgExpr → SpAlgCtx
+  | serreE2₂ : SpAlgExpr → SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | serreE2₃ : SpAlgExpr → SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | adamsE2₁ : SpAlgCtx → SpAlgExpr → SpAlgExpr → SpAlgCtx
+  | adamsE2₂ : SpAlgExpr → SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | adamsE2₃ : SpAlgExpr → SpAlgExpr → SpAlgCtx → SpAlgCtx
+  | eilenbergMooreE2₁ : SpAlgCtx → SpAlgExpr → SpAlgExpr → SpAlgCtx
+  | eilenbergMooreE2₂ : SpAlgExpr → SpAlgCtx → SpAlgExpr → SpAlgCtx
+  | eilenbergMooreE2₃ : SpAlgExpr → SpAlgExpr → SpAlgCtx → SpAlgCtx
   | barSS : SpAlgCtx → SpAlgCtx
   | converges₁ : SpAlgCtx → SpAlgExpr → SpAlgCtx
   | converges₂ : SpAlgExpr → SpAlgCtx → SpAlgCtx
@@ -131,12 +142,15 @@ def SpAlgCtx.fill : SpAlgCtx → SpAlgExpr → SpAlgExpr
   | .cupProduct₂ x0 C, e => .cupProduct x0 (C.fill e)
   | .edgeHom C, e => .edgeHom (C.fill e)
   | .baseChange C, e => .baseChange (C.fill e)
-  | .serreE2₁ C x1, e => .serreE2 (C.fill e) x1
-  | .serreE2₂ x0 C, e => .serreE2 x0 (C.fill e)
-  | .adamsE2₁ C x1, e => .adamsE2 (C.fill e) x1
-  | .adamsE2₂ x0 C, e => .adamsE2 x0 (C.fill e)
-  | .eilenbergMooreE2₁ C x1, e => .eilenbergMooreE2 (C.fill e) x1
-  | .eilenbergMooreE2₂ x0 C, e => .eilenbergMooreE2 x0 (C.fill e)
+  | .serreE2₁ C x1 x2, e => .serreE2 (C.fill e) x1 x2
+  | .serreE2₂ x0 C x2, e => .serreE2 x0 (C.fill e) x2
+  | .serreE2₃ x0 x1 C, e => .serreE2 x0 x1 (C.fill e)
+  | .adamsE2₁ C x1 x2, e => .adamsE2 (C.fill e) x1 x2
+  | .adamsE2₂ x0 C x2, e => .adamsE2 x0 (C.fill e) x2
+  | .adamsE2₃ x0 x1 C, e => .adamsE2 x0 x1 (C.fill e)
+  | .eilenbergMooreE2₁ C x1 x2, e => .eilenbergMooreE2 (C.fill e) x1 x2
+  | .eilenbergMooreE2₂ x0 C x2, e => .eilenbergMooreE2 x0 (C.fill e) x2
+  | .eilenbergMooreE2₃ x0 x1 C, e => .eilenbergMooreE2 x0 x1 (C.fill e)
   | .barSS C, e => .barSS (C.fill e)
   | .converges₁ C x1, e => .converges (C.fill e) x1
   | .converges₂ x0 C, e => .converges x0 (C.fill e)
@@ -202,25 +216,25 @@ inductive SpAlgStep : SpAlgExpr → SpAlgExpr → Type where
                              (SpAlgExpr.add (SpAlgExpr.cupProduct (SpAlgExpr.diffR r x) y)
                                             (SpAlgExpr.cupProduct x (SpAlgExpr.diffR r y)))
   -- Convergence
-  | serre_converges : SpAlgStep (SpAlgExpr.serreE2 f e)
-                                 (SpAlgExpr.converges (SpAlgExpr.serreE2 f e)
+  | serre_converges : SpAlgStep (SpAlgExpr.serreE2 f b e)
+                                 (SpAlgExpr.converges (SpAlgExpr.serreE2 f b e)
                                                       (SpAlgExpr.cohomology e))
-  | adams_converges : SpAlgStep (SpAlgExpr.adamsE2 x y)
+  | adams_converges : SpAlgStep (SpAlgExpr.adamsE2 x y t)
                                  (SpAlgExpr.conditionallyConverges
-                                   (SpAlgExpr.adamsE2 x y) y)
-  | em_converges : SpAlgStep (SpAlgExpr.eilenbergMooreE2 x y)
-                              (SpAlgExpr.converges (SpAlgExpr.eilenbergMooreE2 x y)
-                                                   (SpAlgExpr.cohomology y))
+                                   (SpAlgExpr.adamsE2 x y t) t)
+  | em_converges : SpAlgStep (SpAlgExpr.eilenbergMooreE2 x y p)
+                              (SpAlgExpr.converges (SpAlgExpr.eilenbergMooreE2 x y p)
+                                                   (SpAlgExpr.cohomology p))
   | bar_ss_converges : SpAlgStep (SpAlgExpr.barSS x)
                                   (SpAlgExpr.converges (SpAlgExpr.barSS x)
                                                        (SpAlgExpr.cohomology (SpAlgExpr.bar x)))
   -- E2 pages
-  | serre_e2_tensor : SpAlgStep (SpAlgExpr.serreE2 f e)
-                                  (SpAlgExpr.tensor (SpAlgExpr.cohomology f)
-                                                    (SpAlgExpr.cohomology e))
-  | adams_e2_ext : SpAlgStep (SpAlgExpr.adamsE2 x y)
+  | serre_e2_tensor : SpAlgStep (SpAlgExpr.serreE2 f b e)
+                                  (SpAlgExpr.tensor (SpAlgExpr.cohomology b)
+                                                    (SpAlgExpr.cohomology f))
+  | adams_e2_ext : SpAlgStep (SpAlgExpr.adamsE2 x y t)
                               (SpAlgExpr.ext x y)
-  | em_e2_tor : SpAlgStep (SpAlgExpr.eilenbergMooreE2 x y)
+  | em_e2_tor : SpAlgStep (SpAlgExpr.eilenbergMooreE2 x y p)
                            (SpAlgExpr.tor x y)
   -- Edge homomorphisms
   | edge_is_inclusion : SpAlgStep (SpAlgExpr.edgeHom (SpAlgExpr.pageE 2 x))
@@ -238,9 +252,11 @@ inductive SpAlgStep : SpAlgExpr → SpAlgExpr → Type where
   | steenrod_add : SpAlgStep (SpAlgExpr.steenrod n (SpAlgExpr.add x y))
                               (SpAlgExpr.add (SpAlgExpr.steenrod n x)
                                              (SpAlgExpr.steenrod n y))
-  -- Massey from SS
-  | massey_from_d2 : SpAlgStep (SpAlgExpr.massey a b c)
-                                (SpAlgExpr.diffR 2 (SpAlgExpr.cupProduct a (SpAlgExpr.cupProduct b c)))
+  -- Massey products formed with d_2
+  /-- If `d_2 u = a b` and `d_2 v = b c`, then `⟨a, b, c⟩` is represented by `u c + a v` up
+  to signs, and `d_2` of that is `(a b) c - a (b c) = 0`.  The rule says that `d_2` kills the
+  product.  It doesn't say how to compute it: there are no terms for `u` and `v`. -/
+  | massey_from_d2 : SpAlgStep (SpAlgExpr.diffR 2 (SpAlgExpr.massey a b c)) SpAlgExpr.zero
 
 inductive SpAlgPath : SpAlgExpr → SpAlgExpr → Type where
   | nil  : (a : SpAlgExpr) → SpAlgPath a a
@@ -260,7 +276,7 @@ def SpAlgExpr.val : SpAlgExpr → Int
   | .add x y => x.val + y.val
   | .neg x => -x.val
   | .mul x y | .tensor x y | .cupProduct x y => x.val * y.val
-  | .serreE2 x y | .adamsE2 x y | .eilenbergMooreE2 x y => x.val * y.val
+  | .serreE2 x y _ | .adamsE2 x y _ | .eilenbergMooreE2 x y _ => x.val * y.val
   | .ext x y | .tor x y => x.val * y.val
   | .converges x _ | .conditionallyConverges x _ | .stronglyConverges x _ => x.val
   | .pageE _ x | .filtration _ x | .steenrod _ x => x.val
@@ -467,41 +483,41 @@ noncomputable def page_einfty_congrArg (x : SpAlgExpr) (C : SpAlgCtx) :
 -- 7. Serre spectral sequence
 -- =========================================================================
 
-noncomputable def serre_converges_path (f e : SpAlgExpr) :
-    SpAlgPath (SpAlgExpr.serreE2 f e)
-              (SpAlgExpr.converges (SpAlgExpr.serreE2 f e) (SpAlgExpr.cohomology e)) :=
+noncomputable def serre_converges_path (f b e : SpAlgExpr) :
+    SpAlgPath (SpAlgExpr.serreE2 f b e)
+              (SpAlgExpr.converges (SpAlgExpr.serreE2 f b e) (SpAlgExpr.cohomology e)) :=
   .cons .serre_converges (.nil _)
 
-noncomputable def serre_e2_tensor_path (f e : SpAlgExpr) :
-    SpAlgPath (SpAlgExpr.serreE2 f e)
-              (SpAlgExpr.tensor (SpAlgExpr.cohomology f) (SpAlgExpr.cohomology e)) :=
+noncomputable def serre_e2_tensor_path (f b e : SpAlgExpr) :
+    SpAlgPath (SpAlgExpr.serreE2 f b e)
+              (SpAlgExpr.tensor (SpAlgExpr.cohomology b) (SpAlgExpr.cohomology f)) :=
   .cons .serre_e2_tensor (.nil _)
 
 -- =========================================================================
 -- 8. Adams spectral sequence
 -- =========================================================================
 
-noncomputable def adams_converges_path (x y : SpAlgExpr) :
-    SpAlgPath (SpAlgExpr.adamsE2 x y)
-              (SpAlgExpr.conditionallyConverges (SpAlgExpr.adamsE2 x y) y) :=
+noncomputable def adams_converges_path (x y t : SpAlgExpr) :
+    SpAlgPath (SpAlgExpr.adamsE2 x y t)
+              (SpAlgExpr.conditionallyConverges (SpAlgExpr.adamsE2 x y t) t) :=
   .cons .adams_converges (.nil _)
 
-noncomputable def adams_e2_ext_path (x y : SpAlgExpr) :
-    SpAlgPath (SpAlgExpr.adamsE2 x y) (SpAlgExpr.ext x y) :=
+noncomputable def adams_e2_ext_path (x y t : SpAlgExpr) :
+    SpAlgPath (SpAlgExpr.adamsE2 x y t) (SpAlgExpr.ext x y) :=
   .cons .adams_e2_ext (.nil _)
 
 -- =========================================================================
 -- 9. Eilenberg-Moore spectral sequence
 -- =========================================================================
 
-noncomputable def em_converges_path (x y : SpAlgExpr) :
-    SpAlgPath (SpAlgExpr.eilenbergMooreE2 x y)
-              (SpAlgExpr.converges (SpAlgExpr.eilenbergMooreE2 x y)
-                                   (SpAlgExpr.cohomology y)) :=
+noncomputable def em_converges_path (x y p : SpAlgExpr) :
+    SpAlgPath (SpAlgExpr.eilenbergMooreE2 x y p)
+              (SpAlgExpr.converges (SpAlgExpr.eilenbergMooreE2 x y p)
+                                   (SpAlgExpr.cohomology p)) :=
   .cons .em_converges (.nil _)
 
-noncomputable def em_e2_tor_path (x y : SpAlgExpr) :
-    SpAlgPath (SpAlgExpr.eilenbergMooreE2 x y) (SpAlgExpr.tor x y) :=
+noncomputable def em_e2_tor_path (x y p : SpAlgExpr) :
+    SpAlgPath (SpAlgExpr.eilenbergMooreE2 x y p) (SpAlgExpr.tor x y) :=
   .cons .em_e2_tor (.nil _)
 
 -- =========================================================================
@@ -563,29 +579,29 @@ noncomputable def steenrod_zero_congrArg (x : SpAlgExpr) (C : SpAlgCtx) :
 -- 14. Massey products from spectral sequences
 -- =========================================================================
 
+/-- A Massey product formed with `d_2` is killed by `d_2`. -/
 noncomputable def massey_from_d2_path (a b c : SpAlgExpr) :
-    SpAlgPath (SpAlgExpr.massey a b c)
-              (SpAlgExpr.diffR 2 (SpAlgExpr.cupProduct a (SpAlgExpr.cupProduct b c))) :=
+    SpAlgPath (SpAlgExpr.diffR 2 (SpAlgExpr.massey a b c)) SpAlgExpr.zero :=
   .cons .massey_from_d2 (.nil _)
 
 -- =========================================================================
 -- 15. Cross-cutting chains
 -- =========================================================================
 
--- Serre E2 = tensor product chain
-noncomputable def serre_tensor_chain (f e : SpAlgExpr) :
-    SpAlgPath (SpAlgExpr.serreE2 f e)
-              (SpAlgExpr.tensor (SpAlgExpr.cohomology f) (SpAlgExpr.cohomology e)) :=
+-- Serre E2 = cohomology of the base tensor cohomology of the fibre
+noncomputable def serre_tensor_chain (f b e : SpAlgExpr) :
+    SpAlgPath (SpAlgExpr.serreE2 f b e)
+              (SpAlgExpr.tensor (SpAlgExpr.cohomology b) (SpAlgExpr.cohomology f)) :=
   .cons .serre_e2_tensor (.nil _)
 
 -- Adams E2 = Ext chain
-noncomputable def adams_ext_chain (x y : SpAlgExpr) :
-    SpAlgPath (SpAlgExpr.adamsE2 x y) (SpAlgExpr.ext x y) :=
+noncomputable def adams_ext_chain (x y t : SpAlgExpr) :
+    SpAlgPath (SpAlgExpr.adamsE2 x y t) (SpAlgExpr.ext x y) :=
   .cons .adams_e2_ext (.nil _)
 
 -- EM E2 = Tor chain
-noncomputable def em_tor_chain (x y : SpAlgExpr) :
-    SpAlgPath (SpAlgExpr.eilenbergMooreE2 x y) (SpAlgExpr.tor x y) :=
+noncomputable def em_tor_chain (x y p : SpAlgExpr) :
+    SpAlgPath (SpAlgExpr.eilenbergMooreE2 x y p) (SpAlgExpr.tor x y) :=
   .cons .em_e2_tor (.nil _)
 
 -- d_r² = 0 on pages

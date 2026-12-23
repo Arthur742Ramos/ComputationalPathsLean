@@ -1,11 +1,15 @@
 /-
-# Representation Theory via Computational Paths
+# Group Actions and Computational Paths
 
-Group representations, Schur's lemma aspects, character theory,
-irreducibility, direct sums, tensor products of representations.
-All coherence witnessed by domain-specific step inductives and
-multi-step `Path.trans`/`Path.symm`/`Path.congrArg` chains.
-Zero `Path.mk [Step.mk _ _ h] h`.
+Actions of a group on a type, with the paths given by the action laws.
+
+* `Representation` is an action on a type `V`.  `V` has no linear structure, so this
+  is a permutation action and not a linear representation.
+* `directSum` is the action on pairs, and `IntertwiningMap` is an equivariant map.
+* `Character` is any function from the group to the integers.  It isn't computed as a
+  trace, and `charSum` and `charProd` are pointwise.
+
+Irreducibility, tensor products and Schur's lemma don't occur here.
 
 ## References
 - Serre, "Linear Representations of Finite Groups"
@@ -66,7 +70,7 @@ noncomputable def GrpStep.toPath {G : Type u} {pg : PathGroup G} {a b : G} (s : 
 -- § 3. Representation structure
 -- ============================================================
 
-/-- A representation of a group on a type V. -/
+/-- An action of a group on a type `V`.  No linear structure is asked for. -/
 structure Representation (G : Type u) (V : Type v) (pg : PathGroup G) where
   rho : G → V → V
   rho_e : ∀ v, rho pg.e v = v
@@ -155,7 +159,7 @@ noncomputable def embed_in_unit {G : Type u} (pg : PathGroup G) (a : G) :
   Path.symm (groupIdentRightPath pg a)
 
 -- 11. Two-step: a·(a⁻¹·a) → a·e ... no, invL gives a⁻¹·a → e.
--- congrArg: a · (a⁻¹ · a) → a · e → a (2 steps)
+-- congrArg: a · (a⁻¹ · a) → a · e, by one step in context
 noncomputable def mul_invL_cancel {G : Type u} (pg : PathGroup G) (a : G) :
     Path (pg.mul a (pg.mul (pg.inv a) a)) (pg.mul a pg.e) :=
   Path.congrArg (pg.mul a) (groupInvLeftPath pg a)
@@ -182,7 +186,7 @@ noncomputable def identR_context {G : Type u} (pg : PathGroup G) (a b : G) :
     Path (pg.mul a (pg.mul pg.e b)) (pg.mul a b) :=
   Path.congrArg (pg.mul a) (groupIdentLeftPath pg b)
 
--- 16. Double assoc: ((ab)c)d → (a(bc))d → a((bc)d) → a(b(cd)) (3 steps)
+-- 16. Double assoc: ((ab)c)d → (ab)(cd) → a(b(cd)) (2 steps)
 noncomputable def double_assoc {G : Type u} (pg : PathGroup G) (a b c d : G) :
     Path (pg.mul (pg.mul (pg.mul a b) c) d) (pg.mul a (pg.mul b (pg.mul c d))) :=
   Path.trans (groupAssocPath pg (pg.mul a b) c d)
@@ -236,7 +240,7 @@ noncomputable def rho_eg_path {G : Type u} {V : Type v} {pg : PathGroup G}
     (rho_mul_path rep pg.e g v)
     (rho_identity_path rep (rep.rho g v))
 
--- 21. rho(g·e)(v) → rho(g)(v)  (2 steps)
+-- 21. rho(g·e)(v) → rho(g)(v)  (1 step, in the group)
 noncomputable def rho_ge_path {G : Type u} {V : Type v} {pg : PathGroup G}
     (rep : Representation G V pg) (g : G) (v : V) :
     Path (rep.rho (pg.mul g pg.e) v) (rep.rho g v) :=
@@ -281,7 +285,8 @@ noncomputable def trivialRep_const_path {G : Type u} {V : Type v} (pg : PathGrou
 -- § 9. Direct sum of representations
 -- ============================================================
 
-/-- Direct sum of two representations on product space. -/
+/-- The action on pairs, one component at a time.  For linear actions this is the direct
+sum. -/
 noncomputable def directSum {G : Type u} {V W : Type v} {pg : PathGroup G}
     (rep1 : Representation G V pg) (rep2 : Representation G W pg) :
     Representation G (V × W) pg where
@@ -310,19 +315,22 @@ noncomputable def directSum_mul_path {G : Type u} {V W : Type v} {pg : PathGroup
 -- § 10. Characters
 -- ============================================================
 
-/-- Character of a representation: trace function (modeled abstractly). -/
+/-- A function from the group to the integers, standing for a character.  It isn't tied
+to a representation: no trace is taken, and it need not be constant on conjugacy
+classes. -/
 structure Character (G : Type u) where
   chi : G → Int
 
-/-- Character of trivial representation. -/
+/-- The constant function, which is the character of a trivial representation of dimension
+`dim`. -/
 noncomputable def trivialChar (G : Type u) (dim : Int) : Character G where
   chi := fun _ => dim
 
-/-- Sum of characters. -/
+/-- Pointwise sum.  Its relation to `directSum` is not stated. -/
 noncomputable def charSum {G : Type u} (c1 c2 : Character G) : Character G where
   chi := fun g => c1.chi g + c2.chi g
 
-/-- Product of characters. -/
+/-- Pointwise product. -/
 noncomputable def charProd {G : Type u} (c1 c2 : Character G) : Character G where
   chi := fun g => c1.chi g * c2.chi g
 
@@ -394,7 +402,7 @@ noncomputable def charProd_comm_assoc {G : Type u} (c1 c2 c3 : Character G) (g :
     (Path.congrArg (fun x => c1.chi g * x) (charProd_comm_path c2 c3 g))
 
 -- ============================================================
--- § 11. Intertwining maps and Schur's lemma
+-- § 11. Intertwining maps
 -- ============================================================
 
 /-- An intertwining map (G-equivariant map) between representations. -/
@@ -446,7 +454,7 @@ noncomputable def intertwiningId_path {G : Type u} {V : Type v} {pg : PathGroup 
   Path.refl _
 
 -- ============================================================
--- § 12. Invariant subspaces
+-- § 12. Invariant elements
 -- ============================================================
 
 /-- Predicate for G-invariant elements. -/
@@ -567,7 +575,7 @@ noncomputable def directSum_triv_identity {G : Type u} {V W : Type v} {pg : Path
     Path ((directSum rep (trivialRep G W pg)).rho pg.e vw) vw :=
   directSum_identity_path rep (trivialRep G W pg) vw
 
--- 52. Character sum + distrib chain (2 steps)
+-- 52. Character product over a sum, by distributivity (1 step)
 noncomputable def char_sum_distrib_chain {G : Type u} (c1 c2 c3 : Character G) (g : G) :
     Path ((charProd c1 (charSum c2 c3)).chi g)
          ((charSum (charProd c1 c2) (charProd c1 c3)).chi g) :=

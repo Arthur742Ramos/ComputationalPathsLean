@@ -1,11 +1,9 @@
 /-
 # Order Theory via Computational Paths
 
-Partial orders, lattice operations as path meets/joins, Galois connections
-as adjoint path pairs, fixed-point theorems, order-preserving maps —
-using `Path`, `Step`, `trans`, `symm`, `congrArg`, `transport`.
-
-## Main results (22+ theorems/defs)
+Partial orders on the paths between two points, lattices of paths, Galois
+connections given by the adjunction law, order-preserving maps, and maps on
+loops with a chosen fixed loop.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -120,22 +118,56 @@ theorem comp_monotone {C : Type v}
 
 /-! ## Galois connections -/
 
-/-- A Galois connection: adjoint pair of maps on a single path order -/
+/-- A Galois connection on a path order: `lower p ≤ q` exactly when `p ≤ upper q`. -/
 structure GaloisConn (O : PathOrder A) where
   lower : ∀ {a b : A}, Path a b → Path a b
   upper : ∀ {a b : A}, Path a b → Path a b
-  gc_le : ∀ {a b : A} (p : Path a b),
-    O.le p (upper (lower p))
-  gc_ge : ∀ {a b : A} (q : Path a b),
-    O.le (lower (upper q)) q
+  adjunction : ∀ {a b : A} (p q : Path a b),
+    O.le (lower p) q ↔ O.le p (upper q)
 
-/-- Lower adjoint preserves the order via adjunction -/
+/-- The unit of a Galois connection. -/
+theorem GaloisConn.gc_le {O : PathOrder A} (gc : GaloisConn O) {a b : A} (p : Path a b) :
+    O.le p (gc.upper (gc.lower p)) :=
+  (gc.adjunction _ _).1 (O.le_refl _)
+
+/-- The counit of a Galois connection. -/
+theorem GaloisConn.gc_ge {O : PathOrder A} (gc : GaloisConn O) {a b : A} (q : Path a b) :
+    O.le (gc.lower (gc.upper q)) q :=
+  (gc.adjunction _ _).2 (O.le_refl _)
+
+/-- The lower adjoint preserves the order. -/
 theorem gc_lower_mono
     {O : PathOrder A}
     (gc : GaloisConn O)
     {a b : A} (p q : Path a b) (h : O.le p q) :
-    O.le p (gc.upper (gc.lower q)) :=
-  O.le_trans _ _ _ h (gc.gc_le q)
+    O.le (gc.lower p) (gc.lower q) :=
+  (gc.adjunction _ _).2 (O.le_trans _ _ _ h (gc.gc_le q))
+
+/-- The upper adjoint preserves the order. -/
+theorem gc_upper_mono
+    {O : PathOrder A}
+    (gc : GaloisConn O)
+    {a b : A} (p q : Path a b) (h : O.le p q) :
+    O.le (gc.upper p) (gc.upper q) :=
+  (gc.adjunction _ _).1 (O.le_trans _ _ _ (gc.gc_ge p) h)
+
+/-- Applying `lower`, `upper` and `lower` is the same as applying `lower` once. -/
+theorem gc_lower_upper_lower
+    {O : PathOrder A}
+    (gc : GaloisConn O)
+    {a b : A} (p : Path a b) :
+    gc.lower (gc.upper (gc.lower p)) = gc.lower p :=
+  O.le_antisymm _ _ (gc.gc_ge _) (gc_lower_mono gc _ _ (gc.gc_le p))
+
+/-- Reversing the list of steps is its own adjoint for the discrete order. -/
+noncomputable def reverseStepsGalois : GaloisConn (discreteOrder (A := A)) where
+  lower p := ⟨p.steps.reverse, p.proof⟩
+  upper p := ⟨p.steps.reverse, p.proof⟩
+  adjunction p q := by
+    show _ = _ ↔ _ = _
+    constructor
+    · intro h; subst h; simp
+    · intro h; subst h; simp
 
 /-- Upper adjoint composed with lower gives an inflation -/
 theorem gc_inflation
@@ -155,7 +187,7 @@ theorem gc_deflation
 
 /-! ## Fixed points -/
 
-/-- A fixed-point structure: an endofunction on paths with a fixed path -/
+/-- A map on loops with a chosen fixed loop at each point -/
 structure PathFixedPoint (A : Type u) where
   endo : ∀ {a : A}, Path a a → Path a a
   fixedPt : ∀ (a : A), Path a a
@@ -186,26 +218,28 @@ theorem iterEndo_eq (F : PathFixedPoint A) (a : A) (n : Nat) :
 
 /-! ## Bounded lattice -/
 
-/-- A bounded lattice with top and bottom paths -/
+/-- A lattice of paths with a greatest and a least path between any two equal points.
+The top and the bottom need the equality `a = b`: without it they would give a path
+between any two points, and only types with at most one element would qualify. -/
 structure BoundedPathLattice (A : Type u) extends PathLattice A where
-  top : ∀ {a b : A}, Path a b
-  bot : ∀ {a b : A}, Path a b
-  le_top : ∀ {a b : A} (p : Path a b), le p top
-  bot_le : ∀ {a b : A} (p : Path a b), le bot p
+  top : ∀ {a b : A}, a = b → Path a b
+  bot : ∀ {a b : A}, a = b → Path a b
+  le_top : ∀ {a b : A} (p : Path a b), le p (top p.proof)
+  bot_le : ∀ {a b : A} (p : Path a b), le (bot p.proof) p
 
 /-- Top is the join of any path with top -/
 theorem top_join (BL : BoundedPathLattice A) {a b : A} (p : Path a b) :
-    BL.join p BL.top = BL.top :=
+    BL.join p (BL.top p.proof) = BL.top p.proof :=
   BL.le_antisymm _ _
-    (BL.join_lub p BL.top BL.top (BL.le_top p) (BL.le_refl _))
-    (BL.join_ub_right p BL.top)
+    (BL.join_lub p _ _ (BL.le_top p) (BL.le_refl _))
+    (BL.join_ub_right p _)
 
 /-- Bot is the meet of any path with bot -/
 theorem bot_meet (BL : BoundedPathLattice A) {a b : A} (p : Path a b) :
-    BL.meet p BL.bot = BL.bot :=
+    BL.meet p (BL.bot p.proof) = BL.bot p.proof :=
   BL.le_antisymm _ _
-    (BL.meet_lb_right p BL.bot)
-    (BL.meet_glb p BL.bot BL.bot (BL.bot_le p) (BL.le_refl _))
+    (BL.meet_lb_right p _)
+    (BL.meet_glb p _ _ (BL.bot_le p) (BL.le_refl _))
 
 /-- Transport along a path and back via symm is identity -/
 theorem transport_roundtrip {P : A → Type v}
