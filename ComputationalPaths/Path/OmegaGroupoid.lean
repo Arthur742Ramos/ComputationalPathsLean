@@ -993,7 +993,14 @@ theorem strict_normalize_is_normal
 `CoreIrreducible d` says that no core step applies anywhere in `d`.  It can fail, and
 it does fail for some outputs of `normalizeDeriv`, which never cancels a step against
 its inverse.  Such a cancellation is the only rewrite left there.  The outputs of
-`strict_normalize`, which does cancel, are irreducible. -/
+`strict_normalize`, which does cancel, are irreducible.
+
+Irreducible is weaker than reduced.  For a step `s` from a path to itself,
+`s · (s⁻¹ · s⁻¹)` has no core rewrite, because `s · s⁻¹` is not a subterm, but
+`strict_normalize` turns it into `s⁻¹`.  So `strict_normalize` is not a sequence of core
+rewrites: it computes on the word of signed steps.  Its stronger guarantee is
+`strict_normalize_spec` with `reduce_signed_reduced`: the output spells the reduced word
+of the derivation. -/
 
 /-- One core step applied anywhere inside a derivation: the closure of `CoreStep`
 under inverses and both sides of a composite. -/
@@ -1041,7 +1048,7 @@ theorem normalizeDeriv_cancel {p q : Path a b} (s : Step p q) :
       .vcomp (.step s) (.inv (.step s)) := by
   simp [normalizeDeriv, normalizeInv, normalize_vcomp]
 
-/-- **`normalizeDeriv` does not always reach an irreducible derivation.**  At every
+/-- **The output of `normalizeDeriv` is not always irreducible.**  At every
 path there is a loop whose normalization still admits a core rewrite. -/
 theorem normalizeDeriv_not_coreIrreducible (p : Path a b) :
     ∃ d : Derivation₂ p p, ¬ CoreIrreducible (normalizeDeriv d) := by
@@ -1467,8 +1474,8 @@ theorem UnitFreeChain.irreducible_of_reduced {p q : Path a b} {d : Derivation₂
           | inv_congr h => exact coreIrreducible_step s h
       | vcomp_right _ h => exact ih (reduced_tail hr) h
 
-/-- **`strict_normalize` reaches an irreducible derivation**: no core step applies
-anywhere in its output. -/
+/-- **The output of `strict_normalize` is irreducible**: no core step applies anywhere in
+it.  This does not say that core rewrites lead from `d` to the output. -/
 theorem strict_normalize_coreIrreducible {p q : Path a b} (d : Derivation₂ p q) :
     CoreIrreducible (strict_normalize d) := by
   obtain ⟨h₁, h₂⟩ := strict_normalize_spec d
@@ -1483,7 +1490,7 @@ theorem strict_normalize_coreIrreducible {p q : Path a b} (d : Derivation₂ p q
       | core h => cases h
   | chain h₂ => exact h₂.irreducible_of_reduced hr
 
-/-- Normalize to an irreducible derivation, with the proof that it is one. -/
+/-- The output of `strict_normalize`, with the proof that it is irreducible. -/
 noncomputable def normalizeIrreducible {p q : Path a b} (d : Derivation₂ p q) :
     { d' : Derivation₂ p q // CoreIrreducible d' } :=
   ⟨strict_normalize d, strict_normalize_coreIrreducible d⟩
