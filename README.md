@@ -117,7 +117,8 @@ Representative results and modules include:
   between base points, up to the calculus's own equality `PathEqR`, are the
   arrows of that groupoid (`presentedEquivTyped`).  For a presented torus, which
   is not the Lean type `Torus`, the closed loops up to `PathEqR` are `ℤ × ℤ`
-  (`torusEquiv`).
+  (`torusEquiv`).  In a nonempty context the path terms are the normal terms with
+  arrows of the presented groupoid as constants (`openEquiv`).
   Any two beta-eta computations between the same points are equal
   (`PathEq.coherence`), derived from two local triangles and the naturality
   rules.  Neither triangle follows from the other rules)
