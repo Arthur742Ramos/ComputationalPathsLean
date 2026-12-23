@@ -870,7 +870,7 @@ noncomputable def mulWordRight (w₂ : FreeProductWord G₁ G₂) :
     (fun w₁ => ofWord (FreeProductWord.concat w₁ w₂))
     (fun _ _ h => Quot.sound (concat_respects_left w₂ h))
 
-/-- Multiplication in the amalgamated free product. -/
+/-- Multiplication of words up to amalgamation, by concatenation. -/
 noncomputable def mul (x y : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
     AmalgamatedFreeProduct G₁ G₂ H i₁ i₂ :=
   Quot.lift
@@ -2509,7 +2509,7 @@ class HasWedgeProvenanceEncode (A : Type u) (B : Type u) (a₀ : A) (b₀ : B) :
   /-- On loops at `b₀`, `encodeInr` is the quotient map. -/
   encodeInr_loop : ∀ p : LoopSpace B b₀, encodeInr p = Quot.mk _ p
 
-/-- Encode a provenance loop as a word in the free product of `π₁(A)` and `π₁(B)`. -/
+/-- Encode a provenance loop as an unreduced word in `π₁(A)` and `π₁(B)`. -/
 noncomputable def wedgeProvenanceEncode
     [HasWedgeProvenanceEncode A B a₀ b₀] :
     WedgeProvenanceLoop (A := A) (B := B) a₀ b₀ →
@@ -2950,7 +2950,7 @@ noncomputable def pushoutEncodeAmalg
   fun α => AmalgamatedFreeProduct.ofWord (pushoutEncodeQuot c₀ α)
 
 set_option maxHeartbeats 400000 in
-/-- Decode at the amalgamated free product level respects amalgamation. -/
+/-- The decode map on words up to amalgamation, `AmalgamatedFreeProduct`. -/
 noncomputable def pushoutDecodeAmalg
     {A : Type u} {B : Type u} {C : Type u}
     {f : C → A} {g : C → B} (c₀ : C)
@@ -3586,7 +3586,7 @@ noncomputable def seifertVanKampenFullEquiv_of_decodeFullAmalg_bijective
               (g := g) (c₀ := c₀)).2
           (pushoutDecodeFullAmalg (A := A) (B := B) (C := C) (f := f) (g := g) c₀ x))
 
-/-- Left-inverse at the amalgamated free product level:
+/-- Left inverse on words up to amalgamation:
 `pushoutDecodeAmalg c₀ (pushoutEncodeAmalg c₀ α) = α`. -/
 theorem pushoutDecodeAmalg_encodeAmalg (A : Type u) (B : Type u) (C : Type u)
     (f : C → A) (g : C → B) (c₀ : C)
@@ -3627,7 +3627,7 @@ theorem pushoutEncodeAmalg_injective (A : Type u) (B : Type u) (C : Type u)
   simpa [pushoutDecodeAmalg_encodeAmalg (A := A) (B := B) (C := C) (f := f) (g := g) (c₀ := c₀)]
     using h'
 
-/-- Right-inverse at the amalgamated free product level:
+/-- Right inverse on words up to amalgamation:
 `pushoutEncodeAmalg c₀ (pushoutDecodeAmalg c₀ x) = x`. -/
 theorem pushoutEncodeAmalg_decodeAmalg (A : Type u) (B : Type u) (C : Type u)
     (f : C → A) (g : C → B) (c₀ : C)
@@ -3671,7 +3671,7 @@ theorem pushoutDecodeAmalg_injective (A : Type u) (B : Type u) (C : Type u)
   simpa [pushoutEncodeAmalg_decodeAmalg (A := A) (B := B) (C := C) (f := f) (g := g) (c₀ := c₀)]
     using h'
 
-/-- Prop-level SVK interface: the *decode* map at the amalgamated free product level is bijective.
+/-- Prop-level SVK interface: the *decode* map on words up to amalgamation is bijective.
 
 **DEPRECATED**: This class is provably unsatisfiable for all types.
 `AmalgEquiv` preserves word length, so `Quot.mk nil` and
@@ -3794,7 +3794,7 @@ private theorem amalgEquiv_equivalence {G₁ G₂ H : Type u} (i₁ : H → G₁
   · intro w₁ w₂ w₃ h₁ h₂
     exact AmalgEquiv.trans h₁ h₂
 
-/-- Choice-based encode into the amalgamated free product, derived from bijectivity of decode. -/
+/-- Choice-based encode into words up to amalgamation, derived from bijectivity of decode. -/
 noncomputable def pushoutEncodeAmalg_of_decodeAmalg_bijective
     (A : Type u) (B : Type u) (C : Type u) (f : C → A) (g : C → B) (c₀ : C)
     [HasGlueNaturalLoopRwEq (A := A) (B := B) (C := C) (f := f) (g := g) c₀]
@@ -4032,8 +4032,8 @@ Only the decode map is constructed here.  Decoding is not injective on words
 cannot hold for words without the group laws.
 -/
 
-/-- The free product code type for wedge loops at the π₁ level.
-Words are sequences of fundamental group elements (equivalence classes of loops). -/
+/-- The code type for wedge loops at the π₁ level: unreduced words of loop classes,
+not the free product of the two groups. -/
 abbrev WedgeFreeProductCode : Type u :=
   FreeProductWord (π₁(A, a₀)) (π₁(B, b₀))
 
@@ -4065,7 +4065,7 @@ noncomputable def wedgeFreeProductDecode :
            β
        piOneMul βInWedge (wedgeFreeProductDecode rest)
 
-/-- Prop-level wedge interface: the *decode* map from free product words is bijective.
+/-- Prop-level wedge interface: the *decode* map from unreduced words is bijective.
 
 This would allow constructing an `encode` map by classical choice.  It has no
 instances: the empty word and the word with one identity letter decode to the
@@ -4188,7 +4188,7 @@ In the code family approach, this follows from:
 -- (The round-trip property is re-stated later as `wedgeDecodeEncodeAxiom`,
 -- now under the minimal wedge-specific assumptions.)
 
-/-! The fundamental group of a wedge sum is the free product.
+/-! Classically, the fundamental group of a wedge sum is the free product.
 
 This is the simplest case of SVK, where the gluing space is a point.  It is
 proved for presented loops in `PresentedSeifertVanKampen.lean`; the interface

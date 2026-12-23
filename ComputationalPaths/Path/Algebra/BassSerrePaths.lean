@@ -4,13 +4,13 @@
 This module provides a lightweight formalization of Bass-Serre theory
 using the computational-paths algebraic infrastructure.  We model graphs
 of groups, the fundamental group via a quotient, along with tree actions
-and fundamental domains, amalgamated free products and HNN extensions.
+and fundamental domains, words up to amalgamation and HNN extensions.
 
 ## Key Definitions
 
 - `BSGraph`, `BSGraphOfGroups`
 - `BSFundamentalGroup`
-- `AmalgamatedFreeProduct`, `HNNExtension`
+- `AmalgamatedFreeProduct` (words up to amalgamation, not a group), `HNNExtension`
 - `BSTree`, `BSTreeAction`, `BSFundamentalDomain`
 
 ## References
@@ -105,7 +105,13 @@ noncomputable def bsEdgeInclusion {G : BSGraph.{u}} {H : BSGraphOfGroups G}
 
 /-! ## Amalgamated Free Products -/
 
-/-- The amalgamated free product from the pushout-paths construction. -/
+/-- Another name for `CompPath.AmalgamatedFreeProduct`: words in `G₁` and `G₂` up to
+exchanging `i₁ h` and `i₂ h`.
+
+Despite its name, this is not the amalgamated free product of groups.  Letters are
+never combined and identity letters are never removed, so only the empty word has an
+inverse (`CompPath.AmalgamatedFreeProduct.eq_one_of_mul_eq_one`).  The amalgamated free
+product of groups is `CompPath.FullAmalgamatedFreeProduct`. -/
 abbrev AmalgamatedFreeProduct (G₁ G₂ H : Type u) (i₁ : H → G₁) (i₂ : H → G₂) : Type u :=
   CompPath.AmalgamatedFreeProduct G₁ G₂ H i₁ i₂
 
@@ -220,7 +226,7 @@ structure BSFundamentalDomain {G : Type u} {S : StrictGroup G} {T : BSTree}
 
 /-
 We formalized graphs of groups, the Bass-Serre fundamental group as a quotient,
-amalgamated free products via pushout paths, HNN extensions, trees, tree actions,
+words up to amalgamation via pushout paths, HNN extensions, trees, tree actions,
 and fundamental domains for tree actions.
 -/
 

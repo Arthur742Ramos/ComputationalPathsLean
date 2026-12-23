@@ -300,7 +300,7 @@ theorem relation :
 
 section Lift
 
-variable {K : Type} [Group K]
+variable {K : Type u} [Group K]
 
 /-- The value of a raw path when the generators have values in a group. -/
 def eval (φ : Generator → K) :
