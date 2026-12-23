@@ -1,6 +1,7 @@
 import ComputationalPaths.Path.OmegaGroupoid
 import ComputationalPaths.Path.OmegaGroupoid.HigherCellPaths
 import ComputationalPaths.Path.Rewrite.RwEq
+import Batteries.Tactic.Alias
 
 /-!
 # Parallel cells of the derivation tower are connected
@@ -24,8 +25,8 @@ record, `StabilizationData`, and packages them with `WeakOmegaGroupoid`.
 - Contractibility starts at level 2, not at level 4: any two parallel paths are joined
   by a derivation, because `RwEq` is total (`QuotientPathInduction.rweqAny`).  Up to
   higher cells there is at most one path between two points, so the tower has no more
-  homotopy than the set `A`.  The name `is_3_truncated` is weaker than what holds;
-  see `contractible_from_level_two`.
+  homotopy than the set `A`.  So `parallel_threeCells_connected` says less than what
+  holds; see `contractible_from_level_two`.
 - As syntax the cells are not unique.  For example `Path.refl a` and
   `Path.stepChain rfl` are different paths, and the two routes of the pentagon are
   different derivations.
@@ -132,10 +133,10 @@ noncomputable def loop_stabilize₄ {a b : A} {p q : Path a b}
     {d : Derivation₂ p q} (m : Derivation₃ d d) : Derivation₄ m (.refl d) :=
   (stabilization_theorem A).contract₄ m (.refl d)
 
-/-- The stabilization data agrees with `bataninLeinsterWitness` at levels 3 and 4. -/
-noncomputable def stabilization_is_batanin_leinster (A : Type u) :
+/-- The stabilization data agrees with `levelThreeFourFillers` at levels 3 and 4. -/
+noncomputable def stabilization_eq_levelThreeFourFillers (A : Type u) :
     let s := stabilization_theorem A
-    let bl := ComputationalPaths.Path.OmegaGroupoidCompPaths.bataninLeinsterWitness A
+    let bl := ComputationalPaths.Path.OmegaGroupoidCompPaths.levelThreeFourFillers A
     (∀ {a b : A} {p q : Path (A := A) a b} (d₁ d₂ : Derivation₂ p q),
       s.contract₃ d₁ d₂ = bl.contract₃ d₁ d₂) ∧
     (∀ {a b : A} {p q : Path (A := A) a b} {d₁ d₂ : Derivation₂ p q}
@@ -212,27 +213,35 @@ theorem parallel_paths_not_unique (a : A) : ∃ p q : Path a a, p ≠ q := by
   have h' := _root_.congrArg (fun p : Path a a => p.steps.length) h
   simp [Path.refl, Path.stepChain] at h'
 
-/-- Any two parallel 3-cells are connected.  The name understates the situation:
-parallel paths and parallel 2-cells are connected as well, by
-`contractible_from_level_two`. -/
-theorem is_3_truncated {a b : A} {p q : Path a b}
+/-- Any two parallel 3-cells are connected.  Parallel paths and parallel 2-cells are
+connected as well, by `contractible_from_level_two`. -/
+theorem parallel_threeCells_connected {a b : A} {p q : Path a b}
     {d₁ d₂ : Derivation₂ p q} (m₁ m₂ : Derivation₃ d₁ d₂) :
     Nonempty (Derivation₄ m₁ m₂) :=
   ⟨(stabilization_theorem A).contract₄ m₁ m₂⟩
 
 /-- The chosen 4-cell between two parallel 3-cells. -/
-noncomputable def is_3_truncated_explicit {a b : A} {p q : Path a b}
+noncomputable def parallelThreeCellsFiller {a b : A} {p q : Path a b}
     {d₁ d₂ : Derivation₂ p q} (m₁ m₂ : Derivation₃ d₁ d₂) :
     Derivation₄ m₁ m₂ :=
   (stabilization_theorem A).contract₄ m₁ m₂
 
 /-- Any two parallel 4-cells are connected by a 5-cell, for every value of the unused
 label `n`.  This is one statement about level 5, not one for each level above 4. -/
-theorem is_n_truncated_for_n_ge_4 {a b : A} {p q : Path a b}
+theorem parallel_fourCells_connected {a b : A} {p q : Path a b}
     {d₁ d₂ : Derivation₂ p q} {m₁ m₂ : Derivation₃ d₁ d₂}
     (n : Nat) (c₁ c₂ : Derivation₄ m₁ m₂) :
     Nonempty (DerivationHigh n c₁ c₂) :=
   ⟨(stabilization_theorem A).contract_high n c₁ c₂⟩
+
+@[deprecated parallel_threeCells_connected (since := "2026-12-23")]
+alias is_3_truncated := parallel_threeCells_connected
+@[deprecated parallelThreeCellsFiller (since := "2026-12-23"), reducible]
+alias is_3_truncated_explicit := parallelThreeCellsFiller
+@[deprecated parallel_fourCells_connected (since := "2026-12-23")]
+alias is_n_truncated_for_n_ge_4 := parallel_fourCells_connected
+@[deprecated stabilization_eq_levelThreeFourFillers (since := "2026-12-23"), reducible]
+alias stabilization_is_batanin_leinster := stabilization_eq_levelThreeFourFillers
 
 /-! ## §6 Agreement with WeakOmegaGroupoid -/
 
