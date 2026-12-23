@@ -169,6 +169,7 @@ import ComputationalPaths.Path.CompPath.CircleStep
 import ComputationalPaths.Path.CompPath.CircleScoped
 import ComputationalPaths.Path.CompPath.CirclePresented
 import ComputationalPaths.Path.CompPath.CircleTopologicalRealization
+import ComputationalPaths.Path.Homotopy.TopologicalHomotopyGroups
 import ComputationalPaths.Path.Homotopy.TopologicalNerve
 import ComputationalPaths.Path.Homotopy.TopologicalNerveContractible
 import ComputationalPaths.Path.Homotopy.TopologicalNerveCover

@@ -10,8 +10,12 @@ This module develops the Postnikov tower for computational paths:
    maps `τ (n+1) A a → τ n A a`.
 3. **τ₁ recovers π₁** – `τ 1 A a ≃ π₁(A,a)` by `SimpleEquiv`, since both
    are `LoopQuot A a`.
-4. **k-invariants** – `RwEq`-invariant loop data descends to coherent maps on
-   truncation stages.
+4. **Functions on the stages** – `RwEq`-invariant loop data descends to maps on
+   truncation stages.  The names say "k-invariant", but these are not the
+   classical k-invariants, which are cohomology classes of a stage with
+   coefficients in the next homotopy group and determine the next stage; for
+   those, on topological spaces, see
+   `Topology.EilenbergMacLanePostnikov.KInvariantData`.
 
 5. **Presented towers** – the same construction for loop expressions modulo any
    relation.
@@ -228,9 +232,13 @@ noncomputable def postnikovStageOneEquivPiOne_right_inv_path {A : Type u}
       x :=
   tau1_pi1_right_inv_path a x
 
-/-! ## Section 4 – k-invariants -/
+/-! ## Section 4 – functions on the stages
 
-/-- Data for a k-invariant: an `RwEq`-invariant function on loops. -/
+The structures below keep the name k-invariant.  They contain a function on a stage and no
+cohomology class, and they don't determine the next stage. -/
+
+/-- An `RwEq`-invariant function on loops.  This is what is needed to define a function on the
+stage `n+1`; it is not a classical k-invariant. -/
 structure KInvariantData (A : Type u) (a : A) (n : Nat) where
   /-- Coefficient type. -/
   coeff : Type u
@@ -239,8 +247,9 @@ structure KInvariantData (A : Type u) (a : A) (n : Nat) where
   /-- `onLoop` respects rewrite equality. -/
   respects_rweq : ∀ {p q : Loop A a}, RwEq p q → onLoop p = onLoop q
 
-/-- A k-invariant on stage `n+1`: a map from the quotient together with
-    right-unit coherence expressed as a `Path`. -/
+/-- A function on stage `n+1`, together with its compatibility with the right unit expressed as a
+    `Path`.  Every function has this compatibility, because `[p · refl] = [p]` in the stage, and
+    every such function is constant (`KInvariant.constant`).  It is not a classical k-invariant. -/
 structure KInvariant (A : Type u) (a : A) (n : Nat) where
   /-- Coefficient type. -/
   coeff : Type u
@@ -253,7 +262,7 @@ structure KInvariant (A : Type u) (a : A) (n : Nat) where
         (classMap (truncClass (n + 1) (Path.trans p (Path.refl a))))
         (classMap (truncClass (n + 1) p))
 
-/-- Any `RwEq`-invariant loop recipe descends to a k-invariant on `τ_{n+1}`. -/
+/-- Any `RwEq`-invariant function on loops descends to a function on `τ_{n+1}`. -/
 noncomputable def KInvariantData.toKInvariant {A : Type u} {a : A} {n : Nat}
     (K : KInvariantData A a n) : KInvariant A a n where
   coeff := K.coeff
@@ -264,7 +273,7 @@ noncomputable def KInvariantData.toKInvariant {A : Type u} {a : A} {n : Nat}
     intro p
     exact Path.stepChain (K.respects_rweq (rweq_of_step (Step.trans_refl_right p)))
 
-/-- Canonical k-invariant data: the identity quotient map on stage `n+1`. -/
+/-- The quotient map from loops to stage `n+1`, as data for a function on that stage. -/
 noncomputable def canonicalKInvariantData (A : Type u) (a : A) (n : Nat) :
     KInvariantData A a n where
   coeff := τ (n + 1) A a
@@ -273,12 +282,12 @@ noncomputable def canonicalKInvariantData (A : Type u) (a : A) (n : Nat) :
     intro p q hpq
     exact Quot.sound (⟨hpq⟩ : RwEqProp p q)
 
-/-- Canonical k-invariant on stage `n+1`. -/
+/-- The identity function of stage `n+1`. -/
 noncomputable def canonicalKInvariant (A : Type u) (a : A) (n : Nat) :
     KInvariant A a n :=
   (canonicalKInvariantData A a n).toKInvariant
 
-/-- The bonding map itself is a k-invariant (the projection from `n+2` to `n+1`). -/
+/-- The bonding map from stage `n+2` to stage `n+1` as a function on stage `n+2`. -/
 noncomputable def bondingKInvariant (A : Type u) (a : A) (n : Nat) :
     KInvariant A a (n + 1) where
   coeff := τ (n + 1) A a
@@ -298,6 +307,11 @@ theorem tau_eq {A : Type u} {a : A} (n : Nat) (x y : τ n A a) : x = y := by
       cases n with
       | zero => exact Quot.sound trivial
       | succ n => exact Quot.sound (⟨QuotientPathInduction.rweqAny p q⟩ : RwEqProp p q)
+
+/-- The function in a `KInvariant` is constant, because the stage has one element. -/
+theorem KInvariant.constant {A : Type u} {a : A} {n : Nat} (K : KInvariant A a n)
+    (x y : τ (n + 1) A a) : K.classMap x = K.classMap y :=
+  _root_.congrArg K.classMap (tau_eq (n + 1) x y)
 
 section Presented
 
