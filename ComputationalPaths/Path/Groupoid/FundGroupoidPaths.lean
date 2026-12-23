@@ -152,14 +152,24 @@ noncomputable def NatTransPath.vcomp {f g h : A → B}
   naturality := fun m => by
     rw [← comp_assoc, α.naturality m, comp_assoc, β.naturality m, comp_assoc]
 
-/-- Inverse of a natural transformation.  Its squares are the inverses of the squares of
-    `α` at inverse morphisms. -/
+/-- Componentwise reversal of a natural transformation.  Its squares are the reversed squares
+    of `α` at reversed morphisms.  It is not an inverse for `vcomp`: composing `α` with its
+    reversal keeps both traces, and gives the identity only if all components of `α` have
+    empty traces (`NatTransPath.vcomp_inv_eq_id_iff`). -/
 noncomputable def NatTransPath.inv {f g : A → B} (α : NatTransPath f g) : NatTransPath g f where
   component := fun x => Mor.inv (α.component x)
   naturality := fun m => by
     have h := _root_.congrArg Mor.inv (α.naturality (Mor.inv m))
     rw [inv_comp, inv_comp, mapMor_inv, mapMor_inv, inv_inv, inv_inv] at h
     exact h.symm
+
+/-- `α` followed by its componentwise reversal is the identity transformation exactly when
+    every component of `α` has an empty trace. -/
+theorem NatTransPath.vcomp_inv_eq_id_iff {f g : A → B} (α : NatTransPath f g) :
+    (NatTransPath.vcomp α (NatTransPath.inv α)).component = (NatTransPath.idNat f).component ↔
+      ∀ x, (α.component x).path.steps = [] :=
+  ⟨fun h x => (comp_inv_eq_id_iff _).mp (congrFun h x),
+    fun h => funext fun x => (comp_inv_eq_id_iff _).mpr (h x)⟩
 
 /-- Naturality is a condition: the one-step loops at the points of `Bool` are not the
     components of a natural transformation from the identity to itself. -/

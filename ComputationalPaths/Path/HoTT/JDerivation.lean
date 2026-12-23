@@ -19,7 +19,8 @@ the file shows that J and contractibility of the based path space give each othe
 
 `Eq` lives in `Prop` and is proof-irrelevant, and `Path` separates the `proof` field from
 the trace (`steps`).  J acts on the proof field.  The based path space built on `Path`
-itself, with traces, is not contractible (§ 14).
+itself, with traces, is not contractible (`centerP_ne_oneStep` and
+`basedPathSpaceP_not_contr`).
 -/
 
 import ComputationalPaths.Path.Basic
@@ -434,9 +435,9 @@ theorem contraction_via_induction (a : A) (bp : BasedPathSpace a) :
     ======================================================================== -/
 
 /-- The based path space using `Path` instead of `Eq`.
-Unlike `BasedPathSpace`, this is NOT a subsingleton because different
-step lists yield different paths. However, its **semantic projection**
-(via `proof`) is contractible. -/
+Unlike `BasedPathSpace`, this is not a subsingleton, because different step lists yield
+different paths (`centerP_ne_oneStep`).  Its image in `BasedPathSpace a`, which forgets the
+steps, has one element (`basedP_toEq_contr`). -/
 noncomputable def BasedPathSpaceP (a : A) : Type u := Σ (y : A), Path a y
 
 /-- Center of the enriched based path space. -/
@@ -456,12 +457,17 @@ theorem basedP_toEq_contr (a : A) (bp : BasedPathSpaceP a) :
     bp.toBasedEq = center a :=
   contraction a bp.toBasedEq
 
-/-- Unlike the `Eq`-based space, the enriched based path space is **not** a
-subsingleton: distinct step lists give distinct paths, so there is nothing to
-prove by proof-irrelevance.  What genuinely holds at the trace level is a
-*rewrite* coherence — the center's reflexive based path cancels with its own
-inverse.  This is a non-decorative `RwEq` produced by the LND_EQ-TRS inverse
-rule, carrying real trace content rather than a `Subsingleton.elim` on `.proof`. -/
+/-- The point with a one-step path from `a` to itself is not the center: the center has
+the empty trace. -/
+theorem centerP_ne_oneStep (a : A) :
+    (⟨a, Path.stepChain rfl⟩ : BasedPathSpaceP a) ≠ centerP a := by
+  intro h
+  have hs := _root_.congrArg (fun bp : BasedPathSpaceP a => bp.2.steps.length) h
+  simp [centerP] at hs
+
+/-- The path of the center, which is `refl a`, followed by its reverse is `RwEq` to
+`refl a`.  This is an instance of the inverse rule; it doesn't compare different points of
+the enriched based path space. -/
 noncomputable def centerP_loop_cancel (a : A) :
     RwEq (Path.trans (centerP a).2 (Path.symm (centerP a).2)) (Path.refl a) :=
   rweq_cmpA_inv_right (centerP a).2
@@ -532,6 +538,11 @@ structure IsContr (X : Type u) where
 /-- BasedPathSpace is contractible. -/
 noncomputable def basedPathSpace_isContr (a : A) : IsContr (BasedPathSpace a) :=
   ⟨center a, contraction a⟩
+
+/-- The based path space with traces is not contractible: the empty and the one-step path at
+`a` give different points. -/
+theorem basedPathSpaceP_not_contr (a : A) (hc : IsContr (BasedPathSpaceP a)) : False :=
+  centerP_ne_oneStep a ((hc.contr _).trans (hc.contr _).symm)
 
 /-- From contractibility of BasedPathSpace, derive J: transport `c` along the equality
 `⟨a, rfl⟩ = ⟨y, h⟩` that `hc` gives. -/

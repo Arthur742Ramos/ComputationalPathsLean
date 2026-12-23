@@ -445,8 +445,8 @@ the base.
 -/
 
 /-- Transport of points of a principal bundle along paths in the base, compatible with
-constant paths, composition and reversal of paths and the action of G.  The horizontal path from `p` to
-its lifted end point is not recorded, and nothing is smooth or continuous. -/
+constant paths, composition and reversal of paths and the action of G.  The horizontal path
+from `p` to its lifted end point is not recorded, and nothing is smooth or continuous. -/
 structure ConnectionData (G : Type u) (P : Type u) (B : Type u) where
   /-- The principal bundle. -/
   bundle : PrincipalBundleData G P B

@@ -8,8 +8,11 @@ a cofibration.
 ## Key Results
 
 - `cofiberGlue`, `puppe_exact_1`, `puppe_exact_2`, `coexact_first_stage`: the composites of
-  two consecutive maps are constant at the basepoint.  These are one half of exactness;
-  both halves, on points, are in `CofiberSequence.lean`.
+  two consecutive maps are constant, with value the cone point or the north pole.
+  `CofiberSequence.lean` has the two statements that an image is a preimage.  They say that
+  the sequence of pointed sets is exact if `A` has a point.  If `A` is empty, Cf → ΣA sends
+  the cone point to the south pole, which isn't the north pole, so it isn't a map of pointed
+  sets and the statement at Cf is not exactness.
 - `suspMap`: the suspension of a map
 - `doubleCofiber`: the cofibre of the inclusion B → Cf
 - `sequenceColimit`: the set-level colimit of a sequence, with its universal property.
@@ -144,7 +147,9 @@ noncomputable def puppe_exact_1 (f : A → B) (a : A) :
     Path ((extendedPuppe f).incl ((extendedPuppe f).mapAB a)) (cofiberPt f) :=
   cofiberGlue f a
 
-/-- The second composite in the Puppe sequence is null. -/
+/-- The second composite in the Puppe sequence is constant at the north pole.  If `A` is
+empty, the cone point goes to the south pole instead
+(`cofiberToSuspension_basepoint_iff`). -/
 noncomputable def puppe_exact_2 (f : A → B) (b : B) :
     Path ((extendedPuppe f).connecting ((extendedPuppe f).incl b))
          (Suspension.north (X := A)) :=

@@ -4,9 +4,11 @@
 Fibers of a map, transport between them, lifting of paths, fiber sequences and maps over
 a base.  All constructions use the core Path/Step/trans/symm/congrArg/transport API.
 
-A `Path` contains a proof that its ends are equal, so every map lifts paths
-(`trivialLifting`), and in only one way (`liftedFiber_eq`).  `Fibration` therefore asks
-nothing of the map.  The long exact sequence of homotopy groups isn't treated here.
+Lifting here means lifting of end points.  A `Path` contains a proof that its ends are
+equal, so every map has a `PathLifting` (`trivialLifting`), and all of them have the same end
+points (`liftedFiber_eq`).  The traces of the lifted paths are neither unique nor compared
+with the path in the base; a path in the base can have a trace that no path above it projects
+to (`exists_trace_without_lift`).  `Fibration` therefore asks nothing of the map.  The long exact sequence of homotopy groups isn't treated here.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -131,12 +133,16 @@ noncomputable def fiberSeq_proj_incl_path {B E F : Type v} (fs : FiberSeq B E F)
 
 /-! ## Lifting of paths -/
 
-/-- A path lifting structure for a map: for a path in the base and a point over its start,
-the end `lift` of a lifted path, the lifted path itself, and the condition that its end
-lies over the end of the path in the base. -/
+/-- Lifting of end points for a map: for a path in the base and a point over its start, a
+point `lift` over its end, and a path to it in the total space.
+
+`liftPath` isn't required to project to the given path: its image under `fib.proj` has the
+same ends, but may have another trace.  For the map `Unit → Unit`, the empty path and any
+other path can be chosen as `liftPath`.  Asking for the projection would exclude most maps,
+see `exists_trace_without_lift`. -/
 structure PathLifting (fib : Fibration B) where
   lift : {b₁ b₂ : B} → Path b₁ b₂ → Fiber fib b₁ → fib.total
-  /-- The lifted path, from the given point to `lift`. -/
+  /-- A path from the given point to `lift`.  Its trace isn't compared with that of `p`. -/
   liftPath : {b₁ b₂ : B} → (p : Path b₁ b₂) → (x : Fiber fib b₁) → Path x.val (lift p x)
   covers : {b₁ b₂ : B} → (p : Path b₁ b₂) → (x : Fiber fib b₁) →
     fib.proj (lift p x) = b₂
@@ -159,11 +165,24 @@ theorem trivialLifting_eq (fib : Fibration B) {b₁ b₂ : B}
     liftedFiber (trivialLifting fib) p x = fiberTransport p x := by
   exact Subtype.ext rfl
 
-/-- Lifts are unique: the end point of any path lifting is the transported point. -/
+/-- End points of lifts are unique: the end point of any path lifting is the transported
+point.  This says nothing about the trace of `liftPath`. -/
 theorem liftedFiber_eq {fib : Fibration B} (pl : PathLifting fib) {b₁ b₂ : B}
     (p : Path b₁ b₂) (x : Fiber fib b₁) :
     liftedFiber pl p x = fiberTransport p x :=
   Subtype.ext (pl.liftPath p x).toEq.symm
+
+/-- Lifting of traces fails in general: for the map `Unit → Bool` with value `true`, there is
+a path at `true` that isn't the image of any path in `Unit`.  Its trace has a step at
+`false`, which isn't in the image of the map. -/
+theorem exists_trace_without_lift :
+    ∃ p : Path true true, ∀ q : Path () (), Path.congrArg (fun _ : Unit => true) q ≠ p := by
+  refine ⟨Path.mk [Step.mk false false rfl] rfl, fun q h => ?_⟩
+  have hs := _root_.congrArg (fun r : Path true true => r.steps.map Step.src) h
+  obtain ⟨s, e⟩ := q
+  cases s with
+  | nil => simp [Path.congrArg] at hs
+  | cons a t => simp [Path.congrArg] at hs
 
 /-! ## The connecting map -/
 

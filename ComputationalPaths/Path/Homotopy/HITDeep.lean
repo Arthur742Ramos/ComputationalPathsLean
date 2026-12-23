@@ -213,7 +213,9 @@ theorem SuspRecData.elim_north {A : Type u} {B : Type v} (d : SuspRecData A B) :
 theorem SuspRecData.elim_south {A : Type u} {B : Type v} (d : SuspRecData A B) :
     d.elim (Susp.south A) = d.southVal := rfl
 
-/-- `SuspRecData.elim` sends the meridian of `a` to `meridVal a`, up to `RwEq`. -/
+/-- `SuspRecData.elim` sends the meridian of `a` to `meridVal a`, up to `RwEq`.  It holds
+with any path from `northVal` to `southVal` in place of `meridVal a`, because `RwEq` relates
+any two parallel paths, so it says nothing about the trace of `meridVal a`. -/
 noncomputable def SuspRecData.elim_merid {A : Type u} {B : Type v} (d : SuspRecData A B)
     (a : A) : RwEq (Path.congrArg d.elim (Susp.merid a)) (d.meridVal a) :=
   QuotientPathInduction.rweqAny _ _
