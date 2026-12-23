@@ -1,15 +1,37 @@
 /-
-# Lie Algebra Paths: Bracket Operations, Adjoint Representations & Structure Theory
+# Lie algebras: brackets, ideals, the Killing form, roots and the enveloping algebra
 
-Lie brackets, Jacobi identity paths, adjoint representations, Killing form,
-Cartan subalgebras, root systems, Weyl group actions, Serre relations,
-universal enveloping algebra, PBW theorem paths, nilpotent/solvable ideals,
-Levi decomposition, Chevalley basis, Casimir element — all via computational
-paths with Step/Path/trans/symm/congrArg.
+Lie brackets with the Jacobi identity, the adjoint action, ideals, homomorphisms, and the
+standard notions that are built on them, with the laws as computational paths.
+
+## Key Results
+
+- `KillingData.killSymmProof` and `killAdInvariantProof`: the Killing form, the trace of
+  `ad x ∘ ad y` in a basis, is symmetric and invariant
+- `Derived` and `SolvableData`: the derived series and solvable algebras
+- `RootData`: root systems, with `reflect_perm`: reflections permute the roots
+- `UEAData`: the enveloping algebra with its universal property; `UEAData.exists_uea`: it exists
+- `CartanData`: abelian subalgebras that are their own normalizer; `weightSpace_zero` and
+  `weightSpace_bracket`: their weight spaces
+
+`LieAlgebra/NilpotentSolvable.lean` has the examples. The Weyl group, the Serre relations, the
+theorem of Poincaré, Birkhoff and Witt, the Levi decomposition and Chevalley bases are not treated.
+
+## References
+
+- Humphreys, "Introduction to Lie Algebras and Representation Theory"
+- Bourbaki, "Lie Groups and Lie Algebras", Chapters 1, 6 and 7
 -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.FreeAlgebra
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.RingTheory.Congruence.Basic
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.Ring
 
 set_option linter.unusedVariables false
 
@@ -195,72 +217,202 @@ noncomputable def ad_congr_trans {x₁ x₂ x₃ : A} (p : Path x₁ x₂) (q : 
     Path (L.ad x₁ y) (L.ad x₃ y) :=
   Path.trans (L.ad_congr p y) (L.ad_congr q y)
 
+/-- The additive group of a Lie algebra. -/
+abbrev group : AddCommGroup A where
+  zero := L.zero
+  add := L.add
+  neg := L.neg
+  add_assoc := fun x y z => (L.addAssoc x y z).toEq
+  add_comm := fun x y => (L.addComm x y).toEq
+  zero_add := fun x => (L.addZeroLeft x).toEq
+  add_zero := fun x => (L.addZeroRight x).toEq
+  neg_add_cancel := fun x => (L.addComm (L.neg x) x).toEq.trans (L.negInv x).toEq
+  nsmul := @nsmulRec A ⟨L.zero⟩ ⟨L.add⟩
+  zsmul := @zsmulRec A ⟨L.zero⟩ ⟨L.add⟩ ⟨L.neg⟩ (@nsmulRec A ⟨L.zero⟩ ⟨L.add⟩)
+
+/-- The Jacobi identity in the form `[[x, y], z] = [x, [y, z]] - [y, [x, z]]`. -/
+theorem bracket_bracket (x y z : A) :
+    L.bracket (L.bracket x y) z =
+      L.add (L.bracket x (L.bracket y z)) (L.neg (L.bracket y (L.bracket x z))) := by
+  let _ := L.group
+  have hneg : ∀ a b : A, L.bracket a (-b) = -L.bracket a b := fun a b => by
+    have h : L.bracket a (b + -b) = L.bracket a b + L.bracket a (-b) :=
+      (L.bracketAddRight a b (-b)).toEq
+    rw [add_neg_cancel, show L.bracket a 0 = 0 from (L.bracketZeroRight a).toEq] at h
+    exact eq_neg_of_add_eq_zero_right h.symm
+  have h : L.bracket x (L.bracket y z) + L.bracket y (L.bracket z x) +
+      L.bracket z (L.bracket x y) = 0 := (L.jacobiPath x y z).toEq
+  rw [show L.bracket z x = -L.bracket x z from (L.antisymPath z x).toEq, hneg,
+    show L.bracket z (L.bracket x y) = -L.bracket (L.bracket x y) z from
+      (L.antisymPath _ _).toEq] at h
+  exact (add_neg_eq_zero.1 h).symm
+
 /-! ### Killing form paths (theorems 21-30) -/
 
-/-- Killing form data. -/
+/-- A basis of a Lie algebra that is free of finite rank over the integers: the Killing form is
+computed in it. -/
 structure KillingData where
-  kill : A → A → A
-  killSymm : ∀ x y : A, Path (kill x y) (kill y x)
-  killAdInvariant : ∀ x y z : A,
-    Path (L.add (kill (L.bracket x y) z) (kill y (L.bracket x z))) L.zero
-  killZeroLeft : ∀ x : A, Path (kill L.zero x) L.zero
-  killZeroRight : ∀ x : A, Path (kill x L.zero) L.zero
+  /-- The rank. -/
+  rank : Nat
+  /-- The basis. -/
+  basis : Fin rank → A
+  /-- The coordinates. -/
+  coord : Fin rank → A → Int
+  coord_add : ∀ i x y, coord i (L.add x y) = coord i x + coord i y
+  coord_basis : ∀ i j, coord i (basis j) = if i = j then 1 else 0
+  /-- An element is determined by its coordinates. -/
+  coord_ext : ∀ x y, (∀ i, coord i x = coord i y) → x = y
 
 namespace KillingData
 
 variable (K : L.KillingData)
 
+/-- The matrix of the adjoint action of `x`. -/
+def adMatrix (x : A) : Matrix (Fin K.rank) (Fin K.rank) Int :=
+  fun i j => K.coord i (L.bracket x (K.basis j))
+
+/-- The Killing form: the trace of `ad x ∘ ad y`. -/
+def kill (x y : A) : Int := (K.adMatrix L x * K.adMatrix L y).trace
+
+/-- A coordinate is a homomorphism. -/
+def coordHom (i : Fin K.rank) : letI := L.group; A →+ Int :=
+  letI := L.group
+  AddMonoidHom.mk' (K.coord i) (K.coord_add i)
+
+/-- The coordinates of `[x, y]` in terms of the matrix of `x` and the coordinates of `y`. -/
+theorem coord_bracket (i : Fin K.rank) (x y : A) :
+    K.coord i (L.bracket x y) = ∑ j, K.adMatrix L x i j * K.coord j y := by
+  let _ := L.group
+  have hy : y = ∑ j, K.coord j y • K.basis j := by
+    refine K.coord_ext _ _ fun k => ?_
+    show _ = K.coordHom L k (∑ j, K.coord j y • K.basis j)
+    rw [map_sum]
+    simp only [map_zsmul]
+    show _ = ∑ j, K.coord j y • K.coord k (K.basis j)
+    simp [K.coord_basis]
+  let ad : A →+ A := AddMonoidHom.mk' (L.bracket x) (fun a b => (L.bracketAddRight x a b).toEq)
+  have h : K.coordHom L i (ad y) = K.coordHom L i (ad (∑ j, K.coord j y • K.basis j)) := by
+    rw [← hy]
+  rw [map_sum, map_sum] at h
+  simp only [map_zsmul] at h
+  refine h.trans (Finset.sum_congr rfl fun j _ => ?_)
+  exact (smul_eq_mul _ _).trans (mul_comm _ _)
+
+/-- The adjoint action sends brackets to commutators. -/
+theorem adMatrix_bracket (x y : A) :
+    K.adMatrix L (L.bracket x y) =
+      K.adMatrix L x * K.adMatrix L y - K.adMatrix L y * K.adMatrix L x := by
+  let _ := L.group
+  refine Matrix.ext fun i j => ?_
+  show K.coord i (L.bracket (L.bracket x y) (K.basis j)) = _
+  rw [L.bracket_bracket]
+  refine (map_add (K.coordHom L i) _ _).trans ?_
+  rw [show L.neg (L.bracket y (L.bracket x (K.basis j))) =
+    -(L.bracket y (L.bracket x (K.basis j))) from rfl, map_neg]
+  show K.coord i (L.bracket x _) + -K.coord i (L.bracket y _) = _
+  rw [K.coord_bracket, K.coord_bracket, Matrix.sub_apply, Matrix.mul_apply, Matrix.mul_apply]
+  exact (sub_eq_add_neg _ _).symm
+
+theorem adMatrix_zero : K.adMatrix L L.zero = 0 := by
+  let _ := L.group
+  refine Matrix.ext fun i j => ?_
+  show K.coord i (L.bracket L.zero (K.basis j)) = 0
+  rw [(L.bracketZeroLeft _).toEq]
+  exact map_zero (K.coordHom L i)
+
+theorem killSymmProof (x y : A) : K.kill L x y = K.kill L y x := Matrix.trace_mul_comm _ _
+
+theorem killAdInvariantProof (x y z : A) :
+    K.kill L (L.bracket x y) z + K.kill L y (L.bracket x z) = 0 := by
+  unfold kill
+  rw [K.adMatrix_bracket, K.adMatrix_bracket, ← Matrix.trace_add,
+    show (K.adMatrix L x * K.adMatrix L y - K.adMatrix L y * K.adMatrix L x) * K.adMatrix L z +
+      K.adMatrix L y * (K.adMatrix L x * K.adMatrix L z - K.adMatrix L z * K.adMatrix L x) =
+      K.adMatrix L x * (K.adMatrix L y * K.adMatrix L z) -
+        (K.adMatrix L y * K.adMatrix L z) * K.adMatrix L x by noncomm_ring,
+    Matrix.trace_sub, Matrix.trace_mul_comm, sub_self]
+
+/-- Symmetry. -/
+noncomputable def killSymm (x y : A) : Path (K.kill L x y) (K.kill L y x) :=
+  Path.stepChain (K.killSymmProof L x y)
+
+/-- Invariance under the adjoint action. -/
+noncomputable def killAdInvariant (x y z : A) :
+    Path (K.kill L (L.bracket x y) z + K.kill L y (L.bracket x z)) 0 :=
+  Path.stepChain (K.killAdInvariantProof L x y z)
+
+noncomputable def killZeroLeft (x : A) : Path (K.kill L L.zero x) 0 :=
+  Path.stepChain (by rw [kill, K.adMatrix_zero, Matrix.zero_mul, Matrix.trace_zero])
+
+noncomputable def killZeroRight (x : A) : Path (K.kill L x L.zero) 0 :=
+  Path.stepChain (by rw [kill, K.adMatrix_zero, Matrix.mul_zero, Matrix.trace_zero])
+
 /-- Theorem 21: Killing form symmetry. -/
-noncomputable def kill_symm (x y : A) : Path (K.kill x y) (K.kill y x) :=
-  K.killSymm x y
+noncomputable def kill_symm (x y : A) : Path (K.kill L x y) (K.kill L y x) :=
+  K.killSymm L x y
 
 /-- Theorem 22: Killing form ad-invariance. -/
 noncomputable def kill_ad_inv (x y z : A) :
-    Path (L.add (K.kill (L.bracket x y) z) (K.kill y (L.bracket x z))) L.zero :=
-  K.killAdInvariant x y z
+    Path (K.kill L (L.bracket x y) z + K.kill L y (L.bracket x z)) 0 :=
+  K.killAdInvariant L x y z
 
 /-- Theorem 23: Killing form with zero left. -/
-noncomputable def kill_zero_left (x : A) : Path (K.kill L.zero x) L.zero :=
-  K.killZeroLeft x
+noncomputable def kill_zero_left (x : A) : Path (K.kill L L.zero x) 0 :=
+  K.killZeroLeft L x
 
 /-- Theorem 24: Killing form with zero right. -/
-noncomputable def kill_zero_right (x : A) : Path (K.kill x L.zero) L.zero :=
-  K.killZeroRight x
+noncomputable def kill_zero_right (x : A) : Path (K.kill L x L.zero) 0 :=
+  K.killZeroRight L x
 
 /-- Theorem 25: Killing symmetry right unit. -/
 noncomputable def kill_symm_right_unit (x y : A) :
-    RwEq (Path.trans (K.killSymm x y) (Path.refl _))
-         (K.killSymm x y) :=
+    RwEq (Path.trans (K.killSymm L x y) (Path.refl _))
+         (K.killSymm L x y) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
 /-- Theorem 26: Killing symmetry inverse cancel. -/
 noncomputable def kill_symm_inverse_cancel (x y : A) :
-    RwEq (Path.trans (K.killSymm x y) (Path.symm (K.killSymm x y)))
+    RwEq (Path.trans (K.killSymm L x y) (Path.symm (K.killSymm L x y)))
          (Path.refl _) :=
   rweq_of_lie_step (LieStep.inverse_cancel _)
 
 /-- Theorem 27: Killing form double symmetry roundtrip. -/
-noncomputable def kill_double_symm (x y : A) : Path (K.kill x y) (K.kill x y) :=
-  Path.trans (K.killSymm x y) (K.killSymm y x)
+noncomputable def kill_double_symm (x y : A) : Path (K.kill L x y) (K.kill L x y) :=
+  Path.trans (K.killSymm L x y) (K.killSymm L y x)
 
 /-- Theorem 28: Killing form congruence left. -/
 noncomputable def kill_congr_left {x₁ x₂ : A} (p : Path x₁ x₂) (y : A) :
-    Path (K.kill x₁ y) (K.kill x₂ y) :=
-  Path.congrArg (fun t => K.kill t y) p
+    Path (K.kill L x₁ y) (K.kill L x₂ y) :=
+  Path.congrArg (fun t => K.kill L t y) p
 
 /-- Theorem 29: Killing form congruence right. -/
 noncomputable def kill_congr_right (x : A) {y₁ y₂ : A} (q : Path y₁ y₂) :
-    Path (K.kill x y₁) (K.kill x y₂) :=
-  Path.congrArg (K.kill x) q
+    Path (K.kill L x y₁) (K.kill L x y₂) :=
+  Path.congrArg (K.kill L x) q
 
 /-- Theorem 30: Killing form congruence both arguments. -/
 noncomputable def kill_congr {x₁ x₂ y₁ y₂ : A} (p : Path x₁ x₂) (q : Path y₁ y₂) :
-    Path (K.kill x₁ y₁) (K.kill x₂ y₂) :=
-  Path.trans (Path.congrArg (fun t => K.kill t y₁) p) (Path.congrArg (K.kill x₂) q)
+    Path (K.kill L x₁ y₁) (K.kill L x₂ y₂) :=
+  Path.trans (Path.congrArg (fun t => K.kill L t y₁) p) (Path.congrArg (K.kill L x₂) q)
 
 end KillingData
 
 /-! ### Ideal and subalgebra paths (theorems 31-40) -/
+
+end LieBracketData
+
+/-- The derived series: step `n + 1` is generated by the brackets of elements of step `n`. -/
+inductive Derived {A : Type u} (L : LieBracketData A) : Nat → A → Prop
+  | all (x : A) : Derived L 0 x
+  | zero (n : Nat) : Derived L n L.zero
+  | add {n : Nat} {x y : A} : Derived L n x → Derived L n y → Derived L n (L.add x y)
+  | neg {n : Nat} {x : A} : Derived L n x → Derived L n (L.neg x)
+  | bracket {n : Nat} {x y : A} : Derived L n x → Derived L n y →
+      Derived L (n + 1) (L.bracket x y)
+
+namespace LieBracketData
+
+variable {A : Type u} (L : LieBracketData A)
 
 /-- Ideal data for a Lie algebra. -/
 structure IdealData where
@@ -302,197 +454,305 @@ noncomputable def ideal_bracket_right (x y : A) (hy : I.isIdeal y)
 
 end IdealData
 
-/-- Solvable series data. -/
+/-- A solvable Lie algebra: its derived series, the series of subgroups `Derived L n` in which each
+is generated by the brackets of elements of the one before, reaches zero. -/
 structure SolvableData where
-  derived : Nat → A → A
-  derivedZero : ∀ x : A, Path (derived 0 x) x
-  derivedSucc : ∀ n x : A, ∀ k : Nat,
-    Path (derived (k + 1) x) (L.bracket (derived k x) (derived k x))
+  /-- A step at which the series is zero. -/
+  length : Nat
+  /-- All elements of that step are zero. -/
+  terminates : ∀ x, Derived L length x → Path x L.zero
 
 namespace SolvableData
 
 variable (S : L.SolvableData)
 
-/-- Theorem 36: derived series starts at identity. -/
-noncomputable def derived_zero_id (x : A) : Path (S.derived 0 x) x :=
-  S.derivedZero x
+/-- Step `k` of the derived series. -/
+def derived (_ : L.SolvableData) (k : Nat) : A → Prop := Derived L k
 
-/-- Theorem 37: derived zero right unit. -/
-noncomputable def derived_zero_right_unit (x : A) :
-    RwEq (Path.trans (S.derivedZero x) (Path.refl _))
-         (S.derivedZero x) :=
+/-- Theorem 36: the derived series starts with the whole algebra. -/
+theorem derived_zero_id (x : A) : S.derived L 0 x := .all x
+
+/-- The bracket of two elements of a step is in the next step. -/
+theorem derivedSucc (k : Nat) {x y : A} (hx : S.derived L k x) (hy : S.derived L k y) :
+    S.derived L (k + 1) (L.bracket x y) := .bracket hx hy
+
+/-- Theorem 37: the last step is zero, right unit. -/
+noncomputable def derived_zero_right_unit (x : A) (hx : S.derived L S.length x) :
+    RwEq (Path.trans (S.terminates x hx) (Path.refl _))
+         (S.terminates x hx) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
-/-- Theorem 38: derived zero inverse cancel. -/
-noncomputable def derived_zero_inverse_cancel (x : A) :
-    RwEq (Path.trans (S.derivedZero x) (Path.symm (S.derivedZero x)))
+/-- Theorem 38: the last step is zero, inverse cancel. -/
+noncomputable def derived_zero_inverse_cancel (x : A) (hx : S.derived L S.length x) :
+    RwEq (Path.trans (S.terminates x hx) (Path.symm (S.terminates x hx)))
          (Path.refl _) :=
   rweq_of_lie_step (LieStep.inverse_cancel _)
 
-/-- Theorem 39: derived zero left unit. -/
-noncomputable def derived_zero_left_unit (x : A) :
-    RwEq (Path.trans (Path.refl _) (S.derivedZero x))
-         (S.derivedZero x) :=
+/-- Theorem 39: the last step is zero, left unit. -/
+noncomputable def derived_zero_left_unit (x : A) (hx : S.derived L S.length x) :
+    RwEq (Path.trans (Path.refl _) (S.terminates x hx))
+         (S.terminates x hx) :=
   rweq_of_lie_step (LieStep.left_unit _)
 
-/-- Theorem 40: derived congruence. -/
-noncomputable def derived_congr (k : Nat) {x₁ x₂ : A} (p : Path x₁ x₂) :
-    Path (S.derived k x₁) (S.derived k x₂) :=
-  Path.congrArg (S.derived k) p
+/-- Theorem 40: membership in a step goes along paths. -/
+theorem derived_congr (k : Nat) {x₁ x₂ : A} (p : Path x₁ x₂) (h : S.derived L k x₁) :
+    S.derived L k x₂ := p.toEq ▸ h
 
 end SolvableData
 
 /-! ### Root system paths (theorems 41-52) -/
 
-/-- Root system data. -/
+/-- A root system in the additive group of `L`: a finite family of different elements, the roots,
+with coroots, which are additive functions to the integers. A coroot has the value 2 at its root,
+and the reflection `x ↦ x - ⟨x, α⟩ α` permutes the roots and their coroots. For a semisimple Lie
+algebra the roots lie in the dual of a Cartan subalgebra; the bracket of `L` isn't used here. -/
 structure RootData where
-  root : A
-  coroot : A
-  weight : A → A
-  reflect : A → A
-  reflectPath : ∀ x : A, Path (reflect (reflect x)) x
-  weightZero : Path (weight L.zero) L.zero
-  reflectZero : Path (reflect L.zero) L.zero
+  /-- The names of the roots. -/
+  index : Type
+  finite : Finite index
+  root : index → A
+  /-- The coroots. -/
+  coroot : index → A → Int
+  root_injective : Function.Injective root
+  coroot_add : ∀ i x y, coroot i (L.add x y) = coroot i x + coroot i y
+  coroot_root : ∀ i, coroot i (root i) = 2
+  /-- The root to which the reflection in root `i` sends root `j`. -/
+  perm : index → index → index
+  root_perm : ∀ i j, root (perm i j) =
+    L.add (root j) (L.group.zsmul (-coroot i (root j)) (root i))
+  coroot_perm : ∀ i j x, coroot (perm i j) x = coroot j x - coroot i x * coroot j (root i)
 
 namespace RootData
 
 variable (R : L.RootData)
 
+/-- The value of a coroot. -/
+def weight (i : R.index) (x : A) : Int := R.coroot i x
+
+/-- The reflection in the root `i`. -/
+def reflect (i : R.index) (x : A) : A :=
+  L.add x (L.group.zsmul (-R.coroot i x) (R.root i))
+
+/-- A coroot is a homomorphism. -/
+def corootHom (i : R.index) : letI := L.group; A →+ Int :=
+  letI := L.group
+  AddMonoidHom.mk' (R.coroot i) (R.coroot_add i)
+
+/-- The coroot of the root changes its sign under the reflection. -/
+theorem coroot_reflect (i : R.index) (x : A) : R.coroot i (R.reflect L i x) = -R.coroot i x := by
+  let _ := L.group
+  show R.corootHom L i (x + (-R.coroot i x) • R.root i) = _
+  rw [map_add, map_zsmul]
+  show R.coroot i x + (-R.coroot i x) • R.coroot i (R.root i) = _
+  rw [R.coroot_root, smul_eq_mul]
+  ring
+
+/-- Reflections are involutions. -/
+noncomputable def reflectPath (i : R.index) (x : A) : Path (R.reflect L i (R.reflect L i x)) x :=
+  Path.stepChain (by
+    let _ := L.group
+    show x + (-R.coroot i x) • R.root i + (-R.coroot i (R.reflect L i x)) • R.root i = x
+    rw [R.coroot_reflect, neg_neg, neg_smul, neg_add_cancel_right])
+
+/-- Reflections permute the roots. -/
+noncomputable def reflect_perm (i j : R.index) :
+    Path (R.reflect L i (R.root j)) (R.root (R.perm i j)) :=
+  Path.stepChain (R.root_perm i j).symm
+
+/-- The reflection sends its root to the negative. -/
+noncomputable def reflect_root (i : R.index) : Path (R.reflect L i (R.root i)) (L.neg (R.root i)) :=
+  Path.stepChain (by
+    let _ := L.group
+    show R.root i + (-R.coroot i (R.root i)) • R.root i = -R.root i
+    rw [R.coroot_root, neg_smul, two_zsmul]
+    abel)
+
+/-- A root isn't zero. -/
+theorem root_ne_zero (i : R.index) : R.root i ≠ L.zero := by
+  let _ := L.group
+  intro h
+  have h1 := R.coroot_root i
+  rw [h] at h1
+  have h2 : R.coroot i L.zero = 0 := map_zero (R.corootHom L i)
+  omega
+
+noncomputable def weightZero (i : R.index) : Path (R.weight L i L.zero) 0 :=
+  letI := L.group
+  Path.stepChain (map_zero (R.corootHom L i))
+
+noncomputable def reflectZero (i : R.index) : Path (R.reflect L i L.zero) L.zero :=
+  Path.stepChain (by
+    let _ := L.group
+    show (0 : A) + (-R.weight L i L.zero) • R.root i = 0
+    rw [(R.weightZero L i).toEq, neg_zero, zero_smul, add_zero])
+
 /-- Theorem 41: reflection is involutive. -/
-noncomputable def reflect_invol (x : A) : Path (R.reflect (R.reflect x)) x :=
-  R.reflectPath x
+noncomputable def reflect_invol (i : R.index) (x : A) : Path (R.reflect L i (R.reflect L i x)) x :=
+  R.reflectPath L i x
 
 /-- Theorem 42: weight of zero is zero. -/
-noncomputable def weight_zero : Path (R.weight L.zero) L.zero :=
-  R.weightZero
+noncomputable def weight_zero (i : R.index) : Path (R.weight L i L.zero) 0 :=
+  R.weightZero L i
 
 /-- Theorem 43: reflect of zero is zero. -/
-noncomputable def reflect_zero : Path (R.reflect L.zero) L.zero :=
-  R.reflectZero
+noncomputable def reflect_zero (i : R.index) : Path (R.reflect L i L.zero) L.zero :=
+  R.reflectZero L i
 
 /-- Theorem 44: reflection involution right unit. -/
-noncomputable def reflect_invol_right_unit (x : A) :
-    RwEq (Path.trans (R.reflectPath x) (Path.refl _))
-         (R.reflectPath x) :=
+noncomputable def reflect_invol_right_unit (i : R.index) (x : A) :
+    RwEq (Path.trans (R.reflectPath L i x) (Path.refl _))
+         (R.reflectPath L i x) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
 /-- Theorem 45: reflection involution left unit. -/
-noncomputable def reflect_invol_left_unit (x : A) :
-    RwEq (Path.trans (Path.refl _) (R.reflectPath x))
-         (R.reflectPath x) :=
+noncomputable def reflect_invol_left_unit (i : R.index) (x : A) :
+    RwEq (Path.trans (Path.refl _) (R.reflectPath L i x))
+         (R.reflectPath L i x) :=
   rweq_of_lie_step (LieStep.left_unit _)
 
 /-- Theorem 46: reflection involution inverse cancel. -/
-noncomputable def reflect_invol_inverse_cancel (x : A) :
-    RwEq (Path.trans (R.reflectPath x) (Path.symm (R.reflectPath x)))
+noncomputable def reflect_invol_inverse_cancel (i : R.index) (x : A) :
+    RwEq (Path.trans (R.reflectPath L i x) (Path.symm (R.reflectPath L i x)))
          (Path.refl _) :=
   rweq_of_lie_step (LieStep.inverse_cancel _)
 
 /-- Theorem 47: reflection congruence. -/
-noncomputable def reflect_congr {x₁ x₂ : A} (p : Path x₁ x₂) :
-    Path (R.reflect x₁) (R.reflect x₂) :=
-  Path.congrArg R.reflect p
+noncomputable def reflect_congr (i : R.index) {x₁ x₂ : A} (p : Path x₁ x₂) :
+    Path (R.reflect L i x₁) (R.reflect L i x₂) :=
+  Path.congrArg (R.reflect L i) p
 
 /-- Theorem 48: weight congruence. -/
-noncomputable def weight_congr {x₁ x₂ : A} (p : Path x₁ x₂) :
-    Path (R.weight x₁) (R.weight x₂) :=
-  Path.congrArg R.weight p
+noncomputable def weight_congr (i : R.index) {x₁ x₂ : A} (p : Path x₁ x₂) :
+    Path (R.weight L i x₁) (R.weight L i x₂) :=
+  Path.congrArg (R.weight L i) p
 
 /-- Theorem 49: double reflect congruence. -/
-noncomputable def reflect_double_congr {x₁ x₂ : A} (p : Path x₁ x₂) :
-    Path (R.reflect (R.reflect x₁)) (R.reflect (R.reflect x₂)) :=
-  Path.congrArg (fun t => R.reflect (R.reflect t)) p
+noncomputable def reflect_double_congr (i : R.index) {x₁ x₂ : A} (p : Path x₁ x₂) :
+    Path (R.reflect L i (R.reflect L i x₁)) (R.reflect L i (R.reflect L i x₂)) :=
+  Path.congrArg (fun t => R.reflect L i (R.reflect L i t)) p
 
 /-- Theorem 50: reflect involution roundtrip path. -/
-noncomputable def reflect_roundtrip (x : A) :
-    Path (R.reflect (R.reflect (R.reflect (R.reflect x)))) x :=
+noncomputable def reflect_roundtrip (i : R.index) (x : A) :
+    Path (R.reflect L i (R.reflect L i (R.reflect L i (R.reflect L i x)))) x :=
   Path.trans
-    (Path.congrArg R.reflect (R.reflectPath (R.reflect x)))
-    (R.reflectPath x)
+    (Path.congrArg (R.reflect L i) (R.reflectPath L i (R.reflect L i x)))
+    (R.reflectPath L i x)
 
 /-- Theorem 51: reflect zero roundtrip. -/
-noncomputable def reflect_zero_roundtrip :
-    Path (R.reflect (R.reflect L.zero)) L.zero :=
+noncomputable def reflect_zero_roundtrip (i : R.index) :
+    Path (R.reflect L i (R.reflect L i L.zero)) L.zero :=
   Path.trans
-    (Path.congrArg R.reflect R.reflectZero)
-    R.reflectZero
+    (Path.congrArg (R.reflect L i) (R.reflectZero L i))
+    (R.reflectZero L i)
 
 /-- Theorem 52: weight zero right unit. -/
-noncomputable def weight_zero_right_unit :
-    RwEq (Path.trans R.weightZero (Path.refl _))
-         R.weightZero :=
+noncomputable def weight_zero_right_unit (i : R.index) :
+    RwEq (Path.trans (R.weightZero L i) (Path.refl _))
+         (R.weightZero L i) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
 end RootData
 
 /-! ### Universal enveloping algebra paths (theorems 53-64) -/
 
-/-- Universal enveloping algebra data. -/
+/-- A homomorphism from the Lie algebra to a ring with the commutator as bracket. -/
+def IsLieHom (L : LieBracketData A) {R : Type u} [Ring R] (f : A → R) : Prop :=
+  (∀ x y, f (L.add x y) = f x + f y) ∧ ∀ x y, f (L.bracket x y) = f x * f y - f y * f x
+
+/-- The universal enveloping algebra: a ring `U` with a homomorphism from the Lie algebra, through
+which every homomorphism from the Lie algebra to a ring factors in exactly one way. -/
 structure UEAData where
-  mul : A → A → A
-  one : A
-  embed : A → A
-  mulAssoc : ∀ x y z : A, Path (mul (mul x y) z) (mul x (mul y z))
-  mulOneLeft : ∀ x : A, Path (mul one x) x
-  mulOneRight : ∀ x : A, Path (mul x one) x
-  embedBracket : ∀ x y : A,
-    Path (L.bracket x y) (L.add (mul (embed x) (embed y))
-                                 (L.neg (mul (embed y) (embed x))))
+  /-- The ring. -/
+  U : Type u
+  [ring : Ring U]
+  /-- The homomorphism from the Lie algebra. -/
+  embed : A → U
+  embedLie : IsLieHom L embed
+  /-- Homomorphisms to rings factor through `embed`. -/
+  exists_lift : ∀ {R : Type u} [Ring R] (f : A → R), IsLieHom L f →
+    ∃ g : U →+* R, ∀ x, g (embed x) = f x
+  /-- The factorization is unique. -/
+  lift_unique : ∀ {R : Type u} [Ring R] (g h : U →+* R), (∀ x, g (embed x) = h (embed x)) → g = h
 
 namespace UEAData
 
+attribute [instance] UEAData.ring
+
+section
 variable (U : L.UEAData)
 
+/-- The product. -/
+def mul (x y : U.U) : U.U := x * y
+
+/-- The unit. -/
+def one : U.U := 1
+
+noncomputable def mulAssoc (x y z : U.U) :
+    Path (U.mul L (U.mul L x y) z) (U.mul L x (U.mul L y z)) := Path.stepChain (mul_assoc x y z)
+
+noncomputable def mulOneLeft (x : U.U) : Path (U.mul L (U.one L) x) x :=
+  Path.stepChain (one_mul x)
+
+noncomputable def mulOneRight (x : U.U) : Path (U.mul L x (U.one L)) x :=
+  Path.stepChain (mul_one x)
+
+/-- The bracket becomes the commutator. -/
+noncomputable def embedBracket (x y : A) :
+    Path (U.embed (L.bracket x y))
+      (U.mul L (U.embed x) (U.embed y) - U.mul L (U.embed y) (U.embed x)) :=
+  Path.stepChain (U.embedLie.2 x y)
+
 /-- Theorem 53: UEA multiplication is associative path. -/
-noncomputable def uea_assoc (x y z : A) : Path (U.mul (U.mul x y) z) (U.mul x (U.mul y z)) :=
-  U.mulAssoc x y z
+noncomputable def uea_assoc (x y z : U.U) :
+    Path (U.mul L (U.mul L x y) z) (U.mul L x (U.mul L y z)) :=
+  U.mulAssoc L x y z
 
 /-- Theorem 54: UEA left unit. -/
-noncomputable def uea_one_left (x : A) : Path (U.mul U.one x) x :=
-  U.mulOneLeft x
+noncomputable def uea_one_left (x : U.U) : Path (U.mul L (U.one L) x) x :=
+  U.mulOneLeft L x
 
 /-- Theorem 55: UEA right unit. -/
-noncomputable def uea_one_right (x : A) : Path (U.mul x U.one) x :=
-  U.mulOneRight x
+noncomputable def uea_one_right (x : U.U) : Path (U.mul L x (U.one L)) x :=
+  U.mulOneRight L x
 
 /-- Theorem 56: UEA embed bracket relation. -/
 noncomputable def uea_embed_bracket (x y : A) :
-    Path (L.bracket x y) (L.add (U.mul (U.embed x) (U.embed y))
-                                 (L.neg (U.mul (U.embed y) (U.embed x)))) :=
-  U.embedBracket x y
+    Path (U.embed (L.bracket x y))
+      (U.mul L (U.embed x) (U.embed y) - U.mul L (U.embed y) (U.embed x)) :=
+  U.embedBracket L x y
 
 /-- Theorem 57: UEA assoc right unit coherence. -/
-noncomputable def uea_assoc_right_unit (x y z : A) :
-    RwEq (Path.trans (U.mulAssoc x y z) (Path.refl _))
-         (U.mulAssoc x y z) :=
+noncomputable def uea_assoc_right_unit (x y z : U.U) :
+    RwEq (Path.trans (U.mulAssoc L x y z) (Path.refl _))
+         (U.mulAssoc L x y z) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
 /-- Theorem 58: UEA assoc left unit coherence. -/
-noncomputable def uea_assoc_left_unit (x y z : A) :
-    RwEq (Path.trans (Path.refl _) (U.mulAssoc x y z))
-         (U.mulAssoc x y z) :=
+noncomputable def uea_assoc_left_unit (x y z : U.U) :
+    RwEq (Path.trans (Path.refl _) (U.mulAssoc L x y z))
+         (U.mulAssoc L x y z) :=
   rweq_of_lie_step (LieStep.left_unit _)
 
 /-- Theorem 59: UEA assoc inverse cancel. -/
-noncomputable def uea_assoc_inverse_cancel (x y z : A) :
-    RwEq (Path.trans (U.mulAssoc x y z) (Path.symm (U.mulAssoc x y z)))
+noncomputable def uea_assoc_inverse_cancel (x y z : U.U) :
+    RwEq (Path.trans (U.mulAssoc L x y z) (Path.symm (U.mulAssoc L x y z)))
          (Path.refl _) :=
   rweq_of_lie_step (LieStep.inverse_cancel _)
 
 /-- Theorem 60: UEA mul congruence left. -/
-noncomputable def uea_mul_congr_left {x₁ x₂ : A} (p : Path x₁ x₂) (y : A) :
-    Path (U.mul x₁ y) (U.mul x₂ y) :=
-  Path.congrArg (fun t => U.mul t y) p
+noncomputable def uea_mul_congr_left {x₁ x₂ : U.U} (p : Path x₁ x₂) (y : U.U) :
+    Path (U.mul L x₁ y) (U.mul L x₂ y) :=
+  Path.congrArg (fun t => U.mul L t y) p
 
 /-- Theorem 61: UEA mul congruence right. -/
-noncomputable def uea_mul_congr_right (x : A) {y₁ y₂ : A} (q : Path y₁ y₂) :
-    Path (U.mul x y₁) (U.mul x y₂) :=
-  Path.congrArg (U.mul x) q
+noncomputable def uea_mul_congr_right (x : U.U) {y₁ y₂ : U.U} (q : Path y₁ y₂) :
+    Path (U.mul L x y₁) (U.mul L x y₂) :=
+  Path.congrArg (U.mul L x) q
 
 /-- Theorem 62: UEA mul congruence both. -/
-noncomputable def uea_mul_congr {x₁ x₂ y₁ y₂ : A} (p : Path x₁ x₂) (q : Path y₁ y₂) :
-    Path (U.mul x₁ y₁) (U.mul x₂ y₂) :=
-  Path.trans (Path.congrArg (fun t => U.mul t y₁) p) (Path.congrArg (U.mul x₂) q)
+noncomputable def uea_mul_congr {x₁ x₂ y₁ y₂ : U.U} (p : Path x₁ x₂) (q : Path y₁ y₂) :
+    Path (U.mul L x₁ y₁) (U.mul L x₂ y₂) :=
+  Path.trans (Path.congrArg (fun t => U.mul L t y₁) p) (Path.congrArg (U.mul L x₂) q)
 
 /-- Theorem 63: embed congruence. -/
 noncomputable def embed_congr {x₁ x₂ : A} (p : Path x₁ x₂) :
@@ -500,30 +760,144 @@ noncomputable def embed_congr {x₁ x₂ : A} (p : Path x₁ x₂) :
   Path.congrArg U.embed p
 
 /-- Theorem 64: UEA fourfold associativity. -/
-noncomputable def uea_assoc_four (x y z w : A) :
-    Path (U.mul (U.mul (U.mul x y) z) w) (U.mul x (U.mul y (U.mul z w))) :=
+noncomputable def uea_assoc_four (x y z w : U.U) :
+    Path (U.mul L (U.mul L (U.mul L x y) z) w) (U.mul L x (U.mul L y (U.mul L z w))) :=
   Path.trans
     (Path.trans
-      (Path.congrArg (fun t => U.mul t w) (U.mulAssoc x y z))
-      (U.mulAssoc x (U.mul y z) w))
-    (Path.congrArg (U.mul x) (U.mulAssoc y z w))
+      (Path.congrArg (fun t => U.mul L t w) (U.mulAssoc L x y z))
+      (U.mulAssoc L x (U.mul L y z) w))
+    (Path.congrArg (U.mul L x) (U.mulAssoc L y z w))
+
+/-- Two enveloping algebras are isomorphic, by an isomorphism that respects the embeddings. -/
+theorem unique (V : L.UEAData) : ∃ e : U.U ≃+* V.U, ∀ x, e (U.embed x) = V.embed x := by
+  obtain ⟨g, hg⟩ := U.exists_lift V.embed V.embedLie
+  obtain ⟨h, hh⟩ := V.exists_lift U.embed U.embedLie
+  refine ⟨RingEquiv.ofRingHom g h
+    (V.lift_unique _ _ fun x => ?_) (U.lift_unique _ _ fun x => ?_), hg⟩
+  · show g (h (V.embed x)) = V.embed x
+    rw [hh, hg]
+  · show h (g (U.embed x)) = U.embed x
+    rw [hg, hh]
+
+end
+
+/-- The relations of the enveloping algebra, in the free ring on the elements of `L`. -/
+inductive Rel (L : LieBracketData A) : FreeAlgebra Int A → FreeAlgebra Int A → Prop
+  | add (x y : A) : Rel L (FreeAlgebra.ι Int (L.add x y))
+      (FreeAlgebra.ι Int x + FreeAlgebra.ι Int y)
+  | bracket (x y : A) : Rel L (FreeAlgebra.ι Int (L.bracket x y))
+      (FreeAlgebra.ι Int x * FreeAlgebra.ι Int y - FreeAlgebra.ι Int y * FreeAlgebra.ι Int x)
+
+/-- Every Lie algebra has an enveloping algebra: the quotient of the free ring by the
+relations. -/
+theorem exists_uea : Nonempty L.UEAData := by
+  let c := ringConGen (Rel L)
+  have hc : ∀ {a b}, Rel L a b → (a : c.Quotient) = b := fun h =>
+    (RingCon.eq c).2 (RingConGen.Rel.of _ _ h)
+  refine ⟨⟨c.Quotient, fun x => (FreeAlgebra.ι Int x : FreeAlgebra Int A),
+    ⟨fun x y => hc (.add x y), fun x y => hc (.bracket x y)⟩, ?_, ?_⟩⟩
+  · intro R _ f hf
+    let g : FreeAlgebra Int A →+* R := (FreeAlgebra.lift Int f).toRingHom
+    have hι : ∀ x, g (FreeAlgebra.ι Int x) = f x := fun x => FreeAlgebra.lift_ι_apply f x
+    have hg : ∀ a b, c a b → g a = g b := by
+      intro a b h
+      change RingConGen.Rel (Rel L) a b at h
+      induction h with
+      | of a b h =>
+        cases h with
+        | add x y => rw [map_add, hι, hι, hι, hf.1]
+        | bracket x y => rw [map_sub, map_mul, map_mul, hι, hι, hι, hf.2]
+      | refl a => rfl
+      | symm _ h => exact h.symm
+      | trans _ _ h1 h2 => exact h1.trans h2
+      | add _ _ h1 h2 => rw [map_add, map_add, h1, h2]
+      | mul _ _ h1 h2 => rw [map_mul, map_mul, h1, h2]
+    refine ⟨{ toFun := Quotient.lift g hg
+              map_one' := map_one g
+              map_zero' := map_zero g
+              map_mul' := fun a b => Quotient.inductionOn₂ a b fun a b => map_mul g a b
+              map_add' := fun a b => Quotient.inductionOn₂ a b fun a b => map_add g a b }, hι⟩
+  · intro R _ g h hgh
+    have key : ∀ a : FreeAlgebra Int A, g (a : c.Quotient) = h (a : c.Quotient) := by
+      intro a
+      induction a using FreeAlgebra.induction with
+      | grade0 n =>
+        have hn : ((algebraMap Int (FreeAlgebra Int A) n : FreeAlgebra Int A) : c.Quotient) =
+            (n : c.Quotient) := by
+          rw [eq_intCast]
+          exact map_intCast c.mk' n
+        rw [hn, map_intCast, map_intCast]
+      | grade1 x => exact hgh x
+      | mul a b ha hb => rw [RingCon.coe_mul, map_mul, map_mul, ha, hb]
+      | add a b ha hb => rw [RingCon.coe_add, map_add, map_add, ha, hb]
+    exact RingHom.ext fun a => Quotient.inductionOn a key
 
 end UEAData
 
 /-! ### Cartan subalgebra and weight space paths (theorems 65-75) -/
 
-/-- Cartan subalgebra data. -/
+/-- An abelian Cartan subalgebra: a subalgebra on which the bracket is zero and which is its own
+normalizer. In general a Cartan subalgebra is nilpotent and its own normalizer; for semisimple
+algebras over a field of characteristic 0 it is abelian. -/
 structure CartanData where
   isCartan : A → Prop
   cartanZero : isCartan L.zero
+  cartanAdd : ∀ x y, isCartan x → isCartan y → isCartan (L.add x y)
+  cartanNeg : ∀ x, isCartan x → isCartan (L.neg x)
   cartanComm : ∀ x y : A, isCartan x → isCartan y →
     Path (L.bracket x y) L.zero
-  weightDecomp : A → A → A
-  weightDecompZero : ∀ h : A, isCartan h → Path (weightDecomp h L.zero) L.zero
+  /-- An element whose brackets with the subalgebra lie in it belongs to it. -/
+  selfNormalizing : ∀ x, (∀ h, isCartan h → isCartan (L.bracket h x)) → isCartan x
 
 namespace CartanData
 
 variable (C : L.CartanData)
+
+/-- The adjoint action of an element `h` of the subalgebra. Its eigenvalues give the decomposition
+into weight spaces. -/
+def weightDecomp (_ : L.CartanData) (h x : A) : A := L.bracket h x
+
+noncomputable def weightDecompZero (h : A) (_ : C.isCartan h) :
+    Path (C.weightDecomp L h L.zero) L.zero := L.bracketZeroRight h
+
+/-- The weight space of `χ`: the elements `x` with `[h, x] = χ(h) x` for all `h` in the
+subalgebra. -/
+def WeightSpace (χ : A → Int) (x : A) : Prop :=
+  ∀ h, C.isCartan h → L.bracket h x = L.group.zsmul (χ h) x
+
+/-- The weight space of zero is the subalgebra. -/
+theorem weightSpace_zero (x : A) : C.WeightSpace L (fun _ => 0) x ↔ C.isCartan x := by
+  let _ := L.group
+  constructor
+  · intro hx
+    refine C.selfNormalizing x fun h hh => ?_
+    rw [hx h hh]
+    show C.isCartan ((0 : Int) • x)
+    rw [zero_smul]
+    exact C.cartanZero
+  · intro hx h hh
+    rw [(C.cartanComm h x hh hx).toEq]
+    exact (zero_smul Int x).symm
+
+/-- The bracket of elements of weights `χ` and `ψ` has weight `χ + ψ`. -/
+theorem weightSpace_bracket {χ ψ : A → Int} {x y : A} (hx : C.WeightSpace L χ x)
+    (hy : C.WeightSpace L ψ y) :
+    C.WeightSpace L (fun h => χ h + ψ h) (L.bracket x y) := by
+  let _ := L.group
+  intro h hh
+  have h1 : L.bracket h (L.bracket x y) =
+      L.bracket (L.bracket h x) y + L.bracket x (L.bracket h y) := by
+    rw [L.bracket_bracket h x y]
+    show _ = L.bracket h (L.bracket x y) + -L.bracket x (L.bracket h y) + _
+    rw [neg_add_cancel_right]
+  let left : A →+ A := AddMonoidHom.mk' (fun a => L.bracket a y)
+    (fun a b => (L.bracketAddLeft a b y).toEq)
+  let right : A →+ A := AddMonoidHom.mk' (L.bracket x)
+    (fun a b => (L.bracketAddRight x a b).toEq)
+  rw [h1, hx h hh, hy h hh]
+  show left (χ h • x) + right (ψ h • y) = (χ h + ψ h) • L.bracket x y
+  rw [map_zsmul, map_zsmul, add_smul]
+  rfl
 
 /-- Theorem 65: Cartan elements commute. -/
 noncomputable def cartan_comm (x y : A) (hx : C.isCartan x) (hy : C.isCartan y) :
@@ -535,8 +909,8 @@ noncomputable def cartan_has_zero : C.isCartan L.zero := C.cartanZero
 
 /-- Theorem 67: weight decomposition of zero. -/
 noncomputable def weight_decomp_zero (h : A) (hh : C.isCartan h) :
-    Path (C.weightDecomp h L.zero) L.zero :=
-  C.weightDecompZero h hh
+    Path (C.weightDecomp L h L.zero) L.zero :=
+  C.weightDecompZero L h hh
 
 /-- Theorem 68: Cartan comm right unit. -/
 noncomputable def cartan_comm_right_unit (x y : A) (hx : C.isCartan x) (hy : C.isCartan y) :
@@ -552,18 +926,18 @@ noncomputable def cartan_comm_inverse_cancel (x y : A) (hx : C.isCartan x) (hy :
 
 /-- Theorem 70: weight decomposition congruence. -/
 noncomputable def weight_decomp_congr (h : A) {x₁ x₂ : A} (p : Path x₁ x₂) :
-    Path (C.weightDecomp h x₁) (C.weightDecomp h x₂) :=
-  Path.congrArg (C.weightDecomp h) p
+    Path (C.weightDecomp L h x₁) (C.weightDecomp L h x₂) :=
+  Path.congrArg (C.weightDecomp L h) p
 
 /-- Theorem 71: weight decomposition congruence on Cartan element. -/
 noncomputable def weight_decomp_congr_left {h₁ h₂ : A} (p : Path h₁ h₂) (x : A) :
-    Path (C.weightDecomp h₁ x) (C.weightDecomp h₂ x) :=
-  Path.congrArg (fun t => C.weightDecomp t x) p
+    Path (C.weightDecomp L h₁ x) (C.weightDecomp L h₂ x) :=
+  Path.congrArg (fun t => C.weightDecomp L t x) p
 
 /-- Theorem 72: weight decomposition congruence both. -/
 noncomputable def weight_decomp_congr_both {h₁ h₂ x₁ x₂ : A} (p : Path h₁ h₂) (q : Path x₁ x₂) :
-    Path (C.weightDecomp h₁ x₁) (C.weightDecomp h₂ x₂) :=
-  Path.trans (Path.congrArg (fun t => C.weightDecomp t x₁) p) (Path.congrArg (C.weightDecomp h₂) q)
+    Path (C.weightDecomp L h₁ x₁) (C.weightDecomp L h₂ x₂) :=
+  Path.trans (Path.congrArg (fun t => C.weightDecomp L t x₁) p) (Path.congrArg (C.weightDecomp L h₂) q)
 
 /-- Theorem 73: Cartan comm left unit. -/
 noncomputable def cartan_comm_left_unit (x y : A) (hx : C.isCartan x) (hy : C.isCartan y) :
@@ -573,13 +947,13 @@ noncomputable def cartan_comm_left_unit (x y : A) (hx : C.isCartan x) (hy : C.is
 
 /-- Theorem 74: weight decomp zero right unit. -/
 noncomputable def weight_decomp_zero_right_unit (h : A) (hh : C.isCartan h) :
-    RwEq (Path.trans (C.weightDecompZero h hh) (Path.refl _))
-         (C.weightDecompZero h hh) :=
+    RwEq (Path.trans (C.weightDecompZero L h hh) (Path.refl _))
+         (C.weightDecompZero L h hh) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
 /-- Theorem 75: weight decomp zero inverse cancel. -/
 noncomputable def weight_decomp_zero_inverse_cancel (h : A) (hh : C.isCartan h) :
-    RwEq (Path.trans (C.weightDecompZero h hh) (Path.symm (C.weightDecompZero h hh)))
+    RwEq (Path.trans (C.weightDecompZero L h hh) (Path.symm (C.weightDecompZero L h hh)))
          (Path.refl _) :=
   rweq_of_lie_step (LieStep.inverse_cancel _)
 
