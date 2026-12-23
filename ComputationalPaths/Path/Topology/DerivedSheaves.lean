@@ -2,13 +2,14 @@
 # Derived Sheaves via Computational Paths
 
 This module sketches derived categories of sheaves in the computational paths
-style. We introduce sheaves with restriction along paths, sheaf complexes,
+style. We introduce sheaves of abelian groups with restriction along paths, sheaf complexes,
 resolutions, derived pushforward/pullback functors, Grothendieck
 duality data, proper base change structures, and the projection formula.
 
 ## Main results
 
 - `mul_diff_sq_iff`: when multiplications by integers form a complex
+- `Resolution.augmentation_eq_iff`: the homology in degree 0 of a resolution of `F` is `F`
 - `parityResolution`: a resolution of the integers modulo 2
 - `doubling_not_resolution`: a complex with the same homology in degree 0 that isn't a
   resolution
@@ -25,6 +26,7 @@ The derived functors are only recorded as data.
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Algebra.GroupStructures
 import ComputationalPaths.Path.Algebra.GrothendieckDuality
+import ComputationalPaths.Path.Topology.EilenbergMacLanePostnikov
 
 namespace ComputationalPaths
 namespace Path
@@ -32,6 +34,7 @@ namespace Topology
 namespace DerivedSheaves
 
 open ComputationalPaths.GrothendieckDuality
+open EilenbergMacLanePostnikov (AbelianGroupData)
 
 universe u
 
@@ -47,29 +50,96 @@ structure SpaceMap (X Y : SheafSpace.{u}) where
   map : X.carrier → Y.carrier
   map_base : Path (map X.base) Y.base
 
-/-- A sheaf with restriction along computational paths. -/
+/-! ### Abelian groups -/
+
+/-- Cancellation in an abelian group. -/
+theorem add_left_cancel {A : Type u} (G : AbelianGroupData A) {a b c : A}
+    (h : G.add a b = G.add a c) : b = c := by
+  have h1 := _root_.congrArg (G.add (G.neg a)) h
+  rwa [← G.add_assoc, ← G.add_assoc, G.neg_add, G.zero_add, G.zero_add] at h1
+
+/-- An additive map preserves zero. -/
+theorem additive_zero {A : Type u} {B : Type u} (G : AbelianGroupData A)
+    (H : AbelianGroupData B) (f : A → B) (hf : ∀ a b, f (G.add a b) = H.add (f a) (f b)) :
+    f G.zero = H.zero := by
+  apply add_left_cancel H (a := f G.zero)
+  rw [← hf, G.add_zero, H.add_zero]
+
+/-- The integers. -/
+def intGroup : AbelianGroupData Int where
+  zero := 0
+  add := fun a b => a + b
+  neg := fun a => -a
+  add_assoc := Int.add_assoc
+  add_comm := Int.add_comm
+  zero_add := Int.zero_add
+  add_zero := Int.add_zero
+  add_neg := Int.add_right_neg
+  neg_add := Int.add_left_neg
+
+/-- The integers modulo 2. -/
+def parityGroup : AbelianGroupData Bool where
+  zero := false
+  add := xor
+  neg := fun a => a
+  add_assoc := by decide
+  add_comm := by decide
+  zero_add := by decide
+  add_zero := by decide
+  add_neg := by decide
+  neg_add := by decide
+
+/-! ### Sheaves -/
+
+/-- A sheaf of abelian groups with restriction along computational paths. -/
 structure DSheaf (X : SheafSpace.{u}) where
   sections : X.carrier → Type u
+  /-- The sections form an abelian group. -/
+  group : (x : X.carrier) → AbelianGroupData (sections x)
   res : {x y : X.carrier} → Path x y → sections x → sections y
-  zero : (x : X.carrier) → sections x
   res_refl : ∀ (x : X.carrier) (s : sections x), Path (res (Path.refl x) s) s
   res_trans :
     ∀ {x y z : X.carrier} (p : Path x y) (q : Path y z) (s : sections x),
       Path (res (Path.trans p q) s) (res q (res p s))
-  res_zero : ∀ {x y : X.carrier} (p : Path x y), Path (res p (zero x)) (zero y)
+  /-- Restriction is additive. -/
+  res_add : ∀ {x y : X.carrier} (p : Path x y) (s t : sections x),
+    Path (res p ((group x).add s t)) ((group y).add (res p s) (res p t))
+
+/-- The zero section. -/
+def DSheaf.zero {X : SheafSpace.{u}} (F : DSheaf X) (x : X.carrier) : F.sections x :=
+  (F.group x).zero
+
+/-- The sum of two sections. -/
+def DSheaf.add {X : SheafSpace.{u}} (F : DSheaf X) {x : X.carrier} (s t : F.sections x) :
+    F.sections x :=
+  (F.group x).add s t
+
+/-- Restriction preserves zero. -/
+noncomputable def DSheaf.res_zero {X : SheafSpace.{u}} (F : DSheaf X) {x y : X.carrier}
+    (p : Path x y) : Path (F.res p (F.zero x)) (F.zero y) :=
+  Path.stepChain (additive_zero (F.group x) (F.group y) (F.res p)
+    (fun s t => (F.res_add p s t).toEq))
 
 /-- A morphism of sheaves. -/
 structure DSheafMorphism {X : SheafSpace.{u}} (F G : DSheaf X) where
   map : (x : X.carrier) → F.sections x → G.sections x
-  map_zero : ∀ (x : X.carrier), Path (map x (F.zero x)) (G.zero x)
+  /-- It is additive. -/
+  map_add : ∀ (x : X.carrier) (s t : F.sections x),
+    Path (map x (F.add s t)) (G.add (map x s) (map x t))
   naturality :
     ∀ {x y : X.carrier} (p : Path x y) (s : F.sections x),
       Path (G.res p (map x s)) (map y (F.res p s))
 
+/-- A morphism preserves zero. -/
+noncomputable def DSheafMorphism.map_zero {X : SheafSpace.{u}} {F G : DSheaf X}
+    (f : DSheafMorphism F G) (x : X.carrier) : Path (f.map x (F.zero x)) (G.zero x) :=
+  Path.stepChain (additive_zero (F.group x) (G.group x) (f.map x)
+    (fun s t => (f.map_add x s t).toEq))
+
 /-- Identity morphism of a sheaf. -/
 noncomputable def DSheafMorphism.id {X : SheafSpace.{u}} (F : DSheaf X) : DSheafMorphism F F where
   map := fun _ s => s
-  map_zero := fun _ => Path.refl _
+  map_add := fun _ _ _ => Path.refl _
   naturality := fun _ _ => Path.refl _
 
 /-! ## Sheaf Complexes -/
@@ -126,6 +196,30 @@ structure Resolution {X : SheafSpace.{u}} (F : DSheaf X) where
   exact_succ : ∀ n s, (complex.diff n).map X.base s = (complex.obj n).zero X.base →
     ∃ t, (complex.diff (n + 1)).map X.base t = s
 
+/-- The homology of a resolution in degree 0 is the sheaf: two chains have the same
+augmentation exactly when they differ by a boundary, and by `surjective` every section
+is an augmentation. -/
+theorem Resolution.augmentation_eq_iff {X : SheafSpace.{u}} {F : DSheaf X}
+    (R : Resolution F) (s t : (R.complex.obj 0).sections X.base) :
+    R.augmentation.map X.base s = R.augmentation.map X.base t ↔
+      ∃ b, s = (R.complex.obj 0).add t ((R.complex.diff 0).map X.base b) := by
+  constructor
+  · intro h
+    let G := (R.complex.obj 0).group X.base
+    have h1 : s = G.add t (G.add (G.neg t) s) := by
+      rw [← G.add_assoc, G.add_neg, G.zero_add]
+    have h2 : R.augmentation.map X.base (G.add (G.neg t) s) = F.zero X.base := by
+      apply add_left_cancel (F.group X.base) (a := R.augmentation.map X.base t)
+      have h3 := (R.augmentation.map_add X.base t (G.add (G.neg t) s)).toEq
+      have h4 : (R.complex.obj 0).add t (G.add (G.neg t) s) = s := h1.symm
+      rw [h4, h] at h3
+      exact h3.symm.trans ((F.group X.base).add_zero _).symm
+    obtain ⟨b, hb⟩ := (R.exact_zero _).1 h2
+    exact ⟨b, by rw [hb]; exact h1⟩
+  · rintro ⟨b, rfl⟩
+    rw [(R.augmentation.map_add X.base t _).toEq, (R.exact_zero _).2 ⟨b, rfl⟩]
+    exact (F.group X.base).add_zero _
+
 /-! ## Complexes on a point -/
 
 /-- The point. -/
@@ -134,25 +228,26 @@ noncomputable def pointSpace : SheafSpace.{0} where
   base := ()
 
 /-- A constant sheaf. -/
-noncomputable def constantSheaf (X : SheafSpace.{0}) (A : Type) (a : A) : DSheaf X where
+noncomputable def constantSheaf (X : SheafSpace.{0}) (A : Type) (G : AbelianGroupData A) :
+    DSheaf X where
   sections := fun _ => A
+  group := fun _ => G
   res := fun _ s => s
-  zero := fun _ => a
   res_refl := fun _ _ => Path.refl _
   res_trans := fun _ _ _ => Path.refl _
-  res_zero := fun _ => Path.refl _
+  res_add := fun _ _ _ => Path.refl _
 
 /-- Multiplication by an integer, on the constant sheaf of integers. -/
 noncomputable def mulMorphism (X : SheafSpace.{0}) (c : Int) :
-    DSheafMorphism (constantSheaf X Int 0) (constantSheaf X Int 0) where
+    DSheafMorphism (constantSheaf X Int intGroup) (constantSheaf X Int intGroup) where
   map := fun _ (s : Int) => c * s
-  map_zero := fun _ => Path.stepChain (Int.mul_zero c)
+  map_add := fun _ (s t : Int) => Path.stepChain (Int.mul_add c s t)
   naturality := fun _ _ => Path.refl _
 
 /-- The complex of integers whose differentials are multiplications by `c n`. -/
 noncomputable def mulComplex (c : Nat → Int) (h : ∀ n, c n * c (n + 1) = 0) :
     SheafComplex pointSpace where
-  obj := fun _ => constantSheaf pointSpace Int 0
+  obj := fun _ => constantSheaf pointSpace Int intGroup
   diff := fun n => mulMorphism pointSpace (c n)
   diff_sq := fun n (s : Int) => by
     show c n * (c (n + 1) * s) = 0
@@ -209,13 +304,18 @@ theorem doubling_boundary_iff (x : Int) :
 
 /-- Reduction modulo 2. -/
 noncomputable def parityMorphism :
-    DSheafMorphism (constantSheaf pointSpace Int 0) (constantSheaf pointSpace Bool false) where
+    DSheafMorphism (constantSheaf pointSpace Int intGroup)
+      (constantSheaf pointSpace Bool parityGroup) where
   map := fun _ (s : Int) => decide (s % 2 = 1)
-  map_zero := fun _ => Path.stepChain (show decide ((0 : Int) % 2 = 1) = false by decide)
+  map_add := fun _ (s t : Int) => Path.stepChain (by
+    show decide ((s + t) % 2 = 1) = xor (decide (s % 2 = 1)) (decide (t % 2 = 1))
+    rcases (show s % 2 = 0 ∨ s % 2 = 1 by omega) with hs | hs <;>
+      rcases (show t % 2 = 0 ∨ t % 2 = 1 by omega) with ht | ht <;>
+      rw [Int.add_emod, hs, ht] <;> decide)
   naturality := fun _ _ => Path.refl _
 
 /-- The complex `2, 0, 1, 0, 1, …` resolves the integers modulo 2. -/
-noncomputable def parityResolution : Resolution (constantSheaf pointSpace Bool false) where
+noncomputable def parityResolution : Resolution (constantSheaf pointSpace Bool parityGroup) where
   complex := mulComplex resolving resolving_sq
   augmentation := parityMorphism
   surjective := by

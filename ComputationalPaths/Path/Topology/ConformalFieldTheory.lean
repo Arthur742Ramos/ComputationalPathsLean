@@ -25,7 +25,9 @@ transformations:
 - `VirasoroModule.level_one`, `VirasoroModule.level_two`: norms in a highest weight module
 - `kac_ising`: the level 2 determinant vanishes at the weights of the Ising model
 - `isingFusion`, `isingVerlinde`: its fusion rules, and Verlinde's formula for them
+- `VerlindeFormula.coeff_unique`: Verlinde's formula determines the fusion rules
 - `RingVertexAlgebra`: a commutative ring is a vertex algebra
+- `VertexAlgebra.translation_mode`: the modes of the derivative `a_(-2) 1` of a state `a`
 
 ## References
 
@@ -37,6 +39,7 @@ transformations:
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.Group.Hom.End
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Lie.OfAssociative
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.NumberTheory.Zsqrtd.Basic
 import Mathlib.RingTheory.Binomial
@@ -75,37 +78,42 @@ theorem fifth_power_not_cocycle : ¬ IsVirasoroCocycle (fun m => m ^ 5) := by
 
 /-! ## Virasoro Algebra -/
 
-/-- The Virasoro algebra.  The central element is `c/12`, so that all coefficients are
-integers. -/
+/-- A Lie ring with elements `L_n` and a central element that satisfy the relations of the
+Virasoro algebra.  The central element is `c/12`, so that all coefficients are integers.
+The elements need not generate the Lie ring. -/
 structure VirasoroAlgebra where
-  /-- The Lie algebra. -/
+  /-- The elements. -/
   carrier : Type u
-  /-- Its addition. -/
-  addGroup : AddCommGroup carrier
-  /-- The bracket. -/
-  bracket : carrier → carrier → carrier
+  /-- The addition and the Lie bracket. -/
+  lieRing : LieRing carrier
   /-- The generators `L_n`. -/
   gen : Int → carrier
   /-- The central element. -/
   central : carrier
   /-- The Virasoro relation. -/
   virasoro_rel : ∀ m n : Int,
-    Path (bracket (gen m) (gen n))
+    Path ⁅gen m, gen n⁆
       ((m - n) • gen (m + n) + (if m + n = 0 then m ^ 3 - m else 0) • central)
-  /-- The central element commutes with the generators. -/
-  central_rel : ∀ n : Int, Path (bracket (gen n) central) 0
+  /-- The central element commutes with everything. -/
+  central_rel : ∀ x : carrier, Path ⁅x, central⁆ 0
 
-instance (V : VirasoroAlgebra.{u}) : AddCommGroup V.carrier := V.addGroup
+instance (V : VirasoroAlgebra.{u}) : LieRing V.carrier := V.lieRing
+
+/-- The bracket. -/
+def VirasoroAlgebra.bracket (V : VirasoroAlgebra.{u}) (x y : V.carrier) : V.carrier :=
+  ⁅x, y⁆
 
 /-- The generators `L_{-1}, L_0, L_1` have no central term. -/
 theorem VirasoroAlgebra.sl_two (V : VirasoroAlgebra.{u}) :
     V.bracket (V.gen 1) (V.gen (-1)) = (2 : Int) • V.gen 0 := by
+  show ⁅V.gen 1, V.gen (-1)⁆ = _
   rw [(V.virasoro_rel 1 (-1)).toEq]
   norm_num
 
 /-- The bracket of `L_2` and `L_{-2}` contains the central element. -/
 theorem VirasoroAlgebra.central_term (V : VirasoroAlgebra.{u}) :
     V.bracket (V.gen 2) (V.gen (-2)) = (4 : Int) • V.gen 0 + (6 : Int) • V.central := by
+  show ⁅V.gen 2, V.gen (-2)⁆ = _
   rw [(V.virasoro_rel 2 (-2)).toEq]
   norm_num
 
@@ -138,12 +146,13 @@ theorem witt_relation (m n : Int) :
 /-- The Witt algebra: vector fields on the circle, with central charge 0. -/
 noncomputable def wittAlgebra : VirasoroAlgebra.{0} where
   carrier := AddMonoid.End (Int → Int)
-  addGroup := inferInstance
-  bracket := fun a b => a * b - b * a
+  lieRing := LieRing.ofAssociativeRing
   gen := wittOperator
   central := 0
   virasoro_rel := fun m n => Path.stepChain (witt_relation m n)
-  central_rel := fun n => Path.stepChain (by simp)
+  central_rel := fun x => Path.stepChain (by
+    show x * 0 - 0 * x = 0
+    rw [mul_zero, zero_mul, sub_zero])
 
 /-- The generators of the Witt algebra don't commute. -/
 theorem witt_not_commutative :
@@ -221,7 +230,13 @@ theorem kac_ising (h : ℚ) :
 
 /-! ## Vertex Algebras -/
 
-/-- A vertex algebra: states with products `a_(n) b` for all integers `n`. -/
+/-- The sign `(-1)ᵏ` of an integer `k`. -/
+def modeSign (k : Int) : Int :=
+  if k % 2 = 0 then 1 else -1
+
+/-- A vertex algebra over the integers: states with biadditive products `a_(n) b` for all
+integers `n`.  The commutator and associativity formulas are the cases `k = 0` and `m = 0`
+of the Borcherds identity, which follows from them by Pascal's rule. -/
 structure VertexAlgebra where
   /-- The states. -/
   states : Type u
@@ -231,10 +246,16 @@ structure VertexAlgebra where
   vacuum : states
   /-- The products. -/
   mode : states → Int → states → states
+  /-- They are additive in the first state. -/
+  mode_add_left : ∀ a a' n b, Path (mode (a + a') n b) (mode a n b + mode a' n b)
+  /-- They are additive in the second state. -/
+  mode_add_right : ∀ a n b b', Path (mode a n (b + b')) (mode a n b + mode a n b')
   /-- The vacuum acts as the identity, in degree -1. -/
   vacuum_axiom : ∀ n b, Path (mode vacuum n b) (if n = -1 then b else 0)
   /-- A state is obtained from the vacuum. -/
   creation : ∀ a, Path (mode a (-1) vacuum) a
+  /-- The products with the vacuum vanish in degrees `n ≥ 0`. -/
+  creation_regular : ∀ a (n : Nat), Path (mode a n vacuum) 0
   /-- The products vanish from this degree on. -/
   order : states → states → Nat
   /-- They do. -/
@@ -244,6 +265,14 @@ structure VertexAlgebra where
     Path (mode a m (mode b n c) - mode b n (mode a m c))
       (∑ j ∈ Finset.range (order a b),
         Ring.choose m j • mode (mode a j b) (m + n - j) c)
+  /-- The associativity formula for the modes of `a_(k) b`.  All later terms of the sum
+  vanish. -/
+  associativity : ∀ a b c (k n : Int) (N : Nat),
+    (order b c : Int) ≤ n + N → order a c ≤ N →
+    Path (mode (mode a k b) n c)
+      (∑ j ∈ Finset.range N, ((-1) ^ j * Ring.choose k j) •
+        (mode a (k - j) (mode b (n + j) c) -
+          modeSign k • mode b (n + k - j) (mode a j c)))
 
 instance (V : VertexAlgebra.{u}) : AddCommGroup V.states := V.addGroup
 
@@ -255,6 +284,43 @@ theorem VertexAlgebra.modes_commute (V : VertexAlgebra.{u}) (a b : V.states)
   rw [h, Finset.range_zero, Finset.sum_empty] at h1
   exact sub_eq_zero.1 h1
 
+/-- The associativity formula for a commutative ring. -/
+theorem ring_associativity {R : Type u} [CommRing R] (a b c : R) (k n : Int) (N : Nat)
+    (hN : ((0 : Nat) : Int) ≤ n + N) :
+    (if n = -1 then (if k = -1 then a * b else 0) * c else 0) =
+      ∑ j ∈ Finset.range N, ((-1) ^ j * Ring.choose k j) •
+        ((if k - j = -1 then a * (if n + j = -1 then b * c else 0) else 0) -
+          modeSign k • (if n + k - j = -1 then b * (if (j : Int) = -1 then a * c else 0)
+            else 0)) := by
+  have hterm : ∀ j : Nat, ((-1) ^ j * Ring.choose k j) •
+        ((if k - j = -1 then a * (if n + j = -1 then b * c else 0) else 0) -
+          modeSign k • (if n + k - j = -1 then b * (if (j : Int) = -1 then a * c else 0)
+            else 0)) =
+      if j = 0 ∧ k = -1 ∧ n = -1 then a * b * c else 0 := by
+    intro j
+    rw [if_neg (show ¬ (j : Int) = -1 by omega), mul_zero, ite_self, smul_zero, sub_zero]
+    by_cases hk : k - j = -1
+    · by_cases hn : n + j = -1
+      · rw [if_pos hk, if_pos hn]
+        rcases j with _ | j
+        · rw [if_pos ⟨rfl, by omega, by omega⟩, pow_zero, one_mul, Ring.choose_zero_right,
+            one_smul, mul_assoc]
+        · have hkj : k = (j : Int) := by omega
+          rw [if_neg (by omega), hkj, Ring.choose_natCast, Nat.choose_succ_self,
+            Nat.cast_zero, mul_zero, zero_smul]
+      · rw [if_neg hn, mul_zero, ite_self, smul_zero, if_neg (by omega)]
+    · rw [if_neg hk, smul_zero, if_neg (by omega)]
+  rw [Finset.sum_congr rfl (fun j _ => hterm j)]
+  by_cases h : k = -1 ∧ n = -1
+  · obtain ⟨rfl, rfl⟩ := h
+    rw [Finset.sum_eq_single 0 (fun j _ hj => if_neg (by omega))
+      (fun h0 => absurd (Finset.mem_range.2 (by omega)) h0)]
+    simp
+  · rw [Finset.sum_eq_zero (fun j _ => if_neg (by omega))]
+    by_cases hn : n = -1
+    · rw [if_pos hn, if_neg (by omega), zero_mul]
+    · rw [if_neg hn]
+
 /-- A commutative ring is a vertex algebra in which only the product in degree -1 is not
 zero. -/
 noncomputable def RingVertexAlgebra (R : Type u) [CommRing R] : VertexAlgebra.{u} where
@@ -263,18 +329,88 @@ noncomputable def RingVertexAlgebra (R : Type u) [CommRing R] : VertexAlgebra.{u
   vacuum := 1
   mode := fun a n b => if n = -1 then a * b else 0
   vacuum_axiom := fun n b => Path.stepChain (by simp)
+  mode_add_left := fun a a' n b => Path.stepChain (by
+    by_cases hn : n = -1 <;> simp [hn, add_mul])
+  mode_add_right := fun a n b b' => Path.stepChain (by
+    by_cases hn : n = -1 <;> simp [hn, mul_add])
   creation := fun a => Path.stepChain (by simp)
+  creation_regular := fun a n => Path.stepChain (if_neg (by omega))
   order := fun _ _ => 0
   truncation := fun a b n _ => Path.stepChain (if_neg (by omega))
   commutator := fun a b c m n => Path.stepChain (by
     rw [Finset.range_zero, Finset.sum_empty]
     by_cases hm : m = -1 <;> by_cases hn : n = -1 <;> simp [hm, hn]
     ring)
+  associativity := fun a b c k n N hN _ => Path.stepChain (ring_associativity a b c k n N hN)
 
 /-- The vacuum of a vertex algebra is determined by the products. -/
 theorem VertexAlgebra.vacuum_unique (V : VertexAlgebra.{u}) (e : V.states)
     (h : ∀ b, V.mode e (-1) b = b) : e = V.vacuum :=
   (V.creation e).toEq.symm.trans (h V.vacuum)
+
+/-- Products with the zero state vanish. -/
+theorem VertexAlgebra.mode_zero_right (V : VertexAlgebra.{u}) (a : V.states) (n : Int) :
+    V.mode a n 0 = 0 := by
+  have h := (V.mode_add_right a n 0 0).toEq
+  rw [add_zero] at h
+  exact left_eq_add.1 h
+
+/-- The binomial coefficients of -2. -/
+theorem choose_neg_two (j : Nat) : (-1) ^ j * Ring.choose (-2 : Int) j = j + 1 := by
+  induction j with
+  | zero => rw [pow_zero, one_mul, Ring.choose_zero_right, Nat.cast_zero, zero_add]
+  | succ j ih =>
+      have h1 : ∀ i : Nat, (-1) ^ i * Ring.choose (-1 : Int) i = 1 := by
+        intro i
+        induction i with
+        | zero => rw [pow_zero, one_mul, Ring.choose_zero_right]
+        | succ i ih =>
+            have h := Ring.choose_succ_succ (-1 : Int) i
+            rw [show (-1 : Int) + 1 = 0 by decide, Ring.choose_zero_succ ℤ] at h
+            have h' : Ring.choose (-1 : Int) (i + 1) = - Ring.choose (-1 : Int) i := by
+              omega
+            rw [h', pow_succ]
+            linear_combination ih
+      have h := Ring.choose_succ_succ (-2 : Int) j
+      rw [show (-2 : Int) + 1 = -1 by decide] at h
+      have h' : Ring.choose (-2 : Int) (j + 1) =
+          Ring.choose (-1 : Int) (j + 1) - Ring.choose (-2 : Int) j := by
+        omega
+      have h2 := h1 (j + 1)
+      rw [h', mul_sub, h2, pow_succ]
+      push_cast
+      linear_combination ih
+
+/-- The state `a_(-2) 1` is the derivative of `a`: its modes are `-n a_(n-1)`. -/
+theorem VertexAlgebra.translation_mode (V : VertexAlgebra.{u}) (a c : V.states) (n : Int) :
+    V.mode (V.mode a (-2) V.vacuum) n c = (-n) • V.mode a (n - 1) c := by
+  have h := (V.associativity a V.vacuum c (-2) n
+    (V.order V.vacuum c + V.order a c + n.natAbs + 1) (by omega) (by omega)).toEq
+  rw [h]
+  have hterm : ∀ j : Nat, ((-1) ^ j * Ring.choose (-2 : Int) j) •
+        (V.mode a (-2 - j) (V.mode V.vacuum (n + j) c) -
+          modeSign (-2) • V.mode V.vacuum (n + -2 - j) (V.mode a j c)) =
+      if j + 1 = n.natAbs then (-n) • V.mode a (n - 1) c else 0 := by
+    intro j
+    rw [choose_neg_two, (V.vacuum_axiom (n + j) c).toEq,
+      (V.vacuum_axiom (n + -2 - j) (V.mode a j c)).toEq,
+      show modeSign (-2) = 1 by decide, one_smul]
+    by_cases hj : j + 1 = n.natAbs
+    · rw [if_pos hj]
+      by_cases hn : n < 0
+      · rw [if_pos (by omega), if_neg (by omega), sub_zero,
+          show (-2 - j : Int) = n - 1 by omega, show ((j : Int) + 1) = -n by omega]
+      · rw [if_neg (by omega), if_pos (by omega), V.mode_zero_right, zero_sub, smul_neg,
+          ← neg_smul, show (j : Int) = n - 1 by omega, show -(n - 1 + 1) = -n by omega]
+    · rw [if_neg hj, if_neg (by omega), if_neg (by omega), V.mode_zero_right, sub_zero,
+        smul_zero]
+  rw [Finset.sum_congr rfl (fun j _ => hterm j)]
+  by_cases hn : n = 0
+  · subst hn
+    rw [neg_zero, zero_smul]
+    simp
+  · rw [Finset.sum_eq_single (n.natAbs - 1) (fun j _ hj => if_neg (by omega))
+      (fun h0 => absurd (Finset.mem_range.2 (by omega)) h0), if_pos (by omega)]
 
 /-! ## CFT Rewrite Steps -/
 
@@ -360,8 +496,10 @@ structure FusionRules where
   vacuum : label
   /-- The multiplicity of `k` in the product of `i` and `j`. -/
   fusionCoeff : label → label → label → Nat
-  /-- The vacuum is the unit. -/
-  fusion_unit : ∀ j k, fusionCoeff vacuum j k ≠ 0 ↔ j = k
+  /-- The product of the vacuum and `j` contains `j` once. -/
+  fusion_unit : ∀ j, Path (fusionCoeff vacuum j j) 1
+  /-- It contains nothing else. -/
+  fusion_unit_ne : ∀ j k, j ≠ k → Path (fusionCoeff vacuum j k) 0
   /-- Commutativity. -/
   fusion_comm : ∀ i j k, Path (fusionCoeff i j k) (fusionCoeff j i k)
   /-- Associativity. -/
@@ -398,7 +536,8 @@ noncomputable def isingFusion : FusionRules.{0} where
   fintype := inferInstance
   vacuum := 0
   fusionCoeff := isingCoeff
-  fusion_unit := by decide
+  fusion_unit := fun j => Path.stepChain (by revert j; decide)
+  fusion_unit_ne := fun j k hjk => Path.stepChain (by revert j k; decide)
   fusion_comm := fun i j k => Path.stepChain (by revert i j k; decide)
   fusion_assoc := fun i j k l => Path.stepChain (by revert i j k l; decide)
 
@@ -418,13 +557,15 @@ theorem ising_without_fermion_not_assoc :
 
 /-! ## Verlinde's formula -/
 
-/-- Verlinde's formula, without denominators: the rows of the matrix `S` diagonalize the
-fusion rules. -/
+/-- Verlinde's formula, without denominators: the columns of the matrix `S` are common
+eigenvectors of the fusion rules, and the formula can be solved for the coefficients. -/
 structure VerlindeFormula (F : FusionRules.{u}) where
   /-- The coefficients. -/
   scalar : Type v
   /-- They form a commutative ring. -/
   ring : CommRing scalar
+  /-- It contains the integers. -/
+  charZero : CharZero scalar
   /-- The matrix `S`, up to a common factor. -/
   sMatrix : F.label → F.label → scalar
   /-- The square of the common factor. -/
@@ -438,6 +579,45 @@ structure VerlindeFormula (F : FusionRules.{u}) where
   /-- The formula `S_ia S_ja = S_0a ∑ₖ N_ijᵏ S_ka`. -/
   verlinde : ∀ i j a, Path (sMatrix i a * sMatrix j a)
     (sMatrix F.vacuum a * ∑ k, (F.fusionCoeff i j k : scalar) * sMatrix k a)
+  /-- The common factor can be cancelled, so `S` is not degenerate. -/
+  scale_cancel : ∀ x : scalar, scale * x = 0 → x = 0
+  /-- The entries of the vacuum row can be cancelled. -/
+  vacuum_cancel : ∀ a (x : scalar), sMatrix F.vacuum a * x = 0 → x = 0
+
+instance {F : FusionRules.{u}} (V : VerlindeFormula.{u, v} F) : CommRing V.scalar := V.ring
+
+/-- The matrix `S` determines the fusion rules: the only solution of the formula is the
+multiplicity. -/
+theorem VerlindeFormula.coeff_unique {F : FusionRules.{u}} (V : VerlindeFormula.{u, v} F)
+    (i j : F.label) (N : F.label → Nat)
+    (h : ∀ a, V.sMatrix i a * V.sMatrix j a =
+      V.sMatrix F.vacuum a * ∑ k, (N k : V.scalar) * V.sMatrix k a) (k : F.label) :
+    N k = F.fusionCoeff i j k := by
+  have := V.charZero
+  let D : F.label → V.scalar := fun m => (N m : V.scalar) - (F.fusionCoeff i j m : V.scalar)
+  have h1 : ∀ a, ∑ m, D m * V.sMatrix m a = 0 := by
+    intro a
+    apply V.vacuum_cancel a
+    have h2 : ∑ m, D m * V.sMatrix m a = ∑ m, (N m : V.scalar) * V.sMatrix m a -
+        ∑ m, (F.fusionCoeff i j m : V.scalar) * V.sMatrix m a := by
+      rw [← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl (fun m _ => sub_mul _ _ _)
+    rw [h2, mul_sub, ← h a, ← (V.verlinde i j a).toEq, sub_self]
+  have h3 : ∑ a, (∑ m, D m * V.sMatrix m a) * V.sMatrix a k = D k * V.scale := by
+    have h4 : ∀ m, ∑ a, D m * V.sMatrix m a * V.sMatrix a k =
+        D m * ∑ a, V.sMatrix m a * V.sMatrix a k := by
+      intro m
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl (fun a _ => mul_assoc _ _ _)
+    rw [Finset.sum_congr rfl (fun a _ => Finset.sum_mul _ _ _), Finset.sum_comm,
+      Finset.sum_congr rfl (fun m _ => h4 m),
+      Finset.sum_eq_single k
+        (fun m _ hm => by rw [(V.s_orthogonal m k hm).toEq, mul_zero])
+        (fun hk => absurd (Finset.mem_univ k) hk),
+      (V.s_norm k).toEq]
+  rw [Finset.sum_congr rfl (fun a _ => by rw [h1 a, zero_mul]), Finset.sum_const_zero] at h3
+  have h5 : D k = 0 := V.scale_cancel (D k) (by rw [mul_comm]; exact h3.symm)
+  exact_mod_cast sub_eq_zero.1 h5
 
 /-- The matrix `S` of the Ising model, times 2.  The coefficients are the numbers
 `a + b √2`. -/
@@ -451,6 +631,7 @@ def isingS (i j : Fin 3) : ℤ√2 :=
 noncomputable def isingVerlinde : VerlindeFormula.{0, 0} isingFusion where
   scalar := ℤ√2
   ring := inferInstance
+  charZero := inferInstance
   sMatrix := isingS
   scale := 4
   s_symm := fun i j => Path.stepChain (by
@@ -466,6 +647,24 @@ noncomputable def isingVerlinde : VerlindeFormula.{0, 0} isingFusion where
     have h : ∀ i j a : Fin 3, isingS i a * isingS j a =
         isingS 0 a * ∑ k, (isingCoeff i j k : ℤ√2) * isingS k a := by decide
     exact h i j a)
+  scale_cancel := fun x h => by
+    have h1 := _root_.congrArg Zsqrtd.re h
+    have h2 := _root_.congrArg Zsqrtd.im h
+    simp at h1 h2
+    exact Zsqrtd.ext h1 h2
+  vacuum_cancel := fun a x h => by
+    have h' : isingS 0 a * x = 0 := h
+    have hr := _root_.congrArg Zsqrtd.re h'
+    have hi := _root_.congrArg Zsqrtd.im h'
+    rw [Zsqrtd.re_mul] at hr
+    rw [Zsqrtd.im_mul] at hi
+    have h01 : ∀ a : Fin 3, isingS 0 a = 1 ∨ isingS 0 a = ⟨0, 1⟩ := by decide
+    have ha := h01 a
+    apply Zsqrtd.ext
+    · show x.re = 0
+      rcases ha with ha | ha <;> rw [ha] at hr hi <;> simp at hr hi <;> omega
+    · show x.im = 0
+      rcases ha with ha | ha <;> rw [ha] at hr hi <;> simp at hr hi <;> omega
 
 /-! ## Chiral Algebras -/
 

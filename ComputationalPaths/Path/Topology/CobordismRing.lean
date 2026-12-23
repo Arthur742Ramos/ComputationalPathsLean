@@ -359,14 +359,16 @@ theorem BPSummand.incl_injective (B : BPSummand.{u, v}) : Function.Injective B.i
 structure AdamsNovikovSS where
   /-- The BP spectrum. -/
   bp : BrownPetersonSpectrum.{u}
-  /-- E₂ page: Ext_{BP_*BP}(BP_*, BP_*). -/
+  /-- E₂ page: Ext^{s,t}_{BP_*BP}(BP_*, BP_*), with `s` the Ext degree and `t` the
+  internal degree. -/
   e2Page : Nat → Nat → Type u
   /-- Zero classes. -/
   zero : (s t : Nat) → e2Page s t
-  /-- The differential `d₂`. -/
-  d2 : (s t : Nat) → e2Page s (t + 1) → e2Page (s + 2) t
+  /-- The differential `d₂`.  It raises `s` by 2 and `t` by 1, so it lowers the stem
+  `t - s` by 1. -/
+  d2 : (s t : Nat) → e2Page s t → e2Page (s + 2) (t + 1)
   /-- Its square is zero. -/
-  d2_sq : ∀ s t x, Path (d2 (s + 2) t (d2 s (t + 1) x)) (zero (s + 2 + 2) t)
+  d2_sq : ∀ s t x, Path (d2 (s + 2) (t + 1) (d2 s t x)) (zero (s + 2 + 2) (t + 1 + 1))
 
 /-! ## Landweber Exact Functor Theorem -/
 
