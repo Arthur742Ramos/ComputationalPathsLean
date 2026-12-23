@@ -4,10 +4,16 @@
 Develops the core HoTT notions (fiber, isEquiv, contractibility,
 and n-types) using computational paths. Every coherence law is
 witnessed by explicit `Path.Step` or `RwEq` rewriting.
+
+The truncation levels use the classes of paths up to `RwEq` as identity types.  With raw
+paths no inhabited type would be a set, since `Path a a` contains paths with different
+traces (`rawPaths_ne`).
 -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 import ComputationalPaths.Synthetic.HomotopyPaths
 
 namespace ComputationalPaths
@@ -136,9 +142,25 @@ theorem idEquiv'_inv (a : A) :
 
 /-! ## n-Type structure -/
 
+/-- A proposition: any two elements are joined by a path. -/
 def IsProp (A : Type u) : Type u := (a b : A) → Path a b
 
-def IsSet (A : Type u) : Type u := (a b : A) → (p q : Path a b) → Path p q
+/-- A set: any two classes of paths with the same endpoints are joined by a path.  The
+classes are those of `PathRwQuot`, paths up to `RwEq`. -/
+def IsSet (A : Type u) : Type u := (a b : A) → (x y : PathRwQuot A a b) → Path x y
+
+/-- Raw paths with the same endpoints can differ: the constant path and a path with one
+step.  So a condition on raw paths fails for `Unit`. -/
+theorem rawPaths_ne (a : A) : Path.refl a ≠ Path.stepChain (rfl : a = a) := fun h =>
+  absurd (_root_.congrArg (fun p : Path a a => p.steps.length) h) (by simp)
+
+/-- Every type is a set, because `RwEq` relates all paths with the same endpoints. -/
+noncomputable def isSet_of_any (A : Type u) : IsSet A := fun _ _ x y =>
+  Path.stepChain (by
+    induction x using Quot.ind with
+    | _ p =>
+      induction y using Quot.ind with
+      | _ q => exact Quot.sound (rweqProp_of_rweq (QuotientPathInduction.rweqAny p q)))
 
 noncomputable def isContr_isProp (c : IsContr A) : IsProp A :=
   fun a b => Path.trans (Path.symm (c.contr a)) (c.contr b)
@@ -154,11 +176,40 @@ abbrev TruncLevel.neg1 := TruncLevel.succ TruncLevel.neg2
 /-- Level 0 = sets. -/
 abbrev TruncLevel.zero := TruncLevel.succ TruncLevel.neg1
 
+/-- Being `n`-truncated (HoTT Book, Definition 7.1.1): contractible at level `-2`, and
+at level `n + 1` the identity types are `n`-truncated.  The identity types are the
+classes of paths up to `RwEq`. -/
 noncomputable def IsTrunc : TruncLevel → Type u → Type u
   | TruncLevel.neg2 => fun X => IsContr X
-  | TruncLevel.succ n => fun X => (a b : X) → IsTrunc n (Path a b)
+  | TruncLevel.succ n => fun X => (a b : X) → IsTrunc n (PathRwQuot X a b)
 
 noncomputable def isContr_isTrunc_neg2 (c : IsContr A) : IsTrunc TruncLevel.neg2 A := c
+
+/-- Propositions have level `-1`. -/
+noncomputable def isProp_isTrunc_neg1 (h : IsProp A) : IsTrunc TruncLevel.neg1 A :=
+  fun a b => ⟨Quot.mk _ (h a b), isSet_of_any A a b _⟩
+
+/-- Types of level `-1` are propositions. -/
+noncomputable def isTrunc_neg1_isProp (h : IsTrunc TruncLevel.neg1 A) : IsProp A :=
+  fun a b => Path.stepChain (PathRwQuot.toEq (h a b).center)
+
+/-- `Bool` does not have level `-1`. -/
+theorem not_isTrunc_neg1_bool : ¬ Nonempty (IsTrunc TruncLevel.neg1 Bool) := fun ⟨h⟩ =>
+  absurd (isTrunc_neg1_isProp h false true).proof (by decide)
+
+/-- Sets have level `0`. -/
+noncomputable def isSet_isTrunc_zero (h : IsSet A) : IsTrunc TruncLevel.zero A :=
+  fun a b => isProp_isTrunc_neg1 (h a b)
+
+/-- Types of level `0` are sets. -/
+noncomputable def isTrunc_zero_isSet (h : IsTrunc TruncLevel.zero A) : IsSet A :=
+  fun a b => isTrunc_neg1_isProp (h a b)
+
+/-- Truncation levels are cumulative. -/
+noncomputable def isTrunc_succ :
+    (n : TruncLevel) → {X : Type u} → IsTrunc n X → IsTrunc (TruncLevel.succ n) X
+  | TruncLevel.neg2, _, c => isProp_isTrunc_neg1 (isContr_isProp c)
+  | TruncLevel.succ n, _, h => fun a b => isTrunc_succ n (h a b)
 
 /-! ## Pointed types and pointed maps -/
 
