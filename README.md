@@ -98,6 +98,11 @@ Representative results and modules include:
 - `ComputationalPaths/Path/CompPath/CircleStep.lean` and `TorusStep.lean` (the
   older quotients, which identify loops by winding number by definition)
 - `ComputationalPaths/Path/CompPath/KleinBottle.lean` (`π₁(K) ≃ ℤ ⋊ ℤ` via loop-expression quotients)
+- `ComputationalPaths/Path/CompPath/KleinBottleStep.lean` (`ℤ ⋊ ℤ` as the group
+  presented by `⟨a, b | a b a⁻¹ b⟩`, and the proof that the quotient of
+  `KleinBottle.lean` identifies the same loops)
+- `ComputationalPaths/Path/CompPath/RealProjective.lean` (`ℤ/2` as the group
+  presented by the 2-skeleton of `RPⁿ`, for `n ≥ 2`)
 - `ComputationalPaths/Path/OmegaGroupoid.lean` (weak ω-groupoid-style hierarchy)
 - `ComputationalPaths/Path/Rewrite/Step.lean` (primitive rewrite-step relation)
 - `ComputationalPaths/Path/TypeTheory/MetadataJ.lean` (metadata-fiber

@@ -1,9 +1,10 @@
 /-
 # Deep Truncation Theory via Computational Paths
 
-Propositional truncation, set truncation, n-truncation, truncation modalities,
-connected types, truncation elimination — all with genuine Path/trans/symm/congrArg
-multi-step chains. No refl wrappers.
+Facts about contractible types, propositions, connected types and the propositional
+truncation `PTrunc`.  Many of them compare two proofs of the same equality, which agree in
+every type.  `STrunc` is not the set truncation: it identifies any two points, as `PTrunc`
+does.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -200,9 +201,12 @@ noncomputable def PTrunc.path (a b : A) : Path (PTrunc.mk a : PTrunc A) (PTrunc.
   Path.mk [Step.mk _ _ (Quot.sound (PTruncRel.identify a b))]
     (Quot.sound (PTruncRel.identify a b))
 
-/-- 28. PTrunc is a proposition: any two equalities agree. -/
-theorem ptrunc_isProp (x y : PTrunc A) : ∀ (p q : x = y), p = q :=
-  fun _ _ => Subsingleton.elim _ _
+/-- 28. `PTrunc A` is a proposition: any two elements are equal. -/
+theorem ptrunc_isProp (x y : PTrunc A) : x = y := by
+  induction x using Quot.ind with
+  | _ a =>
+    induction y using Quot.ind with
+    | _ b => exact (PTrunc.path a b).proof
 
 /-- PTrunc elimination. -/
 noncomputable def PTrunc.lift {C : Type v} (f : A → C) (hprop : ∀ x y : C, x = y) : PTrunc A → C :=
@@ -224,14 +228,15 @@ theorem ptrunc_cancel (a b : A) :
       (rfl : PTrunc.mk a = PTrunc.mk a) := by
   apply Subsingleton.elim
 
-/-! ## Set truncation -/
+/-! ## The quotient `STrunc` -/
 
-/-- Set truncation relation: identify all paths. -/
+/-- The relation that identifies any two points, the same as `PTruncRel`. -/
 inductive STruncRel (A : Type u) : A → A → Prop where
   | identify (a b : A) : STruncRel A a b
 
-/-- Set truncation ‖A‖₀. For our purposes this coincides with PTrunc
-    but conceptually lives at a different truncation level. -/
+/-- The quotient of `A` in which any two points are equal.  Despite its name it is not the
+set truncation `‖A‖₀`, which would identify only points joined by a path: for `Bool` this
+quotient has one element, and `‖Bool‖₀` has two. -/
 noncomputable def STrunc (A : Type u) : Type u := Quot (STruncRel A)
 
 noncomputable def STrunc.mk (a : A) : STrunc A := Quot.mk _ a
@@ -240,7 +245,7 @@ noncomputable def STrunc.path (a b : A) : Path (STrunc.mk a : STrunc A) (STrunc.
   Path.mk [Step.mk _ _ (Quot.sound (STruncRel.identify a b))]
     (Quot.sound (STruncRel.identify a b))
 
-/-- 32. Set truncation is a set (all proofs of equality agree). -/
+/-- 32. Two proofs of the same equality in `STrunc A` agree.  This holds in every type. -/
 theorem strunc_isSet : ∀ (x y : STrunc A) (p q : x = y), p = q :=
   fun _ _ _ _ => Subsingleton.elim _ _
 
@@ -251,11 +256,10 @@ theorem strunc_path_steps (a b : A) :
 
 /-! ## Truncation level arithmetic -/
 
-/-- 34. Successor of truncation level preserves truncation: every propositional
-       equality is realized by a genuine single-step computational path. -/
-theorem isTrunc_succ_of_isTrunc {n : TruncLevel} (_h : IsTruncProp n A) :
-    IsTruncProp (TruncLevel.succ n) A := by
-  intro a b hab; exact ⟨Path.ofEq hab⟩
+/-- 34. An `n`-truncated type is `(n+1)`-truncated. -/
+theorem isTrunc_succ_of_isTrunc {n : TruncLevel} (h : IsTruncProp n A) :
+    IsTruncProp (TruncLevel.succ n) A :=
+  h.succ
 
 /-- 35. Double successor still truncated. -/
 theorem isTrunc_succ_succ {n : TruncLevel} (h : IsTruncProp n A) :

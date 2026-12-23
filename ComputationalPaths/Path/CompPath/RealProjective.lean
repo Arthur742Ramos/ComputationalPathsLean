@@ -1,38 +1,38 @@
 /-
 # RP^2 via computational paths
 
-We model RP^2 using the standard CW presentation with a single 2-cell
-attaching map of degree 2. In the computational-path setting, the resulting
-fundamental group is Z/2. We encode Z/2 as Bool with xor.
+The standard CW structure of RPⁿ has one cell in each dimension up to `n`, and the
+2-cell is attached along twice the 1-cell.  `rpnPresentation n` is the resulting
+presentation: one point, one loop if `n ≥ 1`, and the relator `loop²` if `n ≥ 2`.  For
+`n ≥ 2` the presented group is Z/2 (`rpnPiOneEquivZ2`), encoded as Bool with xor.  For
+`n = 1` it is not, since `loop²` is then not the identity (`rp1_loop_square_ne_id`).
 
-Because `Z/2 = Bool` is decidable and finite, *every* path between two of its
-elements is proof-irrelevantly unique (UIP), so the Bool-level "coherences"
-certify nothing about the rewrite system.  The genuine LND_EQ-TRS content of the
-projective tower therefore lives one dimension down, in the **combinatorics of
-the CW structure**: each `RPⁿ` has exactly one cell `1 : Nat` in every dimension
-`0 ≤ k ≤ n`, and reassociating / commuting those cell counts (and the integer
-Euler-characteristic alternating sums) yields computational `Path`s between
-syntactically distinct `Nat`/`Int` expressions, carrying real rewrite traces of
-length `≥ 2` and non-decorative `RwEq` derivations.
+The spaces themselves are not constructed.  `RealProjective2` is a one-point placeholder,
+and no comparison of the presented groups with topological fundamental groups is proved.
+
+The last sections reassociate and commute sums of cell counts and of Euler
+characteristic terms, as `Path`s between natural numbers or integers.  These are general
+facts about addition, applied to the counts of RPⁿ.
 
 ## Key Results
 
 | Definition/Theorem | Description |
 |-------------------|-------------|
 | `Z2` | Z/2 encoded as `Bool` |
-| `rp2PiOne` | Fundamental group of RP² is Z/2 |
-| `z2_group_laws` | Complete group law verification for Z/2 |
-| `RealProjectiveN` | RP^n as CW complex data |
-| `rpN_piOne` | π₁(RPⁿ) = Z/2 for n ≥ 2 |
-| `rpN_euler` | Euler characteristics of projective spaces |
-| `cellReassoc` / `cellReassoc4` | Genuine multi-step `Path.trans` reassociations of RPⁿ cell counts |
-| `cellReassoc_cancel` / `cellReassoc_reassoc` | Non-decorative `RwEq` rewrites (`trans_symm`, `trans_assoc`) |
-| `CellReassocCertificate` | Concrete cell-reassociation certificate at the RP² counts `1,1,1` |
+| `rpnPiOne` | Group presented by the 2-skeleton of RPⁿ; `rp2PiOne` is the case `n = 2` |
+| `rp2PiOneGroupEquivZ2` | `rp2PiOne` is Z/2 as a group |
+| `z2Group` | Z/2 as a group |
+| `RPnCWData` | Cell counts of RPⁿ |
+| `rpnPiOneEquivZ2` | The presented group is Z/2 for n ≥ 2 |
+| `rpnEulerChar` | Euler characteristics of projective spaces |
+| `cellReassoc` / `cellReassoc4` | `a + b + c = a + (c + b)`, and the same for four numbers, as paths in `Nat` |
+| `cellReassoc_cancel` / `cellReassoc_reassoc` | Inverse and associativity laws up to `RwEq` for these paths; nothing about RPⁿ |
+| `CellReassocCertificate` | Such a path with the two laws; `rp2CellCertificate` has the numbers `1,1,1` |
 
 ## References
 
 - Hatcher, *Algebraic Topology*, §1.1, §2.2
-- HoTT Book, Chapter 8 (Real Projective Spaces)
+- Buchholtz and Rijke, *The real projective spaces in homotopy type theory*
 -/
 
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
@@ -40,6 +40,9 @@ import ComputationalPaths.Path.CompPath.PushoutCompPath
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Topology.LawCertificates
+import ComputationalPaths.Path.Homotopy.PresentedLift
+import Mathlib.Algebra.Group.Int.Defs
+import Mathlib.Algebra.Group.TypeTags.Basic
 
 namespace ComputationalPaths
 namespace Path
@@ -111,36 +114,190 @@ theorem z2_zero_ne_one : z2_zero ≠ z2_one := by
 /-- The order of every nonzero element of Z/2 is 2. -/
 theorem z2_one_order : z2_add z2_one z2_one = z2_zero := rfl
 
+/-- `Z2` with xor as a Mathlib `Group`.  It is a definition, not an instance, because
+`Z2` unfolds to `Bool`. -/
+@[reducible] noncomputable def z2Group : Group Z2 where
+  mul := z2_add
+  one := z2_zero
+  inv := z2_neg
+  mul_assoc := z2_add_assoc
+  one_mul := z2_zero_add
+  mul_one := z2_add_zero
+  inv_mul_cancel := z2_neg_add
+
+/-! ## The group presented by the 2-skeleton of RPⁿ -/
+
+/-- The 1-skeleton of RPⁿ: one point, and one loop if `n ≥ 1`. -/
+def rpnGraph (n : Nat) : Presented.Graph where
+  Point := Unit
+  Edge := fun _ _ => PLift (1 ≤ n)
+
+/-- The 1-cell of RPⁿ as a raw loop. -/
+def rpnRawLoop {n : Nat} (h : 1 ≤ n) : Presented.RawPath (rpnGraph n) () () :=
+  Presented.RawPath.edge ⟨h⟩
+
+/-- The 2-cell of RPⁿ, for `n ≥ 2`: its boundary runs twice around the 1-cell. -/
+inductive RPnRelator (n : Nat) :
+    {x y : (rpnGraph n).Point} →
+    Presented.RawPath (rpnGraph n) x y → Presented.RawPath (rpnGraph n) x y → Prop where
+  | square (h : 1 ≤ n) (h₂ : 2 ≤ n) :
+      RPnRelator n (Presented.RawPath.trans (rpnRawLoop h) (rpnRawLoop h))
+        (@Presented.RawPath.refl (rpnGraph n) ())
+
+/-- The presentation of the fundamental group of RPⁿ by its 2-skeleton. -/
+def rpnPresentation (n : Nat) : Presented.Presentation (rpnGraph n) where
+  Relator := RPnRelator n
+
+/-- The group presented by the 2-skeleton of RPⁿ. -/
+abbrev rpnPiOne (n : Nat) : Type := Presented.PiOne (rpnPresentation n) ()
+
+/-- The class of the 1-cell. -/
+noncomputable def rpnLoop {n : Nat} (h : 1 ≤ n) : rpnPiOne n :=
+  Presented.PiOne.ofRaw (rpnRawLoop h)
+
+/-- The 2-cell makes the loop an involution. -/
+theorem rpnLoop_mul_self {n : Nat} (h : 1 ≤ n) (h₂ : 2 ≤ n) :
+    Presented.PiOne.mul (rpnLoop h) (rpnLoop h) = Presented.PiOne.id :=
+  Quot.sound (Presented.Homotopy.relator (RPnRelator.square h h₂))
+
+theorem rpnRespects (n : Nat) :
+    letI := z2Group
+    Presented.Respects (rpnPresentation n) (fun _ => z2_one) := by
+  intro _ _ _ _ h
+  cases h
+  rfl
+
+/-- The parity of a loop class: the number of times it runs along the 1-cell, mod 2. -/
+noncomputable def rpnEncode (n : Nat) : rpnPiOne n → Z2 :=
+  letI := z2Group
+  Presented.PiOne.lift (fun _ => z2_one) (rpnRespects n)
+
+theorem rpnEncode_mul (n : Nat) (x y : rpnPiOne n) :
+    rpnEncode n (Presented.PiOne.mul x y) = z2_add (rpnEncode n x) (rpnEncode n y) :=
+  letI := z2Group
+  Presented.PiOne.lift_mul _ (rpnRespects n) x y
+
+theorem rpnEncode_inv (n : Nat) (x : rpnPiOne n) :
+    rpnEncode n (Presented.PiOne.inv x) = z2_neg (rpnEncode n x) :=
+  letI := z2Group
+  Presented.PiOne.lift_inv _ (rpnRespects n) x
+
+/-- The loop class of a given parity. -/
+noncomputable def rpnDecode {n : Nat} (h : 1 ≤ n) (b : Z2) : rpnPiOne n :=
+  if b then rpnLoop h else Presented.PiOne.id
+
+/-- For `n ≥ 2` a loop class is determined by its parity. -/
+theorem rpnDecode_encode {n : Nat} (h : 1 ≤ n) (h₂ : 2 ≤ n) (x : rpnPiOne n) :
+    rpnDecode h (rpnEncode n x) = x := by
+  let _ := z2Group
+  let _ := Presented.PiOne.group (rpnPresentation n) ()
+  have hsq : rpnLoop h * rpnLoop h = 1 := rpnLoop_mul_self h h₂
+  have key : ∀ {x y : (rpnGraph n).Point} (p : Presented.RawPath (rpnGraph n) x y),
+      rpnDecode h (Presented.evalGroup (fun _ => z2_one) p) =
+        (Presented.PathClass.ofRaw p : rpnPiOne n) := by
+    intro x y p
+    induction p with
+    | refl _ => rfl
+    | edge _ => rfl
+    | symm p ih =>
+        refine Eq.trans ?_ (_root_.congrArg Presented.PiOne.inv ih)
+        change rpnDecode h (Presented.evalGroup (fun _ => z2_one) p) =
+          (rpnDecode h (Presented.evalGroup (fun _ => z2_one) p))⁻¹
+        cases Presented.evalGroup (K := Z2) (fun _ => z2_one) p with
+        | false => exact inv_one.symm
+        | true => exact (inv_eq_of_mul_eq_one_left hsq).symm
+    | trans p q ihp ihq =>
+        refine Eq.trans ?_ (congrArg₂ Presented.PiOne.mul ihp ihq)
+        change rpnDecode h (z2_add (Presented.evalGroup (fun _ => z2_one) p)
+            (Presented.evalGroup (fun _ => z2_one) q)) =
+          rpnDecode h (Presented.evalGroup (fun _ => z2_one) p) *
+            rpnDecode h (Presented.evalGroup (fun _ => z2_one) q)
+        cases Presented.evalGroup (K := Z2) (fun _ => z2_one) p <;>
+          cases Presented.evalGroup (K := Z2) (fun _ => z2_one) q
+        · exact (one_mul _).symm
+        · exact (one_mul _).symm
+        · exact (mul_one _).symm
+        · exact hsq.symm
+  induction x using Quot.ind with
+  | _ p => exact key p
+
+/-- **The group presented by the 2-skeleton of RPⁿ is Z/2 for `n ≥ 2`.** -/
+noncomputable def rpnPiOneEquivZ2 (n : Nat) (h : n ≥ 2) :
+    SimpleEquiv (rpnPiOne n) Z2 where
+  toFun := rpnEncode n
+  invFun := rpnDecode (Nat.le_of_succ_le h)
+  left_inv := rpnDecode_encode (Nat.le_of_succ_le h) h
+  right_inv := fun b => by cases b <;> rfl
+
+/-- For `n = 1` there is no 2-cell, and the square of the loop is not the identity. -/
+theorem rp1_loop_square_ne_id :
+    Presented.PiOne.mul (rpnLoop (n := 1) (Nat.le_refl 1)) (rpnLoop (Nat.le_refl 1)) ≠
+      Presented.PiOne.id := by
+  intro h
+  have hφ : Presented.Respects (rpnPresentation 1)
+      (fun _ => (Multiplicative.ofAdd 1 : Multiplicative Int)) := by
+    intro _ _ _ _ hr
+    cases hr with
+    | square _ h₂ => exact absurd h₂ (by decide)
+  have h' := _root_.congrArg (Presented.PiOne.lift _ hφ) h
+  exact absurd (_root_.congrArg Multiplicative.toAdd h') (by decide : ¬ (1 + 1 : Int) = 0)
+
+/-- For `n = 0` there is no loop, and the group is trivial. -/
+theorem rp0PiOne_eq_id (x : rpnPiOne 0) : x = Presented.PiOne.id := by
+  have key : ∀ {x y : (rpnGraph 0).Point} (p : Presented.RawPath (rpnGraph 0) x y),
+      (Presented.PathClass.ofRaw p : rpnPiOne 0) = Presented.PiOne.id := by
+    intro x y p
+    induction p with
+    | refl _ => rfl
+    | edge e => exact absurd e.down (by decide)
+    | symm p ih => exact (_root_.congrArg Presented.PiOne.inv ih).trans Presented.PiOne.inv_id
+    | trans p q ihp ihq =>
+        exact (congrArg₂ Presented.PiOne.mul ihp ihq).trans (Presented.PiOne.id_mul _)
+  induction x using Quot.ind with
+  | _ p => exact key p
+
 /-! ## RP^2 pi_1 data -/
 
-/-- We treat the fundamental group of RP^2 as Z/2. -/
-abbrev rp2PiOne : Type := Z2
+/-- The group presented by one loop and the relator `loop²`.  This is the presentation of
+the fundamental group of RP² by its CW structure. -/
+abbrev rp2PiOne : Type := rpnPiOne 2
 
-/-- The fundamental group of RP² is equivalent to Z/2. -/
-noncomputable def rp2PiOneEquivZ2 : SimpleEquiv rp2PiOne Z2 where
-  toFun := id
-  invFun := id
-  left_inv := fun _ => rfl
-  right_inv := fun _ => rfl
+/-- The group presented by `⟨loop | loop²⟩` is Z/2.  A class goes to its parity. -/
+noncomputable def rp2PiOneEquivZ2 : SimpleEquiv rp2PiOne Z2 :=
+  rpnPiOneEquivZ2 2 (Nat.le_refl 2)
+
+/-- The equivalence with Z/2 is one of groups. -/
+noncomputable def rp2PiOneGroupEquivZ2 :
+    Presented.GroupEquiv rp2PiOne Z2
+      Presented.PiOne.mul Presented.PiOne.id Presented.PiOne.inv
+      z2_add z2_zero z2_neg where
+  equiv := rp2PiOneEquivZ2
+  map_mul := rpnEncode_mul 2
+  map_one := rfl
+  map_inv := rpnEncode_inv 2
+
+/-- The loop is not the identity: `rp2PiOne` is not trivial. -/
+theorem rp2_loop_ne_id : rpnLoop (n := 2) (by decide) ≠ Presented.PiOne.id := fun h =>
+  z2_zero_ne_one (_root_.congrArg (rpnEncode 2) h).symm
 
 /-! ## Group-law path witnesses
 
-The group laws of `π₁(RP²) = Z/2` boxed as computational `Path`s.  Each boxes a
-genuine group-law lemma (never a raw `rfl` stub); they are simple because the
-underlying `Bool` equalities are proof-irrelevant. -/
+The group laws of `Z2`, that is of `Bool` with xor, as `Path`s.  They are statements about
+`Z2` and not about loops.  The relator and the loop of RP² are treated in
+`rpnLoop_mul_self` and `rp2_loop_ne_id`. -/
 
 /-- Path coherence: addition in Z/2 is involutive. -/
 noncomputable def z2_add_involutive (a : Z2) :
     Path (z2_add a a) z2_zero :=
   Path.stepChain (z2_add_self a)
 
-/-- Path coherence: the generator of π₁(RP²) has order 2, witnessed by the
-involutivity lemma at `1`. -/
+/-- `1 + 1 = 0` in `Z2`, as a path.  That the loop of RP² has order two is
+`rpnLoop_mul_self` with `rp2_loop_ne_id`. -/
 noncomputable def rp2GeneratorOrder2 :
     Path (z2_add z2_one z2_one) z2_zero :=
   Path.stepChain (z2_add_self z2_one)
 
-/-- Generator coherence path factored via commutativity and involutivity. -/
+/-- `1 + 1 = 0` in `Z2` again, with a proof that uses commutativity first. -/
 noncomputable def rp2GeneratorOrder2_comm_path :
     Path (z2_add z2_one z2_one) z2_zero :=
   Path.stepChain ((z2_add_comm z2_one z2_one).trans (z2_add_self z2_one))
@@ -180,8 +337,7 @@ noncomputable def z2_add_neg_path (a : Z2) :
     Path (z2_add a (z2_neg a)) z2_zero :=
   Path.stepChain (z2_add_neg a)
 
-/-- Path coherence: applying the order-2 generator relation and adding once more
-returns the generator, factored through involutivity and the left identity. -/
+/-- `(1 + 1) + 1 = 1` in `Z2`, as a path. -/
 noncomputable def rp2GeneratorOrder2_stability_path :
     Path (z2_add (z2_add z2_one z2_one) z2_one) z2_one :=
   Path.stepChain
@@ -225,7 +381,9 @@ noncomputable def rp2GeneratorOrder2_stability_path :
 
 /-! ## Compatibility aliases -/
 
-/-- RP² modeled as a single point (up to homotopy equivalence). -/
+/-- A one-point placeholder for the carrier of RP².  RP² is not contractible: its
+fundamental group is Z/2.  That group is `rp2PiOne`, defined by its presentation, and not a
+loop quotient of this type. -/
 abbrev RealProjective2 : Type u := PUnit'
 
 @[simp] abbrev realProjective2Base : RealProjective2 := PUnit'.unit
@@ -277,18 +435,27 @@ theorem rpn_euler_3 : rpnEulerChar 3 = 0 := rfl
 
 /-! ## Fundamental Group of RP^n for n ≥ 2 -/
 
-/-- π₁(RPⁿ) ≅ Z/2 for n ≥ 2.
-We model this as a `SimpleEquiv` from the abstract group to Z2. -/
-noncomputable def rpnPiOneEquivZ2 (n : Nat) (_ : n ≥ 2) :
-    SimpleEquiv rp2PiOne Z2 :=
-  rp2PiOneEquivZ2
+/-! For `n ≥ 2` the presented group is Z/2: `rpnPiOneEquivZ2` above.  Cells of dimension
+three and higher don't enter the presentation. -/
 
 /-! ## Double Cover -/
 
 /-- The degree of the standard covering S^n → RP^n is 2. -/
 noncomputable def rpnCoveringDegree : Nat := 2
 
-/-- The universal cover of RP^n is S^n (recorded as a fact). -/
+/-- For `n ≥ 2` the presented group has as many elements as the covering `Sⁿ → RPⁿ` has
+sheets, as it must for a universal covering. -/
+noncomputable def rpnPiOneEquivFin (n : Nat) (h : n ≥ 2) :
+    SimpleEquiv (rpnPiOne n) (Fin rpnCoveringDegree) :=
+  (rpnPiOneEquivZ2 n h).comp
+    { toFun := fun b => if b then (1 : Fin 2) else (0 : Fin 2)
+      invFun := fun i : Fin 2 => decide (i = 1)
+      left_inv := by decide
+      right_inv := by decide }
+
+/-- The number `rpnCoveringDegree` is 2.  Despite the name, nothing here says that `Sⁿ` is
+the universal cover of RPⁿ: neither space nor the covering map is constructed.  See
+`rpnPiOneEquivFin` for the statement about the presented group. -/
 theorem rpn_universal_cover_is_sphere :
     rpnCoveringDegree = 2 := rfl
 
@@ -311,33 +478,26 @@ noncomputable def rp2H1Torsion : Nat := 2
 theorem rp2_total_rank :
     rp2HomologyRank 0 + rp2HomologyRank 1 + rp2HomologyRank 2 = 1 := rfl
 
-/-! ## Transport on RP² -/
+/-! ## Transport along a path in `Z2` -/
 
-/-- Transport along the generator of π₁(RP²) is trivial on constant families. -/
+/-- Transport along the path `1 + 1 ⤳ 0` of `Z2` is trivial on constant families.  This path
+joins two elements of `Z2`; it is not a loop of RP². -/
 theorem rp2_transport_const (D : Type) (x : D) :
     Path.transport (D := fun _ : Z2 => D)
       (Path.stepChain (z2_add_self z2_one)) x = x := by
   simp [Path.transport]
 
-/-- Double application of the generator returns to identity, witnessed by the
-involutivity lemma at the doubled generator. -/
+/-- `(1 + 1) + (1 + 1) = 0` in `Z2`, as a path. -/
 noncomputable def rp2_double_loop_refl :
     Path (z2_add (z2_add z2_one z2_one) (z2_add z2_one z2_one)) z2_zero :=
   Path.stepChain (z2_add_self (z2_add z2_one z2_one))
 
-/-! ## Genuine computational paths for RP^n cell-count combinatorics
+/-! ## Sums of RP^n cell counts
 
-The fundamental group `Z/2 = Bool` is decidable and finite, so *every* path
-between two of its elements is proof-irrelevantly unique: the `Bool`-level
-"coherences" above collapse under UIP and certify nothing about the rewrite
-system.  The genuine LND_EQ-TRS content of the projective tower lives one
-dimension down, in the **combinatorics of the CW structure**.  Each `RPⁿ` has
-exactly one cell `1 : Nat` in every dimension `0 ≤ k ≤ n`, so reassociating and
-commuting these cell counts produces computational paths between *syntactically
-distinct* `Nat` (and `Int`) expressions.  These carry real rewrite traces of
-length `≥ 2` and non-decorative `RwEq` derivations built from `rweq_tt`,
-`rweq_cmpA_inv_right`, `rweq_ss`, `rweq_symm_congr`, and
-`rweq_trans_congr_left`. -/
+`RPⁿ` has one cell in every dimension `0 ≤ k ≤ n`, and sums of such counts can be
+reassociated and commuted.  The definitions below do this for arbitrary numbers, as
+explicit `Path`s.  An `RwEq` between two of them carries no information about RPⁿ, because
+`RwEq` relates all paths with the same endpoints. -/
 
 /-- Cell-count associator `(a + b) + c ⤳ a + (b + c)` — a genuine single step
 between distinct `Nat` expressions, witnessed by `Nat.add_assoc`. -/
@@ -367,14 +527,14 @@ noncomputable def cellReassoc4 (a b c d : Nat) :
     (Path.trans (cellAssoc a b (c + d))
       (Path.congrArg (fun t => a + t) (cellInner b c d)))
 
-/-- Non-decorative `RwEq`: the two-step reassociation cancels with its inverse,
+/-- The two-step reassociation cancels with its inverse, up to `RwEq`,
 via the `trans_symm` rule `rweq_cmpA_inv_right`. -/
 noncomputable def cellReassoc_cancel (a b c : Nat) :
     RwEq (Path.trans (cellReassoc a b c) (Path.symm (cellReassoc a b c)))
       (Path.refl ((a + b) + c)) :=
   rweq_cmpA_inv_right (cellReassoc a b c)
 
-/-- Non-decorative `RwEq`: reassociating the composite
+/-- Associativity up to `RwEq` for the composite
 `(assoc · inner) · inner⁻¹ ⤳ assoc · (inner · inner⁻¹)` via `rweq_tt`. -/
 noncomputable def cellReassoc_reassoc (a b c : Nat) :
     RwEq
@@ -384,13 +544,12 @@ noncomputable def cellReassoc_reassoc (a b c : Nat) :
         (Path.trans (cellInner a b c) (Path.symm (cellInner a b c)))) :=
   rweq_tt (cellAssoc a b c) (cellInner a b c) (Path.symm (cellInner a b c))
 
-/-- Non-decorative `RwEq`: double symmetry of the commutator collapses via
-`rweq_ss`. -/
+/-- The double inverse of the commutator is the commutator, up to `RwEq` (`rweq_ss`). -/
 noncomputable def cellComm_double_symm (a b : Nat) :
     RwEq (Path.symm (Path.symm (cellComm a b))) (cellComm a b) :=
   rweq_ss (cellComm a b)
 
-/-- Non-decorative `RwEq`: the inverse-cancellation transported through `symm`
+/-- The inverse of the cancellation `cellReassoc_cancel`, up to `RwEq`,
 via `rweq_symm_congr`. -/
 noncomputable def cellReassoc_cancel_symm (a b c : Nat) :
     RwEq
@@ -398,8 +557,7 @@ noncomputable def cellReassoc_cancel_symm (a b c : Nat) :
       (Path.symm (Path.refl ((a + b) + c))) :=
   rweq_symm_congr (cellReassoc_cancel a b c)
 
-/-- Non-decorative `RwEq`: whiskering the cancellation on the left by a further
-loop `q` via `rweq_trans_congr_left`. -/
+/-- The cancellation `cellReassoc_cancel` followed by a further loop `q` via `rweq_trans_congr_left`. -/
 noncomputable def cellReassoc_cancel_whisker (a b c : Nat)
     (q : Path ((a + b) + c) ((a + b) + c)) :
     RwEq
@@ -408,10 +566,8 @@ noncomputable def cellReassoc_cancel_whisker (a b c : Nat)
       (Path.trans (Path.refl ((a + b) + c)) q) :=
   rweq_trans_congr_left q (cellReassoc_cancel a b c)
 
-/-- Genuine quotient coherence: in the rewrite quotient, the reassociation loop
-`route · route⁻¹` is identified with the reflexive class — a real identification
-of *distinct* `Nat`-path representatives, not a proof-irrelevant `Bool`
-triviality. -/
+/-- In the rewrite quotient the loop `route · route⁻¹` has the class of the reflexive path.  All
+loops of `Nat` have this class. -/
 theorem cellReassoc_cancel_quot (a b c : Nat) :
     ((Quot.mk _ (Path.trans (cellReassoc a b c) (Path.symm (cellReassoc a b c)))) :
       PathRwQuot Nat ((a + b) + c) ((a + b) + c)) =
