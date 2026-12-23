@@ -17,9 +17,10 @@ constructed, and the equivalence isn't proved.
 ring of polynomials in the class of `V₁`. Their products follow the rule of Clebsch and Gordan,
 `Vₘ ⊗ Vₙ = Vₘ₊ₙ ⊕ Vₘ₊ₙ₋₂ ⊕ … ⊕ V_|m-n|` (`clebschGordan`).
 
-`HeckeObject` is a single coweight with a multiplicity, and `convolution` on these objects keeps
-only the summand of highest weight, `Vₘ₊ₙ`. So it isn't the convolution of the Hecke category
-(`convolution_not_product`). It is the leading term of it (`convolution_leading_term`).
+`HeckeObject` is a single coweight with a multiplicity, and `leadingConvolution` on these
+objects keeps only the summand of highest weight, `Vₘ₊ₙ`. This isn't the convolution of
+the Hecke category (`leadingConvolution_not_product`). It is the leading term of it
+(`leadingConvolution_add_lower_terms`).
 
 ## References
 
@@ -48,13 +49,14 @@ structure HeckeObject where
   multiplicity : Nat
 deriving Repr, DecidableEq
 
-/-- Monoidal unit for convolution. -/
+/-- The unit of `leadingConvolution`. -/
 noncomputable def unitObj : HeckeObject :=
   { dominantCoweight := 0, multiplicity := 1 }
 
 /-- The summand of highest weight of the convolution: the coweights are added and the
-multiplicities multiplied. The other summands are lost; see `convolution_leading_term`. -/
-noncomputable def convolution (X Y : HeckeObject) : HeckeObject :=
+multiplicities multiplied. The other summands are lost; see
+`leadingConvolution_add_lower_terms`. -/
+noncomputable def leadingConvolution (X Y : HeckeObject) : HeckeObject :=
   { dominantCoweight := X.dominantCoweight + Y.dominantCoweight
     multiplicity := X.multiplicity * Y.multiplicity }
 
@@ -63,49 +65,54 @@ noncomputable def supportRadius (X : HeckeObject) : Nat :=
   X.dominantCoweight + X.multiplicity
 
 /-- Left unit path for the highest summand of the convolution. -/
-noncomputable def leftUnitPath (X : HeckeObject) : Path (convolution unitObj X) X := by
+noncomputable def leftUnitPath (X : HeckeObject) :
+    Path (leadingConvolution unitObj X) X := by
   refine Path.stepChain ?_
   cases X
-  simp [unitObj, convolution]
+  simp [unitObj, leadingConvolution]
 
 /-- Right unit path for the highest summand of the convolution. -/
-noncomputable def rightUnitPath (X : HeckeObject) : Path (convolution X unitObj) X := by
+noncomputable def rightUnitPath (X : HeckeObject) :
+    Path (leadingConvolution X unitObj) X := by
   refine Path.stepChain ?_
   cases X
-  simp [unitObj, convolution]
+  simp [unitObj, leadingConvolution]
 
 /-- Associativity path for the highest summand of the convolution. -/
 noncomputable def assocPath (X Y Z : HeckeObject) :
-    Path (convolution (convolution X Y) Z) (convolution X (convolution Y Z)) := by
+    Path (leadingConvolution (leadingConvolution X Y) Z)
+      (leadingConvolution X (leadingConvolution Y Z)) := by
   refine Path.stepChain ?_
   cases X
   cases Y
   cases Z
-  simp [convolution, Nat.add_assoc, Nat.mul_assoc]
+  simp [leadingConvolution, Nat.add_assoc, Nat.mul_assoc]
 
 /-- Fusion normalization path:
 `((X ⋆ 1) ⋆ Y) ⟶ (X ⋆ Y)` using associativity and left-unit coherence. -/
 noncomputable def fusionNormalizePath (X Y : HeckeObject) :
-    Path (convolution (convolution X unitObj) Y) (convolution X Y) :=
+    Path (leadingConvolution (leadingConvolution X unitObj) Y) (leadingConvolution X Y) :=
   Path.trans (assocPath X unitObj Y)
-    (Path.congrArg (fun T => convolution X T) (leftUnitPath Y))
+    (Path.congrArg (fun T => leadingConvolution X T) (leftUnitPath Y))
 
-/-- `supportRadius` unfolds computationally after convolution. -/
-noncomputable def supportRadiusConvolutionPath (X Y : HeckeObject) :
-    Path (supportRadius (convolution X Y))
+/-- `supportRadius` of a leading convolution, unfolded. -/
+noncomputable def supportRadiusLeadingConvolutionPath (X Y : HeckeObject) :
+    Path (supportRadius (leadingConvolution X Y))
       ((X.dominantCoweight + Y.dominantCoweight) + (X.multiplicity * Y.multiplicity)) :=
   Path.stepChain rfl
 
 /-- Domain-specific rewrite relation for spherical Hecke coherence. -/
 inductive SphericalHeckeRewrite : HeckeObject → HeckeObject → Type
   | leftUnit (X : HeckeObject) :
-      SphericalHeckeRewrite (convolution unitObj X) X
+      SphericalHeckeRewrite (leadingConvolution unitObj X) X
   | rightUnit (X : HeckeObject) :
-      SphericalHeckeRewrite (convolution X unitObj) X
+      SphericalHeckeRewrite (leadingConvolution X unitObj) X
   | associator (X Y Z : HeckeObject) :
-      SphericalHeckeRewrite (convolution (convolution X Y) Z) (convolution X (convolution Y Z))
+      SphericalHeckeRewrite (leadingConvolution (leadingConvolution X Y) Z)
+        (leadingConvolution X (leadingConvolution Y Z))
   | fusionNormalize (X Y : HeckeObject) :
-      SphericalHeckeRewrite (convolution (convolution X unitObj) Y) (convolution X Y)
+      SphericalHeckeRewrite (leadingConvolution (leadingConvolution X unitObj) Y)
+        (leadingConvolution X Y)
 
 namespace SphericalHeckeRewrite
 
@@ -131,25 +138,25 @@ noncomputable def cancel_rweq {X Y : HeckeObject} (r : SphericalHeckeRewrite X Y
 
 end SphericalHeckeRewrite
 
-/-- A monoid structure on `HeckeObject` with explicit computational paths. There are no morphisms
-and no direct sums, so this isn't the spherical Hecke category. -/
-structure SphericalHeckeCategoryPathData where
+/-- A monoid structure on `HeckeObject` with explicit computational paths. The spherical
+Hecke category has morphisms and direct sums as well, and they don't occur here. -/
+structure HeckeObjectMonoidPathData where
   unitObj : HeckeObject
-  convolution : HeckeObject → HeckeObject → HeckeObject
+  mul : HeckeObject → HeckeObject → HeckeObject
   associatorPath :
     ∀ X Y Z : HeckeObject,
-      Path (convolution (convolution X Y) Z) (convolution X (convolution Y Z))
+      Path (mul (mul X Y) Z) (mul X (mul Y Z))
   leftUnitPath :
-    ∀ X : HeckeObject, Path (convolution unitObj X) X
+    ∀ X : HeckeObject, Path (mul unitObj X) X
   rightUnitPath :
-    ∀ X : HeckeObject, Path (convolution X unitObj) X
+    ∀ X : HeckeObject, Path (mul X unitObj) X
   fusionNormalizePath :
-    ∀ X Y : HeckeObject, Path (convolution (convolution X unitObj) Y) (convolution X Y)
+    ∀ X Y : HeckeObject, Path (mul (mul X unitObj) Y) (mul X Y)
 
 /-- The monoid structure given by the highest summand of the convolution. -/
-noncomputable def natSphericalHeckeCategory : SphericalHeckeCategoryPathData where
+noncomputable def leadingConvolutionMonoid : HeckeObjectMonoidPathData where
   unitObj := unitObj
-  convolution := convolution
+  mul := leadingConvolution
   associatorPath := assocPath
   leftUnitPath := leftUnitPath
   rightUnitPath := rightUnitPath
@@ -157,9 +164,10 @@ noncomputable def natSphericalHeckeCategory : SphericalHeckeCategoryPathData whe
 
 noncomputable def fusionNormalize_rweq (X Y : HeckeObject) :
     RwEq
-      (Path.trans (natSphericalHeckeCategory.fusionNormalizePath X Y) (Path.refl (convolution X Y)))
-      (natSphericalHeckeCategory.fusionNormalizePath X Y) :=
-  rweq_cmpA_refl_right (natSphericalHeckeCategory.fusionNormalizePath X Y)
+      (Path.trans (leadingConvolutionMonoid.fusionNormalizePath X Y)
+        (Path.refl (leadingConvolution X Y)))
+      (leadingConvolutionMonoid.fusionNormalizePath X Y) :=
+  rweq_cmpA_refl_right (leadingConvolutionMonoid.fusionNormalizePath X Y)
 
 /-! ## The rule of Clebsch and Gordan -/
 
@@ -228,11 +236,12 @@ theorem simpleClass_two : ∀ n : Nat, simpleClass (2 : Int) n = n + 1
 /-- The class of an object `HeckeObject`. -/
 def classOf (X : HeckeObject) : R := (X.multiplicity : R) * simpleClass x X.dominantCoweight
 
-/-- The product of the classes of two objects is the class of their `convolution` plus the summands
-of lower weight. The first object has the coweight `n + d` and the second one `n`. -/
-theorem convolution_leading_term (n d a b : Nat) :
+/-- The product of the classes of two objects is the class of their `leadingConvolution`
+plus the summands of lower weight. The first object has the coweight `n + d` and the
+second one `n`. -/
+theorem leadingConvolution_add_lower_terms (n d a b : Nat) :
     classOf x ⟨n + d, a⟩ * classOf x ⟨n, b⟩ =
-      classOf x (convolution ⟨n + d, a⟩ ⟨n, b⟩) +
+      classOf x (leadingConvolution ⟨n + d, a⟩ ⟨n, b⟩) +
         (a * b : Nat) * ∑ i ∈ Finset.range n, simpleClass x (d + 2 * i) := by
   have h := clebschGordan_eq x n d
   rw [Finset.sum_range_succ, show d + 2 * n = n + d + n by omega] at h
@@ -245,15 +254,16 @@ end RepresentationRing
 
 open Polynomial in
 /-- `V₁ ⊗ V₁ = V₂ ⊕ V₀`, and in the representation ring `ℤ[X]` this isn't the class `V₂` that the
-operation `convolution` gives. -/
-theorem convolution_not_product :
+operation `leadingConvolution` gives. -/
+theorem leadingConvolution_not_product :
     classOf (X : ℤ[X]) ⟨1, 1⟩ * classOf X ⟨1, 1⟩ = simpleClass X 2 + simpleClass X 0 ∧
-      classOf (X : ℤ[X]) ⟨1, 1⟩ * classOf X ⟨1, 1⟩ ≠ classOf X (convolution ⟨1, 1⟩ ⟨1, 1⟩) := by
+      classOf (X : ℤ[X]) ⟨1, 1⟩ * classOf X ⟨1, 1⟩ ≠
+        classOf X (leadingConvolution ⟨1, 1⟩ ⟨1, 1⟩) := by
   have h : classOf (X : ℤ[X]) ⟨1, 1⟩ * classOf X ⟨1, 1⟩ = simpleClass X 2 + simpleClass X 0 := by
     simp only [classOf, simpleClass, Nat.cast_one]
     ring
   refine ⟨h, fun h1 => ?_⟩
-  have h2 : classOf (X : ℤ[X]) (convolution ⟨1, 1⟩ ⟨1, 1⟩) = simpleClass X 2 := by
+  have h2 : classOf (X : ℤ[X]) (leadingConvolution ⟨1, 1⟩ ⟨1, 1⟩) = simpleClass X 2 := by
     show ((1 * 1 : Nat) : ℤ[X]) * simpleClass X (1 + 1) = _
     rw [Nat.mul_one, Nat.cast_one, one_mul]
   rw [h, h2] at h1
@@ -276,6 +286,26 @@ theorem simpleClass_coeff : ∀ n : Nat, (simpleClass (X : ℤ[X]) n).coeff n = 
     · intro k hk
       obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
       rw [simpleClass, coeff_sub, coeff_X_mul, h2 j (by omega), h3 _ (by omega), sub_zero]
+
+/-! ## Former names -/
+
+@[deprecated leadingConvolution (since := "2026-12-23"), reducible]
+alias convolution := leadingConvolution
+
+@[deprecated supportRadiusLeadingConvolutionPath (since := "2026-12-23"), reducible]
+alias supportRadiusConvolutionPath := supportRadiusLeadingConvolutionPath
+
+@[deprecated HeckeObjectMonoidPathData (since := "2026-12-23"), reducible]
+alias SphericalHeckeCategoryPathData := HeckeObjectMonoidPathData
+
+@[deprecated leadingConvolutionMonoid (since := "2026-12-23"), reducible]
+alias natSphericalHeckeCategory := leadingConvolutionMonoid
+
+@[deprecated leadingConvolution_add_lower_terms (since := "2026-12-23")]
+alias convolution_leading_term := leadingConvolution_add_lower_terms
+
+@[deprecated leadingConvolution_not_product (since := "2026-12-23")]
+alias convolution_not_product := leadingConvolution_not_product
 
 end SphericalHeckePaths
 end GeometricSatake

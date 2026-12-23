@@ -25,6 +25,7 @@ classes of words (`CayleyVertex`), and `vertexMul` multiplies by a generator on 
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -271,9 +272,9 @@ theorem exists_least {p : Nat → Prop} (h : ∃ n, p n) : ∃ n, p n ∧ ∀ m,
         exact ih m hm hp
       · exact ⟨n, hn, fun m hm => Nat.le_of_not_lt fun hlt => k ⟨m, hlt, hm⟩⟩
 
-/-- The length of a word.  This is not the distance that the word covers in the Cayley
-graph, for which see `vertexMetric` and `wordDist`. -/
-noncomputable def wordMetric {Gen : Type u} (w : Word Gen) : Nat :=
+/-- The length of a word.  The distance that the word covers in the Cayley graph can be
+smaller: see `vertexMetric` and `wordDist`. -/
+noncomputable def wordLength {Gen : Type u} (w : Word Gen) : Nat :=
   List.length w
 
 theorem exists_word_action (P : GroupPresentation) (v w : CayleyVertex P) :
@@ -601,8 +602,8 @@ theorem wordAction_nil (P : GroupPresentation) (v : CayleyVertex P) :
 
 
 /-- The length of a word is not negative, like any natural number. -/
-theorem wordMetric_nonneg {Gen : Type u} (w : Word Gen) :
-    0 ≤ wordMetric w :=
+theorem wordLength_nonneg {Gen : Type u} (w : Word Gen) :
+    0 ≤ wordLength w :=
   Nat.zero_le _
 
 /-- WordPathEq is reflexive. -/
@@ -622,6 +623,12 @@ noncomputable def WordPathEq.trans (P : GroupPresentation) {w₁ w₂ w₃ : Wor
     WordPathEq P w₁ w₃ :=
   Path.trans h₁ h₂
 
+/-! ## Former names -/
+
+@[deprecated wordLength (since := "2026-12-23"), reducible]
+alias wordMetric := wordLength
+@[deprecated wordLength_nonneg (since := "2026-12-23")]
+alias wordMetric_nonneg := wordLength_nonneg
 
 end CayleyGraphPaths
 end Algebra

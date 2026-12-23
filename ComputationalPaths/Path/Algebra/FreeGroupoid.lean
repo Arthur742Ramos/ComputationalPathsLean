@@ -1,16 +1,16 @@
 /-
 # The Quotient Groupoid of Computational Paths
 
-`FreeGroupoid A` is the groupoid with the elements of `A` as objects and the classes
+`PathQuotientGroupoid A` is the groupoid with the elements of `A` as objects and the classes
 `PathRwQuot A a b` of paths up to rewriting as arrows.  This module proves its groupoid
 laws, its property as a quotient, and functoriality.
 
-Despite its name, it is not a free groupoid.  The free groupoid on a graph extends any
-assignment of arrows to edges.  `StepGraphMorphism.universal_property` covers only
+It is not a free groupoid, although its former name `FreeGroupoid`, which the file still
+has, says so.  The free groupoid on a graph extends any assignment of arrows to edges.  `StepGraphMorphism.universal_property` covers only
 assignments to all paths that already preserve identities, composition, inverses and
 rewrite steps, which is the property of a quotient.  Moreover all paths with the same
 endpoints are related by rewriting, so there is at most one arrow between two objects
-(`freeGroupoid_hom_eq`), and every such assignment sends every loop to the identity
+(`pathQuotientGroupoid_hom_eq`), and every such assignment sends every loop to the identity
 (`StepGraphMorphism.onPath_loop`).
 
 The free groupoid on a graph is `Presented.freeGroupoid` in
@@ -26,6 +26,7 @@ import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.TraceCollapse
+import Batteries.Tactic.Alias
 namespace ComputationalPaths.Path.Algebra
 
 open ComputationalPaths
@@ -90,24 +91,24 @@ theorem CPFunctor.map_inv {G H : CPGroupoid} (F : CPFunctor G H) {a b : G.Obj}
 
 /-! ## Groupoid laws from Step constructors -/
 
-section FreeGroupoidLaws
+section PathQuotientLaws
 
 variable {A : Type u}
 
 /-- Left identity via `Step.trans_refl_left`. -/
-theorem free_id_comp {a b : A} (x : PathRwQuot A a b) :
+theorem pathQuotient_id_comp {a b : A} (x : PathRwQuot A a b) :
     PathRwQuot.trans (PathRwQuot.refl a) x = x := by
   refine Quot.inductionOn x (fun p => ?_)
   exact Quot.sound (rweqProp_of_rweq (RwEq.step (Step.trans_refl_left p)))
 
 /-- Right identity via `Step.trans_refl_right`. -/
-theorem free_comp_id {a b : A} (x : PathRwQuot A a b) :
+theorem pathQuotient_comp_id {a b : A} (x : PathRwQuot A a b) :
     PathRwQuot.trans x (PathRwQuot.refl b) = x := by
   refine Quot.inductionOn x (fun p => ?_)
   exact Quot.sound (rweqProp_of_rweq (RwEq.step (Step.trans_refl_right p)))
 
 /-- Associativity via `Step.trans_assoc`. -/
-theorem free_comp_assoc {a b c d : A}
+theorem pathQuotient_comp_assoc {a b c d : A}
     (x : PathRwQuot A a b) (y : PathRwQuot A b c) (z : PathRwQuot A c d) :
     PathRwQuot.trans (PathRwQuot.trans x y) z =
       PathRwQuot.trans x (PathRwQuot.trans y z) := by
@@ -117,55 +118,55 @@ theorem free_comp_assoc {a b c d : A}
   exact Quot.sound (rweqProp_of_rweq (RwEq.step (Step.trans_assoc p q r)))
 
 /-- Left inverse via `Step.symm_trans`. -/
-theorem free_inv_comp {a b : A} (x : PathRwQuot A a b) :
+theorem pathQuotient_inv_comp {a b : A} (x : PathRwQuot A a b) :
     PathRwQuot.trans (PathRwQuot.symm x) x = PathRwQuot.refl b := by
   refine Quot.inductionOn x (fun p => ?_)
   exact Quot.sound (rweqProp_of_rweq (RwEq.step (Step.symm_trans p)))
 
 /-- Right inverse via `Step.trans_symm`. -/
-theorem free_comp_inv {a b : A} (x : PathRwQuot A a b) :
+theorem pathQuotient_comp_inv {a b : A} (x : PathRwQuot A a b) :
     PathRwQuot.trans x (PathRwQuot.symm x) = PathRwQuot.refl a := by
   refine Quot.inductionOn x (fun p => ?_)
   exact Quot.sound (rweqProp_of_rweq (RwEq.step (Step.trans_symm p)))
 
-end FreeGroupoidLaws
+end PathQuotientLaws
 
 /-! ## The Quotient Groupoid of Paths -/
 
 /-- The groupoid of paths modulo `RwEq`: objects are the elements of `A`, arrows are the
 classes in `PathRwQuot`.
 
-Despite its name, this is not a free groupoid; it is the quotient groupoid of paths.
-Between two objects there is one arrow if they are equal and none otherwise
-(`freeGroupoid_hom_eq`, `freeGroupoid_hom_nonempty_iff`).  The free groupoid on a graph
-is `Presented.freeGroupoid`. -/
-noncomputable def FreeGroupoid (A : Type u) : CPGroupoid where
+This is not a free groupoid.  Between two objects there is one arrow if they are equal and
+none otherwise (`pathQuotientGroupoid_hom_eq`, `pathQuotientGroupoid_hom_nonempty_iff`).
+The free groupoid on a graph is `Presented.freeGroupoid`. -/
+noncomputable def PathQuotientGroupoid (A : Type u) : CPGroupoid where
   Obj := A
   Hom := fun a b => PathRwQuot A a b
   id := fun a => PathRwQuot.refl a
   comp := fun x y => PathRwQuot.trans x y
   inv := fun x => PathRwQuot.symm x
-  comp_assoc := fun x y z => free_comp_assoc x y z
-  id_comp := fun x => free_id_comp x
-  comp_id := fun x => free_comp_id x
-  inv_comp := fun x => free_inv_comp x
-  comp_inv := fun x => free_comp_inv x
+  comp_assoc := fun x y z => pathQuotient_comp_assoc x y z
+  id_comp := fun x => pathQuotient_id_comp x
+  comp_id := fun x => pathQuotient_comp_id x
+  inv_comp := fun x => pathQuotient_inv_comp x
+  comp_inv := fun x => pathQuotient_comp_inv x
 
 /-- There is at most one arrow between two objects. -/
-theorem freeGroupoid_hom_eq {A : Type u} {a b : A} (x y : (FreeGroupoid A).Hom a b) :
+theorem pathQuotientGroupoid_hom_eq {A : Type u} {a b : A}
+    (x y : (PathQuotientGroupoid A).Hom a b) :
     x = y := by
   refine Quot.inductionOn x (fun p => ?_)
   refine Quot.inductionOn y (fun q => ?_)
   exact Quot.sound (rweqProp_of_rweq (QuotientPathInduction.rweqAny p q))
 
 /-- There is an arrow between two objects exactly when they are equal. -/
-theorem freeGroupoid_hom_nonempty_iff {A : Type u} (a b : A) :
-    Nonempty ((FreeGroupoid A).Hom a b) ↔ a = b :=
+theorem pathQuotientGroupoid_hom_nonempty_iff {A : Type u} (a b : A) :
+    Nonempty ((PathQuotientGroupoid A).Hom a b) ↔ a = b :=
   ⟨fun ⟨x⟩ => PathRwQuot.toEq x, fun h => ⟨PathRwQuot.ofEq h⟩⟩
 
 /-- The class of a path. -/
 noncomputable def ofPath {A : Type u} {a b : A} (p : Path a b) :
-    (FreeGroupoid A).Hom a b :=
+    (PathQuotientGroupoid A).Hom a b :=
   Quot.mk _ p
 
 /-- Paths related by a `Step` have the same class. -/
@@ -185,8 +186,8 @@ theorem ofPath_eq_of_rweq {A : Type u} {a b : A}
 /-- An assignment of arrows of a groupoid to all paths of `A` that preserves
 identities, composition and inverses, and is constant on `Step`s.
 
-This is more than a graph morphism: it is a functor on paths that respects rewriting.
-So factoring it through `FreeGroupoid A` is the property of a quotient, not of a free
+This is more than a graph morphism: it is a functor on paths that respects rewriting. So
+factoring it through `PathQuotientGroupoid A` is the property of a quotient, not of a free
 groupoid. -/
 structure StepGraphMorphism (A : Type u) (G : CPGroupoid.{v, w}) where
   obj : A → G.Obj
@@ -228,9 +229,9 @@ noncomputable def factorHom (F : StepGraphMorphism A G) {a b : A} :
     {a b : A} (p : Path a b) :
     F.factorHom (Quot.mk _ p) = F.onPath p := rfl
 
-/-- The factorization as a groupoid functor from `FreeGroupoid A`. -/
+/-- The factorization as a groupoid functor from `PathQuotientGroupoid A`. -/
 noncomputable def factorFunctor (F : StepGraphMorphism A G) :
-    CPFunctor (FreeGroupoid A) G where
+    CPFunctor (PathQuotientGroupoid A) G where
   obj := F.obj
   map := fun x => F.factorHom x
   map_id := by
@@ -254,17 +255,17 @@ theorem factorHom_unique (F : StepGraphMorphism A G)
   simp [hφ]
 
 /-- The property of the quotient: an assignment that already respects the groupoid
-operations and the rewrite steps factors through `FreeGroupoid A`, by `factorFunctor` and
-by no other family of maps.  This is not the universal property of a free groupoid, for
-which see `Presented.freeGroupoidFunctorEquiv`. -/
+operations and the rewrite steps factors through `PathQuotientGroupoid A`, by
+`factorFunctor` and by no other family of maps.  This is not the universal property of a
+free groupoid, for which see `Presented.freeGroupoidFunctorEquiv`. -/
 theorem universal_property (F : StepGraphMorphism A G) :
     -- Existence: factorFunctor agrees with F on raw paths
     (∀ {a b : A} (p : Path a b),
       F.factorFunctor.map (ofPath p) = F.onPath p) ∧
     -- Uniqueness: any other lift agreeing on raw paths agrees everywhere
-    (∀ (lift : {a b : A} → (FreeGroupoid A).Hom a b → G.Hom (F.obj a) (F.obj b)),
+    (∀ (lift : {a b : A} → (PathQuotientGroupoid A).Hom a b → G.Hom (F.obj a) (F.obj b)),
       (∀ {a b : A} (p : Path a b), lift (ofPath p) = F.onPath p) →
-      ∀ {a b : A} (x : (FreeGroupoid A).Hom a b), lift x = F.factorFunctor.map x) := by
+      ∀ {a b : A} (x : (PathQuotientGroupoid A).Hom a b), lift x = F.factorFunctor.map x) := by
   constructor
   · intro a b p; rfl
   · intro lift hlift a b x
@@ -275,10 +276,10 @@ end StepGraphMorphism
 
 /-! ## Functoriality -/
 
-/-- A function `f : A → B` induces a groupoid functor `FreeGroupoid A → FreeGroupoid B`
-    via `Path.congrArg`. -/
-noncomputable def FreeGroupoid.map {A B : Type u} (f : A → B) :
-    CPFunctor (FreeGroupoid A) (FreeGroupoid B) where
+/-- A function `f : A → B` induces a groupoid functor `PathQuotientGroupoid A →
+PathQuotientGroupoid B` via `Path.congrArg`. -/
+noncomputable def PathQuotientGroupoid.map {A B : Type u} (f : A → B) :
+    CPFunctor (PathQuotientGroupoid A) (PathQuotientGroupoid B) where
   obj := f
   map := fun {a b} x =>
     Quot.lift
@@ -297,22 +298,50 @@ noncomputable def FreeGroupoid.map {A B : Type u} (f : A → B) :
       PathRwQuot.trans (Quot.mk _ (Path.congrArg f p)) (Quot.mk _ (Path.congrArg f q))
     exact Quot.sound (rweqProp_of_rweq (rweq_of_eq (Path.congrArg_trans f p q)))
 
-/-- `FreeGroupoid.map` preserves identity functions. -/
-theorem FreeGroupoid.map_id_eq {A : Type u} {a b : A} (x : (FreeGroupoid A).Hom a b) :
-    (FreeGroupoid.map (id : A → A)).map x = x := by
+/-- `PathQuotientGroupoid.map` preserves identity functions. -/
+theorem PathQuotientGroupoid.map_id_eq {A : Type u} {a b : A}
+    (x : (PathQuotientGroupoid A).Hom a b) :
+    (PathQuotientGroupoid.map (id : A → A)).map x = x := by
   refine Quot.inductionOn x (fun p => ?_)
   show Quot.mk _ (Path.congrArg id p) = Quot.mk _ p
   exact Quot.sound (rweqProp_of_rweq (rweq_of_eq (Path.congrArg_id p)))
 
-/-- `FreeGroupoid.map` preserves composition of functions. -/
-theorem FreeGroupoid.map_comp_eq {A B C : Type u} (f : A → B) (g : B → C)
-    {a b : A} (x : (FreeGroupoid A).Hom a b) :
-    (FreeGroupoid.map g).map ((FreeGroupoid.map f).map x) =
-      (FreeGroupoid.map (g ∘ f)).map x := by
+/-- `PathQuotientGroupoid.map` preserves composition of functions. -/
+theorem PathQuotientGroupoid.map_comp_eq {A B C : Type u} (f : A → B) (g : B → C)
+    {a b : A} (x : (PathQuotientGroupoid A).Hom a b) :
+    (PathQuotientGroupoid.map g).map ((PathQuotientGroupoid.map f).map x) =
+      (PathQuotientGroupoid.map (g ∘ f)).map x := by
   refine Quot.inductionOn x (fun p => ?_)
   show Quot.mk _ (Path.congrArg g (Path.congrArg f p)) =
     Quot.mk _ (Path.congrArg (g ∘ f) p)
   exact Quot.sound (rweqProp_of_rweq (rweq_symm (rweq_of_eq (Path.congrArg_comp g f p))))
+
+/-! ## Former names
+
+`FreeGroupoid` and `free_comp_assoc` are cited in the companion book. -/
+
+@[deprecated PathQuotientGroupoid (since := "2026-12-23"), reducible]
+alias FreeGroupoid := PathQuotientGroupoid
+@[deprecated PathQuotientGroupoid.map (since := "2026-12-23"), reducible]
+alias FreeGroupoid.map := PathQuotientGroupoid.map
+@[deprecated PathQuotientGroupoid.map_id_eq (since := "2026-12-23")]
+alias FreeGroupoid.map_id_eq := PathQuotientGroupoid.map_id_eq
+@[deprecated PathQuotientGroupoid.map_comp_eq (since := "2026-12-23")]
+alias FreeGroupoid.map_comp_eq := PathQuotientGroupoid.map_comp_eq
+@[deprecated pathQuotientGroupoid_hom_eq (since := "2026-12-23")]
+alias freeGroupoid_hom_eq := pathQuotientGroupoid_hom_eq
+@[deprecated pathQuotientGroupoid_hom_nonempty_iff (since := "2026-12-23")]
+alias freeGroupoid_hom_nonempty_iff := pathQuotientGroupoid_hom_nonempty_iff
+@[deprecated pathQuotient_id_comp (since := "2026-12-23")]
+alias free_id_comp := pathQuotient_id_comp
+@[deprecated pathQuotient_comp_id (since := "2026-12-23")]
+alias free_comp_id := pathQuotient_comp_id
+@[deprecated pathQuotient_comp_assoc (since := "2026-12-23")]
+alias free_comp_assoc := pathQuotient_comp_assoc
+@[deprecated pathQuotient_inv_comp (since := "2026-12-23")]
+alias free_inv_comp := pathQuotient_inv_comp
+@[deprecated pathQuotient_comp_inv (since := "2026-12-23")]
+alias free_comp_inv := pathQuotient_comp_inv
 
 end
 
