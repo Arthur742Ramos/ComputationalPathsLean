@@ -31,7 +31,6 @@ something unique to the computational paths framework.
 import ComputationalPaths.Path.MonoidalCoherence
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.CoherenceDerived
-import ComputationalPaths.Path.PathAlgebraIdentities
 
 set_option maxHeartbeats 800000
 
@@ -250,7 +249,7 @@ noncomputable def triangle_coherence' {a b c : A}
     (p : Path a b) (q : Path b c) :
     RwEq (trans (trans p (refl b)) q)
          (trans p q) :=
-  PathAlgebraIdentities.rweq_triangle_identity p q
+  CoherenceDerived.rweq_triangle_full p q
 
 /-! ## Mac Lane coherence: parallel coherence paths are RwEq-equivalent -/
 
@@ -269,7 +268,7 @@ noncomputable def coherence_5fold {a b c d e f : A}
     (t : Path e f) :
     RwEq (trans (trans (trans p q) r) (trans s t))
          (trans p (trans q (trans r (trans s t)))) :=
-  PathAlgebraIdentities.rweq_mac_lane_five_split
+  PathAlgebraDerived.rweq_trans_four_assoc p q r (trans s t)
 
 /-! ## 3-cells: homotopies between coherence paths
 

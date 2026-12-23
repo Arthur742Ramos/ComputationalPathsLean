@@ -22,7 +22,8 @@ fivefold reassociation) together with unit coherence.
 - de Queiroz et al., "Propositional equality, identity types, and direct computational paths"
 -/
 
-import ComputationalPaths.Path.PathAlgebraIdentities
+import ComputationalPaths.Path.CoherenceDerived
+import ComputationalPaths.Path.PathAlgebraDerived
 import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
@@ -102,7 +103,7 @@ noncomputable def pathMonoidal (A : Type u) : MonoidalPathAlgebra A where
   pentagon := fun p q r s =>
     CoherenceDerived.rweq_pentagon_full p q r s
   triangle := fun p q =>
-    PathAlgebraIdentities.rweq_triangle_identity p q
+    CoherenceDerived.rweq_triangle_full p q
 
 /-! ## Mac Lane Coherence -/
 
@@ -117,14 +118,14 @@ noncomputable def mac_lane_pentagon (p : Path a b) (q : Path b c)
 noncomputable def mac_lane_triangle (p : Path a b) (q : Path b c) :
     RwEq (tensorPath (tensorPath p (unitPath b)) q)
          (tensorPath p q) :=
-  PathAlgebraIdentities.rweq_triangle_identity p q
+  CoherenceDerived.rweq_triangle_full p q
 
 /-- Mac Lane coherence: fivefold reassociation is canonical. -/
 noncomputable def mac_lane_coherence (p : Path a b) (q : Path b c)
     (r : Path c d) (s : Path d e) (t : Path e f') :
     RwEq (tensorPath (tensorPath (tensorPath p q) r) (tensorPath s t))
          (tensorPath p (tensorPath q (tensorPath r (tensorPath s t)))) :=
-  PathAlgebraIdentities.rweq_mac_lane_five_split
+  PathAlgebraDerived.rweq_trans_four_assoc p q r (trans s t)
 
 /-! ## Unit Coherence -/
 
@@ -190,7 +191,7 @@ noncomputable def tensor_hexagon_braiding (p : Path a b) (q : Path b c) (r : Pat
   change
     RwEq (symm (Path.trans (Path.trans p q) r))
       (Path.trans (symm r) (Path.trans (symm q) (symm p)))
-  exact PathAlgebraIdentities.rweq_hexagon_braiding (p := p) (q := q) (r := r)
+  exact CoherenceDerived.rweq_symm_trans_assoc p q r
 
 /-! ## Strict laws, and what the record does not detect
 

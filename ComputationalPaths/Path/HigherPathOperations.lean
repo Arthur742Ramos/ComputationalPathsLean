@@ -9,6 +9,9 @@ the pentagon/triangle coherences at the 3-cell level.
 
 - `godementInterchange`: Godement interchange for derivation-level 2-cells
 - `associatorNatural`, `leftUnitorNatural`, `rightUnitorNatural`: naturality squares
+- `associator_sides_ne`, `leftUnitor_sides_ne`, `rightUnitor_sides_ne`: the two
+  sides of each square are different 2-cells when the first one is a single step,
+  so the 3-cells that fill the squares are needed
 - `pentagonIdentity`, `triangleIdentity`: 3-cell pentagon/triangle identities
 -/
 
@@ -62,6 +65,69 @@ noncomputable def rightUnitorNatural {f g : Path a b} (alpha : Derivation₂ f g
       (Derivation₂.vcomp (rightUnitor f) alpha) :=
   contractibility₃ _ _
 
+/-! ## The squares do not commute on the nose
+
+The 3-cells above fill squares whose two sides are 2-cells with the same ends.
+The sides start with different rewrites, so they are different 2-cells. -/
+
+/-- The rule of a rewrite: a congruence on the left or right factor, a unit law,
+associativity, or another rule. -/
+noncomputable def ruleOf {p q : Path a b} : Step p q → Nat
+  | .trans_congr_left _ _ => 0
+  | .trans_congr_right _ _ => 1
+  | .trans_refl_left _ => 2
+  | .trans_refl_right _ => 3
+  | .trans_assoc _ _ _ => 4
+  | _ => 5
+
+/-- The rules of a 2-cell in the order in which its rewrites are used.  As in
+`OmegaGroupoid.flatten`, an inverse uses them in reverse order. -/
+noncomputable def rules {p q : Path a b} : Derivation₂ p q → List Nat
+  | .refl _ => []
+  | .step s => [ruleOf s]
+  | .inv d => (rules d).reverse
+  | .vcomp x y => rules x ++ rules y
+
+/-- The rule used by the first rewrite of a 2-cell. -/
+noncomputable def firstRule {p q : Path a b} (d : Derivation₂ p q) : Option Nat :=
+  (rules d).head?
+
+/-- An inverse starts with the last rule: removing a left unit and then a right
+unit, inverted, starts with the right unit rule. -/
+theorem firstRule_inv (p : Path a b) :
+    firstRule (.inv (.vcomp
+      (.step (Step.trans_refl_left (Path.trans p (Path.refl b))))
+      (.step (Step.trans_refl_right p)))) = some 3 := rfl
+
+/-- The two sides of the associator square are different when `alpha` is one step. -/
+theorem associator_sides_ne {f f' : Path a b} {g g' : Path b c} {h h' : Path c d}
+    (s : Step f f') (beta : Derivation₂ g g') (gamma : Derivation₂ h h') :
+    Derivation₂.vcomp (OmegaGroupoid.hcomp (OmegaGroupoid.hcomp (.step s) beta) gamma)
+        (associator f' g' h') ≠
+      Derivation₂.vcomp (associator f g h)
+        (OmegaGroupoid.hcomp (.step s) (OmegaGroupoid.hcomp beta gamma)) := by
+  intro H
+  have h' : some 0 = some 4 := _root_.congrArg firstRule H
+  exact absurd h' (by decide)
+
+/-- The two sides of the left unitor square are different when `alpha` is one step. -/
+theorem leftUnitor_sides_ne {f g : Path a b} (s : Step f g) :
+    Derivation₂.vcomp
+        (OmegaGroupoid.hcomp (Derivation₂.refl (Path.refl a)) (.step s)) (leftUnitor g) ≠
+      Derivation₂.vcomp (leftUnitor f) (.step s) := by
+  intro H
+  have h' : some 1 = some 2 := _root_.congrArg firstRule H
+  exact absurd h' (by decide)
+
+/-- The two sides of the right unitor square are different when `alpha` is one step. -/
+theorem rightUnitor_sides_ne {f g : Path a b} (s : Step f g) :
+    Derivation₂.vcomp
+        (OmegaGroupoid.hcomp (.step s) (Derivation₂.refl (Path.refl b))) (rightUnitor g) ≠
+      Derivation₂.vcomp (rightUnitor f) (.step s) := by
+  intro H
+  have h' : some 0 = some 3 := _root_.congrArg firstRule H
+  exact absurd h' (by decide)
+
 /-! ## Pentagon and Triangle Coherence -/
 
 /-- Pentagon identity for associators as a 3-cell. -/
@@ -74,56 +140,6 @@ noncomputable def triangleIdentity (f : Path a b) (g : Path b c) :
     Derivation₃ (triangleLeft f g) (triangleRight f g) :=
   triangleCoherence f g
 
-/-! ## Additional Theorem Statements -/
-
-/-! ## Summary -/
-
-/-!
-We package the derivation-level Godement interchange, naturality of associator
-and unitors, and the pentagon/triangle coherences as explicit 3-cells.
--/
-
 end HigherPathOperations
-
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def higherPathOperationsAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def higherPathOperationsComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def higherPathOperationsInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def higherPathOperationsTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (higherPathOperationsAssoc a b c) (higherPathOperationsInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def higherPathOperationsCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (higherPathOperationsTwoStep a b c) (Path.symm (higherPathOperationsTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (higherPathOperationsTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def higherPathOperationsAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end Path
 end ComputationalPaths

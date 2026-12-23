@@ -18,7 +18,6 @@ We make the 0/1/2-cells explicit and record the vertical/horizontal unit laws.
 - HoTT Book, Chapter 2
 -/
 
-import ComputationalPaths.Path.BicategoryDerived
 import ComputationalPaths.Path.DoubleGroupoid
 
 namespace ComputationalPaths
@@ -251,14 +250,10 @@ noncomputable def pathTwoCategory (A : Type u) : TwoCategory (Obj := A) where
     apply Subsingleton.elim
   hcomp_id_left := by
     intro a b c f g h η
-    exact
-      (BicategoryDerived.hcomp_id_left' (A := A) (a := a) (b := b) (c := c)
-        (f := f) (g := g) (h := h) η)
+    apply Subsingleton.elim
   hcomp_id_right := by
     intro a b c f g h η
-    exact
-      (BicategoryDerived.hcomp_id_right' (A := A) (a := a) (b := b) (c := c)
-        (f := f) (g := g) (h := h) η)
+    apply Subsingleton.elim
   interchange := by
     intro a b c f₀ f₁ f₂ g₀ g₁ g₂ η₁ η₂ θ₁ θ₂
     exact
