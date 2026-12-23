@@ -10,7 +10,8 @@ rule then hands back any member of any family.  This file sets up a calculus in
 which abstraction is a term former that keeps its body, so that the question
 "do distinct loops stay distinct?" has content.
 
-Everything is over an arbitrary directed graph `G`.
+Everything is over an arbitrary directed graph `G`.  `Presented.lean` adds
+relations between base paths, so that the base type can be any presented groupoid.
 
 * `BasePath G v w`: formal composites and inverses of edges, with the groupoid
   laws `BaseEq`.  These are the *base paths*.
