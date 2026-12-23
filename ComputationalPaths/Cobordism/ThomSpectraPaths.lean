@@ -246,18 +246,46 @@ theorem toMap_injective (e : ThomSpectrumEquivalence E F) (n : Nat) {x y : ThomL
 
 end ThomSpectrumEquivalence
 
-/-- The constant spectrum of a pointed type as a Thom spectrum. -/
-noncomputable def constantThom (X : SuspensionLoop.Pointed.{u}) : ThomSpectrumMO.{u} where
-  spectrum := ⟨fun _ => X, fun _ => ⟨fun _ => X.pt, rfl⟩⟩
-  level_is_thom := fun _ => trivial
+/-- The Thom spectrum of the trivial bundles over the elements of `X` other than the base
+point, with the discrete topology.  Its level zero has the elements of `X`
+(`constantThomZero`).  At level `n` the points other than the base point also have `n` real
+coordinates, those of the fibre, because the levels are Thom spaces of bundles of rank `n`. -/
+noncomputable def constantThom (X : SuspensionLoop.Pointed.{u}) : ThomSpectrumMO.{u} :=
+  letI : TopologicalSpace { x : X.carrier // x ≠ X.pt } := ⊥
+  (CobordismTheory.trivialThomSpectrum { x : X.carrier // x ≠ X.pt }).toThomSpectrumMO
 
-/-- The constant spectra of a type with two elements and of a type with one element aren't
+/-- The element of `X` at each element of level zero. -/
+noncomputable def constantThomZero (X : SuspensionLoop.Pointed.{u}) :
+    ThomLevel (constantThom X) 0 → X.carrier
+  | none => X.pt
+  | some e => e.base.1
+
+/-- Level zero of `constantThom X` is `X`. -/
+theorem constantThomZero_bijective (X : SuspensionLoop.Pointed.{u}) :
+    Function.Bijective (constantThomZero X) ∧
+      constantThomZero X (thomBase (constantThom X) 0) = X.pt := by
+  refine ⟨⟨?_, fun x => ?_⟩, rfl⟩
+  · rintro (_ | ⟨⟨x, hx⟩, ⟨v⟩⟩) (_ | ⟨⟨y, hy⟩, ⟨w⟩⟩) h
+    · rfl
+    · exact absurd (show X.pt = y from h).symm hy
+    · exact absurd (show x = X.pt from h) hx
+    · obtain rfl : x = y := h
+      obtain rfl : v = w := funext fun i => i.elim0
+      rfl
+  · by_cases hx : x = X.pt
+    · exact ⟨none, hx.symm⟩
+    · exact ⟨some ⟨⟨x, hx⟩, ⟨fun i => i.elim0⟩⟩, rfl⟩
+
+/-- The spectra of a type with two elements and of a type with one element aren't
 equivalent. -/
 theorem not_equivalent :
     IsEmpty (ThomSpectrumEquivalence (constantThom ⟨Bool, true⟩) (constantThom ⟨Unit, ()⟩)) :=
   ⟨fun e => by
-    have h : ∀ x y : Bool, x = y := fun x y => e.toMap_injective 0 (x := x) (y := y) rfl
-    exact absurd (h true false) (by decide)⟩
+    obtain ⟨x, hx⟩ := (constantThomZero_bijective ⟨Bool, true⟩).1.2 true
+    obtain ⟨y, hy⟩ := (constantThomZero_bijective ⟨Bool, true⟩).1.2 false
+    have h : x = y := e.toMap_injective 0 ((constantThomZero_bijective ⟨Unit, ()⟩).1.1 rfl)
+    rw [h, hy] at hx
+    exact absurd hx (by decide)⟩
 
 end Cobordism
 end ComputationalPaths
