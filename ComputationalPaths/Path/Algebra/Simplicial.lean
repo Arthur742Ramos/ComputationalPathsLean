@@ -81,30 +81,6 @@ theorem boundary_sq_path_length {A : Nat → Type u}
     (n : Nat) (x : A (n + 2)) :
     _root_.ComputationalPaths.Path.length (boundary_sq_path C n x) = 1 := rfl
 
-@[inline] noncomputable def homotopy_f_to_g_path {A B : Nat → Type u}
-    {S : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData A}
-    {T : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData B}
-    {f g : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialMap S T}
-    (H : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialHomotopy S T f g)
-    (n : Nat) (x : A n)
-    (connect : T.face n 0 (H.homotopy n 0 x) =
-      T.face n (Fin.last (n + 1)) (H.homotopy n (Fin.last n) x)) :=
-  ComputationalPaths.Path.Algebra.SimplicialDeep.homotopy_f_to_g_path H n x connect
-
-theorem homotopy_f_to_g_path_length {A B : Nat → Type u}
-    {S : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData A}
-    {T : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData B}
-    {f g : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialMap S T}
-    (H : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialHomotopy S T f g)
-    (n : Nat) (x : A n)
-    (connect : T.face n 0 (H.homotopy n 0 x) =
-      T.face n (Fin.last (n + 1)) (H.homotopy n (Fin.last n) x)) :
-    _root_.ComputationalPaths.Path.length (homotopy_f_to_g_path H n x connect) = 3 := by
-  simp [homotopy_f_to_g_path,
-    ComputationalPaths.Path.Algebra.SimplicialDeep.homotopy_f_to_g_path,
-    ComputationalPaths.Path.Algebra.SimplicialDeep.homotopy_bottom_path,
-    ComputationalPaths.Path.Algebra.SimplicialDeep.homotopy_top_path]
-
 @[inline] noncomputable def doldkan_roundtrip_congrArg {A B : Nat → Type u}
     (DK : ComputationalPaths.Path.Algebra.SimplicialDeep.DoldKanData A B)
     (n : Nat) (x : A n)

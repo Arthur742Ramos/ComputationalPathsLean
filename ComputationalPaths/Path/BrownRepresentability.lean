@@ -6,17 +6,17 @@ wedge axiom and the Mayer-Vietoris axiom, by attaching cells.  The second shows 
 element represents the functor.  This module contains the second step only, for contravariant
 functors on the path homotopy category of a type, which is a groupoid.
 
-The names `WedgeAxiom` and `MayerVietorisAxiom` are historical: together they say that a
-universal element exists.  The axioms of Brown's theorem, about coproducts and about unions of
-subcomplexes, are not stated here, since a groupoid has no coproducts to state them for.
+`WeakUniversalElement` and `UniversalElementUnique` say together that a universal element
+exists. The axioms of Brown's theorem, about coproducts and about unions of subcomplexes,
+are not stated here, since a groupoid has no coproducts to state them for.
 
 ## Key Results
 
 - `PathContraFunctor`: contravariant functors on the path homotopy category
-- `WedgeAxiom`: an element from which every other element is obtained by some morphism
-- `MayerVietorisAxiom`: that morphism is unique
-- `brown_representability`: a universal element represents the functor; the naturality of the
-  equivalence is proved, not assumed
+- `WeakUniversalElement`: an element from which every other element is obtained by some morphism
+- `UniversalElementUnique`: that morphism is unique
+- `representable_of_universalElement`: a universal element represents the functor; the
+  naturality of the equivalence is proved, not assumed
 - `contraRepresentable_iff_universal`: the converse, so a functor is representable exactly if it
   has a universal element
 - `constant_bool_not_representable`: a functor without a universal element
@@ -30,6 +30,7 @@ subcomplexes, are not stated here, since a groupoid has no coproducts to state t
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Rewrite.RwEq
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -67,10 +68,11 @@ noncomputable def contraRepresentable (A : Type u) (a : A) : PathContraFunctor A
 
 /-! ## Universal elements -/
 
-/-- An element of the functor from which every element is obtained by a morphism.  Despite the
-name this is not the wedge axiom of Brown's theorem, which says that the functor sends wedges to
-products; it is the kind of element that the first step of that theorem constructs. -/
-structure WedgeAxiom (A : Type u) (F : PathContraFunctor A) where
+/-- An element of the functor from which every element is obtained by some morphism. The
+first step of Brown's theorem constructs such an element.  The wedge axiom, which says
+that the functor sends wedges to products, is an assumption of that step and is not stated
+here. -/
+structure WeakUniversalElement (A : Type u) (F : PathContraFunctor A) where
   /-- Representing object candidate. -/
   obj : A
   /-- Universal element in the functor value at `obj`. -/
@@ -82,8 +84,8 @@ structure WedgeAxiom (A : Type u) (F : PathContraFunctor A) where
 
 /-- The morphism that gives an element is unique.  In Brown's theorem this is a consequence of
 the Mayer-Vietoris axiom; here it is a hypothesis, and the axiom itself is not stated. -/
-structure MayerVietorisAxiom (A : Type u) (F : PathContraFunctor A)
-    (W : WedgeAxiom A F) : Prop where
+structure UniversalElementUnique (A : Type u) (F : PathContraFunctor A)
+    (W : WeakUniversalElement A F) : Prop where
   /-- Uniqueness of lifts determined by the universal element. -/
   unique :
     ∀ {b : A} {p q : FundamentalGroupoid.Hom A b W.obj},
@@ -106,16 +108,16 @@ structure ContraRepresentable (A : Type u) (F : PathContraFunctor A) where
 /-! ## Brown representability -/
 
 /-- The chosen morphisms are natural.  This follows from uniqueness. -/
-theorem WedgeAxiom.lift_naturality {A : Type u} {F : PathContraFunctor A}
-    (W : WedgeAxiom A F) (MV : MayerVietorisAxiom A F W) {b c : A}
+theorem WeakUniversalElement.lift_naturality {A : Type u} {F : PathContraFunctor A}
+    (W : WeakUniversalElement A F) (hW : UniversalElementUnique A F W) {b c : A}
     (p : FundamentalGroupoid.Hom A b c) (x : F.obj c) :
     W.lift (F.map p x) = FundamentalGroupoid.comp' A p (W.lift x) :=
-  MV.unique (by rw [F.map_comp, W.lift_spec, W.lift_spec])
+  hW.unique (by rw [F.map_comp, W.lift_spec, W.lift_spec])
 
 /-- A universal element gives a bijection between the elements at `b` and the morphisms from `b`
 to its object. -/
-noncomputable def wedge_equiv {A : Type u} {F : PathContraFunctor A}
-    (W : WedgeAxiom A F) (MV : MayerVietorisAxiom A F W) (b : A) :
+noncomputable def universalElement_equiv {A : Type u} {F : PathContraFunctor A}
+    (W : WeakUniversalElement A F) (hW : UniversalElementUnique A F W) (b : A) :
     SimpleEquiv (F.obj b) (FundamentalGroupoid.Hom A b W.obj) where
   toFun := fun x => W.lift x
   invFun := fun p => F.map p W.elem
@@ -124,23 +126,23 @@ noncomputable def wedge_equiv {A : Type u} {F : PathContraFunctor A}
     exact W.lift_spec (x := x)
   right_inv := by
     intro p
-    apply MV.unique
+    apply hW.unique
     exact W.lift_spec (x := F.map p W.elem)
 
 /-- The second step of Brown's theorem: a universal element represents the functor. -/
-noncomputable def brown_representability {A : Type u} {F : PathContraFunctor A}
-    (W : WedgeAxiom A F) (MV : MayerVietorisAxiom A F W) :
+noncomputable def representable_of_universalElement {A : Type u} {F : PathContraFunctor A}
+    (W : WeakUniversalElement A F) (hW : UniversalElementUnique A F W) :
     ContraRepresentable A F := by
   refine
     { obj := W.obj
-      equiv := fun b => wedge_equiv (W := W) (MV := MV) b
+      equiv := fun b => universalElement_equiv (W := W) (hW := hW) b
       naturality := ?_ }
   intro b c p x
-  exact W.lift_naturality MV p x
+  exact W.lift_naturality hW p x
 
 /-- The universal element of a representable functor. -/
-noncomputable def ContraRepresentable.wedge {A : Type u} {F : PathContraFunctor A}
-    (R : ContraRepresentable A F) : WedgeAxiom A F where
+noncomputable def ContraRepresentable.universalElement {A : Type u} {F : PathContraFunctor A}
+    (R : ContraRepresentable A F) : WeakUniversalElement A F where
   obj := R.obj
   elem := (R.equiv R.obj).invFun (FundamentalGroupoid.id' A R.obj)
   lift := fun {b} x => (R.equiv b).toFun x
@@ -153,18 +155,19 @@ noncomputable def ContraRepresentable.wedge {A : Type u} {F : PathContraFunctor 
 
 /-- A functor is representable exactly if it has a universal element (Mac Lane, III.1). -/
 theorem contraRepresentable_iff_universal {A : Type u} {F : PathContraFunctor A} :
-    Nonempty (ContraRepresentable A F) ↔ ∃ W : WedgeAxiom A F, MayerVietorisAxiom A F W := by
+    Nonempty (ContraRepresentable A F) ↔
+      ∃ W : WeakUniversalElement A F, UniversalElementUnique A F W := by
   constructor
   · rintro ⟨R⟩
-    refine ⟨R.wedge, ⟨fun {b p q} h => ?_⟩⟩
+    refine ⟨R.universalElement, ⟨fun {b p q} h => ?_⟩⟩
     have key : ∀ p : FundamentalGroupoid.Hom A b R.obj,
-        (R.equiv b).toFun (F.map p R.wedge.elem) = p := by
+        (R.equiv b).toFun (F.map p R.universalElement.elem) = p := by
       intro p
       show (R.equiv b).toFun (F.map p ((R.equiv R.obj).invFun _)) = p
       rw [R.naturality, (R.equiv R.obj).right_inv, FundamentalGroupoid.comp_id']
     exact (key p).symm.trans ((_root_.congrArg _ h).trans (key q))
-  · rintro ⟨W, MV⟩
-    exact ⟨brown_representability W MV⟩
+  · rintro ⟨W, hW⟩
+    exact ⟨representable_of_universalElement W hW⟩
 
 /-- The constant functor with two elements. -/
 def constantBool : PathContraFunctor.{0, 0} Unit where
@@ -185,27 +188,86 @@ theorem constant_bool_not_representable :
 
 /-! ## Basic properties and coherence lemmas -/
 
-/-- Pointwise left inverse property of `wedge_equiv`. -/
-theorem wedge_equiv_inv_toFun {A : Type u} {F : PathContraFunctor A}
-    (W : WedgeAxiom A F) (MV : MayerVietorisAxiom A F W) (b : A) (x : F.obj b) :
-    (wedge_equiv (W := W) (MV := MV) b).invFun ((wedge_equiv (W := W) (MV := MV) b).toFun x) = x :=
-  (wedge_equiv (W := W) (MV := MV) b).left_inv x
+/-- Pointwise left inverse property of `universalElement_equiv`. -/
+theorem universalElement_equiv_inv_toFun {A : Type u} {F : PathContraFunctor A}
+    (W : WeakUniversalElement A F) (hW : UniversalElementUnique A F W) (b : A) (x : F.obj b) :
+    (universalElement_equiv W hW b).invFun ((universalElement_equiv W hW b).toFun x) = x :=
+  (universalElement_equiv (W := W) (hW := hW) b).left_inv x
 
-/-- Pointwise right inverse property of `wedge_equiv`. -/
-theorem wedge_equiv_toFun_inv {A : Type u} {F : PathContraFunctor A}
-    (W : WedgeAxiom A F) (MV : MayerVietorisAxiom A F W)
+/-- Pointwise right inverse property of `universalElement_equiv`. -/
+theorem universalElement_equiv_toFun_inv {A : Type u} {F : PathContraFunctor A}
+    (W : WeakUniversalElement A F) (hW : UniversalElementUnique A F W)
     (b : A) (p : FundamentalGroupoid.Hom A b W.obj) :
-    (wedge_equiv (W := W) (MV := MV) b).toFun ((wedge_equiv (W := W) (MV := MV) b).invFun p) = p :=
-  (wedge_equiv (W := W) (MV := MV) b).right_inv p
+    (universalElement_equiv W hW b).toFun ((universalElement_equiv W hW b).invFun p) = p :=
+  (universalElement_equiv (W := W) (hW := hW) b).right_inv p
 
-/-- Naturality recovered from `brown_representability`. -/
-theorem brown_representability_naturality {A : Type u} {F : PathContraFunctor A}
-    (W : WedgeAxiom A F) (MV : MayerVietorisAxiom A F W)
+/-- Naturality recovered from `representable_of_universalElement`. -/
+theorem representable_of_universalElement_naturality {A : Type u} {F : PathContraFunctor A}
+    (W : WeakUniversalElement A F) (hW : UniversalElementUnique A F W)
     {b c : A} (p : FundamentalGroupoid.Hom A b c) (x : F.obj c) :
-    ((brown_representability (W := W) (MV := MV)).equiv b).toFun (F.map p x) =
+    ((representable_of_universalElement (W := W) (hW := hW)).equiv b).toFun (F.map p x) =
       FundamentalGroupoid.comp' A p
-        (((brown_representability (W := W) (MV := MV)).equiv c).toFun x) :=
-  (brown_representability (W := W) (MV := MV)).naturality p x
+        (((representable_of_universalElement (W := W) (hW := hW)).equiv c).toFun x) :=
+  (representable_of_universalElement (W := W) (hW := hW)).naturality p x
+
+/-! ## Former names
+
+`WedgeAxiom` and `MayerVietorisAxiom` are not the axioms of Brown's theorem, and
+`brown_representability` is only its second step.  The declarations with an argument `MV` are stated
+again, so that the name of the argument stays valid. -/
+
+@[deprecated WeakUniversalElement (since := "2026-12-23"), reducible]
+alias WedgeAxiom := WeakUniversalElement
+@[deprecated UniversalElementUnique (since := "2026-12-23"), reducible]
+alias MayerVietorisAxiom := UniversalElementUnique
+@[deprecated ContraRepresentable.universalElement (since := "2026-12-23"), reducible]
+alias ContraRepresentable.wedge := ContraRepresentable.universalElement
+
+/-- Former name of `WeakUniversalElement.lift_naturality`. -/
+@[deprecated WeakUniversalElement.lift_naturality (since := "2026-12-23")]
+theorem WedgeAxiom.lift_naturality {A : Type u} {F : PathContraFunctor A}
+    (W : WeakUniversalElement A F) (MV : UniversalElementUnique A F W) {b c : A}
+    (p : FundamentalGroupoid.Hom A b c) (x : F.obj c) :
+    W.lift (F.map p x) = FundamentalGroupoid.comp' A p (W.lift x) :=
+  WeakUniversalElement.lift_naturality W MV p x
+
+/-- Former name of `universalElement_equiv`. -/
+@[deprecated universalElement_equiv (since := "2026-12-23")]
+noncomputable abbrev wedge_equiv {A : Type u} {F : PathContraFunctor A}
+    (W : WeakUniversalElement A F) (MV : UniversalElementUnique A F W) (b : A) :
+    SimpleEquiv (F.obj b) (FundamentalGroupoid.Hom A b W.obj) :=
+  universalElement_equiv W MV b
+
+/-- Former name of `universalElement_equiv_inv_toFun`. -/
+@[deprecated universalElement_equiv_inv_toFun (since := "2026-12-23")]
+theorem wedge_equiv_inv_toFun {A : Type u} {F : PathContraFunctor A}
+    (W : WeakUniversalElement A F) (MV : UniversalElementUnique A F W) (b : A) (x : F.obj b) :
+    (universalElement_equiv W MV b).invFun ((universalElement_equiv W MV b).toFun x) = x :=
+  universalElement_equiv_inv_toFun W MV b x
+
+/-- Former name of `universalElement_equiv_toFun_inv`. -/
+@[deprecated universalElement_equiv_toFun_inv (since := "2026-12-23")]
+theorem wedge_equiv_toFun_inv {A : Type u} {F : PathContraFunctor A}
+    (W : WeakUniversalElement A F) (MV : UniversalElementUnique A F W)
+    (b : A) (p : FundamentalGroupoid.Hom A b W.obj) :
+    (universalElement_equiv W MV b).toFun ((universalElement_equiv W MV b).invFun p) = p :=
+  universalElement_equiv_toFun_inv W MV b p
+
+/-- Former name of `representable_of_universalElement`. -/
+@[deprecated representable_of_universalElement (since := "2026-12-23")]
+noncomputable abbrev brown_representability {A : Type u} {F : PathContraFunctor A}
+    (W : WeakUniversalElement A F) (MV : UniversalElementUnique A F W) :
+    ContraRepresentable A F :=
+  representable_of_universalElement W MV
+
+/-- Former name of `representable_of_universalElement_naturality`. -/
+@[deprecated representable_of_universalElement_naturality (since := "2026-12-23")]
+theorem brown_representability_naturality {A : Type u} {F : PathContraFunctor A}
+    (W : WeakUniversalElement A F) (MV : UniversalElementUnique A F W)
+    {b c : A} (p : FundamentalGroupoid.Hom A b c) (x : F.obj c) :
+    ((representable_of_universalElement W MV).equiv b).toFun (F.map p x) =
+      FundamentalGroupoid.comp' A p (((representable_of_universalElement W MV).equiv c).toFun x) :=
+  representable_of_universalElement_naturality W MV p x
 
 /-! ## Summary -/
 

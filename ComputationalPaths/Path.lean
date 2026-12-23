@@ -333,7 +333,6 @@ import ComputationalPaths.Path.Topology.MoserTheorem
 import ComputationalPaths.Path.Topology.LagrangianPaths
 import ComputationalPaths.Path.Topology.SheafCohomologyPaths
 import ComputationalPaths.Path.Topology.SheafificationPaths
-import ComputationalPaths.Path.Topology.DerivedSheaves
 import ComputationalPaths.Path.Topology.StacksAndGerbes
 import ComputationalPaths.Path.Topology.ThreeManifolds
 import ComputationalPaths.Path.Topology.MappingClassGroup
@@ -532,7 +531,6 @@ import ComputationalPaths.Path.Algebra.GaloisCohomologyPaths
 import ComputationalPaths.Path.Algebra.GaloisConnectionDeep
 import ComputationalPaths.Path.Algebra.GaloisConnectionDeep3
 import ComputationalPaths.Path.Algebra.GaloisDeep
-import ComputationalPaths.Path.Algebra.GaloisDeep2
 import ComputationalPaths.Path.Algebra.GaloisTheoryDeep
 import ComputationalPaths.Path.Algebra.GameSemanticsDeep
 import ComputationalPaths.Path.Algebra.GameTheoryDeep
@@ -615,7 +613,6 @@ import ComputationalPaths.Path.Algebra.OpetopicSetsDeep
 import ComputationalPaths.Path.Algebra.OptimizationPaths
 import ComputationalPaths.Path.Algebra.OrderPaths
 import ComputationalPaths.Path.Algebra.PartitionPaths
-import ComputationalPaths.Path.Algebra.PersistentHomologyDeep
 import ComputationalPaths.Path.Algebra.PetriNetRewritingDeep
 import ComputationalPaths.Path.Algebra.PolygraphDeep
 import ComputationalPaths.Path.Algebra.PrismaticCohomology
@@ -672,7 +669,6 @@ import ComputationalPaths.Path.Algebra.TropicalPaths
 import ComputationalPaths.Path.Algebra.TypeTheoreticFibDeep
 import ComputationalPaths.Path.Algebra.TypeTheoreticPathsDeep
 import ComputationalPaths.Path.Algebra.TypeTheorySyntaxDeep
--- import ComputationalPaths.Path.Algebra.TypedRewritingDeep  -- DISABLED: Path.trans.eq_1 conflict with Mathlib.Topology.Path
 import ComputationalPaths.Path.Algebra.UnificationDeep
 import ComputationalPaths.Path.Algebra.UniversalAlgebraDeep
 import ComputationalPaths.Path.Algebra.ValuationDeep
@@ -778,7 +774,6 @@ import ComputationalPaths.Path.Computation.RegularPaths
 -- import ComputationalPaths.Path.Computation.SignalPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Computation.TransitionSystemPaths
 import ComputationalPaths.Path.Computation.TreeAutomataPaths
-import ComputationalPaths.Path.Computation.TypeCheckerPaths
 import ComputationalPaths.Path.Computation.TypedEffectsDeep
 import ComputationalPaths.Path.DerivedCategoryPaths
 import ComputationalPaths.Path.DescentPaths
@@ -839,7 +834,6 @@ import ComputationalPaths.Path.Homotopy.HomotopyGroupPaths
 import ComputationalPaths.Path.Homotopy.HomotopyLimitDeep
 import ComputationalPaths.Path.Homotopy.InfinityCatDeep2
 import ComputationalPaths.Path.Homotopy.KTheoryPaths
--- import ComputationalPaths.Path.Homotopy.LocalizationAtPrime  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Homotopy.LoopSpaceDeep
 import ComputationalPaths.Path.Homotopy.LoopSpacePaths
 import ComputationalPaths.Path.Homotopy.ModelCategory
@@ -923,7 +917,6 @@ import ComputationalPaths.Path.Rewrite
 import ComputationalPaths.Path.Rewriting.CompletionDeep
 import ComputationalPaths.Path.Rewriting.NominalRewriteDeep
 import ComputationalPaths.Path.Rewriting.TreeAutomataDeep
-import ComputationalPaths.Path.Rewriting.TypeClassPathDeep
 import ComputationalPaths.Path.Rewriting.TypedLambdaDeep
 import ComputationalPaths.Path.SimplicialHomotopyPaths
 import ComputationalPaths.Path.Topology.BanachPaths

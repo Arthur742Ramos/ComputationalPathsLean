@@ -701,49 +701,6 @@ theorem chernPairing_trace (phi : CyclicCochain A 0)
   rw [← he, ← hf]
   exact sub_eq_zero.1 h1
 
-/-- Theorem 26: the element `e + e*`. It is `2e`, and it isn't the Chern character, which is a
-class in cyclic homology; see `chernPairing`. -/
-noncomputable def chernChar (e : Projection A) : A.Carrier :=
-  A.add e.elem (A.star e.elem)
-
--- ============================================================================
--- Theorem 27: For a self-adjoint projection, e + star(e) = e + e
--- ============================================================================
-noncomputable def chern_double (e : Projection A) :
-    Path (chernChar A e) (A.add e.elem e.elem) :=
-  congrArg (A.add e.elem) e.selfadj
-
--- ============================================================================
--- Theorem 28: the star of e + star(e)
--- ============================================================================
-noncomputable def chern_selfadj (e : Projection A) :
-    Path (A.star (chernChar A e)) (A.add (A.star e.elem) (A.star (A.star e.elem))) :=
-  A.star_add e.elem (A.star e.elem)
-
--- ============================================================================
--- Theorem 29: this star simplifies via involution
--- ============================================================================
-noncomputable def chern_star_simplify (e : Projection A) :
-    Path (A.add (A.star e.elem) (A.star (A.star e.elem)))
-         (A.add (A.star e.elem) e.elem) :=
-  congrArg (A.add (A.star e.elem)) (A.star_star e.elem)
-
--- ============================================================================
--- Theorem 30: the two steps together
--- ============================================================================
-noncomputable def chern_star_full (e : Projection A) :
-    Path (A.star (chernChar A e)) (A.add (A.star e.elem) e.elem) :=
-  Path.trans
-    (chern_selfadj A e)
-    (chern_star_simplify A e)
-
--- ============================================================================
--- Theorem 31: e + star(e) is its own star, by commutativity
--- ============================================================================
-noncomputable def chern_star_is_chern (e : Projection A) :
-    Path (A.add (A.star e.elem) e.elem) (chernChar A e) :=
-  A.add_comm (A.star e.elem) e.elem
-
 -- ============================================================================
 -- Section 7: Morita Equivalence
 -- ============================================================================
@@ -998,13 +955,13 @@ noncomputable def nctorus_U_norm :
   T.alg.cstar_id T.U
 
 -- ============================================================================
--- Section 9: Spectral Action Principle
+-- Section 9: Traces on the algebra of a spectral triple
 -- ============================================================================
 
-/-- A spectral triple with a cutoff and a trace on its algebra. The spectral action is the number
-`Tr f(D/Λ)` with the trace of operators and a function `f`; it isn't defined here, and `trFunc` is
-any linear functional with the trace property. -/
-structure SpectralAction where
+/-- A spectral triple with a trace on its algebra, which is any linear functional with the
+trace property, and a real number `cutoff`, for which no law is asked. The spectral action
+`Tr f(D/Λ)` uses the trace of operators and a function `f`; it isn't defined here. -/
+structure TraceData where
   triple : SpectralTriple.{u}
   cutoff : ℝ
   trFunc : triple.alg.Carrier -> ℂ
@@ -1017,10 +974,13 @@ structure SpectralAction where
   trace_smul : (c : ℂ) -> (a : triple.alg.Carrier) ->
     Path (trFunc (c • a)) (c * trFunc a)
 
-variable (SA : SpectralAction.{u})
+@[deprecated TraceData (since := "2026-12-23"), reducible]
+alias SpectralAction := TraceData
+
+variable (SA : TraceData.{u})
 
 -- ============================================================================
--- Theorem 43: Spectral action trace cyclicity
+-- Theorem 43: the trace property for a product of three elements
 -- ============================================================================
 noncomputable def spectral_trace_cyclic (a b c : SA.triple.alg.Carrier) :
     Path (SA.trFunc (SA.triple.alg.mul (SA.triple.alg.mul a b) c))

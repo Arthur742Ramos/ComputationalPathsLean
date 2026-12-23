@@ -11,7 +11,7 @@ It also defines the words and quotients used as targets of the Seifert-van Kampe
 theorem.  There are three of them, and only the last is a group:
 
 - `FreeProductWord`: plain words, with no relation at all;
-- `AmalgamatedFreeProduct`: words up to exchanging `i₁ h` and `i₂ h`;
+- `AmalgamatedWords`: words up to exchanging `i₁ h` and `i₂ h`;
 - `FullAmalgamatedFreeProduct`: words up to that exchange and the group laws of the
   two factors.  This is the amalgamated free product of groups, with its universal
   property in `FullAmalgamatedFreeProduct.lift` and
@@ -43,6 +43,7 @@ import ComputationalPaths.Path.Homotopy.FundamentalGroup
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Rewrite.PathTactic
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -751,33 +752,33 @@ theorem AmalgEquiv.length_eq {G₁ G₂ H : Type u} {i₁ : H → G₁} {i₂ : 
 
 /-- Words in `G₁` and `G₂` up to amalgamation alone.
 
-Despite its name, this is not the amalgamated free product of groups.  Letters are
-never combined and identity letters are never removed, so the empty word differs
-from the letter `0` (`AmalgamatedFreeProduct.one_ne_inl`), and `x · inv x` is the
-empty word only if `x` is (`AmalgamatedFreeProduct.mul_inv_eq_one_iff`).  It is the
-quotient, by `i₁ h = i₂ h`, of the free monoid on the disjoint union of `G₁` and
-`G₂`.  The amalgamated free product of groups is `FullAmalgamatedFreeProduct`, and
-`AmalgamatedFreeProduct.toFull` maps this type onto it. -/
-noncomputable def AmalgamatedFreeProduct (G₁ G₂ H : Type u) (i₁ : H → G₁) (i₂ : H → G₂) : Type u :=
+This is not the amalgamated free product of groups.  Letters are never combined and
+identity letters are never removed, so the empty word differs from the letter `0`
+(`AmalgamatedWords.one_ne_inl`), and `x · inv x` is the empty word only if `x` is
+(`AmalgamatedWords.mul_inv_eq_one_iff`).  It is the quotient, by `i₁ h = i₂ h`, of the
+free monoid on the disjoint union of `G₁` and `G₂`.  The amalgamated free product of
+groups is `FullAmalgamatedFreeProduct`, and `AmalgamatedWords.toFull` maps this type onto
+it. -/
+noncomputable def AmalgamatedWords (G₁ G₂ H : Type u) (i₁ : H → G₁) (i₂ : H → G₂) : Type u :=
   Quot (AmalgEquiv i₁ i₂)
 
-namespace AmalgamatedFreeProduct
+namespace AmalgamatedWords
 
 variable {G₁ G₂ H : Type u} {i₁ : H → G₁} {i₂ : H → G₂}
 
 /-- The class of a word up to amalgamation. -/
-noncomputable def ofWord (w : FreeProductWord G₁ G₂) : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂ :=
+noncomputable def ofWord (w : FreeProductWord G₁ G₂) : AmalgamatedWords G₁ G₂ H i₁ i₂ :=
   Quot.mk _ w
 
 /-- Identity element (empty word). -/
-noncomputable def one : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂ := ofWord .nil
+noncomputable def one : AmalgamatedWords G₁ G₂ H i₁ i₂ := ofWord .nil
 
 /-- Embed an element of G₁. -/
-noncomputable def inl (x : G₁) : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂ :=
+noncomputable def inl (x : G₁) : AmalgamatedWords G₁ G₂ H i₁ i₂ :=
   ofWord (FreeProductWord.singleLeft x)
 
 /-- Embed an element of G₂. -/
-noncomputable def inr (y : G₂) : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂ :=
+noncomputable def inr (y : G₂) : AmalgamatedWords G₁ G₂ H i₁ i₂ :=
   ofWord (FreeProductWord.singleRight y)
 
 /-- The amalgamation: i₁(h) = i₂(h) in the product. -/
@@ -865,14 +866,14 @@ theorem concat_respects_right (w₁ : FreeProductWord G₁ G₂) {w₂ w₂' : F
 
 /-- Multiplication helper: multiply a word on the right. -/
 noncomputable def mulWordRight (w₂ : FreeProductWord G₁ G₂) :
-    AmalgamatedFreeProduct G₁ G₂ H i₁ i₂ → AmalgamatedFreeProduct G₁ G₂ H i₁ i₂ :=
+    AmalgamatedWords G₁ G₂ H i₁ i₂ → AmalgamatedWords G₁ G₂ H i₁ i₂ :=
   Quot.lift
     (fun w₁ => ofWord (FreeProductWord.concat w₁ w₂))
     (fun _ _ h => Quot.sound (concat_respects_left w₂ h))
 
 /-- Multiplication of words up to amalgamation, by concatenation. -/
-noncomputable def mul (x y : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
-    AmalgamatedFreeProduct G₁ G₂ H i₁ i₂ :=
+noncomputable def mul (x y : AmalgamatedWords G₁ G₂ H i₁ i₂) :
+    AmalgamatedWords G₁ G₂ H i₁ i₂ :=
   Quot.lift
     (fun w₂ => mulWordRight w₂ x)
     (fun w₂ w₂' h => by
@@ -883,23 +884,23 @@ noncomputable def mul (x y : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
         exact concat_respects_right w₁ h)
     y
 
-noncomputable instance : Mul (AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) := ⟨mul⟩
-noncomputable instance : One (AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) := ⟨one⟩
+noncomputable instance : Mul (AmalgamatedWords G₁ G₂ H i₁ i₂) := ⟨mul⟩
+noncomputable instance : One (AmalgamatedWords G₁ G₂ H i₁ i₂) := ⟨one⟩
 
-@[simp] theorem one_mul' (x : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) : mul one x = x := by
+@[simp] theorem one_mul' (x : AmalgamatedWords G₁ G₂ H i₁ i₂) : mul one x = x := by
   induction x using Quot.ind with
   | _ w =>
     show mul one (Quot.mk _ w) = Quot.mk _ w
     rfl
 
-@[simp] theorem mul_one' (x : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) : mul x one = x := by
+@[simp] theorem mul_one' (x : AmalgamatedWords G₁ G₂ H i₁ i₂) : mul x one = x := by
   induction x using Quot.ind with
   | _ w =>
     show mul (Quot.mk _ w) one = Quot.mk _ w
     simp only [mul, one, ofWord, mulWordRight, FreeProductWord.concat_nil_right]
     rfl
 
-theorem mul_assoc' (x y z : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
+theorem mul_assoc' (x y z : AmalgamatedWords G₁ G₂ H i₁ i₂) :
     mul (mul x y) z = mul x (mul y z) := by
   induction x using Quot.ind with
   | _ w₁ =>
@@ -1023,8 +1024,8 @@ about negation on the factors.  It is not a group inverse:
 noncomputable def inv [Neg G₁] [Neg G₂] [Neg H]
     (hi₁ : ∀ h : H, -(i₁ h) = i₁ (-h))
     (hi₂ : ∀ h : H, -(i₂ h) = i₂ (-h))
-    (x : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
-    AmalgamatedFreeProduct G₁ G₂ H i₁ i₂ :=
+    (x : AmalgamatedWords G₁ G₂ H i₁ i₂) :
+    AmalgamatedWords G₁ G₂ H i₁ i₂ :=
   Quot.lift
     (fun w => ofWord (FreeProductWord.inverse w))
     (fun _ _ h => Quot.sound (inverse_respects_amalg hi₁ hi₂ h))
@@ -1034,7 +1035,7 @@ noncomputable def inv [Neg G₁] [Neg G₂] [Neg H]
 @[simp] theorem inv_one [Neg G₁] [Neg G₂] [Neg H]
     (hi₁ : ∀ h : H, -(i₁ h) = i₁ (-h))
     (hi₂ : ∀ h : H, -(i₂ h) = i₂ (-h)) :
-    inv hi₁ hi₂ (one : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) = one := by
+    inv hi₁ hi₂ (one : AmalgamatedWords G₁ G₂ H i₁ i₂) = one := by
   simp only [inv, one, ofWord, FreeProductWord.inverse_nil]
   rfl
 
@@ -1042,7 +1043,7 @@ noncomputable def inv [Neg G₁] [Neg G₂] [Neg H]
 theorem inv_mul [Neg G₁] [Neg G₂] [Neg H]
     (hi₁ : ∀ h : H, -(i₁ h) = i₁ (-h))
     (hi₂ : ∀ h : H, -(i₂ h) = i₂ (-h))
-    (x y : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
+    (x y : AmalgamatedWords G₁ G₂ H i₁ i₂) :
     inv hi₁ hi₂ (mul x y) = mul (inv hi₁ hi₂ y) (inv hi₁ hi₂ x) := by
   induction x using Quot.ind with
   | _ _w₁ =>
@@ -1057,20 +1058,20 @@ Word length is defined on the quotient and adds under multiplication, so only th
 empty word can have an inverse. -/
 
 /-- Word length on classes of words up to amalgamation. -/
-noncomputable def length : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂ → Nat :=
+noncomputable def length : AmalgamatedWords G₁ G₂ H i₁ i₂ → Nat :=
   Quot.lift FreeProductWord.length (fun _ _ h => h.length_eq)
 
 @[simp] theorem length_one :
-    length (one : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) = 0 := rfl
+    length (one : AmalgamatedWords G₁ G₂ H i₁ i₂) = 0 := rfl
 
 @[simp] theorem length_inl (x : G₁) :
-    length (inl x : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) = 1 := rfl
+    length (inl x : AmalgamatedWords G₁ G₂ H i₁ i₂) = 1 := rfl
 
 @[simp] theorem length_inr (y : G₂) :
-    length (inr y : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) = 1 := rfl
+    length (inr y : AmalgamatedWords G₁ G₂ H i₁ i₂) = 1 := rfl
 
 /-- Lengths add under multiplication. -/
-theorem length_mul (x y : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
+theorem length_mul (x y : AmalgamatedWords G₁ G₂ H i₁ i₂) :
     length (mul x y) = length x + length y := by
   induction x using Quot.ind with
   | _ w₁ =>
@@ -1078,7 +1079,7 @@ theorem length_mul (x y : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
     | _ w₂ => exact FreeProductWord.length_concat w₁ w₂
 
 /-- Only the class of the empty word has length zero. -/
-theorem length_eq_zero_iff (x : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
+theorem length_eq_zero_iff (x : AmalgamatedWords G₁ G₂ H i₁ i₂) :
     length x = 0 ↔ x = one := by
   refine ⟨?_, fun h => h ▸ length_one⟩
   induction x using Quot.ind with
@@ -1093,16 +1094,16 @@ theorem length_eq_zero_iff (x : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
 
 /-- The empty word is not a letter of `G₁`, not even the identity letter. -/
 theorem one_ne_inl (x : G₁) :
-    (one : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) ≠ inl x :=
+    (one : AmalgamatedWords G₁ G₂ H i₁ i₂) ≠ inl x :=
   fun h => absurd (_root_.congrArg length h) (by simp)
 
 /-- The empty word is not a letter of `G₂`, not even the identity letter. -/
 theorem one_ne_inr (y : G₂) :
-    (one : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) ≠ inr y :=
+    (one : AmalgamatedWords G₁ G₂ H i₁ i₂) ≠ inr y :=
   fun h => absurd (_root_.congrArg length h) (by simp)
 
 /-- Only the identity has a right inverse. -/
-theorem eq_one_of_mul_eq_one {x y : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂}
+theorem eq_one_of_mul_eq_one {x y : AmalgamatedWords G₁ G₂ H i₁ i₂}
     (h : mul x y = one) : x = one := by
   have hlen := _root_.congrArg length h
   rw [length_mul, length_one] at hlen
@@ -1112,13 +1113,16 @@ theorem eq_one_of_mul_eq_one {x y : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂
 theorem mul_inv_eq_one_iff [Neg G₁] [Neg G₂] [Neg H]
     (hi₁ : ∀ h : H, -(i₁ h) = i₁ (-h))
     (hi₂ : ∀ h : H, -(i₂ h) = i₂ (-h))
-    (x : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) :
+    (x : AmalgamatedWords G₁ G₂ H i₁ i₂) :
     mul x (inv hi₁ hi₂ x) = one ↔ x = one := by
   refine ⟨eq_one_of_mul_eq_one, ?_⟩
   rintro rfl
   rw [inv_one, one_mul']
 
-end AmalgamatedFreeProduct
+end AmalgamatedWords
+
+@[deprecated AmalgamatedWords (since := "2026-12-23"), reducible]
+alias AmalgamatedFreeProduct := AmalgamatedWords
 
 /-! ## Full Amalgamated Free Product with Group Laws
 
@@ -1302,7 +1306,8 @@ noncomputable def inv [Neg G₁] [Neg G₂] [Neg H]
       induction h with
       | refl _ => exact FullAmalgEquiv.refl _
       | amalg hr =>
-          exact FullAmalgEquiv.of_amalgEquiv (AmalgamatedFreeProduct.inverse_respects_amalg hi₁ hi₂ (AmalgEquiv.step hr))
+          exact FullAmalgEquiv.of_amalgEquiv
+            (AmalgamatedWords.inverse_respects_amalg hi₁ hi₂ (AmalgEquiv.step hr))
       | freeGroup hs =>
           exact FullAmalgEquiv.of_freeGroupEq (FreeProductWord.inverse_freeGroupStep hnegG₁ hnegG₂ hnegZeroG₁ hnegZeroG₂ hs)
       | symm _ ih => exact FullAmalgEquiv.symm ih
@@ -1510,7 +1515,7 @@ noncomputable def inl (x : G₁) : FullAmalgamatedFreeProduct G₁ G₂ H i₁ i
 noncomputable def inr (y : G₂) : FullAmalgamatedFreeProduct G₁ G₂ H i₁ i₂ :=
   ofWord (FreeProductWord.singleRight y)
 
-/-- `inl` preserves addition.  This fails for `AmalgamatedFreeProduct`. -/
+/-- `inl` preserves addition.  This fails for `AmalgamatedWords`. -/
 theorem inl_add (x y : G₁) :
     (inl (x + y) : FullAmalgamatedFreeProduct G₁ G₂ H i₁ i₂) = mul (inl x) (inl y) :=
   (Quot.sound (FullAmalgEquiv.freeGroup (.combineLeft x y .nil))).symm
@@ -1521,7 +1526,7 @@ theorem inr_add (x y : G₂) :
   (Quot.sound (FullAmalgEquiv.freeGroup (.combineRight x y .nil))).symm
 
 /-- The identity letter of `G₁` is the identity.  Compare
-`AmalgamatedFreeProduct.one_ne_inl`. -/
+`AmalgamatedWords.one_ne_inl`. -/
 theorem inl_zero : (inl 0 : FullAmalgamatedFreeProduct G₁ G₂ H i₁ i₂) = one :=
   Quot.sound (FullAmalgEquiv.freeGroup (.removeLeftZero .nil))
 
@@ -1613,13 +1618,13 @@ end FullAmalgamatedFreeProduct
 
 /-- The quotient map that adds the group laws.  It is onto, and it is not injective,
 since it sends the letter `0` to the identity (`toFull_not_injective`). -/
-noncomputable def AmalgamatedFreeProduct.toFull {G₁ G₂ H : Type u}
+noncomputable def AmalgamatedWords.toFull {G₁ G₂ H : Type u}
     [Add G₁] [Add G₂] [Zero G₁] [Zero G₂] {i₁ : H → G₁} {i₂ : H → G₂} :
-    AmalgamatedFreeProduct G₁ G₂ H i₁ i₂ → FullAmalgamatedFreeProduct G₁ G₂ H i₁ i₂ :=
+    AmalgamatedWords G₁ G₂ H i₁ i₂ → FullAmalgamatedFreeProduct G₁ G₂ H i₁ i₂ :=
   Quot.lift FullAmalgamatedFreeProduct.ofWord
     (fun _ _ h => Quot.sound (FullAmalgEquiv.of_amalgEquiv h))
 
-theorem AmalgamatedFreeProduct.toFull_surjective {G₁ G₂ H : Type u}
+theorem AmalgamatedWords.toFull_surjective {G₁ G₂ H : Type u}
     [Add G₁] [Add G₂] [Zero G₁] [Zero G₂] {i₁ : H → G₁} {i₂ : H → G₂} :
     Function.Surjective (toFull (i₁ := i₁) (i₂ := i₂)) := by
   intro x
@@ -1627,7 +1632,7 @@ theorem AmalgamatedFreeProduct.toFull_surjective {G₁ G₂ H : Type u}
   | _ w => exact ⟨ofWord w, rfl⟩
 
 /-- The group laws identify more than amalgamation does. -/
-theorem AmalgamatedFreeProduct.toFull_not_injective {G₁ G₂ H : Type u}
+theorem AmalgamatedWords.toFull_not_injective {G₁ G₂ H : Type u}
     [Add G₁] [Add G₂] [Zero G₁] [Zero G₂] {i₁ : H → G₁} {i₂ : H → G₂} :
     ¬ Function.Injective (toFull (i₁ := i₁) (i₂ := i₂)) :=
   fun h => one_ne_inl (0 : G₁)
@@ -1638,7 +1643,7 @@ theorem AmalgamatedFreeProduct.toFull_not_injective {G₁ G₂ H : Type u}
 `GeneratorWord α` consists of words in the letters `a` and `a⁻¹` for `a : α`, with no
 cancellation.  Its quotient by cancellation is the free group on `α`, `FreeGroupOn α`,
 with the universal property `FreeGroupOn.lift` and `FreeGroupOn.lift_unique`.  The
-free group on one generator is `ℤ` (`FreeGroupOne.freeGroupOnUnitEquivInt`).
+free group on one generator is `ℤ` (`OneGeneratorWord.freeGroupOnUnitEquivInt`).
 -/
 
 /-- Words in generators and their inverses: a left letter `a` stands for `a`, a right
@@ -1693,31 +1698,35 @@ theorem mul_assoc (w₁ w₂ w₃ : GeneratorWord α) : (w₁ * w₂) * w₃ = w
 
 /-- Words in one generator and its inverse.
 
-Despite its name, this is not the free group on one generator, since `a a⁻¹` is not
-the empty word.  The free group on one generator is `FreeGroupOn Unit`, which is
-equivalent to `ℤ` (`FreeGroupOne.freeGroupOnUnitEquivInt`). -/
-abbrev FreeGroupOne := GeneratorWord Unit
+This is not the free group on one generator, since `a a⁻¹` is not the empty word.  The
+free group on one generator is `FreeGroupOn Unit`, which is equivalent to `ℤ`
+(`OneGeneratorWord.freeGroupOnUnitEquivInt`). -/
+abbrev OneGeneratorWord := GeneratorWord Unit
 
 /-- Words in two generators and their inverses.
 
-Despite its name, this is not the free group on two generators, which is
-`FreeGroupOn Bool`. -/
-abbrev FreeGroupTwo := GeneratorWord Bool
+This is not the free group on two generators, which is `FreeGroupOn Bool`. -/
+abbrev TwoGeneratorWord := GeneratorWord Bool
+
+@[deprecated OneGeneratorWord (since := "2026-12-23"), reducible]
+alias FreeGroupOne := OneGeneratorWord
+@[deprecated TwoGeneratorWord (since := "2026-12-23"), reducible]
+alias FreeGroupTwo := TwoGeneratorWord
 
 /-- The word `a`. -/
-noncomputable def genA : FreeGroupTwo := gen false
+noncomputable def genA : TwoGeneratorWord := gen false
 
 /-- The word `b`. -/
-noncomputable def genB : FreeGroupTwo := gen true
+noncomputable def genB : TwoGeneratorWord := gen true
 
 /-- The word `a⁻¹`. -/
-noncomputable def genAInv : FreeGroupTwo := genInv false
+noncomputable def genAInv : TwoGeneratorWord := genInv false
 
 /-- The word `b⁻¹`. -/
-noncomputable def genBInv : FreeGroupTwo := genInv true
+noncomputable def genBInv : TwoGeneratorWord := genInv true
 
 /-- The word `a b a⁻¹ b⁻¹`. -/
-noncomputable def commutator : FreeGroupTwo :=
+noncomputable def commutator : TwoGeneratorWord :=
   genA * genB * genAInv * genBInv
 
 /-- The commutator has length 4. -/
@@ -1934,27 +1943,27 @@ end FreeGroupOn
 
 A word in one generator and its inverse has a winding number: +1 for each occurrence
 of the generator and -1 for each occurrence of its inverse.  The winding number
-determines the word up to cancellation (`FreeGroupOne.toInt_eq_iff`), and it
-determines a freely reduced word (`FreeGroupOne.eq_of_toInt_eq`), but not an arbitrary
-word (`FreeGroupOne.toInt_not_injective`).  Hence the free group on one generator is
+determines the word up to cancellation (`OneGeneratorWord.toInt_eq_iff`), and it
+determines a freely reduced word (`OneGeneratorWord.eq_of_toInt_eq`), but not an arbitrary
+word (`OneGeneratorWord.toInt_not_injective`).  Hence the free group on one generator is
 `ℤ`.
 -/
 
-namespace FreeGroupOne
+namespace OneGeneratorWord
 
 /-- The winding number of a word in one generator and its inverse. -/
-noncomputable def toInt : GeneratorWord.FreeGroupOne → Int
+noncomputable def toInt : GeneratorWord.OneGeneratorWord → Int
   | .nil => 0
   | .consLeft () rest => 1 + toInt rest
   | .consRight () rest => -1 + toInt rest
 
 /-- The word `aⁿ`. -/
-noncomputable def ofNat : Nat → GeneratorWord.FreeGroupOne
+noncomputable def ofNat : Nat → GeneratorWord.OneGeneratorWord
   | 0 => .nil
   | n + 1 => .consLeft () (ofNat n)
 
 /-- The word `(a⁻¹)ⁿ`. -/
-noncomputable def ofNegNat : Nat → GeneratorWord.FreeGroupOne
+noncomputable def ofNegNat : Nat → GeneratorWord.OneGeneratorWord
   | 0 => .nil
   | n + 1 => .consRight () (ofNegNat n)
 
@@ -1967,7 +1976,7 @@ noncomputable def ofNegNat : Nat → GeneratorWord.FreeGroupOne
   simp [GeneratorWord.genInv, FreeProductWord.singleRight, toInt]
 
 /-- Helper: toInt is additive with respect to FreeProductWord.concat. -/
-theorem toInt_concat (w₁ w₂ : GeneratorWord.FreeGroupOne) :
+theorem toInt_concat (w₁ w₂ : GeneratorWord.OneGeneratorWord) :
     toInt (FreeProductWord.concat w₁ w₂) = toInt w₁ + toInt w₂ := by
   induction w₁ with
   | nil => simp [FreeProductWord.concat, toInt]
@@ -1979,7 +1988,7 @@ theorem toInt_concat (w₁ w₂ : GeneratorWord.FreeGroupOne) :
       rw [ih, Int.add_assoc]
 
 /-- toInt is additive with respect to multiplication. -/
-theorem toInt_mul (w₁ w₂ : GeneratorWord.FreeGroupOne) :
+theorem toInt_mul (w₁ w₂ : GeneratorWord.OneGeneratorWord) :
     toInt (w₁ * w₂) = toInt w₁ + toInt w₂ :=
   toInt_concat w₁ w₂
 
@@ -2010,7 +2019,7 @@ theorem toInt_not_injective : ¬ Function.Injective toInt := fun h =>
   GeneratorWord.genTimesGenInv_ne_nil () (h (show toInt _ = toInt GeneratorWord.nil from by decide))
 
 /-- The word `aᵏ`, for an integer `k`. -/
-noncomputable def ofInt : Int → GeneratorWord.FreeGroupOne
+noncomputable def ofInt : Int → GeneratorWord.OneGeneratorWord
   | .ofNat n => ofNat n
   | .negSucc n => ofNegNat (n + 1)
 
@@ -2020,7 +2029,7 @@ noncomputable def ofInt : Int → GeneratorWord.FreeGroupOne
   | negSucc n => exact toInt_ofNegNat (n + 1)
 
 /-- Cancellation does not change the winding number. -/
-theorem toInt_cancel {w w' : GeneratorWord.FreeGroupOne}
+theorem toInt_cancel {w w' : GeneratorWord.OneGeneratorWord}
     (h : GeneratorWord.Cancel w w') : toInt w = toInt w' := by
   induction h with
   | genGenInv a rest => simp only [toInt]; omega
@@ -2061,7 +2070,7 @@ private theorem genInv_mul_ofInt (k : Int) :
       rfl
 
 /-- Every word cancels to the power given by its winding number. -/
-theorem ofWord_eq_ofInt (w : GeneratorWord.FreeGroupOne) :
+theorem ofWord_eq_ofInt (w : GeneratorWord.OneGeneratorWord) :
     FreeGroupOn.ofWord w = FreeGroupOn.ofWord (ofInt (toInt w)) := by
   induction w with
   | nil => rfl
@@ -2094,13 +2103,13 @@ theorem freeGroupOnUnitEquivInt_mul (x y : FreeGroupOn Unit) :
 
 /-- Two words have the same winding number exactly when they are equal in the free
 group on one generator. -/
-theorem toInt_eq_iff (w w' : GeneratorWord.FreeGroupOne) :
+theorem toInt_eq_iff (w w' : GeneratorWord.OneGeneratorWord) :
     toInt w = toInt w' ↔ FreeGroupOn.ofWord w = FreeGroupOn.ofWord w' :=
   ⟨fun h => by rw [ofWord_eq_ofInt w, ofWord_eq_ofInt w', h],
     fun h => _root_.congrArg freeGroupOnUnitEquivInt.toFun h⟩
 
 /-- A freely reduced word in one generator is a power of the generator. -/
-theorem eq_ofInt_of_isFreelyReduced (w : GeneratorWord.FreeGroupOne)
+theorem eq_ofInt_of_isFreelyReduced (w : GeneratorWord.OneGeneratorWord)
     (h : GeneratorWord.IsFreelyReduced w) : w = ofInt (toInt w) := by
   induction w with
   | nil => rfl
@@ -2138,12 +2147,12 @@ theorem eq_ofInt_of_isFreelyReduced (w : GeneratorWord.FreeGroupOne)
               rfl
 
 /-- On freely reduced words the winding number is injective. -/
-theorem eq_of_toInt_eq {w w' : GeneratorWord.FreeGroupOne}
+theorem eq_of_toInt_eq {w w' : GeneratorWord.OneGeneratorWord}
     (hw : GeneratorWord.IsFreelyReduced w) (hw' : GeneratorWord.IsFreelyReduced w')
     (h : toInt w = toInt w') : w = w' := by
   rw [eq_ofInt_of_isFreelyReduced w hw, eq_ofInt_of_isFreelyReduced w' hw', h]
 
-end FreeGroupOne
+end OneGeneratorWord
 
 /-! ## Wedge Sum Loops
 
@@ -2947,17 +2956,17 @@ noncomputable def pushoutEncodeAmalg
     {A : Type u} {B : Type u} {C : Type u}
     {f : C → A} {g : C → B} (c₀ : C) [HasPushoutSVKEncodeQuot A B C f g c₀] :
     π₁(Pushout A B C f g, Pushout.inl (f c₀)) →
-    AmalgamatedFreeProduct (π₁(A, f c₀)) (π₁(B, g c₀)) (π₁(C, c₀))
+    AmalgamatedWords (π₁(A, f c₀)) (π₁(B, g c₀)) (π₁(C, c₀))
       (piOneFmap c₀) (piOneGmap c₀) :=
-  fun α => AmalgamatedFreeProduct.ofWord (pushoutEncodeQuot c₀ α)
+  fun α => AmalgamatedWords.ofWord (pushoutEncodeQuot c₀ α)
 
 set_option maxHeartbeats 400000 in
-/-- The decode map on words up to amalgamation, `AmalgamatedFreeProduct`. -/
+/-- The decode map on words up to amalgamation, `AmalgamatedWords`. -/
 noncomputable def pushoutDecodeAmalg
     {A : Type u} {B : Type u} {C : Type u}
     {f : C → A} {g : C → B} (c₀ : C)
     [HasGlueNaturalLoopRwEq (A := A) (B := B) (C := C) (f := f) (g := g) c₀] :
-    AmalgamatedFreeProduct (π₁(A, f c₀)) (π₁(B, g c₀)) (π₁(C, c₀))
+    AmalgamatedWords (π₁(A, f c₀)) (π₁(B, g c₀)) (π₁(C, c₀))
       (piOneFmap c₀) (piOneGmap c₀) →
     π₁(Pushout A B C f g, Pushout.inl (f c₀)) :=
   Quot.lift (pushoutDecode c₀) (by
@@ -3019,7 +3028,7 @@ theorem pushoutEncodeDecodeAxiom (A : Type u) (B : Type u) (C : Type u)
 
 /-! ## Full (Free-Group-Reduced) SVK Target
 
-`AmalgamatedFreeProduct` quotients only by the amalgamation relation and is not a
+`AmalgamatedWords` quotients only by the amalgamation relation and is not a
 group.  The amalgamated free product of groups also needs the group laws of the
 factors (combine adjacent letters from one side, remove identity letters).  This is
 `FullAmalgamatedFreeProduct`, the quotient by `FullAmalgEquiv`.
@@ -3600,7 +3609,7 @@ theorem pushoutDecodeAmalg_encodeAmalg (A : Type u) (B : Type u) (C : Type u)
   induction α using Quot.ind with
   | _ p =>
     simp only [pushoutEncodeAmalg, pushoutEncodeQuot, pushoutDecodeAmalg,
-      AmalgamatedFreeProduct.ofWord]
+      AmalgamatedWords.ofWord]
     exact pushoutDecodeEncodeAxiom A B C f g c₀ p
 
 /-- `pushoutDecodeAmalg` is surjective assuming only the `decode ∘ encode` law. -/
@@ -3636,7 +3645,7 @@ theorem pushoutEncodeAmalg_decodeAmalg (A : Type u) (B : Type u) (C : Type u)
     [HasGlueNaturalLoopRwEq (A := A) (B := B) (C := C) (f := f) (g := g) c₀]
     [HasPushoutSVKEncodeQuot A B C f g c₀] [HasPushoutSVKEncodeDecode A B C f g c₀]
     (x :
-      AmalgamatedFreeProduct (π₁(A, f c₀)) (π₁(B, g c₀)) (π₁(C, c₀))
+      AmalgamatedWords (π₁(A, f c₀)) (π₁(B, g c₀)) (π₁(C, c₀))
         (piOneFmap c₀) (piOneGmap c₀)) :
     pushoutEncodeAmalg (A := A) (B := B) (C := C) (f := f) (g := g) c₀
         (pushoutDecodeAmalg (A := A) (B := B) (C := C) (f := f) (g := g) c₀ x) =
@@ -3644,7 +3653,7 @@ theorem pushoutEncodeAmalg_decodeAmalg (A : Type u) (B : Type u) (C : Type u)
   induction x using Quot.ind with
   | _ w =>
     simp only [pushoutDecodeAmalg, pushoutEncodeAmalg, pushoutEncodeQuot,
-      AmalgamatedFreeProduct.ofWord]
+      AmalgamatedWords.ofWord]
     apply Quot.sound
     exact pushoutEncodeDecodeAxiom A B C f g c₀ w
 
@@ -3717,7 +3726,7 @@ noncomputable def seifertVanKampenEquiv_of_decodeAmalg_bijective
     [HasPushoutSVKDecodeAmalgBijective A B C f g c₀] :
     SimpleEquiv
       (π₁(Pushout A B C f g, Pushout.inl (f c₀)))
-      (AmalgamatedFreeProduct
+      (AmalgamatedWords
         (π₁(A, f c₀))
         (π₁(B, g c₀))
         (π₁(C, c₀))
@@ -3802,7 +3811,7 @@ noncomputable def pushoutEncodeAmalg_of_decodeAmalg_bijective
     [HasGlueNaturalLoopRwEq (A := A) (B := B) (C := C) (f := f) (g := g) c₀]
     [HasPushoutSVKDecodeAmalgBijective A B C f g c₀] :
     π₁(Pushout A B C f g, Pushout.inl (f c₀)) →
-      AmalgamatedFreeProduct
+      AmalgamatedWords
         (π₁(A, f c₀))
         (π₁(B, g c₀))
         (π₁(C, c₀))
@@ -3857,7 +3866,7 @@ theorem pushoutDecode_encodeQuot_of_decodeAmalg_bijective
       α := by
   classical
   let x :
-      AmalgamatedFreeProduct
+      AmalgamatedWords
         (π₁(A, f c₀))
         (π₁(B, g c₀))
         (π₁(C, c₀))
@@ -3869,7 +3878,7 @@ theorem pushoutDecode_encodeQuot_of_decodeAmalg_bijective
     pushoutDecodeAmalg_encodeAmalg_of_decodeAmalg_bijective A B C f g c₀ α
   have hw :
       (Quot.mk _ (pushoutEncodeQuot_of_decodeAmalg_bijective A B C f g c₀ α) :
-          AmalgamatedFreeProduct
+          AmalgamatedWords
             (π₁(A, f c₀))
             (π₁(B, g c₀))
             (π₁(C, c₀))
@@ -3896,7 +3905,7 @@ theorem pushoutEncodeQuot_decode_of_decodeAmalg_bijective
   let α : π₁(Pushout A B C f g, Pushout.inl (f c₀)) :=
     pushoutDecode (A := A) (B := B) (C := C) (f := f) (g := g) c₀ w
   let x :
-      AmalgamatedFreeProduct
+      AmalgamatedWords
         (π₁(A, f c₀))
         (π₁(B, g c₀))
         (π₁(C, c₀))
@@ -3907,7 +3916,7 @@ theorem pushoutEncodeQuot_decode_of_decodeAmalg_bijective
     pushoutEncodeQuot_of_decodeAmalg_bijective A B C f g c₀ α
   have hw' :
       (Quot.mk _ w' :
-          AmalgamatedFreeProduct
+          AmalgamatedWords
             (π₁(A, f c₀))
             (π₁(B, g c₀))
             (π₁(C, c₀))
@@ -3930,7 +3939,7 @@ theorem pushoutEncodeQuot_decode_of_decodeAmalg_bijective
   have hxEq :
       x =
         (Quot.mk _ w :
-          AmalgamatedFreeProduct
+          AmalgamatedWords
             (π₁(A, f c₀))
             (π₁(B, g c₀))
             (π₁(C, c₀))
@@ -3940,7 +3949,7 @@ theorem pushoutEncodeQuot_decode_of_decodeAmalg_bijective
     exact hx.trans hx0.symm
   have hquot :
       (Quot.mk _ w' :
-          AmalgamatedFreeProduct
+          AmalgamatedWords
             (π₁(A, f c₀))
             (π₁(B, g c₀))
             (π₁(C, c₀))
@@ -3981,7 +3990,7 @@ noncomputable def seifertVanKampenEquiv
     [HasPushoutSVKEncodeDecode A B C f g c₀] :
     SimpleEquiv
       (π₁(Pushout A B C f g, Pushout.inl (f c₀)))
-      (AmalgamatedFreeProduct
+      (AmalgamatedWords
         (π₁(A, f c₀))
         (π₁(B, g c₀))
         (π₁(C, c₀))
@@ -3994,14 +4003,14 @@ noncomputable def seifertVanKampenEquiv
     induction α using Quot.ind with
     | _ p =>
       simp only [pushoutEncodeAmalg, pushoutEncodeQuot, pushoutDecodeAmalg,
-                 AmalgamatedFreeProduct.ofWord]
+                 AmalgamatedWords.ofWord]
       exact pushoutDecodeEncodeAxiom A B C f g c₀ p
   right_inv := by
     intro x
     induction x using Quot.ind with
     | _ w =>
       simp only [pushoutDecodeAmalg, pushoutEncodeAmalg, pushoutEncodeQuot,
-                 AmalgamatedFreeProduct.ofWord]
+                 AmalgamatedWords.ofWord]
       apply Quot.sound
       exact pushoutEncodeDecodeAxiom A B C f g c₀ w
 
@@ -4430,15 +4439,15 @@ end WedgeEncodeAPI
 
 1. `FreeProductWord`: unreduced words with letters in two types, with `concat`,
    `inverse` and `length`.  `isReduced` says that the sides alternate.
-2. `AmalgamatedFreeProduct`: words up to `i₁ h = i₂ h` alone.  It is a monoid, and
+2. `AmalgamatedWords`: words up to `i₁ h = i₂ h` alone.  It is a monoid, and
    `one_ne_inl` and `mul_inv_eq_one_iff` show that it is not a group.
 3. `FullAmalgamatedFreeProduct`: words up to `i₁ h = i₂ h` and the group laws of the
    factors.  This is the amalgamated free product of groups: the group laws are
    `mul_assoc'`, `one_mul'`, `mul_one'`, `mul_inv_cancel` and `inv_mul_cancel`, and the
    universal property is `lift`, `lift_mul`, `lift_inl`, `lift_inr` and `lift_unique`.
-4. `GeneratorWord`, with `FreeGroupOne` and `FreeGroupTwo`: unreduced words in
+4. `GeneratorWord`, with `OneGeneratorWord` and `TwoGeneratorWord`: unreduced words in
    generators and their inverses.  The free group is the quotient `FreeGroupOn`, and
-   `FreeGroupOne.freeGroupOnUnitEquivInt` identifies the one on one generator with `ℤ`.
+   `OneGeneratorWord.freeGroupOnUnitEquivInt` identifies the one on one generator with `ℤ`.
 
 **Decoding.**  `wedgeDecode`, `wedgeFreeProductDecode` and `pushoutDecode` turn a word
 into a loop, and `piOneInl` and `piOneInr` are the maps induced by the injections.
@@ -4461,6 +4470,111 @@ The Seifert-van Kampen theorem with nontrivial groups is
 `PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv`, whose target is
 `FullAmalgamatedFreeProduct`.
 -/
+
+/-! ## Former names
+
+The declarations of `AmalgamatedWords` and `OneGeneratorWord` under the former names of the
+two namespaces.  Those of the types themselves stand next to the types. -/
+
+@[deprecated AmalgamatedWords.ofWord (since := "2026-12-23"), reducible]
+alias AmalgamatedFreeProduct.ofWord := AmalgamatedWords.ofWord
+@[deprecated AmalgamatedWords.one (since := "2026-12-23"), reducible]
+alias AmalgamatedFreeProduct.one := AmalgamatedWords.one
+@[deprecated AmalgamatedWords.inl (since := "2026-12-23"), reducible]
+alias AmalgamatedFreeProduct.inl := AmalgamatedWords.inl
+@[deprecated AmalgamatedWords.inr (since := "2026-12-23"), reducible]
+alias AmalgamatedFreeProduct.inr := AmalgamatedWords.inr
+@[deprecated AmalgamatedWords.amalgamate (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.amalgamate := AmalgamatedWords.amalgamate
+@[deprecated AmalgamatedWords.mulWord (since := "2026-12-23"), reducible]
+alias AmalgamatedFreeProduct.mulWord := AmalgamatedWords.mulWord
+@[deprecated AmalgamatedWords.concat_respects_left (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.concat_respects_left := AmalgamatedWords.concat_respects_left
+@[deprecated AmalgamatedWords.concat_respects_right (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.concat_respects_right := AmalgamatedWords.concat_respects_right
+@[deprecated AmalgamatedWords.mulWordRight (since := "2026-12-23"), reducible]
+alias AmalgamatedFreeProduct.mulWordRight := AmalgamatedWords.mulWordRight
+@[deprecated AmalgamatedWords.mul (since := "2026-12-23"), reducible]
+alias AmalgamatedFreeProduct.mul := AmalgamatedWords.mul
+@[deprecated AmalgamatedWords.one_mul' (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.one_mul' := AmalgamatedWords.one_mul'
+@[deprecated AmalgamatedWords.mul_one' (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.mul_one' := AmalgamatedWords.mul_one'
+@[deprecated AmalgamatedWords.mul_assoc' (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.mul_assoc' := AmalgamatedWords.mul_assoc'
+@[deprecated AmalgamatedWords.inverse_respects_amalg (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.inverse_respects_amalg := AmalgamatedWords.inverse_respects_amalg
+@[deprecated AmalgamatedWords.inv (since := "2026-12-23"), reducible]
+alias AmalgamatedFreeProduct.inv := AmalgamatedWords.inv
+@[deprecated AmalgamatedWords.inv_one (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.inv_one := AmalgamatedWords.inv_one
+@[deprecated AmalgamatedWords.inv_mul (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.inv_mul := AmalgamatedWords.inv_mul
+@[deprecated AmalgamatedWords.length (since := "2026-12-23"), reducible]
+alias AmalgamatedFreeProduct.length := AmalgamatedWords.length
+@[deprecated AmalgamatedWords.length_one (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.length_one := AmalgamatedWords.length_one
+@[deprecated AmalgamatedWords.length_inl (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.length_inl := AmalgamatedWords.length_inl
+@[deprecated AmalgamatedWords.length_inr (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.length_inr := AmalgamatedWords.length_inr
+@[deprecated AmalgamatedWords.length_mul (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.length_mul := AmalgamatedWords.length_mul
+@[deprecated AmalgamatedWords.length_eq_zero_iff (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.length_eq_zero_iff := AmalgamatedWords.length_eq_zero_iff
+@[deprecated AmalgamatedWords.one_ne_inl (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.one_ne_inl := AmalgamatedWords.one_ne_inl
+@[deprecated AmalgamatedWords.one_ne_inr (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.one_ne_inr := AmalgamatedWords.one_ne_inr
+@[deprecated AmalgamatedWords.eq_one_of_mul_eq_one (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.eq_one_of_mul_eq_one := AmalgamatedWords.eq_one_of_mul_eq_one
+@[deprecated AmalgamatedWords.mul_inv_eq_one_iff (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.mul_inv_eq_one_iff := AmalgamatedWords.mul_inv_eq_one_iff
+@[deprecated AmalgamatedWords.toFull (since := "2026-12-23"), reducible]
+alias AmalgamatedFreeProduct.toFull := AmalgamatedWords.toFull
+@[deprecated AmalgamatedWords.toFull_surjective (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.toFull_surjective := AmalgamatedWords.toFull_surjective
+@[deprecated AmalgamatedWords.toFull_not_injective (since := "2026-12-23")]
+alias AmalgamatedFreeProduct.toFull_not_injective := AmalgamatedWords.toFull_not_injective
+
+@[deprecated OneGeneratorWord.toInt (since := "2026-12-23"), reducible]
+alias FreeGroupOne.toInt := OneGeneratorWord.toInt
+@[deprecated OneGeneratorWord.ofNat (since := "2026-12-23"), reducible]
+alias FreeGroupOne.ofNat := OneGeneratorWord.ofNat
+@[deprecated OneGeneratorWord.ofNegNat (since := "2026-12-23"), reducible]
+alias FreeGroupOne.ofNegNat := OneGeneratorWord.ofNegNat
+@[deprecated OneGeneratorWord.toInt_gen (since := "2026-12-23")]
+alias FreeGroupOne.toInt_gen := OneGeneratorWord.toInt_gen
+@[deprecated OneGeneratorWord.toInt_genInv (since := "2026-12-23")]
+alias FreeGroupOne.toInt_genInv := OneGeneratorWord.toInt_genInv
+@[deprecated OneGeneratorWord.toInt_concat (since := "2026-12-23")]
+alias FreeGroupOne.toInt_concat := OneGeneratorWord.toInt_concat
+@[deprecated OneGeneratorWord.toInt_mul (since := "2026-12-23")]
+alias FreeGroupOne.toInt_mul := OneGeneratorWord.toInt_mul
+@[deprecated OneGeneratorWord.toInt_ofNat (since := "2026-12-23")]
+alias FreeGroupOne.toInt_ofNat := OneGeneratorWord.toInt_ofNat
+@[deprecated OneGeneratorWord.toInt_ofNegNat (since := "2026-12-23")]
+alias FreeGroupOne.toInt_ofNegNat := OneGeneratorWord.toInt_ofNegNat
+@[deprecated OneGeneratorWord.toInt_not_injective (since := "2026-12-23")]
+alias FreeGroupOne.toInt_not_injective := OneGeneratorWord.toInt_not_injective
+@[deprecated OneGeneratorWord.ofInt (since := "2026-12-23"), reducible]
+alias FreeGroupOne.ofInt := OneGeneratorWord.ofInt
+@[deprecated OneGeneratorWord.toInt_ofInt (since := "2026-12-23")]
+alias FreeGroupOne.toInt_ofInt := OneGeneratorWord.toInt_ofInt
+@[deprecated OneGeneratorWord.toInt_cancel (since := "2026-12-23")]
+alias FreeGroupOne.toInt_cancel := OneGeneratorWord.toInt_cancel
+@[deprecated OneGeneratorWord.ofWord_eq_ofInt (since := "2026-12-23")]
+alias FreeGroupOne.ofWord_eq_ofInt := OneGeneratorWord.ofWord_eq_ofInt
+@[deprecated OneGeneratorWord.freeGroupOnUnitEquivInt (since := "2026-12-23"), reducible]
+alias FreeGroupOne.freeGroupOnUnitEquivInt := OneGeneratorWord.freeGroupOnUnitEquivInt
+@[deprecated OneGeneratorWord.freeGroupOnUnitEquivInt_mul (since := "2026-12-23")]
+alias FreeGroupOne.freeGroupOnUnitEquivInt_mul := OneGeneratorWord.freeGroupOnUnitEquivInt_mul
+@[deprecated OneGeneratorWord.toInt_eq_iff (since := "2026-12-23")]
+alias FreeGroupOne.toInt_eq_iff := OneGeneratorWord.toInt_eq_iff
+@[deprecated OneGeneratorWord.eq_ofInt_of_isFreelyReduced (since := "2026-12-23")]
+alias FreeGroupOne.eq_ofInt_of_isFreelyReduced := OneGeneratorWord.eq_ofInt_of_isFreelyReduced
+@[deprecated OneGeneratorWord.eq_of_toInt_eq (since := "2026-12-23")]
+alias FreeGroupOne.eq_of_toInt_eq := OneGeneratorWord.eq_of_toInt_eq
 
 end CompPath
 end Path

@@ -11,7 +11,7 @@ This module develops the Postnikov tower for computational paths:
 3. **τ₁ recovers π₁** – `τ 1 A a ≃ π₁(A,a)` by `SimpleEquiv`, since both
    are `LoopQuot A a`.
 4. **Functions on the stages** – `RwEq`-invariant loop data descends to maps on
-   truncation stages.  The names say "k-invariant", but these are not the
+   truncation stages (`StageFunction`).  These are not the
    classical k-invariants, which are cohomology classes of a stage with
    coefficients in the next homotopy group and determine the next stage; for
    those, on topological spaces, see
@@ -35,6 +35,7 @@ import ComputationalPaths.Path.Homotopy.FundamentalGroup
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.CompPath.CircleCompPath
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path.Homotopy.PostnikovTower
 
@@ -234,12 +235,12 @@ noncomputable def postnikovStageOneEquivPiOne_right_inv_path {A : Type u}
 
 /-! ## Section 4 – functions on the stages
 
-The structures below keep the name k-invariant.  They contain a function on a stage and no
-cohomology class, and they don't determine the next stage. -/
+The structures below contain a function on a stage.  They are not k-invariants: they
+contain no cohomology class and don't determine the next stage. -/
 
 /-- An `RwEq`-invariant function on loops.  This is what is needed to define a function on the
-stage `n+1`; it is not a classical k-invariant. -/
-structure KInvariantData (A : Type u) (a : A) (n : Nat) where
+stage `n+1`. -/
+structure StageFunctionData (A : Type u) (a : A) (n : Nat) where
   /-- Coefficient type. -/
   coeff : Type u
   /-- The raw map on loops. -/
@@ -249,8 +250,8 @@ structure KInvariantData (A : Type u) (a : A) (n : Nat) where
 
 /-- A function on stage `n+1`, together with its compatibility with the right unit expressed as a
     `Path`.  Every function has this compatibility, because `[p · refl] = [p]` in the stage, and
-    every such function is constant (`KInvariant.constant`).  It is not a classical k-invariant. -/
-structure KInvariant (A : Type u) (a : A) (n : Nat) where
+    every such function is constant (`StageFunction.constant`). -/
+structure StageFunction (A : Type u) (a : A) (n : Nat) where
   /-- Coefficient type. -/
   coeff : Type u
   /-- The descended map on the quotient stage. -/
@@ -263,8 +264,8 @@ structure KInvariant (A : Type u) (a : A) (n : Nat) where
         (classMap (truncClass (n + 1) p))
 
 /-- Any `RwEq`-invariant function on loops descends to a function on `τ_{n+1}`. -/
-noncomputable def KInvariantData.toKInvariant {A : Type u} {a : A} {n : Nat}
-    (K : KInvariantData A a n) : KInvariant A a n where
+noncomputable def StageFunctionData.toStageFunction {A : Type u} {a : A} {n : Nat}
+    (K : StageFunctionData A a n) : StageFunction A a n where
   coeff := K.coeff
   classMap := Quot.lift K.onLoop (by
     intro p q hpq
@@ -274,8 +275,8 @@ noncomputable def KInvariantData.toKInvariant {A : Type u} {a : A} {n : Nat}
     exact Path.stepChain (K.respects_rweq (rweq_of_step (Step.trans_refl_right p)))
 
 /-- The quotient map from loops to stage `n+1`, as data for a function on that stage. -/
-noncomputable def canonicalKInvariantData (A : Type u) (a : A) (n : Nat) :
-    KInvariantData A a n where
+noncomputable def canonicalStageFunctionData (A : Type u) (a : A) (n : Nat) :
+    StageFunctionData A a n where
   coeff := τ (n + 1) A a
   onLoop := fun p => truncClass (n + 1) p
   respects_rweq := by
@@ -283,13 +284,13 @@ noncomputable def canonicalKInvariantData (A : Type u) (a : A) (n : Nat) :
     exact Quot.sound (⟨hpq⟩ : RwEqProp p q)
 
 /-- The identity function of stage `n+1`. -/
-noncomputable def canonicalKInvariant (A : Type u) (a : A) (n : Nat) :
-    KInvariant A a n :=
-  (canonicalKInvariantData A a n).toKInvariant
+noncomputable def canonicalStageFunction (A : Type u) (a : A) (n : Nat) :
+    StageFunction A a n :=
+  (canonicalStageFunctionData A a n).toStageFunction
 
 /-- The bonding map from stage `n+2` to stage `n+1` as a function on stage `n+2`. -/
-noncomputable def bondingKInvariant (A : Type u) (a : A) (n : Nat) :
-    KInvariant A a (n + 1) where
+noncomputable def bondingStageFunction (A : Type u) (a : A) (n : Nat) :
+    StageFunction A a (n + 1) where
   coeff := τ (n + 1) A a
   classMap := postnikovProjection A a (n + 1)
   rightUnitCompat := by
@@ -308,8 +309,8 @@ theorem tau_eq {A : Type u} {a : A} (n : Nat) (x y : τ n A a) : x = y := by
       | zero => exact Quot.sound trivial
       | succ n => exact Quot.sound (⟨QuotientPathInduction.rweqAny p q⟩ : RwEqProp p q)
 
-/-- The function in a `KInvariant` is constant, because the stage has one element. -/
-theorem KInvariant.constant {A : Type u} {a : A} {n : Nat} (K : KInvariant A a n)
+/-- The function in a `StageFunction` is constant, because the stage has one element. -/
+theorem StageFunction.constant {A : Type u} {a : A} {n : Nat} (K : StageFunction A a n)
     (x y : τ (n + 1) A a) : K.classMap x = K.classMap y :=
   _root_.congrArg K.classMap (tau_eq (n + 1) x y)
 
@@ -379,5 +380,25 @@ theorem circlePresented_proj_not_injective :
       ((_root_.congrArg circlePresentedStageOne.{u}.toFun (h _ _)).trans
         (circlePresentedStageOne.{u}.right_inv 1))
   exact absurd h01 (by decide)
+
+/-! ## Former names
+
+None of these is a k-invariant.  For k-invariants of topological spaces see
+`Topology.EilenbergMacLanePostnikov.KInvariantData`. -/
+
+@[deprecated StageFunctionData (since := "2026-12-23"), reducible]
+alias KInvariantData := StageFunctionData
+@[deprecated StageFunctionData.toStageFunction (since := "2026-12-23"), reducible]
+alias KInvariantData.toKInvariant := StageFunctionData.toStageFunction
+@[deprecated StageFunction (since := "2026-12-23"), reducible]
+alias KInvariant := StageFunction
+@[deprecated StageFunction.constant (since := "2026-12-23")]
+alias KInvariant.constant := StageFunction.constant
+@[deprecated canonicalStageFunctionData (since := "2026-12-23"), reducible]
+alias canonicalKInvariantData := canonicalStageFunctionData
+@[deprecated canonicalStageFunction (since := "2026-12-23"), reducible]
+alias canonicalKInvariant := canonicalStageFunction
+@[deprecated bondingStageFunction (since := "2026-12-23"), reducible]
+alias bondingKInvariant := bondingStageFunction
 
 end ComputationalPaths.Path.Homotopy.PostnikovTower

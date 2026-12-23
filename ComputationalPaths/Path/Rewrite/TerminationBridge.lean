@@ -39,6 +39,7 @@ import ComputationalPaths.Path.Rewrite.Confluence
 import ComputationalPaths.Path.Rewrite.Termination
 import ComputationalPaths.Path.Rewrite.Normalization
 import ComputationalPaths.Path.Rewrite.CriticalPairs
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -242,20 +243,27 @@ theorem trans_assoc_complexity (p : Path a b) (q : Path b c) (r : Path c d) :
 /-! ## The rank measure and path length -/
 
 /-- `pathTerm p` holds the step length of `p` as its symbol. -/
-theorem rpo_pathTerm_measure (p : Path a b) :
+theorem rank_pathTerm_eq (p : Path a b) :
     RecursivePathOrdering.LNDEQ.pathTerm p =
       { symbol := RecursivePathOrdering.Symbol.pathLen (Path.stepsLength p)
       , pathLenSum := 0 } := rfl
 
 /-- The canonical term has measure 0. -/
-theorem rpo_canonical_measure :
+theorem rank_canonical_measure :
     RecursivePathOrdering.canonicalTerm.measure = 0 := by
   simp [RecursivePathOrdering.canonicalTerm, RecursivePathOrdering.Term.measure]
 
 /-- Every instantiation has positive measure. -/
-theorem rpo_inst_pos (i : Instantiation) :
-    0 < (RecursivePathOrdering.LNDEQ.instRpoTerm i).measure :=
+theorem rank_inst_pos (i : Instantiation) :
+    0 < (RecursivePathOrdering.LNDEQ.instRankTerm i).measure :=
   instMeasure_pos i
+
+@[deprecated rank_pathTerm_eq (since := "2026-12-23")]
+alias rpo_pathTerm_measure := rank_pathTerm_eq
+@[deprecated rank_canonical_measure (since := "2026-12-23")]
+alias rpo_canonical_measure := rank_canonical_measure
+@[deprecated rank_inst_pos (since := "2026-12-23")]
+alias rpo_inst_pos := rank_inst_pos
 
 /-! ## Trace length and the path operations -/
 

@@ -5,6 +5,8 @@ This module defines the simply typed lambda calculus with base, arrow, product a
 unit types: de Bruijn terms, renaming, substitution, typing and reduction.
 
 * `HasType.rename`, `HasType.subst`: typing is stable under renaming and substitution.
+* `infer`, `infer_eq_some_iff`: type inference, which finds exactly the types given by the
+  typing rules; so a term has at most one type (`HasType.unique`) and typing is decidable.
 * `preservation`: a reduction step keeps the type.
 * `red1_parred`: a reduction step is a parallel reduction.
 
@@ -136,6 +138,145 @@ theorem HasType.subst1 {Gam : Ctx} {A B : Ty} {b : Tm (Gam.length + 1)} {s : Tm 
     HasType Gam (TypeTheorySyntaxDeep.subst1 s b) B :=
   hb.subst _ (Fin.cases hs (fun _ => .var rfl))
 
+/-! ## Type inference -/
+
+/-- The type of a term, if it has one, where `g` gives the types of the variables. -/
+def inferWith : Tm n → (Fin n → Ty) → Option Ty
+  | .var i, g => some (g i)
+  | .app s t, g =>
+    match inferWith s g, inferWith t g with
+    | some (.arrow A B), some C => if A = C then some B else none
+    | _, _ => none
+  | .lam A b, g => (inferWith b (Fin.cases A g)).map (.arrow A)
+  | .pair s t, g =>
+    match inferWith s g, inferWith t g with
+    | some A, some B => some (.prod A B)
+    | _, _ => none
+  | .fst p, g =>
+    match inferWith p g with
+    | some (.prod A _) => some A
+    | _ => none
+  | .snd p, g =>
+    match inferWith p g with
+    | some (.prod _ B) => some B
+    | _ => none
+  | .unit, _ => some .unit
+
+/-- The type of a term in a context, if it has one. -/
+def infer (Gam : Ctx) (t : Tm Gam.length) : Option Ty := inferWith t Gam.get
+
+theorem get_cons (A : Ty) (Gam : Ctx) :
+    (A :: Gam).get = (Fin.cases A Gam.get : Fin (Gam.length + 1) → Ty) :=
+  funext (Fin.cases rfl fun _ => rfl)
+
+/-- Inference finds the type of every typed term. -/
+theorem HasType.infer_eq {Gam : Ctx} {t : Tm Gam.length} {A : Ty} (h : HasType Gam t A) :
+    infer Gam t = some A := by
+  induction h with
+  | var h => exact _root_.congrArg some h
+  | lam _ ih =>
+    rw [infer, get_cons] at ih
+    simp only [infer, inferWith]
+    exact _root_.congrArg (Option.map _) ih
+  | _ => simp_all [infer, inferWith]
+
+/-- `HasType.of_infer` for a term whose number of variables is only propositionally the length of
+the context, which is the form in which the induction goes through. -/
+private theorem hasType_of_infer_aux {n : Nat} (t : Tm n) :
+    ∀ (Gam : Ctx) (e : n = Gam.length) (A : Ty),
+      infer Gam (e ▸ t) = some A → HasType Gam (e ▸ t) A := by
+  induction t with
+  | var i =>
+    intro Gam e A h; subst e
+    simp only [infer, inferWith, Option.some.injEq] at h
+    exact .var h
+  | unit =>
+    intro Gam e A h; subst e
+    simp only [infer, inferWith, Option.some.injEq] at h
+    exact h ▸ .unit
+  | lam B b ih =>
+    intro Gam e A h; subst e
+    simp only [infer, inferWith, Option.map_eq_some_iff] at h
+    obtain ⟨C, hC, rfl⟩ := h
+    exact .lam (ih (B :: Gam) rfl C (by rw [infer, get_cons]; exact hC))
+  | app s t ihs iht =>
+    intro Gam e A h; subst e
+    simp only [infer, inferWith] at h
+    split at h
+    · rename_i hs ht
+      split at h
+      · rename_i hAC
+        subst hAC; cases h
+        exact .app (ihs Gam rfl _ hs) (iht Gam rfl _ ht)
+      · cases h
+    · cases h
+  | pair s t ihs iht =>
+    intro Gam e A h; subst e
+    simp only [infer, inferWith] at h
+    split at h
+    · rename_i hs ht
+      cases h
+      exact .pair (ihs Gam rfl _ hs) (iht Gam rfl _ ht)
+    · cases h
+  | fst p ih =>
+    intro Gam e A h; subst e
+    simp only [infer, inferWith] at h
+    split at h
+    · rename_i hp
+      cases h
+      exact .fst (ih Gam rfl _ hp)
+    · cases h
+  | snd p ih =>
+    intro Gam e A h; subst e
+    simp only [infer, inferWith] at h
+    split at h
+    · rename_i hp
+      cases h
+      exact .snd (ih Gam rfl _ hp)
+    · cases h
+
+/-- An inferred type is a type of the term. -/
+theorem HasType.of_infer {Gam : Ctx} {t : Tm Gam.length} {A : Ty}
+    (h : infer Gam t = some A) : HasType Gam t A :=
+  hasType_of_infer_aux t Gam rfl A h
+
+/-- Type inference agrees with the typing rules. -/
+theorem infer_eq_some_iff {Gam : Ctx} {t : Tm Gam.length} {A : Ty} :
+    infer Gam t = some A ↔ HasType Gam t A :=
+  ⟨.of_infer, fun h => h.infer_eq⟩
+
+/-- Inference fails exactly on the terms without a type. -/
+theorem infer_eq_none_iff {Gam : Ctx} {t : Tm Gam.length} :
+    infer Gam t = none ↔ ∀ A, ¬ HasType Gam t A := by
+  simp only [Option.eq_none_iff_forall_ne_some, ne_eq, infer_eq_some_iff]
+
+/-- A term has at most one type. -/
+theorem HasType.unique {Gam : Ctx} {t : Tm Gam.length} {A B : Ty}
+    (hA : HasType Gam t A) (hB : HasType Gam t B) : A = B :=
+  Option.some.inj (hA.infer_eq.symm.trans hB.infer_eq)
+
+/-- Typing is decidable. -/
+instance HasType.decidable (Gam : Ctx) (t : Tm Gam.length) (A : Ty) :
+    Decidable (HasType Gam t A) :=
+  decidable_of_iff _ infer_eq_some_iff
+
+/-- The type of the swap of a pair. -/
+theorem infer_swap (A B : Ty) :
+    infer [] (.lam (.prod A B) (.pair (.snd (.var 0)) (.fst (.var 0)))) =
+      some (.arrow (.prod A B) (.prod B A)) := rfl
+
+/-- Self-application `λ. x₀ x₀` has no type, whatever the type of its variable. -/
+theorem infer_self_app (A : Ty) : infer [] (.lam A (.app (.var 0) (.var 0))) = none := by
+  rw [infer_eq_none_iff]
+  intro B h
+  cases h with
+  | lam h =>
+    cases h with
+    | app hs ht =>
+      have h := _root_.congrArg sizeOf (hs.unique ht)
+      simp only [Ty.arrow.sizeOf_spec] at h
+      omega
+
 /-! ## Reduction -/
 
 inductive Red1 : Tm n → Tm n → Prop where
@@ -170,6 +311,17 @@ theorem preservation : ∀ {Gam : Ctx} {s t : Tm Gam.length} {A : Ty},
   | _, _, _, _, .pairR r, .pair hs ht => .pair hs (preservation r ht)
   | _, _, _, _, .fstCong r, .fst h => .fst (preservation r h)
   | _, _, _, _, .sndCong r, .snd h => .snd (preservation r h)
+
+/-- A reduction step keeps the inferred type.  The converse fails: a term without a type can reduce
+to one with a type, see `infer_not_reflected`. -/
+theorem infer_of_red1 {Gam : Ctx} {s t : Tm Gam.length} {A : Ty} (r : Red1 s t)
+    (h : infer Gam s = some A) : infer Gam t = some A :=
+  (preservation r (.of_infer h)).infer_eq
+
+/-- `fst (unit, unit unit)` has no type, and it reduces to `unit`. -/
+theorem infer_not_reflected : ∃ s t : Tm ([] : Ctx).length,
+    Red1 s t ∧ infer [] s = none ∧ infer [] t = some .unit :=
+  ⟨.fst (.pair .unit (.app .unit .unit)), .unit, .fstBeta, rfl, rfl⟩
 
 /-- Parallel reduction. -/
 inductive ParRed : Tm n → Tm n → Prop where
