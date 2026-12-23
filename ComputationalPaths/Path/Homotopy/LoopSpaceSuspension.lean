@@ -9,6 +9,13 @@ constructed in `LoopSpaceAdjunction`.
 
 - `loopSpaceSuspensionAdjunction`: Path-based equivalence for the adjunction
 - `unit`, `counit`: adjunction unit and counit maps
+- `suspension_subsingleton_iff`: the suspension has one element exactly if there is a point to glue
+- `subsingleton_maps_out`, `subsingleton_maps_in`: both sides of the adjunction have one element
+- `no_equiv_raw_loops`: with raw loops in place of equalities there is no such bijection
+
+The suspension is a quotient of two points, so it has one element as soon as `X` has a point. The
+loops in `omegaEqPointed` are equalities, so there is one of them. The adjunction is therefore a
+bijection between two sets of one element.
 
 ## References
 
@@ -93,23 +100,6 @@ theorem simpleEquiv_to_path_invFun {α : Type u} {β : Type v} (e : SimpleEquiv 
     (simpleEquivToPathSimpleEquiv e).invFun y = e.invFun y := by
   rfl
 
-/-- The adjunction forward map applied to a pointed map yields a pointed map. -/
-theorem adjunction_toFun_type (X Y : SuspensionLoop.Pointed)
-    (f : PointedMap (sigmaPointed X) Y) :
-    (loopSpaceSuspensionAdjunction X Y).toFun f =
-      (loopSpaceSuspensionAdjunction X Y).toFun f := by
-  rfl
-
-/-- The unit map has the correct type signature. -/
-theorem unit_type (X : SuspensionLoop.Pointed) :
-    (unit X).toFun = (unit X).toFun := by
-  rfl
-
-/-- The counit map has the correct type signature. -/
-theorem counit_type (Y : SuspensionLoop.Pointed) :
-    (counit Y).toFun = (counit Y).toFun := by
-  rfl
-
 /-- The adjunction round-trip on the forward direction. -/
 noncomputable def adjunction_roundtrip_forward (X Y : SuspensionLoop.Pointed)
     (f : PointedMap (sigmaPointed X) Y) :
@@ -131,48 +121,67 @@ noncomputable def pathSimpleEquivId (α : Type u) : PathSimpleEquiv α α :=
     left_inv := fun x => Path.refl x
     right_inv := fun x => Path.refl x }
 
+/-! ## What the two sides are -/
+
+/-- Without points to glue, north and south are different. -/
+theorem north_ne_south {X : Type u} (hX : ¬ Nonempty X) :
+    (Suspension.north : Suspension X) ≠ Suspension.south := by
+  intro h
+  let side : Suspension X → Bool :=
+    Quot.lift (fun s => Sum.elim (fun _ => true) (fun _ => false) s)
+      (by
+        intro a b r
+        cases r with
+        | glue c => exact absurd ⟨c⟩ hX)
+  exact Bool.noConfusion (_root_.congrArg side h)
+
+/-- The suspension has at most one element exactly if `X` has a point. -/
+theorem suspension_subsingleton_iff (X : Type u) :
+    Subsingleton (Suspension X) ↔ Nonempty X := by
+  constructor
+  · intro h
+    exact Classical.byContradiction fun hX => north_ne_south hX (Subsingleton.elim _ _)
+  · rintro ⟨x⟩
+    exact LoopSpaceAdjunction.suspension_subsingleton ⟨X, x⟩
+
+/-- There is one pointed map out of a suspension. -/
+theorem subsingleton_maps_out (X Y : SuspensionLoop.Pointed) :
+    Subsingleton (PointedMap (sigmaPointed X) Y) := by
+  refine ⟨fun f g => ?_⟩
+  haveI := LoopSpaceAdjunction.suspension_subsingleton X
+  apply PointedMap.ext
+  funext x
+  rw [Subsingleton.elim x (sigmaPointed X).pt, f.map_pt, g.map_pt]
+
+/-- There is one pointed map into the loops given by equalities. -/
+theorem subsingleton_maps_in (X Y : SuspensionLoop.Pointed) :
+    Subsingleton (PointedMap X (omegaEqPointed Y)) := inferInstance
+
+/-- Two pointed maps from `Bool` to the raw loops of a point: the second takes `false` to a loop
+with one step. -/
+noncomputable def boolToLoops (b : Bool) :
+    PointedMap ⟨Bool, true⟩ (loopPointed ⟨Unit, ()⟩) where
+  toFun x := if x = true ∨ b = true then Path.refl () else Path.stepChain rfl
+  map_pt := if_pos (Or.inl rfl)
+
+theorem boolToLoops_ne : boolToLoops true ≠ boolToLoops false := by
+  intro h
+  have h' := _root_.congrArg (fun f => (f.toFun false).steps.length) h
+  simp [boolToLoops] at h'
+
+/-- For raw loops there is no adjunction: there is one pointed map from the suspension of `Bool` to
+the point, and there are several from `Bool` to the raw loops of the point. -/
+theorem no_equiv_raw_loops :
+    ¬ Nonempty (PathSimpleEquiv (PointedMap (sigmaPointed ⟨Bool, true⟩) ⟨Unit, ()⟩)
+      (PointedMap ⟨Bool, true⟩ (loopPointed ⟨Unit, ()⟩))) := by
+  rintro ⟨e⟩
+  haveI := subsingleton_maps_out ⟨Bool, true⟩ ⟨Unit, ()⟩
+  apply boolToLoops_ne
+  rw [← (e.right_inv (boolToLoops true)).toEq, ← (e.right_inv (boolToLoops false)).toEq,
+    Subsingleton.elim (e.invFun (boolToLoops true)) (e.invFun (boolToLoops false))]
+
 end LoopSpaceSuspension
 end Homotopy
 
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def homotopyLoopSpaceSuspensionAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def homotopyLoopSpaceSuspensionComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def homotopyLoopSpaceSuspensionInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def homotopyLoopSpaceSuspensionTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (homotopyLoopSpaceSuspensionAssoc a b c) (homotopyLoopSpaceSuspensionInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def homotopyLoopSpaceSuspensionCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (homotopyLoopSpaceSuspensionTwoStep a b c) (Path.symm (homotopyLoopSpaceSuspensionTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (homotopyLoopSpaceSuspensionTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def homotopyLoopSpaceSuspensionAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end Path
 end ComputationalPaths

@@ -12,6 +12,13 @@ A companion decomposition structure adds sections that split each bond.
 - `postnikovSystem`: the canonical (identity) system
 - `PostnikovDecomposition`: sections that split the bonds
 - `bondFiber`: Path-based fiber of a bonding map
+- `decomposition_iff`: a system has a decomposition exactly if its bonds are surjective
+- `prefixTower`: the finite prefixes of a sequence of bits. The tower determines the sequence, no
+  stage does, and each fiber of a bond has two points
+- `collapsedTower_no_decomposition`: a system over the point without a decomposition
+
+Nothing here asks a stage to be truncated, so these are towers of types under `A`, and the
+homotopy groups of the stages play no role.
 
 ## References
 
@@ -21,6 +28,7 @@ A companion decomposition structure adds sections that split each bond.
 
 import ComputationalPaths.Path.Homotopy.PostnikovTower
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Data.Fin.Tuple.Basic
 
 namespace ComputationalPaths
 namespace Path
@@ -99,142 +107,97 @@ add a decomposition structure with sections, and package the fibers together
 with canonical points coming from sections.
 -/
 
-/-! ## Theorems -/
+/-! ## Which systems have a decomposition -/
 
-/-- The canonical Postnikov system stages are all equal to `A`. -/
-@[simp] theorem postnikovSystem_stage (A : Type u) (n : Nat) :
-    (postnikovSystem A).stage n = A := by
-  rfl
+/-- A system has a decomposition exactly if all its bonds are surjective. -/
+theorem decomposition_iff {A : Type u} (P : PostnikovSystem A) :
+    (∃ D : PostnikovDecomposition A, D.toPostnikovSystem = P) ↔
+      ∀ n, Function.Surjective (P.bond n) := by
+  constructor
+  · rintro ⟨D, rfl⟩ n x
+    exact ⟨D.sectionMap n x, (D.section_left n x).toEq⟩
+  · intro h
+    exact ⟨{ P with
+      sectionMap := fun n x => Classical.choose (h n x)
+      section_left := fun n x => Path.stepChain (Classical.choose_spec (h n x)) }, rfl⟩
 
-/-- Path witness for the canonical stage identification. -/
-noncomputable def postnikovSystem_stage_path (A : Type u) (n : Nat) :
-    Path ((postnikovSystem A).stage n) A :=
-  Path.stepChain (postnikovSystem_stage A n)
+/-- The bond fiber over a point is inhabited exactly if the point is in the image of the bond. -/
+theorem bondFiber_nonempty_iff {A : Type u} (P : PostnikovSystem A) (n : Nat) (x : P.stage n) :
+    Nonempty (bondFiber P n x) ↔ ∃ y, P.bond n y = x :=
+  ⟨fun ⟨y⟩ => ⟨y.1, y.2.toEq⟩, fun ⟨y, h⟩ => ⟨⟨y, Path.stepChain h⟩⟩⟩
 
-/-- The bond of the canonical system is the identity. -/
-theorem postnikovSystem_bond_id (A : Type u) (n : Nat) (a : A) :
-    (postnikovSystem A).bond n a = a := by
-  rfl
+/-! ## The prefixes of a sequence of bits -/
 
-/-- Path witness that the canonical bond map is the identity. -/
-noncomputable def postnikovSystem_bond_id_path (A : Type u) (n : Nat) (a : A) :
-    Path ((postnikovSystem A).bond n a) a :=
-  Path.stepChain (postnikovSystem_bond_id A n a)
+/-- Stage `n` holds the first `n` bits of a sequence, and a bond forgets the last bit. -/
+noncomputable def prefixTower : PostnikovSystem (Nat → Bool) where
+  stage n := Fin n → Bool
+  proj _ s i := s i
+  bond _ t i := t i.castSucc
+  bond_comm _ _ := Path.refl _
 
-/-- Bond compatibility in the canonical system is witnessed by refl. -/
-theorem postnikovSystem_bond_comm_is_refl (A : Type u) (n : Nat) (a : A) :
-    (postnikovSystem A).bond_comm n a = Path.refl a := by
-  rfl
+/-- The prefixes determine the sequence. -/
+theorem prefixTower_separates {s t : Nat → Bool}
+    (h : ∀ n, prefixTower.proj n s = prefixTower.proj n t) : s = t :=
+  funext fun n => congrFun (h (n + 1)) (Fin.last n)
 
-/-- Path witness for canonical bond compatibility. -/
-noncomputable def postnikovSystem_bond_comm_is_refl_path (A : Type u) (n : Nat) (a : A) :
-    Path ((postnikovSystem A).bond_comm n a) (Path.refl a) :=
-  Path.stepChain (postnikovSystem_bond_comm_is_refl A n a)
+/-- No single stage determines the sequence. -/
+theorem prefixTower_stage_not_injective (n : Nat) :
+    ¬ Function.Injective (prefixTower.proj n) := by
+  intro h
+  have h' : (fun _ => false : Nat → Bool) = fun k => decide (k = n) := by
+    refine h (funext fun i => ?_)
+    show false = decide ((i : Nat) = n)
+    exact (decide_eq_false (Nat.ne_of_lt i.2)).symm
+  have := congrFun h' n
+  simp at this
 
-/-- The canonical decomposition section is the identity. -/
-theorem postnikovDecomposition_section_id (A : Type u) (n : Nat) (a : A) :
-    (postnikovDecomposition A).sectionMap n a = a := by
-  rfl
+/-- Two extensions of a prefix, one for each value of the new bit. -/
+noncomputable def extendPrefix (n : Nat) (t : Fin n → Bool) (b : Bool) :
+    bondFiber prefixTower n t :=
+  ⟨Fin.snoc (α := fun _ => Bool) t b, Path.stepChain (funext fun i => by
+    show Fin.snoc (α := fun _ => Bool) t b i.castSucc = t i
+    simp)⟩
 
-/-- Path witness that the canonical section is the identity. -/
-noncomputable def postnikovDecomposition_section_id_path (A : Type u) (n : Nat) (a : A) :
-    Path ((postnikovDecomposition A).sectionMap n a) a :=
-  Path.stepChain (postnikovDecomposition_section_id A n a)
+/-- The two extensions are different. -/
+theorem extendPrefix_injective (n : Nat) (t : Fin n → Bool) :
+    Function.Injective (extendPrefix n t) := by
+  intro b c h
+  have h' : Fin.snoc (α := fun _ => Bool) t b (Fin.last n) =
+      Fin.snoc (α := fun _ => Bool) t c (Fin.last n) :=
+    congrFun (_root_.congrArg Sigma.fst h) (Fin.last n)
+  simpa using h'
 
-/-- Section left-inverse in the canonical decomposition is refl. -/
-theorem postnikovDecomposition_section_left_is_refl (A : Type u) (n : Nat) (x : A) :
-    (postnikovDecomposition A).section_left n x = Path.refl x := by
-  rfl
+/-- The prefix tower has a decomposition: new bits can be chosen freely. -/
+theorem prefixTower_has_decomposition :
+    ∃ D : PostnikovDecomposition (Nat → Bool), D.toPostnikovSystem = prefixTower :=
+  (decomposition_iff _).2 fun n t => ⟨(extendPrefix n t false).1, (extendPrefix n t false).2.toEq⟩
 
-/-- Path witness for the canonical section left-inverse. -/
-noncomputable def postnikovDecomposition_section_left_is_refl_path
-    (A : Type u) (n : Nat) (x : A) :
-    Path ((postnikovDecomposition A).section_left n x) (Path.refl x) :=
-  Path.stepChain (postnikovDecomposition_section_left_is_refl A n x)
+/-! ## A system without a decomposition -/
 
-/-- The bond fiber at a canonical system projection is `Sigma` over a refl path. -/
-theorem bondFiber_canonical_type (A : Type u) (n : Nat) (a : A) :
-    bondFiber (postnikovSystem A) n a =
-      Sigma (fun y : A => Path y a) := by
-  rfl
+/-- The point over a stage with two elements: the first bond misses `false`. -/
+noncomputable def collapsedTower : PostnikovSystem Unit where
+  stage n := match n with
+    | 0 => Bool
+    | _ + 1 => Unit
+  proj n _ := match n with
+    | 0 => true
+    | _ + 1 => ()
+  bond n _ := match n with
+    | 0 => true
+    | _ + 1 => ()
+  bond_comm n _ := match n with
+    | 0 => Path.refl true
+    | _ + 1 => Path.refl ()
 
-/-- Path witness for the canonical bond-fiber type. -/
-noncomputable def bondFiber_canonical_type_path (A : Type u) (n : Nat) (a : A) :
-    Path (bondFiber (postnikovSystem A) n a) (Sigma (fun y : A => Path y a)) :=
-  Path.stepChain (bondFiber_canonical_type A n a)
-
-/-- The fiber section of the canonical decomposition yields the identity point. -/
-theorem bondFiberSection_canonical_fst (A : Type u) (n : Nat) (x : A) :
-    (bondFiberSection (postnikovDecomposition A) n x).1 = x := by
-  rfl
-
-/-- Path witness for the first component of the canonical fiber section. -/
-noncomputable def bondFiberSection_canonical_fst_path (A : Type u) (n : Nat) (x : A) :
-    Path ((bondFiberSection (postnikovDecomposition A) n x).1) x :=
-  Path.stepChain (bondFiberSection_canonical_fst A n x)
-
-/-- The bondFiberAt unfolds to bondFiber at the projected point. -/
-theorem bondFiberAt_unfold {A : Type u} (P : PostnikovSystem A) (n : Nat) (a : A) :
-    bondFiberAt P n a = bondFiber P n (P.proj n a) := by
-  rfl
-
-/-- Path witness for unfolding `bondFiberAt`. -/
-noncomputable def bondFiberAt_unfold_path {A : Type u} (P : PostnikovSystem A) (n : Nat) (a : A) :
-    Path (bondFiberAt P n a) (bondFiber P n (P.proj n a)) :=
-  Path.stepChain (bondFiberAt_unfold P n a)
-
-/-- A decomposition extends a system: the underlying stages agree. -/
-theorem decomposition_extends_system {A : Type u} (D : PostnikovDecomposition A) (n : Nat) :
-    D.toPostnikovSystem.stage n = D.stage n := by
-  rfl
-
-/-- Path witness that a decomposition extends its underlying system. -/
-noncomputable def decomposition_extends_system_path {A : Type u}
-    (D : PostnikovDecomposition A) (n : Nat) :
-    Path (D.toPostnikovSystem.stage n) (D.stage n) :=
-  Path.stepChain (decomposition_extends_system D n)
+/-- The first bond is not surjective, so there is no decomposition. -/
+theorem collapsedTower_no_decomposition :
+    ¬ ∃ D : PostnikovDecomposition Unit, D.toPostnikovSystem = collapsedTower := by
+  rw [decomposition_iff]
+  intro h
+  obtain ⟨_, hy⟩ := h 0 false
+  exact Bool.noConfusion hy
 
 end PostnikovSystem
 
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def homotopyPostnikovSystemAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def homotopyPostnikovSystemComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def homotopyPostnikovSystemInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def homotopyPostnikovSystemTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (homotopyPostnikovSystemAssoc a b c) (homotopyPostnikovSystemInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def homotopyPostnikovSystemCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (homotopyPostnikovSystemTwoStep a b c) (Path.symm (homotopyPostnikovSystemTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (homotopyPostnikovSystemTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def homotopyPostnikovSystemAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end Path
 end ComputationalPaths

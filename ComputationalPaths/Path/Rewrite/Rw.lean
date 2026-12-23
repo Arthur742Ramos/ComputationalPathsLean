@@ -2,8 +2,16 @@
 # Reflexive/transitive rewrite closure on computational paths
 
 Defines the `Rw` relation (the reflexive/transitive closure of `Step`) together
-with its algebraic properties, higher-order transport lemmas, and normalization
-infrastructure.
+with its congruence lemmas.
+
+`Rw` relates any two paths with the same endpoints: `rw_total`. An `Rw` between two raw paths is
+therefore no evidence for a claim about them. What the file shows about raw paths themselves is in
+the last section:
+
+- a function of paths that every `Step` preserves is constant (`step_invariant_const`)
+- the number of steps is not preserved (`steps_not_invariant`)
+- `Path.lamCongr` forgets the paths that it is given (`lamCongr_eq`), and `Path.congrArg` keeps
+  their number of steps (`congrArg_eq_only_if`)
 -/
 
 import ComputationalPaths.Path.Basic
@@ -678,6 +686,53 @@ end RewriteLift
     cases hxFun
     simp [Path.lamCongr]
   exact rw_of_eq hx
+
+/-! ## What rewriting says about raw paths -/
+
+/-- Any raw path rewrites to any parallel one. The beta rule for applications inserts the loop
+`q · p⁻¹`, because `Path.lamCongr` records no steps, and the groupoid rules cancel `p`. -/
+theorem rw_total {A : Type u} {a b : A} (p q : Path a b) : Rw p q := by
+  have s₀ : Step (Path.mk [] (Path.trans q (Path.symm p)).proof) (Path.trans q (Path.symm p)) :=
+    Step.fun_app_beta (A := A) (α := PUnit.{u + 1}) (f := fun _ => a) (g := fun _ => a)
+      (fun _ => Path.trans q (Path.symm p)) PUnit.unit
+  have s₁ : Step p (Path.trans (Path.trans q (Path.symm p)) p) := by
+    have s := Step.trans_congr_left p s₀
+    have h : Path.trans (Path.mk [] (Path.trans q (Path.symm p)).proof) p = p := by
+      cases p
+      rfl
+    rwa [h] at s
+  exact rw_trans (rw_of_step s₁) (rw_trans (rw_of_step (Step.trans_assoc q (Path.symm p) p))
+    (rw_trans (rw_of_step (Step.trans_congr_right q (Step.symm_trans p)))
+      (rw_of_step (Step.trans_refl_right q))))
+
+/-- Rewriting is symmetric, although its definition isn't. -/
+theorem rw_symm {A : Type u} {a b : A} {p q : Path a b} (_ : Rw p q) : Rw q p :=
+  rw_total q p
+
+/-- A function of paths that every step preserves is constant. -/
+theorem step_invariant_const {A : Type u} {a b : A} {β : Type v} (F : Path a b → β)
+    (hF : ∀ p q, Step p q → F p = F q) (p q : Path a b) : F p = F q := by
+  have h := rw_total p q
+  induction h with
+  | refl => rfl
+  | tail _ s ih => exact ih.trans (hF _ _ s)
+
+/-- The number of steps is not preserved by the rules. -/
+theorem steps_not_invariant {A : Type u} (a : A) :
+    ¬ ∀ p q : Path a a, Step p q → p.steps.length = q.steps.length := fun h =>
+  absurd (step_invariant_const (fun p : Path a a => p.steps.length) h (Path.refl a)
+    (Path.stepChain rfl)) (by simp [Path.refl, Path.stepChain])
+
+/-- `Path.lamCongr` forgets the paths that it is given. -/
+theorem lamCongr_eq {A : Type u} {B : Type v} {f g : A → B}
+    (p q : ∀ x : A, Path (f x) (g x)) : Path.lamCongr p = Path.lamCongr q := rfl
+
+/-- Two paths with the same image under a function have the same number of steps. So there is no
+`congrArg` counterpart of `lamCongr_eq`. -/
+theorem congrArg_eq_only_if {A : Type u} {B : Type v} (f : A → B) {a b : A} {p q : Path a b}
+    (h : Path.congrArg f p = Path.congrArg f q) : p.steps.length = q.steps.length := by
+  have h' := _root_.congrArg (fun r => r.steps.length) h
+  simpa [Path.congrArg] using h'
 
 end Path
 end ComputationalPaths
