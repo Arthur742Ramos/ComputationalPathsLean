@@ -9,6 +9,8 @@ distribution are computational paths between probabilities.
 
 - `chapmanKolmogorov`: the probabilities for `m + n` steps
 - `stochastic_pow`: the powers of a stochastic matrix are stochastic
+- `Distribution`, `Stationary`: probability distributions, and those that a step doesn't change
+- `zero_not_stationary`: the zero vector satisfies the equations and isn't a distribution
 - `stationary_pow`: a stationary distribution is stationary for any number of steps
 - `DetailedBalance.stationary`: detailed balance implies that a distribution is stationary
 - `rotation_not_balanced`: the converse is false
@@ -28,12 +30,9 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Data.Matrix.Mul
 import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
@@ -93,14 +92,32 @@ end Powers
 
 /-! ## Stationary distributions -/
 
-/-- A distribution that one step doesn't change. -/
+/-- A probability distribution: the entries are not negative and have the sum 1. -/
+structure Distribution (π : S → Rat) : Prop where
+  /-- The entries are not negative. -/
+  nonneg : ∀ i, 0 ≤ π i
+  /-- The sum is 1. -/
+  sum_one : ∑ i, π i = 1
+
+/-- A probability distribution that one step doesn't change. -/
 structure Stationary (P : Matrix S S Rat) (π : S → Rat) where
+  /-- It is a probability distribution. -/
+  distribution : Distribution π
   /-- The probability of `j` after one step. -/
   step : ∀ j, Path (∑ i, π i * P i j) (π j)
+
+/-- The zero vector satisfies the equations for every matrix, and it isn't a stationary
+distribution. -/
+theorem zero_not_stationary (P : Matrix S S Rat) :
+    (∀ j, ∑ i, (0 : S → Rat) i * P i j = (0 : S → Rat) j) ∧ IsEmpty (Stationary P 0) := by
+  refine ⟨fun j => by simp, ⟨fun h => ?_⟩⟩
+  have h1 := h.distribution.sum_one
+  simp at h1
 
 /-- A stationary distribution doesn't change in any number of steps. -/
 noncomputable def stationary_pow [DecidableEq S] {P : Matrix S S Rat} {π : S → Rat} (h : Stationary P π)
     (n : Nat) : Stationary (P ^ n) π where
+  distribution := h.distribution
   step := fun j => Path.stepChain (by
     induction n generalizing j with
     | zero => simp [Matrix.one_apply]
@@ -118,9 +135,10 @@ structure DetailedBalance (P : Matrix S S Rat) (π : S → Rat) where
   /-- The two flows. -/
   balance : ∀ i j, Path (π i * P i j) (π j * P j i)
 
-/-- Detailed balance implies that the distribution is stationary. -/
+/-- Detailed balance implies that a probability distribution is stationary. -/
 noncomputable def DetailedBalance.stationary {P : Matrix S S Rat} {π : S → Rat}
-    (h : DetailedBalance P π) (hP : Stochastic P) : Stationary P π where
+    (h : DetailedBalance P π) (hP : Stochastic P) (hπ : Distribution π) : Stationary P π where
+  distribution := hπ
   step := fun j => Path.stepChain (by
     simp only [fun i => (h.balance i j).toEq]
     rw [← Finset.mul_sum, hP.row_sum, mul_one])
@@ -164,16 +182,21 @@ theorem weather_stochastic : Stochastic weather := by
     · simp [weather, Fin.sum_univ_two]
 
 /-- Two of three days are dry: this is the only stationary distribution. -/
-theorem weather_stationary_unique (π : Fin 2 → Rat) (h1 : π 0 + π 1 = 1) :
+theorem weather_stationary_unique (π : Fin 2 → Rat) :
     Nonempty (Stationary weather π) ↔ π 0 = 2 / 3 ∧ π 1 = 1 / 3 := by
   constructor
   · rintro ⟨h⟩
+    have h1 := h.distribution.sum_one
+    rw [Fin.sum_univ_two] at h1
     have h2 := (h.step 1).toEq
     rw [Fin.sum_univ_two] at h2
     simp only [weather, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one] at h2
     constructor <;> linarith
   · rintro ⟨h2, h3⟩
-    refine ⟨⟨fun j => Path.stepChain ?_⟩⟩
+    refine ⟨⟨⟨fun i => ?_, ?_⟩, fun j => Path.stepChain ?_⟩⟩
+    · fin_cases i <;> norm_num [h2, h3]
+    · rw [Fin.sum_univ_two, h2, h3]
+      norm_num
     rw [Fin.sum_univ_two, h2, h3]
     fin_cases j
     · simp only [weather]
@@ -220,7 +243,9 @@ def rotation : Matrix (Fin 3) (Fin 3) Rat := !![0, 1, 0; 0, 0, 1; 1, 0, 0]
 theorem rotation_not_balanced :
     Nonempty (Stationary rotation (fun _ => 1 / 3)) ∧
       IsEmpty (DetailedBalance rotation (fun _ => 1 / 3)) := by
-  refine ⟨⟨⟨fun j => Path.stepChain ?_⟩⟩, ⟨fun h => ?_⟩⟩
+  refine ⟨⟨⟨⟨fun _ => by norm_num, ?_⟩, fun j => Path.stepChain ?_⟩⟩, ⟨fun h => ?_⟩⟩
+  · rw [Fin.sum_univ_three]
+    norm_num
   · rw [Fin.sum_univ_three]
     fin_cases j <;> simp [rotation]
   · have h1 := (h.balance 0 1).toEq

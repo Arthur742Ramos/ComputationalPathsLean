@@ -14,8 +14,11 @@ whose laws are computational paths.
 - `arrow_cartesian_iff`: for the codomain functor on functions, the cartesian
   morphisms are the pullback squares
 - `folding_not_cartesian`: a commutative square that isn't a pullback
-- `ofHom_cartesian`, `no_splitting`: a homomorphism of groups as a fibration, and
-  one that has no splitting
+- `ofHom_cartesian`: a homomorphism of groups as a functor whose morphisms are
+  all cartesian
+- `Splitting`, `splittingEquiv`: a choice of cartesian lifts that respects
+  composition is the same as a section that is a homomorphism
+- `no_splitting`: a surjective homomorphism without such a choice
 
 ## References
 
@@ -26,8 +29,8 @@ whose laws are computational paths.
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.Group.Hom.Basic
 import Mathlib.Data.ZMod.Basic
+import Mathlib.Logic.Equiv.Defs
 import Mathlib.Logic.Function.Basic
-import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
 namespace FiberedCategoryDeep
@@ -301,14 +304,42 @@ theorem ofHom_cartesian {G H : Type v} [AddGroup G] [AddGroup H] (f : G →+ H) 
   · rintro χ ⟨h1, _⟩
     exact @eq_sub_of_add_eq G _ _ _ _ h1
 
-/-- The reduction from the integers modulo 4 to those modulo 2 is surjective and has no section
-that is a homomorphism.  So this fibration has cartesian lifts, but no choice of them that
-respects composition. -/
+/-- A splitting of the functor of a homomorphism: a cartesian lift for every morphism of the
+base, such that the lifts respect identities and composition.  There is only one object, so the
+lifts have no choice of a source. -/
+@[ext] structure Splitting {G H : Type v} [AddGroup G] [AddGroup H] (f : G →+ H) where
+  /-- The chosen lift. -/
+  lift : (oneObject H).Hom () () → (oneObject G).Hom () ()
+  /-- It lies over the given morphism. -/
+  over : ∀ h, (ofHom f).map (lift h) = h
+  /-- It is cartesian. -/
+  cartesian : ∀ h, IsCartesian (ofHom f) (lift h)
+  /-- The lift of the identity is the identity. -/
+  lift_id : lift ((oneObject H).id ()) = (oneObject G).id ()
+  /-- The lift of a composite is the composite of the lifts. -/
+  lift_comp : ∀ h k, lift ((oneObject H).comp h k) = (oneObject G).comp (lift h) (lift k)
+
+/-- The splittings are the sections that are homomorphisms. -/
+noncomputable def splittingEquiv {G H : Type v} [AddGroup G] [AddGroup H] (f : G →+ H) :
+    Splitting f ≃ { s : H →+ G // ∀ h, f (s h) = h } where
+  toFun := fun c => ⟨{ toFun := c.lift, map_zero' := c.lift_id, map_add' := c.lift_comp }, c.over⟩
+  invFun := fun s =>
+    { lift := fun h => s.1 h
+      over := s.2
+      cartesian := fun h => ofHom_cartesian f (s.1 h)
+      lift_id := s.1.map_zero
+      lift_comp := s.1.map_add }
+  left_inv := fun _ => rfl
+  right_inv := fun _ => rfl
+
+/-- The reduction from the integers modulo 4 to those modulo 2 is surjective, so every morphism
+has a cartesian lift.  It has no splitting: no choice of the lifts respects composition. -/
 theorem no_splitting :
     Function.Surjective (ZMod.castHom (show 2 ∣ 4 by decide) (ZMod 2)) ∧
-      ¬ ∃ s : ZMod 2 →+ ZMod 4, ∀ a, ZMod.castHom (show 2 ∣ 4 by decide) (ZMod 2) (s a) = a := by
-  refine ⟨by decide, ?_⟩
-  rintro ⟨s, hs⟩
+      IsEmpty (Splitting (ZMod.castHom (show 2 ∣ 4 by decide) (ZMod 2)).toAddMonoidHom) := by
+  refine ⟨by decide, ⟨fun c => ?_⟩⟩
+  obtain ⟨s, hs'⟩ := splittingEquiv _ c
+  have hs : ∀ a, ZMod.castHom (show 2 ∣ 4 by decide) (ZMod 2) (s a) = a := hs'
   have h1 : s 1 + s 1 = 0 := by
     rw [← map_add, show (1 : ZMod 2) + 1 = 0 by decide, map_zero]
   have key : ∀ y : ZMod 4, y + y = 0 → ZMod.castHom (show 2 ∣ 4 by decide) (ZMod 2) y = 0 := by

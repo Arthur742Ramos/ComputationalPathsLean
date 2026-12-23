@@ -1,9 +1,11 @@
 /-
 # Chromatic Homotopy Theory via Computational Paths
 
-The algebra that chromatic homotopy theory starts from: formal group laws and
-their height in characteristic `p`, nilpotence as seen by fields, powers of
-endomorphisms of finite objects, and the coefficients of Morava K-theory.
+The algebra that chromatic homotopy theory starts from: the additive and the
+multiplicative group law on the elements of a ring and their `p`-series in
+characteristic `p`, nilpotence as seen by fields, powers of endomorphisms of
+finite objects, and the coefficients of Morava K-theory. Formal group laws as
+power series, their height and their homomorphisms are not formalized.
 Spectra and the theorems of Devinatz, Hopkins and Smith are not formalized; the
 results here are their algebraic counterparts.
 
@@ -14,7 +16,7 @@ results here are their algebraic counterparts.
 | `FormalGroupLawPaths` | Group law without inverses, with path-level laws |
 | `multiplicative_series` | The `n`-series of the multiplicative law is `(1 + x)ⁿ - 1` |
 | `additive_height`, `multiplicative_height` | The `p`-series: zero, and `xᵖ` |
-| `additive_multiplicative_hom` | So homomorphisms between the two laws are zero |
+| `additive_multiplicative_hom` | So homomorphisms of the monoids on ring elements are zero |
 | `multiplicative_inverse_iff` | Inverses for the multiplicative law |
 | `nilpotence_detection` | An element is nilpotent if it is zero in all fields |
 | `one_field_not_enough` | A single field doesn't detect nilpotence |
@@ -125,12 +127,14 @@ theorem multiplicative_series (n : Nat) (x : R) :
         ring
       exact key _ ih
 
-/-- In characteristic `p` the `p`-series of the additive law is zero: its height is infinite. -/
+/-- In characteristic `p` the `p`-series of the additive law is zero at every element.  The formal
+group law with this `p`-series has infinite height. -/
 noncomputable def additive_height (p : Nat) [CharP R p] (x : R) :
     Path (show R from (additive R).series p x) 0 :=
   Path.stepChain ((additive_series p x).trans (by rw [CharP.cast_eq_zero, zero_mul]))
 
-/-- The `p`-series of the multiplicative law is `xᵖ`: its height is 1. -/
+/-- In characteristic `p` the `p`-series of the multiplicative law is `xᵖ` at every element.  The
+formal group law with this `p`-series has height 1. -/
 noncomputable def multiplicative_height (p : Nat) [Fact p.Prime] [CharP R p] (x : R) :
     Path (show R from (multiplicative R).series p x) (x ^ p) :=
   Path.stepChain ((multiplicative_series p x).trans (by
@@ -145,8 +149,11 @@ theorem series_map (F G : FormalGroupLawPaths.{u}) (φ : F.carrier → G.carrier
   | zero => exact h0
   | succ n ih => exact (h x _).trans (_root_.congrArg _ ih)
 
-/-- Laws of different height are not isomorphic: over a reduced ring of characteristic `p` every
-homomorphism from the additive to the multiplicative law is zero. -/
+/-- Over a reduced ring of characteristic `p`, every function on the ring elements that is a
+homomorphism from the additive law `x + y` to the multiplicative law `x + y + x y` is zero.  This
+is about the two monoids on ring elements.  A homomorphism of formal group laws is a power
+series, and the theorem that formal group laws of different heights aren't isomorphic is not
+proved here. -/
 theorem additive_multiplicative_hom (p : Nat) [Fact p.Prime] [CharP R p] [IsReduced R]
     (φ : R → R) (h0 : φ 0 = 0) (h : ∀ x y, φ (x + y) = φ x + φ y + φ x * φ y) (x : R) :
     φ x = 0 := by
