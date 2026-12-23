@@ -885,7 +885,9 @@ def cokerMap {A B : Type u} [AddCommGroup A] [AddCommGroup B] (f : A →+ B) :
     exact ⟨f x, (map_nsmul f m x).symm⟩)
 
 /-- Kernel and cokernel of the multiplication by `m`, as a δ-functor. Its connecting homomorphism
-is the one of the snake lemma. The functors are `Extⁿ(ℤ/m, -)`; this isn't proved here. -/
+is the one of the snake lemma. For `m > 0` the functors are `Extⁿ(ℤ/m, -)`; this isn't proved
+here. For `m = 0` they are not: the group in degree 1 is then `A / 0`, a copy of `A`, but
+`Ext¹(ℤ, A)` is zero. -/
 noncomputable def torsionFunctor : DerivedFunctorData.{u} where
   obj := fun n A _ => TorsionTerm m n A
   derF := fun n _ _ _ _ f => match n with

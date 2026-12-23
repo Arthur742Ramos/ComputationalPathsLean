@@ -3,9 +3,13 @@
 
 Two notions of an algebra with a product for every number of arguments.
 
-`AInfinityAlgebra` is the strict case: insertion of a product into a product is an equality, so all
-products are iterated binary ones (`AInfinityAlgebra.mul_cons`) and the binary product is
-associative. There is no differential and no independent higher product.
+`AInfinityAlgebra` is a product for every list in which insertion of a product into a product is an
+equality. So all products are iterated binary ones (`AInfinityAlgebra.mul_cons`) and the binary
+product is associative. There is no differential and no independent higher product. The product of
+one element `x` needn't be `x`, so the chosen unit acts as a unit only on the values of the products
+(`AInfinityAlgebra.unit_left_value`, `AInfinityAlgebra.unit_right_value`). It is a unit of the
+binary product exactly when `mul [x] = x` for all `x` (`AInfinityAlgebra.unit_left_iff`,
+`AInfinityAlgebra.unit_right_iff`), and `constantProduct` is an example where it isn't.
 
 `StasheffAlgebra` is an A-infinity algebra: products `b₁, b₂, b₃, …` of degree 1 on a graded
 abelian group with the identities of Stasheff. `b₁` is a differential, `b₂` is associative only up to
@@ -13,11 +17,12 @@ the homotopy `b₃`, and so on.
 
 ## Key Definitions
 
-- `AInfinityAlgebra`, `AInfinityHom`: the strict case and its homomorphisms
+- `AInfinityAlgebra`, `AInfinityHom`: products of lists with a strict insertion law, and their
+  homomorphisms
 - `StasheffAlgebra`: A-infinity algebras, with the first three identities as theorems
 - `DGRing.toStasheff`: differential graded rings are A-infinity algebras
-- `tripleProduct`: an A-infinity algebra in which only `b₃` isn't zero; it isn't strict
-  (`tripleProduct_not_strict`)
+- `tripleProduct`: an A-infinity algebra in which only `b₃` isn't zero; its products don't satisfy
+  the strict insertion law (`tripleProduct_not_strict`)
 
 Morphisms of A-infinity algebras with higher components are not defined here.
 
@@ -46,19 +51,23 @@ universe u v
 /-- Multiary multiplication represented by lists. -/
 noncomputable def AInfinityMul (A : Type u) : Type u := List A → A
 
-/-- A strict A-infinity algebra: a product for every list, with a unit, in which a product can be
-inserted into another one without a change. This is an associative product together with its
-iterations; the general notion is `StasheffAlgebra`. -/
+/-- A product for every list, in which a product can be inserted into another one without a change,
+and a chosen element that can be left out at both ends of a list.
+
+This is weaker than an associative product with a unit: `mul [x] = x` isn't required, only
+`mul [mul [x]] = mul [x]` follows. So `unit` needn't be a unit of the binary product; see
+`unit_left_iff` and `constantProduct`. Despite the name there is no differential and no homotopy;
+A-infinity algebras are `StasheffAlgebra`. -/
 structure AInfinityAlgebra (A : Type u) where
   /-- Multiary multiplication. -/
   mul : AInfinityMul A
-  /-- Chosen unit element. -/
+  /-- The chosen element. It is a unit for the binary product only if `mul [x] = x`. -/
   unit : A
-  /-- Left unit law as a computational path. -/
+  /-- The chosen element can be left out at the front of a list. -/
   unit_left : ∀ xs : List A, Path (mul (unit :: xs)) (mul xs)
-  /-- Right unit law as a computational path. -/
+  /-- The chosen element can be left out at the end of a list. -/
   unit_right : ∀ xs : List A, Path (mul (xs ++ [unit])) (mul xs)
-  /-- The insertion law of the strict case, an equality. -/
+  /-- The insertion law, an equality. -/
   assoc :
     ∀ (xs ys zs : List A),
       Path (mul (xs ++ [mul ys] ++ zs)) (mul (xs ++ ys ++ zs))
@@ -116,6 +125,29 @@ theorem mul_cons (x : A) (xs : List A) : S.mul (x :: xs) = S.mul [x, S.mul xs] :
   rw [List.append_nil, List.append_nil] at h
   exact h.symm
 
+/-- The product of one element does nothing to the value of a product. -/
+theorem mul_mul (xs : List A) : S.mul [S.mul xs] = S.mul xs := by
+  have h := (S.assoc [] xs []).toEq
+  rwa [List.append_nil, List.append_nil] at h
+
+/-- The chosen element is a left unit on the values of the products. -/
+noncomputable def unit_left_value (xs : List A) : Path (S.mul [S.unit, S.mul xs]) (S.mul xs) :=
+  Path.trans (S.unit_left [S.mul xs]) (Path.stepChain (S.mul_mul xs))
+
+/-- The chosen element is a right unit on the values of the products. -/
+noncomputable def unit_right_value (xs : List A) : Path (S.mul [S.mul xs, S.unit]) (S.mul xs) :=
+  Path.trans (S.unit_right [S.mul xs]) (Path.stepChain (S.mul_mul xs))
+
+/-- The chosen element is a left unit of the binary product exactly when the product of one element
+is that element. -/
+theorem unit_left_iff : (∀ x, S.mul [S.unit, x] = x) ↔ ∀ x, S.mul [x] = x :=
+  forall_congr' fun x => by rw [(S.unit_left [x]).toEq]
+
+/-- The chosen element is a right unit of the binary product exactly when the product of one element
+is that element. -/
+theorem unit_right_iff : (∀ x, S.mul [x, S.unit] = x) ↔ ∀ x, S.mul [x] = x :=
+  forall_congr' fun x => by rw [show S.mul [x, S.unit] = S.mul [x] from (S.unit_right [x]).toEq]
+
 /-- Binary associator stated directly. -/
 theorem assoc_binary_left_nested (x y z : A) :
     S.mul [S.mul [x, y], z] = S.mul [x, y, z] :=
@@ -153,10 +185,24 @@ noncomputable def unit_left_inv_right_rweq (x : A) :
 
 end AInfinityAlgebra
 
+/-- All products equal to one element `a`, which is also the chosen element. -/
+noncomputable def constantProduct {A : Type u} (a : A) : AInfinityAlgebra A where
+  mul := fun _ => a
+  unit := a
+  unit_left := fun _ => Path.refl a
+  unit_right := fun _ => Path.refl a
+  assoc := fun _ _ _ => Path.refl a
+
+/-- In `constantProduct a` the chosen element isn't a left unit of the binary product, as soon as
+there is a second element. -/
+theorem constantProduct_unit_left_ne {A : Type u} {a x : A} (h : x ≠ a) :
+    (constantProduct a).mul [(constantProduct a).unit, x] ≠ x :=
+  fun e => h e.symm
+
 /-! ## A-infinity morphisms -/
 
-/-- A homomorphism of strict A-infinity algebras: a function that preserves all products and the
-unit. -/
+/-- A homomorphism between two structures `AInfinityAlgebra`: a function that preserves all products
+and the chosen element. -/
 structure AInfinityHom (A : Type u) (B : Type v)
     (S : AInfinityAlgebra A) (T : AInfinityAlgebra B) where
   /-- Underlying function. -/
@@ -467,8 +513,8 @@ def tripleProduct : StasheffAlgebra (ZMod 2 × ZMod 2) where
     obtain ⟨c, -, rfl⟩ := List.mem_map.1 ht
     exact tripleMul_zero_fst _ _ _ (tripleMul_fst _)
 
-/-- Its products don't come from a strict A-infinity algebra, whatever the unit: there all products
-are iterated binary ones, and here the binary product is zero. -/
+/-- Its products don't come from an `AInfinityAlgebra`, whatever the unit: there all products are
+iterated binary ones, and here the binary product is zero. -/
 theorem tripleProduct_not_strict :
     ¬ ∃ S : AInfinityAlgebra (ZMod 2 × ZMod 2), S.mul = tripleProduct.b := by
   rintro ⟨S, hS⟩
