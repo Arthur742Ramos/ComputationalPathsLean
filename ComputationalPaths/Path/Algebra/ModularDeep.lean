@@ -392,45 +392,57 @@ noncomputable def addPentagon (a b c d : RExpr) :
 
 end RPath
 
+/-- Evaluate a ring expression in `Int`. -/
+def RExpr.eval : RExpr → Int
+  | .zero => 0
+  | .one => 1
+  | .lit n => n
+  | .add a b => a.eval + b.eval
+  | .mul a b => a.eval * b.eval
+  | .neg a => -a.eval
+  | .pow a n => a.eval ^ n
 
--- ============================================================
--- SECTION Inv5 genuine computational-path primitives
--- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
+/-- Every elementary ring rewrite step preserves evaluation in `Int`. -/
+theorem RStep.eval_eq {a b : RExpr} (s : RStep a b) : a.eval = b.eval := by
+  cases s with
+  | addComm a b => exact Int.add_comm _ _
+  | addAssoc a b c => exact Int.add_assoc _ _ _
+  | addZeroR a => exact Int.add_zero _
+  | addZeroL a => exact Int.zero_add _
+  | addNegR a => simp only [RExpr.eval]; omega
+  | addNegL a => simp only [RExpr.eval]; omega
+  | negNeg a => exact Int.neg_neg _
+  | negZero => rfl
+  | mulComm a b => exact Int.mul_comm _ _
+  | mulAssoc a b c => exact Int.mul_assoc _ _ _
+  | mulOneR a => exact Int.mul_one _
+  | mulOneL a => exact Int.one_mul _
+  | mulZeroR a => exact Int.mul_zero _
+  | mulZeroL a => exact Int.zero_mul _
+  | distL a b c => exact Int.mul_add _ _ _
+  | distR a b c => exact Int.add_mul _ _ _
+  | negDist a b => simp [RExpr.eval]; omega
+  | mulNegR a b => exact Int.mul_neg _ _
+  | mulNegL a b => exact Int.neg_mul _ _
+  | powZero a => exact Int.pow_zero _
+  | powOne a => exact Int.pow_one _
+  | powSucc a n => exact (Int.pow_succ _ _).trans (Int.mul_comm _ _)
+  | powAdd a m n => exact Int.pow_add _ _ _
 
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
-noncomputable def algebraModularDeepAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
+/-- Every ring rewrite path induces a computational `Path` between evaluated integers. -/
+noncomputable def RPath.evalPath {a b : RExpr} : RPath a b → Path a.eval b.eval
+  | .refl a => Path.refl a.eval
+  | .step s => Path.stepChain s.eval_eq
+  | .trans p q => Path.trans p.evalPath q.evalPath
+  | .symm p => Path.symm p.evalPath
+  | .congrAdd p q => Path.map2 (· + ·) p.evalPath q.evalPath
+  | .congrMul p q => Path.map2 (· * ·) p.evalPath q.evalPath
+  | .congrNeg p => Path.congrArg (- ·) p.evalPath
+  | .congrPow n p => Path.congrArg (· ^ n) p.evalPath
 
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
-noncomputable def algebraModularDeepComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
+/-- `0` and `1` are not joined by any ring rewrite path. -/
+theorem RPath.zero_ne_one : ¬ Nonempty (RPath RExpr.zero RExpr.one) := by
+  rintro ⟨p⟩
+  exact absurd p.evalPath.toEq (by decide)
 
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right argument (`_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def algebraModularDeepInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
-    Its trace has length two — this is not a reflexive path. -/
-noncomputable def algebraModularDeepTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (algebraModularDeepAssoc a b c) (algebraModularDeepInner a b c)
-
-/-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def algebraModularDeepCancel (a b c : Nat) :
-    Path.RwEq (Path.trans (algebraModularDeepTwoStep a b c) (Path.symm (algebraModularDeepTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (algebraModularDeepTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def algebraModularDeepAssocCoh {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
 end ComputationalPaths.Path.Algebra.ModularDeep
