@@ -348,16 +348,6 @@ theorem rp2CancellationHomotopy :
   Presented.Homotopy.trans (Presented.Homotopy.refl_trans _)
     (Presented.Homotopy.relator (RPnRelator.square (by decide) (by decide)))
 
-/-- Two lines of text that describe the 2-fold cancellation.  They are not checked against
-anything; the derivation is `rp2CancellationHomotopy`. -/
-noncomputable def rp2CancellationTrace : List String :=
-  [ "Step 1: (refl ⬝ loop²) ▷ loop²  [trans_refl_left]"
-  , "Step 2: loop² ▷ refl  [RP2Step.relation]"
-  ]
-
-theorem rp2CancellationTrace_length :
-    rp2CancellationTrace.length = 2 := by rfl
-
 end ProjectivePlaneStep
 end CompPath
 end Path

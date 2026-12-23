@@ -32,8 +32,8 @@ and that the rules are confluent when the procedure stops.  The substitutions fo
 unification and matching are checked before use, so soundness doesn't depend on them.  For
 the groupoid rules the critical pairs are complete and join: see `CriticalPairEnum`.
 
-`squierWitness` is a finite list of rules with its overlaps.  It is not Squier's finite
-derivation type, for which see `Polygraph.CriticalPairBasis.HasFiniteDerivationType`.
+`rulesWithOverlaps` is a finite list of rules with its overlaps.  Squier's finite derivation
+type is `Polygraph.CriticalPairBasis.HasFiniteDerivationType`.
 
 ## References
 
@@ -1650,14 +1650,14 @@ theorem stepRuleToCRTC (r : StepRule) :
 
 /-! ## A list of rules with its overlaps
 
-`FiniteDerivationType` records a finite rule list and the branchings computed
-from it.  In spite of the name it is not Squier's finite derivation type, which asks for a
-finite set of 3-cells that generates all relations between derivations.  That notion, for
-the completed groupoid rules, is `Polygraph.CriticalPairBasis.HasFiniteDerivationType`. -/
+`RulesWithOverlaps` records a finite rule list and the branchings computed from it.
+Squier's finite derivation type asks for a finite set of 3-cells that generates all
+relations between derivations.  That notion, for the completed groupoid rules, is
+`Polygraph.CriticalPairBasis.HasFiniteDerivationType`. -/
 
 /-- A list of rules with a list that contains their computed overlaps.  `coherence` is a law
-of `refl` that holds for any list.  This is not Squier's finite derivation type. -/
-structure FiniteDerivationType where
+of `refl` that holds for any list. -/
+structure RulesWithOverlaps where
   generators : List KBRule
   criticalBranchings : List CPair
   covers : ∀ cp, cp ∈ superposeRules generators → cp ∈ criticalBranchings
@@ -1668,7 +1668,7 @@ structure FiniteDerivationType where
       (Path.trans (Path.refl generators) (Path.refl generators)))
 
 /-- The rules of the 77 shapes with all their computed overlaps. -/
-noncomputable def squierWitness : FiniteDerivationType where
+noncomputable def rulesWithOverlaps : RulesWithOverlaps where
   generators := orientedStepRules
   criticalBranchings := superposeRules orientedStepRules
   covers := fun _cp hcp => hcp
@@ -1677,12 +1677,11 @@ noncomputable def squierWitness : FiniteDerivationType where
       (Path.refl orientedStepRules)
       (Path.refl orientedStepRules)
 
-/-- The computed overlaps of `squierWitness` are in its list, by definition.  This says nothing
-about finite derivation type or about completion. -/
-theorem completion_has_finite_derivation_type :
-    ∀ cp, cp ∈ superposeRules squierWitness.generators →
-      cp ∈ squierWitness.criticalBranchings :=
-  squierWitness.covers
+/-- The computed overlaps of `rulesWithOverlaps` are in its list, by definition. -/
+theorem rulesWithOverlaps_covers :
+    ∀ cp, cp ∈ superposeRules rulesWithOverlaps.generators →
+      cp ∈ rulesWithOverlaps.criticalBranchings :=
+  rulesWithOverlaps.covers
 
 /-- We cannot have both `StepShapeRel q p` and `StepShapeRel p q`, because every
     shape instance strictly decreases the lexicographic measure
@@ -1715,6 +1714,12 @@ alias step78_measure_decrease := stepShapeRel_measure_decrease
 alias orient_all_78_terminating := stepShapeRel_wellFounded
 @[deprecated stepShapeRel_no_bidirectional (since := "2026-12-22")]
 alias step78_no_bidirectional := stepShapeRel_no_bidirectional
+@[deprecated RulesWithOverlaps (since := "2026-12-23")]
+alias FiniteDerivationType := RulesWithOverlaps
+@[deprecated rulesWithOverlaps (since := "2026-12-23")]
+alias squierWitness := rulesWithOverlaps
+@[deprecated rulesWithOverlaps_covers (since := "2026-12-23")]
+alias completion_has_finite_derivation_type := rulesWithOverlaps_covers
 
 end Rewriting
 end ComputationalPaths

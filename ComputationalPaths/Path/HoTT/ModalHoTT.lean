@@ -29,6 +29,7 @@ import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.HoTT.TruncationPaths
 import ComputationalPaths.Path.HoTT.TransportDeep
 import ComputationalPaths.Path.HoTT.EquivalencePaths
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path.HoTT.ModalHoTT
 
@@ -96,8 +97,9 @@ noncomputable def modalUnitPath (M : Modality) {A : Type u} (a : A) :
 
 /-- A class of types closed under path classes.  This is one closure property of
 reflective subuniverses, without a reflector.  The reflective subuniverses are the
-instances of `Modality`, and `Modality.toReflSubuniv` is the class of their modal types. -/
-structure ReflSubuniv where
+instances of `Modality`, and `Modality.toPathClosedSubuniv` is the class of their modal
+types. -/
+structure PathClosedSubuniv where
   inSub : Type u → Prop
   pathClosed : {A : Type u} → inSub A → (a b : A) → inSub (PathRwQuot A a b)
 
@@ -112,7 +114,7 @@ theorem modal_path_closed (M : Modality) (A : Type u) (hA : IsModalType M A)
     fun _ => pathClass_eq _ _⟩
 
 /-- The modal types of a modality are closed under path classes. -/
-def Modality.toReflSubuniv (M : Modality) : ReflSubuniv where
+def Modality.toPathClosedSubuniv (M : Modality) : PathClosedSubuniv where
   inSub := IsModalType M
   pathClosed := modal_path_closed M _
 
@@ -379,16 +381,12 @@ noncomputable def idFactorisation {A B : Type u} (f : A → B) :
 theorem idFactorisation_refl {A B : Type u} (f : A → B) (a : A) :
     (idFactorisation f).commutes a = Path.refl (f a) := rfl
 
-/-! ## Modal induction principle -/
+/-! ## Sections over the image of the unit
 
-/-- 21. The hypothesis itself, a section over the image of the unit.  The induction
-principle, which extends it to `modal A` for a family of modal types, is `modalInd`. -/
-noncomputable def modal_induction_suffices (M : Modality) {A : Type u}
-    {P : M.modal A → Type v}
-    (h : ∀ a : A, P (M.unit a))
-    (a : A) : P (M.unit a) := h a
+The induction principle, which extends such a section to `modal A` for a family of modal
+types, is `modalInd`. -/
 
-/-- 22. Modal induction commutes with path transport at the proof level. -/
+/-- 22. A section over the image of the unit commutes with transport. -/
 theorem modal_induction_transport (M : Modality) {A : Type u}
     {P : M.modal A → Type v}
     (h : ∀ a : A, P (M.unit a))
@@ -750,5 +748,12 @@ theorem modal_congrArg_assoc (M : Modality) {A : Type u} {a b c d : A}
     Path.congrArg M.unit (Path.trans (Path.trans p q) r) =
       Path.congrArg M.unit (Path.trans p (Path.trans q r)) := by
   rw [Path.trans_assoc]
+
+/-! ## Former names -/
+
+@[deprecated PathClosedSubuniv (since := "2026-12-23")]
+alias ReflSubuniv := PathClosedSubuniv
+@[deprecated Modality.toPathClosedSubuniv (since := "2026-12-23")]
+alias Modality.toReflSubuniv := Modality.toPathClosedSubuniv
 
 end ComputationalPaths.Path.HoTT.ModalHoTT

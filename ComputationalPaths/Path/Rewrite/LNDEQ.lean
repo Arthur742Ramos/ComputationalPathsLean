@@ -1,6 +1,7 @@
 import ComputationalPaths.Path.Rewrite.Step
 import ComputationalPaths.Path.Rewrite.Rw
 import ComputationalPaths.Path.Rewrite.RwEq
+import Batteries.Tactic.Alias
 
 /-
 # LNDEQ rewrite tags
@@ -179,12 +180,17 @@ noncomputable def complete_sound_rweq_pair (i : Instantiation) :
     PProd (RwEq (A := _) i.p i.q) (i.p.toEq = i.q.toEq) :=
   ⟨i.toRwEq, i.rweq_sound⟩
 
-/-- The normalizations of the two sides of an instantiation are normal and equal.  Normality
-holds for `normalize p` with any path `p`, by the definition of `normalize`; in spite of the
-name, this does not say that rewriting stops. -/
-@[simp] theorem termination_bundle (i : Instantiation) :
+/-- The normalizations of the two sides of an instantiation are normal and equal.
+Normality holds for `normalize p` with any path `p`, by the definition of `normalize`, and
+says nothing about termination of rewriting. -/
+@[simp] theorem normal_bundle (i : Instantiation) :
     IsNormal (normalize i.p) ∧ IsNormal (normalize i.q) ∧ normalize i.p = normalize i.q :=
   ⟨i.source_isNormal, i.target_isNormal, i.normalize_eq⟩
+
+/-! ### Former name -/
+
+@[deprecated normal_bundle (since := "2026-12-23")]
+alias termination_bundle := normal_bundle
 
 end Instantiation
 
@@ -799,7 +805,7 @@ set_option backward.isDefEq.respectTransparency false in
 /-- The two reducts of the `tt/rrr` overlap are related by `RwEq`, have the same equality
 proof, and have equal normalizations, which are normal.  The last part holds for
 `normalize` of any path; it is not termination of rewriting. -/
-theorem critical_pair_tt_rrr_sound_complete_termination {A : Type u} {a b c : A}
+theorem critical_pair_tt_rrr_sound_complete_normal {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
     RwEqProp
       (Builder.instTt (A := A) (p := p) (q := q) (r := Path.refl c)).q
@@ -820,7 +826,7 @@ set_option backward.isDefEq.respectTransparency false in
 /-- The two reducts of the `tt/lrr` overlap are related by `RwEq`, have the same equality
 proof, and have equal normalizations, which are normal.  The last part holds for
 `normalize` of any path; it is not termination of rewriting. -/
-theorem critical_pair_tt_lrr_sound_complete_termination {A : Type u} {a b c : A}
+theorem critical_pair_tt_lrr_sound_complete_normal {A : Type u} {a b c : A}
     (q : Path a b) (r : Path b c) :
     RwEqProp
       (Builder.instTt (A := A) (p := Path.refl a) (q := q) (r := r)).q
@@ -897,7 +903,7 @@ noncomputable def critical_pair_tt_lrr_join_rweq {A : Type u} {a b c : A}
 
 /-- The two reducts of the `tt/rrr` overlap have a common reduct.  That its normalization is
 normal holds for any path and is not termination of rewriting. -/
-theorem critical_pair_tt_rrr_join_termination {A : Type u} {a b c : A}
+theorem critical_pair_tt_rrr_join_normal {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
     ∃ s,
       Rw (Builder.instTt (A := A) (p := p) (q := q) (r := Path.refl c)).q s ∧
@@ -908,7 +914,7 @@ theorem critical_pair_tt_rrr_join_termination {A : Type u} {a b c : A}
 
 /-- The two reducts of the `tt/lrr` overlap have a common reduct.  That its normalization is
 normal holds for any path and is not termination of rewriting. -/
-theorem critical_pair_tt_lrr_join_termination {A : Type u} {a b c : A}
+theorem critical_pair_tt_lrr_join_normal {A : Type u} {a b c : A}
     (q : Path a b) (r : Path b c) :
     ∃ s,
       Rw (Builder.instTt (A := A) (p := Path.refl a) (q := q) (r := r)).q s ∧
@@ -968,6 +974,17 @@ noncomputable def confluence_bridge_tt_lrr_sound_complete {A : Type u} {a b c : 
     IsNormal (normalize (Path.trans (Path.refl a) (Path.trans q r))) ∧
       IsNormal (normalize (Path.trans q r)) := by
   simp
+
+/-! ## Former names -/
+
+@[deprecated critical_pair_tt_rrr_sound_complete_normal (since := "2026-12-23")]
+alias critical_pair_tt_rrr_sound_complete_termination := critical_pair_tt_rrr_sound_complete_normal
+@[deprecated critical_pair_tt_lrr_sound_complete_normal (since := "2026-12-23")]
+alias critical_pair_tt_lrr_sound_complete_termination := critical_pair_tt_lrr_sound_complete_normal
+@[deprecated critical_pair_tt_rrr_join_normal (since := "2026-12-23")]
+alias critical_pair_tt_rrr_join_termination := critical_pair_tt_rrr_join_normal
+@[deprecated critical_pair_tt_lrr_join_normal (since := "2026-12-23")]
+alias critical_pair_tt_lrr_join_termination := critical_pair_tt_lrr_join_normal
 
 end LNDEQ
 end Rewrite
