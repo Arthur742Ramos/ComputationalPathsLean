@@ -957,8 +957,11 @@ theorem separation_of_toRW_ne {e₁ e₂ : Expr} (h : toRW e₁ ≠ toRW e₂) :
 
 `R` is *locally confluent* if any two one-step reducts of a term have a common
 many-step reduct.  It has the *diamond property* if they have a common one-step
-reduct (Baader and Nipkow, "Term Rewriting and All That", Chapter 2).  The diamond property is the stronger one.  `CStep` is locally
-confluent and does not have the diamond property. -/
+reduct (Baader and Nipkow, "Term Rewriting and All That", Chapter 2).  The diamond
+property is the stronger one, and gives confluence without termination
+(`confluence_of_diamond`).  A terminating relation has it only if it has no steps
+(`no_step_of_diamond_of_termination`).  `CStep` is locally confluent and does not have
+the diamond property. -/
 
 /-- Local confluence: the two ends of every one-step peak have a common many-step
 reduct. -/
@@ -986,8 +989,43 @@ theorem confluence_of_locallyConfluent_of_termination {α : Type _} {R : α → 
     ∀ a b c, RTC R a b → RTC R a c → ∃ d, RTC R b d ∧ RTC R c d :=
   GroupoidTRS.newman_lemma wf hlocal
 
-/-- A terminating relation with the diamond property is confluent.  Local confluence
-is enough (`confluence_of_locallyConfluent_of_termination`). -/
+/-- A relation with the diamond property is confluent.  Termination is not needed. -/
+theorem confluence_of_diamond {α : Type _} {R : α → α → Prop} (hdiamond : Diamond R) :
+    ∀ a b c, RTC R a b → RTC R a c → ∃ d, RTC R b d ∧ RTC R c d := by
+  have strip : ∀ a c, RTC R a c → ∀ b, R a b → ∃ d, RTC R b d ∧ R c d := by
+    intro a c hac
+    induction hac with
+    | refl a => exact fun b hab => ⟨b, .refl b, hab⟩
+    | head h _ ih =>
+        intro b hab
+        obtain ⟨e, hbe, he⟩ := hdiamond _ _ _ hab h
+        obtain ⟨d, hed, hcd⟩ := ih e he
+        exact ⟨d, .head hbe hed, hcd⟩
+  intro a b c hab
+  induction hab generalizing c with
+  | refl a => exact fun hac => ⟨c, hac, .refl c⟩
+  | head h _ ih =>
+      intro hac
+      obtain ⟨d, hd, hcd⟩ := strip _ _ hac _ h
+      obtain ⟨e, hbe, hde⟩ := ih d hd
+      exact ⟨e, hbe, .head hcd hde⟩
+
+/-- A terminating relation with the diamond property has no steps: a step `a → b` gives
+a step from `b`, and so on without end. -/
+theorem no_step_of_diamond_of_termination {α : Type _} {R : α → α → Prop}
+    (wf : WellFounded (fun y x => R x y)) (hdiamond : Diamond R) :
+    ∀ a b, ¬ R a b := by
+  intro a
+  induction a using wf.induction with
+  | _ a ih =>
+      intro b hab
+      obtain ⟨d, hbd, -⟩ := hdiamond a b b hab hab
+      exact ih b hab d hbd
+
+/-- A terminating relation with the diamond property is confluent.  The two hypotheses
+together leave only relations without steps (`no_step_of_diamond_of_termination`), so
+use `confluence_of_diamond`, which needs no termination, or
+`confluence_of_locallyConfluent_of_termination`, which needs only local confluence. -/
 theorem diamond_implies_confluence_of_termination {α : Type _} {R : α → α → Prop}
     (wf : WellFounded (fun y x => R x y))
     (hdiamond : Diamond R) :
@@ -1039,7 +1077,9 @@ theorem cstep_assoc_peak_not_one_step_joinable :
   · subst h₂; cases left _ h₁
   · cases (left _ h₁).symm.trans (right _ h₂)
 
-/-- `CStep` does not have the diamond property. -/
+/-- `CStep` does not have the diamond property.  No terminating relation with a step
+has it; `cstep_assoc_peak_not_one_step_joinable` says more, since it also excludes joins
+where one side takes no step. -/
 theorem cstep_not_diamond : ¬ Diamond CStepProp := by
   intro h
   obtain ⟨h₁, h₂, h₃⟩ := cstep_assoc_peak_not_one_step_joinable

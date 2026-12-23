@@ -308,7 +308,8 @@ theorem squier_generates_all_rweq {A : Type u} {a b : A} {p q : Path a b}
 /-- The list of the 33 critical-pair names.
 
 In spite of the name, this is not a homotopy basis: it is a list of names, and nothing
-is claimed about relations between derivations.  See `AbstractRewriting.IsHomotopyBasis` below. -/
+is claimed about relations between derivations.  See
+`AbstractRewriting.IsHomotopyBasis` below. -/
 noncomputable def homotopyBasis : List CriticalPairCase := allCriticalPairs
 
 theorem homotopyBasis_resolves :
@@ -518,7 +519,8 @@ theorem cancel_right {a b c : α} {f g : Deriv R a b} (v : Deriv R b c)
 
 end Homotopic
 
-/-- `X` contains a confluence square for each peak of two steps. -/
+/-- `X` contains a confluence square for each peak of two steps.  Peaks are ordered pairs
+of steps with the same source, and the two steps may be equal. -/
 def HasConfluenceSquares (X : CellFamily R) : Prop :=
   ∀ (a b c : α) (s : R a b) (t : R a c),
     ∃ (d : α) (p : Reduction R b d) (q : Reduction R c d),

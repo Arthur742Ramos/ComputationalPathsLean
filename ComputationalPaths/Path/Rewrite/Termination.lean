@@ -270,10 +270,12 @@ end LNDEQ
 /-!
 ## The recursive path ordering on first-order terms
 
-We use the version with lexicographic status, compared from left to right (Dershowitz,
-"Orderings for term-rewriting systems", 1982; Kamin and Lévy, 1980; Baader and
-Nipkow, "Term Rewriting and All That", Section 5.4).  For a precedence on the
-function symbols, `s = f(s₁, …, sₘ)` is greater than `t` if one of these holds:
+Dershowitz's ordering ("Orderings for term-rewriting systems", 1982) compares the
+arguments of equal function symbols as multisets.  We use the version of Kamin and Lévy
+(1980), which compares them lexicographically, from left to right.  It is also called
+the lexicographic path ordering (Baader and Nipkow, "Term Rewriting and All That",
+Section 5.4).  For a precedence on the function symbols, `s = f(s₁, …, sₘ)` is greater
+than `t` if one of these holds:
 
 1. some argument `sᵢ` is equal to `t` or greater than `t` (subterm clause);
 2. `t = g(t₁, …, tₙ)` with `g` below `f`, and `s` is greater than every `tⱼ`
@@ -511,12 +513,13 @@ label on a unary or binary symbol.  The 50 names in `LNDEQ.Rule` split as follow
   They have a schema all the same, and are among the 39.
 -/
 
-/-- Names for functions: variables, projections, injections, case distinction and the
-componentwise map of a product. -/
+/-- Names for functions: variables, projections of products and of dependent pairs,
+injections, case distinction and the componentwise map of a product. -/
 inductive FnName where
   | var (n : Nat)
   | fst
   | snd
+  | sigmaFst
   | inl
   | inr
   | case (f g : FnName)
@@ -526,7 +529,7 @@ namespace FnName
 
 /-- Number of constructors of a function name. -/
 def size : FnName → Nat
-  | .var _ | .fst | .snd | .inl | .inr => 1
+  | .var _ | .fst | .snd | .sigmaFst | .inl | .inr => 1
   | .case f g | .prod f g => f.size + g.size + 1
 
 end FnName
@@ -541,7 +544,7 @@ inductive Sym where
   | chain
   | pair
   | sigmaMk
-  | sigmaFst
+  /-- `Path.sigmaSnd`, which is not of the form `congrArg f`. -/
   | sigmaSnd
   /-- `DepContext.symmMap`. -/
   | depSymmMap (n : Nat)
@@ -559,7 +562,7 @@ namespace Sym
 /-- The main level of a symbol in the precedence. -/
 def level : Sym → Nat
   | .atom _ | .refl | .chain => 0
-  | .pair | .sigmaMk | .sigmaFst | .sigmaSnd | .depSymmMap _ => 1
+  | .pair | .sigmaMk | .sigmaSnd | .depSymmMap _ => 1
   | .map _ | .depMap _ => 2
   | .substLeft _ | .substRight _ => 3
   | .trans => 4
@@ -597,10 +600,11 @@ abbrev tSymm (p : PTerm) : PTerm := .app .symm [p]
 abbrev tTrans (p q : PTerm) : PTerm := .app .trans [p, q]
 abbrev tPair (p q : PTerm) : PTerm := .app .pair [p, q]
 abbrev tSigmaMk (p q : PTerm) : PTerm := .app .sigmaMk [p, q]
-abbrev tSigmaFst (p : PTerm) : PTerm := .app .sigmaFst [p]
 abbrev tSigmaSnd (p : PTerm) : PTerm := .app .sigmaSnd [p]
 abbrev tDepSymmMap (n : Nat) (p : PTerm) : PTerm := .app (.depSymmMap n) [p]
 abbrev tMap (f : FnName) (p : PTerm) : PTerm := .app (.map f) [p]
+/-- `Path.sigmaFst` is `congrArg Sigma.fst`. -/
+abbrev tSigmaFst (p : PTerm) : PTerm := tMap .sigmaFst p
 abbrev tDepMap (n : Nat) (p : PTerm) : PTerm := .app (.depMap n) [p]
 abbrev tSubstLeft (f : FnName) (r p : PTerm) : PTerm := .app (.substLeft f) [r, p]
 abbrev tSubstRight (f : FnName) (p t : PTerm) : PTerm := .app (.substRight f) [p, t]
@@ -609,7 +613,9 @@ end PathTerm
 
 open PathTerm in
 /-- The two sides of the rules of `LNDEQ.Rule` that are first-order rules, after the
-instances in `LNDEQ.Builder`. -/
+instances in `LNDEQ.Builder`.  The variables of a rule are arguments of its constructor
+and range over all terms and function names, so `RuleSchema r s t` holds for every
+substitution instance of `r`. -/
 inductive RuleSchema : Rule → PTerm → PTerm → Prop where
   | sr : RuleSchema .sr (tSymm tRefl) tRefl
   | ss (p) : RuleSchema .ss (tSymm (tSymm p)) p
@@ -763,7 +769,7 @@ theorem RuleSchema.decreases {r : Rule} {s t : FOTerm Sym} (h : RuleSchema r s t
         (prec1 (.inr ⟨rfl, by simp only [Sym.label, FnName.size]; omega⟩) (in1 arg2))
 
 /-- Rewriting with the 38 rules other than `ttsv` that have a schema, at any position in
-a term, terminates. -/
+a term and with any terms for the variables of the rule, terminates. -/
 theorem orientedRules_terminate :
     WellFounded fun t s : FOTerm Sym =>
       ContextClosure (fun s t => ∃ r, r ≠ Rule.ttsv ∧ RuleSchema r s t) s t :=
