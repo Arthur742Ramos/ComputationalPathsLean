@@ -1,16 +1,27 @@
 /-
-# Seifert–van Kampen corollaries for the genuine quotient, and why they are vacuous
+# Seifert–van Kampen corollaries for `PathRwQuot`, and the genus-2 surface group
 
-This module states the usual corollaries of Seifert–van Kampen (wedge sums,
-connected sums, a genus-2 surface) for the genuine quotient `PathRwQuot`, under
-the amalgamation-only hypotheses of `PushoutPaths.lean`.  Those hypotheses are
-false for all types, so none of the three equivalences below ever applies.
+The first part of this module states corollaries of Seifert–van Kampen for wedge sums
+and for pushouts along a circle, for the quotient `PathRwQuot`, under the
+amalgamation-only hypotheses of `PushoutPaths.lean`.  Those hypotheses are
+false for all types, so none of the three equivalences ever applies.
+
+Two definitions of that part don't have the usual meaning of their names.
+`ConnectedSum` identifies one point of each type, since `Circle` has one point, and
+`SurfaceGenus2Group` is not the fundamental group of the genus-2 surface.  The second
+part presents that group, `Genus2Surface.PiOne`, by four generators and the relator
+`[a₁, b₁][a₂, b₂]`.
 
 ## Key Results
 - `wedgePiOneEquivFreeProduct`: assumes `HasWedgeSVKDecodeBijective`, refuted by
   `wedge_hypothesis_impossible`.
 - `connectedSumPiOneEquiv` and `surfaceGenus2PiOneEquiv`: assume
   `HasPushoutSVKEncodeDecode`, refuted by `connectedSum_hypothesis_impossible`.
+- `surfaceGenus2GroupEquivNat`, `surfaceGenus2Group_mul_comm`: `SurfaceGenus2Group` is
+  the set of natural numbers, with a commutative multiplication.
+- `Genus2Surface.lift`, `Genus2Surface.lift_unique`: the universal property of the
+  genus-2 surface group.
+- `Genus2Surface.loop_a₁_b₁_not_commute`: that group is not commutative.
 
 The Seifert–van Kampen theorem that holds without such hypotheses is
 `CompPath.PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv`.
@@ -18,12 +29,15 @@ The Seifert–van Kampen theorem that holds without such hypotheses is
 ## References
 - HoTT Book, Chapter 8
 - Favonia & Shulman, "The Seifert-van Kampen Theorem in HoTT"
+- Hatcher, *Algebraic Topology*, Section 1.2, for the group of the genus-2 surface
 -/
 
 import ComputationalPaths.Path.CompPath.PushoutSVKInstances
 import ComputationalPaths.Path.CompPath.CircleCompPath
 import ComputationalPaths.Path.CompPath.Torus
+import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Group.End
 
 namespace ComputationalPaths
 namespace Path
@@ -41,7 +55,7 @@ theorem wedge_hypothesis_impossible {A : Type u} {B : Type u} (a₀ : A) (b₀ :
   PushoutSVKInstances.AmalgamationOnlyObstruction.hasWedgeSVKDecodeBijective_impossible
     a₀ b₀
 
-/-- **Vacuous.**  The genuine quotient of a wedge as free-product words, assuming
+/-- **Vacuous.**  The loop quotient of a wedge as unreduced words, assuming
 `HasWedgeSVKDecodeBijective`, which `wedge_hypothesis_impossible` refutes.  The
 theorem with content is
 `CompPath.PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv`. -/
@@ -53,13 +67,19 @@ noncomputable def wedgePiOneEquivFreeProduct {A : Type u} {B : Type u}
   wedgeFundamentalGroupEquiv_of_decode_bijective
     (A := A) (B := B) (a₀ := a₀) (b₀ := b₀)
 
-/-! ## Connected sums (pushouts along S¹) -/
+/-! ## Pushouts along a circle -/
 
-/-- Connected sum as a pushout along the computational circle. -/
+/-- The pushout of `A` and `B` along two maps from the circle.
+
+Despite its name, this is not a connected sum of surfaces, for any choice of `A`, `B`, `f`
+and `g`.  Classically one removes an open disc from each surface and glues along the
+boundary circles.  Here `Circle` is a type with one point and `Pushout` is a quotient of
+the disjoint union, so the construction only identifies `f circleBase` with
+`g circleBase`. -/
 abbrev ConnectedSum (A : Type u) (B : Type u) (f : Circle → A) (g : Circle → B) : Type u :=
   Pushout A B Circle f g
 
-/-- Basepoint for a connected sum, chosen from the left injection. -/
+/-- Basepoint for a pushout along a circle, chosen from the left injection. -/
 @[simp] noncomputable abbrev connectedSumBasepoint {A : Type u} {B : Type u}
     (f : Circle → A) (g : Circle → B) : ConnectedSum A B f g :=
   Pushout.inl (f circleBase)
@@ -72,7 +92,7 @@ theorem connectedSum_hypothesis_impossible {A : Type u} {B : Type u}
   PushoutSVKInstances.AmalgamationOnlyObstruction.hasPushoutSVKEncodeDecode_impossible
     (A := A) (B := B) (C := Circle) (f := f) (g := g) circleBase
 
-/-- **Vacuous.**  Connected sums (pushouts along the circle), assuming
+/-- **Vacuous.**  Pushouts along the circle, assuming
 `HasPushoutSVKEncodeDecode`, which `connectedSum_hypothesis_impossible`
 refutes. -/
 noncomputable def connectedSumPiOneEquiv {A : Type u} {B : Type u}
@@ -92,13 +112,24 @@ noncomputable def connectedSumPiOneEquiv {A : Type u} {B : Type u}
   seifertVanKampenEquiv
     (A := A) (B := B) (C := Circle) (f := f) (g := g) (c₀ := circleBase)
 
-/-! ## Surface-group applications -/
+/-! ## Two copies of `Torus` glued along `Circle` -/
 
-/-- Genus-2 surface as the connected sum of two tori (pushout along a circle). -/
+/-- The pushout of two copies of `Torus` along two maps from the circle.
+
+Despite its name, this is not the genus-2 surface, for any `f` and `g`.  `Torus` is the
+product of two one-point types, so this type has one point as well.  Classically one glues
+two tori with a disc removed along their boundaries; the group with the presentation of
+the genus-2 surface group is `Genus2Surface.PiOne`. -/
 abbrev SurfaceGenus2 (f g : Circle → Torus) : Type u :=
   ConnectedSum Torus Torus f g
 
-/-- The genus-2 surface group as an amalgamated free product of torus groups. -/
+/-- Words in the loop quotients of two tori, up to amalgamation over the circle.
+
+Despite its name, this is not the genus-2 surface group.  It uses whole tori, it is
+built with `AmalgamatedFreeProduct`, which has no group laws, and the loop quotients
+`π₁` of the tori have one element.  It is the set of natural numbers, by word length
+(`surfaceGenus2GroupEquivNat`).  The genus-2 surface group is
+`Genus2Surface.PiOne`. -/
 abbrev SurfaceGenus2Group (f g : Circle → Torus) : Type u :=
   AmalgamatedFreeProduct
     (π₁(Torus, f circleBase))
@@ -120,10 +151,281 @@ noncomputable def surfaceGenus2PiOneEquiv (f g : Circle → Torus)
   simpa [SurfaceGenus2, SurfaceGenus2Group] using
     (connectedSumPiOneEquiv (A := Torus) (B := Torus) (f := f) (g := g))
 
+/-! ### What `SurfaceGenus2Group` is -/
+
+section SubsingletonFactors
+
+variable {G₁ G₂ H : Type u} {i₁ : H → G₁} {i₂ : H → G₂}
+variable [Subsingleton G₁] [Subsingleton G₂]
+
+private theorem ofWord_eq_iterate (h₀ : H) (w : FreeProductWord G₁ G₂) :
+    (AmalgamatedFreeProduct.ofWord w : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂) =
+      (AmalgamatedFreeProduct.mul (AmalgamatedFreeProduct.inl (i₁ h₀)))^[w.length]
+        AmalgamatedFreeProduct.one := by
+  induction w with
+  | nil => rfl
+  | consLeft x rest ih =>
+      rw [FreeProductWord.length, Nat.add_comm, Function.iterate_succ_apply', ← ih,
+        Subsingleton.elim (i₁ h₀) x]
+      rfl
+  | consRight y rest ih =>
+      rw [FreeProductWord.length, Nat.add_comm, Function.iterate_succ_apply', ← ih,
+        AmalgamatedFreeProduct.amalgamate, Subsingleton.elim (i₂ h₀) y]
+      rfl
+
+/-- If both factors have at most one element and the amalgamating type has a point,
+words up to amalgamation are determined by their length. -/
+theorem amalgamatedFreeProduct_eq_of_length_eq (h₀ : H)
+    {x y : AmalgamatedFreeProduct G₁ G₂ H i₁ i₂} (h : x.length = y.length) : x = y := by
+  induction x using Quot.ind with
+  | _ w =>
+    induction y using Quot.ind with
+    | _ w' =>
+      refine (ofWord_eq_iterate h₀ w).trans (Eq.trans ?_ (ofWord_eq_iterate h₀ w').symm)
+      rw [show w.length = w'.length from h]
+
+end SubsingletonFactors
+
+/-- `SurfaceGenus2Group` is the set of natural numbers, by word length. -/
+noncomputable def surfaceGenus2GroupEquivNat (f g : Circle → Torus) :
+    SimpleEquiv (SurfaceGenus2Group f g) Nat where
+  toFun := AmalgamatedFreeProduct.length
+  invFun := fun n =>
+    (AmalgamatedFreeProduct.mul
+      (AmalgamatedFreeProduct.inl (Quot.mk _ (Path.refl _))))^[n]
+        AmalgamatedFreeProduct.one
+  left_inv := by
+    intro x
+    apply amalgamatedFreeProduct_eq_of_length_eq (Quot.mk _ (Path.refl _))
+    generalize AmalgamatedFreeProduct.length x = n
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+        rw [Function.iterate_succ_apply', AmalgamatedFreeProduct.length_mul, ih,
+          AmalgamatedFreeProduct.length_inl, Nat.add_comm]
+  right_inv := by
+    intro n
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+        rw [Function.iterate_succ_apply', AmalgamatedFreeProduct.length_mul, ih,
+          AmalgamatedFreeProduct.length_inl, Nat.add_comm]
+
+/-- The multiplication of `SurfaceGenus2Group` is commutative.  That of the genus-2
+surface group is not (`Genus2Surface.loop_a₁_b₁_not_commute`). -/
+theorem surfaceGenus2Group_mul_comm (f g : Circle → Torus)
+    (x y : SurfaceGenus2Group f g) :
+    AmalgamatedFreeProduct.mul x y = AmalgamatedFreeProduct.mul y x := by
+  apply amalgamatedFreeProduct_eq_of_length_eq (Quot.mk _ (Path.refl _))
+  rw [AmalgamatedFreeProduct.length_mul, AmalgamatedFreeProduct.length_mul,
+    Nat.add_comm]
+
+/-- In an amalgamated free product of groups, two elements of a commutative factor
+commute.  So gluing whole tori, with the groups `ℤ × ℤ`, gives a group in which the two
+loops of each torus commute, whatever the gluing circles are.  In the genus-2 surface
+group they don't. -/
+theorem fullAmalgamatedFreeProduct_inl_comm {G₁ G₂ H : Type u}
+    [Add G₁] [Add G₂] [Zero G₁] [Zero G₂] {i₁ : H → G₁} {i₂ : H → G₂}
+    (hcomm : ∀ x y : G₁, x + y = y + x) (x y : G₁) :
+    FullAmalgamatedFreeProduct.mul
+        (FullAmalgamatedFreeProduct.inl x : FullAmalgamatedFreeProduct G₁ G₂ H i₁ i₂)
+        (FullAmalgamatedFreeProduct.inl y) =
+      FullAmalgamatedFreeProduct.mul
+        (FullAmalgamatedFreeProduct.inl y) (FullAmalgamatedFreeProduct.inl x) := by
+  rw [← FullAmalgamatedFreeProduct.inl_add, ← FullAmalgamatedFreeProduct.inl_add, hcomm]
+
+/-! ## The genus-2 surface group
+
+The closed orientable surface of genus 2 is an octagon with its sides identified along
+the word `a₁ b₁ a₁⁻¹ b₁⁻¹ a₂ b₂ a₂⁻¹ b₂⁻¹` (Hatcher, Section 1.2).  Its fundamental group
+is therefore presented by one point, four generating loops and this one relator.  The
+definition below is this presentation, in the setting of
+`Homotopy/PresentedFundamentalGroup.lean`.  The surface itself is not constructed here.
+-/
+
+namespace Genus2Surface
+
+/-- The four generating loops. -/
+inductive Generator : Type where
+  | a₁
+  | b₁
+  | a₂
+  | b₂
+  deriving DecidableEq
+
+/-- One point and four generating loops. -/
+def graph : Presented.Graph where
+  Point := Unit
+  Edge := fun _ _ => Generator
+
+/-- Raw loops: expressions in the four generators. -/
+abbrev RawLoop : Type := Presented.RawPath graph () ()
+
+/-- A generating loop as a raw path. -/
+def raw (x : Generator) : RawLoop := Presented.RawPath.edge x
+
+/-- The commutator `p q p⁻¹ q⁻¹`. -/
+def commutator (p q : RawLoop) : RawLoop :=
+  ((p.trans q).trans p.symm).trans q.symm
+
+/-- The only relator: `[a₁, b₁][a₂, b₂]` is the constant loop. -/
+inductive Relator :
+    {x y : graph.Point} →
+    Presented.RawPath graph x y → Presented.RawPath graph x y → Prop where
+  | surface :
+      Relator
+        (Presented.RawPath.trans (commutator (raw .a₁) (raw .b₁))
+          (commutator (raw .a₂) (raw .b₂)))
+        (@Presented.RawPath.refl graph ())
+
+/-- The presentation of the genus-2 surface group. -/
+def presentation : Presented.Presentation graph where
+  Relator := Relator
+
+/-- The group presented by `⟨a₁, b₁, a₂, b₂ | [a₁, b₁][a₂, b₂]⟩`.
+
+Classically this is the fundamental group of the genus-2 surface.  Neither the surface nor
+a comparison with its fundamental group is constructed here, and this group is not a loop
+quotient `PathRwQuot` of a type. -/
+abbrev PiOne : Type := Presented.PiOne presentation ()
+
+/-- The class of a generating loop. -/
+noncomputable def loop (x : Generator) : PiOne := Presented.PiOne.ofRaw (raw x)
+
+/-- The relator holds in the group. -/
+theorem relation :
+    Presented.PiOne.mul
+        (Presented.PiOne.ofRaw (commutator (raw .a₁) (raw .b₁)))
+        (Presented.PiOne.ofRaw (commutator (raw .a₂) (raw .b₂))) =
+      (Presented.PiOne.id : PiOne) :=
+  Quot.sound (Presented.Homotopy.relator Relator.surface)
+
+/-! ### Universal property -/
+
+section Lift
+
+variable {K : Type u} [Group K]
+
+/-- The value of a raw path when the generators have values in a group. -/
+def eval (φ : Generator → K) :
+    {x y : graph.Point} → Presented.RawPath graph x y → K
+  | _, _, .refl _ => 1
+  | _, _, .edge x => φ x
+  | _, _, .symm p => (eval φ p)⁻¹
+  | _, _, .trans p q => eval φ p * eval φ q
+
+/-- The condition that the values of the generators satisfy the relator. -/
+def Satisfies (φ : Generator → K) : Prop :=
+  φ .a₁ * φ .b₁ * (φ .a₁)⁻¹ * (φ .b₁)⁻¹ *
+    (φ .a₂ * φ .b₂ * (φ .a₂)⁻¹ * (φ .b₂)⁻¹) = 1
+
+/-- Homotopic paths have the same value. -/
+theorem eval_homotopy {φ : Generator → K} (hφ : Satisfies φ) {x y : graph.Point}
+    {p q : Presented.RawPath graph x y} (h : Presented.Homotopy presentation p q) :
+    eval φ p = eval φ q := by
+  induction h with
+  | refl _ => rfl
+  | relator h => cases h; exact hφ
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | inv_congr _ ih => simp only [eval, ih]
+  | comp_congr _ _ ih₁ ih₂ => simp only [eval, ih₁, ih₂]
+  | refl_trans _ => exact one_mul _
+  | trans_refl _ => exact mul_one _
+  | trans_assoc _ _ _ => exact mul_assoc _ _ _
+  | symm_trans _ => exact inv_mul_cancel _
+  | trans_symm _ => exact mul_inv_cancel _
+  | symm_symm _ => exact inv_inv _
+  | symm_refl _ => exact inv_one
+  | symm_comp _ _ => exact mul_inv_rev _ _
+
+/-- Four elements of a group with `[a₁, b₁][a₂, b₂] = 1` define a homomorphism from the
+genus-2 surface group. -/
+noncomputable def lift (φ : Generator → K) (hφ : Satisfies φ) : PiOne → K :=
+  Quot.lift (eval φ) (fun _ _ h => eval_homotopy hφ h)
+
+theorem lift_loop (φ : Generator → K) (hφ : Satisfies φ) (x : Generator) :
+    lift φ hφ (loop x) = φ x := rfl
+
+theorem lift_mul (φ : Generator → K) (hφ : Satisfies φ) (x y : PiOne) :
+    lift φ hφ (Presented.PiOne.mul x y) = lift φ hφ x * lift φ hφ y := by
+  induction x using Quot.ind with
+  | _ p =>
+    induction y using Quot.ind with
+    | _ q => rfl
+
+/-- A homomorphism from the genus-2 surface group is determined by its values on the
+generators. -/
+theorem lift_unique (φ : Generator → K) (hφ : Satisfies φ) (ψ : PiOne → K)
+    (ψ_mul : ∀ x y, ψ (Presented.PiOne.mul x y) = ψ x * ψ y)
+    (ψ_loop : ∀ x, ψ (loop x) = φ x) : ψ = lift φ hφ := by
+  have ψ_one : ψ Presented.PiOne.id = 1 := by
+    have h := ψ_mul Presented.PiOne.id Presented.PiOne.id
+    exact mul_eq_left.1
+      (h.symm.trans (_root_.congrArg ψ (Presented.PiOne.id_mul Presented.PiOne.id)))
+  have key {x y : graph.Point} (p : Presented.RawPath graph x y) :
+      ψ (Presented.PathClass.ofRaw p) = eval φ p := by
+    induction p with
+    | refl _ => exact ψ_one
+    | edge x => exact ψ_loop x
+    | symm p ih =>
+        refine eq_inv_of_mul_eq_one_left ?_
+        rw [← ih, ← ψ_one]
+        exact (ψ_mul _ _).symm.trans
+          (_root_.congrArg ψ (Presented.PiOne.inv_mul (Presented.PathClass.ofRaw p)))
+    | trans p q ihp ihq =>
+        exact (ψ_mul (Presented.PathClass.ofRaw p) (Presented.PathClass.ofRaw q)).trans
+          (by rw [ihp, ihq]; rfl)
+  funext x
+  induction x using Quot.ind with
+  | _ p => exact key p
+
+end Lift
+
+/-! ### The group is not commutative -/
+
+/-- Values in the permutations of three points: `a₁` and `b₂` exchange the first two
+points, and `b₁` and `a₂` exchange the last two. -/
+def permutationValue : Generator → Equiv.Perm (Fin 3)
+  | .a₁ => Equiv.swap 0 1
+  | .b₁ => Equiv.swap 1 2
+  | .a₂ => Equiv.swap 1 2
+  | .b₂ => Equiv.swap 0 1
+
+theorem permutationValue_satisfies : Satisfies permutationValue := by
+  refine Equiv.ext fun x => ?_
+  revert x
+  decide
+
+/-- **The genus-2 surface group is not commutative**: the loops `a₁` and `b₁` don't
+commute. -/
+theorem loop_a₁_b₁_not_commute :
+    Presented.PiOne.mul (loop .a₁) (loop .b₁) ≠
+      Presented.PiOne.mul (loop .b₁) (loop .a₁) := by
+  intro h
+  have h' := _root_.congrArg (lift permutationValue permutationValue_satisfies) h
+  rw [lift_mul, lift_mul] at h'
+  exact absurd (Equiv.congr_fun h' 0)
+    (show ¬ (permutationValue .a₁ * permutationValue .b₁) 0 =
+      (permutationValue .b₁ * permutationValue .a₁) 0 by decide)
+
+/-- No map that respects multiplication embeds the genus-2 surface group in
+`SurfaceGenus2Group`. -/
+theorem no_mul_embedding_in_surfaceGenus2Group (f g : Circle → Torus)
+    (ψ : PiOne → SurfaceGenus2Group f g)
+    (hψ : ∀ x y, ψ (Presented.PiOne.mul x y) =
+      AmalgamatedFreeProduct.mul (ψ x) (ψ y)) :
+    ¬ Function.Injective ψ := fun h =>
+  loop_a₁_b₁_not_commute
+    (h (by rw [hψ, hψ, surfaceGenus2Group_mul_comm]))
+
+end Genus2Surface
+
 /-! ## Summary
 
 The three equivalences are kept as named interfaces.  Their hypotheses are
-refuted above; the working theorem is the presented one.
+refuted above; the working theorem is the presented one.  The genus-2 surface group is
+`Genus2Surface.PiOne`.
 -/
 
 

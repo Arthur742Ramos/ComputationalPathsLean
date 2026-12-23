@@ -38,12 +38,20 @@ lake build ComputationalPaths.Path.Topology.TopologicalCompPathGroupoidLaws
 lake build ComputationalPaths.Path.Homotopy.PresentedContinuousGeometricAdapter
 lake build ComputationalPaths.Path.Homotopy.PresentedAmbientContinuousGeometricAdapter
 lake build ComputationalPaths.Path.CompPath.CirclePresented
+lake build ComputationalPaths.Path.Topology.ConcreteCircleWinding
 lake build ComputationalPaths.Path.CompPath.CircleTopologicalRealization
 lake build ComputationalPaths.Path.CompPath.CircleNerveAmbient
 lake build ComputationalPaths.Path.CompPath.PresentedSeifertVanKampen
 lake build ComputationalPaths.Path.Homotopy.Fibration
 lake build ComputationalPaths.Path.CompPath.SuspensionDeep
 ```
+
+The counts in the manuscript and in the response letter (31 modules, 21,025
+lines) are those of the archived version 0.4.2, which both of them cite. To
+reproduce them, run `check_stats.py` at the tag `v0.4.2`. On `main` the script
+audits 32 modules, because the winding classification of the circle now lives in
+`Path/Topology/ConcreteCircleWinding.lean`. Update both documents when a new
+version is archived.
 
 The manuscript distinguishes presented computational fundamental groups,
 global-rule `PathRwQuot` loop fibers, and completed expression quotients.  The
@@ -73,14 +81,15 @@ equivalence supplied by the user.
 
 ## Build the archival artifact
 
-From a clean commit, build the standalone archive for a new Zenodo version:
+From a clean commit, build the standalone archive for a new Zenodo version. Use
+a new version number: 0.4.2 is the archived version with 31 modules.
 
 ```bash
-python3 paper/svk/build_artifact.py --version 0.4.2
+python3 paper/svk/build_artifact.py --version X.Y.Z
 ```
 
 The archive is written under `paper/svk/dist/`.  Its explicit import manifest
-contains the same 31 entry modules audited by `check_stats.py`, including the
+contains the same 32 entry modules audited by `check_stats.py`, including the
 circle ambient-realization theorem, the modules that prove the general
 topological comparison, and the unconditional quotient-compatible topological
 groupoid package.

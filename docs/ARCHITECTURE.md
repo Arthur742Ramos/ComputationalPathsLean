@@ -51,7 +51,8 @@ Key modules:
 - `Path/Homotopy/Loops.lean`: `LoopSpace`, `LoopQuot`, loop algebra on quotients.
 - `Path/Homotopy/FundamentalGroup.lean`: notation and API for `π₁(A, a)`.
 - `Path/Homotopy/FundamentalGroupoid.lean`: explicit `FundamentalGroupoid` and links to `π₁`.
-- `Path/OmegaGroupoid.lean`: weak omega-groupoid tower and coherences.
+- `Path/OmegaGroupoid.lean`: derivation tower up to dimension five, with its coherence cells.
+- `Path/OmegaGroupoid/NativeWeakOmegaGroupoid.lean`: the weak omega-groupoid in all dimensions, as an algebra for a normalized contractible globular operad. `TowerComparison.lean` maps the derivation tower to it.
 
 ### Layer D: Computational space constructions (`Path/CompPath`)
 
@@ -127,7 +128,8 @@ Counts from current tree scan (`*.lean`):
 | `LoopSpace A a` / `LoopQuot A a` | Raw loops and quotient loops | `Path/Homotopy/Loops.lean` |
 | `π₁(A, a)` | Fundamental group notation/API | `Path/Homotopy/FundamentalGroup.lean` |
 | `FundamentalGroupoid A` | Multi-basepoint quotient groupoid | `Path/Homotopy/FundamentalGroupoid.lean` |
-| `WeakOmegaGroupoid A` | Higher-cell coherence tower | `Path/OmegaGroupoid.lean` |
+| `WeakOmegaGroupoid A` | Record of facts about the derivation tower, dimensions up to five | `Path/OmegaGroupoid.lean` |
+| `GlobularWeakCategory` | Weak omega-category as an algebra for a contractible globular operad | `Path/OmegaGroupoid/NativeWeakOmegaGroupoid.lean` |
 
 ## 5. Theorem and equivalence landmarks
 
@@ -139,6 +141,7 @@ Representative named results:
 | `TorusPresented.piOneEquivIntProd` | presented torus: two generators, commutator relator, group `≃ ℤ × ℤ` | `CompPath/TorusPresented.lean` |
 | `presentedSeifertVanKampenEquiv` | Seifert–van Kampen for presented loops | `CompPath/PresentedSeifertVanKampen.lean` |
 | `figureEightPresentedPiOneEquiv` / `figureEightPresented_noncommutative` | presented figure-eight group is `ℤ * ℤ`, and it is not abelian | `CompPath/PresentedSeifertVanKampen.lean` |
+| `Genus2Surface.lift` / `Genus2Surface.loop_a₁_b₁_not_commute` | the genus-2 surface group, presented by `[a₁,b₁][a₂,b₂]`, has its universal property and is not abelian | `CompPath/SeifertVanKampenDerived.lean` |
 | `circlePiOneEquivInt` | synthetic circle winding quotient `≃ ℤ` | `CompPath/CircleStep.lean` |
 | `torusPiOneEquivIntProd` | synthetic product winding quotient `≃ ℤ × ℤ` | `CompPath/TorusStep.lean` |
 | `genuine_circle_piOne_contractible` | current genuine circle `PathRwQuot` is contractible | `TypeTheory/MetadataRepair.lean` |
@@ -147,7 +150,8 @@ Representative named results:
 | `sphere2CompPath_pi1_equiv_unit` | `π₁(S²) ≃ Unit` | `CompPath/SphereCompPath.lean` |
 | `hasPushoutSVKEncodeDecode_impossible` / `hasWedgeSVKDecodeBijective_impossible` | the hypotheses of the older `seifertVanKampenEquiv` and `figureEightPiOneEquiv` are false for all types, so those two are vacuous | `CompPath/PushoutSVKInstances.lean` |
 | `piOne_eq_hom` | `π₁(A,a)` identified with endomorphisms in `FundamentalGroupoid A` | `Homotopy/FundamentalGroupoid.lean` |
-| `compPathOmegaGroupoid` | computational paths instantiate `WeakOmegaGroupoid` | `OmegaGroupoid.lean` |
+| `compPathOmegaGroupoid` | the record `WeakOmegaGroupoid` for computational paths | `OmegaGroupoid.lean` |
+| `NativeWeakOmega.fullWeakOmegaGroupoid` | computational paths form a weak omega-groupoid in all dimensions | `OmegaGroupoid/NativeWeakOmegaGroupoid.lean` |
 
 ## 6. Design summary
 

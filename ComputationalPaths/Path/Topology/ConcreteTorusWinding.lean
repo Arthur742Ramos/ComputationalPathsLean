@@ -9,9 +9,8 @@ ordinary interval paths.  It is deliberately separate from the older
 synthetic `torusPiOne` carrier: the quotient here is the quotient of genuine
 continuous torus loops by endpoint-fixed homotopy.
 
-The namespace is `ConcreteTorusWinding`, not `TopologicalTorus`: that one belongs
-to `TopologicalTorusScoped`, which declares the same names, and the root module
-`ComputationalPaths` imports both files.
+This is the only definition of the product torus and its winding pair.
+`TopologicalTorusScoped` re-exports these names under `TopologicalTorus`.
 -/
 
 namespace ComputationalPaths

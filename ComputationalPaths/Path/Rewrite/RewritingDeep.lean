@@ -211,8 +211,8 @@ noncomputable def reduce_symm_of_left_unit {A : Type u} {a b : A} (p : Path a b)
 
 /-! ## Joinability witnesses for additional critical pairs -/
 
-/-- The Huet diamond: two steps from the same source always
-    have equal semantic content (by `step_toEq` / `Step.deterministic`). -/
+/-- The targets of two steps from one source have the same equality proof.  This is
+not joinability by rewriting: the equation holds for any two parallel paths. -/
 noncomputable def semantic_joinability {A : Type u} {a b : A}
     {p q r : Path a b} (h₁ : Step p q) (h₂ : Step p r) :
     q.toEq = r.toEq :=
@@ -328,12 +328,28 @@ noncomputable def reduce_symm_right_unit {A : Type u} {a b : A} (p : Path a b) :
     StepStar (Path.symm (Path.trans p (Path.refl b))) (Path.symm p) :=
   StepStar.single (Step.symm_congr (Step.trans_refl_right p))
 
-/-- Nested left cancellation: `p ∘ (σp ∘ (q ∘ (σq ∘ r)))` → `r` in 2 steps. -/
+/-- Left cancellation: `p ∘ (σp ∘ r)` → `r` in one step.  The nested form with two
+cancellations is `reduce_nested_cancel_left`. -/
 noncomputable def reduce_double_cancel_left {A : Type u} {a b d : A}
     (p : Path a b) (r : Path a d) :
     StepStar
       (Path.trans p (Path.trans (Path.symm p) r))
       r :=
   StepStar.single (Step.trans_cancel_left p r)
+
+/-- Nested left cancellation: `p ∘ (σp ∘ (q ∘ (σq ∘ r)))` → `r` in two steps. -/
+noncomputable def reduce_nested_cancel_left {A : Type u} {a b c d : A}
+    (p : Path a b) (q : Path a c) (r : Path a d) :
+    StepStar
+      (Path.trans p (Path.trans (Path.symm p)
+        (Path.trans q (Path.trans (Path.symm q) r))))
+      r :=
+  StepStar.two
+    (Step.trans_cancel_left p (Path.trans q (Path.trans (Path.symm q) r)))
+    (Step.trans_cancel_left q r)
+
+theorem reduce_nested_cancel_left_depth {A : Type u} {a b c d : A}
+    (p : Path a b) (q : Path a c) (r : Path a d) :
+    stepStar_depth (reduce_nested_cancel_left p q r) = 2 := rfl
 
 end ComputationalPaths.Path.RewritingDeep
