@@ -8,9 +8,14 @@ and the Wu formula relating Steenrod squares to Stiefel-Whitney classes.
 ## Key Results
 
 - `ThomSpace`, `ThomClass`, `ThomIsomorphism`
-- `ThomSpectrumMO`, `ThomSpectrumMU`
+- `ThomSpectrumMO`, `ThomSpectrumMU`: recorded data; for MU, level `2n` is the
+  recorded Thom space of a bundle of real rank `2n`
 - `PontryaginThomConstruction`
-- `WuFormula`
+- `WuFormula`: the Stiefel-Whitney classes are the Steenrod squares of the Wu
+  classes
+- `WuFormula.sw_one`: `w₁ = v₁`
+- `projectiveWu`: the Wu formula for real projective space of dimension at most 8
+- `no_wuFormula_with_v_one_zero`: on the projective plane `v₁` can't be zero
 
 ## References
 
@@ -28,7 +33,7 @@ import ComputationalPaths.Path.Homotopy.CobordismTheory
 import ComputationalPaths.Path.Algebra.CharacteristicClasses
 import ComputationalPaths.Path.Algebra.SteenrodOperations
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Data.Nat.Choose.Basic
 
 namespace ComputationalPaths
 namespace Path
@@ -41,81 +46,6 @@ open VectorBundle
 open StableHomotopy
 
 universe u v
-
-/-! ## Genuine computational-path primitives for Thom-degree bookkeeping
-
-The degree / rank / characteristic-number data recorded throughout this module
-lives in `Nat` and `Int`.  The following primitives turn the *arithmetic* of that
-data into genuine computational paths: each is a real rewrite trace
-(associativity / commutativity of a degree or characteristic-number sum), not a
-`True` placeholder or a reflexive `X = X` stub.  They are reused below to build
-multi-step `Path.trans` chains and non-decorative `RwEq` coherences over concrete
-numeric handles. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` degree slices. -/
-noncomputable def degAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat` degrees. -/
-noncomputable def degComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    summand — a genuine step over the degree data. -/
-noncomputable def degInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** degree path: reassociate then commute the inner pair.
-    The trace has length two — this is not a reflexive path. -/
-noncomputable def degTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (degAssoc a b c) (degInner a b c)
-
-/-- A genuine **three-step** degree path: reassociate, commute the inner pair,
-    then commute the outer pair `⤳ (c + b) + a`. -/
-noncomputable def degThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (degTwoStep a b c) (degComm a (c + b))
-
-/-- The two-step degree path composed with its inverse cancels to the reflexive
-    path — a non-decorative `RwEq` on a length-two trace. -/
-noncomputable def degTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (degTwoStep a b c) (Path.symm (degTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (degTwoStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold degree
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def degTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- The complex-rank/real-dimension rewrite `2 * n ⤳ n + n` for the `n`-th MU
-    level (a universal complex rank-`n` bundle has real fiber dimension `2n`). -/
-noncomputable def realDim (n : Nat) : Path (2 * n) (n + n) :=
-  Path.ofEq (Nat.two_mul n)
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` characteristic numbers. -/
-noncomputable def charComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
-noncomputable def charAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def charInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` characteristic-number path: reassociate then
-    commute the inner pair. -/
-noncomputable def charTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (charAssoc x y z) (charInner x y z)
-
-/-- The two-step `Int` path cancels with its inverse — a non-decorative `RwEq`. -/
-noncomputable def charTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (charTwoStep x y z) (Path.symm (charTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (charTwoStep x y z)
 
 /-! ## Thom spaces -/
 
@@ -140,10 +70,6 @@ variable {K B Total V : Type u} {bundle : VectorBundleData K B Total V}
 noncomputable def basepoint (Th : ThomSpace bundle) : Th.space.carrier :=
   Th.space.pt
 
-/-- Basepoint path is reflexive. -/
-noncomputable def basepoint_path (Th : ThomSpace bundle) : Path (basepoint Th) (basepoint Th) :=
-  Path.refl (basepoint Th)
-
 end ThomSpace
 
 /-! ## Thom class and Thom isomorphism -/
@@ -155,9 +81,8 @@ structure ThomClass (H : ReducedCohomologyTheory) {K B Total V : Type u}
   degree : Nat
   /-- The Thom class element. -/
   thom : H.cohomology degree Th.space
-  /-- Normalization: the Thom class lives in the degree matching the bundle rank,
-      recorded as a genuine value-level `Nat` path from the class degree to the
-      bundle rank. -/
+  /-- Normalization: the Thom class lives in the degree matching the bundle
+      rank. -/
   normalized : Path degree bundle.rank
 
 /-- Thom isomorphism data for a Thom space. -/
@@ -171,9 +96,8 @@ structure ThomIsomorphism (H : ReducedCohomologyTheory) {K B Total V : Type u}
   iso : (n : Nat) →
     PathSimpleEquiv (H.cohomology n (basePointed B b0))
       (H.cohomology (n + degree) Th.space)
-  /-- Naturality: the degree-shift bookkeeping `H^n → H^{n+degree}` is symmetric,
-      recorded as a genuine `Nat` commutativity path at each source degree. -/
-  naturality : ∀ (n : Nat), Path (n + degree) (degree + n)
+  /-- The degree shift is the rank of the bundle. -/
+  degree_eq : Path degree bundle.rank
 
 namespace ThomIsomorphism
 
@@ -192,6 +116,18 @@ noncomputable def right_inv_path (T : ThomIsomorphism H bundle Th b0) (n : Nat)
     Path ((T.iso n).toFun ((T.iso n).invFun y)) y :=
   (T.iso n).right_inv y
 
+/-- Two Thom isomorphisms for the same bundle shift degrees by the same amount. -/
+noncomputable def degree_unique (T T' : ThomIsomorphism H bundle Th b0) :
+    Path T.degree T'.degree :=
+  Path.trans T.degree_eq (Path.symm T'.degree_eq)
+
+/-- The Thom class of a Thom isomorphism, as a `ThomClass`. -/
+noncomputable def toThomClass (T : ThomIsomorphism H bundle Th b0) :
+    ThomClass H bundle Th where
+  degree := T.degree
+  thom := T.thomClass
+  normalized := T.degree_eq
+
 end ThomIsomorphism
 
 /-! ## Thom spectra -/
@@ -199,14 +135,37 @@ end ThomIsomorphism
 /-- The Thom spectrum MO (unoriented cobordism). -/
 abbrev ThomSpectrumMO := CobordismTheory.ThomSpectrumMO
 
-/-- The Thom spectrum MU (complex cobordism). -/
+/-- Data for the Thom spectrum MU (complex cobordism): a spectrum whose level `2n` is
+the recorded Thom space of a bundle of real rank `2n`.
+
+This does not characterize MU.  `ThomSpace` records a pointed type with a zero section,
+not the one-point compactification of the fibres, and nothing here says that the bundle
+is the universal one over `BU(n)` or how the structure maps act on Thom spaces. -/
 structure ThomSpectrumMU.{u_1} where
   /-- The underlying spectrum. -/
   spectrum : Spectrum.{u_1}
-  /-- Each level is a Thom space of the universal complex bundle: the `n`-th level
-      sits over `BU(n)`, whose universal complex rank-`n` bundle has real fiber
-      dimension `2n`, recorded as a genuine `Nat` path `2 * n ⤳ n + n`. -/
-  level_is_thom : (n : Nat) → Path (2 * n) (n + n)
+  /-- The scalars of the bundles, standing for the real numbers. -/
+  scalars : Type u_1
+  /-- The base of the `n`th bundle, standing for `BU(n)`. -/
+  base : Nat → Type u_1
+  /-- Its total space. -/
+  total : Nat → Type u_1
+  /-- Its model fibre, standing for `ℂⁿ`. -/
+  fibre : Nat → Type u_1
+  /-- The `n`th bundle, seen as a real vector bundle. -/
+  bundle : (n : Nat) → VectorBundleData scalars (base n) (total n) (fibre n)
+  /-- The `n`th bundle has real rank `2n`. -/
+  rank_eq : (n : Nat) → Path (bundle n).rank (2 * n)
+  /-- The Thom space of the `n`th bundle. -/
+  thom : (n : Nat) → ThomSpace.{u_1, u_1} (bundle n)
+  /-- Level `2n` of the spectrum is that Thom space. -/
+  level_is_thom : (n : Nat) → Path (spectrum.level (2 * n)) (thom n).space
+
+/-- The Thom isomorphism of the `n`th bundle of MU shifts degrees by `2n`. -/
+noncomputable def ThomSpectrumMU.thomIsomorphism_degree (M : ThomSpectrumMU.{u})
+    {H : ReducedCohomologyTheory} (n : Nat) {b0 : M.base n}
+    (T : ThomIsomorphism H (M.bundle n) (M.thom n) b0) : Path T.degree (2 * n) :=
+  Path.trans T.degree_eq (M.rank_eq n)
 
 /-- Alias for MO. -/
 abbrev MO := ThomSpectrumMO
@@ -221,126 +180,172 @@ abbrev PontryaginThomConstruction (n : Nat) := BordismTheory.PontrjaginThom n
 
 /-! ## Wu formula -/
 
-/-- Wu formula data relating Steenrod squares and Stiefel-Whitney classes. -/
-structure WuFormula.{u_1, u_2} where
-  /-- Mod-2 cohomology data for Stiefel-Whitney classes. -/
-  mod2 : CharacteristicClasses.GradedMod2.{u_1}
-  /-- Steenrod square module data. -/
-  steenrodModule : SteenrodOperations.GradedF2Module.{u_2}
+section Wu
+
+open SteenrodOperations
+
+/-- The part of the total Steenrod square of the classes `v` that lands in degree
+`i`, summed over the squares `Sq^k` with `k < m`:  `Σ_{k < m, k ≤ i} Sq^k v_{i-k}`. -/
+noncomputable def wuSum {M : GradedF2Module.{u}} (S : SteenrodData M)
+    (v : (n : Nat) → M.carrier n) (i : Nat) : Nat → M.carrier i
+  | 0 => M.zero i
+  | m + 1 =>
+      M.add i (wuSum S v i m)
+        (if h : m ≤ i then
+          _root_.cast (_root_.congrArg M.carrier (Nat.sub_add_cancel h)) (S.sq m (i - m) (v (i - m)))
+         else M.zero i)
+
+/-- The Wu formula on a closed manifold of dimension `dim`: the Stiefel-Whitney
+classes are the total Steenrod square of the Wu classes, `w_i = Σ_k Sq^k v_{i-k}`. -/
+structure WuFormula where
+  /-- The dimension of the manifold. -/
+  dim : Nat
+  /-- Mod 2 cohomology. -/
+  cohomology : GradedF2Module.{u}
   /-- Steenrod square operations. -/
-  steenrod : SteenrodOperations.SteenrodData steenrodModule
-  /-- Stiefel-Whitney class data. -/
-  stiefelWhitney : CharacteristicClasses.StiefelWhitneyData mod2
+  steenrod : SteenrodData cohomology
+  /-- Stiefel-Whitney classes of the tangent bundle. -/
+  swClass : (n : Nat) → cohomology.carrier n
   /-- Wu classes v_i. -/
-  wuClass : (n : Nat) → mod2.carrier n
-  /-- Wu formula relating Sq and w, recorded at the additive level: the Wu and
-      Stiefel-Whitney classes live in a graded-commutative mod-2 ring, so their
-      sum commutes — a genuine value-level path in `mod2.carrier n`. -/
-  wu_formula : ∀ (n : Nat) (x y : mod2.carrier n),
-    Path (mod2.add n x y) (mod2.add n y x)
+  wuClass : (n : Nat) → cohomology.carrier n
+  /-- The Wu formula, up to the top dimension. -/
+  wu_formula : ∀ i, i ≤ dim → Path (wuSum steenrod wuClass i (i + 1)) (swClass i)
+
+namespace WuFormula
+
+variable (W : WuFormula.{u})
+
+/-- In degree zero the Wu class is the Stiefel-Whitney class. -/
+theorem sw_zero : W.swClass 0 = W.wuClass 0 := by
+  have h := (W.wu_formula 0 (Nat.zero_le _)).toEq
+  rw [← h]
+  simp only [wuSum, Nat.le_refl, dite_true, W.cohomology.zero_add]
+  have h0 := W.steenrod.sq_zero_id 0 (W.wuClass 0)
+  exact h0
+
+/-- In degree one too: `Sq¹` vanishes on degree 0, and `Sq⁰` is the identity. -/
+theorem sw_one (h1 : 1 ≤ W.dim) : W.swClass 1 = W.wuClass 1 := by
+  have h := (W.wu_formula 1 h1).toEq
+  rw [← h]
+  have hs1 : W.steenrod.sq 1 0 (W.wuClass 0) = W.cohomology.zero 1 :=
+    W.steenrod.sq_above 1 0 Nat.zero_lt_one _
+  have hs0 : W.steenrod.sq 0 1 (W.wuClass 1) = W.wuClass 1 :=
+    W.steenrod.sq_zero_id 1 (W.wuClass 1)
+  show W.cohomology.add 1
+      (W.cohomology.add 1 (W.cohomology.zero 1) (W.steenrod.sq 0 1 (W.wuClass 1)))
+      (W.steenrod.sq 1 0 (W.wuClass 0)) = W.wuClass 1
+  rw [hs1, hs0, W.cohomology.zero_add, W.cohomology.add_comm, W.cohomology.zero_add]
+
+/-- `sw_one` as a computational path. -/
+noncomputable def sw_one_path (h1 : 1 ≤ W.dim) : Path (W.swClass 1) (W.wuClass 1) :=
+  Path.stepChain (W.sw_one h1)
+
+end WuFormula
+
+/-! ### Real projective space -/
+
+/-- The parity of a natural number, in ℤ/2. -/
+def parity (n : Nat) : F2 :=
+  n % 2 == 1
+
+/-- The cohomology of infinite real projective space, ℤ/2 in each degree.  Up to
+degree `n` it is the cohomology of `RPⁿ`. -/
+def projectiveModule : GradedF2Module.{0} where
+  carrier := fun _ => F2
+  zero := fun _ => false
+  add := fun _ x y => xor x y
+  smul := fun _ c x => c && x
+  add_comm := fun _ x y => by cases x <;> cases y <;> rfl
+  add_assoc := fun _ x y z => by cases x <;> cases y <;> cases z <;> rfl
+  zero_add := fun _ x => by cases x <;> rfl
+  add_self := fun _ x => by cases x <;> rfl
+  smul_zero_val := fun _ x => by cases x <;> rfl
+  smul_one := fun _ x => by cases x <;> rfl
+
+/-- The Steenrod squares there: `Sq^i (a^n) = C(n, i) a^(n+i)`. -/
+def projectiveSteenrod : SteenrodData projectiveModule where
+  sq := fun i n x => parity (n.choose i) && x
+  sq_map_zero := fun i n => by
+    show (parity (n.choose i) && false) = false
+    cases parity (n.choose i) <;> rfl
+  sq_map_add := fun i n x y => by
+    show (parity (n.choose i) && xor x y) =
+      xor (parity (n.choose i) && x) (parity (n.choose i) && y)
+    cases parity (n.choose i) <;> cases x <;> cases y <;> rfl
+  sq_zero_id := fun n x => by
+    show (parity (n.choose 0) && x) = x
+    rw [Nat.choose_zero_right]
+    cases x <;> rfl
+  sq_above := fun i n h x => by
+    show (parity (n.choose i) && x) = false
+    rw [Nat.choose_eq_zero_of_lt h]
+    rfl
+
+/-- The Wu classes of `RPⁿ`: `v_i = C(n - i, i) a^i`. -/
+def projectiveWuClass (n i : Nat) : F2 :=
+  parity ((n - i).choose i)
+
+/-- The Stiefel-Whitney classes of `RPⁿ`: `w_i = C(n + 1, i) a^i`. -/
+def projectiveSwClass (n i : Nat) : F2 :=
+  parity ((n + 1).choose i)
+
+/-- The Wu class represents the top Steenrod square: `Sq^i` of the generator in
+degree `n - i` is `v_i` times it. -/
+theorem projectiveWuClass_represents (n i : Nat) :
+    projectiveSteenrod.sq i (n - i) (true : F2) = projectiveWuClass n i := by
+  show (parity ((n - i).choose i) && true) = parity ((n - i).choose i)
+  cases parity ((n - i).choose i) <;> rfl
+
+/-- Whether the Wu sum of `RPⁿ` in degree `i` is its Stiefel-Whitney class. -/
+noncomputable def projectiveWuCheck (n i : Nat) : Bool :=
+  Bool.xor (wuSum projectiveSteenrod (projectiveWuClass n) i (i + 1))
+    (projectiveSwClass n i)
+
+/-- The Wu sums of `RPⁿ` are its Stiefel-Whitney classes, checked for `n ≤ 8`. -/
+theorem projective_wuSum (n : Nat) (hn : n ≤ 8) (i : Nat) (hi : i ≤ n) :
+    @Eq F2 (wuSum projectiveSteenrod (projectiveWuClass n) i (i + 1))
+      (projectiveSwClass n i) := by
+  have key : ∀ n : Fin 9, ∀ i : Fin 9, i.1 ≤ n.1 →
+      projectiveWuCheck n.1 i.1 = false := by
+    decide +kernel
+  have h := key ⟨n, Nat.lt_succ_of_le hn⟩ ⟨i, Nat.lt_succ_of_le (Nat.le_trans hi hn)⟩ hi
+  have hx : ∀ x y : Bool, Bool.xor x y = false → x = y := by decide
+  exact hx _ _ h
+
+/-- The Wu formula for real projective space of dimension at most 8. -/
+noncomputable def projectiveWu (n : Nat) (hn : n ≤ 8) : WuFormula.{0} where
+  dim := n
+  cohomology := projectiveModule
+  steenrod := projectiveSteenrod
+  swClass := projectiveSwClass n
+  wuClass := projectiveWuClass n
+  wu_formula := fun i hi => Path.stepChain (projective_wuSum n hn i hi)
+
+/-- On the projective plane `w₁` is not zero, so no choice of Wu classes with
+`v₁ = 0` satisfies the Wu formula. -/
+theorem no_wuFormula_with_v_one_zero (v : Nat → F2) (hv : v 1 = false) :
+    ¬ ∀ i ≤ 2, wuSum projectiveSteenrod v i (i + 1) = (projectiveSwClass 2 i : F2) := by
+  intro h
+  let W : WuFormula.{0} :=
+    { dim := 2
+      cohomology := projectiveModule
+      steenrod := projectiveSteenrod
+      swClass := projectiveSwClass 2
+      wuClass := v
+      wu_formula := fun i hi => Path.stepChain (h i hi) }
+  have h1 : projectiveSwClass 2 1 = v 1 := W.sw_one (Nat.le_succ 1)
+  rw [hv] at h1
+  revert h1
+  decide
+
+end Wu
 
 /-! ## Summary
 
-We record Thom spaces, Thom classes, Thom isomorphisms, Thom spectra (MO/MU),
-Pontryagin-Thom data, and a Wu-formula interface for Steenrod squares and
-Stiefel-Whitney classes.
+We record Thom spaces, Thom classes, Thom isomorphisms, Thom spectra (MO/MU) and
+Pontryagin-Thom data, and state the Wu formula for Steenrod squares and
+Stiefel-Whitney classes, with real projective spaces as examples.
 -/
-
-
-/-! ## Computational-path theorem layer
-
-Genuine `Path`/`RwEq` facts over the degree and characteristic-number data,
-replacing the earlier reflexive `X = X` padding.  Each statement relates
-*distinct* expressions or is a non-decorative rewrite coherence produced by the
-LND_EQ-TRS rules, not a `rfl` identity. -/
-
-/-- Left-unit coherence: prefixing a genuine two-step degree path with the
-    reflexive path rewrites away — a non-decorative `RwEq`, not an `X = X`. -/
-noncomputable def degPath_id_left (a b c : Nat) :
-    RwEq (Path.trans (Path.refl ((a + b) + c)) (degTwoStep a b c)) (degTwoStep a b c) :=
-  rweq_cmpA_refl_left (degTwoStep a b c)
-
-/-- Right-unit coherence for a genuine two-step degree path. -/
-noncomputable def degPath_id_right (a b c : Nat) :
-    RwEq (Path.trans (degTwoStep a b c) (Path.refl (a + (c + b)))) (degTwoStep a b c) :=
-  rweq_cmpA_refl_right (degTwoStep a b c)
-
-/-- Double-symmetry coherence `symm (symm p) ⤳ p` on a genuine degree path. -/
-noncomputable def degPath_double_symm (a b c : Nat) :
-    RwEq (Path.symm (Path.symm (degTwoStep a b c))) (degTwoStep a b c) :=
-  rweq_ss (degTwoStep a b c)
-
-/-- Inverse-cancel coherence on the left for a genuine degree path. -/
-noncomputable def degPath_inv_left (a b c : Nat) :
-    RwEq (Path.trans (Path.symm (degTwoStep a b c)) (degTwoStep a b c))
-      (Path.refl (a + (c + b))) :=
-  rweq_cmpA_inv_left (degTwoStep a b c)
-
-/-- Symmetry-congruence: a degree-path `RwEq` transports through `Path.symm`. -/
-noncomputable def degPath_symm_congr (a b c : Nat) :
-    RwEq (Path.symm (Path.symm (Path.symm (degTwoStep a b c))))
-      (Path.symm (degTwoStep a b c)) :=
-  rweq_symm_congr (rweq_ss (degTwoStep a b c))
-
-/-- Associativity of a genuine three-fold characteristic-number composite. -/
-noncomputable def charPath_assoc (x y : Int) :
-    RwEq
-      (Path.trans (Path.trans (charComm x y) (charComm y x)) (charComm x y))
-      (Path.trans (charComm x y) (Path.trans (charComm y x) (charComm x y))) :=
-  rweq_tt (charComm x y) (charComm y x) (charComm x y)
-
-/-! ## Concrete Thom characteristic-number certificate -/
-
-/-- A capstone certificate over concrete degree (`Nat`) and characteristic-number
-    (`Int`) data: it carries a genuine two-step degree `Path.trans`, its
-    non-decorative cancellation `RwEq`, a genuine two-step characteristic-number
-    path with its cancellation, and an associativity `RwEq` over three genuine
-    (non-reflexive) characteristic-number steps. -/
-structure ThomCharacteristicCertificate where
-  /-- Concrete degree slices. -/
-  d₀ : Nat
-  d₁ : Nat
-  d₂ : Nat
-  /-- Concrete characteristic-number values. -/
-  x : Int
-  y : Int
-  z : Int
-  /-- Genuine two-step degree path (`degTwoStep`). -/
-  degPath : Path ((d₀ + d₁) + d₂) (d₀ + (d₂ + d₁))
-  /-- Law certificate over the two-step degree path. -/
-  degTrace : Topology.PathLawCertificate ((d₀ + d₁) + d₂) (d₀ + (d₂ + d₁))
-  /-- Non-decorative cancellation of the degree trace. -/
-  degCoh : RwEq (Path.trans degPath (Path.symm degPath)) (Path.refl ((d₀ + d₁) + d₂))
-  /-- Genuine two-step characteristic-number path (`charTwoStep`). -/
-  charPath : Path ((x + y) + z) (x + (z + y))
-  /-- Non-decorative cancellation of the characteristic-number trace. -/
-  charCoh : RwEq (Path.trans charPath (Path.symm charPath)) (Path.refl ((x + y) + z))
-  /-- Associativity coherence over three genuine `charComm` steps. -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (charComm x y) (charComm y x)) (charComm x y))
-    (Path.trans (charComm x y) (Path.trans (charComm y x) (charComm x y)))
-
-/-- The certificate instantiated at concrete degrees `(2, 4, 6)` and concrete
-    characteristic numbers `(3, 5, 7)`. -/
-noncomputable def thomCharacteristicCertificate : ThomCharacteristicCertificate where
-  d₀ := 2
-  d₁ := 4
-  d₂ := 6
-  x := 3
-  y := 5
-  z := 7
-  degPath := degTwoStep 2 4 6
-  degTrace := Topology.PathLawCertificate.ofPath (degTwoStep 2 4 6)
-  degCoh := degTwoStep_cancel 2 4 6
-  charPath := charTwoStep 3 5 7
-  charCoh := charTwoStep_cancel 3 5 7
-  assocCoh := rweq_tt (charComm 3 5) (charComm 5 3) (charComm 3 5)
-
-/-- The certificate's reassembled degree value computes to the concrete `12`. -/
-theorem thomCert_degree_value : (2 : Nat) + (6 + 4) = 12 := by decide
-
-/-- The certificate's reassembled characteristic-number value computes to `15`. -/
-theorem thomCert_char_value : (3 : Int) + (7 + 5) = 15 := by decide
 
 end ThomSpectra
 end Homotopy

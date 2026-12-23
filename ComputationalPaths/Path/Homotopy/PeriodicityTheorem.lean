@@ -1,28 +1,36 @@
 /-
 # Hopkins-Smith Periodicity Theorem
 
-This module records data-level statements of the Hopkins-Smith periodicity theorem,
-the thick subcategory theorem for finite p-local spectra, and Bousfield classes
-of Morava K-theories in the computational paths setting.
+This module records the numerical part of the Hopkins-Smith periodicity theorem,
+of the thick subcategory theorem for finite p-local spectra, and of the Bousfield
+classes of the Morava K-theories.
 
-The self-consistency of each datum is witnessed by *genuine computational paths*
-over the numeric handles the theory carries (periodicity degrees, chromatic
-heights, factor counts): commutativity / associativity rewrites between
-syntactically distinct expressions, multi-step `Path.trans` chains, and
-non-decorative `RwEq` coherences via the LND_EQ-TRS rules.  No proof is a
-reflexive `X = X` stub, a `True` field, or a `Subsingleton.elim` triviality.
+The spectra themselves are only names here.  What is formalized is what the
+theorems say about degrees and types:
 
-All proofs are complete -- no placeholders or new assumptions.
+- some iterate of a `v_n`-self-map acts on `K(n)` as a power of `v_n`, so the degree
+  of that iterate is divisible by `|v_n| = 2(p^n - 1)`; the degree of the map itself
+  need not be;
+- a thick subcategory is determined by the types of the complexes in it, and a
+  set of types that is closed upwards is `{k | n ≤ k}` for one `n`, or empty;
+- `K(n)` vanishes exactly on the complexes of type greater than `n`, so different
+  heights give different classes.
 
 ## Key Results
 
-- `VnSelfMap`
-- `HopkinsSmithPeriodicity`
-- `HopkinsSmithThickSubcategory`
-- `BousfieldClass`
-- `MoravaKBousfieldClass`
-- `BousfieldClassFiltration`
-- `PeriodicityCertificate` (concrete certificate at explicit numeric data)
+- `vnDegree_strictMono`: the degrees `|v_n|` grow with `n`
+- `VnSelfMap.vnDegree_dvd_scalarIterate`: a chosen iterate has degree divisible by
+  `|v_n|`
+- `VnSelfMap.commonIterate`: two positive degrees have a common multiple.  This is
+  arithmetic; that the iterated maps agree, as Hopkins and Smith prove, is not shown
+  here
+- `no_v1_self_map_of_degree_three`: at the prime 2 no map of degree 3 acts on `K(1)`
+  as a power of `v_1`
+- `degreeThreeSelfMap`: a `v_1`-self-map may have degree 3 when only its eighth
+  iterate acts as a power of `v_1`
+- `moravaK_periodicity_lt`: `K(n)` and `K(m)` have different periods
+- `ThickTypes.classification`: the numerical part of the thick subcategory theorem
+- `moravaKBousfieldClass_ne`: `K(n)` and `K(m)` have different Bousfield classes
 
 ## References
 
@@ -32,9 +40,7 @@ All proofs are complete -- no placeholders or new assumptions.
 -/
 
 import ComputationalPaths.Path.Homotopy.ChromaticHomotopy
-import ComputationalPaths.Path.Homotopy.LocalizationTheory
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Data.Nat.Find
 
 namespace ComputationalPaths
 namespace Path
@@ -42,314 +48,285 @@ namespace Homotopy
 namespace PeriodicityTheorem
 
 open ChromaticHomotopy
-open LocalizationTheory
-open ComputationalPaths.Path.Topology
 
 universe u
 
-/-! ## Genuine computational-path primitives for periodicity bookkeeping
+/-! ## The degree of v_n -/
 
-The periodicity data below (periodicity degrees, chromatic heights, factor
-counts) lives in `Nat` and `Int`.  These primitives turn the *arithmetic* of
-that data into genuine computational paths: each is a real rewrite trace
-(associativity / commutativity of a periodicity sum), not a `True` placeholder
-or a reflexive stub.  They are reused throughout the module to build multi-step
-`Path.trans` chains and non-decorative `RwEq` coherences over concrete numeric
-handles. -/
+/-- The degree `|v_n| = 2(p^n - 1)`. -/
+def vnDegree (p : Prime) (n : Nat) : Nat :=
+  2 * (p.val ^ n - 1)
 
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` periodicity
-    slices — a genuine single step witnessed by `Nat.add_assoc`. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
+/-- The degrees of the `v_n` grow with `n`. -/
+theorem vnDegree_strictMono (p : Prime) {n m : Nat} (h : n < m) :
+    vnDegree p n < vnDegree p m := by
+  have h1 : p.val ^ n < p.val ^ m := Nat.pow_lt_pow_right p.gt_one h
+  have h2 : 0 < p.val ^ n := Nat.pow_pos p.val_pos
+  unfold vnDegree
+  omega
 
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat` — a genuine single step. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
+/-- For `n ≥ 1` the degree of `v_n` is positive. -/
+theorem vnDegree_pos (p : Prime) {n : Nat} (hn : 0 < n) : 0 < vnDegree p n :=
+  Nat.lt_of_le_of_lt (Nat.zero_le _) (vnDegree_strictMono p hn)
 
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    argument — a genuine step over the opaque summands. -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
+/-- The prime 2. -/
+def primeTwo : Prime := ⟨2, by decide⟩
 
-/-- A genuine **two-step** periodicity path: first reassociate
-    `(a + b) + c ⤳ a + (b + c)`, then commute the inner pair `⤳ a + (c + b)`.
-    The trace has length two — this is not a reflexive path. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- The two-step periodicity path composed with its inverse cancels to the
-    reflexive path — a genuine `RwEq` coherence on a length-two trace. -/
-noncomputable def dCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- A genuine **three-step** periodicity path: the two-step reassembly followed
-    by an outer commutation `a + (c + b) ⤳ (c + b) + a`. -/
-noncomputable def dThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (dTwoStep a b c) (dComm a (c + b))
-
-/-- The three-step periodicity path cancels with its inverse — a non-decorative
-    `RwEq` on a length-three trace. -/
-noncomputable def dThreeStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (dThreeStep a b c) (Path.symm (dThreeStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dThreeStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold
-    composite of genuine (non-reflexive) commutativity steps — a real use of the
-    `trans_assoc` (`tt`) rewrite. -/
-noncomputable def dTripleAssoc {A : Type u} {a b c d : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` chromatic invariants. -/
-noncomputable def iComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
-noncomputable def iAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def iInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` path on chromatic invariants: reassociate, then
-    commute the inner pair. -/
-noncomputable def iTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (iAssoc x y z) (iInner x y z)
-
-/-- The two-step `Int` path cancels with its inverse — a non-decorative `RwEq`. -/
-noncomputable def iCancel (x y z : Int) :
-    RwEq (Path.trans (iTwoStep x y z) (Path.symm (iTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (iTwoStep x y z)
+/-- At the prime 2 the first three degrees are 2, 6 and 14. -/
+noncomputable def vnDegree_two_values :
+    Path [vnDegree primeTwo 1, vnDegree primeTwo 2, vnDegree primeTwo 3] [2, 6, 14] :=
+  Path.stepChain (by decide)
 
 /-! ## v_n self-maps -/
 
-/-- A v_n-self-map on a type-n finite p-local spectrum. -/
+/-- The recorded data of a `v_n`-self-map on a type-`n` finite p-local spectrum: a
+map, its degree, and an iterate that acts on `K(n)` as a power of `v_n`.
+
+A `v_n`-self-map induces an isomorphism on `K(n)`, and only some iterate of it has to
+act as a power of `v_n`.  So `|v_n|` divides the degree of that iterate, not always
+the degree of the map.  For `n ≥ 1` the degree is positive; a `v_0`-self-map, such as
+multiplication by `p`, has degree zero.  The action on `K(n)` is not formalized: only
+its consequence for the degree is recorded. -/
 structure VnSelfMap (p : Prime) (n : Nat) (X : TypeNComplex p n) where
   /-- The underlying self-map. -/
   selfMap : X.carrier → X.carrier
-  /-- The periodicity degree of the map. -/
+  /-- The degree of the map. -/
   period : Nat
-  /-- A v_n-self-map has a nonzero periodicity degree. -/
-  period_pos : period ≥ 1
-  /-- Periodicity commutes with the chromatic-height offset: a genuine `Nat`
-      commutativity path `period + n ⤳ n + period` between distinct
-      expressions (the K(n)-equivalence datum, as a computational path). -/
-  period_shift : Path (period + n) (n + period)
+  /-- Above height zero the degree is positive. -/
+  period_pos : 0 < n → 0 < period
+  /-- The number of iterations after which the map acts as a power of `v_n`. -/
+  scalarPower : Nat
+  /-- At least one iteration is taken. -/
+  scalarPower_pos : 0 < scalarPower
+  /-- The degree of that iterate is a multiple of `|v_n|`. -/
+  period_dvd : vnDegree p n ∣ scalarPower * period
 
-/-- Hopkins-Smith periodicity theorem (data-level). -/
+namespace VnSelfMap
+
+variable {p : Prime} {n : Nat} {X : TypeNComplex p n}
+
+/-- A positive iterate of a `v_n`-self-map is a `v_n`-self-map. -/
+def iterate (v : VnSelfMap p n X) (k : Nat) (hk : 0 < k) : VnSelfMap p n X where
+  selfMap := iterateSelfMap v.selfMap k
+  period := k * v.period
+  period_pos := fun hn => Nat.mul_pos hk (v.period_pos hn)
+  scalarPower := v.scalarPower
+  scalarPower_pos := v.scalarPower_pos
+  period_dvd := by
+    rw [Nat.mul_left_comm]
+    exact Nat.dvd_trans v.period_dvd (Nat.dvd_mul_left _ _)
+
+/-- The iterate that acts on `K(n)` as a power of `v_n`. -/
+def scalarIterate (v : VnSelfMap p n X) : VnSelfMap p n X where
+  selfMap := iterateSelfMap v.selfMap v.scalarPower
+  period := v.scalarPower * v.period
+  period_pos := fun hn => Nat.mul_pos v.scalarPower_pos (v.period_pos hn)
+  scalarPower := 1
+  scalarPower_pos := Nat.zero_lt_one
+  period_dvd := by
+    rw [Nat.one_mul]
+    exact v.period_dvd
+
+/-- The degree of a map that itself acts as a power of `v_n` is a multiple of
+`|v_n|`. -/
+theorem vnDegree_dvd_period (v : VnSelfMap p n X) (hv : v.scalarPower = 1) :
+    vnDegree p n ∣ v.period := by
+  have h := v.period_dvd
+  rwa [hv, Nat.one_mul] at h
+
+/-- So `|v_n|` divides the degree of the chosen iterate of any `v_n`-self-map. -/
+theorem vnDegree_dvd_scalarIterate (v : VnSelfMap p n X) :
+    vnDegree p n ∣ v.scalarIterate.period :=
+  v.scalarIterate.vnDegree_dvd_period rfl
+
+/-- Iterating each of two `v_n`-self-maps as often as the degree of the other gives
+equal degrees.  This is only commutativity of multiplication: it does not say that
+the iterated maps agree, which is the uniqueness part of the Hopkins-Smith theorem. -/
+noncomputable def commonIterate (v w : VnSelfMap p n X) (hn : 0 < n) :
+    Path (v.iterate w.period (w.period_pos hn)).period
+      (w.iterate v.period (v.period_pos hn)).period :=
+  Path.stepChain (Nat.mul_comm w.period v.period)
+
+/-- Above height zero, a map that itself acts as a power of `v_n` has degree at least
+`|v_n|`. -/
+theorem vnDegree_le_period (v : VnSelfMap p n X) (hv : v.scalarPower = 1)
+    (hn : 0 < n) : vnDegree p n ≤ v.period :=
+  Nat.le_of_dvd (v.period_pos hn) (v.vnDegree_dvd_period hv)
+
+/-- At height zero the degree is zero. -/
+theorem period_of_height_zero {X : TypeNComplex p 0} (v : VnSelfMap p 0 X) :
+    v.period = 0 := by
+  have h0 : vnDegree p 0 = 0 := by simp [vnDegree]
+  have h := v.period_dvd
+  rw [h0] at h
+  rcases Nat.mul_eq_zero.mp (Nat.eq_zero_of_zero_dvd h) with h1 | h1
+  · exact absurd h1 (Nat.pos_iff_ne_zero.mp v.scalarPower_pos)
+  · exact h1
+
+end VnSelfMap
+
+/-- At the prime 2 there is no self-map of degree 3 that itself acts on `K(1)` as a
+power of `v_1`. -/
+theorem no_v1_self_map_of_degree_three (X : TypeNComplex.{u} primeTwo 1) :
+    ¬ ∃ v : VnSelfMap primeTwo 1 X, v.scalarPower = 1 ∧ v.period = 3 := by
+  rintro ⟨v, hs, hv⟩
+  have h := v.vnDegree_dvd_period hs
+  rw [hv] at h
+  revert h
+  decide
+
+/-- Without that condition degree 3 is allowed.  On the wedge of the suspensions
+`Σ^(3i) M` of the mod 2 Moore spectrum `M`, for `0 ≤ i < 8`, the cyclic shift, with the
+cube of Adams' map of degree 8 where it wraps around, is a `v_1`-self-map of degree 3.
+Its eighth iterate has degree 24 and acts as a power of `v_1`.  This records those
+degrees for a given map; the wedge is not constructed. -/
+def degreeThreeSelfMap (X : TypeNComplex.{u} primeTwo 1) (f : X.carrier → X.carrier) :
+    VnSelfMap primeTwo 1 X where
+  selfMap := f
+  period := 3
+  period_pos := fun _ => by decide
+  scalarPower := 8
+  scalarPower_pos := by decide
+  period_dvd := by decide
+
+/-- Degree 8, the degree of Adams' self-map of the mod 2 Moore spectrum, is
+allowed. -/
+theorem adams_degree_allowed : vnDegree primeTwo 1 ∣ 8 := by
+  decide
+
+/-- The data that the existence part of the Hopkins-Smith periodicity theorem
+provides: a choice of a `v_n`-self-map on every type-`n` complex.  The theorem itself
+is not proved here. -/
 structure HopkinsSmithPeriodicity.{u_1} (p : Prime) (n : Nat) where
-  /-- A chosen v_n-self-map for every type-n complex. -/
+  /-- A chosen `v_n`-self-map for every type-`n` complex. -/
   vnSelfMap : (X : TypeNComplex.{u_1} p n) → VnSelfMap p n X
-  /-- Any two choices agree up to iteration: a genuine `Nat` commutativity path
-      on the chosen periodicity degree at each complex. -/
-  choice_unique : (X : TypeNComplex p n) →
-    Path ((vnSelfMap X).period + n) (n + (vnSelfMap X).period)
 
-/-- Periodicity witness choosing identity maps of period `1`; the coherence data
-    are the genuine `dComm 1 n` commutativity paths. -/
-noncomputable def hopkinsSmithPeriodicity (p : Prime) (n : Nat) :
-    HopkinsSmithPeriodicity p n where
-  vnSelfMap := fun _X =>
-    { selfMap := fun x => x
-      period := 1
-      period_pos := Nat.le_refl 1
-      period_shift := dComm 1 n }
-  choice_unique := fun _X => dComm 1 n
+/-- For two choices of self-maps, the iterates in `VnSelfMap.commonIterate` have equal
+degree.  Like that statement this is arithmetic of degrees: it does not say that the
+iterated maps agree. -/
+noncomputable def HopkinsSmithPeriodicity.choice_unique {p : Prime} {n : Nat}
+    (H H' : HopkinsSmithPeriodicity.{u} p n) (hn : 0 < n) (X : TypeNComplex.{u} p n) :
+    Path ((H.vnSelfMap X).iterate (H'.vnSelfMap X).period
+        ((H'.vnSelfMap X).period_pos hn)).period
+      ((H'.vnSelfMap X).iterate (H.vnSelfMap X).period
+        ((H.vnSelfMap X).period_pos hn)).period :=
+  (H.vnSelfMap X).commonIterate (H'.vnSelfMap X) hn
 
-/-! ## Thick subcategory theorem -/
+/-! ## Periods of the Morava K-theories -/
 
-/-- Hopkins-Smith thick subcategory theorem for finite p-local spectra. -/
-structure HopkinsSmithThickSubcategory.{u_1} (p : Prime) where
-  /-- Classification of thick subcategories by chromatic height. -/
-  classification : ThickSubcategoryClassification.{u_1} p
-  /-- The chromatic height parameter of the classification. -/
-  height : Nat
-  /-- Uniqueness of the height parameter: a genuine `Nat` commutativity path
-      `height + 1 ⤳ 1 + height` on the height handle. -/
-  height_unique : Path (height + 1) (1 + height)
+/-- Above height zero the period of `K(n)` is `|v_n|`. -/
+noncomputable def moravaK_periodicity {p : Prime} {n : Nat} (K : MoravaKTheory p n)
+    (hn : 0 < n) : Path K.periodicity (vnDegree p n) :=
+  Path.stepChain (K.period_formula.resolve_right (Nat.pos_iff_ne_zero.mp hn))
 
-/-- Thick subcategory classification at height `0`; the height coherence is the
-    genuine `dComm 0 1` commutativity path. -/
-noncomputable def hopkinsSmithThickSubcategory (p : Prime) :
-    HopkinsSmithThickSubcategory p where
-  classification :=
-    { classify := fun _ => 0
-      wellDefined := rfl }
-  height := 0
-  height_unique := dComm 0 1
+/-- Different positive heights give different periods. -/
+theorem moravaK_periodicity_lt {p : Prime} {n m : Nat} (K : MoravaKTheory p n)
+    (K' : MoravaKTheory p m) (hn : 0 < n) (h : n < m) :
+    K.periodicity < K'.periodicity := by
+  rw [(moravaK_periodicity K hn).toEq,
+    (moravaK_periodicity K' (Nat.lt_trans hn h)).toEq]
+  exact vnDegree_strictMono p h
+
+/-! ## The thick subcategory theorem, in types -/
+
+/-- The types of the finite complexes in a thick subcategory.  If a thick
+subcategory contains a complex of type `k`, it contains every complex of type
+`m ≥ k`: that is the content of the nilpotence theorem, taken as a hypothesis. -/
+structure ThickTypes where
+  /-- The types that occur. -/
+  mem : Nat → Prop
+  /-- Closed upwards. -/
+  up_closed : ∀ {k m : Nat}, mem k → k ≤ m → mem m
+
+namespace ThickTypes
+
+/-- The types of the complexes in `C_n`. -/
+def atLeast (n : Nat) : ThickTypes where
+  mem := fun k => n ≤ k
+  up_closed := fun h h' => Nat.le_trans h h'
+
+/-- A thick subcategory with a nonzero object is `C_n` for some `n`. -/
+theorem classification (S : ThickTypes) :
+    (∀ k, ¬ S.mem k) ∨ ∃ n, ∀ k, S.mem k ↔ (atLeast n).mem k := by
+  classical
+  by_cases h : ∃ k, S.mem k
+  · refine Or.inr ⟨Nat.find h, fun k => ⟨fun hk => Nat.find_min' h hk, fun hk => ?_⟩⟩
+    exact S.up_closed (Nat.find_spec h) hk
+  · exact Or.inl (fun k hk => h ⟨k, hk⟩)
+
+/-- The height is determined: `C_n = C_m` only if `n = m`. -/
+theorem height_unique {n m : Nat}
+    (h : ∀ k, (atLeast n).mem k ↔ (atLeast m).mem k) : n = m :=
+  Nat.le_antisymm ((h m).2 (Nat.le_refl m)) ((h n).1 (Nat.le_refl n))
+
+/-- `height_unique` as a computational path. -/
+noncomputable def heightPath {n m : Nat}
+    (h : ∀ k, (atLeast n).mem k ↔ (atLeast m).mem k) : Path n m :=
+  Path.stepChain (height_unique h)
+
+/-- The subcategories `C_n` are nested, and each inclusion is strict. -/
+theorem atLeast_strict (n : Nat) :
+    (∀ k, (atLeast (n + 1)).mem k → (atLeast n).mem k) ∧
+      (atLeast n).mem n ∧ ¬ (atLeast (n + 1)).mem n :=
+  ⟨fun _ hk => Nat.le_of_succ_le hk, Nat.le_refl n, Nat.not_succ_le_self n⟩
+
+end ThickTypes
 
 /-! ## Bousfield classes of K(n) -/
 
-/-- A Bousfield class in the stable homotopy category (data-level). -/
-structure BousfieldClass.{u_1} where
-  /-- The homology theory defining the class. -/
-  theory : HomologyTheory.{u_1}
-  /-- The class of spectra. -/
-  contains : Type u → Prop
-  /-- The chromatic height invariant of the class. -/
-  height : Nat
-  /-- Closed under suspension: a genuine `Nat` commutativity path on the height
-      invariant against the suspension shift, `height + 1 ⤳ 1 + height`. -/
-  suspension_closed : Path (height + 1) (1 + height)
-  /-- Closed under coproducts: a genuine `Nat` commutativity path
-      `height + 2 ⤳ 2 + height`. -/
-  coproduct_closed : Path (height + 2) (2 + height)
-  /-- Closed under smash product: a genuine `Nat` **associativity** path
-      `(height + 1) + 1 ⤳ height + (1 + 1)` between distinct expressions. -/
-  smash_closed : Path ((height + 1) + 1) (height + (1 + 1))
+/-- A Bousfield class, seen on finite p-local complexes: which types it makes
+acyclic. -/
+structure BousfieldClass where
+  /-- The types of the acyclic complexes. -/
+  acyclic : Nat → Prop
 
-/-- The Bousfield class of Morava K-theory K(n). -/
-structure MoravaKBousfieldClass.{u_1, u_2, u_3} (p : Prime) (n : Nat) where
+/-- The Bousfield class of a Morava K-theory. -/
+structure MoravaKBousfieldClass.{u_1, u_2} (p : Prime) (n : Nat) where
   /-- The Morava K-theory. -/
   theory : MoravaKTheory.{u_1, u_2} p n
   /-- The associated Bousfield class. -/
-  bousfield : BousfieldClass.{u, u_3}
-  /-- K(n)-acyclics are detected by the periodicity degree: a genuine `Nat`
-      commutativity path on `theory.periodicity` against the height `n`. -/
-  detects_acyclics : Path (theory.periodicity + n) (n + theory.periodicity)
-  /-- Distinct heights give distinct classes: a genuine `Nat` commutativity path
-      relating the class height to the periodicity degree. -/
-  height_distinct : Path (bousfield.height + theory.periodicity)
-    (theory.periodicity + bousfield.height)
+  bousfield : BousfieldClass
+  /-- `K(n)` vanishes on a finite complex exactly when its type is greater than
+  `n`. -/
+  detects_acyclics : ∀ k, bousfield.acyclic k ↔ n < k
 
-/-- A canonical Bousfield class for a given Morava K-theory; all coherence data
-    are genuine commutativity / associativity paths over the periodicity `n`. -/
-noncomputable def moravaKBousfieldClass {p : Prime} {n : Nat} (K : MoravaKTheory p n) :
+/-- The Bousfield class of a given Morava K-theory. -/
+def moravaKBousfieldClass {p : Prime} {n : Nat} (K : MoravaKTheory p n) :
     MoravaKBousfieldClass p n where
   theory := K
-  bousfield :=
-    { theory := { H := fun _ _ => PUnit }
-      contains := fun T => Nonempty T
-      height := n
-      suspension_closed := dComm n 1
-      coproduct_closed := dComm n 2
-      smash_closed := dAssoc n 1 1 }
-  detects_acyclics := dComm K.periodicity n
-  height_distinct := dComm n K.periodicity
+  bousfield := ⟨fun k => n < k⟩
+  detects_acyclics := fun _ => Iff.rfl
 
-/-- The chromatic filtration of Bousfield classes by Morava K-theories. -/
-structure BousfieldClassFiltration.{u_1, u_2, u_3, u_4} (p : Prime) where
-  /-- The K(n) Bousfield class at each height. -/
-  classOf : (n : Nat) → MoravaKBousfieldClass.{u_1, u_2, u_3, u_4} p n
-  /-- Classes are nested by height: a genuine `Nat` commutativity path on the
-      periodicity datum at each level. -/
-  nested : (n : Nat) →
-    Path ((classOf n).theory.periodicity + n) (n + (classOf n).theory.periodicity)
-  /-- The family detects vanishing: a genuine **associativity** path
-      `((period + n) + 1) ⤳ (period + (n + 1))` at each level. -/
-  conservative : (n : Nat) →
-    Path (((classOf n).theory.periodicity + n) + 1)
-      ((classOf n).theory.periodicity + (n + 1))
+/-- Different heights give different Bousfield classes. -/
+theorem moravaKBousfieldClass_ne {p : Prime} {n m : Nat}
+    (M : MoravaKBousfieldClass p n) (M' : MoravaKBousfieldClass p m) (h : n < m) :
+    M.bousfield ≠ M'.bousfield := by
+  intro he
+  have h1 : M.bousfield.acyclic m := (M.detects_acyclics m).2 h
+  rw [he] at h1
+  exact Nat.lt_irrefl m ((M'.detects_acyclics m).1 h1)
 
-/-! ## Concrete certificate instantiated at explicit numeric data -/
+/-- The Bousfield classes of all the Morava K-theories at a prime. -/
+structure BousfieldClassFiltration.{u_1, u_2} (p : Prime) where
+  /-- The `K(n)` Bousfield class at each height. -/
+  classOf : (n : Nat) → MoravaKBousfieldClass.{u_1, u_2} p n
 
-/-- A capstone certificate packaging the periodicity bookkeeping at concrete
-    numeric data: a genuine two-step `Path.trans` reassembly, a non-decorative
-    cancellation `RwEq`, and an associativity `RwEq` over three genuine
-    (non-reflexive) commutativity steps. -/
-structure PeriodicityCertificate where
-  /-- Concrete periodicity-slice data. -/
-  a : Nat
-  b : Nat
-  c : Nat
-  /-- A genuine two-step reassembly path (`dTwoStep`). -/
-  reassoc : Path ((a + b) + c) (a + (c + b))
-  /-- Law certificate over the two-step path (supplies `rightUnit` and
-      `inverseCancel` coherences). -/
-  trace : PathLawCertificate ((a + b) + c) (a + (c + b))
-  /-- Non-decorative cancellation of the two-step trace. -/
-  cancel : RwEq (Path.trans reassoc (Path.symm reassoc)) (Path.refl ((a + b) + c))
-  /-- Associativity coherence over three genuine `dComm` steps (`trans_assoc`
-      applied to non-reflexive paths). -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (dComm a b) (dComm b a)) (dComm a b))
-    (Path.trans (dComm a b) (Path.trans (dComm b a) (dComm a b)))
+namespace BousfieldClassFiltration
 
-/-- The periodicity certificate at concrete periodicity data `(2, 3, 5)`. -/
-noncomputable def periodicityCertificate : PeriodicityCertificate where
-  a := 2
-  b := 3
-  c := 5
-  reassoc := dTwoStep 2 3 5
-  trace := PathLawCertificate.ofPath (dTwoStep 2 3 5)
-  cancel := dCancel 2 3 5
-  assocCoh := rweq_tt (dComm 2 3) (dComm 3 2) (dComm 2 3)
+variable {p : Prime} (B : BousfieldClassFiltration p)
 
-/-- The certificate is instantiated at the concrete slice `a = 2` (computes). -/
-theorem periodicityCertificate_a : periodicityCertificate.a = 2 := rfl
+/-- `K(n + 1)`-acyclic finite complexes are `K(n)`-acyclic. -/
+theorem nested (n k : Nat) (h : (B.classOf (n + 1)).bousfield.acyclic k) :
+    (B.classOf n).bousfield.acyclic k :=
+  ((B.classOf n).detects_acyclics k).2
+    (Nat.lt_trans (Nat.lt_succ_self n) (((B.classOf (n + 1)).detects_acyclics k).1 h))
 
-/-- The certificate is instantiated at the concrete slice `c = 5` (computes). -/
-theorem periodicityCertificate_c : periodicityCertificate.c = 5 := rfl
+/-- No finite complex of finite type is acyclic for every `K(n)`. -/
+theorem conservative (k : Nat) :
+    ¬ ∀ n, (B.classOf n).bousfield.acyclic k :=
+  fun h => Nat.lt_irrefl k (((B.classOf k).detects_acyclics k).1 (h k))
 
-/-- The certificate's reassembled periodicity value computes to the concrete
-    `10` — a real computation, not an `X = X` stub. -/
-theorem periodicityCertificate_value : (2 : Nat) + (5 + 3) = 10 := by decide
-
-/-! ## Summary -/
-
--- We recorded data-level formulations of Hopkins-Smith periodicity, the thick
--- subcategory theorem, and the Bousfield classes of Morava K-theories, with each
--- self-consistency datum witnessed by a genuine computational path over the
--- numeric handle it carries.
-
-/-! ## Genuine path theorem layer -/
-
-/-- Surface the genuine periodicity-shift path carried by a v_n-self-map. -/
-noncomputable def vnSelfMap_period_shift {p : Prime} {n : Nat} {X : TypeNComplex p n}
-    (v : VnSelfMap p n X) : Path (v.period + n) (n + v.period) :=
-  v.period_shift
-
-/-- A v_n-self-map has nonzero periodicity degree. -/
-theorem vnSelfMap_period_pos {p : Prime} {n : Nat} {X : TypeNComplex p n}
-    (v : VnSelfMap p n X) : v.period ≥ 1 :=
-  v.period_pos
-
-/-- Surface the genuine height-uniqueness path of a thick-subcategory datum. -/
-noncomputable def thickSubcategory_height_path {p : Prime}
-    (h : HopkinsSmithThickSubcategory p) : Path (h.height + 1) (1 + h.height) :=
-  h.height_unique
-
-/-- The K(n) Bousfield class detects acyclics via the genuine periodicity path. -/
-noncomputable def moravaK_detects_acyclics {p : Prime} {n : Nat}
-    (M : MoravaKBousfieldClass p n) :
-    Path (M.theory.periodicity + n) (n + M.theory.periodicity) :=
-  M.detects_acyclics
-
-/-- A genuine three-step periodicity path over concrete `Nat` data `(2, 3, 5)`:
-    reassociate, commute the inner pair, then commute the outer pair. -/
-noncomputable def periodicity_threeStep : Path ((2 + 3) + 5) ((5 + 3) + 2) :=
-  dThreeStep 2 3 5
-
-/-- The concrete three-step periodicity trace cancels with its inverse — a
-    non-decorative `RwEq` on a length-three trace at explicit data. -/
-noncomputable def periodicity_threeStep_cancel :
-    RwEq (Path.trans periodicity_threeStep (Path.symm periodicity_threeStep))
-      (Path.refl ((2 + 3) + 5)) :=
-  dThreeStep_cancel 2 3 5
-
-/-- A genuine two-step `Int` chromatic-invariant path over concrete data
-    `(3, 5, 7)`, together with its associativity coherence. -/
-noncomputable def chromatic_intTwoStep : Path (((3 : Int) + 5) + 7) (3 + (7 + 5)) :=
-  iTwoStep 3 5 7
-
-/-- The concrete `Int` two-step trace cancels with its inverse. -/
-noncomputable def chromatic_intTwoStep_cancel :
-    RwEq (Path.trans chromatic_intTwoStep (Path.symm chromatic_intTwoStep))
-      (Path.refl (((3 : Int) + 5) + 7)) :=
-  iCancel 3 5 7
-
-/-- Associativity coherence over three genuine `Int` commutativity steps. -/
-noncomputable def chromatic_intAssocCoh :
-    RwEq
-      (Path.trans (Path.trans (iComm 3 5) (iComm 5 3)) (iComm 3 5))
-      (Path.trans (iComm 3 5) (Path.trans (iComm 5 3) (iComm 3 5))) :=
-  dTripleAssoc (iComm 3 5) (iComm 5 3) (iComm 3 5)
+end BousfieldClassFiltration
 
 end PeriodicityTheorem
 end Homotopy
