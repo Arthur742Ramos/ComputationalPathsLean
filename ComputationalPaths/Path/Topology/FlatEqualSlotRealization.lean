@@ -6,7 +6,8 @@ import Mathlib.Algebra.Order.Floor.Semiring
 # Equal-slot realization of geometric traces
 
 The existing `GeometricTrace.realize` assigns half the time to each binary
-factor. Here the breakpoint is the ratio of the two primitive-letter counts.
+factor. Here the breakpoint is `m / (m + n)`, where `m` and `n` are the numbers
+of primitive letters in the two factors.
 Zero-letter factors are omitted. This is a separate realization and does not
 change any topology or theorem about the existing binary model.
 -/

@@ -110,7 +110,7 @@ theorem sensitiveTopology_eq_coproductTopology :
     Topology.IsInducing.of_comp hfull (continuous_snd.fst.prodMk continuous_fst) hi
   exact h.eq_induced.symm
 
-/-- Explicit homeomorphism from the manuscript's genuine finite-word coproduct
+/-- Explicit homeomorphism from the coproduct of composable finite-word strata
 onto the implemented global literal-word carrier. -/
 noncomputable def coproductHomeomorph :
     @Homeomorph (Strata.Total S) (TotalWord S) inferInstance (sensitiveTopology (S := S)) := by
