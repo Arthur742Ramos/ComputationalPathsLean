@@ -8,6 +8,11 @@ This module records a lightweight 2-representation interface with explicit
 computational paths for horizontal composition, whiskering, and mate
 coherences. It also adds bridge data from categorified quantum groups to
 2-representations, with `Path.Step` normalization witnesses.
+
+The cells are equalities between paths with their traces, so they can fail. Every
+function gives a 2-representation (`ofFunction`), and an action that records one
+more step for each path gives none (`extra_step_not_functorial`). The cell
+`whisker2Cell` leaves no choice for `id2Cell` (`id2Cell_eq_refl`).
 -/
 
 namespace ComputationalPaths
@@ -116,6 +121,59 @@ noncomputable def doubleMate_cancel_rweq {X Y : Obj} (p : Path X Y) :
         (T.doubleMatePath p))
       (Path.refl (T.actMor p)) :=
   rweq_cmpA_inv_left (T.doubleMatePath p)
+
+/-- The identity cells have an empty trace: this follows from `whisker2Cell`. -/
+theorem id2Cell_eq_refl (X : Obj) : T.id2Cell X = Path.refl (T.actObj X) := by
+  have h := (T.whisker2Cell (Path.refl X)).toEq
+  have h1 : (T.id2Cell X).steps ++ (T.actMor (Path.refl X)).steps =
+      (T.actMor (Path.refl X)).steps := _root_.congrArg Path.steps h
+  have h2 : (T.id2Cell X).steps = [] := by
+    have h3 := _root_.congrArg List.length h1
+    rw [List.length_append] at h3
+    exact List.length_eq_zero_iff.1 (by omega)
+  cases h4 : T.id2Cell X with
+  | mk steps proof =>
+      rw [h4] at h2
+      cases h2
+      rfl
+
+/-- The action preserves reflexive paths: this follows from `comp2Cell`. -/
+theorem actMor_refl (X : Obj) : T.actMor (Path.refl X) = Path.refl (T.actObj X) := by
+  have h := (T.comp2Cell (Path.refl X) (Path.refl X)).toEq
+  rw [Path.trans_refl_left] at h
+  have h1 : (T.actMor (Path.refl X)).steps ++ (T.actMor (Path.refl X)).steps =
+      (T.actMor (Path.refl X)).steps := _root_.congrArg Path.steps h
+  have h2 : (T.actMor (Path.refl X)).steps = [] := by
+    have h3 := _root_.congrArg List.length h1
+    rw [List.length_append] at h3
+    exact List.length_eq_zero_iff.1 (by omega)
+  cases h4 : T.actMor (Path.refl X) with
+  | mk steps proof =>
+      rw [h4] at h2
+      cases h2
+      rfl
+
+/-- A function acts on paths by `Path.congrArg`, and this is a 2-representation. -/
+noncomputable def ofFunction (f : Obj → Obj) : TwoRepresentationPathData Obj where
+  actObj := f
+  actMor := fun p => Path.congrArg f p
+  id2Cell := fun X => Path.refl (f X)
+  comp2Cell := fun p q => Path.stepChain (Path.congrArg_trans f p q).symm
+  whisker2Cell := fun p => Path.stepChain (Path.trans_refl_left (Path.congrArg f p))
+  mate2Cell := fun p => Path.stepChain (by rw [Path.congrArg_symm, Path.symm_symm])
+
+/-- The action that adds one step to the trace of every path isn't a 2-representation. -/
+theorem extra_step_not_functorial (f : Obj → Obj) (X : Obj) :
+    ¬ ∃ T : TwoRepresentationPathData Obj, ∃ h : T.actObj = f,
+      ∀ (Y Z : Obj) (p : Path Y Z), (h ▸ T.actMor p : Path (f Y) (f Z)) =
+        Path.trans (Path.congrArg f p) (Path.ofEq rfl) := by
+  rintro ⟨T, rfl, h⟩
+  have h1 := h X X (Path.refl X)
+  have h2 : (T.actMor (Path.refl X)).steps.length = 1 := by
+    rw [show T.actMor (Path.refl X) = _ from h1]
+    simp [Path.trans, Path.congrArg, Path.ofEq, Path.refl]
+  rw [T.actMor_refl] at h2
+  exact absurd h2 (by simp [Path.refl])
 
 end TwoRepresentationPathData
 
