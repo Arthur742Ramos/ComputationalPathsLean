@@ -1,18 +1,32 @@
 /-
-# Weak ω-Groupoid Structure on Computational Paths
+# The derivation tower on computational paths, up to dimension five
 
-This module establishes that computational paths form a **weak ω-groupoid**
-following the constructions of Lumsdaine (2010) and van den Berg-Garner (2011).
+This module builds the cells of a weak ω-groupoid of computational paths in the
+first five dimensions, with their coherence cells, in the spirit of Lumsdaine (2010)
+and van den Berg-Garner (2011).
 
-## The Proper Tower Structure
+## The tower
 
-In a weak ω-groupoid, each level is indexed by the PREVIOUS level:
+Each level is indexed by the previous one:
 - Level 0: Points (elements of A)
 - Level 1: Paths between points
 - Level 2: 2-cells between paths (Derivation₂)
 - Level 3: 3-cells between 2-cells (Derivation₃)
 - Level 4: 4-cells between 3-cells (Derivation₄)
-- Level n: n-cells between (n-1)-cells
+- Level 5: 5-cells between 4-cells (DerivationHigh)
+
+**It stops at dimension five.**  `DerivationHigh n` carries a number `n`, but for
+every `n` it joins two 4-cells, and the number is not used: `DerivationHigh.relabel`
+changes it freely.  So `CellType A 6` is another copy of the 5-cells, not a type of
+cells between 5-cells.
+
+The tower in all dimensions, where each cell joins two cells of the dimension below,
+is `OmegaFoundations.NativeTower` in `OmegaGroupoid/NativeGlobularTower.lean`.  The
+weak ω-groupoid itself, an algebra for a normalized contractible globular operad in
+which every positive cell is weakly invertible, is
+`OmegaFoundations.NativeWeakOmega.fullWeakOmegaGroupoid` in
+`OmegaGroupoid/NativeWeakOmegaGroupoid.lean`.
+`OmegaGroupoid/TowerComparison.lean` maps the cells of this module to that tower.
 
 ## Contractibility (Batanin-style)
 
@@ -26,12 +40,12 @@ This is **not** the same as global homotopy contractibility (being equivalent to
 a point). Rather, it says that at sufficiently high dimensions, all parallel cells
 are connected.
 
-**Every level from 2 up is contractible here.**
+**Every level from 2 to 5, where the tower ends, is contractible here.**
 - Level 2: `contractibility₂` gives a derivation between any two parallel paths,
   because the primitive rules make `RwEq` total (`TraceCollapse.lean`).  This is
   a theorem about the rules, not a design choice.  It is why the genuine loop
   quotient `PathRwQuot A a a` has one element for every carrier.
-- Level 3 and up: contractibility comes from constructors, as listed below.
+- Levels 3 to 5: contractibility comes from constructors, as listed below.
 
 Nontrivial fundamental groups belong to presented paths, where only the listed
 relators and the groupoid laws relate loops.  See `CirclePresented.lean`.
@@ -46,10 +60,10 @@ relators and the groupoid laws relate loops.  See `CirclePresented.lean`.
    proof irrelevance they always agree.
 3. **Level 4**: `contractibility₄` is one use of the constructor
    `MetaStep₄.diamond_filler`, which connects any two parallel 3-cells.
-4. **Level 5+**: `contractibilityHigh` is one use of
+4. **Level 5**: `contractibilityHigh` is one use of
    `MetaStepHigh.diamond_filler`.
 
-So contractibility at levels 3 and above is built into the definition of the
+So contractibility at levels 3 to 5 is built into the definition of the
 cells; it is not derived from the groupoid laws alone.
 
 ## References
@@ -86,7 +100,7 @@ too.
 1. **Level 2**: `contractibility₂` for parallel paths
 2. **Level 3**: `contractibility₃` for parallel `Derivation₂`
 3. **Level 4**: `contractibility₄` for parallel `Derivation₃`
-4. **Level 5+**: `contractibilityHigh` for parallel `Derivation₄`
+4. **Level 5**: `contractibilityHigh` for parallel `Derivation₄`
 
 The groupoid laws (unit, associativity, inverses), pentagon, triangle, and interchange
 coherences are represented as constructors of `MetaStep₃`. The pentagon and triangle
@@ -162,6 +176,16 @@ noncomputable def ofRwEq {p q : Path a b} : RwEq p q → Derivation₂ p q
       simp [Derivation₂.toRwEq, ofRwEq, ih]
   | vcomp d₁ d₂ ih₁ ih₂ =>
       simp [Derivation₂.toRwEq, ofRwEq, ih₁, ih₂]
+
+/-- Reifying a rewrite certificate and reading it back gives the same certificate. -/
+theorem toRwEq_ofRwEq {p q : Path a b} (h : RwEq p q) : (ofRwEq h).toRwEq = h := by
+  induction h with
+  | refl _ => rfl
+  | step _ => rfl
+  | symm _ ih => exact _root_.congrArg RwEq.symm ih
+  | trans _ _ ih₁ ih₂ =>
+      exact (_root_.congrArg (fun d => RwEq.trans d _) ih₁).trans
+        (_root_.congrArg (fun d => RwEq.trans _ d) ih₂)
 
 end Derivation₂
 
@@ -415,7 +439,11 @@ section Contractibility
 
 variable {a b : A}
 
-/-- Strict normal forms for `Derivation₂`: refl or right-associated signed atomic steps. -/
+/-- Strict normal forms for `Derivation₂`: refl or right-associated signed atomic steps.
+
+A trailing unit is allowed, as in `.vcomp (.step s) (.refl _)`, and so are adjacent
+inverse steps.  `UnitFreeNormalForm` excludes the first, and `CoreIrreducible` says
+that no core rewrite applies. -/
 inductive StrictNormalForm : {p q : Path a b} → Derivation₂ p q → Prop where
   | refl (p : Path a b) : StrictNormalForm (.refl p)
   | single_step {p q : Path a b} (s : Step p q) : StrictNormalForm (.step s)
@@ -453,7 +481,8 @@ theorem strict_prepend_inv {p q r : Path a b} (s : Step p q)
     StrictNormalForm (.vcomp (.inv (.step s)) d) :=
   StrictNormalForm.cons_inv s hd
 
-/-- Core normalization steps (groupoid fragment only). -/
+/-- Core normalization steps (groupoid fragment only), at the root of a derivation.
+`CoreRewrite` below applies them anywhere inside it. -/
 inductive CoreStep : {p q : Path a b} → Derivation₂ p q → Derivation₂ p q → Type (u + 2) where
   | vcomp_refl_left {p q : Path a b} (d : Derivation₂ p q) :
       CoreStep (.vcomp (.refl p) d) d
@@ -546,11 +575,22 @@ theorem no_bidirectional_core_step {p q : Path a b} {d₁ d₂ : Derivation₂ p
     · exact (Nat.ne_of_lt hlt₂₁) heq₁₂.symm
     · exact Nat.lt_asymm hred₁₂ hred₂₁
 
-/-- Core strictness: every outgoing `CoreStep` decreases the core measure. -/
+/-- Every outgoing `CoreStep` decreases the core measure.
+
+**This is not a normal form condition.**  By `core_step_decreases` every core step
+decreases the measure, so every derivation satisfies it; see
+`coreStrictNormalForm_of_any`.  The predicate is kept because the registered
+certificate `PalomarOmegaGroupoid.OmegaGroupoidCertificate` mentions it.  The
+condition that no core rewrite applies is `CoreIrreducible`. -/
 def CoreStrictNormalForm {p q : Path a b} (d : Derivation₂ p q) : Prop :=
   ∀ {d' : Derivation₂ p q}, CoreStep d d' →
     (kboWeight d' < kboWeight d) ∨
       (kboWeight d' = kboWeight d ∧ redexCount d' < redexCount d)
+
+/-- Every derivation satisfies `CoreStrictNormalForm`, normalized or not. -/
+theorem coreStrictNormalForm_of_any {p q : Path a b} (d : Derivation₂ p q) :
+    CoreStrictNormalForm d :=
+  fun hstep => core_step_decreases hstep
 
 /-- Signed atomic rewrite steps, used to linearize `Derivation₂` trees. -/
 inductive SignedStep : Type (u + 2) where
@@ -892,14 +932,20 @@ theorem normalizeInv_is_strict
     StrictNormalForm (normalizeInv d) :=
   (normalize_pair_is_strict d).2
 
-/-- The normalizer output is strict with respect to `CoreStep` measure decrease. -/
+/-- Every core step out of `normalizeDeriv d` decreases the measure.  This holds for
+every derivation (`coreStrictNormalForm_of_any`) and says nothing about the
+normalizer.  What the normalizer achieves is `normalizeDeriv_is_strict`,
+`normalizeDeriv_unitFree` and `normalizeDeriv_rewrite_isCancellation`; its output can
+still be rewritten, by `normalizeDeriv_not_coreIrreducible`. -/
 theorem normalizeDeriv_is_core_strict
     {p q : Path a b} (d : Derivation₂ p q) :
     CoreStrictNormalForm (normalizeDeriv d) := by
   intro d' hstep
   exact core_step_decreases hstep
 
-/-- Normalize and package a `CoreStrictNormalForm` witness. -/
+/-- `normalizeDeriv d` together with its `CoreStrictNormalForm` witness, a condition
+that every derivation satisfies.  `normalizeIrreducible` packages an irreducible
+output instead. -/
 noncomputable def normalize {p q : Path a b} (d : Derivation₂ p q) :
     { d' : Derivation₂ p q // CoreStrictNormalForm d' } :=
   ⟨normalizeDeriv d, normalizeDeriv_is_core_strict d⟩
@@ -915,7 +961,8 @@ theorem normalize_is_strict
     StrictNormalForm (normalizeDeriv d) :=
   normalizeDeriv_is_strict d
 
-/-- Core strictness for the derivation component `normalizeDeriv`. -/
+/-- The same statement as `normalizeDeriv_is_core_strict`; it holds for every
+derivation in place of `normalizeDeriv d`. -/
 theorem normalize_is_core_strict
     {p q : Path a b} (d : Derivation₂ p q) :
     CoreStrictNormalForm (normalizeDeriv d) :=
@@ -940,6 +987,505 @@ theorem strict_normalize_is_normal
   · cases hq
     simpa [h] using d'.2
   · simpa [h, hq] using (normalize_is_strict d)
+
+/-! ### Irreducible derivations
+
+`CoreIrreducible d` says that no core step applies anywhere in `d`.  It can fail, and
+it does fail for some outputs of `normalizeDeriv`, which never cancels a step against
+its inverse.  Such a cancellation is the only rewrite left there.  The outputs of
+`strict_normalize`, which does cancel, are irreducible. -/
+
+/-- One core step applied anywhere inside a derivation: the closure of `CoreStep`
+under inverses and both sides of a composite. -/
+inductive CoreRewrite : {p q : Path a b} → Derivation₂ p q → Derivation₂ p q →
+    Type (u + 2) where
+  | core {p q : Path a b} {d d' : Derivation₂ p q} (s : CoreStep d d') : CoreRewrite d d'
+  | inv_congr {p q : Path a b} {d d' : Derivation₂ p q} (s : CoreRewrite d d') :
+      CoreRewrite (.inv d) (.inv d')
+  | vcomp_left {p q r : Path a b} {d d' : Derivation₂ p q} (s : CoreRewrite d d')
+      (e : Derivation₂ q r) : CoreRewrite (.vcomp d e) (.vcomp d' e)
+  | vcomp_right {p q r : Path a b} (e : Derivation₂ p q) {d d' : Derivation₂ q r}
+      (s : CoreRewrite d d') : CoreRewrite (.vcomp e d) (.vcomp e d')
+
+/-- Core rewrites decrease the measure in any context, so there is no infinite chain
+of them. -/
+theorem coreRewrite_decreases {p q : Path a b} {d d' : Derivation₂ p q}
+    (h : CoreRewrite d d') :
+    (kboWeight d' < kboWeight d) ∨
+      (kboWeight d' = kboWeight d ∧ redexCount d' < redexCount d) := by
+  induction h with
+  | core s => exact core_step_decreases s
+  | inv_congr _ ih => simp only [kboWeight, redexCount]; omega
+  | vcomp_left _ _ ih => simp only [kboWeight, redexCount]; omega
+  | vcomp_right _ _ ih => simp only [kboWeight, redexCount]; omega
+
+/-- A derivation is irreducible when no core step applies anywhere inside it. -/
+def CoreIrreducible {p q : Path a b} (d : Derivation₂ p q) : Prop :=
+  ∀ ⦃d' : Derivation₂ p q⦄, CoreRewrite d d' → False
+
+/-- A single step is irreducible. -/
+theorem coreIrreducible_step {p q : Path a b} (s : Step p q) :
+    CoreIrreducible (.step s) := by
+  intro d' h
+  cases h with
+  | core h => cases h
+
+/-- A step followed by its inverse is not irreducible. -/
+theorem not_coreIrreducible_cancel {p q : Path a b} (s : Step p q) :
+    ¬ CoreIrreducible (.vcomp (.step s) (.inv (.step s))) :=
+  fun h => h (.core (.vcomp_inv_right (.step s)))
+
+/-- `normalizeDeriv` leaves a step followed by its inverse unchanged. -/
+theorem normalizeDeriv_cancel {p q : Path a b} (s : Step p q) :
+    normalizeDeriv (.vcomp (.step s) (.inv (.step s))) =
+      .vcomp (.step s) (.inv (.step s)) := by
+  simp [normalizeDeriv, normalizeInv, normalize_vcomp]
+
+/-- **`normalizeDeriv` does not always reach an irreducible derivation.**  At every
+path there is a loop whose normalization still admits a core rewrite. -/
+theorem normalizeDeriv_not_coreIrreducible (p : Path a b) :
+    ∃ d : Derivation₂ p p, ¬ CoreIrreducible (normalizeDeriv d) := by
+  have s : Step p p := by
+    simpa using (Step.trans_refl_right p)
+  refine ⟨.vcomp (.step s) (.inv (.step s)), ?_⟩
+  rw [normalizeDeriv_cancel]
+  exact not_coreIrreducible_cancel s
+
+/-- The core rewrites that cancel a derivation against its inverse. -/
+def CoreRewrite.IsCancellation {p q : Path a b} {d d' : Derivation₂ p q} :
+    CoreRewrite d d' → Prop
+  | .core (.vcomp_inv_left _) => True
+  | .core (.vcomp_inv_right _) => True
+  | .core _ => False
+  | .inv_congr s => s.IsCancellation
+  | .vcomp_left s _ => s.IsCancellation
+  | .vcomp_right _ s => s.IsCancellation
+
+/-- Right-associated chains of signed steps with no unit at all. -/
+inductive UnitFreeChain : {p q : Path a b} → Derivation₂ p q → Prop where
+  | step {p q : Path a b} (s : Step p q) : UnitFreeChain (.step s)
+  | inv {p q : Path a b} (s : Step p q) : UnitFreeChain (.inv (.step s))
+  | cons_step {p q r : Path a b} (s : Step p q) {d : Derivation₂ q r} :
+      UnitFreeChain d → UnitFreeChain (.vcomp (.step s) d)
+  | cons_inv {p q r : Path a b} (s : Step p q) {d : Derivation₂ p r} :
+      UnitFreeChain d → UnitFreeChain (.vcomp (.inv (.step s)) d)
+
+/-- The reflexive derivation, or a chain of signed steps with no unit. -/
+inductive UnitFreeNormalForm : {p q : Path a b} → Derivation₂ p q → Prop where
+  | refl (p : Path a b) : UnitFreeNormalForm (.refl p)
+  | chain {p q : Path a b} {d : Derivation₂ p q} : UnitFreeChain d → UnitFreeNormalForm d
+
+/-- Composing a unit-free chain with a unit-free normal form gives a unit-free chain. -/
+theorem UnitFreeChain.normalize_vcomp {p q r : Path a b} {d : Derivation₂ p q}
+    (hd : UnitFreeChain d) : ∀ {e : Derivation₂ q r}, UnitFreeNormalForm e →
+      UnitFreeChain (OmegaGroupoid.normalize_vcomp d e) := by
+  induction hd with
+  | step s =>
+      intro e he
+      cases he with
+      | refl => simpa [OmegaGroupoid.normalize_vcomp] using UnitFreeChain.step s
+      | chain he =>
+          cases e with
+          | refl _ => cases he
+          | _ => simpa [OmegaGroupoid.normalize_vcomp] using UnitFreeChain.cons_step s he
+  | inv s =>
+      intro e he
+      cases he with
+      | refl => simpa [OmegaGroupoid.normalize_vcomp] using UnitFreeChain.inv s
+      | chain he =>
+          cases e with
+          | refl _ => cases he
+          | _ => simpa [OmegaGroupoid.normalize_vcomp] using UnitFreeChain.cons_inv s he
+  | cons_step s hd ih =>
+      intro e he
+      cases e with
+      | refl _ =>
+          simpa [OmegaGroupoid.normalize_vcomp] using UnitFreeChain.cons_step s hd
+      | _ =>
+          have h := ih he
+          simp only [OmegaGroupoid.normalize_vcomp]
+          generalize OmegaGroupoid.normalize_vcomp _ _ = f at h ⊢
+          cases f with
+          | refl _ => cases h
+          | _ => simpa [OmegaGroupoid.normalize_vcomp] using UnitFreeChain.cons_step s h
+  | cons_inv s hd ih =>
+      intro e he
+      cases e with
+      | refl _ =>
+          simpa [OmegaGroupoid.normalize_vcomp] using UnitFreeChain.cons_inv s hd
+      | _ =>
+          have h := ih he
+          simp only [OmegaGroupoid.normalize_vcomp]
+          generalize OmegaGroupoid.normalize_vcomp _ _ = f at h ⊢
+          cases f with
+          | refl _ => cases h
+          | _ => simpa [OmegaGroupoid.normalize_vcomp] using UnitFreeChain.cons_inv s h
+
+/-- `normalize_vcomp` preserves unit-free normal forms. -/
+theorem UnitFreeNormalForm.normalize_vcomp {p q r : Path a b} {d : Derivation₂ p q}
+    {e : Derivation₂ q r} (hd : UnitFreeNormalForm d) (he : UnitFreeNormalForm e) :
+    UnitFreeNormalForm (OmegaGroupoid.normalize_vcomp d e) := by
+  cases hd with
+  | refl => simpa [OmegaGroupoid.normalize_vcomp] using he
+  | chain hd => exact .chain (hd.normalize_vcomp he)
+
+/-- Both normalizers produce unit-free normal forms. -/
+theorem normalize_pair_unitFree {p q : Path a b} (d : Derivation₂ p q) :
+    UnitFreeNormalForm (normalizeDeriv d) ∧ UnitFreeNormalForm (normalizeInv d) := by
+  induction d with
+  | refl p => simp only [normalizeDeriv, normalizeInv]; exact ⟨.refl p, .refl p⟩
+  | step s =>
+      simp only [normalizeDeriv, normalizeInv]
+      exact ⟨.chain (.step s), .chain (.inv s)⟩
+  | inv d ih => simp only [normalizeDeriv, normalizeInv]; exact ⟨ih.2, ih.1⟩
+  | vcomp d₁ d₂ ih₁ ih₂ =>
+      simp only [normalizeDeriv, normalizeInv]
+      exact ⟨ih₁.1.normalize_vcomp ih₂.1, ih₂.2.normalize_vcomp ih₁.2⟩
+
+/-- The only core rewrites out of a unit-free chain are cancellations. -/
+theorem UnitFreeChain.isCancellation {p q : Path a b} {d : Derivation₂ p q}
+    (hd : UnitFreeChain d) : ∀ {d' : Derivation₂ p q} (h : CoreRewrite d d'),
+      h.IsCancellation := by
+  induction hd with
+  | step s => intro d' h; cases h with | core h => cases h
+  | inv s =>
+      intro d' h
+      cases h with
+      | core h => cases h
+      | inv_congr h => cases h with | core h => cases h
+  | cons_step s hd ih =>
+      intro d' h
+      cases h with
+      | core h =>
+          cases h with
+          | vcomp_refl_right _ => cases hd
+          | vcomp_inv_right _ => trivial
+      | vcomp_left h _ => cases h with | core h => cases h
+      | vcomp_right _ h => exact ih h
+  | cons_inv s hd ih =>
+      intro d' h
+      cases h with
+      | core h =>
+          cases h with
+          | vcomp_refl_right _ => cases hd
+          | vcomp_inv_left _ => trivial
+          | vcomp_inv_right _ => cases hd
+      | vcomp_left h _ =>
+          cases h with
+          | core h => cases h
+          | inv_congr h => cases h with | core h => cases h
+      | vcomp_right _ h => exact ih h
+
+/-- **What is left after `normalizeDeriv`.**  Every core rewrite out of
+`normalizeDeriv d` cancels a derivation against its inverse; the unit,
+associativity and inverse-distribution steps are used up. -/
+theorem normalizeDeriv_rewrite_isCancellation {p q : Path a b} (d : Derivation₂ p q)
+    {d' : Derivation₂ p q} (h : CoreRewrite (normalizeDeriv d) d') : h.IsCancellation := by
+  have hd := (normalize_pair_unitFree d).1
+  revert h
+  generalize normalizeDeriv d = e at hd
+  intro h
+  cases hd with
+  | refl => cases h with | core h => cases h
+  | chain hd => exact hd.isCancellation h
+
+/-- The output of `normalizeDeriv` is a unit-free normal form. -/
+theorem normalizeDeriv_unitFree {p q : Path a b} (d : Derivation₂ p q) :
+    UnitFreeNormalForm (normalizeDeriv d) :=
+  (normalize_pair_unitFree d).1
+
+/-- Unit-free chains satisfy the recursive predicate `IsNormalChain`. -/
+theorem UnitFreeChain.isNormalChain {p q : Path a b} {d : Derivation₂ p q}
+    (hd : UnitFreeChain d) : IsNormalChain d := by
+  induction hd with
+  | step s => simp [IsNormalChain]
+  | inv s => simp [IsNormalChain]
+  | cons_step s _ ih => simpa [IsNormalChain, IsNormalAtom] using ih
+  | cons_inv s _ ih => simpa [IsNormalChain, IsNormalAtom] using ih
+
+/-- Unit-free normal forms satisfy the recursive predicate `IsNormalForm`. -/
+theorem UnitFreeNormalForm.isNormalForm {p q : Path a b} {d : Derivation₂ p q}
+    (hd : UnitFreeNormalForm d) : IsNormalForm d := by
+  cases hd with
+  | refl => simp [IsNormalForm]
+  | chain hd =>
+      cases d with
+      | refl _ => cases hd
+      | _ => simpa [IsNormalForm] using hd.isNormalChain
+
+/-- `IsSignedWord p xs q`: the signed steps `xs` compose to a route from `p` to `q`. -/
+inductive IsSignedWord :
+    Path a b → List (SignedStep (A := A) (a := a) (b := b)) → Path a b → Prop where
+  | nil (p : Path a b) : IsSignedWord p [] p
+  | pos {p q r : Path a b} (s : Step p q) {xs} :
+      IsSignedWord q xs r → IsSignedWord p (.pos s :: xs) r
+  | neg {p q r : Path a b} (s : Step p q) {xs} :
+      IsSignedWord p xs r → IsSignedWord q (.neg s :: xs) r
+
+/-- Composable words concatenate. -/
+theorem IsSignedWord.append {p q r : Path a b} {xs ys} (h : IsSignedWord p xs q)
+    (h' : IsSignedWord q ys r) :
+    IsSignedWord p (xs ++ ys) r := by
+  induction h with
+  | nil _ => exact h'
+  | pos s _ ih => exact .pos s (ih h')
+  | neg s _ ih => exact .neg s (ih h')
+
+/-- A composable concatenation splits at an intermediate path. -/
+theorem IsSignedWord.split {xs ys} : ∀ {p r : Path a b}, IsSignedWord p (xs ++ ys) r →
+    ∃ q, IsSignedWord p xs q ∧ IsSignedWord q ys r := by
+  induction xs with
+  | nil => intro p r h; exact ⟨p, .nil p, h⟩
+  | cons x xs ih =>
+      intro p r h
+      cases h with
+      | pos s h => obtain ⟨q, h₁, h₂⟩ := ih h; exact ⟨q, .pos s h₁, h₂⟩
+      | neg s h => obtain ⟨q, h₁, h₂⟩ := ih h; exact ⟨q, .neg s h₁, h₂⟩
+
+/-- Reversing a composable word and flipping its signs reverses its ends. -/
+theorem IsSignedWord.reverse_flip {p q : Path a b} {xs} (h : IsSignedWord p xs q) :
+    IsSignedWord q (xs.reverse.map SignedStep.flip) p := by
+  induction h with
+  | nil _ => exact .nil _
+  | pos s _ ih => simpa [SignedStep.flip] using ih.append (.neg s (.nil _))
+  | neg s _ ih => simpa [SignedStep.flip] using ih.append (.pos s (.nil _))
+
+/-- `flatten d` is a composable word between the ends of `d`. -/
+theorem flatten_isSignedWord {p q : Path a b} (d : Derivation₂ p q) :
+    IsSignedWord p (flatten d) q := by
+  induction d with
+  | refl p => exact .nil p
+  | step s => exact .pos s (.nil _)
+  | inv d ih => exact ih.reverse_flip
+  | vcomp d₁ d₂ ih₁ ih₂ => exact ih₁.append ih₂
+
+/-- The Boolean test decides whether the second signed step is the flip of the first. -/
+theorem is_adjacent_inverse_iff (x y : SignedStep (A := A) (a := a) (b := b)) :
+    is_adjacent_inverse x y = true ↔ x.flip = y := by
+  classical
+  simp [is_adjacent_inverse]
+
+/-- Cancelling a signed step against its flip keeps the ends of a word. -/
+theorem IsSignedWord.cancel {p q : Path a b} {x : SignedStep (A := A) (a := a) (b := b)} {xs}
+    (h : IsSignedWord p (x :: x.flip :: xs) q) : IsSignedWord p xs q := by
+  cases h with
+  | pos s h => simp only [SignedStep.flip] at h; cases h with | neg _ h => exact h
+  | neg s h => simp only [SignedStep.flip] at h; cases h with | pos _ h => exact h
+
+/-- The stack reducer keeps the ends of a word. -/
+theorem reduce_signed_aux_isSignedWord (xs : List (SignedStep (A := A) (a := a) (b := b))) :
+    ∀ (acc : List (SignedStep (A := A) (a := a) (b := b))) {p q : Path a b},
+      IsSignedWord p (acc.reverse ++ xs) q → IsSignedWord p (reduce_signed_aux acc xs) q := by
+  induction xs with
+  | nil => intro acc p q h; cases acc <;> simpa [reduce_signed_aux] using h
+  | cons x xs ih =>
+      intro acc p q h
+      cases acc with
+      | nil => exact ih [x] (by simpa using h)
+      | cons y ys =>
+          simp only [reduce_signed_aux]
+          split
+          · rename_i hyx
+            have hyx := (is_adjacent_inverse_iff y x).1 hyx
+            subst hyx
+            apply ih ys
+            rw [List.reverse_cons, List.append_assoc] at h
+            obtain ⟨m, h₁, h₂⟩ := h.split
+            exact h₁.append (IsSignedWord.cancel (by simpa using h₂))
+          · exact ih (x :: y :: ys) (by simpa using h)
+
+/-- Flipping twice gives the signed step back. -/
+theorem SignedStep.flip_flip (x : SignedStep (A := A) (a := a) (b := b)) : x.flip.flip = x := by
+  cases x <;> rfl
+
+/-- The tail of a reduced word is reduced. -/
+theorem reduced_tail {x : SignedStep (A := A) (a := a) (b := b)} {xs}
+    (h : reduced (x :: xs)) : reduced xs := by
+  cases xs with
+  | nil => trivial
+  | cons _ _ => exact h.2
+
+/-- Reducedness can be checked on two pieces that share one letter. -/
+theorem reduced_append (xs : List (SignedStep (A := A) (a := a) (b := b))) (x)
+    (ys : List (SignedStep (A := A) (a := a) (b := b))) :
+    reduced (xs ++ x :: ys) ↔ reduced (xs ++ [x]) ∧ reduced (x :: ys) := by
+  induction xs with
+  | nil => simp [reduced]
+  | cons z xs ih =>
+      cases xs with
+      | nil => simp [reduced]
+      | cons w ws =>
+          simp only [List.cons_append, reduced] at ih ⊢
+          rw [ih, and_assoc]
+
+/-- The reverse of a reduced word is reduced. -/
+theorem reduced_reverse {xs : List (SignedStep (A := A) (a := a) (b := b))}
+    (h : reduced xs) : reduced xs.reverse := by
+  induction xs with
+  | nil => trivial
+  | cons x xs ih =>
+      cases xs with
+      | nil => trivial
+      | cons y ys =>
+          have h' := ih h.2
+          rw [List.reverse_cons] at h'
+          rw [List.reverse_cons, List.reverse_cons, List.append_assoc]
+          refine (reduced_append _ y [x]).2 ⟨h', ?_, trivial⟩
+          rw [← Bool.not_eq_true, is_adjacent_inverse_iff]
+          intro hyx
+          have : is_adjacent_inverse x y = true :=
+            (is_adjacent_inverse_iff x y).2 (by rw [← hyx, SignedStep.flip_flip])
+          rw [h.1] at this
+          exact Bool.noConfusion this
+
+/-- The stack reducer outputs a reduced word when its stack is reduced. -/
+theorem reduce_signed_aux_reduced (xs : List (SignedStep (A := A) (a := a) (b := b))) :
+    ∀ acc : List (SignedStep (A := A) (a := a) (b := b)), reduced acc →
+      reduced (reduce_signed_aux acc xs) := by
+  induction xs with
+  | nil => intro acc h; cases acc <;> simpa [reduce_signed_aux] using reduced_reverse h
+  | cons x xs ih =>
+      intro acc h
+      cases acc with
+      | nil => exact ih [x] (by simp [reduced])
+      | cons y ys =>
+          simp only [reduce_signed_aux]
+          split
+          · apply ih ys
+            exact reduced_tail h
+          · rename_i hyx
+            refine ih (x :: y :: ys) ⟨?_, h⟩
+            rw [← Bool.not_eq_true, is_adjacent_inverse_iff]
+            intro hxy
+            exact hyx ((is_adjacent_inverse_iff y x).2 (by rw [← hxy, SignedStep.flip_flip]))
+
+/-- `reduce_signed` outputs a word with no adjacent inverse pair. -/
+theorem reduce_signed_reduced (xs : List (SignedStep (A := A) (a := a) (b := b))) :
+    reduced (reduce_signed xs) :=
+  reduce_signed_aux_reduced xs [] trivial
+
+/-- One step of `rebuild_from` at a positive letter. -/
+theorem rebuild_from_pos_cons {p q : Path a b} (s : Step p q)
+    (y : SignedStep (A := A) (a := a) (b := b)) (ys : List SignedStep) :
+    rebuild_from p (.pos s :: y :: ys) =
+      ⟨(rebuild_from q (y :: ys)).1,
+        ⟨.vcomp (.step s) (rebuild_from q (y :: ys)).2.1,
+          .cons_step s (rebuild_from q (y :: ys)).2.2⟩⟩ := by
+  simp [rebuild_from]
+
+/-- One step of `rebuild_from` at a negative letter. -/
+theorem rebuild_from_neg_cons {p q : Path a b} (s : Step p q)
+    (y : SignedStep (A := A) (a := a) (b := b)) (ys : List SignedStep) :
+    rebuild_from q (.neg s :: y :: ys) =
+      ⟨(rebuild_from p (y :: ys)).1,
+        ⟨.vcomp (.inv (.step s)) (rebuild_from p (y :: ys)).2.1,
+          .cons_inv s (rebuild_from p (y :: ys)).2.2⟩⟩ := by
+  simp [rebuild_from]
+
+/-- Rebuilding a composable word reaches its end, flattens back to the word, and has
+no unit factors. -/
+theorem rebuild_from_isSignedWord {p q : Path a b}
+    {xs : List (SignedStep (A := A) (a := a) (b := b))} (h : IsSignedWord p xs q) :
+    ∃ (d : Derivation₂ p q) (hd : StrictNormalForm d),
+      rebuild_from p xs = ⟨q, ⟨d, hd⟩⟩ ∧ flatten d = xs ∧ UnitFreeNormalForm d := by
+  induction h with
+  | nil p => exact ⟨.refl p, .refl p, rfl, rfl, .refl p⟩
+  | @pos p q r s xs h ih =>
+      cases xs with
+      | nil =>
+          cases h
+          exact ⟨.step s, .single_step s, by simp [rebuild_from], rfl, .chain (.step s)⟩
+      | cons y ys =>
+          obtain ⟨d, hd, h₁, h₂, h₃⟩ := ih
+          refine ⟨.vcomp (.step s) d, .cons_step s hd, ?_,
+            by simp [flatten, h₂], ?_⟩
+          · rw [rebuild_from_pos_cons, h₁]
+          cases h₃ with
+          | refl => simp [flatten] at h₂
+          | chain h₃ => exact .chain (.cons_step s h₃)
+  | @neg p q r s xs h ih =>
+      cases xs with
+      | nil =>
+          cases h
+          exact ⟨.inv (.step s), .single_inv s, by simp [rebuild_from], rfl, .chain (.inv s)⟩
+      | cons y ys =>
+          obtain ⟨d, hd, h₁, h₂, h₃⟩ := ih
+          refine ⟨.vcomp (.inv (.step s)) d, .cons_inv s hd, ?_,
+            by simp [flatten, h₂, SignedStep.flip], ?_⟩
+          · rw [rebuild_from_neg_cons, h₁]
+          cases h₃ with
+          | refl => simp [flatten] at h₂
+          | chain h₃ => exact .chain (.cons_inv s h₃)
+
+/-- `strict_normalize d` spells exactly the reduced word of `d`, with no unit factors.
+In particular its fallback to `normalizeDeriv` is never used. -/
+theorem strict_normalize_spec {p q : Path a b} (d : Derivation₂ p q) :
+    flatten (strict_normalize d) = reduce_signed (flatten d) ∧
+      UnitFreeNormalForm (strict_normalize d) := by
+  have hw : IsSignedWord p (reduce_signed (flatten d)) q :=
+    reduce_signed_aux_isSignedWord _ [] (by simpa using flatten_isSignedWord d)
+  obtain ⟨e, he, h₁, h₂, h₃⟩ := rebuild_from_isSignedWord hw
+  have : strict_normalize d = e := by
+    unfold strict_normalize rebuild
+    generalize rebuild_from _ _ = z at h₁ ⊢
+    subst h₁
+    simp
+  rw [this]
+  exact ⟨h₂, h₃⟩
+
+/-- A unit-free chain whose word is reduced is irreducible. -/
+theorem UnitFreeChain.irreducible_of_reduced {p q : Path a b} {d : Derivation₂ p q}
+    (hd : UnitFreeChain d) (hr : reduced (flatten d)) : CoreIrreducible d := by
+  induction hd with
+  | step s => exact coreIrreducible_step s
+  | inv s =>
+      intro d' h
+      cases h with
+      | core h => cases h
+      | inv_congr h => exact coreIrreducible_step s h
+  | cons_step s hd ih =>
+      intro d' h
+      cases h with
+      | core h =>
+          cases h with
+          | vcomp_refl_right _ => cases hd
+          | vcomp_inv_right _ => simp [flatten, SignedStep.flip, reduced, is_adjacent_inverse] at hr
+      | vcomp_left h _ => exact coreIrreducible_step s h
+      | vcomp_right _ h => exact ih (reduced_tail hr) h
+  | cons_inv s hd ih =>
+      intro d' h
+      cases h with
+      | core h =>
+          cases h with
+          | vcomp_refl_right _ => cases hd
+          | vcomp_inv_left _ => simp [flatten, SignedStep.flip, reduced, is_adjacent_inverse] at hr
+          | vcomp_inv_right _ => cases hd
+      | vcomp_left h _ =>
+          cases h with
+          | core h => cases h
+          | inv_congr h => exact coreIrreducible_step s h
+      | vcomp_right _ h => exact ih (reduced_tail hr) h
+
+/-- **`strict_normalize` reaches an irreducible derivation**: no core step applies
+anywhere in its output. -/
+theorem strict_normalize_coreIrreducible {p q : Path a b} (d : Derivation₂ p q) :
+    CoreIrreducible (strict_normalize d) := by
+  obtain ⟨h₁, h₂⟩ := strict_normalize_spec d
+  have hr : reduced (flatten (strict_normalize d)) := h₁ ▸ reduce_signed_reduced _
+  revert hr h₂
+  generalize strict_normalize d = e
+  intro h₂ hr
+  cases h₂ with
+  | refl =>
+      intro d' h
+      cases h with
+      | core h => cases h
+  | chain h₂ => exact h₂.irreducible_of_reduced hr
+
+/-- Normalize to an irreducible derivation, with the proof that it is one. -/
+noncomputable def normalizeIrreducible {p q : Path a b} (d : Derivation₂ p q) :
+    { d' : Derivation₂ p q // CoreIrreducible d' } :=
+  ⟨strict_normalize d, strict_normalize_coreIrreducible d⟩
 
 /-- Prop-level boundary for parallel derivations.
 
@@ -2600,12 +3146,12 @@ noncomputable def to_strict_normal_form₃ {p q : Path a b}
     (d : Derivation₂ p q) : Derivation₃ d (strict_normalize d) :=
   contractibility₃ d (strict_normalize d)
 
-/-- **Loop contraction**: Any loop derivation `d : Derivation₂ p p` contracts to `refl p`.
+/-- **Loop contraction**: any derivation `d : Derivation₂ p p` from a path to itself is
+joined to `refl p` by a 3-cell.
 
-This is the dedicated loop-only branch underlying `contractibility₃`.
-
-Loop contraction is the key property that makes the fundamental group well-defined:
-it ensures that different derivations representing the "same" loop are identified. -/
+This is the loop-only branch underlying `contractibility₃`.  It plays no part in the
+fundamental group: a quotient of loops only asks whether a derivation between two
+loops exists, and by `contractibility₂` one always does. -/
 noncomputable def loop_contract {p : Path a b} (d : Derivation₂ p p) :
     Derivation₃ d (.refl p) :=
   loop_contract_genuine d
@@ -2737,15 +3283,16 @@ noncomputable def loop_contract₄ {a b : A} {p q : Path a b} {d : Derivation₂
     (m : Derivation₃ d d) : Derivation₄ m (.refl d) :=
   contractibility₄ m (.refl d)
 
-/-! ## Level 5+: Higher Levels
+/-! ## Level 5: 5-cells between 4-cells
 
-At levels 5 and above, the pattern continues: the canonical n-cell is given by
-contractibility at level (n-1), and we include a primitive filler for any
-parallel pair of 4-cells.
+The tower ends here.  The types below carry a number `n`, but every one of them
+joins two 4-cells, whatever `n` is, and `n` appears in no constructor's conditions.
+There are no cells between 5-cells in this module.  For cells in every dimension use
+`OmegaFoundations.NativeTower.Cell` in `OmegaGroupoid/NativeGlobularTower.lean`.
 -/
 
-/-- Meta-steps for levels ≥ 5: primitive higher cells encoding groupoid laws.
-    Contractibility is witnessed by an explicit filler for parallel 4-cells. -/
+/-- Meta-steps at level 5, between two parallel 4-cells: groupoid laws, whiskering, and
+    a filler for any parallel pair.  The number `n` is an unused label. -/
 inductive MetaStepHigh : (n : Nat) → {a b : A} → {p q : Path a b} →
     {d₁ d₂ : Derivation₂ p q} → {m₁ m₂ : Derivation₃ d₁ d₂} →
     Derivation₄ m₁ m₂ → Derivation₄ m₁ m₂ → Type (u + 2) where
@@ -2780,7 +3327,7 @@ inductive MetaStepHigh : (n : Nat) → {a b : A} → {p q : Path a b} →
       {m₁ m₂ : Derivation₃ d₁ d₂}
       (c₁ c₂ : Derivation₄ m₁ m₂) :
       MetaStepHigh n c₁ c₂
-  -- Whiskering at level 5+ (functoriality of vcomp)
+  -- Whiskering at level 5 (functoriality of vcomp)
   | whisker_left {n : Nat} {a b : A} {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
       {m₁ m₂ m₃ : Derivation₃ d₁ d₂} (c : Derivation₄ m₃ m₁)
       {c₁ c₂ : Derivation₄ m₁ m₂} (s : MetaStepHigh n c₁ c₂) :
@@ -2790,7 +3337,11 @@ inductive MetaStepHigh : (n : Nat) → {a b : A} → {p q : Path a b} →
       (s : MetaStepHigh n c₁ c₂) (c : Derivation₄ m₂ m₃) :
       MetaStepHigh n (.vcomp c₁ c) (.vcomp c₂ c)
 
-/-- n-cells for n ≥ 5 -/
+/-- 5-cells: connections between 4-cells.
+
+The number `n` is an unused label, not a dimension: `relabel` below replaces it by any
+other number.  In particular `DerivationHigh (n + 1)` does not join cells of
+`DerivationHigh n`. -/
 inductive DerivationHigh : (n : Nat) → {a b : A} → {p q : Path a b} →
     {d₁ d₂ : Derivation₂ p q} → {m₁ m₂ : Derivation₃ d₁ d₂} →
     Derivation₄ m₁ m₂ → Derivation₄ m₁ m₂ → Type (u + 2) where
@@ -2810,7 +3361,7 @@ inductive DerivationHigh : (n : Nat) → {a b : A} → {p q : Path a b} →
 
 namespace DerivationHigh
 
-/-- Left whiskering for n-cells: c · _ applied to both sides -/
+/-- Left whiskering for 5-cells: c · _ applied to both sides -/
 noncomputable def whiskerLeft {n : Nat} {a b : A} {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     {m₁ m₂ m₃ : Derivation₃ d₁ d₂} (c : Derivation₄ m₃ m₁)
     {c₁ c₂ : Derivation₄ m₁ m₂} (α : DerivationHigh n c₁ c₂) :
@@ -2821,7 +3372,7 @@ noncomputable def whiskerLeft {n : Nat} {a b : A} {p q : Path a b} {d₁ d₂ : 
   | .inv α => .inv (whiskerLeft c α)
   | .vcomp α β => .vcomp (whiskerLeft c α) (whiskerLeft c β)
 
-/-- Right whiskering for n-cells: _ · c applied to both sides -/
+/-- Right whiskering for 5-cells: _ · c applied to both sides -/
 noncomputable def whiskerRight {n : Nat} {a b : A} {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     {m₁ m₂ m₃ : Derivation₃ d₁ d₂} {c₁ c₂ : Derivation₄ m₁ m₂}
     (α : DerivationHigh n c₁ c₂) (c : Derivation₄ m₂ m₃) :
@@ -2834,6 +3385,52 @@ noncomputable def whiskerRight {n : Nat} {a b : A} {p q : Path a b} {d₁ d₂ :
 
 end DerivationHigh
 
+/-- Change the label of a level-5 meta-step. -/
+noncomputable def MetaStepHigh.relabel {n : Nat} (m : Nat) {a b : A} {p q : Path a b}
+    {d₁ d₂ : Derivation₂ p q} {m₁ m₂ : Derivation₃ d₁ d₂} {c₁ c₂ : Derivation₄ m₁ m₂} :
+    MetaStepHigh n c₁ c₂ → MetaStepHigh m c₁ c₂
+  | .vcomp_refl_left c => .vcomp_refl_left c
+  | .vcomp_refl_right c => .vcomp_refl_right c
+  | .vcomp_assoc c₁ c₂ c₃ => .vcomp_assoc c₁ c₂ c₃
+  | .inv_inv c => .inv_inv c
+  | .vcomp_inv_left c => .vcomp_inv_left c
+  | .vcomp_inv_right c => .vcomp_inv_right c
+  | .inv_vcomp c₁ c₂ => .inv_vcomp c₁ c₂
+  | .step_eq s₁ s₂ => .step_eq s₁ s₂
+  | .diamond_filler c₁ c₂ => .diamond_filler c₁ c₂
+  | .whisker_left c s => .whisker_left c (s.relabel m)
+  | .whisker_right s c => .whisker_right (s.relabel m) c
+
+/-- Relabelling a meta-step and going back changes nothing. -/
+theorem MetaStepHigh.relabel_relabel {n : Nat} (m : Nat) {a b : A} {p q : Path a b}
+    {d₁ d₂ : Derivation₂ p q} {m₁ m₂ : Derivation₃ d₁ d₂} {c₁ c₂ : Derivation₄ m₁ m₂}
+    (s : MetaStepHigh n c₁ c₂) : (s.relabel m).relabel n = s := by
+  induction s with
+  | whisker_left c s ih => simp only [MetaStepHigh.relabel, ih]
+  | whisker_right s c ih => simp only [MetaStepHigh.relabel, ih]
+  | _ => rfl
+
+/-- Change the label of a 5-cell. -/
+noncomputable def DerivationHigh.relabel {n : Nat} (m : Nat) {a b : A} {p q : Path a b}
+    {d₁ d₂ : Derivation₂ p q} {m₁ m₂ : Derivation₃ d₁ d₂} {c₁ c₂ : Derivation₄ m₁ m₂} :
+    DerivationHigh n c₁ c₂ → DerivationHigh m c₁ c₂
+  | .refl c => .refl c
+  | .step s => .step (s.relabel m)
+  | .inv h => .inv (h.relabel m)
+  | .vcomp h₁ h₂ => .vcomp (h₁.relabel m) (h₂.relabel m)
+
+/-- **The label of a 5-cell carries no information**: relabelling and going back gives
+the same cell, so `DerivationHigh n c₁ c₂` and `DerivationHigh m c₁ c₂` are in
+bijection for all `n` and `m`. -/
+theorem DerivationHigh.relabel_relabel {n : Nat} (m : Nat) {a b : A} {p q : Path a b}
+    {d₁ d₂ : Derivation₂ p q} {m₁ m₂ : Derivation₃ d₁ d₂} {c₁ c₂ : Derivation₄ m₁ m₂}
+    (h : DerivationHigh n c₁ c₂) : (h.relabel m).relabel n = h := by
+  induction h with
+  | refl c => rfl
+  | step s => simp only [DerivationHigh.relabel, MetaStepHigh.relabel_relabel]
+  | inv h ih => simp only [DerivationHigh.relabel, ih]
+  | vcomp h₁ h₂ ih₁ ih₂ => simp only [DerivationHigh.relabel, ih₁, ih₂]
+
 /-- Normal form representative for a 4-cell. -/
 noncomputable def normalize₄ {a b : A} {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     {m₁ m₂ : Derivation₃ d₁ d₂} (c : Derivation₄ m₁ m₂) : Derivation₄ m₁ m₂ :=
@@ -2845,8 +3442,9 @@ noncomputable def normalize₄_bridge {a b : A} {p q : Path a b} {d₁ d₂ : De
     DerivationHigh n c (normalize₄ c) :=
   .refl c
 
-/-- Contractibility at Level 5+: any two parallel cells are connected.  This is the
-constructor `MetaStepHigh.diamond_filler`, which takes any parallel pair. -/
+/-- Contractibility at level 5: any two parallel 4-cells are connected, for every value
+of the unused label `n`.  This is the constructor `MetaStepHigh.diamond_filler`, which
+takes any parallel pair. -/
 noncomputable def contractibilityHigh {a b : A} {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     {m₁ m₂ : Derivation₃ d₁ d₂} (n : Nat)
     (c₁ c₂ : Derivation₄ m₁ m₂) : DerivationHigh n c₁ c₂ :=
@@ -2854,7 +3452,7 @@ noncomputable def contractibilityHigh {a b : A} {p q : Path a b} {d₁ d₂ : De
     (.vcomp (.step (.diamond_filler (n := n) (normalize₄ c₁) (normalize₄ c₂)))
       (.inv (normalize₄_bridge (n := n) c₂)))
 
-/-- Loop contraction at level 5+: Any loop c : Derivation₄ m m contracts to .refl m. -/
+/-- Loop contraction at level 5: Any loop c : Derivation₄ m m contracts to .refl m. -/
 noncomputable def loop_contract_high {a b : A} {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     {m : Derivation₃ d₁ d₂} (n : Nat) (c : Derivation₄ m m) :
     DerivationHigh n c (.refl m) :=
@@ -2901,7 +3499,7 @@ noncomputable def pentagonRight (f : Path a b) (g : Path b c) (h : Path c d) (k 
          (whiskerLeft f (associator g h k))
 
 /-- **Pentagon coherence** (Mac Lane): The two ways of re-associating four paths
-    `((f·g)·h)·k ⟹ f·(g·(h·k))` are equal as 2-cells, witnessed by a 3-cell.
+    `((f·g)·h)·k ⟹ f·(g·(h·k))` are joined by a 3-cell.
 
     This coherence arises from the critical pair when two `trans_assoc` rules overlap
     on `((f·g)·h)·k`. One application gives `(f·g)·(h·k)`, the other gives `(f·(g·h))·k`.
@@ -2927,7 +3525,7 @@ noncomputable def triangleRight (f : Path a b) (g : Path b c) :
   whiskerRight (rightUnitor f) g
 
 /-- **Triangle coherence**: The two ways of simplifying `(f·refl)·g ⟹ f·g`
-    (via associator+left-unitor vs. via right-unitor) are equal, witnessed by a 3-cell.
+    (via associator+left-unitor vs. via right-unitor) are joined by a 3-cell.
 
     This coherence arises from the critical pair when `trans_assoc` and `trans_refl_right`
     overlap on `(f·refl)·g`. The `MetaStep₃.triangle` constructor encapsulates this
@@ -2943,7 +3541,12 @@ end Coherences
 
 /-! ## The Full ω-Groupoid Structure -/
 
-/-- Cell type at each dimension -/
+/-- The cells of this tower, by dimension up to 5.
+
+For `n + 5` the type is that of 5-cells with the label `n`.  So `CellType A 6` and
+above are copies of `CellType A 5`, not cells of higher dimension; see
+`CellType.relabel_relabel`.  `OmegaFoundations.NativeTower.Cell` has cells in every
+dimension. -/
 noncomputable def CellType (A : Type u) : Nat → Type (u + 2)
   | 0 => ULift.{u + 2, u} A
   | 1 => ULift.{u + 2, u} (Σ (a b : A), Path a b)
@@ -2955,7 +3558,33 @@ noncomputable def CellType (A : Type u) : Nat → Type (u + 2)
                (m₁ m₂ : Derivation₃ d₁ d₂) (c₁ c₂ : Derivation₄ m₁ m₂),
                DerivationHigh n c₁ c₂
 
-/-- The weak ω-groupoid structure on computational paths -/
+/-- Relabelling `CellType A (n + 5)` as `CellType A (m + 5)`. -/
+noncomputable def CellType.relabel {n : Nat} (m : Nat) :
+    CellType A (n + 5) → CellType A (m + 5)
+  | ⟨a, b, p, q, d₁, d₂, m₁, m₂, c₁, c₂, h⟩ =>
+      ⟨a, b, p, q, d₁, d₂, m₁, m₂, c₁, c₂, h.relabel m⟩
+
+/-- All the types `CellType A (n + 5)` are in bijection by relabelling. -/
+theorem CellType.relabel_relabel {n : Nat} (m : Nat) (c : CellType A (n + 5)) :
+    CellType.relabel n (CellType.relabel m c) = c := by
+  obtain ⟨a, b, p, q, d₁, d₂, m₁, m₂, c₁, c₂, h⟩ := c
+  simp only [CellType.relabel, DerivationHigh.relabel_relabel]
+  rfl
+
+/-- Four facts about the derivation tower on `A`, with a family of types `cells`.
+
+The name is historical.  This is a record of facts, not a definition of weak
+ω-groupoids:
+- `cells` may be any family of types, since no other field mentions it; see
+  `WeakOmegaGroupoid.withConstantCells`.  `HasTowerCells` ties it to the tower.
+- `contract₃`, `contract₄`, `pentagon` and `triangle` are about the fixed types
+  `Derivation₂`, `Derivation₃` and `Derivation₄`.
+- No boundaries, composition or level above 4 is required.
+
+The definition by an algebra for a contractible globular operad, in all dimensions, is
+`OmegaFoundations.GlobularWeakCategory`, and computational paths are an instance in
+which all positive cells are weakly invertible, by
+`OmegaFoundations.NativeWeakOmega.fullWeakOmegaGroupoid`. -/
 structure WeakOmegaGroupoid (A : Type u) where
   cells : (n : Nat) → Type (u + 2) := CellType A
   contract₃ : ∀ {a b : A} {p q : Path a b} (d₁ d₂ : Derivation₂ p q),
@@ -2967,13 +3596,48 @@ structure WeakOmegaGroupoid (A : Type u) where
   triangle : ∀ {a b c : A} (f : Path a b) (g : Path b c),
     Derivation₃ (triangleLeft f g) (triangleRight f g)
 
-/-- Computational paths form a weak ω-groupoid -/
+/-- The record `WeakOmegaGroupoid` for computational paths, with the cells of the
+derivation tower. -/
 noncomputable def compPathOmegaGroupoid (A : Type u) : WeakOmegaGroupoid A where
   cells := CellType A
   contract₃ := contractibility₃
   contract₄ := contractibility₄
   pentagon := pentagonCoherence
   triangle := triangleCoherence
+
+/-- The cells of the record are those of the derivation tower. -/
+def WeakOmegaGroupoid.HasTowerCells (G : WeakOmegaGroupoid A) : Prop :=
+  G.cells = CellType A
+
+/-- The record of computational paths has the cells of the tower. -/
+theorem compPathOmegaGroupoid_hasTowerCells (A : Type u) :
+    (compPathOmegaGroupoid A).HasTowerCells :=
+  rfl
+
+/-- A `WeakOmegaGroupoid` whose `cells` have nothing to do with the tower. -/
+noncomputable def WeakOmegaGroupoid.withConstantCells (A : Type u) : WeakOmegaGroupoid A :=
+  { compPathOmegaGroupoid A with cells := fun _ => PUnit }
+
+/-- No type has a derivation tower with one cell in each dimension. -/
+theorem CellType_ne_const (A : Type u) : (fun _ : Nat => PUnit.{u + 3}) ≠ CellType A := by
+  intro h
+  have h₀ : PUnit.{u + 3} = ULift.{u + 2, u} A := congrFun h 0
+  have h₁ : PUnit.{u + 3} = ULift.{u + 2, u} (Σ (a b : A), Path a b) := congrFun h 1
+  have sub : ∀ {T : Type (u + 2)}, PUnit.{u + 3} = T → ∀ x y : T, x = y := by
+    intro T hT x y
+    cases hT
+    rfl
+  let a : A := (_root_.cast h₀ PUnit.unit).down
+  have e : (⟨⟨a, a, Path.refl a⟩⟩ : ULift.{u + 2, u} (Σ (a b : A), Path a b)) =
+      ⟨⟨a, a, Path.stepChain rfl⟩⟩ := sub h₁ _ _
+  have e' := _root_.congrArg (fun x => x.down.2.2.steps.length) e
+  simp [Path.refl, Path.stepChain] at e'
+
+/-- `HasTowerCells` rejects the record with constant cells, which `WeakOmegaGroupoid`
+accepts. -/
+theorem WeakOmegaGroupoid.withConstantCells_not_hasTowerCells (A : Type u) :
+    ¬ (WeakOmegaGroupoid.withConstantCells A).HasTowerCells :=
+  CellType_ne_const A
 
 /-! ## Additional Derived Theorems -/
 
@@ -3029,12 +3693,19 @@ noncomputable def cell_tower_functor_hcomp {p p' : Path a b} {q q' : Path b c}
   exact (_root_.congrArg (fun d => RwEq.trans d _) (cell_tower_functor_whiskerRight α q)).trans
     (_root_.congrArg (fun d => RwEq.trans _ d) (cell_tower_functor_whiskerLeft p' β))
 
-/-! ### Truncation Preserves Coherence -/
+/-! ### Truncation to propositions
 
+`trunc₃` and `trunc₄` send a cell to a proof of an equality between proofs.  Such a
+proof is unique, so any two parallel cells have the same truncation.  The theorems
+below hold by proof irrelevance for every pair of parallel cells; they do not single
+out the pentagon, the triangle or the interchange. -/
+
+/-- The proof of equality carried by a 3-cell. -/
 noncomputable def trunc₃ {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     (m : Derivation₃ d₁ d₂) : rweq_toEq d₁.toRwEq = rweq_toEq d₂.toRwEq :=
   Derivation₃.toRwEqEq m
 
+/-- The proof of equality carried by a 4-cell. -/
 noncomputable def trunc₄ {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     {m₁ m₂ : Derivation₃ d₁ d₂}
     (c : Derivation₄ m₁ m₂) :
@@ -3042,17 +3713,21 @@ noncomputable def trunc₄ {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
       Derivation₃.toRwEqEq (d₁ := d₁) (d₂ := d₂) m₂ :=
   Derivation₄.toRwEqEq c
 
+/-- Any two parallel 3-cells have the same truncation, by proof irrelevance. -/
 theorem trunc₃_preserves_coherence {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     (m₁ m₂ : Derivation₃ d₁ d₂) :
     trunc₃ m₁ = trunc₃ m₂ :=
   rfl
 
+/-- Any two parallel 4-cells have the same truncation, by proof irrelevance. -/
 theorem trunc₄_preserves_coherence {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     {m₁ m₂ : Derivation₃ d₁ d₂}
     (c₁ c₂ : Derivation₄ m₁ m₂) :
     trunc₄ c₁ = trunc₄ c₂ :=
   rfl
 
+/-- `trunc₃_preserves_coherence` for the pentagon 3-cell.  It holds for any other 3-cell
+between the same routes. -/
 theorem truncation_preserves_pentagon
     (f : Path a b) (g : Path b c) (h : Path c d) (k : Path d e) :
     trunc₃ (pentagonCoherence f g h k) =
@@ -3061,6 +3736,8 @@ theorem truncation_preserves_pentagon
     (m₁ := pentagonCoherence f g h k)
     (m₂ := contractibility₃ (pentagonLeft f g h k) (pentagonRight f g h k))
 
+/-- `trunc₃_preserves_coherence` for the triangle 3-cell.  It holds for any other 3-cell
+between the same routes. -/
 theorem truncation_preserves_triangle
     (f : Path a b) (g : Path b c) :
     trunc₃ (triangleCoherence f g) =
@@ -3380,23 +4057,22 @@ end DerivedTheorems
 
 /-! ## Summary
 
-This module establishes the **complete** weak ω-groupoid structure:
+This module builds the derivation tower up to dimension five:
 
-**Correct Tower Indexing**:
-- Level 3: `Derivation₃ d₁ d₂` where d₁, d₂ : Derivation₂ ✓
-- Level 4: `Derivation₄ m₁ m₂` where m₁, m₂ : Derivation₃ ✓
-- Level 5+: `DerivationHigh n c₁ c₂` where c₁, c₂ : Derivation₄ ✓
+- Level 3: `Derivation₃ d₁ d₂` where d₁, d₂ : Derivation₂
+- Level 4: `Derivation₄ m₁ m₂` where m₁, m₂ : Derivation₃
+- Level 5: `DerivationHigh n c₁ c₂` where c₁, c₂ : Derivation₄, for any label `n`
 
 **Contractibility**
 
-Parallel cells are connected at every level from 2 up:
+Parallel cells are connected at every level from 2 to 5:
 
 | Level | Lemma | Connects | Source |
 |-------|-------|----------|--------|
 | 2 | `contractibility₂ p q` | parallel paths | totality of `RwEq` (`rweqAny`) |
 | 3 | `contractibility₃ d₁ d₂` | parallel derivations | structural cells and the constructor `MetaStep₃.rweq_transport` |
 | 4 | `contractibility₄ m₁ m₂` | parallel 3-cells | the constructor `MetaStep₄.diamond_filler` |
-| 5+ | `contractibilityHigh c₁ c₂` | parallel 4-cells | the constructor `MetaStepHigh.diamond_filler` |
+| 5 | `contractibilityHigh n c₁ c₂` | parallel 4-cells | the constructor `MetaStepHigh.diamond_filler` |
 
 **Consequence for fundamental groups**
 
@@ -3405,7 +4081,15 @@ group `ℤ` of the circle belongs to presented loops
 (`CompPath.CirclePresented.OneGenerator.piOneEquivInt`), and no equivalence
 connects the two.
 
-**Coherences** (all proved, not axiomatized):
+**Normal forms**
+
+`normalizeDeriv` right-associates, distributes inverses and removes units.  It does
+not cancel steps against their inverses, so its output need not be irreducible
+(`normalizeDeriv_not_coreIrreducible`).  The output of `strict_normalize` is
+(`strict_normalize_coreIrreducible`).
+
+**Coherences** (included as generating 3-cells, that is, as constructors of
+`MetaStep₃`; they are not derived from other laws):
 - Pentagon: `MetaStep₃.pentagon` (Mac Lane's pentagon for associators)
 - Triangle: `MetaStep₃.triangle` (compatibility of associator and unitors)
 - Interchange: `MetaStep₃.interchange` (vertical/horizontal composition compatibility)
@@ -3413,7 +4097,8 @@ connects the two.
 - Step coherence: `MetaStep₃.step_eq` (an explicit higher constructor; `Step`
   is Type-valued)
 
-This implements the Lumsdaine/van den Berg-Garner weak ω-groupoid construction.
+The weak ω-groupoid in all dimensions, in the sense of van den Berg and Garner, is in
+`OmegaGroupoid/NativeWeakOmegaGroupoid.lean`.
 -/
 
 end OmegaGroupoid

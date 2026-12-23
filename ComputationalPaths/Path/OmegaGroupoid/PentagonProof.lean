@@ -3,15 +3,19 @@ import ComputationalPaths.Path.OmegaGroupoid
 import ComputationalPaths.Path.OmegaGroupoid.GroupoidProofs
 
 /-!
-# Pentagon Coherence — Genuine Proof
+# The two routes of the pentagon and the 3-cell between them
 
-The pentagon identity for the omega-groupoid structure on computational paths.
 For four composable paths p, q, r, s, there are two ways to fully reassociate
-from ((p∘q)∘r)∘s to p∘(q∘(r∘s)). The pentagon says these two ways
-(via different intermediate associations) give RwEq-equal results.
+from ((p∘q)∘r)∘s to p∘(q∘(r∘s)).  This module names the two routes as explicit chains
+of rewrite steps, and joins them by a 3-cell.
 
-Since RwEq is Type-valued, this is a genuine coherence result — it cannot be
-discharged by Subsingleton.elim or proof irrelevance.
+The routes are different terms of the same type: one has two steps and the other three
+(`pentagon_routes_ne`), so they are not equal as rewrite certificates.  The 3-cell
+between them, `pentagon_coherence`, is the constructor `MetaStep₃.pentagon`.  It is a
+generator of the tower and is not derived here from other cells.  Nor is it the only
+3-cell between the routes: `contractibility₃` gives one between any two parallel
+2-cells, through the constructor `MetaStep₃.rweq_transport`, whose premise is an
+equality of proofs.
 
 ## The Pentagon Diagram
 
@@ -59,7 +63,18 @@ noncomputable def pentagon_routes
           (Path.trans p (Path.trans q (Path.trans r s)))) :=
   (pentagon_right p q r s, pentagon_left p q r s)
 
-/-- Pentagon coherence as a genuine proof-relevant 3-cell between the two routes. -/
+/-- The two routes are different rewrite certificates. -/
+theorem pentagon_routes_ne
+    {A : Type u} {a b c d e : A}
+    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
+    pentagon_right p q r s ≠ pentagon_left p q r s := by
+  intro h
+  have h' := _root_.congrArg (fun α => (OmegaGroupoid.derivation₂_of_rweq α).depth) h
+  exact absurd h' (by
+    change ¬ ((1 + 1 + 1 : Nat) = (1 + 1 + 1) + 1 + 1)
+    decide)
+
+/-- The 3-cell between the two routes: the constructor `MetaStep₃.pentagon`. -/
 noncomputable def pentagon_coherence
     {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :

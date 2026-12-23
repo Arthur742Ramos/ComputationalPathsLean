@@ -1,10 +1,19 @@
 /-
-# Groupoid Coherence Proofs via Explicit Step Chains
+# Coherence cells between explicit step chains
 
-This module proves the three fundamental coherence laws for ω-groupoids
-using explicit `Step` constructors and `RwEq.step`/`RwEq.trans` chains.
-No `Subsingleton.elim` — every edge in the coherence diagrams is an
-explicitly named rewrite step.
+Each section names two rewrite routes between the same paths, as chains of explicit
+`Step` constructors, and a 3-cell that joins them.
+
+The edges of the diagrams are explicit rewrite steps.  The 3-cells that fill them are
+generators of the tower, that is, constructors of `MetaStep₃`:
+- the pentagon is `MetaStep₃.pentagon`, and the triangle is `MetaStep₃.triangle`;
+- the inverse and double-inverse coherences are `MetaStep₃.diamond_filler`, combined
+  with unit cells;
+- the contravariance coherence uses only the groupoid cells `vcomp_inv_right` and
+  `vcomp_refl_right`.
+
+So the module does not prove the pentagon or the triangle from simpler laws.  It shows
+which rewrite routes the generating cells connect.
 
 ## Step constructors used
 
@@ -21,14 +30,15 @@ explicitly named rewrite step.
 | `Step.symm_trans_congr`  |  7   | Contravariance of symmetry         |
 | `Step.symm_refl`         |  1   | Symmetry of reflexivity            |
 
-## Coherence theorems
+## Coherence cells
 
 1. **Pentagon** — Mac Lane's pentagon for four composable paths
 2. **Triangle** — Unit coherence triangle
 3. **Inverse coherence** — Two cancellation routes for `(p · p⁻¹) · p`
-4. **Inverse symmetry coherence** — `(p⁻¹)⁻¹ · p⁻¹` vs `refl`
-5. **Yang–Baxter coherence** — Six-edge hexagon for symmetry + associativity
-6. **Unit inverse** — `refl⁻¹ ≡ refl` through explicit steps
+4. **Double inverse coherence** — Two routes from `(p⁻¹)⁻¹ · p⁻¹` to `refl`
+5. **Unit inverse** — `refl⁻¹` rewrites to `refl` by an explicit step
+6. **Contravariance** — A route for `(p · (q · r))⁻¹`, compared with the same route
+   followed by an associator and its inverse
 -/
 
 import ComputationalPaths.Path.Basic
@@ -107,7 +117,8 @@ noncomputable def pentagon_left_route
     (RwEq.trans (pentagon_edge3 p q r s) (pentagon_edge4 p q r s))
     (pentagon_edge5 p q r s)
 
-/-- Pentagon coherence as a genuine proof-relevant 3-cell between the two routes. -/
+/-- The 3-cell between the two routes of the pentagon: the constructor
+    `MetaStep₃.pentagon`. -/
 noncomputable def pentagon_coherence
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     OmegaGroupoid.RwEq₃ (pentagon_right_route p q r s) (pentagon_left_route p q r s) := by
@@ -166,7 +177,8 @@ noncomputable def triangle_right_route
       (Path.trans p q) :=
   triangle_edge3 p q
 
-/-- Triangle coherence as a genuine proof-relevant 3-cell between the two routes. -/
+/-- The 3-cell between the two routes of the triangle: the constructor
+    `MetaStep₃.triangle`. -/
 noncomputable def triangle_coherence
     (p : Path a b) (q : Path b c) :
     OmegaGroupoid.RwEq₃ (triangle_left_route p q) (triangle_right_route p q) := by
@@ -262,7 +274,8 @@ noncomputable def inverse_route_cancel_then_unit
     RwEq (Path.trans (Path.trans p (Path.symm p)) p) p :=
   RwEq.trans (inverse_edge4_trans_symm p) (inverse_edge5_refl_left p)
 
-/-- Inverse coherence as a genuine 3-cell between the two cancellation routes. -/
+/-- A 3-cell between the two cancellation routes, by the constructor
+    `MetaStep₃.diamond_filler`. -/
 noncomputable def inverse_coherence
     (p : Path a b) :
     OmegaGroupoid.RwEq₃ (inverse_route_assoc_then_cancel p)
@@ -326,7 +339,7 @@ noncomputable def double_inv_route2 (p : Path a b) :
     RwEq (Path.trans (Path.symm (Path.symm p)) (Path.symm p)) (Path.refl a) :=
   RwEq.step (Step.symm_trans (Path.symm p))
 
-/-- Double inverse coherence as a genuine 3-cell between the two routes. -/
+/-- A 3-cell between the two routes, by the constructor `MetaStep₃.diamond_filler`. -/
 noncomputable def double_inverse_coherence (p : Path a b) :
     OmegaGroupoid.RwEq₃ (double_inv_route1 p) (double_inv_route2 p) := by
   change Derivation₃
@@ -400,7 +413,7 @@ noncomputable def contravariance_route1
     (RwEq.step (Step.symm_trans_congr p (Path.trans q r)))
     (RwEq.step (Step.trans_congr_left (Path.symm p) (Step.symm_trans_congr q r)))
 
-/-- Route 2: decompose as in route 1, then travel through an associator round-trip.
+/-- Route 2: route 1, followed by an associator and its inverse.
     Step chain: route 1 ⟶ **Rule 8** ⟶ **(sym Rule 8)**. -/
 noncomputable def contravariance_route2
     (p : Path a b) (q : Path b c) (r : Path c d) :
@@ -413,7 +426,8 @@ noncomputable def contravariance_route2
       (RwEq.symm
         (RwEq.step (Step.trans_assoc (Path.symm r) (Path.symm q) (Path.symm p)))))
 
-/-- Contravariance coherence as a genuine 3-cell between the two routes. -/
+/-- A 3-cell between route 1 and route 2.  It only removes the detour that route 2 adds
+    to route 1, so it does not compare two independent routes. -/
 noncomputable def contravariance_coherence
     (p : Path a b) (q : Path b c) (r : Path c d) :
     OmegaGroupoid.RwEq₃ (contravariance_route1 p q r)
