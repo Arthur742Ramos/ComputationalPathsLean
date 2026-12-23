@@ -1,11 +1,29 @@
+import ComputationalPaths.Path.Algebra.OperadPaths
 import ComputationalPaths.Path.Algebra.OperadTheory
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Algebras over operads as computational paths
 
-This module packages algebras over operads with explicit path-preserving
-coherence data and domain-specific normalization steps.
+An algebra over an operad has an operation on `A` for each abstract operation, with a unit
+law and equivariance. The symmetric groups act on the abstract operations from the left, so
+the operation `σ θ` permutes the inputs by `σ`. `CleanOperad` has no composition, so there is
+no associativity law for the algebras.
+
+## Key Results
+
+- `endomorphismAlgebra`: the functions of several variables act on their domain
+- `toEndomorphism`: an algebra is a morphism to the operad of these functions
+- `commutativeAlgebra`: the sums in a commutative monoid, over the operad with one operation
+  in each arity
+- `subtraction_not_equivariant`: the difference of two integers isn't such an operation
+- `inverse_convention_fails`: with the inverse permutation on the inputs, functions of three
+  variables wouldn't act on their domain
+
+## References
+
+- Loday and Vallette, "Algebraic Operads", Chapter 5
 -/
 
 namespace ComputationalPaths
@@ -48,7 +66,7 @@ structure AlgebraOverOperadPathData
   /-- Equivariance under symmetric-group action. -/
   equivariantPath :
     {n : Nat} → ∀ (σ : Path.Algebra.OperadTheory.Perm n) (θ : O.ops n) (xs : Fin n → A),
-      Path (act (O.action σ θ) xs) (act θ (xs ∘ σ.invFun))
+      Path (act (O.action σ θ) xs) (act θ (xs ∘ σ.toFun))
   /-- Right-unit normalization for unit action. -/
   unitActionStep :
     ∀ x : A,
@@ -166,6 +184,75 @@ noncomputable def id (X : AlgebraOverOperadPathData O A) :
   mapActionStep := fun _ _ => OperadAlgebraStep.right_unit (Path.refl _)
 
 end OperadAlgebraMorphismPathData
+
+/-! ## Examples -/
+
+/-- The functions of several variables on `X` act on `X`. -/
+noncomputable def endomorphismAlgebra (X : Type u) :
+    AlgebraOverOperadPathData (Path.Algebra.OperadPaths.EndomorphismOperad X) X where
+  act := fun f xs => f xs
+  unitActionPath := fun x => Path.refl x
+  equivariantPath := fun σ f xs => Path.refl (f (xs ∘ σ.toFun))
+  unitActionStep := fun _ => OperadAlgebraStep.right_unit _
+  equivariantStep := fun _ _ _ => OperadAlgebraStep.left_unit _
+
+/-- An algebra over `O` on the type `A` gives a morphism from `O` to the operad of functions of
+several variables on `A`. -/
+noncomputable def AlgebraOverOperadPathData.toEndomorphism
+    {O : Path.Algebra.OperadTheory.CleanOperad.{u}} {A : Type u}
+    (D : AlgebraOverOperadPathData O A) :
+    Path.Algebra.OperadTheory.OperadMorphism O (Path.Algebra.OperadPaths.EndomorphismOperad A) where
+  map := fun θ xs => D.act θ xs
+  map_unit := by
+    funext xs
+    have h : xs = fun _ => xs 0 := funext fun i => _root_.congrArg xs (Subsingleton.elim i 0)
+    rw [h]
+    exact (D.unitActionPath (xs 0)).toEq
+  map_equivariant := fun σ θ => funext fun xs => (D.equivariantPath σ θ xs).toEq
+
+/-- A permutation as an equivalence. -/
+def permEquiv {n : Nat} (σ : Path.Algebra.OperadTheory.Perm n) : Fin n ≃ Fin n :=
+  ⟨σ.toFun, σ.invFun, σ.left_inv, σ.right_inv⟩
+
+/-- In a commutative monoid the sum of `n` elements is the only operation of arity `n`. -/
+noncomputable def commutativeAlgebra (M : Type v) [AddCommMonoid M] :
+    AlgebraOverOperadPathData Path.Algebra.OperadTheory.CleanOperad.trivial M where
+  act := fun _ xs => ∑ i, xs i
+  unitActionPath := fun _ => Path.stepChain (Fin.sum_univ_one _)
+  equivariantPath := fun σ _ xs => Path.stepChain (Equiv.sum_comp (permEquiv σ) xs).symm
+  unitActionStep := fun _ => OperadAlgebraStep.right_unit _
+  equivariantStep := fun _ _ _ => OperadAlgebraStep.left_unit _
+
+/-- The exchange of two inputs. -/
+def exchange : Path.Algebra.OperadTheory.Perm 2 :=
+  ⟨![1, 0], ![1, 0], by decide, by decide⟩
+
+/-- The difference of two integers isn't an operation over the operad with one operation in each
+arity. -/
+theorem subtraction_not_equivariant :
+    ¬ ∃ D : AlgebraOverOperadPathData Path.Algebra.OperadTheory.CleanOperad.trivial Int,
+      ∀ xs : Fin 2 → Int, D.act (n := 2) () xs = xs 0 - xs 1 := by
+  rintro ⟨D, h⟩
+  have h1 := (D.equivariantPath exchange () ![1, 0]).toEq
+  have h2 : (![1, 0] : Fin 2 → Int) 0 - (![1, 0] : Fin 2 → Int) 1 =
+      (![1, 0] : Fin 2 → Int) 1 - (![1, 0] : Fin 2 → Int) 0 :=
+    (h _).symm.trans (h1.trans (h _))
+  exact absurd h2 (by decide)
+
+/-- The rotation of three inputs. -/
+def rotation : Path.Algebra.OperadTheory.Perm 3 :=
+  ⟨![1, 2, 0], ![2, 0, 1], by decide, by decide⟩
+
+/-- With the inverse permutation in the law of equivariance, the functions of three variables on
+the integers wouldn't act on the integers. -/
+theorem inverse_convention_fails :
+    ¬ ∀ (f : (Fin 3 → Int) → Int) (xs : Fin 3 → Int),
+      (Path.Algebra.OperadPaths.EndomorphismOperad Int).action rotation f xs =
+        f (xs ∘ rotation.invFun) := by
+  intro h
+  have h1 : ![(1 : Int), 2, 3] (rotation.toFun 0) = ![(1 : Int), 2, 3] (rotation.invFun 0) :=
+    h (fun v => v 0) ![1, 2, 3]
+  exact absurd h1 (by decide)
 
 end OperadicAlgebra
 end ComputationalPaths

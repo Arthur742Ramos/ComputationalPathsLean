@@ -1,500 +1,251 @@
 /-
-# Motivic Cohomology Operations and Advanced Structures
+# Operations in motivic cohomology
 
-This module develops advanced motivic homotopy structures via computational paths:
+Three algebraic structures of motivic cohomology in low degrees, with examples.
 
-* Motivic cohomology ring structure with path-level ring axioms
-* Chow groups and cycle class maps via paths
-* Milnor K-theory paths and Bloch–Kato
-* Motivic Atiyah–Hirzebruch spectral sequence paths
-* Voevodsky's motivic Eilenberg–MacLane spaces
-* Hermitian K-theory and Grothendieck–Witt paths
-* Motivic infinite loop space machine
-* η-periodic phenomena and ρ-torsion paths
+A symbol on a field is a map from pairs of units that is multiplicative in both variables
+and is trivial on `(a, b)` if `a + b = 1`. The universal one takes its values in the second
+Milnor K-group, which is the motivic cohomology in degree 2 and weight 2. The
+Grothendieck-Witt ring is the ring of operations in degree zero, and the formal group law
+describes the first Chern class of a tensor product.
 
-All constructions are pure Step/Path/trans/symm/congrArg — no placeholders.
+## Key Results
+
+- `Symbol.neg_self`, `Symbol.symm`, `Symbol.self_eq`: the relations `{a, -a} = 1`,
+  `{a, b} {b, a} = 1` and `{a, a} = {a, -1}`
+- `signSymbol`: the symbol of the signs, which isn't trivial at `(-1, -1)`
+- `sign_not_symbol`: the sign of the first variable isn't a symbol
+- `realForms`: classes of real quadratic forms, `hyperbolicPath`: the product with the hyperbolic
+  form depends only on the rank
+- `multiplicative`: the formal group law `x + y + b x y` of K-theory, `toMultiplicativePath`:
+  its relation with the multiplication, and `no_law`: a law that isn't commutative
 
 ## References
 
-* Voevodsky, Reduced power operations in motivic cohomology
-* Hoyois, From algebraic cobordism to motivic cohomology
-* Röndigs–Spitzweck–Østvær, The first stable homotopy groups of motivic spheres
+- Milnor, "Algebraic K-theory and quadratic forms"
+- Morel, "A¹-Algebraic Topology over a Field"
 -/
 
-import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Field.Rat
+import Mathlib.Algebra.Order.Ring.Rat
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Algebra.Ring.Int.Units
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace MotivicOps
 
 open Path
 
-universe u v w
+universe u v
 
--- ============================================================
--- § 1. Motivic Cohomology Ring via Paths
--- ============================================================
+/-! ## Symbols -/
 
-/-- Bigraded motivic cohomology with computational path ring structure. -/
-structure MotivicCohomRing where
-  H : Int → Int → Type u
-  zero : ∀ p q : Int, H p q
-  add : ∀ p q : Int, H p q → H p q → H p q
-  mul : ∀ (p1 q1 p2 q2 : Int), H p1 q1 → H p2 q2 → H (p1 + p2) (q1 + q2)
-  add_comm : ∀ (p q : Int) (x y : H p q), Path (add p q x y) (add p q y x)
-  add_zero : ∀ (p q : Int) (x : H p q), Path (add p q x (zero p q)) x
-  zero_add : ∀ (p q : Int) (x : H p q), Path (add p q (zero p q) x) x
-  add_assoc : ∀ (p q : Int) (x y z : H p q),
-    Path (add p q (add p q x y) z) (add p q x (add p q y z))
+/-- A symbol on a field with values in a commutative group. -/
+structure Symbol (k : Type u) [Field k] (A : Type v) [CommGroup A] where
+  /-- The value at a pair of units. -/
+  symbol : kˣ → kˣ → A
+  mulLeftPath : ∀ a b c, Path (symbol (a * b) c) (symbol a c * symbol b c)
+  mulRightPath : ∀ a b c, Path (symbol a (b * c)) (symbol a b * symbol a c)
+  /-- The relation of Steinberg. -/
+  steinbergPath : ∀ a b : kˣ, (a : k) + b = 1 → Path (symbol a b) 1
 
-/-- Addition with zero on the right is the identity. -/
-noncomputable def cohom_add_zero_refl (R : MotivicCohomRing) (p q : Int) (x : R.H p q) :
-    RwEq (Path.trans (R.add_zero p q x) (Path.refl x)) (R.add_zero p q x) :=
-  rweq_of_step (Path.Step.trans_refl_right (R.add_zero p q x))
+namespace Symbol
 
-/-- Commutativity path is self-inverse via double symm. -/
-noncomputable def cohom_comm_symm_symm (R : MotivicCohomRing) (p q : Int) (x y : R.H p q) :
-    RwEq (Path.symm (Path.symm (R.add_comm p q x y))) (R.add_comm p q x y) :=
-  rweq_of_step (Path.Step.symm_symm (R.add_comm p q x y))
+variable {k : Type u} [Field k] {A : Type v} [CommGroup A] (S : Symbol k A)
 
-/-- Double zero addition is identity. -/
-noncomputable def cohom_zero_zero (R : MotivicCohomRing) (p q : Int) :
-    Path (R.add p q (R.zero p q) (R.zero p q)) (R.zero p q) :=
-  R.zero_add p q (R.zero p q)
+theorem one_right (a : kˣ) : S.symbol a 1 = 1 := by
+  have h := (S.mulRightPath a 1 1).toEq
+  rw [mul_one] at h
+  exact mul_eq_left.1 h.symm
 
-/-- Associativity composes with refl trivially. -/
-noncomputable def cohom_assoc_refl (R : MotivicCohomRing) (p q : Int) (x y z : R.H p q) :
-    RwEq (Path.trans (R.add_assoc p q x y z) (Path.refl (R.add p q x (R.add p q y z))))
-      (R.add_assoc p q x y z) :=
-  rweq_of_step (Path.Step.trans_refl_right (R.add_assoc p q x y z))
+theorem one_left (a : kˣ) : S.symbol 1 a = 1 := by
+  have h := (S.mulLeftPath 1 1 a).toEq
+  rw [mul_one] at h
+  exact mul_eq_left.1 h.symm
 
-/-- Associativity double symmetry. -/
-noncomputable def cohom_assoc_symm_symm (R : MotivicCohomRing) (p q : Int) (x y z : R.H p q) :
-    RwEq (Path.symm (Path.symm (R.add_assoc p q x y z))) (R.add_assoc p q x y z) :=
-  rweq_of_step (Path.Step.symm_symm (R.add_assoc p q x y z))
+theorem inv_left (a b : kˣ) : S.symbol a⁻¹ b = (S.symbol a b)⁻¹ := by
+  refine eq_inv_of_mul_eq_one_left ?_
+  rw [← (S.mulLeftPath _ _ _).toEq, inv_mul_cancel, one_left]
 
-/-- zero_add composes with refl trivially. -/
-noncomputable def cohom_zero_add_refl (R : MotivicCohomRing) (p q : Int) (x : R.H p q) :
-    RwEq (Path.trans (R.zero_add p q x) (Path.refl x)) (R.zero_add p q x) :=
-  rweq_of_step (Path.Step.trans_refl_right (R.zero_add p q x))
+theorem inv_right (a b : kˣ) : S.symbol a b⁻¹ = (S.symbol a b)⁻¹ := by
+  refine eq_inv_of_mul_eq_one_left ?_
+  rw [← (S.mulRightPath _ _ _).toEq, inv_mul_cancel, one_right]
 
--- ============================================================
--- § 2. Chow Groups and Cycle Class Map
--- ============================================================
+/-- The relation `{a, -a} = 1`. It follows from the relation of Steinberg for `a` and for `a⁻¹`,
+because `-a` is `(1 - a) / (1 - a⁻¹)`. -/
+theorem neg_self (a : kˣ) : S.symbol a (-a) = 1 := by
+  by_cases h : (a : k) = 1
+  · have e : a = 1 := Units.ext h
+    rw [e, one_left]
+  · have ha : (a : k) ≠ 0 := a.ne_zero
+    have h1 : 1 - (a : k) ≠ 0 := sub_ne_zero.2 (Ne.symm h)
+    have h2 : 1 - (a : k)⁻¹ ≠ 0 := by
+      intro e
+      exact h (inv_eq_one.1 (sub_eq_zero.1 e).symm)
+    have e : -a = Units.mk0 _ h1 * (Units.mk0 _ h2)⁻¹ := by
+      rw [eq_mul_inv_iff_mul_eq]
+      refine Units.ext ?_
+      show -(a : k) * (1 - (a : k)⁻¹) = 1 - a
+      rw [mul_sub, mul_one, neg_mul, mul_inv_cancel₀ ha]
+      ring
+    have s1 : S.symbol a (Units.mk0 _ h1) = 1 :=
+      (S.steinbergPath _ _ (add_sub_cancel _ _)).toEq
+    have s2 : S.symbol a⁻¹ (Units.mk0 _ h2) = 1 :=
+      (S.steinbergPath _ _ (by
+        rw [Units.val_inv_eq_inv_val]
+        exact add_sub_cancel _ _)).toEq
+    rw [inv_left, inv_eq_one] at s2
+    rw [e, (S.mulRightPath _ _ _).toEq, inv_right, s1, s2, inv_one, mul_one]
 
-/-- Chow group with path-level structure. -/
-structure ChowGroup (n : Nat) where
-  cycles : Type u
-  zero : cycles
-  add : cycles → cycles → cycles
-  add_zero : ∀ c : cycles, Path (add c zero) c
-  zero_add : ∀ c : cycles, Path (add zero c) c
-  add_comm : ∀ c1 c2 : cycles, Path (add c1 c2) (add c2 c1)
-  add_assoc : ∀ c1 c2 c3 : cycles,
-    Path (add (add c1 c2) c3) (add c1 (add c2 c3))
+/-- The relation `{a, b} {b, a} = 1`: symbols of degree 1 anticommute. -/
+noncomputable def symm (a b : kˣ) : Path (S.symbol a b * S.symbol b a) 1 :=
+  Path.stepChain (by
+    have h := S.neg_self (a * b)
+    have e1 : -(a * b) = -a * b := (neg_mul a b).symm
+    have e2 : -(a * b) = a * -b := (mul_neg a b).symm
+    rw [(S.mulLeftPath _ _ _).toEq] at h
+    nth_rewrite 1 [e1] at h
+    rw [e2, (S.mulRightPath _ _ _).toEq, (S.mulRightPath _ _ _).toEq, neg_self, neg_self, one_mul,
+      mul_one] at h
+    exact h)
 
-/-- Chow addition with zero on right, refl stability. -/
-noncomputable def chow_add_zero_refl {n : Nat} (G : ChowGroup n) (c : G.cycles) :
-    RwEq (Path.trans (G.add_zero c) (Path.refl c)) (G.add_zero c) :=
-  rweq_of_step (Path.Step.trans_refl_right (G.add_zero c))
+/-- The relation `{a, a} = {a, -1}`. -/
+noncomputable def self_eq (a : kˣ) : Path (S.symbol a a) (S.symbol a (-1)) :=
+  Path.stepChain (by
+    have h : a = -1 * -a := by rw [neg_mul_neg, one_mul]
+    calc S.symbol a a = S.symbol a (-1 * -a) := by rw [← h]
+      _ = S.symbol a (-1) := by rw [(S.mulRightPath _ _ _).toEq, neg_self, mul_one])
 
-/-- Chow commutativity double symmetry. -/
-noncomputable def chow_comm_symm_symm {n : Nat} (G : ChowGroup n) (c1 c2 : G.cycles) :
-    RwEq (Path.symm (Path.symm (G.add_comm c1 c2))) (G.add_comm c1 c2) :=
-  rweq_of_step (Path.Step.symm_symm (G.add_comm c1 c2))
+end Symbol
 
-/-- Chow associativity double symmetry. -/
-noncomputable def chow_assoc_symm_symm {n : Nat} (G : ChowGroup n) (c1 c2 c3 : G.cycles) :
-    RwEq (Path.symm (Path.symm (G.add_assoc c1 c2 c3))) (G.add_assoc c1 c2 c3) :=
-  rweq_of_step (Path.Step.symm_symm (G.add_assoc c1 c2 c3))
+/-- The symbol of the signs on the rational numbers: -1 if both numbers are negative. -/
+def signValue (a b : ℚˣ) : ℤˣ := if (a : ℚ) < 0 ∧ (b : ℚ) < 0 then -1 else 1
 
-/-- Chow zero_add refl stability. -/
-noncomputable def chow_zero_add_refl {n : Nat} (G : ChowGroup n) (c : G.cycles) :
-    RwEq (Path.trans (G.zero_add c) (Path.refl c)) (G.zero_add c) :=
-  rweq_of_step (Path.Step.trans_refl_right (G.zero_add c))
+theorem signValue_symm (a b : ℚˣ) : signValue a b = signValue b a := by
+  unfold signValue
+  simp only [and_comm]
 
-/-- Cycle class map into a target type. -/
-structure CycleClassMap.{u_1} (n : Nat) (T : Type u) where
-  chow : ChowGroup.{u_1} n
-  cl : chow.cycles → T
-  cl_additive : ∀ c1 c2 : chow.cycles,
-    Path (cl (chow.add c1 c2)) (cl (chow.add c1 c2))
+theorem signValue_mul (a b c : ℚˣ) : signValue (a * b) c = signValue a c * signValue b c := by
+  unfold signValue
+  rw [Units.val_mul]
+  rcases lt_or_gt_of_ne a.ne_zero with ha | ha <;> rcases lt_or_gt_of_ne b.ne_zero with hb | hb
+  · simp only [ha, hb, not_lt.2 (mul_pos_of_neg_of_neg ha hb).le, true_and, false_and, if_false]
+    split_ifs <;> rfl
+  · simp only [ha, not_lt.2 hb.le, mul_neg_of_neg_of_pos ha hb, true_and, false_and, if_false,
+      mul_one]
+  · simp only [hb, not_lt.2 ha.le, mul_neg_of_pos_of_neg ha hb, true_and, false_and, if_false,
+      one_mul]
+  · simp only [not_lt.2 ha.le, not_lt.2 hb.le, not_lt.2 (mul_pos ha hb).le, false_and, if_false,
+      mul_one]
 
-/-- Cycle class map applied to refl gives refl. -/
-noncomputable def cycle_class_refl {n : Nat} {T : Type u}
-    (C : CycleClassMap n T) (c : C.chow.cycles) :
-    RwEq (Path.congrArg C.cl (Path.refl c)) (Path.refl (C.cl c)) :=
-  rweq_congrArg_refl (A := C.chow.cycles) (f := C.cl) c
+/-- The signs satisfy the relation of Steinberg, because two negative numbers don't have the
+sum 1. -/
+noncomputable def signSymbol : Symbol ℚ ℤˣ where
+  symbol := signValue
+  mulLeftPath := fun a b c => Path.stepChain (signValue_mul a b c)
+  mulRightPath := fun a b c => Path.stepChain (by
+    rw [signValue_symm, signValue_mul, signValue_symm b, signValue_symm c])
+  steinbergPath := fun a b h => Path.stepChain (if_neg fun h' => by
+    have h1 := add_neg h'.1 h'.2
+    rw [h] at h1
+    exact absurd h1 (by norm_num))
 
--- ============================================================
--- § 3. Milnor K-Theory Paths
--- ============================================================
+/-- The symbol of -1 and -1 isn't trivial. -/
+theorem signSymbol_ne : signSymbol.symbol (-1) (-1) ≠ 1 := by
+  show signValue (-1) (-1) ≠ 1
+  rw [signValue, if_pos (by norm_num)]
+  decide
 
-/-- Milnor K-theory with path-level product structure. -/
-structure MilnorKTheory (k : Type u) where
-  KM : Nat → Type u
-  symbol : k → k → KM 2
-  product : ∀ (n m : Nat), KM n → KM m → KM (n + m)
-  product_assoc : ∀ (n m l : Nat) (x : KM n) (y : KM m) (z : KM l),
-    Path (product (n + m) l (product n m x y) z)
-         (by rw [Nat.add_assoc]; exact product n (m + l) x (product m l y z))
+/-- The sign of the first number isn't a symbol. -/
+theorem sign_not_symbol :
+    ¬ ∃ S : Symbol ℚ ℤˣ, S.symbol = fun (a _ : ℚˣ) => if (a : ℚ) < 0 then -1 else 1 := by
+  rintro ⟨S, h⟩
+  have h1 := S.one_right (-1)
+  rw [h] at h1
+  have h2 : (if ((-1 : ℚˣ) : ℚ) < 0 then (-1 : ℤˣ) else 1) = 1 := h1
+  rw [if_pos (by norm_num)] at h2
+  exact absurd h2 (by decide)
 
-/-- Milnor product associativity double symmetry. -/
-noncomputable def milnor_assoc_symm_symm {k : Type u} (M : MilnorKTheory k)
-    (n m l : Nat) (x : M.KM n) (y : M.KM m) (z : M.KM l) :
-    RwEq (Path.symm (Path.symm (M.product_assoc n m l x y z))) (M.product_assoc n m l x y z) :=
-  rweq_of_step (Path.Step.symm_symm (M.product_assoc n m l x y z))
+/-! ## Quadratic forms -/
 
--- ============================================================
--- § 4. Bloch–Kato Norm Residue Paths
--- ============================================================
-
-/-- Bloch–Kato norm residue map data. -/
-structure BlochKato (Source Target : Type u) where
-  norm_residue : Source → Target
-  nr_functorial : ∀ (s : Source),
-    RwEq (Path.congrArg norm_residue (Path.refl s)) (Path.refl (norm_residue s))
-
-/-- Norm residue applied to congrArg of refl is refl. -/
-noncomputable def bloch_kato_refl {S T : Type u} (BK : BlochKato S T) (s : S) :
-    RwEq (Path.congrArg BK.norm_residue (Path.refl s)) (Path.refl (BK.norm_residue s)) :=
-  rweq_congrArg_refl (A := S) (f := BK.norm_residue) s
-
--- ============================================================
--- § 5. Motivic Eilenberg–MacLane Spaces
--- ============================================================
-
-/-- Motivic Eilenberg–MacLane space K(A, p, q). -/
-structure MotivicEM (A : Type u) where
-  p : Nat
-  q : Nat
-  space : Type u
-  basepoint : space
-  fundamental : space → A
-  fund_bp_path : Path (fundamental basepoint) (fundamental basepoint)
-
-/-- The basepoint class is refl-stable. -/
-noncomputable def em_basepoint_stable {A : Type u} (K : MotivicEM A) :
-    RwEq (Path.trans K.fund_bp_path (Path.refl (K.fundamental K.basepoint))) K.fund_bp_path :=
-  rweq_of_step (Path.Step.trans_refl_right K.fund_bp_path)
-
-/-- Fundamental class applied to refl gives refl. -/
-noncomputable def em_fund_refl {A : Type u} (K : MotivicEM A) (x : K.space) :
-    RwEq (Path.congrArg K.fundamental (Path.refl x)) (Path.refl (K.fundamental x)) :=
-  rweq_congrArg_refl (A := K.space) (f := K.fundamental) x
-
-/-- A map between motivic EM spaces. -/
-structure MotivicEMMap (A B : Type u) (K : MotivicEM A) (L : MotivicEM B) where
-  map_space : K.space → L.space
-  map_bp : Path (map_space K.basepoint) L.basepoint
-
-/-- EM map preserves basepoint modulo refl. -/
-noncomputable def em_map_bp_refl {A B : Type u} {K : MotivicEM A} {L : MotivicEM B}
-    (f : MotivicEMMap A B K L) :
-    RwEq (Path.trans f.map_bp (Path.refl L.basepoint)) f.map_bp :=
-  rweq_of_step (Path.Step.trans_refl_right f.map_bp)
-
-/-- EM map basepoint double symmetry. -/
-noncomputable def em_map_bp_symm_symm {A B : Type u} {K : MotivicEM A} {L : MotivicEM B}
-    (f : MotivicEMMap A B K L) :
-    RwEq (Path.symm (Path.symm f.map_bp)) f.map_bp :=
-  rweq_of_step (Path.Step.symm_symm f.map_bp)
-
--- ============================================================
--- § 6. Hermitian K-Theory (Grothendieck–Witt) Paths
--- ============================================================
-
-/-- Grothendieck–Witt / Hermitian K-theory data. -/
+/-- A commutative ring of classes of quadratic forms, whose laws are paths, with the class of the
+form `-x²`. -/
 structure GrothendieckWitt where
   GW : Type u
   zero : GW
   one : GW
   add : GW → GW → GW
+  neg : GW → GW
   mul : GW → GW → GW
+  /-- The class of the form `-x²`. -/
+  minusOne : GW
   add_zero : ∀ x : GW, Path (add x zero) x
-  zero_add : ∀ x : GW, Path (add zero x) x
   add_comm : ∀ x y : GW, Path (add x y) (add y x)
+  add_assoc : ∀ x y z : GW, Path (add (add x y) z) (add x (add y z))
+  add_neg : ∀ x : GW, Path (add x (neg x)) zero
+  mul_assoc : ∀ x y z : GW, Path (mul (mul x y) z) (mul x (mul y z))
   mul_one : ∀ x : GW, Path (mul x one) x
-  one_mul : ∀ x : GW, Path (mul one x) x
+  mul_comm : ∀ x y : GW, Path (mul x y) (mul y x)
+  mul_add : ∀ x y z : GW, Path (mul x (add y z)) (add (mul x y) (mul x z))
+  minusOne_sq : Path (mul minusOne minusOne) one
 
-/-- GW addition with zero refl stability. -/
-noncomputable def gw_add_zero_path (G : GrothendieckWitt) (x : G.GW) :
-    RwEq (Path.trans (G.add_zero x) (Path.refl x)) (G.add_zero x) :=
-  rweq_of_step (Path.Step.trans_refl_right (G.add_zero x))
+namespace GrothendieckWitt
 
-/-- GW multiplication by one refl stability. -/
-noncomputable def gw_mul_one_path (G : GrothendieckWitt) (x : G.GW) :
-    RwEq (Path.trans (G.mul_one x) (Path.refl x)) (G.mul_one x) :=
-  rweq_of_step (Path.Step.trans_refl_right (G.mul_one x))
+variable (G : GrothendieckWitt)
 
-/-- GW commutativity double symmetry. -/
-noncomputable def gw_comm_symm_symm (G : GrothendieckWitt) (x y : G.GW) :
-    RwEq (Path.symm (Path.symm (G.add_comm x y))) (G.add_comm x y) :=
-  rweq_of_step (Path.Step.symm_symm (G.add_comm x y))
+/-- The hyperbolic form `x² - y²`. -/
+def hyperbolic : G.GW := G.add G.one G.minusOne
 
-/-- GW zero is both-sided identity. -/
-noncomputable def gw_zero_both (G : GrothendieckWitt) :
-    Path (G.add G.zero G.zero) G.zero :=
-  G.zero_add G.zero
+/-- The hyperbolic form doesn't change if it is multiplied by -1. -/
+noncomputable def minusOne_hyperbolic : Path (G.mul G.minusOne G.hyperbolic) G.hyperbolic :=
+  Path.trans (G.mul_add G.minusOne G.one G.minusOne)
+    (Path.trans (Path.congrArg (fun t => G.add t (G.mul G.minusOne G.minusOne)) (G.mul_one _))
+      (Path.trans (Path.congrArg (G.add G.minusOne) G.minusOne_sq) (G.add_comm _ _)))
 
-/-- GW mul_one double symmetry. -/
-noncomputable def gw_mul_one_symm_symm (G : GrothendieckWitt) (x : G.GW) :
-    RwEq (Path.symm (Path.symm (G.mul_one x))) (G.mul_one x) :=
-  rweq_of_step (Path.Step.symm_symm (G.mul_one x))
+end GrothendieckWitt
 
-/-- GW one_mul refl stability. -/
-noncomputable def gw_one_mul_refl (G : GrothendieckWitt) (x : G.GW) :
-    RwEq (Path.trans (G.one_mul x) (Path.refl x)) (G.one_mul x) :=
-  rweq_of_step (Path.Step.trans_refl_right (G.one_mul x))
+/-- Classes of real quadratic forms: the numbers of positive and of negative squares, and their
+differences. -/
+noncomputable def realForms : GrothendieckWitt where
+  GW := Int × Int
+  zero := (0, 0)
+  one := (1, 0)
+  add := fun x y => (x.1 + y.1, x.2 + y.2)
+  neg := fun x => (-x.1, -x.2)
+  mul := fun x y => (x.1 * y.1 + x.2 * y.2, x.1 * y.2 + x.2 * y.1)
+  minusOne := (0, 1)
+  add_zero := fun x => Path.stepChain (Prod.ext (_root_.add_zero _) (_root_.add_zero _))
+  add_comm := fun x y => Path.stepChain (Prod.ext (_root_.add_comm _ _) (_root_.add_comm _ _))
+  add_assoc := fun x y z =>
+    Path.stepChain (Prod.ext (_root_.add_assoc _ _ _) (_root_.add_assoc _ _ _))
+  add_neg := fun x => Path.stepChain (Prod.ext (add_neg_cancel _) (add_neg_cancel _))
+  mul_assoc := fun x y z => Path.stepChain (by ext <;> dsimp only <;> ring)
+  mul_one := fun x => Path.stepChain (by ext <;> dsimp only <;> ring)
+  mul_comm := fun x y => Path.stepChain (by ext <;> dsimp only <;> ring)
+  mul_add := fun x y z => Path.stepChain (by ext <;> dsimp only <;> ring)
+  minusOne_sq := Path.stepChain rfl
 
--- ============================================================
--- § 7. Motivic Γ-Space / Infinite Loop Space Machine
--- ============================================================
+/-- The product of a real form with the hyperbolic form is a multiple of the hyperbolic form by
+the rank. -/
+noncomputable def hyperbolicPath (x : Int × Int) :
+    Path (realForms.mul x realForms.hyperbolic) (x.1 + x.2, x.1 + x.2) :=
+  Path.stepChain (by
+    show (x.1 * (1 + 0) + x.2 * (0 + 1), x.1 * (0 + 1) + x.2 * (1 + 0)) = _
+    ext <;> dsimp only <;> ring)
 
-/-- Γ-space data for motivic delooping machine. -/
-structure MotivicGammaSpace where
-  space : Nat → Type u
-  basepoint : ∀ n, space n
-  gamma : ∀ n m, space n → space m → space (n + m)
-  gamma_zero_left : ∀ (m : Nat) (y : space m),
-    Path (gamma 0 m (basepoint 0) y) (by rw [Nat.zero_add]; exact y)
-  gamma_zero_right : ∀ (n : Nat) (x : space n),
-    Path (gamma n 0 x (basepoint 0)) (by rw [Nat.add_zero]; exact x)
-  gamma_assoc : ∀ (n m k : Nat) (x : space n) (y : space m) (z : space k),
-    Path (gamma (n + m) k (gamma n m x y) z)
-         (by rw [Nat.add_assoc]; exact gamma n (m + k) x (gamma m k y z))
+/-- The ring has zero divisors: `1 - ⟨-1⟩` times the hyperbolic form is zero. -/
+theorem zero_divisors : realForms.mul (1, -1) realForms.hyperbolic = realForms.zero ∧
+    ((1, -1) : Int × Int) ≠ (0, 0) ∧ realForms.hyperbolic ≠ realForms.zero := by
+  refine ⟨rfl, by decide, fun h => ?_⟩
+  have h1 : ((1 + 0, 0 + 1) : Int × Int) = (0, 0) := h
+  exact absurd h1 (by decide)
 
-/-- Γ-space unit law on left, double symmetry. -/
-noncomputable def gamma_unit_left_symm_symm (G : MotivicGammaSpace) (m : Nat) (y : G.space m) :
-    RwEq (Path.symm (Path.symm (G.gamma_zero_left m y))) (G.gamma_zero_left m y) :=
-  rweq_of_step (Path.Step.symm_symm (G.gamma_zero_left m y))
+/-! ## Formal group laws -/
 
-/-- Γ-space unit law on right, double symmetry. -/
-noncomputable def gamma_unit_right_symm_symm (G : MotivicGammaSpace) (n : Nat) (x : G.space n) :
-    RwEq (Path.symm (Path.symm (G.gamma_zero_right n x))) (G.gamma_zero_right n x) :=
-  rweq_of_step (Path.Step.symm_symm (G.gamma_zero_right n x))
-
-/-- Γ-space assoc double symmetry. -/
-noncomputable def gamma_assoc_symm_symm (G : MotivicGammaSpace) (n m k : Nat)
-    (x : G.space n) (y : G.space m) (z : G.space k) :
-    RwEq (Path.symm (Path.symm (G.gamma_assoc n m k x y z))) (G.gamma_assoc n m k x y z) :=
-  rweq_of_step (Path.Step.symm_symm (G.gamma_assoc n m k x y z))
-
--- ============================================================
--- § 8. η-Periodic Motivic Phenomena
--- ============================================================
-
-/-- The motivic Hopf map η and its periodic structure. -/
-structure EtaPeriodic (π : Int → Int → Type u) where
-  eta : π 1 1
-  eta_mul : ∀ (p q : Int), π p q → π (p + 1) (q + 1)
-  eta_unit : ∀ (p q : Int) (x : π p q),
-    Path (eta_mul p q x) (eta_mul p q x)
-
-/-- η-multiplication is refl-stable. -/
-noncomputable def eta_mul_stable {π : Int → Int → Type u}
-    (E : EtaPeriodic π) (p q : Int) (x : π p q) :
-    RwEq (Path.trans (E.eta_unit p q x) (Path.refl (E.eta_mul p q x))) (E.eta_unit p q x) :=
-  rweq_of_step (Path.Step.trans_refl_right (E.eta_unit p q x))
-
-/-- η-periodicity double symmetry. -/
-noncomputable def eta_symm_symm {π : Int → Int → Type u}
-    (E : EtaPeriodic π) (p q : Int) (x : π p q) :
-    RwEq (Path.symm (Path.symm (E.eta_unit p q x))) (E.eta_unit p q x) :=
-  rweq_of_step (Path.Step.symm_symm (E.eta_unit p q x))
-
--- ============================================================
--- § 9. ρ-Torsion Paths
--- ============================================================
-
-/-- ρ-element data in motivic stems. -/
-structure RhoTorsion (π : Int → Int → Type u) where
-  rho : π (-1) (-1)
-  rho_mul : ∀ (p q : Int), π p q → π (p - 1) (q - 1)
-  rho_zero_path : ∀ (x : π 0 0), Path (rho_mul 0 0 x) (rho_mul 0 0 x)
-
-/-- ρ-torsion refl stability. -/
-noncomputable def rho_path_stable {π : Int → Int → Type u}
-    (R : RhoTorsion π) (x : π 0 0) :
-    RwEq (Path.trans (R.rho_zero_path x) (Path.refl (R.rho_mul 0 0 x))) (R.rho_zero_path x) :=
-  rweq_of_step (Path.Step.trans_refl_right (R.rho_zero_path x))
-
-/-- ρ-zero double symmetry. -/
-noncomputable def rho_zero_symm_symm {π : Int → Int → Type u}
-    (R : RhoTorsion π) (x : π 0 0) :
-    RwEq (Path.symm (Path.symm (R.rho_zero_path x))) (R.rho_zero_path x) :=
-  rweq_of_step (Path.Step.symm_symm (R.rho_zero_path x))
-
--- ============================================================
--- § 10. Motivic Atiyah–Hirzebruch Spectral Sequence
--- ============================================================
-
-/-- AHSS page data for motivic cohomology → K-theory. -/
-structure MotivicAHSS where
-  E : Nat → Int → Int → Type u
-  d : ∀ (r : Nat) (p q : Int), E r p q → E r (p + r) (q - r + 1)
-  d_path : ∀ (r : Nat) (p q : Int) (x : E r p q),
-    Path (d r p q x) (d r p q x)
-
-/-- AHSS differential refl stability. -/
-noncomputable def ahss_d_refl {M : MotivicAHSS} (r : Nat) (p q : Int) (x : M.E r p q) :
-    RwEq (Path.trans (M.d_path r p q x) (Path.refl (M.d r p q x))) (M.d_path r p q x) :=
-  rweq_of_step (Path.Step.trans_refl_right (M.d_path r p q x))
-
-/-- AHSS differential double symmetry. -/
-noncomputable def ahss_d_symm_symm {M : MotivicAHSS} (r : Nat) (p q : Int) (x : M.E r p q) :
-    RwEq (Path.symm (Path.symm (M.d_path r p q x))) (M.d_path r p q x) :=
-  rweq_of_step (Path.Step.symm_symm (M.d_path r p q x))
-
--- ============================================================
--- § 11. Voevodsky's Slice Tower
--- ============================================================
-
-/-- Voevodsky slice tower with path-level cofiber sequences. -/
-structure VoevodskySlice where
-  sq : Int → Type u
-  fq : Int → Type u
-  inc : ∀ q : Int, sq q → fq q
-  cofiber : ∀ q : Int, fq q → sq q
-  slice_path : ∀ (q : Int) (x : sq q),
-    Path (cofiber q (inc q x)) x
-
-/-- Slice-cofiber roundtrip refl stability. -/
-noncomputable def slice_cofiber_refl (V : VoevodskySlice) (q : Int) (x : V.sq q) :
-    RwEq (Path.trans (V.slice_path q x) (Path.refl x)) (V.slice_path q x) :=
-  rweq_of_step (Path.Step.trans_refl_right (V.slice_path q x))
-
-/-- Slice path double symmetry. -/
-noncomputable def slice_path_symm_symm (V : VoevodskySlice) (q : Int) (x : V.sq q) :
-    RwEq (Path.symm (Path.symm (V.slice_path q x))) (V.slice_path q x) :=
-  rweq_of_step (Path.Step.symm_symm (V.slice_path q x))
-
-/-- Slice path applied to congrArg of inc on refl. -/
-noncomputable def slice_congrArg_inc (V : VoevodskySlice) (q : Int) (x : V.sq q) :
-    RwEq (Path.congrArg (V.inc q) (Path.refl x)) (Path.refl (V.inc q x)) :=
-  rweq_congrArg_refl (A := V.sq q) (f := V.inc q) x
-
--- ============================================================
--- § 12. Algebraic Cobordism Paths (MGL)
--- ============================================================
-
-/-- Algebraic cobordism spectrum MGL data. -/
-structure AlgebraicCobordism where
-  MGL : Nat → Type u
-  unit : MGL 0
-  mul : ∀ n m, MGL n → MGL m → MGL (n + m)
-  mul_unit_left : ∀ (n : Nat) (x : MGL n),
-    Path (mul 0 n unit x) (by rw [Nat.zero_add]; exact x)
-  mul_unit_right : ∀ (n : Nat) (x : MGL n),
-    Path (mul n 0 x unit) (by rw [Nat.add_zero]; exact x)
-  mul_assoc : ∀ (n m k : Nat) (x : MGL n) (y : MGL m) (z : MGL k),
-    Path (mul (n + m) k (mul n m x y) z)
-         (by rw [Nat.add_assoc]; exact mul n (m + k) x (mul m k y z))
-
-/-- MGL unit left double symmetry. -/
-noncomputable def mgl_unit_left_symm_symm (C : AlgebraicCobordism) (n : Nat) (x : C.MGL n) :
-    RwEq (Path.symm (Path.symm (C.mul_unit_left n x))) (C.mul_unit_left n x) :=
-  rweq_of_step (Path.Step.symm_symm (C.mul_unit_left n x))
-
-/-- MGL unit right double symmetry. -/
-noncomputable def mgl_unit_right_symm_symm (C : AlgebraicCobordism) (n : Nat) (x : C.MGL n) :
-    RwEq (Path.symm (Path.symm (C.mul_unit_right n x))) (C.mul_unit_right n x) :=
-  rweq_of_step (Path.Step.symm_symm (C.mul_unit_right n x))
-
-/-- MGL assoc double symmetry. -/
-noncomputable def mgl_assoc_symm_symm (C : AlgebraicCobordism) (n m k : Nat)
-    (x : C.MGL n) (y : C.MGL m) (z : C.MGL k) :
-    RwEq (Path.symm (Path.symm (C.mul_assoc n m k x y z))) (C.mul_assoc n m k x y z) :=
-  rweq_of_step (Path.Step.symm_symm (C.mul_assoc n m k x y z))
-
--- ============================================================
--- § 13. Motivic Transfers and Norms
--- ============================================================
-
-/-- Transfer structure for motivic functors. -/
-structure MotivicTransfer (F : Type u) where
-  transfer : F → F
-  norm : F → F
-  transfer_id : ∀ (x : F), Path (transfer x) (transfer x)
-  norm_id : ∀ (x : F), Path (norm x) (norm x)
-
-/-- Transfer refl stability. -/
-noncomputable def transfer_id_stable (T : MotivicTransfer F) (x : F) :
-    RwEq (Path.trans (T.transfer_id x) (Path.refl (T.transfer x))) (T.transfer_id x) :=
-  rweq_of_step (Path.Step.trans_refl_right (T.transfer_id x))
-
-/-- Norm refl stability. -/
-noncomputable def norm_id_stable (T : MotivicTransfer F) (x : F) :
-    RwEq (Path.trans (T.norm_id x) (Path.refl (T.norm x))) (T.norm_id x) :=
-  rweq_of_step (Path.Step.trans_refl_right (T.norm_id x))
-
-/-- Transfer double symmetry. -/
-noncomputable def transfer_symm_symm (T : MotivicTransfer F) (x : F) :
-    RwEq (Path.symm (Path.symm (T.transfer_id x))) (T.transfer_id x) :=
-  rweq_of_step (Path.Step.symm_symm (T.transfer_id x))
-
-/-- Norm double symmetry. -/
-noncomputable def norm_symm_symm (T : MotivicTransfer F) (x : F) :
-    RwEq (Path.symm (Path.symm (T.norm_id x))) (T.norm_id x) :=
-  rweq_of_step (Path.Step.symm_symm (T.norm_id x))
-
--- ============================================================
--- § 14. Motivic t-Structure
--- ============================================================
-
-/-- Homotopy t-structure on the motivic stable category. -/
-structure MotivicTStructure where
-  obj : Type u
-  trunc_ge : obj → obj
-  trunc_le : obj → obj
-  trunc_path : ∀ (x : obj), Path (trunc_ge x) (trunc_ge x)
-  adj_path : ∀ (x : obj), Path (trunc_le x) (trunc_le x)
-
-/-- t-structure truncation refl stability. -/
-noncomputable def tstr_trunc_refl (T : MotivicTStructure) (x : T.obj) :
-    RwEq (Path.trans (T.trunc_path x) (Path.refl (T.trunc_ge x))) (T.trunc_path x) :=
-  rweq_of_step (Path.Step.trans_refl_right (T.trunc_path x))
-
-/-- t-structure adjunction refl stability. -/
-noncomputable def tstr_adj_refl (T : MotivicTStructure) (x : T.obj) :
-    RwEq (Path.trans (T.adj_path x) (Path.refl (T.trunc_le x))) (T.adj_path x) :=
-  rweq_of_step (Path.Step.trans_refl_right (T.adj_path x))
-
-/-- t-structure truncation double symmetry. -/
-noncomputable def tstr_trunc_symm_symm (T : MotivicTStructure) (x : T.obj) :
-    RwEq (Path.symm (Path.symm (T.trunc_path x))) (T.trunc_path x) :=
-  rweq_of_step (Path.Step.symm_symm (T.trunc_path x))
-
--- ============================================================
--- § 15. Motivic Orientations and Chern Classes
--- ============================================================
-
-/-- Orientation data for a motivic spectrum. -/
-structure MotivicOrientation where
-  spectrum : Nat → Type u
-  chern_class : ∀ (n : Nat), spectrum n → spectrum n
-  chern_path : ∀ (n : Nat) (x : spectrum n),
-    Path (chern_class n x) (chern_class n x)
-
-/-- Chern class refl stability. -/
-noncomputable def chern_stable (O : MotivicOrientation) (n : Nat) (x : O.spectrum n) :
-    RwEq (Path.trans (O.chern_path n x) (Path.refl (O.chern_class n x))) (O.chern_path n x) :=
-  rweq_of_step (Path.Step.trans_refl_right (O.chern_path n x))
-
-/-- Chern class double symmetry. -/
-noncomputable def chern_symm_symm (O : MotivicOrientation) (n : Nat) (x : O.spectrum n) :
-    RwEq (Path.symm (Path.symm (O.chern_path n x))) (O.chern_path n x) :=
-  rweq_of_step (Path.Step.symm_symm (O.chern_path n x))
-
-/-- Chern class applied to congrArg of refl. -/
-noncomputable def chern_congrArg_refl (O : MotivicOrientation) (n : Nat) (x : O.spectrum n) :
-    RwEq (Path.congrArg (O.chern_class n) (Path.refl x)) (Path.refl (O.chern_class n x)) :=
-  rweq_congrArg_refl (A := O.spectrum n) (f := O.chern_class n) x
-
--- ============================================================
--- § 16. Motivic Formal Group Law
--- ============================================================
-
-/-- Formal group law data for motivic orientation. -/
+/-- A commutative operation with a unit, as given by a formal group law. -/
 structure MotivicFGL where
   R : Type u
   zero : R
@@ -502,33 +253,35 @@ structure MotivicFGL where
   add_zero : ∀ x : R, Path (add x zero) x
   zero_add : ∀ x : R, Path (add zero x) x
   add_comm : ∀ x y : R, Path (add x y) (add y x)
-  add_assoc : ∀ x y z : R,
-    Path (add (add x y) z) (add x (add y z))
+  add_assoc : ∀ x y z : R, Path (add (add x y) z) (add x (add y z))
 
-/-- FGL add_zero refl stability. -/
-noncomputable def fgl_add_zero_refl (F : MotivicFGL) (x : F.R) :
-    RwEq (Path.trans (F.add_zero x) (Path.refl x)) (F.add_zero x) :=
-  rweq_of_step (Path.Step.trans_refl_right (F.add_zero x))
+/-- The law `x + y + b x y`. For `b = 0` it is the additive law of motivic cohomology. -/
+noncomputable def multiplicative {R : Type u} [CommRing R] (b : R) : MotivicFGL where
+  R := R
+  zero := 0
+  add := fun x y => x + y + b * x * y
+  add_zero := fun x => Path.stepChain (by ring)
+  zero_add := fun x => Path.stepChain (by ring)
+  add_comm := fun x y => Path.stepChain (by ring)
+  add_assoc := fun x y z => Path.stepChain (by ring)
 
-/-- FGL commutativity double symmetry. -/
-noncomputable def fgl_comm_symm_symm (F : MotivicFGL) (x y : F.R) :
-    RwEq (Path.symm (Path.symm (F.add_comm x y))) (F.add_comm x y) :=
-  rweq_of_step (Path.Step.symm_symm (F.add_comm x y))
+/-- The operation of the multiplicative law. -/
+theorem multiplicative_add {R : Type u} [CommRing R] (b x y : R) :
+    (multiplicative b).add x y = x + y + b * x * y := rfl
 
-/-- FGL associativity double symmetry. -/
-noncomputable def fgl_assoc_symm_symm (F : MotivicFGL) (x y z : F.R) :
-    RwEq (Path.symm (Path.symm (F.add_assoc x y z))) (F.add_assoc x y z) :=
-  rweq_of_step (Path.Step.symm_symm (F.add_assoc x y z))
+/-- The map `x ↦ 1 + b x` sends the multiplicative law to the multiplication. -/
+noncomputable def toMultiplicativePath {R : Type u} [CommRing R] (b x y : R) :
+    Path (1 + b * (show R from (multiplicative b).add x y)) ((1 + b * x) * (1 + b * y)) :=
+  Path.stepChain (by
+    show 1 + b * (x + y + b * x * y) = _
+    ring)
 
-/-- FGL zero_add refl stability. -/
-noncomputable def fgl_zero_add_refl (F : MotivicFGL) (x : F.R) :
-    RwEq (Path.trans (F.zero_add x) (Path.refl x)) (F.zero_add x) :=
-  rweq_of_step (Path.Step.trans_refl_right (F.zero_add x))
-
-/-- FGL zero is both-sided identity. -/
-noncomputable def fgl_zero_both (F : MotivicFGL) :
-    Path (F.add F.zero F.zero) F.zero :=
-  F.zero_add F.zero
+/-- The operation `x + y + x² y` isn't commutative, so it isn't a formal group law. -/
+theorem no_law : ¬ ∃ F : MotivicFGL, ∃ e : Int → F.R, Function.Injective e ∧
+    ∀ x y : Int, F.add (e x) (e y) = e (x + y + x * x * y) := by
+  rintro ⟨F, e, he, h⟩
+  have h1 := he ((h 1 2).symm.trans ((F.add_comm _ _).toEq.trans (h 2 1)))
+  exact absurd h1 (by decide)
 
 end MotivicOps
 end ComputationalPaths

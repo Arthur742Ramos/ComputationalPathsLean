@@ -420,6 +420,9 @@ Curvature is sampled at the times `T - 1/(k+1)`, which accumulate at `T`.  Whole
 times before `T` would not do, because there are only finitely many of them. -/
 structure Singularity (flow : RicciFlowData) where
   singularTime : Nat
+  /-- The flow starts at time zero, so it can't be singular there: all the sampled
+  times would be negative. -/
+  time_pos : 0 < singularTime
   /-- Curvature `|Rm|` at time `T - 1/(k+1)`. -/
   curvNorm : Nat → Nat
   blowup : ∀ C : Nat, ∃ k, curvNorm k > C
@@ -443,16 +446,20 @@ theorem typeI_typeII_exclusive (flow : RicciFlowData) (s₁ : TypeISingularity f
   omega
 
 /-- Curvature `1/(T - t)` gives a Type I singularity. -/
-def linearSingularity (flow : RicciFlowData) (T : Nat) : TypeISingularity flow where
+def linearSingularity (flow : RicciFlowData) (T : Nat) (hT : 0 < T) :
+    TypeISingularity flow where
   singularTime := T
+  time_pos := hT
   curvNorm := fun k => k + 1
   blowup := fun C => ⟨C, Nat.lt_succ_self C⟩
   typeIConst := 1
   typeI_bound := fun k => by omega
 
 /-- Curvature `1/(T - t)²` gives a Type II singularity. -/
-def quadraticSingularity (flow : RicciFlowData) (T : Nat) : TypeIISingularity flow where
+def quadraticSingularity (flow : RicciFlowData) (T : Nat) (hT : 0 < T) :
+    TypeIISingularity flow where
   singularTime := T
+  time_pos := hT
   curvNorm := fun k => (k + 1) * (k + 1)
   blowup := fun C => ⟨C, Nat.lt_of_lt_of_le (Nat.lt_succ_self C)
     (Nat.le_mul_of_pos_left _ (Nat.succ_pos C))⟩

@@ -145,13 +145,13 @@ structure PadicField where
 
 /-- Rewrite steps for period ring computations. -/
 inductive PeriodRingStep (R : Type u) : R → R → Type (u + 1) where
-  | frobenius_phi {F : PathField R} (a : R) :
+  | frobenius_phi {F : PathRing R} (a : R) :
       PeriodRingStep R (F.mul a a) (F.mul a a)
-  | filtration_shift {F : PathField R} (a : R) :
+  | filtration_shift {F : PathRing R} (a : R) :
       PeriodRingStep R a a
-  | galois_action {F : PathField R} (a : R) :
+  | galois_action {F : PathRing R} (a : R) :
       PeriodRingStep R a a
-  | theta_map {F : PathField R} (a b : R) :
+  | theta_map {F : PathRing R} (a b : R) :
       PeriodRingStep R (F.add a b) (F.add a b)
 
 /-- Every `PeriodRingStep` gives a `Path`. -/
@@ -422,6 +422,9 @@ structure ComparisonData (K : Type u) (F : PathField K) where
       (bdR.ring.mul (inclusion a) (inclusion b))
   /-- Inclusion preserves one. -/
   incl_one : Path (inclusion bcrys.ring.one) bdR.ring.one
+  /-- Inclusion is injective.  A homomorphism from a ring that is not a field need
+  not be, so this is a separate condition. -/
+  incl_injective : Function.Injective inclusion
 
 namespace ComparisonData
 
@@ -471,6 +474,16 @@ noncomputable def ofField (F : PathField K) : ComparisonData K F where
   incl_add := fun _ _ => Path.refl _
   incl_mul := fun _ _ => Path.refl _
   incl_one := Path.refl _
+  incl_injective := fun _ _ h => h
+
+/-- Paths between images come from paths in B_crys. -/
+theorem inclusion_path_iff (C : ComparisonData K F) (a b : C.bcrys.carrier) :
+    Nonempty (Path (C.inclusion a) (C.inclusion b)) ↔ a = b := by
+  constructor
+  · rintro ⟨p⟩
+    exact C.incl_injective p.toEq
+  · rintro rfl
+    exact ⟨Path.refl _⟩
 
 /-- The inclusion can't be the zero map, because it preserves one. -/
 theorem inclusion_ne_zero (C : ComparisonData K F) :

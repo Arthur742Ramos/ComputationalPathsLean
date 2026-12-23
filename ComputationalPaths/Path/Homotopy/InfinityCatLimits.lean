@@ -146,6 +146,14 @@ structure InitialObject (C : QuasiCategory) where
   /-- Uniqueness of maps out of the initial object. -/
   unique : ∀ x (f g : QCHom C obj x), f = g
 
+/-! ### Examples with one object
+
+`QuasiCategory` records faces, degeneracies and inner horn fillers, and none of the
+simplicial identities.  The examples below are examples of that raw horn-filling data.
+With more than one label they are not simplicial sets (`labelledCategory_not_simplicial`),
+so `no_sliceTerminal` says what the fields of the record allow, and it is not a statement
+about quasi-categories in the usual sense. -/
+
 /-- Simplices of a quasi-category with one object: an `(n + 1)`-simplex is any choice
 of faces together with a label. -/
 def LabelledSimplex (L : Type u) : Nat → Type u
@@ -157,7 +165,7 @@ def LabelledSimplex.default (L : Type u) [Inhabited L] : (n : Nat) → LabelledS
   | 0 => ⟨⟩
   | n + 1 => (fun _ => LabelledSimplex.default L n, Inhabited.default)
 
-/-- The quasi-category with one object and one morphism for each label. -/
+/-- Horn-filling data with one object and one morphism for each label. -/
 def labelledCategory (L : Type u) [Inhabited L] : QuasiCategory where
   sset :=
     { obj := LabelledSimplex L
@@ -168,6 +176,18 @@ def labelledCategory (L : Type u) [Inhabited L] : QuasiCategory where
     refine ⟨(fun i => if hi : i = k then LabelledSimplex.default L n else h.faces i hi,
       Inhabited.default), fun i hi => ?_⟩
     simp [hi]
+
+/-- The identity `d₂ s₀ = s₀ d₁` fails on a 1-simplex whose label is not the default
+one. -/
+theorem labelledCategory_not_simplicial (L : Type u) [Inhabited L] (a : L)
+    (ha : a ≠ Inhabited.default) :
+    ∃ f : (labelledCategory L).sset.obj 1,
+      (labelledCategory L).sset.face 1 ⟨2, by omega⟩
+          ((labelledCategory L).sset.degen 1 ⟨0, by omega⟩ f) ≠
+        (labelledCategory L).sset.degen 0 ⟨0, by omega⟩
+          ((labelledCategory L).sset.face 0 ⟨1, by omega⟩ f) :=
+  ⟨(fun _ => ⟨⟩, a), fun h => ha (_root_.congrArg
+    (fun f : (labelledCategory L).sset.obj 1 => (show LabelledSimplex L 1 from f).2) h)⟩
 
 /-- The one-object quasi-category has a terminal object exactly when it has one
 morphism. -/

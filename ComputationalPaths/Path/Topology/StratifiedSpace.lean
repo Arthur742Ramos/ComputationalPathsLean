@@ -88,6 +88,12 @@ theorem stratified_structure_thm_length
 
 /-! ## What the rules keep apart -/
 
+/-- The computational path between the invariants of two connected objects.  This is
+the certificate behind the two theorems below. -/
+noncomputable def stratValuePath {s : ComputationalPaths.StratSort} {a b : s.El}
+    (p : ComputationalPaths.StratPath s a b) : Path (s.val a) (s.val b) :=
+  p.valPath
+
 /-- Free intersection homology groups are connected exactly when their ranks agree. -/
 theorem ih_free_iff (m n : Nat) :
     Nonempty (ComputationalPaths.StratPath .ih (.free m) (.free n)) ↔ m = n :=

@@ -1,15 +1,26 @@
 /-
-# Simplicial degeneracy coherence via computational paths
+# Simplicial identities via computational paths
 
-This module encodes the full simplicial identity relations (face-face,
-face-degeneracy, degeneracy-degeneracy) as computational path witnesses,
-deriving `RwEq` coherence for all composites. These identities are the
-backbone of simplicial homotopy theory and their path-level tracking
-enables verified simplicial constructions.
+This module records the simplicial identities (face-face, face-degeneracy,
+degeneracy-degeneracy) as path witnesses, with derived `RwEq` lemmas for composites.
+
+## Key Results
+
+- `NormalizedSimplicial`: all simplicial identities
+- `vertexTuples`: the simplices with vertices in a type `V`, where a face leaves out a vertex and
+  a degeneracy repeats one
+- `NormalizedSimplicial.face_swap`: the two orders of leaving out two vertices agree
+- `shifted_law_fails`: the law `d_i d_j = d_j d_{i+1}` for `i ≤ j` doesn't hold for vertices
+
+## References
+
+- Goerss and Jardine, "Simplicial Homotopy Theory", Section I.1
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Simplicial.PathCoherence
+import Mathlib.Data.Fin.SuccPred
+import Mathlib.Data.Fin.VecNotation
 
 namespace ComputationalPaths
 namespace Simplicial
@@ -19,8 +30,8 @@ open Path
 
 universe u
 
-/-- Simplicial identity data: face and degeneracy maps satisfying all
-cosimplicial identities, with explicit computational path witnesses. -/
+/-- Simplicial identity data: face and degeneracy maps that satisfy the
+face-face and degeneracy-degeneracy identities, with explicit computational path witnesses. -/
 structure SimplicialIdentityData (X : Type u) where
   /-- Objects at each simplicial level. -/
   level : Nat → Type u
@@ -28,11 +39,11 @@ structure SimplicialIdentityData (X : Type u) where
   face : (n : Nat) → Fin (n + 2) → level (n + 1) → level n
   /-- Degeneracy maps s_i : X_n → X_{n+1}. -/
   degen : (n : Nat) → Fin (n + 1) → level n → level (n + 1)
-  /-- Face-face identity: d_i ∘ d_j = d_j ∘ d_{i+1} for i ≤ j. -/
+  /-- Face-face identity: d_i ∘ d_{j+1} = d_j ∘ d_i for i ≤ j. -/
   face_face : ∀ (n : Nat) (i j : Fin (n + 2)) (x : level (n + 2)),
     i.val ≤ j.val →
-    Path (face n i (face (n + 1) j.castSucc x))
-         (face n j (face (n + 1) i.succ x))
+    Path (face n i (face (n + 1) j.succ x))
+         (face n j (face (n + 1) i.castSucc x))
   /-- Degeneracy-degeneracy identity: s_i ∘ s_j = s_{j+1} ∘ s_i for i ≤ j. -/
   degen_degen : ∀ (n : Nat) (i j : Fin (n + 1)) (x : level n),
     i.val ≤ j.val →
@@ -43,18 +54,18 @@ namespace SimplicialIdentityData
 
 variable {X : Type u} (S : SimplicialIdentityData X)
 
-/-- Face-face identity is reflexive when i = j. -/
+/-- Face-face identity for i = j. -/
 noncomputable def face_face_diag (n : Nat) (i : Fin (n + 2))
     (x : S.level (n + 2)) :
-    Path (S.face n i (S.face (n + 1) i.castSucc x))
-         (S.face n i (S.face (n + 1) i.succ x)) :=
+    Path (S.face n i (S.face (n + 1) i.succ x))
+         (S.face n i (S.face (n + 1) i.castSucc x)) :=
   S.face_face n i i x (Nat.le_refl i.val)
 
 /-- Symmetry of the face-face identity. -/
 noncomputable def face_face_symm (n : Nat) (i j : Fin (n + 2))
     (x : S.level (n + 2)) (h : i.val ≤ j.val) :
-    Path (S.face n j (S.face (n + 1) i.succ x))
-         (S.face n i (S.face (n + 1) j.castSucc x)) :=
+    Path (S.face n j (S.face (n + 1) i.castSucc x))
+         (S.face n i (S.face (n + 1) j.succ x)) :=
   Path.symm (S.face_face n i j x h)
 
 /-- Symm-symm normalization for face-face. -/
@@ -275,7 +286,7 @@ noncomputable def top_symm_symm (H : SimplicialHomotopy F G)
 
 end SimplicialHomotopy
 
-/-- Normalized simplicial object data with explicit normalization paths. -/
+/-- Simplicial object data with the identities between faces and degeneracies. -/
 structure NormalizedSimplicial (X : Type u) extends SimplicialIdentityData X where
   /-- s_i is a section of d_i: d_i ∘ s_i = id. -/
   section_face : ∀ (n : Nat) (i : Fin (n + 1)) (x : level n),
@@ -283,6 +294,14 @@ structure NormalizedSimplicial (X : Type u) extends SimplicialIdentityData X whe
   /-- s_i is a section of d_{i+1}: d_{i+1} ∘ s_i = id. -/
   section_face_succ : ∀ (n : Nat) (i : Fin (n + 1)) (x : level n),
     Path (face n i.succ (degen n i x)) x
+  /-- d_i ∘ s_{j+1} = s_j ∘ d_i for i ≤ j. -/
+  face_degen_below : ∀ (n : Nat) (i : Fin (n + 2)) (j : Fin (n + 1)) (x : level (n + 1)),
+    i ≤ j.castSucc →
+    Path (face (n + 1) i.castSucc (degen (n + 1) j.succ x)) (degen n j (face n i x))
+  /-- d_{i+1} ∘ s_j = s_j ∘ d_i for i > j. -/
+  face_degen_above : ∀ (n : Nat) (i : Fin (n + 2)) (j : Fin (n + 1)) (x : level (n + 1)),
+    j.castSucc < i →
+    Path (face (n + 1) i.succ (degen (n + 1) j.castSucc x)) (degen n j (face n i x))
 
 namespace NormalizedSimplicial
 
@@ -350,7 +369,68 @@ noncomputable def section_face_succ_congrArg {Y : Type u}
     Path (f (N.face n i.succ (N.degen n i x))) (f x) :=
   Path.congrArg f (N.section_face_succ n i x)
 
+/-- The first vertex of a simplex of dimension 2 is reached by both orders of the faces. -/
+noncomputable def face_swap (x : N.level 2) :
+    Path (N.face 0 0 (N.face 1 2 x)) (N.face 0 1 (N.face 1 0 x)) :=
+  N.face_face 0 0 1 x (Nat.zero_le 1)
+
 end NormalizedSimplicial
+
+/-! ## Tuples of vertices -/
+
+theorem val_succAbove {n : Nat} (i : Fin (n + 1)) (k : Fin n) :
+    (i.succAbove k : Nat) = if (k : Nat) < i then (k : Nat) else k + 1 := by
+  unfold Fin.succAbove
+  split_ifs with h1 h2 h2
+  · rfl
+  · exact absurd h1 h2
+  · exact absurd h2 h1
+  · rfl
+
+theorem val_predAbove {n : Nat} (p : Fin n) (i : Fin (n + 1)) :
+    (p.predAbove i : Nat) = if (p : Nat) < i then (i : Nat) - 1 else i := by
+  unfold Fin.predAbove
+  split_ifs with h1 h2 h2
+  · rfl
+  · exact absurd h1 h2
+  · exact absurd h2 h1
+  · rfl
+
+/-- A simplex of dimension `n` with vertices in `V` is a family of `n + 1` elements. The face `i`
+leaves out the vertex `i`, and the degeneracy `i` repeats it. -/
+noncomputable def vertexTuples (V : Type u) : NormalizedSimplicial V where
+  level := fun n => Fin (n + 1) → V
+  face := fun _ i x => x ∘ i.succAbove
+  degen := fun _ i x => x ∘ i.predAbove
+  face_face := fun n i j x h => Path.stepChain (funext fun k => _root_.congrArg x (Fin.ext (by
+    simp only [val_succAbove, Fin.val_succ, Fin.val_castSucc]
+    split_ifs <;> omega)))
+  degen_degen := fun n i j x h => Path.stepChain (funext fun k => _root_.congrArg x (Fin.ext (by
+    simp only [val_predAbove, Fin.val_succ, Fin.val_castSucc]
+    split_ifs <;> omega)))
+  section_face := fun n i x => Path.stepChain (funext fun k => _root_.congrArg x
+    (Fin.predAbove_succAbove i k))
+  section_face_succ := fun n i x => Path.stepChain (funext fun k => _root_.congrArg x (Fin.ext (by
+    simp only [val_succAbove, val_predAbove, Fin.val_succ]
+    split_ifs <;> omega)))
+  face_degen_below := fun n i j x h => Path.stepChain (funext fun k =>
+    _root_.congrArg x (Fin.ext (by
+    simp only [val_succAbove, val_predAbove, Fin.val_succ, Fin.val_castSucc]
+    have h1 : (i : Nat) ≤ j := h
+    split_ifs <;> omega)))
+  face_degen_above := fun n i j x h => Path.stepChain (funext fun k =>
+    _root_.congrArg x (Fin.ext (by
+    simp only [val_succAbove, val_predAbove, Fin.val_succ, Fin.val_castSucc]
+    have h1 : (j : Nat) < i := h
+    split_ifs <;> omega)))
+
+/-- The law `d_i d_j = d_j d_{i+1}` for `i ≤ j` fails for the triangle with the vertices 0, 1, 2:
+for `i = 0` and `j = 1` one side is the vertex 2 and the other one is the vertex 0. -/
+theorem shifted_law_fails :
+    (vertexTuples Nat).face 0 0 ((vertexTuples Nat).face 1 1 ![0, 1, 2]) ≠
+      (vertexTuples Nat).face 0 1 ((vertexTuples Nat).face 1 1 ![0, 1, 2]) := by
+  intro h
+  exact absurd (congrFun h 0) (by decide : ¬ (2 : Nat) = 0)
 
 end DegeneracyCoherence
 end Simplicial

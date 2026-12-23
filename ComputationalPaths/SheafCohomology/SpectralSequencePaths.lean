@@ -1,341 +1,176 @@
 /-
-# Sheaf Cohomology: Spectral Sequence & Grothendieck Vanishing Paths
+# Spectral sequences
 
-Develops spectral-sequence filtration data, E₂-page differentials,
-edge homomorphisms, Grothendieck vanishing, base-change paths,
-and Leray–Serre data — all via computational paths with
-Step/Path/trans/symm/congrArg.
+A spectral sequence has a page of groups `E r p q` for each `r`, with a differential of
+degree `(r, 1 - r)`, and the next page is the cohomology of this one.
+
+## Key Results
+
+- `vanish_later`: if a page is zero for `p > d`, all later pages are zero there
+- `next_bijective`: where the differentials in and out are zero, the next page is the same
+- `Morphism.bijective_next`: a morphism that is bijective on a page is bijective on the next one
+- `mod4`: an example whose differential multiplies by 2 on the integers modulo 4, with the next
+  page zero
+- `mod8_not_acyclic`: with multiplication by 4 on the integers modulo 8 the next page isn't zero
+
+Convergence isn't part of the data.
+
+## References
+
+- McCleary, "A User's Guide to Spectral Sequences", Chapters 2 and 3
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.SheafCohomology.PathInfrastructure
-
-set_option linter.unusedVariables false
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Subgroup.Ker
+import Mathlib.Algebra.Group.PUnit
+import Mathlib.Data.ZMod.Basic
 
 namespace ComputationalPaths
 namespace Path
 namespace SheafCohomology
 
-open Path
-
 universe u v
 
-noncomputable section
-
-/-! ## Spectral sequence data -/
-
-/-- Spectral sequence page data: E_r^{p,q} with differentials. -/
-structure SpectralSeqData (A : Type u) where
-  zero : A
-  add  : A → A → A
-  neg  : A → A
-  ePage : Nat → Nat → Nat → A           -- E_r^{p,q}
-  diff  : Nat → Nat → Nat → A → A       -- d_r : E_r^{p,q} → E_r^{p+r,q-r+1}
-  diffSquareZero : ∀ r p q : Nat, ∀ x : A,
-    Path (diff r (p + r) (q - r + 1) (diff r p q x)) zero
-  diffLinear : ∀ r p q : Nat, ∀ x y : A,
-    Path (diff r p q (add x y)) (add (diff r p q x) (diff r p q y))
-  diffZero : ∀ r p q : Nat,
-    Path (diff r p q zero) zero
-  addZeroLeft : ∀ x : A, Path (add zero x) x
-  addZeroRight : ∀ x : A, Path (add x zero) x
-  addAssoc : ∀ x y z : A, Path (add (add x y) z) (add x (add y z))
+/-- Pages with their differentials, and the next page as the cohomology of a page. -/
+structure SpectralSeqData (E : Nat → Int → Int → Type u) [∀ r p q, AddCommGroup (E r p q)] where
+  diff : ∀ r p q, E r p q →+ E r (p + r) (q - r + 1)
+  diffSquareZero : ∀ r p q (x : E r p q),
+    Path (diff r (p + r) (q - r + 1) (diff r p q x)) 0
+  /-- The class of a cycle on the next page. -/
+  toNext : ∀ r p q, (diff r (p + r) (q - r + 1)).ker →+ E (r + 1) (p + r) (q - r + 1)
+  toNext_surjective : ∀ r p q, Function.Surjective (toNext r p q)
+  /-- The class is zero exactly for boundaries. -/
+  toNext_eq_zero_iff : ∀ r p q y, toNext r p q y = 0 ↔ ∃ x, diff r p q x = y.1
 
 namespace SpectralSeqData
 
-variable {A : Type u} (E : SpectralSeqData A)
+variable {E : Nat → Int → Int → Type u} [∀ r p q, AddCommGroup (E r p q)] (S : SpectralSeqData E)
 
-/-! ### Theorem 1-10: Differential coherences -/
+/-- The class of a boundary on the next page is zero. -/
+noncomputable def boundaryPath (r : Nat) (p q : Int) (x : E r p q) :
+    Path (S.toNext r p q ⟨S.diff r p q x, (S.diffSquareZero r p q x).toEq⟩) 0 :=
+  Path.stepChain ((S.toNext_eq_zero_iff r p q _).2 ⟨x, rfl⟩)
 
-/-- Theorem 1: d² = 0. -/
-noncomputable def d_squared_zero (r p q : Nat) (x : A) :
-    Path (E.diff r (p + r) (q - r + 1) (E.diff r p q x)) E.zero :=
-  E.diffSquareZero r p q x
+include S in
+/-- Where a page is zero, the next one is too. -/
+theorem vanish_next {r : Nat} {p q : Int} (h : ∀ x : E r p q, x = 0) (z : E (r + 1) p q) :
+    z = 0 := by
+  obtain ⟨a, rfl⟩ : ∃ a, p = a + r := ⟨p - r, by omega⟩
+  obtain ⟨b, rfl⟩ : ∃ b, q = b - r + 1 := ⟨q + r - 1, by omega⟩
+  obtain ⟨y, rfl⟩ := S.toNext_surjective r a b z
+  exact (S.toNext_eq_zero_iff r a b y).2 ⟨0, by rw [map_zero, h y.1]⟩
 
-/-- Theorem 2: d is additive. -/
-noncomputable def d_linear (r p q : Nat) (x y : A) :
-    Path (E.diff r p q (E.add x y))
-         (E.add (E.diff r p q x) (E.diff r p q y)) :=
-  E.diffLinear r p q x y
+include S in
+/-- If a page is zero for `p > d`, all later pages are zero for `p > d`. -/
+theorem vanish_later {r : Nat} {d : Int} (h : ∀ p q, d < p → ∀ x : E r p q, x = 0) (n : Nat) :
+    ∀ p q, d < p → ∀ x : E (r + n) p q, x = 0 := by
+  induction n with
+  | zero => exact h
+  | succ n ih => exact fun p q hp => S.vanish_next (ih p q hp)
 
-/-- Theorem 3: d preserves zero. -/
-noncomputable def d_zero (r p q : Nat) :
-    Path (E.diff r p q E.zero) E.zero :=
-  E.diffZero r p q
+/-- Where the differentials in and out are zero, the next page is the same group. -/
+theorem next_bijective {r : Nat} {p q : Int} (hout : ∀ y, S.diff r (p + r) (q - r + 1) y = 0)
+    (hin : ∀ x, S.diff r p q x = 0) :
+    Function.Bijective fun y => S.toNext r p q ⟨y, hout y⟩ := by
+  constructor
+  · intro y y' h
+    have h1 : S.toNext r p q (⟨y, hout y⟩ - ⟨y', hout y'⟩) = 0 := by
+      rw [map_sub]
+      exact sub_eq_zero.2 h
+    obtain ⟨x, hx⟩ := (S.toNext_eq_zero_iff r p q _).1 h1
+    rw [hin] at hx
+    exact sub_eq_zero.1 hx.symm
+  · intro z
+    obtain ⟨y, rfl⟩ := S.toNext_surjective r p q z
+    exact ⟨y.1, rfl⟩
 
-/-- Theorem 4: d² right-unit. -/
-noncomputable def d_squared_right_unit (r p q : Nat) (x : A) :
-    RwEq (Path.trans (E.diffSquareZero r p q x) (Path.refl _))
-         (E.diffSquareZero r p q x) :=
-  rweq_of_step (Step.trans_refl_right _)
+/-! ## Morphisms -/
 
-/-- Theorem 5: d² inverse cancel. -/
-noncomputable def d_squared_inv_cancel (r p q : Nat) (x : A) :
-    RwEq (Path.trans (E.diffSquareZero r p q x)
-                     (Path.symm (E.diffSquareZero r p q x)))
-         (Path.refl _) :=
-  rweq_of_step (Step.trans_symm _)
+/-- A morphism of spectral sequences. -/
+structure Morphism {E' : Nat → Int → Int → Type v} [∀ r p q, AddCommGroup (E' r p q)]
+    (S : SpectralSeqData E) (T : SpectralSeqData E') where
+  map : ∀ r p q, E r p q →+ E' r p q
+  diffPath : ∀ r p q x, Path (map r _ _ (S.diff r p q x)) (T.diff r p q (map r p q x))
+  /-- The map on the next page is the map on classes. -/
+  nextPath : ∀ r p q y y', y'.1 = map r _ _ y.1 →
+    Path (map (r + 1) _ _ (S.toNext r p q y)) (T.toNext r p q y')
 
-/-- Theorem 6: d² left-unit. -/
-noncomputable def d_squared_left_unit (r p q : Nat) (x : A) :
-    RwEq (Path.trans (Path.refl _) (E.diffSquareZero r p q x))
-         (E.diffSquareZero r p q x) :=
-  rweq_of_step (Step.trans_refl_left _)
-
-/-- Theorem 7: d² double symmetry. -/
-noncomputable def d_squared_symm_symm (r p q : Nat) (x : A) :
-    RwEq (Path.symm (Path.symm (E.diffSquareZero r p q x)))
-         (E.diffSquareZero r p q x) :=
-  rweq_of_step (Step.symm_symm _)
-
-/-- Theorem 8: d congruence. -/
-noncomputable def d_congr (r p q : Nat) {x₁ x₂ : A} (h : Path x₁ x₂) :
-    Path (E.diff r p q x₁) (E.diff r p q x₂) :=
-  Path.congrArg (E.diff r p q) h
-
-/-- Theorem 9: d_linear right-unit. -/
-noncomputable def d_linear_right_unit (r p q : Nat) (x y : A) :
-    RwEq (Path.trans (E.diffLinear r p q x y) (Path.refl _))
-         (E.diffLinear r p q x y) :=
-  rweq_of_step (Step.trans_refl_right _)
-
-/-- Theorem 10: d_zero inverse cancel. -/
-noncomputable def d_zero_inv_cancel (r p q : Nat) :
-    RwEq (Path.trans (E.diffZero r p q) (Path.symm (E.diffZero r p q)))
-         (Path.refl _) :=
-  rweq_of_step (Step.trans_symm _)
-
-/-! ### Theorem 11-20: E₂-page and convergence -/
-
-/-- Convergence data: E∞-page relates to graded pieces of filtration. -/
-structure ConvergenceData where
-  graded   : Nat → Nat → A → A
-  edgeHom  : Nat → A → A
-  convergePath : ∀ p q : Nat, ∀ x : A,
-    Path (E.ePage 2 p q) (graded p q x)
-  edgePath : ∀ n : Nat, ∀ x : A,
-    Path (edgeHom n x) (E.ePage 2 n 0)
-  edgeZero : ∀ n : Nat,
-    Path (edgeHom n E.zero) E.zero
-
-variable (C : E.ConvergenceData)
-
-/-- Theorem 11: convergence path. -/
-noncomputable def converge (p q : Nat) (x : A) :
-    Path (E.ePage 2 p q) (C.graded p q x) :=
-  C.convergePath p q x
-
-/-- Theorem 12: edge homomorphism. -/
-noncomputable def edge_hom (n : Nat) (x : A) :
-    Path (C.edgeHom n x) (E.ePage 2 n 0) :=
-  C.edgePath n x
-
-/-- Theorem 13: edge at zero. -/
-noncomputable def edge_zero (n : Nat) :
-    Path (C.edgeHom n E.zero) E.zero :=
-  C.edgeZero n
-
-/-- Theorem 14: convergence right-unit. -/
-noncomputable def converge_right_unit (p q : Nat) (x : A) :
-    RwEq (Path.trans (C.convergePath p q x) (Path.refl _))
-         (C.convergePath p q x) :=
-  rweq_of_step (Step.trans_refl_right _)
-
-/-- Theorem 15: convergence inverse cancel. -/
-noncomputable def converge_inv_cancel (p q : Nat) (x : A) :
-    RwEq (Path.trans (C.convergePath p q x)
-                     (Path.symm (C.convergePath p q x)))
-         (Path.refl _) :=
-  rweq_of_step (Step.trans_symm _)
-
-/-- Theorem 16: edge right-unit. -/
-noncomputable def edge_right_unit (n : Nat) (x : A) :
-    RwEq (Path.trans (C.edgePath n x) (Path.refl _))
-         (C.edgePath n x) :=
-  rweq_of_step (Step.trans_refl_right _)
-
-/-- Theorem 17: edge inverse cancel. -/
-noncomputable def edge_inv_cancel (n : Nat) (x : A) :
-    RwEq (Path.trans (C.edgePath n x)
-                     (Path.symm (C.edgePath n x)))
-         (Path.refl _) :=
-  rweq_of_step (Step.trans_symm _)
-
-/-- Theorem 18: edge zero right-unit. -/
-noncomputable def edge_zero_right_unit (n : Nat) :
-    RwEq (Path.trans (C.edgeZero n) (Path.refl _))
-         (C.edgeZero n) :=
-  rweq_of_step (Step.trans_refl_right _)
-
-/-- Theorem 19: edge congruence. -/
-noncomputable def edge_congr (n : Nat) {x₁ x₂ : A} (h : Path x₁ x₂) :
-    Path (C.edgeHom n x₁) (C.edgeHom n x₂) :=
-  Path.congrArg (C.edgeHom n) h
-
-/-- Theorem 20: graded congruence. -/
-noncomputable def graded_congr (p q : Nat) {x₁ x₂ : A} (h : Path x₁ x₂) :
-    Path (C.graded p q x₁) (C.graded p q x₂) :=
-  Path.congrArg (C.graded p q) h
+/-- A morphism that is bijective on a page is bijective on the next one. -/
+theorem Morphism.bijective_next {E' : Nat → Int → Int → Type v}
+    [∀ r p q, AddCommGroup (E' r p q)] {S : SpectralSeqData E} {T : SpectralSeqData E'}
+    (f : Morphism S T) {r : Nat} (h : ∀ p q, Function.Bijective (f.map r p q)) (p q : Int) :
+    Function.Bijective (f.map (r + 1) p q) := by
+  obtain ⟨a, rfl⟩ : ∃ a, p = a + r := ⟨p - r, by omega⟩
+  obtain ⟨b, rfl⟩ : ∃ b, q = b - r + 1 := ⟨q + r - 1, by omega⟩
+  constructor
+  · refine (injective_iff_map_eq_zero _).2 fun z hz => ?_
+    obtain ⟨y, rfl⟩ := S.toNext_surjective r a b z
+    have hy : T.diff r (a + r) (b - r + 1) (f.map r _ _ y.1) = 0 := by
+      rw [← (f.diffPath r _ _ y.1).toEq, show S.diff r _ _ y.1 = 0 from y.2, map_zero]
+    rw [(f.nextPath r a b y ⟨_, hy⟩ rfl).toEq] at hz
+    obtain ⟨x', hx'⟩ := (T.toNext_eq_zero_iff r a b _).1 hz
+    obtain ⟨x, rfl⟩ := (h a b).2 x'
+    refine (S.toNext_eq_zero_iff r a b y).2 ⟨x, (h _ _).1 ?_⟩
+    rw [(f.diffPath r a b x).toEq]
+    exact hx'
+  · intro z
+    obtain ⟨y', rfl⟩ := T.toNext_surjective r a b z
+    obtain ⟨y, hy⟩ := (h _ _).2 y'.1
+    have hc : S.diff r (a + r) (b - r + 1) y = 0 := by
+      refine (h _ _).1 ?_
+      rw [(f.diffPath r _ _ y).toEq, hy, map_zero]
+      exact y'.2
+    exact ⟨_, (f.nextPath r a b ⟨y, hc⟩ y' hy.symm).toEq⟩
 
 end SpectralSeqData
 
-/-! ## Grothendieck vanishing -/
+/-! ## Examples -/
 
-/-- Vanishing data for sheaf cohomology above a given dimension. -/
-structure VanishingData (A : Type u) where
-  zero   : A
-  cohom  : Nat → A → A
-  dim    : Nat
-  vanishPath : ∀ n : Nat, n > dim → ∀ x : A, Path (cohom n x) zero
-  cohomZero : ∀ n : Nat, Path (cohom n zero) zero
-  cohomCongr : ∀ n : Nat, ∀ {x₁ x₂ : A}, Path x₁ x₂ → Path (cohom n x₁) (cohom n x₂)
+/-- The group `G` everywhere on page 0, and zero on all later pages. -/
+def FirstPage (G : Type) : Nat → Type
+  | 0 => G
+  | _ + 1 => PUnit
 
-namespace VanishingData
+instance (G : Type) [AddCommGroup G] : (r : Nat) → AddCommGroup (FirstPage G r)
+  | 0 => inferInstanceAs (AddCommGroup G)
+  | _ + 1 => inferInstanceAs (AddCommGroup PUnit)
 
-variable {A : Type u} (V : VanishingData A)
+/-- The differential on page 0 multiplies by `c`. -/
+def firstDiff (n c : Nat) : (r : Nat) → FirstPage (ZMod n) r →+ FirstPage (ZMod n) r
+  | 0 => AddMonoidHom.mulLeft (c : ZMod n)
+  | _ + 1 => 0
 
-/-! ### Theorem 21-30: Vanishing coherences -/
+/-- Multiplication by 2 on the integers modulo 4. Every cycle is a boundary, so the next page is
+zero. -/
+noncomputable def mod4 : SpectralSeqData fun r _ _ => FirstPage (ZMod 4) r where
+  diff := fun r _ _ => firstDiff 4 2 r
+  diffSquareZero := fun r _ _ => match r with
+    | 0 => fun x => Path.stepChain (by
+        have h : ∀ x : ZMod 4, ((2 : Nat) : ZMod 4) * (((2 : Nat) : ZMod 4) * x) = 0 := by decide
+        exact h x)
+    | _ + 1 => fun _ => Path.stepChain rfl
+  toNext := fun _ _ _ => 0
+  toNext_surjective := fun _ _ _ _ => ⟨0, rfl⟩
+  toNext_eq_zero_iff := fun r _ _ => match r with
+    | 0 => fun y => ⟨fun _ => by
+        have h : ∀ y : ZMod 4, ((2 : Nat) : ZMod 4) * y = 0 →
+          ∃ x, ((2 : Nat) : ZMod 4) * x = y := by decide
+        exact h y.1 y.2, fun _ => rfl⟩
+    | _ + 1 => fun _ => ⟨fun _ => ⟨0, rfl⟩, fun _ => rfl⟩
 
-/-- Theorem 21: Vanishing above dimension. -/
-noncomputable def vanish_above (n : Nat) (hn : n > V.dim) (x : A) :
-    Path (V.cohom n x) V.zero :=
-  V.vanishPath n hn x
-
-/-- Theorem 22: cohomology at zero. -/
-noncomputable def cohom_zero (n : Nat) : Path (V.cohom n V.zero) V.zero :=
-  V.cohomZero n
-
-/-- Theorem 23: vanishing right-unit. -/
-noncomputable def vanish_right_unit (n : Nat) (hn : n > V.dim) (x : A) :
-    RwEq (Path.trans (V.vanishPath n hn x) (Path.refl _))
-         (V.vanishPath n hn x) :=
-  rweq_of_step (Step.trans_refl_right _)
-
-/-- Theorem 24: vanishing inverse cancel. -/
-noncomputable def vanish_inv_cancel (n : Nat) (hn : n > V.dim) (x : A) :
-    RwEq (Path.trans (V.vanishPath n hn x)
-                     (Path.symm (V.vanishPath n hn x)))
-         (Path.refl _) :=
-  rweq_of_step (Step.trans_symm _)
-
-/-- Theorem 25: vanishing double symmetry. -/
-noncomputable def vanish_symm_symm (n : Nat) (hn : n > V.dim) (x : A) :
-    RwEq (Path.symm (Path.symm (V.vanishPath n hn x)))
-         (V.vanishPath n hn x) :=
-  rweq_of_step (Step.symm_symm _)
-
-/-- Theorem 26: vanishing left-unit. -/
-noncomputable def vanish_left_unit (n : Nat) (hn : n > V.dim) (x : A) :
-    RwEq (Path.trans (Path.refl _) (V.vanishPath n hn x))
-         (V.vanishPath n hn x) :=
-  rweq_of_step (Step.trans_refl_left _)
-
-/-- Theorem 27: vanishing left-inverse. -/
-noncomputable def vanish_left_inv (n : Nat) (hn : n > V.dim) (x : A) :
-    RwEq (Path.trans (Path.symm (V.vanishPath n hn x))
-                     (V.vanishPath n hn x))
-         (Path.refl _) :=
-  rweq_of_step (Step.symm_trans _)
-
-/-- Theorem 28: cohom congruence. -/
-noncomputable def cohom_congr_path (n : Nat) {x₁ x₂ : A} (p : Path x₁ x₂) :
-    Path (V.cohom n x₁) (V.cohom n x₂) :=
-  V.cohomCongr n p
-
-/-- Theorem 29: cohom zero right-unit. -/
-noncomputable def cohom_zero_right_unit (n : Nat) :
-    RwEq (Path.trans (V.cohomZero n) (Path.refl _))
-         (V.cohomZero n) :=
-  rweq_of_step (Step.trans_refl_right _)
-
-/-- Theorem 30: cohom zero inverse cancel. -/
-noncomputable def cohom_zero_inv_cancel (n : Nat) :
-    RwEq (Path.trans (V.cohomZero n) (Path.symm (V.cohomZero n)))
-         (Path.refl _) :=
-  rweq_of_step (Step.trans_symm _)
-
-end VanishingData
-
-/-! ## Base change paths -/
-
-/-- Base-change data for derived pushforward along a morphism. -/
-structure BaseChangeData (A : Type u) where
-  zero : A
-  add  : A → A → A
-  pushforward : Nat → A → A
-  pullback    : A → A
-  baseChangePath : ∀ n : Nat, ∀ x : A,
-    Path (pullback (pushforward n x)) (pushforward n (pullback x))
-  pushforwardZero : ∀ n : Nat, Path (pushforward n zero) zero
-  pullbackZero : Path (pullback zero) zero
-
-namespace BaseChangeData
-
-variable {A : Type u} (BC : BaseChangeData A)
-
-/-! ### Theorem 31-40: Base change coherences -/
-
-/-- Theorem 31: Base change commutation. -/
-noncomputable def base_change (n : Nat) (x : A) :
-    Path (BC.pullback (BC.pushforward n x))
-         (BC.pushforward n (BC.pullback x)) :=
-  BC.baseChangePath n x
-
-/-- Theorem 32: Pushforward preserves zero. -/
-noncomputable def push_zero (n : Nat) :
-    Path (BC.pushforward n BC.zero) BC.zero :=
-  BC.pushforwardZero n
-
-/-- Theorem 33: Pullback preserves zero. -/
-noncomputable def pull_zero :
-    Path (BC.pullback BC.zero) BC.zero :=
-  BC.pullbackZero
-
-/-- Theorem 34: base change right-unit. -/
-noncomputable def base_change_right_unit (n : Nat) (x : A) :
-    RwEq (Path.trans (BC.baseChangePath n x) (Path.refl _))
-         (BC.baseChangePath n x) :=
-  rweq_of_step (Step.trans_refl_right _)
-
-/-- Theorem 35: base change inverse cancel. -/
-noncomputable def base_change_inv_cancel (n : Nat) (x : A) :
-    RwEq (Path.trans (BC.baseChangePath n x)
-                     (Path.symm (BC.baseChangePath n x)))
-         (Path.refl _) :=
-  rweq_of_step (Step.trans_symm _)
-
-/-- Theorem 36: base change double symmetry. -/
-noncomputable def base_change_symm_symm (n : Nat) (x : A) :
-    RwEq (Path.symm (Path.symm (BC.baseChangePath n x)))
-         (BC.baseChangePath n x) :=
-  rweq_of_step (Step.symm_symm _)
-
-/-- Theorem 37: pushforward congruence. -/
-noncomputable def push_congr (n : Nat) {x₁ x₂ : A} (p : Path x₁ x₂) :
-    Path (BC.pushforward n x₁) (BC.pushforward n x₂) :=
-  Path.congrArg (BC.pushforward n) p
-
-/-- Theorem 38: pullback congruence. -/
-noncomputable def pull_congr {x₁ x₂ : A} (p : Path x₁ x₂) :
-    Path (BC.pullback x₁) (BC.pullback x₂) :=
-  Path.congrArg BC.pullback p
-
-/-- Theorem 39: push_zero right-unit. -/
-noncomputable def push_zero_right_unit (n : Nat) :
-    RwEq (Path.trans (BC.pushforwardZero n) (Path.refl _))
-         (BC.pushforwardZero n) :=
-  rweq_of_step (Step.trans_refl_right _)
-
-/-- Theorem 40: pull_zero inverse cancel. -/
-noncomputable def pull_zero_inv_cancel :
-    RwEq (Path.trans BC.pullbackZero (Path.symm BC.pullbackZero))
-         (Path.refl _) :=
-  rweq_of_step (Step.trans_symm _)
-
-end BaseChangeData
-
-end
+/-- Multiplication by 4 on the integers modulo 8 squares to zero, but 2 is a cycle and no boundary.
+So there is no spectral sequence with this differential whose next page is zero. -/
+theorem mod8_not_acyclic : ¬ ∃ S : SpectralSeqData fun r _ _ => FirstPage (ZMod 8) r,
+    ∀ p q, S.diff 0 p q = firstDiff 8 4 0 := by
+  rintro ⟨S, h⟩
+  have h2 : S.diff 0 (0 + ((0 : Nat) : Int)) (0 - ((0 : Nat) : Int) + 1) (2 : ZMod 8) = 0 := by
+    rw [h]
+    show ((4 : Nat) : ZMod 8) * 2 = 0
+    decide
+  obtain ⟨x, hx⟩ := (S.toNext_eq_zero_iff 0 0 0 ⟨(2 : ZMod 8), h2⟩).1 rfl
+  rw [h] at hx
+  have h3 : ∀ x : ZMod 8, ((4 : Nat) : ZMod 8) * x ≠ 2 := by decide
+  exact h3 x hx
 
 end SheafCohomology
 end Path

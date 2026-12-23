@@ -147,7 +147,9 @@ def PerfectSubgroup.trivial (S : SpaceWithPi1) : PerfectSubgroup S where
     rintro _ rfl
     exact .one
 
-/-- A space with fundamental group `ℤ`. -/
+/-- The integers as abstract group data.  `SpaceWithPi1` doesn't link the group to the
+carrier, and here the carrier is one point, whose own fundamental group is trivial.  So
+this is a test case for statements about the group, and not a model of the circle. -/
 def circleSpace : SpaceWithPi1 where
   carrier := Unit
   base := ()

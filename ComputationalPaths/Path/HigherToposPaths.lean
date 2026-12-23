@@ -221,7 +221,8 @@ structure HTTerminal (C : HTCat.{u, v}) where
   arrow : (A : C.Obj) → C.Hom A obj
   uniq : {A : C.Obj} → (f : C.Hom A obj) → Path f (arrow A)
 
-/-- A right adjoint sends a terminal object to a terminal object. -/
+/-- Two morphisms into the image of a terminal object under a right adjoint are
+equal.  `HTAdj.mapTerminal` adds that such a morphism exists. -/
 theorem HTAdj.map_terminal {C D : HTCat.{u, v}} {L : HTFun C D} {R : HTFun D C}
     (adj : HTAdj L R) (T : HTTerminal D) {X : C.Obj} (f g : C.Hom X (R.obj T.obj)) :
     f = g := by
@@ -232,6 +233,13 @@ theorem HTAdj.map_terminal {C D : HTCat.{u, v}} {L : HTFun C D} {R : HTFun D C}
       ← (C.assoc _ _ _).proof, ← (adj.unit_nat f).proof, (C.assoc _ _ _).proof,
       (adj.tri_R _).proof, (C.id_right _).proof]
   exact (key f).trans (key g).symm
+
+/-- A right adjoint sends a terminal object to a terminal object. -/
+noncomputable def HTAdj.mapTerminal {C D : HTCat.{u, v}} {L : HTFun C D} {R : HTFun D C}
+    (adj : HTAdj L R) (T : HTTerminal D) : HTTerminal C where
+  obj := R.obj T.obj
+  arrow := fun X => C.comp (adj.unit X) (R.map (T.arrow (L.obj X)))
+  uniq := fun f => Path.ofEq (adj.map_terminal T f _)
 
 /-- The category of types and functions. -/
 noncomputable def typeCat : HTCat.{1, 0} where
@@ -303,10 +311,21 @@ structure HTSite where
 
 structure HTFlat (C D : HTCat.{u, v}) extends HTFun C D
 
+/-- Move a morphism along paths between its endpoints. -/
+noncomputable def HTCat.homCast (E : HTCat.{u, v}) {X X' Y Y' : E.Obj}
+    (p : Path X X') (q : Path Y Y') (h : E.Hom X Y) : E.Hom X' Y' :=
+  p.toEq ▸ q.toEq ▸ h
+
+theorem HTCat.homCast_heq (E : HTCat.{u, v}) {X X' Y Y' : E.Obj}
+    (p : Path X X') (q : Path Y Y') (h : E.Hom X Y) : HEq (E.homCast p q h) h := by
+  obtain ⟨_, rfl⟩ := p
+  obtain ⟨_, rfl⟩ := q
+  rfl
+
 /-- A classifying topos of a site.  `IsTopos` says which categories count as
 topoi: the universal property is about topoi only, and it fails for arbitrary
 categories (`no_geom_from_empty`).  The inverse image of the classifying morphism
-restricts to the given functor. -/
+restricts to the given functor, on objects and on morphisms. -/
 structure HTClassTopos (site : HTSite.{u, v}) (IsTopos : HTCat.{u, v} → Prop) where
   topos : HTCat.{u, v}
   isTopos : IsTopos topos
@@ -314,6 +333,22 @@ structure HTClassTopos (site : HTSite.{u, v}) (IsTopos : HTCat.{u, v} → Prop) 
   universal : (E : HTCat.{u, v}) → IsTopos E → HTFlat site.cat E → HTGeom E topos
   restricts : (E : HTCat.{u, v}) → (hE : IsTopos E) → (F : HTFlat site.cat E) →
     (A : site.cat.Obj) → Path ((universal E hE F).inverse.obj (embed.obj A)) (F.obj A)
+  restricts_map : (E : HTCat.{u, v}) → (hE : IsTopos E) → (F : HTFlat site.cat E) →
+    {A B : site.cat.Obj} → (f : site.cat.Hom A B) →
+    Path (E.homCast (restricts E hE F A) (restricts E hE F B)
+      ((universal E hE F).inverse.map (embed.map f))) (F.map f)
+
+/-- Functors that differ on a morphism have different classifying morphisms, even if they
+agree on objects. -/
+theorem HTClassTopos.map_eq {site : HTSite.{u, v}} {IsTopos : HTCat.{u, v} → Prop}
+    (ct : HTClassTopos site IsTopos) (E : HTCat.{u, v}) (hE : IsTopos E)
+    (F G : HTFlat site.cat E) (h : ct.universal E hE F = ct.universal E hE G)
+    {A B : site.cat.Obj} (f : site.cat.Hom A B) :
+    HEq (F.map f) (G.map f) := by
+  have key : ∀ F : HTFlat site.cat E,
+      HEq ((ct.universal E hE F).inverse.map (ct.embed.map f)) (F.map f) := fun F =>
+    (E.homCast_heq _ _ _).symm.trans (heq_of_eq (ct.restricts_map E hE F f).toEq)
+  exact (key F).symm.trans (h ▸ key G)
 
 /-- The category with one object and one morphism. -/
 noncomputable def pointCat : HTCat.{u, v} where
@@ -364,6 +399,7 @@ noncomputable def pointClassTopos (J : HTGTop pointCat.{u, v}) :
       adj := ⟨fun _ => ⟨⟩, fun _ => ⟨⟩, fun _ => Path.refl _, fun _ => Path.refl _,
         fun _ => Path.refl _, fun _ => Path.refl _⟩ }
   restricts := fun _ hE F A => Path.ofEq (by subst hE; rfl)
+  restricts_map := fun _ hE F _ _ f => Path.ofEq (by subst hE; rfl)
 
 /-! ## Theorem 17: Embedding preserves identity -/
 

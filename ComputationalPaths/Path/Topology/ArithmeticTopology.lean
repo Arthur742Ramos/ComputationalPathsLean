@@ -14,6 +14,10 @@ theory as abelian covers, Iwasawa towers, and arithmetic Dehn surgery.
 - `ClassFieldCoverAnalogy`: class field theory as abelian covering theory.
 - `IwasawaTheoryData`: tower data with growth invariants.
 - `ArithmeticDehnSurgery`: arithmetic surgery along a prime knot.
+- `legendreLinkingPairing`: the Legendre symbol on the primes that are 1 mod 4.
+- `legendre_three_seven_not_symm`: it isn't symmetric on all odd primes.
+- `iwasawa_mu_eq_zero_iff`: three layers beyond the threshold of a tower show whether its
+  μ-invariant is zero.
 
 ## References
 - Barry Mazur, "Notes on etale cohomology of number fields"
@@ -22,9 +26,9 @@ theory as abelian covers, Iwasawa towers, and arithmetic Dehn surgery.
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
+import Mathlib.Tactic.NormNum.LegendreSymbol
+import Mathlib.Tactic.NormNum.Prime
 
 namespace ComputationalPaths
 namespace Path
@@ -32,80 +36,6 @@ namespace Topology
 namespace ArithmeticTopology
 
 universe u v w
-
-/-! ## Genuine computational-path primitives for arithmetic-topology bookkeeping
-
-The linking numbers, Legendre symbols, prime data and surgery slopes recorded in
-this module live in `Nat` and `Int`.  The primitives below turn the *arithmetic*
-of that data into genuine computational paths: each is a real rewrite trace
-(associativity / commutativity of a prime-sum or a linking-number sum), not a
-`True` placeholder or a reflexive stub.  They feed the multi-step `Path.trans`
-chains and non-decorative `RwEq` coherences used by the certificates further
-below. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` prime data,
-    a genuine single-step computational path witnessed by `Nat.add_assoc`. -/
-noncomputable def linkAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat`, a genuine single step. -/
-noncomputable def linkComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    argument — a genuine step over the summands. -/
-noncomputable def linkInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** prime-sum path: first reassociate `(a + b) + c ⤳
-    a + (b + c)`, then commute the inner pair `⤳ a + (c + b)`.  The trace has
-    length two — this is not a reflexive path. -/
-noncomputable def linkTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (linkAssoc a b c) (linkInner a b c)
-
-/-- A genuine **three-step** prime-sum path: reassociate, commute the inner pair,
-    then commute the whole sum with its head `⤳ (c + b) + a`. -/
-noncomputable def linkThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (linkTwoStep a b c) (linkComm a (c + b))
-
-/-- The two-step prime-sum path composed with its inverse cancels to the
-    reflexive path — a genuine `RwEq` coherence on a length-two trace. -/
-noncomputable def linkTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (linkTwoStep a b c) (Path.symm (linkTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (linkTwoStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold
-    composite of prime-sum paths — a genuine use of the `trans_assoc` (`tt`)
-    rewrite. -/
-noncomputable def linkTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` linking numbers. -/
-noncomputable def linkingComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int` linking numbers. -/
-noncomputable def linkingAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def linkingInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` linking-number path: reassociate, then commute
-    the inner pair. -/
-noncomputable def linkingTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (linkingAssoc x y z) (linkingInner x y z)
-
-/-- The two-step `Int` linking path cancels with its inverse — a non-decorative
-    `RwEq`. -/
-noncomputable def linkingTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (linkingTwoStep x y z) (Path.symm (linkingTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (linkingTwoStep x y z)
 
 /-! ## Primes as Knots -/
 
@@ -121,11 +51,8 @@ structure PrimeKnotAnalogy where
   meridian : Path basepoint basepoint
   /-- Longitude loop of the knot. -/
   longitude : Path basepoint basepoint
-  /-- Meridian and longitude commute in the abelianization. -/
-  commutes :
-    Path (Path.trans meridian longitude) (Path.trans longitude meridian)
-  /-- The prime is nontrivial. -/
-  prime_nontrivial : prime ≠ 1
+  /-- The prime is prime. -/
+  prime_prime : prime.Prime
 
 /-! ## Spec Z as a 3-Manifold -/
 
@@ -148,15 +75,15 @@ structure SpecZAs3Manifold where
 
 /-- Legendre symbol interpreted as a linking number. -/
 structure LegendreLinking where
-  /-- Distinct odd primes p and q. -/
+  /-- The primes p and q. -/
   p : Nat
   q : Nat
-  /-- The Legendre symbol (p/q), stored as an integer. -/
-  legendre : Int
+  /-- The modulus is prime. -/
+  p_prime : Fact p.Prime
   /-- The linking number of the associated knots. -/
   linking : Int
-  /-- The analogy: Legendre symbol equals linking number. -/
-  legendre_eq_linking : Path legendre linking
+  /-- The analogy: the linking number is the Legendre symbol `(q/p)`. -/
+  legendre_eq_linking : Path (legendreSym p q) linking
 
 /-! ## Arithmetic Linking Pairing -/
 
@@ -185,14 +112,12 @@ structure ClassFieldCoverAnalogy where
   coveringMap : coverSpace → baseSpace
   /-- Deck action on the cover. -/
   action : deckGroup → coverSpace → coverSpace
-  /-- A basepoint fixed by the deck action. -/
+  /-- A basepoint. -/
   basepoint : coverSpace
-  /-- Deck transformations fix the basepoint. -/
-  action_fix : ∀ g, Path (action g basepoint) basepoint
-  /-- The cover is abelian: the deck action commutes.  A genuine value-level path
-      between the two orders of composing the deck transformations `g` and `h` on
-      a point of the cover — the covering-theory shadow of `Gal(L/K)` being
-      abelian in class field theory. -/
+  /-- Deck transformations preserve the fibres. -/
+  action_over : ∀ g x, Path (coveringMap (action g x)) (coveringMap x)
+  /-- The cover is abelian: deck transformations commute, as `Gal(L/K)` does in
+      class field theory. -/
   abelian : ∀ (g h : deckGroup) (x : coverSpace),
     Path (action g (action h x)) (action h (action g x))
 
@@ -200,6 +125,10 @@ structure ClassFieldCoverAnalogy where
 
 /-- Iwasawa tower data with growth invariants. -/
 structure IwasawaTheoryData where
+  /-- The prime of the ℤ_p-extension. -/
+  p : Nat
+  /-- It is prime. -/
+  p_prime : p.Prime
   /-- The base number field. -/
   baseField : Type u
   /-- The Z_p-extension tower layers. -/
@@ -212,12 +141,16 @@ structure IwasawaTheoryData where
   lambdaInvariant : Int
   /-- The nu-invariant. -/
   nuInvariant : Int
-  /-- Class number growth in the tower. -/
+  /-- Class number growth in the tower: the exponent `e_n` of `p` in the class number of
+  the layer `n`. -/
   classNumberGrowth : Nat → Int
-  /-- Growth formula (structural). -/
-  growth_formula : ∀ n,
+  /-- The layer from which the growth formula holds.  The layers before it can be
+  exceptional. -/
+  threshold : Nat
+  /-- Iwasawa's growth formula `e_n = μ pⁿ + λ n + ν`, for large `n`. -/
+  growth_formula : ∀ n, threshold ≤ n →
     Path (classNumberGrowth n)
-      (muInvariant + lambdaInvariant * Int.ofNat n + nuInvariant)
+      (muInvariant * (p : Int) ^ n + lambdaInvariant * Int.ofNat n + nuInvariant)
 
 /-! ## Arithmetic Dehn Surgery -/
 
@@ -227,11 +160,8 @@ structure SurgerySlope where
   p : Int
   /-- The q coefficient. -/
   q : Int
-  /-- The gcd of the two slope coefficients. -/
-  slopeGcd : Int
-  /-- The slope is primitive: its coefficients are coprime, `gcd(p, q) = 1` — a
-      genuine value-level `Int` path to the concrete unit, not a placeholder. -/
-  primitive : Path slopeGcd 1
+  /-- The slope is primitive: its coefficients are coprime. -/
+  primitive : Path (Int.gcd p q) 1
 
 /-- Arithmetic Dehn surgery along a prime knot. -/
 structure ArithmeticDehnSurgery.{u_1, u_2, u_3} where
@@ -247,138 +177,138 @@ structure ArithmeticDehnSurgery.{u_1, u_2, u_3} where
   knotBase : knotData.knotComplement
   /-- The surgery trace as a loop in the ambient space. -/
   trace : Path (inclusion knotBase) (inclusion knotBase)
-  /-- Arithmetic linking shift induced by the slope. -/
-  linkingShift : Int
-  /-- The shift is determined by the slope. -/
-  shift_eq : Path linkingShift (slope.p + slope.q)
+  /-- Order of the first homology of the result, with 0 for an infinite group. -/
+  homologyOrder : Nat
+  /-- It is the numerator of the slope. -/
+  homologyOrder_eq : Path homologyOrder slope.p.natAbs
 
+/-! ## The Legendre symbol as a linking pairing
 
-/-! ## Path lemmas -/
+On the primes that are 1 mod 4 the Legendre symbol is symmetric, by quadratic
+reciprocity, and it vanishes on the diagonal.  So it is a linking pairing. -/
 
-theorem arithmetic_topology_path_symm_symm {α : Type u} {x y : α} (h : Path x y) :
-    Path.symm (Path.symm h) = h :=
-  Path.symm_symm h
+/-- The primes that are 1 mod 4. -/
+abbrev PrimeOneModFour : Type :=
+  {p : Nat // p.Prime ∧ p % 4 = 1}
 
-theorem arithmetic_topology_path_trans_refl_left {α : Type u} {x y : α} (h : Path x y) :
-    Path.trans (Path.refl x) h = h :=
-  Path.trans_refl_left h
+/-- The Legendre symbol `(q/p)`. -/
+def legendrePairing (p q : PrimeOneModFour) : Int :=
+  haveI : Fact p.1.Prime := ⟨p.2.1⟩
+  legendreSym p.1 q.1
 
-theorem arithmetic_topology_path_trans_refl_right {α : Type u} {x y : α} (h : Path x y) :
-    Path.trans h (Path.refl y) = h :=
-  Path.trans_refl_right h
+/-- A prime has linking number 0 with itself. -/
+theorem legendrePairing_self (p : PrimeOneModFour) : legendrePairing p p = 0 := by
+  have : Fact p.1.Prime := ⟨p.2.1⟩
+  unfold legendrePairing
+  rw [legendreSym.eq_zero_iff]
+  simp
 
-theorem arithmetic_topology_path_trans_assoc {α : Type u} {x y z w : α}
-    (h₁ : Path x y) (h₂ : Path y z) (h₃ : Path z w) :
-    Path.trans (Path.trans h₁ h₂) h₃ = Path.trans h₁ (Path.trans h₂ h₃) :=
-  Path.trans_assoc h₁ h₂ h₃
+/-- Quadratic reciprocity makes the linking number symmetric. -/
+theorem legendrePairing_symm (p q : PrimeOneModFour) :
+    legendrePairing p q = legendrePairing q p := by
+  have : Fact p.1.Prime := ⟨p.2.1⟩
+  have : Fact q.1.Prime := ⟨q.2.1⟩
+  have hp2 : p.1 ≠ 2 := fun h => by
+    have h4 := p.2.2
+    rw [h] at h4
+    exact absurd h4 (by decide)
+  exact legendreSym.quadratic_reciprocity_one_mod_four q.2.2 hp2
 
-def arithmetic_topology_path_toEq_ofEq {α : Type u} {x y : α} (h : x = y) :
-    Path.toEq (Path.mk [Step.mk _ _ h] h) = h :=
-  Path.toEq_ofEq h
+/-- The arithmetic linking pairing of the primes that are 1 mod 4. -/
+noncomputable def legendreLinkingPairing : ArithmeticLinkingPairing.{0} where
+  primes := PrimeOneModFour
+  pairing := legendrePairing
+  self_linking_zero := fun p => Path.stepChain (legendrePairing_self p)
+  reciprocity := fun p q => Path.stepChain (legendrePairing_symm p q)
 
-/-! ## Arithmetic-topology certificates -/
+/-- The primes 5 and 13 are linked: 13 is not a square mod 5. -/
+theorem linking_five_thirteen :
+    legendrePairing ⟨5, by norm_num⟩ ⟨13, by norm_num⟩ = -1 := by
+  have : Fact (Nat.Prime 5) := ⟨by norm_num⟩
+  show legendreSym 5 13 = -1
+  norm_num
 
-/-- Certificate for arithmetic linking reciprocity at a pair of primes.  It
-    carries a genuine **two-step** linking-number path over `Int`, together with
-    the non-decorative cancellation coherence of that trace and the reciprocity
-    witness `lk(p, q) ⤳ lk(q, p)` supplied by the pairing. -/
-structure LinkingReciprocityCertificate (alp : ArithmeticLinkingPairing)
-    (p q : alp.primes) where
-  /-- Three linking-number slices used to build the reassembly trace. -/
-  x : Int
-  y : Int
-  z : Int
-  /-- A genuine two-step linking-number path over the slices:
-      `(x + y) + z ⤳ x + (y + z) ⤳ x + (z + y)`. -/
-  linkPath : Path ((x + y) + z) (x + (z + y))
-  /-- Law certificate over the two-step path (`rightUnit` + `inverseCancel`). -/
-  linkTrace : PathLawCertificate ((x + y) + z) (x + (z + y))
-  /-- The reassembly composed with its inverse cancels — a non-decorative `RwEq`
-      on a length-two trace. -/
-  linkCoh : RwEq (Path.trans linkPath (Path.symm linkPath)) (Path.refl ((x + y) + z))
-  /-- Reciprocity of the arithmetic linking pairing at `(p, q)`. -/
-  reciprocityWitness : Path (alp.pairing p q) (alp.pairing q p)
+/-- The primes 5 and 29 are not linked: 29 is a square mod 5. -/
+theorem linking_five_twentynine :
+    legendrePairing ⟨5, by norm_num⟩ ⟨29, by norm_num⟩ = 1 := by
+  have : Fact (Nat.Prime 5) := ⟨by norm_num⟩
+  show legendreSym 5 29 = 1
+  norm_num
 
-/-- Build the linking-reciprocity certificate.  The slices are the two linking
-    numbers `lk(p, q)`, `lk(q, p)` and `0`; the reassembly trace is the genuine
-    `linkingTwoStep` path, and the reciprocity witness comes from the pairing. -/
-noncomputable def linking_reciprocity_certificate (alp : ArithmeticLinkingPairing)
-    (p q : alp.primes) : LinkingReciprocityCertificate alp p q where
-  x := alp.pairing p q
-  y := alp.pairing q p
-  z := 0
-  linkPath := linkingTwoStep (alp.pairing p q) (alp.pairing q p) 0
-  linkTrace := PathLawCertificate.ofPath (linkingTwoStep (alp.pairing p q) (alp.pairing q p) 0)
-  linkCoh := linkingTwoStep_cancel (alp.pairing p q) (alp.pairing q p) 0
-  reciprocityWitness := alp.reciprocity p q
+/-- For 3 and 7, which are 3 mod 4, the symbol is not symmetric.  So it is not a
+linking pairing on all odd primes. -/
+theorem legendre_three_seven_not_symm :
+    haveI : Fact (Nat.Prime 3) := ⟨by norm_num⟩
+    haveI : Fact (Nat.Prime 7) := ⟨by norm_num⟩
+    legendreSym 3 7 ≠ legendreSym 7 3 := by
+  have : Fact (Nat.Prime 3) := ⟨by norm_num⟩
+  have : Fact (Nat.Prime 7) := ⟨by norm_num⟩
+  have h1 : legendreSym 3 7 = 1 := by norm_num
+  have h2 : legendreSym 7 3 = -1 := by norm_num
+  show legendreSym 3 7 ≠ legendreSym 7 3
+  rw [h1, h2]
+  decide
 
-/-- Certificate for the growth formula of an Iwasawa tower, anchored to a genuine
-    two-step `Int` reassembly of the `μ`, `λ·n`, `ν` contributions. -/
-structure IwasawaGrowthCertificate (iw : IwasawaTheoryData) (n : Nat) where
-  /-- A genuine two-step reassembly of the three growth contributions. -/
-  growthPath : Path ((iw.muInvariant + iw.lambdaInvariant * Int.ofNat n) + iw.nuInvariant)
-    (iw.muInvariant + (iw.nuInvariant + iw.lambdaInvariant * Int.ofNat n))
-  /-- Law certificate over that two-step growth path. -/
-  growthTrace : PathLawCertificate
-    ((iw.muInvariant + iw.lambdaInvariant * Int.ofNat n) + iw.nuInvariant)
-    (iw.muInvariant + (iw.nuInvariant + iw.lambdaInvariant * Int.ofNat n))
-  /-- The reassembly cancels with its inverse — a non-decorative `RwEq`. -/
-  growthCoh : RwEq (Path.trans growthPath (Path.symm growthPath))
-    (Path.refl ((iw.muInvariant + iw.lambdaInvariant * Int.ofNat n) + iw.nuInvariant))
-  /-- The structural growth formula witness of the tower at layer `n`. -/
-  growthWitness : Path (iw.classNumberGrowth n)
-    (iw.muInvariant + iw.lambdaInvariant * Int.ofNat n + iw.nuInvariant)
+/-! ## The invariants of an Iwasawa tower -/
 
-/-- Build the Iwasawa growth certificate at layer `n`, reassembling the
-    `(μ + λ·n) + ν` contributions by the genuine `linkingTwoStep` trace. -/
-noncomputable def iwasawa_growth_certificate (iw : IwasawaTheoryData) (n : Nat) :
-    IwasawaGrowthCertificate iw n where
-  growthPath := linkingTwoStep iw.muInvariant (iw.lambdaInvariant * Int.ofNat n) iw.nuInvariant
-  growthTrace := PathLawCertificate.ofPath
-    (linkingTwoStep iw.muInvariant (iw.lambdaInvariant * Int.ofNat n) iw.nuInvariant)
-  growthCoh := linkingTwoStep_cancel iw.muInvariant
-    (iw.lambdaInvariant * Int.ofNat n) iw.nuInvariant
-  growthWitness := iw.growth_formula n
+/-- From the threshold on, the second difference of the class number growth is
+`μ pⁿ (p - 1)²`: the terms with λ and ν drop out. -/
+theorem iwasawa_second_difference (iw : IwasawaTheoryData) (n : Nat)
+    (hn : iw.threshold ≤ n) :
+    iw.classNumberGrowth (n + 2) - 2 * iw.classNumberGrowth (n + 1)
+        + iw.classNumberGrowth n =
+      iw.muInvariant * (iw.p : Int) ^ n * ((iw.p : Int) - 1) ^ 2 := by
+  rw [(iw.growth_formula n hn).toEq, (iw.growth_formula (n + 1) (by omega)).toEq,
+    (iw.growth_formula (n + 2) (by omega)).toEq]
+  simp only [Int.ofNat_eq_natCast]
+  push_cast
+  ring
 
-/-! ## Concrete certificate at explicit numeric data -/
+/-- So the μ-invariant of a tower vanishes exactly when the second difference vanishes at
+a layer beyond the threshold. -/
+theorem iwasawa_mu_eq_zero_iff (iw : IwasawaTheoryData) (n : Nat) (hn : iw.threshold ≤ n) :
+    iw.muInvariant = 0 ↔
+      iw.classNumberGrowth (n + 2) - 2 * iw.classNumberGrowth (n + 1)
+        + iw.classNumberGrowth n = 0 := by
+  have h := iwasawa_second_difference iw n hn
+  have hp := iw.p_prime.two_le
+  have hp0 : (iw.p : Int) ^ n ≠ 0 := pow_ne_zero _ (by omega)
+  have hp1 : ((iw.p : Int) - 1) ^ 2 ≠ 0 := pow_ne_zero _ (by omega)
+  rw [h]
+  constructor
+  · intro hm
+    rw [hm, zero_mul, zero_mul]
+  · intro h0
+    rcases mul_eq_zero.1 h0 with h1 | h1
+    · exact (mul_eq_zero.1 h1).resolve_right hp0
+    · exact absurd h1 hp1
 
-/-- Capstone certificate: a concrete linking-number identity carrying a genuine
-    multi-step `Path.trans`, a non-decorative cancellation `RwEq`, and an
-    associativity `RwEq` over three genuine (non-reflexive) linking steps. -/
-structure ArithmeticTopologyCapstone where
-  /-- Concrete linking-number values (small primes read as linking numbers). -/
-  x : Int
-  y : Int
-  z : Int
-  /-- A genuine two-step linking path (`linkingTwoStep`). -/
-  linkPath : Path ((x + y) + z) (x + (z + y))
-  /-- Law certificate over the two-step path. -/
-  linkTrace : PathLawCertificate ((x + y) + z) (x + (z + y))
-  /-- Non-decorative cancellation of the two-step trace. -/
-  linkCoh : RwEq (Path.trans linkPath (Path.symm linkPath)) (Path.refl ((x + y) + z))
-  /-- Associativity coherence over three genuine `linkingComm` steps
-      (`trans_assoc`, applied to non-reflexive paths). -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (linkingComm x y) (linkingComm y x)) (linkingComm x y))
-    (Path.trans (linkingComm x y) (Path.trans (linkingComm y x) (linkingComm x y)))
+/-- Data with `μ = λ = ν = 0` whose first layer is exceptional. -/
+noncomputable def exceptionalTower : IwasawaTheoryData.{0, 0} where
+  p := 2
+  p_prime := Nat.prime_two
+  baseField := Unit
+  layer := fun _ => Unit
+  norm := fun _ x => x
+  muInvariant := 0
+  lambdaInvariant := 0
+  nuInvariant := 0
+  classNumberGrowth := fun n => if n = 0 then 1 else 0
+  threshold := 1
+  growth_formula := fun n hn => Path.stepChain (by
+    rw [if_neg (by omega)]
+    simp)
 
-/-- The capstone certificate at the concrete linking values `(2, 3, 5)` — the
-    first three primes read as pairwise linking numbers. -/
-noncomputable def arithmeticTopologyCapstone : ArithmeticTopologyCapstone where
-  x := 2
-  y := 3
-  z := 5
-  linkPath := linkingTwoStep 2 3 5
-  linkTrace := PathLawCertificate.ofPath (linkingTwoStep 2 3 5)
-  linkCoh := linkingTwoStep_cancel 2 3 5
-  assocCoh := rweq_tt (linkingComm 2 3) (linkingComm 3 2) (linkingComm 2 3)
-
-/-- The capstone's reassembled linking value computes to the concrete `10`. -/
-theorem arithmeticTopologyCapstone_value : (2 : Int) + (5 + 3) = 10 := by decide
-
-/-- The prime-sum three-step path at concrete data `(2, 3, 5)` lands on `(5 + 3) + 2`. -/
-theorem linkThreeStep_concrete_value : (5 + 3) + 2 = 10 := by decide
-
+/-- Its second difference at the layer 0 is not zero, although `μ = 0`.  So the threshold
+can't be left out. -/
+theorem exceptionalTower_second_difference :
+    exceptionalTower.muInvariant = 0 ∧
+      exceptionalTower.classNumberGrowth 2 - 2 * exceptionalTower.classNumberGrowth 1
+        + exceptionalTower.classNumberGrowth 0 ≠ 0 := by
+  constructor
+  · rfl
+  · show ((0 : Int) - 2 * 0 + 1) ≠ 0
+    decide
 
 end ArithmeticTopology
 end Topology

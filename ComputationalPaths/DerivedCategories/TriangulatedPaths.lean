@@ -1,11 +1,23 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Group.Basic
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Tactic.Abel
 
 /-!
 # Triangulated structure paths
 
 This module packages triangulated-category style coherence data with
 domain-specific rewrite steps and derived `RwEq` witnesses.
+
+The morphisms of `TriangulatedPaths` are paths, so they are equalities, and a
+distinguished triangle with two such morphisms forces the shift to fix its objects
+(`shift_fixed`). The shift of the integers by one therefore has no triangle with
+morphisms (`no_triangle_of_moving_shift`).
+
+What is left of a triangle after passing to classes in an abelian group is the relation
+`[Y] = [X] + [Z]`, with the shift as negation. Section `Classes` proves the rotation and
+the octahedral axiom for it, and that the rotation needs the sign (`rotation_needs_sign`).
 -/
 
 namespace ComputationalPaths
@@ -237,6 +249,16 @@ noncomputable def cone_unit_assoc_rweq (T : TriangulatedPaths Obj) {X Y : Obj} (
     T.cone_rweq p
   exact rweq_trans h₁ (rweq_trans h₂ h₃)
 
+/-- A distinguished triangle with two morphisms forces the shift to fix its first object. -/
+noncomputable def shift_fixed {X Y Z : Obj} (h : T.distinguished X Y Z) (f : Path X Y)
+    (g : Path Y Z) : Path (T.shiftObj X) X :=
+  Path.symm (Path.trans (Path.trans f g) (T.connect h f g))
+
+/-- If the shift moves every object, no distinguished triangle has two morphisms. -/
+theorem no_triangle_of_moving_shift (hT : ∀ X, T.shiftObj X ≠ X) {X Y Z : Obj}
+    (h : T.distinguished X Y Z) (f : Path X Y) (g : Path Y Z) : False :=
+  hT X (T.shift_fixed h f g).toEq
+
 end TriangulatedPaths
 
 /-- Trivial triangulated-path package with canonical unit/cancellation steps. -/
@@ -250,6 +272,67 @@ noncomputable def trivialTriangulatedPaths (Obj : Type u) : TriangulatedPaths Ob
   rotationPath := fun _ _ _ => Path.refl _
   rotationStep := fun _ _ _ => TriangulatedStep.shift_right_unit (Path.refl _)
   coneStep := fun p => TriangulatedStep.cone_cancel p
+
+/-- The integers with the shift by one. No triple is distinguished. -/
+noncomputable def movingShift : TriangulatedPaths Int where
+  shiftObj := fun n => n + 1
+  shiftPath := fun p => Path.congrArg (fun n => n + 1) p
+  distinguished := fun _ _ _ => False
+  connect := fun h _ _ => h.elim
+  shiftStep := fun _ => TriangulatedStep.shift_right_unit _
+  connectStep := fun h _ _ => h.elim
+  rotationPath := fun _ _ _ => Path.refl _
+  rotationStep := fun _ _ _ => TriangulatedStep.shift_right_unit _
+  coneStep := fun p => TriangulatedStep.cone_cancel p
+
+/-- With this shift distinguished triangles with two morphisms can't exist, whatever triples are
+called distinguished. -/
+theorem movingShift_no_triangle (T : TriangulatedPaths Int)
+    (hT : T.shiftObj = movingShift.shiftObj) {X Y Z : Int} (h : T.distinguished X Y Z)
+    (f : Path X Y) (g : Path Y Z) : False :=
+  T.no_triangle_of_moving_shift (fun n h' => by
+    rw [hT] at h'
+    have h2 : n + 1 = n := h'
+    omega) h f g
+
+/-! ## Classes -/
+
+section Classes
+
+variable {K : Type u} [AddCommGroup K]
+
+/-- The classes of the objects of a triangle: the middle one is the sum of the others. -/
+structure ClassTriangle (x y z : K) where
+  /-- The relation. -/
+  relation : Path y (x + z)
+
+/-- Rotation: the triangle `Y → Z → X[1]`, where the shift is the negation. -/
+noncomputable def ClassTriangle.rotate {x y z : K} (t : ClassTriangle x y z) :
+    ClassTriangle y z (-x) :=
+  ⟨Path.stepChain (by rw [t.relation.toEq]; abel)⟩
+
+/-- The octahedral axiom: the cones of two morphisms and of their composite are a triangle. -/
+noncomputable def ClassTriangle.octahedral {x y z a b c : K} (f : ClassTriangle x y a)
+    (g : ClassTriangle y z b) (gf : ClassTriangle x z c) : ClassTriangle a c b :=
+  ⟨Path.stepChain (by
+    have h1 := f.relation.toEq
+    have h2 := g.relation.toEq
+    have h3 := gf.relation.toEq
+    rw [h2, h1, add_assoc] at h3
+    exact (add_left_cancel h3).symm)⟩
+
+/-- The cone is determined by the other two objects. -/
+noncomputable def ClassTriangle.cone {x y z z' : K} (t : ClassTriangle x y z)
+    (t' : ClassTriangle x y z') : Path z z' :=
+  Path.stepChain (add_left_cancel (t.relation.toEq.symm.trans t'.relation.toEq))
+
+/-- Without the sign the rotated triple isn't a triangle: from `1 = 1 + 0` one would get
+`0 = 1 + 1`. -/
+theorem rotation_needs_sign :
+    Nonempty (ClassTriangle (1 : Int) 1 0) ∧ IsEmpty (ClassTriangle (1 : Int) 0 1) :=
+  ⟨⟨⟨Path.stepChain (by decide)⟩⟩, ⟨fun t => absurd t.relation.toEq (by decide)⟩⟩
+
+end Classes
 
 end DerivedCategories
 end ComputationalPaths

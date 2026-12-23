@@ -41,7 +41,7 @@ noncomputable def rweq_of_breuil_kisin_step {M : Type v} {x y : M}
 
 /-- Breuil-Kisin module data over a prism with explicit path witnesses. -/
 structure BreuilKisinModulePathData
-    (A : Type u) (M : Type v) (P : PrismPathData A) where
+    {p : Nat} (A : Type u) [CommRing A] (M : Type v) (P : PrismPathData p A) where
   scalar : A → M → M
   phiModule : M → M
   twist : M → M
@@ -73,7 +73,7 @@ structure BreuilKisinModulePathData
 
 namespace BreuilKisinModulePathData
 
-variable {A : Type u} {M : Type v} {P : PrismPathData A}
+variable {p : Nat} {A : Type u} [CommRing A] {M : Type v} {P : PrismPathData p A}
 variable (B : BreuilKisinModulePathData A M P)
 
 noncomputable def linearity_rweq (a : A) (m : M) :
@@ -100,7 +100,7 @@ noncomputable def generatorBaseChange (m : M) :
     Path
       (B.scalar (P.frobenius P.idealGenerator) (B.phiModule m))
       (B.scalar P.idealGenerator (B.phiModule m)) :=
-  Path.congrArg (fun a => B.scalar a (B.phiModule m)) P.prismConditionPath
+  Path.congrArg (fun a => B.scalar a (B.phiModule m)) P.generatorFixedPath
 
 /-- Generator action after Frobenius base-change. -/
 noncomputable def frobeniusGeneratorAction (m : M) :

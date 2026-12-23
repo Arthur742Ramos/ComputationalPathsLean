@@ -1,15 +1,37 @@
-/-
-# Čech descent and hypercover coherence via computational paths
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Basic
+import Mathlib.Algebra.Group.Units.Basic
+import Mathlib.Algebra.Ring.Int.Units
+import Mathlib.Data.Fin.VecNotation
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Group
 
-This module packages Čech nerve descent and hypercover data with
-computational-path witnesses. The Čech complex arises from a covering
-family and encodes gluing conditions; hypercovers generalize this to
-higher-dimensional descent. All coherence is tracked by `Path`, `Step`,
-and `RwEq`.
+/-!
+# Čech descent via computational paths
+
+Gluing for a cover of a type by subsets. Sections that agree on the overlaps come from
+exactly one function. Objects are glued with transition functions, for which the cocycle
+condition on the triple overlaps is needed.
+
+## Key Results
+
+- `Cover`: a family of subsets that cover a type
+- `glue`, `gluePath`, `glue_unique`: gluing of sections
+- `no_datum`: sections that disagree on an overlap can't be glued
+- `TransitionData`: transition functions with the cocycle condition
+- `trivialization`: transition functions are trivial if no continuity is asked for
+- `arcs`, `no_triple_overlap`: three points covered by three subsets that overlap in pairs, the
+  combinatorial pattern of a circle covered by three arcs
+- `circle_trivial_iff`: three group elements, one for each overlap in this pattern, come from
+  one element for each subset exactly if their product is 1
+- `moebius_not_trivial`: the elements 1, 1, -1, the signs of the Möbius band, don't
+
+The last two are statements about groups. No topological circle or bundle is constructed.
+
+## References
+
+- Bott and Tu, "Differential Forms in Algebraic Topology", §8
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Descent.PathCoherence
 
 namespace ComputationalPaths
 namespace Descent
@@ -17,225 +39,140 @@ namespace CechDescent
 
 open Path
 
-universe u v
+universe u v w
 
-/-- Covering family data with restriction maps and explicit path
-witnesses for the compatibility conditions. -/
-structure CoveringData (X : Type u) (Idx : Type v) where
-  /-- Open sets / patches. -/
-  patch : Idx → Type u
-  /-- Restriction to a patch. -/
-  restrict : (i : Idx) → X → patch i
-  /-- Double overlap: patch i ×_X patch j. -/
-  overlap : Idx → Idx → Type u
-  /-- Projection from overlap to first patch. -/
-  pr₁ : {i j : Idx} → overlap i j → patch i
-  /-- Projection from overlap to second patch. -/
-  pr₂ : {i j : Idx} → overlap i j → patch j
-  /-- Symmetry of overlaps. -/
-  overlapSymm : {i j : Idx} → overlap i j → overlap j i
-  /-- Symmetry swaps projections (first direction). -/
-  pr_symm₁ : {i j : Idx} → (x : overlap i j) →
-    Path (pr₁ (overlapSymm x)) (pr₂ x)
-  /-- Symmetry swaps projections (second direction). -/
-  pr_symm₂ : {i j : Idx} → (x : overlap i j) →
-    Path (pr₂ (overlapSymm x)) (pr₁ x)
-  /-- Symmetry-symmetry is identity. -/
-  overlapSymm_symm : {i j : Idx} → (x : overlap i j) →
-    Path (overlapSymm (overlapSymm x)) x
+/-- A family of subsets of `X` that cover it. -/
+structure Cover (X : Type u) (I : Type v) where
+  /-- The points of each subset. -/
+  mem : I → X → Prop
+  /-- Every point is in one of them. -/
+  covers : ∀ x, ∃ i, mem i x
 
-namespace CoveringData
+variable {X : Type u} {I : Type v} {F : Type w}
 
-variable {X : Type u} {Idx : Type v} (C : CoveringData X Idx)
+/-! ## Gluing of functions -/
 
-/-- overlapSymm_symm right-cancels. -/
-noncomputable def overlapSymm_symm_cancel_right {i j : Idx} (x : C.overlap i j) :
-    RwEq (Path.trans (C.overlapSymm_symm x) (Path.symm (C.overlapSymm_symm x)))
-         (Path.refl _) :=
-  rweq_cmpA_inv_right (C.overlapSymm_symm x)
+/-- Sections on the subsets that agree on the overlaps. -/
+structure CechDescentDatum (C : Cover X I) (F : Type w) where
+  /-- The section on each subset. -/
+  section_ : (i : I) → {x // C.mem i x} → F
+  /-- They agree on the overlaps. -/
+  gluing : ∀ i j x (hi : C.mem i x) (hj : C.mem j x),
+    Path (section_ i ⟨x, hi⟩) (section_ j ⟨x, hj⟩)
 
-/-- overlapSymm_symm left-cancels. -/
-noncomputable def overlapSymm_symm_cancel_left {i j : Idx} (x : C.overlap i j) :
-    RwEq (Path.trans (Path.symm (C.overlapSymm_symm x)) (C.overlapSymm_symm x))
-         (Path.refl _) :=
-  rweq_cmpA_inv_left (C.overlapSymm_symm x)
+/-- The restrictions of a function. -/
+noncomputable def restrict (C : Cover X I) (g : X → F) : CechDescentDatum C F where
+  section_ := fun _ x => g x.1
+  gluing := fun _ _ x _ _ => Path.refl (g x)
 
-/-- overlapSymm_symm right-unit. -/
-noncomputable def overlapSymm_symm_refl_right {i j : Idx} (x : C.overlap i j) :
-    RwEq (Path.trans (C.overlapSymm_symm x) (Path.refl _))
-         (C.overlapSymm_symm x) :=
-  rweq_cmpA_refl_right (C.overlapSymm_symm x)
+/-- The function that a datum glues to. -/
+noncomputable def glue {C : Cover X I} (D : CechDescentDatum C F) (x : X) : F :=
+  D.section_ (C.covers x).choose ⟨x, (C.covers x).choose_spec⟩
 
-/-- overlapSymm_symm left-unit. -/
-noncomputable def overlapSymm_symm_refl_left {i j : Idx} (x : C.overlap i j) :
-    RwEq (Path.trans (Path.refl _) (C.overlapSymm_symm x))
-         (C.overlapSymm_symm x) :=
-  rweq_cmpA_refl_left (C.overlapSymm_symm x)
+/-- It restricts to the given sections. -/
+noncomputable def gluePath {C : Cover X I} (D : CechDescentDatum C F) (i : I)
+    (x : {x // C.mem i x}) : Path (glue D x.1) (D.section_ i x) :=
+  D.gluing _ i x.1 _ x.2
 
-/-- overlapSymm_symm involution (double-symm). -/
-noncomputable def overlapSymm_symm_involution {i j : Idx} (x : C.overlap i j) :
-    RwEq (Path.symm (Path.symm (C.overlapSymm_symm x)))
-         (C.overlapSymm_symm x) :=
-  rweq_ss (C.overlapSymm_symm x)
+/-- It is the only one. -/
+theorem glue_unique {C : Cover X I} (D : CechDescentDatum C F) (g : X → F)
+    (hg : ∀ i x, g x.1 = D.section_ i x) : g = glue D :=
+  funext fun x => hg (C.covers x).choose ⟨x, (C.covers x).choose_spec⟩
 
-end CoveringData
+/-- The restrictions of a function glue to the function. -/
+noncomputable def glueRestrict (C : Cover X I) (g : X → F) : Path (glue (restrict C g)) g :=
+  Path.refl g
 
-/-- Čech descent datum: sections on overlaps with gluing coherence. -/
-structure CechDescentDatum (X : Type u) (Idx : Type v)
-    (C : CoveringData X Idx) (F : Type u) where
-  /-- Local section on each patch. -/
-  section_ : (i : Idx) → C.patch i → F
-  /-- Gluing condition: sections agree on overlaps. -/
-  gluing : {i j : Idx} → (x : C.overlap i j) →
-    Path (section_ i (C.pr₁ x)) (section_ j (C.pr₂ x))
-  /-- Symmetry coherence: gluing is coherent with overlap symmetry. -/
-  gluing_symm_coherent : {i j : Idx} → (x : C.overlap i j) →
-    RwEq (Path.symm (gluing x))
-         (Path.trans (Path.congrArg (section_ j) (Path.symm (C.pr_symm₁ x)))
-                     (Path.trans (gluing (C.overlapSymm x))
-                                 (Path.congrArg (section_ i) (C.pr_symm₂ x))))
+/-- Two different values at a point of an overlap: there is no datum with these sections. -/
+theorem no_datum (C : Cover X I) (s : (i : I) → {x // C.mem i x} → F) {i j : I} {x : X}
+    (hi : C.mem i x) (hj : C.mem j x) (h : s i ⟨x, hi⟩ ≠ s j ⟨x, hj⟩) :
+    ¬ ∃ D : CechDescentDatum C F, D.section_ = s := by
+  rintro ⟨D, rfl⟩
+  exact h (D.gluing i j x hi hj).toEq
 
-namespace CechDescentDatum
+/-! ## Gluing of objects -/
 
-variable {X : Type u} {Idx : Type v} {C : CoveringData X Idx} {F : Type u}
-         (D : CechDescentDatum X Idx C F)
+variable {G : Type w} [Group G]
 
-/-- Gluing right-cancels. -/
-noncomputable def gluing_cancel_right {i j : Idx} (x : C.overlap i j) :
-    RwEq (Path.trans (D.gluing x) (Path.symm (D.gluing x)))
-         (Path.refl _) :=
-  rweq_cmpA_inv_right (D.gluing x)
+/-- Transition functions with values in a group. -/
+structure TransitionData (C : Cover X I) (G : Type w) [Group G] where
+  /-- The transition function on an overlap. -/
+  g : I → I → X → G
+  /-- The cocycle condition on the triple overlaps. -/
+  cocycle : ∀ i j k x, C.mem i x → C.mem j x → C.mem k x → Path (g i j x * g j k x) (g i k x)
 
-/-- Gluing left-cancels. -/
-noncomputable def gluing_cancel_left {i j : Idx} (x : C.overlap i j) :
-    RwEq (Path.trans (Path.symm (D.gluing x)) (D.gluing x))
-         (Path.refl _) :=
-  rweq_cmpA_inv_left (D.gluing x)
+namespace TransitionData
 
-/-- Gluing right-unit. -/
-noncomputable def gluing_refl_right {i j : Idx} (x : C.overlap i j) :
-    RwEq (Path.trans (D.gluing x) (Path.refl _))
-         (D.gluing x) :=
-  rweq_cmpA_refl_right (D.gluing x)
+variable {C : Cover X I} (T : TransitionData C G)
 
-/-- Gluing left-unit. -/
-noncomputable def gluing_refl_left {i j : Idx} (x : C.overlap i j) :
-    RwEq (Path.trans (Path.refl _) (D.gluing x))
-         (D.gluing x) :=
-  rweq_cmpA_refl_left (D.gluing x)
+/-- The transition function from a subset to itself is 1. -/
+noncomputable def selfPath (i : I) (x : X) (hi : C.mem i x) : Path (T.g i i x) 1 :=
+  Path.stepChain (mul_eq_left.1 (T.cocycle i i i x hi hi hi).toEq)
 
-/-- Gluing symm-symm. -/
-noncomputable def gluing_symm_symm {i j : Idx} (x : C.overlap i j) :
-    RwEq (Path.symm (Path.symm (D.gluing x)))
-         (D.gluing x) :=
-  rweq_ss (D.gluing x)
+/-- The transition function in the other direction is the inverse. -/
+noncomputable def inversePath (i j : I) (x : X) (hi : C.mem i x) (hj : C.mem j x) :
+    Path (T.g j i x) (T.g i j x)⁻¹ :=
+  Path.stepChain (eq_inv_of_mul_eq_one_right
+    ((T.cocycle i j i x hi hj hi).toEq.trans (T.selfPath i x hi).toEq))
 
-end CechDescentDatum
+/-- Transition functions are trivial if the trivialization may be any function: it is the
+transition function to a chosen subset at each point. -/
+theorem trivialization : ∃ h : I → X → G, ∀ i j x, C.mem i x → C.mem j x →
+    T.g i j x = h i x * (h j x)⁻¹ := by
+  refine ⟨fun i x => T.g i (C.covers x).choose x, fun i j x hi hj => ?_⟩
+  have hk := (C.covers x).choose_spec
+  rw [← (T.inversePath j _ x hj hk).toEq]
+  exact (T.cocycle i _ j x hi hk hj).toEq.symm
 
-/-- Triple overlap data for the Čech 2-cocycle condition. -/
-structure TripleOverlapData (X : Type u) (Idx : Type v)
-    (C : CoveringData X Idx) where
-  /-- Triple overlaps. -/
-  triple : Idx → Idx → Idx → Type u
-  /-- Projections to double overlaps. -/
-  pr₁₂ : {i j k : Idx} → triple i j k → C.overlap i j
-  pr₂₃ : {i j k : Idx} → triple i j k → C.overlap j k
-  pr₁₃ : {i j k : Idx} → triple i j k → C.overlap i k
-  /-- Coherence: pr₂ of pr₁₂ equals pr₁ of pr₂₃ (middle index). -/
-  pr_coherence_mid : {i j k : Idx} → (x : triple i j k) →
-    Path (C.pr₂ (pr₁₂ x)) (C.pr₁ (pr₂₃ x))
-  /-- Coherence: pr₁ of pr₁₂ equals pr₁ of pr₁₃. -/
-  pr_coherence_start : {i j k : Idx} → (x : triple i j k) →
-    Path (C.pr₁ (pr₁₂ x)) (C.pr₁ (pr₁₃ x))
-  /-- Coherence: pr₂ of pr₂₃ equals pr₂ of pr₁₃. -/
-  pr_coherence_end : {i j k : Idx} → (x : triple i j k) →
-    Path (C.pr₂ (pr₂₃ x)) (C.pr₂ (pr₁₃ x))
+end TransitionData
 
-/-- Čech 2-cocycle condition with path-level coherence. -/
-structure CechCocycleCondition (X : Type u) (Idx : Type v)
-    (C : CoveringData X Idx) (T : TripleOverlapData X Idx C)
-    (F : Type u) (D : CechDescentDatum X Idx C F) where
-  /-- Cocycle: transport of (g_{ij} ∘ coherence ∘ g_{jk}) equals g_{ik}. -/
-  cocycle : {i j k : Idx} → (x : T.triple i j k) →
-    RwEq (Path.trans (Path.congrArg (D.section_ i) (Path.symm (T.pr_coherence_start x)))
-           (Path.trans (D.gluing (T.pr₁₂ x))
-             (Path.trans (Path.congrArg (D.section_ j) (T.pr_coherence_mid x))
-               (Path.trans (D.gluing (T.pr₂₃ x))
-                 (Path.congrArg (D.section_ k) (T.pr_coherence_end x))))))
-         (D.gluing (T.pr₁₃ x))
+/-! ## The pattern of a circle covered by three arcs -/
 
-namespace CechCocycleCondition
+/-- Three points covered by three subsets: the subset `i` contains the points `i` and `i + 1`.
+Any two subsets have one point in common, and no point is in all three, as for three arcs that
+cover a circle. -/
+def arcs : Cover (Fin 3) (Fin 3) where
+  mem := fun i x => x = i ∨ x = i + 1
+  covers := fun x => ⟨x, Or.inl rfl⟩
 
-variable {X : Type u} {Idx : Type v} {C : CoveringData X Idx}
-         {T : TripleOverlapData X Idx C} {F : Type u}
-         {D : CechDescentDatum X Idx C F}
+/-- The group calculation for constant transition functions on three arcs: elements `a`, `b`, `c`
+for the overlaps of the arcs 0 and 1, 1 and 2, and 2 and 0 are quotients of three elements
+`h 0`, `h 1`, `h 2`, one for each arc, exactly if their product is 1. The theorem is about
+elements of a group; it doesn't construct `TransitionData` for `arcs`. -/
+theorem circle_trivial_iff (a b c : G) :
+    (∃ h : Fin 3 → G, a = h 0 * (h 1)⁻¹ ∧ b = h 1 * (h 2)⁻¹ ∧ c = h 2 * (h 0)⁻¹) ↔
+      a * b * c = 1 := by
+  constructor
+  · rintro ⟨h, rfl, rfl, rfl⟩
+    group
+  · intro h
+    refine ⟨![1, a⁻¹, c], ?_, ?_, ?_⟩
+    · show a = 1 * (a⁻¹)⁻¹
+      rw [inv_inv, one_mul]
+    · show b = a⁻¹ * c⁻¹
+      rw [eq_inv_mul_iff_mul_eq, ← mul_eq_one_iff_eq_inv]
+      exact h
+    · show c = c * 1⁻¹
+      rw [inv_one, mul_one]
 
-/-- Cocycle composed with unit is still cocycle. -/
-noncomputable def cocycle_refl_right {i j k : Idx} (x : T.triple i j k) :
-    RwEq (Path.trans (D.gluing (T.pr₁₃ x)) (Path.refl _))
-         (D.gluing (T.pr₁₃ x)) :=
-  rweq_cmpA_refl_right (D.gluing (T.pr₁₃ x))
+/-- No point is in all three subsets. -/
+theorem no_triple_overlap : ¬ ∃ x : Fin 3, ∀ i, arcs.mem i x := by
+  unfold arcs
+  decide
 
-end CechCocycleCondition
+/-- The signs 1, 1, -1, as for the Möbius band, don't come from one constant sign for each arc.
+This is the combinatorial obstruction to a constant trivialization, not a statement about the
+topological bundle. -/
+theorem moebius_not_trivial : ¬ ∃ h : Fin 3 → ℤˣ,
+    1 = h 0 * (h 1)⁻¹ ∧ 1 = h 1 * (h 2)⁻¹ ∧ -1 = h 2 * (h 0)⁻¹ := by
+  rw [circle_trivial_iff]
+  decide
 
-/-- Hypercover data: higher-dimensional extension of Čech descent. -/
-structure HypercoverData (X : Type u) (Idx : Type v)
-    (C : CoveringData X Idx) where
-  /-- n-fold overlap at each cosimplicial level. -/
-  level : Nat → Type u
-  /-- Coface maps between levels. -/
-  coface : (n : Nat) → Fin (n + 2) → level n → level (n + 1)
-  /-- Codegeneracy maps between levels. -/
-  codegen : (n : Nat) → Fin (n + 1) → level (n + 1) → level n
-  /-- Cosimplicial identity: coface commutation. -/
-  coface_comm : (n : Nat) → (i j : Fin (n + 2)) → (x : level n) →
-    i.val ≤ j.val →
-    Path (coface (n + 1) i.castSucc (coface n j x))
-         (coface (n + 1) j.succ (coface n i x))
-
-namespace HypercoverData
-
-variable {X : Type u} {Idx : Type v} {C : CoveringData X Idx}
-         (H : HypercoverData X Idx C)
-
-/-- Coface commutation right-cancels. -/
-noncomputable def coface_comm_cancel_right (n : Nat) (i j : Fin (n + 2))
-    (x : H.level n) (h : i.val ≤ j.val) :
-    RwEq (Path.trans (H.coface_comm n i j x h)
-                     (Path.symm (H.coface_comm n i j x h)))
-         (Path.refl _) :=
-  rweq_cmpA_inv_right (H.coface_comm n i j x h)
-
-/-- Coface commutation symm-symm. -/
-noncomputable def coface_comm_symm_symm (n : Nat) (i j : Fin (n + 2))
-    (x : H.level n) (h : i.val ≤ j.val) :
-    RwEq (Path.symm (Path.symm (H.coface_comm n i j x h)))
-         (H.coface_comm n i j x h) :=
-  rweq_ss (H.coface_comm n i j x h)
-
-/-- Coface commutation right-unit. -/
-noncomputable def coface_comm_refl_right (n : Nat) (i j : Fin (n + 2))
-    (x : H.level n) (h : i.val ≤ j.val) :
-    RwEq (Path.trans (H.coface_comm n i j x h) (Path.refl _))
-         (H.coface_comm n i j x h) :=
-  rweq_cmpA_refl_right (H.coface_comm n i j x h)
-
-/-- Coface commutation left-unit. -/
-noncomputable def coface_comm_refl_left (n : Nat) (i j : Fin (n + 2))
-    (x : H.level n) (h : i.val ≤ j.val) :
-    RwEq (Path.trans (Path.refl _) (H.coface_comm n i j x h))
-         (H.coface_comm n i j x h) :=
-  rweq_cmpA_refl_left (H.coface_comm n i j x h)
-
-/-- Coface commutation left-cancels. -/
-noncomputable def coface_comm_cancel_left (n : Nat) (i j : Fin (n + 2))
-    (x : H.level n) (h : i.val ≤ j.val) :
-    RwEq (Path.trans (Path.symm (H.coface_comm n i j x h))
-                     (H.coface_comm n i j x h))
-         (Path.refl _) :=
-  rweq_cmpA_inv_left (H.coface_comm n i j x h)
-
-end HypercoverData
+/-- The signs 1, -1, -1 come from one constant sign for each arc. -/
+theorem double_twist_trivial : ∃ h : Fin 3 → ℤˣ,
+    1 = h 0 * (h 1)⁻¹ ∧ -1 = h 1 * (h 2)⁻¹ ∧ -1 = h 2 * (h 0)⁻¹ := by
+  rw [circle_trivial_iff]
+  decide
 
 end CechDescent
 end Descent
