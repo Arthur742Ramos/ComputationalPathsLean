@@ -7,12 +7,12 @@ conjunction and implication, extracts witnesses from proofs built with modus
 ponens, identity and composition, and applies the interpretation to one theorem
 of analysis: a monotone bounded sequence of rationals is Cauchy.
 
-The index from which such a sequence varies by at most `ε` cannot in general be
-computed from the sequence (Specker; not proved here). The interpretation of the
-double negation asks for less: for every `F` an `N` such that the sequence varies
-by at most `ε` on `[N, N + F N]`. This is what Tao calls metastability. Below, `N`
-is found by a search that makes a number of jumps depending on `ε` and the bound
-only.
+An index from which such a sequence varies by at most `ε` cannot in general be
+computed from `ε`, even when the sequence itself is computable (Specker; not
+proved here). The interpretation of the double negation asks for less: for every
+`F` an `N` such that the sequence varies by at most `ε` on `[N, N + F N]`. This is
+called metastability, after Tao. Below, `N` is found by a search; the largest
+number of jumps it can make depends on `ε` and the bound of the sequence only.
 
 ## Main results
 
@@ -23,7 +23,8 @@ only.
 | `dialectica_mp`, `_id`, `_comp`   | Witnesses for modus ponens, identity and composition   |
 | `counterexampleFormula_holds_iff` | The no-counterexample form is classically equivalent   |
 | `metastable_iff_cauchy`           | Metastable for all `ε` and `F` is the same as Cauchy   |
-| `stableIndex_stable`, `_le`       | The search finds a stable interval, within a bound     |
+| `stableIndex_stable`              | On a nondecreasing bounded sequence the search works   |
+| `stableIndex_le`                  | The interval it finds starts within a bound            |
 | `monotoneMetastability`           | The witness it gives for a monotone bounded sequence   |
 | `alternating_not_metastable`      | The sequence 0, 1, 0, 1, … is not metastable           |
 
@@ -45,13 +46,16 @@ open ComputationalPaths.Path
 
 /-! ## Dialectica formulas -/
 
-/-- Dialectica-interpreted formula: ∃x.∀y.A_D(x,y). -/
+/-- Dialectica-interpreted formula: ∃x.∀y.A_D(x,y). In Gödel's interpretation the
+kernel is quantifier-free, hence decidable; here any relation is allowed. -/
 structure DialecticaFormula where
   witnessType : Type
   challengeType : Type
   kernel : witnessType → challengeType → Prop
 
-/-- Dialectica for conjunction. A challenge picks one side and challenges it. -/
+/-- Dialectica for conjunction. A challenge picks one side and challenges it.
+Gödel's clause takes a challenge to each side and asks for both kernels;
+`dialectica_conj_pairs_iff` compares the two. -/
 noncomputable def dialectica_conj (A B : DialecticaFormula) : DialecticaFormula where
   witnessType := A.witnessType × B.witnessType
   challengeType := A.challengeType ⊕ B.challengeType
@@ -106,6 +110,28 @@ noncomputable def dialectica_conj_sound (A B : DialecticaFormula)
     | Sum.inl ca => wA.correct ca
     | Sum.inr cb => wB.correct cb
 
+/-- The evidence for a conjunction at a challenge is the evidence for the side
+that is challenged. This holds by definition. -/
+noncomputable def dialectica_soundness_path {A B : DialecticaFormula}
+    (wA : DialecticaWitness A) (wB : DialecticaWitness B)
+    (c : (dialectica_conj A B).challengeType) :
+    Path ((dialectica_conj_sound A B wA wB).correct c)
+         (match c with
+          | Sum.inl ca => wA.correct ca
+          | Sum.inr cb => wB.correct cb) := by
+  cases c with
+  | inl _ => exact Path.refl _
+  | inr _ => exact Path.refl _
+
+/-- Reflexivity of `RwEq` at the evidence for a conjunction. It says nothing
+about soundness, which is `dialectica_conj_sound`. -/
+noncomputable def dialectica_sound_rweq {A B : DialecticaFormula}
+    (wA : DialecticaWitness A) (wB : DialecticaWitness B)
+    (c : (dialectica_conj A B).challengeType) :
+    RwEq ((dialectica_conj_sound A B wA wB).correct c)
+         ((dialectica_conj_sound A B wA wB).correct c) :=
+  RwEq.refl _
+
 /-- A conjunction holds exactly when both sides hold. -/
 theorem dialectica_conj_holds_iff (A B : DialecticaFormula) :
     (dialectica_conj A B).Holds ↔ A.Holds ∧ B.Holds := by
@@ -117,6 +143,20 @@ theorem dialectica_conj_holds_iff (A B : DialecticaFormula) :
     cases c with
     | inl c => exact ha c
     | inr c => exact hb c
+
+/-- A pair meets every challenge to the conjunction exactly when it meets every
+pair of challenges, as in Gödel's clause, provided both sides have a challenge. -/
+theorem dialectica_conj_pairs_iff (A B : DialecticaFormula)
+    [Nonempty A.challengeType] [Nonempty B.challengeType]
+    (wa : A.witnessType) (wb : B.witnessType) :
+    (∀ c, (dialectica_conj A B).kernel (wa, wb) c) ↔
+      ∀ ca cb, A.kernel wa ca ∧ B.kernel wb cb := by
+  constructor
+  · exact fun h ca cb => ⟨h (.inl ca), h (.inr cb)⟩
+  · intro h c
+    cases c with
+    | inl ca => exact (h ca Classical.ofNonempty).1
+    | inr cb => exact (h Classical.ofNonempty cb).2
 
 /-- `A ∧ B → A`: a challenge to `A` is passed on to the left side. -/
 noncomputable def dialectica_conj_left (A B : DialecticaFormula) :
@@ -154,8 +194,9 @@ noncomputable def dialectica_comp {A B C : DialecticaFormula}
     (fun ⟨wa, cc⟩ h => wBC.holds (wAB.witness.1 wa, cc) (wAB.holds (wa, _) h))
 
 /-- With classical logic, an implication holds exactly when `B` holds if `A` does.
-The two types must be inhabited: a witness of the implication produces a witness
-of `B` and a challenge to `A` even where `A` fails. -/
+The two types are asked to be inhabited because a witness of the implication
+gives a witness of `B` even where `A` fails, and a challenge to `A` even where `B`
+holds. -/
 theorem dialectica_impl_holds_iff (A B : DialecticaFormula)
     [Nonempty B.witnessType] [Nonempty A.challengeType] :
     (dialectica_impl A B).Holds ↔ (A.Holds → B.Holds) := by
@@ -185,9 +226,9 @@ def aboveFormula (k : Nat) : DialecticaFormula where
   challengeType := Nat
   kernel := fun f n => n + k ≤ f n
 
-/-- From "above by 1" to "above by 2" by applying the given function twice. The
-hypothesis is needed at `n` and at `f n`; the challenge map decides which of the
-two instances to ask for. -/
+/-- From "above by 1" to "above by 2" by applying the given function twice. This
+witness needs the hypothesis at `n` and at `f n`; the challenge map decides which
+of the two instances to ask for. -/
 noncomputable def aboveTwice :
     DialecticaWitness (dialectica_impl (aboveFormula 1) (aboveFormula 2)) :=
   .ofForall (D := dialectica_impl (aboveFormula 1) (aboveFormula 2))
@@ -199,14 +240,22 @@ noncomputable def aboveTwice :
     change n + 2 ≤ f (f n)
     split at h <;> omega)
 
-/-- Asking only for the instance at `n` is not enough. -/
+/-- With `n ↦ f (f n)` as the function, asking only for the instance at `n` is not
+enough, and neither is asking only for the instance at `f n`. -/
 theorem aboveTwice_needs_both_instances :
+    (¬ ∀ c, (dialectica_impl (aboveFormula 1) (aboveFormula 2)).kernel
+      (fun f n => f (f n), fun _ n => n) c) ∧
     ¬ ∀ c, (dialectica_impl (aboveFormula 1) (aboveFormula 2)).kernel
-      (fun f n => f (f n), fun _ n => n) c := by
-  intro h
-  have h₀ : (0 : Nat) + 2 ≤ 0 :=
-    h (fun n : Nat => if n = 0 then 1 else 0, (0 : Nat)) (Nat.le_refl 1)
-  omega
+      (fun f n => f (f n), fun f n => f n) c := by
+  constructor
+  · intro h
+    have h₀ : (0 : Nat) + 2 ≤ 0 :=
+      h (fun n : Nat => if n = 0 then 1 else 0, (0 : Nat)) (Nat.le_refl 1)
+    omega
+  · intro h
+    have h₁ : (1 : Nat) + 2 ≤ 1 :=
+      h (fun n : Nat => if n = 0 then 1 else 0, (1 : Nat)) (Nat.le_refl 1)
+    omega
 
 /-- Modus ponens on the successor function gives the function `n ↦ n + 2`. -/
 noncomputable def aboveTwice_succ_path (n : Nat) :
@@ -243,7 +292,7 @@ noncomputable def counterexample_to_doubleNegation {D : DialecticaFormula}
 
 /-- With classical logic, a formula holds exactly when its no-counterexample form
 does. -/
-theorem counterexampleFormula_holds_iff (D : DialecticaFormula) [Nonempty D.challengeType] :
+theorem counterexampleFormula_holds_iff (D : DialecticaFormula) :
     (counterexampleFormula D).Holds ↔ D.Holds := by
   constructor
   · rintro ⟨Φ, h⟩
@@ -304,7 +353,6 @@ theorem metastable_iff_cauchy (a : Nat → Rat) : Metastable a ↔ IsCauchy a :=
   have h : ∀ ε, (∀ F : Nat → Nat, ∃ N, StableOn a ε N (F N)) ↔
       ∃ N, ∀ m n, N ≤ m → N ≤ n → a m - a n ≤ ε := by
     intro ε
-    haveI : Nonempty (cauchyFormula a ε).challengeType := ⟨(0 : Nat)⟩
     rw [← metastabilityFormula_holds_iff, ← cauchyFormula_holds_iff]
     exact counterexampleFormula_holds_iff _
   constructor

@@ -39,6 +39,8 @@ namespace Path
 namespace Logic
 namespace ResolutionPaths
 
+universe u
+
 /-! ## Literals and clauses -/
 
 /-- A literal is a positive or negative atom. -/
@@ -328,8 +330,9 @@ theorem refutation_iff_unsatisfiable (S : ClauseSet) :
 
 /-! ## Unit propagation -/
 
-/-- Unit propagation of `l`: drop the literal `l.negate`, which is false once `l`
-is true. -/
+/-- Unit propagation of `l` in one clause: drop the literal `l.negate`, which is
+false once `l` is true. Solvers also delete the clauses that contain `l`; that
+second rule is not part of this function. -/
 noncomputable def unitPropagate (c : Clause) (l : Literal) : Clause :=
   c.filter (· != l.negate)
 
@@ -398,6 +401,52 @@ theorem Satisfies.of_subsumes {v : Valuation} {c₁ c₂ : Clause}
     (h : Satisfies v c₁) (hs : subsumes c₁ c₂) : Satisfies v c₂ := by
   obtain ⟨l, hl, hv⟩ := h
   exact ⟨l, hs l hl, hv⟩
+
+/-! ## Paths between clauses
+
+These are the general laws of `congrArg` and `transport`, stated for clauses. They
+say nothing about resolution. -/
+
+/-- An equality of clauses can be followed by a subsumption. -/
+theorem subsumes_congrArg (c₁ c₂ c₃ : Clause)
+    (p : Path c₁ c₂) (h : subsumes c₂ c₃) :
+    subsumes c₁ c₃ := by
+  cases p with | mk _ proof => cases proof; exact h
+
+/-- Reflexivity at the image of a path under unit propagation. -/
+theorem congrArg_unit_prop (c₁ c₂ : Clause) (l : Literal)
+    (p : Path c₁ c₂) :
+    Path.congrArg (fun c => unitPropagate c l) p =
+      Path.congrArg (fun c => unitPropagate c l) p := rfl
+
+/-- `congrArg` distributes over `trans`. -/
+theorem congrArg_trans_clause (f : Clause → Clause)
+    (c₁ c₂ c₃ : Clause) (p : Path c₁ c₂) (q : Path c₂ c₃) :
+    Path.congrArg f (Path.trans p q) =
+      Path.trans (Path.congrArg f p) (Path.congrArg f q) := by simp
+
+/-- `congrArg` commutes with `symm`. -/
+theorem congrArg_symm_clause (f : Clause → Clause)
+    (c₁ c₂ : Clause) (p : Path c₁ c₂) :
+    Path.congrArg f (Path.symm p) =
+      Path.symm (Path.congrArg f p) := by simp
+
+/-- Transport along the reflexive path is the identity. -/
+theorem transport_clause_refl (P : Clause → Type u) (c : Clause) (x : P c) :
+    Path.transport (D := P) (Path.refl c) x = x := rfl
+
+/-- Transport along a composite is the composite of the transports. -/
+theorem transport_clause_trans (P : Clause → Type u)
+    (c₁ c₂ c₃ : Clause) (p : Path c₁ c₂) (q : Path c₂ c₃) (x : P c₁) :
+    Path.transport (D := P) (Path.trans p q) x =
+      Path.transport (D := P) q (Path.transport (D := P) p x) := by
+  cases p with
+  | mk _ proof₁ =>
+    cases proof₁
+    cases q with
+    | mk _ proof₂ =>
+      cases proof₂
+      rfl
 
 /-! ## An example on two atoms -/
 
