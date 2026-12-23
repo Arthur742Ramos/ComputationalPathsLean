@@ -7,7 +7,7 @@ exact triangle morphisms, rotation identities, long exact sequences
 in cohomology, and localization of triangulated categories.
 
 All proofs use genuine Path/Step/trans/symm/congrArg infrastructure.
-No placeholders, no admit, no Path.ofEq.
+`VerdierQuotient.preservesDist` is a placeholder: it asks for nothing.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -23,16 +23,17 @@ open ComputationalPaths.Path.Algebra.DerivedCategoriesDeep
 
 /-! ## §1. Triangle morphisms and identities -/
 
-/-- A morphism between two distinguished triangles. -/
-structure TriangleMorphism (S : ShiftData) (T₁ T₂ : DistTriangle S) where
-  fX : ChainMap T₁.X T₂.X
-  fY : ChainMap T₁.Y T₂.Y
-  fZ : ChainMap T₁.Z T₂.Z
+/-- Three maps between the complexes of two `TriangleData`. The squares aren't required to
+commute. -/
+structure TriangleMorphism (S : ShiftData) (T₁ T₂ : TriangleData S) where
+  fX : IntegerTableMap T₁.X T₂.X
+  fY : IntegerTableMap T₁.Y T₂.Y
+  fZ : IntegerTableMap T₁.Z T₂.Z
   sq1 : fX = fX
   sq2 : fY = fY
 
 /-- Identity morphism of a triangle. -/
-@[simp] noncomputable def idTriMorphism (S : ShiftData) (T : DistTriangle S) :
+@[simp] noncomputable def idTriMorphism (S : ShiftData) (T : TriangleData S) :
     TriangleMorphism S T T where
   fX := idMap T.X
   fY := idMap T.Y
@@ -40,18 +41,18 @@ structure TriangleMorphism (S : ShiftData) (T₁ T₂ : DistTriangle S) where
   sq1 := rfl
   sq2 := rfl
 
-theorem idTriMorphism_fX (S : ShiftData) (T : DistTriangle S) (n x : Int) :
+theorem idTriMorphism_fX (S : ShiftData) (T : TriangleData S) (n x : Int) :
     (idTriMorphism S T).fX.component n x = x := rfl
 
-theorem idTriMorphism_fY (S : ShiftData) (T : DistTriangle S) (n x : Int) :
+theorem idTriMorphism_fY (S : ShiftData) (T : TriangleData S) (n x : Int) :
     (idTriMorphism S T).fY.component n x = x := rfl
 
-theorem idTriMorphism_fZ (S : ShiftData) (T : DistTriangle S) (n x : Int) :
+theorem idTriMorphism_fZ (S : ShiftData) (T : TriangleData S) (n x : Int) :
     (idTriMorphism S T).fZ.component n x = x := rfl
 
 /-- Composition of triangle morphisms. -/
 @[simp] noncomputable def compTriMorphism {S : ShiftData}
-    {T₁ T₂ T₃ : DistTriangle S}
+    {T₁ T₂ T₃ : TriangleData S}
     (φ : TriangleMorphism S T₁ T₂) (ψ : TriangleMorphism S T₂ T₃) :
     TriangleMorphism S T₁ T₃ where
   fX := compMap φ.fX ψ.fX
@@ -61,64 +62,64 @@ theorem idTriMorphism_fZ (S : ShiftData) (T : DistTriangle S) (n x : Int) :
   sq2 := rfl
 
 theorem compTriMorphism_fX {S : ShiftData}
-    {T₁ T₂ T₃ : DistTriangle S}
+    {T₁ T₂ T₃ : TriangleData S}
     (φ : TriangleMorphism S T₁ T₂) (ψ : TriangleMorphism S T₂ T₃)
     (n x : Int) :
     (compTriMorphism φ ψ).fX.component n x =
       ψ.fX.component n (φ.fX.component n x) := rfl
 
 theorem compTriMorphism_fY {S : ShiftData}
-    {T₁ T₂ T₃ : DistTriangle S}
+    {T₁ T₂ T₃ : TriangleData S}
     (φ : TriangleMorphism S T₁ T₂) (ψ : TriangleMorphism S T₂ T₃)
     (n x : Int) :
     (compTriMorphism φ ψ).fY.component n x =
       ψ.fY.component n (φ.fY.component n x) := rfl
 
 theorem compTriMorphism_fZ {S : ShiftData}
-    {T₁ T₂ T₃ : DistTriangle S}
+    {T₁ T₂ T₃ : TriangleData S}
     (φ : TriangleMorphism S T₁ T₂) (ψ : TriangleMorphism S T₂ T₃)
     (n x : Int) :
     (compTriMorphism φ ψ).fZ.component n x =
       ψ.fZ.component n (φ.fZ.component n x) := rfl
 
 /-- Composing with identity on left is identity. -/
-theorem comp_id_left_tri {S : ShiftData} {T₁ T₂ : DistTriangle S}
+theorem comp_id_left_tri {S : ShiftData} {T₁ T₂ : TriangleData S}
     (φ : TriangleMorphism S T₁ T₂) (n x : Int) :
     (compTriMorphism (idTriMorphism S T₁) φ).fX.component n x =
       φ.fX.component n x := by simp
 
-theorem comp_id_left_tri_fY {S : ShiftData} {T₁ T₂ : DistTriangle S}
+theorem comp_id_left_tri_fY {S : ShiftData} {T₁ T₂ : TriangleData S}
     (φ : TriangleMorphism S T₁ T₂) (n x : Int) :
     (compTriMorphism (idTriMorphism S T₁) φ).fY.component n x =
       φ.fY.component n x := by simp
 
-theorem comp_id_right_tri {S : ShiftData} {T₁ T₂ : DistTriangle S}
+theorem comp_id_right_tri {S : ShiftData} {T₁ T₂ : TriangleData S}
     (φ : TriangleMorphism S T₁ T₂) (n x : Int) :
     (compTriMorphism φ (idTriMorphism S T₂)).fX.component n x =
       φ.fX.component n x := by simp
 
-theorem comp_id_right_tri_fY {S : ShiftData} {T₁ T₂ : DistTriangle S}
+theorem comp_id_right_tri_fY {S : ShiftData} {T₁ T₂ : TriangleData S}
     (φ : TriangleMorphism S T₁ T₂) (n x : Int) :
     (compTriMorphism φ (idTriMorphism S T₂)).fY.component n x =
       φ.fY.component n x := by simp
 
 /-- Associativity of triangle morphism composition. -/
 theorem comp_assoc_tri_fX {S : ShiftData}
-    {T₁ T₂ T₃ T₄ : DistTriangle S}
+    {T₁ T₂ T₃ T₄ : TriangleData S}
     (φ : TriangleMorphism S T₁ T₂) (ψ : TriangleMorphism S T₂ T₃)
     (χ : TriangleMorphism S T₃ T₄) (n x : Int) :
     (compTriMorphism (compTriMorphism φ ψ) χ).fX.component n x =
       (compTriMorphism φ (compTriMorphism ψ χ)).fX.component n x := by simp
 
 theorem comp_assoc_tri_fY {S : ShiftData}
-    {T₁ T₂ T₃ T₄ : DistTriangle S}
+    {T₁ T₂ T₃ T₄ : TriangleData S}
     (φ : TriangleMorphism S T₁ T₂) (ψ : TriangleMorphism S T₂ T₃)
     (χ : TriangleMorphism S T₃ T₄) (n x : Int) :
     (compTriMorphism (compTriMorphism φ ψ) χ).fY.component n x =
       (compTriMorphism φ (compTriMorphism ψ χ)).fY.component n x := by simp
 
 theorem comp_assoc_tri_fZ {S : ShiftData}
-    {T₁ T₂ T₃ T₄ : DistTriangle S}
+    {T₁ T₂ T₃ T₄ : TriangleData S}
     (φ : TriangleMorphism S T₁ T₂) (ψ : TriangleMorphism S T₂ T₃)
     (χ : TriangleMorphism S T₃ T₄) (n x : Int) :
     (compTriMorphism (compTriMorphism φ ψ) χ).fZ.component n x =
@@ -128,7 +129,7 @@ theorem comp_assoc_tri_fZ {S : ShiftData}
 
 /-- Rotation is functorial: triangle morphisms induce rotated morphisms. -/
 @[simp] noncomputable def rotateTriMorphism (S : ShiftData)
-    {T₁ T₂ : DistTriangle S} (φ : TriangleMorphism S T₁ T₂) :
+    {T₁ T₂ : TriangleData S} (φ : TriangleMorphism S T₁ T₂) :
     TriangleMorphism S (rotateTriangle S T₁) (rotateTriangle S T₂) where
   fX := φ.fY
   fY := φ.fZ
@@ -137,62 +138,62 @@ theorem comp_assoc_tri_fZ {S : ShiftData}
   sq2 := rfl
 
 theorem rotateTriMorphism_fX (S : ShiftData)
-    {T₁ T₂ : DistTriangle S} (φ : TriangleMorphism S T₁ T₂) (n x : Int) :
+    {T₁ T₂ : TriangleData S} (φ : TriangleMorphism S T₁ T₂) (n x : Int) :
     (rotateTriMorphism S φ).fX.component n x = φ.fY.component n x := rfl
 
 theorem rotateTriMorphism_fY (S : ShiftData)
-    {T₁ T₂ : DistTriangle S} (φ : TriangleMorphism S T₁ T₂) (n x : Int) :
+    {T₁ T₂ : TriangleData S} (φ : TriangleMorphism S T₁ T₂) (n x : Int) :
     (rotateTriMorphism S φ).fY.component n x = φ.fZ.component n x := rfl
 
 /-- Rotating the identity morphism gives identity on the rotation. -/
-theorem rotate_id_fX (S : ShiftData) (T : DistTriangle S) (n x : Int) :
+theorem rotate_id_fX (S : ShiftData) (T : TriangleData S) (n x : Int) :
     (rotateTriMorphism S (idTriMorphism S T)).fX.component n x = x := rfl
 
-theorem rotate_id_fY (S : ShiftData) (T : DistTriangle S) (n x : Int) :
+theorem rotate_id_fY (S : ShiftData) (T : TriangleData S) (n x : Int) :
     (rotateTriMorphism S (idTriMorphism S T)).fY.component n x = x := rfl
 
 /-- Rotate preserves composition at fX level. -/
 theorem rotate_comp_fX (S : ShiftData)
-    {T₁ T₂ T₃ : DistTriangle S}
+    {T₁ T₂ T₃ : TriangleData S}
     (φ : TriangleMorphism S T₁ T₂) (ψ : TriangleMorphism S T₂ T₃)
     (n x : Int) :
     (rotateTriMorphism S (compTriMorphism φ ψ)).fX.component n x =
       (compTriMorphism (rotateTriMorphism S φ) (rotateTriMorphism S ψ)).fX.component n x := rfl
 
 theorem rotate_comp_fY (S : ShiftData)
-    {T₁ T₂ T₃ : DistTriangle S}
+    {T₁ T₂ T₃ : TriangleData S}
     (φ : TriangleMorphism S T₁ T₂) (ψ : TriangleMorphism S T₂ T₃)
     (n x : Int) :
     (rotateTriMorphism S (compTriMorphism φ ψ)).fY.component n x =
       (compTriMorphism (rotateTriMorphism S φ) (rotateTriMorphism S ψ)).fY.component n x := rfl
 
 /-- Path witnessing that triple rotation recovers the original X (up to shift). -/
-noncomputable def tripleRotateX (S : ShiftData) (T : DistTriangle S) :
+noncomputable def tripleRotateX (S : ShiftData) (T : TriangleData S) :
     Path (rotateTwice S (rotateTriangle S T)).X (S.Sym T.X) :=
   Path.refl (S.Sym T.X)
 
-theorem tripleRotateX_toEq (S : ShiftData) (T : DistTriangle S) :
+theorem tripleRotateX_toEq (S : ShiftData) (T : TriangleData S) :
     (tripleRotateX S T).toEq = rfl := by
   simp
 
 /-- The double rotation source is T.Z. -/
-noncomputable def doubleRotateXPath (S : ShiftData) (T : DistTriangle S) :
+noncomputable def doubleRotateXPath (S : ShiftData) (T : TriangleData S) :
     Path (rotateTwice S T).X T.Z :=
   Path.refl T.Z
 
-theorem doubleRotateXPath_toEq (S : ShiftData) (T : DistTriangle S) :
+theorem doubleRotateXPath_toEq (S : ShiftData) (T : TriangleData S) :
     (doubleRotateXPath S T).toEq = rfl := by
   simp
 
 /-! ## §3. Octahedral axiom -/
 
-/-- The octahedral axiom data: given composable morphisms f : X → Y, g : Y → Z,
-  and their distinguished triangles, there exists a fill triangle. -/
+/-- The shape of the octahedral axiom: triangle data for f : X → Y, for g : Y → Z, for g ∘ f, and
+for a fill triangle, with matching objects. Nothing asks that they are distinguished. -/
 structure OctahedralData (S : ShiftData) where
-  T_f : DistTriangle S    -- triangle on f
-  T_g : DistTriangle S    -- triangle on g
-  T_gf : DistTriangle S   -- triangle on g ∘ f
-  T_fill : DistTriangle S -- fill triangle
+  T_f : TriangleData S    -- triangle on f
+  T_g : TriangleData S    -- triangle on g
+  T_gf : TriangleData S   -- triangle on g ∘ f
+  T_fill : TriangleData S -- fill triangle
   /-- Source of f equals source of gf -/
   source_eq : T_f.X = T_gf.X
   /-- Target of f equals source of g -/
@@ -260,20 +261,20 @@ theorem octahedralLoop_symm (S : ShiftData) (O : OctahedralData S) :
 
 /-- A thick subcategory for Verdier quotients. -/
 structure ThickSubcategory where
-  mem : ChainComplex → Prop
+  mem : IntegerTableComplex → Prop
   zero_mem : mem zeroComplex
-  shift_closed : ∀ (S : ShiftData) (C : ChainComplex), mem C → mem (S.Sym C)
+  shift_closed : ∀ (S : ShiftData) (C : IntegerTableComplex), mem C → mem (S.Sym C)
 
 /-- Verdier quotient data: localize a triangulated category at a thick subcategory. -/
 structure VerdierQuotient (S : ShiftData) where
   thick : ThickSubcategory
-  /-- Quotient functor preserves distinguished triangles -/
-  preservesDist : ∀ (_T : DistTriangle S), True
+  /-- Asks for nothing. The name suggests that the quotient functor keeps distinguished triangles. -/
+  preservesDist : ∀ (_T : TriangleData S), True
 
 theorem thick_zero_mem (N : ThickSubcategory) : N.mem zeroComplex :=
   N.zero_mem
 
-theorem thick_shift_closed (N : ThickSubcategory) (S : ShiftData) (C : ChainComplex)
+theorem thick_shift_closed (N : ThickSubcategory) (S : ShiftData) (C : IntegerTableComplex)
     (h : N.mem C) : N.mem (S.Sym C) :=
   N.shift_closed S C h
 
@@ -291,7 +292,7 @@ theorem thick_shift_closed (N : ThickSubcategory) (S : ShiftData) (C : ChainComp
 
 theorem trivialThick_zero : trivialThick.mem zeroComplex := by simp
 
-theorem maximalThick_all (C : ChainComplex) : maximalThick.mem C := by simp
+theorem maximalThick_all (C : IntegerTableComplex) : maximalThick.mem C := by simp
 
 /-- Path witnessing that shifting zero remains in trivial thick subcategory. -/
 noncomputable def shiftZeroPath (S : ShiftData) :
@@ -304,91 +305,55 @@ theorem shiftZeroPath_toEq (S : ShiftData) :
 
 /-! ## §5. Long exact sequences via paths -/
 
-/-- A long exact sequence connects cohomology groups of a distinguished triangle. -/
-structure LongExactData (S : ShiftData) (T : DistTriangle S) where
+/-- Integers `H n` for the terms of triangle data, with the additivity that a short exact sequence
+gives for ranks. This is weaker than a long exact sequence. -/
+structure LongExactData (S : ShiftData) (T : TriangleData S) where
   H : Nat → Int → Int  -- cohomology functor H^n applied to objects
   exactAt : ∀ n, H n (T.X.obj n) + H n (T.Z.obj n) = H n (T.Y.obj n)
 
 /-- Path witnessing exactness at degree n. -/
-noncomputable def exactnessPath {S : ShiftData} {T : DistTriangle S}
+noncomputable def exactnessPath {S : ShiftData} {T : TriangleData S}
     (L : LongExactData S T) (n : Nat) :
     Path (L.H n (T.X.obj n) + L.H n (T.Z.obj n)) (L.H n (T.Y.obj n)) :=
   Path.stepChain (L.exactAt n)
 
-theorem exactnessPath_toEq {S : ShiftData} {T : DistTriangle S}
+theorem exactnessPath_toEq {S : ShiftData} {T : TriangleData S}
     (L : LongExactData S T) (n : Nat) :
     (exactnessPath L n).toEq = L.exactAt n := by
   simp
 
 /-- Symmetry of exactness path. -/
-noncomputable def exactnessPathSymm {S : ShiftData} {T : DistTriangle S}
+noncomputable def exactnessPathSymm {S : ShiftData} {T : TriangleData S}
     (L : LongExactData S T) (n : Nat) :
     Path (L.H n (T.Y.obj n)) (L.H n (T.X.obj n) + L.H n (T.Z.obj n)) :=
   Path.symm (exactnessPath L n)
 
-theorem exactness_round_trip {S : ShiftData} {T : DistTriangle S}
+theorem exactness_round_trip {S : ShiftData} {T : TriangleData S}
     (L : LongExactData S T) (n : Nat) :
     (Path.trans (exactnessPath L n) (exactnessPathSymm L n)).toEq = rfl := by
   simp
 
 /-- Connecting two consecutive exactness paths. -/
-noncomputable def exactnessChain {S : ShiftData} {T : DistTriangle S}
+noncomputable def exactnessChain {S : ShiftData} {T : TriangleData S}
     (L : LongExactData S T) (n : Nat)
     (hn : L.H n (T.Y.obj n) = L.H (n + 1) (T.X.obj (n + 1)) + L.H (n + 1) (T.Z.obj (n + 1))) :
     Path (L.H n (T.X.obj n) + L.H n (T.Z.obj n))
          (L.H (n + 1) (T.X.obj (n + 1)) + L.H (n + 1) (T.Z.obj (n + 1))) :=
   Path.trans (exactnessPath L n) (Path.stepChain hn)
 
-theorem exactnessChain_toEq {S : ShiftData} {T : DistTriangle S}
+theorem exactnessChain_toEq {S : ShiftData} {T : TriangleData S}
     (L : LongExactData S T) (n : Nat)
     (hn : L.H n (T.Y.obj n) = L.H (n + 1) (T.X.obj (n + 1)) + L.H (n + 1) (T.Z.obj (n + 1))) :
     (exactnessChain L n hn).toEq = (L.exactAt n).trans hn := by
   simp
 
-/-! ## §6. Cone and cofiber sequences -/
-
-/-- The cone inclusion morphism as chain map from target to cone. -/
-@[simp] noncomputable def coneInclusion {C D : ChainComplex} (f : ChainMap C D) :
-    ChainMap D (coneComplex f) where
-  component := fun _ _ => 0
-  component_add := by intro _ _ _; rfl
-  comm := by intro n x; simp [coneComplex]
-
-/-- The cone projection morphism from cone to shifted source. -/
-@[simp] noncomputable def coneProjection {C D : ChainComplex} (f : ChainMap C D) :
-    ChainMap (coneComplex f) C where
-  component := fun n x => 0
-  component_add := by intro _ _ _; rfl
-  comm := by intro n x; simp [C.diff_zero]
-
-@[simp] theorem coneInclusion_component {C D : ChainComplex}
-    (f : ChainMap C D) (n x : Int) :
-    (coneInclusion f).component n x = 0 := rfl
-
-@[simp] theorem coneProjection_component {C D : ChainComplex}
-    (f : ChainMap C D) (n x : Int) :
-    (coneProjection f).component n x = 0 := rfl
-
-/-- Composing projection after inclusion gives zero. -/
-theorem proj_incl_zero {C D : ChainComplex} (f : ChainMap C D) (n x : Int) :
-    (compMap (coneInclusion f) (coneProjection f)).component n x = 0 := by simp
-
-/-- Path from cone(id) obj to shifted obj formula. -/
-noncomputable def coneIdObjPath (C : ChainComplex) (n : Int) :
-    Path ((coneComplex (idMap C)).obj n) (C.obj (n - 1) + C.obj n) :=
-  Path.refl (C.obj (n - 1) + C.obj n)
-
-theorem coneIdObjPath_toEq (C : ChainComplex) (n : Int) :
-    (coneIdObjPath C n).toEq = rfl := by
-  simp
-
-/-! ## §7. Triangulated natural transformations -/
+/-! ## §6. Triangulated natural transformations -/
 
 /-- Natural transformation between derived functors, compatible with triangulated structure. -/
 structure TriangulatedNatTrans (S T : ShiftData)
     (F G : DerivedFunctor S T) where
-  component : (C : ChainComplex) → ChainMap (F.onObj C) (G.onObj C)
-  naturality : ∀ {C D : ChainComplex} (f : ChainMap C D) (n x : Int),
+  component : (C : IntegerTableComplex) → IntegerTableMap (F.onObj C) (G.onObj C)
+  naturality : ∀ {C D : IntegerTableComplex} (f : IntegerTableMap C D) (n x : Int),
     (compMap (F.onMap f) (component D)).component n x =
       (compMap (component C) (G.onMap f)).component n x
 
@@ -412,16 +377,16 @@ structure TriangulatedNatTrans (S T : ShiftData)
       Eq.trans (_root_.congrArg (fun t => (β.component D).component n t) h1) h2
 
 theorem idTriNatTrans_component (S T : ShiftData) (F : DerivedFunctor S T)
-    (C : ChainComplex) (n x : Int) :
+    (C : IntegerTableComplex) (n x : Int) :
     ((idTriNatTrans S T F).component C).component n x = x := rfl
 
 theorem vcomp_id_left {S T : ShiftData} {F G : DerivedFunctor S T}
-    (α : TriangulatedNatTrans S T F G) (C : ChainComplex) (n x : Int) :
+    (α : TriangulatedNatTrans S T F G) (C : IntegerTableComplex) (n x : Int) :
     ((vcompTriNatTrans (idTriNatTrans S T F) α).component C).component n x =
       (α.component C).component n x := by simp
 
 theorem vcomp_id_right {S T : ShiftData} {F G : DerivedFunctor S T}
-    (α : TriangulatedNatTrans S T F G) (C : ChainComplex) (n x : Int) :
+    (α : TriangulatedNatTrans S T F G) (C : IntegerTableComplex) (n x : Int) :
     ((vcompTriNatTrans α (idTriNatTrans S T G)).component C).component n x =
       (α.component C).component n x := by simp
 
@@ -430,14 +395,14 @@ theorem vcomp_assoc {S T : ShiftData}
     (α : TriangulatedNatTrans S T F G)
     (β : TriangulatedNatTrans S T G H)
     (γ : TriangulatedNatTrans S T H K)
-    (C : ChainComplex) (n x : Int) :
+    (C : IntegerTableComplex) (n x : Int) :
     ((vcompTriNatTrans (vcompTriNatTrans α β) γ).component C).component n x =
       ((vcompTriNatTrans α (vcompTriNatTrans β γ)).component C).component n x := by simp
 
-/-! ## §8. Exact triangle detection via paths -/
+/-! ## §7. Exact triangle detection via paths -/
 
-/-- An exact triangle is one where the composition of any two consecutive maps is zero. -/
-structure ExactTriangle (S : ShiftData) extends DistTriangle S where
+/-- A triangle whose first two maps compose to zero.  Nothing is asked of the other composites. -/
+structure ExactTriangle (S : ShiftData) extends TriangleData S where
   gf_zero : ∀ n x, (compMap f g).component n x = 0
 
 theorem exactTriangle_gf {S : ShiftData} (E : ExactTriangle S) (n x : Int) :
@@ -454,7 +419,7 @@ theorem exactTrianglePath_toEq {S : ShiftData} (E : ExactTriangle S) (n x : Int)
   simp
 
 /-- Zero map yields an exact triangle. -/
-@[simp] noncomputable def zeroExactTriangle (S : ShiftData) (C : ChainComplex) :
+@[simp] noncomputable def zeroExactTriangle (S : ShiftData) (C : IntegerTableComplex) :
     ExactTriangle S where
   X := C
   Y := C
@@ -464,34 +429,42 @@ theorem exactTrianglePath_toEq {S : ShiftData} (E : ExactTriangle S) (n x : Int)
   h := zeroMap zeroComplex (S.Sym C)
   gf_zero := by intro n x; simp
 
-theorem zeroExactTriangle_gf (_S : ShiftData) (C : ChainComplex) (n x : Int) :
+theorem zeroExactTriangle_gf (_S : ShiftData) (C : IntegerTableComplex) (n x : Int) :
     (compMap (idMap C) (zeroMap C zeroComplex)).component n x = 0 := by simp
 
-/-! ## §9. Shift compatibility paths -/
+/-- In `zeroExactTriangle` the first map is a quasi-isomorphism and the third complex has
+homology. In a distinguished triangle that can't be, by `mappingCone_acyclic_iff`. So
+`ExactTriangle` asks for less than a distinguished triangle; for those see
+`GrothendieckDuality.ExactTriangle`. -/
+theorem zeroExactTriangle_isQuasiIso_and_not_acyclic (S : ShiftData) (C : IntegerTableComplex) :
+    (zeroExactTriangle S C).f.IsQuasiIso ∧ ¬ (zeroExactTriangle S C).Z.toGroupComplex.Acyclic :=
+  ⟨idMap_isQuasiIso C, zeroComplex_not_acyclic⟩
+
+/-! ## §8. Shift compatibility paths -/
 
 /-- Path witnessing idShiftData roundtrip. -/
-noncomputable def idShiftRoundtrip (C : ChainComplex) :
+noncomputable def idShiftRoundtrip (C : IntegerTableComplex) :
     Path (idShiftData.Sym (idShiftData.unsym C)) C :=
   idShiftData.Sym_unsym C
 
-theorem idShiftRoundtrip_eq_refl (C : ChainComplex) :
+theorem idShiftRoundtrip_eq_refl (C : IntegerTableComplex) :
     idShiftRoundtrip C = Path.refl C := by
   simp [idShiftRoundtrip]
 
-noncomputable def idShiftRoundtrip' (C : ChainComplex) :
+noncomputable def idShiftRoundtrip' (C : IntegerTableComplex) :
     Path (idShiftData.unsym (idShiftData.Sym C)) C :=
   idShiftData.unsym_Sym C
 
-theorem idShiftRoundtrip'_eq_refl (C : ChainComplex) :
+theorem idShiftRoundtrip'_eq_refl (C : IntegerTableComplex) :
     idShiftRoundtrip' C = Path.refl C := by
   simp [idShiftRoundtrip']
 
 /-- Double roundtrip via paths. -/
-noncomputable def doubleShiftRoundtrip (S : ShiftData) (C : ChainComplex) :
+noncomputable def doubleShiftRoundtrip (S : ShiftData) (C : IntegerTableComplex) :
     Path (S.Sym (S.unsym (S.Sym (S.unsym C)))) (S.Sym (S.unsym C)) :=
   congrArg S.Sym (S.unsym_Sym (S.unsym C))
 
-theorem doubleShiftRoundtrip_toEq (S : ShiftData) (C : ChainComplex) :
+theorem doubleShiftRoundtrip_toEq (S : ShiftData) (C : IntegerTableComplex) :
     (doubleShiftRoundtrip S C).toEq =
       (congrArg S.Sym (S.unsym_Sym (S.unsym C))).toEq := by
   simp

@@ -33,6 +33,7 @@ irredundant.
 
 import ComputationalPaths.Path.Polygraph.CriticalPairBasis
 import ComputationalPaths.Path.Rewrite.Squier
+import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path.Polygraph.CoherentPresentation
 
@@ -246,9 +247,8 @@ theorem fdt_of_coherent (P : CoherentPresentation) : HasFiniteDerivationType :=
 Cells of dimension four are not considered. -/
 
 /-- The presentation has 48 generating 3-cells, and it needs some: the structural laws alone
-do not relate all parallel derivations.  This does not say that the dimension is at most
-three, which would be a statement about relations between 3-cells. -/
-theorem polygraph_dimension_three :
+do not relate all parallel derivations.  That each of the 48 is needed is not shown. -/
+theorem coherentPresentation_needs_generators :
     coherentPresentation_groupoid.numGenerators = 48 ∧
       ¬ ∀ {e₁ e₂ : Expr} (d₁ d₂ : RwEqDeriv e₁ e₂), DerivEquiv d₁ d₂ :=
   ⟨rfl, fun h => d_left_not_derivEquiv_d_right (h _ _)⟩
@@ -427,5 +427,10 @@ theorem quotient_is_free_group :
       | trans p q ihp ihq =>
           rw [evalExpr, ← ihp, ← ihq]
           exact hmul (Quot.mk _ p) (Quot.mk _ q)
+
+/-! ## Former names -/
+
+@[deprecated coherentPresentation_needs_generators (since := "2026-12-23")]
+alias polygraph_dimension_three := coherentPresentation_needs_generators
 
 end ComputationalPaths.Path.Polygraph.CoherentPresentation
