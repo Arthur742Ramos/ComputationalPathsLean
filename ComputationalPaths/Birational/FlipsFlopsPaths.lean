@@ -11,9 +11,9 @@ is no variety, no small contraction and no canonical divisor.
 The section on toric walls gives the difference between the two in numbers. The group `ℂˣ` acts on
 `ℂ⁴` with weights `(a, b, -c, -d)`, and the two quotients are small modifications of each other over
 a common base. The curve that is contracted on the first one is the weighted line `ℙ(a, b)`, and
-the canonical divisor has the degree `(c + d - a - b) / (a b)` on it, if any three of the weights
-have no common divisor. Crossing the wall is a flip if
-this is negative and a flop if it is zero. The quotients themselves aren't constructed here, only
+the canonical divisor has the degree `(c + d - a - b) / lcm (a, b)` on it, if any three of the
+weights have no common divisor. Crossing the wall is a flip if this is negative and a flop if it is
+zero. The quotients themselves aren't constructed here, only
 the weights are used.
 
 ## Key Results
@@ -126,7 +126,7 @@ deriving Repr, DecidableEq
 namespace ToricWall
 
 /-- The degree of the canonical divisor on the curve of this side, times the positive number
-`a b`. -/
+`lcm (a, b)`, which is `a b` if `a` and `b` have no common divisor. -/
 def canonicalNumber (w : ToricWall) : Int := (w.c + w.d : Int) - (w.a + w.b)
 
 /-- The other side of the wall. -/

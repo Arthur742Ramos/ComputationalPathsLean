@@ -19,8 +19,14 @@ here; see `GradedPaths`.
 
 - `Homology`, `homologyMap`: homology and the map induced by a chain map
 - `homologyMap_eq_of_homotopy`: homotopic chain maps induce the same map
+- `FloerHomologyPathData.pssHomologyEquiv`: the PSS map is an isomorphism on homology, because it
+  has an inverse up to homotopy
 - `FloerHomologyPathData.continuation_pss_homology`: on homology, the PSS map followed by the
   continuation map is the PSS map
+- `FloerHomologyPathData.continuationHomology_eq_id`: so the continuation map is the identity on
+  homology
+- `FloerHomologyPathData.homology_eq_zero_of_pss_eq_zero`: the PSS map can be zero only if the
+  homology is
 - `not_homotopic`: on a complex with zero differentials the continuation map can't move a class
   in the image of the PSS map
 
@@ -99,7 +105,8 @@ end Homology
 
 /-- The data for Floer homology on the chain level. `Gen` is the group of Floer chains and
 `Morse` is the group of chains of the manifold, each with its own differential. The PSS map goes
-from the second to the first. Followed by the continuation map it is homotopic to the PSS map.
+from the second to the first, and it has an inverse up to homotopy (Piunikhin, Salamon and
+Schwarz). Followed by the continuation map it is homotopic to the PSS map.
 The continuation map doesn't raise the action, which is written as `max (A (Φ x)) (A x) = A x`. -/
 structure FloerHomologyPathData (Gen : Type u) [AddCommGroup Gen] where
   /-- The chains of the manifold. -/
@@ -111,6 +118,12 @@ structure FloerHomologyPathData (Gen : Type u) [AddCommGroup Gen] where
   pss : Morse →+ Gen
   /-- The homotopy between `continuation ∘ pss` and `pss`. -/
   pssHomotopy : Morse →+ Gen
+  /-- The PSS map in the other direction. -/
+  pssInverse : Gen →+ Morse
+  /-- The homotopy between `pssInverse ∘ pss` and the identity. -/
+  pssLeftHomotopy : Morse →+ Morse
+  /-- The homotopy between `pss ∘ pssInverse` and the identity. -/
+  pssRightHomotopy : Gen →+ Gen
   actionLevel : Gen → Nat
   morseSquarePath :
     ∀ x : Morse, Path (morseDifferential (morseDifferential x)) 0
@@ -123,6 +136,14 @@ structure FloerHomologyPathData (Gen : Type u) [AddCommGroup Gen] where
   continuationPSSPath :
     ∀ x : Morse, Path (continuation (pss x))
       (pss x + differential (pssHomotopy x) + pssHomotopy (morseDifferential x))
+  pssInverseChainPath :
+    ∀ x : Gen, Path (pssInverse (differential x)) (morseDifferential (pssInverse x))
+  pssLeftPath :
+    ∀ x : Morse, Path (pssInverse (pss x))
+      (x + morseDifferential (pssLeftHomotopy x) + pssLeftHomotopy (morseDifferential x))
+  pssRightPath :
+    ∀ x : Gen, Path (pss (pssInverse x))
+      (x + differential (pssRightHomotopy x) + pssRightHomotopy (differential x))
   filtrationPath :
     ∀ x : Gen, Path (max (actionLevel (continuation x)) (actionLevel x)) (actionLevel x)
 
@@ -149,6 +170,50 @@ def continuationHomology : F.homology →+ F.homology :=
 def pssHomology : F.morseHomology →+ F.homology :=
   homologyMap F.pss fun x => (F.pssChainPath x).toEq
 
+/-- The PSS map in the other direction, on homology. -/
+def pssInverseHomology : F.homology →+ F.morseHomology :=
+  homologyMap F.pssInverse fun x => (F.pssInverseChainPath x).toEq
+
+theorem pssInverse_pss_homology (c : F.morseHomology) :
+    F.pssInverseHomology (F.pssHomology c) = c := by
+  have h := homologyMap_eq_of_homotopy (dG := F.morseDifferential)
+    (dH := F.morseDifferential) (F.pssInverse.comp F.pss) (AddMonoidHom.id F.Morse)
+    (fun x => by
+      show F.pssInverse (F.pss _) = F.morseDifferential (F.pssInverse (F.pss x))
+      rw [(F.pssChainPath x).toEq, (F.pssInverseChainPath _).toEq])
+    (fun _ => rfl) F.pssLeftHomotopy fun x => (F.pssLeftPath x).toEq
+  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective c
+  exact DFunLike.congr_fun h (QuotientAddGroup.mk x)
+
+theorem pss_pssInverse_homology (c : F.homology) :
+    F.pssHomology (F.pssInverseHomology c) = c := by
+  have h := homologyMap_eq_of_homotopy (dG := F.differential) (dH := F.differential)
+    (F.pss.comp F.pssInverse) (AddMonoidHom.id Gen)
+    (fun x => by
+      show F.pss (F.pssInverse _) = F.differential (F.pss (F.pssInverse x))
+      rw [(F.pssInverseChainPath x).toEq, (F.pssChainPath _).toEq])
+    (fun _ => rfl) F.pssRightHomotopy fun x => (F.pssRightPath x).toEq
+  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective c
+  exact DFunLike.congr_fun h (QuotientAddGroup.mk x)
+
+/-- **The PSS isomorphism**: the PSS map identifies the homology of the manifold with Floer
+homology. -/
+def pssHomologyEquiv : F.morseHomology ≃+ F.homology where
+  toFun := F.pssHomology
+  invFun := F.pssInverseHomology
+  left_inv := F.pssInverse_pss_homology
+  right_inv := F.pss_pssInverse_homology
+  map_add' := map_add F.pssHomology
+
+/-- The PSS map can be zero only if Floer homology is zero. -/
+theorem homology_eq_zero_of_pss_eq_zero (h : F.pss = 0) (c : F.homology) : c = 0 := by
+  rw [← F.pss_pssInverse_homology c]
+  obtain ⟨x, hx⟩ := QuotientAddGroup.mk_surjective (F.pssInverseHomology c)
+  rw [← hx]
+  refine (homologyClass_eq_iff F.differential (x := F.pss x) _ (map_zero _)).2 ⟨0, ?_⟩
+  rw [h, map_zero]
+  exact (sub_self _).symm
+
 /-- On homology the PSS map followed by the continuation map is the PSS map. -/
 theorem continuation_pss_homology (c : F.morseHomology) :
     F.continuationHomology (F.pssHomology c) = F.pssHomology c := by
@@ -159,6 +224,11 @@ theorem continuation_pss_homology (c : F.morseHomology) :
     (fun x => (F.pssChainPath x).toEq) F.pssHomotopy fun x => (F.continuationPSSPath x).toEq
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective c
   exact DFunLike.congr_fun h (QuotientAddGroup.mk x)
+
+/-- The continuation map is the identity on homology, because every class is in the image of the
+PSS map. -/
+theorem continuationHomology_eq_id (c : F.homology) : F.continuationHomology c = c := by
+  rw [← F.pss_pssInverse_homology c, F.continuation_pss_homology]
 
 /-- The continuation map doesn't raise the action. -/
 theorem actionLevel_continuation_le (x : Gen) :
@@ -277,12 +347,18 @@ noncomputable def trivialFloerHomologyPathData : FloerHomologyPathData PUnit.{u 
   continuation := 0
   pss := 0
   pssHomotopy := 0
+  pssInverse := 0
+  pssLeftHomotopy := 0
+  pssRightHomotopy := 0
   actionLevel := fun _ => 0
   morseSquarePath := fun _ => Path.refl _
   differentialSquarePath := fun _ => Path.refl _
   continuationChainPath := fun _ => Path.refl _
   pssChainPath := fun _ => Path.refl _
   continuationPSSPath := fun _ => Path.refl _
+  pssInverseChainPath := fun _ => Path.refl _
+  pssLeftPath := fun _ => Path.refl _
+  pssRightPath := fun _ => Path.refl _
   filtrationPath := fun _ => Path.refl 0
 
 /-- With zero differentials there is no room for a homotopy: if the continuation map moves an
