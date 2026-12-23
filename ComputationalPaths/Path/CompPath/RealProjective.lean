@@ -32,7 +32,7 @@ facts about addition, applied to the counts of RPⁿ.
 ## References
 
 - Hatcher, *Algebraic Topology*, §1.1, §2.2
-- HoTT Book, Chapter 8 (Real Projective Spaces)
+- Buchholtz and Rijke, *The real projective spaces in homotopy type theory*
 -/
 
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
@@ -282,22 +282,22 @@ theorem rp2_loop_ne_id : rpnLoop (n := 2) (by decide) ≠ Presented.PiOne.id := 
 
 /-! ## Group-law path witnesses
 
-The group laws of `Z/2` boxed as computational `Path`s.  Each boxes a
-genuine group-law lemma (never a raw `rfl` stub); they are simple because the
-underlying `Bool` equalities are proof-irrelevant. -/
+The group laws of `Z2`, that is of `Bool` with xor, as `Path`s.  They are statements about
+`Z2` and not about loops.  The relator and the loop of RP² are treated in
+`rpnLoop_mul_self` and `rp2_loop_ne_id`. -/
 
 /-- Path coherence: addition in Z/2 is involutive. -/
 noncomputable def z2_add_involutive (a : Z2) :
     Path (z2_add a a) z2_zero :=
   Path.stepChain (z2_add_self a)
 
-/-- Path coherence: the generator of π₁(RP²) has order 2, witnessed by the
-involutivity lemma at `1`. -/
+/-- `1 + 1 = 0` in `Z2`, as a path.  That the loop of RP² has order two is
+`rpnLoop_mul_self` with `rp2_loop_ne_id`. -/
 noncomputable def rp2GeneratorOrder2 :
     Path (z2_add z2_one z2_one) z2_zero :=
   Path.stepChain (z2_add_self z2_one)
 
-/-- Generator coherence path factored via commutativity and involutivity. -/
+/-- `1 + 1 = 0` in `Z2` again, with a proof that uses commutativity first. -/
 noncomputable def rp2GeneratorOrder2_comm_path :
     Path (z2_add z2_one z2_one) z2_zero :=
   Path.stepChain ((z2_add_comm z2_one z2_one).trans (z2_add_self z2_one))
@@ -337,8 +337,7 @@ noncomputable def z2_add_neg_path (a : Z2) :
     Path (z2_add a (z2_neg a)) z2_zero :=
   Path.stepChain (z2_add_neg a)
 
-/-- Path coherence: applying the order-2 generator relation and adding once more
-returns the generator, factored through involutivity and the left identity. -/
+/-- `(1 + 1) + 1 = 1` in `Z2`, as a path. -/
 noncomputable def rp2GeneratorOrder2_stability_path :
     Path (z2_add (z2_add z2_one z2_one) z2_one) z2_one :=
   Path.stepChain
@@ -479,16 +478,16 @@ noncomputable def rp2H1Torsion : Nat := 2
 theorem rp2_total_rank :
     rp2HomologyRank 0 + rp2HomologyRank 1 + rp2HomologyRank 2 = 1 := rfl
 
-/-! ## Transport on RP² -/
+/-! ## Transport along a path in `Z2` -/
 
-/-- Transport along the generator of π₁(RP²) is trivial on constant families. -/
+/-- Transport along the path `1 + 1 ⤳ 0` of `Z2` is trivial on constant families.  This path
+joins two elements of `Z2`; it is not a loop of RP². -/
 theorem rp2_transport_const (D : Type) (x : D) :
     Path.transport (D := fun _ : Z2 => D)
       (Path.stepChain (z2_add_self z2_one)) x = x := by
   simp [Path.transport]
 
-/-- Double application of the generator returns to identity, witnessed by the
-involutivity lemma at the doubled generator. -/
+/-- `(1 + 1) + (1 + 1) = 0` in `Z2`, as a path. -/
 noncomputable def rp2_double_loop_refl :
     Path (z2_add (z2_add z2_one z2_one) (z2_add z2_one z2_one)) z2_zero :=
   Path.stepChain (z2_add_self (z2_add z2_one z2_one))

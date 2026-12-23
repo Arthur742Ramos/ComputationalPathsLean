@@ -86,8 +86,8 @@ noncomputable abbrev suspMerid {X : Type u} (x : X) :
 
 /-! ## Meridian Path Algebra -/
 
-/-- The meridian path from north to south is nontrivial in general,
-    but two meridians compose via the south pole to give a loop at north. -/
+/-- Two meridians compose via the south pole to a loop at north.  It is `RwEq` to the
+constant path, as every loop of this quotient type is. -/
 noncomputable def suspMeridLoop {X : Type u} (x y : X) :
     Path (suspNorth X) (suspNorth X) :=
   Path.trans (suspMerid x) (Path.symm (suspMerid y))

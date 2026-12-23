@@ -249,7 +249,10 @@ structure IsLocalFor {X Y : Type u} (g : X → Y) (A : Type u) : Prop where
   unique : ∀ k k' : Y → A, (∀ x, k (g x) = k' (g x)) → ∀ y, k y = k' y
 
 /-- An accessible modality: the modal types are those that are local for a family of
-maps (Rijke, Shulman and Spitters, *Modalities in homotopy type theory*, Section 2). -/
+maps.  This is the condition of Rijke, Shulman and Spitters, *Modalities in homotopy type
+theory*, Section 2, for a reflective subuniverse.  For a modality they ask that all maps
+of the family go to the one-point type, as in `propTruncAccessible`; that is not required
+here. -/
 structure AccessibleModality extends Modality.{u} where
   generators : Type u
   genMap : generators → Σ (A B : Type u), (A → B)
