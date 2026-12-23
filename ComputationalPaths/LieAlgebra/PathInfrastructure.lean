@@ -53,7 +53,7 @@ noncomputable def rweq_of_lie_step {A : Type u} {a b : A}
 
 /-! ## Lie Bracket Structure -/
 
-/-- Lie bracket data: antisymmetric bilinear operation with Jacobi identity. -/
+/-- Lie bracket data: antisymmetric biadditive operation with Jacobi identity. -/
 structure LieBracketData (A : Type u) where
   bracket : A → A → A
   zero : A
@@ -63,6 +63,8 @@ structure LieBracketData (A : Type u) where
   jacobiPath : ∀ x y z : A,
     Path (add (add (bracket x (bracket y z)) (bracket y (bracket z x)))
               (bracket z (bracket x y))) zero
+  bracketAddLeft : ∀ x y z : A, Path (bracket (add x y) z) (add (bracket x z) (bracket y z))
+  bracketAddRight : ∀ x y z : A, Path (bracket x (add y z)) (add (bracket x y) (bracket x z))
   bracketZeroLeft : ∀ x : A, Path (bracket zero x) zero
   bracketZeroRight : ∀ x : A, Path (bracket x zero) zero
   addZeroLeft : ∀ x : A, Path (add zero x) x
