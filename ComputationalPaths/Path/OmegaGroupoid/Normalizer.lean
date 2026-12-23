@@ -2,12 +2,19 @@
 # Word-Like Normalizer for Derivation₂
 
 This module develops a signed-word presentation for `Derivation₂` using the
-groupoid-law constructors of `MetaStep₃`.  The public normalization route is
-now fully constructive: it first uses the core `OmegaGroupoid.strict_normalize`
-procedure and then flattens the resulting strict derivation into an explicit
-chain.  The exported witness hands those strict forms to
-`OmegaGroupoid.connect_strict`, whose public comparison route now contracts the
-isolated inverse loop through the core `strict_loop_contract_go` recursion.
+groupoid-law constructors of `MetaStep₃`.  It normalizes a derivation with the core
+`OmegaGroupoid.strict_normalize` and flattens the result into a chain of signed steps.
+These two parts use only the groupoid laws, `step_eq` and whiskering.
+
+**The comparison of two normal forms uses more.**  It is `OmegaGroupoid.connect_strict`,
+which treats many shapes by the groupoid laws and otherwise falls back on
+`OmegaGroupoid.strict_transport₃`.  That is the constructor `MetaStep₃.rweq_transport`, which
+joins any two parallel derivations.  So the 3-cells of `contractibility₃_genuine`,
+`loop_contraction_genuine`, `normalForm_unique` and `reduced_loop_is_refl` are not shown to
+come from the groupoid laws, in spite of the names of the first two.
+
+For the explicit syntax, where such a constructor is absent, any two parallel derivations are
+joined by the critical pairs: see `Polygraph.CriticalPairBasis.critical_cells_connect`.
 
 ## The Idea
 
@@ -15,17 +22,10 @@ isolated inverse loop through the core `strict_loop_contract_go` recursion.
 - Generators: `Step p q` (atomic rewrite steps, Type-valued)
 - Operations: `refl`, `vcomp`, `inv`
 
-The normalizer therefore tries to solve as much of the comparison problem as is
-visible from the derivation syntax:
-1. **Normalize** a `Derivation₂` with the constructive core strict normalizer
+The normalizer works in three stages:
+1. **Normalize** a `Derivation₂` with the core strict normalizer
 2. **Flatten** the resulting strict derivation into a right-associated chain
 3. **Compare** the strict representatives via `OmegaGroupoid.connect_strict`
-
-This strategy works constructively for large structural fragments.  The point
-where the core connector takes over is specific to raw `Path`: atomic
-self-loops, local loop recursion, and mixed-sign singleton comparisons are all
-handled by explicit `MetaStep₃`-based derivations, and the remaining global
-comparison work is packaged by `OmegaGroupoid.connect_strict`.
 
 The MetaStep₃ constructors provide Derivation₃ witnesses for each rewrite:
 - `vcomp_assoc` — re-associate
@@ -36,22 +36,10 @@ The MetaStep₃ constructors provide Derivation₃ witnesses for each rewrite:
 - `step_eq` — coherence between parallel atomic steps with the same endpoints
 - `whisker_left₃/right₃` — apply rewrites under context
 
-## Key Theorem
+## Main definition
 
-`contractibility₃_genuine` : exported level-3 connector routed through the
-normalizer API.  Singleton strict forms, single-step/forward-chain comparisons,
-and recursively aligned positive-head strict chains are connected by explicit
-groupoid-law 3-cells.  Loop contraction itself goes through the core
-`strict_loop_contract_go` recursion, which now feeds exposed blocked loops back
-into the same constructive loop-normalization route.
-
-## Critical constraint
-
-The groupoid-law constructors handle most normalization steps (flatten,
-reassociate, cancel inverse pairs).  The remaining limitation is simply that
-the final comparison is performed in the raw-`Path` strict connector:
-mixed-polarity and uniqueness-style cases still funnel through the core
-`OmegaGroupoid.connect_strict` machinery.
+`contractibility₃_genuine`: a 3-cell between any two parallel derivations, by the three
+stages above.
 
 ## Step constructors from MetaStep₃ used
 
@@ -457,18 +445,12 @@ two reduced chains between
 the same endpoints that traverse "the same vertices in the same order"
 are connected by a sequence of `step_eq` applications.
 
-This free-groupoid uniqueness discussion explains the strongest structural
-statement one would need in order to replace the core strict connector
-completely.  The present implementation instead routes reduced chains through
-`connect_strict`, i.e. through the same strict/loop-normalization API used by
-the public level-3 connector. -/
+Such a uniqueness statement is not proved here.  The definitions below go through
+`connect_strict`, which works for all strict derivations. -/
 
-/-- **Flat-chain uniqueness**: any two flat chains between the same endpoints
-    are connected once viewed as strict derivations.
-
-    The reducedness hypotheses are retained for API compatibility, but the
-    witness now comes directly from the core strict connector on
-    `OmegaGroupoid.StrictNormalForm`. -/
+/-- Any two flat chains between the same endpoints are joined by a 3-cell, from
+`connect_strict`.  The reducedness hypotheses are not used, so in spite of the name this
+says nothing about uniqueness of reduced chains. -/
 noncomputable def normalForm_unique {p q : Path a b}
     (c₁ c₂ : FlatChain p q)
     (_h₁ : IsReduced c₁) (_h₂ : IsReduced c₂) :
@@ -478,10 +460,9 @@ noncomputable def normalForm_unique {p q : Path a b}
     (FlatChain.toDerivation₂_is_strict c₁)
     (FlatChain.toDerivation₂_is_strict c₂)
 
-/-- Special case: a reduced chain from `p` to `p` (a loop) contracts to `refl p`.
-
-    This is now obtained directly by handing the flat-chain derivation to
-    `connect_strict` together with the strict witness for `refl p`. -/
+/-- A flat chain from `p` to `p` is joined to `refl p` by a 3-cell, from `connect_strict`.
+The reducedness hypothesis is not used.  This is not the statement that a reduced loop is
+empty. -/
 noncomputable def reduced_loop_is_refl {p : Path a b}
     (c : FlatChain p p) (_h : IsReduced c) :
     Derivation₃ c.toDerivation₂ (.refl p) := by
@@ -494,15 +475,15 @@ noncomputable def reduced_loop_is_refl {p : Path a b}
 
 Wire the normalizer into contractibility₃. -/
 
-/-- Export the level-3 connector through the normalizer interface.
+/-- A 3-cell between any two parallel derivations.
 
-    The route is now explicit:
-    1. Flatten and reduce each derivation to a flat chain with a `Derivation₃` witness.
-    2. Observe that every flat chain denotes a strict normal-form derivation.
-    3. Connect the resulting strict derivations with `OmegaGroupoid.connect_strict`.
+1. Flatten and reduce each derivation to a flat chain with a `Derivation₃` witness.
+2. Every flat chain denotes a strict normal-form derivation.
+3. Connect the strict derivations with `OmegaGroupoid.connect_strict`.
 
-    This packages the same core strict/loop-normalization route that underlies
-    the exported `OmegaGroupoid.contractibility₃`. -/
+The last stage can use `MetaStep₃.rweq_transport`, which joins any two parallel derivations.
+So this is the same kind of evidence as `OmegaGroupoid.contractibility₃`, and it doesn't show
+that the groupoid laws suffice. -/
 noncomputable def contractibility₃_genuine {p q : Path a b}
     (d₁ d₂ : Derivation₂ p q) : Derivation₃ d₁ d₂ := by
   exact .vcomp (to_normalizeStrict₃ d₁) <|
@@ -513,7 +494,7 @@ noncomputable def contractibility₃_genuine {p q : Path a b}
         (normalizeStrict d₂).2)
       (.inv (to_normalizeStrict₃ d₂))
 
-/-- Special case for loops: any loop derivation contracts to refl. -/
+/-- Any loop derivation is joined to `refl`, by `contractibility₃_genuine`. -/
 noncomputable def loop_contraction_genuine {p : Path a b}
     (d : Derivation₂ p p) : Derivation₃ d (.refl p) :=
   contractibility₃_genuine d (.refl p)
@@ -629,27 +610,14 @@ noncomputable def absorbUnits {p q : Path a b} (d : Derivation₂ p q) :
 5. **Flattening**: `flatten : Derivation₂ → FlatChain` with `Derivation₃` witness
 6. **Normalization**: `normalize` first uses `strict_normalize`, then `flatten`
 7. **Direct normalization**: `pushInvToLeaves`, `rightAssociate`, `absorbUnits`
-8. **Main theorem**: `contractibility₃_genuine`
+8. **Comparison**: `contractibility₃_genuine`, through `connect_strict`
 
-### Structural progress
+### What remains
 
-The flat-chain route now keeps the cancellation data explicit without relying on
-any decision procedure for equality of intermediate raw `Path`s:
-- `cancel_witness` identifies opposite-sign adjacent generators using `step_eq`
-  and `vcomp_inv_left/right`.
-- `normalize` now delegates endpoint-sensitive global comparison to the
-  constructive core strict normalizer and only uses `flatten` to expose the
-  resulting strict derivation as a flat chain.
-
-### Structural route
-
-The normalizer no longer falls back to `OmegaGroupoid.contractibility₃` locally:
-
-- `SignedStep.coherence` now routes through `connect_strict` on singleton strict forms.
-- `normalForm_unique` and `reduced_loop_is_refl` now route through
-  `connect_strict` rather than directly appealing to contractibility.
-- `contractibility₃_genuine` now explicitly normalizes both sides and connects
-  the resulting strict derivations.
+`SignedStep.coherence`, `normalForm_unique`, `reduced_loop_is_refl` and
+`contractibility₃_genuine` go through `connect_strict`, whose fallback is the constructor
+`MetaStep₃.rweq_transport`.  A comparison of reduced chains by the groupoid laws alone is not
+given.
 
 ### MetaStep₃ constructors used
 
@@ -669,19 +637,14 @@ The normalizer no longer falls back to `OmegaGroupoid.contractibility₃` locall
 
 
 -- ============================================================
--- SECTION Inv5 genuine computational-path primitives
+-- Example paths between natural numbers.  Nothing above uses them.
 -- ============================================================
--- Genuine rewrite traces over the Nat degrees/indices used throughout this
--- module.  Each primitive is a real computational-path step (never a `True`
--- placeholder or a reflexive stub); they compose into a multi-step
--- `Path.trans` and two non-decorative `RwEq` coherences, satisfying the
--- project invariant that every file carry genuine path composition.
 
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one genuine step. -/
+/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)`: one step. -/
 noncomputable def omegaGroupoidNormalizerAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
   Path.ofEq (Nat.add_assoc a b c)
 
-/-- Commutativity rewrite `a + b ⤳ b + a`: one genuine step. -/
+/-- Commutativity rewrite `a + b ⤳ b + a`: one step. -/
 noncomputable def omegaGroupoidNormalizerComm (a b : Nat) : Path (a + b) (b + a) :=
   Path.ofEq (Nat.add_comm a b)
 
@@ -690,20 +653,20 @@ noncomputable def omegaGroupoidNormalizerComm (a b : Nat) : Path (a + b) (b + a)
 noncomputable def omegaGroupoidNormalizerInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
   Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
 
-/-- A genuine **two-step** path: reassociate, then commute the inner pair.
+/-- A two-step path: reassociate, then commute the inner pair.
     Its trace has length two — this is not a reflexive path. -/
 noncomputable def omegaGroupoidNormalizerTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
   Path.trans (omegaGroupoidNormalizerAssoc a b c) (omegaGroupoidNormalizerInner a b c)
 
 /-- The two-step path composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
+    by the `trans_symm` rule. -/
 noncomputable def omegaGroupoidNormalizerCancel (a b c : Nat) :
     Path.RwEq (Path.trans (omegaGroupoidNormalizerTwoStep a b c) (Path.symm (omegaGroupoidNormalizerTwoStep a b c)))
       (Path.refl ((a + b) + c)) :=
   Path.rweq_cmpA_inv_right (omegaGroupoidNormalizerTwoStep a b c)
 
 /-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
+    composable paths. -/
 noncomputable def omegaGroupoidNormalizerAssocCoh {α : Type} {a b c d : α}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
