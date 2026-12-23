@@ -1163,7 +1163,16 @@ end SimplexCoreFace
 
 /-! ## Computational-path certificate -/
 
-/-- Reflexive path certificate for the nonnegative outside mass. -/
+/-- The outside mass is nonnegative, since coordinates are in `NNReal`. -/
+theorem outsideMass_nonneg
+    {X : SSet.{u}} {k n : ℕ}
+    {c : X _⦋k⦌} {t : X _⦋n⦌}
+    (h : SimplexCoreFace X c t) (p : ⦋n⦌.toTopObj) :
+    0 ≤ h.outsideMass p :=
+  bot_le
+
+/-- The unit law `0 + m = m` for the outside mass `m`, as a path.  Despite the name it does not
+say that `m` is nonnegative; that is `outsideMass_nonneg`. -/
 noncomputable def outsideMassNonnegativePath
     {X : SSet.{u}} {k n : ℕ}
     {c : X _⦋k⦌} {t : X _⦋n⦌}
@@ -1171,7 +1180,7 @@ noncomputable def outsideMassNonnegativePath
     Path (0 + h.outsideMass p) (h.outsideMass p) :=
   Path.stepChain (zero_add _)
 
-/-- Coherence of the outside-mass certificate. -/
+/-- The path of the unit law followed by the reflexive path is `RwEq` to it. -/
 noncomputable def outsideMassNonnegativeCoherence
     {X : SSet.{u}} {k n : ℕ}
     {c : X _⦋k⦌} {t : X _⦋n⦌}
