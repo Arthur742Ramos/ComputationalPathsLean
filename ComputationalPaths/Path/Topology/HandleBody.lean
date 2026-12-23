@@ -21,7 +21,7 @@ Handlebody theory studies manifolds built by attaching handles:
 
 - `total_cells`: there is one cell for each handle
 - `HandleCancellation.intersection_unit`: spheres that meet in one point have intersection
-  number 1 or -1, and `three_points_unit` shows that the converse fails
+  number 1 or -1; `three_points_unit`: three signs can also have the sum 1
 - `cancel_euler`, `trade_euler`: cancelling or trading handles keeps the Euler
   characteristic
 - `KirbyDiagram.slide_det`: a handle slide keeps the determinant of the linking matrix
@@ -190,8 +190,8 @@ noncomputable def HandleCancellation.intersection_sq_one {n : Nat} (c : HandleCa
     Path (c.intersectionNumber * c.intersectionNumber) 1 :=
   Path.stepChain (mul_self_eq_one_iff.2 c.intersection_unit)
 
-/-- Spheres that meet in three points can also have intersection number 1, so the number alone
-doesn't say that the handles cancel. -/
+/-- Three intersection points with signs +, + and - also have the signed count 1, so the number
+alone doesn't say that the spheres meet in one point. -/
 theorem three_points_unit : signedCount [true, true, false] = 1 := rfl
 
 /-- Cancelling a pair keeps the Euler characteristic. -/

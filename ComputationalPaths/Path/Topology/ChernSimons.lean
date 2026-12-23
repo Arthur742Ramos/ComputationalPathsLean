@@ -147,8 +147,9 @@ noncomputable def FlatModuli (T : ConnectionSpace B G S) : Type _ :=
 /-! ## Witten invariants -/
 
 /-- A function on the gauge classes of flat connections that has the value `one` at the class of
-the connection `vacuum`, as Witten's invariant is normalized at the trivial connection.  Nothing
-else about Witten's invariant is recorded. -/
+the connection `vacuum`.  This is not Witten's invariant, which is one number for each closed
+3-manifold and is normalized by its value at a fixed manifold such as `S³`.  Only a normalized
+function is recorded. -/
 structure WittenInvariant (T : ConnectionSpace B G S) (vacuum : FlatConnection T)
     (one : T.Scalar) where
   /-- The invariant assigned to a flat gauge class. -/
@@ -167,8 +168,10 @@ noncomputable def WittenInvariant.eq_of_gaugePath {T : ConnectionSpace B G S}
       (Path.stepChain (Quot.sound (r := flatGaugeRel (T := T)) (gaugePath_to_orbit T h)))))
     W.normalization
 
-/-- The Chern-Simons functional is gauge invariant, so it is a function on flat classes.  It is
-normalized by its value at the chosen connection. -/
+/-- The functional `cs` is gauge invariant by the field `cs_gauge`, so it is a function on flat
+classes, and it has its own value at the chosen connection.  For the Chern-Simons integral this
+field needs scalars modulo integers, because a gauge transformation can change the integral by an
+integer. -/
 noncomputable def chernSimonsInvariant (T : ConnectionSpace B G S) (vacuum : FlatConnection T) :
     WittenInvariant T vacuum (T.cs vacuum.conn) where
   invariant := Quot.lift (fun A => T.cs A.conn) (by

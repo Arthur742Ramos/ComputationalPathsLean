@@ -248,7 +248,7 @@ theorem no_quasiIsometricMap_to_point (lam eps : Nat) :
 
 /-- A coarse equivalence: maps in both directions that are inverse up to a bounded distance, where
 the distance of two images is bounded by some function of the distance of the points.  This is
-more general than a quasi-isometry, for which the function is linear: see
+more general than a quasi-isometry, for which the function is `λ r + ε`: see
 `QuasiIsometry.toCoarse`. -/
 structure CoarseEquivalence {X : Type u} {Y : Type v}
     (MX : MetricData X) (MY : MetricData Y) where

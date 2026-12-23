@@ -288,7 +288,7 @@ noncomputable def glueComm (a b : Nat) : Path (a + b) (b + a) :=
   Path.ofEq (Nat.add_comm a b)
 
 /-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-argument — a genuine step over the summands. -/
+argument. -/
 noncomputable def glueInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
   Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
 
@@ -298,7 +298,7 @@ noncomputable def glueTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :
   Path.trans (glueAssoc a b c) (glueInner a b c)
 
 /-- The two-step index path composed with its inverse cancels to the reflexive
-path — a non-decorative `RwEq` coherence on a length-two trace. -/
+path. -/
 noncomputable def glueTwoStep_cancel (a b c : Nat) :
     RwEq (Path.trans (glueTwoStep a b c) (Path.symm (glueTwoStep a b c)))
       (Path.refl ((a + b) + c)) :=
@@ -316,7 +316,7 @@ noncomputable def glueThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a)
       (Path.ofEq (Nat.add_assoc c b a).symm))
 
 /-- Associativity coherence relating the two bracketings of a three-fold composite
-of genuine index steps — a use of the `tt` (`trans_assoc`) rewrite. -/
+of paths — a use of the `tt` (`trans_assoc`) rewrite. -/
 noncomputable def glueTriple_assoc {a b c d : Nat}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
@@ -338,7 +338,7 @@ noncomputable def glueEnergyInner (x y z : Int) : Path (x + (y + z)) (x + (z + y
 noncomputable def glueEnergyTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
   Path.trans (glueEnergyAssoc x y z) (glueEnergyInner x y z)
 
-/-- The two-step `Int` index path cancels with its inverse — non-decorative `RwEq`. -/
+/-- The two-step `Int` index path cancels with its inverse. -/
 noncomputable def glueEnergyTwoStep_cancel (x y z : Int) :
     RwEq (Path.trans (glueEnergyTwoStep x y z) (Path.symm (glueEnergyTwoStep x y z)))
       (Path.refl ((x + y) + z)) :=
@@ -356,9 +356,9 @@ structure PushoutGlueCertificate where
   slicePath : Path ((a + b) + c) (a + (c + b))
   /-- Law certificate over the two-step path. -/
   sliceTrace : PathLawCertificate ((a + b) + c) (a + (c + b))
-  /-- Non-decorative cancellation of the two-step trace. -/
+  /-- Cancellation of the two-step trace. -/
   sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath)) (Path.refl ((a + b) + c))
-  /-- Associativity coherence over three genuine `glueComm` steps (`trans_assoc`
+  /-- Associativity coherence over three `glueComm` steps (`trans_assoc`
       applied to non-reflexive paths). -/
   assocCoh : RwEq
     (Path.trans (Path.trans (glueComm a b) (glueComm b a)) (glueComm a b))

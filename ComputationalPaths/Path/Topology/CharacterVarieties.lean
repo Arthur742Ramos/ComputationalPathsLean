@@ -295,8 +295,10 @@ noncomputable def symmetricCharacterVariety :
 
 /-! ## Goldman bracket and symplectic form -/
 
-/-- A Goldman bracket on a lattice of classes of curves: `{a, b} = i(a, b) (a + b)`,
-where `i` is the intersection number. -/
+/-- A bracket of the form `{a, b} = i(a, b) (a + b)` on classes that can be added, where `i` is
+the intersection number.  The Goldman bracket of the torus has this form.  On a surface of higher
+genus the Goldman bracket is a signed sum over the intersection points, whose terms can be
+different free homotopy classes.  That is not covered. -/
 structure GoldmanBracket where
   /-- The classes. -/
   classes : Type u
@@ -331,7 +333,7 @@ noncomputable def torusBracket : GoldmanBracket.{0} where
 /-- The meridian and the longitude meet once. -/
 theorem torus_index_one : det2 (1, 0) (0, 1) = 1 := by decide
 
-/-- The dot product satisfies neither law: it is not the index of a Goldman bracket. -/
+/-- The dot product is not skew-symmetric, so it is not the index of a Goldman bracket. -/
 theorem dot_not_goldman (B : GoldmanBracket.{0}) (e : B.classes ≃ Int × Int)
     (h : ∀ a b, B.index a b = (e a).1 * (e b).1 + (e a).2 * (e b).2) : False := by
   have hs := (B.skew (e.symm (1, 0)) (e.symm (1, 0))).toEq
@@ -340,8 +342,8 @@ theorem dot_not_goldman (B : GoldmanBracket.{0}) (e : B.classes ≃ Int × Int)
   decide
 
 /-- A symplectic form with integral values on an abelian group: a form that is additive in both
-arguments, skew-symmetric and nondegenerate.  The Goldman form is one on the tangent spaces of a
-character variety; here the group is arbitrary. -/
+arguments, skew-symmetric and nondegenerate.  Goldman's form has real or complex values and lives
+on the tangent spaces of a character variety; here the group is arbitrary. -/
 structure GoldmanSymplecticForm where
   /-- The tangent vectors. -/
   tangent : Type u

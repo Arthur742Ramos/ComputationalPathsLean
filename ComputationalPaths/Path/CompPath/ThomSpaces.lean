@@ -10,6 +10,8 @@ isomorphisms, and basic orientation data in the computational-path framework.
 - `BundleOrientation`, `OrientedVectorBundle`, `OrientedThomIsomorphism`.
 - `BundleOrientation.restricts_to_generator`: an orientation is a class that generates the
   cohomology of each fibre.
+- `BundleOrientation.nonempty`: every bundle has one here.  The bundles have no topology, so all
+  classes are zero (`Homotopy.ThomSpectra.thom_eq_zero`) and the condition always holds.
 
 ## References
 
@@ -59,7 +61,8 @@ noncomputable def thomBasePointed (B : Type u) (b : B) : SuspensionLoop.Pointed 
 
 /-- Orientation of a vector bundle in a reduced cohomology theory: a Thom space with a Thom class
 in the degree of the rank.  The condition on the fibres, that the class restricts to a generator
-of the cohomology of each one, is part of `ThomClass`. -/
+of the cohomology of each one, is part of `ThomClass`.  On pointed types without a topology it
+always holds: see `BundleOrientation.nonempty`. -/
 structure BundleOrientation (H : ReducedCohomologyTheory) {K B Total V : Type u}
     (bundle : VectorBundleData K B Total V) where
   /-- Chosen Thom space. -/
@@ -112,6 +115,18 @@ theorem restricts_to_generator (O : BundleOrientation H bundle) (b : B)
         y = H.neg O.thomClass.degree _ (cohomologyMultiple H O.thomClass.degree _
           (H.map O.thomClass.degree (O.thomSpace.fibreMap b) O.thomClass.thom) n) :=
   O.thomClass.generates b y
+
+/-- Every bundle has an orientation in this sense, with the zero class.  The bundles have no
+topology, so all cohomology classes of pointed types are zero, and zero is a generator. -/
+theorem nonempty (H : ReducedCohomologyTheory) (bundle : VectorBundleData K B Total V) :
+    Nonempty (BundleOrientation H bundle) :=
+  ⟨{ thomSpace := Homotopy.ThomSpectra.ThomSpace.ofBundle bundle
+     thomClass :=
+      { degree := bundle.rank
+        thom := H.zero _ _
+        normalized := Path.refl _
+        generates := fun _ y => ⟨0, Or.inl (H.eq_zero _ _ y)⟩ }
+     degree_eq_rank := rfl }⟩
 
 /-- The distance between the degree of the Thom class and the rank of the bundle. -/
 def compatDefect (O : BundleOrientation H bundle) : Nat :=
