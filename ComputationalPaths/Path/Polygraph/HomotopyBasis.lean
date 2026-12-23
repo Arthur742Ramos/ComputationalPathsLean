@@ -1,42 +1,25 @@
 /-
-# Critical-Pair 3-Cells for the Groupoid Polygraph
+# Homotopy bases for the groupoid rules
 
-This module collects the 9 generating 3-cell families defined in
-`CoherentPresentation.lean`, one for each listed critical pair of the completed
-groupoid TRS, and proves that the pairs join.
+A homotopy basis is a set of 3-cells that relates any two parallel derivations.  The
+generic critical pairs of the 48 families in `CriticalPairEnum.lean` form one
+(`groupoidHomotopyBasis`, from `CriticalPairBasis.lean`).
 
-**Not proved here**: that the 9 families form a homotopy basis (that every pair
-of parallel derivations is connected by them), or that the polygraph is acyclic
-above dimension 3.  Those are theorems of Guiraud and Malbos for convergent
-polygraphs; this module supplies their hypotheses, convergence and the resolved
-critical pairs, but does not formalize the theorems.
-
-On the explicit syntax side we expose proof-relevant generator witnesses (`Generator3CellT`)
-for the same nine families, so the polygraphic 3-dimensional data is available
-as Type-valued syntax and not only via Prop-level packaging.
+The second part of the file looks at nine of the families, the ones that `Generator3CellT`
+lists by name, with explicit cells, joins and reduced words.  These nine alone are not a
+homotopy basis (`nine_generator_families_not_basis`).
 
 ## Main Results
 
-1. `HomotopyBasis`: structure capturing convergent 2-cell data plus local
-   critical-pair resolution.
-2. `generator_family_witness`: explicit Type-valued 3-cell generators for the
-   9 critical-pair families.
-3. `proofRelevantCoherentPresentation3d`: proof-relevant 3-dimensional
-   coherent presentation of the completed groupoid TRS.
-4. `coherentPresentation3d`: Prop-level coherent presentation packaging.
+1. `HomotopyBasis`, `groupoidHomotopyBasis`: the definition and the instance with 48 cells.
+2. `generator_family_witness`: an explicit 3-cell for each of the nine families.
+3. `proofRelevantCoherentPresentation3d`: the presentation with rules, critical pairs and the
+   existence of a cell between any two parallel derivations, together with the data of the
+   nine families.
+4. `coherentPresentation3d`: the same without the data of the nine families.
 
-## Mathematical Background
-
-A **homotopy basis** for a convergent 2-polygraph Σ is a set Γ of 3-cells
-such that every derivation equivalence (zigzag of rewriting steps yielding
-the same result) factors through elements of Γ under:
-  - vertical composition (transitivity of DerivEquiv)
-  - horizontal composition (whiskering under trans/symm)
-  - inversion (symmetry of DerivEquiv)
-
-Guiraud–Malbos (2009, 2012) proved that the set of critical pair resolutions
-forms a homotopy basis for any convergent 2-polygraph.  The formalization
-verifies convergence and joinability of the 9 listed pairs, not the conclusion.
+**Not shown**: that the 48 cells are irredundant, and anything about cells of dimension
+four or above.
 
 ## References
 
@@ -55,7 +38,7 @@ open Rewrite.GroupoidTRS (Expr RTC)
 open Rewrite.GroupoidConfluence (CStep CStepProp CRTC ExprRwEq canon toRW confluence
   cstep_termination reach_canon toRW_invariant toRW_invariant_rtc
   local_confluence exprRwEq_of_crtc rwAppend)
-open Polygraph (RwEqDeriv DerivEquiv Generator3CellT
+open Polygraph (RwEqDeriv DerivEquiv DerivEquivT CellEquiv RuleName Generator3CellT
   cp_refl_left_assoc_left cp_refl_left_assoc_right
   cp_symm_assoc_left cp_symm_assoc_right
   cp_symm_trans_assoc_left cp_symm_trans_assoc_right
@@ -65,6 +48,9 @@ open Polygraph (RwEqDeriv DerivEquiv Generator3CellT
   cp_symm_congr_refl_right_left cp_symm_congr_refl_right_right
   cp_cancel_left_assoc_left cp_cancel_left_assoc_right
   cp_cancel_right_assoc_left cp_cancel_right_assoc_right)
+open Rewrite.CriticalPairEnum (CPFamily)
+open CriticalPairBasis (Schema instances criticalSchemas criticalSchemas_connect
+  nonempty_derivEquivT)
 open CoherentPresentation (Generating3Cell
   gen3_refl_left_assoc gen3_symm_assoc gen3_symm_trans_assoc
   gen3_refl_right_assoc gen3_assoc_assoc
@@ -77,31 +63,30 @@ local notation "eTrans" => Rewrite.GroupoidTRS.Expr.trans
 
 /-! ## Definition of Homotopy Basis -/
 
-/-- The data recorded here for a homotopy basis: a list of generating 3-cells,
-    joinability of every local fork, and termination.  The structure does not
-    require that the listed 3-cells connect all parallel derivations, which is
-    the defining property of a homotopy basis. -/
+/-- A homotopy basis for the completed groupoid rules: finitely many schemas of 3-cells
+whose substitution instances, with the structural laws, relate any two parallel
+derivations. -/
 structure HomotopyBasis where
-  /-- The generating 3-cell families -/
-  generators : List (Σ (n : Nat), (Fin n → Expr) → Generating3Cell)
-  /-- Every local fork is resolved by a generator -/
-  local_resolution : ∀ a b c : Expr, CStepProp a b → CStepProp a c →
-    ∃ d, CRTC b d ∧ CRTC c d
-  /-- The TRS terminates -/
-  termination : WellFounded (fun q p : Expr => CStepProp p q)
+  /-- The generating 3-cells -/
+  generators : List Schema
+  /-- They relate any two parallel derivations -/
+  generates : ∀ {e₁ e₂ : Expr} (d₁ d₂ : RwEqDeriv e₁ e₂), CellEquiv (instances generators) d₁ d₂
 
-/-- The groupoid TRS homotopy basis: 9 generating 3-cell families. -/
+/-- The homotopy basis given by the generic critical pairs of the 48 families. -/
 noncomputable def groupoidHomotopyBasis : HomotopyBasis where
-  generators := []  -- We track them via the theorem below rather than data
-  local_resolution := local_confluence
-  termination := cstep_termination
+  generators := criticalSchemas
+  generates := criticalSchemas_connect
 
-/-! ## Generator Classification
+/-- A homotopy basis can't be empty. -/
+theorem HomotopyBasis.generators_ne_nil (B : HomotopyBasis) : B.generators ≠ [] := fun h =>
+  CriticalPairBasis.no_schemas_not_enough fun d₁ d₂ => h ▸ B.generates d₁ d₂
 
-We classify the 9 generating 3-cell families by their critical pair origin.
-Each family corresponds to an overlap between two CStep rules. -/
+/-! ## Nine of the families
 
-/-- Classification of the 9 generator families. -/
+These are the overlaps of `trans_assoc` with itself, the unit, inverse and cancellation
+rules, and of `symm_trans_congr` with the unit rules. -/
+
+/-- Names for the nine families. -/
 inductive GeneratorFamily where
   | refl_left_assoc     : GeneratorFamily  -- CP1: trans_refl_left ↔ trans_assoc
   | symm_assoc          : GeneratorFamily  -- CP2: trans_symm ↔ trans_assoc
@@ -114,8 +99,44 @@ inductive GeneratorFamily where
   | cancel_right_assoc  : GeneratorFamily  -- CP9: trans_cancel_right ↔ trans_assoc
   deriving DecidableEq, Repr
 
-/-- There are exactly 9 generator families. -/
-theorem generator_family_count : (9 : Nat) = 9 := rfl
+/-- The family of critical pairs that a name stands for. -/
+def GeneratorFamily.toCPFamily : GeneratorFamily → CPFamily
+  | .refl_left_assoc => .refl_left_assoc
+  | .symm_assoc => .symm_assoc
+  | .symm_trans_assoc => .symm_trans_assoc
+  | .refl_right_assoc => .refl_right_assoc
+  | .assoc_assoc => .assoc_assoc
+  | .symm_congr_refl_l => .symm_congr_refl_left
+  | .symm_congr_refl_r => .symm_congr_refl_right
+  | .cancel_left_assoc => .cancel_left_assoc
+  | .cancel_right_assoc => .cancel_right_assoc
+
+/-- There are exactly nine names, and they stand for the families in `nineFamilies`, each
+once. -/
+theorem generator_family_count :
+    nineFamilies.length = 9 ∧ nineFamilies.Nodup ∧
+      ∀ f, f ∈ nineFamilies ↔ ∃ g : GeneratorFamily, g.toCPFamily = f := by
+  refine ⟨rfl, by decide, fun f => ⟨fun h => ?_, ?_⟩⟩
+  · cases f <;> first
+      | exact absurd h (by decide)
+      | exact ⟨.refl_left_assoc, rfl⟩ | exact ⟨.symm_assoc, rfl⟩ | exact ⟨.symm_trans_assoc, rfl⟩
+      | exact ⟨.refl_right_assoc, rfl⟩ | exact ⟨.assoc_assoc, rfl⟩
+      | exact ⟨.symm_congr_refl_l, rfl⟩ | exact ⟨.symm_congr_refl_r, rfl⟩
+      | exact ⟨.cancel_left_assoc, rfl⟩ | exact ⟨.cancel_right_assoc, rfl⟩
+  · rintro ⟨g, rfl⟩
+    cases g <;> decide
+
+/-- The cells of the nine families do not relate all parallel derivations, so these families
+alone are not a homotopy basis. -/
+theorem nine_generator_families_not_basis :
+    ¬ ∀ (e₁ e₂ : Expr) (d₁ d₂ : RwEqDeriv e₁ e₂),
+      CellEquiv (fun a b f g => ∃ c : GeneratorFamily, CriticalCell c.toCPFamily a b f g)
+        d₁ d₂ := by
+  intro h
+  refine nine_families_not_enough fun e₁ e₂ d₁ d₂ =>
+    CriticalPairBasis.CellEquiv.mono ?_ (h _ _ d₁ d₂)
+  rintro _ _ _ _ ⟨c, hc⟩
+  exact ⟨_, (generator_family_count.2.2 _).2 ⟨c, rfl⟩, hc⟩
 
 /-- Dependent type of explicit Type-valued 3-cell witnesses for a named
     generator family. -/
@@ -309,37 +330,55 @@ theorem generator_family_semantics :
       · simpa using RwEqDeriv.toRW_eq (cp_cancel_right_assoc_left p q r)
       · simpa using RwEqDeriv.toRW_eq (cp_cancel_right_assoc_right p q r)
 
-/-- Proof-relevant coherent presentation data for the completed groupoid TRS:
-    explicit 3-cell generators, joinability of the associated critical pairs,
-    and semantic soundness of those generators. -/
+/-- A coherent presentation of the completed groupoid rules, together with explicit cells, joins
+and reduced words for the nine families above.  Only the cells of these families
+(`generatorWitness`) are data.  That a 3-cell joins any two parallel derivations (`connects`) is
+recorded as existence, without a chosen cell. -/
 structure ProofRelevantCoherentPresentation3D where
+  /-- Number of rules -/
   num2cells : Nat
+  /-- `num2cells` counts the names of rules -/
+  rules_counted : ∃ l : List RuleName, l.length = num2cells ∧ l.Nodup ∧ ∀ r, r ∈ l
+  /-- Number of families of generating 3-cells -/
   num3cells : Nat
+  /-- `num3cells` counts the families of critical pairs -/
+  families_counted : ∃ l : List CPFamily, l.length = num3cells ∧ l.Nodup ∧ ∀ f, f ∈ l
+  /-- The rules are confluent and terminate -/
   convergent :
     (∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d) ∧
     WellFounded (fun q p : Expr => CStepProp p q)
+  /-- A 3-cell between any two parallel derivations exists -/
+  connects : ∀ {e₁ e₂ : Expr} (d₁ d₂ : RwEqDeriv e₁ e₂), Nonempty (DerivEquivT d₁ d₂)
   generatorWitness : ∀ fam : GeneratorFamily, GeneratorWitnessType fam
   generatorResolves : ∀ fam : GeneratorFamily, GeneratorResolutionType fam
   generatorSemantics : ∀ fam : GeneratorFamily, GeneratorSemanticType fam
 
-/-- The completed groupoid TRS has a proof-relevant 3-dimensional coherent
-    presentation on the explicit syntax side. -/
+/-- The names of the ten rules. -/
+def allRuleNames : List RuleName :=
+  [.symm_refl, .symm_symm, .trans_refl_left, .trans_refl_right, .trans_symm, .symm_trans,
+    .symm_trans_congr, .trans_assoc, .trans_cancel_left, .trans_cancel_right]
+
+theorem allRuleNames_counted :
+    ∃ l : List RuleName, l.length = 10 ∧ l.Nodup ∧ ∀ r, r ∈ l :=
+  ⟨allRuleNames, rfl, by decide, fun r => by cases r <;> decide⟩
+
+/-- The coherent presentation with the ten rules and the 48 families of critical pairs. -/
 noncomputable def proofRelevantCoherentPresentation3d :
     ProofRelevantCoherentPresentation3D where
   num2cells := 10
-  num3cells := 9
+  rules_counted := allRuleNames_counted
+  num3cells := 48
+  families_counted := ⟨_, Rewrite.CriticalPairEnum.critical_pair_family_count⟩
   convergent := ⟨confluence, cstep_termination⟩
+  connects := nonempty_derivEquivT
   generatorWitness := generator_family_witness
   generatorResolves := generator_resolves
   generatorSemantics := generator_family_semantics
 
-/-! ## The Inputs of the Homotopy Basis Theorem
+/-! ## Joins and convergence -/
 
-Guiraud and Malbos build a homotopy basis from a convergent polygraph and a
-resolution of each critical pair.  This section proves those two inputs.  It
-does not prove that the 9 families generate all 3-cells. -/
-
-/-- The two sides of each of the 9 listed critical pairs have a common reduct. -/
+/-- The two sides of each of nine critical pairs have a common reduct.  This is not
+completeness of a homotopy basis, for which see `groupoidHomotopyBasis`. -/
 theorem homotopyBasis_complete :
     -- All 9 critical pair families are joinable
     (∀ p q, ∃ nf, CRTC (gen3_refl_left_assoc p q).left nf ∧
@@ -359,8 +398,9 @@ theorem homotopyBasis_complete :
     (∀ p q r, ∃ nf, CRTC (gen3_cancel_left_assoc p q r).left nf ∧
                      CRTC (gen3_cancel_left_assoc p q r).right nf) ∧
     (∀ p q r, ∃ nf, CRTC (gen3_cancel_right_assoc p q r).left nf ∧
-                     CRTC (gen3_cancel_right_assoc p q r).right nf) :=
-  CoherentPresentation.fdt_of_coherent
+                     CRTC (gen3_cancel_right_assoc p q r).right nf) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intros <;>
+    exact ⟨_, Generating3Cell.join_left _, Generating3Cell.join_right _⟩
 
 /-- **Convergence** of the completed groupoid TRS on `Expr`: it is confluent and
     terminating, and every local fork joins.  This says nothing about cells of
@@ -379,36 +419,37 @@ alias acyclic_above_3 := completed_groupoid_trs_convergent
 
 /-! ## The 3-Dimensional Coherent Presentation -/
 
-/-- The data recorded here for a **3-dimensional coherent presentation**:
-    - Generators (0-cells): atoms
-    - Relations (1-cells): expressions
-    - Rewrite rules (2-cells): CStep rules (10 families)
-    - Syzygies (3-cells): critical pair resolutions (9 families)
-
-    The structure records the two counts, convergence and local confluence.  It
-    does not state that the syzygies generate all 3-cells. -/
+/-- A 3-dimensional coherent presentation of the completed groupoid rules: the rules, the
+families of critical pairs, convergence, and the existence of a 3-cell between any two parallel
+derivations. -/
 structure CoherentPresentation3D where
-  /-- Number of 2-cell families (rewrite rules) -/
+  /-- Number of rules -/
   num2cells : Nat
-  /-- Number of 3-cell families (syzygies) -/
+  /-- `num2cells` counts the names of rules -/
+  rules_counted : ∃ l : List RuleName, l.length = num2cells ∧ l.Nodup ∧ ∀ r, r ∈ l
+  /-- Number of families of generating 3-cells -/
   num3cells : Nat
+  /-- `num3cells` counts the families of critical pairs -/
+  families_counted : ∃ l : List CPFamily, l.length = num3cells ∧ l.Nodup ∧ ∀ f, f ∈ l
   /-- Convergence of 2-cells -/
   convergent : (∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d) ∧
                WellFounded (fun q p : Expr => CStepProp p q)
-  /-- Every local fork joins -/
-  basis : ∀ a b c : Expr, CStepProp a b → CStepProp a c → ∃ d, CRTC b d ∧ CRTC c d
+  /-- A 3-cell between any two parallel derivations exists -/
+  basis : ∀ {e₁ e₂ : Expr} (d₁ d₂ : RwEqDeriv e₁ e₂), Nonempty (DerivEquivT d₁ d₂)
 
-/-- The completed groupoid TRS is a 3-dimensional coherent presentation. -/
+/-- The coherent presentation of the completed groupoid rules. -/
 noncomputable def coherentPresentation3d : CoherentPresentation3D where
-  num2cells := 10  -- 8 base + 2 cancellation
-  num3cells := 9   -- 9 critical pair resolution families
+  num2cells := 10
+  rules_counted := allRuleNames_counted
+  num3cells := 48
+  families_counted := ⟨_, Rewrite.CriticalPairEnum.critical_pair_family_count⟩
   convergent := ⟨confluence, cstep_termination⟩
-  basis := local_confluence
+  basis := nonempty_derivEquivT
 
-/-- The polygraph hierarchy dimensions. -/
+/-- The presentation has ten rules and 48 families of 3-cells. -/
 theorem dimension_summary :
     coherentPresentation3d.num2cells = 10 ∧
-    coherentPresentation3d.num3cells = 9 := ⟨rfl, rfl⟩
+    coherentPresentation3d.num3cells = 48 := ⟨rfl, rfl⟩
 
 /-! ## Normal Forms
 
@@ -438,19 +479,17 @@ theorem homotopy_basis_decides_rwEq (e₁ e₂ : Expr) :
       unfold canon; rw [h]
     exact h₁.trans (hc ▸ h₂.symm)
 
-/-! ## Summary Table
+/-! ## Summary
 
-| Level | Cells | Families | Generators |
-|-------|-------|----------|------------|
-| 0     | Objects | ∞ | `atom n` for `n : Nat` |
-| 1     | 1-cells | ∞ | All expressions `Expr` |
-| 2     | 2-cells | 10 | CStep rules (8 base + 2 cancel) |
-| 3     | 3-cells | 9 | Resolutions of the listed critical pairs |
+| Dimension | Cells | Generators |
+|-----------|-------|------------|
+| 1 | expressions | the atoms `atom n` |
+| 2 | derivations | the 10 rules (8 base, 2 cancellation) |
+| 3 | relations between derivations | the 48 critical pairs |
 
-Proved: each generator resolves its critical pair, and the system is convergent.
+Proved: the rules are convergent, and the critical pairs relate all parallel derivations.
 
-Open: that the 9 families generate all 3-cells, that none of them is redundant,
-and that no generating 4-cells are needed.
+Open: which of the 48 families can be omitted, and generators in dimension four.
 -/
 
 end ComputationalPaths.Path.Polygraph.HomotopyBasis

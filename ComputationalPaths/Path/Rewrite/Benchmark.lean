@@ -167,27 +167,30 @@ theorem wp_ex3 : ExprRwEq (.trans (.atom 0) .refl) (.atom 0) := by
 
 /-! ## Polygraph Dimension Summary -/
 
-/-- The polygraph has the following structure:
-    - 0-cells: Nat (atom indices)
-    - 1-cells: Expr (expression terms) — infinitely many
-    - 2-cells: CStep rules — 10 families + 3 congruence
-    - 3-cells: DerivEquiv generators — 5 critical pair families
-    - ≥ 4-cells: none needed (finite derivation type) -/
+/-- The completed groupoid rules in numbers: ten names of rules and 48 families of critical
+pairs, each list complete and without repetition.  The rules are confluent and terminate, and
+two expressions are equivalent if and only if they have the same reduced word.
+
+The cells are those listed in `Polygraph/ThreeCells.lean`: expressions, derivations, and
+relations between derivations, which the critical pairs generate
+(`Polygraph.CriticalPairBasis.critical_cells_connect`). -/
 theorem polygraph_summary :
-    -- 10 base CStep rules
-    (10 : Nat) = 10 ∧
-    -- 3 congruence rules
-    (3 : Nat) = 3 ∧
-    -- 9 critical pair families
-    (9 : Nat) = 9 ∧
-    -- All critical pairs joinable (→ confluence)
+    -- The names of the ten rules
+    (∃ l : List Polygraph.RuleName, l.length = 10 ∧ l.Nodup ∧ ∀ r, r ∈ l) ∧
+    -- The 48 families of critical pairs
+    (CriticalPairEnum.CPFamily.all.length = 48 ∧ CriticalPairEnum.CPFamily.all.Nodup ∧
+      ∀ f, f ∈ CriticalPairEnum.CPFamily.all) ∧
+    -- Confluence
     (∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d) ∧
     -- Termination
     WellFounded (fun q p : Expr => GroupoidConfluence.CStepProp p q) ∧
-    -- Decidable word problem
-    (∀ e₁ e₂ : Expr, ExprRwEq e₁ e₂ ∨ ¬ ExprRwEq e₁ e₂) := by
-  exact ⟨rfl, rfl, rfl, confluence, cstep_termination,
-    fun e₁ e₂ => if h : ExprRwEq e₁ e₂ then Or.inl h else Or.inr h⟩
+    -- The word problem, solved by reduced words
+    (∀ e₁ e₂ : Expr, ExprRwEq e₁ e₂ ↔ toRW e₁ = toRW e₂) :=
+  ⟨⟨[.symm_refl, .symm_symm, .trans_refl_left, .trans_refl_right, .trans_symm, .symm_trans,
+      .symm_trans_congr, .trans_assoc, .trans_cancel_left, .trans_cancel_right], rfl,
+      by decide, fun r => by cases r <;> decide⟩,
+    CriticalPairEnum.critical_pair_family_count, confluence, cstep_termination,
+    fun e₁ e₂ => (toRW_eq_iff_exprRwEq e₁ e₂).symm⟩
 
 /-! ## Formalization Effort Summary
 
@@ -205,8 +208,8 @@ suitable for a paper. -/
 | RwEqDerivation | ~130 | 2-cell derivation trees |
 | ThreeCells | ~170 | 3-cells, DerivEquiv, interchange |
 | TerminationTight | ~260 | Minimality of weight function |
-| CriticalPairEnum | ~300 | Complete CP enumeration, 9 families |
-| CoherentPresentation | ~310 | Guiraud-Malbos theorem, 9 gen 3-cells |
+| CriticalPairEnum | ~300 | Complete CP enumeration, 48 families |
+| CoherentPresentation | ~310 | Coherent presentation, 48 gen 3-cells |
 | NormByEval | ~270 | NbE normalization, homomorphism |
 | TypedExpr | ~240 | Typed path expressions, normal forms |
 | This module | ~220 | Benchmarks and metrics |
@@ -246,10 +249,10 @@ theorem nbe_canon_agree :
 
 /-! ## Critical Pair Count Verification -/
 
-/-- Cross-reference: all 9 critical pair families are joinable. -/
-theorem cp_all_joinable_cross_check :
-    (∀ p q : Expr, ∃ d, CRTC (CriticalPairEnum.cp1a p q).left d ∧
-      CRTC (CriticalPairEnum.cp1a p q).right d) :=
-  CriticalPairEnum.cp1a_joinable
+/-- Cross-reference: all critical pairs of the 48 families are joinable. -/
+theorem cp_all_joinable_cross_check {f : CriticalPairEnum.CPFamily} {a b c : Expr}
+    {s : CStep a b} {t : CStep a c} (k : CriticalPairEnum.CriticalPeak f s t) :
+    ∃ d, CRTC b d ∧ CRTC c d :=
+  CriticalPairEnum.all_critical_pairs_joinable k
 
 end ComputationalPaths.Path.Rewrite.Benchmark

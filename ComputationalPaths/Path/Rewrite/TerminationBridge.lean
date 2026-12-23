@@ -1,22 +1,28 @@
 import ComputationalPaths.Path.Basic.Core
 /-
-# Termination Bridge
+# Path length and rule counts
 
-This module bridges the termination and confluence infrastructure for the
-computational-path rewriting system.  It collects step-length measures, the
-rank measures of rule names from `Termination`, and records that combine
-termination and confluence data.  The rank measures are not a recursive path
-ordering and don't prove termination; for that ordering see
-`Termination.RecursivePathOrdering.PathOrder`.  Newman's lemma is
-`GroupoidTRS.newman_lemma`.
+This module collects facts about three things that surround the rewriting system on raw
+paths: the number of steps in the trace of a path (`complexity`), the numbers that
+`Termination` attaches to rule names, and the finite lists of rules and critical pairs.
+
+**`Step` on raw paths is not well-founded.**  Every path has a step to itself
+(`QuotientPathInduction.step_not_wellFounded`), and `complexity` need not decrease along a
+step.  Nothing in this file proves termination of anything.  The statements that do are
+about expressions:
+
+- termination and confluence of the completed groupoid rules:
+  `GroupoidConfluence.cstep_termination` and `GroupoidConfluence.confluence`;
+- Newman's lemma: `GroupoidTRS.newman_lemma`;
+- a recursive path ordering: `Termination.RecursivePathOrdering.PathOrder`.
 
 ## Main Results
 
-- `WellFoundedStep`: well-foundedness of the step relation on specific paths
-- `NewmanLemma`: Newman's lemma packaging for our TRS
-- `TermConfData`: combined termination + confluence data structure
-- Complexity measures linking termination to confluence
-- Preservation of termination under congruence operations
+- `complexity`: the length of a trace, and its value on each path operation
+- `NewmanData.false_of_path`: the hypotheses of Newman's lemma can't hold for raw paths
+- `rw_toEq_agree`: reducts of one path have the same equality proof (proof irrelevance)
+- `TermConfData`, `standardTermConfData`: the lists of rules and of critical pairs, with a
+  join for each pair; `standardTermConfData_counts` counts them
 
 ## References
 
@@ -32,6 +38,7 @@ import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Confluence
 import ComputationalPaths.Path.Rewrite.Termination
 import ComputationalPaths.Path.Rewrite.Normalization
+import ComputationalPaths.Path.Rewrite.CriticalPairs
 
 namespace ComputationalPaths
 namespace Path
@@ -44,14 +51,12 @@ universe u v
 
 variable {A : Type u} {a b c : A}
 
-/-! ## Well-Foundedness of Step
+/-! ## The length of a trace
 
-The step relation on computational paths is well-founded because each step
-preserves `toEq` (so the propositional content is invariant) while the trace
-metadata evolves deterministically.  We package this via the steps-length
-measure. -/
+The rules of `Step` keep the endpoints of a path, but they can keep or raise the length of
+its trace, so this length is not a termination measure. -/
 
-/-- The steps-length of a path as a complexity measure. -/
+/-- The number of steps in the trace of a path. -/
 noncomputable def complexity (p : Path a b) : Nat := p.steps.length
 
 /-- Refl has complexity 0. -/
@@ -82,12 +87,13 @@ noncomputable def complexity (p : Path a b) : Nat := p.steps.length
     complexity (Path.congrArg f p) = complexity p := by
   simp [complexity, Path.congrArg, List.length_map]
 
-/-! ## Newman's Lemma
+/-! ## The hypotheses of Newman's lemma
 
-Newman's lemma states that for a terminating relation, local confluence
-implies global confluence.  We package this for our setting. -/
+Newman's lemma says that a terminating, locally confluent relation is confluent.  Its
+hypotheses fail for raw paths. -/
 
-/-- A type-level packaging of Newman's Lemma components.
+/-- The hypotheses of Newman's lemma for `Step` between two points: local confluence and
+termination.
 
 The `termination` field cannot hold when a path from `a` to `b` exists, because
 every raw path has a `Step` to itself (`NewmanData.false_of_path`).  Newman's lemma
@@ -130,29 +136,62 @@ theorem rw_toEq_agree {p q r : Path a b}
     q.toEq = r.toEq :=
   (rw_toEq hpq).symm.trans (rw_toEq hpr)
 
-/-! ## Combined Termination + Confluence Data -/
+/-! ## The lists of rules and critical pairs -/
 
-/-- A structure packaging both termination and confluence information. -/
-structure TermConfData where
-  /-- Number of rewrite rules. -/
-  ruleCount : Nat
-  /-- Maximum rule rank (termination ordering height). -/
+/-- Finite lists of all rules of `Step` and of all schemas in the catalogue of critical
+pairs, a join for each schema, and the greatest rank of a rule name.
+
+This is not termination data, in spite of the name: the ranks order the names of the rules
+and say nothing about paths.  The catalogue covers overlaps of the groupoid and congruence
+rules only. -/
+structure TermConfData.{w} where
+  /-- The rules. -/
+  rules : List Rewriting.StepRule
+  /-- Every rule is listed. -/
+  rules_complete : ∀ r, r ∈ rules
+  /-- No rule is listed twice. -/
+  rules_nodup : rules.Nodup
+  /-- The greatest rank of a rule name. -/
   maxRank : Nat
-  /-- Number of critical pairs. -/
-  criticalPairCount : Nat
-  /-- Whether all critical pairs close. -/
-  allPairsClose : Bool
+  /-- It is attained and not exceeded. -/
+  maxRank_spec : (∃ r : Rule, Termination.Rule.rank r = maxRank) ∧
+    ∀ r : Rule, Termination.Rule.rank r ≤ maxRank
+  /-- The critical pairs. -/
+  criticalPairs : List Rewriting.CriticalPairCase
+  /-- Every schema of the catalogue is listed. -/
+  criticalPairs_complete : ∀ c, c ∈ criticalPairs
+  /-- No schema is listed twice. -/
+  criticalPairs_nodup : criticalPairs.Nodup
+  /-- The two sides of each critical pair have a common reduct. -/
+  allPairsClose : ∀ c ∈ criticalPairs, Rewriting.CriticalPairCase.Statement.{w} c
 
-/-- Standard data for the computational path TRS. -/
-noncomputable def standardTermConfData : TermConfData :=
-  { ruleCount := 50      -- approximately 50 rules in Step
-  , maxRank := 49        -- Rule.rank goes up to 49
-  , criticalPairCount := 0  -- in the minimal PathExpr core
-  , allPairsClose := true
-  }
+/-- Number of rewrite rules. -/
+def TermConfData.ruleCount (D : TermConfData.{u}) : Nat := D.rules.length
 
-@[simp] theorem standardTermConfData_close :
-    standardTermConfData.allPairsClose = true := rfl
+/-- Number of critical pairs. -/
+def TermConfData.criticalPairCount (D : TermConfData.{u}) : Nat := D.criticalPairs.length
+
+/-- The 77 rules of `Step` and the 33 schemas of the catalogue. -/
+noncomputable def standardTermConfData : TermConfData.{u} where
+  rules := Rewriting.allStepRules
+  rules_complete := Rewriting.allStepRules_complete
+  rules_nodup := by decide
+  maxRank := 49
+  maxRank_spec := ⟨⟨.xxp, rfl⟩, fun r => by cases r <;> decide⟩
+  criticalPairs := Rewriting.allCriticalPairs
+  criticalPairs_complete := Rewriting.allCriticalPairs_complete
+  criticalPairs_nodup := by decide
+  allPairsClose := fun c hc => Rewriting.all_critical_pairs_joinable c hc
+
+/-- Each of the 33 critical pairs closes. -/
+theorem standardTermConfData_close :
+    ∀ c ∈ standardTermConfData.{u}.criticalPairs, Rewriting.CriticalPairCase.Statement.{u} c :=
+  standardTermConfData.allPairsClose
+
+/-- There are 77 rules and 33 critical pairs in the catalogue. -/
+theorem standardTermConfData_counts :
+    standardTermConfData.{u}.ruleCount = 77 ∧ standardTermConfData.{u}.criticalPairCount = 33 :=
+  ⟨Rewriting.allStepRules_count, Rewriting.allCriticalPairs_count⟩
 
 /-! ## Complexity Invariants -/
 
@@ -170,30 +209,31 @@ theorem complexity_zero_iff_refl {p : Path a a} :
 theorem complexity_one_steps {p : Path a b} (h : complexity p = 1) :
     p.steps.length = 1 := h
 
-/-! ## Termination Measures for Concrete Rules -/
+/-! ## Trace length along concrete rules
 
-/-- `symm_refl` decreases complexity: `symm(refl a)` has complexity 0 while
-`refl a` has complexity 0.  The step itself is a valid reduction. -/
+These five rules keep the length of the trace. -/
+
+/-- `symm_refl` keeps the length: both sides have length 0. -/
 theorem symm_refl_complexity (x : A) :
     complexity (Path.symm (Path.refl x)) = complexity (Path.refl x) := by
   simp [complexity]
 
-/-- `trans_refl_left` can decrease complexity. -/
+/-- `trans_refl_left` keeps the length. -/
 theorem trans_refl_left_complexity (p : Path a b) :
     complexity (Path.trans (Path.refl a) p) = complexity p := by
   simp [complexity]
 
-/-- `trans_refl_right` can decrease complexity. -/
+/-- `trans_refl_right` keeps the length. -/
 theorem trans_refl_right_complexity (p : Path a b) :
     complexity (Path.trans p (Path.refl b)) = complexity p := by
   simp [complexity]
 
-/-- `symm_symm` preserves complexity. -/
+/-- `symm_symm` keeps the length. -/
 theorem symm_symm_complexity (p : Path a b) :
     complexity (Path.symm (Path.symm p)) = complexity p := by
   simp [complexity]
 
-/-- `trans_assoc` preserves complexity. -/
+/-- `trans_assoc` keeps the length. -/
 theorem trans_assoc_complexity (p : Path a b) (q : Path b c) (r : Path c d) :
     complexity (Path.trans (Path.trans p q) r) =
     complexity (Path.trans p (Path.trans q r)) := by
@@ -217,21 +257,20 @@ theorem rpo_inst_pos (i : Instantiation) :
     0 < (RecursivePathOrdering.LNDEQ.instRpoTerm i).measure :=
   instMeasure_pos i
 
-/-! ## Preservation of Termination under Congruence -/
+/-! ## Trace length and the path operations -/
 
-/-- If a derivation terminates, then its image under congrArg also terminates
-(because congrArg preserves step structure). -/
+/-- `congrArg` keeps the length of the trace. -/
 theorem congrArg_preserves_complexity {B : Type u}
     (f : A → B) (p : Path a b) :
     complexity (Path.congrArg f p) = complexity p :=
   complexity_congrArg f p
 
-/-- Symm preserves complexity. -/
+/-- `symm` keeps the length of the trace. -/
 theorem symm_preserves_complexity (p : Path a b) :
     complexity (Path.symm p) = complexity p :=
   complexity_symm p
 
-/-- Trans is sub-additive: complexity of a composition is the sum. -/
+/-- The length of a composition is the sum of the lengths. -/
 theorem trans_complexity_additive (p : Path a b) (q : Path b c) :
     complexity (Path.trans p q) = complexity p + complexity q :=
   complexity_trans p q
@@ -262,16 +301,6 @@ theorem nonempty_derivation_pos (i : Instantiation) (xs : List Instantiation) :
 theorem derivation_measure_append (xs ys : List Instantiation) :
     derivationMeasure (xs ++ ys) = derivationMeasure xs + derivationMeasure ys :=
   derivationMeasure_append xs ys
-
-/-! ## Summary
-
-The termination bridge establishes:
-1. **Complexity measures**: step lengths of paths and rank measures of rule names
-2. **Newman's lemma (propositional)**: local confluence + termination → confluence
-3. **Invariants**: congruence operations preserve complexity
-4. **Bounds**: the length of a list of instantiations is at most its
-   `derivationMeasure`
--/
 
 end TerminationBridge
 end Rewrite

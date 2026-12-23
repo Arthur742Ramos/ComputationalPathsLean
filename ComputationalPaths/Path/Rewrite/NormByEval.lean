@@ -17,21 +17,14 @@ follows from the soundness of the semantic interpretation.
 
 ## Main Results
 
-1. `nbe : Expr → Expr` — O(n) normalization (vs O(n²) for rewriting)
-2. `nbe_correct`: `nbe e = canon e` — NbE agrees with rewriting
-3. `nbe_sound`: `ExprRwEq e (nbe e)` — NbE output is rewrite-equivalent
-4. `nbe_idempotent`: `nbe (nbe e) = nbe e` — NbE output is a normal form
-5. `nbe_complete`: `ExprRwEq e₁ e₂ ↔ nbe e₁ = nbe e₂` — NbE is a decision procedure
+1. `nbe : Expr → Expr`, which is `canon` by definition (`nbe_eq_canon`)
+2. `nbe_sound`: `ExprRwEq e (nbe e)`, the output is rewrite-equivalent to the input
+3. `nbe_is_normal_form`: no rule applies to `nbe e`, at the root or inside
+4. `nbe_agrees_with_normalization`: any normal form that `e` reduces to is `nbe e`
+5. `nbe_complete`: `ExprRwEq e₁ e₂ ↔ nbe e₁ = nbe e₂`
 
-## Complexity
-
-NbE runs in O(n) time where n is the expression size, since:
-- `toRW` traverses the expression once, performing O(1) prepend operations
-  per constructor (amortized via the free group algebra)
-- `rwToExpr` converts the reduced word back to an expression in O(|word|) time
-
-This contrasts with the O(n²) worst case for iterated CStep rewriting
-(shown in `TerminationTight.lean`).
+Running time is not formalized.  `rwInv` appends at the end of a list for each letter, so
+`toRW` as defined is not linear.
 
 ## References
 
@@ -93,12 +86,8 @@ noncomputable instance nbe_decidable (e₁ e₂ : Expr) : Decidable (nbe e₁ = 
 
 /-! ## Comparison: NbE vs Rewriting
 
-The key advantage of NbE is complexity. Where iterated rewriting may take
-O(n²) steps (Theorem `worst_case_length` in `TerminationTight.lean`),
-NbE computes the normal form directly.
-
-We formalize the comparison by showing that NbE's `toRW` interpretation
-naturally decomposes into the recursive structure of `Expr`. -/
+NbE computes the normal form by recursion on the expression, without choosing a sequence of
+rewrite steps.  The lemmas below give the recursion. -/
 
 /-- The semantic domain: reduced words in the free group. -/
 noncomputable def Sem := { w : List Gen // Reduced w }
@@ -133,8 +122,7 @@ theorem eval_quote_roundtrip (s : Sem) : eval (quote s) = s := by
 
 /-! ## NbE for Deciding the Word Problem
 
-We can use NbE as a more efficient decision procedure than
-the `decideExprRwEq` function in `WordProblem.lean`. -/
+Comparing the outputs of NbE decides rewrite equivalence. -/
 
 /-- NbE-based word problem decision. -/
 noncomputable def decideNbE (e₁ e₂ : Expr) : Bool :=
@@ -161,23 +149,92 @@ example : nbe (.symm (.symm (.atom 1))) = .atom 1 := by decide
 example : nbe (.trans (.trans (.atom 0) (.atom 1)) (.atom 2)) =
           nbe (.trans (.atom 0) (.trans (.atom 1) (.atom 2))) := by decide
 
-/-! ## NbE and the Coherent Presentation
+/-! ## The output is a normal form
 
-NbE provides a normalization strategy in the sense of Guiraud–Malbos:
-a section of the quotient map `Expr → Expr/ExprRwEq`. The image of NbE
-is exactly the set of canonical forms (reduced word expressions), which
-forms a cross-section of the equivalence classes.
+The image of `nbe` consists of the expressions of reduced words.  They are exactly the
+expressions to which no rule of `CStep` applies, one in each equivalence class. -/
 
-This normalization strategy is:
-1. **Convergent**: every expression has a unique normal form
-2. **Functorial**: it respects the groupoid structure
-3. **Efficient**: it runs in linear time -/
+theorem gen_toExpr_irreducible (g : Gen) (e : Expr) : ¬ Nonempty (CStep g.toExpr e) := by
+  rintro ⟨s⟩
+  cases g with
+  | pos n => cases s
+  | neg n => cases s with
+    | symm_congr s => cases s
 
-/-- NbE output is always a fixed point (normal form). -/
-def nbe_is_normal_form (e : Expr) :
-    ∀ e', ¬ Nonempty (CStep (nbe e) e') ∨ nbe (nbe e) = nbe e := by
-  intro _
-  exact Or.inr (nbe_idempotent e)
+/-- No rule applies to the expression of a reduced word. -/
+theorem rwToExpr_irreducible : ∀ {w : List Gen}, Reduced w → ∀ e, ¬ Nonempty (CStep (rwToExpr w) e)
+  | [], _, e => by rintro ⟨s⟩; cases s
+  | [g], _, e => gen_toExpr_irreducible g e
+  | g :: h :: rest, hw, e => by
+      have hv : toRW (rwToExpr (h :: rest)) = h :: rest := toRW_rwToExpr_of_reduced hw.2
+      have hg : toRW g.toExpr = [g] := GroupoidConfluence.toRW_gen_toExpr g
+      -- the first letter of a word, read off its expression
+      have head : ∀ p q, rwToExpr (h :: rest) = .trans p q → p = h.toExpr := by
+        intro p q hpq
+        cases rest with
+        | nil => cases h <;> cases hpq
+        | cons k rest => exact (Expr.trans.inj hpq).1.symm
+      rintro ⟨s⟩
+      change CStep (.trans g.toExpr (rwToExpr (h :: rest))) e at s
+      generalize ha : g.toExpr = a at s hg
+      generalize hb : rwToExpr (h :: rest) = b at s hv
+      cases s with
+      | trans_refl_left => cases g <;> cases ha
+      | trans_refl_right => cases hv
+      | trans_symm =>
+          change rwInv (toRW a) = _ at hv
+          rw [hg] at hv
+          exact hw.1 (List.cons.inj hv).1
+      | symm_trans =>
+          cases g with
+          | pos n => cases ha
+          | neg n =>
+              cases ha
+              exact hw.1 (List.cons.inj hv).1
+      | trans_assoc => cases g <;> cases ha
+      | trans_cancel_left =>
+          have e := head _ _ hb
+          cases g with
+          | pos n =>
+              cases ha
+              cases h with
+              | pos m => cases e
+              | neg m => cases e; exact hw.1 rfl
+          | neg n =>
+              cases ha
+              cases h with
+              | pos m => cases e
+              | neg m => cases e
+      | trans_cancel_right =>
+          have e := head _ _ hb
+          cases g with
+          | pos n => cases ha
+          | neg n =>
+              cases ha
+              cases h with
+              | pos m => cases e; exact hw.1 rfl
+              | neg m => cases e
+      | trans_congr_left _ s => exact gen_toExpr_irreducible g _ ⟨ha ▸ s⟩
+      | trans_congr_right _ s => exact rwToExpr_irreducible hw.2 _ ⟨hb ▸ s⟩
+
+/-- The output of NbE is a normal form: no rule applies to it, at the root or inside. -/
+theorem nbe_is_normal_form (e : Expr) : ∀ e', ¬ Nonempty (CStep (nbe e) e') :=
+  rwToExpr_irreducible (toRW_reduced e)
+
+/-- The normal forms of `CStep` are the fixed points of NbE. -/
+theorem irreducible_iff_nbe_eq (e : Expr) :
+    (∀ e', ¬ Nonempty (CStep e e')) ↔ nbe e = e := by
+  constructor
+  · intro h
+    have key : ∀ x, CRTC e x → x = e := by
+      intro x hx
+      cases hx with
+      | refl => rfl
+      | head s _ => exact absurd s (h _)
+    exact key _ (reach_canon e)
+  · intro h
+    rw [← h]
+    exact nbe_is_normal_form e
 
 /-- Two expressions have the same NbE normal form iff they are
     rewrite-equivalent. This is the fundamental theorem of NbE
@@ -225,12 +282,7 @@ theorem nbe_refl : nbe .refl = .refl := by decide
 theorem nbe_atom (n : Nat) : nbe (.atom n) = .atom n := by
   simp [nbe, canon, toRW, rwToExpr, Gen.toExpr]
 
-/-! ## NbE Complexity Analysis
-
-We formalize the complexity difference between NbE and iterated rewriting.
-NbE performs a single pass through the expression (via `toRW`), while
-iterated CStep rewriting may require Θ(n²) steps on worst-case inputs
-(see `TerminationTight.lean`). -/
+/-! ## NbE and rewriting -/
 
 /-- NbE produces the same result as iterated rewriting to normal form. -/
 def nbe_agrees_with_normalization (e : Expr) :
