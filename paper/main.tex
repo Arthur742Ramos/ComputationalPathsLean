@@ -1007,9 +1007,12 @@ $\trans(\trans(\trans(p,q),r),s)$.  Two instances of R8 compete:
 \item \emph{Outer R8}: Reassociate the outer $\trans$ to get
   $\trans(\trans(p,q),\trans(r,s))$.
 \end{itemize}
-Each branch then takes one more R8 step to reach
-$\trans(p,\trans(q,\trans(r,s)))$.  This critical pair resolution
-is precisely the \emph{pentagon identity} at the 3-cell level
+The outer branch reaches
+$\trans(p,\trans(q,\trans(r,s)))$ in one more R8 step.  The inner
+branch needs two: R8 at the root gives
+$\trans(p,\trans(\trans(q,r),s))$, and R8 inside the second factor
+gives the common reduct.  This critical pair resolution, with routes of
+two and three steps, is precisely the \emph{pentagon identity} at the 3-cell level
 (\Cref{thm:pentagon}).
 \end{example}
 
