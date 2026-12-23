@@ -11,7 +11,10 @@ glue paths in the computational pushout.
 - `canonicalSquare`: the canonical pushout square for `PushoutCompPath`.
 - `glue_cancel_right`, `glue_cancel_left`: glue cancellation via `RwEq`.
 - `desc`, `desc_unique`: the universal property of the pushout.
+- `IsPushout`, `canonicalSquare_isPushout`: the same as a property of a square.
 - `inl_ne_inr`: without anything to glue, the two sides stay apart.
+- `pointSquare_isPushout_iff`: the square with one point as corner is a pushout
+  exactly when the pushout of the span has exactly one point.
 
 ## References
 
@@ -131,14 +134,71 @@ theorem inl_ne_inr (hC : C → False) (a : A) (b : B) :
   have h' : (⟨true⟩ : ULift.{u} Bool) = ⟨false⟩ := _root_.congrArg (desc S) h
   exact Bool.noConfusion (_root_.congrArg ULift.down h')
 
-/-- One point as corner makes a square for any span.  It is the pushout only if
-the pushout has one point; for two points and nothing to glue it is not. -/
-theorem point_square_not_universal :
-    ¬ ∀ i j : Unit → Bool,
-      ∃ h : Unit → Bool, (∀ a : Unit, h a = i a) ∧ ∀ b : Unit, h b = j b := by
+/-- A square is a pushout if the legs of every other square on the same span extend
+to its corner in exactly one way. -/
+structure IsPushout {i : A → P} {j : B → P} (_S : PushoutSquare A B C P f g i j) : Prop where
+  /-- The legs of a square extend to the corner. -/
+  exists_desc : ∀ {Q : Type u} {k : A → Q} {l : B → Q}, PushoutSquare A B C Q f g k l →
+    ∃ h : P → Q, (∀ a, h (i a) = k a) ∧ ∀ b, h (j b) = l b
+  /-- A function on the corner is determined by its values on the legs. -/
+  hom_ext : ∀ {Q : Type u} (h h' : P → Q), (∀ a, h (i a) = h' (i a)) →
+    (∀ b, h (j b) = h' (j b)) → h = h'
+
+/-- The canonical square is a pushout. -/
+theorem canonicalSquare_isPushout : IsPushout (canonicalSquare A B C f g) where
+  exists_desc S := ⟨desc S, fun _ => rfl, fun _ => rfl⟩
+  hom_ext h h' hl hr := by
+    funext x
+    induction x using Quot.ind with
+    | mk x =>
+      cases x with
+      | inl a => exact hl a
+      | inr b => exact hr b
+
+/-- One point as corner makes a square for any span. -/
+noncomputable def pointSquare (f : C → A) (g : C → B) :
+    PushoutSquare A B C PUnit.{u + 1} f g (fun _ => PUnit.unit) (fun _ => PUnit.unit) where
+  comm _ := Path.refl _
+
+/-- It is a pushout exactly when the pushout of the span has exactly one point. -/
+theorem pointSquare_isPushout_iff :
+    IsPushout (pointSquare f g) ↔
+      ∃ x : PushoutCompPath A B C f g, ∀ y : PushoutCompPath A B C f g, y = x := by
+  constructor
+  · intro H
+    obtain ⟨h, hl, hr⟩ := H.exists_desc (canonicalSquare A B C f g)
+    refine ⟨h PUnit.unit, fun y => ?_⟩
+    induction y using Quot.ind with
+    | mk y =>
+      cases y with
+      | inl a => exact (hl a).symm
+      | inr b => exact (hr b).symm
+  · rintro ⟨x, hx⟩
+    constructor
+    · intro Q k l S
+      refine ⟨fun _ => desc S x, fun a => ?_, fun b => ?_⟩
+      · show desc S x = k a
+        rw [← hx (PushoutCompPath.inl a)]
+        rfl
+      · show desc S x = l b
+        rw [← hx (PushoutCompPath.inr b)]
+        rfl
+    · intro Q h h' hl hr
+      funext z
+      cases z
+      induction x using Quot.ind with
+      | mk x =>
+        cases x with
+        | inl a => exact hl a
+        | inr b => exact hr b
+
+/-- With a point on each side and nothing to glue, the square with one point as
+corner is not a pushout. -/
+theorem point_square_not_universal (hC : C → False) (a : A) (b : B) :
+    ¬ IsPushout (pointSquare f g) := by
   intro H
-  obtain ⟨h, h₁, h₂⟩ := H (fun _ => true) (fun _ => false)
-  exact Bool.noConfusion ((h₁ ()).symm.trans (h₂ ()))
+  obtain ⟨x, hx⟩ := pointSquare_isPushout_iff.mp H
+  exact inl_ne_inr hC a b ((hx _).trans (hx _).symm)
 
 end Universal
 

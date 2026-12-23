@@ -1,18 +1,24 @@
 /-
-# Freudenthal Suspension Theorem (Path-based)
+# A raw-path approximation of the Freudenthal suspension map
 
-This module defines the suspension map on loops, the map in the Freudenthal
-suspension theorem.  The theorem itself, which says in which range the map is an
-isomorphism, is not proved here.
+This module defines a map on raw paths that has the shape of the suspension map in
+the Freudenthal suspension theorem: it applies `x ↦ merid x · (merid x0)⁻¹` along a
+loop.  It is not the topological map.  A path of the pushout `Suspension X` only
+records its ends, so the meridians of all points are the same path, and the image of
+a loop retains only its number of steps (`sigmaLoop_const`, `suspensionMap_eq_iff`).
+The Freudenthal theorem, which says in which range the topological map is an
+isomorphism, is neither stated nor proved here.
 
 ## Key Results
 
 - `sigmaLoop`: the loop of a point in the suspension
 - `suspBaseLoop`: the loop of the basepoint
-- `suspensionMap`: the map from loops in `X` to loops in the loop space of the
-  suspension, given by the action of `sigmaLoop` on paths
+- `suspensionMap`: the map from raw loops in `X` to raw loops in the loop space of
+  the suspension, given by the action of `sigmaLoop` on paths
 - `suspensionMap_trans`, `suspensionMap_symm`: it respects composition and inverses
 - `suspensionMap_eq_refl_iff`: only loops without steps go to the reflexive loop
+- `suspensionMap_eq_iff`: two loops have the same image exactly when they have the
+  same number of steps
 - `freudenthalPreview`: packaged data with the basepoint law
 
 ## References
@@ -49,9 +55,10 @@ noncomputable def suspBaseLoop (x0 : X) :
     LoopSpace (Suspension X) (Suspension.north (X := X)) :=
   sigmaLoop x0 x0
 
-/-- The suspension map on loops.  It sends a loop `p` in `X` to the loop
+/-- The suspension map on raw loops.  It sends a loop `p` in `X` to the loop
 `x ↦ sigmaLoop x0 x` along `p`, which is a loop in the loop space of the
-suspension. -/
+suspension.  It only approximates the topological suspension map: the image depends
+on the number of steps of `p` alone, by `suspensionMap_eq_iff`. -/
 noncomputable def suspensionMap (x0 : X) (p : LoopSpace X x0) :
     LoopSpace (LoopSpace (Suspension X) (Suspension.north (X := X))) (suspBaseLoop x0) :=
   Path.congrArg (sigmaLoop x0) p
@@ -79,7 +86,7 @@ theorem suspensionMap_length (x0 : X) (p : LoopSpace X x0) :
     (suspensionMap x0 p).steps.length = p.steps.length := by
   simp [suspensionMap]
 
-/-- Only a loop without steps goes to the reflexive loop, so the map is not constant. -/
+/-- Only a loop without steps goes to the reflexive loop. -/
 theorem suspensionMap_eq_refl_iff (x0 : X) (p : LoopSpace X x0) :
     suspensionMap x0 p = Path.refl (suspBaseLoop x0) ↔ p.steps = [] := by
   constructor
@@ -97,9 +104,8 @@ theorem suspensionMap_eq_refl_iff (x0 : X) (p : LoopSpace X x0) :
 of the pushout only records its ends.  So `sigmaLoop` is a constant function. -/
 theorem sigmaLoop_const (x0 x y : X) : sigmaLoop x0 x = sigmaLoop x0 y := rfl
 
-/-- It follows that the image of a loop depends on its number of steps only.  The
-raw suspension map is injective on powers of one loop, and forgets which points of
-`X` a loop records. -/
+/-- It follows that the image of a loop depends on its number of steps only: the map
+forgets which points of `X` a loop records. -/
 theorem suspensionMap_eq_iff (x0 : X) (p q : LoopSpace X x0) :
     suspensionMap x0 p = suspensionMap x0 q ↔ p.steps.length = q.steps.length := by
   constructor
@@ -144,8 +150,9 @@ noncomputable def freudenthalPreview (X : SuspensionLoop.Pointed) : FreudenthalP
 /-! ## Summary
 
 - `sigmaLoop` is the loop of a point, and `suspBaseLoop` the one of the basepoint.
-- `suspensionMap` is the action of `sigmaLoop` on loops. It respects composition
-  and inverses, and sends only loops without steps to the reflexive loop.
+- `suspensionMap` is the action of `sigmaLoop` on raw loops. It respects composition
+  and inverses, and retains only the number of steps of a loop, so it is not the
+  topological suspension map.
 - `FreudenthalPreview` packages the map with its basepoint law. -/
 
 end FreudenthalSuspension

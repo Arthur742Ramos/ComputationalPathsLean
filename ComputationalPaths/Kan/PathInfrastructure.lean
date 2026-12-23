@@ -5,7 +5,7 @@ This module packages left and right pointwise Kan extension actions as
 path-preserving constructions. The `Step` constructors of the rewrite system
 relate the paths that occur in them. The actions also satisfy the unit and
 composition laws as functions, but inverse paths don't act by inverse functions
-(`leftMap_symm_leftMap_iff`).
+(`leftMap_symm_leftMap_iff`, `rightMap_symm_rightMap_iff`).
 -/
 
 import ComputationalPaths.Path.KanExtension
@@ -197,11 +197,38 @@ noncomputable def rightKanPathPreserving : RightKanPathPreserving (J := J) (X :=
   map_id := rightMapRefl J X
   map_comp := rightMapTrans J X
 
-/-- Evaluation at `a` and the path `p`.  After `rightMap q` it is evaluation at
-`a` and the longer path `q · p`. -/
-noncomputable def rightMapEval {b c : B} (q : Path b c) (h : RightKanObj J X b) (a : A)
-    (p : Path c (J.obj a)) : Path (rightMap J X q h a p) (h a (Path.trans q p)) :=
-  Path.stepChain rfl
+/-- The inverse of a path undoes its action on the right extension exactly when the
+path has no steps.  This needs a value of `X` with two elements `x ≠ y` at a point
+`a` that `b` has a path to, and one element `h₀` of the extension; without them the
+extension can be too small to see the difference. -/
+theorem rightMap_symm_rightMap_iff {b c : B} (q : Path b c) (h₀ : RightKanObj J X b)
+    {a : A} (p : Path b (J.obj a)) {x y : X.obj a} (hxy : x ≠ y) :
+    (∀ h : RightKanObj J X b, rightMap J X (Path.symm q) (rightMap J X q h) = h) ↔
+      q.steps = [] := by
+  classical
+  constructor
+  · intro H
+    -- An element that is `x` on paths as long as `p`, and `y` on the other ones.
+    let h : RightKanObj J X b := fun a' p' =>
+      if e : a' = a then
+        if p'.steps.length = p.steps.length then e.symm ▸ x else e.symm ▸ y
+      else h₀ a' p'
+    have h' : h a (Path.trans q (Path.trans (Path.symm q) p)) = h a p :=
+      congrFun (congrFun (H h) a) p
+    simp only [h, dif_pos, if_true] at h'
+    by_cases hl : (Path.trans q (Path.trans (Path.symm q) p)).steps.length = p.steps.length
+    · simp at hl
+      exact List.length_eq_zero_iff.mp (by omega)
+    · rw [if_neg hl] at h'
+      exact absurd h'.symm hxy
+  · intro hq h
+    obtain ⟨steps, proof⟩ := q
+    subst proof
+    simp only at hq
+    subst hq
+    funext a' p'
+    show h a' (Path.trans (Path.refl _) (Path.trans (Path.symm (Path.refl _)) p')) = h a' p'
+    simp
 
 end Right
 

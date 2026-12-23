@@ -10,8 +10,11 @@ ghost components.
 - `PTypicalWittVector`, `BigWittVector`, `TruncatedWittVector`: the vectors.
 - `ghostComponent`, `ghost_injective`: the ghost components, which determine a
   vector if `p` is not a zero divisor.
-- `WittRingOps`, `wittRingOps`: the ring operations; they exist over every
-  commutative ring, by Mathlib's construction.
+- `WittGhostOps`: operations with the right ghost components.  If `p` is not a zero
+  divisor they are unique and satisfy the laws of a ring (`WittGhostOps.toRingOps`);
+  in general they need not (`exists_ghostOps_add_zero_ne`).
+- `WittRingOps`, `wittRingOps`: operations that also satisfy the laws of a
+  commutative ring; they exist over every commutative ring, by Mathlib's construction.
 - `FrobeniusOp`, `verschiebungMap`: Frobenius and Verschiebung, with `F V = p`.
 - `teichmueller`: the Teichmüller lift, which is multiplicative and not additive.
 - `add_coeff_one`: the second coefficient of a sum for `p = 2`.
@@ -140,8 +143,9 @@ Sums and products of Witt vectors are the ones of the ghost components.  They ar
 given by universal polynomials; we take them from Mathlib. -/
 
 /-- Operations on Witt vectors that become the operations of `R` on every ghost
-component. -/
-structure WittRingOps (p : Nat) (R : Type u) [CommRing R] where
+component.  If `p` is a zero divisor in `R`, this doesn't determine them, and they
+need not satisfy the laws of a ring: see `exists_ghostOps_add_zero_ne`. -/
+structure WittGhostOps (p : Nat) (R : Type u) [CommRing R] where
   zero : PTypicalWittVector p R
   one : PTypicalWittVector p R
   add : PTypicalWittVector p R → PTypicalWittVector p R → PTypicalWittVector p R
@@ -154,6 +158,18 @@ structure WittRingOps (p : Nat) (R : Type u) [CommRing R] where
   ghost_mul : ∀ n a b,
     Path (ghostComponent n (mul a b)) (ghostComponent n a * ghostComponent n b)
   ghost_neg : ∀ n a, Path (ghostComponent n (neg a)) (-ghostComponent n a)
+
+/-- Operations with the right ghost components that satisfy the laws of a
+commutative ring. -/
+structure WittRingOps (p : Nat) (R : Type u) [CommRing R] extends WittGhostOps p R where
+  add_assoc : ∀ a b c, Path (add (add a b) c) (add a (add b c))
+  add_comm : ∀ a b, Path (add a b) (add b a)
+  add_zero : ∀ a, Path (add a zero) a
+  add_neg : ∀ a, Path (add a (neg a)) zero
+  mul_assoc : ∀ a b c, Path (mul (mul a b) c) (mul a (mul b c))
+  mul_comm : ∀ a b, Path (mul a b) (mul b a)
+  mul_one : ∀ a, Path (mul a one) a
+  mul_add : ∀ a b c, Path (mul a (add b c)) (add (mul a b) (mul a c))
 
 section Mathlib
 
@@ -176,7 +192,7 @@ theorem ghost_toMathlib (n : Nat) (a : PTypicalWittVector p R) :
     WittVector.ghostComponent n (toMathlib a) = ghostComponent n a :=
   (ghost_ofMathlib n (toMathlib a)).symm
 
-/-- The ring operations exist over every commutative ring. -/
+/-- The ring operations exist over every commutative ring, with all the laws. -/
 noncomputable def wittRingOps : WittRingOps p R where
   zero := ofMathlib 0
   one := ofMathlib 1
@@ -191,40 +207,59 @@ noncomputable def wittRingOps : WittRingOps p R where
     rw [ghost_ofMathlib, map_mul, ghost_toMathlib, ghost_toMathlib])
   ghost_neg n a := Path.stepChain (by
     rw [ghost_ofMathlib, map_neg, ghost_toMathlib])
+  add_assoc a b c := Path.stepChain (_root_.congrArg ofMathlib
+    (_root_.add_assoc (toMathlib a) (toMathlib b) (toMathlib c)))
+  add_comm a b := Path.stepChain (_root_.congrArg ofMathlib
+    (_root_.add_comm (toMathlib a) (toMathlib b)))
+  add_zero a := Path.stepChain (_root_.congrArg ofMathlib (_root_.add_zero (toMathlib a)))
+  add_neg a := Path.stepChain (_root_.congrArg ofMathlib (add_neg_cancel (toMathlib a)))
+  mul_assoc a b c := Path.stepChain (_root_.congrArg ofMathlib
+    (_root_.mul_assoc (toMathlib a) (toMathlib b) (toMathlib c)))
+  mul_comm a b := Path.stepChain (_root_.congrArg ofMathlib
+    (_root_.mul_comm (toMathlib a) (toMathlib b)))
+  mul_one a := Path.stepChain (_root_.congrArg ofMathlib (_root_.mul_one (toMathlib a)))
+  mul_add a b c := Path.stepChain (_root_.congrArg ofMathlib
+    (_root_.mul_add (toMathlib a) (toMathlib b) (toMathlib c)))
 
 end Mathlib
 
-namespace WittRingOps
+namespace WittGhostOps
 
-variable (W : WittRingOps p R)
+variable (W : WittGhostOps p R)
 
 /-- If `p` is not a zero divisor, there is only one addition. -/
-theorem add_unique (W' : WittRingOps p R) (hp : ∀ x : R, (p : R) * x = 0 → x = 0)
+theorem add_unique (W' : WittGhostOps p R) (hp : ∀ x : R, (p : R) * x = 0 → x = 0)
     (a b : PTypicalWittVector p R) : W.add a b = W'.add a b :=
   ghost_injective hp fun n => by rw [(W.ghost_add n a b).toEq, (W'.ghost_add n a b).toEq]
 
-/-- The laws of a ring follow from the ones of `R` in the same way.  This is the
-commutative law. -/
-theorem add_comm (hp : ∀ x : R, (p : R) * x = 0 → x = 0) (a b : PTypicalWittVector p R) :
-    W.add a b = W.add b a :=
-  ghost_injective hp fun n => by
-    rw [(W.ghost_add n a b).toEq, (W.ghost_add n b a).toEq, _root_.add_comm]
+/-- If `p` is not a zero divisor, there is only one multiplication. -/
+theorem mul_unique (W' : WittGhostOps p R) (hp : ∀ x : R, (p : R) * x = 0 → x = 0)
+    (a b : PTypicalWittVector p R) : W.mul a b = W'.mul a b :=
+  ghost_injective hp fun n => by rw [(W.ghost_mul n a b).toEq, (W'.ghost_mul n a b).toEq]
 
-/-- The inverse law. -/
-theorem add_neg (hp : ∀ x : R, (p : R) * x = 0 → x = 0) (a : PTypicalWittVector p R) :
-    W.add a (W.neg a) = W.zero :=
-  ghost_injective hp fun n => by
+/-- If `p` is not a zero divisor, the laws of a ring follow from the ones of `R`,
+because the ghost components determine a vector. -/
+noncomputable def toRingOps (hp : ∀ x : R, (p : R) * x = 0 → x = 0) : WittRingOps p R where
+  toWittGhostOps := W
+  add_assoc a b c := Path.stepChain (ghost_injective hp fun n => by
+    simp only [(W.ghost_add n _ _).toEq, _root_.add_assoc])
+  add_comm a b := Path.stepChain (ghost_injective hp fun n => by
+    rw [(W.ghost_add n a b).toEq, (W.ghost_add n b a).toEq, _root_.add_comm])
+  add_zero a := Path.stepChain (ghost_injective hp fun n => by
+    rw [(W.ghost_add n _ _).toEq, (W.ghost_zero n).toEq, _root_.add_zero])
+  add_neg a := Path.stepChain (ghost_injective hp fun n => by
     rw [(W.ghost_add n _ _).toEq, (W.ghost_neg n a).toEq, (W.ghost_zero n).toEq,
-      add_neg_cancel]
+      add_neg_cancel])
+  mul_assoc a b c := Path.stepChain (ghost_injective hp fun n => by
+    simp only [(W.ghost_mul n _ _).toEq, _root_.mul_assoc])
+  mul_comm a b := Path.stepChain (ghost_injective hp fun n => by
+    rw [(W.ghost_mul n a b).toEq, (W.ghost_mul n b a).toEq, _root_.mul_comm])
+  mul_one a := Path.stepChain (ghost_injective hp fun n => by
+    rw [(W.ghost_mul n _ _).toEq, (W.ghost_one n).toEq, _root_.mul_one])
+  mul_add a b c := Path.stepChain (ghost_injective hp fun n => by
+    simp only [(W.ghost_mul n _ _).toEq, (W.ghost_add n _ _).toEq, _root_.mul_add])
 
-/-- The distributive law. -/
-theorem mul_add (hp : ∀ x : R, (p : R) * x = 0 → x = 0) (a b c : PTypicalWittVector p R) :
-    W.mul a (W.add b c) = W.add (W.mul a b) (W.mul a c) :=
-  ghost_injective hp fun n => by
-    rw [(W.ghost_mul n _ _).toEq, (W.ghost_add n _ _).toEq, (W.ghost_add n _ _).toEq,
-      (W.ghost_mul n _ _).toEq, (W.ghost_mul n _ _).toEq, _root_.mul_add]
-
-end WittRingOps
+end WittGhostOps
 
 /-! ## Verschiebung -/
 
@@ -254,12 +289,20 @@ noncomputable def ghost_verschiebung (hp : p ≠ 0) (n : Nat) (a : PTypicalWittV
 
 /-! ## Frobenius -/
 
-/-- A Frobenius map shifts the ghost components by one. -/
+/-- A map that shifts the ghost components by one, as Frobenius does.  If `p` is not
+a zero divisor there is only one (`FrobeniusOp.frob_unique`); otherwise the ghost
+components don't determine it. -/
 structure FrobeniusOp (p : Nat) (R : Type u) [CommRing R] where
   frob : PTypicalWittVector p R → PTypicalWittVector p R
   ghost_frob : ∀ n a, Path (ghostComponent n (frob a)) (ghostComponent (n + 1) a)
 
-/-- The Frobenius map exists over every commutative ring. -/
+/-- If `p` is not a zero divisor, there is only one Frobenius map. -/
+theorem FrobeniusOp.frob_unique (F F' : FrobeniusOp p R)
+    (hp : ∀ x : R, (p : R) * x = 0 → x = 0) (a : PTypicalWittVector p R) :
+    F.frob a = F'.frob a :=
+  ghost_injective hp fun n => by rw [(F.ghost_frob n a).toEq, (F'.ghost_frob n a).toEq]
+
+/-- Frobenius exists over every commutative ring, by Mathlib's construction. -/
 noncomputable def frobeniusOp [Fact p.Prime] : FrobeniusOp p R where
   frob a := ofMathlib (WittVector.frobenius (toMathlib a))
   ghost_frob n a := Path.stepChain (by
@@ -313,6 +356,51 @@ noncomputable def ghost_teichmueller (n : Nat) (r : R) :
       rcases h with h | h
       · rw [zero_pow h, mul_zero]
       · rw [h, zero_mul])
+
+/-- If `2 = 0` in `R`, a ghost component only sees the first coefficient. -/
+theorem ghost_of_two_eq_zero (h2 : (2 : R) = 0) (n : Nat) (a : PTypicalWittVector 2 R) :
+    ghostComponent n a = a.coeff 0 ^ 2 ^ n := by
+  have h2' : ((2 : Nat) : R) = 0 := by exact_mod_cast h2
+  rw [ghostComponent, Finset.sum_range_succ', Finset.sum_eq_zero (fun i _ => ?_)]
+  · simp
+  · rw [h2', zero_pow (Nat.succ_ne_zero i), zero_mul]
+
+/-- The laws of a ring don't follow from the ghost components.  If `2 = 0` in `R`, as
+in `ZMod 2`, computing with the first coefficients and putting zeros behind them has
+the right ghost components for `p = 2`, but adding zero then erases the other
+coefficients. -/
+theorem exists_ghostOps_add_zero_ne [Nontrivial R] (h2 : (2 : R) = 0) :
+    ∃ (W : WittGhostOps 2 R) (a : PTypicalWittVector 2 R), W.add a W.zero ≠ a := by
+  have hadd : ∀ (n : Nat) (x y : R), (x + y) ^ 2 ^ n = x ^ 2 ^ n + y ^ 2 ^ n := by
+    intro n x y
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ, pow_mul, pow_mul, pow_mul, ih]
+      calc (x ^ 2 ^ n + y ^ 2 ^ n) ^ 2
+          = (x ^ 2 ^ n) ^ 2 + (y ^ 2 ^ n) ^ 2 + 2 * (x ^ 2 ^ n * y ^ 2 ^ n) := by ring
+        _ = (x ^ 2 ^ n) ^ 2 + (y ^ 2 ^ n) ^ 2 := by rw [h2, zero_mul, _root_.add_zero]
+  have hneg : ∀ x : R, -x = x := fun x => by
+    rw [neg_eq_iff_add_eq_zero, ← two_mul, h2, zero_mul]
+  refine ⟨
+    { zero := teichmueller 2 0
+      one := teichmueller 2 1
+      add := fun a b => teichmueller 2 (a.coeff 0 + b.coeff 0)
+      mul := fun a b => teichmueller 2 (a.coeff 0 * b.coeff 0)
+      neg := fun a => teichmueller 2 (a.coeff 0)
+      ghost_zero := fun n => Path.stepChain (by
+        rw [(ghost_teichmueller n _).toEq, zero_pow (pow_ne_zero n two_ne_zero)])
+      ghost_one := fun n => Path.stepChain (by rw [(ghost_teichmueller n _).toEq, one_pow])
+      ghost_add := fun n a b => Path.stepChain (by
+        rw [(ghost_teichmueller n _).toEq, ghost_of_two_eq_zero h2, ghost_of_two_eq_zero h2,
+          hadd])
+      ghost_mul := fun n a b => Path.stepChain (by
+        rw [(ghost_teichmueller n _).toEq, ghost_of_two_eq_zero h2, ghost_of_two_eq_zero h2,
+          mul_pow])
+      ghost_neg := fun n a => Path.stepChain (by
+        rw [(ghost_teichmueller n _).toEq, ghost_of_two_eq_zero h2, hneg]) },
+    ⟨fun _ => 1⟩, fun h => ?_⟩
+  exact zero_ne_one (_root_.congrArg (fun v => PTypicalWittVector.coeff v 1) h)
 
 /-- The Teichmüller lift is multiplicative. -/
 theorem teichmueller_mul (W : WittRingOps p R) (hp : ∀ x : R, (p : R) * x = 0 → x = 0)
