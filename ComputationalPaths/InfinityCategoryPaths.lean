@@ -2778,7 +2778,8 @@ noncomputable def pointTopos : InfTopos.{u} where
   descent := fun _ _ _ _ _ _ => isPullback_discrete_unit _
   universalColimits := fun _ _ _ _ _ => isColimit_discrete_unit _
 
-/-- A map sends pullback squares to pullback squares. -/
+/-- The image of a square under a map.  The image of a pullback square need not be a pullback
+square, see `SMap.IsLeftExact`. -/
 def FaceSet.Square.map {X : SSet.{u}} {Y : SSet.{v}} (F : SMap X Y)
     (Q : X.toFaceSet.Square) : Y.toFaceSet.Square where
   upper := F.mapCells Q.upper

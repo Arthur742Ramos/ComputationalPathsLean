@@ -12,14 +12,15 @@ setting.
 
 | Definition/Theorem | Description |
 |-------------------|-------------|
-| `TerminalObject` | Terminal objects in a quasi-category |
+| `TerminalObject`, `InitialObject` | Terminal and initial objects in a quasi-category |
 | `TerminalCone` | Limits as terminal objects in the cone slice |
 | `TerminalCocone` | Colimits as terminal objects in the cocone coslice |
 | `BinaryProduct`, `BinaryCoproduct` | Products and coproducts in quasi-categories |
 | `Pullback`, `Pushout` | Pullbacks and pushouts in quasi-categories |
 | `adjoint_functor_exists` | The assumed left adjoint of an `AdjointFunctorThm` |
 | `labelledCategory` | A quasi-category with one object and any set of morphisms |
-| `no_sliceTerminal` | With two morphisms its slices have no terminal object |
+| `labelledTerminal` | Its object is terminal, though it can have many endomorphisms |
+| `sign_no_product` | The group with two elements, as a quasi-category, has no products |
 | `infinitySeifertVanKampen` | Infinity-categorical Seifert-van Kampen |
 
 ## References
@@ -130,23 +131,91 @@ structure QCHom (C : QuasiCategory) (a b : C.obj) where
   /-- Target endpoint. -/
   target_eq : C.target mor = b
 
-/-- Terminal object in a quasi-category. -/
+/-- A terminal object of a quasi-category: every boundary of a simplex whose last vertex is the
+object has a filler (*Higher Topos Theory*, Definition 1.2.12.3 and Corollary 1.2.12.5).  Then
+every object has a morphism to it, and this morphism is unique up to homotopy; there can be
+several, see `labelledTerminal`. -/
 structure TerminalObject (C : QuasiCategory) where
   /-- The terminal object. -/
   obj : C.obj
-  /-- Unique map to the terminal object. -/
-  toTerminal : ∀ x : C.obj, QCHom C x obj
-  /-- Uniqueness of maps into the terminal object. -/
-  unique : ∀ x (f g : QCHom C x obj), f = g
+  /-- It is a terminal vertex. -/
+  isTerminal : C.toSSet.IsTerminal obj
 
-/-- Initial object in a quasi-category. -/
+/-- An initial object of a quasi-category: a terminal object of the opposite. -/
 structure InitialObject (C : QuasiCategory) where
   /-- The initial object. -/
   obj : C.obj
-  /-- Unique map from the initial object. -/
-  fromInitial : ∀ x : C.obj, QCHom C obj x
-  /-- Uniqueness of maps out of the initial object. -/
-  unique : ∀ x (f g : QCHom C obj x), f = g
+  /-- It is an initial vertex. -/
+  isInitial : C.toSSet.IsInitial obj
+
+/-- An object with exactly one morphism, as a 1-simplex, from every object.  In the nerve of a
+category this is a terminal object.  In a general quasi-category it is a stronger condition, that
+is not invariant under equivalence: compare `labelledCategory_terminal_iff` with
+`labelledTerminal`. -/
+structure StrictTerminalObject (C : QuasiCategory) where
+  /-- The object. -/
+  obj : C.obj
+  /-- A morphism to it. -/
+  toTerminal : ∀ x : C.obj, QCHom C x obj
+  /-- There is only one. -/
+  unique : ∀ x (f g : QCHom C x obj), f = g
+
+namespace TerminalObject
+
+variable {C : QuasiCategory}
+
+theorem exists_hom (T : TerminalObject C) (x : C.obj) : Nonempty (QCHom C x T.obj) := by
+  obtain ⟨σ, hσ⟩ := T.isTerminal 0 (fun j : Fin 2 => if j = 0 then T.obj else x) trivial rfl
+  exact ⟨⟨σ, hσ 1, hσ 0⟩⟩
+
+/-- A map to the terminal object. -/
+noncomputable def toTerminal (T : TerminalObject C) (x : C.obj) : QCHom C x T.obj :=
+  Classical.choice (T.exists_hom x)
+
+/-- Two maps to the terminal object are homotopic: some 2-simplex has the edges `f`, an
+identity and `g`. -/
+theorem unique (T : TerminalObject C) (x : C.obj) (f g : QCHom C x T.obj) :
+    C.toSSet.IsComposite f.mor (C.toSSet.idEdge T.obj) g.mor := by
+  obtain ⟨σ, hσ⟩ := T.isTerminal 1
+    (fun j : Fin 3 => if j = 0 then C.toSSet.idEdge T.obj else if j = 1 then g.mor else f.mor)
+    (by
+      intro i j hij
+      match i, j, hij with
+      | ⟨0, _⟩, ⟨0, _⟩, _ =>
+          exact (show C.target g.mor = _ from g.target_eq).trans
+            (C.toSSet.face_degen_self 0 T.obj).symm
+      | ⟨0, _⟩, ⟨1, _⟩, _ =>
+          exact (show C.target f.mor = _ from f.target_eq).trans
+            (C.toSSet.face_degen_succ 0 T.obj).symm
+      | ⟨1, _⟩, ⟨1, _⟩, _ =>
+          exact (show C.source f.mor = _ from f.source_eq).trans g.source_eq.symm)
+    (C.toSSet.face_degen_self 0 T.obj)
+  exact ⟨σ, hσ 2, hσ 0, hσ 1⟩
+
+end TerminalObject
+
+namespace InitialObject
+
+variable {C : QuasiCategory}
+
+theorem exists_hom (T : InitialObject C) (x : C.obj) : Nonempty (QCHom C T.obj x) := by
+  obtain ⟨σ, hσ⟩ := ((InfinityCategoryPaths.FaceSet.isInitial_iff _ _).mp T.isInitial) 0
+    (fun j : Fin 2 => if j = 0 then x else T.obj) trivial rfl
+  exact ⟨⟨σ, hσ 1, hσ 0⟩⟩
+
+/-- A map from the initial object. -/
+noncomputable def fromInitial (T : InitialObject C) (x : C.obj) : QCHom C T.obj x :=
+  Classical.choice (T.exists_hom x)
+
+/-- Two maps from the initial object are homotopic. -/
+theorem unique (T : InitialObject C) (x : C.obj) (f g : QCHom C T.obj x) :
+    C.toSSet.IsComposite f.mor (C.toSSet.idEdge x) g.mor := by
+  have h := InfinityCategoryPaths.SSet.IsInitial.isComposite T.isInitial f.mor g.mor
+    f.source_eq g.source_eq (f.target_eq.trans g.target_eq.symm)
+  have e : C.toSSet.face 0 f.mor = x := f.target_eq
+  rwa [e] at h
+
+end InitialObject
 
 /-! ### Examples with one object
 
@@ -277,22 +346,27 @@ private theorem horn_label {L : Type u} [Inhabited L] {n : Nat} {k : Fin (n + 2)
     rfl
   · exact (horn_label_lt h hab j i hj hi hij haj hbj hai hbi).symm
 
-/-- Every horn of dimension at least two in `edgeLabelled` has a filler: an edge that lies in
-one of the faces gets its label there, and any other edge the default label. -/
-theorem edgeLabelled_fill (L : Type u) [Inhabited L] (n : Nat) (k : Fin (n + 2))
-    (h : KanComplex.HornData (edgeLabelled L) n k) :
-    ∃ x : EdgeLabels L (n + 1), ∀ (i : Fin (n + 2)) (hi : i ≠ k),
-      (edgeLabelled L).face n i x = h.faces i hi := by
+/-- Some faces of an `(n + 1)`-simplex, in which the label of an edge does not depend on the face
+where it is read, are the faces of a simplex: an edge that lies in one of the faces gets its label
+there, and any other edge the default label. -/
+private theorem labels_fill {L : Type u} [Inhabited L] {n : Nat} (p : Fin (n + 2) → Prop)
+    (faces : (i : Fin (n + 2)) → p i → EdgeLabels L n)
+    (hlab : ∀ {a b : Nat}, a < b → ∀ (i j : Fin (n + 2)) (hi : p i) (hj : p j),
+      a ≠ i.val → b ≠ i.val → a ≠ j.val → b ≠ j.val →
+        (faces i hi).1 (dropVertex i.val a) (dropVertex i.val b) =
+          (faces j hj).1 (dropVertex j.val a) (dropVertex j.val b)) :
+    ∃ x : EdgeLabels L (n + 1), ∀ (i : Fin (n + 2)) (hi : p i),
+      (edgeLabelled L).face n i x = faces i hi := by
   classical
-  let P : Nat → Nat → Fin (n + 2) → Prop := fun a b i => i ≠ k ∧ a ≠ i.val ∧ b ≠ i.val
+  let P : Nat → Nat → Fin (n + 2) → Prop := fun a b i => p i ∧ a ≠ i.val ∧ b ≠ i.val
   let l : Nat → Nat → L := fun a b =>
     if H : (a < b ∧ b ≤ n + 1) ∧ ∃ i, P a b i then
-      (h.faces H.2.choose H.2.choose_spec.1).1 (dropVertex H.2.choose.val a)
+      (faces H.2.choose H.2.choose_spec.1).1 (dropVertex H.2.choose.val a)
         (dropVertex H.2.choose.val b)
     else Inhabited.default
   refine ⟨⟨l, fun a b hab => dif_neg fun H => hab H.1⟩, fun i hi => Subtype.ext ?_⟩
   funext a b
-  change l (skipVertex i.val a) (skipVertex i.val b) = (h.faces i hi).1 a b
+  change l (skipVertex i.val a) (skipVertex i.val b) = (faces i hi).1 a b
   have hi2 := i.2
   have ne : ∀ c, skipVertex i.val c ≠ i.val := fun c => by
     unfold skipVertex; (repeat' split) <;> omega
@@ -307,14 +381,21 @@ theorem edgeLabelled_fill (L : Type u) [Inhabited L] (n : Nat) (k : Fin (n + 2))
         ∃ j, P (skipVertex i.val a) (skipVertex i.val b) j := ⟨⟨hlt, hle⟩, hP⟩
     refine (dif_pos H).trans ?_
     have hs := H.2.choose_spec
-    refine (horn_label h hlt H.2.choose i hs.1 hi hs.2.1 hs.2.2 (ne a) (ne b)).trans ?_
+    refine (hlab hlt H.2.choose i hs.1 hi hs.2.1 hs.2.2 (ne a) (ne b)).trans ?_
     rw [back, back]
-  · rw [(h.faces i hi).2 a b hab]
+  · rw [(faces i hi).2 a b hab]
     refine dif_neg fun H => hab ?_
     have h1 := H.1
     unfold skipVertex at h1
     repeat' split at h1
     all_goals omega
+
+/-- Every horn in `edgeLabelled` has a filler. -/
+theorem edgeLabelled_fill (L : Type u) [Inhabited L] (n : Nat) (k : Fin (n + 2))
+    (h : KanComplex.HornData (edgeLabelled L) n k) :
+    ∃ x : EdgeLabels L (n + 1), ∀ (i : Fin (n + 2)) (hi : i ≠ k),
+      (edgeLabelled L).face n i x = h.faces i hi :=
+  labels_fill (fun i => i ≠ k) h.faces fun hab i j hi hj => horn_label h hab i j hi hj
 
 /-- The quasi-category with one object and one morphism for each label, in which every triangle
 of morphisms has exactly one 2-simplex. -/
@@ -366,10 +447,73 @@ theorem labelledSimplex_eq {L : Type u} [Inhabited L] (hL : ∀ a b : L, a = b) 
     (x y : (labelledCategory L).sset.obj n) : x = y :=
   Subtype.ext (funext fun _ => funext fun _ => hL _ _)
 
-/-- The one-object quasi-category has a terminal object exactly when it has one
-morphism. -/
+/-- In `edgeLabelled` every boundary of a simplex has a filler. -/
+theorem labelledCategory_fillSphere (L : Type u) [Inhabited L] (n : Nat)
+    (x : Fin (n + 2) → (labelledCategory L).toSSet.cells n)
+    (hx : (labelledCategory L).toSSet.IsSphere n x) :
+    ∃ σ : (labelledCategory L).toSSet.cells (n + 1),
+      ∀ j, (labelledCategory L).toSSet.face j σ = x j := by
+  let F : (i : Fin (n + 2)) → True → EdgeLabels L n := fun i _ => x i
+  have hlt : ∀ {a b : Nat} (i j : Fin (n + 2)), i.val < j.val →
+      a ≠ i.val → b ≠ i.val → a ≠ j.val → b ≠ j.val →
+        (F i trivial).1 (dropVertex i.val a) (dropVertex i.val b) =
+          (F j trivial).1 (dropVertex j.val a) (dropVertex j.val b) := by
+    intro a b i j hij hai hbi haj hbj
+    cases n with
+    | zero => rw [(F i trivial).2 _ _ (by omega), (F j trivial).2 _ _ (by omega)]
+    | succ m =>
+        obtain ⟨i, hi⟩ := i
+        obtain ⟨j, hj⟩ := j
+        obtain ⟨j, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by simp only at hij; omega⟩
+        simp only at hij hai hbi haj hbj ⊢
+        have hc := hx ⟨i, by omega⟩ ⟨j, by omega⟩ (show i ≤ j by omega)
+        have hc' := _root_.congrFun (_root_.congrFun (_root_.congrArg Subtype.val hc)
+          (dropVertex i (dropVertex (j + 1) a))) (dropVertex i (dropVertex (j + 1) b))
+        have e1 : ∀ c, c ≠ i → c ≠ j + 1 →
+            skipVertex i (dropVertex i (dropVertex (j + 1) c)) = dropVertex (j + 1) c :=
+          fun c _ _ => by
+            simp only [skipVertex, dropVertex]; (repeat' split) <;> omega
+        have e2 : ∀ c, c ≠ i → c ≠ j + 1 →
+            skipVertex j (dropVertex i (dropVertex (j + 1) c)) = dropVertex i c :=
+          fun c _ _ => by
+            simp only [skipVertex, dropVertex]
+            repeat' split
+            all_goals omega
+        change (F ⟨j + 1, hj⟩ trivial).1 (skipVertex i _) (skipVertex i _) =
+          (F ⟨i, hi⟩ trivial).1 (skipVertex j _) (skipVertex j _) at hc'
+        rw [e1 a hai haj, e1 b hbi hbj, e2 a hai haj, e2 b hbi hbj] at hc'
+        exact hc'.symm
+  obtain ⟨σ, hσ⟩ := labels_fill (fun _ => True) F (by
+    intro a b hab i j _ _ hai hbi haj hbj
+    rcases Nat.lt_trichotomy i.val j.val with hij | hij | hij
+    · exact hlt i j hij hai hbi haj hbj
+    · obtain rfl : i = j := Fin.ext hij
+      rfl
+    · exact (hlt j i hij haj hbj hai hbi).symm)
+  exact ⟨σ, fun j => hσ j trivial⟩
+
+/-- The object of `labelledCategory L` is terminal, whatever the set of labels: any two
+morphisms are homotopic. -/
+def labelledTerminal (L : Type u) [Inhabited L] : TerminalObject (labelledCategory L) where
+  obj := labelledObj L
+  isTerminal := fun n x hx _ => labelledCategory_fillSphere L n x hx
+
+/-- It is also initial. -/
+def labelledInitial (L : Type u) [Inhabited L] : InitialObject (labelledCategory L) where
+  obj := labelledObj L
+  isInitial := (InfinityCategoryPaths.FaceSet.isInitial_iff _ _).mpr
+    fun n x hx _ => labelledCategory_fillSphere L n x hx
+
+/-- A discrete quasi-category with two different points has no terminal object. -/
+theorem discrete_no_terminal {A : Type u} {a b : A} (hab : a ≠ b) :
+    IsEmpty (TerminalObject (discreteCategory A)) :=
+  ⟨fun T => hab ((InfinityCategoryPaths.discrete_terminal_unique T.isTerminal a).trans
+    (InfinityCategoryPaths.discrete_terminal_unique T.isTerminal b).symm)⟩
+
+/-- In the one-object quasi-category the object has exactly one morphism from every object only
+if there is one label.  It is terminal for every set of labels (`labelledTerminal`). -/
 theorem labelledCategory_terminal_iff (L : Type u) [Inhabited L] :
-    Nonempty (TerminalObject (labelledCategory L)) ↔ ∀ a b : L, a = b := by
+    Nonempty (StrictTerminalObject (labelledCategory L)) ↔ ∀ a b : L, a = b := by
   constructor
   · rintro ⟨T⟩ a b
     have h := T.unique (labelledObj L) (labelledHom L a _ _) (labelledHom L b _ _)
@@ -422,7 +566,9 @@ structure SliceHom {C : QuasiCategory} {c : C.obj}
   /-- The triangle `x → y → c` commutes. -/
   comm : CompositeTriangle C hom.mor y.arrow.mor x.arrow.mor
 
-/-- Terminal object in the slice `C / c`. -/
+/-- An object of the slice `C / c` with exactly one map from every other object, as a 1-simplex
+of `C`.  This is stronger than being terminal in the slice, where the map is unique only up to
+homotopy.  For the notion up to homotopy, and with all higher simplices, see `TerminalCone`. -/
 structure SliceTerminal (C : QuasiCategory) (c : C.obj) where
   /-- The terminal slice object. -/
   obj : SliceObj C c
@@ -444,8 +590,8 @@ noncomputable def pointSliceTerminal (c : (labelledCategory PUnit.{u + 1}).obj) 
     obtain rfl : f = g := labelOf_injective rfl
     rfl
 
-/-- If the one-object quasi-category has two morphisms, then its slices have no
-terminal object. -/
+/-- If the one-object quasi-category has two morphisms, then no object of its slices has exactly
+one map from every other object. -/
 theorem no_sliceTerminal (L : Type u) [Inhabited L] (a b : L) (hab : a ≠ b)
     (c : (labelledCategory L).obj) : ¬ Nonempty (SliceTerminal (labelledCategory L) c) := by
   rintro ⟨T⟩
@@ -639,7 +785,49 @@ noncomputable def colimitOfTerminal {I C : QuasiCategory} {D : InfinityDiagram I
 
 /-! ## Finite limits and colimits -/
 
-/-- Binary product in a quasi-category (universal property). -/
+/-- Cones over two vertices `X` and `Y`.  An `n`-cell is a pair of `(n+1)`-cells that end in `X`
+and in `Y` and agree on the face without the last vertex: it is an `n`-simplex joined to the two
+points. -/
+def productCones (S : InfinityCategoryPaths.FaceSet.{u}) (X Y : S.cells 0) :
+    InfinityCategoryPaths.FaceSet.{u} where
+  cells := fun n => { p : S.cells (n + 1) × S.cells (n + 1) //
+    S.lastVertex (n + 1) p.1 = X ∧ S.lastVertex (n + 1) p.2 = Y ∧
+      S.face (Fin.last (n + 1)) p.1 = S.face (Fin.last (n + 1)) p.2 }
+  face := fun {n} i p => ⟨(S.face i.castSucc p.1.1, S.face i.castSucc p.1.2),
+    (S.lastVertex_face _ i p.1.1).trans p.2.1, (S.lastVertex_face _ i p.1.2).trans p.2.2.1, by
+      have hf : ∀ ρ : S.cells (n + 2), S.face (Fin.last (n + 1)) (S.face i.castSucc ρ) =
+          S.face i (S.face (Fin.last (n + 2)) ρ) := fun ρ =>
+        (S.face_face i (Fin.last (n + 1)) (Fin.le_last i) ρ).symm
+      exact (hf _).trans ((_root_.congrArg _ p.2.2.2).trans (hf _).symm)⟩
+  face_face := fun i j h p => Subtype.ext (Prod.ext
+    (S.face_face i.castSucc j.castSucc (Fin.castSucc_le_castSucc_iff.mpr h) p.1.1)
+    (S.face_face i.castSucc j.castSucc (Fin.castSucc_le_castSucc_iff.mpr h) p.1.2))
+
+/-- A cone maps to a terminal cone, with two triangles. -/
+private theorem product_lift {S : InfinityCategoryPaths.FaceSet.{u}} {X Y : S.cells 0}
+    {v : (productCones S X Y).cells 0} (hv : (productCones S X Y).IsTerminal v)
+    (w : (productCones S X Y).cells 0) :
+    ∃ t t' : S.cells 2, S.face 2 t = S.face 2 t' ∧ S.face 0 t = v.1.1 ∧ S.face 1 t = w.1.1 ∧
+      S.face 0 t' = v.1.2 ∧ S.face 1 t' = w.1.2 := by
+  obtain ⟨σ, hσ⟩ := hv 0 (fun j : Fin 2 => if j = 0 then v else w) trivial rfl
+  have h0 := _root_.congrArg Subtype.val (hσ 0)
+  have h1 := _root_.congrArg Subtype.val (hσ 1)
+  exact ⟨σ.1.1, σ.1.2, σ.2.2.2, _root_.congrArg Prod.fst h0, _root_.congrArg Prod.fst h1,
+    _root_.congrArg Prod.snd h0, _root_.congrArg Prod.snd h1⟩
+
+/-- A 2-simplex with given edges, as a `CompositeTriangle`. -/
+noncomputable def CompositeTriangle.ofIsComposite {C : QuasiCategory} {f g h : C.mor}
+    (H : C.toSSet.IsComposite f g h) : CompositeTriangle C f g h where
+  simplex := H.choose
+  first := Path.ofEq H.choose_spec.1
+  second := Path.ofEq H.choose_spec.2.1
+  composite := Path.ofEq H.choose_spec.2.2
+
+theorem CompositeTriangle.isComposite {C : QuasiCategory} {f g h : C.mor}
+    (t : CompositeTriangle C f g h) : C.toSSet.IsComposite f g h :=
+  ⟨t.simplex, t.first.toEq, t.second.toEq, t.composite.toEq⟩
+
+/-- A binary product in a quasi-category: a terminal cone over the two objects. -/
 structure BinaryProduct (C : QuasiCategory) (X Y : C.obj) where
   /-- The product object. -/
   obj : C.obj
@@ -647,12 +835,32 @@ structure BinaryProduct (C : QuasiCategory) (X Y : C.obj) where
   fst : QCHom C obj X
   /-- Projection to the second factor. -/
   snd : QCHom C obj Y
-  /-- Universal property: any pair of maps into the factors is mediated by a map
-      into the product sharing the same source — a genuine `C.obj` path. -/
-  universal : ∀ {Z : C.obj} (zx : QCHom C Z X) (_zy : QCHom C Z Y),
-    Σ h : QCHom C Z obj, Path (C.source h.mor) (C.source zx.mor)
+  /-- The two projections form a terminal cone. -/
+  isProduct : (productCones C.toSSet.toFaceSet X Y).IsTerminal
+    ⟨(fst.mor, snd.mor), fst.target_eq, snd.target_eq, fst.source_eq.trans snd.source_eq.symm⟩
 
-/-- Binary coproduct in a quasi-category (universal property). -/
+theorem BinaryProduct.exists_lift {C : QuasiCategory} {X Y : C.obj} (P : BinaryProduct C X Y)
+    {Z : C.obj} (zx : QCHom C Z X) (zy : QCHom C Z Y) :
+    ∃ h : QCHom C Z P.obj, C.toSSet.IsComposite h.mor P.fst.mor zx.mor ∧
+      C.toSSet.IsComposite h.mor P.snd.mor zy.mor := by
+  obtain ⟨t, t', h2, h0, h1, h0', h1'⟩ := product_lift P.isProduct
+    ⟨(zx.mor, zy.mor), zx.target_eq, zy.target_eq, zx.source_eq.trans zy.source_eq.symm⟩
+  refine ⟨⟨C.toSSet.face 2 t, ?_, ?_⟩, ⟨t, rfl, h0, h1⟩, ⟨t', h2.symm, h0', h1'⟩⟩
+  · exact (C.toSSet.face_face 1 1 (by decide) t).trans
+      ((_root_.congrArg C.source h1).trans zx.source_eq)
+  · exact (C.toSSet.face_face 0 1 (by decide) t).trans
+      ((_root_.congrArg C.source h0).trans P.fst.source_eq)
+
+/-- Any pair of maps into the factors comes from a map into the product, and both triangles
+commute. -/
+noncomputable def BinaryProduct.universal {C : QuasiCategory} {X Y : C.obj}
+    (P : BinaryProduct C X Y) {Z : C.obj} (zx : QCHom C Z X) (zy : QCHom C Z Y) :
+    Σ h : QCHom C Z P.obj,
+      CompositeTriangle C h.mor P.fst.mor zx.mor × CompositeTriangle C h.mor P.snd.mor zy.mor :=
+  ⟨(P.exists_lift zx zy).choose, .ofIsComposite (P.exists_lift zx zy).choose_spec.1,
+    .ofIsComposite (P.exists_lift zx zy).choose_spec.2⟩
+
+/-- A binary coproduct in a quasi-category: a product in the opposite. -/
 structure BinaryCoproduct (C : QuasiCategory) (X Y : C.obj) where
   /-- The coproduct object. -/
   obj : C.obj
@@ -660,48 +868,240 @@ structure BinaryCoproduct (C : QuasiCategory) (X Y : C.obj) where
   inl : QCHom C X obj
   /-- Injection from the second factor. -/
   inr : QCHom C Y obj
-  /-- Universal property: any pair of maps out of the factors is mediated by a
-      map out of the coproduct sharing the same target — a genuine `C.obj` path. -/
-  universal : ∀ {Z : C.obj} (xz : QCHom C X Z) (_yz : QCHom C Y Z),
-    Σ h : QCHom C obj Z, Path (C.target h.mor) (C.target xz.mor)
+  /-- The two injections form a terminal cone in the opposite. -/
+  isCoproduct : (productCones C.toSSet.toFaceSet.op X Y).IsTerminal
+    ⟨(inl.mor, inr.mor), inl.source_eq, inr.source_eq, inl.target_eq.trans inr.target_eq.symm⟩
 
-/-- Pullback in a quasi-category (universal property). -/
+theorem BinaryCoproduct.exists_desc {C : QuasiCategory} {X Y : C.obj}
+    (P : BinaryCoproduct C X Y) {Z : C.obj} (xz : QCHom C X Z) (yz : QCHom C Y Z) :
+    ∃ h : QCHom C P.obj Z, C.toSSet.IsComposite P.inl.mor h.mor xz.mor ∧
+      C.toSSet.IsComposite P.inr.mor h.mor yz.mor := by
+  obtain ⟨t, t', h2, h0, h1, h0', h1'⟩ := product_lift P.isCoproduct
+    ⟨(xz.mor, yz.mor), xz.source_eq, yz.source_eq, xz.target_eq.trans yz.target_eq.symm⟩
+  change C.sset.obj 2 at t t'
+  change C.toSSet.face 0 t = C.toSSet.face 0 t' at h2
+  change C.toSSet.face 2 t = _ at h0
+  change C.toSSet.face 1 t = _ at h1
+  change C.toSSet.face 2 t' = _ at h0'
+  change C.toSSet.face 1 t' = _ at h1'
+  refine ⟨⟨C.toSSet.face 0 t, ?_, ?_⟩, ⟨t, h0, rfl, h1⟩, ⟨t', h0', h2.symm, h1'⟩⟩
+  · exact (C.toSSet.face_face 0 1 (by decide) t).symm.trans
+      ((_root_.congrArg C.target h0).trans P.inl.target_eq)
+  · exact (C.toSSet.face_face 0 0 (by decide) t).symm.trans
+      ((_root_.congrArg C.target h1).trans xz.target_eq)
+
+/-- Any pair of maps out of the factors comes from a map out of the coproduct, and both
+triangles commute. -/
+noncomputable def BinaryCoproduct.universal {C : QuasiCategory} {X Y : C.obj}
+    (P : BinaryCoproduct C X Y) {Z : C.obj} (xz : QCHom C X Z) (yz : QCHom C Y Z) :
+    Σ h : QCHom C P.obj Z,
+      CompositeTriangle C P.inl.mor h.mor xz.mor × CompositeTriangle C P.inr.mor h.mor yz.mor :=
+  ⟨(P.exists_desc xz yz).choose, .ofIsComposite (P.exists_desc xz yz).choose_spec.1,
+    .ofIsComposite (P.exists_desc xz yz).choose_spec.2⟩
+
+/-- Every cone over the two sides of a pullback square maps to the square, with two
+triangles. -/
+private theorem square_lift {S : InfinityCategoryPaths.FaceSet.{u}} {Q : S.Square}
+    (hQ : Q.IsPullback) (σ τ : S.cells 2) (hσ : S.face 0 σ = Q.right)
+    (hτ : S.face 0 τ = Q.bottom) (h : S.face 1 σ = S.face 1 τ) :
+    ∃ t t' : S.cells 2, S.face 2 t = S.face 2 t' ∧ S.face 0 t = Q.top ∧
+      S.face 1 t = S.face 2 σ ∧ S.face 0 t' = Q.left ∧ S.face 1 t' = S.face 2 τ := by
+  let w : (S.cones Q.right Q.bottom).cells 0 := ⟨(σ, τ), hσ, hτ, h⟩
+  obtain ⟨ρ, hρ⟩ := hQ 0 (fun j : Fin 2 => if j = 0 then _ else w) trivial rfl
+  have h0 := _root_.congrArg Subtype.val (hρ 0)
+  have h1 := _root_.congrArg Subtype.val (hρ 1)
+  have a0 : S.face 0 ρ.1.1 = Q.upper := _root_.congrArg Prod.fst h0
+  have b0 : S.face 0 ρ.1.2 = Q.lower := _root_.congrArg Prod.snd h0
+  have a1 : S.face 1 ρ.1.1 = σ := _root_.congrArg Prod.fst h1
+  have b1 : S.face 1 ρ.1.2 = τ := _root_.congrArg Prod.snd h1
+  have ab : S.face 2 ρ.1.1 = S.face 2 ρ.1.2 := ρ.2.2.2
+  refine ⟨S.face 3 ρ.1.1, S.face 3 ρ.1.2, ?_, ?_, ?_, ?_, ?_⟩
+  · exact (S.face_face 2 2 (by decide) ρ.1.1).trans
+      ((_root_.congrArg _ ab).trans (S.face_face 2 2 (by decide) ρ.1.2).symm)
+  · exact (S.face_face 0 2 (by decide) ρ.1.1).trans (_root_.congrArg _ a0)
+  · exact (S.face_face 1 2 (by decide) ρ.1.1).trans (_root_.congrArg _ a1)
+  · exact (S.face_face 0 2 (by decide) ρ.1.2).trans (_root_.congrArg _ b0)
+  · exact (S.face_face 1 2 (by decide) ρ.1.2).trans (_root_.congrArg _ b1)
+
+/-- A pullback in a quasi-category: a square over `f` and `g` that is a terminal cone. -/
 structure Pullback {C : QuasiCategory} {X Y Z : C.obj}
     (f : QCHom C X Z) (g : QCHom C Y Z) where
-  /-- The pullback object. -/
-  obj : C.obj
-  /-- Projection to `X`. -/
-  fst : QCHom C obj X
-  /-- Projection to `Y`. -/
-  snd : QCHom C obj Y
-  /-- Commutativity of the square at the cospan point: the two legs `f` and `g`
-      share the target `Z` — a genuine path between distinct `C.obj`
-      expressions. -/
-  comm : Path (C.target f.mor) (C.target g.mor)
-  /-- Universal property: a cone `(W → X, W → Y)` over the cospan (sharing apex
-      `W`) is mediated by a map `W → obj` sharing the same source. -/
-  universal : ∀ {W : C.obj} (wx : QCHom C W X) (wy : QCHom C W Y),
-    Path (C.source wx.mor) (C.source wy.mor) →
-      Σ h : QCHom C W obj, Path (C.source h.mor) (C.source wx.mor)
+  /-- The square: two 2-simplices with a common diagonal. -/
+  square : C.toSSet.toFaceSet.Square
+  /-- The sides that end in `Z`. -/
+  right_eq : square.right = f.mor
+  bottom_eq : square.bottom = g.mor
+  /-- It is a pullback square. -/
+  isPullback : square.IsPullback
 
-/-- Pushout in a quasi-category (universal property). -/
+namespace Pullback
+
+variable {C : QuasiCategory} {X Y Z : C.obj} {f : QCHom C X Z} {g : QCHom C Y Z}
+
+/-- The pullback object. -/
+noncomputable def obj (P : Pullback f g) : C.obj := C.source P.square.top
+
+/-- Projection to `X`. -/
+noncomputable def fst (P : Pullback f g) : QCHom C P.obj X :=
+  ⟨P.square.top, rfl, (InfinityCategoryPaths.FaceSet.Square.corners P.square).2.1.symm.trans
+    ((_root_.congrArg C.source P.right_eq).trans f.source_eq)⟩
+
+/-- Projection to `Y`. -/
+noncomputable def snd (P : Pullback f g) : QCHom C P.obj Y :=
+  ⟨P.square.left, (InfinityCategoryPaths.FaceSet.Square.corners P.square).1,
+    (InfinityCategoryPaths.FaceSet.Square.corners P.square).2.2.1.symm.trans
+      ((_root_.congrArg C.source P.bottom_eq).trans g.source_eq)⟩
+
+/-- The square commutes: some morphism is a composite of `fst` and `f`, and of `snd` and
+`g`. -/
+noncomputable def comm (P : Pullback f g) :
+    Σ d : C.mor, CompositeTriangle C P.fst.mor f.mor d × CompositeTriangle C P.snd.mor g.mor d :=
+  ⟨C.toSSet.face 1 P.square.upper, .ofIsComposite ⟨P.square.upper, rfl, P.right_eq, rfl⟩,
+    .ofIsComposite ⟨P.square.lower, rfl, P.bottom_eq, P.square.diagonal.symm⟩⟩
+
+theorem exists_lift (P : Pullback f g) {W : C.obj} (wx : QCHom C W X) (wy : QCHom C W Y)
+    {d : C.mor} (hx : C.toSSet.IsComposite wx.mor f.mor d)
+    (hy : C.toSSet.IsComposite wy.mor g.mor d) :
+    ∃ h : QCHom C W P.obj, C.toSSet.IsComposite h.mor P.fst.mor wx.mor ∧
+      C.toSSet.IsComposite h.mor P.snd.mor wy.mor := by
+  obtain ⟨σ, s2, s0, s1⟩ := hx
+  obtain ⟨τ, t2, t0, t1⟩ := hy
+  obtain ⟨t, t', h2, h0, h1, h0', h1'⟩ := square_lift P.isPullback σ τ
+    (s0.trans P.right_eq.symm) (t0.trans P.bottom_eq.symm) (s1.trans t1.symm)
+  refine ⟨⟨C.toSSet.face 2 t, ?_, ?_⟩, ⟨t, rfl, h0, h1.trans s2⟩, ⟨t', h2.symm, h0', h1'.trans t2⟩⟩
+  · exact (C.toSSet.face_face 1 1 (by decide) t).trans
+      ((_root_.congrArg C.source (h1.trans s2)).trans wx.source_eq)
+  · exact (C.toSSet.face_face 0 1 (by decide) t).trans (_root_.congrArg C.source h0)
+
+/-- Universal property: a commuting square `wx · f = d = wy · g` comes from a map `W → obj`, and
+both triangles commute. -/
+noncomputable def universal (P : Pullback f g) {W : C.obj} (wx : QCHom C W X)
+    (wy : QCHom C W Y) {d : C.mor} (hx : CompositeTriangle C wx.mor f.mor d)
+    (hy : CompositeTriangle C wy.mor g.mor d) :
+    Σ h : QCHom C W P.obj,
+      CompositeTriangle C h.mor P.fst.mor wx.mor × CompositeTriangle C h.mor P.snd.mor wy.mor :=
+  have e := P.exists_lift wx wy hx.isComposite hy.isComposite
+  ⟨e.choose, .ofIsComposite e.choose_spec.1, .ofIsComposite e.choose_spec.2⟩
+
+end Pullback
+
+/-- A pushout in a quasi-category: a square under `f` and `g` that is a pullback square in the
+opposite. -/
 structure Pushout {C : QuasiCategory} {X Y Z : C.obj}
     (f : QCHom C X Y) (g : QCHom C X Z) where
-  /-- The pushout object. -/
-  obj : C.obj
-  /-- Injection from `Y`. -/
-  inl : QCHom C Y obj
-  /-- Injection from `Z`. -/
-  inr : QCHom C Z obj
-  /-- Commutativity of the square at the pushout point: the two injections `inl`
-      and `inr` share the target `obj` — a genuine path between distinct `C.obj`
-      expressions. -/
-  comm : Path (C.target inl.mor) (C.target inr.mor)
-  /-- Universal property: a cocone `(Y → W, Z → W)` under the span (sharing tip
-      `W`) is mediated by a map `obj → W` sharing the same target. -/
-  universal : ∀ {W : C.obj} (yw : QCHom C Y W) (zw : QCHom C Z W),
-    Path (C.target yw.mor) (C.target zw.mor) →
-      Σ h : QCHom C obj W, Path (C.target h.mor) (C.target yw.mor)
+  /-- The square: two 2-simplices with a common diagonal. -/
+  square : C.toSSet.toFaceSet.Square
+  /-- The sides that start in `X`. -/
+  top_eq : square.top = f.mor
+  left_eq : square.left = g.mor
+  /-- It is a pushout square. -/
+  isPushout : square.IsPushout
+
+namespace Pushout
+
+variable {C : QuasiCategory} {X Y Z : C.obj} {f : QCHom C X Y} {g : QCHom C X Z}
+
+/-- The pushout object. -/
+noncomputable def obj (P : Pushout f g) : C.obj := C.target P.square.right
+
+/-- Injection from `Y`. -/
+noncomputable def inl (P : Pushout f g) : QCHom C Y P.obj :=
+  ⟨P.square.right, (InfinityCategoryPaths.FaceSet.Square.corners P.square).2.1.trans
+    ((_root_.congrArg C.target P.top_eq).trans f.target_eq), rfl⟩
+
+/-- Injection from `Z`. -/
+noncomputable def inr (P : Pushout f g) : QCHom C Z P.obj :=
+  ⟨P.square.bottom, (InfinityCategoryPaths.FaceSet.Square.corners P.square).2.2.1.trans
+    ((_root_.congrArg C.target P.left_eq).trans g.target_eq),
+    (InfinityCategoryPaths.FaceSet.Square.corners P.square).2.2.2⟩
+
+/-- The square commutes: some morphism is a composite of `f` and `inl`, and of `g` and
+`inr`. -/
+noncomputable def comm (P : Pushout f g) :
+    Σ d : C.mor, CompositeTriangle C f.mor P.inl.mor d × CompositeTriangle C g.mor P.inr.mor d :=
+  ⟨C.toSSet.face 1 P.square.upper, .ofIsComposite ⟨P.square.upper, P.top_eq, rfl, rfl⟩,
+    .ofIsComposite ⟨P.square.lower, P.left_eq, rfl, P.square.diagonal.symm⟩⟩
+
+theorem exists_desc (P : Pushout f g) {W : C.obj} (yw : QCHom C Y W) (zw : QCHom C Z W)
+    {d : C.mor} (hy : C.toSSet.IsComposite f.mor yw.mor d)
+    (hz : C.toSSet.IsComposite g.mor zw.mor d) :
+    ∃ h : QCHom C P.obj W, C.toSSet.IsComposite P.inl.mor h.mor yw.mor ∧
+      C.toSSet.IsComposite P.inr.mor h.mor zw.mor := by
+  obtain ⟨σ, s2, s0, s1⟩ := hy
+  obtain ⟨τ, t2, t0, t1⟩ := hz
+  obtain ⟨t, t', h2, h0, h1, h0', h1'⟩ := square_lift P.isPushout σ τ
+    (s2.trans P.top_eq.symm) (t2.trans P.left_eq.symm) (s1.trans t1.symm)
+  change C.sset.obj 2 at t t'
+  change C.toSSet.face 0 t = C.toSSet.face 0 t' at h2
+  change C.toSSet.face 2 t = P.square.right at h0
+  change C.toSSet.face 1 t = C.toSSet.face 0 σ at h1
+  change C.toSSet.face 2 t' = P.square.bottom at h0'
+  change C.toSSet.face 1 t' = C.toSSet.face 0 τ at h1'
+  refine ⟨⟨C.toSSet.face 0 t, ?_, ?_⟩, ⟨t, h0, rfl, h1.trans s0⟩, ⟨t', h0', h2.symm, h1'.trans t0⟩⟩
+  · exact (C.toSSet.face_face 0 1 (by decide) t).symm.trans (_root_.congrArg C.target h0)
+  · exact (C.toSSet.face_face 0 0 (by decide) t).symm.trans
+      ((_root_.congrArg C.target (h1.trans s0)).trans yw.target_eq)
+
+/-- Universal property: a commuting square `f · yw = d = g · zw` comes from a map `obj → W`, and
+both triangles commute. -/
+noncomputable def universal (P : Pushout f g) {W : C.obj} (yw : QCHom C Y W)
+    (zw : QCHom C Z W) {d : C.mor} (hy : CompositeTriangle C f.mor yw.mor d)
+    (hz : CompositeTriangle C g.mor zw.mor d) :
+    Σ h : QCHom C P.obj W,
+      CompositeTriangle C P.inl.mor h.mor yw.mor × CompositeTriangle C P.inr.mor h.mor zw.mor :=
+  have e := P.exists_desc yw zw hy.isComposite hz.isComposite
+  ⟨e.choose, .ofIsComposite e.choose_spec.1, .ofIsComposite e.choose_spec.2⟩
+
+end Pushout
+
+/-- In the one-object quasi-category with one morphism the object is a product of itself with
+itself. -/
+def pointProduct (X Y : (labelledCategory PUnit.{u + 1}).obj) :
+    BinaryProduct (labelledCategory PUnit.{u + 1}) X Y where
+  obj := labelledObj _
+  fst := labelledHom _ ⟨⟩ _ _
+  snd := labelledHom _ ⟨⟩ _ _
+  isProduct := by
+    have e : ∀ n (a b : (labelledCategory PUnit.{u + 1}).toSSet.cells n), a = b :=
+      labelledSimplex_eq fun _ _ => rfl
+    have : ∀ n, Subsingleton ((productCones (labelledCategory PUnit.{u + 1}).toSSet.toFaceSet
+        X Y).cells n) := fun n => ⟨fun a b => Subtype.ext (Prod.ext (e _ _ _) (e _ _ _))⟩
+    have : ∀ n, Nonempty ((productCones (labelledCategory PUnit.{u + 1}).toSSet.toFaceSet
+        X Y).cells n) := fun n =>
+      let c := (labelledCategory PUnit.{u + 1}).toSSet.constCell (labelledObj _) (n + 1)
+      ⟨⟨(c, c), e _ _ _, e _ _ _, rfl⟩⟩
+    exact InfinityCategoryPaths.isTerminal_of_subsingleton _ _
+
+/-- The group with two elements, as a quasi-category with one object, has no product of the object
+with itself, although there are morphisms between any two objects: the two projections would
+fix the difference of `zx` and `zy`. -/
+theorem sign_no_product
+    (X Y : (nerveCategory NerveRealization.signGroupoid.toSmallCatData).obj) :
+    IsEmpty (BinaryProduct (nerveCategory NerveRealization.signGroupoid.toSmallCatData) X Y) := by
+  constructor
+  intro P
+  let N := nerveCategory NerveRealization.signGroupoid.toSmallCatData
+  let e : Bool → N.mor := fun b => ⟨(), (), b, ⟨⟩⟩
+  have hom : ∀ (b : Bool) (A B : N.obj), ∃ h : QCHom N A B, h.mor = e b :=
+    fun b _ _ => ⟨⟨e b, rfl, rfl⟩, rfl⟩
+  have val : ∀ f : N.mor, ∃ b, f = e b := fun ⟨_, _, b, _⟩ => ⟨b, rfl⟩
+  have comp : ∀ a b c : Bool, N.toSSet.IsComposite (e a) (e b) (e c) → c = xor a b :=
+    fun a b c h => (NerveRealization.nerve_isComp_iff
+      (C := NerveRealization.signGroupoid.toSmallCatData) (a := ()) (b := ()) (c := ())
+      a b c).mp h
+  obtain ⟨p, hp⟩ := val P.fst.mor
+  obtain ⟨q, hq⟩ := val P.snd.mor
+  have key : ∀ a b : Bool, xor a b = xor p q := by
+    intro a b
+    obtain ⟨zx, hx⟩ := hom a P.obj X
+    obtain ⟨zy, hy⟩ := hom b P.obj Y
+    obtain ⟨h, h1, h2⟩ := P.exists_lift zx zy
+    obtain ⟨c, hc⟩ := val h.mor
+    rw [hc, hp, hx] at h1
+    rw [hc, hq, hy] at h2
+    rw [comp _ _ _ h1, comp _ _ _ h2]
+    cases c <;> cases p <;> cases q <;> rfl
+  exact absurd ((key true false).trans (key false false).symm) (by decide)
 
 /-! ## Adjoint functor theorem (presentable infinity-categories) -/
 
@@ -842,7 +1242,7 @@ noncomputable def sampleIndexThreeStep : Path ((1 + 2) + 3) (1 + (2 + 3)) :=
 /-!
 We introduced terminal objects and slice-style cone/cocone categories for
 quasi-categories, used terminality to build limits and colimits, defined
-finite (co)limits via universal properties, restated the assumed left adjoint
+binary products, coproducts, pullbacks and pushouts as terminal cones, restated the assumed left adjoint
 of `AdjointFunctorThm`, and re-exported the
 infinity-categorical Seifert-van Kampen equivalence from computational paths.
 -/
