@@ -1,4 +1,5 @@
 import ComputationalPaths.Path.TypeTheory.TypedPath.Full
+import ComputationalPaths.Path.TypeTheory.TypedPath.Independence
 
 /-!
 # Two distinct rewrite reasons
@@ -13,8 +14,9 @@ and the loop that goes out by one reason and back by the other is trivial
 (`reasons_loop`), as `embed_full` needs.
 
 `outer_eq_inner` follows from the beta rule for paths alone: contracting the
-outer redex commutes with a reduction inside its body.  The coherence rule is not
-used for it.
+outer redex commutes with a reduction inside its body.  Neither triangle is used
+for it: `outer_eq_inner_without_triangles` proves it in the calculus that has no
+triangle, where coherence of all computations fails.
 -/
 
 namespace ComputationalPaths.TypedPath
@@ -63,12 +65,25 @@ def startsAtRoot : {Γ : Ctx} → {A : Ty} → {a b : Tm G Γ A} → PathTm a b 
 theorem outer_ne_inner : (outer : PathTm (G := G) _ _) ≠ innerFirst := fun h =>
   Bool.noConfusion (show true = false from congrArg startsAtRoot h)
 
-/-- The two reasons are equal up to `PathEq`, by the beta rule for paths. -/
+/-- The two reasons are equal by the beta rule for paths, whichever triangles are
+allowed. -/
+theorem outer_eq_inner_with (S : Triangle → Prop) : PathEqWith S (outer (G := G)) innerFirst :=
+  .sym <| (PathEqWith.trans_congr (.beta _ _) (.rfl _)).tr <|
+    (PathEqWith.assoc _ _ _).tr <| .trans_congr (.rfl _) <|
+      (PathEqWith.assoc _ _ _).tr <|
+        (PathEqWith.trans_congr (.rfl _) (.symm_trans _)).tr (.trans_refl _)
+
+/-- The two reasons are equal up to `PathEq`. -/
 theorem outer_eq_inner : PathEq (outer (G := G)) innerFirst :=
-  .sym <| (PathEq.trans_congr (.beta _ _) (.rfl _)).tr <|
-    (PathEq.assoc _ _ _).tr <| .trans_congr (.rfl _) <|
-      (PathEq.assoc _ _ _).tr <|
-        (PathEq.trans_congr (.rfl _) (.symm_trans _)).tr (.trans_refl _)
+  pathEqWith_all.1 (outer_eq_inner_with _)
+
+/-- With no triangle the two reasons are still equal, although coherence of all
+computations fails. -/
+theorem outer_eq_inner_without_triangles :
+    PathEqWith (fun _ => False) (outer (G := G)) innerFirst ∧
+      ¬ ∀ {A : Ty} {a b : Tm G [] A} (h h' : Comp a b),
+        PathEqWith (fun _ => False) h.1 h'.1 :=
+  ⟨outer_eq_inner_with _, coherence_needs_both (.inl id)⟩
 
 /-- Out by one reason and back by the other is not a new loop. -/
 theorem reasons_loop : PathEq ((outer (G := G)).trans innerFirst.symm) (.refl start) :=
