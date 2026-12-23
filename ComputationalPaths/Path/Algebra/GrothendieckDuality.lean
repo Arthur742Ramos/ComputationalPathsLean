@@ -1,9 +1,10 @@
 /-
 # Grothendieck duality for complexes of abelian groups
 
-Chain complexes in the degrees `n ≥ 0`, chain maps, homotopies, mapping cones, exact triangles,
-functors that keep quasi-isomorphisms, and adjunctions between them in the form of Grothendieck
-and Serre duality.
+The first part is about chain complexes in the degrees `n ≥ 0`: chain maps, homotopies, mapping
+cones and, at the end of the file, exact triangles. The second part is about complexes in all
+integer degrees, the `GroupComplex`es: functors that keep quasi-isomorphisms, and adjunctions
+between them in the form of Grothendieck and Serre duality.
 
 ## Key Results
 
@@ -13,14 +14,13 @@ and Serre duality.
   `ExactTriangle.homology_exact` says that they are exact on homology, and
   `exactTriangle_ne_point` is about sequences with composite zero that aren't exact
 - `GrothendieckDualityData.homEquiv`: the bijection between maps `f_* C → D` and `C → f^! D`
-- `squareDuality`: a duality in which the functors aren't the identity
-- `GrothendieckDualityData.dualizingComplex_eq_zero` and `SerreDualityData.dim_eq_zero`: for
-  complexes in the degrees `n ≥ 0` the dualizing complex is zero in positive degrees, so only
-  dimension 0 occurs in `SerreDualityData`
+- `squareDuality`: a duality whose functors aren't invertible
+- `shiftDuality`, `SerreDualityData.ofDim`: for each `d` a duality whose dualizing complex is `ℤ`
+  in degree `d`, so `SerreDualityData` has examples of every dimension
+- `SerreDualityData.dim_eq`: the duality determines the dimension
 
-The derived category isn't constructed, and no duality for a map of schemes is proved. Serre duality
-for a variety of positive dimension needs complexes with terms in negative degrees, because
-`Hⁱ(X, F)` is the homology of the pushforward in degree `-i`. They aren't treated here.
+The derived category isn't constructed, and no duality for a map of schemes is proved. In
+particular no `SerreDualityData` is constructed from a variety.
 
 ## References
 
@@ -29,11 +29,13 @@ for a variety of positive dimension needs complexes with terms in negative degre
 -/
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Homological.PathInfrastructure
+import ComputationalPaths.Path.Algebra.GroupComplex
 
 namespace ComputationalPaths.GrothendieckDuality
 universe u
 
 open ComputationalPaths.Path.Homological
+open ComputationalPaths.Path.Algebra.DerivedCategoriesDeep
 
 /-! ## Chain Complexes -/
 
@@ -391,87 +393,106 @@ theorem cone_homology_exact {C D : ChainComplex.{u}} (f : ChainMap C D) (n : Nat
       exact ⟨C.toData.homologyClass (n + 1) b.1 (neg_eq_zero.1 h1),
         (D.toData.homologyClass_eq_iff _ hy).2 ⟨b.2, eq_sub_of_add_eq' h2⟩⟩
 
-/-! ## Derived Functors -/
+/-! ## Derived functors on complexes in all integer degrees
+
+From here to the exact triangles the complexes are the `GroupComplex`es, with terms in all integer
+degrees. In the degrees `n ≥ 0` alone there is no room for a dimension: `Hⁱ(X, F)` is the homology
+of the pushforward in degree `-i`, and the dualizing complex of a smooth variety of dimension `d`
+has its homology in degree `d`. -/
 
 /-- A functor on complexes that keeps quasi-isomorphisms. Such a functor induces one on the derived
 category; that it is the derived functor of a functor on groups isn't recorded. -/
 structure RDerivedFunctorData where
   /-- Object map. -/
-  mapObj : ChainComplex.{u} → ChainComplex.{u}
+  mapObj : GroupComplex.{u} → GroupComplex.{u}
   /-- Morphism map. -/
-  mapMor : {C D : ChainComplex.{u}} → ChainMap C D → ChainMap (mapObj C) (mapObj D)
+  mapMor : {C D : GroupComplex.{u}} → GroupComplexMap C D → GroupComplexMap (mapObj C) (mapObj D)
   /-- Preserves identity. -/
-  map_id : ∀ C, mapMor (ChainMap.id C) = ChainMap.id (mapObj C)
+  map_id : ∀ C, mapMor (GroupComplexMap.id C) = GroupComplexMap.id (mapObj C)
   /-- Preserves composition. -/
-  map_comp : ∀ {C D E} (g : ChainMap D E) (f : ChainMap C D),
-    mapMor (ChainMap.comp g f) = ChainMap.comp (mapMor g) (mapMor f)
+  map_comp : ∀ {C D E} (f : GroupComplexMap C D) (g : GroupComplexMap D E),
+    mapMor (f.comp g) = (mapMor f).comp (mapMor g)
   /-- Preserves quasi-isomorphisms. -/
-  map_quasiIso : ∀ {C D} (f : ChainMap C D), QuasiIso f → QuasiIso (mapMor f)
+  map_quasiIso : ∀ {C D} (f : GroupComplexMap C D), f.IsQuasiIso → (mapMor f).IsQuasiIso
+
+namespace RDerivedFunctorData
 
 /-- The identity derived functor. -/
-noncomputable def RDerivedFunctorData.id : RDerivedFunctorData.{u} where
+def id : RDerivedFunctorData.{u} where
   mapObj := _root_.id
   mapMor := _root_.id
   map_id := fun _ => rfl
   map_comp := fun _ _ => rfl
   map_quasiIso := fun _ h => h
 
+/-- The shift by `k`. -/
+def shift (k : Int) : RDerivedFunctorData.{u} where
+  mapObj := GroupComplex.shift k
+  mapMor := GroupComplexMap.shift k
+  map_id := fun _ => rfl
+  map_comp := fun _ _ => rfl
+  map_quasiIso := fun f h => (GroupComplexMap.isQuasiIso_shift_iff k f).2 h
+
+end RDerivedFunctorData
+
 /-! ## Grothendieck Duality -/
 
 /-- Grothendieck duality data: an adjunction between a pushforward and an exceptional pullback, on
-the level of complexes. -/
+the level of complexes. Both functors go from complexes of groups to complexes of groups. So this
+has the form of the duality for a map of schemes, but no category of sheaves on a scheme. -/
 structure GrothendieckDualityData where
   /-- The pushforward functor. -/
   pushForward : RDerivedFunctorData.{u}
   /-- The exceptional pullback functor. -/
   exceptionalPullback : RDerivedFunctorData.{u}
   /-- Unit of the adjunction. -/
-  unit : ∀ C : ChainComplex.{u}, ChainMap C (exceptionalPullback.mapObj (pushForward.mapObj C))
+  unit : ∀ C : GroupComplex.{u},
+    GroupComplexMap C (exceptionalPullback.mapObj (pushForward.mapObj C))
   /-- Counit of the adjunction. -/
-  counit : ∀ D : ChainComplex.{u}, ChainMap (pushForward.mapObj (exceptionalPullback.mapObj D)) D
+  counit : ∀ D : GroupComplex.{u},
+    GroupComplexMap (pushForward.mapObj (exceptionalPullback.mapObj D)) D
   /-- The unit is natural. -/
-  unit_natural : ∀ {C D} (f : ChainMap C D),
-    ChainMap.comp (unit D) f =
-      ChainMap.comp (exceptionalPullback.mapMor (pushForward.mapMor f)) (unit C)
+  unit_natural : ∀ {C D} (f : GroupComplexMap C D),
+    f.comp (unit D) = (unit C).comp (exceptionalPullback.mapMor (pushForward.mapMor f))
   /-- The counit is natural. -/
-  counit_natural : ∀ {C D} (f : ChainMap C D),
-    ChainMap.comp (counit D) (pushForward.mapMor (exceptionalPullback.mapMor f)) =
-      ChainMap.comp f (counit C)
+  counit_natural : ∀ {C D} (f : GroupComplexMap C D),
+    (pushForward.mapMor (exceptionalPullback.mapMor f)).comp (counit D) = (counit C).comp f
   /-- The first triangle identity. -/
-  triangle_left : ∀ C, ChainMap.comp (counit (pushForward.mapObj C)) (pushForward.mapMor (unit C)) =
-    ChainMap.id _
+  triangle_left : ∀ C, (pushForward.mapMor (unit C)).comp (counit (pushForward.mapObj C)) =
+    GroupComplexMap.id _
   /-- The second triangle identity. -/
-  triangle_right : ∀ D, ChainMap.comp (exceptionalPullback.mapMor (counit D))
-    (unit (exceptionalPullback.mapObj D)) = ChainMap.id _
+  triangle_right : ∀ D, (unit (exceptionalPullback.mapObj D)).comp
+    (exceptionalPullback.mapMor (counit D)) = GroupComplexMap.id _
 
 namespace GrothendieckDualityData
 
 /-- The dualizing complex: the exceptional pullback of the integers in degree 0. -/
-noncomputable def dualizingComplex (G : GrothendieckDualityData.{u}) : ChainComplex.{u} :=
-  G.exceptionalPullback.mapObj ChainComplex.point
+def dualizingComplex (G : GrothendieckDualityData.{u}) : GroupComplex.{u} :=
+  G.exceptionalPullback.mapObj (GroupComplex.single 0)
 
 /-- The duality: chain maps `f_* C → D` correspond to chain maps `C → f^! D`. -/
-noncomputable def homEquiv (G : GrothendieckDualityData.{u}) (C D : ChainComplex.{u}) :
-    ChainMap (G.pushForward.mapObj C) D ≃ ChainMap C (G.exceptionalPullback.mapObj D) where
-  toFun := fun g => ChainMap.comp (G.exceptionalPullback.mapMor g) (G.unit C)
-  invFun := fun h => ChainMap.comp (G.counit D) (G.pushForward.mapMor h)
+def homEquiv (G : GrothendieckDualityData.{u}) (C D : GroupComplex.{u}) :
+    GroupComplexMap (G.pushForward.mapObj C) D ≃
+      GroupComplexMap C (G.exceptionalPullback.mapObj D) where
+  toFun := fun g => (G.unit C).comp (G.exceptionalPullback.mapMor g)
+  invFun := fun h => (G.pushForward.mapMor h).comp (G.counit D)
   left_inv := fun g => by
-    show ChainMap.comp (G.counit D) (G.pushForward.mapMor
-      (ChainMap.comp (G.exceptionalPullback.mapMor g) (G.unit C))) = g
-    rw [G.pushForward.map_comp, ← ChainMap.comp_assoc, G.counit_natural, ChainMap.comp_assoc,
-      G.triangle_left, ChainMap.comp_id]
+    show (G.pushForward.mapMor ((G.unit C).comp (G.exceptionalPullback.mapMor g))).comp
+      (G.counit D) = g
+    rw [G.pushForward.map_comp, GroupComplexMap.comp_assoc, G.counit_natural,
+      ← GroupComplexMap.comp_assoc, G.triangle_left, GroupComplexMap.id_comp]
   right_inv := fun h => by
-    show ChainMap.comp (G.exceptionalPullback.mapMor
-      (ChainMap.comp (G.counit D) (G.pushForward.mapMor h))) (G.unit C) = h
-    rw [G.exceptionalPullback.map_comp, ChainMap.comp_assoc, ← G.unit_natural,
-      ← ChainMap.comp_assoc, G.triangle_right, ChainMap.id_comp]
+    show (G.unit C).comp (G.exceptionalPullback.mapMor
+      ((G.pushForward.mapMor h).comp (G.counit D))) = h
+    rw [G.exceptionalPullback.map_comp, ← GroupComplexMap.comp_assoc, ← G.unit_natural,
+      GroupComplexMap.comp_assoc, G.triangle_right, GroupComplexMap.comp_id]
 
 /-- The trivial duality data. -/
-noncomputable def trivial : GrothendieckDualityData.{u} where
+def trivial : GrothendieckDualityData.{u} where
   pushForward := RDerivedFunctorData.id
   exceptionalPullback := RDerivedFunctorData.id
-  unit := fun C => ChainMap.id C
-  counit := fun D => ChainMap.id D
+  unit := fun C => GroupComplexMap.id C
+  counit := fun D => GroupComplexMap.id D
   unit_natural := fun _ => rfl
   counit_natural := fun _ => rfl
   triangle_left := fun _ => rfl
@@ -480,78 +501,57 @@ noncomputable def trivial : GrothendieckDualityData.{u} where
 end GrothendieckDualityData
 
 /-- For trivial duality, counit ∘ unit = id. -/
-theorem trivial_duality_unit_counit : ∀ C : ChainComplex.{u},
-    ChainMap.comp (GrothendieckDualityData.trivial.counit C)
-      (GrothendieckDualityData.trivial.unit C) = ChainMap.id C := by
+theorem trivial_duality_unit_counit : ∀ C : GroupComplex.{u},
+    (GrothendieckDualityData.trivial.unit C).comp (GrothendieckDualityData.trivial.counit C) =
+      GroupComplexMap.id C := by
   intro _; rfl
 
-/-! ### A duality that isn't trivial -/
+/-! ### A duality whose functors aren't invertible -/
 
 /-- The product of a complex with itself. -/
-noncomputable def square (C : ChainComplex.{u}) : ChainComplex.{u} where
+def square (C : GroupComplex.{u}) : GroupComplex.{u} where
   obj := fun n => C.obj n × C.obj n
   diff := fun n => (C.diff n).prodMap (C.diff n)
   diff_sq := fun n x => Prod.ext (C.diff_sq n x.1) (C.diff_sq n x.2)
 
-/-- The product of a chain map with itself. -/
-noncomputable def squareMap {C D : ChainComplex.{u}} (f : ChainMap C D) :
-    ChainMap (square C) (square D) where
+/-- The product of a map with itself. -/
+def squareMap {C D : GroupComplex.{u}} (f : GroupComplexMap C D) :
+    GroupComplexMap (square C) (square D) where
   map := fun n => (f.map n).prodMap (f.map n)
   comm := fun n x => Prod.ext (f.comm n x.1) (f.comm n x.2)
 
-theorem square_mem_cycles (C : ChainComplex.{u}) : ∀ (n : Nat) (x : C.obj n × C.obj n),
-    x ∈ (square C).toData.cycles n ↔ x.1 ∈ C.toData.cycles n ∧ x.2 ∈ C.toData.cycles n
-  | 0, _ => ⟨fun _ => ⟨True.intro, True.intro⟩, fun _ => True.intro⟩
-  | _ + 1, _ => ⟨fun h => ⟨_root_.congrArg Prod.fst h, _root_.congrArg Prod.snd h⟩,
-      fun h => Prod.ext h.1 h.2⟩
+/-- A pair is a boundary exactly if both components are. -/
+theorem square_isBoundary_iff (C : GroupComplex.{u}) (n : Int) (x : C.obj n × C.obj n) :
+    (square C).IsBoundary n x ↔ C.IsBoundary n x.1 ∧ C.IsBoundary n x.2 := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m - 1 := ⟨n + 1, by omega⟩
+  refine ((square C).isBoundary_iff m x).trans ?_
+  rw [C.isBoundary_iff, C.isBoundary_iff]
+  exact ⟨fun ⟨y, h⟩ => ⟨⟨y.1, _root_.congrArg Prod.fst h⟩, ⟨y.2, _root_.congrArg Prod.snd h⟩⟩,
+    fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ => ⟨(a, b), Prod.ext ha hb⟩⟩
 
 /-- The square of a quasi-isomorphism is a quasi-isomorphism. -/
-theorem squareMap_quasiIso {C D : ChainComplex.{u}} (f : ChainMap C D) (h : QuasiIso f) :
-    QuasiIso (squareMap f) := by
-  intro n
-  have hinj : ∀ x, ∀ hx : x ∈ C.toData.cycles n, (∃ b, D.diff n b = f.map n x) →
-      ∃ a, C.diff n a = x := fun x hx hb =>
-    (C.toData.homologyClass_eq_zero_iff hx).1 ((h n).1
-      ((((D.toData.homologyClass_eq_zero_iff (f.toData.map_cycles n hx)).2 hb)).trans
-        (map_zero (f.homologyMap n)).symm))
-  have hsurj : ∀ y, ∀ hy : y ∈ D.toData.cycles n, ∃ x ∈ C.toData.cycles n,
-      ∃ b, D.diff n b = y - f.map n x := fun y hy => by
-    obtain ⟨z, hz⟩ := (h n).2 (D.toData.homologyClass n y hy)
-    induction z using QuotientAddGroup.induction_on with
-    | H x => exact ⟨x.1, x.2, (D.toData.homologyClass_eq_iff
-        (f.toData.map_cycles n x.2) hy).1 hz⟩
-  constructor
-  · refine (injective_iff_map_eq_zero _).2 fun z hz => ?_
-    induction z using QuotientAddGroup.induction_on with
-    | H x =>
-      obtain ⟨x, hx⟩ := x
-      obtain ⟨b, hb⟩ := ((square D).toData.homologyClass_eq_zero_iff
-        ((squareMap f).toData.map_cycles n hx)).1 hz
-      have hx' := (square_mem_cycles C n x).1 hx
-      obtain ⟨a1, h1⟩ := hinj x.1 hx'.1 ⟨b.1, _root_.congrArg Prod.fst hb⟩
-      obtain ⟨a2, h2⟩ := hinj x.2 hx'.2 ⟨b.2, _root_.congrArg Prod.snd hb⟩
-      exact ((square C).toData.homologyClass_eq_zero_iff hx).2 ⟨(a1, a2), Prod.ext h1 h2⟩
-  · intro z
-    induction z using QuotientAddGroup.induction_on with
-    | H y =>
-      obtain ⟨y, hy⟩ := y
-      have hy' := (square_mem_cycles D n y).1 hy
-      obtain ⟨x1, hx1, b1, h1⟩ := hsurj y.1 hy'.1
-      obtain ⟨x2, hx2, b2, h2⟩ := hsurj y.2 hy'.2
-      exact ⟨(square C).toData.homologyClass n (x1, x2) ((square_mem_cycles C n _).2 ⟨hx1, hx2⟩),
-        ((square D).toData.homologyClass_eq_iff _ hy).2 ⟨(b1, b2), Prod.ext h1 h2⟩⟩
+theorem squareMap_quasiIso {C D : GroupComplex.{u}} (f : GroupComplexMap C D)
+    (h : f.IsQuasiIso) : (squareMap f).IsQuasiIso := by
+  obtain ⟨hinj, hsurj⟩ := f.isQuasiIso_iff.1 h
+  refine (squareMap f).isQuasiIso_iff.2 ⟨fun n x hx hb => ?_, fun n y hy => ?_⟩
+  · have hb' := (square_isBoundary_iff D n _).1 hb
+    exact (square_isBoundary_iff C n x).2 ⟨hinj n x.1 (_root_.congrArg Prod.fst hx) hb'.1,
+      hinj n x.2 (_root_.congrArg Prod.snd hx) hb'.2⟩
+  · obtain ⟨a, ha, h1⟩ := hsurj n y.1 (_root_.congrArg Prod.fst hy)
+    obtain ⟨b, hb, h2⟩ := hsurj n y.2 (_root_.congrArg Prod.snd hy)
+    exact ⟨(a, b), Prod.ext ha hb, (square_isBoundary_iff D n _).2 ⟨h1, h2⟩⟩
 
 /-- The functor `C ↦ C × C`. -/
-noncomputable def squareFunctor : RDerivedFunctorData.{u} where
+def squareFunctor : RDerivedFunctorData.{u} where
   mapObj := square
   mapMor := squareMap
   map_id := fun _ => rfl
   map_comp := fun _ _ => rfl
   map_quasiIso := squareMap_quasiIso
 
-/-- The functor `C ↦ C × C` is its own right adjoint: a map from `C × C` to `D` is a pair of maps from
-`C` to `D`. -/
-noncomputable def squareDuality : GrothendieckDualityData.{u} where
+/-- The functor `C ↦ C × C` is its own right adjoint: a map from `C × C` to `D` is a pair of maps
+from `C` to `D`. -/
+def squareDuality : GrothendieckDualityData.{u} where
   pushForward := squareFunctor
   exceptionalPullback := squareFunctor
   unit := fun C =>
@@ -563,158 +563,100 @@ noncomputable def squareDuality : GrothendieckDualityData.{u} where
     { map := fun n => (AddMonoidHom.fst (D.obj n) (D.obj n)).coprod
         (AddMonoidHom.snd (D.obj n) (D.obj n))
       comm := fun n _ => (map_add (D.diff n) _ _).symm }
-  unit_natural := fun f => ChainMap.ext fun n _ =>
+  unit_natural := fun f => GroupComplexMap.ext fun n _ =>
     Prod.ext (Prod.ext rfl (map_zero (f.map n)).symm) (Prod.ext (map_zero (f.map n)).symm rfl)
-  counit_natural := fun f => ChainMap.ext fun n _ => (map_add (f.map n) _ _).symm
-  triangle_left := fun _ => ChainMap.ext fun _ x => Prod.ext (add_zero x.1) (zero_add x.2)
-  triangle_right := fun _ => ChainMap.ext fun _ x => Prod.ext (add_zero x.1) (zero_add x.2)
+  counit_natural := fun f => GroupComplexMap.ext fun n _ => (map_add (f.map n) _ _).symm
+  triangle_left := fun _ => GroupComplexMap.ext fun _ x => Prod.ext (add_zero x.1) (zero_add x.2)
+  triangle_right := fun _ => GroupComplexMap.ext fun _ x => Prod.ext (add_zero x.1) (zero_add x.2)
 
-/-! ## The dualizing complex in positive degrees -/
+/-! ### The duality of dimension `d` -/
 
-namespace ChainComplex
-
-/-- The complex without its term of degree 0, moved down by one, with the differential `-∂`. -/
-noncomputable def tail (D : ChainComplex.{u}) : ChainComplex.{u} where
-  obj := fun n => D.obj (n + 1)
-  diff := fun n => -D.diff (n + 1)
-  diff_sq := fun n x => by
-    show -D.diff (n + 1) (-D.diff (n + 2) x) = 0
-    rw [map_neg, neg_neg]
-    exact D.diff_sq (n + 1) x
-
-/-- A complex without homology that covers the terms of `D` in positive degrees: the cone of the
-identity of `D.tail`. -/
-noncomputable def cover (D : ChainComplex.{u}) : ChainComplex.{u} := cone (ChainMap.id D.tail)
-
-/-- The map from the cover: `∂` in degree 0, and the first component in positive degrees. -/
-noncomputable def coverMap (D : ChainComplex.{u}) : ChainMap D.cover D where
-  map := fun n => match n with
-    | 0 => D.diff 0
-    | n + 1 => AddMonoidHom.fst (D.obj (n + 1)) (D.obj (n + 2))
-  comm := fun n x => match n, x with
-    | 0, x => by
-      let a : D.obj 1 := x.1
-      let b : D.obj 2 := x.2
-      show D.diff 0 (a + -D.diff 1 b) = D.diff 0 a
-      rw [map_add, map_neg, D.diff_sq, neg_zero, add_zero]
-    | n + 1, x => by
-      show -(-D.diff (n + 1) x.1) = D.diff (n + 1) x.1
-      exact neg_neg _
-
-/-- A cycle `(a, b)` of the cover is the boundary of `(b, 0)`. -/
-theorem cover_homology (D : ChainComplex.{u}) (n : Nat) (z : D.cover.Homology n) : z = 0 := by
-  have hsnd : ∀ n (a : D.obj (n + 1)) (b : D.obj (n + 2)),
-      D.cover.diff n ((a, b) : D.obj (n + 1) × D.obj (n + 2)) = 0 → a + -D.diff (n + 1) b = 0
-    | 0, _, _, h => h
-    | _ + 1, _, _, h => _root_.congrArg Prod.snd h
-  induction z using QuotientAddGroup.induction_on with
-  | H x =>
-    obtain ⟨x, hx⟩ := x
-    refine (D.cover.toData.homologyClass_eq_zero_iff hx).2 ?_
-    match n, x, hx with
-    | 0, x, _ =>
-      let b : D.obj 1 := x
-      refine ⟨((b, 0) : D.obj 1 × D.obj 2), ?_⟩
-      show b + -D.diff 1 0 = b
-      rw [map_zero, neg_zero, add_zero]
-    | n + 1, x, hx =>
-      let a : D.obj (n + 1) := x.1
-      let b : D.obj (n + 2) := x.2
-      have h : a + -D.diff (n + 1) b = 0 := hsnd n a b hx
-      refine ⟨((b, 0) : D.obj (n + 2) × D.obj (n + 3)), Prod.ext ?_ ?_⟩
-      · show -(-D.diff (n + 1) b) = a
-        rw [neg_neg]
-        exact (add_neg_eq_zero.1 h).symm
-      · show b + -D.diff (n + 2) 0 = b
-        rw [map_zero, neg_zero, add_zero]
-
-/-- If a complex has no homology in degree 0, there is only one chain map to the integers in
-degree 0. -/
-theorem eq_of_homology_zero {X : ChainComplex.{u}} (h : ∀ z : X.Homology 0, z = 0)
-    (f g : ChainMap X point) : f = g := by
-  have key : ∀ (k : ChainMap X point) (x : X.obj 0), k.map 0 x = 0 := fun k x => by
-    obtain ⟨y, rfl⟩ := (X.toData.homologyClass_eq_zero_iff (n := 0) (x := x) True.intro).1 (h _)
-    exact k.comm 0 y
-  refine ChainMap.ext fun n x => ?_
-  cases n with
-  | zero => rw [key, key]
-  | succ n => rfl
-
-end ChainComplex
-
-/-- The dualizing complex is zero in positive degrees. The map to it from its cover corresponds
-to a map from the pushforward of the cover to `ℤ`, which is zero because that pushforward has no
-homology. -/
-theorem GrothendieckDualityData.dualizingComplex_eq_zero (G : GrothendieckDualityData.{u}) (n : Nat)
-    (x : G.dualizingComplex.obj (n + 1)) : x = 0 := by
-  let D := G.dualizingComplex
-  -- the pushforward of the trivial complex is trivial
-  have h0 : ∀ z : (G.pushForward.mapObj ChainComplex.trivial).Homology 0, z = 0 := fun z => by
-    have h1 : ChainMap.id (G.pushForward.mapObj ChainComplex.trivial) = ChainMap.zero _ _ :=
-      (G.homEquiv _ _).injective (ChainMap.ext fun n x => by
-        obtain rfl : x = 0 := rfl
-        rw [_root_.map_zero, _root_.map_zero])
-    rw [← ChainMap.homologyMap_id _ 0 z, h1]
-    induction z using QuotientAddGroup.induction_on with
-    | H x => rfl
-  have hq : QuasiIso (ChainMap.zero D.cover ChainComplex.trivial) := fun n =>
-    ⟨fun a b _ => (D.cover_homology n a).trans (D.cover_homology n b).symm,
-      fun z => ⟨0, by
-        induction z using QuotientAddGroup.induction_on with
-        | H x => rfl⟩⟩
-  have h2 : ∀ z : (G.pushForward.mapObj D.cover).Homology 0, z = 0 := fun z =>
-    (G.pushForward.map_quasiIso _ hq 0).1 ((h0 _).trans (h0 _).symm)
-  have h3 : D.coverMap = ChainMap.zero D.cover D :=
-    (G.homEquiv D.cover ChainComplex.point).symm.injective
-      (ChainComplex.eq_of_homology_zero h2 _ _)
-  exact _root_.congrArg (fun k : ChainMap D.cover D =>
-    k.map (n + 1) ((x, 0) : D.obj (n + 1) × D.obj (n + 2))) h3
+/-- The shift by `-d` has the shift by `d` as its right adjoint. For `d ≥ 0` and
+complexes of constant sheaves on `ℝᵈ` this is the shape of Verdier duality: cohomology with compact
+support raises the cohomological degree by `d`, and the dualizing complex is `ℤ` in homological
+degree `d`. No sheaves are defined here. -/
+def shiftDuality (d : Int) : GrothendieckDualityData.{u} where
+  pushForward := RDerivedFunctorData.shift (-d)
+  exceptionalPullback := RDerivedFunctorData.shift d
+  unit := fun C =>
+    { map := fun n => (C.castDeg (show n = n - d - -d by omega)).toAddMonoidHom
+      comm := fun n x => by
+        refine Eq.trans ?_ (C.shift_shift_diff rfl n _).symm
+        show C.castDeg _ (C.diff n x) = C.castDeg _ (C.diff (n - d - -d) (C.castDeg _ x))
+        rw [C.diff_castDeg, C.castDeg_castDeg] }
+  counit := fun D =>
+    { map := fun n => (D.castDeg (show n - -d - d = n by omega)).toAddMonoidHom
+      comm := fun n x => by
+        refine (_root_.congrArg (D.castDeg (show n - 1 - -d - d = n - 1 by omega))
+          (D.shift_shift_diff (neg_neg d).symm n x)).trans ?_
+        exact (D.castDeg_castDeg _ _ _).trans (D.diff_castDeg _ _).symm }
+  unit_natural := fun f => GroupComplexMap.ext fun _ x => (f.map_castDeg _ x).symm
+  counit_natural := fun f => GroupComplexMap.ext fun _ x => (f.map_castDeg _ x).symm
+  triangle_left := fun C => GroupComplexMap.ext fun n x =>
+    ((C.shift_castDeg (-d) _ _).trans (C.castDeg_castDeg _ _ x)).trans (C.castDeg_rfl _ x)
+  triangle_right := fun D => GroupComplexMap.ext fun n x =>
+    (_root_.congrArg _ (D.shift_castDeg d _ x)).trans ((D.castDeg_castDeg _ _ x).trans
+      (D.castDeg_rfl _ x))
 
 /-! ## Serre Duality -/
 
-/-- Serre duality data in the shape that it has for a smooth projective variety: a duality whose
-dualizing complex has homology only in the degree `dim`, where it isn't zero. For a smooth variety
-this homology is the canonical sheaf. With the complexes of this file, which start in degree 0, the
-only possible dimension is 0; see `SerreDualityData.dim_eq_zero`. -/
+/-- A duality whose dualizing complex has homology only in the degree `dim`, where it isn't zero. The
+dualizing complex of a smooth variety has this shape, and there the homology is the canonical
+sheaf. Nothing more is asked of the homology here: `squareDuality` has the dimension 0 with
+homology `ℤ × ℤ`. Every dimension occurs; see `SerreDualityData.ofDim`. -/
 structure SerreDualityData where
-  /-- Dimension of the variety. -/
+  /-- The dimension. -/
   dim : Nat
   /-- The underlying duality. -/
   duality : GrothendieckDualityData.{u}
   /-- Outside the degree `dim` the dualizing complex has no homology. -/
-  homology_eq_zero : ∀ n, n ≠ dim → ∀ z : duality.dualizingComplex.Homology n, z = 0
+  homology_eq_zero : ∀ n : Int, n ≠ dim → ∀ z : duality.dualizingComplex.Homology n, z = 0
   /-- In the degree `dim` it has some. -/
   homology_ne_zero : ∃ z : duality.dualizingComplex.Homology dim, z ≠ 0
 
+namespace SerreDualityData
+
 /-- The duality determines the dimension. -/
-theorem SerreDualityData.dim_eq (S T : SerreDualityData.{u}) (hST : S.duality = T.duality) :
-    S.dim = T.dim := by
+theorem dim_eq (S T : SerreDualityData.{u}) (hST : S.duality = T.duality) : S.dim = T.dim := by
   by_contra hne
   obtain ⟨z, hz⟩ := T.homology_ne_zero
-  have h0 := S.homology_eq_zero T.dim (Ne.symm hne)
+  have h0 := S.homology_eq_zero T.dim (fun h => hne (Int.ofNat.inj h).symm)
   rw [hST] at h0
   exact hz (h0 z)
 
-/-- The dimension is 0. For complexes that start in degree 0 the dualizing complex has no homology
-in positive degrees, so varieties of positive dimension aren't covered. -/
-theorem SerreDualityData.dim_eq_zero (S : SerreDualityData.{u}) : S.dim = 0 := by
-  obtain ⟨n, d, h, h'⟩ := S
-  cases n with
-  | zero => rfl
-  | succ n =>
-    obtain ⟨z, hz⟩ := h'
-    refine absurd ?_ hz
-    induction z using QuotientAddGroup.induction_on with
-    | H x =>
-      obtain rfl : x = 0 := Subtype.ext (d.dualizingComplex_eq_zero n x.1)
-      rfl
-
 /-- Serre duality for a point. -/
-noncomputable def SerreDualityData.point : SerreDualityData.{u} where
+def point : SerreDualityData.{u} where
   dim := 0
   duality := GrothendieckDualityData.trivial
-  homology_eq_zero := ChainComplex.point_homology
-  homology_ne_zero := ⟨_, ChainComplex.point_homology_zero⟩
+  homology_eq_zero := fun _ h => GroupComplex.single_homology_eq_zero h
+  homology_ne_zero := ⟨_, GroupComplex.single_homology_ne_zero 0⟩
+
+/-- A duality of dimension `d`: its dualizing complex is `ℤ` in degree `d`. -/
+def ofDim (d : Nat) : SerreDualityData.{u} where
+  dim := d
+  duality := shiftDuality d
+  homology_eq_zero := fun n hn z => by
+    induction z using QuotientAddGroup.induction_on with
+    | H x =>
+      refine (GroupComplex.homologyClass_eq_zero_iff _ n x.1 x.2).2 ?_
+      refine ((GroupComplex.single 0).shift_isBoundary_iff d n x.1).2 ?_
+      exact (GroupComplex.single_isBoundary_iff 0 _ _).2
+        (GroupComplex.single_eq_zero (fun h => hn (by omega)) _)
+  homology_ne_zero := by
+    refine ⟨GroupComplex.homologyClass _ d (fun _ : PLift ((d : Int) - d = 0) => ULift.up 1)
+      (((GroupComplex.single 0).shift_diff_eq_zero_iff d d _).2 rfl), fun h => ?_⟩
+    have h1 := (GroupComplex.single_isBoundary_iff 0 _ _).1
+      (((GroupComplex.single 0).shift_isBoundary_iff d d _).1
+        ((GroupComplex.homologyClass_eq_zero_iff _ d _ _).1 h))
+    have h2 : (1 : Int) = 0 := _root_.congrArg ULift.down (congrFun h1 ⟨by omega⟩)
+    exact absurd h2 (by decide)
+
+/-- A duality of positive dimension isn't the one of a point. -/
+theorem shiftDuality_ne_trivial {d : Nat} (hd : d ≠ 0) :
+    shiftDuality.{u} d ≠ GrothendieckDualityData.trivial :=
+  fun h => hd (dim_eq (ofDim d) point h)
+
+end SerreDualityData
 
 /-! ## Exact Triangles -/
 
