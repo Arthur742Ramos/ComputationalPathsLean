@@ -14,9 +14,16 @@ is M with its orientation and N with the opposite one.
 
 Which spaces are manifolds is an argument here, a `ManifoldClass` of `BordismTheory`.  The
 ring needs a class closed under products (`ProductClass`), and the oriented ring also needs
-the laws that orientations satisfy (`OrientedProductClass`).  For smooth manifolds these
-laws are standard; that is not proved here.  So the rings below are the cobordism rings of
-the class that is given, and `π_*(MO)` and `π_*(MSO)` are not computed.
+the laws that orientations satisfy (`OrientedProductClass`).
+
+A `ManifoldClass` is a condition on spaces, so it doesn't record smooth structures.  The case
+to have in mind is that of topological manifolds, whose unoriented ring is the topological
+cobordism ring.  Smooth structures belong to the orientations of an `OrientedProductClass`.
+With a smooth structure and an orientation in the usual sense, `orientedRing` is `Ω_*`.  With a
+smooth structure alone, which is its own opposite, it is Thom's ring `𝔑_*`, and then
+`orientedRing_add_self` says that it has characteristic two.  That the laws hold in these
+cases is standard; it is not proved here.  So the rings below are the cobordism rings of the
+class that is given, and `π_*(MO)` and `π_*(MSO)` are not computed.
 
 The class of finite sets of points is worked out.  In degree zero its unoriented group is
 `ℤ/2` (`pointsEquiv`) and its oriented ring is `ℤ`, by counting points with sign
@@ -365,8 +372,13 @@ theorem degreeCast_class {𝒢 : ManifoldClass.{u}} {m n : Nat} (h : m = n)
   rfl
 
 /-- The unoriented cobordism ring of a class of manifolds: closed manifolds up to
-cobordism, with disjoint union and Cartesian product.  For smooth closed manifolds this is
-Thom's ring `𝔑_*`. -/
+cobordism, with disjoint union and Cartesian product.
+
+For topological manifolds this is the topological cobordism ring, not Thom's ring `𝔑_*` of
+smooth manifolds.  The spaces that admit a smooth structure don't form a `ManifoldClass`:
+gluing two of them along a homeomorphism of their boundaries can give a space that admits
+none.  The ring `𝔑_*` is a case of `orientedRing`, with smooth structures in place of
+orientations. -/
 noncomputable def unorientedRing (𝒢 : ProductClass.{u}) : CobordismRing.{u} where
   group := UnorientedCobordismGroup 𝒢.toManifoldClass
   zero := fun _ => 0
@@ -545,9 +557,12 @@ end Homeos
 Orientations are carried along homeomorphisms, disjoint unions and products are oriented,
 and `bounds` is the oriented boundary: `W` has an orientation that induces the given one.
 
-For orientations of smooth manifolds, where an orientation here also records the smooth
-structure, these laws are standard (Milnor-Stasheff, §17).  They hold for other structures
-as well, such as stably complex ones (Stong, Chapter II).  Neither is proved here;
+Take for `𝒢` the topological manifolds and for an orientation of `M` a smooth structure with an
+orientation in the usual sense.  Then `map` transports the structure, `bounds` says that `W`
+has such a structure for which the homeomorphism on the boundary is a diffeomorphism, and
+the laws are standard (Milnor-Stasheff, §17).  The sign `(-1)^m` in `∂(M × W) = (-1)^m M × ∂W`
+doesn't appear in `bounds_prod`, because `W` may have either orientation.  The laws hold for
+other structures as well, such as stably complex ones (Stong, Chapter II).  Neither is proved here;
 `pointsOriented` is the case of finite sets of points. -/
 structure OrientedProductClass (𝒢 : ProductClass.{u}) extends OrientedClass.{u} where
   /-- Carry an orientation along a homeomorphism. -/
@@ -633,7 +648,7 @@ structure OrientedProductClass (𝒢 : ProductClass.{u}) extends OrientedClass.{
   /-- The boundary of the cylinder is `M` and the opposite of `M`. -/
   bounds_cylinder : ∀ {M : Manifold.{u}} (o : Orientation M), 𝒢.closed M →
     bounds (M := M) (N := M) (cylinder M) (Homeomorph.refl _) o (opposite o)
-  /-- Glueing along boundary parts with opposite orientations. -/
+  /-- Gluing along boundary parts with opposite orientations. -/
   bounds_glue : ∀ {M N P : Manifold.{u}} {W₁ W₂ : ManifoldWithBoundary.{u}}
     {e₁ : W₁.boundary ≃ₜ M.carrier ⊕ N.carrier} {e₂ : W₂.boundary ≃ₜ N.carrier ⊕ P.carrier}
     {o : Orientation M} {p : Orientation N} {q : Orientation P},
@@ -936,8 +951,9 @@ theorem mulClass_one (n : Nat) (x : OrientedGroup 𝒪 n) :
     (pointProd M.1.representative.toManifold) (Nat.zero_add _) (𝒪.point_prod _))
 
 /-- The oriented cobordism ring of a class of manifolds: oriented closed manifolds up to
-oriented cobordism, with disjoint union and Cartesian product.  For oriented smooth closed
-manifolds this is Thom's ring `Ω_*`. -/
+oriented cobordism, with disjoint union and Cartesian product.  When `𝒢` consists of the
+topological manifolds and `𝒪` of the smooth structures with an orientation, this is Thom's ring
+`Ω_*`. -/
 noncomputable def orientedRing (𝒪 : OrientedProductClass 𝒢) : CobordismRing.{u} where
   group := OrientedGroup 𝒪
   zero := fun _ => 0
@@ -980,6 +996,21 @@ noncomputable def orientedRing (𝒪 : OrientedProductClass 𝒢) : CobordismRin
       rfl
     exact (hc _ _ _).symm)
   mul_comm := fun m n x y => Path.stepChain (mulClass_comm m n x y)
+
+/-- When every structure is its own opposite, the ring has characteristic two.  Smooth
+structures without an orientation are of this kind. -/
+theorem orientedRing_add_self (𝒪 : OrientedProductClass 𝒢)
+    (h : ∀ {M : Manifold.{u}} (o : 𝒪.Orientation M), 𝒪.opposite o = o) (n : Nat)
+    (x : (orientedRing 𝒪).group n) :
+    (orientedRing 𝒪).add n x x = (orientedRing 𝒪).zero n := by
+  obtain ⟨M⟩ := x
+  have hM : negRep M = M := by
+    obtain ⟨⟨⟨M, o⟩, hd⟩, hc⟩ := M
+    simp only [negRep, neg, h]
+  have h0 := neg_add_cancel (toOrientedClass M)
+  change toOrientedClass (addRep (negRep M) M) = 0 at h0
+  rw [hM] at h0
+  exact h0
 
 end OrientedRing
 
@@ -1357,7 +1388,8 @@ noncomputable def transition (φ ψ : BundleChart n F) (b : B) (hφ : b ∈ φ.d
 end BundleChart
 
 /-- An orientation of a real vector bundle: an atlas in which all changes of coordinates
-have positive determinant (Milnor-Stasheff, §9). -/
+have positive determinant (Milnor-Stasheff, §9).  Different atlases can describe the same
+orientation. -/
 structure BundleOrientation {n : Nat} (E : VectorBundleData.{u} n) where
   /-- The charts that respect the orientation. -/
   atlas : Set (BundleChart n E.fibre)
@@ -1601,7 +1633,8 @@ theorem two_point_spectrum_not_thom (M : ThomSpectrumMO.{0}) :
 
 /-- Pontryagin-Thom correspondence data in degree `n`: homomorphisms between the cobordism
 group and a group that stands for `π_n(MO)`.  That the group is the homotopy group of the
-recorded spectrum is not part of the data. -/
+recorded spectrum is not part of the data.  For `MO` itself the manifolds have to be smooth,
+and `𝒢` doesn't record that. -/
 structure PontryaginThomMap.{u_1, u_2} (𝒢 : ManifoldClass.{u}) (n : Nat) where
   /-- Thom spectrum. -/
   thom : ThomSpectrumMO.{u_1}
@@ -1623,7 +1656,8 @@ structure PontryaginThomBijection.{u_1, u_2} (𝒢 : ManifoldClass.{u}) (n : Nat
   /-- The other round-trip. -/
   backward_forward : ∀ x : stable, Path (forward (backward x)) x
 
-/-- In degree zero, for finite sets of points, with `ℤ/2` for `π_0(MO)`. -/
+/-- In degree zero, for finite sets of points, with `ℤ/2` for `π_0(MO)`.  The spectrum `M` is
+arbitrary: nothing ties it to the group `ℤ/2`. -/
 noncomputable def pointsPontryaginThom (M : ThomSpectrumMO.{v}) :
     PontryaginThomBijection.{u, v, 0} finitePoints 0 where
   thom := M
@@ -1656,7 +1690,8 @@ structure ThomSWTheorem (𝒢 : ManifoldClass.{u}) (n : Nat) where
   forward : ∀ M N : ClosedManifold 𝒢 n, CobordismRelation M N →
     ∀ l : List Nat, (sw M).swNumbers l = (sw N).swNumbers l
 
-/-- The top Stiefel-Whitney number is the Euler characteristic modulo two. -/
+/-- The top Stiefel-Whitney number is the Euler characteristic modulo two.  The numbers of the
+other partitions are not computed: they are recorded as zero. -/
 def eulerSW (χ : EulerCharBordismInvariant 𝒢 n) (M : ClosedManifold 𝒢 n) :
     StiefelWhitneyNumbers M where
   swNumbers := fun l => if l = [n] ∧ M.euler χ % 2 = 1 then 1 else 0

@@ -65,8 +65,9 @@ theorem partitions_values :
 
 /-! ## Thom's computation of MO -/
 
-/-- Thom's MO computation data, for a class `𝒢` of manifolds.  Thom's theorem is the case of
-smooth manifolds. -/
+/-- Thom's MO computation data, for a class `𝒢` of manifolds.  Thom's theorem is about smooth
+manifolds.  A `ManifoldClass` doesn't record smooth structures, so the theorem itself is not
+one of these cases (see `CobordismTheory.unorientedRing`). -/
 structure ThomMOComputation.{u_1, u_2} (𝒢 : BordismTheory.ManifoldClass.{u_2}) where
   /-- Thom spectrum MO. -/
   mo : CobordismTheory.ThomSpectrumMO.{u_1}
@@ -112,7 +113,7 @@ theorem MilnorMUComputation.rank_two (C : MilnorMUComputation) : C.milnorRank 2 
 /-! ## Oriented cobordism (MSO) -/
 
 /-- Oriented cobordism computation data for MSO, for a class `𝒢` of manifolds with
-orientations `𝒪`.  The classical case is that of smooth manifolds. -/
+orientations `𝒪`.  In the classical case an orientation in `𝒪` includes a smooth structure. -/
 structure MSOComputation.{u_1, u_2} (𝒢 : BordismTheory.ManifoldClass.{u_2})
     (𝒪 : BordismTheory.OrientedClass.{u_2}) where
   /-- Thom spectrum MSO. -/

@@ -832,15 +832,16 @@ noncomputable instance : Module lazardRing.{u}.carrier L.ring_ := L.classify.toM
 
 end LandweberExact
 
-/-- The functor `M ↦ M ⊗_L R` of Landweber's theorem, on modules over the Lazard ring `L`.  For
-`M = MU_*(X)` this is the homology of `X` with coefficients in `R`.  Gradings are not
-recorded. -/
+/-- The functor `M ↦ M ⊗_L R` of Landweber's theorem, on modules over the Lazard ring `L`.  By
+Quillen's theorem `L` is `MU_*`, and for `M = MU_*(X)` the functor gives the value at `X` of the
+homology theory that Landweber's theorem attaches to `R`.  Gradings are not recorded. -/
 abbrev landweberHomology (L : LandweberExact.{u}) (M : Type u) [AddCommGroup M]
     [Module lazardRing.{u}.carrier M] : Type u :=
   TensorProduct lazardRing.{u}.carrier M L.ring_
 
-/-- On the coefficients of MU the functor gives the ring `R`: this is the homology of a point.
-Landweber's theorem, that the functor is exact on comodules over `MU_*MU`, is not proved. -/
+/-- On the Lazard ring itself the functor gives the ring `R`.  This holds for every ring with a
+formal group law and doesn't use Landweber's criterion.  Landweber's theorem, that under the
+criterion the functor is exact on comodules over `MU_*MU`, is not proved. -/
 theorem landweber_exact_functor (L : LandweberExact.{u}) :
     ∃ e : landweberHomology L lazardRing.{u}.carrier ≃+ L.ring_,
       ∀ a r, e (TensorProduct.tmul _ a r) = L.classify a * r :=
@@ -872,7 +873,9 @@ theorem thom_pontryagin_unoriented {k : Nat} {E : CobordismTheory.VectorBundleDa
     exact ⟨b, pontryaginThomCollapse_apply T hi _⟩
 
 /-- The unoriented cobordism ring of a class of manifolds has characteristic two.  Thom's
-theorem, that for smooth manifolds it is a polynomial ring over `ℤ/2`, is not proved. -/
+theorem, that the ring `𝔑_*` of smooth manifolds is a polynomial ring over `ℤ/2`, is not proved.
+A class of manifolds doesn't record smooth structures, so `𝔑_*` is not one of these rings
+but a case of `orientedCobordismRing`, where `CobordismTheory.orientedRing_add_self` applies. -/
 theorem thom_unoriented_ring (𝒢 : ProductClass.{u}) (n : Nat)
     (x : (unorientedCobordismRing 𝒢).component n) :
     (unorientedCobordismRing 𝒢).add n x x = (unorientedCobordismRing 𝒢).zero n :=
@@ -895,8 +898,8 @@ theorem oriented_cobordism_rational (x : CobordismTheory.OrientedGroup pointsOri
     exact h.symm
 
 /-- For finite sets of points, where a stable complex structure on a point is a sign, the
-cobordism ring is `ℤ` in degree zero.  This is `MU_0`.  Milnor's computation of `MU_*` as a
-polynomial ring is not proved. -/
+cobordism ring is `ℤ` in degree zero.  The ring `MU_0` is `ℤ` too, but it is not constructed
+here, and Milnor's computation of `MU_*` as a polynomial ring is not proved. -/
 theorem milnor_MU_computation :
     ∃ e : (complexCobordismRing pointsOriented.{u}).component 0 ≃ ℤ,
       e (complexCobordismRing pointsOriented).unit = 1 ∧
