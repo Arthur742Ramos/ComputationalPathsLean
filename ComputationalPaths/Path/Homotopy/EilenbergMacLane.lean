@@ -1,13 +1,22 @@
 /-
 # Eilenberg-MacLane spaces K(G,n)
 
-This module introduces a minimal interface for Eilenberg-MacLane spaces
-K(G,n): a type with a basepoint whose n-th homotopy group is equivalent to G.
+This module is about types with a basepoint whose `n`-th group `PiN n`, built from computational
+paths, is in bijection with `G`.  Every group `PiN k` has one element
+(`HigherHomotopy.piN_eq_basepoint`).  So the other groups of such a type are trivial, as they
+should be for a K(G,n) (`kSpace_other_trivial`), but `G` has one element as well
+(`kSpace_group_eq`): this notion contains only the case of the trivial group.
+
+For groups with more than one element use `TopologicalKSpace` in
+`ComputationalPaths.Path.Homotopy.TopologicalHomotopyGroups`, which is about topological spaces and
+asks for an isomorphism of groups.  There `circleKSpace` shows that the circle is a K(ℤ,1).
 
 ## Key Results
 
-- `KSpace`: structure packaging the data of a K(G,n) space.
-- `kSpaceUniqueUpToHomotopy`: any two K(G,n) spaces are equivalent on pi_n.
+- `KSpace`: a type with a basepoint and a bijection between `PiN n` and `G`.
+- `kSpace_group_eq`, `kSpace_other_trivial`, `kSpace_nonempty_iff`: which groups occur.
+- `kSpaceUniqueUpToHomotopy`: the `n`-th groups of two such types are in bijection.  No map
+  between the types is given.
 - `KOneSpace`: K(G,1) specialization and compatibility aliases.
 
 ## References
@@ -29,7 +38,8 @@ universe u
 
 /-! ## Definition -/
 
-/-- An Eilenberg-MacLane space K(G,n): a type with basepoint and πₙ ≃ G. -/
+/-- A type with basepoint and a bijection between `PiN n` and `G`.  Because `PiN n` has one
+element, `G` has one element too, see `kSpace_group_eq`. -/
 structure KSpace (G : Type u) (n : Nat) : Type (u + 3) where
   /-- Underlying space. -/
   carrier : Type u
@@ -47,24 +57,54 @@ noncomputable abbrev KOneSpace.piOneEquiv {G : Type u} (X : KOneSpace G) :
     SimpleEquiv (HigherHomotopy.PiN 1 X.carrier X.base) G :=
   X.piNEquiv
 
-/-! ## Uniqueness up to homotopy -/
+/-- The group of a `KSpace` has one element. -/
+theorem kSpace_group_eq {G : Type u} {n : Nat} (X : KSpace G n) (g h : G) : g = h := by
+  rw [← X.piNEquiv.right_inv g, ← X.piNEquiv.right_inv h,
+    HigherHomotopy.piN_eq_basepoint n (X.piNEquiv.invFun g),
+    HigherHomotopy.piN_eq_basepoint n (X.piNEquiv.invFun h)]
 
-/-- Homotopy equivalence between K(G,n) spaces, recorded on πₙ. -/
+/-- The groups of a `KSpace` in the other degrees are trivial. -/
+theorem kSpace_other_trivial {G : Type u} {n : Nat} (X : KSpace G n) (k : Nat) (_h : k ≠ n)
+    (x y : HigherHomotopy.PiN k X.carrier X.base) : x = y :=
+  (HigherHomotopy.piN_eq_basepoint k x).trans (HigherHomotopy.piN_eq_basepoint k y).symm
+
+/-- There is a `KSpace G n` exactly if `G` has exactly one element.  In particular there is none
+for the integers. -/
+theorem kSpace_nonempty_iff {G : Type u} {n : Nat} :
+    Nonempty (KSpace G n) ↔ ∃ g : G, ∀ h : G, h = g := by
+  constructor
+  · rintro ⟨X⟩
+    exact ⟨X.piNEquiv.toFun (HigherHomotopy.piNBasepoint n X.carrier X.base),
+      fun h => kSpace_group_eq X h _⟩
+  · rintro ⟨g, hg⟩
+    exact ⟨{ carrier := G
+             base := g
+             piNEquiv :=
+               { toFun := fun _ => g
+                 invFun := fun _ => HigherHomotopy.piNBasepoint n G g
+                 left_inv := fun x => (HigherHomotopy.piN_eq_basepoint n x).symm
+                 right_inv := fun h => (hg h).symm } }⟩
+
+/-! ## Comparison of the n-th groups -/
+
+/-- A bijection between the `n`-th groups of two `KSpace`s.  This is not a homotopy
+equivalence, since it contains no map between the types. -/
 abbrev KSpaceHomotopy {G : Type u} {n : Nat} (X Y : KSpace G n) : Type (max 0 (u + 2)) :=
   SimpleEquiv
     (HigherHomotopy.PiN n X.carrier X.base)
     (HigherHomotopy.PiN n Y.carrier Y.base)
 
-/-- Any two K(G,n) spaces are equivalent at the level of πₙ. -/
+/-- The `n`-th groups of two `KSpace`s for the same `G` are in bijection, through `G`.  The
+classical theorem that two CW complexes of type K(G,n) are homotopy equivalent is not proved. -/
 noncomputable def kSpaceUniqueUpToHomotopy {G : Type u} {n : Nat} (X Y : KSpace G n) :
     KSpaceHomotopy X Y :=
   X.piNEquiv.comp Y.piNEquiv.symm
 
-/-- Homotopy equivalence between K(G,1) spaces, recorded on π₁. -/
+/-- A bijection between the first groups of two `KOneSpace`s. -/
 abbrev KOneHomotopy {G : Type u} (X Y : KOneSpace G) : Type (max 0 (u + 2)) :=
   KSpaceHomotopy X Y
 
-/-- Any two K(G,1) spaces are equivalent at the level of π₁. -/
+/-- The first groups of two `KOneSpace`s for the same `G` are in bijection. -/
 noncomputable abbrev kOneUniqueUpToHomotopy {G : Type u} (X Y : KOneSpace G) :
     KOneHomotopy X Y :=
   kSpaceUniqueUpToHomotopy X Y
@@ -163,7 +203,7 @@ noncomputable def kOne_unique_eq_general_path {G : Type u} (X Y : KOneSpace G) :
     Path (kOneUniqueUpToHomotopy X Y) (kSpaceUniqueUpToHomotopy X Y) :=
   Path.stepChain (kOne_unique_eq_general X Y)
 
-/-- The homotopy equivalence between KSpaces has a left inverse. -/
+/-- The bijections between the `n`-th groups in the two directions are inverse to each other. -/
 theorem kSpace_homotopy_left_inv {G : Type u} {n : Nat} (X Y : KSpace G n)
     (x : HigherHomotopy.PiN n X.carrier X.base) :
     (kSpaceUniqueUpToHomotopy Y X).toFun
@@ -185,7 +225,7 @@ noncomputable def kSpace_homotopy_left_inv_path {G : Type u} {n : Nat} (X Y : KS
           (Y.piNEquiv.right_inv (X.piNEquiv.toFun x))))
       (Path.stepChain (X.piNEquiv.left_inv x))
 
-/-- The homotopy equivalence between KSpaces has a right inverse. -/
+/-- The same on the other side. -/
 theorem kSpace_homotopy_right_inv {G : Type u} {n : Nat} (X Y : KSpace G n)
     (y : HigherHomotopy.PiN n Y.carrier Y.base) :
     (kSpaceUniqueUpToHomotopy X Y).toFun

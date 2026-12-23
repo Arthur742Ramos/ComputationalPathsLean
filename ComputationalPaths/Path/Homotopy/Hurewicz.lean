@@ -41,15 +41,18 @@ This means:
 For n ≥ 2 and (n-1)-connected X:
   h : π_n(X) → H_n(X) is an isomorphism
 
-This is the higher-dimensional version, which we state but don't fully develop.
+This is the higher-dimensional version.  It is not proved here: the declarations with its name take
+the isomorphism as input.
 
 ## Key Results
 
 | Theorem | Statement |
 |---------|-----------|
-| `hurewicz_iso` | H₁(X) ≃ π₁(X)^ab |
-| `abelianization_def` | Definition of G^ab |
-| `hurewicz_examples` | Verification for known spaces |
+| `hurewicz_theorem` | H₁(X) is π₁(X)^ab, by definition |
+| `abelianizationRel_iff` | Two elements agree in G^ab iff their quotient is a product of commutators |
+| `hurewiczMap_kernel` | The kernel of the Hurewicz map is the commutator subgroup |
+| `freeProductAbelianizationEquiv` | (G * H)^ab ≃ G^ab × H^ab for all groups |
+| `figureEightAbelianizationEquiv` | (ℤ * ℤ)^ab ≃ ℤ × ℤ |
 
 ## References
 
@@ -65,6 +68,10 @@ import ComputationalPaths.Path.CompPath.Torus
 import ComputationalPaths.Path.CompPath.FigureEight
 import ComputationalPaths.Path.CompPath.PushoutPaths
 import ComputationalPaths.Path.Homotopy.HigherHomotopy
+import Mathlib.GroupTheory.Coprod.Basic
+import Mathlib.GroupTheory.Abelianization.Defs
+import Mathlib.Algebra.Group.Prod
+import Mathlib.Tactic.Group
 
 namespace ComputationalPaths
 namespace Path
@@ -229,6 +236,79 @@ noncomputable def IsMulHom {G H : Type u} (mulG : G → G → G) (invG : G → G
   (∀ x y, f (mulG x y) = mulH (f x) (f y)) ∧
   (∀ x, f (invG x) = invH (f x)) ∧
   f eG = eH
+
+/-- The commutator subgroup: products of commutators and of their inverses. -/
+inductive InCommutatorSubgroup {G : Type u} (mul : G → G → G) (inv : G → G) (e : G) :
+    G → Prop where
+  | comm (a b : G) : InCommutatorSubgroup mul inv e (commutator mul inv a b)
+  | one : InCommutatorSubgroup mul inv e e
+  | mul {x y : G} : InCommutatorSubgroup mul inv e x → InCommutatorSubgroup mul inv e y →
+      InCommutatorSubgroup mul inv e (mul x y)
+  | inv {x : G} : InCommutatorSubgroup mul inv e x → InCommutatorSubgroup mul inv e (inv x)
+
+/-- **The relation of the abelianization**: `x` and `y` are identified exactly if `x · y⁻¹` is a
+product of commutators and their inverses. -/
+theorem abelianizationRel_iff {G : Type u} {mul : G → G → G} {inv : G → G} {e : G}
+    (hG : IsGroupLike mul inv e) (x y : G) :
+    AbelianizationRel G mul inv e x y ↔ InCommutatorSubgroup mul inv e (mul x (inv y)) := by
+  obtain ⟨hassoc, hidl, hidr, hinvl, hinvr⟩ := hG
+  let _ : Group G :=
+    { mul := mul, one := e, inv := inv, mul_assoc := hassoc, one_mul := hidl, mul_one := hidr
+      inv_mul_cancel := hinvl }
+  have comm' : ∀ a b : G, InCommutatorSubgroup mul inv e (a * b * (a⁻¹ * b⁻¹)) := fun a b => .comm a b
+  have mul' : ∀ {a b : G}, InCommutatorSubgroup mul inv e a → InCommutatorSubgroup mul inv e b →
+      InCommutatorSubgroup mul inv e (a * b) := fun h k => .mul h k
+  have inv' : ∀ {a : G}, InCommutatorSubgroup mul inv e a → InCommutatorSubgroup mul inv e a⁻¹ :=
+    fun h => .inv h
+  have one' : InCommutatorSubgroup mul inv e (1 : G) := .one
+  constructor
+  · intro h
+    show InCommutatorSubgroup mul inv e (x * y⁻¹)
+    induction h with
+    | refl x => rw [mul_inv_cancel]; exact one'
+    | @symm x y _ ih => rw [← inv_inv (y * x⁻¹), mul_inv_rev, inv_inv]; exact inv' ih
+    | @trans x y z _ _ ih₁ ih₂ =>
+      rw [show x * z⁻¹ = x * y⁻¹ * (y * z⁻¹) by group]; exact mul' ih₁ ih₂
+    | comm a b =>
+      show InCommutatorSubgroup mul inv e (a * b * (b * a)⁻¹)
+      rw [mul_inv_rev]; exact comm' a b
+    | @congr_left x y z _ ih =>
+      show InCommutatorSubgroup mul inv e (z * x * (z * y)⁻¹)
+      rw [show z * x * (z * y)⁻¹ = z * (x * y⁻¹) * (z⁻¹ * (x * y⁻¹)⁻¹) * (x * y⁻¹) by group]
+      exact mul' (comm' z (x * y⁻¹)) ih
+    | @congr_right x y z _ ih =>
+      show InCommutatorSubgroup mul inv e (x * z * (y * z)⁻¹)
+      rw [show x * z * (y * z)⁻¹ = x * y⁻¹ by group]; exact ih
+    | assoc x y z =>
+      show InCommutatorSubgroup mul inv e (x * y * z * (x * (y * z))⁻¹)
+      rw [_root_.mul_assoc x y z, mul_inv_cancel]; exact one'
+    | id_left x =>
+      show InCommutatorSubgroup mul inv e (1 * x * x⁻¹)
+      rw [one_mul, mul_inv_cancel]; exact one'
+    | id_right x =>
+      show InCommutatorSubgroup mul inv e (x * 1 * x⁻¹)
+      rw [mul_one, mul_inv_cancel]; exact one'
+    | inv_left x =>
+      show InCommutatorSubgroup mul inv e (x⁻¹ * x * 1⁻¹)
+      rw [inv_mul_cancel, inv_one, mul_one]; exact one'
+    | inv_right x =>
+      show InCommutatorSubgroup mul inv e (x * x⁻¹ * 1⁻¹)
+      rw [mul_inv_cancel, inv_one, mul_one]; exact one'
+  · intro h
+    have key : ∀ {z : G}, InCommutatorSubgroup mul inv e z → AbelianizationRel G mul inv e z e := by
+      intro z hz
+      induction hz with
+      | comm a b => exact abelianizationRel_commutator mul inv e a b
+      | one => exact .refl e
+      | @mul a b _ _ iha ihb =>
+        exact ((AbelianizationRel.congr_right b iha).trans (.id_left b)).trans ihb
+      | @inv a _ iha =>
+        exact ((AbelianizationRel.id_right (inv a)).symm.trans
+          (AbelianizationRel.congr_left (inv a) iha.symm)).trans (.inv_left a)
+    have h₁ := AbelianizationRel.congr_right y (key h)
+    have h₂ : mul (mul x (inv y)) y = x := inv_mul_cancel_right x y
+    rw [h₂] at h₁
+    exact h₁.trans (.id_left y)
 
 /-- The induced multiplication on the abelianization is commutative. -/
 theorem abelianization_mul_comm {G : Type u} (mul : G → G → G) (inv : G → G) (e : G) :
@@ -687,7 +767,9 @@ theorem figureEight_abelianization_singleRight (y : Int) :
     figureEight_abelianization_map (CompPath.FreeProductWord.singleRight y) = (0, y) := by
   simp [figureEight_abelianization_map, CompPath.FreeProductWord.singleRight]
 
-/-- Certificate for the first homology of the figure-eight. -/
+/-- Three values of `figureEight_abelianization_map`: at the two generators and at their product.
+The record contains no equivalence and no homology group; `figureEightAbelianizationEquiv` is the
+equivalence for the group ℤ * ℤ. -/
 structure FigureEightH1IntProdCertificate where
   /-- The left-loop word input. -/
   leftWord : CompPath.FreeProductWord Int Int
@@ -695,11 +777,11 @@ structure FigureEightH1IntProdCertificate where
   rightWord : CompPath.FreeProductWord Int Int
   /-- The concatenated word input. -/
   compositeWord : CompPath.FreeProductWord Int Int
-  /-- The H₁ output of the left-loop word. -/
+  /-- The value at the left-loop word. -/
   leftOutput : FigureEightH1
-  /-- The H₁ output of the right-loop word. -/
+  /-- The value at the right-loop word. -/
   rightOutput : FigureEightH1
-  /-- The H₁ output of the concatenated word. -/
+  /-- The value at the concatenated word. -/
   compositeOutput : FigureEightH1
   /-- Computational witness for the left generator. -/
   leftPath : Path (figureEight_abelianization_map leftWord) leftOutput
@@ -708,7 +790,9 @@ structure FigureEightH1IntProdCertificate where
   /-- Computational witness for concatenation in the abelianized target. -/
   compositePath : Path (figureEight_abelianization_map compositeWord) compositeOutput
 
-/-- **H₁(S¹ wedge S¹) ≃ ℤ × ℤ**, packaged with the two free-product generators. -/
+/-- The values of the map to `ℤ × ℤ` at the generators `a` and `b` and at `a · b`: `(1, 0)`,
+`(0, 1)` and `(1, 1)`.  The name promises more, an equivalence for `H₁(S¹ ∨ S¹)`; what is proved is
+`figureEightAbelianizationEquiv`. -/
 noncomputable def figureEight_H1_equiv_int_prod : FigureEightH1IntProdCertificate where
   leftWord := CompPath.FreeProductWord.singleLeft 1
   rightWord := CompPath.FreeProductWord.singleRight 1
@@ -740,7 +824,7 @@ theorem figureEight_abelianization_inverse (w : CompPath.FreeProductWord Int Int
           simpa [figureEightInv, h] using ih
         apply Prod.ext <;> simp [CompPath.FreeProductWord.inverse, figureEight_abelianization_concat, ih',
           figureEight_abelianization_singleLeft, figureEightMul, figureEightInv,
-          figureEight_abelianization_map, h, Int.neg_add]
+          figureEight_abelianization_map, h] <;> omega
   | consRight y rest ih =>
       cases h : figureEight_abelianization_map rest with
       | mk m n =>
@@ -748,7 +832,7 @@ theorem figureEight_abelianization_inverse (w : CompPath.FreeProductWord Int Int
           simpa [figureEightInv, h] using ih
         apply Prod.ext <;> simp [CompPath.FreeProductWord.inverse, figureEight_abelianization_concat, ih',
           figureEight_abelianization_singleRight, figureEightMul, figureEightInv,
-          figureEight_abelianization_map, h, Int.neg_add]
+          figureEight_abelianization_map, h] <;> omega
 
 /-- The figure-eight abelianization map is hom-like. -/
 theorem figureEight_abelianization_hom :
@@ -777,10 +861,89 @@ theorem figureEight_abelianization_desc_comp (w : CompPath.FreeProductWord Int I
     figureEight_abelianization_map w := by
   rfl
 
-/-- **Theorem**: (G * H)^ab ≃ G^ab × H^ab
+/-- The sum of the signs of the left letters of a word. -/
+def leftSignCount : CompPath.FreeProductWord Int Int → Int
+  | .nil => 0
+  | .consLeft x rest => leftSignCount rest + x.sign
+  | .consRight _ rest => leftSignCount rest
 
-The abelianization of a free product is the direct product of abelianizations.
-For G = H = ℤ: (ℤ * ℤ)^ab ≃ ℤ^ab × ℤ^ab ≃ ℤ × ℤ. -/
+theorem leftSignCount_hom :
+    IsMulHom CompPath.FreeProductWord.concat CompPath.FreeProductWord.inverse
+      CompPath.FreeProductWord.nil Int.add Int.neg 0 leftSignCount := by
+  have hc : ∀ w₁ w₂, leftSignCount (CompPath.FreeProductWord.concat w₁ w₂) =
+      leftSignCount w₁ + leftSignCount w₂ := by
+    intro w₁ w₂
+    induction w₁ with
+    | nil => simp [leftSignCount, CompPath.FreeProductWord.concat]
+    | consLeft x rest ih =>
+      simp only [leftSignCount, CompPath.FreeProductWord.concat, ih]; omega
+    | consRight y rest ih => simpa only [leftSignCount, CompPath.FreeProductWord.concat] using ih
+  refine ⟨hc, fun w => ?_, rfl⟩
+  show leftSignCount _ = -leftSignCount w
+  induction w with
+  | nil => rfl
+  | consLeft x rest ih =>
+    simp only [CompPath.FreeProductWord.inverse, hc, ih, CompPath.FreeProductWord.singleLeft,
+      leftSignCount, Int.sign_neg]
+    omega
+  | consRight y rest ih =>
+    simp only [CompPath.FreeProductWord.inverse, hc, ih, CompPath.FreeProductWord.singleRight,
+      leftSignCount]
+    omega
+
+/-- **The map from the abelianized words to `ℤ × ℤ` is not injective.**  Words are not reduced:
+the letters `1, 1` and the letter `2` stay different.  So the plain words are not the free
+product. -/
+theorem figureEight_abelianization_desc_not_injective :
+    ¬ Function.Injective figureEight_abelianization_desc := by
+  intro h
+  let w₁ : CompPath.FreeProductWord Int Int := .consLeft 1 (.consLeft 1 .nil)
+  let w₂ : CompPath.FreeProductWord Int Int := .consLeft 2 .nil
+  have e : abelianization_mk CompPath.FreeProductWord.concat CompPath.FreeProductWord.inverse
+      CompPath.FreeProductWord.nil w₁ = abelianization_mk _ _ _ w₂ :=
+    h (show figureEight_abelianization_map w₁ = figureEight_abelianization_map w₂ by decide)
+  have hrel := Quotient.exact e
+  have h' := abelianizationRel_respects _ _ _ Int.add Int.neg 0 leftSignCount
+    int_abelian_group_abelianization_certificate.groupLike
+    int_abelian_group_abelianization_certificate.commutative leftSignCount_hom hrel
+  exact absurd h' (by decide)
+
+/-- **The abelianization of a free product**: `(G * H)^ab ≃ G^ab × H^ab`, for all groups. -/
+def freeProductAbelianizationEquiv (G H : Type u) [Group G] [Group H] :
+    _root_.Abelianization (Monoid.Coprod G H) ≃*
+      _root_.Abelianization G × _root_.Abelianization H :=
+  let i₁ := _root_.Abelianization.map (Monoid.Coprod.inl : G →* Monoid.Coprod G H)
+  let i₂ := _root_.Abelianization.map (Monoid.Coprod.inr : H →* Monoid.Coprod G H)
+  let f : _root_.Abelianization (Monoid.Coprod G H) →*
+      _root_.Abelianization G × _root_.Abelianization H :=
+    _root_.Abelianization.lift (Monoid.Coprod.lift
+      ((MonoidHom.inl _ _).comp _root_.Abelianization.of)
+      ((MonoidHom.inr _ _).comp _root_.Abelianization.of))
+  MonoidHom.toMulEquiv f (i₁.coprod i₂)
+    (by
+      refine _root_.Abelianization.hom_ext _ _ (Monoid.Coprod.hom_ext ?_ ?_) <;>
+        · ext x
+          simp [f, i₁, i₂])
+    (by
+      have h₁ : ∀ x, f (i₁ x) = (x, 1) := by rintro ⟨x⟩; rfl
+      have h₂ : ∀ y, f (i₂ y) = (1, y) := by rintro ⟨y⟩; rfl
+      refine MonoidHom.ext fun q => ?_
+      show f (i₁ q.1 * i₂ q.2) = q
+      rw [map_mul, h₁, h₂]
+      exact Prod.ext (mul_one _) (one_mul _))
+
+/-- `(ℤ * ℤ)^ab ≃ ℤ × ℤ`, written multiplicatively.  By van Kampen's theorem, which is not used
+here, `ℤ * ℤ` is the fundamental group of the figure eight. -/
+def figureEightAbelianizationEquiv :
+    _root_.Abelianization (Monoid.Coprod (Multiplicative Int) (Multiplicative Int)) ≃*
+      Multiplicative Int × Multiplicative Int :=
+  (freeProductAbelianizationEquiv _ _).trans
+    (_root_.Abelianization.equivOfComm.symm.prodCongr _root_.Abelianization.equivOfComm.symm)
+
+/-- The comparison map from the abelianized words in the letters of ℤ and ℤ to `ℤ × ℤ`, evaluated
+at one word.  Its target is the abelianization of ℤ * ℤ, but the map is not injective
+(`figureEight_abelianization_desc_not_injective`).  The theorem on free products is
+`freeProductAbelianizationEquiv`. -/
 structure FreeProductAbelianizationCertificate where
   /-- The source free-product word. -/
   sourceWord : CompPath.FreeProductWord Int Int
@@ -807,7 +970,8 @@ structure FreeProductAbelianizationCertificate where
       CompPath.FreeProductWord.nil figureEightMul figureEightInv figureEightOne
       figureEight_abelianization_map
 
-/-- Free-product abelianization packaged with the concrete quotient descent map. -/
+/-- The comparison map evaluated at a word.  This is not the theorem on free products, which is
+`freeProductAbelianizationEquiv`. -/
 noncomputable def freeProduct_abelianization
     (w : CompPath.FreeProductWord Int Int) : FreeProductAbelianizationCertificate where
   sourceWord := w
@@ -840,17 +1004,27 @@ theorem hurewiczMap_surj (A : Type u) (a : A) :
   induction z using Quotient.ind with
   | _ α => exact ⟨α, rfl⟩
 
-/-- The kernel of the Hurewicz map is [π₁, π₁].
+/-- The laws of the loop quotient. -/
+theorem loopQuot_isGroupLike (A : Type u) (a : A) :
+    IsGroupLike (G := π₁(A, a)) LoopQuot.comp LoopQuot.inv LoopQuot.id :=
+  ⟨fun x y z => LoopQuot.comp_assoc x y z, fun x => LoopQuot.id_comp x,
+    fun x => LoopQuot.comp_id x, fun x => LoopQuot.inv_comp x, fun x => LoopQuot.comp_inv x⟩
 
-An element α ∈ π₁(X) maps to 0 in H₁(X) iff α is a product of commutators. -/
+/-- **The kernel of the Hurewicz map is `[π₁, π₁]`.**  An element of `π₁(X)` maps to the class of
+the constant loop exactly if it is a product of commutators and their inverses. -/
 theorem hurewiczMap_kernel (A : Type u) (a : A) (α : π₁(A, a)) :
     hurewiczMap A a α = hurewiczMap A a LoopQuot.id ↔
-    AbelianizationRel (π₁(A, a)) LoopQuot.comp LoopQuot.inv LoopQuot.id α LoopQuot.id := by
-  constructor
-  · intro h
-    exact Quotient.exact h
-  · intro h
-    exact Quotient.sound h
+      InCommutatorSubgroup LoopQuot.comp LoopQuot.inv LoopQuot.id α := by
+  have hG := loopQuot_isGroupLike A a
+  have h := abelianizationRel_iff hG α LoopQuot.id
+  have e : LoopQuot.comp α (LoopQuot.inv LoopQuot.id) = α := by
+    have h₁ : (LoopQuot.inv LoopQuot.id : π₁(A, a)) = LoopQuot.id := by
+      rw [← hG.2.2.1 (LoopQuot.inv LoopQuot.id)]
+      exact hG.2.2.2.1 _
+    rw [h₁]
+    exact hG.2.2.1 α
+  rw [e] at h
+  exact ⟨fun hq => h.1 (Quotient.exact hq), fun hk => Quotient.sound (h.2 hk)⟩
 
 /-! ## Universal Property of H₁ -/
 
@@ -902,7 +1076,8 @@ structure HigherHurewiczMapData (A : Type u) (a : A) (n : Nat) where
   /-- The higher Hurewicz homomorphism `π_n(A, a) → H_n(A)`. -/
   map : HigherHomotopy.PiN n A a → homology
 
-/-- Explicit equivalence data for the higher Hurewicz theorem. -/
+/-- A map `π_n(A, a) → homology` together with an inverse.  This is the conclusion of the higher
+Hurewicz theorem, taken as data; `homology` is any type. -/
 structure HigherHurewiczEquivData (A : Type u) (a : A) (n : Nat)
     extends HigherHurewiczMapData A a n where
   /-- Inverse map from higher homology back to the homotopy group. -/
@@ -912,18 +1087,15 @@ structure HigherHurewiczEquivData (A : Type u) (a : A) (n : Nat)
   /-- The inverse is a right inverse to the higher Hurewicz map. -/
   right_inv : ∀ y : homology, map (inv y) = y
 
-/-- The higher Hurewicz homomorphism projected from explicit map data. -/
+/-- The map contained in `HigherHurewiczMapData`. -/
 noncomputable def higherHurewiczMap (A : Type u) (a : A) (n : Nat) (_hn : n ≥ 2)
     (data : HigherHurewiczMapData A a n) :
     HigherHomotopy.PiN n A a → data.homology :=
   data.map
 
-/-- **Higher Hurewicz Theorem**: For (n-1)-connected X and n ≥ 2,
-    h_n : π_n(X) → H_n(X) is an isomorphism.
-
-In particular:
-- For simply connected X: π₂(X) ≃ H₂(X)
-- For spheres: π_n(Sⁿ) ≃ H_n(Sⁿ) ≃ ℤ -/
+/-- The equivalence contained in `HigherHurewiczEquivData`.  Despite the name this does not prove
+the higher Hurewicz theorem, that `π_n(X) → H_n(X)` is an isomorphism if `X` is `(n-1)`-connected
+and `n ≥ 2`: connectivity isn't mentioned, and the inverse is part of the input. -/
 noncomputable def higher_hurewicz_theorem (A : Type u) (a : A) (n : Nat) (_hn : n ≥ 2)
     (data : HigherHurewiczEquivData A a n) :
     SimpleEquiv (HigherHomotopy.PiN n A a) data.homology where
@@ -932,16 +1104,16 @@ noncomputable def higher_hurewicz_theorem (A : Type u) (a : A) (n : Nat) (_hn : 
   left_inv := data.left_inv
   right_inv := data.right_inv
 
-/-- Explicit input data for the statement `H_n(S^n) ≃ ℤ`. -/
+/-- A type with a bijection to the integers, as input for `sphere_Hn_equiv_int`.  Nothing ties the
+type to a sphere. -/
 structure SphereHnIntData (n : Nat) where
   /-- The carrier used for `H_n(S^n)`. -/
   homology : Type (u + 2)
   /-- The supplied equivalence between that carrier and the integers. -/
   equivInt : SimpleEquiv homology Int
 
-/-- **Example**: H_n(Sⁿ) ≃ ℤ.
-
-For spheres, H_n(Sⁿ) ≃ π_n(Sⁿ) ≃ ℤ by the higher Hurewicz theorem. -/
+/-- The bijection contained in the input.  `H_n(Sⁿ) ≃ ℤ` is a theorem of topology that is assumed
+here, not proved. -/
 noncomputable def sphere_Hn_equiv_int (n : Nat) (_hn : n ≥ 1)
     (data : SphereHnIntData.{u} n) :
     SimpleEquiv data.homology Int :=
@@ -987,30 +1159,19 @@ theorem H1_nontrivial_implies_pi1_nontrivial {A : Type u} {a : A}
 
 /-! ## Summary
 
-This module establishes the Hurewicz theorem:
+1. **Abelianization**: G^ab as a quotient of G, with its universal property; two elements agree in
+   it exactly if they differ by a product of commutators (`abelianizationRel_iff`)
 
-1. **Abelianization**: G^ab = G/[G,G]
+2. **H₁ definition**: H₁(X) := π₁(X)^ab, so `hurewicz_theorem` holds by definition
 
-2. **H₁ definition**: H₁(X) := π₁(X)^ab
+3. **Hurewicz map**: h : π₁(X) → H₁(X) is surjective, with kernel the commutator subgroup
 
-3. **Hurewicz map**: h : π₁(X) → H₁(X)
+4. **Free products**: (G * H)^ab ≃ G^ab × H^ab (`freeProductAbelianizationEquiv`)
 
-4. **Main theorem**: h induces π₁(X)^ab ≃ H₁(X)
+5. **Certificates**: the records for the circle, the torus and the figure eight contain sample
+   values and no homology group
 
-5. **Classical background examples**: the familiar circle, torus, and
-   figure-eight homology groups.  The legacy certificates in this file do not
-   prove those equivalences for the current computational carriers.
-
-6. **Higher Hurewicz**: data-parametrized maps/equivalences until higher
-   homology carriers are developed
-
-## Key Theorems
-
-| Theorem | Statement |
-|---------|-----------|
-| `hurewicz_theorem` | H₁(X) ≃ π₁(X)^ab |
-| `figureEight_H1_equiv_int_prod` | (ℤ * ℤ)^ab ≃ ℤ × ℤ |
-| `higher_hurewicz_theorem` | Supplied higher Hurewicz equivalence data packaged as `SimpleEquiv` |
+6. **Higher Hurewicz**: assumed as input data, not proved
 
 ## Connection to Other Modules
 

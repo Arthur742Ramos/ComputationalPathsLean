@@ -5,6 +5,10 @@ Deep CwF semantics where contexts are types, substitutions are functions,
 types-in-context are dependent families, and terms are sections. Identity
 types are interpreted by `Path`, with elimination and type formers witnessed
 through explicit `Step`/`RwEq` proofs.
+
+`CategoryWithFamilies` is Dybjer's definition (*Internal type theory*, 1996), and `typeFamilies`
+shows that types and dependent families satisfy it.  Initiality of a CwF built from syntax is not
+treated in this file.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -47,6 +51,84 @@ noncomputable def varTm {Γ : Ctx} (A : Ty Γ) : Tm (ctxExt Γ A) (tySub A (proj
 noncomputable def extSub {Γ Δ : Ctx} {A : Ty Γ} (σ : Sub Δ Γ) (t : Tm Δ (tySub A σ)) :
     Sub Δ (ctxExt Γ A) :=
   fun δ => ⟨σ δ, t δ⟩
+
+/-! ## The definition of a category with families -/
+
+/-- A category with families: a category of contexts with a terminal object, types and terms over
+each context with functorial substitution, and context extension with its universal property.
+Laws between terms whose types agree only by a previous law are stated with `HEq`. -/
+structure CategoryWithFamilies.{a, b, c, d} where
+  Con : Type a
+  /-- Substitutions from `Δ` to `Γ`. -/
+  Hom : Con → Con → Type b
+  id : (Γ : Con) → Hom Γ Γ
+  /-- `comp σ τ` applies `τ` first. -/
+  comp : {Γ Δ Θ : Con} → Hom Δ Γ → Hom Θ Δ → Hom Θ Γ
+  id_comp : ∀ {Γ Δ : Con} (σ : Hom Δ Γ), comp (id Γ) σ = σ
+  comp_id : ∀ {Γ Δ : Con} (σ : Hom Δ Γ), comp σ (id Δ) = σ
+  comp_assoc : ∀ {Γ Δ Θ Ξ : Con} (σ : Hom Δ Γ) (τ : Hom Θ Δ) (ρ : Hom Ξ Θ),
+    comp (comp σ τ) ρ = comp σ (comp τ ρ)
+  empty : Con
+  toEmpty : (Γ : Con) → Hom Γ empty
+  toEmpty_unique : ∀ {Γ : Con} (σ : Hom Γ empty), σ = toEmpty Γ
+  Typ : Con → Type c
+  typSub : {Γ Δ : Con} → Typ Γ → Hom Δ Γ → Typ Δ
+  typSub_id : ∀ {Γ : Con} (A : Typ Γ), typSub A (id Γ) = A
+  typSub_comp : ∀ {Γ Δ Θ : Con} (A : Typ Γ) (σ : Hom Δ Γ) (τ : Hom Θ Δ),
+    typSub A (comp σ τ) = typSub (typSub A σ) τ
+  Term : (Γ : Con) → Typ Γ → Type d
+  termSub : {Γ Δ : Con} → {A : Typ Γ} → Term Γ A → (σ : Hom Δ Γ) → Term Δ (typSub A σ)
+  termSub_id : ∀ {Γ : Con} {A : Typ Γ} (t : Term Γ A), HEq (termSub t (id Γ)) t
+  termSub_comp : ∀ {Γ Δ Θ : Con} {A : Typ Γ} (t : Term Γ A) (σ : Hom Δ Γ) (τ : Hom Θ Δ),
+    HEq (termSub t (comp σ τ)) (termSub (termSub t σ) τ)
+  /-- The context `Γ, x : A`. -/
+  ext : (Γ : Con) → Typ Γ → Con
+  proj : {Γ : Con} → (A : Typ Γ) → Hom (ext Γ A) Γ
+  var : {Γ : Con} → (A : Typ Γ) → Term (ext Γ A) (typSub A (proj A))
+  pair : {Γ Δ : Con} → {A : Typ Γ} → (σ : Hom Δ Γ) → Term Δ (typSub A σ) → Hom Δ (ext Γ A)
+  proj_pair : ∀ {Γ Δ : Con} {A : Typ Γ} (σ : Hom Δ Γ) (t : Term Δ (typSub A σ)),
+    comp (proj A) (pair σ t) = σ
+  var_pair : ∀ {Γ Δ : Con} {A : Typ Γ} (σ : Hom Δ Γ) (t : Term Δ (typSub A σ)),
+    HEq (termSub (var A) (pair σ t)) t
+  /-- A substitution into `Γ, x : A` is determined by its two parts. -/
+  pair_unique : ∀ {Γ Δ : Con} {A : Typ Γ} (σ τ : Hom Δ (ext Γ A)),
+    comp (proj A) σ = comp (proj A) τ → HEq (termSub (var A) σ) (termSub (var A) τ) → σ = τ
+
+private theorem sigma_fun_ext {Δ Γ : Type u} {A : Γ → Type u} :
+    ∀ {a a' : Δ → Γ} (b : ∀ δ, A (a δ)) (b' : ∀ δ, A (a' δ)), a = a' → HEq b b' →
+      (fun δ => (⟨a δ, b δ⟩ : Sigma A)) = fun δ => ⟨a' δ, b' δ⟩ := by
+  rintro a _ b _ rfl h
+  cases h
+  rfl
+
+/-- Types, functions, dependent families and sections form a category with families. -/
+noncomputable def typeFamilies : CategoryWithFamilies.{u + 1, u, u + 1, u} where
+  Con := Ctx.{u}
+  Hom := fun Δ Γ => Sub Δ Γ
+  id := subId
+  comp := fun σ τ => subComp σ τ
+  id_comp := fun _ => rfl
+  comp_id := fun _ => rfl
+  comp_assoc := fun _ _ _ => rfl
+  empty := PUnit
+  toEmpty := fun _ _ => PUnit.unit
+  toEmpty_unique := fun _ => rfl
+  Typ := fun Γ => Ty.{u, u} Γ
+  typSub := fun A σ => tySub A σ
+  typSub_id := fun _ => rfl
+  typSub_comp := fun _ _ _ => rfl
+  Term := fun Γ A => Tm Γ A
+  termSub := fun t σ => tmSub t σ
+  termSub_id := fun _ => HEq.rfl
+  termSub_comp := fun _ _ _ => HEq.rfl
+  ext := fun Γ A => ctxExt Γ A
+  proj := fun A => projSub A
+  var := fun A => varTm A
+  pair := fun σ t => extSub σ t
+  proj_pair := fun _ _ => rfl
+  var_pair := fun _ _ => HEq.rfl
+  pair_unique := fun {_ _ A} σ τ h k =>
+    sigma_fun_ext (A := A) (fun δ => (σ δ).2) (fun δ => (τ δ).2) h k
 
 /-! ## Identity type former from computational paths -/
 
@@ -198,8 +280,11 @@ noncomputable def piEtaRwEq {α β : Type u} {f g : α → β}
     RwEq (Path.lamCongr (fun x => Path.app p x)) p :=
   RwEq.step (piEtaStep p)
 
-/-! ## Morphism to the syntactic CwF and initiality witness -/
+/-! ## Triples of identity maps -/
 
+/-- Three maps, on substitutions, on types and on terms, that are each the identity.  In spite of
+the name this is not a morphism between two categories with families: there is no second one and no
+syntax. -/
 structure CwFMorToSyntactic.{u_1, u_2, u_3, u_4, u_5, u_6} where
   onSub : (Γ : Ctx.{u_1}) → (Δ : Ctx.{u_2}) → Sub Δ Γ → Sub Δ Γ
   onTy : (Γ : Ctx.{u_3}) → Ty.{u_4, _} Γ → Ty Γ
@@ -208,6 +293,7 @@ structure CwFMorToSyntactic.{u_1, u_2, u_3, u_4, u_5, u_6} where
   ty_id : ∀ (Γ : Ctx) (A : Ty Γ), onTy Γ A = A
   tm_id : ∀ (Γ : Ctx) (A : Ty Γ) (t : Tm Γ A), onTm Γ A t = t
 
+/-- The three identity maps. -/
 noncomputable def toSyntactic : CwFMorToSyntactic where
   onSub := fun _ _ σ => σ
   onTy := fun _ A => A
@@ -225,7 +311,9 @@ noncomputable def toSyntactic_unit_step {Γ : Ctx} {A : Ty Γ} (t : Tm Γ A) :
     RwEq (Path.trans (Path.refl t) (Path.refl t)) (Path.refl t) :=
   RwEq.step (Step.trans_refl_right (Path.refl t))
 
-theorem computational_paths_cwf_initial (F : CwFMorToSyntactic) :
+/-- `CwFMorToSyntactic` has exactly one element, since its fields say that the three maps are
+identities.  This is not initiality of a category with families. -/
+theorem cwfMorToSyntactic_unique (F : CwFMorToSyntactic) :
     F = toSyntactic := by
   cases F with
   | mk onSub onTy onTm sub_id ty_id tm_id =>
@@ -242,5 +330,11 @@ theorem computational_paths_cwf_initial (F : CwFMorToSyntactic) :
       cases hTy
       cases hTm
       rfl
+
+/-- The older name of `cwfMorToSyntactic_unique`.  It says only that three maps that are identities
+are the identities.  No initiality of a category with families is stated or proved here. -/
+theorem computational_paths_cwf_initial (F : CwFMorToSyntactic) :
+    F = toSyntactic :=
+  cwfMorToSyntactic_unique F
 
 end ComputationalPaths.CwF

@@ -1,10 +1,13 @@
 /-
 # Configuration Spaces in the Homotopy Module
 
-This module formalizes configuration spaces in the homotopy module, extending
-the basic configuration space definitions from CompPath. We add ordered and
-unordered configurations, Fadell-Neuwirth fibrations, braid groups, and
-configuration spaces of the plane.
+This module extends the basic configuration space definitions from CompPath.  It has ordered and
+unordered configurations as sets, the map that forgets the last point with its fibers, and the
+braid groups, which are given by their presentation.
+
+Configurations have no topology here.  So the lifting property of the Fadell-Neuwirth fibration
+and the identification of the braid group with a fundamental group, which are recalled below, are
+not proved.
 
 ## Mathematical Background
 
@@ -16,8 +19,9 @@ is the quotient by the symmetric group action.
 
 ### Fadell-Neuwirth Fibrations
 
-The forgetful map Conf_{n+1}(X) → Conf_n(X) that drops the last point is a
-fibration with fiber X \ {x₁, ..., xₙ}. This is the Fadell-Neuwirth fibration.
+For a manifold X without boundary the forgetful map Conf_{n+1}(X) → Conf_n(X) that drops
+the last point is a fibration with fiber X \ {x₁, ..., xₙ}. This is the Fadell-Neuwirth
+fibration.
 
 ### Braid Groups
 
@@ -31,11 +35,15 @@ The pure braid group P_n = π₁(Conf_n(ℝ²)) is its subgroup.
 | `OrderedConfig` | Ordered configuration space |
 | `UnorderedConfig` | Unordered configuration (quotient by S_n) |
 | `config_permutation_action` | Symmetric group acts on configurations |
-| `FadellNeuwirthData` | Fadell-Neuwirth fibration structure |
-| `fn_proj_fiber` | Fiber of the FN projection |
-| `BraidGroupData` | Braid group structure |
-| `braid_gen_relation` | Braid group relation σᵢσⱼ = σⱼσᵢ for |i-j| ≥ 2 |
-| `PlanConfigData` | Configuration space of the plane |
+| `FadellNeuwirthData` | The map that forgets the last point |
+| `fn_proj_fiber` | Its fiber over `c` is the complement of the points of `c` |
+| `BraidGroupData` | A group with the presentation of Artin |
+| `presentedBraidGroup` | The braid group on `n` strands |
+| `BraidGroupData.perm` | The permutation of the strands |
+| `BraidGroupData.gen_pow_ne_e` | The generators have infinite order |
+| `PureBraidGroupData` | The kernel of `perm` |
+| `PureBraidGroupData.gen_not_pure` | A generator is not pure, but its square is |
+| `PlaneConfigData` | Configurations in a type with two points |
 
 ## References
 
@@ -49,6 +57,11 @@ import ComputationalPaths.Path.CompPath.ConfigurationSpace
 import ComputationalPaths.Path.Homotopy.Fibration
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.GroupTheory.PresentedGroup
+import Mathlib.GroupTheory.Perm.Basic
+import Mathlib.Algebra.Group.ULift
+import Mathlib.Algebra.Group.TypeTags.Basic
+import Mathlib.Algebra.Group.Int.Defs
 
 namespace ComputationalPaths
 namespace Path
@@ -277,7 +290,9 @@ noncomputable def toUnordered_perm_path {A : Type u} {n : Nat}
 
 /-! ## Fadell-Neuwirth Fibration -/
 
-/-- Fadell-Neuwirth fibration data: the projection that forgets the last point. -/
+/-- The map of the Fadell-Neuwirth fibration, which forgets the last point.  Its fibers are
+computed in `fn_proj_fiber`.  That it is a fibration if `A` is a manifold without boundary is
+not proved. -/
 structure FadellNeuwirthData (A : Type u) (n : Nat) where
   /-- The projection is the forgetLast map. -/
   proj : OrderedConfig A (n + 1) → OrderedConfig A n
@@ -306,6 +321,66 @@ noncomputable def fn_proj_path (fn : FadellNeuwirthData A n)
     Path (fn.proj c) (forgetLast c) :=
   Path.stepChain (fn.fn_proj_extends c)
 
+/-- Two points of a configuration are different. -/
+theorem _root_.ComputationalPaths.Path.Homotopy.ConfigurationSpace.orderedConfig_ne
+    {m : Nat} (c : OrderedConfig A m) {i j : Fin m} (h : i ≠ j) : c.val i ≠ c.val j :=
+  fun e => c.property h (Path.stepChain e)
+
+/-- Add a point to a configuration. -/
+def addPoint (c : OrderedConfig A n) (a : A) (h : ∀ i, Path (c.val i) a → False) :
+    OrderedConfig A (n + 1) :=
+  ⟨fun i => if hi : i.val < n then c.val ⟨i.val, hi⟩ else a, by
+    intro i j hij q
+    have e := q.toEq
+    have hij' : i.val ≠ j.val := fun h' => hij (Fin.ext h')
+    by_cases hi : i.val < n
+    · by_cases hj : j.val < n
+      · simp only [hi, hj, dif_pos] at e
+        exact orderedConfig_ne c (fun h' => hij' (Fin.mk.inj h')) e
+      · simp only [hi, hj, dif_pos, dif_neg, not_false_eq_true] at e
+        exact h _ (Path.stepChain e)
+    · by_cases hj : j.val < n
+      · simp only [hi, hj, dif_pos, dif_neg, not_false_eq_true] at e
+        exact h _ (Path.stepChain e.symm)
+      · have := i.isLt
+        have := j.isLt
+        omega⟩
+
+theorem forgetLast_addPoint (c : OrderedConfig A n) (a : A)
+    (h : ∀ i, Path (c.val i) a → False) : forgetLast (addPoint c a h) = c := by
+  apply Subtype.ext
+  funext i
+  exact dif_pos i.isLt
+
+/-- **The fiber of the forgetful map** over `c` is the set of points of `A` that are different
+from the points of `c`. -/
+noncomputable def fn_proj_fiber (fn : FadellNeuwirthData A n) (c : OrderedConfig A n) :
+    SimpleEquiv {d : OrderedConfig A (n + 1) // fn.proj d = c} (fn.fiberDescription c) where
+  toFun := fun d => ⟨d.1.val (Fin.last n), fun i q => by
+    have hd : forgetLast d.1 = c := (fn.fn_proj_extends d.1).symm.trans d.2
+    have hi : c.val i = d.1.val ⟨i.val, by omega⟩ :=
+      (_root_.congrArg (fun e : OrderedConfig A n => e.val i) hd).symm
+    exact orderedConfig_ne d.1 (i := ⟨i.val, by omega⟩) (j := Fin.last n)
+      (fun h => absurd (_root_.congrArg Fin.val h) (Nat.ne_of_lt i.isLt)) (hi ▸ q.toEq)⟩
+  invFun := fun a => ⟨addPoint c a.1 a.2, by
+    rw [fn.fn_proj_extends, forgetLast_addPoint]⟩
+  left_inv := by
+    rintro ⟨d, hd⟩
+    have hd' : forgetLast d = c := (fn.fn_proj_extends d).symm.trans hd
+    subst hd'
+    apply Subtype.ext
+    apply Subtype.ext
+    funext i
+    show (if hi : i.val < n then _ else _) = d.val i
+    split_ifs with hi
+    · rfl
+    · exact _root_.congrArg d.val (Fin.ext (by have := i.isLt; simp only [Fin.val_last]; omega))
+  right_inv := by
+    rintro ⟨a, ha⟩
+    apply Subtype.ext
+    show (if hi : (Fin.last n).val < n then _ else a) = a
+    exact dif_neg (Nat.lt_irrefl n)
+
 end FadellNeuwirthData
 
 /-- Canonical Fadell-Neuwirth data. -/
@@ -315,7 +390,18 @@ noncomputable def canonicalFN (A : Type u) (n : Nat) : FadellNeuwirthData A n wh
 
 /-! ## Braid Groups -/
 
-/-- Abstract braid group data on n strands. -/
+/-- Elements of a group that satisfy the relations of Artin: `s i` and `s j` commute if `i` and
+`j` are not neighbours, and `s i * s j * s i = s j * s i * s j` if `j = i + 1`. -/
+structure IsBraidFamily {n : Nat} {G : Type u} [Group G] (s : Fin (n - 1) → G) : Prop where
+  /-- Far commutativity. -/
+  far : ∀ i j : Fin (n - 1), (i.val + 2 ≤ j.val ∨ j.val + 2 ≤ i.val) → s i * s j = s j * s i
+  /-- The braid relation. -/
+  braid : ∀ i j : Fin (n - 1), j.val = i.val + 1 → s i * s j * s i = s j * s i * s j
+
+/-- The braid group on `n` strands, characterized by the presentation of Artin (Birman,
+Theorem 1.8): a group with generators `σ₁, …, σₙ₋₁` that satisfy the braid relations, such that a
+choice of elements with these relations in any other group extends to exactly one
+homomorphism. -/
 structure BraidGroupData (n : Nat) where
   /-- The braid group type. -/
   Braid : Type u
@@ -337,6 +423,24 @@ structure BraidGroupData (n : Nat) where
   inv_mul : ∀ a, mul (inv a) a = e
   /-- Right inverse. -/
   mul_inv : ∀ a, mul a (inv a) = e
+  /-- Generators that aren't neighbours commute. -/
+  gen_far : ∀ i j : Fin (n - 1), (i.val + 2 ≤ j.val ∨ j.val + 2 ≤ i.val) →
+    mul (gen i) (gen j) = mul (gen j) (gen i)
+  /-- The braid relation. -/
+  gen_braid : ∀ i j : Fin (n - 1), j.val = i.val + 1 →
+    mul (mul (gen i) (gen j)) (gen i) = mul (mul (gen j) (gen i)) (gen j)
+  /-- The homomorphism given by elements that satisfy the relations. -/
+  desc : ∀ {G : Type u} [Group G] (s : Fin (n - 1) → G), IsBraidFamily s → Braid → G
+  /-- It is multiplicative. -/
+  desc_mul : ∀ {G : Type u} [Group G] (s : Fin (n - 1) → G) (hs : IsBraidFamily s) (a b : Braid),
+    desc s hs (mul a b) = desc s hs a * desc s hs b
+  /-- It has the given values on the generators. -/
+  desc_gen : ∀ {G : Type u} [Group G] (s : Fin (n - 1) → G) (hs : IsBraidFamily s)
+    (i : Fin (n - 1)), desc s hs (gen i) = s i
+  /-- It is the only such homomorphism. -/
+  desc_unique : ∀ {G : Type u} [Group G] (s : Fin (n - 1) → G) (hs : IsBraidFamily s)
+    (φ : Braid → G), (∀ a b, φ (mul a b) = φ a * φ b) → (∀ i, φ (gen i) = s i) →
+    φ = desc s hs
 
 namespace BraidGroupData
 
@@ -396,11 +500,156 @@ noncomputable def mul_inv_path (bg : BraidGroupData n) (a : bg.Braid) :
     Path (bg.mul a (bg.inv a)) bg.e :=
   Path.stepChain (bg.mul_inv a)
 
+/-- The generators satisfy the far commutativity record. -/
+theorem farCommutativity (bg : BraidGroupData n) : FarCommutativity bg := ⟨bg.gen_far⟩
+
+/-- The generators satisfy the braid relation record. -/
+theorem braidRelation (bg : BraidGroupData n) : BraidRelation bg := ⟨bg.gen_braid⟩
+
+/-- The homomorphisms given by the presentation preserve the identity. -/
+theorem desc_e (bg : BraidGroupData.{u} n) {G : Type u} [Group G] (s : Fin (n - 1) → G)
+    (hs : IsBraidFamily s) : bg.desc s hs bg.e = 1 := by
+  have h := bg.desc_mul s hs bg.e bg.e
+  rw [bg.e_mul] at h
+  exact left_eq_mul.1 h
+
+/-- The exponent sum of a braid. -/
+noncomputable def exponentSum (bg : BraidGroupData.{u} n) (b : bg.Braid) : Int :=
+  (bg.desc (fun _ => ULift.up (Multiplicative.ofAdd (1 : Int))) ⟨fun _ _ _ => rfl, fun _ _ _ => rfl⟩
+    b).down.toAdd
+
+theorem exponentSum_mul (bg : BraidGroupData.{u} n) (a b : bg.Braid) :
+    bg.exponentSum (bg.mul a b) = bg.exponentSum a + bg.exponentSum b := by
+  unfold exponentSum
+  rw [bg.desc_mul]
+  rfl
+
+@[simp] theorem exponentSum_e (bg : BraidGroupData.{u} n) : bg.exponentSum bg.e = 0 := by
+  unfold exponentSum
+  rw [bg.desc_e]
+  rfl
+
+@[simp] theorem exponentSum_gen (bg : BraidGroupData.{u} n) (i : Fin (n - 1)) :
+    bg.exponentSum (bg.gen i) = 1 := by
+  unfold exponentSum
+  rw [bg.desc_gen]
+  rfl
+
+/-- The powers of a braid. -/
+def pow (bg : BraidGroupData.{u} n) (b : bg.Braid) : Nat → bg.Braid
+  | 0 => bg.e
+  | k + 1 => bg.mul (bg.pow b k) b
+
+theorem exponentSum_pow_gen (bg : BraidGroupData.{u} n) (i : Fin (n - 1)) (k : Nat) :
+    bg.exponentSum (bg.pow (bg.gen i) k) = k := by
+  induction k with
+  | zero => exact bg.exponentSum_e
+  | succ k ih => rw [pow, bg.exponentSum_mul, ih, bg.exponentSum_gen]; rfl
+
+/-- The generators have infinite order.  So for `n ≥ 2` a finite group, such as the trivial
+group, isn't a braid group. -/
+theorem gen_pow_ne_e (bg : BraidGroupData.{u} n) (i : Fin (n - 1)) (k : Nat) :
+    bg.pow (bg.gen i) (k + 1) ≠ bg.e := by
+  intro h
+  have h' := bg.exponentSum_pow_gen i (k + 1)
+  rw [h, bg.exponentSum_e] at h'
+  omega
+
+/-- The transposition of the strands `i` and `i + 1`. -/
+def adjacentSwap (i : Fin (n - 1)) : Equiv.Perm (Fin n) :=
+  Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩
+
+theorem adjacentSwap_family :
+    IsBraidFamily fun i : Fin (n - 1) => ULift.up.{u} (adjacentSwap i) := by
+  constructor
+  · intro i j h
+    refine _root_.congrArg ULift.up (Equiv.ext fun x => ?_)
+    show adjacentSwap i (adjacentSwap j x) = adjacentSwap j (adjacentSwap i x)
+    simp only [adjacentSwap, Equiv.swap_apply_def, Fin.ext_iff]
+    split_ifs <;> first | rfl | (dsimp only at *; omega)
+  · intro i j h
+    have ej : adjacentSwap j = Equiv.swap (⟨i.val + 1, by omega⟩ : Fin n) ⟨i.val + 2, by omega⟩ := by
+      simp only [adjacentSwap, h]
+    refine _root_.congrArg ULift.up ?_
+    show adjacentSwap i * adjacentSwap j * adjacentSwap i =
+      adjacentSwap j * adjacentSwap i * adjacentSwap j
+    rw [ej]
+    unfold adjacentSwap
+    have h₁ := Equiv.swap_mul_swap_mul_swap (x := (⟨i.val + 2, by omega⟩ : Fin n))
+      (y := ⟨i.val + 1, by omega⟩) (z := ⟨i.val, by omega⟩)
+      (by simp) (by simp)
+    have h₂ := Equiv.swap_mul_swap_mul_swap (x := (⟨i.val, by omega⟩ : Fin n))
+      (y := ⟨i.val + 1, by omega⟩) (z := ⟨i.val + 2, by omega⟩)
+      (by simp) (by simp)
+    rw [Equiv.swap_comm (⟨i.val + 1, _⟩ : Fin n) ⟨i.val, _⟩,
+      Equiv.swap_comm (⟨i.val + 2, _⟩ : Fin n) ⟨i.val + 1, _⟩] at h₁
+    rw [h₁, h₂, Equiv.swap_comm]
+
+/-- The permutation of the strands of a braid. -/
+noncomputable def perm (bg : BraidGroupData.{u} n) (b : bg.Braid) : Equiv.Perm (Fin n) :=
+  (bg.desc _ adjacentSwap_family b).down
+
+theorem perm_mul (bg : BraidGroupData.{u} n) (a b : bg.Braid) :
+    bg.perm (bg.mul a b) = bg.perm a * bg.perm b := by
+  unfold perm
+  rw [bg.desc_mul]
+  rfl
+
+@[simp] theorem perm_e (bg : BraidGroupData.{u} n) : bg.perm bg.e = 1 := by
+  unfold perm
+  rw [bg.desc_e]
+  rfl
+
+@[simp] theorem perm_gen (bg : BraidGroupData.{u} n) (i : Fin (n - 1)) :
+    bg.perm (bg.gen i) = adjacentSwap i := by
+  unfold perm
+  rw [bg.desc_gen]
+
+theorem perm_inv (bg : BraidGroupData.{u} n) (a : bg.Braid) :
+    bg.perm (bg.inv a) = (bg.perm a)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (by rw [← bg.perm_mul, bg.inv_mul, bg.perm_e])
+
 end BraidGroupData
+
+/-- The relations of Artin as elements of the free group on the generators. -/
+def braidRels (n : Nat) : Set (FreeGroup (Fin (n - 1))) :=
+  {w | (∃ i j : Fin (n - 1), (i.val + 2 ≤ j.val ∨ j.val + 2 ≤ i.val) ∧
+        w = .of i * .of j * (.of j * .of i)⁻¹) ∨
+      ∃ i j : Fin (n - 1), j.val = i.val + 1 ∧
+        w = .of i * .of j * .of i * (.of j * .of i * .of j)⁻¹}
+
+/-- **The braid group on `n` strands**, as the group with the presentation of Artin. -/
+noncomputable def presentedBraidGroup (n : Nat) : BraidGroupData.{0} n where
+  Braid := PresentedGroup (braidRels n)
+  e := 1
+  mul := (· * ·)
+  inv := (·⁻¹)
+  gen := PresentedGroup.of
+  mul_assoc := _root_.mul_assoc
+  e_mul := one_mul
+  mul_e := mul_one
+  inv_mul := inv_mul_cancel
+  mul_inv := mul_inv_cancel
+  gen_far := fun i j h =>
+    mul_inv_eq_one.1 (PresentedGroup.one_of_mem (rels := braidRels n)
+      (Or.inl ⟨i, j, h, rfl⟩))
+  gen_braid := fun i j h =>
+    mul_inv_eq_one.1 (PresentedGroup.one_of_mem (rels := braidRels n)
+      (Or.inr ⟨i, j, h, rfl⟩))
+  desc := fun s hs => PresentedGroup.toGroup (f := s) (by
+    rintro _ (⟨i, j, h, rfl⟩ | ⟨i, j, h, rfl⟩)
+    · simp only [map_mul, map_inv, FreeGroup.lift_apply_of, hs.far i j h, mul_inv_cancel]
+    · simp only [map_mul, map_inv, FreeGroup.lift_apply_of, hs.braid i j h, mul_inv_cancel])
+  desc_mul := fun _ _ a b => map_mul _ a b
+  desc_gen := fun _ _ _ => PresentedGroup.toGroup.of _
+  desc_unique := fun s hs φ hmul hgen => by
+    funext x
+    exact PresentedGroup.toGroup.unique _ (MonoidHom.mk' φ hmul) hgen
 
 /-! ## Pure Braid Group -/
 
-/-- The pure braid group as a subgroup of the braid group. -/
+/-- The pure braid group: the braids that don't permute their strands, as a group with an
+injective homomorphism to the braid group whose image is the kernel of `perm`. -/
 structure PureBraidGroupData.{u_1} (n : Nat) where
   /-- The full braid group. -/
   braid : BraidGroupData.{u_1} n
@@ -410,10 +659,20 @@ structure PureBraidGroupData.{u_1} (n : Nat) where
   incl : PureBraid → braid.Braid
   /-- The inclusion is injective. -/
   incl_injective : Function.Injective incl
+  /-- The image consists of the braids with trivial permutation. -/
+  incl_range : ∀ b, (∃ p, incl p = b) ↔ braid.perm b = 1
   /-- Pure braid identity. -/
   e : PureBraid
   /-- Inclusion sends identity to identity. -/
   incl_e : incl e = braid.e
+  /-- Multiplication of pure braids. -/
+  mul : PureBraid → PureBraid → PureBraid
+  /-- The inclusion is multiplicative. -/
+  incl_mul : ∀ a b, incl (mul a b) = braid.mul (incl a) (incl b)
+  /-- Inverse of a pure braid. -/
+  inv : PureBraid → PureBraid
+  /-- The inclusion preserves inverses. -/
+  incl_inv : ∀ a, incl (inv a) = braid.inv (incl a)
 
 namespace PureBraidGroupData
 
@@ -424,11 +683,41 @@ noncomputable def incl_e_path (pb : PureBraidGroupData n) :
     Path (pb.incl pb.e) pb.braid.e :=
   Path.stepChain pb.incl_e
 
+/-- A generator exchanges two strands, so it is not pure. -/
+theorem gen_not_pure (pb : PureBraidGroupData n) (i : Fin (n - 1)) :
+    ¬ ∃ p, pb.incl p = pb.braid.gen i := by
+  rw [pb.incl_range, pb.braid.perm_gen]
+  intro h
+  have h' := _root_.congrArg (fun σ : Equiv.Perm (Fin n) => (σ ⟨i.val, by omega⟩).val) h
+  simp [BraidGroupData.adjacentSwap] at h'
+
+/-- The square of a generator, a full twist of two strands, is pure. -/
+theorem gen_sq_pure (pb : PureBraidGroupData n) (i : Fin (n - 1)) :
+    ∃ p, pb.incl p = pb.braid.mul (pb.braid.gen i) (pb.braid.gen i) := by
+  rw [pb.incl_range, pb.braid.perm_mul, pb.braid.perm_gen]
+  exact Equiv.swap_mul_self _ _
+
 end PureBraidGroupData
+
+/-- The pure braids of a braid group. -/
+noncomputable def pureBraids {n : Nat} (bg : BraidGroupData.{u} n) : PureBraidGroupData n where
+  braid := bg
+  PureBraid := {b : bg.Braid // bg.perm b = 1}
+  incl := Subtype.val
+  incl_injective := Subtype.val_injective
+  incl_range := fun b => ⟨fun ⟨p, h⟩ => h ▸ p.2, fun h => ⟨⟨b, h⟩, rfl⟩⟩
+  e := ⟨bg.e, bg.perm_e⟩
+  incl_e := rfl
+  mul := fun a b => ⟨bg.mul a.1 b.1, by rw [bg.perm_mul, a.2, b.2, one_mul]⟩
+  incl_mul := fun _ _ => rfl
+  inv := fun a => ⟨bg.inv a.1, by rw [bg.perm_inv, a.2, inv_one]⟩
+  incl_inv := fun _ => rfl
 
 /-! ## Configuration Spaces of the Plane -/
 
-/-- Configuration space of the plane (ℝ²), modeled abstractly. -/
+/-- Configurations in a type with at least two points.  The type stands for the plane, but none
+of the properties of the plane is recorded, and nothing here relates its configurations to braid
+groups. -/
 structure PlaneConfigData (n : Nat) where
   /-- The plane type. -/
   Plane : Type u
@@ -498,11 +787,10 @@ We have formalized:
 - Ordered configuration spaces with forgetLast map
 - Permutation action on configurations
 - Unordered configuration spaces as quotients
-- Fadell-Neuwirth fibration structure
-- Braid group data with generators and relations
+- The map that forgets the last point, and its fibers
+- Braid groups by generators and relations, with their universal property
 - Far commutativity and braid relation with Path witnesses
-- Pure braid groups as subgroups
-- Configuration spaces of the plane
+- Pure braid groups as the kernel of the map to the permutations
 -/
 
 end ConfigurationSpace

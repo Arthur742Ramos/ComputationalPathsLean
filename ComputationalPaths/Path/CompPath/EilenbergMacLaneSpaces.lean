@@ -3,7 +3,9 @@
 
 This module packages K(G,n) space data in the CompPath namespace, records
 loop space property data, cohomology representability, and Postnikov
-k-invariant scaffolding.
+k-invariant scaffolding.  A `KSpace G n` exists only if `G` has one element
+(`EilenbergMacLane.kSpace_group_eq`); `TopologicalKSpace` in
+`ComputationalPaths.Path.Homotopy.TopologicalHomotopyGroups` is the notion for other groups.
 
 ## Key Results
 

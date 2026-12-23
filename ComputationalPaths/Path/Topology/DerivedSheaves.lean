@@ -155,14 +155,27 @@ structure SheafComplex (X : SheafSpace.{u}) where
     ∀ (n : Nat),
       (diff n).map X.base ((obj (n + 1)).zero X.base) = (obj n).zero X.base
 
+/-- The same group, as an instance of `AddCommGroup`. -/
+abbrev toAddCommGroup {A : Type u} (G : AbelianGroupData A) : AddCommGroup A where
+  zero := G.zero
+  add := G.add
+  neg := G.neg
+  add_assoc := G.add_assoc
+  add_comm := G.add_comm
+  zero_add := G.zero_add
+  add_zero := G.add_zero
+  neg_add_cancel := G.neg_add
+  nsmul := @nsmulRec A ⟨G.zero⟩ ⟨G.add⟩
+  zsmul := @zsmulRec A ⟨G.zero⟩ ⟨G.add⟩ ⟨G.neg⟩ (@nsmulRec A ⟨G.zero⟩ ⟨G.add⟩)
+
 /-- The underlying chain complex of global sections. -/
 noncomputable def SheafComplex.toChainComplex {X : SheafSpace.{u}} (C : SheafComplex X) :
-    GrothendieckDuality.ChainComplex.{u} where
-  obj := fun n => (C.obj n).sections X.base
-  diff := fun n s => (C.diff n).map X.base s
-  zero := fun n => (C.obj n).zero X.base
-  diff_sq := fun n s => C.diff_sq n s
-  diff_zero := fun n => C.diff_zero n
+    GrothendieckDuality.ChainComplex.{u} :=
+  letI := fun n => toAddCommGroup ((C.obj n).group X.base)
+  { obj := fun n => (C.obj n).sections X.base
+    diff := fun n => AddMonoidHom.mk' ((C.diff n).map X.base)
+      (fun s t => ((C.diff n).map_add X.base s t).toEq)
+    diff_sq := fun n s => C.diff_sq n s }
 
 /-- A map of sheaf complexes. -/
 structure SheafComplexMap {X : SheafSpace.{u}} (C D : SheafComplex X) where

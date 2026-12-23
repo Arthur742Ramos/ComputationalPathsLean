@@ -4,9 +4,10 @@
 This module formalises the Steenrod algebra and Steenrod squares in a
 self-contained way inside the computational paths framework.  Key algebraic
 identities carry `Path` witnesses.  We define
-Steenrod squares as operations on a graded ℤ/2-module, state the Adem
-relations, and build the Steenrod algebra as the free algebra modulo
-those relations.
+Steenrod squares as operations on a graded ℤ/2-module, first without products
+(`SteenrodData`) and then on a graded algebra with the Cartan formula and the
+top square (`CupSteenrodData`), state the Adem relations, and build the Steenrod
+algebra as the free algebra modulo those relations and `Sq⁰ = 1`.
 
 ## Mathematical Background
 
@@ -34,9 +35,13 @@ Adem relations.
 | `sq_zero_is_id` | Sq^0 = id |
 | `sq_above_zero` | Sq^i = 0 for i > degree |
 | `AdemWord` | Words in the Steenrod algebra generators |
-| `SteenrodAlgebra` | The Steenrod algebra A₂ |
+| `CupSteenrodData` | The squares with a cup product, the Cartan formula and `Sq^n x = x²` |
+| `AdemRelations` | The Adem relations for operations on a module |
+| `SteenrodAlgebra` | The Steenrod algebra A₂, with its product |
+| `SteenrodAlgebra.sq_zero_eq_one` | `Sq⁰ = 1` |
+| `SteenrodAlgebra.sq_one_sq_two` | `Sq¹ Sq² = Sq³` |
+| `SteenrodAlgebra.sq_one_ne_zero` | `Sq¹` is not zero |
 | `admissible` | Admissible monomials |
-| `cartan_trivial` | Cartan formula for zero elements |
 
 ## References
 
@@ -176,7 +181,11 @@ end GradedF2Module
 
 /-! ## Steenrod Squares -/
 
-/-- Steenrod square data: operations Sq^i on a graded ℤ/2-module. -/
+/-- Operations Sq^i on a graded ℤ/2-module that are additive and unstable, with Sq⁰ = 1.
+
+These are the axioms that need no product.  They do not determine the squares: `Sq^i = 0` for all
+`i > 0` satisfies them.  The Cartan formula and the top square are in `CupSteenrodData`, and
+the Adem relations in `AdemRelations`. -/
 structure SteenrodData (M : GradedF2Module) where
   /-- The Steenrod square Sq^i sends degree n to degree n + i. -/
   sq : (i : Nat) → (n : Nat) → M.carrier n → M.carrier (n + i)
@@ -252,6 +261,53 @@ noncomputable def sq_of_add_self_path (i n : Nat) (x : M.carrier n) :
 
 end SteenrodData
 
+/-! ## Squares and cup products -/
+
+/-- The sum `Σ_{i < m, i ≤ k} Sq^i x · Sq^{k-i} y`, for a product `cup`. -/
+noncomputable def cartanPartial {M : GradedF2Module} (S : SteenrodData M)
+    (cup : ∀ p q, M.carrier p → M.carrier q → M.carrier (p + q)) (k p q : Nat)
+    (x : M.carrier p) (y : M.carrier q) : Nat → M.carrier (p + q + k)
+  | 0 => M.zero _
+  | m + 1 => M.add _ (cartanPartial S cup k p q x y m)
+      (if h : m ≤ k then
+        cast (congrArg M.carrier (show p + m + (q + (k - m)) = p + q + k by omega))
+          (cup (p + m) (q + (k - m)) (S.sq m p x) (S.sq (k - m) q y))
+       else M.zero _)
+
+/-- Steenrod squares on a graded commutative ℤ/2-algebra, with the Cartan formula and
+`Sq^n x = x²` in degree `n`.  The Adem relations are not a field; see `AdemRelations`. -/
+structure CupSteenrodData (M : GradedF2Module) extends SteenrodData M where
+  /-- The cup product. -/
+  cup : ∀ p q, M.carrier p → M.carrier q → M.carrier (p + q)
+  /-- It is additive in the first factor. -/
+  cup_add_left : ∀ p q (x x' : M.carrier p) (y : M.carrier q),
+    cup p q (M.add p x x') y = M.add (p + q) (cup p q x y) (cup p q x' y)
+  /-- It is additive in the second factor. -/
+  cup_add_right : ∀ p q (x : M.carrier p) (y y' : M.carrier q),
+    cup p q x (M.add q y y') = M.add (p + q) (cup p q x y) (cup p q x y')
+  /-- The unit, in degree 0. -/
+  one : M.carrier 0
+  /-- It is a unit. -/
+  cup_one : ∀ p (x : M.carrier p), cup p 0 x one = x
+  /-- The product is commutative, without signs since `2 = 0`. -/
+  cup_comm : ∀ p q (x : M.carrier p) (y : M.carrier q), HEq (cup p q x y) (cup q p y x)
+  /-- The product is associative. -/
+  cup_assoc : ∀ p q r (x : M.carrier p) (y : M.carrier q) (z : M.carrier r),
+    HEq (cup (p + q) r (cup p q x y) z) (cup p (q + r) x (cup q r y z))
+  /-- The Cartan formula `Sq^k (x y) = Σ_{i ≤ k} Sq^i x · Sq^{k-i} y`. -/
+  cartan : ∀ k p q (x : M.carrier p) (y : M.carrier q),
+    Path (sq k (p + q) (cup p q x y)) (cartanPartial toSteenrodData cup k p q x y (k + 1))
+  /-- The top square. -/
+  sq_top : ∀ n (x : M.carrier n), Path (sq n n x) (cup n n x x)
+
+/-- If some square `x²` of a class of positive degree is not zero, then a positive square is not
+zero.  So the operations with `Sq^i = 0` for `i > 0` are not those of such an algebra. -/
+theorem CupSteenrodData.sq_ne_zero {M : GradedF2Module} (S : CupSteenrodData M) (n : Nat)
+    (x : M.carrier n) (h : S.cup n n x x ≠ M.zero (n + n)) :
+    S.sq n n x ≠ M.zero (n + n) := by
+  rw [(S.sq_top n x).toEq]
+  exact h
+
 /-! ## Adem Relations
 
 The Adem relations constrain compositions of Steenrod squares.
@@ -264,7 +320,7 @@ We encode these as an algebraic relation on words in the generators.
 -/
 
 /-- Binomial coefficient. -/
-noncomputable def binomial : Nat → Nat → Nat
+def binomial : Nat → Nat → Nat
   | _,     0     => 1
   | 0,     _+1   => 0
   | n+1,   k+1   => binomial n k + binomial n (k + 1)
@@ -322,7 +378,7 @@ theorem admissible_nil : admissible [] := trivial
 /-- A singleton word is admissible. -/
 theorem admissible_singleton (i : Nat) : admissible [i] := trivial
 
-/-- The degree (excess) of an Adem word: sum of all indices. -/
+/-- The degree of an Adem word: the sum of all indices. -/
 noncomputable def ademDegree : AdemWord → Nat
   | [] => 0
   | i :: rest => i + ademDegree rest
@@ -344,6 +400,41 @@ theorem ademDegree_append (w₁ w₂ : AdemWord) :
 noncomputable def ademDegree_append_path (w₁ w₂ : AdemWord) :
     Path (ademDegree (w₁ ++ w₂)) (ademDegree w₁ + ademDegree w₂) :=
   Path.stepChain (ademDegree_append w₁ w₂)
+
+/-- The pairs of indices on the right-hand side of the Adem relation for `Sq^a Sq^b`: the words
+`[a + b - j, j]` with `j ≤ a / 2` for which `C(b - 1 - j, a - 2j)` is odd. -/
+def ademTerms (a b : Nat) : List AdemWord :=
+  ((List.range (a / 2 + 1)).filter fun j => binomial (b - 1 - j) (a - 2 * j) % 2 == 1).map
+    fun j => [a + b - j, j]
+
+/-- `Sq¹Sq¹ = 0`, `Sq¹Sq² = Sq³Sq⁰`, `Sq²Sq² = Sq³Sq¹` and `Sq³Sq² = 0`. -/
+theorem ademTerms_examples : ademTerms 1 1 = [] ∧ ademTerms 1 2 = [[3, 0]] ∧
+    ademTerms 2 2 = [[3, 1]] ∧ ademTerms 3 2 = [] := by
+  decide
+
+/-- The sum of the right-hand sides of an Adem relation, applied to a class `x`, over the indices
+`j < m`. -/
+noncomputable def ademPartial {M : GradedF2Module} (S : SteenrodData M) (a b n : Nat)
+    (x : M.carrier n) : Nat → M.carrier (n + b + a)
+  | 0 => M.zero _
+  | j + 1 => M.add _ (ademPartial S a b n x j)
+      (if h : 2 * j ≤ a ∧ binomial (b - 1 - j) (a - 2 * j) % 2 = 1 then
+        cast (congrArg M.carrier (show n + j + (a + b - j) = n + b + a by omega))
+          (S.sq (a + b - j) (n + j) (S.sq j n x))
+       else M.zero _)
+
+/-- The Adem relations for operations on a graded module. -/
+def AdemRelations {M : GradedF2Module} (S : SteenrodData M) : Prop :=
+  ∀ a b n (x : M.carrier n), 0 < a → a < 2 * b →
+    S.sq a (n + b) (S.sq b n x) = ademPartial S a b n x (a / 2 + 1)
+
+/-- They imply `Sq¹ Sq¹ = 0`. -/
+theorem AdemRelations.sq_one_sq_one {M : GradedF2Module} {S : SteenrodData M}
+    (h : AdemRelations S) (n : Nat) (x : M.carrier n) :
+    S.sq 1 (n + 1) (S.sq 1 n x) = M.zero (n + 1 + 1) := by
+  rw [h 1 1 n x (by decide) (by decide)]
+  show M.add _ (M.zero _) (dite _ _ _) = _
+  rw [dif_neg (by decide), M.zero_add]
 
 /-- An Adem relation record: for 0 < a < 2b, Sq^a Sq^b can be rewritten. -/
 structure AdemRelation where
@@ -372,10 +463,12 @@ noncomputable def AdemRelation.degree_lhs_path (r : AdemRelation) :
 /-! ## Steenrod Algebra
 
 The Steenrod algebra A₂ is the quotient of the free F₂-algebra
-on generators {Sq^i : i ≥ 0} by the Adem relations.
+on generators {Sq^i : i ≥ 0} by the Adem relations and `Sq⁰ = 1`.
 
-We model elements as formal F₂-linear combinations of Adem words,
-quotiented by the Adem relations.
+We model elements as formal F₂-linear combinations of Adem words, given as lists.
+The relation says that the order of the summands does not matter, that `w + w = 0`,
+that a letter 0 can be left out, and that `Sq^a Sq^b` can be replaced inside a word
+by the right-hand side of its Adem relation.
 -/
 
 /-- A formal F₂-linear combination of Adem words. -/
@@ -386,13 +479,20 @@ structure F2LinComb where
 namespace F2LinComb
 
 /-- The zero linear combination. -/
-noncomputable def zero : F2LinComb := ⟨[]⟩
+def zero : F2LinComb := ⟨[]⟩
 
 /-- Addition: concatenate. -/
-noncomputable def add (a b : F2LinComb) : F2LinComb := ⟨a.terms ++ b.terms⟩
+def add (a b : F2LinComb) : F2LinComb := ⟨a.terms ++ b.terms⟩
 
 /-- A single basis element. -/
-noncomputable def single (w : AdemWord) : F2LinComb := ⟨[w]⟩
+def single (w : AdemWord) : F2LinComb := ⟨[w]⟩
+
+/-- Product: concatenate all pairs of words. -/
+def mul (a b : F2LinComb) : F2LinComb :=
+  ⟨a.terms.flatMap fun w => b.terms.map fun w' => w ++ w'⟩
+
+/-- The empty word is the unit. -/
+def one : F2LinComb := ⟨[[]]⟩
 
 /-- Length of addition. -/
 theorem add_terms_length (a b : F2LinComb) :
@@ -406,7 +506,8 @@ noncomputable def add_terms_length_path (a b : F2LinComb) :
 
 end F2LinComb
 
-/-- The Steenrod algebra relation. -/
+/-- The Steenrod algebra relation: the congruence generated by commutativity of addition,
+`w + w = 0`, `Sq⁰ = 1` and the Adem relations. -/
 inductive SteenrodRel : F2LinComb → F2LinComb → Prop where
   | refl : ∀ x, SteenrodRel x x
   | symm : ∀ {x y}, SteenrodRel x y → SteenrodRel y x
@@ -417,6 +518,12 @@ inductive SteenrodRel : F2LinComb → F2LinComb → Prop where
       SteenrodRel x y → SteenrodRel (F2LinComb.add z x) (F2LinComb.add z y)
   | congr_add_right : ∀ {x y : F2LinComb} (z : F2LinComb),
       SteenrodRel x y → SteenrodRel (F2LinComb.add x z) (F2LinComb.add y z)
+  | add_comm : ∀ x y : F2LinComb, SteenrodRel (F2LinComb.add x y) (F2LinComb.add y x)
+  | sq_zero : ∀ u v : AdemWord,
+      SteenrodRel (F2LinComb.single (u ++ 0 :: v)) (F2LinComb.single (u ++ v))
+  | adem : ∀ (u v : AdemWord) (a b : Nat), 0 < a → a < 2 * b →
+      SteenrodRel (F2LinComb.single (u ++ a :: b :: v))
+        ⟨(ademTerms a b).map fun t => u ++ (t ++ v)⟩
 
 /-- The Steenrod algebra relation is an equivalence. -/
 theorem steenrodRel_equiv : Equivalence SteenrodRel where
@@ -424,13 +531,93 @@ theorem steenrodRel_equiv : Equivalence SteenrodRel where
   symm := SteenrodRel.symm
   trans := SteenrodRel.trans
 
+/-! ### Products respect the relation -/
+
+/-- Multiplication of all words by `u` on the left and `v` on the right. -/
+def F2LinComb.sandwich (u v : AdemWord) (x : F2LinComb) : F2LinComb :=
+  ⟨x.terms.map fun w => u ++ (w ++ v)⟩
+
+theorem steenrodRel_sandwich (u v : AdemWord) {x y : F2LinComb} (h : SteenrodRel x y) :
+    SteenrodRel (x.sandwich u v) (y.sandwich u v) := by
+  induction h with
+  | refl => exact SteenrodRel.refl _
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih1 ih2 => exact ih1.trans ih2
+  | char2 w => exact SteenrodRel.char2 (u ++ (w ++ v))
+  | @congr_add_left x y z _ ih =>
+      simpa [F2LinComb.sandwich, F2LinComb.add] using
+        SteenrodRel.congr_add_left (z.sandwich u v) ih
+  | @congr_add_right x y z _ ih =>
+      simpa [F2LinComb.sandwich, F2LinComb.add] using
+        SteenrodRel.congr_add_right (z.sandwich u v) ih
+  | add_comm x y =>
+      simpa [F2LinComb.sandwich, F2LinComb.add] using
+        SteenrodRel.add_comm (x.sandwich u v) (y.sandwich u v)
+  | sq_zero u' v' =>
+      simpa [F2LinComb.sandwich, F2LinComb.single] using SteenrodRel.sq_zero (u ++ u') (v' ++ v)
+  | adem u' v' a b h1 h2 =>
+      simpa [F2LinComb.sandwich, F2LinComb.single, Function.comp_def] using
+        SteenrodRel.adem (u ++ u') (v' ++ v) a b h1 h2
+
+/-- The order of the summands does not matter. -/
+theorem steenrodRel_of_perm {l l' : List AdemWord} (h : l.Perm l') :
+    SteenrodRel ⟨l⟩ ⟨l'⟩ := by
+  induction h with
+  | nil => exact SteenrodRel.refl _
+  | cons w _ ih => exact SteenrodRel.congr_add_left (F2LinComb.single w) ih
+  | swap w w' l =>
+      exact SteenrodRel.congr_add_right (⟨l⟩ : F2LinComb)
+        (SteenrodRel.add_comm (F2LinComb.single w') (F2LinComb.single w))
+  | trans _ _ ih1 ih2 => exact ih1.trans ih2
+
+/-- Sums of related combinations are related. -/
+theorem steenrodRel_add {x x' y y' : F2LinComb} (h : SteenrodRel x x') (h' : SteenrodRel y y') :
+    SteenrodRel (F2LinComb.add x y) (F2LinComb.add x' y') :=
+  (SteenrodRel.congr_add_right y h).trans (SteenrodRel.congr_add_left x' h')
+
+theorem steenrodRel_mul_left (x : F2LinComb) {y y' : F2LinComb} (h : SteenrodRel y y') :
+    SteenrodRel (F2LinComb.mul x y) (F2LinComb.mul x y') := by
+  obtain ⟨l⟩ := x
+  induction l with
+  | nil => exact SteenrodRel.refl _
+  | cons w l ih =>
+      have h1 := steenrodRel_sandwich w [] h
+      simp only [F2LinComb.sandwich, List.append_nil] at h1
+      exact steenrodRel_add h1 ih
+
+theorem flatMap_cons_perm {α β : Type} (f : α → β) (g : α → List β) (l : List α) :
+    (l.flatMap fun a => f a :: g a).Perm (l.map f ++ l.flatMap g) := by
+  induction l with
+  | nil => exact List.Perm.nil
+  | cons a l ih =>
+      show (f a :: (g a ++ l.flatMap fun a => f a :: g a)).Perm
+        (f a :: (l.map f ++ (g a ++ l.flatMap g)))
+      refine List.Perm.cons _ ((List.Perm.append_left (g a) ih).trans ?_)
+      rw [← List.append_assoc, ← List.append_assoc]
+      exact List.Perm.append_right _ List.perm_append_comm
+
+theorem steenrodRel_mul_right {x x' : F2LinComb} (y : F2LinComb) (h : SteenrodRel x x') :
+    SteenrodRel (F2LinComb.mul x y) (F2LinComb.mul x' y) := by
+  obtain ⟨l⟩ := y
+  induction l with
+  | nil =>
+      have hn : ∀ z : F2LinComb, F2LinComb.mul z ⟨[]⟩ = F2LinComb.zero := fun z => by
+        simp [F2LinComb.mul, F2LinComb.zero]
+      rw [hn, hn]
+      exact SteenrodRel.refl _
+  | cons w l ih =>
+      have key : ∀ z : F2LinComb, SteenrodRel (F2LinComb.mul z ⟨w :: l⟩)
+          (F2LinComb.add (z.sandwich [] w) (F2LinComb.mul z ⟨l⟩)) := fun z =>
+        steenrodRel_of_perm (flatMap_cons_perm (fun u => u ++ w) (fun u => l.map (u ++ ·)) z.terms)
+      exact (key x).trans ((steenrodRel_add (steenrodRel_sandwich [] w h) ih).trans (key x').symm)
+
 /-- The Steenrod algebra A₂ as a quotient. -/
-noncomputable def SteenrodAlgebra : Type := Quot SteenrodRel
+def SteenrodAlgebra : Type := Quot SteenrodRel
 
 namespace SteenrodAlgebra
 
 /-- The class of a linear combination. -/
-noncomputable def mk (x : F2LinComb) : SteenrodAlgebra := Quot.mk _ x
+def mk (x : F2LinComb) : SteenrodAlgebra := Quot.mk _ x
 
 /-- The zero element. -/
 noncomputable def zero : SteenrodAlgebra := mk F2LinComb.zero
@@ -449,6 +636,19 @@ noncomputable def add (x y : SteenrodAlgebra) : SteenrodAlgebra :=
         exact Quot.sound (SteenrodRel.congr_add_right b h))
     x
 
+/-- Multiplication in the Steenrod algebra: composition of operations. -/
+def mul (x y : SteenrodAlgebra) : SteenrodAlgebra :=
+  Quot.lift
+    (fun a => Quot.lift (fun b => mk (F2LinComb.mul a b))
+      (fun _ _ h => Quot.sound (steenrodRel_mul_left a h)) y)
+    (fun _ _ h => by
+      induction y using Quot.ind with
+      | _ b => exact Quot.sound (steenrodRel_mul_right b h))
+    x
+
+/-- The unit: the empty word. -/
+def one : SteenrodAlgebra := mk F2LinComb.one
+
 /-- The generator Sq^i. -/
 noncomputable def sq (i : Nat) : SteenrodAlgebra := mk (F2LinComb.single [i])
 
@@ -463,17 +663,200 @@ noncomputable def sq_zero_unit_path : Path (sq 0) (mk (F2LinComb.single [0])) :=
 noncomputable def sq_char2_path (i : Nat) : Path (add (sq i) (sq i)) zero :=
   Path.stepChain (Quot.sound (SteenrodRel.char2 [i]))
 
+/-! ### The ring laws -/
+
+theorem add_comm (x y : SteenrodAlgebra) : add x y = add y x := by
+  induction x using Quot.ind
+  induction y using Quot.ind
+  exact Quot.sound (SteenrodRel.add_comm _ _)
+
+theorem add_assoc (x y z : SteenrodAlgebra) : add (add x y) z = add x (add y z) := by
+  induction x using Quot.ind
+  induction y using Quot.ind
+  induction z using Quot.ind
+  exact congrArg mk (congrArg F2LinComb.mk (List.append_assoc _ _ _))
+
+theorem zero_add (x : SteenrodAlgebra) : add zero x = x := by
+  induction x using Quot.ind
+  rfl
+
+/-- Every element is its own negative. -/
+theorem add_self (x : SteenrodAlgebra) : add x x = zero := by
+  induction x using Quot.ind with
+  | _ a =>
+    obtain ⟨l⟩ := a
+    induction l with
+    | nil => rfl
+    | cons w l ih =>
+        have h1 : mk ⟨w :: l⟩ = add (mk (F2LinComb.single w)) (mk ⟨l⟩) := rfl
+        have h2 : add (mk (F2LinComb.single w)) (mk (F2LinComb.single w)) = zero :=
+          Quot.sound (SteenrodRel.char2 w)
+        show add (mk ⟨w :: l⟩) (mk ⟨w :: l⟩) = zero
+        rw [h1, add_assoc, ← add_assoc (mk ⟨l⟩), add_comm (mk ⟨l⟩), add_assoc, ← add_assoc, h2,
+          zero_add]
+        exact ih
+
+theorem mul_assoc (x y z : SteenrodAlgebra) : mul (mul x y) z = mul x (mul y z) := by
+  induction x using Quot.ind
+  induction y using Quot.ind
+  induction z using Quot.ind
+  exact congrArg mk (by
+    simp [F2LinComb.mul, List.flatMap_assoc, List.flatMap_map, List.map_flatMap,
+      Function.comp_def])
+
+theorem one_mul (x : SteenrodAlgebra) : mul one x = x := by
+  induction x using Quot.ind
+  exact congrArg mk (by simp [F2LinComb.mul, F2LinComb.one])
+
+theorem mul_one (x : SteenrodAlgebra) : mul x one = x := by
+  induction x using Quot.ind
+  exact congrArg mk (by simp [F2LinComb.mul, F2LinComb.one])
+
+theorem add_mul (x y z : SteenrodAlgebra) : mul (add x y) z = add (mul x z) (mul y z) := by
+  induction x using Quot.ind
+  induction y using Quot.ind
+  induction z using Quot.ind
+  exact congrArg mk (by simp [F2LinComb.mul, F2LinComb.add])
+
+theorem mul_add (x y z : SteenrodAlgebra) : mul x (add y z) = add (mul x y) (mul x z) := by
+  induction x using Quot.ind with
+  | _ a =>
+    induction y using Quot.ind with
+    | _ b =>
+      induction z using Quot.ind with
+      | _ c =>
+        obtain ⟨l⟩ := a
+        induction l with
+        | nil => rfl
+        | cons w l ih =>
+            have h : ∀ d : F2LinComb, mul (mk ⟨w :: l⟩) (mk d) =
+                add (mk (d.sandwich w [])) (mul (mk ⟨l⟩) (mk d)) := fun d =>
+              congrArg mk (by simp [F2LinComb.mul, F2LinComb.add, F2LinComb.sandwich])
+            have h' : mk ((F2LinComb.add b c).sandwich w []) =
+                add (mk (b.sandwich w [])) (mk (c.sandwich w [])) :=
+              congrArg mk (by simp [F2LinComb.add, F2LinComb.sandwich])
+            have ih' : mul (mk ⟨l⟩) (mk (F2LinComb.add b c)) =
+                add (mul (mk ⟨l⟩) (mk b)) (mul (mk ⟨l⟩) (mk c)) := ih
+            show mul (mk ⟨w :: l⟩) (mk (F2LinComb.add b c)) =
+              add (mul (mk ⟨w :: l⟩) (mk b)) (mul (mk ⟨w :: l⟩) (mk c))
+            rw [h, h, h, h', ih', add_assoc, add_assoc, ← add_assoc (mk (c.sandwich w [])),
+              add_comm (mk (c.sandwich w [])), add_assoc]
+
+/-! ### Relations and an invariant -/
+
+/-- `Sq⁰` is the unit. -/
+theorem sq_zero_eq_one : sq 0 = one :=
+  Quot.sound (SteenrodRel.sq_zero [] [])
+
+/-- The Adem relations hold in the Steenrod algebra. -/
+theorem sq_mul_sq (a b : Nat) (ha : 0 < a) (hab : a < 2 * b) :
+    mul (sq a) (sq b) = mk ⟨ademTerms a b⟩ := by
+  have h := SteenrodRel.adem [] [] a b ha hab
+  simp only [List.nil_append, List.append_nil, List.map_id'] at h
+  exact Quot.sound h
+
+/-- `Sq¹ Sq¹ = 0`. -/
+theorem sq_one_sq_one : mul (sq 1) (sq 1) = zero :=
+  sq_mul_sq 1 1 (by decide) (by decide)
+
+/-- `Sq¹ Sq² = Sq³`. -/
+theorem sq_one_sq_two : mul (sq 1) (sq 2) = sq 3 :=
+  (sq_mul_sq 1 2 (by decide) (by decide)).trans (Quot.sound (SteenrodRel.sq_zero [3] []))
+
+/-- Whether a word is `Sq¹` up to letters 0. -/
+def isSqOne (w : AdemWord) : Bool := w.filter (· != 0) == [1]
+
+/-- The coefficient of `Sq¹` in a combination of words. -/
+def sqOneCoeff (x : F2LinComb) : Bool := x.terms.foldr (fun w c => xor (isSqOne w) c) false
+
+theorem sqOneCoeff_add (x y : F2LinComb) :
+    sqOneCoeff (F2LinComb.add x y) = xor (sqOneCoeff x) (sqOneCoeff y) := by
+  obtain ⟨l⟩ := x
+  induction l with
+  | nil => simp [sqOneCoeff, F2LinComb.add]
+  | cons w l ih =>
+      show xor (isSqOne w) (sqOneCoeff (F2LinComb.add ⟨l⟩ y)) =
+        xor (xor (isSqOne w) (sqOneCoeff ⟨l⟩)) (sqOneCoeff y)
+      rw [ih, Bool.xor_assoc]
+
+/-- A word with adjacent letters `a` and `b`, where `a ≥ 2` or both are positive, is not `Sq¹`. -/
+theorem isSqOne_eq_false (u v : AdemWord) (a b : Nat) (h : 2 ≤ a ∨ (0 < a ∧ 0 < b)) :
+    isSqOne (u ++ a :: b :: v) = false := by
+  have hs : ∀ w : AdemWord, isSqOne w = true → w.sum = 1 := by
+    intro w hw
+    have h1 : w.filter (· != 0) = [1] := by simpa [isSqOne] using hw
+    have h2 : ∀ w : AdemWord, (w.filter (· != 0)).sum = w.sum := by
+      intro w
+      induction w with
+      | nil => rfl
+      | cons i w ih =>
+          by_cases hi : i = 0
+          · subst hi
+            simpa using ih
+          · simp [hi, ih]
+    rw [← h2, h1]
+    rfl
+  cases hc : isSqOne (u ++ a :: b :: v) with
+  | false => rfl
+  | true =>
+      have h3 := hs _ hc
+      simp only [List.sum_append, List.sum_cons] at h3
+      omega
+
+/-- The coefficient of `Sq¹` respects the relations. -/
+theorem sqOneCoeff_rel {x y : F2LinComb} (h : SteenrodRel x y) : sqOneCoeff x = sqOneCoeff y := by
+  induction h with
+  | refl => rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih1 ih2 => exact ih1.trans ih2
+  | char2 w => rw [sqOneCoeff_add, Bool.xor_self]; rfl
+  | congr_add_left z _ ih => rw [sqOneCoeff_add, sqOneCoeff_add, ih]
+  | congr_add_right z _ ih => rw [sqOneCoeff_add, sqOneCoeff_add, ih]
+  | add_comm x y => rw [sqOneCoeff_add, sqOneCoeff_add, Bool.xor_comm]
+  | sq_zero u v => simp [sqOneCoeff, F2LinComb.single, isSqOne]
+  | adem u v a b ha hab =>
+      have h1 : sqOneCoeff (F2LinComb.single (u ++ a :: b :: v)) = false := by
+        show xor (isSqOne (u ++ a :: b :: v)) false = false
+        rw [isSqOne_eq_false u v a b (Or.inr ⟨ha, by omega⟩)]
+        rfl
+      have h2 : ∀ l : List Nat, (∀ j ∈ l, j ≤ a / 2) →
+          sqOneCoeff ⟨(l.map fun j => [a + b - j, j]).map fun t => u ++ (t ++ v)⟩ = false := by
+        intro l
+        induction l with
+        | nil => intro _; rfl
+        | cons j l ih =>
+            intro hl
+            show xor (isSqOne (u ++ (a + b - j) :: j :: v)) (sqOneCoeff _) = false
+            have hj := hl j List.mem_cons_self
+            rw [isSqOne_eq_false u v (a + b - j) j (Or.inl (by omega)),
+              ih fun i hi => hl i (List.mem_cons_of_mem _ hi)]
+            rfl
+      rw [h1]
+      exact (h2 _ fun j hj => by
+        have h3 := List.mem_range.1 (List.mem_filter.1 hj).1
+        omega).symm
+
+/-- `Sq¹` is not zero, so the relations do not make the algebra trivial. -/
+theorem sq_one_ne_zero : sq 1 ≠ zero := by
+  intro h
+  have h1 : Quot.lift sqOneCoeff (fun _ _ => sqOneCoeff_rel) (sq 1) =
+    Quot.lift sqOneCoeff (fun _ _ => sqOneCoeff_rel) zero := congrArg _ h
+  exact absurd h1 (by decide)
+
 end SteenrodAlgebra
 
-/-! ## Cartan Formula (Trivial Case) -/
+/-! ## Squares of zero
 
-/-- Cartan formula when the argument is zero: the result is zero. -/
+The Cartan formula itself is `CupSteenrodData.cartan`. -/
+
+/-- A square of the zero class is zero.  Despite its name this is not a case of the Cartan
+formula: there is no product in it. -/
 theorem cartan_trivial {M : GradedF2Module} (S : SteenrodData M)
     (k n : Nat) :
     S.sq k n (M.zero n) = M.zero (n + k) :=
   S.sq_map_zero k n
 
-/-- Path witnessing the Cartan formula for zero elements. -/
+/-- Path witnessing that a square of the zero class is zero. -/
 noncomputable def cartan_trivial_path {M : GradedF2Module} (S : SteenrodData M)
     (k n : Nat) :
     Path (S.sq k n (M.zero n)) (M.zero (n + k)) :=

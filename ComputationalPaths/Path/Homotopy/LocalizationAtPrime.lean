@@ -4,7 +4,12 @@
 Data-level formalization of p-localization, p-completion, the arithmetic square,
 and the fracture theorem in the computational paths setting.
 
-All proofs are complete — no placeholders, no axioms.
+The identity is a p-localization, a p-completion or a rationalization only if the recorded groups
+already are p-local, p-complete or rational.  All three hold for groups with one element
+(`TrivialGroups`), and for no others: a uniquely divisible group that is p-complete is zero
+(`trivial_of_rational_of_complete`).  So the trivial arithmetic square and the trivial fracture
+theorem below are about types whose recorded groups are zero.  Sullivan's fracture theorem is not
+proved.  `LocalizationHomotopy` has a notion of pullback square with content.
 
 ## Key Results
 
@@ -40,29 +45,30 @@ universe u
 noncomputable def primeSetAt (p : Prime) : PrimeSet :=
   PrimeSet.singleton p.val
 
-private noncomputable def trivialSLocalGroup (G : AbelianGroup.{u}) (S : PrimeSet) :
-    SLocalGroup S where
-  toAbelianGroup := G
-  isLocal := rfl
+/-- All recorded groups have one element. -/
+def TrivialGroups (X : HomotopyType.{u}) : Prop :=
+  ∀ n, ∀ x : (X.homotopyGroup n).carrier, x = (X.homotopyGroup n).zero
 
-private noncomputable def trivialLocalizedGroup (G : AbelianGroup.{u}) (S : PrimeSet) :
-    LocalizedGroup G S where
-  localized := trivialSLocalGroup G S
-  locMap := GroupHom.id G
-  universal := fun _ f => f
-  universal_comm := fun _ _ _ => rfl
+theorem TrivialGroups.bijective {X : HomotopyType.{u}} (h : TrivialGroups X) (n m : Nat) :
+    Function.Bijective ((X.homotopyGroup n).mulBy m) :=
+  ⟨fun a b _ => (h n a).trans (h n b).symm,
+    fun b => ⟨(X.homotopyGroup n).zero, (h n _).trans (h n b).symm⟩⟩
+
+/-- A rational group that is `p`-complete is zero: every element is divisible by all powers of
+`p`. -/
+theorem trivial_of_rational_of_complete (p : Prime) {G : AbelianGroup.{u}} (h : IsRational G)
+    (hc : IsPComplete p.val G) (x : G.carrier) : x = G.zero :=
+  hc.separated x fun n =>
+    (h.bijective _ (Nat.pow_pos (Nat.lt_trans Nat.zero_lt_one p.gt_one))).2 x
 
 /-- p-localization of a homotopy type. -/
 abbrev PLocalization (X : HomotopyType.{u}) (p : Prime) :=
   SpaceLocalization X (primeSetAt p)
 
-/-- The identity p-localization. -/
-noncomputable def trivialPLocalization (X : HomotopyType.{u}) (p : Prime) : PLocalization X p where
-  localized := X
-  locMap := fun x => x
-  groupLocalization := fun n =>
-    trivialLocalizedGroup (X.homotopyGroup n) (primeSetAt p)
-  groups_agree := fun n => GroupIso.refl (X.homotopyGroup n)
+/-- The identity is a p-localization if the groups are p-local. -/
+noncomputable def trivialPLocalization (X : HomotopyType.{u}) (p : Prime)
+    (h : ∀ n, IsSLocal (primeSetAt p) (X.homotopyGroup n)) : PLocalization X p :=
+  SpaceLocalization.self X (primeSetAt p) h
 
 /-! ## p-completion -/
 
@@ -70,29 +76,28 @@ noncomputable def trivialPLocalization (X : HomotopyType.{u}) (p : Prime) : PLoc
 abbrev PCompletionAt (X : HomotopyType.{u}) (p : Prime) :=
   PCompletion X p.val
 
-/-- The identity p-completion. -/
-noncomputable def trivialPCompletion (X : HomotopyType.{u}) (p : Prime) : PCompletionAt X p where
+/-- The identity is a p-completion if the groups are p-complete. -/
+noncomputable def trivialPCompletion (X : HomotopyType.{u}) (p : Prime)
+    (h : ∀ n, IsPComplete p.val (X.homotopyGroup n)) : PCompletionAt X p where
   completed := X
   complMap := fun x => x
-  groupCompletion := fun n =>
-    { completed := X.homotopyGroup n
-      complMap := GroupHom.id (X.homotopyGroup n) }
+  groupCompletion := fun n => PCompletedGroup.self _ p.val (h n)
   groups_agree := fun n => GroupIso.refl (X.homotopyGroup n)
 
 /-! ## Rationalization helper -/
 
-/-- The identity rationalization. -/
-noncomputable def trivialRationalization (X : HomotopyType.{u}) : Rationalization X where
+/-- The identity is a rationalization if the groups are rational. -/
+noncomputable def trivialRationalization (X : HomotopyType.{u})
+    (h : ∀ n, IsRational (X.homotopyGroup n)) : Rationalization X where
   rationalized := X
   ratMap := fun x => x
-  groupRationalization := fun n =>
-    { rationalized := X.homotopyGroup n
-      ratMap := GroupHom.id (X.homotopyGroup n) }
+  groupRationalization := fun n => RationalizedGroup.self _ (h n)
   groups_agree := fun n => GroupIso.refl (X.homotopyGroup n)
 
 /-! ## Arithmetic square -/
 
-/-- Arithmetic square at a prime p (data-level). -/
+/-- The corners of an arithmetic square at a prime p, with one map from X.  The other maps of the
+square and its commutativity are not recorded. -/
 structure ArithmeticSquare (X : HomotopyType.{u}) (p : Prime) where
   /-- p-localization. -/
   pLocalization : PLocalization X p
@@ -111,12 +116,12 @@ structure ArithmeticSquare (X : HomotopyType.{u}) (p : Prime) where
     ∀ x, RwEq (Path.trans (comparisonSelfPath x) (Path.refl (compareMap x)))
       (comparisonSelfPath x)
 
-/-- The identity arithmetic square. -/
-noncomputable def trivialArithmeticSquare (X : HomotopyType.{u}) (p : Prime) :
-    ArithmeticSquare X p where
-  pLocalization := trivialPLocalization X p
-  pCompletion := trivialPCompletion X p
-  rationalization := trivialRationalization X
+/-- The square with X at all corners, for a type whose groups are zero. -/
+noncomputable def trivialArithmeticSquare (X : HomotopyType.{u}) (p : Prime)
+    (hX : TrivialGroups X) : ArithmeticSquare X p where
+  pLocalization := trivialPLocalization X p fun n q _ _ => hX.bijective n q
+  pCompletion := trivialPCompletion X p fun n => isPComplete_of_trivial _ _ (hX n)
+  rationalization := trivialRationalization X fun n => ⟨fun m _ => hX.bijective n m⟩
   comparison := X
   compareMap := fun x => x
   comparisonSelfPath := fun x => Path.ofEq (rfl : x = x)
@@ -144,7 +149,8 @@ noncomputable def pullback_rweq (sq : ArithmeticSquare X p) (x : X.carrier) :
 
 end ArithmeticSquare
 
-/-- Pullback witness for an arithmetic square. -/
+/-- A map X → X that is pointwise the identity.  Despite the name this puts no condition on the
+square; `FractalSquarePullback` in `LocalizationHomotopy` is the pullback property. -/
 structure ArithmeticSquarePullback (X : HomotopyType.{u}) (p : Prime)
     (sq : ArithmeticSquare X p) where
   /-- Reconstruction map from the pullback. -/
@@ -156,8 +162,9 @@ structure ArithmeticSquarePullback (X : HomotopyType.{u}) (p : Prime)
     ∀ x, RwEq (Path.trans (reconstructPath x) (Path.refl x)) (reconstructPath x)
 
 /-- Trivial pullback witness. -/
-noncomputable def trivialArithmeticPullback (X : HomotopyType.{u}) (p : Prime) :
-    ArithmeticSquarePullback X p (trivialArithmeticSquare X p) where
+noncomputable def trivialArithmeticPullback (X : HomotopyType.{u}) (p : Prime)
+    (hX : TrivialGroups X) :
+    ArithmeticSquarePullback X p (trivialArithmeticSquare X p hX) where
   reconstruct := fun x => x
   reconstructPath := fun x => Path.ofEq (rfl : x = x)
   reconstructRwEq := fun x => rweq_cmpA_refl_right (Path.ofEq (rfl : x = x))
@@ -186,64 +193,72 @@ end ArithmeticSquarePullback
 
 /-! ## Fracture theorem -/
 
-/-- Fracture theorem data at a prime p. -/
+/-- An arithmetic square with the record above.  This is not Sullivan's fracture theorem. -/
 structure FractureTheorem (X : HomotopyType.{u}) (p : Prime) where
   /-- The arithmetic square. -/
   square : ArithmeticSquare X p
   /-- The pullback witness. -/
   pullback : ArithmeticSquarePullback X p square
 
-/-- Trivial fracture theorem. -/
-noncomputable def fractureTheorem (X : HomotopyType.{u}) (p : Prime) : FractureTheorem X p where
-  square := trivialArithmeticSquare X p
-  pullback := trivialArithmeticPullback X p
+/-- The data for a type whose groups are zero. -/
+noncomputable def fractureTheorem (X : HomotopyType.{u}) (p : Prime)
+    (hX : TrivialGroups X) : FractureTheorem X p where
+  square := trivialArithmeticSquare X p hX
+  pullback := trivialArithmeticPullback X p hX
 
 /-- Path witness that the trivial arithmetic square's comparison is the identity. -/
-noncomputable def trivialArithmeticSquare_compareMap_path (X : HomotopyType.{u}) (p : Prime) (x : X.carrier) :
-    Path ((trivialArithmeticSquare X p).compareMap x) x :=
+noncomputable def trivialArithmeticSquare_compareMap_path (X : HomotopyType.{u}) (p : Prime)
+    (hX : TrivialGroups X) (x : X.carrier) :
+    Path ((trivialArithmeticSquare X p hX).compareMap x) x :=
   Path.ofEq (rfl : x = x)
 
 /-- Path witness for the pullback reconstruction being the identity. -/
-noncomputable def trivialArithmeticPullback_path (X : HomotopyType.{u}) (p : Prime) (x : X.carrier) :
-    Path ((trivialArithmeticPullback X p).reconstruct x) x :=
-  (trivialArithmeticPullback X p).reconstructPath x
+noncomputable def trivialArithmeticPullback_path (X : HomotopyType.{u}) (p : Prime)
+    (hX : TrivialGroups X) (x : X.carrier) :
+    Path ((trivialArithmeticPullback X p hX).reconstruct x) x :=
+  (trivialArithmeticPullback X p hX).reconstructPath x
 
 /-- The fracture theorem gives a pullback witness. -/
-theorem fractureTheorem_reconstruct_id (X : HomotopyType.{u}) (p : Prime) (x : X.carrier) :
-    (fractureTheorem X p).pullback.reconstruct x = x :=
-  ((fractureTheorem X p).pullback.reconstructPath x).toEq
+theorem fractureTheorem_reconstruct_id (X : HomotopyType.{u}) (p : Prime)
+    (hX : TrivialGroups X) (x : X.carrier) :
+    (fractureTheorem X p hX).pullback.reconstruct x = x :=
+  ((fractureTheorem X p hX).pullback.reconstructPath x).toEq
 
 /-- Path witness for fracture theorem reconstruction. -/
-noncomputable def fractureTheorem_path (X : HomotopyType.{u}) (p : Prime) (x : X.carrier) :
-    Path ((fractureTheorem X p).pullback.reconstruct x) x :=
-  (fractureTheorem X p).pullback.reconstructPath x
+noncomputable def fractureTheorem_path (X : HomotopyType.{u}) (p : Prime)
+    (hX : TrivialGroups X) (x : X.carrier) :
+    Path ((fractureTheorem X p hX).pullback.reconstruct x) x :=
+  (fractureTheorem X p hX).pullback.reconstructPath x
 
 /-! ## Summary -/
 
 /-!
 We introduced p-localization and p-completion data, defined the arithmetic square,
-and packaged a fracture theorem witness with trivial constructors.
+and gave the trivial example, for types whose recorded groups are zero.
 -/
 
 
 /-! ## Computational-path coherence layer -/
 
 theorem trivialArithmeticSquare_compareMap_path_nonempty
-    (X : HomotopyType.{u}) (p : Prime) (x : X.carrier) :
-    (trivialArithmeticSquare_compareMap_path X p x).steps ≠ [] := by
+    (X : HomotopyType.{u}) (p : Prime)
+    (hX : TrivialGroups X) (x : X.carrier) :
+    (trivialArithmeticSquare_compareMap_path X p hX x).steps ≠ [] := by
   simp [trivialArithmeticSquare_compareMap_path]
 
 theorem trivialArithmeticPullback_path_nonempty
-    (X : HomotopyType.{u}) (p : Prime) (x : X.carrier) :
-    (trivialArithmeticPullback_path X p x).steps ≠ [] := by
+    (X : HomotopyType.{u}) (p : Prime)
+    (hX : TrivialGroups X) (x : X.carrier) :
+    (trivialArithmeticPullback_path X p hX x).steps ≠ [] := by
   simp [trivialArithmeticPullback_path, trivialArithmeticPullback]
 
 /-- Rewrite coherence for the fracture-theorem reconstruction path. -/
 noncomputable def fractureTheorem_reconstruct_rweq
-    (X : HomotopyType.{u}) (p : Prime) (x : X.carrier) :
-    RwEq (Path.trans (fractureTheorem_path X p x) (Path.refl x))
-      (fractureTheorem_path X p x) :=
-  rweq_cmpA_refl_right (fractureTheorem_path X p x)
+    (X : HomotopyType.{u}) (p : Prime)
+    (hX : TrivialGroups X) (x : X.carrier) :
+    RwEq (Path.trans (fractureTheorem_path X p hX x) (Path.refl x))
+      (fractureTheorem_path X p hX x) :=
+  rweq_cmpA_refl_right (fractureTheorem_path X p hX x)
 
 end LocalizationAtPrime
 end Homotopy

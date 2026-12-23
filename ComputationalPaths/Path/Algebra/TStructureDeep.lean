@@ -157,6 +157,7 @@ theorem comp_zero_right_heart {T : TStructureExt}
   onObj := T.truncLE
   onMap := fun {C D} f =>
     { component := fun n x => 0
+      component_add := by intro _ _ _; rfl
       comm := by intro n x; simp [ChainComplex.diff_zero (T.truncLE D)] }
   preservesQuasi := by intro _ _ _ _; exact ⟨trivial⟩
 
@@ -166,6 +167,7 @@ theorem comp_zero_right_heart {T : TStructureExt}
   onObj := T.truncGE
   onMap := fun {C D} f =>
     { component := fun n x => 0
+      component_add := by intro _ _ _; rfl
       comm := by intro n x; simp [ChainComplex.diff_zero (T.truncGE D)] }
   preservesQuasi := by intro _ _ _ _; exact ⟨trivial⟩
 
@@ -285,7 +287,7 @@ theorem zeroPerversity_const (n : Nat) : zeroPerversity n = 0 := rfl
 
 theorem dual_dual_perversity (p : Perversity) (n : Nat) :
     dualPerversity (dualPerversity p) n = p n := by
-  simp [dualPerversity, topPerversity]
+  show topPerversity n - (topPerversity n - p n) = p n
   omega
 
 /-- Path witnessing dual involution. -/

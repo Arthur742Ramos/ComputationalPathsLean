@@ -1,24 +1,44 @@
 /-
 # A-infinity algebras via computational paths
 
-This module introduces a lightweight A-infinity algebra interface where the
-coherence data is expressed using the `Path` type.  We model the operations as
-a multiary multiplication on lists and record the Stasheff-style insertion law
-and unit laws as computational paths.
+Two notions of an algebra with a product for every number of arguments.
+
+`AInfinityAlgebra` is a product for every list in which insertion of a product into a product is an
+equality. So all products are iterated binary ones (`AInfinityAlgebra.mul_cons`) and the binary
+product is associative. There is no differential and no independent higher product. The product of
+one element `x` needn't be `x`, so the chosen unit acts as a unit only on the values of the products
+(`AInfinityAlgebra.unit_left_value`, `AInfinityAlgebra.unit_right_value`). It is a unit of the
+binary product exactly when `mul [x] = x` for all `x` (`AInfinityAlgebra.unit_left_iff`,
+`AInfinityAlgebra.unit_right_iff`), and `constantProduct` is an example where it isn't.
+
+`StasheffAlgebra` is an A-infinity algebra: products `b₁, b₂, b₃, …` of degree 1 on a graded
+abelian group with the identities of Stasheff. `b₁` is a differential, `b₂` is associative only up to
+the homotopy `b₃`, and so on.
 
 ## Key Definitions
 
-- `AInfinityAlgebra`
-- `AInfinityHom`
+- `AInfinityAlgebra`, `AInfinityHom`: products of lists with a strict insertion law, and their
+  homomorphisms
+- `StasheffAlgebra`: A-infinity algebras, with the first three identities as theorems
+- `DGRing.toStasheff`: differential graded rings are A-infinity algebras
+- `tripleProduct`: an A-infinity algebra in which only `b₃` isn't zero; its products don't satisfy
+  the strict insertion law (`tripleProduct_not_strict`)
+
+Morphisms of A-infinity algebras with higher components are not defined here.
 
 ## References
 
 - Stasheff, "Homotopy associativity of H-spaces" (1963)
+- Keller, "Introduction to A-infinity algebras and modules" (2001)
 - Loday and Vallette, "Algebraic Operads"
 -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.BigOperators.Group.List.Basic
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NoncommRing
 
 namespace ComputationalPaths
 namespace Path
@@ -31,17 +51,23 @@ universe u v
 /-- Multiary multiplication represented by lists. -/
 noncomputable def AInfinityMul (A : Type u) : Type u := List A → A
 
-/-- A-infinity algebra data with path-based associativity and units. -/
+/-- A product for every list, in which a product can be inserted into another one without a change,
+and a chosen element that can be left out at both ends of a list.
+
+This is weaker than an associative product with a unit: `mul [x] = x` isn't required, only
+`mul [mul [x]] = mul [x]` follows. So `unit` needn't be a unit of the binary product; see
+`unit_left_iff` and `constantProduct`. Despite the name there is no differential and no homotopy;
+A-infinity algebras are `StasheffAlgebra`. -/
 structure AInfinityAlgebra (A : Type u) where
   /-- Multiary multiplication. -/
   mul : AInfinityMul A
-  /-- Chosen unit element. -/
+  /-- The chosen element. It is a unit for the binary product only if `mul [x] = x`. -/
   unit : A
-  /-- Left unit law as a computational path. -/
+  /-- The chosen element can be left out at the front of a list. -/
   unit_left : ∀ xs : List A, Path (mul (unit :: xs)) (mul xs)
-  /-- Right unit law as a computational path. -/
+  /-- The chosen element can be left out at the end of a list. -/
   unit_right : ∀ xs : List A, Path (mul (xs ++ [unit])) (mul xs)
-  /-- Stasheff-style insertion law as a computational path. -/
+  /-- The insertion law, an equality. -/
   assoc :
     ∀ (xs ys zs : List A),
       Path (mul (xs ++ [mul ys] ++ zs)) (mul (xs ++ ys ++ zs))
@@ -93,6 +119,35 @@ theorem unit_right_nil : S.mul [S.unit] = S.mul ([] : List A) :=
 theorem assoc_singleton (x : A) : S.mul [S.mul [x]] = S.mul [x] :=
   (S.assoc [] [x] []).toEq
 
+/-- Every product is an iterated binary one. -/
+theorem mul_cons (x : A) (xs : List A) : S.mul (x :: xs) = S.mul [x, S.mul xs] := by
+  have h := (S.assoc [x] xs []).toEq
+  rw [List.append_nil, List.append_nil] at h
+  exact h.symm
+
+/-- The product of one element does nothing to the value of a product. -/
+theorem mul_mul (xs : List A) : S.mul [S.mul xs] = S.mul xs := by
+  have h := (S.assoc [] xs []).toEq
+  rwa [List.append_nil, List.append_nil] at h
+
+/-- The chosen element is a left unit on the values of the products. -/
+noncomputable def unit_left_value (xs : List A) : Path (S.mul [S.unit, S.mul xs]) (S.mul xs) :=
+  Path.trans (S.unit_left [S.mul xs]) (Path.stepChain (S.mul_mul xs))
+
+/-- The chosen element is a right unit on the values of the products. -/
+noncomputable def unit_right_value (xs : List A) : Path (S.mul [S.mul xs, S.unit]) (S.mul xs) :=
+  Path.trans (S.unit_right [S.mul xs]) (Path.stepChain (S.mul_mul xs))
+
+/-- The chosen element is a left unit of the binary product exactly when the product of one element
+is that element. -/
+theorem unit_left_iff : (∀ x, S.mul [S.unit, x] = x) ↔ ∀ x, S.mul [x] = x :=
+  forall_congr' fun x => by rw [(S.unit_left [x]).toEq]
+
+/-- The chosen element is a right unit of the binary product exactly when the product of one element
+is that element. -/
+theorem unit_right_iff : (∀ x, S.mul [x, S.unit] = x) ↔ ∀ x, S.mul [x] = x :=
+  forall_congr' fun x => by rw [show S.mul [x, S.unit] = S.mul [x] from (S.unit_right [x]).toEq]
+
 /-- Binary associator stated directly. -/
 theorem assoc_binary_left_nested (x y z : A) :
     S.mul [S.mul [x, y], z] = S.mul [x, y, z] :=
@@ -130,9 +185,24 @@ noncomputable def unit_left_inv_right_rweq (x : A) :
 
 end AInfinityAlgebra
 
+/-- All products equal to one element `a`, which is also the chosen element. -/
+noncomputable def constantProduct {A : Type u} (a : A) : AInfinityAlgebra A where
+  mul := fun _ => a
+  unit := a
+  unit_left := fun _ => Path.refl a
+  unit_right := fun _ => Path.refl a
+  assoc := fun _ _ _ => Path.refl a
+
+/-- In `constantProduct a` the chosen element isn't a left unit of the binary product, as soon as
+there is a second element. -/
+theorem constantProduct_unit_left_ne {A : Type u} {a x : A} (h : x ≠ a) :
+    (constantProduct a).mul [(constantProduct a).unit, x] ≠ x :=
+  fun e => h e.symm
+
 /-! ## A-infinity morphisms -/
 
-/-- Morphisms preserving the A-infinity multiplication and unit up to paths. -/
+/-- A homomorphism between two structures `AInfinityAlgebra`: a function that preserves all products
+and the chosen element. -/
 structure AInfinityHom (A : Type u) (B : Type v)
     (S : AInfinityAlgebra A) (T : AInfinityAlgebra B) where
   /-- Underlying function. -/
@@ -168,6 +238,289 @@ theorem map_mul_pair (f : AInfinityHom A B S T) (x y : A) :
   (f.map_mul [x, y]).toEq
 
 end AInfinityHom
+
+/-! ## A-infinity algebras with Stasheff's identities -/
+
+/-- The ways to cut a list in two. -/
+def cuts {A : Type u} : List A → List (List A × List A)
+  | [] => [([], [])]
+  | x :: xs => ([], x :: xs) :: (cuts xs).map (fun c => (x :: c.1, c.2))
+
+/-- The ways to cut a list in three. -/
+def cuts₃ {A : Type u} (xs : List A) : List (List A × List A × List A) :=
+  (cuts xs).flatMap (fun c => (cuts c.2).map (fun e => (c.1, e.1, e.2)))
+
+theorem append_of_mem_cuts {A : Type u} : ∀ {xs : List A} {c}, c ∈ cuts xs → c.1 ++ c.2 = xs
+  | [], c, h => by
+    obtain rfl := List.mem_singleton.1 h
+    rfl
+  | x :: xs, c, h => by
+    rcases List.mem_cons.1 h with rfl | h
+    · rfl
+    · obtain ⟨e, he, rfl⟩ := List.mem_map.1 h
+      exact _root_.congrArg (x :: ·) (append_of_mem_cuts he)
+
+theorem append_of_mem_cuts₃ {A : Type u} {xs : List A} {c} (h : c ∈ cuts₃ xs) :
+    c.1 ++ (c.2.1 ++ c.2.2) = xs := by
+  obtain ⟨e, he, h⟩ := List.mem_flatMap.1 h
+  obtain ⟨k, hk, rfl⟩ := List.mem_map.1 h
+  show e.1 ++ (k.1 ++ k.2) = xs
+  rw [append_of_mem_cuts hk, append_of_mem_cuts he]
+
+/-- An A-infinity algebra on an abelian group with a grading modulo 2, in the form with all products
+of degree 1. If `m₁, m₂, …` are the products on `V` with `mₙ` of degree `2 - n`, then `A` is `V` with
+the degree lowered by 1, and `b [x₁, …, xₙ]` is `mₙ(x₁, …, xₙ)` up to the sign that comes from this
+change. The grading enters only through the involution `sgn`, which is `(-1)^|x| x` on elements of
+degree `|x|`. If 2 is invertible in `A`, an involution is the same as a grading modulo 2. In general
+an involution needn't come from a grading, so the structure is slightly more general.
+
+The identities say that for every list the sum over all ways to cut it as `p ++ m ++ s` of
+`b (p, b m, s)` is zero. The product `b` has degree 1, so it changes the sign when it passes the
+elements of `p`; this is `sgn` on them. -/
+structure StasheffAlgebra (A : Type u) [AddCommGroup A] where
+  /-- The sign of the degree. -/
+  sgn : A →+ A
+  sgn_sgn : ∀ x, sgn (sgn x) = x
+  /-- The products. -/
+  b : List A → A
+  /-- There is no product without arguments. -/
+  b_nil : b [] = 0
+  /-- The products are additive in each argument. -/
+  b_add : ∀ p x y s, b (p ++ (x + y) :: s) = b (p ++ x :: s) + b (p ++ y :: s)
+  /-- The products have degree 1. -/
+  b_sgn : ∀ xs, sgn (b xs) = -b (xs.map sgn)
+  /-- Stasheff's identities. -/
+  stasheff : ∀ xs, ((cuts₃ xs).map
+    (fun c => b (c.1.map sgn ++ b c.2.1 :: c.2.2))).sum = 0
+
+namespace StasheffAlgebra
+
+variable {A : Type u} [AddCommGroup A] (S : StasheffAlgebra A)
+
+/-- A product with an argument zero is zero. -/
+theorem b_zero (p s : List A) : S.b (p ++ 0 :: s) = 0 := by
+  have h := S.b_add p 0 0 s
+  rw [add_zero] at h
+  exact left_eq_add.1 h
+
+theorem b_zero_one : S.b [0] = 0 := S.b_zero [] []
+theorem b_zero_left (x : A) : S.b [0, x] = 0 := S.b_zero [] [x]
+theorem b_zero_right (x : A) : S.b [x, 0] = 0 := S.b_zero [x] []
+theorem b_zero_first (x y : A) : S.b [0, x, y] = 0 := S.b_zero [] [x, y]
+theorem b_zero_second (x y : A) : S.b [x, 0, y] = 0 := S.b_zero [x] [y]
+theorem b_zero_third (x y : A) : S.b [x, y, 0] = 0 := S.b_zero [x, y] []
+
+/-- The first identity: `b₁` is a differential. -/
+noncomputable def b_one_square (x : A) : Path (S.b [S.b [x]]) 0 :=
+  Path.stepChain (by
+    have h := S.stasheff [x]
+    simpa [cuts₃, cuts, S.b_nil, S.b_zero_left, S.b_zero_right] using h)
+
+/-- The second identity: `b₁` is a derivation of `b₂`. -/
+noncomputable def b_two_leibniz (x y : A) :
+    Path (S.b [S.b [x, y]] + S.b [S.b [x], y] + S.b [S.sgn x, S.b [y]]) 0 :=
+  Path.stepChain (by
+    have h := S.stasheff [x, y]
+    simp only [cuts₃, cuts, List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil,
+      List.append_nil, List.cons_append, List.nil_append, List.sum_cons, List.sum_nil, S.b_nil,
+      S.b_zero_first, S.b_zero_second, S.b_zero_third, zero_add, add_zero] at h
+    rw [← h]
+    abel)
+
+/-- The third identity: `b₂` is associative up to the terms with `b₁` and `b₃`. -/
+noncomputable def b_three_homotopy (x y z : A) :
+    Path (S.b [S.b [x, y], z] + S.b [S.sgn x, S.b [y, z]])
+      (-(S.b [S.b [x, y, z]] + S.b [S.b [x], y, z] + S.b [S.sgn x, S.b [y], z] +
+        S.b [S.sgn x, S.sgn y, S.b [z]])) :=
+  Path.stepChain (by
+    have h := S.stasheff [x, y, z]
+    have h1 : S.b [0, x, y, z] = 0 := S.b_zero [] [x, y, z]
+    have h2 : S.b [S.sgn x, 0, y, z] = 0 := S.b_zero [_] [y, z]
+    have h3 : S.b [S.sgn x, S.sgn y, 0, z] = 0 := S.b_zero [_, _] [z]
+    have h4 : S.b [S.sgn x, S.sgn y, S.sgn z, 0] = 0 := S.b_zero [_, _, _] []
+    simp only [cuts₃, cuts, List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil,
+      List.append_nil, List.cons_append, List.nil_append, List.sum_cons, List.sum_nil, S.b_nil,
+      h1, h2, h3, h4, zero_add, add_zero] at h
+    refine eq_neg_of_add_eq_zero_left ?_
+    rw [← h]
+    abel)
+
+end StasheffAlgebra
+
+/-! ### Differential graded rings -/
+
+/-- A differential ring with a grading modulo 2: `eps` is `(-1)^|x| x`, and `d` is a differential of
+odd degree with `d (x y) = (d x) y + (-1)^|x| x (d y)`. -/
+structure DGRing (R : Type u) [Ring R] where
+  eps : R →+* R
+  eps_eps : ∀ x, eps (eps x) = x
+  d : R →+ R
+  d_d : ∀ x, d (d x) = 0
+  d_eps : ∀ x, d (eps x) = -eps (d x)
+  leibniz : ∀ x y, d (x * y) = d x * y + eps x * d y
+
+namespace DGRing
+
+variable {R : Type u} [Ring R] (D : DGRing R)
+
+/-- The products: `b₁ = d`, `b₂(x, y) = (-1)^|x| x y`, and zero for other numbers of arguments. -/
+def b : List R → R
+  | [x] => D.d x
+  | [x, y] => D.eps x * y
+  | _ => 0
+
+theorem b_of_length {xs : List R} (h : xs.length ≠ 1) (h' : xs.length ≠ 2) : D.b xs = 0 := by
+  match xs, h, h' with
+  | [], _, _ => rfl
+  | [_], h, _ => exact absurd rfl h
+  | [_, _], _, h' => exact absurd rfl h'
+  | _ :: _ :: _ :: _, _, _ => rfl
+
+/-- A differential graded ring is an A-infinity algebra without higher products. Its degrees are
+lowered by 1, so `sgn` is `-eps`. -/
+def toStasheff : StasheffAlgebra R where
+  sgn := -D.eps.toAddMonoidHom
+  sgn_sgn := fun x => by
+    show -D.eps (-D.eps x) = x
+    rw [map_neg, neg_neg, D.eps_eps]
+  b := D.b
+  b_nil := rfl
+  b_add := fun p x y s => by
+    match p, s with
+    | [], [] => exact map_add D.d x y
+    | [], [z] =>
+      show D.eps (x + y) * z = D.eps x * z + D.eps y * z
+      rw [map_add, add_mul]
+    | [z], [] => exact mul_add (D.eps z) x y
+    | [], _ :: _ :: _ => exact (add_zero 0).symm
+    | [_], _ :: _ => exact (add_zero 0).symm
+    | [_, _], _ => exact (add_zero 0).symm
+    | _ :: _ :: _ :: _, _ => exact (add_zero 0).symm
+  b_sgn := fun xs => by
+    match xs with
+    | [] =>
+      show -D.eps 0 = -(0 : R)
+      rw [map_zero]
+    | [x] =>
+      show -D.eps (D.d x) = -D.d (-D.eps x)
+      rw [map_neg, D.d_eps, neg_neg]
+    | [x, y] =>
+      show -D.eps (D.eps x * y) = -(D.eps (-D.eps x) * -D.eps y)
+      rw [map_mul, map_neg, neg_mul_neg]
+    | _ :: _ :: _ :: _ =>
+      show -D.eps 0 = -(0 : R)
+      rw [map_zero]
+  stasheff := fun xs => by
+    match xs with
+    | [] =>
+      show D.d 0 + 0 = 0
+      rw [map_zero, add_zero]
+    | [x] =>
+      show D.eps 0 * x + (D.d (D.d x) + (D.eps (-D.eps x) * 0 + 0)) = 0
+      rw [D.d_d, map_zero]
+      simp
+    | [x, y] =>
+      show 0 + (D.eps (D.d x) * y + (D.d (D.eps x * y) +
+        (0 + (D.eps (-D.eps x) * D.d y + (0 + 0))))) = 0
+      rw [D.leibniz, D.d_eps, D.eps_eps, map_neg, D.eps_eps]
+      noncomm_ring
+    | [x, y, z] =>
+      show 0 + (0 + (D.eps (D.eps x * y) * z + (D.d 0 + (0 + (0 +
+        (D.eps (-D.eps x) * (D.eps y * z) + (0 + (0 + (0 + 0))))))))) = 0
+      rw [map_mul, D.eps_eps, map_neg, D.eps_eps, map_zero]
+      noncomm_ring
+    | w :: x :: y :: z :: xs =>
+      refine List.sum_eq_zero fun t ht => ?_
+      obtain ⟨c, hc, rfl⟩ := List.mem_map.1 ht
+      have hl := _root_.congrArg List.length (append_of_mem_cuts₃ hc)
+      simp only [List.length_append, List.length_cons] at hl
+      by_cases h1 : c.2.1.length = 1 ∨ c.2.1.length = 2
+      · refine D.b_of_length ?_ ?_ <;>
+          simp only [List.length_append, List.length_cons, List.length_map] <;> omega
+      · rw [D.b_of_length (fun h => h1 (.inl h)) (fun h => h1 (.inr h))]
+        match h : c.1, h' : c.2.2 with
+        | [], [] => exact map_zero D.d
+        | [], [v] =>
+          show D.eps 0 * v = 0
+          rw [map_zero, zero_mul]
+        | [v], [] => exact mul_zero _
+        | [], _ :: _ :: _ => rfl
+        | [_], _ :: _ => rfl
+        | [_, _], _ => rfl
+        | _ :: _ :: _ :: _, _ => rfl
+
+end DGRing
+
+/-! ### A triple product -/
+
+/-- The product of three arguments `(0, x₁ y₁ z₁)` on pairs of integers modulo 2. -/
+def tripleMul : List (ZMod 2 × ZMod 2) → ZMod 2 × ZMod 2
+  | [x, y, z] => (0, x.1 * y.1 * z.1)
+  | _ => 0
+
+theorem tripleMul_fst (xs : List (ZMod 2 × ZMod 2)) : (tripleMul xs).1 = 0 := by
+  match xs with
+  | [] => rfl
+  | [_] => rfl
+  | [_, _] => rfl
+  | [_, _, _] => rfl
+  | _ :: _ :: _ :: _ :: _ => rfl
+
+theorem tripleMul_zero_fst (p s : List (ZMod 2 × ZMod 2)) (x : ZMod 2 × ZMod 2) (hx : x.1 = 0) :
+    tripleMul (p ++ x :: s) = 0 := by
+  match p, s with
+  | [], [] => rfl
+  | [], [_] => rfl
+  | [], [y, z] => exact Prod.ext rfl (by show x.1 * y.1 * z.1 = 0; rw [hx, zero_mul, zero_mul])
+  | [], _ :: _ :: _ :: _ => rfl
+  | [_], [] => rfl
+  | [y], [z] => exact Prod.ext rfl (by show y.1 * x.1 * z.1 = 0; rw [hx, mul_zero, zero_mul])
+  | [_], _ :: _ :: _ => rfl
+  | [y, z], [] => exact Prod.ext rfl (by show y.1 * z.1 * x.1 = 0; rw [hx, mul_zero])
+  | [_, _], _ :: _ => rfl
+  | [_, _, _], _ => rfl
+  | _ :: _ :: _ :: _ :: _, _ => rfl
+
+/-- An A-infinity algebra in which `b₁` and `b₂` are zero and `b₃` isn't. -/
+def tripleProduct : StasheffAlgebra (ZMod 2 × ZMod 2) where
+  sgn := AddMonoidHom.id _
+  sgn_sgn := fun _ => rfl
+  b := tripleMul
+  b_nil := rfl
+  b_add := fun p x y s => by
+    match p, s with
+    | [], [] => exact (add_zero 0).symm
+    | [], [_] => exact (add_zero 0).symm
+    | [], [u, v] => exact Prod.ext rfl (by
+        show (x.1 + y.1) * u.1 * v.1 = x.1 * u.1 * v.1 + y.1 * u.1 * v.1
+        rw [add_mul, add_mul])
+    | [], _ :: _ :: _ :: _ => exact (add_zero 0).symm
+    | [_], [] => exact (add_zero 0).symm
+    | [u], [v] => exact Prod.ext rfl (by
+        show u.1 * (x.1 + y.1) * v.1 = u.1 * x.1 * v.1 + u.1 * y.1 * v.1
+        rw [mul_add, add_mul])
+    | [_], _ :: _ :: _ => exact (add_zero 0).symm
+    | [u, v], [] => exact Prod.ext rfl (mul_add (u.1 * v.1) x.1 y.1)
+    | [_, _], _ :: _ => exact (add_zero 0).symm
+    | [_, _, _], _ => exact (add_zero 0).symm
+    | _ :: _ :: _ :: _ :: _, _ => exact (add_zero 0).symm
+  b_sgn := fun xs => by
+    rw [show xs.map (AddMonoidHom.id (ZMod 2 × ZMod 2)) = xs from List.map_id xs]
+    generalize tripleMul xs = t
+    revert t
+    decide
+  stasheff := fun xs => List.sum_eq_zero fun t ht => by
+    obtain ⟨c, -, rfl⟩ := List.mem_map.1 ht
+    exact tripleMul_zero_fst _ _ _ (tripleMul_fst _)
+
+/-- Its products don't come from an `AInfinityAlgebra`, whatever the unit: there all products are
+iterated binary ones, and here the binary product is zero. -/
+theorem tripleProduct_not_strict :
+    ¬ ∃ S : AInfinityAlgebra (ZMod 2 × ZMod 2), S.mul = tripleProduct.b := by
+  rintro ⟨S, hS⟩
+  have h := S.mul_cons (1, 0) [(1, 0), (1, 0)]
+  rw [hS] at h
+  exact absurd h (by decide)
 
 end Algebra
 
