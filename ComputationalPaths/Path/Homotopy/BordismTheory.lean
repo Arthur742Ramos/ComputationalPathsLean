@@ -14,12 +14,14 @@ spaces would be bordant.  So the bordism relation is taken over a `ManifoldClass
 says which spaces count as closed manifolds and as compact manifolds with boundary.  A
 bordism from `M` to `N` is a compact `W` in the class whose boundary is `M ⊔ N`.  For
 compact topological manifolds the closure conditions of a `ManifoldClass` are standard
-(gluing uses collars); that is not proved here.
+(gluing uses collars); that is not proved here.  Smooth structures are not recorded.
 
 The example `finitePoints` is the case of finite sets of points, where a compact
 1-manifold is known through its boundary: an even number of points.  There two sets are
 bordant exactly when their sizes have the same parity (`finitePoints_bordant_iff`), and the
-class of a point is a nonzero element of order two (`pointClass_ne_zero`).
+class of a point is a nonzero element of order two (`pointClass_ne_zero`).  With signs on the
+points, two sets are oriented bordant exactly when they have the same number of points
+counted with sign (`finitePoints_orientedBordant_iff`).
 
 ## Key Results
 
@@ -75,17 +77,6 @@ structure ManifoldWithBoundary where
   dim : Nat
 
 attribute [instance] ManifoldWithBoundary.top ManifoldWithBoundary.boundaryTop
-
-/-- A closed manifold has no boundary. -/
-structure ClosedManifold extends Manifold.{u} where
-  /-- The number of boundary components. -/
-  boundaryComponents : Nat
-  /-- Closedness: the manifold has no boundary, a vanishing computational path. -/
-  closed : Path boundaryComponents 0
-
-/-- The dimension of a closed manifold. -/
-noncomputable def ClosedManifold.dimension (M : ClosedManifold.{u}) : Nat :=
-  M.dim
 
 /-! ## Cylinders, gluing and disjoint unions -/
 
@@ -174,6 +165,15 @@ structure ManifoldClass where
   /-- A disjoint union of compact manifolds of the same dimension is compact. -/
   sum_compact : ∀ {W₁ W₂ : ManifoldWithBoundary.{u}}, W₁.dim = W₂.dim →
     compact W₁ → compact W₂ → compact (disjointUnionWithBoundary W₁ W₂)
+
+/-- A closed manifold of the class `𝒢`. -/
+structure ClosedManifold (𝒢 : ManifoldClass.{u}) extends Manifold.{u} where
+  /-- It is one of the closed manifolds of the class. -/
+  closed : 𝒢.closed toManifold
+
+/-- The dimension of a closed manifold. -/
+noncomputable def ClosedManifold.dimension {𝒢 : ManifoldClass.{u}} (M : ClosedManifold 𝒢) : Nat :=
+  M.dim
 
 /-! ## Bordism Data -/
 
@@ -398,47 +398,47 @@ end BordismGroup
 
 /-! ## Oriented Bordism -/
 
-/-- Orientation data for a manifold: a locally constant sign at every point.  For a set of
-points this is the orientation itself; in higher dimensions it compares the orientation
-with a fixed reference one. -/
-structure OrientedManifold extends Manifold.{u} where
-  /-- The sign at each point. -/
-  orientation : carrier → Bool
-  /-- The sign is locally constant. -/
-  orientation_continuous : Continuous orientation
+/-- What the orientations of a manifold are, and which of them a compact manifold induces on
+its boundary.  A manifold with no orientations is not orientable. -/
+structure OrientedClass where
+  /-- The orientations of a manifold. -/
+  Orientation : Manifold.{u} → Type u
+  /-- The opposite orientation. -/
+  opposite : ∀ {M : Manifold.{u}}, Orientation M → Orientation M
+  /-- Reversing twice changes nothing. -/
+  opposite_opposite : ∀ {M : Manifold.{u}} (o : Orientation M), opposite (opposite o) = o
+  /-- `bounds W e o o'` says that `W` has an orientation whose boundary orientation is
+  carried by `e` to `o` on `M` and to `o'` on `N`. -/
+  bounds : ∀ {M N : Manifold.{u}} (W : ManifoldWithBoundary.{u}),
+    (W.boundary ≃ₜ M.carrier ⊕ N.carrier) → Orientation M → Orientation N → Prop
 
-/-- Which signs on the boundary come from an orientation of a compact manifold. -/
-def OrientedClass : Type (u + 1) :=
-  (W : ManifoldWithBoundary.{u}) → (W.boundary → Bool) → Prop
+/-- A manifold with an orientation. -/
+structure OrientedManifold (𝒪 : OrientedClass.{u}) extends Manifold.{u} where
+  /-- The orientation. -/
+  orientation : 𝒪.Orientation toManifold
 
-/-- Oriented bordism data: the boundary of the cobordism is `M` with its orientation and
-`N` with the opposite one. -/
-structure OrientedBordism (𝒢 : ManifoldClass.{u}) (𝒪 : OrientedClass.{u})
-    (M N : OrientedManifold.{u}) extends Bordism 𝒢 M.toManifold N.toManifold where
-  /-- The sign at each boundary point. -/
-  boundarySign : cobordism.boundary → Bool
-  /-- It comes from an orientation of the cobordism. -/
-  oriented : 𝒪 cobordism boundarySign
-  /-- It agrees with the orientation of `M`. -/
-  sign_left : ∀ x, boundarySign (boundaryHomeo.symm (.inl x)) = M.orientation x
-  /-- It is opposite to the orientation of `N`. -/
-  sign_right : ∀ x, boundarySign (boundaryHomeo.symm (.inr x)) = !N.orientation x
+/-- Oriented bordism data: the oriented boundary of the cobordism is `M` with its
+orientation and `N` with the opposite one. -/
+structure OrientedBordism (𝒢 : ManifoldClass.{u}) {𝒪 : OrientedClass.{u}}
+    (M N : OrientedManifold 𝒪) extends Bordism 𝒢 M.toManifold N.toManifold where
+  /-- The boundary orientation is that of `M` and the opposite of that of `N`. -/
+  oriented : 𝒪.bounds cobordism boundaryHomeo M.orientation (𝒪.opposite N.orientation)
 
 /-- Representatives of oriented bordism classes. -/
-structure OrientedBordismClass (n : Nat) where
-  representative : OrientedManifold.{u}
+structure OrientedBordismClass (𝒪 : OrientedClass.{u}) (n : Nat) where
+  representative : OrientedManifold 𝒪
   dim_eq : representative.dim = n
 
 /-- Oriented bordism relation. -/
 noncomputable def orientedBordismRel (𝒢 : ManifoldClass.{u}) (𝒪 : OrientedClass.{u}) (n : Nat) :
-    OrientedBordismClass.{u} n → OrientedBordismClass.{u} n → Prop :=
-  fun c₁ c₂ => Nonempty (OrientedBordism 𝒢 𝒪 c₁.representative c₂.representative)
+    OrientedBordismClass 𝒪 n → OrientedBordismClass 𝒪 n → Prop :=
+  fun c₁ c₂ => Nonempty (OrientedBordism 𝒢 c₁.representative c₂.representative)
 
-/-- Oriented bordism group: closed oriented manifolds up to the equivalence relation
-generated by oriented bordism. -/
+/-- The underlying type of the oriented bordism group: closed oriented manifolds up to the
+equivalence relation generated by oriented bordism.  Its addition is not defined here. -/
 def OrientedBordismGroup (𝒢 : ManifoldClass.{u}) (𝒪 : OrientedClass.{u}) (n : Nat) :
     Type (u + 1) :=
-  Quot fun c₁ c₂ : { c : OrientedBordismClass.{u} n // 𝒢.closed c.representative.toManifold } =>
+  Quot fun c₁ c₂ : { c : OrientedBordismClass 𝒪 n // 𝒢.closed c.representative.toManifold } =>
     orientedBordismRel 𝒢 𝒪 n c₁.1 c₂.1
 
 /-! ## Thom Spectrum -/
@@ -479,7 +479,7 @@ noncomputable def product_dim_path {m n : Nat}
       (m + n) :=
   Path.stepChain (bordismClassProduct c₁ c₂).dim_eq
 
-/-- Product with the point is identity up to dimension. -/
+/-- The point, as a manifold of dimension zero. -/
 noncomputable def bordismClassPoint : BordismClass.{u} 0 where
   representative := { carrier := PUnit, dim := 0 }
   dim_eq := rfl
@@ -525,7 +525,8 @@ structure EulerChar (M : Manifold.{u}) where
   chi : Int
 
 /-- The parity of the Euler characteristic is a bordism invariant (abstract version).  The
-Euler characteristic itself is not: two copies of any closed manifold bound. -/
+Euler characteristic itself is not: two points bound an arc, but their Euler characteristic
+is 2. -/
 structure EulerCharBordismInvariant (𝒢 : ManifoldClass.{u}) (n : Nat) where
   /-- The Euler characteristic for each class. -/
   chi : BordismClass.{u} n → Int
@@ -569,26 +570,31 @@ noncomputable def manifoldProduct_dim_path (M N : Manifold.{u}) :
 
 section FinitePoints
 
-/-- Finite sets of points, in dimension 0.  A compact manifold of dimension 1 is a finite
-union of arcs and circles, so it is known here through its boundary: a finite set with an
-even number of points.  In every other dimension only empty sets occur. -/
+/-- Finite discrete spaces, in dimension 0.  A compact manifold of dimension 1 is a finite
+union of arcs and circles, so it is known here through its boundary: a finite discrete
+space with an even number of points.  In every other dimension only
+empty boundaries and empty closed manifolds occur. -/
 def finitePoints : ManifoldClass.{u} where
-  closed := fun M => Finite M.carrier ∧ (M.dim = 0 ∨ IsEmpty M.carrier)
+  closed := fun M => Finite M.carrier ∧ DiscreteTopology M.carrier ∧
+    (M.dim = 0 ∨ IsEmpty M.carrier)
   compact := fun W => Finite W.boundary ∧ Even (Nat.card W.boundary) ∧
-    (W.dim = 1 ∨ IsEmpty W.boundary)
+    DiscreteTopology W.boundary ∧ (W.dim = 1 ∨ IsEmpty W.boundary)
   empty_closed := fun _ =>
-    ⟨inferInstanceAs (Finite PEmpty), Or.inr (inferInstanceAs (IsEmpty PEmpty))⟩
+    ⟨inferInstanceAs (Finite PEmpty), inferInstanceAs (DiscreteTopology PEmpty),
+      Or.inr (inferInstanceAs (IsEmpty PEmpty))⟩
   sum_closed := by
-    rintro M N h ⟨hM, hM'⟩ ⟨hN, hN'⟩
-    refine ⟨inferInstanceAs (Finite (M.carrier ⊕ N.carrier)), ?_⟩
+    rintro M N h ⟨hM, tM, hM'⟩ ⟨hN, tN, hN'⟩
+    refine ⟨inferInstanceAs (Finite (M.carrier ⊕ N.carrier)),
+      inferInstanceAs (DiscreteTopology (M.carrier ⊕ N.carrier)), ?_⟩
     rcases hM' with h0 | hM'
     · exact Or.inl h0
     rcases hN' with h0 | hN'
     · exact Or.inl (h.trans h0)
     · exact Or.inr (inferInstanceAs (IsEmpty (M.carrier ⊕ N.carrier)))
   cylinder_compact := by
-    rintro M ⟨hM, hM'⟩
-    refine ⟨inferInstanceAs (Finite (M.carrier ⊕ M.carrier)), ?_, ?_⟩
+    rintro M ⟨hM, tM, hM'⟩
+    refine ⟨inferInstanceAs (Finite (M.carrier ⊕ M.carrier)), ?_,
+      inferInstanceAs (DiscreteTopology (M.carrier ⊕ M.carrier)), ?_⟩
     · change Even (Nat.card (M.carrier ⊕ M.carrier))
       rw [Nat.card_sum]
       exact ⟨_, rfl⟩
@@ -596,13 +602,18 @@ def finitePoints : ManifoldClass.{u} where
       · exact Or.inl (_root_.congrArg Nat.succ h0)
       · exact Or.inr (inferInstanceAs (IsEmpty (M.carrier ⊕ M.carrier)))
   glue_compact := by
-    rintro M N P W₁ W₂ e₁ e₂ hd ⟨h₁, hc₁, hd₁⟩ ⟨h₂, hc₂, hd₂⟩
+    rintro M N P W₁ W₂ e₁ e₂ hd ⟨h₁, hc₁, t₁, hd₁⟩ ⟨h₂, hc₂, t₂, hd₂⟩
     have f₁ : Finite (M.carrier ⊕ N.carrier) := Finite.of_equiv _ e₁.toEquiv
     have f₂ : Finite (N.carrier ⊕ P.carrier) := Finite.of_equiv _ e₂.toEquiv
     have hM : Finite M.carrier := Finite.of_injective (Sum.inl (β := N.carrier)) Sum.inl_injective
     have hN : Finite N.carrier := Finite.of_injective (Sum.inr (α := M.carrier)) Sum.inr_injective
     have hP : Finite P.carrier := Finite.of_injective (Sum.inr (α := N.carrier)) Sum.inr_injective
-    refine ⟨inferInstanceAs (Finite (M.carrier ⊕ P.carrier)), ?_, ?_⟩
+    have tM : DiscreteTopology M.carrier :=
+      (e₁.symm.isEmbedding.comp Topology.IsEmbedding.inl).discreteTopology
+    have tP : DiscreteTopology P.carrier :=
+      (e₂.symm.isEmbedding.comp Topology.IsEmbedding.inr).discreteTopology
+    refine ⟨inferInstanceAs (Finite (M.carrier ⊕ P.carrier)), ?_,
+      inferInstanceAs (DiscreteTopology (M.carrier ⊕ P.carrier)), ?_⟩
     · change Even (Nat.card (M.carrier ⊕ P.carrier))
       rw [Nat.card_congr e₁.toEquiv, Nat.card_sum] at hc₁
       rw [Nat.card_congr e₂.toEquiv, Nat.card_sum] at hc₂
@@ -618,8 +629,9 @@ def finitePoints : ManifoldClass.{u} where
       · exact hd₁.elim (e₁.symm (.inl x))
       · exact hd₂.elim (e₂.symm (.inr x))
   sum_compact := by
-    rintro W₁ W₂ hd ⟨h₁, hc₁, hd₁⟩ ⟨h₂, hc₂, hd₂⟩
-    refine ⟨inferInstanceAs (Finite (W₁.boundary ⊕ W₂.boundary)), ?_, ?_⟩
+    rintro W₁ W₂ hd ⟨h₁, hc₁, t₁, hd₁⟩ ⟨h₂, hc₂, t₂, hd₂⟩
+    refine ⟨inferInstanceAs (Finite (W₁.boundary ⊕ W₂.boundary)), ?_,
+      inferInstanceAs (DiscreteTopology (W₁.boundary ⊕ W₂.boundary)), ?_⟩
     · change Even (Nat.card (W₁.boundary ⊕ W₂.boundary))
       rw [Nat.card_sum]
       exact hc₁.add hc₂
@@ -636,6 +648,8 @@ theorem finitePoints_bordant_iff {c₁ c₂ : BordismClass.{u} 0}
       Nat.card c₁.representative.carrier % 2 = Nat.card c₂.representative.carrier % 2 := by
   have f₁ := h₁.1
   have f₂ := h₂.1
+  have t₁ := h₁.2.1
+  have t₂ := h₂.2.1
   constructor
   · rintro ⟨b⟩
     have hc := b.compact.2.1
@@ -649,7 +663,8 @@ theorem finitePoints_bordant_iff {c₁ c₂ : BordismClass.{u} 0}
         inclusion := id
         inclusion_continuous := continuous_id
         dim := 1 }
-      compact := ⟨inferInstanceAs (Finite (_ ⊕ _)), ?_, Or.inl rfl⟩
+      compact := ⟨inferInstanceAs (Finite (_ ⊕ _)), ?_,
+        inferInstanceAs (DiscreteTopology (_ ⊕ _)), Or.inl rfl⟩
       boundaryHomeo := Homeomorph.refl _
       dim_eq := c₁.dim_eq.trans c₂.dim_eq.symm
       cobordism_dim := by rw [c₁.dim_eq] }⟩
@@ -659,7 +674,7 @@ theorem finitePoints_bordant_iff {c₁ c₂ : BordismClass.{u} 0}
 
 /-- A point is a closed manifold of this class. -/
 theorem point_closed : finitePoints.closed bordismClassPoint.{u}.representative :=
-  ⟨inferInstanceAs (Finite PUnit), Or.inl rfl⟩
+  ⟨inferInstanceAs (Finite PUnit), inferInstanceAs (DiscreteTopology PUnit), Or.inl rfl⟩
 
 /-- The class of a point. -/
 noncomputable def pointClass : BordismGroup finitePoints.{u} 0 := .mk bordismClassPoint point_closed
@@ -704,40 +719,119 @@ noncomputable def finitePointsEuler : EulerCharBordismInvariant finitePoints.{u}
     rw [if_pos f₁, if_pos f₂]
     omega)
 
-/-- An arc has one positive and one negative end, so the signs on the boundary of a compact
-oriented 1-manifold cancel. -/
-def finitePointsOriented : OrientedClass.{u} := fun W s =>
-  Nat.card { b : W.boundary // s b = true } = Nat.card { b : W.boundary // s b = false }
+/-- The number of points with the sign `s`. -/
+noncomputable def signCount {X : Type u} (o : X → Bool) (s : Bool) : Nat :=
+  Nat.card { x // o x = s }
+
+/-- Every point has one of the two signs. -/
+theorem signCount_add {X : Type u} [Finite X] (o : X → Bool) :
+    signCount o true + signCount o false = Nat.card X := by
+  have e : { x // o x = true } ⊕ { x // o x = false } ≃ X :=
+    (Equiv.sumCongr (Equiv.refl _) (Equiv.subtypeEquivRight (by simp))).trans
+      (Equiv.sumCompl fun x => o x = true)
+  rw [signCount, signCount, ← Nat.card_sum, Nat.card_congr e]
+
+/-- Reversing all signs exchanges the two numbers. -/
+theorem signCount_not {X : Type u} (o : X → Bool) (s : Bool) :
+    signCount (fun x => !o x) s = signCount o (!s) :=
+  Nat.card_congr (Equiv.subtypeEquivRight (by cases s <;> simp))
+
+/-- An orientation of a set of points is a sign at each point.  An arc has one positive and
+one negative end, so the signs on the boundary of a compact oriented 1-manifold cancel. -/
+def finitePointsOriented : OrientedClass.{u} where
+  Orientation := fun M => M.carrier → Bool
+  opposite := fun o x => !o x
+  opposite_opposite := fun o => funext fun x => Bool.not_not (o x)
+  bounds := fun _ _ o o' =>
+    signCount o true + signCount o' true = signCount o false + signCount o' false
+
+/-- The number of points counted with sign. -/
+noncomputable def signedCount {n : Nat} (c : OrientedBordismClass finitePointsOriented.{u} n) :
+    Int :=
+  (signCount c.representative.orientation true : Int) -
+    signCount c.representative.orientation false
+
+/-- Two finite sets of signed points are oriented bordant exactly when they have the same
+number of points counted with sign. -/
+theorem finitePoints_orientedBordant_iff
+    {c₁ c₂ : OrientedBordismClass finitePointsOriented.{u} 0}
+    (h₁ : finitePoints.closed c₁.representative.toManifold)
+    (h₂ : finitePoints.closed c₂.representative.toManifold) :
+    orientedBordismRel finitePoints finitePointsOriented 0 c₁ c₂ ↔
+      signedCount c₁ = signedCount c₂ := by
+  have hp : signCount (finitePointsOriented.opposite c₂.representative.orientation) true =
+      signCount c₂.representative.orientation false := signCount_not _ _
+  have hn : signCount (finitePointsOriented.opposite c₂.representative.orientation) false =
+      signCount c₂.representative.orientation true := signCount_not _ _
+  constructor
+  · rintro ⟨b⟩
+    have h : signCount _ _ + signCount _ _ = signCount _ _ + signCount _ _ := b.oriented
+    rw [hp, hn] at h
+    unfold signedCount
+    omega
+  · intro h
+    have f₁ := h₁.1
+    have f₂ := h₂.1
+    have hc₁ := signCount_add c₁.representative.orientation
+    have hc₂ := signCount_add c₂.representative.orientation
+    unfold signedCount at h
+    obtain ⟨b⟩ := (finitePoints_bordant_iff
+      (c₁ := ⟨c₁.representative.toManifold, c₁.dim_eq⟩)
+      (c₂ := ⟨c₂.representative.toManifold, c₂.dim_eq⟩) h₁ h₂).mpr (by
+        change Nat.card c₁.representative.carrier % 2 = Nat.card c₂.representative.carrier % 2
+        omega)
+    refine ⟨{ toBordism := b, oriented := ?_ }⟩
+    change signCount _ _ + signCount _ _ = signCount _ _ + signCount _ _
+    rw [hp, hn]
+    omega
 
 /-- A point with the given sign. -/
-def signedPoint (s : Bool) : OrientedBordismClass.{u} 0 where
-  representative :=
-    { carrier := PUnit, dim := 0, orientation := fun _ => s,
-      orientation_continuous := continuous_const }
+def signedPoint (s : Bool) : OrientedBordismClass finitePointsOriented.{u} 0 where
+  representative := { carrier := PUnit, dim := 0, orientation := fun _ => s }
   dim_eq := rfl
+
+/-- The positive point counts `1`. -/
+theorem signedCount_positive : signedCount (signedPoint.{u} true) = 1 := by
+  have h₁ : signCount (fun _ : PUnit.{u + 1} => true) true = 1 := by simp [signCount]
+  have h₀ : signCount (fun _ : PUnit.{u + 1} => true) false = 0 := by simp [signCount]
+  change (signCount (fun _ : PUnit.{u + 1} => true) true : Int) -
+    signCount (fun _ : PUnit.{u + 1} => true) false = 1
+  rw [h₁, h₀]
+  rfl
+
+/-- The negative point counts `-1`. -/
+theorem signedCount_negative : signedCount (signedPoint.{u} false) = -1 := by
+  have h₁ : signCount (fun _ : PUnit.{u + 1} => false) true = 0 := by simp [signCount]
+  have h₀ : signCount (fun _ : PUnit.{u + 1} => false) false = 1 := by simp [signCount]
+  change (signCount (fun _ : PUnit.{u + 1} => false) true : Int) -
+    signCount (fun _ : PUnit.{u + 1} => false) false = -1
+  rw [h₁, h₀]
+  rfl
 
 /-- The positive and the negative point are not oriented bordant, although the points
 without signs are bordant. -/
 theorem signedPoint_not_bordant :
     ¬ orientedBordismRel finitePoints finitePointsOriented 0
       (signedPoint.{u} true) (signedPoint false) := by
-  rintro ⟨b⟩
-  have hs : ∀ y, b.boundarySign y = true := by
-    intro y
-    obtain ⟨x, rfl⟩ := b.boundaryHomeo.symm.surjective y
-    rcases x with x | x
-    · exact b.sign_left x
-    · exact b.sign_right x
-  have := b.compact.1
-  have h0 : IsEmpty { y : b.cobordism.boundary // b.boundarySign y = false } :=
-    ⟨fun y => absurd ((hs y.1).symm.trans y.2) (by decide)⟩
-  have h1 : Nonempty { y : b.cobordism.boundary // b.boundarySign y = true } :=
-    ⟨⟨b.boundaryHomeo.symm (.inl PUnit.unit), hs _⟩⟩
-  have h := b.oriented
-  change Nat.card _ = Nat.card _ at h
-  have hz : Nat.card { y // b.boundarySign y = false } = 0 := Nat.card_of_isEmpty
-  have hp : 0 < Nat.card { y // b.boundarySign y = true } := Nat.card_pos
-  omega
+  rw [finitePoints_orientedBordant_iff point_closed point_closed, signedCount_positive,
+    signedCount_negative]
+  decide
+
+/-- The class of a point with the given sign. -/
+def signedPointClass (s : Bool) :
+    OrientedBordismGroup finitePoints.{u} finitePointsOriented 0 :=
+  Quot.mk _ ⟨signedPoint s, point_closed⟩
+
+/-- The positive and the negative point have different oriented bordism classes. -/
+theorem signedPointClass_ne : signedPointClass.{u} true ≠ signedPointClass false := by
+  intro h
+  have hc := _root_.congrArg (Quot.lift
+    (fun c : { c : OrientedBordismClass finitePointsOriented.{u} 0 //
+      finitePoints.closed c.representative.toManifold } => signedCount c.1)
+    fun c₁ c₂ hr => (finitePoints_orientedBordant_iff c₁.2 c₂.2).mp hr) h
+  change signedCount (signedPoint true) = signedCount (signedPoint false) at hc
+  rw [signedCount_positive, signedCount_negative] at hc
+  exact absurd hc (by decide)
 
 end FinitePoints
 
