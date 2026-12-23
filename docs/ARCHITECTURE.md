@@ -77,8 +77,11 @@ quotients are noncontractible, and no `SimpleEquiv` bridge exists.
 `Path/TypeTheory/TypedPath/` is a separate typed calculus of path terms with
 products and functions over an arbitrary graph, where `PathEq` is not total.
 `embed_eq_iff` and `embed_full` prove that its closed paths between base points
-are the base paths up to the groupoid laws. These are statements about
-`PathEq`, not about `RwEq` or `PathRwQuot`.
+are the base paths up to the groupoid laws. `PathEq.coherence` proves that any
+two beta-eta computations between the same points are equal. It follows from two
+triangle rules, `pair_triangle` and `lam_triangle`, and the naturality rules, and
+`Independence.lean` shows that neither triangle follows from the other rules.
+These are statements about `PathEq`, not about `RwEq` or `PathRwQuot`.
 
 ### Layer E: Extended domain ecosystems
 

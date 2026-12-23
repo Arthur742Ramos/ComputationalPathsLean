@@ -106,6 +106,11 @@ Representative results and modules include:
 - `ComputationalPaths/Path/TypeTheory/MetadataRepair.lean` (universal setoid
   repair, projection/kernel and `PathRwQuot`/K criteria, raw-vs-`RwEq` traces,
   and genuine-vs-synthetic circle/torus no-bridge theorems)
+- `ComputationalPaths/Path/TypeTheory/TypedPath/` (a typed calculus of path terms
+  with products and functions over a graph, where distinct loops stay distinct.
+  Any two beta-eta computations between the same points are equal
+  (`PathEq.coherence`), derived from two local triangles, neither of which
+  follows from the other rules)
 - `ComputationalPaths/Path/Algebra/CertifiedIntegerMatrixPreimage.lean`
   (validated integer-matrix certificates, complete affine solution sets, and
   explicit obstructions)
