@@ -188,12 +188,22 @@ noncomputable def toFloerHomologyPathData (h : Gen →+ Gen)
   continuation := F.continuation
   pss := AddMonoidHom.id Gen
   pssHomotopy := h
+  pssInverse := AddMonoidHom.id Gen
+  pssLeftHomotopy := 0
+  pssRightHomotopy := 0
   actionLevel := F.actionLevel
   morseSquarePath := F.differentialSquarePath
   differentialSquarePath := F.differentialSquarePath
   continuationChainPath := F.continuationChainPath
   pssChainPath := fun _ => Path.refl _
   continuationPSSPath := hh
+  pssInverseChainPath := fun _ => Path.refl _
+  pssLeftPath := fun x => Path.stepChain (by
+    show x = x + F.differential 0 + 0
+    rw [map_zero, add_zero, add_zero])
+  pssRightPath := fun x => Path.stepChain (by
+    show x = x + F.differential 0 + 0
+    rw [map_zero, add_zero, add_zero])
   filtrationPath := F.actionFiltrationPath
 
 /-- A continuation map that is homotopic to the identity is the identity on homology. -/

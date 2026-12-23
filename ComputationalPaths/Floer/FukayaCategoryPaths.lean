@@ -53,7 +53,8 @@ inductive FukayaStep : Type
 
 /-- The operations `μ₁`, `μ₂`, `μ₃` of a Fukaya category with coefficients of characteristic 2,
 and the first three A∞ relations. Composites are written in the order of the arrows. The units
-are strict for `μ₂`. -/
+are strict for `μ₂`. For strict units in the usual sense `μ₃` would also have to vanish if one of
+its arguments is a unit; this isn't required. -/
 structure FukayaCategoryPathData (Obj : Type v) (Mor : Obj → Obj → Type u)
     [∀ X Y, AddCommGroup (Mor X Y)] where
   idMor : (X : Obj) → Mor X X
