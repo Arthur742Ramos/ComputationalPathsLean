@@ -142,18 +142,16 @@ theorem productTrace_normalizes
       cases step with
       | inl ey =>
           rcases ey with ⟨e, y⟩
-          exact
-            (ScopedRwEq.symm (ScopedRwEq.trans_refl
-              (P := productScopedPresentation P Q)
-              (GeometricTrace.single (S := (ProductSystem S T).toGeometricStepSystem)
-                (Sum.inl (e, y)))))
+          -- The factor map sends a primitive edge to a primitive edge by definition.
+          exact ScopedRwEq.symm (ScopedRwEq.trans_refl (P := productScopedPresentation P Q)
+            (GeometricTrace.single (S := (ProductSystem S T).toGeometricStepSystem)
+              (Sum.inl (e, y))))
       | inr xf =>
           rcases xf with ⟨x, f⟩
-          exact
-            (ScopedRwEq.symm (ScopedRwEq.refl_trans
-              (P := productScopedPresentation P Q)
-              (GeometricTrace.single (S := (ProductSystem S T).toGeometricStepSystem)
-                (Sum.inr (x, f)))))
+          -- The factor map sends a primitive edge to a primitive edge by definition.
+          exact ScopedRwEq.symm (ScopedRwEq.refl_trans (P := productScopedPresentation P Q)
+            (GeometricTrace.single (S := (ProductSystem S T).toGeometricStepSystem)
+              (Sum.inr (x, f))))
   | trans p q ihp ihq =>
       have hpre := ScopedRwEq.trans_congr ihp ihq
       have hswap : ScopedRwEq (productScopedPresentation P Q)

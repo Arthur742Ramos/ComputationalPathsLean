@@ -653,15 +653,6 @@ theorem systemMapComp_mapTrace
     cases ha
     cases hb
     rfl
-  have castTrace_irrel : ∀ {X : Type u'} [TopologicalSpace X]
-      {SX : ContinuousGeometricStepSystem X Step'}
-      {a b a' b' : X}
-      (t : GeometricTrace SX.toGeometricStepSystem a b)
-      (ha ha' : a' = a) (hb hb' : b' = b),
-      ContinuousGeometricStepSystemMap.castTrace ha hb t =
-        ContinuousGeometricStepSystemMap.castTrace ha' hb' t := by
-    intro X _ SX a b a' b' t ha ha' hb hb'
-    congr
   have castTrace_cast : ∀ {a b a' b' a'' b'' : C}
       (t : GeometricTrace U.toGeometricStepSystem a b)
       (ha : a' = a) (hb : b' = b)
@@ -676,13 +667,6 @@ theorem systemMapComp_mapTrace
     cases ha'
     cases hb'
     rfl
-  have castTrace_irrel_U : ∀ {a b a' b' : C}
-      (t : GeometricTrace U.toGeometricStepSystem a b)
-      (ha ha' : a' = a) (hb hb' : b' = b),
-      ContinuousGeometricStepSystemMap.castTrace ha hb t =
-        ContinuousGeometricStepSystemMap.castTrace ha' hb' t := by
-    intro a b a' b' t ha ha' hb hb'
-    congr
   induction t with
   | refl a => rfl
   | single s =>

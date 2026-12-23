@@ -197,6 +197,7 @@ private theorem primitiveSwapSingleSingle
       (.trans
         ((verticalSystemMap S T (S.src e)).mapTrace (.single f))
         ((horizontalSystemMap S T (T.tgt f)).mapTrace (.single e))) :=
+  -- The factor maps send a primitive edge to a primitive edge by definition.
   ScopedRwEq.generator (P := primitiveProductPresentation P Q)
     (PrimitiveProductRule.interchange e f)
 
