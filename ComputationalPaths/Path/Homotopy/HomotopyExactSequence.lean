@@ -8,8 +8,10 @@ for a type-family fibration, reusing the constructions already available in
 ## Key Results
 
 - `longExactSequencePi1`: the π₁ long exact sequence for a fibration
-- `connectingHomomorphism`: the boundary map in the sequence
-- `exact_at_totalSpace`, `exact_at_base`: Path witnesses of exactness at the middle terms
+- `connectingHomomorphism`: the boundary map in the sequence, a map of pointed sets
+- `exact_at_totalSpace`, `exact_at_base`: Path witnesses that the composites are trivial,
+  which is the half image ⊆ kernel of exactness at the middle terms.  The other half is in
+  the fields `ker_sub_im_E` and `ker_sub_im_B` of `longExactSequencePi1`.
 
 ## References
 
@@ -42,7 +44,7 @@ noncomputable def connectingHomomorphism {B : Type u} {P : B → Type u} (b : B)
     π₁(B, b) → P b :=
   LongExactSequence.connectingHomomorphism (P := P) b x₀
 
-/-- Exactness at the total space term of the π₁ long exact sequence. -/
+/-- The composite at the total space term is trivial (image ⊆ kernel). -/
 noncomputable def exact_at_totalSpace {B : Type u} {P : B → Type u} (b : B) (x₀ : P b) :
     ∀ α : π₁(P b, x₀),
       Path
@@ -52,7 +54,7 @@ noncomputable def exact_at_totalSpace {B : Type u} {P : B → Type u} (b : B) (x
   intro α
   exact Path.stepChain ((longExactSequencePi1 (P := P) b x₀).exact_at_E α)
 
-/-- Exactness at the base term of the π₁ long exact sequence. -/
+/-- The composite at the base term is trivial (image ⊆ kernel). -/
 noncomputable def exact_at_base {B : Type u} {P : B → Type u} (b : B) (x₀ : P b) :
     ∀ β : π₁(Total (P := P), ⟨b, x₀⟩),
       Path

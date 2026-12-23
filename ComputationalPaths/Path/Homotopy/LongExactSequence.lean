@@ -1,17 +1,21 @@
 /-
-# Long Exact Sequence of Homotopy Groups
+# Exact Sequence of a Fibration at the π₁ Level
 
-This module extends `Fibration.lean` with additional long exact sequence
-properties for computational paths. We prove the connecting homomorphism
-is well-defined, derive exactness results, and connect to the loop space
-and fiber sequence machinery.
+This module extends `Fibration.lean` with properties of the sequence
+π₁(F) → π₁(E) → π₁(B) → F of a type family P over B, with F = P b.
 
 ## Key Results
 
-- Connecting homomorphism ∂ is a group homomorphism (on π₁)
-- Exactness at each term of the sequence
-- Naturality of the connecting map
-- Composition of adjacent maps is trivial
+- `connectingMap_trans`: ∂ is compatible with the action of loops on the fiber.
+  It lands in the fiber, which is a set with an action of π₁(B) and not a group, so it
+  is not a homomorphism.
+- `exact_at_totalSpace_iff`, `exact_at_base_iff`: exactness (image = kernel) at π₁(E)
+  and π₁(B).  `exact_at_totalSpace` and `exact_at_base` are the halves im ⊆ ker.
+- `connectingMap_natural`: ∂ is natural for maps of fibrations.
+
+`π₁(A, a)` has one element for every type (`PiOne.eq_id`), so the two exactness
+statements hold for every fibration for a cheap reason as well.  The sequence above π₁
+is not here.
 
 ## References
 
@@ -37,26 +41,30 @@ theorem connectingMap_refl {P : B → Type u} (b : B) (x₀ : P b) :
     connectingMap₁ b x₀ (Path.refl b) = x₀ :=
   connectingMap₁_refl b x₀
 
-/-- The connecting map respects path composition (homomorphism property). -/
+/-- The connecting map turns composition of loops into the action on the fiber:
+`∂(l₁ · l₂)` is `∂(l₁)` moved along `l₂`.  This is not a homomorphism property, because
+the fiber is not a group. -/
 theorem connectingMap_trans {P : B → Type u} (b : B) (x₀ : P b)
     (l₁ l₂ : LoopSpace B b) :
     connectingMap₁ b x₀ (Path.trans l₁ l₂) =
     connectingMap₁ b (connectingMap₁ b x₀ l₁) l₂ :=
   connectingMap₁_trans b x₀ l₁ l₂
 
-/-- Connecting map descends to π₁ (already established in Fibration). -/
+/-- The connecting map on π₁, from `Fibration`.  Despite its name it is a map of pointed
+sets: its values lie in the fiber, which is not a group. -/
 noncomputable def connectingHomomorphism {P : B → Type u} (b : B) (x₀ : P b) :
     π₁(B, b) → P b :=
   connectingMapPi1 b x₀
 
-/-- The connecting homomorphism sends the identity class to x₀. -/
+/-- The connecting map sends the identity class to x₀. -/
 theorem connectingHomomorphism_id {P : B → Type u} (b : B) (x₀ : P b) :
     connectingHomomorphism b x₀ (Quot.mk _ (Path.refl b)) = x₀ :=
   connectingMap_refl b x₀
 
 /-! ## Exactness Properties -/
 
-/-- Exactness at E: the composition proj_* ∘ incl_* is trivial. -/
+/-- Half of exactness at π₁(E): the composite proj_* ∘ incl_* is trivial, so
+im(incl_*) ⊆ ker(proj_*).  See `exact_at_totalSpace_iff` for both halves. -/
 theorem exact_at_totalSpace {P : B → Type u} (b : B) (x₀ : P b) :
     ∀ α : π₁(P b, x₀),
       inducedPi1Map Total.proj ⟨b, x₀⟩
@@ -73,7 +81,8 @@ theorem exact_at_totalSpace {P : B → Type u} (b : B) (x₀ : P b) :
     apply rweq_trans (rweq_symm (rweq_of_eq (Path.congrArg_comp Total.proj (fun x => ⟨b, x⟩) l)))
     exact rweq_congrArg_const b l
 
-/-- Exactness at B: the composition ∂ ∘ proj_* is trivial. -/
+/-- Half of exactness at π₁(B): the composite ∂ ∘ proj_* is trivial, so
+im(proj_*) ⊆ ker(∂).  See `exact_at_base_iff` for both halves. -/
 theorem exact_at_base {P : B → Type u} (b : B) (x₀ : P b) :
     ∀ β : π₁(Total P, ⟨b, x₀⟩),
       connectingMapPi1 b x₀ (inducedPi1Map Total.proj ⟨b, x₀⟩ β) = x₀ := by
@@ -83,14 +92,55 @@ theorem exact_at_base {P : B → Type u} (b : B) (x₀ : P b) :
     simp only [connectingMapPi1, inducedPi1Map, inducedLoopMap, connectingMap₁]
     exact (sigmaSnd l).toEq
 
-/-! ## Naturality of the Long Exact Sequence -/
+/-- **Exactness at π₁(E)**: im(incl_*) = ker(proj_*). -/
+theorem exact_at_totalSpace_iff {P : B → Type u} (b : B) (x₀ : P b)
+    (β : π₁(Total P, ⟨b, x₀⟩)) :
+    inducedPi1Map Total.proj ⟨b, x₀⟩ β = Quot.mk _ (Path.refl b) ↔
+      ∃ α, inducedPi1Map (fun x => (⟨b, x⟩ : Total P)) x₀ α = β := by
+  constructor
+  · exact (longExactSequence b x₀).ker_sub_im_E β
+  · rintro ⟨α, rfl⟩
+    exact exact_at_totalSpace b x₀ α
 
-/-- Naturality: induced map on π₁ is functorial (id). -/
+/-- **Exactness at π₁(B)**: im(proj_*) = ker(∂).  A loop in the base lifts to a loop at
+`(b, x₀)` exactly when it fixes `x₀`. -/
+theorem exact_at_base_iff {P : B → Type u} (b : B) (x₀ : P b) (γ : π₁(B, b)) :
+    connectingMapPi1 b x₀ γ = x₀ ↔ ∃ β, inducedPi1Map Total.proj ⟨b, x₀⟩ β = γ := by
+  constructor
+  · exact (longExactSequence b x₀).ker_sub_im_B γ
+  · rintro ⟨β, rfl⟩
+    exact exact_at_base b x₀ β
+
+/-! ## Naturality -/
+
+/-- **Naturality of ∂.**  Let `f : A → B`, and let `φ` map the fiber of `P` over `a` to
+the fiber of `Q` over `f a`.  Then `φ` carries the connecting map of `P` to that of `Q`. -/
+theorem connectingMap_natural {P : A → Type u} {Q : B → Type u} (f : A → B)
+    (φ : ∀ a, P a → Q (f a)) (a : A) (x₀ : P a) (l : LoopSpace A a) :
+    φ a (connectingMap₁ a x₀ l) =
+      connectingMap₁ (P := Q) (f a) (φ a x₀) (Path.congrArg f l) := by
+  suffices h : ∀ (c : A) (p : Path a c),
+      φ c (Path.transport p x₀) = Path.transport (D := Q) (Path.congrArg f p) (φ a x₀) from
+    h a l
+  intro c p
+  obtain ⟨s, h⟩ := p
+  cases h
+  rfl
+
+/-- Naturality of ∂ on π₁. -/
+theorem connectingMapPi1_natural {P : A → Type u} {Q : B → Type u} (f : A → B)
+    (φ : ∀ a, P a → Q (f a)) (a : A) (x₀ : P a) (α : π₁(A, a)) :
+    φ a (connectingMapPi1 a x₀ α) =
+      connectingMapPi1 (P := Q) (f a) (φ a x₀) (inducedPi1Map f a α) := by
+  induction α using Quot.ind with
+  | _ l => exact connectingMap_natural f φ a x₀ l
+
+/-- The induced map on π₁ is functorial (id). -/
 theorem inducedPi1_id (a : A) :
     inducedPi1Map (id : A → A) a = id :=
   inducedPi1Map_id a
 
-/-- Naturality: induced map on π₁ is functorial (composition). -/
+/-- The induced map on π₁ is functorial (composition). -/
 theorem inducedPi1_comp (f : A → B) (g : B → E) (a : A) :
     inducedPi1Map (g ∘ f) a = inducedPi1Map g (f a) ∘ inducedPi1Map f a :=
   inducedPi1Map_comp f g a
@@ -109,8 +159,9 @@ noncomputable def fiber_incl_proj {P : B → Type u} (b : B) (x₀ : P b) (f : P
 
 /-! ## Exactness at the Fiber Level -/
 
-/-- The image of the connecting map consists exactly of elements reachable
-    by transport along loops in the base. -/
+/-- The image of the connecting map consists of the elements reachable from `x₀` by
+    transport along loops in the base.  This unfolds the definition of
+    `connectingMap₁`. -/
 theorem connectingMap_characterization {P : B → Type u} (b : B) (x₀ : P b)
     (y : P b) :
     (∃ l : LoopSpace B b, connectingMap₁ b x₀ l = y) ↔
@@ -132,15 +183,15 @@ noncomputable def connectingMap_trivial_of_simply_connected {P : B → Type u} (
 
 /-! ## Summary
 
-The long exact sequence for a fibration P : B → Type at basepoint b with x₀ : P b:
+The exact sequence for a fibration P : B → Type at basepoint b with x₀ : P b:
 
   π₁(P b, x₀) →[incl_*] π₁(Σ P, ⟨b, x₀⟩) →[proj_*] π₁(B, b) →[∂] P b
 
 satisfies:
-1. **Exactness at π₁(Σ P)**: im(incl_*) ⊆ ker(proj_*)
-2. **Exactness at π₁(B)**: im(proj_*) ⊆ ker(∂)
-3. **Connecting map is a homomorphism**: ∂(l₁ · l₂) = transport_{l₂}(∂(l₁))
-4. **Naturality**: The sequence is natural in morphisms of fibrations
+1. **Exactness at π₁(Σ P)**: im(incl_*) = ker(proj_*)
+2. **Exactness at π₁(B)**: im(proj_*) = ker(∂)
+3. **Action on the fiber**: ∂(l₁ · l₂) = transport_{l₂}(∂(l₁))
+4. **Naturality**: ∂ commutes with maps of fibrations
 -/
 
 end LongExactSequence

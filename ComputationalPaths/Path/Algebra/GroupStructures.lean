@@ -2,7 +2,9 @@
 # Algebraic Structures for Computational Paths
 
 This module defines strict monoids, groups, homomorphisms, and actions
-specialized to the computational paths development.  The structures are
+specialized to the computational paths development.  "Strict" means that the
+laws are equations in the carrier, not relations up to rewriting; they need not
+hold by definition.  These are ordinary monoids and groups.  The structures are
 lightweight and avoid Mathlib dependencies while providing the algebraic
 infrastructure needed by loop spaces, coverings, and higher groupoid
 constructions.
@@ -32,7 +34,8 @@ universe u v w
 
 /-! ## Strict Monoids -/
 
-/-- A strict monoid structure with definitional associativity and units. -/
+/-- A monoid structure on `M`.  Associativity and the unit laws are equations in
+`M` (hence "strict"); they are proofs, not definitional equalities. -/
 structure StrictMonoid (M : Type u) where
   /-- Multiplication. -/ 
   mul : M → M → M
@@ -86,7 +89,8 @@ end StrictMonoid
 
 /-! ## Strict Groups -/
 
-/-- A strict group structure with definitional inverses. -/
+/-- A group structure on `G`: a monoid with two-sided inverses.  The inverse laws
+are equations in `G`; they are proofs, not definitional equalities. -/
 structure StrictGroup (G : Type u) extends StrictMonoid G where
   /-- Inversion. -/
   inv : G → G
@@ -252,10 +256,12 @@ variable {G : Type u} {S : StrictGroup G}
     intro x hx
     exact ⟨H.inv_mem hx.1, K.inv_mem hx.2⟩
 
-/-- Membership of the identity is unique in a subgroup. -/
-theorem one_unique {H : Subgroup G S} {x : G} (_ : H.carrier x) (_ : H.carrier (S.inv x)) :
-    S.mul x (S.inv x) = S.one := by
-  exact S.mul_right_inv x
+/-- The identity of a subgroup is unique: an element that acts as a left identity
+on the members of `H` is the identity of the whole group. -/
+theorem one_unique {H : Subgroup G S} {e : G}
+    (he : ∀ x, H.carrier x → S.mul e x = x) : e = S.one := by
+  rw [← S.mul_one e]
+  exact he S.one H.one_mem
 
 end Subgroup
 

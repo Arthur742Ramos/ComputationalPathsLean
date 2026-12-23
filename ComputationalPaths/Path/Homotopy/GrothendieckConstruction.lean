@@ -172,12 +172,23 @@ theorem transportFiber_symm_right {A : Type u} (P : FibrationFamily A)
   unfold transportFiber
   exact Path.transport_symm_right (D := P) p y
 
-/-- The Grothendieck projection is compatible with path transport:
-projecting a transported element yields the transport of the projection. -/
-@[simp] theorem grothendieckProjection_transport {A : Type u}
+/-- The Grothendieck projection is compatible with path transport.  The lift of `p`
+that starts at `x` ends at the transported element (`Fibration.liftPath`); this
+endpoint projects to `b`, and the class of the lift projects to the class of `p`.
+
+The first part holds by definition.  The second is an equation between path classes and says
+nothing about traces: any two parallel paths are `RwEq`, so every morphism from `a` to `b` is the
+class of `p`.  The raw lift has a trace of one step, and its projection is the one-step path from
+`a` to `b`, whatever the trace of `p` is (`CoveringSpace.proj_pathLift_step`). -/
+theorem grothendieckProjection_transport {A : Type u}
     (F : FundamentalGroupoidTypeFunctor A)
-    {x y : GrothendieckTotal F} (_p : Path x y) :
-    (grothendieckProjection F).obj x = x.1 := rfl
+    {a b : A} (p : Path a b) (x : F.obj a) :
+    (grothendieckProjection F).obj ⟨b, transportFiber F.obj p x⟩ = b ∧
+    (grothendieckProjection F).map
+        (Quot.mk _ (Fibration.liftPath (P := F.obj) p x)) =
+      (Quot.mk _ p : FundamentalGroupoid.Hom A a b) := by
+  refine ⟨rfl, Quot.sound (rweqProp_of_rweq ?_)⟩
+  exact QuotientPathInduction.rweqAny _ _
 
 /-- RwEq interchange for fiber transport: composing transports along two
 paths that are both RwEq-equivalent yields equal results. -/

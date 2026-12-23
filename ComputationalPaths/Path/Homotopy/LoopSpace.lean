@@ -53,11 +53,11 @@ abbrev FormalWord (A : Type u) (a : A) :=
   ComputationalPaths.Path.Homotopy.LoopSpaceDeep.loopInv p
 
 theorem loopMul_one_left {A : Type u} {a : A} (p : BasedLoopSpace A a) :
-    loopMul (loopOne a) p = Path.trans (Path.refl a) p :=
+    loopMul (loopOne a) p = p :=
   ComputationalPaths.Path.Homotopy.LoopSpaceDeep.loopMul_one_left p
 
 theorem loopMul_one_right {A : Type u} {a : A} (p : BasedLoopSpace A a) :
-    loopMul p (loopOne a) = Path.trans p (Path.refl a) :=
+    loopMul p (loopOne a) = p :=
   ComputationalPaths.Path.Homotopy.LoopSpaceDeep.loopMul_one_right p
 
 @[inline] noncomputable def loopConj {A : Type u} {a b : A}
@@ -93,8 +93,8 @@ theorem jamesLength_singleton {A : Type u} {a : A} (ℓ : BasedLoopSpace A a) :
     (S : SuspData A) (a₀ : A) (a : A) :=
   ComputationalPaths.Path.Homotopy.LoopSpaceDeep.loopSuspUnit S a₀ a
 
-theorem loopSuspUnit_base {A : Type u} (S : SuspData A) (a₀ : A) :
-    loopSuspUnit S a₀ a₀ = Path.trans (S.merid a₀) (Path.symm (S.merid a₀)) :=
+noncomputable def loopSuspUnit_base {A : Type u} (S : SuspData A) (a₀ : A) :
+    RwEq (loopSuspUnit S a₀ a₀) (loopOne S.north) :=
   ComputationalPaths.Path.Homotopy.LoopSpaceDeep.loopSuspUnit_base S a₀
 
 @[inline] noncomputable def loopHomotopyTrans {A : Type u} {a : A}
