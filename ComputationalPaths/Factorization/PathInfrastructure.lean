@@ -206,8 +206,8 @@ noncomputable def factor_left_unit_rweq {a b : A} (f : Path a b) :
 
 end WeakFactorizationSystemPaths
 
-/-- In no weak factorization system all paths are in both classes, because a reflexive path can
-have a trace with one step. -/
+/-- On a type with an element `a`, in no weak factorization system all paths are in both classes,
+because a path from `a` to `a` can have a trace with one step. -/
 theorem not_all_all {A : Type u} (a : A) : ¬ ∃ W : WeakFactorizationSystemPaths A,
     (∀ {b c : A} (f : Path b c), W.leftClass f) ∧ ∀ {b c : A} (f : Path b c), W.rightClass f := by
   rintro ⟨W, h1, h2⟩
@@ -368,7 +368,7 @@ noncomputable def fib_factor_rweq {a b : A} (f : Path a b) :
 
 end ModelStructurePaths
 
-/-- No model structure has all paths in all three classes. -/
+/-- On a type with an element, no model structure has all paths in all three classes. -/
 theorem not_all_model {A : Type u} (a : A) : ¬ ∃ M : ModelStructurePaths A,
     (∀ {b c : A} (f : Path b c), M.cofibration f) ∧ (∀ {b c : A} (f : Path b c), M.fibration f) ∧
       ∀ {b c : A} (f : Path b c), M.weakEquivalence f := by
