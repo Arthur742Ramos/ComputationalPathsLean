@@ -9,6 +9,11 @@ transformations.  Point terms denote functors and path terms denote natural
 transformations.  `Interp.sound` says that provably equal path terms have equal
 components.
 
+Beta and eta steps denote identities in `Interp.path`.  The more general
+`Interp.twisted` lets them denote chosen central arrows, and
+`Interp.twisted_sound` says which of the two triangle rules then still hold.
+`Independence.lean` uses this.
+
 A groupoid is presented by its objects and its *total* set of arrows, with
 source and target maps.  Conversions of points are interpreted by equalities of
 functors, and in this presentation no transport of arrows along such equalities
@@ -194,6 +199,43 @@ theorem Arrow.ext' {C D : Gpd.{u}} {α β : Arrow C D} (h : α.dom = β.dom) (h'
   mul_inv := by simp
   inv_mul := by simp
   assoc p q r h h' k k' := Prod.ext (C.assoc _ _ _ _ _ _ _) (D.assoc _ _ _ _ _ _ _)
+
+/-- An arrow `x ⟶ x` for each object `x`, natural in `x`. -/
+structure Center (C : Gpd.{u}) where
+  app : C.Ob → C.Ar
+  src_app : ∀ x, C.src (app x) = x
+  tgt_app : ∀ x, C.tgt (app x) = x
+  natural : ∀ p, C.mul p (app (C.tgt p)) (by simp [src_app]) =
+    C.mul (app (C.src p)) p (by simp [tgt_app])
+
+namespace Center
+
+attribute [simp] Center.src_app Center.tgt_app
+
+/-- The identities. -/
+def one (C : Gpd.{u}) : Center C := ⟨C.one, C.src_one, C.tgt_one, by simp⟩
+
+/-- A central arrow at each value of a functor. -/
+def nat {C D : Gpd.{u}} (z : Center D) {F F' : Fun C D} (h : F = F') : Nat F F' where
+  app x := z.app (F.ob x)
+  src_app := by simp
+  tgt_app := by simp [h]
+  natural p := by
+    subst h
+    refine (D.mul_congr rfl (by simp) _ (by simp)).trans ((z.natural (F.ar p)).trans ?_)
+    exact D.mul_congr (by simp) rfl _ _
+
+/-- Conjugation by central arrows does nothing. -/
+theorem conj {C : Gpd.{u}} (z : Center C) (p : C.Ar) {x y : C.Ob} (hx : C.src p = x)
+    (hy : C.tgt p = y) :
+    C.mul (z.app x) (C.mul p (C.inv (z.app y)) (by simp [hy])) (by simp [hx]) = p := by
+  subst hx hy
+  rw [← C.assoc _ _ _ (by simp) (by simp)]
+  rw [C.mul_congr (z.natural p).symm rfl _ (by simp)]
+  rw [C.assoc _ _ _ _ _ (by simp) (by simp)]
+  simp
+
+end Center
 
 end Gpd
 
@@ -563,63 +605,94 @@ theorem tm_eta (f : Tm G Γ (.arr A B)) {c : Tm G Γ (.arr A B)}
     change appAr (C := M.ty A) (D := M.ty B) ((M.tm f).ar g) ((M.ty A).one x) = _
     simp [appAr]
 
-/-! ### Path terms -/
+/-! ### Path terms
 
-/-- Path terms denote natural transformations. -/
-def path : {Γ : Ctx} → {A : Ty} → {a b : Tm G Γ A} → PathTm a b → Nat (M.tm a) (M.tm b)
+Beta and eta relate points that denote the same functor, so they could all
+denote identities, and in `path` they do.  The rules other than the two
+triangles hold more generally: a beta or eta step may denote any central arrow
+at its end point, chosen once for each type.  `Independence.lean` uses such a
+choice to show that the triangles do not follow from the other rules. -/
+
+/-- A choice of central arrows for the five kinds of step. -/
+structure Twist where
+  fst : ∀ A, Center (M.ty A)
+  snd : ∀ A, Center (M.ty A)
+  pair : ∀ A, Center (M.ty A)
+  beta : ∀ A, Center (M.ty A)
+  eta : ∀ A, Center (M.ty A)
+
+/-- All steps denote identities. -/
+def Twist.one : M.Twist := ⟨fun _ => .one _, fun _ => .one _, fun _ => .one _, fun _ => .one _,
+  fun _ => .one _⟩
+
+/-- What a triangle says about the central arrows. -/
+def Twist.Holds {M : Interp G} (w : M.Twist) : Triangle → Prop
+  | .pair => ∀ (A B : Ty) (x : (M.ty (.prod A B)).Ob),
+      (M.ty (.prod A B)).mul ((w.pair (.prod A B)).app x) ((w.fst A).app x.1, (w.snd B).app x.2)
+        (((w.pair (.prod A B)).tgt_app x).trans
+          (Prod.ext ((w.fst A).src_app x.1).symm ((w.snd B).src_app x.2).symm)) =
+        (M.ty (.prod A B)).one x
+  | .lam => ∀ (A B : Ty) (F : (M.ty (.arr A B)).Ob),
+      (M.ty (.arr A B)).mul ((w.eta (.arr A B)).app F) ⟨F, F, (w.beta B).nat rfl⟩
+        ((w.eta (.arr A B)).tgt_app F) = (M.ty (.arr A B)).one F
+
+/-- Path terms denote natural transformations.  A beta or eta step denotes the
+chosen central arrows. -/
+def twisted (w : M.Twist) : {Γ : Ctx} → {A : Ty} → {a b : Tm G Γ A} → PathTm a b →
+    Nat (M.tm a) (M.tm b)
   | _, _, _, _, .edge e =>
     { app := fun _ => M.edge e, src_app := fun _ => M.src_edge e, tgt_app := fun _ => M.tgt_edge e
       natural := fun _ => (M.B.one_mul _ _ _).trans (M.B.mul_one _ _ _).symm }
   | _, _, _, _, .refl _ => .ofEq rfl
-  | _, _, _, _, .fstBeta _ _ => .ofEq rfl
-  | _, _, _, _, .sndBeta _ _ => .ofEq rfl
-  | _, _, _, _, .pairEta _ => .ofEq rfl
-  | _, _, _, _, .beta b a h => .ofEq (M.tm_beta b a h)
-  | _, _, _, _, .eta f h => .ofEq (M.tm_eta f h)
-  | _, _, _, _, .symm p => (path p).symm
-  | _, _, _, _, .trans p q => (path p).trans (path q)
+  | _, _, _, _, .fstBeta (A := A) _ _ => (w.fst A).nat rfl
+  | _, _, _, _, .sndBeta (B := B) _ _ => (w.snd B).nat rfl
+  | _, _, _, _, .pairEta _ => (w.pair _).nat rfl
+  | _, _, _, _, .beta b a h => (w.beta _).nat (M.tm_beta b a h)
+  | _, _, _, _, .eta f h => (w.eta _).nat (M.tm_eta f h)
+  | _, _, _, _, .symm p => (twisted w p).symm
+  | _, _, _, _, .trans p q => (twisted w p).trans (twisted w q)
   | _, _, _, _, .pair p q =>
-    { app := fun γ => ((path p).app γ, (path q).app γ)
-      src_app := fun γ => Prod.ext ((path p).src_app γ) ((path q).src_app γ)
-      tgt_app := fun γ => Prod.ext ((path p).tgt_app γ) ((path q).tgt_app γ)
-      natural := fun g => Prod.ext ((path p).natural g) ((path q).natural g) }
+    { app := fun γ => ((twisted w p).app γ, (twisted w q).app γ)
+      src_app := fun γ => Prod.ext ((twisted w p).src_app γ) ((twisted w q).src_app γ)
+      tgt_app := fun γ => Prod.ext ((twisted w p).tgt_app γ) ((twisted w q).tgt_app γ)
+      natural := fun g => Prod.ext ((twisted w p).natural g) ((twisted w q).natural g) }
   | _, _, _, _, .fst p =>
-    { app := fun γ => ((path p).app γ).1
-      src_app := fun γ => congrArg Prod.fst ((path p).src_app γ)
-      tgt_app := fun γ => congrArg Prod.fst ((path p).tgt_app γ)
-      natural := fun g => congrArg Prod.fst ((path p).natural g) }
+    { app := fun γ => ((twisted w p).app γ).1
+      src_app := fun γ => congrArg Prod.fst ((twisted w p).src_app γ)
+      tgt_app := fun γ => congrArg Prod.fst ((twisted w p).tgt_app γ)
+      natural := fun g => congrArg Prod.fst ((twisted w p).natural g) }
   | _, _, _, _, .snd p =>
-    { app := fun γ => ((path p).app γ).2
-      src_app := fun γ => congrArg Prod.snd ((path p).src_app γ)
-      tgt_app := fun γ => congrArg Prod.snd ((path p).tgt_app γ)
-      natural := fun g => congrArg Prod.snd ((path p).natural g) }
-  | _, _, _, _, .lam p => M.curryNat (path p)
+    { app := fun γ => ((twisted w p).app γ).2
+      src_app := fun γ => congrArg Prod.snd ((twisted w p).src_app γ)
+      tgt_app := fun γ => congrArg Prod.snd ((twisted w p).tgt_app γ)
+      natural := fun g => congrArg Prod.snd ((twisted w p).natural g) }
+  | _, _, _, _, .lam p => M.curryNat (twisted w p)
   | Γ, _, _, _, .app (A := A) (B := B) (f := f) (f' := f') (a := a) (a' := a') p q =>
-    { app := fun γ => appAr (C := M.ty A) (D := M.ty B) ((path p).app γ) ((path q).app γ)
+    { app := fun γ => appAr (C := M.ty A) (D := M.ty B) ((twisted w p).app γ) ((twisted w q).app γ)
       src_app := fun γ => by
-        rw [src_appAr, (path q).src_app]
-        exact congrArg (fun F : Fun (M.ty A) (M.ty B) => F.ob _) ((path p).src_app γ)
+        rw [src_appAr, (twisted w q).src_app]
+        exact congrArg (fun F : Fun (M.ty A) (M.ty B) => F.ob _) ((twisted w p).src_app γ)
       tgt_app := fun γ => by
-        rw [tgt_appAr, (path q).tgt_app]
-        exact congrArg (fun F : Fun (M.ty A) (M.ty B) => F.ob _) ((path p).tgt_app γ)
+        rw [tgt_appAr, (twisted w q).tgt_app]
+        exact congrArg (fun F : Fun (M.ty A) (M.ty B) => F.ob _) ((twisted w p).tgt_app γ)
       natural := fun g => by
         refine (appAr_mul (C := M.ty A) (D := M.ty B) _ _ (by
-            exact ((M.tm f).tgt_ar g).trans ((path p).src_app _).symm) _ _ (by simp) _).symm.trans ?_
+            exact ((M.tm f).tgt_ar g).trans ((twisted w p).src_app _).symm) _ _ (by simp) _).symm.trans ?_
         refine Eq.trans ?_ (appAr_mul (C := M.ty A) (D := M.ty B) _ _ (by
-            exact ((path p).tgt_app _).trans ((M.tm f').src_ar g).symm) _ _ (by simp) _)
+            exact ((twisted w p).tgt_app _).trans ((M.tm f').src_ar g).symm) _ _ (by simp) _)
         exact congr2 (appAr (C := M.ty A) (D := M.ty B))
-          ((path p).natural g) ((path q).natural g) }
+          ((twisted w p).natural g) ((twisted w q).natural g) }
 
-theorem path_ren {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (ρ : Ren Γ Δ) (γ),
-    (M.path (p.ren ρ)).app γ = (M.path p).app fun A x => γ A (ρ A x) := by
+theorem twisted_ren (w : M.Twist) {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (ρ : Ren Γ Δ) (γ),
+    (M.twisted w (p.ren ρ)).app γ = (M.twisted w p).app fun A x => γ A (ρ A x) := by
   induction p with
   | edge e => exact fun _ _ => rfl
   | refl a => exact fun ρ γ => congrArg (Gpd.one _) ((M.tm_ren a ρ).1 γ)
-  | fstBeta a b => exact fun ρ γ => congrArg (Gpd.one _) ((M.tm_ren (Tm.pair a b).fst ρ).1 γ)
-  | sndBeta a b => exact fun ρ γ => congrArg (Gpd.one _) ((M.tm_ren (Tm.pair a b).snd ρ).1 γ)
-  | pairEta a => exact fun ρ γ => congrArg (Gpd.one _) ((M.tm_ren a ρ).1 γ)
-  | beta b a h => exact fun ρ γ => congrArg (Gpd.one _) ((M.tm_ren (.app (.lam b) a) ρ).1 γ)
-  | eta f h => exact fun ρ γ => congrArg (Gpd.one _) ((M.tm_ren f ρ).1 γ)
+  | fstBeta a b => exact fun ρ γ => congrArg (w.fst _).app ((M.tm_ren (Tm.pair a b).fst ρ).1 γ)
+  | sndBeta a b => exact fun ρ γ => congrArg (w.snd _).app ((M.tm_ren (Tm.pair a b).snd ρ).1 γ)
+  | pairEta a => exact fun ρ γ => congrArg (w.pair _).app ((M.tm_ren a ρ).1 γ)
+  | beta b a h => exact fun ρ γ => congrArg (w.beta _).app ((M.tm_ren (.app (.lam b) a) ρ).1 γ)
+  | eta f h => exact fun ρ γ => congrArg (w.eta _).app ((M.tm_ren f ρ).1 γ)
   | symm p ih => exact fun ρ γ => congrArg _ (ih ρ γ)
   | trans p q ih ih' => exact fun ρ γ => Gpd.mul_congr _ (ih ρ γ) (ih' ρ γ) _ _
   | pair p q ih ih' => exact fun ρ γ => Prod.ext (ih ρ γ) (ih' ρ γ)
@@ -631,16 +704,16 @@ theorem path_ren {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (ρ : Ren �
       exact (ih ρ.lift _).trans (congrArg _ (push_lift ρ γ x))
   | app p q ih ih' => exact fun ρ γ => congr2 appAr (ih ρ γ) (ih' ρ γ)
 
-theorem path_subst {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (σ : Sub G Γ Δ) (γ),
-    (M.path (p.subst σ)).app γ = (M.path p).app (M.sub σ γ) := by
+theorem twisted_subst (w : M.Twist) {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (σ : Sub G Γ Δ) (γ),
+    (M.twisted w (p.subst σ)).app γ = (M.twisted w p).app (M.sub σ γ) := by
   induction p with
   | edge e => exact fun _ _ => rfl
   | refl a => exact fun σ γ => congrArg (Gpd.one _) ((M.tm_subst a σ).1 γ)
-  | fstBeta a b => exact fun σ γ => congrArg (Gpd.one _) ((M.tm_subst (Tm.pair a b).fst σ).1 γ)
-  | sndBeta a b => exact fun σ γ => congrArg (Gpd.one _) ((M.tm_subst (Tm.pair a b).snd σ).1 γ)
-  | pairEta a => exact fun σ γ => congrArg (Gpd.one _) ((M.tm_subst a σ).1 γ)
-  | beta b a h => exact fun σ γ => congrArg (Gpd.one _) ((M.tm_subst (.app (.lam b) a) σ).1 γ)
-  | eta f h => exact fun σ γ => congrArg (Gpd.one _) ((M.tm_subst f σ).1 γ)
+  | fstBeta a b => exact fun σ γ => congrArg (w.fst _).app ((M.tm_subst (Tm.pair a b).fst σ).1 γ)
+  | sndBeta a b => exact fun σ γ => congrArg (w.snd _).app ((M.tm_subst (Tm.pair a b).snd σ).1 γ)
+  | pairEta a => exact fun σ γ => congrArg (w.pair _).app ((M.tm_subst a σ).1 γ)
+  | beta b a h => exact fun σ γ => congrArg (w.beta _).app ((M.tm_subst (.app (.lam b) a) σ).1 γ)
+  | eta f h => exact fun σ γ => congrArg (w.eta _).app ((M.tm_subst f σ).1 γ)
   | symm p ih => exact fun σ γ => congrArg _ (ih σ γ)
   | trans p q ih ih' => exact fun σ γ => Gpd.mul_congr _ (ih σ γ) (ih' σ γ) _ _
   | pair p q ih ih' => exact fun σ γ => Prod.ext (ih σ γ) (ih' σ γ)
@@ -653,18 +726,18 @@ theorem path_subst {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (σ : Sub
   | app p q ih ih' => exact fun σ γ => congr2 appAr (ih σ γ) (ih' σ γ)
 
 /-- The value of a path of substitutions. -/
-def subPath {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ : (M.ctx Δ).Ob) : (M.ctx Γ).Ar :=
-  fun A x => (M.path (q A x)).app γ
+def twistedSub (w : M.Twist) {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ : (M.ctx Δ).Ob) : (M.ctx Γ).Ar :=
+  fun A x => (M.twisted w (q A x)).app γ
 
-theorem subPath_lift {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ : (M.ctx Δ).Ob) (x : (M.ty B).Ob) :
-    M.subPath q.lift (push γ x) = push (M.subPath q γ) ((M.ty B).one x) := by
+theorem twistedSub_lift (w : M.Twist) {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ : (M.ctx Δ).Ob) (x : (M.ty B).Ob) :
+    M.twistedSub w q.lift (push γ x) = push (M.twistedSub w q γ) ((M.ty B).one x) := by
   funext A y
   cases y with
   | zero => rfl
-  | succ y => exact M.path_ren _ _ _
+  | succ y => exact M.twisted_ren _ _ _ _
 
-theorem path_act (t : Tm G Γ A) : ∀ {Δ : Ctx} {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ),
-    (M.path (t.act q)).app γ = (M.tm t).ar (M.subPath q γ) := by
+theorem twisted_act (w : M.Twist) (t : Tm G Γ A) : ∀ {Δ : Ctx} {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ),
+    (M.twisted w (t.act q)).app γ = (M.tm t).ar (M.twistedSub w q γ) := by
   induction t with
   | var x => exact fun _ _ => rfl
   | vertex v => exact fun _ _ => rfl
@@ -675,15 +748,43 @@ theorem path_act (t : Tm G Γ A) : ∀ {Δ : Ctx} {σ τ : Sub G Γ Δ} (q : Sub
       intro Δ σ τ q γ
       refine Arrow.ext' ?_ ?_ fun x => ?_
       · refine ((M.tm_subst (.lam b) σ).1 γ).trans (congrArg (M.tm (.lam b)).ob ?_)
-        funext A x; exact ((M.path (q A x)).src_app γ).symm
+        funext A x; exact ((M.twisted w (q A x)).src_app γ).symm
       · refine ((M.tm_subst (.lam b) τ).1 γ).trans (congrArg (M.tm (.lam b)).ob ?_)
-        funext A x; exact ((M.path (q A x)).tgt_app γ).symm
-      · exact (ih q.lift _).trans (congrArg _ (M.subPath_lift q γ x))
+        funext A x; exact ((M.twisted w (q A x)).tgt_app γ).symm
+      · exact (ih q.lift _).trans (congrArg _ (M.twistedSub_lift w q γ x))
   | app f a ih ih' => exact fun q γ => congr2 appAr (ih q γ) (ih' q γ)
 
-theorem subPath_inst {u u' : Tm G Γ B} (q : PathTm u u') (γ : (M.ctx Γ).Ob) :
-    M.subPath (instPath q) γ = push ((M.ctx Γ).one γ) ((M.path q).app γ) := by
+theorem twistedSub_inst (w : M.Twist) {u u' : Tm G Γ B} (q : PathTm u u') (γ : (M.ctx Γ).Ob) :
+    M.twistedSub w (instPath q) γ = push ((M.ctx Γ).one γ) ((M.twisted w q).app γ) := by
   funext A x; cases x <;> rfl
+
+/-- Path terms with every computation step interpreted by an identity. -/
+abbrev path {a b : Tm G Γ A} (p : PathTm a b) : Nat (M.tm a) (M.tm b) := M.twisted (.one M) p
+
+theorem path_ren {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (ρ : Ren Γ Δ) (γ),
+    (M.path (p.ren ρ)).app γ = (M.path p).app fun A x => γ A (ρ A x) :=
+  M.twisted_ren _ p
+
+theorem path_subst {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (σ : Sub G Γ Δ) (γ),
+    (M.path (p.subst σ)).app γ = (M.path p).app (M.sub σ γ) :=
+  M.twisted_subst _ p
+
+/-- The value of a path of substitutions, with every computation step interpreted
+by an identity. -/
+abbrev subPath {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ : (M.ctx Δ).Ob) : (M.ctx Γ).Ar :=
+  M.twistedSub (.one M) q γ
+
+theorem subPath_lift {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ : (M.ctx Δ).Ob) (x : (M.ty B).Ob) :
+    M.subPath q.lift (push γ x) = push (M.subPath q γ) ((M.ty B).one x) :=
+  M.twistedSub_lift _ q γ x
+
+theorem path_act (t : Tm G Γ A) : ∀ {Δ : Ctx} {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ),
+    (M.path (t.act q)).app γ = (M.tm t).ar (M.subPath q γ) :=
+  M.twisted_act _ t
+
+theorem subPath_inst {u u' : Tm G Γ B} (q : PathTm u u') (γ : (M.ctx Γ).Ob) :
+    M.subPath (instPath q) γ = push ((M.ctx Γ).one γ) ((M.path q).app γ) :=
+  M.twistedSub_inst _ q γ
 
 /-- Points joined by a computation denote the same functor. -/
 theorem tm_comp {a b : Tm G Γ A} (p : PathTm a b) : p.IsComp → M.tm a = M.tm b := by
@@ -745,9 +846,11 @@ theorem path_conj {a a' b b' : Tm G Γ A} (h : Comp a a') (p : PathTm a' b') (h'
     (Gpd.mul_one _ _ _ _)) _ ?_).trans (Gpd.one_mul _ _ _ _)
   rw [M.tm_comp h.1 h.2]; simp
 
-/-- **Soundness.** Equal path terms have equal components. -/
-theorem sound {a b : Tm G Γ A} {p q : PathTm a b} (h : PathEq p q) :
-    ∀ γ, (M.path p).app γ = (M.path q).app γ := by
+/-- **Soundness**, for the calculus with the triangles in `S`: equal path terms
+have equal components as soon as the central arrows satisfy those triangles. -/
+theorem twisted_sound (w : M.Twist) {S : Triangle → Prop} (hS : ∀ t, S t → w.Holds t)
+    {a b : Tm G Γ A} {p q : PathTm a b} (h : PathEqWith S p q) :
+    ∀ γ, (M.twisted w p).app γ = (M.twisted w q).app γ := by
   induction h with
   | rfl p => exact fun _ => rfl
   | sym _ ih => exact fun γ => (ih γ).symm
@@ -762,53 +865,84 @@ theorem sound {a b : Tm G Γ A} {p q : PathTm a b} (h : PathEq p q) :
   | assoc p q r => exact fun γ => Gpd.assoc _ _ _ _ _ _ _ _
   | refl_trans p => exact fun γ => Gpd.one_mul _ _ _ _
   | trans_refl p => exact fun γ => Gpd.mul_one _ _ _ _
-  | trans_symm p => exact fun γ => (Gpd.mul_inv _ _ _).trans (congrArg _ ((M.path p).src_app γ))
-  | symm_trans p => exact fun γ => (Gpd.inv_mul _ _ _).trans (congrArg _ ((M.path p).tgt_app γ))
+  | trans_symm p =>
+      exact fun γ => (Gpd.mul_inv _ _ _).trans (congrArg _ ((M.twisted w p).src_app γ))
+  | symm_trans p =>
+      exact fun γ => (Gpd.inv_mul _ _ _).trans (congrArg _ ((M.twisted w p).tgt_app γ))
   | pair_trans p p' q q' => exact fun γ => rfl
   | fst_trans p p' => exact fun γ => rfl
   | snd_trans p p' => exact fun γ => rfl
   | lam_trans p p' =>
       refine fun γ => Arrow.ext' rfl rfl fun x => ?_
-      simp only [path, Nat.trans, exp, ty, Nat.ofEq, Gpd.mul_one]
+      simp only [twisted, Nat.trans, exp, ty, Nat.ofEq, Gpd.mul_one]
       rfl
   | @app_trans Γ A B f f' f'' a a' a'' p p' q q' =>
       exact fun γ => appAr_mul (C := M.ty A) (D := M.ty B) _ _ _ _ _ _ _
-  | coherence h h' =>
-      exact fun γ => (M.path_comp h.1 h.2 γ).trans (M.path_comp h'.1 h'.2 γ).symm
-  | fst_beta p q => exact fun γ => (M.path_conj (.fstBeta _ _) p (Comp.fstBeta _ _).symm γ).symm
-  | snd_beta p q => exact fun γ => (M.path_conj (.sndBeta _ _) q (Comp.sndBeta _ _).symm γ).symm
+  | pair_triangle h a b => exact fun γ => hS _ h _ _ _
+  | @lam_triangle h Γ A B b =>
+      intro γ
+      have hd : (M.tm (.lam (.app ((Tm.lam b).ren wk) (.var .zero)))).ob γ =
+          (M.tm (.lam b)).ob γ := congrArg (fun F => F.ob γ) (M.tm_eta (.lam b) rfl).symm
+      refine Eq.trans ?_ (hS _ h A B ((M.tm (.lam b)).ob γ))
+      refine Gpd.mul_congr (M.ty (.arr A B)) rfl ?_ _ _
+      exact Arrow.ext' (C := M.ty A) (D := M.ty B) hd rfl fun x =>
+        congrArg (fun F : Fun (M.ty A) (M.ty B) => (w.beta B).app (F.ob x)) hd
+  | fst_beta p q =>
+      exact fun γ => ((w.fst _).conj _ ((M.twisted w p).src_app γ)
+        ((M.twisted w p).tgt_app γ)).symm
+  | snd_beta p q =>
+      exact fun γ => ((w.snd _).conj _ ((M.twisted w q).src_app γ)
+        ((M.twisted w q).tgt_app γ)).symm
   | pair_eta p =>
-      exact fun γ =>
-        (M.path_conj (.pairEta _) (p.fst.pair p.snd) (Comp.pairEta _).symm γ).symm
+      exact fun γ => ((w.pair _).conj _ ((M.twisted w p).src_app γ)
+        ((M.twisted w p).tgt_app γ)).symm
   | @beta Γ A B b b' p a =>
       intro γ
-      refine Eq.trans ?_ (M.path_conj (.beta b a) (p.subst (inst a))
-        (Comp.beta b' a).symm γ).symm
-      rw [path_subst, sub_inst]
+      have hx := ((M.twisted w (p.subst (inst a))).src_app γ).trans
+        (congrArg (fun F => F.ob γ) (M.tm_beta b a rfl)).symm
+      have hy := ((M.twisted w (p.subst (inst a))).tgt_app γ).trans
+        (congrArg (fun F => F.ob γ) (M.tm_beta b' a rfl)).symm
+      refine Eq.trans ?_ ((w.beta B).conj _ hx hy).symm
+      rw [twisted_subst, sub_inst]
       have e : (M.tm b).ar (push ((M.ctx Γ).one γ) ((M.ty A).one ((M.tm a).ob γ))) =
           (M.ty B).one ((M.tm b).ob (push γ ((M.tm a).ob γ))) :=
         (congrArg _ (M.one_push γ _).symm).trans ((M.tm b).ar_one _)
-      exact (Gpd.mul_congr _ e (congrArg (M.path p).app
+      exact (Gpd.mul_congr _ e (congrArg (M.twisted w p).app
         (congrArg (push γ) ((M.ty A).tgt_one _))) _ (by simp)).trans (Gpd.one_mul _ _ _ _)
   | @beta_act Γ A B b a a' q =>
       intro γ
-      refine Eq.trans ?_ (M.path_conj (.beta b a) (b.act (instPath q))
-        (Comp.beta b a').symm γ).symm
-      rw [path_act, subPath_inst]
+      have hx := ((M.twisted w (b.act (instPath q))).src_app γ).trans
+        (congrArg (fun F => F.ob γ) (M.tm_beta b a rfl)).symm
+      have hy := ((M.twisted w (b.act (instPath q))).tgt_app γ).trans
+        (congrArg (fun F => F.ob γ) (M.tm_beta b a' rfl)).symm
+      refine Eq.trans ?_ ((w.beta B).conj _ hx hy).symm
+      rw [twisted_act, twistedSub_inst]
       exact appAr_one (C := M.ty A) (D := M.ty B) _ _
   | @eta Γ A B f f' p =>
       intro γ
-      refine Eq.trans ?_ (M.path_conj (.eta f)
-        (PathTm.lam ((p.ren wk).app (.refl (.var .zero))))
-        (Comp.eta f').symm γ).symm
+      let m := PathTm.lam ((p.ren wk).app (.refl (.var .zero)))
+      have hx := ((M.twisted w m).src_app γ).trans
+        (congrArg (fun F => F.ob γ) (M.tm_eta f rfl)).symm
+      have hy := ((M.twisted w m).tgt_app γ).trans
+        (congrArg (fun F => F.ob γ) (M.tm_eta f' rfl)).symm
+      refine Eq.trans ?_ ((w.eta _).conj _ hx hy).symm
       refine Arrow.ext' (C := M.ty A) (D := M.ty B) ?_ ?_ fun x => ?_
-      · exact ((M.path p).src_app γ).trans (congrArg (fun F => F.ob γ) (M.tm_eta f rfl))
-      · exact ((M.path p).tgt_app γ).trans (congrArg (fun F => F.ob γ) (M.tm_eta f' rfl))
+      · exact ((M.twisted w p).src_app γ).trans (congrArg (fun F => F.ob γ) (M.tm_eta f rfl))
+      · exact ((M.twisted w p).tgt_app γ).trans (congrArg (fun F => F.ob γ) (M.tm_eta f' rfl))
       · refine Eq.symm ((congrArg
           (fun F : Arrow (M.ty A) (M.ty B) => appAr F ((M.ty A).one x))
-          (M.path_ren p wk (push γ x))).trans ?_)
-        change appAr (C := M.ty A) (D := M.ty B) ((M.path p).app γ) ((M.ty A).one x) = _
+          (M.twisted_ren w p wk (push γ x))).trans ?_)
+        change appAr (C := M.ty A) (D := M.ty B) ((M.twisted w p).app γ) ((M.ty A).one x) = _
         simp [appAr]
+
+theorem one_holds : ∀ t, (Twist.one M).Holds t
+  | .pair => fun _ _ _ => Gpd.one_mul _ _ _ _
+  | .lam => fun _ _ _ => Gpd.one_mul _ _ _ _
+
+/-- **Soundness.** Equal path terms have equal components. -/
+theorem sound {a b : Tm G Γ A} {p q : PathTm a b} (h : PathEq p q) :
+    ∀ γ, (M.path p).app γ = (M.path q).app γ :=
+  M.twisted_sound (.one M) (fun t _ => M.one_holds t) (pathEqWith_all.2 h)
 
 /-- Soundness as a library `Path` between the two separately computed components.
 It fails for path terms that some groupoid tells apart. -/
