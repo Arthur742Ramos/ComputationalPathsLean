@@ -8,6 +8,8 @@ or deletes its negative occurrence at the end of the reduced word. Thus the
 shorter endpoint word is an exact prefix of the longer endpoint word and their
 lengths differ by one. These are algebraic facts derived from Mathlib's actual
 word reduction; no graph, covering, or geometric completeness is assumed.
+`CayleyFlatWalk` and `CayleyContraction` use them for walks and for the
+contraction of the geometric tree.
 -/
 
 namespace ComputationalPaths.Path.GeometricTopology.CayleyReducedPrefix

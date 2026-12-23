@@ -14,7 +14,7 @@ and geometrically different, as witnessed by the circle winding theorem.
 
 This construction supplies the geometric carrier and primitive paths for a
 two-generator scoped presentation. Noncommutation and full geometric
-completeness require a covering-space argument and are not asserted here.
+completeness require a covering-space argument, given in `RoseLiftedWords`.
 -/
 
 namespace ComputationalPaths.Path.GeometricTopology.GeometricRose

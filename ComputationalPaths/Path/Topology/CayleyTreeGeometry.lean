@@ -7,7 +7,7 @@ import Mathlib.Tactic.NormNum
 /-!
 # Geometric edges of the two-generator Cayley tree
 
-The vertices are free-group words. Each oriented edge is a genuine unit
+The vertices are the elements of the free group. Each oriented edge is a genuine unit
 interval, from `g` to `g * of i`. The topology is the final topology of those
 closed intervals: vertices are not isolated. Interior coordinates are retained
 only to make the endpoint identifications explicit.

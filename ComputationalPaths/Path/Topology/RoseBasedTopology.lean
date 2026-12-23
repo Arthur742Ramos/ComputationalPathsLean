@@ -28,12 +28,6 @@ abbrev roseSystem := RoseReducedWords.system loopA loopB
 abbrev rosePresentation := RoseReducedWords.presentation loopA loopB
 abbrev RoseScopedGroup := RoseReducedWords.ScopedGroup loopA loopB
 
-private theorem winding_symm (p : _root_.Path (0 : Circle) 0) :
-    windingPath p.symm = -windingPath p := by
-  have h := windingPath_eq_of_homotopic (_root_.Path.Homotopic.trans_symm p)
-  rw [windingPath_trans, windingPath_refl] at h
-  omega
-
 def signedLoop (s : SignedStep Label) : _root_.Path base base :=
   Sum.elim roseSystem.realize (fun i => (roseSystem.realize i).symm) s
 
@@ -66,7 +60,7 @@ theorem windingPair_signedLoop (s : SignedStep Label) :
           leftRetract_loopA, rightRetract_loopA]
         change (windingPath (standardLoop 1).symm,
           windingPath (_root_.Path.refl (0 : Circle)).symm) = (-1, 0)
-        rw [winding_symm, winding_symm, windingPath_standardLoop, windingPath_refl]
+        rw [windingPath_symm, windingPath_symm, windingPath_standardLoop, windingPath_refl]
         norm_num
     | b =>
         change (windingPath (loopB.symm.map continuous_leftRetract),
@@ -75,7 +69,7 @@ theorem windingPair_signedLoop (s : SignedStep Label) :
           leftRetract_loopB, rightRetract_loopB]
         change (windingPath (_root_.Path.refl (0 : Circle)).symm,
           windingPath (standardLoop 1).symm) = (0, -1)
-        rw [winding_symm, winding_symm, windingPath_standardLoop, windingPath_refl]
+        rw [windingPath_symm, windingPath_symm, windingPath_standardLoop, windingPath_refl]
         norm_num
 
 theorem signedPrimitive_eq_signedLoop (s : SignedStep Label) (t : I) :

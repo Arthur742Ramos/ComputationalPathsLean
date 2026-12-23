@@ -11,8 +11,8 @@ normal form. In particular, the words `ab` and `ba` remain different.
 
 These are algebraic results about scoped rewriting, valid for any two based
 loops. They do not assert that geometric homotopy distinguishes the generators,
-or that scoped rewriting is complete for geometric homotopy. A genuine rose
-space and its geometric completeness bridge are separate obligations.
+or that scoped rewriting is complete for geometric homotopy. `GeometricRose`
+constructs the rose space, and `RoseLiftedWords` proves completeness there.
 -/
 
 namespace ComputationalPaths.Path.GeometricTopology.RoseReducedWords
