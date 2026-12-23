@@ -246,7 +246,7 @@ The present paper develops a \emph{modular SVK framework} within the setting of 
     a sound invariant, not a complete characterization
     (Section~\ref{sec:metatheory}).
 
-    \item \textbf{Concrete coherence}: Higher coherence witnesses (pentagon, triangle, etc.) are explicit rewrite derivations rather than abstract existence proofs.
+    \item \textbf{Concrete coherence}: Two-dimensional witnesses (associators, unitors, and the two sides of the pentagon and triangle) are explicit rewrite derivations rather than abstract existence proofs.  The 3-cells between them are generators of an inductive type (Section~\ref{sec:extended}).
 
     \item \textbf{Algebraic hypotheses only}: The presented SVK theorem assumes the group laws of its component groups and nothing about encoding or decoding. The \emph{split typeclass assumptions} of the global-rule interface are kept separate, and Section~\ref{sec:global-rule} shows that they carry no information.
 \end{enumerate}
@@ -439,6 +439,7 @@ The Zenodo concept DOI for the archival series is
 \url{https://doi.org/10.5281/zenodo.21696874}; the repository is
 \url{https://github.com/Arthur742Ramos/ComputationalPathsLean}.
 
+\begin{sloppypar}
 The line and declaration counts in this paper describe version~0.4.2.  The
 following results cited below were added to the repository after that version:
 \path{hasWedgeSVKDecodeBijective_impossible},
@@ -446,8 +447,19 @@ following results cited below were added to the repository after that version:
 \path{hasPushoutSVKDecodeEncode_collapsed},
 \path{hasPushoutSVKEncodeDecodeFull_collapsed},
 \path{hasPushoutSVKDecodeFullAmalgBijective_collapsed},
-\path{figureEightPresented_noncommutative}, and
-\path{CompleteStepSystem.false_of_path}.
+\path{figureEightPresented_noncommutative},
+\path{CompleteStepSystem.false_of_path},
+\path{Presented.freeGroupoidFunctorEquiv},
+the genus-two group \path{Genus2Surface.PiOne} with
+\path{Genus2Surface.lift}, \path{Genus2Surface.lift_unique} and
+\texttt{Genus2Surface.}\allowbreak\texttt{loop\_a}$_1$\texttt{\_b}$_1$\allowbreak\texttt{\_not\_commute},
+the exactness fields \path{ker_sub_im_E}, \path{ker_sub_im_B},
+\texttt{ker\_incl}$_0$ and \texttt{ker\_proj}$_0$ of the fibration sequence,
+\path{contractibility_2}, \path{piThree_eq_id},
+\path{fullWeakOmegaGroupoid}, \path{isNormalCovering_of_isCovering},
+\path{ConnectedCovering.eq}, \path{mvRestrict_injective},
+\path{mvDifference_eq_zero_iff}, and \path{circleKSpace}.
+\end{sloppypar}
 
 \subsection{Structure of the Paper}
 
@@ -1601,14 +1613,17 @@ $K$ (Klein bottle) & Scoped quotient $\simeq\ZZ\rtimes\ZZ$ &
 Semidirect completion & Proved nontrivial \\
 $\RP^2$ & Scoped quotient $\simeq\ZZ_2$ &
 Parity completion & Proved nontrivial \\
-$\Sigma_g$, $N_n$ & Classification data only & Genus and crosscap number &
-No presentation or $\pi_1$ equivalence formalized \\
 $L(p,q)$ & Scoped cyclic quotient $\simeq\mathrm{Fin}\,p$ &
 Loop powers modulo $p$ & Proved for $p>0$ \\
 \midrule
 \multicolumn{4}{@{}l@{}}{\emph{Other formalized objects}} \\
 $T^2$ & Scoped product quotient $\simeq\ZZ^2$ &
 Product of scoped circles & Proved nontrivial \\
+$\Sigma_2$ & Group with generators $a_1,b_1,a_2,b_2$, relator
+$[a_1,b_1][a_2,b_2]$ & Universal property &
+Proved not commutative; no comparison with the surface \\
+$\Sigma_g$ ($g\neq2$), $N_n$ & Classification data only & Genus and crosscap number &
+No general presentation or $\pi_1$ equivalence formalized \\
 $\CP^n$ & Unit-valued presentation model &
 Fibration scaffold & Model only \\
 \bottomrule
@@ -1773,10 +1788,16 @@ global-rule loop quotient is claimed.
 \mid [a_1,b_1]\cdots[a_g,b_g]=1\rangle
 \]
 is the classical presentation of \(\piOne(\Sigma_g)\).  The Lean development
-does not define it.  \path{CompPath/SurfaceGroups.lean} records only the
+defines the group for \(g=2\), as a presented fundamental group
+(\path{Genus2Surface.PiOne} in \path{CompPath/SeifertVanKampenDerived.lean}).
+It has the universal property of the presentation: an assignment of the four
+generators to elements of a group that satisfies the relation extends to a
+unique homomorphism (\path{Genus2Surface.lift}, \path{Genus2Surface.lift_unique}).
+It is not commutative (\texttt{Genus2Surface.}\allowbreak\texttt{loop\_a}$_1$\texttt{\_b}$_1$\allowbreak\texttt{\_not\_commute}).  The surface
+itself is not constructed, and no equivalence with its topological fundamental
+group is proved.  For other genera \path{CompPath/SurfaceGroups.lean} records only the
 classification of surfaces by genus or crosscap number and boundary count, with
-their Euler characteristics, and no presented or topological
-\(\piOne(\Sigma_g)\) equivalence is proved.
+their Euler characteristics.
 \end{remark}
 
 \subsection{Non-Orientable Surfaces}
@@ -1826,8 +1847,11 @@ is not an SVK theorem.
 is the classical result.  Lean defines \texttt{BouquetFreeGroup n} and a map
 \path{BouquetN.decode_def} from it to the global-rule loop quotient of the
 bouquet.  That quotient has one element, so the map cannot be an equivalence
-for \(n\geq1\).  A presented version for general \(n\) is not formalized; the
-case \(n=2\) is the figure-eight above.
+for \(n\geq1\).  For presented paths, the paths in any graph modulo the groupoid
+laws have the universal property of the free groupoid on that graph
+(\path{Presented.freeGroupoidFunctorEquiv}), which covers the graph with one
+vertex and \(n\) loops.  An equivalence with \texttt{BouquetFreeGroup n} is not
+stated separately; the case \(n=2\) is the figure-eight above.
 \end{remark}
 
 %==============================================================================
@@ -1845,9 +1869,10 @@ built from cells is the second group
 \piTwo(A,a)=\mathsf{Loop2Space}(A,a)/\mathsf{Loop2Eq}.
 \]
 The uniform Lean interface \texttt{HigherHomotopy.PiN} exposes the index $n$;
-its branches for $n\geq 3$ currently return a unit placeholder and require
-the missing higher-cell infrastructure. No general $\pi_n$ theorem is claimed
-here beyond the proved $\pi_2$ result below.
+its branches for $n\geq 3$ are defined as a one-point group.  For $n=3$ this
+agrees with the group built from the derivation tower, which has one element
+(\path{piThree_eq_id}).  No nontrivial $\pi_n$ is obtained this way: the $\pi_2$
+result below is also about a group with one element.
 \end{definition}
 
 \begin{theorem}[Commutativity of $\pi_2$]
@@ -1876,20 +1901,33 @@ theorem piTwo_comm (x y : PiTwo A a) : PiTwo.mul x y = PiTwo.mul y x := by
   exact Nonempty.intro (contractibility_3 _ _)
 \end{lstlisting}
 
-\subsection{Weak groupoid structure through level 3}
+\subsection{Weak groupoid structure}
 
-\begin{proposition}[Truncated weak groupoid structure]
+\begin{proposition}[Weak groupoid structure]
 Via computational paths, the current development provides the following
-weak-groupoid data through level 3:
+weak-groupoid data:
 \begin{itemize}
     \item 0-cells: points of $A$
     \item 1-cells: paths $p : \Path(a, b)$
     \item 2-cells: derivations $\Der_2(p, q)$ witnessing $p \RwEq q$
     \item 3-cells: meta-derivations $\Der_3(\alpha, \beta)$
 \end{itemize}
-The uniform higher-cell tower beyond level 3 is not part of the present
-formalization and remains future work.
+The derivation tower continues with 4-cells and 5-cells and stops there.  Any two
+parallel cells are joined by a cell one level up, starting with paths
+(\path{contractibility_2}, \path{contractibility_3}, and their analogues).
 \end{proposition}
+
+Contractibility has two sources.  For paths it is the totality of $\RwEq$
+(Section~\ref{sec:metatheory}).  From level 3 on it is built into the generators,
+among them the pentagon, triangle and interchange cells; those are not derived
+from the 77 rules.
+
+A second tower has cells in all dimensions.  It keeps the points, the raw paths
+and the $\RwEq$ derivations, and above them it has exactly one cell for each pair
+of parallel cells.  \path{fullWeakOmegaGroupoid} proves that this tower is a weak
+$\omega$-groupoid: an algebra for a normalized contractible globular operad in
+which every cell of positive dimension is weakly invertible.  All its loop
+classes have one element, so it exhibits no nontrivial homotopy group.
 
 In Lean:
 \begin{lstlisting}
@@ -1918,7 +1956,13 @@ Following HoTT, we define truncation levels:
     \item \textbf{IsSet}($A$): any two parallel paths are equal (``sets'')
     \item \textbf{IsGroupoid}($A$): any two parallel 2-cells are equal
 \end{itemize}
+Here ``equal'' means joined by a path, by an $\RwEq$ derivation, or by a 3-cell,
+as in the Lean definitions below.
 \end{definition}
+
+With the global rewrite relation the last two conditions hold for every type,
+since any two parallel paths and any two parallel derivations are related.  Only
+\texttt{IsContr} and \texttt{IsProp} distinguish between types.
 
 In Lean:
 \begin{lstlisting}
@@ -1945,6 +1989,11 @@ Coverings are treated as type families.  A family $P : A \to \mathrm{Type}$ is a
 $\sum_{a:A} P(a)$, and $\piOne(A,a)$ acts on $P(a)$ by transport.
 \end{definition}
 
+The condition on the fibers holds for every type family, because every type is a
+set in the sense above.  Since $\piOne(A,a)$ has one element, the action is
+trivial.  The nontrivial covering spaces in this paper are the topological ones, over the
+circle and over realized nerves.
+
 In Lean:
 \begin{lstlisting}
 def TotalSpace (P : A -> Type u) : Type u := Sigma (fun a => P a)
@@ -1965,21 +2014,27 @@ constructs the maps in the low-degree sequence
 \piOne(F) \to \piOne(E) \to \piOne(B)
 \to \pi_0(F) \to \pi_0(E) \to \pi_0(B).
 \]
-It proves the relevant pointed adjacent-composition laws. A complete
-image-equals-kernel exactness theorem for this sequence is not claimed and
-remains future work.
+It proves that image equals kernel at the four middle terms \(\piOne(E)\),
+\(\piOne(B)\), \(\pi_0(F)\) and \(\pi_0(E)\).
 \end{definition}
 
+These exactness statements carry little information for the global quotient.  The
+groups \(\piOne\) have one element, and \(\pi_0(A)\) is \(A\) itself, because two
+points joined by a path are equal.  Exactness at \(\pi_0(E)\) says that a point
+of the total space over the basepoint comes from the fiber.  The sequence is not
+extended to \(\pi_n\) for \(n\geq2\).
+
 \texttt{Pi0} is defined as the quotient by path-relatedness. The Lean
-development packages the maps from $\piOne(B)$ onwards and their pointed
-adjacent-composition laws in
+development packages the maps from $\piOne(B)$ onwards, with exactness at
+\(\pi_0(F)\) and \(\pi_0(E)\), in
 \texttt{LowDegreeFibrationSequence}; the constructor is
 \texttt{lowDegreeFibrationSequence} in \texttt{Fibration.lean}.  If \(F,E,B\)
 are path-connected, their \(\pi_0\) types are subsingletons and the customary
 terminal \(1\)'s may be used as shorthand. The separate
 \texttt{LongExactSequencePi1} structure records the maps
-\(\piOne(F)\to\piOne(E)\to\piOne(B)\to F\) and the same composition laws; its name does not
-assert full image-kernel exactness for the displayed tower.
+\(\piOne(F)\to\piOne(E)\to\piOne(B)\to F\) with exactness at \(\piOne(E)\) and
+\(\piOne(B)\); despite its name it contains no part of the sequence for
+\(\pi_n\) with \(n\geq2\).
 
 \subsection{Eilenberg--MacLane benchmark}
 
@@ -1988,6 +2043,8 @@ Classically, \(S^1\) is \(K(\ZZ,1)\).  In the Lean development,
 scoped circle-expression quotient.  This result is not transported to the
 global-rule \texttt{PathRwQuot}; consequently, no theorem in this paper
 identifies the formalized circle carrier with an Eilenberg--MacLane space.
+For the topological circle \(\mathsf{AddCircle}\,1\) and the homotopy groups of
+Mathlib, the library proves the classical statement (\path{circleKSpace}).
 
 \subsection{Path Simplification Tactics}
 
@@ -2135,7 +2192,7 @@ Unconditional quotient-compatible continuity and all groupoid laws \\
 Presented-realization specialization of the topological groupoid certificate \\
 {\scriptsize\leanname{Homotopy/PresentedAmbientContinuousGeometricAdapter}} &
 Ambient-homotopy-equivalence specialization of the certificate \\
-\leanname{Homotopy/HigherHomotopy} & Explicit $\piTwo$; indexed $\piN$ interface with unit placeholders for $n \geq 3$ \\
+\leanname{Homotopy/HigherHomotopy} & Explicit $\piTwo$; indexed $\piN$ interface, a one-point group for $n \geq 3$ \\
 \leanname{CompPath/PushoutCompPath} & Quotient pushout and glue naturality \\
 \leanname{CompPath/PushoutPaths} & Word quotients, decode, global-rule SVK classes \\
 \leanname{CompPath/PushoutSVKInstances} & Status of the global-rule classes: impossible or always true \\
@@ -2152,10 +2209,10 @@ Explicit ambient circle maps and realization homotopy equivalence \\
 \leanname{CompPath/ClassicalPresentationsScoped} & Klein, projective, and lens completions \\
 \leanname{CompPath/FigureEight} & Carrier, provenance equivalence, vacuous global-rule form \\
 \leanname{CompPath/SuspensionDeep} & Iterated spheres under the global relation \\
-\leanname{Homotopy/Fibration} & $\pi_1$ sequence and $\pi_0$ tail \\
+\leanname{Homotopy/Fibration} & $\pi_1$ sequence and $\pi_0$ tail, with exactness \\
 \leanname{TypeTheory/QuotientPathInduction} & Universal global-loop collapse \\
 \leanname{TypeTheory/MetadataRepair} & Global/scoped no-bridge results \\
-\leanname{OmegaGroupoid} & Weak-groupoid data through level 3 \\
+\leanname{OmegaGroupoid} & Derivation tower: 2-cells, 3-cells, and higher cells \\
 \end{longtable}
 }
 
@@ -2232,28 +2289,30 @@ Beyond the SVK framework, the library includes extended features for advanced ho
 
 The library exposes a uniform $\piN$ interface.  Its only level above
 $\piOne$ built from cells is $\piTwo$, which has one element.
-For $n \geq 3$, the current \texttt{PiN} branch is a unit placeholder pending
-the missing higher-cell infrastructure.  Key results include:
+For $n \geq 3$, \texttt{PiN} is defined as a one-point group, in agreement with
+the derivation tower for $n=3$.  Key results include:
 \[
 \piTwo(A,a) = \mathsf{Loop2Space}(A,a)/\mathsf{Loop2Eq}
 \]
 \begin{itemize}
     \item Commutativity of $\piTwo$ from contractibility at level 3 (\texttt{HigherHomotopy.lean})
-    \item Low-degree fibration maps and pointed adjacent-composition laws
+    \item Low-degree fibration maps and exactness at the four middle terms
     (\texttt{Fibration.lean})
 \end{itemize}
 
-\subsection{Weak groupoid structure through level 3}
+\subsection{Weak groupoid structure}
 
-The current development records weak-groupoid data through level 3 via the
+The current development records weak-groupoid data via the
 derivation tower:
 \begin{itemize}
     \item 1-cells: paths $\Path(a, b)$
     \item 2-cells: derivations $\Der_2(p, q)$ witnessing $p \RwEq q$
     \item 3-cells: derivations $\Der_3(d_1, d_2)$ between derivations
-    \item Higher uniform cells beyond level 3 are not claimed
+    \item 4-cells and 5-cells, where this tower stops
     (\texttt{OmegaGroupoid.lean})
 \end{itemize}
+A separate tower has cells in all dimensions and is a weak
+$\omega$-groupoid (\path{OmegaGroupoid/NativeWeakOmegaGroupoid.lean}).
 
 \subsection{Truncation Levels}
 
@@ -2261,8 +2320,9 @@ The library formalizes HoTT-style truncation levels:
 \begin{itemize}
     \item \texttt{IsContr}: Contractible types (all points equal)
     \item \texttt{IsProp}: Propositions (all proofs equal)
-    \item \texttt{IsSet}: Sets (all paths equal)
-    \item \texttt{IsGroupoid}: Groupoids (all 2-paths equal)
+    \item \texttt{IsSet}: Sets (all parallel paths related; true of every type)
+    \item \texttt{IsGroupoid}: Groupoids (all parallel 2-cells related; true of
+    every type)
 \end{itemize}
 Module: \texttt{Truncation.lean}
 
@@ -2271,17 +2331,24 @@ Module: \texttt{Truncation.lean}
 Covering space theory with $\piOne$-actions:
 \begin{itemize}
     \item Fiber transport action (\texttt{CoveringSpace.lean})
-    \item Galois correspondence framework (\texttt{CoveringClassification.lean})
+    \item Stabilizers of fiber points and deck transformations
+    (\texttt{CoveringClassification.lean}).  A correspondence with subgroups has
+    no content for the global quotient: a connected total space has at most one
+    point (\path{ConnectedCovering.eq}), and every covering is normal
+    (\path{isNormalCovering_of_isCovering}).
 \end{itemize}
 
 \subsection{Additional Features}
 
 \begin{itemize}
     \item \textbf{Eilenberg--MacLane models}: typed model structures and
-    classical benchmark statements (\path{EilenbergMacLane.lean}); no
-    carrier-level \(S^1=K(\ZZ,1)\) theorem is claimed here
-    \item \textbf{Mayer-Vietoris}: Abelianized SVK sequence
-    (\path{MayerVietoris.lean})
+    classical benchmark statements (\path{EilenbergMacLane.lean}); the
+    statement \(S^1=K(\ZZ,1)\) is proved for the topological circle only
+    (\path{circleKSpace})
+    \item \textbf{Mayer-Vietoris}: The maps of the sequence on the global
+    \(\piOne\), where every group has one element, and exactness in degree zero
+    for integer-valued functions on a pushout (\path{mvRestrict_injective},
+    \path{mvDifference_eq_zero_iff} in \path{MayerVietoris.lean})
     \item \textbf{Path tactics}: \path{path_simp}, \path{path_auto}, and
     \path{path_normalize} (\path{PathTactic.lean})
 \end{itemize}
@@ -2330,10 +2397,10 @@ We have presented a \emph{modular SVK framework} within the computational paths 
 \textbf{Aspect} & \textbf{Standard HoTT} & \textbf{Computational Paths} \\
 \midrule
 Path equality & Identity type ($\Id$) & Syntactic ($\RwEq$)$^*$ \\
-Coherence & Abstract existence & Explicit rewrite derivations \\
+Coherence & Abstract existence & Explicit 2-cells, generating 3-cells \\
 SVK assumptions & Monolithic & Explicit relator/algebra data \\
 Encode function & Code family via $J$ & Structural recursion on raw paths \\
-Weak groupoid data & Higher identity types & Derivation tower through level 3 \\
+Weak groupoid data & Higher identity types & Towers of derivations and of all dimensions \\
 \bottomrule
 \end{tabular}
 
@@ -2386,12 +2453,13 @@ see \S\ref{sec:metatheory}.
     and extend the present fundamental-groupoid result to higher homotopy
     invariants.
 
-    \item \textbf{Uniform higher homotopy and exactness}: Replace the
-    $n\geq3$ placeholder branches of \texttt{HigherHomotopy.PiN} with genuine
-    higher-cell quotients, and strengthen the low-degree fibration maps to a
-    full image-kernel exactness theorem.
+    \item \textbf{Higher homotopy of presentations}: Build higher cells from a
+    presentation, so that $\pi_n$ for $n\geq2$ can be nontrivial, and prove
+    exactness of a fibration sequence whose groups are nontrivial.
 
-    \item \textbf{Covering space classification}: Prove the Galois correspondence between covering spaces and subgroups of $\piOne$.
+    \item \textbf{Covering space classification}: Prove the Galois correspondence
+    between coverings of a presented path groupoid and subgroups of its
+    $\piOne^{\mathrm{pres}}$.
 
     \item \textbf{Higher Hopf fibrations}: Quaternionic
     ($S^3 \to S^7 \to S^4$) and octonionic
@@ -2637,7 +2705,10 @@ Bouquet candidate decode &
 Map only; target has one element \\
 \(\pi_0\) fibration tail &
 \leanentry{lowDegreeFibrationSequence}{Fibration} &
-Proved maps/laws \\
+Proved exact at \(\pi_0(F)\), \(\pi_0(E)\) \\
+Group of the genus-two presentation &
+\leanentry{Genus2Surface.lift_unique}{SeifertVanKampenDerived} &
+Universal property; not commutative \\
 \end{longtable}
 }
 
