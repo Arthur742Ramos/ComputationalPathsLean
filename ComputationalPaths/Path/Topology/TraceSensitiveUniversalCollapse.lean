@@ -2,12 +2,12 @@ import ComputationalPaths.Path.Topology.TraceSensitiveTopologicalCompPath
 import ComputationalPaths.Path.Topology.ScopedGeometricRewriteComparison
 
 /-!
-# Universal collapse of trace-sensitive and observable quotients
+# Collapse of trace-sensitive and observable quotients
 
 The trace-sensitive topology retains the complete finite word, while the
-observable topology retains only the semantic coordinates.  This file records
-the universal-section mechanism that makes the two quotient topologies agree
-for the maximal continuous path presentation.
+observable topology retains only the semantic coordinates. A continuous
+choice of trace, together with geometric completeness, makes the quotient
+topologies agree. The universal presentation supplies such a choice.
 -/
 
 namespace ComputationalPaths
@@ -16,11 +16,43 @@ namespace GeometricTopology
 
 open scoped ContinuousMap Topology
 
-universe u
+universe u v w
 
 namespace ScopedGeometricRewrite
 
 variable {A : Type u} [TopologicalSpace A]
+
+/-- A continuous choice of coherent trace collapses the two scoped quotient
+topologies when geometric equality implies scoped equality. The semantic
+space can be the represented-path subspace, with `choose` a section of its
+geometric projection. The underlying map is the identity, so the two
+topologies are equal. -/
+noncomputable def traceSensitiveHomeomorph_of_complete_section
+    {Step : Type v} [TopologicalSpace Step]
+    {S : ContinuousGeometricStepSystem A Step}
+    (P : ScopedGeometricRewritePresentation S)
+    (H : GeometricCompleteness P)
+    {C : Type w} [TopologicalSpace C]
+    (realize : ScopedRawPath (S := S) → C)
+    (choose : C → ScopedRawPath (S := S))
+    (hrealize : Continuous realize)
+    (hchoose : @Continuous C (ScopedRawPath (S := S))
+      inferInstance
+      (TotalOpenGeometricCompPath.traceSensitiveTopologicalSpace S)
+      choose)
+    (hgeometry : ∀ p, TotalOpenGeometricCompPath.totalEquivalent S
+      (choose (realize p)) p) :
+    @Homeomorph (ScopedClass P) (ScopedClass P)
+      (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+        (scopedSetoid P)
+        (TotalOpenGeometricCompPath.traceSensitiveTopologicalSpace S))
+      (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+        (scopedSetoid P) inferInstance) :=
+  TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientComparisonHomeomorph_of_realization_section
+    (scopedSetoid P)
+    (TotalOpenGeometricCompPath.continuous_traceSensitive_to_observable S)
+    realize choose hrealize hchoose
+    (fun p => Quotient.sound (H (hgeometry p)))
 
 noncomputable abbrev UniversalSystem := continuousPathStepSystem A
 noncomputable abbrev UniversalPresentation := universalPresentation (A := A)

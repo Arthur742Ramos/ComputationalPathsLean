@@ -17,7 +17,9 @@ proof-irrelevant `Eq`.
 1. **Zero `sorry`** — every theorem must be fully proved
 2. **Zero `axiom` declarations** — no custom axioms (Lean kernel axioms only).
    If a result needs an assumption, make it a hypothesis or a typeclass argument.
-3. **Genuine Path integration** — all files must use `Path` type for equalities, not bare `=`
+3. **Genuine Path integration** — all files must use `Path` type for equalities, not bare `=`.
+   Files in `Path/Topology/` about continuous paths may use Mathlib's `_root_.Path`
+   and scoped traces instead, with bare `=` where the statement is about those.
 4. **Domain-specific Step types** where appropriate (e.g., `TQFTStep`, `KnotStep`)
 5. **Evidence that can fail, in every file**: at least one result that would be
    false for wrong data, such as a `Path` between separately computed values or a
