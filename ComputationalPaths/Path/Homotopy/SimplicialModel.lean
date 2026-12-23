@@ -13,6 +13,8 @@ cosimplicial resolutions.
 - `HammockLocalization`: hammock localization data.
 - `CosimplicialObject`, `CosimplicialResolution`: cosimplicial resolutions.
 - `Framing`: paired simplicial and cosimplicial resolutions.
+- `discreteEnrichment`: a monoid as a simplicial enrichment with one object.
+- `interval_not_mappingSpace`: mapping spaces are Kan, and the interval isn't.
 
 ## References
 
@@ -24,7 +26,7 @@ cosimplicial resolutions.
 import ComputationalPaths.Path.ModelCategory
 import ComputationalPaths.Path.Homotopy.KanComplex
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
@@ -35,90 +37,14 @@ open KanComplex
 
 universe u v
 
-/-! ## Genuine computational-path primitives
-
-The simplicial-model data below is largely valued in an opaque `Type u`, so the
-coherences it records cannot themselves compute.  To keep this module anchored to
-genuine computational paths — rather than reflexive `X = X := rfl` stubs or `True`
-placeholders — we first record a reusable layer of arithmetic paths over concrete
-`Nat`/`Int` degree handles.  Each primitive is a real rewrite trace
-(associativity / commutativity of a simplicial-degree or chain-degree sum),
-assembled into multi-step `Path.trans` chains and non-decorative `RwEq`
-coherences that the rest of the file reuses. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on simplicial-degree data. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat` degrees. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via right-argument
-    congruence — a genuine step over the opaque summands. -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** degree path: reassociate `(a + b) + c ⤳ a + (b + c)`,
-    then commute the inner pair `⤳ a + (c + b)`.  Trace length two. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- A genuine **three-step** degree path: `dTwoStep` followed by the outer
-    commutation `a + (c + b) ⤳ (c + b) + a`.  A `Path.trans` chain of length
-    three over distinct expressions. -/
-noncomputable def dThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (dTwoStep a b c) (dComm a (c + b))
-
-/-- The two-step degree path composed with its inverse cancels to `refl` — a
-    non-decorative `RwEq` on a length-two trace. -/
-noncomputable def dTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold degree
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def dTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Double-symmetry collapse on the genuine two-step degree path — a
-    non-decorative `RwEq` (`σσ`). -/
-noncomputable def dTwoStep_ss (a b c : Nat) :
-    RwEq (Path.symm (Path.symm (dTwoStep a b c))) (dTwoStep a b c) :=
-  rweq_ss (dTwoStep a b c)
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` chain-degree data. -/
-noncomputable def zComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
-noncomputable def zAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def zInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` chain-degree path: reassociate, then commute the
-    inner pair. -/
-noncomputable def zTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (zAssoc x y z) (zInner x y z)
-
-/-- The two-step `Int` path cancels with its inverse — a non-decorative `RwEq`. -/
-noncomputable def zTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (zTwoStep x y z) (Path.symm (zTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (zTwoStep x y z)
-
 /-! ## Mapping spaces -/
 
 /-- Mapping spaces valued in simplicial sets, each with a Kan filler property. -/
 structure MappingSpaceData.{u_1} (A : Type u) where
   /-- Mapping space simplicial set. -/
   map : A → A → SSetData.{u_1}
+  /-- The simplicial identities. -/
+  identities : ∀ a b : A, SimplicialIdentities (map a b)
   /-- Each mapping space is a Kan complex. -/
   kan : ∀ a b : A, KanFillerProperty (map a b)
 
@@ -199,8 +125,9 @@ structure HammockLocalization.{u_1} {A : Type u} (M : ModelCategory A) where
   /-- Localization map from paths to 0-simplices. -/
   localize : {a b : A} → Path a b → (map a b).obj 0
   /-- Localization respects rewrite equality: rewrite-equal paths land on the
-      same 0-simplex.  This is the genuine computational-path content of the
-      localization. -/
+      same 0-simplex.  Rewrite equality relates any two paths with the same endpoints,
+      so this field makes `localize` constant on each `Path a b`: see `localize_eq` and
+      `length_not_recoverable`. -/
   localize_rweq :
     ∀ {a b : A} {p q : Path a b}, RwEq p q → localize p = localize q
 
@@ -248,118 +175,57 @@ structure Framing {A : Type u} (M : SimplicialModelCategory A) (X : A) where
   /-- Simplicial resolution. -/
   simplicial : SimplicialResolution (M := M.toModelCategory) X
 
-/-! ## Summary -/
+/-! ## Hammock localization forgets traces -/
 
-/-!
-We defined simplicial model category data with mapping spaces, recorded hammock
-localization data, and introduced simplicial/cosimplicial resolutions and
-framings in the computational paths setting.
--/
-
-
-/-! ## Genuine path coherences over the abstract simplicial data
-
-These replace the earlier reflexive `X = X := rfl` placeholders with genuine
-computational-path content: non-decorative `RwEq` coherences
-(inverse-cancellation, double-symmetry, associativity) attached to the module's
-own simplicial/cosimplicial/resolution data, plus a concrete degree certificate. -/
-
-/-- Any simplicial object carries a genuine inverse-cancellation coherence on its
-    degree-0 degeneracy `s₀`: `s₀ ⬝ s₀⁻¹ ⤳ refl`.  A non-decorative `RwEq` on the
-    object's own path data. -/
-noncomputable def SimplicialObject.degenCancel {A : Type u} (S : SimplicialObject A) :
-    RwEq
-      (Path.trans (S.degen 0 ⟨0, by omega⟩) (Path.symm (S.degen 0 ⟨0, by omega⟩)))
-      (Path.refl (S.obj 0)) :=
-  rweq_cmpA_inv_right (S.degen 0 ⟨0, by omega⟩)
-
-/-- Any simplicial object carries a genuine double-symmetry collapse on its
-    degree-0 face `d₀`: `(d₀⁻¹)⁻¹ ⤳ d₀`.  A non-decorative `RwEq`. -/
-noncomputable def SimplicialObject.faceDoubleSymm {A : Type u} (S : SimplicialObject A) :
-    RwEq (Path.symm (Path.symm (S.face 0 ⟨0, by omega⟩))) (S.face 0 ⟨0, by omega⟩) :=
-  rweq_ss (S.face 0 ⟨0, by omega⟩)
-
-/-- Any cosimplicial object carries a genuine inverse-cancellation coherence on
-    its degree-0 coface `d⁰`: `d⁰ ⬝ (d⁰)⁻¹ ⤳ refl`.  A non-decorative `RwEq`. -/
-noncomputable def CosimplicialObject.cofaceCancel {A : Type u} (C : CosimplicialObject A) :
-    RwEq
-      (Path.trans (C.coface 0 ⟨0, by omega⟩) (Path.symm (C.coface 0 ⟨0, by omega⟩)))
-      (Path.refl (C.obj 0)) :=
-  rweq_cmpA_inv_right (C.coface 0 ⟨0, by omega⟩)
-
-/-- The augmentation of a simplicial resolution admits a genuine inverse
-    cancellation `ε ⬝ ε⁻¹ ⤳ refl` — a non-decorative `RwEq` on the resolution's
-    own augmentation path. -/
-noncomputable def SimplicialResolution.augmentationCancel {A : Type u}
-    {M : ModelCategory A} {X : A} (R : SimplicialResolution M X) :
-    RwEq (Path.trans R.augmentation (Path.symm R.augmentation))
-      (Path.refl (R.simplicial.obj 0)) :=
-  rweq_cmpA_inv_right R.augmentation
-
-/-- The coaugmentation of a cosimplicial resolution admits a genuine inverse
-    cancellation `η ⬝ η⁻¹ ⤳ refl`. -/
-noncomputable def CosimplicialResolution.coaugmentationCancel {A : Type u}
-    {M : ModelCategory A} {X : A} (R : CosimplicialResolution M X) :
-    RwEq (Path.trans R.coaugmentation (Path.symm R.coaugmentation))
-      (Path.refl X) :=
-  rweq_cmpA_inv_right R.coaugmentation
-
-/-- Hammock localization sends rewrite-equal paths to a single 0-simplex — the
-    genuine `localize_rweq` coherence exposed as a standalone lemma. -/
-theorem HammockLocalization.localize_congr {A : Type u} {M : ModelCategory A}
-    (H : HammockLocalization M) {a b : A} {p q : Path a b} (h : RwEq p q) :
+/-- Rewrite equality relates any two paths with the same endpoints, so a hammock
+localization of this form takes the same value on all of them. -/
+theorem HammockLocalization.localize_eq {A : Type u} {M : ModelCategory A}
+    (H : HammockLocalization.{u, v} M) {a b : A} (p q : Path a b) :
     H.localize p = H.localize q :=
-  H.localize_rweq h
+  H.localize_rweq (QuotientPathInduction.rweqAny p q)
 
-/-! ## Concrete simplicial-degree certificate -/
+/-- In particular the number of steps of a path can't be recovered from its image. -/
+theorem HammockLocalization.length_not_recoverable {A : Type u} {M : ModelCategory A}
+    (H : HammockLocalization.{u, v} M) (a : A) :
+    ¬ ∃ g : (H.map a a).obj 0 → Nat, ∀ p : Path a a, g (H.localize p) = p.steps.length := by
+  rintro ⟨g, hg⟩
+  have h0 := hg (Path.refl a)
+  have h1 := hg (Path.stepChain rfl)
+  rw [H.localize_eq (Path.stepChain rfl) (Path.refl a), h0] at h1
+  exact absurd h1 (by simp [Path.refl, Path.stepChain])
 
-/-- A concrete degree-bookkeeping certificate.  It packages a genuine two-step
-    `Path.trans` over three simplicial-degree slices, a `PathLawCertificate`
-    trace, a non-decorative inverse-cancellation `RwEq`, and an associativity
-    `RwEq` over three genuine commutation steps — all anchored to concrete `Nat`
-    data. -/
-structure DegreeCertificate where
-  /-- Concrete simplicial-degree slice data. -/
-  a : Nat
-  /-- Concrete simplicial-degree slice data. -/
-  b : Nat
-  /-- Concrete simplicial-degree slice data. -/
-  c : Nat
-  /-- A genuine two-step degree path `((a+b)+c) ⤳ a+(c+b)` (`dTwoStep`). -/
-  degreePath : Path ((a + b) + c) (a + (c + b))
-  /-- Law certificate over the two-step path. -/
-  degreeTrace : Topology.PathLawCertificate ((a + b) + c) (a + (c + b))
-  /-- The two-step trace composed with its inverse cancels to `refl`. -/
-  degreeCoh : RwEq (Path.trans degreePath (Path.symm degreePath))
-    (Path.refl ((a + b) + c))
-  /-- Associativity coherence over three genuine `dComm` steps. -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (dComm a b) (dComm b a)) (dComm a b))
-    (Path.trans (dComm a b) (Path.trans (dComm b a) (dComm a b)))
+/-! ## Examples of mapping spaces -/
 
-/-- The degree certificate instantiated at the concrete degrees `(2, 3, 5)`. -/
-noncomputable def degreeCapstone : DegreeCertificate where
-  a := 2
-  b := 3
-  c := 5
-  degreePath := dTwoStep 2 3 5
-  degreeTrace := Topology.PathLawCertificate.ofPath (dTwoStep 2 3 5)
-  degreeCoh := dTwoStep_cancel 2 3 5
-  assocCoh := rweq_tt (dComm 2 3) (dComm 3 2) (dComm 2 3)
+/-- A type with a unital and associative operation, as a simplicial enrichment with
+one object.  The mapping space is discrete, so it is a Kan complex. -/
+noncomputable def discreteEnrichment (X : Type v) (e : X) (op : X → X → X)
+    (hl : ∀ x, op e x = x) (hr : ∀ x, op x e = x)
+    (ha : ∀ x y z, op (op x y) z = op x (op y z)) :
+    SimplicialEnrichment.{0, v} Unit where
+  map := fun _ _ => discreteSSet X
+  identities := fun _ _ => discreteSSet_identities X
+  kan := fun _ _ => discreteKan X
+  id0 := fun _ => e
+  comp0 := fun x y => op x y
+  id_comp := fun x => Path.stepChain (hl x)
+  comp_id := fun x => Path.stepChain (hr x)
+  comp_assoc := fun x y z => Path.stepChain (ha x y z)
 
-/-- The capstone's reassembled degree computes to the concrete value `10`. -/
-theorem degreeCapstone_value : (2 : Nat) + (5 + 3) = 10 := by decide
+/-- The natural numbers under addition. -/
+noncomputable def natEnrichment : SimplicialEnrichment.{0, 0} Unit :=
+  discreteEnrichment Nat 0 (fun x y => x + y) Nat.zero_add Nat.add_zero Nat.add_assoc
 
-/-- A companion `Int` certificate coherence: the genuine two-step
-    reassociation/commutation over concrete chain degrees `(-2, 4, 6)` cancels
-    with its inverse. -/
-noncomputable def zDegreeCapstone :
-    RwEq (Path.trans (zTwoStep (-2) 4 6) (Path.symm (zTwoStep (-2) 4 6)))
-      (Path.refl (((-2) + 4) + 6)) :=
-  zTwoStep_cancel (-2) 4 6
+/-- Composition there is addition. -/
+noncomputable def natEnrichment_comp :
+    Path (natEnrichment.comp0 (a := ()) (b := ()) (c := ()) (2 : Nat) (3 : Nat))
+      (5 : Nat) :=
+  Path.refl (5 : Nat)
 
-/-- The `Int` capstone's reassembled value computes to the concrete `8`. -/
-theorem zDegreeCapstone_value : ((-2 : Int) + (6 + 4)) = 8 := by decide
+/-- The interval can't be a mapping space, because it isn't a Kan complex. -/
+theorem interval_not_mappingSpace {A : Type u} (M : MappingSpaceData.{u, 0} A) (a b : A) :
+    M.map a b ≠ intervalSSet := by
+  intro h
+  exact interval_not_kan ⟨h ▸ M.kan a b⟩
 
 end SimplicialModel
 end Homotopy

@@ -93,13 +93,16 @@ noncomputable def mapPath_respects_rweq (F : PathPreservingSSetMap S T)
       hmap
       (rweq_symm (F.mapPath_rweq q)))
 
+/-- The underlying map of simplicial sets. -/
+def toSSetMap (F : PathPreservingSSetMap S T) : SSetMap S T where
+  map := F.map
+  map_face := F.map_face
+  map_degen := F.map_degen
+
 /-- Transport horn data along a path-preserving simplicial map. -/
 noncomputable def mapHorn (F : PathPreservingSSetMap S T) {n : Nat}
-    {k : Fin (n + 2)} (horn : HornData S n k) : HornData T n k where
-  faces := fun i hi => F.map n (horn.faces i hi)
-  compat := by
-    intro i j hi hj hij m hm
-    trivial
+    {k : Fin (n + 2)} (horn : HornData S n k) : HornData T n k :=
+  horn.map F.toSSetMap
 
 /-- Transport a horn filler along a path-preserving simplicial map. -/
 noncomputable def mapHornFiller (F : PathPreservingSSetMap S T) {n : Nat}

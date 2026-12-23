@@ -46,17 +46,13 @@ structure InftyFunctor (C D : QuasiCategory) where
 
 /-- Identity ∞-functor. -/
 noncomputable def InftyFunctor.id (C : QuasiCategory) : InftyFunctor C C where
-  map := ⟨fun _n x => x, fun _ _i _x => rfl⟩
+  map := SSetMap.id C.sset
 
 /-- Composition of ∞-functors. -/
 noncomputable def InftyFunctor.comp {C D E : QuasiCategory}
     (F : InftyFunctor C D) (G : InftyFunctor D E) :
     InftyFunctor C E where
-  map := ⟨fun n x => G.map.map n (F.map.map n x),
-          fun n i x => by
-            show G.map.map n (F.map.map n (C.sset.face n i x)) =
-                 E.sset.face n i (G.map.map (n+1) (F.map.map (n+1) x))
-            rw [F.map.map_face]; rw [G.map.map_face]⟩
+  map := SSetMap.comp F.map G.map
 
 /-! ## Giraud's Axioms for ∞-Topoi -/
 

@@ -47,6 +47,8 @@ universe u
 structure SimplicialNerve.{u_1} where
   /-- Underlying simplicial set. -/
   sset : SSetData.{u_1}
+  /-- The simplicial identities. -/
+  identities : SimplicialIdentities sset
   /-- The nerve satisfies the inner Kan condition. -/
   innerKan : InnerKanProperty sset
   /-- Dimension bound: n-simplices capture n-fold composable chains. -/
@@ -59,6 +61,7 @@ structure SimplicialNerve.{u_1} where
 /-- The simplicial nerve yields a quasi-category. -/
 noncomputable def SimplicialNerve.toQuasiCategory (N : SimplicialNerve) : QuasiCategory where
   sset := N.sset
+  identities := N.identities
   innerKan := N.innerKan
 
 theorem simplicialNerve_is_quasiCat (N : SimplicialNerve) :
@@ -95,14 +98,15 @@ structure JoyalCofibration (f : SSetMap S T) where
 /-- A fibrant object in the Joyal model structure is a quasi-category. -/
 structure JoyalFibrantObject.{u_1} where
   sset : SSetData.{u_1}
+  identities : SimplicialIdentities sset
   fibrant : InnerKanProperty sset
 
 theorem joyal_fibrant_is_quasiCat (X : JoyalFibrantObject) :
     ∃ (C : QuasiCategory), C.sset = X.sset :=
-  ⟨⟨X.sset, X.fibrant⟩, rfl⟩
+  ⟨⟨X.sset, X.identities, X.fibrant⟩, rfl⟩
 
 noncomputable def joyal_fibrant_is_quasiCat_path (X : JoyalFibrantObject) :
-    Path (QuasiCategory.mk X.sset X.fibrant).sset X.sset :=
+    Path (QuasiCategory.mk X.sset X.identities X.fibrant).sset X.sset :=
   Path.refl _
 
 /-! ## Mapping Spaces -/
@@ -111,10 +115,30 @@ noncomputable def joyal_fibrant_is_quasiCat_path (X : JoyalFibrantObject) :
 structure InftyCatMappingSpace (C : QuasiCategory) (x y : C.obj) where
   /-- Underlying simplicial set of the mapping space. -/
   sset : SSetData
+  /-- The simplicial identities. -/
+  identities : SimplicialIdentities sset
   /-- The mapping space is a Kan complex. -/
   kan : KanFillerProperty sset
-  /-- 0-simplices correspond to morphisms x → y. -/
-  vertices_are_morphisms : sset.obj 0 = C.mor
+  /-- 0-simplices correspond to morphisms from x to y, and not to all morphisms. -/
+  vertices_are_morphisms : sset.obj 0 = C.Hom x y
+
+/-- The morphism that a vertex of the mapping space stands for. -/
+def InftyCatMappingSpace.vertexHom {C : QuasiCategory} {x y : C.obj}
+    (M : InftyCatMappingSpace C x y) (v : M.sset.obj 0) : C.Hom x y :=
+  M.vertices_are_morphisms ▸ v
+
+/-- Vertices of consecutive mapping spaces are composable. -/
+theorem InftyCatMappingSpace.composable {C : QuasiCategory} {x y z : C.obj}
+    (M : InftyCatMappingSpace C x y) (N : InftyCatMappingSpace C y z)
+    (v : M.sset.obj 0) (w : N.sset.obj 0) :
+    C.Composable (M.vertexHom v).1 (N.vertexHom w).1 :=
+  QuasiCategory.Hom.composable _ _
+
+/-- For the interval, the mapping space from 1 to 0 has no vertices. -/
+theorem interval_mappingSpace_back_empty
+    (M : InftyCatMappingSpace intervalQuasiCategory intervalOne intervalZero) :
+    ¬ Nonempty (M.sset.obj 0) :=
+  fun ⟨v⟩ => interval_no_hom_back ⟨M.vertexHom v⟩
 
 /-- Composition of mapping spaces gives a map of simplicial sets. -/
 structure MappingSpaceComposition (C : QuasiCategory)
@@ -154,18 +178,14 @@ structure InftyCatFunctor (C D : QuasiCategory) where
 
 /-- The identity ∞-functor. -/
 noncomputable def InftyCatFunctor.id (C : QuasiCategory) : InftyCatFunctor C C where
-  map := ⟨fun _n x => x, fun _ _i _x => rfl⟩
+  map := SSetMap.id C.sset
   preserves_inner := fun _ _ _ => trivial
 
 /-- Composition of ∞-functors. -/
 noncomputable def InftyCatFunctor.comp {C D E : QuasiCategory}
     (F : InftyCatFunctor C D) (G : InftyCatFunctor D E) :
     InftyCatFunctor C E where
-  map := ⟨fun n x => G.map.map n (F.map.map n x),
-          fun n i x => by
-            show G.map.map n (F.map.map n (C.sset.face n i x)) =
-                 E.sset.face n i (G.map.map (n+1) (F.map.map (n+1) x))
-            rw [F.map.map_face]; rw [G.map.map_face]⟩
+  map := SSetMap.comp F.map G.map
   preserves_inner := fun _ _ _ => trivial
 
 theorem functor_id_comp {C D : QuasiCategory} (F : InftyCatFunctor C D) :
