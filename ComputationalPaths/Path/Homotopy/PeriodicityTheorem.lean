@@ -5,8 +5,10 @@ This module records the numerical part of the Hopkins-Smith periodicity theorem,
 of the thick subcategory theorem for finite p-local spectra, and of the Bousfield
 classes of the Morava K-theories.
 
-The spectra themselves are only names here.  What is formalized is what the
-theorems say about degrees and types:
+Finite spectra are not constructed here.  The complexes and their maps come from a given
+category of spectra (`SpectraWithMaps` in `ChromaticHomotopy`), where the condition on a
+`v_n`-self-map to be an isomorphism on `K(n)` is `IsVnSelfMap`.  What is formalized in this file is
+what the theorems say about degrees and types:
 
 - some iterate of a `v_n`-self-map acts on `K(n)` as a power of `v_n`, so the degree
   of that iterate is divisible by `|v_n| = 2(p^n - 1)`; the degree of the map itself
@@ -70,7 +72,7 @@ theorem vnDegree_pos (p : Prime) {n : Nat} (hn : 0 < n) : 0 < vnDegree p n :=
   Nat.lt_of_le_of_lt (Nat.zero_le _) (vnDegree_strictMono p hn)
 
 /-- The prime 2. -/
-def primeTwo : Prime := ⟨2, by decide⟩
+def primeTwo : Prime := ⟨2, Nat.prime_two⟩
 
 /-- At the prime 2 the first three degrees are 2, 6 and 14. -/
 noncomputable def vnDegree_two_values :
@@ -85,11 +87,13 @@ map, its degree, and an iterate that acts on `K(n)` as a power of `v_n`.
 A `v_n`-self-map induces an isomorphism on `K(n)`, and only some iterate of it has to
 act as a power of `v_n`.  So `|v_n|` divides the degree of that iterate, not always
 the degree of the map.  For `n ≥ 1` the degree is positive; a `v_0`-self-map, such as
-multiplication by `p`, has degree zero.  The action on `K(n)` is not formalized: only
-its consequence for the degree is recorded. -/
+multiplication by `p`, has degree zero.  The action on `K(n)` is not used here: only
+its consequence for the degree is recorded.  The number `period` is recorded beside the
+map, and nothing says that it is the degree of `selfMap` in the category of spectra.  The full
+condition is `IsVnSelfMap`. -/
 structure VnSelfMap (p : Prime) (n : Nat) (X : TypeNComplex p n) where
   /-- The underlying self-map. -/
-  selfMap : X.carrier → X.carrier
+  selfMap : X.spectra.Hom X.spectrum X.spectrum
   /-- The degree of the map. -/
   period : Nat
   /-- Above height zero the degree is positive. -/
@@ -107,7 +111,7 @@ variable {p : Prime} {n : Nat} {X : TypeNComplex p n}
 
 /-- A positive iterate of a `v_n`-self-map is a `v_n`-self-map. -/
 def iterate (v : VnSelfMap p n X) (k : Nat) (hk : 0 < k) : VnSelfMap p n X where
-  selfMap := iterateSelfMap v.selfMap k
+  selfMap := X.spectra.iterate v.selfMap k
   period := k * v.period
   period_pos := fun hn => Nat.mul_pos hk (v.period_pos hn)
   scalarPower := v.scalarPower
@@ -118,7 +122,7 @@ def iterate (v : VnSelfMap p n X) (k : Nat) (hk : 0 < k) : VnSelfMap p n X where
 
 /-- The iterate that acts on `K(n)` as a power of `v_n`. -/
 def scalarIterate (v : VnSelfMap p n X) : VnSelfMap p n X where
-  selfMap := iterateSelfMap v.selfMap v.scalarPower
+  selfMap := X.spectra.iterate v.selfMap v.scalarPower
   period := v.scalarPower * v.period
   period_pos := fun hn => Nat.mul_pos v.scalarPower_pos (v.period_pos hn)
   scalarPower := 1
@@ -180,8 +184,8 @@ theorem no_v1_self_map_of_degree_three (X : TypeNComplex.{u} primeTwo 1) :
 cube of Adams' map of degree 8 where it wraps around, is a `v_1`-self-map of degree 3.
 Its eighth iterate has degree 24 and acts as a power of `v_1`.  This records those
 degrees for a given map; the wedge is not constructed. -/
-def degreeThreeSelfMap (X : TypeNComplex.{u} primeTwo 1) (f : X.carrier → X.carrier) :
-    VnSelfMap primeTwo 1 X where
+def degreeThreeSelfMap (X : TypeNComplex.{u} primeTwo 1)
+    (f : X.spectra.Hom X.spectrum X.spectrum) : VnSelfMap primeTwo 1 X where
   selfMap := f
   period := 3
   period_pos := fun _ => by decide
@@ -216,8 +220,8 @@ noncomputable def HopkinsSmithPeriodicity.choice_unique {p : Prime} {n : Nat}
 
 /-- Above height zero the period of `K(n)` is `|v_n|`. -/
 noncomputable def moravaK_periodicity {p : Prime} {n : Nat} (K : MoravaKTheory p n)
-    (hn : 0 < n) : Path K.periodicity (vnDegree p n) :=
-  Path.stepChain (K.period_formula.resolve_right (Nat.pos_iff_ne_zero.mp hn))
+    (_hn : 0 < n) : Path K.periodicity (vnDegree p n) :=
+  Path.stepChain (K.period_formula)
 
 /-- Different positive heights give different periods. -/
 theorem moravaK_periodicity_lt {p : Prime} {n m : Nat} (K : MoravaKTheory p n)
