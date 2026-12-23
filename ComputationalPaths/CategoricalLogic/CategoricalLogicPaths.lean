@@ -229,7 +229,8 @@ structure LocalOperator (C : Cat.{u,v}) (T : Terminal C) (Ω : SubobjectClassifi
   j : C.Hom Ω.Ω Ω.Ω
   j_true : C.comp Ω.true_arrow j = Ω.true_arrow
   j_idem : C.comp j j = j
-  /-- `j (a ∧ b) = j a ∧ j b`. -/
+  /-- `j (a ∧ b) = j a ∧ j b`, for every choice of the connectives.  This says nothing when `Ω` has
+  no `InternalLogic`; in a topos there is one. -/
   j_and : ∀ (L : InternalLogic C T Ω),
     C.comp L.andOp j = C.comp (L.products.map j j) L.andOp
 

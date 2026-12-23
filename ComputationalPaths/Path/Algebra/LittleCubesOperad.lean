@@ -311,8 +311,8 @@ def swapTwo : Perm 2 where
   left_inv := by decide
   right_inv := by decide
 
-/-- Exchanging the two halves gives a different configuration, so an `E₁`-algebra need not be
-commutative. -/
+/-- Exchanging the two halves gives a different configuration, so equivariance alone doesn't make
+the product that `twoHalves` gives on an algebra commutative. -/
 theorem twoHalves_ne_swapped : enAction 1 swapTwo twoHalves ≠ twoHalves := by
   intro h
   have h' : (0 : Rat) = 1 / 2 := (_root_.congrArg

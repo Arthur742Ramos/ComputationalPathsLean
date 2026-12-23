@@ -295,8 +295,8 @@ theorem AssocOp.graft_assoc : ∀ (t : AssocOp)
         (by rw [AssocOp.arity_graft, Vec.toList_map, List.map_map]; rfl) hs h
       rw [AssocOp.graft_node, graft_assoc t₁ _ _ key.1, graft_assoc t₂ _ _ key.2]
 
-/-- The operad of planar binary trees under grafting: the free nonsymmetric operad on one
-binary operation.  It is called `assocOperad` for its trees of parentheses; its operations do
+/-- The operad of planar binary trees under grafting.  This is the free nonsymmetric operad on one
+binary operation; its universal property is not proved here.  It is called `assocOperad` for its trees of parentheses; its operations do
 not satisfy the associative law (`assocOperad_not_associative`). -/
 noncomputable def assocOperad : Operad AssocOp where
   arity := AssocTree.arity

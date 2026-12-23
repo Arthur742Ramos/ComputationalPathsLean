@@ -1170,8 +1170,9 @@ def JointlyEpi {U V W : C.Obj} (f : C.Hom V U) (g : C.Hom W U) : Prop :=
   ∀ {Z : C.Obj} (x y : C.Hom U Z), C.comp f x = C.comp f y → C.comp g x = C.comp g y → x = y
 
 /-- A Kripke-Joyal forcing relation between objects and closed formulas, given by their truth
-values, with the usual clause for each connective, monotonicity and local character.  Formulas
-with variables and quantifiers are not treated. -/
+values, with the usual clauses for "true", "false", "and", "or" and "implies", monotonicity and local
+character.  The clause for "not" follows (`KripkeJoyal.forces_neg_iff`).  Formulas with variables and
+quantifiers are not treated. -/
 structure KripkeJoyal (C : Cat.{u,v}) (T : Terminal C) (Ω : SubobjectClassifier C T) where
   logic : InternalLogic C T Ω
   forces : C.Obj → C.Hom T.one Ω.Ω → Prop
@@ -1256,6 +1257,17 @@ def KripkeJoyal.ofLogic (L : InternalLogic C T Ω) (hΩ : Ω.HasTruthSets) :
       exact (res f ψ).trans (h f ((res f φ).symm.trans hf))
 
 variable {KJ : KripkeJoyal C T Ω}
+
+/-- The clause for "not": `U` forces `¬ φ` exactly when no `V` over `U` forces `φ`, except those
+that force "false". -/
+theorem KripkeJoyal.forces_neg_iff (KJ : KripkeJoyal C T Ω) (U : C.Obj) (φ : C.Hom T.one Ω.Ω) :
+    KJ.forces U (KJ.logic.neg_ φ) ↔
+      ∀ {V : C.Obj}, C.Hom V U → KJ.forces V φ → KJ.forces V KJ.logic.false_arrow := by
+  have e : KJ.logic.falseAt T.one = KJ.logic.false_arrow := by
+    unfold InternalLogic.falseAt
+    rw [← T.unique (C.id T.one), C.comp_id_left]
+  rw [KJ.logic.neg_eq_imp, e]
+  exact KJ.forces_imp_iff U φ _
 
 /-- An object with two different arrows to the same object doesn't force "false", so forcing is
 not the relation that always holds. -/

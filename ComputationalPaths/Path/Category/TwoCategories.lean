@@ -21,6 +21,15 @@ and proves three classical theorems about them.
 | `doctrinal_mates_bijection`          | The bijection of cells behind doctrinal adjunction |
 | `twoCat_yoneda_locally_ff`           | The Yoneda lemma for 2-cells between 1-cells   |
 
+## What "coherence" means here
+
+`bicategory_coherence` and `free_bicategory_coherence` are theorems about an arbitrary
+bicategory.  The second compares 2-cells built from associators and unitors only, between two
+given bracketed words.  It doesn't cover a diagram that contains other 2-cells, or one that is
+closed only because two different words denote the same 1-cell.  Neither theorem is about
+rewriting: that any two computations made of beta and eta steps agree is
+`TypedPath.PathEq.coherence`, in `Path/TypeTheory/TypedPath/Coherence.lean`.
+
 ## What is only recorded
 
 Several names in the later sections promise more than they hold: strictification of
@@ -654,7 +663,7 @@ structure PseudoFunctor.IsBiequivalence {B₁ B₂ : BicategoryData}
 
 /-- A transformation between lax functors with the cell
 `F f ; σ_b ⇒ σ_a ; G f`, natural in 2-cells and compatible with composition and identities.
-Johnson and Yau call this direction oplax (Definition 4.3.1); Bénabou's convention is the
+Johnson and Yau call this direction oplax (Definition 4.3.1) and give the name "lax" to the
 opposite one. -/
 structure LaxNatTransformation (B₁ B₂ : BicategoryData)
     (F G : LaxFunctor B₁ B₂) where
@@ -1871,7 +1880,10 @@ noncomputable def bicategory_coherence (B : BicategoryData.{u, v, w}) :
   isBiequivalence := B.evaluation_isBiequivalence
 
 /-- Every diagram of canonical 2-cells commutes: two composites of associators, unitors, their
-inverses and identities between the same bracketed words of 1-cells are equal. -/
+inverses and identities between the same bracketed words of 1-cells are equal in `B`.  The words
+are the 1-cells of the free bicategory on the graph of 1-cells of `B`.  Two different words that
+denote the same 1-cell of `B` are not identified, and composites with other 2-cells are not
+covered. -/
 theorem free_bicategory_coherence (B : BicategoryData.{u, v, w}) {a b : B.Obj}
     {p q : B.Word a b} (c d : B.Canonical p q) : c.eval = d.eval :=
   c.eval_unique d

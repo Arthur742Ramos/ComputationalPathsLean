@@ -336,7 +336,7 @@ def edgelessSquares (M : Type w) (mul : M → M → M) (one : M) (inv : M → M)
     show mul (mul x y) (mul z t) = mul (mul x z) (mul y t)
     rw [assoc, assoc, ← assoc y, ← assoc z, comm y z]
 
-/-- For a group, the interchange law for squares without edges says that the group is
+/-- For a monoid, and so for a group, the interchange law for squares without edges says that it is
 commutative. -/
 theorem edgelessSquares_iff {M : Type w} {mul : M → M → M} {one : M}
     (assoc : ∀ x y z, mul (mul x y) z = mul x (mul y z))

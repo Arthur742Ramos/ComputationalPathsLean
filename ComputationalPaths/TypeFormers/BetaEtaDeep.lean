@@ -202,7 +202,10 @@ noncomputable def piEtaThenBetaAt (p : Path f g) :
 
 /-- The critical pair of β and η for functions: `app (lam (fun x => app p x)) a` reduces by β at
 the root and by η inside, both times to `app p a`, and a 3-cell relates the two reductions.  The
-3-cell comes from `contractibility₃`, which relates any two parallel rewrite derivations. -/
+3-cell comes from `contractibility₃`, which relates any two parallel rewrite derivations.  So this
+isn't evidence that the two reductions agree without such a rule.  For terms of the typed calculus
+the corresponding law is `TypedPath.PathEq.app_triangle`; it follows there from the rule
+`lam_triangle` and fails without it (`TypedPath.eta_beta_independent`). -/
 noncomputable def piBetaEtaConfluentAt (p : Path f g) :
     Path.OmegaGroupoid.RwEq₃ (piBetaThenEtaAt (a := a) p) (piEtaThenBetaAt (a := a) p) :=
   Path.OmegaGroupoid.contractibility₃ _ _
@@ -225,7 +228,9 @@ noncomputable def prodEtaThenBetaFst (r : Path (a₁, b₁) (a₂, b₂)) :
   exact Path.rweq_congrArg_of_rweq (f := Prod.fst) (prodEtaRwEq r)
 
 /-- The critical pair of β and η for products: `fst (pair (fst r) (snd r))` reduces by β at the
-root and by η inside, both times to `fst r`, and a 3-cell relates the two reductions. -/
+root and by η inside, both times to `fst r`, and a 3-cell relates the two reductions.  It comes from
+`contractibility₃`, as in `piBetaEtaConfluentAt`; in the typed calculus the corresponding
+law is `TypedPath.PathEq.fst_triangle`. -/
 noncomputable def prodBetaEtaConfluentFst (r : Path (a₁, b₁) (a₂, b₂)) :
     Path.OmegaGroupoid.RwEq₃ (prodBetaThenEtaFst r) (prodEtaThenBetaFst r) :=
   Path.OmegaGroupoid.contractibility₃ _ _

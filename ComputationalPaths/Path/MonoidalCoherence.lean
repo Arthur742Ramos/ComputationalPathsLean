@@ -68,7 +68,10 @@ noncomputable def tensor_right_unitor (p : Path a b) :
   rweq_of_step (Step.trans_refl_right p)
 
 /-- Monoidal structure on paths, with the associator and unitors as rewrites and the pentagon
-and the triangle as 3-cells between composite rewrites. -/
+and the triangle as 3-cells between composite rewrites.  Functoriality of the tensor on rewrites and
+naturality of the associator and unitors are not fields.  As 3-cells they would hold for any choice
+of these operations, by `OmegaGroupoid.contractibility₃`; the same is true of the pentagon and the
+triangle. -/
 structure MonoidalPathAlgebra (A : Type u) where
   /-- Tensor product for composable paths. -/
   tensor : {a b c : A} → Path a b → Path b c → Path a c

@@ -18,7 +18,7 @@ are not defined here.
 - `GrayEnrichedCategory`: Gray-categories
 - `TwoCategory.toGray`: a 2-category is a Gray-category whose 3-cells are equalities
 - `wordGray`, `wordGray_interchange_fails`: a Gray-category where the two sides of
-  interchange are different 2-cells, so that no `GrayCategory` has these 2-cells
+  interchange are different 2-cells, which can't happen in a `GrayCategory`
 - `braidedIntGray`, `braidedIntGray_interchanger_ne_id`: a Gray-category where the two sides
   agree and the interchanger is still not an identity
 - `GrayCategory`, `pathGrayCategory`: 2-categories with interchange as a `CellPath`
