@@ -9,6 +9,7 @@ same equality, which agree in every type.  For the same reason every type is a s
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.HoTT.TruncationPaths
+import ComputationalPaths.Path.Logic.HomotopyTypeTheory
 
 namespace ComputationalPaths
 namespace Path
@@ -258,7 +259,7 @@ theorem strunc_path_steps {a b : A} (p : Path a b) :
   simp [STrunc.path]
 
 /-- Elimination: a map that has a path between its values at joined points factors through the
-truncation. -/
+truncation.  Every map has one, by `Path.congrArg`, because every type is a set here. -/
 def STrunc.lift {C : Type v} (f : A → C) (h : ∀ a b : A, Path a b → Path (f a) (f b)) :
     STrunc A → C :=
   Quot.lift f fun a b ⟨p⟩ => (h a b p).proof
@@ -286,6 +287,16 @@ theorem strunc_mk_bijective :
   refine ⟨fun a b h => ?_, by rintro ⟨a⟩; exact ⟨a, rfl⟩⟩
   obtain ⟨p⟩ := (strunc_mk_eq_iff a b).1 h
   exact p.proof
+
+/-- `STrunc A` has the universal property of the set truncation. -/
+noncomputable def strunc_setTruncation (A : Type u) :
+    ComputationalPaths.Path.Logic.HomotopyTypeTheory.SetTruncation A where
+  carrier := STrunc A
+  incl := STrunc.mk
+  path_irrel := fun _ _ _ _ => rfl
+  factor := fun _ f => STrunc.lift f fun _ _ p => Path.congrArg f p
+  factor_comm := fun _ _ _ => rfl
+  factor_unique := fun _ f g hg => strunc_lift_unique f _ g hg
 
 /-- The set truncation of `Bool` has two elements.  Its propositional truncation has one, by
 `ptrunc_isProp`. -/
