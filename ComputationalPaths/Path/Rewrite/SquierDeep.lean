@@ -276,10 +276,9 @@ theorem generatedTwoCell_of_rweq {A : Type u} {a b : A} {p q : Path a b}
 /-- A finite list of all rules and a finite list of all catalogued critical pairs,
 each of them joinable.
 
-In spite of the name, this is not Squier's finite derivation type, which asks for a
-finite homotopy basis of the derivation graph.  For homotopy bases see
-`AbstractRewriting.IsHomotopyBasis` below. -/
-structure SquierFiniteDerivationType.{u_1} where
+This is not Squier's finite derivation type, which asks for a finite homotopy basis of the
+derivation graph.  For homotopy bases see `AbstractRewriting.IsHomotopyBasis` below. -/
+structure RuleAndCriticalPairLists.{u_1} where
   stepGenerators : List StepRule
   criticalGenerators : List CriticalPairCase
   step_complete : ∀ r : StepRule, r ∈ stepGenerators
@@ -287,70 +286,33 @@ structure SquierFiniteDerivationType.{u_1} where
   critical_resolves : ∀ c, c ∈ criticalGenerators → c.Statement.{u_1}
 
 /-- The 77 rules, the 33 listed critical pairs, and a join for each pair. -/
-noncomputable def squierFDT : SquierFiniteDerivationType where
+noncomputable def ruleAndCriticalPairLists : RuleAndCriticalPairLists where
   stepGenerators := allStepRules
   criticalGenerators := allCriticalPairs
   step_complete := allStepRules_complete
   critical_complete := allCriticalPairs_complete
   critical_resolves := fun c hc => all_critical_pairs_joinable c hc
 
-theorem squier_step_generator_count : squierFDT.stepGenerators.length = 77 := by
-  simpa [squierFDT] using allStepRules_count
-
-/-- `RwEq` is contained in the equivalence closure of the steps and the listed
-critical pairs.  The steps alone suffice.  This does not say that the critical pairs
-generate the relations between derivations. -/
-theorem squier_generates_all_rweq {A : Type u} {a b : A} {p q : Path a b}
-    (h : RwEq p q) : GeneratedTwoCell (A := A) (a := a) (b := b) p q :=
-  generatedTwoCell_of_rweq h
+theorem ruleAndCriticalPairLists_rule_count :
+    ruleAndCriticalPairLists.stepGenerators.length = 77 := by
+  simpa [ruleAndCriticalPairLists] using allStepRules_count
 
 /-! ## The list of critical-pair names -/
 
 /-- The list of the 33 critical-pair names.
 
-In spite of the name, this is not a homotopy basis: it is a list of names, and nothing
-is claimed about relations between derivations.  See
+This is not a homotopy basis: nothing is claimed about relations between derivations.  See
 `AbstractRewriting.IsHomotopyBasis` below. -/
-noncomputable def homotopyBasis : List CriticalPairCase := allCriticalPairs
+noncomputable def criticalPairNames : List CriticalPairCase := allCriticalPairs
 
-theorem homotopyBasis_resolves :
-    ∀ c ∈ homotopyBasis, c.Statement := by
+theorem criticalPairNames_joinable :
+    ∀ c ∈ criticalPairNames, c.Statement := by
   intro c hc
   exact all_critical_pairs_joinable c hc
 
-/-- The same statement as `generatedTwoCell_of_rweq`.  `homotopyBasis` does not occur
-in it. -/
-theorem homotopyBasis_decompose_rweq {A : Type u} {a b : A} {p q : Path a b}
-    (h : RwEq p q) : GeneratedTwoCell (A := A) (a := a) (b := b) p q :=
-  generatedTwoCell_of_rweq h
-
-/-! ## The length of the list
-
-The list has 33 entries (`homotopyBasis_length`).  The bound 66 below is twice that
-number, with a factor 2 that was set by hand. -/
-
-theorem homotopyBasis_length : homotopyBasis.length = 33 :=
+/-- The list has 33 entries. -/
+theorem criticalPairNames_length : criticalPairNames.length = 33 :=
   allCriticalPairs_count
-
-/-- The number 2.  It was chosen by hand to stand for a root and an inner overlap; it is
-not computed from the rules. -/
-noncomputable def overlapPositionBound : Nat := 2
-
-/-- Twice the length of the list of critical pairs.  This is not a bound for the size of
-a homotopy basis. -/
-noncomputable def homotopyBasisUpperBound : Nat := allCriticalPairs.length * overlapPositionBound
-
-/-- The list is not longer than twice its length. -/
-theorem homotopyBasis_finite_bound :
-    homotopyBasis.length ≤ allCriticalPairs.length * overlapPositionBound := by
-  rw [homotopyBasis, allCriticalPairs_count]
-  decide
-
-theorem homotopyBasis_bound_formula :
-    homotopyBasisUpperBound = allCriticalPairs.length * overlapPositionBound := rfl
-
-theorem homotopyBasis_bound_eval : homotopyBasisUpperBound = 66 := by
-  simp [homotopyBasisUpperBound, overlapPositionBound, allCriticalPairs_count]
 
 /-! ## Finite lists of rules and critical pairs
 
@@ -389,6 +351,28 @@ alias TypeFP3 := HasFiniteCriticalPairList
 @[deprecated hasFiniteCriticalPairList (since := "2026-12-22")]
 theorem fdt_implies_typeFP3 : HasFiniteStepRuleList → HasFiniteCriticalPairList :=
   fun _ => hasFiniteCriticalPairList
+
+/-! ### Other former names
+
+The first three are cited in the companion book as well.  The first two promised finite
+derivation type, and the two statements about `RwEq` do not mention the critical pairs. -/
+
+@[deprecated RuleAndCriticalPairLists (since := "2026-12-23"), reducible]
+alias SquierFiniteDerivationType := RuleAndCriticalPairLists
+@[deprecated ruleAndCriticalPairLists (since := "2026-12-23"), reducible]
+alias squierFDT := ruleAndCriticalPairLists
+@[deprecated generatedTwoCell_of_rweq (since := "2026-12-23")]
+alias squier_generates_all_rweq := generatedTwoCell_of_rweq
+@[deprecated ruleAndCriticalPairLists_rule_count (since := "2026-12-23")]
+alias squier_step_generator_count := ruleAndCriticalPairLists_rule_count
+@[deprecated criticalPairNames (since := "2026-12-23"), reducible]
+alias homotopyBasis := criticalPairNames
+@[deprecated criticalPairNames_joinable (since := "2026-12-23")]
+alias homotopyBasis_resolves := criticalPairNames_joinable
+@[deprecated criticalPairNames_length (since := "2026-12-23")]
+alias homotopyBasis_length := criticalPairNames_length
+@[deprecated generatedTwoCell_of_rweq (since := "2026-12-23")]
+alias homotopyBasis_decompose_rweq := generatedTwoCell_of_rweq
 
 /-! ## Homotopy bases of abstract rewriting systems
 

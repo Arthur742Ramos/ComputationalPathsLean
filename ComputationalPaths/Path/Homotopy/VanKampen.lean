@@ -156,7 +156,7 @@ noncomputable def seifertVanKampenFundamentalGroupoidPushout (i0 : I)
         (CompPath.Pushout U V I iU iV)
         (CompPath.Pushout.inl (A := U) (B := V) (C := I) (f := iU) (g := iV) (iU i0))
         (CompPath.Pushout.inl (A := U) (B := V) (C := I) (f := iU) (g := iV) (iU i0)))
-      (AmalgamatedFreeProduct
+      (AmalgamatedWords
         (PiOne U (iU i0))
         (PiOne V (iV i0))
         (PiOne I i0)
@@ -189,7 +189,7 @@ noncomputable def seifertVanKampenFundamentalGroupoidPushout_right_inv_path (i0 
     [HasPushoutSVKDecodeEncode U V I iU iV i0]
     [HasPushoutSVKEncodeDecode U V I iU iV i0]
     (w :
-      AmalgamatedFreeProduct
+      AmalgamatedWords
         (PiOne U (iU i0))
         (PiOne V (iV i0))
         (PiOne I i0)
