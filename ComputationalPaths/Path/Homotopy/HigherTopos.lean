@@ -619,7 +619,10 @@ theorem adjoint_functor_exists (A : AdjointFunctorThm) :
 /-- An ∞-topos: a presentable ∞-category in which colimits are universal and satisfy descent
 (*Higher Topos Theory*, Theorem 6.1.3.9), with a universal family for a class of small maps
 (Definition 6.1.6.1).  For the classifier only the existence of the classifying square is
-recorded, and not its uniqueness.  Since `PresentableCategory` does not record compactness, this
+recorded, and not its uniqueness.  Nor does the structure say which maps are small: the
+pullbacks of one chosen map always form such a class, so `small`, `universalFamily` and
+`classifies` are data and don't restrict the ∞-category (in an ∞-topos the class can be taken
+to be the relatively `κ`-compact maps for large `κ`, Theorem 6.1.6.8).  Since `PresentableCategory` does not record compactness, this
 is weaker than being an ∞-topos. -/
 structure InfinityTopos.{u_1, u_2, u_3, u_4, u_5} extends PresentableCategory.{u_1, u_2, u_3, u_4} where
   /-- Pullbacks, as squares. -/
@@ -677,9 +680,10 @@ structure SpacesIsTopos.{u_1, u_2, u_3, u_4, u_5} where
 
 /-! ## Giraud's Theorem for ∞-Topoi -/
 
-/-- The presentation of an ∞-topos as a left exact localization of a presheaf ∞-category
-(*Higher Topos Theory*, Definition 6.1.0.4): a left exact functor with a fully faithful right
-adjoint, which here means that the counit is an equivalence.  `presheaves` is tied to the site
+/-- The presentation of an ∞-topos as an accessible left exact localization of a presheaf
+∞-category (*Higher Topos Theory*, Definition 6.1.0.4): a left exact functor with a fully faithful
+right adjoint, which here means that the counit is an equivalence.  Accessibility is not
+recorded.  `presheaves` is tied to the site
 by a functor whose values generate it.  That this functor is the Yoneda embedding is not
 recorded, and Giraud's theorem, that every ∞-topos has such a presentation, is not proved. -/
 structure GiraudTheorem.{u_1, u_10, u_2, u_3, u_4, u_5, u_6, u_7, u_8, u_9} (T : InfinityTopos.{u_1, u_2, u_3, u_4, u_5}) where
