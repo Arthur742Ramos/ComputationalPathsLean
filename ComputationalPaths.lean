@@ -23,6 +23,7 @@ import ComputationalPaths.Path.HigherToposPaths
 import ComputationalPaths.Path.SimplicialHomotopyPaths
 import ComputationalPaths.Path.EnrichedCategoryPaths
 import ComputationalPaths.InfinityCategoryPaths
+import ComputationalPaths.InfinityCategoryNerves
 import ComputationalPaths.HigherAlgebraPaths
 import ComputationalPaths.SpectralSequence.PathInfrastructure
 import ComputationalPaths.CategoricalLogic.PathInfrastructure
