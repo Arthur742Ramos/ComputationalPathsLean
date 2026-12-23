@@ -1,16 +1,16 @@
 /-
 # Benchmark and Metrics for the Computational Paths Formalization
 
-This module collects hard metrics about the formalization suitable for
-inclusion in an FSCD/ITP submission. It provides:
+This module collects numbers and examples about the groupoid rewrite system on
+abstract expressions:
 
-1. **Counts**: number of definitions, theorems, fully proved status
-2. **Complexity**: expression sizes, reduction lengths, rule counts
-3. **Concrete examples**: specific expressions and their normal forms
-4. **Statistics**: about the TRS (rules, critical pairs, etc.)
+1. **Counts**: rules and congruences of the two rewrite relations, and families of
+   critical pairs.  Each count is the length of a list that is proved to have no
+   repetition and to contain every name that occurs.
+2. **Expression sizes** of three families of expressions
+3. **Examples**: specific expressions and their normal forms
 
-All metrics are either computable or provable, giving verified numbers
-for the paper.
+The sizes of the modules and the number of definitions and theorems are not counted.
 
 ## References
 
@@ -36,17 +36,113 @@ open GroupoidConfluence (CStep CRTC CRTCN ExprRwEq canon toRW rwToExpr Gen
 
 /-! ## TRS Statistics -/
 
-/-- The base groupoid TRS has 8 rules. -/
-theorem base_rule_count : 8 = 8 := rfl
+/-- Names of the constructors of `CStep`: the ten rules and the three congruences. -/
+inductive StepName where
+  | rule (r : Polygraph.RuleName)
+  | symm_congr | trans_congr_left | trans_congr_right
+  deriving DecidableEq, Repr
 
-/-- The completed TRS has 10 rules (8 base + 2 cancellation). -/
-theorem completed_rule_count : 10 = 10 := rfl
+/-- The constructor that a step of the completed system ends in. -/
+def cstepName {p q : Expr} : CStep p q → StepName
+  | .symm_refl => .rule .symm_refl
+  | .symm_symm _ => .rule .symm_symm
+  | .trans_refl_left _ => .rule .trans_refl_left
+  | .trans_refl_right _ => .rule .trans_refl_right
+  | .trans_symm _ => .rule .trans_symm
+  | .symm_trans _ => .rule .symm_trans
+  | .symm_trans_congr _ _ => .rule .symm_trans_congr
+  | .trans_assoc _ _ _ => .rule .trans_assoc
+  | .trans_cancel_left _ _ => .rule .trans_cancel_left
+  | .trans_cancel_right _ _ => .rule .trans_cancel_right
+  | .symm_congr _ => .symm_congr
+  | .trans_congr_left _ _ => .trans_congr_left
+  | .trans_congr_right _ _ => .trans_congr_right
 
-/-- The completed TRS has 3 congruence constructors. -/
-theorem congruence_count : 3 = 3 := rfl
+/-- The constructor that a step of the base system ends in. -/
+def baseStepName {p q : Expr} : GroupoidTRS.Expr.Step p q → StepName
+  | .symm_refl => .rule .symm_refl
+  | .symm_symm _ => .rule .symm_symm
+  | .trans_refl_left _ => .rule .trans_refl_left
+  | .trans_refl_right _ => .rule .trans_refl_right
+  | .trans_symm _ => .rule .trans_symm
+  | .symm_trans _ => .rule .symm_trans
+  | .symm_trans_congr _ _ => .rule .symm_trans_congr
+  | .trans_assoc _ _ _ => .rule .trans_assoc
+  | .symm_congr _ => .symm_congr
+  | .trans_congr_left _ _ => .trans_congr_left
+  | .trans_congr_right _ _ => .trans_congr_right
 
-/-- Total CStep constructors: 13 (10 base + 3 congruence). -/
-theorem total_cstep_constructors : 13 = 13 := rfl
+/-- Every constructor name of `CStep` is the name of some step. -/
+theorem cstepName_surjective (n : StepName) :
+    ∃ (p q : Expr) (s : CStep p q), cstepName s = n := by
+  cases n with
+  | rule r =>
+    cases r with
+    | symm_refl => exact ⟨_, _, .symm_refl, rfl⟩
+    | symm_symm => exact ⟨_, _, .symm_symm .refl, rfl⟩
+    | trans_refl_left => exact ⟨_, _, .trans_refl_left .refl, rfl⟩
+    | trans_refl_right => exact ⟨_, _, .trans_refl_right .refl, rfl⟩
+    | trans_symm => exact ⟨_, _, .trans_symm .refl, rfl⟩
+    | symm_trans => exact ⟨_, _, .symm_trans .refl, rfl⟩
+    | symm_trans_congr => exact ⟨_, _, .symm_trans_congr .refl .refl, rfl⟩
+    | trans_assoc => exact ⟨_, _, .trans_assoc .refl .refl .refl, rfl⟩
+    | trans_cancel_left => exact ⟨_, _, .trans_cancel_left .refl .refl, rfl⟩
+    | trans_cancel_right => exact ⟨_, _, .trans_cancel_right .refl .refl, rfl⟩
+  | symm_congr => exact ⟨_, _, .symm_congr .symm_refl, rfl⟩
+  | trans_congr_left => exact ⟨_, _, .trans_congr_left .refl .symm_refl, rfl⟩
+  | trans_congr_right => exact ⟨_, _, .trans_congr_right .refl .symm_refl, rfl⟩
+
+/-- The base groupoid TRS has 8 rules: the names of the rules that occur in its steps form a
+list of length 8 without repetition. -/
+theorem base_rule_count :
+    ∃ l : List Polygraph.RuleName, l.length = 8 ∧ l.Nodup ∧
+      ∀ r, r ∈ l ↔ ∃ (p q : Expr) (s : GroupoidTRS.Expr.Step p q),
+        baseStepName s = .rule r := by
+  refine ⟨[.symm_refl, .symm_symm, .trans_refl_left, .trans_refl_right, .trans_symm,
+    .symm_trans, .symm_trans_congr, .trans_assoc], rfl, by decide, fun r => ⟨fun h => ?_, ?_⟩⟩
+  · cases r with
+    | symm_refl => exact ⟨_, _, .symm_refl, rfl⟩
+    | symm_symm => exact ⟨_, _, .symm_symm .refl, rfl⟩
+    | trans_refl_left => exact ⟨_, _, .trans_refl_left .refl, rfl⟩
+    | trans_refl_right => exact ⟨_, _, .trans_refl_right .refl, rfl⟩
+    | trans_symm => exact ⟨_, _, .trans_symm .refl, rfl⟩
+    | symm_trans => exact ⟨_, _, .symm_trans .refl, rfl⟩
+    | symm_trans_congr => exact ⟨_, _, .symm_trans_congr .refl .refl, rfl⟩
+    | trans_assoc => exact ⟨_, _, .trans_assoc .refl .refl .refl, rfl⟩
+    | trans_cancel_left => exact absurd h (by decide)
+    | trans_cancel_right => exact absurd h (by decide)
+  · rintro ⟨p, q, s, h⟩
+    cases s <;> first | (cases h; done) | (cases h; decide)
+
+/-- The completed TRS has 10 rules (8 base + 2 cancellation), and each occurs in a step. -/
+theorem completed_rule_count :
+    ∃ l : List Polygraph.RuleName, l.length = 10 ∧ l.Nodup ∧
+      ∀ r, r ∈ l ∧ ∃ (p q : Expr) (s : CStep p q), cstepName s = .rule r :=
+  ⟨[.symm_refl, .symm_symm, .trans_refl_left, .trans_refl_right, .trans_symm, .symm_trans,
+      .symm_trans_congr, .trans_assoc, .trans_cancel_left, .trans_cancel_right], rfl,
+    by decide, fun r => ⟨by cases r <;> decide, cstepName_surjective (.rule r)⟩⟩
+
+/-- The completed TRS has 3 congruence constructors: the names of its steps that aren't
+rules. -/
+theorem congruence_count :
+    ∃ l : List StepName, l.length = 3 ∧ l.Nodup ∧
+      ∀ n, n ∈ l ↔ (∀ r, n ≠ .rule r) ∧ ∃ (p q : Expr) (s : CStep p q), cstepName s = n := by
+  refine ⟨[.symm_congr, .trans_congr_left, .trans_congr_right], rfl, by decide, fun n => ?_⟩
+  cases n with
+  | rule r => exact ⟨fun h => by simp at h, fun h => absurd rfl (h.1 r)⟩
+  | _ => exact ⟨fun _ => ⟨fun _ => StepName.noConfusion, cstepName_surjective _⟩,
+      fun _ => by decide⟩
+
+/-- `CStep` has 13 constructors (10 rules + 3 congruences), and each occurs. -/
+theorem total_cstep_constructors :
+    ∃ l : List StepName, l.length = 13 ∧ l.Nodup ∧
+      ∀ n, n ∈ l ∧ ∃ (p q : Expr) (s : CStep p q), cstepName s = n :=
+  ⟨[.rule .symm_refl, .rule .symm_symm, .rule .trans_refl_left, .rule .trans_refl_right,
+      .rule .trans_symm, .rule .symm_trans, .rule .symm_trans_congr, .rule .trans_assoc,
+      .rule .trans_cancel_left, .rule .trans_cancel_right, .symm_congr, .trans_congr_left,
+      .trans_congr_right], rfl, by decide,
+    fun n => ⟨by rcases n with r | _ | _ | _ <;> (try cases r) <;> decide,
+      cstepName_surjective n⟩⟩
 
 /-! ## Expression Complexity Examples -/
 
@@ -192,35 +288,28 @@ theorem polygraph_summary :
     CriticalPairEnum.critical_pair_family_count, confluence, cstep_termination,
     fun e₁ e₂ => (toRW_eq_iff_exprRwEq e₁ e₂).symm⟩
 
-/-! ## Formalization Effort Summary
+/-! ## Summary of the counts -/
 
-This section documents the scale of the formalization as hard numbers
-suitable for a paper. -/
+/-- The counts of rules and constructors with confluence and termination of the completed
+system.  The modules that it draws on:
 
-/-- The main modules and their approximate line counts (as of this formalization).
-
-| Module | Lines | Key Results |
-|--------|-------|-------------|
-| GroupoidTRS | ~210 | Expr, Step, termination (8 rules) |
-| GroupoidConfluence | ~990 | CStep, free group, confluence |
-| WordProblem | ~120 | Decidable word problem |
-| Squier | ~160 | Critical pairs, Squier hypotheses |
-| RwEqDerivation | ~130 | 2-cell derivation trees |
-| ThreeCells | ~170 | 3-cells, DerivEquiv, interchange |
-| TerminationTight | ~260 | Minimality of weight function |
-| CriticalPairEnum | ~300 | Complete CP enumeration, 48 families |
-| CoherentPresentation | ~310 | Coherent presentation, 48 gen 3-cells |
-| NormByEval | ~270 | NbE normalization, homomorphism |
-| TypedExpr | ~240 | Typed path expressions, normal forms |
-| This module | ~220 | Benchmarks and metrics |
+| Module | Key Results |
+|--------|-------------|
+| Rewrite/GroupoidTRS | Expr, Step, termination (8 rules) |
+| Rewrite/GroupoidConfluence | CStep, reduced words, confluence |
+| Polygraph/ThreeCells | Names of the ten rules |
 -/
 theorem formalization_scale :
-    -- Base groupoid rule count.
-    (8 : Nat) = 8 ∧
-    -- Completed TRS rule count.
-    (10 : Nat) = 10 ∧
-    -- Total `CStep` constructor count.
-    (13 : Nat) = 13 ∧
+    -- The base system has 8 rules.
+    (∃ l : List Polygraph.RuleName, l.length = 8 ∧ l.Nodup ∧
+      ∀ r, r ∈ l ↔ ∃ (p q : Expr) (s : GroupoidTRS.Expr.Step p q),
+        baseStepName s = .rule r) ∧
+    -- The completed system has 10 rules.
+    (∃ l : List Polygraph.RuleName, l.length = 10 ∧ l.Nodup ∧
+      ∀ r, r ∈ l ∧ ∃ (p q : Expr) (s : CStep p q), cstepName s = .rule r) ∧
+    -- `CStep` has 13 constructors.
+    (∃ l : List StepName, l.length = 13 ∧ l.Nodup ∧
+      ∀ n, n ∈ l ∧ ∃ (p q : Expr) (s : CStep p q), cstepName s = n) ∧
     -- The groupoid fragment is confluent.
     (∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d) ∧
     -- The groupoid fragment terminates.

@@ -2,7 +2,11 @@
 # Abstract Reduction Systems via Computational Paths
 
 Formalizes Abstract Reduction Systems (ARS): multi-step reductions,
-confluence, Church-Rosser, termination, Newman's lemma, parallel reduction.
+confluence, Church-Rosser, termination, Newman's lemma, and confluence from the
+diamond property of the reflexive closure of a step relation.
+
+Terms and redex positions play no part here, so there is no parallel reduction and
+no development of a set of redexes.
 
 ## References
 
@@ -224,8 +228,11 @@ theorem newman {step : A → A → Prop} (hT : SN step) (hLC : WCR step) :
           (Star.append hb1d0 hd0d1) (Star.append hb1d0 hd0d2)
         exact ⟨e, Star.append hbd1 hd1e, Star.append hcd2 hd2e⟩
 
-/-! ## Parallel Reduction -/
+/-! ## Reflexive closure of a step relation -/
 
+/-- At most one step: the reflexive closure of `step`.  This is not parallel reduction,
+which contracts several redexes of a term at once and needs a notion of redex position.
+A step relation with such a notion can be put in for `step`. -/
 inductive ParStep (step : A → A → Prop) : A → A → Type (u + 1) where
   | refl : ParStep step a a
   | lift : step a b → ParStep step a b
@@ -242,6 +249,8 @@ theorem toStarProp {a b : A} (h : ParStepProp (step := step) a b) : Star step a 
   rcases h with ⟨h⟩
   exact toStar h
 
+/-- If the reflexive closure has the diamond property, then many steps can be joined
+with at most one step. -/
 theorem par_strip
     (hPD : ∀ {a b c : A}, ParStepProp (step := step) a b → ParStepProp (step := step) a c →
       ∃ d, ParStepProp (step := step) b d ∧ ParStepProp (step := step) c d)
@@ -256,6 +265,7 @@ theorem par_strip
     obtain ⟨d2, hbd2, hd1d2⟩ := ih hbd1
     exact ⟨d2, hbd2, Star.append (toStarProp hcd1) hd1d2⟩
 
+/-- If the reflexive closure has the diamond property, then `step` is confluent. -/
 theorem par_diamond_cr
     (hPD : ∀ {a b c : A}, ParStepProp (step := step) a b → ParStepProp (step := step) a c →
       ∃ d, ParStepProp (step := step) b d ∧ ParStepProp (step := step) c d) :
@@ -403,22 +413,28 @@ theorem refl_step_to_star {step : A → A → Prop} {a b : A}
     | .inl heq => exact heq ▸ ih
     | .inr s => exact .cons s ih
 
-/-! ## Development -/
+/-! ## Lists of marked steps -/
 
+/-- A step of the relation together with a mark. -/
 structure MarkedRedex (step : A → A → Prop) where
   src : A
   tgt : A
   red : step src tgt
   marked : Bool
 
+/-- A list of marked steps.  The entries need not start at the same element or follow one
+another, so this is not a development in the sense of the λ-calculus, which contracts
+residuals of a given set of redexes. -/
 structure Dev (step : A → A → Prop) where
   redexes : List (MarkedRedex step)
 
+/-- The length of the list. -/
 noncomputable def Dev.len {step : A → A → Prop} (d : Dev step) : Nat := d.redexes.length
 
 theorem dev_empty_len {step : A → A → Prop} :
     (Dev.mk (step := step) []).len = 0 := rfl
 
+/-- Concatenation of lists. -/
 noncomputable def Dev.cat {step : A → A → Prop} (d1 d2 : Dev step) : Dev step :=
   ⟨d1.redexes ++ d2.redexes⟩
 

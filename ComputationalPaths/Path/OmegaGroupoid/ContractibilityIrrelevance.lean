@@ -7,14 +7,16 @@ contractibility for the weak ω-groupoid of computational paths, following the
 ("Computational Paths Form a Weak ω-Groupoid: A Constructive Proof").
 
 The existing proof in `ComputationalPaths.Path.OmegaGroupoid`
-(`contractibility₃`) is a genuine **normalization / loop-contraction** argument:
-it builds the connecting 3-cell out of strict normal forms, whiskering and
-Squier-style diamond fillers.  That route is mathematically informative but, as
-the axiom audit at the bottom of this file records, it depends on
+(`contractibility₃`) first normalizes: it isolates an inverse loop, passes to
+strict normal forms and cancels inverse pairs.  If something is left, it is closed by the
+constructor `MetaStep₃.rweq_transport`, which connects any two parallel
+derivations.  So both routes rest on a filler constructor that is justified by
+proof irrelevance; the first one does more structural work before it uses it.
+As the axiom audit at the bottom of this file records, the first route depends on
 `Classical.choice` (the supporting `SignedStep` reducer lemmas use the
 `classical` tactic).
 
-The paper instead observes that contractibility at dimension `≥ 3` is a
+The paper observes that contractibility at dimension `≥ 3` is a
 *one-liner* once one truncates a 2-cell to its mere proposition.  A 2-cell
 `d : Derivation₂ p q` projects to
 
@@ -130,8 +132,8 @@ inductive IrrelCell₃ {a b : A} {p q : Path a b} :
 
 Any two parallel 2-cells `d₁ d₂ : Derivation₂ p q` are connected by a 3-cell,
 because their truncations into `RwEqProp p q` are identified by `Subsingleton.elim`.
-Contrast `OmegaGroupoid.contractibility₃`, which obtains the same conclusion by
-normalization and depends on `Classical.choice`. -/
+`OmegaGroupoid.contractibility₃` connects them in `Derivation₃`: it normalizes first, can
+end in the constructor `MetaStep₃.rweq_transport`, and depends on `Classical.choice`. -/
 noncomputable def contractibility₃_irrel {a b : A} {p q : Path a b}
     (d₁ d₂ : Derivation₂ p q) : IrrelCell₃ d₁ d₂ :=
   .step (.rweq_eq (Subsingleton.elim (Derivation₂.toRwEqProp d₁) (Derivation₂.toRwEqProp d₂)))
@@ -140,8 +142,8 @@ namespace IrrelCell₃
 
 /-- **Soundness of the standalone 3-cells.**  Every `IrrelCell₃ d₁ d₂` projects
 back to an equality of the truncated witnesses `toRwEqProp d₁ = toRwEqProp d₂`.
-(Since the codomain is a subsingleton this always holds, but the recursion makes
-the coherence explicit and shows the cells are not vacuous.) -/
+(Since the codomain is a subsingleton this holds for any two parallel 2-cells, with or
+without a 3-cell between them.) -/
 theorem toRwEqPropEq {a b : A} {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     (c : IrrelCell₃ d₁ d₂) :
     Derivation₂.toRwEqProp d₁ = Derivation₂.toRwEqProp d₂ := by
@@ -198,11 +200,12 @@ The standalone cells above keep the change isolated.  But the *existing*
 `MetaStep₃` already contains a proof-irrelevance generator, `rweq_transport`,
 which accepts an equality of the `Prop`-valued `rweq_toEq` projections.  Since
 `rweq_toEq d.toRwEq : p.toEq = q.toEq` lands in a subsingleton, that equality is
-`rfl`, so the paper's one-liner also produces an honest in-tree `Derivation₃` —
+`rfl`, so the paper's one-liner also produces an in-tree `Derivation₃` —
 *without* `Classical.choice`.  This lets us reassemble the entire weak
 ω-groupoid choice-free. -/
 
-/-- The proof-irrelevance contractibility, landing in the in-tree `Derivation₃`.
+/-- The proof-irrelevance contractibility, landing in the in-tree `Derivation₃`: one use
+of the constructor `MetaStep₃.rweq_transport`, in which `contractibility₃` can end too.
 This is a drop-in replacement for `contractibility₃` with a strictly smaller
 axiom footprint (no `Classical.choice`). -/
 noncomputable def contractibility₃_native_irrel {a b : A} {p q : Path a b}
@@ -210,14 +213,14 @@ noncomputable def contractibility₃_native_irrel {a b : A} {p q : Path a b}
   .step (.rweq_transport rfl)
 
 /-- Pentagon coherence obtained through proof-irrelevance contractibility
-(choice-free), as a genuine `Derivation₃` between the two associator paths. -/
+(choice-free), as a `Derivation₃` between the two associator paths. -/
 noncomputable def pentagonCoherence_irrel {a b c d e : A}
     (f : Path a b) (g : Path b c) (h : Path c d) (k : Path d e) :
     Derivation₃ (pentagonLeft f g h k) (pentagonRight f g h k) :=
   contractibility₃_native_irrel _ _
 
 /-- Triangle coherence obtained through proof-irrelevance contractibility
-(choice-free), as a genuine `Derivation₃`. -/
+(choice-free), as a `Derivation₃`. -/
 noncomputable def triangleCoherence_irrel {a b c : A}
     (f : Path a b) (g : Path b c) :
     Derivation₃ (triangleLeft f g) (triangleRight f g) :=
