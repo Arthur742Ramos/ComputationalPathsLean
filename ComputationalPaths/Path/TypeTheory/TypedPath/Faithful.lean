@@ -55,9 +55,37 @@ def trans {v w x : G.Vertex} : BaseClass G v w → BaseClass G w x → BaseClass
 
 end BaseClass
 
+/-- The arrows of the free groupoid are the arrows of the groupoid presented by
+`G` with no relations. -/
+def baseClassEquiv (v w : G.Vertex) :
+    Path.SimpleEquiv (BaseClass G v w) ((Relations.none G).Class v w) where
+  toFun := Quotient.lift (fun p => .mk p) fun _ _ h => Relations.Class.mk_eq_iff.2 (.law h)
+  invFun := Quotient.lift (fun p => p.cls) fun _ _ h => BasePath.cls_eq_iff.2 (baseEqR_none.1 h)
+  left_inv p := by
+    induction p using Quotient.ind
+    rfl
+  right_inv p := by
+    induction p using Quotient.ind
+    rfl
+
+theorem baseClassEquiv_trans {v w x : G.Vertex} (p : BaseClass G v w) (q : BaseClass G w x) :
+    (baseClassEquiv v x).toFun (p.trans q) =
+      ((baseClassEquiv v w).toFun p).trans ((baseClassEquiv w x).toFun q) := by
+  induction p using Quotient.ind
+  induction q using Quotient.ind
+  rfl
+
 /-- The interpretation of `G` in its own free groupoid, the groupoid presented
-by `G` with no relations. -/
+by `G` with no relations.  Its arrows are classes for `Relations.none G`, and
+`baseClassEquiv` translates them to `BaseClass`. -/
 abbrev freeInterp (G : Graph.{u}) : Interp G := (Relations.none G).interp
+
+/-- An embedded base path is interpreted by its own class in the free groupoid. -/
+theorem freeInterp_embed {v w : G.Vertex} (p : BasePath G v w)
+    (γ : ((freeInterp G).ctx Γ).Ob) :
+    ((freeInterp G).path (embed p)).app γ =
+      (⟨v, w, (baseClassEquiv v w).toFun p.cls⟩ : (Relations.none G).Arrow) :=
+  (Relations.none G).path_embed p γ
 
 /-! ## Faithfulness -/
 

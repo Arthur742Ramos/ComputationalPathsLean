@@ -81,8 +81,8 @@ products and functions over an arbitrary graph, where `PathEq` is not total.
 are the base paths up to the groupoid laws. `embedR_eq_iff` and `embedR_full`
 prove the same over a groupoid presented by generators and relations, with
 `PathEqR` for `PathEq`; the first gives `embed_eq_iff` as the case with no
-relations. `Torus.lean` is an example: its closed typed loops are pairs of
-integers. `PathEq.coherence` proves that any two beta-eta computations between
+relations. `Torus.lean` is an example, a presented torus and not the Lean type
+`Torus`: its closed typed loops up to `PathEqR` are pairs of integers. `PathEq.coherence` proves that any two beta-eta computations between
 the same points are equal. It follows from two triangle rules, `pair_triangle`
 and `lam_triangle`, and the naturality rules, and `Independence.lean` shows that
 neither triangle follows from the other rules. These are statements about
