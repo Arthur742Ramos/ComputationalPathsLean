@@ -26,14 +26,16 @@ This adjunction is characterized by:
 - `suspToLoop_loopToSusp`: the other round trip is the identity up to `RwEq`
 - Pointed types and maps infrastructure
 
-`RwEq` relates any two parallel paths, and a pointed map out of ΣX is constant
-(`suspMap_eq_const`), because the poles of ΣX are equal and ΣX is a quotient of two points.
+`RwEq` relates any two parallel paths, and for X with a point a pointed map out of ΣX is
+constant (`suspMap_eq_const`), because the poles of ΣX are equal and ΣX is a quotient of two
+points.
 So both sides of the adjunction have one element up to `RwEq`.  `LoopSpaceAdjunction` packages
 the adjunction, with naturality, for loops as propositional equalities.
 
 ## References
 
-- HoTT Book, Chapter 8.6 (The Suspension)
+- HoTT Book, Section 6.5 (Suspensions, with the adjunction) and Section 8.6 (The
+  Freudenthal suspension theorem)
 - May, "A Concise Course in Algebraic Topology", Chapter 8
 -/
 
@@ -241,7 +243,8 @@ noncomputable def suspToLoop {X : Type u} (x₀ : X) {Y : Pointed}
   adjMap x₀ f.toFun f.map_pt
 
 /-- From maps `X → ΩY` to pointed maps `ΣX → Y`: both poles go to the basepoint, and the
-meridian of `x` goes to the loop `g x`. -/
+meridian of `x` is respected because of the equality that the loop `g x` proves.  The trace of
+`g x` is not used, so all `g` give the same map. -/
 noncomputable def loopToSusp {X : Type u} {Y : Pointed}
     (g : X → LoopSpace Y.carrier Y.pt) : PointedMap (suspPointed X) Y where
   toFun :=
@@ -352,7 +355,7 @@ noncomputable def inducedPi1FromPointed_id_path (X : Pointed) :
 
 The Freudenthal suspension theorem states that for n-connected X,
 the suspension map Σ : π_k(X) → π_{k+1}(ΣX) is an isomorphism
-for k < 2n and surjective for k = 2n.
+for k ≤ 2n and surjective for k = 2n + 1 (Hatcher, Corollary 4.24).
 
 The theorem is not stated or proved here. Below are the definitions of connectivity.
 -/
@@ -413,7 +416,7 @@ This module establishes the suspension-loop space relationship:
 6. **Connectivity**: Path-connected and simply-connected pointed types
 
 The classical adjunction [ΣX, Y]_* ≅ [X, ΩY]_* is about homotopy classes of maps between
-spaces.  Here it degenerates, because every pointed map out of ΣX is constant.
+spaces.  Here it degenerates, because every pointed map out of ΣX is constant if X has a point.
 -/
 
 end SuspensionLoop

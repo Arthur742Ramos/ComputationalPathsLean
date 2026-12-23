@@ -4,7 +4,8 @@
 This module defines mapping cones (cofibers) using computational pushouts and
 packages the Puppe sequence `A → B → Cofiber f → ΣA`. We prove that it is exact as
 a sequence of pointed sets at `B` and at `Cofiber f`: the image of each map is the
-preimage of the basepoint under the next one.
+preimage of the basepoint under the next one.  Exactness at `Cofiber f` has content only
+for empty `A`: if `A` has a point, `ΣA` has one element and `B → Cofiber f` is surjective.
 
 ## Key Results
 
@@ -165,8 +166,9 @@ private def poleCode (A : Type u) : Suspension A → Prop :=
       | glue a => exact propext ⟨fun _ => ⟨a⟩, fun _ => True.intro⟩)
 
 /-- **Exactness at `Cofiber f`**: a point of the cofiber goes to the north pole exactly
-when it comes from `B`.  For the cone point this needs a point of `A`, and the poles of
-`ΣA` differ when `A` is empty. -/
+when it comes from `B`.  If `A` has a point, both sides hold for every `x`: the cone point is
+`f a`, and the poles of `ΣA` are equal.  If `A` is empty, the cone point does not come from
+`B`, and the poles differ. -/
 theorem cofiberToSuspension_eq_north_iff (f : A → B) (x : Cofiber f) :
     cofiberToSuspension f x = Suspension.north (X := A) ↔
       ∃ b, cofiberInclusion f b = x := by
