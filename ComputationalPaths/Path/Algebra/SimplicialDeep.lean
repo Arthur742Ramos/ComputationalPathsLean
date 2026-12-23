@@ -785,31 +785,16 @@ noncomputable def homotopy_top_path {A B : Nat → Type u}
          (g.mapLevel n x) :=
   Path.mk [Step.mk _ _ (H.top n x)] (H.top n x)
 
-/-- On vertices a homotopy is an edge: `h_0 x` has the ends `g x` and `f x`. -/
+/-- On vertices a homotopy is an edge: `h_0 x` has the ends `g x` and `f x`.  A homotopy
+gives no computational path from `f x` to `g x`, which would make them equal: it joins
+them by the simplices `h_0 x, …, h_n x`.  For different maps that are homotopic see
+`ComputationalPaths.Path.indiscreteHomotopy`. -/
 theorem homotopy_edge {A B : Nat → Type u}
     {S : SimplicialData A} {T : SimplicialData B} {f g : SimplicialMap S T}
     (H : SimplicialHomotopy S T f g) (x : A 0) :
     T.face 0 0 (H.homotopy 0 0 x) = f.mapLevel 0 x ∧
       T.face 0 1 (H.homotopy 0 0 x) = g.mapLevel 0 x :=
   ⟨H.bottom 0 x, H.top 0 x⟩
-
-/-- Theorem 16: If the first and the last face of the prism over `x` are equal, then so are `f x`
-    and `g x`.  A homotopy alone gives no path from `f x` to `g x`: it joins them by the simplices
-    `h_0 x, …, h_n x`, for a vertex by an edge (`homotopy_edge`).  For
-    different maps that are homotopic see `ComputationalPaths.Path.indiscreteHomotopy`. -/
-noncomputable def homotopy_f_to_g_path {A B : Nat → Type u}
-    {S : SimplicialData A} {T : SimplicialData B}
-    {f g : SimplicialMap S T}
-    (H : SimplicialHomotopy S T f g)
-    (n : Nat) (x : A n)
-    (connect : T.face n 0 (H.homotopy n 0 x) =
-               T.face n (Fin.last (n + 1)) (H.homotopy n (Fin.last n) x)) :
-    Path (f.mapLevel n x) (g.mapLevel n x) :=
-  Path.trans
-    (Path.symm (homotopy_bottom_path H n x))
-    (Path.trans
-      (Path.mk [Step.mk _ _ connect] connect)
-      (homotopy_top_path H n x))
 
 /-- Theorem 17: Simplicial homotopy is reflexive, with the degeneracies as prism maps. -/
 def simplicialHomotopy_refl {A B : Nat → Type u}

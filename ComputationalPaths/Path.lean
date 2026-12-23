@@ -330,7 +330,6 @@ import ComputationalPaths.Path.Topology.MoserTheorem
 import ComputationalPaths.Path.Topology.LagrangianPaths
 import ComputationalPaths.Path.Topology.SheafCohomologyPaths
 import ComputationalPaths.Path.Topology.SheafificationPaths
-import ComputationalPaths.Path.Topology.DerivedSheaves
 import ComputationalPaths.Path.Topology.StacksAndGerbes
 import ComputationalPaths.Path.Topology.ThreeManifolds
 import ComputationalPaths.Path.Topology.MappingClassGroup
@@ -452,7 +451,6 @@ import ComputationalPaths.Path.CobordismPaths
 import ComputationalPaths.Path.KTheoryPaths
 import ComputationalPaths.Path.HomologicalAlgebraPaths
 import ComputationalPaths.Path.Algebra.AbelianCatDeep2
-import ComputationalPaths.Path.Algebra.AbelianCategoryDeep
 import ComputationalPaths.Path.Algebra.AbelianCategoryPaths
 import ComputationalPaths.Path.Algebra.AbstractInterpDeep
 import ComputationalPaths.Path.Algebra.AccessControlPathDeep
@@ -460,10 +458,8 @@ import ComputationalPaths.Path.Algebra.AdicSpaces
 import ComputationalPaths.Path.Algebra.AdjunctionCoherenceDeep
 import ComputationalPaths.Path.Algebra.AffinePaths
 import ComputationalPaths.Path.Algebra.AlgebraicCobordism
-import ComputationalPaths.Path.Algebra.AlgebraicKTheoryDeep
 import ComputationalPaths.Path.Algebra.AlgebraicKTheoryDeepPaths
 import ComputationalPaths.Path.Algebra.AlgebraicTheoriesDeep
-import ComputationalPaths.Path.Algebra.AlgebraicTopologyDeep
 import ComputationalPaths.Path.Algebra.ArrangementsPaths
 -- import ComputationalPaths.Path.Algebra.AutomataPathsDeep  -- DISABLED: AStep conflict with AdjunctionCoherenceDeep._sizeOf_inst
 import ComputationalPaths.Path.Algebra.BraidGroups
@@ -496,9 +492,6 @@ import ComputationalPaths.Path.Algebra.DeformationContexts
 import ComputationalPaths.Path.Algebra.DeformationQuantization
 import ComputationalPaths.Path.Algebra.DerivativesDeep
 import ComputationalPaths.Path.Algebra.DerivedCategoriesDeep
-import ComputationalPaths.Path.Algebra.DerivedCategoryDeep
-import ComputationalPaths.Path.Algebra.DerivedCategoryDeepPaths
-import ComputationalPaths.Path.Algebra.DerivedCategoryPaths
 import ComputationalPaths.Path.Algebra.DescentDeep
 import ComputationalPaths.Path.Algebra.DescriptiveComplexityDeep
 import ComputationalPaths.Path.Algebra.DescriptiveSetTheoryDeep
@@ -520,7 +513,6 @@ import ComputationalPaths.Path.Algebra.GaloisCohomologyPaths
 import ComputationalPaths.Path.Algebra.GaloisConnectionDeep
 import ComputationalPaths.Path.Algebra.GaloisConnectionDeep3
 import ComputationalPaths.Path.Algebra.GaloisDeep
-import ComputationalPaths.Path.Algebra.GaloisDeep2
 import ComputationalPaths.Path.Algebra.GameSemanticsDeep
 import ComputationalPaths.Path.Algebra.GameTheoryDeep
 import ComputationalPaths.Path.Algebra.GarsideDeep
@@ -536,9 +528,7 @@ import ComputationalPaths.Path.Algebra.HigherToposTheoryDeep
 import ComputationalPaths.Path.Algebra.HomCommAlgDeep
 import ComputationalPaths.Path.Algebra.HomTypeTheoryDeep
 import ComputationalPaths.Path.Algebra.HomologicalAlgebraDeep
-import ComputationalPaths.Path.Algebra.HomologicalAlgebraDeep2
 import ComputationalPaths.Path.Algebra.HomologicalAlgebraDeep3
-import ComputationalPaths.Path.Algebra.HomologicalDeepPaths
 import ComputationalPaths.Path.Algebra.HomotopyTypeDeep
 import ComputationalPaths.Path.Algebra.HopfAlgebraPaths
 import ComputationalPaths.Path.Algebra.IdealPaths
@@ -595,7 +585,6 @@ import ComputationalPaths.Path.Algebra.OpetopicSetsDeep
 import ComputationalPaths.Path.Algebra.OptimizationPaths
 import ComputationalPaths.Path.Algebra.OrderPaths
 import ComputationalPaths.Path.Algebra.PartitionPaths
-import ComputationalPaths.Path.Algebra.PersistentHomologyDeep
 import ComputationalPaths.Path.Algebra.PetriNetRewritingDeep
 import ComputationalPaths.Path.Algebra.PolygraphDeep
 import ComputationalPaths.Path.Algebra.PrismaticCohomology
@@ -613,9 +602,7 @@ import ComputationalPaths.Path.Algebra.RepresentationDeep
 -- import ComputationalPaths.Path.Algebra.RepresentationPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Algebra.RepresentationStabilityDeep
 -- import ComputationalPaths.Path.Algebra.RepresentationTheoryDeep  -- DISABLED: naturality_square conflict with HomologicalAlgebraDeep
-import ComputationalPaths.Path.Algebra.ResolutionDeep
 import ComputationalPaths.Path.Algebra.RewritingGamesDeep
-import ComputationalPaths.Path.Algebra.RewritingHomologyDeep
 import ComputationalPaths.Path.Algebra.RewritingSystemsDeep
 import ComputationalPaths.Path.Algebra.RingSpectrumPaths
 import ComputationalPaths.Path.Algebra.SchurWeylDeep
@@ -624,8 +611,6 @@ import ComputationalPaths.Path.Algebra.SeparationLogicDeep
 import ComputationalPaths.Path.Algebra.Simplicial
 import ComputationalPaths.Path.Algebra.SimplicialPathsDeep
 import ComputationalPaths.Path.Algebra.SpectraPathDeep
-import ComputationalPaths.Path.Algebra.SpectraPathsDeep
-import ComputationalPaths.Path.Algebra.SpectralSequencesDeep
 import ComputationalPaths.Path.Algebra.SpectralTheoryPaths
 import ComputationalPaths.Path.Algebra.SpectralTriples
 import ComputationalPaths.Path.Algebra.StackPaths
@@ -642,12 +627,10 @@ import ComputationalPaths.Path.Algebra.ToposTheoryDeep
 import ComputationalPaths.Path.Algebra.TorFunctor
 import ComputationalPaths.Path.Algebra.TStructureDeep
 import ComputationalPaths.Path.Algebra.TriangulatedDeep
-import ComputationalPaths.Path.Algebra.DerivedAdjunctionDeep
 import ComputationalPaths.Path.Algebra.TropicalPaths
 import ComputationalPaths.Path.Algebra.TypeTheoreticFibDeep
 import ComputationalPaths.Path.Algebra.TypeTheoreticPathsDeep
 import ComputationalPaths.Path.Algebra.TypeTheorySyntaxDeep
--- import ComputationalPaths.Path.Algebra.TypedRewritingDeep  -- DISABLED: Path.trans.eq_1 conflict with Mathlib.Topology.Path
 import ComputationalPaths.Path.Algebra.UnificationDeep
 import ComputationalPaths.Path.Algebra.UniversalAlgebraDeep
 import ComputationalPaths.Path.Algebra.ValuationPaths
@@ -676,8 +659,6 @@ import ComputationalPaths.Path.Category.CategoryOfElementsDeep
 import ComputationalPaths.Path.Category.CoalgebraPathDeep
 import ComputationalPaths.Path.Category.CoherenceTheorems
 import ComputationalPaths.Path.Category.CoveringSpaceDeep
-import ComputationalPaths.Path.Category.DerivedCategories
-import ComputationalPaths.Path.Category.DerivedCategoryDeep
 import ComputationalPaths.Path.Category.DoubleCategDeep
 import ComputationalPaths.Path.Category.EnrichedCategoryDeep
 import ComputationalPaths.Path.Category.EnrichedDeep
@@ -750,9 +731,7 @@ import ComputationalPaths.Path.Computation.RegularPaths
 -- import ComputationalPaths.Path.Computation.SignalPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Computation.TransitionSystemPaths
 import ComputationalPaths.Path.Computation.TreeAutomataPaths
-import ComputationalPaths.Path.Computation.TypeCheckerPaths
 import ComputationalPaths.Path.Computation.TypedEffectsDeep
-import ComputationalPaths.Path.DerivedCategoryPaths
 import ComputationalPaths.Path.DescentPaths
 import ComputationalPaths.Path.EnrichedCategoryPaths
 import ComputationalPaths.Path.Foundations.PathOverTypes
@@ -809,8 +788,6 @@ import ComputationalPaths.Path.Homotopy.HigherToposDeep2
 import ComputationalPaths.Path.Homotopy.HomotopyGroupPaths
 import ComputationalPaths.Path.Homotopy.HomotopyLimitDeep
 import ComputationalPaths.Path.Homotopy.InfinityCatDeep2
-import ComputationalPaths.Path.Homotopy.KTheoryPaths
--- import ComputationalPaths.Path.Homotopy.LocalizationAtPrime  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Homotopy.LoopSpaceDeep
 import ComputationalPaths.Path.Homotopy.LoopSpacePaths
 import ComputationalPaths.Path.Homotopy.ModelCategory
@@ -893,7 +870,6 @@ import ComputationalPaths.Path.Rewrite
 import ComputationalPaths.Path.Rewriting.CompletionDeep
 import ComputationalPaths.Path.Rewriting.NominalRewriteDeep
 import ComputationalPaths.Path.Rewriting.TreeAutomataDeep
-import ComputationalPaths.Path.Rewriting.TypeClassPathDeep
 import ComputationalPaths.Path.Rewriting.TypedLambdaDeep
 import ComputationalPaths.Path.SimplicialHomotopyPaths
 import ComputationalPaths.Path.Topology.BanachPaths

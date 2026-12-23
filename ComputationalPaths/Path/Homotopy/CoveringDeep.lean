@@ -454,15 +454,6 @@ theorem stabilizerSubgroup_rweq (cov : CoveringMap E B)
   rw [← monodromy_rweq_invariant cov hr e₀]
   exact h
 
-/-- Membership in the stabilizer means that the monodromy fixes the basepoint.  This
-    unfolds the definition.  The classification of coverings by stabilizers is
-    `classification_same_stabilizer` below. -/
-theorem classification_sketch (cov : CoveringMap E B)
-    {b₀ : B} {e₀ : Fiber cov b₀}
-    (γ : Path b₀ b₀) :
-    stabilizerSubgroup cov b₀ e₀ γ ↔ monodromy cov γ e₀ = e₀ :=
-  Iff.rfl
-
 /-! ## 5. Coverings of a graph
 
 Now the base is a graph: a type `B` of vertices and a type `R a b` of edges from `a` to
