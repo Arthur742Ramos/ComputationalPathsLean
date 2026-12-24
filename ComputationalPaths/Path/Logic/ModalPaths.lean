@@ -3,6 +3,8 @@
 
 Kripke frames, the modal operators □ and ◇ on predicates of worlds, the axioms that
 hold in reflexive, transitive, symmetric and Euclidean frames, and bisimulations.
+Then the operators of dynamic logic, where a program is a relation between worlds,
+and the temporal operator "until".
 
 The operators quantify over accessible worlds.  A computational path between two worlds
 says that they are equal, which is not accessibility; along such a path modal truth is
@@ -20,6 +22,12 @@ transported (`transport_box`).
 | `euclidean_frame_5`                  | Axiom 5 from Euclidean frames            |
 | `euclidean_of_axiom_5`               | Axiom 5 holds only in Euclidean frames   |
 | `Bisimulation`                       | Relation with the zig and zag conditions |
+| `S5_diamond_box_collapse`            | ◇□φ → □φ in equivalence frames           |
+| `dynBox_seq`, `dynBox_choice`, `dynBox_test` | [α;β], [α∪β] and [ψ?]            |
+| `dynBox_star_iff`                    | [α*]φ ↔ φ ∧ [α][α*]φ                    |
+| `dynBox_star_induction`              | The induction axiom for iteration        |
+| `common_box_idempotent`              | Common knowledge implies itself twice    |
+| `eventually_of_until`                | φ until ψ implies eventually ψ           |
 
 ## References
 
@@ -34,7 +42,7 @@ namespace Path
 namespace Logic
 namespace ModalPaths
 
-universe u
+universe u v
 
 /-! ## Kripke Frames -/
 
@@ -325,6 +333,158 @@ theorem diamond_disj_distrib {W : Type u} (F : KripkeFrame W)
     | inr h =>
       obtain ⟨w', hacc, hpsi⟩ := h
       exact ⟨w', hacc, Or.inr hpsi⟩
+
+/-- In S5, ◇□φ → □φ. -/
+theorem S5_diamond_box_collapse {W : Type u} (F : EquivalenceFrame W)
+    (φ : Valuation W) (w : W) :
+    diamondOp F.toKripkeFrame (boxOp F.toKripkeFrame φ) w → boxOp F.toKripkeFrame φ w := by
+  intro ⟨u, hwu, hu⟩ v hwv
+  exact hu v (F.trans u w v (F.symm w u hwu) hwv)
+
+/-! ## Dynamic logic -/
+
+/-- A program is a relation between worlds: `α w v` says that a run of `α` can lead from
+`w` to `v`. -/
+abbrev Program (W : Type u) := W → W → Prop
+
+/-- Sequential composition `α;β`. -/
+def Program.seq {W : Type u} (α β : Program W) : Program W :=
+  fun w u => ∃ v, α w v ∧ β v u
+
+/-- Choice `α ∪ β`. -/
+def Program.choice {W : Type u} (α β : Program W) : Program W :=
+  fun w v => α w v ∨ β w v
+
+/-- Iteration `α*`, the reflexive and transitive closure. -/
+inductive Program.star {W : Type u} (α : Program W) : W → W → Prop where
+  | refl (w : W) : Program.star α w w
+  | step (w v u : W) : α w v → Program.star α v u → Program.star α w u
+
+/-- The test `ψ?`. -/
+def Program.test {W : Type u} (ψ : Valuation W) : Program W :=
+  fun w v => w = v ∧ ψ w
+
+/-- `[α]φ`: φ holds after every run of α. -/
+def dynBox {W : Type u} (α : Program W) (φ : Valuation W) : Valuation W :=
+  fun w => ∀ v, α w v → φ v
+
+/-- `⟨α⟩φ`: φ holds after some run of α. -/
+def dynDiamond {W : Type u} (α : Program W) (φ : Valuation W) : Valuation W :=
+  fun w => ∃ v, α w v ∧ φ v
+
+/-- `[α;β]φ ↔ [α][β]φ`. -/
+theorem dynBox_seq {W : Type u} (α β : Program W) (φ : Valuation W) (w : W) :
+    dynBox (α.seq β) φ w ↔ dynBox α (dynBox β φ) w :=
+  ⟨fun h v hα u hβ => h u ⟨v, hα, hβ⟩,
+   fun h u ⟨v, hα, hβ⟩ => h v hα u hβ⟩
+
+/-- `[α∪β]φ ↔ [α]φ ∧ [β]φ`. -/
+theorem dynBox_choice {W : Type u} (α β : Program W) (φ : Valuation W) (w : W) :
+    dynBox (α.choice β) φ w ↔ dynBox α φ w ∧ dynBox β φ w :=
+  ⟨fun h => ⟨fun v hα => h v (Or.inl hα), fun v hβ => h v (Or.inr hβ)⟩,
+   fun ⟨hα, hβ⟩ v h => h.elim (hα v) (hβ v)⟩
+
+/-- `[ψ?]φ ↔ (ψ → φ)`. -/
+theorem dynBox_test {W : Type u} (ψ φ : Valuation W) (w : W) :
+    dynBox (Program.test ψ) φ w ↔ (ψ w → φ w) :=
+  ⟨fun h hψ => h w ⟨rfl, hψ⟩,
+   fun h _ ⟨heq, hψ⟩ => heq ▸ h hψ⟩
+
+/-- `⟨α;β⟩φ ↔ ⟨α⟩⟨β⟩φ`. -/
+theorem dynDiamond_seq {W : Type u} (α β : Program W) (φ : Valuation W) (w : W) :
+    dynDiamond (α.seq β) φ w ↔ dynDiamond α (dynDiamond β φ) w :=
+  ⟨fun ⟨u, ⟨v, hα, hβ⟩, hφ⟩ => ⟨v, hα, u, hβ, hφ⟩,
+   fun ⟨v, hα, u, hβ, hφ⟩ => ⟨u, ⟨v, hα, hβ⟩, hφ⟩⟩
+
+/-- `⟨α∪β⟩φ ↔ ⟨α⟩φ ∨ ⟨β⟩φ`. -/
+theorem dynDiamond_choice {W : Type u} (α β : Program W) (φ : Valuation W) (w : W) :
+    dynDiamond (α.choice β) φ w ↔ dynDiamond α φ w ∨ dynDiamond β φ w :=
+  ⟨fun ⟨v, h, hφ⟩ => h.elim (fun h => Or.inl ⟨v, h, hφ⟩) (fun h => Or.inr ⟨v, h, hφ⟩),
+   fun h => h.elim (fun ⟨v, hα, hφ⟩ => ⟨v, Or.inl hα, hφ⟩)
+     (fun ⟨v, hβ, hφ⟩ => ⟨v, Or.inr hβ, hφ⟩)⟩
+
+/-- `⟨ψ?⟩φ ↔ ψ ∧ φ`. -/
+theorem dynDiamond_test {W : Type u} (ψ φ : Valuation W) (w : W) :
+    dynDiamond (Program.test ψ) φ w ↔ (ψ w ∧ φ w) :=
+  ⟨fun ⟨_, ⟨heq, hψ⟩, hφ⟩ => ⟨hψ, heq ▸ hφ⟩,
+   fun ⟨hψ, hφ⟩ => ⟨w, ⟨rfl, hψ⟩, hφ⟩⟩
+
+/-- Iteration is transitive. -/
+theorem star_trans {W : Type u} {α : Program W} {w v u : W}
+    (h₁ : Program.star α w v) (h₂ : Program.star α v u) : Program.star α w u := by
+  induction h₁ with
+  | refl => exact h₂
+  | step w m _ hα _ ih => exact Program.star.step w m u hα (ih h₂)
+
+/-- `[α*]φ → φ`. -/
+theorem dynBox_star_refl {W : Type u} (α : Program W) (φ : Valuation W) (w : W)
+    (h : dynBox (Program.star α) φ w) : φ w :=
+  h w (Program.star.refl w)
+
+/-- `[α*]φ → [α][α*]φ`. -/
+theorem dynBox_star_step {W : Type u} (α : Program W) (φ : Valuation W) (w : W)
+    (h : dynBox (Program.star α) φ w) : dynBox α (dynBox (Program.star α) φ) w :=
+  fun v hα u hs => h u (Program.star.step w v u hα hs)
+
+/-- `[α*]φ ↔ φ ∧ [α][α*]φ`. -/
+theorem dynBox_star_iff {W : Type u} (α : Program W) (φ : Valuation W) (w : W) :
+    dynBox (Program.star α) φ w ↔ φ w ∧ dynBox α (dynBox (Program.star α) φ) w := by
+  refine ⟨fun h => ⟨dynBox_star_refl α φ w h, dynBox_star_step α φ w h⟩, ?_⟩
+  rintro ⟨hφ, h⟩ v hs
+  cases hs with
+  | refl => exact hφ
+  | step _ m _ hα hs => exact h m hα v hs
+
+/-- The induction axiom: `φ ∧ [α*](φ → [α]φ) → [α*]φ`. -/
+theorem dynBox_star_induction {W : Type u} (α : Program W) (φ : Valuation W) (w : W)
+    (hφ : φ w) (h : dynBox (Program.star α) (fun v => φ v → dynBox α φ v) w) :
+    dynBox (Program.star α) φ w := by
+  intro u hs
+  induction hs with
+  | refl => exact hφ
+  | step w v u hα _ ih =>
+    exact ih (h w (Program.star.refl w) hφ v hα)
+      (fun x hx => h x (Program.star.step w v x hα hx))
+
+/-- The union of the relations of the listed agents. -/
+def Program.anyOf {W : Type u} {ι : Type v} (R : ι → Program W) (agents : List ι) :
+    Program W :=
+  fun w v => ∃ i ∈ agents, R i w v
+
+/-- Common knowledge, `[α*]` for the union `α` of the agents' relations, is itself common
+knowledge. -/
+theorem common_box_idempotent {W : Type u} {ι : Type v} (R : ι → Program W)
+    (agents : List ι) (φ : Valuation W) (w : W)
+    (h : dynBox (Program.star (Program.anyOf R agents)) φ w) :
+    dynBox (Program.star (Program.anyOf R agents))
+      (dynBox (Program.star (Program.anyOf R agents)) φ) w :=
+  fun _ h₁ u h₂ => h u (star_trans h₁ h₂)
+
+/-! ## Until -/
+
+/-- `Until F φ ψ w`: there is a chain of accessible worlds from `w` to a world where ψ
+holds, with φ at every world before it. -/
+inductive Until {W : Type u} (F : KripkeFrame W) (φ ψ : Valuation W) : W → Prop where
+  | here (w : W) : ψ w → Until F φ ψ w
+  | step (w v : W) : φ w → F.acc w v → Until F φ ψ v → Until F φ ψ w
+
+/-- Eventually ψ is "true until ψ". -/
+def Eventually {W : Type u} (F : KripkeFrame W) (ψ : Valuation W) : Valuation W :=
+  Until F (fun _ => True) ψ
+
+/-- Until is monotone in the goal. -/
+theorem until_mono_right {W : Type u} (F : KripkeFrame W) (φ ψ₁ ψ₂ : Valuation W)
+    (himp : ∀ v, ψ₁ v → ψ₂ v) (w : W) (h : Until F φ ψ₁ w) : Until F φ ψ₂ w := by
+  induction h with
+  | here w hw => exact Until.here w (himp w hw)
+  | step w v hw hacc _ ih => exact Until.step w v hw hacc ih
+
+/-- φ until ψ implies eventually ψ. -/
+theorem eventually_of_until {W : Type u} (F : KripkeFrame W) (φ ψ : Valuation W) (w : W)
+    (h : Until F φ ψ w) : Eventually F ψ w := by
+  induction h with
+  | here w hw => exact Until.here w hw
+  | step w v _ hacc _ ih => exact Until.step w v trivial hacc ih
 
 end ModalPaths
 end Logic

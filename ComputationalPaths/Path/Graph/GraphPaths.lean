@@ -2,7 +2,7 @@
 # Simple graphs, walks and paths between vertices
 
 Simple graphs given by a symmetric, irreflexive relation on vertices, with walks,
-connectivity, graph morphisms, subgraphs and complements.
+connectivity, graph morphisms, subgraphs, complements, proper colorings and independent sets.
 
 Walks are not computational paths.  A walk is a list of vertices in which neighbours are
 adjacent, and it can join different vertices.  A `Path a b` between vertices says that
@@ -18,6 +18,10 @@ adjacent, and it can join different vertices.  A `Path a b` between vertices say
 | `not_connected_of_edgeless`       | Without edges, only equal vertices are connected |
 | `GraphMorphism`                   | Maps of vertices that keep adjacency           |
 | `Subgraph`                        | Vertices and edges chosen from a graph         |
+| `ProperColoring`, `IndependentSet`| Colorings, and sets without edges              |
+| `colorClass_independent`          | Color classes are independent                  |
+| `chromaticBound_mono`             | `k`-colorable graphs are `m`-colorable, `k ≤ m`|
+| `not_chromaticBound_one`          | A graph with an edge isn't 1-colorable         |
 
 ## References
 
@@ -344,5 +348,63 @@ theorem trans_assoc_graph {V : Type u} {a b c d : V}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     Path.trans (Path.trans p q) r = Path.trans p (Path.trans q r) := by
   simp
+
+/-! ## Colorings and independent sets -/
+
+/-- A proper coloring with colors in `C`: adjacent vertices have different colors. -/
+structure ProperColoring {V : Type u} (G : Graph V) (C : Type v) where
+  color : V → C
+  proper : ∀ {u v : V}, G.adj u v → color u ≠ color v
+
+/-- An independent set: no two of its vertices are adjacent. -/
+structure IndependentSet {V : Type u} (G : Graph V) where
+  vertices : V → Prop
+  independent : ∀ {u v : V}, vertices u → vertices v → ¬ G.adj u v
+
+/-- The color class of `c`: the vertices with color `c`. -/
+def colorClass {V : Type u} {C : Type v} {G : Graph V} (col : ProperColoring G C) (c : C) :
+    V → Prop :=
+  fun v => col.color v = c
+
+/-- No two vertices of a color class are adjacent. -/
+theorem colorClass_independent {V : Type u} {C : Type v} {G : Graph V}
+    (col : ProperColoring G C) (c : C) {u v : V} (hu : colorClass col c u)
+    (hv : colorClass col c v) : ¬ G.adj u v :=
+  fun h => col.proper h (hu.trans hv.symm)
+
+/-- A color class as an independent set. -/
+def colorClassIndependent {V : Type u} {C : Type v} {G : Graph V} (col : ProperColoring G C)
+    (c : C) : IndependentSet G where
+  vertices := colorClass col c
+  independent := colorClass_independent col c
+
+/-- A proper coloring with `k` colors. -/
+structure KColoring {V : Type u} (G : Graph V) (k : Nat) where
+  col : ProperColoring G (Fin k)
+
+/-- The graph is `k`-colorable: the chromatic number is at most `k`. -/
+def chromaticBound {V : Type u} (G : Graph V) (k : Nat) : Prop :=
+  Nonempty (KColoring G k)
+
+/-- A coloring with `k` colors is one with `m` colors if `k ≤ m`. -/
+def KColoring.castLE {V : Type u} {G : Graph V} {k m : Nat} (h : KColoring G k) (hkm : k ≤ m) :
+    KColoring G m :=
+  ⟨{ color := fun v => (h.col.color v).castLE hkm
+     proper := fun hadj heq => h.col.proper hadj (Fin.ext (_root_.congrArg Fin.val heq :)) }⟩
+
+/-- A `k`-colorable graph is `m`-colorable for `k ≤ m`. -/
+theorem chromaticBound_mono {V : Type u} {G : Graph V} {k m : Nat} (h : chromaticBound G k)
+    (hkm : k ≤ m) : chromaticBound G m :=
+  h.elim fun c => ⟨c.castLE hkm⟩
+
+/-- A coloring with `k` colors is one with `k + 1` colors. -/
+def chromatic_monotone {V : Type u} {G : Graph V} {k : Nat} (h : KColoring G k) :
+    KColoring G (k + 1) :=
+  h.castLE (Nat.le_succ k)
+
+/-- A graph with an edge isn't 1-colorable. -/
+theorem not_chromaticBound_one {V : Type u} {G : Graph V} {u v : V} (h : G.adj u v) :
+    ¬ chromaticBound G 1 :=
+  fun ⟨c⟩ => c.col.proper h (Subsingleton.elim _ _)
 
 end ComputationalPaths.Path.Graph.GraphPaths

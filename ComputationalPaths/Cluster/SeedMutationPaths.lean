@@ -4,7 +4,8 @@
 A seed is a skew-symmetric integer matrix with a variable for each index. The
 mutation in the direction `k` changes the matrix by the rule of Fomin and Zelevinsky
 and replaces the variable `x_k` by the exchange relation. The mutation of matrices is
-an involution. The variables here are values in a field, so the mutation of a seed
+an involution. It leaves a skew-symmetric matrix unchanged exactly if the column `k` is zero.
+The variables here are values in a field, so the mutation of a seed
 needs that `x_k` and the numerator of the exchange relation aren't zero. With these
 hypotheses it is an involution as well.
 
@@ -12,6 +13,9 @@ hypotheses it is an involution as well.
 
 - `mutateMatrix`: matrix mutation
 - `mutateMatrix_skew`, `mutateMatrix_involutive`: it keeps skew-symmetry and is an involution
+- `two_mul_mutateMatrix`: the formula as Fomin and Zelevinsky state it, with absolute values
+- `mutateMatrix_eq_self_iff`: a skew-symmetric matrix is fixed by the mutation in the direction
+  `k` exactly if `b_ik = 0` for all `i`
 - `exchangePath`: the exchange relation
 - `mutateVars_involutive`: the mutation of the variables is an involution if `x_k` and
   the numerator aren't zero
@@ -27,6 +31,8 @@ hypotheses it is an involution as well.
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Field.Basic
+import Mathlib.Algebra.Order.Group.Abs
+import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Algebra.Ring.Int.Defs
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Matrix.Basic
@@ -74,6 +80,44 @@ noncomputable def mutateMatrix_skew (k : ι) (B : ι → ι → Int) (hB : ∀ i
     · rw [mutateMatrix, if_neg h, mutateMatrix, if_neg (fun h' => h h'.symm), hB i j, hB i k,
         hB k j, neg_neg, neg_neg]
       ring)
+
+/-- The formula as Fomin and Zelevinsky state it:
+`2 b'_{ij} = 2 b_{ij} + |b_{ik}| b_{kj} + b_{ik} |b_{kj}|` for `i, j ≠ k`. -/
+theorem two_mul_mutateMatrix (k : ι) (B : ι → ι → Int) {i j : ι} (hi : i ≠ k) (hj : j ≠ k) :
+    2 * mutateMatrix k B i j =
+      2 * B i j + (|B i k| * B k j + B i k * |B k j|) := by
+  rw [mutateMatrix, if_neg (not_or.mpr ⟨hi, hj⟩)]
+  unfold pos
+  generalize B i k = x
+  generalize B k j = y
+  rcases le_total 0 x with hx | hx <;> rcases le_total 0 y with hy | hy <;>
+    simp [hx, hy, abs_of_nonneg, abs_of_nonpos] <;> ring
+
+/-- Mutation in the direction `k` leaves a skew-symmetric matrix unchanged exactly if its column
+`k` is zero. -/
+theorem mutateMatrix_eq_self_iff (k : ι) (B : ι → ι → Int) (hB : ∀ i j, B i j = -B j i) :
+    mutateMatrix k B = B ↔ ∀ i, B i k = 0 := by
+  constructor
+  · intro h i
+    have hik : mutateMatrix k B i k = B i k := by rw [h]
+    rw [mutateMatrix, if_pos (Or.inr rfl)] at hik
+    omega
+  · intro h
+    have hrow : ∀ j, B k j = 0 := fun j => by rw [hB k j, h j, neg_zero]
+    funext i j
+    by_cases hij : i = k ∨ j = k
+    · have h0 : B i j = 0 := by
+        rcases hij with rfl | rfl
+        · exact hrow j
+        · exact h i
+      simp [mutateMatrix, hij, h0]
+    · simp [mutateMatrix, hij, h i, hrow j, pos]
+
+/-- In the quiver with arrows `0 → 1` and `2 → 1` the middle vertex is a sink: mutation there
+creates no arrow between the outer vertices. -/
+theorem sink_mutate_middle :
+    mutateMatrix 1 (!![0, 1, 0; -1, 0, -1; 0, 1, 0] : Fin 3 → Fin 3 → Int) 0 2 = 0 := by
+  decide
 
 /-- The rule without signs, where the product `b_ik b_kj` is added to `b_ij`. -/
 def naiveMutation (k : ι) (B : ι → ι → Int) (i j : ι) : Int :=
