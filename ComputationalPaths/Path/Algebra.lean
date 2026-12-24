@@ -5,7 +5,6 @@ import ComputationalPaths.Path.Algebra.HomologicalAlgebra
 import ComputationalPaths.Path.Algebra.MayerVietoris
 import ComputationalPaths.Path.Algebra.MonadPathsDeep
 import ComputationalPaths.Path.Algebra.OperadStructure
-import ComputationalPaths.Path.Algebra.PathAlgebra
 import ComputationalPaths.Path.Algebra.Presentation
 import ComputationalPaths.Path.Algebra.SpectralSequence
 import ComputationalPaths.Path.Algebra.AutomataPathsDeep
@@ -20,4 +19,3 @@ import ComputationalPaths.Path.Algebra.InfinityCosmoPaths
 import ComputationalPaths.Path.Algebra.ModularFormsPaths
 import ComputationalPaths.Path.Algebra.SpectralAlgebraDeep
 import ComputationalPaths.Path.Algebra.p_AdicHodgePaths
-import ComputationalPaths.Path.Algebra.TStructureDeep

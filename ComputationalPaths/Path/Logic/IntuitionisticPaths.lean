@@ -3,6 +3,8 @@
 
 Heyting algebras with domain-specific `HeytingStep` rewrites,
 Kripke semantics for IPC, forcing monotonicity, all IPC axioms.
+In every Heyting algebra, a triple negation equals a single one
+(`heyting_triple_neg`).
 **Zero** `Path.mk [Step.mk _ _ h] h`.
 
 ## References
@@ -192,6 +194,25 @@ theorem heyting_dn_intro {α : Type u} (H : HeytingAlg α) (a : α) :
   have h2 : H.le (H.meet a (H.impl a H.bot)) (H.meet (H.impl a H.bot) a) :=
     H.le_meet _ _ _ (H.meet_le_right a (H.impl a H.bot)) (H.meet_le_left a (H.impl a H.bot))
   exact H.le_trans _ _ _ h2 h1
+
+/-- Negation reverses the order. -/
+theorem neg_antitone {α : Type u} (H : HeytingAlg α) {a b : α} (h : H.le a b) :
+    H.le (H.neg b) (H.neg a) := by
+  have hb : H.le (H.meet (H.neg b) b) H.bot :=
+    (H.impl_adj b H.bot (H.neg b)).mpr (H.le_refl _)
+  have ha : H.le (H.meet (H.neg b) a) (H.meet (H.neg b) b) :=
+    H.le_meet _ _ _ (H.meet_le_left _ _) (H.le_trans _ _ _ (H.meet_le_right _ _) h)
+  exact (H.impl_adj a H.bot (H.neg b)).mp (H.le_trans _ _ _ ha hb)
+
+/-- A triple negation equals a single negation. -/
+theorem heyting_triple_neg {α : Type u} (H : HeytingAlg α) (a : α) :
+    H.neg (H.neg (H.neg a)) = H.neg a :=
+  H.le_antisymm _ _ (neg_antitone H (heyting_dn_intro H a)) (heyting_dn_intro H (H.neg a))
+
+/-- The computational path from a triple negation to a single one. -/
+noncomputable def heyting_triple_neg_path {α : Type u} (H : HeytingAlg α) (a : α) :
+    Path (H.neg (H.neg (H.neg a))) (H.neg a) :=
+  Path.stepChain (heyting_triple_neg H a)
 
 -- 21
 noncomputable def heyting_congrArg_meet {α : Type u} (H : HeytingAlg α) (a : α) {b₁ b₂ : α}
