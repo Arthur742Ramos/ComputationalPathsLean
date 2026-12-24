@@ -2,9 +2,10 @@
 # Lagrangian Topology via Computational Paths
 
 This module formalizes Lagrangian topology using the computational paths
-framework, for linear Lagrangians. We define symplectic lattices, Lagrangian
-sublattices and their intersections, the Maslov index of three lines, Weinstein
-coordinates, and the first A∞ relations.
+framework, for linear Lagrangians. The vectors form a lattice: an abelian group,
+`ℤ²` in the examples, with a symplectic form that takes integer values. We define
+Lagrangian sublattices and their intersections, the Maslov index of three lines,
+Weinstein coordinates, and the first A∞ relations.
 
 ## Mathematical Background
 
@@ -19,6 +20,7 @@ A Lagrangian submanifold L ⊂ (M, ω) has dim L = ½ dim M and ω|_L = 0:
 
 - `line`: every line through 0 in the plane is Lagrangian, and `plane_not_isotropic`
   shows that the whole plane is not
+- `LagrangianSubmanifold.add_mem`: a Lagrangian is closed under addition
 - `transverse_iff`: two lines meet in 0 only exactly if the form doesn't vanish on them
 - `maslov_swap`, `maslov_neg`, `maslov_positive`: the Maslov index of three lines
 - `weinsteinShear`: coordinates in which a graph becomes the zero section
@@ -33,7 +35,8 @@ A Lagrangian submanifold L ⊂ (M, ω) has dim L = ½ dim M and ω|_L = 0:
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Basic
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Algebra.Group.Prod
 import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
@@ -49,42 +52,58 @@ universe u
 
 /-! ## Symplectic Background -/
 
-/-- A symplectic form on tangent vectors, with integer values. -/
+/-- A symplectic form on a group of tangent vectors, with integer values. -/
 structure SymplecticBase where
   /-- The tangent vectors. -/
   tangent : Type u
-  /-- The zero vector. -/
-  zero : tangent
-  /-- The form. -/
-  omega : tangent → tangent → Int
-  /-- It is antisymmetric. -/
-  skew : ∀ v w, Path (omega v w) (-(omega w v))
-  /-- It is nondegenerate. -/
-  nondegenerate : ∀ v, (∀ w, omega v w = 0) → Path v zero
+  /-- Their addition. -/
+  [addCommGroup : AddCommGroup tangent]
+  /-- The form, additive in both arguments. -/
+  omega : tangent →+ tangent →+ Int
+  /-- It is alternating. -/
+  alternating : ∀ v, Path (omega v v) 0
+  /-- Only 0 is orthogonal to everything. -/
+  nondegenerate : ∀ v, (∀ w, omega v w = 0) → Path v 0
 
-/-- The form vanishes on two equal vectors. -/
-theorem SymplecticBase.omega_self (M : SymplecticBase.{u}) (v : M.tangent) :
-    M.omega v v = 0 := by
-  have h := (M.skew v v).toEq
-  omega
+attribute [instance] SymplecticBase.addCommGroup
+
+/-- The form is antisymmetric. -/
+noncomputable def SymplecticBase.skew (M : SymplecticBase.{u}) (v w : M.tangent) :
+    Path (M.omega v w) (-(M.omega w v)) :=
+  Path.stepChain (by
+    have h := (M.alternating (v + w)).toEq
+    simp only [map_add, AddMonoidHom.add_apply] at h
+    rw [(M.alternating v).toEq, (M.alternating w).toEq] at h
+    omega)
 
 /-- The area form of the plane. -/
 def area (v w : Int × Int) : Int :=
   v.1 * w.2 - v.2 * w.1
 
+/-- The area form, as a map that is additive in both arguments. -/
+def areaHom : (Int × Int) →+ (Int × Int) →+ Int :=
+  AddMonoidHom.mk'
+    (fun v => AddMonoidHom.mk' (area v) (fun w w' => by
+      simp only [area, Prod.fst_add, Prod.snd_add]
+      ring))
+    (fun v v' => AddMonoidHom.ext (fun w => by
+      show area (v + v') w = area v w + area v' w
+      simp only [area, Prod.fst_add, Prod.snd_add]
+      ring))
+
 /-- The symplectic plane. -/
 noncomputable def plane : SymplecticBase.{0} where
   tangent := Int × Int
-  zero := (0, 0)
-  omega := area
-  skew := fun v w => Path.stepChain (by
+  omega := areaHom
+  alternating := fun v => Path.stepChain (by
+    show area v v = 0
     unfold area
     ring)
   nondegenerate := fun v h => Path.stepChain (by
-    have h1 := h (1, 0)
-    have h2 := h (0, 1)
+    have h1 : area v (1, 0) = 0 := h ((1 : Int), (0 : Int))
+    have h2 : area v (0, 1) = 0 := h ((0 : Int), (1 : Int))
     simp only [area] at h1 h2
-    ext
+    refine Prod.ext ?_ ?_
     · show v.1 = 0
       linarith
     · show v.2 = 0
@@ -110,6 +129,14 @@ theorem LagrangianSubmanifold.eq_of_le {M : SymplecticBase.{u}}
     (L L' : LagrangianSubmanifold M) (h : ∀ v, L.mem v → L'.mem v) (v : M.tangent) :
     L.mem v ↔ L'.mem v :=
   ⟨h v, fun hv => L.maximal v (fun w hw => (L'.isotropic v w hv (h w hw)).toEq)⟩
+
+/-- A Lagrangian is closed under addition: a sum of two of its vectors is orthogonal to
+it, so it lies in it by maximality. -/
+theorem LagrangianSubmanifold.add_mem {M : SymplecticBase.{u}} (L : LagrangianSubmanifold M)
+    {v w : M.tangent} (hv : L.mem v) (hw : L.mem w) : L.mem (v + w) :=
+  L.maximal _ (fun z hz => by
+    rw [map_add, AddMonoidHom.add_apply, (L.isotropic v z hv hz).toEq,
+      (L.isotropic w z hw hz).toEq, add_zero])
 
 /-- Vectors on the same line through 0 span no area. -/
 theorem area_eq_zero_of_line (e v w : Int × Int) (he : e ≠ (0, 0)) (hv : area v e = 0)
@@ -260,8 +287,7 @@ noncomputable def weinsteinShear (k : Int) :
     unfold area
     constructor <;> intro h <;> linarith
 
-/-- Symplectic coordinates never take a Lagrangian and a transverse one to the same
-Lagrangian. -/
+/-- Two Lagrangians that the same coordinates take to the same Lagrangian are equal. -/
 theorem WeinsteinNeighborhood.mem_iff {M : SymplecticBase.{u}}
     {L L' Z : LagrangianSubmanifold M} (W : WeinsteinNeighborhood M L Z)
     (h : ∀ v, L'.mem v ↔ Z.mem (W.phi v)) (v : M.tangent) : L.mem v ↔ L'.mem v :=
@@ -278,7 +304,7 @@ structure AInfinityOps (A : Type u) [AddCommGroup A] where
   /-- The product. -/
   mu2 : A →+ A →+ A
   /-- The homotopy for associativity. -/
-  mu3 : A → A → A → A
+  mu3 : A →+ A →+ A →+ A
   /-- The differential squares to 0. -/
   rel1 : ∀ x, Path (mu1 (mu1 x)) 0
   /-- The differential is a derivation. -/
@@ -286,8 +312,6 @@ structure AInfinityOps (A : Type u) [AddCommGroup A] where
   /-- The third relation. -/
   rel3 : ∀ x y z, Path (mu2 (mu2 x y) z + mu2 x (mu2 y z))
     (mu1 (mu3 x y z) + mu3 (mu1 x) y z + mu3 x (mu1 y) z + mu3 x y (mu1 z))
-  /-- The homotopy vanishes at 0. -/
-  mu3_zero : ∀ x y, mu3 0 x y = 0 ∧ mu3 x 0 y = 0 ∧ mu3 x y 0 = 0
 
 namespace AInfinityOps
 
@@ -311,8 +335,7 @@ noncomputable def assoc_up_to_boundary (x y z : A) (hx : F.mu1 x = 0) (hy : F.mu
     Path (F.mu2 (F.mu2 x y) z) (F.mu2 x (F.mu2 y z) + F.mu1 (F.mu3 x y z)) :=
   Path.stepChain (by
     have h := (F.rel3 x y z).toEq
-    rw [hx, hy, hz, (F.mu3_zero y z).1, (F.mu3_zero x z).2.1, (F.mu3_zero x y).2.2, add_zero,
-      add_zero, add_zero] at h
+    simp only [hx, hy, hz, map_zero, AddMonoidHom.zero_apply, add_zero] at h
     rw [← h]
     have h2 := (F.two (F.mu2 x (F.mu2 y z))).toEq
     rw [add_left_comm, h2, add_zero])
