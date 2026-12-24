@@ -76,17 +76,6 @@ noncomputable def faceTwoStep_cancel (a b c : Nat) :
       (Path.refl ((a + b) + c)) :=
   rweq_cmpA_inv_right (faceTwoStep a b c)
 
-/-- Associativity coherence relating the two bracketings of a three-fold
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def faceTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` chain-rank/Euler values. -/
-noncomputable def chainComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
 /-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
 noncomputable def chainAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
   Path.ofEq (Int.add_assoc x y z)

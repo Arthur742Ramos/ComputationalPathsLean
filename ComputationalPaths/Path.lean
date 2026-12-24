@@ -704,15 +704,12 @@ import ComputationalPaths.Path.Homotopy.UnstableStemsLow
 import ComputationalPaths.Path.LocalizationPaths
 import ComputationalPaths.Path.Logic.CategoricalLogicDeep
 import ComputationalPaths.Path.Logic.DependentTypeDeep
--- import ComputationalPaths.Path.Logic.DescriptiveSetPaths  -- circular: imports ComputationalPaths
-import ComputationalPaths.Path.Logic.DescriptiveSetTheory
+import ComputationalPaths.Path.Logic.DescriptiveSetPaths
 import ComputationalPaths.Path.Logic.InfiniteCombinatrics
 import ComputationalPaths.Path.Logic.IntuitionisticPaths
-import ComputationalPaths.Path.Logic.LinearLogicDeep
 import ComputationalPaths.Path.Logic.LinearLogicPaths
 import ComputationalPaths.Path.Logic.ModalPathDeep
 import ComputationalPaths.Path.Logic.ProofMining
--- import ComputationalPaths.Path.Logic.ProofNetPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Logic.ProofTheoryDeep2
 import ComputationalPaths.Path.Logic.ReverseAnalysis
 -- import ComputationalPaths.Path.Logic.TemporalLogicPaths  -- circular: imports ComputationalPaths
