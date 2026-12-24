@@ -2,7 +2,7 @@ name: Palomar Readiness
 
 on:
   push:
-    branches: [main, codex/palomar-omega-groupoid]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
