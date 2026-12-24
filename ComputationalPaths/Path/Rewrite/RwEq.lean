@@ -68,6 +68,7 @@ inductive RwEq {A : Type u} {a b : A} : Path a b → Path a b → Type (u + 1) w
 abbrev RwEqProp {A : Type u} {a b : A} (p q : Path a b) : Prop :=
   Nonempty (RwEq p q)
 
+@[instance_reducible]
 noncomputable def rweqProp_of_rweq {A : Type u} {a b : A}
     {p q : Path a b} (h : RwEq p q) : RwEqProp p q :=
   ⟨h⟩
@@ -851,6 +852,7 @@ noncomputable def rweq_sigma_snd_beta {A : Type u} {B : A → Type u}
     (Path.sigmaSnd_sigmaMk_eq_ofEq
       (B := B) (p := p) (q := q))
 
+@[instance_reducible]
 noncomputable def rweqProp_of_rw {p q : Path a b} (h : Rw p q) : RwEqProp p q := by
   induction h with
   | refl =>

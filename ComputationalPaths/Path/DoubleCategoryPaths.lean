@@ -87,14 +87,14 @@ variable {a b c : A}
 /-! ## Double category operations on paths -/
 
 /-- Vertical composition of squares in the path double category. -/
-@[simp] noncomputable def squareVComp {p q r : Path a b}
+@[simp, instance_reducible] noncomputable def squareVComp {p q r : Path a b}
     (η : PathSquare (A := A) (a := a) (b := b) p q)
     (θ : PathSquare (A := A) (a := a) (b := b) q r) :
     PathSquare (A := A) (a := a) (b := b) p r :=
   TwoCell.comp (A := A) (a := a) (b := b) (p := p) (q := q) (r := r) η θ
 
 /-- Horizontal composition of squares in the path double category. -/
-@[simp] noncomputable def squareHComp {f g : Path a b} {h k : Path b c}
+@[simp, instance_reducible] noncomputable def squareHComp {f g : Path a b} {h k : Path b c}
     (η : PathSquare (A := A) (a := a) (b := b) f g)
     (θ : PathSquare (A := A) (a := b) (b := c) h k) :
     PathSquare (A := A) (a := a) (b := c)

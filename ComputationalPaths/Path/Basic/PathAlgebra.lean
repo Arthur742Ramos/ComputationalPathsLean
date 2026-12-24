@@ -150,12 +150,12 @@ theorem trans_eq_refl_iff (p : Path a b) (q : Path b a) :
 /-- The right inverse law holds strictly only for a path with an empty trace. -/
 theorem trans_symm_eq_refl_iff (p : Path a b) :
     trans p (symm p) = refl a ↔ p.steps = [] := by
-  simp [trans_eq_refl_iff, symm]
+  simp [symm]
 
 /-- The left inverse law holds strictly only for a path with an empty trace. -/
 theorem symm_trans_eq_refl_iff (p : Path a b) :
     trans (symm p) p = refl b ↔ p.steps = [] := by
-  simp [trans_eq_refl_iff, symm]
+  simp [symm]
 
 /-- A class of paths that is closed under inverses and composites contains at most one path between
 any two points exactly when its paths have an empty trace.  So a choice of one path

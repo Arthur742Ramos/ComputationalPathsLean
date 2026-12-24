@@ -181,8 +181,8 @@ noncomputable def InterpretationStage.next {G : GlobularSet.{v}} {A : Type u}
       (F.source_upper _).symm))
     ((F.target_upper _).trans ((_root_.congrArg F.lower (G.target_source c)).trans
       (F.target_upper _).symm))
-  source_upper c := (fillPositive_boundary _ _ _ _).1
-  target_upper c := (fillPositive_boundary _ _ _ _).2
+  source_upper _c := (fillPositive_boundary _ _ _ _).1
+  target_upper _c := (fillPositive_boundary _ _ _ _).2
 
 noncomputable def InterpretationStage.grow {G : GlobularSet.{v}} {A : Type u}
     (F : InterpretationStage G A 0) : (n : Nat) → InterpretationStage G A n

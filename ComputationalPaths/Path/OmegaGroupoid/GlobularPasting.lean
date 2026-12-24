@@ -2720,8 +2720,8 @@ theorem hom_val_heq {G : GlobularSet.{u}} {a b : G.Cell 0} {n m : Nat}
 restriction to the genuine hom globular sets. -/
 theorem Compatible.hom {G : GlobularSet.{u}} {C : CutOperations G}
     (L : Compatible C) (a b : G.Cell 0) : Compatible (C.hom a b) where
-  source_compose w p q h h' := Subtype.ext (L.source_compose w.lift p.val q.val _ _)
-  target_compose w p q h h' := Subtype.ext (L.target_compose w.lift p.val q.val _ _)
+  source_compose w p q _h _h' := Subtype.ext (L.source_compose w.lift p.val q.val _ _)
+  target_compose w p q _h _h' := Subtype.ext (L.target_compose w.lift p.val q.val _ _)
   source_unit w p q hp := Subtype.ext
     (L.source_unit w.lift p.val q.val (hom_val_heq p q w.height_eq hp))
   target_unit w p q hp := Subtype.ext
@@ -2751,7 +2751,7 @@ theorem Associative.hom {G : GlobularSet.{u}} {C : CutOperations G}
 theorem Preserves.hom {G H : GlobularSet.{u}} {C : CutOperations G} {D : CutOperations H}
     {f : GlobularSet.Map G H} (P : Preserves C D f) (a b : G.Cell 0) :
     Preserves (C.hom a b) (D.hom (f.app a) (f.app b)) (f.hom a b) where
-  compose c p q h h' := Subtype.ext (P.compose (.lift c) p.val q.val _ _)
+  compose c p q _h _h' := Subtype.ext (P.compose (.lift c) p.val q.val _ _)
   unit c p := Subtype.ext (P.unit (.lift c) p.val)
 
 /-- Primitive unit lifts restrict to the actual fixed-endpoint homs.
@@ -3115,10 +3115,10 @@ interface and can therefore be restricted to every iterated hom set. -/
 noncomputable def cutOperations (G : GlobularSet.{u}) : CutOperations (globular G) where
   compose c p q h := cutCompose c p q
     ((canonical_target_eq_cutTarget c p).symm.trans (h.trans (canonical_source_eq_cutSource c q)))
-  source_compose c p q h :=
+  source_compose c p q _h :=
     (canonical_source_eq_cutSource c _).trans
       ((cutSource_cutCompose c p q _).trans (canonical_source_eq_cutSource c p).symm)
-  target_compose c p q h :=
+  target_compose c p q _h :=
     (canonical_target_eq_cutTarget c _).trans
       ((cutTarget_cutCompose c p q _).trans (canonical_target_eq_cutTarget c q).symm)
   unit c p := cutUnit (G := G) c p
@@ -3326,7 +3326,7 @@ theorem map_cutUnit {n : Nat} (c : Cut n) {G H : GlobularSet.{u}} (f : GlobularS
 
 theorem mapGlobular_preserves {G H : GlobularSet.{u}} (f : GlobularSet.Map G H) :
     CutOperations.Preserves (cutOperations G) (cutOperations H) (mapGlobular f) where
-  compose c p q h h' := map_cutCompose c f p q _ _
+  compose c p q _h _h' := map_cutCompose c f p q _ _
   unit c p := map_cutUnit c f p
 
 theorem cutSource_map {n : Nat} (c : Cut n) {G H : GlobularSet.{u}}
@@ -4131,7 +4131,7 @@ structure CutOperations.UnitCompatible {G : GlobularSet.{u}} (C : CutOperations 
 
 theorem CutOperations.UnitCompatible.hom {G : GlobularSet.{u}} {C : CutOperations G}
     (U : C.UnitCompatible) (a b : G.Cell 0) : (C.hom a b).UnitCompatible where
-  compose w p q h h' := Subtype.ext (U.compose w.lift p.val q.val _ _)
+  compose w p q _h _h' := Subtype.ext (U.compose w.lift p.val q.val _ _)
   unit w p q hpq := Subtype.ext (U.unit w.lift p.val q.val (hom_val_heq p q w.restrict_height hpq))
 
 theorem cutUnit_compose {n : Nat} {c d : Cut n} (w : Cut.Below c d) {G : GlobularSet.{u}}
@@ -4266,8 +4266,8 @@ def CutOperations.horizontal {H : GlobularSet.{u}} (C : CutOperations H) (L : C.
   mul := C.horizontalMul
   source_unit n a := Subtype.ext (L.source_unit (Cut.Raise.bottom (n := n)) a a (HEq.rfl))
   target_unit n a := Subtype.ext (L.target_unit (Cut.Raise.bottom (n := n)) a a (HEq.rfl))
-  source_mul {n a b c} p q := Subtype.ext (L.source_compose (Cut.Raise.bottom (n := n)) p.val q.val _ _)
-  target_mul {n a b c} p q := Subtype.ext (L.target_compose (Cut.Raise.bottom (n := n)) p.val q.val _ _)
+  source_mul {n _a _b _c} p q := Subtype.ext (L.source_compose (Cut.Raise.bottom (n := n)) p.val q.val _ _)
+  target_mul {n _a _b _c} p q := Subtype.ext (L.target_compose (Cut.Raise.bottom (n := n)) p.val q.val _ _)
 
 theorem CutOperations.horizontal_right_unit {H : GlobularSet.{u}} {C : CutOperations H}
     (L : C.Compatible) (R : C.RightUnital) {n : Nat} {a b : H.Cell 0} (p : (H.hom a b).Cell n) :
@@ -4619,7 +4619,7 @@ def evaluate {H : GlobularSet.{u}} (C : RecursiveComposition H) :
     {n : Nat} → {G K : GlobularSet.{u}} → HomContext H K →
       GlobularSet.Map G K → Pasting n G → K.Cell n
   | 0, _, _, _, f, a => f.app a
-  | n + 1, _, _, h, f, ⟨a, b, p⟩ =>
+  | n + 1, _, _, h, f, ⟨_a, _b, p⟩ =>
       ((C h).fold (p.mapAlong f.app (fun {x y} e =>
         evaluate C (n := n) (h.hom (f.app x) (f.app y)) (f.hom x y) e))).val
 
@@ -5074,7 +5074,7 @@ theorem flatten_cutUnit {G : GlobularSet.{u}} {n : Nat} (c : Cut n)
 identities; this is the strict-operation preservation needed for associativity. -/
 theorem flatten_preserves (G : GlobularSet.{u}) :
     CutOperations.Preserves (cutOperations (globular G)) (cutOperations G) (flattenGlobular G) where
-  compose c p q h h' := flatten_cutCompose c p q _ _
+  compose c p q _h _h' := flatten_cutCompose c p q _ _
   unit c p := flatten_cutUnit c p
 
 /-- Associativity of the actual all-dimensional multiplication on triply
@@ -5127,7 +5127,7 @@ retaining all labels and empty chains exactly. -/
 theorem flatten_singleton {G : GlobularSet.{u}} {n : Nat} (p : Pasting n G) :
     (flattenGlobular G).app (singleton (G := globular G) p) = p :=
   evaluate_singleton (recursiveComposition G)
-    (fun {K} h {n a b} p => recursiveComposition_right_unit G h (n := n) (a := a) (b := b) p)
+    (fun {_K} h {n a b} p => recursiveComposition_right_unit G h (n := n) (a := a) (b := b) p)
     .root (GlobularSet.Map.id (globular G)) p
 
 /-- Expose the existing horizontal chain as a cell of the genuine hom
@@ -5320,8 +5320,8 @@ def homPastingInclusion (G : GlobularSet.{u}) (a b : G.Cell 0) :
 theorem homPastingInclusion_preserves (G : GlobularSet.{u}) (a b : G.Cell 0) :
     CutOperations.Preserves (cutOperations (G.hom a b)) ((cutOperations G).hom a b)
       (homPastingInclusion G a b) where
-  compose c p q h h' := Subtype.ext rfl
-  unit c p := Subtype.ext rfl
+  compose _c _p _q _h _h' := Subtype.ext rfl
+  unit _c _p := Subtype.ext rfl
 
 theorem homPastingInclusion_injective (G : GlobularSet.{u}) (a b : G.Cell 0) (n : Nat) :
     Function.Injective ((homPastingInclusion G a b).app (n := n)) := by
@@ -5471,7 +5471,7 @@ theorem evaluateGlobular_preserves {G H : GlobularSet.{u}} (C : CutOperations H)
     (f : GlobularSet.Map G H) :
     CutOperations.Preserves (cutOperations G) C
       (evaluateGlobular (C.recursive L) .root f) where
-  compose c p q h h' := evaluate_cutCompose C L U A I J c .root f p q _ _
+  compose c p q _h _h' := evaluate_cutCompose C L U A I J c .root f p q _ _
   unit c p := evaluate_cutUnit C L V c .root f p
 
 /-- Evaluation extends the given labels exactly. -/
@@ -5518,7 +5518,7 @@ theorem flatten_map_singleton {G : GlobularSet.{u}} {n : Nat} (p : Pasting n G) 
 
 def singletonNatTrans : CategoryTheory.NatTrans (CategoryTheory.Functor.id GlobularSet.{u}) pastingFunctor where
   app := singletonGlobular
-  naturality {X Y} f := (singleton_natural f).symm
+  naturality {_X _Y} f := (singleton_natural f).symm
 
 /-- First unit law as an equation of actual globular maps. -/
 theorem flatten_unit_left (G : GlobularSet.{u}) :
@@ -5630,7 +5630,7 @@ theorem extend_refl {G : GlobularSet.{u}} (I : AdjacentIdentities G) {n : Nat}
 
 theorem extend_succ {G : GlobularSet.{u}} (I : AdjacentIdentities G) {n m : Nat}
     (h : n ≤ m) (p : G.Cell n) :
-    I.extend (Nat.le_step h) p = I.identity (I.extend h p) := Nat.leRecOn_succ h p
+    I.extend (Nat.le_succ_of_le h) p = I.identity (I.extend h p) := Nat.leRecOn_succ h p
 
 theorem extend_trans {G : GlobularSet.{u}} (I : AdjacentIdentities G) {n m k : Nat}
     (h : n ≤ m) (j : m ≤ k) (p : G.Cell n) :
@@ -5645,11 +5645,11 @@ theorem extend_heq {G : GlobularSet.{u}} (I : AdjacentIdentities G) {n m n' m' :
   rfl
 
 theorem source_extend {G : GlobularSet.{u}} (I : AdjacentIdentities G) {n m : Nat}
-    (h : n ≤ m) (p : G.Cell n) : G.source (I.extend (Nat.le_step h) p) = I.extend h p := by
+    (h : n ≤ m) (p : G.Cell n) : G.source (I.extend (Nat.le_succ_of_le h) p) = I.extend h p := by
   rw [I.extend_succ, I.source_identity]
 
 theorem target_extend {G : GlobularSet.{u}} (I : AdjacentIdentities G) {n m : Nat}
-    (h : n ≤ m) (p : G.Cell n) : G.target (I.extend (Nat.le_step h) p) = I.extend h p := by
+    (h : n ≤ m) (p : G.Cell n) : G.target (I.extend (Nat.le_succ_of_le h) p) = I.extend h p := by
   rw [I.extend_succ, I.target_identity]
 
 theorem source_extend_cut {G : GlobularSet.{u}} (I : AdjacentIdentities G) {n m : Nat}
@@ -5812,10 +5812,10 @@ axis index is equivalent to the ordinary `k < n` index by `Cut.finEquiv`. -/
 structure StrictPresentation (G : GlobularSet.{u}) where
   identities : AdjacentIdentities G
   compositions : CutCompositions G
-  source_compose : ∀ {n} {c : Cut n} {d : Cut (n + 1)} (w : Cut.Raise c d)
+  source_compose : ∀ {n} {c : Cut n} {d : Cut (n + 1)} (_w : Cut.Raise c d)
     (p q : G.Cell (n + 1)) h h',
     G.source (compositions.compose d p q h) = compositions.compose c (G.source p) (G.source q) h'
-  target_compose : ∀ {n} {c : Cut n} {d : Cut (n + 1)} (w : Cut.Raise c d)
+  target_compose : ∀ {n} {c : Cut n} {d : Cut (n + 1)} (_w : Cut.Raise c d)
     (p q : G.Cell (n + 1)) h h',
     G.target (compositions.compose d p q h) = compositions.compose c (G.target p) (G.target q) h'
   leftUnital : (compositions.withIdentities identities).LeftUnital
@@ -5860,11 +5860,11 @@ theorem extend_compose {G : GlobularSet.{u}} (S : StrictPresentation G) {n m : N
     let e : Cut m := Cut.ofFin ⟨c.height, Nat.lt_of_lt_of_le c.height_lt hnm⟩
     have he : e.height = c.height := Cut.height_ofFin _
     have hm := S.identities.extend_matching hnm c e he.symm p q h
-    have hu := S.identities.extend_matching (Nat.le_step hnm) c e.up
+    have hu := S.identities.extend_matching (Nat.le_succ_of_le hnm) c e.up
       (e.height_up.trans he).symm p q h
     rw [S.identities.extend_succ hnm p, S.identities.extend_succ hnm q] at hu
     calc
-      S.identities.extend (Nat.le_step hnm) (S.compositions.compose c p q h) =
+      S.identities.extend (Nat.le_succ_of_le hnm) (S.compositions.compose c p q h) =
           S.identities.identity (S.identities.extend hnm (S.compositions.compose c p q h)) :=
         S.identities.extend_succ hnm _
       _ = S.identities.identity
@@ -6230,9 +6230,9 @@ instance : CategoryTheory.Category CutModel.{u} where
   Hom := Hom
   id := Hom.id
   comp := Hom.comp
-  id_comp f := Hom.ext _ _ rfl
-  comp_id f := Hom.ext _ _ rfl
-  assoc f g h := Hom.ext _ _ rfl
+  id_comp _f := Hom.ext _ _ rfl
+  comp_id _f := Hom.ext _ _ rfl
+  assoc _f _g _h := Hom.ext _ _ rfl
 
 noncomputable def algebra (C : CutModel.{u}) : CategoryTheory.Monad.Algebra pastingMonad :=
   cutOperationsAlgebra C.operations C.compatible C.leftUnital C.rightUnital
@@ -6253,8 +6253,8 @@ noncomputable def algebraFunctor :
     CategoryTheory.Functor CutModel.{u} (CategoryTheory.Monad.Algebra pastingMonad) where
   obj := algebra
   map := algebraMap
-  map_id C := CategoryTheory.Monad.Algebra.Hom.ext rfl
-  map_comp f g := CategoryTheory.Monad.Algebra.Hom.ext rfl
+  map_id _C := CategoryTheory.Monad.Algebra.Hom.ext rfl
+  map_comp _f _g := CategoryTheory.Monad.Algebra.Hom.ext rfl
 
 instance : algebraFunctor.{u}.Faithful where
   map_injective h := Hom.ext _ _ (_root_.congrArg CategoryTheory.Monad.Algebra.Hom.f h)
@@ -6318,8 +6318,8 @@ noncomputable def algebraHomEquiv (C D : CutModel.{u}) :
     Hom C D ≃ CategoryTheory.Monad.Algebra.Hom C.algebra D.algebra where
   toFun := algebraMap
   invFun f := ⟨f.f, algebraHom_preserves f⟩
-  left_inv f := Hom.ext _ _ rfl
-  right_inv f := CategoryTheory.Monad.Algebra.Hom.ext rfl
+  left_inv _f := Hom.ext _ _ rfl
+  right_inv _f := CategoryTheory.Monad.Algebra.Hom.ext rfl
 
 /-- The actual labelled-pasting model satisfies all seven cut-law packages. -/
 noncomputable def free (G : GlobularSet.{u}) : CutModel.{u} where
@@ -6448,9 +6448,9 @@ instance : CategoryTheory.Category StrictModel.{u} where
   Hom := Hom
   id := Hom.id
   comp := Hom.comp
-  id_comp f := Hom.ext _ _ rfl
-  comp_id f := Hom.ext _ _ rfl
-  assoc f g h := Hom.ext _ _ rfl
+  id_comp _f := Hom.ext _ _ rfl
+  comp_id _f := Hom.ext _ _ rfl
+  assoc _f _g _h := Hom.ext _ _ rfl
 
 def Hom.toCut {S T : StrictModel.{u}} (f : Hom S T) : CutModel.Hom S.toCut T.toCut where
   map := f.map
@@ -6466,14 +6466,14 @@ noncomputable def homOfCut {C D : CutModel.{u}} (f : CutModel.Hom C D) : Hom (of
 def toCutFunctor : CategoryTheory.Functor StrictModel.{u} CutModel.{u} where
   obj := toCut
   map := Hom.toCut
-  map_id S := CutModel.Hom.ext _ _ rfl
-  map_comp f g := CutModel.Hom.ext _ _ rfl
+  map_id _S := CutModel.Hom.ext _ _ rfl
+  map_comp _f _g := CutModel.Hom.ext _ _ rfl
 
 noncomputable def ofCutFunctor : CategoryTheory.Functor CutModel.{u} StrictModel.{u} where
   obj := ofCut
   map := homOfCut
-  map_id C := Hom.ext _ _ rfl
-  map_comp f g := Hom.ext _ _ rfl
+  map_id _C := Hom.ext _ _ rfl
+  map_comp _f _g := Hom.ext _ _ rfl
 
 noncomputable def unitIso (C : CutModel.{u}) : CategoryTheory.Iso C (toCut (ofCut C)) where
   hom.map := GlobularSet.Map.id C.carrier
@@ -7049,7 +7049,7 @@ theorem application_natural {C D : GlobularCollection.{u}} (f : Hom C D)
 def transformation {C D : GlobularCollection.{u}} (f : Hom C D) :
     CategoryTheory.NatTrans C.functor D.functor where
   app := f.application
-  naturality {X Y} g := f.application_natural g
+  naturality {_X _Y} g := f.application_natural g
 
 theorem application_id (C : GlobularCollection.{u}) (G : GlobularSet.{u}) :
     (id C).application G = GlobularSet.Map.id (C.application G) := by
@@ -7343,9 +7343,9 @@ instance : CategoryTheory.Category.{u} GlobularCollection.{u} where
   Hom := Hom
   id := Hom.id
   comp f g := Hom.comp g f
-  id_comp f := Hom.ext rfl
-  comp_id f := Hom.ext rfl
-  assoc f g h := Hom.ext rfl
+  id_comp _f := Hom.ext rfl
+  comp_id _f := Hom.ext rfl
+  assoc _f _g _h := Hom.ext rfl
 
 /-- Substituting a collection into the identity collection is isomorphic
 to the original collection, with exact preservation of arities. -/
@@ -7417,8 +7417,8 @@ theorem pentagon (A B C D : GlobularCollection.{u}) :
 noncomputable instance monoidalStructure : MonoidalCategoryStruct GlobularCollection.{u} where
   tensorObj := substitute
   tensorHom := Hom.substitute
-  whiskerLeft A {B C} f := Hom.substitute (Hom.id A) f
-  whiskerRight {B C} f A := Hom.substitute f (Hom.id A)
+  whiskerLeft A {_B _C} f := Hom.substitute (Hom.id A) f
+  whiskerRight {_B _C} f A := Hom.substitute f (Hom.id A)
   tensorUnit := identity
   associator := associatorIso
   leftUnitor := leftUnitIso
@@ -7426,9 +7426,9 @@ noncomputable instance monoidalStructure : MonoidalCategoryStruct GlobularCollec
 
 noncomputable instance monoidalCategory : MonoidalCategory GlobularCollection.{u} := MonoidalCategory.ofTensorHom
   (id_tensorHom_id := Hom.substitute_id)
-  (id_tensorHom := fun X {Y Z} f => rfl)
-  (tensorHom_id := fun {X Y} f Z => rfl)
-  (tensorHom_comp_tensorHom := fun {X₁ Y₁ Z₁ X₂ Y₂ Z₂} f g h k => (Hom.substitute_comp f g h k).symm)
+  (id_tensorHom := fun _X {_Y _Z} _f => rfl)
+  (tensorHom_id := fun {_X _Y} _f _Z => rfl)
+  (tensorHom_comp_tensorHom := fun {_X₁ _Y₁ _Z₁ _X₂ _Y₂ _Z₂} f g h k => (Hom.substitute_comp f g h k).symm)
   (associator_naturality := associate_natural)
   (leftUnitor_naturality := Hom.leftUnit_natural)
   (rightUnitor_naturality := Hom.rightUnit_natural)
@@ -7468,12 +7468,12 @@ theorem operadMul_natural (C : GlobularCollection.{u}) [MonObj C] {G H : Globula
 noncomputable def operadUnitTransformation (C : GlobularCollection.{u}) [MonObj C] :
     NatTrans (Functor.id GlobularSet.{u}) C.functor where
   app := C.operadUnit
-  naturality {X Y} f := C.operadUnit_natural f
+  naturality {_X _Y} f := C.operadUnit_natural f
 
 noncomputable def operadMulTransformation (C : GlobularCollection.{u}) [MonObj C] :
     NatTrans (Functor.comp C.functor C.functor) C.functor where
   app := C.operadMul
-  naturality {X Y} f := C.operadMul_natural f
+  naturality {_X _Y} f := C.operadMul_natural f
 
 theorem operadUnit_arity (C : GlobularCollection.{u}) [MonObj C] (G : GlobularSet.{u}) :
     GlobularSet.Map.comp (C.inputs G) (C.operadUnit G) = Pasting.singletonGlobular G := by

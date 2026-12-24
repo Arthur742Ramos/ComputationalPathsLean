@@ -48,7 +48,7 @@ namespace ComputationalPaths
 namespace Path
 namespace CoherenceTrace
 
-open Step MonoidalCoherence
+open _root_.ComputationalPaths.Path.Step MonoidalCoherence
 
 universe u
 

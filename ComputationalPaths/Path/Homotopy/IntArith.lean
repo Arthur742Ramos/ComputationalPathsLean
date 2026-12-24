@@ -51,7 +51,7 @@ theorem int_negSucc_eq' (n : Nat) : Int.negSucc n = -↑(n + 1) := by
 /-- When m = n: (m+1) + (-(n+1)) = 0 -/
 theorem int_ofNat_succ_add_negSucc_self (m : Nat) :
     Int.ofNat (m + 1) + Int.negSucc m = 0 := by
-  simp only [Int.ofNat_eq_coe, Int.negSucc_eq]
+  simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]
   omega
 
 noncomputable def int_ofNat_succ_add_negSucc_self_path (m : Nat) :
@@ -77,7 +77,7 @@ noncomputable def int_ofNat_succ_add_negSucc_self_cancel_right (m : Nat) :
 /-- Symmetric: (-(m+1)) + (m+1) = 0 -/
 theorem int_negSucc_add_ofNat_succ_self (m : Nat) :
     Int.negSucc m + Int.ofNat (m + 1) = 0 := by
-  simp only [Int.ofNat_eq_coe, Int.negSucc_eq]
+  simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]
   omega
 
 /-! ## Mixed Sign Addition - Greater Than Case -/
@@ -85,13 +85,13 @@ theorem int_negSucc_add_ofNat_succ_self (m : Nat) :
 /-- When m > n: (m+1) + (-(n+1)) = m - n (positive result) -/
 theorem int_ofNat_succ_add_negSucc_gt (m n : Nat) (h : m > n) :
     Int.ofNat (m + 1) + Int.negSucc n = Int.ofNat (m - n) := by
-  simp only [Int.ofNat_eq_coe, Int.negSucc_eq]
+  simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]
   omega
 
 /-- Symmetric: (-(n+1)) + (m+1) = m - n when m > n -/
 theorem int_negSucc_add_ofNat_succ_lt (m n : Nat) (h : m < n) :
     Int.negSucc m + Int.ofNat (n + 1) = Int.ofNat (n - m) := by
-  simp only [Int.ofNat_eq_coe, Int.negSucc_eq]
+  simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]
   omega
 
 /-! ## Mixed Sign Addition - Less Than Case -/
@@ -99,13 +99,13 @@ theorem int_negSucc_add_ofNat_succ_lt (m n : Nat) (h : m < n) :
 /-- When m < n: (m+1) + (-(n+1)) = -(n - m) (negative result) -/
 theorem int_ofNat_succ_add_negSucc_lt (m n : Nat) (h : m < n) :
     Int.ofNat (m + 1) + Int.negSucc n = Int.negSucc (n - m - 1) := by
-  simp only [Int.ofNat_eq_coe, Int.negSucc_eq]
+  simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]
   omega
 
 /-- Symmetric: (-(m+1)) + (n+1) = -(m - n) when m > n -/
 theorem int_negSucc_add_ofNat_succ_gt (m n : Nat) (h : m > n) :
     Int.negSucc m + Int.ofNat (n + 1) = Int.negSucc (m - n - 1) := by
-  simp only [Int.ofNat_eq_coe, Int.negSucc_eq]
+  simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]
   omega
 
 /-! ## Both Negative -/
@@ -119,7 +119,7 @@ theorem int_negSucc_add_negSucc (m n : Nat) :
 
 theorem int_ofNat_succ_add_ofNat_succ (m n : Nat) :
     Int.ofNat (m + 1) + Int.ofNat (n + 1) = Int.ofNat (m + n + 2) := by
-  simp only [Int.ofNat_eq_coe]
+  simp only [Int.ofNat_eq_natCast]
   omega
 
 /-! ## Trichotomy Helper -/

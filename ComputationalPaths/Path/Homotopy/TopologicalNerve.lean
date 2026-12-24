@@ -78,7 +78,7 @@ theorem realizeSimplexHom_naturality
   rw [← SSet.toTop.map_comp]
   congr 1
   apply SSet.yonedaEquiv.injective
-  rw [SSet.yonedaEquiv_comp, SSet.stdSimplex.yonedaEquiv_map,
+  rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_map,
     Equiv.apply_symm_apply]
   rfl
 

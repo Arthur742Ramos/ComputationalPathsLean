@@ -222,7 +222,7 @@ theorem nerveCoverLiftChain_unique (x : K)
     let a0j : t.obj 0 ⟶ t.obj j :=
       t.map (homOfLE (Fin.zero_le j))
     dsimp [nerveCoverLiftChain]
-    simp only [nerveCoverFunctor, Under.forget_map,
+    simp only [nerveCoverFunctor,
       Category.comp_id, Category.id_comp]
     change
       (t.obj j).hom =

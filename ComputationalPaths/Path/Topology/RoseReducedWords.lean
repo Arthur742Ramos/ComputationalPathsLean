@@ -113,8 +113,7 @@ theorem encode_decode (α β : _root_.Path x x) (l : List (Label × Bool)) :
   | nil => rfl
   | cons s l ih =>
       rcases s with ⟨s, b⟩
-      cases b <;> simp only [decode, decodeLetter, Bool.false_eq_true,
-        if_false, if_true, encode, ih] <;> rfl
+      cases b <;> simp only [decode, decodeLetter, Bool.false_eq_true, encode, ih] <;> rfl
 
 theorem endpoints_eq (α β : _root_.Path x x) {a b : A}
     (p : GeometricTrace (system α β).toGeometricStepSystem a b) : a = b := by

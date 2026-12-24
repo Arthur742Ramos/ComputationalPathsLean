@@ -52,6 +52,7 @@ class HasJoinOfRw : Type (u + 1) where
       Join (A := A) (a := a) (b := b) q r
 
 /-- Raw paths always have joins: the second target rewrites to the first. -/
+@[instance_reducible]
 noncomputable def hasJoinOfRw : HasJoinOfRw.{u} where
   join_of_rw := fun {_ _ _ _ q r} _ _ =>
     { meet := q, left := Rw.refl q, right := QuotientPathInduction.rw_any r q }

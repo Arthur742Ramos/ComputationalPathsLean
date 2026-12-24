@@ -135,7 +135,7 @@ noncomputable def conicTropicalization (n : Nat) : TropicalizationPathData conic
     | 0 => twoAdic_pow n
     | 1 | 2 | 3 | 4 => twoAdic.zeroValPath.toEq)
   length_top_iff := fun e => match e with
-    | 0 => ⟨fun h => absurd h (ENat.coe_ne_top n), fun h => nomatch h⟩
+    | 0 => ⟨fun h => absurd h (ENat.natCast_ne_top n), fun h => nomatch h⟩
     | 1 | 2 | 3 | 4 => ⟨fun _ => rfl, fun _ => rfl⟩
 
 end Tropical

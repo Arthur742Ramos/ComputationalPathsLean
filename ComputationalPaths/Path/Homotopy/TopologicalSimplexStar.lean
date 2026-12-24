@@ -296,7 +296,7 @@ theorem coreFactorsThroughEpi
   have hx :
       X.map e.op y =
         X.map (e ≫ q').op z := by
-    rw [hz, op_comp, FunctorToTypes.map_comp_apply]
+    rw [hz, op_comp, Functor.map_comp_apply]
   have hdim : k = l :=
     X.unique_nonDegenerate_dim (X.map e.op y)
       q ⟨c, hc⟩ h (e ≫ q') z hx
@@ -397,7 +397,7 @@ theorem continuous_coreMass
     (h : SimplexCoreFace X c t) (i : Fin (k + 1)) :
     Continuous (fun p => h.coreMass p i) := by
   unfold coreMass
-  exact continuous_finset_sum _ fun j _ =>
+  exact continuous_finsetSum _ fun j _ =>
     SimplexCategory.toTopObj.continuous_coord (h.face.toOrderHom j)
 
 /-- Open dominance condition defining the star of a core face. -/
@@ -544,10 +544,10 @@ theorem simplexStar_map
     calc
       X.map I.epi.op y =
           X.map (I.epi ≫ I.face).op t := by
-            rw [op_comp, FunctorToTypes.map_comp_apply]
+            rw [op_comp, Functor.map_comp_apply]
       _ = X.map (h.face ≫ f).op t := by rw [I.fac]
       _ = X.map h.face.op (X.map f.op t) := by
-            rw [op_comp, FunctorToTypes.map_comp_apply]
+            rw [op_comp, Functor.map_comp_apply]
       _ = X.map h.collapse.op c := h.face_eq
   obtain ⟨q, hq, hy, hfac⟩ :=
     SSet.coreFactorsThroughEpi X I.epi I.epi_surjective
@@ -675,15 +675,15 @@ theorem simplexStar_preimage
         calc
           X.map F.face.op (X.map f.op t) =
               X.map (F.face ≫ f).op t := by
-                rw [op_comp, FunctorToTypes.map_comp_apply]
+                rw [op_comp, Functor.map_comp_apply]
           _ = X.map (F.toFace ≫ h.face).op t := by
                 rw [F.fac]
           _ = X.map F.toFace.op (X.map h.face.op t) := by
-                rw [op_comp, FunctorToTypes.map_comp_apply]
+                rw [op_comp, Functor.map_comp_apply]
           _ = X.map F.toFace.op (X.map h.collapse.op c) := by
                 rw [h.face_eq]
           _ = X.map (F.toFace ≫ h.collapse).op c := by
-                rw [op_comp, FunctorToTypes.map_comp_apply] }
+                rw [op_comp, Functor.map_comp_apply] }
   refine ⟨H, ?_⟩
   intro i
   have hout :
@@ -838,24 +838,24 @@ theorem eq_and_exists_commonZero_of_mem_naturalStarSet
     calc
       y = X.map F.face.op (X.map h.face.op t) := by
         rw [show y = X.map (F.face ≫ h.face).op t by rfl,
-          op_comp, FunctorToTypes.map_comp_apply]
+          op_comp, Functor.map_comp_apply]
       _ = X.map F.face.op (X.map h.collapse.op c) := by
         rw [h.face_eq]
       _ = X.map qh.op c := by
         rw [show qh = F.face ≫ h.collapse by rfl,
-          op_comp, FunctorToTypes.map_comp_apply]
+          op_comp, Functor.map_comp_apply]
   have hyg : y = X.map qg.op d := by
     calc
       y = X.map (F.toFace ≫ g.face).op t := by
         rw [show y = X.map (F.face ≫ h.face).op t by rfl,
           F.fac]
       _ = X.map F.toFace.op (X.map g.face.op t) := by
-        rw [op_comp, FunctorToTypes.map_comp_apply]
+        rw [op_comp, Functor.map_comp_apply]
       _ = X.map F.toFace.op (X.map g.collapse.op d) := by
         rw [g.face_eq]
       _ = X.map qg.op d := by
         rw [show qg = F.toFace ≫ g.collapse by rfl,
-          op_comp, FunctorToTypes.map_comp_apply]
+          op_comp, Functor.map_comp_apply]
   have surjective_of_surjective
       {a b : X _⦋k⦌}
       (ha : a ∈ X.nonDegenerate k)
@@ -873,7 +873,7 @@ theorem eq_and_exists_commonZero_of_mem_naturalStarSet
         X.map I.epi.op z =
             X.map (I.epi ≫ I.face).op b := by
           rw [show z = X.map I.face.op b by rfl,
-            op_comp, FunctorToTypes.map_comp_apply]
+            op_comp, Functor.map_comp_apply]
         _ = X.map qb.op b := by rw [I.fac]
         _ = y := hyb.symm
         _ = X.map qa.op a := hya
@@ -937,7 +937,7 @@ theorem eq_and_exists_commonZero_of_mem_naturalStarSet
       exact hqh
         (surjective_of_surjective hd hc qg qh hyg hyh hqg)
     simp only [Function.Surjective] at hqh hnqg
-    push_neg at hqh hnqg
+    push Not at hqh hnqg
     obtain ⟨i, hi⟩ := hqh
     obtain ⟨j, hj⟩ := hnqg
     have hhmiss (z : Fin (h.dim + 1))

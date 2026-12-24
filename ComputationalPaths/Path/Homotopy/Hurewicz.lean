@@ -682,9 +682,9 @@ theorem figureEight_group_like : IsGroupLike figureEightMul figureEightInv figur
   · intro x
     cases x <;> simp [figureEightMul, figureEightOne]
   · intro x
-    cases x <;> simp [figureEightMul, figureEightInv, figureEightOne, Int.add_left_neg]
+    cases x <;> simp [figureEightMul, figureEightInv, figureEightOne]
   · intro x
-    cases x <;> simp [figureEightMul, figureEightInv, figureEightOne, Int.add_right_neg]
+    cases x <;> simp [figureEightMul, figureEightInv, figureEightOne]
 
 /-- `FigureEightH1` is abelian under componentwise addition. -/
 theorem figureEight_comm : IsAbelian figureEightMul := by

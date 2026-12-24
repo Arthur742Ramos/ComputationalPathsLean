@@ -996,6 +996,7 @@ theorem traceParity_quotient_not_contractible {A : Type u} (a : A) :
       ([] : List (_root_.ComputationalPaths.Step A))).mp contraction)
 
 /-- Trace-length parity, viewed as a repair of the trace metadata family. -/
+@[instance_reducible]
 def traceParityFamily {A : Type u} (a : A) :
     MetadataSetoidFamily a (MetadataJ.TraceMetadata (A := A) (a := a)) :=
   fun _ _ => traceParitySetoid A

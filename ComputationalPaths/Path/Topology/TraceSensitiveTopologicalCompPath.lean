@@ -198,6 +198,7 @@ noncomputable def traceSensitiveObservation
     TraceSensitiveObservation (A := A) (Step := Step) :=
   (GeometricTrace.flatWord p.trace, observation S p)
 
+@[instance_reducible]
 noncomputable def traceSensitiveTopologicalSpace :
     TopologicalSpace (TotalOpenGeometricCompPath A Step S) :=
   TopologicalSpace.induced (traceSensitiveObservation S) inferInstance
@@ -300,6 +301,7 @@ namespace TraceSensitiveQuotient
 /-- The quotient topology induced by an explicitly supplied representative
 topology.  The explicit parameter is important: the same setoid can be
 quotiented from both the observable and trace-sensitive carriers. -/
+@[instance_reducible]
 noncomputable def quotientTopology {α : Type*} (r : Setoid α)
     (τ : TopologicalSpace α) : TopologicalSpace (Quotient r) :=
   TopologicalSpace.coinduced (Quotient.mk r) τ
@@ -447,6 +449,7 @@ noncomputable def traceSensitiveComposableObservation
   (GeometricTrace.flatWord c.left.trace,
     (GeometricTrace.flatWord c.right.trace, TotalComposable.observation S c))
 
+@[instance_reducible]
 noncomputable def traceSensitiveComposableTopologicalSpace :
     TopologicalSpace (TotalComposable A Step S) :=
   TopologicalSpace.induced (traceSensitiveComposableObservation S) inferInstance

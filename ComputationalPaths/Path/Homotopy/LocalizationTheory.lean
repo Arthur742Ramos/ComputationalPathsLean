@@ -621,7 +621,7 @@ def twoCellularization : Cellularization twoCategory (0 : Fin 2) where
       map_comp := fun _ _ => rfl }
   counit X := ⟨Fin.zero_le X⟩
   counit_natural _ := twoCategory_hom_eq _ _
-  counit_bijective X :=
+  counit_bijective _X :=
     ⟨fun a b _ => twoCategory_hom_eq a b,
       fun _ => ⟨⟨le_refl _⟩, twoCategory_hom_eq _ _⟩⟩
   cellular _ := (two_isCellular_iff 0).mpr rfl

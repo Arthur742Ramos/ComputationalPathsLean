@@ -66,6 +66,7 @@ noncomputable def level2_requires_rewrite (d : Derivation₂ p q) : CRwEq p q :=
   derivation₂_to_rweq d
 
 /-- Any two parallel 2-cells are joined by a 3-cell. -/
+@[instance_reducible]
 noncomputable def level3_contractible (d₁ d₂ : Derivation₂ p q) : Nonempty (Derivation₃ d₁ d₂) :=
   ⟨higherCellCoherence d₁ d₂⟩
 
