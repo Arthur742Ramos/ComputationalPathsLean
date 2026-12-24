@@ -468,7 +468,6 @@ import ComputationalPaths.Path.Algebra.DescentDeep
 import ComputationalPaths.Path.Algebra.DifferentialAlgebraPaths
 import ComputationalPaths.Path.Algebra.DiophantinePaths
 import ComputationalPaths.Path.Algebra.DomainTheoryDeep
-import ComputationalPaths.Path.Algebra.EffectAlgebraDeep
 import ComputationalPaths.Path.Algebra.EquationalLogicDeep
 import ComputationalPaths.Path.Algebra.FactorizationAlgebra
 import ComputationalPaths.Path.Algebra.FibrationDeep
