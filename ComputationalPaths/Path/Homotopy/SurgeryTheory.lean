@@ -43,6 +43,7 @@ dimension `4k + 2` is the surgery obstruction of a simply connected problem.
 | `SurgeryData.parallelSphere_nullhomotopic` | The sphere is trivial after the surgery |
 | `surgery_kills_homotopy` | After surgery to a `(k+1)`-connected map, `π_k` injects |
 | `groupRingInvolution`, `InvolutionData.eq` | The involution of `ℤ[π]` exists and is unique |
+| `augmentation`, `ker_augmentation` | The augmentation of `ℤ[π]`; the `g - 1` span its kernel |
 | `QuadraticForm`, `hyperbolicPlane` | Quadratic forms over `ℤ[π]`, with an example |
 | `trivial_form_even` | Over `ℤ` the values `λ(x, x)` are even |
 | `EvenLGroup`, `WallGroup` | The groups `L_{2k}(π, w)` by forms |
@@ -1574,6 +1575,61 @@ theorem reduce_bar (x : R.carrier) : reduce R (R.bar x) = reduce R x := by
     rw [R.bar_single, reduce_single, reduce_single, one_mul]
     rcases Int.units_eq_one_or (R.orientation g) with h | h <;> rw [h] <;> rfl
   exact DFunLike.congr_fun h x
+
+/-- The augmentation of `ℤ[π]`: the ring homomorphism that sends every element of the group
+to 1. -/
+noncomputable def augmentation : R.carrier →+* ℤ :=
+  (MonoidAlgebra.lift ℤ ℤ R.pi 1).toRingHom
+
+theorem augmentation_single (g : R.pi) (n : ℤ) :
+    augmentation R (MonoidAlgebra.single g n) = n := by
+  show MonoidAlgebra.lift ℤ ℤ R.pi 1 (MonoidAlgebra.single g n) = _
+  rw [MonoidAlgebra.lift_single, MonoidHom.one_apply, smul_eq_mul, mul_one]
+
+theorem augmentation_surjective : Function.Surjective (augmentation R) :=
+  fun n => ⟨MonoidAlgebra.single 1 n, augmentation_single R 1 n⟩
+
+/-- Reduction is the augmentation followed by reduction mod 2. -/
+theorem reduce_eq_augmentation : reduce R = (Int.castRingHom (ZMod 2)).comp (augmentation R) := by
+  have h : (reduce R).toAddMonoidHom =
+      ((Int.castRingHom (ZMod 2)).comp (augmentation R)).toAddMonoidHom := by
+    refine groupRing_hom_ext fun g => ?_
+    show reduce R (MonoidAlgebra.single g 1) =
+      ((augmentation R (MonoidAlgebra.single g 1) : ℤ) : ZMod 2)
+    rw [reduce_single, augmentation_single]
+  exact RingHom.ext fun x => DFunLike.congr_fun h x
+
+/-- The augmentation ideal, the kernel of the augmentation, is spanned by the elements `g - 1`. -/
+theorem ker_augmentation :
+    RingHom.ker (augmentation R) =
+      Ideal.span (Set.range fun g : R.pi => (MonoidAlgebra.single g 1 - 1 : R.carrier)) := by
+  refine le_antisymm (fun x hx => ?_) (Ideal.span_le.2 ?_)
+  · have key : ∀ y : R.carrier, y - MonoidAlgebra.single 1 (augmentation R y) ∈
+        Ideal.span (Set.range fun g : R.pi => (MonoidAlgebra.single g 1 - 1 : R.carrier)) := by
+      intro y
+      induction y using MonoidAlgebra.induction_on with
+      | of g =>
+        rw [MonoidAlgebra.of_apply, augmentation_single, ← MonoidAlgebra.one_def]
+        exact Ideal.subset_span ⟨g, rfl⟩
+      | add y z hy hz =>
+        rw [map_add, MonoidAlgebra.single_add, add_sub_add_comm]
+        exact add_mem hy hz
+      | smul n y hy =>
+        rw [map_zsmul, ← MonoidAlgebra.smul_single, ← smul_sub]
+        exact zsmul_mem hy n
+    have h := key x
+    rwa [(RingHom.mem_ker).1 hx, MonoidAlgebra.single_zero, sub_zero] at h
+  · rintro _ ⟨g, rfl⟩
+    rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, map_one, augmentation_single, sub_self]
+
+/-- For a nontrivial group the augmentation ideal isn't zero. -/
+theorem ker_augmentation_ne_bot [Nontrivial R.pi] : RingHom.ker (augmentation R) ≠ ⊥ := by
+  intro h
+  obtain ⟨g, hg⟩ := exists_ne (1 : R.pi)
+  have hmem : (MonoidAlgebra.single g 1 - 1 : R.carrier) ∈ RingHom.ker (augmentation R) := by
+    rw [RingHom.mem_ker, map_sub, map_one, augmentation_single, sub_self]
+  rw [h, Ideal.mem_bot, sub_eq_zero, MonoidAlgebra.one_def] at hmem
+  exact hg (MonoidAlgebra.single_left_injective one_ne_zero hmem)
 
 /-- The sign (-1)^a of an element of ℤ/2. -/
 def signOf (a : ZMod 2) : ℤ := if a = 0 then 1 else -1

@@ -6,6 +6,7 @@ standard notions that are built on them, with the laws as computational paths.
 
 ## Key Results
 
+- `LieBracketData.LieDerivation`, `LieBracketData.innerDerivation`: derivations, and `ad x` is one
 - `KillingData.killSymmProof` and `killAdInvariantProof`: the Killing form, the trace of
   `ad x ∘ ad y` in a basis, is symmetric and invariant
 - `Derived` and `SolvableData`: the derived series and solvable algebras
@@ -247,6 +248,27 @@ theorem bracket_bracket (x y z : A) :
     show L.bracket z (L.bracket x y) = -L.bracket (L.bracket x y) z from
       (L.antisymPath _ _).toEq] at h
   exact (add_neg_eq_zero.1 h).symm
+
+/-! ### Derivations -/
+
+/-- A derivation of a Lie algebra: an additive map `D` with `D [x, y] = [D x, y] + [x, D y]`. -/
+structure LieDerivation (L : LieBracketData A) where
+  toFun : A → A
+  map_add : ∀ x y : A, Path (toFun (L.add x y)) (L.add (toFun x) (toFun y))
+  leibniz : ∀ x y : A,
+    Path (toFun (L.bracket x y)) (L.add (L.bracket (toFun x) y) (L.bracket x (toFun y)))
+
+/-- The inner derivation `ad x`. -/
+noncomputable def innerDerivation (x : A) : LieDerivation L where
+  toFun := L.ad x
+  map_add := L.bracketAddRight x
+  leibniz := fun y z => Path.stepChain <| by
+    let _ := L.group
+    show L.bracket x (L.bracket y z) =
+      L.bracket (L.bracket x y) z + L.bracket y (L.bracket x z)
+    rw [show L.bracket (L.bracket x y) z =
+      L.bracket x (L.bracket y z) + -L.bracket y (L.bracket x z) from L.bracket_bracket x y z,
+      neg_add_cancel_right]
 
 /-! ### Killing form paths (theorems 21-30) -/
 

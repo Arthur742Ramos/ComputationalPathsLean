@@ -2,7 +2,11 @@
 # Process Algebra via Computational Paths
 
 Labelled transition systems with CCS-like actions, paths between pairs of states,
-strong bisimulation, and traces with the actions on a label deleted or with new labels.
+reachability, simulation and strong bisimulation, products and images of systems,
+and traces with the actions on a label deleted or with new labels.
+
+A simulation carries traces along (`Simulation.reaches`), so states related by a
+bisimulation have the same traces (`Bisim.same_traces`).
 -/
 
 import ComputationalPaths.Path.Basic
@@ -169,6 +173,102 @@ theorem Bisim.not_rel_of_stuck {L S : Type u} {lts : ProcLTS L S} {R : S → S �
   intro hR
   obtain ⟨s₂', ht₂, _⟩ := h.sim_forth _ _ _ _ hR ht
   exact hs _ _ ht₂
+
+/-! ## Reachability and simulation -/
+
+/-- `Reaches lts s w s'`: from `s` the actions of `w`, in order, lead to `s'`. -/
+inductive Reaches {L S : Type u} (lts : ProcLTS L S) : S → List (Act L) → S → Prop
+  | refl (s : S) : Reaches lts s [] s
+  | step {s s' s'' : S} {a : Act L} {w : List (Act L)} :
+      lts.trans s a s' → Reaches lts s' w s'' → Reaches lts s (a :: w) s''
+
+/-- `s'` is reachable from `s`. -/
+def Reachable {L S : Type u} (lts : ProcLTS L S) (s s' : S) : Prop :=
+  ∃ w, Reaches lts s w s'
+
+/-- Traces compose. -/
+theorem Reaches.append {L S : Type u} {lts : ProcLTS L S} {s₁ s₂ s₃ : S}
+    {w₁ w₂ : List (Act L)} (h₁ : Reaches lts s₁ w₁ s₂) (h₂ : Reaches lts s₂ w₂ s₃) :
+    Reaches lts s₁ (w₁ ++ w₂) s₃ := by
+  induction h₁ with
+  | refl => exact h₂
+  | step ht _ ih => exact Reaches.step ht (ih h₂)
+
+theorem reachable_refl {L S : Type u} (lts : ProcLTS L S) (s : S) : Reachable lts s s :=
+  ⟨[], Reaches.refl s⟩
+
+theorem reachable_trans {L S : Type u} {lts : ProcLTS L S} {s₁ s₂ s₃ : S}
+    (h₁ : Reachable lts s₁ s₂) (h₂ : Reachable lts s₂ s₃) : Reachable lts s₁ s₃ := by
+  obtain ⟨w₁, hw₁⟩ := h₁
+  obtain ⟨w₂, hw₂⟩ := h₂
+  exact ⟨w₁ ++ w₂, hw₁.append hw₂⟩
+
+/-- A simulation of `lts₁` by `lts₂`: a related state can follow every action. -/
+structure Simulation {L S₁ S₂ : Type u} (lts₁ : ProcLTS L S₁) (lts₂ : ProcLTS L S₂)
+    (R : S₁ → S₂ → Prop) : Prop where
+  sim : ∀ s₁ s₂ (a : Act L) s₁', R s₁ s₂ → lts₁.trans s₁ a s₁' →
+    ∃ s₂', lts₂.trans s₂ a s₂' ∧ R s₁' s₂'
+
+theorem id_simulation {L S : Type u} (lts : ProcLTS L S) :
+    Simulation lts lts (fun s₁ s₂ => s₁ = s₂) :=
+  ⟨fun _ _ _ s₁' heq ht => ⟨s₁', heq ▸ ht, rfl⟩⟩
+
+/-- A simulation carries traces along. -/
+theorem Simulation.reaches {L S₁ S₂ : Type u} {lts₁ : ProcLTS L S₁} {lts₂ : ProcLTS L S₂}
+    {R : S₁ → S₂ → Prop} (h : Simulation lts₁ lts₂ R) {s s' : S₁} {w : List (Act L)}
+    (hw : Reaches lts₁ s w s') {t : S₂} (hR : R s t) :
+    ∃ t', Reaches lts₂ t w t' ∧ R s' t' := by
+  induction hw generalizing t with
+  | refl => exact ⟨t, Reaches.refl t, hR⟩
+  | step ht _ ih =>
+    obtain ⟨t₁, ht₁, hR₁⟩ := h.sim _ _ _ _ hR ht
+    obtain ⟨t', hw', hR'⟩ := ih hR₁
+    exact ⟨t', Reaches.step ht₁ hw', hR'⟩
+
+/-- A bisimulation is a simulation. -/
+theorem Bisim.simulation {L S : Type u} {lts : ProcLTS L S} {R : S → S → Prop}
+    (h : Bisim lts R) : Simulation lts lts R :=
+  ⟨h.sim_forth⟩
+
+/-- States related by a bisimulation have the same traces. -/
+theorem Bisim.same_traces {L S : Type u} {lts : ProcLTS L S} {R : S → S → Prop}
+    (h : Bisim lts R) {s t : S} (hR : R s t) (w : List (Act L)) :
+    (∃ s', Reaches lts s w s') ↔ (∃ t', Reaches lts t w t') := by
+  constructor
+  · rintro ⟨s', hw⟩
+    obtain ⟨t', hw', _⟩ := h.simulation.reaches hw hR
+    exact ⟨t', hw'⟩
+  · rintro ⟨t', hw⟩
+    obtain ⟨s', hw', _⟩ := h.converse.simulation.reaches hw hR
+    exact ⟨s', hw'⟩
+
+/-! ## Products and images -/
+
+/-- The synchronous product: both components take the same action. -/
+def productLTS {L S₁ S₂ : Type u} (lts₁ : ProcLTS L S₁) (lts₂ : ProcLTS L S₂) :
+    ProcLTS L (S₁ × S₂) where
+  trans p a p' := lts₁.trans p.1 a p'.1 ∧ lts₂.trans p.2 a p'.2
+
+/-- The first projection is a simulation. -/
+theorem productLTS_fst_simulation {L S₁ S₂ : Type u} (lts₁ : ProcLTS L S₁)
+    (lts₂ : ProcLTS L S₂) :
+    Simulation (productLTS lts₁ lts₂) lts₁ (fun p s => p.1 = s) :=
+  ⟨fun _ _ _ p' heq ht => ⟨p'.1, heq ▸ ht.1, rfl⟩⟩
+
+/-- The second projection is a simulation. -/
+theorem productLTS_snd_simulation {L S₁ S₂ : Type u} (lts₁ : ProcLTS L S₁)
+    (lts₂ : ProcLTS L S₂) :
+    Simulation (productLTS lts₁ lts₂) lts₂ (fun p s => p.2 = s) :=
+  ⟨fun _ _ _ p' heq ht => ⟨p'.2, heq ▸ ht.2, rfl⟩⟩
+
+/-- The image of a system under a map of states. -/
+def mapLTS {L S₁ S₂ : Type u} (f : S₁ → S₂) (lts : ProcLTS L S₁) : ProcLTS L S₂ where
+  trans t a t' := ∃ s s', f s = t ∧ f s' = t' ∧ lts.trans s a s'
+
+/-- The map of states is a simulation into the image. -/
+theorem mapLTS_simulation {L S₁ S₂ : Type u} (f : S₁ → S₂) (lts : ProcLTS L S₁) :
+    Simulation lts (mapLTS f lts) (fun s t => f s = t) :=
+  ⟨fun s _ _ s' heq ht => ⟨f s', ⟨s, s', heq, rfl, ht⟩, rfl⟩⟩
 
 /-- 13. The reflexive path at a state.  For bisimulations see `id_bisim`. -/
 noncomputable def bisim_refl_path {S : Type u} (s : S) :
