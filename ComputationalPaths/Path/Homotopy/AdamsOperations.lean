@@ -40,7 +40,9 @@ universe u
 
 /-! ## Adams operations as ring homomorphisms -/
 
-/-- Adams operations on a commutative ring. -/
+/-- Adams operations on a commutative ring.  Only the congruence at the prime 2 is asked
+(`psi_two_square`), not the one `ψ^p x ≡ x^p` mod `p` at every prime, so this is weaker than
+the structure carried by K-theory. -/
 structure AdamsOperationRingHom {A : Type u} (R : CommRingData A) where
   /-- The operation `ψ^k`, a ring endomorphism. -/
   psi : Nat → RingHom R R
