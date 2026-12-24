@@ -17,6 +17,8 @@ a cofibration.
 - `doubleCofiber`: the cofibre of the inclusion B → Cf
 - `sequenceColimit`: the set-level colimit of a sequence, with its universal property.
   For discrete spaces it has the components of the mapping telescope as its points.
+- `SequenceMap`, `sequenceColimitMap`: maps of sequences and the maps they induce on the
+  colimits, which preserve identities and composites
 
 ## References
 
@@ -200,6 +202,62 @@ theorem sequenceColimitDesc_unique (T : MappingTelescope.{u}) {X : Type u}
   funext y
   induction y using Quot.ind with
   | _ p => exact hk p.1 p.2
+
+/-! ## Maps of sequences -/
+
+/-- A map of sequences: a map in each degree that commutes with the bonding maps. -/
+structure SequenceMap (S T : MappingTelescope.{u}) where
+  /-- The map in degree `n`. -/
+  component : ∀ n, S.space n → T.space n
+  /-- The maps commute with the bonding maps. -/
+  naturality : ∀ n x, Path (T.bond n (component n x)) (component (n + 1) (S.bond n x))
+
+/-- The identity map of a sequence. -/
+noncomputable def SequenceMap.id (S : MappingTelescope.{u}) : SequenceMap S S where
+  component _ x := x
+  naturality _ _ := Path.refl _
+
+/-- The composite of two maps of sequences, `α` first. -/
+noncomputable def SequenceMap.comp {R S T : MappingTelescope.{u}} (α : SequenceMap R S)
+    (β : SequenceMap S T) : SequenceMap R T where
+  component n x := β.component n (α.component n x)
+  naturality n x := Path.trans (β.naturality n (α.component n x))
+    (Path.congrArg (β.component (n + 1)) (α.naturality n x))
+
+/-- The map that a map of sequences induces on the colimits. -/
+def sequenceColimitMap {S T : MappingTelescope.{u}} (α : SequenceMap S T) :
+    sequenceColimit S → sequenceColimit T :=
+  sequenceColimitDesc S (fun n x => sequenceColimitIncl T n (α.component n x)) fun n x => by
+    rw [← (α.naturality n x).toEq]
+    exact (sequenceColimitGlue T n (α.component n x)).toEq.symm
+
+/-- The value of the induced map on a point of the `n`-th space. -/
+theorem sequenceColimitMap_incl {S T : MappingTelescope.{u}} (α : SequenceMap S T) (n : Nat)
+    (x : S.space n) :
+    sequenceColimitMap α (sequenceColimitIncl S n x) =
+      sequenceColimitIncl T n (α.component n x) :=
+  rfl
+
+/-- The identity map of a sequence induces the identity. -/
+theorem sequenceColimitMap_id (S : MappingTelescope.{u}) :
+    sequenceColimitMap (SequenceMap.id S) = fun x => x :=
+  (sequenceColimitDesc_unique S _ _ (fun x => x) fun _ _ => rfl).symm
+
+/-- The induced map of a composite is the composite of the induced maps. -/
+theorem sequenceColimitMap_comp {R S T : MappingTelescope.{u}} (α : SequenceMap R S)
+    (β : SequenceMap S T) :
+    sequenceColimitMap (α.comp β) = sequenceColimitMap β ∘ sequenceColimitMap α :=
+  (sequenceColimitDesc_unique R _ _ (sequenceColimitMap β ∘ sequenceColimitMap α)
+    fun _ _ => rfl).symm
+
+/-- The maps that send a point to `0` in each degree are not a map from the constant sequence
+of a point to the sequence of natural numbers with bonding map `n ↦ n + 1`. -/
+theorem not_sequenceMap_zero :
+    ¬ ∃ α : SequenceMap ⟨fun _ => PUnit, fun _ x => x⟩ ⟨fun _ => Nat, fun _ n => n + 1⟩,
+      ∀ n x, α.component n x = 0 := by
+  rintro ⟨α, h⟩
+  have h₁ := (α.naturality 0 PUnit.unit).toEq
+  simp [h] at h₁
 
 /-- The n-th cofiber of a sequence: the cofibre of the single map `bond n`. -/
 noncomputable def telescopeCofiber (T : MappingTelescope) (n : Nat) : Type u :=
