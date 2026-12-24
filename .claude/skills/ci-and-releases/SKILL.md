@@ -11,7 +11,6 @@ The workflows in `.github/workflows/` are the source of truth:
 
 - `lean_action_ci.yml` builds the whole library and runs the invariant and coverage checks.
 - `palomar-readiness.yml` runs the audits and the Comparator replay.
-- The `squad-*.yml` workflows belong to the squad tooling and check no Lean code.
 
 The `lean-build` skill lists the same checks to run locally.
 
