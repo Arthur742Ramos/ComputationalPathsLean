@@ -25,8 +25,7 @@ lean_lib ComputationalPaths where
     `ComputationalPaths.Path.OmegaGroupoid.AssocHigherBridge,
     `ComputationalPaths.Path.OmegaGroupoid.NativeWeakOmegaGroupoid,
     `ComputationalPaths.Path.OmegaGroupoid.PalomarStatement,
-    `ComputationalPaths.Path.Rewriting,
-    `ComputationalPaths.TypeFormers]
+    `ComputationalPaths.Path.Rewriting]
 
 @[default_target]
 lean_lib Challenge where

@@ -85,9 +85,7 @@ import ComputationalPaths.Path.Topology.RoseFundamentalGroup
 import ComputationalPaths.Path.Topology.RoseBasedTopology
 import ComputationalPaths.Path.OmegaGroupoidCompPaths
 import ComputationalPaths.Path.Rewriting
-import ComputationalPaths.TypeFormers
 -- Auto-wired subdirectory root modules
-import ComputationalPaths.Adjunction
 import ComputationalPaths.AlgebraicGeometry
 import ComputationalPaths.Arithmetic
 import ComputationalPaths.Birational
@@ -95,11 +93,9 @@ import ComputationalPaths.CategoricalLogic
 import ComputationalPaths.Categorification
 import ComputationalPaths.Chromatic
 import ComputationalPaths.Cluster
-import ComputationalPaths.Cobordism
 import ComputationalPaths.Crystalline
 import ComputationalPaths.Deformation
 import ComputationalPaths.Descent
-import ComputationalPaths.Enriched
 import ComputationalPaths.Equivalence
 import ComputationalPaths.Etale
 import ComputationalPaths.Factorization
@@ -109,10 +105,8 @@ import ComputationalPaths.GeometricSatake
 import ComputationalPaths.HigherCategory
 import ComputationalPaths.Hodge
 import ComputationalPaths.Homological
-import ComputationalPaths.HomologicalStability
 import ComputationalPaths.Intersection
 import ComputationalPaths.KacMoody
-import ComputationalPaths.Kan
 import ComputationalPaths.LieAlgebra
 import ComputationalPaths.Localization
 import ComputationalPaths.Log
@@ -121,7 +115,6 @@ import ComputationalPaths.Monoidal
 import ComputationalPaths.Motivic
 import ComputationalPaths.MotivicCohomology
 import ComputationalPaths.NCG
-import ComputationalPaths.Operad
 import ComputationalPaths.OperadicAlgebra
 import ComputationalPaths.Padic
 import ComputationalPaths.Perfectoid
@@ -133,7 +126,6 @@ import ComputationalPaths.SheafCohomology
 import ComputationalPaths.Simplicial
 import ComputationalPaths.SpectralSequence
 import ComputationalPaths.Stable
-import ComputationalPaths.SymplecticDuality
 import ComputationalPaths.Synthetic
 import ComputationalPaths.TFT
 import ComputationalPaths.Topos
