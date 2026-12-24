@@ -64,8 +64,6 @@ __pycache__/
 .copex/
 .fleet-out/
 .opencode/
-.squad/
-.squad-templates/
 *.patch
 opencode.json
 primer.eval.json
