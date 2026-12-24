@@ -272,7 +272,6 @@ import ComputationalPaths.Path.Homotopy.SullivanConjecture
 import ComputationalPaths.Path.Homotopy.FormalGroupLaw
 import ComputationalPaths.Path.Algebra.SpectralSequenceConvergence
 import ComputationalPaths.Path.Algebra.StabilityTheorem
-import ComputationalPaths.Path.Homotopy.ParametrizedHomotopy
 import ComputationalPaths.Path.Homotopy.THH
 import ComputationalPaths.Path.Homotopy.AlgebraicKTheoryHomotopy
 import ComputationalPaths.Path.Algebra.DerivedAlgebraicGeometry
