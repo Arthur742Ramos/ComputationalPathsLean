@@ -10,7 +10,6 @@ import ComputationalPaths.Deformation.PathInfrastructure
 import ComputationalPaths.Birational.PathInfrastructure
 import ComputationalPaths.Factorization.PathInfrastructure
 import ComputationalPaths.OperadicAlgebra.PathInfrastructure
-import ComputationalPaths.OperadicAlgebra.EnOperads
 import ComputationalPaths.Path.Logic.DependentTypeDeep
 import ComputationalPaths.Path.HigherToposPaths
 import ComputationalPaths.InfinityCategoryPaths
