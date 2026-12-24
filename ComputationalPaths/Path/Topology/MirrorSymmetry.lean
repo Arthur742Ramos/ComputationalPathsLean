@@ -55,11 +55,6 @@ noncomputable def hodgeAssoc (a b c : Nat) :
     Path ((a + b) + c) (a + (b + c)) :=
   Path.ofEq (Nat.add_assoc a b c)
 
-/-- Commutativity rewrite `a + b ⤳ b + a` on Hodge data — a genuine single step
-    modelling the mirror interchange `h^{1,1} ↔ h^{2,1}`. -/
-noncomputable def hodgeComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
 /-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` by congruence in the right
     argument — a genuine step over the opaque summands. -/
 noncomputable def hodgeInnerComm (a b c : Nat) :
@@ -87,10 +82,6 @@ noncomputable def gwAssoc (a b c : Int) :
     Path ((a + b) + c) (a + (b + c)) :=
   Path.ofEq (Int.add_assoc a b c)
 
-/-- Commutativity rewrite `a + b ⤳ b + a` on GW/period data over `Int`. -/
-noncomputable def gwComm (a b : Int) : Path (a + b) (b + a) :=
-  Path.ofEq (Int.add_comm a b)
-
 /-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` over `Int` by congruence. -/
 noncomputable def gwInnerComm (a b c : Int) :
     Path (a + (b + c)) (a + (c + b)) :=
@@ -101,13 +92,6 @@ noncomputable def gwInnerComm (a b c : Int) :
 noncomputable def gwTwoStep (a b c : Int) :
     Path ((a + b) + c) (a + (c + b)) :=
   Path.trans (gwAssoc a b c) (gwInnerComm a b c)
-
-/-- The GW triple slice cancels against its inverse — a genuine non-decorative
-    `RwEq` on a length-two `Int` trace. -/
-noncomputable def gwTwoStep_cancel (a b c : Int) :
-    RwEq (Path.trans (gwTwoStep a b c) (Path.symm (gwTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (gwTwoStep a b c)
 
 /-- Associativity coherence relating the two bracketings of a threefold path
     composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/

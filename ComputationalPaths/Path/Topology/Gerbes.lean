@@ -45,7 +45,7 @@ universe u v
 
 The Dixmier-Douady class lives in `H³(M; ℤ)`, so the arithmetic of the periods,
 ranks and cohomological degrees recorded throughout this module lives in
-`Nat`/`Int`.  The primitives below turn that arithmetic into genuine
+`Nat`/`Int`.  The `Nat` primitives below turn degree arithmetic into genuine
 computational paths: each is a real rewrite trace witnessed by an arithmetic
 law — never a `True` placeholder or a reflexive stub — and they assemble into
 multi-step `Path.trans` chains and non-decorative `RwEq` coherences over
@@ -55,10 +55,6 @@ concrete data. -/
     a genuine single step witnessed by `Nat.add_assoc`. -/
 noncomputable def degAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
   Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`, a genuine single step. -/
-noncomputable def degComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
 
 /-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` by congruence in the right
     argument — a genuine step over the opaque summands. -/
@@ -81,35 +77,6 @@ noncomputable def degTwoStep_cancel (a b c : Nat) :
     RwEq (Path.trans (degTwoStep a b c) (Path.symm (degTwoStep a b c)))
       (Path.refl ((a + b) + c)) :=
   rweq_cmpA_inv_right (degTwoStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a threefold
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def degTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-! Integer analogues, matching the degree-3 period lattice `H³(M; ℤ)`. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` over `Int`. -/
-noncomputable def perAssoc (a b c : Int) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Int.add_assoc a b c)
-
-/-- Inner commutativity over `Int` by congruence in the right argument. -/
-noncomputable def perInner (a b c : Int) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Int.add_comm b c))
-
-/-- A genuine **two-step** period path over `Int`: reassociate then commute the
-    inner pair. -/
-noncomputable def perTwoStep (a b c : Int) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (perAssoc a b c) (perInner a b c)
-
-/-- The two-step period path over `Int` cancels against its inverse — a genuine
-    non-decorative `RwEq` on a length-two trace. -/
-noncomputable def perTwoStep_cancel (a b c : Int) :
-    RwEq (Path.trans (perTwoStep a b c) (Path.symm (perTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (perTwoStep a b c)
 
 /-! ### The Dixmier-Douady period certificate
 
