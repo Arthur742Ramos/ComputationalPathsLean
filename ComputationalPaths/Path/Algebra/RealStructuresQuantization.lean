@@ -1,9 +1,7 @@
 /-
 # Noncommutative Geometry: representations, real structures and deformation quantization
 
-This module extends `NoncommutativeGeomDeep`. The notions of that module (C*-algebras, spectral
-triples, Connes' distance, Hochschild and cyclic cochains, equivalence bimodules, Fredholm and
-Kasparov modules) have the same names here and are the same objects.
+This module extends `NoncommutativeGeomDeep` and uses its C*-algebras and spectral triples.
 
 ## Key Results
 
@@ -17,9 +15,6 @@ Kasparov modules) have the same names here and are the same objects.
 That every C*-algebra has a faithful representation (Gelfand and Naimark) and that every Poisson
 bracket has a star product (Kontsevich) isn't proved.
 
-The end of the file restates some constructions in the namespace
-`ComputationalPaths.Path.Algebra.NoncommutativeGeometry`, with the number of steps of each path.
-
 ## References
 - Connes, "Noncommutative Geometry"
 - Connes & Marcolli, "Noncommutative Geometry, Quantum Fields and Motives"
@@ -31,7 +26,6 @@ import ComputationalPaths.Path.Algebra.NoncommutativeGeom
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
 import Mathlib.Algebra.TrivSqZeroExt.Basic
 import Mathlib.Tactic.LinearCombination
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -40,7 +34,7 @@ namespace RealStructuresQuantization
 
 open ComputationalPaths.Path
 
-universe u v
+universe u
 
 /-! ## The notions of `NoncommutativeGeomDeep` -/
 
@@ -48,91 +42,9 @@ universe u v
 abbrev CStarAlg := @NoncommutativeGeomDeep.CStarAlg
 @[inherit_doc NoncommutativeGeomDeep.SpectralTriple]
 abbrev SpectralTriple := @NoncommutativeGeomDeep.SpectralTriple
-@[inherit_doc NoncommutativeGeomDeep.PureState]
-abbrev PureState := @NoncommutativeGeomDeep.PureState
-@[inherit_doc NoncommutativeGeomDeep.HochschildCochain]
-abbrev HochschildCochain := @NoncommutativeGeomDeep.HochschildCochain
-@[inherit_doc NoncommutativeGeomDeep.CyclicCochain]
-abbrev CyclicCochain := @NoncommutativeGeomDeep.CyclicCochain
-@[inherit_doc NoncommutativeGeomDeep.Projection]
-abbrev Projection := @NoncommutativeGeomDeep.Projection
-@[inherit_doc NoncommutativeGeomDeep.MoritaBimod]
-abbrev MoritaBimod := @NoncommutativeGeomDeep.MoritaBimod
-@[inherit_doc NoncommutativeGeomDeep.NCTorus]
-abbrev NCTorus := @NoncommutativeGeomDeep.NCTorus
-@[inherit_doc NoncommutativeGeomDeep.TraceData]
-abbrev TraceData := @NoncommutativeGeomDeep.TraceData
-@[inherit_doc NoncommutativeGeomDeep.FredholmModule]
-abbrev FredholmModule := @NoncommutativeGeomDeep.FredholmModule
-@[inherit_doc NoncommutativeGeomDeep.KasparovMod]
-abbrev KasparovMod := @NoncommutativeGeomDeep.KasparovMod
-
-alias star_quad := NoncommutativeGeomDeep.star_quad
-alias star_triple_product := NoncommutativeGeomDeep.star_triple_product
-alias star_add_comm := NoncommutativeGeomDeep.star_add_comm
-alias norm_star_star := NoncommutativeGeomDeep.norm_star_star
-alias cstar_id_star := NoncommutativeGeomDeep.cstar_id_star
-alias one_mul_symm := NoncommutativeGeomDeep.one_mul_symm
-alias mul_assoc4 := NoncommutativeGeomDeep.mul_assoc4
-alias rep_triple_mul := NoncommutativeGeomDeep.rep_triple_mul
-alias rep_one_one := NoncommutativeGeomDeep.rep_one_one
-alias dirac_selfadj_symm := NoncommutativeGeomDeep.dirac_selfadj_symm
-alias rep_zero_dirac := NoncommutativeGeomDeep.rep_zero_dirac
-alias dirac_selfadj_chain := NoncommutativeGeomDeep.dirac_selfadj_chain
-@[inherit_doc NoncommutativeGeomDeep.connesMetric]
-noncomputable abbrev connesMetric := @NoncommutativeGeomDeep.connesMetric
-alias connes_refl := NoncommutativeGeomDeep.connes_refl
-alias connes_normalized := NoncommutativeGeomDeep.connes_normalized
-alias connes_star_one := NoncommutativeGeomDeep.connes_star_one
-@[inherit_doc NoncommutativeGeomDeep.hochschild_b]
-noncomputable abbrev hochschild_b := @NoncommutativeGeomDeep.hochschild_b
-alias hochschild_b_zero := NoncommutativeGeomDeep.hochschild_b_zero
-alias hochschild_b_star_comm := NoncommutativeGeomDeep.hochschild_b_star_comm
-alias hochschild_b2_eval := NoncommutativeGeomDeep.hochschild_b2_eval
-alias hochschild_b2_star_part := NoncommutativeGeomDeep.hochschild_b2_star_part
-alias hochschild_b2_involution := NoncommutativeGeomDeep.hochschild_b2_involution
-alias cyclic_B_zero := NoncommutativeGeomDeep.cyclic_B_zero
-alias cyclic_one_mul := NoncommutativeGeomDeep.cyclic_one_mul
-alias cyclic_star_chain := NoncommutativeGeomDeep.cyclic_star_chain
-alias proj_star_squared := NoncommutativeGeomDeep.proj_star_squared
-alias proj_star_sq_is_proj := NoncommutativeGeomDeep.proj_star_sq_is_proj
-alias morita_lAct_triple := NoncommutativeGeomDeep.morita_lAct_triple
-alias morita_lAct_one_symm := NoncommutativeGeomDeep.morita_lAct_one_symm
-alias morita_ip_double_conj := NoncommutativeGeomDeep.morita_ip_double_conj
-alias morita_ip_conj_chain := NoncommutativeGeomDeep.morita_ip_conj_chain
-alias morita_compat_one := NoncommutativeGeomDeep.morita_compat_one
-alias morita_compat_simplify := NoncommutativeGeomDeep.morita_compat_simplify
-alias nctorus_comm_rev := NoncommutativeGeomDeep.nctorus_comm_rev
-alias nctorus_star_UV := NoncommutativeGeomDeep.nctorus_star_UV
-alias nctorus_star_VU := NoncommutativeGeomDeep.nctorus_star_VU
-alias nctorus_star_VU_expanded := NoncommutativeGeomDeep.nctorus_star_VU_expanded
-alias nctorus_U_norm := NoncommutativeGeomDeep.nctorus_U_norm
-alias spectral_trace_cyclic := NoncommutativeGeomDeep.spectral_trace_cyclic
-alias spectral_trace_star := NoncommutativeGeomDeep.spectral_trace_star
-alias spectral_trace_linear_chain := NoncommutativeGeomDeep.spectral_trace_linear_chain
-alias fredholm_F_triple := NoncommutativeGeomDeep.fredholm_F_triple
-alias fredholm_F_quad := NoncommutativeGeomDeep.fredholm_F_quad
-alias fredholm_F_rep_prod := NoncommutativeGeomDeep.fredholm_F_rep_prod
-alias index_pairing := NoncommutativeGeomDeep.index_pairing
-alias index_pairing_idem := NoncommutativeGeomDeep.index_pairing_idem
-alias kk_lAct_triple := NoncommutativeGeomDeep.kk_lAct_triple
-alias kk_F_triple := NoncommutativeGeomDeep.kk_F_triple
-alias kk_F_quad := NoncommutativeGeomDeep.kk_F_quad
-alias kk_F_lAct_triple := NoncommutativeGeomDeep.kk_F_lAct_triple
-alias kk_F_one := NoncommutativeGeomDeep.kk_F_one
-alias kk_one_F_chain := NoncommutativeGeomDeep.kk_one_F_chain
-alias kk_rAct_triple := NoncommutativeGeomDeep.kk_rAct_triple
-alias star_add_rev := NoncommutativeGeomDeep.star_add_rev
-alias cstar_norm_chain := NoncommutativeGeomDeep.cstar_norm_chain
-alias norm_star_product_chain := NoncommutativeGeomDeep.norm_star_product_chain
-alias full_norm_chain := NoncommutativeGeomDeep.full_norm_chain
-alias morita_ip_involution := NoncommutativeGeomDeep.morita_ip_involution
-alias morita_full_conj_chain := NoncommutativeGeomDeep.morita_full_conj_chain
-alias nctorus_star_rel_chain := NoncommutativeGeomDeep.nctorus_star_rel_chain
-alias spectral_rep_one_chain := NoncommutativeGeomDeep.spectral_rep_one_chain
 
 -- ============================================================================
--- Section 13: Gelfand-Naimark Representation Theory
+-- Section 1: Gelfand-Naimark Representation Theory
 -- ============================================================================
 
 variable (A : CStarAlg.{u})
@@ -164,30 +76,7 @@ attribute [instance] GelfandNaimarkRep.normedGroup GelfandNaimarkRep.innerProduc
 
 variable (GN : GelfandNaimarkRep A)
 
--- ============================================================================
--- Theorem 66: Gelfand-Naimark triple product representation
--- ============================================================================
-noncomputable def gelfand_rep_triple (a b c : A.Carrier) (h : GN.Hilb) :
-    Path (GN.rep (A.mul (A.mul a b) c) h)
-         (GN.rep a (GN.rep b (GN.rep c h))) :=
-  Path.trans
-    (GN.rep_mul (A.mul a b) c h)
-    (GN.rep_mul a b (GN.rep c h))
-
--- ============================================================================
--- Theorem 67: Gelfand-Naimark representation of one*one
--- ============================================================================
-noncomputable def gelfand_rep_one_one (h : GN.Hilb) :
-    Path (GN.rep (A.mul A.one A.one) h) h :=
-  Path.trans
-    (GN.rep_mul A.one A.one h)
-    (Path.trans
-      (congrArg (GN.rep A.one) (GN.rep_one h))
-      (GN.rep_one h))
-
--- ============================================================================
--- Theorem 68: an element is determined by its values on the orbit of the cyclic vector
--- ============================================================================
+/-- An element is determined by its values on the orbit of the cyclic vector. -/
 noncomputable def gelfand_faithful_cyc (a b : A.Carrier)
     (h : ∀ c, GN.rep a (GN.rep c GN.cyc) = GN.rep b (GN.rep c GN.cyc)) : Path a b :=
   GN.faithful a b (fun x => congrFun (Continuous.ext_on GN.cyclic (GN.rep a).continuous
@@ -216,7 +105,7 @@ noncomputable def complexRep : GelfandNaimarkRep NoncommutativeGeomDeep.complexA
     rwa [_root_.mul_one, _root_.mul_one] at h1)
 
 -- ============================================================================
--- Section 14: Real/graded data using Sym and Gam
+-- Section 2: Real/graded data using Sym and Gam
 -- ============================================================================
 
 /-- A spectral triple with two commuting involutions `Sym` and `Gam` of its space. For the real
@@ -230,51 +119,8 @@ structure RealGradedData where
   Gam_sq : (h : triple.HSpace) -> Path (Gam (Gam h)) h
   SymGam : (h : triple.HSpace) -> Path (Sym (Gam h)) (Gam (Sym h))
 
-variable (RG : RealGradedData)
-
 -- ============================================================================
--- Theorem 69: Sym quadruple action contracts to identity
--- ============================================================================
-noncomputable def real_sym_quad (h : RG.triple.HSpace) :
-    Path (RG.Sym (RG.Sym (RG.Sym (RG.Sym h)))) h :=
-  Path.trans
-    (congrArg RG.Sym (RG.Sym_sq (RG.Sym h)))
-    (RG.Sym_sq h)
-
--- ============================================================================
--- Theorem 70: Gam quadruple action contracts to identity
--- ============================================================================
-noncomputable def real_gam_quad (h : RG.triple.HSpace) :
-    Path (RG.Gam (RG.Gam (RG.Gam (RG.Gam h)))) h :=
-  Path.trans
-    (congrArg RG.Gam (RG.Gam_sq (RG.Gam h)))
-    (RG.Gam_sq h)
-
--- ============================================================================
--- Theorem 71: Sym/Gam commutation roundtrip
--- ============================================================================
-noncomputable def real_sym_gam_roundtrip (h : RG.triple.HSpace) :
-    Path (RG.Sym (RG.Gam h)) (RG.Sym (RG.Gam h)) :=
-  Path.trans
-    (RG.SymGam h)
-    (Path.symm (RG.SymGam h))
-
--- ============================================================================
--- Theorem 72: Sym commutes with Gam-square simplification
--- ============================================================================
-noncomputable def real_sym_after_gam_sq (h : RG.triple.HSpace) :
-    Path (RG.Sym (RG.Gam (RG.Gam h))) (RG.Sym h) :=
-  congrArg RG.Sym (RG.Gam_sq h)
-
--- ============================================================================
--- Theorem 73: Gam commutes with Sym-square simplification
--- ============================================================================
-noncomputable def real_gam_after_sym_sq (h : RG.triple.HSpace) :
-    Path (RG.Gam (RG.Sym (RG.Sym h))) (RG.Gam h) :=
-  congrArg RG.Gam (RG.Sym_sq h)
-
--- ============================================================================
--- Section 15: Deformation Quantization
+-- Section 3: Deformation Quantization
 -- ============================================================================
 
 /-- A formal deformation of the product of a complex algebra `R`: bilinear maps `B₀, B₁, …`, with
@@ -579,140 +425,12 @@ theorem heisenberg_poisson :
 
 variable (R : Type u) [Ring R] [Algebra ℂ R] (DQ : DeformationQuantData R)
 
--- ============================================================================
--- Theorem 74: Zeroth-order deformation recovers multiplication
--- ============================================================================
-noncomputable def deformation_zeroth (a b : R) :
-    Path (DQ.starProd a b 0) (a * b) :=
-  DQ.zeroth a b
-
--- ============================================================================
--- Theorem 75: Left unit chain for star product
--- ============================================================================
-noncomputable def deformation_unit_chain (f : Nat -> R) :
-    Path (DQ.starSeries (DeformationQuantData.const (1 : R))
-      (DQ.starSeries (DeformationQuantData.const (1 : R)) f)) f :=
-  Path.trans
-    (DQ.unitL (DQ.starSeries (DeformationQuantData.const (1 : R)) f))
-    (DQ.unitL f)
-
--- ============================================================================
--- Theorem 76: the first-order term of the commutator is the bracket
--- ============================================================================
-noncomputable def deformation_first_order (a b : R) :
-    Path (DQ.commutator a b 1) (DQ.poisson a b) :=
-  DQ.firstOrder a b
-
--- ============================================================================
--- Theorem 77: the bracket is skew
--- ============================================================================
+/-- The bracket is skew. -/
 noncomputable def deformation_first_symm (a b : R) :
     Path (DQ.poisson a b) (-DQ.poisson b a) :=
   Path.stepChain (neg_sub _ _).symm
-
--- ============================================================================
--- Theorem 78: First-order chain to the bracket with the arguments exchanged
--- ============================================================================
-noncomputable def deformation_first_chain (a b : R) :
-    Path (DQ.commutator a b 1) (-DQ.poisson b a) :=
-  Path.trans
-    (DQ.firstOrder a b)
-    (deformation_first_symm R DQ a b)
 
 end RealStructuresQuantization
 end Algebra
 end Path
 end ComputationalPaths
-
-namespace ComputationalPaths.Path.Algebra.NoncommutativeGeometry
-
-universe u
-
-/-! ## Representative extended noncommutative-geometry paths -/
-
-@[inline] noncomputable def gelfand_rep_triple
-    (A : ComputationalPaths.Path.Algebra.RealStructuresQuantization.CStarAlg)
-    (GN : ComputationalPaths.Path.Algebra.RealStructuresQuantization.GelfandNaimarkRep A)
-    (a b c : A.Carrier) (h : GN.Hilb) :=
-  ComputationalPaths.Path.Algebra.RealStructuresQuantization.gelfand_rep_triple A GN a b c h
-
-theorem gelfand_rep_triple_length
-    (A : ComputationalPaths.Path.Algebra.RealStructuresQuantization.CStarAlg)
-    (GN : ComputationalPaths.Path.Algebra.RealStructuresQuantization.GelfandNaimarkRep A)
-    (a b c : A.Carrier) (h : GN.Hilb) :
-    _root_.ComputationalPaths.Path.length (gelfand_rep_triple A GN a b c h) =
-      _root_.ComputationalPaths.Path.length (GN.rep_mul (A.mul a b) c h) +
-      _root_.ComputationalPaths.Path.length (GN.rep_mul a b (GN.rep c h)) := by
-  simp [gelfand_rep_triple,
-    ComputationalPaths.Path.Algebra.RealStructuresQuantization.gelfand_rep_triple]
-
-@[inline] noncomputable def gelfand_rep_one_one
-    (A : ComputationalPaths.Path.Algebra.RealStructuresQuantization.CStarAlg)
-    (GN : ComputationalPaths.Path.Algebra.RealStructuresQuantization.GelfandNaimarkRep A)
-    (h : GN.Hilb) :=
-  ComputationalPaths.Path.Algebra.RealStructuresQuantization.gelfand_rep_one_one A GN h
-
-theorem gelfand_rep_one_one_length
-    (A : ComputationalPaths.Path.Algebra.RealStructuresQuantization.CStarAlg)
-    (GN : ComputationalPaths.Path.Algebra.RealStructuresQuantization.GelfandNaimarkRep A)
-    (h : GN.Hilb) :
-    _root_.ComputationalPaths.Path.length (gelfand_rep_one_one A GN h) =
-      _root_.ComputationalPaths.Path.length (GN.rep_mul A.one A.one h) +
-      (_root_.ComputationalPaths.Path.length (GN.rep_one h) +
-       _root_.ComputationalPaths.Path.length (GN.rep_one h)) := by
-  simp [gelfand_rep_one_one,
-    ComputationalPaths.Path.Algebra.RealStructuresQuantization.gelfand_rep_one_one]
-
-@[inline] noncomputable def real_sym_gam_roundtrip
-    (RG : ComputationalPaths.Path.Algebra.RealStructuresQuantization.RealGradedData)
-    (h : RG.triple.HSpace) :=
-  ComputationalPaths.Path.Algebra.RealStructuresQuantization.real_sym_gam_roundtrip RG h
-
-theorem real_sym_gam_roundtrip_length
-    (RG : ComputationalPaths.Path.Algebra.RealStructuresQuantization.RealGradedData)
-    (h : RG.triple.HSpace) :
-    _root_.ComputationalPaths.Path.length (real_sym_gam_roundtrip RG h) =
-      _root_.ComputationalPaths.Path.length (RG.SymGam h) +
-      _root_.ComputationalPaths.Path.length (RG.SymGam h) := by
-  simp [real_sym_gam_roundtrip,
-    ComputationalPaths.Path.Algebra.RealStructuresQuantization.real_sym_gam_roundtrip]
-
-@[inline] noncomputable def deformation_unit_chain
-    (A : Type u) [Ring A] [Algebra ℂ A]
-    (DQ : ComputationalPaths.Path.Algebra.RealStructuresQuantization.DeformationQuantData A)
-    (f : Nat → A) :=
-  ComputationalPaths.Path.Algebra.RealStructuresQuantization.deformation_unit_chain A DQ f
-
-theorem deformation_unit_chain_length
-    (A : Type u) [Ring A] [Algebra ℂ A]
-    (DQ : ComputationalPaths.Path.Algebra.RealStructuresQuantization.DeformationQuantData A)
-    (f : Nat → A) :
-    _root_.ComputationalPaths.Path.length (deformation_unit_chain A DQ f) =
-      _root_.ComputationalPaths.Path.length
-        (DQ.unitL (DQ.starSeries
-          (ComputationalPaths.Path.Algebra.RealStructuresQuantization.DeformationQuantData.const
-            (1 : A)) f)) +
-      _root_.ComputationalPaths.Path.length (DQ.unitL f) := by
-  simp [deformation_unit_chain,
-    ComputationalPaths.Path.Algebra.RealStructuresQuantization.deformation_unit_chain]
-
-@[inline] noncomputable def deformation_first_chain
-    (A : Type u) [Ring A] [Algebra ℂ A]
-    (DQ : ComputationalPaths.Path.Algebra.RealStructuresQuantization.DeformationQuantData A)
-    (a b : A) :=
-  ComputationalPaths.Path.Algebra.RealStructuresQuantization.deformation_first_chain A DQ a b
-
-theorem deformation_first_chain_length
-    (A : Type u) [Ring A] [Algebra ℂ A]
-    (DQ : ComputationalPaths.Path.Algebra.RealStructuresQuantization.DeformationQuantData A)
-    (a b : A) :
-    _root_.ComputationalPaths.Path.length (deformation_first_chain A DQ a b) =
-      _root_.ComputationalPaths.Path.length (DQ.firstOrder a b) +
-      _root_.ComputationalPaths.Path.length
-        (ComputationalPaths.Path.Algebra.RealStructuresQuantization.deformation_first_symm
-          A DQ a b) := by
-  simp [deformation_first_chain,
-    ComputationalPaths.Path.Algebra.RealStructuresQuantization.deformation_first_chain,
-    ComputationalPaths.Path.Algebra.RealStructuresQuantization.deformation_first_symm]
-
-end ComputationalPaths.Path.Algebra.NoncommutativeGeometry

@@ -1,12 +1,11 @@
 /-
-# Model categories, with paths for their equations
+# Model categories
 
 Quillen's axioms for a model structure on a small category: weak equivalences,
 fibrations and cofibrations with two-of-three, closure under retracts, the two
-lifting axioms and the two factorizations.  The equations of the notions built
-on them (retracts, lifts, factorizations, cylinders, path objects, homotopies,
-Quillen pairs, derived functors) are also given as computational paths.
-Limits and colimits are not asked for.
+lifting axioms and the two factorizations.  Limits and colimits are not asked for.
+Cylinders, path objects, left homotopies, Quillen pairs and derived functors on
+objects are built on them.
 
 ## Main results
 
@@ -25,10 +24,7 @@ Limits and colimits are not asked for.
 
 The small object argument and simplicial model categories are not here.
 
-The main development is in the namespace `ComputationalPaths.Path.Algebra.ModelCategoryDeep`.
-The end of the file restates some of its declarations in the namespace
-`ComputationalPaths.Path.Algebra.ModelCategory`,
-with the number of steps of each path.
+The declarations are in the namespace `ComputationalPaths.Path.Algebra.ModelCategoryDeep`.
 -/
 
 import ComputationalPaths.Path.Homotopy.NerveRealization
@@ -42,8 +38,7 @@ From them the file proves the retract-argument characterisations
 `trivFib_iff_lifts` and `fib_iff_lifts`, that identities and isomorphisms lie in all
 three classes (`model_id_weq`, `iso_mem`), and that the right adjoint of a
 `QuillenPair` preserves fibrations and trivial fibrations.  `ModelCat.isoModel` is
-an example on any small category.  Many of the `..._path` definitions wrap a field
-or an earlier theorem as a one-step path.
+an example on any small category.
 -/
 
 namespace ComputationalPaths
@@ -57,39 +52,8 @@ open ComputationalPaths.Path.Homotopy.NerveRealization (SmallCatData SmallFuncto
 universe u v
 
 -- ============================================================================
--- § 1. Morphism classification
+-- § 1. Retracts and isomorphisms
 -- ============================================================================
-
-/-- Classification of morphisms in a model category. -/
-inductive MorphType where
-  | weq    : MorphType   -- weak equivalence
-  | fib    : MorphType   -- fibration
-  | cof    : MorphType   -- cofibration
-  | trivFib : MorphType  -- trivial fibration (fib ∩ weq)
-  | trivCof : MorphType  -- trivial cofibration (cof ∩ weq)
-  deriving DecidableEq, Repr
-
-/-- Retract data: the morphism f is a retract of the morphism g.  Composites are written in the
-order in which the maps are applied. -/
-structure RetractData (C : SmallCatData.{u}) where
-  source : C.Obj
-  target : C.Obj
-  middle_source : C.Obj
-  middle_target : C.Obj
-  /-- The retract. -/
-  f : C.Hom source target
-  /-- The map of which it is a retract. -/
-  g : C.Hom middle_source middle_target
-  section_s : C.Hom source middle_source   -- source section
-  retract_s : C.Hom middle_source source   -- source retraction
-  section_t : C.Hom target middle_target   -- target section
-  retract_t : C.Hom middle_target target   -- target retraction
-  sec_ret_s : C.comp section_s retract_s = C.id source
-  sec_ret_t : C.comp section_t retract_t = C.id target
-  /-- The sections commute with f and g. -/
-  section_square : C.comp f section_t = C.comp section_s g
-  /-- The retractions commute with g and f. -/
-  retract_square : C.comp g retract_t = C.comp retract_s f
 
 /-- `f` is a retract of `g`. -/
 def IsRetract (C : SmallCatData.{u}) {a b x y : C.Obj} (f : C.Hom a b) (g : C.Hom x y) : Prop :=
@@ -97,44 +61,13 @@ def IsRetract (C : SmallCatData.{u}) {a b x y : C.Obj} (f : C.Hom a b) (g : C.Ho
     C.comp s r = C.id a ∧ C.comp s' r' = C.id b ∧
       C.comp f s' = C.comp s g ∧ C.comp g r' = C.comp r f
 
-theorem RetractData.isRetract {C : SmallCatData.{u}} (rd : RetractData C) :
-    IsRetract C rd.f rd.g :=
-  ⟨rd.section_s, rd.retract_s, rd.section_t, rd.retract_t, rd.sec_ret_s, rd.sec_ret_t,
-    rd.section_square, rd.retract_square⟩
-
 /-- `f` is invertible. -/
 def IsIso (C : SmallCatData.{u}) {a b : C.Obj} (f : C.Hom a b) : Prop :=
   ∃ g : C.Hom b a, C.comp f g = C.id a ∧ C.comp g f = C.id b
 
 -- ============================================================================
--- § 2. Lifting property data
+-- § 2. Lifting property
 -- ============================================================================
-
-/-- A commuting square with sides i and p and a diagonal filler: `i · lift = top` and
-`lift · p = bottom`. -/
-structure LiftData (C : SmallCatData.{u}) where
-  dom_i : C.Obj
-  cod_i : C.Obj
-  dom_p : C.Obj
-  cod_p : C.Obj
-  i : C.Hom dom_i cod_i
-  p : C.Hom dom_p cod_p
-  top : C.Hom dom_i dom_p
-  bottom : C.Hom cod_i cod_p
-  lift : C.Hom cod_i dom_p        -- the diagonal filler
-  upper_comm : C.comp i lift = top
-  lower_comm : C.comp lift p = bottom
-
-/-- Lifting property witness with Path. -/
-structure LiftWitness (C : SmallCatData.{u}) where
-  data : LiftData C
-  upper_path : Path (C.comp data.i data.lift) data.top
-  lower_path : Path (C.comp data.lift data.p) data.bottom
-
-noncomputable def mkLiftWitness {C : SmallCatData.{u}} (d : LiftData C) : LiftWitness C :=
-  { data := d
-    upper_path := Path.stepChain d.upper_comm
-    lower_path := Path.stepChain d.lower_comm }
 
 /-- i has the left lifting property against p: every commuting square has a filler. -/
 def LiftsAgainst (C : SmallCatData.{u}) {a b x y : C.Obj} (i : C.Hom a b) (p : C.Hom x y) :
@@ -183,9 +116,6 @@ structure ModelCat where
   factor_trivCof_fib : ∀ {a b : cat.Obj} (f : cat.Hom a b),
     ∃ (m : cat.Obj) (i : cat.Hom a m) (q : cat.Hom m b),
       isCof i ∧ isWeq i ∧ isFib q ∧ cat.comp i q = f
-
-/-- The objects. -/
-def ModelCat.obj (mc : ModelCat.{u}) : Type u := mc.cat.Obj
 
 def ModelCat.isTrivFib (mc : ModelCat.{u}) {a b : mc.cat.Obj} (f : mc.cat.Hom a b) : Prop :=
   mc.isFib f ∧ mc.isWeq f
@@ -273,203 +203,7 @@ theorem arrow_not_all :
   exact hf (isIso_of_trivCof_fib mc f ⟨(h f).2.2, (h f).1⟩ (h f).2.1)
 
 -- ============================================================================
--- § 4. Factorizations
--- ============================================================================
-
-/-- Factorization of a morphism into (cofibration, trivial fibration). -/
-structure CofTrivFibFact (mc : ModelCat.{u}) where
-  source : mc.cat.Obj
-  target : mc.cat.Obj
-  middle : mc.cat.Obj
-  /-- The map that is factored. -/
-  map : mc.cat.Hom source target
-  cofPart : mc.cat.Hom source middle     -- the cofibration component
-  trivFibPart : mc.cat.Hom middle target -- the trivial fibration component
-  cof_mem : mc.isCof cofPart
-  trivFib_mem : mc.isTrivFib trivFibPart
-  factorizes : mc.cat.comp cofPart trivFibPart = map
-
-/-- Factorization into (trivial cofibration, fibration). -/
-structure TrivCofFibFact (mc : ModelCat.{u}) where
-  source : mc.cat.Obj
-  target : mc.cat.Obj
-  middle : mc.cat.Obj
-  /-- The map that is factored. -/
-  map : mc.cat.Hom source target
-  trivCofPart : mc.cat.Hom source middle
-  fibPart : mc.cat.Hom middle target
-  trivCof_mem : mc.isTrivCof trivCofPart
-  fib_mem : mc.isFib fibPart
-  factorizes : mc.cat.comp trivCofPart fibPart = map
-
--- ============================================================================
--- § 5. Core theorems with paths
--- ============================================================================
-
-section Classes
-
-variable (mc : ModelCat.{u}) {a b : mc.cat.Obj} (f : mc.cat.Hom a b)
-
--- 1. Trivial fibration implies fibration
-theorem trivFib_is_fib (h : mc.isTrivFib f) : mc.isFib f := h.1
-
-noncomputable def trivFib_is_fib_path (h : mc.isTrivFib f) :
-    Path (mc.isFib f) True :=
-  Path.stepChain (eq_true (trivFib_is_fib mc f h))
-
--- 2. Trivial fibration implies weak equivalence
-theorem trivFib_is_weq (h : mc.isTrivFib f) : mc.isWeq f := h.2
-
-noncomputable def trivFib_is_weq_path (h : mc.isTrivFib f) :
-    Path (mc.isWeq f) True :=
-  Path.stepChain (eq_true (trivFib_is_weq mc f h))
-
--- 3. Trivial cofibration implies cofibration
-theorem trivCof_is_cof (h : mc.isTrivCof f) : mc.isCof f := h.1
-
-noncomputable def trivCof_is_cof_path (h : mc.isTrivCof f) :
-    Path (mc.isCof f) True :=
-  Path.stepChain (eq_true (trivCof_is_cof mc f h))
-
--- 4. Trivial cofibration implies weak equivalence
-theorem trivCof_is_weq (h : mc.isTrivCof f) : mc.isWeq f := h.2
-
-noncomputable def trivCof_is_weq_path (h : mc.isTrivCof f) :
-    Path (mc.isWeq f) True :=
-  Path.stepChain (eq_true (trivCof_is_weq mc f h))
-
--- 5. If fib and weq then trivFib
-theorem fib_weq_trivFib (hf : mc.isFib f) (hw : mc.isWeq f) : mc.isTrivFib f := ⟨hf, hw⟩
-
-noncomputable def fib_weq_trivFib_path (hf : mc.isFib f) (hw : mc.isWeq f) :
-    Path (mc.isTrivFib f) True :=
-  Path.stepChain (eq_true (fib_weq_trivFib mc f hf hw))
-
--- 6. If cof and weq then trivCof
-theorem cof_weq_trivCof (hc : mc.isCof f) (hw : mc.isWeq f) : mc.isTrivCof f := ⟨hc, hw⟩
-
-noncomputable def cof_weq_trivCof_path (hc : mc.isCof f) (hw : mc.isWeq f) :
-    Path (mc.isTrivCof f) True :=
-  Path.stepChain (eq_true (cof_weq_trivCof mc f hc hw))
-
-/-- Data-bearing certificate that a morphism is a trivial fibration. -/
-structure TrivialFibrationCertificate where
-  fib_witness : mc.isFib f
-  weq_witness : mc.isWeq f
-  fib_path : Path (mc.isFib f) True
-  weq_path : Path (mc.isWeq f) True
-  fib_weq_chain : Path (mc.isFib f) (mc.isWeq f)
-
-/-- Extract concrete fibration and weak-equivalence paths from a trivial fibration. -/
-noncomputable def trivialFibrationCertificate
-    (h : mc.isTrivFib f) : TrivialFibrationCertificate mc f where
-  fib_witness := trivFib_is_fib mc f h
-  weq_witness := trivFib_is_weq mc f h
-  fib_path := trivFib_is_fib_path mc f h
-  weq_path := trivFib_is_weq_path mc f h
-  fib_weq_chain := Path.trans (trivFib_is_fib_path mc f h)
-    (Path.symm (trivFib_is_weq_path mc f h))
-
-/-- Data-bearing certificate that a morphism is a trivial cofibration. -/
-structure TrivialCofibrationCertificate where
-  cof_witness : mc.isCof f
-  weq_witness : mc.isWeq f
-  cof_path : Path (mc.isCof f) True
-  weq_path : Path (mc.isWeq f) True
-  cof_weq_chain : Path (mc.isCof f) (mc.isWeq f)
-
-/-- Extract concrete cofibration and weak-equivalence paths from a trivial cofibration. -/
-noncomputable def trivialCofibrationCertificate
-    (h : mc.isTrivCof f) : TrivialCofibrationCertificate mc f where
-  cof_witness := trivCof_is_cof mc f h
-  weq_witness := trivCof_is_weq mc f h
-  cof_path := trivCof_is_cof_path mc f h
-  weq_path := trivCof_is_weq_path mc f h
-  cof_weq_chain := Path.trans (trivCof_is_cof_path mc f h)
-    (Path.symm (trivCof_is_weq_path mc f h))
-
-end Classes
-
--- ============================================================================
--- § 6. Factorization paths
--- ============================================================================
-
-/-- Every map has a factorization of the first kind. -/
-theorem exists_cofTrivFibFact (mc : ModelCat.{u}) {a b : mc.cat.Obj} (f : mc.cat.Hom a b) :
-    ∃ (m : mc.cat.Obj) (i : mc.cat.Hom a m) (q : mc.cat.Hom m b)
-      (hi : mc.isCof i) (hq : mc.isTrivFib q) (h : mc.cat.comp i q = f),
-      (⟨a, b, m, f, i, q, hi, hq, h⟩ : CofTrivFibFact mc).map = f := by
-  obtain ⟨m, i, q, hi, hq, hw, h⟩ := mc.factor_cof_trivFib f
-  exact ⟨m, i, q, hi, ⟨hq, hw⟩, h, rfl⟩
-
--- 7. CofTrivFib factorization witness
-/-- The composite of the two parts is the map. -/
-theorem cof_trivfib_sum {mc : ModelCat.{u}} (fact : CofTrivFibFact mc) :
-    mc.cat.comp fact.cofPart fact.trivFibPart = fact.map :=
-  fact.factorizes
-
-noncomputable def cof_trivfib_sum_path {mc : ModelCat.{u}} (fact : CofTrivFibFact mc) :
-    Path (mc.cat.comp fact.cofPart fact.trivFibPart) fact.map :=
-  Path.stepChain fact.factorizes
-
--- 8. TrivCofFib factorization witness
-/-- The composite of the two parts is the map. -/
-theorem trivcof_fib_sum {mc : ModelCat.{u}} (fact : TrivCofFibFact mc) :
-    mc.cat.comp fact.trivCofPart fact.fibPart = fact.map :=
-  fact.factorizes
-
-noncomputable def trivcof_fib_sum_path {mc : ModelCat.{u}} (fact : TrivCofFibFact mc) :
-    Path (mc.cat.comp fact.trivCofPart fact.fibPart) fact.map :=
-  Path.stepChain fact.factorizes
-
-/-- Paths carried by a cofibration/trivial-fibration factorization: from the composite to the map,
-and on to the map followed by an identity. -/
-structure CofTrivFibFactCertificate {mc : ModelCat.{u}} (fact : CofTrivFibFact mc) where
-  factor_path : Path (mc.cat.comp fact.cofPart fact.trivFibPart) fact.map
-  swapped_target : Path fact.map (mc.cat.comp fact.map (mc.cat.id fact.target))
-  composite_to_swapped : Path (mc.cat.comp fact.cofPart fact.trivFibPart)
-    (mc.cat.comp fact.map (mc.cat.id fact.target))
-
-/-- Build the concrete path certificate carried by a cofibration/trivial-fibration factorization. -/
-noncomputable def cofTrivFibFactCertificate {mc : ModelCat.{u}} (fact : CofTrivFibFact mc) :
-    CofTrivFibFactCertificate fact where
-  factor_path := cof_trivfib_sum_path fact
-  swapped_target := Path.stepChain (mc.cat.comp_id fact.map).symm
-  composite_to_swapped := Path.trans (cof_trivfib_sum_path fact)
-    (Path.stepChain (mc.cat.comp_id fact.map).symm)
-
-/-- Paths carried by a trivial-cofibration/fibration factorization: from the composite to the map,
-and on to the map followed by an identity. -/
-structure TrivCofFibFactCertificate {mc : ModelCat.{u}} (fact : TrivCofFibFact mc) where
-  factor_path : Path (mc.cat.comp fact.trivCofPart fact.fibPart) fact.map
-  swapped_target : Path fact.map (mc.cat.comp fact.map (mc.cat.id fact.target))
-  composite_to_swapped : Path (mc.cat.comp fact.trivCofPart fact.fibPart)
-    (mc.cat.comp fact.map (mc.cat.id fact.target))
-
-/-- Build the concrete path certificate carried by a trivial-cofibration/fibration factorization. -/
-noncomputable def trivCofFibFactCertificate {mc : ModelCat.{u}} (fact : TrivCofFibFact mc) :
-    TrivCofFibFactCertificate fact where
-  factor_path := trivcof_fib_sum_path fact
-  swapped_target := Path.stepChain (mc.cat.comp_id fact.map).symm
-  composite_to_swapped := Path.trans (trivcof_fib_sum_path fact)
-    (Path.stepChain (mc.cat.comp_id fact.map).symm)
-
--- 9. Factorization with initial source
-/-- If the source has only one map to the target, as an initial object has, then the composite is
-that map. -/
-theorem cof_trivfib_zero_source {mc : ModelCat.{u}} (fact : CofTrivFibFact mc)
-    (hs : ∀ g h : mc.cat.Hom fact.source fact.target, g = h)
-    (g : mc.cat.Hom fact.source fact.target) :
-    mc.cat.comp fact.cofPart fact.trivFibPart = g := hs _ _
-
-noncomputable def cof_trivfib_zero_source_path {mc : ModelCat.{u}} (fact : CofTrivFibFact mc)
-    (hs : ∀ g h : mc.cat.Hom fact.source fact.target, g = h)
-    (g : mc.cat.Hom fact.source fact.target) :
-    Path (mc.cat.comp fact.cofPart fact.trivFibPart) g :=
-  Path.stepChain (cof_trivfib_zero_source fact hs g)
-
--- ============================================================================
--- § 7. Two-of-three property
+-- § 4. Two-of-three property
 -- ============================================================================
 
 /-- Two composable maps and their composite.  By two-of-three, if two of the three are weak
@@ -483,63 +217,21 @@ structure TwoOfThree (mc : ModelCat.{u}) where
   gfVal : mc.cat.Hom source target
   compose_eq : gfVal = mc.cat.comp fVal gVal
 
--- 11. The third map is the composite
-theorem two_of_three_compose {mc : ModelCat.{u}} (tot : TwoOfThree mc) :
-    tot.gfVal = mc.cat.comp tot.fVal tot.gVal := tot.compose_eq
-
-noncomputable def two_of_three_compose_path {mc : ModelCat.{u}} (tot : TwoOfThree mc) :
-    Path tot.gfVal (mc.cat.comp tot.fVal tot.gVal) :=
-  Path.stepChain tot.compose_eq
-
--- 12. If f is a weak equivalence, then the composite is one exactly if g is
+/-- If `f` is a weak equivalence, then the composite is one exactly if `g` is. -/
 theorem two_of_three_zero_f {mc : ModelCat.{u}} (tot : TwoOfThree mc)
     (hf : mc.isWeq tot.fVal) : mc.isWeq tot.gfVal = mc.isWeq tot.gVal := by
   rw [tot.compose_eq]
   exact propext ⟨mc.weq_cancel_left _ _ hf, mc.weq_comp _ _ hf⟩
 
-noncomputable def two_of_three_zero_f_path {mc : ModelCat.{u}} (tot : TwoOfThree mc)
-    (hf : mc.isWeq tot.fVal) : Path (mc.isWeq tot.gfVal) (mc.isWeq tot.gVal) :=
-  Path.stepChain (two_of_three_zero_f tot hf)
-
--- 13. If g is a weak equivalence, then the composite is one exactly if f is
+/-- If `g` is a weak equivalence, then the composite is one exactly if `f` is. -/
 theorem two_of_three_zero_g {mc : ModelCat.{u}} (tot : TwoOfThree mc)
     (hg : mc.isWeq tot.gVal) : mc.isWeq tot.gfVal = mc.isWeq tot.fVal := by
   rw [tot.compose_eq]
   exact propext ⟨mc.weq_cancel_right _ _ hg, fun hf => mc.weq_comp _ _ hf hg⟩
 
-noncomputable def two_of_three_zero_g_path {mc : ModelCat.{u}} (tot : TwoOfThree mc)
-    (hg : mc.isWeq tot.gVal) : Path (mc.isWeq tot.gfVal) (mc.isWeq tot.fVal) :=
-  Path.stepChain (two_of_three_zero_g tot hg)
-
--- 14. If both are weak equivalences, then so is the composite
-theorem two_of_three_both_zero {mc : ModelCat.{u}} (tot : TwoOfThree mc)
-    (hf : mc.isWeq tot.fVal) (hg : mc.isWeq tot.gVal) : mc.isWeq tot.gfVal := by
-  rw [tot.compose_eq]
-  exact mc.weq_comp _ _ hf hg
-
-noncomputable def two_of_three_both_zero_path {mc : ModelCat.{u}} (tot : TwoOfThree mc)
-    (hf : mc.isWeq tot.fVal) (hg : mc.isWeq tot.gVal) : Path (mc.isWeq tot.gfVal) True :=
-  Path.stepChain (eq_true (two_of_three_both_zero tot hf hg))
-
 -- ============================================================================
--- § 8. Retract argument
+-- § 5. Retract argument
 -- ============================================================================
-
--- 15. Retract section-retraction identity (source)
-theorem retract_sr_s {C : SmallCatData.{u}} (rd : RetractData C) :
-    C.comp rd.section_s rd.retract_s = C.id rd.source := rd.sec_ret_s
-
-noncomputable def retract_sr_s_path {C : SmallCatData.{u}} (rd : RetractData C) :
-    Path (C.comp rd.section_s rd.retract_s) (C.id rd.source) :=
-  Path.stepChain rd.sec_ret_s
-
--- 16. Retract section-retraction identity (target)
-theorem retract_sr_t {C : SmallCatData.{u}} (rd : RetractData C) :
-    C.comp rd.section_t rd.retract_t = C.id rd.target := rd.sec_ret_t
-
-noncomputable def retract_sr_t_path {C : SmallCatData.{u}} (rd : RetractData C) :
-    Path (C.comp rd.section_t rd.retract_t) (C.id rd.target) :=
-  Path.stepChain rd.sec_ret_t
 
 /-- If `p = i q` and `i` lifts against `p`, then `p` is a retract of `q`. -/
 theorem isRetract_of_lifts {C : SmallCatData.{u}} {a b m : C.Obj} {p : C.Hom a b}
@@ -570,15 +262,10 @@ theorem fib_iff_lifts (mc : ModelCat.{u}) {x y : mc.cat.Obj} (p : mc.cat.Hom x y
     obtain ⟨m, i, q, hi, hw, hq, h⟩ := mc.factor_trivCof_fib p
     exact mc.fib_retract p q (isRetract_of_lifts h (hl i ⟨hi, hw⟩)) hq
 
--- 60. Identities are weak equivalences
 /-- An identity is a weak equivalence: it is a trivial fibration, because every map lifts against
 it. -/
 theorem model_id_weq (mc : ModelCat.{u}) (a : mc.cat.Obj) : mc.isWeq (mc.cat.id a) :=
   ((trivFib_iff_lifts mc (mc.cat.id a)).mpr fun i _ => iso_lifts_right i (isIso_id a)).2
-
-noncomputable def model_id_weq_path (mc : ModelCat.{u}) (a : mc.cat.Obj) :
-    Path (mc.isWeq (mc.cat.id a)) True :=
-  Path.stepChain (eq_true (model_id_weq mc a))
 
 /-- Isomorphisms belong to all three classes. -/
 theorem iso_mem (mc : ModelCat.{u}) {a b : mc.cat.Obj} (f : mc.cat.Hom a b)
@@ -591,7 +278,7 @@ theorem iso_mem (mc : ModelCat.{u}) {a b : mc.cat.Obj} (f : mc.cat.Hom a b)
     h1.trans (mc.cat.id_comp i).symm, hc.trans (mc.cat.id_comp f).symm⟩ hi
 
 -- ============================================================================
--- § 9. Cylinder objects and homotopy
+-- § 6. Cylinder objects and homotopy
 -- ============================================================================
 
 /-- Cylinder object: two maps into it that have the same weak equivalence as a common retraction.
@@ -634,24 +321,6 @@ structure HomotopyRel (mc : ModelCat.{u}) where
   homotopy_eq : mc.cat.comp cylinder.incl0 homotopy = fVal ∧
     mc.cat.comp cylinder.incl1 homotopy = gVal
 
-/-- The source of the two maps. -/
-def HomotopyRel.source {mc : ModelCat.{u}} (hr : HomotopyRel mc) : mc.cat.Obj := hr.cylinder.obj
-
--- 17. The ends of a homotopy
-theorem homotopy_sum {mc : ModelCat.{u}} (hr : HomotopyRel mc) :
-    mc.cat.comp hr.cylinder.incl0 hr.homotopy = hr.fVal ∧
-      mc.cat.comp hr.cylinder.incl1 hr.homotopy = hr.gVal := hr.homotopy_eq
-
-/-- The first end. -/
-noncomputable def homotopy_sum_path {mc : ModelCat.{u}} (hr : HomotopyRel mc) :
-    Path (mc.cat.comp hr.cylinder.incl0 hr.homotopy) hr.fVal :=
-  Path.stepChain hr.homotopy_eq.1
-
-/-- The second end. -/
-noncomputable def homotopy_end_path {mc : ModelCat.{u}} (hr : HomotopyRel mc) :
-    Path (mc.cat.comp hr.cylinder.incl1 hr.homotopy) hr.gVal :=
-  Path.stepChain hr.homotopy_eq.2
-
 /-- A map is homotopic to itself. -/
 def HomotopyRel.refl (mc : ModelCat.{u}) {a b : mc.cat.Obj} (f : mc.cat.Hom a b) :
     HomotopyRel mc where
@@ -686,7 +355,7 @@ theorem HomotopyRel.weq_iff {mc : ModelCat.{u}} (hr : HomotopyRel mc) :
     fun h => mc.weq_comp _ _ h0 (mc.weq_cancel_left _ _ h1 h)⟩
 
 -- ============================================================================
--- § 10. Quillen adjunction
+-- § 7. Quillen adjunction
 -- ============================================================================
 
 /-- A Quillen pair between model categories: a functor `left` that preserves cofibrations and
@@ -771,24 +440,14 @@ section QuillenPaths
 
 variable {mc : ModelCat.{u}} {nc : ModelCat.{v}} (qp : QuillenPair mc nc)
 
--- 22. Quillen adjunction identity
-/-- Transposing twice gives the map back. -/
-theorem quillen_adj {a : mc.cat.Obj} {x : nc.cat.Obj} (f : nc.cat.Hom (qp.leftVal a) x) :
-    qp.untranspose (qp.transpose f) = f := qp.adjunction f
-
-noncomputable def quillen_adj_path {a : mc.cat.Obj} {x : nc.cat.Obj}
-    (f : nc.cat.Hom (qp.leftVal a) x) :
-    Path (qp.untranspose (qp.transpose f)) f :=
-  Path.stepChain (qp.adjunction f)
-
--- 23. The triangle identity
-/-- `F` of the unit followed by the counit is an identity. -/
+/-- The triangle identity: `F` of the unit followed by the counit is an identity. -/
 theorem quillen_adj_zero (a : mc.cat.Obj) :
     nc.cat.comp (qp.leftMap (qp.transpose (nc.cat.id (qp.leftVal a))))
       (qp.untranspose (mc.cat.id (qp.rightVal (qp.leftVal a)))) = nc.cat.id (qp.leftVal a) := by
   rw [← qp.adjunction (nc.cat.comp _ _), qp.transpose_left, qp.adjunction', mc.cat.comp_id,
     qp.adjunction]
 
+/-- The triangle identity as a path. -/
 noncomputable def quillen_adj_zero_path (a : mc.cat.Obj) :
     Path (nc.cat.comp (qp.leftMap (qp.transpose (nc.cat.id (qp.leftVal a))))
       (qp.untranspose (mc.cat.id (qp.rightVal (qp.leftVal a))))) (nc.cat.id (qp.leftVal a)) :=
@@ -797,7 +456,7 @@ noncomputable def quillen_adj_zero_path (a : mc.cat.Obj) :
 end QuillenPaths
 
 -- ============================================================================
--- § 11. Derived functors
+-- § 8. Derived functors
 -- ============================================================================
 
 /-- An object is cofibrant if maps out of it lift along trivial fibrations.  If there is an
@@ -842,10 +501,6 @@ def DerivedFunctor.original {mc : ModelCat.{u}} {D : SmallCatData.{v}}
 def DerivedFunctor.derived {mc : ModelCat.{u}} {D : SmallCatData.{v}}
     (df : DerivedFunctor mc D) (n : mc.cat.Obj) : D.Obj := df.original (df.replacement.obj n)
 
-theorem DerivedFunctor.derives_eq {mc : ModelCat.{u}} {D : SmallCatData.{v}}
-    (df : DerivedFunctor mc D) (n : mc.cat.Obj) :
-    df.derived n = df.original (df.replacement.obj n) := rfl
-
 /-- The comparison from the derived functor to the functor: the functor on the weak equivalence
 from the replacement. -/
 def DerivedFunctor.comparison {mc : ModelCat.{u}} {D : SmallCatData.{v}}
@@ -883,50 +538,8 @@ theorem swap_not_derived
   rw [h0, h1] at h
   exact absurd h (by decide)
 
-/-- The replacement on objects. -/
-def DerivedFunctor.cofibrant_replacement {mc : ModelCat.{u}} {D : SmallCatData.{v}}
-    (df : DerivedFunctor mc D) : mc.cat.Obj → mc.cat.Obj := df.replacement.obj
-
-section Derived
-
-variable {mc : ModelCat.{u}} {D : SmallCatData.{v}}
-
--- 24. Derived equals original on replacement
-theorem derived_eq_orig (df : DerivedFunctor mc D) (n : mc.cat.Obj) :
-    df.derived n = df.original (df.cofibrant_replacement n) := df.derives_eq n
-
-noncomputable def derived_eq_orig_path (df : DerivedFunctor mc D) (n : mc.cat.Obj) :
-    Path (df.derived n) (df.original (df.cofibrant_replacement n)) :=
-  Path.stepChain (df.derives_eq n)
-
--- 25. Constant derived functor
-def DerivedFunctor.const (R : CofibrantReplacement mc) (c : D.Obj) : DerivedFunctor mc D where
-  functor :=
-    { obj := fun _ => c
-      map := fun _ => D.id c
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => (D.id_comp _).symm }
-  replacement := R
-
-theorem derived_const_val (R : CofibrantReplacement mc) (c : D.Obj) (n : mc.cat.Obj) :
-    (DerivedFunctor.const R c).derived n = c := rfl
-
-noncomputable def derived_const_val_path (R : CofibrantReplacement mc) (c : D.Obj)
-    (n : mc.cat.Obj) : Path ((DerivedFunctor.const R c).derived n) c :=
-  Path.stepChain (derived_const_val R c n)
-
--- 26. Constant original value
-theorem derived_const_orig (R : CofibrantReplacement mc) (c : D.Obj) (n : mc.cat.Obj) :
-    (DerivedFunctor.const R c).original n = c := rfl
-
-noncomputable def derived_const_orig_path (R : CofibrantReplacement mc) (c : D.Obj)
-    (n : mc.cat.Obj) : Path ((DerivedFunctor.const R c).original n) c :=
-  Path.stepChain (derived_const_orig R c n)
-
-end Derived
-
 -- ============================================================================
--- § 12. Cofibrant generation
+-- § 9. Cofibrant generation
 -- ============================================================================
 
 /-- A model category is cofibrantly generated by two families of maps: the trivial fibrations are
@@ -947,36 +560,7 @@ structure CofibrantlyGenerated (mc : ModelCat.{u}) where
     mc.isFib p ↔ ∀ j, LiftsAgainst mc.cat (genTrivCof j) p
 
 -- ============================================================================
--- § 13. Equations of cylinders
--- ============================================================================
-
--- 40. Cylinder projection-inclusion (i_0)
-theorem cyl_proj_incl0 {mc : ModelCat.{u}} (c : CylinderObj mc) :
-    mc.cat.comp c.incl0 c.proj = mc.cat.id c.obj := c.proj_incl0
-
-noncomputable def cyl_proj_incl0_path {mc : ModelCat.{u}} (c : CylinderObj mc) :
-    Path (mc.cat.comp c.incl0 c.proj) (mc.cat.id c.obj) :=
-  Path.stepChain c.proj_incl0
-
--- 41. Cylinder projection-inclusion (i_1)
-theorem cyl_proj_incl1 {mc : ModelCat.{u}} (c : CylinderObj mc) :
-    mc.cat.comp c.incl1 c.proj = mc.cat.id c.obj := c.proj_incl1
-
-noncomputable def cyl_proj_incl1_path {mc : ModelCat.{u}} (c : CylinderObj mc) :
-    Path (mc.cat.comp c.incl1 c.proj) (mc.cat.id c.obj) :=
-  Path.stepChain c.proj_incl1
-
--- 42. Both inclusions agree after projection
-theorem cyl_incl_agree {mc : ModelCat.{u}} (c : CylinderObj mc) :
-    mc.cat.comp c.incl0 c.proj = mc.cat.comp c.incl1 c.proj := by
-  rw [c.proj_incl0, c.proj_incl1]
-
-noncomputable def cyl_incl_agree_path {mc : ModelCat.{u}} (c : CylinderObj mc) :
-    Path (mc.cat.comp c.incl0 c.proj) (mc.cat.comp c.incl1 c.proj) :=
-  Path.stepChain (cyl_incl_agree c)
-
--- ============================================================================
--- § 14. Path objects
+-- § 10. Path objects
 -- ============================================================================
 
 /-- Path object (dual to cylinder): two maps out of it with a weak equivalence as common
@@ -1008,183 +592,7 @@ theorem PathObj.ev_weq {mc : ModelCat.{u}} (po : PathObj mc) :
   ⟨mc.weq_cancel_left _ _ po.diag_weq (po.ev0_diag ▸ model_id_weq mc po.obj),
     mc.weq_cancel_left _ _ po.diag_weq (po.ev1_diag ▸ model_id_weq mc po.obj)⟩
 
--- 43. Path object evaluation (ev_0 ∘ diag = id)
-theorem pathobj_ev0_diag {mc : ModelCat.{u}} (po : PathObj mc) :
-    mc.cat.comp po.diag po.ev0 = mc.cat.id po.obj := po.ev0_diag
-
-noncomputable def pathobj_ev0_diag_path {mc : ModelCat.{u}} (po : PathObj mc) :
-    Path (mc.cat.comp po.diag po.ev0) (mc.cat.id po.obj) :=
-  Path.stepChain po.ev0_diag
-
--- 44. Path object evaluation (ev_1 ∘ diag = id)
-theorem pathobj_ev1_diag {mc : ModelCat.{u}} (po : PathObj mc) :
-    mc.cat.comp po.diag po.ev1 = mc.cat.id po.obj := po.ev1_diag
-
-noncomputable def pathobj_ev1_diag_path {mc : ModelCat.{u}} (po : PathObj mc) :
-    Path (mc.cat.comp po.diag po.ev1) (mc.cat.id po.obj) :=
-  Path.stepChain po.ev1_diag
-
--- 45. Both evaluations agree after diagonal
-theorem pathobj_ev_agree {mc : ModelCat.{u}} (po : PathObj mc) :
-    mc.cat.comp po.diag po.ev0 = mc.cat.comp po.diag po.ev1 := by
-  rw [po.ev0_diag, po.ev1_diag]
-
-noncomputable def pathobj_ev_agree_path {mc : ModelCat.{u}} (po : PathObj mc) :
-    Path (mc.cat.comp po.diag po.ev0) (mc.cat.comp po.diag po.ev1) :=
-  Path.stepChain (pathobj_ev_agree po)
-
--- ============================================================================
--- § 15. Composition and symmetry paths
--- ============================================================================
-
--- 46. Trans chain: trivFib implies fib then weq
-noncomputable def trivFib_fib_weq_chain (mc : ModelCat.{u}) {a b : mc.cat.Obj}
-    (f : mc.cat.Hom a b) (h : mc.isTrivFib f) :
-    Path (mc.isFib f) (mc.isWeq f) :=
-  Path.trans (trivFib_is_fib_path mc f h) (Path.symm (trivFib_is_weq_path mc f h))
-
--- 47. Symmetry: from a map to its double transpose
-noncomputable def quillen_adj_sym_path {mc : ModelCat.{u}} {nc : ModelCat.{v}}
-    (qp : QuillenPair mc nc) {a : mc.cat.Obj} {x : nc.cat.Obj}
-    (f : nc.cat.Hom (qp.leftVal a) x) :
-    Path f (qp.untranspose (qp.transpose f)) :=
-  Path.symm (quillen_adj_path qp f)
-
--- 48. congrArg through composition with a further map
-noncomputable def two_of_three_succ_path {mc : ModelCat.{u}} (tot : TwoOfThree mc)
-    {d : mc.cat.Obj} (h : mc.cat.Hom tot.target d) :
-    Path (mc.cat.comp tot.gfVal h) (mc.cat.comp (mc.cat.comp tot.fVal tot.gVal) h) :=
-  Path.congrArg (fun k => mc.cat.comp k h) (two_of_three_compose_path tot)
-
--- 49. Transport along derived functor equality
-noncomputable def transport_derived {mc : ModelCat.{u}} {D : SmallCatData.{v}}
-    (df : DerivedFunctor mc D) (n : mc.cat.Obj)
-    (E : D.Obj → Type) (x : E (df.derived n)) :
-    E (df.original (df.cofibrant_replacement n)) :=
-  Path.transport (derived_eq_orig_path df n) x
-
--- ============================================================================
--- § 16. Classes and lifting squares
--- ============================================================================
-
--- 55. MorphType decidable equality witness
-theorem morphtype_weq_ne_fib : MorphType.weq ≠ MorphType.fib := by
-  intro h; cases h
-
-theorem morphtype_cof_ne_fib : MorphType.cof ≠ MorphType.fib := by
-  intro h; cases h
-
-theorem morphtype_weq_ne_cof : MorphType.weq ≠ MorphType.cof := by
-  intro h; cases h
-
--- 56. The square of a filler commutes
-/-- `top · p = (i · lift) · p = i · (lift · p) = i · bottom`. -/
-noncomputable def lift_upper_lower_chain {C : SmallCatData.{u}} (ld : LiftData C) :
-    Path (C.comp ld.top ld.p) (C.comp ld.i ld.bottom) :=
-  Path.trans (Path.congrArg (fun k => C.comp k ld.p) (Path.stepChain ld.upper_comm.symm))
-    (Path.trans (Path.stepChain (C.comp_assoc ld.i ld.lift ld.p))
-      (Path.congrArg (C.comp ld.i) (Path.stepChain ld.lower_comm)))
-
 end ModelCategoryDeep
 end Algebra
 end Path
 end ComputationalPaths
-
-namespace ComputationalPaths.Path.Algebra.ModelCategory
-
-universe u v
-
-/-! ## Representative model-category paths -/
-
-@[inline] noncomputable def trivFib_is_fib_path
-    (mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u})
-    {a b : mc.cat.Obj} (f : mc.cat.Hom a b) (h : mc.isTrivFib f) :=
-  ComputationalPaths.Path.Algebra.ModelCategoryDeep.trivFib_is_fib_path mc f h
-
-theorem trivFib_is_fib_path_length
-    (mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u})
-    {a b : mc.cat.Obj} (f : mc.cat.Hom a b) (h : mc.isTrivFib f) :
-    _root_.ComputationalPaths.Path.length (trivFib_is_fib_path mc f h) = 1 := by
-  simp [trivFib_is_fib_path,
-    ComputationalPaths.Path.Algebra.ModelCategoryDeep.trivFib_is_fib_path]
-
-@[inline] noncomputable def fib_weq_trivFib_path
-    (mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u})
-    {a b : mc.cat.Obj} (f : mc.cat.Hom a b) (hf : mc.isFib f) (hw : mc.isWeq f) :=
-  ComputationalPaths.Path.Algebra.ModelCategoryDeep.fib_weq_trivFib_path mc f hf hw
-
-theorem fib_weq_trivFib_path_length
-    (mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u})
-    {a b : mc.cat.Obj} (f : mc.cat.Hom a b) (hf : mc.isFib f) (hw : mc.isWeq f) :
-    _root_.ComputationalPaths.Path.length (fib_weq_trivFib_path mc f hf hw) = 1 := by
-  simp [fib_weq_trivFib_path,
-    ComputationalPaths.Path.Algebra.ModelCategoryDeep.fib_weq_trivFib_path]
-
-@[inline] noncomputable def cof_trivfib_sum_path
-    {mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u}}
-    (fact : ComputationalPaths.Path.Algebra.ModelCategoryDeep.CofTrivFibFact mc) :=
-  ComputationalPaths.Path.Algebra.ModelCategoryDeep.cof_trivfib_sum_path fact
-
-theorem cof_trivfib_sum_path_length
-    {mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u}}
-    (fact : ComputationalPaths.Path.Algebra.ModelCategoryDeep.CofTrivFibFact mc) :
-    _root_.ComputationalPaths.Path.length (cof_trivfib_sum_path fact) = 1 := by
-  simp [cof_trivfib_sum_path,
-    ComputationalPaths.Path.Algebra.ModelCategoryDeep.cof_trivfib_sum_path]
-
-@[inline] noncomputable def two_of_three_compose_path
-    {mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u}}
-    (tot : ComputationalPaths.Path.Algebra.ModelCategoryDeep.TwoOfThree mc) :=
-  ComputationalPaths.Path.Algebra.ModelCategoryDeep.two_of_three_compose_path tot
-
-theorem two_of_three_compose_path_length
-    {mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u}}
-    (tot : ComputationalPaths.Path.Algebra.ModelCategoryDeep.TwoOfThree mc) :
-    _root_.ComputationalPaths.Path.length (two_of_three_compose_path tot) = 1 := by
-  simp [two_of_three_compose_path,
-    ComputationalPaths.Path.Algebra.ModelCategoryDeep.two_of_three_compose_path]
-
-@[inline] noncomputable def trivFib_fib_weq_chain
-    (mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u})
-    {a b : mc.cat.Obj} (f : mc.cat.Hom a b) (h : mc.isTrivFib f) :=
-  ComputationalPaths.Path.Algebra.ModelCategoryDeep.trivFib_fib_weq_chain mc f h
-
-theorem trivFib_fib_weq_chain_length
-    (mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u})
-    {a b : mc.cat.Obj} (f : mc.cat.Hom a b) (h : mc.isTrivFib f) :
-    _root_.ComputationalPaths.Path.length (trivFib_fib_weq_chain mc f h) = 2 := by
-  simp [trivFib_fib_weq_chain,
-    ComputationalPaths.Path.Algebra.ModelCategoryDeep.trivFib_fib_weq_chain,
-    ComputationalPaths.Path.Algebra.ModelCategoryDeep.trivFib_is_fib_path,
-    ComputationalPaths.Path.Algebra.ModelCategoryDeep.trivFib_is_weq_path]
-
-@[inline] noncomputable def quillen_adj_sym_path
-    {mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u}}
-    {nc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{v}}
-    (qp : ComputationalPaths.Path.Algebra.ModelCategoryDeep.QuillenPair mc nc)
-    {a : mc.cat.Obj} {x : nc.cat.Obj} (f : nc.cat.Hom (qp.leftVal a) x) :=
-  ComputationalPaths.Path.Algebra.ModelCategoryDeep.quillen_adj_sym_path qp f
-
-theorem quillen_adj_sym_path_length
-    {mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u}}
-    {nc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{v}}
-    (qp : ComputationalPaths.Path.Algebra.ModelCategoryDeep.QuillenPair mc nc)
-    {a : mc.cat.Obj} {x : nc.cat.Obj} (f : nc.cat.Hom (qp.leftVal a) x) :
-    _root_.ComputationalPaths.Path.length (quillen_adj_sym_path qp f) = 1 := by
-  simp [quillen_adj_sym_path,
-    ComputationalPaths.Path.Algebra.ModelCategoryDeep.quillen_adj_sym_path,
-    ComputationalPaths.Path.Algebra.ModelCategoryDeep.quillen_adj_path]
-
-@[inline] noncomputable def model_id_weq_path
-    (mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u})
-    (a : mc.cat.Obj) :=
-  ComputationalPaths.Path.Algebra.ModelCategoryDeep.model_id_weq_path mc a
-
-theorem model_id_weq_path_length
-    (mc : ComputationalPaths.Path.Algebra.ModelCategoryDeep.ModelCat.{u})
-    (a : mc.cat.Obj) :
-    _root_.ComputationalPaths.Path.length (model_id_weq_path mc a) = 1 := by
-  simp [model_id_weq_path,
-    ComputationalPaths.Path.Algebra.ModelCategoryDeep.model_id_weq_path]
-
-end ComputationalPaths.Path.Algebra.ModelCategory
