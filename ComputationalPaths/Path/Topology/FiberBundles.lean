@@ -84,13 +84,6 @@ noncomputable def rankReassocComm_cancel (a b c : Nat) :
 noncomputable def twoMulPath (k : Nat) : Path (2 * k) (k + k) :=
   Path.ofEq (Nat.two_mul k)
 
-/-- Associativity coherence relating the two bracketings of a threefold
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def rankTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
 /-! ## Vector Bundles -/
 
 /-- A vector bundle: a fiber bundle where each fiber is a vector space and

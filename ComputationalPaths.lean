@@ -14,7 +14,6 @@ import ComputationalPaths.Factorization.PathInfrastructure
 import ComputationalPaths.OperadicAlgebra.PathInfrastructure
 import ComputationalPaths.OperadicAlgebra.EnOperads
 import ComputationalPaths.Path.Logic.DependentTypeDeep
-import ComputationalPaths.Path.Logic.LinearLogicDeep
 import ComputationalPaths.Path.AlgebraicTopologyPaths
 import ComputationalPaths.Path.HigherToposPaths
 import ComputationalPaths.Path.SimplicialHomotopyPaths

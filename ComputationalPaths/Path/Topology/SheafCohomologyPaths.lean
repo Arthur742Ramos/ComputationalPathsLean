@@ -69,27 +69,6 @@ noncomputable def degTwoStep_cancel (a b c : Nat) :
       (Path.refl ((a + b) + c)) :=
   rweq_cmpA_inv_right (degTwoStep a b c)
 
-/-- A genuine **three-step** degree path: reassociate, commute the inner pair,
-    then reassociate back on the right — trace length three (two `Path.trans`). -/
-noncomputable def degThreeStep (a b c : Nat) :
-    Path ((a + b) + c) ((a + c) + b) :=
-  Path.trans (Path.trans (degAssoc a b c) (degInner a b c))
-    (Path.symm (degAssoc a c b))
-
-/-- The three-step degree path cancels with its inverse — a non-decorative
-    `RwEq` over a genuine length-three trace. -/
-noncomputable def degThreeStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (degThreeStep a b c) (Path.symm (degThreeStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (degThreeStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold
-    composite of degree paths — a genuine use of the `trans_assoc` (`tt`) rule. -/
-noncomputable def degTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
 /-- Commutativity rewrite `x + y ⤳ y + x` on `Int` cochain values. -/
 noncomputable def cochainComm (x y : Int) : Path (x + y) (y + x) :=
   Path.ofEq (Int.add_comm x y)

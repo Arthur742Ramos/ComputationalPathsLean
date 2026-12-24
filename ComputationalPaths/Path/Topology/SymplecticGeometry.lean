@@ -54,10 +54,6 @@ noncomputable def areaAssoc (a b c : Int) :
     Path ((a + b) + c) (a + (b + c)) :=
   Path.ofEq (Int.add_assoc a b c)
 
-/-- Commutativity rewrite `a + b ⤳ b + a`, a genuine single step. -/
-noncomputable def areaComm (a b : Int) : Path (a + b) (b + a) :=
-  Path.ofEq (Int.add_comm a b)
-
 /-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` by congruence in the right
     summand — a genuine step over the opaque summands. -/
 noncomputable def areaInner (a b c : Int) :

@@ -1,9 +1,13 @@
 /-
 # Game Theory via Computational Paths
 
-Strategies, Nash equilibrium, payoff functions, best response,
-zero-sum games, dominance, Pareto optimality, maps of games that keep the
-payoffs, mixed strategies and symmetric games.
+Two-player games in strategic form: best response, Nash equilibrium,
+zero-sum games, dominant and strictly dominated strategies, Pareto optimality,
+maps of games that keep the payoffs, mixed strategies and symmetric games.
+A strictly dominated strategy is no best response.  In the prisoner's dilemma
+(`prisonersDilemma`) mutual defection is the only Nash equilibrium
+(`prisonersDilemma_nash_iff`) and mutual cooperation Pareto improves it.
+The last section defines games with any number of players (`NPlayerGame`).
 
 ## References
 
@@ -370,6 +374,131 @@ theorem symmetric_nash_br {S : Type u} (g : Game S S)
     show g.payoff2 s2 s1 ≥ g.payoff2 s2 s2'
     rw [← hsym, ← hsym]
     exact hn.1 s2'
+
+/-! ## Strictly dominated strategies -/
+
+/-- `s` strictly dominates `s'` for player 1: it pays more against every strategy of
+player 2. -/
+def StrictlyDominates1 {S1 S2 : Type u} (g : Game S1 S2) (s s' : S1) : Prop :=
+  ∀ t : S2, g.payoff1 s t > g.payoff1 s' t
+
+/-- `t` strictly dominates `t'` for player 2. -/
+def StrictlyDominates2 {S1 S2 : Type u} (g : Game S1 S2) (t t' : S2) : Prop :=
+  ∀ s : S1, g.payoff2 s t > g.payoff2 s t'
+
+/-- A strictly dominated strategy of player 1 is never a best response. -/
+theorem dominated_not_best_response1 {S1 S2 : Type u} {g : Game S1 S2} {s s' : S1}
+    (h : StrictlyDominates1 g s s') (t : S2) : ¬ IsBestResponse1 g s' t :=
+  fun hbr => Int.lt_irrefl _ (Int.lt_of_lt_of_le (h t) (hbr s))
+
+/-- A strictly dominated strategy of player 2 is never a best response. -/
+theorem dominated_not_best_response2 {S1 S2 : Type u} {g : Game S1 S2} {t t' : S2}
+    (h : StrictlyDominates2 g t t') (s : S1) : ¬ IsBestResponse2 g s t' :=
+  fun hbr => Int.lt_irrefl _ (Int.lt_of_lt_of_le (h s) (hbr t))
+
+/-- A strictly dominated strategy of player 1 occurs in no Nash equilibrium. -/
+theorem not_nash_of_dominated1 {S1 S2 : Type u} {g : Game S1 S2} {s s' : S1}
+    (h : StrictlyDominates1 g s s') (t : S2) : ¬ IsNashEquilibrium g ⟨s', t⟩ :=
+  fun hn => dominated_not_best_response1 h t hn.1
+
+/-- A strictly dominated strategy of player 2 occurs in no Nash equilibrium. -/
+theorem not_nash_of_dominated2 {S1 S2 : Type u} {g : Game S1 S2} {t t' : S2}
+    (h : StrictlyDominates2 g t t') (s : S1) : ¬ IsNashEquilibrium g ⟨s, t'⟩ :=
+  fun hn => dominated_not_best_response2 h s hn.2
+
+/-! ## The prisoner's dilemma -/
+
+/-- Cooperate or defect. -/
+inductive PDChoice where
+  | C
+  | D
+  deriving DecidableEq
+
+/-- The payoff of a player who chooses the first argument against the second. -/
+def pdPayoff : PDChoice → PDChoice → Int
+  | .C, .C => -1
+  | .C, .D => -3
+  | .D, .C => 0
+  | .D, .D => -2
+
+/-- The prisoner's dilemma. -/
+def prisonersDilemma : Game PDChoice PDChoice where
+  payoff1 := fun s t => pdPayoff s t
+  payoff2 := fun s t => pdPayoff t s
+
+theorem defect_beats_cooperate_vs_C : pdPayoff .D .C > pdPayoff .C .C := by decide
+
+theorem defect_beats_cooperate_vs_D : pdPayoff .D .D > pdPayoff .C .D := by decide
+
+/-- Defecting strictly dominates cooperating, for player 1. -/
+theorem prisonersDilemma_dominates1 : StrictlyDominates1 prisonersDilemma .D .C
+  | .C => defect_beats_cooperate_vs_C
+  | .D => defect_beats_cooperate_vs_D
+
+/-- Defecting strictly dominates cooperating, for player 2. -/
+theorem prisonersDilemma_dominates2 : StrictlyDominates2 prisonersDilemma .D .C
+  | .C => defect_beats_cooperate_vs_C
+  | .D => defect_beats_cooperate_vs_D
+
+/-- Mutual defection is the only Nash equilibrium. -/
+theorem prisonersDilemma_nash_iff (p : Profile PDChoice PDChoice) :
+    IsNashEquilibrium prisonersDilemma p ↔ p = ⟨.D, .D⟩ := by
+  constructor
+  · intro hn
+    rcases p with ⟨s, t⟩
+    cases s with
+    | C => exact absurd hn (not_nash_of_dominated1 prisonersDilemma_dominates1 t)
+    | D =>
+      cases t with
+      | C => exact absurd hn (not_nash_of_dominated2 prisonersDilemma_dominates2 _)
+      | D => rfl
+  · rintro rfl
+    exact ⟨fun s' => by cases s' <;> decide, fun t' => by cases t' <;> decide⟩
+
+/-- Mutual cooperation Pareto improves mutual defection. -/
+theorem prisonersDilemma_cooperate_improves :
+    ParetoImproves prisonersDilemma ⟨.D, .D⟩ ⟨.C, .C⟩ := by
+  refine ⟨?_, ?_, Or.inl ?_⟩ <;>
+    simp [payoff1_at, payoff2_at, prisonersDilemma, pdPayoff]
+
+/-- So the Nash equilibrium of the prisoner's dilemma isn't Pareto optimal. -/
+theorem prisonersDilemma_defect_not_paretoOptimal :
+    ¬ IsParetoOptimal prisonersDilemma ⟨.D, .D⟩ :=
+  fun h => h _ prisonersDilemma_cooperate_improves
+
+/-! ## Games with any number of players -/
+
+/-- A strategic form game with `n` players who choose from the same type `S`. -/
+structure NPlayerGame (n : Nat) (S : Type u) where
+  payoff : (Fin n → S) → Fin n → Int
+
+namespace NPlayerGame
+
+variable {n : Nat} {S : Type u}
+
+/-- Player `i`'s entry of `σ` is a best response: changing it alone doesn't pay. -/
+def IsBestResponse (g : NPlayerGame n S) (σ : Fin n → S) (i : Fin n) : Prop :=
+  ∀ s' : S, g.payoff σ i ≥ g.payoff (fun j => if j = i then s' else σ j) i
+
+/-- Every player's entry is a best response. -/
+def IsNashEquilibrium (g : NPlayerGame n S) (σ : Fin n → S) : Prop :=
+  ∀ i : Fin n, g.IsBestResponse σ i
+
+/-- For player `i`, `s` pays more than `s'` whatever the others choose. -/
+def StrictlyDominates (g : NPlayerGame n S) (i : Fin n) (s s' : S) : Prop :=
+  ∀ σ : Fin n → S, σ i = s' →
+    g.payoff (fun j => if j = i then s else σ j) i > g.payoff σ i
+
+/-- A strictly dominated strategy is never a best response. -/
+theorem dominated_not_best_response (g : NPlayerGame n S) (i : Fin n) (s s' : S)
+    (hdom : g.StrictlyDominates i s s') (σ : Fin n → S) (hσ : σ i = s') :
+    ¬ g.IsBestResponse σ i := by
+  intro hbr
+  have h1 := hdom σ hσ
+  have h2 := hbr s
+  exact absurd (Int.lt_of_lt_of_le h1 h2) (Int.lt_irrefl _)
+
+end NPlayerGame
 
 end GameTheoryPaths
 end Computation
