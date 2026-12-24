@@ -53,10 +53,6 @@ noncomputable def degAssoc (a b c : Nat) :
     Path ((a + b) + c) (a + (b + c)) :=
   Path.ofEq (Nat.add_assoc a b c)
 
-/-- Degree commutativity `a + b ⤳ b + a`, a genuine single step. -/
-noncomputable def degComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
 /-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
     argument — a genuine step over the opaque summands. -/
 noncomputable def degInner (a b c : Nat) :
@@ -77,13 +73,6 @@ noncomputable def degReassoc_cancel (a b c : Nat) :
     RwEq (Path.trans (degReassoc a b c) (Path.symm (degReassoc a b c)))
       (Path.refl ((a + b) + c)) :=
   rweq_cmpA_inv_right (degReassoc a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold degree
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def degTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
 
 /-- Graded commutativity sign: (-1)^{pq}. -/
 noncomputable def gradedSign (p q : Nat) : Int :=

@@ -75,13 +75,6 @@ noncomputable def idxTwoStep_cancel (a b c : Nat) :
       (Path.refl ((a + b) + c)) :=
   rweq_cmpA_inv_right (idxTwoStep a b c)
 
-/-- Associativity coherence relating the two bracketings of a three-fold index
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def idxTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
 /-- Commutativity rewrite `x + y ⤳ y + x` on `Int` index values. -/
 noncomputable def indComm (x y : Int) : Path (x + y) (y + x) :=
   Path.ofEq (Int.add_comm x y)

@@ -58,10 +58,6 @@ non-decorative `RwEq` coherences over concrete numeric handles. -/
 noncomputable def curvAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
   Path.ofEq (Nat.add_assoc a b c)
 
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat`, a genuine single step. -/
-noncomputable def curvComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
 /-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
     argument — a genuine step over the opaque summands. -/
 noncomputable def curvInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
@@ -79,13 +75,6 @@ noncomputable def curvTwoStep_cancel (a b c : Nat) :
     RwEq (Path.trans (curvTwoStep a b c) (Path.symm (curvTwoStep a b c)))
       (Path.refl ((a + b) + c)) :=
   rweq_cmpA_inv_right (curvTwoStep a b c)
-
-/-- Associativity coherence relating the two bracketings of a three-fold
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def curvTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
 
 /-- Commutativity rewrite `x + y ⤳ y + x` on `Int` curvature/energy values. -/
 noncomputable def energyComm (x y : Int) : Path (x + y) (y + x) :=
