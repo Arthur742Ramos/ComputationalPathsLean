@@ -688,7 +688,6 @@ import ComputationalPaths.Path.Homotopy.FibrationPaths
 import ComputationalPaths.Path.Homotopy.FreeLoopSpace
 import ComputationalPaths.Path.Homotopy.FreudenthalSuspension
 import ComputationalPaths.Path.Homotopy.HomotopyGroupPaths
-import ComputationalPaths.Path.Homotopy.HomotopyLimitDeep
 import ComputationalPaths.Path.Homotopy.InfinityCatDeep2
 import ComputationalPaths.Path.Homotopy.LoopSpaceDeep
 import ComputationalPaths.Path.Homotopy.LoopSpacePaths
