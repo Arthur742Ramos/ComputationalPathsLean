@@ -8,7 +8,6 @@ All built on the computational-path infrastructure from `Path.Basic.Core`.
 
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths
 
@@ -362,118 +361,5 @@ theorem pullback_id_ext (p : Pullback (id : A → A) (id : A → A)) :
   p.comm
 
 end PullbackPath
-
-/-! ## Paths between sums of natural numbers
-
-The paths in this section reassociate and commute sums of natural numbers, with their
-laws up to `RwEq`.  Despite the names, they involve no cone, product or pullback; the
-universal properties are proved above (`PullbackPath.universal_unique`,
-`PullbackPath.exists_iff`). -/
-
-namespace ConeCertificate
-
-open Path.Topology
-
-/-- Associator on component data: `(a+b)+c ⤳ a+(b+c)`, a genuine step witnessed
-by `Nat.add_assoc` between two distinct expressions. -/
-noncomputable def cAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutator on two components: `a+b ⤳ b+a`. -/
-noncomputable def cComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutator under the left factor: `a+(b+c) ⤳ a+(c+b)`. -/
-noncomputable def cInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- Two-step reassociation route `(a+b)+c ⤳ a+(b+c) ⤳ a+(c+b)`: a genuine
-length-two `Path.trans` chain between distinct expressions. -/
-noncomputable def cRoute2 (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (cAssoc a b c) (cInner a b c)
-
-/-- Three-step route continuing with an outer commutator
-`(a+b)+c ⤳ a+(b+c) ⤳ a+(c+b) ⤳ (c+b)+a`: a genuine length-three `Path.trans`. -/
-noncomputable def cRoute3 (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (cRoute2 a b c) (cComm a (c + b))
-
-/-- An alternative length-two route to a swapped target via the outer commutator
-first: `(a+b)+c ⤳ c+(a+b) ⤳ c+(b+a)`. -/
-noncomputable def cRoute2' (a b c : Nat) : Path ((a + b) + c) (c + (b + a)) :=
-  Path.trans (cComm (a + b) c) (Path.congrArg (fun t => c + t) (cComm a b))
-
-/-- The two-step route cancels with its inverse — a genuine `trans_symm`
-rewrite on a length-two trace, not a decorative reflexive identification. -/
-noncomputable def cRoute2_cancel (a b c : Nat) :
-    RwEq (Path.trans (cRoute2 a b c) (Path.symm (cRoute2 a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (cRoute2 a b c)
-
-/-- Reassociating the three whiskered steps of the length-three route is a
-genuine `trans_assoc` (`rweq_tt`) rewrite between the two bracketings. -/
-noncomputable def cRoute3_assoc (a b c : Nat) :
-    RwEq
-      (Path.trans (Path.trans (cAssoc a b c) (cInner a b c)) (cComm a (c + b)))
-      (Path.trans (cAssoc a b c) (Path.trans (cInner a b c) (cComm a (c + b)))) :=
-  rweq_tt (cAssoc a b c) (cInner a b c) (cComm a (c + b))
-
-/-- Symmetry congruence: the route's inverse-cancellation transports through
-`symm` — a genuine `rweq_symm_congr` on a length-two trace. -/
-noncomputable def cRoute2_symm_congr (a b c : Nat) :
-    RwEq
-      (Path.symm (Path.trans (cRoute2 a b c) (Path.symm (cRoute2 a b c))))
-      (Path.symm (Path.refl ((a + b) + c))) :=
-  rweq_symm_congr (cRoute2_cancel a b c)
-
-/-- Three natural numbers, a path `(a+b)+c ⤳ a+(c+b)`, and its right-unit and inverse laws
-up to `RwEq`.  Despite the name, the record says nothing about a cone, a product or a
-pullback; for those see `PullbackPath.universal_unique`. -/
-structure ConeLawCertificate where
-  /-- First summand. -/
-  a : Nat
-  /-- Second summand. -/
-  b : Nat
-  /-- Third summand. -/
-  c : Nat
-  /-- Two-step reassociation route (a genuine length-two `Path.trans` chain). -/
-  route : Path ((a + b) + c) (a + (c + b))
-  /-- Right-unit law: right-composing with the trivial loop rewrites away. -/
-  rightUnit : RwEq (Path.trans route (Path.refl (a + (c + b)))) route
-  /-- Inverse-cancellation law: `route ⬝ route⁻¹` rewrites to the reflexive loop. -/
-  inverseCancel : RwEq (Path.trans route (Path.symm route)) (Path.refl ((a + b) + c))
-
-/-- The record for three given numbers. -/
-noncomputable def ConeLawCertificate.build (a b c : Nat) : ConeLawCertificate where
-  a := a
-  b := b
-  c := c
-  route := cRoute2 a b c
-  rightUnit := rweq_cmpA_refl_right (cRoute2 a b c)
-  inverseCancel := rweq_cmpA_inv_right (cRoute2 a b c)
-
-/-- The record at the numbers `2, 3, 5`. -/
-noncomputable def coneCertificate_2_3_5 : ConeLawCertificate :=
-  ConeLawCertificate.build 2 3 5
-
-/-- The source endpoint of the concrete route evaluates to `10` — a genuine
-numeric computation over concrete `Nat` data. -/
-theorem coneCertificate_2_3_5_source : ((2 + 3) + 5 : Nat) = 10 := rfl
-
-/-- The target endpoint of the concrete route also evaluates to `10`: the
-two-step route genuinely connects two *distinct* expressions with equal value. -/
-theorem coneCertificate_2_3_5_target : (2 + (5 + 3) : Nat) = 10 := rfl
-
-/-- The concrete route's inverse-cancellation, a genuine `RwEq` on a length-two
-trace at the numbers `2, 3, 5`, carried by the certificate. -/
-noncomputable def coneCertificate_2_3_5_inverseCancel :=
-  coneCertificate_2_3_5.inverseCancel
-
-/-- A `PathLawCertificate` for the concrete associator route at `2, 3, 5`,
-packaging the right-unit and inverse-cancellation `RwEq` laws around the genuine
-(trace-carrying) two-step path. -/
-noncomputable def coneLawCert_2_3_5 :=
-  PathLawCertificate.ofPath (cRoute2 2 3 5)
-
-end ConeCertificate
 
 end ComputationalPaths

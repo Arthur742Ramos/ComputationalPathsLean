@@ -418,64 +418,6 @@ theorem composable_trace_no_unrestricted_based_eliminator
       (emptyComposableTrace a)).mp J
   exact composable_trace_not_contractible a fiberContr
 
-/-! ## Substantive computational-path certificate -/
-
-/-- A genuine arithmetic reassociation step. -/
-noncomputable def metadataAssocPath (x y z : Nat) :
-    Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Nat.add_assoc x y z)
-
-/-- A genuine inner commutation under the context `x + -`. -/
-noncomputable def metadataInnerPath (x y z : Nat) :
-    Path (x + (y + z)) (x + (z + y)) :=
-  Path.congrArg (fun t => x + t) (Path.ofEq (Nat.add_comm y z))
-
-/-- A two-step computational trace: reassociate, then commute the inner
-summands. -/
-noncomputable def metadataTwoStepPath (x y z : Nat) :
-    Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (metadataAssocPath x y z) (metadataInnerPath x y z)
-
-@[simp] theorem metadataTwoStepPath_length (x y z : Nat) :
-    (metadataTwoStepPath x y z).steps.length = 2 := by
-  simp [metadataTwoStepPath, metadataAssocPath, metadataInnerPath,
-    Path.congrArg]
-
-/-- Inverse cancellation of the two-step trace is a genuine `RwEq`
-certificate from the LND_EQ-TRS system. -/
-noncomputable def metadataTwoStep_cancel (x y z : Nat) :
-    RwEq
-      (Path.trans (metadataTwoStepPath x y z)
-        (Path.symm (metadataTwoStepPath x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (metadataTwoStepPath x y z)
-
-/-- Concrete data and nontrivial computational-path evidence packaged for the
-metadata case study. -/
-structure MetadataTraceCertificate where
-  x : Nat
-  y : Nat
-  z : Nat
-  route : Path ((x + y) + z) (x + (z + y))
-  routeLength : route.steps.length = 2
-  cancellation :
-    RwEq (Path.trans route (Path.symm route)) (Path.refl ((x + y) + z))
-
-/-- Build the certificate from the genuine two-step route. -/
-noncomputable def MetadataTraceCertificate.build
-    (x y z : Nat) : MetadataTraceCertificate where
-  x := x
-  y := y
-  z := z
-  route := metadataTwoStepPath x y z
-  routeLength := metadataTwoStepPath_length x y z
-  cancellation := metadataTwoStep_cancel x y z
-
-/-- A concrete certificate used by the companion artifact. -/
-noncomputable def metadataTraceCertificate345 :
-    MetadataTraceCertificate :=
-  MetadataTraceCertificate.build 3 4 5
-
 end MetadataJ
 end Path
 end ComputationalPaths

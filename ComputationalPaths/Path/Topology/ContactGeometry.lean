@@ -31,7 +31,6 @@ A contact structure on a (2n+1)-manifold M is a hyperplane distribution
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Rewrite.PostComposition
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths
 namespace Path
@@ -39,48 +38,6 @@ namespace Topology
 namespace ContactGeometry
 
 universe u v
-
-/-! ## 0. Genuine computational-path primitives
-
-The contact invariants recorded below live in `Int` (Thurston–Bennequin number,
-rotation number, self-linking number, surgery coefficient, Conley–Zehnder index)
-and `Nat` (dimension).  The following primitives turn the arithmetic of that data
-into genuine computational paths — real rewrite traces, not `True` placeholders
-or reflexive stubs — reused throughout to build multi-step `Path.trans` chains and
-non-decorative `RwEq` coherences. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Int` invariants, a
-    genuine single step witnessed by `Int.add_assoc`. -/
-noncomputable def iAssoc (a b c : Int) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Int.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Int` invariants. -/
-noncomputable def iComm (a b : Int) : Path (a + b) (b + a) :=
-  Path.ofEq (Int.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` by congruence in the right
-    slot — a genuine step over the opaque summands. -/
-noncomputable def iInner (a b c : Int) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Int.add_comm b c))
-
-/-- A genuine **two-step** `Int` path: first reassociate `(a + b) + c ⤳ a + (b + c)`,
-    then commute the inner pair `⤳ a + (c + b)`.  Its trace has length two. -/
-noncomputable def iTwoStep (a b c : Int) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (iAssoc a b c) (iInner a b c)
-
-/-- The two-step trace composed with its inverse cancels to the reflexive path —
-    a non-decorative `RwEq` (the `trans_symm` rule) on a length-two trace. -/
-noncomputable def iTwoStep_cancel (a b c : Int) :
-    RwEq (Path.trans (iTwoStep a b c) (Path.symm (iTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (iTwoStep a b c)
-
-/-- Associativity coherence of a three-fold `Int` composite — a genuine use of the
-    `trans_assoc` (`tt`) rewrite relating the two bracketings. -/
-noncomputable def iTriple_assoc {a b c d : Int}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
 
 /-! ## 1. Contact Structures -/
 
@@ -949,8 +906,6 @@ noncomputable def giroux_stabilisation_invariance (gc : GirouxCorrespondence) :
     Path gc.contactStr.dim (2 * gc.contactStr.halfDim + 1) :=
   Path.ofEq gc.contactStr.dim_odd
 
-
-
 /-! ## Computational path expansion: Legendrian rewrites -/
 
 section LegendrianRewrite
@@ -1011,73 +966,6 @@ noncomputable def legendrianRewrite_coherence_rweq {x y z w : LegendrianKnot cs}
   rweq_tt p q r
 
 end LegendrianRewrite
-
-/-! ## Worked example: a concrete Legendrian invariant slice
-
-A fully instantiated example over concrete integers, exhibiting the missing
-"multi-step `Path.trans` over concrete data + non-decorative `RwEq`" content:
-three contact invariants assemble into a total via a genuine two-step
-reassociation trace, whose composition with its inverse collapses to `refl`. -/
-
-/-- A certificate bundling concrete contact-invariant data (`tb`, `rot`, and a
-    third slice) with genuine computational-path evidence: a non-reflexive
-    associativity path assembling the total, a two-step reassociation trace, and
-    a non-decorative inverse-cancel `RwEq`. -/
-structure ContactInvariantCertificate where
-  /-- Thurston–Bennequin contribution. -/
-  tb : Int
-  /-- Rotation contribution. -/
-  rot : Int
-  /-- A third invariant slice (e.g. self-linking correction). -/
-  extra : Int
-  /-- The assembled invariant total (right-nested). -/
-  total : Int
-  /-- The total equals the left-nested slice, witnessed by a genuine
-      (non-reflexive) associativity path. -/
-  total_eq : Path total ((tb + rot) + extra)
-  /-- A genuine **two-step** reassociation of the slice. -/
-  slicePath : Path ((tb + rot) + extra) (tb + (extra + rot))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((tb + rot) + extra))
-
-/-- Build an invariant certificate from three concrete integer contributions. -/
-noncomputable def ContactInvariantCertificate.ofInvariants (a b c : Int) :
-    ContactInvariantCertificate where
-  tb := a
-  rot := b
-  extra := c
-  total := a + (c + b)
-  total_eq := Path.symm (iTwoStep a b c)
-  slicePath := iTwoStep a b c
-  sliceCoh := iTwoStep_cancel a b c
-
-/-- A concrete Legendrian slice with `tb = -6`, `rot = 1`, `extra = 3`
-    (the pattern of a right-handed trefoil's maximal-`tb` Legendrian). -/
-noncomputable def trefoilInvariantCertificate : ContactInvariantCertificate :=
-  ContactInvariantCertificate.ofInvariants (-6) 1 3
-
-/-- The concrete total computes to `-2` (a genuine numeric fact carried by the
-    certificate, not a `True` placeholder). -/
-theorem trefoil_total_value : trefoilInvariantCertificate.total = -2 := by decide
-
-/-- The concrete two-step reassociation trace of the trefoil slice. -/
-noncomputable def trefoil_slice_path :
-    Path (((-6) + 1) + 3) ((-6) + (3 + 1)) :=
-  trefoilInvariantCertificate.slicePath
-
-/-- The trefoil slice coherence: composing the concrete two-step trace with its
-    inverse collapses to `refl` — a non-decorative `RwEq` at concrete data. -/
-noncomputable def trefoil_slice_coherence :
-    RwEq (Path.trans trefoil_slice_path (Path.symm trefoil_slice_path))
-      (Path.refl (((-6) + 1) + 3)) :=
-  trefoilInvariantCertificate.sliceCoh
-
-/-- A two-law `PathLawCertificate` (right-unit and inverse-cancel) for the
-    concrete trefoil slice trace, reusing the shared topology certificate. -/
-noncomputable def trefoil_law_certificate :
-    PathLawCertificate (((-6) + 1) + 3) ((-6) + (3 + 1)) :=
-  PathLawCertificate.ofPath trefoil_slice_path
 
 end ContactGeometry
 end Topology

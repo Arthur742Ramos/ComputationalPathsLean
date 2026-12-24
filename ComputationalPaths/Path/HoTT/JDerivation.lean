@@ -25,7 +25,6 @@ itself, with traces, is not contractible (`centerP_ne_oneStep` and
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths
 namespace Path
@@ -33,7 +32,6 @@ namespace HoTT
 namespace JDerivation
 
 open ComputationalPaths.Path
-open ComputationalPaths.Path.Topology
 
 universe u v w
 
@@ -789,181 +787,6 @@ theorem section_center_roundtrip {a : A} (C : BasedPathSpace a → Sort v)
 theorem center_section_roundtrip {a : A} (C : BasedPathSpace a → Sort v)
     (c : C (center a)) :
     center_from_section C (section_from_center C c) = c := rfl
-
-/-! ========================================================================
-    § 26. GENUINE COMPUTATIONAL PATHS: BASED PATHS OVER CONCRETE DATA
-
-    The sections above work at the level of Lean's `Prop`-valued `Eq`, where
-    proof-irrelevance trivialises every 2-cell.  The genuine computational-paths
-    content of the J-story lives one level down, in the *trace-carrying* `Path`
-    structure: the J-eliminator is transport along a based path, and a based
-    path over real data is a genuine multi-step rewrite between **syntactically
-    distinct** expressions — never an `X = X` stub, never a `Subsingleton.elim`
-    on a `.proof` field.
-
-    Here we realise based paths concretely over `Nat`/`Int`, build multi-step
-    `Path.trans` chains between distinct arithmetic expressions, and certify the
-    LND_EQ-TRS 2-cell laws (inverse, associativity, unit, symmetry-congruence)
-    as non-decorative `RwEq` derivations, culminating in a coherence certificate
-    instantiated at concrete numbers.
-    ======================================================================== -/
-
-/-- Based associator path from the basepoint `(a+b)+c`, witnessed by
-`Nat.add_assoc`.  For abstract `a b c` the endpoints `(a+b)+c` and `a+(b+c)`
-are genuinely distinct — a real rewrite step, not reflexivity. -/
-noncomputable def basedAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Based commutator path `a+b ⤳ b+a`, witnessed by `Nat.add_comm`. -/
-noncomputable def basedComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutator threaded through the context `fun t => a + t`, obtained by
-`Path.congrArg` on the genuine sub-path `basedComm b c`.  This is congruence of
-a computational path, not an `Eq`-level trick. -/
-noncomputable def basedInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.congrArg (fun t => a + t) (basedComm b c)
-
-/-- **Two-step based path** `(a+b)+c ⤳ a+(b+c) ⤳ a+(c+b)`: a genuine length-two
-`Path.trans` chain between distinct expressions (reassociate, then swap the
-inner pair). -/
-noncomputable def basedReassoc (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (basedAssoc a b c) (basedInner a b c)
-
-/-- **Three-step based path** extending `basedReassoc` by an outer commutation
-`a+(c+b) ⤳ (c+b)+a`: a genuine length-three `Path.trans` chain. -/
-noncomputable def basedReassoc3 (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (basedReassoc a b c) (basedComm a (c + b))
-
-/-- The based-reassociation path composed with its inverse cancels to the
-reflexive path — a genuine `trans_symm` (`rweq_cmpA_inv_right`) 2-cell on a
-length-two trace, not a decorative reflexivity. -/
-noncomputable def basedReassoc_cancel (a b c : Nat) :
-    RwEq (Path.trans (basedReassoc a b c) (Path.symm (basedReassoc a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (basedReassoc a b c)
-
-/-- Inverse cancellation on the other side — a genuine `symm_trans`
-(`rweq_cmpA_inv_left`) 2-cell. -/
-noncomputable def basedReassoc_cancel_left (a b c : Nat) :
-    RwEq (Path.trans (Path.symm (basedReassoc a b c)) (basedReassoc a b c))
-      (Path.refl (a + (c + b))) :=
-  rweq_cmpA_inv_left (basedReassoc a b c)
-
-/-- Double inversion of the based associator is a genuine `symm_symm`
-(`rweq_ss`) rewrite, not a reflexive stub. -/
-noncomputable def basedAssoc_double_symm (a b c : Nat) :
-    RwEq (Path.symm (Path.symm (basedAssoc a b c))) (basedAssoc a b c) :=
-  rweq_ss (basedAssoc a b c)
-
-/-- Reassociating the length-three trace is a genuine `trans_assoc` (`rweq_tt`)
-rewrite between the two bracketings of the composite. -/
-noncomputable def basedReassoc3_assoc (a b c : Nat) :
-    RwEq
-      (Path.trans (Path.trans (basedAssoc a b c) (basedInner a b c))
-        (basedComm a (c + b)))
-      (Path.trans (basedAssoc a b c)
-        (Path.trans (basedInner a b c) (basedComm a (c + b)))) :=
-  rweq_tt (basedAssoc a b c) (basedInner a b c) (basedComm a (c + b))
-
-/-- Right unit law for the reassociation composite — a genuine
-`trans_refl_right` (`rweq_cmpA_refl_right`) 2-cell. -/
-noncomputable def basedReassoc_unitR (a b c : Nat) :
-    RwEq (Path.trans (basedReassoc a b c) (Path.refl (a + (c + b))))
-      (basedReassoc a b c) :=
-  rweq_cmpA_refl_right (basedReassoc a b c)
-
-/-- Symmetry-congruence: the inverse-cancellation 2-cell transports through
-`symm` — a genuine `rweq_symm_congr` on a length-two trace. -/
-noncomputable def basedReassoc_symm_congr (a b c : Nat) :
-    RwEq
-      (Path.symm (Path.trans (basedReassoc a b c) (Path.symm (basedReassoc a b c))))
-      (Path.symm (Path.refl ((a + b) + c))) :=
-  rweq_symm_congr (basedReassoc_cancel a b c)
-
-/-- Left `trans`-congruence: whiskering the inverse-cancellation 2-cell by a
-further loop `q` — a genuine `rweq_trans_congr_left`. -/
-noncomputable def basedReassoc_trans_congr (a b c : Nat)
-    (q : Path ((a + b) + c) ((a + b) + c)) :
-    RwEq
-      (Path.trans
-        (Path.trans (basedReassoc a b c) (Path.symm (basedReassoc a b c))) q)
-      (Path.trans (Path.refl ((a + b) + c)) q) :=
-  rweq_trans_congr_left q (basedReassoc_cancel a b c)
-
-/-- The J-transport of §4 applied to a genuine trace-carrying based path agrees
-with `Path.transport` along it: the J-eliminator's action is exactly transport
-over the computational path, now witnessed on real data. -/
-theorem basedReassoc_J_transport {B : Nat → Sort v} (a b c : Nat)
-    (x : B ((a + b) + c)) :
-    J_transport (basedReassoc a b c).proof x = transport (basedReassoc a b c) x :=
-  J_transport_eq_path_transport (basedReassoc a b c) x
-
-/-! ### An `Int` based path (both endpoints vary as distinct expressions) -/
-
-/-- A based path over `Int`: `(a+b)+c ⤳ a+(b+c) ⤳ a+(c+b)`, a genuine two-step
-`Path.trans` chain over the integers. -/
-noncomputable def basedReassocInt (a b c : Int) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans
-    (Path.ofEq (Int.add_assoc a b c))
-    (Path.congrArg (fun t => a + t) (Path.ofEq (Int.add_comm b c)))
-
-/-- The integer based path cancels with its inverse — a genuine non-decorative
-`RwEq`. -/
-noncomputable def basedReassocInt_cancel (a b c : Int) :
-    RwEq (Path.trans (basedReassocInt a b c) (Path.symm (basedReassocInt a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (basedReassocInt a b c)
-
-/-! ### A coherence certificate instantiated at concrete numbers -/
-
-/-- A coherence certificate bundling a based path over concrete `Nat` data with
-its genuine multi-step trace and non-decorative `RwEq` 2-cell witnesses.  This
-replaces any `True`/`Subsingleton` placeholder with real path evidence. -/
-structure BasedPathCertificate where
-  /-- First summand of the basepoint. -/
-  a : Nat
-  /-- Second summand. -/
-  b : Nat
-  /-- Third summand. -/
-  c : Nat
-  /-- The based path (a genuine length-two `Path.trans` chain). -/
-  route : Path ((a + b) + c) (a + (c + b))
-  /-- Inverse-cancellation 2-cell — a genuine `trans_symm` `RwEq`. -/
-  routeCancel : RwEq (Path.trans route (Path.symm route)) (Path.refl ((a + b) + c))
-  /-- Right-unit 2-cell — a genuine `trans_refl_right` `RwEq`. -/
-  routeUnit : RwEq (Path.trans route (Path.refl (a + (c + b)))) route
-
-/-- Build a certificate from three concrete summands. -/
-noncomputable def BasedPathCertificate.build (a b c : Nat) : BasedPathCertificate where
-  a := a
-  b := b
-  c := c
-  route := basedReassoc a b c
-  routeCancel := basedReassoc_cancel a b c
-  routeUnit := basedReassoc_unitR a b c
-
-/-- The based-path coherence certificate at the concrete numbers `2, 3, 5`. -/
-noncomputable def basedPathCertificate235 : BasedPathCertificate :=
-  BasedPathCertificate.build 2 3 5
-
-/-- The two endpoints of the concrete route are the syntactically distinct
-expressions `(2+3)+5` and `2+(5+3)`, which a genuine numeric computation
-identifies (both reduce to `10`).  This is real content carried by the path,
-not a `True` placeholder or an `X = X` reflexivity. -/
-theorem basedPathCertificate235_target :
-    ((2 + 3) + 5 : Nat) = 2 + (5 + 3) := rfl
-
-/-- The concrete route's inverse-cancellation 2-cell, a genuine `RwEq` on a
-length-two trace at the numbers `2, 3, 5`. -/
-noncomputable def basedPathCertificate235_cancel :=
-  basedPathCertificate235.routeCancel
-
-/-- A `PathLawCertificate` (from the shared topology certificates) for the based
-associator law at the concrete atoms `2, 3, 5`, packaging the right-unit and
-inverse-cancellation `RwEq` laws around a genuine trace-carrying path. -/
-noncomputable def basedAssocLawCertificate235 :=
-  PathLawCertificate.ofPath (basedReassoc 2 3 5)
 
 end JDerivation
 end HoTT
