@@ -1,18 +1,22 @@
 /-
   ComputationalPaths.Path.Rewriting.NominalRewriteDeep
-  Nominal Rewriting and Alpha-Equivalence via Computational Paths
+  Nominal terms: names, permutations, freshness and alpha-equivalence
 
-  Topics:
-  - Names/atoms, permutations on names, swapping
-  - Nominal sets: finitely supported elements
-  - Alpha-equivalence as Path (two terms related by name permutation)
-  - Nominal terms with binders, freshness conditions
-  - Nominal substitution, capture-avoiding
-  - Nominal rewrite rules: l → r modulo alpha
-  - Nominal unification
-  - Equivariance: rewrite steps preserved by permutation — congrArg
-  - Freshness lemmas as Path witnesses
-  - Alpha-equivalence groupoid: refl/trans/symm
+  Terms are built from atoms (names), variables, application and abstraction of
+  a name. A permutation is a list of swaps of two names and acts on all names in
+  a term, bound ones too.
+
+  - permutations: composition, inverse, the action on terms, depth and size
+  - freshness, and its invariance under permutations
+  - `AlphaEq`: alpha-equivalence, defined with swaps; it is an equivalence
+    relation, preserved by permutations, and preserves freshness
+  - `substAtom` replaces names without renaming binders, so it captures and does
+    not respect `AlphaEq`
+  - one-hole contexts, plugging, composition and the action of permutations
+
+  A variable `var n` is a constant: permutations fix it, and there are no
+  suspended permutations. Unification, matching and rewriting modulo alpha are
+  not treated.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -22,7 +26,7 @@ namespace ComputationalPaths.NominalRewriteDeep
 open ComputationalPaths
 
 -- ==========================================
--- Section 1: Names / Atoms
+-- Section 1: Names and permutations
 -- ==========================================
 
 abbrev Atom := Nat
@@ -34,22 +38,62 @@ deriving DecidableEq, Repr
 
 abbrev Perm := List Swap
 
-noncomputable def applySwap (s : Swap) (x : Atom) : Atom :=
+def applySwap (s : Swap) (x : Atom) : Atom :=
   if x = s.a then s.b
   else if x = s.b then s.a
   else x
 
-noncomputable def applyPerm (pi : Perm) (x : Atom) : Atom :=
+def applyPerm (pi : Perm) (x : Atom) : Atom :=
   pi.foldl (fun acc s => applySwap s acc) x
 
-noncomputable def idPerm : Perm := []
+def idPerm : Perm := []
 
-noncomputable def composePerm (pi1 pi2 : Perm) : Perm := pi1 ++ pi2
+def composePerm (pi1 pi2 : Perm) : Perm := pi1 ++ pi2
 
-noncomputable def inversePerm (pi : Perm) : Perm := pi.reverse
+def inversePerm (pi : Perm) : Perm := pi.reverse
+
+theorem applySwap_invol (s : Swap) (x : Atom) :
+    applySwap s (applySwap s x) = x := by
+  unfold applySwap
+  split <;> split <;> simp_all <;> omega
+
+theorem applyPerm_compose (pi1 pi2 : Perm) (x : Atom) :
+    applyPerm (composePerm pi1 pi2) x = applyPerm pi2 (applyPerm pi1 x) := by
+  simp [composePerm, applyPerm, List.foldl_append]
+
+theorem applyPerm_inverse (pi : Perm) (x : Atom) :
+    applyPerm (inversePerm pi) (applyPerm pi x) = x := by
+  induction pi generalizing x with
+  | nil => rfl
+  | cons s pi ih =>
+    have h : applyPerm (inversePerm (s :: pi)) (applyPerm (s :: pi) x) =
+        applySwap s (applyPerm (inversePerm pi) (applyPerm pi (applySwap s x))) := by
+      simp [inversePerm, applyPerm, List.foldl_append]
+    rw [h, ih, applySwap_invol]
+
+theorem applyPerm_injective (pi : Perm) {x y : Atom}
+    (h : applyPerm pi x = applyPerm pi y) : x = y := by
+  have := _root_.congrArg (applyPerm (inversePerm pi)) h
+  rwa [applyPerm_inverse, applyPerm_inverse] at this
+
+/-- A permutation conjugates a swap to the swap of the images. -/
+theorem applyPerm_swap_conj (pi : Perm) (a b x : Atom) :
+    applyPerm pi (applySwap ⟨a, b⟩ x) =
+      applySwap ⟨applyPerm pi a, applyPerm pi b⟩ (applyPerm pi x) := by
+  have inj : ∀ y, applyPerm pi x = applyPerm pi y ↔ x = y :=
+    fun y => ⟨applyPerm_injective pi, fun h => by rw [h]⟩
+  unfold applySwap
+  simp only [inj]
+  split
+  · rfl
+  · split <;> rfl
+
+theorem applySwap_comm (a b x : Atom) : applySwap ⟨a, b⟩ x = applySwap ⟨b, a⟩ x := by
+  unfold applySwap
+  split <;> split <;> simp_all
 
 -- ==========================================
--- Section 2: Nominal Terms
+-- Section 2: Nominal terms
 -- ==========================================
 
 inductive NomTerm where
@@ -60,49 +104,13 @@ inductive NomTerm where
   | unit : NomTerm
 deriving DecidableEq, Repr
 
-noncomputable def permTerm (pi : Perm) : NomTerm → NomTerm
+def permTerm (pi : Perm) : NomTerm → NomTerm
   | NomTerm.atom a   => NomTerm.atom (applyPerm pi a)
   | NomTerm.var n    => NomTerm.var n
   | NomTerm.app t u  => NomTerm.app (permTerm pi t) (permTerm pi u)
   | NomTerm.abs a t  => NomTerm.abs (applyPerm pi a) (permTerm pi t)
   | NomTerm.unit     => NomTerm.unit
 
-noncomputable def freeAtoms : NomTerm → List Atom
-  | NomTerm.atom a   => [a]
-  | NomTerm.var _    => []
-  | NomTerm.app t u  => freeAtoms t ++ freeAtoms u
-  | NomTerm.abs a t  => (freeAtoms t).filter (· != a)
-  | NomTerm.unit     => []
-
-noncomputable def isFresh (a : Atom) (t : NomTerm) : Prop :=
-  a ∉ freeAtoms t
-
-noncomputable instance {a : Atom} {t : NomTerm} : Decidable (isFresh a t) :=
-  inferInstanceAs (Decidable (a ∉ freeAtoms t))
-
--- ==========================================
--- Section 3: Swap Involution
--- ==========================================
-
--- Theorem 1
-theorem applySwap_invol (s : Swap) (x : Atom) :
-    applySwap s (applySwap s x) = x := by
-  unfold applySwap
-  split <;> split <;> simp_all <;> omega
-
--- Theorem 2: Path witness for swap involution
-noncomputable def swapInvolPath (s : Swap) (x : Atom) :
-    Path (applySwap s (applySwap s x)) x :=
-  Path.mk [] (applySwap_invol s x)
-
--- ==========================================
--- Section 4: Perm Identity
--- ==========================================
-
--- Theorem 3
-theorem applyPerm_id (x : Atom) : applyPerm idPerm x = x := rfl
-
--- Theorem 4
 theorem permTerm_id (t : NomTerm) : permTerm idPerm t = t := by
   induction t with
   | atom a => simp [permTerm, idPerm, applyPerm]
@@ -111,25 +119,6 @@ theorem permTerm_id (t : NomTerm) : permTerm idPerm t = t := by
   | abs a t ih => simp [permTerm, idPerm, applyPerm]; exact ih
   | unit => rfl
 
--- Theorem 5: Path for identity permutation
-noncomputable def permTermIdPath (t : NomTerm) : Path (permTerm idPerm t) t :=
-  Path.mk [] (permTerm_id t)
-
--- ==========================================
--- Section 5: Perm Composition
--- ==========================================
-
--- Theorem 6
-theorem applyPerm_compose (pi1 pi2 : Perm) (x : Atom) :
-    applyPerm (composePerm pi1 pi2) x = applyPerm pi2 (applyPerm pi1 x) := by
-  simp [composePerm, applyPerm, List.foldl_append]
-
--- Theorem 7: Path for perm composition on atoms
-noncomputable def permComposeAtomPath (pi1 pi2 : Perm) (x : Atom) :
-    Path (applyPerm (composePerm pi1 pi2) x) (applyPerm pi2 (applyPerm pi1 x)) :=
-  Path.mk [] (applyPerm_compose pi1 pi2 x)
-
--- Theorem 8
 theorem permTerm_compose (pi1 pi2 : Perm) (t : NomTerm) :
     permTerm (composePerm pi1 pi2) t = permTerm pi2 (permTerm pi1 t) := by
   induction t with
@@ -139,117 +128,99 @@ theorem permTerm_compose (pi1 pi2 : Perm) (t : NomTerm) :
   | abs a t ih => simp [permTerm, applyPerm_compose, ih]
   | unit => rfl
 
--- Theorem 9: Path for composition on terms
-noncomputable def permTermComposePath (pi1 pi2 : Perm) (t : NomTerm) :
+/-- The composition law on terms as a path. -/
+def permTermComposePath (pi1 pi2 : Perm) (t : NomTerm) :
     Path (permTerm (composePerm pi1 pi2) t) (permTerm pi2 (permTerm pi1 t)) :=
   Path.mk [] (permTerm_compose pi1 pi2 t)
 
--- ==========================================
--- Section 6: Perm distribution on constructors
--- ==========================================
+/-- Permutations with the same action on names act in the same way on terms. -/
+theorem permTerm_congr {pi rho : Perm} (h : ∀ x, applyPerm pi x = applyPerm rho x)
+    (t : NomTerm) : permTerm pi t = permTerm rho t := by
+  induction t with
+  | atom a => simp [permTerm, h]
+  | var _ => rfl
+  | app t u iht ihu => simp [permTerm, iht, ihu]
+  | abs a t ih => simp [permTerm, h, ih]
+  | unit => rfl
 
--- Theorem 10
-theorem permTerm_app (pi : Perm) (t u : NomTerm) :
-    permTerm pi (NomTerm.app t u) = NomTerm.app (permTerm pi t) (permTerm pi u) := rfl
-
--- Theorem 11
-theorem permTerm_abs (pi : Perm) (a : Atom) (t : NomTerm) :
-    permTerm pi (NomTerm.abs a t) = NomTerm.abs (applyPerm pi a) (permTerm pi t) := rfl
-
--- Theorem 12
-theorem permTerm_unit (pi : Perm) : permTerm pi NomTerm.unit = NomTerm.unit := rfl
-
--- Theorem 13
-theorem permTerm_var (pi : Perm) (n : Nat) : permTerm pi (NomTerm.var n) = NomTerm.var n := rfl
-
--- ==========================================
--- Section 7: Equivariance via congrArg
--- ==========================================
-
--- Def 14: Equivariant path
-noncomputable def equivariantPath (pi : Perm) {t u : NomTerm} (p : Path t u) :
-    Path (permTerm pi t) (permTerm pi u) :=
-  Path.congrArg (permTerm pi) p
-
--- Theorem 15: Equivariance respects transitivity
-theorem equivariantTrans (pi : Perm) {t u v : NomTerm}
-    (p : Path t u) (q : Path u v) :
-    equivariantPath pi (Path.trans p q) =
-    Path.trans (equivariantPath pi p) (equivariantPath pi q) :=
-  Path.congrArg_trans (permTerm pi) p q
-
--- Theorem 16: Equivariance respects symmetry
-theorem equivariantSymm (pi : Perm) {t u : NomTerm} (p : Path t u) :
-    equivariantPath pi (Path.symm p) =
-    Path.symm (equivariantPath pi p) :=
-  Path.congrArg_symm (permTerm pi) p
+/-- Swapping the same two names twice does nothing, in either order. -/
+theorem permTerm_swap_swap (a b : Atom) (t : NomTerm) :
+    permTerm [⟨a, b⟩] (permTerm [⟨b, a⟩] t) = t := by
+  rw [← permTerm_compose]
+  refine (permTerm_congr (rho := idPerm) (fun x => ?_) t).trans (permTerm_id t)
+  show applySwap ⟨a, b⟩ (applySwap ⟨b, a⟩ x) = x
+  rw [applySwap_comm b a, applySwap_invol]
 
 -- ==========================================
--- Section 8: Alpha-Equivalence Groupoid
+-- Section 3: Depth and size
 -- ==========================================
 
--- Def 17
-noncomputable def alphaRefl (t : NomTerm) : Path t t := Path.refl t
+def depth : NomTerm → Nat
+  | NomTerm.atom _   => 0
+  | NomTerm.var _    => 0
+  | NomTerm.app t u  => 1 + max (depth t) (depth u)
+  | NomTerm.abs _ t  => 1 + depth t
+  | NomTerm.unit     => 0
 
--- Def 18
-noncomputable def alphaSymm {t u : NomTerm} (p : Path t u) : Path u t := Path.symm p
+def termSize : NomTerm → Nat
+  | NomTerm.atom _   => 1
+  | NomTerm.var _    => 1
+  | NomTerm.app t u  => 1 + termSize t + termSize u
+  | NomTerm.abs _ t  => 1 + termSize t
+  | NomTerm.unit     => 1
 
--- Def 19
-noncomputable def alphaTrans {t u v : NomTerm} (p : Path t u) (q : Path u v) : Path t v :=
-  Path.trans p q
+theorem depth_perm (pi : Perm) (t : NomTerm) :
+    depth (permTerm pi t) = depth t := by
+  induction t with
+  | atom _ => rfl
+  | var _ => rfl
+  | app t u iht ihu => simp [permTerm, depth, iht, ihu]
+  | abs _ t ih => simp [permTerm, depth, ih]
+  | unit => rfl
 
--- Theorem 20: Associativity
-theorem alphaTransAssoc {t u v w : NomTerm}
-    (p : Path t u) (q : Path u v) (r : Path v w) :
-    Path.trans (Path.trans p q) r = Path.trans p (Path.trans q r) :=
-  Path.trans_assoc p q r
-
--- Theorem 21: Left unit
-theorem alphaTransReflLeft {t u : NomTerm} (p : Path t u) :
-    Path.trans (Path.refl t) p = p :=
-  Path.trans_refl_left p
-
--- Theorem 22: Right unit
-theorem alphaTransReflRight {t u : NomTerm} (p : Path t u) :
-    Path.trans p (Path.refl u) = p :=
-  Path.trans_refl_right p
-
--- Theorem 23: symm of symm
-theorem alphaSymmSymm {t u : NomTerm} (p : Path t u) :
-    Path.symm (Path.symm p) = p :=
-  Path.symm_symm p
-
--- Theorem 24: symm distributes over trans
-theorem alphaSymmTrans {t u v : NomTerm} (p : Path t u) (q : Path u v) :
-    Path.symm (Path.trans p q) = Path.trans (Path.symm q) (Path.symm p) :=
-  Path.symm_trans p q
+theorem size_perm (pi : Perm) (t : NomTerm) :
+    termSize (permTerm pi t) = termSize t := by
+  induction t with
+  | atom _ => rfl
+  | var _ => rfl
+  | app t u iht ihu => simp [permTerm, termSize, iht, ihu]
+  | abs _ t ih => simp [permTerm, termSize, ih]
+  | unit => rfl
 
 -- ==========================================
--- Section 9: Freshness Conditions
+-- Section 4: Free atoms and freshness
 -- ==========================================
 
--- Theorem 25
+def freeAtoms : NomTerm → List Atom
+  | NomTerm.atom a   => [a]
+  | NomTerm.var _    => []
+  | NomTerm.app t u  => freeAtoms t ++ freeAtoms u
+  | NomTerm.abs a t  => (freeAtoms t).filter (· != a)
+  | NomTerm.unit     => []
+
+def isFresh (a : Atom) (t : NomTerm) : Prop :=
+  a ∉ freeAtoms t
+
+instance {a : Atom} {t : NomTerm} : Decidable (isFresh a t) :=
+  inferInstanceAs (Decidable (a ∉ freeAtoms t))
+
 theorem fresh_unit (a : Atom) : isFresh a NomTerm.unit := by
   simp [isFresh, freeAtoms]
 
--- Theorem 26
 theorem fresh_var (a : Atom) (n : Nat) : isFresh a (NomTerm.var n) := by
   simp [isFresh, freeAtoms]
 
--- Theorem 27
 theorem fresh_app (a : Atom) (t u : NomTerm)
     (ht : isFresh a t) (hu : isFresh a u) :
     isFresh a (NomTerm.app t u) := by
   simp [isFresh, freeAtoms] at *
   exact ⟨ht, hu⟩
 
--- Theorem 28
 theorem fresh_abs_same (a : Atom) (t : NomTerm) :
     isFresh a (NomTerm.abs a t) := by
   unfold isFresh freeAtoms
   simp [List.mem_filter]
 
--- Theorem 29
 theorem fresh_abs_diff (a b : Atom) (t : NomTerm)
     (_hab : a ≠ b) (ht : isFresh a t) :
     isFresh a (NomTerm.abs b t) := by
@@ -257,11 +228,258 @@ theorem fresh_abs_diff (a b : Atom) (t : NomTerm)
   simp [List.mem_filter]
   intro h; exact absurd h ht
 
+theorem fresh_abs_iff (c a : Atom) (t : NomTerm) :
+    isFresh c (NomTerm.abs a t) ↔ c = a ∨ isFresh c t := by
+  by_cases h : c = a <;> simp [isFresh, freeAtoms, h]
+
+theorem freeAtoms_perm (pi : Perm) (t : NomTerm) :
+    freeAtoms (permTerm pi t) = (freeAtoms t).map (applyPerm pi) := by
+  induction t with
+  | atom a => rfl
+  | var _ => rfl
+  | app t u iht ihu => simp [permTerm, freeAtoms, iht, ihu]
+  | abs a t ih =>
+    have h : ((fun x => x != applyPerm pi a) ∘ applyPerm pi) = (fun x => x != a) := by
+      funext x
+      by_cases hx : x = a
+      · simp [hx]
+      · have : applyPerm pi x ≠ applyPerm pi a := fun h => hx (applyPerm_injective pi h)
+        show (applyPerm pi x != applyPerm pi a) = (x != a)
+        rw [bne_iff_ne.mpr this, bne_iff_ne.mpr hx]
+    simp [permTerm, freeAtoms, ih, List.filter_map, h]
+  | unit => rfl
+
+/-- Freshness is preserved and reflected by permutations. -/
+theorem isFresh_perm (pi : Perm) (a : Atom) (t : NomTerm) :
+    isFresh (applyPerm pi a) (permTerm pi t) ↔ isFresh a t := by
+  unfold isFresh
+  rw [freeAtoms_perm]
+  refine not_congr ⟨fun h => ?_, List.mem_map_of_mem⟩
+  obtain ⟨x, hx, he⟩ := List.mem_map.mp h
+  exact applyPerm_injective pi he ▸ hx
+
 -- ==========================================
--- Section 10: Nominal Substitution
+-- Section 5: Alpha-equivalence
 -- ==========================================
 
-noncomputable def substAtom (t : NomTerm) (a b : Atom) : NomTerm :=
+/-- Alpha-equivalence. Abstractions of different names `a` and `b` are related
+if `a` is fresh for the body under `b` and the bodies agree after swapping the
+two names in one of them. -/
+inductive AlphaEq : NomTerm → NomTerm → Prop
+  | atom (a : Atom) : AlphaEq (.atom a) (.atom a)
+  | var (n : Nat) : AlphaEq (.var n) (.var n)
+  | unit : AlphaEq .unit .unit
+  | app {t t' u u' : NomTerm} : AlphaEq t t' → AlphaEq u u' →
+      AlphaEq (.app t u) (.app t' u')
+  | abs (a : Atom) {t u : NomTerm} : AlphaEq t u → AlphaEq (.abs a t) (.abs a u)
+  | absDiff {a b : Atom} {t u : NomTerm} : a ≠ b → isFresh a u →
+      AlphaEq t (permTerm [⟨a, b⟩] u) → AlphaEq (.abs a t) (.abs b u)
+
+namespace AlphaEq
+
+theorem refl : ∀ t : NomTerm, AlphaEq t t
+  | .atom a => .atom a
+  | .var n => .var n
+  | .unit => .unit
+  | .app t u => .app (refl t) (refl u)
+  | .abs a t => .abs a (refl t)
+
+/-- Permutations preserve alpha-equivalence. -/
+theorem perm (pi : Perm) {t u : NomTerm} (h : AlphaEq t u) :
+    AlphaEq (permTerm pi t) (permTerm pi u) := by
+  induction h with
+  | atom a => exact .atom _
+  | var n => exact .var n
+  | unit => exact .unit
+  | app _ _ ih1 ih2 => exact .app ih1 ih2
+  | abs a _ ih => exact .abs _ ih
+  | @absDiff a b t u hab hf _ ih =>
+    refine .absDiff (fun h => hab (applyPerm_injective pi h))
+      ((isFresh_perm pi a u).mpr hf) ?_
+    have e : permTerm pi (permTerm [⟨a, b⟩] u) =
+        permTerm [⟨applyPerm pi a, applyPerm pi b⟩] (permTerm pi u) := by
+      rw [← permTerm_compose, ← permTerm_compose]
+      refine permTerm_congr (fun x => ?_) u
+      rw [applyPerm_compose, applyPerm_compose]
+      exact applyPerm_swap_conj pi a b x
+    rwa [e] at ih
+
+/-- Alpha-equivalent terms have the same fresh names. -/
+theorem fresh_iff {t u : NomTerm} (h : AlphaEq t u) (c : Atom) :
+    isFresh c t ↔ isFresh c u := by
+  induction h generalizing c with
+  | atom a => rfl
+  | var n => rfl
+  | unit => rfl
+  | app _ _ ih1 ih2 =>
+    have h1 := ih1 c
+    have h2 := ih2 c
+    simp only [isFresh, freeAtoms, List.mem_append, not_or] at h1 h2 ⊢
+    rw [h1, h2]
+  | abs a _ ih => rw [fresh_abs_iff, fresh_abs_iff, ih c]
+  | @absDiff a b t u hab hf _ ih =>
+    have hsw : ∀ d, isFresh (applySwap ⟨a, b⟩ d) (permTerm [⟨a, b⟩] u) ↔ isFresh d u :=
+      fun d => isFresh_perm [⟨a, b⟩] d u
+    rw [fresh_abs_iff, fresh_abs_iff, ih c]
+    by_cases hca : c = a
+    · subst hca
+      exact ⟨fun _ => Or.inr hf, fun _ => Or.inl rfl⟩
+    by_cases hcb : c = b
+    · subst hcb
+      have e : applySwap ⟨a, c⟩ a = c := by simp [applySwap]
+      have := hsw a
+      rw [e] at this
+      exact ⟨fun _ => Or.inl rfl, fun _ => Or.inr (this.mpr hf)⟩
+    have e : applySwap ⟨a, b⟩ c = c := by simp [applySwap, hca, hcb]
+    have := hsw c
+    rw [e] at this
+    simp only [hca, hcb, false_or, this]
+
+theorem symm {t u : NomTerm} (h : AlphaEq t u) : AlphaEq u t := by
+  induction h with
+  | atom a => exact .atom a
+  | var n => exact .var n
+  | unit => exact .unit
+  | app _ _ ih1 ih2 => exact .app ih1 ih2
+  | abs a _ ih => exact .abs a ih
+  | @absDiff a b t u hab hf h ih =>
+    refine .absDiff (Ne.symm hab) ?_ ?_
+    · -- `b` is fresh for `t` because `a` is fresh for `u`
+      rw [h.fresh_iff b]
+      have e : applySwap ⟨a, b⟩ a = b := by simp [applySwap]
+      have := (isFresh_perm [⟨a, b⟩] a u).mpr hf
+      rwa [show applyPerm [⟨a, b⟩] a = b from e] at this
+    · have h' := ih.perm [⟨b, a⟩]
+      rwa [permTerm_swap_swap] at h'
+
+/-- Permutations that agree on the free names of a term give alpha-equivalent
+results. -/
+theorem perm_of_agree (t : NomTerm) : ∀ pi rho : Perm,
+    (∀ x ∈ freeAtoms t, applyPerm pi x = applyPerm rho x) →
+    AlphaEq (permTerm pi t) (permTerm rho t) := by
+  induction t with
+  | atom a =>
+    intro pi rho h
+    simp only [permTerm, h a (by simp [freeAtoms])]
+    exact .atom _
+  | var n => intro _ _ _; exact .var n
+  | unit => intro _ _ _; exact .unit
+  | app t u iht ihu =>
+    intro pi rho h
+    exact .app (iht pi rho fun x hx => h x (List.mem_append_left _ hx))
+      (ihu pi rho fun x hx => h x (List.mem_append_right _ hx))
+  | abs d s ih =>
+    intro pi rho h
+    have h' : ∀ x ∈ freeAtoms s, x ≠ d → applyPerm pi x = applyPerm rho x :=
+      fun x hx hne => h x (by simp [freeAtoms, hx, hne])
+    by_cases hd : applyPerm pi d = applyPerm rho d
+    · simp only [permTerm, hd]
+      refine .abs _ (ih pi rho fun x hx => ?_)
+      by_cases hxd : x = d
+      · rw [hxd, hd]
+      · exact h' x hx hxd
+    · refine .absDiff hd ?_ ?_
+      · intro hm
+        rw [freeAtoms_perm] at hm
+        obtain ⟨x, hx, he⟩ := List.mem_map.mp hm
+        by_cases hxd : x = d
+        · exact hd (by rw [← he, hxd])
+        · exact hxd (applyPerm_injective pi ((h' x hx hxd).trans he))
+      · rw [← permTerm_compose]
+        refine ih _ _ fun x hx => ?_
+        rw [applyPerm_compose]
+        show _ = applySwap ⟨applyPerm pi d, applyPerm rho d⟩ (applyPerm rho x)
+        by_cases hxd : x = d
+        · rw [hxd]
+          unfold applySwap
+          rw [if_neg (Ne.symm hd), if_pos rfl]
+        · have h1 : applyPerm rho x ≠ applyPerm pi d := fun e =>
+            hxd (applyPerm_injective pi ((h' x hx hxd).trans e))
+          have h2 : applyPerm rho x ≠ applyPerm rho d := fun e =>
+            hxd (applyPerm_injective rho e)
+          simp [applySwap, h1, h2, h' x hx hxd]
+
+private theorem trans_aux (n : Nat) : ∀ t : NomTerm, termSize t = n →
+    ∀ u v, AlphaEq t u → AlphaEq u v → AlphaEq t v := by
+  induction n using Nat.strongRecOn with
+  | ind n IH =>
+    intro t hn u v htu huv
+    have ih : ∀ s : NomTerm, termSize s < n → ∀ u v, AlphaEq s u → AlphaEq u v →
+        AlphaEq s v := fun s hs => IH _ hs s rfl
+    cases htu with
+    | atom a => exact huv
+    | var k => exact huv
+    | unit => exact huv
+    | @app t1 t1' t2 t2' h1 h2 =>
+      cases huv with
+      | app k1 k2 =>
+        exact .app (ih t1 (by simp [termSize] at hn; omega) _ _ h1 k1)
+          (ih t2 (by simp [termSize] at hn; omega) _ _ h2 k2)
+    | @abs a t1 u1 h1 =>
+      have hs : termSize t1 < n := by simp [termSize] at hn; omega
+      cases huv with
+      | abs _ k => exact .abs a (ih t1 hs _ _ h1 k)
+      | absDiff hac hf k => exact .absDiff hac hf (ih t1 hs _ _ h1 k)
+    | @absDiff a b t1 u1 hab hf h1 =>
+      have hs : termSize t1 < n := by simp [termSize] at hn; omega
+      cases huv with
+      | @abs _ _ w k =>
+        exact .absDiff hab ((k.fresh_iff a).mp hf) (ih t1 hs _ _ h1 (k.perm _))
+      | @absDiff _ c _ w hbc hbw k =>
+        have h2 : AlphaEq t1 (permTerm [⟨a, b⟩] (permTerm [⟨b, c⟩] w)) :=
+          ih t1 hs _ _ h1 (k.perm _)
+        by_cases hca : c = a
+        · subst hca
+          rw [permTerm_swap_swap] at h2
+          exact .abs c h2
+        have haw : isFresh a w := by
+          have h3 : isFresh a (permTerm [⟨b, c⟩] w) := (k.fresh_iff a).mp hf
+          have e : applySwap ⟨b, c⟩ a = a := by simp [applySwap, hab, Ne.symm hca]
+          have := isFresh_perm [⟨b, c⟩] a w
+          rw [show applyPerm [⟨b, c⟩] a = a from e] at this
+          exact this.mp h3
+        refine .absDiff (Ne.symm hca) haw (ih t1 hs _ _ h2 ?_)
+        rw [← permTerm_compose]
+        refine perm_of_agree w _ _ fun x hx => ?_
+        have hxa : x ≠ a := fun e => haw (e ▸ hx)
+        have hxb : x ≠ b := fun e => hbw (e ▸ hx)
+        show applySwap ⟨a, b⟩ (applySwap ⟨b, c⟩ x) = applySwap ⟨a, c⟩ x
+        by_cases hxc : x = c
+        · simp [applySwap, hxc, Ne.symm hbc, hca]
+        · simp [applySwap, hxa, hxb, hxc]
+
+theorem trans {t u v : NomTerm} (h : AlphaEq t u) (k : AlphaEq u v) : AlphaEq t v :=
+  trans_aux _ t rfl u v h k
+
+theorem equivalence : Equivalence AlphaEq :=
+  ⟨refl, symm, trans⟩
+
+end AlphaEq
+
+/-- Renaming the bound name of the identity. -/
+theorem alphaEq_rename {a b : Atom} (h : a ≠ b) :
+    AlphaEq (.abs a (.atom a)) (.abs b (.atom b)) := by
+  refine .absDiff h (by simp [isFresh, freeAtoms, h]) ?_
+  have e : permTerm [⟨a, b⟩] (.atom b) = .atom a := by
+    simp [permTerm, applyPerm, applySwap, Ne.symm h]
+  rw [e]
+  exact .atom a
+
+/-- A free name can't be exchanged with the bound one. -/
+theorem not_alphaEq_swap_free {a b : Atom} (h : a ≠ b) :
+    ¬ AlphaEq (.abs a (.atom b)) (.abs b (.atom a)) := by
+  intro k
+  cases k with
+  | abs _ _ => exact h rfl
+  | absDiff _ hf _ => exact hf (by simp [freeAtoms])
+
+-- ==========================================
+-- Section 6: Replacing names
+-- ==========================================
+
+/-- Replaces the free atom `a` by `b`. Binders are not renamed, so `b` can be
+captured. -/
+def substAtom (t : NomTerm) (a b : Atom) : NomTerm :=
   match t with
   | NomTerm.atom c   => if c = a then NomTerm.atom b else NomTerm.atom c
   | NomTerm.var n    => NomTerm.var n
@@ -270,7 +488,6 @@ noncomputable def substAtom (t : NomTerm) (a b : Atom) : NomTerm :=
                          else NomTerm.abs c (substAtom t a b)
   | NomTerm.unit     => NomTerm.unit
 
--- Theorem 30
 theorem substAtom_self (t : NomTerm) (a : Atom) :
     substAtom t a a = t := by
   induction t with
@@ -284,128 +501,29 @@ theorem substAtom_self (t : NomTerm) (a : Atom) :
     intro _; exact ih
   | unit => rfl
 
--- Def 31: Path for self-substitution
-noncomputable def substSelfPath (t : NomTerm) (a : Atom) :
-    Path (substAtom t a a) t :=
-  Path.mk [] (substAtom_self t a)
-
--- Theorem 32
-theorem substAtom_unit (a b : Atom) : substAtom NomTerm.unit a b = NomTerm.unit := rfl
-
--- Theorem 33
-theorem substAtom_var (n : Nat) (a b : Atom) :
-    substAtom (NomTerm.var n) a b = NomTerm.var n := rfl
-
--- ==========================================
--- Section 11: Congruence for App and Abs
--- ==========================================
-
--- Def 34
-noncomputable def appCongrLeft (u : NomTerm) {t t' : NomTerm} (p : Path t t') :
-    Path (NomTerm.app t u) (NomTerm.app t' u) :=
-  Path.congrArg (fun x => NomTerm.app x u) p
-
--- Def 35
-noncomputable def appCongrRight (t : NomTerm) {u u' : NomTerm} (p : Path u u') :
-    Path (NomTerm.app t u) (NomTerm.app t u') :=
-  Path.congrArg (fun x => NomTerm.app t x) p
-
--- Def 36
-noncomputable def absCongrBody (a : Atom) {t t' : NomTerm} (p : Path t t') :
-    Path (NomTerm.abs a t) (NomTerm.abs a t') :=
-  Path.congrArg (fun x => NomTerm.abs a x) p
-
--- Def 37: Combined congruence
-noncomputable def appCongr {t t' u u' : NomTerm} (pt : Path t t') (pu : Path u u') :
-    Path (NomTerm.app t u) (NomTerm.app t' u') :=
-  Path.trans (appCongrLeft u pt) (appCongrRight t' pu)
-
--- Theorem 38
-theorem appCongrLeft_trans (u : NomTerm) {t t' t'' : NomTerm}
-    (p : Path t t') (q : Path t' t'') :
-    appCongrLeft u (Path.trans p q) =
-    Path.trans (appCongrLeft u p) (appCongrLeft u q) :=
-  Path.congrArg_trans _ p q
-
--- Theorem 39
-theorem appCongrRight_trans (t : NomTerm) {u u' u'' : NomTerm}
-    (p : Path u u') (q : Path u' u'') :
-    appCongrRight t (Path.trans p q) =
-    Path.trans (appCongrRight t p) (appCongrRight t q) :=
-  Path.congrArg_trans _ p q
-
--- Theorem 40
-theorem absCongrBody_trans (a : Atom) {t t' t'' : NomTerm}
-    (p : Path t t') (q : Path t' t'') :
-    absCongrBody a (Path.trans p q) =
-    Path.trans (absCongrBody a p) (absCongrBody a q) :=
-  Path.congrArg_trans _ p q
-
--- Theorem 41
-theorem appCongrLeft_symm (u : NomTerm) {t t' : NomTerm} (p : Path t t') :
-    appCongrLeft u (Path.symm p) = Path.symm (appCongrLeft u p) :=
-  Path.congrArg_symm _ p
-
--- Theorem 42
-theorem appCongrRight_symm (t : NomTerm) {u u' : NomTerm} (p : Path u u') :
-    appCongrRight t (Path.symm p) = Path.symm (appCongrRight t p) :=
-  Path.congrArg_symm _ p
-
--- Theorem 43
-theorem absCongrBody_symm (a : Atom) {t t' : NomTerm} (p : Path t t') :
-    absCongrBody a (Path.symm p) = Path.symm (absCongrBody a p) :=
-  Path.congrArg_symm _ p
+/-- Capture: `substAtom` sends alpha-equivalent terms to terms that are not.
+Replacing `a` by `b` under the binder `b` gives `abs b (atom b)`. -/
+theorem substAtom_capture {a b c : Atom} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    AlphaEq (.abs b (.atom a)) (.abs c (.atom a)) ∧
+    substAtom (.abs b (.atom a)) a b = .abs b (.atom b) ∧
+    ¬ AlphaEq (substAtom (.abs b (.atom a)) a b) (substAtom (.abs c (.atom a)) a b) := by
+  have e1 : substAtom (.abs b (.atom a)) a b = .abs b (.atom b) := by
+    simp [substAtom, Ne.symm hab]
+  have e2 : substAtom (.abs c (.atom a)) a b = .abs c (.atom b) := by
+    simp [substAtom, Ne.symm hac]
+  refine ⟨.absDiff hbc (by simp [isFresh, freeAtoms, Ne.symm hab]) ?_, e1, ?_⟩
+  · have e : permTerm [⟨b, c⟩] (.atom a) = .atom a := by
+      simp [permTerm, applyPerm, applySwap, hab, hac]
+    rw [e]
+    exact .atom a
+  · rw [e1, e2]
+    intro k
+    cases k with
+    | abs _ _ => exact hbc rfl
+    | absDiff _ hf _ => exact hf (by simp [freeAtoms])
 
 -- ==========================================
--- Section 12: Depth and Size
--- ==========================================
-
-noncomputable def depth : NomTerm → Nat
-  | NomTerm.atom _   => 0
-  | NomTerm.var _    => 0
-  | NomTerm.app t u  => 1 + max (depth t) (depth u)
-  | NomTerm.abs _ t  => 1 + depth t
-  | NomTerm.unit     => 0
-
-noncomputable def termSize : NomTerm → Nat
-  | NomTerm.atom _   => 1
-  | NomTerm.var _    => 1
-  | NomTerm.app t u  => 1 + termSize t + termSize u
-  | NomTerm.abs _ t  => 1 + termSize t
-  | NomTerm.unit     => 1
-
--- Theorem 44
-theorem depth_perm (pi : Perm) (t : NomTerm) :
-    depth (permTerm pi t) = depth t := by
-  induction t with
-  | atom _ => rfl
-  | var _ => rfl
-  | app t u iht ihu => simp [permTerm, depth, iht, ihu]
-  | abs _ t ih => simp [permTerm, depth, ih]
-  | unit => rfl
-
--- Def 45: Path for depth preservation
-noncomputable def depthPermPath (pi : Perm) (t : NomTerm) :
-    Path (depth (permTerm pi t)) (depth t) :=
-  Path.mk [] (depth_perm pi t)
-
--- Theorem 46
-theorem size_perm (pi : Perm) (t : NomTerm) :
-    termSize (permTerm pi t) = termSize t := by
-  induction t with
-  | atom _ => rfl
-  | var _ => rfl
-  | app t u iht ihu => simp [permTerm, termSize, iht, ihu]
-  | abs _ t ih => simp [permTerm, termSize, ih]
-  | unit => rfl
-
--- Def 47: Path for size preservation
-noncomputable def sizePermPath (pi : Perm) (t : NomTerm) :
-    Path (termSize (permTerm pi t)) (termSize t) :=
-  Path.mk [] (size_perm pi t)
-
--- ==========================================
--- Section 13: Nominal Contexts
+-- Section 7: Contexts
 -- ==========================================
 
 inductive NomCtx where
@@ -415,39 +533,18 @@ inductive NomCtx where
   | absC  : Atom → NomCtx → NomCtx
 deriving DecidableEq
 
-noncomputable def plug : NomCtx → NomTerm → NomTerm
+def plug : NomCtx → NomTerm → NomTerm
   | NomCtx.hole,      t => t
   | NomCtx.appL c u,  t => NomTerm.app (plug c t) u
   | NomCtx.appR u c,  t => NomTerm.app u (plug c t)
   | NomCtx.absC a c,  t => NomTerm.abs a (plug c t)
 
--- Theorem 48
-theorem plug_hole (t : NomTerm) : plug NomCtx.hole t = t := rfl
-
--- Def 49: Context congruence
-noncomputable def ctxCongr (c : NomCtx) {t u : NomTerm} (p : Path t u) :
-    Path (plug c t) (plug c u) :=
-  Path.congrArg (plug c) p
-
--- Theorem 50
-theorem ctxCongr_trans (c : NomCtx) {t u v : NomTerm}
-    (p : Path t u) (q : Path u v) :
-    ctxCongr c (Path.trans p q) =
-    Path.trans (ctxCongr c p) (ctxCongr c q) :=
-  Path.congrArg_trans _ p q
-
--- Theorem 51
-theorem ctxCongr_symm (c : NomCtx) {t u : NomTerm} (p : Path t u) :
-    ctxCongr c (Path.symm p) = Path.symm (ctxCongr c p) :=
-  Path.congrArg_symm _ p
-
-noncomputable def composeCtx : NomCtx → NomCtx → NomCtx
+def composeCtx : NomCtx → NomCtx → NomCtx
   | NomCtx.hole,     c2 => c2
   | NomCtx.appL c u, c2 => NomCtx.appL (composeCtx c c2) u
   | NomCtx.appR u c, c2 => NomCtx.appR u (composeCtx c c2)
   | NomCtx.absC a c, c2 => NomCtx.absC a (composeCtx c c2)
 
--- Theorem 52
 theorem plug_compose (c1 c2 : NomCtx) (t : NomTerm) :
     plug (composeCtx c1 c2) t = plug c1 (plug c2 t) := by
   induction c1 with
@@ -456,22 +553,17 @@ theorem plug_compose (c1 c2 : NomCtx) (t : NomTerm) :
   | appR u c ih => simp [composeCtx, plug, ih]
   | absC a c ih => simp [composeCtx, plug, ih]
 
--- Def 53: Path for context composition
-noncomputable def plugComposePath (c1 c2 : NomCtx) (t : NomTerm) :
+/-- Plugging into a composite context as a path. -/
+def plugComposePath (c1 c2 : NomCtx) (t : NomTerm) :
     Path (plug (composeCtx c1 c2) t) (plug c1 (plug c2 t)) :=
   Path.mk [] (plug_compose c1 c2 t)
 
--- ==========================================
--- Section 14: Permutation on Contexts
--- ==========================================
-
-noncomputable def permCtx (pi : Perm) : NomCtx → NomCtx
+def permCtx (pi : Perm) : NomCtx → NomCtx
   | NomCtx.hole     => NomCtx.hole
   | NomCtx.appL c u => NomCtx.appL (permCtx pi c) (permTerm pi u)
   | NomCtx.appR u c => NomCtx.appR (permTerm pi u) (permCtx pi c)
   | NomCtx.absC a c => NomCtx.absC (applyPerm pi a) (permCtx pi c)
 
--- Theorem 54
 theorem perm_plug (pi : Perm) (c : NomCtx) (t : NomTerm) :
     plug (permCtx pi c) (permTerm pi t) = permTerm pi (plug c t) := by
   induction c with
@@ -480,361 +572,9 @@ theorem perm_plug (pi : Perm) (c : NomCtx) (t : NomTerm) :
   | appR u c ih => simp [permCtx, plug, permTerm, ih]
   | absC a c ih => simp [permCtx, plug, permTerm, ih]
 
--- Def 55: Path for perm-plug interaction
-noncomputable def permPlugPath (pi : Perm) (c : NomCtx) (t : NomTerm) :
+/-- Equivariance of plugging as a path. -/
+def permPlugPath (pi : Perm) (c : NomCtx) (t : NomTerm) :
     Path (plug (permCtx pi c) (permTerm pi t)) (permTerm pi (plug c t)) :=
   Path.mk [] (perm_plug pi c t)
-
--- ==========================================
--- Section 15: Nominal Rewrite Rules
--- ==========================================
-
-structure NomRule where
-  freshCtx : List (Atom × Nat)
-  lhs : NomTerm
-  rhs : NomTerm
-deriving DecidableEq
-
-noncomputable def ruleCtxSatisfied (rule : NomRule) (sigma : Nat → NomTerm) : Prop :=
-  ∀ p ∈ rule.freshCtx, isFresh p.1 (sigma p.2)
-
--- ==========================================
--- Section 16: Nominal Unification
--- ==========================================
-
-inductive Disagreement where
-  | atomMismatch : Atom → Atom → Disagreement
-  | structMismatch : NomTerm → NomTerm → Disagreement
-deriving DecidableEq
-
-inductive UnifResult where
-  | success : Perm → UnifResult
-  | failure : Disagreement → UnifResult
-deriving DecidableEq
-
--- Def 56
-noncomputable def unifRefl : UnifResult := UnifResult.success idPerm
-
--- Def 57: Path witness for unifying a term with itself
-noncomputable def unifReflPath (t : NomTerm) :
-    Path (permTerm idPerm t) t :=
-  permTermIdPath t
-
--- ==========================================
--- Section 17: Injectivity
--- ==========================================
-
--- Theorem 58
-theorem abs_injective (a : Atom) (t u : NomTerm)
-    (h : NomTerm.abs a t = NomTerm.abs a u) : t = u := by
-  cases h; rfl
-
--- Theorem 59
-theorem app_injective_left (t t' u : NomTerm)
-    (h : NomTerm.app t u = NomTerm.app t' u) : t = t' := by
-  cases h; rfl
-
--- Theorem 60
-theorem app_injective_right (t u u' : NomTerm)
-    (h : NomTerm.app t u = NomTerm.app t u') : u = u' := by
-  cases h; rfl
-
--- Def 61
-noncomputable def absInjectivePath (a : Atom) (t u : NomTerm)
-    (p : Path (NomTerm.abs a t) (NomTerm.abs a u)) : Path t u :=
-  Path.mk [] (abs_injective a t u (Path.toEq p))
-
--- Def 62
-noncomputable def appInjectLeftPath (t t' u : NomTerm)
-    (p : Path (NomTerm.app t u) (NomTerm.app t' u)) : Path t t' :=
-  Path.mk [] (app_injective_left t t' u (Path.toEq p))
-
--- Def 63
-noncomputable def appInjectRightPath (t u u' : NomTerm)
-    (p : Path (NomTerm.app t u) (NomTerm.app t u')) : Path u u' :=
-  Path.mk [] (app_injective_right t u u' (Path.toEq p))
-
--- ==========================================
--- Section 18: Support
--- ==========================================
-
-noncomputable def support (t : NomTerm) : List Atom := freeAtoms t
-
--- Theorem 64
-theorem support_unit : support NomTerm.unit = [] := rfl
-
--- Theorem 65
-theorem support_var (n : Nat) : support (NomTerm.var n) = [] := rfl
-
--- Def 66
-noncomputable def supportUnitPath : Path (support NomTerm.unit) ([] : List Atom) := Path.refl []
-
--- Def 67
-noncomputable def supportVarPath (n : Nat) : Path (support (NomTerm.var n)) ([] : List Atom) := Path.refl []
-
--- ==========================================
--- Section 19: Inverse Permutation
--- ==========================================
-
--- Theorem 68
-theorem inversePerm_singleton (s : Swap) :
-    inversePerm [s] = [s] := rfl
-
--- Theorem 69
-theorem inversePerm_id : inversePerm idPerm = idPerm := rfl
-
--- Def 70
-noncomputable def inversePermIdPath : Path (inversePerm idPerm) idPerm := Path.refl idPerm
-
--- ==========================================
--- Section 20: Equivariant freshness
--- ==========================================
-
--- Theorem 71
-theorem fresh_equivariant_id (a : Atom) (t : NomTerm)
-    (hf : isFresh a t) : isFresh a (permTerm idPerm t) := by
-  rw [permTerm_id]; exact hf
-
--- ==========================================
--- Section 21: Permutation functoriality
--- ==========================================
-
--- Theorem 72
-theorem permFunctRefl (pi : Perm) (t : NomTerm) :
-    Path.congrArg (permTerm pi) (Path.refl t) =
-    Path.refl (permTerm pi t) := rfl
-
--- Theorem 73
-theorem permFunctTrans (pi : Perm) {t u v : NomTerm}
-    (p : Path t u) (q : Path u v) :
-    Path.congrArg (permTerm pi) (Path.trans p q) =
-    Path.trans (Path.congrArg (permTerm pi) p)
-               (Path.congrArg (permTerm pi) q) :=
-  Path.congrArg_trans (permTerm pi) p q
-
--- Theorem 74
-theorem permFunctSymm (pi : Perm) {t u : NomTerm} (p : Path t u) :
-    Path.congrArg (permTerm pi) (Path.symm p) =
-    Path.symm (Path.congrArg (permTerm pi) p) :=
-  Path.congrArg_symm (permTerm pi) p
-
--- ==========================================
--- Section 22: Context plugging functoriality
--- ==========================================
-
--- Theorem 75
-theorem ctxFunctRefl (c : NomCtx) (t : NomTerm) :
-    Path.congrArg (plug c) (Path.refl t) =
-    Path.refl (plug c t) := rfl
-
--- Theorem 76
-theorem ctxFunctTrans (c : NomCtx) {t u v : NomTerm}
-    (p : Path t u) (q : Path u v) :
-    Path.congrArg (plug c) (Path.trans p q) =
-    Path.trans (Path.congrArg (plug c) p)
-               (Path.congrArg (plug c) q) :=
-  Path.congrArg_trans (plug c) p q
-
--- Theorem 77
-theorem ctxFunctSymm (c : NomCtx) {t u : NomTerm} (p : Path t u) :
-    Path.congrArg (plug c) (Path.symm p) =
-    Path.symm (Path.congrArg (plug c) p) :=
-  Path.congrArg_symm (plug c) p
-
--- ==========================================
--- Section 23: Depth/size under contexts
--- ==========================================
-
--- Theorem 78
-theorem depth_plug_hole (t : NomTerm) :
-    depth (plug NomCtx.hole t) = depth t := rfl
-
--- Theorem 79
-theorem size_plug_hole (t : NomTerm) :
-    termSize (plug NomCtx.hole t) = termSize t := rfl
-
--- ==========================================
--- Section 24: Nominal Matching
--- ==========================================
-
-structure MatchResult where
-  subst : List (Nat × NomTerm)
-  perm  : Perm
-deriving DecidableEq
-
-noncomputable def trivialMatch : MatchResult :=
-  { subst := [], perm := idPerm }
-
--- Theorem 80
-theorem trivialMatch_subst : trivialMatch.subst = [] := rfl
-
--- Theorem 81
-theorem trivialMatch_perm : trivialMatch.perm = idPerm := rfl
-
--- ==========================================
--- Section 25: Equivariant rewrite in context
--- ==========================================
-
--- Def 82
-noncomputable def equivariantCtxRewrite (pi : Perm) (c : NomCtx)
-    {lhs rhs : NomTerm} (p : Path lhs rhs) :
-    Path (permTerm pi (plug c lhs)) (permTerm pi (plug c rhs)) :=
-  Path.congrArg (permTerm pi) (ctxCongr c p)
-
--- Def 83
-noncomputable def equivariantCtxRewriteFactored (pi : Perm) (c : NomCtx)
-    {lhs rhs : NomTerm} (p : Path lhs rhs) :
-    Path (plug (permCtx pi c) (permTerm pi lhs))
-         (plug (permCtx pi c) (permTerm pi rhs)) :=
-  ctxCongr (permCtx pi c) (equivariantPath pi p)
-
--- ==========================================
--- Section 26: Path algebra for nominal terms
--- ==========================================
-
--- Def 84: Horizontal composition for app
-noncomputable def hcompApp {t1 t2 u1 u2 : NomTerm}
-    (p : Path t1 t2) (q : Path u1 u2) :
-    Path (NomTerm.app t1 u1) (NomTerm.app t2 u2) :=
-  Path.trans (appCongrLeft u1 p) (appCongrRight t2 q)
-
--- Def 85: Horizontal composition for abs
-noncomputable def hcompAbs (a : Atom) {t1 t2 : NomTerm}
-    (p : Path t1 t2) :
-    Path (NomTerm.abs a t1) (NomTerm.abs a t2) :=
-  absCongrBody a p
-
--- Theorem 86
-theorem symm_appCongrLeft (u : NomTerm) {t t' : NomTerm} (p : Path t t') :
-    Path.symm (appCongrLeft u p) = appCongrLeft u (Path.symm p) :=
-  (Path.congrArg_symm _ p).symm
-
--- Theorem 87
-theorem symm_appCongrRight (t : NomTerm) {u u' : NomTerm} (p : Path u u') :
-    Path.symm (appCongrRight t p) = appCongrRight t (Path.symm p) :=
-  (Path.congrArg_symm _ p).symm
-
--- Theorem 88
-theorem symm_absCongrBody (a : Atom) {t t' : NomTerm} (p : Path t t') :
-    Path.symm (absCongrBody a p) = absCongrBody a (Path.symm p) :=
-  (Path.congrArg_symm _ p).symm
-
--- ==========================================
--- Section 27: Composition of equivariant paths
--- ==========================================
-
--- Def 89
-noncomputable def composeEquivariant (pi1 pi2 : Perm) {t u : NomTerm} (p : Path t u) :
-    Path (permTerm pi2 (permTerm pi1 t)) (permTerm pi2 (permTerm pi1 u)) :=
-  equivariantPath pi2 (equivariantPath pi1 p)
-
--- Def 90
-noncomputable def composeEquivariantViaCompose (pi1 pi2 : Perm) {t u : NomTerm} (p : Path t u) :
-    Path (permTerm (composePerm pi1 pi2) t) (permTerm (composePerm pi1 pi2) u) :=
-  equivariantPath (composePerm pi1 pi2) p
-
--- ==========================================
--- Section 28: Perm composition coherence
--- ==========================================
-
--- Theorem 91
-theorem composePerm_assoc (pi1 pi2 pi3 : Perm) :
-    composePerm (composePerm pi1 pi2) pi3 = composePerm pi1 (composePerm pi2 pi3) := by
-  simp [composePerm, List.append_assoc]
-
--- Def 92
-noncomputable def composePermAssocPath (pi1 pi2 pi3 : Perm) :
-    Path (composePerm (composePerm pi1 pi2) pi3)
-         (composePerm pi1 (composePerm pi2 pi3)) :=
-  Path.mk [] (composePerm_assoc pi1 pi2 pi3)
-
--- Theorem 93
-theorem composePerm_id_left (pi : Perm) :
-    composePerm idPerm pi = pi := rfl
-
--- Theorem 94
-theorem composePerm_id_right (pi : Perm) :
-    composePerm pi idPerm = pi := by
-  simp [composePerm, idPerm]
-
--- Def 95
-noncomputable def composePermIdRightPath (pi : Perm) :
-    Path (composePerm pi idPerm) pi :=
-  Path.mk [] (composePerm_id_right pi)
-
--- ==========================================
--- Section 29: freeAtoms on constructors
--- ==========================================
-
--- Theorem 96
-theorem freeAtoms_atom (a : Atom) : freeAtoms (NomTerm.atom a) = [a] := rfl
-
--- Theorem 97
-theorem freeAtoms_var (n : Nat) : freeAtoms (NomTerm.var n) = [] := rfl
-
--- Theorem 98
-theorem freeAtoms_unit : freeAtoms NomTerm.unit = [] := rfl
-
--- ==========================================
--- Section 30: Depth and size as congrArg
--- ==========================================
-
--- Def 99: depth respects paths
-noncomputable def depthCongrArg {t u : NomTerm} (p : Path t u) :
-    Path (depth t) (depth u) :=
-  Path.congrArg depth p
-
--- Def 100: size respects paths
-noncomputable def sizeCongrArg {t u : NomTerm} (p : Path t u) :
-    Path (termSize t) (termSize u) :=
-  Path.congrArg termSize p
-
--- Theorem 101
-theorem depthCongrArg_trans {t u v : NomTerm}
-    (p : Path t u) (q : Path u v) :
-    depthCongrArg (Path.trans p q) =
-    Path.trans (depthCongrArg p) (depthCongrArg q) :=
-  Path.congrArg_trans depth p q
-
--- Theorem 102
-theorem sizeCongrArg_trans {t u v : NomTerm}
-    (p : Path t u) (q : Path u v) :
-    sizeCongrArg (Path.trans p q) =
-    Path.trans (sizeCongrArg p) (sizeCongrArg q) :=
-  Path.congrArg_trans termSize p q
-
--- Theorem 103
-theorem depthCongrArg_symm {t u : NomTerm} (p : Path t u) :
-    depthCongrArg (Path.symm p) = Path.symm (depthCongrArg p) :=
-  Path.congrArg_symm depth p
-
--- Theorem 104
-theorem sizeCongrArg_symm {t u : NomTerm} (p : Path t u) :
-    sizeCongrArg (Path.symm p) = Path.symm (sizeCongrArg p) :=
-  Path.congrArg_symm termSize p
-
--- Def 105: unit refl path
-noncomputable def unitReflPath : Path NomTerm.unit NomTerm.unit := Path.refl NomTerm.unit
-
--- ==========================================
--- Section 31: congrArg composition
--- ==========================================
-
--- Theorem 106: congrArg_comp for depth ∘ permTerm
-theorem depth_perm_congrArg_comp (pi : Perm) {t u : NomTerm} (p : Path t u) :
-    Path.congrArg (fun x => depth (permTerm pi x)) p =
-    Path.congrArg depth (Path.congrArg (permTerm pi) p) :=
-  Path.congrArg_comp depth (permTerm pi) p
-
--- Theorem 107: congrArg_comp for size ∘ permTerm
-theorem size_perm_congrArg_comp (pi : Perm) {t u : NomTerm} (p : Path t u) :
-    Path.congrArg (fun x => termSize (permTerm pi x)) p =
-    Path.congrArg termSize (Path.congrArg (permTerm pi) p) :=
-  Path.congrArg_comp termSize (permTerm pi) p
-
--- Theorem 108: congrArg_id
-theorem path_congrArg_id {t u : NomTerm} (p : Path t u) :
-    Path.congrArg (fun x : NomTerm => x) p = p :=
-  Path.congrArg_id p
 
 end ComputationalPaths.NominalRewriteDeep
