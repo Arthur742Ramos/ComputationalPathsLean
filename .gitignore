@@ -9,18 +9,11 @@
 05-De Queiroz-De Oliveira-Ramos-SAJL.txt
 
 # Generated documentation/package artifacts
-docs/paper/
-docs/klein_bottle_proof.*
 docbuild/
 cover_letter_JAR.*
 
 # Local packaging artifacts
-add_patch.diff
-arxiv_bbl_snapshot.txt
 arxiv_package/
-computational_paths_arxiv_arxiv.zip
-docs/computational_paths_arxiv_arxiv.zip
-omega_groupoid_arxiv.zip
 paper/svk/dist/
 tmpzip/
 
@@ -42,7 +35,6 @@ nul
 axioms.txt
 axioms_all.txt
 build_log.txt
-Scripts/CheckCylinder.lean
 
 # Ignore arxiv papers
 arxiv_svk/
@@ -51,8 +43,9 @@ arXiv-*.tar
 !paper/svk/main.pdf
 !paper/svk/response_to_reviewer.pdf
 !output/pdf/topological-computational-paths.pdf
-.claude/
-.git.old/
+# Claude Code: the shared skills are tracked, everything else is local
+.claude/*
+!.claude/skills/
 CLAUDE.md
 
 # Local-only files

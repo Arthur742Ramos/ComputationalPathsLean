@@ -25,6 +25,6 @@ The only declaration made here is the version string `libraryVersion`.
 namespace ComputationalPaths
 
 /-- Library version marker.  Bump as the formalisation progresses. -/
-def libraryVersion : String := "0.1.0"
+def libraryVersion : String := "0.4.2"
 
 end ComputationalPaths
