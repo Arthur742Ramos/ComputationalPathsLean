@@ -34,65 +34,15 @@ expressed as Path witnesses.
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths
 namespace Path
 namespace Algebra
 namespace SymmetricFunctions
 
-open ComputationalPaths.Path.Topology
-
 set_option linter.unusedVariables false
 
 universe u
-
-/-! ## Genuine computational-path primitives (monomial degrees)
-
-The "symmetric" content of this module is that the *degree* of a monomial — the
-sum of its exponents — is invariant under permutations of the variables.  We
-encode that combinatorial core as genuine computational paths over `Nat`: each
-of the following is a real rewrite step (never a `True` placeholder or a
-reflexive `X = X` stub), and they are reassembled below into multi-step
-`Path.trans` chains and non-decorative `RwEq` coherences reused by the
-certificate section. -/
-
-/-- Reassociate a three-term degree sum: `(a + b) + c ⤳ a + (b + c)`. -/
-noncomputable def degAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Swap two exponents: `a + b ⤳ b + a` (the primitive symmetry of a degree). -/
-noncomputable def degSwap (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Commute the inner pair of a degree sum via right-argument congruence
-    (`_root_.congrArg`, since `congrArg` here denotes `Path.congrArg`). -/
-noncomputable def degInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** degree reordering `(a + b) + c ⤳ a + (b + c) ⤳ a + (c + b)`:
-    reassociate, then commute the inner pair.  Its trace has length two. -/
-noncomputable def degReorder (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (degAssoc a b c) (degInner a b c)
-
-/-- The two-step reordering composed with its inverse cancels to the reflexive
-    path — a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def degReorderCancel (a b c : Nat) :
-    RwEq (Path.trans (degReorder a b c) (Path.symm (degReorder a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (degReorder a b c)
-
-/-- A genuine **three-step** degree rotation
-    `(a + b) + c ⤳ a + (b + c) ⤳ a + (c + b) ⤳ (c + b) + a`. -/
-noncomputable def degRotate (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (degReorder a b c) (degSwap a (c + b))
-
-/-- Associativity-of-composition (`tt` rewrite) on any three composable paths:
-    a genuine `RwEq` between distinct bracketings. -/
-noncomputable def degAssocCoh {α : Type u} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
 
 /-! ## Partitions and Tableaux -/
 
@@ -534,64 +484,6 @@ noncomputable def rwEq_symm_symm (SR : SymRing) (a b : SR.R) (p : Path a b) :
 noncomputable def rwEq_cauchy (SR : SymRing) (hf : HomogeneousSymFun SR) :
     RwEq (Path.trans hf.h_zero (Path.symm hf.h_zero)) (Path.refl (hf.h 0)) :=
   rweq_cmpA_inv_right hf.h_zero
-
-/-! ## Symmetric-function law certificate (concrete data) -/
-
-/-- A certificate that a "degree bookkeeping" law has been anchored to concrete
-    `Nat` monomial weights, carrying genuine multi-step computational-path
-    evidence: a non-reflexive total path, a two-step reordering, and a
-    non-decorative `RwEq` cancellation. -/
-structure SymFuncLawCertificate where
-  /-- Three concrete exponent weights of a monomial. -/
-  w₀ : Nat
-  w₁ : Nat
-  w₂ : Nat
-  /-- The assembled total degree (right-nested sum). -/
-  total : Nat
-  /-- The total equals the left-nested slice, via a genuine (non-reflexive)
-      associativity path. -/
-  total_eq : Path total ((w₀ + w₁) + w₂)
-  /-- A genuine **two-step** reordering of the degree slice. -/
-  reorder : Path ((w₀ + w₁) + w₂) (w₀ + (w₂ + w₁))
-  /-- The reordering cancels with its inverse (non-decorative `RwEq`). -/
-  reorderCoh : RwEq (Path.trans reorder (Path.symm reorder))
-    (Path.refl ((w₀ + w₁) + w₂))
-
-/-- Build a symmetric-function law certificate from three concrete weights. -/
-noncomputable def SymFuncLawCertificate.ofWeights (a b c : Nat) :
-    SymFuncLawCertificate where
-  w₀ := a
-  w₁ := b
-  w₂ := c
-  total := a + (b + c)
-  total_eq := Path.symm (degAssoc a b c)
-  reorder := degReorder a b c
-  reorderCoh := degReorderCancel a b c
-
-/-- A concrete certificate at weights `(2, 1, 1)`: a monomial of total degree
-    `2 + (1 + 1) = 4`, carrying genuine multi-step path content. -/
-noncomputable def sampleSymFuncCertificate : SymFuncLawCertificate :=
-  SymFuncLawCertificate.ofWeights 2 1 1
-
-/-- The sample certificate's total degree computes to `4` — a genuine numeric
-    fact carried by the certificate, not a `True`/reflexive placeholder. -/
-theorem sampleSymFunc_total_value : sampleSymFuncCertificate.total = 4 := rfl
-
-/-- The sample certificate's reordering coherence, available as a genuine `RwEq`
-    on a length-two trace instantiated at the concrete weights `(2, 1, 1)`. -/
-noncomputable def sampleSymFunc_reorder_coherence :
-    RwEq (Path.trans sampleSymFuncCertificate.reorder
-      (Path.symm sampleSymFuncCertificate.reorder))
-      (Path.refl ((2 + 1) + 1)) :=
-  sampleSymFuncCertificate.reorderCoh
-
-/-- A `PathLawCertificate` (from `Topology.LawCertificates`) at the concrete
-    anchors `((2+1)+1)` and `(2+(1+1))`, built from the two-step degree path
-    `degReorder 2 1 1`, carrying its right-unit and inverse-cancel `RwEq`
-    coherences. -/
-noncomputable def symFuncPathLawCert :
-    PathLawCertificate ((2 + 1) + 1) (2 + (1 + 1)) :=
-  PathLawCertificate.ofPath (degReorder 2 1 1)
 
 end SymmetricFunctions
 end Algebra

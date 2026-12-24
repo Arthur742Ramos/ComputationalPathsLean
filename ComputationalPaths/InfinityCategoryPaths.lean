@@ -5,9 +5,8 @@
   PART I defines the paths `CPath` and their operations.  Most theorems in PARTS XIV to
   XVI are about these paths and their lengths.
 
-  PART XVII adds genuine value-level computational paths over concrete Nat/Int
-  data via the core `Path`/`RwEq` framework (multi-step `Path.trans` chains and
-  non-decorative `RwEq` coherences), together with a certificate record.
+  PART XVII adds `ComputationalPaths.Path` witnesses for the simplicial face-face
+  identity and additivity of `CPath` length under concatenation.
 
   Simplicial sets satisfy the simplicial identities, quasi-categories fill inner
   horns, and a stable ∞-category has a zero object, pullbacks and pushouts, with
@@ -39,7 +38,6 @@
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Homotopy.SimplicialSet
 import Mathlib.Order.Fin.Basic
-import ComputationalPaths.Path.Topology.LawCertificates
 
 set_option linter.unusedVariables false
 
@@ -3315,102 +3313,19 @@ theorem pTrans_step_left {α : Type u} {a b c : α} (s : CStep α a b) (p : CPat
 end CoherenceThm
 
 -- ============================================================
--- PART XVII: Genuine Computational-Path Certificates
---
--- The theorems above track the *combinatorial* length of `CPath` traces.
--- This part adds genuine value-level computational paths over concrete
--- `Nat`/`Int` data using the core `Path`/`RwEq` framework: multi-step
--- `Path.trans` chains between DISTINCT expressions and non-decorative
--- `RwEq` coherences (associativity, inverse-cancellation), culminating in a
--- certificate record instantiated at concrete numbers.
+-- PART XVII: Computational-Path Witnesses
 -- ============================================================
 
-namespace PathCert
+/-- Computational path witnessing the simplicial face-face identity `d_i d_{j+1} = d_j d_i`. -/
+noncomputable def FaceSet.face_face_path (X : FaceSet.{u}) {n : Nat}
+    (i j : Fin (n + 2)) (hij : i ≤ j) (σ : X.cells (n + 2)) :
+    ComputationalPaths.Path (X.face i (X.face j.succ σ)) (X.face j (X.face i.castSucc σ)) :=
+  ComputationalPaths.Path.stepChain (X.face_face i j hij σ)
 
-open ComputationalPaths.Path
-open ComputationalPaths.Path.Topology
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` — a genuine
-    single computational-path step witnessed by `Nat.add_assoc`. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat`. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the
-    right summand — a genuine step over the opaque summands. -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** `Nat` path: reassociate, then commute the inner
-    pair.  Trace length two — this is not a reflexive stub. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- A genuine **three-step** `Nat` path extending `dTwoStep` by a final outer
-    commutation `a + (c + b) ⤳ (c + b) + a`. -/
-noncomputable def dThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (dTwoStep a b c) (dComm a (c + b))
-
-/-- Associativity rewrite on `Int` values. -/
-noncomputable def dIntAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity on `Int` via congruence in the right summand. -/
-noncomputable def dIntInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` path: reassociate, then commute the inner
-    pair. -/
-noncomputable def dIntTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (dIntAssoc x y z) (dIntInner x y z)
-
-/-- Non-decorative `RwEq`: the two-step `Nat` path composed with its inverse
-    rewrites to the reflexive path (inverse-cancellation, LND_EQ-TRS). -/
-noncomputable def dTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- Non-decorative `RwEq`: reassociating a length-three composite is a genuine
-    `trans_assoc` (`tt`) rewrite. -/
-noncomputable def dReassoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Non-decorative `RwEq` on `Int`: the two-step path cancels with its inverse. -/
-noncomputable def dIntTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (dIntTwoStep x y z) (Path.symm (dIntTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (dIntTwoStep x y z)
-
-/-- A certificate bundling, over concrete `Nat` handles `a b c`, a genuine
-    multi-step computational path together with its inverse-cancellation
-    `RwEq` and a `PathLawCertificate` anchored at the trace endpoints. -/
-structure CompPathCertificate (a b c : Nat) where
-  /-- The genuine two-step reassociate-then-commute trace. -/
-  trace : Path ((a + b) + c) (a + (c + b))
-  /-- Inverse-cancellation coherence for the trace. -/
-  cancel : RwEq (Path.trans trace (Path.symm trace)) (Path.refl ((a + b) + c))
-  /-- Domain-law certificate anchored at the trace endpoints. -/
-  law : PathLawCertificate ((a + b) + c) (a + (c + b))
-
-/-- The canonical certificate at abstract handles `a b c`. -/
-noncomputable def compCert (a b c : Nat) : CompPathCertificate a b c where
-  trace := dTwoStep a b c
-  cancel := dTwoStep_cancel a b c
-  law := PathLawCertificate.ofPath (dTwoStep a b c)
-
-/-- A concrete instance at `2, 3, 4`: the trace is the genuine computational
-    path `(2 + 3) + 4 ⤳ 2 + (3 + 4) ⤳ 2 + (4 + 3)`. -/
-noncomputable def compCert234 : CompPathCertificate 2 3 4 := compCert 2 3 4
-
-/-- A second concrete instance at `5, 6, 7`. -/
-noncomputable def compCert567 : CompPathCertificate 5 6 7 := compCert 5 6 7
-
-end PathCert
+/-- Computational path witnessing additivity of `CPath` length under concatenation. -/
+noncomputable def pathLen_pTrans_path {α : Type u} {a b c : α}
+    (p : CPath α a b) (q : CPath α b c) :
+    ComputationalPaths.Path (pathLen (pTrans p q)) (pathLen p + pathLen q) :=
+  ComputationalPaths.Path.stepChain (InfCatThm.pathLen_pTrans p q)
 
 end ComputationalPaths.InfinityCategoryPaths

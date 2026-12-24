@@ -13,7 +13,6 @@ All proofs are complete, with direct Step/Path constructions.  50+ theorems.
 
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
@@ -24,7 +23,6 @@ namespace Algebra
 namespace FibrationDeep
 
 open ComputationalPaths.Path
-open ComputationalPaths.Path.Topology
 
 universe u v w
 
@@ -718,127 +716,6 @@ noncomputable def fiber_path_symm_symm {E B : Type} {f : E → B} {b : B}
     (fib : Fiber f b) (p : Path (f fib.point) b) :
     RwEq (symm (symm p)) p :=
   rweq_ss p
-
--- ============================================================
--- §24  Genuine computational-path primitives on fibre indices
--- ============================================================
--- Concrete `Nat` rewrites modelling additive bookkeeping of fibre dimensions and
--- base indices.  Each is a real rewrite step between DISTINCT expressions and is
--- reused below to assemble multi-step `Path.trans` chains and non-decorative
--- `RwEq` coherences, culminating in a numeric certificate.  None of these is a
--- `True` placeholder or a reflexive `X = X` stub.
-
-/-- Reassociation of a fibre-index sum `(a + b) + c ⤳ a + (b + c)`: one genuine
-    single-step path. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutation of two fibre indices `a + b ⤳ b + a`: one genuine single-step path. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutation `a + (b + c) ⤳ a + (c + b)` via congruence in the right slot
-    (note `_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** fibre-index path: reassociate, then commute the inner
-    pair.  Its trace has length two — not a reflexive path. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- A genuine **three-step** fibre-index path extending `dTwoStep` by commuting the
-    outer index: `(a + b) + c ⤳ a + (b + c) ⤳ a + (c + b) ⤳ (c + b) + a`. -/
-noncomputable def dThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (dTwoStep a b c) (dComm a (c + b))
-
-/-- The two-step path composed with its inverse cancels to `refl` — a genuine
-    non-decorative `RwEq` (inverse-cancellation on a length-two trace). -/
-noncomputable def dCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- Associativity-of-composition coherence (`tt` rewrite) on the three composable
-    fibre-index steps — a genuine `RwEq` between distinct bracketings of a
-    length-three composite. -/
-noncomputable def dAssocCoh (a b c : Nat) :
-    RwEq (Path.trans (Path.trans (dAssoc a b c) (dInner a b c)) (dComm a (c + b)))
-      (Path.trans (dAssoc a b c) (Path.trans (dInner a b c) (dComm a (c + b)))) :=
-  rweq_tt (dAssoc a b c) (dInner a b c) (dComm a (c + b))
-
-/-- Concrete two-step fibre-index path at `(1, 2, 3)`:
-    `(1 + 2) + 3 ⤳ 1 + (3 + 2)`. -/
-noncomputable def sampleTwoStep : Path ((1 + 2) + 3) (1 + (3 + 2)) :=
-  dTwoStep 1 2 3
-
-/-- Concrete three-step fibre-index path at `(1, 2, 3)`:
-    `(1 + 2) + 3 ⤳ (3 + 2) + 1`. -/
-noncomputable def sampleThreeStep : Path ((1 + 2) + 3) ((3 + 2) + 1) :=
-  dThreeStep 1 2 3
-
-/-- The sample two-step path's inverse-cancellation coherence at concrete numbers. -/
-noncomputable def sampleCancel :
-    RwEq (Path.trans sampleTwoStep (Path.symm sampleTwoStep))
-      (Path.refl ((1 + 2) + 3)) :=
-  dCancel 1 2 3
-
--- ============================================================
--- §25  Fibre-index law certificate (concrete Nat data)
--- ============================================================
-
-/-- A certificate that a fibre-index bookkeeping law is anchored to concrete `Nat`
-    data with genuine computational-path evidence: a non-reflexive witness path, a
-    multi-step reassociation, and a non-decorative inverse-cancellation `RwEq`. -/
-structure FiberIndexCertificate where
-  /-- Three concrete fibre/base indices. -/
-  i₀ : Nat
-  i₁ : Nat
-  i₂ : Nat
-  /-- The assembled total index (right-nested). -/
-  total : Nat
-  /-- The total equals the left-nested slice via a genuine associativity path. -/
-  totalPath : Path total ((i₀ + i₁) + i₂)
-  /-- A genuine two-step reassociation of the slice. -/
-  slicePath : Path ((i₀ + i₁) + i₂) (i₀ + (i₂ + i₁))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((i₀ + i₁) + i₂))
-
-/-- Build a fibre-index certificate from three concrete indices. -/
-noncomputable def FiberIndexCertificate.ofIndices (a b c : Nat) :
-    FiberIndexCertificate where
-  i₀ := a
-  i₁ := b
-  i₂ := c
-  total := a + (b + c)
-  totalPath := Path.symm (dAssoc a b c)
-  slicePath := dTwoStep a b c
-  sliceCoh := dCancel a b c
-
-/-- A concrete certificate: base index `1`, fibre indices `2` and `3`, total
-    `1 + (2 + 3) = 6`, carrying genuine multi-step path content. -/
-noncomputable def sampleFiberCertificate : FiberIndexCertificate :=
-  FiberIndexCertificate.ofIndices 1 2 3
-
-/-- The sample certificate's total computes to `6` — a genuine numeric fact carried
-    by the certificate, not a `True`/reflexive placeholder. -/
-theorem sampleFiber_total_value : sampleFiberCertificate.total = 6 := rfl
-
-/-- The sample certificate's slice coherence as a genuine `RwEq` on a length-two
-    trace instantiated at concrete numbers. -/
-noncomputable def sampleFiber_slice_coherence :
-    RwEq (Path.trans sampleFiberCertificate.slicePath
-      (Path.symm sampleFiberCertificate.slicePath))
-      (Path.refl ((1 + 2) + 3)) :=
-  sampleFiberCertificate.sliceCoh
-
-/-- A `PathLawCertificate` (from `Topology.LawCertificates`) at concrete anchors,
-    built from the two-step fibre-index path `dTwoStep 1 2 3`, packaging its
-    right-unit and inverse-cancellation `RwEq` coherences. -/
-noncomputable def fiberPathLawCert :
-    PathLawCertificate ((1 + 2) + 3) (1 + (3 + 2)) :=
-  PathLawCertificate.ofPath (dTwoStep 1 2 3)
 
 end FibrationDeep
 

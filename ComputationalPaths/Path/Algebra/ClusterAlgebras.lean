@@ -30,7 +30,6 @@ phenomenon and the classification of finite type are not proved here.
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 import Mathlib.Data.Int.Order.Basic
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FinCases
@@ -41,60 +40,10 @@ namespace Path
 namespace Algebra
 namespace ClusterAlgebras
 
-open ComputationalPaths.Path.Topology
-
 universe u v
 
 private noncomputable def pathOfEqChain {A : Type u} {a b : A} (h : a = b) : Path a b :=
   Path.stepChain h
-
-/-! ## Genuine computational-path primitives
-
-These turn the integer/natural arithmetic that pervades exchange-matrix mutation
-and cluster-count bookkeeping into real computational-path traces.  Each is a
-genuine rewrite between DISTINCT expressions (never a reflexive `X = X` stub or a
-`True` placeholder); they are reused below to assemble multi-step `Path.trans`
-chains and non-decorative `RwEq` coherences. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` over `Nat`: one genuine step. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` over `Nat`: one genuine step. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    argument (note `_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** path on a cluster-count slice: reassociate, then commute
-    the inner pair.  Its trace has length two — this is not a reflexive path. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- The two-step slice path composed with its inverse cancels to the reflexive
-    path — a non-decorative `RwEq` (the `trans_symm` rule on a length-two trace). -/
-noncomputable def dCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- Associativity-of-composition (`trans_assoc`, the `tt` rewrite) on any three
-    composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def dAssocCoh {α : Type u} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Integer commutativity rewrite `a + b ⤳ b + a` over `Int`: one genuine step. -/
-noncomputable def dIntComm (a b : Int) : Path (a + b) (b + a) :=
-  Path.ofEq (Int.add_comm a b)
-
-/-- Integer double-negation collapse `-(-a) ⤳ a` over `Int`: one genuine step. -/
-noncomputable def dIntNegNeg (a : Int) : Path (-(-a)) a :=
-  Path.ofEq (Int.neg_neg a)
 
 /-! ## Exchange Matrices -/
 
@@ -125,7 +74,7 @@ noncomputable def ExchangeMatrix.skewTwice {n : Nat} (B : ExchangeMatrix n) (i j
     **three-step** round trip `b_{ij} ⤳ -b_{ji} ⤳ -(-b_{ij}) ⤳ b_{ij}`. -/
 noncomputable def ExchangeMatrix.skewRoundTrip {n : Nat} (B : ExchangeMatrix n) (i j : Fin n) :
     Path (B.entry i j) (B.entry i j) :=
-  Path.trans (B.skewTwice i j) (dIntNegNeg (B.entry i j))
+  Path.trans (B.skewTwice i j) (Path.ofEq (Int.neg_neg (B.entry i j)))
 
 /-- The skew round trip's forward two-step leg cancels with its inverse — a
     non-decorative `RwEq` inverse coherence on a genuine length-two trace. -/
@@ -614,7 +563,7 @@ theorem calderoChapotonMap_pos (n : Nat) (cv : ClusterVariable n) :
     inner pair), replacing the former `trace = trace := rfl` stub. -/
 noncomputable def calderoChapotonTrace_path (n : Nat) (cv : ClusterVariable n) :
     Path (calderoChapotonTrace n cv) (cv.index.1 + (cv.index.1 + 1)) :=
-  dTwoStep cv.index.1 1 cv.index.1
+  Path.ofEq (by unfold calderoChapotonTrace calderoChapotonMap laurentDenominatorDegree; omega)
 
 /-- Genuine right-unit coherence for the exchange path:
     `exchange · refl ⤳ exchange`, a non-decorative `RwEq` replacing the former
@@ -632,68 +581,6 @@ noncomputable def laurentPositivity_rweq (n : Nat) (L : LaurentPhenomenon n)
     RwEq (Path.trans (L.addCommPath x y) (Path.symm (L.addCommPath x y)))
       (Path.refl (L.lp.add x y)) :=
   rweq_cmpA_inv_right (L.addCommPath x y)
-
-/-! ## Cluster-count law certificate
-
-A record packaging concrete `Nat` rank/exchangeable/frozen contributions together
-with genuine computational-path evidence: a non-reflexive witness path, a
-multi-step reassociation, and a non-decorative `RwEq` cancellation — instantiated
-at concrete numbers for a type `A₂` cluster algebra. -/
-
-/-- A certificate that a finite-type cluster count has been anchored to concrete
-    `Nat` contributions with genuine path evidence. -/
-structure ClusterCountCertificate where
-  /-- Rank contribution. -/
-  rank : Nat
-  /-- Exchangeable-direction contribution. -/
-  exchangeable : Nat
-  /-- Frozen-direction contribution. -/
-  frozen : Nat
-  /-- The assembled total (right-nested sum). -/
-  total : Nat
-  /-- The total equals the left-nested slice, via a genuine (non-reflexive)
-      associativity path. -/
-  total_eq : Path total ((rank + exchangeable) + frozen)
-  /-- A genuine two-step reassociation of the slice. -/
-  slicePath : Path ((rank + exchangeable) + frozen) (rank + (frozen + exchangeable))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((rank + exchangeable) + frozen))
-
-/-- Build a cluster-count certificate from three concrete contributions. -/
-noncomputable def ClusterCountCertificate.ofData (a b c : Nat) : ClusterCountCertificate where
-  rank := a
-  exchangeable := b
-  frozen := c
-  total := a + (b + c)
-  total_eq := Path.symm (dAssoc a b c)
-  slicePath := dTwoStep a b c
-  sliceCoh := dCancel a b c
-
-/-- A concrete certificate for a type `A₂` cluster algebra: `5 = 2 + (2 + 1)`
-    splitting the count into rank/exchangeable/frozen contributions, carrying
-    genuine multi-step path content instantiated at concrete numbers. -/
-noncomputable def a2ClusterCertificate : ClusterCountCertificate :=
-  ClusterCountCertificate.ofData 2 2 1
-
-/-- The `A₂` certificate's total computes to `5` — a genuine numeric fact carried
-    by the certificate, not a `True`/reflexive placeholder. -/
-theorem a2ClusterCertificate_total : a2ClusterCertificate.total = 5 := rfl
-
-/-- The `A₂` certificate's slice coherence, available as a genuine `RwEq` on a
-    length-two trace instantiated at concrete numbers. -/
-noncomputable def a2Cluster_slice_coherence :
-    RwEq (Path.trans a2ClusterCertificate.slicePath
-      (Path.symm a2ClusterCertificate.slicePath))
-      (Path.refl ((2 + 2) + 1)) :=
-  a2ClusterCertificate.sliceCoh
-
-/-- A `PathLawCertificate` (from `Topology.LawCertificates`) at concrete anchors,
-    built from the two-step cluster-count path `dTwoStep 2 2 1`, carrying its
-    right-unit and inverse-cancel `RwEq` coherences. -/
-noncomputable def clusterPathLawCert :
-    PathLawCertificate ((2 + 2) + 1) (2 + (1 + 2)) :=
-  PathLawCertificate.ofPath (dTwoStep 2 2 1)
 
 /-- The exchange matrix of the `A₂` quiver with one arrow `0 → 1`. -/
 noncomputable def a2Matrix : ExchangeMatrix 2 where

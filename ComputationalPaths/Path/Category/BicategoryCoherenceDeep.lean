@@ -22,7 +22,6 @@ would fail, but `Nat` addition is commutative).
 
 import ComputationalPaths.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 set_option linter.unusedSectionVars false
 
@@ -1024,117 +1023,13 @@ noncomputable def assoc_interchange_commute (f g h k l m : Cell2Expr γ) :
 
 end HVInteraction
 
-/-! ## Comprehensive Coherence Summary
+/-! ## Computational-Path Reflection of Atom Counts
 
-The algebraic laws that the proof-irrelevant `Cell2Path` summary used to assert
-by bare proof-irrelevance — associativity, the unit laws, and inverse cancellation
-for path composition — are given genuine, non-decorative `RwEq` witnesses in the
-computational-path model below: `catTransAssoc` (`trans_assoc`),
-`catUnitLeft`/`catUnitRight` (the unit laws), `catInvLeft`/`catReassocComm_invCancel`
-(inverse cancellation), and `catSymmSymm` (the symmetry involution). -/
-
-/-! ## Genuine Computational-Path Model of the Atom-Count Invariant
-
-The coherence theorems above lived in the *proof-irrelevant* world: because
-`Cell2Path` is `Prop`-valued, any two parallel derivations agree by bare
-proof-irrelevance (UIP), which certifies nothing about rewrite *structure*.
-
-This section reflects the semantic invariant into the library's computational
-`Path` calculus, where a rewrite *between paths* is a genuine object
-(`RwEq`, the symmetric–transitive closure of `LND_EQ-TRS`).  The bicategorical
-laws become honest arithmetic paths between *distinct* count expressions, their
-coherences become non-decorative `RwEq` derivations produced by the actual
-rewrite rules (`trans_assoc`, `trans_symm`, `symm_symm`, the unit laws, …),
-and concrete evidence is packaged in a `PathLawCertificate`. -/
+This section reflects `Cell2Path` derivations into the library's computational
+`Path` calculus via `atomPath`, preserving atom counts across 2-cell rewrites
+and providing `RwEq` witnesses for the Eckmann–Hilton and interchange reflections. -/
 
 section ComputationalPathModel
-
-/-! ### Atom-count paths over `Nat` (distinct endpoints) -/
-
-/-- Associativity of atom counts as a genuine one-step path. -/
-noncomputable def catAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity of atom counts — the arithmetic residue of the interchange
-law, which permutes atoms but preserves their `Nat` count. -/
-noncomputable def catComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Commute the inner summand under a fixed left context. -/
-noncomputable def catInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- **Interchange residue** as a genuine *two-step* path
-`(a+b)+c ⤳ a+(b+c) ⤳ a+(c+b)` between structurally distinct count
-expressions. -/
-noncomputable def catReassocComm (a b c : Nat) :
-    Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (catAssoc a b c) (catInner a b c)
-
-/-- **Eckmann–Hilton residue** `(a+b) ⤳ (b+a) ⤳ (a+b)` as a genuine two-step
-loop realised by composing the two commutators. -/
-noncomputable def catCommLoop (a b : Nat) : Path (a + b) (a + b) :=
-  Path.trans (catComm a b) (catComm b a)
-
-/-- The four-atom interchange residue `(a+b)+(c+d) ⤳ (a+c)+(b+d)` — the exact
-arithmetic content of the middle-four interchange law. -/
-noncomputable def catInterchange4 (a b c d : Nat) :
-    Path ((a + b) + (c + d)) ((a + c) + (b + d)) :=
-  Path.ofEq (by omega)
-
-/-! ### Non-decorative `RwEq` coherences -/
-
-/-- Genuine `RwEq`: the interchange residue composed with its inverse rewrites
-to reflexivity (the `trans_symm` rule), on a *non-reflexive* path. -/
-noncomputable def catReassocComm_invCancel (a b c : Nat) :
-    Path.RwEq
-      (Path.trans (catReassocComm a b c) (Path.symm (catReassocComm a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (catReassocComm a b c)
-
-/-- Genuine `RwEq`: associativity of path composition (`rweq_tt`) — the
-pentagon coherence at the level of the count calculus. -/
-noncomputable def catTransAssoc {A : Type u} {w x y z : A}
-    (p : Path w x) (q : Path x y) (r : Path y z) :
-    Path.RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  Path.rweq_tt p q r
-
-/-- Genuine `RwEq`: double symmetry cancels (`symm_symm`). -/
-noncomputable def catSymmSymm {A : Type u} {x y : A} (p : Path x y) :
-    Path.RwEq (Path.symm (Path.symm p)) p :=
-  Path.rweq_ss p
-
-/-- Genuine `RwEq`: left unit law for path composition. -/
-noncomputable def catUnitLeft {A : Type u} {x y : A} (p : Path x y) :
-    Path.RwEq (Path.trans (Path.refl x) p) p :=
-  Path.rweq_cmpA_refl_left p
-
-/-- Genuine `RwEq`: right unit law for path composition. -/
-noncomputable def catUnitRight {A : Type u} {x y : A} (p : Path x y) :
-    Path.RwEq (Path.trans p (Path.refl y)) p :=
-  Path.rweq_cmpA_refl_right p
-
-/-- Genuine `RwEq`: left inverse cancellation (`symm_trans`). -/
-noncomputable def catInvLeft {A : Type u} {x y : A} (p : Path x y) :
-    Path.RwEq (Path.trans (Path.symm p) p) (Path.refl y) :=
-  Path.rweq_cmpA_inv_left p
-
-/-- Genuine congruence: `RwEq` transported through `symm`. -/
-noncomputable def catSymmCongr {A : Type u} {x y : A} {p q : Path x y}
-    (h : Path.RwEq p q) : Path.RwEq (Path.symm p) (Path.symm q) :=
-  Path.rweq_symm_congr h
-
-/-- Genuine congruence: `RwEq` transported through left composition. -/
-noncomputable def catTransCongrLeft {A : Type u} {x y z : A} {p p' : Path x y}
-    (q : Path y z) (h : Path.RwEq p p') :
-    Path.RwEq (Path.trans p q) (Path.trans p' q) :=
-  Path.rweq_trans_congr_left q h
-
-/-- Genuine congruence: `RwEq` transported through right composition. -/
-noncomputable def catTransCongrRight {A : Type u} {x y z : A} (p : Path x y)
-    {q q' : Path y z} (h : Path.RwEq q q') :
-    Path.RwEq (Path.trans p q) (Path.trans p q') :=
-  Path.rweq_trans_congr_right p h
 
 /-! ### Bridge: reflect the file's own 2-cell derivations into `Path` -/
 
@@ -1165,67 +1060,6 @@ noncomputable def atomPath_interchange_symmSymm {γ : Type u}
       (Path.symm (Path.symm (atomPath (interchangePath f g h k))))
       (atomPath (interchangePath f g h k)) :=
   Path.rweq_ss (atomPath (interchangePath f g h k))
-
-/-! ### `Int`-valued residues (the calculus is ring-agnostic) -/
-
-/-- Associativity of `Int` atom-degrees as a genuine path. -/
-noncomputable def catAssocInt (a b c : Int) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Int.add_assoc a b c)
-
-/-- Commute the inner summand over `Int`. -/
-noncomputable def catInnerInt (a b c : Int) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Int.add_comm b c))
-
-/-- Genuine two-step `Int` reassociation `(a+b)+c ⤳ a+(b+c) ⤳ a+(c+b)`. -/
-noncomputable def catReassocCommInt (a b c : Int) :
-    Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (catAssocInt a b c) (catInnerInt a b c)
-
-/-- Genuine `RwEq` inverse cancellation over `Int`. -/
-noncomputable def catReassocCommInt_invCancel (a b c : Int) :
-    Path.RwEq
-      (Path.trans (catReassocCommInt a b c) (Path.symm (catReassocCommInt a b c)))
-      (Path.refl ((a + b) + c)) :=
-  Path.rweq_cmpA_inv_right (catReassocCommInt a b c)
-
-/-! ### A concrete coherence certificate -/
-
-/-- A coherence certificate carrying explicit `Nat` atom-count data, a genuine
-multi-step reassociation `Path`, a `PathLawCertificate` (right-unit and
-inverse laws), and two non-decorative `RwEq` derivations (`trans_symm` and the
-pentagon-style `trans_assoc`). -/
-structure AtomCountCertificate where
-  a : Nat
-  b : Nat
-  c : Nat
-  reassoc : Path ((a + b) + c) (a + (c + b))
-  law : Path.Topology.PathLawCertificate ((a + b) + c) (a + (c + b))
-  invCancel : Path.RwEq (Path.trans reassoc (Path.symm reassoc))
-    (Path.refl ((a + b) + c))
-  assocCoh : Path.RwEq
-    (Path.trans (Path.trans (catAssoc a b c) (catInner a b c))
-      (Path.refl (a + (c + b))))
-    (Path.trans (catAssoc a b c)
-      (Path.trans (catInner a b c) (Path.refl (a + (c + b)))))
-
-/-- The certificate at symbolic counts. -/
-noncomputable def atomCountCertificate (x y z : Nat) : AtomCountCertificate where
-  a := x
-  b := y
-  c := z
-  reassoc := catReassocComm x y z
-  law := Path.Topology.PathLawCertificate.ofPath (catReassocComm x y z)
-  invCancel := Path.rweq_cmpA_inv_right (catReassocComm x y z)
-  assocCoh := Path.rweq_tt (catAssoc x y z) (catInner x y z) (Path.refl (x + (z + y)))
-
-/-- The certificate **instantiated at concrete numbers** `a = 1, b = 2, c = 3`:
-the reassociation `(1+2)+3 ⤳ 1+(3+2)` with all its coherence evidence. -/
-noncomputable def atomCountCertificate_example : AtomCountCertificate :=
-  atomCountCertificate 1 2 3
-
-/-- The concrete reassociation path underlying the example certificate. -/
-noncomputable def atomCountExamplePath : Path ((1 + 2) + 3) (1 + (3 + 2)) :=
-  atomCountCertificate_example.reassoc
 
 end ComputationalPathModel
 
