@@ -14,8 +14,7 @@ associator route `((p ⬝ q) ⬝ r) ⬝ s` rewrites to `p ⬝ (q ⬝ (r ⬝ s))`
 repeated `trans_assoc` (`rweq_tt`), the unit laws by `rweq_cmpA_refl_*`, and
 inverse cancellation by `rweq_cmpA_inv_*`.  The pentagon and triangle then
 become non-decorative multi-step `RwEq` derivations, and the closing section
-grounds them in concrete `Nat`/`Int`/`List` (free-monoid) data with a
-`PathLawCertificate` instantiated at explicit numbers.
+grounds them in the free monoid `List α`.
 
 ## Key Results
 
@@ -30,7 +29,6 @@ grounds them in concrete `Nat`/`Int`/`List` (free-monoid) data with a
 | `mac_lane_coherence_general`                 | Threefold reassociation as a genuine `trans_assoc`   |
 | `associator_natural`                         | Naturality of the associator path                    |
 | `coherence_all_diagrams_commute`             | Reassociation loop rewrites to `refl` (`trans_symm`) |
-| `CoherenceCertificate`                       | Concrete `Nat` pentagon-residue certificate          |
 
 ## References
 
@@ -40,7 +38,6 @@ grounds them in concrete `Nat`/`Int`/`List` (free-monoid) data with a
 
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths.Path.Category.CoherenceTheorems
 
@@ -373,44 +370,13 @@ end Coherence
 -- §10  Genuine Computational-Path Model of Coherence
 -- ============================================================
 
-/-! The coherences above are now honest `RwEq` derivations between *distinct*
-path expressions.  This closing section grounds them in concrete data: the free
-monoid `List α` (tensor `= ++`, unit `= []`) and the additive monoids
-`Nat`/`Int`, where every structural isomorphism relates syntactically distinct
-terms.  It supplies multi-step `Path.trans` chains, non-decorative `RwEq`
-witnesses produced by the actual `LND_EQ-TRS` rules, and a `PathLawCertificate`
-instantiated at explicit numbers. -/
+/-! This closing section grounds the coherences above in the free monoid `List α`
+(tensor `= ++`, unit `= []`), where the structural isomorphisms relate
+syntactically distinct list expressions. -/
 
 section GenuineModel
 
-open ComputationalPaths.Path.Topology
-
 variable {α : Type u}
-
-/-! ### Additive-monoid reassociation paths over `Nat` (distinct endpoints) -/
-
-/-- Associator `(a+b)+c ⤳ a+(b+c)`, a genuine one-step path with distinct sides. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutator `a+b ⤳ b+a`. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Commute the inner summand under a fixed left context: `a+(b+c) ⤳ a+(c+b)`.
-    Uses `_root_.congrArg` so the argument is a plain `Eq`, not a `Path`. -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- **Two-step** reassociation `(a+b)+c ⤳ a+(b+c) ⤳ a+(c+b)`: a genuine
-    length-two `Path.trans` chain between structurally distinct expressions. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- **Three-step** reassociation extending `dTwoStep` by commuting the head:
-    `(a+b)+c ⤳ a+(b+c) ⤳ a+(c+b) ⤳ (c+b)+a`. -/
-noncomputable def dThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (dTwoStep a b c) (dComm a (c + b))
 
 /-! ### Free-monoid (`List`) reassociation paths -/
 
@@ -431,121 +397,11 @@ noncomputable def listRoute (w x y z : List α) :
     Path (((w ++ x) ++ y) ++ z) (w ++ (x ++ (y ++ z))) :=
   Path.trans (listAssoc (w ++ x) y z) (listAssoc w x (y ++ z))
 
-/-! ### `Int`-valued reassociation (the calculus is ring-agnostic) -/
-
-/-- Associator over `Int`. -/
-noncomputable def dAssocInt (a b c : Int) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Int.add_assoc a b c)
-
-/-- Commute the inner summand over `Int`. -/
-noncomputable def dInnerInt (a b c : Int) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Int.add_comm b c))
-
-/-- **Two-step** `Int` reassociation `(a+b)+c ⤳ a+(b+c) ⤳ a+(c+b)`. -/
-noncomputable def dTwoStepInt (a b c : Int) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssocInt a b c) (dInnerInt a b c)
-
-/-! ### Non-decorative `RwEq` coherences -/
-
-/-- Genuine `RwEq`: the two-step reassociation composed with its inverse rewrites
-    to reflexivity by `trans_symm` (`rweq_cmpA_inv_right`), on a non-reflexive
-    path. -/
-noncomputable def dTwoStep_invCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- Genuine `RwEq`: reassociating the `dTwoStep` chain against a trailing `refl`
-    is the `trans_assoc` (`rweq_tt`) rewrite — the pentagon at the level of the
-    concrete count calculus. -/
-noncomputable def dTwoStep_assocCoh (a b c : Nat) :
-    RwEq
-      (Path.trans (Path.trans (dAssoc a b c) (dInner a b c))
-        (Path.refl (a + (c + b))))
-      (Path.trans (dAssoc a b c)
-        (Path.trans (dInner a b c) (Path.refl (a + (c + b))))) :=
-  rweq_tt (dAssoc a b c) (dInner a b c) (Path.refl (a + (c + b)))
-
-/-- Genuine `RwEq`: double symmetry of the associator cancels (`symm_symm`). -/
-noncomputable def dAssoc_doubleSymm (a b c : Nat) :
-    RwEq (Path.symm (Path.symm (dAssoc a b c))) (dAssoc a b c) :=
-  rweq_ss (dAssoc a b c)
-
 /-- Genuine `RwEq`: the free-monoid route cancels with its inverse. -/
 noncomputable def listRoute_invCancel (w x y z : List α) :
     RwEq (Path.trans (listRoute w x y z) (Path.symm (listRoute w x y z)))
       (Path.refl (((w ++ x) ++ y) ++ z)) :=
   rweq_cmpA_inv_right (listRoute w x y z)
-
-/-- Genuine `RwEq`: symmetry congruence transports the `Nat` cancellation through
-    `symm` (`rweq_symm_congr`). -/
-noncomputable def dTwoStep_symmCongr (a b c : Nat) :
-    RwEq
-      (Path.symm (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c))))
-      (Path.symm (Path.refl ((a + b) + c))) :=
-  rweq_symm_congr (dTwoStep_invCancel a b c)
-
-/-- Genuine `RwEq`: `Int` two-step reassociation cancels with its inverse. -/
-noncomputable def dTwoStepInt_invCancel (a b c : Int) :
-    RwEq (Path.trans (dTwoStepInt a b c) (Path.symm (dTwoStepInt a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStepInt a b c)
-
-/-! ### A concrete coherence certificate
-
-Instantiated at explicit `Nat` atoms, this packages a genuine multi-step
-reassociation `Path`, a `PathLawCertificate` (right-unit and inverse laws), and
-two non-decorative `RwEq` derivations (`trans_symm` and the pentagon-style
-`trans_assoc`) — never a `True` placeholder or a `Subsingleton.elim`. -/
-
-/-- A coherence certificate carrying explicit `Nat` data, a genuine two-step
-    reassociation `Path`, a `PathLawCertificate`, and non-decorative `RwEq`
-    witnesses. -/
-structure CoherenceCertificate where
-  /-- First atom. -/
-  a : Nat
-  /-- Second atom. -/
-  b : Nat
-  /-- Third atom. -/
-  c : Nat
-  /-- The genuine two-step reassociation path. -/
-  reassoc : Path ((a + b) + c) (a + (c + b))
-  /-- Right-unit and inverse-cancellation laws around `reassoc`. -/
-  law : PathLawCertificate ((a + b) + c) (a + (c + b))
-  /-- `reassoc ⬝ reassoc⁻¹` rewrites to `refl` — a genuine `trans_symm` `RwEq`. -/
-  invCancel : RwEq (Path.trans reassoc (Path.symm reassoc))
-    (Path.refl ((a + b) + c))
-  /-- Pentagon-style `trans_assoc` `RwEq` on the underlying two-step chain. -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (dAssoc a b c) (dInner a b c))
-      (Path.refl (a + (c + b))))
-    (Path.trans (dAssoc a b c)
-      (Path.trans (dInner a b c) (Path.refl (a + (c + b)))))
-
-/-- Build a coherence certificate from three symbolic atoms. -/
-noncomputable def coherenceCertificate (x y z : Nat) : CoherenceCertificate where
-  a := x
-  b := y
-  c := z
-  reassoc := dTwoStep x y z
-  law := PathLawCertificate.ofPath (dTwoStep x y z)
-  invCancel := rweq_cmpA_inv_right (dTwoStep x y z)
-  assocCoh := rweq_tt (dAssoc x y z) (dInner x y z) (Path.refl (x + (z + y)))
-
-/-- The certificate **instantiated at concrete numbers** `a = 1, b = 2, c = 3`:
-    the reassociation `(1+2)+3 ⤳ 1+(3+2)` with all its coherence evidence. -/
-noncomputable def coherenceCertificate_example : CoherenceCertificate :=
-  coherenceCertificate 1 2 3
-
-/-- The concrete reassociation path underlying the example certificate. -/
-noncomputable def coherenceExamplePath : Path (((1 : Nat) + 2) + 3) (1 + (3 + 2)) :=
-  coherenceCertificate_example.reassoc
-
-/-- Both endpoints of the example certificate evaluate to `6` — a genuine numeric
-    computation over concrete `Nat` data (the two sides `(1+2)+3` and `6` are
-    syntactically distinct and reduced by `rfl`), not a `True` placeholder. -/
-theorem coherenceCertificate_example_target :
-    (((1 : Nat) + 2) + 3) = 6 := rfl
 
 end GenuineModel
 

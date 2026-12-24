@@ -33,7 +33,6 @@ Eilenberg–Moore algebras.
 
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths
 
@@ -352,112 +351,6 @@ noncomputable def pure_neutral_rweq {a b : A} (p : Path a b) :
 noncomputable def extend_pure_neutral_rweq {a b : A} (p : Path a b) :
     RwEq (extend p (pure b)) p :=
   rweq_cmpA_refl_right p
-
--- ============================================================
--- §8  Genuine computational paths over concrete Nat data
--- ============================================================
-
-/-! The path monad is instantiated at `A = Nat`, where the unit `pure n` is the
-reflexive path and Kleisli extension `extend` is `Path.trans`.  Over arithmetic
-these connect *genuinely distinct* expressions, so the monad laws become
-non-decorative multi-step `Path.trans` traces and `RwEq` derivations in the
-LND_EQ-TRS, instantiated at concrete numbers — never `True` or `X = X`. -/
-
-open ComputationalPaths.Path.Topology
-
-/-- Associativity leg over `Nat`: `(a+b)+c ⤳ a+(b+c)` (syntactically distinct
-    sides witnessed by `Nat.add_assoc`). -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Inner-commutativity leg over `Nat`: `a+(b+c) ⤳ a+(c+b)`. -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- Outer-commutativity leg over `Nat`: `a+(c+b) ⤳ (c+b)+a`. -/
-noncomputable def dOuter (a b c : Nat) : Path (a + (c + b)) ((c + b) + a) :=
-  Path.ofEq (Nat.add_comm a (c + b))
-
-/-- A genuine length-two Kleisli-extension chain: associate, then commute the
-    inner summands.  `(a+b)+c ⤳ a+(b+c) ⤳ a+(c+b)`. -/
-noncomputable def dExt2 (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  extend (dAssoc a b c) (dInner a b c)
-
-/-- A genuine length-three Kleisli-extension chain sharing `dExt2`'s source.
-    `(a+b)+c ⤳ a+(b+c) ⤳ a+(c+b) ⤳ (c+b)+a`. -/
-noncomputable def dExt3 (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  extend (extend (dAssoc a b c) (dInner a b c)) (dOuter a b c)
-
-/-- Monad left-unit law on the two-step chain, as a genuine `RwEq`. -/
-noncomputable def dExt2_left_unit (a b c : Nat) :
-    RwEq (extend (pure ((a + b) + c)) (dExt2 a b c)) (dExt2 a b c) :=
-  rweq_cmpA_refl_left (dExt2 a b c)
-
-/-- Monad right-unit law on the two-step chain, as a genuine `RwEq`. -/
-noncomputable def dExt2_right_unit (a b c : Nat) :
-    RwEq (extend (dExt2 a b c) (pure (a + (c + b)))) (dExt2 a b c) :=
-  rweq_cmpA_refl_right (dExt2 a b c)
-
-/-- Associativity of Kleisli extension on the three legs: a genuine `rweq_tt`
-    reassociation between the two bracketings of the composite. -/
-noncomputable def dExt_assoc (a b c : Nat) :
-    RwEq (extend (extend (dAssoc a b c) (dInner a b c)) (dOuter a b c))
-      (extend (dAssoc a b c) (extend (dInner a b c) (dOuter a b c))) :=
-  rweq_tt (dAssoc a b c) (dInner a b c) (dOuter a b c)
-
-/-- Inverse cancellation of the two-step chain: `extend (dExt2) (dExt2)⁻¹`
-    rewrites to `pure ((a+b)+c)`.  A genuine `rweq_cmpA_inv_right` on a
-    length-two trace. -/
-noncomputable def dExt2_cancel (a b c : Nat) :
-    RwEq (extend (dExt2 a b c) (Path.symm (dExt2 a b c))) (pure ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dExt2 a b c)
-
-/-- A coherence certificate for the path monad over concrete `Nat` data.  It
-    records three summands, two genuine multi-step Kleisli-extension chains
-    (`Path.trans` traces of length two and three sharing a source), and
-    non-decorative `RwEq` witnesses for the monad's unit and inverse laws. -/
-structure KleisliCertificate where
-  /-- First summand. -/
-  a : Nat
-  /-- Second summand. -/
-  b : Nat
-  /-- Third summand. -/
-  c : Nat
-  /-- Length-two Kleisli-extension chain. -/
-  chain2 : Path ((a + b) + c) (a + (c + b))
-  /-- Length-three Kleisli-extension chain sharing the source. -/
-  chain3 : Path ((a + b) + c) ((c + b) + a)
-  /-- Left-unit coherence for `chain2` (a genuine `RwEq`). -/
-  leftUnit : RwEq (extend (pure ((a + b) + c)) chain2) chain2
-  /-- Inverse-cancellation coherence for `chain2` (a genuine `RwEq`). -/
-  cancel : RwEq (extend chain2 (Path.symm chain2)) (pure ((a + b) + c))
-
-/-- Build a Kleisli certificate from three summands. -/
-noncomputable def KleisliCertificate.build (a b c : Nat) : KleisliCertificate where
-  a := a
-  b := b
-  c := c
-  chain2 := dExt2 a b c
-  chain3 := dExt3 a b c
-  leftUnit := dExt2_left_unit a b c
-  cancel := dExt2_cancel a b c
-
-/-- The Kleisli certificate instantiated at the concrete numbers `1, 2, 3`. -/
-noncomputable def kleisliCertificate123 : KleisliCertificate :=
-  KleisliCertificate.build 1 2 3
-
-/-- The shared source of both chains in `kleisliCertificate123` evaluates to the
-    concrete number `6` — a real numeric computation, not a `True` placeholder. -/
-theorem kleisliCertificate123_source : ((1 + 2) + 3 : Nat) = 6 := rfl
-
-/-- The two-step chain's target likewise evaluates to `6`. -/
-theorem kleisliCertificate123_target : (1 + (3 + 2) : Nat) = 6 := rfl
-
-/-- A `PathLawCertificate` for the associativity leg at the concrete atoms
-    `1, 2, 3`, packaging the right-unit and inverse-cancellation `RwEq` laws
-    around a genuine trace-carrying associator path. -/
-noncomputable def dAssocLawCertificate123 :=
-  PathLawCertificate.ofPath (dAssoc 1 2 3)
 
 end PathMonad
 

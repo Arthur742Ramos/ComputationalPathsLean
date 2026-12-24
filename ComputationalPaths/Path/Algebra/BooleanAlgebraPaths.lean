@@ -196,48 +196,6 @@ noncomputable def deMorganAssocCoh (a b : Bool) :
         (Path.trans (notNotOrPath a b) (orCommPath a b))) :=
   rweq_tt (deMorganAndPath (!a) (!b)) (notNotOrPath a b) (orCommPath a b)
 
-/-! ## Genuine reassociation paths on `Nat`
-
-Concrete arithmetic rewrites reused to build the numeric portion of the law
-certificate below.  Every `Path.ofEq` is a genuine step between distinct sums. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` over `Nat`. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    argument (note `_root_.congrArg`, since `congrArg` here is `Path.congrArg`). -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** slice path: reassociate, then commute the inner pair. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- The two-step slice path composed with its inverse cancels to `refl` — a
-    non-decorative `RwEq`. -/
-noncomputable def dCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- A genuine **three-step** path `((a+b)+c) ⤳ a+(b+c) ⤳ a+(c+b) ⤳ (c+b)+a`. -/
-noncomputable def dThreeStep (a b c : Nat) :
-    Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (Path.trans (dAssoc a b c) (dInner a b c)) (dComm a (c + b))
-
-/-- Reassociation coherence (`tt` rule) on the three-step chain: the two
-    bracketings of the composite are `RwEq`. -/
-noncomputable def dThreeAssocCoh (a b c : Nat) :
-    RwEq
-      (Path.trans (Path.trans (dAssoc a b c) (dInner a b c)) (dComm a (c + b)))
-      (Path.trans (dAssoc a b c) (Path.trans (dInner a b c) (dComm a (c + b)))) :=
-  rweq_tt (dAssoc a b c) (dInner a b c) (dComm a (c + b))
-
 /-! ## Complement as `symm`: genuine loop coherences (`RwEq`, not `.toEq` shadows)
 
 For a loop `p : Path a a`, `symm` really is the group-theoretic inverse w.r.t.
@@ -269,73 +227,6 @@ noncomputable def congrArg_symm_comm_rweq (f : A → B) {a b : A} (p : Path a b)
     RwEq (Path.congrArg f (Path.symm p)) (Path.symm (Path.congrArg f p)) :=
   rweq_congrArg_symm f p
 
-/-! ## Concrete Boolean-algebra law certificate -/
-
-/-- A certificate anchoring a Boolean-algebra law to genuine computational-path
-    evidence: two concrete truth values with a two-step De Morgan path and its
-    inverse-cancellation `RwEq`, together with concrete `Nat` atom-count data
-    carrying a two-step reassociation path and its cancellation `RwEq`. -/
-structure BoolLawCertificate where
-  /-- Two concrete truth values the De Morgan law is instantiated at. -/
-  x : Bool
-  y : Bool
-  /-- Three concrete atom-count contributions. -/
-  atoms₀ : Nat
-  atoms₁ : Nat
-  atoms₂ : Nat
-  /-- Genuine two-step De Morgan/involution path `¬(¬x ∧ ¬y) ⤳ x ∨ y`. -/
-  deMorgan : Path (!(!x && !y)) (x || y)
-  /-- The De Morgan path cancels with its inverse (non-decorative `RwEq`). -/
-  deMorganCoh : RwEq (Path.trans deMorgan (Path.symm deMorgan))
-    (Path.refl (!(!x && !y)))
-  /-- Genuine two-step reassociation of the atom counts. -/
-  atomPath : Path ((atoms₀ + atoms₁) + atoms₂) (atoms₀ + (atoms₂ + atoms₁))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  atomCoh : RwEq (Path.trans atomPath (Path.symm atomPath))
-    (Path.refl ((atoms₀ + atoms₁) + atoms₂))
-
-/-- Build a Boolean-algebra law certificate from concrete truth values and atom
-    counts. -/
-noncomputable def BoolLawCertificate.of (bx by_ : Bool) (a b c : Nat) :
-    BoolLawCertificate where
-  x := bx
-  y := by_
-  atoms₀ := a
-  atoms₁ := b
-  atoms₂ := c
-  deMorgan := deMorganTwoStep bx by_
-  deMorganCoh := rweq_cmpA_inv_right (deMorganTwoStep bx by_)
-  atomPath := dTwoStep a b c
-  atomCoh := dCancel a b c
-
-/-- A concrete certificate at `x = true`, `y = false`, atom counts `1, 2, 1`,
-    carrying genuine multi-step path content. -/
-noncomputable def sampleBoolCertificate : BoolLawCertificate :=
-  BoolLawCertificate.of true false 1 2 1
-
-/-- The sample certificate's De Morgan endpoints compute to a genuine Boolean
-    identity `¬(¬true ∧ ¬false) = (true ∨ false)` (both sides reduce to `true`,
-    but the expressions are syntactically distinct — a real computation, not a
-    reflexive placeholder). -/
-theorem sampleBool_deMorgan_endpoints :
-    (!(!sampleBoolCertificate.x && !sampleBoolCertificate.y)) = true
-      ∧ (sampleBoolCertificate.x || sampleBoolCertificate.y) = true := by
-  exact ⟨rfl, rfl⟩
-
-/-- The sample certificate's atom total computes to `4` — a genuine numeric fact
-    carried by the certificate, not a `True`/reflexive stub. -/
-theorem sampleBool_atom_total :
-    sampleBoolCertificate.atoms₀
-      + (sampleBoolCertificate.atoms₂ + sampleBoolCertificate.atoms₁) = 4 := rfl
-
-/-- The sample certificate's atom coherence, available as a genuine `RwEq` on a
-    length-two trace instantiated at concrete numbers. -/
-noncomputable def sampleBool_atom_coherence :
-    RwEq (Path.trans sampleBoolCertificate.atomPath
-      (Path.symm sampleBoolCertificate.atomPath))
-      (Path.refl ((1 + 2) + 1)) :=
-  sampleBoolCertificate.atomCoh
-
 /-- A `PathLawCertificate` (from `Topology.LawCertificates`) at concrete Boolean
     anchors, built from the two-step De Morgan path
     `deMorganTwoStep true false : Path (¬(¬true ∧ ¬false)) (true ∨ false)`,
@@ -343,11 +234,5 @@ noncomputable def sampleBool_atom_coherence :
 noncomputable def boolDeMorganLawCert :
     PathLawCertificate (!(!true && !false)) (true || false) :=
   PathLawCertificate.ofPath (deMorganTwoStep true false)
-
-/-- A `PathLawCertificate` at concrete `Nat` anchors from the two-step atom path
-    `dTwoStep 1 2 1 : Path ((1+2)+1) (1+(1+2))`. -/
-noncomputable def boolAtomLawCert :
-    PathLawCertificate ((1 + 2) + 1) (1 + (1 + 2)) :=
-  PathLawCertificate.ofPath (dTwoStep 1 2 1)
 
 end ComputationalPaths.Path.Algebra.BooleanAlgebraPaths

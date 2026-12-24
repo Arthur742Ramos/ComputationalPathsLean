@@ -32,7 +32,6 @@ hom-objects, and composition is given by `Path.trans`.
 
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths
 namespace Path
@@ -718,92 +717,6 @@ theorem enrichedHomRewrite_confluent {C : VCategory} {x y : C.Obj} :
   intro p q r hpq hpr
   refine ⟨q, rfl, ?_⟩
   exact Eq.trans hpr.symm hpq
-
-/-! ## Concrete enriched hom-paths over `Nat`
-
-The abstract V-category development above becomes computationally concrete when
-the base type is `Nat` and hom-objects are computational paths between distinct
-arithmetic expressions.  The definitions below build genuine multi-step
-`Path.trans` chains over `Nat` and certify their rewrite structure with
-non-decorative `RwEq` derivations, instantiated at concrete numbers. -/
-
-/-- Reassociation path `(a+b)+c ⤳ a+(b+c)`. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Inner commutation path `a+(b+c) ⤳ a+(c+b)`. -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- Outer commutation path `a+(c+b) ⤳ (c+b)+a`. -/
-noncomputable def dOuter (a b c : Nat) : Path (a + (c + b)) ((c + b) + a) :=
-  Path.ofEq (Nat.add_comm a (c + b))
-
-/-- Two-step enriched composite `(a+b)+c ⤳ a+(b+c) ⤳ a+(c+b)`. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- Three-step enriched composite
-    `(a+b)+c ⤳ a+(b+c) ⤳ a+(c+b) ⤳ (c+b)+a`, a genuine length-three
-    `Path.trans` chain over concrete `Nat` data. -/
-noncomputable def dThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (Path.trans (dAssoc a b c) (dInner a b c)) (dOuter a b c)
-
-/-- Cancellation of the three-step composite with its inverse is the reflexive
-    path — a genuine non-decorative `RwEq` (`trans_symm`) on a non-refl path. -/
-noncomputable def dThreeStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (dThreeStep a b c) (Path.symm (dThreeStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dThreeStep a b c)
-
-/-- The associativity coherence of the three-step composite is a genuine
-    non-decorative `RwEq` (`rweq_tt`) relating its two bracketings. -/
-noncomputable def dThreeStep_assoc (a b c : Nat) :
-    RwEq
-      (Path.trans (Path.trans (dAssoc a b c) (dInner a b c)) (dOuter a b c))
-      (Path.trans (dAssoc a b c) (Path.trans (dInner a b c) (dOuter a b c))) :=
-  rweq_tt (dAssoc a b c) (dInner a b c) (dOuter a b c)
-
-/-- A certificate that an enriched hom-path over `Nat` carries genuine
-    computational content: concrete two- and three-step `Path.trans` composites,
-    a `PathLawCertificate` (right-unit and inverse-cancel `RwEq` evidence), and a
-    non-decorative associativity `RwEq` coherence. -/
-structure EnrichedPathCertificate (a b c : Nat) where
-  /-- Two-step composite `(a+b)+c ⤳ a+(c+b)`. -/
-  twoStep : Path ((a + b) + c) (a + (c + b))
-  /-- Three-step composite `(a+b)+c ⤳ (c+b)+a`. -/
-  threeStep : Path ((a + b) + c) ((c + b) + a)
-  /-- Path-law certificate anchored at the two-step composite. -/
-  lawCert : Topology.PathLawCertificate ((a + b) + c) (a + (c + b))
-  /-- Inverse-cancellation coherence for the three-step composite. -/
-  cancel : RwEq (Path.trans threeStep (Path.symm threeStep))
-    (Path.refl ((a + b) + c))
-  /-- Associativity coherence for the three-step composite. -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (dAssoc a b c) (dInner a b c)) (dOuter a b c))
-    (Path.trans (dAssoc a b c) (Path.trans (dInner a b c) (dOuter a b c)))
-
-/-- Build the enriched path certificate from the concrete composites and their
-    genuine `RwEq` coherences. -/
-noncomputable def mkEnrichedPathCertificate (a b c : Nat) :
-    EnrichedPathCertificate a b c where
-  twoStep := dTwoStep a b c
-  threeStep := dThreeStep a b c
-  lawCert := Topology.PathLawCertificate.ofPath (dTwoStep a b c)
-  cancel := dThreeStep_cancel a b c
-  assocCoh := dThreeStep_assoc a b c
-
-/-- A fully concrete instance of the enriched path certificate at `a,b,c = 1,2,3`
-    (so the composites run `6 ⤳ 6` through `1+(3+2)`), demonstrating the whole
-    development is non-empty on concrete numeric data. -/
-noncomputable def enrichedPathCertificate_1_2_3 : EnrichedPathCertificate 1 2 3 :=
-  mkEnrichedPathCertificate 1 2 3
-
-/-- The underlying equality of the two-step composite at `1,2,3` really computes
-    `(1+2)+3 = 1+(3+2)`, i.e. `6 = 6` — a genuine value computation, not a
-    reflexive placeholder. -/
-theorem enrichedPathCertificate_1_2_3_twoStep_toEq :
-    (enrichedPathCertificate_1_2_3.twoStep).toEq = (rfl : (6 : Nat) = 6) := rfl
 
 end EnrichedCategories
 end Category

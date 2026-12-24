@@ -12,56 +12,11 @@
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths.SeparationLogicDeep
 
 open ComputationalPaths
 open ComputationalPaths.Path
-open ComputationalPaths.Path.Topology
-
--- =====================================================================
--- Section 0: Genuine computational-path primitives
--- =====================================================================
--- The separation-logic data below is ultimately bookkeeping over `Nat`
--- resource counts (locations, permission numerators/denominators, Betti-style
--- contributions).  These primitives turn that arithmetic into real
--- computational-path traces: each is a genuine rewrite step between DISTINCT
--- expressions (never a reflexive `x = x` stub), and they are reused to build
--- the multi-step `Path.trans` chains and non-decorative `RwEq` coherences that
--- replace the former `.toEq`/`Subsingleton`/identity padding.
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` over `Nat`. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` (congruence in the right
-    argument; `_root_.congrArg`, since bare `congrArg` here is `Path.congrArg`). -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** resource path: reassociate, then commute the inner
-    pair.  Its trace has length two — not a reflexive path. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- The two-step resource path composed with its inverse cancels to the
-    reflexive path — a non-decorative `RwEq` (the `trans_symm` rule). -/
-noncomputable def dCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- Associativity of path composition (`trans_assoc`, the `tt` rewrite) on any
-    three composable paths — a genuine `RwEq` between distinct bracketings. -/
-noncomputable def dTransAssoc {α : Type} {a b c d : α}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
 
 -- =====================================================================
 -- Section 1: Heap Model
@@ -734,68 +689,5 @@ noncomputable def heap_union_empty_inv_cancel (h : Heap) :
       (Path.symm (heap_union_empty_left_path h)))
       (Path.refl (Heap.empty ⊕h h)) :=
   rweq_cmpA_inv_right (heap_union_empty_left_path h)
-
--- =====================================================================
--- Section 22: Separation-Resource Law Certificate
--- =====================================================================
--- A certificate packaging concrete `Nat` resource contributions (e.g. cell
--- counts of three disjoint heap fragments) together with genuine computational
--- path evidence: a non-reflexive total-equation path, a multi-step
--- reassociation of the slice, and a non-decorative `RwEq` cancellation.
-
-/-- A certificate that a separation-resource bookkeeping law has been anchored to
-    concrete `Nat` fragment sizes with genuine path evidence. -/
-structure SeparationLawCertificate where
-  /-- Three concrete fragment sizes (cell counts of disjoint heap pieces). -/
-  s₀ : Nat
-  s₁ : Nat
-  s₂ : Nat
-  /-- The combined footprint (right-nested sum). -/
-  total : Nat
-  /-- The footprint equals the left-nested slice, via a genuine (non-reflexive)
-      associativity path. -/
-  total_eq : Path total ((s₀ + s₁) + s₂)
-  /-- A genuine two-step reassociation of the slice. -/
-  slicePath : Path ((s₀ + s₁) + s₂) (s₀ + (s₂ + s₁))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((s₀ + s₁) + s₂))
-
-/-- Build a separation-resource law certificate from three concrete fragment
-    sizes, using the Section 0 primitives for all path content. -/
-noncomputable def SeparationLawCertificate.ofSizes (a b c : Nat) :
-    SeparationLawCertificate where
-  s₀ := a
-  s₁ := b
-  s₂ := c
-  total := a + (b + c)
-  total_eq := Path.symm (dAssoc a b c)
-  slicePath := dTwoStep a b c
-  sliceCoh := dCancel a b c
-
-/-- A concrete certificate: three disjoint fragments of `2`, `3`, `5` cells with
-    combined footprint `2 + (3 + 5) = 10`, carrying genuine multi-step path
-    content instantiated at concrete numbers. -/
-noncomputable def sampleSeparationCertificate : SeparationLawCertificate :=
-  SeparationLawCertificate.ofSizes 2 3 5
-
-/-- The sample certificate's footprint computes to `10` — a genuine numeric fact
-    carried by the certificate, not a `True`/reflexive placeholder. -/
-theorem sampleSeparation_total_value : sampleSeparationCertificate.total = 10 := rfl
-
-/-- The sample certificate's slice coherence, available as a genuine `RwEq` on a
-    length-two trace instantiated at concrete numbers `((2 + 3) + 5)`. -/
-noncomputable def sampleSeparation_slice_coherence :
-    RwEq (Path.trans sampleSeparationCertificate.slicePath
-      (Path.symm sampleSeparationCertificate.slicePath))
-      (Path.refl ((2 + 3) + 5)) :=
-  sampleSeparationCertificate.sliceCoh
-
-/-- A `PathLawCertificate` (from `Topology.LawCertificates`) at concrete anchors,
-    built from the two-step footprint path `dTwoStep 2 3 5 : Path ((2+3)+5) (2+(5+3))`,
-    carrying its right-unit and inverse-cancel `RwEq` coherences. -/
-noncomputable def separationPathLawCert :
-    PathLawCertificate ((2 + 3) + 5) (2 + (5 + 3)) :=
-  PathLawCertificate.ofPath (dTwoStep 2 3 5)
 
 end ComputationalPaths.SeparationLogicDeep
