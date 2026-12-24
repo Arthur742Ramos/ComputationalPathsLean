@@ -1,7 +1,6 @@
 # ComputationalPaths — Axiom & Typeclass Inventory
 
-> Last corrected 2026-12-22 (§3 and §5 checked against the source tree; the
-> other sections were last checked 2026-07-24).
+> Last corrected 2026-12-24, against the source tree.
 
 ---
 
@@ -11,9 +10,12 @@ The project is **axiom-free**: there are **zero** custom `axiom` declarations in
 the source tree.  You can verify this at any time:
 
 ```bash
-grep -rnE "^axiom " ComputationalPaths --include="*.lean" | grep -v ".lake"
-# (no output — the only textual match is a docstring in ContractibilityIrrelevance.lean)
+python3 scripts/check_invariants.py
 ```
+
+It reports any `sorry`, `admit` or custom `axiom` under `ComputationalPaths/`.
+A plain `grep "^axiom "` also matches a few docstring lines that happen to start
+with that word.
 
 An earlier revision of this document listed 30 `axiom` declarations (HoTT higher
 inductive-type constructors, univalence, propositional/n-truncation, and SKI
@@ -40,10 +42,6 @@ Many core results are fully choice-free.  Check any declaration with:
 #print axioms <declarationName>
 ```
 
-> Note: `native_decide` (currently used in a small number of files) additionally
-> pulls `Lean.ofReduceBool` + `Lean.trustCompiler` into the trusted base of the
-> declarations that use it; prefer kernel `decide`/`rfl`/`omega` where possible.
-
 ---
 
 ## §2  Instantiated typeclasses (proved) ✅
@@ -52,8 +50,8 @@ These classes have concrete, `sorry`-free instances.
 
 | Class | Instance | File | Technique |
 |-------|----------|------|-----------|
-| `HasTerminationProp` | `instHasTerminationProp` | `Path/Rewrite/ConfluenceProof.lean:573` | Polynomial weight function on `Expr` |
-| `HasConfluencePropExpr` | `instHasConfluencePropExpr` | `Path/Rewrite/ConfluenceProof.lean:620` | Free group interpretation (`toRW`) of groupoid TRS |
+| `HasTerminationProp` | `instHasTerminationProp` | `Path/Rewrite/ConfluenceProof.lean:590` | Polynomial weight function on `Expr` |
+| `HasConfluencePropExpr` | `instHasConfluencePropExpr` | `Path/Rewrite/ConfluenceProof.lean:637` | Free group interpretation (`toRW`) of groupoid TRS |
 | `HasCirclePiOneEncode` | `instHasCirclePiOneEncode` | `Path/CompPath/CircleStep.lean:42` | Winding number (`windingNumber`) |
 | `HasTorusPiOneEncode` | `instHasTorusPiOneEncode_ofCircle` | `Path/CompPath/TorusStep.lean:97` | Delegates to circle via projection |
 | `HasGlueNaturalLoopRwEq` | `instHasGlueNaturalLoopRwEq_Wedge` | `Path/CompPath/PushoutCompPath.lean:458` | Wedge specialisation (`C = PUnit'`) |
@@ -110,17 +108,19 @@ no-bridge theorems rather than missing encode/decode instances.
 
 ---
 
-## §4  Fundamentally blocked at Path level ⛔
+## §4  Path-level confluence classes: hold only by collapse 🟡
 
-These classes are **not** impossible in general — they hold for the `Expr`
-representation — but cannot be instantiated when 2-cells are `Path` values
-(which carry distinct step lists for the same propositional equality).
+An earlier revision said these classes cannot be instantiated for `Path`
+values.  They can.  `Rw` relates every two parallel raw paths
+(`QuotientPathInduction.rw_any`), so each has a proof for every universe.  None
+is registered as an instance.  Because the proofs use only that fact, the
+classes say nothing about the rewrite rules.
 
-| Class | Why blocked | Working alternative |
-|-------|------------|---------------------|
-| `HasJoinOfRw` | Two `Path`s with `p.proof = q.proof` but different `.steps` lists are not `Rw`-joinable without a step-erasure rule. | `GroupoidConfluence.confluence` on `Expr` |
-| `HasLocalConfluenceProp` | Same step-list obstruction. | `HasConfluencePropExpr` |
-| `HasConfluenceProp` | Same step-list obstruction. | `HasConfluencePropExpr` |
+| Class | Theorem or definition | File | For the rules themselves |
+|-------|-----------------------|------|--------------------------|
+| `HasJoinOfRw` | `hasJoinOfRw` | `Path/Rewrite/Confluence.lean` | `GroupoidConfluence.confluence` on `Expr` |
+| `HasLocalConfluenceProp` | `hasLocalConfluenceProp` | `Path/Rewrite/ConfluenceConstructive.lean` | `GroupoidConfluence.confluence` on `Expr` |
+| `HasConfluenceProp` | `hasConfluenceProp` | `Path/Rewrite/ConfluenceProof.lean` | `HasConfluencePropExpr` |
 
 ---
 
@@ -166,6 +166,6 @@ those, see the presented theorems named in §3.
 | custom `axiom` declarations | **0** (axiom-free) |
 | Instantiated typeclasses ✅ | **10** |
 | Impossible typeclasses ⛔ | **5** |
-| Blocked at Path level ⛔ | **3** |
+| Path-level confluence classes that hold only by collapse 🟡 | **3** |
 | SVK interfaces that hold only by collapse 🟡 | **6** |
 | Structural (mixed) | **1** (`HasDifferentialSquaredZero`) |

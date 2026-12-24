@@ -102,32 +102,19 @@ neither triangle follows from the other rules. These are statements about
 Beyond the core and CompPath layers, `Path.lean` imports broad developments across:
 - `Algebra`, `Topology`, `Homotopy`, `Category`, `Logic`, `TypeTheory`, `Rewriting`, and related foundational namespaces.
 
-## 3. Module organization snapshot (`ComputationalPaths/Path`)
+## 3. Module organization (`ComputationalPaths/Path`)
 
-Counts from current tree scan (`*.lean`):
+| Folder | Contents |
+|---|---|
+| `Basic/` | `Step`, `Path` and their basic operations |
+| `Rewrite/` | the rewrite system, its closures, quotients and tactics |
+| `Groupoid/`, `OmegaGroupoid/`, `Polygraph/` | groupoid structure, higher cells and polygraphs |
+| `Homotopy/`, `CompPath/`, `HIT/` | loop spaces, fundamental groups and space constructions |
+| `Algebra/`, `Topology/`, `Category/`, `Logic/`, `NumberTheory/`, `Geometry/`, `Graph/` | developments in those subjects |
+| `TypeTheory/`, `HoTT/`, `Foundations/` | type theory and comparisons with it |
+| `Computation/`, `Rewriting/` | computation and term rewriting |
 
-| Segment | File count |
-|---|---:|
-| Root files in `Path/` | 51 |
-| Algebra | 331 |
-| Homotopy | 204 |
-| Topology | 104 |
-| Category | 67 |
-| CompPath | 54 |
-| Rewrite | 35 |
-| Rewriting | 33 |
-| Logic | 28 |
-| HoTT | 13 |
-| Basic | 9 |
-| Groupoid | 9 |
-| Foundations | 9 |
-| TypeTheory | 6 |
-| OmegaGroupoid | 5 |
-| Geometry | 4 |
-| Graph | 4 |
-| Computation | 35 |
-| Other small segments (`Analysis`, `NumberTheory`, etc.) | 3+ |
-| **Total** | **1004** |
+The `.lean` files directly in `Path/` are import hubs and general developments.
 
 ## 4. Core architectural types
 
