@@ -209,6 +209,11 @@ theorem heyting_triple_neg {α : Type u} (H : HeytingAlg α) (a : α) :
     H.neg (H.neg (H.neg a)) = H.neg a :=
   H.le_antisymm _ _ (neg_antitone H (heyting_dn_intro H a)) (heyting_dn_intro H (H.neg a))
 
+/-- The computational path from a triple negation to a single one. -/
+noncomputable def heyting_triple_neg_path {α : Type u} (H : HeytingAlg α) (a : α) :
+    Path (H.neg (H.neg (H.neg a))) (H.neg a) :=
+  Path.stepChain (heyting_triple_neg H a)
+
 -- 21
 noncomputable def heyting_congrArg_meet {α : Type u} (H : HeytingAlg α) (a : α) {b₁ b₂ : α}
     (p : Path b₁ b₂) : Path (H.meet a b₁) (H.meet a b₂) :=

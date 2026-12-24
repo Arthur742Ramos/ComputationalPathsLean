@@ -8,7 +8,7 @@ here too.
 ## Main results
 
 - `discreteMetric`: the metric with distance one between different points
-- `isometry_is_lipschitz`: an isometry is a Lipschitz map with constant one
+- `PathIsometry.toLipschitzMap`: an isometry is a Lipschitz map with constant one
 - `metricComplete`: every metric with values in the natural numbers is complete
 - `QuasiIsometry.toCoarse`: a quasi-isometry is a coarse equivalence
 - `doubling`: doubling the natural numbers is quasi-isometric
@@ -375,7 +375,7 @@ theorem isometry_comp {X : Type u} {Y : Type v} {Z : Type w}
   ⟨fun x₁ x₂ => (hg.iso _ _).trans (hf.iso x₁ x₂)⟩
 
 /-- An isometry as a Lipschitz map with constant one. -/
-noncomputable def isometry_is_lipschitz {X : Type u} {Y : Type v}
+noncomputable def PathIsometry.toLipschitzMap {X : Type u} {Y : Type v}
     {MX : MetricData X} {MY : MetricData Y} {f : X → Y} (h : PathIsometry MX MY f) :
     LipschitzMap MX MY 1 where
   toFun := f

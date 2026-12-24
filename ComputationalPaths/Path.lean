@@ -633,7 +633,7 @@ import ComputationalPaths.Path.Computation.DenotationalPaths
 -- import ComputationalPaths.Path.Computation.EffectPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Computation.EventStructurePaths
 -- import ComputationalPaths.Path.Computation.GamePaths  -- circular: imports ComputationalPaths
--- import ComputationalPaths.Path.Computation.GameTheoryPaths  -- circular: imports ComputationalPaths
+import ComputationalPaths.Path.Computation.GameTheoryPaths
 -- import ComputationalPaths.Path.Computation.MarkovPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Computation.PetriNetPaths
 import ComputationalPaths.Path.Computation.ProcessAlgebraDeep
