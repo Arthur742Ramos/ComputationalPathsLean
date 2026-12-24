@@ -59,7 +59,7 @@ theorem rwT_toEq {p q : Path a b} (h : RwT p q) :
   | .refl _ => rfl
   | .tail h' step => exact (rwT_toEq h').trans (step_toEq step)
 
-noncomputable def toRw {p q : Path a b} (h : RwT p q) : Rw p q := by
+theorem toRw {p q : Path a b} (h : RwT p q) : Rw p q := by
   match h with
   | .refl _ => exact Rw.refl _
   | .tail h' step => exact Rw.tail (toRw h') step
@@ -266,7 +266,7 @@ noncomputable def normal_form_rweq {p q np nq : Path a b}
   RwEq.trans (RwEq.symm (rweq_of_rwT hp)) (RwEq.trans heq (rweq_of_rwT hq))
 
 /-- A normal form cannot be rewritten further. -/
-noncomputable def rwT_from_nf_is_refl {p q : Path a b}
+theorem rwT_from_nf_is_refl {p q : Path a b}
     (hnf : IsNormalFormT p) (h : RwT p q) : p = q := by
   match h with
   | .refl _ => rfl

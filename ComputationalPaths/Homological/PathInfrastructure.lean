@@ -118,7 +118,7 @@ noncomputable def hom_symm_distrib (p : Path a b) (q : Path b c) :
     RwEq (Path.symm (Path.trans p q)) (Path.trans (Path.symm q) (Path.symm p)) :=
   rweq_of_hom_step (HomStep.symm_distrib p q)
 
-noncomputable def hom_symm_symm (p : Path a b) :
+theorem hom_symm_symm (p : Path a b) :
     Path.symm (Path.symm p) = p := by
   cases p with
   | mk steps proof => cases proof; simp [Path.symm, List.map_map]
@@ -126,7 +126,7 @@ noncomputable def hom_symm_symm (p : Path a b) :
                       | nil => rfl
                       | cons s t ih => simp [List.map, ih]
 
-noncomputable def hom_congrArg_trans {B : Type u} (f : A → B)
+theorem hom_congrArg_trans {B : Type u} (f : A → B)
     (p : Path a b) (q : Path b c) :
     Path.congrArg f (Path.trans p q) =
     Path.trans (Path.congrArg f p) (Path.congrArg f q) := by
@@ -134,14 +134,14 @@ noncomputable def hom_congrArg_trans {B : Type u} (f : A → B)
   | mk sp pp => cases q with
     | mk sq pq => cases pp; cases pq; simp [Path.congrArg, Path.trans, List.map_append]
 
-noncomputable def hom_congrArg_symm {B : Type u} (f : A → B) (p : Path a b) :
+theorem hom_congrArg_symm {B : Type u} (f : A → B) (p : Path a b) :
     Path.congrArg f (Path.symm p) =
     Path.symm (Path.congrArg f p) := by
   cases p with
   | mk steps proof =>
     cases proof; simp [Path.congrArg, Path.symm, List.map_reverse, List.map_map]
 
-noncomputable def hom_congrArg_refl {B : Type u} (f : A → B) :
+theorem hom_congrArg_refl {B : Type u} (f : A → B) :
     Path.congrArg f (Path.refl a) = Path.refl (f a) := by
   simp [Path.congrArg, Path.refl]
 

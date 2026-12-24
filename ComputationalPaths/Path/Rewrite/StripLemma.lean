@@ -152,14 +152,14 @@ theorem strip_of_diamond
 
 /-- The two ends of a peak, one step and a chain from the same path, carry the same
 equality.  No join is constructed. -/
-def strip_preserves_toEq {p q r : Path a b}
+theorem strip_preserves_toEq {p q r : Path a b}
     (hstep : Step (A := A) p q)
     (hrw : Rw (A := A) (a := a) (b := b) p r) :
     q.toEq = r.toEq :=
   (step_toEq hstep).symm.trans (rw_toEq hrw)
 
 /-- A single-step rewrite preserves toEq. -/
-def single_step_toEq_eq {p q : Path a b}
+theorem single_step_toEq_eq {p q : Path a b}
     (h : Step (A := A) p q) : p.toEq = q.toEq :=
   step_toEq h
 
@@ -202,7 +202,7 @@ theorem join_symm_prop {p q : Path a b}
   exact ⟨s, hqs, hps⟩
 
 /-- If p → q by a step, then p and q are joinable. -/
-def joinable_of_step {p q : Path a b}
+theorem joinable_of_step {p q : Path a b}
     (h : Step (A := A) p q) : Joinable p q :=
   ⟨q, rw_of_step h, Rw.refl q⟩
 
@@ -256,7 +256,7 @@ theorem join_lift_trans_both {c : A} {p₁ p₂ : Path a b} {q₁ q₂ : Path b 
 /-! ## Normal Form Uniqueness -/
 
 /-- Two paths that satisfy `IsNormal` are equal, related by `RwEq` or not. -/
-noncomputable def unique_normal_form_of_rweq
+theorem unique_normal_form_of_rweq
     {p q : Path a b}
     (_h : RwEq p q)
     (hp : IsNormal p) (hq : IsNormal q) :

@@ -80,7 +80,7 @@ structure Certificate where
       (fun p : {q : UniversalTotal (A := A) // q.src = a ∧ q.tgt = b} =>
         p.1.geometricPath.cast p.2.1.symm p.2.2.symm)
 
-noncomputable def certificate : Certificate (A := A) where
+theorem certificate : Certificate (A := A) where
   section_continuous := continuous_section
   section_realizes := section_geometric
   section_trace_realizes := section_trace_realize

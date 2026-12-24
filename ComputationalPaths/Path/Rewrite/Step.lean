@@ -1219,7 +1219,7 @@ theorem Step.deterministic_prod_eta
   exact Step.deterministic (hq := hr) (hr := Step.prod_eta p)
 
 /-- Non-overlapping base case: function η has a unique semantic reduct. -/
-def Step.deterministic_fun_eta
+theorem Step.deterministic_fun_eta
     {α β : Type u} {f g : α → β}
     (p : Path f g) {r : Path f g}
     (hr : Step (A := α → β) (Path.lamCongr (fun x => Path.app p x)) r) :
@@ -1744,74 +1744,74 @@ theorem leftWeight_lt_under_trans_right
     Step.complexity (Path.trans p q) = Step.complexity p + Step.complexity q := by
   simp [Step.complexity]
 
-def Step.complexity_trans_refl_left_decreases
+theorem Step.complexity_trans_refl_left_decreases
     {A : Type u} {a b : A} (p : Path a b) :
     Step.complexity p ≤ Step.complexity (Path.trans (Path.refl a) p) := by
   simp [Step.complexity]
 
-def Step.complexity_trans_refl_right_decreases
+theorem Step.complexity_trans_refl_right_decreases
     {A : Type u} {a b : A} (p : Path a b) :
     Step.complexity p ≤ Step.complexity (Path.trans p (Path.refl b)) := by
   simp [Step.complexity]
 
-def Step.complexity_trans_assoc_preserved
+theorem Step.complexity_trans_assoc_preserved
     {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     Step.complexity (Path.trans (Path.trans p q) r) =
       Step.complexity (Path.trans p (Path.trans q r)) := by
   simp [Step.complexity]
 
-def Step.complexity_trans_cancel_left_decreases
+theorem Step.complexity_trans_cancel_left_decreases
     {A : Type u} {a b c : A} (p : Path a b) (q : Path a c) :
     Step.complexity q ≤
       Step.complexity (Path.trans p (Path.trans (Path.symm p) q)) := by
   simpa [Step.complexity, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
     (Nat.le_add_right q.steps.length (p.steps.length + p.steps.length))
 
-def Step.complexity_trans_cancel_right_decreases
+theorem Step.complexity_trans_cancel_right_decreases
     {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
     Step.complexity q ≤
       Step.complexity (Path.trans (Path.symm p) (Path.trans p q)) := by
   simpa [Step.complexity, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
     (Nat.le_add_right q.steps.length (p.steps.length + p.steps.length))
 
-def Step.complexity_trans_symm_gap
+theorem Step.complexity_trans_symm_gap
     {A : Type u} {a b : A} (p : Path a b) :
     Step.complexity (Path.trans p (Path.symm p)) =
       Step.complexity p + Step.complexity p := by
   simp [Step.complexity]
 
-def Step.complexity_symm_trans_gap
+theorem Step.complexity_symm_trans_gap
     {A : Type u} {a b : A} (p : Path a b) :
     Step.complexity (Path.trans (Path.symm p) p) =
       Step.complexity p + Step.complexity p := by
   simp [Step.complexity]
 
-def Step.complexity_trans_cancel_left_gap
+theorem Step.complexity_trans_cancel_left_gap
     {A : Type u} {a b c : A} (p : Path a b) (q : Path a c) :
     Step.complexity (Path.trans p (Path.trans (Path.symm p) q)) =
       Step.complexity q + (Step.complexity p + Step.complexity p) := by
   simp [Step.complexity, Nat.add_assoc, Nat.add_comm]
 
-def Step.complexity_trans_cancel_right_gap
+theorem Step.complexity_trans_cancel_right_gap
     {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
     Step.complexity (Path.trans (Path.symm p) (Path.trans p q)) =
       Step.complexity q + (Step.complexity p + Step.complexity p) := by
   simp [Step.complexity, Nat.add_assoc, Nat.add_comm]
 
-def Step.complexity_trans_symm_decreases
+theorem Step.complexity_trans_symm_decreases
     {A : Type u} {a b : A} (p : Path a b) :
     Step.complexity (Path.refl a) ≤
       Step.complexity (Path.trans p (Path.symm p)) := by
   simp [Step.complexity]
 
-def Step.complexity_symm_trans_decreases
+theorem Step.complexity_symm_trans_decreases
     {A : Type u} {a b : A} (p : Path a b) :
     Step.complexity (Path.refl b) ≤
       Step.complexity (Path.trans (Path.symm p) p) := by
   simp [Step.complexity]
 
-def Step.complexity_trans_symm_strict
+theorem Step.complexity_trans_symm_strict
     {A : Type u} {a b : A} (p : Path a b)
     (hp : 0 < Step.complexity p) :
     Step.complexity (Path.refl a) <
@@ -1820,7 +1820,7 @@ def Step.complexity_trans_symm_strict
     exact Nat.lt_of_lt_of_le hp (Nat.le_add_right (Step.complexity p) (Step.complexity p))
   simpa [Step.complexity] using hpp
 
-def Step.complexity_symm_trans_strict
+theorem Step.complexity_symm_trans_strict
     {A : Type u} {a b : A} (p : Path a b)
     (hp : 0 < Step.complexity p) :
     Step.complexity (Path.refl b) <
@@ -1829,7 +1829,7 @@ def Step.complexity_symm_trans_strict
     exact Nat.lt_of_lt_of_le hp (Nat.le_add_right (Step.complexity p) (Step.complexity p))
   simpa [Step.complexity] using hpp
 
-def Step.complexity_trans_cancel_left_strict
+theorem Step.complexity_trans_cancel_left_strict
     {A : Type u} {a b c : A} (p : Path a b) (q : Path a c)
     (hp : 0 < Step.complexity p) :
     Step.complexity q <
@@ -1841,7 +1841,7 @@ def Step.complexity_trans_cancel_left_strict
     Nat.lt_add_of_pos_right hpp
   simpa [Step.complexity, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hlt
 
-def Step.complexity_trans_cancel_right_strict
+theorem Step.complexity_trans_cancel_right_strict
     {A : Type u} {a b c : A} (p : Path a b) (q : Path b c)
     (hp : 0 < Step.complexity p) :
     Step.complexity q <
@@ -1853,7 +1853,7 @@ def Step.complexity_trans_cancel_right_strict
     Nat.lt_add_of_pos_right hpp
   simpa [Step.complexity, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hlt
 
-def Step.complexity_symm_trans_symm_decreases
+theorem Step.complexity_symm_trans_symm_decreases
     {A : Type u} {a b : A} (p : Path a b) :
     Step.complexity (Path.symm (Path.refl a)) ≤
       Step.complexity (Path.symm (Path.trans p (Path.symm p))) := by
@@ -1864,7 +1864,7 @@ def Step.complexity_symm_trans_symm_decreases
     _ = Step.complexity (Path.symm (Path.trans p (Path.symm p))) :=
       (Step.complexity_symm (Path.trans p (Path.symm p))).symm
 
-def Step.complexity_symm_symm_trans_decreases
+theorem Step.complexity_symm_symm_trans_decreases
     {A : Type u} {a b : A} (p : Path a b) :
     Step.complexity (Path.symm (Path.refl b)) ≤
       Step.complexity (Path.symm (Path.trans (Path.symm p) p)) := by
@@ -1875,21 +1875,21 @@ def Step.complexity_symm_symm_trans_decreases
     _ = Step.complexity (Path.symm (Path.trans (Path.symm p) p)) :=
       (Step.complexity_symm (Path.trans (Path.symm p) p)).symm
 
-def Step.complexity_symm_trans_symm_strict_decreases
+theorem Step.complexity_symm_trans_symm_strict_decreases
     {A : Type u} {a b : A} (p : Path a b)
     (hp : 0 < Step.complexity p) :
     Step.complexity (Path.symm (Path.refl a)) <
       Step.complexity (Path.symm (Path.trans p (Path.symm p))) := by
   simpa using Step.complexity_trans_symm_strict p hp
 
-def Step.complexity_symm_symm_trans_strict_decreases
+theorem Step.complexity_symm_symm_trans_strict_decreases
     {A : Type u} {a b : A} (p : Path a b)
     (hp : 0 < Step.complexity p) :
     Step.complexity (Path.symm (Path.refl b)) <
       Step.complexity (Path.symm (Path.trans (Path.symm p) p)) := by
   simpa using Step.complexity_symm_trans_strict p hp
 
-def Step.complexity_symm_trans_cancel_left_strict
+theorem Step.complexity_symm_trans_cancel_left_strict
     {A : Type u} {a b c : A} (p : Path a b) (q : Path a c)
     (hp : 0 < Step.complexity p) :
     Step.complexity (Path.symm q) <
@@ -1897,7 +1897,7 @@ def Step.complexity_symm_trans_cancel_left_strict
   simp only [Step.complexity_symm]
   exact Step.complexity_trans_cancel_left_strict p q hp
 
-def Step.complexity_symm_trans_cancel_right_strict
+theorem Step.complexity_symm_trans_cancel_right_strict
     {A : Type u} {a b c : A} (p : Path a b) (q : Path b c)
     (hp : 0 < Step.complexity p) :
     Step.complexity (Path.symm q) <

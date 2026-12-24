@@ -855,7 +855,7 @@ structure AdjunctionHom (A : Type u) (B : Type v)
   right_adj : ∀ {a : A} {b : B}, leA a (g b) → leB (f a) b
 
 -- Theorem 75: GaloisConn gives AdjunctionHom
-noncomputable def gcToAdjHom (gc : GaloisConn A B leA leB) :
+theorem gcToAdjHom (gc : GaloisConn A B leA leB) :
     AdjunctionHom A B leA leB gc.lower gc.upper where
   left_adj h := gc.transA (gc.unit _) (gc.upper_mono h)
   right_adj h := gc.transB (gc.lower_mono h) (gc.counit _)

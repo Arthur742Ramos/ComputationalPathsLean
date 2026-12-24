@@ -39,7 +39,7 @@ noncomputable def inv : Letter → Letter
   | .pos n => .neg n
   | .neg n => .pos n
 
-noncomputable def inv_inv (g : Letter) : inv (inv g) = g := by
+theorem inv_inv (g : Letter) : inv (inv g) = g := by
   cases g <;> rfl
 
 end Letter
@@ -55,7 +55,7 @@ noncomputable def push (g : Letter) : List Letter → List Letter
   | [] => [g]
   | h :: t => if Letter.inv g = h then t else g :: h :: t
 
-noncomputable def push_length_le (g : Letter) (w : List Letter) :
+theorem push_length_le (g : Letter) (w : List Letter) :
     (push g w).length ≤ w.length + 1 := by
   cases w with
   | nil =>
@@ -65,7 +65,7 @@ noncomputable def push_length_le (g : Letter) (w : List Letter) :
       · simp [push, hc]; omega
       · simp [push, hc]
 
-noncomputable def push_preserves_normal (g : Letter) :
+theorem push_preserves_normal (g : Letter) :
     ∀ {w : List Letter}, Normal w → Normal (push g w)
   | [], _ => by
       simp [push, Normal]
@@ -86,13 +86,13 @@ noncomputable def reduceWord : List Letter → List Letter
   | [] => []
   | g :: w => push g (reduceWord w)
 
-noncomputable def reduceWord_normal : ∀ w : List Letter, Normal (reduceWord w)
+theorem reduceWord_normal : ∀ w : List Letter, Normal (reduceWord w)
   | [] => by
       simp [reduceWord, Normal]
   | g :: w => by
       exact push_preserves_normal g (reduceWord_normal w)
 
-noncomputable def reduceWord_length_le : ∀ w : List Letter, (reduceWord w).length ≤ w.length
+theorem reduceWord_length_le : ∀ w : List Letter, (reduceWord w).length ≤ w.length
   | [] => by
       simp [reduceWord]
   | g :: w => by
@@ -105,7 +105,7 @@ noncomputable def reduceWord_length_le : ∀ w : List Letter, (reduceWord w).len
         _ = (g :: w).length := by
               simp
 
-noncomputable def reduceWord_measure_drop (g : Letter) (w : List Letter) :
+theorem reduceWord_measure_drop (g : Letter) (w : List Letter) :
     (reduceWord w).length < (g :: w).length := by
   exact Nat.lt_succ_of_le (reduceWord_length_le w)
 
@@ -140,7 +140,7 @@ noncomputable def normalizeWith : ReductionStrategy → Expr → List Letter
 noncomputable def normalForm (p : Expr) : List Letter :=
   normalizeWith .outermost p
 
-noncomputable def normalizeInnermost_normal (p : Expr) : Normal (normalizeInnermost p) := by
+theorem normalizeInnermost_normal (p : Expr) : Normal (normalizeInnermost p) := by
   induction p with
   | atom n =>
       simp [normalizeInnermost, Normal]
@@ -153,10 +153,10 @@ noncomputable def normalizeInnermost_normal (p : Expr) : Normal (normalizeInnerm
       simpa [normalizeInnermost] using
         (reduceWord_normal (normalizeInnermost p ++ normalizeInnermost q))
 
-noncomputable def normalizeOutermost_normal (p : Expr) : Normal (normalizeOutermost p) := by
+theorem normalizeOutermost_normal (p : Expr) : Normal (normalizeOutermost p) := by
   simpa [normalizeOutermost] using reduceWord_normal (rawWord p)
 
-noncomputable def normalizeWith_normal (s : ReductionStrategy) (p : Expr) :
+theorem normalizeWith_normal (s : ReductionStrategy) (p : Expr) :
     Normal (normalizeWith s p) := by
   cases s with
   | innermost => simpa [normalizeWith] using normalizeInnermost_normal p
@@ -293,23 +293,23 @@ noncomputable def exprComplexity : Expr → Nat
   | .symm p => exprComplexity p + 1
   | .trans p q => exprComplexity p + exprComplexity q + 1
 
-noncomputable def exprComplexity_symm_lt (p : Expr) :
+theorem exprComplexity_symm_lt (p : Expr) :
     exprComplexity p < exprComplexity (.symm p) := by
   simp [exprComplexity]
 
-noncomputable def exprComplexity_trans_left_lt (p q : Expr) :
+theorem exprComplexity_trans_left_lt (p q : Expr) :
     exprComplexity p < exprComplexity (.trans p q) := by
   simp [exprComplexity]; omega
 
-noncomputable def exprComplexity_trans_right_lt (p q : Expr) :
+theorem exprComplexity_trans_right_lt (p q : Expr) :
     exprComplexity q < exprComplexity (.trans p q) := by
   simp [exprComplexity]; omega
 
-noncomputable def normalization_word_wf :
+theorem normalization_word_wf :
     WellFounded (fun w₁ w₂ : List Letter => w₁.length < w₂.length) :=
   InvImage.wf List.length Nat.lt_wfRel.wf
 
-noncomputable def normalization_expr_wf :
+theorem normalization_expr_wf :
     WellFounded (fun p q : Expr => exprComplexity p < exprComplexity q) :=
   InvImage.wf exprComplexity Nat.lt_wfRel.wf
 

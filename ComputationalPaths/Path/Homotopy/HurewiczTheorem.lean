@@ -290,7 +290,7 @@ structure H1GroupWitness (A : Type u) (a : A) where
   mul_inv   : ∀ x : H₁ A a, h1Mul x (h1Inv x) = h1One a
   mul_comm  : ∀ x y : H₁ A a, h1Mul x y = h1Mul y x
 
-noncomputable def h1GroupWitness (A : Type u) (a : A) : H1GroupWitness A a where
+theorem h1GroupWitness (A : Type u) (a : A) : H1GroupWitness A a where
   mul_assoc := h1Mul_assoc
   one_mul   := h1One_mul
   mul_one   := h1Mul_one

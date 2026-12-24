@@ -269,7 +269,7 @@ theorem transport_natural_comp {B C D : A → Type v}
 noncomputable def Code (a : A) : A → Prop := fun b => a = b
 
 /-- Encode a path as a code. -/
-noncomputable def encode {a b : A} (p : Path a b) : Code a b := p.proof
+theorem encode {a b : A} (p : Path a b) : Code a b := p.proof
 
 /-- Decode a code to a path. -/
 noncomputable def decode {a b : A} (c : Code a b) : Path a b := ofEq c
@@ -277,8 +277,8 @@ noncomputable def decode {a b : A} (c : Code a b) : Path a b := ofEq c
 set_option backward.isDefEq.respectTransparency false in
 /-- Encode-decode round trip on codes. -/
 theorem encode_decode {a b : A} (c : Code a b) :
-    encode (decode c) = c := by
-  unfold encode decode Code; simp
+    encode (decode c) = c :=
+  rfl
 
 /-- Decode-encode produces ofEq of proof. -/
 theorem decode_encode {a b : A} (p : Path a b) :

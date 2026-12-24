@@ -492,7 +492,7 @@ theorem continuous_mapStrongPair (F : PresentationMap P Q) :
   exact (continuous_scopedPairMap Q).comp
     (continuous_mapComposableClass F)
 
-noncomputable def scopedPresentationFunctorCertificate
+theorem scopedPresentationFunctorCertificate
     (F : PresentationMap P Q) :
     ScopedPresentationFunctorCertificate F where
   arrow_continuous := continuous_mapClass F
@@ -731,7 +731,7 @@ structure PresentationFunctorIdentityCertificate
   composable_identity : ∀ c,
     mapComposableClass (identityPresentationMap P) c = c
 
-noncomputable def presentationFunctorIdentityCertificate
+theorem presentationFunctorIdentityCertificate
     (P : ScopedGeometricRewritePresentation S) :
     PresentationFunctorIdentityCertificate P where
   arrow_identity := mapClass_identity P
@@ -763,7 +763,7 @@ structure PresentationFunctorCompositionCertificate
     mapComposableClass (presentationMapComp N M) c =
       mapComposableClass N (mapComposableClass M c)
 
-noncomputable def presentationFunctorCompositionCertificate
+theorem presentationFunctorCompositionCertificate
     (N : PresentationMap Q R) (M : PresentationMap P Q) :
     PresentationFunctorCompositionCertificate N M where
   arrow_composition := presentationMapComp_mapClass N M

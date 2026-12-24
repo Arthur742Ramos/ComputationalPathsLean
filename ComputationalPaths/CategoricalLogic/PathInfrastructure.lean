@@ -1286,7 +1286,7 @@ theorem kj_forces_true_path_toEq (U : C.Obj) :
   simp
 
 /-- Kripke-Joyal truth is always forced. -/
-noncomputable def kj_truth_witness (U : C.Obj) : KJ.forces U Ω.true_arrow :=
+theorem kj_truth_witness (U : C.Obj) : KJ.forces U Ω.true_arrow :=
   KJ.forces_true U
 
 /-! ## Geometric morphisms -/

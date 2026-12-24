@@ -155,7 +155,7 @@ noncomputable def realProjective2CompPathPiOneEquivZ2 :
 /-! ## Path-level loops for RP^2 -/
 
 /-- Chosen equality proof used to seed the RP^2 loop. -/
-noncomputable def realProjective2CompPathLoopEq :
+theorem realProjective2CompPathLoopEq :
     realProjective2CompPathBase = realProjective2CompPathBase :=
   Classical.choice (by
     exact (⟨rfl⟩ : Nonempty (realProjective2CompPathBase = realProjective2CompPathBase)))

@@ -1626,7 +1626,7 @@ theorem stepShapeRel_wellFounded : WellFounded StepShapeRel :=
 /-! ## Bridge to the Expr/CStep completed system -/
 
 /-- Each rule shape maps to a concrete CStep reduction chain. -/
-noncomputable def shapeToCRTC (s : RuleShape) :
+theorem shapeToCRTC (s : RuleShape) :
     CRTC (KBEncoding.exprToExpr (shapeExprPair s).1)
          (KBEncoding.exprToExpr (shapeExprPair s).2) := by
   cases s with

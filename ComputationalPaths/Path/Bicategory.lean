@@ -95,12 +95,12 @@ namespace ThreeCell
 end ThreeCell
 
 /-- Identity 2-cell on a computational path. -/
-@[simp, instance_reducible] noncomputable def id (p : Path a b) : TwoCell (A := A) (a := a) (b := b) p p :=
+@[simp] theorem id (p : Path a b) : TwoCell (A := A) (a := a) (b := b) p p :=
   ⟨RwEq.refl _⟩
 
 /-- Vertical composition of 2-cells (categorical composition inside each
 `Hom(a,b)` category). -/
-@[simp, instance_reducible] noncomputable def comp {p q r : Path a b}
+@[simp] theorem comp {p q r : Path a b}
     (η : TwoCell (A := A) (a := a) (b := b) p q)
     (θ : TwoCell (A := A) (a := a) (b := b) q r) :
     TwoCell (A := A) (a := a) (b := b) p r := by
@@ -189,7 +189,7 @@ not the associative law, which is `vcomp_assoc_eq`. -/
   rfl
 
 /-- Left whiskering: precompose a 2-cell with a fixed 1-cell. -/
-@[simp, instance_reducible] noncomputable def whiskerLeft (f : Path a b) {g h : Path b c}
+@[simp] theorem whiskerLeft (f : Path a b) {g h : Path b c}
     (η : TwoCell (A := A) (a := b) (b := c) g h) :
     TwoCell (A := A) (a := a) (b := c) (Path.trans f g) (Path.trans f h) := by
   rcases η with ⟨η'⟩
@@ -206,7 +206,7 @@ not the associative law, which is `vcomp_assoc_eq`. -/
   exact ⟨rweq_trans (rweq_trans_congr_right f η₁') (rweq_trans_congr_right f η₂')⟩
 
 /-- Right whiskering: postcompose a 2-cell with a fixed 1-cell. -/
-@[simp, instance_reducible] noncomputable def whiskerRight {f g : Path a b} (h : Path b c)
+@[simp] theorem whiskerRight {f g : Path a b} (h : Path b c)
     (η : TwoCell (A := A) (a := a) (b := b) f g) :
     TwoCell (A := A) (a := a) (b := c) (Path.trans f h) (Path.trans g h) := by
   rcases η with ⟨η'⟩
@@ -235,7 +235,7 @@ not the associative law, which is `vcomp_assoc_eq`. -/
 /-- Horizontal composition of 2-cells.  This is the operation denoted
 `∘ₕ` (or `circ_h`) in many texts and is defined by first whiskering on the
 right, then whiskering on the left. -/
-@[simp, instance_reducible] noncomputable def hcomp {f g : Path a b} {h k : Path b c}
+@[simp] theorem hcomp {f g : Path a b} {h k : Path b c}
     (η : TwoCell (A := A) (a := a) (b := b) f g)
     (θ : TwoCell (A := A) (a := b) (b := c) h k) :
     TwoCell (A := A) (a := a) (b := c)
@@ -356,7 +356,7 @@ ways of composing them agree is `interchange_law`. -/
   rfl
 
 /-- Associator 2-cell witnessing `((hg)f) ⇒ (h(gf))`. -/
-@[simp, instance_reducible] noncomputable def assoc (p : Path a b) (q : Path b c) (r : Path c d) :
+@[simp] theorem assoc (p : Path a b) (q : Path b c) (r : Path c d) :
     TwoCell (A := A) (a := a) (b := d)
       (Path.trans (Path.trans p q) r)
       (Path.trans p (Path.trans q r)) :=
@@ -384,13 +384,13 @@ sides of the square agree is `assoc_naturality_eq`. -/
         (a := a) (b := b) (c := c) (d := d) p' q' r')))⟩
 
 /-- Left unitor 2-cell witnessing `(1 ∘ f) ⇒ f`. -/
-@[simp, instance_reducible] noncomputable def leftUnitor (p : Path a b) :
+@[simp] theorem leftUnitor (p : Path a b) :
     TwoCell (A := A) (a := a) (b := b)
       (Path.trans (Path.refl a) p) p :=
   ⟨rweq_of_step (Step.trans_refl_left (A := A) (a := a) (b := b) p)⟩
 
 /-- Right unitor 2-cell witnessing `(f ∘ 1) ⇒ f`. -/
-@[simp, instance_reducible] noncomputable def rightUnitor (p : Path a b) :
+@[simp] theorem rightUnitor (p : Path a b) :
     TwoCell (A := A) (a := a) (b := b)
       (Path.trans p (Path.refl b)) p :=
   ⟨rweq_of_step (Step.trans_refl_right (A := A) (a := a) (b := b) p)⟩
@@ -453,7 +453,7 @@ theorem whiskerRight_comp_eq {f₀ f₁ f₂ : Path a b} (h : Path b c)
 /-- Horizontal composition exchanges with vertical composition (the
 interchange law).  This is one of its two sides; the other is `interchange'`, and
 `interchange_law` says that they agree. -/
-@[simp, instance_reducible] noncomputable def interchange
+@[simp] theorem interchange
     {f₀ f₁ f₂ : Path a b} {g₀ g₁ g₂ : Path b c}
     (η₁ : TwoCell (A := A) (a := a) (b := b) f₀ f₁)
     (η₂ : TwoCell (A := A) (a := a) (b := b) f₁ f₂)
@@ -467,7 +467,7 @@ interchange law).  This is one of its two sides; the other is `interchange'`, an
 
 /-- The alternative way of composing the same four 2-cells horizontally
 then vertically, useful for establishing the interchange equality. -/
-@[simp, instance_reducible] noncomputable def interchange'
+@[simp] theorem interchange'
     {f₀ f₁ f₂ : Path a b} {g₀ g₁ g₂ : Path b c}
     (η₁ : TwoCell (A := A) (a := a) (b := b) f₀ f₁)
     (η₂ : TwoCell (A := A) (a := a) (b := b) f₁ f₂)
@@ -538,7 +538,7 @@ which compares the two ways to do this, is `triangle_left_route_eq_right_route`.
 
 /-- Left route of Mac Lane's pentagon, built by vertical composition of
 associator 2-cells and whiskering. -/
-@[simp, instance_reducible] noncomputable def pentagonLeftRoute
+@[simp] theorem pentagonLeftRoute
     {a b c d e : A}
     (p : Path a b) (q : Path b c)
     (r : Path c d) (s : Path d e) :
@@ -555,7 +555,7 @@ associator 2-cells and whiskering. -/
       (f := p) (assoc (A := A) (a := b) (b := c) (c := d) (d := e) q r s))
 
 /-- Right route of Mac Lane's pentagon. -/
-@[simp, instance_reducible] noncomputable def pentagonRightRoute
+@[simp] theorem pentagonRightRoute
     {a b c d e : A}
     (p : Path a b) (q : Path b c)
     (r : Path c d) (s : Path d e) :
@@ -578,7 +578,7 @@ associator 2-cells and whiskering. -/
   apply Subsingleton.elim
 
 /-- Left route of Mac Lane's triangle. -/
-@[simp, instance_reducible] noncomputable def triangleLeftRoute
+@[simp] theorem triangleLeftRoute
     {a b c : A} (p : Path a b) (q : Path b c) :
     TwoCell (A := A) (a := a) (b := c)
       (Path.trans (Path.trans p (Path.refl b)) q)
@@ -590,7 +590,7 @@ associator 2-cells and whiskering. -/
       (f := p) (leftUnitor (A := A) (a := b) (b := c) q))
 
 /-- Right route of Mac Lane's triangle. -/
-@[simp, instance_reducible] noncomputable def triangleRightRoute
+@[simp] theorem triangleRightRoute
     {a b c : A} (p : Path a b) (q : Path b c) :
     TwoCell (A := A) (a := a) (b := c)
       (Path.trans (Path.trans p (Path.refl b)) q)
@@ -747,7 +747,7 @@ horizontal composites. -/
   rfl
 
 /-- Every 2-cell is invertible (since TwoCell lives in Prop). -/
-@[simp, instance_reducible] noncomputable def inv {p q : Path a b}
+@[simp] theorem inv {p q : Path a b}
     (η : TwoCell (A := A) (a := a) (b := b) p q) :
     TwoCell (A := A) (a := a) (b := b) q p := by
   rcases η with ⟨η'⟩
@@ -806,20 +806,20 @@ theorem comp_inv_cancel {p q : Path a b}
   apply Subsingleton.elim
 
 /-- The associator is invertible with explicit inverse. -/
-@[simp, instance_reducible] noncomputable def assoc_inv (p : Path a b) (q : Path b c) (r : Path c d) :
+@[simp] theorem assoc_inv (p : Path a b) (q : Path b c) (r : Path c d) :
     TwoCell (A := A) (a := a) (b := d)
       (Path.trans p (Path.trans q r))
       (Path.trans (Path.trans p q) r) :=
   inv (assoc (A := A) (a := a) (b := b) (c := c) (d := d) p q r)
 
 /-- The left unitor is invertible with explicit inverse. -/
-@[simp, instance_reducible] noncomputable def leftUnitor_inv (p : Path a b) :
+@[simp] theorem leftUnitor_inv (p : Path a b) :
     TwoCell (A := A) (a := a) (b := b)
       p (Path.trans (Path.refl a) p) :=
   inv (leftUnitor (A := A) (a := a) (b := b) p)
 
 /-- The right unitor is invertible with explicit inverse. -/
-@[simp, instance_reducible] noncomputable def rightUnitor_inv (p : Path a b) :
+@[simp] theorem rightUnitor_inv (p : Path a b) :
     TwoCell (A := A) (a := a) (b := b)
       p (Path.trans p (Path.refl b)) :=
   inv (rightUnitor (A := A) (a := a) (b := b) p)

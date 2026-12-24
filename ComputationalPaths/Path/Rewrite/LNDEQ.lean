@@ -91,7 +91,7 @@ variable {i : Instantiation}
   i.step
 
 /-- Promote the instantiation to a single-step `Rw`. -/
-@[simp] noncomputable def toRw : Rw (A := _) i.p i.q :=
+@[simp] theorem toRw : Rw (A := _) i.p i.q :=
   rw_of_step i.step
 
 /-- Promote the instantiation to the symmetric closure. -/

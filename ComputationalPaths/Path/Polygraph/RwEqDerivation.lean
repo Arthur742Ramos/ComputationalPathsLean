@@ -61,7 +61,7 @@ namespace RwEqDeriv
 open Rewrite.GroupoidConfluence (ExprRwEq toRW toRW_eq_of_exprRwEq)
 
 /-- Rewrite-equivalence on expressions is closed under `symm`. -/
-noncomputable def exprRwEq_symmCongr {p q : Expr} :
+theorem exprRwEq_symmCongr {p q : Expr} :
     ExprRwEq p q → ExprRwEq (eSymm p) (eSymm q)
   | .refl _ => .refl _
   | .step h => .step (.symm_congr h)
@@ -69,7 +69,7 @@ noncomputable def exprRwEq_symmCongr {p q : Expr} :
   | .trans h₁ h₂ => .trans (exprRwEq_symmCongr h₁) (exprRwEq_symmCongr h₂)
 
 /-- Rewrite-equivalence on expressions is closed under right composition. -/
-noncomputable def exprRwEq_transCongrLeft (r : Expr) {p q : Expr} :
+theorem exprRwEq_transCongrLeft (r : Expr) {p q : Expr} :
     ExprRwEq p q → ExprRwEq (eTrans p r) (eTrans q r)
   | .refl _ => .refl _
   | .step h => .step (.trans_congr_left r h)
@@ -77,7 +77,7 @@ noncomputable def exprRwEq_transCongrLeft (r : Expr) {p q : Expr} :
   | .trans h₁ h₂ => .trans (exprRwEq_transCongrLeft r h₁) (exprRwEq_transCongrLeft r h₂)
 
 /-- Rewrite-equivalence on expressions is closed under left composition. -/
-noncomputable def exprRwEq_transCongrRight (p : Expr) {q r : Expr} :
+theorem exprRwEq_transCongrRight (p : Expr) {q r : Expr} :
     ExprRwEq q r → ExprRwEq (eTrans p q) (eTrans p r)
   | .refl _ => .refl _
   | .step h => .step (.trans_congr_right p h)
@@ -86,7 +86,7 @@ noncomputable def exprRwEq_transCongrRight (p : Expr) {q r : Expr} :
 
 /-- Forget a proof-relevant derivation tree to the Prop-valued expression-level
     rewrite equivalence it witnesses. -/
-noncomputable def toExprRwEq {p q : Expr} : RwEqDeriv p q → ExprRwEq p q
+theorem toExprRwEq {p q : Expr} : RwEqDeriv p q → ExprRwEq p q
   | .symm_refl => .step .symm_refl
   | .symm_symm p => .step (.symm_symm p)
   | .trans_refl_left p => .step (.trans_refl_left p)

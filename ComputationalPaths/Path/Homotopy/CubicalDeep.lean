@@ -436,7 +436,7 @@ theorem Cube2.degen_side1 (l : Line A) :
 
 /-! ## §17 Dependent action on paths (apd) -/
 
-noncomputable def apd {P : A → Type v} (f : ∀ x : A, P x) {a b : A} (p : Path a b) :
+theorem apd {P : A → Type v} (f : ∀ x : A, P x) {a b : A} (p : Path a b) :
     PathOver P p (f a) (f b) := by
   constructor
   cases p with | mk s pr => cases pr; rfl

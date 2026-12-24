@@ -517,7 +517,7 @@ theorem full_step_confluence_toEq_layered
 /-! ## Rw utilities -/
 
 /-- Transitivity for Rw (append two derivations). -/
-noncomputable def rw_append {a b : A} {p q r : Path a b} (h1 : Rw p q) (h2 : Rw q r) : Rw p r := by
+theorem rw_append {a b : A} {p q r : Path a b} (h1 : Rw p q) (h2 : Rw q r) : Rw p r := by
   induction h2 with
   | refl => exact h1
   | tail _ step ih => exact Rw.tail ih step
@@ -540,7 +540,7 @@ theorem rw_plus_trans {a b : A} {p q r : Path a b}
   | refl => exact h1
   | tail _ step ih => exact RwPlus.tail ih step
 
-def rw_uncons {a b : A} {p q : Path a b} (h : Rw p q) :
+theorem rw_uncons {a b : A} {p q : Path a b} (h : Rw p q) :
     Nonempty (Path p q) ∨ ∃ r, Nonempty (Step p r) ∧ Rw r q := by
   induction h with
   | refl => exact Or.inl ⟨Path.refl _⟩
@@ -716,7 +716,7 @@ theorem expr_church_rosser (e₁ e₂ : GroupoidTRS.Expr) :
 
 If two expressions in normal form are both reachable from the same source,
 they are identical.  This is the strongest form of the confluence property. -/
-def expr_unique_normal_forms (e₁ e₂ : GroupoidTRS.Expr)
+theorem expr_unique_normal_forms (e₁ e₂ : GroupoidTRS.Expr)
     (h : GroupoidConfluence.CRTC e₁ e₂)
     (hnf : ∀ e', ¬ GroupoidConfluence.CStepProp e₂ e') :
     ∀ e₃, GroupoidConfluence.CRTC e₁ e₃ →

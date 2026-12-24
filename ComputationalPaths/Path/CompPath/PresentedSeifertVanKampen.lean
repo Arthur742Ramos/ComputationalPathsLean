@@ -716,7 +716,7 @@ private instance unitZero : Zero Unit :=
 private instance unitNeg : Neg Unit :=
   ⟨fun x => x⟩
 
-def unitGroupLaws : GroupLaws Unit where
+theorem unitGroupLaws : GroupLaws Unit where
   add_assoc := by intro x y z; cases x; cases y; cases z; rfl
   zero_add := by intro x; cases x; rfl
   add_zero := by intro x; cases x; rfl
@@ -727,7 +727,7 @@ def unitGroupLaws : GroupLaws Unit where
   neg_neg := by intro x; cases x; rfl
 
 /-- Integer group laws used by the figure-eight factors. -/
-def intGroupLaws : GroupLaws Int where
+theorem intGroupLaws : GroupLaws Int where
   add_assoc := Int.add_assoc
   zero_add := Int.zero_add
   add_zero := Int.add_zero
@@ -740,7 +740,7 @@ def intGroupLaws : GroupLaws Int where
   neg_neg := Int.neg_neg
 
 /-- The trivial map from the amalgamating unit preserves the group operations. -/
-def zeroPreservesGroupOps :
+theorem zeroPreservesGroupOps :
     PreservesGroupOps (fun _ : Unit => (0 : Int)) where
   map_add := by
     intro x y
@@ -753,7 +753,7 @@ def zeroPreservesGroupOps :
     cases h
     rfl
 
-def figureEightAmalgamationLaws :
+theorem figureEightAmalgamationLaws :
     AmalgamationLaws
       (fun _ : Unit => (0 : Int))
       (fun _ : Unit => (0 : Int)) where

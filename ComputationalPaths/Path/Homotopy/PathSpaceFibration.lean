@@ -41,7 +41,7 @@ inductive LiftEq {A : Type u} (a b : A) : Type u where
   | mk : (a = b) → LiftEq a b
 
 /-- Extract the underlying propositional equality. -/
-noncomputable def LiftEq.toEq {A : Type u} {a b : A} : LiftEq a b → a = b
+theorem LiftEq.toEq {A : Type u} {a b : A} : LiftEq a b → a = b
   | LiftEq.mk h => h
 
 /-- Reflexivity in the lifted equality type. -/

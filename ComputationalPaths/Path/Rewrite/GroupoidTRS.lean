@@ -101,7 +101,7 @@ theorem uniformWeight_not_decreasing (c : Nat) :
 
 /-! ## Weight-preservation implies size-preservation -/
 
-def step_weight_eq_imp_size_eq {p q : Expr} (h : Step p q)
+theorem step_weight_eq_imp_size_eq {p q : Expr} (h : Step p q)
     (hw : q.weight = p.weight) : q.size = p.size := by
   induction h with
   | symm_refl => simp at hw
@@ -121,7 +121,7 @@ def step_weight_eq_imp_size_eq {p q : Expr} (h : Step p q)
 
 /-! ## Main lemma: lexicographic decrease -/
 
-def step_lex_decrease {p q : Expr} (h : Step p q) :
+theorem step_lex_decrease {p q : Expr} (h : Step p q) :
     q.weight < p.weight ∨ (q.weight = p.weight ∧ q.leftWeight < p.leftWeight) := by
   induction h with
   | symm_refl => left; simp
@@ -173,7 +173,7 @@ private theorem natLex_wf : WellFounded NatLex :=
 
 noncomputable def termMeasure (e : Expr) : Nat × Nat := (e.weight, e.leftWeight)
 
-def step_measure_lt {p q : Expr} (h : Step p q) :
+theorem step_measure_lt {p q : Expr} (h : Step p q) :
     NatLex (termMeasure q) (termMeasure p) :=
   step_lex_decrease h
 
@@ -181,7 +181,7 @@ def step_measure_lt {p q : Expr} (h : Step p q) :
 abbrev StepProp (p q : Expr) : Prop :=
   Nonempty (Step p q)
 
-def stepProp_measure_lt {p q : Expr} (h : StepProp p q) :
+theorem stepProp_measure_lt {p q : Expr} (h : StepProp p q) :
     NatLex (termMeasure q) (termMeasure p) := by
   rcases h with ⟨h⟩
   exact step_measure_lt h
@@ -195,10 +195,10 @@ The step relation is well-founded, proved via the lexicographic measure
 
 This replaces the `Terminating := True` axiom in `ConfluenceProof.lean`
 with genuine mathematical content. -/
-def termination : WellFounded (fun q p : Expr => StepProp p q) :=
+theorem termination : WellFounded (fun q p : Expr => StepProp p q) :=
   Subrelation.wf (fun h => stepProp_measure_lt h) (InvImage.wf termMeasure natLex_wf)
 
-def acc_step (e : Expr) : Acc (fun q p => StepProp p q) e :=
+theorem acc_step (e : Expr) : Acc (fun q p => StepProp p q) e :=
   termination.apply e
 
 /-- **No bidirectional steps**: For any expressions p and q, we cannot have
@@ -210,7 +210,7 @@ def acc_step (e : Expr) : Acc (fun q p => StepProp p q) e :=
 
     This theorem is crucial for proving that "mixed polarity" cases in
     derivation normal forms are unreachable. -/
-def no_bidirectional_step {p q : Expr} :
+theorem no_bidirectional_step {p q : Expr} :
     ¬(StepProp p q ∧ StepProp q p) := by
   intro ⟨hs₁, hs₂⟩
   rcases hs₁ with ⟨s₁⟩

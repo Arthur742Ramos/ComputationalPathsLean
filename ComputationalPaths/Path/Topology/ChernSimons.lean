@@ -81,7 +81,7 @@ noncomputable def GaugePath (T : ConnectionSpace B G S) (A B : T.Conn) : Type _ 
   Σ g : G, Path (T.action.act g A) B
 
 /-- Forget the path witness to obtain the usual orbit relation. -/
-noncomputable def gaugePath_to_orbit (T : ConnectionSpace B G S) {A B : T.Conn}
+theorem gaugePath_to_orbit (T : ConnectionSpace B G S) {A B : T.Conn}
     (h : GaugePath T A B) : T.action.Orbit A B := by
   rcases h with ⟨g, p⟩
   exact ⟨g, Path.toEq p⟩
@@ -222,7 +222,7 @@ theorem chern_simons_path_trans_assoc {α : Type u} {x y z w : α}
     Path.trans (Path.trans h₁ h₂) h₃ = Path.trans h₁ (Path.trans h₂ h₃) :=
   Path.trans_assoc h₁ h₂ h₃
 
-def chern_simons_path_toEq_ofEq {α : Type u} {x y : α} (h : x = y) :
+theorem chern_simons_path_toEq_ofEq {α : Type u} {x y : α} (h : x = y) :
     Path.toEq (Path.mk [Step.mk _ _ h] h) = h :=
   Path.toEq_ofEq h
 

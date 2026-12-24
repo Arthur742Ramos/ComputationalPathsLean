@@ -57,7 +57,7 @@ inductive Step (R : SRS) : Word → Word → Type where
       Step R (pre ++ r.lhs ++ suf) (pre ++ r.rhs ++ suf)
 
 /-- Theorem 1: A step decomposes into prefix ++ rhs ++ suffix. -/
-def Step.decompose {R : SRS} {u v : Word} (s : Step R u v) :
+theorem Step.decompose {R : SRS} {u v : Word} (s : Step R u v) :
     ∃ pre suf r, r ∈ R ∧ u = pre ++ r.lhs ++ suf ∧ v = pre ++ r.rhs ++ suf := by
   cases s with
   | apply pre suf r hmem => exact ⟨pre, suf, r, hmem, rfl, rfl⟩
@@ -86,7 +86,7 @@ theorem RPath.trans {R : SRS} {a b c : Word}
   | step s _ ih => exact RPath.step s (ih q)
 
 /-- Theorem 3: Single step lifts to a path. -/
-def RPath.single {R : SRS} {a b : Word} (s : Step R a b) : RPath R a b :=
+theorem RPath.single {R : SRS} {a b : Word} (s : Step R a b) : RPath R a b :=
   RPath.step s (RPath.refl b)
 
 /-- Inverse of a Rule. -/
@@ -202,7 +202,7 @@ theorem PathBound.toPath {R : SRS} {a b : Word} {n : Nat}
   | step s _ ih => exact RPath.step s ih
 
 /-- Theorem 16: single step has bound 1. -/
-def PathBound.single {R : SRS} {a b : Word} (s : Step R a b) :
+theorem PathBound.single {R : SRS} {a b : Word} (s : Step R a b) :
     PathBound R a b 1 :=
   PathBound.step s (PathBound.refl b)
 
@@ -292,7 +292,7 @@ noncomputable def NormalForm (R : SRS) (w : Word) : Prop :=
   ∀ v, ¬ StepProp R w v
 
 /-- Theorem 24: A normal form has no outgoing steps. -/
-def NormalForm.no_step {R : SRS} {w : Word} (hnf : NormalForm R w) :
+theorem NormalForm.no_step {R : SRS} {w : Word} (hnf : NormalForm R w) :
     ∀ v, ¬ StepProp R w v := hnf
 
 /-- Theorem 25: If w is a normal form, the only path from w reaches w itself. -/
@@ -577,7 +577,7 @@ theorem Joinable.mono {R S : SRS} (hsub : ∀ r, r ∈ R → r ∈ S)
   exact ⟨d, RPath.mono hsub ha, RPath.mono hsub hb⟩
 
 /-- Theorem 61: Empty SRS has no steps. -/
-def no_step_empty_srs (u v : Word) : ¬ StepProp ([] : SRS) u v := by
+theorem no_step_empty_srs (u v : Word) : ¬ StepProp ([] : SRS) u v := by
   intro h
   rcases h with ⟨h⟩
   cases h with

@@ -125,7 +125,7 @@ noncomputable def torusCommutator : torusLoopSpace :=
     (Path.trans (Path.trans torusLoop1 torusLoop2) (Path.symm torusLoop1))
     (Path.symm torusLoop2)
 
-private noncomputable def commutator_refl_right_rw {A : Type u} {a : A}
+private theorem commutator_refl_right_rw {A : Type u} {a : A}
     (p : LoopSpace A a) :
     Rw
       (Path.trans (Path.trans (Path.trans p (Path.refl a)) (Path.symm p))
@@ -145,7 +145,7 @@ private noncomputable def commutator_refl_right_rw {A : Type u} {a : A}
   · exact rw_of_step (Step.trans_congr_left (Path.symm p) (Step.trans_refl_right p))
   exact rw_of_step (Step.trans_symm p)
 
-private noncomputable def commutator_refl_left_rw {A : Type u} {a : A}
+private theorem commutator_refl_left_rw {A : Type u} {a : A}
     (p : LoopSpace A a) :
     Rw
       (Path.trans (Path.trans (Path.trans (Path.refl a) p) (Path.symm (Path.refl a)))

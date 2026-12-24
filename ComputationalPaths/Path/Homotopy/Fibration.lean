@@ -176,7 +176,7 @@ noncomputable def connectingMap₁ {P : B → Type u} (b : B) (x₀ : P b) :
   Path.transport loop x₀
 
 /-- The connecting map respects RwEq. -/
-noncomputable def connectingMap₁_respects_rweq {P : B → Type u} (b : B) (x₀ : P b)
+theorem connectingMap₁_respects_rweq {P : B → Type u} (b : B) (x₀ : P b)
     {l₁ l₂ : LoopSpace B b} (h : RwEq l₁ l₂) :
     connectingMap₁ b x₀ l₁ = connectingMap₁ b x₀ l₂ := by
   unfold connectingMap₁

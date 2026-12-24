@@ -96,7 +96,7 @@ theorem length_trans (p : Path α a b) (q : Path α b c) :
   | cons s _ ih => simp [Path.trans, Path.length, ih, Nat.add_assoc]
 
 /-- Theorem 5 -/
-def single_length (s : Step α a b) :
+theorem single_length (s : Step α a b) :
     (Path.single s).length = 1 := by
   simp [Path.single, Path.length]
 
@@ -105,11 +105,11 @@ def single_length (s : Step α a b) :
 -- ============================================================
 
 /-- Theorem 6 -/
-def step_refl_symm (a : α) :
+theorem step_refl_symm (a : α) :
     Step.symm (Step.refl a) = Step.refl a := rfl
 
 /-- Theorem 7 -/
-def step_rule_symm (n : String) (a b : α) :
+theorem step_rule_symm (n : String) (a b : α) :
     Step.symm (Step.rule n a b) = Step.rule (n ++ "⁻¹") b a := rfl
 
 /-- Theorem 8 -/
@@ -195,7 +195,7 @@ theorem functor_preserves_length (F : PathFunctor α β) (p : Path α a b) :
   | cons s _ ih => simp [PathFunctor.mapPath, Path.length, ih]
 
 /-- Theorem 17 -/
-def functor_preserves_single (F : PathFunctor α β) (s : Step α a b) :
+theorem functor_preserves_single (F : PathFunctor α β) (s : Step α a b) :
     F.mapPath (Path.single s) = Path.single (F.mapStep s) := by
   simp [Path.single, PathFunctor.mapPath]
 
@@ -360,7 +360,7 @@ theorem yonedaMap_trans (a : α) (p : Path α x y) (q : Path α y z)
   simp [yonedaMap, trans_assoc]
 
 /-- Theorem 31 -/
-def yonedaMap_single (a : α) (s : Step α x y) (r : yonedaObj a x) :
+theorem yonedaMap_single (a : α) (s : Step α x y) (r : yonedaObj a x) :
     yonedaMap a (Path.single s) r =
     Path.trans r (Path.single s) := rfl
 
@@ -448,15 +448,15 @@ structure Cell2 {α : Type} {a b : α} (p q : Path α a b) where
   eq : p = q
 
 /-- Theorem 35 -/
-noncomputable def Cell2.id (p : Path α a b) : Cell2 p p := ⟨rfl⟩
+theorem Cell2.id (p : Path α a b) : Cell2 p p := ⟨rfl⟩
 
 /-- Theorem 36 -/
-noncomputable def Cell2.vcomp {p q r : Path α a b}
+theorem Cell2.vcomp {p q r : Path α a b}
     (σ : Cell2 p q) (τ : Cell2 q r) : Cell2 p r :=
   ⟨σ.eq.trans τ.eq⟩
 
 /-- Theorem 37 -/
-noncomputable def Cell2.vinv {p q : Path α a b} (σ : Cell2 p q) : Cell2 q p :=
+theorem Cell2.vinv {p q : Path α a b} (σ : Cell2 p q) : Cell2 q p :=
   ⟨σ.eq.symm⟩
 
 /-- Theorem 38: Horizontal composition via congrArg on trans. -/

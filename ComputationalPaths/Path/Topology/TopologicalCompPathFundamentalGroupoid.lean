@@ -83,7 +83,7 @@ structure TopologicalCompPathFundamentalGroupoidCertificate where
       fundamentalArrow S (totalSymm S p) =
         CategoryTheory.Groupoid.inv (fundamentalArrow S p)
 
-noncomputable def topologicalCompPathFundamentalGroupoidCertificate :
+theorem topologicalCompPathFundamentalGroupoidCertificate :
     TopologicalCompPathFundamentalGroupoidCertificate S where
   trace_geometric_coherence := traceArrow_eq_fundamentalArrow S
   identity_descends := fundamentalArrow_totalRefl S

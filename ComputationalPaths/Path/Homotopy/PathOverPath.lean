@@ -42,7 +42,7 @@ variable {p : Path a b} {q : Path b c} {r : Path c d}
 variable {x : B a} {y : B b} {z : B c} {w : B d}
 
 /-- Reflexive PathOver: identity path, same fiber element. -/
-noncomputable def refl (x : B a) : PathOver B (Path.refl a) x x :=
+theorem refl (x : B a) : PathOver B (Path.refl a) x x :=
   ⟨rfl⟩
 
 /-- Extract the underlying path in the fiber from a PathOver. -/
@@ -51,14 +51,14 @@ noncomputable def toPath (po : PathOver B p x y) :
   Path.stepChain po.witness
 
 /-- Construct a PathOver from a transport equation. -/
-noncomputable def ofTransportEq (h : Path.transport (D := B) p x = y) :
+theorem ofTransportEq (h : Path.transport (D := B) p x = y) :
     PathOver B p x y :=
   ⟨h⟩
 
 /-- Compose dependent paths using base-path composition `Path.trans`.
     This is the key operation: given PathOver along `p` and along `q`,
     produce PathOver along `Path.trans p q` using transport_trans. -/
-noncomputable def trans (po₁ : PathOver B p x y) (po₂ : PathOver B q y z) :
+theorem trans (po₁ : PathOver B p x y) (po₂ : PathOver B q y z) :
     PathOver B (Path.trans p q) x z :=
   ⟨by
       calc
@@ -69,14 +69,14 @@ noncomputable def trans (po₁ : PathOver B p x y) (po₂ : PathOver B q y z) :
         _ = z := po₂.witness⟩
 
 /-- Inverse PathOver using `Path.symm`. -/
-noncomputable def symm (po : PathOver B p x y) :
+theorem symm (po : PathOver B p x y) :
     PathOver B (Path.symm p) y x :=
   ⟨by
       rw [← po.witness]
       exact Path.transport_symm_left p x⟩
 
 /-- Triple composition of PathOvers, using `Path.trans` twice. -/
-noncomputable def trans₃ (po₁ : PathOver B p x y)
+theorem trans₃ (po₁ : PathOver B p x y)
     (po₂ : PathOver B q y z) (po₃ : PathOver B r z w) :
     PathOver B (Path.trans p (Path.trans q r)) x w :=
   ⟨by
@@ -117,7 +117,7 @@ variable {a b : A}
 /-- Dependent application `apd` packaged as a `PathOver`.
     For `f : ∀ t : A, B t` and `p : Path a b`, this witnesses
     that `transport p (f a) = f b`. -/
-noncomputable def apdPathOver (f : ∀ t : A, B t) (p : Path a b) :
+theorem apdPathOver (f : ∀ t : A, B t) (p : Path a b) :
     PathOver B p (f a) (f b) :=
   ⟨(Path.apd (A := A) (B := B) f p).toEq⟩
 
@@ -161,7 +161,7 @@ variable {B : A → Type v}
 /-- Compose PathOvers over a single path with fiber paths.
     Given `po : PathOver B p x y` and a fiber path `q : Path y y'`,
     produce a PathOver from `x` to `y'`. -/
-noncomputable def pathOverConcat {a b : A} {p : Path a b}
+theorem pathOverConcat {a b : A} {p : Path a b}
     {x : B a} {y y' : B b}
     (po : PathOver B p x y)
     (q : Path y y') :
@@ -180,7 +180,7 @@ theorem pathOver_const {C : Type v} {a b : A}
     exact ⟨by rw [Path.transport_const]; exact h⟩
 
 /-- Vertical composition: PathOvers in the fiber compose via Path.trans. -/
-noncomputable def pathOverVertComp {a b c : A}
+theorem pathOverVertComp {a b c : A}
     {p : Path a b} {q : Path b c}
     {x : B a} {y : B b} {z : B c}
     (po₁ : PathOver B p x y) (po₂ : PathOver B q y z) :

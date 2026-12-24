@@ -132,7 +132,7 @@ structure TopologicalPathCertificate (A : Type u) [TopologicalSpace A] where
   symm_continuous {a b : A} :
     Continuous (Path.symm : Path a b → Path b a)
 
-noncomputable def topologicalPathCertificate {A : Type u} [TopologicalSpace A] :
+theorem topologicalPathCertificate {A : Type u} [TopologicalSpace A] :
     @TopologicalPathCertificate A ‹TopologicalSpace A› where
   step_endpoints_continuous := continuous_step_endpoints
   traceLength_continuous := continuous_traceLength

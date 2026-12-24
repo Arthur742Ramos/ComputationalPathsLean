@@ -130,11 +130,11 @@ structure IsGroupoid (A : Type u) where
 namespace IsGroupoid
 
 /-- Sets are 1-groupoids. -/
-noncomputable def ofSet (_h : IsSet A) : IsGroupoid A where
+theorem ofSet (_h : IsSet A) : IsGroupoid A where
   derivEq := fun d₁ d₂ => ⟨contractibility₃ d₁ d₂⟩
 
 /-- All types are 1-groupoids in our framework (by contractibility₃, when assumed). -/
-noncomputable def allTypes : IsGroupoid A where
+theorem allTypes : IsGroupoid A where
   derivEq := fun d₁ d₂ => ⟨contractibility₃ d₁ d₂⟩
 
 /-- A type is a 1-groupoid iff π₂(A, a) is trivial for all a. -/
@@ -180,11 +180,11 @@ noncomputable def contr_implies_prop : IsContr A → IsProp A :=
   IsProp.ofContr
 
 /-- Sets are 1-groupoids. -/
-noncomputable def set_implies_groupoid : IsSet A → IsGroupoid A :=
+theorem set_implies_groupoid : IsSet A → IsGroupoid A :=
   IsGroupoid.ofSet
 
 /-- All types are 1-groupoids (the top of the hierarchy in our framework). -/
-noncomputable def all_types_groupoid : IsGroupoid A :=
+theorem all_types_groupoid : IsGroupoid A :=
   IsGroupoid.allTypes
 
 /-! ## Which types reach each level

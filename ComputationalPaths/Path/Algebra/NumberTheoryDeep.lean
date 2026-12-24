@@ -79,7 +79,7 @@ inductive NTStep : NVal → NVal → Type where
   | distribute : (a b c : NVal) → NTStep (nmul a (nadd b c)) (nadd (nmul a b) (nmul a c))
 
 /-- Each NTStep yields a propositional equality. -/
-noncomputable def NTStep.toEq : NTStep a b → a = b
+theorem NTStep.toEq : NTStep a b → a = b
   | .add_comm a b     => nadd_comm a b
   | .add_assoc a b c  => nadd_assoc a b c
   | .mul_comm a b     => nmul_comm a b

@@ -89,7 +89,7 @@ noncomputable def identity_sequent_path (L : InternalLogic C T Ω) {Γ : C.Obj}
   Path.stepChain ((L.imp_eq_true_iff φ φ).2 (Ω.le_refl φ))
 
 /-- Cut: derivations of `a ⊢ b` and `b ⊢ c` give one of `a ⊢ c`. -/
-def Derivation.cut {L : InternalLogic C T Ω} {Γ : C.Obj} {a b c : C.Hom Γ Ω.Ω}
+theorem Derivation.cut {L : InternalLogic C T Ω} {Γ : C.Obj} {a b c : C.Hom Γ Ω.Ω}
     (D : Derivation C T Ω ⟨Γ, a, b⟩ L) (D' : Derivation C T Ω ⟨Γ, b, c⟩ L) :
     Derivation C T Ω ⟨Γ, a, c⟩ L :=
   ⟨(L.imp_eq_true_iff _ _).2 (Ω.le_trans ((L.imp_eq_true_iff _ _).1 D.witness)

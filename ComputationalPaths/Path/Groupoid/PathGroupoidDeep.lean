@@ -173,22 +173,22 @@ theorem vcomp_assoc {F G H K : PathFunctor A B}
 @[reducible] noncomputable def TwoMor {x y : A} (f g : Hom A x y) := f = g
 
 /-- 21. Vertical composition of 2-morphisms. -/
-noncomputable def TwoMor.vcomp {x y : A} {f g h : Hom A x y}
+theorem TwoMor.vcomp {x y : A} {f g h : Hom A x y}
     (α : TwoMor f g) (β : TwoMor g h) : TwoMor f h :=
   α.trans β
 
 /-- 22. Horizontal composition of 2-morphisms (whiskering). -/
-noncomputable def TwoMor.hcomp {x y z : A} {f f' : Hom A x y} {g g' : Hom A y z}
+theorem TwoMor.hcomp {x y z : A} {f f' : Hom A x y} {g g' : Hom A y z}
     (α : TwoMor f f') (β : TwoMor g g') : TwoMor (Hom.comp f g) (Hom.comp f' g') := by
   cases α; cases β; rfl
 
 /-- 23. Left whiskering. -/
-noncomputable def leftWhisker {x y z : A} (f : Hom A x y) {g g' : Hom A y z}
+theorem leftWhisker {x y z : A} (f : Hom A x y) {g g' : Hom A y z}
     (β : TwoMor g g') : TwoMor (Hom.comp f g) (Hom.comp f g') :=
   _root_.congrArg (Hom.comp f) β
 
 /-- 24. Right whiskering. -/
-noncomputable def rightWhisker {x y z : A} {f f' : Hom A x y} (α : TwoMor f f')
+theorem rightWhisker {x y z : A} {f f' : Hom A x y} (α : TwoMor f f')
     (g : Hom A y z) : TwoMor (Hom.comp f g) (Hom.comp f' g) :=
   _root_.congrArg (fun h => Hom.comp h g) α
 

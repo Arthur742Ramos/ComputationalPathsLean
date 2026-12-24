@@ -584,7 +584,7 @@ noncomputable def threeCell_via_symm : DerivEquivT d_left d_right :=
       (.structural (DerivEquiv.trans_ident _)))
 
 /-- The identity 3-cell on d_left. -/
-noncomputable def threeCell_id_left : DerivEquiv d_left d_left := .refl _
+theorem threeCell_id_left : DerivEquiv d_left d_left := .refl _
 
 /-- The two derivations are not related by the structural laws: they use different rules. -/
 theorem d_left_not_derivEquiv_d_right : ¬ DerivEquiv d_left d_right := fun h =>

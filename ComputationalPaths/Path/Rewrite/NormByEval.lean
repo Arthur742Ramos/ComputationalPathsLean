@@ -285,7 +285,7 @@ theorem nbe_atom (n : Nat) : nbe (.atom n) = .atom n := by
 /-! ## NbE and rewriting -/
 
 /-- NbE produces the same result as iterated rewriting to normal form. -/
-def nbe_agrees_with_normalization (e : Expr) :
+theorem nbe_agrees_with_normalization (e : Expr) :
     ∀ nf, (∀ e', ¬ Nonempty (CStep nf e')) → CRTC e nf → nbe e = nf := by
   intro nf hnf hred
   -- Key: if nf has no CStep reducts, and CRTC nf x, then x = nf

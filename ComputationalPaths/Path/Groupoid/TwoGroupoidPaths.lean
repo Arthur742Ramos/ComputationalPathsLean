@@ -115,15 +115,15 @@ theorem oneComp_oneInv_eq_iff (f : OneCell a b) :
 /-! ## Strict (propositional) 2-cell operations -/
 
 /-- Identity strict 2-cell. -/
-noncomputable def twoId (f : OneCell a b) : TwoCell f f := rfl
+theorem twoId (f : OneCell a b) : TwoCell f f := rfl
 
 /-- Vertical composition of strict 2-cells. -/
-noncomputable def twoVComp {f g h : OneCell a b}
+theorem twoVComp {f g h : OneCell a b}
     (α : TwoCell f g) (β : TwoCell g h) : TwoCell f h :=
   Eq.trans α β
 
 /-- Inverse of a strict 2-cell. -/
-noncomputable def twoInv {f g : OneCell a b} (α : TwoCell f g) : TwoCell g f :=
+theorem twoInv {f g : OneCell a b} (α : TwoCell f g) : TwoCell g f :=
   Eq.symm α
 
 /-! ## Genuine 2-cells as computational rewrites (`RwEq`)
@@ -241,7 +241,7 @@ theorem functor_oneInv (f : A → B) (p : OneCell a b) :
   exact Path.congrArg_symm f p
 
 /-- The functor sends strict 2-cells to strict 2-cells. -/
-noncomputable def functorTwoCell (f : A → B) {p q : OneCell a b}
+theorem functorTwoCell (f : A → B) {p q : OneCell a b}
     (α : TwoCell p q) : TwoCell (functorOneCell f p) (functorOneCell f q) := by
   unfold TwoCell at *
   unfold functorOneCell

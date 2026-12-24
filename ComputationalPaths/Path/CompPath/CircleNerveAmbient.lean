@@ -2407,7 +2407,7 @@ noncomputable def circleAmbientClassifyingSpaceHomotopy :
 
 /- The realization-side classifying-space step is now proved by the
    descended simplexwise homotopy above. -/
-noncomputable def circleAmbientClassifyingSpaceStep :
+theorem circleAmbientClassifyingSpaceStep :
     CircleAmbientClassifyingSpaceStep :=
   ⟨circleAmbientClassifyingSpaceHomotopy⟩
 

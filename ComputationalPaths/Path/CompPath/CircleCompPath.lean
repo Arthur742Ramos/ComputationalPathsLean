@@ -251,7 +251,7 @@ abbrev circlePiOne : Type u := circleCompPathPiOne
   circleCompPathDecode
 
 /-- Chosen reflexive equality used by the raw image of the synthetic loop. -/
-noncomputable def circleLoopEq : circleBase = circleBase :=
+theorem circleLoopEq : circleBase = circleBase :=
   circleLoopPath.toEq
 
 /-- Raw path named by the legacy synthetic loop API.  It is a singleton

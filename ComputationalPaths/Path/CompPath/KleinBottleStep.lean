@@ -125,7 +125,7 @@ theorem kleinLoopA_double_symm :
 
 /-- The constructor `KleinStep.relation`: the relator `aba⁻¹b` is related to `refl` by
 definition of `KleinStep`. -/
-def kleinRelation_holds :
+theorem kleinRelation_holds :
     KleinStep
       (Path.trans (Path.trans (Path.trans kleinBottleLoopA kleinBottleLoopB)
         (Path.symm kleinBottleLoopA)) kleinBottleLoopB)

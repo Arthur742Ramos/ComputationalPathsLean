@@ -131,13 +131,13 @@ structure SkeletalRestriction {f : ContinuousMap X Y}
   mapsTo : Set.MapsTo f (CWComplex.skeleton (C := C) n) (CWComplex.skeleton (C := D) n)
 
 /-- Every cellular map gives a skeletal restriction at each level. -/
-noncomputable def skeletalRestriction_of_cellular {f : ContinuousMap X Y}
+theorem skeletalRestriction_of_cellular {f : ContinuousMap X Y}
     (hf : IsCellularMap C D f) (n : ENat) :
     SkeletalRestriction (C := C) (D := D) hf n where
   mapsTo := hf n
 
 /-- The identity is a skeletal restriction at every level. -/
-noncomputable def skeletalRestriction_id (n : ENat) :
+theorem skeletalRestriction_id (n : ENat) :
     SkeletalRestriction (C := C) (D := C) (cellular_id (C := C)) n where
   mapsTo := cellular_id (C := C) n
 

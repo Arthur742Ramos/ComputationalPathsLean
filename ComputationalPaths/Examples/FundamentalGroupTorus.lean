@@ -211,7 +211,7 @@ The explicit Step chain is:
 2. `... ⬝ refl → ...` by `Step.trans_refl_right`
 3. `p ⬝ refl → p` by `Step.trans_refl_right`
 4. `p ⬝ symm(p) → refl` by `Step.trans_symm` -/
-private noncomputable def commutatorReflRightRw {A : Type} {a : A}
+private theorem commutatorReflRightRw {A : Type} {a : A}
     (p : LoopSpace A a) :
     Rw
       (Path.trans (Path.trans (Path.trans p (Path.refl a)) (Path.symm p))
@@ -239,7 +239,7 @@ The explicit Step chain is:
 2. `... ⬝ refl → ...` by `Step.trans_refl_right`
 3. `refl ⬝ p → p` by `Step.trans_refl_left`
 4. `p ⬝ symm(p) → refl` by `Step.trans_symm` (actually `symm(p) ⬝ p` here) -/
-private noncomputable def commutatorReflLeftRw {A : Type} {a : A}
+private theorem commutatorReflLeftRw {A : Type} {a : A}
     (p : LoopSpace A a) :
     Rw
       (Path.trans (Path.trans (Path.trans (Path.refl a) p) (Path.symm (Path.refl a)))

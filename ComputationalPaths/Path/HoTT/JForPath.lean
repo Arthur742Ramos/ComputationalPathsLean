@@ -90,7 +90,7 @@ theorem J_transport_eq {B : A → Sort v} {a b : A}
   cases p with | mk steps proof => cases proof; rfl
 
 /-- **ap (congrArg) derived from J**: HoTT's `ap f p`. -/
-noncomputable def J_ap {B : Type v} (f : A → B) {a y : A} (p : Path a y) : f a = f y :=
+theorem J_ap {B : Type v} (f : A → B) {a y : A} (p : Path a y) : f a = f y :=
   J (fun y _ => f a = f y) rfl p
 
 /-- J_ap on refl is rfl. -/
@@ -103,7 +103,7 @@ theorem J_ap_eq {B : Type v} (f : A → B) {a b : A} (p : Path a b) :
   cases p with | mk steps proof => cases proof; rfl
 
 /-- **Symmetry derived from J**. -/
-noncomputable def J_symm {a y : A} (p : Path a y) : y = a :=
+theorem J_symm {a y : A} (p : Path a y) : y = a :=
   J (fun y _ => y = a) rfl p
 
 theorem J_symm_refl (a : A) : J_symm (refl a) = rfl := rfl
@@ -112,7 +112,7 @@ theorem J_symm_eq {a b : A} (p : Path a b) : J_symm p = p.proof.symm := by
   cases p with | mk s h => cases h; rfl
 
 /-- **Transitivity derived from J**. -/
-noncomputable def J_trans {a b c : A} (p : Path a b) (q : Path b c) : a = c :=
+theorem J_trans {a b c : A} (p : Path a b) (q : Path b c) : a = c :=
   J (fun c _ => a = c) p.proof q
 
 theorem J_trans_refl (a : A) : J_trans (refl a) (refl a) = rfl := rfl
@@ -415,7 +415,7 @@ theorem transport_respects_step_equiv {B : A → Sort v} {a b : A}
     ======================================================================== -/
 
 noncomputable def PathCode (a : A) (y : A) : Prop := a = y
-noncomputable def path_encode {a y : A} (p : Path a y) : PathCode a y := p.proof
+theorem path_encode {a y : A} (p : Path a y) : PathCode a y := p.proof
 noncomputable def path_decode {a y : A} (c : PathCode a y) : Path a y := ofEq c
 
 /-- Encode-decode round trip computes: `path_encode (path_decode c)` unfolds to
@@ -542,7 +542,7 @@ theorem transport_triangle' {B : A → Sort v} {a b : A}
     ======================================================================== -/
 
 /-- K works for Lean's Eq (because Eq is proof-irrelevant). -/
-noncomputable def K_for_Eq (a : A) (C : a = a → Prop) (c : C rfl) (h : a = a) : C h := by
+theorem K_for_Eq (a : A) (C : a = a → Prop) (c : C rfl) (h : a = a) : C h := by
   have : h = rfl := Subsingleton.elim h rfl; rw [this]; exact c
 
 /-- K works at Eq level but NOT at Path level. -/
@@ -650,7 +650,7 @@ structure TwoLevelSummary (A : Type u) where
     transport p x = transport q x
 
 /-- Witness the two-level summary for any type. -/
-noncomputable def twoLevelWitness (_a : A) : TwoLevelSummary A where
+theorem twoLevelWitness (_a : A) : TwoLevelSummary A where
   nonUIP := fun x => ⟨witness_refl x, witness_step x, non_uip_witness x⟩
   J_valid := fun x _C c y p => by cases p with | mk steps proof => cases proof; exact c
   K_fails := fun x => no_streicher_K x

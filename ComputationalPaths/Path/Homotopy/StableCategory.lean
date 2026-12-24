@@ -639,7 +639,7 @@ theorem modFour_exact_iff (f g h : ZMod 4) :
   ⟨fun ⟨E⟩ => ⟨E.gf_zero, E.hg_zero⟩, fun ⟨h1, h2⟩ => ⟨⟨h1, h2⟩⟩⟩
 
 /-- Multiplication by 2, three times, is an exact triangle with nonzero maps. -/
-def modFourExact : ExactTriangle (modFourTriangle 2 2 2) where
+theorem modFourExact : ExactTriangle (modFourTriangle 2 2 2) where
   gf_zero := by show (2 : ZMod 4) * 2 = 0; decide
   hg_zero := by show (2 : ZMod 4) * 2 = 0; decide
 

@@ -365,7 +365,7 @@ noncomputable def depth {p q : Path a b} {d₁ d₂ : Derivation₂ p q} : Deriv
 
 /-- Prop-level projection: any 3-cell yields the same equality proof between
     the induced `RwEq` witnesses of the endpoints. -/
-noncomputable def toRwEqEq {p q : Path a b} {d₁ d₂ : Derivation₂ p q} (_ : Derivation₃ d₁ d₂) :
+theorem toRwEqEq {p q : Path a b} {d₁ d₂ : Derivation₂ p q} (_ : Derivation₃ d₁ d₂) :
     rweq_toEq d₁.toRwEq = rweq_toEq d₂.toRwEq :=
   rfl
 
@@ -683,14 +683,14 @@ def reduced (xs : List (SignedStep (A := A) (a := a) (b := b))) : Prop :=
   | _ => True
 
 /-- Rebuilding from a signed-step word always yields a strict normal form. -/
-def rebuild_from_is_strict
+theorem rebuild_from_is_strict
     (start : Path a b)
     (xs : List (SignedStep (A := A) (a := a) (b := b))) :
     StrictNormalForm (rebuild_from (start := start) xs).2.1 :=
   (rebuild_from (start := start) xs).2.2
 
 /-- If fallback is strict, rebuilding at fixed endpoints is strict. -/
-def rebuild_reduced_is_strict
+theorem rebuild_reduced_is_strict
     {p q : Path a b}
     (fallback : Derivation₂ p q)
     (hfb : StrictNormalForm fallback)
@@ -3223,7 +3223,7 @@ noncomputable def depth {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
 
 /-- Prop-level projection: any 4-cell yields the same equality proof between
     the induced `RwEq` witnesses of the endpoints. -/
-noncomputable def toRwEqEq {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
+theorem toRwEqEq {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     {m₁ m₂ : Derivation₃ d₁ d₂} (_ : Derivation₄ m₁ m₂) :
     Derivation₃.toRwEqEq (d₁ := d₁) (d₂ := d₂) m₁ =
       Derivation₃.toRwEqEq (d₁ := d₁) (d₂ := d₂) m₂ :=
@@ -3618,13 +3618,13 @@ variable {a b c d e : A}
 
 /-! ### Functoriality of the Cell Tower -/
 
-noncomputable def cell_tower_functor_refl (p : Path a b) :
+theorem cell_tower_functor_refl (p : Path a b) :
     Derivation₂.toRwEq (.refl p) = RwEq.refl p := rfl
 
-noncomputable def cell_tower_functor_inv {p q : Path a b} (d : Derivation₂ p q) :
+theorem cell_tower_functor_inv {p q : Path a b} (d : Derivation₂ p q) :
     Derivation₂.toRwEq (.inv d) = RwEq.symm (Derivation₂.toRwEq d) := rfl
 
-noncomputable def cell_tower_functor_vcomp {p q r : Path a b}
+theorem cell_tower_functor_vcomp {p q r : Path a b}
     (d₁ : Derivation₂ p q) (d₂ : Derivation₂ q r) :
     Derivation₂.toRwEq (.vcomp d₁ d₂) =
       RwEq.trans (Derivation₂.toRwEq d₁) (Derivation₂.toRwEq d₂) := rfl
@@ -3655,7 +3655,7 @@ theorem cell_tower_functor_whiskerRight {p q : Path a b}
       exact (_root_.congrArg (fun d => RwEq.trans d _) ih₁).trans
         (_root_.congrArg (fun d => RwEq.trans _ d) ih₂)
 
-noncomputable def cell_tower_functor_hcomp {p p' : Path a b} {q q' : Path b c}
+theorem cell_tower_functor_hcomp {p p' : Path a b} {q q' : Path b c}
     (α : Derivation₂ p p') (β : Derivation₂ q q') :
     Derivation₂.toRwEq (hcomp α β) =
       RwEq.trans
@@ -3672,12 +3672,12 @@ below hold by proof irrelevance for every pair of parallel cells; they do not si
 out the pentagon, the triangle or the interchange. -/
 
 /-- The proof of equality carried by a 3-cell. -/
-noncomputable def trunc₃ {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
+theorem trunc₃ {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     (m : Derivation₃ d₁ d₂) : rweq_toEq d₁.toRwEq = rweq_toEq d₂.toRwEq :=
   Derivation₃.toRwEqEq m
 
 /-- The proof of equality carried by a 4-cell. -/
-noncomputable def trunc₄ {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
+theorem trunc₄ {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     {m₁ m₂ : Derivation₃ d₁ d₂}
     (c : Derivation₄ m₁ m₂) :
     Derivation₃.toRwEqEq (d₁ := d₁) (d₂ := d₂) m₁ =
@@ -3926,17 +3926,17 @@ theorem exchange_law_symm_contractible_to_canonical {f f' : Path a b} {g g' : Pa
 
 /-! ### Cell-Tower Functoriality Deepening -/
 
-noncomputable def cell_tower_functor_whiskerLeft_toRwEq_refl
+theorem cell_tower_functor_whiskerLeft_toRwEq_refl
     (f : Path a b) (p : Path b c) :
     Derivation₂.toRwEq (whiskerLeft f (Derivation₂.refl p)) =
       RwEq.refl (Path.trans f p) := rfl
 
-noncomputable def cell_tower_functor_whiskerRight_toRwEq_refl
+theorem cell_tower_functor_whiskerRight_toRwEq_refl
     (p : Path a b) (g : Path b c) :
     Derivation₂.toRwEq (whiskerRight (Derivation₂.refl p) g) =
       RwEq.refl (Path.trans p g) := rfl
 
-noncomputable def cell_tower_functor_hcomp_toRwEq_via_whiskers
+theorem cell_tower_functor_hcomp_toRwEq_via_whiskers
     {p p' : Path a b} {q q' : Path b c}
     (α : Derivation₂ p p') (β : Derivation₂ q q') :
     Derivation₂.toRwEq (hcomp α β) =

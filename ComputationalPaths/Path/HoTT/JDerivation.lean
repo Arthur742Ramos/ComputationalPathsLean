@@ -54,7 +54,7 @@ noncomputable def center (a : A) : BasedPathSpace a := ⟨a, PLift.up rfl⟩
 noncomputable def BasedPathSpace.target {a : A} (bp : BasedPathSpace a) : A := bp.1
 
 /-- Second projection: extract the equality proof. -/
-noncomputable def BasedPathSpace.eq_proof {a : A} (bp : BasedPathSpace a) : a = bp.1 := bp.2.down
+theorem BasedPathSpace.eq_proof {a : A} (bp : BasedPathSpace a) : a = bp.1 := bp.2.down
 
 /-! ========================================================================
     § 2. CONTRACTIBILITY OF THE BASED PATH SPACE
@@ -170,7 +170,7 @@ theorem J_transport_symm_right {B : A → Sort v} {a b : A}
     ======================================================================== -/
 
 /-- **congrArg derived from J**: applying a function to an equality. -/
-noncomputable def J_congrArg {B : Type v} (f : A → B) {a y : A}
+theorem J_congrArg {B : Type v} (f : A → B) {a y : A}
     (h : a = y) : f a = f y :=
   J (fun y _ => f a = f y) rfl h
 
@@ -188,7 +188,7 @@ theorem J_congrArg_eq {B : Type v} (f : A → B) {a b : A}
     ======================================================================== -/
 
 /-- **Symmetry derived from J**. -/
-noncomputable def J_symm {a b : A} (h : a = b) : b = a :=
+theorem J_symm {a b : A} (h : a = b) : b = a :=
   J (fun y _ => y = a) rfl h
 
 /-- J_symm on rfl is rfl. -/
@@ -199,7 +199,7 @@ theorem J_symm_eq {a b : A} (h : a = b) : J_symm h = h.symm := by
   cases h; rfl
 
 /-- **Transitivity derived from J**. -/
-noncomputable def J_trans {a b c : A} (h₁ : a = b) (h₂ : b = c) : a = c :=
+theorem J_trans {a b c : A} (h₁ : a = b) (h₂ : b = c) : a = c :=
   J (fun c _ => a = c) h₁ h₂
 
 /-- J_trans on rfl rfl is rfl. -/
@@ -605,10 +605,10 @@ theorem J₃_comp {a : A}
 noncomputable def Code (a : A) (y : A) : Prop := a = y
 
 /-- Encode: from `a = y` to `Code a y`. -/
-noncomputable def encode {a y : A} (h : a = y) : Code a y := h
+theorem encode {a y : A} (h : a = y) : Code a y := h
 
 /-- Decode: from `Code a y` to `a = y`. -/
-noncomputable def decode {a y : A} (c : Code a y) : a = y := c
+theorem decode {a y : A} (c : Code a y) : a = y := c
 
 /-- Encode-decode round trip. -/
 theorem encode_decode_id {a y : A} (c : Code a y) :
@@ -626,7 +626,7 @@ theorem code_center {a : A} : Code a a := rfl
     ======================================================================== -/
 
 /-- Leibniz's principle: equal elements satisfy the same predicates. -/
-noncomputable def leibniz {a b : A} (h : a = b) (P : A → Prop) : P a → P b :=
+theorem leibniz {a b : A} (h : a = b) (P : A → Prop) : P a → P b :=
   J (fun y _ => P a → P y) id h
 
 /-- Leibniz on rfl is the identity. -/
@@ -639,7 +639,7 @@ theorem leibniz_eq_transport {a b : A} (h : a = b) (P : A → Prop) (x : P a) :
   cases h; rfl
 
 /-- Path-level Leibniz. -/
-noncomputable def Path_leibniz {a b : A} (p : Path a b) (P : A → Prop) : P a → P b :=
+theorem Path_leibniz {a b : A} (p : Path a b) (P : A → Prop) : P a → P b :=
   leibniz p.proof P
 
 /-- Path_leibniz on refl is the identity. -/

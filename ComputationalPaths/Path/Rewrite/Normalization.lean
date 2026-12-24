@@ -254,7 +254,7 @@ noncomputable def NormalForm.ofPath {A : Type u} {a b : A} (p : Path a b) :
   normalizeForm p
 
 /-- Extract the underlying equality from a normal form. -/
-noncomputable def NormalForm.toEq {A : Type u} {a b : A} (nf : NormalForm A a b) :
+theorem NormalForm.toEq {A : Type u} {a b : A} (nf : NormalForm A a b) :
     a = b :=
   nf.path.toEq
 

@@ -134,7 +134,7 @@ noncomputable def loop_stabilize₄ {a b : A} {p q : Path a b}
   (stabilization_theorem A).contract₄ m (.refl d)
 
 /-- The stabilization data agrees with `levelThreeFourFillers` at levels 3 and 4. -/
-noncomputable def stabilization_eq_levelThreeFourFillers (A : Type u) :
+theorem stabilization_eq_levelThreeFourFillers (A : Type u) :
     let s := stabilization_theorem A
     let bl := ComputationalPaths.Path.OmegaGroupoidCompPaths.levelThreeFourFillers A
     (∀ {a b : A} {p q : Path (A := A) a b} (d₁ d₂ : Derivation₂ p q),
@@ -240,7 +240,7 @@ alias is_3_truncated := parallel_threeCells_connected
 alias is_3_truncated_explicit := parallelThreeCellsFiller
 @[deprecated parallel_fourCells_connected (since := "2026-12-23")]
 alias is_n_truncated_for_n_ge_4 := parallel_fourCells_connected
-@[deprecated stabilization_eq_levelThreeFourFillers (since := "2026-12-23"), reducible]
+@[deprecated stabilization_eq_levelThreeFourFillers (since := "2026-12-23")]
 alias stabilization_is_batanin_leinster := stabilization_eq_levelThreeFourFillers
 
 /-! ## §6 Agreement with WeakOmegaGroupoid -/

@@ -117,12 +117,12 @@ noncomputable def rp2LoopPow_two_rweq :
 /-! ## The 2-fold relation -/
 
 /-- `loop² = refl` as an RP2Step. -/
-def rp2Relation :
+theorem rp2Relation :
     RP2Step (Path.trans rp2Loop rp2Loop) (Path.refl rp2Base) :=
   RP2Step.relation
 
 /-- Prefixing `loop² → refl` by any RP² loop preserves RP2Step rewriting. -/
-def rp2Relation_congr_prefix (r : rp2LoopSpace) :
+theorem rp2Relation_congr_prefix (r : rp2LoopSpace) :
     RP2Step (Path.trans r (Path.trans rp2Loop rp2Loop))
       (Path.trans r (Path.refl rp2Base)) :=
   RP2Step.congr_right r rp2Relation
@@ -209,7 +209,7 @@ theorem rp2Loop_ne_refl_step :
   Bool.noConfusion (_root_.congrArg rp2StepParity h : true = false)
 
 /-- Suffixing `loop² → refl` by any RP² loop preserves RP2Step rewriting. -/
-def rp2Relation_congr_suffix (r : rp2LoopSpace) :
+theorem rp2Relation_congr_suffix (r : rp2LoopSpace) :
     RP2Step (Path.trans (Path.trans rp2Loop rp2Loop) r)
       (Path.trans (Path.refl rp2Base) r) :=
   RP2Step.congr_left r rp2Relation

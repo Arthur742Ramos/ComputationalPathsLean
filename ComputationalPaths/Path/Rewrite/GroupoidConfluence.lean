@@ -101,17 +101,17 @@ abbrev CStepProp (a b : Expr) : Prop :=
 abbrev CRTC := GroupoidTRS.RTC CStepProp
 
 namespace CRTC
-noncomputable def single {a b : Expr} (h : CStep a b) : CRTC a b :=
+theorem single {a b : Expr} (h : CStep a b) : CRTC a b :=
   RTC.single ⟨h⟩
 
-noncomputable def symm_congr {p q : Expr} (h : CRTC p q) : CRTC (.symm p) (.symm q) := by
+theorem symm_congr {p q : Expr} (h : CRTC p q) : CRTC (.symm p) (.symm q) := by
   induction h with
   | refl => exact .refl _
   | head s _ ih =>
       rcases s with ⟨s⟩
       exact .head ⟨CStep.symm_congr s⟩ ih
 
-noncomputable def trans_congr_left (r : Expr) {p q : Expr} (h : CRTC p q) :
+theorem trans_congr_left (r : Expr) {p q : Expr} (h : CRTC p q) :
     CRTC (.trans p r) (.trans q r) := by
   induction h with
   | refl => exact .refl _
@@ -119,7 +119,7 @@ noncomputable def trans_congr_left (r : Expr) {p q : Expr} (h : CRTC p q) :
       rcases s with ⟨s⟩
       exact .head ⟨CStep.trans_congr_left r s⟩ ih
 
-noncomputable def trans_congr_right (p : Expr) {q r : Expr} (h : CRTC q r) :
+theorem trans_congr_right (p : Expr) {q r : Expr} (h : CRTC q r) :
     CRTC (.trans p q) (.trans p r) := by
   induction h with
   | refl => exact .refl _
@@ -127,7 +127,7 @@ noncomputable def trans_congr_right (p : Expr) {q r : Expr} (h : CRTC q r) :
       rcases s with ⟨s⟩
       exact .head ⟨CStep.trans_congr_right p s⟩ ih
 
-noncomputable def trans_congr {p p' q q' : Expr} (h₁ : CRTC p p') (h₂ : CRTC q q') :
+theorem trans_congr {p p' q q' : Expr} (h₁ : CRTC p p') (h₂ : CRTC q q') :
     CRTC (.trans p q) (.trans p' q') :=
   (trans_congr_left q h₁).trans (trans_congr_right p' h₂)
 end CRTC
@@ -232,7 +232,7 @@ private theorem natLex_wf : WellFounded (fun (a b : Nat × Nat) =>
         · exact ihw w' hw l'
         · cases heq; exact ihl l' hl⟩
 
-def cstep_termination : WellFounded (fun q p : Expr => CStepProp p q) :=
+theorem cstep_termination : WellFounded (fun q p : Expr => CStepProp p q) :=
   Subrelation.wf (fun h => by rcases h with ⟨h⟩; exact cstep_lex_decrease h)
     (InvImage.wf (fun (e : Expr) => (e.weight, e.leftWeight)) natLex_wf)
 
@@ -797,7 +797,7 @@ The confluence theorem gives unique normal forms: if `e` is in normal form
 any two normal forms reachable from the same source must be identical. -/
 
 /-- If a normal form is reachable from `e`, it equals `canon e`. -/
-def normal_form_unique (e₁ e₂ : Expr)
+theorem normal_form_unique (e₁ e₂ : Expr)
     (h : CRTC e₁ e₂)
     (hnf : ∀ e', ¬ CStepProp e₂ e') :
     ∀ e₃, CRTC e₁ e₃ → (∀ e', ¬ CStepProp e₃ e') → e₂ = e₃ := by

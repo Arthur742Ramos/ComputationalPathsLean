@@ -52,7 +52,7 @@ noncomputable def localize {A : Type u} {a b : A} (p : Path a b) : PathRwQuot A 
   Quot.mk _ p
 
 /-- Localization identifies rewrite-equivalent paths. -/
-noncomputable def localize_respects_rweq {A : Type u} {a b : A}
+theorem localize_respects_rweq {A : Type u} {a b : A}
     {p q : Path a b} (h : RwEq p q) :
     localize (A := A) p = localize (A := A) q :=
   Quot.sound h

@@ -374,7 +374,7 @@ structure ComparisonFunctorCertificate where
       TotalOpenGeometricCompPath.quotientTransOnStrongPair S
         (toGeometricStrongPair P c)
 
-noncomputable def comparisonFunctorCertificate :
+theorem comparisonFunctorCertificate :
     ComparisonFunctorCertificate P where
   arrow_continuous := continuous_toGeometricClass P
   composable_continuous := continuous_toGeometricComposableClass P

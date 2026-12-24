@@ -96,20 +96,20 @@ noncomputable def hcompRw' {p p' : Path a b} {q q' : Path b c}
 
 /-- The two horizontal compositions agree at the `RwEqProp` level
     (proof irrelevance for `Prop`). -/
-noncomputable def hcompRw_eq_hcompRw' {p p' : Path a b} {q q' : Path b c}
+theorem hcompRw_eq_hcompRw' {p p' : Path a b} {q q' : Path b c}
     (α : RwEq p p') (β : RwEq q q') :
     (⟨hcompRw α β⟩ : RwEqProp _ _) = ⟨hcompRw' α β⟩ :=
   Subsingleton.elim _ _
 
 /-- Horizontal composition with `RwEq.refl` on the right agrees with right whiskering
     at the `RwEqProp` level. -/
-noncomputable def hcompRw_refl_right {p p' : Path a b} (α : RwEq p p') (q : Path b c) :
+theorem hcompRw_refl_right {p p' : Path a b} (α : RwEq p p') (q : Path b c) :
     (⟨hcompRw α (RwEq.refl q)⟩ : RwEqProp _ _) = ⟨whiskerRightRw α q⟩ :=
   Subsingleton.elim _ _
 
 /-- Horizontal composition with `RwEq.refl` on the left agrees with left whiskering
     at the `RwEqProp` level. -/
-noncomputable def hcompRw_refl_left (p : Path a b) {q q' : Path b c} (β : RwEq q q') :
+theorem hcompRw_refl_left (p : Path a b) {q q' : Path b c} (β : RwEq q q') :
     (⟨hcompRw (RwEq.refl p) β⟩ : RwEqProp _ _) = ⟨whiskerLeftRw p β⟩ :=
   Subsingleton.elim _ _
 
@@ -135,7 +135,7 @@ variable {a b : A}
          v                                          v
          p              --[α]-->                   q
     ``` -/
-noncomputable def unitLeft_natural {p q : Path a b} (α : RwEq p q) :
+theorem unitLeft_natural {p q : Path a b} (α : RwEq p q) :
     (⟨rweq_trans (whiskerLeftRw (Path.refl a) α) (rweq_cmpA_refl_left q)⟩ : RwEqProp _ _) =
     ⟨rweq_trans (rweq_cmpA_refl_left p) α⟩ :=
   Subsingleton.elim _ _
@@ -149,13 +149,13 @@ noncomputable def unitLeft_natural {p q : Path a b} (α : RwEq p q) :
          v                                           v
          p              --[α]-->                    q
     ``` -/
-noncomputable def unitRight_natural {p q : Path a b} (α : RwEq p q) :
+theorem unitRight_natural {p q : Path a b} (α : RwEq p q) :
     (⟨rweq_trans (whiskerRightRw α (Path.refl b)) (rweq_cmpA_refl_right q)⟩ : RwEqProp _ _) =
     ⟨rweq_trans (rweq_cmpA_refl_right p) α⟩ :=
   Subsingleton.elim _ _
 
 /-- Associativity is natural in all three arguments (at the `RwEqProp` level). -/
-noncomputable def assoc_natural {a b c d : A}
+theorem assoc_natural {a b c d : A}
     {p p' : Path a b} {q q' : Path b c} {r r' : Path c d}
     (α : RwEq p p') (β : RwEq q q') (γ : RwEq r r') :
     (⟨rweq_trans (rweq_trans_congr (rweq_trans_congr α β) γ) (rweq_tt p' q' r')⟩ : RwEqProp _ _) =
@@ -163,7 +163,7 @@ noncomputable def assoc_natural {a b c d : A}
   Subsingleton.elim _ _
 
 /-- Symmetry involution is natural (at the `RwEqProp` level). -/
-noncomputable def symm_involution_natural {p q : Path a b} (α : RwEq p q) :
+theorem symm_involution_natural {p q : Path a b} (α : RwEq p q) :
     (⟨rweq_trans (rweq_symm_congr (rweq_symm_congr α)) (rweq_ss q)⟩ : RwEqProp _ _) =
     ⟨rweq_trans (rweq_ss p) α⟩ :=
   Subsingleton.elim _ _
@@ -186,7 +186,7 @@ variable {a b c : A}
 
 /-- Interchange law at the RwEq level (at the `RwEqProp` level):
     `hcomp (α₁ · α₂) (β₁ · β₂) = (hcomp α₁ β₁) · (hcomp α₂ β₂)` -/
-noncomputable def interchangeRw
+theorem interchangeRw
     {p p' p'' : Path a b} {q q' q'' : Path b c}
     (α₁ : RwEq p p') (α₂ : RwEq p' p'') (β₁ : RwEq q q') (β₂ : RwEq q' q'') :
     (⟨hcompRw (rweq_trans α₁ α₂) (rweq_trans β₁ β₂)⟩ : RwEqProp _ _) =
