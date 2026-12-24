@@ -740,7 +740,6 @@ theorem homCx_isComposite {F G H : SMap K (SSet.nerve P)} (a : SMap.NatTrans F G
       | exact hFG k
       | exact hGH k
       | exact (hFG k).trans (hGH k)
-      | exact absurd hab (by subst_vars; revert a b; decide)
       | (exfalso; revert a b; decide)), ?_, ?_, ?_⟩
   · refine homCell_ext fun i k => ((?_ : _ = _).trans (ends a i k).symm)
     rcases (show i = 0 ∨ i = 1 by revert i; decide) with rfl | rfl <;> rfl

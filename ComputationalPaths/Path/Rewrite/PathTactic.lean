@@ -628,6 +628,7 @@ elab "path_eta" : tactic => Normalizer.run Normalizer.etaRules
 /-! ## Calc Support for RwEq -/
 
 /-- Enable calc notation for RwEq: `calc p ≈ q := h₁; _ ≈ r := h₂` -/
+@[instance_reducible]
 noncomputable def instTransRwEqRwEqRwEq : Trans (α := Path a b) RwEq RwEq RwEq where
   trans := rweq_trans
 

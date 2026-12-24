@@ -741,19 +741,13 @@ theorem presentationFunctorIdentityCertificate
     intro c
     apply Quotient.sound
     refine ⟨?_, ?_⟩
-    · change scopedEquivalent P
-        (leftRaw (mapComposableRaw (identityPresentationMap P) c))
-        (leftRaw c)
-      refine ⟨rfl, rfl, ?_⟩
+    · refine ⟨rfl, rfl, ?_⟩
       change ScopedRwEq P
         (ContinuousGeometricStepSystemMap.mapTrace
           (identitySystemMap S) c.left.trace) c.left.trace
       rw [identitySystemMap_mapTrace]
       exact ScopedRwEq.refl _
-    · change scopedEquivalent P
-        (rightRaw (mapComposableRaw (identityPresentationMap P) c))
-        (rightRaw c)
-      refine ⟨rfl, rfl, ?_⟩
+    · refine ⟨rfl, rfl, ?_⟩
       change ScopedRwEq P
         (ContinuousGeometricStepSystemMap.mapTrace
           (identitySystemMap S) c.right.trace) c.right.trace

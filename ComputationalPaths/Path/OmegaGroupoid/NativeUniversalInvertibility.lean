@@ -290,13 +290,13 @@ theorem binaryShape_target (A : Type u) (n : Nat) :
 vacuous. Its choices are actual operations of the native endomorphism operad. -/
 noncomputable def canonicalSystem (A : Type u) : OperadicSystem A where
   identityOp n := operation (identityShape n) (identityShape_source A n) (identityShape_target A n)
-  identity_arity n := (NativeOperadic.operation_boundary _ _ _).2.2
-  identity_source n := (NativeOperadic.operation_boundary _ _ _).1
-  identity_target n := (NativeOperadic.operation_boundary _ _ _).2.1
+  identity_arity _n := (NativeOperadic.operation_boundary _ _ _).2.2
+  identity_source _n := (NativeOperadic.operation_boundary _ _ _).1
+  identity_target _n := (NativeOperadic.operation_boundary _ _ _).2.1
   composeOp n := operation (binaryShape n) (binaryShape_source A n) (binaryShape_target A n)
-  compose_arity n := (NativeOperadic.operation_boundary _ _ _).2.2
-  compose_source n := (NativeOperadic.operation_boundary _ _ _).1
-  compose_target n := (NativeOperadic.operation_boundary _ _ _).2.1
+  compose_arity _n := (NativeOperadic.operation_boundary _ _ _).2.2
+  compose_source _n := (NativeOperadic.operation_boundary _ _ _).1
+  compose_target _n := (NativeOperadic.operation_boundary _ _ _).2.1
 
 theorem every_operadic_system_invertible (A : Type u) :
     Nonempty (OperadicSystem A) ∧ ∀ (S : OperadicSystem A) (n : Nat) (p : NativeTower.Cell A (n + 1)),

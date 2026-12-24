@@ -315,11 +315,11 @@ def Contraction.comp {G : GlobularSet.{u}} {H : GlobularSet.{v}} {K : GlobularSe
 
 def sourceZero (G : GlobularSet.{u}) : {n : Nat} → G.Cell n → G.Cell 0
   | 0, c => c
-  | n + 1, c => sourceZero G (G.source c)
+  | _n + 1, c => sourceZero G (G.source c)
 
 def targetZero (G : GlobularSet.{u}) : {n : Nat} → G.Cell n → G.Cell 0
   | 0, c => c
-  | n + 1, c => targetZero G (G.target c)
+  | _n + 1, c => targetZero G (G.target c)
 
 theorem sourceZero_globular (G : GlobularSet.{u}) {n : Nat} (c : G.Cell (n + 2)) :
     G.sourceZero (G.source c) = G.sourceZero (G.target c) :=
@@ -346,9 +346,9 @@ theorem Map.targetZero {G : GlobularSet.{u}} {H : GlobularSet.{v}} (f : Map G H)
 This dimension shift is the basis of recursively labelled pasting diagrams. -/
 def hom (G : GlobularSet.{u}) (a b : G.Cell 0) : GlobularSet.{u} where
   Cell n := { c : G.Cell (n + 1) // G.sourceZero c = a ∧ G.targetZero c = b }
-  source {n} c := ⟨G.source c.val,
+  source {_n} c := ⟨G.source c.val,
     c.property.1, (G.targetZero_globular c.val).trans c.property.2⟩
-  target {n} c := ⟨G.target c.val,
+  target {_n} c := ⟨G.target c.val,
     (G.sourceZero_globular c.val).symm.trans c.property.1, c.property.2⟩
   source_source c := Subtype.ext (G.source_source c.val)
   target_source c := Subtype.ext (G.target_source c.val)
@@ -357,7 +357,7 @@ def hom (G : GlobularSet.{u}) (a b : G.Cell 0) : GlobularSet.{u} where
 underlying cell and both endpoint equations. -/
 def Map.hom {G : GlobularSet.{u}} {H : GlobularSet.{v}} (f : Map G H)
     (a b : G.Cell 0) : Map (G.hom a b) (H.hom (f.app a) (f.app b)) where
-  app {n} c := ⟨f.app c.val,
+  app {_n} c := ⟨f.app c.val,
     (f.sourceZero c.val).trans (_root_.congrArg f.app c.property.1),
     (f.targetZero c.val).trans (_root_.congrArg f.app c.property.2)⟩
   source_app c := Subtype.ext (f.source_app c.val)

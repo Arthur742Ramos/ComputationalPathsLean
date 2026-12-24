@@ -60,6 +60,7 @@ abbrev UniversalRaw :=
   TotalOpenGeometricCompPath A (ContinuousPathStep A) (UniversalSystem (A := A))
 abbrev UniversalClass := ScopedClass (UniversalPresentation (A := A))
 
+@[instance_reducible]
 noncomputable def traceSensitiveScopedClassTopology
     (P : ScopedGeometricRewritePresentation (continuousPathStepSystem A)) :
     TopologicalSpace (ScopedClass P) :=
@@ -68,6 +69,7 @@ noncomputable def traceSensitiveScopedClassTopology
     (TotalOpenGeometricCompPath.traceSensitiveTopologicalSpace
       (continuousPathStepSystem A))
 
+@[instance_reducible]
 noncomputable def observableScopedClassTopology
     (P : ScopedGeometricRewritePresentation (continuousPathStepSystem A)) :
     TopologicalSpace (ScopedClass P) :=

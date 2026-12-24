@@ -43,7 +43,7 @@ namespace Path
 namespace CompPath
 namespace ProjectivePlaneStep
 
-open Step
+open _root_.ComputationalPaths.Path.Step
 
 /-! ## The RP² loop generator -/
 

@@ -42,7 +42,7 @@ namespace Path
 namespace CompPath
 namespace KleinBottleStep
 
-open Step
+open _root_.ComputationalPaths.Path.Step
 
 /-! ## The Klein Step relation -/
 

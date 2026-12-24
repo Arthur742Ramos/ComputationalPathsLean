@@ -90,7 +90,7 @@ variable {Idx Obj : Type u}
 noncomputable def ofMap (f : Idx → Obj) : DescentDatum Idx Obj where
   sec := f
   overlap := fun p => Path.congrArg f p
-  overlap_refl := fun i => Path.stepChain rfl
+  overlap_refl := fun _i => Path.stepChain rfl
   overlap_trans := fun p q => Path.stepChain (Path.congrArg_trans f p q)
 
 /-- The path of a constant path has an empty trace. -/

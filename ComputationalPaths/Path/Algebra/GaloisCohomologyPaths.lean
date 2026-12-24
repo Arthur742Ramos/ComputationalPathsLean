@@ -30,7 +30,7 @@ import Mathlib.Algebra.Field.Rat
 import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.Algebra.Module.Basic
 import Mathlib.Algebra.Ring.Int.Units
-import Mathlib.Data.Fintype.Units
+import Mathlib.Algebra.GroupWithZero.Units.Fintype
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination

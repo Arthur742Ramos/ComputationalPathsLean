@@ -54,7 +54,7 @@ def fixing (G : Type u) [Group G] [MulAction G X] (T : Set X) : Set G :=
 
 /-- Fixed points and stabilizers are a Galois connection. -/
 theorem galois_connection (H : Set G) (T : Set X) : T ⊆ fixedBy X H ↔ H ⊆ fixing G T :=
-  ⟨fun h g hg x hx => h hx g hg, fun h x hx g hg => h hg x hx⟩
+  ⟨fun h g hg _x hx => h hx g hg, fun h x hx _g hg => h hg x hx⟩
 
 /-- A set of fixed points is determined by the elements that fix it. -/
 noncomputable def fixed_closed (H : Set G) :

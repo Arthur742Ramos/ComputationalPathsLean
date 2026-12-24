@@ -69,7 +69,7 @@ structure SimplicialIdentities (S : SSetData.{u}) : Prop where
     S.face (n + 1) i (S.degen (n + 1) ⟨j.val, by omega⟩ x) =
       S.degen n j (S.face n ⟨i.val - 1, by omega⟩ x)
   /-- `s_i s_j = s_{j+1} s_i` for `i ≤ j`. -/
-  degen_degen : ∀ (n : Nat) (i j : Fin (n + 1)) (h : i.val ≤ j.val) (x : S.obj n),
+  degen_degen : ∀ (n : Nat) (i j : Fin (n + 1)) (_h : i.val ≤ j.val) (x : S.obj n),
     S.degen (n + 1) ⟨i.val, by omega⟩ (S.degen n j x) =
       S.degen (n + 1) ⟨j.val + 1, by omega⟩ (S.degen n i x)
 

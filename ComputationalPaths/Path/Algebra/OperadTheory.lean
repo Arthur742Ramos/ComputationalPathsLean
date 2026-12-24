@@ -504,9 +504,9 @@ noncomputable def freeOperad.algebra (C : Collection.{u}) (A : Type v)
     (interp : ∀ {n : Nat}, C.ops n → (Fin n → A) → A) : OperadAlgebra (freeOperad C) where
   carrier := A
   act := fun t xs => t.1.eval interp xs
-  equivariant := fun σ t xs => LabelledTree.eval_bind interp t.1 _ xs
+  equivariant := fun _σ t xs => LabelledTree.eval_bind interp t.1 _ xs
   act_unit := fun _ => rfl
-  act_comp := fun θ k φ e xs => (LabelledTree.eval_bind interp θ.1 _ xs).trans
+  act_comp := fun θ _k φ _e xs => (LabelledTree.eval_bind interp θ.1 _ xs).trans
     (_root_.congrArg (θ.1.eval interp) (funext fun j =>
       LabelledTree.eval_bind interp (φ j).1 _ xs))
 

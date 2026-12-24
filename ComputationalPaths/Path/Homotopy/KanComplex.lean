@@ -335,7 +335,7 @@ def homotopyHorn {S : SSetData.{u}} (hS : SimplicialIdentities S)
       · simp only [hj1, if_true]
         exact bp.face_baseN hS _ _
       · by_cases hj2 : j.val = n + 1
-        · simp only [hj1, hj2, if_true, if_false]
+        · simp only [hj2, if_true]
           simp only [Nat.lt_irrefl, if_false]
           exact H.face_base _ hi1
         · simp only [hj1, hj2, if_false]
@@ -676,7 +676,7 @@ theorem innerFill_last {m b c : Nat} (hb : b ≤ m + 2) (hc : c ≤ m + 2)
 
 /-- The filler has any other face that is compatible with the first and the last. -/
 theorem innerFill_middle {m i a b c : Nat} (hi : 0 < i) (hi' : i < m + 2)
-    (ha : a ≤ m + 2) (hb : b ≤ m + 2) (hc : c ≤ m + 2)
+    (ha : a ≤ m + 2) (hb : b ≤ m + 2) (_hc : c ≤ m + 2)
     (h0 : dropVertex 0 a = dropVertex (i - 1) b)
     (h1 : dropVertex i c = dropVertex (m + 1) a) :
     dropVertex i (innerFill b c) = a := by

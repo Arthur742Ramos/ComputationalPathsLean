@@ -484,6 +484,7 @@ structure AbGroupStr (A : Type u) where
 namespace AbGroupStr
 
 /-- The group as an instance of Mathlib's class. -/
+@[instance_reducible]
 def toAddCommGroup {A : Type u} (G : AbGroupStr A) : AddCommGroup A where
   zero := G.zero
   add := G.add
