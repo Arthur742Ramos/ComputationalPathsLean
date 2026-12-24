@@ -1,7 +1,7 @@
 /-
-# Simplicial Identities and Degeneracy Operations via Computational Paths
+# Simplicial Identities and Degeneracy Operations
 
-This module formalizes core simplicial homotopy theory using computational paths:
+This module formalizes core simplicial homotopy theory:
 face maps, degeneracy maps, simplicial identities, horns and Kan fillers, the Moore
 complex of a simplicial abelian group, the object part of the Dold-Kan
 correspondence, realizations, and simplicial homotopies.
@@ -42,10 +42,7 @@ They are stated once, in `Homotopy.KanComplex.SimplicialIdentities`, and a
 
 The Dold-Kan equivalence of categories is not proved here.
 
-The main development is in the namespace `ComputationalPaths.Path.Algebra.SimplicialDeep`.
-The end of the file restates some of its declarations in the namespace
-`ComputationalPaths.Path.Algebra.Simplicial`,
-with the number of steps of each path.
+The declarations are in the namespace `ComputationalPaths.Path.Algebra.SimplicialDeep`.
 
 ## References
 
@@ -91,28 +88,18 @@ theorem degeneracyMap_nil {A : Type u} (j : Nat) :
     degeneracyMap j ([] : List A) = [] := by
   simp [degeneracyMap]
 
-/-! ## Section 2: Path-Level Face Map Properties -/
+/-! ## Section 2: Face Map Properties -/
 
 /-- Face map at index 0 drops the head. -/
 theorem faceMap_zero_cons {A : Type u} (x : A) (xs : List A) :
     faceMap 0 (x :: xs) = xs := by
   simp [faceMap, List.take, List.drop]
 
-/-- Path witnessing face map at 0 drops head. -/
-noncomputable def faceMap_zero_cons_path {A : Type u} (x : A) (xs : List A) :
-    Path (faceMap 0 (x :: xs)) xs :=
-  Path.mk [Step.mk (faceMap 0 (x :: xs)) xs (faceMap_zero_cons x xs)] (faceMap_zero_cons x xs)
-
 /-- Face map at index beyond length is identity. -/
 theorem faceMap_large {A : Type u} (xs : List A) (i : Nat) (h : i ≥ xs.length) :
     faceMap i xs = xs := by
   simp [faceMap, List.take_of_length_le (by omega : xs.length ≤ i),
         List.drop_of_length_le (by omega : xs.length ≤ i + 1)]
-
-/-- Path for face map beyond length. -/
-noncomputable def faceMap_large_path {A : Type u} (xs : List A) (i : Nat) (h : i ≥ xs.length) :
-    Path (faceMap i xs) xs :=
-  Path.mk [Step.mk _ _ (faceMap_large xs i h)] (faceMap_large xs i h)
 
 /-! ### The simplicial identities for lists -/
 
@@ -265,81 +252,7 @@ def constantSimplicial (X : Type u) : SimplicialData (fun _ => X) where
       face_degen_gt := fun _ _ _ _ _ => rfl
       degen_degen := fun _ _ _ _ _ => rfl }
 
-/-! ## Section 4: Path-Level Simplicial Identities -/
-
-/-- A simplicial set with all identities witnessed by chosen paths. -/
-structure SimplicialPathData (A : Nat → Type u) extends SimplicialData A where
-  /-- Face-face identity as paths: d_i ∘ d_j = d_{j-1} ∘ d_i for i < j. -/
-  face_face_path : (n : Nat) → (i j : Fin (n + 3)) → (h : i.val < j.val) →
-    (x : A (n + 2)) →
-    Path (face n ⟨i.val, by omega⟩ (face (n + 1) j x))
-         (face n ⟨j.val - 1, by omega⟩ (face (n + 1) i x))
-  /-- Degeneracy-degeneracy identity as paths: s_i ∘ s_j = s_{j+1} ∘ s_i for i ≤ j. -/
-  degen_degen_path : (n : Nat) → (i j : Fin (n + 1)) → (h : i.val ≤ j.val) →
-    (x : A n) →
-    Path (degen (n + 1) ⟨i.val, by omega⟩ (degen n j x))
-         (degen (n + 1) ⟨j.val + 1, by omega⟩ (degen n i x))
-  /-- Face-degeneracy identity: d_j ∘ s_j = id. -/
-  face_degen_path : (n : Nat) → (j : Fin (n + 1)) →
-    (x : A n) →
-    Path (face n ⟨j.val, by omega⟩ (degen n j x)) x
-  /-- Face-degeneracy identity: d_{j+1} ∘ s_j = id. -/
-  face_degen_succ_path : (n : Nat) → (j : Fin (n + 1)) →
-    (x : A n) →
-    Path (face n ⟨j.val + 1, by omega⟩ (degen n j x)) x
-  /-- Mixed identity: d_i ∘ s_j = s_{j-1} ∘ d_i for i < j. -/
-  face_degen_lt_path : (n : Nat) → (i j : Fin (n + 2)) → (h : i.val < j.val) →
-    (x : A (n + 1)) →
-    Path (face (n + 1) ⟨i.val, by omega⟩ (degen (n + 1) j x))
-         (degen n ⟨j.val - 1, by omega⟩ (face n i x))
-  /-- Mixed identity: d_i ∘ s_j = s_j ∘ d_{i-1} for i > j + 1. -/
-  face_degen_gt_path : (n : Nat) → (i : Fin (n + 3)) → (j : Fin (n + 1)) →
-    (h : j.val + 1 < i.val) → (x : A (n + 1)) →
-    Path (face (n + 1) i (degen (n + 1) ⟨j.val, by omega⟩ x))
-         (degen n j (face n ⟨i.val - 1, by omega⟩ x))
-
-/-- Every simplicial set, with each identity as a path of one step. -/
-noncomputable def SimplicialData.toPathData {A : Nat → Type u} (S : SimplicialData A) :
-    SimplicialPathData A where
-  toSimplicialData := S
-  face_face_path := fun n i j h x => Path.stepChain (S.identities.face_face n i j h x)
-  degen_degen_path := fun n i j h x => Path.stepChain (S.identities.degen_degen n i j h x)
-  face_degen_path := fun n j x => Path.stepChain (S.identities.face_degen_self n j x)
-  face_degen_succ_path := fun n j x => Path.stepChain (S.identities.face_degen_succ n j x)
-  face_degen_lt_path := fun n i j h x => Path.stepChain (S.identities.face_degen_lt n i j h x)
-  face_degen_gt_path := fun n i j h x => Path.stepChain (S.identities.face_degen_gt n i j h x)
-
-/-- Three face maps in a row, with `i < j < k`: move `d_i` to the inside by two face-face
-paths, `d_i d_j d_k = d_{j-1} d_i d_k = d_{j-1} d_{k-1} d_i`. -/
-noncomputable def face_face_face_path {A : Nat → Type u} (S : SimplicialPathData A)
-    (n : Nat) (i j k : Fin (n + 4)) (hij : i.val < j.val) (hjk : j.val < k.val) (x : A (n + 3)) :
-    Path (S.face n ⟨i.val, by omega⟩ (S.face (n + 1) ⟨j.val, by omega⟩ (S.face (n + 2) k x)))
-      (S.face n ⟨j.val - 1, by omega⟩ (S.face (n + 1) ⟨k.val - 1, by omega⟩
-        (S.face (n + 2) i x))) :=
-  Path.trans
-    (S.face_face_path n ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ hij (S.face (n + 2) k x))
-    (Path.congrArg (S.face n ⟨j.val - 1, by omega⟩)
-      (S.face_face_path (n + 1) i k (Nat.lt_trans hij hjk) x))
-
-/-- Theorem 1: Face maps `d_i d_j d_k` with `i < j < k` can be reversed to
-`d_{k-2} d_{j-1} d_i`. -/
-theorem face_face_compose {A : Nat → Type u} (S : SimplicialPathData A)
-    (n : Nat) (i j k : Fin (n + 4)) (hij : i.val < j.val) (hjk : j.val < k.val) (x : A (n + 3)) :
-    S.face n ⟨i.val, by omega⟩ (S.face (n + 1) ⟨j.val, by omega⟩ (S.face (n + 2) k x)) =
-      S.face n ⟨k.val - 2, by omega⟩ (S.face (n + 1) ⟨j.val - 1, by omega⟩
-        (S.face (n + 2) i x)) :=
-  (face_face_face_path S n i j k hij hjk x).toEq.trans
-    ((S.face_face_path n ⟨j.val - 1, by omega⟩ ⟨k.val - 1, by omega⟩
-      (show j.val - 1 < k.val - 1 by omega) (S.face (n + 2) i x)).toEq)
-
-/-- Theorem 2: Face-degeneracy path composed with its symm gives refl toEq. -/
-theorem face_degen_roundtrip_toEq {A : Nat → Type u} (S : SimplicialPathData A)
-    (n : Nat) (j : Fin (n + 1)) (x : A n) :
-    Path.toEq (Path.trans (S.face_degen_path n j x)
-                          (Path.symm (S.face_degen_path n j x))) = rfl := by
-  simp
-
-/-! ## Section 5: Simplicial Map and Path Coherence -/
+/-! ## Section 4: Simplicial Maps -/
 
 /-- A simplicial map between two simplicial sets. -/
 structure SimplicialMap {A B : Nat → Type u}
@@ -353,47 +266,7 @@ structure SimplicialMap {A B : Nat → Type u}
   comm_degen : (n : Nat) → (j : Fin (n + 1)) → (x : A n) →
     mapLevel (n + 1) (S.degen n j x) = T.degen n j (mapLevel n x)
 
-/-- Path witnessing that a simplicial map commutes with face. -/
-noncomputable def simplicialMap_face_path {A B : Nat → Type u}
-    {S : SimplicialData A} {T : SimplicialData B}
-    (f : SimplicialMap S T)
-    (n : Nat) (i : Fin (n + 2)) (x : A (n + 1)) :
-    Path (f.mapLevel n (S.face n i x))
-         (T.face n i (f.mapLevel (n + 1) x)) :=
-  Path.mk [Step.mk _ _ (f.comm_face n i x)] (f.comm_face n i x)
-
-/-- Path witnessing that a simplicial map commutes with degeneracy. -/
-noncomputable def simplicialMap_degen_path {A B : Nat → Type u}
-    {S : SimplicialData A} {T : SimplicialData B}
-    (f : SimplicialMap S T)
-    (n : Nat) (j : Fin (n + 1)) (x : A n) :
-    Path (f.mapLevel (n + 1) (S.degen n j x))
-         (T.degen n j (f.mapLevel n x)) :=
-  Path.mk [Step.mk _ _ (f.comm_degen n j x)] (f.comm_degen n j x)
-
-/-- Theorem 3: Composing simplicial maps preserves face commutativity paths. -/
-noncomputable def simplicialMap_compose_face_path {A B C : Nat → Type u}
-    {SA : SimplicialData A} {SB : SimplicialData B} {SC : SimplicialData C}
-    (f : SimplicialMap SA SB) (g : SimplicialMap SB SC)
-    (n : Nat) (i : Fin (n + 2)) (x : A (n + 1)) :
-    Path (g.mapLevel n (f.mapLevel n (SA.face n i x)))
-         (SC.face n i (g.mapLevel (n + 1) (f.mapLevel (n + 1) x))) :=
-  Path.trans
-    (Path.congrArg (g.mapLevel n) (simplicialMap_face_path f n i x))
-    (simplicialMap_face_path g n i (f.mapLevel (n + 1) x))
-
-/-- Theorem 4: Composing simplicial maps preserves degeneracy commutativity paths. -/
-noncomputable def simplicialMap_compose_degen_path {A B C : Nat → Type u}
-    {SA : SimplicialData A} {SB : SimplicialData B} {SC : SimplicialData C}
-    (f : SimplicialMap SA SB) (g : SimplicialMap SB SC)
-    (n : Nat) (j : Fin (n + 1)) (x : A n) :
-    Path (g.mapLevel (n + 1) (f.mapLevel (n + 1) (SA.degen n j x)))
-         (SC.degen n j (g.mapLevel n (f.mapLevel n x))) :=
-  Path.trans
-    (Path.congrArg (g.mapLevel (n + 1)) (simplicialMap_degen_path f n j x))
-    (simplicialMap_degen_path g n j (f.mapLevel n x))
-
-/-! ## Section 6: Identity and Composition of Simplicial Maps -/
+/-! ## Section 5: Identity and Composition of Simplicial Maps -/
 
 /-- The identity simplicial map. -/
 noncomputable def simplicialMap_id {A : Nat → Type u} (S : SimplicialData A) :
@@ -402,19 +275,18 @@ noncomputable def simplicialMap_id {A : Nat → Type u} (S : SimplicialData A) :
   comm_face := fun _ _ _ => rfl
   comm_degen := fun _ _ _ => rfl
 
-/-- Theorem 5: Identity map face path has trivial toEq. -/
-theorem simplicialMap_id_face_toEq {A : Nat → Type u} (S : SimplicialData A)
-    (n : Nat) (i : Fin (n + 2)) (x : A (n + 1)) :
-    Path.toEq (simplicialMap_face_path (simplicialMap_id S) n i x) = rfl := by
-  simp [simplicialMap_id]
+/-- Composition of simplicial maps. -/
+noncomputable def simplicialMap_compose {A B C : Nat → Type u}
+    {SA : SimplicialData A} {SB : SimplicialData B} {SC : SimplicialData C}
+    (f : SimplicialMap SA SB) (g : SimplicialMap SB SC) :
+    SimplicialMap SA SC where
+  mapLevel := fun n x => g.mapLevel n (f.mapLevel n x)
+  comm_face := fun n i x => by
+    rw [f.comm_face n i x, g.comm_face n i (f.mapLevel (n + 1) x)]
+  comm_degen := fun n j x => by
+    rw [f.comm_degen n j x, g.comm_degen n j (f.mapLevel n x)]
 
-/-- Theorem 6: Identity map degen path has trivial toEq. -/
-theorem simplicialMap_id_degen_toEq {A : Nat → Type u} (S : SimplicialData A)
-    (n : Nat) (j : Fin (n + 1)) (x : A n) :
-    Path.toEq (simplicialMap_degen_path (simplicialMap_id S) n j x) = rfl := by
-  simp [simplicialMap_id]
-
-/-! ## Section 7: Kan Conditions -/
+/-! ## Section 6: Kan Conditions -/
 
 /-- A horn Λ^{n+1}_k in a simplicial set: an n-simplex for each face of Δ[n+1] except the k-th,
     which agree on their common faces. -/
@@ -443,38 +315,7 @@ theorem constantSimplicial_kan (X : Type u) : KanCondition (constantSimplicial X
   exact ⟨⟨((Homotopy.KanComplex.discreteKan X).fill n k ⟨horn.faces, horn.compat⟩).simplex,
     ((Homotopy.KanComplex.discreteKan X).fill n k ⟨horn.faces, horn.compat⟩).face_match⟩⟩
 
-/-- Path-witnessed Kan filler: the face conditions are paths. -/
-structure KanFillerPath {A : Nat → Type u} (S : SimplicialData A)
-    (n : Nat) (k : Fin (n + 2)) (horn : HornData A S n k) where
-  filler : A (n + 1)
-  face_match_path : (i : Fin (n + 2)) → (h : i ≠ k) →
-    Path (S.face n i filler) (horn.faces i h)
-
-/-- Theorem 7: A Kan filler yields a path from any non-k face to the horn data. -/
-noncomputable def kanFiller_to_path {A : Nat → Type u} {S : SimplicialData A}
-    {n : Nat} {k : Fin (n + 2)} {horn : HornData A S n k}
-    (kf : KanFiller S n k horn) (i : Fin (n + 2)) (h : i ≠ k) :
-    Path (S.face n i kf.filler) (horn.faces i h) :=
-  Path.mk [Step.mk _ _ (kf.face_match i h)] (kf.face_match i h)
-
-/-- Theorem 8: Two Kan fillers yield a path between their face images. -/
-noncomputable def kanFiller_face_path {A : Nat → Type u} {S : SimplicialData A}
-    {n : Nat} {k : Fin (n + 2)} {horn : HornData A S n k}
-    (kf1 kf2 : KanFiller S n k horn) (i : Fin (n + 2)) (h : i ≠ k) :
-    Path (S.face n i kf1.filler) (S.face n i kf2.filler) :=
-  Path.trans
-    (kanFiller_to_path kf1 i h)
-    (Path.symm (kanFiller_to_path kf2 i h))
-
-/-- Theorem 9: Kan filler face path is transitive via horn data. -/
-theorem kanFiller_face_path_via_horn {A : Nat → Type u} {S : SimplicialData A}
-    {n : Nat} {k : Fin (n + 2)} {horn : HornData A S n k}
-    (kf1 kf2 : KanFiller S n k horn) (i : Fin (n + 2)) (h : i ≠ k) :
-    Path.toEq (kanFiller_face_path kf1 kf2 i h) =
-    (kf1.face_match i h).trans (kf2.face_match i h).symm := by
-  apply Subsingleton.elim
-
-/-! ## Section 8: Chain Complex for Dold-Kan -/
+/-! ## Section 7: Chain Complex for Dold-Kan -/
 
 /-- Abelian group structure (minimal). -/
 structure AbGroupStr (A : Type u) where
@@ -547,33 +388,7 @@ structure ChainComplexData (A : Nat → Type u) where
   boundary_sq : (n : Nat) → (x : A (n + 2)) →
     differential n (differential (n + 1) x) = (abGrp n).zero
 
-/-- Path witnessing ∂² = 0 in a chain complex. -/
-noncomputable def boundary_sq_path {A : Nat → Type u} (C : ChainComplexData A)
-    (n : Nat) (x : A (n + 2)) :
-    Path (C.differential n (C.differential (n + 1) x))
-         ((C.abGrp n).zero) :=
-  Path.mk [Step.mk _ _ (C.boundary_sq n x)] (C.boundary_sq n x)
-
-/-- Theorem 10: ∂² path composed with symm gives refl toEq. -/
-theorem boundary_sq_path_roundtrip {A : Nat → Type u} (C : ChainComplexData A)
-    (n : Nat) (x : A (n + 2)) :
-    Path.toEq (Path.trans (boundary_sq_path C n x)
-                          (Path.symm (boundary_sq_path C n x))) = rfl := by
-  simp
-
-/-- Theorem 11: A chain map `f` from `C` to `D` sends `∂∂x` to zero, along
-`f(∂∂x) = ∂(f(∂x)) = ∂∂(f x) = 0`. -/
-noncomputable def boundary_sq_congrArg {A B : Nat → Type u}
-    (C : ChainComplexData A) (D : ChainComplexData B) (f : (n : Nat) → A n → B n)
-    (comm : (n : Nat) → (x : A (n + 1)) → f n (C.differential n x) = D.differential n (f (n + 1) x))
-    (n : Nat) (x : A (n + 2)) :
-    Path (f n (C.differential n (C.differential (n + 1) x)))
-         (D.abGrp n).zero :=
-  Path.trans (Path.stepChain (comm n (C.differential (n + 1) x)))
-    (Path.trans (Path.congrArg (D.differential n) (Path.stepChain (comm (n + 1) x)))
-      (boundary_sq_path D n (f (n + 2) x)))
-
-/-! ## Section 9: The Moore complex of a simplicial abelian group -/
+/-! ## Section 8: The Moore complex of a simplicial abelian group -/
 
 /-- A simplicial abelian group: faces and degeneracies are additive.  Its Moore complex has the
     boundary ∂ = Σ (-1)^i d_i, see `MooreComplexData.boundary`. -/
@@ -702,14 +517,14 @@ theorem boundary_zero {A : Nat → Type u} (M : MooreComplexData A) (x : A 1) :
 
 end MooreComplexData
 
-/-- Theorem 12: Moore complex boundary² = 0 as Path. -/
+/-- Moore complex boundary² = 0 as Path. -/
 noncomputable def moore_boundary_sq_path {A : Nat → Type u} (M : MooreComplexData A)
     (n : Nat) (x : A (n + 2)) :
     Path (M.boundary n (M.boundary (n + 1) x))
          ((M.abGrp n).zero) :=
   Path.mk [Step.mk _ _ (M.boundary_sq n x)] (M.boundary_sq n x)
 
-/-- Theorem 13: The Moore boundary is natural: a map of simplicial abelian groups commutes
+/-- The Moore boundary is natural: a map of simplicial abelian groups commutes
     with it. -/
 theorem moore_boundary_natural {A B : Nat → Type u}
     (M : MooreComplexData A) (N : MooreComplexData B) (f : SimplicialMap M.simpl N.simpl)
@@ -725,15 +540,7 @@ theorem moore_boundary_natural {A B : Nat → Type u}
   rw [map_zsmul]
   exact _root_.congrArg _ (f.comm_face n i x)
 
-/-- The naturality of the Moore boundary as a path. -/
-noncomputable def moore_boundary_functorial {A B : Nat → Type u}
-    (M : MooreComplexData A) (N : MooreComplexData B) (f : SimplicialMap M.simpl N.simpl)
-    (hf : (n : Nat) → (M.abGrp n).IsAdditive (N.abGrp n) (f.mapLevel n))
-    (n : Nat) (x : A (n + 1)) :
-    Path (f.mapLevel n (M.boundary n x)) (N.boundary n (f.mapLevel (n + 1) x)) :=
-  Path.stepChain (moore_boundary_natural M N f hf n x)
-
-/-! ## Section 10: Simplicial Homotopy -/
+/-! ## Section 9: Simplicial Homotopy -/
 
 /-- A simplicial homotopy between two simplicial maps f, g : S → T
     is a family of prism maps h_j : A n → B (n + 1) for j = 0, ..., n
@@ -772,26 +579,6 @@ structure SimplicialHomotopy {A B : Nat → Type u}
     T.degen (n + 1) i (homotopy n j x) =
       homotopy (n + 1) ⟨j.val, by omega⟩ (S.degen n ⟨i.val - 1, by omega⟩ x)
 
-/-- Theorem 14: The bottom condition gives a Path from face to f. -/
-noncomputable def homotopy_bottom_path {A B : Nat → Type u}
-    {S : SimplicialData A} {T : SimplicialData B}
-    {f g : SimplicialMap S T}
-    (H : SimplicialHomotopy S T f g)
-    (n : Nat) (x : A n) :
-    Path (T.face n 0 (H.homotopy n 0 x))
-         (f.mapLevel n x) :=
-  Path.mk [Step.mk _ _ (H.bottom n x)] (H.bottom n x)
-
-/-- Theorem 15: The top condition gives a Path from face to g. -/
-noncomputable def homotopy_top_path {A B : Nat → Type u}
-    {S : SimplicialData A} {T : SimplicialData B}
-    {f g : SimplicialMap S T}
-    (H : SimplicialHomotopy S T f g)
-    (n : Nat) (x : A n) :
-    Path (T.face n (Fin.last (n + 1)) (H.homotopy n (Fin.last n) x))
-         (g.mapLevel n x) :=
-  Path.mk [Step.mk _ _ (H.top n x)] (H.top n x)
-
 /-- On vertices a homotopy is an edge: `h_0 x` has the ends `g x` and `f x`.  A homotopy
 gives no computational path from `f x` to `g x`, which would make them equal: it joins
 them by the simplices `h_0 x, …, h_n x`.  For different maps that are homotopic see
@@ -803,7 +590,7 @@ theorem homotopy_edge {A B : Nat → Type u}
       T.face 0 1 (H.homotopy 0 0 x) = g.mapLevel 0 x :=
   ⟨H.bottom 0 x, H.top 0 x⟩
 
-/-- Theorem 17: Simplicial homotopy is reflexive, with the degeneracies as prism maps. -/
+/-- Simplicial homotopy is reflexive, with the degeneracies as prism maps. -/
 def simplicialHomotopy_refl {A B : Nat → Type u}
     (S : SimplicialData A) (T : SimplicialData B)
     (f : SimplicialMap S T) :
@@ -829,7 +616,7 @@ def simplicialHomotopy_refl {A B : Nat → Type u}
     rw [hi] at e
     exact e.symm.trans (_root_.congrArg (T.degen (n + 1) _) (f.comm_degen n _ x)).symm
 
-/-! ## Section 11: Geometric Realization Paths -/
+/-! ## Section 10: Geometric Realization -/
 
 /-- A realization of a simplicial set with respect to a family of cells `stdSimplex n`: a type `X`
     with a map from the n-cell for every n-simplex, compatible with faces and degeneracies, and
@@ -911,26 +698,7 @@ theorem realization_constant_injective (X : Type u) :
     (fun _ _ t => t)).desc (fun _ x _ => x) (fun _ _ _ _ => rfl) (fun _ _ _ _ => rfl)) h
   exact e
 
-/-- Theorem 18: Face compatibility as a Path. -/
-noncomputable def face_compat_path {A : Nat → Type u} {X : Type v}
-    (G : GeometricRealizationData A X) (n : Nat) (i : Fin (n + 2))
-    (x : A (n + 1)) (t : G.stdSimplex n) :
-    Path (G.charMap n (G.simpl.face n i x) t)
-         (G.charMap (n + 1) x (G.faceIncl n i t)) :=
-  Path.mk [Step.mk _ _ (G.face_compat n i x t)] (G.face_compat n i x t)
-
-/-- Theorem 19: Composing two face compatibilities yields a coherent path. -/
-noncomputable def face_compat_compose {A : Nat → Type u} {X : Type v}
-    (G : GeometricRealizationData A X)
-    (n : Nat) (i : Fin (n + 2)) (j : Fin (n + 3))
-    (x : A (n + 2)) (t : G.stdSimplex n) :
-    Path (G.charMap n (G.simpl.face n i (G.simpl.face (n + 1) j x)) t)
-         (G.charMap (n + 2) x (G.faceIncl (n + 1) j (G.faceIncl n i t))) :=
-  Path.trans
-    (face_compat_path G n i (G.simpl.face (n + 1) j x) t)
-    (face_compat_path G (n + 1) j x (G.faceIncl n i t))
-
-/-! ## Section 12: Coskeletal Conditions -/
+/-! ## Section 11: Coskeletal Conditions -/
 
 /-- The boundary of an (m+1)-simplex: m + 2 simplices of dimension m that agree on their common
     faces. -/
@@ -969,17 +737,7 @@ theorem constant_not_coskeletal {X : Type u} {a b : X} (hab : a ≠ b) :
   have h := C.fill_face 0 (by omega) (fun i => if i = 0 then a else b) trivial
   exact (h 0).symm.trans (h 1)
 
-/-- Theorem 20: In an n-coskeletal simplicial set, higher simplices
-    with matching faces are connected by paths. -/
-noncomputable def coskeletal_path {A : Nat → Type u} {S : SimplicialData A}
-    {n : Nat} (C : CoskeletalData A S n)
-    (m : Nat) (h : m + 1 > n) (x y : A (m + 1))
-    (faces_eq : ∀ i, S.face m i x = S.face m i y) :
-    Path x y :=
-  let eq := C.determined m h x y faces_eq
-  Path.mk [Step.mk _ _ eq] eq
-
-/-! ## Section 13: Simplicial Kernel and Image -/
+/-! ## Section 12: Simplicial Kernel -/
 
 /-- Kernel of a simplicial map at level n. -/
 noncomputable def simplicialKernel {A B : Nat → Type u}
@@ -988,15 +746,7 @@ noncomputable def simplicialKernel {A B : Nat → Type u}
     A n → Prop :=
   fun x => f.mapLevel n x = grp.zero
 
-/-- Theorem 21: If x is in the kernel, we get a Path to zero. -/
-noncomputable def kernel_path {A B : Nat → Type u}
-    {S : SimplicialData A} {T : SimplicialData B}
-    (f : SimplicialMap S T) (n : Nat) (grp : AbGroupStr (B n))
-    (x : A n) (hx : simplicialKernel f n grp x) :
-    Path (f.mapLevel n x) grp.zero :=
-  Path.mk [Step.mk _ _ hx] hx
-
-/-- Theorem 22: Kernel is preserved under face maps that send zero to zero. -/
+/-- Kernel is preserved under face maps that send zero to zero. -/
 theorem kernel_face_compat {A B : Nat → Type u}
     {S : SimplicialData A} {T : SimplicialData B}
     (f : SimplicialMap S T)
@@ -1009,23 +759,7 @@ theorem kernel_face_compat {A B : Nat → Type u}
   unfold simplicialKernel at *
   rw [f.comm_face n i x, hx, face_zero]
 
-/-- Theorem 23: Path from kernel element through face to zero. -/
-noncomputable def kernel_face_path {A B : Nat → Type u}
-    {S : SimplicialData A} {T : SimplicialData B}
-    (f : SimplicialMap S T)
-    (n : Nat) (i : Fin (n + 2))
-    (grpN : AbGroupStr (B (n + 1))) (grpNm1 : AbGroupStr (B n))
-    (x : A (n + 1))
-    (hx : simplicialKernel f (n + 1) grpN x)
-    (face_zero : T.face n i grpN.zero = grpNm1.zero) :
-    Path (f.mapLevel n (S.face n i x)) grpNm1.zero :=
-  Path.trans
-    (simplicialMap_face_path f n i x)
-    (Path.trans
-      (Path.congrArg (T.face n i) (kernel_path f (n + 1) grpN x hx))
-      (Path.mk [Step.mk _ _ face_zero] face_zero))
-
-/-! ## Section 14: Degeneracy Splitting -/
+/-! ## Section 13: Degeneracy Splitting -/
 
 /-- A simplex is degenerate if it is `s_j y` for some `j` and `y`. -/
 def IsDegenerate {A : Nat → Type u} (S : SimplicialData A) : (n : Nat) → A n → Prop
@@ -1110,7 +844,7 @@ noncomputable def degeneracySplitting {A : Nat → Type u} (S : SimplicialData A
   core_nondegenerate := fun n x => (exists_core S n x).choose_spec.1
   reconstruct := fun n x => (exists_core S n x).choose_spec.2
 
-/-- Theorem 24: The core of a non-degenerate simplex is the simplex itself. -/
+/-- The core of a non-degenerate simplex is the simplex itself. -/
 theorem nondegenerate_core {A : Nat → Type u}
     {S : SimplicialData A}
     (D : DegeneracySplitting A S) (n : Nat) (x : A n)
@@ -1131,43 +865,7 @@ noncomputable def nondegenerate_decompose_path {A : Nat → Type u}
     Path (D.decompose n x).1 n :=
   Path.stepChain (_root_.congrArg Sigma.fst (nondegenerate_core D n x hx))
 
-/-! ## Section 15: Simplicial Object Functor Laws -/
-
-/-- Composition of simplicial maps. -/
-noncomputable def simplicialMap_compose {A B C : Nat → Type u}
-    {SA : SimplicialData A} {SB : SimplicialData B} {SC : SimplicialData C}
-    (f : SimplicialMap SA SB) (g : SimplicialMap SB SC) :
-    SimplicialMap SA SC where
-  mapLevel := fun n x => g.mapLevel n (f.mapLevel n x)
-  comm_face := fun n i x => by
-    rw [f.comm_face n i x, g.comm_face n i (f.mapLevel (n + 1) x)]
-  comm_degen := fun n j x => by
-    rw [f.comm_degen n j x, g.comm_degen n j (f.mapLevel n x)]
-
-/-- Theorem 25: Left identity law path for simplicial map composition. -/
-theorem simplicialMap_compose_id_left {A B : Nat → Type u}
-    {SA : SimplicialData A} {SB : SimplicialData B}
-    (f : SimplicialMap SA SB) :
-    (simplicialMap_compose (simplicialMap_id SA) f).mapLevel =
-    f.mapLevel := rfl
-
-/-- Theorem 26: Right identity law for simplicial map composition. -/
-theorem simplicialMap_compose_id_right {A B : Nat → Type u}
-    {SA : SimplicialData A} {SB : SimplicialData B}
-    (f : SimplicialMap SA SB) :
-    (simplicialMap_compose f (simplicialMap_id SB)).mapLevel =
-    f.mapLevel := rfl
-
-/-- Theorem 27: Associativity of simplicial map composition at level functions. -/
-theorem simplicialMap_compose_assoc {A B C D : Nat → Type u}
-    {SA : SimplicialData A} {SB : SimplicialData B}
-    {SC : SimplicialData C} {SD : SimplicialData D}
-    (f : SimplicialMap SA SB) (g : SimplicialMap SB SC)
-    (h : SimplicialMap SC SD) :
-    (simplicialMap_compose (simplicialMap_compose f g) h).mapLevel =
-    (simplicialMap_compose f (simplicialMap_compose g h)).mapLevel := rfl
-
-/-! ## Section 16: Nerve of a Category via Paths -/
+/-! ## Section 14: Nerve of a Category -/
 
 /-- A small category structure. -/
 structure SmallCatData (Ob : Type u) where
@@ -1211,40 +909,7 @@ theorem nervePair_face_one {Ob : Type u} (C : SmallCatData Ob) {a b c : Ob} (f :
     (g : C.Mor b c) :
     (nerveData C).face 1 ⟨1, by omega⟩ (nervePair C f g) = ⟨a, c, C.comp f g, ⟨⟩⟩ := rfl
 
-/-- Theorem 28: Identity composition path in nerve. -/
-noncomputable def nerve_id_comp_path {Ob : Type u} (C : SmallCatData Ob) (a b : Ob) (f : C.Mor a b) :
-    Path (C.comp (C.idMor a) f) f :=
-  Path.mk [Step.mk _ _ (C.id_comp f)] (C.id_comp f)
-
-/-- Theorem 29: Composition identity path in nerve. -/
-noncomputable def nerve_comp_id_path {Ob : Type u} (C : SmallCatData Ob) (a b : Ob) (f : C.Mor a b) :
-    Path (C.comp f (C.idMor b)) f :=
-  Path.mk [Step.mk _ _ (C.comp_id f)] (C.comp_id f)
-
-/-- Theorem 30: Associativity path in nerve. -/
-noncomputable def nerve_assoc_path {Ob : Type u} (C : SmallCatData Ob)
-    {a b c d : Ob} (f : C.Mor a b) (g : C.Mor b c) (h : C.Mor c d) :
-    Path (C.comp (C.comp f g) h) (C.comp f (C.comp g h)) :=
-  Path.mk [Step.mk _ _ (C.comp_assoc f g h)] (C.comp_assoc f g h)
-
-/-- Theorem 31: Pentagon coherence for nerve associator (it's trivially coherent
-    since all equalities in Prop are proof-irrelevant). -/
-theorem nerve_pentagon_coherence {Ob : Type u} (C : SmallCatData Ob)
-    {a b c d e : Ob} (f : C.Mor a b) (g : C.Mor b c)
-    (h : C.Mor c d) (k : C.Mor d e)
-    (p1 p2 : C.comp (C.comp (C.comp f g) h) k =
-             C.comp f (C.comp g (C.comp h k))) :
-    p1 = p2 := by
-  rfl
-
-/-- Theorem 32: Left and right unit compose to give associator path. -/
-noncomputable def nerve_triangle_path {Ob : Type u} (C : SmallCatData Ob)
-    {a b c : Ob} (f : C.Mor a b) (g : C.Mor b c) :
-    Path (C.comp (C.comp f (C.idMor b)) g)
-         (C.comp f g) :=
-  Path.congrArg (fun x => C.comp x g) (nerve_comp_id_path C a b f)
-
-/-! ## Section 17: Dold-Kan Correspondence Structure -/
+/-! ## Section 15: Dold-Kan Correspondence Structure -/
 
 /-- An element of a simplicial abelian group is normalized if all its faces except d_0 vanish. -/
 def IsNormalized {A : Nat → Type u} (M : MooreComplexData A) : (n : Nat) → A n → Prop
@@ -1281,10 +946,6 @@ structure DoldKanData (A : Nat → Type u) (B : Nat → Type u) where
   /-- Inclusion after projection is the identity on normalized elements. -/
   roundtrip_GamN : (n : Nat) → (x : A n) → IsNormalized moore n x →
     inverse n (normalize n x) = x
-
-/-- The simplicial abelian group of a `DoldKanData`. -/
-def DoldKanData.simpl {A B : Nat → Type u} (DK : DoldKanData A B) : SimplicialData A :=
-  DK.moore.simpl
 
 /-- The chain complex with the group `G` in degree 0 and nothing else. -/
 def concentratedComplex {G : Type u} (H : AbGroupStr G) :
@@ -1340,78 +1001,7 @@ group a nonzero element of degree 1 is not normalized. -/
 theorem constantDoldKan_roundtrip {G : Type u} (H : AbGroupStr G) (x : G) (hx : x ≠ H.zero) :
     (constantDoldKan H).inverse 1 ((constantDoldKan H).normalize 1 x) ≠ x := fun h => hx h.symm
 
-/-- Theorem 33: N ∘ Gam roundtrip as Path. -/
-noncomputable def doldkan_NGam_path {A B : Nat → Type u}
-    (DK : DoldKanData A B) (n : Nat) (x : B n) :
-    Path (DK.normalize n (DK.inverse n x)) x :=
-  Path.mk [Step.mk _ _ (DK.roundtrip_NGam n x)] (DK.roundtrip_NGam n x)
-
-/-- Theorem 34: Gam ∘ N roundtrip as Path, for a normalized element. -/
-noncomputable def doldkan_GamN_path {A B : Nat → Type u}
-    (DK : DoldKanData A B) (n : Nat) (x : A n) (hx : IsNormalized DK.moore n x) :
-    Path (DK.inverse n (DK.normalize n x)) x :=
-  Path.mk [Step.mk _ _ (DK.roundtrip_GamN n x hx)] (DK.roundtrip_GamN n x hx)
-
-/-- Theorem 35: Full roundtrip N ∘ Gam ∘ N = N via trans of paths. -/
-noncomputable def doldkan_full_roundtrip {A B : Nat → Type u}
-    (DK : DoldKanData A B) (n : Nat) (x : A n) :
-    Path (DK.normalize n (DK.inverse n (DK.normalize n x)))
-         (DK.normalize n x) :=
-  doldkan_NGam_path DK n (DK.normalize n x)
-
-/-- Theorem 36: Alternative path via congrArg, for a normalized element. -/
-noncomputable def doldkan_roundtrip_congrArg {A B : Nat → Type u}
-    (DK : DoldKanData A B) (n : Nat) (x : A n) (hx : IsNormalized DK.moore n x) :
-    Path (DK.normalize n (DK.inverse n (DK.normalize n x)))
-         (DK.normalize n x) :=
-  Path.congrArg (DK.normalize n) (doldkan_GamN_path DK n x hx)
-
-/-- Theorem 37: The two roundtrip paths have the same toEq. -/
-theorem doldkan_roundtrip_eq {A B : Nat → Type u}
-    (DK : DoldKanData A B) (n : Nat) (x : A n) (hx : IsNormalized DK.moore n x) :
-    Path.toEq (doldkan_full_roundtrip DK n x) =
-    Path.toEq (doldkan_roundtrip_congrArg DK n x hx) := by
-  simp
-
-/-! ## Section 18: Simplicial Homotopy Groups -/
-
-/-- Based simplicial set: a simplicial set with a chosen basepoint. -/
-structure BasedSimplicialData (A : Nat → Type u) extends SimplicialData A where
-  basepoint : (n : Nat) → A n
-  /-- Basepoint is compatible with face maps. -/
-  face_base : (n : Nat) → (i : Fin (n + 2)) → face n i (basepoint (n + 1)) = basepoint n
-  /-- Basepoint is compatible with degeneracy maps. -/
-  degen_base : (n : Nat) → (j : Fin (n + 1)) → degen n j (basepoint n) = basepoint (n + 1)
-
-/-- Theorem 38: Face of basepoint path. -/
-noncomputable def face_basepoint_path {A : Nat → Type u} (BS : BasedSimplicialData A)
-    (n : Nat) (i : Fin (n + 2)) :
-    Path (BS.face n i (BS.basepoint (n + 1))) (BS.basepoint n) :=
-  Path.mk [Step.mk _ _ (BS.face_base n i)] (BS.face_base n i)
-
-/-- Theorem 39: Degen of basepoint path. -/
-noncomputable def degen_basepoint_path {A : Nat → Type u} (BS : BasedSimplicialData A)
-    (n : Nat) (j : Fin (n + 1)) :
-    Path (BS.degen n j (BS.basepoint n)) (BS.basepoint (n + 1)) :=
-  Path.mk [Step.mk _ _ (BS.degen_base n j)] (BS.degen_base n j)
-
-/-- Theorem 40: Face then degen on basepoint gives basepoint path. -/
-noncomputable def face_degen_basepoint_path {A : Nat → Type u} (BS : BasedSimplicialData A)
-    (n : Nat) (i : Fin (n + 3)) (j : Fin (n + 2)) :
-    Path (BS.face (n + 1) i (BS.degen (n + 1) j (BS.basepoint (n + 1))))
-         (BS.face (n + 1) i (BS.basepoint (n + 2))) :=
-  Path.congrArg (BS.face (n + 1) i) (degen_basepoint_path BS (n + 1) j)
-
-/-- Theorem 41: Composing face-base and degen-base paths. -/
-noncomputable def basepoint_face_degen_roundtrip {A : Nat → Type u} (BS : BasedSimplicialData A)
-    (n : Nat) (j : Fin (n + 1)) :
-    Path (BS.face n j.castSucc (BS.degen n j (BS.basepoint n)))
-         (BS.basepoint n) :=
-  Path.trans
-    (Path.congrArg (BS.face n j.castSucc) (degen_basepoint_path BS n j))
-    (face_basepoint_path BS n j.castSucc)
-
-/-! ## Section 19: Augmented Simplicial Objects -/
+/-! ## Section 16: Augmented Simplicial Objects -/
 
 /-- An augmented simplicial object has an extra level (-1). -/
 structure AugmentedSimplicialData (A : Nat → Type u) (A_neg1 : Type u) where
@@ -1422,22 +1012,7 @@ structure AugmentedSimplicialData (A : Nat → Type u) (A_neg1 : Type u) where
   aug_compat : (x : A 1) →
     augmentation (simpl.face 0 0 x) = augmentation (simpl.face 0 1 x)
 
-/-- Theorem 42: Augmentation compatibility as Path. -/
-noncomputable def augmentation_compat_path {A : Nat → Type u} {A_neg1 : Type u}
-    (Aug : AugmentedSimplicialData A A_neg1) (x : A 1) :
-    Path (Aug.augmentation (Aug.simpl.face 0 0 x))
-         (Aug.augmentation (Aug.simpl.face 0 1 x)) :=
-  Path.mk [Step.mk _ _ (Aug.aug_compat x)] (Aug.aug_compat x)
-
-/-- Theorem 43: Augmentation compatibility composed with congrArg. -/
-noncomputable def augmentation_compat_functorial {A : Nat → Type u} {A_neg1 B : Type u}
-    (Aug : AugmentedSimplicialData A A_neg1)
-    (f : A_neg1 → B) (x : A 1) :
-    Path (f (Aug.augmentation (Aug.simpl.face 0 0 x)))
-         (f (Aug.augmentation (Aug.simpl.face 0 1 x))) :=
-  Path.congrArg f (augmentation_compat_path Aug x)
-
-/-! ## Section 20: Extra Degeneracy and Contractibility -/
+/-! ## Section 17: Extra Degeneracy and Contractibility -/
 
 /-- Extra degeneracy: a contraction of an augmented simplicial set onto its augmentation, by maps
     s_{-1} in all degrees that satisfy the simplicial identities with index -1. -/
@@ -1493,270 +1068,7 @@ theorem ExtraDegeneracyData.exists_edge {A : Nat → Type u} {A_neg1 : Type u}
       Aug.simpl.face 0 1 e = ED.extraDegen (Aug.augmentation x) :=
   ⟨ED.extra 0 x, ED.face_extra 0 x, ED.face_one_extra x⟩
 
-/-- Theorem 44: Extra degeneracy roundtrip as Path. -/
-noncomputable def extra_degen_roundtrip_path {A : Nat → Type u} {A_neg1 : Type u}
-    {Aug : AugmentedSimplicialData A A_neg1}
-    (ED : ExtraDegeneracyData A A_neg1 Aug) (x : A_neg1) :
-    Path (Aug.augmentation (ED.extraDegen x)) x :=
-  Path.mk [Step.mk _ _ (ED.aug_extra x)] (ED.aug_extra x)
-
-/-- Theorem 45: d_0 ∘ s_{-1} = id as Path. -/
-noncomputable def face_extra_roundtrip_path {A : Nat → Type u} {A_neg1 : Type u}
-    {Aug : AugmentedSimplicialData A A_neg1}
-    (ED : ExtraDegeneracyData A A_neg1 Aug) (n : Nat) (x : A n) :
-    Path (Aug.simpl.face n 0 (ED.extra n x)) x :=
-  Path.mk [Step.mk _ _ (ED.face_extra n x)] (ED.face_extra n x)
-
-/-- Theorem 46: Augmentation through extra degen via congrArg. -/
-noncomputable def extra_degen_aug_congrArg {A : Nat → Type u} {A_neg1 : Type u}
-    {Aug : AugmentedSimplicialData A A_neg1}
-    (ED : ExtraDegeneracyData A A_neg1 Aug) (f : A_neg1 → A_neg1) (x : A_neg1) :
-    Path (f (Aug.augmentation (ED.extraDegen x))) (f x) :=
-  Path.congrArg f (extra_degen_roundtrip_path ED x)
-
-/-! ## Section 21: Simplicial Path Algebra -/
-
-/-- Theorem 47: Trans of simplicial face paths is associative. -/
-theorem simplicial_face_path_assoc {A : Nat → Type u} (S : SimplicialPathData A)
-    (n : Nat) (i j : Fin (n + 3)) (h : i.val < j.val) (x : A (n + 2))
-    (p : Path (S.face n ⟨j.val - 1, by omega⟩ (S.face (n + 1) i x))
-              (S.face n ⟨j.val - 1, by omega⟩ (S.face (n + 1) i x))) :
-    Path.trans (Path.trans (S.face_face_path n i j h x) p)
-               (Path.symm (S.face_face_path n i j h x)) =
-    Path.trans (S.face_face_path n i j h x)
-               (Path.trans p (Path.symm (S.face_face_path n i j h x))) := by
-  rw [Path.trans_assoc]
-
-/-- Theorem 48: Face-degen path symm then trans is refl toEq. -/
-theorem face_degen_path_cancel {A : Nat → Type u} (S : SimplicialPathData A)
-    (n : Nat) (j : Fin (n + 1)) (x : A n) :
-    Path.toEq (Path.trans (Path.symm (S.face_degen_path n j x))
-                          (S.face_degen_path n j x)) = rfl := by
-  simp
-
-/-- Theorem 49: CongrArg distributes over face_face_path trans. -/
-theorem congrArg_face_face_trans {A B : Nat → Type u}
-    (S : SimplicialPathData A) (f : A 0 → B 0)
-    (i j : Fin 3) (h : i.val < j.val) (x : A 2) :
-    Path.congrArg f (Path.trans (S.face_face_path 0 i j h x)
-                                (Path.symm (S.face_face_path 0 i j h x))) =
-    Path.trans (Path.congrArg f (S.face_face_path 0 i j h x))
-               (Path.congrArg f (Path.symm (S.face_face_path 0 i j h x))) := by
-  rw [Path.congrArg_trans]
-
-/-- Theorem 50: CongrArg commutes with symm on face_degen_path. -/
-theorem congrArg_symm_face_degen {A B : Nat → Type u}
-    (S : SimplicialPathData A) (f : A 0 → B 0)
-    (j : Fin 1) (x : A 0) :
-    Path.congrArg f (Path.symm (S.face_degen_path 0 j x)) =
-    Path.symm (Path.congrArg f (S.face_degen_path 0 j x)) := by
-  rw [Path.congrArg_symm]
-
-/-- Theorem 51: Path symmetry involution on nerve assoc. -/
-theorem nerve_assoc_symm_symm {Ob : Type u} (C : SmallCatData Ob)
-    {a b c d : Ob} (f : C.Mor a b) (g : C.Mor b c) (h : C.Mor c d) :
-    Path.symm (Path.symm (nerve_assoc_path C f g h)) =
-    nerve_assoc_path C f g h := by
-  rw [Path.symm_symm]
-
-/-- Theorem 52: Trans of nerve id paths gives assoc-like path. -/
-noncomputable def nerve_id_comp_trans {Ob : Type u} (C : SmallCatData Ob)
-    {a b c : Ob} (f : C.Mor a b) (g : C.Mor b c) :
-    Path (C.comp (C.idMor a) (C.comp f g))
-         (C.comp f g) :=
-  nerve_id_comp_path C a _ (C.comp f g)
-
-/-- Theorem 53: Boundary square path composed via congrArg. -/
-noncomputable def boundary_sq_double_congrArg {A B : Nat → Type u}
-    (C : ChainComplexData A)
-    (f : A 0 → B 0)
-    (x : A 2) :
-    Path (f (C.differential 0 (C.differential 1 x)))
-         (f (C.abGrp 0).zero) :=
-  Path.congrArg f (boundary_sq_path C 0 x)
-
-/-- Theorem 54: Dold-Kan roundtrip trans with symm. -/
-theorem doldkan_roundtrip_cancel {A B : Nat → Type u}
-    (DK : DoldKanData A B) (n : Nat) (x : B n) :
-    Path.toEq (Path.trans (doldkan_NGam_path DK n x)
-                          (Path.symm (doldkan_NGam_path DK n x))) = rfl := by
-  simp
-
-/-- Theorem 55: Homotopy bottom symm-trans cancel. -/
-theorem homotopy_bottom_cancel {A B : Nat → Type u}
-    {S : SimplicialData A} {T : SimplicialData B}
-    {f g : SimplicialMap S T}
-    (H : SimplicialHomotopy S T f g)
-    (n : Nat) (x : A n) :
-    Path.toEq (Path.trans (Path.symm (homotopy_bottom_path H n x))
-                          (homotopy_bottom_path H n x)) = rfl := by
-  simp
-
-/-- Theorem 56: Kan filler path symm-trans. -/
-theorem kan_filler_path_symm_trans {A : Nat → Type u} {S : SimplicialData A}
-    {n : Nat} {k : Fin (n + 2)} {horn : HornData A S n k}
-    (kf : KanFiller S n k horn) (i : Fin (n + 2)) (h : i ≠ k) :
-    Path.toEq (Path.trans (kanFiller_to_path kf i h)
-                          (Path.symm (kanFiller_to_path kf i h))) = rfl := by
-  simp
-
-/-- Theorem 57: CongrArg composition on doldkan paths. -/
-theorem doldkan_congrArg_comp {A B C : Nat → Type u}
-    (DK : DoldKanData A B)
-    (f : B 0 → C 0) (g : C 0 → C 0) (x : B 0) :
-    Path.congrArg (fun y => g (f y)) (doldkan_NGam_path DK 0 x) =
-    Path.congrArg g (Path.congrArg f (doldkan_NGam_path DK 0 x)) := by
-  rw [Path.congrArg_comp]
-
-/-- Theorem 58: Face basepoint path trans with symm cancels. -/
-theorem face_basepoint_cancel {A : Nat → Type u} (BS : BasedSimplicialData A)
-    (n : Nat) (i : Fin (n + 2)) :
-    Path.toEq (Path.trans (face_basepoint_path BS n i)
-                          (Path.symm (face_basepoint_path BS n i))) = rfl := by
-  simp
-
-/-- Theorem 59: Augmentation compatibility path has consistent toEq. -/
-theorem augmentation_path_toEq {A : Nat → Type u} {A_neg1 : Type u}
-    (Aug : AugmentedSimplicialData A A_neg1) (x : A 1) :
-    Path.toEq (augmentation_compat_path Aug x) = Aug.aug_compat x := by
-  rfl
-
-/-- Theorem 60: Extra degen roundtrip path refl left. -/
-theorem extra_degen_refl_left {A : Nat → Type u} {A_neg1 : Type u}
-    {Aug : AugmentedSimplicialData A A_neg1}
-    (ED : ExtraDegeneracyData A A_neg1 Aug) (x : A_neg1) :
-    Path.trans (Path.refl (Aug.augmentation (ED.extraDegen x)))
-               (extra_degen_roundtrip_path ED x) =
-    extra_degen_roundtrip_path ED x := by
-  rw [Path.trans_refl_left]
-
 end SimplicialDeep
 end Algebra
 end Path
 end ComputationalPaths
-
-namespace ComputationalPaths.Path.Algebra.Simplicial
-
-/-! ## Representative simplicial paths -/
-
-@[inline] noncomputable def faceMap_zero_cons_path {A : Type u}
-    (x : A) (xs : List A) :=
-  ComputationalPaths.Path.Algebra.SimplicialDeep.faceMap_zero_cons_path x xs
-
-theorem faceMap_zero_cons_path_length {A : Type u}
-    (x : A) (xs : List A) :
-    _root_.ComputationalPaths.Path.length (faceMap_zero_cons_path x xs) = 1 := rfl
-
-@[inline] noncomputable def faceMap_large_path {A : Type u}
-    (xs : List A) (i : Nat) (h : i >= xs.length) :=
-  ComputationalPaths.Path.Algebra.SimplicialDeep.faceMap_large_path xs i h
-
-theorem faceMap_large_path_length {A : Type u}
-    (xs : List A) (i : Nat) (h : i >= xs.length) :
-    _root_.ComputationalPaths.Path.length (faceMap_large_path xs i h) = 1 := rfl
-
-@[inline] noncomputable def simplicialMap_compose_face_path {A B C : Nat → Type u}
-    {SA : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData A}
-    {SB : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData B}
-    {SC : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData C}
-    (f : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialMap SA SB)
-    (g : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialMap SB SC)
-    (n : Nat) (i : Fin (n + 2)) (x : A (n + 1)) :=
-  ComputationalPaths.Path.Algebra.SimplicialDeep.simplicialMap_compose_face_path f g n i x
-
-theorem simplicialMap_compose_face_path_length {A B C : Nat → Type u}
-    {SA : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData A}
-    {SB : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData B}
-    {SC : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData C}
-    (f : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialMap SA SB)
-    (g : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialMap SB SC)
-    (n : Nat) (i : Fin (n + 2)) (x : A (n + 1)) :
-    _root_.ComputationalPaths.Path.length (simplicialMap_compose_face_path f g n i x) = 2 := by
-  simp [simplicialMap_compose_face_path,
-    ComputationalPaths.Path.Algebra.SimplicialDeep.simplicialMap_compose_face_path,
-    ComputationalPaths.Path.Algebra.SimplicialDeep.simplicialMap_face_path]
-
-@[inline] noncomputable def kanFiller_face_path {A : Nat → Type u}
-    {S : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData A}
-    {n : Nat} {k : Fin (n + 2)}
-    {horn : ComputationalPaths.Path.Algebra.SimplicialDeep.HornData A S n k}
-    (kf1 kf2 : ComputationalPaths.Path.Algebra.SimplicialDeep.KanFiller S n k horn)
-    (i : Fin (n + 2)) (h : i ≠ k) :=
-  ComputationalPaths.Path.Algebra.SimplicialDeep.kanFiller_face_path kf1 kf2 i h
-
-theorem kanFiller_face_path_length {A : Nat → Type u}
-    {S : ComputationalPaths.Path.Algebra.SimplicialDeep.SimplicialData A}
-    {n : Nat} {k : Fin (n + 2)}
-    {horn : ComputationalPaths.Path.Algebra.SimplicialDeep.HornData A S n k}
-    (kf1 kf2 : ComputationalPaths.Path.Algebra.SimplicialDeep.KanFiller S n k horn)
-    (i : Fin (n + 2)) (h : i ≠ k) :
-    _root_.ComputationalPaths.Path.length (kanFiller_face_path kf1 kf2 i h) = 2 := by
-  simp [kanFiller_face_path,
-    ComputationalPaths.Path.Algebra.SimplicialDeep.kanFiller_face_path,
-    ComputationalPaths.Path.Algebra.SimplicialDeep.kanFiller_to_path]
-
-@[inline] noncomputable def boundary_sq_path {A : Nat → Type u}
-    (C : ComputationalPaths.Path.Algebra.SimplicialDeep.ChainComplexData A)
-    (n : Nat) (x : A (n + 2)) :=
-  ComputationalPaths.Path.Algebra.SimplicialDeep.boundary_sq_path C n x
-
-theorem boundary_sq_path_length {A : Nat → Type u}
-    (C : ComputationalPaths.Path.Algebra.SimplicialDeep.ChainComplexData A)
-    (n : Nat) (x : A (n + 2)) :
-    _root_.ComputationalPaths.Path.length (boundary_sq_path C n x) = 1 := rfl
-
-@[inline] noncomputable def doldkan_roundtrip_congrArg {A B : Nat → Type u}
-    (DK : ComputationalPaths.Path.Algebra.SimplicialDeep.DoldKanData A B)
-    (n : Nat) (x : A n)
-    (hx : ComputationalPaths.Path.Algebra.SimplicialDeep.IsNormalized DK.moore n x) :=
-  ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_roundtrip_congrArg DK n x hx
-
-theorem doldkan_roundtrip_congrArg_length {A B : Nat → Type u}
-    (DK : ComputationalPaths.Path.Algebra.SimplicialDeep.DoldKanData A B)
-    (n : Nat) (x : A n)
-    (hx : ComputationalPaths.Path.Algebra.SimplicialDeep.IsNormalized DK.moore n x) :
-    _root_.ComputationalPaths.Path.length (doldkan_roundtrip_congrArg DK n x hx) = 1 := by
-  simp [doldkan_roundtrip_congrArg,
-    ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_roundtrip_congrArg,
-    ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_GamN_path]
-
-theorem doldkan_roundtrip_eq {A B : Nat → Type u}
-    (DK : ComputationalPaths.Path.Algebra.SimplicialDeep.DoldKanData A B)
-    (n : Nat) (x : A n)
-    (hx : ComputationalPaths.Path.Algebra.SimplicialDeep.IsNormalized DK.moore n x) :
-    _root_.ComputationalPaths.Path.toEq
-        (ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_full_roundtrip DK n x) =
-      _root_.ComputationalPaths.Path.toEq
-        (ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_roundtrip_congrArg DK n x hx) :=
-  ComputationalPaths.Path.Algebra.SimplicialDeep.doldkan_roundtrip_eq DK n x hx
-
-@[inline] noncomputable def basepoint_face_degen_roundtrip {A : Nat → Type u}
-    (BS : ComputationalPaths.Path.Algebra.SimplicialDeep.BasedSimplicialData A)
-    (n : Nat) (j : Fin (n + 1)) :=
-  ComputationalPaths.Path.Algebra.SimplicialDeep.basepoint_face_degen_roundtrip BS n j
-
-theorem basepoint_face_degen_roundtrip_length {A : Nat → Type u}
-    (BS : ComputationalPaths.Path.Algebra.SimplicialDeep.BasedSimplicialData A)
-    (n : Nat) (j : Fin (n + 1)) :
-    _root_.ComputationalPaths.Path.length (basepoint_face_degen_roundtrip BS n j) = 2 := by
-  simp [basepoint_face_degen_roundtrip,
-    ComputationalPaths.Path.Algebra.SimplicialDeep.basepoint_face_degen_roundtrip,
-    ComputationalPaths.Path.Algebra.SimplicialDeep.degen_basepoint_path,
-    ComputationalPaths.Path.Algebra.SimplicialDeep.face_basepoint_path]
-
-@[inline] noncomputable def extra_degen_aug_congrArg {A : Nat → Type u} {A_neg1 : Type u}
-    {Aug : ComputationalPaths.Path.Algebra.SimplicialDeep.AugmentedSimplicialData A A_neg1}
-    (ED : ComputationalPaths.Path.Algebra.SimplicialDeep.ExtraDegeneracyData A A_neg1 Aug)
-    (f : A_neg1 → A_neg1) (x : A_neg1) :=
-  ComputationalPaths.Path.Algebra.SimplicialDeep.extra_degen_aug_congrArg ED f x
-
-theorem extra_degen_aug_congrArg_length {A : Nat → Type u} {A_neg1 : Type u}
-    {Aug : ComputationalPaths.Path.Algebra.SimplicialDeep.AugmentedSimplicialData A A_neg1}
-    (ED : ComputationalPaths.Path.Algebra.SimplicialDeep.ExtraDegeneracyData A A_neg1 Aug)
-    (f : A_neg1 → A_neg1) (x : A_neg1) :
-    _root_.ComputationalPaths.Path.length (extra_degen_aug_congrArg ED f x) = 1 := by
-  simp [extra_degen_aug_congrArg,
-    ComputationalPaths.Path.Algebra.SimplicialDeep.extra_degen_aug_congrArg,
-    ComputationalPaths.Path.Algebra.SimplicialDeep.extra_degen_roundtrip_path]
-
-end ComputationalPaths.Path.Algebra.Simplicial
