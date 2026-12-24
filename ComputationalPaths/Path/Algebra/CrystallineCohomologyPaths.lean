@@ -1,12 +1,12 @@
 /-
-# Crystalline Cohomology via Computational Paths
+# The algebra behind crystalline cohomology
 
-Crystalline cohomology, divided power structures, PD-envelopes, de Rham-Witt
-complex, comparison with de Rham, F-crystals, Dieudonné modules, with laws given by
-computational paths.  Several records hold only part of the usual definition; their
-docstrings say which part.
+Divided powers, PD-envelopes, F-crystals, Dieudonné modules and Witt vectors, with laws
+given by computational paths.  Neither the crystalline site nor its cohomology is defined
+here.  Several records hold only part of the usual definition; their docstrings say which
+part.  For de Rham-Witt complexes see `ComputationalPaths/Crystalline/DeRhamWittPaths.lean`.
 
-The operators satisfy `F V = p` (`fv_witt`, `fv_relation`, `fv_identity`), where `p · x` is
+The operators satisfy `F V = p` (`fv_witt`, `fv_relation`), where `p · x` is
 the sum of `p` copies of `x`, and divided powers satisfy
 `γ_n(x) γ_m(x) = C(n+m, n) γ_{n+m}(x)`.  Mathlib's Witt vectors and divided power ideals are
 examples (`WittVectors.ofPrime`, `DieudonneModule.wittModule`, `DividedPower.ofIdeal`), and
@@ -22,7 +22,6 @@ isomorphism (`PDEnvelope.existsUnique_equiv`), and `ℚ` is the envelope of the 
 - Berthelot, "Cohomologie cristalline des schémas de caractéristique p > 0"
 - Berthelot and Ogus, "Notes on Crystalline Cohomology", Section 3
 - The Stacks project, Section 07H7 (divided power envelopes)
-- Illusie, "Complexe de de Rham-Witt et cohomologie cristalline"
 - Fontaine, "Groupes p-divisibles sur les corps locaux"
 -/
 
@@ -118,48 +117,6 @@ structure DividedPower (R : Type u) where
 namespace DividedPower
 
 variable {R : Type u} (DP : DividedPower R)
-
-theorem gamma_zero_eq (x : R) (h : DP.ideal x) : DP.gamma 0 x = DP.one :=
-  (DP.gamma_zero x h).toEq
-
-theorem gamma_one_eq (x : R) (h : DP.ideal x) : DP.gamma 1 x = x :=
-  (DP.gamma_one x h).toEq
-
-noncomputable def gamma_add_eq (n m : Nat) (x : R) (h : DP.ideal x) :
-    DP.mul (DP.gamma n x) (DP.gamma m x) =
-      natMul DP.add DP.zero ((n + m).choose n) (DP.gamma (n + m) x) :=
-  (DP.gamma_add n m x h).toEq
-
-noncomputable def add_assoc_eq (a b c : R) :
-    DP.add (DP.add a b) c = DP.add a (DP.add b c) :=
-  (DP.add_assoc a b c).toEq
-
-noncomputable def mul_assoc_eq (a b c : R) :
-    DP.mul (DP.mul a b) c = DP.mul a (DP.mul b c) :=
-  (DP.mul_assoc a b c).toEq
-
-theorem mul_comm_eq (a b : R) : DP.mul a b = DP.mul b a :=
-  (DP.mul_comm a b).toEq
-
-noncomputable def add_four_assoc (a b c d : R) :
-    Path (DP.add (DP.add (DP.add a b) c) d)
-         (DP.add a (DP.add b (DP.add c d))) :=
-  Path.trans (DP.add_assoc (DP.add a b) c d)
-             (DP.add_assoc a b (DP.add c d))
-
-noncomputable def mul_four_assoc (a b c d : R) :
-    Path (DP.mul (DP.mul (DP.mul a b) c) d)
-         (DP.mul a (DP.mul b (DP.mul c d))) :=
-  Path.trans (DP.mul_assoc (DP.mul a b) c d)
-             (DP.mul_assoc a b (DP.mul c d))
-
-noncomputable def zero_neutral_both (a : R) :
-    Path (DP.add (DP.add DP.zero a) DP.zero) a :=
-  Path.trans (DP.add_zero (DP.add DP.zero a)) (DP.zero_add a)
-
-noncomputable def one_neutral_both (a : R) :
-    Path (DP.mul (DP.mul DP.one a) DP.one) a :=
-  Path.trans (DP.mul_one (DP.mul DP.one a)) (DP.one_mul a)
 
 /-- A multiple can be taken after multiplying: `(n · a) b ⤳ n · (a b)`. -/
 noncomputable def natMul_mul (a b : R) :
@@ -567,230 +524,17 @@ theorem collapse_not_envelope :
 
 end PDEnvelope
 
-/-! ## Crystalline Site and Cohomology -/
-
-/-- The crystalline site data. -/
-structure CrystallineSite (S : Type u) where
-  base : S
-  thickening : S → S
-  pd_structure : S → Prop
-  morphism : S → S → Type u
-  comp_morph : ∀ a b c : S, morphism a b → morphism b c → morphism a c
-  id_morph : ∀ a : S, morphism a a
-  comp_assoc_morph : ∀ a b c d : S,
-    ∀ (f : morphism a b) (g : morphism b c) (h : morphism c d),
-    Path (comp_morph a c d (comp_morph a b c f g) h)
-         (comp_morph a b d f (comp_morph b c d g h))
-  id_left_morph : ∀ a b : S, ∀ f : morphism a b,
-    Path (comp_morph a a b (id_morph a) f) f
-  id_right_morph : ∀ a b : S, ∀ f : morphism a b,
-    Path (comp_morph a b b f (id_morph b)) f
-
-namespace CrystallineSite
-
-variable {S : Type u} (CS : CrystallineSite S)
-
-noncomputable def comp_assoc_eq (a b c d : S) (f : CS.morphism a b) (g : CS.morphism b c) (h : CS.morphism c d) :
-    CS.comp_morph a c d (CS.comp_morph a b c f g) h =
-    CS.comp_morph a b d f (CS.comp_morph b c d g h) :=
-  (CS.comp_assoc_morph a b c d f g h).toEq
-
-noncomputable def id_left_eq (a b : S) (f : CS.morphism a b) :
-    CS.comp_morph a a b (CS.id_morph a) f = f :=
-  (CS.id_left_morph a b f).toEq
-
-noncomputable def id_right_eq (a b : S) (f : CS.morphism a b) :
-    CS.comp_morph a b b f (CS.id_morph b) = f :=
-  (CS.id_right_morph a b f).toEq
-
-noncomputable def id_both_sides (a b : S) (f : CS.morphism a b) :
-    Path (CS.comp_morph a a b (CS.id_morph a) (CS.comp_morph a b b f (CS.id_morph b))) f :=
-  Path.trans
-    (congrArg (CS.comp_morph a a b (CS.id_morph a)) (CS.id_right_morph a b f))
-    (CS.id_left_morph a b f)
-
-end CrystallineSite
-
-/-! ## Crystalline Cohomology Groups -/
-
-/-- Crystalline cohomology. -/
-structure CrystallineCohomology (X : Type u) where
-  group : Int → Type u
-  zero_elem : ∀ n : Int, group n
-  add : ∀ n : Int, group n → group n → group n
-  add_assoc : ∀ n : Int, ∀ a b c : group n,
-    Path (add n (add n a b) c) (add n a (add n b c))
-  add_zero : ∀ n : Int, ∀ a : group n, Path (add n a (zero_elem n)) a
-  zero_add : ∀ n : Int, ∀ a : group n, Path (add n (zero_elem n) a) a
-  frobenius : ∀ n : Int, group n → group n
-  frobenius_additive : ∀ n : Int, ∀ a b : group n,
-    Path (frobenius n (add n a b)) (add n (frobenius n a) (frobenius n b))
-  -- Cup product
-  cup : ∀ n m : Int, group n → group m → group (n + m)
-
-namespace CrystallineCohomology
-
-variable {X : Type u} (CC : CrystallineCohomology X)
-
-noncomputable def add_assoc_eq (n : Int) (a b c : CC.group n) :
-    CC.add n (CC.add n a b) c = CC.add n a (CC.add n b c) :=
-  (CC.add_assoc n a b c).toEq
-
-theorem add_zero_eq (n : Int) (a : CC.group n) : CC.add n a (CC.zero_elem n) = a :=
-  (CC.add_zero n a).toEq
-
-noncomputable def frobenius_additive_eq (n : Int) (a b : CC.group n) :
-    CC.frobenius n (CC.add n a b) = CC.add n (CC.frobenius n a) (CC.frobenius n b) :=
-  (CC.frobenius_additive n a b).toEq
-
-noncomputable def frobenius_zero (n : Int) :
-    Path (CC.frobenius n (CC.zero_elem n)) (CC.frobenius n (CC.zero_elem n)) :=
-  Path.refl _
-
-noncomputable def add_four_assoc (n : Int) (a b c d : CC.group n) :
-    Path (CC.add n (CC.add n (CC.add n a b) c) d)
-         (CC.add n a (CC.add n b (CC.add n c d))) :=
-  Path.trans (CC.add_assoc n (CC.add n a b) c d)
-             (CC.add_assoc n a b (CC.add n c d))
-
-noncomputable def zero_neutral_both (n : Int) (a : CC.group n) :
-    Path (CC.add n (CC.add n (CC.zero_elem n) a) (CC.zero_elem n)) a :=
-  Path.trans (CC.add_zero n (CC.add n (CC.zero_elem n) a))
-             (CC.zero_add n a)
-
-/-- Adding zero before applying Frobenius changes nothing. -/
-noncomputable def frobenius_add_zero (n : Int) (a : CC.group n) :
-    Path (CC.frobenius n (CC.add n a (CC.zero_elem n))) (CC.frobenius n a) :=
-  congrArg (CC.frobenius n) (CC.add_zero n a)
-
-end CrystallineCohomology
-
-/-! ## de Rham-Witt Complex -/
-
-/-- The operators of a de Rham-Witt complex, with all degrees of a level taken together:
-`d² = 0`, `F d V = d` and `F V = p`.  The grading, the product, the additivity of `d`, `F`
-and `V`, and the laws of the restriction are not recorded. -/
-structure DeRhamWittComplex (R : Type u) where
-  p : Nat
-  prime : p.Prime
-  witt_vec : Nat → Type u  -- W_nΩ, all degrees together
-  differential : ∀ n : Nat, witt_vec n → witt_vec n  -- d
-  frobenius_op : ∀ n : Nat, witt_vec (n + 1) → witt_vec n  -- F
-  verschiebung : ∀ n : Nat, witt_vec n → witt_vec (n + 1)  -- V
-  restriction : ∀ n : Nat, witt_vec (n + 1) → witt_vec n  -- R
-  add_witt : ∀ n : Nat, witt_vec n → witt_vec n → witt_vec n
-  zero_witt : ∀ n : Nat, witt_vec n
-  add_assoc : ∀ n : Nat, ∀ a b c : witt_vec n,
-    Path (add_witt n (add_witt n a b) c) (add_witt n a (add_witt n b c))
-  add_zero : ∀ n : Nat, ∀ a : witt_vec n, Path (add_witt n a (zero_witt n)) a
-  zero_add : ∀ n : Nat, ∀ a : witt_vec n, Path (add_witt n (zero_witt n) a) a
-  -- d² = 0
-  d_squared : ∀ n : Nat, ∀ x : witt_vec n,
-    Path (differential n (differential n x)) (zero_witt n)
-  -- FdV = d
-  fdv_eq_d : ∀ n : Nat, ∀ x : witt_vec n,
-    Path (frobenius_op n (differential (n + 1) (verschiebung n x))) (differential n x)
-  -- FV = p
-  fv_identity : ∀ n : Nat, ∀ x : witt_vec n,
-    Path (frobenius_op n (verschiebung n x)) (natMul (add_witt n) (zero_witt n) p x)
-
-namespace DeRhamWittComplex
-
-variable {R : Type u} (DRW : DeRhamWittComplex R)
-
-noncomputable def d_squared_eq (n : Nat) (x : DRW.witt_vec n) :
-    DRW.differential n (DRW.differential n x) = DRW.zero_witt n :=
-  (DRW.d_squared n x).toEq
-
-noncomputable def fdv_eq_d_eq (n : Nat) (x : DRW.witt_vec n) :
-    DRW.frobenius_op n (DRW.differential (n + 1) (DRW.verschiebung n x)) = DRW.differential n x :=
-  (DRW.fdv_eq_d n x).toEq
-
-noncomputable def fv_identity_eq (n : Nat) (x : DRW.witt_vec n) :
-    DRW.frobenius_op n (DRW.verschiebung n x) =
-      natMul (DRW.add_witt n) (DRW.zero_witt n) DRW.p x :=
-  (DRW.fv_identity n x).toEq
-
-noncomputable def add_assoc_eq (n : Nat) (a b c : DRW.witt_vec n) :
-    DRW.add_witt n (DRW.add_witt n a b) c = DRW.add_witt n a (DRW.add_witt n b c) :=
-  (DRW.add_assoc n a b c).toEq
-
-/-- Triple d is zero. -/
-noncomputable def d_cubed (n : Nat) (x : DRW.witt_vec n) :
-    Path (DRW.differential n (DRW.differential n (DRW.differential n x)))
-         (DRW.zero_witt n) :=
-  DRW.d_squared n (DRW.differential n x)
-
-/-- FV applied twice is multiplication by `p` twice. -/
-noncomputable def fv_twice (n : Nat) (x : DRW.witt_vec n) :
-    Path (DRW.frobenius_op n (DRW.verschiebung n
-      (DRW.frobenius_op n (DRW.verschiebung n x))))
-      (natMul (DRW.add_witt n) (DRW.zero_witt n) DRW.p
-        (natMul (DRW.add_witt n) (DRW.zero_witt n) DRW.p x)) :=
-  Path.trans
-    (congrArg (fun y => DRW.frobenius_op n (DRW.verschiebung n y)) (DRW.fv_identity n x))
-    (DRW.fv_identity n _)
-
-noncomputable def add_four_assoc (n : Nat) (a b c d : DRW.witt_vec n) :
-    Path (DRW.add_witt n (DRW.add_witt n (DRW.add_witt n a b) c) d)
-         (DRW.add_witt n a (DRW.add_witt n b (DRW.add_witt n c d))) :=
-  Path.trans (DRW.add_assoc n (DRW.add_witt n a b) c d)
-             (DRW.add_assoc n a b (DRW.add_witt n c d))
-
-end DeRhamWittComplex
-
-/-! ## Comparison with de Rham Cohomology -/
-
-/-- Comparison isomorphism between crystalline and de Rham. -/
-structure CrystallineDeRhamComparison (X : Type u) where
-  crys : ∀ n : Int, Type u
-  dr : ∀ n : Int, Type u
-  comparison : ∀ n : Int, crys n → dr n
-  comparison_inv : ∀ n : Int, dr n → crys n
-  comp_inv : ∀ n : Int, ∀ x : crys n,
-    Path (comparison_inv n (comparison n x)) x
-  inv_comp : ∀ n : Int, ∀ y : dr n,
-    Path (comparison n (comparison_inv n y)) y
-
-namespace CrystallineDeRhamComparison
-
-variable {X : Type u} (CMP : CrystallineDeRhamComparison X)
-
-noncomputable def comp_inv_eq (n : Int) (x : CMP.crys n) :
-    CMP.comparison_inv n (CMP.comparison n x) = x :=
-  (CMP.comp_inv n x).toEq
-
-noncomputable def inv_comp_eq (n : Int) (y : CMP.dr n) :
-    CMP.comparison n (CMP.comparison_inv n y) = y :=
-  (CMP.inv_comp n y).toEq
-
-noncomputable def triple_comp (n : Int) (x : CMP.crys n) :
-    Path (CMP.comparison_inv n (CMP.comparison n
-      (CMP.comparison_inv n (CMP.comparison n x)))) x :=
-  Path.trans
-    (congrArg (CMP.comparison_inv n) (CMP.inv_comp n (CMP.comparison n x)))
-    (CMP.comp_inv n x)
-
-noncomputable def triple_inv (n : Int) (y : CMP.dr n) :
-    Path (CMP.comparison n (CMP.comparison_inv n
-      (CMP.comparison n (CMP.comparison_inv n y)))) y :=
-  Path.trans
-    (congrArg (CMP.comparison n) (CMP.comp_inv n (CMP.comparison_inv n y)))
-    (CMP.inv_comp n y)
-
-end CrystallineDeRhamComparison
-
 /-! ## F-Crystals -/
 
-/-- An F-crystal over a ring with a Frobenius: a module with an additive map that is
-semilinear over the ring endomorphism `sigma`.  The condition that `F` is invertible after
-inverting `p` is not recorded. -/
+/-- An F-crystal: a module with an additive map that is semilinear over the ring endomorphism
+`sigma` of the base.  In the usual definition `sigma` lifts the Frobenius; here it is any ring
+endomorphism.  The condition that `F` is invertible after inverting `p` is not recorded. -/
 structure FCrystal (R : Type u) [CommRing R] where
   module : Type u
   add : module → module → module
   zero : module
   smul : R → module → module
-  sigma : R →+* R  -- the Frobenius of the base
+  sigma : R →+* R  -- any ring endomorphism of the base
   frobenius : module → module
   add_assoc : ∀ a b c, Path (add (add a b) c) (add a (add b c))
   add_zero : ∀ a, Path (add a zero) a
@@ -808,17 +552,6 @@ namespace FCrystal
 
 variable {R : Type u} [CommRing R] (FC : FCrystal R)
 
-noncomputable def add_assoc_eq (a b c : FC.module) :
-    FC.add (FC.add a b) c = FC.add a (FC.add b c) :=
-  (FC.add_assoc a b c).toEq
-
-theorem add_zero_eq (a : FC.module) : FC.add a FC.zero = a :=
-  (FC.add_zero a).toEq
-
-noncomputable def frob_additive_eq (a b : FC.module) :
-    FC.frobenius (FC.add a b) = FC.add (FC.frobenius a) (FC.frobenius b) :=
-  (FC.frob_additive a b).toEq
-
 /-- Frobenius keeps zero: `F(0) = F(0 • 0) = σ(0) • F(0) = 0 • F(0) = 0`. -/
 noncomputable def frob_zero : Path (FC.frobenius FC.zero) FC.zero :=
   Path.trans (congrArg FC.frobenius (Path.symm (FC.zero_smul FC.zero)))
@@ -827,7 +560,7 @@ noncomputable def frob_zero : Path (FC.frobenius FC.zero) FC.zero :=
           (Path.stepChain (map_zero FC.sigma)))
         (FC.zero_smul _)))
 
-/-- The unit F-crystal: the base ring with its Frobenius. -/
+/-- The unit F-crystal: the base ring with the endomorphism `σ`. -/
 noncomputable def unit (σ : R →+* R) : FCrystal R where
   module := R
   add := (· + ·)
@@ -846,21 +579,6 @@ noncomputable def unit (σ : R →+* R) : FCrystal R where
   add_smul := fun r s a => Path.stepChain (_root_.add_mul r s a)
   smul_add := fun r a b => Path.stepChain (_root_.mul_add r a b)
 
-noncomputable def add_four_assoc (a b c d : FC.module) :
-    Path (FC.add (FC.add (FC.add a b) c) d)
-         (FC.add a (FC.add b (FC.add c d))) :=
-  Path.trans (FC.add_assoc (FC.add a b) c d)
-             (FC.add_assoc a b (FC.add c d))
-
-noncomputable def zero_neutral_both (a : FC.module) :
-    Path (FC.add (FC.add FC.zero a) FC.zero) a :=
-  Path.trans (FC.add_zero (FC.add FC.zero a)) (FC.zero_add a)
-
-/-- Frobenius of sum with zero. -/
-noncomputable def frob_add_zero (a : FC.module) :
-    Path (FC.frobenius (FC.add a FC.zero)) (FC.frobenius a) :=
-  congrArg FC.frobenius (FC.add_zero a)
-
 /-- Frobenius distributes over triple sum. -/
 noncomputable def frob_triple_add (a b c : FC.module) :
     Path (FC.frobenius (FC.add (FC.add a b) c))
@@ -871,47 +589,10 @@ noncomputable def frob_triple_add (a b c : FC.module) :
 
 end FCrystal
 
-/-! ## F-Isocrystals and Newton Polygons -/
-
-/-- An F-isocrystal with slopes. -/
-structure FIsocrystal (K : Type u) where
-  space : Type u
-  add : space → space → space
-  zero : space
-  frobenius : space → space
-  slope : space → Int  -- simplified: single slope
-  add_assoc : ∀ a b c, Path (add (add a b) c) (add a (add b c))
-  add_zero : ∀ a, Path (add a zero) a
-  zero_add : ∀ a, Path (add zero a) a
-  frob_additive : ∀ a b, Path (frobenius (add a b)) (add (frobenius a) (frobenius b))
-
-namespace FIsocrystal
-
-variable {K : Type u} (FI : FIsocrystal K)
-
-noncomputable def add_assoc_eq (a b c : FI.space) :
-    FI.add (FI.add a b) c = FI.add a (FI.add b c) :=
-  (FI.add_assoc a b c).toEq
-
-noncomputable def frob_additive_eq (a b : FI.space) :
-    FI.frobenius (FI.add a b) = FI.add (FI.frobenius a) (FI.frobenius b) :=
-  (FI.frob_additive a b).toEq
-
-noncomputable def frob_add_zero (a : FI.space) :
-    Path (FI.frobenius (FI.add a FI.zero)) (FI.frobenius a) :=
-  congrArg FI.frobenius (FI.add_zero a)
-
-noncomputable def add_four_assoc (a b c d : FI.space) :
-    Path (FI.add (FI.add (FI.add a b) c) d)
-         (FI.add a (FI.add b (FI.add c d))) :=
-  Path.trans (FI.add_assoc (FI.add a b) c d)
-             (FI.add_assoc a b (FI.add c d))
-
-end FIsocrystal
-
 /-! ## Dieudonné Modules -/
 
-/-- The operators of a Dieudonné module: additive maps `F` and `V` with `F V = V F = p`.
+/-- The operators of a Dieudonné module: an abelian group with additive maps `F` and `V`
+with `F V = V F = p`.
 The action of the Witt vectors of `k`, and the semilinearity of `F` and `V` over it, are not
 recorded. -/
 structure DieudonneModule (k : Type u) where
@@ -920,9 +601,12 @@ structure DieudonneModule (k : Type u) where
   module : Type u
   add : module → module → module
   zero : module
+  neg : module → module
   frobenius : module → module   -- F operator
   verschiebung : module → module -- V operator
   add_assoc : ∀ a b c, Path (add (add a b) c) (add a (add b c))
+  add_comm : ∀ a b, Path (add a b) (add b a)
+  neg_add : ∀ a, Path (add (neg a) a) zero
   add_zero : ∀ a, Path (add a zero) a
   zero_add : ∀ a, Path (add zero a) a
   frob_additive : ∀ a b, Path (frobenius (add a b)) (add (frobenius a) (frobenius b))
@@ -938,16 +622,6 @@ variable {k : Type u} (DM : DieudonneModule k)
 
 /-- Multiplication by `p`. -/
 def timesP (x : DM.module) : DM.module := natMul DM.add DM.zero DM.p x
-
-noncomputable def add_assoc_eq (a b c : DM.module) :
-    DM.add (DM.add a b) c = DM.add a (DM.add b c) :=
-  (DM.add_assoc a b c).toEq
-
-theorem fv_relation_eq (x : DM.module) : DM.frobenius (DM.verschiebung x) = DM.timesP x :=
-  (DM.fv_relation x).toEq
-
-theorem vf_relation_eq (x : DM.module) : DM.verschiebung (DM.frobenius x) = DM.timesP x :=
-  (DM.vf_relation x).toEq
 
 noncomputable def fv_twice (x : DM.module) :
     Path (DM.frobenius (DM.verschiebung (DM.frobenius (DM.verschiebung x))))
@@ -970,32 +644,6 @@ noncomputable def fvfv_triple (x : DM.module) :
   Path.trans
     (congrArg (fun y => DM.frobenius (DM.verschiebung y)) (DM.fv_twice x))
     (DM.fv_relation _)
-
-noncomputable def frob_additive_eq (a b : DM.module) :
-    DM.frobenius (DM.add a b) = DM.add (DM.frobenius a) (DM.frobenius b) :=
-  (DM.frob_additive a b).toEq
-
-noncomputable def versch_additive_eq (a b : DM.module) :
-    DM.verschiebung (DM.add a b) = DM.add (DM.verschiebung a) (DM.verschiebung b) :=
-  (DM.versch_additive a b).toEq
-
-noncomputable def frob_add_zero (a : DM.module) :
-    Path (DM.frobenius (DM.add a DM.zero)) (DM.frobenius a) :=
-  congrArg DM.frobenius (DM.add_zero a)
-
-noncomputable def versch_add_zero (a : DM.module) :
-    Path (DM.verschiebung (DM.add a DM.zero)) (DM.verschiebung a) :=
-  congrArg DM.verschiebung (DM.add_zero a)
-
-noncomputable def add_four_assoc (a b c d : DM.module) :
-    Path (DM.add (DM.add (DM.add a b) c) d)
-         (DM.add a (DM.add b (DM.add c d))) :=
-  Path.trans (DM.add_assoc (DM.add a b) c d)
-             (DM.add_assoc a b (DM.add c d))
-
-noncomputable def zero_neutral_both (a : DM.module) :
-    Path (DM.add (DM.add DM.zero a) DM.zero) a :=
-  Path.trans (DM.add_zero (DM.add DM.zero a)) (DM.zero_add a)
 
 /-- Frobenius distributes over triple sum. -/
 noncomputable def frob_triple_add (a b c : DM.module) :
@@ -1023,9 +671,12 @@ noncomputable def wittModule (p : Nat) [Fact p.Prime] (k : Type u) [CommRing k] 
   module := WittVector p k
   add := (· + ·)
   zero := 0
+  neg := Neg.neg
   frobenius := WittVector.frobenius
   verschiebung := WittVector.verschiebung
   add_assoc := fun a b c => Path.stepChain (_root_.add_assoc a b c)
+  add_comm := fun a b => Path.stepChain (_root_.add_comm a b)
+  neg_add := fun a => Path.stepChain (neg_add_cancel a)
   add_zero := fun a => Path.stepChain (_root_.add_zero a)
   zero_add := fun a => Path.stepChain (_root_.zero_add a)
   frob_additive := fun a b => Path.stepChain (map_add _ a b)
@@ -1078,43 +729,6 @@ variable {k : Type u} (WV : WittVectors k)
 
 /-- Multiplication by `p`. -/
 def timesP (x : WV.witt) : WV.witt := natMul WV.add WV.zero WV.p x
-
-noncomputable def add_assoc_eq (a b c : WV.witt) :
-    WV.add (WV.add a b) c = WV.add a (WV.add b c) :=
-  (WV.add_assoc a b c).toEq
-
-noncomputable def mul_assoc_eq (a b c : WV.witt) :
-    WV.mul (WV.mul a b) c = WV.mul a (WV.mul b c) :=
-  (WV.mul_assoc a b c).toEq
-
-theorem add_comm_eq (a b : WV.witt) : WV.add a b = WV.add b a :=
-  (WV.add_comm a b).toEq
-
-theorem mul_comm_eq (a b : WV.witt) : WV.mul a b = WV.mul b a :=
-  (WV.mul_comm a b).toEq
-
-theorem fv_witt_eq (x : WV.witt) : WV.frobenius (WV.verschiebung x) = WV.timesP x :=
-  (WV.fv_witt x).toEq
-
-noncomputable def add_four_assoc (a b c d : WV.witt) :
-    Path (WV.add (WV.add (WV.add a b) c) d)
-         (WV.add a (WV.add b (WV.add c d))) :=
-  Path.trans (WV.add_assoc (WV.add a b) c d)
-             (WV.add_assoc a b (WV.add c d))
-
-noncomputable def mul_four_assoc (a b c d : WV.witt) :
-    Path (WV.mul (WV.mul (WV.mul a b) c) d)
-         (WV.mul a (WV.mul b (WV.mul c d))) :=
-  Path.trans (WV.mul_assoc (WV.mul a b) c d)
-             (WV.mul_assoc a b (WV.mul c d))
-
-noncomputable def zero_neutral_both (a : WV.witt) :
-    Path (WV.add (WV.add WV.zero a) WV.zero) a :=
-  Path.trans (WV.add_zero (WV.add WV.zero a)) (WV.zero_add a)
-
-noncomputable def one_neutral_both (a : WV.witt) :
-    Path (WV.mul (WV.mul WV.one a) WV.one) a :=
-  Path.trans (WV.mul_one (WV.mul WV.one a)) (WV.one_mul a)
 
 noncomputable def fv_twice (x : WV.witt) :
     Path (WV.frobenius (WV.verschiebung (WV.frobenius (WV.verschiebung x))))
