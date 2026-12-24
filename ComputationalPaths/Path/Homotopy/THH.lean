@@ -1,43 +1,35 @@
 /-
-# Topological Hochschild Homology (THH)
+# TR and TC in degree zero
 
-This module formalizes topological Hochschild homology and related invariants
-in the computational paths framework. THH is the homotopy-theoretic analogue
-of Hochschild homology.
+The degree-zero part of the TR tower, as a tower of commutative groups with
+restriction, Frobenius and Verschiebung maps, and its topological cyclic
+homology: the compatible sequences fixed by both restriction and Frobenius.
 
-## Mathematical Background
+The example is the field with `p` elements, where level `n` is `ℤ/pⁿ⁺¹`. There
+`FV = p`, so `FV` is not the identity, and every integer gives an element of TC,
+different integers giving different ones.
 
-For a ring spectrum A, topological Hochschild homology THH(A) is defined as
-the geometric realization of the cyclic bar construction.
+These towers come from topological Hochschild homology, which is motivation
+only here: neither ring spectra nor THH is defined.
 
-Key related invariants:
-- TC (topological cyclic homology): homotopy fixed points of the cyclotomic structure
-- TR: iterated fixed points
-- Bokstedt periodicity: THH(F_p) = F_p[sigma] with |sigma| = 2
-
-## Key Results
+## Key results
 
 | Definition/Theorem | Description |
 |-------------------|-------------|
-| `RingSpectrum` | Ring spectrum with multiplicative structure |
-| `CyclicBarData` | Cyclic bar construction skeleton |
-| `THHData` | THH with cyclic structure |
-| `CyclotomicData` | Cyclotomic structure on THH |
-| `TRData` | Iterated fixed-point TR construction, a tower of commutative groups |
-| `TCData` | Topological cyclic homology |
-| `BokstedtPeriodicity` | Bokstedt periodicity structure |
-| `finiteFieldTR` | TR in degree 0 of the field with p elements: ℤ/pⁿ⁺¹ |
-| `finiteFieldTR_frobenius_verschiebung_ne` | there F(V x) is p x, not x |
+| `TRData` | A TR tower in degree zero |
+| `TRData.multiple_eq_zero_of_fv` | `FV x = x` forces `(p - 1) x = 0` |
+| `TC` | Compatible sequences with `R x = x` and `F x = x` |
+| `finiteFieldTR` | The tower of the field with `p` elements |
+| `finiteFieldTR_frobenius_verschiebung_ne` | There `F (V x)` is `p x`, not `x` |
+| `finiteFieldTC_injective` | The integers embed in its TC |
 
 ## References
 
-- Bokstedt, "Topological Hochschild homology"
 - Hesselholt-Madsen, "On the K-theory of finite algebras over Witt vectors"
 - Nikolaus-Scholze, "On topological cyclic homology"
 -/
 
-import ComputationalPaths.Path.Homotopy.StableHomotopy
-import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Basic.Core
 import Mathlib.Data.ZMod.Basic
 
 namespace ComputationalPaths
@@ -45,85 +37,9 @@ namespace Path
 namespace Homotopy
 namespace THH
 
-open StableHomotopy SuspensionLoop
-
 universe u
 
-/-! ## Ring Spectra -/
-
-/-- A ring spectrum: a spectrum with multiplicative structure. -/
-structure RingSpectrum.{u_1} extends Spectrum.{u_1} where
-  /-- Unit map at each level. -/
-  unitLevel : (n : Nat) → (toSpectrum.level n).carrier → (toSpectrum.level n).carrier
-  /-- Multiplication at each level. -/
-  mulLevel : (n : Nat) → (toSpectrum.level n).carrier → (toSpectrum.level n).carrier →
-    (toSpectrum.level n).carrier
-  /-- Unit is left identity (Path-witnessed). -/
-  mul_unit_left : (n : Nat) → (x : (toSpectrum.level n).carrier) →
-    Path (mulLevel n (unitLevel n x) x) x
-  /-- Unit is right identity (Path-witnessed). -/
-  mul_unit_right : (n : Nat) → (x : (toSpectrum.level n).carrier) →
-    Path (mulLevel n x (unitLevel n x)) x
-
-/-- A commutative ring spectrum. -/
-structure CommRingSpectrum.{u_1} extends RingSpectrum.{u_1} where
-  /-- Commutativity (Path-witnessed). -/
-  mul_comm : (n : Nat) → (x y : (toRingSpectrum.toSpectrum.level n).carrier) →
-    Path (toRingSpectrum.mulLevel n x y) (toRingSpectrum.mulLevel n y x)
-
-/-! ## Cyclic Bar Construction -/
-
-/-- Cyclic bar construction data for a ring spectrum. -/
-structure CyclicBarData (A : RingSpectrum) where
-  /-- Simplicial levels. -/
-  level : (n : Nat) → Type u
-  /-- Face maps. -/
-  face : (n : Nat) → Fin (n + 2) → level (n + 1) → level n
-  /-- Degeneracy maps. -/
-  degen : (n : Nat) → Fin (n + 1) → level n → level (n + 1)
-  /-- Cyclic operator t_n of order n+1. -/
-  cyclic : (n : Nat) → level n → level n
-
-/-! ## Topological Hochschild Homology -/
-
-/-- THH data: the geometric realization of the cyclic bar construction,
-    together with the S1-action inherited from the cyclic structure. -/
-structure THHData.{u_1, u_2} (A : RingSpectrum.{u_1}) where
-  /-- The underlying type (geometric realization). -/
-  carrier : Type u
-  /-- The cyclic bar construction it arises from. -/
-  bar : CyclicBarData.{u_2, _} A
-  /-- S1-action on the carrier (cyclic rotation). -/
-  circleAction : carrier → carrier
-
-/-! ## Cyclotomic Structure -/
-
-/-- Fixed-point data for a cyclic group action. -/
-structure FixedPointData where
-  /-- The ambient type. -/
-  ambient : Type u
-  /-- The fixed-point subtype. -/
-  fixed : Type u
-  /-- Inclusion of fixed points. -/
-  inclusion : fixed → ambient
-  /-- Inclusion is injective (Path-witnessed). -/
-  inclusion_inj : ∀ x y : fixed,
-    Path (inclusion x) (inclusion y) → Path x y
-
-/-- Cyclotomic structure on THH data. -/
-structure CyclotomicData.{u_1, u_2, u_3, u_4} (A : RingSpectrum.{u_1}) extends THHData.{u_2, _, u_3} A where
-  /-- Prime for the cyclotomic structure. -/
-  prime : Nat
-  /-- Primality witness. -/
-  prime_pos : prime > 1
-  /-- C_{p^n}-fixed points of THH. -/
-  fixedPoints : (n : Nat) → FixedPointData.{u_4}
-  /-- Frobenius map. -/
-  frobenius : (n : Nat) → (fixedPoints (n + 1)).fixed → (fixedPoints n).fixed
-  /-- Restriction map. -/
-  restriction : (n : Nat) → (fixedPoints (n + 1)).fixed → (fixedPoints n).fixed
-
-/-! ## TR: Iterated Fixed Points -/
+/-! ## TR towers -/
 
 /-- The sum of `m` copies of `x`, for an addition `add` with neutral element
 `zero`. -/
@@ -131,9 +47,10 @@ def multiple {X : Type u} (zero : X) (add : X → X → X) : Nat → X → X
   | 0, _ => zero
   | m + 1, x => add (multiple zero add m x) x
 
-/-- TR^n(A; p): the levels of the TR tower.  Each level is a commutative group, and the
-three maps between the levels are additive. -/
-structure TRData (A : RingSpectrum) where
+/-- A TR tower in degree zero: at each level a commutative group, with additive
+maps `R`, `F` and `V` between consecutive levels satisfying `FV = p`, `RF = FR`
+and `RV = VR`. -/
+structure TRData where
   /-- The prime. -/
   prime : Nat
   /-- It is a prime number. -/
@@ -174,14 +91,22 @@ structure TRData (A : RingSpectrum) where
   /-- FV = p: the composite is the sum of `p` copies. -/
   fv_relation : (n : Nat) → (x : level n) →
     Path (frobenius n (verschiebung n x)) (multiple (zero n) (add n) prime x)
+  /-- Restriction and Frobenius commute. -/
+  restriction_frobenius : (n : Nat) → (x : level (n + 1 + 1)) →
+    Path (restriction n (frobenius (n + 1) x))
+      (frobenius n (restriction (n + 1) x))
+  /-- Restriction and Verschiebung commute. -/
+  restriction_verschiebung : (n : Nat) → (x : level (n + 1)) →
+    Path (restriction (n + 1) (verschiebung (n + 1) x))
+      (verschiebung n (restriction n x))
 
 /-- The prime of a TR tower is greater than 1. -/
-theorem TRData.prime_pos {A : RingSpectrum} (T : TRData A) : T.prime > 1 :=
+theorem TRData.prime_pos (T : TRData) : T.prime > 1 :=
   T.isPrime.one_lt
 
 /-- `FV` is the identity on a level only if `p - 1` kills that level: if `F(V x) = x`,
 then the sum of `p - 1` copies of `x` is zero. -/
-theorem TRData.multiple_eq_zero_of_fv {A : RingSpectrum} (T : TRData A) (n : Nat)
+theorem TRData.multiple_eq_zero_of_fv (T : TRData) (n : Nat)
     (x : T.level n) (h : T.frobenius n (T.verschiebung n x) = x) :
     multiple (T.zero n) (T.add n) (T.prime - 1) x = T.zero n := by
   have hp : T.prime = T.prime - 1 + 1 :=
@@ -224,8 +149,7 @@ theorem mul_mod_pow_succ (n a : Nat) :
 /-- The degree-zero part of the TR tower of the field with `p` elements, `p` prime.  Level `n`
 is the ring of Witt vectors of length `n + 1`, which is ℤ/pⁿ⁺¹.  Restriction and
 Frobenius are both reduction, and the Verschiebung is multiplication by `p`. -/
-noncomputable def finiteFieldTR (A : RingSpectrum) (hp : Nat.Prime p) :
-    TRData.{_, 0} A where
+noncomputable def finiteFieldTR (hp : Nat.Prime p) : TRData.{0} where
   prime := p
   isPrime := hp
   level := fun n => ZMod (p ^ (n + 1))
@@ -253,136 +177,73 @@ noncomputable def finiteFieldTR (A : RingSpectrum) (hp : Nat.Prime p) :
       ⟨Nat.pos_iff_ne_zero.mp (Nat.pow_pos hp.pos)⟩
     have hd : p ^ (n + 1) ∣ p ^ (n + 1 + 1) := Nat.pow_dvd_pow p (Nat.le_succ _)
     rw [multiple_zmod, ZMod.cast_natCast hd, Nat.cast_mul, ZMod.natCast_zmod_val])
+  restriction_frobenius := fun _ _ => Path.refl _
+  restriction_verschiebung := fun n x => Path.stepChain (by
+    have : NeZero (p ^ (n + 1)) :=
+      ⟨Nat.pos_iff_ne_zero.mp (Nat.pow_pos hp.pos)⟩
+    have : NeZero (p ^ (n + 1 + 1)) :=
+      ⟨Nat.pos_iff_ne_zero.mp (Nat.pow_pos hp.pos)⟩
+    have hd : p ^ (n + 1 + 1) ∣ p ^ (n + 1 + 1 + 1) :=
+      Nat.pow_dvd_pow p (Nat.le_succ _)
+    have hv : (ZMod.cast x : ZMod (p ^ (n + 1))).val = x.val % p ^ (n + 1) := by
+      rw [ZMod.cast_eq_val, ZMod.val_natCast]
+    rw [ZMod.cast_natCast hd, ZMod.natCast_eq_natCast_iff', hv,
+      mul_mod_pow_succ])
 
 /-- At the prime 2, F(V 1) = 2 in ℤ/4. -/
-noncomputable def finiteFieldTR_two (A : RingSpectrum) :
-    Path ((finiteFieldTR 2 A Nat.prime_two).frobenius 1
-        ((finiteFieldTR 2 A Nat.prime_two).verschiebung 1 (1 : ZMod 4)))
+noncomputable def finiteFieldTR_two :
+    Path ((finiteFieldTR 2 Nat.prime_two).frobenius 1
+        ((finiteFieldTR 2 Nat.prime_two).verschiebung 1 (1 : ZMod 4)))
       (2 : ZMod 4) :=
-  Path.trans ((finiteFieldTR 2 A Nat.prime_two).fv_relation 1 (1 : ZMod 4))
+  Path.trans ((finiteFieldTR 2 Nat.prime_two).fv_relation 1 (1 : ZMod 4))
     (Path.stepChain (by
       show multiple (0 : ZMod 4) (fun x y => x + y) 2 1 = 2
       decide))
 
 /-- So the composite FV is not the identity. -/
-theorem finiteFieldTR_frobenius_verschiebung_ne (A : RingSpectrum) :
-    (finiteFieldTR 2 A Nat.prime_two).frobenius 1
-        ((finiteFieldTR 2 A Nat.prime_two).verschiebung 1 (1 : ZMod 4)) ≠ (1 : ZMod 4) := by
+theorem finiteFieldTR_frobenius_verschiebung_ne :
+    (finiteFieldTR 2 Nat.prime_two).frobenius 1
+        ((finiteFieldTR 2 Nat.prime_two).verschiebung 1 (1 : ZMod 4)) ≠ (1 : ZMod 4) := by
   intro h
-  have h2 : (2 : ZMod 4) = 1 := (finiteFieldTR_two A).toEq.symm.trans h
+  have h2 : (2 : ZMod 4) = 1 := finiteFieldTR_two.toEq.symm.trans h
   revert h2
   decide
 
+/-! ## TC in degree zero -/
+
+/-- TC in degree zero: the sequences `x n` in level `n` with `R (x (n+1)) = x n`
+and `F (x (n+1)) = x n`. -/
+def TC (T : TRData.{u}) : Type u :=
+  { x : (n : Nat) → T.level n //
+    (∀ n, T.restriction n (x (n + 1)) = x n) ∧
+      ∀ n, T.frobenius n (x (n + 1)) = x n }
+
+/-- The element of TC of the field with `p` elements given by an integer. The
+whole group is the `p`-adic integers; that is not proved here. -/
+noncomputable def finiteFieldTC (hp : Nat.Prime p) (m : ℤ) :
+    TC (finiteFieldTR p hp) :=
+  ⟨fun n => (m : ZMod (p ^ (n + 1))),
+    have compatible : ∀ n, (ZMod.cast (m : ZMod (p ^ (n + 1 + 1))) :
+        ZMod (p ^ (n + 1))) = (m : ZMod (p ^ (n + 1))) := fun n =>
+      ZMod.cast_intCast (Nat.pow_dvd_pow p (Nat.le_succ (n + 1))) m
+    ⟨compatible, compatible⟩⟩
+
+/-- Different integers give different elements. -/
+theorem finiteFieldTC_injective (hp : Nat.Prime p) :
+    Function.Injective (finiteFieldTC p hp) := by
+  intro a b h
+  have level : ∀ n, ((p ^ (n + 1) : ℕ) : ℤ) ∣ b - a := fun n => by
+    have hn : (a : ZMod (p ^ (n + 1))) = (b : ZMod (p ^ (n + 1))) :=
+      _root_.congrFun (_root_.congrArg Subtype.val h) n
+    exact (ZMod.intCast_eq_intCast_iff_dvd_sub a b _).mp hn
+  have big : (b - a).natAbs < p ^ ((b - a).natAbs + 1) :=
+    Nat.lt_trans (Nat.lt_succ_self _) (Nat.lt_pow_self hp.one_lt)
+  have zero : b - a = 0 :=
+    Int.eq_zero_of_dvd_of_natAbs_lt_natAbs (level (b - a).natAbs)
+      (by simpa using big)
+  omega
+
 end FiniteField
-
-/-! ## TC: Topological Cyclic Homology -/
-
-/-- TC(A) as the homotopy equalizer of R and F on TR. -/
-structure TCData.{u_1, u_2} (A : RingSpectrum.{u_1}) where
-  /-- The underlying TR data. -/
-  tr : TRData.{u_2, _} A
-  /-- TC as the equalizer type. -/
-  carrier : Type u
-  /-- Projection to each TR level. -/
-  project : (n : Nat) → carrier → tr.level n
-  /-- The equalizer condition (Path-witnessed). -/
-  equalizer : (n : Nat) → (x : carrier) →
-    Path (tr.restriction n (project (n + 1) x))
-         (tr.frobenius n (project (n + 1) x))
-
-/-- TC is a sub-structure of TR^1. -/
-noncomputable def tc_to_tr1 {A : RingSpectrum} (T : TCData A) : T.carrier → T.tr.level 1 :=
-  T.project 1
-
-/-- The equalizer condition at level 0. -/
-noncomputable def tc_equalizer_zero {A : RingSpectrum} (T : TCData A) :
-    ∀ x : T.carrier,
-      Path (T.tr.restriction 0 (T.project 1 x))
-           (T.tr.frobenius 0 (T.project 1 x)) :=
-  T.equalizer 0
-
-/-! ## Bokstedt Periodicity -/
-
-/-- Graded ring structure (modeling polynomial rings). -/
-structure GradedRing where
-  /-- Elements at each degree. -/
-  degree : Nat → Type u
-  /-- Zero at each degree. -/
-  zero : (n : Nat) → degree n
-  /-- Addition at each degree. -/
-  add : (n : Nat) → degree n → degree n → degree n
-  /-- Unit in degree 0. -/
-  one : degree 0
-
-/-- Polynomial ring on a single generator of degree d. -/
-structure PolynomialGenerator.{u_1} (d : Nat) where
-  /-- The graded ring. -/
-  ring : GradedRing.{u_1}
-  /-- The generator in degree d. -/
-  generator : ring.degree d
-
-/-- Bokstedt periodicity: THH(F_p) is a polynomial algebra on sigma in degree 2. -/
-structure BokstedtPeriodicity.{u_1} where
-  /-- The prime p. -/
-  prime : Nat
-  /-- Primality. -/
-  prime_pos : prime > 1
-  /-- THH homotopy groups form a graded ring. -/
-  thhGroups : GradedRing.{u_1}
-  /-- The periodicity generator sigma in degree 2. -/
-  sigma : thhGroups.degree 2
-  /-- The graded ring is a polynomial ring on sigma. -/
-  isPoly : PolynomialGenerator 2
-  /-- The polynomial ring is the THH ring. -/
-  poly_ring_eq : isPoly.ring = thhGroups
-
-/-- Bokstedt periodicity implies odd-degree groups are trivial. -/
-structure BokstedtEvenConcentration (B : BokstedtPeriodicity) where
-  /-- Odd-degree groups are trivial. -/
-  odd_trivial : (k : Nat) → (x : B.thhGroups.degree (2 * k + 1)) →
-    Path x (B.thhGroups.zero (2 * k + 1))
-
-/-! ## THH and Hochschild Homology Comparison -/
-
-/-- Linearization map from THH to Hochschild homology. -/
-structure LinearizationMap where
-  /-- Source: THH groups. -/
-  thhGroups : (n : Nat) → Type u
-  /-- Target: Hochschild homology groups. -/
-  hhGroups : (n : Nat) → Type u
-  /-- The linearization map. -/
-  linearize : (n : Nat) → thhGroups n → hhGroups n
-  /-- Linearization is surjective in degree 0. -/
-  surj_zero : ∀ y : hhGroups 0, ∃ x : thhGroups 0, Nonempty (Path (linearize 0 x) y)
-
-/-- For a discrete ring, linearization is an equivalence in degree 0. -/
-structure LinearizationEquivZero.{u_1} extends LinearizationMap.{u_1} where
-  /-- Inverse in degree 0. -/
-  inv_zero : hhGroups 0 → thhGroups 0
-  /-- Right inverse. -/
-  right_inv : ∀ y : hhGroups 0, Path (linearize 0 (inv_zero y)) y
-  /-- Left inverse. -/
-  left_inv : ∀ x : thhGroups 0, Path (inv_zero (linearize 0 x)) x
-
-/-! ## Trace Maps -/
-
-/-- The Dennis trace map from K-theory to THH. -/
-structure DennisTrace (A : RingSpectrum) where
-  /-- K-theory groups. -/
-  kGroups : (n : Nat) → Type u
-  /-- THH groups. -/
-  thhGroups : (n : Nat) → Type u
-  /-- The trace map. -/
-  trace : (n : Nat) → kGroups n → thhGroups n
-
-/-- The cyclotomic trace refines the Dennis trace to land in TC. -/
-structure CyclotomicTrace.{u_1, u_2} (A : RingSpectrum.{u_1}) extends DennisTrace.{u_2, _} A where
-  /-- TC groups. -/
-  tcGroups : (n : Nat) → Type u
-  /-- The cyclotomic trace. -/
-  cyclotomicTrace : (n : Nat) → kGroups n → tcGroups n
-  /-- Projection from TC to THH. -/
-  tcToThh : (n : Nat) → tcGroups n → thhGroups n
 
 end THH
 end Homotopy
