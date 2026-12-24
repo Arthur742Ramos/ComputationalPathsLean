@@ -6,7 +6,6 @@ import ComputationalPaths.Path.Computation.MarkovPaths
 import ComputationalPaths.Path.Computation.AutomataPaths
 import ComputationalPaths.Path.Computation.CodingPaths
 import ComputationalPaths.Path.Computation.CompilerPaths
-import ComputationalPaths.Path.Computation.DatabasePaths
 import ComputationalPaths.Path.Computation.DenotationalPaths
 import ComputationalPaths.Path.Computation.EventStructurePaths
 import ComputationalPaths.Path.Computation.ProcessConversion

@@ -9,14 +9,12 @@ import ComputationalPaths.Path.Algebra.InfinityCosmoPaths
 import ComputationalPaths.Path.Algebra.AInfinityAlgebra
 import ComputationalPaths.Path.Algebra.AbelianCategoryPaths
 import ComputationalPaths.Path.Algebra.Abelianization
-import ComputationalPaths.Path.Algebra.AffinePaths
 import ComputationalPaths.Path.Algebra.AlgebraicKTheoryPaths
 import ComputationalPaths.Path.Algebra.AlgebraicTheoriesDeep
 import ComputationalPaths.Path.Algebra.ArrangementsPaths
 import ComputationalPaths.Path.Algebra.BarComplex
 import ComputationalPaths.Path.Algebra.BouquetFreeGroupOps
 import ComputationalPaths.Path.Algebra.BraidGroups
-import ComputationalPaths.Path.Algebra.CategoricalRewritingDeep
 import ComputationalPaths.Path.Algebra.CategoryO
 import ComputationalPaths.Path.Algebra.CayleyGraphPaths
 import ComputationalPaths.Path.Algebra.CentralExtensions
@@ -45,7 +43,6 @@ import ComputationalPaths.Path.Algebra.GrothendieckDuality
 import ComputationalPaths.Path.Algebra.GroupActionOps
 import ComputationalPaths.Path.Algebra.GroupComplex
 import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Algebra.HomCommAlgDeep
 import ComputationalPaths.Path.Algebra.HomotopicalAlgebra
 import ComputationalPaths.Path.Algebra.KTheory
 import ComputationalPaths.Path.Algebra.LieAlgebraCohomology
@@ -57,13 +54,10 @@ import ComputationalPaths.Path.Algebra.ModalLogicDeep
 import ComputationalPaths.Path.Algebra.ModelCategories
 import ComputationalPaths.Path.Algebra.ModelCategory
 import ComputationalPaths.Path.Algebra.ModularLatticeDeep
-import ComputationalPaths.Path.Algebra.MonoidPathPaths
 import ComputationalPaths.Path.Algebra.MotivicHomotopy
 import ComputationalPaths.Path.Algebra.NielsenSchreier
 import ComputationalPaths.Path.Algebra.NoncommutativeGeom
 import ComputationalPaths.Path.Algebra.RealStructuresQuantization
-import ComputationalPaths.Path.Algebra.NumberTheoryDeep
-import ComputationalPaths.Path.Algebra.OperadCompositionDeep
 import ComputationalPaths.Path.Algebra.OperadPaths
 import ComputationalPaths.Path.Algebra.OperadTheory
 import ComputationalPaths.Path.Algebra.PetriNetRewritingDeep
@@ -82,7 +76,6 @@ import ComputationalPaths.Path.Algebra.StabilityTheorem
 import ComputationalPaths.Path.Algebra.SteenrodAlgebra
 import ComputationalPaths.Path.Algebra.SteenrodOperations
 import ComputationalPaths.Path.Algebra.SteinbergGroup
-import ComputationalPaths.Path.Algebra.StringDiagramDeep
 import ComputationalPaths.Path.Algebra.TorFunctor
 import ComputationalPaths.Path.Algebra.TorsionTheory
 import ComputationalPaths.Path.Algebra.TypeTheorySyntaxDeep

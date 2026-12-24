@@ -189,8 +189,8 @@ ComputationalPathsLean/
 The companion developments are the other folders of `ComputationalPaths/`:
 `Adjunction`, `AlgebraicGeometry`, `Arithmetic`, `Birational`,
 `CategoricalLogic`, `Categorification`, `Chromatic`, `Cluster`, `Cobordism`,
-`Coherence`, `Comparison`, `CoveringSpace`, `Crystalline`, `CwF`,
-`Deformation`, `DerivedCategories`, `Descent`, `Equivalence`,
+`Coherence`, `Comparison`, `Crystalline`, `CwF`,
+`Deformation`, `Descent`, `Equivalence`,
 `Etale`, `Examples`, `Factorization`, `Floer`, `GIT`,
 `GeometricSatake`, `HigherCategory`, `Hodge`, `Homological`,
 `HomologicalStability`, `Intersection`, `KacMoody`, `LieAlgebra`,
