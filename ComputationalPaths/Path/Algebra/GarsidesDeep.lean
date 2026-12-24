@@ -14,6 +14,11 @@ relations, and what follows from it.
   Garside word, and for two generators `σ₀σ₀` is not simple.
 
 Generators are numbered from 0.
+
+## References
+
+- Garside, "The braid group and other groups" (1969)
+- Dehornoy et al., "Foundations of Garside Theory" (2015)
 -/
 
 import ComputationalPaths.Path.Algebra.BraidGroups
