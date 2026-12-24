@@ -25,7 +25,6 @@ the `RwEq` rewrite combinators (`rweq_tt`, `rweq_cmpA_*`, `rweq_ss`,
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths
 namespace Path
@@ -275,113 +274,6 @@ noncomputable def functorRwCell {C : Type u} (f : A → C) {p q : OneCell a b}
     (α : RwCell p q) :
     RwCell (functorOneCell f p) (functorOneCell f q) :=
   rweq_congrArg_of_rweq f α
-
-/-! ## Concrete instances over `Nat` (genuine multi-step rewrites)
-
-These turn the *arithmetic* of concrete data into genuine computational paths,
-each a real rewrite trace witnessed by an arithmetic law, never a `True`
-placeholder or a reflexive stub.  They are reused below to build multi-step
-`Path.trans` chains and non-decorative `RwEq` coherences over explicit
-numbers. -/
-
-/-- Reassociation 1-cell `(a+b)+c ⤳ a+(b+c)`, a genuine single step. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Inner commutation `a+(b+c) ⤳ a+(c+b)` by congruence in the right argument. -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- Commutation 1-cell `a+b ⤳ b+a`, a genuine single step. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- A genuine **two-step** 1-cell `(a+b)+c ⤳ a+(c+b)`: reassociate, then commute
-the inner pair.  The trace has length two — not a reflexive path. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- A genuine **three-step** 1-cell `(a+b)+c ⤳ (c+b)+a`: the two-step path
-followed by an outer commutation. -/
-noncomputable def dThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (dTwoStep a b c) (dComm a (c + b))
-
-/-- The concrete two-step path cancels with its inverse — a genuine `RwEq`
-coherence (`trans_symm`) applied to a length-two trace. -/
-noncomputable def dCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- Associativity coherence on the concrete three-step composite — a genuine
-`trans_assoc` (`tt`) rewrite relating the two bracketings. -/
-noncomputable def dAssocRw (a b c : Nat) :
-    RwEq
-      (Path.trans (Path.trans (dTwoStep a b c) (dComm a (c + b)))
-        (Path.symm (dComm a (c + b))))
-      (Path.trans (dTwoStep a b c)
-        (Path.trans (dComm a (c + b)) (Path.symm (dComm a (c + b))))) :=
-  rweq_tt (dTwoStep a b c) (dComm a (c + b)) (Path.symm (dComm a (c + b)))
-
-/-! ## An example with sums of natural numbers
-
-A 1-cell between two bracketings of a sum, its composite with a commutation, and two
-2-cells: the inverse law and associativity at these 1-cells.  No law of 2-cells is
-recorded. -/
-
-/-- A 1-cell between two bracketings of `a + b + c`, a longer composite, and the 2-cells
-for the inverse law and associativity at them.  It doesn't certify a 2-groupoid: no
-equation between 2-cells is a field. -/
-structure TwoGroupoidCertificate (a b c : Nat) where
-  /-- The two-step 1-cell `(a+b)+c ⤳ a+(c+b)` (reassociate then inner-commute). -/
-  witness : Path ((a + b) + c) (a + (c + b))
-  /-- A genuine three-step composite extending the witness by a commutation. -/
-  triple : Path ((a + b) + c) ((c + b) + a)
-  /-- The composite really is the witness followed by the commutation step. -/
-  tripleEq : triple = Path.trans witness (dComm a (c + b))
-  /-- Groupoid inverse law: `witness · witness⁻¹` rewrites to `refl`. -/
-  invCancel : RwEq (Path.trans witness (Path.symm witness))
-    (Path.refl ((a + b) + c))
-  /-- Associativity rewrite on the three-step composite with an inverse tail. -/
-  reassoc : RwEq
-    (Path.trans (Path.trans witness (dComm a (c + b)))
-      (Path.symm (dComm a (c + b))))
-    (Path.trans witness
-      (Path.trans (dComm a (c + b)) (Path.symm (dComm a (c + b)))))
-
-/-- The example for three given numbers. -/
-noncomputable def TwoGroupoidCertificate.build (a b c : Nat) :
-    TwoGroupoidCertificate a b c where
-  witness := dTwoStep a b c
-  triple := dThreeStep a b c
-  tripleEq := rfl
-  invCancel := dCancel a b c
-  reassoc := dAssocRw a b c
-
-/-- The example at `a = 1, b = 2, c = 3`. -/
-noncomputable def twoGroupoidCertExample : TwoGroupoidCertificate 1 2 3 :=
-  TwoGroupoidCertificate.build 1 2 3
-
-/-- The showcase certificate's witness has concrete endpoints computing to
-`6 ⤳ 6` at `1, 2, 3` — a genuine numeric fact, not a placeholder. -/
-theorem twoGroupoidCertExample_endpoints :
-    ((1 + 2) + 3 : Nat) = 6 ∧ (1 + (3 + 2) : Nat) = 6 := ⟨rfl, rfl⟩
-
-/-- The concrete groupoid inverse-law coherence of the showcase certificate,
-available as a genuine `RwEq` on a length-two trace at the numbers `1, 2, 3`. -/
-noncomputable def twoGroupoidCertExample_invCancel :
-    RwEq
-      (Path.trans twoGroupoidCertExample.witness
-        (Path.symm twoGroupoidCertExample.witness))
-      (Path.refl ((1 + 2) + 3)) :=
-  twoGroupoidCertExample.invCancel
-
-/-- A `PathLawCertificate` (from the shared topology certificates) built on the
-same concrete two-step path, reusing the standard right-unit / inverse-cancel
-rewrite witnesses. -/
-noncomputable def twoGroupoidPathLawCert :
-    Topology.PathLawCertificate ((1 + 2) + 3 : Nat) (1 + (3 + 2)) :=
-  Topology.PathLawCertificate.ofPath (dTwoStep 1 2 3)
 
 end TwoGroupoidPaths
 end Path

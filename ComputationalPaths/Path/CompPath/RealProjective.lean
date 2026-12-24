@@ -25,9 +25,6 @@ facts about addition, applied to the counts of RPⁿ.
 | `RPnCWData` | Cell counts of RPⁿ |
 | `rpnPiOneEquivZ2` | The presented group is Z/2 for n ≥ 2 |
 | `rpnEulerChar` | Euler characteristics of projective spaces |
-| `cellReassoc` / `cellReassoc4` | `a + b + c = a + (c + b)`, and the same for four numbers, as paths in `Nat` |
-| `cellReassoc_cancel` / `cellReassoc_reassoc` | Inverse and associativity laws up to `RwEq` for these paths; nothing about RPⁿ |
-| `CellReassocCertificate` | Such a path with the two laws; `rp2CellCertificate` has the numbers `1,1,1` |
 
 ## References
 
@@ -39,7 +36,6 @@ import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.CompPath.PushoutCompPath
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Quot
-import ComputationalPaths.Path.Topology.LawCertificates
 import ComputationalPaths.Path.Homotopy.PresentedLift
 import Mathlib.Algebra.Group.Int.Defs
 import Mathlib.Algebra.Group.TypeTags.Basic
@@ -49,8 +45,6 @@ namespace Path
 namespace CompPath
 
 universe u
-
-open ComputationalPaths.Path.Topology
 
 /-! ## Z/2 encoding -/
 
@@ -485,176 +479,6 @@ theorem rp2_transport_const (D : Type) (x : D) :
 noncomputable def rp2_double_loop_refl :
     Path (z2_add (z2_add z2_one z2_one) (z2_add z2_one z2_one)) z2_zero :=
   Path.stepChain (z2_add_self (z2_add z2_one z2_one))
-
-/-! ## Sums of RP^n cell counts
-
-`RPⁿ` has one cell in every dimension `0 ≤ k ≤ n`, and sums of such counts can be
-reassociated and commuted.  The definitions below do this for arbitrary numbers, as
-explicit `Path`s.  An `RwEq` between two of them carries no information about RPⁿ, because
-`RwEq` relates all paths with the same endpoints. -/
-
-/-- Cell-count associator `(a + b) + c ⤳ a + (b + c)` — a genuine single step
-between distinct `Nat` expressions, witnessed by `Nat.add_assoc`. -/
-noncomputable def cellAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Cell-count commutator `a + b ⤳ b + a`, witnessed by `Nat.add_comm`. -/
-noncomputable def cellComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commuter `a + (b + c) ⤳ a + (c + b)` under the right summand. -/
-noncomputable def cellInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- **Two-step** cell reassociation
-`(a + b) + c ⤳ a + (b + c) ⤳ a + (c + b)`: a genuine length-two `Path.trans`
-chain over distinct `Nat` expressions. -/
-noncomputable def cellReassoc (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (cellAssoc a b c) (cellInner a b c)
-
-/-- **Three-step** cell reassociation for the `RP³` cell counts
-`(((a + b) + c) + d) ⤳ ((a + b) + (c + d)) ⤳ (a + (b + (c + d))) ⤳ (a + (b + (d + c)))`:
-a genuine length-three `Path.trans` chain. -/
-noncomputable def cellReassoc4 (a b c d : Nat) :
-    Path (((a + b) + c) + d) (a + (b + (d + c))) :=
-  Path.trans (cellAssoc (a + b) c d)
-    (Path.trans (cellAssoc a b (c + d))
-      (Path.congrArg (fun t => a + t) (cellInner b c d)))
-
-/-- The two-step reassociation cancels with its inverse, up to `RwEq`,
-via the `trans_symm` rule `rweq_cmpA_inv_right`. -/
-noncomputable def cellReassoc_cancel (a b c : Nat) :
-    RwEq (Path.trans (cellReassoc a b c) (Path.symm (cellReassoc a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (cellReassoc a b c)
-
-/-- Associativity up to `RwEq` for the composite
-`(assoc · inner) · inner⁻¹ ⤳ assoc · (inner · inner⁻¹)` via `rweq_tt`. -/
-noncomputable def cellReassoc_reassoc (a b c : Nat) :
-    RwEq
-      (Path.trans (Path.trans (cellAssoc a b c) (cellInner a b c))
-        (Path.symm (cellInner a b c)))
-      (Path.trans (cellAssoc a b c)
-        (Path.trans (cellInner a b c) (Path.symm (cellInner a b c)))) :=
-  rweq_tt (cellAssoc a b c) (cellInner a b c) (Path.symm (cellInner a b c))
-
-/-- The double inverse of the commutator is the commutator, up to `RwEq` (`rweq_ss`). -/
-noncomputable def cellComm_double_symm (a b : Nat) :
-    RwEq (Path.symm (Path.symm (cellComm a b))) (cellComm a b) :=
-  rweq_ss (cellComm a b)
-
-/-- The inverse of the cancellation `cellReassoc_cancel`, up to `RwEq`,
-via `rweq_symm_congr`. -/
-noncomputable def cellReassoc_cancel_symm (a b c : Nat) :
-    RwEq
-      (Path.symm (Path.trans (cellReassoc a b c) (Path.symm (cellReassoc a b c))))
-      (Path.symm (Path.refl ((a + b) + c))) :=
-  rweq_symm_congr (cellReassoc_cancel a b c)
-
-/-- The cancellation `cellReassoc_cancel` followed by a further loop `q` via `rweq_trans_congr_left`. -/
-noncomputable def cellReassoc_cancel_whisker (a b c : Nat)
-    (q : Path ((a + b) + c) ((a + b) + c)) :
-    RwEq
-      (Path.trans
-        (Path.trans (cellReassoc a b c) (Path.symm (cellReassoc a b c))) q)
-      (Path.trans (Path.refl ((a + b) + c)) q) :=
-  rweq_trans_congr_left q (cellReassoc_cancel a b c)
-
-/-- In the rewrite quotient the loop `route · route⁻¹` has the class of the reflexive path.  All
-loops of `Nat` have this class. -/
-theorem cellReassoc_cancel_quot (a b c : Nat) :
-    ((Quot.mk _ (Path.trans (cellReassoc a b c) (Path.symm (cellReassoc a b c)))) :
-      PathRwQuot Nat ((a + b) + c) ((a + b) + c)) =
-    Quot.mk _ (Path.refl ((a + b) + c)) :=
-  Quot.sound (rweqProp_of_rweq (cellReassoc_cancel a b c))
-
-/-! ### Euler-characteristic alternating sums over `ℤ`
-
-`χ(RPⁿ)` is the alternating sum of the cell counts.  For `RP²` this is
-`1 - 1 + 1 = 1`; reassociating and commuting these `Int` summands gives further
-genuine paths between distinct integer expressions. -/
-
-/-- Integer associator `(a + b) + c ⤳ a + (b + c)`, witnessed by `Int.add_assoc`. -/
-noncomputable def eulerAssoc (a b c : Int) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Int.add_assoc a b c)
-
-/-- Integer commutator `a + b ⤳ b + a`, witnessed by `Int.add_comm`. -/
-noncomputable def eulerComm (a b : Int) : Path (a + b) (b + a) :=
-  Path.ofEq (Int.add_comm a b)
-
-/-- Integer inner commuter `a + (b + c) ⤳ a + (c + b)`. -/
-noncomputable def eulerInner (a b c : Int) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Int.add_comm b c))
-
-/-- **Two-step** integer reassociation
-`(a + b) + c ⤳ a + (b + c) ⤳ a + (c + b)` over `Int`. -/
-noncomputable def eulerReassoc (a b c : Int) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (eulerAssoc a b c) (eulerInner a b c)
-
-/-- Non-decorative `RwEq`: the integer reassociation cancels with its inverse. -/
-noncomputable def eulerReassoc_cancel (a b c : Int) :
-    RwEq (Path.trans (eulerReassoc a b c) (Path.symm (eulerReassoc a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (eulerReassoc a b c)
-
-/-- The RP² Euler characteristic `χ = c₀ - c₁ + c₂ = 1 - 1 + 1` evaluates to `1`
-over `ℤ` — a concrete numeric computation carried alongside the path evidence. -/
-theorem rp2_euler_alt_sum : ((1 : Int) + (-1)) + 1 = 1 := by decide
-
-/-! ### A concrete RP^n cell-reassociation certificate
-
-Instantiated at the `RP²` cell counts `1, 1, 1 : Nat`, packaging a genuine
-multi-step reassociation route with its non-decorative inverse-cancellation and
-`trans_assoc` coherences — never a `True` placeholder. -/
-
-/-- A coherence certificate for `RPⁿ` cell-count reassociation over concrete
-`Nat` data: it records three cell counts, the two-step reassociation route as a
-genuine `Path.trans` chain, and non-decorative `RwEq` witnesses that the route
-cancels with its inverse and that its defining composite reassociates. -/
-structure CellReassocCertificate where
-  /-- Cell count in the first dimension. -/
-  c0 : Nat
-  /-- Cell count in the second dimension. -/
-  c1 : Nat
-  /-- Cell count in the third dimension. -/
-  c2 : Nat
-  /-- The reassociation route: a genuine length-two `Path.trans` chain. -/
-  route : Path ((c0 + c1) + c2) (c0 + (c2 + c1))
-  /-- The route cancels with its inverse — a non-decorative `trans_symm` `RwEq`. -/
-  cancel : RwEq (Path.trans route (Path.symm route)) (Path.refl ((c0 + c1) + c2))
-  /-- The `trans_assoc` reassociation of the route's defining composite. -/
-  reassoc : RwEq
-    (Path.trans (Path.trans (cellAssoc c0 c1 c2) (cellInner c0 c1 c2))
-      (Path.symm (cellInner c0 c1 c2)))
-    (Path.trans (cellAssoc c0 c1 c2)
-      (Path.trans (cellInner c0 c1 c2) (Path.symm (cellInner c0 c1 c2))))
-
-/-- Build a cell-reassociation certificate from three concrete cell counts. -/
-noncomputable def CellReassocCertificate.build (c0 c1 c2 : Nat) :
-    CellReassocCertificate where
-  c0 := c0
-  c1 := c1
-  c2 := c2
-  route := cellReassoc c0 c1 c2
-  cancel := cellReassoc_cancel c0 c1 c2
-  reassoc := cellReassoc_reassoc c0 c1 c2
-
-/-- The certificate at the concrete `RP²` cell counts `1, 1, 1`. -/
-noncomputable def rp2CellCertificate : CellReassocCertificate :=
-  CellReassocCertificate.build 1 1 1
-
-/-- The concrete `RP²` reassociation route runs between the distinct `Nat`
-expressions `(1 + 1) + 1` and `1 + (1 + 1)`, both evaluating to `3`. -/
-theorem rp2CellCertificate_target :
-    ((1 : Nat) + 1) + 1 = 3 ∧ (1 : Nat) + (1 + 1) = 3 :=
-  ⟨rfl, rfl⟩
-
-/-- A `PathLawCertificate` (from `Path.Topology`) packaging the right-unit and
-inverse-cancellation `RwEq` laws around the concrete `RP²` cell associator
-`(1 + 1) + 1 ⤳ 1 + (1 + 1)`. -/
-noncomputable def rp2CellAssocLawCertificate :
-    PathLawCertificate (((1 : Nat) + 1) + 1) ((1 : Nat) + (1 + 1)) :=
-  PathLawCertificate.ofPath (cellAssoc 1 1 1)
 
 end CompPath
 end Path

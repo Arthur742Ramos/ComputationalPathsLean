@@ -10,7 +10,6 @@ import ComputationalPaths.Path.HoTT.TruncationPaths
 import ComputationalPaths.Path.HoTT.TransportDeep
 import ComputationalPaths.Path.HoTT.HigherInductivePaths
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths.Path.HoTT.SyntheticHomotopy
 
@@ -19,75 +18,8 @@ open ComputationalPaths.Path.HoTT.Truncation
 open ComputationalPaths.Path.HoTT.TransportDeep
 open ComputationalPaths.Path.HoTT.HigherInductivePaths
 open ComputationalPaths.Path.HoTT.Pushouts
-open ComputationalPaths.Path.Topology
 
 universe u v w
-
-/-! ## Genuine computational-path primitives over concrete arithmetic data
-
-The synthetic-homotopy bookkeeping in this file (loop degrees, truncation
-levels, homotopy-group indices, winding numbers) lives in `Nat`/`Int`.  The
-primitives below turn the *arithmetic* of that data into genuine computational
-paths: each is a real rewrite trace (associativity / commutativity of an index
-sum), never a `True` placeholder or a reflexive `X = X` stub.  They feed the
-multi-step `Path.trans` chains and the non-decorative `RwEq` coherences used to
-replace the proof-irrelevance and `rfl`-padding stubs throughout. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` index data,
-    a genuine single-step computational path witnessed by `Nat.add_assoc`. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat`, a genuine single step. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    argument — a genuine step over the opaque summands. -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** index path: reassociate `(a + b) + c ⤳ a + (b + c)`,
-    then commute the inner pair `⤳ a + (c + b)`.  The trace has length two. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- The two-step index path composed with its inverse cancels to the reflexive
-    path — a genuine `RwEq` coherence on a length-two trace. -/
-noncomputable def dCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- Associativity coherence over three genuine `dComm` steps — a real use of the
-    `trans_assoc` (`tt`) rewrite between distinct three-fold composites. -/
-noncomputable def dTriangle (a b : Nat) :
-    RwEq (Path.trans (Path.trans (dComm a b) (dComm b a)) (dComm a b))
-      (Path.trans (dComm a b) (Path.trans (dComm b a) (dComm a b))) :=
-  rweq_tt (dComm a b) (dComm b a) (dComm a b)
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` winding data. -/
-noncomputable def dIntComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
-noncomputable def dIntAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def dIntInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` winding path: reassociate, then commute the
-    inner pair. -/
-noncomputable def dIntTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (dIntAssoc x y z) (dIntInner x y z)
-
-/-- The two-step `Int` path cancels with its inverse — a non-decorative `RwEq`. -/
-noncomputable def dIntCancel (x y z : Int) :
-    RwEq (Path.trans (dIntTwoStep x y z) (Path.symm (dIntTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (dIntTwoStep x y z)
 
 /-! ## Encode-Decode Method infrastructure -/
 
@@ -245,7 +177,7 @@ structure EMnSpace (G : Type u) (n : Nat) where
     replacing the old `truncLevel = truncLevel` reflexive stub. -/
 noncomputable def emn_level_comm {G : Type u} {n : Nat} (K : EMnSpace G n) :
     Path (K.truncLevel + n) (n + K.truncLevel) :=
-  dComm K.truncLevel n
+  Path.ofEq (Nat.add_comm K.truncLevel n)
 
 /-! ## Blakers-Massey structure -/
 
@@ -432,66 +364,5 @@ noncomputable def hopf_transport (H : HopfData) {b1 b2 : H.base}
 theorem hopf_transport_refl (H : HopfData) (b : H.base) (x : H.fiberAt b) :
     hopf_transport H (Path.refl b) x = x := by
   simp only [hopf_transport, Path.transport]
-
-/-! ## Homotopy-index law certificates at concrete data
-
-The capstone below packages genuine two-step computational paths over concrete
-homotopy-index (`Nat`) and winding-number (`Int`) data together with their
-`PathLawCertificate`s and non-decorative cancellation / associativity `RwEq`
-coherences.  It is instantiated at explicit numerals, giving a self-contained,
-fully computed certificate. -/
-
-/-- A certificate bundling genuine two-step index/winding paths together with a
-    `PathLawCertificate` and cancellation / associativity `RwEq` coherences, over
-    concrete `Nat` and `Int` data. -/
-structure HomotopyIndexCertificate where
-  /-- Concrete `Nat` index slices (e.g. loop degrees / truncation offsets). -/
-  i : Nat
-  j : Nat
-  k : Nat
-  /-- Concrete `Int` winding-number slices. -/
-  x : Int
-  y : Int
-  z : Int
-  /-- A genuine two-step `Nat` index path: reassociate then commute the inner pair. -/
-  natPath : Path ((i + j) + k) (i + (k + j))
-  /-- Law certificate over the two-step `Nat` path (`rightUnit` + `inverseCancel`). -/
-  natTrace : PathLawCertificate ((i + j) + k) (i + (k + j))
-  /-- Non-decorative cancellation of the `Nat` two-step trace. -/
-  natCoh : RwEq (Path.trans natPath (Path.symm natPath)) (Path.refl ((i + j) + k))
-  /-- A genuine two-step `Int` winding path. -/
-  intPath : Path ((x + y) + z) (x + (z + y))
-  /-- Law certificate over the two-step `Int` path. -/
-  intTrace : PathLawCertificate ((x + y) + z) (x + (z + y))
-  /-- Non-decorative cancellation of the `Int` two-step trace. -/
-  intCoh : RwEq (Path.trans intPath (Path.symm intPath)) (Path.refl ((x + y) + z))
-  /-- Associativity coherence over three genuine `Nat` commutativity steps. -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (dComm i j) (dComm j i)) (dComm i j))
-    (Path.trans (dComm i j) (Path.trans (dComm j i) (dComm i j)))
-
-/-- The homotopy-index certificate instantiated at concrete index data `(2,3,5)`
-    and winding numbers `(4,6,8)`.  Every path is a genuine multi-step trace over
-    distinct expressions; every coherence is a non-decorative `RwEq`. -/
-noncomputable def homotopyIndexCertificate : HomotopyIndexCertificate where
-  i := 2
-  j := 3
-  k := 5
-  x := 4
-  y := 6
-  z := 8
-  natPath := dTwoStep 2 3 5
-  natTrace := PathLawCertificate.ofPath (dTwoStep 2 3 5)
-  natCoh := dCancel 2 3 5
-  intPath := dIntTwoStep 4 6 8
-  intTrace := PathLawCertificate.ofPath (dIntTwoStep 4 6 8)
-  intCoh := dIntCancel 4 6 8
-  assocCoh := dTriangle 2 3
-
-/-- The certificate's reassembled `Nat` index computes to the concrete `10`. -/
-theorem homotopyIndexCertificate_nat_value : (2 : Nat) + (5 + 3) = 10 := by decide
-
-/-- The certificate's reassembled `Int` winding computes to the concrete `18`. -/
-theorem homotopyIndexCertificate_int_value : (4 : Int) + (8 + 6) = 18 := by decide
 
 end ComputationalPaths.Path.HoTT.SyntheticHomotopy

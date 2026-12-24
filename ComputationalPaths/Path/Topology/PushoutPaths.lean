@@ -9,12 +9,10 @@ when points are identified by the gluing relation.
 
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths
 
 open Path
-open Path.Topology (PathLawCertificate)
 
 universe u v w x
 
@@ -272,114 +270,6 @@ noncomputable def glueLoop_contracts (c : C) :
     RwEq (Path.trans (gluePath (f := f) (g := g) c) (gluePathRev c))
       (Path.refl (@inl C A B f g (f c))) := by
   exact rweq_cmpA_inv_right (gluePath c)
-
-/-! ## Laws of addition
-
-The rest of the file is about sums of natural numbers and integers.  The paths are the
-associativity and commutativity of addition.  Nothing here is about the pushout above, and the
-numbers have no relation to `f`, `g` or `C`, although the names speak of gluing. -/
-
-/-- Associativity `(a + b) + c ⤳ a + (b + c)` of natural numbers. -/
-noncomputable def glueAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity `a + b ⤳ b + a` of natural numbers. -/
-noncomputable def glueComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-argument. -/
-noncomputable def glueInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A path in two steps between sums: reassociate `(a + b) + c ⤳ a + (b + c)`,
-then commute the inner pair `⤳ a + (c + b)`. -/
-noncomputable def glueTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (glueAssoc a b c) (glueInner a b c)
-
-/-- The two-step index path composed with its inverse cancels to the reflexive
-path. -/
-noncomputable def glueTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (glueTwoStep a b c) (Path.symm (glueTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (glueTwoStep a b c)
-
-/-- Outer commutativity `(a + b) + c ⤳ c + (a + b)` on `Nat`. -/
-noncomputable def glueOuterComm (a b c : Nat) : Path ((a + b) + c) (c + (a + b)) :=
-  Path.ofEq (Nat.add_comm (a + b) c)
-
-/-- A path in three steps between sums:
-`(a + b) + c ⤳ c + (a + b) ⤳ c + (b + a) ⤳ (c + b) + a`. -/
-noncomputable def glueThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (glueOuterComm a b c)
-    (Path.trans (Path.ofEq (_root_.congrArg (fun t => c + t) (Nat.add_comm a b)))
-      (Path.ofEq (Nat.add_assoc c b a).symm))
-
-/-- Associativity coherence relating the two bracketings of a three-fold composite
-of paths — a use of the `tt` (`trans_assoc`) rewrite. -/
-noncomputable def glueTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commutativity `x + y ⤳ y + x` of integers. -/
-noncomputable def glueEnergyComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
-noncomputable def glueEnergyAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def glueEnergyInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A path in two steps between sums of integers: reassociate, then commute the inner pair. -/
-noncomputable def glueEnergyTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (glueEnergyAssoc x y z) (glueEnergyInner x y z)
-
-/-- The two-step `Int` index path cancels with its inverse. -/
-noncomputable def glueEnergyTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (glueEnergyTwoStep x y z) (Path.symm (glueEnergyTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (glueEnergyTwoStep x y z)
-
-/-- Three natural numbers with a path between two ways of adding them, and rewrite equalities of
-this path with its reverse and of three commutativity paths.  It holds no data of a pushout and
-says nothing about gluing. -/
-structure PushoutGlueCertificate where
-  /-- The three numbers. -/
-  a : Nat
-  b : Nat
-  c : Nat
-  /-- A path between the two sums, such as `glueTwoStep`. -/
-  slicePath : Path ((a + b) + c) (a + (c + b))
-  /-- Law certificate over the two-step path. -/
-  sliceTrace : PathLawCertificate ((a + b) + c) (a + (c + b))
-  /-- Cancellation of the two-step trace. -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath)) (Path.refl ((a + b) + c))
-  /-- Associativity coherence over three `glueComm` steps (`trans_assoc`
-      applied to non-reflexive paths). -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (glueComm a b) (glueComm b a)) (glueComm a b))
-    (Path.trans (glueComm a b) (Path.trans (glueComm b a) (glueComm a b)))
-
-/-- The certificate for three numbers, with the path `glueTwoStep`. -/
-noncomputable def pushoutGlueCertificate (a b c : Nat) : PushoutGlueCertificate where
-  a := a
-  b := b
-  c := c
-  slicePath := glueTwoStep a b c
-  sliceTrace := PathLawCertificate.ofPath (glueTwoStep a b c)
-  sliceCoh := glueTwoStep_cancel a b c
-  assocCoh := rweq_tt (glueComm a b) (glueComm b a) (glueComm a b)
-
-/-- The certificate for the numbers 2, 3 and 5. -/
-noncomputable def pushoutGlueCertificate_concrete : PushoutGlueCertificate :=
-  pushoutGlueCertificate 2 3 5
-
-/-- The sum of these numbers is 10. -/
-theorem pushoutGlueCertificate_value : (2 : Nat) + (5 + 3) = 10 := by decide
 
 end Pushout
 

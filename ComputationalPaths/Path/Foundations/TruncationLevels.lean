@@ -16,88 +16,12 @@ propositions are at `-1` and sets at `0`.
 
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths
 
 open Path
 
 universe u v
-
-/-! ## Paths between sums
-
-The paths below reassociate and commute sums of natural numbers and integers.  They
-don't depend on a truncation level; the record at the end of the file uses them. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` level-offset data,
-    a genuine single-step computational path witnessed by `Nat.add_assoc`. -/
-noncomputable def levelAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Nat`, a genuine single step. -/
-noncomputable def levelComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` via congruence in the right
-    argument — a genuine step over the opaque summands. -/
-noncomputable def levelInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** level path: first reassociate `(a + b) + c ⤳
-    a + (b + c)`, then commute the inner pair `⤳ a + (c + b)`.  The underlying
-    trace has length two — this is not a reflexive path. -/
-noncomputable def levelTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (levelAssoc a b c) (levelInner a b c)
-
-/-- A genuine **three-step** level path: reassociate, commute the inner pair,
-    then commute the whole sum `⤳ (c + b) + a`.  Trace length three. -/
-noncomputable def levelThreeStep (a b c : Nat) :
-    Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (levelTwoStep a b c) (levelComm a (c + b))
-
-/-- The two-step level path composed with its inverse cancels to the reflexive
-    path — a genuine `RwEq` coherence on a length-two trace (inverse law). -/
-noncomputable def levelTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (levelTwoStep a b c) (Path.symm (levelTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (levelTwoStep a b c)
-
-/-- Right-unit coherence: appending the reflexive path to the two-step trace is a
-    non-decorative `RwEq` (unit law of the path groupoid). -/
-noncomputable def levelTwoStep_unit (a b c : Nat) :
-    RwEq (Path.trans (levelTwoStep a b c) (Path.refl (a + (c + b))))
-      (levelTwoStep a b c) :=
-  rweq_cmpA_refl_right (levelTwoStep a b c)
-
-/-- Associativity coherence for a three-fold path composite — a genuine use of
-    the `trans_assoc` (`tt`) rewrite of the LND_EQ-TRS calculus. -/
-noncomputable def levelTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` truncation-index data. -/
-noncomputable def indexComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
-noncomputable def indexAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` on `Int` via congruence. -/
-noncomputable def indexInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- A genuine **two-step** `Int` index path: reassociate, then commute inner. -/
-noncomputable def indexTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (indexAssoc x y z) (indexInner x y z)
-
-/-- The two-step `Int` index path cancels with its inverse — a non-decorative
-    `RwEq` on a length-two trace. -/
-noncomputable def indexTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (indexTwoStep x y z) (Path.symm (indexTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (indexTwoStep x y z)
 
 /-! ## Contractible types -/
 
@@ -433,61 +357,5 @@ theorem isProp_of_equiv (f : A → B) (g : B → A)
   fun x y => (hfg x).symm.trans ((congrArg f (hA (g x) (g y))).trans (hfg y))
 
 end TruncExtra
-
-/-! ## A record of the level of `Nat` and of paths between sums
-
-`exactLevel` is the only field about truncation: `Nat` is at level `1` and not at
-level `0`.  The other fields are about paths between sums of numbers. -/
-
-/-- The exact truncation level of `Nat`, together with a path between two bracketings
-    of a sum of three natural numbers and its laws up to `RwEq`.  The paths don't
-    depend on a truncation level. -/
-structure TruncationCertificate where
-  /-- Three natural numbers. -/
-  a : Nat
-  b : Nat
-  c : Nat
-  /-- An integer. -/
-  x : Int
-  /-- A genuine two-step level path (`levelTwoStep`). -/
-  levelPath : Path ((a + b) + c) (a + (c + b))
-  /-- Law certificate (right-unit + inverse coherences) over the two-step path. -/
-  levelTrace : Path.Topology.PathLawCertificate ((a + b) + c) (a + (c + b))
-  /-- Non-decorative inverse cancellation of the two-step trace. -/
-  levelCoh : RwEq (Path.trans levelPath (Path.symm levelPath))
-    (Path.refl ((a + b) + c))
-  /-- Associativity coherence over three genuine `levelComm` steps
-      (`trans_assoc` applied to non-reflexive paths). -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (levelComm a b) (levelComm b a)) (levelComm a b))
-    (Path.trans (levelComm a b) (Path.trans (levelComm b a) (levelComm a b)))
-  /-- A genuine `Int` index cancellation over the concrete datum `x`. -/
-  indexCoh : RwEq
-    (Path.trans (indexTwoStep x x x) (Path.symm (indexTwoStep x x x)))
-    (Path.refl ((x + x) + x))
-  /-- `Nat` is a set.  Every type is, by `IsSet.ofAny`. -/
-  natSet : IsSet Nat
-  /-- `Nat` is at truncation level `1` and not at level `0`. -/
-  exactLevel : IsTruncLevel 1 Nat ∧ ¬ IsTruncLevel 0 Nat
-
-/-- The record at the numbers `2, 3, 5` and the integer `4`. -/
-noncomputable def truncCertificate235 : TruncationCertificate where
-  a := 2
-  b := 3
-  c := 5
-  x := 4
-  levelPath := levelTwoStep 2 3 5
-  levelTrace := Path.Topology.PathLawCertificate.ofPath (levelTwoStep 2 3 5)
-  levelCoh := levelTwoStep_cancel 2 3 5
-  assocCoh := rweq_tt (levelComm 2 3) (levelComm 3 2) (levelComm 2 3)
-  indexCoh := indexTwoStep_cancel 4 4 4
-  natSet := Hedberg.nat_isSet
-  exactLevel := ⟨Hedberg.nat_isSet, IsTruncLevel.not_zero_nat⟩
-
-/-- The end point of `truncCertificate235.levelPath` is `10`. -/
-theorem truncCertificate235_level_value : (2 : Nat) + (5 + 3) = 10 := by decide
-
-/-- The sum of the integers in `truncCertificate235.indexCoh` is `12`. -/
-theorem truncCertificate235_index_value : (4 : Int) + (4 + 4) = 12 := by decide
 
 end ComputationalPaths

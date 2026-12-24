@@ -20,7 +20,6 @@ import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.TraceCollapse
-import ComputationalPaths.Path.Topology.LawCertificates
 
 namespace ComputationalPaths
 namespace Path
@@ -282,13 +281,9 @@ The `toEq`/`Subsingleton` layer above certifies the *h-level structures*
 paths themselves, however, carry genuine rewrite traces.  This section exhibits
 multi-step `Path.trans` chains between DISTINCT expressions together with their
 non-decorative `RwEq` groupoid coherences (`trans_symm`, `trans_assoc`,
-`symm_symm`), first for the abstract connecting paths of a contractible type and
-then over concrete `Nat`/`Int` carriers, culminating in a certificate
-instantiated at fixed numbers. -/
+`symm_symm`), for the abstract connecting paths of a contractible type. -/
 
 section GenuinePaths
-
-open ComputationalPaths.Path.Topology
 
 /-- The connecting path of a contractible type composed with its inverse
 `RwEq`-reduces to the reflexive path: a genuine `trans_symm` coherence on the
@@ -318,106 +313,6 @@ noncomputable def isContr_triangle_assoc (h : IsContr A) (a b c d : A) :
       (Path.trans (isContr_connect h a b)
         (Path.trans (isContr_connect h b c) (isContr_connect h c d))) :=
   rweq_tt (isContr_connect h a b) (isContr_connect h b c) (isContr_connect h c d)
-
-/-! ### Concrete `Nat`/`Int` carriers -/
-
-/-- Associator path over `Nat`: `(a+b)+c ⤳ a+(b+c)` between distinct sides. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Inner commutation `a+(b+c) ⤳ a+(c+b)` via `congrArg` on the core equality. -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- Outer commutation `a+(c+b) ⤳ (c+b)+a`. -/
-noncomputable def dOuter (a b c : Nat) : Path (a + (c + b)) ((c + b) + a) :=
-  Path.ofEq (Nat.add_comm a (c + b))
-
-/-- Two-step reassociate-then-commute chain `(a+b)+c ⤳ a+(c+b)`. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- Three-step chain `(a+b)+c ⤳ (c+b)+a`. -/
-noncomputable def dThreeStep (a b c : Nat) : Path ((a + b) + c) ((c + b) + a) :=
-  Path.trans (dTwoStep a b c) (dOuter a b c)
-
-/-- The two-step `Nat` chain cancels with its inverse — a non-decorative
-`trans_symm` `RwEq` on a length-two trace. -/
-noncomputable def dTwoStep_cancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- Reassociation coherence of the three-step `Nat` chain (`trans_assoc`). -/
-noncomputable def dThreeStep_assoc (a b c : Nat) :
-    RwEq
-      (Path.trans (Path.trans (dAssoc a b c) (dInner a b c)) (dOuter a b c))
-      (Path.trans (dAssoc a b c) (Path.trans (dInner a b c) (dOuter a b c))) :=
-  rweq_tt (dAssoc a b c) (dInner a b c) (dOuter a b c)
-
-/-- Associator path over `Int`: `(x+y)+z ⤳ x+(y+z)` between distinct sides. -/
-noncomputable def dAssocInt (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutation over `Int`: `x+(y+z) ⤳ x+(z+y)`. -/
-noncomputable def dInnerInt (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
-
-/-- Two-step `Int` chain `(x+y)+z ⤳ x+(z+y)`. -/
-noncomputable def dTwoStepInt (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (dAssocInt x y z) (dInnerInt x y z)
-
-/-- The two-step `Int` chain's inverse cancels on the left (`symm_trans`). -/
-noncomputable def dTwoStepInt_cancel (x y z : Int) :
-    RwEq (Path.trans (Path.symm (dTwoStepInt x y z)) (dTwoStepInt x y z))
-      (Path.refl (x + (z + y))) :=
-  rweq_cmpA_inv_left (dTwoStepInt x y z)
-
-/-! ### A concrete truncation-path certificate -/
-
-/-- A certificate bundling, over concrete `Nat` data, a genuine three-step
-`Path.trans` chain between distinct expressions together with non-decorative
-`RwEq` witnesses for its `trans_assoc` reassociation and `trans_symm`
-inverse-cancellation. -/
-structure NatPathCertificate where
-  /-- First summand. -/
-  a : Nat
-  /-- Second summand. -/
-  b : Nat
-  /-- Third summand. -/
-  c : Nat
-  /-- Three-step chain `(a+b)+c ⤳ (c+b)+a`. -/
-  route : Path ((a + b) + c) ((c + b) + a)
-  /-- Reassociation of the three composed factors (`trans_assoc`). -/
-  assocCoh : RwEq
-    (Path.trans (Path.trans (dAssoc a b c) (dInner a b c)) (dOuter a b c))
-    (Path.trans (dAssoc a b c) (Path.trans (dInner a b c) (dOuter a b c)))
-  /-- The chain cancels with its inverse (`trans_symm`). -/
-  cancelCoh : RwEq (Path.trans route (Path.symm route)) (Path.refl ((a + b) + c))
-
-/-- Build the certificate from three summands. -/
-noncomputable def NatPathCertificate.build (a b c : Nat) : NatPathCertificate where
-  a := a
-  b := b
-  c := c
-  route := dThreeStep a b c
-  assocCoh := rweq_tt (dAssoc a b c) (dInner a b c) (dOuter a b c)
-  cancelCoh := rweq_cmpA_inv_right (dThreeStep a b c)
-
-/-- The certificate at the concrete numbers `2, 3, 4`. -/
-noncomputable def natPathCertificate234 : NatPathCertificate :=
-  NatPathCertificate.build 2 3 4
-
-/-- Concrete numeric endpoints of the certificate at `2,3,4`: both sides
-evaluate to `9` through the syntactically distinct routes. -/
-theorem natPathCertificate234_target : ((2 + 3) + 4 : Nat) = (4 + 3) + 2 := rfl
-
-/-- A `PathLawCertificate` (from the topology certificate library) for the
-concrete two-step `Nat` chain at `2,3,4`, packaging its right-unit and
-inverse-cancellation `RwEq` laws around a genuine trace-carrying path. -/
-noncomputable def natLawCertificate234 :
-    PathLawCertificate ((2 + 3) + 4 : Nat) (2 + (4 + 3)) :=
-  PathLawCertificate.ofPath (dTwoStep 2 3 4)
 
 end GenuinePaths
 
