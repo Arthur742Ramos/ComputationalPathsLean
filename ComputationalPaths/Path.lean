@@ -715,7 +715,6 @@ import ComputationalPaths.Path.Logic.ProofMining
 import ComputationalPaths.Path.Logic.ProofTheoryDeep2
 import ComputationalPaths.Path.Logic.ReverseAnalysis
 -- import ComputationalPaths.Path.Logic.TemporalLogicPaths  -- circular: imports ComputationalPaths
-import ComputationalPaths.Path.Logic.ToposLogicDeep
 import ComputationalPaths.Path.Logic.TypeTheoryDeep2
 import ComputationalPaths.Path.NumberTheory.DiophantinePaths
 import ComputationalPaths.Path.OmegaGroupoid.ComputationalConfluence
