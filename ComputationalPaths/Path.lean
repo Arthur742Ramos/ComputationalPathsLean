@@ -438,7 +438,6 @@ import ComputationalPaths.Path.Algebra.AlgebraicCobordism
 import ComputationalPaths.Path.Algebra.AlgebraicKTheoryDeepPaths
 import ComputationalPaths.Path.Algebra.AlgebraicTheoriesDeep
 import ComputationalPaths.Path.Algebra.ArrangementsPaths
--- import ComputationalPaths.Path.Algebra.AutomataPathsDeep  -- DISABLED: AStep conflict with AdjunctionCoherenceDeep._sizeOf_inst
 import ComputationalPaths.Path.Algebra.BraidGroups
 import ComputationalPaths.Path.Algebra.CartesianClosedDeep
 import ComputationalPaths.Path.Algebra.CategoricalRewritingDeep
