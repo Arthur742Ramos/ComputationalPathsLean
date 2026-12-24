@@ -4,7 +4,6 @@ import ComputationalPaths.Path.Algebra.FreeGroupoid
 import ComputationalPaths.Path.Algebra.HomologicalAlgebra
 import ComputationalPaths.Path.Algebra.MayerVietoris
 import ComputationalPaths.Path.Algebra.MonadPathsDeep
-import ComputationalPaths.Path.Algebra.OperadStructure
 import ComputationalPaths.Path.Algebra.Presentation
 import ComputationalPaths.Path.Algebra.RepresentationPaths
 import ComputationalPaths.Path.Algebra.StringRewritingDeep

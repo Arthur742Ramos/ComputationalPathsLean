@@ -2,4 +2,3 @@
 
 import ComputationalPaths.Path.Logic.DescriptiveSetPaths
 import ComputationalPaths.Path.Logic.TemporalLogicPaths
-import ComputationalPaths.Path.Logic.InternalToposLogicPaths
