@@ -2,8 +2,11 @@
 # TR and TC in degree zero
 
 The degree-zero part of the TR tower, as a tower of commutative groups with
-restriction, Frobenius and Verschiebung maps, and its topological cyclic
-homology: the compatible sequences fixed by both restriction and Frobenius.
+restriction, Frobenius and Verschiebung maps, and an algebraic approximation to
+its topological cyclic homology: the compatible sequences fixed by both
+restriction and Frobenius. This is the strict equalizer in degree zero. The
+degree-zero homotopy group of TC can also receive a contribution from degree
+one, which is not modelled here.
 
 The example is the field with `p` elements, where level `n` is `ℤ/pⁿ⁺¹`. There
 `FV = p`, so `FV` is not the identity, and every integer gives an element of TC,
@@ -211,8 +214,9 @@ theorem finiteFieldTR_frobenius_verschiebung_ne :
 
 /-! ## TC in degree zero -/
 
-/-- TC in degree zero: the sequences `x n` in level `n` with `R (x (n+1)) = x n`
-and `F (x (n+1)) = x n`. -/
+/-- The strict equalizer of restriction and Frobenius in degree zero: the sequences
+`x n` in level `n` with `R (x (n+1)) = x n` and `F (x (n+1)) = x n`. It leaves out any
+contribution of degree one to the degree-zero group of TC. -/
 def TC (T : TRData.{u}) : Type u :=
   { x : (n : Nat) → T.level n //
     (∀ n, T.restriction n (x (n + 1)) = x n) ∧

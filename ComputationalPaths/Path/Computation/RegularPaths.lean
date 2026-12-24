@@ -364,7 +364,9 @@ def nullable {Alpha : Type u} : Regex Alpha → Bool
   | .concat r₁ r₂ => nullable r₁ && nullable r₂
   | .star _ => true
 
-/-- The Brzozowski derivative of an expression by a letter. -/
+/-- The Brzozowski derivative of an expression by a letter.  The result is not
+simplified, so repeated derivatives can grow exponentially: the decision procedure
+below is not an efficient matcher. -/
 def regexDeriv {Alpha : Type u} [DecidableEq Alpha] (a : Alpha) :
     Regex Alpha → Regex Alpha
   | .empty => .empty
