@@ -292,7 +292,7 @@ noncomputable def compile_chain (e : SrcExpr)
     (Path.congrArg (· :: s) { steps := [], proof := hopt e })
 
 /-- Transport: carry a stack proof along the correctness path. -/
-noncomputable def correctness_transport (e : SrcExpr) (s : Stack)
+theorem correctness_transport (e : SrcExpr) (s : Stack)
     (P : Stack → Prop) (hp : P (srcEval e :: s)) :
     P (execProg (compile e) s) :=
   Path.transport (D := P) (compile_correct_symm e s) hp

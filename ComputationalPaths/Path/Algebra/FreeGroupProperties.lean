@@ -47,7 +47,7 @@ noncomputable def intToFreeGroupOne_eq_genPow (k : Int) :
   · exact Path.stepChain (by simp [intToFreeGroupOne, BouquetFreeGroup.genPow, hk])
 
 /-- Every element of F₁ is a power of the generator. -/
-noncomputable def freeGroupOne_is_cyclic (x : BouquetFreeGroup 1) :
+theorem freeGroupOne_is_cyclic (x : BouquetFreeGroup 1) :
     freeGroupOneCyclic x := by
   refine Quot.inductionOn x ?_
   intro w

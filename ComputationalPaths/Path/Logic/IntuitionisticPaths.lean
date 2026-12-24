@@ -165,7 +165,7 @@ noncomputable def heyting_join_top_path {α : Type u} (H : HeytingAlg α) (a : �
 /-! ## Composed Heyting paths -/
 
 -- 17
-noncomputable def meet_comm_loop {α : Type u} (H : HeytingAlg α) (a b : α) :
+theorem meet_comm_loop {α : Type u} (H : HeytingAlg α) (a b : α) :
     HeytingPath H (H.meet a b) (H.meet a b) :=
   HeytingPath.trans (HeytingPath.step (HeytingStep.meetComm a b))
                     (HeytingPath.step (HeytingStep.meetComm b a))

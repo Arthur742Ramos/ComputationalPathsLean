@@ -99,7 +99,7 @@ noncomputable def trans {a b c : A} :
   Quot.mk _ (Path.stepChain h)
 
 /-- Forget the rewrite trace and recover the underlying equality. -/
-noncomputable def toEq {a b : A} : PathRwQuot A a b → a = b :=
+theorem toEq {a b : A} : PathRwQuot A a b → a = b :=
   Quot.lift (fun p : Path a b => p.toEq)
     (by
       intro p q h

@@ -296,7 +296,7 @@ noncomputable def monodromy_step_well_defined_path {P : A → Type u} {a : A}
     Path (loopAction l₁ x) (loopAction l₂ x) :=
   Path.stepChain (monodromy_step_well_defined (P := P) h x)
 
-noncomputable def loopAction_respects_rweq {P : A → Type u} {a : A}
+theorem loopAction_respects_rweq {P : A → Type u} {a : A}
     {l₁ l₂ : LoopSpace A a} (h : RwEq l₁ l₂) (x : P a) :
     loopAction l₁ x = loopAction l₂ x := by
   induction h with
@@ -310,7 +310,7 @@ noncomputable def loopAction_respects_rweq {P : A → Type u} {a : A}
       exact ih₁.trans ih₂
 
 /-- Monodromy is well-defined on rewrite-equivalent loops. -/
-noncomputable def monodromy_rweq_well_defined {P : A → Type u} {a : A}
+theorem monodromy_rweq_well_defined {P : A → Type u} {a : A}
     {l₁ l₂ : LoopSpace A a} (h : RwEq l₁ l₂) (x : P a) :
     loopAction l₁ x = loopAction l₂ x :=
   loopAction_respects_rweq (P := P) h x

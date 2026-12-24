@@ -60,7 +60,7 @@ structure ConfluenceData (A : Type u) (a b : A) where
   rweq_sound : ∀ (p q : Path a b), RwEq p q → p.toEq = q.toEq
 
 /-- These facts hold for all endpoints. -/
-noncomputable def confluenceData (A : Type u) (a b : A) : ConfluenceData A a b where
+theorem confluenceData (A : Type u) (a b : A) : ConfluenceData A a b where
   has_normal_form := fun p =>
     ⟨Path.normalize p, normalize_isNormal p, by simp⟩
   normal_form_unique := fun nf₁ nf₂ h₁ h₂ => by
@@ -70,7 +70,7 @@ noncomputable def confluenceData (A : Type u) (a b : A) : ConfluenceData A a b w
 /-! ## Soundness: Step/Rw/RwEq all preserve toEq -/
 
 /-- Step is sound. -/
-def step_sound {p q : Path a b} (h : Step p q) : p.toEq = q.toEq :=
+theorem step_sound {p q : Path a b} (h : Step p q) : p.toEq = q.toEq :=
   step_toEq h
 
 /-- Rw is sound. -/
@@ -78,7 +78,7 @@ theorem rw_sound {p q : Path a b} (h : Rw p q) : p.toEq = q.toEq :=
   rw_toEq h
 
 /-- RwEq is sound. -/
-noncomputable def rweq_sound' {p q : Path a b} (h : RwEq p q) : p.toEq = q.toEq :=
+theorem rweq_sound' {p q : Path a b} (h : RwEq p q) : p.toEq = q.toEq :=
   rweq_toEq h
 
 /-- Soundness implies equal transport. -/
@@ -145,13 +145,13 @@ theorem rw_trans' {p q r : Path a b} (h₁ : Rw p q) (h₂ : Rw q r) :
     Rw p r := rw_trans h₁ h₂
 
 /-- A step lifts to Rw. -/
-def rw_of_step' {p q : Path a b} (h : Step p q) : Rw p q :=
+theorem rw_of_step' {p q : Path a b} (h : Step p q) : Rw p q :=
   rw_of_step h
 
 /-! ## Coherence: RwEq Paths Share Normal Forms -/
 
 /-- RwEq-related paths have the same normal form. -/
-noncomputable def rweq_normalize_eq {p q : Path a b} (_h : RwEq p q) :
+theorem rweq_normalize_eq {p q : Path a b} (_h : RwEq p q) :
     Path.normalize p = Path.normalize q := by simp
 
 /-- Rw-related paths have the same normal form. -/
@@ -219,7 +219,7 @@ theorem transport_rw_eq {D : A → Sort v} {p q : Path a b}
     cases pr₁; cases pr₂; rfl
 
 /-- Transport along RwEq-related paths gives the same result. -/
-noncomputable def transport_diamond_filler {D : A → Sort v} {p q : Path a b}
+theorem transport_diamond_filler {D : A → Sort v} {p q : Path a b}
     (_h : RwEq p q) (x : D a) :
     Path.transport (D := D) p x = Path.transport (D := D) q x := by
   cases p with | mk s₁ pr₁ => cases q with | mk s₂ pr₂ =>
@@ -233,7 +233,7 @@ theorem subst_rw_eq {D : A → Sort v} {p q : Path a b}
     cases pr₁; cases pr₂; rfl
 
 /-- Substitution along RwEq-related paths. -/
-noncomputable def subst_diamond_filler {D : A → Sort v} {p q : Path a b}
+theorem subst_diamond_filler {D : A → Sort v} {p q : Path a b}
     (_h : RwEq p q) (x : D a) :
     Path.subst (D := D) x p = Path.subst (D := D) x q := by
   cases p with | mk s₁ pr₁ => cases q with | mk s₂ pr₂ =>

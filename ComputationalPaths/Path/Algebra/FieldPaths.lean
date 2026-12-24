@@ -112,17 +112,17 @@ variable {V : Type u}
 
 /-! ### Composition helpers -/
 
-noncomputable def trans3 {a b c d : FieldExpr V}
+theorem trans3 {a b c d : FieldExpr V}
     (p : FieldPath V a b) (q : FieldPath V b c) (r : FieldPath V c d) :
     FieldPath V a d :=
   FieldPath.trans p (FieldPath.trans q r)
 
-noncomputable def trans4 {a b c d e : FieldExpr V}
+theorem trans4 {a b c d e : FieldExpr V}
     (p : FieldPath V a b) (q : FieldPath V b c)
     (r : FieldPath V c d) (s : FieldPath V d e) : FieldPath V a e :=
   FieldPath.trans p (FieldPath.trans q (FieldPath.trans r s))
 
-noncomputable def trans5 {a b c d e f : FieldExpr V}
+theorem trans5 {a b c d e f : FieldExpr V}
     (p : FieldPath V a b) (q : FieldPath V b c)
     (r : FieldPath V c d) (s : FieldPath V d e)
     (t : FieldPath V e f) : FieldPath V a f :=
@@ -130,7 +130,7 @@ noncomputable def trans5 {a b c d e f : FieldExpr V}
 
 /-! ### Congruence lifting -/
 
-noncomputable def congr_add_left {a b : FieldExpr V} (c : FieldExpr V)
+theorem congr_add_left {a b : FieldExpr V} (c : FieldExpr V)
     (p : FieldPath V a b) : FieldPath V (.add a c) (.add b c) := by
   induction p with
   | refl _ => exact FieldPath.refl _
@@ -138,7 +138,7 @@ noncomputable def congr_add_left {a b : FieldExpr V} (c : FieldExpr V)
   | trans _ _ ih1 ih2 => exact FieldPath.trans ih1 ih2
   | symm _ ih => exact FieldPath.symm ih
 
-noncomputable def congr_add_right {a b : FieldExpr V} (c : FieldExpr V)
+theorem congr_add_right {a b : FieldExpr V} (c : FieldExpr V)
     (p : FieldPath V a b) : FieldPath V (.add c a) (.add c b) := by
   induction p with
   | refl _ => exact FieldPath.refl _
@@ -146,7 +146,7 @@ noncomputable def congr_add_right {a b : FieldExpr V} (c : FieldExpr V)
   | trans _ _ ih1 ih2 => exact FieldPath.trans ih1 ih2
   | symm _ ih => exact FieldPath.symm ih
 
-noncomputable def congr_mul_left {a b : FieldExpr V} (c : FieldExpr V)
+theorem congr_mul_left {a b : FieldExpr V} (c : FieldExpr V)
     (p : FieldPath V a b) : FieldPath V (.mul a c) (.mul b c) := by
   induction p with
   | refl _ => exact FieldPath.refl _
@@ -154,7 +154,7 @@ noncomputable def congr_mul_left {a b : FieldExpr V} (c : FieldExpr V)
   | trans _ _ ih1 ih2 => exact FieldPath.trans ih1 ih2
   | symm _ ih => exact FieldPath.symm ih
 
-noncomputable def congr_mul_right {a b : FieldExpr V} (c : FieldExpr V)
+theorem congr_mul_right {a b : FieldExpr V} (c : FieldExpr V)
     (p : FieldPath V a b) : FieldPath V (.mul c a) (.mul c b) := by
   induction p with
   | refl _ => exact FieldPath.refl _
@@ -162,7 +162,7 @@ noncomputable def congr_mul_right {a b : FieldExpr V} (c : FieldExpr V)
   | trans _ _ ih1 ih2 => exact FieldPath.trans ih1 ih2
   | symm _ ih => exact FieldPath.symm ih
 
-noncomputable def congr_neg {a b : FieldExpr V}
+theorem congr_neg {a b : FieldExpr V}
     (p : FieldPath V a b) : FieldPath V (.neg a) (.neg b) := by
   induction p with
   | refl _ => exact FieldPath.refl _
@@ -170,7 +170,7 @@ noncomputable def congr_neg {a b : FieldExpr V}
   | trans _ _ ih1 ih2 => exact FieldPath.trans ih1 ih2
   | symm _ ih => exact FieldPath.symm ih
 
-noncomputable def congr_inv {a b : FieldExpr V}
+theorem congr_inv {a b : FieldExpr V}
     (p : FieldPath V a b) : FieldPath V (.inv a) (.inv b) := by
   induction p with
   | refl _ => exact FieldPath.refl _
@@ -178,12 +178,12 @@ noncomputable def congr_inv {a b : FieldExpr V}
   | trans _ _ ih1 ih2 => exact FieldPath.trans ih1 ih2
   | symm _ ih => exact FieldPath.symm ih
 
-noncomputable def congr_add {a b c d : FieldExpr V}
+theorem congr_add {a b c d : FieldExpr V}
     (p : FieldPath V a b) (q : FieldPath V c d) :
     FieldPath V (.add a c) (.add b d) :=
   FieldPath.trans (congr_add_left c p) (congr_add_right b q)
 
-noncomputable def congr_mul {a b c d : FieldExpr V}
+theorem congr_mul {a b c d : FieldExpr V}
     (p : FieldPath V a b) (q : FieldPath V c d) :
     FieldPath V (.mul a c) (.mul b d) :=
   FieldPath.trans (congr_mul_left c p) (congr_mul_right b q)

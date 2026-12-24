@@ -240,7 +240,7 @@ theorem length_reducing_rtc {α : Type u} {rules : List (SRule α)}
 abbrev SStepProp {α : Type u} (rules : List (SRule α)) (a b : Word α) : Prop :=
   Nonempty (SStep (α := α) rules a b)
 
-def length_reducing_wf {α : Type u} {rules : List (SRule α)}
+theorem length_reducing_wf {α : Type u} {rules : List (SRule α)}
     (hlr : isLengthReducing rules) :
     WellFounded (fun a b => SStepProp rules b a) :=
   Subrelation.wf
@@ -312,7 +312,7 @@ theorem single_rule_step {α : Type u} (l r : Word α)
     exact ⟨u, v, rfl, rfl⟩
 
 /-- In a single-rule system, if the rule is length-reducing, the system terminates. -/
-def single_rule_terminates {α : Type u} (l r : Word α)
+theorem single_rule_terminates {α : Type u} (l r : Word α)
     (hlr : r.length < l.length) :
     WellFounded (fun a b => SStepProp [SRule.mk l r] b a) :=
   length_reducing_wf (fun rule hmem => by simp at hmem; subst hmem; exact hlr)

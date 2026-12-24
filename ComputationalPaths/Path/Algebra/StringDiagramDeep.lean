@@ -193,23 +193,23 @@ def WPath.crossings : {a b : Wire} → WPath a b → Nat
 structure Cell2 {a b : Wire} (p q : WPath a b) where
   witness : p = q
 
-noncomputable def Cell2.id (p : WPath a b) : Cell2 p p := ⟨rfl⟩
+theorem Cell2.id (p : WPath a b) : Cell2 p p := ⟨rfl⟩
 
 /-- Vertical composition of 2-cells. -/
-noncomputable def Cell2.vcomp {p q r : WPath a b} (σ : Cell2 p q) (τ : Cell2 q r) : Cell2 p r :=
+theorem Cell2.vcomp {p q r : WPath a b} (σ : Cell2 p q) (τ : Cell2 q r) : Cell2 p r :=
   ⟨σ.witness.trans τ.witness⟩
 
 /-- Vertical inverse of 2-cell. -/
-noncomputable def Cell2.vinv {p q : WPath a b} (σ : Cell2 p q) : Cell2 q p :=
+theorem Cell2.vinv {p q : WPath a b} (σ : Cell2 p q) : Cell2 q p :=
   ⟨σ.witness.symm⟩
 
 /-- Left whiskering via congrArg. -/
-noncomputable def whiskerL (r : WPath a b) {p q : WPath b c} (σ : Cell2 p q) :
+theorem whiskerL (r : WPath a b) {p q : WPath b c} (σ : Cell2 p q) :
     Cell2 (r.trans p) (r.trans q) :=
   ⟨congrArg (WPath.trans r) σ.witness⟩
 
 /-- Right whiskering via congrArg. -/
-noncomputable def whiskerR {p q : WPath a b} (σ : Cell2 p q) (r : WPath b c) :
+theorem whiskerR {p q : WPath a b} (σ : Cell2 p q) (r : WPath b c) :
     Cell2 (p.trans r) (q.trans r) :=
   ⟨congrArg (· |>.trans r) σ.witness⟩
 
@@ -785,7 +785,7 @@ theorem mate_length (adjL adjR : Adjunction) (f : WPath adjL.L adjR.L) :
 -- ============================================================
 
 /-- Interchange as 2-cell via congrArg. -/
-noncomputable def interchange2Cell
+theorem interchange2Cell
     {p₁ q₁ : WPath a b} {p₂ q₂ : WPath c d}
     (σ : Cell2 p₁ q₁) (τ : Cell2 p₂ q₂) :
     Cell2 (p₁.hcomp p₂) (q₁.hcomp q₂) :=

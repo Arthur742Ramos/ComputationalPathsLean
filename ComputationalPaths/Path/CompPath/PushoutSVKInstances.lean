@@ -380,7 +380,7 @@ noncomputable local instance : Zero (π₁(B, g c₀)) :=
 
 /-- Glue naturality is derivable without an extra assumption once the totality
 of `RwEq` is taken into account. -/
-noncomputable def hasGlueNaturalLoopRwEq_collapsed :
+theorem hasGlueNaturalLoopRwEq_collapsed :
     Pushout.HasGlueNaturalLoopRwEq
       (A := A) (B := B) (C := C) (f := f) (g := g) c₀ where
   eq := by

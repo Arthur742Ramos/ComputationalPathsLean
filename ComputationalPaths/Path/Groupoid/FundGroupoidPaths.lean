@@ -279,12 +279,12 @@ theorem mapMor_const_toEq {x y : A} (b : B) (m : Mor A x y) :
 /-! ## Whiskering in the fundamental groupoid -/
 
 /-- Left whiskering: precompose with a fixed morphism. -/
-noncomputable def whiskerLeft' {x y z : A} (f : Mor A x y) {g h : Mor A y z}
+theorem whiskerLeft' {x y z : A} (f : Mor A x y) {g h : Mor A y z}
     (e : g = h) : Mor.comp f g = Mor.comp f h :=
   _root_.congrArg (Mor.comp f) e
 
 /-- Right whiskering: postcompose with a fixed morphism. -/
-noncomputable def whiskerRight' {x y z : A} {f g : Mor A x y} (e : f = g)
+theorem whiskerRight' {x y z : A} {f g : Mor A x y} (e : f = g)
     (h : Mor A y z) : Mor.comp f h = Mor.comp g h :=
   _root_.congrArg (fun t => Mor.comp t h) e
 

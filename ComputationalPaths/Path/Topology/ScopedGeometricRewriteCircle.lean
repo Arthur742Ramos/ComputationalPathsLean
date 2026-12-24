@@ -163,7 +163,7 @@ noncomputable def circleLoopPresentation :
     intro a b p q h
     exact circleLoopRule_sound h
 
-noncomputable def circleFinalTopologicalGroupoidCertificate :
+theorem circleFinalTopologicalGroupoidCertificate :
     ScopedFinalTopologicalGroupoidCertificate circleLoopPresentation :=
   scopedFinalTopologicalGroupoidCertificate circleLoopPresentation
 

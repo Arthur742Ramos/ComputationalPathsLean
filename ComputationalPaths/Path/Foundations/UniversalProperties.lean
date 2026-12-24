@@ -22,18 +22,18 @@ namespace ProdPath
 variable {A : Type u} {B : Type v}
 
 /-- Split a product equality into component equalities. -/
-noncomputable def projEqs {p₁ p₂ : A × B} (h : p₁ = p₂) :
+theorem projEqs {p₁ p₂ : A × B} (h : p₁ = p₂) :
     p₁.1 = p₂.1 ∧ p₁.2 = p₂.2 := by
   cases h; exact ⟨rfl, rfl⟩
 
 /-- Build a product equality from component equalities. -/
-noncomputable def mkEq {a₁ a₂ : A} {b₁ b₂ : B}
+theorem mkEq {a₁ a₂ : A} {b₁ b₂ : B}
     (ha : a₁ = a₂) (hb : b₁ = b₂) :
     ((a₁, b₁) : A × B) = (a₂, b₂) := by
   cases ha; cases hb; rfl
 
 /-- Build a product equality from component paths. -/
-noncomputable def mkPath {a₁ a₂ : A} {b₁ b₂ : B}
+theorem mkPath {a₁ a₂ : A} {b₁ b₂ : B}
     (pa : Path a₁ a₂) (pb : Path b₁ b₂) :
     ((a₁, b₁) : A × B) = (a₂, b₂) :=
   mkEq pa.toEq pb.toEq
@@ -105,12 +105,12 @@ namespace SumPath
 variable {A : Type u} {B : Type v}
 
 /-- Paths in `Sum.inl` reduce to paths in `A`. -/
-noncomputable def inl_path {a₁ a₂ : A} (h : (Sum.inl a₁ : A ⊕ B) = Sum.inl a₂) :
+theorem inl_path {a₁ a₂ : A} (h : (Sum.inl a₁ : A ⊕ B) = Sum.inl a₂) :
     a₁ = a₂ :=
   Sum.inl.inj h
 
 /-- Paths in `Sum.inr` reduce to paths in `B`. -/
-noncomputable def inr_path {b₁ b₂ : B} (h : (Sum.inr b₁ : A ⊕ B) = Sum.inr b₂) :
+theorem inr_path {b₁ b₂ : B} (h : (Sum.inr b₁ : A ⊕ B) = Sum.inr b₂) :
     b₁ = b₂ :=
   Sum.inr.inj h
 
@@ -214,7 +214,7 @@ noncomputable def dfunext {C : A → Type v} {f g : ∀ x, C x}
     (_root_.funext (fun x => (h x).toEq))
 
 /-- Pointwise extraction from dependent function path. -/
-noncomputable def dhapply {C : A → Type v} {f g : ∀ x, C x}
+theorem dhapply {C : A → Type v} {f g : ∀ x, C x}
     (p : Path f g) (x : A) : f x = g x :=
   congrFun p.toEq x
 
@@ -231,7 +231,7 @@ namespace PathUniversal
 variable {A : Type u} {a b : A}
 
 /-- The path space maps to Eq via toEq. -/
-noncomputable def pathToEq : Path a b → (a = b) := Path.toEq
+theorem pathToEq : Path a b → (a = b) := Path.toEq
 
 /-- Eq maps to path space via ofEq. -/
 noncomputable def eqToPath : (a = b) → Path a b := fun h => Path.mk [Step.mk _ _ h] h

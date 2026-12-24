@@ -99,15 +99,15 @@ theorem omega_inv_id (a : A) :
 noncomputable def TwoLoop {a : A} (p q : Omega A a) : Prop := p = q
 
 /-- Reflexive 2-loop. -/
-noncomputable def twoLoop_refl {a : A} (p : Omega A a) : TwoLoop p p := rfl
+theorem twoLoop_refl {a : A} (p : Omega A a) : TwoLoop p p := rfl
 
 /-- 2-loop composition via Eq.trans. -/
-noncomputable def twoLoop_comp {a : A} {p q r : Omega A a} (α : TwoLoop p q) (β : TwoLoop q r) :
+theorem twoLoop_comp {a : A} {p q r : Omega A a} (α : TwoLoop p q) (β : TwoLoop q r) :
     TwoLoop p r :=
   Eq.trans α β
 
 /-- 2-loop inverse via Eq.symm. -/
-noncomputable def twoLoop_inv {a : A} {p q : Omega A a} (α : TwoLoop p q) : TwoLoop q p :=
+theorem twoLoop_inv {a : A} {p q : Omega A a} (α : TwoLoop p q) : TwoLoop q p :=
   Eq.symm α
 
 /-- Path-first 2-loop witness. -/
@@ -217,7 +217,7 @@ theorem omega_map_comp (f : A → B) {a : A} (p q : Omega A a) :
   rfl
 
 /-- Step.map f commutes with Step.symm. -/
-private def step_map_symm_comm (f : A → B) (s : ComputationalPaths.Step A) :
+private theorem step_map_symm_comm (f : A → B) (s : ComputationalPaths.Step A) :
     ComputationalPaths.Step.map f (ComputationalPaths.Step.symm s) =
       ComputationalPaths.Step.symm (ComputationalPaths.Step.map f s) := by
   cases s; rfl
@@ -228,7 +228,7 @@ theorem omega_map_inv (f : A → B) {a : A} (p : Omega A a) :
   exact Path.congrArg_symm f p
 
 /-- Step.map distributes over composition. -/
-private def step_map_comp (f : B → C) (g : A → B) (s : ComputationalPaths.Step A) :
+private theorem step_map_comp (f : B → C) (g : A → B) (s : ComputationalPaths.Step A) :
     ComputationalPaths.Step.map (fun x => f (g x)) s =
       ComputationalPaths.Step.map f (ComputationalPaths.Step.map g s) := by
   cases s; rfl
@@ -239,7 +239,7 @@ theorem omega_map_comp_fun (f : B → C) (g : A → B) {a : A} (p : Omega A a) :
   exact Path.congrArg_comp f g p
 
 /-- Step.map id is identity. -/
-private def step_map_id_eq (s : ComputationalPaths.Step A) :
+private theorem step_map_id_eq (s : ComputationalPaths.Step A) :
     ComputationalPaths.Step.map (fun x : A => x) s = s := by
   cases s; simp
 

@@ -67,19 +67,19 @@ noncomputable def Path.length : Path α a b → Nat
 structure Cell2 {α : Type} {a b : α} (p q : Path α a b) where
   eq : p = q
 
-noncomputable def Cell2.id (p : Path α a b) : Cell2 p p := ⟨rfl⟩
+theorem Cell2.id (p : Path α a b) : Cell2 p p := ⟨rfl⟩
 
-noncomputable def Cell2.vcomp {p q r : Path α a b} (σ : Cell2 p q) (τ : Cell2 q r) : Cell2 p r :=
+theorem Cell2.vcomp {p q r : Path α a b} (σ : Cell2 p q) (τ : Cell2 q r) : Cell2 p r :=
   ⟨σ.eq.trans τ.eq⟩
 
-noncomputable def Cell2.vinv {p q : Path α a b} (σ : Cell2 p q) : Cell2 q p :=
+theorem Cell2.vinv {p q : Path α a b} (σ : Cell2 p q) : Cell2 q p :=
   ⟨σ.eq.symm⟩
 
-noncomputable def whiskerL (r : Path α a b) {p q : Path α b c} (σ : Cell2 p q) :
+theorem whiskerL (r : Path α a b) {p q : Path α b c} (σ : Cell2 p q) :
     Cell2 (r.trans p) (r.trans q) :=
   ⟨congrArg (Path.trans r) σ.eq⟩
 
-noncomputable def whiskerR {p q : Path α a b} (σ : Cell2 p q) (r : Path α b c) :
+theorem whiskerR {p q : Path α a b} (σ : Cell2 p q) (r : Path α b c) :
     Cell2 (p.trans r) (q.trans r) :=
   ⟨congrArg (· |>.trans r) σ.eq⟩
 
@@ -145,7 +145,7 @@ theorem omega_classifies {α : Type} (p : α → Prop) [DecidablePred p] :
       | tt => exact absurd ((h x).1 hχ) hx
       | ff => simp [hx]
 
-noncomputable def CharPath.trans' : CharPath s₁ s₂ → CharPath s₂ s₃ → CharPath s₁ s₃
+theorem CharPath.trans' : CharPath s₁ s₂ → CharPath s₂ s₃ → CharPath s₁ s₃
   | .refl _, q => q
   | .step h p, q => .step h (p.trans' q)
 
@@ -237,7 +237,7 @@ theorem omega_absorption_or (a b : Omega) :
 -- ============================================================
 
 /-- Build a full classify→verify path for any truth value. -/
-noncomputable def charFullPath (v : Omega) : CharPath (.input, v) (.verified, v) :=
+theorem charFullPath (v : Omega) : CharPath (.input, v) (.verified, v) :=
   .step (CharStep.classify v) (.step (CharStep.verify v) (.refl _))
 
 /-- Theorem 19: Every truth value has a chain from `input` to `verified`. -/

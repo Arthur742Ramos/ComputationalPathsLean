@@ -123,7 +123,7 @@ structure OctahedralPath (TC : TriangulatedCategory) where
       TC.distinguished Tgf ∧ Tgf.X = X ∧ Tgf.Y = Z
 
 /-- This part of the axiom follows from `tr2_complete`. -/
-noncomputable def trivialOctahedral (TC : TriangulatedCategory) :
+theorem trivialOctahedral (TC : TriangulatedCategory) :
     OctahedralPath TC where
   octahedral := fun f g _Tf _ _hX _hY _Tg _ _ _ =>
     let ⟨Z', g', h', dist⟩ := TC.tr2_complete (TC.cat.comp f g)

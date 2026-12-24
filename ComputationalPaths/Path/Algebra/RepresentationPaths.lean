@@ -67,7 +67,7 @@ inductive GrpStep {G : Type u} (pg : PathGroup G) : G → G → Type u where
   | invL (a : G) : GrpStep pg (pg.mul (pg.inv a) a) pg.e
 
 /-- Soundness of group steps. -/
-noncomputable def GrpStep.sound {G : Type u} {pg : PathGroup G} {a b : G} : GrpStep pg a b → a = b
+theorem GrpStep.sound {G : Type u} {pg : PathGroup G} {a b : G} : GrpStep pg a b → a = b
   | .assoc a b c => pg.mul_assoc a b c
   | .identL a => pg.e_mul a
   | .identR a => pg.mul_e a
@@ -95,7 +95,7 @@ inductive RepStep {G : Type u} {V : Type v} {pg : PathGroup G}
   | mulAct (g h : G) (v : V) : RepStep rep (rep.rho (pg.mul g h) v) (rep.rho g (rep.rho h v))
 
 /-- Soundness for representation steps. -/
-noncomputable def RepStep.sound {G : Type u} {V : Type v} {pg : PathGroup G}
+theorem RepStep.sound {G : Type u} {V : Type v} {pg : PathGroup G}
     {rep : Representation G V pg} {a b : V} : RepStep rep a b → a = b
   | .identAct v => rep.rho_e v
   | .mulAct g h v => rep.rho_mul g h v
@@ -356,7 +356,7 @@ inductive CharStep {G : Type u} : Int → Int → Type where
   | addZeroR (a : Int) : CharStep (a + 0) a
   | mulOneR (a : Int) : CharStep (a * 1) a
 
-noncomputable def CharStep.sound : @CharStep G a b → a = b
+theorem CharStep.sound : @CharStep G a b → a = b
   | .addComm a b => Int.add_comm a b
   | .addAssoc a b c => Int.add_assoc a b c
   | .mulComm a b => Int.mul_comm a b

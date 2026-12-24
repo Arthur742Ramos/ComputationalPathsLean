@@ -319,7 +319,7 @@ theorem qequiv_symm_symm {A B : Type u} (e : QEquiv A B) :
 noncomputable def TwoPath {A : Type u} {a b : A} (p q : Path a b) := p = q
 
 /-- Vertical composition of 2-paths. -/
-noncomputable def vcomp {A : Type u} {a b : A} {p q r : Path a b}
+theorem vcomp {A : Type u} {a b : A} {p q r : Path a b}
     (α : TwoPath p q) (β : TwoPath q r) : TwoPath p r :=
   α.trans β
 
@@ -536,25 +536,25 @@ noncomputable def natPath (n : Nat) : Path n n :=
   Path.mk [ComputationalPaths.Step.mk n n rfl] rfl
 
 /-- trans of Bool paths. -/
-def boolPath_trans (b : Bool) :
+theorem boolPath_trans (b : Bool) :
     Path.trans (boolPath b) (boolPath b) =
     Path.mk [ComputationalPaths.Step.mk b b rfl, ComputationalPaths.Step.mk b b rfl] rfl := by
   simp [boolPath, Path.trans]
 
 /-- symm of Bool path. -/
-def boolPath_symm (b : Bool) :
+theorem boolPath_symm (b : Bool) :
     Path.symm (boolPath b) =
     Path.mk [ComputationalPaths.Step.symm (ComputationalPaths.Step.mk b b rfl)] rfl := by
   simp [boolPath, Path.symm]
 
 /-- trans of Nat paths. -/
-def natPath_trans (n : Nat) :
+theorem natPath_trans (n : Nat) :
     Path.trans (natPath n) (natPath n) =
     Path.mk [ComputationalPaths.Step.mk n n rfl, ComputationalPaths.Step.mk n n rfl] rfl := by
   simp [natPath, Path.trans]
 
 /-- symm of Nat path. -/
-def natPath_symm (n : Nat) :
+theorem natPath_symm (n : Nat) :
     Path.symm (natPath n) =
     Path.mk [ComputationalPaths.Step.symm (ComputationalPaths.Step.mk n n rfl)] rfl := by
   simp [natPath, Path.symm]
@@ -655,13 +655,13 @@ theorem two_path_unique {A : Type u} {a b : A} {p q : Path a b}
 /-! ## Section 20 — Whiskering operations -/
 
 /-- Left whiskering a 2-path. -/
-noncomputable def whiskerL {A : Type u} {a b c : A} (r : Path a b)
+theorem whiskerL {A : Type u} {a b c : A} (r : Path a b)
     {p q : Path b c} (α : p = q) :
     Path.trans r p = Path.trans r q :=
   _root_.congrArg (Path.trans r) α
 
 /-- Right whiskering a 2-path. -/
-noncomputable def whiskerR {A : Type u} {a b c : A}
+theorem whiskerR {A : Type u} {a b c : A}
     {p q : Path a b} (α : p = q) (r : Path b c) :
     Path.trans p r = Path.trans q r :=
   _root_.congrArg (fun t => Path.trans t r) α

@@ -370,7 +370,7 @@ theorem toPath_toEq_symm {a b : A} (h : a = b) :
   simp
 
 /-- Reflexive path from `rfl`. -/
-def toPath_refl (a : A) : toPath (rfl : a = a) = Path.mk [Step.mk a a rfl] rfl := rfl
+theorem toPath_refl (a : A) : toPath (rfl : a = a) = Path.mk [Step.mk a a rfl] rfl := rfl
 
 /-- RwEq form of transport along `toPath`. -/
 noncomputable def transport_via_toPath_rweq {a b : A} {D : A → Type u} (h : a = b) (x : D a) :

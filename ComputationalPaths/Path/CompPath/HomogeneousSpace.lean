@@ -39,7 +39,7 @@ noncomputable def OrbitPath (A : GroupAction G S X) (x y : X) : Type (max u v) :
   Σ g : G, Path (A.act g x) y
 
 /-- Forget the path witness to obtain the usual orbit relation. -/
-noncomputable def orbitPath_to_orbit (A : GroupAction G S X) {x y : X} (h : OrbitPath A x y) :
+theorem orbitPath_to_orbit (A : GroupAction G S X) {x y : X} (h : OrbitPath A x y) :
     A.Orbit x y := by
   rcases h with ⟨g, p⟩
   exact ⟨g, Path.toEq p⟩

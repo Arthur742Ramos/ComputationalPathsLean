@@ -296,7 +296,7 @@ theorem monodromy_refl (cov : CoveringMap E B) {b : B}
 
 For step-trace monodromy this is not automatic; `HomotopyLiftingCoveringMap`
 records the required homotopy-lifting property. -/
-noncomputable def monodromy_rweq_invariant (cov : CoveringMap E B) {b : B}
+theorem monodromy_rweq_invariant (cov : CoveringMap E B) {b : B}
     {γ₁ γ₂ : Path b b} (h : RwEq γ₁ γ₂) (fiber : Fiber cov b) :
     monodromy cov γ₁ fiber = monodromy cov γ₂ fiber := by
   induction h with

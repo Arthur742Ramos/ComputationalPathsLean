@@ -152,12 +152,12 @@ noncomputable def kleinBottleEncodeExpr' :
 /-! ## Path-level loops -/
 
 /-- Chosen equality proof used to seed loop A. -/
-noncomputable def kleinBottleLoopAEq : kleinBottleBase = kleinBottleBase :=
+theorem kleinBottleLoopAEq : kleinBottleBase = kleinBottleBase :=
   Classical.choice (by
     exact (⟨rfl⟩ : Nonempty (kleinBottleBase = kleinBottleBase)))
 
 /-- Chosen equality proof used to seed loop B. -/
-noncomputable def kleinBottleLoopBEq : kleinBottleBase = kleinBottleBase :=
+theorem kleinBottleLoopBEq : kleinBottleBase = kleinBottleBase :=
   Classical.choice (by
     exact (⟨rfl⟩ : Nonempty (kleinBottleBase = kleinBottleBase)))
 

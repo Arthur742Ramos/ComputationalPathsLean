@@ -341,7 +341,7 @@ def plug {n : Nat} : Frame n -> Expr n -> Expr n
   | .codeIdRight A a, t => .codeId A a t
 
 /-- Every frame preserves source definitional equality. -/
-def congrDefEq {n : Nat} (C : Frame n) {t u : Expr n}
+theorem congrDefEq {n : Nat} (C : Frame n) {t u : Expr n}
     (h : DefEq t u) : DefEq (plug C t) (plug C u) := by
   cases C with
   | appFun a => exact DefEq.appFun h

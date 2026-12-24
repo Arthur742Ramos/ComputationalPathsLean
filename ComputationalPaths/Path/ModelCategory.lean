@@ -294,7 +294,7 @@ def factorization_triv_cof_fib_step_witness {a b : A} (p : Path a b) :
   exact Step.trans_refl_left p
 
 /-- Step-level data for cofibration-trivial-fibration factorization. -/
-def factorization_cof_triv_fib_step_factorization {a b : A} (p : Path a b) :
+theorem factorization_cof_triv_fib_step_factorization {a b : A} (p : Path a b) :
     ∃ (c : A) (i : Path a c) (q : Path c b),
       (pathModelCategory A).cof i ∧
       (pathModelCategory A).fib q ∧
@@ -305,7 +305,7 @@ def factorization_cof_triv_fib_step_factorization {a b : A} (p : Path a b) :
   · exact ⟨factorization_cof_triv_fib_step_witness (A := A) p⟩
 
 /-- Step-level data for trivial-cofibration-fibration factorization. -/
-def factorization_triv_cof_fib_step_factorization {a b : A} (p : Path a b) :
+theorem factorization_triv_cof_fib_step_factorization {a b : A} (p : Path a b) :
     ∃ (c : A) (i : Path a c) (q : Path c b),
       (pathModelCategory A).cof i ∧
       (pathModelCategory A).weq i ∧
@@ -448,7 +448,7 @@ noncomputable def triv_cof_fib_factorization_certificate_with_coherence {a b : A
       fib_certificate := canonical_path_fibration_certificate (A := A) base.fibPart }
 
 /-- Step-level factorization can be packaged with a trivial fibration witness. -/
-def factorization_cof_triv_fib_step_trivial_fibration {a b : A} (p : Path a b) :
+theorem factorization_cof_triv_fib_step_trivial_fibration {a b : A} (p : Path a b) :
     ∃ (c : A) (i : Path a c) (q : Path c b),
       (pathModelCategory A).cof i ∧
       ModelCategory.trivialFibration (pathModelCategory A) q ∧
@@ -458,7 +458,7 @@ def factorization_cof_triv_fib_step_trivial_fibration {a b : A} (p : Path a b) :
   · exact ⟨factorization_cof_triv_fib_step_witness (A := A) p⟩
 
 /-- Step-level factorization can be packaged with a trivial cofibration witness. -/
-def factorization_triv_cof_fib_step_trivial_cofibration {a b : A} (p : Path a b) :
+theorem factorization_triv_cof_fib_step_trivial_cofibration {a b : A} (p : Path a b) :
     ∃ (c : A) (i : Path a c) (q : Path c b),
       ModelCategory.trivialCofibration (pathModelCategory A) i ∧
       (pathModelCategory A).fib q ∧

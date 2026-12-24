@@ -171,7 +171,7 @@ inductive ParBeta : LTerm → LTerm → Prop where
 namespace ParBeta
 
 /-- Parallel beta is reflexive. -/
-def refl : ∀ t, ParBeta t t
+theorem refl : ∀ t, ParBeta t t
   | .var n => .var n
   | .app t s => .app (refl t) (refl s)
   | .lam t => .lam (refl t)
@@ -233,7 +233,7 @@ theorem app_nf_of_not_lam {t s : LTerm} (ht : BetaNF t) (hs : BetaNF s)
     | appR step => exact hs _ ⟨step⟩
 
 /-- NF terms don't reduce. -/
-def nf_no_step {t : LTerm} (h : BetaNF t) : ∀ s, ¬Nonempty (BetaStep t s) := h
+theorem nf_no_step {t : LTerm} (h : BetaNF t) : ∀ s, ¬Nonempty (BetaStep t s) := h
 
 /-- If a term beta-reduces and is in NF, contradiction. -/
 theorem nf_irreducible {t s : LTerm} (hnf : BetaNF t) (hstep : BetaStep t s) :

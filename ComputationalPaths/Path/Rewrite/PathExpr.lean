@@ -55,7 +55,7 @@ theorem rw_eq_source {A : Type u} {a b : A} {p q : PathExpr A a b}
   | refl _ => rfl
   | step hs _ _ => exact nomatch hs
 
-noncomputable def rw_of_step {A : Type u} {a b : A} {p q : PathExpr A a b}
+theorem rw_of_step {A : Type u} {a b : A} {p q : PathExpr A a b}
     (h : Step p q) : Rw p q := nomatch h
 
 /-- Join data for `PathExpr`. -/

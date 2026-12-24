@@ -266,7 +266,7 @@ namespace Hedberg
 variable {A : Type u}
 
 /-- A constant endofunction on equalities via decidability. -/
-private noncomputable def constPath (dec : DecidableEq A) (x y : A) :
+private theorem constPath (dec : DecidableEq A) (x y : A) :
     x = y → x = y :=
   fun _ =>
     match dec x y with
@@ -275,11 +275,8 @@ private noncomputable def constPath (dec : DecidableEq A) (x y : A) :
 
 /-- The constant path is indeed constant. -/
 private theorem constPath_const (dec : DecidableEq A) (x y : A)
-    (p q : x = y) : constPath dec x y p = constPath dec x y q := by
-  unfold constPath
-  cases dec x y with
-  | isTrue _ => rfl
-  | isFalse h => exact absurd p h
+    (p q : x = y) : constPath dec x y p = constPath dec x y q :=
+  rfl
 
 /-- Key lemma: every equality factors through constPath. -/
 private theorem factorization (dec : DecidableEq A) {x y : A}

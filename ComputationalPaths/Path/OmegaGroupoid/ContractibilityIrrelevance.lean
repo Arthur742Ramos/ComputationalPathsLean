@@ -91,7 +91,7 @@ namespace Derivation₂
 `RwEqProp p q = Nonempty (RwEq p q)` by truncating its underlying `RwEq`
 witness.  Because the target is a `Prop`, *all* such projections of parallel
 2-cells are equal — this is the engine of proof-irrelevance contractibility. -/
-noncomputable def toRwEqProp {a b : A} {p q : Path a b} (d : Derivation₂ p q) :
+theorem toRwEqProp {a b : A} {p q : Path a b} (d : Derivation₂ p q) :
     RwEqProp p q :=
   ⟨d.toRwEq⟩
 

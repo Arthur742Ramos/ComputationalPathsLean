@@ -423,12 +423,12 @@ structure DPath {A : Type u} (B : A → Type v) {a₁ a₂ : A}
   overProof : Path.transport p b₁ = b₂
 
 /-- 26. Reflexive dependent path. -/
-noncomputable def DPath.drefl {A : Type u} {B : A → Type v} {a : A} (b : B a) :
+theorem DPath.drefl {A : Type u} {B : A → Type v} {a : A} (b : B a) :
     DPath B (Path.refl a) b b where
   overProof := by simp [Path.transport]
 
 /-- 27. Dependent path symmetry. -/
-noncomputable def DPath.dsymm {A : Type u} {B : A → Type v} {a₁ a₂ : A}
+theorem DPath.dsymm {A : Type u} {B : A → Type v} {a₁ a₂ : A}
     {p : Path a₁ a₂} {b₁ : B a₁} {b₂ : B a₂}
     (dp : DPath B p b₁ b₂) : DPath B (Path.symm p) b₂ b₁ where
   overProof := by
@@ -438,7 +438,7 @@ noncomputable def DPath.dsymm {A : Type u} {B : A → Type v} {a₁ a₂ : A}
     exact dp.overProof.symm
 
 /-- 28. Dependent path transitivity. -/
-noncomputable def DPath.dtrans {A : Type u} {B : A → Type v} {a₁ a₂ a₃ : A}
+theorem DPath.dtrans {A : Type u} {B : A → Type v} {a₁ a₂ a₃ : A}
     {p : Path a₁ a₂} {q : Path a₂ a₃}
     {b₁ : B a₁} {b₂ : B a₂} {b₃ : B a₃}
     (dp : DPath B p b₁ b₂) (dq : DPath B q b₂ b₃) :

@@ -213,7 +213,7 @@ noncomputable def reduce_symm_of_left_unit {A : Type u} {a b : A} (p : Path a b)
 
 /-- The targets of two steps from one source have the same equality proof.  This is
 not joinability by rewriting: the equation holds for any two parallel paths. -/
-noncomputable def semantic_joinability {A : Type u} {a b : A}
+theorem semantic_joinability {A : Type u} {a b : A}
     {p q r : Path a b} (h₁ : Step p q) (h₂ : Step p r) :
     q.toEq = r.toEq :=
   Step.deterministic h₁ h₂

@@ -243,7 +243,7 @@ structure GeometricPathCertificate {A : Type u} [TopologicalSpace A]
   symm_continuous {a b : A} :
     Continuous (fun p : GeometricCompPath M a b => symm M p)
 
-noncomputable def geometricPathCertificate {A : Type u} [TopologicalSpace A]
+theorem geometricPathCertificate {A : Type u} [TopologicalSpace A]
     (M : RealizationModel A) : GeometricPathCertificate M where
   trace_continuous := continuous_trace M
   geometric_continuous := continuous_geometric M

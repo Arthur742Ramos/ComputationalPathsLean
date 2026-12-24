@@ -46,12 +46,12 @@ variable {A : Type u}
 noncomputable section
 
 namespace Step
-noncomputable def map_comp {A B C : Type u} (f : B → C) (g : A → B) (s : ComputationalPaths.Step A) :
+theorem map_comp {A B C : Type u} (f : B → C) (g : A → B) (s : ComputationalPaths.Step A) :
     ComputationalPaths.Step.map f (ComputationalPaths.Step.map g s) = ComputationalPaths.Step.map (f ∘ g) s := by
   cases s
   rfl
 
-noncomputable def map_comp_fun {A B C : Type u} (f : B → C) (g : A → B) :
+theorem map_comp_fun {A B C : Type u} (f : B → C) (g : A → B) :
     ComputationalPaths.Step.map f ∘ ComputationalPaths.Step.map g = ComputationalPaths.Step.map (f ∘ g) := by
   funext s
   apply map_comp
@@ -68,7 +68,7 @@ inductive RwEq {A : Type u} {a b : A} : Path a b → Path a b → Type (u + 1) w
 abbrev RwEqProp {A : Type u} {a b : A} (p q : Path a b) : Prop :=
   Nonempty (RwEq p q)
 
-noncomputable def rweqProp_of_rweq {A : Type u} {a b : A}
+theorem rweqProp_of_rweq {A : Type u} {a b : A}
     {p q : Path a b} (h : RwEq p q) : RwEqProp p q :=
   ⟨h⟩
 
@@ -122,7 +122,7 @@ noncomputable def rweq_trans_congr {p p' : Path a b} {q q' : Path b c}
     RwEq (trans p q) (trans p' q') :=
   RwEq.trans (rweq_trans_congr_left q hp) (rweq_trans_congr_right p' hq)
 
-noncomputable def rweq_toEq {p q : Path a b} (h : RwEq p q) :
+theorem rweq_toEq {p q : Path a b} (h : RwEq p q) :
     p.toEq = q.toEq := by
   induction h with
   | refl => rfl
@@ -130,7 +130,7 @@ noncomputable def rweq_toEq {p q : Path a b} (h : RwEq p q) :
   | symm h ih => exact ih.symm
   | trans h₁ h₂ ih₁ ih₂ => exact ih₁.trans ih₂
 
-noncomputable def normalize_of_rweq {p q : Path a b} (h : RwEq p q) :
+theorem normalize_of_rweq {p q : Path a b} (h : RwEq p q) :
     normalize (A := A) (a := a) (b := b) p =
       normalize (A := A) (a := a) (b := b) q := by
   unfold normalize
@@ -138,7 +138,7 @@ noncomputable def normalize_of_rweq {p q : Path a b} (h : RwEq p q) :
   cases this
   rfl
 
-noncomputable def normalizeForm_eq_of_rweq {p q : Path a b} (h : RwEq p q) :
+theorem normalizeForm_eq_of_rweq {p q : Path a b} (h : RwEq p q) :
     normalizeForm (A := A) (a := a) (b := b) p =
       normalizeForm (A := A) (a := a) (b := b) q := by
   unfold normalizeForm
@@ -851,7 +851,7 @@ noncomputable def rweq_sigma_snd_beta {A : Type u} {B : A → Type u}
     (Path.sigmaSnd_sigmaMk_eq_ofEq
       (B := B) (p := p) (q := q))
 
-noncomputable def rweqProp_of_rw {p q : Path a b} (h : Rw p q) : RwEqProp p q := by
+theorem rweqProp_of_rw {p q : Path a b} (h : Rw p q) : RwEqProp p q := by
   induction h with
   | refl =>
       exact rweqProp_of_rweq (RwEq.refl _)

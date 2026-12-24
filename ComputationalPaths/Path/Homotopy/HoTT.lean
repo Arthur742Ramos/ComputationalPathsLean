@@ -18,7 +18,7 @@ variable {A : Type u}
 
 /-- Witness for `Π a, Id a a`.  Matches the proof that the reflexive
 path inhabits the first groupoid law. -/
-noncomputable def inhabIdRefl (A : Type u) : (a : A) → a = a :=
+theorem inhabIdRefl (A : Type u) : (a : A) → a = a :=
   fun _ => rfl
 
 /-- Witness for `Π a b, Id(a,b) → Id(b,a)` using computational-path symmetry. -/
@@ -43,12 +43,12 @@ theorem inhabIdTrans_toEq
   rfl
 
 /-- Recover the symmetry law for `Id` directly from computational paths. -/
-noncomputable def inhabIdSymmEq {a b : A} :
+theorem inhabIdSymmEq {a b : A} :
     a = b → b = a :=
   fun h => h.symm
 
 /-- Recover the transitivity law for `Id` from computational paths. -/
-noncomputable def inhabIdTransEq {a b c : A} :
+theorem inhabIdTransEq {a b c : A} :
     a = b → b = c → a = c :=
   fun h₁ h₂ => h₁.trans h₂
 
@@ -94,7 +94,7 @@ variable {B : Type v} {C : Type w}
   exact Path.congrArg_id (p := p)
 
 /-- The familiar `ap` for propositional equality. -/
-noncomputable def apEq (f : A → B) {x y : A} :
+theorem apEq (f : A → B) {x y : A} :
     x = y → f x = f y :=
   fun h => _root_.congrArg f h
 

@@ -98,7 +98,7 @@ variable {a1 a2 a3 : A} {b1 b2 b3 : B}
 
 /-- Extract the propositional equality witnessed by a path.  This is the
 semantic equality; the trace `steps` does not affect `toEq`. -/
-@[simp] noncomputable def toEq (p : Path a b) : a = b :=
+@[simp] theorem toEq (p : Path a b) : a = b :=
   p.proof
 
 /-- Reflexive path (empty sequence of rewrites). -/
@@ -244,7 +244,7 @@ theorem mac_lane_coherence_fourfold_steps {e : A}
   simp [trans, List.append_assoc]
 
 /-- Step-trace companion: reversing and symmetrizing a trace twice is identity. -/
-def trace_symm_involutive (steps : List (Step A)) :
+theorem trace_symm_involutive (steps : List (Step A)) :
     (steps.reverse.map Step.symm).reverse.map Step.symm = steps := by
   have hmap : List.map (Step.symm ∘ Step.symm) steps = steps := by
     induction steps with
@@ -258,12 +258,12 @@ def trace_symm_involutive (steps : List (Step A)) :
     _ = steps := hmap
 
 /-- Left whiskering of a 2-path by postcomposition. -/
-@[simp] noncomputable def whiskerLeft {p p' : Path a b} (h : p = p') (q : Path b c) :
+@[simp] theorem whiskerLeft {p p' : Path a b} (h : p = p') (q : Path b c) :
     trans p q = trans p' q :=
   _root_.congrArg (fun t => trans t q) h
 
 /-- Right whiskering of a 2-path by precomposition. -/
-@[simp] noncomputable def whiskerRight (p : Path a b) {q q' : Path b c} (h : q = q') :
+@[simp] theorem whiskerRight (p : Path a b) {q q' : Path b c} (h : q = q') :
     trans p q = trans p q' :=
   _root_.congrArg (fun t => trans p t) h
 

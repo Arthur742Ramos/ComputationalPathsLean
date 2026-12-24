@@ -128,7 +128,7 @@ structure TopologicalCompPathEvaluationCertificate where
   identity_endpoint :
     ∀ a : A, endpoint S (totalRefl S a) = (a, a)
 
-noncomputable def topologicalCompPathEvaluationCertificate :
+theorem topologicalCompPathEvaluationCertificate :
     TopologicalCompPathEvaluationCertificate S where
   endpoint_continuous := continuous_endpoint S
   trace_evaluation_continuous := continuous_traceEvaluation S

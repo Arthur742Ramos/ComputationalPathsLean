@@ -450,25 +450,25 @@ namespace IdealData
 variable (I : L.IdealData)
 
 /-- Theorem 31: zero is in the ideal. -/
-noncomputable def ideal_has_zero : I.isIdeal L.zero := I.idealZero
+theorem ideal_has_zero : I.isIdeal L.zero := I.idealZero
 
 /-- Theorem 32: bracket of ideal element stays in ideal. -/
-noncomputable def ideal_bracket_closed (x y : A) (hx : I.isIdeal x) :
+theorem ideal_bracket_closed (x y : A) (hx : I.isIdeal x) :
     I.isIdeal (L.bracket x y) :=
   I.idealBracket x y hx
 
 /-- Theorem 33: negation preserves ideal membership. -/
-noncomputable def ideal_neg_closed (x : A) (hx : I.isIdeal x) :
+theorem ideal_neg_closed (x : A) (hx : I.isIdeal x) :
     I.isIdeal (L.neg x) :=
   I.idealNeg x hx
 
 /-- Theorem 34: addition preserves ideal membership. -/
-noncomputable def ideal_add_closed (x y : A) (hx : I.isIdeal x) (hy : I.isIdeal y) :
+theorem ideal_add_closed (x y : A) (hx : I.isIdeal x) (hy : I.isIdeal y) :
     I.isIdeal (L.add x y) :=
   I.idealClosed x y hx hy
 
 /-- Theorem 35: right bracket with ideal element via antisymmetry. -/
-noncomputable def ideal_bracket_right (x y : A) (hy : I.isIdeal y)
+theorem ideal_bracket_right (x y : A) (hy : I.isIdeal y)
     (hNeg : ∀ z, I.isIdeal z → I.isIdeal (L.neg z)) :
     I.isIdeal (L.bracket x y) := by
   have hyx := I.idealBracket y x hy
@@ -929,7 +929,7 @@ noncomputable def cartan_comm (x y : A) (hx : C.isCartan x) (hy : C.isCartan y) 
   C.cartanComm x y hx hy
 
 /-- Theorem 66: zero is Cartan. -/
-noncomputable def cartan_has_zero : C.isCartan L.zero := C.cartanZero
+theorem cartan_has_zero : C.isCartan L.zero := C.cartanZero
 
 /-- Theorem 67: weight decomposition of zero. -/
 noncomputable def weight_decomp_zero (h : A) (hh : C.isCartan h) :

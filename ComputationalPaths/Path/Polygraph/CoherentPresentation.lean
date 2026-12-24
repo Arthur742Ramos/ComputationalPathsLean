@@ -254,7 +254,7 @@ theorem coherentPresentation_needs_generators :
   ⟨rfl, fun h => d_left_not_derivEquiv_d_right (h _ _)⟩
 
 /-- Convergence of the groupoid polygraph: confluence + termination. -/
-def convergence :
+theorem convergence :
     (∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d) ∧
     WellFounded (fun q p : Expr => CStepProp p q) :=
   ⟨confluence, cstep_termination⟩

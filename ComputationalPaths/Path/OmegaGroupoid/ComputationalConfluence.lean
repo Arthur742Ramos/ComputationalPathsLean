@@ -79,7 +79,7 @@ noncomputable def refl_derivation₂ (p : Path a b) : Derivation₂ p p :=
 This is one of the places where we deliberately forget the Type-valued
 derivation structure and compare only the projected `Eq` proof carried by
 `rweq_toEq`. -/
-noncomputable def derivation₂_self_toRwEq (p : Path a b)
+theorem derivation₂_self_toRwEq (p : Path a b)
     (d : Derivation₂ p p) : rweq_toEq d.toRwEq = rweq_toEq (RwEq.refl p) := by
   rfl
 
@@ -225,7 +225,7 @@ noncomputable def inv_right_coherence (p : Path a b)
 /-! ## Depth Analysis -/
 
 /-- The derivation of a step has depth 1. -/
-def step_derivation₂_depth_eq {p q : Path a b} (h : Step p q) :
+theorem step_derivation₂_depth_eq {p q : Path a b} (h : Step p q) :
     (step_to_derivation₂ h).depth = 1 := rfl
 
 /-- Composing two derivations: depth is additive + 1. -/

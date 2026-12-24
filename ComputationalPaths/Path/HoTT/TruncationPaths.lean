@@ -94,23 +94,23 @@ structure IsSet (A : Type u) where
   proofEq : {a b : A} → (p q : Path a b) → p.toEq = q.toEq
 
 /-- A proposition is a set. -/
-noncomputable def isProp_isSet : IsSet A where
+theorem isProp_isSet : IsSet A where
   proofEq := fun _ _ => Subsingleton.elim _ _
 
 /-- Nat is a set. -/
-noncomputable def natIsSet : IsSet Nat where
+theorem natIsSet : IsSet Nat where
   proofEq := fun _ _ => Subsingleton.elim _ _
 
 /-- Bool is a set. -/
-noncomputable def boolIsSet : IsSet Bool where
+theorem boolIsSet : IsSet Bool where
   proofEq := fun _ _ => Subsingleton.elim _ _
 
 /-- Unit is a set. -/
-noncomputable def unitIsSet : IsSet Unit where
+theorem unitIsSet : IsSet Unit where
   proofEq := fun _ _ => Subsingleton.elim _ _
 
 /-- Empty is a set. -/
-noncomputable def emptyIsSet : IsSet Empty where
+theorem emptyIsSet : IsSet Empty where
   proofEq := fun _ _ => Subsingleton.elim _ _
 
 /-! ## n-types -/
@@ -226,7 +226,7 @@ noncomputable def prod_isProp (hA : IsProp A) (hB : IsProp B) :
               (congrArg (Prod.mk a₂ ·) (hB.allPaths b₁ b₂))
 
 /-- Product of sets is a set. -/
-noncomputable def prod_isSet : IsSet (A × B) where
+theorem prod_isSet : IsSet (A × B) where
   proofEq := fun _ _ => Subsingleton.elim _ _
 
 /-- Function type into a proposition is a proposition. -/
@@ -236,7 +236,7 @@ noncomputable def fun_isProp (hB : IsProp B) : IsProp (A → B) where
       (funext fun a => (hB.allPaths (f a) (g a)).proof)
 
 /-- Function type into a set is a set. -/
-noncomputable def fun_isSet : IsSet (A → B) where
+theorem fun_isSet : IsSet (A → B) where
   proofEq := fun _ _ => Subsingleton.elim _ _
 
 /-- Transport preserves contractibility. -/

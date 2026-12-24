@@ -54,7 +54,7 @@ private noncomputable def pathOfEqStepChain_rweq {A : Type u} {a b : A} (h : a =
 
 /-- The natural numbers are discrete: any path between naturals yields
     a propositional equality. -/
-noncomputable def natPathToEq {m n : Nat} (p : Path m n) : m = n :=
+theorem natPathToEq {m n : Nat} (p : Path m n) : m = n :=
   p.toEq
 
 /-- Construct a path between naturals from a propositional equality. -/

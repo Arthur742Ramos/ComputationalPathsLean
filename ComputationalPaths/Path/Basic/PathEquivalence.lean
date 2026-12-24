@@ -63,7 +63,7 @@ noncomputable def ofFun (f : A → B) : PathMap A B where
   map_refl := fun a => by simp
 
 /-- A path map preserving `trans`. -/
-noncomputable def preserves_trans (F : PathMap A B)
+theorem preserves_trans (F : PathMap A B)
     (htrans : ∀ {a b c : A} (p : Path a b) (q : Path b c),
       F.mapPath (trans p q) = trans (F.mapPath p) (F.mapPath q)) :
     ∀ {a b c : A} (p : Path a b) (q : Path b c),

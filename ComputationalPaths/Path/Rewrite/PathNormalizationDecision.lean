@@ -69,7 +69,7 @@ theorem expr_step_complexity_lt
 
 /-- The core PathExpr rewrite system is terminating (well-founded).
     (Immediate: `PathExpr.Step` is empty.) -/
-def expr_terminating :
+theorem expr_terminating :
     WellFounded (fun q p : PathExpr A a b => Nonempty (PathExpr.Step p q)) := by
   refine ⟨fun x => ?_⟩
   refine Acc.intro x ?_
@@ -112,7 +112,7 @@ noncomputable def expr_wordProblem_sound {A : Type u} {a b : A}
 /-! ## Word problem for groups via π₁ -/
 
 /-- Rewrite-equivalent loops represent the same π₁ element. -/
-noncomputable def piOne_eq_of_rweq {A : Type u} {a : A} {p q : LoopSpace A a}
+theorem piOne_eq_of_rweq {A : Type u} {a : A} {p q : LoopSpace A a}
     (h : RwEq p q) :
     PiOne.ofLoop (A := A) (a := a) p =
       PiOne.ofLoop (A := A) (a := a) q := by

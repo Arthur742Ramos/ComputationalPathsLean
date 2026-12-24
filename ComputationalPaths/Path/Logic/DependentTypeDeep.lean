@@ -277,7 +277,7 @@ structure PathOver {A : Type u} (B : A → Type v) {a₁ a₂ : A}
   over : transport B p b₁ = b₂
 
 /-- 36. PathOver reflexivity. -/
-noncomputable def PathOver.rfl' {A : Type u} {B : A → Type v} {a : A} (b : B a) :
+theorem PathOver.rfl' {A : Type u} {B : A → Type v} {a : A} (b : B a) :
     PathOver B (Path.refl a) b b :=
   ⟨rfl⟩
 
@@ -289,7 +289,7 @@ noncomputable def pathover_to_path {A : Type u} {B : A → Type v} {a₁ a₂ : 
   Path.mk [] po.over
 
 /-- 38. Composition of PathOvers. -/
-noncomputable def PathOver.trans' {A : Type u} {B : A → Type v} {a₁ a₂ a₃ : A}
+theorem PathOver.trans' {A : Type u} {B : A → Type v} {a₁ a₂ a₃ : A}
     {p : Path a₁ a₂} {q : Path a₂ a₃}
     {b₁ : B a₁} {b₂ : B a₂} {b₃ : B a₃}
     (po₁ : PathOver B p b₁ b₂) (po₂ : PathOver B q b₂ b₃) :

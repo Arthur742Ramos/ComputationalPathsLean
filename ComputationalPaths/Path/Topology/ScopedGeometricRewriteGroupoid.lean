@@ -692,7 +692,7 @@ structure ScopedFinalTopologicalGroupoidCertificate where
     scopedCompositionOnStrong P (tripleLeftPair P t) =
       scopedCompositionOnStrong P (tripleRightPair P t)
 
-noncomputable def scopedFinalTopologicalGroupoidCertificate :
+theorem scopedFinalTopologicalGroupoidCertificate :
     ScopedFinalTopologicalGroupoidCertificate P where
   source_continuous := continuous_scopedSrc P
   target_continuous := continuous_scopedTgt P

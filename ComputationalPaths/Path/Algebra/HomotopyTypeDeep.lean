@@ -105,7 +105,7 @@ theorem length_trans : (p : Path a b) → (q : Path b c) →
 theorem length_refl (a : HPoint) : (Path.refl a).length = 0 := rfl
 
 /-- Theorem 9 – step_symm_symm. -/
-def step_symm_symm : (s : Step a b) → s.symm.symm = s
+theorem step_symm_symm : (s : Step a b) → s.symm.symm = s
   | .edge _ _ => rfl
   | .refl _   => rfl
 
@@ -172,7 +172,7 @@ theorem transport_endpoint_correct : (p : Path a b) →
 
 /-- Theorem 17 – case analysis on a path: it is empty or it starts with a step.  The J rule of type
 theory needs only the case of the empty path; for words that isn't enough. -/
-noncomputable def J_elim {C : (b : HPoint) → Path a b → Prop}
+theorem J_elim {C : (b : HPoint) → Path a b → Prop}
     (base : C a (.nil a))
     (step : ∀ {b c} (s : Step a b) (q : Path b c), C c (.cons s q))
     (b : HPoint) (p : Path a b) : C b p := by
@@ -629,7 +629,7 @@ theorem encode_add (p q : S1Loop) :
 -- ============================================================
 
 /-- Theorem 68 – cons length decomposition. -/
-def path_cons_length (s : Step a b) (p : Path b c) :
+theorem path_cons_length (s : Step a b) (p : Path b c) :
     (Path.cons s p).length = 1 + p.length := rfl
 
 /-- Theorem 69 – trans preserves left length. -/
@@ -653,7 +653,7 @@ theorem susp_roundtrip_len :
   simp [SuspPath.trans, meridian_path, SuspPath.length]
 
 /-- Theorem 74 – step refl symm. -/
-def step_refl_symm (a : HPoint) : (Step.refl a).symm = Step.refl a := rfl
+theorem step_refl_symm (a : HPoint) : (Step.refl a).symm = Step.refl a := rfl
 
 /-- Theorem 75 – ap_id preserves symm. -/
 theorem ap_id_symm : (p : Path a b) → ap_id_path p.symm = (ap_id_path p).symm

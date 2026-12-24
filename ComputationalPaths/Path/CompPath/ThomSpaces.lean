@@ -194,7 +194,7 @@ noncomputable def degreePath_reassoc_cancel (T : OrientedThomIsomorphism H bundl
   exact rweq_cmpA_refl_left (Path.refl T.isomorphism.degree)
 
 /-- Heterogeneous witness that the Thom class matches the orientation class. -/
-noncomputable def classPath (T : OrientedThomIsomorphism H bundle) :
+theorem classPath (T : OrientedThomIsomorphism H bundle) :
     HEq T.isomorphism.thomClass T.orientation.thomClass.thom :=
   T.class_eq
 

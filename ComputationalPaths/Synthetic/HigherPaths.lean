@@ -91,7 +91,7 @@ noncomputable def loopConcat_left_inv_rweq {a : A} (p : Ω a) :
 noncomputable def loopAp {B : Type u} (f : A → B) {a : A} (p : Ω a) : Ω (f a) :=
   Path.congrArg f p
 
-noncomputable def loopAp_refl {B : Type u} (f : A → B) (a : A) :
+theorem loopAp_refl {B : Type u} (f : A → B) (a : A) :
     loopAp f (loopRefl a) = loopRefl (f a) := by
   simp [loopAp, loopRefl, Path.congrArg, Path.refl]
 

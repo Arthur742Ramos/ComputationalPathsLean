@@ -119,7 +119,7 @@ structure DepPath {D : A → Type v} {a b : A}
   eq : Path.transport (D := D) p x = y
 
 /-- Reflexive dependent path over `refl`. -/
-noncomputable def depPath_refl {D : A → Type v} {a : A} (x : D a) :
+theorem depPath_refl {D : A → Type v} {a : A} (x : D a) :
     DepPath (Path.refl a) x x :=
   ⟨rfl⟩
 

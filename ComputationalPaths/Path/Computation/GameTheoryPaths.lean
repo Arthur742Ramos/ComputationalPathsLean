@@ -128,7 +128,7 @@ theorem nash_eq_of_profile_eq {S1 S2 : Type u} (g : Game S1 S2)
   subst h; exact hn
 
 /-- Transport of Nash equilibrium along a profile path. -/
-noncomputable def nash_transport {S1 S2 : Type u} (g : Game S1 S2)
+theorem nash_transport {S1 S2 : Type u} (g : Game S1 S2)
     {p q : Profile S1 S2} (h : p = q) :
     IsNashEquilibrium g p → IsNashEquilibrium g q :=
   Path.transport (D := fun pr => IsNashEquilibrium g pr) (Path.mk [Step.mk _ _ h] h)

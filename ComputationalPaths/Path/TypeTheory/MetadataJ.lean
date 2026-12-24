@@ -100,7 +100,7 @@ theorem based_identity_total_space_contractible {A : Type u} (a : A) :
 /-- An unrestricted eliminator contracts its domain to its base point.  The
 contraction motive is the standard one; the beta field additionally records
 its value at the center. -/
-def contractionOfEliminator {X : Type u} {base : X}
+theorem contractionOfEliminator {X : Type u} {base : X}
     (J : UnrestrictedBasedEliminator.{u, v} base) : ContractsAt base :=
   fun x =>
     (J.eliminate

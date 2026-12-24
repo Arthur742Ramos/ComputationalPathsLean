@@ -66,7 +66,7 @@ noncomputable def level2_requires_rewrite (d : Derivation₂ p q) : CRwEq p q :=
   derivation₂_to_rweq d
 
 /-- Any two parallel 2-cells are joined by a 3-cell. -/
-noncomputable def level3_contractible (d₁ d₂ : Derivation₂ p q) : Nonempty (Derivation₃ d₁ d₂) :=
+theorem level3_contractible (d₁ d₂ : Derivation₂ p q) : Nonempty (Derivation₃ d₁ d₂) :=
   ⟨higherCellCoherence d₁ d₂⟩
 
 /-- The tower is connected at levels 2 and 3: any two parallel paths have a
@@ -110,7 +110,7 @@ noncomputable def levelThreeFourFillers (A : Type u) : LevelThreeFourFillers A w
   contract₄ := contractibility₄
 
 /-- The level-3 filler is the one stored in `compPathOmegaGroupoid`. -/
-noncomputable def levelThreeFourFillers_contract₃_eq_weakOmega (A : Type u)
+theorem levelThreeFourFillers_contract₃_eq_weakOmega (A : Type u)
     {a b : A} {p q : CPath a b} (d₁ d₂ : Derivation₂ p q) :
     (levelThreeFourFillers A).contract₃ d₁ d₂ =
       (compPathOmegaGroupoid A).contract₃ d₁ d₂ :=
@@ -120,7 +120,7 @@ noncomputable def levelThreeFourFillers_contract₃_eq_weakOmega (A : Type u)
 alias BataninLeinsterWitness := LevelThreeFourFillers
 @[deprecated levelThreeFourFillers (since := "2026-12-23"), reducible]
 alias bataninLeinsterWitness := levelThreeFourFillers
-@[deprecated levelThreeFourFillers_contract₃_eq_weakOmega (since := "2026-12-23"), reducible]
+@[deprecated levelThreeFourFillers_contract₃_eq_weakOmega (since := "2026-12-23")]
 alias bataninLeinster_contract₃_eq_weakOmega := levelThreeFourFillers_contract₃_eq_weakOmega
 
 end LevelThreeFour

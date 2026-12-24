@@ -35,7 +35,7 @@ noncomputable def hottTransport {A : Type u} (B : A → Sort v) {a b : A}
     {a : A} (x : B a) :
     hottTransport B (p := (rfl : HoTTId a a)) x = x := rfl
 
-noncomputable def hottApd {A : Type u} {B : A → Sort v}
+theorem hottApd {A : Type u} {B : A → Sort v}
     (f : (x : A) → B x) {a b : A} (p : HoTTId a b) :
     hottTransport B p (f a) = f b := by
   cases p

@@ -69,7 +69,7 @@ theorem rawPathToAmbientTotal_fundamentalArrow
 
 /-! ## Specialized ambient certificates -/
 
-noncomputable def continuousAmbientEvaluationCertificate
+theorem continuousAmbientEvaluationCertificate
     {X : TopCat.{max u v}}
     (h : topologicalRealization P ≃ₕ X) :
     TotalOpenGeometricCompPath.TopologicalCompPathEvaluationCertificate
@@ -77,7 +77,7 @@ noncomputable def continuousAmbientEvaluationCertificate
   TotalOpenGeometricCompPath.topologicalCompPathEvaluationCertificate
     (continuousAmbientStepSystem P h)
 
-noncomputable def continuousAmbientFundamentalGroupoidCertificate
+theorem continuousAmbientFundamentalGroupoidCertificate
     {X : TopCat.{max u v}}
     (h : topologicalRealization P ≃ₕ X) :
     TotalOpenGeometricCompPath.TopologicalCompPathFundamentalGroupoidCertificate

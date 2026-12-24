@@ -284,7 +284,7 @@ end
 /-! ## Naturality -/
 
 /-- Naturality of the unit. -/
-noncomputable def unit_naturality {X Y : Pointed} (f : PointedMap X Y) :
+theorem unit_naturality {X Y : Pointed} (f : PointedMap X Y) :
     PointedMap.comp (omegaEqFunctor.map (sigmaFunctor.map f)) (unit X) =
       PointedMap.comp (unit Y) f := by
   apply PointedMap.ext
@@ -297,7 +297,7 @@ noncomputable def unit_naturality {X Y : Pointed} (f : PointedMap X Y) :
   apply @Subsingleton.elim _ (instSubsingleton_loopSpaceEq _)
 
 /-- Naturality of the counit. -/
-noncomputable def counit_naturality {X Y : Pointed} (f : PointedMap X Y) :
+theorem counit_naturality {X Y : Pointed} (f : PointedMap X Y) :
     PointedMap.comp f (counit X) =
       PointedMap.comp (counit Y) (sigmaFunctor.map (omegaEqFunctor.map f)) := by
   apply PointedMap.ext

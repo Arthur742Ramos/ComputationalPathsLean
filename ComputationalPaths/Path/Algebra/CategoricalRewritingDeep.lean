@@ -96,20 +96,20 @@ structure Cell2 {a b : α} (p q : Path R a b) where
   eq : p = q
 
 /-- Identity 2-cell. -/
-noncomputable def Cell2.id (p : Path R a b) : Cell2 p p := ⟨rfl⟩
+theorem Cell2.id (p : Path R a b) : Cell2 p p := ⟨rfl⟩
 
 /-- Vertical composition of 2-cells. -/
-noncomputable def Cell2.vcomp {a b : α} {p q r : Path R a b}
+theorem Cell2.vcomp {a b : α} {p q r : Path R a b}
     (σ : Cell2 p q) (τ : Cell2 q r) : Cell2 p r :=
   ⟨σ.eq.trans τ.eq⟩
 
 /-- Vertical inverse. -/
-noncomputable def Cell2.vinv {a b : α} {p q : Path R a b}
+theorem Cell2.vinv {a b : α} {p q : Path R a b}
     (σ : Cell2 p q) : Cell2 q p :=
   ⟨σ.eq.symm⟩
 
 /-- Horizontal composition of 2-cells. -/
-noncomputable def Cell2.hcomp {a b c : α}
+theorem Cell2.hcomp {a b c : α}
     {p₁ q₁ : Path R a b} {p₂ q₂ : Path R b c}
     (σ : Cell2 p₁ q₁) (τ : Cell2 p₂ q₂) : Cell2 (p₁.trans p₂) (q₁.trans q₂) :=
   ⟨by rw [σ.eq, τ.eq]⟩
@@ -129,12 +129,12 @@ structure Cell3 {a b : α} {p q : Path R a b}
 
 /-- Left whiskering: pre-compose a fixed path with a 2-cell.
     Implemented via congrArg on Path.trans. -/
-noncomputable def whiskerL {a b c : α} (r : Path R a b)
+theorem whiskerL {a b c : α} (r : Path R a b)
     {p q : Path R b c} (σ : Cell2 p q) : Cell2 (r.trans p) (r.trans q) :=
   ⟨congrArg (Path.trans r) σ.eq⟩
 
 /-- Right whiskering: post-compose a 2-cell with a fixed path. -/
-noncomputable def whiskerR {a b c : α}
+theorem whiskerR {a b c : α}
     {p q : Path R a b} (σ : Cell2 p q) (r : Path R b c) :
     Cell2 (p.trans r) (q.trans r) :=
   ⟨congrArg (· |>.trans r) σ.eq⟩
@@ -342,7 +342,7 @@ theorem length_trans (p : Path R a b) (q : Path R b c) :
 theorem length_nil : (Path.nil a : Path R a a).length = 0 := rfl
 
 /-- Length of single is one. -/
-def length_single (s : Step R a b) : (Path.single s).length = 1 := rfl
+theorem length_single (s : Step R a b) : (Path.single s).length = 1 := rfl
 
 -- ============================================================
 -- §8  2-Cell vertical composition algebra
@@ -574,7 +574,7 @@ theorem exists_no_two_cell :
 -- ============================================================
 
 /-- Lift a 2-cell through a function (congrArg chain). -/
-noncomputable def Cell2.map {a b : α} {p q : Path R a b}
+theorem Cell2.map {a b : α} {p q : Path R a b}
     (f : Path R a b → Path R a b) (σ : Cell2 p q)
     (_hf : f p = f p) : Cell2 (f p) (f q) :=
   ⟨congrArg f σ.eq⟩

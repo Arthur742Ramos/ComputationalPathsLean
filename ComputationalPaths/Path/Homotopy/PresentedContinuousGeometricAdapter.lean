@@ -70,13 +70,13 @@ theorem rawPathToTotal_fundamentalArrow (p : RawPath G x y) :
 
 /-! ## Specialized certificates -/
 
-noncomputable def continuousPresentedEvaluationCertificate :
+theorem continuousPresentedEvaluationCertificate :
     TotalOpenGeometricCompPath.TopologicalCompPathEvaluationCertificate
       (continuousPresentedStepSystem P) :=
   TotalOpenGeometricCompPath.topologicalCompPathEvaluationCertificate
     (continuousPresentedStepSystem P)
 
-noncomputable def continuousPresentedFundamentalGroupoidCertificate :
+theorem continuousPresentedFundamentalGroupoidCertificate :
     TotalOpenGeometricCompPath.TopologicalCompPathFundamentalGroupoidCertificate
       (continuousPresentedStepSystem P) :=
   TotalOpenGeometricCompPath.topologicalCompPathFundamentalGroupoidCertificate

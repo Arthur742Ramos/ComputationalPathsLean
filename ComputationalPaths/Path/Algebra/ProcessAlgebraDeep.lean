@@ -978,7 +978,7 @@ theorem empty_trace_refl {P Q : CProc} (h : MultiStep P [] Q) : P = Q := by
 -- Theorem 77: Single step trace
 -- ============================================================
 
-def single_step_trace {P Q : CProc} {a : Action}
+theorem single_step_trace {P Q : CProc} {a : Action}
     (h : P —[a]→ Q) : MultiStep P [a] Q :=
   MultiStep.step h MultiStep.empty
 
@@ -986,7 +986,7 @@ def single_step_trace {P Q : CProc} {a : Action}
 -- Theorem 78: Trace concatenation
 -- ============================================================
 
-def trace_concat {P Q R : CProc} {t1 t2 : List Action}
+theorem trace_concat {P Q R : CProc} {t1 t2 : List Action}
     (h1 : MultiStep P t1 Q) (h2 : MultiStep Q t2 R) :
     MultiStep P (t1 ++ t2) R := by
   induction h1 with

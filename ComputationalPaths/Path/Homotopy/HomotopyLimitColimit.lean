@@ -138,7 +138,7 @@ noncomputable def of_eq {X : Type x} {f : C → A} {g : C → B}
     comm := fun c => Path.stepChain (_root_.congrArg (fun k => k c) h) }
 
 /-- Convert the homotopy commutativity into propositional equality. -/
-noncomputable def commEq {X : Type x} {f : C → A} {g : C → B}
+theorem commEq {X : Type x} {f : C → A} {g : C → B}
     (cone : HomotopyCocone (X := X) f g) :
     ∀ c : C, cone.inl (f c) = cone.inr (g c) :=
   fun c => (cone.comm c).toEq

@@ -28,14 +28,14 @@ variable {a b c d : A}
 noncomputable def TwoPath (p q : Path a b) : Prop := p = q
 
 /-- Reflexive 2-path. -/
-noncomputable def twoRefl (p : Path a b) : TwoPath p p := rfl
+theorem twoRefl (p : Path a b) : TwoPath p p := rfl
 
 /-- Symmetric 2-path. -/
-noncomputable def twoSymm {p q : Path a b} (α : TwoPath p q) : TwoPath q p :=
+theorem twoSymm {p q : Path a b} (α : TwoPath p q) : TwoPath q p :=
   Eq.symm α
 
 /-- Transitive 2-path (vertical composition). -/
-noncomputable def twoTrans {p q r : Path a b} (α : TwoPath p q) (β : TwoPath q r) :
+theorem twoTrans {p q r : Path a b} (α : TwoPath p q) (β : TwoPath q r) :
     TwoPath p r :=
   Eq.trans α β
 
@@ -76,7 +76,7 @@ theorem vcomp_symm_right {p q : Path a b} (α : TwoPath p q) :
 
 /-- Horizontal composition of 2-paths: given α : p₁ = p₂ and β : q₁ = q₂,
     produce trans p₁ q₁ = trans p₂ q₂. -/
-noncomputable def hcomp {p₁ p₂ : Path a b} {q₁ q₂ : Path b c}
+theorem hcomp {p₁ p₂ : Path a b} {q₁ q₂ : Path b c}
     (α : TwoPath p₁ p₂) (β : TwoPath q₁ q₂) :
     TwoPath (Path.trans p₁ q₁) (Path.trans p₂ q₂) := by
   subst α; subst β; exact twoRefl _
@@ -87,12 +87,12 @@ theorem hcomp_refl_refl (p : Path a b) (q : Path b c) :
   rfl
 
 /-- Left whiskering: precompose a 2-path with a 1-path. -/
-noncomputable def whiskerL (p : Path a b) {q₁ q₂ : Path b c} (β : TwoPath q₁ q₂) :
+theorem whiskerL (p : Path a b) {q₁ q₂ : Path b c} (β : TwoPath q₁ q₂) :
     TwoPath (Path.trans p q₁) (Path.trans p q₂) :=
   hcomp (twoRefl p) β
 
 /-- Right whiskering: postcompose a 2-path with a 1-path. -/
-noncomputable def whiskerR {p₁ p₂ : Path a b} (α : TwoPath p₁ p₂) (q : Path b c) :
+theorem whiskerR {p₁ p₂ : Path a b} (α : TwoPath p₁ p₂) (q : Path b c) :
     TwoPath (Path.trans p₁ q) (Path.trans p₂ q) :=
   hcomp α (twoRefl q)
 
@@ -133,7 +133,7 @@ theorem hcomp_eq_vcomp {x : A}
 /-! ## Functoriality on 2-paths -/
 
 /-- A function maps 2-paths to 2-paths via congrArg. -/
-noncomputable def map2 (f : A → B) {p q : Path a b} (α : TwoPath p q) :
+theorem map2 (f : A → B) {p q : Path a b} (α : TwoPath p q) :
     TwoPath (Path.congrArg f p) (Path.congrArg f q) := by
   subst α; exact twoRefl _
 
@@ -180,17 +180,17 @@ theorem threePath_comp {p q : Path a b} {α β γ : TwoPath p q}
 /-! ## Naturality of associator as a 2-path -/
 
 /-- The associator as a 2-path. -/
-noncomputable def assoc2 (p : Path a b) (q : Path b c) (r : Path c d) :
+theorem assoc2 (p : Path a b) (q : Path b c) (r : Path c d) :
     TwoPath (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
   Path.trans_assoc p q r
 
 /-- The left unitor as a 2-path. -/
-noncomputable def leftUnitor2 (p : Path a b) :
+theorem leftUnitor2 (p : Path a b) :
     TwoPath (Path.trans (Path.refl a) p) p :=
   Path.trans_refl_left p
 
 /-- The right unitor as a 2-path. -/
-noncomputable def rightUnitor2 (p : Path a b) :
+theorem rightUnitor2 (p : Path a b) :
     TwoPath (Path.trans p (Path.refl b)) p :=
   Path.trans_refl_right p
 
@@ -218,7 +218,7 @@ theorem triangle_2path (p : Path a b) (q : Path b c) :
 /-! ## Symm as 2-path functor -/
 
 /-- Symmetry maps 2-paths covariantly. -/
-noncomputable def symm2 {p q : Path a b} (α : TwoPath p q) :
+theorem symm2 {p q : Path a b} (α : TwoPath p q) :
     TwoPath (Path.symm p) (Path.symm q) := by
   subst α; exact twoRefl _
 
@@ -229,7 +229,7 @@ theorem symm2_vcomp {p q r : Path a b}
   Subsingleton.elim _ _
 
 /-- Double symmetry as a 2-path. -/
-noncomputable def symmSymm2 (p : Path a b) :
+theorem symmSymm2 (p : Path a b) :
     TwoPath (Path.symm (Path.symm p)) p :=
   Path.symm_symm p
 

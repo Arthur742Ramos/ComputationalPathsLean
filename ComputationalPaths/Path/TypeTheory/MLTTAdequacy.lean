@@ -373,7 +373,7 @@ structure TypeFormerAdequacy where
 
 /-- The semantic operations are intrinsically typed and satisfy their
 computation rules definitionally. -/
-def type_former_adequacy : TypeFormerAdequacy.{u} where
+theorem type_former_adequacy : TypeFormerAdequacy.{u} where
   sigma_first_beta := sigma_fst_beta
   sigma_second_beta := sigma_snd_beta
   sigma_extensionality := sigma_eta
@@ -437,7 +437,7 @@ structure SubstitutionAdequacy where
 
 /-- Computational paths give a strict interpretation of substitution for every
 type former in the bounded fragment. -/
-def substitution_adequacy : SubstitutionAdequacy.{u} where
+theorem substitution_adequacy : SubstitutionAdequacy.{u} where
   substitution_identity := fun _ => rfl
   substitution_composition := fun _ _ => rfl
   type_identity := fun _ => rfl
@@ -658,7 +658,7 @@ def eqToPathJudgment {Gamma : Type u} {A : SemTy Gamma}
   fun gamma => Path.stepChain (h gamma)
 
 /-- Forget traces from a computational-path judgment. -/
-def pathToEqJudgment {Gamma : Type u} {A : SemTy Gamma}
+theorem pathToEqJudgment {Gamma : Type u} {A : SemTy Gamma}
     {a b : SemTm Gamma A} (p : PathJudgment a b) : EqJudgment a b :=
   fun gamma => (p gamma).toEq
 
