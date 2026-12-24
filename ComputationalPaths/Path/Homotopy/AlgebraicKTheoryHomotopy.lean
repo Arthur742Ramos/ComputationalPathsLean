@@ -130,7 +130,8 @@ def PerfectSubgroup.trivial (S : SpaceWithPi1) : PerfectSubgroup S where
     rintro _ rfl
     exact .one
 
-/-- The integers, the fundamental group of the circle, as group data. -/
+/-- The integers, classically the fundamental group of the circle, as group data: a test case
+for statements about the group.  Nothing here ties it to a circle or to a loop quotient. -/
 def circleSpace : SpaceWithPi1 where
   pi1 := Int
   mul := (· + ·)
