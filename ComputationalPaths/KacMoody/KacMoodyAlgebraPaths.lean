@@ -10,7 +10,7 @@ Cartan matrix of integers `aᵢⱼ`: `aᵢᵢ = 2`, `aᵢⱼ ≤ 0` for `i ≠ j
 - `[eᵢ, fᵢ] = hᵢ`, and `[eᵢ, fⱼ] = 0` for `i ≠ j`
 - the relations of Serre `ad(eᵢ)^(1 - aᵢⱼ) eⱼ = 0` and `ad(fᵢ)^(1 - aᵢⱼ) fⱼ = 0` for `i ≠ j`
 
-The example are matrices of size 3.
+The examples are matrices of size 3.
 
 ## Key Results
 
