@@ -54,7 +54,7 @@ theorem universalBasedFiber_discrete
     [LocallyPathConnectedSpace A]
     (hsemi : QuotientFundamentalGroup.SemilocallySimplyConnected A) :
     DiscreteTopology (UniversalClass (A := A) (a := x) (b := x)) := by
-  letI := QuotientFundamentalGroup.quotientDiscreteTopology_of_semilocallySimplyConnected
+  let := QuotientFundamentalGroup.quotientDiscreteTopology_of_semilocallySimplyConnected
     A hsemi x
   exact DiscreteTopology.of_continuous_injective
     (continuous_toBasedPathClass x)
@@ -73,7 +73,7 @@ theorem universalBasedPair_isQuotient
           (a := x) (b := x))
         (TotalOpenGeometricCompPath.quotientMk (continuousPathStepSystem A)
           (a := x) (b := x))) := by
-  letI := universalBasedFiber_discrete x hsemi
+  let := universalBasedFiber_discrete x hsemi
   have hopen : IsOpenQuotientMap
       (TotalOpenGeometricCompPath.quotientMk (continuousPathStepSystem A)
         (a := x) (b := x)) :=
@@ -90,7 +90,7 @@ theorem continuous_universalBasedTrans
         UniversalClass (A := A) (a := x) (b := x) =>
       TotalOpenGeometricCompPath.quotientTrans
         (continuousPathStepSystem A) pq.1 pq.2) := by
-  letI := universalBasedFiber_discrete x hsemi
+  let := universalBasedFiber_discrete x hsemi
   exact continuous_of_discreteTopology
 
 end UniversalCompPathHomotopyEquivalence

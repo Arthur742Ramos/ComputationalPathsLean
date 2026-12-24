@@ -90,12 +90,12 @@ discrete. A T1 space suffices; no discrete primitive-label topology is needed. -
 theorem discrete_observable_words [Finite Step] [T1Space A]
     (hsign : Function.Injective (signedPrimitive S)) (a b : A) :
     @DiscreteTopology (Word S a b) (Word.observableTopology (S := S) a b) := by
-  letI := Word.observableTopology (S := S) a b
-  letI : T1Space (_root_.Path a b) := t1Space_of_injective_of_continuous
+  let := Word.observableTopology (S := S) a b
+  let : T1Space (_root_.Path a b) := t1Space_of_injective_of_continuous
     (DFunLike.coe_injective : Function.Injective
       (fun p : _root_.Path a b => (p : I → A))) continuous_coeFun
   have hc : Continuous (Word.coordinates : Word S a b → _) := continuous_induced_dom
-  letI : T1Space (Word S a b) :=
+  let : T1Space (Word S a b) :=
     t1Space_of_injective_of_continuous (coordinates_injective hsign a b) hc
   have hl : Continuous (Word.length : Word S a b → Nat) := continuous_fst.comp hc
   apply discreteTopology_iff_isOpen_singleton.mpr
@@ -112,9 +112,9 @@ theorem discrete_observable_wordQuotient (P : ScopedGeometricRewritePresentation
     @DiscreteTopology (Quotient (WordRwEq.setoid P a b))
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
         (WordRwEq.setoid P a b) (Word.observableTopology (S := C.toGeometricStepSystem) a b)) := by
-  letI := Word.observableTopology (S := C.toGeometricStepSystem) a b
-  letI := discrete_observable_words hsign a b
-  letI := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+  let := Word.observableTopology (S := C.toGeometricStepSystem) a b
+  let := discrete_observable_words hsign a b
+  let := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
     (WordRwEq.setoid P a b) (Word.observableTopology (S := C.toGeometricStepSystem) a b)
   apply discreteTopology_iff_forall_isOpen.mpr
   intro U
@@ -126,12 +126,12 @@ theorem discrete_observable_traceQuotient (P : ScopedGeometricRewritePresentatio
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
         (CoherentRepresentativeElimination.traceSetoid P a b)
         (EqualSlotTopology.traceObservableTopology (S := C.toGeometricStepSystem) a b)) := by
-  letI := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+  let := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
     (CoherentRepresentativeElimination.traceSetoid P a b)
     (EqualSlotTopology.traceObservableTopology (S := C.toGeometricStepSystem) a b)
-  letI := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+  let := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
     (WordRwEq.setoid P a b) (Word.observableTopology (S := C.toGeometricStepSystem) a b)
-  letI := discrete_observable_wordQuotient P hsign a b
+  let := discrete_observable_wordQuotient P hsign a b
   exact DiscreteTopology.of_continuous_injective
     (WordRwEq.observableQuotientHomeomorph P a b).continuous_toFun
     (WordRwEq.observableQuotientHomeomorph P a b).injective
@@ -237,8 +237,8 @@ theorem binary_flat_not_homeomorphic :
     (EqualSlotTopology.traceObservableTopology
       (S := (system (standardLoop 1)).toGeometricStepSystem) 0 0)
   have ht : @T0Space _ τ := by
-    letI := τ
-    letI := flat_traceQuotient_discrete
+    let := τ
+    let := flat_traceQuotient_discrete
     infer_instance
   have hrev := @Homeomorph.symm _ _
     (fixedTraceQuotientTopology (standardLoop 1)) τ h

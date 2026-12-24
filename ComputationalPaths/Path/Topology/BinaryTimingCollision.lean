@@ -128,7 +128,7 @@ theorem quotient_open_mem_iff (α : _root_.Path x x)
 theorem not_t0 (α : _root_.Path x x) :
     ¬ T0Space (ScopedClass (presentation α)) := by
   intro h
-  letI := h
+  let := h
   have hi : Inseparable
       (scopedQuotientMk (presentation α) (leftRaw α))
       (scopedQuotientMk (presentation α) (rightRaw α)) := by
@@ -150,9 +150,9 @@ theorem fixed_not_t0 (α : _root_.Path x x) :
     ¬ @T0Space (Quotient
       (CoherentRepresentativeElimination.traceSetoid (presentation α) x x))
       (fixedTraceQuotientTopology α) := by
-  letI := fixedTraceQuotientTopology α
+  let := fixedTraceQuotientTopology α
   intro h
-  letI := h
+  let := h
   let r := CoherentRepresentativeElimination.traceSetoid (presentation α) x x
   have hcode : Topology.IsInducing
       (GeometricTrace.coordinates :

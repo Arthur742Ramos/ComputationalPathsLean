@@ -482,7 +482,7 @@ noncomputable def sphereModTwo_betti : ModTwoHomology sphereModTwo where
     by_cases h : k < 3
     · interval_cases k <;> decide +kernel
     · have hr : sphereModTwo.rank k = 0 := if_neg h
-      haveI : IsEmpty (Fin (sphereModTwo.rank k)) := by
+      have : IsEmpty (Fin (sphereModTwo.rank k)) := by
         rw [hr]
         infer_instance
       have h1 : ∀ s : Finset (Fin (sphereModTwo.rank k) → ZMod 2), s.card ≤ 1 :=

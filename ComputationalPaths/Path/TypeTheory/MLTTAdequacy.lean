@@ -264,6 +264,7 @@ def natElim {Gamma : Type u}
       succCase gamma (n gamma).down (natElim C zeroCase succCase n gamma) :=
   rfl
 
+set_option warning.simp.otherHead false in
 @[simp] theorem natElim_substitution {Gamma Delta : Type u}
     (C : (gamma : Gamma) -> Nat -> Type u)
     (zeroCase : (gamma : Gamma) -> C gamma 0)

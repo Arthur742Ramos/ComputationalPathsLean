@@ -421,7 +421,7 @@ theorem presentedTorus_commutator_eq_id :
     Presented.PiOne.mul
         (Presented.PiOne.mul (Presented.PiOne.mul loopA loopB) (Presented.PiOne.inv loopA))
         (Presented.PiOne.inv loopB) = Presented.PiOne.id := by
-  letI := Presented.PiOne.group presentation ()
+  let := Presented.PiOne.group presentation ()
   change loopA * loopB * loopA⁻¹ * loopB⁻¹ = 1
   have h : loopA * loopB = loopB * loopA := loopA_mul_loopB
   rw [h, mul_assoc loopB, mul_inv_cancel, mul_one, mul_inv_cancel]

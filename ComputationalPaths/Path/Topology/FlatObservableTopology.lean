@@ -41,7 +41,7 @@ theorem continuous_traceCoordinates (a b : A) :
 theorem continuous_flatRealize (a b : A) :
     @Continuous _ _ (traceObservableTopology (S := S) a b) inferInstance
       (GeometricTrace.flatRealize (S := S)) := by
-  letI := traceObservableTopology (S := S) a b
+  let := traceObservableTopology (S := S) a b
   exact continuous_snd.comp (continuous_traceCoordinates (S := S) a b)
 
 /-- The full-word refinement also observes only equal-slot realization. -/
@@ -54,7 +54,7 @@ theorem continuous_flatRealize (a b : A) :
 theorem continuous_sensitive_flatRealize [TopologicalSpace Step] (a b : A) :
     @Continuous _ _ (traceSensitiveTopology (S := S) a b) inferInstance
       (GeometricTrace.flatRealize (S := S)) := by
-  letI := traceSensitiveTopology (S := S) a b
+  let := traceSensitiveTopology (S := S) a b
   exact continuous_snd.comp (continuous_snd.comp (continuous_induced_dom :
     @Continuous _ _ (traceSensitiveTopology (S := S) a b) inferInstance
       (fun p : GeometricTrace S a b => (GeometricTrace.flatWord p, traceCoordinates p))))

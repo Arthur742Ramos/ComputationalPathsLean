@@ -27,7 +27,7 @@ for the finite-tuple topology itself. -/
 theorem continuous_tuple_flatRealize (a b : A) :
     @Continuous _ _ (tupleTopology (S := S) a b) inferInstance
       (fun w : Word S.toGeometricStepSystem a b => GeometricTrace.flatRealize w.toTrace) := by
-  letI := tupleTopology (S := S) a b
+  let := tupleTopology (S := S) a b
   have hf : Continuous (fun w : Word S.toGeometricStepSystem a b =>
       GeometricTrace.flatWord w.toTrace) := by
     simpa only [flatWord_toTrace] using (continuous_induced_dom : Continuous toFlatWord)
@@ -41,7 +41,7 @@ theorem continuous_tuple_flatRealize (a b : A) :
 /-- The matching full-word refinement is exactly the literal tuple topology. -/
 theorem sensitiveTopology_eq_tupleTopology (a b : A) :
     sensitiveTopology (S := S.toGeometricStepSystem) a b = tupleTopology (S := S) a b := by
-  letI := tupleTopology (S := S) a b
+  let := tupleTopology (S := S) a b
   have hw : Continuous (toFlatWord : Word S.toGeometricStepSystem a b → FlatWord Step) :=
     continuous_induced_dom
   have hn : Continuous (fun w : Word S.toGeometricStepSystem a b => w.length) := by
@@ -80,8 +80,8 @@ theorem coproductTopology_eq_induced_code :
 theorem continuous_coproduct_flatRealize :
     @Continuous _ _ (coproductTopology (S := S)) inferInstance
       (fun w : TotalWord S => (GeometricTrace.flatRealize w.word.toTrace).toContinuousMap) := by
-  letI := coproductTopology (S := S)
-  letI := Strata.totalWordTopology S
+  let := coproductTopology (S := S)
+  let := Strata.totalWordTopology S
   exact (Strata.continuous_totalWord_flatRealize S).comp
     (continuous_induced_dom : Continuous (strataEquiv (S := S)))
 
@@ -89,7 +89,7 @@ theorem continuous_coproduct_flatRealize :
 The source coordinate is retained at zero length. -/
 theorem sensitiveTopology_eq_coproductTopology :
     sensitiveTopology (S := S) = coproductTopology (S := S) := by
-  letI := coproductTopology (S := S)
+  let := coproductTopology (S := S)
   have hinit : Topology.IsInducing (fullCode : TotalWord S → A × FlatWord Step) := ⟨coproductTopology_eq_induced_code⟩
   have hw := hinit.continuous
   have hs : Continuous (fun w : TotalWord S => w.src) := hw.fst

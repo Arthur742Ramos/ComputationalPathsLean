@@ -331,20 +331,20 @@ noncomputable def finiteSerreClass : SerreClass where
   mem_unit := isFinite_punit
   closed_equiv := by
     intro A B e hA
-    letI : _root_.Finite A := hA
+    let : _root_.Finite A := hA
     exact _root_.Finite.of_injective e.symm e.symm.injective
   closed_subtype := by
     intro A P hA
-    letI : _root_.Finite A := hA
+    let : _root_.Finite A := hA
     infer_instance
   closed_quot := by
     intro A r hA
-    letI : _root_.Finite A := hA
+    let : _root_.Finite A := hA
     infer_instance
   closed_extension := by
     intro A B C ext hA hC
-    letI : _root_.Finite A := hA
-    letI : _root_.Finite C := hC
+    let : _root_.Finite A := hA
+    let : _root_.Finite C := hC
     exact _root_.Finite.of_injective ext.encode ext.encode_injective
 
 /-- Multiplication by 2 on the integers is not a `CIsomorphismOfPointedTypes` for finite

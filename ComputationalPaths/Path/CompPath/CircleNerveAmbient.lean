@@ -829,7 +829,7 @@ theorem joinParameter_one {n : ℕ}
         · intro h
           exact Fin.ext h
         · intro h
-          simpa [h]
+          simp [h]
       rw [hf]
       simp
     | succ k =>

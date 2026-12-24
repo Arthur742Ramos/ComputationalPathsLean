@@ -51,10 +51,10 @@ theorem continuous_ofRaw
     (ω : TopologicalSpace (TotalWord S))
     (h : @Continuous _ _ τ ω TotalWord.ofRaw) :
     @Continuous _ _ (rawTopology τ) (wordTopology ω) ofRaw := by
-  letI := τ
-  letI := ω
-  letI := rawTopology τ
-  letI := wordTopology ω
+  let := τ
+  let := ω
+  let := rawTopology τ
+  let := wordTopology ω
   apply continuous_induced_rng.mpr
   exact (h.comp (continuous_fst.comp continuous_subtype_val)).prodMk
     (h.comp (continuous_snd.comp continuous_subtype_val))
@@ -64,10 +64,10 @@ theorem continuous_toRaw
     (ω : TopologicalSpace (TotalWord S))
     (h : @Continuous _ _ ω τ TotalWord.toRaw) :
     @Continuous _ _ (wordTopology ω) (rawTopology τ) toRaw := by
-  letI := τ
-  letI := ω
-  letI := rawTopology τ
-  letI := wordTopology ω
+  let := τ
+  let := ω
+  let := rawTopology τ
+  let := wordTopology ω
   apply continuous_induced_rng.mpr
   exact (h.comp (continuous_fst.comp continuous_subtype_val)).prodMk
     (h.comp (continuous_snd.comp continuous_subtype_val))

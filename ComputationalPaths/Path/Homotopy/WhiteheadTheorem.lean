@@ -164,8 +164,8 @@ theorem piN_subsingleton (n : Nat) (A : Type u) (a : A) : Subsingleton (PiN n A 
 /-- Every function is a weak homotopy equivalence in the sense above. -/
 theorem weakEquiv_of_any {A B : Type u} (f : A → B) : WeakHomotopyEquivalence f := by
   refine ⟨fun n a => ?_⟩
-  haveI := piN_subsingleton n A a
-  haveI := piN_subsingleton n B (f a)
+  have := piN_subsingleton n A a
+  have := piN_subsingleton n B (f a)
   exact ⟨fun _ _ _ => Subsingleton.elim _ _, fun y => ⟨PathRwQuot.refl a, Subsingleton.elim _ y⟩⟩
 
 /-- A function is a homotopy equivalence exactly if it is bijective. -/

@@ -172,8 +172,7 @@ noncomputable def circleEvenlyCoveredHomeomorph (a : ℝ) :
         rw [circleCover_add_intCast]
         have hr :
             circleCover (chart.invFun un.1.1) = un.1.1 := by
-          simpa [chart, circleChart, circleCover] using
-            chart.right_inv un.1.2
+          simp [chart, circleChart, circleCover]
         rw [hr]
         exact un.1.2⟩
   refine

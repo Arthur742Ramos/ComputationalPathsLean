@@ -105,7 +105,7 @@ noncomputable def observation (w : TotalWord S) : Observation (A := A) :=
 theorem continuous_observable_ofRaw :
     @Continuous _ _ (EqualSlotTopology.totalObservableTopology S)
       (observableTopology (S := S)) ofRaw := by
-  letI := EqualSlotTopology.totalObservableTopology S
+  let := EqualSlotTopology.totalObservableTopology S
   apply continuous_induced_rng.mpr
   have h := EqualSlotTopology.continuous_totalObservation S
   have h' := h.fst.prodMk (h.snd.fst.prodMk (h.snd.snd.fst.prodMk h.snd.snd.snd.fst))
@@ -115,7 +115,7 @@ theorem continuous_observable_ofRaw :
 theorem continuous_observable_toRaw :
     @Continuous _ _ (observableTopology (S := S))
       (EqualSlotTopology.totalObservableTopology S) toRaw := by
-  letI := observableTopology (S := S)
+  let := observableTopology (S := S)
   apply continuous_induced_rng.mpr
   have h : @Continuous _ _ (observableTopology (S := S)) inferInstance observation :=
     continuous_induced_dom
@@ -128,7 +128,7 @@ theorem continuous_observable_toRaw :
 theorem continuous_sensitive_ofRaw :
     @Continuous _ _ (EqualSlotTopology.totalSensitiveTopology S)
       (sensitiveTopology (S := S)) ofRaw := by
-  letI := EqualSlotTopology.totalSensitiveTopology S
+  let := EqualSlotTopology.totalSensitiveTopology S
   apply continuous_induced_rng.mpr
   have h : @Continuous _ _ (EqualSlotTopology.totalSensitiveTopology S) inferInstance
       (fun p : ScopedRawPath (S := S) =>
@@ -143,7 +143,7 @@ theorem continuous_sensitive_ofRaw :
 theorem continuous_sensitive_toRaw :
     @Continuous _ _ (sensitiveTopology (S := S))
       (EqualSlotTopology.totalSensitiveTopology S) toRaw := by
-  letI := sensitiveTopology (S := S)
+  let := sensitiveTopology (S := S)
   apply continuous_induced_rng.mpr
   have h : @Continuous _ _ (sensitiveTopology (S := S)) inferInstance
       (fun w : TotalWord S => (w.word.toFlatWord, observation w)) := continuous_induced_dom

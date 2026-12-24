@@ -157,7 +157,7 @@ theorem toEq {a b : Int} (s : DerivedStep a b) : a = b := by
   | zero_add x => simp
   | add_comm x y => simpa using Int.add_comm x y
   | add_assoc x y z => simpa using Int.add_assoc x y z
-  | neg_cancel x => simpa using Int.add_right_neg x
+  | neg_cancel x => simp
   | neg_neg x => simp
 
 noncomputable def toPath {a b : Int} (s : DerivedStep a b) : Path a b :=

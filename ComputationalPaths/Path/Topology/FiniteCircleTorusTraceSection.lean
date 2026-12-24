@@ -67,7 +67,7 @@ theorem continuous_finiteCircleChosenTrace :
       inferInstance finiteCircleTraceSensitiveTopology
       finiteCircleChosenTrace := by
   apply continuous_induced_rng.mpr
-  letI : TopologicalSpace FiniteCircleOpenLoop := finiteCircleTraceSensitiveTopology
+  let : TopologicalSpace FiniteCircleOpenLoop := finiteCircleTraceSensitiveTopology
   have hword : Continuous (fun z : Int =>
       GeometricTrace.flatWord (circleCanonical z)) :=
     continuous_of_discreteTopology
@@ -164,7 +164,7 @@ theorem continuous_finiteTorusChosenTrace :
       inferInstance finiteTorusTraceSensitiveTopology
       finiteTorusChosenTrace := by
   apply continuous_induced_rng.mpr
-  letI : TopologicalSpace FiniteTorusOpenLoop := finiteTorusTraceSensitiveTopology
+  let : TopologicalSpace FiniteTorusOpenLoop := finiteTorusTraceSensitiveTopology
   have hword : Continuous (fun z : Int × Int =>
       GeometricTrace.flatWord (torusCanonical z)) :=
     continuous_of_discreteTopology

@@ -125,8 +125,8 @@ noncomputable def oldParity (α : _root_.Path x x) (a b : X) :
 
 theorem continuous_oldParity (α : _root_.Path x x) (a b : X) :
     @Continuous _ _ (oldQuotientTopology α a b) inferInstance (oldParity α a b) := by
-  letI := EqualSlotTopology.traceObservableTopology (S := (oldSystem α).toGeometricStepSystem) a b
-  letI := oldQuotientTopology α a b
+  let := EqualSlotTopology.traceObservableTopology (S := (oldSystem α).toGeometricStepSystem) a b
+  let := oldQuotientTopology α a b
   apply (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientMk_isQuotient
     (CoherentRepresentativeElimination.traceSetoid (oldPresentation α) a b)
     inferInstance).continuous_iff.2
@@ -185,8 +185,8 @@ theorem new_classes_ne (α : _root_.Path x x) :
 theorem new_inseparable (α : _root_.Path x x) :
     @Inseparable _ (newQuotientTopology α x x)
       (Quotient.mk _ (.single .a)) (Quotient.mk _ (.single .f)) := by
-  letI := EqualSlotTopology.traceObservableTopology (S := (newSystem α).toGeometricStepSystem) x x
-  letI := newQuotientTopology α x x
+  let := EqualSlotTopology.traceObservableTopology (S := (newSystem α).toGeometricStepSystem) x x
+  let := newQuotientTopology α x x
   have hcode : Topology.IsInducing
       (EqualSlotTopology.traceCoordinates :
         GeometricTrace (newSystem α).toGeometricStepSystem x x → ℕ × _root_.Path x x) := ⟨rfl⟩
@@ -210,8 +210,8 @@ the old parity distinction is erased by the expanded observable topology. -/
 theorem not_continuous_inverse (α : _root_.Path x x) :
     ¬ @Continuous _ _ (newQuotientTopology α x x) (oldQuotientTopology α x x)
       (quotientEquiv α x x).symm := by
-  letI := newQuotientTopology α x x
-  letI := oldQuotientTopology α x x
+  let := newQuotientTopology α x x
+  let := oldQuotientTopology α x x
   intro hc
   have hp := (continuous_oldParity α x x).comp hc
   have hi := new_inseparable α

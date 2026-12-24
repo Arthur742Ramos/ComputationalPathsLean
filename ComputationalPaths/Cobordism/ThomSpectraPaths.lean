@@ -23,8 +23,8 @@ every structure map is constant (`structureMap_eq_base`).
 namespace ComputationalPaths
 namespace Cobordism
 
-open Path
-open Path.Homotopy
+open ComputationalPaths.Path
+open ComputationalPaths.Path.Homotopy
 open Homotopy.ThomSpectra
 
 universe u

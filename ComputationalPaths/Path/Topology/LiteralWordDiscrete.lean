@@ -14,7 +14,7 @@ Thus discrete labels make the full-word topology discrete without a separation
 assumption on the geometric space and without finiteness of the alphabet. -/
 theorem discrete_words (a b : A) :
     @DiscreteTopology (Word S a b) (Word.sensitiveTopology (S := S) a b) := by
-  letI := Word.sensitiveTopology (S := S) a b
+  let := Word.sensitiveTopology (S := S) a b
   have h : Continuous (Word.toFlatWord : Word S a b → FlatWord Step) :=
     continuous_fst.comp (continuous_induced_dom :
       Continuous (fun w : Word S a b => (w.toFlatWord, Word.coordinates w)))
@@ -27,9 +27,9 @@ theorem discrete_wordQuotient (P : ScopedGeometricRewritePresentation C) (a b : 
     @DiscreteTopology (Quotient (WordRwEq.setoid P a b))
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
         (WordRwEq.setoid P a b) (Word.sensitiveTopology (S := C.toGeometricStepSystem) a b)) := by
-  letI := Word.sensitiveTopology (S := C.toGeometricStepSystem) a b
-  letI := discrete_words (S := C.toGeometricStepSystem) a b
-  letI := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+  let := Word.sensitiveTopology (S := C.toGeometricStepSystem) a b
+  let := discrete_words (S := C.toGeometricStepSystem) a b
+  let := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
     (WordRwEq.setoid P a b) (Word.sensitiveTopology (S := C.toGeometricStepSystem) a b)
   apply discreteTopology_iff_forall_isOpen.2
   intro U
@@ -42,12 +42,12 @@ theorem discrete_traceSensitiveQuotient (P : ScopedGeometricRewritePresentation 
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
         (CoherentRepresentativeElimination.traceSetoid P a b)
         (EqualSlotTopology.traceSensitiveTopology (S := C.toGeometricStepSystem) a b)) := by
-  letI := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+  let := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
     (CoherentRepresentativeElimination.traceSetoid P a b)
     (EqualSlotTopology.traceSensitiveTopology (S := C.toGeometricStepSystem) a b)
-  letI := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+  let := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
     (WordRwEq.setoid P a b) (Word.sensitiveTopology (S := C.toGeometricStepSystem) a b)
-  letI := discrete_wordQuotient P a b
+  let := discrete_wordQuotient P a b
   exact DiscreteTopology.of_continuous_injective
     (WordRwEq.sensitiveQuotientHomeomorph P a b).continuous_toFun
     (WordRwEq.sensitiveQuotientHomeomorph P a b).injective

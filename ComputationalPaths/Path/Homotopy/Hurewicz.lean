@@ -676,20 +676,20 @@ noncomputable def figureEightOne : FigureEightH1 := (0, 0)
 theorem figureEight_group_like : IsGroupLike figureEightMul figureEightInv figureEightOne := by
   refine ⟨?assoc, ?idl, ?idr, ?invl, ?invr⟩
   · intro x y z
-    cases x <;> cases y <;> cases z <;> simp [figureEightMul, Int.add_assoc]
+    cases x; cases y; cases z; simp [figureEightMul, Int.add_assoc]
   · intro x
-    cases x <;> simp [figureEightMul, figureEightOne]
+    cases x; simp [figureEightMul, figureEightOne]
   · intro x
-    cases x <;> simp [figureEightMul, figureEightOne]
+    cases x; simp [figureEightMul, figureEightOne]
   · intro x
-    cases x <;> simp [figureEightMul, figureEightInv, figureEightOne]
+    cases x; simp [figureEightMul, figureEightInv, figureEightOne]
   · intro x
-    cases x <;> simp [figureEightMul, figureEightInv, figureEightOne]
+    cases x; simp [figureEightMul, figureEightInv, figureEightOne]
 
 /-- `FigureEightH1` is abelian under componentwise addition. -/
 theorem figureEight_comm : IsAbelian figureEightMul := by
   intro x y
-  cases x <;> cases y <;> simp [figureEightMul, Int.add_comm]
+  cases x; cases y; simp [figureEightMul, Int.add_comm]
 
 /-- The abelianization map for the figure-eight: CompPath.FreeProductWord Int Int → ℤ × ℤ.
 
@@ -824,7 +824,7 @@ theorem figureEight_abelianization_inverse (w : CompPath.FreeProductWord Int Int
           simpa [figureEightInv, h] using ih
         apply Prod.ext <;> simp [CompPath.FreeProductWord.inverse, figureEight_abelianization_concat, ih',
           figureEight_abelianization_singleLeft, figureEightMul, figureEightInv,
-          figureEight_abelianization_map, h] <;> omega
+          figureEight_abelianization_map, h]; omega
   | consRight y rest ih =>
       cases h : figureEight_abelianization_map rest with
       | mk m n =>
@@ -832,7 +832,7 @@ theorem figureEight_abelianization_inverse (w : CompPath.FreeProductWord Int Int
           simpa [figureEightInv, h] using ih
         apply Prod.ext <;> simp [CompPath.FreeProductWord.inverse, figureEight_abelianization_concat, ih',
           figureEight_abelianization_singleRight, figureEightMul, figureEightInv,
-          figureEight_abelianization_map, h] <;> omega
+          figureEight_abelianization_map, h]; omega
 
 /-- The figure-eight abelianization map is hom-like. -/
 theorem figureEight_abelianization_hom :

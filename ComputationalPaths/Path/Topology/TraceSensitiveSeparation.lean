@@ -165,7 +165,7 @@ theorem continuous_duplicateSignedCount_traceSensitive :
       (TotalOpenGeometricCompPath.traceSensitiveTopologicalSpace
         duplicateCircleSystem) inferInstance
       (fun p => duplicateSignedCount p.trace) := by
-  letI : TopologicalSpace (ScopedRawPath (S := duplicateCircleSystem)) :=
+  let : TopologicalSpace (ScopedRawPath (S := duplicateCircleSystem)) :=
     TotalOpenGeometricCompPath.traceSensitiveTopologicalSpace
       duplicateCircleSystem
   have hword : Continuous
@@ -230,10 +230,10 @@ theorem continuous_duplicateClassCount_traceSensitive :
         (TotalOpenGeometricCompPath.traceSensitiveTopologicalSpace
           duplicateCircleSystem)) inferInstance
       duplicateClassCount := by
-  letI : TopologicalSpace (ScopedRawPath (S := duplicateCircleSystem)) :=
+  let : TopologicalSpace (ScopedRawPath (S := duplicateCircleSystem)) :=
     TotalOpenGeometricCompPath.traceSensitiveTopologicalSpace
       duplicateCircleSystem
-  letI : TopologicalSpace (ScopedClass duplicateCirclePresentation) :=
+  let : TopologicalSpace (ScopedClass duplicateCirclePresentation) :=
     TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
       (scopedSetoid duplicateCirclePresentation) inferInstance
   apply Continuous.quotient_lift
@@ -366,8 +366,8 @@ theorem continuous_trace_to_observable :
 theorem not_continuous_observable_to_trace :
     ¬ @Continuous Generator Generator observableTopology traceTopology id := by
   intro h
-  letI : TopologicalSpace Generator := traceTopology
-  letI : DiscreteTopology Generator := ⟨by rfl⟩
+  let : TopologicalSpace Generator := traceTopology
+  let : DiscreteTopology Generator := ⟨by rfl⟩
   let U : Set Generator := {Generator.e}
   have hopen : IsOpen[traceTopology] U := by
     exact isOpen_discrete U
@@ -378,7 +378,7 @@ theorem not_continuous_observable_to_trace :
   have hcases :
       ((id : Generator → Generator) ⁻¹' U) = ∅ ∨
         ((id : Generator → Generator) ⁻¹' U) = univ := by
-    letI : TopologicalSpace Generator := observableTopology
+    let : TopologicalSpace Generator := observableTopology
     apply (TopologicalSpace.isOpen_top_iff _).mp
     exact hpre
   rcases hcases with hempty | huniv

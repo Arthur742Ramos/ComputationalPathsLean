@@ -600,7 +600,7 @@ section Invariants
 
 open Classical in
 /-- The product of the values of a function over a fibre. -/
-@[to_additive fibreSum /-- The sum of the values of a function over a fibre. -/]
+@[to_additive /-- The sum of the values of a function over a fibre. -/]
 noncomputable def fibreProd {M : Type w} [CommMonoid M] {X Y : Type v} [Finite X] (f : X → Y)
     (φ : X → M) (y : Y) : M :=
   letI := Fintype.ofFinite X

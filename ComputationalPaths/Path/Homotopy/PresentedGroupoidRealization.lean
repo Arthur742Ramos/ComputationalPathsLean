@@ -164,7 +164,7 @@ theorem topologicalComparisonStatement_of_full_faithful
     [(topologicalComparisonFunctor P).Full]
     [(topologicalComparisonFunctor P).Faithful] :
     TopologicalComparisonStatement P := by
-  letI : (topologicalComparisonFunctor P).IsEquivalence :=
+  let : (topologicalComparisonFunctor P).IsEquivalence :=
     { faithful := inferInstance
       full := inferInstance
       essSurj := inferInstance }

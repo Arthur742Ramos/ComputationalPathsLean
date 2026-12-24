@@ -486,7 +486,7 @@ theorem nervePathLiftPath_homotopic_initialEdge
       (nerveEdge
         (nerveCoverInitialMorphism a
           (Under.mk (nervePathArrow a b γ)))) := by
-  letI : ContractibleSpace
+  let : ContractibleSpace
       (SSet.toTop.obj (CategoryTheory.nerve (Under a))) :=
     contractibleSpace_nerveCover a
   exact SimplyConnectedSpace.paths_homotopic _ _

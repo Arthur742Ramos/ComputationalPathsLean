@@ -247,7 +247,7 @@ theorem basedGlobalFiber_discrete (x : A)
     (hsemi : QuotientFundamentalGroup.SemilocallySimplyConnected A)
     (hopen : IsOpenMap (universalPathClassProjection (A := A))) :
     DiscreteTopology (universalBasedArrowSet x) := by
-  letI := QuotientFundamentalGroup.quotientDiscreteTopology_of_semilocallySimplyConnected
+  let := QuotientFundamentalGroup.quotientDiscreteTopology_of_semilocallySimplyConnected
     A hsemi x
   let e := basedGlobalFiberHomeomorph x hopen
   exact DiscreteTopology.of_continuous_injective

@@ -112,8 +112,8 @@ noncomputable def toDihedral (m : Nat) : (CoxeterMatrix.I m).Group →* Dihedral
       intro i j
       fin_cases i <;> fin_cases j
       · simp [CoxeterMatrix.I, DihedralGroup.sr_mul_sr]
-      · simpa [CoxeterMatrix.I, DihedralGroup.sr_mul_sr] using h1
-      · simpa [CoxeterMatrix.I, DihedralGroup.sr_mul_sr] using h2
+      · simp [CoxeterMatrix.I, DihedralGroup.sr_mul_sr]
+      · simp [CoxeterMatrix.I, DihedralGroup.sr_mul_sr]
       · simp [CoxeterMatrix.I, DihedralGroup.sr_mul_sr]⟩
 
 /-- In the group with two generators and the relation `(s t)^(m + 2) = 1` the product `s t` has
