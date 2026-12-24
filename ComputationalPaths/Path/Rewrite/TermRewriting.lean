@@ -1,22 +1,23 @@
 /-
-# First-Order Term Rewriting via Computational Paths
+# First-Order Term Rewriting
 
-This module formalizes first-order term rewriting systems (TRS) and connects
-them to computational paths.  Terms are built from variables and function
-symbols applied to fixed-arity arguments.
+First-order term rewriting systems over terms built from variables, constants and
+binary application (a binary language avoids nested inductive types).
 
-## Main Results
+## Main results
 
-- `Term` type (binary for simplicity, avoids nested inductive)
-- Substitution and its algebraic properties
-- One-step and multi-step rewriting
-- Substitution as path transport (congrArg)
-- Critical pairs and joinability
-- Confluence, local confluence, Newman's lemma
-- A decreasing measure that is monotone in both arguments of `app` proves termination
+- substitutions and their composition (`applySubst_comp`)
+- one-step and multi-step rewriting, joinability, confluence and local confluence
+- Newman's lemma (`newman`) and uniqueness of normal forms (`unique_nf`)
+- a decreasing measure that is monotone in both arguments of `app` proves termination
   (`RuleMeasure.isTerminating`); a rule `l → r` where `r` is an instance of `l` prevents it
   (`not_isTerminating_of_rhs_instance`)
-- Normal form uniqueness
+- substitution applied to computational paths between terms (`substPath`)
+- conversion, and convertible substitutions giving convertible instances
+  (`TConv.applySubst_congr`)
+
+Overlaps of two rules are not computed here: `superposeTwo` in `KnuthBendix.lean`
+finds them by unification.
 
 ## References
 
@@ -177,28 +178,19 @@ theorem appR_congr (f : Term) {x x' : Term} (h : TRtc rules x x') :
 
 end TRtc
 
-/-! ## Critical Pairs -/
-
-/-- A critical pair. -/
-structure CriticalPair where
-  left : Term
-  right : Term
-
-/-- Joinability of a critical pair. -/
-noncomputable def CriticalPair.Joinable (rules : List TRule) (cp : CriticalPair) : Prop :=
-  ∃ t, TRtc rules cp.left t ∧ TRtc rules cp.right t
-
 /-! ## Confluence -/
+
+/-- Two terms are joinable when both rewrite to a common term. -/
+def Joinable (rules : List TRule) (s t : Term) : Prop :=
+  ∃ u, TRtc rules s u ∧ TRtc rules t u
 
 /-- Confluence. -/
 noncomputable def IsConfluent (rules : List TRule) : Prop :=
-  ∀ a b c, TRtc rules a b → TRtc rules a c →
-    ∃ d, TRtc rules b d ∧ TRtc rules c d
+  ∀ a b c, TRtc rules a b → TRtc rules a c → Joinable rules b c
 
 /-- Local confluence (weak Church-Rosser). -/
 noncomputable def IsLocallyConfluent (rules : List TRule) : Prop :=
-  ∀ a b c, Nonempty (TStep rules a b) → Nonempty (TStep rules a c) →
-    ∃ d, TRtc rules b d ∧ TRtc rules c d
+  ∀ a b c, Nonempty (TStep rules a b) → Nonempty (TStep rules a c) → Joinable rules b c
 
 /-- Confluence implies local confluence. -/
 theorem confluent_implies_lc {rules : List TRule}
@@ -458,21 +450,6 @@ noncomputable def substPath (σ : Subst) {s t : Term}
       ComputationalPaths.Path.symm (substPath σ p) := by
   simp [substPath]
 
-/-- substPath composes correctly. -/
-theorem substPath_comp (σ τ : Subst) {s t : Term}
-    (p : ComputationalPaths.Path s t) :
-    substPath σ (substPath τ p) =
-      ComputationalPaths.Path.congrArg (applySubst σ)
-        (ComputationalPaths.Path.congrArg (applySubst τ) p) := by
-  simp [substPath]
-
-/-- Identity substitution path is identity. -/
-theorem substPath_id {s t : Term}
-    (p : ComputationalPaths.Path s t) :
-    substPath Subst.id p =
-      ComputationalPaths.Path.congrArg (applySubst Subst.id) p := by
-  rfl
-
 /-- Identity substitution yields same toEq (up to congrArg). -/
 theorem substPath_id_toEq {s t : Term}
     (p : ComputationalPaths.Path s t) :
@@ -502,6 +479,31 @@ theorem TRtc.toConv {rules : List TRule} {s t : Term}
   induction h with
   | refl => exact .refl _
   | head step _ ih => exact .trans (.fwd step) ih
+
+theorem TConv.appL {rules : List TRule} {f f' : Term} (x : Term) (h : TConv rules f f') :
+    TConv rules (.app f x) (.app f' x) := by
+  induction h with
+  | refl => exact .refl _
+  | fwd h => exact .fwd (.appL h)
+  | bwd h => exact .bwd (.appL h)
+  | trans _ _ ih1 ih2 => exact .trans ih1 ih2
+
+theorem TConv.appR {rules : List TRule} (f : Term) {x x' : Term} (h : TConv rules x x') :
+    TConv rules (.app f x) (.app f x') := by
+  induction h with
+  | refl => exact .refl _
+  | fwd h => exact .fwd (.appR h)
+  | bwd h => exact .bwd (.appR h)
+  | trans _ _ ih1 ih2 => exact .trans ih1 ih2
+
+/-- Substitutions that are convertible at every variable give convertible instances. -/
+theorem TConv.applySubst_congr {rules : List TRule} {σ τ : Subst}
+    (h : ∀ n, TConv rules (σ n) (τ n)) (t : Term) :
+    TConv rules (applySubst σ t) (applySubst τ t) := by
+  induction t with
+  | var n => exact h n
+  | const _ => exact .refl _
+  | app f x ihf ihx => exact .trans (.appL _ ihf) (.appR _ ihx)
 
 /-! ## Empty System -/
 
