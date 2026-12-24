@@ -13,10 +13,8 @@ import ComputationalPaths.Path.Algebra.RepresentationPaths
 import ComputationalPaths.Path.Algebra.StringRewritingDeep
 import ComputationalPaths.Path.Algebra.GeometricLanglandsPaths
 import ComputationalPaths.Path.Algebra.TropicalGeometryPaths
-import ComputationalPaths.Path.Algebra.CobordismCategoryPaths
 import ComputationalPaths.Path.Algebra.CertifiedIntegerMatrixPreimage
 import ComputationalPaths.Path.Algebra.CrystallineCohomologyPaths
-import ComputationalPaths.Path.Algebra.DifferentialGradedLiePaths
 import ComputationalPaths.Path.Algebra.InfinityCosmoPaths
 import ComputationalPaths.Path.Algebra.ModularFormsPaths
 import ComputationalPaths.Path.Algebra.SpectralAlgebraDeep
