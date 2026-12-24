@@ -20,11 +20,9 @@ On a closed oriented Riemannian 4-manifold X with b⁺ ≥ 2:
 
 The invariants recorded here — the determinant class `c₁`, the Dirac index
 `c₁²−2χ−3τ`, the expected moduli dimension, the SW values `SW(𝔰)` — are all
-`Int`- or `Nat`-valued.  Rather than certify their laws with `True` placeholders
-or reflexive `Path a a` stubs, this file turns the arithmetic of that data into
-genuine computational paths: real rewrite traces (commutativity / associativity /
-doubling of an invariant), multi-step `Path.trans` chains, and non-decorative
-`RwEq` coherences over concrete numeric handles.
+`Int`- or `Nat`-valued and are related by computational paths.  For the
+canonical class of a Kähler surface, `canonical_expectedDim_zero` derives the
+vanishing of the expected dimension from the Noether relation `c₁² = 2χ + 3τ`.
 
 ## References
 
@@ -45,64 +43,15 @@ namespace SeibergWitten
 
 universe u v
 
-/-! ## 0. Genuine computational-path primitives for SW invariants
+/-! ## 0. The doubling rewrite
 
-The primitives below turn the arithmetic of `Int`-valued Seiberg-Witten data
-into genuine computational paths.  Each is a real rewrite trace — never a `True`
-placeholder or a reflexive stub — and they are reused throughout the module to
-build multi-step `Path.trans` chains and non-decorative `RwEq` coherences over
-concrete numeric handles. -/
-
-/-- Commutativity rewrite `x + y ⤳ y + x` on `Int` SW/index values. -/
-noncomputable def swComm (x y : Int) : Path (x + y) (y + x) :=
-  Path.ofEq (Int.add_comm x y)
-
-/-- Associativity rewrite `(x + y) + z ⤳ x + (y + z)` on `Int`. -/
-noncomputable def swAssoc (x y z : Int) : Path ((x + y) + z) (x + (y + z)) :=
-  Path.ofEq (Int.add_assoc x y z)
-
-/-- Inner commutativity `x + (y + z) ⤳ x + (z + y)` via congruence in the right
-    summand — a genuine step over the opaque values. -/
-noncomputable def swInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
-  Path.ofEq (_root_.congrArg (fun t => x + t) (Int.add_comm y z))
+`swDouble` reassembles a doubled `Int` invariant `2c` as `c + c`; the
+certificate fields of the structures below are built from it. -/
 
 /-- The doubling rewrite `2 * c ⤳ c + c`, witnessed by `Int.two_mul` — used to
     reassemble a doubled determinant-line/index value `2c` as `c + c`. -/
 noncomputable def swDouble (c : Int) : Path (2 * c) (c + c) :=
   Path.ofEq (Int.two_mul c)
-
-/-- The unit rewrite `c * 1 ⤳ c`, a genuine single step over distinct
-    expressions witnessed by `Int.mul_one`. -/
-noncomputable def swMulOne (c : Int) : Path (c * 1) c :=
-  Path.ofEq (Int.mul_one c)
-
-/-- A genuine **two-step** `Int` path: first reassociate `(x + y) + z ⤳
-    x + (y + z)`, then commute the inner pair `⤳ x + (z + y)`.  The trace has
-    length two — this is not a reflexive path. -/
-noncomputable def swReassocComm (x y z : Int) :
-    Path ((x + y) + z) (x + (z + y)) :=
-  Path.trans (swAssoc x y z) (swInner x y z)
-
-/-- The two-step `Int` path composed with its inverse cancels to the reflexive
-    path — a genuine non-decorative `RwEq` (the inverse-cancel `cmpA_inv_right`
-    rule applied to a length-two trace, not a reflexive one). -/
-noncomputable def swReassocComm_cancel (x y z : Int) :
-    RwEq (Path.trans (swReassocComm x y z) (Path.symm (swReassocComm x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (swReassocComm x y z)
-
-/-- A genuine **three-step** `Int` path: reassociate-and-commute, then restore
-    the inner order — `(x + y) + z ⤳ x + (z + y) ⤳ x + (y + z)`. -/
-noncomputable def swDeformationPath (x y z : Int) :
-    Path ((x + y) + z) (x + (y + z)) :=
-  Path.trans (swReassocComm x y z) (swInner x z y)
-
-/-- Associativity coherence relating the two bracketings of a threefold `Int`
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def swTriple_assoc {a b c d : Int}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
 
 /-! ## 1. Spinᶜ Structures -/
 
@@ -582,61 +531,53 @@ theorem positive_scalar_implies_sw_zero (X : FourManifold)
     ∀ 𝔰 : SpinCStructure X, _SW.eval 𝔰 = 0 :=
   fun 𝔰 => (vanishing 𝔰).toEq
 
-/-! ## 16. A concrete Seiberg-Witten index certificate
+/-! ## 16. The canonical class of a Kähler surface
 
-A record carrying concrete `Int` data together with genuine computational-path
-content: a two-step `Path.trans` reassembly of the three index contributions and
-a non-decorative inverse-cancel `RwEq` on that length-two trace.  Instantiated at
-CONCRETE numbers (the K3 surface) below. -/
+For the canonical Spinᶜ structure of a Kähler surface the Noether relation
+`c₁² = 2χ + 3τ` makes the expected dimension `c₁² − 2χ − 3τ` vanish.  The K3
+surface instantiates this at explicit numbers. -/
 
-/-- The three contributions `c₁², −2χ, −3τ` to the Dirac/SW index, together with
-    a genuine two-step reassociation/commutation of their sum and its
-    inverse-cancel coherence. -/
-structure SWIndexCertificate where
-  /-- The `c₁²` contribution. -/
-  chernSq    : Int
-  /-- The `−2χ` contribution. -/
-  eulerTerm  : Int
-  /-- The `−3τ` contribution. -/
-  signTerm   : Int
-  /-- The three contributions reassemble `(c₁² + (−2χ)) + (−3τ) ⤳ c₁² +
-      ((−3τ) + (−2χ))` — a genuine two-step `Path.trans`, not a reflexive stub. -/
-  reassemble : Path ((chernSq + eulerTerm) + signTerm)
-    (chernSq + (signTerm + eulerTerm))
-  /-- The reassembly cancels with its inverse — a non-decorative `RwEq`. -/
-  reassemble_cancel :
-    RwEq (Path.trans reassemble (Path.symm reassemble))
-      (Path.refl ((chernSq + eulerTerm) + signTerm))
+/-- The expected dimension of the canonical Spinᶜ structure is `0`: substitute
+    the Kähler relation `c₁² ⤳ 2χ + 3τ`, then cancel `(2χ + 3τ) − 2χ − 3τ ⤳ 0`. -/
+noncomputable def canonical_expectedDim_zero {X : FourManifold} (K : CanonicalSpinC X) :
+    Path (swExpectedDim X K.toSpinCStructure) 0 :=
+  Path.trans
+    (Path.congrArg (fun t => t - 2 * X.euler - 3 * X.signature) K.kahler)
+    (Path.ofEq (by
+      show (2 * X.euler + 3 * X.signature) - 2 * X.euler - 3 * X.signature = 0
+      omega))
 
-/-- Build an index certificate from the three concrete contributions. -/
-noncomputable def SWIndexCertificate.of (c e s : Int) : SWIndexCertificate where
-  chernSq := c
-  eulerTerm := e
-  signTerm := s
-  reassemble := swReassocComm c e s
-  reassemble_cancel := swReassocComm_cancel c e s
+/-- A moduli space for the canonical Spinᶜ structure has virtual dimension `0`:
+    its dimension path followed by `canonical_expectedDim_zero`. -/
+theorem canonical_moduli_virtualDim_zero {X : FourManifold} (K : CanonicalSpinC X)
+    (M : SWModuli X K.toSpinCStructure) : M.virtualDim = 0 :=
+  (Path.trans M.dim_eq (canonical_expectedDim_zero K)).toEq
 
-/-- The K3 surface: `b⁺ = 3`, `χ = 24`, `τ = −16`, canonical Spinᶜ with `c₁ = 0`.
-    Its three index contributions are `c₁² = 0`, `−2χ = −48`, `−3τ = 48`, and
-    they reassemble with a genuine two-step trace and inverse-cancel coherence. -/
-noncomputable def k3IndexCertificate : SWIndexCertificate :=
-  SWIndexCertificate.of 0 (-48) 48
+/-- The K3 surface: `b₁ = 0`, `b⁺ = 3`, `b⁻ = 19`, so `τ = −16` and `χ = 24`. -/
+def k3Surface : FourManifold.{0} where
+  carrier := PUnit
+  tangent := PUnit
+  dim := 4
+  dim_eq := rfl
+  bPlus := 3
+  bMinus := 19
+  bOne := 0
+  signature := -16
+  euler := 24
 
-/-- The K3 index contributions sum to `0` — a concrete numeric fact carried by
-    the certificate (the SW virtual dimension of K3 for the canonical class),
-    not a `True` placeholder. -/
-theorem k3_index_value :
-    (k3IndexCertificate.chernSq + k3IndexCertificate.eulerTerm)
-        + k3IndexCertificate.signTerm = 0 := by decide
+/-- The canonical Spinᶜ structure of K3: the canonical class is trivial, `c₁ = 0`,
+    and the Noether relation reads `0·0 = 2·24 + 3·(−16)`. -/
+noncomputable def k3Canonical : CanonicalSpinC.{0, 0} k3Surface where
+  c1 := 0
+  spinorPlus := PUnit
+  spinorMinus := PUnit
+  characteristic := SpinCCharacteristicCertificate.std 0
+  kahler := Path.ofEq (by decide)
 
-/-- The concrete K3 reassembly coherence, available as a genuine non-decorative
-    `RwEq` on a length-two trace at the numbers `0, −48, 48`. -/
-noncomputable def k3_index_coherence :
-    RwEq
-      (Path.trans k3IndexCertificate.reassemble
-        (Path.symm k3IndexCertificate.reassemble))
-      (Path.refl ((0 + (-48 : Int)) + 48)) :=
-  k3IndexCertificate.reassemble_cancel
+/-- The SW expected dimension of the canonical class of K3 is `0`. -/
+theorem k3_canonical_expectedDim :
+    swExpectedDim k3Surface k3Canonical.toSpinCStructure = 0 :=
+  (canonical_expectedDim_zero k3Canonical).toEq
 
 /-! ## Computational path expansion: Seiberg-Witten rewrites -/
 

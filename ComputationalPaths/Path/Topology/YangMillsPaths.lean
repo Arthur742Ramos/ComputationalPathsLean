@@ -25,16 +25,12 @@ Yang-Mills theory studies connections on principal G-bundles over Riemannian
 
 ## Computational-path content
 
-Numeric gauge-theoretic invariants (charges, dimensions, index values, bubble
-energies, Chern numbers) live in `Nat`/`Int`, and the arithmetic relating them
-is turned into genuine computational paths: real single- and multi-step
-`Path.trans` traces witnessed by arithmetic laws, and non-decorative `RwEq`
-coherences (`rweq_tt`, `rweq_ss`, `rweq_cmpA_inv_*`).  Group-valued data
-(holonomy conjugation) is handled through the group axioms of `LieGroup`,
-producing honest multi-step reductions such as `g⁻¹·(g·h) ⤳ h`.  The whole
-theory is anchored to a concrete integer model group `intLie` and a concrete
-`sampleBundle`, on which the capstone certificates are instantiated at explicit
-numbers.
+Group-valued data (holonomy conjugation) is handled through the group axioms of
+`LieGroup`, producing multi-step reductions such as `g⁻¹·(g·h) ⤳ h`.  The index
+formula `ind = 8κ − 3(1 + b⁺)` gives the charge-shift path
+`IndexFormula.chargeShift`.  The theory is instantiated on a concrete integer
+model group `intLie` and bundle `sampleBundle`, with the BPST index computed at
+explicit numbers.
 
 ## References
 
@@ -55,71 +51,14 @@ namespace YangMillsPaths
 
 universe u v
 
-/-! ## 0. Genuine computational-path primitives
+/-! ## 0. Integer commutativity step
 
-Arithmetic rewrites over `Nat`/`Int` that supply real single- and multi-step
-computational paths and non-decorative `RwEq` coherences.  They are reused
-throughout the module to give the gauge-theoretic invariants genuine path
-content, never a `True` placeholder or a reflexive stub. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` over `Nat`. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` over `Nat`. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` over `Nat`, by congruence. -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** `Nat` path: reassociate then commute the inner pair. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- The two-step slice cancels against its inverse — a non-decorative `RwEq`. -/
-noncomputable def dCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` over `Int`. -/
-noncomputable def dIntAssoc (a b c : Int) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Int.add_assoc a b c)
+`dIntComm` is the commutativity rewrite used by `ModuliOrientation`,
+`adhm_moduli_dim` and `gluing_theorem` below. -/
 
 /-- Commutativity rewrite `a + b ⤳ b + a` over `Int`. -/
 noncomputable def dIntComm (a b : Int) : Path (a + b) (b + a) :=
   Path.ofEq (Int.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` over `Int`, by congruence. -/
-noncomputable def dIntInner (a b c : Int) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Int.add_comm b c))
-
-/-- A genuine **two-step** `Int` path: reassociate then commute the inner pair. -/
-noncomputable def dIntTwoStep (a b c : Int) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dIntAssoc a b c) (dIntInner a b c)
-
-/-- The two-step `Int` slice cancels against its inverse — non-decorative `RwEq`. -/
-noncomputable def dIntCancel (a b c : Int) :
-    RwEq (Path.trans (dIntTwoStep a b c) (Path.symm (dIntTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dIntTwoStep a b c)
-
-/-- Double symmetry on a non-reflexive `Int` commutativity path — `rweq_ss`. -/
-noncomputable def dInt_double_symm (a b : Int) :
-    RwEq (Path.symm (Path.symm (dIntComm a b))) (dIntComm a b) :=
-  rweq_ss (dIntComm a b)
-
-/-- Associativity coherence (`rweq_tt`) on the two-step `Int` slice with a trailing
-    reflexive step — a genuine rewrite of a length-two chain. -/
-noncomputable def dInt_reassoc_coherence (a b c : Int) :
-    RwEq
-      (Path.trans (Path.trans (dIntAssoc a b c) (dIntInner a b c))
-        (Path.refl (a + (c + b))))
-      (Path.trans (dIntAssoc a b c)
-        (Path.trans (dIntInner a b c) (Path.refl (a + (c + b))))) :=
-  rweq_tt (dIntAssoc a b c) (dIntInner a b c) (Path.refl (a + (c + b)))
 
 /-! ## 1. Lie Groups and Lie Algebras -/
 
@@ -738,13 +677,11 @@ noncomputable def gaugeRewrite_coherence_rweq {x y z w : Connection G P}
 
 end GaugeRewrite
 
-/-! ## Concrete integer model group and capstone certificates
+/-! ## Concrete integer model group and instanton index
 
-The abstract theory above is grounded here in a concrete model: the additive
-group of integers `intLie`, a concrete principal bundle `sampleBundle`, and
-capstone certificates instantiated at explicit numbers.  Every path below is a
-genuine multi-step trace over concrete `Int` data, and every `RwEq` is a
-non-decorative rewrite. -/
+The abstract theory above is instantiated on the additive group of integers
+`intLie` and a principal bundle `sampleBundle`, with holonomy and index data
+computed at explicit numbers. -/
 
 /-- The additive group of integers as a concrete Lie group.  All four group
     axioms are discharged by linear integer arithmetic.  Marked `@[reducible]`
@@ -819,50 +756,37 @@ noncomputable def sampleHolonomyCertificate :
 noncomputable def sampleJacobiCertificate (x y z : Int) :
     LieJacobiCertificate intLie (fun a b => a + b) x y z where
   jacobiValue := (x + y) + z
-  nestedPath := Path.symm (dIntAssoc x y z)
-  coherence := PathLawCertificate.ofPath (Path.symm (dIntAssoc x y z))
-  cancel := rweq_cmpA_inv_right (Path.symm (dIntAssoc x y z))
+  nestedPath := Path.symm (Path.ofEq (Int.add_assoc x y z))
+  coherence := PathLawCertificate.ofPath (Path.symm (Path.ofEq (Int.add_assoc x y z)))
+  cancel := rweq_cmpA_inv_right (Path.symm (Path.ofEq (Int.add_assoc x y z)))
 
-/-- A capstone certificate carrying concrete `Int` charge/energy data together
-    with a genuine two-step energy path and a non-decorative cancellation
-    `RwEq`. -/
-structure YangMillsChargeCertificate where
-  charge : Int
-  energy : Int
-  /-- A genuine two-step energy rearrangement path. -/
-  energyPath : Path ((energy + charge) + charge) (energy + (charge + charge))
-  /-- The two-step energy path cancels against its inverse. -/
-  energyCancel : RwEq (Path.trans energyPath (Path.symm energyPath))
-    (Path.refl ((energy + charge) + charge))
+/-- Raising the instanton number by one adds `8` to the index of the deformation
+    complex: `8(κ + 1) − 3(1 + b⁺) ⤳ (8κ − 3(1 + b⁺)) + 8 ⤳ ind + 8`.  The second
+    step uses the recorded index formula, so the path depends on `F`'s data. -/
+noncomputable def IndexFormula.chargeShift {G : LieGroup} {P : PrincipalBundle G}
+    (F : IndexFormula G P) :
+    Path (8 * (F.kappa + 1) - 3 * (1 + (F.bPlus : Int))) (F.ind + 8) :=
+  Path.trans
+    (Path.ofEq (by omega))
+    (Path.congrArg (fun t => t + 8) (Path.symm (Path.ofEq F.formula)))
 
-/-- Build a charge certificate from concrete energy and charge integers, using
-    the two-step reassociation path and its inverse-cancellation coherence. -/
-noncomputable def YangMillsChargeCertificate.ofData (e c : Int) :
-    YangMillsChargeCertificate where
-  charge := c
-  energy := e
-  energyPath := dIntTwoStep e c c
-  energyCancel := rweq_cmpA_inv_right (dIntTwoStep e c c)
+/-- The BPST instanton: charge `κ = 1` on `S⁴` (`b⁺ = 0`), with index
+    `8·1 − 3·(1 + 0) = 5` (four centre parameters and one scale). -/
+def bpstIndexFormula : IndexFormula intLie sampleBundle where
+  kappa := 1
+  bPlus := 0
+  ind := 5
+  formula := by decide
 
-/-- The BPST instanton charge certificate: energy `8` (⌊8π²⌋ surrogate),
-    charge `1`. -/
-noncomputable def bpstChargeCertificate : YangMillsChargeCertificate :=
-  YangMillsChargeCertificate.ofData 8 1
+/-- The BPST index agrees with the ADHM count `8k − 3` at `k = 1`. -/
+noncomputable def bpst_index_adhm : Path bpstIndexFormula.ind (8 * (1 : Int) + (-3)) :=
+  Path.ofEq (by decide)
 
-/-- The BPST certificate records energy `8`. -/
-theorem bpst_energy_value : bpstChargeCertificate.energy = 8 := rfl
-
-/-- The BPST certificate records charge `1`. -/
-theorem bpst_charge_value : bpstChargeCertificate.charge = 1 := rfl
-
-/-- The concrete BPST energy cancellation is available as a genuine `RwEq` on a
-    length-two trace over the numbers `8, 1, 1`. -/
-noncomputable def bpst_energy_cancel :
-    RwEq
-      (Path.trans bpstChargeCertificate.energyPath
-        (Path.symm bpstChargeCertificate.energyPath))
-      (Path.refl (((8 : Int) + 1) + 1)) :=
-  bpstChargeCertificate.energyCancel
+/-- Charge two on `S⁴` has index `13`: shift the BPST index by `8` along
+    `IndexFormula.chargeShift`, then evaluate `5 + 8`. -/
+theorem bpst_chargeTwo_index :
+    8 * (bpstIndexFormula.kappa + 1) - 3 * (1 + (bpstIndexFormula.bPlus : Int)) = 13 :=
+  (Path.trans bpstIndexFormula.chargeShift (Path.ofEq (by decide))).toEq
 
 end YangMillsPaths
 end Topology
