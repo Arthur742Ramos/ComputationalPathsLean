@@ -523,7 +523,6 @@ import ComputationalPaths.Path.Algebra.MonadDeep
 -- import ComputationalPaths.Path.Algebra.MonadPathsDeep  -- DISABLED: FPath.recOn conflict with PetriNetRewritingDeep
 import ComputationalPaths.Path.Algebra.MonoidPathPaths
 import ComputationalPaths.Path.Algebra.MonoidalCategoryDeep
-import ComputationalPaths.Path.Algebra.MonoidalCoherenceDeep
 import ComputationalPaths.Path.Algebra.MotivicHomotopy
 import ComputationalPaths.Path.Algebra.MotivicPathDeep
 import ComputationalPaths.Path.Algebra.MotivicSpheres
