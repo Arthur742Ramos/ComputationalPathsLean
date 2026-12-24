@@ -1,18 +1,25 @@
 /-
-# π₁(L(p,q)) ≅ ℤ/p via Step normalization
+# Lens spaces: the relator `loopᵖ` on raw loops, and ℤ/p
 
-Compute the fundamental group of the lens space L(p,q) as ℤ/p using
-explicit Step-level rewrite normalization. The generator `loop` satisfies
-`loop^p = refl`. We define a `LensStep` inductive encoding this relation
-and show explicit p-fold cancellation via Step sequences.
+`LensStep p q` writes the relator `loopᵖ → refl` of the lens space `L(p, q)` as a relation
+between raw paths of the one-point type `LensSpace p q`, closed under composition on both
+sides.
+
+`LensStep` and `RwEq` are different relations.  `LensStep` keeps the length of the trace
+modulo `p`, and for `p > 0` the quotient by it is ℤ/p (`lensStepQuotEquivZp`); for `1 < p` it
+separates the loop from the constant path.  `RwEq` relates any two loops of this type.  A raw
+loop of a one-point type is determined by the length of its trace (`lensLoop_ext`), so the
+quotient by `LensStep` is the monoid of trace lengths modulo the relator.  It is not a
+computation of the fundamental group of a space, and `q` plays no part.
 
 ## Key Results
 
-- `LensStep`: inductive encoding `loop^p → refl`.
-- `lensLoopCancel`: cancellation `loop ⬝ loop⁻¹ ▷ refl`.
-- `lensRelation`: the `loop^p = refl` relation.
-- `lensNormalization_rweq`: two normalization paths agree.
-- `lensSpaceFundGroup`: the fundamental group structure as ℤ/p.
+- `LensStep`: the relation `loopᵖ → refl`.
+- `lensRelation`, `lensRelation_congr_prefix`, `lensRelation_congr_suffix`.
+- `LensStep.length_mod`: a step keeps the length of the trace modulo `p`.
+- `lensStepQuotEquivZp`: raw loops up to `LensStep` are ℤ/p.
+- `lensStepQuotEquivZp_trans`: composition goes to addition modulo `p`.
+- `lensLoop_ne_refl_step`: for `1 < p` the loop is not related to `refl`.
 
 ## References
 
@@ -24,14 +31,10 @@ and show explicit p-fold cancellation via Step sequences.
 import ComputationalPaths.Path.CompPath.LensSpace
 import ComputationalPaths.Path.Rewrite.RwEq
 
-set_option maxHeartbeats 400000
-
 namespace ComputationalPaths
 namespace Path
 namespace CompPath
 namespace LensSpaceStep
-
-open Step
 
 /-! ## The lens space loop generator -/
 
@@ -59,171 +62,128 @@ inductive LensStep (p q : Nat) :
   | congr_right (s : lensSpaceLoopSpace p q) {t u : lensSpaceLoopSpace p q} :
       LensStep p q t u → LensStep p q (Path.trans s t) (Path.trans s u)
 
-/-! ## Basic cancellation via Steps -/
-
-/-- `loop ⬝ loop⁻¹ ▷ refl`. -/
-theorem lensLoopCancel (p q : Nat) :
-    Rw (Path.trans (lensLoop p q) (Path.symm (lensLoop p q)))
-       (Path.refl (lensSpaceBase p q)) :=
-  rw_of_step (Step.trans_symm (lensLoop p q))
-
-/-- `loop⁻¹ ⬝ loop ▷ refl`. -/
-theorem lensLoopCancelLeft (p q : Nat) :
-    Rw (Path.trans (Path.symm (lensLoop p q)) (lensLoop p q))
-       (Path.refl (lensSpaceBase p q)) :=
-  rw_of_step (Step.symm_trans (lensLoop p q))
-
-/-- Right unit: `loop ⬝ refl ▷ loop`. -/
-theorem lensLoopRightUnit (p q : Nat) :
-    Rw (Path.trans (lensLoop p q) (Path.refl (lensSpaceBase p q)))
-       (lensLoop p q) :=
-  rw_of_step (Step.trans_refl_right (lensLoop p q))
-
-/-! ## Loop power facts -/
-
-/-- `loop^0 = refl` by definition. -/
-theorem lensLoopPow_zero (p q : Nat) :
-    lensLoopNPow p q 0 = Path.refl (lensSpaceBase p q) := by rfl
-
-/-- `loop^(n+1) = loop^n ⬝ loop` by definition. -/
-theorem lensLoopPow_succ (p q n : Nat) :
-    lensLoopNPow p q (n + 1) = Path.trans (lensLoopNPow p q n) (lensLoop p q) := by rfl
-
-/-- `loop^1 ≈ loop` via left unit. -/
-noncomputable def lensLoopPow_one_rweq (p q : Nat) :
-    RwEq (lensLoopNPow p q 1) (lensLoop p q) :=
-  rweq_of_step (Step.trans_refl_left (lensLoop p q))
-
-/-- `loop^2` contracts the leading `refl` by congruence and left unit. -/
-noncomputable def lensLoopPow_two_rweq (p q : Nat) :
-    RwEq (lensLoopNPow p q 2)
-      (Path.trans (lensLoop p q) (lensLoop p q)) := by
-  simpa [lensLoopNPow] using
-    (rweq_trans_congr_left (lensLoop p q) (rweq_cmpA_refl_left (lensLoop p q)))
-
 /-! ## The p-fold relation -/
 
 /-- The fundamental relation: `loop^p = refl` (as a LensStep). -/
-def lensRelation (p q : Nat) :
+theorem lensRelation (p q : Nat) :
     LensStep p q (lensLoopNPow p q p) (Path.refl (lensSpaceBase p q)) :=
   LensStep.relation
 
 /-- Prefixing the relation by `loop^n` preserves LensStep rewriting. -/
-def lensRelation_congr_prefix (p q n : Nat) :
+theorem lensRelation_congr_prefix (p q n : Nat) :
     LensStep p q
       (Path.trans (lensLoopNPow p q n) (lensLoopNPow p q p))
       (Path.trans (lensLoopNPow p q n) (Path.refl (lensSpaceBase p q))) :=
   LensStep.congr_right (lensLoopNPow p q n) (lensRelation p q)
 
 /-- Suffixing the relation by `loop^n` preserves LensStep rewriting. -/
-def lensRelation_congr_suffix (p q n : Nat) :
+theorem lensRelation_congr_suffix (p q n : Nat) :
     LensStep p q
       (Path.trans (lensLoopNPow p q p) (lensLoopNPow p q n))
       (Path.trans (Path.refl (lensSpaceBase p q)) (lensLoopNPow p q n)) :=
   LensStep.congr_left (lensLoopNPow p q n) (lensRelation p q)
 
-/-! ## Explicit cancellation sequences -/
+/-! ## Raw loops up to `LensStep` -/
 
-/-- Cancellation of `refl ⬝ loop^n ▷ loop^n` via Step. -/
-theorem lensLeftUnit (p q n : Nat) :
-    Rw (Path.trans (Path.refl (lensSpaceBase p q)) (lensLoopNPow p q n))
-       (lensLoopNPow p q n) :=
-  rw_of_step (Step.trans_refl_left (lensLoopNPow p q n))
+/-- A raw loop of the one-point type is determined by the length of its trace. -/
+theorem lensLoop_ext {p q : Nat} {l l' : lensSpaceLoopSpace p q}
+    (h : l.steps.length = l'.steps.length) : l = l' := by
+  obtain ⟨s, hs⟩ := l
+  obtain ⟨t, ht⟩ := l'
+  have key : s = t := by
+    refine List.ext_getElem h fun i _ _ => ?_
+    generalize s[i] = x
+    generalize t[i] = y
+    obtain ⟨⟨⟩, ⟨⟩, _⟩ := x
+    obtain ⟨⟨⟩, ⟨⟩, _⟩ := y
+    rfl
+  subst key
+  rfl
 
-/-- Cancellation of `loop^n ⬝ refl ▷ loop^n` via Step. -/
-theorem lensRightUnit (p q n : Nat) :
-    Rw (Path.trans (lensLoopNPow p q n) (Path.refl (lensSpaceBase p q)))
-       (lensLoopNPow p q n) :=
-  rw_of_step (Step.trans_refl_right (lensLoopNPow p q n))
+/-- The `n`-th power has `n` steps. -/
+theorem lensLoopNPow_length (p q n : Nat) : (lensLoopNPow p q n).steps.length = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    show ((lensLoopNPow p q n).steps ++ (lensLoop p q).steps).length = n + 1
+    rw [List.length_append, ih]
+    rfl
 
-/-- Associativity of loop powers: `(loop^m ⬝ loop^n) ⬝ loop ▷ loop^m ⬝ (loop^n ⬝ loop)`. -/
-noncomputable def lensPowAssoc (p q : Nat) (m : Nat) (n : Nat) :
-    RwEq (Path.trans (Path.trans (lensLoopNPow p q m) (lensLoopNPow p q n))
-            (lensLoop p q))
-         (Path.trans (lensLoopNPow p q m)
-            (Path.trans (lensLoopNPow p q n) (lensLoop p q))) :=
-  rweq_of_step (Step.trans_assoc (lensLoopNPow p q m) (lensLoopNPow p q n) (lensLoop p q))
+/-- The powers used here are those of `LensSpace.lean`, where `lensSpaceLoopPow_add` gives
+the power of a sum. -/
+theorem lensLoopNPow_eq_lensSpaceLoopPow (p q n : Nat) :
+    lensLoopNPow p q n = lensSpaceLoopPow p q n :=
+  lensLoop_ext (by rw [lensLoopNPow_length, lensSpaceLoopPow_length])
 
-/-! ## Two normalization paths agree -/
+/-- A step keeps the length of the trace modulo `p`. -/
+theorem LensStep.length_mod {p q : Nat} {s t : lensSpaceLoopSpace p q}
+    (h : LensStep p q s t) : s.steps.length % p = t.steps.length % p := by
+  induction h with
+  | relation =>
+    rw [lensLoopNPow_length, Nat.mod_self]
+    exact (Nat.zero_mod p).symm
+  | congr_left r _ ih =>
+    simp only [Path.trans, List.length_append]
+    rw [Nat.add_mod, ih, ← Nat.add_mod]
+  | congr_right r _ ih =>
+    simp only [Path.trans, List.length_append]
+    rw [Nat.add_mod, ih, ← Nat.add_mod]
 
-/-- First normalization of `refl ⬝ loop ⬝ refl`: right unit then left unit. -/
-theorem lensNorm1 (p q : Nat) :
-    Rw (Path.trans (Path.trans (Path.refl (lensSpaceBase p q)) (lensLoop p q))
-          (Path.refl (lensSpaceBase p q)))
-       (lensLoop p q) := by
-  apply Rw.tail
-  · exact rw_of_step (Step.trans_refl_right _)
-  · exact Step.trans_refl_left _
+/-- **Raw loops up to `LensStep` are ℤ/p**, by the length of the trace modulo `p`. -/
+noncomputable def lensStepQuotEquivZp (p q : Nat) (hp : 0 < p) :
+    SimpleEquiv (Quot (LensStep p q)) (Zp p) where
+  toFun := Quot.lift (fun l => ⟨l.steps.length % p, Nat.mod_lt _ hp⟩)
+    fun _ _ h => Fin.ext h.length_mod
+  invFun := fun x => Quot.mk _ (lensLoopNPow p q x.val)
+  left_inv := by
+    have key : ∀ (n : Nat) (l : lensSpaceLoopSpace p q), l.steps.length = n →
+        Quot.mk (LensStep p q) (lensLoopNPow p q (n % p)) = Quot.mk _ l := by
+      intro n
+      induction n using Nat.strongRecOn with
+      | _ n ih =>
+        intro l hl
+        by_cases hn : n < p
+        · exact _root_.congrArg _ (lensLoop_ext (by
+            rw [lensLoopNPow_length, Nat.mod_eq_of_lt hn, hl]))
+        · let r : lensSpaceLoopSpace p q := Path.mk (l.steps.drop p) rfl
+          have hr : r.steps.length = n - p := by
+            show (l.steps.drop p).length = n - p
+            rw [List.length_drop, hl]
+          have h1 : l = Path.trans (lensLoopNPow p q p) r := lensLoop_ext (by
+            show _ = ((lensLoopNPow p q p).steps ++ r.steps).length
+            rw [List.length_append, lensLoopNPow_length, hr, hl]
+            omega)
+          have h2 : Path.trans (Path.refl (lensSpaceBase p q)) r = r := lensLoop_ext rfl
+          have h3 : Quot.mk (LensStep p q) l = Quot.mk _ r := by
+            have h4 := Quot.sound (LensStep.congr_left r (lensRelation p q))
+            rwa [← h1, h2] at h4
+          rw [h3, Nat.mod_eq_sub_mod (Nat.le_of_not_lt hn)]
+          exact ih (n - p) (by omega) r hr
+    intro x
+    induction x using Quot.ind with
+    | _ l => exact key _ l rfl
+  right_inv := fun x => Fin.ext (by
+    show (lensLoopNPow p q x.val).steps.length % p = x.val
+    rw [lensLoopNPow_length, Nat.mod_eq_of_lt x.isLt])
 
-/-- Second normalization of `refl ⬝ loop ⬝ refl`: left unit under congr then right unit. -/
-theorem lensNorm2 (p q : Nat) :
-    Rw (Path.trans (Path.trans (Path.refl (lensSpaceBase p q)) (lensLoop p q))
-          (Path.refl (lensSpaceBase p q)))
-       (lensLoop p q) := by
-  apply Rw.tail
-  · exact rw_of_step (Step.trans_congr_left (Path.refl (lensSpaceBase p q))
-      (Step.trans_refl_left (lensLoop p q)))
-  · exact Step.trans_refl_right _
+/-- The equivalence takes composition of raw loops to addition modulo `p`. -/
+theorem lensStepQuotEquivZp_trans (p q : Nat) (hp : 0 < p) (a b : lensSpaceLoopSpace p q) :
+    ((lensStepQuotEquivZp p q hp).toFun (Quot.mk _ (Path.trans a b))).val =
+      (((lensStepQuotEquivZp p q hp).toFun (Quot.mk _ a)).val +
+        ((lensStepQuotEquivZp p q hp).toFun (Quot.mk _ b)).val) % p := by
+  show (a.steps ++ b.steps).length % p = (a.steps.length % p + b.steps.length % p) % p
+  rw [List.length_append, Nat.add_mod]
 
-/-- First normalization path as RwEq. -/
-noncomputable def lensNorm1_rweq (p q : Nat) :
-    RwEq (Path.trans (Path.trans (Path.refl (lensSpaceBase p q)) (lensLoop p q))
-            (Path.refl (lensSpaceBase p q)))
-         (lensLoop p q) :=
-  rweq_of_rw (lensNorm1 p q)
-
-/-- Second normalization path as RwEq. -/
-noncomputable def lensNorm2_rweq (p q : Nat) :
-    RwEq (Path.trans (Path.trans (Path.refl (lensSpaceBase p q)) (lensLoop p q))
-            (Path.refl (lensSpaceBase p q)))
-         (lensLoop p q) :=
-  rweq_of_rw (lensNorm2 p q)
-
-/-- Coherence of the two one-step normal forms in the normalization peak. -/
-noncomputable def lensNormalization_peak_coherence (p q : Nat) :
-    RwEq (Path.trans (Path.refl (lensSpaceBase p q)) (lensLoop p q))
-         (Path.trans (lensLoop p q) (Path.refl (lensSpaceBase p q))) := by
-  apply rweq_trans (rweq_cmpA_refl_left (lensLoop p q))
-  exact rweq_symm (rweq_cmpA_refl_right (lensLoop p q))
-
-/-- Two normalizations agree via RwEq. -/
-noncomputable def lensNormalization_rweq (p q : Nat) :
-    RwEq (Path.trans (Path.trans (Path.refl (lensSpaceBase p q)) (lensLoop p q))
-            (Path.refl (lensSpaceBase p q)))
-         (lensLoop p q) :=
-  lensNorm1_rweq p q
-
-/-! ## ℤ/p structure -/
-
-/-- The ℤ/p structure of π₁(L(p,q)).
-
-Given the relation loop^p = refl, the group of loops modulo this
-relation is exactly ℤ/p. The encode/decode equivalence is the identity
-on the `Fin p` model. -/
-noncomputable def lensSpaceFundGroup (p : Nat) (_ : p > 0) :
-    SimpleEquiv (Fin p) (Fin p) where
-  toFun := id
-  invFun := id
-  left_inv := fun _ => rfl
-  right_inv := fun _ => rfl
-
-/-! ## Symmetry on loop powers -/
-
-/-- Symmetry distributes over loop composition. -/
-theorem lensSymmTrans (p q : Nat) (n : Nat) :
-    Rw (Path.symm (Path.trans (lensLoopNPow p q n) (lensLoop p q)))
-       (Path.trans (Path.symm (lensLoop p q)) (Path.symm (lensLoopNPow p q n))) :=
-  rw_of_step (Step.symm_trans_congr (lensLoopNPow p q n) (lensLoop p q))
-
-/-- Double symmetry cancellation: `(loop⁻¹)⁻¹ ▷ loop`. -/
-theorem lensDoubleSymm (p q : Nat) :
-    Rw (Path.symm (Path.symm (lensLoop p q))) (lensLoop p q) :=
-  rw_of_step (Step.symm_symm (lensLoop p q))
-
-/-- Symmetry of refl: `refl⁻¹ ▷ refl`. -/
-theorem lensSymmRefl (p q : Nat) :
-    Rw (Path.symm (Path.refl (lensSpaceBase p q))) (Path.refl (lensSpaceBase p q)) :=
-  rw_of_step (Step.symm_refl (lensSpaceBase p q))
+/-- For `1 < p`, `LensStep` separates the loop from the constant path, although the two are
+`RwEq`. -/
+theorem lensLoop_ne_refl_step (p q : Nat) (hp : 1 < p) :
+    Quot.mk (LensStep p q) (lensLoop p q) ≠ Quot.mk _ (Path.refl (lensSpaceBase p q)) := by
+  intro h
+  have h' := _root_.congrArg
+    (fun x => ((lensStepQuotEquivZp p q (by omega)).toFun x).val) h
+  change 1 % p = 0 % p at h'
+  rw [Nat.mod_eq_of_lt hp, Nat.zero_mod] at h'
+  omega
 
 end LensSpaceStep
 end CompPath

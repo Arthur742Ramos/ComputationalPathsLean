@@ -1,13 +1,27 @@
 /-
-# Event Structures as Computational Paths
+# Event structures and their configurations
 
-Events with causality and conflict, configurations as consistent path
-prefixes, domains of configurations, stable event structures,
-confusion-freeness — all formalized through computational paths.
+Prime event structures: a partial order of causality with finitely many causes per event, and
+a symmetric, irreflexive conflict relation that is inherited along causality.  A configuration
+is a set of events that is closed under causes and has no conflicting pair.
+
+## Main results
+
+- `causes`: the causes of an event form a configuration.
+- `eventDomain_eq_causes`: inside a configuration that contains `e`, the causal history of
+  `e` is `causes e`.
+- `union_isConfiguration_iff`: the union of two configurations is a configuration exactly if
+  no conflict joins them.
+- `Configuration.inter`: the intersection of two configurations is a configuration.
+- `fork`, `fork_configurations`: three events with `0 ≤ 1`, `0 ≤ 2` and `1 # 2` have exactly
+  four configurations.
+
+## References
+
+- Nielsen, Plotkin and Winskel, "Petri nets, event structures and domains"
 -/
 
 import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -16,233 +30,203 @@ namespace EventStructurePaths
 
 universe u
 
-/-! ## Event Structure Definitions -/
+/-! ## Event structures -/
 
-/-- An event structure with causality and conflict relations. -/
+/-- A prime event structure. -/
 structure EventStructure (E : Type u) where
-  /-- Causality: e₁ ≤ e₂ means e₁ must precede e₂. -/
+  /-- `causality e₁ e₂` means that `e₁` must precede `e₂`. -/
   causality : E → E → Prop
-  /-- Conflict: two events cannot both occur. -/
+  /-- Two events in conflict cannot both occur. -/
   conflict : E → E → Prop
   /-- Causality is reflexive. -/
   causal_refl : ∀ e, causality e e
   /-- Causality is transitive. -/
   causal_trans : ∀ e₁ e₂ e₃, causality e₁ e₂ → causality e₂ e₃ → causality e₁ e₃
+  /-- Causality is antisymmetric. -/
+  causal_antisymm : ∀ e₁ e₂, causality e₁ e₂ → causality e₂ e₁ → e₁ = e₂
   /-- Conflict is symmetric. -/
   conflict_symm : ∀ e₁ e₂, conflict e₁ e₂ → conflict e₂ e₁
   /-- Conflict is irreflexive. -/
   conflict_irrefl : ∀ e, ¬ conflict e e
+  /-- Conflict is inherited along causality. -/
+  conflict_hered : ∀ e₁ e₂ e₃, conflict e₁ e₂ → causality e₂ e₃ → conflict e₁ e₃
+  /-- Every event has finitely many causes. -/
+  finite_causes : ∀ e, ∃ l : List E, ∀ e', causality e' e → e' ∈ l
 
 /-- A configuration: a set of events that is causally closed and conflict-free. -/
 structure Configuration (E : Type u) (es : EventStructure E) where
+  /-- The events that have occurred. -/
   events : E → Prop
-  /-- Causal closure: if e is in C and e' ≤ e, then e' is in C. -/
+  /-- Causal closure: if `e` is in the set and `e' ≤ e`, then `e'` is in it. -/
   causal_closed : ∀ e e', events e → es.causality e' e → events e'
-  /-- Conflict-free: no two events in C are in conflict. -/
+  /-- No two events of the set are in conflict. -/
   conflict_free : ∀ e₁ e₂, events e₁ → events e₂ → ¬ es.conflict e₁ e₂
 
+variable {E : Type u} {es : EventStructure E}
+
 /-- The empty configuration. -/
-noncomputable def emptyConfig {E : Type u} (es : EventStructure E) : Configuration E es where
+noncomputable def emptyConfig (es : EventStructure E) : Configuration E es where
   events := fun _ => False
   causal_closed := fun _ _ h _ => h.elim
   conflict_free := fun _ _ h _ => h.elim
 
-/-- A configuration inclusion: C₁ ⊆ C₂. -/
-noncomputable def configInclusion {E : Type u} {es : EventStructure E}
-    (c₁ c₂ : Configuration E es) : Prop :=
+/-- Inclusion of configurations. -/
+noncomputable def configInclusion (c₁ c₂ : Configuration E es) : Prop :=
   ∀ e, c₁.events e → c₂.events e
 
-/-! ## Path Constructions for Event Structures -/
-
-/-- State of an event structure configuration (represented as a predicate). -/
-structure ESState (E : Type u) where
-  active : E → Prop
-
-/-- Path from extending a configuration by one event (when already present). -/
-noncomputable def extendPath_refl {E : Type u} (s : ESState E) :
-    Path s s :=
-  Path.refl s
-
-/-! ## Theorems -/
-
-/-- 1. Empty configuration is a valid configuration. -/
-theorem emptyConfig_valid {E : Type u} (es : EventStructure E) :
-    (emptyConfig es).events = fun _ => False :=
-  rfl
-
-/-- 2. Configuration inclusion is reflexive. -/
-theorem configInclusion_refl {E : Type u} {es : EventStructure E}
-    (c : Configuration E es) :
-    configInclusion c c :=
-  fun _ h => h
-
-/-- 3. Configuration inclusion is transitive. -/
-theorem configInclusion_trans {E : Type u} {es : EventStructure E}
-    (c₁ c₂ c₃ : Configuration E es) :
+/-- Inclusion of configurations is transitive. -/
+theorem configInclusion_trans (c₁ c₂ c₃ : Configuration E es) :
     configInclusion c₁ c₂ → configInclusion c₂ c₃ → configInclusion c₁ c₃ :=
   fun h₁ h₂ e he => h₂ e (h₁ e he)
 
-/-- 4. Empty configuration is included in any configuration. -/
-theorem emptyConfig_least {E : Type u} {es : EventStructure E}
-    (c : Configuration E es) :
-    configInclusion (emptyConfig es) c :=
+/-- The empty configuration is included in every configuration. -/
+theorem emptyConfig_least (c : Configuration E es) : configInclusion (emptyConfig es) c :=
   fun _ h => h.elim
 
-/-- 5. Path for reflexive causality. -/
-noncomputable def causal_refl_path {E : Type u} (_es : EventStructure E) (e : E) :
-    Path e e :=
-  Path.refl e
+/-! ## Causes and causal histories -/
 
-/-- 6. Path for transitive causality. -/
-noncomputable def causal_trans_path {E : Type u} {a b c : E}
-    (p : Path a b) (q : Path b c) :
-    Path a c :=
-  p.trans q
+/-- The causes of an event form a configuration: two conflicting causes of `e` would put `e`
+in conflict with itself. -/
+noncomputable def causes (es : EventStructure E) (e : E) : Configuration E es where
+  events := fun e' => es.causality e' e
+  causal_closed := fun a b ha hb => es.causal_trans b a e hb ha
+  conflict_free := fun a b ha hb h => by
+    have h₁ : es.conflict a e := es.conflict_hered a b e h hb
+    have h₂ : es.conflict e e :=
+      es.conflict_hered e a e (es.conflict_symm a e h₁) ha
+    exact es.conflict_irrefl e h₂
 
-/-- 7. Conflict symmetry as path symmetry. -/
-theorem conflict_symm_path {E : Type u} (es : EventStructure E)
-    {e₁ e₂ : E} (h : es.conflict e₁ e₂) :
-    es.conflict e₂ e₁ :=
-  es.conflict_symm e₁ e₂ h
-
-/-- 8. ESState equality from predicate equality. -/
-theorem esstate_eq {E : Type u} (s₁ s₂ : ESState E)
-    (h : s₁.active = s₂.active) :
-    s₁ = s₂ := by
-  cases s₁; cases s₂; simp at h; exact h ▸ rfl
-
-/-- 9. ESState path from predicate path. -/
-noncomputable def esstate_path {E : Type u} {p₁ p₂ : E → Prop}
-    (h : Path p₁ p₂) :
-    Path (ESState.mk p₁) (ESState.mk p₂) :=
-  Path.congrArg ESState.mk h
-
-/-- 10. ESState path preserves reflexivity. -/
-theorem esstate_path_refl {E : Type u} (p : E → Prop) :
-    esstate_path (Path.refl p) = Path.refl (ESState.mk p) := by
-  simp [esstate_path]
-
-/-- 11. ESState path preserves transitivity. -/
-theorem esstate_path_trans {E : Type u} {p₁ p₂ p₃ : E → Prop}
-    (h₁ : Path p₁ p₂) (h₂ : Path p₂ p₃) :
-    ((esstate_path h₁).trans (esstate_path h₂)).toEq =
-      (esstate_path (h₁.trans h₂)).toEq := by
-  cases h₁ with | mk s1 e1 => cases h₂ with | mk s2 e2 =>
-  cases e1; cases e2; rfl
-
-/-- Labeled event: an event with a label. -/
-structure LabeledEvent (E : Type u) (L : Type u) where
-  event : E
-  label : L
-
-/-- 12. Labeled event path from component paths. -/
-noncomputable def labeledEvent_path {E L : Type u} {e₁ e₂ : E} {l₁ l₂ : L}
-    (pe : Path e₁ e₂) (pl : Path l₁ l₂) :
-    Path (LabeledEvent.mk e₁ l₁) (LabeledEvent.mk e₂ l₂) :=
-  (Path.congrArg (fun e => LabeledEvent.mk e l₁) pe).trans
-    (Path.congrArg (fun l => LabeledEvent.mk e₂ l) pl)
-
-/-- 13. Labeled event path is reflexive. -/
-theorem labeledEvent_path_refl {E L : Type u} (e : E) (l : L) :
-    labeledEvent_path (Path.refl e) (Path.refl l) =
-      Path.refl (LabeledEvent.mk e l) := by
-  simp [labeledEvent_path]
-
-/-- Stable event structure: conflict is inherited through causality. -/
-structure StableES (E : Type u) extends EventStructure E where
-  /-- Stability: if e₁ # e₂ and e₁ ≤ e₃, then e₃ # e₂ or e₃ = e₁. -/
-  stability : ∀ e₁ e₂ e₃,
-    conflict e₁ e₂ → causality e₁ e₃ → conflict e₃ e₂ ∨ e₃ = e₁
-
-/-- 14. In a stable ES, conflict propagates via causality path. -/
-theorem stable_conflict_prop {E : Type u} (ses : StableES E)
-    {e₁ e₂ e₃ : E}
-    (hc : ses.conflict e₁ e₂) (hcaus : ses.causality e₁ e₃) :
-    ses.conflict e₃ e₂ ∨ e₃ = e₁ :=
-  ses.stability e₁ e₂ e₃ hc hcaus
-
-/-- Confusion-free: no event has both a conflict and a causal choice. -/
-noncomputable def confusionFree {E : Type u} (es : EventStructure E) : Prop :=
-  ∀ e₁ e₂ e₃,
-    es.conflict e₁ e₂ →
-    es.causality e₁ e₃ →
-    es.conflict e₃ e₂ ∨ e₃ = e₁
-
-/-- 15. A stable ES is confusion-free. -/
-theorem stable_is_confusion_free {E : Type u} (ses : StableES E) :
-    confusionFree ses.toEventStructure :=
-  fun e₁ e₂ e₃ hc hcaus => ses.stability e₁ e₂ e₃ hc hcaus
-
-/-! ## Domain of Configurations -/
-
-/-- The domain (causal history) of an event in a configuration. -/
-noncomputable def eventDomain {E : Type u} (es : EventStructure E)
-    (c : Configuration E es) (e : E) : E → Prop :=
+/-- The causal history of an event in a configuration. -/
+noncomputable def eventDomain (es : EventStructure E) (c : Configuration E es) (e : E) :
+    E → Prop :=
   fun e' => c.events e' ∧ es.causality e' e
 
-/-- 16. Event domain is a subset of the configuration. -/
-theorem eventDomain_subset {E : Type u} (es : EventStructure E)
-    (c : Configuration E es) (e : E) :
-    ∀ e', eventDomain es c e e' → c.events e' :=
-  fun _ h => h.1
-
-/-- 17. Event domain includes the event itself (if in config). -/
-theorem eventDomain_self {E : Type u} (es : EventStructure E)
-    (c : Configuration E es) (e : E) (he : c.events e) :
+/-- An event of a configuration belongs to its own history. -/
+theorem eventDomain_self (c : Configuration E es) (e : E) (he : c.events e) :
     eventDomain es c e e :=
   ⟨he, es.causal_refl e⟩
 
-/-- 18. Domain monotonicity: if e ≤ e' and e' is in config, domain of e ⊆ domain of e'. -/
-theorem eventDomain_monotone {E : Type u} (es : EventStructure E)
-    (c : Configuration E es) (e e' : E)
-    (hcaus : es.causality e e') :
+/-- Histories grow along causality. -/
+theorem eventDomain_monotone (c : Configuration E es) (e e' : E) (h : es.causality e e') :
     ∀ e'', eventDomain es c e e'' → eventDomain es c e' e'' :=
-  fun e'' ⟨hc, hce⟩ => ⟨hc, es.causal_trans e'' e e' hce hcaus⟩
+  fun e'' ⟨hc, hce⟩ => ⟨hc, es.causal_trans e'' e e' hce h⟩
 
-/-- 19. Path for domain inclusion via causality. -/
-noncomputable def domain_inclusion_path {E : Type u} (es : EventStructure E)
-    (c : Configuration E es) {e₁ e₂ : E}
-    (_hcaus : es.causality e₁ e₂) :
-    Path (eventDomain es c e₁) (eventDomain es c e₁) :=
-  Path.refl _
+/-- In a configuration that contains `e`, the history of `e` is the set of all its causes, so
+it does not depend on the configuration. -/
+noncomputable def eventDomain_eq_causes (c : Configuration E es) (e : E) (he : c.events e) :
+    Path (eventDomain es c e) (causes es e).events :=
+  Path.stepChain (funext fun e' => propext
+    ⟨fun h => h.2, fun h => ⟨c.causal_closed e e' he h, h⟩⟩)
 
-/-- 20. ESState transport along path. -/
-theorem esstate_transport {E : Type u} {s₁ s₂ : ESState E}
-    (p : Path s₁ s₂) (D : ESState E → Type u) :
-    Path.transport (D := D) p = Path.transport (D := D) p :=
-  rfl
+/-! ## Union and intersection -/
 
-/-- 21. Configuration path preserves conflict-freeness. -/
-theorem config_conflict_free {E : Type u} (es : EventStructure E)
-    (c : Configuration E es) (e₁ e₂ : E)
-    (h₁ : c.events e₁) (h₂ : c.events e₂) :
-    ¬ es.conflict e₁ e₂ :=
-  c.conflict_free e₁ e₂ h₁ h₂
+/-- The union of two configurations is a configuration exactly if no event of one is in
+conflict with an event of the other. -/
+theorem union_isConfiguration_iff (c₁ c₂ : Configuration E es) :
+    (∃ c : Configuration E es, c.events = fun e => c₁.events e ∨ c₂.events e) ↔
+      ∀ e₁ e₂, c₁.events e₁ → c₂.events e₂ → ¬ es.conflict e₁ e₂ := by
+  constructor
+  · rintro ⟨c, hc⟩ e₁ e₂ h₁ h₂
+    exact c.conflict_free e₁ e₂ (by rw [hc]; exact Or.inl h₁) (by rw [hc]; exact Or.inr h₂)
+  · intro h
+    refine ⟨⟨fun e => c₁.events e ∨ c₂.events e, ?_, ?_⟩, rfl⟩
+    · rintro e e' (he | he) hc
+      · exact Or.inl (c₁.causal_closed e e' he hc)
+      · exact Or.inr (c₂.causal_closed e e' he hc)
+    · rintro a b (ha | ha) (hb | hb)
+      · exact c₁.conflict_free a b ha hb
+      · exact h a b ha hb
+      · exact fun k => h b a hb ha (es.conflict_symm a b k)
+      · exact c₂.conflict_free a b ha hb
 
-/-- 22. ESState congruence. -/
-noncomputable def esstate_congrArg {E : Type u} {A : Type u} (f : ESState E → A)
-    {s₁ s₂ : ESState E} (p : Path s₁ s₂) :
-    Path (f s₁) (f s₂) :=
-  Path.congrArg f p
+/-- The intersection of two configurations. -/
+noncomputable def Configuration.inter (c₁ c₂ : Configuration E es) : Configuration E es where
+  events := fun e => c₁.events e ∧ c₂.events e
+  causal_closed := fun e e' h hc =>
+    ⟨c₁.causal_closed e e' h.1 hc, c₂.causal_closed e e' h.2 hc⟩
+  conflict_free := fun a b ha hb => c₁.conflict_free a b ha.1 hb.1
 
-/-- 23. Conflict irreflexivity via path. -/
-noncomputable def conflict_irrefl_path {E : Type u} (es : EventStructure E) (e : E) :
-    ¬ es.conflict e e :=
-  es.conflict_irrefl e
+/-! ## An example with causality and conflict -/
 
-/-- 24. Causal transitivity via path composition. -/
-theorem causal_trans_via_path {E : Type u} (es : EventStructure E)
-    {e₁ e₂ e₃ : E}
-    (h₁ : es.causality e₁ e₂) (h₂ : es.causality e₂ e₃) :
-    es.causality e₁ e₃ :=
-  es.causal_trans e₁ e₂ e₃ h₁ h₂
+/-- Three events: `0` causes `1` and `2`, and `1` and `2` are in conflict. -/
+noncomputable def fork : EventStructure (Fin 3) where
+  causality a b := a = b ∨ a = 0
+  conflict a b := (a = 1 ∧ b = 2) ∨ (a = 2 ∧ b = 1)
+  causal_refl _ := Or.inl rfl
+  causal_trans a b c h h' := by omega
+  causal_antisymm a b h h' := by omega
+  conflict_symm a b h := by omega
+  conflict_irrefl a h := by omega
+  conflict_hered a b c h h' := by omega
+  finite_causes _ := ⟨[0, 1, 2], fun e _ => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false]
+    omega⟩
 
-/-- 25. ESState pair path. -/
-noncomputable def esstate_pair_path {E : Type u} {s₁ s₂ t₁ t₂ : ESState E}
-    (p : Path s₁ s₂) (q : Path t₁ t₂) :
-    Path (s₁, t₁) (s₂, t₂) :=
-  (Path.congrArg (fun s => (s, t₁)) p).trans
-    (Path.congrArg (fun t => (s₂, t)) q)
+/-- The configurations of `fork` are `∅`, `{0}`, `{0, 1}` and `{0, 2}`. -/
+theorem fork_configurations (c : Configuration (Fin 3) fork) :
+    c.events = (fun _ => False) ∨ c.events = (fun e => e = 0) ∨
+      c.events = (causes fork 1).events ∨ c.events = (causes fork 2).events := by
+  have h₀ : ∀ e, c.events e → c.events 0 := fun e he =>
+    c.causal_closed e 0 he (Or.inr rfl)
+  have h₁₂ : c.events 1 → ¬ c.events 2 := fun h1 h2 =>
+    c.conflict_free 1 2 h1 h2 (Or.inl ⟨rfl, rfl⟩)
+  have cases3 : ∀ e : Fin 3, e = 0 ∨ e = 1 ∨ e = 2 := by omega
+  by_cases h1 : c.events 1
+  · refine Or.inr (Or.inr (Or.inl (funext fun e => propext ?_)))
+    show c.events e ↔ e = 1 ∨ e = 0
+    rcases cases3 e with rfl | rfl | rfl
+    · exact ⟨fun _ => Or.inr rfl, fun _ => h₀ 1 h1⟩
+    · exact ⟨fun _ => Or.inl rfl, fun _ => h1⟩
+    · exact ⟨fun h2 => absurd h2 (h₁₂ h1), fun h => by omega⟩
+  by_cases h2 : c.events 2
+  · refine Or.inr (Or.inr (Or.inr (funext fun e => propext ?_)))
+    show c.events e ↔ e = 2 ∨ e = 0
+    rcases cases3 e with rfl | rfl | rfl
+    · exact ⟨fun _ => Or.inr rfl, fun _ => h₀ 2 h2⟩
+    · exact ⟨fun h => absurd h h1, fun h => by omega⟩
+    · exact ⟨fun _ => Or.inl rfl, fun _ => h2⟩
+  by_cases h0 : c.events 0
+  · refine Or.inr (Or.inl (funext fun e => propext ?_))
+    rcases cases3 e with rfl | rfl | rfl
+    · exact ⟨fun _ => rfl, fun _ => h0⟩
+    · exact ⟨fun h => absurd h h1, fun h => by omega⟩
+    · exact ⟨fun h => absurd h h2, fun h => by omega⟩
+  · refine Or.inl (funext fun e => propext ⟨fun h => h0 (h₀ e h), False.elim⟩)
+
+/-- The union of `{0, 1}` and `{0, 2}` is not a configuration. -/
+theorem fork_no_union :
+    ¬ ∃ c : Configuration (Fin 3) fork,
+      c.events = fun e => (causes fork 1).events e ∨ (causes fork 2).events e := by
+  rw [union_isConfiguration_iff]
+  exact fun h => h 1 2 (Or.inl rfl) (Or.inl rfl) (Or.inl ⟨rfl, rfl⟩)
+
+/-- The intersection of `{0, 1}` and `{0, 2}` is `{0}`. -/
+noncomputable def fork_inter :
+    Path ((causes fork 1).inter (causes fork 2)).events (fun e : Fin 3 => e = 0) :=
+  Path.stepChain (funext fun e => propext (by
+    show (e = 1 ∨ e = 0) ∧ (e = 2 ∨ e = 0) ↔ e = 0
+    omega))
+
+/-- The four configurations are different from one another. -/
+theorem fork_configurations_distinct :
+    [fun _ : Fin 3 => False, fun e => e = 0, (causes fork 1).events,
+      (causes fork 2).events].Pairwise (· ≠ ·) := by
+  have key : ∀ (P Q : Fin 3 → Prop) (e : Fin 3), ¬ P e → Q e → P ≠ Q :=
+    fun _ _ _ hp hq h => hp (h ▸ hq)
+  refine List.Pairwise.cons ?_ (List.Pairwise.cons ?_ (List.Pairwise.cons ?_
+    (List.pairwise_singleton _ _)))
+  · simp only [List.mem_cons, List.not_mem_nil, or_false]
+    rintro Q (rfl | rfl | rfl)
+    · exact key _ _ 0 id rfl
+    · exact key _ _ 0 id (Or.inr rfl)
+    · exact key _ _ 0 id (Or.inr rfl)
+  · simp only [List.mem_cons, List.not_mem_nil, or_false]
+    rintro Q (rfl | rfl)
+    · exact key _ _ 1 (show (1 : Fin 3) ≠ 0 by decide) (Or.inl rfl)
+    · exact key _ _ 2 (show (2 : Fin 3) ≠ 0 by decide) (Or.inl rfl)
+  · simp only [List.mem_cons, List.not_mem_nil, or_false]
+    rintro Q rfl
+    exact key _ _ 2 (show ¬ ((2 : Fin 3) = 1 ∨ (2 : Fin 3) = 0) by decide) (Or.inl rfl)
 
 end EventStructurePaths
 end Computation

@@ -1,9 +1,17 @@
 /-
-# Tree Automata via Paths
+# Tree automata on ranked trees
 
-This module formalizes tree automata through computational paths:
-bottom-up and top-down tree automata, tree rewriting as paths,
-ground tree transducers, and regular tree languages as path-definable sets.
+Trees are built over a ranked alphabet: each label `f : Sigma` has `arity f`
+children, and the leaves are the labels of arity `0`.
+
+- A bottom-up automaton computes a state for every tree; the run of the product
+  automaton is the pair of the two runs.
+- A top-down deterministic automaton assigns states to children from the state of
+  their parent, and rejects where no transition is given.
+- A tree language is regular when a bottom-up automaton with finitely many
+  states accepts it. Regular languages are closed under intersection, union and
+  complement.
+- The example is the language of Boolean expressions that evaluate to true.
 
 ## References
 
@@ -12,284 +20,335 @@ ground tree transducers, and regular tree languages as path-definable sets.
 -/
 
 import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Data.Finite.Prod
+import Mathlib.Data.Fin.VecNotation
 
 namespace ComputationalPaths
 namespace Path
 namespace Computation
 namespace TreeAutomataPaths
 
-universe u
+universe u v w
 
-/-! ## Tree Definition -/
+/-! ## Ranked trees -/
 
-/-- Ranked trees: nodes labeled from Sigma with variable arity. -/
-inductive RTree (Sigma : Type u) : Type u
-  | leaf : Sigma → RTree Sigma
-  | node : Sigma → List (RTree Sigma) → RTree Sigma
+/-- Trees over a ranked alphabet: a node labelled `f` has `arity f` children. -/
+inductive RTree {Sigma : Type u} (arity : Sigma → Nat) : Type u
+  | node (f : Sigma) (children : Fin (arity f) → RTree arity) : RTree arity
 
-/-- Tree size (number of nodes). -/
-noncomputable def treeSize {Sigma : Type u} : RTree Sigma → Nat
-  | .leaf _ => 1
-  | .node _ children => 1 + children.foldl (fun acc c => acc + treeSize c) 0
+variable {Sigma : Type u} {arity : Sigma → Nat}
 
-/-- Tree size is always positive. -/
-theorem treeSize_pos {Sigma : Type u} (t : RTree Sigma) : 0 < treeSize t := by
-  cases t <;> simp [treeSize] <;> omega
+/-- The number of nodes of a tree. -/
+def treeSize : RTree arity → Nat
+  | .node _ children => 1 + (List.ofFn fun i => treeSize (children i)).sum
 
-/-- Tree depth. -/
-noncomputable def treeDepth {Sigma : Type u} : RTree Sigma → Nat
-  | .leaf _ => 0
-  | .node _ children => 1 + children.foldl (fun acc c => max acc (treeDepth c)) 0
+theorem treeSize_pos (t : RTree arity) : 0 < treeSize t := by
+  cases t
+  simp only [treeSize]
+  omega
 
-/-- Leaf has depth 0. -/
-theorem leaf_depth {Sigma : Type u} (a : Sigma) : treeDepth (RTree.leaf a) = 0 := by
-  simp [treeDepth]
+/-! ## Bottom-up automata -/
 
-/-- Tree yield: leaves read left to right. -/
-noncomputable def treeYield {Sigma : Type u} : RTree Sigma → List Sigma
-  | .leaf a => [a]
-  | .node _ children => children.foldl (fun acc c => acc ++ treeYield c) []
-
-/-! ## Bottom-Up Tree Automaton -/
-
-/-- Bottom-up finite tree automaton (BFTA). -/
-structure BUTreeAuto (Q : Type u) (Sigma : Type u) where
-  /-- Transition for leaves. -/
-  δLeaf : Sigma → Q
-  /-- Transition for internal nodes: label × child-states → state. -/
-  δNode : Sigma → List Q → Q
+/-- A bottom-up deterministic tree automaton. -/
+structure BUTreeAuto (arity : Sigma → Nat) (Q : Type v) where
+  /-- The state of a node from its label and the states of its children. -/
+  δ : (f : Sigma) → (Fin (arity f) → Q) → Q
   /-- Accepting states. -/
   accept : Q → Prop
 
-/-- Run of a BFTA on a tree: computes the state. -/
-noncomputable def buRun {Q Sigma : Type u} (A : BUTreeAuto Q Sigma) : RTree Sigma → Q
-  | .leaf a => A.δLeaf a
-  | .node f children => A.δNode f (children.map (buRun A))
+variable {Q : Type v} {Q₁ : Type v} {Q₂ : Type w}
 
-/-- BFTA acceptance. -/
-noncomputable def buAccepts {Q Sigma : Type u} (A : BUTreeAuto Q Sigma) (t : RTree Sigma) : Prop :=
+/-- The state a bottom-up automaton computes on a tree. -/
+def buRun (A : BUTreeAuto arity Q) : RTree arity → Q
+  | .node f children => A.δ f fun i => buRun A (children i)
+
+/-- A tree is accepted when the state computed on it is accepting. -/
+def buAccepts (A : BUTreeAuto arity Q) (t : RTree arity) : Prop :=
   A.accept (buRun A t)
 
-/-- BFTA leaf run path. -/
-noncomputable def bu_leaf_run {Q Sigma : Type u} (A : BUTreeAuto Q Sigma) (a : Sigma) :
-    Path (buRun A (RTree.leaf a)) (A.δLeaf a) := by
-  unfold buRun; exact Path.refl _
+/-! ## Top-down automata -/
 
-/-- BFTA node run path. -/
-noncomputable def bu_node_run {Q Sigma : Type u} (A : BUTreeAuto Q Sigma)
-    (f : Sigma) (children : List (RTree Sigma)) :
-    Path (buRun A (RTree.node f children))
-         (A.δNode f (children.map (buRun A))) := by
-  unfold buRun; exact Path.refl _
-
-/-! ## Top-Down Tree Automaton -/
-
-/-- Top-down finite tree automaton (TDFTA). -/
-structure TDTreeAuto (Q : Type u) (Sigma : Type u) where
-  /-- Initial state. -/
+/-- A top-down deterministic tree automaton. A transition `none` rejects. -/
+structure TDTreeAuto (arity : Sigma → Nat) (Q : Type v) where
+  /-- The state at the root. -/
   q₀ : Q
-  /-- Transition: state × label → list of child states. -/
-  δ : Q → Sigma → List Q
-  /-- Leaf acceptance: state × label → Prop. -/
-  acceptLeaf : Q → Sigma → Prop
+  /-- The states of the children, from the state of the node and its label. -/
+  δ : Q → (f : Sigma) → Option (Fin (arity f) → Q)
 
-/-- Top-down run acceptance for a tree. -/
-inductive tdAccepts {Q Sigma : Type u} (A : TDTreeAuto Q Sigma) : Q → RTree Sigma → Prop
-  | leaf (q : Q) (a : Sigma) (h : A.acceptLeaf q a) : tdAccepts A q (RTree.leaf a)
-  | node (q : Q) (f : Sigma) (children : List (RTree Sigma))
-      (qs : List Q) (hq : A.δ q f = qs)
-      (hlen : qs.length = children.length)
-      (hchildren : ∀ i (hi : i < qs.length),
-        tdAccepts A (qs.get ⟨i, hi⟩)
-                    (children.get ⟨i, by omega⟩)) :
-      tdAccepts A q (RTree.node f children)
+/-- `tdAccepts A q t`: there is a run on `t` starting in `q`. -/
+inductive tdAccepts (A : TDTreeAuto arity Q) : Q → RTree arity → Prop
+  | node (q : Q) (f : Sigma) (children : Fin (arity f) → RTree arity)
+      (qs : Fin (arity f) → Q) (hq : A.δ q f = some qs)
+      (hchildren : ∀ i, tdAccepts A (qs i) (children i)) :
+      tdAccepts A q (.node f children)
 
-/-- TD automaton accepts a tree starting from initial state. -/
-noncomputable def tdAcceptsTree {Q Sigma : Type u} (A : TDTreeAuto Q Sigma) (t : RTree Sigma) : Prop :=
+/-- A top-down automaton accepts a tree from its initial state. -/
+def tdAcceptsTree (A : TDTreeAuto arity Q) (t : RTree arity) : Prop :=
   tdAccepts A A.q₀ t
 
-/-! ## Product Construction for Tree Automata -/
+/-! ## Product, union and complement -/
 
-/-- Product of two BU tree automata. -/
-noncomputable def ProductBUTA {Q₁ Q₂ Sigma : Type u}
-    (A₁ : BUTreeAuto Q₁ Sigma) (A₂ : BUTreeAuto Q₂ Sigma) :
-    BUTreeAuto (Q₁ × Q₂) Sigma where
-  δLeaf := fun a => (A₁.δLeaf a, A₂.δLeaf a)
-  δNode := fun f qs =>
-    (A₁.δNode f (qs.map Prod.fst), A₂.δNode f (qs.map Prod.snd))
-  accept := fun ⟨q₁, q₂⟩ => A₁.accept q₁ ∧ A₂.accept q₂
+/-- The product automaton, accepting when both components accept. -/
+def ProductBUTA (A₁ : BUTreeAuto arity Q₁) (A₂ : BUTreeAuto arity Q₂) :
+    BUTreeAuto arity (Q₁ × Q₂) where
+  δ := fun f qs => (A₁.δ f fun i => (qs i).1, A₂.δ f fun i => (qs i).2)
+  accept := fun q => A₁.accept q.1 ∧ A₂.accept q.2
 
-/-- Product BUTA leaf run decomposes. -/
-noncomputable def product_bu_leaf {Q₁ Q₂ Sigma : Type u}
-    (A₁ : BUTreeAuto Q₁ Sigma) (A₂ : BUTreeAuto Q₂ Sigma) (a : Sigma) :
-    Path (buRun (ProductBUTA A₁ A₂) (RTree.leaf a))
-         (A₁.δLeaf a, A₂.δLeaf a) := by
-  simp [buRun, ProductBUTA]
-  exact Path.refl _
+/-- The product automaton with the union acceptance condition. -/
+def unionBUTA (A₁ : BUTreeAuto arity Q₁) (A₂ : BUTreeAuto arity Q₂) :
+    BUTreeAuto arity (Q₁ × Q₂) where
+  δ := (ProductBUTA A₁ A₂).δ
+  accept := fun q => A₁.accept q.1 ∨ A₂.accept q.2
 
-/-! ## Tree Rewriting as Paths -/
+/-- The automaton with the complementary accepting states. -/
+def complementBUTA (A : BUTreeAuto arity Q) : BUTreeAuto arity Q where
+  δ := A.δ
+  accept := fun q => ¬ A.accept q
 
-/-- A tree rewrite rule: pattern → replacement. -/
-structure TreeRewriteRule (Sigma : Type u) where
-  lhs : RTree Sigma
-  rhs : RTree Sigma
+/-- The run of the product is the pair of the runs. -/
+theorem buRun_product (A₁ : BUTreeAuto arity Q₁) (A₂ : BUTreeAuto arity Q₂)
+    (t : RTree arity) :
+    buRun (ProductBUTA A₁ A₂) t = (buRun A₁ t, buRun A₂ t) := by
+  induction t with
+  | node f children ih =>
+    simp only [buRun, ih]
+    rfl
 
-/-- One-step tree rewrite at root. -/
-noncomputable def treeRewriteRoot {Sigma : Type u} (rule : TreeRewriteRule Sigma)
-    (t : RTree Sigma) (_ : t = rule.lhs) : RTree Sigma :=
-  rule.rhs
+/-- `buRun_product` as a computational path. -/
+noncomputable def buRun_product_path (A₁ : BUTreeAuto arity Q₁)
+    (A₂ : BUTreeAuto arity Q₂) (t : RTree arity) :
+    Path (buRun (ProductBUTA A₁ A₂) t) (buRun A₁ t, buRun A₂ t) :=
+  Path.stepChain (buRun_product A₁ A₂ t)
 
-/-- Path witness for tree rewriting. -/
-noncomputable def treeRewritePath {Sigma : Type u} (rule : TreeRewriteRule Sigma)
-    (h : rule.lhs = rule.rhs) : Path rule.lhs rule.rhs :=
-  Path.mk [Step.mk _ _ h] h
+theorem buRun_union (A₁ : BUTreeAuto arity Q₁) (A₂ : BUTreeAuto arity Q₂)
+    (t : RTree arity) :
+    buRun (unionBUTA A₁ A₂) t = (buRun A₁ t, buRun A₂ t) := by
+  induction t with
+  | node f children ih =>
+    simp only [buRun, ih]
+    rfl
 
-/-- Reflexive tree rewrite. -/
-noncomputable def treeRewriteRefl {Sigma : Type u} (t : RTree Sigma) :
-    Path t t := Path.refl t
+theorem buRun_complement (A : BUTreeAuto arity Q) (t : RTree arity) :
+    buRun (complementBUTA A) t = buRun A t := by
+  induction t with
+  | node f children ih =>
+    simp only [buRun, ih]
+    rfl
 
-/-- Symmetric tree rewrite path. -/
-noncomputable def treeRewriteSymm {Sigma : Type u} {t₁ t₂ : RTree Sigma}
-    (p : Path t₁ t₂) : Path t₂ t₁ :=
-  Path.symm p
+theorem buAccepts_product (A₁ : BUTreeAuto arity Q₁) (A₂ : BUTreeAuto arity Q₂)
+    (t : RTree arity) :
+    buAccepts (ProductBUTA A₁ A₂) t ↔ buAccepts A₁ t ∧ buAccepts A₂ t := by
+  unfold buAccepts
+  rw [buRun_product]
+  rfl
 
-/-- Transitive tree rewrite path. -/
-noncomputable def treeRewriteTrans {Sigma : Type u} {t₁ t₂ t₃ : RTree Sigma}
-    (p : Path t₁ t₂) (q : Path t₂ t₃) : Path t₁ t₃ :=
-  Path.trans p q
+theorem buAccepts_union (A₁ : BUTreeAuto arity Q₁) (A₂ : BUTreeAuto arity Q₂)
+    (t : RTree arity) :
+    buAccepts (unionBUTA A₁ A₂) t ↔ buAccepts A₁ t ∨ buAccepts A₂ t := by
+  unfold buAccepts
+  rw [buRun_union]
+  rfl
 
-/-! ## Ground Tree Transducers -/
+theorem buAccepts_complement (A : BUTreeAuto arity Q) (t : RTree arity) :
+    buAccepts (complementBUTA A) t ↔ ¬ buAccepts A t := by
+  unfold buAccepts
+  rw [buRun_complement]
+  rfl
 
-/-- Ground tree transducer: transforms trees by rewriting. -/
-structure GroundTransducer (Sigma : Type u) where
-  /-- Set of rewrite rules. -/
-  rules : List (TreeRewriteRule Sigma)
+/-! ## Tree languages -/
 
-/-- Transducer produces tree via rule application. -/
-noncomputable def transducerApply {Sigma : Type u} [DecidableEq (RTree Sigma)]
-    (G : GroundTransducer Sigma) (t : RTree Sigma) :
-    RTree Sigma :=
-  match G.rules.find? (fun r => t = r.lhs) with
-  | some rule => rule.rhs
-  | none => t
+/-- A tree language: a set of trees. -/
+def TreeLang (arity : Sigma → Nat) := RTree arity → Prop
 
-/-- Transducer on non-matching tree is identity. -/
-theorem transducer_id {Sigma : Type u} [DecidableEq (RTree Sigma)]
-    (G : GroundTransducer Sigma) (t : RTree Sigma)
-    (h : ∀ r ∈ G.rules, t ≠ r.lhs) :
-    transducerApply G t = t := by
-  unfold transducerApply
-  have : G.rules.find? (fun r => t = r.lhs) = none := by
-    rw [List.find?_eq_none]
-    intro r hr
-    simp [h r hr]
-  rw [this]
-
-/-! ## Regular Tree Languages -/
-
-/-- A tree language: set of trees. -/
-noncomputable def TreeLang (Sigma : Type u) := RTree Sigma → Prop
-
-/-- Language recognized by a BU tree automaton. -/
-noncomputable def buLang {Q Sigma : Type u} (A : BUTreeAuto Q Sigma) : TreeLang Sigma :=
+/-- The language recognized by a bottom-up automaton. -/
+def buLang (A : BUTreeAuto arity Q) : TreeLang arity :=
   fun t => buAccepts A t
 
 /-- Union of tree languages. -/
-noncomputable def treeLangUnion {Sigma : Type u} (L₁ L₂ : TreeLang Sigma) : TreeLang Sigma :=
+def treeLangUnion (L₁ L₂ : TreeLang arity) : TreeLang arity :=
   fun t => L₁ t ∨ L₂ t
 
 /-- Intersection of tree languages. -/
-noncomputable def treeLangInter {Sigma : Type u} (L₁ L₂ : TreeLang Sigma) : TreeLang Sigma :=
+def treeLangInter (L₁ L₂ : TreeLang arity) : TreeLang arity :=
   fun t => L₁ t ∧ L₂ t
 
-/-- Union is commutative. -/
-theorem treeLang_union_comm {Sigma : Type u} (L₁ L₂ : TreeLang Sigma) (t : RTree Sigma) :
-    treeLangUnion L₁ L₂ t ↔ treeLangUnion L₂ L₁ t := by
-  constructor <;> intro h <;> cases h with
-  | inl h => exact Or.inr h
-  | inr h => exact Or.inl h
+/-- Complement of a tree language. -/
+def treeLangCompl (L : TreeLang arity) : TreeLang arity :=
+  fun t => ¬ L t
 
-/-- Intersection is commutative. -/
-theorem treeLang_inter_comm {Sigma : Type u} (L₁ L₂ : TreeLang Sigma) (t : RTree Sigma) :
-    treeLangInter L₁ L₂ t ↔ treeLangInter L₂ L₁ t := by
-  exact And.comm
+theorem treeLang_union_comm (L₁ L₂ : TreeLang arity) (t : RTree arity) :
+    treeLangUnion L₁ L₂ t ↔ treeLangUnion L₂ L₁ t :=
+  Or.comm
 
-/-- Union is associative. -/
-theorem treeLang_union_assoc {Sigma : Type u} (L₁ L₂ L₃ : TreeLang Sigma) (t : RTree Sigma) :
-    treeLangUnion (treeLangUnion L₁ L₂) L₃ t ↔ treeLangUnion L₁ (treeLangUnion L₂ L₃) t := by
-  simp [treeLangUnion, or_assoc]
+theorem treeLang_inter_comm (L₁ L₂ : TreeLang arity) (t : RTree arity) :
+    treeLangInter L₁ L₂ t ↔ treeLangInter L₂ L₁ t :=
+  And.comm
 
-/-- Intersection distributes over union. -/
-theorem treeLang_inter_union_distrib {Sigma : Type u}
-    (L₁ L₂ L₃ : TreeLang Sigma) (t : RTree Sigma) :
+theorem treeLang_union_assoc (L₁ L₂ L₃ : TreeLang arity) (t : RTree arity) :
+    treeLangUnion (treeLangUnion L₁ L₂) L₃ t ↔
+      treeLangUnion L₁ (treeLangUnion L₂ L₃) t :=
+  or_assoc
+
+theorem treeLang_inter_union_distrib (L₁ L₂ L₃ : TreeLang arity)
+    (t : RTree arity) :
     treeLangInter L₁ (treeLangUnion L₂ L₃) t ↔
-    treeLangUnion (treeLangInter L₁ L₂) (treeLangInter L₁ L₃) t := by
-  simp [treeLangInter, treeLangUnion, and_or_left]
+      treeLangUnion (treeLangInter L₁ L₂) (treeLangInter L₁ L₃) t :=
+  and_or_left
 
-/-! ## TreeAutomataStep Rewrite Rules -/
+/-! ## Regular tree languages -/
 
-/-- Rewrite steps for tree automata computations. -/
-inductive TreeAutoStep : {A : Type u} → {a b : A} → Path a b → Path a b → Type u
-  /-- Bottom-up run reduction. -/
-  | bu_reduce {A : Type u} {a b : A} (p q : Path a b)
-      (h : p.proof = q.proof) : TreeAutoStep p q
-  /-- Top-down run reduction. -/
-  | td_reduce {A : Type u} {a b : A} (p q : Path a b)
-      (h : p.proof = q.proof) : TreeAutoStep p q
-  /-- Tree rewrite step. -/
-  | tree_rewrite {A : Type u} {a b : A} (p q : Path a b)
-      (h : p.proof = q.proof) : TreeAutoStep p q
-  /-- Identity elimination. -/
-  | id_elim {A : Type u} {a : A} (p : Path a a) :
-      TreeAutoStep p (Path.refl a)
+/-- A language is regular when a bottom-up automaton with finitely many states
+accepts exactly its trees. -/
+def IsRegularTree (L : TreeLang arity) : Prop :=
+  ∃ (Q : Type) (_ : Finite Q) (A : BUTreeAuto arity Q),
+    ∀ t, buAccepts A t ↔ L t
 
-/-- TreeAutoStep is sound. -/
-theorem treeAutoStep_sound {A : Type u} {a b : A} {p q : Path a b}
-    (h : TreeAutoStep p q) : p.proof = q.proof := by
+theorem IsRegularTree.inter {L₁ L₂ : TreeLang arity}
+    (h₁ : IsRegularTree L₁) (h₂ : IsRegularTree L₂) :
+    IsRegularTree (treeLangInter L₁ L₂) := by
+  obtain ⟨Q₁, _, A₁, e₁⟩ := h₁
+  obtain ⟨Q₂, _, A₂, e₂⟩ := h₂
+  exact ⟨Q₁ × Q₂, inferInstance, ProductBUTA A₁ A₂, fun t =>
+    (buAccepts_product A₁ A₂ t).trans (and_congr (e₁ t) (e₂ t))⟩
+
+theorem IsRegularTree.union {L₁ L₂ : TreeLang arity}
+    (h₁ : IsRegularTree L₁) (h₂ : IsRegularTree L₂) :
+    IsRegularTree (treeLangUnion L₁ L₂) := by
+  obtain ⟨Q₁, _, A₁, e₁⟩ := h₁
+  obtain ⟨Q₂, _, A₂, e₂⟩ := h₂
+  exact ⟨Q₁ × Q₂, inferInstance, unionBUTA A₁ A₂, fun t =>
+    (buAccepts_union A₁ A₂ t).trans (or_congr (e₁ t) (e₂ t))⟩
+
+theorem IsRegularTree.compl {L : TreeLang arity} (h : IsRegularTree L) :
+    IsRegularTree (treeLangCompl L) := by
+  obtain ⟨Q, _, A, e⟩ := h
+  exact ⟨Q, inferInstance, complementBUTA A, fun t =>
+    (buAccepts_complement A t).trans (not_congr (e t))⟩
+
+/-! ## Example: Boolean expressions -/
+
+/-- Labels of Boolean expressions. -/
+inductive BoolSym
+  | and
+  | or
+  | tt
+  | ff
+
+/-- `and` and `or` are binary; `tt` and `ff` are leaves. -/
+def boolArity : BoolSym → Nat
+  | .and => 2
+  | .or => 2
+  | .tt => 0
+  | .ff => 0
+
+/-- The leaf `true`. -/
+def tt : RTree boolArity := .node .tt Fin.elim0
+
+/-- The leaf `false`. -/
+def ff : RTree boolArity := .node .ff Fin.elim0
+
+/-- A conjunction. -/
+def conj (s t : RTree boolArity) : RTree boolArity := .node .and ![s, t]
+
+/-- A disjunction. -/
+def disj (s t : RTree boolArity) : RTree boolArity := .node .or ![s, t]
+
+/-- The expressions that evaluate to true. -/
+inductive EvaluatesTrue : RTree boolArity → Prop
+  | tt (c : Fin 0 → RTree boolArity) : EvaluatesTrue (.node .tt c)
+  | and (c : Fin 2 → RTree boolArity) :
+      EvaluatesTrue (c 0) → EvaluatesTrue (c 1) → EvaluatesTrue (.node .and c)
+  | orLeft (c : Fin 2 → RTree boolArity) :
+      EvaluatesTrue (c 0) → EvaluatesTrue (.node .or c)
+  | orRight (c : Fin 2 → RTree boolArity) :
+      EvaluatesTrue (c 1) → EvaluatesTrue (.node .or c)
+
+/-- The two-state automaton that evaluates an expression. -/
+def boolAuto : BUTreeAuto boolArity Bool where
+  δ := fun f => match f with
+    | .and => fun c => c (0 : Fin 2) && c (1 : Fin 2)
+    | .or => fun c => c (0 : Fin 2) || c (1 : Fin 2)
+    | .tt => fun _ => true
+    | .ff => fun _ => false
+  accept := fun q => q = true
+
+theorem buAccepts_boolAuto (t : RTree boolArity) :
+    buAccepts boolAuto t ↔ EvaluatesTrue t := by
+  unfold buAccepts
+  constructor
+  · induction t with
+    | node f c ih =>
+      intro h
+      cases f with
+      | and =>
+        have h' : (buRun boolAuto (c (0 : Fin 2)) &&
+            buRun boolAuto (c (1 : Fin 2))) = true := h
+        rw [Bool.and_eq_true] at h'
+        exact .and c (ih _ h'.1) (ih _ h'.2)
+      | or =>
+        have h' : (buRun boolAuto (c (0 : Fin 2)) ||
+            buRun boolAuto (c (1 : Fin 2))) = true := h
+        rw [Bool.or_eq_true] at h'
+        exact h'.elim (fun k => .orLeft c (ih _ k)) (fun k => .orRight c (ih _ k))
+      | tt => exact .tt c
+      | ff => exact absurd (show false = true from h) Bool.false_ne_true
+  · intro h
+    induction h with
+    | tt c => rfl
+    | and c _ _ ih₀ ih₁ =>
+      change (buRun boolAuto (c (0 : Fin 2)) &&
+        buRun boolAuto (c (1 : Fin 2))) = true
+      rw [show buRun boolAuto (c (0 : Fin 2)) = true from ih₀,
+        show buRun boolAuto (c (1 : Fin 2)) = true from ih₁]
+      rfl
+    | orLeft c _ ih =>
+      change (buRun boolAuto (c (0 : Fin 2)) ||
+        buRun boolAuto (c (1 : Fin 2))) = true
+      rw [show buRun boolAuto (c (0 : Fin 2)) = true from ih, Bool.true_or]
+    | orRight c _ ih =>
+      change (buRun boolAuto (c (0 : Fin 2)) ||
+        buRun boolAuto (c (1 : Fin 2))) = true
+      rw [show buRun boolAuto (c (1 : Fin 2)) = true from ih, Bool.or_true]
+
+theorem isRegularTree_evaluatesTrue : IsRegularTree EvaluatesTrue :=
+  ⟨Bool, inferInstance, boolAuto, buAccepts_boolAuto⟩
+
+/-- `true or false` evaluates to true. -/
+theorem evaluatesTrue_disj : EvaluatesTrue (disj tt ff) :=
+  (buAccepts_boolAuto _).mp (show buRun boolAuto (disj tt ff) = true from rfl)
+
+/-- `true and false` does not evaluate to true. -/
+theorem not_evaluatesTrue_conj : ¬ EvaluatesTrue (conj tt ff) := fun h =>
+  Bool.false_ne_true
+    (show false = true from (buAccepts_boolAuto _).mpr h)
+
+/-- A top-down automaton for the expressions built from `and` and `true`. -/
+def allTrueAuto : TDTreeAuto boolArity Unit where
+  q₀ := ()
+  δ := fun _ f => match f with
+    | .and => some fun _ => ()
+    | .tt => some fun _ => ()
+    | .or => none
+    | .ff => none
+
+theorem tdAcceptsTree_allTrueAuto_conj :
+    tdAcceptsTree allTrueAuto (conj tt tt) := by
+  have leaf : tdAccepts allTrueAuto () tt :=
+    .node () BoolSym.tt _ (fun _ => ()) rfl (fun i => Fin.elim0 i)
+  refine .node () BoolSym.and _ (fun _ => ()) rfl ?_
+  intro (i : Fin 2)
+  match i with
+  | 0 => exact leaf
+  | 1 => exact leaf
+
+theorem not_tdAcceptsTree_allTrueAuto_conj :
+    ¬ tdAcceptsTree allTrueAuto (conj tt ff) := by
+  intro h
   cases h with
-  | bu_reduce _ _ h => exact h
-  | td_reduce _ _ h => exact h
-  | tree_rewrite _ _ h => exact h
-  | id_elim _ => rfl
-
-/-! ## RwEq Instances -/
-
-/-- RwEq: tree rewrite refl is stable. -/
-noncomputable def rwEq_tree_refl {Sigma : Type u} (t : RTree Sigma) :
-    RwEq (treeRewriteRefl t) (treeRewriteRefl t) :=
-  RwEq.refl _
-
-/-- symm ∘ symm for tree paths. -/
-theorem symm_symm_tree {Sigma : Type u} (t : RTree Sigma) :
-    Path.toEq (Path.symm (Path.symm (treeRewriteRefl t))) =
-    Path.toEq (treeRewriteRefl t) := by simp
-
-/-- congrArg for tree node construction. -/
-noncomputable def congrArg_tree_node {Sigma : Type u} (f : Sigma)
-    {cs₁ cs₂ : List (RTree Sigma)} (h : Path cs₁ cs₂) :
-    Path (RTree.node f cs₁) (RTree.node f cs₂) :=
-  Path.congrArg (RTree.node f) h
-
-/-- transport for tree language membership. -/
-theorem transport_tree_lang {Sigma : Type u} (L : TreeLang Sigma)
-    {t₁ t₂ : RTree Sigma} (h : Path t₁ t₂) :
-    L t₁ ↔ L t₂ := by
-  cases h with | mk steps proof => cases proof; exact Iff.rfl
-
-/-- trans with refl for tree rewrite paths. -/
-theorem trans_refl_tree {Sigma : Type u} (t : RTree Sigma) :
-    Path.trans (treeRewriteRefl t) (Path.refl t) = treeRewriteRefl t := by simp
-
-/-- RwEq for tree rewrite symmetry. -/
-noncomputable def rwEq_tree_symm {Sigma : Type u} {t₁ t₂ : RTree Sigma}
-    (p : Path t₁ t₂) : RwEq (treeRewriteSymm p) (treeRewriteSymm p) :=
-  RwEq.refl _
-
-/-- Leaf tree has singleton yield. -/
-theorem leaf_yield {Sigma : Type u} (a : Sigma) :
-    treeYield (RTree.leaf a) = [a] := by
-  simp [treeYield]
+  | node _ _ _ qs _ hchildren =>
+    have k : tdAccepts allTrueAuto (qs (1 : Fin 2)) ff := hchildren (1 : Fin 2)
+    cases k with
+    | node _ _ _ _ hq _ => exact Option.some_ne_none _ hq.symm
 
 end TreeAutomataPaths
 end Computation
