@@ -94,7 +94,6 @@ import ComputationalPaths.Path.Homotopy.CoveringSpace
 import ComputationalPaths.Path.Homotopy.CoveringSpaceLifting
 import ComputationalPaths.Path.Homotopy.CoveringPathLifting
 import ComputationalPaths.Path.Homotopy.GroupoidCovering
-import ComputationalPaths.Path.Homotopy.GaloisTheoryCovers
 import ComputationalPaths.Path.Homotopy.Fibration
 import ComputationalPaths.Path.Homotopy.QuillenAdjunction
 import ComputationalPaths.Path.Homotopy.ModelCategoryExamples
@@ -226,7 +225,6 @@ import ComputationalPaths.Path.Algebra.HomotopicalAlgebra
 import ComputationalPaths.Path.Algebra.BarComplex
 import ComputationalPaths.Path.Algebra.Abelianization
 import ComputationalPaths.Path.Algebra.KTheory
-import ComputationalPaths.Path.Algebra.GaloisRepresentations
 import ComputationalPaths.Path.Algebra.FreeGroupProperties
 import ComputationalPaths.Path.Homotopy.HurewiczTheorem
 import ComputationalPaths.Path.Homotopy.SerreModC
@@ -342,11 +340,9 @@ import ComputationalPaths.Path.Algebra.StableCategories
 import ComputationalPaths.Path.Algebra.SimplicialHomotopyTheory
 import ComputationalPaths.Path.Algebra.TorsionTheory
 import ComputationalPaths.Path.Algebra.LocalCohomology
-import ComputationalPaths.Path.Algebra.SchemeMorphisms
 import ComputationalPaths.Path.Algebra.SymmetricFunctions
 import ComputationalPaths.Path.Algebra.MatroidTheory
 import ComputationalPaths.Path.Algebra.PosetTopology
-import ComputationalPaths.Path.Algebra.TropicalGeometry
 import ComputationalPaths.Path.Algebra.CoxeterGroups
 import ComputationalPaths.Path.Algebra.CombHopfAlgebras
 import ComputationalPaths.Path.Algebra.ArithmeticPaths
@@ -382,7 +378,6 @@ import ComputationalPaths.Path.Topology.MorseTheoryAdvanced
 import ComputationalPaths.Path.Topology.CalibrationGeometry
 import ComputationalPaths.Path.Algebra.LatticePaths
 import ComputationalPaths.Path.Algebra.OrderedRewriting
-import ComputationalPaths.Path.Algebra.GaloisPaths
 import ComputationalPaths.Path.Algebra.BooleanAlgebraPaths
 import ComputationalPaths.Path.Topology.GeodeticPaths
 import ComputationalPaths.Path.Topology.UniformPaths
@@ -502,8 +497,6 @@ import ComputationalPaths.Path.Algebra.MonadDeep
 import ComputationalPaths.Path.Algebra.MonoidPathPaths
 import ComputationalPaths.Path.Algebra.MonoidalCategoryDeep
 import ComputationalPaths.Path.Algebra.MotivicHomotopy
-import ComputationalPaths.Path.Algebra.MotivicPathDeep
-import ComputationalPaths.Path.Algebra.MotivicSpheres
 import ComputationalPaths.Path.Algebra.NielsenSchreier
 import ComputationalPaths.Path.Algebra.NielsenSchreierDerived
 import ComputationalPaths.Path.Algebra.NoncommutativeGeom
@@ -516,7 +509,6 @@ import ComputationalPaths.Path.Algebra.OperadicAlgebraDeep
 import ComputationalPaths.Path.Algebra.OrderPaths
 import ComputationalPaths.Path.Algebra.PartitionPaths
 import ComputationalPaths.Path.Algebra.PetriNetRewritingDeep
-import ComputationalPaths.Path.Algebra.PrismaticCohomology
 import ComputationalPaths.Path.Algebra.ProcessAlgebraDeep
 import ComputationalPaths.Path.Algebra.ProfiniteGroups
 import ComputationalPaths.Path.Algebra.PropDeep
@@ -540,12 +532,10 @@ import ComputationalPaths.Path.Algebra.StringDiagramDeep
 import ComputationalPaths.Path.Algebra.ToposPathsDeep
 import ComputationalPaths.Path.Algebra.TorFunctor
 import ComputationalPaths.Path.Algebra.TriangulatedDeep
-import ComputationalPaths.Path.Algebra.TropicalPaths
 import ComputationalPaths.Path.Algebra.TypeTheoreticFibDeep
 import ComputationalPaths.Path.Algebra.TypeTheoreticPathsDeep
 import ComputationalPaths.Path.Algebra.TypeTheorySyntaxDeep
 import ComputationalPaths.Path.Algebra.UnificationDeep
-import ComputationalPaths.Path.Algebra.ValuationPaths
 import ComputationalPaths.Path.Algebra.WeakOmegaCatDeep
 import ComputationalPaths.Path.Algebra.WittVectors
 import ComputationalPaths.Path.Algebra.WordProblemDeep
@@ -585,7 +575,6 @@ import ComputationalPaths.Path.Category.PathFunctor
 import ComputationalPaths.Path.Category.PathGroupoidDeep
 import ComputationalPaths.Path.Category.PathMonad
 import ComputationalPaths.Path.Category.PresheafPaths
-import ComputationalPaths.Path.Category.SheafPaths
 import ComputationalPaths.Path.Category.SymmetricMonoidalDeep
 import ComputationalPaths.Path.Category.ToposDeepPaths
 import ComputationalPaths.Path.Category.ToposPathDeep
