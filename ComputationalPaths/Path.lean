@@ -643,7 +643,6 @@ import ComputationalPaths.Path.Computation.ProcessAlgebraDeep
 import ComputationalPaths.Path.Computation.ProcessPaths
 import ComputationalPaths.Path.Computation.QuantumInfoPaths
 import ComputationalPaths.Path.Computation.RegularPaths
-import ComputationalPaths.Path.Computation.TransitionSystemPaths
 import ComputationalPaths.Path.Computation.TreeAutomataPaths
 import ComputationalPaths.Path.Computation.TypedEffectsDeep
 import ComputationalPaths.Path.DescentPaths
