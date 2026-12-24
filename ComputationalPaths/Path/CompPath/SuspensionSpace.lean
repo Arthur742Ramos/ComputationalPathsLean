@@ -32,7 +32,6 @@ level `0` for these types.
 
 import ComputationalPaths.Path.CompPath.PushoutCompPath
 import ComputationalPaths.Path.Rewrite.RwEq
-import Batteries.Tactic.Alias
 
 set_option linter.unusedSimpArgs false
 
@@ -474,11 +473,6 @@ theorem susp_sphere_dim (n : Nat) : suspCW (sphereCW n) = sphereCW (n + 1) := by
     | zero => rfl
     | succ k => simp [suspCWCellCount, sphereCW]
   exact SuspCWData.ext h rfl
-
-/-! ## Former names -/
-
-@[deprecated productCellDim (since := "2026-12-23"), reducible]
-alias smashSuspDimShift := productCellDim
 
 end CompPath
 end Path

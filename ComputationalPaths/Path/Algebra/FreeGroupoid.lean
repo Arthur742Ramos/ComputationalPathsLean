@@ -5,8 +5,7 @@
 `PathRwQuot A a b` of paths up to rewriting as arrows.  This module proves its groupoid
 laws, its property as a quotient, and functoriality.
 
-It is not a free groupoid, although its former name `FreeGroupoid`, which the file still
-has, says so.  The free groupoid on a graph extends any assignment of arrows to edges.  `StepGraphMorphism.universal_property` covers only
+It is not a free groupoid, although the name of the file says so.  The free groupoid on a graph extends any assignment of arrows to edges.  `StepGraphMorphism.universal_property` covers only
 assignments to all paths that already preserve identities, composition, inverses and
 rewrite steps, which is the property of a quotient.  Moreover all paths with the same
 endpoints are related by rewriting, so there is at most one arrow between two objects
@@ -26,7 +25,6 @@ import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.TraceCollapse
-import Batteries.Tactic.Alias
 namespace ComputationalPaths.Path.Algebra
 
 open ComputationalPaths
@@ -315,33 +313,6 @@ theorem PathQuotientGroupoid.map_comp_eq {A B C : Type u} (f : A → B) (g : B �
   show Quot.mk _ (Path.congrArg g (Path.congrArg f p)) =
     Quot.mk _ (Path.congrArg (g ∘ f) p)
   exact Quot.sound (rweqProp_of_rweq (rweq_symm (rweq_of_eq (Path.congrArg_comp g f p))))
-
-/-! ## Former names
-
-`FreeGroupoid` and `free_comp_assoc` are cited in the companion book. -/
-
-@[deprecated PathQuotientGroupoid (since := "2026-12-23"), reducible]
-alias FreeGroupoid := PathQuotientGroupoid
-@[deprecated PathQuotientGroupoid.map (since := "2026-12-23"), reducible]
-alias FreeGroupoid.map := PathQuotientGroupoid.map
-@[deprecated PathQuotientGroupoid.map_id_eq (since := "2026-12-23")]
-alias FreeGroupoid.map_id_eq := PathQuotientGroupoid.map_id_eq
-@[deprecated PathQuotientGroupoid.map_comp_eq (since := "2026-12-23")]
-alias FreeGroupoid.map_comp_eq := PathQuotientGroupoid.map_comp_eq
-@[deprecated pathQuotientGroupoid_hom_eq (since := "2026-12-23")]
-alias freeGroupoid_hom_eq := pathQuotientGroupoid_hom_eq
-@[deprecated pathQuotientGroupoid_hom_nonempty_iff (since := "2026-12-23")]
-alias freeGroupoid_hom_nonempty_iff := pathQuotientGroupoid_hom_nonempty_iff
-@[deprecated pathQuotient_id_comp (since := "2026-12-23")]
-alias free_id_comp := pathQuotient_id_comp
-@[deprecated pathQuotient_comp_id (since := "2026-12-23")]
-alias free_comp_id := pathQuotient_comp_id
-@[deprecated pathQuotient_comp_assoc (since := "2026-12-23")]
-alias free_comp_assoc := pathQuotient_comp_assoc
-@[deprecated pathQuotient_inv_comp (since := "2026-12-23")]
-alias free_inv_comp := pathQuotient_inv_comp
-@[deprecated pathQuotient_comp_inv (since := "2026-12-23")]
-alias free_comp_inv := pathQuotient_comp_inv
 
 end
 

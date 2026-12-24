@@ -29,7 +29,6 @@ import ComputationalPaths.Path.Homotopy.HigherHomotopy
 import ComputationalPaths.Path.Homotopy.FundamentalGroup
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Rewrite.RwEq
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -258,41 +257,6 @@ noncomputable def kSpacePiEquiv_left_inv_coherence
         ((kSpacePiEquiv Y X).toFun
           ((kSpacePiEquiv X Y).toFun x))) :=
   rweq_cmpA_inv_right (kSpacePiEquiv_left_inv_path X Y x)
-
-/-! ## Former names
-
-Nothing here is a homotopy between two types or a uniqueness theorem for a K(G,n). -/
-
-@[deprecated KSpacePiEquiv (since := "2026-12-23"), reducible]
-alias KSpaceHomotopy := KSpacePiEquiv
-@[deprecated kSpacePiEquiv (since := "2026-12-23"), reducible]
-alias kSpaceUniqueUpToHomotopy := kSpacePiEquiv
-@[deprecated KOnePiEquiv (since := "2026-12-23"), reducible]
-alias KOneHomotopy := KOnePiEquiv
-@[deprecated kOnePiEquiv (since := "2026-12-23"), reducible]
-alias kOneUniqueUpToHomotopy := kOnePiEquiv
-@[deprecated kSpacePiEquiv_self (since := "2026-12-23")]
-alias kSpace_unique_self := kSpacePiEquiv_self
-@[deprecated kSpacePiEquiv_self_path (since := "2026-12-23"), reducible]
-alias kSpace_unique_self_path := kSpacePiEquiv_self_path
-@[deprecated kSpacePiEquiv_apply (since := "2026-12-23")]
-alias kSpace_unique_comp := kSpacePiEquiv_apply
-@[deprecated kSpacePiEquiv_apply_path (since := "2026-12-23"), reducible]
-alias kSpace_unique_comp_path := kSpacePiEquiv_apply_path
-@[deprecated kOnePiEquiv_eq_kSpacePiEquiv (since := "2026-12-23")]
-alias kOne_unique_eq_general := kOnePiEquiv_eq_kSpacePiEquiv
-@[deprecated kOnePiEquiv_eq_kSpacePiEquiv_path (since := "2026-12-23"), reducible]
-alias kOne_unique_eq_general_path := kOnePiEquiv_eq_kSpacePiEquiv_path
-@[deprecated kSpacePiEquiv_left_inv (since := "2026-12-23")]
-alias kSpace_homotopy_left_inv := kSpacePiEquiv_left_inv
-@[deprecated kSpacePiEquiv_left_inv_path (since := "2026-12-23"), reducible]
-alias kSpace_homotopy_left_inv_path := kSpacePiEquiv_left_inv_path
-@[deprecated kSpacePiEquiv_right_inv (since := "2026-12-23")]
-alias kSpace_homotopy_right_inv := kSpacePiEquiv_right_inv
-@[deprecated kSpacePiEquiv_right_inv_path (since := "2026-12-23"), reducible]
-alias kSpace_homotopy_right_inv_path := kSpacePiEquiv_right_inv_path
-@[deprecated kSpacePiEquiv_left_inv_coherence (since := "2026-12-23"), reducible]
-alias kSpace_homotopy_left_inv_coherence := kSpacePiEquiv_left_inv_coherence
 
 end EilenbergMacLane
 end Path

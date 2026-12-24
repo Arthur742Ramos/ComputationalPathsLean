@@ -1191,13 +1191,6 @@ noncomputable def outsideMassZeroAddCoherence
       (outsideMassZeroAddPath h p) :=
   rweq_cmpA_refl_right (outsideMassZeroAddPath h p)
 
-/-! ## Former names -/
-
-@[deprecated outsideMassZeroAddPath (since := "2026-12-23"), reducible]
-alias outsideMassNonnegativePath := outsideMassZeroAddPath
-@[deprecated outsideMassZeroAddCoherence (since := "2026-12-23"), reducible]
-alias outsideMassNonnegativeCoherence := outsideMassZeroAddCoherence
-
 end TopologicalNerve
 end Path
 end ComputationalPaths

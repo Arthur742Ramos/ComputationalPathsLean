@@ -49,7 +49,6 @@ import ComputationalPaths.Path.Rewrite.GroupoidTRS
 import ComputationalPaths.Path.Rewrite.NewmanLemma
 import ComputationalPaths.Path.Rewrite.PathExpr
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path.Rewrite.GroupoidConfluence
 
@@ -1100,11 +1099,6 @@ independent proof. -/
 theorem cstep_confluence_via_local_confluence :
     ∀ a b c : Expr, CRTC a b → CRTC a c → ∃ d, CRTC b d ∧ CRTC c d :=
   cstep_confluence_of_locallyConfluent cstep_locallyConfluent
-
-@[deprecated cstep_confluence_of_locallyConfluent (since := "2026-12-23")]
-alias cstep_diamond_implies_confluence := cstep_confluence_of_locallyConfluent
-@[deprecated cstep_confluence_via_local_confluence (since := "2026-12-23")]
-alias cstep_confluence_via_diamond := cstep_confluence_via_local_confluence
 
 /-! ## Bridge to Path-Level Rewriting
 

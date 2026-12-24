@@ -1,7 +1,6 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.TraceCollapse
-import Batteries.Tactic.Alias
 namespace ComputationalPaths
 namespace Comparison
 
@@ -217,29 +216,6 @@ theorem idToEquiv_maps_eq {α β : Type u} (p q : @Path (Type u) α β) :
       (idToEquiv p).invFun = (idToEquiv q).invFun :=
   ⟨idToEquiv_toFun_of_rweq (QuotientPathInduction.rweqAny p q),
    idToEquiv_invFun_of_rweq (QuotientPathInduction.rweqAny p q)⟩
-
-/-! ### Former names
-
-The old statements assumed `IsOneType (Type u)`, which always holds, and they
-prove no form of univalence. -/
-
-@[deprecated HasRwEqParallelPaths (since := "2026-12-22")]
-alias IsOneType := HasRwEqParallelPaths
-
-@[deprecated idToEquiv_maps_eq (since := "2026-12-22")]
-theorem partial_univalence_for_one_types
-    (_hType : HasRwEqParallelPaths (Type u)) {α β : Type u}
-    (p q : @Path (Type u) α β) :
-    (idToEquiv p).toFun = (idToEquiv q).toFun ∧
-      (idToEquiv p).invFun = (idToEquiv q).invFun :=
-  idToEquiv_maps_eq p q
-
-@[deprecated idToEquiv_toFun_of_rweq (since := "2026-12-22")]
-theorem idToEquiv_well_defined_on_one_types
-    (_hType : HasRwEqParallelPaths (Type u)) {α β : Type u}
-    (p q : @Path (Type u) α β) (h : RwEq p q) :
-    (idToEquiv p).toFun = (idToEquiv q).toFun :=
-  idToEquiv_toFun_of_rweq h
 
 end Comparison
 end ComputationalPaths

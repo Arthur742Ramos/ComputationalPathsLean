@@ -33,7 +33,6 @@ irredundant.
 
 import ComputationalPaths.Path.Polygraph.CriticalPairBasis
 import ComputationalPaths.Path.Rewrite.Squier
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path.Polygraph.CoherentPresentation
 
@@ -427,10 +426,5 @@ theorem quotient_is_free_group :
       | trans p q ihp ihq =>
           rw [evalExpr, ← ihp, ← ihq]
           exact hmul (Quot.mk _ p) (Quot.mk _ q)
-
-/-! ## Former names -/
-
-@[deprecated coherentPresentation_needs_generators (since := "2026-12-23")]
-alias polygraph_dimension_three := coherentPresentation_needs_generators
 
 end ComputationalPaths.Path.Polygraph.CoherentPresentation

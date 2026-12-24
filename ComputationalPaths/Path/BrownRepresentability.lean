@@ -30,7 +30,6 @@ are not stated here, since a groupoid has no coproducts to state them for.
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Rewrite.RwEq
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -209,65 +208,6 @@ theorem representable_of_universalElement_naturality {A : Type u} {F : PathContr
       FundamentalGroupoid.comp' A p
         (((representable_of_universalElement (W := W) (hW := hW)).equiv c).toFun x) :=
   (representable_of_universalElement (W := W) (hW := hW)).naturality p x
-
-/-! ## Former names
-
-`WedgeAxiom` and `MayerVietorisAxiom` are not the axioms of Brown's theorem, and
-`brown_representability` is only its second step.  The declarations with an argument `MV` are stated
-again, so that the name of the argument stays valid. -/
-
-@[deprecated WeakUniversalElement (since := "2026-12-23"), reducible]
-alias WedgeAxiom := WeakUniversalElement
-@[deprecated UniversalElementUnique (since := "2026-12-23"), reducible]
-alias MayerVietorisAxiom := UniversalElementUnique
-@[deprecated ContraRepresentable.universalElement (since := "2026-12-23"), reducible]
-alias ContraRepresentable.wedge := ContraRepresentable.universalElement
-
-/-- Former name of `WeakUniversalElement.lift_naturality`. -/
-@[deprecated WeakUniversalElement.lift_naturality (since := "2026-12-23")]
-theorem WedgeAxiom.lift_naturality {A : Type u} {F : PathContraFunctor A}
-    (W : WeakUniversalElement A F) (MV : UniversalElementUnique A F W) {b c : A}
-    (p : FundamentalGroupoid.Hom A b c) (x : F.obj c) :
-    W.lift (F.map p x) = FundamentalGroupoid.comp' A p (W.lift x) :=
-  WeakUniversalElement.lift_naturality W MV p x
-
-/-- Former name of `universalElement_equiv`. -/
-@[deprecated universalElement_equiv (since := "2026-12-23")]
-noncomputable abbrev wedge_equiv {A : Type u} {F : PathContraFunctor A}
-    (W : WeakUniversalElement A F) (MV : UniversalElementUnique A F W) (b : A) :
-    SimpleEquiv (F.obj b) (FundamentalGroupoid.Hom A b W.obj) :=
-  universalElement_equiv W MV b
-
-/-- Former name of `universalElement_equiv_inv_toFun`. -/
-@[deprecated universalElement_equiv_inv_toFun (since := "2026-12-23")]
-theorem wedge_equiv_inv_toFun {A : Type u} {F : PathContraFunctor A}
-    (W : WeakUniversalElement A F) (MV : UniversalElementUnique A F W) (b : A) (x : F.obj b) :
-    (universalElement_equiv W MV b).invFun ((universalElement_equiv W MV b).toFun x) = x :=
-  universalElement_equiv_inv_toFun W MV b x
-
-/-- Former name of `universalElement_equiv_toFun_inv`. -/
-@[deprecated universalElement_equiv_toFun_inv (since := "2026-12-23")]
-theorem wedge_equiv_toFun_inv {A : Type u} {F : PathContraFunctor A}
-    (W : WeakUniversalElement A F) (MV : UniversalElementUnique A F W)
-    (b : A) (p : FundamentalGroupoid.Hom A b W.obj) :
-    (universalElement_equiv W MV b).toFun ((universalElement_equiv W MV b).invFun p) = p :=
-  universalElement_equiv_toFun_inv W MV b p
-
-/-- Former name of `representable_of_universalElement`. -/
-@[deprecated representable_of_universalElement (since := "2026-12-23")]
-noncomputable abbrev brown_representability {A : Type u} {F : PathContraFunctor A}
-    (W : WeakUniversalElement A F) (MV : UniversalElementUnique A F W) :
-    ContraRepresentable A F :=
-  representable_of_universalElement W MV
-
-/-- Former name of `representable_of_universalElement_naturality`. -/
-@[deprecated representable_of_universalElement_naturality (since := "2026-12-23")]
-theorem brown_representability_naturality {A : Type u} {F : PathContraFunctor A}
-    (W : WeakUniversalElement A F) (MV : UniversalElementUnique A F W)
-    {b c : A} (p : FundamentalGroupoid.Hom A b c) (x : F.obj c) :
-    ((representable_of_universalElement W MV).equiv b).toFun (F.map p x) =
-      FundamentalGroupoid.comp' A p (((representable_of_universalElement W MV).equiv c).toFun x) :=
-  representable_of_universalElement_naturality W MV p x
 
 /-! ## Summary -/
 

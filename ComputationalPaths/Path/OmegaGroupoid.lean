@@ -79,7 +79,6 @@ import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.TraceCollapse
 import ComputationalPaths.Path.Rewrite.Rw
 import ComputationalPaths.Path.OmegaGroupoid.CoherencePathsDeep
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -4071,11 +4070,6 @@ not cancel steps against their inverses, so its output need not be irreducible
 The weak ω-groupoid in all dimensions, in the sense of van den Berg and Garner, is in
 `OmegaGroupoid/NativeWeakOmegaGroupoid.lean`.
 -/
-
-/-! ## Former names -/
-
-@[deprecated loop_contract_via_reduce (since := "2026-12-23"), reducible]
-alias loop_contract_genuine := loop_contract_via_reduce
 
 end OmegaGroupoid
 end Path

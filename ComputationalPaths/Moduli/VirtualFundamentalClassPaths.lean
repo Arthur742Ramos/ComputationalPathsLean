@@ -136,29 +136,6 @@ noncomputable def constantFamilyObstructionRank_refl_left_rweq
       (C.constantFamilyObstructionRank D n) :=
   rweq_of_step (Path.Step.trans_refl_left (C.constantFamilyObstructionRank D n))
 
-/-! ## Former names -/
-
-@[deprecated constantFamilyClass (since := "2026-12-23"), reducible]
-alias deformationInvariantClass := constantFamilyClass
-
-@[deprecated constantFamilyExpectedDim (since := "2026-12-23"), reducible]
-alias deformationInvariantDim := constantFamilyExpectedDim
-
-@[deprecated constantFamilyObstructionRank (since := "2026-12-23"), reducible]
-alias deformationInvariantRank := constantFamilyObstructionRank
-
-@[deprecated constantFamilyClass_refl_right_rweq (since := "2026-12-23"), reducible]
-alias deformationInvariantClass_refl_right_rweq := constantFamilyClass_refl_right_rweq
-
-@[deprecated constantFamilyClass_cancel_left (since := "2026-12-23"), reducible]
-alias deformationInvariantClass_cancel_left := constantFamilyClass_cancel_left
-
-@[deprecated constantFamilyExpectedDim_refl_right_rweq (since := "2026-12-23"), reducible]
-alias deformationInvariantDim_refl_right_rweq := constantFamilyExpectedDim_refl_right_rweq
-
-@[deprecated constantFamilyObstructionRank_refl_left_rweq (since := "2026-12-23"), reducible]
-alias deformationInvariantRank_refl_left_rweq := constantFamilyObstructionRank_refl_left_rweq
-
 end VirtualFundamentalClassPathData
 
 /-! ## Complexes with two terms -/

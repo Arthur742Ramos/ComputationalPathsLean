@@ -35,7 +35,6 @@ import ComputationalPaths.Path.Homotopy.HurewiczTheorem
 import ComputationalPaths.Path.Homotopy.WhiteheadTheorem
 import ComputationalPaths.Path.Homotopy.HoTT
 import ComputationalPaths.Path.Rewrite.RwEq
-import Batteries.Tactic.Alias
 import Mathlib.GroupTheory.QuotientGroup.Defs
 
 namespace HurewiczTheorem
@@ -463,30 +462,6 @@ theorem double_cIsomorphismOfGroups_finite :
     · refine ⟨true, QuotientAddGroup.eq.2 ⟨n / 2, ?_⟩⟩
       show 2 * (n / 2) = -1 + n
       omega
-
-/-! ## Former names
-
-`modC_hurewicz` returned the field of its input.  It was not the mod C Hurewicz theorem. -/
-
-/-- The field `ModCHurewiczData.cIsom`, with the argument names it had. -/
-@[deprecated ModCHurewiczData.cIsom (since := "2026-12-23")]
-theorem modC_hurewicz {C : SerreClass} {G H : Type u} (data : ModCHurewiczData C G H) :
-    CIsomorphismOfPointedTypes C data.toFun data.oneH :=
-  data.cIsom
-
-@[deprecated ModCWhiteheadData.toWhiteheadEquiv (since := "2026-12-23"), reducible]
-alias modC_whitehead := ModCWhiteheadData.toWhiteheadEquiv
-
-@[deprecated CIsomorphismOfPointedTypes (since := "2026-12-23"), reducible]
-alias CIsomorphism := CIsomorphismOfPointedTypes
-@[deprecated cIsomorphismOfPointedTypes_trivial (since := "2026-12-23")]
-alias cIsomorphism_trivial := cIsomorphismOfPointedTypes_trivial
-@[deprecated cIsomorphismOfPointedTypes_of_bijective (since := "2026-12-23")]
-alias cIsomorphism_of_bijective := cIsomorphismOfPointedTypes_of_bijective
-@[deprecated not_cIsomorphismOfPointedTypes_finite (since := "2026-12-23")]
-alias not_cIsomorphism_finite := not_cIsomorphismOfPointedTypes_finite
-@[deprecated double_not_cIsomorphismOfPointedTypes_finite (since := "2026-12-23")]
-alias double_not_cIsomorphism_finite := double_not_cIsomorphismOfPointedTypes_finite
 
 end SerreModC
 end Homotopy

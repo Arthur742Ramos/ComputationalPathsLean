@@ -27,7 +27,6 @@ not a double groupoid.
 import ComputationalPaths.Path.Bicategory
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.TraceCollapse
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -292,17 +291,6 @@ theorem edgelessSquares_iff {M : Type w} {mul : M → M → M} {one : M}
     rwa [one_mul, mul_one, one_mul, mul_one] at h'
   · intro comm x y z t
     rw [assoc, assoc, ← assoc y, ← assoc z, comm y z]
-
-/-! ## Former names
-
-`DoubleGroupoid` was a second structure with the content of `WeakTwoGroupoid`.  The double
-groupoids of this file are `EdgeDoubleGroupoid`. -/
-
-@[deprecated WeakTwoGroupoid (since := "2026-12-23"), reducible]
-alias DoubleGroupoid := WeakTwoGroupoid
-
-@[deprecated weakTwoGroupoid (since := "2026-12-23"), reducible]
-alias DoubleGroupoid.pathDoubleGroupoid := weakTwoGroupoid
 
 end Path
 end ComputationalPaths

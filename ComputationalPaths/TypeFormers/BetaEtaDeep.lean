@@ -1,7 +1,6 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.OmegaGroupoid.GroupoidProofs
-import Batteries.Tactic.Alias
 namespace ComputationalPaths.TypeFormers
 
 open ComputationalPaths
@@ -263,14 +262,5 @@ theorem normalizeForm_eq_of_endpoints {X : Type u} {x y : X} (p q : Path x y) :
       Path.normalizeForm (A := X) (a := x) (b := y) q := rfl
 
 end ConfluenceAndComputation
-
-/-! ## Former names -/
-
-/-- Another statement of `Path.normalizeForm_eq_of_rweq`, with the argument names it had. -/
-@[deprecated Path.normalizeForm_eq_of_rweq (since := "2026-12-23")]
-theorem betaEtaNormalFormsUnique {X : Type u} {x y : X} {p q : Path x y} (h : Path.RwEq p q) :
-    Path.normalizeForm (A := X) (a := x) (b := y) p =
-      Path.normalizeForm (A := X) (a := x) (b := y) q :=
-  Path.normalizeForm_eq_of_rweq h
 
 end ComputationalPaths.TypeFormers

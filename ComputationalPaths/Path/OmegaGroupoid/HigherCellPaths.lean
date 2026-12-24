@@ -1,7 +1,6 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.OmegaGroupoid
-import Batteries.Tactic.Alias
 
 /-!
 # Higher cells between paths
@@ -115,13 +114,6 @@ theorem levelThreeFourFillers_contract₃_eq_weakOmega (A : Type u)
     (levelThreeFourFillers A).contract₃ d₁ d₂ =
       (compPathOmegaGroupoid A).contract₃ d₁ d₂ :=
   rfl
-
-@[deprecated LevelThreeFourFillers (since := "2026-12-23"), reducible]
-alias BataninLeinsterWitness := LevelThreeFourFillers
-@[deprecated levelThreeFourFillers (since := "2026-12-23"), reducible]
-alias bataninLeinsterWitness := levelThreeFourFillers
-@[deprecated levelThreeFourFillers_contract₃_eq_weakOmega (since := "2026-12-23")]
-alias bataninLeinster_contract₃_eq_weakOmega := levelThreeFourFillers_contract₃_eq_weakOmega
 
 end LevelThreeFour
 

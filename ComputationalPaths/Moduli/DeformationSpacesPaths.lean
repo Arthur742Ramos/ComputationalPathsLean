@@ -127,45 +127,6 @@ noncomputable def constantNatFamily : ConstantFamilyPathData Nat where
   specialize := Path.refl 0
   transition := fun _ => Path.refl 0
 
-/-! ## Former names -/
-
-@[deprecated ConstantFamilyPathData (since := "2026-12-23"), reducible]
-alias DeformationSpacePathData := ConstantFamilyPathData
-@[deprecated ConstantFamilyPathData.fiber_eq_special (since := "2026-12-23")]
-alias DeformationSpacePathData.fiber_eq_special := ConstantFamilyPathData.fiber_eq_special
-@[deprecated ConstantFamilyPathData.specializeFrom (since := "2026-12-23"), reducible]
-alias DeformationSpacePathData.specializeFrom := ConstantFamilyPathData.specializeFrom
-@[deprecated ConstantFamilyPathData.specializeFrom_cancel_left (since := "2026-12-23"), reducible]
-alias DeformationSpacePathData.specializeFrom_cancel_left := ConstantFamilyPathData.specializeFrom_cancel_left
-@[deprecated ConstantFamilyPathData.specializeFrom_refl_right_rweq (since := "2026-12-23"), reducible]
-alias DeformationSpacePathData.specializeFrom_refl_right_rweq := ConstantFamilyPathData.specializeFrom_refl_right_rweq
-@[deprecated ConstantFamilyPathData.specializeLoop (since := "2026-12-23"), reducible]
-alias DeformationSpacePathData.specializeLoop := ConstantFamilyPathData.specializeLoop
-@[deprecated ConstantFamilyPathData.specializeLoop_contract (since := "2026-12-23"), reducible]
-alias DeformationSpacePathData.specializeLoop_contract := ConstantFamilyPathData.specializeLoop_contract
-@[deprecated ConstantFamilyPathData.transport (since := "2026-12-23"), reducible]
-alias DeformationSpacePathData.transport := ConstantFamilyPathData.transport
-@[deprecated ConstantFamilyPathData.ConstantFamilyStep (since := "2026-12-23"), reducible]
-alias DeformationSpacePathData.DeformationSpaceStep :=
-  ConstantFamilyPathData.ConstantFamilyStep
-@[deprecated ConstantFamilyPathData.ConstantFamilyStep.to_rweq (since := "2026-12-23"), reducible]
-alias DeformationSpacePathData.DeformationSpaceStep.to_rweq :=
-  ConstantFamilyPathData.ConstantFamilyStep.to_rweq
-@[deprecated ConstantFamilyPathData.Section (since := "2026-12-23"), reducible]
-alias DeformationSpacePathData.Section := ConstantFamilyPathData.Section
-@[deprecated ConstantFamilyPathData.Section.specializeAtZero (since := "2026-12-23"), reducible]
-alias DeformationSpacePathData.Section.specializeAtZero :=
-  ConstantFamilyPathData.Section.specializeAtZero
-@[deprecated ConstantFamilyPathData.Section.specializeAtZero_cancel_left (since := "2026-12-23"), reducible]
-alias DeformationSpacePathData.Section.specializeAtZero_cancel_left :=
-  ConstantFamilyPathData.Section.specializeAtZero_cancel_left
-@[deprecated ConstantFamilyPathData.Section.specializeAtZero_refl_right_rweq (since := "2026-12-23"), reducible]
-alias DeformationSpacePathData.Section.specializeAtZero_refl_right_rweq :=
-  ConstantFamilyPathData.Section.specializeAtZero_refl_right_rweq
-
-@[deprecated constantNatFamily (since := "2026-12-23"), reducible]
-alias constantNatDeformation := constantNatFamily
-
 /-! ## Families with varying fibers -/
 
 /-- A formal deformation over the `p`-adic integers, given by the rings of its thickenings: `fiber n`

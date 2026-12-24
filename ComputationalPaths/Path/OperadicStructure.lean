@@ -30,7 +30,6 @@ through it.
 
 import ComputationalPaths.Path.Homotopy.LoopSpaceAlgebra
 import ComputationalPaths.Path.HigherCoherenceDerived
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -810,58 +809,6 @@ noncomputable def associahedron_k4 {A : Type u} {a : A}
       (HigherCoherenceDerived.k4_route_short p q r s)
       (HigherCoherenceDerived.k4_route_long p q r s) :=
   HigherCoherenceDerived.k4_pentagon_commutes p q r s
-
-/-! ## Former names -/
-
-@[deprecated binaryTreeOperad (since := "2026-12-23"), reducible]
-alias assocOperad := binaryTreeOperad
-
-@[deprecated BinaryTreeOp (since := "2026-12-23"), reducible]
-alias AssocOp := BinaryTreeOp
-@[deprecated BinaryTreeOp.act (since := "2026-12-23"), reducible]
-alias AssocOp.act := BinaryTreeOp.act
-@[deprecated BinaryTreeOp.arity_graft (since := "2026-12-23")]
-alias AssocOp.arity_graft := BinaryTreeOp.arity_graft
-@[deprecated BinaryTreeOp.graft (since := "2026-12-23"), reducible]
-alias AssocOp.graft := BinaryTreeOp.graft
-@[deprecated BinaryTreeOp.graft_assoc (since := "2026-12-23")]
-alias AssocOp.graft_assoc := BinaryTreeOp.graft_assoc
-@[deprecated BinaryTreeOp.graft_node (since := "2026-12-23")]
-alias AssocOp.graft_node := BinaryTreeOp.graft_node
-@[deprecated BinaryTreeOp.graft_unit_right (since := "2026-12-23")]
-alias AssocOp.graft_unit_right := BinaryTreeOp.graft_unit_right
-@[deprecated BinaryTreeOp.unit (since := "2026-12-23"), reducible]
-alias AssocOp.unit := BinaryTreeOp.unit
-
-@[deprecated binaryTreeOperad_not_associative (since := "2026-12-23")]
-alias assocOperad_not_associative := binaryTreeOperad_not_associative
-
-@[deprecated binaryTreeOperad_action_unit (since := "2026-12-23")]
-alias assoc_operad_action_unit := binaryTreeOperad_action_unit
-
-@[deprecated binaryTreeOperad_graft_nested_left (since := "2026-12-23")]
-alias assoc_operad_associativity_left_explicit := binaryTreeOperad_graft_nested_left
-
-@[deprecated binaryTreeOperad_graft_nested_right (since := "2026-12-23")]
-alias assoc_operad_associativity_right_explicit := binaryTreeOperad_graft_nested_right
-
-@[deprecated binaryTreeOperad_graft_binary (since := "2026-12-23")]
-alias assoc_operad_graft_binary := binaryTreeOperad_graft_binary
-
-@[deprecated binaryTreeOperad_graft_triple_left (since := "2026-12-23")]
-alias assoc_operad_graft_triple_left := binaryTreeOperad_graft_triple_left
-
-@[deprecated binaryTreeOperad_graft_triple_right (since := "2026-12-23")]
-alias assoc_operad_graft_triple_right := binaryTreeOperad_graft_triple_right
-
-@[deprecated binaryTreeOperad_graft_unit_binary (since := "2026-12-23")]
-alias assoc_operad_graft_unit_binary := binaryTreeOperad_graft_unit_binary
-
-@[deprecated binaryTreeOperad_unit_arity (since := "2026-12-23")]
-alias assoc_operad_unit_arity := binaryTreeOperad_unit_arity
-
-@[deprecated binaryTreeOperad_unit_left (since := "2026-12-23")]
-alias assoc_operad_unit_left := binaryTreeOperad_unit_left
 
 end OperadicStructure
 end Path

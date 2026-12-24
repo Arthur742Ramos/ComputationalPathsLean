@@ -1,7 +1,6 @@
 import ComputationalPaths.Path.Rewrite.Step
 import ComputationalPaths.Path.Rewrite.Rw
 import ComputationalPaths.Path.Rewrite.RwEq
-import Batteries.Tactic.Alias
 
 /-
 # LNDEQ rewrite tags
@@ -186,11 +185,6 @@ says nothing about termination of rewriting. -/
 @[simp] theorem normal_bundle (i : Instantiation) :
     IsNormal (normalize i.p) ∧ IsNormal (normalize i.q) ∧ normalize i.p = normalize i.q :=
   ⟨i.source_isNormal, i.target_isNormal, i.normalize_eq⟩
-
-/-! ### Former name -/
-
-@[deprecated normal_bundle (since := "2026-12-23")]
-alias termination_bundle := normal_bundle
 
 end Instantiation
 
@@ -974,17 +968,6 @@ noncomputable def confluence_bridge_tt_lrr_sound_complete {A : Type u} {a b c : 
     IsNormal (normalize (Path.trans (Path.refl a) (Path.trans q r))) ∧
       IsNormal (normalize (Path.trans q r)) := by
   simp
-
-/-! ## Former names -/
-
-@[deprecated critical_pair_tt_rrr_sound_complete_normal (since := "2026-12-23")]
-alias critical_pair_tt_rrr_sound_complete_termination := critical_pair_tt_rrr_sound_complete_normal
-@[deprecated critical_pair_tt_lrr_sound_complete_normal (since := "2026-12-23")]
-alias critical_pair_tt_lrr_sound_complete_termination := critical_pair_tt_lrr_sound_complete_normal
-@[deprecated critical_pair_tt_rrr_join_normalize_isNormal (since := "2026-12-23")]
-alias critical_pair_tt_rrr_join_termination := critical_pair_tt_rrr_join_normalize_isNormal
-@[deprecated critical_pair_tt_lrr_join_normalize_isNormal (since := "2026-12-23")]
-alias critical_pair_tt_lrr_join_termination := critical_pair_tt_lrr_join_normalize_isNormal
 
 end LNDEQ
 end Rewrite

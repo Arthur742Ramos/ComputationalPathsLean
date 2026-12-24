@@ -30,7 +30,6 @@ equalities: `SimplicialPath.toSSet` and `SimplicialPath.ofIdentities` go back an
 -/
 
 import ComputationalPaths.Path.Homotopy.SimplicialSet
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -704,13 +703,6 @@ structure on loops, the nerve of the category of loops and the indiscrete simpli
 examples.  We defined augmented and truncated simplicial objects, simplicial maps, homotopies by
 prism maps and coskeletal objects.
 -/
-
-/-! ## Former names -/
-
-@[deprecated constant_faces_determine_edge (since := "2026-12-23")]
-alias constant_is_0_coskeletal := constant_faces_determine_edge
-@[deprecated AllSimplices (since := "2026-12-23"), reducible]
-alias GeometricRealizationType := AllSimplices
 
 end Path
 end ComputationalPaths

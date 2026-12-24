@@ -25,7 +25,6 @@ classes of words (`CayleyVertex`), and `vertexMul` multiplies by a generator on 
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -622,13 +621,6 @@ noncomputable def WordPathEq.trans (P : GroupPresentation) {w₁ w₂ w₃ : Wor
     (h₁ : WordPathEq P w₁ w₂) (h₂ : WordPathEq P w₂ w₃) :
     WordPathEq P w₁ w₃ :=
   Path.trans h₁ h₂
-
-/-! ## Former names -/
-
-@[deprecated wordLength (since := "2026-12-23"), reducible]
-alias wordMetric := wordLength
-@[deprecated wordLength_nonneg (since := "2026-12-23")]
-alias wordMetric_nonneg := wordLength_nonneg
 
 end CayleyGraphPaths
 end Algebra

@@ -13,7 +13,6 @@ IV, VI and VII, and, for hyperdoctrines, F. W. Lawvere, *Adjointness in foundati
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -1567,26 +1566,6 @@ theorem theoryAssignment_rel_path_toEq {D : Cat.{u,v}} {TD : Terminal D}
     {ΩD : SubobjectClassifier D TD}
     (CT : TheoryAssignment D TD ΩD) (r : CT.theory.RelSymbol) :
     (theoryAssignment_rel_path CT r).toEq = rfl := rfl
-
-/-! ## Former names -/
-
-@[deprecated TheoryNames (since := "2026-12-23"), reducible]
-alias GeomTheory := TheoryNames
-
-@[deprecated TheoryAssignment (since := "2026-12-23"), reducible]
-alias ClassTopos := TheoryAssignment
-
-@[deprecated theoryAssignment_sort_path (since := "2026-12-23"), reducible]
-alias class_topos_model_path := theoryAssignment_sort_path
-
-@[deprecated theoryAssignment_rel_path (since := "2026-12-23"), reducible]
-alias class_topos_rel_path := theoryAssignment_rel_path
-
-@[deprecated theoryAssignment_sort_path_toEq (since := "2026-12-23")]
-alias class_topos_model_path_toEq := theoryAssignment_sort_path_toEq
-
-@[deprecated theoryAssignment_rel_path_toEq (since := "2026-12-23")]
-alias class_topos_rel_path_toEq := theoryAssignment_rel_path_toEq
 
 end CategoricalLogic
 end Path

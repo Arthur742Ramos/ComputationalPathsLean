@@ -287,26 +287,6 @@ theorem simpleClass_coeff : ∀ n : Nat, (simpleClass (X : ℤ[X]) n).coeff n = 
       obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
       rw [simpleClass, coeff_sub, coeff_X_mul, h2 j (by omega), h3 _ (by omega), sub_zero]
 
-/-! ## Former names -/
-
-@[deprecated leadingConvolution (since := "2026-12-23"), reducible]
-alias convolution := leadingConvolution
-
-@[deprecated supportRadiusLeadingConvolutionPath (since := "2026-12-23"), reducible]
-alias supportRadiusConvolutionPath := supportRadiusLeadingConvolutionPath
-
-@[deprecated HeckeObjectMonoidPathData (since := "2026-12-23"), reducible]
-alias SphericalHeckeCategoryPathData := HeckeObjectMonoidPathData
-
-@[deprecated leadingConvolutionMonoid (since := "2026-12-23"), reducible]
-alias natSphericalHeckeCategory := leadingConvolutionMonoid
-
-@[deprecated leadingConvolution_add_lower_terms (since := "2026-12-23")]
-alias convolution_leading_term := leadingConvolution_add_lower_terms
-
-@[deprecated leadingConvolution_not_product (since := "2026-12-23")]
-alias convolution_not_product := leadingConvolution_not_product
-
 end SphericalHeckePaths
 end GeometricSatake
 end ComputationalPaths

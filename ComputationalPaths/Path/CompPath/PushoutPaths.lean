@@ -1708,11 +1708,6 @@ abbrev OneGeneratorWord := GeneratorWord Unit
 This is not the free group on two generators, which is `FreeGroupOn Bool`. -/
 abbrev TwoGeneratorWord := GeneratorWord Bool
 
-@[deprecated OneGeneratorWord (since := "2026-12-23"), reducible]
-alias FreeGroupOne := OneGeneratorWord
-@[deprecated TwoGeneratorWord (since := "2026-12-23"), reducible]
-alias FreeGroupTwo := TwoGeneratorWord
-
 /-- The word `a`. -/
 noncomputable def genA : TwoGeneratorWord := gen false
 
@@ -4471,111 +4466,6 @@ The Seifert-van Kampen theorem with nontrivial groups is
 `PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv`, whose target is
 `FullAmalgamatedFreeProduct`.
 -/
-
-/-! ## Former names
-
-The declarations of `AmalgamatedWords` and `OneGeneratorWord` under the former names of the
-two namespaces.  Those of the types themselves stand next to the types. -/
-
-@[deprecated AmalgamatedWords.ofWord (since := "2026-12-23"), reducible]
-alias AmalgamatedFreeProduct.ofWord := AmalgamatedWords.ofWord
-@[deprecated AmalgamatedWords.one (since := "2026-12-23"), reducible]
-alias AmalgamatedFreeProduct.one := AmalgamatedWords.one
-@[deprecated AmalgamatedWords.inl (since := "2026-12-23"), reducible]
-alias AmalgamatedFreeProduct.inl := AmalgamatedWords.inl
-@[deprecated AmalgamatedWords.inr (since := "2026-12-23"), reducible]
-alias AmalgamatedFreeProduct.inr := AmalgamatedWords.inr
-@[deprecated AmalgamatedWords.amalgamate (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.amalgamate := AmalgamatedWords.amalgamate
-@[deprecated AmalgamatedWords.mulWord (since := "2026-12-23"), reducible]
-alias AmalgamatedFreeProduct.mulWord := AmalgamatedWords.mulWord
-@[deprecated AmalgamatedWords.concat_respects_left (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.concat_respects_left := AmalgamatedWords.concat_respects_left
-@[deprecated AmalgamatedWords.concat_respects_right (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.concat_respects_right := AmalgamatedWords.concat_respects_right
-@[deprecated AmalgamatedWords.mulWordRight (since := "2026-12-23"), reducible]
-alias AmalgamatedFreeProduct.mulWordRight := AmalgamatedWords.mulWordRight
-@[deprecated AmalgamatedWords.mul (since := "2026-12-23"), reducible]
-alias AmalgamatedFreeProduct.mul := AmalgamatedWords.mul
-@[deprecated AmalgamatedWords.one_mul' (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.one_mul' := AmalgamatedWords.one_mul'
-@[deprecated AmalgamatedWords.mul_one' (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.mul_one' := AmalgamatedWords.mul_one'
-@[deprecated AmalgamatedWords.mul_assoc' (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.mul_assoc' := AmalgamatedWords.mul_assoc'
-@[deprecated AmalgamatedWords.inverse_respects_amalg (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.inverse_respects_amalg := AmalgamatedWords.inverse_respects_amalg
-@[deprecated AmalgamatedWords.inv (since := "2026-12-23"), reducible]
-alias AmalgamatedFreeProduct.inv := AmalgamatedWords.inv
-@[deprecated AmalgamatedWords.inv_one (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.inv_one := AmalgamatedWords.inv_one
-@[deprecated AmalgamatedWords.inv_mul (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.inv_mul := AmalgamatedWords.inv_mul
-@[deprecated AmalgamatedWords.length (since := "2026-12-23"), reducible]
-alias AmalgamatedFreeProduct.length := AmalgamatedWords.length
-@[deprecated AmalgamatedWords.length_one (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.length_one := AmalgamatedWords.length_one
-@[deprecated AmalgamatedWords.length_inl (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.length_inl := AmalgamatedWords.length_inl
-@[deprecated AmalgamatedWords.length_inr (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.length_inr := AmalgamatedWords.length_inr
-@[deprecated AmalgamatedWords.length_mul (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.length_mul := AmalgamatedWords.length_mul
-@[deprecated AmalgamatedWords.length_eq_zero_iff (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.length_eq_zero_iff := AmalgamatedWords.length_eq_zero_iff
-@[deprecated AmalgamatedWords.one_ne_inl (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.one_ne_inl := AmalgamatedWords.one_ne_inl
-@[deprecated AmalgamatedWords.one_ne_inr (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.one_ne_inr := AmalgamatedWords.one_ne_inr
-@[deprecated AmalgamatedWords.eq_one_of_mul_eq_one (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.eq_one_of_mul_eq_one := AmalgamatedWords.eq_one_of_mul_eq_one
-@[deprecated AmalgamatedWords.mul_inv_eq_one_iff (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.mul_inv_eq_one_iff := AmalgamatedWords.mul_inv_eq_one_iff
-@[deprecated AmalgamatedWords.toFull (since := "2026-12-23"), reducible]
-alias AmalgamatedFreeProduct.toFull := AmalgamatedWords.toFull
-@[deprecated AmalgamatedWords.toFull_surjective (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.toFull_surjective := AmalgamatedWords.toFull_surjective
-@[deprecated AmalgamatedWords.toFull_not_injective (since := "2026-12-23")]
-alias AmalgamatedFreeProduct.toFull_not_injective := AmalgamatedWords.toFull_not_injective
-
-@[deprecated OneGeneratorWord.toInt (since := "2026-12-23"), reducible]
-alias FreeGroupOne.toInt := OneGeneratorWord.toInt
-@[deprecated OneGeneratorWord.ofNat (since := "2026-12-23"), reducible]
-alias FreeGroupOne.ofNat := OneGeneratorWord.ofNat
-@[deprecated OneGeneratorWord.ofNegNat (since := "2026-12-23"), reducible]
-alias FreeGroupOne.ofNegNat := OneGeneratorWord.ofNegNat
-@[deprecated OneGeneratorWord.toInt_gen (since := "2026-12-23")]
-alias FreeGroupOne.toInt_gen := OneGeneratorWord.toInt_gen
-@[deprecated OneGeneratorWord.toInt_genInv (since := "2026-12-23")]
-alias FreeGroupOne.toInt_genInv := OneGeneratorWord.toInt_genInv
-@[deprecated OneGeneratorWord.toInt_concat (since := "2026-12-23")]
-alias FreeGroupOne.toInt_concat := OneGeneratorWord.toInt_concat
-@[deprecated OneGeneratorWord.toInt_mul (since := "2026-12-23")]
-alias FreeGroupOne.toInt_mul := OneGeneratorWord.toInt_mul
-@[deprecated OneGeneratorWord.toInt_ofNat (since := "2026-12-23")]
-alias FreeGroupOne.toInt_ofNat := OneGeneratorWord.toInt_ofNat
-@[deprecated OneGeneratorWord.toInt_ofNegNat (since := "2026-12-23")]
-alias FreeGroupOne.toInt_ofNegNat := OneGeneratorWord.toInt_ofNegNat
-@[deprecated OneGeneratorWord.toInt_not_injective (since := "2026-12-23")]
-alias FreeGroupOne.toInt_not_injective := OneGeneratorWord.toInt_not_injective
-@[deprecated OneGeneratorWord.ofInt (since := "2026-12-23"), reducible]
-alias FreeGroupOne.ofInt := OneGeneratorWord.ofInt
-@[deprecated OneGeneratorWord.toInt_ofInt (since := "2026-12-23")]
-alias FreeGroupOne.toInt_ofInt := OneGeneratorWord.toInt_ofInt
-@[deprecated OneGeneratorWord.toInt_cancel (since := "2026-12-23")]
-alias FreeGroupOne.toInt_cancel := OneGeneratorWord.toInt_cancel
-@[deprecated OneGeneratorWord.ofWord_eq_ofInt (since := "2026-12-23")]
-alias FreeGroupOne.ofWord_eq_ofInt := OneGeneratorWord.ofWord_eq_ofInt
-@[deprecated OneGeneratorWord.freeGroupOnUnitEquivInt (since := "2026-12-23"), reducible]
-alias FreeGroupOne.freeGroupOnUnitEquivInt := OneGeneratorWord.freeGroupOnUnitEquivInt
-@[deprecated OneGeneratorWord.freeGroupOnUnitEquivInt_mul (since := "2026-12-23")]
-alias FreeGroupOne.freeGroupOnUnitEquivInt_mul := OneGeneratorWord.freeGroupOnUnitEquivInt_mul
-@[deprecated OneGeneratorWord.toInt_eq_iff (since := "2026-12-23")]
-alias FreeGroupOne.toInt_eq_iff := OneGeneratorWord.toInt_eq_iff
-@[deprecated OneGeneratorWord.eq_ofInt_of_isFreelyReduced (since := "2026-12-23")]
-alias FreeGroupOne.eq_ofInt_of_isFreelyReduced := OneGeneratorWord.eq_ofInt_of_isFreelyReduced
-@[deprecated OneGeneratorWord.eq_of_toInt_eq (since := "2026-12-23")]
-alias FreeGroupOne.eq_of_toInt_eq := OneGeneratorWord.eq_of_toInt_eq
 
 end CompPath
 end Path
