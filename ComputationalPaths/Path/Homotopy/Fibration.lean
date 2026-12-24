@@ -21,6 +21,7 @@ making them "fibrations" in the type-theoretic sense.
   fiber, with exactness (image = kernel) at π₁(E) and π₁(B)
 - `LowDegreeFibrationSequence`, `lowDegreeFibrationSequence`: the continuation to π₀,
   with exactness at π₀(F) and π₀(E)
+- `ExSpace`, `ExMap`: spaces over and under `B`, with `B` as a zero object
 
 The part of the long exact sequence with π_n for n ≥ 2 is not here.  The groups that do
 occur are small: `π₁(A, a)` is the quotient of loops by `RwEq` and has one element
@@ -593,6 +594,109 @@ theorem les_composition_trivial {P : B → Type u} (b : B) (x₀ : P b)
     ∀ α : π₁(P b, x₀), les.proj_star (les.incl_star α) = Quot.mk _ (Path.refl b) :=
   les.exact_at_E
 
+/-! ## Ex-spaces
+
+Spaces over and under a base `B`, and the maps that respect both structure maps.  The base
+`B` itself is a zero object. -/
+
+/-- An ex-space over `B`: a space with a projection to `B` and a section of it. -/
+structure ExSpace (B : Type u) where
+  /-- The total space. -/
+  total : Type u
+  /-- The projection. -/
+  proj : total → B
+  /-- The section. -/
+  section_ : B → total
+  /-- The section is a section of the projection. -/
+  section_proj : ∀ b, proj (section_ b) = b
+
+/-- The trivial ex-space: `B` itself. -/
+def trivialExSpace (B : Type u) : ExSpace B where
+  total := B
+  proj b := b
+  section_ b := b
+  section_proj _ := rfl
+
+/-- The fiber of an ex-space over a point. -/
+noncomputable def ExSpace.fiber {B : Type u} (X : ExSpace B) (b : B) : Type u :=
+  Fiber X.proj b
+
+/-- The section lands in the fiber. -/
+noncomputable def ExSpace.sectionInFiber {B : Type u} (X : ExSpace B) (b : B) : X.fiber b :=
+  Fiber.mk (X.section_ b) (Path.stepChain (X.section_proj b))
+
+/-- A map of ex-spaces over the same base. -/
+structure ExMap {B : Type u} (X Y : ExSpace B) where
+  /-- The map of total spaces. -/
+  toFun : X.total → Y.total
+  /-- It commutes with the projections. -/
+  proj_comm : ∀ x, Y.proj (toFun x) = X.proj x
+  /-- It commutes with the sections. -/
+  section_comm : ∀ b, toFun (X.section_ b) = Y.section_ b
+
+/-- Two maps of ex-spaces with the same map of total spaces are equal. -/
+theorem ExMap.ext {B : Type u} {X Y : ExSpace B} {f g : ExMap X Y} (h : f.toFun = g.toFun) :
+    f = g := by
+  cases f
+  cases g
+  cases h
+  rfl
+
+/-- The identity map of an ex-space. -/
+def ExMap.id {B : Type u} (X : ExSpace B) : ExMap X X where
+  toFun x := x
+  proj_comm _ := rfl
+  section_comm _ := rfl
+
+/-- The composite `g ∘ f` of maps of ex-spaces. -/
+def ExMap.comp {B : Type u} {X Y Z : ExSpace B} (g : ExMap Y Z) (f : ExMap X Y) : ExMap X Z where
+  toFun x := g.toFun (f.toFun x)
+  proj_comm x := (g.proj_comm _).trans (f.proj_comm x)
+  section_comm b := (_root_.congrArg g.toFun (f.section_comm b)).trans (g.section_comm b)
+
+theorem ExMap.comp_assoc {B : Type u} {W X Y Z : ExSpace B} (h : ExMap Y Z) (g : ExMap X Y)
+    (f : ExMap W X) : (h.comp g).comp f = h.comp (g.comp f) :=
+  ExMap.ext rfl
+
+theorem ExMap.id_comp {B : Type u} {X Y : ExSpace B} (f : ExMap X Y) :
+    (ExMap.id Y).comp f = f :=
+  ExMap.ext rfl
+
+theorem ExMap.comp_id {B : Type u} {X Y : ExSpace B} (f : ExMap X Y) :
+    f.comp (ExMap.id X) = f :=
+  ExMap.ext rfl
+
+/-- The trivial ex-space is initial: the section is the only map out of it. -/
+theorem trivialExSpace_initial {B : Type u} (X : ExSpace B) :
+    ∃ f : ExMap (trivialExSpace B) X, f.toFun = X.section_ ∧ ∀ g, g = f :=
+  ⟨⟨X.section_, X.section_proj, fun _ => rfl⟩, rfl,
+    fun g => ExMap.ext (funext g.section_comm)⟩
+
+/-- The trivial ex-space is terminal: the projection is the only map into it. -/
+theorem trivialExSpace_terminal {B : Type u} (X : ExSpace B) :
+    ∃ f : ExMap X (trivialExSpace B), f.toFun = X.proj ∧ ∀ g, g = f :=
+  ⟨⟨X.proj, fun _ => rfl, X.section_proj⟩, rfl,
+    fun g => ExMap.ext (funext g.proj_comm)⟩
+
+/-- The product `B × F` with the section `b ↦ (b, e)`. -/
+def prodExSpace (B : Type u) {F : Type u} (e : F) : ExSpace B where
+  total := B × F
+  proj := Prod.fst
+  section_ b := (b, e)
+  section_proj _ := rfl
+
+/-- The map `(b, x) ↦ (b, e)` of the product ex-space to itself. -/
+def prodExSpaceCollapse (B : Type u) {F : Type u} (e : F) :
+    ExMap (prodExSpace B e) (prodExSpace B e) where
+  toFun p := (p.1, e)
+  proj_comm _ := rfl
+  section_comm _ := rfl
+
+/-- If `B` has a point and `F` has a point other than `e`, the collapse isn't the identity. -/
+theorem prodExSpaceCollapse_ne_id {B F : Type u} (b : B) {e e' : F} (h : e' ≠ e) :
+    prodExSpaceCollapse B e ≠ ExMap.id (prodExSpace B e) := fun hc =>
+  h (_root_.congrArg (fun f => (f.toFun (b, e')).2) hc).symm
+
 /-! ## Summary
 
 This module establishes fibration theory for computational paths:
@@ -613,6 +717,8 @@ This module establishes fibration theory for computational paths:
 
 8. **Exact sequence**: π₁(F) → π₁(E) → π₁(B) → π₀(F) → π₀(E) → π₀(B),
    exact at the four middle terms.  The homotopy groups above π₁ are not included.
+
+9. **Ex-spaces**: spaces over and under `B`, and their maps
 -/
 
 end Fibration
