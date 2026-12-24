@@ -135,13 +135,6 @@ theorem axiomPath_symm {Sig : Signature} {Var : Type}
         (fun env' => (hsat env').symm) env := by
   simp [axiomPath, Path.symm]
 
-/-- The semantic equality extracted from an axiom path matches the axiom. -/
-theorem axiomPath_toEq {Sig : Signature} {Var : Type}
-    (Alg : SigAlgebra Sig) (eq : Equation Sig Var)
-    (hsat : satisfies Alg eq) (env : Env Sig Alg Var)
-    : Path.toEq (axiomPath Alg eq hsat env) = hsat env := by
-  rfl
-
 /-! ## Equational Consequence -/
 
 /-- Semantic consequence: an equation follows from a theory when every
@@ -149,18 +142,6 @@ theorem axiomPath_toEq {Sig : Signature} {Var : Type}
 noncomputable def eqConsequence {Sig : Signature} {Var : Type}
     (Thy : EqTheory Sig Var) (eq : Equation Sig Var) : Prop :=
   ∀ (Alg : SigAlgebra Sig), isModel Alg Thy → satisfies Alg eq
-
-/-- Every axiom is a consequence of its own theory. -/
-theorem axiom_is_consequence {Sig : Signature} {Var : Type}
-    (Thy : EqTheory Sig Var) (eq : Equation Sig Var) (hmem : Thy eq) :
-    eqConsequence Thy eq :=
-  fun _Alg hmodel => hmodel eq hmem
-
-/-- The reflexive equation `t ≈ t` is a consequence of any theory. -/
-theorem refl_is_consequence {Sig : Signature} {Var : Type}
-    (Thy : EqTheory Sig Var) (t : Term Sig Var) :
-    eqConsequence Thy ⟨t, t⟩ :=
-  fun _Alg _hmodel _env => rfl
 
 /-! ## Homomorphisms -/
 

@@ -450,13 +450,6 @@ noncomputable def substPath (σ : Subst) {s t : Term}
       ComputationalPaths.Path.symm (substPath σ p) := by
   simp [substPath]
 
-/-- Identity substitution yields same toEq (up to congrArg). -/
-theorem substPath_id_toEq {s t : Term}
-    (p : ComputationalPaths.Path s t) :
-    (substPath Subst.id p).toEq =
-      _root_.congrArg (applySubst Subst.id) p.toEq := by
-  simp
-
 /-! ## Conversion -/
 
 /-- Conversion: symmetric closure of rewriting. -/
