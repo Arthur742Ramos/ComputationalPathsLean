@@ -1,9 +1,15 @@
 /-
-# Algebraic Effects via Computational Paths
+# Algebraic effects: the free monad and its handlers
 
-Algebraic effects and handlers modeled through computational paths:
-effect signatures, free monad construction, handlers as path
-transformers, handler composition, and laws of effect handling.
+A computation is a tree (`FreeEff`): either a value, or an operation with a
+parameter and a continuation that receives the answer of the operation.
+Operations, parameters and answers are natural numbers.
+
+The file proves the monad and functor laws for every computation, defines the
+action of a handler on a computation as a fold (`Handler.run`), and shows that
+running `bind m f` is running `m` with the return clause `fun a => h.run (f a)`.
+Two handlers are given: state, with the four equations of `get` and `put`, and
+exceptions, under which nothing after a raise is run.
 
 ## References
 
@@ -11,7 +17,7 @@ transformers, handler composition, and laws of effect handling.
 - Plotkin & Pretnar, "Handlers of Algebraic Effects"
 -/
 
-import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 namespace Path
@@ -22,253 +28,171 @@ universe u v
 
 open ComputationalPaths.Path
 
-/-! ## Effect Signatures -/
+/-! ## The free monad -/
 
-/-- An effect operation: identifier, parameter arity, return arity. -/
-structure EffectOp where
-  opId : Nat
-  paramArity : Nat
-  returnArity : Nat
-  deriving DecidableEq, Repr
-
-/-- An effect signature is a list of operations. -/
-abbrev EffectSig := List EffectOp
-
-/-- Number of operations in a signature. -/
-noncomputable def EffectSig.numOps (sig : EffectSig) : Nat := sig.length
-
-/-- Empty signature. -/
-noncomputable def EffectSig.empty : EffectSig := []
-
-/-- Theorem 1: Empty signature has zero operations. -/
-theorem EffectSig.numOps_empty : EffectSig.empty.numOps = 0 := rfl
-
-/-- Combine two signatures. -/
-noncomputable def EffectSig.combine (s1 s2 : EffectSig) : EffectSig := s1 ++ s2
-
-/-- Theorem 2: Combined signature size is additive. -/
-theorem EffectSig.numOps_combine (s1 s2 : EffectSig) :
-    (s1.combine s2).numOps = s1.numOps + s2.numOps := by
-  simp [combine, numOps, List.length_append]
-
-/-- Theorem 3: Combining with empty is identity (right). -/
-theorem EffectSig.combine_empty_right (s : EffectSig) :
-    s.combine EffectSig.empty = s := by
-  simp [combine, empty]
-
-/-- Theorem 4: Combining with empty is identity (left). -/
-theorem EffectSig.combine_empty_left (s : EffectSig) :
-    EffectSig.empty.combine s = s := by
-  simp [combine, empty]
-
-/-- Theorem 5: Combine is associative. -/
-theorem EffectSig.combine_assoc (s1 s2 s3 : EffectSig) :
-    (s1.combine s2).combine s3 = s1.combine (s2.combine s3) := by
-  simp [combine, List.append_assoc]
-
-/-! ## Free Monad (Effect Trees) -/
-
-/-- Free monad over an effect signature: pure values or effectful operations. -/
+/-- Computations: a value, or the operation with a given number and parameter,
+followed by a continuation that receives its answer. -/
 inductive FreeEff (α : Type u) where
   | pure : α → FreeEff α
   | op : Nat → Nat → (Nat → FreeEff α) → FreeEff α
 
-/-- Map a function over a free effect computation. -/
-noncomputable def FreeEff.map {α β : Type u} (f : α → β) : FreeEff α → FreeEff β
+namespace FreeEff
+
+variable {α β γ : Type u}
+
+/-- Map a function over the values of a computation. -/
+noncomputable def map (f : α → β) : FreeEff α → FreeEff β
   | pure a => pure (f a)
-  | op id_ param k => op id_ param (fun r => map f (k r))
+  | op i p k => op i p (fun r => map f (k r))
 
-/-- Theorem 6: map preserves pure. -/
-theorem FreeEff.map_pure {α β : Type u} (f : α → β) (a : α) :
-    FreeEff.map f (FreeEff.pure a) = FreeEff.pure (f a) := rfl
-
-/-- Bind for the free monad. -/
-noncomputable def FreeEff.bind {α β : Type u} (m : FreeEff α) (f : α → FreeEff β) : FreeEff β :=
+/-- Continue a computation with `f`. -/
+noncomputable def bind (m : FreeEff α) (f : α → FreeEff β) : FreeEff β :=
   match m with
   | pure a => f a
-  | op id_ param k => op id_ param (fun r => bind (k r) f)
+  | op i p k => op i p (fun r => bind (k r) f)
 
-/-- Theorem 7: Left identity of bind. -/
-theorem FreeEff.bind_pure_left {α β : Type u} (a : α) (f : α → FreeEff β) :
-    FreeEff.bind (FreeEff.pure a) f = f a := rfl
+/-- `pure` is a left unit of `bind`. -/
+noncomputable def bind_pure_left (a : α) (f : α → FreeEff β) :
+    Path (bind (pure a) f) (f a) :=
+  Path.refl (f a)
 
-/-- Theorem 8: Right identity of bind for pure. -/
-theorem FreeEff.bind_pure_right_pure {α : Type u} (a : α) :
-    FreeEff.bind (FreeEff.pure a) FreeEff.pure = FreeEff.pure a := rfl
+/-- `pure` is a right unit of `bind`. -/
+noncomputable def bind_pure_right (m : FreeEff α) : Path (bind m pure) m :=
+  Path.stepChain (by
+    induction m with
+    | pure a => rfl
+    | op i p k ih => exact _root_.congrArg (op i p) (funext ih))
 
-/-- Theorem 9: map id = id for pure. -/
-theorem FreeEff.map_id_pure {α : Type u} (a : α) :
-    FreeEff.map id (FreeEff.pure a) = FreeEff.pure a := rfl
+/-- `bind` is associative. -/
+noncomputable def bind_assoc (m : FreeEff α) (f : α → FreeEff β) (g : β → FreeEff γ) :
+    Path (bind (bind m f) g) (bind m (fun a => bind (f a) g)) :=
+  Path.stepChain (by
+    induction m with
+    | pure a => rfl
+    | op i p k ih => exact _root_.congrArg (op i p) (funext ih))
 
-/-! ## Handlers as Path Transformers -/
+/-- `map` preserves identities. -/
+noncomputable def map_id (m : FreeEff α) : Path (map id m) m :=
+  Path.stepChain (by
+    induction m with
+    | pure a => rfl
+    | op i p k ih => exact _root_.congrArg (op i p) (funext ih))
 
-/-- A handler maps effect operations to computations in a target type. -/
-structure Handler (α β : Type) where
+/-- `map` preserves composition. -/
+noncomputable def map_comp (f : α → β) (g : β → γ) (m : FreeEff α) :
+    Path (map g (map f m)) (map (g ∘ f) m) :=
+  Path.stepChain (by
+    induction m with
+    | pure a => rfl
+    | op i p k ih => exact _root_.congrArg (op i p) (funext ih))
+
+/-- `map` is `bind` followed by `pure`. -/
+noncomputable def map_via_bind (f : α → β) (m : FreeEff α) :
+    Path (map f m) (bind m (fun a => pure (f a))) :=
+  Path.stepChain (by
+    induction m with
+    | pure a => rfl
+    | op i p k ih => exact _root_.congrArg (op i p) (funext ih))
+
+end FreeEff
+
+/-! ## Handlers -/
+
+/-- A handler interprets values (`retClause`) and operations (`opClause`) in
+`β`. The last argument of `opClause` is the handled continuation. -/
+structure Handler (α : Type u) (β : Type v) where
   retClause : α → β
   opClause : Nat → Nat → (Nat → β) → β
 
-/-- Apply a handler to a pure value. -/
-noncomputable def Handler.handlePure {α β : Type} (h : Handler α β) (a : α) : β :=
-  h.retClause a
+namespace Handler
 
-/-- Identity handler. -/
-noncomputable def Handler.id (α : Type) : Handler α α :=
-  { retClause := fun a => a,
-    opClause := fun _ _ k => k 0 }
+/-- Run a computation under a handler: the fold over the tree. -/
+noncomputable def run {α : Type u} {β : Type v} (h : Handler α β) : FreeEff α → β
+  | .pure a => h.retClause a
+  | .op i p k => h.opClause i p (fun r => run h (k r))
 
-/-- Theorem 10: Identity handler preserves pure values. -/
-theorem Handler.handlePure_id {α : Type} (a : α) :
-    (Handler.id α).handlePure a = a := rfl
+/-- Handling `bind m f` is handling `m` with the same operation clauses and the
+return clause `fun a => h.run (f a)`. -/
+noncomputable def run_bind {α β : Type u} {γ : Type v} (h : Handler β γ)
+    (m : FreeEff α) (f : α → FreeEff β) :
+    Path (h.run (m.bind f))
+      (({ retClause := fun a => h.run (f a), opClause := h.opClause } : Handler α γ).run m) :=
+  Path.stepChain (by
+    induction m with
+    | pure a => rfl
+    | op i p k ih => exact _root_.congrArg (h.opClause i p) (funext ih))
 
-/-- Compose two handlers. -/
-noncomputable def Handler.compose {α β γ : Type} (h1 : Handler β γ) (h2 : Handler α β) : Handler α γ :=
-  { retClause := fun a => h1.retClause (h2.retClause a),
-    opClause := fun id_ param k => h1.opClause id_ param k }
+end Handler
 
-/-- Theorem 11: Compose with id right is original (on ret). -/
-theorem Handler.compose_id_right_ret {α β : Type} (h : Handler α β) (a : α) :
-    (h.compose (Handler.id α)).handlePure a = h.handlePure a := rfl
+/-! ## State -/
 
-/-- Theorem 12: Compose with id left is original (on ret). -/
-theorem Handler.compose_id_left_ret {α β : Type} (h : Handler α β) (a : α) :
-    ((Handler.id β).compose h).handlePure a = h.handlePure a := rfl
+variable {α β : Type u}
 
-/-- Theorem 13: Handler composition is associative on return clauses. -/
-theorem Handler.compose_assoc_ret {α β γ δ : Type}
-    (h1 : Handler γ δ) (h2 : Handler β γ) (h3 : Handler α β) (a : α) :
-    ((h1.compose h2).compose h3).handlePure a =
-    (h1.compose (h2.compose h3)).handlePure a := rfl
+/-- Operation 0: read the state. -/
+noncomputable def get (k : Nat → FreeEff α) : FreeEff α :=
+  .op 0 0 k
 
-/-! ## Effect Paths -/
+/-- Operation 1: replace the state by `s`, then continue with `m`. -/
+noncomputable def put (s : Nat) (m : FreeEff α) : FreeEff α :=
+  .op 1 s (fun _ => m)
 
-/-- Path witnessing an effect transformation. -/
-noncomputable def effectPath {A : Type u} {a b : A} (h : a = b) : Path a b :=
-  Path.mk [Step.mk _ _ h] h
+/-- The state handler: a computation becomes a function of the initial state
+that returns the value and the final state. Operations other than `get` and
+`put` answer 0 and leave the state alone. -/
+noncomputable def stateHandler (α : Type u) : Handler α (Nat → α × Nat) where
+  retClause := fun a s => (a, s)
+  opClause := fun i p k s =>
+    match i with
+    | 0 => k s s
+    | 1 => k 0 p
+    | _ => k 0 s
 
-/-- Theorem 14: Effect path at refl is ofEq rfl. -/
-def effectPath_rfl {A : Type u} {a : A} :
-    effectPath (rfl : a = a) = Path.mk [Step.mk a a rfl] rfl := rfl
+/-- Reading after writing `s` answers `s`. -/
+noncomputable def put_get (s : Nat) (k : Nat → FreeEff α) :
+    Path ((stateHandler α).run (put s (get k))) ((stateHandler α).run (put s (k s))) :=
+  Path.stepChain rfl
 
-/-- Path for handler application on values. -/
-noncomputable def handlerPath (h : Handler Nat Nat) (a b : Nat) (heq : h.handlePure a = b) :
-    Path (h.handlePure a) b :=
-  Path.mk [Step.mk _ _ heq] heq
+/-- The second of two writes wins. -/
+noncomputable def put_put (s t : Nat) (m : FreeEff α) :
+    Path ((stateHandler α).run (put s (put t m))) ((stateHandler α).run (put t m)) :=
+  Path.stepChain rfl
 
-/-- Theorem 15: Handler path at identity. -/
-def handlerPath_id (a : Nat) :
-    handlerPath (Handler.id Nat) a a rfl = Path.mk [Step.mk a a rfl] rfl := rfl
+/-- Writing back what was read changes nothing. -/
+noncomputable def get_put (m : FreeEff α) :
+    Path ((stateHandler α).run (get (fun s => put s m))) ((stateHandler α).run m) :=
+  Path.stepChain rfl
 
-/-! ## Effect State Transformer -/
+/-- Two reads in a row give the same answer. -/
+noncomputable def get_get (k : Nat → Nat → FreeEff α) :
+    Path ((stateHandler α).run (get (fun s => get (k s))))
+      ((stateHandler α).run (get (fun s => k s s))) :=
+  Path.stepChain rfl
 
-/-- State handler: interprets state using a given value. -/
-noncomputable def stateHandler (s : Nat) : Handler Nat (Nat × Nat) :=
-  { retClause := fun a => (a, s),
-    opClause := fun _ param k => k param }
+/-- Writing 1 and then 2 and reading, from state 0, gives 2 and leaves 2. -/
+noncomputable def put_put_get_example :
+    Path ((stateHandler Nat).run (put 1 (put 2 (get .pure))) 0) (2, 2) :=
+  Path.stepChain rfl
 
-/-- Theorem 16: State handler preserves pure values (first component). -/
-theorem stateHandler_pure_fst (s a : Nat) :
-    (stateHandler s).handlePure a = (a, s) := rfl
+/-! ## Exceptions -/
 
-/-- Theorem 17: State handler records state (second component). -/
-theorem stateHandler_pure_snd (s a : Nat) :
-    ((stateHandler s).handlePure a).2 = s := rfl
+/-- Operation 0 read as raising an exception; `k` is what would come next. -/
+noncomputable def raise (k : Nat → FreeEff α) : FreeEff α :=
+  .op 0 0 k
 
-/-! ## Exception Effect -/
+/-- The exception handler: a raise returns `d` without calling the
+continuation. Other operations answer 0. -/
+noncomputable def exceptionHandler (d : β) : Handler β β where
+  retClause := fun b => b
+  opClause := fun i _ k =>
+    match i with
+    | 0 => d
+    | _ => k 0
 
-/-- Exception handler: catches exceptions with a default. -/
-noncomputable def exceptionHandler (default : Nat) : Handler Nat Nat :=
-  { retClause := fun a => a,
-    opClause := fun _ _ _ => default }
-
-/-- Theorem 18: Exception handler preserves pure values. -/
-theorem exceptionHandler_pure (d a : Nat) :
-    (exceptionHandler d).handlePure a = a := rfl
-
-/-- Theorem 19: Exception handler composition on pure. -/
-theorem exceptionHandler_compose (d1 d2 : Nat) (a : Nat) :
-    ((exceptionHandler d1).compose (exceptionHandler d2)).handlePure a = a := rfl
-
-/-! ## Computation Depth -/
-
-/-- Depth of a free effect computation. -/
-noncomputable def FreeEff.depth {α : Type u} : FreeEff α → Nat
-  | pure _ => 0
-  | op _ _ _ => 1
-
-/-- Theorem 20: Pure computations have zero depth. -/
-theorem FreeEff.depth_pure {α : Type u} (a : α) :
-    (FreeEff.pure a).depth = 0 := rfl
-
-/-- Theorem 21: Op computations have depth one. -/
-theorem FreeEff.depth_op {α : Type u} (id_ param : Nat) (k : Nat → FreeEff α) :
-    (FreeEff.op id_ param k).depth = 1 := rfl
-
-/-! ## Handler Laws as Paths -/
-
-/-- Path witnessing that id handler is neutral. -/
-noncomputable def idHandlerPath (a : Nat) :
-    Path ((Handler.id Nat).handlePure a) a :=
-  Path.refl a
-
-/-- Theorem 22: Id handler path has empty steps. -/
-theorem idHandlerPath_steps (a : Nat) :
-    (idHandlerPath a).steps = [] := rfl
-
-/-- Path witnessing handler composition coherence. -/
-noncomputable def composeCoherencePath {α β γ : Type}
-    (h1 : Handler β γ) (h2 : Handler α β) (a : α) :
-    Path ((h1.compose h2).handlePure a) (h1.handlePure (h2.handlePure a)) :=
-  Path.refl _
-
-/-- Theorem 23: Composition coherence path has empty steps. -/
-theorem composeCoherencePath_steps {α β γ : Type}
-    (h1 : Handler β γ) (h2 : Handler α β) (a : α) :
-    (composeCoherencePath h1 h2 a).steps = [] := rfl
-
-/-! ## Effect Subsignature -/
-
-/-- A signature is a subsignature if it's a prefix. -/
-noncomputable def EffectSig.isSubSig (sub full : EffectSig) : Prop :=
-  ∃ rest, full = sub ++ rest
-
-/-- Theorem 24: Empty is always a subsignature. -/
-theorem EffectSig.empty_isSubSig (s : EffectSig) :
-    EffectSig.isSubSig [] s :=
-  ⟨s, by simp⟩
-
-/-- Theorem 25: Every signature is a subsignature of itself. -/
-theorem EffectSig.isSubSig_refl (s : EffectSig) :
-    EffectSig.isSubSig s s :=
-  ⟨[], by simp⟩
-
-/-- Theorem 26: Combining signatures preserves subsignature (left). -/
-theorem EffectSig.isSubSig_combine_left (s1 s2 : EffectSig) :
-    EffectSig.isSubSig s1 (s1.combine s2) :=
-  ⟨s2, by simp [combine]⟩
-
-/-! ## Additional Path Theorems -/
-
-/-- Theorem 27: Path trans is associative. -/
-theorem effectPath_assoc {A : Type u} {a b c d : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.trans (Path.trans p q) r = Path.trans p (Path.trans q r) := by
-  simp
-
-/-- Theorem 28: Path refl is left identity for trans. -/
-theorem effectPath_refl_trans {A : Type u} {a b : A} (p : Path a b) :
-    Path.trans (Path.refl a) p = p := by
-  simp
-
-/-- Theorem 29: Path refl is right identity for trans. -/
-theorem effectPath_trans_refl {A : Type u} {a b : A} (p : Path a b) :
-    Path.trans p (Path.refl b) = p := by
-  simp
-
-/-- Theorem 30: Symm distributes over trans. -/
-theorem effectPath_symm_trans {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    Path.symm (Path.trans p q) = Path.trans (Path.symm q) (Path.symm p) := by
-  simp
+/-- Nothing after a raise is run: the result is `d`, whatever the continuation
+of the raise and whatever is bound after it. -/
+noncomputable def run_raise_bind (d : β) (k : Nat → FreeEff α) (f : α → FreeEff β) :
+    Path ((exceptionHandler d).run ((raise k).bind f)) d :=
+  Path.stepChain rfl
 
 end EffectPaths
 end Computation
