@@ -1,2 +1,1 @@
--- Root module for symplectic duality path infrastructure.
-import ComputationalPaths.SymplecticDuality.Mirror3DPaths
+/- Root module for ComputationalPaths.SymplecticDuality.  It imports nothing at present. -/
