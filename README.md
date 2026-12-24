@@ -179,10 +179,9 @@ ComputationalPathsLean/
 ├── docs/
 │   ├── ARCHITECTURE.md               # Canonical architecture overview
 │   ├── axioms.md                     # Canonical axiom/typeclass inventory
-│   └── archive/                      # Historical audits and run outputs
+│   └── archive/                      # Historical notes
 ├── paper/                            # Paper/book source material
-└── scripts/
-    └── legacy/                       # Archived maintenance scripts
+└── scripts/                          # Checks, audits and helper scripts
 ```
 
 The companion developments are the other folders of `ComputationalPaths/`:
