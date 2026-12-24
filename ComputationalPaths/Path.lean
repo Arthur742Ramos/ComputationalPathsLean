@@ -90,7 +90,6 @@ import ComputationalPaths.Path.Homotopy.PathAlgebraQuotient
 import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
 import ComputationalPaths.Path.Homotopy.AcyclicModels
 import ComputationalPaths.Path.Homotopy.PathHomology
-import ComputationalPaths.Path.Homotopy.MapperAlgorithm
 import ComputationalPaths.Path.Homotopy.CoveringSpace
 import ComputationalPaths.Path.Homotopy.CoveringSpaceLifting
 import ComputationalPaths.Path.Homotopy.CoveringPathLifting
@@ -134,7 +133,6 @@ import ComputationalPaths.Path.Homotopy.BottPeriodicity
 import ComputationalPaths.Path.Homotopy.AdamsOperations
 import ComputationalPaths.Path.Homotopy.SpectrumTheory
 import ComputationalPaths.Path.Homotopy.ThomSpectra
-import ComputationalPaths.Path.Homotopy.StableSplitting
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoidFunctor
 import ComputationalPaths.Path.Homotopy.LocalizationCategory
@@ -248,8 +246,6 @@ import ComputationalPaths.Path.Homotopy.PoincareDuality
 import ComputationalPaths.Path.Homotopy.MorseTheory
 import ComputationalPaths.Path.Homotopy.LocalizationHomotopy
 import ComputationalPaths.Path.Homotopy.TransferMap
-import ComputationalPaths.Path.Homotopy.LoopSpaceRecognition
-import ComputationalPaths.Path.Homotopy.InfiniteLoopSpace
 import ComputationalPaths.Path.Homotopy.IteratedLoopSpace
 import ComputationalPaths.Path.Algebra.OperadTheory
 import ComputationalPaths.Path.Algebra.LittleCubesOperad
@@ -275,7 +271,6 @@ import ComputationalPaths.Path.Homotopy.SullivanConjecture
 import ComputationalPaths.Path.Homotopy.FormalGroupLaw
 import ComputationalPaths.Path.Algebra.SpectralSequenceConvergence
 import ComputationalPaths.Path.Algebra.StabilityTheorem
-import ComputationalPaths.Path.Homotopy.ParametrizedHomotopy
 import ComputationalPaths.Path.Homotopy.THH
 import ComputationalPaths.Path.Homotopy.AlgebraicKTheoryHomotopy
 import ComputationalPaths.Path.Algebra.DerivedAlgebraicGeometry
@@ -349,7 +344,6 @@ import ComputationalPaths.Path.Algebra.TorsionTheory
 import ComputationalPaths.Path.Algebra.LocalCohomology
 import ComputationalPaths.Path.Algebra.SchemeMorphisms
 import ComputationalPaths.Path.Algebra.SymmetricFunctions
-import ComputationalPaths.Path.Algebra.ClusterAlgebras
 import ComputationalPaths.Path.Algebra.MatroidTheory
 import ComputationalPaths.Path.Algebra.PosetTopology
 import ComputationalPaths.Path.Algebra.TropicalGeometry
@@ -390,7 +384,6 @@ import ComputationalPaths.Path.Algebra.LatticePaths
 import ComputationalPaths.Path.Algebra.OrderedRewriting
 import ComputationalPaths.Path.Algebra.GaloisPaths
 import ComputationalPaths.Path.Algebra.BooleanAlgebraPaths
-import ComputationalPaths.Path.Topology.MetricPaths
 import ComputationalPaths.Path.Topology.GeodeticPaths
 import ComputationalPaths.Path.Topology.UniformPaths
 import ComputationalPaths.Path.Topology.CompactPaths
@@ -467,7 +460,6 @@ import ComputationalPaths.Path.Algebra.DescentDeep
 import ComputationalPaths.Path.Algebra.DifferentialAlgebraPaths
 import ComputationalPaths.Path.Algebra.DiophantinePaths
 import ComputationalPaths.Path.Algebra.DomainTheoryDeep
-import ComputationalPaths.Path.Algebra.EffectAlgebraDeep
 import ComputationalPaths.Path.Algebra.EquationalLogicDeep
 import ComputationalPaths.Path.Algebra.FactorizationAlgebra
 import ComputationalPaths.Path.Algebra.FibrationDeep
@@ -477,8 +469,6 @@ import ComputationalPaths.Path.Algebra.GaloisCohomologyPaths
 import ComputationalPaths.Path.Algebra.GaloisConnectionDeep
 import ComputationalPaths.Path.Algebra.GaloisConnectionDeep3
 import ComputationalPaths.Path.Algebra.GaloisDeep
-import ComputationalPaths.Path.Algebra.GameTheoryDeep
-import ComputationalPaths.Path.Algebra.GarsideDeep
 import ComputationalPaths.Path.Algebra.GarsidesDeep
 import ComputationalPaths.Path.Algebra.GarsidesTheoryDeep
 import ComputationalPaths.Path.Algebra.GrandUnificationDeep
@@ -503,10 +493,8 @@ import ComputationalPaths.Path.Algebra.KnotPathsDeep
 import ComputationalPaths.Path.Algebra.LambdaCalculiDeep
 import ComputationalPaths.Path.Algebra.LambdaPathsDeep
 import ComputationalPaths.Path.Algebra.LatticeDeepPaths
-import ComputationalPaths.Path.Algebra.LatticeTheoryDeep
 import ComputationalPaths.Path.Algebra.LatticeVarietiesDeep
 import ComputationalPaths.Path.Algebra.LieAlgebraCohomology
-import ComputationalPaths.Path.Algebra.LieAlgebraDeep
 import ComputationalPaths.Path.Algebra.LieAlgebraPaths
 import ComputationalPaths.Path.Algebra.LieGroupDeep
 import ComputationalPaths.Path.Algebra.LocaleTheoryDeep
@@ -562,7 +550,6 @@ import ComputationalPaths.Path.Algebra.TermRewritingDeep
 import ComputationalPaths.Path.Algebra.TopKTheory
 import ComputationalPaths.Path.Algebra.ToposPathsDeep
 import ComputationalPaths.Path.Algebra.TorFunctor
-import ComputationalPaths.Path.Algebra.TStructureDeep
 import ComputationalPaths.Path.Algebra.TriangulatedDeep
 import ComputationalPaths.Path.Algebra.TropicalPaths
 import ComputationalPaths.Path.Algebra.TypeTheoreticFibDeep
@@ -635,14 +622,13 @@ import ComputationalPaths.Path.Computation.DenotationalPaths
 -- import ComputationalPaths.Path.Computation.EffectPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Computation.EventStructurePaths
 -- import ComputationalPaths.Path.Computation.GamePaths  -- circular: imports ComputationalPaths
--- import ComputationalPaths.Path.Computation.GameTheoryPaths  -- circular: imports ComputationalPaths
+import ComputationalPaths.Path.Computation.GameTheoryPaths
 -- import ComputationalPaths.Path.Computation.MarkovPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Computation.PetriNetPaths
 import ComputationalPaths.Path.Computation.ProcessAlgebraDeep
 import ComputationalPaths.Path.Computation.ProcessPaths
 import ComputationalPaths.Path.Computation.QuantumInfoPaths
 import ComputationalPaths.Path.Computation.RegularPaths
-import ComputationalPaths.Path.Computation.TransitionSystemPaths
 import ComputationalPaths.Path.Computation.TreeAutomataPaths
 import ComputationalPaths.Path.Computation.TypedEffectsDeep
 import ComputationalPaths.Path.DescentPaths
@@ -651,7 +637,6 @@ import ComputationalPaths.Path.Foundations.SetTheoreticTopology
 import ComputationalPaths.Path.Foundations.TruncationLevels
 import ComputationalPaths.Path.Foundations.UniversalProperties
 import ComputationalPaths.Path.Geometry.DerivedAlgGeomDeep
-import ComputationalPaths.Path.Graph.ColoringPaths
 import ComputationalPaths.Path.Graph.GraphPaths
 import ComputationalPaths.Path.Groupoid.FundGroupoidPaths
 import ComputationalPaths.Path.Groupoid.FundamentalGroupoidDeep
@@ -670,7 +655,6 @@ import ComputationalPaths.Path.HoTT.LoopSpaceAlgebraDeep
 import ComputationalPaths.Path.HoTT.PathInductionDeep
 import ComputationalPaths.Path.HoTT.PathInductionPaths
 import ComputationalPaths.Path.HoTT.PushoutPaths
-import ComputationalPaths.Path.HoTT.TruncationDeep
 import ComputationalPaths.Path.HoTT.TruncationPaths
 import ComputationalPaths.Path.HoTT.ModalHoTT
 import ComputationalPaths.Path.HoTT.SyntheticHomotopy
@@ -687,13 +671,11 @@ import ComputationalPaths.Path.Homotopy.FibrationPaths
 import ComputationalPaths.Path.Homotopy.FreeLoopSpace
 import ComputationalPaths.Path.Homotopy.FreudenthalSuspension
 import ComputationalPaths.Path.Homotopy.HomotopyGroupPaths
-import ComputationalPaths.Path.Homotopy.HomotopyLimitDeep
 import ComputationalPaths.Path.Homotopy.InfinityCatDeep2
 import ComputationalPaths.Path.Homotopy.LoopSpaceDeep
 import ComputationalPaths.Path.Homotopy.LoopSpacePaths
 import ComputationalPaths.Path.Homotopy.ModelCategory
 import ComputationalPaths.Path.Homotopy.NatCharacterization
-import ComputationalPaths.Path.Homotopy.ObstructionTheoryDeep
 import ComputationalPaths.Path.Homotopy.SimplicialDeep
 import ComputationalPaths.Path.Homotopy.SmashProduct
 import ComputationalPaths.Path.Homotopy.SpectralPaths
@@ -708,12 +690,10 @@ import ComputationalPaths.Path.Logic.DescriptiveSetPaths
 import ComputationalPaths.Path.Logic.InfiniteCombinatrics
 import ComputationalPaths.Path.Logic.IntuitionisticPaths
 import ComputationalPaths.Path.Logic.LinearLogicPaths
-import ComputationalPaths.Path.Logic.ModalPathDeep
 import ComputationalPaths.Path.Logic.ProofMining
 import ComputationalPaths.Path.Logic.ProofTheoryDeep2
 import ComputationalPaths.Path.Logic.ReverseAnalysis
 -- import ComputationalPaths.Path.Logic.TemporalLogicPaths  -- circular: imports ComputationalPaths
-import ComputationalPaths.Path.Logic.ToposLogicDeep
 import ComputationalPaths.Path.Logic.TypeTheoryDeep2
 import ComputationalPaths.Path.NumberTheory.DiophantinePaths
 import ComputationalPaths.Path.OmegaGroupoid.ComputationalConfluence

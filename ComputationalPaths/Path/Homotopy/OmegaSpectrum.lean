@@ -12,6 +12,7 @@ that is lists of steps, and an equivalence is a bijection with it.
 - `treeOmegaSpectrum`: an Omega-spectrum
 - `iteratedLoopPointed`, `constantLoopPrespectrum`: a prespectrum with constant maps
 - `constantLoopPrespectrum_not_surjective`: it is not an Omega-spectrum, for any `X`
+- `OmegaSpectrum.level_infinite`: no level of an Omega-spectrum is finite
 
 ## References
 
@@ -20,6 +21,7 @@ that is lists of steps, and an equivalence is a bijection with it.
 - `SuspensionLoop` for pointed types and loop spaces
 -/
 
+import ComputationalPaths.Path.CompPath.LoopSpaceRecognition
 import ComputationalPaths.Path.Homotopy.SuspensionLoop
 import ComputationalPaths.Path.Rewrite.RwEq
 import Batteries.Tactic.Alias
@@ -156,6 +158,35 @@ theorem constantLoopPrespectrum_not_surjective (X : Pointed) (n : Nat) :
   have h' : (0 : Nat) = 1 :=
     _root_.congrArg (fun p : Path y y => p.steps.length) hx
   exact absurd h' (by decide)
+
+/-! ## Every level is infinite -/
+
+/-- Level `n` of an Omega-spectrum is recognized as the raw loops of level `n + 1`. -/
+noncomputable def OmegaSpectrum.levelRecognition (E : OmegaSpectrum) (n : Nat) :
+    CompPath.LoopSpaceRecognition.LoopSpaceRecognition (E.level n).carrier :=
+  let e := Equiv.ofBijective (E.structureMap n).toFun
+    ⟨E.structureMap_injective n, E.structureMap_surjective n⟩
+  CompPath.LoopSpaceRecognition.recognizeLoopSpaceOfPathSimpleEquiv (E.level (n + 1)).pt
+    { toFun := e
+      invFun := e.symm
+      left_inv := fun x => Path.stepChain (e.symm_apply_apply x)
+      right_inv := fun l => Path.stepChain (e.apply_symm_apply l) }
+
+/-- No level of an Omega-spectrum is finite. -/
+theorem OmegaSpectrum.level_infinite (E : OmegaSpectrum) (n : Nat) :
+    Infinite (E.level n).carrier := by
+  obtain ⟨f, hf⟩ :=
+    CompPath.LoopSpaceRecognition.recognition_infinite (E.levelRecognition n)
+  exact Infinite.of_injective f hf
+
+/-- So the prespectrum `constantLoopPrespectrum` of a point is not an Omega-spectrum. -/
+theorem constantLoopPrespectrum_unit_not_omega (E : OmegaSpectrum) :
+    E.toPrespectrum ≠ constantLoopPrespectrum ⟨PUnit, PUnit.unit⟩ := by
+  intro h
+  have hinf := E.level_infinite 0
+  rw [h] at hinf
+  change Infinite PUnit at hinf
+  exact not_finite PUnit
 
 private noncomputable def pathAnchor {A : Type} (a : A) : Path a a :=
   Path.refl a

@@ -13,6 +13,9 @@ alternating sum over the ways to leave out one member.
 - `winding_cocycle` and `winding_not_coboundary`: if three members have no common point but any two
   have, as three arcs that cover a circle, there is a cocycle of degree 1 that isn't a coboundary
 - `winding_not_cocycle_full`: if the three members have a common point, it isn't a cocycle
+- `CoverRefinement`: the maps of nerves and cochains that a refinement induces; any two
+  refinements are contiguous
+- `mem_nerve_pullbackCover`: pulling a cover back along a surjection keeps the nerve
 
 ## References
 
@@ -32,7 +35,7 @@ namespace Cohomology
 
 open Path
 
-universe u v
+universe u v w
 
 /-- A cochain complex. -/
 structure CechComplex where
@@ -202,6 +205,98 @@ theorem winding_not_coboundary :
   have h := loopSum_coboundary f
   rw [hf, windingPath.toEq] at h
   exact absurd h (by decide)
+
+/-! ## Refinements and pullbacks of covers -/
+
+/-- The cover of `Y` by the preimages under `f` of the members of a cover. -/
+def pullbackCover {ι : Type u} {X : Type v} {Y : Type w} (f : Y → X) (U : ι → X → Prop) :
+    ι → Y → Prop :=
+  fun i y => U i (f y)
+
+/-- A refinement of `U` by `V`: each member of `U` lies in a chosen member of `V`. -/
+structure CoverRefinement {ι κ : Type u} {X : Type v} (U : ι → X → Prop) (V : κ → X → Prop) where
+  /-- The chosen member of `V`. -/
+  index : ι → κ
+  /-- It contains the member of `U`. -/
+  subset : ∀ i x, U i x → V (index i) x
+
+namespace CoverRefinement
+
+variable {ι κ μ : Type u} {X : Type v} {U : ι → X → Prop} {V : κ → X → Prop} {W : μ → X → Prop}
+
+/-- A cover refines itself. -/
+def id (U : ι → X → Prop) : CoverRefinement U U := ⟨fun i => i, fun _ _ h => h⟩
+
+/-- The composite of two refinements, `r` first. -/
+def comp (r : CoverRefinement U V) (q : CoverRefinement V W) : CoverRefinement U W :=
+  ⟨fun i => q.index (r.index i), fun i x h => q.subset _ x (r.subset i x h)⟩
+
+/-- A refinement sends the nerve of `U` into the nerve of `V`. -/
+theorem mem (r : CoverRefinement U V) {n : Nat} {s : Fin (n + 1) → ι}
+    (h : (Nerve.ofCover U).mem s) : (Nerve.ofCover V).mem (r.index ∘ s) :=
+  h.elim fun x hx => ⟨x, fun i => r.subset _ x (hx i)⟩
+
+/-- The induced map on the families of the nerve. -/
+def nerveMap (r : CoverRefinement U V) {n : Nat}
+    (s : { s : Fin (n + 1) → ι // (Nerve.ofCover U).mem s }) :
+    { s : Fin (n + 1) → κ // (Nerve.ofCover V).mem s } :=
+  ⟨r.index ∘ s.1, r.mem s.2⟩
+
+theorem nerve_map_id {n : Nat} (s : { s : Fin (n + 1) → ι // (Nerve.ofCover U).mem s }) :
+    (id U).nerveMap s = s :=
+  rfl
+
+theorem nerve_map_comp (r : CoverRefinement U V) (q : CoverRefinement V W) {n : Nat}
+    (s : { s : Fin (n + 1) → ι // (Nerve.ofCover U).mem s }) :
+    (r.comp q).nerveMap s = q.nerveMap (r.nerveMap s) :=
+  rfl
+
+/-- Any two refinements are contiguous: for a family `s` of the nerve of `U`, the images of `s`
+under both, taken together, form a family of the nerve of `V`. -/
+theorem contiguous (r r' : CoverRefinement U V) {n : Nat} {s : Fin (n + 1) → ι}
+    (h : (Nerve.ofCover U).mem s) :
+    (Nerve.ofCover V).mem (n := n + 1 + n)
+      (Fin.append (m := n + 1) (n := n + 1) (r.index ∘ s) (r'.index ∘ s)) := by
+  obtain ⟨x, hx⟩ := h
+  refine ⟨x, fun i => ?_⟩
+  refine Fin.addCases (m := n + 1) (n := n + 1)
+    (motive := fun i => V (Fin.append (r.index ∘ s) (r'.index ∘ s) i) x) (fun j => ?_)
+    (fun j => ?_) i
+  · rw [Fin.append_left]
+    exact r.subset _ x (hx j)
+  · rw [Fin.append_right]
+    exact r'.subset _ x (hx j)
+
+variable {A : Type w} [AddCommGroup A]
+
+/-- The induced map on cochains. -/
+def cochainMap (r : CoverRefinement U V) {n : Nat} (g : (Nerve.ofCover V).Cochain A n) :
+    (Nerve.ofCover U).Cochain A n :=
+  fun s => g (r.nerveMap s)
+
+/-- The induced map on cochains commutes with the coboundary. -/
+theorem delta_cochainMap (r : CoverRefinement U V) {n : Nat} (g : (Nerve.ofCover V).Cochain A n) :
+    Nerve.delta (r.cochainMap g) = r.cochainMap (Nerve.delta g) :=
+  rfl
+
+end CoverRefinement
+
+/-- Pulling a cover back along a surjective map doesn't change the nerve. -/
+theorem mem_nerve_pullbackCover {ι : Type u} {X : Type v} {Y : Type w} {f : Y → X}
+    (hf : Function.Surjective f) (U : ι → X → Prop) {n : Nat} (s : Fin (n + 1) → ι) :
+    (Nerve.ofCover (pullbackCover f U)).mem s ↔ (Nerve.ofCover U).mem s := by
+  refine ⟨fun ⟨y, h⟩ => ⟨f y, h⟩, fun ⟨x, h⟩ => ?_⟩
+  obtain ⟨y, rfl⟩ := hf x
+  exact ⟨y, h⟩
+
+/-- Pulling back along the inclusion of a point does change it: the first member of the cover
+of the circle doesn't contain the point `0`. -/
+theorem not_mem_nerve_pullbackCover_point :
+    ∃ s : Fin 1 → Fin 3, Nerve.circle.mem s ∧
+      ¬ (Nerve.ofCover (pullbackCover (fun _ : Unit => (0 : Fin 3)) fun i v => i ≠ v)).mem s := by
+  refine ⟨fun _ => 0, ⟨1, fun _ => show (0 : Fin 3) ≠ 1 by decide⟩, ?_⟩
+  rintro ⟨_, h⟩
+  exact h 0 rfl
 
 end Cohomology
 end Sheaf
