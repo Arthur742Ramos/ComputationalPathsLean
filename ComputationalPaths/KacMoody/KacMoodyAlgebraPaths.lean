@@ -1,14 +1,21 @@
 /-
 # Kac-Moody Lie algebra path infrastructure
 
-Generators `eᵢ` and `hᵢ` of a Kac-Moody algebra in a Lie ring, with a matrix of integers
-`aᵢⱼ`. The relations are `[hᵢ, eⱼ] = aᵢⱼ eⱼ` and the relation of Serre
-`ad(eᵢ)^(1 - aᵢⱼ) eⱼ = 0`. The example are the elementary matrices of size 3.
+Generators `eᵢ`, `fᵢ` and `hᵢ` of a Kac-Moody algebra in a Lie ring, with a generalized
+Cartan matrix of integers `aᵢⱼ`: `aᵢᵢ = 2`, `aᵢⱼ ≤ 0` for `i ≠ j`, and `aᵢⱼ = 0` implies
+`aⱼᵢ = 0`. The relations are
+
+- `[hᵢ, hⱼ] = 0`
+- `[hᵢ, eⱼ] = aᵢⱼ eⱼ` and `[hᵢ, fⱼ] = -aᵢⱼ fⱼ`
+- `[eᵢ, fᵢ] = hᵢ`, and `[eᵢ, fⱼ] = 0` for `i ≠ j`
+- the relations of Serre `ad(eᵢ)^(1 - aᵢⱼ) eⱼ = 0` and `ad(fᵢ)^(1 - aᵢⱼ) fⱼ = 0` for `i ≠ j`
+
+The examples are matrices of size 3.
 
 ## Key Results
 
 - `adPowerWeightPath`: `ad(eᵢ)ⁿ eⱼ` has the weight `n aᵢᵢ + aᵢⱼ` for `hᵢ`
-- `simpleRoot_bracket_coroot`: `eᵢ` and `hᵢ` commute only if `aᵢᵢ eᵢ = 0`
+- `simpleRoot_bracket_coroot`: if `[eᵢ, hᵢ] = [hᵢ, eᵢ]` then `4 eᵢ = 0`
 - `special3`: the example, whose matrix is the Cartan matrix of type `A₂`
 - `serre_exponent_sharp`: the relation of Serre fails there for a smaller exponent
 - `cartan_eq`: the matrix is determined by the generators
@@ -38,13 +45,30 @@ structure KacMoodyAlgebraPathData (L : Type u) [LieRing L] (I : Type v) where
   coroot : I → L
   /-- The matrix. -/
   cartan : I → I → Int
+  /-- The generator `fᵢ`. -/
+  lowering : I → L
   /-- The diagonal entries are 2. -/
   cartanDiagPath : ∀ i, Path (cartan i i) 2
+  /-- The other entries are not positive. -/
+  cartanNonpos : ∀ i j, i ≠ j → cartan i j ≤ 0
+  /-- The matrix has a symmetric pattern of zeros. -/
+  cartanZero : ∀ i j, cartan i j = 0 → cartan j i = 0
+  /-- The generators `hᵢ` commute. -/
+  cartanCommPath : ∀ i j, Path ⁅coroot i, coroot j⁆ 0
   /-- The generator `eⱼ` has the weight `aᵢⱼ` for `hᵢ`. -/
   weightPath : ∀ i j, Path ⁅coroot i, simpleRoot j⁆ (cartan i j • simpleRoot j)
+  /-- The generator `fⱼ` has the weight `-aᵢⱼ` for `hᵢ`. -/
+  lowerWeightPath : ∀ i j, Path ⁅coroot i, lowering j⁆ (-(cartan i j) • lowering j)
+  /-- The bracket of `eᵢ` and `fᵢ` is `hᵢ`. -/
+  bracketPath : ∀ i, Path ⁅simpleRoot i, lowering i⁆ (coroot i)
+  /-- The generators `eᵢ` and `fⱼ` commute for `i ≠ j`. -/
+  bracketZeroPath : ∀ i j, i ≠ j → Path ⁅simpleRoot i, lowering j⁆ 0
   /-- The relation of Serre. -/
   serrePath : ∀ i j, i ≠ j →
     Path ((fun x => ⁅simpleRoot i, x⁆)^[(1 - cartan i j).toNat] (simpleRoot j)) 0
+  /-- The relation of Serre for the generators `fᵢ`. -/
+  serreLowerPath : ∀ i j, i ≠ j →
+    Path ((fun x => ⁅lowering i, x⁆)^[(1 - cartan i j).toNat] (lowering j)) 0
 
 /-- The iterated bracket `ad(x)ⁿ y`. -/
 def adPower {L : Type u} [LieRing L] (n : Nat) (x y : L) : L := (fun z => ⁅x, z⁆)^[n] y
@@ -108,6 +132,9 @@ abbrev Mat3 : Type := Matrix (Fin 3) (Fin 3) Int
 /-- The matrices `E₁₂` and `E₂₃`. -/
 def e3 : Fin 2 → Mat3 := ![!![0, 1, 0; 0, 0, 0; 0, 0, 0], !![0, 0, 0; 0, 0, 1; 0, 0, 0]]
 
+/-- The matrices `E₂₁` and `E₃₂`. -/
+def f3 : Fin 2 → Mat3 := ![!![0, 0, 0; 1, 0, 0; 0, 0, 0], !![0, 0, 0; 0, 0, 0; 0, 1, 0]]
+
 /-- The matrices `E₁₁ - E₂₂` and `E₂₂ - E₃₃`. -/
 def h3 : Fin 2 → Mat3 := ![!![1, 0, 0; 0, -1, 0; 0, 0, 0], !![0, 0, 0; 0, 1, 0; 0, 0, -1]]
 
@@ -118,11 +145,19 @@ section Special
 
 attribute [local instance] LieRing.ofAssociativeRing
 
-/-- The upper triangular generators of the matrices with trace zero. -/
+/-- The generators of the Lie ring of matrices of size 3 with trace zero. -/
 noncomputable def special3 : KacMoodyAlgebraPathData Mat3 (Fin 2) where
   simpleRoot := e3
   coroot := h3
   cartan := cartanA2
+  lowering := f3
+  cartanNonpos := by decide
+  cartanZero := by decide
+  cartanCommPath := fun i j => Path.stepChain (by revert i j; decide)
+  lowerWeightPath := fun i j => Path.stepChain (by revert i j; decide)
+  bracketPath := fun i => Path.stepChain (by revert i; decide)
+  bracketZeroPath := fun i j h => Path.stepChain (by revert i j; decide)
+  serreLowerPath := fun i j h => Path.stepChain (by revert i j; decide)
   cartanDiagPath := fun i => Path.stepChain (by revert i; decide)
   weightPath := fun i j => Path.stepChain (by revert i j; decide)
   serrePath := fun i j h => Path.stepChain (by revert i j; decide)
