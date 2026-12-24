@@ -15,8 +15,10 @@ way, a surjection followed by an injection. Model structures on paths are in
 - `injective_iff_lifts`, `surjective_iff_lifts`: each class consists of the
   functions with the lifting property for the other
 - `factorization`: every function is an injection followed by a surjection
+- `injectiveSurjective`: the two classes form a `WeakFactorizationSystem`
 - `retract_injective`: injections are closed under retracts
 - `no_lift`: a square without a lift
+- `quillenAdj_bool_unit`: no Quillen adjunction relates types with one and two points
 - `reedy_factorization`, `reedy_unique`: the Reedy factorization
 - `direct_raises`: a strictly monotone map that is not the identity raises the degree
 - `inverse_lowers`: a monotone surjection that is not the identity lowers it
@@ -100,6 +102,31 @@ theorem factorization (f : A → B) :
   ⟨Sum.inl, Sum.elim f _root_.id, Sum.inl_injective, fun b => ⟨Sum.inr b, rfl⟩,
     ⟨fun _ => Path.refl _⟩⟩
 
+/-- A weak factorization system on types: two classes of functions, each the class of the
+functions with the lifting property for the other, such that every function factors. -/
+structure WeakFactorizationSystem where
+  /-- The left class. -/
+  left : {A B : Type u} → (A → B) → Prop
+  /-- The right class. -/
+  right : {A B : Type u} → (A → B) → Prop
+  /-- The left class consists of the functions that lift against the right class. -/
+  left_iff : ∀ {A B : Type u} (i : A → B),
+    left i ↔ ∀ (X Y : Type u) (p : X → Y), right p → HasLift i p
+  /-- The right class consists of the functions that the left class lifts against. -/
+  right_iff : ∀ {X Y : Type u} (p : X → Y),
+    right p ↔ ∀ (A B : Type u) (i : A → B), left i → HasLift i p
+  /-- Every function is one of the left class followed by one of the right class. -/
+  factor : ∀ {A B : Type u} (f : A → B), ∃ (M : Type u) (i : A → M) (p : M → B),
+    left i ∧ right p ∧ Nonempty (∀ a, Path (p (i a)) (f a))
+
+/-- Injections and surjections form a weak factorization system on types. -/
+def injectiveSurjective : WeakFactorizationSystem.{u} where
+  left := Function.Injective
+  right := Function.Surjective
+  left_iff := fun i => injective_iff_lifts i
+  right_iff := fun p => surjective_iff_lifts p
+  factor := fun {A B} f => ⟨A ⊕ B, factorization f⟩
+
 /-- A retract of an injection is an injection. -/
 theorem retract_injective {i : A → B} {j : X → Y} (hj : Function.Injective j) (s : A → X)
     (r : X → A) (s' : B → Y) (hr : ∀ a, r (s a) = a) (hs : ∀ a, j (s a) = s' (i a)) :
@@ -115,6 +142,26 @@ theorem no_lift : ¬ HasLift (fun _ : Bool => ()) (fun _ : Bool => ()) := by
   exact Bool.noConfusion ((l.upper true).toEq.symm.trans (l.upper false).toEq)
 
 end Lifting
+
+/-! ## Quillen adjunctions between types -/
+
+/-- The data of a Quillen adjunction between two types with their paths as maps, for the
+trivial model structures of `ComputationalPaths.Path.ModelCategory`.  There every path
+belongs to every class, so no condition on the classes is needed.  The unit and the counit
+are paths, so `L` and `R` are inverse to each other on points. -/
+structure QuillenAdjData (A B : Type u) where
+  /-- The left adjoint. -/
+  L : A → B
+  /-- The right adjoint. -/
+  R : B → A
+  /-- The unit. -/
+  unit : (a : A) → Path a (R (L a))
+  /-- The counit. -/
+  counit : (b : B) → Path (L (R b)) b
+
+/-- There is no such adjunction between types with different numbers of points. -/
+theorem quillenAdj_bool_unit : IsEmpty (QuillenAdjData Bool Unit) :=
+  ⟨fun Q => absurd ((Q.unit true).toEq.trans (Q.unit false).toEq.symm) (by decide)⟩
 
 /-! ## The simplex category as a Reedy category -/
 

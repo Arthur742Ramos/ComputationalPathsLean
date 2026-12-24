@@ -2,7 +2,9 @@
 # Kan Extensions in the Path Category
 
 Derived lemmas for Kan extensions of path functors, including identity and
-composition constructions and adjunction-style universal properties.
+composition constructions and adjunction-style universal properties.  On the pointwise
+formulas the inverse of a path acts by the inverse function only if the path has no steps
+(`pointwiseLeftKanMap_symm_iff`, `pointwiseRightKanMap_symm_iff`).
 -/
 
 import ComputationalPaths.Path.KanExtension
@@ -320,6 +322,71 @@ theorem pointwiseLeftKan_not_extension :
   exact h' _ h
 
 end RawPaths
+
+/-! ## Inverse paths
+
+The pointwise formulas send composites to composites, but an inverse path doesn't act by
+the inverse function, because composing with a path and its inverse makes a trace longer. -/
+
+section InversePaths
+
+variable {A B : Type u}
+variable (J : PathCategoryFunctor A B)
+variable (X : PathFunctor.{u, v} (A := A))
+
+/-- The inverse of a path undoes its action on the pointwise left formula exactly when the
+path has no steps. -/
+theorem pointwiseLeftKanMap_symm_iff {b c : B} (q : Path b c) (z : pointwiseLeftKanObj J X b) :
+    pointwiseLeftKanMap J X (Path.symm q) (pointwiseLeftKanMap J X q z) = z ↔ q.steps = [] := by
+  obtain ⟨a, p, x⟩ := z
+  constructor
+  · intro h
+    have h' := _root_.congrArg (fun z : pointwiseLeftKanObj J X b => z.2.1.steps.length) h
+    simp [pointwiseLeftKanMap] at h'
+    exact h'
+  · intro h
+    obtain ⟨steps, proof⟩ := q
+    subst proof
+    simp only at h
+    subst h
+    simp [pointwiseLeftKanMap]
+    rfl
+
+/-- The inverse of a path undoes its action on the pointwise right formula exactly when the
+path has no steps.  This needs a value of `X` with two elements `x ≠ y` at a point
+`a` that `b` has a path to, and one element `h₀` of the extension; without them the
+extension can be too small to see the difference. -/
+theorem pointwiseRightKanMap_symm_iff {b c : B} (q : Path b c) (h₀ : pointwiseRightKanObj J X b)
+    {a : A} (p : Path b (J.obj a)) {x y : X.obj a} (hxy : x ≠ y) :
+    (∀ h : pointwiseRightKanObj J X b,
+      pointwiseRightKanMap J X (Path.symm q) (pointwiseRightKanMap J X q h) = h) ↔
+      q.steps = [] := by
+  classical
+  constructor
+  · intro H
+    -- An element that is `x` on paths as long as `p`, and `y` on the other ones.
+    let h : pointwiseRightKanObj J X b := fun a' p' =>
+      if e : a' = a then
+        if p'.steps.length = p.steps.length then e.symm ▸ x else e.symm ▸ y
+      else h₀ a' p'
+    have h' : h a (Path.trans q (Path.trans (Path.symm q) p)) = h a p :=
+      congrFun (congrFun (H h) a) p
+    simp only [h, dif_pos, if_true] at h'
+    by_cases hl : (Path.trans q (Path.trans (Path.symm q) p)).steps.length = p.steps.length
+    · simp at hl
+      exact List.length_eq_zero_iff.mp (by omega)
+    · rw [if_neg hl] at h'
+      exact absurd h'.symm hxy
+  · intro hq h
+    obtain ⟨steps, proof⟩ := q
+    subst proof
+    simp only at hq
+    subst hq
+    funext a' p'
+    show h a' (Path.trans (Path.refl _) (Path.trans (Path.symm (Path.refl _)) p')) = h a' p'
+    simp
+
+end InversePaths
 
 /-! ## Summary -/
 

@@ -87,7 +87,6 @@ import ComputationalPaths.Path.Homotopy.CoveringPathLifting
 import ComputationalPaths.Path.Homotopy.GroupoidCovering
 import ComputationalPaths.Path.Homotopy.Fibration
 import ComputationalPaths.Path.Homotopy.QuillenAdjunction
-import ComputationalPaths.Path.Homotopy.ModelCategoryExamples
 import ComputationalPaths.Path.Homotopy.HopfFibration
 import ComputationalPaths.Path.Homotopy.HopfInvariant
 import ComputationalPaths.Path.Homotopy.HomotopyFiber
@@ -99,7 +98,6 @@ import ComputationalPaths.Path.Homotopy.MayerVietoris
 import ComputationalPaths.Path.Homotopy.BarrattPuppe
 import ComputationalPaths.Path.Homotopy.CoveringFibrationAlgebra
 import ComputationalPaths.Path.Homotopy.SuspensionLoop
-import ComputationalPaths.Path.Homotopy.Suspension
 import ComputationalPaths.Path.Homotopy.SuspensionTheorems
 import ComputationalPaths.Path.Homotopy.LoopSpaceAdjunction
 import ComputationalPaths.Path.Homotopy.LoopSpaceSuspension
@@ -473,7 +471,7 @@ import ComputationalPaths.Path.Topology.PersistentHomologyPaths
 import ComputationalPaths.Path.Topology.PushoutPaths
 import ComputationalPaths.Path.Topology.RiemannianGeometry
 import ComputationalPaths.Path.Topology.SpinGeometry
-import ComputationalPaths.Path.Topology.StratifiedSpace
+import ComputationalPaths.Path.Topology.Perversity
 import ComputationalPaths.Path.Topology.ComputationalPathTopology
 import ComputationalPaths.Path.Topology.GeometricComputationalPath
 import ComputationalPaths.Path.Topology.OpenGeometricComputationalPath

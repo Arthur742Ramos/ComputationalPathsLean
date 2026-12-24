@@ -1,35 +1,27 @@
 /-
-# Pentagon, triangle and rebracketing of path composites
+# Rebracketing composites of paths
 
-This module writes out the two routes of the pentagon and of the triangle as chains
-of rewrite steps, and shows which bracketings of a composite are linked by
-reassociation.
+This module shows which bracketings of a composite of paths are linked by reassociation.
 
-`RwEq` and `Rw` relate any two raw paths with the same endpoints
-(`Path/Rewrite/TraceCollapse.lean`), so a statement of the form `RwEq p q` below says
-nothing beyond the endpoints: only the steps in its proof carry information.  The
-statements about `Reassoc` can fail, and so can equations between paths, which compare
-traces.  A `Reassociation` is a chain of reassociations as data, so its type says that
-nothing else is used.
-
-The traces are lists of labels written by hand.  They describe the steps of the proofs
-next to them and are not computed from these proofs.
+`RwEq` relates any two raw paths with the same endpoints
+(`Path/Rewrite/TraceCollapse.lean`), so an `RwEq` between two composites says nothing
+beyond the endpoints.  The statements about `Reassoc` can fail, and so can equations
+between paths, which compare traces.  A `Reassociation` is a chain of reassociations as
+data, so its type says that nothing else is used.
 
 ## Key Results
 
-- `pentagon_left_path`, `pentagon_right_path`: the two routes of the pentagon, with two
-  and three steps.
-- `triangle_top_right`, `triangle_left`: the two routes of the triangle.
-- `pentagonTrace`, `triangleTrace`: labels for the steps of these routes.
 - `macLane_coherence_any_bracketing`: two bracketings are linked by reassociation if and
   only if they compose the same paths in the same order.
 - `Bracketing.reassociate`, `Reassociation.toRwEq`: such a link as a chain of
   reassociations, and the `RwEq` between the composites that is built from `trans_assoc`
   and congruence along this chain.
 - `Reassoc.comp_eq`: linked bracketings have equal composites, with equal traces.
+- `macLane_coherence_4fold_all`: the five bracketings of four paths.
 
 The part of Mac Lane's coherence theorem that says that all diagrams of associators and
-unitors commute compares different chains of reassociations.  It is not proved here.
+unitors commute compares different chains of reassociations.  It is not proved here.  The
+two routes of the pentagon and of the triangle are in `Path/CoherenceDerived.lean`.
 
 ## References
 
@@ -38,258 +30,17 @@ unitors commute compares different chains of reassociations.  It is not proved h
   and direct computational paths"
 -/
 
-import ComputationalPaths.Path.MonoidalCoherence
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.CoherenceDerived
-
-set_option maxHeartbeats 800000
 
 namespace ComputationalPaths
 namespace Path
 namespace CoherenceTrace
 
-open _root_.ComputationalPaths.Path.Step MonoidalCoherence
-
 universe u
 
 variable {A : Type u}
 
-/-! ## Coherence trace data structures -/
-
-/-- A labeled step in a coherence trace. -/
-structure CoherenceStep where
-  /-- Rule name (e.g., "associator", "left_unitor"). -/
-  rule : String
-  /-- Human-readable description of the transformation. -/
-  description : String
-  deriving Inhabited, Repr
-
-/-- A coherence trace: a list of labels.  Nothing ties it to a derivation. -/
-noncomputable def CoherenceTraceData : Type := List CoherenceStep
-
-/-! ## Pentagon identity trace -/
-
-/-- Labels, written by hand, for the five steps on the two routes of the pentagon: two
-steps on the left route and three on the right one.
-
-The pentagon identity states that the following diagram commutes:
-```
-  ((a⊗b)⊗c)⊗d
-       |                    \
-  α_{a⊗b,c,d}              α_{a,b,c}⊗id_d
-       |                    \
-  (a⊗b)⊗(c⊗d)         (a⊗(b⊗c))⊗d
-       |                    |
-  α_{a,b,c⊗d}          α_{a,b⊗c,d}
-       |                    |
-  a⊗(b⊗(c⊗d))  ←───  a⊗((b⊗c)⊗d)
-                  id_a⊗α_{b,c,d}
-```
-
-In our path algebra, the tensor is path composition and the associator
-is `trans_assoc`. The 5 steps are:
-1. `((pq)r)s → (pq)(rs)` — outer associator
-2. `(pq)(rs) → p(q(rs))` — inner associator
-Then the other side:
-3. `((pq)r)s → (p(qr))s` — left associator under congr_left
-4. `(p(qr))s → p((qr)s)` — outer associator
-5. `p((qr)s) → p(q(rs))` — inner associator under congr_right
-Both routes end at `p(q(rs))`; see `pentagon_left_path` and `pentagon_right_path`. -/
-noncomputable def pentagonTrace : CoherenceTraceData :=
-  [ { rule := "trans_assoc"
-      description := "((p⬝q)⬝r)⬝s ▷ (p⬝q)⬝(r⬝s)  [outer α]" }
-  , { rule := "trans_assoc"
-      description := "(p⬝q)⬝(r⬝s) ▷ p⬝(q⬝(r⬝s))  [inner α]" }
-  , { rule := "trans_assoc + congr_left"
-      description := "((p⬝q)⬝r)⬝s ▷ (p⬝(q⬝r))⬝s  [left α under congr]" }
-  , { rule := "trans_assoc"
-      description := "(p⬝(q⬝r))⬝s ▷ p⬝((q⬝r)⬝s)  [outer α]" }
-  , { rule := "trans_assoc + congr_right"
-      description := "p⬝((q⬝r)⬝s) ▷ p⬝(q⬝(r⬝s))  [inner α under congr]" }
-  ]
-
-theorem pentagonTrace_length : pentagonTrace.length = 5 := by rfl
-
-/-! ## Pentagon identity proofs -/
-
-/-- The left path of the pentagon: two associators.
-    `((pq)r)s → (pq)(rs) → p(q(rs))` -/
-theorem pentagon_left_path {a b c d e : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    Rw (trans (trans (trans p q) r) s)
-       (trans p (trans q (trans r s))) := by
-  apply Rw.tail
-  · exact rw_of_step (Step.trans_assoc (trans p q) r s)
-  · exact Step.trans_assoc p q (trans r s)
-
-/-- The right path of the pentagon: three associators.
-    `((pq)r)s → (p(qr))s → p((qr)s) → p(q(rs))` -/
-theorem pentagon_right_path {a b c d e : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    Rw (trans (trans (trans p q) r) s)
-       (trans p (trans q (trans r s))) := by
-  apply Rw.tail
-  · apply Rw.tail
-    · apply Rw.tail
-      · exact Rw.refl _
-      · exact Step.trans_congr_left s (Step.trans_assoc p q r)
-    · exact Step.trans_assoc p (trans q r) s
-  · exact Step.trans_congr_right p (Step.trans_assoc q r s)
-
-/-- The `RwEq` given by the left route of the pentagon. -/
-noncomputable def pentagon_coherence {a b c d e : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    RwEq (trans (trans (trans p q) r) s)
-         (trans p (trans q (trans r s))) :=
-  rweq_of_rw (pentagon_left_path p q r s)
-
-/-- The `RwEq` given by the right route of the pentagon. -/
-noncomputable def pentagon_coherence_right {a b c d e : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    RwEq (trans (trans (trans p q) r) s)
-         (trans p (trans q (trans r s))) :=
-  rweq_of_rw (pentagon_right_path p q r s)
-
-/-- The left route of the pentagon followed by the right one backwards. -/
-noncomputable def pentagon_left_right_coherence {a b c d e : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    RwEq (trans (trans (trans p q) r) s)
-         (trans (trans (trans p q) r) s) :=
-  rweq_trans (pentagon_coherence p q r s)
-    (rweq_symm (pentagon_coherence_right p q r s))
-
-/-- The left route again.  The statement doesn't mention `pentagonTrace`. -/
-noncomputable def pentagonTrace_soundness {a b c d e : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    RwEq (trans (trans (trans p q) r) s)
-         (trans p (trans q (trans r s))) :=
-  pentagon_coherence p q r s
-
-/-- Pentagon coherence via the existing library theorem. -/
-noncomputable def pentagon_coherence' {a b c d e : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    RwEq (trans (trans (trans p q) r) s)
-         (trans p (trans q (trans r s))) :=
-  CoherenceDerived.rweq_pentagon_full p q r s
-
-/-! ## Triangle identity trace -/
-
-/-- Labels, written by hand, for the three steps on the two routes of the triangle: two on
-the first route and one on the second.
-
-The triangle identity states:
-```
-  (p⊗I)⊗q  ──α──→  p⊗(I⊗q)
-       |                |
-    ρ⊗id_q          id_p⊗λ
-       |                |
-       p⊗q  ════════  p⊗q
-```
-
-In path algebra:
-1. `(p⬝refl)⬝q → p⬝(refl⬝q)` — associator
-2. `p⬝(refl⬝q) → p⬝q` — left unitor under right congruence
-Or alternatively:
-3. `(p⬝refl)⬝q → p⬝q` — right unitor under left congruence -/
-noncomputable def triangleTrace : CoherenceTraceData :=
-  [ { rule := "trans_assoc"
-      description := "(p⬝refl)⬝q ▷ p⬝(refl⬝q)  [associator]" }
-  , { rule := "trans_refl_left + congr_right"
-      description := "p⬝(refl⬝q) ▷ p⬝q  [left unitor under congr]" }
-  , { rule := "trans_refl_right + congr_left"
-      description := "(p⬝refl)⬝q ▷ p⬝q  [right unitor under congr, alternative]" }
-  ]
-
-theorem triangleTrace_length : triangleTrace.length = 3 := by rfl
-
-/-! ## Triangle identity proofs -/
-
-/-- The top-right path of the triangle: associator then left unitor. -/
-theorem triangle_top_right {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    Rw (trans (trans p (refl b)) q)
-       (trans p q) := by
-  apply Rw.tail
-  · exact rw_of_step (Step.trans_assoc p (refl b) q)
-  · exact Step.trans_congr_right p (Step.trans_refl_left q)
-
-/-- The left path of the triangle: right unitor under left congruence. -/
-theorem triangle_left {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    Rw (trans (trans p (refl b)) q)
-       (trans p q) :=
-  rw_of_step (Step.trans_congr_left q (Step.trans_refl_right p))
-
-/-- The `RwEq` given by the route through the associator. -/
-noncomputable def triangle_coherence {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    RwEq (trans (trans p (refl b)) q)
-         (trans p q) :=
-  rweq_of_rw (triangle_top_right p q)
-
-/-- Triangle coherence via the left route explicitly. -/
-noncomputable def triangle_coherence_left {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    RwEq (trans (trans p (refl b)) q)
-         (trans p q) :=
-  rweq_of_rw (triangle_left p q)
-
-/-- Triangle coherence via the right route explicitly. -/
-noncomputable def triangle_coherence_right {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    RwEq (trans (trans p (refl b)) q)
-         (trans p q) :=
-  rweq_of_rw (triangle_top_right p q)
-
-/-- One route of the triangle followed by the other one backwards. -/
-noncomputable def triangle_left_right_coherence {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    RwEq (trans (trans p (refl b)) q)
-         (trans (trans p (refl b)) q) :=
-  rweq_trans (triangle_coherence_right p q)
-    (rweq_symm (triangle_coherence_left p q))
-
-/-- The route through the associator again.  The statement doesn't mention
-`triangleTrace`. -/
-noncomputable def triangleTrace_soundness {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    RwEq (trans (trans p (refl b)) q)
-         (trans p q) :=
-  triangle_coherence_right p q
-
-/-- Triangle coherence via the existing library theorem. -/
-noncomputable def triangle_coherence' {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    RwEq (trans (trans p (refl b)) q)
-         (trans p q) :=
-  CoherenceDerived.rweq_triangle_full p q
-
-/-! ## Rebracketing longer composites -/
-
-/-- The composite `((pq)r)s` is related to `p(q(rs))`.  This is the common source and target
-of the two routes of the pentagon; the routes themselves are not compared. -/
-noncomputable def coherence_parallel_rweq {a b c d e : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    RwEq (trans (trans (trans p q) r) s)
-         (trans p (trans q (trans r s))) :=
-  CoherenceDerived.rweq_pentagon_full p q r s
-
-/-- For five paths, `((pq)r)(st)` is related to `p(q(r(st)))`. -/
-noncomputable def coherence_5fold {a b c d e f : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e)
-    (t : Path e f) :
-    RwEq (trans (trans (trans p q) r) (trans s t))
-         (trans p (trans q (trans r (trans s t)))) :=
-  PathAlgebraDerived.rweq_trans_four_assoc p q r (trans s t)
-
-/-- The same relation as `coherence_parallel_rweq`.  Despite the name this is a 2-cell: a
-3-cell would compare the two routes of the pentagon, as `pentagonCoherence` in
-`Path/OmegaGroupoid.lean` does. -/
-noncomputable def coherence_3cell_pentagon {a b c d e : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    RwEq (trans (trans (trans p q) r) s)
-         (trans p (trans q (trans r s))) :=
-  coherence_parallel_rweq p q r s
+/-! ## Bracketings and reassociation -/
 
 /-- A bracketing of a composite of paths: a binary tree with paths as leaves. -/
 inductive Bracketing : A → A → Type u
@@ -453,32 +204,6 @@ theorem macLane_coherence_4fold_all {a b c d e : A}
     Reassoc (.node (.node (.leaf p) (.leaf q)) (.node (.leaf r) (.leaf s))) right := by
   simp only [macLane_coherence_any_bracketing]
   exact ⟨rfl, rfl, rfl, rfl⟩
-
-/-! ## Labels for the two routes of the pentagon -/
-
-/-- Labels, written by hand, for the two steps of `pentagon_left_path`. -/
-noncomputable def pentagonLeftTrace : CoherenceTraceData :=
-  [ { rule := "trans_assoc", description := "((pq)r)s → (pq)(rs)" }
-  , { rule := "trans_assoc", description := "(pq)(rs) → p(q(rs))" }
-  ]
-
-/-- Labels, written by hand, for the three steps of `pentagon_right_path`. -/
-noncomputable def pentagonRightTrace : CoherenceTraceData :=
-  [ { rule := "trans_assoc + congr_left", description := "((pq)r)s → (p(qr))s" }
-  , { rule := "trans_assoc", description := "(p(qr))s → p((qr)s)" }
-  , { rule := "trans_assoc + congr_right", description := "p((qr)s) → p(q(rs))" }
-  ]
-
-/-- The first list has two labels. -/
-theorem pentagonLeftTrace_length : pentagonLeftTrace.length = 2 := by rfl
-
-/-- The second list has three labels. -/
-theorem pentagonRightTrace_length : pentagonRightTrace.length = 3 := by rfl
-
-/-- The two lists have five labels together.  This counts labels only; that both routes end
-at `p(q(rs))` is in the types of `pentagon_left_path` and `pentagon_right_path`. -/
-theorem pentagonTraces_agree : pentagonLeftTrace.length + pentagonRightTrace.length = 5 := by
-  rfl
 
 end CoherenceTrace
 end Path

@@ -104,7 +104,7 @@ import ComputationalPaths.Path.Topology.SheafificationPaths
 import ComputationalPaths.Path.Topology.SpinGeometry
 import ComputationalPaths.Path.Topology.StableModelCategories
 import ComputationalPaths.Path.Topology.StacksAndGerbes
-import ComputationalPaths.Path.Topology.StratifiedSpace
+import ComputationalPaths.Path.Topology.Perversity
 import ComputationalPaths.Path.Topology.StringTopology
 import ComputationalPaths.Path.Topology.SurgeryTheory
 import ComputationalPaths.Path.Topology.TQFTPaths
