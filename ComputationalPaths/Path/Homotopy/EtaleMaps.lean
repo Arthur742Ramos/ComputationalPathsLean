@@ -1,50 +1,32 @@
 /-
-# Étale Cohomology Basics
+# Étale ring maps
 
-This module formalizes the foundations of étale cohomology in the
-computational paths framework. We define étale maps, the étale site,
-sheaves on the étale site, étale cohomology groups, and the comparison
-with singular cohomology.
+A ring map is étale when it is smooth, unramified and of finite presentation.  Smooth and
+unramified are the infinitesimal lifting conditions: lifts through a square-zero extension
+exist, and there is at most one.  Finiteness is finite presentation (`FinitePresentation`):
+finitely many generators and finitely many relations.  Finite type alone would not be
+enough over a ring that is not noetherian.
 
-## Mathematical Background
+## Main results
 
-Étale cohomology, introduced by Grothendieck, is an algebraic substitute
-for singular cohomology that works over arbitrary base fields:
+| Name | Statement |
+|------|-----------|
+| `IsSmooth.comp`, `IsUnramified.comp`, `FinitePresentation.comp` | closure under composition |
+| `etaleId`, `etale_comp_is_etale` | identities and composites are étale |
+| `etaleFst`, `fstProj_not_injective` | the projection `ℤ × ℤ → ℤ` is étale and not an isomorphism |
+| `dual_not_unramified` | the dual numbers `ℤ → ℤ[ε]` are ramified |
+| `constantSheaf` | functions to `A` form a sheaf on types |
+| `TypeSheaf.sections_empty` | a sheaf has one section over the empty type |
+| `constant_int_not_sheaf` | so the constant presheaf `ℤ` is not a sheaf |
 
-1. **Étale maps**: smooth, unramified morphisms of finite presentation
-2. **Étale site**: the category of étale maps over X with the étale topology
-3. **Sheaves**: functors on the étale site satisfying descent
-4. **Étale cohomology**: derived functors of global sections
-5. **Comparison**: for varieties over ℂ, étale ≅ singular (with finite coefficients)
-
-## Key Results
-
-| Definition/Theorem | Description |
-|-------------------|-------------|
-| `EtaleMap` | Étale morphism data |
-| `EtaleSite` | The étale site of a scheme |
-| `EtaleSheaf` | Sheaf on the étale site |
-| `EtaleCohomology` | Étale cohomology groups |
-| `ComparisonTheorem` | Étale vs singular cohomology |
-| `etaleId`, `etale_comp_is_etale` | Identities and composites are étale |
-| `dual_not_unramified` | The dual numbers `ℤ → ℤ[ε]` are ramified |
-| `constantSheaf` | Functions to `A` form a sheaf |
-| `EtaleSheaf.sections_empty` | A sheaf has one section over the empty type, so a constant presheaf is not a sheaf |
-
-Smooth and unramified are the infinitesimal lifting conditions: lifts through a square-zero
-extension exist, and there is at most one.  Finiteness is finite presentation
-(`FinitePresentation`): finitely many generators and finitely many relations.  Finite type
-alone would not be enough over a ring that is not noetherian.
-
-The sheaves here are sheaves on types with jointly surjective families as covers.  They are
-not linked to the étale maps of rings, and the cohomology, comparison and base change
-records are interfaces.
+The last section treats sheaves on types, with jointly surjective families as covers.  They
+are not linked to the étale maps of rings, and no étale site or étale cohomology is
+constructed here.
 
 ## References
 
-- Milne, "Étale Cohomology"
-- SGA 4, "Théorie des Topos et Cohomologie Étale"
-- Grothendieck, "Sur quelques points d'algèbre homologique"
+- Milne, "Étale Cohomology", Chapter I
+- SGA 1, Exposés I–III
 -/
 
 import ComputationalPaths.Path.Basic
@@ -55,14 +37,11 @@ import Mathlib.Tactic.Ring
 namespace ComputationalPaths
 namespace Path
 namespace Homotopy
-namespace EtaleCohomology
+namespace EtaleMaps
 
 universe u
 
-/-! ## Rings and Algebras
-
-We need ring/algebra data to define étale maps.
--/
+/-! ## Rings and Algebras -/
 
 /-- Commutative ring data. -/
 structure CRingData (R : Type u) where
@@ -155,12 +134,6 @@ def IsUnramified {R S : Type u} {RR : CRingData R} {RS : CRingData S} (f : AlgHo
   ∀ (B C : Type u) (RB : CRingData B) (RC : CRingData C) (q : AlgHom RB RC),
     SquareZero q → ∀ (g : AlgHom RR RB) (h : AlgHom RS RC) (l l' : AlgHom RS RB),
       IsLift f q g h l → IsLift f q g h l' → l = l'
-
-/-- The list `gens` generates `S` as an algebra over the image of `f`. -/
-def Generates {R S : Type u} {RR : CRingData R} {RS : CRingData S} (f : AlgHom RR RS)
-    (gens : List S) : Prop :=
-  ∀ P : S → Prop, (∀ r, P (f.toFun r)) → (∀ s, s ∈ gens → P s) →
-    (∀ a b, P a → P b → P (RS.add a b)) → (∀ a b, P a → P b → P (RS.mul a b)) → ∀ s, P s
 
 /-- Polynomial expressions with coefficients in `R` and variables in `G`. -/
 inductive AlgTerm (R : Type u) (G : Type) : Type u where
@@ -322,10 +295,6 @@ structure EtaleMap where
   smooth : IsSmooth map
   /-- Unramifiedness. -/
   unramified : IsUnramified map
-  /-- Generators of the target. -/
-  generators : List targetRing
-  /-- The generators generate. -/
-  finite_type : Generates map generators
   /-- The map is of finite presentation. -/
   presentation : FinitePresentation map
 
@@ -339,8 +308,6 @@ def etaleId (R : Type u) (RR : CRingData R) : EtaleMap where
   smooth := fun _ _ _ _ _ _ g _ hg => ⟨g, fun _ => rfl, hg⟩
   unramified := fun _ _ _ _ _ _ _ _ _ _ hl hl' =>
     AlgHom.ext fun s => (hl.left s).trans (hl'.left s).symm
-  generators := []
-  finite_type := fun _ hf _ _ _ s => hf s
   presentation := .id RR
 
 /-- Composites of smooth maps are smooth. -/
@@ -364,27 +331,10 @@ theorem IsUnramified.comp {R S T : Type u} {RR : CRingData R} {RS : CRingData S}
   rw [e]
   rfl
 
-/-- Composites of maps of finite type are of finite type. -/
-theorem Generates.comp {R S T : Type u} {RR : CRingData R} {RS : CRingData S}
-    {RT : CRingData T} {f : AlgHom RR RS} {g : AlgHom RS RT} {l : List S} {m : List T}
-    (hg : Generates g m) (hf : Generates f l) :
-    Generates (g.comp f) (l.map g.toFun ++ m) := by
-  intro P hP hgens hadd hmul
-  refine hg P (hf (fun s => P (g.toFun s)) hP (fun s hs => ?_) (fun a b ha hb => ?_)
-    fun a b ha hb => ?_) (fun s hs => hgens s (List.mem_append_right _ hs)) hadd hmul
-  · exact hgens _ (List.mem_append_left _ (List.mem_map_of_mem hs))
-  · show P (g.toFun (RS.add a b))
-    rw [g.map_add]
-    exact hadd _ _ ha hb
-  · show P (g.toFun (RS.mul a b))
-    rw [g.map_mul]
-    exact hmul _ _ ha hb
-
 /-- Composites of étale maps are étale. -/
 noncomputable def etale_comp_is_etale {R S T : Type u} (RR : CRingData R) (RS : CRingData S)
     (RT : CRingData T) (f : AlgHom RR RS) (g : AlgHom RS RT)
     (hf : IsSmooth f ∧ IsUnramified f) (hg : IsSmooth g ∧ IsUnramified g)
-    (l : List S) (m : List T) (hl : Generates f l) (hm : Generates g m)
     (P : FinitePresentation f) (Q : FinitePresentation g) : EtaleMap where
   sourceRing := R
   targetRing := T
@@ -393,8 +343,6 @@ noncomputable def etale_comp_is_etale {R S T : Type u} (RR : CRingData R) (RS : 
   map := g.comp f
   smooth := hg.1.comp hf.1
   unramified := hg.2.comp hf.2
-  generators := l.map g.toFun ++ m
-  finite_type := hm.comp hl
   presentation := Q.comp P
 
 /-- Two lifts along an étale map agree, as a computational path. -/
@@ -472,58 +420,126 @@ theorem dual_not_unramified : ¬ IsUnramified dualInclusion := by
     _root_.congrArg (fun k : AlgHom dualRing dualRing => k.toFun ((0 : Int), (1 : Int))) e
   exact absurd e' (by decide)
 
-/-! ## Étale Site -/
+/-! ### An étale map that is not an isomorphism -/
 
-/-- A scheme (abstract data). -/
-structure SchemeData where
-  /-- The underlying topological space (set of points). -/
-  points : Type u
-  /-- The structure sheaf ring at each point. -/
-  localRing : points → Type u
-  /-- Ring structure at each point. -/
-  localRingStr : (p : points) → CRingData (localRing p)
+/-- In a ring, `x + x = x` forces `x = 0`. -/
+theorem CRingData.eq_zero_of_add_self {R : Type u} (RR : CRingData R) {x : R}
+    (h : RR.add x x = x) : x = RR.zero :=
+  calc x = RR.add x RR.zero := (RR.add_zero x).symm
+    _ = RR.add x (RR.add x (RR.neg x)) := by rw [RR.add_neg]
+    _ = RR.add (RR.add x x) (RR.neg x) := (RR.add_assoc _ _ _).symm
+    _ = RR.zero := by rw [h, RR.add_neg]
 
-/-- An étale cover of a scheme: a family of étale maps that jointly surject. -/
-structure EtaleCover.{u_1, u_2} (X : SchemeData.{u_1}) where
-  /-- Index set for the cover. -/
-  index : Type u
-  /-- Each cover element gives an étale map to X. -/
-  maps : index → EtaleMap.{u_2}
-  /-- The points of each member. -/
-  pointsOver : index → Type u
-  /-- The map on points. -/
-  proj : (i : index) → pointsOver i → X.points
-  /-- The members are jointly surjective. -/
-  surjective : ∀ p : X.points, ∃ i v, proj i v = p
+/-- Multiplication by zero. -/
+theorem CRingData.mul_zero {R : Type u} (RR : CRingData R) (a : R) :
+    RR.mul a RR.zero = RR.zero :=
+  RR.eq_zero_of_add_self (by rw [← RR.distrib, RR.add_zero])
 
-/-- The étale site of a scheme X. -/
-structure EtaleSite (X : SchemeData) where
-  /-- Objects: étale maps to X. -/
-  objects : Type u
-  /-- Morphisms between étale maps. -/
-  morphisms : objects → objects → Type u
-  /-- Identity morphism. -/
-  id : (a : objects) → morphisms a a
-  /-- Composition. -/
-  comp : {a b c : objects} → morphisms a b → morphisms b c → morphisms a c
-  /-- Left identity. -/
-  id_comp : {a b : objects} → (f : morphisms a b) → Path (comp (id a) f) f
-  /-- Right identity. -/
-  comp_id : {a b : objects} → (f : morphisms a b) → Path (comp f (id b)) f
-  /-- Associativity. -/
-  assoc : {a b c d : objects} → (f : morphisms a b) → (g : morphisms b c) →
-    (h : morphisms c d) → Path (comp (comp f g) h) (comp f (comp g h))
-  /-- Coverings. -/
-  coverings : objects → Type u
+/-- Homomorphisms preserve zero. -/
+theorem AlgHom.map_zero {R S : Type u} {RR : CRingData R} {RS : CRingData S}
+    (f : AlgHom RR RS) : f.toFun RR.zero = RS.zero :=
+  RS.eq_zero_of_add_self (by rw [← f.map_add, RR.add_zero])
 
-/-! ## Sheaves on the Étale Site -/
+/-- The product ring `ℤ × ℤ`. -/
+def prodRing : CRingData (Int × Int) where
+  zero := (0, 0)
+  one := (1, 1)
+  add := fun x y => (x.1 + y.1, x.2 + y.2)
+  mul := fun x y => (x.1 * y.1, x.2 * y.2)
+  neg := fun x => (-x.1, -x.2)
+  add_assoc := fun _ _ _ => Prod.ext (Int.add_assoc _ _ _) (Int.add_assoc _ _ _)
+  add_comm := fun _ _ => Prod.ext (Int.add_comm _ _) (Int.add_comm _ _)
+  add_zero := fun _ => Prod.ext (Int.add_zero _) (Int.add_zero _)
+  add_neg := fun _ => Prod.ext (Int.add_right_neg _) (Int.add_right_neg _)
+  mul_assoc := fun _ _ _ => Prod.ext (Int.mul_assoc _ _ _) (Int.mul_assoc _ _ _)
+  mul_comm := fun _ _ => Prod.ext (Int.mul_comm _ _) (Int.mul_comm _ _)
+  mul_one := fun _ => Prod.ext (Int.mul_one _) (Int.mul_one _)
+  distrib := fun _ _ _ => Prod.ext (Int.mul_add _ _ _) (Int.mul_add _ _ _)
 
-/-- A presheaf on the étale site. -/
-structure EtalePresheaf (X : SchemeData) where
-  /-- Sections over each étale open. -/
-  sections : (U : Type u) → Type u
-  /-- Restriction maps. -/
-  restrict : {U V : Type u} → (V → U) → sections U → sections V
+/-- The first projection `ℤ × ℤ → ℤ`. -/
+def fstProj : AlgHom prodRing intRing where
+  toFun := fun x => x.1
+  map_one := rfl
+  map_add := fun _ _ => rfl
+  map_mul := fun _ _ => rfl
+
+/-- The first projection is not injective, so it is not an isomorphism. -/
+theorem fstProj_not_injective : ¬ Function.Injective fstProj.toFun := by
+  intro h
+  have e : ((0 : Int), (0 : Int)) = (0, 1) := h rfl
+  exact absurd e (by decide)
+
+/-- A homomorphism from `ℤ × ℤ` that kills the idempotent `(0, 1)` factors through the
+first projection. -/
+def fstFactor {T : Type} {RT : CRingData T} (g : AlgHom prodRing RT)
+    (he : g.toFun ((0 : Int), (1 : Int)) = RT.zero) : AlgHom intRing RT where
+  toFun := fun n => g.toFun (n, (0 : Int))
+  map_one := by
+    have e : ((1 : Int), (1 : Int)) = prodRing.add (1, 0) (0, 1) := rfl
+    have h : g.toFun ((1 : Int), (1 : Int)) = RT.one := g.map_one
+    rw [e, g.map_add, he, RT.add_zero] at h
+    exact h
+  map_add := fun a b => g.map_add (a, (0 : Int)) (b, (0 : Int))
+  map_mul := fun a b => g.map_mul (a, (0 : Int)) (b, (0 : Int))
+
+/-- The factorisation composed with the projection is the original map. -/
+theorem fstFactor_fstProj {T : Type} {RT : CRingData T} (g : AlgHom prodRing RT)
+    (he : g.toFun ((0 : Int), (1 : Int)) = RT.zero) (r : Int × Int) :
+    (fstFactor g he).toFun (fstProj.toFun r) = g.toFun r := by
+  have e₁ : r = prodRing.add (r.1, 0) (prodRing.mul (0, r.2) (0, 1)) :=
+    Prod.ext (show r.1 = r.1 + 0 * 0 by omega) (show r.2 = 0 + r.2 * 1 by omega)
+  have h := _root_.congrArg g.toFun e₁
+  rw [g.map_add, g.map_mul, he, RT.mul_zero, RT.add_zero] at h
+  exact h.symm
+
+/-- The projection is smooth: the image of `(0, 1)` is an idempotent in the kernel of a
+square-zero extension, hence zero. -/
+theorem fstProj_smooth : IsSmooth fstProj := by
+  intro B C RB RC q hq g h sq
+  have he : g.toFun ((0 : Int), (1 : Int)) = RB.zero := by
+    have hqe : q.toFun (g.toFun ((0 : Int), (1 : Int))) = RC.zero :=
+      (sq _).trans h.map_zero
+    have hidem : prodRing.mul ((0 : Int), (1 : Int)) (0, 1) = (0, 1) := rfl
+    have h2 := hq.square_zero _ _ hqe hqe
+    rwa [← g.map_mul, hidem] at h2
+  exact ⟨fstFactor g he, fstFactor_fstProj g he, fun s => sq (s, (0 : Int))⟩
+
+/-- A surjective ring map is unramified. -/
+theorem IsUnramified.of_surjective {R S : Type u} {RR : CRingData R} {RS : CRingData S}
+    {f : AlgHom RR RS} (hf : Function.Surjective f.toFun) : IsUnramified f := by
+  intro B C RB RC q _ g h l l' hl hl'
+  refine AlgHom.ext fun s => ?_
+  obtain ⟨r, rfl⟩ := hf s
+  exact (hl.left r).trans (hl'.left r).symm
+
+/-- The projection is finitely presented: no generators and the relation `(0, 1) = 0`. -/
+def fstPresentation : FinitePresentation fstProj where
+  Gen := Empty
+  names := []
+  names_complete := fun x => x.elim
+  val := fun x => x.elim
+  generates := fun s => ⟨.coeff (s, (0 : Int)), rfl⟩
+  rels := [(.coeff ((0 : Int), (1 : Int)), .coeff ((0 : Int), (0 : Int)))]
+  rels_hold := fun r hr => by
+    obtain rfl := List.mem_singleton.mp hr
+    rfl
+  extend := fun T RT g v hv => by
+    have he : g.toFun ((0 : Int), (1 : Int)) = RT.zero :=
+      (hv _ (List.mem_singleton.mpr rfl)).trans g.map_zero
+    exact ⟨fstFactor g he, fstFactor_fstProj g he, fun x => x.elim⟩
+
+/-- The projection `ℤ × ℤ → ℤ` is étale. -/
+def etaleFst : EtaleMap.{0} where
+  sourceRing := Int × Int
+  targetRing := Int
+  sourceStr := prodRing
+  targetStr := intRing
+  map := fstProj
+  smooth := fstProj_smooth
+  unramified := IsUnramified.of_surjective fun n => ⟨(n, (0 : Int)), rfl⟩
+  presentation := fstPresentation
+
+/-! ## Sheaves on types -/
 
 /-- An abelian group (data). -/
 structure AbelianGroupData (A : Type u) where
@@ -546,9 +562,9 @@ structure AbelianGroupData (A : Type u) where
 def JointlySurjective {ι U : Type u} {V : ι → Type u} (f : (i : ι) → V i → U) : Prop :=
   ∀ x, ∃ i v, f i v = x
 
-/-- An étale sheaf of abelian groups. -/
-structure EtaleSheaf (X : SchemeData) where
-  /-- Sections over each object of the étale site. -/
+/-- A sheaf of abelian groups on types. -/
+structure TypeSheaf where
+  /-- Sections over each type. -/
   sections : (U : Type u) → Type u
   /-- Group structure on sections. -/
   groupStr : (U : Type u) → AbelianGroupData (sections U)
@@ -576,8 +592,7 @@ structure EtaleSheaf (X : SchemeData) where
     ∃ t, ∀ i, restrict (f i) t = s i
 
 /-- The constant sheaf with value A.  Its sections are functions to A. -/
-def constantSheaf (X : SchemeData) (A : Type u) (AG : AbelianGroupData A) :
-    EtaleSheaf X where
+def constantSheaf (A : Type u) (AG : AbelianGroupData A) : TypeSheaf.{u} where
   sections := fun U => U → A
   groupStr := fun U =>
     { zero := fun _ => AG.zero
@@ -601,18 +616,18 @@ def constantSheaf (X : SchemeData) (A : Type u) (AG : AbelianGroupData A) :
       fun _ => (hf (f i v)).choose_spec.choose_spec) PUnit.unit
 
 /-- A sheaf has only one section over the empty type. -/
-theorem EtaleSheaf.sections_empty {X : SchemeData} (F : EtaleSheaf X)
+theorem TypeSheaf.sections_empty (F : TypeSheaf.{u})
     (s t : F.sections PEmpty) : s = t :=
   F.locality (ι := PEmpty) (V := fun _ => PEmpty) (fun _ x => x) (fun x => x.elim) s t
     fun i => i.elim
 
 /-- The computational path between two sections over the empty type. -/
-noncomputable def EtaleSheaf.sections_empty_path {X : SchemeData} (F : EtaleSheaf X)
+noncomputable def TypeSheaf.sections_empty_path (F : TypeSheaf.{u})
     (s t : F.sections PEmpty) : Path s t :=
   Path.stepChain (F.sections_empty s t)
 
 /-- The presheaf with the integers as sections over every type is not a sheaf. -/
-theorem constant_int_not_sheaf (X : SchemeData) (F : EtaleSheaf X) :
+theorem constant_int_not_sheaf (F : TypeSheaf.{0}) :
     F.sections ≠ fun _ => Int := by
   intro h
   have key : ∀ T : Type, T = Int → ¬ ∀ s t : T, s = t := by
@@ -620,150 +635,7 @@ theorem constant_int_not_sheaf (X : SchemeData) (F : EtaleSheaf X) :
     exact absurd (h' 0 1) (by decide)
   exact key _ (congrFun h PEmpty) F.sections_empty
 
-/-! ## Étale Cohomology Groups -/
-
-/-- Étale cohomology groups H^n_ét(X, F). -/
-structure EtaleCohomologyGroups (X : SchemeData) (F : EtaleSheaf X) where
-  /-- The cohomology group in degree n. -/
-  group : Nat → Type u
-  /-- Group structure at each degree. -/
-  groupStr : (n : Nat) → AbelianGroupData (group n)
-  /-- H⁰ = global sections. -/
-  h0_is_global : group 0 → F.sections X.points
-  /-- Global sections → H⁰. -/
-  global_to_h0 : F.sections X.points → group 0
-  /-- Round trip on H⁰. -/
-  h0_left : ∀ x, Path (global_to_h0 (h0_is_global x)) x
-  /-- Round trip on global sections. -/
-  h0_right : ∀ s, Path (h0_is_global (global_to_h0 s)) s
-
-/-- Long exact sequence in étale cohomology from a short exact sequence of sheaves. -/
-structure EtaleLES.{u_1, u_2, u_3, u_4} (X : SchemeData.{u_1}) where
-  /-- Sheaf F'. -/
-  sheafF' : EtaleSheaf X
-  /-- Sheaf F. -/
-  sheafF : EtaleSheaf X
-  /-- Sheaf F''. -/
-  sheafF'' : EtaleSheaf X
-  /-- Cohomology of each sheaf. -/
-  cohomF' : EtaleCohomologyGroups.{u_2, _} X sheafF'
-  cohomF : EtaleCohomologyGroups.{u_3, _} X sheafF
-  cohomF'' : EtaleCohomologyGroups.{u_4, _} X sheafF''
-  /-- Connecting homomorphism. -/
-  connecting : (n : Nat) → cohomF''.group n → cohomF'.group (n + 1)
-  /-- The map induced by F' → F. -/
-  include' : (n : Nat) → cohomF'.group n → cohomF.group n
-  /-- The map induced by F → F''. -/
-  project : (n : Nat) → cohomF.group n → cohomF''.group n
-  /-- The three maps are homomorphisms. -/
-  connecting_add : ∀ n a b, connecting n ((cohomF''.groupStr n).add a b) =
-    (cohomF'.groupStr (n + 1)).add (connecting n a) (connecting n b)
-  include_add : ∀ n a b, include' n ((cohomF'.groupStr n).add a b) =
-    (cohomF.groupStr n).add (include' n a) (include' n b)
-  project_add : ∀ n a b, project n ((cohomF.groupStr n).add a b) =
-    (cohomF''.groupStr n).add (project n a) (project n b)
-  /-- Exactness at H^n(F). -/
-  exact_middle : ∀ n y, project n y = (cohomF''.groupStr n).zero ↔ ∃ x, include' n x = y
-  /-- Exactness at H^n(F''). -/
-  exact_right : ∀ n z, connecting n z = (cohomF'.groupStr (n + 1)).zero ↔
-    ∃ y, project n y = z
-  /-- Exactness at H^(n+1)(F'). -/
-  exact_left : ∀ n x, include' (n + 1) x = (cohomF.groupStr (n + 1)).zero ↔
-    ∃ z, connecting n z = x
-
-/-! ## Comparison with Singular Cohomology -/
-
-/-- Singular cohomology data (for complex varieties). -/
-structure SingularCohomologyData where
-  /-- The space. -/
-  space : Type u
-  /-- Cohomology groups. -/
-  group : Nat → Type u
-  /-- Group structure. -/
-  groupStr : (n : Nat) → AbelianGroupData (group n)
-
-/-- Comparison theorem (Artin): for a smooth variety over ℂ with finite
-    coefficients, H^n_ét(X, ℤ/l) ≅ H^n_sing(X(ℂ), ℤ/l). -/
-structure ComparisonTheorem.{u_1, u_2, u_3} where
-  /-- The scheme. -/
-  scheme : SchemeData.{u_1}
-  /-- The étale sheaf (constant with finite coefficients). -/
-  etaleSheaf : EtaleSheaf scheme
-  /-- Étale cohomology. -/
-  etaleCohom : EtaleCohomologyGroups.{u_2, _} scheme etaleSheaf
-  /-- Singular cohomology. -/
-  singularCohom : SingularCohomologyData.{u_3}
-  /-- The comparison map. -/
-  compare : (n : Nat) → etaleCohom.group n → singularCohom.group n
-  /-- The inverse. -/
-  compareInv : (n : Nat) → singularCohom.group n → etaleCohom.group n
-  /-- Round-trip (Path-witnessed). -/
-  left_inv : (n : Nat) → ∀ x, Path (compareInv n (compare n x)) x
-  /-- Round-trip (Path-witnessed). -/
-  right_inv : (n : Nat) → ∀ y, Path (compare n (compareInv n y)) y
-
-/-! ## Proper Base Change -/
-
-/-- Proper base change theorem: for a proper morphism f : X → S and a
-    torsion sheaf F, the base change map is an isomorphism. -/
-structure ProperBaseChange.{u_1, u_2, u_3, u_4} where
-  /-- Base scheme S. -/
-  base : SchemeData.{u_1}
-  /-- Total scheme X. -/
-  total : SchemeData.{u_2}
-  /-- The morphism f : X → S on points. -/
-  map : total.points → base.points
-  /-- The torsion sheaf F on X. -/
-  sheaf : EtaleSheaf.{u_3, _} total
-  /-- Higher direct images R^q f_* F. -/
-  higherDirectImage : (q : Nat) → EtaleSheaf.{u_4, _} base
-  /-- The stalk of R^q f_* F at a point of S. -/
-  stalk : Nat → base.points → Type u
-  /-- The cohomology of F on the fibre over a point of S. -/
-  fibreCohomology : Nat → base.points → Type u
-  /-- The base change map. -/
-  baseChange : (q : Nat) → (s : base.points) → stalk q s → fibreCohomology q s
-  /-- The inverse of the base change map. -/
-  baseChangeInv : (q : Nat) → (s : base.points) → fibreCohomology q s → stalk q s
-  /-- Round trip on the stalk. -/
-  left_inv : ∀ q s x, Path (baseChangeInv q s (baseChange q s x)) x
-  /-- Round trip on the cohomology of the fibre. -/
-  right_inv : ∀ q s y, Path (baseChange q s (baseChangeInv q s y)) y
-
-/-- Proper base change: every class on a fibre comes from exactly one element of the
-stalk. -/
-theorem proper_base_change (P : ProperBaseChange) (q : Nat) (s : P.base.points)
-    (y : P.fibreCohomology q s) :
-    ∃ x, P.baseChange q s x = y ∧ ∀ x', P.baseChange q s x' = y → x' = x := by
-  refine ⟨P.baseChangeInv q s y, (P.right_inv q s y).toEq, fun x' h => ?_⟩
-  rw [← h]
-  exact (P.left_inv q s x').toEq.symm
-
-/-! ## Galois Cohomology Connection -/
-
-/-- For a field k, H^n_ét(Spec k, F) = H^n(Gal(k̄/k), F(k̄)). -/
-structure GaloisCohomology where
-  /-- The field (as a ring). -/
-  field : Type u
-  fieldStr : CRingData field
-  /-- The absolute Galois group. -/
-  galoisGroup : Type u
-  /-- Group multiplication. -/
-  galMul : galoisGroup → galoisGroup → galoisGroup
-  /-- Étale cohomology of Spec k. -/
-  etaleCohom : (n : Nat) → Type u
-  /-- Galois cohomology. -/
-  galCohom : (n : Nat) → Type u
-  /-- The comparison isomorphism. -/
-  compare : (n : Nat) → etaleCohom n → galCohom n
-  /-- Inverse. -/
-  compareInv : (n : Nat) → galCohom n → etaleCohom n
-  /-- Path-witnessed round-trip. -/
-  left_inv : (n : Nat) → ∀ x, Path (compareInv n (compare n x)) x
-  /-- Path-witnessed round-trip. -/
-  right_inv : (n : Nat) → ∀ y, Path (compare n (compareInv n y)) y
-
-end EtaleCohomology
+end EtaleMaps
 end Homotopy
 end Path
 end ComputationalPaths

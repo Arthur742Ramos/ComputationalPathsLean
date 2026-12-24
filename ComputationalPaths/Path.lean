@@ -285,7 +285,7 @@ import ComputationalPaths.Path.Homotopy.CobordismTheory
 import ComputationalPaths.Path.Homotopy.CobordismComputation
 import ComputationalPaths.Path.Algebra.SteenrodAlgebra
 import ComputationalPaths.Path.Homotopy.SurgeryTheory
-import ComputationalPaths.Path.Homotopy.EtaleCohomology
+import ComputationalPaths.Path.Homotopy.EtaleMaps
 import ComputationalPaths.Path.Homotopy.FloerHomotopy
 import ComputationalPaths.Path.Category.EnrichedCategory
 import ComputationalPaths.Path.Category.KanExtension
