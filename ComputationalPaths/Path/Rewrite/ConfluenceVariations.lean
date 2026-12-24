@@ -1,70 +1,38 @@
 /-
 # Confluence Variations for Computational Paths
 
-This module develops variations on confluence: ground confluence, confluence
-modulo an equivalence, commutation of relations, and orthogonal systems.
+This module develops variations on confluence for an abstract relation: ground
+confluence, confluence modulo an equivalence, commutation of two relations, and
+deterministic systems.  The reflexive-transitive closure `RTC'`, `Confluent`,
+`LocallyConfluent` and `IsNF` come from `Rewrite/DiamondProperties.lean`, which
+also has Newman's lemma.
 
-## Main Results
+## Main results
 
-- Ground confluence and its relation to general confluence (proved!)
-- Confluence modulo an equivalence relation (proved!)
-- Commutation lemmas: single-step → multi-step (proved!)
-- Deterministic/orthogonal systems are confluent (proved!)
-- Newman's lemma variant (proved!)
-- Path-level RwEq consequences (proved!)
+- `ground_confluent_of_unique_nf`: a normal form function gives ground confluence
+- `confluent_modulo_id_iff`: confluence modulo equality is confluence
+- `commute1_strip`, `commute1_imp_strong`: one-step commutation gives many-step
+  commutation
+- `hindley_rosen`: the union of two confluent relations that commute is confluent
+- `det_confluent`: a deterministic system is confluent
+- `r_peaks_s_joinable`: peaks of a subrelation of a confluent relation can be joined
 
 ## References
 
 - Huet, "Confluent Reductions" (1980)
 - Jouannaud & Kirchner, "Completion of a Set of Rules Modulo" (1986)
-- Terese, "Term Rewriting Systems" (2003), Chapters 2, 9, 14
+- Terese, "Term Rewriting Systems" (2003), Chapters 1, 2, 14
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.Rw
-import ComputationalPaths.Path.Rewrite.Confluence
+import ComputationalPaths.Path.Rewrite.DiamondProperties
 
 namespace ComputationalPaths.Path.Rewrite.ConfluenceVariations
 
 open ComputationalPaths.Path
+open ComputationalPaths.Path.Rewrite.DiamondProperties
 
-universe u v
-
-/-! ## Abstract Reflexive-Transitive Closure (local) -/
-
-inductive RTC {α : Type u} (R : α → α → Prop) : α → α → Prop
-  | refl (a : α) : RTC R a a
-  | step {a b c : α} : R a b → RTC R b c → RTC R a c
-
-namespace RTC
-
-variable {α : Type u} {R : α → α → Prop}
-
-theorem single {a b : α} (h : R a b) : RTC R a b := .step h (.refl b)
-
-theorem trans {a b c : α} (h₁ : RTC R a b) (h₂ : RTC R b c) : RTC R a c := by
-  induction h₁ with
-  | refl => exact h₂
-  | step s _ ih => exact .step s (ih h₂)
-
-theorem cases_head {a b : α} (h : RTC R a b) :
-    (a = b) ∨ (∃ c, R a c ∧ RTC R c b) := by
-  cases h with
-  | refl => left; rfl
-  | step s rest => right; exact ⟨_, s, rest⟩
-
-end RTC
-
-/-! ## Abstract Properties -/
-
-section Defs
-variable {α : Type u} (R : α → α → Prop)
-
-noncomputable def Confluent : Prop := ∀ a b c, RTC R a b → RTC R a c → ∃ d, RTC R b d ∧ RTC R c d
-noncomputable def LocallyConfluent : Prop := ∀ a b c, R a b → R a c → ∃ d, RTC R b d ∧ RTC R c d
-noncomputable def IsNF (a : α) : Prop := ∀ b, ¬ R a b
-
-end Defs
+universe u
 
 /-! ## Ground Confluence -/
 
@@ -74,18 +42,12 @@ variable {α : Type u} {R : α → α → Prop}
 
 /-- Ground confluence: confluence restricted to a subset. -/
 noncomputable def GroundConfluent (P : α → Prop) : Prop :=
-  ∀ a b c, P a → RTC R a b → RTC R a c → ∃ d, RTC R b d ∧ RTC R c d
+  ∀ a b c, P a → RTC' R a b → RTC' R a c → ∃ d, RTC' R b d ∧ RTC' R c d
 
 /-- Full confluence implies ground confluence for any predicate. -/
 theorem confluent_imp_ground (hC : Confluent R) (P : α → Prop) :
     GroundConfluent (R := R) P :=
   fun a b c _ hab hac => hC a b c hab hac
-
-/-- Ground confluence for ⊤ is full confluence. -/
-theorem ground_top_iff_confluent :
-    GroundConfluent (R := R) (fun _ => True) ↔ Confluent R :=
-  ⟨fun h a b c hab hac => h a b c True.intro hab hac,
-   fun h => confluent_imp_ground h _⟩
 
 /-- Ground confluence is monotone. -/
 theorem ground_confluent_mono {P Q : α → Prop} (hPQ : ∀ a, Q a → P a)
@@ -95,15 +57,15 @@ theorem ground_confluent_mono {P Q : α → Prop} (hPQ : ∀ a, Q a → P a)
 /-- Ground confluence with a unique normal form function. -/
 theorem ground_confluent_of_unique_nf {P : α → Prop}
     (nf : α → α)
-    (hnf_reach : ∀ a, P a → RTC R a (nf a))
+    (hnf_reach : ∀ a, P a → RTC' R a (nf a))
     (hnf_preserved : ∀ a b, P a → R a b → P b)
-    (hnf_eq : ∀ a b, P a → RTC R a b → nf a = nf b) :
+    (hnf_eq : ∀ a b, P a → RTC' R a b → nf a = nf b) :
     GroundConfluent (R := R) P := by
   intro a b c hpa hab hac
   -- Show P is preserved by RTC
-  have rtc_pres : ∀ x y, P x → RTC R x y → P y := by
+  have rtc_pres : ∀ x y, P x → RTC' R x y → P y := by
     intro x y hpx hxy; induction hxy with
-    | refl => exact hpx
+    | refl' => exact hpx
     | step s _ ih => exact ih (hnf_preserved _ _ hpx s)
   have hpb := rtc_pres a b hpa hab
   have hpc := rtc_pres a c hpa hac
@@ -147,8 +109,8 @@ variable (R E : α → α → Prop)
 
 /-- Confluence modulo E: peaks can be closed up to E-equivalence. -/
 noncomputable def ConfluentModulo : Prop :=
-  ∀ a b c, RTC R a b → RTC R a c →
-    ∃ b' c', RTC R b b' ∧ RTC R c c' ∧ EquivClosure E b' c'
+  ∀ a b c, RTC' R a b → RTC' R a c →
+    ∃ b' c', RTC' R b b' ∧ RTC' R c c' ∧ EquivClosure E b' c'
 
 /-- Standard confluence implies confluence modulo any E. -/
 theorem confluent_imp_confluent_modulo (hC : Confluent R) :
@@ -186,43 +148,7 @@ theorem confluent_modulo_mono {E₁ E₂ : α → α → Prop}
 
 end ConfluenceModulo
 
-/-! ## Newman's Lemma (local variant) -/
-
-section Newman
-
-variable {α : Type u} {R : α → α → Prop}
-
-/-- Newman's Lemma: termination + local confluence → confluence. -/
-theorem newman_lemma
-    (wf : WellFounded (fun y x => R x y))
-    (lc : LocallyConfluent R) : Confluent R := by
-  intro a
-  induction a using wf.induction with
-  | _ a ih =>
-    intro b c hab hac
-    rcases hab.cases_head with rfl | ⟨a₁, ha₁, h₁b⟩
-    · exact ⟨c, hac, .refl c⟩
-    · rcases hac.cases_head with rfl | ⟨a₂, ha₂, h₂c⟩
-      · exact ⟨b, .refl b, .step ha₁ h₁b⟩
-      · obtain ⟨d₀, h₁d₀, h₂d₀⟩ := lc a a₁ a₂ ha₁ ha₂
-        obtain ⟨d₁, hbd₁, hd₀d₁⟩ := ih a₁ ha₁ b d₀ h₁b h₁d₀
-        obtain ⟨d₂, hcd₂, hd₁d₂⟩ := ih a₂ ha₂ c d₁ h₂c (h₂d₀.trans hd₀d₁)
-        exact ⟨d₂, hbd₁.trans hd₁d₂, hcd₂⟩
-
-/-- Confluence implies unique normal forms. -/
-theorem confluent_unique_nf (hC : Confluent R) {a b c : α}
-    (hab : RTC R a b) (hac : RTC R a c)
-    (hb : IsNF R b) (hc : IsNF R c) : b = c := by
-  obtain ⟨d, hbd, hcd⟩ := hC a b c hab hac
-  rcases hbd.cases_head with rfl | ⟨e, hbe, _⟩
-  · rcases hcd.cases_head with rfl | ⟨e, hce, _⟩
-    · rfl
-    · exact absurd hce (hc e)
-  · exact absurd hbe (hb e)
-
-end Newman
-
-/-! ## Deterministic / Orthogonal Systems -/
+/-! ## Deterministic Systems -/
 
 section Deterministic
 
@@ -236,27 +162,28 @@ theorem det_functional {step : α → Option α} {a b c : α}
     (hb : DetStep step a b) (hc : DetStep step a c) : b = c := by
   simp [DetStep] at hb hc; rw [hb] at hc; exact Option.some.inj hc
 
+/-- Two one-step reducts of the same element are joined by a computational path. -/
+noncomputable def det_functional_path {step : α → Option α} {a b c : α}
+    (hb : DetStep step a b) (hc : DetStep step a c) : Path b c :=
+  Path.stepChain (det_functional hb hc)
+
 /-- A deterministic relation is confluent. -/
-def det_confluent (step : α → Option α) : Confluent (DetStep step) := by
+theorem det_confluent (step : α → Option α) : Confluent (DetStep step) := by
   intro a b c hab hac
   induction hab with
-  | refl => exact ⟨c, hac, .refl c⟩
+  | refl' => exact ⟨c, hac, .refl' c⟩
   | @step a' x b' hax hxb ih =>
     induction hac with
-    | refl => exact ⟨b', .refl b', .step hax hxb⟩
+    | refl' => exact ⟨b', .refl' b', .step hax hxb⟩
     | @step _ y _ hay hyc _ =>
       have hxy := det_functional hax hay; subst hxy
       exact ih hyc
 
 /-- A deterministic relation is locally confluent. -/
-def det_locally_confluent (step : α → Option α) : LocallyConfluent (DetStep step) := by
+theorem det_locally_confluent (step : α → Option α) : LocallyConfluent (DetStep step) := by
   intro a b c hb hc
   have := det_functional hb hc; subst this
-  exact ⟨b, .refl b, .refl b⟩
-
-/-- Non-overlapping rules give deterministic steps → confluence. -/
-def orthogonal_confluent (step : α → Option α) : Confluent (DetStep step) :=
-  det_confluent step
+  exact ⟨b, .refl' b, .refl' b⟩
 
 end Deterministic
 
@@ -272,14 +199,14 @@ noncomputable def Commute1 : Prop :=
 
 /-- Multi-step commutation. -/
 noncomputable def StrongCommute : Prop :=
-  ∀ a b c, RTC R a b → RTC S a c → ∃ d, RTC S b d ∧ RTC R c d
+  ∀ a b c, RTC' R a b → RTC' S a c → ∃ d, RTC' S b d ∧ RTC' R c d
 
 /-- Strip lemma for commutation: single R-step vs multi S-step. -/
 theorem commute1_strip (hC : Commute1 (R := R) (S := S))
-    {a b c : α} (hab : R a b) (hac : RTC S a c) :
-    ∃ d, RTC S b d ∧ R c d := by
+    {a b c : α} (hab : R a b) (hac : RTC' S a c) :
+    ∃ d, RTC' S b d ∧ R c d := by
   induction hac generalizing b with
-  | refl => exact ⟨b, .refl b, hab⟩
+  | refl' => exact ⟨b, .refl' b, hab⟩
   | @step _ x _ hax _ ih =>
     obtain ⟨y, hby, hxy⟩ := hC _ _ _ hab hax
     obtain ⟨d, hyd, hcd⟩ := ih hxy
@@ -290,11 +217,11 @@ theorem commute1_imp_strong (hC : Commute1 (R := R) (S := S)) :
     StrongCommute (R := R) (S := S) := by
   intro a b c hab hac
   induction hab generalizing c with
-  | refl => exact ⟨c, hac, .refl c⟩
+  | refl' => exact ⟨c, hac, .refl' c⟩
   | @step _ x _ hax _ ih =>
     obtain ⟨d₀, hxd₀, hcd₀⟩ := commute1_strip hC hax hac
     obtain ⟨d₁, hbd₁, hd₀d₁⟩ := ih _ hxd₀
-    exact ⟨d₁, hbd₁, (RTC.single hcd₀).trans hd₀d₁⟩
+    exact ⟨d₁, hbd₁, (RTC'.single' hcd₀).trans' hd₀d₁⟩
 
 /-- Symmetric commutation. -/
 theorem commute1_symm (hC : Commute1 (R := R) (S := S)) :
@@ -303,49 +230,54 @@ theorem commute1_symm (hC : Commute1 (R := R) (S := S)) :
   obtain ⟨d, hcd, hbd⟩ := hC a c b hac hab
   exact ⟨d, hbd, hcd⟩
 
-/-- Local confluence means single-step peaks are multi-step joinable. -/
-theorem lc_self_commute_rtc (hLC : LocallyConfluent R) :
-    ∀ a b c, R a b → R a c → ∃ d, RTC R b d ∧ RTC R c d :=
-  hLC
-
-/-- Strong commutation of R with itself follows from confluence. -/
-theorem strong_commute_self_of_confluent (hC : Confluent R) :
-    StrongCommute (R := R) (S := R) := hC
-
 end Commutation
 
-/-! ## Reflexive Closure Preserves Confluence -/
+/-! ## The Hindley-Rosen lemma -/
 
-section ReflClosure
+section HindleyRosen
 
-variable {α : Type u} {R : α → α → Prop}
+variable {α : Type u} {R S : α → α → Prop}
 
-/-- Reflexive closure of R. -/
-noncomputable def ReflClosure (a b : α) : Prop := R a b ∨ a = b
-
-theorem rtc_refl_embed {a b : α} (h : RTC R a b) :
-    RTC (ReflClosure (R := R)) a b := by
-  induction h with
-  | refl => exact .refl _
-  | step s _ ih => exact .step (.inl s) ih
-
-theorem rtc_refl_project {a b : α} (h : RTC (ReflClosure (R := R)) a b) :
-    RTC R a b := by
-  induction h with
-  | refl => exact .refl _
-  | step s _ ih =>
-    rcases s with h | rfl
-    · exact .step h ih
-    · exact ih
-
-/-- Reflexive closure preserves confluence. -/
-theorem confluent_refl_closure (hC : Confluent R) :
-    Confluent (ReflClosure (R := R)) := by
+/-- Hindley-Rosen: if `R` and `S` are confluent and commute, their union is confluent. -/
+theorem hindley_rosen (hR : Confluent R) (hS : Confluent S)
+    (hC : StrongCommute (R := R) (S := S)) :
+    Confluent (fun a b => R a b ∨ S a b) := by
+  -- Many steps of one relation at a time have the diamond property.
+  let T : α → α → Prop := fun a b => RTC' R a b ∨ RTC' S a b
+  have hD : Diamond T := by
+    rintro a b c (hab | hab) (hac | hac)
+    · obtain ⟨d, hbd, hcd⟩ := hR a b c hab hac
+      exact ⟨d, .inl hbd, .inl hcd⟩
+    · obtain ⟨d, hbd, hcd⟩ := hC a b c hab hac
+      exact ⟨d, .inr hbd, .inl hcd⟩
+    · obtain ⟨d, hcd, hbd⟩ := hC a c b hac hab
+      exact ⟨d, .inl hbd, .inr hcd⟩
+    · obtain ⟨d, hbd, hcd⟩ := hS a b c hab hac
+      exact ⟨d, .inr hbd, .inr hcd⟩
+  have into : ∀ {a b}, RTC' (fun a b => R a b ∨ S a b) a b → RTC' T a b := by
+    intro a b h
+    induction h with
+    | refl' => exact .refl' _
+    | step s _ ih => exact .step (s.imp RTC'.single' RTC'.single') ih
+  have back : ∀ {a b}, RTC' T a b → RTC' (fun a b => R a b ∨ S a b) a b := by
+    intro a b h
+    induction h with
+    | refl' => exact .refl' _
+    | step s _ ih =>
+      refine RTC'.trans' ?_ ih
+      rcases s with s | s
+      · exact RTC'.lift (S := fun a b => R a b ∨ S a b) id (fun _ _ h => Or.inl h) s
+      · exact RTC'.lift (S := fun a b => R a b ∨ S a b) id (fun _ _ h => Or.inr h) s
   intro a b c hab hac
-  obtain ⟨d, hbd, hcd⟩ := hC a b c (rtc_refl_project hab) (rtc_refl_project hac)
-  exact ⟨d, rtc_refl_embed hbd, rtc_refl_embed hcd⟩
+  obtain ⟨d, hbd, hcd⟩ := diamond_imp_confluence hD a b c (into hab) (into hac)
+  exact ⟨d, back hbd, back hcd⟩
 
-end ReflClosure
+/-- One-step commutation is enough for the commutation hypothesis. -/
+theorem hindley_rosen_of_commute1 (hR : Confluent R) (hS : Confluent S)
+    (hC : Commute1 (R := R) (S := S)) : Confluent (fun a b => R a b ∨ S a b) :=
+  hindley_rosen hR hS (commute1_imp_strong hC)
+
+end HindleyRosen
 
 /-! ## Subset Relations -/
 
@@ -356,77 +288,21 @@ variable {α : Type u} {R S : α → α → Prop}
 /-- R-peaks are S-joinable when R ⊆ S and S is confluent. -/
 theorem r_peaks_s_joinable (hRS : ∀ a b, R a b → S a b)
     (hS : Confluent S) {a b c : α}
-    (hab : RTC R a b) (hac : RTC R a c) :
-    ∃ d, RTC S b d ∧ RTC S c d := by
-  have liftR : ∀ {x y}, RTC R x y → RTC S x y := by
+    (hab : RTC' R a b) (hac : RTC' R a c) :
+    ∃ d, RTC' S b d ∧ RTC' S c d := by
+  have liftR : ∀ {x y}, RTC' R x y → RTC' S x y := by
     intro x y h; induction h with
-    | refl => exact .refl _
+    | refl' => exact .refl' _
     | step s _ ih => exact .step (hRS _ _ s) ih
   exact hS a b c (liftR hab) (liftR hac)
 
 /-- RTC of a subrelation embeds into RTC of the superrelation. -/
-theorem rtc_mono {a b : α} (hRS : ∀ x y, R x y → S x y) (h : RTC R a b) :
-    RTC S a b := by
+theorem rtc_mono {a b : α} (hRS : ∀ x y, R x y → S x y) (h : RTC' R a b) :
+    RTC' S a b := by
   induction h with
-  | refl => exact .refl _
+  | refl' => exact .refl' _
   | step s _ ih => exact .step (hRS _ _ s) ih
 
 end Subset
-
-/-! ## Path-Level RwEq Consequences -/
-
-section PathLevel
-
-variable {A : Type u} {a b : A}
-
-open Confluence
-
-/-- Equal paths are RwEq-equivalent. -/
-noncomputable def rweq_of_eq {p q : Path a b} (h : p = q) : RwEq p q := by subst h; exact RwEq.refl p
-
-/-- Path rewriting preserves toEq. -/
-theorem rw_preserves_toEq {p q : Path a b} (h : Rw p q) : p.toEq = q.toEq :=
-  rw_toEq h
-
-/-- RwEq is transitive (re-export). -/
-noncomputable def rweq_trans' {p q r : Path a b} (h₁ : RwEq p q) (h₂ : RwEq q r) : RwEq p r :=
-  rweq_trans h₁ h₂
-
-/-- RwEq is symmetric (re-export). -/
-noncomputable def rweq_symm' {p q : Path a b} (h : RwEq p q) : RwEq q p :=
-  rweq_symm h
-
-/-- Rw implies RwEq. -/
-noncomputable def rweq_of_rw' {p q : Path a b} (h : Rw p q) : RwEq p q :=
-  rweq_of_rw h
-
-/-- Single step implies RwEq. -/
-noncomputable def rweq_of_step' {p q : Path a b} (h : Step (A := A) p q) : RwEq p q :=
-  rweq_of_rw (Rw.tail (Rw.refl p) h)
-
-/-- RwEq on paths is "confluent": any two RwEq-equivalent paths can be joined
-(since RwEq is already an equivalence relation). -/
-noncomputable def rweq_confluent_eq {p q r : Path a b}
-    (hpq : RwEq p q) (hpr : RwEq p r) : RwEq q r :=
-  rweq_trans (rweq_symm hpq) hpr
-
-/-- Two single-step reductions from the same source are RwEq-joinable. -/
-noncomputable def step_peak_rweq {p q r : Path a b}
-    (hpq : Step (A := A) p q) (hpr : Step (A := A) p r) : RwEq q r :=
-  rweq_trans (rweq_symm (rweq_of_step' hpq)) (rweq_of_step' hpr)
-
-/-- Multi-step reductions preserve RwEq class. -/
-noncomputable def rw_preserves_rweq_class {p q : Path a b} (h : Rw p q) : RwEq p q :=
-  rweq_of_rw h
-
-/-- RwEq-equivalent paths have equal toEq. -/
-noncomputable def rweq_toEq {p q : Path a b} (h : RwEq p q) : p.toEq = q.toEq := by
-  induction h with
-  | refl => rfl
-  | step s => exact step_toEq s
-  | symm _ ih => exact ih.symm
-  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
-
-end PathLevel
 
 end ComputationalPaths.Path.Rewrite.ConfluenceVariations

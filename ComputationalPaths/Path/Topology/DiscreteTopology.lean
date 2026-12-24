@@ -1,21 +1,21 @@
 /-
-# Discrete Morse Theory via Computational Paths
+# Discrete Morse Theory
 
-This module formalizes discrete Morse theory using the computational paths
-framework. We define discrete Morse functions, gradient vector fields with
-Path-valued flow, critical cells, acyclic matchings, collapse sequences
-modelled as Steps, and the discrete Morse inequalities.
+This module formalizes the combinatorial part of Forman's discrete Morse theory
+for complexes given by a list of cells and a face relation: discrete Morse
+functions, gradient vector fields, V-paths, acyclic matchings, elementary
+collapses and the Euler characteristic.  Homology and the discrete Morse
+inequalities are not treated.
 
-## Mathematical Background
+## Main results
 
-Discrete Morse theory (Forman) provides a combinatorial analogue of smooth
-Morse theory for CW/simplicial complexes:
-- **Discrete Morse function**: f : cells → ℝ with at most one exception
-  to strict monotonicity in each boundary pair
-- **Gradient vector field**: acyclic matching on the Hasse diagram
-- **Critical cells**: unmatched cells in the gradient field
-- **Collapse sequence**: sequence of elementary collapses reducing the complex
-- **Discrete Morse inequalities**: cₖ ≥ bₖ where cₖ counts critical k-cells
+- `acyclic_of_rank`: if every move of the flow increases a rank, no V-path is closed
+- `circleMorse`, `circleMorse_isCritical`: a discrete Morse function on the circle
+  whose critical cells are the unmatched cells of `circleMatching`
+- `circleOptimal`: that matching has one critical vertex and one critical edge
+- `circleCyclicField_not_acyclic`: a gradient field on the circle with a closed V-path
+- `alternating_sum_criticalCount`: for a matching of a complex without repeated cell
+  identifiers, the alternating sums of critical cells and of cells agree
 
 ## References
 
@@ -25,18 +25,14 @@ Morse theory for CW/simplicial complexes:
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
 namespace Topology
 namespace DiscreteMorse
-
-open Algebra HomologicalAlgebra
-
-universe u
 
 /-! ## Cells and Cell Complexes -/
 
@@ -46,8 +42,10 @@ structure Cell where
   id : Nat
   /-- Dimension of the cell. -/
   dim : Nat
+  deriving DecidableEq
 
-/-- A finite regular cell complex. -/
+/-- A finite complex: a list of cells and a face relation on their identifiers.
+Only the dimensions of faces are checked. -/
 structure CellComplex where
   /-- List of cells. -/
   cells : List Cell
@@ -68,17 +66,19 @@ noncomputable def numCells (K : CellComplex) (k : Nat) : Nat :=
 
 /-! ## Discrete Morse Functions -/
 
-/-- A discrete Morse function on a cell complex. -/
+/-- A discrete Morse function: for each cell `c`, at most one coface has a value
+not above that of `c`, and at most one face has a value not below it. -/
 structure DiscreteMorseFunction (K : CellComplex) where
   /-- Function value on each cell (by id). -/
   value : Nat → Int
-  /-- Number of cells violating the at-most-one-exception rule. -/
-  multiExceptionCount : Nat
-  /-- At most one exception per cell: for each cell σ^(k), at most one coface
-      τ^(k+1) with f(τ) ≤ f(σ), and at most one face ν^(k-1) with f(ν) ≥ f(σ);
-      the count of cells violating this vanishes — a genuine `Nat` computational
-      path (replacing the `True` placeholder). -/
-  morse_condition : Path multiExceptionCount 0
+  /-- At most one exceptional coface. -/
+  coface_unique : ∀ c ∈ K.cells, ∀ d ∈ K.cells, ∀ d' ∈ K.cells,
+    (c.id, d.id) ∈ K.faces → (c.id, d'.id) ∈ K.faces →
+    value d.id ≤ value c.id → value d'.id ≤ value c.id → d = d'
+  /-- At most one exceptional face. -/
+  face_unique : ∀ c ∈ K.cells, ∀ d ∈ K.cells, ∀ d' ∈ K.cells,
+    (d.id, c.id) ∈ K.faces → (d'.id, c.id) ∈ K.faces →
+    value c.id ≤ value d.id → value c.id ≤ value d'.id → d = d'
 
 /-- A cell is critical when every incident coface has strictly larger Morse
 value and every incident face has strictly smaller value. -/
@@ -89,17 +89,6 @@ noncomputable def isCritical (K : CellComplex)
       f.value c.id < f.value d.id) ∧
     (∀ d, d ∈ K.cells → (d.id, c.id) ∈ K.faces →
       f.value d.id < f.value c.id)
-
-/-- The set of critical cells. -/
-structure CriticalCells (K : CellComplex) (f : DiscreteMorseFunction K) where
-  /-- Critical cells. -/
-  critical : List Cell
-  /-- All are cells of K. -/
-  all_in : ∀ c, c ∈ critical → c ∈ K.cells
-  /-- Number of critical k-cells. -/
-  critCount : Nat → Nat
-  /-- Count matches. -/
-  count_eq : ∀ k, critCount k = (critical.filter (fun c => c.dim == k)).length
 
 /-! ## Gradient Vector Fields -/
 
@@ -124,7 +113,7 @@ structure GradientVectorField (K : CellComplex) where
   previous fields, each cell appears in at most one pair. -/
   disjoint : ∀ p q, p ∈ pairs → q ∈ pairs → p.1.id ≠ q.2.id
 
-/-- Unmatched cells in a gradient field are critical. -/
+/-- The cells that are in no pair. -/
 noncomputable def unmatchedCells (K : CellComplex) (V : GradientVectorField K) : List Cell :=
   K.cells.filter (fun c =>
     !(V.pairs.any (fun p => p.1.id == c.id || p.2.id == c.id)))
@@ -139,8 +128,7 @@ def Consecutive (R : Nat → Nat → Prop) : List Nat → Prop
   | a :: b :: l => R a b ∧ Consecutive R (b :: l)
   | _ => True
 
-/-- Path-valued gradient flow: a V-path from a cell through the
-    gradient field. -/
+/-- A V-path: a sequence of cells joined by moves of the gradient flow. -/
 structure VPath (K : CellComplex) (V : GradientVectorField K) where
   /-- Sequence of cell ids along the V-path. -/
   cellSequence : List Nat
@@ -178,7 +166,6 @@ theorem acyclic_of_rank {K : CellComplex} (V : GradientVectorField K) (rank : Na
         intro x _ y hy
         simp only [List.getLast?_singleton, Option.mem_some_iff] at hy
         rw [hy]
-        exact Nat.le_refl _
       | cons z l ih =>
         intro x hx y hy
         rw [List.getLast?_cons_cons] at hy
@@ -190,140 +177,126 @@ theorem acyclic_of_rank {K : CellComplex} (V : GradientVectorField K) (rank : Na
       exact heq.symm)
     omega
 
-/-- An acyclic matching determines the critical cells. -/
+/-- The critical cells of an acyclic matching: the unmatched ones. -/
 noncomputable def matchingCriticalCells (K : CellComplex)
     (M : AcyclicMatching K) : List Cell :=
   unmatchedCells K M.toGradientVectorField
 
-/-! ## Collapse Sequences -/
+/-! ## Elementary collapses -/
 
-/-- An elementary collapse: removing a free pair (σ, τ) where τ has
-    a unique free face σ. -/
+/-- An elementary collapse: a pair of a face and a cell such that the face has no
+other coface and the cell is a face of nothing. -/
 structure ElementaryCollapse (K : CellComplex) where
   /-- The free face (k-cell). -/
   face : Cell
   /-- The collapsing cell ((k+1)-cell). -/
   coface : Cell
-  /-- Dimension relationship. -/
-  dim_rel : Path (face.dim + 1) coface.dim
   /-- Both are cells of K. -/
   face_in : face ∈ K.cells
   coface_in : coface ∈ K.cells
+  /-- The first is a face of the second. -/
+  incident : (face.id, coface.id) ∈ K.faces
+  /-- It is a face of no other cell. -/
+  free : ∀ x, (face.id, x) ∈ K.faces → x = coface.id
+  /-- The second is a face of no cell. -/
+  maximal : ∀ x, (coface.id, x) ∉ K.faces
 
-/-- DiscMorseStep: rewrite steps modelling discrete Morse operations. -/
-inductive DiscMorseStep : Type
-  | collapse : DiscMorseStep
-  | uncollapse : DiscMorseStep
-  | gradient_pair : DiscMorseStep
-  | critical_identify : DiscMorseStep
-
-/-- Reverse a discrete Morse operation. -/
-noncomputable def DiscMorseStep.inverse : DiscMorseStep → DiscMorseStep
-  | .collapse => .uncollapse
-  | .uncollapse => .collapse
-  | .gradient_pair => .gradient_pair
-  | .critical_identify => .critical_identify
-
-/-- Change in the number of cells contributed by an operation. -/
-noncomputable def DiscMorseStep.cellDelta : DiscMorseStep → Int
-  | .collapse => -2
-  | .uncollapse => 2
-  | .gradient_pair => 0
-  | .critical_identify => 0
-
-/-- Every discrete Morse operation is valid because its cell-count change
-cancels that of its inverse. -/
-theorem discMorseStep_valid (s : DiscMorseStep) :
-    s.cellDelta + s.inverse.cellDelta = 0 := by
-  cases s <;> decide
-
-/-- A collapse sequence: a sequence of elementary collapses reducing K
-    to its critical cells. -/
-structure CollapseSequence (K : CellComplex) where
-  /-- Sequence of collapses. -/
-  collapses : List (ElementaryCollapse K)
-  /-- Remaining cells after all collapses. -/
-  remainder : List Cell
-  /-- Remainder are all critical. -/
-  remainder_critical : ∀ c, c ∈ remainder → c ∈ K.cells
-
-/-- Collapse preserves homotopy type (Path witness). -/
-noncomputable def collapse_homotopy_path (K : CellComplex) (e : ElementaryCollapse K) :
+/-- The dimensions in a collapse differ by one. -/
+noncomputable def ElementaryCollapse.dim_eq {K : CellComplex} (e : ElementaryCollapse K) :
     Path (e.face.dim + 1) e.coface.dim :=
-  Path.trans
-    (Path.trans e.dim_rel (Path.symm e.dim_rel))
-    e.dim_rel
+  Path.stepChain (K.face_dim _ e.incident _ _ e.face_in e.coface_in rfl rfl)
 
-/-- The collapse detour normalizes to the dimension witness stored in the
-elementary collapse. -/
-noncomputable def collapse_homotopy_path_coherence
-    (K : CellComplex) (e : ElementaryCollapse K) :
-    RwEq (collapse_homotopy_path K e) e.dim_rel :=
-  rweq_trans
-    (rweq_trans_congr_left e.dim_rel
-      (rweq_cmpA_inv_right e.dim_rel))
-    (rweq_cmpA_refl_left e.dim_rel)
-
-/-! ## Discrete Morse Inequalities -/
+/-! ## Critical cells and the Euler characteristic -/
 
 /-- Number of critical `k`-cells of an acyclic matching. -/
 noncomputable def criticalCount (K : CellComplex) (M : AcyclicMatching K) (k : Nat) : Nat :=
   ((matchingCriticalCells K M).filter (fun c => c.dim == k)).length
 
-/-- The discrete Morse inequalities: cₖ ≥ bₖ.  The alternating sums agree at the top
-dimension; if they agreed at every `n`, all the inequalities would be equalities. -/
-structure DiscreteMorseInequalities (K : CellComplex) where
-  /-- Gradient vector field. -/
-  matching : AcyclicMatching K
-  /-- Betti numbers. -/
-  betti : Nat → Nat
-  /-- Critical cell counts. -/
-  critCount : Nat → Nat
-  /-- They count the unmatched cells. -/
-  critCount_eq : ∀ k, Path (critCount k) (criticalCount K matching k)
-  /-- Weak inequality: cₖ ≥ bₖ. -/
-  weak : ∀ k, critCount k ≥ betti k
-  /-- Dimension of the complex. -/
-  topDim : Nat
-  /-- No cell has a larger dimension. -/
-  dim_le : ∀ c ∈ K.cells, c.dim ≤ topDim
-  /-- Euler characteristic equality. -/
-  euler_eq :
-    Path (List.foldl (· + ·) 0
-           (List.map (fun k => if k % 2 == 0 then (critCount k : Int)
-                               else -(critCount k : Int))
-                     (List.range (topDim + 1))))
-         (List.foldl (· + ·) 0
-           (List.map (fun k => if k % 2 == 0 then (betti k : Int)
-                               else -(betti k : Int))
-                     (List.range (topDim + 1))))
+/-- Counting cells dimension by dimension with alternating signs is the sum of the
+signs of the cells. -/
+private theorem alternating_sum_filter (l : List Cell) (n : Nat)
+    (h : ∀ c ∈ l, c.dim < n) :
+    (∑ k ∈ Finset.range n, (-1 : Int) ^ k * ((l.filter (fun c => c.dim == k)).length : Int))
+      = (l.map (fun c => (-1 : Int) ^ c.dim)).sum := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+      have ha : a.dim ∈ Finset.range n := Finset.mem_range.mpr (h a List.mem_cons_self)
+      have step : ∀ k, (-1 : Int) ^ k * (((a :: l).filter (fun c => c.dim == k)).length : Int)
+          = (if a.dim = k then (-1 : Int) ^ k else 0)
+            + (-1 : Int) ^ k * ((l.filter (fun c => c.dim == k)).length : Int) := by
+        intro k
+        by_cases hk : a.dim = k
+        · simp [hk, mul_add, add_comm]
+        · simp [hk]
+      rw [Finset.sum_congr rfl (fun k _ => step k), Finset.sum_add_distrib,
+        Finset.sum_ite_eq, if_pos ha, ih (fun c hc => h c (List.mem_cons_of_mem a hc)),
+        List.map_cons, List.sum_cons]
 
-/-- Weak discrete Morse inequality. -/
-noncomputable def weak_discrete_morse (K : CellComplex) (I : DiscreteMorseInequalities K)
-    (k : Nat) : I.critCount k ≥ I.betti k :=
-  I.weak k
+/-- The signs of the unmatched cells have the same sum as the signs of all cells,
+because the two cells of a pair cancel. -/
+private theorem sum_sign_unmatched (K : CellComplex) (V : GradientVectorField K)
+    (hK : (K.cells.map Cell.id).Nodup) :
+    ((unmatchedCells K V).map (fun c => (-1 : Int) ^ c.dim)).sum
+      = (K.cells.map (fun c => (-1 : Int) ^ c.dim)).sum := by
+  have hnd : K.cells.Nodup := List.Nodup.of_map _ hK
+  have hinj := List.inj_on_of_nodup_map hK
+  unfold unmatchedCells
+  rw [← List.sum_toFinset _ (hnd.filter _), ← List.sum_toFinset _ hnd, List.toFinset_filter,
+    ← Finset.sum_filter_not_add_sum_filter K.cells.toFinset
+      (fun c => V.pairs.any (fun p => p.1.id == c.id || p.2.id == c.id) = true)]
+  have hfilter : K.cells.toFinset.filter
+        (fun c => V.pairs.any (fun p => p.1.id == c.id || p.2.id == c.id) = true)
+      = V.pairs.toFinset.image Prod.fst ∪ V.pairs.toFinset.image Prod.snd := by
+    ext c
+    simp only [Finset.mem_filter, List.mem_toFinset, Finset.mem_union, Finset.mem_image,
+      List.any_eq_true, Bool.or_eq_true, beq_iff_eq]
+    constructor
+    · rintro ⟨hc, p, hp, h | h⟩
+      · exact .inl ⟨p, hp, hinj (V.cells_mem p hp).1 hc h⟩
+      · exact .inr ⟨p, hp, hinj (V.cells_mem p hp).2 hc h⟩
+    · rintro (⟨p, hp, rfl⟩ | ⟨p, hp, rfl⟩)
+      · exact ⟨(V.cells_mem p hp).1, p, hp, .inl rfl⟩
+      · exact ⟨(V.cells_mem p hp).2, p, hp, .inr rfl⟩
+  have hfst : Set.InjOn Prod.fst (V.pairs.toFinset : Set (Cell × Cell)) := by
+    intro p hp q hq h
+    exact V.injective p q (List.mem_toFinset.mp hp) (List.mem_toFinset.mp hq)
+      (_root_.congrArg Cell.id h)
+  have hsnd : Set.InjOn Prod.snd (V.pairs.toFinset : Set (Cell × Cell)) := by
+    intro p hp q hq h
+    exact V.injective_right p q (List.mem_toFinset.mp hp) (List.mem_toFinset.mp hq)
+      (_root_.congrArg Cell.id h)
+  have hdisj : Disjoint (V.pairs.toFinset.image Prod.fst)
+      (V.pairs.toFinset.image Prod.snd) := by
+    rw [Finset.disjoint_left]
+    intro c h1 h2
+    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp h1
+    obtain ⟨q, hq, h⟩ := Finset.mem_image.mp h2
+    exact V.disjoint p q (List.mem_toFinset.mp hp) (List.mem_toFinset.mp hq)
+      (_root_.congrArg Cell.id h).symm
+  have hzero : (∑ c ∈ K.cells.toFinset.filter
+      (fun c => V.pairs.any (fun p => p.1.id == c.id || p.2.id == c.id) = true),
+      (-1 : Int) ^ c.dim) = 0 := by
+    rw [hfilter, Finset.sum_union hdisj, Finset.sum_image hfst, Finset.sum_image hsnd,
+      ← Finset.sum_add_distrib]
+    refine Finset.sum_eq_zero (fun p hp => ?_)
+    rw [← V.face_pairs p (List.mem_toFinset.mp hp), pow_succ]
+    ring
+  rw [hzero, add_zero]
+  exact Finset.sum_congr (Finset.filter_congr (fun c _ => by simp)) (fun _ _ => rfl)
 
-/-! ## Optimal Discrete Morse Functions -/
-
-/-- An optimal discrete Morse function: one where cₖ = bₖ for all k. -/
-structure OptimalDiscreteMorse (K : CellComplex) where
-  /-- The matching. -/
-  matching : AcyclicMatching K
-  /-- Betti numbers. -/
-  betti : Nat → Nat
-  /-- Critical cell counts. -/
-  critCount : Nat → Nat
-  /-- They count the unmatched cells. -/
-  critCount_eq : ∀ k, Path (critCount k) (criticalCount K matching k)
-  /-- Optimality: cₖ = bₖ. -/
-  optimal : ∀ k, Path (critCount k) (betti k)
-
-/-- Optimal discrete Morse functions witness equality of critical
-    and Betti numbers. -/
-noncomputable def optimal_eq (K : CellComplex) (O : OptimalDiscreteMorse K) (k : Nat) :
-    Path (O.critCount k) (O.betti k) :=
-  O.optimal k
-
+/-- The Euler characteristic of a complex without repeated identifiers can be computed
+from the critical cells of any acyclic matching.  Here `n` is any bound above the
+dimensions. -/
+noncomputable def alternating_sum_criticalCount (K : CellComplex) (M : AcyclicMatching K)
+    (hK : (K.cells.map Cell.id).Nodup) (n : Nat) (hn : ∀ c ∈ K.cells, c.dim < n) :
+    Path (∑ k ∈ Finset.range n, (-1 : Int) ^ k * (criticalCount K M k : Int))
+      (∑ k ∈ Finset.range n, (-1 : Int) ^ k * (numCells K k : Int)) :=
+  Path.stepChain (by
+    unfold criticalCount numCells cellsOfDim matchingCriticalCells
+    rw [alternating_sum_filter (unmatchedCells K M.toGradientVectorField) n
+        (fun c hc => hn c (List.mem_of_mem_filter hc)),
+      alternating_sum_filter _ n hn, sum_sign_unmatched K _ hK])
 
 /-! ## Example: the circle with three vertices -/
 
@@ -387,19 +360,45 @@ def circleMatching : AcyclicMatching circleComplex where
   toGradientVectorField := circleField
   acyclic := acyclic_of_rank circleField id circleField_increases
 
-/-- It leaves one vertex and one edge unmatched, so it is optimal for the Betti
-numbers `1, 1, 0, …` of the circle. -/
-noncomputable def circleOptimal : OptimalDiscreteMorse circleComplex where
-  matching := circleMatching
-  betti := fun k => if k ≤ 1 then 1 else 0
-  critCount := criticalCount circleComplex circleMatching
-  critCount_eq := fun _ => Path.refl _
-  optimal := fun k => Path.ofEq (by
+/-- It leaves one vertex and one edge unmatched, as many as the Betti numbers
+`1, 1, 0, …` of the circle. -/
+noncomputable def circleOptimal (k : Nat) :
+    Path (criticalCount circleComplex circleMatching k) (if k ≤ 1 then 1 else 0) :=
+  Path.stepChain (by
     match k with
     | 0 => rfl
     | 1 => rfl
     | k + 2 => simp [criticalCount, matchingCriticalCells, unmatchedCells, circleComplex,
         circleMatching, circleField])
+
+/-- A discrete Morse function on the circle with gradient field `circleField`: the
+values on the vertices 0, 1, 2 are 4, 2, 0 and on the edges 01, 12, 20 are 3, 1, 5. -/
+def circleMorse : DiscreteMorseFunction circleComplex where
+  value := fun i => [4, 2, 0, 3, 1, 5].getD i 0
+  coface_unique := by
+    unfold circleComplex
+    decide
+  face_unique := by
+    unfold circleComplex
+    decide
+
+/-- Its critical cells are the cells left unmatched: the vertex 2 and the edge 20. -/
+theorem circleMorse_isCritical (c : Cell) :
+    isCritical circleComplex circleMorse c ↔
+      c ∈ matchingCriticalCells circleComplex circleMatching := by
+  have hlist : matchingCriticalCells circleComplex circleMatching = [⟨2, 0⟩, ⟨5, 1⟩] := by
+    simp [matchingCriticalCells, unmatchedCells, circleMatching, circleField, circleComplex]
+  have hcells : ∀ c ∈ circleComplex.cells,
+      isCritical circleComplex circleMorse c ↔ c ∈ ([⟨2, 0⟩, ⟨5, 1⟩] : List Cell) := by
+    unfold isCritical circleComplex
+    decide
+  rw [hlist]
+  constructor
+  · exact fun h => (hcells c h.1).mp h
+  · intro h
+    refine (hcells c ?_).mpr h
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl <;> simp [circleComplex]
 
 /-- Matching vertex 2 with edge 20 as well makes the flow run around the circle. -/
 def circleCyclicField : GradientVectorField circleComplex where
@@ -438,45 +437,6 @@ theorem circleCyclicField_not_acyclic :
   have flow : Consecutive (VStep circleComplex circleCyclicField) [0, 1, 2, 0] := by
     simp [Consecutive, VStep, circleCyclicField, circleComplex]
   exact hV ⟨[0, 1, 2, 0], flow, by simp⟩ (by simp) rfl
-
-/-! ## Additional Theorems -/
-
-/-- Cells of a given dimension are a sublist of all cells. -/
-theorem cellsOfDim_subset (K : CellComplex) (d : Nat) :
-    cellsOfDim K d = K.cells.filter (fun c => c.dim == d) := rfl
-
-/-- Number of k-cells equals the length of the filtered list. -/
-theorem numCells_eq_length (K : CellComplex) (k : Nat) :
-    numCells K k = (cellsOfDim K k).length := rfl
-
-/-- Unmatched cells are computed from the gradient vector field pairs. -/
-theorem unmatchedCells_subset (K : CellComplex) (V : GradientVectorField K) :
-    unmatchedCells K V = K.cells.filter (fun c =>
-      !(V.pairs.any (fun p => p.1.id == c.id || p.2.id == c.id))) := rfl
-
-/-- Matching critical cells equal the unmatched cells of the underlying gradient field. -/
-theorem matchingCriticalCells_subset (K : CellComplex) (M : AcyclicMatching K) :
-    matchingCriticalCells K M = unmatchedCells K M.toGradientVectorField := rfl
-
-/-- Collapse homotopy path is symmetric under double-symm. -/
-theorem collapse_homotopy_path_symm (K : CellComplex) (e : ElementaryCollapse K) :
-    Path.symm (Path.symm (collapse_homotopy_path K e)) = collapse_homotopy_path K e :=
-  Path.symm_symm (collapse_homotopy_path K e)
-
-/-- Weak discrete Morse bound: critical count dominates Betti numbers. -/
-theorem weak_discrete_morse_bound (K : CellComplex) (I : DiscreteMorseInequalities K) (k : Nat) :
-    I.critCount k ≥ I.betti k := I.weak k
-
-/-- Optimal discrete Morse: critical count equals Betti number (Path witness is symmetric). -/
-theorem optimal_eq_symmetric (K : CellComplex) (O : OptimalDiscreteMorse K) (k : Nat) :
-    Path.symm (Path.symm (O.optimal k)) = O.optimal k :=
-  Path.symm_symm (O.optimal k)
-
-/-- Critical count is given by the filtered list length. -/
-theorem critical_count_formula (K : CellComplex) (f : DiscreteMorseFunction K)
-    (C : CriticalCells K f) (k : Nat) :
-    C.critCount k = (C.critical.filter (fun c => c.dim == k)).length := C.count_eq k
-
 
 end DiscreteMorse
 end Topology

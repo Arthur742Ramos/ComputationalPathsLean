@@ -1,23 +1,29 @@
 /-
-# Limits and Colimits in the Path Category
+# Limits and Colimits of Types
 
-This module formalizes limits and colimits in the path category whose objects
-are types and whose morphisms are path algebra homomorphisms. We define binary
-products and equalizers as limits, and binary coproducts and coequalizers as
-colimits, together with their universal properties.
+This module treats the category of types and functions, with functions wrapped as
+path algebra homomorphisms so that they act on computational paths.  Binary
+products and equalizers are the limits defined here, binary coproducts and
+coequalizers the colimits; general limits and colimits are not treated.
 
 ## Key Results
-- `Product`, `productConeEquiv`: products and their universal property.
-- `Equalizer`, `equalizerForkEquiv`: equalizers and their universal property.
-- `Coproduct`, `coproductCoconeEquiv`: coproducts and their universal property.
-- `Coequalizer`, `coequalizerCoconeEquiv`: coequalizers and their universal property.
+- `productConeEquiv`, `equalizerForkEquiv`: universal properties of products and
+  equalizers.
+- `coproductCoconeEquiv`, `coequalizerCoconeEquiv`: universal properties of
+  coproducts and coequalizers.
+- `PathAdjunction.preservesProducts`: a right adjoint preserves binary products.
+- `PathAdjunction.preservesCoproducts`: a left adjoint preserves binary coproducts.
+- `readerAdjunction`: `X ↦ X × S` is left adjoint to `X ↦ (S → X)`.
+- `not_preservesProducts_constBool`: the constant functor at `Bool` preserves no
+  products, so it is not a right adjoint.
 
 ## References
 - Mac Lane, "Categories for the Working Mathematician"
-- HoTT Book, Chapter 2
 -/
 
 import ComputationalPaths.Path.PathAlgebraHomomorphism
+import Mathlib.Logic.Function.Basic
+import Mathlib.Logic.IsEmpty.Basic
 
 namespace ComputationalPaths
 namespace Path
@@ -25,9 +31,9 @@ namespace LimitsColimits
 
 universe u v w
 
-/-! ## Morphisms in the path category -/
+/-! ## Morphisms -/
 
-/-- Morphisms in the path category (path algebra homomorphisms). -/
+/-- Morphisms: functions, as path algebra homomorphisms. -/
 abbrev Hom (A : Type u) (B : Type v) : Type (max u v) :=
   PathAlgebraHom A B
 
@@ -52,7 +58,7 @@ section Products
 
 variable {A : Type u} {B : Type v}
 
-/-- Binary product object in the path category. -/
+/-- Binary product object of types. -/
 noncomputable def Product (A : Type u) (B : Type v) : Type (max u v) :=
   A × B
 
@@ -67,20 +73,6 @@ noncomputable def productSnd (A : Type u) (B : Type v) : Hom (Product A B) B whe
 /-- Pairing map into the product. -/
 noncomputable def productPair {X : Type w} (f : Hom X A) (g : Hom X B) : Hom X (Product A B) where
   toFun := fun x => (f x, g x)
-
-/-- Pairing followed by the first projection recovers the first component. -/
-@[simp] theorem productFst_pair {X : Type w} (f : Hom X A) (g : Hom X B) :
-    PathAlgebraHom.comp (productPair f g) (productFst A B) = f := by
-  apply PathAlgebraHom.ext
-  intro x
-  rfl
-
-/-- Pairing followed by the second projection recovers the second component. -/
-@[simp] theorem productSnd_pair {X : Type w} (f : Hom X A) (g : Hom X B) :
-    PathAlgebraHom.comp (productPair f g) (productSnd A B) = g := by
-  apply PathAlgebraHom.ext
-  intro x
-  rfl
 
 /-- A cone over the product diagram with vertex `X`. -/
 abbrev ProductCone (X : Type w) (A : Type u) (B : Type v) : Type (max u v w) :=
@@ -152,9 +144,9 @@ section Equalizers
 
 variable {A : Type u} {B : Type v}
 
-/-- Equalizer of two morphisms in the path category. -/
-noncomputable def Equalizer (f g : Hom A B) : Type (max u v) :=
-  Sigma fun a : A => Path (f a) (g a)
+/-- Equalizer of two morphisms of types. -/
+def Equalizer (f g : Hom A B) : Type u :=
+  { a : A // f a = g a }
 
 /-- The canonical inclusion into the equalizer. -/
 noncomputable def equalizerInclusion (f g : Hom A B) : Hom (Equalizer f g) A where
@@ -163,22 +155,22 @@ noncomputable def equalizerInclusion (f g : Hom A B) : Hom (Equalizer f g) A whe
 /-- The equalizer inclusion satisfies the equalizing path. -/
 noncomputable def equalizerInclusion_path {f g : Hom A B} (x : Equalizer f g) :
     Path (f (equalizerInclusion f g x)) (g (equalizerInclusion f g x)) :=
-  x.2
+  Path.stepChain x.2
 
 /-- An equalizer fork with vertex `X`. -/
-abbrev EqualizerFork (X : Type w) (f g : Hom A B) : Type (max u v w) :=
-  Sigma fun h : Hom X A => forall x : X, Path (f (h x)) (g (h x))
+abbrev EqualizerFork (X : Type w) (f g : Hom A B) : Type (max u w) :=
+  { h : Hom X A // forall x : X, f (h x) = g (h x) }
 
 /-- Lift a fork into the equalizer. -/
 noncomputable def equalizerLift {X : Type w} {f g : Hom A B}
-    (h : Hom X A) (p : forall x : X, Path (f (h x)) (g (h x))) :
+    (h : Hom X A) (p : forall x : X, f (h x) = g (h x)) :
     Hom X (Equalizer f g) where
-  toFun := fun x => ⟨h x, p x⟩
+  toFun := fun x => (⟨h x, p x⟩ : { a : A // f a = g a })
 
 /-- Extract the equalizer fork from a map into the equalizer. -/
 noncomputable def equalizerForkMap {X : Type w} {f g : Hom A B} (k : Hom X (Equalizer f g)) :
     EqualizerFork X f g :=
-  ⟨⟨fun x => (k x).1⟩, fun x => (k x).2⟩
+  ⟨⟨fun x => (k x).val⟩, fun x => (k x).property⟩
 
 /-- Build the equalizer map from a fork. -/
 noncomputable def equalizerForkInv {X : Type w} {f g : Hom A B} :
@@ -196,8 +188,7 @@ noncomputable def equalizerForkEquiv {X : Type w} {f g : Hom A B} :
     | mk kfun =>
       apply PathAlgebraHom.ext
       intro x
-      cases kfun x with
-      | mk a p => rfl
+      rfl
   right_inv := by
     intro c
     cases c with
@@ -245,7 +236,7 @@ section Coproducts
 
 variable {A : Type u} {B : Type v}
 
-/-- Binary coproduct object in the path category. -/
+/-- Binary coproduct object of types. -/
 noncomputable def Coproduct (A : Type u) (B : Type v) : Type (max u v) :=
   Sum A B
 
@@ -263,20 +254,6 @@ noncomputable def coproductRec {X : Type w} (f : Hom A X) (g : Hom B X) :
   toFun := fun
     | Sum.inl a => f a
     | Sum.inr b => g b
-
-/-- Recursor followed by left injection recovers the left map. -/
-@[simp] theorem coproductInl_rec {X : Type w} (f : Hom A X) (g : Hom B X) :
-    PathAlgebraHom.comp (coproductInl A B) (coproductRec f g) = f := by
-  apply PathAlgebraHom.ext
-  intro a
-  rfl
-
-/-- Recursor followed by right injection recovers the right map. -/
-@[simp] theorem coproductInr_rec {X : Type w} (f : Hom A X) (g : Hom B X) :
-    PathAlgebraHom.comp (coproductInr A B) (coproductRec f g) = g := by
-  apply PathAlgebraHom.ext
-  intro b
-  rfl
 
 /-- A cocone over the coproduct diagram with vertex `X`. -/
 abbrev CoproductCocone (X : Type w) (A : Type u) (B : Type v) : Type (max u v w) :=
@@ -355,7 +332,7 @@ variable {A : Type u} {B : Type v}
 inductive CoequalizerRel (f g : Hom A B) : B -> B -> Prop
   | glue (a : A) : CoequalizerRel f g (f a) (g a)
 
-/-- Coequalizer of two morphisms in the path category. -/
+/-- Coequalizer of two morphisms of types. -/
 noncomputable def Coequalizer (f g : Hom A B) : Type v :=
   Quot (CoequalizerRel f g)
 
@@ -382,11 +359,6 @@ noncomputable def coequalizerDesc {X : Type w} {f g : Hom A B} (c : CoequalizerC
       (fun _ _ h => by
         cases h with
         | glue a => exact c.2 a)
-
-/-- Evaluate the coequalizer descent on a representative. -/
-@[simp] theorem coequalizerDesc_mk {X : Type w} {f g : Hom A B}
-    (c : CoequalizerCocone X f g) (b : B) :
-    coequalizerDesc c (Quot.mk (CoequalizerRel f g) b) = c.1 b := rfl
 
 /-- Build a coequalizer cocone from a map out of the coequalizer. -/
 noncomputable def coequalizerCoconeMap {X : Type w} {f g : Hom A B} (h : Hom (Coequalizer f g) X) :
@@ -458,11 +430,11 @@ theorem coequalizerCocone_unique {X : Type w} {f g : Hom A B}
 
 end Coequalizers
 
-/-! ## Path functors preserve (co)limits -/
+/-! ## Functors and adjunctions -/
 
 section Functoriality
 
-/-- Endofunctors on the path category at a fixed universe level. -/
+/-- Endofunctors of the category of types at a fixed universe level. -/
 structure PathFunctor where
   obj : Type u → Type u
   map : {A B : Type u} → Hom A B → Hom (obj A) (obj B)
@@ -470,144 +442,187 @@ structure PathFunctor where
   map_comp : ∀ {A B C : Type u} (f : Hom A B) (g : Hom B C),
     map (PathAlgebraHom.comp f g) = PathAlgebraHom.comp (map f) (map g)
 
-/-- Path functors preserve the first product projection equation. -/
-theorem pathFunctor_preserves_product_fst (F : PathFunctor) {A B X : Type u}
-    (f : Hom X A) (g : Hom X B) :
-    PathAlgebraHom.comp (F.map (productPair f g)) (F.map (productFst A B)) = F.map f := by
-  calc
-    PathAlgebraHom.comp (F.map (productPair f g)) (F.map (productFst A B))
-        = F.map (PathAlgebraHom.comp (productPair f g) (productFst A B)) := by
-            symm
-            exact F.map_comp (productPair f g) (productFst A B)
-    _ = F.map f := by
-          simpa using _root_.congrArg (fun h : Hom X A => F.map h)
-            (productFst_pair (A := A) (B := B) (X := X) f g)
+/-- `F` preserves binary products: the map `F (A × B) → F A × F B` given by the
+projections is bijective. -/
+def PreservesProducts (F : PathFunctor.{u}) : Prop :=
+  ∀ A B : Type u, Function.Bijective
+    (productPair (F.map (productFst A B)) (F.map (productSnd A B))).toFun
 
-/-- Path functors preserve the second product projection equation. -/
-theorem pathFunctor_preserves_product_snd (F : PathFunctor) {A B X : Type u}
-    (f : Hom X A) (g : Hom X B) :
-    PathAlgebraHom.comp (F.map (productPair f g)) (F.map (productSnd A B)) = F.map g := by
-  calc
-    PathAlgebraHom.comp (F.map (productPair f g)) (F.map (productSnd A B))
-        = F.map (PathAlgebraHom.comp (productPair f g) (productSnd A B)) := by
-            symm
-            exact F.map_comp (productPair f g) (productSnd A B)
-    _ = F.map g := by
-          simpa using _root_.congrArg (fun h : Hom X B => F.map h)
-            (productSnd_pair (A := A) (B := B) (X := X) f g)
+/-- `F` preserves binary coproducts: the map `F A + F B → F (A + B)` given by the
+injections is bijective. -/
+def PreservesCoproducts (F : PathFunctor.{u}) : Prop :=
+  ∀ A B : Type u, Function.Bijective
+    (coproductRec (F.map (coproductInl A B)) (F.map (coproductInr A B))).toFun
 
-/-- Path functors preserve binary products via projection equations. -/
-theorem pathFunctor_preserves_binary_products (F : PathFunctor) {A B X : Type u}
-    (f : Hom X A) (g : Hom X B) :
-    PathAlgebraHom.comp (F.map (productPair f g)) (F.map (productFst A B)) = F.map f ∧
-      PathAlgebraHom.comp (F.map (productPair f g)) (F.map (productSnd A B)) = F.map g := by
-  exact ⟨
-    pathFunctor_preserves_product_fst (F := F) f g,
-    pathFunctor_preserves_product_snd (F := F) f g
-  ⟩
+/-- An adjunction between `F` and `G`: a bijection of hom sets, natural in both
+arguments. -/
+structure PathAdjunction (F G : PathFunctor.{u}) where
+  homEquiv : ∀ (A B : Type u), SimpleEquiv (Hom (F.obj A) B) (Hom A (G.obj B))
+  natural_left : ∀ {A' A B : Type u} (f : Hom A' A) (h : Hom (F.obj A) B),
+    Path (homEquiv A' B (PathAlgebraHom.comp (F.map f) h))
+      (PathAlgebraHom.comp f (homEquiv A B h))
+  natural_right : ∀ {A B B' : Type u} (h : Hom (F.obj A) B) (g : Hom B B'),
+    Path (homEquiv A B' (PathAlgebraHom.comp h g))
+      (PathAlgebraHom.comp (homEquiv A B h) (G.map g))
 
-/-- Path functors preserve the left coproduct injection equation. -/
-theorem pathFunctor_preserves_coproduct_inl (F : PathFunctor) {A B X : Type u}
-    (f : Hom A X) (g : Hom B X) :
-    PathAlgebraHom.comp (F.map (coproductInl A B)) (F.map (coproductRec f g)) = F.map f := by
-  calc
-    PathAlgebraHom.comp (F.map (coproductInl A B)) (F.map (coproductRec f g))
-        = F.map (PathAlgebraHom.comp (coproductInl A B) (coproductRec f g)) := by
-            symm
-            exact F.map_comp (coproductInl A B) (coproductRec f g)
-    _ = F.map f := by
-          simpa using _root_.congrArg (fun h : Hom A X => F.map h)
-            (coproductInl_rec (A := A) (B := B) (X := X) f g)
+namespace PathAdjunction
 
-/-- Path functors preserve the right coproduct injection equation. -/
-theorem pathFunctor_preserves_coproduct_inr (F : PathFunctor) {A B X : Type u}
-    (f : Hom A X) (g : Hom B X) :
-    PathAlgebraHom.comp (F.map (coproductInr A B)) (F.map (coproductRec f g)) = F.map g := by
-  calc
-    PathAlgebraHom.comp (F.map (coproductInr A B)) (F.map (coproductRec f g))
-        = F.map (PathAlgebraHom.comp (coproductInr A B) (coproductRec f g)) := by
-            symm
-            exact F.map_comp (coproductInr A B) (coproductRec f g)
-    _ = F.map g := by
-          simpa using _root_.congrArg (fun h : Hom B X => F.map h)
-            (coproductInr_rec (A := A) (B := B) (X := X) f g)
+variable {F G : PathFunctor.{u}}
 
-/-- Path functors preserve binary coproducts via injection equations. -/
-theorem pathFunctor_preserves_binary_coproducts (F : PathFunctor) {A B X : Type u}
-    (f : Hom A X) (g : Hom B X) :
-    PathAlgebraHom.comp (F.map (coproductInl A B)) (F.map (coproductRec f g)) = F.map f ∧
-      PathAlgebraHom.comp (F.map (coproductInr A B)) (F.map (coproductRec f g)) = F.map g := by
-  exact ⟨
-    pathFunctor_preserves_coproduct_inl (F := F) f g,
-    pathFunctor_preserves_coproduct_inr (F := F) f g
-  ⟩
+/-- The bijection of hom sets is injective. -/
+theorem homEquiv_injective (adj : PathAdjunction F G) {A B : Type u} {h k : Hom (F.obj A) B}
+    (e : adj.homEquiv A B h = adj.homEquiv A B k) : h = k := by
+  have := _root_.congrArg (adj.homEquiv A B).invFun e
+  rwa [(adj.homEquiv A B).left_inv, (adj.homEquiv A B).left_inv] at this
 
-/-- Path-level preservation of (binary) limits by a functor. -/
-noncomputable def PreservesLimits (F : PathFunctor) : Prop :=
-  ∀ {A B X : Type u} (f : Hom X A) (g : Hom X B),
-    PathAlgebraHom.comp (F.map (productPair f g)) (F.map (productFst A B)) = F.map f ∧
-      PathAlgebraHom.comp (F.map (productPair f g)) (F.map (productSnd A B)) = F.map g
+/-- Right adjoints preserve binary products. -/
+theorem preservesProducts (adj : PathAdjunction F G) : PreservesProducts G := by
+  intro A B
+  let φ := productPair (G.map (productFst A B)) (G.map (productSnd A B))
+  let X := Product (G.obj A) (G.obj B)
+  let l := (adj.homEquiv X A).invFun (productFst (G.obj A) (G.obj B))
+  let r := (adj.homEquiv X B).invFun (productSnd (G.obj A) (G.obj B))
+  let k : Hom X (G.obj (Product A B)) := adj.homEquiv X (Product A B) (productPair l r)
+  have hfst : PathAlgebraHom.comp k (G.map (productFst A B)) =
+      productFst (G.obj A) (G.obj B) :=
+    ((adj.natural_right (productPair l r) (productFst A B)).toEq).symm.trans
+      ((adj.homEquiv X A).right_inv _)
+  have hsnd : PathAlgebraHom.comp k (G.map (productSnd A B)) =
+      productSnd (G.obj A) (G.obj B) :=
+    ((adj.natural_right (productPair l r) (productSnd A B)).toEq).symm.trans
+      ((adj.homEquiv X B).right_inv _)
+  have hright : PathAlgebraHom.comp k φ = PathAlgebraHom.id X :=
+    productCone_unique (Prod.ext hfst hsnd)
+  have hleft : PathAlgebraHom.comp φ k = PathAlgebraHom.id (G.obj (Product A B)) := by
+    let j := (adj.homEquiv _ (Product A B)).invFun
+      (PathAlgebraHom.id (G.obj (Product A B)))
+    have hj : adj.homEquiv _ _ j = PathAlgebraHom.id (G.obj (Product A B)) :=
+      (adj.homEquiv _ _).right_inv _
+    have key : PathAlgebraHom.comp (F.map φ) (productPair l r) = j := by
+      have side : ∀ {C : Type u} (π : Hom (Product A B) C) (m : Hom (F.obj X) C),
+          PathAlgebraHom.comp φ (adj.homEquiv X C m) = G.map π →
+          PathAlgebraHom.comp (F.map φ) m = PathAlgebraHom.comp j π := by
+        intro C π m hm
+        apply adj.homEquiv_injective
+        rw [(adj.natural_left φ m).toEq, (adj.natural_right j π).toEq, hj, hm]
+        rfl
+      apply productCone_unique
+      refine Prod.ext (side (productFst A B) l ?_) (side (productSnd A B) r ?_)
+      · exact _root_.congrArg (PathAlgebraHom.comp φ) ((adj.homEquiv X A).right_inv _)
+      · exact _root_.congrArg (PathAlgebraHom.comp φ) ((adj.homEquiv X B).right_inv _)
+    calc PathAlgebraHom.comp φ k
+        = adj.homEquiv _ _ (PathAlgebraHom.comp (F.map φ) (productPair l r)) :=
+          ((adj.natural_left φ (productPair l r)).toEq).symm
+      _ = PathAlgebraHom.id _ := by rw [key, hj]
+  exact Function.bijective_iff_has_inverse.mpr
+    ⟨k.toFun, fun z => _root_.congrArg (fun m => m.toFun z) hleft,
+      fun z => _root_.congrArg (fun m => m.toFun z) hright⟩
 
-/-- Path-level preservation of (binary) colimits by a functor. -/
-noncomputable def PreservesColimits (F : PathFunctor) : Prop :=
-  ∀ {A B X : Type u} (f : Hom A X) (g : Hom B X),
-    PathAlgebraHom.comp (F.map (coproductInl A B)) (F.map (coproductRec f g)) = F.map f ∧
-      PathAlgebraHom.comp (F.map (coproductInr A B)) (F.map (coproductRec f g)) = F.map g
+/-- Left adjoints preserve binary coproducts. -/
+theorem preservesCoproducts (adj : PathAdjunction F G) : PreservesCoproducts F := by
+  intro A B
+  let ψ := coproductRec (F.map (coproductInl A B)) (F.map (coproductInr A B))
+  let Y := Coproduct (F.obj A) (F.obj B)
+  let l := adj.homEquiv A Y (coproductInl (F.obj A) (F.obj B))
+  let r := adj.homEquiv B Y (coproductInr (F.obj A) (F.obj B))
+  let k : Hom (F.obj (Coproduct A B)) Y :=
+    (adj.homEquiv (Coproduct A B) Y).invFun (coproductRec l r)
+  have hk : adj.homEquiv (Coproduct A B) Y k = coproductRec l r :=
+    (adj.homEquiv (Coproduct A B) Y).right_inv _
+  have hinl : PathAlgebraHom.comp (F.map (coproductInl A B)) k =
+      coproductInl (F.obj A) (F.obj B) := by
+    apply adj.homEquiv_injective
+    rw [(adj.natural_left (coproductInl A B) k).toEq, hk]
+    rfl
+  have hinr : PathAlgebraHom.comp (F.map (coproductInr A B)) k =
+      coproductInr (F.obj A) (F.obj B) := by
+    apply adj.homEquiv_injective
+    rw [(adj.natural_left (coproductInr A B) k).toEq, hk]
+    rfl
+  have hright : PathAlgebraHom.comp ψ k = PathAlgebraHom.id Y :=
+    coproductCocone_unique (Prod.ext hinl hinr)
+  have hleft : PathAlgebraHom.comp k ψ = PathAlgebraHom.id (F.obj (Coproduct A B)) := by
+    let i := adj.homEquiv _ _ (PathAlgebraHom.id (F.obj (Coproduct A B)))
+    have key : PathAlgebraHom.comp (coproductRec l r) (G.map ψ) = i := by
+      have side : ∀ {C : Type u} (ι : Hom C (Coproduct A B))
+          (m : Hom (F.obj C) Y), PathAlgebraHom.comp m ψ = F.map ι →
+          PathAlgebraHom.comp (adj.homEquiv C Y m) (G.map ψ) =
+            PathAlgebraHom.comp ι i := by
+        intro C ι m hm
+        rw [← (adj.natural_right m ψ).toEq, hm, ← (adj.natural_left ι _).toEq]
+        rfl
+      apply coproductCocone_unique
+      refine Prod.ext (side (coproductInl A B) (coproductInl (F.obj A) (F.obj B)) ?_)
+        (side (coproductInr A B) (coproductInr (F.obj A) (F.obj B)) ?_)
+      · rfl
+      · rfl
+    apply adj.homEquiv_injective
+    rw [(adj.natural_right k ψ).toEq, hk, key]
+  exact Function.bijective_iff_has_inverse.mpr
+    ⟨k.toFun, fun z => _root_.congrArg (fun m => m.toFun z) hright,
+      fun z => _root_.congrArg (fun m => m.toFun z) hleft⟩
 
-/-- Every path functor preserves binary limits in this path category presentation. -/
-theorem pathFunctor_preserves_limits (F : PathFunctor) : PreservesLimits F := by
-  intro A B X f g
-  exact pathFunctor_preserves_binary_products (F := F) f g
-
-/-- Every path functor preserves binary colimits in this path category presentation. -/
-theorem pathFunctor_preserves_colimits (F : PathFunctor) : PreservesColimits F := by
-  intro A B X f g
-  exact pathFunctor_preserves_binary_coproducts (F := F) f g
+end PathAdjunction
 
 end Functoriality
 
-/-! ## Path-level adjoint functor theorem -/
+/-! ## An adjunction, and a functor without one -/
 
-section AdjointFunctorTheorem
+section Examples
 
-/-- Path-level adjunction data between path endofunctors. -/
-structure PathAdjunction (F G : PathFunctor.{u}) where
-  homEquiv : ∀ {A B : Type u}, SimpleEquiv (Hom (F.obj A) B) (Hom A (G.obj B))
-  right_preserves_limits : PreservesLimits G
-  left_preserves_colimits : PreservesColimits F
+variable (S : Type u)
 
-/-- Right adjoints preserve limits at the path level. -/
-theorem right_adjoint_preserves_limits {F G : PathFunctor.{u}} (adj : PathAdjunction F G) :
-    PreservesLimits G :=
-  adj.right_preserves_limits
+/-- `X ↦ X × S`. -/
+noncomputable def timesFunctor : PathFunctor.{u} where
+  obj := fun A => A × S
+  map := fun f => ⟨fun p => (f p.1, p.2)⟩
+  map_id := fun _ => rfl
+  map_comp := fun _ _ => rfl
 
-/-- Left adjoints preserve colimits at the path level. -/
-theorem left_adjoint_preserves_colimits {F G : PathFunctor.{u}} (adj : PathAdjunction F G) :
-    PreservesColimits F :=
-  adj.left_preserves_colimits
+/-- `X ↦ (S → X)`. -/
+noncomputable def readerFunctor : PathFunctor.{u} where
+  obj := fun A => S → A
+  map := fun f => ⟨fun h s => f (h s)⟩
+  map_id := fun _ => rfl
+  map_comp := fun _ _ => rfl
 
-/-- Hypotheses packaging the path-level adjoint functor theorem. -/
-structure PathAdjointFunctorHypotheses (G : PathFunctor.{u}) where
-  complete : Prop
-  solutionSet : Prop
-  leftAdjoint : PathFunctor.{u}
-  adjunction : PathAdjunction leftAdjoint G
+/-- Currying: `X ↦ X × S` is left adjoint to `X ↦ (S → X)`. -/
+noncomputable def readerAdjunction : PathAdjunction (timesFunctor S) (readerFunctor S) where
+  homEquiv := fun _ _ =>
+    { toFun := fun h => ⟨fun a s => h.toFun (a, s)⟩
+      invFun := fun k => ⟨fun p => k.toFun p.1 p.2⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+  natural_left := fun _ _ => Path.refl _
+  natural_right := fun _ _ => Path.refl _
 
-/-- Adjoint functor theorem at path level: hypotheses yield a left adjoint. -/
-theorem path_adjoint_functor_theorem {G : PathFunctor.{u}}
-    (h : PathAdjointFunctorHypotheses G) :
-    Nonempty (Sigma fun F : PathFunctor.{u} => PathAdjunction F G) := by
-  exact ⟨⟨h.leftAdjoint, h.adjunction⟩⟩
+/-- The constant functor at `Bool`. -/
+noncomputable def constBool : PathFunctor.{u} where
+  obj := fun _ => ULift.{u} Bool
+  map := fun _ => PathAlgebraHom.id _
+  map_id := fun _ => rfl
+  map_comp := fun _ _ => rfl
 
-end AdjointFunctorTheorem
+/-- The constant functor at `Bool` preserves no binary product. -/
+theorem not_bijective_constBool (A B : Type u) :
+    ¬ Function.Bijective (productPair (constBool.map (productFst A B))
+      (constBool.map (productSnd A B))).toFun := by
+  intro h
+  obtain ⟨z, hz⟩ := h.2 ((⟨true⟩, ⟨false⟩) : ULift.{u} Bool × ULift.{u} Bool)
+  have h1 : z = (⟨true⟩ : ULift.{u} Bool) := _root_.congrArg Prod.fst hz
+  have h2 : z = (⟨false⟩ : ULift.{u} Bool) := _root_.congrArg Prod.snd hz
+  exact Bool.noConfusion (_root_.congrArg ULift.down (h1.symm.trans h2))
 
-/-! ## Summary -/
+/-- So it does not preserve binary products. -/
+theorem not_preservesProducts_constBool : ¬ PreservesProducts (constBool.{u}) :=
+  fun h => not_bijective_constBool.{u} PUnit PUnit (h PUnit.{u + 1} PUnit.{u + 1})
 
-/-!
-We defined products and equalizers as limits, and coproducts and coequalizers as
-colimits, in the path category of path algebra homomorphisms, together with
-their universal properties packaged as `SimpleEquiv` values.
--/
+/-- And it has no left adjoint. -/
+theorem constBool_no_left_adjoint (F : PathFunctor.{u}) :
+    IsEmpty (PathAdjunction F constBool) :=
+  ⟨fun adj => not_preservesProducts_constBool adj.preservesProducts⟩
+
+end Examples
 
 end LimitsColimits
 end Path
