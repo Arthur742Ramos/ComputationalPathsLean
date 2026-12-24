@@ -20,7 +20,6 @@ import ComputationalPaths.Path.Rewrite.ConfluenceProof
 import ComputationalPaths.Path.Rewrite.Normalization
 import ComputationalPaths.Path.Rewrite.PathNormalizationDecision
 import ComputationalPaths.Path.Rewrite.PathExpr
-import ComputationalPaths.Path.Rewrite.ExprConfluence
 import ComputationalPaths.Path.Rewrite.StringRewriting
 import ComputationalPaths.Path.Rewrite.TermRewriting
 import ComputationalPaths.Path.Rewrite.Benchmark

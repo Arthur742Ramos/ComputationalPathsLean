@@ -8,15 +8,12 @@ import ComputationalPaths.Basic
 import ComputationalPaths.Path.Homotopy.ChromaticHomotopy
 import ComputationalPaths.Path.Homotopy.LocalizationHomotopy
 import ComputationalPaths.Path.Homotopy.AbelianFundamentalGroup
-import ComputationalPaths.Path.Homotopy.AcyclicModels
 import ComputationalPaths.Path.Homotopy.AdamsOperations
 import ComputationalPaths.Path.Homotopy.AdamsSpectralSequence
 import ComputationalPaths.Path.Homotopy.AlgebraicKTheoryHomotopy
 import ComputationalPaths.Path.Homotopy.AmbientPathComparison
 import ComputationalPaths.Path.Homotopy.BlakersMassey
 import ComputationalPaths.Path.Homotopy.BordismTheory
-import ComputationalPaths.Path.Homotopy.BottPeriodicity
-import ComputationalPaths.Path.Homotopy.BrownRepresentability
 import ComputationalPaths.Path.Homotopy.CWApproximation
 import ComputationalPaths.Path.Homotopy.CWComplexHomotopy
 import ComputationalPaths.Path.Homotopy.CharacteristicClass
@@ -25,7 +22,6 @@ import ComputationalPaths.Path.Homotopy.CobordismTheory
 import ComputationalPaths.Path.Homotopy.CofibrationPaths
 import ComputationalPaths.Path.Homotopy.CombinatorialSpectra
 import ComputationalPaths.Path.Homotopy.ConfigurationSpace
-import ComputationalPaths.Path.Homotopy.Coproduct
 import ComputationalPaths.Path.Homotopy.CoveringClassification
 import ComputationalPaths.Path.Homotopy.CoveringDeep
 import ComputationalPaths.Path.Homotopy.CoveringFibrationAlgebra
@@ -33,7 +29,6 @@ import ComputationalPaths.Path.Homotopy.CoveringPathLifting
 import ComputationalPaths.Path.Homotopy.CoveringSpaceLifting
 import ComputationalPaths.Path.Homotopy.CubicalSets
 import ComputationalPaths.Path.Homotopy.DerivedFunctor
-import ComputationalPaths.Path.Homotopy.DerivedFunctorHomotopy
 import ComputationalPaths.Path.Homotopy.EckmannHilton
 import ComputationalPaths.Path.Homotopy.EilenbergMacLane
 import ComputationalPaths.Path.Homotopy.EquivariantHomotopy
@@ -43,7 +38,6 @@ import ComputationalPaths.Path.Homotopy.FormalGroupLaw
 import ComputationalPaths.Path.Homotopy.FreeLoopSpace
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoidFunctor
-import ComputationalPaths.Path.Homotopy.GeneralizedHomology
 import ComputationalPaths.Path.Homotopy.GradedVectorSpaces
 import ComputationalPaths.Path.Homotopy.GrothendieckConstruction
 import ComputationalPaths.Path.Homotopy.GroupoidCovering
@@ -53,8 +47,6 @@ import ComputationalPaths.Path.Homotopy.HigherTopos
 import ComputationalPaths.Path.Homotopy.HoTT
 import ComputationalPaths.Path.Homotopy.HomologicalStability
 import ComputationalPaths.Path.Homotopy.HomotopyCommutativeDiagram
-import ComputationalPaths.Path.Homotopy.HomotopyExactSequence
-import ComputationalPaths.Path.Homotopy.HomotopyFiber
 import ComputationalPaths.Path.Homotopy.HomotopyLimitColimit
 import ComputationalPaths.Path.Homotopy.HomotopyPullback
 import ComputationalPaths.Path.Homotopy.HopfFibration
@@ -74,7 +66,6 @@ import ComputationalPaths.Path.Homotopy.LoopIteration
 import ComputationalPaths.Path.Homotopy.LoopSpace
 import ComputationalPaths.Path.Homotopy.LoopSpaceDelooping
 import ComputationalPaths.Path.Homotopy.MayerVietoris
-import ComputationalPaths.Path.Homotopy.ModelCategory
 import ComputationalPaths.Path.Homotopy.NerveRealization
 import ComputationalPaths.Path.Homotopy.OmegaSpectrum
 import ComputationalPaths.Path.Homotopy.PathAlgebraQuotient

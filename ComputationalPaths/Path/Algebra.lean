@@ -43,7 +43,6 @@ import ComputationalPaths.Path.Algebra.GrothendieckDuality
 import ComputationalPaths.Path.Algebra.GroupActionOps
 import ComputationalPaths.Path.Algebra.GroupComplex
 import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Algebra.HomotopicalAlgebra
 import ComputationalPaths.Path.Algebra.KTheory
 import ComputationalPaths.Path.Algebra.LieAlgebraCohomology
 import ComputationalPaths.Path.Algebra.LieAlgebraReps
@@ -55,7 +54,6 @@ import ComputationalPaths.Path.Algebra.ModelCategories
 import ComputationalPaths.Path.Algebra.ModelCategory
 import ComputationalPaths.Path.Algebra.ModularLatticeDeep
 import ComputationalPaths.Path.Algebra.MotivicHomotopy
-import ComputationalPaths.Path.Algebra.NielsenSchreier
 import ComputationalPaths.Path.Algebra.NoncommutativeGeom
 import ComputationalPaths.Path.Algebra.RealStructuresQuantization
 import ComputationalPaths.Path.Algebra.OperadPaths
@@ -66,7 +64,6 @@ import ComputationalPaths.Path.Algebra.ProcessAlgebraDeep
 import ComputationalPaths.Path.Algebra.ProfiniteGroups
 import ComputationalPaths.Path.Algebra.QuantumGroupReps
 import ComputationalPaths.Path.Algebra.QuantumPathsDeep
-import ComputationalPaths.Path.Algebra.RingSpectrumPaths
 import ComputationalPaths.Path.Algebra.SeparationLogicDeep
 import ComputationalPaths.Path.Algebra.Simplicial
 import ComputationalPaths.Path.Algebra.SimplicialHomotopyTheory

@@ -1,4 +1,3 @@
-import ComputationalPaths.Path.CompPath.AbstractReductionSystems
 import ComputationalPaths.Path.CompPath.BouquetN
 import ComputationalPaths.Path.CompPath.CircleAmbientRealization
 import ComputationalPaths.Path.CompPath.CircleCompPath
@@ -21,9 +20,6 @@ import ComputationalPaths.Path.CompPath.LambdaCalculusPaths
 import ComputationalPaths.Path.CompPath.LensSpace
 import ComputationalPaths.Path.CompPath.LensSpaceStep
 import ComputationalPaths.Path.CompPath.LoopSpaceRecognition
-import ComputationalPaths.Path.CompPath.MappingCone
-import ComputationalPaths.Path.CompPath.MappingCylinder
-import ComputationalPaths.Path.CompPath.OrbitSpace
 import ComputationalPaths.Path.CompPath.PresentedSeifertVanKampen
 import ComputationalPaths.Path.CompPath.ProjectivePlaneStep
 import ComputationalPaths.Path.CompPath.ProjectiveSpace
@@ -42,7 +38,6 @@ import ComputationalPaths.Path.CompPath.SuspensionSpace
 import ComputationalPaths.Path.CompPath.Torus
 import ComputationalPaths.Path.CompPath.TorusPresented
 import ComputationalPaths.Path.CompPath.TorusStep
-import ComputationalPaths.Path.CompPath.WedgeFreeProductUniversal
 import ComputationalPaths.Path.CompPath.WindingNumberProperties
 
 /-! # `CompPath`
