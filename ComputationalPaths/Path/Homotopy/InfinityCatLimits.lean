@@ -3,10 +3,7 @@
 
 This module packages limits and colimits in quasi-categories via terminal
 objects in slice-style categories of cones and cocones. We also record
-finite (co)limits (products, coproducts, pullbacks, pushouts), restate the
-assumed left adjoint of `HigherTopos.AdjointFunctorThm`, and expose an
-infinity-categorical Seifert-van Kampen equivalence in the computational path
-setting.
+finite (co)limits (products, coproducts, pullbacks, pushouts).
 
 ## Key Results
 
@@ -17,22 +14,17 @@ setting.
 | `TerminalCocone` | Colimits as terminal objects in the cocone coslice |
 | `BinaryProduct`, `BinaryCoproduct` | Products and coproducts in quasi-categories |
 | `Pullback`, `Pushout` | Pullbacks and pushouts in quasi-categories |
-| `adjoint_functor_exists` | The assumed left adjoint of an `AdjointFunctorThm` |
 | `labelledCategory` | A quasi-category with one object and any set of morphisms |
 | `labelledTerminal` | Its object is terminal, though it can have many endomorphisms |
 | `sign_no_product` | The group with two elements, as a quasi-category, has no products |
-| `infinitySeifertVanKampen` | Infinity-categorical Seifert-van Kampen |
 
 ## References
 
 - Lurie, "Higher Topos Theory"
 - Joyal, "Quasi-categories and Kan complexes"
-- Favonia & Shulman, "The Seifert-van Kampen Theorem in HoTT"
 -/
 
-import ComputationalPaths.Path.CompPath.PushoutPaths
 import ComputationalPaths.Path.Homotopy.HigherTopos
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -336,9 +328,6 @@ def labelledMor (L : Type u) [Inhabited L] (a : L) : (labelledCategory L).mor :=
 def labelOf {L : Type u} [Inhabited L] (f : (labelledCategory L).mor) : L :=
   (show EdgeLabels L 1 from f).1 0 1
 
-theorem labelOf_labelledMor (L : Type u) [Inhabited L] (a : L) :
-    labelOf (labelledMor L a) = a := rfl
-
 /-- A morphism is determined by its label. -/
 theorem labelOf_injective {L : Type u} [Inhabited L] {f g : (labelledCategory L).mor}
     (h : labelOf f = labelOf g) : f = g := by
@@ -440,8 +429,7 @@ theorem labelledCategory_terminal_iff (L : Type u) [Inhabited L] :
   constructor
   · rintro ⟨T⟩ a b
     have h := T.unique (labelledObj L) (labelledHom L a _ _) (labelledHom L b _ _)
-    exact (labelOf_labelledMor L a).symm.trans
-      ((_root_.congrArg (fun f => labelOf (QCHom.mor f)) h).trans (labelOf_labelledMor L b))
+    exact _root_.congrArg (fun f => labelOf (QCHom.mor f)) h
   · intro hL
     exact ⟨{
       obj := labelledObj L
@@ -522,8 +510,7 @@ theorem no_strictSliceTerminal (L : Type u) [Inhabited L] (a b : L) (hab : a ≠
   rintro ⟨T⟩
   have h := T.unique T.obj ⟨labelledHom L a _ _, labelledTriangle _ _ _ _⟩
     ⟨labelledHom L b _ _, labelledTriangle _ _ _ _⟩
-  exact hab ((labelOf_labelledMor L a).symm.trans
-    ((_root_.congrArg (fun f => labelOf (QCHom.mor f)) h).trans (labelOf_labelledMor L b)))
+  exact hab (_root_.congrArg (fun f => labelOf (QCHom.mor f)) h)
 
 /-! ### Former names -/
 
@@ -1037,53 +1024,12 @@ theorem sign_no_product
     cases c <;> cases p <;> cases q <;> rfl
   exact absurd ((key true false).trans (key false false).symm) (by decide)
 
-/-! ## Adjoint functor theorem (presentable infinity-categories) -/
-
-/-- The functor of an `AdjointFunctorThm` has a left adjoint.  This restates its assumed
-fields and is not a proof of the adjoint functor theorem. -/
-theorem adjoint_functor_exists (A : HigherTopos.AdjointFunctorThm) :
-    ∃ (L : InfinityFunctor A.target.category A.source.category)
-      (adj : InfinityAdjunction A.target.category A.source.category),
-      adj.left = L ∧ adj.right = A.rightAdj :=
-  HigherTopos.adjoint_functor_exists A
-
-/-! ## Infinity-categorical Seifert-van Kampen -/
-
-section SeifertVanKampen
-
-variable {A : Type u} {B : Type u} {C : Type u}
-variable {f : C → A} {g : C → B}
-
-/-- Pushout equivalence for the genuine quotient, under its older name here.
-**Vacuous**: `HasPushoutSVKEncodeDecode` is refuted by
-`PushoutSVKInstances.AmalgamationOnlyObstruction.hasPushoutSVKEncodeDecode_impossible`. -/
-noncomputable abbrev infinitySeifertVanKampen (c0 : C)
-    [CompPath.Pushout.HasGlueNaturalLoopRwEq
-      (A := A) (B := B) (C := C) (f := f) (g := g) c0]
-    [CompPath.HasPushoutSVKEncodeQuot A B C f g c0]
-    [CompPath.HasPushoutSVKDecodeEncode A B C f g c0]
-    [CompPath.HasPushoutSVKEncodeDecode A B C f g c0] :
-    SimpleEquiv
-      (PiOne (CompPath.Pushout A B C f g) (CompPath.Pushout.inl (f c0)))
-      (CompPath.AmalgamatedWords
-        (PiOne A (f c0))
-        (PiOne B (g c0))
-        (PiOne C c0)
-        (CompPath.piOneFmap (A := A) (C := C) (f := f) (c₀ := c0))
-        (CompPath.piOneGmap (B := B) (C := C) (g := g) (c₀ := c0))) :=
-  CompPath.seifertVanKampenEquiv
-    (A := A) (B := B) (C := C) (f := f) (g := g) c0
-
-end SeifertVanKampen
-
 /-! ## Summary -/
 
 /-!
 We introduced terminal objects and slice-style cone/cocone categories for
 quasi-categories, used terminality to build limits and colimits, defined
-binary products, coproducts, pullbacks and pushouts as terminal cones, restated the assumed left adjoint
-of `AdjointFunctorThm`, and re-exported the
-infinity-categorical Seifert-van Kampen equivalence from computational paths.
+binary products, coproducts, pullbacks and pushouts as terminal cones.
 -/
 
 end InfinityCatLimits
