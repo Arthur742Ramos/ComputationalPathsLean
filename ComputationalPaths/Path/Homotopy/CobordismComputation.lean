@@ -1,36 +1,31 @@
 /-
-# Cobordism Computations
+# The Todd genus of surfaces
 
-Interfaces for Thom's calculation of MO, Milnor's calculation of MU and the oriented
-cobordism ring (MSO), together with a computation of the Todd genus on curves and
-surfaces.
+A stably complex curve is given here by its Chern number `c₁`, and a surface by its Chern
+numbers `(c₁², c₂)`.  An additive genus on these that is multiplicative on products of
+curves and takes the value one on `CP¹` and `CP²` is determined by these conditions.  Such
+a genus exists.
 
 ## Key Results
 
 | Definition | Description |
 |-----------|-------------|
-| `ThomMOComputation` | Thom: Stiefel-Whitney numbers separate cobordism classes |
-| `MilnorMUComputation` | Milnor: the rank of `MU_2n` is the number of partitions of `n` |
-| `MSOComputation` | The rational rank of `MSO_n` |
 | `ToddGenus` | An additive and multiplicative genus with value one on `CP¹` and `CP²` |
 | `ToddGenus.surface_eq` | Such a genus is `(c₁² + c₂) / 12` on surfaces |
 | `ToddGenus.curves` | On `Σg × Σh` it is `(1 - g) (1 - h)` |
+| `ToddGenus.blow_up`, `ToddGenus.k3` | It is unchanged by blow-ups, and is two on a K3 |
+| `ToddGenus.surface_eq_index` | It is the `todd` of `SurfaceIndexTheorem` |
 
-The Todd genus lives on complex cobordism.  A stably complex curve is given here by its
-Chern number `c₁`, and a surface by its Chern numbers `(c₁², c₂)`.
+The last one links this file with `Path/Topology/CharacteristicNumbers.lean`, where
+Noether's formula is assumed and the Chern numbers of `CP²` are computed.
 
 ## References
 
-- Thom, "Quelques proprietes globales des varietes differentiables"
-- Milnor, "On the cobordism ring Omega* and a complex analogue"
-- Quillen, "On the Formal Group Laws of Unoriented and Complex Cobordism"
 - Hirzebruch, "Topological Methods in Algebraic Geometry"
 - Stong, "Notes on Cobordism Theory"
 -/
 
-import ComputationalPaths.Path.Homotopy.CobordismTheory
-import ComputationalPaths.Path.Homotopy.ThomSpectra
-import ComputationalPaths.Path.Homotopy.FormalGroupLaw
+import ComputationalPaths.Path.Topology.CharacteristicNumbers
 import Mathlib.Algebra.Group.Prod
 import Mathlib.Data.Rat.Cast.Defs
 import Mathlib.Tactic.Ring
@@ -41,93 +36,7 @@ namespace Path
 namespace Homotopy
 namespace CobordismComputation
 
-open CobordismTheory ThomSpectra FormalGroupLaw
-
-universe u
-
-/-! ## Partitions -/
-
-/-- The number of partitions of `n` into parts of size at most `k`. -/
-def partitionsUpTo : Nat → Nat → Nat
-  | 0, _ => 1
-  | _ + 1, 0 => 0
-  | n + 1, k + 1 =>
-    partitionsUpTo (n + 1) k + if k ≤ n then partitionsUpTo (n - k) (k + 1) else 0
-termination_by n k => (n, k)
-
-/-- The number of partitions of `n`. -/
-def partitions (n : Nat) : Nat := partitionsUpTo n n
-
-/-- The first values: `1, 1, 2, 3, 5, 7`. -/
-theorem partitions_values :
-    (List.range 6).map partitions = [1, 1, 2, 3, 5, 7] := by
-  simp [partitions, partitionsUpTo, List.range, List.range.loop]
-
-/-! ## Thom's computation of MO -/
-
-/-- Thom's MO computation data, for a class `𝒢` of manifolds.  Thom's theorem is about smooth
-manifolds.  A `ManifoldClass` doesn't record smooth structures, so the theorem itself is not
-one of these cases (see `CobordismTheory.unorientedRing`). -/
-structure ThomMOComputation.{u_1, u_2} (𝒢 : BordismTheory.ManifoldClass.{u_2}) where
-  /-- Thom spectrum MO. -/
-  mo : CobordismTheory.ThomSpectrumMO.{u_1}
-  /-- Coefficient groups Omega_*^O. -/
-  coeff : Nat → Type (u + 1)
-  /-- Pontryagin-Thom map into coefficients. -/
-  ptMap : (n : Nat) → CobordismTheory.UnorientedCobordismGroup.{u_2} 𝒢 n → coeff n
-  /-- The Stiefel-Whitney numbers of a cobordism class, indexed by partitions. -/
-  swNumber : (n : Nat) → CobordismTheory.UnorientedCobordismGroup.{u_2} 𝒢 n → List Nat → Fin 2
-  /-- Stiefel-Whitney numbers classify cobordism. -/
-  sw_classify : ∀ n x y, swNumber n x = swNumber n y → x = y
-  /-- Polynomial generator description of MO_* (recorded). -/
-  structure_theorem : CobordismTheory.UnorientedStructureTheorem
-
-/-- The computational path between two classes with the same Stiefel-Whitney numbers. -/
-noncomputable def ThomMOComputation.sw_path {𝒢 : BordismTheory.ManifoldClass}
-    (C : ThomMOComputation 𝒢) (n : Nat)
-    (x y : CobordismTheory.UnorientedCobordismGroup 𝒢 n)
-    (h : ∀ l, C.swNumber n x l = C.swNumber n y l) : Path x y :=
-  Path.stepChain (C.sw_classify n x y (funext h))
-
-/-! ## Milnor's computation of MU -/
-
-/-- Milnor's MU computation data. -/
-structure MilnorMUComputation.{u_1, u_2, u_3} where
-  /-- Thom spectrum MU. -/
-  mu : ThomSpectra.ThomSpectrumMU.{u_1}
-  /-- Coefficient groups MU_*. -/
-  coeff : Nat → Type (u + 1)
-  /-- The rank of `MU_2n`. -/
-  milnorRank : Nat → Nat
-  /-- `MU_*` is polynomial on one generator in each even degree, so its rank counts
-  partitions. -/
-  milnor_basis : ∀ n, Path (milnorRank n) (partitions n)
-  /-- Quillen's theorem linking MU_* with the Lazard ring. -/
-  quillen : FormalGroupLaw.QuillenTheorem.{u_2, u_3}
-
-/-- `MU_4` has rank two. -/
-theorem MilnorMUComputation.rank_two (C : MilnorMUComputation) : C.milnorRank 2 = 2 := by
-  rw [(C.milnor_basis 2).toEq]
-  simp [partitions, partitionsUpTo]
-
-/-! ## Oriented cobordism (MSO) -/
-
-/-- Oriented cobordism computation data for MSO, for a class `𝒢` of manifolds with
-orientations `𝒪`.  In the classical case an orientation in `𝒪` includes a smooth structure. -/
-structure MSOComputation.{u_1, u_2} (𝒢 : BordismTheory.ManifoldClass.{u_2})
-    (𝒪 : BordismTheory.OrientedClass.{u_2}) where
-  /-- Thom spectrum MSO. -/
-  mso : CobordismTheory.ThomSpectrumMSO.{u_1}
-  /-- Coefficient groups Omega_*^{SO}. -/
-  coeff : Nat → Type (u + 1)
-  /-- Pontryagin-Thom map into coefficients. -/
-  ptMap : (n : Nat) → CobordismTheory.OrientedCobordismGroup.{u_2} 𝒢 𝒪 n → coeff n
-  /-- The rational rank of `Omega_n^{SO}`. -/
-  rank : Nat → Nat
-  /-- In degree `4 k` the Pontryagin numbers are indexed by the partitions of `k`. -/
-  pontryagin_numbers : ∀ k, Path (rank (4 * k)) (partitions k)
-  /-- In the other degrees oriented cobordism is torsion. -/
-  torsion : ∀ n, n % 4 ≠ 0 → Path (rank n) 0
+open Topology.CharacteristicNumbers
 
 /-! ## Todd genus -/
 
@@ -227,6 +136,16 @@ theorem ToddGenus.blow_up (T : ToddGenus) (a b : Int) :
 theorem ToddGenus.k3 (T : ToddGenus) : T.surface (0, 24) = 2 := by
   rw [T.surface_eq]
   norm_num
+
+/-- On Chern numbers that satisfy Noether's formula, the genus is the Todd genus of the
+index theorem.  So the formula assumed in `SurfaceIndexTheorem` is the one derived in
+`ToddGenus.surface_eq`. -/
+theorem ToddGenus.surface_eq_index (T : ToddGenus) {S : SurfaceChernNumbers}
+    (I : SurfaceIndexTheorem S) : T.surface (S.c1sq, S.c2) = I.todd := by
+  have h := _root_.congrArg (fun x : Int => (x : ℚ)) I.noether.toEq
+  push_cast at h
+  rw [T.surface_eq]
+  linarith
 
 /-- `(c₁² - c₂) / 12` is not the genus: it is wrong on `CP²`. -/
 theorem ToddGenus.sign_matters (T : ToddGenus) :
