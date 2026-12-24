@@ -710,7 +710,6 @@ import ComputationalPaths.Path.Logic.InfiniteCombinatrics
 import ComputationalPaths.Path.Logic.IntuitionisticPaths
 import ComputationalPaths.Path.Logic.LinearLogicDeep
 import ComputationalPaths.Path.Logic.LinearLogicPaths
-import ComputationalPaths.Path.Logic.ModalPathDeep
 import ComputationalPaths.Path.Logic.ProofMining
 -- import ComputationalPaths.Path.Logic.ProofNetPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Logic.ProofTheoryDeep2
