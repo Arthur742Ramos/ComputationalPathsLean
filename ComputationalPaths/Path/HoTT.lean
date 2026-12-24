@@ -1,6 +1,5 @@
 import ComputationalPaths.Path.HoTT.EquivalencePaths
 import ComputationalPaths.Path.HoTT.HITDeep
-import ComputationalPaths.Path.HoTT.HigherInductivePaths
 import ComputationalPaths.Path.HoTT.JDerivation
 import ComputationalPaths.Path.HoTT.JForPath
 import ComputationalPaths.Path.HoTT.ModalHoTT

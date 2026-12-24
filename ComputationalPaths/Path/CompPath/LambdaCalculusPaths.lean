@@ -6,8 +6,9 @@ Formalizes rewriting in the lambda calculus: beta reduction, parallel beta reduc
 the Path infrastructure from Core.
 
 The diamond property of parallel beta, the Church-Rosser theorem and the
-standardization theorem are not proved here.  Two consequences of Church-Rosser take it
-as the hypothesis `CR_statement`.
+standardization theorem are not proved here, and nothing in this file assumes them.  So
+uniqueness of normal forms isn't here either; `nf_star_eq` says that a normal form reduces
+only to itself.
 
 ## Main Results
 
@@ -16,7 +17,6 @@ as the hypothesis `CR_statement`.
 - Beta reduction as single-step rewriting
 - Parallel beta reduction, which lies between one step and many steps of beta
 - Normal forms and their properties
-- Uniqueness of normal forms, given `CR_statement`
 - Eta reduction, inside any subterm
 - Weak head reduction
 - Connection to computational Path
@@ -341,31 +341,6 @@ theorem beta_nf_head_nf {t : LTerm} (h : BetaNF t) : HeadNF t := by
   cases hs with
   | intro hs =>
     exact h s ⟨head_is_beta hs⟩
-
-/-! ## Consequences of Church-Rosser -/
-
--- A proof of Church-Rosser needs the substitution lemma for ParBeta, which isn't here.
-
-/-- The statement of the Church-Rosser theorem: if `t` converts to `s`, they reduce to a
-common reduct.  It is used as a hypothesis below and is not proved here. -/
-noncomputable def CR_statement : Prop :=
-  ∀ t s : LTerm, BetaConv t s → ∃ u, BetaStar t u ∧ BetaStar s u
-
-/-- Normal forms are unique, given the Church-Rosser theorem. -/
-theorem nf_unique_of_cr (hCR : CR_statement) {t nf1 nf2 : LTerm}
-    (h1 : BetaStar t nf1) (hn1 : BetaNF nf1)
-    (h2 : BetaStar t nf2) (hn2 : BetaNF nf2) : nf1 = nf2 := by
-  have conv : BetaConv nf1 nf2 :=
-    BetaConv.append (BetaConv.flip (BetaConv.ofStar h1)) (BetaConv.ofStar h2)
-  obtain ⟨u, hu1, hu2⟩ := hCR nf1 nf2 conv
-  rw [nf_star_eq hn1 hu1, nf_star_eq hn2 hu2]
-
-/-- Conversion to a normal form means reduction to it, given the Church-Rosser theorem. -/
-theorem nf_reduces_of_cr (hCR : CR_statement) {t nf : LTerm}
-    (hconv : BetaConv t nf) (hnf : BetaNF nf) : BetaStar t nf := by
-  obtain ⟨u, hu1, hu2⟩ := hCR t nf hconv
-  have := nf_star_eq hnf hu2
-  subst this; exact hu1
 
 /-! ## Properties of multi-step reduction -/
 

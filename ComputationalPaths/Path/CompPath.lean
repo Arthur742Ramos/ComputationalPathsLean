@@ -15,7 +15,6 @@ import ComputationalPaths.Path.CompPath.DeloopingConstruction
 import ComputationalPaths.Path.CompPath.FigureEight
 import ComputationalPaths.Path.CompPath.FigureEightStep
 import ComputationalPaths.Path.CompPath.FreeProductUniversal
-import ComputationalPaths.Path.CompPath.JoinSpace
 import ComputationalPaths.Path.CompPath.KleinBottle
 import ComputationalPaths.Path.CompPath.KleinBottleStep
 import ComputationalPaths.Path.CompPath.LambdaCalculusPaths
@@ -24,7 +23,6 @@ import ComputationalPaths.Path.CompPath.LensSpaceStep
 import ComputationalPaths.Path.CompPath.LoopSpaceRecognition
 import ComputationalPaths.Path.CompPath.MappingCone
 import ComputationalPaths.Path.CompPath.MappingCylinder
-import ComputationalPaths.Path.CompPath.MobiusBand
 import ComputationalPaths.Path.CompPath.OrbitSpace
 import ComputationalPaths.Path.CompPath.PresentedSeifertVanKampen
 import ComputationalPaths.Path.CompPath.ProjectivePlaneStep
@@ -41,7 +39,6 @@ import ComputationalPaths.Path.CompPath.SurfaceGroups
 import ComputationalPaths.Path.CompPath.SuspensionCircle
 import ComputationalPaths.Path.CompPath.SuspensionDeep
 import ComputationalPaths.Path.CompPath.SuspensionSpace
-import ComputationalPaths.Path.CompPath.ThomSpaces
 import ComputationalPaths.Path.CompPath.Torus
 import ComputationalPaths.Path.CompPath.TorusPresented
 import ComputationalPaths.Path.CompPath.TorusStep

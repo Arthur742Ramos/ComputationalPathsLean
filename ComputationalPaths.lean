@@ -5,7 +5,6 @@ import ComputationalPaths.Path
 import ComputationalPaths.Simplicial.PathCoherence
 import ComputationalPaths.Motivic.MotivicCohomologyOps
 import ComputationalPaths.Chromatic.LocalizationTowers
-import ComputationalPaths.Descent.PathCoherence
 import ComputationalPaths.Deformation.DifferentialLInfinity
 import ComputationalPaths.Factorization.FactorizationSystems
 import ComputationalPaths.OperadicAlgebra.Equivariance
@@ -97,10 +96,8 @@ import ComputationalPaths.Categorification
 import ComputationalPaths.Chromatic
 import ComputationalPaths.Cluster
 import ComputationalPaths.Cobordism
-import ComputationalPaths.CoveringSpace
 import ComputationalPaths.Crystalline
 import ComputationalPaths.Deformation
-import ComputationalPaths.DerivedCategories
 import ComputationalPaths.Descent
 import ComputationalPaths.Enriched
 import ComputationalPaths.Equivalence

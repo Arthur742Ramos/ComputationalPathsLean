@@ -1,6 +1,5 @@
 /- Root module for ComputationalPaths.Path.Homotopy -/
 
-import ComputationalPaths.Path.Homotopy.SetLevelHITModels
 import ComputationalPaths.Path.Homotopy.HurewiczTheorem
 import ComputationalPaths.Path.Homotopy.PostnikovTower
 import ComputationalPaths.Path.Homotopy.WhiteheadTheorem
@@ -14,7 +13,6 @@ import ComputationalPaths.Path.Homotopy.AdamsOperations
 import ComputationalPaths.Path.Homotopy.AdamsSpectralSequence
 import ComputationalPaths.Path.Homotopy.AlgebraicKTheoryHomotopy
 import ComputationalPaths.Path.Homotopy.AmbientPathComparison
-import ComputationalPaths.Path.Homotopy.BarrattPuppe
 import ComputationalPaths.Path.Homotopy.BlakersMassey
 import ComputationalPaths.Path.Homotopy.BordismTheory
 import ComputationalPaths.Path.Homotopy.BottPeriodicity
@@ -57,7 +55,6 @@ import ComputationalPaths.Path.Homotopy.HomologicalStability
 import ComputationalPaths.Path.Homotopy.HomotopyCommutativeDiagram
 import ComputationalPaths.Path.Homotopy.HomotopyExactSequence
 import ComputationalPaths.Path.Homotopy.HomotopyFiber
-import ComputationalPaths.Path.Homotopy.HomotopyGroupPaths
 import ComputationalPaths.Path.Homotopy.HomotopyLimitColimit
 import ComputationalPaths.Path.Homotopy.HomotopyPullback
 import ComputationalPaths.Path.Homotopy.HopfFibration
@@ -69,7 +66,6 @@ import ComputationalPaths.Path.Homotopy.IntArith
 import ComputationalPaths.Path.Homotopy.IteratedLoopSpace
 import ComputationalPaths.Path.Homotopy.JamesConstruction
 import ComputationalPaths.Path.Homotopy.KanComplex
-import ComputationalPaths.Path.Homotopy.LieGroups
 import ComputationalPaths.Path.Homotopy.LocalizationCategory
 import ComputationalPaths.Path.Homotopy.LocalizationTheory
 import ComputationalPaths.Path.Homotopy.LongExactSequence

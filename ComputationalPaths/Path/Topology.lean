@@ -11,7 +11,6 @@ import ComputationalPaths.Path.Topology.CertifiedTorusPreimage
 import ComputationalPaths.Path.Topology.CertifiedTorusPreimageExistence
 import ComputationalPaths.Path.Topology.CharacterVarieties
 import ComputationalPaths.Path.Topology.CharacteristicNumbers
-import ComputationalPaths.Path.Topology.ChernSimons
 import ComputationalPaths.Path.Topology.ChromaticHomotopy
 import ComputationalPaths.Path.Topology.Cobordism
 import ComputationalPaths.Path.Topology.CobordismRing
@@ -72,12 +71,10 @@ import ComputationalPaths.Path.Topology.MorseTheoryAdvanced
 import ComputationalPaths.Path.Topology.MoserTheorem
 import ComputationalPaths.Path.Topology.OpenGeometricComputationalPath
 import ComputationalPaths.Path.Topology.PathConnectedness
-import ComputationalPaths.Path.Topology.PersistentHomologyPaths
 import ComputationalPaths.Path.Topology.ProductGeometricStepSystem
 import ComputationalPaths.Path.Topology.ProductPrimitiveInterchange
 import ComputationalPaths.Path.Topology.ProductScopedPresentation
 import ComputationalPaths.Path.Topology.ProductScopedSorting
-import ComputationalPaths.Path.Topology.PushoutPaths
 import ComputationalPaths.Path.Topology.QuasiIsometry
 import ComputationalPaths.Path.Topology.QuotientFundamentalGroup
 import ComputationalPaths.Path.Topology.QuotientFundamentalGroupFunctorial

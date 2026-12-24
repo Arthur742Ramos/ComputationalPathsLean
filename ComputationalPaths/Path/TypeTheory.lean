@@ -1,4 +1,3 @@
-import ComputationalPaths.Path.TypeTheory.InductiveTypePaths
 import ComputationalPaths.Path.TypeTheory.MLTTAdequacy
 import ComputationalPaths.Path.TypeTheory.MetadataJ
 import ComputationalPaths.Path.TypeTheory.MetadataRepair
