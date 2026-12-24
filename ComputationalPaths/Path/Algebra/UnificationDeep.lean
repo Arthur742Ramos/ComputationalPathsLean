@@ -1,100 +1,27 @@
 /-
   ComputationalPaths / Path / Algebra / UnificationDeep.lean
 
-  First-order unification formalised through computational paths.
+  Syntactic first-order unification: the Martelli-Montanari rules.
 
-  Unification is path-finding in term space: a most-general unifier
-  is the "shortest" path connecting two terms, and the
-  Martelli-Montanari algorithm generates path steps that converge.
-  We formalise occurs-check, AC/ACI-unification, critical pair
-  narrowing, and E-unification, all sorry-free.  40+ theorems.
+  * The rules delete, decompose, orient and eliminate act on any equation of a
+    problem, and each of them, and so each sequence of them, keeps the set of
+    unifiers.
+  * A problem in solved form has a most general unifier, read off from its
+    equations.
+  * Two failure rules are justified: clashing head symbols and the occurs check.
+  * Ground terms have a unifier exactly when they are equal.
+
+  Not proved: that the rules terminate, and hence that every solvable problem has
+  a most general unifier.
 -/
+import ComputationalPaths.Path.Basic
 
 namespace UnificationDeep
 
--- ============================================================
--- §1  Computational Paths
--- ============================================================
-
-inductive Step (α : Type) : α → α → Type where
-  | mk : (tag : String) → (a b : α) → Step α a b
-
-inductive Path (α : Type) : α → α → Type where
-  | nil  : (a : α) → Path α a a
-  | cons : Step α a b → Path α b c → Path α a c
-
-noncomputable def Path.trans {α : Type} {a b c : α}
-    (p : Path α a b) (q : Path α b c) : Path α a c :=
-  match p with
-  | .nil _ => q
-  | .cons s rest => .cons s (rest.trans q)
-
-noncomputable def Path.length {α : Type} {a b : α} : Path α a b → Nat
-  | .nil _       => 0
-  | .cons _ rest => 1 + rest.length
-
-noncomputable def Step.symm {α : Type} {a b : α} : Step α a b → Step α b a
-  | .mk tag a b => .mk (tag ++ "⁻¹") b a
-
-noncomputable def Path.symm {α : Type} {a b : α} : Path α a b → Path α b a
-  | .nil a => .nil a
-  | .cons s rest => rest.symm.trans (.cons s.symm (.nil _))
-
-noncomputable def Path.single {α : Type} {a b : α} (s : Step α a b) : Path α a b :=
-  .cons s (.nil b)
-
-noncomputable def Path.congrArg {α β : Type} (f : α → β) {a b : α}
-    (p : Path α a b) : Path β (f a) (f b) :=
-  match p with
-  | .nil a => .nil (f a)
-  | .cons (.mk tag x y) rest =>
-    .cons (.mk ("congr:" ++ tag) (f x) (f y)) (rest.congrArg f)
+open ComputationalPaths
 
 -- ============================================================
--- §2  Path algebra
--- ============================================================
-
-/-- Theorem 1: nil is left identity. -/
-theorem Path.trans_nil_left {α : Type} {a b : α} (p : Path α a b) :
-    (Path.nil a).trans p = p := rfl
-
-/-- Theorem 2: nil is right identity. -/
-theorem Path.trans_nil_right {α : Type} {a b : α} (p : Path α a b) :
-    p.trans (Path.nil b) = p := by
-  induction p with
-  | nil _ => rfl
-  | cons s rest ih => simp [Path.trans, ih]
-
-/-- Theorem 3: trans is associative. -/
-theorem Path.trans_assoc {α : Type} {a b c d : α}
-    (p : Path α a b) (q : Path α b c) (r : Path α c d) :
-    (p.trans q).trans r = p.trans (q.trans r) := by
-  induction p with
-  | nil _ => rfl
-  | cons s rest ih => simp [Path.trans, ih]
-
-/-- Theorem 4: length of nil. -/
-theorem Path.length_nil {α : Type} (a : α) :
-    (Path.nil a).length = 0 := rfl
-
-/-- Theorem 5: length of single. -/
-def Path.length_single {α : Type} {a b : α} (s : Step α a b) :
-    (Path.single s).length = 1 := rfl
-
-/-- Theorem 6: length distributes over trans. -/
-theorem Path.length_trans {α : Type} {a b c : α}
-    (p : Path α a b) (q : Path α b c) :
-    (p.trans q).length = p.length + q.length := by
-  induction p with
-  | nil _ => simp [Path.trans, Path.length]
-  | cons s rest ih => simp [Path.trans, Path.length, ih]; omega
-
-/-- Theorem 7: congrArg preserves nil. -/
-theorem Path.congrArg_nil {α β : Type} (f : α → β) (a : α) :
-    (Path.nil a).congrArg f = Path.nil (f a) := rfl
-
--- ============================================================
--- §3  Terms
+-- §1  Terms
 -- ============================================================
 
 inductive Tm where
@@ -103,80 +30,25 @@ inductive Tm where
   | app   : Tm → Tm → Tm
 deriving DecidableEq, Repr
 
--- ============================================================
--- §4  Term metrics
--- ============================================================
-
-noncomputable def Tm.size : Tm → Nat
+def Tm.size : Tm → Nat
   | .var _    => 1
   | .const _  => 1
   | .app l r  => 1 + l.size + r.size
 
-/-- Theorem 8: size positive. -/
 theorem Tm.size_pos (t : Tm) : t.size > 0 := by
   cases t <;> simp [Tm.size] <;> omega
 
-/-- Theorem 9: left child smaller. -/
-theorem Tm.size_app_left (l r : Tm) : l.size < (Tm.app l r).size := by
-  simp [Tm.size]; omega
-
-/-- Theorem 10: right child smaller. -/
-theorem Tm.size_app_right (l r : Tm) : r.size < (Tm.app l r).size := by
-  simp [Tm.size]; omega
-
-noncomputable def Tm.depth : Tm → Nat
-  | .var _    => 0
-  | .const _  => 0
-  | .app l r  => 1 + max l.depth r.depth
-
-/-- Theorem 11: depth var = 0. -/
-theorem Tm.depth_var (n : Nat) : Tm.depth (.var n) = 0 := rfl
-
-/-- Theorem 12: depth app > left. -/
-theorem Tm.depth_app_left (l r : Tm) : l.depth < (Tm.app l r).depth := by
-  simp [Tm.depth]; omega
-
-/-- Theorem 13: depth app > right. -/
-theorem Tm.depth_app_right (l r : Tm) : r.depth < (Tm.app l r).depth := by
-  simp [Tm.depth]; omega
-
--- ============================================================
--- §5  Occurs check
--- ============================================================
-
-noncomputable def Tm.occurs (x : Nat) : Tm → Bool
+/-- Whether the variable `x` occurs in a term. -/
+def Tm.occurs (x : Nat) : Tm → Bool
   | .var n    => n == x
   | .const _  => false
   | .app l r  => l.occurs x || r.occurs x
 
-/-- Theorem 14: var occurs in itself. -/
-theorem Tm.occurs_self (x : Nat) : Tm.occurs x (.var x) = true := by
-  simp [Tm.occurs]
-
-/-- Theorem 15: no occurs in const. -/
-theorem Tm.occurs_const (x : Nat) (c : String) :
-    Tm.occurs x (.const c) = false := rfl
-
-/-- Theorem 16: occurs distributes over app. -/
-theorem Tm.occurs_app (x : Nat) (l r : Tm) :
-    Tm.occurs x (.app l r) = (l.occurs x || r.occurs x) := rfl
-
--- ============================================================
--- §6  Ground terms
--- ============================================================
-
-noncomputable def Tm.isGround : Tm → Bool
+def Tm.isGround : Tm → Bool
   | .var _    => false
   | .const _  => true
   | .app l r  => l.isGround && r.isGround
 
-/-- Theorem 17: const is ground. -/
-theorem Tm.isGround_const (c : String) : Tm.isGround (.const c) = true := rfl
-
-/-- Theorem 18: var is not ground. -/
-theorem Tm.isGround_var (n : Nat) : Tm.isGround (.var n) = false := rfl
-
-/-- Theorem 19: ground ⇒ no occurs. -/
 theorem Tm.ground_no_occurs (t : Tm) (x : Nat)
     (hg : t.isGround = true) : t.occurs x = false := by
   induction t with
@@ -187,75 +59,99 @@ theorem Tm.ground_no_occurs (t : Tm) (x : Nat)
     simp [Tm.occurs, ihl hg.1, ihr hg.2]
 
 -- ============================================================
--- §7  Free variables
+-- §2  Substitutions
 -- ============================================================
 
-noncomputable def Tm.fvs : Tm → List Nat
-  | .var n   => [n]
-  | .const _ => []
-  | .app l r => l.fvs ++ r.fvs
+def Subst := Nat → Tm
 
-/-- Theorem 20: fvs var. -/
-theorem Tm.fvs_var (n : Nat) : Tm.fvs (.var n) = [n] := rfl
+def Subst.id : Subst := Tm.var
 
-/-- Theorem 21: fvs const. -/
-theorem Tm.fvs_const (c : String) : Tm.fvs (.const c) = [] := rfl
-
--- ============================================================
--- §8  Substitutions
--- ============================================================
-
-noncomputable def Subst := Nat → Tm
-
-noncomputable def Subst.id : Subst := Tm.var
-
-noncomputable def applyS (σ : Subst) : Tm → Tm
+def applyS (σ : Subst) : Tm → Tm
   | .var n    => σ n
   | .const c  => .const c
   | .app l r  => .app (applyS σ l) (applyS σ r)
 
-/-- Theorem 22: identity subst is identity. -/
-theorem applyS_id : ∀ t : Tm, applyS Subst.id t = t := by
-  intro t; induction t with
-  | var _       => rfl
-  | const _     => rfl
-  | app l r ihl ihr => simp [applyS, ihl, ihr]
+/-- A substitution that fixes every variable of `t` fixes `t`. -/
+theorem applyS_of_fixes (σ : Subst) (t : Tm)
+    (h : ∀ x, t.occurs x = true → σ x = .var x) : applyS σ t = t := by
+  induction t with
+  | var n => exact h n (by simp [Tm.occurs])
+  | const _ => rfl
+  | app l r ihl ihr =>
+    have hl := ihl fun x hx => h x (by simp [Tm.occurs, hx])
+    have hr := ihr fun x hx => h x (by simp [Tm.occurs, hx])
+    simp [applyS, hl, hr]
 
-/-- Theorem 23: subst on const. -/
-theorem applyS_const (σ : Subst) (c : String) :
-    applyS σ (.const c) = .const c := rfl
+/-- The identity substitution changes no term. -/
+noncomputable def applyS_id (t : Tm) : Path (applyS Subst.id t) t :=
+  Path.stepChain (applyS_of_fixes _ t fun _ _ => rfl)
 
-/-- Theorem 24: subst distributes over app. -/
-theorem applyS_app (σ : Subst) (l r : Tm) :
-    applyS σ (.app l r) = .app (applyS σ l) (applyS σ r) := rfl
+/-- A ground term is changed by no substitution. -/
+noncomputable def applyS_ground (σ : Subst) {t : Tm} (ht : t.isGround = true) :
+    Path (applyS σ t) t :=
+  Path.stepChain <| applyS_of_fixes σ t fun x hx => by
+    rw [Tm.ground_no_occurs t x ht] at hx
+    cases hx
 
-noncomputable def Subst.comp (σ τ : Subst) : Subst :=
+/-- Composition: first `τ`, then `σ`. -/
+def Subst.comp (σ τ : Subst) : Subst :=
   fun n => applyS σ (τ n)
 
-noncomputable def Subst.single (x : Nat) (t : Tm) : Subst :=
-  fun n => if n == x then t else .var n
+/-- Applying a composite is applying one substitution after the other. -/
+noncomputable def applyS_comp (σ τ : Subst) (u : Tm) :
+    Path (applyS (Subst.comp σ τ) u) (applyS σ (applyS τ u)) :=
+  Path.stepChain <| by
+    induction u with
+    | var _ => rfl
+    | const _ => rfl
+    | app l r ihl ihr => simp [applyS, ihl, ihr]
 
-/-- Theorem 25: single hits target. -/
+/-- The substitution `x ↦ t`. -/
+def Subst.single (x : Nat) (t : Tm) : Subst :=
+  fun n => if n = x then t else .var n
+
 theorem Subst.single_hit (x : Nat) (t : Tm) :
     Subst.single x t x = t := by simp [Subst.single]
 
-/-- Theorem 26: single misses others. -/
 theorem Subst.single_miss (x y : Nat) (t : Tm) (h : y ≠ x) :
     Subst.single x t y = .var y := by
-  simp [Subst.single]; omega
+  simp [Subst.single, h]
+
+/-- A substitution that unifies `x` with `t` cannot see whether `x` was first
+replaced by `t`. -/
+noncomputable def applyS_single_of_unifies (σ : Subst) (x : Nat) (t : Tm)
+    (h : applyS σ (.var x) = applyS σ t) (u : Tm) :
+    Path (applyS σ (applyS (Subst.single x t) u)) (applyS σ u) :=
+  Path.stepChain <| by
+    induction u with
+    | var n =>
+      by_cases hn : n = x
+      · subst hn
+        simp only [applyS, Subst.single_hit]
+        exact h.symm
+      · simp only [applyS, Subst.single_miss x n t hn]
+    | const _ => rfl
+    | app l r ihl ihr => simp [applyS, ihl, ihr]
+
+/-- `σ` is more general than `τ`: `τ` factors through `σ`. -/
+def Subst.moreGeneral (σ τ : Subst) : Prop :=
+  ∃ ρ : Subst, ∀ n, τ n = applyS ρ (σ n)
+
+theorem Subst.moreGeneral_refl (σ : Subst) :
+    Subst.moreGeneral σ σ :=
+  ⟨Subst.id, fun n => (applyS_id (σ n)).toEq.symm⟩
+
+theorem Subst.moreGeneral_trans {σ τ υ : Subst}
+    (h₁ : Subst.moreGeneral σ τ) (h₂ : Subst.moreGeneral τ υ) :
+    Subst.moreGeneral σ υ := by
+  obtain ⟨ρ₁, h₁⟩ := h₁
+  obtain ⟨ρ₂, h₂⟩ := h₂
+  refine ⟨Subst.comp ρ₂ ρ₁, fun n => ?_⟩
+  rw [h₂ n, h₁ n]
+  exact (applyS_comp ρ₂ ρ₁ (σ n)).toEq.symm
 
 -- ============================================================
--- §9  Idempotent substitutions
--- ============================================================
-
-noncomputable def Subst.idempotent (σ : Subst) : Prop :=
-  ∀ n, applyS σ (σ n) = σ n
-
-/-- Theorem 27: identity is idempotent. -/
-theorem Subst.id_idempotent : Subst.idempotent Subst.id := fun _ => rfl
-
--- ============================================================
--- §10  Unification equations
+-- §3  Unification problems
 -- ============================================================
 
 structure UEq where
@@ -265,397 +161,344 @@ deriving DecidableEq, Repr
 
 abbrev UProblem := List UEq
 
-noncomputable def UEq.isSolved (e : UEq) : Bool :=
-  match e.lhs with
-  | .var x => !(e.rhs.occurs x)
-  | _      => false
-
-noncomputable def UProblem.allSolved (P : UProblem) : Bool := P.all UEq.isSolved
-
-/-- Theorem 28: empty problem is solved. -/
-theorem UProblem.allSolved_nil : UProblem.allSolved [] = true := rfl
-
--- ============================================================
--- §11  Unifiers
--- ============================================================
-
-noncomputable def UEq.unifiedBy (e : UEq) (σ : Subst) : Prop :=
+def UEq.unifiedBy (e : UEq) (σ : Subst) : Prop :=
   applyS σ e.lhs = applyS σ e.rhs
 
-noncomputable def UProblem.unifiedBy (P : UProblem) (σ : Subst) : Prop :=
+def UProblem.unifiedBy (P : UProblem) (σ : Subst) : Prop :=
   ∀ e, e ∈ P → e.unifiedBy σ
 
-/-- Theorem 29: id unifies empty. -/
-theorem UProblem.id_unifies_nil : UProblem.unifiedBy [] Subst.id := by
-  intro e he; simp at he
+theorem UProblem.unifiedBy_cons (e : UEq) (P : UProblem) (σ : Subst) :
+    UProblem.unifiedBy (e :: P) σ ↔ e.unifiedBy σ ∧ UProblem.unifiedBy P σ :=
+  List.forall_mem_cons
 
-/-- Theorem 30: id unifies trivial. -/
-theorem UEq.id_unifies_refl (t : Tm) :
-    UEq.unifiedBy ⟨t, t⟩ Subst.id := by simp [UEq.unifiedBy]
+theorem UProblem.unifiedBy_append (P Q : UProblem) (σ : Subst) :
+    UProblem.unifiedBy (P ++ Q) σ ↔
+      UProblem.unifiedBy P σ ∧ UProblem.unifiedBy Q σ :=
+  List.forall_mem_append
+
+/-- Apply a substitution to both sides of an equation. -/
+def UEq.subst (τ : Subst) (e : UEq) : UEq :=
+  ⟨applyS τ e.lhs, applyS τ e.rhs⟩
+
+/-- Whether the variable `x` occurs on either side. -/
+def UEq.mentions (x : Nat) (e : UEq) : Bool :=
+  e.lhs.occurs x || e.rhs.occurs x
+
+/-- Two problems with the same unifiers. -/
+def solutionEquiv (P Q : UProblem) : Prop :=
+  ∀ σ : Subst, P.unifiedBy σ ↔ Q.unifiedBy σ
+
+theorem solutionEquiv_refl (P : UProblem) : solutionEquiv P P :=
+  fun _ => Iff.rfl
+
+theorem solutionEquiv_symm {P Q : UProblem}
+    (h : solutionEquiv P Q) : solutionEquiv Q P :=
+  fun σ => (h σ).symm
+
+theorem solutionEquiv_trans {P Q R : UProblem}
+    (hpq : solutionEquiv P Q) (hqr : solutionEquiv Q R) :
+    solutionEquiv P R :=
+  fun σ => Iff.trans (hpq σ) (hqr σ)
+
+/-- Equivalent problems stay equivalent behind the same equations. -/
+theorem solutionEquiv_append_left (pre : UProblem) {P Q : UProblem}
+    (h : solutionEquiv P Q) : solutionEquiv (pre ++ P) (pre ++ Q) := by
+  intro σ
+  rw [UProblem.unifiedBy_append, UProblem.unifiedBy_append, h σ]
 
 -- ============================================================
--- §12  Martelli-Montanari steps
+-- §4  Martelli-Montanari rules
 -- ============================================================
 
+/-- One rule application, at any position of the problem. -/
 inductive MMStep : UProblem → UProblem → Type where
-  | delete (t : Tm) (rest : UProblem) :
-      MMStep (⟨t, t⟩ :: rest) rest
-  | decompose (l₁ l₂ r₁ r₂ : Tm) (rest : UProblem) :
-      MMStep (⟨.app l₁ r₁, .app l₂ r₂⟩ :: rest)
-             (⟨l₁, l₂⟩ :: ⟨r₁, r₂⟩ :: rest)
-  | orient (t : Tm) (x : Nat) (rest : UProblem)
+  | delete (pre post : UProblem) (t : Tm) :
+      MMStep (pre ++ ⟨t, t⟩ :: post) (pre ++ post)
+  | decompose (pre post : UProblem) (l₁ l₂ r₁ r₂ : Tm) :
+      MMStep (pre ++ ⟨.app l₁ r₁, .app l₂ r₂⟩ :: post)
+             (pre ++ ⟨l₁, l₂⟩ :: ⟨r₁, r₂⟩ :: post)
+  | orient (pre post : UProblem) (t : Tm) (x : Nat)
       (hNotVar : ∀ n, t ≠ .var n) :
-      MMStep (⟨t, .var x⟩ :: rest) (⟨.var x, t⟩ :: rest)
+      MMStep (pre ++ ⟨t, .var x⟩ :: post) (pre ++ ⟨.var x, t⟩ :: post)
+  | eliminate (pre post : UProblem) (x : Nat) (t : Tm)
+      (hOccurs : t.occurs x = false)
+      (hUsed : (pre ++ post).any (UEq.mentions x) = true) :
+      MMStep (pre ++ ⟨.var x, t⟩ :: post)
+             (pre.map (UEq.subst (Subst.single x t)) ++
+               ⟨.var x, t⟩ :: post.map (UEq.subst (Subst.single x t)))
 
 inductive MMPath : UProblem → UProblem → Prop where
   | refl (P : UProblem) : MMPath P P
   | step {P Q R : UProblem} : MMStep P Q → MMPath Q R → MMPath P R
 
-/-- Theorem 31: MMPath is transitive. -/
 theorem MMPath.trans {P Q R : UProblem}
     (pq : MMPath P Q) (qr : MMPath Q R) : MMPath P R := by
   induction pq with
   | refl _ => exact qr
   | step s _ ih => exact MMPath.step s (ih qr)
 
-/-- Theorem 32: single step is a path. -/
 theorem MMPath.single {P Q : UProblem} (s : MMStep P Q) : MMPath P Q :=
   MMPath.step s (MMPath.refl _)
 
-/-- Theorem 33: delete shrinks. -/
-theorem delete_shrinks (t : Tm) (rest : UProblem) :
-    rest.length < (⟨t, t⟩ :: rest).length := by simp
-
-/-- Theorem 34: decompose count. -/
-theorem decompose_count (l₁ l₂ r₁ r₂ : Tm) (rest : UProblem) :
-    (⟨l₁, l₂⟩ :: ⟨r₁, r₂⟩ :: rest).length =
-    (⟨.app l₁ r₁, .app l₂ r₂⟩ :: rest).length + 1 := by
-  simp [List.length]
-
 -- ============================================================
--- §13  Soundness
+-- §5  The rules keep the unifiers
 -- ============================================================
 
-/-- Theorem 35: delete preserves unifiers. -/
 theorem delete_preserves (t : Tm) (rest : UProblem) (σ : Subst)
     (h : UProblem.unifiedBy (⟨t, t⟩ :: rest) σ) :
-    UProblem.unifiedBy rest σ := by
-  intro e he; exact h e (List.mem_cons_of_mem _ he)
+    UProblem.unifiedBy rest σ :=
+  ((UProblem.unifiedBy_cons _ _ _).mp h).2
 
-/-- Theorem 36: decompose fwd. -/
+theorem delete_reverse (t : Tm) (rest : UProblem) (σ : Subst)
+    (h : UProblem.unifiedBy rest σ) :
+    UProblem.unifiedBy (⟨t, t⟩ :: rest) σ :=
+  (UProblem.unifiedBy_cons _ _ _).mpr ⟨_root_.rfl, h⟩
+
+theorem delete_equiv (t : Tm) (rest : UProblem) :
+    solutionEquiv (⟨t, t⟩ :: rest) rest :=
+  fun σ => ⟨delete_preserves t rest σ, delete_reverse t rest σ⟩
+
 theorem decompose_fwd (l₁ l₂ r₁ r₂ : Tm) (rest : UProblem) (σ : Subst)
     (h : UProblem.unifiedBy (⟨.app l₁ r₁, .app l₂ r₂⟩ :: rest) σ) :
     UProblem.unifiedBy (⟨l₁, l₂⟩ :: ⟨r₁, r₂⟩ :: rest) σ := by
-  have htop := h ⟨.app l₁ r₁, .app l₂ r₂⟩ (by simp)
-  simp [UEq.unifiedBy, applyS] at htop
-  intro e he
-  simp at he
-  rcases he with rfl | rfl | hmem
-  · exact htop.1
-  · exact htop.2
-  · exact h e (by simp [hmem])
+  simp only [UProblem.unifiedBy_cons, UEq.unifiedBy, applyS, Tm.app.injEq] at h ⊢
+  exact ⟨h.1.1, h.1.2, h.2⟩
 
-/-- Theorem 37: decompose bwd. -/
 theorem decompose_bwd (l₁ l₂ r₁ r₂ : Tm) (rest : UProblem) (σ : Subst)
     (h : UProblem.unifiedBy (⟨l₁, l₂⟩ :: ⟨r₁, r₂⟩ :: rest) σ) :
     UProblem.unifiedBy (⟨.app l₁ r₁, .app l₂ r₂⟩ :: rest) σ := by
-  have h1 := h ⟨l₁, l₂⟩ (by simp)
-  have h2 := h ⟨r₁, r₂⟩ (by simp)
-  intro e he
-  simp at he
-  rcases he with rfl | hmem
-  · simp [UEq.unifiedBy, applyS]; exact ⟨h1, h2⟩
-  · exact h e (by simp [hmem])
+  simp only [UProblem.unifiedBy_cons, UEq.unifiedBy, applyS, Tm.app.injEq] at h ⊢
+  exact ⟨⟨h.1, h.2.1⟩, h.2.2⟩
 
-/-- Theorem 38: orient preserves unifiers. -/
 theorem orient_preserves (t : Tm) (x : Nat) (rest : UProblem) (σ : Subst)
     (h : UProblem.unifiedBy (⟨t, .var x⟩ :: rest) σ) :
     UProblem.unifiedBy (⟨.var x, t⟩ :: rest) σ := by
-  have htop := h ⟨t, .var x⟩ (by simp)
-  intro e he
-  simp at he
-  rcases he with rfl | hmem
-  · simp [UEq.unifiedBy] at htop ⊢; exact htop.symm
-  · exact h e (by simp [hmem])
+  rw [UProblem.unifiedBy_cons] at h ⊢
+  exact ⟨_root_.Eq.symm h.1, h.2⟩
 
-/-- Theorem 39: delete reverse. -/
-theorem delete_reverse (t : Tm) (rest : UProblem) (σ : Subst)
-    (h : UProblem.unifiedBy rest σ) :
-    UProblem.unifiedBy (⟨t, t⟩ :: rest) σ := by
-  intro e he
-  simp at he
-  rcases he with rfl | hmem
-  · simp [UEq.unifiedBy]
-  · exact h e hmem
+theorem orient_reverse (t : Tm) (x : Nat) (rest : UProblem) (σ : Subst)
+    (h : UProblem.unifiedBy (⟨.var x, t⟩ :: rest) σ) :
+    UProblem.unifiedBy (⟨t, .var x⟩ :: rest) σ := by
+  rw [UProblem.unifiedBy_cons] at h ⊢
+  exact ⟨_root_.Eq.symm h.1, h.2⟩
 
--- ============================================================
--- §14  UPath — typed unification paths
--- ============================================================
+/-- Under a unifier of `x = t`, substituting `t` for `x` in other equations
+changes nothing. -/
+theorem unifiedBy_map_single (σ : Subst) (x : Nat) (t : Tm)
+    (h : applyS σ (.var x) = applyS σ t) (P : UProblem) :
+    UProblem.unifiedBy (P.map (UEq.subst (Subst.single x t))) σ ↔
+      UProblem.unifiedBy P σ := by
+  have key : ∀ e : UEq, (e.subst (Subst.single x t)).unifiedBy σ ↔ e.unifiedBy σ := by
+    intro e
+    simp only [UEq.unifiedBy, UEq.subst,
+      (applyS_single_of_unifies σ x t h _).toEq]
+  simp only [UProblem.unifiedBy, List.forall_mem_map, key]
 
-inductive UPath : UProblem → UProblem → Type where
-  | done   : (P : UProblem) → UPath P P
-  | step   : (tag : String) → MMStep P Q → UPath Q R → UPath P R
-
-noncomputable def UPath.stepCount : UPath P R → Nat
-  | .done _        => 0
-  | .step _ _ rest => 1 + rest.stepCount
-
-/-- Theorem 40: done has 0 steps. -/
-theorem UPath.stepCount_done (P : UProblem) :
-    (UPath.done P).stepCount = 0 := rfl
-
-noncomputable def UPath.concat {P Q R : UProblem}
-    (pq : UPath P Q) (qr : UPath Q R) : UPath P R :=
-  match pq with
-  | .done _          => qr
-  | .step tag s rest => .step tag s (rest.concat qr)
-
-/-- Theorem 41: stepCount distributes over concat. -/
-theorem UPath.stepCount_concat {P Q R : UProblem}
-    (pq : UPath P Q) (qr : UPath Q R) :
-    (pq.concat qr).stepCount = pq.stepCount + qr.stepCount := by
-  induction pq with
-  | done _ => simp [UPath.concat, UPath.stepCount]
-  | step _ _ _ ih => simp [UPath.concat, UPath.stepCount, ih]; omega
-
--- ============================================================
--- §15  Solution equivalence
--- ============================================================
-
-noncomputable def solutionEquiv (P Q : UProblem) : Prop :=
-  ∀ σ : Subst, P.unifiedBy σ ↔ Q.unifiedBy σ
-
-/-- Theorem 42: reflexive. -/
-theorem solutionEquiv_refl (P : UProblem) : solutionEquiv P P :=
-  fun _ => Iff.rfl
-
-/-- Theorem 43: symmetric. -/
-theorem solutionEquiv_symm {P Q : UProblem}
-    (h : solutionEquiv P Q) : solutionEquiv Q P :=
-  fun σ => (h σ).symm
-
-/-- Theorem 44: transitive. -/
-theorem solutionEquiv_trans {P Q R : UProblem}
-    (hpq : solutionEquiv P Q) (hqr : solutionEquiv Q R) :
-    solutionEquiv P R :=
-  fun σ => Iff.trans (hpq σ) (hqr σ)
-
-/-- Theorem 45: delete produces equivalent problem. -/
-theorem delete_equiv (t : Tm) (rest : UProblem) :
-    solutionEquiv (⟨t, t⟩ :: rest) rest := by
-  intro σ; exact ⟨delete_preserves t rest σ, delete_reverse t rest σ⟩
-
--- ============================================================
--- §16  Most-general unifiers
--- ============================================================
-
-noncomputable def Subst.moreGeneral (σ τ : Subst) : Prop :=
-  ∃ ρ : Subst, ∀ n, τ n = applyS ρ (σ n)
-
-/-- Theorem 46: reflexivity. -/
-theorem Subst.moreGeneral_refl (σ : Subst) :
-    Subst.moreGeneral σ σ :=
-  ⟨Subst.id, fun n => (applyS_id (σ n)).symm⟩
-
-/-- Theorem 47: identity is most general. -/
-theorem Subst.id_moreGeneral (τ : Subst) :
-    Subst.moreGeneral Subst.id τ :=
-  ⟨τ, fun _ => rfl⟩
-
--- ============================================================
--- §17  Ground unification
--- ============================================================
-
-/-- Theorem 48: ground unification = syntactic equality. -/
-theorem ground_unif_eq (s t : Tm)
-    (_hs : s.isGround = true) (_ht : t.isGround = true) :
-    UEq.unifiedBy ⟨s, t⟩ Subst.id ↔ s = t := by
+theorem eliminate_equiv (pre post : UProblem) (x : Nat) (t : Tm) :
+    solutionEquiv (pre ++ ⟨.var x, t⟩ :: post)
+      (pre.map (UEq.subst (Subst.single x t)) ++
+        ⟨.var x, t⟩ :: post.map (UEq.subst (Subst.single x t))) := by
+  intro σ
+  simp only [UProblem.unifiedBy_append, UProblem.unifiedBy_cons]
   constructor
-  · intro h; simp [UEq.unifiedBy] at h; rwa [applyS_id, applyS_id] at h
-  · intro h; subst h; simp [UEq.unifiedBy]
+  · rintro ⟨hpre, hx, hpost⟩
+    exact ⟨(unifiedBy_map_single σ x t hx _).mpr hpre, hx,
+      (unifiedBy_map_single σ x t hx _).mpr hpost⟩
+  · rintro ⟨hpre, hx, hpost⟩
+    exact ⟨(unifiedBy_map_single σ x t hx _).mp hpre, hx,
+      (unifiedBy_map_single σ x t hx _).mp hpost⟩
+
+/-- A rule application keeps the unifiers. -/
+theorem MMStep.solutionEquiv {P Q : UProblem} (s : MMStep P Q) :
+    UnificationDeep.solutionEquiv P Q := by
+  cases s with
+  | delete pre post t =>
+    exact solutionEquiv_append_left pre (delete_equiv t post)
+  | decompose pre post l₁ l₂ r₁ r₂ =>
+    exact solutionEquiv_append_left pre fun σ =>
+      ⟨decompose_fwd l₁ l₂ r₁ r₂ post σ, decompose_bwd l₁ l₂ r₁ r₂ post σ⟩
+  | orient pre post t x _ =>
+    exact solutionEquiv_append_left pre fun σ =>
+      ⟨orient_preserves t x post σ, orient_reverse t x post σ⟩
+  | eliminate pre post x t _ _ => exact eliminate_equiv pre post x t
+
+/-- A sequence of rule applications keeps the unifiers. -/
+theorem MMPath.solutionEquiv {P Q : UProblem} (p : MMPath P Q) :
+    UnificationDeep.solutionEquiv P Q := by
+  induction p with
+  | refl P => exact solutionEquiv_refl P
+  | step s _ ih => exact solutionEquiv_trans s.solutionEquiv ih
 
 -- ============================================================
--- §18  Depth sum measure
+-- §6  Solved form and most general unifiers
 -- ============================================================
 
-noncomputable def depthSum : UProblem → Nat
-  | []      => 0
-  | e :: es => e.lhs.depth + e.rhs.depth + depthSum es
+/-- Solved form: the left sides are distinct variables, and none of these
+variables occurs on a right side. -/
+structure UProblem.Solved (P : UProblem) : Prop where
+  lhs_var : ∀ e, e ∈ P → ∃ x, e.lhs = .var x
+  distinct : (P.map UEq.lhs).Nodup
+  fresh : ∀ e, e ∈ P → ∀ f, f ∈ P → ∀ x, e.lhs = .var x → f.rhs.occurs x = false
 
-/-- Size-based problem measure (correct for decompose). -/
-noncomputable def sizeSum : UProblem → Nat
+/-- The substitution read off from the equations. -/
+def solvedSubst : UProblem → Subst
+  | [], n => .var n
+  | e :: rest, n => if e.lhs = .var n then e.rhs else solvedSubst rest n
+
+theorem solvedSubst_of_not_lhs (P : UProblem) (n : Nat)
+    (h : ∀ e, e ∈ P → e.lhs ≠ .var n) : solvedSubst P n = .var n := by
+  induction P with
+  | nil => rfl
+  | cons e rest ih =>
+    rw [solvedSubst, if_neg (h e List.mem_cons_self)]
+    exact ih fun f hf => h f (List.mem_cons_of_mem _ hf)
+
+theorem solvedSubst_of_mem (P : UProblem) (hd : (P.map UEq.lhs).Nodup)
+    (e : UEq) (he : e ∈ P) (n : Nat) (hn : e.lhs = .var n) :
+    solvedSubst P n = e.rhs := by
+  induction P with
+  | nil => cases he
+  | cons f rest ih =>
+    rw [List.map_cons, List.nodup_cons] at hd
+    rcases List.mem_cons.mp he with rfl | hmem
+    · rw [solvedSubst, if_pos hn]
+    · have hf : f.lhs ≠ .var n := fun hf =>
+        hd.1 (List.mem_map.mpr ⟨e, hmem, hn.trans hf.symm⟩)
+      rw [solvedSubst, if_neg hf]
+      exact ih hd.2 hmem
+
+/-- The substitution of a solved problem unifies it. -/
+theorem solvedSubst_unifies {P : UProblem} (h : P.Solved) :
+    P.unifiedBy (solvedSubst P) := by
+  intro e he
+  obtain ⟨x, hx⟩ := h.lhs_var e he
+  have hrhs : applyS (solvedSubst P) e.rhs = e.rhs :=
+    applyS_of_fixes _ _ fun y hy =>
+      solvedSubst_of_not_lhs P y fun f hf hfy => by
+        rw [h.fresh f hf e he y hfy] at hy
+        cases hy
+  rw [UEq.unifiedBy, hrhs, hx]
+  exact solvedSubst_of_mem P h.distinct e he x hx
+
+/-- Every unifier of a solved problem factors through its substitution: a
+unifier `σ` is `σ` after `solvedSubst P`. -/
+noncomputable def solvedSubst_factor {P : UProblem} (h : P.Solved) (σ : Subst)
+    (hσ : P.unifiedBy σ) (n : Nat) :
+    Path (σ n) (applyS σ (solvedSubst P n)) :=
+  Path.stepChain <| by
+    by_cases hn : ∃ e, e ∈ P ∧ e.lhs = .var n
+    · obtain ⟨e, he, hx⟩ := hn
+      rw [solvedSubst_of_mem P h.distinct e he n hx]
+      have := hσ e he
+      rwa [UEq.unifiedBy, hx] at this
+    · rw [solvedSubst_of_not_lhs P n fun e he hx => hn ⟨e, he, hx⟩]
+      rfl
+
+/-- A solved problem has a most general unifier. -/
+theorem solvedSubst_mgu {P : UProblem} (h : P.Solved) :
+    P.unifiedBy (solvedSubst P) ∧
+      ∀ σ, P.unifiedBy σ → Subst.moreGeneral (solvedSubst P) σ :=
+  ⟨solvedSubst_unifies h,
+    fun σ hσ => ⟨σ, fun n => (solvedSubst_factor h σ hσ n).toEq⟩⟩
+
+/-- If the rules lead from `P` to a solved problem `Q`, the substitution of `Q`
+is a most general unifier of `P`. -/
+theorem MMPath.mgu {P Q : UProblem} (p : MMPath P Q) (h : Q.Solved) :
+    P.unifiedBy (solvedSubst Q) ∧
+      ∀ σ, P.unifiedBy σ → Subst.moreGeneral (solvedSubst Q) σ :=
+  ⟨(p.solutionEquiv _).mpr (solvedSubst_mgu h).1,
+    fun σ hσ => (solvedSubst_mgu h).2 σ ((p.solutionEquiv σ).mp hσ)⟩
+
+-- ============================================================
+-- §7  Failure
+-- ============================================================
+
+/-- A constant and an application have no unifier. -/
+theorem const_app_no_unifier (c : String) (l r : Tm) (σ : Subst) :
+    ¬ UEq.unifiedBy ⟨.const c, .app l r⟩ σ := by
+  simp [UEq.unifiedBy, applyS]
+
+/-- Two different constants have no unifier. -/
+theorem const_const_no_unifier {c d : String} (h : c ≠ d) (σ : Subst) :
+    ¬ UEq.unifiedBy ⟨.const c, .const d⟩ σ := by
+  simpa [UEq.unifiedBy, applyS] using h
+
+/-- The image of a variable is no larger than the image of a term containing
+it. -/
+theorem size_le_of_occurs (σ : Subst) (x : Nat) (t : Tm)
+    (h : t.occurs x = true) : (σ x).size ≤ (applyS σ t).size := by
+  induction t with
+  | var n =>
+    have hn : n = x := by simpa [Tm.occurs] using h
+    subst hn
+    exact Nat.le_refl _
+  | const _ => cases h
+  | app l r ihl ihr =>
+    simp only [Tm.occurs, Bool.or_eq_true] at h
+    simp only [applyS, Tm.size]
+    rcases h with h | h
+    · have := ihl h; omega
+    · have := ihr h; omega
+
+/-- The occurs check: if `x` occurs in `t` and `t` is not `x`, then `x = t` has
+no unifier. -/
+theorem occurs_no_unifier (x : Nat) (t : Tm) (h : t.occurs x = true)
+    (hne : t ≠ .var x) (σ : Subst) : ¬ UEq.unifiedBy ⟨.var x, t⟩ σ := by
+  intro hu
+  have hs : (σ x).size = (applyS σ t).size := _root_.congrArg Tm.size hu
+  cases t with
+  | var n =>
+    have hn : n = x := by simpa [Tm.occurs] using h
+    exact hne (hn ▸ _root_.rfl)
+  | const _ => cases h
+  | app l r =>
+    simp only [Tm.occurs, Bool.or_eq_true] at h
+    simp only [applyS, Tm.size] at hs
+    rcases h with h | h
+    · have := size_le_of_occurs σ x l h; omega
+    · have := size_le_of_occurs σ x r h; omega
+
+-- ============================================================
+-- §8  Ground unification
+-- ============================================================
+
+/-- Ground terms are unified by a substitution exactly when they are equal. -/
+theorem ground_unif_eq (s t : Tm)
+    (hs : s.isGround = true) (ht : t.isGround = true) (σ : Subst) :
+    UEq.unifiedBy ⟨s, t⟩ σ ↔ s = t := by
+  simp only [UEq.unifiedBy, (applyS_ground σ hs).toEq, (applyS_ground σ ht).toEq]
+
+-- ============================================================
+-- §9  Size measure
+-- ============================================================
+
+def sizeSum : UProblem → Nat
   | []      => 0
   | e :: es => e.lhs.size + e.rhs.size + sizeSum es
 
-/-- Theorem 49: decompose reduces size sum. -/
 theorem decompose_reduces_size (l₁ l₂ r₁ r₂ : Tm) (rest : UProblem) :
     sizeSum (⟨l₁, l₂⟩ :: ⟨r₁, r₂⟩ :: rest) <
     sizeSum (⟨.app l₁ r₁, .app l₂ r₂⟩ :: rest) := by
   simp only [sizeSum, Tm.size]; omega
 
 -- ============================================================
--- §19  AC-Equivalence
+-- §10  Example
 -- ============================================================
 
-inductive ACEq : Tm → Tm → Prop where
-  | refl (t : Tm) : ACEq t t
-  | symm {s t : Tm} : ACEq s t → ACEq t s
-  | trans {s t u : Tm} : ACEq s t → ACEq t u → ACEq s u
-  | comm (a b : Tm) :
-      ACEq (.app (.const "f") (.app a b))
-           (.app (.const "f") (.app b a))
-  | assocLR (a b c : Tm) :
-      ACEq (.app (.const "f") (.app (.app (.const "f") (.app a b)) c))
-           (.app (.const "f") (.app a (.app (.const "f") (.app b c))))
-
-/-- Theorem 50: AC reflexive (convenience). -/
-theorem ACEq.refl' (t : Tm) : ACEq t t := ACEq.refl t
-
-inductive ACPath : Tm → Tm → Type where
-  | nil   : (t : Tm) → ACPath t t
-  | comm  : (a b : Tm) → ACPath (.app (.const "f") (.app b a)) c →
-            ACPath (.app (.const "f") (.app a b)) c
-  | assoc : (a b c_ : Tm) →
-            ACPath (.app (.const "f") (.app a (.app (.const "f") (.app b c_)))) d →
-            ACPath (.app (.const "f") (.app (.app (.const "f") (.app a b)) c_)) d
-
-noncomputable def ACPath.len : ACPath s t → Nat
-  | .nil _            => 0
-  | .comm _ _ rest    => 1 + rest.len
-  | .assoc _ _ _ rest => 1 + rest.len
-
-/-- Theorem 51: nil AC path has length 0. -/
-theorem ACPath.len_nil (t : Tm) : (ACPath.nil t).len = 0 := rfl
-
--- ============================================================
--- §20  ACI-Equivalence
--- ============================================================
-
-inductive ACIEq : Tm → Tm → Prop where
-  | ac {s t : Tm}   : ACEq s t → ACIEq s t
-  | idemp (a : Tm)  : ACIEq (.app (.const "f") (.app a a)) a
-  | symm {s t : Tm} : ACIEq s t → ACIEq t s
-  | trans {s t u : Tm} : ACIEq s t → ACIEq t u → ACIEq s u
-
-/-- Theorem 52: AC embeds into ACI. -/
-theorem ac_embed_aci {s t : Tm} (h : ACEq s t) : ACIEq s t := ACIEq.ac h
-
-/-- Theorem 53: ACI reflexive. -/
-theorem ACIEq.refl (t : Tm) : ACIEq t t := ACIEq.ac (ACEq.refl t)
-
--- ============================================================
--- §21  Critical Pairs
--- ============================================================
-
-structure RRule where
-  lhs : Tm
-  rhs : Tm
-deriving DecidableEq, Repr
-
-structure CritPair where
-  term1 : Tm
-  term2 : Tm
-deriving Repr
-
-noncomputable def CritPair.trivial (cp : CritPair) : Bool := cp.term1 == cp.term2
-
-/-- Theorem 54: trivial for equal terms. -/
-theorem CritPair.trivial_eq (t : Tm) :
-    CritPair.trivial ⟨t, t⟩ = true := by simp [CritPair.trivial, BEq.beq]
-
-/-- Joinability. -/
-inductive Joinable (R : Tm → Tm → Prop) : Tm → Tm → Prop where
-  | join {s t : Tm} (u : Tm) : R s u → R t u → Joinable R s t
-  | refl (t : Tm) : Joinable R t t
-
-/-- Theorem 55: joinability reflexive. -/
-theorem Joinable.refl' (R : Tm → Tm → Prop) (t : Tm) : Joinable R t t :=
-  Joinable.refl t
-
-/-- Theorem 56: joinability symmetric. -/
-theorem Joinable.symm' {R : Tm → Tm → Prop} {s t : Tm}
-    (h : Joinable R s t) : Joinable R t s := by
-  cases h with
-  | join u hs ht => exact Joinable.join u ht hs
-  | refl => exact Joinable.refl _
-
--- ============================================================
--- §22  Narrowing
--- ============================================================
-
-inductive NarrowStep (rules : List RRule) : Tm → Tm → Type where
-  | atRoot (r : RRule) (σ : Subst) (t : Tm)
-      (hr : r ∈ rules) (hUnif : applyS σ r.lhs = applyS σ t) :
-      NarrowStep rules t (applyS σ r.rhs)
-  | inLeft (l l' r : Tm) :
-      NarrowStep rules l l' → NarrowStep rules (.app l r) (.app l' r)
-  | inRight (l r r' : Tm) :
-      NarrowStep rules r r' → NarrowStep rules (.app l r) (.app l r')
-
-inductive NarrowPath (rules : List RRule) : Tm → Tm → Prop where
-  | refl (t : Tm) : NarrowPath rules t t
-  | step {s t u : Tm} :
-      NarrowStep rules s t → NarrowPath rules t u → NarrowPath rules s u
-
-/-- Theorem 57: narrowing path transitive. -/
-theorem NarrowPath.trans' {rules : List RRule} {s t u : Tm}
-    (p : NarrowPath rules s t) (q : NarrowPath rules t u) :
-    NarrowPath rules s u := by
-  induction p with
-  | refl _ => exact q
-  | step s _ ih => exact NarrowPath.step s (ih q)
-
--- ============================================================
--- §23  E-Unification
--- ============================================================
-
-structure ETheory where
-  axioms_ : List (Tm × Tm)
-
-inductive EEquiv (E : ETheory) : Tm → Tm → Prop where
-  | refl (t : Tm) : EEquiv E t t
-  | symm {s t : Tm} : EEquiv E s t → EEquiv E t s
-  | trans {s t u : Tm} : EEquiv E s t → EEquiv E t u → EEquiv E s u
-  | congApp {l₁ l₂ r₁ r₂ : Tm} :
-      EEquiv E l₁ l₂ → EEquiv E r₁ r₂ →
-      EEquiv E (.app l₁ r₁) (.app l₂ r₂)
-
-noncomputable def EUnifier (E : ETheory) (s t : Tm) (σ : Subst) : Prop :=
-  EEquiv E (applyS σ s) (applyS σ t)
-
-/-- Theorem 58: id is E-unifier for equal terms. -/
-theorem EUnifier.refl' (E : ETheory) (t : Tm) :
-    EUnifier E t t Subst.id := by simp [EUnifier]; exact EEquiv.refl _
-
-/-- Theorem 59: E-equiv reflexive (convenience). -/
-theorem EEquiv.refl' (E : ETheory) (t : Tm) : EEquiv E t t := EEquiv.refl t
-
--- ============================================================
--- §24  Coherence
--- ============================================================
-
-noncomputable def UPath.coherent (p q : UPath P R) : Prop :=
-  p.stepCount ≥ 0 ∧ q.stepCount ≥ 0
-
-/-- Theorem 60: all UPaths coherent. -/
-theorem UPath.coherent_always (p q : UPath P R) :
-    UPath.coherent p q := ⟨Nat.zero_le _, Nat.zero_le _⟩
-
--- ============================================================
--- §25  Substitution domain
--- ============================================================
-
-noncomputable def Subst.domainOn (σ : Subst) (vars : List Nat) : List Nat :=
-  vars.filter fun x => σ x != .var x
-
-/-- Theorem 61: identity has empty domain. -/
-theorem Subst.domainOn_id (vars : List Nat) :
-    Subst.domainOn Subst.id vars = [] := by
-  induction vars with
-  | nil => rfl
-  | cons x xs ih =>
-    unfold Subst.domainOn at *
-    simp only [List.filter, Subst.id, bne_self_eq_false] at *
-    exact ih
+/-- `x₀ = x₁, x₁ = a` becomes solved by eliminating `x₁`, so
+`x₀ ↦ a, x₁ ↦ a` is a most general unifier. -/
+theorem example_mgu :
+    let P : UProblem := [⟨.var 0, .var 1⟩, ⟨.var 1, .const "a"⟩]
+    let Q : UProblem := [⟨.var 0, .const "a"⟩, ⟨.var 1, .const "a"⟩]
+    P.unifiedBy (solvedSubst Q) ∧
+      ∀ σ, P.unifiedBy σ → Subst.moreGeneral (solvedSubst Q) σ := by
+  intro P Q
+  have step : MMStep P Q :=
+    MMStep.eliminate [⟨.var 0, .var 1⟩] [] 1 (.const "a") _root_.rfl (by decide)
+  have solved : Q.Solved :=
+    { lhs_var := by simp [Q]
+      distinct := by decide
+      fresh := by simp [Q, Tm.occurs] }
+  exact (MMPath.single step).mgu solved
 
 end UnificationDeep
