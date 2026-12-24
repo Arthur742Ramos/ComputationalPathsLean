@@ -1,277 +1,214 @@
 /-
-# Minimal Axiom Set for Path Rewriting
+# Which groupoid laws follow from which
 
-This module demonstrates that several `Step` constructors are derivable from
-others, reducing the rule count for the rewrite system.
+Take arrows with identities, composition, inverses and a relation `~` that is an
+equivalence and a congruence for composition and inverses. Four laws are enough
+for the usual groupoid laws:
 
-## Eliminable Rules
+- left unit, `id · p ~ p`;
+- associativity, `(p · q) · r ~ p · (q · r)`;
+- right inverse, `p · p⁻¹ ~ id`;
+- involution, `(p⁻¹)⁻¹ ~ p`.
 
-We show that the following rules can be derived:
+`MinimalGroupoidAxioms` records these, and from them we derive the left inverse
+law, the right unit law, `id⁻¹ ~ id`, uniqueness of inverses and
+`(p · q)⁻¹ ~ q⁻¹ · p⁻¹`. So the primitive rules `symm_refl` and
+`symm_trans_congr` are not independent of these four.
 
-**Unit Laws (eliminate one):**
-- `trans_refl_right` derivable from `trans_refl_left` + symmetry rules
+Over the first three laws, the left inverse law `p⁻¹ · p ~ id` can replace
+involution (`GroupoidBase.inv_inv_of_inv_comp`). Involution can't simply be
+dropped: on two elements with `x · y = y` and `x⁻¹ = id`, the first three laws
+hold, and involution and the right unit law fail.
 
-**Inverse Laws (eliminate one):**
-- `symm_trans` derivable from `trans_symm` + symmetry rules
+The four laws are sufficient. No claim is made that they are a minimal set.
 
-**Symmetry Involution:**
-- `symm_symm` derivable from unit + inverse laws
-
-## The Derivations
-
-All derivations use the fact that `RwEq` is a congruence (closed under
-`trans_congr_left`, `trans_congr_right`, `symm_congr`).
+Computational paths modulo `RwEqProp`, the `Prop`-valued form of `RwEq`, are an
+instance, which gives `RwEq` derivations of three of the rules.
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.PathTactic
 
 namespace ComputationalPaths
 namespace Path
 namespace MinimalAxioms
 
-universe u
+universe u v
 
-variable {A : Type u}
+/-- Arrows with identities, composition, inverses and a congruence, satisfying
+left unit, associativity and the right inverse law. -/
+structure GroupoidBase {Obj : Type u} (Hom : Obj → Obj → Type v) where
+  id : ∀ a, Hom a a
+  comp : ∀ {a b c}, Hom a b → Hom b c → Hom a c
+  inv : ∀ {a b}, Hom a b → Hom b a
+  Rel : ∀ {a b}, Hom a b → Hom a b → Prop
+  equiv : ∀ a b, Equivalence (Rel (a := a) (b := b))
+  comp_congr : ∀ {a b c} {p p' : Hom a b} {q q' : Hom b c},
+    Rel p p' → Rel q q' → Rel (comp p q) (comp p' q')
+  inv_congr : ∀ {a b} {p p' : Hom a b}, Rel p p' → Rel (inv p) (inv p')
+  id_comp : ∀ {a b} (p : Hom a b), Rel (comp (id a) p) p
+  assoc : ∀ {a b c d} (p : Hom a b) (q : Hom b c) (r : Hom c d),
+    Rel (comp (comp p q) r) (comp p (comp q r))
+  comp_inv : ∀ {a b} (p : Hom a b), Rel (comp p (inv p)) (id a)
 
-/-! ## Part 1: Derive `trans_refl_right` from `trans_refl_left`
+/-- The four laws: `GroupoidBase` together with involution of inverses. -/
+structure MinimalGroupoidAxioms {Obj : Type u} (Hom : Obj → Obj → Type v)
+    extends GroupoidBase Hom where
+  inv_inv : ∀ {a b} (p : Hom a b), Rel (inv (inv p)) p
 
-The derivation:
-```
-p · ρ ≈ σ(σ(p · ρ))                    (by σσ)
-      ≈ σ(σ(ρ) · σ(p))                  (by symm_trans_congr)
-      ≈ σ(ρ · σ(p))                     (by σρ, congruence)
-      ≈ σ(σ(p))                         (by trans_refl_left on σ(p))
-      ≈ p                               (by σσ)
-```
--/
+namespace GroupoidBase
 
-section DeriveRightUnit
+variable {Obj : Type u} {Hom : Obj → Obj → Type v} (G : GroupoidBase Hom)
 
-variable {a b : A} (p : Path a b)
+theorem rel_refl {a b : Obj} (p : Hom a b) : G.Rel p p := (G.equiv a b).refl p
 
-/-- Step 1: p · ρ ≈ σ(σ(p · ρ)) by symm_symm -/
-private noncomputable def step1_ss : RwEq (Path.trans p (Path.refl b)) (Path.symm (Path.symm (Path.trans p (Path.refl b)))) :=
-  rweq_symm (rweq_ss (Path.trans p (Path.refl b)))
+theorem rel_symm {a b : Obj} {p q : Hom a b} (h : G.Rel p q) : G.Rel q p :=
+  (G.equiv a b).symm h
 
-/-- Step 2: σ(σ(p · ρ)) ≈ σ(σ(p) · σ(ρ)) by symm_trans_congr applied inside σ -/
-private noncomputable def step2_symm_trans : RwEq
-    (Path.symm (Path.symm (Path.trans p (Path.refl b))))
-    (Path.symm (Path.trans (Path.symm (Path.refl b)) (Path.symm p))) := by
-  apply rweq_symm_congr
-  path_inv_distr  -- σ(p · q) ≈ σ(q) · σ(p)
+theorem rel_trans {a b : Obj} {p q r : Hom a b} (h : G.Rel p q) (k : G.Rel q r) :
+    G.Rel p r :=
+  (G.equiv a b).trans h k
 
-/-- Step 3: σ(σ(ρ) · σ(p)) ≈ σ(ρ · σ(p)) by applying symm_refl inside -/
-private noncomputable def step3_sr : RwEq
-    (Path.symm (Path.trans (Path.symm (Path.refl b)) (Path.symm p)))
-    (Path.symm (Path.trans (Path.refl b) (Path.symm p))) := by
-  apply rweq_symm_congr
-  apply rweq_trans_congr_left
-  path_symm_refl  -- σ(ρ) ≈ ρ
+/-- The right unit law follows once inverses cancel on the left:
+`p · id ~ p · (p⁻¹ · p) ~ (p · p⁻¹) · p ~ id · p ~ p`. -/
+theorem comp_id_of_inv_comp
+    (h : ∀ {a b : Obj} (p : Hom a b), G.Rel (G.comp (G.inv p) p) (G.id b))
+    {a b : Obj} (p : Hom a b) : G.Rel (G.comp p (G.id b)) p :=
+  G.rel_trans (G.comp_congr (G.rel_refl p) (G.rel_symm (h p)))
+    (G.rel_trans (G.rel_symm (G.assoc p (G.inv p) p))
+      (G.rel_trans (G.comp_congr (G.comp_inv p) (G.rel_refl p)) (G.id_comp p)))
 
-/-- Step 4: σ(ρ · σ(p)) ≈ σ(σ(p)) by trans_refl_left -/
-private noncomputable def step4_left_unit : RwEq
-    (Path.symm (Path.trans (Path.refl b) (Path.symm p)))
-    (Path.symm (Path.symm p)) := by
-  apply rweq_symm_congr
-  path_simp  -- refl · X ≈ X
+/-- Involution follows from the left inverse law:
+`p⁻¹⁻¹ ~ p⁻¹⁻¹ · (p⁻¹ · p) ~ (p⁻¹⁻¹ · p⁻¹) · p ~ id · p ~ p`. -/
+theorem inv_inv_of_inv_comp
+    (h : ∀ {a b : Obj} (p : Hom a b), G.Rel (G.comp (G.inv p) p) (G.id b))
+    {a b : Obj} (p : Hom a b) : G.Rel (G.inv (G.inv p)) p :=
+  G.rel_trans (G.rel_symm (G.comp_id_of_inv_comp h (G.inv (G.inv p))))
+    (G.rel_trans (G.comp_congr (G.rel_refl _) (G.rel_symm (h p)))
+      (G.rel_trans (G.rel_symm (G.assoc (G.inv (G.inv p)) (G.inv p) p))
+        (G.rel_trans (G.comp_congr (h (G.inv p)) (G.rel_refl p)) (G.id_comp p))))
 
-/-- Step 5: σ(σ(p)) ≈ p by symm_symm -/
-private noncomputable def step5_ss : RwEq (Path.symm (Path.symm p)) p :=
-  rweq_ss p
+end GroupoidBase
 
-/-- Main theorem: trans_refl_right is derivable from trans_refl_left + symmetry rules -/
-noncomputable def derive_trans_refl_right : RwEq (Path.trans p (Path.refl b)) p := by
-  apply rweq_trans (step1_ss p)
-  apply rweq_trans (step2_symm_trans p)
-  apply rweq_trans (step3_sr p)
-  apply rweq_trans (step4_left_unit p)
-  exact step5_ss p
+namespace MinimalGroupoidAxioms
 
-end DeriveRightUnit
+variable {Obj : Type u} {Hom : Obj → Obj → Type v} (G : MinimalGroupoidAxioms Hom)
 
-/-! ## Part 2: Derive `symm_trans` from `trans_symm`
+/-- The left inverse law: `p⁻¹ · p ~ p⁻¹ · p⁻¹⁻¹ ~ id`. -/
+theorem inv_comp {a b : Obj} (p : Hom a b) :
+    G.Rel (G.comp (G.inv p) p) (G.id b) :=
+  G.rel_trans (G.comp_congr (G.rel_refl _) (G.rel_symm (G.inv_inv p)))
+    (G.comp_inv (G.inv p))
 
-The derivation:
-```
-σ(p) · p ≈ σ(σ(σ(p) · p))              (by σσ)
-         ≈ σ(σ(p) · σ(σ(p)))            (by symm_trans_congr)
-         ≈ σ(σ(p) · p)                  (by σσ on inner, congruence)
-         ≈ ?
-```
+/-- The right unit law. -/
+theorem comp_id {a b : Obj} (p : Hom a b) : G.Rel (G.comp p (G.id b)) p :=
+  G.comp_id_of_inv_comp G.inv_comp p
 
-Actually, there's a more direct approach using conjugation:
-```
-σ(p) · p ≈ σ(p) · (p · ρ)              (by right unit inverse)
-         ≈ σ(p) · (p · (σ(p) · p))      ... (need to work backward)
-```
+/-- The identity is its own inverse: `id⁻¹ ~ id · id⁻¹ ~ id`. -/
+theorem inv_id (a : Obj) : G.Rel (G.inv (G.id a)) (G.id a) :=
+  G.rel_trans (G.rel_symm (G.id_comp _)) (G.comp_inv (G.id a))
 
-Let's use a different strategy: use the fact that both inverse laws
-follow from the existence of inverses in a category where composition
-is associative.
--/
+/-- A right inverse of `p` is related to `p⁻¹`. -/
+theorem eq_inv_of_comp_eq_id {a b : Obj} {p : Hom a b} {q : Hom b a}
+    (h : G.Rel (G.comp p q) (G.id a)) : G.Rel q (G.inv p) :=
+  G.rel_trans (G.rel_symm (G.id_comp q))
+    (G.rel_trans (G.comp_congr (G.rel_symm (G.inv_comp p)) (G.rel_refl q))
+      (G.rel_trans (G.assoc (G.inv p) p q)
+        (G.rel_trans (G.comp_congr (G.rel_refl _) h) (G.comp_id (G.inv p)))))
 
-section DeriveLeftInverse
+/-- Inversion reverses composition: `(p · q)⁻¹ ~ q⁻¹ · p⁻¹`. -/
+theorem inv_comp_rev {a b c : Obj} (p : Hom a b) (q : Hom b c) :
+    G.Rel (G.inv (G.comp p q)) (G.comp (G.inv q) (G.inv p)) := by
+  refine G.rel_symm (G.eq_inv_of_comp_eq_id ?_)
+  have cancel : G.Rel (G.comp q (G.comp (G.inv q) (G.inv p))) (G.inv p) :=
+    G.rel_trans (G.rel_symm (G.assoc q (G.inv q) (G.inv p)))
+      (G.rel_trans (G.comp_congr (G.comp_inv q) (G.rel_refl _)) (G.id_comp _))
+  exact G.rel_trans (G.assoc p q _)
+    (G.rel_trans (G.comp_congr (G.rel_refl p) cancel) (G.comp_inv p))
 
-variable {a b : A} (p : Path a b)
+end MinimalGroupoidAxioms
 
-/-
-Alternative approach: derive σ(p) · p ≈ ρ directly.
+/-! ## Computational paths -/
 
-The key insight is that in a groupoid:
-- If `p · σ(p) ≈ ρ` (right inverse)
-- And we have associativity and units
-- Then `σ(p) · p ≈ ρ` (left inverse) follows
+section Paths
 
-The derivation of left inverse from right inverse + involution is:
-```
-σ(p) · p ≈ σ(p) · σ(σ(p))    (by p ≈ σ(σ(p)))
-         ≈ ρ                  (by trans_symm on σ(p))
-```
+/-- Computational paths modulo `RwEqProp` satisfy the four laws. -/
+noncomputable def pathAxioms (A : Type u) :
+    MinimalGroupoidAxioms (fun a b : A => Path a b) where
+  id := Path.refl
+  comp := Path.trans
+  inv := Path.symm
+  Rel := RwEqProp
+  equiv := fun _ _ =>
+    ⟨fun p => ⟨RwEq.refl p⟩, fun ⟨h⟩ => ⟨rweq_symm h⟩,
+      fun ⟨h⟩ ⟨k⟩ => ⟨rweq_trans h k⟩⟩
+  comp_congr := fun {_ _ _ _ p' q _} ⟨h⟩ ⟨k⟩ =>
+    ⟨rweq_trans (rweq_trans_congr_left q h) (rweq_trans_congr_right p' k)⟩
+  inv_congr := fun ⟨h⟩ => ⟨rweq_symm_congr h⟩
+  id_comp := fun p => ⟨rweq_cmpA_refl_left p⟩
+  assoc := fun p q r => ⟨rweq_tt p q r⟩
+  comp_inv := fun p => ⟨rweq_cmpA_inv_right p⟩
+  inv_inv := fun p => ⟨rweq_ss p⟩
 
-This requires symm_symm, which we should check is independently derivable.
--/
+variable {A : Type u} {a b : A} (p : Path a b)
 
-/-- Derive symm_trans using symm_symm + trans_symm.
-
-    σ(p) · p ≈ σ(p) · σ(σ(p))    (substitute p with σ(σ(p)))
-             ≈ ρ                  (trans_symm on σ(p))
--/
-noncomputable def derive_symm_trans : RwEq (Path.trans (Path.symm p) p) (Path.refl b) := by
-  -- Substitute p with σ(σ(p)) using symm_symm
-  apply rweq_trans
-  · exact rweq_trans_congr_right (Path.symm p) (rweq_symm (rweq_ss p))
-  -- Apply trans_symm to σ(p)
-  · path_cancel_right  -- p · p⁻¹ ≈ refl
-
-end DeriveLeftInverse
-
-/-! ## Part 3: Is `symm_symm` Independently Derivable?
-
-The rule `σ(σ(p)) ≈ p` (symm_symm) was used above. Can it be derived from
-more basic rules?
-
-In a groupoid, involution of inverses follows from uniqueness of inverses.
-If we have:
-- `p · σ(p) = id` (trans_symm)
-- `σ(p) · p = id` (symm_trans)
-
-Then `σ(σ(p))` must equal `p` because both are inverses of `σ(p)`.
-
-Proof:
-```
-σ(σ(p)) ≈ σ(σ(p)) · ρ                    (right unit)
-        ≈ σ(σ(p)) · (σ(p) · p)            (symm_trans, inverse)
-        ≈ (σ(σ(p)) · σ(p)) · p            (associativity)
-        ≈ ρ · p                           (trans_symm on σ(p))
-        ≈ p                               (left unit)
-```
-
-So `symm_symm` IS derivable from unit laws + inverse laws + associativity!
--/
-
-section DeriveSymmSymm
-
-variable {a b : A} (p : Path a b)
-
-/-- Derive symm_symm from unit laws + inverse laws + associativity.
-
-    σ(σ(p)) ≈ σ(σ(p)) · ρ                    (right unit)
-            ≈ σ(σ(p)) · (σ(p) · p)            (left inverse)
-            ≈ (σ(σ(p)) · σ(p)) · p            (assoc)
-            ≈ ρ · p                           (right inverse on σ(p))
-            ≈ p                               (left unit)
-
-NOTE: This derivation uses both inverse laws. If we're eliminating
-symm_trans, we need symm_symm to derive it, creating a circularity!
-
-The resolution: We need EITHER symm_symm OR one of the inverse laws
-as primitive. We cannot eliminate both.
--/
-noncomputable def derive_symm_symm_from_both_inverses : RwEq (Path.symm (Path.symm p)) p := by
-  -- Right unit: σ(σ(p)) ≈ σ(σ(p)) · ρ
-  apply rweq_trans
-  · exact rweq_symm (rweq_cmpA_refl_right (Path.symm (Path.symm p)))
-  -- Insert left inverse: ρ ≈ σ(p) · p
-  apply rweq_trans
-  · exact rweq_trans_congr_right (Path.symm (Path.symm p)) (rweq_symm (rweq_cmpA_inv_left p))
-  -- Associativity
-  apply rweq_trans
-  · exact rweq_symm (rweq_tt (Path.symm (Path.symm p)) (Path.symm p) p)
-  -- Left inverse on σ(p): σ(σ(p)) · σ(p) ≈ ρ_a
-  apply rweq_trans
-  · exact rweq_trans_congr_left p (rweq_cmpA_inv_left (Path.symm p))
-  -- Left unit
-  path_simp  -- refl · X ≈ X
-
-end DeriveSymmSymm
-
-/-! ## Part 4: Summary of Dependencies
-
-The analysis reveals the following dependency structure:
-
-**Independent rules (cannot be derived from others):**
-1. `symm_refl` (σ(ρ) → ρ) — base case
-2. `trans_refl_left` (ρ · p → p) — left unit
-3. `trans_assoc` ((p · q) · r → p · (q · r)) — associativity
-4. `trans_symm` (p · σ(p) → ρ) — right inverse
-5. `symm_trans_congr` (σ(p · q) → σ(q) · σ(p)) — contravariance
-
-**Derivable rules:**
-- `trans_refl_right` — from `trans_refl_left` + symmetry rules
-- `symm_trans` — from `trans_symm` + `symm_symm`
-- `symm_symm` — from both inverse laws (BUT creates circularity!)
-
-**Resolution of circularity:**
-We must keep ONE of:
-- `symm_symm` (involution), OR
-- `symm_trans` (left inverse)
-
-If we keep `symm_symm`:
-- Derive `symm_trans` using `trans_symm` + `symm_symm`
-- Derive `trans_refl_right` using `trans_refl_left` + symmetry
-
-If we keep `symm_trans`:
-- Derive `symm_symm` using both inverse laws + assoc + units
-- Derive `trans_refl_right` using `trans_refl_left` + symmetry
-
-**Minimal independent set (6 rules):**
-1. `symm_refl`
-2. `trans_refl_left`
-3. `trans_assoc`
-4. `trans_symm`
-5. `symm_trans_congr`
-6. `symm_symm` OR `symm_trans` (pick one)
-
-Plus the type-specific rules (β/η for products, sigma, functions).
--/
-
-/-- The minimal rule structure for groupoid laws. -/
-structure MinimalGroupoidAxioms (A : Type u) where
-  /-- σ(ρ) → ρ -/
-  symm_refl : ∀ (a : A), RwEq (Path.symm (Path.refl a)) (Path.refl a)
-  /-- ρ · p → p -/
-  trans_refl_left : ∀ {a b : A} (p : Path a b), RwEq (Path.trans (Path.refl a) p) p
-  /-- (p · q) · r → p · (q · r) -/
-  trans_assoc : ∀ {a b c d : A} (p : Path a b) (q : Path b c) (r : Path c d),
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r))
-  /-- p · σ(p) → ρ -/
-  trans_symm : ∀ {a b : A} (p : Path a b), RwEq (Path.trans p (Path.symm p)) (Path.refl a)
-  /-- σ(p · q) → σ(q) · σ(p) -/
-  symm_trans_congr : ∀ {a b c : A} (p : Path a b) (q : Path b c),
-    RwEq (Path.symm (Path.trans p q)) (Path.trans (Path.symm q) (Path.symm p))
-  /-- σ(σ(p)) → p -/
-  symm_symm : ∀ {a b : A} (p : Path a b), RwEq (Path.symm (Path.symm p)) p
-
-/-- Derive trans_refl_right from the minimal set. -/
-noncomputable def deriveTransReflRight (_M : MinimalGroupoidAxioms A) {a b : A} (p : Path a b) :
+/-- `trans_refl_right` from left unit, associativity, right inverse and
+involution. -/
+noncomputable def derive_trans_refl_right :
     RwEq (Path.trans p (Path.refl b)) p :=
-  derive_trans_refl_right p
+  rweq_of_rweqProp ((pathAxioms A).comp_id p)
 
-/-- Derive symm_trans from the minimal set. -/
-noncomputable def deriveSymmTrans (_M : MinimalGroupoidAxioms A) {a b : A} (p : Path a b) :
+/-- `symm_trans` from `trans_symm` and `symm_symm`. -/
+noncomputable def derive_symm_trans :
     RwEq (Path.trans (Path.symm p) p) (Path.refl b) :=
-  derive_symm_trans p
+  rweq_of_rweqProp ((pathAxioms A).inv_comp p)
+
+/-- `symm_symm` from left unit, associativity and the two inverse laws. -/
+noncomputable def derive_symm_symm_from_both_inverses :
+    RwEq (Path.symm (Path.symm p)) p :=
+  rweq_of_rweqProp
+    ((pathAxioms A).toGroupoidBase.inv_inv_of_inv_comp
+      (fun q => ⟨rweq_cmpA_inv_left q⟩) p)
+
+end Paths
+
+/-! ## Involution does not follow from the other three laws -/
+
+/-- Two elements with `x · y = y`, identity `false` and `x⁻¹ = false`. -/
+def rightProjection : GroupoidBase (fun _ _ : Unit => Bool) where
+  id := fun _ => false
+  comp := fun _ y => y
+  inv := fun _ => false
+  Rel := Eq
+  equiv := fun _ _ => ⟨Eq.refl, Eq.symm, Eq.trans⟩
+  comp_congr := fun _ h => h
+  inv_congr := fun _ => rfl
+  id_comp := fun _ => rfl
+  assoc := fun _ _ _ => rfl
+  comp_inv := fun _ => rfl
+
+theorem rightProjection_not_inv_inv :
+    ¬ rightProjection.Rel (a := ()) (b := ())
+      (rightProjection.inv (a := ()) (b := ())
+        (rightProjection.inv (a := ()) (b := ()) true)) true :=
+  Bool.false_ne_true
+
+theorem rightProjection_not_comp_id :
+    ¬ rightProjection.Rel (a := ()) (b := ())
+      (rightProjection.comp (a := ()) (b := ()) (c := ()) true
+        (rightProjection.id ())) true :=
+  Bool.false_ne_true
+
+/-- No four-law structure extends `rightProjection`. -/
+theorem rightProjection_no_extension
+    (G : MinimalGroupoidAxioms (fun _ _ : Unit => Bool)) :
+    G.toGroupoidBase ≠ rightProjection := by
+  intro h
+  have k : rightProjection.Rel (a := ()) (b := ())
+      (rightProjection.inv (a := ()) (b := ())
+        (rightProjection.inv (a := ()) (b := ()) true)) true := by
+    rw [← h]
+    exact G.inv_inv (a := ()) (b := ()) true
+  exact rightProjection_not_inv_inv k
 
 end MinimalAxioms
 end Path

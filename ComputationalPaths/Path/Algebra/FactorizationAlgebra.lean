@@ -1,29 +1,26 @@
 /-
-# Factorization Algebras (Costello-Gwilliam)
+# Factorization algebras
 
-This module provides a lightweight, computational-paths-flavored interface for
-factorization algebras. We include:
+Prefactorization and factorization algebras of Costello and Gwilliam, with values in types and
+the cartesian product.  A site is a set of opens with inclusion, disjointness and a predicate
+for discs; excision is asked for disjoint discs that cover an open.  A locally constant algebra
+is one where the inclusion of one disc in another induces a bijection.
 
-* Costello-Gwilliam prefactorization and factorization algebra data
-* Locally constant factorization algebras
-* E_n-algebras as locally constant factorization algebras on R^n (by definition)
-* Factorization homology as the value on the global open
-* Nonabelian Poincare duality packaged as an equivalence datum
+Functions on the subsets of a discrete space are an example (`functionAlgebra`), and it is
+locally constant.  Sums of integers are a prefactorization algebra that isn't a factorization
+algebra (`sumAlgebra_no_excision`).
 
-Functions on the subsets of a discrete space are an example (`functionAlgebra`).
-Sums of integers are a prefactorization algebra that isn't a factorization algebra
-(`sumAlgebra_no_excision`).
+Associativity of the factorization maps for nested families of discs and the descent condition
+for Weiss covers are not formalized.
 
 ## References
 
 - Costello & Gwilliam, "Factorization Algebras in Quantum Field Theory"
 - Ayala, Francis, Rozenblyum, "Stratified Factorization Homology"
-- Lurie, "Higher Algebra"
 -/
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Algebra.LittleCubesOperad
 import Mathlib.Algebra.BigOperators.Ring.Finset
 
 namespace ComputationalPaths
@@ -31,9 +28,7 @@ namespace Path
 namespace Algebra
 namespace FactorizationAlgebra
 
-open LittleCubesOperad
-
-universe u v w
+universe u v
 
 /-! ## Sites and disk families -/
 
@@ -78,9 +73,20 @@ noncomputable def DiskFamily.empty (S : FactorizationSite) (U : S.Open) : DiskFa
 def DiskFamily.Covers {S : FactorizationSite} {U : S.Open} (F : DiskFamily S U) : Prop :=
   ∀ W : S.Open, (∀ i, S.incl (F.disk i) W) → S.incl U W
 
+/-- The family with the single disc `U`, inside `V`. -/
+def DiskFamily.single {S : FactorizationSite} {U V : S.Open} (hU : S.isDisk U)
+    (hUV : S.incl U V) : DiskFamily S V where
+  arity := 1
+  disk _ := U
+  inU _ := hUV
+  disk_isDisk _ := hU
+  pairwise_disjoint i j hij := absurd (Subsingleton.elim (α := Fin 1) i j) hij
+
 /-! ## Prefactorization and factorization algebras -/
 
-/-- Costello-Gwilliam prefactorization algebra data. -/
+/-- Costello-Gwilliam prefactorization algebra data: a value on each open and a map for each
+family of disjoint discs.  Associativity for nested families (a family of families gives one
+family, with the same map) is not among the fields. -/
 structure PrefactorizationAlgebra (S : FactorizationSite) where
   /-- Value on an open. -/
   value : S.Open → Type v
@@ -157,13 +163,11 @@ end FactorizationAlgebraHom
 
 /-! ## Locally constant factorization algebras -/
 
-/-- Locally constant condition: disks related by inclusion are equivalent. -/
-noncomputable def IsLocallyConstant {S : FactorizationSite} (A : PrefactorizationAlgebra S) : Prop :=
-  ∀ {U V : S.Open},
-    S.isDisk U →
-    S.isDisk V →
-    S.incl U V →
-    Nonempty (SimpleEquiv (A.value U) (A.value V))
+/-- Locally constant: for discs `U` inside `V`, the factorization map of the one-disc family
+`{U}` in `V` is a bijection. -/
+def IsLocallyConstant {S : FactorizationSite} (A : PrefactorizationAlgebra S) : Prop :=
+  ∀ {U V : S.Open} (hU : S.isDisk U), S.isDisk V → ∀ hUV : S.incl U V,
+    Function.Bijective (A.factorize (DiskFamily.single hU hUV))
 
 /-- A locally constant factorization algebra. -/
 structure LocallyConstantFA.{u_1, u_2} (S : FactorizationSite.{u_1}) where
@@ -176,11 +180,19 @@ namespace LocallyConstantFA
 
 variable {S : FactorizationSite} (A : LocallyConstantFA S)
 
-/-- Access the locally constant equivalence for a disk inclusion. -/
+/-- The equivalence of the values on a disc and on a larger disc, given by the factorization
+map of the one-disc family. -/
 noncomputable def locallyConstant_equiv {U V : S.Open}
     (hU : S.isDisk U) (hV : S.isDisk V) (hUV : S.incl U V) :
-    Nonempty (SimpleEquiv (A.algebra.value U) (A.algebra.value V)) :=
-  A.locally_constant hU hV hUV
+    SimpleEquiv (A.algebra.value U) (A.algebra.value V) :=
+  let e := Equiv.ofBijective _ (A.locally_constant hU hV hUV)
+  { toFun := fun x => e (fun _ => x)
+    invFun := fun y => e.symm y (0 : Fin 1)
+    left_inv := fun x => congrFun (e.symm_apply_apply fun _ => x) _
+    right_inv := fun y => by
+      have h : (fun _ => e.symm y (0 : Fin 1)) = e.symm y :=
+        funext fun i => by rw [show i = (0 : Fin 1) from Subsingleton.elim (α := Fin 1) _ _]
+      exact (_root_.congrArg e h).trans (e.apply_symm_apply y) }
 
 /-- Factorization homology of a locally constant algebra. -/
 noncomputable def factorizationHomology : Type v :=
@@ -188,22 +200,7 @@ noncomputable def factorizationHomology : Type v :=
 
 end LocallyConstantFA
 
-/-! ## E_n-algebras as locally constant algebras on R^n -/
-
-/-- Locally constant factorization algebras on R^n, by definition. -/
-abbrev LocallyConstantFAOnRn (n : Nat) : Type (u + 1) :=
-  EnAlgebra n
-
-/-- E_n-algebras are locally constant factorization algebras on R^n. -/
-noncomputable def enAsLocallyConstant (n : Nat) :
-    SimpleEquiv (EnAlgebra n) (LocallyConstantFAOnRn n) :=
-  SimpleEquiv.refl (EnAlgebra n)
-
-/-- Factorization homology on R^n is the underlying carrier of the E_n-algebra. -/
-noncomputable def factorizationHomologyRn {n : Nat} (A : LocallyConstantFAOnRn n) : Type :=
-  A.carrier
-
-/-! ## Factorization homology and nonabelian Poincare duality -/
+/-! ## Factorization homology -/
 
 /-- Factorization homology of a factorization algebra: value on the global open. -/
 noncomputable def factorizationHomology {S : FactorizationSite} (A : FactorizationAlgebra S) : Type :=
@@ -214,34 +211,6 @@ noncomputable def factorizationHomologyMap {S : FactorizationSite}
     {A B : FactorizationAlgebra S} (f : FactorizationAlgebraHom A B) :
     factorizationHomology A → factorizationHomology B :=
   f.toFun S.whole
-
-/-- Nonabelian Poincare duality data: an equivalence from factorization homology
-    to a target type (e.g. mapping space). -/
-structure NonabelianPoincareDuality {S : FactorizationSite}
-    (A : LocallyConstantFA S) where
-  /-- The target type of duality. -/
-  target : Type w
-  /-- The equivalence exhibiting duality. -/
-  equivalence : SimpleEquiv (factorizationHomology A.algebra) target
-
-/-- Trivial duality data (identity equivalence). -/
-noncomputable def NonabelianPoincareDuality.trivial {S : FactorizationSite}
-    (A : LocallyConstantFA S) : NonabelianPoincareDuality A :=
-  { target := factorizationHomology A.algebra
-    equivalence := SimpleEquiv.refl _ }
-
-/-- Nonabelian Poincare duality for R^n algebras, packaged on the carrier. -/
-structure NonabelianPoincareDualityRn (n : Nat) (A : LocallyConstantFAOnRn n) where
-  /-- The target type of duality. -/
-  target : Type w
-  /-- The equivalence exhibiting duality. -/
-  equivalence : SimpleEquiv (factorizationHomologyRn A) target
-
-/-- Trivial R^n duality data (identity equivalence). -/
-noncomputable def NonabelianPoincareDualityRn.trivial (n : Nat) (A : LocallyConstantFAOnRn n) :
-    NonabelianPoincareDualityRn n A :=
-  { target := factorizationHomologyRn A
-    equivalence := SimpleEquiv.refl _ }
 
 /-! ## Example: functions on a discrete space
 
@@ -311,16 +280,14 @@ noncomputable def functionAlgebra (X : Type u) : FactorizationAlgebra (discreteS
       obtain ⟨i, hi⟩ := hF x.1 x.2
       exact joinFunctions_apply F _ i ⟨x.1, hi⟩
 
-/-- It is locally constant: a disc contained in another one is equal to it. -/
+/-- It is locally constant: a disc contained in another one is equal to it, so the one-disc
+family covers the larger disc and excision applies. -/
 theorem functionAlgebra_locallyConstant (X : Type u) :
     IsLocallyConstant (functionAlgebra X).toPrefactorizationAlgebra := by
   rintro U V ⟨x, hx⟩ ⟨y, hy⟩ hUV
   have hxy : x = y := (hy x).mp (hUV x ((hx x).mpr rfl))
-  have h : U = V := by
-    funext z
-    rw [hx z, hy z, hxy]
-  subst h
-  exact ⟨SimpleEquiv.refl _⟩
+  refine (functionAlgebra X).excision _ ((discrete_covers_iff _).2 fun z hz => ?_)
+  exact ⟨(0 : Fin 1), (hx z).2 (((hy z).1 hz).trans hxy.symm)⟩
 
 /-- Its factorization homology is the functions on the whole space, so one copy of
 the value on a disc for each point. -/
