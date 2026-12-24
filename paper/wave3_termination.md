@@ -1,45 +1,44 @@
-# Wave 3: Termination Tightness Report
+# Wave 3: Termination Report
+
+> **Corrected, December 2026.** The first version called the weight tight and said that
+> normalizing a left chain needs Θ(n²) steps. Both claims are false, and several declarations it
+> cited no longer exist. This version states what the code proves now.
 
 ## Summary
 
-File: `ComputationalPaths/Path/Rewrite/TerminationTight.lean`  
-Lines: 258 | Definitions/Theorems: 19 | Sorry: 0 | Admit: 0
+Files: `ComputationalPaths/Path/Rewrite/GroupoidTRS.lean` (termination) and
+`ComputationalPaths/Path/Rewrite/TerminationTight.lean` (how far the measure is forced, and how long
+associativity reductions can be).
+
+Termination of `Step` is proved by the lexicographic pair `(weight, leftWeight)`
+(`step_lex_decrease` in `GroupoidTRS.lean`).
 
 ## Results
 
-### 1. Minimality of the Weight Function
+### 1. The weight is not minimal
 
-- **`weight_coeff_minimal_symm_mul`**: Proves that `symmMul < 2` (i.e., `symmMul = 1`) leads to a contradiction for `symm_trans_congr`. With `symmMul = 1`, the decrease from `symm(trans p q)` to `trans(symm q)(symm p)` fails because the weight change is `0 > symmAdd`, impossible.
+- **`smallWeight_lex_decrease`**: with `symm e ↦ 2w`, `trans ↦ w₁ + w₂ + 1` and atoms and `refl`
+  of weight 1, the pair still decreases at every step.
+- **`candWeight_symm_trans_congr_iff`**: with `symm e ↦ 2w + s` and `trans ↦ w₁ + w₂ + t`, the rule
+  `(p·q)⁻¹ → q⁻¹·p⁻¹` decreases the weight exactly if `s < t`.
+- **`weight_coeff_minimal_symm_mul`**: with `symm e ↦ w + s` and a positive coefficient of `trans`,
+  that rule never decreases the weight.
 
-- **`weight_coeff_trans_add_pos`**: Documents that `transAdd ≥ 0` is necessary (trivially) and that our choice of `transAdd = 2` provides the strongest bounds.
+### 2. Associativity reductions of left chains
 
-- **`atom_weight_at_least_four`**: Re-exports `weight_ge_four`, confirming atom weight ≥ 4 is forced by `trans_symm` and `symm_trans` rules.
+For the left chain `((atom 0 · atom 1) · ... ) · atom n`:
 
-### 2. Worst-Case Reduction Sequences
+- **`assoc_reduction_leftChain`**: it reduces to the right chain in `assocSteps n` associativity
+  steps, taken innermost first, where `2 * assocSteps n + n = n * n` (`assocSteps_formula`).
+- **`short_reduction_leftChain`**: for `n + 2` atoms, `n` steps at the root are enough. So
+  `assocSteps` is not the number of steps needed.
+- **`leftChain_three_lengths`**: the chain with four atoms has reductions of lengths 2 and 3.
 
-- **`leftChain n`**: Constructs the left-associated chain `((atom 0 · atom 1) · ... · atom n)`.
-- **`leftChain_size`**: Size = `2n + 1`.
-- **`leftChain_weight`**: Weight = `6n + 4`.
-- **`leftChain_leftWeight_ge`**: leftWeight ≥ `n²`, growing quadratically.
-- **`assocSteps_formula`**: The number of `trans_assoc` steps to right-associate is `n(n-1)/2` (triangular number).
+### 3. Bounds
 
-This proves the normalization of left chains requires **Θ(n²) steps**, matching the quadratic lower bound from leftWeight.
+- **`leftWeight_le_size_sq`**: `leftWeight e ≤ size e²`.
+- **`weightKeeping_le_size_sq`**: a reduction by steps that keep `weight` has at most `size²` steps.
+  So the longest associativity reductions are quadratic in the size.
 
-### 3. Polynomial Complexity
-
-- **`leftWeight_le_size_sq`**: leftWeight ≤ `size²` for any expression.
-- **`step_lex_decrease'`**: Every step strictly decreases `(weight, leftWeight)` lexicographically.
-- **`step_weight_le`**: Weight is non-increasing along reduction sequences.
-- **`acc_with_bound`**: Well-foundedness gives termination; the depth is bounded by `O(weight² + leftWeight)`.
-
-**Complexity class**: Normalization is polynomial in expression size. The weight can be exponential in size (due to `symm` nesting: `w(symm^n(atom)) ≈ 5·2^n`), but for the groupoid fragment without deep `symm` nesting, it is O(n²).
-
-## Paper-Relevant Claims
-
-1. The lexicographic measure `(weight, leftWeight)` is tight: reducing `symmMul` below 2 breaks `symm_trans_congr`.
-2. Left-associated chains of n atoms require Θ(n²) normalization steps.
-3. Normalization is polynomial (specifically bounded by the initial lex measure value).
-
-## Build Status
-
-✅ `lake build` succeeds (6186 jobs)
+No polynomial bound on the length of an arbitrary reduction is proved. `weight` doubles under each
+`symm`, so it can be exponential in the size.

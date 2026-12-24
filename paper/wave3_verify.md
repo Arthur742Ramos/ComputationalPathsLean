@@ -1,10 +1,10 @@
 # Wave 3: Verification Report
 
-> **Superseded, December 2026.** This campaign note counts too few critical pairs. The completed
-> groupoid rules have 48 critical-pair families (`CPFamily`, with `peak_cover` proving that the list is
-> complete). The five families listed here are a part of them, and even the
-> nine of the later notes do not generate all 3-cells
-> (`nine_families_not_enough`); the 48 do (`critical_cells_connect`). The rest of the note is kept as it was written.
+> **Corrected, December 2026.** This campaign report first counted five critical-pair families.
+> The completed groupoid rules have 48 (`CPFamily`, with `peak_cover` proving that the list is
+> complete), and even the nine of the later notes do not generate all 3-cells
+> (`nine_families_not_enough`); the 48 do (`critical_cells_connect`). The build, size and git figures
+> are those of the campaign. The theorem lists have been brought up to date with the code.
 
 ## Build Status
 
@@ -46,27 +46,25 @@ All wave 3 changes committed:
 
 ## Key Theorems Added (Wave 3)
 
-### Termination Tightness
-- `weight_coeff_minimal_symm_mul` — symmMul=2 is minimal
-- `leftChain_leftWeight_ge` — Ω(n²) lower bound
-- `assocSteps_formula` — triangular number step count
-- `leftWeight_le_size_sq` — O(n²) upper bound
+### Termination
+- `weight_coeff_minimal_symm_mul` — with a `symm` coefficient of 1, `(p·q)⁻¹ → q⁻¹·p⁻¹` never decreases the weight
+- `smallWeight_lex_decrease` — the weight is not minimal
+- `assocSteps_formula` — steps of the innermost-first reduction of a left chain; `short_reduction_leftChain` gives a shorter one
+- `leftWeight_le_size_sq`, `weightKeeping_le_size_sq` — quadratic upper bounds
 - `step_weight_le` — monotonicity
 
 ### 3-Cells (ω-Groupoid)
-- `DerivEquiv` — 8-constructor inductive (interchange law!)
+- `DerivEquiv` — the structural laws on derivations, including interchange
 - `derivEquivSetoid` — Setoid instance
 - `nontrivial_three_cell_exists` — genuine 3-dimensionality
 - `vcomp_respects_equiv`, `hcomp_respects_equiv`
 
 ### Word Problem
-- `exprRwEq_decidable` — Decidable instance
-- `decideExprRwEq_spec` — sound & complete
-- `canon_canon` — idempotency
-- `atom_zero_ne_one`, `atom_ne_refl` — separation
+- `groupoidRwEq_iff_normalForm` — equivalence is equality of normal forms
+- `groupoidRwEq_decidable`, `decideGroupoidRwEq_spec` — decision procedure
 
 ### Squier's Theorem
-- 5 critical pair families with resolutions
+- five critical pairs resolved by hand; the 48 families are in `CriticalPairEnum.lean`
 - `cp_assoc_assoc_resolves` — Mac Lane pentagon
 - `squier_hypotheses` — all three hypotheses verified
 - `convergent` — confluence + termination packaged
@@ -74,7 +72,7 @@ All wave 3 changes committed:
 ## FSCD/ITP Readiness
 
 The wave 3 additions provide exactly the kind of content TRS/FSCD reviewers expect:
-1. **Tight termination bounds** with explicit worst-case witnesses
+1. **Termination** by a lexicographic measure, with quadratic bounds for associativity reductions
 2. **Higher-dimensional structure** (3-cells with interchange law)
 3. **Decidable word problem** with formal correctness proof
 4. **Connection to Squier–Lafont–Guiraud** program via FDT
