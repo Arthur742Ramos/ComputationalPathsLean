@@ -2,7 +2,6 @@
 -- Import modules here that should be built as part of the library.
 import ComputationalPaths.Basic
 import ComputationalPaths.Path
-import ComputationalPaths.SieveTheory
 import ComputationalPaths.Simplicial.PathCoherence
 import ComputationalPaths.Motivic.MotivicCohomologyOps
 import ComputationalPaths.Chromatic.PathInfrastructure
@@ -11,11 +10,8 @@ import ComputationalPaths.Deformation.PathInfrastructure
 import ComputationalPaths.Birational.PathInfrastructure
 import ComputationalPaths.Factorization.PathInfrastructure
 import ComputationalPaths.OperadicAlgebra.PathInfrastructure
-import ComputationalPaths.OperadicAlgebra.EnOperads
 import ComputationalPaths.Path.Logic.DependentTypeDeep
-import ComputationalPaths.Path.AlgebraicTopologyPaths
 import ComputationalPaths.Path.HigherToposPaths
-import ComputationalPaths.Path.SimplicialHomotopyPaths
 import ComputationalPaths.InfinityCategoryPaths
 import ComputationalPaths.InfinityCategoryNerves
 import ComputationalPaths.SpectralSequence.PathInfrastructure
