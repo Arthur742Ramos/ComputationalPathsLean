@@ -26,8 +26,6 @@ Klein bottle `loop_a_b_not_commute` in `CompPath/KleinBottleStep.lean`.
 
 import ComputationalPaths.Path.CompPath.BouquetN
 import ComputationalPaths.Path.Homotopy.Hurewicz
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import Mathlib.Algebra.BigOperators.Fin
 
 namespace ComputationalPaths

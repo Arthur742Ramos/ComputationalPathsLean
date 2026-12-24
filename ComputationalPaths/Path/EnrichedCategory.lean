@@ -7,8 +7,8 @@ associator and the unitors.  The laws of composition come from `WeakBicategory`,
 structure adds the inverses of 2-cells.
 
 Computational paths form such a category (`pathGroupoidEnriched`).  Its 2-cells are
-equalities of paths lifted to a type, so all laws on 2-cells hold there by proof
-irrelevance.  The laws are not automatic in general: a commutative monoid is a bicategory
+rewrite equalities truncated to propositions (`RwEqProp`), so all laws on 2-cells hold
+there by proof irrelevance.  The laws are not automatic in general: a commutative monoid is a bicategory
 with one object and one 1-cell (`twoFoldDeloopingBicategory`), and it underlies a
 groupoid-enriched category exactly when all its elements have inverses
 (`twoFoldDelooping_groupoidEnriched_iff`).  So the integers under addition give one and the
