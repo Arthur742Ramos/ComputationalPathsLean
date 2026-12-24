@@ -8,7 +8,8 @@ so unit-normalization is available as `RwEq`.
 The category is that of the paths in a type with their traces: composition is `Path.trans`, and
 two arrows are equal if their traces are. Its isomorphisms are the paths with an empty trace.
 A factorization splits the trace (`trace_split`), and so the classes can't be chosen freely
-(`no_factorization`).
+(`no_factorization`). A retract of a path has the same end points and the same trace
+(`IsRetract.steps_eq`), so every class is closed under retracts (`IsRetract.closed`).
 
 In a `WeakFactorizationSystemPaths` each of the two classes consists of the paths that lift
 against the other one, and every path factors. Closure under composition is a theorem. The
@@ -83,8 +84,6 @@ theorem no_factorization {A : Type u} {R : {a b : A} → Path a b → Prop} (a :
     IsEmpty (FactorizationWitness A (fun p => p.steps ≠ []) R (Path.refl a)) :=
   ⟨fun F => F.left_mem (List.append_eq_nil_iff.1 F.trace_split).1⟩
 
-/-! ## Lifting -/
-
 /-- Two paths with the same trace are equal. -/
 theorem path_eq_of_steps {A : Type u} {a b : A} {p q : Path a b} (h : p.steps = q.steps) :
     p = q := by
@@ -92,6 +91,59 @@ theorem path_eq_of_steps {A : Type u} {a b : A} {p q : Path a b} (h : p.steps = 
   cases q
   cases h
   rfl
+
+/-! ## Retracts -/
+
+/-- A retract diagram: `f` is a retract of `g` in the arrow category. -/
+structure IsRetract {A : Type u} {a b c d : A} (f : Path a b) (g : Path c d) where
+  topSec  : Path a c
+  topRet  : Path c a
+  botSec  : Path b d
+  botRet  : Path d b
+  sec_ret_top : Path (Path.trans topSec topRet) (Path.refl a)
+  sec_ret_bot : Path (Path.trans botSec botRet) (Path.refl b)
+  sq_left  : Path (Path.trans topSec g) (Path.trans f botSec)
+  sq_right : Path (Path.trans topRet f) (Path.trans g botRet)
+
+/-- Every path is a retract of itself. -/
+noncomputable def isRetract_self {A : Type u} {a b : A} (f : Path a b) : IsRetract f f where
+  topSec  := Path.refl a
+  topRet  := Path.refl a
+  botSec  := Path.refl b
+  botRet  := Path.refl b
+  sec_ret_top := Path.stepChain (Path.trans_refl_left (Path.refl a))
+  sec_ret_bot := Path.stepChain (Path.trans_refl_left (Path.refl b))
+  sq_left  := Path.trans
+    (Path.stepChain (Path.trans_refl_left f))
+    (Path.symm (Path.stepChain (Path.trans_refl_right f)))
+  sq_right := Path.trans
+    (Path.stepChain (Path.trans_refl_left f))
+    (Path.symm (Path.stepChain (Path.trans_refl_right f)))
+
+/-- A retract of `g` has the same trace as `g`. The sections have empty traces, because a section
+followed by its retraction is a reflexive path. -/
+theorem IsRetract.steps_eq {A : Type u} {a b c d : A} {f : Path a b} {g : Path c d}
+    (R : IsRetract f g) : f.steps = g.steps := by
+  have htop : R.topSec.steps = [] :=
+    (List.append_eq_nil_iff.1 (_root_.congrArg Path.steps R.sec_ret_top.toEq)).1
+  have hbot : R.botSec.steps = [] :=
+    (List.append_eq_nil_iff.1 (_root_.congrArg Path.steps R.sec_ret_bot.toEq)).1
+  have h : R.topSec.steps ++ g.steps = f.steps ++ R.botSec.steps :=
+    _root_.congrArg Path.steps R.sq_left.toEq
+  rw [htop, hbot, List.nil_append, List.append_nil] at h
+  exact h.symm
+
+/-- Every class of paths is closed under retracts, so this holds for the classes of a weak
+factorization system and for the weak equivalences of a model structure. In this category a
+retract is trivial: it has the end points and the trace of the path it is a retract of. -/
+theorem IsRetract.closed {A : Type u} (P : {a b : A} → Path a b → Prop) {a b c d : A}
+    {f : Path a b} {g : Path c d} (R : IsRetract f g) (hg : P g) : P f := by
+  obtain rfl : a = c := R.topSec.toEq
+  obtain rfl : b = d := R.botSec.toEq
+  rw [path_eq_of_steps R.steps_eq]
+  exact hg
+
+/-! ## Lifting -/
 
 /-- The path `i` lifts against `p`: every commutative square with `i` on the left and `p` on the
 right has a diagonal. -/
@@ -305,7 +357,8 @@ end DividesFactorization
 /-- A model structure on the category of paths. The cofibrations and the trivial fibrations form
 one weak factorization system, the trivial cofibrations and the fibrations the other one, and the
 weak equivalences satisfy 2-out-of-3. In this formulation the closure of the weak equivalences
-under retracts is a consequence, which isn't proved here. -/
+under retracts is a consequence: retracts are trivial in this category of traces, so every class of
+paths is closed under them (`IsRetract.closed`). -/
 structure ModelStructurePaths (A : Type u) where
   weakEquivalence : {a b : A} → Path a b → Prop
   cofibration : {a b : A} → Path a b → Prop
