@@ -1156,24 +1156,6 @@ theorem H1_nontrivial_implies_pi1_nontrivial {A : Type u} {a : A}
   have := simply_connected_H1_trivial hsc h
   exact hne this
 
-/-! ## Former names
-
-The first four are records of sample values, and the last two return an equivalence that
-is part of their input. -/
-
-@[deprecated circleH1IntCertificate (since := "2026-12-23"), reducible]
-alias circle_H1_equiv_int := circleH1IntCertificate
-@[deprecated torusH1IntProdCertificate (since := "2026-12-23"), reducible]
-alias torus_H1_equiv_int_prod := torusH1IntProdCertificate
-@[deprecated figureEightH1IntProdCertificate (since := "2026-12-23"), reducible]
-alias figureEight_H1_equiv_int_prod := figureEightH1IntProdCertificate
-@[deprecated freeProductAbelianizationCertificate (since := "2026-12-23"), reducible]
-alias freeProduct_abelianization := freeProductAbelianizationCertificate
-@[deprecated higherHurewiczEquivOfData (since := "2026-12-23"), reducible]
-alias higher_hurewicz_theorem := higherHurewiczEquivOfData
-@[deprecated sphereHnEquivOfData (since := "2026-12-23"), reducible]
-alias sphere_Hn_equiv_int := sphereHnEquivOfData
-
 /-! ## Summary
 
 1. **Abelianization**: G^ab as a quotient of G, with its universal property; two elements agree in

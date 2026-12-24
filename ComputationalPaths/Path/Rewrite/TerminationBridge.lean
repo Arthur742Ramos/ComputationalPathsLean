@@ -39,7 +39,6 @@ import ComputationalPaths.Path.Rewrite.Confluence
 import ComputationalPaths.Path.Rewrite.Termination
 import ComputationalPaths.Path.Rewrite.Normalization
 import ComputationalPaths.Path.Rewrite.CriticalPairs
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -257,13 +256,6 @@ theorem rank_canonical_measure :
 theorem rank_inst_pos (i : Instantiation) :
     0 < (RecursivePathOrdering.LNDEQ.instRankTerm i).measure :=
   instMeasure_pos i
-
-@[deprecated rank_pathTerm_eq (since := "2026-12-23")]
-alias rpo_pathTerm_measure := rank_pathTerm_eq
-@[deprecated rank_canonical_measure (since := "2026-12-23")]
-alias rpo_canonical_measure := rank_canonical_measure
-@[deprecated rank_inst_pos (since := "2026-12-23")]
-alias rpo_inst_pos := rank_inst_pos
 
 /-! ## Trace length and the path operations -/
 

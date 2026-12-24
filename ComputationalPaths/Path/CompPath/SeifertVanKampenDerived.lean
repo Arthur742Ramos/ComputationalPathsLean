@@ -6,10 +6,9 @@ and for pushouts along a circle, for the quotient `PathRwQuot`, under the
 amalgamation-only hypotheses of `PushoutPaths.lean`.  Those hypotheses are
 false for all types, so none of the three equivalences ever applies.
 
-No surface arises there.  `CirclePushout`, formerly `ConnectedSum`, identifies one point
-of each type, since `Circle` has one point, and `GluedToriWords`, formerly
-`SurfaceGenus2Group`, is not the fundamental group of the genus-2 surface.  The second
-part presents that group, `Genus2Surface.PiOne`, by four generators and the relator
+No surface arises there.  `CirclePushout` identifies one point of each type, since
+`Circle` has one point, and `GluedToriWords` is not the fundamental group of the genus-2
+surface.  The second part presents that group, `Genus2Surface.PiOne`, by four generators and the relator
 `[a₁, b₁][a₂, b₂]`.
 
 ## Key Results
@@ -38,7 +37,6 @@ import ComputationalPaths.Path.CompPath.Torus
 import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Algebra.Group.End
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -218,29 +216,6 @@ theorem gluedToriWords_mul_comm (f g : Circle → Torus)
   apply amalgamatedWords_eq_of_length_eq (Quot.mk _ (Path.refl _))
   rw [AmalgamatedWords.length_mul, AmalgamatedWords.length_mul,
     Nat.add_comm]
-
-/-! ### Former names -/
-
-@[deprecated amalgamatedWords_eq_of_length_eq (since := "2026-12-23")]
-alias amalgamatedFreeProduct_eq_of_length_eq := amalgamatedWords_eq_of_length_eq
-@[deprecated CirclePushout (since := "2026-12-23"), reducible]
-alias ConnectedSum := CirclePushout
-@[deprecated circlePushoutBasepoint (since := "2026-12-23"), reducible]
-alias connectedSumBasepoint := circlePushoutBasepoint
-@[deprecated circlePushout_hypothesis_impossible (since := "2026-12-23")]
-alias connectedSum_hypothesis_impossible := circlePushout_hypothesis_impossible
-@[deprecated circlePushoutPiOneEquiv (since := "2026-12-23"), reducible]
-alias connectedSumPiOneEquiv := circlePushoutPiOneEquiv
-@[deprecated GluedTori (since := "2026-12-23"), reducible]
-alias SurfaceGenus2 := GluedTori
-@[deprecated GluedToriWords (since := "2026-12-23"), reducible]
-alias SurfaceGenus2Group := GluedToriWords
-@[deprecated gluedToriPiOneEquiv (since := "2026-12-23"), reducible]
-alias surfaceGenus2PiOneEquiv := gluedToriPiOneEquiv
-@[deprecated gluedToriWordsEquivNat (since := "2026-12-23"), reducible]
-alias surfaceGenus2GroupEquivNat := gluedToriWordsEquivNat
-@[deprecated gluedToriWords_mul_comm (since := "2026-12-23")]
-alias surfaceGenus2Group_mul_comm := gluedToriWords_mul_comm
 
 /-- In an amalgamated free product of groups, two elements of a commutative factor
 commute.  So gluing whole tori, with the groups `ℤ × ℤ`, gives a group in which the two
@@ -440,9 +415,6 @@ theorem no_mul_embedding_in_gluedToriWords (f g : Circle → Torus)
     ¬ Function.Injective ψ := fun h =>
   loop_a₁_b₁_not_commute
     (h (by rw [hψ, hψ, gluedToriWords_mul_comm]))
-
-@[deprecated no_mul_embedding_in_gluedToriWords (since := "2026-12-23")]
-alias no_mul_embedding_in_surfaceGenus2Group := no_mul_embedding_in_gluedToriWords
 
 end Genus2Surface
 

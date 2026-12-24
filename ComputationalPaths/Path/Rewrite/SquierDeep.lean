@@ -352,27 +352,12 @@ alias TypeFP3 := HasFiniteCriticalPairList
 theorem fdt_implies_typeFP3 : HasFiniteStepRuleList → HasFiniteCriticalPairList :=
   fun _ => hasFiniteCriticalPairList
 
-/-! ### Other former names
+/-! ### Another former name, cited in the companion book
 
-The first three are cited in the companion book as well.  The first two promised finite
-derivation type, and the two statements about `RwEq` do not mention the critical pairs. -/
+This statement about `RwEq` does not mention the critical pairs. -/
 
-@[deprecated RuleAndCriticalPairLists (since := "2026-12-23"), reducible]
-alias SquierFiniteDerivationType := RuleAndCriticalPairLists
-@[deprecated ruleAndCriticalPairLists (since := "2026-12-23"), reducible]
-alias squierFDT := ruleAndCriticalPairLists
 @[deprecated generatedTwoCell_of_rweq (since := "2026-12-23")]
 alias squier_generates_all_rweq := generatedTwoCell_of_rweq
-@[deprecated ruleAndCriticalPairLists_rule_count (since := "2026-12-23")]
-alias squier_step_generator_count := ruleAndCriticalPairLists_rule_count
-@[deprecated criticalPairNames (since := "2026-12-23"), reducible]
-alias homotopyBasis := criticalPairNames
-@[deprecated criticalPairNames_joinable (since := "2026-12-23")]
-alias homotopyBasis_resolves := criticalPairNames_joinable
-@[deprecated criticalPairNames_length (since := "2026-12-23")]
-alias homotopyBasis_length := criticalPairNames_length
-@[deprecated generatedTwoCell_of_rweq (since := "2026-12-23")]
-alias homotopyBasis_decompose_rweq := generatedTwoCell_of_rweq
 
 /-! ## Homotopy bases of abstract rewriting systems
 

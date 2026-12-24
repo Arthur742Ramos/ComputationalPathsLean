@@ -58,7 +58,6 @@ stages above.
 
 import ComputationalPaths.Path.OmegaGroupoid
 import ComputationalPaths.Path.Rewrite.RwEq
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path.OmegaGroupoid.Normalizer
 
@@ -581,12 +580,5 @@ fallback is the constructor `MetaStep₃.rweq_transport`.  A comparison of reduc
 | `whisker_left₃` | `append_vcomp_witness`, `flatten`, various |
 | `whisker_right₃` | `flatten`, various |
 -/
-
-/-! ## Former names -/
-
-@[deprecated contractibility₃_via_connect (since := "2026-12-23"), reducible]
-alias contractibility₃_genuine := contractibility₃_via_connect
-@[deprecated loop_contraction_via_connect (since := "2026-12-23"), reducible]
-alias loop_contraction_genuine := loop_contraction_via_connect
 
 end ComputationalPaths.Path.OmegaGroupoid.Normalizer

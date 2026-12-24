@@ -191,47 +191,6 @@ noncomputable def trivialCommutingValuesPathData : CommutingValuesPathData PUnit
   efIntroPath := fun _ => Path.refl PUnit.unit
   braidHexagonPath := fun _ _ _ => Path.refl PUnit.unit
 
-/-! ## Former names -/
-
-@[deprecated CommutingValuesPathData (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData := CommutingValuesPathData
-@[deprecated CommutingValuesPathData.braidHexagon_rweq (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.braidHexagon_rweq := CommutingValuesPathData.braidHexagon_rweq
-@[deprecated CommutingValuesPathData.braidHexagon_step (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.braidHexagon_step := CommutingValuesPathData.braidHexagon_step
-@[deprecated CommutingValuesPathData.crossing_cancel_left (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.crossing_cancel_left := CommutingValuesPathData.crossing_cancel_left
-@[deprecated CommutingValuesPathData.crossing_cancel_right (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.crossing_cancel_right := CommutingValuesPathData.crossing_cancel_right
-@[deprecated CommutingValuesPathData.crossing_rweq (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.crossing_rweq := CommutingValuesPathData.crossing_rweq
-@[deprecated CommutingValuesPathData.crossing_step (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.crossing_step := CommutingValuesPathData.crossing_step
-@[deprecated CommutingValuesPathData.selfLoop_rweq (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.nilHecke_rweq := CommutingValuesPathData.selfLoop_rweq
-@[deprecated CommutingValuesPathData.selfLoop_step (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.nilHecke_step := CommutingValuesPathData.selfLoop_step
-@[deprecated CommutingValuesPathData.feToEfPath (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.unitCounitTrianglePath := CommutingValuesPathData.feToEfPath
-@[deprecated CommutingValuesPathData.feToEf_rweq (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.unitCounitTriangle_rweq := CommutingValuesPathData.feToEf_rweq
-@[deprecated CommutingValuesPathData.feToEf_cancel_rweq (since := "2026-12-23"), reducible]
-alias CatQuantumGroupPathData.unitCounit_cancel_rweq := CommutingValuesPathData.feToEf_cancel_rweq
-
-@[deprecated CommutingValuesPathData.selfLoop_rweq (since := "2026-12-23"), reducible]
-alias CommutingValuesPathData.nilHecke_rweq := CommutingValuesPathData.selfLoop_rweq
-@[deprecated CommutingValuesPathData.selfLoop_step (since := "2026-12-23"), reducible]
-alias CommutingValuesPathData.nilHecke_step := CommutingValuesPathData.selfLoop_step
-@[deprecated CommutingValuesPathData.feToEfPath (since := "2026-12-23"), reducible]
-alias CommutingValuesPathData.unitCounitTrianglePath := CommutingValuesPathData.feToEfPath
-@[deprecated CommutingValuesPathData.feToEf_rweq (since := "2026-12-23"), reducible]
-alias CommutingValuesPathData.unitCounitTriangle_rweq := CommutingValuesPathData.feToEf_rweq
-@[deprecated CommutingValuesPathData.feToEf_cancel_rweq (since := "2026-12-23"), reducible]
-alias CommutingValuesPathData.unitCounit_cancel_rweq := CommutingValuesPathData.feToEf_cancel_rweq
-
-@[deprecated trivialCommutingValuesPathData (since := "2026-12-23"), reducible]
-alias trivialCatQuantumGroupPathData := trivialCommutingValuesPathData
-
 /-! ## Actions on isomorphism classes -/
 
 /-- The equations of a categorical action of quantum `sl₂` on isomorphism classes of objects, with

@@ -1,7 +1,6 @@
 import ComputationalPaths.Path.OmegaGroupoid
 import ComputationalPaths.Path.OmegaGroupoid.HigherCellPaths
 import ComputationalPaths.Path.Rewrite.RwEq
-import Batteries.Tactic.Alias
 
 /-!
 # Parallel cells of the derivation tower are connected
@@ -233,15 +232,6 @@ theorem parallel_fourCells_connected {a b : A} {p q : Path a b}
     (n : Nat) (c₁ c₂ : Derivation₄ m₁ m₂) :
     Nonempty (DerivationHigh n c₁ c₂) :=
   ⟨(stabilization_theorem A).contract_high n c₁ c₂⟩
-
-@[deprecated parallel_threeCells_connected (since := "2026-12-23")]
-alias is_3_truncated := parallel_threeCells_connected
-@[deprecated parallelThreeCellsFiller (since := "2026-12-23"), reducible]
-alias is_3_truncated_explicit := parallelThreeCellsFiller
-@[deprecated parallel_fourCells_connected (since := "2026-12-23")]
-alias is_n_truncated_for_n_ge_4 := parallel_fourCells_connected
-@[deprecated stabilization_eq_levelThreeFourFillers (since := "2026-12-23")]
-alias stabilization_is_batanin_leinster := stabilization_eq_levelThreeFourFillers
 
 /-! ## §6 Agreement with WeakOmegaGroupoid -/
 

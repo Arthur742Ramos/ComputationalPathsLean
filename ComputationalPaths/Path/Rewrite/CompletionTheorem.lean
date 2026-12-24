@@ -5,7 +5,6 @@ import ComputationalPaths.Path.Rewrite.CriticalPairs
 import ComputationalPaths.Path.Rewrite.KnuthBendix
 import ComputationalPaths.Path.Rewrite.SquierDeep
 import ComputationalPaths.Path.Rewrite.TraceCollapse
-import Batteries.Tactic.Alias
 
 /-!
 # Consequences of an assumed complete rewrite system
@@ -142,9 +141,6 @@ theorem hasFiniteCriticalPairs : HasFiniteCriticalPairs :=
 This is not termination of the 77 rules; see `StepShapeRel`. -/
 theorem knuthBendix_stepShapeRel_wellFounded : WellFounded StepShapeRel :=
   stepShapeRel_wellFounded
-
-@[deprecated knuthBendix_stepShapeRel_wellFounded (since := "2026-12-22")]
-alias knuthBendix_termination78 := knuthBendix_stepShapeRel_wellFounded
 
 /-- Completion payload from critical-pair analysis. -/
 theorem completion_critical_pairs_joinable :

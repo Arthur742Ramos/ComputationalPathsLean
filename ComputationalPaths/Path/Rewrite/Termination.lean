@@ -26,7 +26,6 @@ import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.LNDEQ
 import ComputationalPaths.Path.Rewrite.GroupoidTRS
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -235,17 +234,6 @@ theorem rankLt_wf : WellFounded rankLt := by
     intro s hs
     exact ih s (rankLt_measure hs)
 
-@[deprecated rankLt (since := "2026-12-23"), reducible]
-alias rpoLt := rankLt
-@[deprecated rankGt (since := "2026-12-23"), reducible]
-alias rpoGt := rankGt
-@[deprecated rankLt_measure (since := "2026-12-23")]
-alias rpoLt_measure := rankLt_measure
-@[deprecated rankGt_measure (since := "2026-12-23")]
-alias rpoGt_measure := rankGt_measure
-@[deprecated rankLt_wf (since := "2026-12-23")]
-alias rpoLt_wf := rankLt_wf
-
 end Term
 
 /-- The marker `nf` with number zero.  It is the least element of `measure`. -/
@@ -276,11 +264,6 @@ theorem nf_rank_lt_rule_rank (i : Instantiation) :
     omega
   · simp only [instRankTerm, canonicalTerm]
     omega
-
-@[deprecated instRankTerm (since := "2026-12-23"), reducible]
-alias instRpoTerm := instRankTerm
-@[deprecated nf_rank_lt_rule_rank (since := "2026-12-23")]
-alias inst_rpo_decreases := nf_rank_lt_rule_rank
 
 end LNDEQ
 

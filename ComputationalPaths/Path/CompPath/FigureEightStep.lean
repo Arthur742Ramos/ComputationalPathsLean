@@ -264,11 +264,6 @@ theorem loopAB_toEq_eq_loopBA_toEq :
     loopAB.toEq = loopBA.toEq :=
   rfl
 
-@[deprecated loopAB_toEq_eq_loopBA_toEq (since := "2026-12-22")]
-theorem loopAB_ne_loopBA_as_quot_eq :
-    loopAB.toEq = loopBA.toEq :=
-  loopAB_toEq_eq_loopBA_toEq
-
 /-- `loopAB` and `loopBA` have the same class in the genuine quotient. -/
 theorem loopABClass_eq_loopBAClass : loopABClass = loopBAClass :=
   figureEightPiOne_eq _ _

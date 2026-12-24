@@ -23,7 +23,6 @@ inverse laws and naturality.
 
 import ComputationalPaths.Path.BrownRepresentability
 import ComputationalPaths.Path.Rewrite.RwEq
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -93,18 +92,6 @@ noncomputable def representable_of_universalElement_path {A : Type u} {F : PathC
         (((representable_of_universalElement (W := W) (hW := hW)).equiv b).toFun x)) x := by
   let R := representable_of_universalElement (W := W) (hW := hW)
   exact equiv_leftInvPath (R := R) (b := b) (x := x)
-
-/-! ## Former names -/
-
-/-- `representable_of_universalElement_path`, with the argument names it had. -/
-@[deprecated representable_of_universalElement_path (since := "2026-12-23")]
-noncomputable abbrev brown_representability_path {A : Type u} {F : PathContraFunctor A}
-    (W : WeakUniversalElement A F) (MV : UniversalElementUnique A F W)
-    (b : A) (x : F.obj b) :
-    ComputationalPaths.Path
-      (((representable_of_universalElement W MV).equiv b).invFun
-        (((representable_of_universalElement W MV).equiv b).toFun x)) x :=
-  representable_of_universalElement_path W MV b x
 
 /-! ## Summary -/
 

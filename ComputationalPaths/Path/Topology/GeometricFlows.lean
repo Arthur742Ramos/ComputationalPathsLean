@@ -74,10 +74,6 @@ structure MetricAtPoint where
 
 attribute [instance] MetricAtPoint.addCommGroup
 
-/-- The former name of `MetricAtPoint`. -/
-@[deprecated MetricAtPoint (since := "2026-12-24")]
-abbrev RiemannianManifold := MetricAtPoint.{u}
-
 /-- The metric is additive in the second argument. -/
 noncomputable def MetricAtPoint.metric_add_right (M : MetricAtPoint.{u})
     (u v w : M.tangent) : Path (M.metric u (v + w)) (M.metric u v + M.metric u w) :=
@@ -351,18 +347,6 @@ theorem MonotoneQuantity.const_of_return (P : MonotoneQuantity) {s t : Nat}
     P.value r = P.value s :=
   le_antisymm ((P.value_le h2).trans h.ge) (P.value_le h1)
 
-/-- The former name of `MonotoneQuantity`. -/
-@[deprecated MonotoneQuantity (since := "2026-12-24")]
-abbrev PerelmanF := MonotoneQuantity
-
-/-- The former name of `MonotoneQuantity.value_le`. -/
-@[deprecated MonotoneQuantity.value_le (since := "2026-12-24")]
-alias perelman_F_monotone := MonotoneQuantity.value_le
-
-/-- The former name of `MonotoneQuantity.const_of_return`. -/
-@[deprecated MonotoneQuantity.const_of_return (since := "2026-12-24")]
-alias no_steady_breather := MonotoneQuantity.const_of_return
-
 /-! ## 5. Einstein metrics -/
 
 /-- The three kinds of solitons. -/
@@ -385,12 +369,6 @@ structure EinsteinMetric {M : MetricAtPoint.{u}} (R : RiemannTensor M) {ι : Typ
   constant : Int
   /-- The equation `Ric = c g`. -/
   soliton_eq : ∀ X Y, Path (ricci R e X Y) (constant * M.metric X Y)
-
-/-- The former name of `EinsteinMetric`. -/
-@[deprecated EinsteinMetric (since := "2026-12-24")]
-abbrev RicciSoliton {M : MetricAtPoint.{u}} (R : RiemannTensor M) {ι : Type v}
-    [Fintype ι] (e : ι → M.tangent) :=
-  EinsteinMetric R e
 
 /-- A metric of constant curvature is an Einstein metric. -/
 noncomputable def constCurvatureSoliton (n : Nat) (k : Int) :
@@ -444,10 +422,6 @@ theorem surgery_count_le (S : SurgeryVolumes) : S.count * S.removed ≤ S.volume
   have h1 := h S.count (le_refl _)
   omega
 
-/-- The former name of `SurgeryVolumes`. -/
-@[deprecated SurgeryVolumes (since := "2026-12-24")]
-abbrev RicciFlowWithSurgery := SurgeryVolumes
-
 /-! ## 7. Mean Curvature Flow of spheres -/
 
 /-- The mean curvature flow of a round sphere of dimension `n`, by the square of its
@@ -457,10 +431,6 @@ structure SphereMeanCurvatureFlow (n : Nat) where
   radiusSq : Nat → Int
   /-- The flow equation. -/
   evolution_eq : ∀ t, Path (radiusSq (t + 1)) (radiusSq t - 2 * n)
-
-/-- The former name of `SphereMeanCurvatureFlow`. -/
-@[deprecated SphereMeanCurvatureFlow (since := "2026-12-24")]
-abbrev MeanCurvatureFlow := SphereMeanCurvatureFlow
 
 /-- The square of the radius decreases linearly. -/
 noncomputable def SphereMeanCurvatureFlow.radiusSq_eq {n : Nat} (F : SphereMeanCurvatureFlow n)
@@ -472,9 +442,6 @@ noncomputable def SphereMeanCurvatureFlow.radiusSq_eq {n : Nat} (F : SphereMeanC
         rw [(F.evolution_eq t).toEq, ih]
         push_cast
         ring)
-
-@[deprecated SphereMeanCurvatureFlow.radiusSq_eq (since := "2026-12-24")]
-noncomputable alias MeanCurvatureFlow.radiusSq_eq := SphereMeanCurvatureFlow.radiusSq_eq
 
 /-- The avoidance principle: concentric spheres stay disjoint, and the distance between the
 squares of the radii doesn't change. -/

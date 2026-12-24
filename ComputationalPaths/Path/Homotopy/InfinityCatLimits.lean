@@ -512,15 +512,6 @@ theorem no_strictSliceTerminal (L : Type u) [Inhabited L] (a b : L) (hab : a ≠
     ⟨labelledHom L b _ _, labelledTriangle _ _ _ _⟩
   exact hab (_root_.congrArg (fun f => labelOf (QCHom.mor f)) h)
 
-/-! ### Former names -/
-
-@[deprecated StrictSliceTerminal (since := "2026-12-23"), reducible]
-alias SliceTerminal := StrictSliceTerminal
-@[deprecated pointStrictSliceTerminal (since := "2026-12-23"), reducible]
-alias pointSliceTerminal := pointStrictSliceTerminal
-@[deprecated no_strictSliceTerminal (since := "2026-12-23")]
-alias no_sliceTerminal := no_strictSliceTerminal
-
 /-! ## Limits and colimits via terminal cones -/
 
 /-- Cones over a diagram, viewed as objects in a slice-like category. -/

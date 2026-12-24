@@ -22,7 +22,6 @@ import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.HoTT.PushoutPaths
 import ComputationalPaths.Path.HoTT.HITDeep
 import ComputationalPaths.Path.CompPath.CirclePresented
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path.HoTT.HigherInductivePaths
 
@@ -661,32 +660,5 @@ theorem smash_left_symm_symm {A B : Type u} {a₀ : A} {b₀ : B} (a : A) :
     Path.symm (Path.symm (Smash.leftPath (a₀ := a₀) (b₀ := b₀) a)) =
     Smash.leftPath (a₀ := a₀) (b₀ := b₀) a := by
   simp [Smash.leftPath, Path.symm]
-
-/-! ## Former names -/
-
-@[deprecated ConstantCircleFamily (since := "2026-12-23"), reducible]
-alias HopfFiber := ConstantCircleFamily
-@[deprecated ConstantCircleFamilyTotal (since := "2026-12-23"), reducible]
-alias HopfTotal := ConstantCircleFamilyTotal
-@[deprecated constantCircleFamilyProj (since := "2026-12-23"), reducible]
-alias hopfProj := constantCircleFamilyProj
-@[deprecated constantCircleFamily_eq (since := "2026-12-23")]
-alias hopfFiber_eq := constantCircleFamily_eq
-@[deprecated constantCircleFamilyTotalEquivProd (since := "2026-12-23"), reducible]
-alias hopfTotalEquivProd := constantCircleFamilyTotalEquivProd
-@[deprecated constantCircleFamily_north (since := "2026-12-23")]
-alias hopf_fiber_north := constantCircleFamily_north
-@[deprecated constantCircleFamily_south (since := "2026-12-23")]
-alias hopf_fiber_south := constantCircleFamily_south
-@[deprecated constantCircleFamily_merid_proof (since := "2026-12-23")]
-alias hopf_fiber_merid_proof := constantCircleFamily_merid_proof
-@[deprecated constantCircleFamily_congrArg_merid (since := "2026-12-23")]
-alias hopf_fiber_const := constantCircleFamily_congrArg_merid
-@[deprecated constantCircleFamilyProj_north (since := "2026-12-23")]
-alias hopf_proj_north := constantCircleFamilyProj_north
-@[deprecated constantCircleFamilyFiberNorth (since := "2026-12-23"), reducible]
-alias hopfSection_north := constantCircleFamilyFiberNorth
-@[deprecated constantCircleFamilyProj_fiberNorth (since := "2026-12-23")]
-alias hopf_section_proj := constantCircleFamilyProj_fiberNorth
 
 end ComputationalPaths.Path.HoTT.HigherInductivePaths

@@ -27,7 +27,6 @@ action it relates any two maps (`orbitHomotopy_of_transitive`).
 import ComputationalPaths.Path.ActionGroupoid
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
 import ComputationalPaths.Path.Homotopy.HoTT
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -305,23 +304,6 @@ We defined orbit spaces for strict group actions and paths between orbits, defin
 equivariant homotopies and compared them with homotopies over the orbit space, and
 recorded the map on fundamental groups induced by the orbit projection.
 -/
-
-/-! ## Former names -/
-
-@[deprecated OrbitSpacePath (since := "2026-12-23"), reducible]
-alias EquivariantPath := OrbitSpacePath
-@[deprecated orbitSpacePath_nonempty_iff (since := "2026-12-23")]
-alias equivariantPath_nonempty_iff := orbitSpacePath_nonempty_iff
-@[deprecated orbitSpacePath_of_path (since := "2026-12-23"), reducible]
-alias equivariantPath_of_path := orbitSpacePath_of_path
-@[deprecated orbitSpacePath_of_path_refl (since := "2026-12-23")]
-alias equivariantPath_of_path_refl := orbitSpacePath_of_path_refl
-@[deprecated orbitSpacePath_of_path_symm (since := "2026-12-23")]
-alias equivariantPath_of_path_symm := orbitSpacePath_of_path_symm
-@[deprecated orbitSpacePath_of_path_trans (since := "2026-12-23")]
-alias equivariantPath_of_path_trans := orbitSpacePath_of_path_trans
-@[deprecated orbitSpacePath_respects_rweq (since := "2026-12-23"), reducible]
-alias equivariantPath_respects_rweq := orbitSpacePath_respects_rweq
 
 end EquivariantPaths
 end Path

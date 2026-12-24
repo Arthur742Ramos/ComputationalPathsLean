@@ -35,7 +35,6 @@ import ComputationalPaths.Path.Homotopy.FreudenthalSuspension
 import ComputationalPaths.Path.Homotopy.LoopSpaceSuspension
 import ComputationalPaths.Path.Homotopy.StableStems
 import ComputationalPaths.Path.Rewrite.RwEq
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -747,42 +746,6 @@ noncomputable def cp_pathSpectrum_level_path (X : Pointed) (n : Nat) :
 /-- The reflexive path at an element of a recorded stem. -/
 noncomputable def cp_stablePi_refl (n : Nat) (x : StablePi n) : Path x x :=
   Path.refl x
-
-/-! ## Former names
-
-`SuspensionEquiv` is the equivalence after suspension, `SmashDual` is duality and
-`OmegaSpectrum` is the notion of an Omega-spectrum. -/
-
-@[deprecated loopPrespectrum (since := "2026-12-23"), reducible]
-alias pathOmegaSpectrum := loopPrespectrum
-@[deprecated loopPrespectrum_not_injective (since := "2026-12-23")]
-alias pathOmegaSpectrum_not_injective := loopPrespectrum_not_injective
-@[deprecated loopPrespectrum_level_eq (since := "2026-12-23")]
-alias pathOmegaSpectrum_level_eq := loopPrespectrum_level_eq
-@[deprecated IteratedAdjunction (since := "2026-12-23"), reducible]
-alias StableEquiv := IteratedAdjunction
-@[deprecated stableAdjunction_iterated (since := "2026-12-23"), reducible]
-alias stableAdjunction_stableEquiv := stableAdjunction_iterated
-@[deprecated stableAdjunction_iterated_apply_eq (since := "2026-12-23")]
-alias stableAdjunction_stableEquiv_apply_eq := stableAdjunction_iterated_apply_eq
-@[deprecated AdjunctionPair (since := "2026-12-23"), reducible]
-alias SpanierWhiteheadDuality := AdjunctionPair
-@[deprecated canonicalAdjunctionPair (since := "2026-12-23"), reducible]
-alias canonicalSpanierWhiteheadDuality := canonicalAdjunctionPair
-@[deprecated canonicalAdjunctionPair_second (since := "2026-12-23"), reducible]
-alias canonicalSWDuality_dual := canonicalAdjunctionPair_second
-@[deprecated canonicalAdjunctionPair_level (since := "2026-12-23"), reducible]
-alias canonicalSWDuality_level := canonicalAdjunctionPair_level
-@[deprecated canonicalAdjunctionPair_level_eq (since := "2026-12-23")]
-alias canonicalSWDuality_level_eq := canonicalAdjunctionPair_level_eq
-@[deprecated canonicalAdjunctionPair_left_inverse (since := "2026-12-23"), reducible]
-alias canonicalSWDuality_left_inverse := canonicalAdjunctionPair_left_inverse
-@[deprecated canonicalAdjunctionPair_right_inverse (since := "2026-12-23"), reducible]
-alias canonicalSWDuality_right_inverse := canonicalAdjunctionPair_right_inverse
-@[deprecated canonicalAdjunctionPair_left_inverse (since := "2026-12-23"), reducible]
-alias cp_canonicalSW_left_path := canonicalAdjunctionPair_left_inverse
-@[deprecated canonicalAdjunctionPair_right_inverse (since := "2026-12-23"), reducible]
-alias cp_canonicalSW_right_path := canonicalAdjunctionPair_right_inverse
 
 /-! ## Summary -/
 

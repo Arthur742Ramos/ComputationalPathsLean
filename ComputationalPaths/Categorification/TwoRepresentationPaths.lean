@@ -485,33 +485,6 @@ theorem maxBridge_iff (f : Nat → Nat) :
         (stepChain_square (_root_.congrArg f (Nat.max_comm x y)) (hf y x) (hf x y)
           (Nat.max_comm (f x) (f y))) }⟩
 
-/-! ## Former names -/
-
-@[deprecated CommutingValuesTwoRepBridge (since := "2026-12-23"), reducible]
-alias QuantumTwoRepBridge := CommutingValuesTwoRepBridge
-@[deprecated CommutingValuesTwoRepBridge.tensorActionPath (since := "2026-12-23"), reducible]
-alias QuantumTwoRepBridge.tensorActionPath := CommutingValuesTwoRepBridge.tensorActionPath
-@[deprecated CommutingValuesTwoRepBridge.tensorActionPathSwapped (since := "2026-12-23"), reducible]
-alias QuantumTwoRepBridge.tensorActionPathSwapped := CommutingValuesTwoRepBridge.tensorActionPathSwapped
-@[deprecated CommutingValuesTwoRepBridge.crossingActionPath (since := "2026-12-23"), reducible]
-alias QuantumTwoRepBridge.crossingActionPath := CommutingValuesTwoRepBridge.crossingActionPath
-@[deprecated CommutingValuesTwoRepBridge.crossingImagePath (since := "2026-12-23"), reducible]
-alias QuantumTwoRepBridge.crossingImagePath := CommutingValuesTwoRepBridge.crossingImagePath
-@[deprecated CommutingValuesTwoRepBridge.crossingAction_step (since := "2026-12-23"), reducible]
-alias QuantumTwoRepBridge.crossingAction_step := CommutingValuesTwoRepBridge.crossingAction_step
-@[deprecated CommutingValuesTwoRepBridge.crossingAction_rweq (since := "2026-12-23"), reducible]
-alias QuantumTwoRepBridge.crossingAction_rweq := CommutingValuesTwoRepBridge.crossingAction_rweq
-@[deprecated CommutingValuesTwoRepBridge.eAction_cancel_rweq (since := "2026-12-23"), reducible]
-alias QuantumTwoRepBridge.eAction_cancel_rweq := CommutingValuesTwoRepBridge.eAction_cancel_rweq
-@[deprecated CommutingValuesTwoRepBridge.fAction_cancel_rweq (since := "2026-12-23"), reducible]
-alias QuantumTwoRepBridge.fAction_cancel_rweq := CommutingValuesTwoRepBridge.fAction_cancel_rweq
-
-@[deprecated trivialCommutingValuesTwoRepBridge (since := "2026-12-23"), reducible]
-alias trivialQuantumTwoRepBridge := trivialCommutingValuesTwoRepBridge
-
-@[deprecated maxCommutingValuesData (since := "2026-12-23"), reducible]
-alias maxQuantumData := maxCommutingValuesData
-
 end TwoRepresentationPaths
 end Categorification
 end ComputationalPaths

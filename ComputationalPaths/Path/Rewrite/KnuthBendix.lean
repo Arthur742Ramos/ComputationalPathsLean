@@ -48,7 +48,6 @@ import ComputationalPaths.Path.Rewrite.CriticalPairs
 import ComputationalPaths.Path.Rewrite.GroupoidTRS
 import ComputationalPaths.Path.Rewrite.GroupoidConfluence
 import ComputationalPaths.Path.Rewrite.Termination
-import Batteries.Tactic.Alias
 namespace ComputationalPaths
 namespace Rewriting
 
@@ -1699,27 +1698,6 @@ theorem stepShapeRel_no_bidirectional {p q : Expr} :
   · rcases h₂ with hlt₂ | ⟨heq₂, hlt₂'⟩
     · exact Nat.ne_of_lt hlt₂ heq₁.symm
     · exact Nat.lt_asymm hlt₁' hlt₂'
-
-/-! ## Former names
-
-There are 77 rules, not 78, and the relation covers rule shapes only. -/
-
-@[deprecated orientedStepRules (since := "2026-12-22")]
-alias orientedStepRules78 := orientedStepRules
-@[deprecated StepShapeRel (since := "2026-12-22")]
-alias Step78Rel := StepShapeRel
-@[deprecated stepShapeRel_measure_decrease (since := "2026-12-22")]
-alias step78_measure_decrease := stepShapeRel_measure_decrease
-@[deprecated stepShapeRel_wellFounded (since := "2026-12-22")]
-alias orient_all_78_terminating := stepShapeRel_wellFounded
-@[deprecated stepShapeRel_no_bidirectional (since := "2026-12-22")]
-alias step78_no_bidirectional := stepShapeRel_no_bidirectional
-@[deprecated RulesWithOverlaps (since := "2026-12-23"), reducible]
-alias FiniteDerivationType := RulesWithOverlaps
-@[deprecated rulesWithOverlaps (since := "2026-12-23"), reducible]
-alias squierWitness := rulesWithOverlaps
-@[deprecated rulesWithOverlaps_covers (since := "2026-12-23")]
-alias completion_has_finite_derivation_type := rulesWithOverlaps_covers
 
 end Rewriting
 end ComputationalPaths

@@ -24,7 +24,6 @@ that is lists of steps, and an equivalence is a bijection with it.
 import ComputationalPaths.Path.CompPath.LoopSpaceRecognition
 import ComputationalPaths.Path.Homotopy.SuspensionLoop
 import ComputationalPaths.Path.Rewrite.RwEq
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths
 namespace Path
@@ -261,17 +260,6 @@ theorem constantLoopPrespectrum_shift_level (X : Pointed) (n : Nat) :
 theorem pathAnchor_is_refl {A : Type} (a : A) :
     pathAnchor a = Path.refl a := by
   rfl
-
-/-! ## Former names -/
-
-@[deprecated constantLoopPrespectrum (since := "2026-12-23"), reducible]
-alias pathOmegaSpectrum := constantLoopPrespectrum
-@[deprecated constantLoopPrespectrum_not_surjective (since := "2026-12-23")]
-alias pathOmegaSpectrum_not_surjective := constantLoopPrespectrum_not_surjective
-@[deprecated constantLoopPrespectrum_level_zero (since := "2026-12-23")]
-alias pathOmegaSpectrum_level_zero := constantLoopPrespectrum_level_zero
-@[deprecated constantLoopPrespectrum_shift_level (since := "2026-12-23")]
-alias pathOmegaSpectrum_shift_level := constantLoopPrespectrum_shift_level
 
 end Homotopy
 end Path

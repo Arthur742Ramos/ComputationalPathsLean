@@ -24,7 +24,6 @@ is not here.
 -/
 
 import ComputationalPaths.Path.Homotopy.Fibration
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path
 namespace LongExactSequence
@@ -189,16 +188,6 @@ satisfies:
 3. **Action on the fiber**: ∂(l₁ · l₂) = transport_{l₂}(∂(l₁))
 4. **Naturality**: ∂ commutes with maps of fibrations
 -/
-
-/-! ## Former names
-
-`connectingHomomorphism` repeated the definition of `Fibration.connectingMapPi1`.  Its
-values lie in the fiber, which is not a group. -/
-
-@[deprecated Fibration.connectingMapPi1 (since := "2026-12-23"), reducible]
-alias connectingHomomorphism := Fibration.connectingMapPi1
-@[deprecated connectingMapPi1_refl (since := "2026-12-23")]
-alias connectingHomomorphism_id := connectingMapPi1_refl
 
 end LongExactSequence
 end Path

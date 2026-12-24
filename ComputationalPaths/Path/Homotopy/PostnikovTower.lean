@@ -35,7 +35,6 @@ import ComputationalPaths.Path.Homotopy.FundamentalGroup
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.CompPath.CircleCompPath
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path.Homotopy.PostnikovTower
 
@@ -380,25 +379,5 @@ theorem circlePresented_proj_not_injective :
       ((_root_.congrArg circlePresentedStageOne.{u}.toFun (h _ _)).trans
         (circlePresentedStageOne.{u}.right_inv 1))
   exact absurd h01 (by decide)
-
-/-! ## Former names
-
-None of these is a k-invariant.  For k-invariants of topological spaces see
-`Topology.EilenbergMacLanePostnikov.KInvariantData`. -/
-
-@[deprecated StageFunctionData (since := "2026-12-23"), reducible]
-alias KInvariantData := StageFunctionData
-@[deprecated StageFunctionData.toStageFunction (since := "2026-12-23"), reducible]
-alias KInvariantData.toKInvariant := StageFunctionData.toStageFunction
-@[deprecated StageFunction (since := "2026-12-23"), reducible]
-alias KInvariant := StageFunction
-@[deprecated StageFunction.constant (since := "2026-12-23")]
-alias KInvariant.constant := StageFunction.constant
-@[deprecated canonicalStageFunctionData (since := "2026-12-23"), reducible]
-alias canonicalKInvariantData := canonicalStageFunctionData
-@[deprecated canonicalStageFunction (since := "2026-12-23"), reducible]
-alias canonicalKInvariant := canonicalStageFunction
-@[deprecated bondingStageFunction (since := "2026-12-23"), reducible]
-alias bondingKInvariant := bondingStageFunction
 
 end ComputationalPaths.Path.Homotopy.PostnikovTower

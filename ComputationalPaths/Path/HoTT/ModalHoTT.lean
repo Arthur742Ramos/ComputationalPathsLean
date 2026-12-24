@@ -29,7 +29,6 @@ import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.HoTT.TruncationPaths
 import ComputationalPaths.Path.HoTT.TransportDeep
 import ComputationalPaths.Path.HoTT.EquivalencePaths
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path.HoTT.ModalHoTT
 
@@ -748,12 +747,5 @@ theorem modal_congrArg_assoc (M : Modality) {A : Type u} {a b c d : A}
     Path.congrArg M.unit (Path.trans (Path.trans p q) r) =
       Path.congrArg M.unit (Path.trans p (Path.trans q r)) := by
   rw [Path.trans_assoc]
-
-/-! ## Former names -/
-
-@[deprecated PathClosedSubuniv (since := "2026-12-23"), reducible]
-alias ReflSubuniv := PathClosedSubuniv
-@[deprecated Modality.toPathClosedSubuniv (since := "2026-12-23"), reducible]
-alias Modality.toReflSubuniv := Modality.toPathClosedSubuniv
 
 end ComputationalPaths.Path.HoTT.ModalHoTT
