@@ -1,26 +1,26 @@
 /-
-# Uniform Structures on Paths
+# Uniform structures with a countable base
 
-This module formalizes uniform structures through computational paths:
-entourages from path steps, uniform continuity of path maps, totally
-bounded path sets, uniform completion, and Cauchy filters of paths.
+A uniform structure is given here by a sequence of entourages, each contained in
+the earlier ones, such that every entourage contains the composite of a later one
+with itself.
 
-## Key Definitions
-
-- `PathEntourage` — entourage from path step proximity
-- `UniformPath`, `UniformContinuous`
-- `TotallyBoundedPaths`, `CauchyFilter`
-- `UniformCompletion`
+- Uniformly continuous maps and totally bounded sets.
+- Cauchy sequences, and the completion: Cauchy sequences up to equivalence. Two
+  points have the same image exactly when every entourage relates them, and a
+  uniformly continuous map induces a map of completions. Completeness of the
+  completion is not proved.
+- The 2-adic structure on the integers, where the partial sums of
+  `1 + 2 + 4 + ...` have the class of `-1`.
 
 ## References
 
 - Bourbaki, *General Topology*, Ch. II
-- de Queiroz et al., "Propositional equality, identity types, and direct
-  computational paths", SAJL 2016
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.Step
+import Mathlib.Algebra.Group.Int.Defs
+import Mathlib.Algebra.GroupWithZero.Divisibility
 
 namespace ComputationalPaths
 namespace Path
@@ -31,9 +31,9 @@ open ComputationalPaths.Path
 
 universe u v
 
-/-! ## Entourages from Path Steps -/
+/-! ## Entourages -/
 
-/-- An entourage: a relation on A × A determined by path proximity. -/
+/-- An entourage: a reflexive and symmetric relation on `A`. -/
 structure PathEntourage (A : Type u) where
   /-- The entourage relation. -/
   rel : A → A → Prop
@@ -54,11 +54,6 @@ noncomputable def universalEntourage (A : Type u) : PathEntourage A where
   refl_mem := fun _ => trivial
   symm_mem := fun _ _ _ => trivial
 
-/-- Path witnessing entourage reflexivity. -/
-noncomputable def entourage_refl_path {A : Type u} (_E : PathEntourage A) (a : A) :
-    Path a a :=
-  Path.refl a
-
 /-- Intersection of two entourages. -/
 noncomputable def entourageInter {A : Type u} (E₁ E₂ : PathEntourage A) :
     PathEntourage A where
@@ -71,30 +66,44 @@ theorem diagonal_sub_entourage {A : Type u} (E : PathEntourage A)
     (a b : A) (h : a = b) : E.rel a b := by
   subst h; exact E.refl_mem a
 
-/-! ## Uniform Path Space -/
+/-- Self-composition of an entourage: relates a to c if there exists b
+    with the entourage relating a to b and b to c. -/
+noncomputable def entourageSelfComp {A : Type u} (E : PathEntourage A) :
+    PathEntourage A where
+  rel := fun a c => ∃ b, E.rel a b ∧ E.rel b c
+  refl_mem := fun a => ⟨a, E.refl_mem a, E.refl_mem a⟩
+  symm_mem := fun _a _c ⟨b, h1, h2⟩ =>
+    ⟨b, E.symm_mem _ _ h2, E.symm_mem _ _ h1⟩
 
-/-- A uniform path space: a type with a family of entourages. -/
+/-- An entourage is contained in its self-composition. -/
+theorem entourage_sub_selfcomp {A : Type u} (E : PathEntourage A) (a b : A)
+    (h : E.rel a b) :
+    (entourageSelfComp E).rel a b :=
+  ⟨b, h, E.refl_mem b⟩
+
+/-! ## Uniform spaces -/
+
+/-- A uniform structure with a countable base. -/
 structure UniformPathSpace (A : Type u) where
-  /-- Family of entourages indexed by a "size" parameter. -/
+  /-- The basic entourages. -/
   entourage : Nat → PathEntourage A
-  /-- Finer entourages are contained in coarser ones. -/
+  /-- Later entourages are contained in earlier ones. -/
   mono : ∀ n m, n ≤ m → ∀ a b, (entourage m).rel a b → (entourage n).rel a b
+  /-- Every entourage contains the self-composite of some entourage. -/
+  comp : ∀ n, ∃ m, ∀ a c, (entourageSelfComp (entourage m)).rel a c →
+    (entourage n).rel a c
 
 /-- The discrete uniform structure. -/
 noncomputable def discreteUniform (A : Type u) : UniformPathSpace A where
   entourage := fun _ => diagonalEntourage A
   mono := fun _ _ _ _ _ h => h
+  comp := fun n => ⟨n, fun _ _ ⟨_, h, k⟩ => Eq.trans h k⟩
 
-/-- The trivial (indiscrete) uniform structure. -/
+/-- The indiscrete uniform structure. -/
 noncomputable def indiscreteUniform (A : Type u) : UniformPathSpace A where
   entourage := fun _ => universalEntourage A
   mono := fun _ _ _ _ _ _ => trivial
-
-/-- Path between discrete entourage relations. -/
-noncomputable def discrete_entourage_path (A : Type u) (n : Nat) (_a : A) :
-    Path ((discreteUniform A).entourage n).rel
-         ((discreteUniform A).entourage n).rel :=
-  Path.refl _
+  comp := fun n => ⟨n, fun _ _ _ => trivial⟩
 
 /-! ## Uniform Continuity -/
 
@@ -116,11 +125,6 @@ theorem const_uniform_continuous {A : Type u} {B : Type v}
     (UA : UniformPathSpace A) (UB : UniformPathSpace B) (b : B) :
     UniformContinuous UA UB (fun _ => b) :=
   ⟨fun n => ⟨0, fun _ _ _ => (UB.entourage n).refl_mem b⟩⟩
-
-/-- Path witnessing identity uniform continuity at level n. -/
-noncomputable def id_ucont_path {A : Type u} (U : UniformPathSpace A) (n : Nat) (a : A) :
-    Path ((U.entourage n).rel a a) ((U.entourage n).rel a a) :=
-  Path.refl _
 
 /-- Composition preserves uniform continuity. -/
 theorem comp_uniform_continuous {A : Type u} {B : Type v} {C : Type u}
@@ -152,15 +156,10 @@ theorem singleton_totally_bounded {A : Type u} (U : UniformPathSpace A) (a : A) 
     TotallyBounded U (fun x => x = a) :=
   ⟨fun n => ⟨[a], fun x hx => ⟨a, by simp, hx ▸ (U.entourage n).refl_mem a⟩⟩⟩
 
-/-- Path between total boundedness witnesses. -/
-theorem totally_bounded_eq {A : Type u} {U : UniformPathSpace A} {S : A → Prop}
-    (h1 h2 : TotallyBounded U S) : h1 = h2 := by
-  cases h1; cases h2; congr
+/-! ## Cauchy sequences -/
 
-/-! ## Cauchy Filters -/
-
-/-- A Cauchy filter on a uniform path space: a sequence that is Cauchy
-    with respect to all entourage levels. -/
+/-- A Cauchy sequence. Despite the name this is a sequence, not a filter: with a
+countable base, sequences are what the completion needs. -/
 structure CauchyFilter {A : Type u} (U : UniformPathSpace A) where
   /-- The underlying sequence. -/
   seq : Nat → A
@@ -173,70 +172,102 @@ noncomputable def constCauchyFilter {A : Type u} (U : UniformPathSpace A) (a : A
   seq := fun _ => a
   cauchy := fun n => ⟨0, fun _ _ _ _ => (U.entourage n).refl_mem a⟩
 
-/-- Path witnessing constant Cauchy filter relation. -/
-noncomputable def const_cauchy_path {A : Type u} (U : UniformPathSpace A) (a : A) (n : Nat) :
-    Path ((U.entourage n).rel a a) ((U.entourage n).rel a a) :=
-  Path.refl _
+/-- Two Cauchy sequences are equivalent when at every level their terms are
+related from some index on. -/
+def CauchyEquiv {A : Type u} {U : UniformPathSpace A}
+    (c d : CauchyFilter U) : Prop :=
+  ∀ n, ∃ N, ∀ i, N ≤ i → (U.entourage n).rel (c.seq i) (d.seq i)
 
-/-- Eventually equal sequences define the same Cauchy filter behavior. -/
-theorem cauchy_eventually_eq {A : Type u} {U : UniformPathSpace A}
-    (c : CauchyFilter U) (n : Nat) :
-    ∃ N, ∀ i j, N ≤ i → N ≤ j → (U.entourage n).rel (c.seq i) (c.seq j) :=
-  c.cauchy n
+/-- Equivalence of Cauchy sequences; transitivity uses `UniformPathSpace.comp`. -/
+def cauchySetoid {A : Type u} (U : UniformPathSpace A) :
+    Setoid (CauchyFilter U) where
+  r := CauchyEquiv
+  iseqv :=
+    { refl := fun c n => ⟨0, fun i _ => (U.entourage n).refl_mem (c.seq i)⟩
+      symm := fun h n => by
+        obtain ⟨N, hN⟩ := h n
+        exact ⟨N, fun i hi => (U.entourage n).symm_mem _ _ (hN i hi)⟩
+      trans := fun h k n => by
+        obtain ⟨m, hm⟩ := U.comp n
+        obtain ⟨N, hN⟩ := h m
+        obtain ⟨M, hM⟩ := k m
+        exact ⟨max N M, fun i hi => hm _ _
+          ⟨_, hN i (Nat.le_trans (Nat.le_max_left N M) hi),
+            hM i (Nat.le_trans (Nat.le_max_right N M) hi)⟩⟩ }
 
-/-! ## Uniform Completion -/
+/-! ## Uniform completion -/
 
-/-- The uniform completion: equivalence classes of Cauchy filters. -/
-structure UniformCompletion {A : Type u} (U : UniformPathSpace A) where
-  /-- Representative Cauchy filter. -/
-  rep : CauchyFilter U
+/-- The completion: Cauchy sequences up to equivalence. -/
+def UniformCompletion {A : Type u} (U : UniformPathSpace A) : Type u :=
+  Quotient (cauchySetoid U)
 
-/-- Embedding of the original space into its completion. -/
+/-- The class of a Cauchy sequence. -/
+def completionMk {A : Type u} {U : UniformPathSpace A} (c : CauchyFilter U) :
+    UniformCompletion U :=
+  Quotient.mk (cauchySetoid U) c
+
+/-- A point goes to the class of its constant sequence. -/
 noncomputable def embedUniform {A : Type u} (U : UniformPathSpace A) (a : A) :
     UniformCompletion U :=
-  ⟨constCauchyFilter U a⟩
+  completionMk (constCauchyFilter U a)
 
-/-- Path between completions from the same element. -/
-noncomputable def embed_uniform_path {A : Type u} (U : UniformPathSpace A) (a : A) :
-    Path (embedUniform U a) (embedUniform U a) :=
-  Path.refl _
+/-- Two points have the same image in the completion exactly when every
+entourage relates them. -/
+theorem embedUniform_eq_iff {A : Type u} (U : UniformPathSpace A) (a b : A) :
+    embedUniform U a = embedUniform U b ↔ ∀ n, (U.entourage n).rel a b := by
+  constructor
+  · intro h n
+    obtain ⟨N, hN⟩ := Quotient.exact (s := cauchySetoid U) h n
+    exact hN N (Nat.le_refl N)
+  · intro h
+    exact Quotient.sound (s := cauchySetoid U) fun n => ⟨0, fun _ _ => h n⟩
 
-/-- CongrArg on embedding. -/
-noncomputable def embed_congrArg {A : Type u} (U : UniformPathSpace A) {a b : A}
-    (p : Path a b) :
-    Path (embedUniform U a) (embedUniform U b) :=
-  Path.congrArg (embedUniform U) p
+/-- A sequence that agrees with a Cauchy sequence from some index on is Cauchy. -/
+def cauchyOfEventuallyEq {A : Type u} {U : UniformPathSpace A}
+    (c : CauchyFilter U) (d : Nat → A) (h : ∃ N, ∀ i, N ≤ i → d i = c.seq i) :
+    CauchyFilter U where
+  seq := d
+  cauchy := fun n => by
+    obtain ⟨N, hN⟩ := h
+    obtain ⟨M, hM⟩ := c.cauchy n
+    refine ⟨max N M, fun i j hi hj => ?_⟩
+    rw [hN i (Nat.le_trans (Nat.le_max_left N M) hi),
+      hN j (Nat.le_trans (Nat.le_max_left N M) hj)]
+    exact hM i j (Nat.le_trans (Nat.le_max_right N M) hi)
+      (Nat.le_trans (Nat.le_max_right N M) hj)
 
-/-- Embedding preserves path composition. -/
-theorem embed_trans {A : Type u} (U : UniformPathSpace A) {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    embed_congrArg U (Path.trans p q) =
-    Path.trans (embed_congrArg U p) (embed_congrArg U q) := by
-  simp [embed_congrArg]
+/-- It also has the same class. -/
+noncomputable def completionMk_eventuallyEq {A : Type u} {U : UniformPathSpace A}
+    (c : CauchyFilter U) (d : Nat → A) (h : ∃ N, ∀ i, N ≤ i → d i = c.seq i) :
+    Path (completionMk (cauchyOfEventuallyEq c d h)) (completionMk c) :=
+  Path.stepChain <| Quotient.sound (s := cauchySetoid U) fun n => by
+    obtain ⟨N, hN⟩ := h
+    refine ⟨N, fun i hi => ?_⟩
+    change (U.entourage n).rel (d i) (c.seq i)
+    rw [hN i hi]
+    exact (U.entourage n).refl_mem _
 
-/-- Embedding preserves symmetry. -/
-theorem embed_symm {A : Type u} (U : UniformPathSpace A) {a b : A}
-    (p : Path a b) :
-    embed_congrArg U (Path.symm p) =
-    Path.symm (embed_congrArg U p) := by
-  simp [embed_congrArg]
+/-! ## The map of completions -/
 
-/-! ## Entourage Composition -/
+/-- A uniformly continuous map takes Cauchy sequences to Cauchy sequences. -/
+def mapCauchy {A : Type u} {B : Type v} {UA : UniformPathSpace A}
+    {UB : UniformPathSpace B} {f : A → B} (hf : UniformContinuous UA UB f)
+    (c : CauchyFilter UA) : CauchyFilter UB where
+  seq := fun i => f (c.seq i)
+  cauchy := fun n => by
+    obtain ⟨m, hm⟩ := hf.ucont n
+    obtain ⟨N, hN⟩ := c.cauchy m
+    exact ⟨N, fun i j hi hj => hm _ _ (hN i j hi hj)⟩
 
-/-- Self-composition of an entourage: relates a to c if there exists b
-    with the entourage relating a to b and b to c. -/
-noncomputable def entourageSelfComp {A : Type u} (E : PathEntourage A) :
-    PathEntourage A where
-  rel := fun a c => ∃ b, E.rel a b ∧ E.rel b c
-  refl_mem := fun a => ⟨a, E.refl_mem a, E.refl_mem a⟩
-  symm_mem := fun _a _c ⟨b, h1, h2⟩ =>
-    ⟨b, E.symm_mem _ _ h2, E.symm_mem _ _ h1⟩
-
-/-- An entourage is contained in its self-composition. -/
-theorem entourage_sub_selfcomp {A : Type u} (E : PathEntourage A) (a b : A)
-    (h : E.rel a b) :
-    (entourageSelfComp E).rel a b :=
-  ⟨b, h, E.refl_mem b⟩
+/-- The map of completions induced by a uniformly continuous map. -/
+def completionMap {A : Type u} {B : Type v} {UA : UniformPathSpace A}
+    {UB : UniformPathSpace B} {f : A → B} (hf : UniformContinuous UA UB f) :
+    UniformCompletion UA → UniformCompletion UB :=
+  Quotient.lift (fun c => completionMk (mapCauchy hf c)) fun c d h =>
+    Quotient.sound (s := cauchySetoid UB) fun n => by
+      obtain ⟨m, hm⟩ := hf.ucont n
+      obtain ⟨N, hN⟩ := h m
+      exact ⟨N, fun i hi => hm _ _ (hN i hi)⟩
 
 /-! ## Uniform Equivalence -/
 
@@ -267,40 +298,82 @@ noncomputable def idUniformEquiv {A : Type u} (U : UniformPathSpace A) :
   left_inv := fun _ => rfl
   right_inv := fun _ => rfl
 
-/-- Path from a uniform equivalence round-trip. -/
-noncomputable def uniform_equiv_loop {A : Type u} {B : Type v}
-    {UA : UniformPathSpace A} {UB : UniformPathSpace B}
-    (e : UniformEquiv UA UB) (a : A) :
-    Path (e.invFun (e.toFun a)) a :=
-  Path.mk [Step.mk _ _ (e.left_inv a)] (e.left_inv a)
+/-! ## Example: the 2-adic structure on the integers -/
 
-/-- Transport along the round-trip path. -/
-theorem uniform_equiv_transport {A : Type u} {B : Type v}
-    {UA : UniformPathSpace A} {UB : UniformPathSpace B}
-    (e : UniformEquiv UA UB) (a : A) (P : A → Type v)
-    (x : P (e.invFun (e.toFun a))) :
-    Path.transport (uniform_equiv_loop e a) x = (e.left_inv a ▸ x : P a) := by
-  simp [Path.transport]
+/-- `a` and `b` are related at level `n` when `2 ^ n` divides `a - b`. -/
+def twoAdicUniform : UniformPathSpace Int where
+  entourage := fun n =>
+    { rel := fun a b => (2 : Int) ^ n ∣ a - b
+      refl_mem := fun a => by
+        rw [Int.sub_self]
+        exact Int.dvd_zero _
+      symm_mem := fun a b h => by
+        rw [← Int.neg_sub]
+        exact Int.dvd_neg.mpr h }
+  mono := fun _ _ h _ _ k => Int.dvd_trans (pow_dvd_pow 2 h) k
+  comp := fun n => ⟨n, fun a c ⟨b, h, k⟩ => by
+    have s := Int.dvd_add h k
+    have e : a - b + (b - c) = a - c := by omega
+    rwa [e] at s⟩
 
-/-! ## Entourage-Based Distance -/
+/-- The structure is not indiscrete. -/
+theorem twoAdic_not_indiscrete : ¬ (twoAdicUniform.entourage 1).rel 0 1 := by
+  change ¬ (2 : Int) ^ 1 ∣ 0 - 1
+  decide
 
-/-- The entourage index of a pair: the smallest n such that
-    (a,b) ∈ entourage(n). We use a decision procedure. -/
-noncomputable def entourageIndex {A : Type u} (_U : UniformPathSpace A) [DecidableEq A]
-    (a b : A) : Nat :=
-  if a = b then 0 else 1
+/-- Nor is it discrete: every level relates two different integers. -/
+theorem twoAdic_not_discrete (n : Nat) :
+    ∃ a b : Int, a ≠ b ∧ (twoAdicUniform.entourage n).rel a b := by
+  refine ⟨(2 : Int) ^ n, 0, Int.ne_of_gt (Int.pow_pos (by decide)), ?_⟩
+  change (2 : Int) ^ n ∣ (2 : Int) ^ n - 0
+  rw [Int.sub_zero]
 
-/-- The entourage index is zero for equal elements. -/
-@[simp] theorem entourageIndex_self {A : Type u} (U : UniformPathSpace A)
-    [DecidableEq A] (a : A) :
-    entourageIndex U a a = 0 := by
-  simp [entourageIndex]
+/-- The partial sums of `1 + 2 + 4 + ...`. -/
+def twoPowSum : Nat → Int
+  | 0 => 0
+  | k + 1 => twoPowSum k + 2 ^ k
 
-/-- Path from entourage index reflexivity. -/
-noncomputable def entourageIndex_self_path {A : Type u} (U : UniformPathSpace A)
-    [DecidableEq A] (a : A) :
-    Path (entourageIndex U a a) 0 :=
-  Path.mk [Step.mk _ _ (entourageIndex_self U a)] (entourageIndex_self U a)
+theorem twoPowSum_eq (k : Nat) : twoPowSum k = 2 ^ k - 1 := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    have double : (2 : Int) ^ (k + 1) = 2 ^ k + 2 ^ k := by
+      rw [Int.pow_succ]
+      omega
+    simp only [twoPowSum, ih, double]
+    omega
+
+/-- The partial sums form a Cauchy sequence. -/
+def twoPowSumCauchy : CauchyFilter twoAdicUniform where
+  seq := twoPowSum
+  cauchy := fun n => ⟨n, fun i j hi hj => by
+    change (2 : Int) ^ n ∣ twoPowSum i - twoPowSum j
+    have s := Int.dvd_sub (pow_dvd_pow (2 : Int) hi) (pow_dvd_pow (2 : Int) hj)
+    have e : twoPowSum i - twoPowSum j = 2 ^ i - 2 ^ j := by
+      rw [twoPowSum_eq, twoPowSum_eq]
+      omega
+    rwa [e]⟩
+
+/-- In the completion, `1 + 2 + 4 + ...` is `-1`. -/
+noncomputable def twoPowSum_class :
+    Path (completionMk twoPowSumCauchy) (embedUniform twoAdicUniform (-1)) :=
+  Path.stepChain <| Quotient.sound (s := cauchySetoid twoAdicUniform)
+    fun n => ⟨n, fun i hi => by
+      change (2 : Int) ^ n ∣ twoPowSum i - (-1)
+      have e : twoPowSum i - (-1) = 2 ^ i := by
+        rw [twoPowSum_eq]
+        omega
+      rw [e]
+      exact pow_dvd_pow 2 hi⟩
+
+/-- It is not the image of `0`. -/
+theorem twoPowSum_class_ne_zero :
+    completionMk twoPowSumCauchy ≠ embedUniform twoAdicUniform 0 := by
+  intro h
+  have k := (embedUniform_eq_iff twoAdicUniform (-1) 0).mp
+    (twoPowSum_class.toEq.symm.trans h) 1
+  change (2 : Int) ^ 1 ∣ -1 - 0 at k
+  exact absurd k (by decide)
 
 end UniformPaths
 end Topology
