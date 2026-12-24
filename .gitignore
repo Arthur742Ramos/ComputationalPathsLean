@@ -42,7 +42,6 @@ arXiv-*.tar
 *.pdf
 !paper/svk/main.pdf
 !paper/svk/response_to_reviewer.pdf
-!output/pdf/topological-computational-paths.pdf
 # Claude Code: the shared skills are tracked, everything else is local
 .claude/*
 !.claude/skills/

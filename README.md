@@ -30,7 +30,7 @@ rewriting on Mathlib free magmas. It also constructs and separates the two
 directed routes around Mac Lane's pentagon. The eight selected declarations are
 stated in [`Challenge.lean`](Challenge.lean), proved in
 [`Solution.lean`](Solution.lean), and explained in
-[`ASSOCIATIVITY_COHERENCE_CERTIFICATE.md`](ASSOCIATIVITY_COHERENCE_CERTIFICATE.md).
+[`docs/ASSOCIATIVITY_COHERENCE_CERTIFICATE.md`](docs/ASSOCIATIVITY_COHERENCE_CERTIFICATE.md).
 
 Run the complete local audit with:
 
@@ -46,7 +46,7 @@ Submissions use the current [Palomar submission form](https://submit.palomar-reg
 `AssocHigher.allParallel` connects all parallel signed associativity traces
 using explicit pentagon, interchange, naturality and structural higher cells.
 `evalHigherRwEq` interprets these witnesses in the existing computational-path
-tower. See [the higher-coherence scope and verification note](ASSOCIATIVITY_HIGHER_COHERENCE.md)
+tower. See [the higher-coherence scope and verification note](docs/ASSOCIATIVITY_HIGHER_COHERENCE.md)
 for the proof architecture, comparison with existing work, and limitations.
 This extension is separate from the original eight-declaration Comparator
 boundary; it has not been externally submitted or independently replayed by
@@ -179,6 +179,8 @@ ComputationalPathsLean/
 ├── docs/
 │   ├── ARCHITECTURE.md               # Canonical architecture overview
 │   ├── axioms.md                     # Canonical axiom/typeclass inventory
+│   ├── ASSOCIATIVITY_*.md            # Palomar certificate and higher-coherence notes
+│   ├── FULL_OMEGA_*.md               # Full omega-groupoid construction and audit
 │   └── archive/                      # Historical notes
 ├── paper/                            # Paper/book source material
 └── scripts/                          # Checks, audits and helper scripts
