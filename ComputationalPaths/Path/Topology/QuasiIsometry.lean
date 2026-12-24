@@ -2,10 +2,14 @@
 # Quasi-Isometries via Computational Paths
 
 Quasi-isometric maps, quasi-isometries, coarse equivalences, Lipschitz maps and nets, for metrics
-with values in the natural numbers.
+with values in the natural numbers. The discrete metric, balls, isometries and completeness are
+here too.
 
 ## Main results
 
+- `discreteMetric`: the metric with distance one between different points
+- `isometry_is_lipschitz`: an isometry is a Lipschitz map with constant one
+- `metricComplete`: every metric with values in the natural numbers is complete
 - `QuasiIsometry.toCoarse`: a quasi-isometry is a coarse equivalence
 - `doubling`: doubling the natural numbers is quasi-isometric
 - `no_quasiIsometricMap_to_point`: the natural numbers have no such map to a point
@@ -43,7 +47,7 @@ namespace QuasiIsometry
 
 open HyperbolicGroups
 
-universe u v
+universe u v w
 
 /-! ## Quasi-Isometric Maps -/
 
@@ -305,7 +309,100 @@ noncomputable def id (M : MetricData X) : LipschitzMap M M 1 where
     intro x₁ x₂
     simp [Nat.one_mul]
 
+/-- The composite of Lipschitz maps; the constants multiply. -/
+noncomputable def comp {Z : Type w} {MZ : MetricData Z} {L L' : Nat}
+    (g : LipschitzMap MY MZ L') (f : LipschitzMap MX MY L) : LipschitzMap MX MZ (L' * L) where
+  toFun := fun x => g.toFun (f.toFun x)
+  lipschitz x₁ x₂ := by
+    rw [Nat.mul_assoc]
+    exact (g.lipschitz _ _).trans (Nat.mul_le_mul_left _ (f.lipschitz x₁ x₂))
+
 end LipschitzMap
+
+/-! ## The discrete metric -/
+
+/-- Different points have distance one. -/
+noncomputable def discreteMetric (A : Type u) [DecidableEq A] : MetricData A where
+  dist a b := if a = b then 0 else 1
+  dist_self a := Path.stepChain (if_pos rfl)
+  dist_comm a b := Path.stepChain (by simp [eq_comm])
+  dist_triangle a b c := by
+    by_cases hab : a = b
+    · simp [hab]
+    · simp only [if_neg hab]; split <;> omega
+
+theorem discrete_neq {A : Type u} [DecidableEq A] {a b : A} (h : a ≠ b) :
+    (discreteMetric A).dist a b = 1 :=
+  if_neg h
+
+theorem discreteMetric_separated (A : Type u) [DecidableEq A] :
+    (discreteMetric A).Separated := by
+  intro a b h
+  by_cases hab : a = b
+  · exact hab
+  · rw [discrete_neq hab] at h; exact absurd h Nat.one_ne_zero
+
+/-! ## Balls -/
+
+/-- The open ball of radius `r`. -/
+def MetricBall {X : Type u} (M : MetricData X) (center : X) (r : Nat) : X → Prop :=
+  fun x => M.dist center x < r
+
+theorem center_in_ball {X : Type u} (M : MetricData X) (a : X) {r : Nat} (hr : 0 < r) :
+    MetricBall M a r a := by
+  simpa [MetricBall] using hr
+
+theorem ball_subset {X : Type u} (M : MetricData X) (a : X) {r s : Nat} (hrs : r ≤ s)
+    (x : X) (hx : MetricBall M a r x) : MetricBall M a s x :=
+  Nat.lt_of_lt_of_le hx hrs
+
+/-- If all distances are at most `B`, the ball of radius `B + 1` is the whole space. -/
+theorem bounded_ball_contains {X : Type u} (M : MetricData X) {B : Nat}
+    (hB : ∀ x y, M.dist x y ≤ B) (a x : X) : MetricBall M a (B + 1) x :=
+  Nat.lt_succ_of_le (hB a x)
+
+/-! ## Isometries -/
+
+/-- A map that keeps all distances. -/
+structure PathIsometry {X : Type u} {Y : Type v}
+    (MX : MetricData X) (MY : MetricData Y) (f : X → Y) : Prop where
+  iso : ∀ x₁ x₂, MY.dist (f x₁) (f x₂) = MX.dist x₁ x₂
+
+theorem isometry_comp {X : Type u} {Y : Type v} {Z : Type w}
+    {MX : MetricData X} {MY : MetricData Y} {MZ : MetricData Z} {f : X → Y} {g : Y → Z}
+    (hf : PathIsometry MX MY f) (hg : PathIsometry MY MZ g) :
+    PathIsometry MX MZ (g ∘ f) :=
+  ⟨fun x₁ x₂ => (hg.iso _ _).trans (hf.iso x₁ x₂)⟩
+
+/-- An isometry as a Lipschitz map with constant one. -/
+noncomputable def isometry_is_lipschitz {X : Type u} {Y : Type v}
+    {MX : MetricData X} {MY : MetricData Y} {f : X → Y} (h : PathIsometry MX MY f) :
+    LipschitzMap MX MY 1 where
+  toFun := f
+  lipschitz x₁ x₂ := by rw [h.iso, Nat.one_mul]
+
+/-! ## Completeness -/
+
+/-- A Cauchy sequence. -/
+structure MetricCauchy {X : Type u} (M : MetricData X) where
+  seq : Nat → X
+  cauchy : ∀ eps : Nat, 0 < eps → ∃ N, ∀ n m, N ≤ n → N ≤ m → M.dist (seq n) (seq m) < eps
+
+/-- The sequence `s` converges to `lim`. -/
+def MetricConverges {X : Type u} (M : MetricData X) (s : Nat → X) (lim : X) : Prop :=
+  ∀ eps : Nat, 0 < eps → ∃ N, ∀ n, N ≤ n → M.dist (s n) lim < eps
+
+/-- Every Cauchy sequence has a limit. -/
+def MetricComplete {X : Type u} (M : MetricData X) : Prop :=
+  ∀ c : MetricCauchy M, ∃ lim, MetricConverges M c.seq lim
+
+/-- Every such metric is complete: from some index on, the terms of a Cauchy sequence are at
+distance less than one, so at distance zero, and any of them is a limit. -/
+theorem metricComplete {X : Type u} (M : MetricData X) : MetricComplete M := by
+  intro c
+  obtain ⟨N, hN⟩ := c.cauchy 1 Nat.one_pos
+  refine ⟨c.seq N, fun eps heps => ⟨N, fun n hn => ?_⟩⟩
+  exact Nat.lt_of_lt_of_le (hN n N hn (Nat.le_refl N)) heps
 
 /-! ## Nets in Metric Spaces -/
 
