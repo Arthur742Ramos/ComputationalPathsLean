@@ -1,18 +1,19 @@
 /-
-# Gromov Boundary via Computational Paths
+# The Gromov boundary by geodesic rays
 
-This module formalizes the Gromov boundary (boundary at infinity) using the
-computational-paths framework.  We define geodesic rays, their equivalence,
-the boundary as a type, its topology via Gromov products, boundary of free
-groups and hyperbolic spaces, and the visual metric.
+Geodesic rays from a base point of a metric space with distances in `ℕ`, the relation that
+their Gromov products tend to infinity, and the quotient by it.
 
-## Key Definitions
+## Main results
 
-- `GeodesicRay`, `RayEquiv`
-- `GromovBoundary`, `toBoundaryClass`
-- `BoundaryTopology`, `BoundaryOpen`
-- `FreeGroupBoundary`, `HyperbolicSpaceBoundary`
-- `VisualMetric`
+- `ray_product`, `ray_diverges`, `rayToSeq`: a geodesic ray converges at infinity.
+- `rayEquiv_equivalence`: in a δ-hyperbolic space `RayEquiv` is an equivalence relation.
+- `toBoundaryAtInfinity`, `toBoundaryAtInfinity_injective`: the map to the boundary defined by
+  sequences, and its injectivity for hyperbolic spaces.
+- `BoundaryOpen` with `boundaryOpen_univ`, `boundaryOpen_sUnion`, `boundaryOpen_inter`: the
+  open sets of the boundary.
+- `intBoundary_ne`, `intBoundary_two`: the boundary of the integers has exactly two points.
+- `FreeGroupBoundaryPoint`: infinite reduced words, with agreement up to depth `n`.
 
 ## References
 
@@ -24,6 +25,7 @@ groups and hyperbolic spaces, and the visual metric.
 
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Topology.HyperbolicGroups
+import ComputationalPaths.Path.Topology.QuasiIsometry
 
 namespace ComputationalPaths
 namespace Path
@@ -31,6 +33,7 @@ namespace Topology
 namespace GromovBoundary
 
 open HyperbolicGroups
+open QuasiIsometry (intMetric intHyperbolic)
 
 universe u
 
@@ -106,6 +109,15 @@ theorem rayEquiv_symm {X : Type u} {M : MetricData X} {basepoint : X}
     rw [Path.toEq (M.gromovProduct_comm basepoint (r₂.point n) (r₁.point n))]
     exact hn₀ n hn⟩
 
+/-- In a hyperbolic space, ray equivalence is an equivalence relation. -/
+theorem rayEquiv_equivalence {X : Type u} (H : DeltaHyperbolic X) (basepoint : X) :
+    Equivalence (RayEquiv H.toMetricData basepoint) :=
+  have h := seqEquiv_equivalence H basepoint
+  { refl := rayEquiv_refl
+    symm := rayEquiv_symm
+    trans := fun {r₁ r₂ r₃} h₁₂ h₂₃ =>
+      h.trans (x := rayToSeq r₁) (y := rayToSeq r₂) (z := rayToSeq r₃) h₁₂ h₂₃ }
+
 /-! ## Gromov Boundary as a Type -/
 
 /-- The Gromov boundary of a metric space as a quotient of geodesic rays
@@ -118,28 +130,34 @@ noncomputable def toBoundaryClass {X : Type u} {M : MetricData X} {basepoint : X
     (r : GeodesicRay M basepoint) : GromovBoundary M basepoint :=
   Quot.mk _ r
 
-/-- Two equivalent rays have the same boundary class. -/
-theorem equiv_boundary_eq {X : Type u} {M : MetricData X} {basepoint : X}
-    {r₁ r₂ : GeodesicRay M basepoint} (h : RayEquiv M basepoint r₁ r₂) :
-    toBoundaryClass r₁ = toBoundaryClass r₂ :=
-  Quot.sound h
-
 /-- Convert boundary equivalence into a computational path. -/
 noncomputable def equiv_boundary_path {X : Type u} {M : MetricData X} {basepoint : X}
     {r₁ r₂ : GeodesicRay M basepoint} (h : RayEquiv M basepoint r₁ r₂) :
     Path (toBoundaryClass r₁) (toBoundaryClass r₂) :=
-  Path.stepChain (equiv_boundary_eq h)
+  Path.stepChain (Quot.sound h)
 
-/-- Path composition turns boundary equivalence into a loop. -/
-noncomputable def boundary_class_loop {X : Type u} {M : MetricData X} {basepoint : X}
-    {r₁ r₂ : GeodesicRay M basepoint} (h : RayEquiv M basepoint r₁ r₂) :
-    Path (toBoundaryClass r₁) (toBoundaryClass r₁) :=
-  Path.trans (equiv_boundary_path h) (Path.symm (equiv_boundary_path h))
+/-- The map to the boundary defined by sequences that converge at infinity. -/
+noncomputable def toBoundaryAtInfinity {X : Type u} {M : MetricData X} {basepoint : X} :
+    GromovBoundary M basepoint → BoundaryAtInfinity M basepoint :=
+  Quot.lift (fun r => toBoundary (rayToSeq r)) fun _ _ h => Quot.sound h
+
+/-- For a hyperbolic space the map to the boundary at infinity is injective. -/
+theorem toBoundaryAtInfinity_injective {X : Type u} (H : DeltaHyperbolic X) (basepoint : X) :
+    Function.Injective
+      (toBoundaryAtInfinity : GromovBoundary H.toMetricData basepoint → _) := by
+  intro x y
+  induction x using Quot.ind with
+  | _ r =>
+    induction y using Quot.ind with
+    | _ r' =>
+      intro h
+      have hgen := Quot.eqvGen_exact (r := seqEquiv H.toMetricData basepoint) h
+      rw [(seqEquiv_equivalence H basepoint).eqvGen_iff] at hgen
+      exact Quot.sound hgen
 
 /-! ## Topology on the Boundary -/
 
-/-- A basic open set in the boundary topology: all rays whose Gromov product
-    with a given ray exceeds a threshold. -/
+/-- A basic neighbourhood: a center ray and a bound on the Gromov product. -/
 structure BoundaryOpenBall {X : Type u} (M : MetricData X) (basepoint : X) where
   /-- Center ray. -/
   center : GeodesicRay M basepoint
@@ -153,31 +171,140 @@ noncomputable def BoundaryOpenBall.mem {X : Type u} {M : MetricData X} {basepoin
   ∃ n₀ : Nat, ∀ n, n ≥ n₀ →
     M.gromovProduct basepoint (B.center.point n) (r.point n) ≥ B.radius
 
-/-- A subset of the boundary is open if every boundary point in U has a
-    neighborhood ball contained in U. -/
+/-- A ball with a smaller radius is larger. -/
+theorem BoundaryOpenBall.mem_mono {X : Type u} {M : MetricData X} {basepoint : X}
+    {c r : GeodesicRay M basepoint} {m n : Nat} (h : m ≤ n)
+    (hr : (BoundaryOpenBall.mk c n).mem r) : (BoundaryOpenBall.mk c m).mem r := by
+  obtain ⟨n₀, k⟩ := hr
+  exact ⟨n₀, fun i hi => Nat.le_trans h (k i hi)⟩
+
+/-- A subset of the boundary is open if, for each ray `r` in it, some ball around `r` itself
+lies in it.  Balls with other centers need not be open for this definition. -/
 noncomputable def BoundaryOpen {X : Type u} (M : MetricData X) (basepoint : X)
     (U : GromovBoundary M basepoint → Prop) : Prop :=
   ∀ r : GeodesicRay M basepoint, U (toBoundaryClass r) →
-    ∃ B : BoundaryOpenBall M basepoint, B.mem r ∧
-      ∀ r', B.mem r' → U (toBoundaryClass r')
+    ∃ N : Nat, ∀ r', (BoundaryOpenBall.mk r N).mem r' → U (toBoundaryClass r')
 
-/-! ## Boundary Topology (simplified) -/
+/-- The whole boundary is open. -/
+theorem boundaryOpen_univ {X : Type u} (M : MetricData X) (basepoint : X) :
+    BoundaryOpen M basepoint (fun _ => True) :=
+  fun _ _ => ⟨0, fun _ _ => trivial⟩
 
-/-- The boundary topology data as a collection of basic open balls. -/
-structure BoundaryTopology {X : Type u} (M : MetricData X) (basepoint : X) where
-  /-- A family of open balls forms a basis. -/
-  balls : GeodesicRay M basepoint → Nat → BoundaryOpenBall M basepoint
-  /-- Ball construction from center and radius. -/
-  mk_ball : ∀ r n, (balls r n).center = r ∧ (balls r n).radius = n
+/-- A union of open sets is open. -/
+theorem boundaryOpen_sUnion {X : Type u} {M : MetricData X} {basepoint : X} {ι : Sort*}
+    {U : ι → GromovBoundary M basepoint → Prop} (h : ∀ i, BoundaryOpen M basepoint (U i)) :
+    BoundaryOpen M basepoint (fun x => ∃ i, U i x) := by
+  rintro r ⟨i, hi⟩
+  obtain ⟨N, k⟩ := h i r hi
+  exact ⟨N, fun r' hr' => ⟨i, k r' hr'⟩⟩
 
-/-- Canonical boundary topology via basic open balls. -/
-noncomputable def canonicalTopology {X : Type u} (M : MetricData X) (basepoint : X) :
-    BoundaryTopology M basepoint where
-  balls := fun r n => { center := r, radius := n }
-  mk_ball := by intro r n; exact ⟨rfl, rfl⟩
+/-- The intersection of two open sets is open. -/
+theorem boundaryOpen_inter {X : Type u} {M : MetricData X} {basepoint : X}
+    {U V : GromovBoundary M basepoint → Prop}
+    (hU : BoundaryOpen M basepoint U) (hV : BoundaryOpen M basepoint V) :
+    BoundaryOpen M basepoint (fun x => U x ∧ V x) := by
+  rintro r ⟨hu, hv⟩
+  obtain ⟨m, km⟩ := hU r hu
+  obtain ⟨n, kn⟩ := hV r hv
+  exact ⟨max m n, fun r' hr' =>
+    ⟨km r' (BoundaryOpenBall.mem_mono (Nat.le_max_left m n) hr'),
+      kn r' (BoundaryOpenBall.mem_mono (Nat.le_max_right m n) hr')⟩⟩
+
+/-! ## The boundary of the integers -/
+
+/-- The ray `0, 1, 2, ...` in the integers. -/
+noncomputable def intRayPos : GeodesicRay intMetric 0 where
+  point n := n
+  start_eq := Path.stepChain rfl
+  isGeodesic m n := Path.stepChain (by
+    show ((m : Int) - n).natAbs = _
+    split <;> omega)
+
+/-- The ray `0, -1, -2, ...` in the integers. -/
+noncomputable def intRayNeg : GeodesicRay intMetric 0 where
+  point n := -(n : Int)
+  start_eq := Path.stepChain (by simp)
+  isGeodesic m n := Path.stepChain (by
+    show (-(m : Int) - -(n : Int)).natAbs = _
+    split <;> omega)
+
+/-- The Gromov products of the two rays vanish. -/
+theorem intRay_product (n : Nat) :
+    intMetric.gromovProduct 0 (intRayPos.point n) (intRayNeg.point n) = 0 := by
+  show ((0 - (n : Int)).natAbs + (0 - -(n : Int)).natAbs - ((n : Int) - -(n : Int)).natAbs) / 2
+    = 0
+  omega
+
+/-- The two rays give different boundary points. -/
+theorem intBoundary_ne : toBoundaryClass intRayPos ≠ toBoundaryClass intRayNeg := by
+  intro h
+  have hgen := Quot.eqvGen_exact (r := RayEquiv intMetric 0) h
+  have heq : Equivalence (RayEquiv intMetric 0) := rayEquiv_equivalence intHyperbolic 0
+  rw [heq.eqvGen_iff] at hgen
+  obtain ⟨n₀, k⟩ := hgen 1
+  have h₁ := k n₀ (Nat.le_refl _)
+  rw [intRay_product] at h₁
+  omega
+
+/-- A ray from `0` in the integers runs to one side only. -/
+theorem intRay_points (r : GeodesicRay intMetric 0) :
+    (∀ n, r.point n = intRayPos.point n) ∨ (∀ n, r.point n = intRayNeg.point n) := by
+  have h₀ : ∀ n, (r.point n).natAbs = n := by
+    intro n
+    have h := Path.toEq (r.isGeodesic 0 n)
+    rw [Path.toEq r.start_eq] at h
+    change (0 - r.point n).natAbs = _ at h
+    simp at h
+    omega
+  have h₁ : ∀ n, (r.point n - r.point (n + 1)).natAbs = 1 := by
+    intro n
+    have h := Path.toEq (r.isGeodesic n (n + 1))
+    change (r.point n - r.point (n + 1)).natAbs = _ at h
+    rw [if_pos (Nat.le_succ n)] at h
+    omega
+  rcases (show r.point 1 = 1 ∨ r.point 1 = -1 by have := h₀ 1; omega) with h | h
+  · left
+    have key : ∀ n, r.point (n + 1) = ((n + 1 : Nat) : Int) := by
+      intro n
+      induction n with
+      | zero => exact h
+      | succ n ih =>
+        have := h₀ (n + 1 + 1)
+        have := h₁ (n + 1)
+        omega
+    intro n
+    cases n with
+    | zero => exact Path.toEq r.start_eq
+    | succ n => exact key n
+  · right
+    have key : ∀ n, r.point (n + 1) = -((n + 1 : Nat) : Int) := by
+      intro n
+      induction n with
+      | zero => exact h
+      | succ n ih =>
+        have := h₀ (n + 1 + 1)
+        have := h₁ (n + 1)
+        omega
+    intro n
+    cases n with
+    | zero => exact (Path.toEq r.start_eq).trans (by simp [intRayNeg])
+    | succ n => exact key n
+
+/-- The boundary of the integers has no points besides these two. -/
+theorem intBoundary_two (x : GromovBoundary intMetric 0) :
+    x = toBoundaryClass intRayPos ∨ x = toBoundaryClass intRayNeg := by
+  induction x using Quot.ind with
+  | _ r =>
+    have key : ∀ s : GeodesicRay intMetric 0, (∀ n, r.point n = s.point n) →
+        RayEquiv intMetric 0 r s := by
+      intro s hs N
+      obtain ⟨n₀, k⟩ := rayEquiv_refl r N
+      exact ⟨n₀, fun n hn => hs n ▸ k n hn⟩
+    rcases intRay_points r with h | h
+    · exact Or.inl (Quot.sound (key _ h))
+    · exact Or.inr (Quot.sound (key _ h))
 
 /-! ## Boundary of Free Groups -/
-
 /-- The boundary of a free group on a set of generators is modeled by
     infinite reduced words (sequences of signed generators with no
     adjacent cancellation). -/
@@ -196,67 +323,34 @@ noncomputable def freeGroupAgreeUpTo {Gen : Type u}
     (p q : FreeGroupBoundary Gen) (n : Nat) : Prop :=
   ∀ k, k < n → p.word k = q.word k
 
-/-- Free group boundary distance as the first disagreement depth. -/
-noncomputable def freeGroupBoundaryClose {Gen : Type u}
-    (p q : FreeGroupBoundary Gen) (n : Nat) : Prop :=
-  freeGroupAgreeUpTo p q n ∧ (n > 0 → p.word (n - 1) = q.word (n - 1))
+/-- Agreement up to depth `n` is an equivalence relation. -/
+theorem freeGroupAgreeUpTo_equivalence (Gen : Type u) (n : Nat) :
+    Equivalence (fun p q : FreeGroupBoundary Gen => freeGroupAgreeUpTo p q n) where
+  refl _ _ _ := rfl
+  symm h k hk := (h k hk).symm
+  trans h h' k hk := (h k hk).trans (h' k hk)
 
-/-! ## Boundary of Hyperbolic Space -/
+/-- Two words that agree to every depth are equal. -/
+theorem freeGroupBoundary_eq_of_agree {Gen : Type u} {p q : FreeGroupBoundary Gen}
+    (h : ∀ n, freeGroupAgreeUpTo p q n) : p = q := by
+  obtain ⟨w, hw⟩ := p
+  obtain ⟨w', hw'⟩ := q
+  have e : w = w' := funext fun k => h (k + 1) k (Nat.lt_succ_self k)
+  subst e
+  rfl
 
-/-- Model for the boundary of (discrete) hyperbolic space: the boundary is
-    parameterized by directions. -/
-structure HyperbolicSpaceBoundary (dim : Nat) where
-  /-- Direction vector (as a list of integers with bounded coordinates). -/
-  direction : Fin dim → Int
-  /-- Nontriviality: at least one coordinate is nonzero. -/
-  nontrivial : ∃ i, direction i ≠ 0
+/-- The word `g g g ...`. -/
+noncomputable def constantWord {Gen : Type u} (g : Algebra.CayleyGraphPaths.SignedGen Gen) :
+    FreeGroupBoundary Gen :=
+  ⟨fun _ => g, fun _ => by cases g <;> simp [Algebra.CayleyGraphPaths.SignedGen.inv]⟩
 
-/-- Two boundary points of hyperbolic space are equivalent if their directions
-    are positive scalar multiples. -/
-noncomputable def hsBoundaryEquiv {dim : Nat} (p q : HyperbolicSpaceBoundary dim) : Prop :=
-  ∃ (c : Int), c > 0 ∧ ∀ i, q.direction i = c * p.direction i
-
-/-- Projective boundary of hyperbolic space. -/
-noncomputable def ProjectiveBoundary (dim : Nat) : Type :=
-  Quot (@hsBoundaryEquiv dim)
-
-/-! ## Visual Metric -/
-
-/-- The visual metric on the boundary at infinity, parameterized by a base
-    parameter a > 1. The visual distance between boundary points ξ, η is
-    approximately a^{-(ξ|η)_e}. We discretize to Nat. -/
-structure VisualMetric {X : Type u} (M : MetricData X) (basepoint : X) where
-  /-- Base parameter (representing a > 1 as a natural number ≥ 2). -/
-  base : Nat
-  /-- The base is at least 2. -/
-  base_ge_two : base ≥ 2
-  /-- Visual distance between two geodesic rays: a^{-gp} discretized.
-      We compute as base^max_depth / base^(gromov_product at depth max_depth). -/
-  visualDist : GeodesicRay M basepoint → GeodesicRay M basepoint → Nat
-  /-- Visual distance is zero on equivalent rays. -/
-  dist_zero_of_equiv : ∀ r₁ r₂,
-    RayEquiv M basepoint r₁ r₂ → visualDist r₁ r₂ = 0
-  /-- Visual distance is symmetric. -/
-  dist_comm : ∀ r₁ r₂, visualDist r₁ r₂ = visualDist r₂ r₁
-
-/-- Construct a trivial visual metric (all distances zero) as a baseline. -/
-noncomputable def trivialVisualMetric {X : Type u} (M : MetricData X) (basepoint : X) :
-    VisualMetric M basepoint where
-  base := 2
-  base_ge_two := Nat.le_refl _
-  visualDist := fun _ _ => 0
-  dist_zero_of_equiv := fun _ _ _ => rfl
-  dist_comm := fun _ _ => rfl
-
-/-! ## Summary -/
-
-/-
-We formalized geodesic rays and their equivalence, constructed the Gromov
-boundary as a quotient type, defined a basis for the boundary topology via
-open balls, modeled the boundary of free groups via infinite reduced words,
-defined the boundary of hyperbolic space projectively, and introduced the
-visual metric on the boundary.
--/
+/-- With at least one generator the boundary has two different points, which already differ at
+depth one. -/
+theorem constantWord_pos_neg {Gen : Type u} (g : Gen) :
+    ¬ freeGroupAgreeUpTo (constantWord (.pos g)) (constantWord (.neg g)) 1 := by
+  intro h
+  have h₀ := h 0 Nat.one_pos
+  simp [constantWord] at h₀
 
 end GromovBoundary
 end Topology
