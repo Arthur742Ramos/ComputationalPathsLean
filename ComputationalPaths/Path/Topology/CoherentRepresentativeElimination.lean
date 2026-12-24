@@ -118,7 +118,7 @@ noncomputable def observableQuotientHomeomorph
 theorem continuous_traceSensitive_realize (a b : A) :
     @Continuous _ _ (traceSensitiveTopology (S := S) a b) inferInstance
       GeometricTrace.realize := by
-  letI := traceSensitiveTopology (S := S) a b
+  let := traceSensitiveTopology (S := S) a b
   have hcode : Continuous (fun p : GeometricTrace S.toGeometricStepSystem a b =>
       (GeometricTrace.flatWord p, GeometricTrace.coordinates p)) := continuous_induced_dom
   exact hcode.snd.snd

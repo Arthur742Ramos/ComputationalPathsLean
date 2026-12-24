@@ -152,16 +152,16 @@ noncomputable def fromLoopQuot (x : A) : QuotientFundamentalGroup.LoopQuot A x â
 
 theorem continuous_toLoopQuot (x : A) :
     @Continuous _ _ (observableTopology A x) inferInstance (toLoopQuot A x) := by
-  letI := EqualSlotTopology.traceObservableTopology (S := (system A).toGeometricStepSystem) x x
-  letI := observableTopology A x
+  let := EqualSlotTopology.traceObservableTopology (S := (system A).toGeometricStepSystem) x x
+  let := observableTopology A x
   apply Continuous.quotient_lift
   exact continuous_quotient_mk'.comp
     (EqualSlotTopology.continuous_flatRealize (S := (system A).toGeometricStepSystem) x x)
 
 theorem continuous_fromLoopQuot (x : A) :
     @Continuous _ _ inferInstance (observableTopology A x) (fromLoopQuot A x) := by
-  letI := EqualSlotTopology.traceObservableTopology (S := (system A).toGeometricStepSystem) x x
-  letI := observableTopology A x
+  let := EqualSlotTopology.traceObservableTopology (S := (system A).toGeometricStepSystem) x x
+  let := observableTopology A x
   apply Continuous.quotient_lift
   exact continuous_coinduced_rng.comp (continuous_sectionTrace A)
 
@@ -214,8 +214,8 @@ theorem inverse_not_continuous (x : A)
   have hf : @Continuous _ _ inferInstance (observableTopology A x) f :=
     @Homeomorph.continuous_invFun _ _ (observableTopology A x) inferInstance
       (observableHomeomorph A x)
-  letI := sensitiveTopology A x
-  letI := sensitive_discrete A x
+  let := sensitiveTopology A x
+  let := sensitive_discrete A x
   have hc' : Continuous (f : QuotientFundamentalGroup.LoopQuot A x â†’ TraceClass A x) :=
     @Continuous.comp (QuotientFundamentalGroup.LoopQuot A x) (TraceClass A x) (TraceClass A x)
       inferInstance (observableTopology A x) (sensitiveTopology A x) f id hc hf
@@ -236,8 +236,8 @@ theorem not_homeomorphic (x : A)
   have hg : @Continuous _ _ inferInstance (observableTopology A x) g :=
     @Homeomorph.continuous_invFun _ _ (observableTopology A x) inferInstance
       (observableHomeomorph A x)
-  letI := sensitiveTopology A x
-  letI := sensitive_discrete A x
+  let := sensitiveTopology A x
+  let := sensitive_discrete A x
   have hc : Continuous (fun q : QuotientFundamentalGroup.LoopQuot A x =>
       f (g q)) :=
     @Continuous.comp (QuotientFundamentalGroup.LoopQuot A x) (TraceClass A x) (TraceClass A x)
@@ -265,9 +265,9 @@ theorem coherent_sensitive_discrete (x : A) :
         (EqualSlotTopology.coherentTopology
           (EqualSlotTopology.traceSensitiveTopology
             (S := (system A).toGeometricStepSystem) x x))) := by
-  letI := sensitiveTopology A x
-  letI := sensitive_discrete A x
-  letI := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+  let := sensitiveTopology A x
+  let := sensitive_discrete A x
+  let := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
     (coherentSetoid (presentation A) x x)
     (EqualSlotTopology.coherentTopology
       (EqualSlotTopology.traceSensitiveTopology (S := (system A).toGeometricStepSystem) x x))

@@ -211,9 +211,9 @@ theorem exists_endpoint_varying_ladder
         (G := fun i : Fin (m + 1) =>
           (pathOfContinuousMap delta).subpath (t i.castSucc) (t i.succ))
         (hcell := hcell)
-      have hetaZero : eta (t 0) = a := by simpa [ht0] using eta.source
+      have hetaZero : eta (t 0) = a := by simp [ht0]
       have hetaLast : eta (t (Fin.last (m + 1))) = b := by
-        simpa [ht1] using eta.target
+        simp [ht1]
       have hdeltaZero : delta (t 0) = delta 0 := by simp [ht0]
       have hdeltaLast : delta (t (Fin.last (m + 1))) = delta 1 := by
         simp [ht1]

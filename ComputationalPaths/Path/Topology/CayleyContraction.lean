@@ -137,7 +137,7 @@ theorem contractible : ContractibleSpace Tree :=
   (contractible_iff_id_nullhomotopic Tree).mpr ⟨Tree.vertex 1, ⟨homotopy⟩⟩
 
 theorem simplyConnected : SimplyConnectedSpace Tree := by
-  letI := contractible
+  let := contractible
   infer_instance
 
 end

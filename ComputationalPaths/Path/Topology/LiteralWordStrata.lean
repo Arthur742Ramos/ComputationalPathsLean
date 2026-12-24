@@ -412,7 +412,7 @@ noncomputable def totalWordHomeomorph :
 theorem continuous_totalWord_flatRealize :
     @Continuous (TotalWord S) C(I, A) (totalWordTopology S) inferInstance
       (fun p => (GeometricTrace.flatRealize p.2.2.toTrace).toContinuousMap) := by
-  letI := totalWordTopology S
+  let := totalWordTopology S
   have h := (continuous_total_flatRealize S).comp (totalWordHomeomorph S).continuous_invFun
   convert h using 1
   funext p
@@ -490,7 +490,7 @@ def totalWordCode (p : TotalWord S) : A × FlatWord Step := (p.1, p.2.2.toFlatWo
 theorem inducing_totalWordCode :
     @Topology.IsInducing (TotalWord S) (A × FlatWord Step)
       (totalWordTopology S) inferInstance (totalWordCode S) := by
-  letI := totalWordTopology S
+  let := totalWordTopology S
   have h := (inducing_totalCode S).comp (totalWordHomeomorph S).symm.isInducing
   convert h using 1
   funext p
@@ -500,7 +500,7 @@ theorem inducing_totalWordCode :
 
 theorem totalWordTopology_eq_induced_code :
     totalWordTopology S = TopologicalSpace.induced (totalWordCode S) inferInstance := by
-  letI := totalWordTopology S
+  let := totalWordTopology S
   exact (inducing_totalWordCode S).eq_induced
 
 /-- Continuous endpoints and signed words give continuous exact equal-slot
@@ -511,7 +511,7 @@ theorem continuous_flatRealize_of_flatWord
     (ha : Continuous a) (_hb : Continuous b)
     (hf : Continuous (fun z => GeometricTrace.flatWord (p z))) :
     Continuous (fun z => (GeometricTrace.flatRealize (p z)).toContinuousMap) := by
-  letI := totalWordTopology S
+  let := totalWordTopology S
   let f : Z → TotalWord S := fun z => ⟨a z, b z, Word.ofTrace (p z)⟩
   have hcode : Continuous (totalWordCode S ∘ f) := by
     simpa only [f, totalWordCode, Word.toFlatWord_ofTrace, Function.comp_def] using ha.prodMk hf

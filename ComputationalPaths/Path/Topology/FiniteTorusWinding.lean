@@ -5119,8 +5119,7 @@ theorem matrixMapQuotientAddHom_det_smul_mem_range {n : ℕ}
   rw [e.apply_symm_apply]
   have hsmul : encode (Matrix.det A • x) = Matrix.det A • v := by
     change e (Matrix.det A • x) = Matrix.det A • v
-    simpa [v] using
-      (AddMonoidHom.map_zsmul e.toAddMonoidHom (Matrix.det A) x)
+    simp [v]
   rw [hsmul]
   exact hy
 

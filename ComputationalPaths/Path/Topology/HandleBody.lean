@@ -382,7 +382,7 @@ theorem slide_two_components (n₁ n₂ l : Int) :
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.transvection, twoComponents,
-      Matrix.single, Matrix.one_apply] <;> ring
+      Matrix.single, Matrix.one_apply]; ring
 
 /-- Without the term `2 l` the determinant would change. -/
 theorem slide_needs_linking_term :

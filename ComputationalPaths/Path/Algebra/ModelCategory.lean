@@ -51,7 +51,7 @@ namespace Path
 namespace Algebra
 namespace ModelCategoryDeep
 
-open Path
+open ComputationalPaths.Path
 open ComputationalPaths.Path.Homotopy.NerveRealization (SmallCatData SmallFunctor)
 
 universe u v

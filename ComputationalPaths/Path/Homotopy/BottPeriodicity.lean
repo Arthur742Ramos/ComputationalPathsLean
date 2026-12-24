@@ -43,7 +43,7 @@ namespace BottPeriodicity
 open SuspensionLoop
 open IteratedLoopSpace
 open FiberBundle
-open Algebra
+open ComputationalPaths.Path.Algebra
 
 universe u
 

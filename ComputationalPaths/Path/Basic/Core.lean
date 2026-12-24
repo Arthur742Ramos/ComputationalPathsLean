@@ -96,6 +96,7 @@ variable {a1 a2 a3 : A} {b1 b2 b3 : B}
       cases s
       simp [Step.map, ih]
 
+set_option warning.simp.varHead false in
 /-- Extract the propositional equality witnessed by a path.  This is the
 semantic equality; the trace `steps` does not affect `toEq`. -/
 @[simp] theorem toEq (p : Path a b) : a = b :=

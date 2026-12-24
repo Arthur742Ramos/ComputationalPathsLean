@@ -39,7 +39,7 @@ theorem continuous_flatSensitive_mapRaw (M : ScopedWordInterpretation P Q)
     (hprimitive : Continuous (FlatWordSubstitution.primitiveWord M.substitution)) :
     @Continuous _ _ (EqualSlotTopology.totalSensitiveTopology S)
       (EqualSlotTopology.totalSensitiveTopology T) M.mapRaw := by
-  letI := EqualSlotTopology.totalSensitiveTopology S
+  let := EqualSlotTopology.totalSensitiveTopology S
   have hcode : Continuous (fun p : ScopedRawPath (S := S) =>
       (GeometricTrace.flatWord p.trace, EqualSlotTopology.totalObservation S p)) := continuous_induced_dom
   have hs : Continuous (fun p : ScopedRawPath (S := S) => p.src) := hcode.snd.fst
@@ -70,11 +70,11 @@ theorem continuous_flatSensitive_globalQuotientMap (M : ScopedWordInterpretation
         (scopedSetoid P) (EqualSlotTopology.totalSensitiveTopology S))
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
         (scopedSetoid Q) (EqualSlotTopology.totalSensitiveTopology T)) M.globalQuotientMap := by
-  letI := EqualSlotTopology.totalSensitiveTopology S
-  letI := EqualSlotTopology.totalSensitiveTopology T
-  letI := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+  let := EqualSlotTopology.totalSensitiveTopology S
+  let := EqualSlotTopology.totalSensitiveTopology T
+  let := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
     (scopedSetoid P) (EqualSlotTopology.totalSensitiveTopology S)
-  letI := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+  let := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
     (scopedSetoid Q) (EqualSlotTopology.totalSensitiveTopology T)
   apply (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientMk_isQuotient
     (scopedSetoid P) (EqualSlotTopology.totalSensitiveTopology S)).continuous_iff.2
@@ -128,10 +128,10 @@ theorem continuous_flatSensitive_mapRawPair (M : ScopedWordInterpretation P Q)
     @Continuous _ _
       (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology S))
       (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T)) M.mapRawPair := by
-  letI := EqualSlotTopology.totalSensitiveTopology S
-  letI := EqualSlotTopology.totalSensitiveTopology T
-  letI := LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology S)
-  letI := LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T)
+  let := EqualSlotTopology.totalSensitiveTopology S
+  let := EqualSlotTopology.totalSensitiveTopology T
+  let := LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology S)
+  let := LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T)
   have h := M.continuous_flatSensitive_mapRaw hprimitive
   apply continuous_induced_rng.mpr
   exact (h.comp (continuous_fst.comp continuous_subtype_val)).prodMk
@@ -175,12 +175,12 @@ theorem continuous_flatSensitive_finalPairMap (M : ScopedWordInterpretation P Q)
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
         (LiteralWord.WordPair.rawSetoid Q)
         (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T))) M.finalPairMap := by
-  letI := LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology S)
-  letI := LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T)
-  letI := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+  let := LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology S)
+  let := LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T)
+  let := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
     (LiteralWord.WordPair.rawSetoid P)
     (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology S))
-  letI := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+  let := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
     (LiteralWord.WordPair.rawSetoid Q)
     (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T))
   apply (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientMk_isQuotient

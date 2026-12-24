@@ -29,7 +29,7 @@ theorem continuous_flat_sensitive (M : WordSubstitution S.toGeometricStepSystem 
     (hprimitive : Continuous (FlatWordSubstitution.primitiveWord M)) (a b : A) :
     @Continuous _ _ (EqualSlotTopology.traceSensitiveTopology (S := S.toGeometricStepSystem) a b)
       (EqualSlotTopology.traceSensitiveTopology (S := T.toGeometricStepSystem) a b) M.mapTrace := by
-  letI := EqualSlotTopology.traceSensitiveTopology (S := S.toGeometricStepSystem) a b
+  let := EqualSlotTopology.traceSensitiveTopology (S := S.toGeometricStepSystem) a b
   have hcode : Continuous (fun p : GeometricTrace S.toGeometricStepSystem a b =>
       (GeometricTrace.flatWord p, EqualSlotTopology.traceCoordinates p)) := continuous_induced_dom
   have hword : Continuous (fun p : GeometricTrace S.toGeometricStepSystem a b =>

@@ -170,11 +170,11 @@ theorem cross_braid (i : Nat) (s : Bool) (x : Colours R) :
   rcases (show k = i ∨ k = i + 1 ∨ k = i + 2 ∨ k ≠ i ∧ k ≠ i + 1 ∧ k ≠ i + 2 by omega) with
     h | h | h | ⟨h, h', h''⟩
   · rw [h]
-    cases s <;> simp [cross, e1, e2] <;> ring
+    cases s <;> simp [cross, e1, e2]; ring
   · rw [h]
     cases s <;> simp [cross, e1, e2]
   · rw [h]
-    cases s <;> simp [cross, e1, e2] <;> ring
+    cases s <;> simp [cross, e1, e2]; ring
   · cases s <;> simp [cross, h, h', h'']
 
 /-- Distant crossings can be exchanged. -/
@@ -301,9 +301,9 @@ theorem run_stabilise (n : Nat) (w : List Crossing) (hw : ∀ c ∈ w, c.1 < n) 
     funext k
     simp only [cross]
     by_cases hk : k = n
-    · cases s <;> simp [hk, hb] <;> ring
+    · cases s <;> simp [hk, hb]; ring
     · by_cases hk' : k = n + 1
-      · cases s <;> simp [hk', hb] <;> ring
+      · cases s <;> simp [hk', hb]; ring
       · simp [hk, hk']
 
 /-- A stabilised braid has the same colourings. -/
@@ -522,7 +522,7 @@ theorem JonesPolynomial.unlink (V : JonesPolynomial) (e : Int) :
       V.value ⟨1, [(0, false)], by simp⟩ (e - 2) =
       V.value unlinkDiagram (e - 1) - V.value unlinkDiagram (e + 1) := h
   rw [← h1, hv, hv]
-  by_cases a : e = -2 <;> by_cases b : e = 2 <;> simp [a, b] <;> omega
+  by_cases a : e = -2 <;> by_cases b : e = 2 <;> simp [a, b]; omega
 
 /-- A sequence of coefficients with finite support and period 2 is 0. -/
 theorem eq_zero_of_periodic (f : Int → Int) (N : Nat) (hN : ∀ e : Int, N < e.natAbs → f e = 0)

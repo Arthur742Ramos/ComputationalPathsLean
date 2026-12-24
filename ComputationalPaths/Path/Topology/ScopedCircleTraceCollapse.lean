@@ -51,7 +51,7 @@ theorem continuous_circleChosenTrace :
       inferInstance circleLoopTraceSensitiveTopology circleChosenTrace := by
   have hchoice : @Continuous ℤ CircleOpenLoop inferInstance
       circleLoopTraceSensitiveTopology circleStandardOpenLoop := by
-    letI : TopologicalSpace CircleOpenLoop := circleLoopTraceSensitiveTopology
+    let : TopologicalSpace CircleOpenLoop := circleLoopTraceSensitiveTopology
     exact continuous_of_discreteTopology
   exact @Continuous.comp _ _ _ inferInstance inferInstance
     circleLoopTraceSensitiveTopology _ _ hchoice

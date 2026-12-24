@@ -31,7 +31,7 @@ import Mathlib.Tactic.Ring
 namespace ComputationalPaths
 namespace Arithmetic
 
-open Path
+open ComputationalPaths.Path
 
 universe u v
 

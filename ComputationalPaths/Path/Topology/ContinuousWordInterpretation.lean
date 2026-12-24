@@ -95,12 +95,12 @@ theorem continuous_quotientMap (M : ScopedWordInterpretation P Q) (a b : A)
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
         (CoherentRepresentativeElimination.traceSetoid Q a b) τT)
       (M.quotientMap a b) := by
-  letI := τS
-  letI := τT
-  letI : TopologicalSpace (Quotient (CoherentRepresentativeElimination.traceSetoid P a b)) :=
+  let := τS
+  let := τT
+  let : TopologicalSpace (Quotient (CoherentRepresentativeElimination.traceSetoid P a b)) :=
     TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
       (CoherentRepresentativeElimination.traceSetoid P a b) τS
-  letI : TopologicalSpace (Quotient (CoherentRepresentativeElimination.traceSetoid Q a b)) :=
+  let : TopologicalSpace (Quotient (CoherentRepresentativeElimination.traceSetoid Q a b)) :=
     TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
       (CoherentRepresentativeElimination.traceSetoid Q a b) τT
   apply (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientMk_isQuotient

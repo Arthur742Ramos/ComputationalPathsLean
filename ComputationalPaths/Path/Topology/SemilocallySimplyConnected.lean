@@ -386,7 +386,7 @@ theorem isOpen_homotopyClass_of_semilocallySimplyConnected
         convert (Fin.lastCases_castSucc (i := (0 : Fin (m + 1)))
           (motive := fun _ => Set X)
           (last := ({x} : Set X))
-          (cast := fun k => Fin.cases ({x} : Set X) (fun j => W j) k)) using 1 <;> rfl
+          (cast := fun k => Fin.cases ({x} : Set X) (fun j => W j) k)) using 1; rfl
       have hzeroIdx : (0 : Fin (m + 1)).castSucc = (0 : Fin (m + 2)) := rfl
       have hNodeInternal (j : Fin m) : NodeU (j.succ.castSucc) = W j := by
         change Fin.lastCases ({x} : Set X)
@@ -425,12 +425,12 @@ theorem isOpen_homotopyClass_of_semilocallySimplyConnected
             simp [Knode]
           rw [hNodeInternal]
           exact this
-      have hetaZero : eta (t 0) = x := by simpa [ht0] using eta.source
-      have hdeltaZero : delta (t 0) = x := by simpa [ht0] using delta.source
+      have hetaZero : eta (t 0) = x := by simp [ht0]
+      have hdeltaZero : delta (t 0) = x := by simp [ht0]
       have hetaLast : eta (t (Fin.last (m + 1))) = x := by
-        simpa [ht1] using eta.target
+        simp [ht1]
       have hdeltaLast : delta (t (Fin.last (m + 1))) = x := by
-        simpa [ht1] using delta.target
+        simp [ht1]
       let betaZero : Path (eta (t 0)) (delta (t 0)) :=
         (Path.refl x).cast hetaZero hdeltaZero
       let betaLast : Path (eta (t (Fin.last (m + 1))))
@@ -460,9 +460,9 @@ theorem isOpen_homotopyClass_of_semilocallySimplyConnected
         rw [Fin.lastCases_castSucc]
         rfl
       have hbetaZeroRange : range betaZero ⊆ ({x} : Set X) := by
-        simpa [betaZero, Path.cast] using (Path.refl_range (a := x))
+        simp [betaZero, Path.cast]
       have hbetaLastRange : range betaLast ⊆ ({x} : Set X) := by
-        simpa [betaLast, Path.cast] using (Path.refl_range (a := x))
+        simp [betaLast, Path.cast]
       have hbetaRange : ∀ i, range (beta i) ⊆ NodeU i := by
         intro i
         refine Fin.lastCases ?_ (fun k => Fin.cases ?_ (fun j => ?_) k) i

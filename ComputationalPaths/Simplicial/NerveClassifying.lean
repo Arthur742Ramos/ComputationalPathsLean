@@ -27,7 +27,7 @@ namespace ComputationalPaths
 namespace Simplicial
 namespace NerveClassifying
 
-open Path
+open ComputationalPaths.Path
 
 universe u
 

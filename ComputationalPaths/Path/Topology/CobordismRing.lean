@@ -626,7 +626,7 @@ theorem additive_not_exact (p : Nat) (hp : p.Prime) :
     have hi0 : i = 0 := by omega
     subst hi0
     rw [vElement_additive]
-    simpa using Ideal.mem_span_singleton_self (p : ℤ)
+    simp
   have h3 := Ideal.mem_span_singleton.1 (hs h2)
   exact hp.one_lt.ne' (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) h3)
 

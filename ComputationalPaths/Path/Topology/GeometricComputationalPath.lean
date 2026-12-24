@@ -99,7 +99,7 @@ noncomputable def constantRealizationModel {A : Type u} [TopologicalSpace A] :
     intro a b
     cases isEmpty_or_nonempty (ComputationalPaths.Path a b) with
     | inl h =>
-        letI : IsEmpty (ComputationalPaths.Path a b) := h
+        let : IsEmpty (ComputationalPaths.Path a b) := h
         apply continuous_iff_continuousAt.mpr
         intro p
         exact isEmptyElim p

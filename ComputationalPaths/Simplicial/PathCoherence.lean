@@ -24,7 +24,7 @@ namespace ComputationalPaths
 namespace Simplicial
 namespace PathCoherence
 
-open Path
+open ComputationalPaths.Path
 open Path.Homotopy.KanComplex
 
 universe u

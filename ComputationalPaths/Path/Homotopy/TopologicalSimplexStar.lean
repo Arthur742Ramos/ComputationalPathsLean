@@ -290,8 +290,8 @@ theorem coreFactorsThroughEpi
     ∃ q' : ⦋r⦌ ⟶ ⦋k⦌,
       Function.Surjective q'.toOrderHom ∧
       y = X.map q'.op c ∧ e ≫ q' = q := by
-  letI : Epi e := SimplexCategory.epi_iff_surjective.mpr he
-  letI : Epi q := SimplexCategory.epi_iff_surjective.mpr hq
+  let : Epi e := SimplexCategory.epi_iff_surjective.mpr he
+  let : Epi q := SimplexCategory.epi_iff_surjective.mpr hq
   obtain ⟨l, q', hq', z, hz⟩ := X.exists_nonDegenerate y
   have hx :
       X.map e.op y =
@@ -881,11 +881,11 @@ theorem eq_and_exists_commonZero_of_mem_naturalStarSet
       SSet.coreFactorsThroughEpi X I.epi I.epi_surjective
         qa hqa a ha z hIz
     have hk_le : k ≤ I.dim := by
-      letI : Epi q :=
+      let : Epi q :=
         SimplexCategory.epi_iff_surjective.mpr hq
       exact SimplexCategory.len_le_of_epi q
     have hI_le : I.dim ≤ k := by
-      letI : Mono I.face :=
+      let : Mono I.face :=
         SimplexCategory.mono_iff_injective.mpr I.face_injective
       exact SimplexCategory.len_le_of_mono I.face
     have hcard :
@@ -910,7 +910,7 @@ theorem eq_and_exists_commonZero_of_mem_naturalStarSet
   by_cases hqh : Function.Surjective qh.toOrderHom
   · have hqg : Function.Surjective qg.toOrderHom :=
       surjective_of_surjective hc hd qh qg hyh hyg hqh
-    letI : Epi qh :=
+    let : Epi qh :=
       SimplexCategory.epi_iff_surjective.mpr hqh
     have hcoreEq :=
       X.unique_nonDegenerate_simplex y qh ⟨c, hc⟩ hyh
