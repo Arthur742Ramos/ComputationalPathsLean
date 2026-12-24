@@ -1,16 +1,18 @@
 /-
-  ComputationalPaths/Path/Algebra/GaloisConnectionDeep.lean
+# Galois connections, closure operators and fixed points
 
-  Galois Connections and Closure Operators via Computational Paths
-  ================================================================
+Galois connections between types with a relation `≤`, the closure and interior operators they
+induce, Galois insertions, closure operators, morphisms of connections, and the theorem of
+Knaster and Tarski on complete lattices.  Equalities are stated as computational paths.
 
-  Deep exploration of order-theoretic adjunctions witnessed by Path equalities.
-  Every monotonicity, idempotence, extensivity, and coherence condition is
-  expressed as a computational path between terms, making the 2-categorical
-  structure of Galois connections explicit.
+## Key Results
 
-  Author: armada-327 (GaloisConnectionDeep)
-  Date: 2026-02-16
+- `GaloisConn`, `closureOp`, `interiorOp`, `gcToClosureOp`: the closure operator of a connection
+- `gcToAdjHom`: a connection satisfies `f a ≤ b ↔ a ≤ g b`
+- `knaster_tarski`, `gfp_fixpoint`: a monotone map on a complete lattice has a least and a
+  greatest fixed point, `lfp` and `gfp`
+- `kleene_below_lfp`: the iterates of the map at the bottom element lie below `lfp`
+- `lfp_natStep`, `gfp_natStep`: a monotone map on predicates for which the two differ
 -/
 
 import ComputationalPaths.Path.Basic
@@ -409,6 +411,141 @@ theorem fixedPoint_mono
     leA fp₁.val fp₂.val :=
   h
 
+/-! ### The theorem of Knaster and Tarski -/
+
+/-- A complete lattice: a partial order with a bottom and a top element in which every set, given
+as a predicate, has a least upper bound and a greatest lower bound. -/
+structure CLat (L : Type u) where
+  le : L → L → Prop
+  le_refl : ∀ a, le a a
+  le_trans : ∀ a b c, le a b → le b c → le a c
+  le_antisymm : ∀ a b, le a b → le b a → a = b
+  bot : L
+  top : L
+  bot_le : ∀ a, le bot a
+  le_top : ∀ a, le a top
+  sup : (L → Prop) → L
+  inf : (L → Prop) → L
+  sup_upper : ∀ (S : L → Prop) a, S a → le a (sup S)
+  sup_least : ∀ (S : L → Prop) u, (∀ a, S a → le a u) → le (sup S) u
+  inf_lower : ∀ (S : L → Prop) a, S a → le (inf S) a
+  inf_greatest : ∀ (S : L → Prop) l, (∀ a, S a → le l a) → le l (inf S)
+
+/-- A monotone map of a complete lattice to itself. -/
+structure MonoEndo {L : Type u} (K : CLat L) (f : L → L) : Prop where
+  mono : ∀ a b, K.le a b → K.le (f a) (f b)
+
+section FixedPoints
+
+variable {L : Type u} (K : CLat L) (f : L → L)
+
+/-- The pre-fixed points: `f x ≤ x`. -/
+def preFP : L → Prop := fun x => K.le (f x) x
+
+/-- The post-fixed points: `x ≤ f x`. -/
+def postFP : L → Prop := fun x => K.le x (f x)
+
+/-- The greatest lower bound of the pre-fixed points. -/
+def lfp : L := K.inf (preFP K f)
+
+/-- The least upper bound of the post-fixed points. -/
+def gfp : L := K.sup (postFP K f)
+
+/-- `lfp` lies below every pre-fixed point. -/
+theorem lfp_le_of_preFP {x : L} (hx : K.le (f x) x) : K.le (lfp K f) x :=
+  K.inf_lower (preFP K f) x hx
+
+/-- `gfp` lies above every post-fixed point. -/
+theorem le_gfp_of_postFP {x : L} (hx : K.le x (f x)) : K.le x (gfp K f) :=
+  K.sup_upper (postFP K f) x hx
+
+variable (hm : MonoEndo K f)
+include hm
+
+theorem kt_pre : K.le (f (lfp K f)) (lfp K f) :=
+  K.inf_greatest (preFP K f) _ fun _ ha =>
+    K.le_trans _ _ _ (hm.mono _ _ (lfp_le_of_preFP K f ha)) ha
+
+theorem kt_post : K.le (lfp K f) (f (lfp K f)) :=
+  lfp_le_of_preFP K f (hm.mono _ _ (kt_pre K f hm))
+
+/-- Knaster and Tarski: `lfp` is a fixed point. By `lfp_le_of_preFP` it is the least one. -/
+noncomputable def knaster_tarski : Path (f (lfp K f)) (lfp K f) :=
+  Path.stepChain (K.le_antisymm _ _ (kt_pre K f hm) (kt_post K f hm))
+
+theorem gfp_post : K.le (gfp K f) (f (gfp K f)) :=
+  K.sup_least (postFP K f) _ fun _ ha =>
+    K.le_trans _ _ _ ha (hm.mono _ _ (le_gfp_of_postFP K f ha))
+
+theorem gfp_pre : K.le (f (gfp K f)) (gfp K f) :=
+  le_gfp_of_postFP K f (hm.mono _ _ (gfp_post K f hm))
+
+/-- `gfp` is a fixed point. By `le_gfp_of_postFP` it is the greatest one. -/
+noncomputable def gfp_fixpoint : Path (f (gfp K f)) (gfp K f) :=
+  Path.stepChain (K.le_antisymm _ _ (gfp_pre K f hm) (gfp_post K f hm))
+
+theorem lfp_le_gfp : K.le (lfp K f) (gfp K f) :=
+  le_gfp_of_postFP K f (kt_post K f hm)
+
+omit hm in
+/-- The iterates of `f` at the bottom element. -/
+def kleeneIter : Nat → L
+  | 0 => K.bot
+  | n + 1 => f (kleeneIter n)
+
+theorem kleene_ascending (n : Nat) : K.le (kleeneIter K f n) (kleeneIter K f (n + 1)) := by
+  induction n with
+  | zero => exact K.bot_le _
+  | succ n ih => exact hm.mono _ _ ih
+
+theorem kleene_below_lfp (n : Nat) : K.le (kleeneIter K f n) (lfp K f) := by
+  induction n with
+  | zero => exact K.bot_le _
+  | succ n ih => exact K.le_trans _ _ _ (hm.mono _ _ ih) (kt_pre K f hm)
+
+end FixedPoints
+
+/-! ### An example with two fixed points -/
+
+/-- The predicates on `Nat`, ordered by implication. -/
+def natPredLattice : CLat (Nat → Prop) where
+  le P Q := ∀ n, P n → Q n
+  le_refl _ _ h := h
+  le_trans _ _ _ h₁ h₂ n h := h₂ n (h₁ n h)
+  le_antisymm _ _ h₁ h₂ := funext fun n => propext ⟨h₁ n, h₂ n⟩
+  bot _ := False
+  top _ := True
+  bot_le _ _ h := h.elim
+  le_top _ _ _ := trivial
+  sup S n := ∃ P, S P ∧ P n
+  inf S n := ∀ P, S P → P n
+  sup_upper _ P hP _ h := ⟨P, hP, h⟩
+  sup_least _ _ hu n := fun ⟨P, hP, h⟩ => hu P hP n h
+  inf_lower _ P hP _ h := h P hP
+  inf_greatest _ _ hl n h P hP := hl P hP n h
+
+/-- Add `0` to a predicate. -/
+def natStep (P : Nat → Prop) : Nat → Prop := fun n => n = 0 ∨ P n
+
+theorem natStep_mono : MonoEndo natPredLattice natStep :=
+  ⟨fun _ _ h n => Or.imp_right (h n)⟩
+
+/-- The least fixed point of `natStep` holds at `0` only. -/
+noncomputable def lfp_natStep : Path (lfp natPredLattice natStep) (fun n => n = 0) :=
+  Path.stepChain (natPredLattice.le_antisymm _ _
+    (lfp_le_of_preFP _ _ (fun _ h => h.elim id id))
+    (natPredLattice.inf_greatest _ _ (fun _ hP n h => hP n (Or.inl h))))
+
+/-- The greatest fixed point of `natStep` holds everywhere. -/
+noncomputable def gfp_natStep : Path (gfp natPredLattice natStep) (fun _ => True) :=
+  Path.stepChain (natPredLattice.le_antisymm _ _ (natPredLattice.le_top _)
+    (le_gfp_of_postFP _ _ (fun _ _ => Or.inr trivial)))
+
+theorem lfp_ne_gfp_natStep : lfp natPredLattice natStep ≠ gfp natPredLattice natStep := by
+  intro h
+  rw [lfp_natStep.toEq, gfp_natStep.toEq] at h
+  exact Nat.one_ne_zero ((congrFun h 1).symm ▸ trivial)
+
 -- ============================================================================
 -- Section 14: Triangle Identities and Naturality
 -- ============================================================================
@@ -777,26 +914,5 @@ theorem gc_morphism_inv_inv
     = m.lower_path a := by
   unfold GCMorphism.inv
   exact symm_symm (m.lower_path a)
-
--- ============================================================================
--- Final summary
--- ============================================================================
-
--- 82 theorems/definitions covering:
--- * Galois connections with unit/counit witnesses
--- * Closure and interior operators
--- * Extensivity, monotonicity, idempotence
--- * Composition of Galois connections
--- * Closed and open elements
--- * Abstract closure operators
--- * Galois insertions with Path witnesses
--- * GCEquiv as reflexive/symmetric/transitive
--- * Knaster-Tarski fixed point structure
--- * Product and identity Galois connections
--- * Opposite/dual Galois connections
--- * GC morphisms forming a groupoid
--- * Adjunction characterization via hom-sets
--- * Full path algebra coherence: trans_assoc, symm_trans, congrArg_trans/symm
--- ALL using genuine Path operations: refl, trans, symm, congrArg
 
 end ComputationalPaths.Path.Algebra.GaloisConnectionDeep
