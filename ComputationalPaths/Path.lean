@@ -349,7 +349,6 @@ import ComputationalPaths.Path.Algebra.TorsionTheory
 import ComputationalPaths.Path.Algebra.LocalCohomology
 import ComputationalPaths.Path.Algebra.SchemeMorphisms
 import ComputationalPaths.Path.Algebra.SymmetricFunctions
-import ComputationalPaths.Path.Algebra.ClusterAlgebras
 import ComputationalPaths.Path.Algebra.MatroidTheory
 import ComputationalPaths.Path.Algebra.PosetTopology
 import ComputationalPaths.Path.Algebra.TropicalGeometry
@@ -504,10 +503,8 @@ import ComputationalPaths.Path.Algebra.KnotPathsDeep
 import ComputationalPaths.Path.Algebra.LambdaCalculiDeep
 import ComputationalPaths.Path.Algebra.LambdaPathsDeep
 import ComputationalPaths.Path.Algebra.LatticeDeepPaths
-import ComputationalPaths.Path.Algebra.LatticeTheoryDeep
 import ComputationalPaths.Path.Algebra.LatticeVarietiesDeep
 import ComputationalPaths.Path.Algebra.LieAlgebraCohomology
-import ComputationalPaths.Path.Algebra.LieAlgebraDeep
 import ComputationalPaths.Path.Algebra.LieAlgebraPaths
 import ComputationalPaths.Path.Algebra.LieGroupDeep
 import ComputationalPaths.Path.Algebra.LocaleTheoryDeep
@@ -564,7 +561,6 @@ import ComputationalPaths.Path.Algebra.TermRewritingDeep
 import ComputationalPaths.Path.Algebra.TopKTheory
 import ComputationalPaths.Path.Algebra.ToposPathsDeep
 import ComputationalPaths.Path.Algebra.TorFunctor
-import ComputationalPaths.Path.Algebra.TStructureDeep
 import ComputationalPaths.Path.Algebra.TriangulatedDeep
 import ComputationalPaths.Path.Algebra.TropicalPaths
 import ComputationalPaths.Path.Algebra.TypeTheoreticFibDeep
@@ -653,7 +649,6 @@ import ComputationalPaths.Path.Foundations.SetTheoreticTopology
 import ComputationalPaths.Path.Foundations.TruncationLevels
 import ComputationalPaths.Path.Foundations.UniversalProperties
 import ComputationalPaths.Path.Geometry.DerivedAlgGeomDeep
-import ComputationalPaths.Path.Graph.ColoringPaths
 import ComputationalPaths.Path.Graph.GraphPaths
 import ComputationalPaths.Path.Groupoid.FundGroupoidPaths
 import ComputationalPaths.Path.Groupoid.FundamentalGroupoidDeep
