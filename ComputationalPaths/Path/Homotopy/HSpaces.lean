@@ -1,33 +1,35 @@
 /-
 # H-spaces, co-H-spaces, and James splitting
 
-This module introduces basic data structures for H-spaces and co-H-spaces,
-records a Hopf theorem data package for abelian fundamental groups, and
-packages a James splitting equivalence with full path witnesses.
+H-spaces and co-H-spaces on pointed types, with all laws holding pointwise, and the
+question when the raw loops of a suspension retract onto the James construction.
+
+A co-H-space in this pointwise sense has only the basepoint (`CoHSpace.eq_pt`): the
+comultiplication sends a point into one copy of `X` in the wedge, and the collapse map
+that forgets that copy returns the basepoint.
 
 ## Key Results
 
 - `HSpace`, `HSpaceAssoc`: multiplication/unit data for H-spaces
-- `CoHSpace`: comultiplication/counit data for co-H-spaces
-- `HopfTheoremData`, `hopfTheorem`: Hopf theorem packaging for π₁
+- `jamesHSpace`: the James construction under concatenation is an associative H-space
+- `CoHSpace`, `CoHSpace.eq_pt`: co-H-spaces, which are trivial here
 - `JamesSplittingData`: a retraction of raw suspension loops onto the James construction
 - `jamesSplittingData_iff`: when such a retraction exists
 
+The Eckmann-Hilton argument, which makes the fundamental group of an H-space abelian, is
+`piOne_comm_of_interchange` in `Path/Homotopy/AbelianFundamentalGroup.lean`.  It is not
+applied to the H-spaces of this file.
+
 ## References
 
-- Hopf, "Fibrations and homotopy groups"
 - James, "Reduced product spaces"
 - HoTT Book, Chapter 8
 -/
 
 import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Homotopy.PointedMapCategory
-import ComputationalPaths.Path.Homotopy.AbelianFundamentalGroup
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
 import ComputationalPaths.Path.Homotopy.JamesConstruction
 import ComputationalPaths.Path.Homotopy.SuspensionLoop
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -51,37 +53,11 @@ structure HSpace (X : PtdType.{u}) where
   /-- Right unit law. -/
   mul_right_unit : ∀ x, mul.toFun (x, X.pt) = x
 
-/-- The multiplication sends the basepoint pair to the basepoint. -/
-theorem HSpace.mul_base (h : HSpace X) :
-    h.mul.toFun (X.pt, X.pt) = X.pt := by
-  exact h.mul.map_pt
-
-/-- Path witness for the left unit law. -/
-noncomputable def HSpace.mul_left_path (h : HSpace X) (x : X.carrier) :
-    Path (h.mul.toFun (X.pt, x)) x :=
-  Path.stepChain (h.mul_left_unit x)
-
-/-- Path witness for the right unit law. -/
-noncomputable def HSpace.mul_right_path (h : HSpace X) (x : X.carrier) :
-    Path (h.mul.toFun (x, X.pt)) x :=
-  Path.stepChain (h.mul_right_unit x)
-
-/-- Path witness for the basepoint law. -/
-noncomputable def HSpace.mul_base_path (h : HSpace X) :
-    Path (h.mul.toFun (X.pt, X.pt)) X.pt :=
-  Path.stepChain (HSpace.mul_base h)
-
 /-- Associativity data for an H-space. -/
 structure HSpaceAssoc (X : PtdType.{u}) extends HSpace X where
   /-- Associativity law. -/
   mul_assoc : ∀ x y z,
     mul.toFun (mul.toFun (x, y), z) = mul.toFun (x, mul.toFun (y, z))
-
-/-- Path witness for associativity. -/
-noncomputable def HSpaceAssoc.mul_assoc_path (h : HSpaceAssoc X) (x y z : X.carrier) :
-    Path (h.mul.toFun (h.mul.toFun (x, y), z))
-      (h.mul.toFun (x, h.mul.toFun (y, z))) :=
-  Path.stepChain (h.mul_assoc x y z)
 
 /-- Derived left-unit simplification after one multiplication step. -/
 theorem HSpaceAssoc.mul_assoc_base_left (h : HSpaceAssoc X) (y z : X.carrier) :
@@ -103,62 +79,53 @@ noncomputable def HSpaceAssoc.mul_assoc_base_right_path (h : HSpaceAssoc X) (x y
     Path (h.mul.toFun (h.mul.toFun (x, y), X.pt)) (h.mul.toFun (x, y)) :=
   Path.stepChain (HSpaceAssoc.mul_assoc_base_right h x y)
 
+/-! ## The James construction as an H-space -/
+
+/-- Concatenation makes the James construction an associative H-space. -/
+noncomputable def jamesHSpace (X : SuspensionLoop.Pointed) :
+    HSpaceAssoc.{u} ⟨JamesConstruction.JamesConstruction X, JamesConstruction.jamesBase X⟩ where
+  mul :=
+    { toFun := fun p => JamesConstruction.jamesMul X p.1 p.2
+      map_pt := JamesConstruction.jamesMul_base_left X _ }
+  mul_left_unit := JamesConstruction.jamesMul_base_left X
+  mul_right_unit := JamesConstruction.jamesMul_base_right X
+  mul_assoc := JamesConstruction.jamesMul_assoc X
+
 /-! ## Co-H-spaces -/
 
-/-- A co-H-space structure on a pointed type. -/
+/-- The map `X ∨ X → X` that is the identity on the left copy and sends the right copy to
+the basepoint. -/
+def collapseRight (X : PtdType.{u}) : PtdMap (PtdCoproduct X X) X where
+  toFun := Quot.lift (Sum.elim id (fun _ => X.pt)) fun _ _ h => by cases h <;> rfl
+  map_pt := rfl
+
+/-- The map `X ∨ X → X` that sends the left copy to the basepoint and is the identity on
+the right copy. -/
+def collapseLeft (X : PtdType.{u}) : PtdMap (PtdCoproduct X X) X where
+  toFun := Quot.lift (Sum.elim (fun _ => X.pt) id) fun _ _ h => by cases h <;> rfl
+  map_pt := rfl
+
+/-- A co-H-space structure on a pointed type: a comultiplication into the wedge that both
+collapse maps undo. -/
 structure CoHSpace (X : PtdType.{u}) where
   /-- Comultiplication map. -/
   comul : PtdMap X (PtdCoproduct X X)
-  /-- Left counit map. -/
-  counit_left : PtdMap (PtdCoproduct X X) X
-  /-- Right counit map. -/
-  counit_right : PtdMap (PtdCoproduct X X) X
-  /-- Left counit law. -/
-  left_inv : PtdMap.comp counit_left comul = PtdMap.id X
-  /-- Right counit law. -/
-  right_inv : PtdMap.comp counit_right comul = PtdMap.id X
+  /-- Collapsing the right copy after the comultiplication is the identity. -/
+  collapseRight_comul : PtdMap.comp (collapseRight X) comul = PtdMap.id X
+  /-- Collapsing the left copy after the comultiplication is the identity. -/
+  collapseLeft_comul : PtdMap.comp (collapseLeft X) comul = PtdMap.id X
 
-/-- Path witness for the left counit law. -/
-noncomputable def CoHSpace.left_inv_path (h : CoHSpace X) :
-    Path (PtdMap.comp h.counit_left h.comul) (PtdMap.id X) :=
-  Path.stepChain h.left_inv
-
-/-- Pointwise `Path` witness for the left counit law. -/
-noncomputable def CoHSpace.left_inv_apply_path (h : CoHSpace X) (x : X.carrier) :
-    Path ((PtdMap.comp h.counit_left h.comul).toFun x) ((PtdMap.id X).toFun x) :=
-  Path.congrArg (fun k => k.toFun x) (CoHSpace.left_inv_path h)
-
-/-- Path witness for the right counit law. -/
-noncomputable def CoHSpace.right_inv_path (h : CoHSpace X) :
-    Path (PtdMap.comp h.counit_right h.comul) (PtdMap.id X) :=
-  Path.stepChain h.right_inv
-
-/-- Pointwise `Path` witness for the right counit law. -/
-noncomputable def CoHSpace.right_inv_apply_path (h : CoHSpace X) (x : X.carrier) :
-    Path ((PtdMap.comp h.counit_right h.comul).toFun x) ((PtdMap.id X).toFun x) :=
-  Path.congrArg (fun k => k.toFun x) (CoHSpace.right_inv_path h)
-
-/-! ## Hopf theorem data -/
-
-/-- Hopf theorem data for an H-space: an abelian π₁ package. -/
-structure HopfTheoremData (X : PtdType.{u}) where
-  /-- Chosen H-space structure. -/
-  hspace : HSpace X
-  /-- π₁ multiplication and unit data. -/
-  piOneOps : PiOneOps (π₁(X.carrier, X.pt))
-  /-- Hopf theorem conclusion: π₁ is abelian. -/
-  piOneAbelian : PiOneAbelian (π₁(X.carrier, X.pt)) piOneOps
-
-/-- Extract the Hopf theorem conclusion. -/
-theorem hopfTheorem {X : PtdType.{u}} (data : HopfTheoremData X) :
-    PiOneAbelian (π₁(X.carrier, X.pt)) data.piOneOps :=
-  data.piOneAbelian
-
-/-- `Path` witness for the Hopf theorem conclusion on `π₁`. -/
-noncomputable def hopfTheorem_path {X : PtdType.{u}} (data : HopfTheoremData X)
-    (α β : π₁(X.carrier, X.pt)) :
-    Path (data.piOneOps.mul α β) (data.piOneOps.mul β α) :=
-  Path.stepChain (hopfTheorem data α β)
+/-- A co-H-space in this pointwise sense has only the basepoint. -/
+theorem CoHSpace.eq_pt {X : PtdType.{u}} (h : CoHSpace X) (x : X.carrier) : x = X.pt := by
+  have hr : (collapseRight X).toFun (h.comul.toFun x) = x :=
+    _root_.congrArg (fun f : PtdMap X X => f.toFun x) h.collapseRight_comul
+  have hl : (collapseLeft X).toFun (h.comul.toFun x) = x :=
+    _root_.congrArg (fun f : PtdMap X X => f.toFun x) h.collapseLeft_comul
+  revert hr hl
+  refine Quot.inductionOn (h.comul.toFun x) ?_
+  rintro (a | b) hr hl
+  · exact hl.symm
+  · exact hr.symm
 
 /-! ## James splitting -/
 
@@ -176,12 +143,6 @@ structure JamesSplittingData (X : SuspensionLoop.Pointed) where
   /-- It undoes the James map. -/
   retract_toLoop : ∀ j : JamesConstruction.JamesConstruction X,
     Path (retract (JamesConstruction.jamesToLoop X j)) j
-
-/-- Path witness for the left inverse in the James splitting. -/
-noncomputable def jamesSplitting_left_path {X : SuspensionLoop.Pointed}
-    (data : JamesSplittingData X) (j : JamesConstruction.JamesConstruction X) :
-    Path (data.retract (JamesConstruction.jamesToLoop X j)) j :=
-  data.retract_toLoop j
 
 /-- The loop of a word records two steps for each letter. -/
 theorem loopOfList_length (X : SuspensionLoop.Pointed) (l : List X.carrier) :
@@ -289,11 +250,6 @@ theorem jamesSplittingData_iff (X : SuspensionLoop.Pointed) :
           JamesConstruction.jamesToLoop X j := ⟨j, rfl⟩
         rw [dif_pos h]
         exact inj _ _ (Classical.choose_spec h)) }⟩
-
-/-! ## Summary -/
-
--- We introduced H-space/co-H-space data structures, a Hopf theorem package for
--- abelian fundamental groups, and the James retraction with path witnesses.
 
 end HSpaces
 end Homotopy
