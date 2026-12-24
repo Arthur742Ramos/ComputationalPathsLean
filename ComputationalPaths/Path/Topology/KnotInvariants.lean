@@ -158,7 +158,7 @@ theorem cross_cancel (i : Nat) (s : Bool) (x : Colours R) :
     cross (i, !s) (cross (i, s) x) = x := by
   funext k
   cases s <;> simp only [cross, Bool.not_true, Bool.not_false] <;>
-    by_cases h : k = i <;> by_cases h' : k = i + 1 <;> simp [h, h'] <;> ring
+    by_cases h : k = i <;> by_cases h' : k = i + 1 <;> simp [h, h']
 
 /-- Move III keeps the colours. -/
 theorem cross_braid (i : Nat) (s : Bool) (x : Colours R) :
@@ -172,7 +172,7 @@ theorem cross_braid (i : Nat) (s : Bool) (x : Colours R) :
   · rw [h]
     cases s <;> simp [cross, e1, e2] <;> ring
   · rw [h]
-    cases s <;> simp [cross, e1, e2] <;> ring
+    cases s <;> simp [cross, e1, e2]
   · rw [h]
     cases s <;> simp [cross, e1, e2] <;> ring
   · cases s <;> simp [cross, h, h', h'']
@@ -187,7 +187,7 @@ theorem cross_far (i j : Nat) (s t : Bool) (h : i + 1 < j) (x : Colours R) :
   simp only [cross]
   by_cases a : k = i <;> by_cases b : k = i + 1 <;> by_cases c : k = j <;>
     by_cases d : k = j + 1 <;>
-    simp [a, b, c, d, h1, h2, h3, h1.symm, h2.symm, h3.symm] <;> omega
+    simp [a, b, c, d, h1, h2, h3, h1.symm, h2.symm, h3.symm]
 
 /-- Crossings on the first `n + 1` strands don't change the other colours. -/
 theorem run_apply_of_gt (n : Nat) (w : List Crossing) (hw : ∀ c ∈ w, c.1 < n)

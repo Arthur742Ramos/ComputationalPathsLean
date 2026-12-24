@@ -34,6 +34,7 @@ noncomputable def tZero : TropicalSemiring := 0
 noncomputable def tOne : TropicalSemiring := 1
 
 /-- `TropicalSemiring` is a commutative semiring. -/
+@[instance_reducible]
 noncomputable def tropicalCommSemiring : CommSemiring TropicalSemiring := inferInstance
 
 @[simp] theorem untrop_tAdd (a b : TropicalSemiring) :

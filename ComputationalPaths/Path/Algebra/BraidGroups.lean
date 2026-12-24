@@ -180,7 +180,7 @@ noncomputable def burau {R : Type u} [CommRing R] (t : Rˣ) : BraidRep 2 (GL2 R)
     subst hi hj
     ext a b
     fin_cases a <;> fin_cases b <;>
-      simp [burau₁, burau₂] <;> ring)
+      simp [burau₁, burau₂])
 
 /-- The value of a word as a matrix. -/
 noncomputable def burauMatrix {R : Type u} [CommRing R] (t : Rˣ) (w : BraidWord 2) :

@@ -649,7 +649,7 @@ noncomputable def pentagon_route_certificate {M : MonoidalData A} (C : Coherence
 
 /-- `refl_right_certificate` for the one-step path of an assumed equality `h`.  It
 does not compare the two triangle routes. -/
-noncomputable def triangle_route_certificate {M : MonoidalData A} (C : CoherenceWitness A M)
+noncomputable def triangle_route_certificate {M : MonoidalData A} (_C : CoherenceWitness A M)
     (a b : A) (h : M.tensor a (M.tensor M.unit b) = M.tensor a b) :
     CoherencePathCertificate (A := A)
       (x := M.tensor a (M.tensor M.unit b))
@@ -790,7 +790,7 @@ noncomputable def hexagon_lhs {M : MonoidalData A} (C : CoherenceWitness A M)
 `BraidingLaws.IsSymmetric`. -/
 theorem symmetric_braid_proof {M : MonoidalData A} (B : BraidingData A M) (a b : A) :
     (Path.trans (B.braid a b) (B.braid b a)).proof = (Path.refl (M.tensor a b)).proof := by
-  simp [Path.trans, Path.refl]
+  simp
 
 /-- Two paths with the same ends carry the same proof, by proof irrelevance. -/
 theorem path_proof_unique {a b : A} (p q : Path a b) : p.proof = q.proof :=
@@ -858,7 +858,7 @@ theorem bifunctor_coherence {M : MonoidalData A} {a b c d : A}
 
 /-- The associator path at `a`, `b`, `c`; the paths `p`, `q`, `r` are not used. -/
 noncomputable def assoc_2cell {M : MonoidalData A} (C : CoherenceWitness A M)
-    {a b c d : A} (p : Path a b) (q : Path b c) (r : Path c d) :
+    {a b c d : A} (_p : Path a b) (_q : Path b c) (_r : Path c d) :
     Path (M.tensor (M.tensor a b) c) (M.tensor a (M.tensor b c)) :=
   C.assoc a b c
 
@@ -904,12 +904,12 @@ theorem symm_symm_proof {a b : A} (p : Path a b) :
 /-- A path followed by its inverse carries the proof `rfl`; its trace need not be empty. -/
 theorem trans_symm_proof {a b : A} (p : Path a b) :
     (Path.trans p (Path.symm p)).proof = rfl := by
-  simp [Path.trans, Path.symm]
+  simp
 
 /-- The inverse followed by the path carries the proof `rfl`; its trace need not be empty. -/
 theorem symm_trans_proof {a b : A} (p : Path a b) :
     (Path.trans (Path.symm p) p).proof = rfl := by
-  simp [Path.trans, Path.symm]
+  simp
 
 /-! ## 13. Loops
 

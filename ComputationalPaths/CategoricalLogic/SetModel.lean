@@ -44,7 +44,7 @@ def typeProducts : Products typeCat where
   pair := fun f g x => (f x, g x)
   pair_fst := fun _ _ => rfl
   pair_snd := fun _ _ => rfl
-  pair_ext := fun f g h1 h2 => funext fun x => Prod.ext (congrFun h1 x) (congrFun h2 x)
+  pair_ext := fun _f _g h1 h2 => funext fun x => Prod.ext (congrFun h1 x) (congrFun h2 x)
 
 /-- A monomorphism of types is injective. -/
 theorem injective_of_isMono {A B : Type} {m : A → B} (hm : IsMono (C := typeCat) m) {x y : A}

@@ -71,7 +71,7 @@ theorem coordinates_injective (hsign : Function.Injective (signedPrimitive S))
 
 /-- Finiteness is needed only at each fixed length, not for all words. -/
 theorem finite_length_fiber [Finite Step] (a b : A) (n : Nat) :
-    (setOf (fun w : Word S a b => w.length = n)).Finite := by
+    (Set.ofPred (fun w : Word S a b => w.length = n)).Finite := by
   let encode (p : {w : Word S a b // w.length = n}) : Fin n → SignedStep Step :=
     fun i => p.1.letters (Fin.cast p.2.symm i)
   have hi : Function.Injective encode := by

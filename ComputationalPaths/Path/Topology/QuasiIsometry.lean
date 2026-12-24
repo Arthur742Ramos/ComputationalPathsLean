@@ -71,10 +71,10 @@ noncomputable def id (M : MetricData X) : QuasiIsometricMap M M 1 0 where
   toFun := fun x => x
   upper_bound := by
     intro x₁ x₂
-    simp [Nat.one_mul]
+    simp
   lower_bound := by
     intro x₁ x₂
-    simp [Nat.one_mul]
+    simp
 
 /-- The identity map yields a computational path on points. -/
 noncomputable def id_path (M : MetricData X) (x : X) :
@@ -307,7 +307,7 @@ noncomputable def id (M : MetricData X) : LipschitzMap M M 1 where
   toFun := fun x => x
   lipschitz := by
     intro x₁ x₂
-    simp [Nat.one_mul]
+    simp
 
 /-- The composite of Lipschitz maps; the constants multiply. -/
 noncomputable def comp {Z : Type w} {MZ : MetricData Z} {L L' : Nat}

@@ -35,7 +35,7 @@ namespace ComputationalPaths
 namespace Path
 namespace MonoidalCoherence
 
-open Step
+open _root_.ComputationalPaths.Path.Step
 
 universe u
 

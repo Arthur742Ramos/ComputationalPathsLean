@@ -193,7 +193,7 @@ theorem key_preimage_edgeInterior (g : G) (i : Label) :
     key ⁻¹' edgeInterior g i =
       {r : Raw | r.1 = (g, i) ∧ 0 < (r.2 : ℝ) ∧ (r.2 : ℝ) < 1} := by
   ext r
-  simp only [Set.mem_preimage, edgeInterior, Set.mem_setOf_eq]
+  simp only [Set.mem_preimage, edgeInterior, Set.mem_ofPred_eq]
   unfold key
   split_ifs with h₀ h₁
   · simp [h₀]
@@ -232,7 +232,7 @@ theorem disjoint_translates (z : Tree) :
         exact mul_right_cancel (he.trans (one_mul v).symm)
       obtain ⟨z, ⟨y, hy, rfl⟩, hz⟩ := hmeet
       have hhy : h • y ∈ vertexNeighborhood (h * v) := by
-        simpa only [vertexNeighborhood, Set.mem_setOf_eq, distanceFrom_smul] using hy
+        simpa only [vertexNeighborhood, Set.mem_ofPred_eq, distanceFrom_smul] using hy
       exact Set.disjoint_left.mp (vertexNeighborhood_disjoint hv) hhy hz
   | inner g i t =>
       refine ⟨edgeInterior g i,

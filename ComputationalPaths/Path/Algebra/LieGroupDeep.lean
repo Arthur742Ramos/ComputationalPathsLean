@@ -721,7 +721,7 @@ theorem matrix_bracket_not_zero (scale : Matrix (Fin 2) (Fin 2) ℤ →
   have h' := (lieAlgPath_iff (L := Matrix (Fin 2) (Fin 2) ℤ) (scale := scale)
     (killing := fun _ _ => 0) (fun _ _ => rfl) (fun _ => rfl)).mp h
   exact absurd (congrFun (congrFun h' 0) 0) (by
-    simp [Ring.lie_def, Matrix.mul_apply, Matrix.vecMul])
+    simp [Ring.lie_def])
 
 end LieRing
 

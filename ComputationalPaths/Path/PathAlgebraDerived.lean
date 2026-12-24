@@ -252,7 +252,7 @@ theorem conjugate_refl (q : Path a a) : conjugate (refl a) q = q := by
 conjugating path has no steps. -/
 theorem conjugate_refl_inner_iff (p : Path a b) :
     conjugate p (refl b) = refl a ↔ p.steps = [] := by
-  simp [conjugate, trans_symm_eq_refl_iff]
+  simp [conjugate]
 
 /-- Conjugation is multiplicative on raw loops only when the conjugating path
 has no steps, because the inner `symm p` and `p` do not cancel in the trace. -/
@@ -265,7 +265,7 @@ theorem conjugate_mul_iff (p : Path a b) (q r : Path b b) :
     simp only [conjugate, length_trans, length_symm] at h'
     exact (length_eq_zero_iff p).mp (by omega)
   · intro h
-    simp [ext_steps, conjugate, trans, symm, h]
+    simp [conjugate, trans, symm, h]
 
 /-! ## Path algebra identities with ofEq -/
 

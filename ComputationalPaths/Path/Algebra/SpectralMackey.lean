@@ -232,7 +232,7 @@ theorem isPullback_of_injective {X Z : FiniteGSet.{u, v} G S} (f : FiniteGSetHom
     (hf : Function.Injective f.toFun) :
     IsPullback (GSetHom.id X.toGSet) (GSetHom.id X.toGSet) f f where
   comm := fun _ => rfl
-  unique := fun x y h => ⟨x, ⟨rfl, hf h⟩, fun _ hz => hz.1⟩
+  unique := fun x _y h => ⟨x, ⟨rfl, hf h⟩, fun _ hz => hz.1⟩
 
 /-- The pullback of two maps with disjoint images is empty. -/
 theorem isPullback_of_disjoint {X Y Z : FiniteGSet.{u, v} G S} (f : FiniteGSetHom X Z)
@@ -928,7 +928,7 @@ noncomputable instance k0Group : AddCommGroup (K0 S) where
 theorem toK0_add (x y : M) : toK0 S (S.mul x y) = toK0 S x + toK0 S y := toK0_mul S x y
 
 /-- An additive function on a monoid extends to the Grothendieck group. -/
-noncomputable def k0Lift {A : Type v} [AddCommGroup A] (φ : M → A) (h1 : φ S.one = 0)
+noncomputable def k0Lift {A : Type v} [AddCommGroup A] (φ : M → A) (_h1 : φ S.one = 0)
     (hm : ∀ x y, φ (S.mul x y) = φ x + φ y) : K0 S →+ A where
   toFun := Quot.lift (fun x => φ x.1 - φ x.2) (by
     rintro x y ⟨s, ⟨p⟩⟩

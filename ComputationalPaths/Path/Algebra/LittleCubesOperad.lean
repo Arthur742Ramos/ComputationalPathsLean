@@ -470,7 +470,7 @@ theorem placeLoops_outside {X : Pointed.{u}} {k : Nat} (c : EnSpace n k)
 /-- The `n`-fold loop made of the loops `xs` placed in the cubes of `c`. -/
 noncomputable def placeCubeLoops {X : Pointed.{u}} {k : Nat} (c : EnSpace n k)
     (xs : Fin k → CubeLoop n X) : CubeLoop n X :=
-  ⟨placeLoops c xs, fun q hq => placeLoops_outside c xs q fun i hi =>
+  ⟨placeLoops c xs, fun q hq => placeLoops_outside c xs q fun _i hi =>
     hq (inside_of_relativeTo _ q hi)⟩
 
 /-- The little `n`-cubes operad acts on `n`-fold loops: the loops are scaled and placed in the

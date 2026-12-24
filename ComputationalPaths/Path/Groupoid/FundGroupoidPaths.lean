@@ -143,7 +143,7 @@ structure NatTransPath (f g : A → B) where
 /-- Identity natural transformation. -/
 noncomputable def NatTransPath.idNat (f : A → B) : NatTransPath f f where
   component := fun x => Mor.id (f x)
-  naturality := fun m => (comp_id_right _).trans (comp_id_left _).symm
+  naturality := fun _m => (comp_id_right _).trans (comp_id_left _).symm
 
 /-- Vertical composition of natural transformations. -/
 noncomputable def NatTransPath.vcomp {f g h : A → B}

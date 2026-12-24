@@ -222,7 +222,7 @@ theorem edgeLabelled_identities (L : Type u) [Inhabited L] :
 
 /-- In a horn, the label of an edge does not depend on the face in which it is read. -/
 private theorem horn_label_lt {L : Type u} [Inhabited L] {n : Nat} {k : Fin (n + 2)}
-    (h : KanComplex.HornData (edgeLabelled L) n k) {a b : Nat} (hab : a < b)
+    (h : KanComplex.HornData (edgeLabelled L) n k) {a b : Nat} (_hab : a < b)
     (i j : Fin (n + 2)) (hi : i ≠ k) (hj : j ≠ k) (hij : i.val < j.val)
     (hai : a ≠ i.val) (hbi : b ≠ i.val) (haj : a ≠ j.val) (hbj : b ≠ j.val) :
     (h.faces i hi).1 (dropVertex i.val a) (dropVertex i.val b) =

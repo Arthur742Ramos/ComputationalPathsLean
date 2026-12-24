@@ -419,7 +419,7 @@ theorem no_symmetric_series (F : FormalGroupLaw ℤ (CommRingData.of ℤ)) :
     rw [hd, hG, hc]
     simp only [map_add, MvPowerSeries.coeff_X, MvPowerSeries.X_pow_eq,
       MvPowerSeries.monomial_mul_monomial, MvPowerSeries.coeff_monomial, he, e1, e2]
-    split_ifs <;> first | omega | simp_all
+    split_ifs <;> omega
   have h0 := G.law.zero_constantCoeff
   have aux₁ := MvPowerSeries.HasSubst.cons_subst_zero_left (0 : Fin 3) 1 2 h0
   have aux₂ := MvPowerSeries.HasSubst.cons_subst_zero_right (0 : Fin 3) 1 2 h0

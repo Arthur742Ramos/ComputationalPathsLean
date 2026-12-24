@@ -3964,6 +3964,7 @@ theorem pushoutEncodeQuot_decode_of_decodeAmalg_bijective
       hquot
 
 /-- Recover the full SVK encode/decode package from Prop-level bijectivity of decode. -/
+@[instance_reducible]
 noncomputable def hasPushoutSVKEncodeData_of_decodeAmalg_bijective
     (A : Type u) (B : Type u) (C : Type u) (f : C → A) (g : C → B) (c₀ : C)
     [HasGlueNaturalLoopRwEq (A := A) (B := B) (C := C) (f := f) (g := g) c₀]

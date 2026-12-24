@@ -33,7 +33,7 @@ private theorem isOpen_mapsTo_finite
   rw [show ⋂ i, {γ : C(I, X) | MapsTo γ (K i) (U i)} =
       ⋂ i ∈ S, {γ : C(I, X) | MapsTo γ (K i) (U i)} by simp [S]]
   exact (Set.toFinite S).isOpen_biInter fun i _ =>
-    ContinuousMap.isOpen_setOf_mapsTo (hK i) (hU i)
+    ContinuousMap.isOpen_setOfPred_mapsTo (hK i) (hU i)
 
 variable [LocallyPathConnectedSpace X]
 

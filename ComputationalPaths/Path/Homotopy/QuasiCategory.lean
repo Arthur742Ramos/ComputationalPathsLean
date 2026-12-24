@@ -107,7 +107,7 @@ noncomputable def compHorn (C : QuasiCategory) (f g : C.mor) (hfg : C.Composable
     have ei : i.val = 0 := by omega
     have ej : j.val = 2 := by omega
     have e2 : ¬ (2 : Nat) = 0 := by decide
-    simp only [ei, ej, e2, if_true, if_false]
+    simp only [ei, ej, e2]
     exact hfg.target_eq
 
 /-- The chosen inner horn filler used for composition. -/
@@ -186,9 +186,9 @@ theorem fill_three_one (α β γ : C.twoSimplex)
         have hcases : (i.val = 0 ∧ j.val = 2) ∨ (i.val = 0 ∧ j.val = 3) ∨
             (i.val = 2 ∧ j.val = 3) := by omega
         rcases hcases with ⟨ei, ej⟩ | ⟨ei, ej⟩ | ⟨ei, ej⟩
-        · simp only [ei, ej, e20, if_true, if_false]; exact h02
-        · simp only [ei, ej, e30, e32, if_true, if_false]; exact h03
-        · simp only [ei, ej, e20, e30, e32, if_true, if_false]; exact h23 }
+        · simp only [ei, ej, e20]; exact h02
+        · simp only [ei, ej, e30, e32]; exact h03
+        · simp only [ei, ej, e20, e30, e32]; exact h23 }
   have hk : InnerHorn 2 ⟨1, by omega⟩ := by constructor <;> decide
   let F := C.innerKan.fill 2 ⟨1, by omega⟩ hk horn
   exact ⟨F.simplex,
@@ -217,9 +217,9 @@ theorem fill_three_two (α β γ : C.twoSimplex)
         have hcases : (i.val = 0 ∧ j.val = 1) ∨ (i.val = 0 ∧ j.val = 3) ∨
             (i.val = 1 ∧ j.val = 3) := by omega
         rcases hcases with ⟨ei, ej⟩ | ⟨ei, ej⟩ | ⟨ei, ej⟩
-        · simp only [ei, ej, e10, if_true, if_false]; exact h01
-        · simp only [ei, ej, e30, e31, if_true, if_false]; exact h03
-        · simp only [ei, ej, e10, e30, e31, if_true, if_false]; exact h13 }
+        · simp only [ei, ej, e10]; exact h01
+        · simp only [ei, ej, e30, e31]; exact h03
+        · simp only [ei, ej, e10, e30, e31]; exact h13 }
   have hk : InnerHorn 2 ⟨2, by omega⟩ := by constructor <;> decide
   let F := C.innerKan.fill 2 ⟨2, by omega⟩ hk horn
   exact ⟨F.simplex,
