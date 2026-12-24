@@ -590,7 +590,7 @@ import ComputationalPaths.Path.Category.KanExtensionPaths
 import ComputationalPaths.Path.Category.LimitPaths
 import ComputationalPaths.Path.Category.LocalePaths
 import ComputationalPaths.Path.Category.MonadicPathDeep
--- import ComputationalPaths.Path.Category.MonoidalCoherenceDeep  -- circular: imports ComputationalPaths
+import ComputationalPaths.Path.Category.MonoidalCoherenceDeep
 -- import ComputationalPaths.Path.Category.MonoidalPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Category.NaturalTransformationPaths
 import ComputationalPaths.Path.Category.PathFunctor
@@ -619,7 +619,7 @@ import ComputationalPaths.Path.Computation.ConcurrencyPaths
 -- import ComputationalPaths.Path.Computation.CryptoPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Computation.DatabasePaths
 import ComputationalPaths.Path.Computation.DenotationalPaths
--- import ComputationalPaths.Path.Computation.EffectPaths  -- circular: imports ComputationalPaths
+import ComputationalPaths.Path.Computation.EffectPaths
 import ComputationalPaths.Path.Computation.EventStructurePaths
 -- import ComputationalPaths.Path.Computation.GamePaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Computation.GameTheoryPaths
