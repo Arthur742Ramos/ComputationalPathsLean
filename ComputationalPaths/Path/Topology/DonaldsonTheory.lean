@@ -7,10 +7,10 @@ the anti-self-duality equation, moduli spaces of instantons, Donaldson
 invariants, cobordism maps, and wall-crossing formulas via Path-valued
 structures.
 
-Every structural law is carried by a genuine computational path between
-*distinct* expressions (or a real arithmetic rewrite over `Nat`/`Int`), and
-the coherence layer uses non-decorative `RwEq` rewrites (inverse cancellation,
-associativity, double symmetry) rather than proof-irrelevance shortcuts.
+Structural laws are carried by computational paths between distinct
+expressions, and the coherence layer uses `RwEq` rewrites (inverse
+cancellation, associativity, double symmetry).  The virtual-dimension formula
+`8c₂ − 3(1 + b₂⁺)` gives the charge-shift path `virtualDim_charge_shift`.
 
 ## Mathematical Background
 
@@ -40,71 +40,6 @@ namespace Topology
 namespace DonaldsonTheory
 
 universe u v
-
-/-! ## Genuine computational-path primitives on dimension/energy data
-
-Dimensions, Chern numbers and energies recorded throughout this module live in
-`Nat` (topological charges/dimensions in `Int`).  The primitives below turn the
-*arithmetic* of that data into genuine computational paths: each is a real
-rewrite trace witnessed by an arithmetic law, never a `True` placeholder or a
-reflexive stub.  They assemble into multi-step `Path.trans` chains and
-non-decorative `RwEq` coherences over concrete data. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Nat` charge data. -/
-noncomputable def dAssoc (a b c : Nat) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Nat.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a`, a genuine single step. -/
-noncomputable def dComm (a b : Nat) : Path (a + b) (b + a) :=
-  Path.ofEq (Nat.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` by congruence in the right
-    argument — a genuine step over the opaque summands. -/
-noncomputable def dInner (a b c : Nat) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Nat.add_comm b c))
-
-/-- A genuine **two-step** `Nat` path: reassociate `(a + b) + c ⤳ a + (b + c)`,
-    then commute the inner pair `⤳ a + (c + b)`.  Trace length two. -/
-noncomputable def dTwoStep (a b c : Nat) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (dAssoc a b c) (dInner a b c)
-
-/-- The two-step `Nat` slice composed with its inverse cancels to the reflexive
-    path — a genuine `RwEq` (the `trans_symm` rule) on a length-two trace. -/
-noncomputable def dCancel (a b c : Nat) :
-    RwEq (Path.trans (dTwoStep a b c) (Path.symm (dTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (dTwoStep a b c)
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on `Int` charge data. -/
-noncomputable def iAssoc (a b c : Int) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Int.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on `Int`, a genuine single step. -/
-noncomputable def iComm (a b : Int) : Path (a + b) (b + a) :=
-  Path.ofEq (Int.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` over `Int` by congruence. -/
-noncomputable def iInner (a b c : Int) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Int.add_comm b c))
-
-/-- A genuine **two-step** `Int` slice path: reassociate then commute inner. -/
-noncomputable def iTwoStep (a b c : Int) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (iAssoc a b c) (iInner a b c)
-
-/-- The two-step `Int` slice cancels against its inverse — a non-decorative
-    `RwEq` on a length-two trace. -/
-noncomputable def iCancel (a b c : Int) :
-    RwEq (Path.trans (iTwoStep a b c) (Path.symm (iTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (iTwoStep a b c)
-
-/-- Associativity coherence relating the two bracketings of the `Int` slice with
-    a trailing reflexive step — a genuine use of the `trans_assoc` (`tt`) rule. -/
-noncomputable def iSlice_assoc (a b c : Int) :
-    RwEq
-      (Path.trans (Path.trans (iAssoc a b c) (iInner a b c)) (Path.refl (a + (c + b))))
-      (Path.trans (iAssoc a b c) (Path.trans (iInner a b c) (Path.refl (a + (c + b))))) :=
-  rweq_tt (iAssoc a b c) (iInner a b c) (Path.refl (a + (c + b)))
 
 /-! ## Gauge Groups and Principal Bundles -/
 
@@ -321,6 +256,12 @@ noncomputable def virtualDim_zero (b2p : Nat) :
     Path (virtualDimension b2p 0) (-(3 * (1 + ↑b2p))) :=
   Path.ofEq (by unfold virtualDimension; simp)
 
+/-- Raising the instanton number by one adds `8` to the virtual dimension:
+    `8(k + 1) − 3(1 + b₂⁺) ⤳ (8k − 3(1 + b₂⁺)) + 8`. -/
+noncomputable def virtualDim_charge_shift (b2p : Nat) (k : Int) :
+    Path (virtualDimension b2p (k + 1)) (virtualDimension b2p k + 8) :=
+  Path.ofEq (by unfold virtualDimension; omega)
+
 /-! ## Donaldson Invariants -/
 
 /-- A Donaldson invariant: a polynomial map on H₂(M). -/
@@ -498,13 +439,11 @@ noncomputable def trivial_energy_path {G : LieGroup.{u}} {M : FourManifold.{u}}
 
 /-! ## Moduli-dimension certificate
 
-A record carrying concrete `Nat`/`Int` moduli data together with genuine
-computational-path content: a real arithmetic normalization of the virtual
-dimension, a length-two `Int` `Path.trans` slice, and a non-decorative `RwEq`
-inverse-cancel coherence.  Instantiated at CONCRETE numbers below. -/
+A record carrying concrete moduli data and a path from the virtual-dimension
+formula to the recorded dimension.  The charge-shift path then computes the
+dimension one charge higher.  Instantiated at concrete numbers below. -/
 
-/-- Certificate that the virtual-dimension formula normalizes to a concrete
-    integer, packaged with a genuine two-step `Int` slice and its coherence. -/
+/-- Certificate that the virtual-dimension formula evaluates to `dimValue`. -/
 structure DonaldsonModuliCertificate where
   /-- The manifold's `b₂⁺`. -/
   b2plus : Nat
@@ -512,14 +451,15 @@ structure DonaldsonModuliCertificate where
   chern : Int
   /-- The concrete evaluated moduli dimension. -/
   dimValue : Int
-  /-- The virtual-dimension formula normalizes to `dimValue` — a genuine
-      arithmetic rewrite over `Int`. -/
+  /-- The virtual-dimension formula normalizes to `dimValue`. -/
   dimPath : Path (virtualDimension b2plus chern) dimValue
-  /-- A genuine two-step `Int` reassociation of a Chern-charge slice. -/
-  slicePath : Path ((chern + chern) + chern) (chern + (chern + chern))
-  /-- The slice reassociation cancels against its inverse (non-decorative). -/
-  sliceCancel : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((chern + chern) + chern))
+
+/-- One charge higher the dimension is `dimValue + 8`: the charge-shift law,
+    then `dimPath` under `· + 8`.  A two-step `Path.trans`. -/
+noncomputable def DonaldsonModuliCertificate.nextDimPath (c : DonaldsonModuliCertificate) :
+    Path (virtualDimension c.b2plus (c.chern + 1)) (c.dimValue + 8) :=
+  Path.trans (virtualDim_charge_shift c.b2plus c.chern)
+    (Path.congrArg (fun t => t + 8) c.dimPath)
 
 /-- The showcase certificate for `SU(2)` on a manifold with `b₂⁺ = 1` and
     instanton number `c₂ = 2`: virtual dimension `8·2 - 3·(1+1) = 10`. -/
@@ -528,11 +468,8 @@ noncomputable def donaldsonModuli_certificate : DonaldsonModuliCertificate where
   chern := 2
   dimValue := 10
   dimPath := Path.ofEq (by unfold virtualDimension; simp)
-  slicePath := iTwoStep 2 2 2
-  sliceCancel := rweq_cmpA_inv_right (iTwoStep 2 2 2)
 
-/-- The showcase moduli dimension computes to `10` — a genuine numeric fact
-    carried by the certificate, not a `True` placeholder. -/
+/-- The showcase moduli dimension computes to `10`. -/
 theorem donaldsonModuli_dimValue : donaldsonModuli_certificate.dimValue = 10 := rfl
 
 /-- The dimension normalization of the showcase certificate, packaged as a
@@ -541,14 +478,10 @@ noncomputable def donaldsonModuli_dimTrace :
     PathLawCertificate (virtualDimension 1 2) 10 :=
   PathLawCertificate.ofPath donaldsonModuli_certificate.dimPath
 
-/-- The concrete slice coherence of the showcase certificate, available as a
-    genuine `RwEq` on a length-two `Int` trace at the number `2`. -/
-noncomputable def donaldsonModuli_slice_coherence :
-    RwEq
-      (Path.trans donaldsonModuli_certificate.slicePath
-        (Path.symm donaldsonModuli_certificate.slicePath))
-      (Path.refl ((2 + 2) + 2 : Int)) :=
-  donaldsonModuli_certificate.sliceCancel
+/-- At instanton number `3` (one more than the showcase) the virtual dimension
+    is `18`, read off `nextDimPath`. -/
+theorem donaldsonModuli_next_dim : virtualDimension 1 (2 + 1) = 18 :=
+  donaldsonModuli_certificate.nextDimPath.toEq
 
 end DonaldsonTheory
 end Topology

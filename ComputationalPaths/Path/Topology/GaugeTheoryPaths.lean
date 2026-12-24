@@ -37,49 +37,6 @@ namespace GaugeTheoryPaths
 
 universe u v
 
-/-! ## 0. Genuine computational-path primitives
-
-The gauge-theoretic invariants recorded below (Chern numbers, Casson counts,
-Floer ranks, WRT values) live in `Int`, and the structure group multiplies in an
-abstract `GaugeGroup`.  The following primitives turn the *combinatorics* of that
-data into genuine computational paths: each is a real rewrite trace between
-DISTINCT expressions — associativity / commutativity of an `Int` sum, or a group
-law of the abstract structure group — never a `True` placeholder or a reflexive
-stub.  They are reused throughout the module to build multi-step `Path.trans`
-chains and non-decorative `RwEq` coherences. -/
-
-/-- Associativity rewrite `(a + b) + c ⤳ a + (b + c)` on integer gauge data. -/
-noncomputable def gAssoc (a b c : Int) : Path ((a + b) + c) (a + (b + c)) :=
-  Path.ofEq (Int.add_assoc a b c)
-
-/-- Commutativity rewrite `a + b ⤳ b + a` on integer gauge data. -/
-noncomputable def gComm (a b : Int) : Path (a + b) (b + a) :=
-  Path.ofEq (Int.add_comm a b)
-
-/-- Inner commutativity `a + (b + c) ⤳ a + (c + b)` by congruence in the right
-    argument — a genuine step over distinct sums. -/
-noncomputable def gInner (a b c : Int) : Path (a + (b + c)) (a + (c + b)) :=
-  Path.ofEq (_root_.congrArg (fun t => a + t) (Int.add_comm b c))
-
-/-- A genuine **two-step** integer path: reassociate `(a + b) + c ⤳ a + (b + c)`
-    then commute the inner pair `⤳ a + (c + b)`.  Its trace has length two. -/
-noncomputable def gTwoStep (a b c : Int) : Path ((a + b) + c) (a + (c + b)) :=
-  Path.trans (gAssoc a b c) (gInner a b c)
-
-/-- The two-step integer path cancels with its inverse — a non-decorative `RwEq`
-    on a length-two trace (the `trans_symm` rule of LND_EQ-TRS). -/
-noncomputable def gTwoStep_cancel (a b c : Int) :
-    RwEq (Path.trans (gTwoStep a b c) (Path.symm (gTwoStep a b c)))
-      (Path.refl ((a + b) + c)) :=
-  rweq_cmpA_inv_right (gTwoStep a b c)
-
-/-- Trans-associativity coherence (the `tt` rewrite) on any three composable
-    integer paths. -/
-noncomputable def gTriple_assoc {a b c d : Int}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
 /-! ## 1. Lie Groups and Lie Algebras -/
 
 /-- A compact Lie group for gauge theory. -/
@@ -720,12 +677,10 @@ noncomputable def floer_exact_triangle_exists (G : GaugeGroup)
       (tri.rank₁ + (tri.rank₃ + tri.rank₂)) :=
   tri.exact
 
-/-! ## 14. Genuine path certificates and concrete instances
+/-! ## 14. Concrete instances
 
-A record carrying concrete integer gauge data together with genuine
-computational-path content: a non-reflexive assembly path, a two-step
-`Path.trans`, and a non-decorative `RwEq` coherence — mirroring the Chern-number
-bookkeeping `c = c₀ + c₁ + c₂`. -/
+A principal `intGauge`-bundle over a point and the Chern–Pontryagin relation at
+explicit numbers. -/
 
 /-- A concrete principal `intGauge`-bundle over a point, realising the genuine
     structure-group certificates at the integers `5` and `2`. -/
@@ -739,48 +694,6 @@ noncomputable def pointBundle : PrincipalBundle intGauge where
   sampleH     := (2 : Int)
   action_free := PathLawCertificate.ofPath (grpOneMul intGauge (5 : Int))
   action_trans := PathLawCertificate.ofPath (grpAssoc intGauge (5 : Int) (2 : Int) (5 : Int))
-
-/-- Certificate that three Chern contributions `c₀ + c₁ + c₂` assemble into a
-    total with genuine trace-carrying evidence. -/
-structure ChernSliceCertificate where
-  /-- The three characteristic-number contributions to a fixed total. -/
-  c₀ : Int
-  c₁ : Int
-  c₂ : Int
-  /-- The assembled total (right-nested sum). -/
-  total : Int
-  /-- The total equals the left-nested slice, via a genuine associativity path. -/
-  total_eq : Path total ((c₀ + c₁) + c₂)
-  /-- A genuine two-step reassociation of the slice. -/
-  slicePath : Path ((c₀ + c₁) + c₂) (c₀ + (c₂ + c₁))
-  /-- The reassociation cancels with its inverse (non-decorative `RwEq`). -/
-  sliceCoh : RwEq (Path.trans slicePath (Path.symm slicePath))
-    (Path.refl ((c₀ + c₁) + c₂))
-
-/-- Build a Chern-slice certificate from three contributions. -/
-noncomputable def ChernSliceCertificate.ofContributions (a b c : Int) :
-    ChernSliceCertificate where
-  c₀ := a
-  c₁ := b
-  c₂ := c
-  total := a + (b + c)
-  total_eq := Path.symm (gAssoc a b c)
-  slicePath := gTwoStep a b c
-  sliceCoh := gTwoStep_cancel a b c
-
-/-- A concrete instance: an SU(2) instanton slice `1 + 8 + 3 = 12`. -/
-noncomputable def su2InstantonSlice : ChernSliceCertificate :=
-  ChernSliceCertificate.ofContributions 1 8 3
-
-/-- The concrete slice total computes to `12` (a genuine numeric fact carried by
-    the certificate, not a `True` placeholder). -/
-theorem su2InstantonSlice_total : su2InstantonSlice.total = 12 := by decide
-
-/-- The concrete slice coherence is a genuine non-decorative `RwEq`. -/
-noncomputable def su2InstantonSlice_coherence :
-    RwEq (Path.trans (gTwoStep 1 8 3) (Path.symm (gTwoStep 1 8 3)))
-      (Path.refl (((1 : Int) + 8) + 3)) :=
-  gTwoStep_cancel 1 8 3
 
 /-- The Chern–Pontryagin relation `p₁ = c₁² − 2c₂` for a bundle with `c₁ = 3,
     c₂ = 1`: `p₁ = 9 − 2 = 7`, realised as a genuine one-step integer path
