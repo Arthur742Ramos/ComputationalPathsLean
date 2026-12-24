@@ -1,10 +1,12 @@
 /-
 # Hodge Theory via Computational Paths
 
-This module formalizes Hodge theory using the computational paths framework.
-We define differential forms, the Hodge star operator, the Laplacian,
-harmonic forms, the Hodge decomposition, the Hodge–de Rham theorem,
-Kähler identities, and mixed Hodge structures.
+This module contains abstract Hodge-theoretic interfaces and degree bookkeeping
+for computational paths. The legacy degree certificates describe index
+arithmetic, not analytic identities on forms. `DifferentialComplex` and
+`HarmonicWitness` below instead require paths between actual form values.
+No analytic Hodge decomposition, Hodge–de Rham isomorphism, or Kähler identity
+is proved here.
 
 ## Mathematical Background
 
@@ -86,7 +88,8 @@ noncomputable def bettiTriple_assoc {a b c d : Nat}
 
 /-! ## Differential Forms -/
 
-/-- A graded vector space of differential forms on a manifold. -/
+/-- An abstract graded family of form spaces with a degree-raising operation.
+    Vector-space and analytic structure are not part of this interface. -/
 structure DifferentialForms where
   /-- Carrier type of the manifold. -/
   manifold : Type u
@@ -96,13 +99,51 @@ structure DifferentialForms where
   forms : Nat → Type u
   /-- Exterior derivative d : Ωᵖ → Ωᵖ⁺¹. -/
   extDeriv : (p : Nat) → forms p → forms (p + 1)
-  /-- `d² = 0`: consecutive exterior derivatives compose to zero.  Certified
-      through its **degree shadow** — `d` raises form-degree by one, so `d²` lands
-      in degree `p + 2`, reassembled as `2 + p` by a genuine `Nat` commutativity
-      rewrite.  Replaces a `True` stub; the vanishing of the composite form needs
-      the linear structure of `forms p`, which stays external. -/
+  /-- Legacy degree bookkeeping only: two applications of `extDeriv` have
+      degree `p + 1 + 1 = 2 + p`. This does not assert that the composite
+      vanishes. Use `DifferentialComplex.square_zero` for that assertion. -/
   d_squared : ∀ (p : Nat) (_ω : forms p),
-    PathLawCertificate (p + 1 + 1) (2 + p)  -- d(dω) = 0
+    PathLawCertificate (p + 1 + 1) (2 + p)
+
+/-- Form-level differential data. Unlike the legacy degree certificate, each
+    zero law compares actual values in a specified form space. The laws are
+    supplied as hypotheses; no analytic differential is constructed here. -/
+structure DifferentialComplex (Ω : DifferentialForms) where
+  zero : (p : Nat) → Ω.forms p
+  d_zero : ∀ p, Path (Ω.extDeriv p (zero p)) (zero (p + 1))
+  square_zero : ∀ p (ω : Ω.forms p),
+    Path (Ω.extDeriv (p + 1) (Ω.extDeriv p ω)) (zero (p + 1 + 1))
+
+/-- A genuinely closed form in a differential complex. -/
+def IsClosedForm (Ω : DifferentialForms) (C : DifferentialComplex Ω)
+    (p : Nat) (ω : Ω.forms p) : Prop :=
+  Nonempty (Path (Ω.extDeriv p ω) (C.zero (p + 1)))
+
+/-- A form in degree `p + 1` is exact when it is in the image of `d`.
+    The preceding degree is explicit, so this does not assert exactness in
+    degree zero under truncated natural-number subtraction. -/
+def IsExactForm (Ω : DifferentialForms) (p : Nat) (ω : Ω.forms (p + 1)) : Prop :=
+  ∃ η : Ω.forms p, Nonempty (Path (Ω.extDeriv p η) ω)
+
+/-- Every exact form in the image of the differential is closed. -/
+theorem exact_is_closed (Ω : DifferentialForms) (C : DifferentialComplex Ω)
+    (p : Nat) (ω : Ω.forms p) :
+    IsClosedForm Ω C (p + 1) (Ω.extDeriv p ω) :=
+  ⟨C.square_zero p ω⟩
+
+/-- A path-certified exact form is closed, including when the image is
+    presented by a separately specified, equal form. -/
+theorem isExactForm_isClosedForm (Ω : DifferentialForms) (C : DifferentialComplex Ω)
+    (p : Nat) (ω : Ω.forms (p + 1)) (h : IsExactForm Ω p ω) :
+    IsClosedForm Ω C (p + 1) ω := by
+  obtain ⟨η, ⟨e⟩⟩ := h
+  exact ⟨Path.trans (Path.symm (Path.congrArg (Ω.extDeriv (p + 1)) e))
+    (C.square_zero p η)⟩
+
+/-- The specified zero form is closed. -/
+theorem zero_isClosedForm (Ω : DifferentialForms) (C : DifferentialComplex Ω)
+    (p : Nat) : IsClosedForm Ω C p (C.zero p) :=
+  ⟨C.d_zero p⟩
 
 /-- The de Rham cohomology H^p_dR(M) = ker d / im d. -/
 structure DeRhamCohomology (Ω : DifferentialForms) where
@@ -181,17 +222,30 @@ structure HodgeLaplacian (Ω : DifferentialForms) where
 
 /-! ## Harmonic Forms -/
 
-/-- A harmonic p-form: one satisfying Δω = 0. -/
+/-- Legacy degree-only record; genuine harmonicity requires `HarmonicWitness`. -/
 structure HarmonicForm (Ω : DifferentialForms) (L : HodgeLaplacian Ω) where
   /-- Degree. -/
   degree : Nat
   /-- The form. -/
   form : Ω.forms degree
-  /-- Harmonicity `Δω = 0`, certified through the **eigenvalue-zero shadow**
-      `0 · degree ⤳ 0`: a harmonic form sits in the kernel of `Δ`, so its
-      Laplace eigenvalue vanishes in every degree.  A genuine `Nat` path (via
-      `Nat.zero_mul`), replacing a `True` stub. -/
+  /-- Legacy index-only certificate. It imposes no equation on `form` or on
+      `L.laplacian`; use `HarmonicWitness` for actual harmonicity. -/
   harmonic : Path (0 * degree) 0
+
+/-- Evidence that a specified form is in the kernel of the given operator.
+    This condition can fail even when all the legacy degree certificates hold. -/
+structure HarmonicWitness (Ω : DifferentialForms) (C : DifferentialComplex Ω)
+    (L : HodgeLaplacian Ω) (p : Nat) (ω : Ω.forms p) where
+  vanishes : Path (L.laplacian p ω) (C.zero p)
+
+/-- A form with nonzero Laplacian cannot carry a harmonic witness. -/
+theorem no_harmonicWitness_of_nonzero (Ω : DifferentialForms)
+    (C : DifferentialComplex Ω) (L : HodgeLaplacian Ω)
+    (p : Nat) (ω : Ω.forms p)
+    (h : L.laplacian p ω ≠ C.zero p) :
+    ¬ Nonempty (HarmonicWitness Ω C L p ω) := by
+  rintro ⟨w⟩
+  exact h w.vanishes.proof
 
 /-- The space of harmonic p-forms Hᵖ. -/
 structure HarmonicSpace (Ω : DifferentialForms) (L : HodgeLaplacian Ω) where
@@ -495,7 +549,7 @@ certificate is constructible (not vacuous) over concrete degree data — includi
 the hypothesis-carrying Lefschetz certificate. -/
 
 /-- `d²` degree certificate: `d` raises form-degree by two, `p + 1 + 1 ⤳ 2 + p`.
-    Genuine inhabitant of `DifferentialForms.d_squared`. -/
+    Inhabitant of the legacy degree field, not the form-level zero law. -/
 noncomputable def dSquared_degree_cert (p : Nat) :
     PathLawCertificate (p + 1 + 1) (2 + p) :=
   PathLawCertificate.ofPath (Path.ofEq (by omega))
@@ -526,6 +580,30 @@ noncomputable def lefschetz_degree_cert_3_1 :
     PathLawCertificate ((3 - 1) + 2 * 1) (3 + 1) :=
   lefschetz_degree_cert 3 1 (by decide)
 
+/-! ### Regression: degree consistency does not imply a differential complex
+
+These are abstract countermodels, not geometric spaces of forms. Both examples
+use the same constant Boolean family and the same index certificate. The zero differential admits a form-level square-zero witness;
+the identity differential does not, for any choice of zero. -/
+
+noncomputable def boolForms (d : Bool → Bool) : DifferentialForms where
+  manifold := Unit
+  dim := 0
+  forms := fun _ => Bool
+  extDeriv := fun _ => d
+  d_squared := fun p _ => dSquared_degree_cert p
+
+noncomputable def boolZeroDifferential : DifferentialComplex (boolForms (fun _ => false)) where
+  zero := fun _ => false
+  d_zero := fun _ => Path.refl false
+  square_zero := fun _ _ => Path.refl false
+
+theorem boolIdentity_not_differentialComplex :
+    ¬ Nonempty (DifferentialComplex (boolForms id)) := by
+  rintro ⟨C⟩
+  have ht : true = C.zero 2 := (C.square_zero 0 true).proof
+  have hf : false = C.zero 2 := (C.square_zero 0 false).proof
+  exact Bool.noConfusion (ht.trans hf.symm)
 
 end HodgeTheory
 end Topology
