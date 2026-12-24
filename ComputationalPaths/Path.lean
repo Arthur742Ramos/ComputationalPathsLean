@@ -570,7 +570,6 @@ import ComputationalPaths.Path.Algebra.TypeTheoreticFibDeep
 import ComputationalPaths.Path.Algebra.TypeTheoreticPathsDeep
 import ComputationalPaths.Path.Algebra.TypeTheorySyntaxDeep
 import ComputationalPaths.Path.Algebra.UnificationDeep
-import ComputationalPaths.Path.Algebra.UniversalAlgebraDeep
 import ComputationalPaths.Path.Algebra.ValuationPaths
 import ComputationalPaths.Path.Algebra.WeakOmegaCatDeep
 import ComputationalPaths.Path.Algebra.WittVectors

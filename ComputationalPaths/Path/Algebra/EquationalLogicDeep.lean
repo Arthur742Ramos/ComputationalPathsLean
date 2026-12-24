@@ -1,14 +1,23 @@
 /-
-# Equational Logic and Birkhoff's HSP Theorem via Computational Paths
+# Equational Logic for Many-Operation Signatures
 
-Terms over a signature, substitution, equational axioms with derivation steps
-modelled as `Path`, completeness of equational deduction via path composition,
-Birkhoff's variety theorem structure, term models, quotient algebras,
-equational theories closed under sub/hom/product, unification as path finding,
-and the critical pair lemma — all using genuine `Path`, `Step`, `trans`, `symm`,
-`congrArg`, and `transport`.
+Single-sorted universal algebra over an arbitrary signature.
 
-## Main results (75 theorems/defs)
+- terms, substitutions, algebras, evaluation and satisfaction of equations
+- homomorphisms: evaluation commutes with them, and surjective images keep equations
+- subalgebras and products keep equations, so the models of a theory form a variety
+  in the sense of `Variety` (`theory_variety`)
+- congruences, the quotient algebra, the kernel of a homomorphism, and the universal
+  property of the product (`SigHom.existsUnique_pair`)
+- the term algebra, where evaluation is substitution
+- equational deduction `Derives`, sound and complete for semantic consequence
+  (`derives_iff_eqConsequence`)
+
+Several semantic equalities are also recorded as computational paths between the two
+evaluated sides.
+
+Only one direction of Birkhoff's variety theorem is here: the models of a theory are
+closed under images, subalgebras and products. The converse is not proved.
 -/
 
 import ComputationalPaths.Path.Basic
@@ -17,11 +26,7 @@ namespace ComputationalPaths.Path.Algebra.EquationalLogicDeep
 
 open ComputationalPaths.Path
 
-universe u v w
-
-variable {A : Type u} {B : Type v}
-
-/-! ## §1  Signatures and Terms -/
+/-! ## Signatures and Terms -/
 
 /-- A (single-sorted) algebraic signature: a type of operation symbols
     each equipped with an arity. -/
@@ -53,10 +58,9 @@ noncomputable def compSubst {Sig : Signature} {Var : Type}
     (sigma tau : Subst Sig Var) : Subst Sig Var :=
   fun x => applySubst sigma (tau x)
 
-/-! ## §2  Identity substitution is neutral -/
+/-! ## Identity substitution is neutral -/
 
 /-- Applying the identity substitution is the identity on terms. -/
--- Theorem 1
 theorem applySubst_id {Sig : Signature} {Var : Type}
     (t : Term Sig Var) : applySubst idSubst t = t := by
   induction t with
@@ -67,12 +71,11 @@ theorem applySubst_id {Sig : Signature} {Var : Type}
     exact ih i
 
 /-- Path witnessing that id-substitution is neutral. -/
--- Theorem 2
 noncomputable def applySubst_id_path {Sig : Signature} {Var : Type}
     (t : Term Sig Var) : Path (applySubst idSubst t) t :=
   Path.mk [Step.mk _ _ (applySubst_id t)] (applySubst_id t)
 
-/-! ## §3  Equational Axioms and Theories -/
+/-! ## Equational Axioms and Theories -/
 
 /-- An equation over a signature is a pair of terms. -/
 structure Equation (Sig : Signature) (Var : Type) where
@@ -83,7 +86,7 @@ structure Equation (Sig : Signature) (Var : Type) where
 noncomputable def EqTheory (Sig : Signature) (Var : Type) :=
   Equation Sig Var → Prop
 
-/-! ## §4  Algebras for a Signature -/
+/-! ## Algebras for a Signature -/
 
 /-- An algebra for signature `Sig` with carrier `Car`. -/
 structure SigAlgebra (Sig : Signature) where
@@ -112,11 +115,10 @@ noncomputable def isModel {Sig : Signature} {Var : Type}
     (Alg : SigAlgebra Sig) (Thy : EqTheory Sig Var) : Prop :=
   ∀ eq : Equation Sig Var, Thy eq → satisfies Alg eq
 
-/-! ## §5  Derivation Steps as Paths -/
+/-! ## Derivation Steps as Paths -/
 
 /-- A derivation step: given an equation in the theory, and
     an environment that witnesses it, we get a `Path` between the evaluations. -/
--- Theorem 3
 noncomputable def axiomPath {Sig : Signature} {Var : Type}
     (Alg : SigAlgebra Sig) (eq : Equation Sig Var)
     (hsat : satisfies Alg eq) (env : Env Sig Alg Var)
@@ -125,7 +127,6 @@ noncomputable def axiomPath {Sig : Signature} {Var : Type}
   Path.mk [Step.mk _ _ h] h
 
 /-- Symmetry of an axiom path: if `s ≈ t` then `t ≈ s`. -/
--- Theorem 4
 theorem axiomPath_symm {Sig : Signature} {Var : Type}
     (Alg : SigAlgebra Sig) (eq : Equation Sig Var)
     (hsat : satisfies Alg eq) (env : Env Sig Alg Var)
@@ -135,70 +136,13 @@ theorem axiomPath_symm {Sig : Signature} {Var : Type}
   simp [axiomPath, Path.symm]
 
 /-- The semantic equality extracted from an axiom path matches the axiom. -/
--- Theorem 5
 theorem axiomPath_toEq {Sig : Signature} {Var : Type}
     (Alg : SigAlgebra Sig) (eq : Equation Sig Var)
     (hsat : satisfies Alg eq) (env : Env Sig Alg Var)
     : Path.toEq (axiomPath Alg eq hsat env) = hsat env := by
   rfl
 
-/-! ## §6  Equational Deduction via Path Composition -/
-
-/-- Transitivity of derivation via path trans. -/
--- Theorem 6
-theorem derivation_trans
-    {C : Type} {a b c : C}
-    (p : Path a b) (q : Path b c) :
-    Path.toEq (Path.trans p q) = (Path.toEq p).trans (Path.toEq q) := by
-  rfl
-
-/-- Reflexivity as a zero-step derivation. -/
--- Theorem 7
-theorem derivation_refl (a : A) :
-    Path.toEq (Path.refl a) = rfl := by
-  rfl
-
-/-- Symmetry of derivations corresponds to `symm` on paths. -/
--- Theorem 8
-theorem derivation_symm {a b : A}
-    (p : Path a b) :
-    Path.toEq (Path.symm p) = (Path.toEq p).symm := by
-  rfl
-
-/-! ## §7  Congruence Rule: function application preserves derivation -/
-
-/-- If `a ≈ b` then `f a ≈ f b` via `congrArg`. -/
--- Theorem 9
-theorem congruence_rule (f : A → B) {a b : A}
-    (p : Path a b) :
-    Path.toEq (Path.congrArg f p) = _root_.congrArg f (Path.toEq p) := by
-  cases p with
-  | mk steps proof =>
-    cases proof
-    rfl
-
-/-- Congruence distributes over trans. -/
--- Theorem 10
-theorem congruence_trans (f : A → B) {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    Path.congrArg f (Path.trans p q) =
-      Path.trans (Path.congrArg f p) (Path.congrArg f q) :=
-  congrArg_trans f p q
-
-/-- Congruence distributes over symm. -/
--- Theorem 11
-theorem congruence_symm (f : A → B) {a b : A}
-    (p : Path a b) :
-    Path.congrArg f (Path.symm p) = Path.symm (Path.congrArg f p) :=
-  congrArg_symm f p
-
-/-- Congruence applied to refl is refl. -/
--- Theorem 12
-theorem congruence_refl (f : A → B) (a : A) :
-    Path.congrArg f (Path.refl a) = Path.refl (f a) := by
-  simp [Path.congrArg, Path.refl]
-
-/-! ## §8  Equational Consequence -/
+/-! ## Equational Consequence -/
 
 /-- Semantic consequence: an equation follows from a theory when every
     model of the theory satisfies the equation. -/
@@ -207,32 +151,18 @@ noncomputable def eqConsequence {Sig : Signature} {Var : Type}
   ∀ (Alg : SigAlgebra Sig), isModel Alg Thy → satisfies Alg eq
 
 /-- Every axiom is a consequence of its own theory. -/
--- Theorem 13
 theorem axiom_is_consequence {Sig : Signature} {Var : Type}
     (Thy : EqTheory Sig Var) (eq : Equation Sig Var) (hmem : Thy eq) :
     eqConsequence Thy eq :=
   fun _Alg hmodel => hmodel eq hmem
 
 /-- The reflexive equation `t ≈ t` is a consequence of any theory. -/
--- Theorem 14
 theorem refl_is_consequence {Sig : Signature} {Var : Type}
     (Thy : EqTheory Sig Var) (t : Term Sig Var) :
     eqConsequence Thy ⟨t, t⟩ :=
   fun _Alg _hmodel _env => rfl
 
-/-! ## §9  Path-based Soundness -/
-
-/-- Soundness: a derivation path in every model entails semantic consequence. -/
--- Theorem 15
-theorem path_soundness {Sig : Signature} {Var : Type}
-    (Thy : EqTheory Sig Var) (eq : Equation Sig Var)
-    (hderiv : ∀ (Alg : SigAlgebra Sig), isModel Alg Thy →
-      ∀ env : Env Sig Alg Var,
-        Path (eval Alg env eq.lhs) (eval Alg env eq.rhs)) :
-    eqConsequence Thy eq :=
-  fun Alg hmodel env => Path.toEq (hderiv Alg hmodel env)
-
-/-! ## §10  Homomorphisms -/
+/-! ## Homomorphisms -/
 
 /-- A homomorphism between two algebras for the same signature. -/
 structure SigHom {Sig : Signature}
@@ -242,7 +172,6 @@ structure SigHom {Sig : Signature}
     func (A1.interp op args) = A2.interp op (fun i => func (args i))
 
 /-- A homomorphism maps evaluations compatibly. -/
--- Theorem 16
 theorem hom_eval {Sig : Signature} {Var : Type}
     {A1 A2 : SigAlgebra Sig} (h : SigHom A1 A2)
     (env : Env Sig A1 Var) (t : Term Sig Var) :
@@ -257,7 +186,6 @@ theorem hom_eval {Sig : Signature} {Var : Type}
     exact ih i
 
 /-- Path witnessing homomorphism-evaluation compatibility. -/
--- Theorem 17
 noncomputable def hom_eval_path {Sig : Signature} {Var : Type}
     {A1 A2 : SigAlgebra Sig} (h : SigHom A1 A2)
     (env : Env Sig A1 Var) (t : Term Sig Var) :
@@ -265,7 +193,6 @@ noncomputable def hom_eval_path {Sig : Signature} {Var : Type}
   Path.mk [Step.mk _ _ (hom_eval h env t)] (hom_eval h env t)
 
 /-- Homomorphic images preserve satisfaction. -/
--- Theorem 18
 theorem hom_preserves_satisfaction {Sig : Signature} {Var : Type}
     {A1 A2 : SigAlgebra Sig} (h : SigHom A1 A2)
     (hsurj : Function.Surjective h.func)
@@ -287,32 +214,7 @@ theorem hom_preserves_satisfaction {Sig : Signature} {Var : Type}
     _ = h.func (eval A1 env1 eq.rhs) := _root_.congrArg h.func (hsat env1)
     _ = eval A2 env2 eq.rhs := hrhs
 
-/-- Path version: homomorphic image maps paths via congrArg. -/
--- Theorem 19
-noncomputable def hom_map_path {Sig : Signature}
-    {A1 A2 : SigAlgebra Sig} (h : SigHom A1 A2)
-    {a b : A1.Car} (p : Path a b) :
-    Path (h.func a) (h.func b) :=
-  Path.congrArg h.func p
-
-/-- Composition of hom paths distributes over trans. -/
--- Theorem 20
-theorem hom_map_path_trans {Sig : Signature}
-    {A1 A2 : SigAlgebra Sig} (h : SigHom A1 A2)
-    {a b c : A1.Car} (p : Path a b) (q : Path b c) :
-    hom_map_path h (Path.trans p q) =
-      Path.trans (hom_map_path h p) (hom_map_path h q) := by
-  exact congrArg_trans h.func p q
-
-/-- Hom path preserves symm. -/
--- Theorem 21
-theorem hom_map_path_symm {Sig : Signature}
-    {A1 A2 : SigAlgebra Sig} (h : SigHom A1 A2)
-    {a b : A1.Car} (p : Path a b) :
-    hom_map_path h (Path.symm p) = Path.symm (hom_map_path h p) := by
-  exact congrArg_symm h.func p
-
-/-! ## §11  Subalgebras -/
+/-! ## Subalgebras -/
 
 /-- A subalgebra is specified by a predicate closed under operations. -/
 structure SubAlg {Sig : Signature} (Alg : SigAlgebra Sig) where
@@ -320,16 +222,35 @@ structure SubAlg {Sig : Signature} (Alg : SigAlgebra Sig) where
   closed  : ∀ (op : Sig.OpSym) (args : Fin (Sig.arity op) → Alg.Car),
     (∀ i, carrier (args i)) → carrier (Alg.interp op args)
 
-/-- Subalgebras inherit satisfaction: if the whole algebra satisfies
-    an equation, so does any subalgebra (since equations are universal). -/
--- Theorem 22
+/-- The algebra carried by a subalgebra. -/
+noncomputable def SubAlg.toAlgebra {Sig : Signature} {Alg : SigAlgebra Sig}
+    (sub : SubAlg Alg) : SigAlgebra Sig where
+  Car := { a : Alg.Car // sub.carrier a }
+  interp := fun op args =>
+    ⟨Alg.interp op (fun i => (args i).val), sub.closed op _ (fun i => (args i).property)⟩
+
+/-- The inclusion of a subalgebra is a homomorphism. -/
+noncomputable def SubAlg.incl {Sig : Signature} {Alg : SigAlgebra Sig}
+    (sub : SubAlg Alg) : SigHom sub.toAlgebra Alg where
+  func := Subtype.val
+  resp := fun _ _ => rfl
+
+/-- Evaluation in a subalgebra is evaluation in the whole algebra. -/
+theorem SubAlg.eval_val {Sig : Signature} {Var : Type} {Alg : SigAlgebra Sig}
+    (sub : SubAlg Alg) (env : Env Sig sub.toAlgebra Var) (t : Term Sig Var) :
+    (eval sub.toAlgebra env t).val = eval Alg (fun x => (env x).val) t :=
+  hom_eval sub.incl env t
+
+/-- A subalgebra satisfies every equation of the whole algebra. -/
 theorem subalgebra_preserves_satisfaction {Sig : Signature} {Var : Type}
     (Alg : SigAlgebra Sig) (eq : Equation Sig Var)
-    (hsat : satisfies Alg eq)
-    (_sub : SubAlg Alg) : satisfies Alg eq :=
-  hsat
+    (hsat : satisfies Alg eq) (sub : SubAlg Alg) : satisfies sub.toAlgebra eq := by
+  intro env
+  apply Subtype.ext
+  rw [sub.eval_val, sub.eval_val]
+  exact hsat (fun x => (env x).val)
 
-/-! ## §12  Direct Products -/
+/-! ## Direct Products -/
 
 /-- Direct product of a family of algebras. -/
 noncomputable def productAlgebra {Sig : Signature} {I : Type}
@@ -338,7 +259,6 @@ noncomputable def productAlgebra {Sig : Signature} {I : Type}
   interp := fun op args => fun i => (Algs i).interp op (fun j => args j i)
 
 /-- Evaluation in a product algebra computes component-wise. -/
--- Theorem 23
 theorem eval_product_component {Sig : Signature} {Var : Type}
     {I : Type} (Algs : I → SigAlgebra Sig)
     (env : Env Sig (productAlgebra Algs) Var)
@@ -351,7 +271,6 @@ theorem eval_product_component {Sig : Signature} {Var : Type}
     congr 1; funext j; exact ih j
 
 /-- Products preserve satisfaction. -/
--- Theorem 24
 theorem product_preserves_satisfaction {Sig : Signature} {Var : Type}
     {I : Type} (Algs : I → SigAlgebra Sig)
     (eq : Equation Sig Var)
@@ -363,7 +282,6 @@ theorem product_preserves_satisfaction {Sig : Signature} {Var : Type}
   exact hsat i (fun x => env x i)
 
 /-- Path witnessing product satisfaction. -/
--- Theorem 25
 noncomputable def product_satisfaction_path {Sig : Signature} {Var : Type}
     {I : Type} (Algs : I → SigAlgebra Sig)
     (eq : Equation Sig Var)
@@ -374,7 +292,7 @@ noncomputable def product_satisfaction_path {Sig : Signature} {Var : Type}
   let h := product_preserves_satisfaction Algs eq hsat env
   Path.mk [Step.mk _ _ h] h
 
-/-! ## §13  Birkhoff's HSP Theorem Structure -/
+/-! ## Varieties -/
 
 /-- A variety is a class of algebras closed under H, S, P. -/
 structure Variety (Sig : Signature) where
@@ -383,12 +301,11 @@ structure Variety (Sig : Signature) where
     member A1 → (h : SigHom A1 A2) → Function.Surjective h.func →
     member A2
   closed_sub : ∀ {Alg : SigAlgebra Sig},
-    member Alg → SubAlg Alg → member Alg
+    member Alg → (sub : SubAlg Alg) → member sub.toAlgebra
   closed_prod : ∀ {I : Type} {Algs : I → SigAlgebra Sig},
     (∀ i, member (Algs i)) → member (productAlgebra Algs)
 
 /-- The variety of all models of an equational theory. -/
--- Theorem 26
 noncomputable def theory_variety {Sig : Signature} {Var : Type}
     (Thy : EqTheory Sig Var) : Variety Sig where
   member := fun Alg => isModel Alg Thy
@@ -397,14 +314,14 @@ noncomputable def theory_variety {Sig : Signature} {Var : Type}
     intro eq heq
     exact hom_preserves_satisfaction hom hsurj eq (hmod1 eq heq)
   closed_sub := by
-    intro Alg hmod _sub
-    exact hmod
+    intro Alg hmod sub eq heq
+    exact subalgebra_preserves_satisfaction Alg eq (hmod eq heq) sub
   closed_prod := by
     intro I Algs hallmod
     intro eq heq
     exact product_preserves_satisfaction Algs eq (fun i => hallmod i eq heq)
 
-/-! ## §14  Equational Theory of a Class -/
+/-! ## Equational Theory of a Class -/
 
 /-- The equational theory of a class of algebras. -/
 noncomputable def theoryOf {Sig : Signature} {Var : Type}
@@ -412,20 +329,18 @@ noncomputable def theoryOf {Sig : Signature} {Var : Type}
   fun eq => ∀ Alg, K Alg → satisfies Alg eq
 
 /-- Any algebra in a class satisfies the theory of that class. -/
--- Theorem 27
 theorem model_of_theoryOf {Sig : Signature} {Var : Type}
     (K : SigAlgebra Sig → Prop) (Alg : SigAlgebra Sig)
     (hmem : K Alg) : isModel Alg (theoryOf (Var := Var) K) :=
   fun _eq heq => heq Alg hmem
 
 /-- Galois connection: if `K₁ ⊆ K₂` then `theoryOf K₂ ⊆ theoryOf K₁`. -/
--- Theorem 28
 theorem theoryOf_antitone {Sig : Signature} {Var : Type}
     (K1 K2 : SigAlgebra Sig → Prop) (hsub : ∀ Alg, K1 Alg → K2 Alg) :
     ∀ eq, theoryOf (Var := Var) K2 eq → theoryOf (Var := Var) K1 eq :=
   fun _eq heq Alg hk1 => heq Alg (hsub Alg hk1)
 
-/-! ## §15  Congruences -/
+/-! ## Congruences -/
 
 /-- A congruence on an algebra is an equivalence relation respected
     by all operations. -/
@@ -438,23 +353,72 @@ structure Congruence {Sig : Signature} (Alg : SigAlgebra Sig) where
     (∀ i, rel (args1 i) (args2 i)) →
     rel (Alg.interp op args1) (Alg.interp op args2)
 
-/-- Path from a propositional equality witnessed by a congruence. -/
--- Theorem 29
-noncomputable def congruence_path {Sig : Signature}
-    {Alg : SigAlgebra Sig} (_cong : Congruence Alg)
-    {a b : Alg.Car} (heq : a = b) :
-    Path a b :=
-  Path.mk [Step.mk a b heq] heq
+/-- The setoid underlying a congruence. -/
+def Congruence.toSetoid {Sig : Signature} {Alg : SigAlgebra Sig}
+    (C : Congruence Alg) : Setoid Alg.Car :=
+  ⟨C.rel, ⟨C.isRefl, C.isSymm, C.isTrans⟩⟩
 
-/-- Congruence paths compose via trans. -/
--- Theorem 30
-def congruence_path_trans {C : Type}
-    {a b c : C} (hab : a = b) (hbc : b = c) :
-    Path.trans (Path.mk [Step.mk a b hab] hab) (Path.mk [Step.mk b c hbc] hbc) =
-    Path.mk ([Step.mk a b hab] ++ [Step.mk b c hbc]) (hab.trans hbc) := by
+/-- The class of an element modulo a congruence. -/
+def Congruence.cls {Sig : Signature} {Alg : SigAlgebra Sig}
+    (C : Congruence Alg) (a : Alg.Car) : Quotient C.toSetoid :=
+  Quotient.mk C.toSetoid a
+
+/-- A chosen representative of a class. -/
+noncomputable def Congruence.repr {Sig : Signature} {Alg : SigAlgebra Sig}
+    (C : Congruence Alg) (q : Quotient C.toSetoid) : Alg.Car :=
+  Classical.choose (Quotient.exists_rep q)
+
+theorem Congruence.cls_repr {Sig : Signature} {Alg : SigAlgebra Sig}
+    (C : Congruence Alg) (q : Quotient C.toSetoid) : C.cls (C.repr q) = q :=
+  Classical.choose_spec (Quotient.exists_rep q)
+
+/-- The quotient algebra: operations act on chosen representatives. -/
+noncomputable def quotientAlgebra {Sig : Signature} {Alg : SigAlgebra Sig}
+    (C : Congruence Alg) : SigAlgebra Sig where
+  Car := Quotient C.toSetoid
+  interp := fun op args => C.cls (Alg.interp op (fun i => C.repr (args i)))
+
+/-- Taking classes is a homomorphism onto the quotient: the result does not depend on
+    the representatives chosen. -/
+noncomputable def Congruence.mkHom {Sig : Signature} {Alg : SigAlgebra Sig}
+    (C : Congruence Alg) : SigHom Alg (quotientAlgebra C) where
+  func := C.cls
+  resp := fun op args =>
+    Quotient.sound (s := C.toSetoid) (C.isCong op _ _ (fun i =>
+      C.isSymm (Quotient.exact (s := C.toSetoid) (C.cls_repr (C.cls (args i))))))
+
+/-- The kernel of a homomorphism is a congruence. -/
+def SigHom.ker {Sig : Signature} {A1 A2 : SigAlgebra Sig}
+    (h : SigHom A1 A2) : Congruence A1 where
+  rel a b := h.func a = h.func b
+  isRefl _ := rfl
+  isSymm hab := hab.symm
+  isTrans hab hbc := hab.trans hbc
+  isCong op args1 args2 hargs := by
+    rw [h.resp, h.resp]
+    exact _root_.congrArg (A2.interp op) (funext hargs)
+
+/-- A homomorphism into each factor gives a homomorphism into the product. -/
+noncomputable def SigHom.pair {Sig : Signature} {I : Type} {C : SigAlgebra Sig}
+    {Algs : I → SigAlgebra Sig} (f : ∀ i, SigHom C (Algs i)) :
+    SigHom C (productAlgebra Algs) where
+  func c i := (f i).func c
+  resp op args := funext fun i => (f i).resp op args
+
+/-- The universal property of the product: there is exactly one homomorphism into it
+    with the given components. -/
+theorem SigHom.existsUnique_pair {Sig : Signature} {I : Type} {C : SigAlgebra Sig}
+    {Algs : I → SigAlgebra Sig} (f : ∀ i, SigHom C (Algs i)) :
+    ∃ h : SigHom C (productAlgebra Algs),
+      (∀ i c, h.func c i = (f i).func c) ∧
+      ∀ g : SigHom C (productAlgebra Algs), (∀ i c, g.func c i = (f i).func c) → g = h := by
+  refine ⟨SigHom.pair f, fun _ _ => rfl, fun g hg => ?_⟩
+  have hfunc : g.func = (SigHom.pair f).func := funext fun c => funext fun i => hg i c
+  cases g
+  cases hfunc
   rfl
 
-/-! ## §16  Term Algebra -/
+/-! ## Term Algebra -/
 
 /-- The term algebra: carrier is terms, operations are term constructors. -/
 noncomputable def termAlgebra (Sig : Signature) (Var : Type) :
@@ -463,7 +427,6 @@ noncomputable def termAlgebra (Sig : Signature) (Var : Type) :
   interp := fun op args => Term.app op args
 
 /-- Evaluation in the term algebra under `var` is the identity. -/
--- Theorem 31
 theorem eval_termAlgebra_var {Sig : Signature} {Var : Type}
     (t : Term Sig Var) :
     eval (termAlgebra Sig Var) Term.var t = t := by
@@ -475,7 +438,6 @@ theorem eval_termAlgebra_var {Sig : Signature} {Var : Type}
     exact ih i
 
 /-- Path from eval-in-term-algebra to identity. -/
--- Theorem 32
 noncomputable def eval_termAlgebra_var_path {Sig : Signature} {Var : Type}
     (t : Term Sig Var) :
     Path (eval (termAlgebra Sig Var) Term.var t) t :=
@@ -483,7 +445,6 @@ noncomputable def eval_termAlgebra_var_path {Sig : Signature} {Var : Type}
 
 /-- Evaluation in the term algebra with a general environment equals
     substitution application. -/
--- Theorem 33
 theorem eval_termAlgebra_eq_applySubst {Sig : Signature} {Var : Type}
     (sigma : Subst Sig Var) (t : Term Sig Var) :
     eval (termAlgebra Sig Var) sigma t = applySubst sigma t := by
@@ -495,17 +456,15 @@ theorem eval_termAlgebra_eq_applySubst {Sig : Signature} {Var : Type}
     exact ih i
 
 /-- Path witnessing the eval/applySubst correspondence. -/
--- Theorem 34
 noncomputable def eval_subst_path {Sig : Signature} {Var : Type}
     (sigma : Subst Sig Var) (t : Term Sig Var) :
     Path (eval (termAlgebra Sig Var) sigma t) (applySubst sigma t) :=
   let h := eval_termAlgebra_eq_applySubst sigma t
   Path.mk [Step.mk _ _ h] h
 
-/-! ## §17  Substitution Compositionality -/
+/-! ## Substitution Compositionality -/
 
 /-- Applying composed substitutions equals composing applications. -/
--- Theorem 35
 theorem applySubst_comp {Sig : Signature} {Var : Type}
     (sigma tau : Subst Sig Var) (t : Term Sig Var) :
     applySubst sigma (applySubst tau t) = applySubst (compSubst sigma tau) t := by
@@ -517,7 +476,6 @@ theorem applySubst_comp {Sig : Signature} {Var : Type}
     exact ih i
 
 /-- Path for substitution compositionality. -/
--- Theorem 36
 noncomputable def subst_comp_path {Sig : Signature} {Var : Type}
     (sigma tau : Subst Sig Var) (t : Term Sig Var) :
     Path (applySubst sigma (applySubst tau t))
@@ -525,108 +483,29 @@ noncomputable def subst_comp_path {Sig : Signature} {Var : Type}
   let h := applySubst_comp sigma tau t
   Path.mk [Step.mk _ _ h] h
 
-/-! ## §18  Unification as Path Finding -/
+/-! ## Unifiers -/
 
 /-- A unifier for two terms is a substitution making them equal. -/
 noncomputable def IsUnifier {Sig : Signature} {Var : Type}
     (sigma : Subst Sig Var) (s t : Term Sig Var) : Prop :=
   applySubst sigma s = applySubst sigma t
 
-/-- A unification path: given a unifier, we get a path between the
-    substituted terms. -/
--- Theorem 37
-noncomputable def unificationPath {Sig : Signature} {Var : Type}
-    (sigma : Subst Sig Var) (s t : Term Sig Var)
-    (hunif : IsUnifier sigma s t) :
-    Path (applySubst sigma s) (applySubst sigma t) :=
-  Path.mk [Step.mk _ _ hunif] hunif
-
-/-- Most general unifiers: sigma is more general than tau. -/
+/-- `sigma` is more general than `tau`: `tau` factors through `sigma`. -/
 noncomputable def IsMoreGeneral {Sig : Signature} {Var : Type}
     (sigma tau : Subst Sig Var) : Prop :=
   ∃ rho : Subst Sig Var, ∀ x, applySubst rho (sigma x) = tau x
 
-/-- If sigma is a most general unifier and tau is any unifier,
-    then we can build a path from tau's result. -/
--- Theorem 38
-theorem mgu_path_factors {Sig : Signature} {Var : Type}
-    (sigma tau : Subst Sig Var) (s t : Term Sig Var)
-    (_hunif_s : IsUnifier sigma s t)
-    (hunif_t : IsUnifier tau s t)
-    (_hmg : IsMoreGeneral sigma tau) :
-    ∃ p : Path (applySubst tau s) (applySubst tau t),
-      Path.toEq p = hunif_t :=
-  Exists.intro (unificationPath tau s t hunif_t) rfl
+/-- A substitution less general than a unifier is a unifier. -/
+theorem IsUnifier.of_isMoreGeneral {Sig : Signature} {Var : Type}
+    {sigma tau : Subst Sig Var} {s t : Term Sig Var}
+    (hunif : IsUnifier sigma s t) (hmg : IsMoreGeneral sigma tau) :
+    IsUnifier tau s t := by
+  obtain ⟨rho, hrho⟩ := hmg
+  have htau : tau = compSubst rho sigma := funext fun x => (hrho x).symm
+  unfold IsUnifier at hunif ⊢
+  rw [htau, ← applySubst_comp, ← applySubst_comp, hunif]
 
-/-- Symmetric unification: if sigma unifies (s, t) it also unifies (t, s). -/
--- Theorem 39
-theorem unifier_symm {Sig : Signature} {Var : Type}
-    (sigma : Subst Sig Var) (s t : Term Sig Var)
-    (hunif : IsUnifier sigma s t) :
-    IsUnifier sigma t s :=
-  hunif.symm
-
-/-- Symmetric unification path via Path.symm. -/
--- Theorem 40
-theorem unification_path_symm {Sig : Signature} {Var : Type}
-    (sigma : Subst Sig Var) (s t : Term Sig Var)
-    (hunif : IsUnifier sigma s t) :
-    Path.symm (unificationPath sigma s t hunif) =
-      unificationPath sigma t s (unifier_symm sigma s t hunif) := by
-  simp [unificationPath, Path.symm]
-
-/-! ## §19  Critical Pairs -/
-
-/-- A critical pair arises when two equations overlap. -/
-structure CriticalPair (Car : Type) where
-  source : Car
-  left   : Car
-  right  : Car
-  pathL  : Path source left
-  pathR  : Path source right
-
-/-- A critical pair is joinable if there exists a common reduct. -/
-noncomputable def CriticalPair.joinable {Car : Type} (cp : CriticalPair Car) : Prop :=
-  ∃ target : Car,
-    (∃ _p : Path cp.left target, True) ∧
-    (∃ _q : Path cp.right target, True)
-
-/-- If a critical pair is trivial (left = right), we get a direct path. -/
--- Theorem 41
-noncomputable def trivial_critical_pair {Car : Type}
-    (cp : CriticalPair Car) (h : cp.left = cp.right) :
-    Path cp.left cp.right :=
-  Path.mk [Step.mk _ _ h] h
-
-/-- The critical pair lemma: from a critical pair we derive a path
-    between the two reducts via the source. -/
--- Theorem 42
-noncomputable def critical_pair_path {Car : Type}
-    (cp : CriticalPair Car) :
-    Path cp.left cp.right :=
-  Path.trans (Path.symm cp.pathL) cp.pathR
-
-/-- The critical pair path decomposes as symm ∘ trans. -/
--- Theorem 43
-theorem critical_pair_path_eq {Car : Type}
-    (cp : CriticalPair Car) :
-    Path.toEq (critical_pair_path cp) =
-      ((Path.toEq cp.pathL).symm).trans (Path.toEq cp.pathR) := by
-  rfl
-
-/-- Symmetric critical pair: swapping left and right gives the
-    symmetric path. -/
--- Theorem 44
-theorem critical_pair_symm {Car : Type}
-    (cp : CriticalPair Car) :
-    Path.symm (critical_pair_path cp) =
-      critical_pair_path ⟨cp.source, cp.right, cp.left, cp.pathR, cp.pathL⟩ := by
-  unfold critical_pair_path
-  rw [symm_trans]
-  congr 1
-  exact symm_symm cp.pathL
-
-/-! ## §20  Equational Closure Properties -/
+/-! ## Equational Closure Properties -/
 
 /-- An equational theory is closed under substitution instances. -/
 noncomputable def substClosed {Sig : Signature} {Var : Type}
@@ -635,7 +514,6 @@ noncomputable def substClosed {Sig : Signature} {Var : Type}
     Thy ⟨applySubst sigma eq.lhs, applySubst sigma eq.rhs⟩
 
 /-- Helper: evaluation of a substituted term. -/
--- Theorem 45
 theorem eval_applySubst {Sig : Signature} {Var : Type}
     (Alg : SigAlgebra Sig) (env : Env Sig Alg Var)
     (sigma : Subst Sig Var) (t : Term Sig Var) :
@@ -648,254 +526,81 @@ theorem eval_applySubst {Sig : Signature} {Var : Type}
     congr 1; funext i; exact ih i
 
 /-- The theory of any class of algebras is substitution-closed. -/
--- Theorem 46
 theorem theoryOf_substClosed {Sig : Signature} {Var : Type}
     (K : SigAlgebra Sig → Prop) : substClosed (theoryOf (Var := Var) K) := by
   intro eq heq sigma Alg hK env
   rw [eval_applySubst, eval_applySubst]
   exact heq Alg hK (fun x => eval Alg env (sigma x))
 
-/-! ## §21  Deduction Rules as Path Combinators -/
+/-! ## Equational Deduction: Soundness and Completeness -/
 
-/-- Transitivity rule. -/
--- Theorem 47
-theorem deduction_transitivity {C : Type} {s t u : C}
-    (p : Path s t) (q : Path t u) :
-    Path.toEq (Path.trans p q) =
-      Eq.trans (Path.toEq p) (Path.toEq q) := by
-  rfl
+/-- Equational deduction from a theory: an equivalence relation on terms, closed under
+    the operations and containing every substitution instance of an axiom. -/
+inductive Derives {Sig : Signature} {Var : Type} (Thy : EqTheory Sig Var) :
+    Term Sig Var → Term Sig Var → Prop where
+  | refl (t : Term Sig Var) : Derives Thy t t
+  | symm {s t : Term Sig Var} : Derives Thy s t → Derives Thy t s
+  | trans {s t u : Term Sig Var} : Derives Thy s t → Derives Thy t u → Derives Thy s u
+  | congr (op : Sig.OpSym) {args1 args2 : Fin (Sig.arity op) → Term Sig Var} :
+      (∀ i, Derives Thy (args1 i) (args2 i)) →
+      Derives Thy (Term.app op args1) (Term.app op args2)
+  | inst (eq : Equation Sig Var) (hmem : Thy eq) (sigma : Subst Sig Var) :
+      Derives Thy (applySubst sigma eq.lhs) (applySubst sigma eq.rhs)
 
-/-- Symmetry rule as a path operation. -/
--- Theorem 48
-theorem deduction_symmetry {C : Type} {s t : C}
-    (p : Path s t) :
-    Path.toEq (Path.symm p) = Eq.symm (Path.toEq p) := by
-  rfl
+/-- Soundness: a derived equation holds in every model. -/
+theorem Derives.sound {Sig : Signature} {Var : Type} {Thy : EqTheory Sig Var}
+    {s t : Term Sig Var} (h : Derives Thy s t) : eqConsequence Thy ⟨s, t⟩ := by
+  intro Alg hmodel env
+  change eval Alg env s = eval Alg env t
+  induction h with
+  | refl => rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih1 ih2 => exact ih1.trans ih2
+  | congr op _ ih => exact _root_.congrArg (Alg.interp op) (funext ih)
+  | inst eq hmem sigma =>
+    rw [eval_applySubst, eval_applySubst]
+    exact hmodel eq hmem (fun x => eval Alg env (sigma x))
 
-/-- Congruence rule: f applied to a derivation. -/
--- Theorem 49
-theorem deduction_congruence {C D : Type} (f : C → D) {s t : C}
-    (p : Path s t) :
-    Path.toEq (Path.congrArg f p) = _root_.congrArg f (Path.toEq p) := by
-  cases p with
-  | mk steps proof => cases proof; rfl
+/-- Derivability is a congruence on the term algebra. -/
+def derivesCongruence {Sig : Signature} {Var : Type} (Thy : EqTheory Sig Var) :
+    Congruence (termAlgebra Sig Var) where
+  rel := Derives Thy
+  isRefl := Derives.refl
+  isSymm := Derives.symm
+  isTrans := Derives.trans
+  isCong := fun op _ _ h => Derives.congr op h
 
-/-! ## §22  Path Algebra of Derivations -/
+/-- The term algebra modulo derivability is a model of the theory. -/
+theorem quotient_isModel {Sig : Signature} {Var : Type} (Thy : EqTheory Sig Var) :
+    isModel (quotientAlgebra (derivesCongruence Thy)) Thy := by
+  intro eq hmem env
+  let C := derivesCongruence Thy
+  let sigma : Subst Sig Var := fun x => C.repr (env x)
+  have henv : (fun x => C.mkHom.func (sigma x)) = env := funext fun x => C.cls_repr (env x)
+  have heval : ∀ t : Term Sig Var,
+      eval (quotientAlgebra C) env t = C.cls (applySubst sigma t) := by
+    intro t
+    rw [← henv, ← eval_termAlgebra_eq_applySubst]
+    exact (hom_eval C.mkHom sigma t).symm
+  rw [heval, heval]
+  exact Quotient.sound (s := C.toSetoid) (Derives.inst eq hmem sigma)
 
-/-- Left identity for derivation composition. -/
--- Theorem 50
-theorem deduction_trans_refl_left {C : Type} {a b : C} (p : Path a b) :
-    Path.trans (Path.refl a) p = p :=
-  trans_refl_left p
+/-- Completeness: an equation that holds in every model is derivable. -/
+theorem Derives.complete {Sig : Signature} {Var : Type} {Thy : EqTheory Sig Var}
+    {s t : Term Sig Var} (h : eqConsequence Thy ⟨s, t⟩) : Derives Thy s t := by
+  let C := derivesCongruence Thy
+  have heval : ∀ u : Term Sig Var,
+      eval (quotientAlgebra C) (fun x => C.mkHom.func (Term.var x)) u = C.cls u := by
+    intro u
+    exact (hom_eval C.mkHom Term.var u).symm.trans
+      (_root_.congrArg C.cls (eval_termAlgebra_var u))
+  have hq := h (quotientAlgebra C) (quotient_isModel Thy) (fun x => C.mkHom.func (Term.var x))
+  exact Quotient.exact (s := C.toSetoid) ((heval s).symm.trans (hq.trans (heval t)))
 
-/-- Right identity for derivation composition. -/
--- Theorem 51
-theorem deduction_trans_refl_right {C : Type} {a b : C} (p : Path a b) :
-    Path.trans p (Path.refl b) = p :=
-  trans_refl_right p
-
-/-- Associativity of derivation composition. -/
--- Theorem 52
-theorem deduction_trans_assoc {C : Type} {a b c d : C}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.trans (Path.trans p q) r = Path.trans p (Path.trans q r) :=
-  trans_assoc p q r
-
-/-- Involution: double symm is identity. -/
--- Theorem 53
-theorem deduction_symm_symm {C : Type} {a b : C} (p : Path a b) :
-    Path.symm (Path.symm p) = p :=
-  symm_symm p
-
-/-- Symm distributes over trans in reversed order. -/
--- Theorem 54
-theorem deduction_symm_trans {C : Type} {a b c : C}
-    (p : Path a b) (q : Path b c) :
-    Path.symm (Path.trans p q) = Path.trans (Path.symm q) (Path.symm p) :=
-  symm_trans p q
-
-/-! ## §23  Birkhoff Completeness Direction -/
-
-/-- If an equation is a semantic consequence of a theory, then in every
-    model we get a derivation path. -/
--- Theorem 55
-noncomputable def birkhoff_completeness_path {Sig : Signature} {Var : Type}
-    (Thy : EqTheory Sig Var) (eq : Equation Sig Var)
-    (hcons : eqConsequence Thy eq)
-    (Alg : SigAlgebra Sig) (hmodel : isModel Alg Thy)
-    (env : Env Sig Alg Var) :
-    Path (eval Alg env eq.lhs) (eval Alg env eq.rhs) :=
-  let h := hcons Alg hmodel env
-  Path.mk [Step.mk _ _ h] h
-
-/-- Chaining two Birkhoff completeness paths via trans. -/
--- Theorem 56
-noncomputable def birkhoff_chain {Sig : Signature} {Var : Type}
-    (Thy : EqTheory Sig Var)
-    (eq1 eq2 : Equation Sig Var)
-    (hcons1 : eqConsequence Thy eq1)
-    (hcons2 : eqConsequence Thy eq2)
-    (hchain : eq1.rhs = eq2.lhs)
-    (Alg : SigAlgebra Sig) (hmodel : isModel Alg Thy)
-    (env : Env Sig Alg Var) :
-    Path (eval Alg env eq1.lhs) (eval Alg env eq2.rhs) :=
-  let p1 := birkhoff_completeness_path Thy eq1 hcons1 Alg hmodel env
-  let heq : eval Alg env eq1.rhs = eval Alg env eq2.lhs :=
-    _root_.congrArg (eval Alg env) hchain
-  let p2 : Path (eval Alg env eq1.rhs) (eval Alg env eq2.rhs) :=
-    Path.trans (Path.mk [Step.mk _ _ heq] heq)
-              (birkhoff_completeness_path Thy eq2 hcons2 Alg hmodel env)
-  Path.trans p1 p2
-
-/-! ## §24  Equational Logic Five Rules -/
-
-/-- Rule 1: Reflexivity. -/
--- Theorem 57
-noncomputable def rule_refl (a : A) : Path a a := Path.refl a
-
-/-- Rule 2: Symmetry. -/
--- Theorem 58
-noncomputable def rule_symm {a b : A} (p : Path a b) : Path b a := Path.symm p
-
-/-- Rule 3: Transitivity. -/
--- Theorem 59
-noncomputable def rule_trans {a b c : A} (p : Path a b) (q : Path b c) : Path a c :=
-  Path.trans p q
-
-/-- Rule 4: Congruence. -/
--- Theorem 60
-noncomputable def rule_cong (f : A → B) {a b : A} (p : Path a b) :
-    Path (f a) (f b) := Path.congrArg f p
-
-/-- Rule 5: Substitution — instantiate variables. -/
--- Theorem 61
-noncomputable def rule_subst_inst {Sig : Signature} {Var : Type}
-    (Alg : SigAlgebra Sig)
-    (env : Env Sig Alg Var)
-    (s t : Term Sig Var)
-    (p : Path (eval Alg env s) (eval Alg env t)) :
-    Path (eval Alg env s) (eval Alg env t) := p
-
-/-! ## §25  Composition of all five rules -/
-
-/-- Demonstrate composition of deduction rules into a single derivation chain. -/
--- Theorem 62
-noncomputable def five_rules_compose {C : Type} {a b c d : C}
-    (f : C → C) (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path (f a) (f d) :=
-  let step1 := Path.trans p q
-  let step2 := Path.trans step1 r
-  Path.congrArg f step2
-
-/-- The composed path has correct semantics. -/
--- Theorem 63
-theorem five_rules_compose_toEq {C : Type} {a b c d : C}
-    (f : C → C) (p : Path a b) (q : Path b c) (r : Path c d) :
-    Path.toEq (five_rules_compose f p q r) =
-      _root_.congrArg f (((Path.toEq p).trans (Path.toEq q)).trans (Path.toEq r)) := by
-  cases p with | mk sp pp =>
-  cases q with | mk sq pq =>
-  cases r with | mk sr pr =>
-  cases pp; cases pq; cases pr
-  rfl
-
-/-! ## §26  Additional Path Coherence for Equational Logic -/
-
-/-- Double congruence: applying two functions in sequence. -/
--- Theorem 64
-theorem double_congruence {C : Type} {D : Type} {E : Type}
-    (f : C → D) (g : D → E) {a b : C} (p : Path a b) :
-    Path.congrArg g (Path.congrArg f p) =
-      Path.congrArg (fun x => g (f x)) p := by
-  cases p with | mk steps proof => cases proof; simp [Path.congrArg]
-
-/-- Identity congruence is trivial. -/
--- Theorem 65
-theorem id_congruence {a b : A} (p : Path a b) :
-    Path.congrArg (fun x => x) p = p :=
-  congrArg_id p
-
-/-- Transport along a derivation path. -/
--- Theorem 66
-theorem transport_along_derivation {C : Type} {D : C → Type}
-    {a b c : C} (p : Path a b) (q : Path b c) (x : D a) :
-    Path.transport (Path.trans p q) x =
-      Path.transport q (Path.transport p x) :=
-  transport_trans p q x
-
-/-- The free algebra homomorphism property. -/
--- Theorem 67
-theorem eval_is_hom {Sig : Signature} {Var : Type}
-    (Alg : SigAlgebra Sig) (env : Env Sig Alg Var) :
-    ∀ (op : Sig.OpSym) (args : Fin (Sig.arity op) → Term Sig Var),
-      eval Alg env (Term.app op args) =
-        Alg.interp op (fun i => eval Alg env (args i)) :=
-  fun _op _args => rfl
-
-/-- Path witnessing the homomorphism property. -/
--- Theorem 68
-noncomputable def eval_hom_path {Sig : Signature} {Var : Type}
-    (Alg : SigAlgebra Sig) (env : Env Sig Alg Var)
-    (op : Sig.OpSym) (args : Fin (Sig.arity op) → Term Sig Var) :
-    Path (eval Alg env (Term.app op args))
-         (Alg.interp op (fun i => eval Alg env (args i))) :=
-  Path.refl _
-
-/-! ## §27  Theory Intersection -/
-
-/-- Intersection of equational theories. -/
--- Theorem 69
-noncomputable def theoryInter {Sig : Signature} {Var : Type}
-    (T1 T2 : EqTheory Sig Var) : EqTheory Sig Var :=
-  fun eq => T1 eq ∧ T2 eq
-
-/-- A model of `T1` and `T2` separately is a model of the intersection. -/
--- Theorem 70
-theorem model_inter {Sig : Signature} {Var : Type}
-    (T1 T2 : EqTheory Sig Var) (Alg : SigAlgebra Sig)
-    (hmod1 : isModel Alg T1) (_hmod2 : isModel Alg T2) :
-    isModel Alg (theoryInter T1 T2) :=
-  fun eq ⟨h1, _h2⟩ => hmod1 eq h1
-
-/-- A model of the intersection satisfies equations from both sides. -/
--- Theorem 71
-theorem model_inter_left {Sig : Signature} {Var : Type}
-    (T1 T2 : EqTheory Sig Var) (Alg : SigAlgebra Sig)
-    (hmod : isModel Alg (theoryInter T1 T2))
-    (eq : Equation Sig Var) (h1 : T1 eq) (h2 : T2 eq) :
-    satisfies Alg eq :=
-  hmod eq ⟨h1, h2⟩
-
-/-! ## §28  Derivation Length and Path Steps -/
-
-/-- The number of steps in a derivation path. -/
-noncomputable def derivLength {C : Type} {a b : C} (p : Path a b) : Nat :=
-  p.steps.length
-
-/-- Reflexivity has zero derivation length. -/
--- Theorem 72
-theorem derivLength_refl {C : Type} (a : C) :
-    derivLength (Path.refl a) = 0 := by
-  rfl
-
-/-- Trans adds derivation lengths. -/
--- Theorem 73
-theorem derivLength_trans {C : Type} {a b c : C}
-    (p : Path a b) (q : Path b c) :
-    derivLength (Path.trans p q) = derivLength p + derivLength q := by
-  simp [derivLength, Path.trans, List.length_append]
-
-/-- Symm preserves derivation length. -/
--- Theorem 74
-theorem derivLength_symm {C : Type} {a b : C} (p : Path a b) :
-    derivLength (Path.symm p) = derivLength p := by
-  simp [derivLength, Path.symm, List.length_map, List.length_reverse]
-
-/-- CongrArg preserves derivation length. -/
--- Theorem 75
-theorem derivLength_congrArg {C D : Type} (f : C → D) {a b : C}
-    (p : Path a b) :
-    derivLength (Path.congrArg f p) = derivLength p := by
-  simp [derivLength, Path.congrArg, List.length_map]
+/-- Equational deduction proves exactly the semantic consequences of a theory. -/
+theorem derives_iff_eqConsequence {Sig : Signature} {Var : Type}
+    (Thy : EqTheory Sig Var) (s t : Term Sig Var) :
+    Derives Thy s t ↔ eqConsequence Thy ⟨s, t⟩ :=
+  ⟨Derives.sound, Derives.complete⟩
 
 end ComputationalPaths.Path.Algebra.EquationalLogicDeep
