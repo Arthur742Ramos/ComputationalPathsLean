@@ -1,36 +1,33 @@
 /-
-# Characteristic Numbers via Computational Paths
+# Chern numbers of complex surfaces
 
-This module formalizes characteristic numbers — numerical invariants obtained
-by evaluating characteristic classes on the fundamental class. We define
-Stiefel-Whitney numbers, Pontryagin numbers, Chern numbers, signatures, the
-Todd genus, and genera as multiplicative invariants. The signature theorem,
-the Riemann-Roch theorem and cobordism invariance are recorded as hypotheses.
-
-## Mathematical Background
-
-For a closed oriented n-manifold M with fundamental class [M] ∈ H_n(M; ℤ):
-- **Stiefel-Whitney numbers**: ⟨w_{i₁} ⋯ w_{iₖ}, [M]⟩ ∈ ℤ/2
-- **Pontryagin numbers**: ⟨p_{i₁} ⋯ p_{iₖ}, [M]⟩ ∈ ℤ (for 4k-manifolds)
-- **Chern numbers**: ⟨c_{i₁} ⋯ c_{iₖ}, [M]⟩ ∈ ℤ (for complex manifolds)
-- **Hirzebruch signature theorem**: σ(M) = ⟨L(p₁,…,pₖ), [M]⟩
-- **Todd genus**: Td(M) = ⟨td(c₁,…,cₖ), [M]⟩
-- **Genera**: ring homomorphisms Ω_* → R from the cobordism ring
+A complex surface is represented by its two Chern numbers `(c₁², c₂)`.  Noether's
+formula and the signature theorem are taken as the definition of a pair (Todd genus,
+signature) for these numbers; neither theorem is proved here, and no surfaces are
+constructed.  The Chern numbers of `CP²` are computed from binomial coefficients, and
+those of a product of two curves are given by the product formula.
 
 ## Main results
 
-- `SurfaceIndexTheorem.unique`: the Chern numbers of a complex surface determine its
-  Todd genus and its signature
+- `SurfaceIndexTheorem.unique`: the Chern numbers determine the Todd genus and the
+  signature
+- `SurfaceIndexTheorem.four_todd`: `4 χ = σ + c₂`
 - `projectivePlaneIndex`, `productOfCurvesIndex`: the values for `CP²` and for
   products of curves
+- `projectivePlane_ne_product`: `CP²` is not a product of curves by these numbers
 - `no_surface_nine_four`: some pairs of numbers are excluded by Noether's formula
-- `curveGenus`: a genus on products of curves
+- `curveGenus`: a multiplicative invariant of products of curves
+- `partitions_values`: the first partition numbers
+
+`Path/Homotopy/CobordismComputation.lean` derives the Todd genus of surfaces from curves
+and a normalization (`ToddGenus.surface_eq`, `ToddGenus.curves`), and proves that it
+agrees with `todd` of every `SurfaceIndexTheorem` (`ToddGenus.surface_eq_index`).
+Bordism itself is in `Path/Topology/Cobordism.lean`.
 
 ## References
 
 - Milnor-Stasheff, "Characteristic Classes"
 - Hirzebruch, "Topological Methods in Algebraic Geometry"
-- Stong, "Notes on Cobordism Theory"
 -/
 
 import ComputationalPaths.Path.Basic.Core
@@ -45,179 +42,36 @@ namespace CharacteristicNumbers
 
 universe u
 
-/-! ## Manifold with Fundamental Class -/
+/-! ## Partitions -/
 
-/-- A closed manifold equipped with a fundamental class. -/
-structure ManifoldWithFundClass (n : Nat) where
-  /-- Carrier type. -/
-  carrier : Type u
-  /-- Cohomology ring carrier. -/
-  cohomology : Nat → Type u
-  /-- Cup product. -/
-  cup : {p q : Nat} → cohomology p → cohomology q → cohomology (p + q)
-  /-- The fundamental class [M] ∈ H_n. -/
-  fundClass : cohomology n
-  /-- Evaluation pairing ⟨α, [M]⟩. -/
-  eval : cohomology n → Int
-
-/-- An orientation on a manifold with fundamental class. -/
-structure OrientedManifold.{u_1} (n : Nat) extends ManifoldWithFundClass.{u_1} n where
-  /-- Evaluation against the orientation-reversed fundamental class `-[M]`. -/
-  revEval : cohomology n → Int
-  /-- Reversing the orientation changes the sign of every characteristic number. -/
-  orient_eval : ∀ α : cohomology n, Path (revEval α) (-(eval α))
-
-/-- The two evaluations cancel. -/
-theorem OrientedManifold.eval_add_revEval {n : Nat} (M : OrientedManifold.{u} n)
-    (α : M.cohomology n) : M.eval α + M.revEval α = 0 := by
-  have h := (M.orient_eval α).toEq
-  omega
-
-/-! ## Stiefel-Whitney Numbers -/
-
-/-- Stiefel-Whitney classes for a manifold. -/
-structure SWClasses (n : Nat) (M : ManifoldWithFundClass n) where
-  /-- The i-th Stiefel-Whitney class w_i ∈ H^i(M; ℤ/2). -/
-  sw : (i : Nat) → M.cohomology i
-  /-- Numeric shadow of the `i`-th Stiefel–Whitney class evaluation. -/
-  swEval : Nat → Int
-  /-- `w₀ = 1`: the zeroth class is the unit — a genuine value-level `Int` path
-      `swEval 0 ⤳ 1`, replacing the old `True` placeholder. -/
-  sw_zero_is_unit : Path (swEval 0) 1
-  /-- `wᵢ = 0` for `i > n`: above the dimension the class vanishes — a genuine
-      value-level `Int` path `swEval i ⤳ 0`. -/
-  sw_vanish : ∀ i, i > n → Path (swEval i) 0
-
-/-- A partition of n (for specifying which characteristic numbers to evaluate). -/
+/-- A partition of `n`: positive parts in decreasing order with sum `n`.  The Chern
+numbers of a complex `n`-manifold are indexed by these. -/
 structure Partition (n : Nat) where
-  /-- Parts. -/
+  /-- The parts. -/
   parts : List Nat
-  /-- Parts sum to n. -/
+  /-- The parts sum to `n`. -/
   sum_eq : parts.sum = n
+  /-- Every part is positive. -/
+  pos : ∀ i ∈ parts, 0 < i
+  /-- The parts are listed in decreasing order. -/
+  sorted : parts.Pairwise (· ≥ ·)
 
-/-- Stiefel-Whitney numbers of a manifold. -/
-structure SWNumbers (n : Nat) (M : ManifoldWithFundClass n) where
-  /-- SW class data. -/
-  classes : SWClasses n M
-  /-- The SW number for a partition I of n: ⟨w_{i₁}⋯w_{iₖ}, [M]⟩ mod 2. -/
-  swNumber : Partition n → Fin 2
+/-- The number of partitions of `n` into parts of size at most `k`, given by the usual
+recursion.  That it counts the terms of `Partition n` is not proved here. -/
+def partitionsUpTo : Nat → Nat → Nat
+  | 0, _ => 1
+  | _ + 1, 0 => 0
+  | n + 1, k + 1 =>
+    partitionsUpTo (n + 1) k + if k ≤ n then partitionsUpTo (n - k) (k + 1) else 0
+termination_by n k => (n, k)
 
-/-- Two manifolds with the same Stiefel-Whitney numbers.  By a theorem of Thom, which is
-not proved here, cobordant manifolds are an example. -/
-structure SWCobordismInvariance.{u_1, u_2} (n : Nat) where
-  /-- Two manifolds with SW numbers. -/
-  m1 : ManifoldWithFundClass.{u_1} n
-  m2 : ManifoldWithFundClass.{u_2} n
-  sw1 : SWNumbers n m1
-  sw2 : SWNumbers n m2
-  /-- All Stiefel-Whitney numbers agree. -/
-  invariance : ∀ p : Partition n, sw1.swNumber p = sw2.swNumber p
+/-- The number of partitions of `n`. -/
+def partitions (n : Nat) : Nat := partitionsUpTo n n
 
-/-! ## Pontryagin Numbers -/
-
-/-- Pontryagin classes for a 4k-manifold. -/
-structure PontryaginClasses (k : Nat) (M : OrientedManifold (4 * k)) where
-  /-- The i-th Pontryagin class p_i ∈ H^{4i}(M; ℤ). -/
-  pont : (i : Nat) → M.cohomology (4 * i)
-  /-- Numeric shadow of the `i`-th Pontryagin class evaluation. -/
-  pontEval : Nat → Int
-  /-- `p₀ = 1`: a genuine value-level `Int` path `pontEval 0 ⤳ 1`. -/
-  pont_zero_is_unit : Path (pontEval 0) 1
-  /-- `pᵢ = 0` for `4i > 4k`: a genuine value-level `Int` vanishing path. -/
-  pont_vanish : ∀ i, 4 * i > 4 * k → Path (pontEval i) 0
-
-/-- Pontryagin numbers of an oriented 4k-manifold. -/
-structure PontryaginNumbers (k : Nat) (M : OrientedManifold (4 * k)) where
-  /-- Pontryagin class data. -/
-  classes : PontryaginClasses k M
-  /-- The Pontryagin number for a partition I of k: ⟨p_{i₁}⋯p_{iₖ}, [M]⟩ ∈ ℤ. -/
-  pontNumber : Partition k → Int
-
-/-- Two oriented manifolds with the same Pontryagin numbers.  Oriented cobordant manifolds
-are an example, which is not proved here. -/
-structure PontCobordismInvariance.{u_1, u_2} (k : Nat) where
-  /-- Two oriented manifolds. -/
-  m1 : OrientedManifold.{u_1} (4 * k)
-  m2 : OrientedManifold.{u_2} (4 * k)
-  pn1 : PontryaginNumbers k m1
-  pn2 : PontryaginNumbers k m2
-  /-- All Pontryagin numbers agree. -/
-  invariance : ∀ p : Partition k, pn1.pontNumber p = pn2.pontNumber p
-
-/-! ## Chern Numbers -/
-
-/-- A complex manifold of complex dimension n. -/
-structure ComplexManifold.{u_1} (n : Nat) extends OrientedManifold.{u_1} (2 * n)
-
-/-- Chern classes for a complex manifold. -/
-structure ChernClasses (n : Nat) (M : ComplexManifold n) where
-  /-- The i-th Chern class c_i ∈ H^{2i}(M; ℤ). -/
-  chern : (i : Nat) → M.cohomology (2 * i)
-  /-- Numeric shadow of the `i`-th Chern class evaluation. -/
-  chernEval : Nat → Int
-  /-- `c₀ = 1`: a genuine value-level `Int` path `chernEval 0 ⤳ 1`. -/
-  chern_zero_is_unit : Path (chernEval 0) 1
-  /-- `cᵢ = 0` for `i > n`: a genuine value-level `Int` vanishing path. -/
-  chern_vanish : ∀ i, i > n → Path (chernEval i) 0
-
-/-- Chern numbers of a complex manifold. -/
-structure ChernNumbers (n : Nat) (M : ComplexManifold n) where
-  /-- Chern class data. -/
-  classes : ChernClasses n M
-  /-- The Chern number for a partition I of n: ⟨c_{i₁}⋯c_{iₖ}, [M]⟩ ∈ ℤ. -/
-  chernNumber : Partition n → Int
-
-/-! ## Hirzebruch Signature Theorem -/
-
-/-- The signature of a 4k-manifold: σ(M) = #positive - #negative eigenvalues
-    of the intersection form on H^{2k}. -/
-structure SignatureData (k : Nat) (M : OrientedManifold (4 * k)) where
-  /-- The signature value. -/
-  signature : Int
-  /-- Positive eigenvalue count. -/
-  positive : Nat
-  /-- Negative eigenvalue count. -/
-  negative : Nat
-  /-- Signature = positive - negative. -/
-  sig_eq : signature = Int.ofNat positive - Int.ofNat negative
-
-/-- The L-polynomial evaluated on Pontryagin classes. -/
-structure LPolynomial (k : Nat) (M : OrientedManifold (4 * k)) where
-  /-- Pontryagin class data. -/
-  pontClasses : PontryaginClasses k M
-  /-- The L-genus: ⟨L(p₁,…,pₖ), [M]⟩. -/
-  lGenus : Int
-
-/-- The conclusion of the Hirzebruch signature theorem as data: a signature and an L-genus
-that agree.  The theorem is not proved here. -/
-structure HirzebruchSignature (k : Nat) (M : OrientedManifold (4 * k)) where
-  /-- Signature data. -/
-  sigData : SignatureData k M
-  /-- L-polynomial data. -/
-  lPoly : LPolynomial k M
-  /-- The equation σ(M) = ⟨L(p₁,…,pₖ), [M]⟩. -/
-  theorem_eq : Path sigData.signature lPoly.lGenus
-
-/-! ## Todd Genus and Hirzebruch-Riemann-Roch -/
-
-/-- The Todd class evaluated on a complex manifold. -/
-structure ToddGenus (n : Nat) (M : ComplexManifold n) where
-  /-- Chern class data. -/
-  chernData : ChernClasses n M
-  /-- The Todd genus: Td(M) = ⟨td(c₁,…,cₙ), [M]⟩. -/
-  toddValue : Int
-
-/-- The Hirzebruch-Riemann-Roch formula χ(M, E) = ⟨ch(E)·td(M), [M]⟩ as data.  It is not
-proved here. -/
-structure HirzebruchRiemannRoch (n : Nat) (M : ComplexManifold n) where
-  /-- Todd genus data. -/
-  todd : ToddGenus n M
-  /-- Euler characteristic of a holomorphic vector bundle. -/
-  eulerChar : Int
-  /-- The number ⟨ch(E)·td(M), [M]⟩. -/
-  chernChar : Int
-  /-- The HRR formula. -/
-  hrr_eq : Path eulerChar chernChar
+/-- The first values: `1, 1, 2, 3, 5, 7`. -/
+theorem partitions_values :
+    (List.range 6).map partitions = [1, 1, 2, 3, 5, 7] := by
+  simp [partitions, partitionsUpTo, List.range, List.range.loop]
 
 /-! ## Chern numbers of complex surfaces -/
 
@@ -232,7 +86,9 @@ structure HirzebruchRiemannRoch (n : Nat) (M : ComplexManifold n) where
 def SurfaceChernNumbers.p1 (S : SurfaceChernNumbers) : Int :=
   S.c1sq - 2 * S.c2
 
-/-- Riemann-Roch for a complex surface: Noether's formula and the signature theorem. -/
+/-- A pair of numbers, a Todd genus and a signature, satisfying Noether's formula and
+the signature theorem for the given Chern numbers.  The two formulas are assumed, not
+proved. -/
 structure SurfaceIndexTheorem (S : SurfaceChernNumbers) where
   /-- The Todd genus, the holomorphic Euler characteristic. -/
   todd : Int
@@ -268,13 +124,13 @@ def cpChern (n : Nat) (p : Partition n) : Int :=
 
 /-- The Chern numbers of the projective plane. -/
 def projectivePlane : SurfaceChernNumbers where
-  c1sq := cpChern 2 ⟨[1, 1], rfl⟩
-  c2 := cpChern 2 ⟨[2], rfl⟩
+  c1sq := cpChern 2 ⟨[1, 1], rfl, by decide, by decide⟩
+  c2 := cpChern 2 ⟨[2], rfl, by decide, by decide⟩
 
 /-- They are 9 and 3. -/
 theorem projectivePlane_values : projectivePlane = ⟨9, 3⟩ := by
-  have h1 : cpChern 2 ⟨[1, 1], rfl⟩ = 9 := by decide
-  have h2 : cpChern 2 ⟨[2], rfl⟩ = 3 := by decide
+  have h1 : cpChern 2 ⟨[1, 1], rfl, by decide, by decide⟩ = 9 := by decide
+  have h2 : cpChern 2 ⟨[2], rfl, by decide, by decide⟩ = 3 := by decide
   unfold projectivePlane
   rw [h1, h2]
 
@@ -317,9 +173,11 @@ theorem no_surface_nine_four : ¬ Nonempty (SurfaceIndexTheorem ⟨9, 4⟩) := b
   have h : 12 * I.todd = 13 := I.noether.toEq
   omega
 
-/-! ## Genera as Ring Homomorphisms -/
+/-! ## Multiplicative invariants -/
 
-/-- A genus on a class of manifolds that is closed under products. -/
+/-- A multiplicative invariant of a class of manifolds that is closed under products.
+A genus in the usual sense is also additive and vanishes on boundaries; neither is asked
+here. -/
 structure Genus where
   /-- The manifolds of each dimension. -/
   manifold : Nat → Type u
@@ -344,7 +202,7 @@ def CurveProduct.prod {m n : Nat} (M : CurveProduct m) (N : CurveProduct n) :
     CurveProduct (m + n) :=
   ⟨M.1 ++ N.1, by rw [List.length_append, M.2, N.2]⟩
 
-/-- A multiplicative invariant of curves gives a genus on products of curves. -/
+/-- An invariant of curves gives a multiplicative invariant of products of curves. -/
 noncomputable def curveGenus (φ : Nat → Int) : Genus.{0} where
   manifold := CurveProduct
   prod := CurveProduct.prod
@@ -367,7 +225,8 @@ noncomputable def toddCurveGenus_eq (g h : Nat) :
     show (([g, h] : List Nat).map (fun x : Nat => 1 - (x : Int))).prod = _
     simp [productOfCurvesIndex])
 
-/-- The sum of the genera of the factors is not multiplicative, so it isn't a genus. -/
+/-- The sum of the genera of the factors is not multiplicative, so it is not a
+multiplicative invariant. -/
 theorem sum_of_genera_not_multiplicative :
     ¬ ∀ (M N : CurveProduct 1), ((M.prod N).1.sum : Nat) = M.1.sum * N.1.sum := by
   intro h
