@@ -17,18 +17,22 @@ The build compares the two lists of names, so they cannot drift apart.
 
 ## What is proved and what is not
 
-The confluence discussion below is an informal analysis.  Confluence and
-termination are proved only for the **completed groupoid fragment** on abstract
-expressions, in `GroupoidConfluence.lean` (rules 1–8 and 73–77).  Neither is
-proved for all 77 rules.  Earlier versions of the system had a
-canonicalization rule, `canon`; it is not a constructor of `Step`.
+This file proves facts about the catalog (its numbering, its names and the number
+of rules in each category) and gives a few examples of overlapping rules.  The
+confluence discussion is an informal analysis.  Confluence and termination are
+proved only for the **completed groupoid fragment** on abstract expressions, in
+`GroupoidConfluence.lean` (rules 1–8 and 73–77).  Neither is proved for all
+77 rules on those expressions.  For `Path.Step` on raw paths both questions are
+settled: confluence holds (`ConfluenceProof.hasConfluenceProp`) and termination
+fails wherever there is a path (`QuotientPathInduction.step_not_wellFounded`).
+Earlier versions of the system had a canonicalization rule, `canon`;
+it is not a constructor of `Step`.
 
-## Strategy Overview
+## Rule groups
 
-### Modular Confluence Strategy
-
-The key insight is that the rule groups are largely **orthogonal** — their LHS
-patterns involve different head constructors and type formers.  Specifically:
+The patterns below are the patterns on expressions.  On `Path` itself `symm`,
+`trans` and the type-former operations are functions, not constructors, so a rule
+can apply to a path that is not written in the shape of its pattern.
 
 1. **Groupoid rules** (1–8): LHS heads are `symm(refl)`, `symm(symm _)`,
    `trans(refl, _)`, `trans(_, refl)`, `trans(p, symm p)`, `trans(symm p, p)`,
@@ -46,50 +50,36 @@ patterns involve different head constructors and type formers.  Specifically:
 5. **Function rules** (22–24): LHS heads involve `congrArg (· a) lamCongr`,
    `lamCongr`, specific to function types.
 
-6. **Transport rules** (25–32): LHS heads involve `stepChain` wrapped around
+6. **Dependent application** (25): `apd f (refl a)`.
+
+7. **Transport rules** (26–32): LHS heads involve `stepChain` wrapped around
    transport equalities.
 
-7. **Context rules** (33–48): LHS heads involve `Context.map`, `substLeft`,
+8. **Context rules** (33–48): LHS heads involve `Context.map`, `substLeft`,
    `substRight`.
 
-8. **Dep-context rules** (49–60): LHS heads involve `DepContext.map`,
+9. **Dep-context rules** (49–60): LHS heads involve `DepContext.map`,
    `DepContext.substLeft/Right`.
 
-9. **Bi-context / dep-bi-context rules** (61–68): LHS heads involve
-   `BiContext.mapLeft/Right/map2`, `DepBiContext.mapLeft/Right/map2`.
+10. **Bi-context / dep-bi-context rules** (61–68): LHS heads involve
+    `BiContext.mapLeft/Right/map2`, `DepBiContext.mapLeft/Right/map2`.
 
-10. **Map rules** (69–72): LHS heads involve `Path.mapLeft/Right`.
+11. **Map rules** (69–72): LHS heads involve `Path.mapLeft/Right`.
 
-11. **Structural rules** (73–77): `symm_congr`, `trans_congr_left`,
+12. **Structural rules** (73–77): `symm_congr`, `trans_congr_left`,
     `trans_congr_right` propagate steps into subterms, and `trans_cancel_left`,
     `trans_cancel_right` close the critical pairs between `trans_assoc` and the
     inverse laws.
 
-### Orthogonality Analysis
-
-Two rule groups overlap iff there exists a term that matches the LHS pattern of
-a rule from each group simultaneously.  The critical question:
-
-- **Groupoid ↔ Product**: Can a term be both `symm(prodMk p q)` and match
-  `symm_symm`?  Only if `prodMk p q = symm _`.  These are different `Path`
-  constructors ⇒ **NO OVERLAP** on base rules.  However, `prod_mk_symm` has
-  LHS `symm(prodMk p q)` and `symm_congr` can lift any step under `symm` —
-  this is a congruence-vs-base overlap (see below).
-
-- **Groupoid ↔ Sigma**: Same argument.  `sigma_mk_symm` has LHS
-  `symm(sigmaMk p q)` which is a different pattern from groupoid `symm` rules.
-
-- **Groupoid ↔ Context**: `context_map_symm` has LHS `symm(C.map p)`.
-  Again disjoint from `symm_refl`, `symm_symm`.
-
-- **Product ↔ Sigma ↔ Sum ↔ Function**: Different `Path` constructors at root ⇒
-  **FULLY ORTHOGONAL**.
-
-- **Structural congruence ↔ Everything**: `symm_congr`, `trans_congr_left`,
-  `trans_congr_right` can overlap with ANY rule whose LHS has `symm`, `trans`
-  at the root.  This is the primary source of critical pairs.
+The groups use different labels.  That is no proof that their rules don't
+overlap: `prodMk` and `lamCongr` are defined functions, so one path can match
+rules from two groups (see the examples after the catalog).
 
 ### Critical Pair Categories
+
+A mark ✓ below refers to the groupoid rules, whose critical pairs are proved
+joinable in `CriticalPairEnum.lean` (all 48 families, on expressions) and, for
+some of them on paths, in `ConfluenceProof.lean`.  The other joins are informal.
 
 #### Category I: Structural Congruence vs. Base Rules
 
@@ -97,20 +87,20 @@ When a rule has LHS `symm(pattern)` or `trans(pattern, _)`, structural
 congruence can also apply.  These pairs are:
 
   - `symm_congr` vs `symm_refl`: LHS `symm(refl)`.
-    Step inside: `symm_congr` does nothing (refl has no sub-steps).
-    Base rule: `symm_refl` fires.  ⇒ No real overlap (congruence needs a
-    sub-step, `refl` has no redex).
+    On expressions `refl` has no redex, so there is no overlap.  For `Path` this
+    fails: `trans refl refl` is `refl`, so `trans_refl_left` is a step from
+    `refl` to itself.
 
   - `symm_congr` vs `symm_symm`: LHS `symm(symm p)` where `p` has a redex.
     Left: `symm(symm p) →[symm_congr] symm(symm p')` then `→[symm_symm] p'`.
     Right: `symm(symm p) →[symm_symm] p` then `→ p'`.
     Join: `p'`. ✓
 
-  - `trans_congr_left` vs `trans_refl_left`: LHS `trans(refl, q)` where `q`
-    has redex.  But `trans_congr_left` requires a step in the LEFT component,
-    and `refl` has no redex ⇒ no real overlap.
+  - `trans_congr_left` vs `trans_refl_left`: LHS `trans(refl, q)`.
+    `trans_congr_left` requires a step in the left component, and the expression
+    `refl` has no redex, so there is no overlap on expressions.
 
-  - `trans_congr_right` vs `trans_refl_right`: Same — `refl` in right has no redex.
+  - `trans_congr_right` vs `trans_refl_right`: the same for a `refl` on the right.
 
   - `trans_congr_left` vs `trans_assoc`: LHS `trans(trans(p,q), r)` where
     `trans(p,q)` has a redex (via `trans_congr_left` or `trans_congr_right`).
@@ -122,10 +112,9 @@ congruence can also apply.  These pairs are:
 #### Category II: Overlapping Groupoid Rules
 
   - `trans_symm` vs `trans_congr_right` at `trans(p, symm p)`:
-    If `symm p` has a redex (via `symm_congr`), we get
-    `trans(p, symm p')` vs `refl`.
-    This requires careful handling — need `trans_symm` to still apply
-    after the subterm step.
+    If `p` steps to `p'`, then `symm_congr` gives `trans(p, symm p')` vs `refl`.
+    Join: step the left `p` as well, then apply `trans_symm` to
+    `trans(p', symm p')`. ✓
 
   - `trans_assoc` vs `trans_symm`/`symm_trans`:
     Pattern `trans(trans(p, symm(p)), q)`:
@@ -135,21 +124,20 @@ congruence can also apply.  These pairs are:
     Without rules 76 and 77 this pair does not join; see
     `NewmanLemma.critical_pair_not_joinable` for a proved instance.
 
-  - `symm_trans_congr` vs `symm_symm`:
-    Pattern `symm(trans(symm(p), q))`:
-    Not directly overlapping (different sub-pattern structure).
+  - `symm_trans_congr` vs `symm_symm`: the two patterns, `symm(trans _ _)` and
+    `symm(symm _)`, don't match the same expression at the root.
 
 #### Category III: Congruence vs. Type-Specific Rules
 
   - `context_congr` vs `context_map_symm`: LHS `symm(C.map p)`.
     Left: `context_congr` propagates step in `p`.
     Right: `context_map_symm` pushes `symm` inside.
-    Join: apply the complementary rule to each result. ✓
+    Join: apply the complementary rule to each result (informal).
 
   - `context_subst_left_beta` vs `context_subst_right_beta`:
-    Pattern `trans(r, C.map p)` matches `context_subst_left_beta`.
+    Pattern `trans(r, C.map q)` matches `context_subst_left_beta`.
     Pattern `trans(C.map p, t)` matches `context_subst_right_beta`.
-    These have disjoint LHS patterns (context arg in different position).
+    Both match `trans(C.map p, C.map q)`.  Joinability is not proved here.
 
 ### Weight Function for Groupoid Fragment
 
@@ -168,11 +156,11 @@ Only step 1 is proved.  The others are a plan.
 
 1. **Groupoid fragment**: with the two cancellation rules it is terminating and
    confluent, by `cstep_termination` and `confluence` in
-   `GroupoidConfluence.lean`. ✓
+   `GroupoidConfluence.lean`.
 
-2. **Type-specific rules**: Each group (Prod, Σ, Sum, Π) is orthogonal to
-   the others.  They interact with groupoid rules mainly through structural
-   congruence.  Joinability of those pairs is not proved here.
+2. **Type-specific rules** (Prod, Σ, Sum, Π): their overlaps with each other
+   and with the groupoid rules are not analysed completely, and joinability of
+   those pairs is not proved here.
 
 3. **Context/substitution rules**: More complex.  The substitution rules
    (`substLeft`, `substRight`) create associativity-like critical pairs
@@ -181,16 +169,17 @@ Only step 1 is proved.  The others are a plan.
    - `context_subst_left_beta` vs `trans_assoc`
    The associativity/cancellation rules (35–48) are meant to handle these.
 
-4. **Transport rules**: These use `stepChain` on the RHS, making them
-   essentially one-way simplifications. They don't create critical pairs
-   with groupoid rules because their LHS involves `stepChain(...)` which
-   is not `symm`, `trans`, etc.
+4. **Transport rules**: these rewrite a `stepChain`.  Their overlaps with the
+   other rules are not analysed here.
 
 ### Status
 
 - The completed groupoid core is proved terminating and confluent.
-- Termination and confluence of all 77 rules are open.  The main difficulty is
-  the substitution/context rules.
+- For the 77 patterns read as rules on abstract expressions, termination and
+  confluence are open.  The main difficulty is the substitution/context rules.
+- For `Path.Step` on raw paths, confluence is proved
+  (`ConfluenceProof.hasConfluenceProp`) and termination is false
+  (`QuotientPathInduction.step_not_wellFounded`).
 
 ## References
 
@@ -200,8 +189,6 @@ Only step 1 is proved.  The others are a plan.
 -/
 
 import ComputationalPaths.Path.Rewrite.Step
-import ComputationalPaths.Path.Rewrite.ConfluenceProof
-import ComputationalPaths.Path.Rewrite.TerminationBridge
 import Lean.Elab.Command
 
 namespace ComputationalPaths.Path.Rewrite.StepClassification
@@ -281,7 +268,7 @@ def allRules : List RuleInfo := [
   , category := .simplification, group := .groupoid
   , lhsToRhs := "symm(refl a) ▷ refl a"
   , lhsHead := "symm"
-  , criticalPairsWith := ["symm_congr"]
+  , criticalPairsWith := ["symm_congr", "lam_congr_symm"]
   },
   { number := 2, name := "symm_symm"
   , category := .simplification, group := .groupoid
@@ -319,7 +306,7 @@ def allRules : List RuleInfo := [
   , category := .distribution, group := .groupoid
   , lhsToRhs := "symm(trans(p, q)) ▷ trans(symm q, symm p)"
   , lhsHead := "symm"
-  , criticalPairsWith := ["symm_congr", "symm_symm"]
+  , criticalPairsWith := ["symm_congr", "symm_symm", "prod_mk_symm"]
   },
   { number := 8, name := "trans_assoc"
   , category := .reorientation, group := .groupoid
@@ -368,7 +355,7 @@ def allRules : List RuleInfo := [
   , category := .distribution, group := .product
   , lhsToRhs := "symm(prodMk(p, q)) ▷ prodMk(symm p, symm q)"
   , lhsHead := "symm"
-  , criticalPairsWith := ["symm_congr"]
+  , criticalPairsWith := ["symm_congr", "symm_trans_congr"]
   },
   { number := 15, name := "prod_map_congrArg"
   , category := .distribution, group := .product
@@ -440,7 +427,7 @@ def allRules : List RuleInfo := [
   , category := .distribution, group := .function
   , lhsToRhs := "symm(lamCongr p) ▷ lamCongr(fun x => symm(p x))"
   , lhsHead := "symm"
-  , criticalPairsWith := ["symm_congr"]
+  , criticalPairsWith := ["symm_congr", "symm_refl"]
   },
 
   -- ═══════════════════════════════════════════════════════════════
@@ -532,7 +519,7 @@ def allRules : List RuleInfo := [
   , lhsToRhs := "trans(r, C.map p) ▷ substLeft C r p"
   , lhsHead := "trans"
   , criticalPairsWith := ["trans_assoc", "trans_congr_left", "trans_congr_right",
-                           "trans_refl_left", "symm_trans"]
+                           "trans_refl_left", "symm_trans", "context_subst_right_beta"]
   },
   { number := 38, name := "context_subst_left_of_right"
   , category := .simplification, group := .context
@@ -551,7 +538,7 @@ def allRules : List RuleInfo := [
   , lhsToRhs := "trans(C.map p, t) ▷ substRight C p t"
   , lhsHead := "trans"
   , criticalPairsWith := ["trans_assoc", "trans_congr_left", "trans_congr_right",
-                           "trans_refl_right", "trans_symm"]
+                           "trans_refl_right", "trans_symm", "context_subst_left_beta"]
   },
   { number := 41, name := "context_subst_right_assoc"
   , category := .reorientation, group := .context
@@ -843,541 +830,90 @@ def totalRules : Nat := allRules.length
 theorem totalRules_eq : totalRules = 77 := rfl
 
 /-- Rules by category. -/
-noncomputable def simplificationRules : List RuleInfo :=
+def simplificationRules : List RuleInfo :=
   allRules.filter (·.category == .simplification)
 
-noncomputable def reorientationRules : List RuleInfo :=
+def reorientationRules : List RuleInfo :=
   allRules.filter (·.category == .reorientation)
 
-noncomputable def congruenceRules : List RuleInfo :=
+def congruenceRules : List RuleInfo :=
   allRules.filter (·.category == .congruence)
 
-noncomputable def distributionRules : List RuleInfo :=
+def distributionRules : List RuleInfo :=
   allRules.filter (·.category == .distribution)
 
+/-- The rules that are classified as type-specific.  There are none: the type-former
+rules are classified by what they do, and `RuleInfo.group` records the type former. -/
+def typeSpecificRules : List RuleInfo :=
+  allRules.filter (·.category == .typeSpecific)
+
+theorem simplificationRules_length : simplificationRules.length = 47 := by decide
+
+theorem reorientationRules_length : reorientationRules.length = 7 := by decide
+
+theorem congruenceRules_length : congruenceRules.length = 15 := by decide
+
+theorem distributionRules_length : distributionRules.length = 8 := by decide
+
+theorem typeSpecificRules_length : typeSpecificRules.length = 0 := by decide
+
+/-- The five categories have 77 rules together. -/
+theorem category_counts_sum :
+    simplificationRules.length + reorientationRules.length + congruenceRules.length +
+      distributionRules.length + typeSpecificRules.length = totalRules := by
+  decide
+
 /-!
-## Layered Orthogonality and Critical-Pair Joinability Certificates
+## Overlapping rules
+
+Each pair of examples below gives two steps from the same path.
 -/
+
+noncomputable section Overlaps
 
 universe u
 
-/-- Modular layers used in the confluence plan. -/
-inductive RewriteTier where
-  | groupoidCore
-  | typeSpecific
-  | transport
-  | contextual
-  | congruencePropagation
-  deriving DecidableEq, Repr
-
-/-- Rule groups attached to each modular layer. -/
-noncomputable def tierGroups : RewriteTier → List RuleGroup
-  | .groupoidCore => [.groupoid, .structural]
-  | .typeSpecific => [.product, .sigma, .sum, .function, .depApp]
-  | .transport => [.transport]
-  | .contextual => [.context, .depContext]
-  | .congruencePropagation => [.biContext, .mapLR]
-
-/-- Layer orthogonality means the group assignments have no overlap. -/
-noncomputable def TierOrthogonal (t₁ t₂ : RewriteTier) : Prop :=
-  ∀ g : RuleGroup, g ∈ tierGroups t₁ → g ∉ tierGroups t₂
-
-theorem tier_groupoid_typespecific_orthogonal :
-    TierOrthogonal .groupoidCore .typeSpecific := by
-  intro g hg; simp [tierGroups] at hg ⊢; rcases hg with rfl | rfl <;> decide
-
-theorem tier_groupoid_transport_orthogonal :
-    TierOrthogonal .groupoidCore .transport := by
-  intro g hg; simp [tierGroups] at hg ⊢; rcases hg with rfl | rfl <;> decide
-
-theorem tier_typespecific_transport_orthogonal :
-    TierOrthogonal .typeSpecific .transport := by
-  intro g hg; simp [tierGroups] at hg ⊢; rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide
-
-theorem tier_typespecific_contextual_orthogonal :
-    TierOrthogonal .typeSpecific .contextual := by
-  intro g hg; simp [tierGroups] at hg ⊢; rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide
-
-theorem tier_transport_contextual_orthogonal :
-    TierOrthogonal .transport .contextual := by
-  intro g hg; simp [tierGroups] at hg ⊢; rcases hg with rfl <;> decide
-
-theorem tier_contextual_congruence_orthogonal :
-    TierOrthogonal .contextual .congruencePropagation := by
-  intro g hg; simp [tierGroups] at hg ⊢; rcases hg with rfl | rfl <;> decide
-
-theorem tier_groupoid_contextual_orthogonal :
-    TierOrthogonal .groupoidCore .contextual := by
-  intro g hg; simp [tierGroups] at hg ⊢; rcases hg with rfl | rfl <;> decide
-
-theorem tier_groupoid_congruence_orthogonal :
-    TierOrthogonal .groupoidCore .congruencePropagation := by
-  intro g hg; simp [tierGroups] at hg ⊢; rcases hg with rfl | rfl <;> decide
-
-theorem tier_typespecific_congruence_orthogonal :
-    TierOrthogonal .typeSpecific .congruencePropagation := by
-  intro g hg; simp [tierGroups] at hg ⊢; rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide
-
-theorem tier_transport_congruence_orthogonal :
-    TierOrthogonal .transport .congruencePropagation := by
-  intro g hg; simp [tierGroups] at hg ⊢; rcases hg with rfl <;> decide
-
-/-- Consolidated orthogonality certificate for the modular layering. -/
-noncomputable def tierOrthogonalityCertificate : Prop :=
-  TierOrthogonal .groupoidCore .typeSpecific ∧
-  TierOrthogonal .groupoidCore .transport ∧
-  TierOrthogonal .groupoidCore .contextual ∧
-  TierOrthogonal .groupoidCore .congruencePropagation ∧
-  TierOrthogonal .typeSpecific .transport ∧
-  TierOrthogonal .typeSpecific .contextual ∧
-  TierOrthogonal .typeSpecific .congruencePropagation ∧
-  TierOrthogonal .transport .contextual ∧
-  TierOrthogonal .transport .congruencePropagation ∧
-  TierOrthogonal .contextual .congruencePropagation
-
-theorem tier_orthogonality_certificate :
-    tierOrthogonalityCertificate := by
-  exact ⟨tier_groupoid_typespecific_orthogonal,
-    tier_groupoid_transport_orthogonal,
-    tier_groupoid_contextual_orthogonal,
-    tier_groupoid_congruence_orthogonal,
-    tier_typespecific_transport_orthogonal,
-    tier_typespecific_contextual_orthogonal,
-    tier_typespecific_congruence_orthogonal,
-    tier_transport_contextual_orthogonal,
-    tier_transport_congruence_orthogonal,
-    tier_contextual_congruence_orthogonal⟩
-
-theorem tier_pairwise_orthogonal :
-    ∀ t₁ t₂ : RewriteTier, t₁ ≠ t₂ → TierOrthogonal t₁ t₂ := by
-  intro t₁ t₂ hne
-  cases t₁ <;> cases t₂
-  · cases hne rfl
-  · -- groupoidCore vs typeSpecific
-    exact tier_groupoid_typespecific_orthogonal
-  · -- groupoidCore vs transport
-    exact tier_groupoid_transport_orthogonal
-  · -- groupoidCore vs contextual
-    exact tier_groupoid_contextual_orthogonal
-  · -- groupoidCore vs congruencePropagation
-    exact tier_groupoid_congruence_orthogonal
-  · -- typeSpecific vs groupoidCore
-    intro g hg; simp [tierGroups] at hg ⊢
-    rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide
-  · cases hne rfl
-  · -- typeSpecific vs transport
-    exact tier_typespecific_transport_orthogonal
-  · -- typeSpecific vs contextual
-    exact tier_typespecific_contextual_orthogonal
-  · -- typeSpecific vs congruencePropagation
-    exact tier_typespecific_congruence_orthogonal
-  · -- transport vs groupoidCore
-    intro g hg; simp [tierGroups] at hg ⊢
-    rcases hg with rfl <;> decide
-  · -- transport vs typeSpecific
-    intro g hg; simp [tierGroups] at hg ⊢
-    rcases hg with rfl <;> decide
-  · cases hne rfl
-  · -- transport vs contextual
-    exact tier_transport_contextual_orthogonal
-  · -- transport vs congruencePropagation
-    exact tier_transport_congruence_orthogonal
-  · -- contextual vs groupoidCore
-    intro g hg; simp [tierGroups] at hg ⊢
-    rcases hg with rfl | rfl <;> decide
-  · -- contextual vs typeSpecific
-    intro g hg; simp [tierGroups] at hg ⊢
-    rcases hg with rfl | rfl <;> decide
-  · -- contextual vs transport
-    intro g hg; simp [tierGroups] at hg ⊢
-    rcases hg with rfl | rfl <;> decide
-  · cases hne rfl
-  · -- contextual vs congruencePropagation
-    exact tier_contextual_congruence_orthogonal
-  · -- congruencePropagation vs groupoidCore
-    intro g hg; simp [tierGroups] at hg ⊢
-    rcases hg with rfl | rfl <;> decide
-  · -- congruencePropagation vs typeSpecific
-    intro g hg; simp [tierGroups] at hg ⊢
-    rcases hg with rfl | rfl <;> decide
-  · -- congruencePropagation vs transport
-    intro g hg; simp [tierGroups] at hg ⊢
-    rcases hg with rfl | rfl <;> decide
-  · -- congruencePropagation vs contextual
-    intro g hg; simp [tierGroups] at hg ⊢
-    rcases hg with rfl | rfl <;> decide
-  · cases hne rfl
-
-theorem tier_pairwise_orthogonal_symm :
-    ∀ t₁ t₂ : RewriteTier, t₁ ≠ t₂ → TierOrthogonal t₂ t₁ := by
-  intro t₁ t₂ hne
-  exact tier_pairwise_orthogonal t₂ t₁ (fun h => hne h.symm)
-
-theorem tier_pairwise_disjoint :
-    ∀ t₁ t₂ : RewriteTier, t₁ ≠ t₂ →
-      ∀ g : RuleGroup, g ∈ tierGroups t₁ → g ∈ tierGroups t₂ → False := by
-  intro t₁ t₂ hne g hg₁ hg₂
-  exact (tier_pairwise_orthogonal t₁ t₂ hne g hg₁) hg₂
-
-theorem tier_pairwise_disjoint_symm :
-    ∀ t₁ t₂ : RewriteTier, t₁ ≠ t₂ →
-      ∀ g : RuleGroup, g ∈ tierGroups t₂ → g ∈ tierGroups t₁ → False := by
-  intro t₁ t₂ hne
-  exact tier_pairwise_disjoint t₂ t₁ (fun h => hne h.symm)
-
-theorem tier_group_membership_conflict :
-    ∀ {t₁ t₂ : RewriteTier} {g : RuleGroup},
-      t₁ ≠ t₂ → g ∈ tierGroups t₁ → g ∉ tierGroups t₂ := by
-  intro t₁ t₂ g hne hg
-  exact tier_pairwise_orthogonal t₁ t₂ hne g hg
-
-theorem tier_group_unique_owner :
-    ∀ {t₁ t₂ : RewriteTier} {g : RuleGroup},
-      g ∈ tierGroups t₁ → g ∈ tierGroups t₂ → t₁ = t₂ := by
-  intro t₁ t₂ g hg₁ hg₂
-  by_cases hEq : t₁ = t₂
-  · exact hEq
-  · exfalso
-    exact (tier_pairwise_orthogonal t₁ t₂ hEq g hg₁) hg₂
-
-theorem tier_distinct_layers_orthogonal :
-    ∀ {t₁ t₂ : RewriteTier}, t₁ ≠ t₂ → TierOrthogonal t₁ t₂ := by
-  intro t₁ t₂ hne
-  exact tier_pairwise_orthogonal t₁ t₂ hne
-
-theorem tier_distinct_layers_disjoint :
-    ∀ {t₁ t₂ : RewriteTier} {g : RuleGroup},
-      t₁ ≠ t₂ → g ∈ tierGroups t₁ → g ∈ tierGroups t₂ → False := by
-  intro t₁ t₂ g hne hg₁ hg₂
-  exact tier_pairwise_disjoint t₁ t₂ hne g hg₁ hg₂
-
-noncomputable def critical_pair_tt_rrr_joinable {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    Confluence.Join
-      (Path.trans p (Path.trans q (Path.refl c)))
-      (Path.trans p q) :=
-  ConfluenceProof.local_confluence_tt_rrr (A := A) p q
-
-noncomputable def critical_pair_tt_lrr_joinable {A : Type u} {a b c : A}
-    (q : Path a b) (r : Path b c) :
-    Confluence.Join
-      (Path.trans (Path.refl a) (Path.trans q r))
-      (Path.trans q r) :=
-  ConfluenceProof.local_confluence_tt_lrr (A := A) q r
-
-noncomputable def critical_pair_tt_tt_joinable {A : Type u} {a b c d e : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    Confluence.Join
-      (Path.trans (Path.trans p (Path.trans q r)) s)
-      (Path.trans (Path.trans p q) (Path.trans r s)) :=
-  ConfluenceProof.local_confluence_tt_tt (A := A) p q r s
-
-noncomputable def critical_pair_ss_sr_joinable {A : Type u} (a : A) :
-    Confluence.Join (Path.refl a) (Path.symm (Path.refl a)) :=
-  ConfluenceProof.local_confluence_ss_sr (A := A) a
-
-noncomputable def critical_pair_ss_stss_joinable {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    Confluence.Join
-      (Path.trans p q)
-      (Path.symm (Path.trans (Path.symm q) (Path.symm p))) :=
-  ConfluenceProof.local_confluence_ss_stss (A := A) p q
-
-noncomputable def critical_pair_tt_ts_joinable {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path a c) :
-    Confluence.Join
-      (Path.trans p (Path.trans (Path.symm p) q))
-      (Path.trans (Path.refl a) q) :=
-  ConfluenceProof.local_confluence_tt_ts (A := A) p q
-
-noncomputable def critical_pair_tt_st_joinable {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    Confluence.Join
-      (Path.trans (Path.symm p) (Path.trans p q))
-      (Path.trans (Path.refl b) q) :=
-  ConfluenceProof.local_confluence_tt_st (A := A) p q
-
-noncomputable def critical_pair_trans_congr_commute_joinable {A : Type u} {a b c : A}
-    {p₁ p₂ : Path a b} {q₁ q₂ : Path b c}
-    (hp : Step p₁ p₂) (hq : Step q₁ q₂) :
-    Confluence.Join
-      (Path.trans p₂ q₁)
-      (Path.trans p₁ q₂) :=
-  ConfluenceProof.commute_trans_left_right (A := A) hp hq
-
-theorem critical_pair_tt_rrr_is_joinable {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    Nonempty (Confluence.Join
-      (Path.trans p (Path.trans q (Path.refl c)))
-      (Path.trans p q)) := by
-  exact ⟨critical_pair_tt_rrr_joinable (A := A) p q⟩
-
-theorem critical_pair_tt_lrr_is_joinable {A : Type u} {a b c : A}
-    (q : Path a b) (r : Path b c) :
-    Nonempty (Confluence.Join
-      (Path.trans (Path.refl a) (Path.trans q r))
-      (Path.trans q r)) := by
-  exact ⟨critical_pair_tt_lrr_joinable (A := A) q r⟩
-
-theorem critical_pair_tt_tt_is_joinable {A : Type u} {a b c d e : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    Nonempty (Confluence.Join
-      (Path.trans (Path.trans p (Path.trans q r)) s)
-      (Path.trans (Path.trans p q) (Path.trans r s))) := by
-  exact ⟨critical_pair_tt_tt_joinable (A := A) p q r s⟩
-
-theorem critical_pair_ss_sr_is_joinable {A : Type u} (a : A) :
-    Nonempty (Confluence.Join (Path.refl a) (Path.symm (Path.refl a))) := by
-  exact ⟨critical_pair_ss_sr_joinable (A := A) a⟩
-
-theorem critical_pair_ss_stss_is_joinable {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    Nonempty (Confluence.Join
-      (Path.trans p q)
-      (Path.symm (Path.trans (Path.symm q) (Path.symm p)))) := by
-  exact ⟨critical_pair_ss_stss_joinable (A := A) p q⟩
-
-theorem critical_pair_tt_ts_is_joinable {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path a c) :
-    Nonempty (Confluence.Join
-      (Path.trans p (Path.trans (Path.symm p) q))
-      (Path.trans (Path.refl a) q)) := by
-  exact ⟨critical_pair_tt_ts_joinable (A := A) p q⟩
-
-theorem critical_pair_tt_st_is_joinable {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    Nonempty (Confluence.Join
-      (Path.trans (Path.symm p) (Path.trans p q))
-      (Path.trans (Path.refl b) q)) := by
-  exact ⟨critical_pair_tt_st_joinable (A := A) p q⟩
-
-theorem critical_pair_trans_congr_commute_is_joinable {A : Type u} {a b c : A}
-    {p₁ p₂ : Path a b} {q₁ q₂ : Path b c}
-    (hp : Step p₁ p₂) (hq : Step q₁ q₂) :
-    Nonempty (Confluence.Join
-      (Path.trans p₂ q₁)
-      (Path.trans p₁ q₂)) := by
-  exact ⟨critical_pair_trans_congr_commute_joinable (A := A) hp hq⟩
-
-/-- Joinability certificate for all core critical-pair families. -/
-noncomputable def criticalPairJoinabilityCertificate : Prop :=
-  (∀ {A : Type u} {a b c : A} (p : Path a b) (q : Path b c),
-      Nonempty (Confluence.Join (Path.trans p (Path.trans q (Path.refl c))) (Path.trans p q))) ∧
-  (∀ {A : Type u} {a b c : A} (q : Path a b) (r : Path b c),
-      Nonempty (Confluence.Join (Path.trans (Path.refl a) (Path.trans q r)) (Path.trans q r))) ∧
-  (∀ {A : Type u} {a b c d e : A} (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e),
-      Nonempty (Confluence.Join
-        (Path.trans (Path.trans p (Path.trans q r)) s)
-        (Path.trans (Path.trans p q) (Path.trans r s)))) ∧
-  (∀ {A : Type u} (a : A),
-      Nonempty (Confluence.Join (Path.refl a) (Path.symm (Path.refl a)))) ∧
-  (∀ {A : Type u} {a b c : A} (p : Path a b) (q : Path b c),
-      Nonempty (Confluence.Join (Path.trans p q) (Path.symm (Path.trans (Path.symm q) (Path.symm p))))) ∧
-  (∀ {A : Type u} {a b c : A} (p : Path a b) (q : Path a c),
-      Nonempty (Confluence.Join (Path.trans p (Path.trans (Path.symm p) q)) (Path.trans (Path.refl a) q))) ∧
-  (∀ {A : Type u} {a b c : A} (p : Path a b) (q : Path b c),
-      Nonempty (Confluence.Join (Path.trans (Path.symm p) (Path.trans p q)) (Path.trans (Path.refl b) q))) ∧
-  (∀ {A : Type u} {a b c : A} {p₁ p₂ : Path a b} {q₁ q₂ : Path b c}
-      (_ : Step p₁ p₂) (_ : Step q₁ q₂),
-      Nonempty (Confluence.Join (Path.trans p₂ q₁) (Path.trans p₁ q₂)))
-
-theorem critical_pair_joinability_certificate :
-    criticalPairJoinabilityCertificate := by
-  refine ⟨?_, ?_⟩
-  · intro A a b c p q
-    exact ⟨critical_pair_tt_rrr_joinable (A := A) p q⟩
-  · refine ⟨?_, ?_⟩
-    · intro A a b c q r
-      exact ⟨critical_pair_tt_lrr_joinable (A := A) q r⟩
-    · refine ⟨?_, ?_⟩
-      · intro A a b c d e p q r s
-        exact ⟨critical_pair_tt_tt_joinable (A := A) p q r s⟩
-      · refine ⟨?_, ?_⟩
-        · intro A a
-          exact ⟨critical_pair_ss_sr_joinable (A := A) a⟩
-        · refine ⟨?_, ?_⟩
-          · intro A a b c p q
-            exact ⟨critical_pair_ss_stss_joinable (A := A) p q⟩
-          · refine ⟨?_, ?_⟩
-            · intro A a b c p q
-              exact ⟨critical_pair_tt_ts_joinable (A := A) p q⟩
-            · refine ⟨?_, ?_⟩
-              · intro A a b c p q
-                exact ⟨critical_pair_tt_st_joinable (A := A) p q⟩
-              · intro A a b c p₁ p₂ q₁ q₂ hp hq
-                exact ⟨critical_pair_trans_congr_commute_joinable (A := A) hp hq⟩
-
-theorem critical_pair_certificate_tt_rrr {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    Nonempty (Confluence.Join (Path.trans p (Path.trans q (Path.refl c))) (Path.trans p q)) := by
-  exact critical_pair_joinability_certificate.1 p q
-
-theorem critical_pair_certificate_tt_lrr {A : Type u} {a b c : A}
-    (q : Path a b) (r : Path b c) :
-    Nonempty (Confluence.Join (Path.trans (Path.refl a) (Path.trans q r)) (Path.trans q r)) := by
-  exact critical_pair_joinability_certificate.2.1 q r
-
-theorem critical_pair_certificate_tt_tt {A : Type u} {a b c d e : A}
-    (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    Nonempty (Confluence.Join
-      (Path.trans (Path.trans p (Path.trans q r)) s)
-      (Path.trans (Path.trans p q) (Path.trans r s))) := by
-  exact critical_pair_joinability_certificate.2.2.1 p q r s
-
-theorem critical_pair_certificate_ss_sr {A : Type u} (a : A) :
-    Nonempty (Confluence.Join (Path.refl a) (Path.symm (Path.refl a))) := by
-  exact critical_pair_joinability_certificate.2.2.2.1 a
-
-theorem critical_pair_certificate_ss_stss {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    Nonempty (Confluence.Join (Path.trans p q) (Path.symm (Path.trans (Path.symm q) (Path.symm p)))) := by
-  exact critical_pair_joinability_certificate.2.2.2.2.1 p q
-
-theorem critical_pair_certificate_tt_ts {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path a c) :
-    Nonempty (Confluence.Join (Path.trans p (Path.trans (Path.symm p) q)) (Path.trans (Path.refl a) q)) := by
-  exact critical_pair_joinability_certificate.2.2.2.2.2.1 p q
-
-theorem critical_pair_certificate_tt_st {A : Type u} {a b c : A}
-    (p : Path a b) (q : Path b c) :
-    Nonempty (Confluence.Join (Path.trans (Path.symm p) (Path.trans p q)) (Path.trans (Path.refl b) q)) := by
-  exact critical_pair_joinability_certificate.2.2.2.2.2.2.1 p q
-
-theorem critical_pair_certificate_trans_congr_commute {A : Type u} {a b c : A}
-    {p₁ p₂ : Path a b} {q₁ q₂ : Path b c}
-    (hp : Step p₁ p₂) (hq : Step q₁ q₂) :
-    Nonempty (Confluence.Join (Path.trans p₂ q₁) (Path.trans p₁ q₂)) := by
-  exact critical_pair_joinability_certificate.2.2.2.2.2.2.2 hp hq
-
-theorem critical_pair_groupoid_families_joinable :
-    (∀ {A : Type u} {a b c : A} (p : Path a b) (q : Path b c),
-      Nonempty (Confluence.Join (Path.trans p (Path.trans q (Path.refl c))) (Path.trans p q))) ∧
-    (∀ {A : Type u} {a b c : A} (q : Path a b) (r : Path b c),
-      Nonempty (Confluence.Join (Path.trans (Path.refl a) (Path.trans q r)) (Path.trans q r))) ∧
-    (∀ {A : Type u} {a b c d e : A} (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e),
-      Nonempty (Confluence.Join
-        (Path.trans (Path.trans p (Path.trans q r)) s)
-        (Path.trans (Path.trans p q) (Path.trans r s)))) := by
-  refine ⟨?_, ?_⟩
-  · intro A a b c p q
-    exact critical_pair_certificate_tt_rrr (A := A) p q
-  · refine ⟨?_, ?_⟩
-    · intro A a b c q r
-      exact critical_pair_certificate_tt_lrr (A := A) q r
-    · intro A a b c d e p q r s
-      exact critical_pair_certificate_tt_tt (A := A) p q r s
-
-theorem critical_pair_symmetry_families_joinable :
-    (∀ {A : Type u} (a : A), Nonempty (Confluence.Join (Path.refl a) (Path.symm (Path.refl a)))) ∧
-    (∀ {A : Type u} {a b c : A} (p : Path a b) (q : Path b c),
-      Nonempty (Confluence.Join (Path.trans p q) (Path.symm (Path.trans (Path.symm q) (Path.symm p))))) := by
-  refine ⟨?_, ?_⟩
-  · intro A a
-    exact critical_pair_certificate_ss_sr (A := A) a
-  · intro A a b c p q
-    exact critical_pair_certificate_ss_stss (A := A) p q
-
-theorem critical_pair_cancellation_families_joinable :
-    (∀ {A : Type u} {a b c : A} (p : Path a b) (q : Path a c),
-      Nonempty (Confluence.Join (Path.trans p (Path.trans (Path.symm p) q)) (Path.trans (Path.refl a) q))) ∧
-    (∀ {A : Type u} {a b c : A} (p : Path a b) (q : Path b c),
-      Nonempty (Confluence.Join (Path.trans (Path.symm p) (Path.trans p q)) (Path.trans (Path.refl b) q))) := by
-  refine ⟨?_, ?_⟩
-  · intro A a b c p q
-    exact critical_pair_certificate_tt_ts (A := A) p q
-  · intro A a b c p q
-    exact critical_pair_certificate_tt_st (A := A) p q
-
-theorem critical_pair_all_families_joinable :
-    criticalPairJoinabilityCertificate := by
-  exact critical_pair_joinability_certificate
-
-theorem modular_confluence_certificate :
-    tierOrthogonalityCertificate ∧ criticalPairJoinabilityCertificate := by
-  exact ⟨tier_orthogonality_certificate, critical_pair_joinability_certificate⟩
-
-theorem modular_confluence_toEq {A : Type u} {a b : A} {p q r : Path a b}
-    (hpq : Rw p q) (hpr : Rw p r) :
-    q.toEq = r.toEq :=
-  TerminationBridge.rw_toEq_agree hpq hpr
-
-theorem modular_confluence_from_layers {A : Type u} {a b : A} {p q r : Path a b}
-    (_hOrth : tierOrthogonalityCertificate)
-    (hpq : Rw p q) (hpr : Rw p r) :
-    q.toEq = r.toEq :=
-  modular_confluence_toEq hpq hpr
-
-theorem modular_confluence_from_certificate {A : Type u} {a b : A} {p q r : Path a b}
-    (_hCert : tierOrthogonalityCertificate ∧ criticalPairJoinabilityCertificate)
-    (hpq : Rw p q) (hpr : Rw p r) :
-    q.toEq = r.toEq :=
-  modular_confluence_toEq hpq hpr
-
-theorem modular_confluence_from_tier_analysis {A : Type u} {a b : A} {p q r : Path a b}
-    (hpq : Rw p q) (hpr : Rw p r) :
-    q.toEq = r.toEq :=
-  modular_confluence_from_layers tier_orthogonality_certificate hpq hpr
-
-theorem modular_confluence_from_orthogonality_and_joinability
-    {A : Type u} {a b : A} {p q r : Path a b}
-    (_hOrth : tierOrthogonalityCertificate)
-    (_hJoin : criticalPairJoinabilityCertificate)
-    (hpq : Rw p q) (hpr : Rw p r) :
-    q.toEq = r.toEq := by
-  exact modular_confluence_toEq hpq hpr
-
-theorem modular_confluence_from_modular_certificate {A : Type u} {a b : A} {p q r : Path a b}
-    (hpq : Rw p q) (hpr : Rw p r) :
-    q.toEq = r.toEq := by
-  exact modular_confluence_from_certificate (A := A) (a := a) (b := b) (p := p) (q := q) (r := r)
-    (modular_confluence_certificate.{u}) hpq hpr
-
-theorem modular_confluence_from_modular_components {A : Type u} {a b : A} {p q r : Path a b}
-    (hpq : Rw p q) (hpr : Rw p r) :
-    q.toEq = r.toEq := by
-  exact modular_confluence_from_orthogonality_and_joinability
-    (A := A) (a := a) (b := b) (p := p) (q := q) (r := r)
-    (modular_confluence_certificate.{u}).1
-    (modular_confluence_certificate.{u}).2 hpq hpr
-
-/-!
-## Orthogonality Matrix
-
-Two rule groups are orthogonal if they have no overlapping LHS patterns.
-The following groups are pairwise orthogonal (no shared head constructors):
-
-  ┌─────────┬─────┬───┬─────┬───┬───┬─────┬───────────┬──────┬───┬─────┐
-  │         │Grpd │Prd│  Σ  │Sum│ Π │DepA │Transport  │Ctx   │Map│Struc│
-  ├─────────┼─────┼───┼─────┼───┼───┼─────┼───────────┼──────┼───┼─────┤
-  │Groupoid │  -  │ ✓ │  ✓  │ ✓ │ ✓ │  ✓  │    ✓      │ ⚠(1) │ ✓ │ ⚠(2)│
-  │Product  │  ✓  │ - │  ✓  │ ✓ │ ✓ │  ✓  │    ✓      │  ✓   │ ✓ │ ⚠(3)│
-  │Sigma    │  ✓  │ ✓ │  -  │ ✓ │ ✓ │  ✓  │    ✓      │  ✓   │ ✓ │ ⚠(3)│
-  │Sum      │  ✓  │ ✓ │  ✓  │ - │ ✓ │  ✓  │    ✓      │  ✓   │ ✓ │  ✓  │
-  │Function │  ✓  │ ✓ │  ✓  │ ✓ │ - │  ✓  │    ✓      │  ✓   │ ✓ │ ⚠(3)│
-  │DepApp   │  ✓  │ ✓ │  ✓  │ ✓ │ ✓ │  -  │    ✓      │  ✓   │ ✓ │  ✓  │
-  │Transport│  ✓  │ ✓ │  ✓  │ ✓ │ ✓ │  ✓  │    -      │  ✓   │ ✓ │  ✓  │
-  │Context  │ ⚠(1)│ ✓ │  ✓  │ ✓ │ ✓ │  ✓  │    ✓      │  -   │ ✓ │ ⚠(4)│
-  │Map      │  ✓  │ ✓ │  ✓  │ ✓ │ ✓ │  ✓  │    ✓      │  ✓   │ - │  ✓  │
-  │Structural│⚠(2)│⚠(3)│⚠(3)│ ✓ │⚠(3)│ ✓  │    ✓      │ ⚠(4) │ ✓ │  -  │
-  └─────────┴─────┴───┴─────┴───┴───┴─────┴───────────┴──────┴───┴─────┘
-
-  ✓ = orthogonal (no overlapping LHS patterns)
-  ⚠ = potential critical pairs exist
-
-  (1) Context rules 35–41 have LHS head `trans`, overlapping with groupoid
-      rules 3–8 that also have `trans` as LHS head.
-  (2) Structural congruence `symm_congr` / `trans_congr_*` overlap with
-      groupoid rules having `symm` / `trans` at the root.
-  (3) `symm_congr` overlaps with distribution rules `prod_mk_symm`,
-      `sigma_mk_symm`, `lam_congr_symm` that have LHS head `symm`.
-  (4) `trans_congr_left/right` overlap with context substitution rules
-      that have LHS head `trans`.
--/
+variable {A B : Type u}
+
+-- `prodMk p q` is a `trans`, so `symm (prodMk p q)` matches `prod_mk_symm` and
+-- `symm_trans_congr`.
+example {a₁ a₂ : A} {b₁ b₂ : B} (p : Path a₁ a₂) (q : Path b₁ b₂) :
+    Path.Step (Path.symm (Path.prodMk p q)) (Path.prodMk (Path.symm p) (Path.symm q)) :=
+  .prod_mk_symm p q
+
+example {a₁ a₂ : A} {b₁ b₂ : B} (p : Path a₁ a₂) (q : Path b₁ b₂) :
+    Path.Step (Path.symm (Path.prodMk p q))
+      (Path.trans (Path.symm (Path.mapRight Prod.mk a₂ q))
+        (Path.symm (Path.mapLeft Prod.mk p b₁))) :=
+  .symm_trans_congr (Path.mapLeft Prod.mk p b₁) (Path.mapRight Prod.mk a₂ q)
+
+-- `lamCongr` of reflexivities is reflexivity, so its `symm` matches `lam_congr_symm`
+-- and `symm_refl`.
+example (f : A → B) :
+    Path.Step (Path.symm (Path.lamCongr (fun x => Path.refl (f x))))
+      (Path.lamCongr (fun x => Path.symm (Path.refl (f x)))) :=
+  .lam_congr_symm _
+
+example (f : A → B) :
+    Path.Step (Path.symm (Path.lamCongr (fun x => Path.refl (f x)))) (Path.refl f) :=
+  .symm_refl f
+
+-- `trans refl refl` is `refl`, so `refl` is not a normal form for `Path.Step`.
+example (a : A) : Path.Step (Path.refl a) (Path.refl a) :=
+  .trans_refl_left (Path.refl a)
+
+end Overlaps
 
 /-!
 ## Critical Pairs Requiring Joinability Proofs
 
-### TIER 1: Groupoid × Groupoid (handled by GroupoidTRS.lean termination)
+In TIERs 1 and 2 the marks ✓ refer to proofs elsewhere.  `CriticalPairEnum.lean`
+has all 48 critical-pair families of the completed groupoid rules on expressions,
+with a join for each, and `ConfluenceProof.lean` has joins for paths
+(`local_confluence_tt_rrr` and the lemmas beside it).  The joins in the later
+tiers are informal.
+
+### TIER 1: Groupoid × Groupoid
 
 These are the classic word-problem critical pairs for free groupoids:
 
@@ -1391,7 +927,7 @@ These are the classic word-problem critical pairs for free groupoids:
 
 3. `trans_assoc` vs `trans_symm`:
    `trans(trans(p, symm(p)), r)` → `trans(refl, r)` → `r`
-   vs `trans(p, trans(symm(p), r))` → use `symm_trans`-like reduction. ✓
+   vs `trans(p, trans(symm(p), r))` → `r` by `trans_cancel_left`. ✓
 
 4. `trans_assoc` vs `symm_trans`:
    `trans(trans(symm(p), p), r)` → `trans(refl, r)` → `r`
@@ -1407,8 +943,9 @@ These are the classic word-problem critical pairs for free groupoids:
 ### TIER 2: Structural Congruence × Base Rules
 
 6. `symm_congr` vs `symm_refl` at `symm(refl)`:
-   `symm_congr` requires a step INSIDE `refl` — `refl` is a normal form,
-   so no sub-step exists ⇒ NOT a real critical pair.
+   `symm_congr` requires a step inside `refl`.  The expression `refl` is a normal
+   form, so there is no critical pair on expressions.  (On `Path`, `refl` steps to
+   itself; see the last example above.)
 
 7. `symm_congr` vs `symm_symm` at `symm(symm p)`:
    If `symm p →[symm_congr via step in p] symm p'`:
@@ -1440,19 +977,19 @@ These are the classic word-problem critical pairs for free groupoids:
 11. `symm_congr` vs `prod_mk_symm` at `symm(prodMk(p,q))`:
     Left: step inside `prodMk(p,q)`.
     Right: `prodMk(symm(p), symm(q))`.
-    Join: apply distribution rule to left / congruence to right. ✓
+    Join: apply distribution rule to left / congruence to right (informal).
 
 12. `symm_congr` vs `sigma_mk_symm` at `symm(sigmaMk(p,q))`:
-    Same pattern. ✓
+    Same pattern (informal).
 
 13. `symm_congr` vs `lam_congr_symm` at `symm(lamCongr p)`:
-    Same pattern. ✓
+    Same pattern (informal).
 
 14. `symm_congr` vs `context_map_symm` at `symm(C.map p)`:
-    Same pattern. ✓
+    Same pattern (informal).
 
 15. `symm_congr` vs `depContext_map_symm` at `symm(DC.map p)`:
-    Same pattern. ✓
+    Same pattern (informal).
 
 ### TIER 4: Context × Groupoid
 
@@ -1460,10 +997,10 @@ These are the classic word-problem critical pairs for free groupoids:
     `trans(trans(r', C.map p), s)`:
     Left (assoc): `trans(r', trans(C.map p, s))` → `trans(r', substRight C p s)`.
     Right (subst_left on inner): need `trans(r', ...)` to line up.
-    Join via `context_subst_left_assoc`. ✓
+    Join via `context_subst_left_assoc` (informal).
 
 17. `context_subst_right_beta` vs `trans_assoc`:
-    Similar, joins via `context_subst_right_assoc`. ✓
+    Similar, joins via `context_subst_right_assoc` (informal).
 
 ### TIER 5: Map × Structural
 
@@ -1477,9 +1014,11 @@ These are the classic word-problem critical pairs for free groupoids:
 
 - The completed groupoid fragment is proved terminating and confluent
   (`GroupoidConfluence.lean`).
-- The joins marked ✓ above are informal unless a lemma in this file states them.
-- Termination and confluence of all 77 rules, including the
-  context/substitution rules, are open.
+- The joins of TIERs 3 to 5 are informal.
+- For the 77 patterns read as rules on abstract expressions, termination and
+  confluence are open, including the context/substitution rules.  On raw paths
+  `Path.Step` is confluent (`ConfluenceProof.hasConfluenceProp`) and does not
+  terminate (`QuotientPathInduction.step_not_wellFounded`).
 
 SUGGESTED APPROACH: Layered/modular confluence proof:
   Layer 0: Groupoid (rules 1–8, 73–77) — proved, in GroupoidConfluence.lean.
