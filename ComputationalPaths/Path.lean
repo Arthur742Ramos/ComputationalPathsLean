@@ -133,7 +133,6 @@ import ComputationalPaths.Path.Homotopy.BottPeriodicity
 import ComputationalPaths.Path.Homotopy.AdamsOperations
 import ComputationalPaths.Path.Homotopy.SpectrumTheory
 import ComputationalPaths.Path.Homotopy.ThomSpectra
-import ComputationalPaths.Path.Homotopy.StableSplitting
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoidFunctor
 import ComputationalPaths.Path.Homotopy.LocalizationCategory

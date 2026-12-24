@@ -14,7 +14,10 @@ in the symmetric monoidal category of pointed spaces.
 | `smash_universal` | The universal property of the smash product |
 | `smash_comm_equiv` | Commutativity X ∧ Y ≃ Y ∧ X |
 | `smash_assoc_equiv` | Associativity (X ∧ Y) ∧ Z ≃ X ∧ (Y ∧ Z) |
-| `smash_unique` | Uniqueness of the universal factorization |
+| `smash_universal_unique` | Uniqueness of the universal factorization |
+| `smashSphereEquiv` | The two-point space is the unit of the smash product |
+| `sphereZero_not_equiv_unit` | The one-point space is not: smashing with it gives a point |
+| `smashPower`, `smashPowerOneEquiv` | Smash powers; the first one is `X` |
 
 ## References
 
@@ -24,6 +27,7 @@ in the symmetric monoidal category of pointed spaces.
 
 import ComputationalPaths.Path.Homotopy.PointedMapCategory
 import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Logic.IsEmpty.Defs
 
 namespace ComputationalPaths
 namespace Path
@@ -431,6 +435,92 @@ noncomputable def smash_universal_swap_path {X Y Z : PtdType.{u}} (f : BiPtdMap 
     (x : X.carrier) (y : Y.carrier) :
     Path ((smash_universal f.swap).toFun (smashMk Y X y x)) (f.toFun x y) :=
   Path.stepChain (smash_universal_swap f x y)
+
+/-! ## The unit of the smash product -/
+
+/-- The pointed unit type. -/
+noncomputable def unitPtd : PtdType.{u} :=
+  { carrier := ULift Unit, pt := ⟨()⟩ }
+
+/-- The pointed zero-sphere: two points, one of them the basepoint.  This is the
+unit for the smash product. -/
+noncomputable def sphereZero : PtdType.{u} :=
+  { carrier := ULift Bool, pt := ⟨false⟩ }
+
+/-- Equivalence of pointed types via pointed maps. -/
+structure PtdEquiv (X Y : PtdType.{u}) where
+  /-- Forward pointed map. -/
+  toMap : PtdMap X Y
+  /-- Inverse pointed map. -/
+  invMap : PtdMap Y X
+  /-- Left inverse law. -/
+  left_inv : Path (PtdMap.comp invMap toMap) (PtdMap.id X)
+  /-- Right inverse law. -/
+  right_inv : Path (PtdMap.comp toMap invMap) (PtdMap.id Y)
+
+/-- The biased map `X × S⁰ → X` that keeps `x` over the second point of `S⁰` and
+sends everything else to the basepoint. -/
+noncomputable def smashSphereMap (X : PtdType.{u}) :
+    BiPtdMap X sphereZero X where
+  toFun := fun x b => if b.down then x else X.pt
+  map_baseL := fun _ => rfl
+  map_baseR := fun b => by cases b.down <;> rfl
+
+/-- Smashing with the zero-sphere changes nothing. -/
+noncomputable def smashSphereEquiv (X : PtdType.{u}) :
+    PtdEquiv (Smash X sphereZero) X where
+  toMap := smash_universal (smashSphereMap X)
+  invMap :=
+    { toFun := fun x => smashMk X sphereZero x ⟨true⟩
+      map_pt := smash_baseR X sphereZero ⟨true⟩ }
+  left_inv := Path.stepChain (by
+    apply PtdMap.ext
+    funext z
+    induction z using Quot.ind with
+    | _ q =>
+      obtain ⟨x, ⟨b⟩⟩ := q
+      cases b with
+      | true => rfl
+      | false =>
+          exact (smash_baseR X sphereZero ⟨true⟩).trans
+            (smash_baseL X sphereZero x).symm)
+  right_inv := Path.stepChain (by
+    apply PtdMap.ext
+    funext x
+    rfl)
+
+/-- Smashing with a one-point space gives a one-point space, so the one-point space
+can't serve as the zeroth smash power. -/
+theorem smash_unitPtd_eq_pt (X : PtdType.{u})
+    (z : (Smash X unitPtd).carrier) :
+    z = (Smash X unitPtd).pt := by
+  induction z using Quot.ind with
+  | _ q =>
+    obtain ⟨x, ⟨⟨⟩⟩⟩ := q
+    exact smash_baseL X unitPtd x
+
+/-- The zero-sphere has two points, and no pointed equivalence makes them one. -/
+theorem sphereZero_not_equiv_unit : IsEmpty (PtdEquiv sphereZero.{u} unitPtd.{u}) := by
+  constructor
+  intro e
+  have h : ∀ b : ULift.{u} Bool, e.invMap.toFun (e.toMap.toFun b) = b := fun b =>
+    congrFun (_root_.congrArg PtdMap.toFun e.left_inv.toEq) b
+  have h1 : e.toMap.toFun ⟨true⟩ = e.toMap.toFun ⟨false⟩ :=
+    (fun ⟨()⟩ ⟨()⟩ => rfl : ∀ x y : ULift.{u} Unit, x = y) _ _
+  have h2 : (⟨true⟩ : ULift.{u} Bool) = ⟨false⟩ :=
+    (h ⟨true⟩).symm.trans ((_root_.congrArg e.invMap.toFun h1).trans (h ⟨false⟩))
+  exact Bool.noConfusion (_root_.congrArg ULift.down h2)
+
+/-! ## Smash powers -/
+
+/-- The smash power `X^{∧ n}`.  The zeroth power is the two-point space. -/
+noncomputable def smashPower : Nat → PtdType.{u} → PtdType.{u}
+  | 0, _ => sphereZero
+  | n + 1, X => Smash X (smashPower n X)
+
+/-- The first smash power of `X` is `X`. -/
+noncomputable def smashPowerOneEquiv (X : PtdType.{u}) : PtdEquiv (smashPower 1 X) X :=
+  smashSphereEquiv X
 
 end SmashProduct
 end Path
