@@ -706,8 +706,7 @@ import ComputationalPaths.Path.Homotopy.UnstableStemsLow
 import ComputationalPaths.Path.LocalizationPaths
 import ComputationalPaths.Path.Logic.CategoricalLogicDeep
 import ComputationalPaths.Path.Logic.DependentTypeDeep
--- import ComputationalPaths.Path.Logic.DescriptiveSetPaths  -- circular: imports ComputationalPaths
-import ComputationalPaths.Path.Logic.DescriptiveSetTheory
+import ComputationalPaths.Path.Logic.DescriptiveSetPaths
 import ComputationalPaths.Path.Logic.InfiniteCombinatrics
 import ComputationalPaths.Path.Logic.IntuitionisticPaths
 import ComputationalPaths.Path.Logic.LinearLogicPaths
