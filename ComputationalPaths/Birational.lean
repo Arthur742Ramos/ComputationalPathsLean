@@ -2,4 +2,4 @@
 
 import ComputationalPaths.Birational.FlipsFlopsPaths
 import ComputationalPaths.Birational.MMPPaths
-import ComputationalPaths.Birational.PathInfrastructure
+import ComputationalPaths.Birational.MMPConstructions

@@ -1,8 +1,7 @@
 /- Root module for ComputationalPaths.Path.Homotopy -/
 
-import ComputationalPaths.Path.Homotopy.HITDeep
+import ComputationalPaths.Path.Homotopy.SetLevelHITModels
 import ComputationalPaths.Path.Homotopy.HurewiczTheorem
-import ComputationalPaths.Path.Homotopy.LoopSpaceDeep
 import ComputationalPaths.Path.Homotopy.PostnikovTower
 import ComputationalPaths.Path.Homotopy.WhiteheadTheorem
 import ComputationalPaths.Path.ModelCategory
@@ -88,7 +87,6 @@ import ComputationalPaths.Path.Homotopy.LoopSpacePaths
 import ComputationalPaths.Path.Homotopy.MayerVietoris
 import ComputationalPaths.Path.Homotopy.ModelCategory
 import ComputationalPaths.Path.Homotopy.ModelCategoryExamples
-import ComputationalPaths.Path.Homotopy.ModelCategoryExamplesDeep
 import ComputationalPaths.Path.Homotopy.NatCharacterization
 import ComputationalPaths.Path.Homotopy.NerveRealization
 import ComputationalPaths.Path.Homotopy.ObstructionTheory

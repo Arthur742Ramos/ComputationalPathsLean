@@ -3,8 +3,8 @@ import ComputationalPaths.Path.OmegaGroupoid.GroupoidProofs
 import ComputationalPaths.Path.OmegaGroupoid.PentagonProof
 import ComputationalPaths.Path.OmegaGroupoid.EckmannHiltonProof
 import ComputationalPaths.Path.OmegaGroupoid.Stabilization
-import ComputationalPaths.Path.Rewrite.ConfluenceDeepType
-import ComputationalPaths.Path.Rewrite.RewritingDeep
+import ComputationalPaths.Path.Rewrite.TypeValuedConfluence
+import ComputationalPaths.Path.Rewrite.ReductionStrategies
 
 /-!
 # Two-dimensional groupoid data on computational paths
@@ -136,7 +136,7 @@ Its laws are `compPathCoherenceLaws`.  Instantiated directly from:
 - `PentagonProof` (alternate pentagon route presentation)
 - `EckmannHiltonProof` (horizontal composition, interchange, Eckmann–Hilton)
 
-We also import `ConfluenceDeepType` and `RewritingDeep` for downstream convenience.
+We also import `TypeValuedConfluence` and `ReductionStrategies` for downstream convenience.
 -/
 noncomputable def compPathOmegaWeakGroupoid (A : Type u) : OmegaWeakGroupoid A where
   id₁ := Path.refl

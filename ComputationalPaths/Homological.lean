@@ -1,3 +1,3 @@
 /- Root module for ComputationalPaths.Homological -/
 
-import ComputationalPaths.Homological.PathInfrastructure
+import ComputationalPaths.Homological.ChainComplexes

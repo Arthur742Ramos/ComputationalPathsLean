@@ -27,8 +27,8 @@ import ComputationalPaths.Path.Rewrite.StringRewriting
 import ComputationalPaths.Path.Rewrite.TermRewriting
 import ComputationalPaths.Path.Rewrite.Benchmark
 import ComputationalPaths.Path.Rewrite.CompletionTheorem
-import ComputationalPaths.Path.Rewrite.ConfluenceDeep
-import ComputationalPaths.Path.Rewrite.ConfluenceDeepType
+import ComputationalPaths.Path.Rewrite.AbstractConfluence
+import ComputationalPaths.Path.Rewrite.TypeValuedConfluence
 import ComputationalPaths.Path.Rewrite.ConfluenceFull
 import ComputationalPaths.Path.Rewrite.ConfluenceVariations
 import ComputationalPaths.Path.Rewrite.CriticalPairEnum
@@ -39,11 +39,10 @@ import ComputationalPaths.Path.Rewrite.NormByEval
 import ComputationalPaths.Path.Rewrite.PathTactic
 import ComputationalPaths.Path.Rewrite.PathTacticExamples
 import ComputationalPaths.Path.Rewrite.PostComposition
-import ComputationalPaths.Path.Rewrite.RewritingConfluenceDeep
-import ComputationalPaths.Path.Rewrite.RewritingDeep
+import ComputationalPaths.Path.Rewrite.ReductionStrategies
 import ComputationalPaths.Path.Rewrite.ScopedCompletion
 import ComputationalPaths.Path.Rewrite.Squier
-import ComputationalPaths.Path.Rewrite.SquierDeep
+import ComputationalPaths.Path.Rewrite.HomotopyBases
 import ComputationalPaths.Path.Rewrite.StepClassification
 import ComputationalPaths.Path.Rewrite.StripLemma
 import ComputationalPaths.Path.Rewrite.TerminationTight

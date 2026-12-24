@@ -2,4 +2,4 @@
 
 import ComputationalPaths.OperadicAlgebra.AlgebrasOverOperadsPaths
 import ComputationalPaths.OperadicAlgebra.KoszulDualityPaths
-import ComputationalPaths.OperadicAlgebra.PathInfrastructure
+import ComputationalPaths.OperadicAlgebra.Equivariance

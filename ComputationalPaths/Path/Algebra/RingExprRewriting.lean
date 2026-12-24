@@ -5,7 +5,7 @@
 commutative rings as rewrite rules, and `RPath` is the congruence that they generate.
 Integer literals have no rules, so they behave like variables.
 
-In spite of the name of the file, no modulus occurs, and there is no modular arithmetic.
+No modulus occurs, and there is no modular arithmetic.
 Some paths are the algebra that is used for well-known theorems, with the number theory as a
 hypothesis:
 
@@ -34,7 +34,7 @@ exponents and distributivity, some under an assumed path.
 * `RPath.zero_ne_one`: `0` and `1` are not connected.
 -/
 
-namespace ComputationalPaths.Path.Algebra.ModularDeep
+namespace ComputationalPaths.Path.Algebra.RingExprRewriting
 
 universe u
 
@@ -457,4 +457,4 @@ theorem RPath.zero_ne_one : ¬ Nonempty (RPath RExpr.zero RExpr.one) := by
   rintro ⟨p⟩
   exact absurd p.evalPath.toEq (by decide)
 
-end ComputationalPaths.Path.Algebra.ModularDeep
+end ComputationalPaths.Path.Algebra.RingExprRewriting

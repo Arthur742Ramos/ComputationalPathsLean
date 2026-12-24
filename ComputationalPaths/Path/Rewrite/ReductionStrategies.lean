@@ -2,7 +2,7 @@ import ComputationalPaths.Path.Rewrite.Step
 import ComputationalPaths.Path.Rewrite.RwEq
 
 /-!
-# Deep Rewriting Theory: Type-Valued Reduction Strategies and Normal Forms
+# Type-Valued Reduction Strategies and Normal Forms
 
 This module develops Type-valued (computational) rewriting theory for the
 `Step`/`RwEq` infrastructure on computational paths. All definitions use
@@ -10,7 +10,7 @@ This module develops Type-valued (computational) rewriting theory for the
 No `sorry`, no `admit`, no `Path.ofEq`.
 -/
 
-namespace ComputationalPaths.Path.RewritingDeep
+namespace ComputationalPaths.Path.ReductionStrategies
 
 open ComputationalPaths
 open ComputationalPaths.Path
@@ -352,4 +352,4 @@ theorem reduce_nested_cancel_left_depth {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path a c) (r : Path a d) :
     stepStar_depth (reduce_nested_cancel_left p q r) = 2 := rfl
 
-end ComputationalPaths.Path.RewritingDeep
+end ComputationalPaths.Path.ReductionStrategies

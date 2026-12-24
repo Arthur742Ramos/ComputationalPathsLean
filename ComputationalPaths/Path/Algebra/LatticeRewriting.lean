@@ -1,5 +1,5 @@
 /-
-# Deep Lattice Theory via Computational Paths
+# Lattice Rewriting via Computational Paths
 
 This file avoids the `ofEq` constructor completely.
 
@@ -19,7 +19,7 @@ THREE GATES:
 
 import ComputationalPaths.Path.Basic
 
-namespace ComputationalPaths.Path.Algebra.LatticeDeepPaths
+namespace ComputationalPaths.Path.Algebra.LatticeRewriting
 
 open ComputationalPaths
 open ComputationalPaths.Path
@@ -122,16 +122,16 @@ namespace YourObj
 /-- Evaluate a lattice expression into the concrete carrier. -/
 noncomputable def eval : YourObj → LatElem
   | atom a => a
-  | .meet x y => _root_.ComputationalPaths.Path.Algebra.LatticeDeepPaths.meet (eval x) (eval y)
-  | .join x y => _root_.ComputationalPaths.Path.Algebra.LatticeDeepPaths.join (eval x) (eval y)
+  | .meet x y => _root_.ComputationalPaths.Path.Algebra.LatticeRewriting.meet (eval x) (eval y)
+  | .join x y => _root_.ComputationalPaths.Path.Algebra.LatticeRewriting.join (eval x) (eval y)
   | bot => latBot
   | top n => latTop n
 
 @[simp] theorem eval_atom (a : LatElem) : eval (atom a) = a := rfl
 @[simp] theorem eval_meet (x y : YourObj) :
-    eval (.meet x y) = _root_.ComputationalPaths.Path.Algebra.LatticeDeepPaths.meet (eval x) (eval y) := rfl
+    eval (.meet x y) = _root_.ComputationalPaths.Path.Algebra.LatticeRewriting.meet (eval x) (eval y) := rfl
 @[simp] theorem eval_join (x y : YourObj) :
-    eval (.join x y) = _root_.ComputationalPaths.Path.Algebra.LatticeDeepPaths.join (eval x) (eval y) := rfl
+    eval (.join x y) = _root_.ComputationalPaths.Path.Algebra.LatticeRewriting.join (eval x) (eval y) := rfl
 @[simp] theorem eval_bot : eval bot = latBot := rfl
 @[simp] theorem eval_top (n : Nat) : eval (top n) = latTop n := rfl
 
@@ -486,4 +486,4 @@ noncomputable def discreteCongruence : LatCongruence where
 noncomputable def congruence_class_path (_cong : LatCongruence) (a b : LatElem) (h : a = b) : Path a b :=
   Path.mk [Step.mk a b h] h
 
-end ComputationalPaths.Path.Algebra.LatticeDeepPaths
+end ComputationalPaths.Path.Algebra.LatticeRewriting

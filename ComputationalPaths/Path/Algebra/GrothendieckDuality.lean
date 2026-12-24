@@ -28,7 +28,7 @@ particular no `SerreDualityData` is constructed from a variety.
 - Weibel, "An Introduction to Homological Algebra", Chapters 1 and 10
 -/
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Homological.PathInfrastructure
+import ComputationalPaths.Homological.ChainComplexes
 import ComputationalPaths.Path.Algebra.GroupComplex
 
 namespace ComputationalPaths.GrothendieckDuality

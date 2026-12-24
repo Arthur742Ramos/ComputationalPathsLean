@@ -21,7 +21,7 @@ their quasi-isomorphisms, so the denominators in `LocalizationWitness` and the m
 
 - Ext, Tor, projective and injective resolutions, left and right derived functors:
   `ExtFunctorData`, `TorFunctorData`, `ProjResData`, `InjResData`, `LeftDerived` and
-  `RightDerived` in `ComputationalPaths.Homological.PathInfrastructure`
+  `RightDerived` in `ComputationalPaths.Homological.ChainComplexes`
 - triangles, functors that keep quasi-isomorphisms, and the duality adjunction: `ExactTriangle`,
   `RDerivedFunctorData` and `GrothendieckDualityData` in
   `ComputationalPaths.Path.Algebra.GrothendieckDuality`

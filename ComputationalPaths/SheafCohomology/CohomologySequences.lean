@@ -28,7 +28,7 @@ zero.
 
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Homological.PathInfrastructure
+import ComputationalPaths.Homological.ChainComplexes
 import Mathlib.Data.Set.Basic
 
 set_option linter.unusedVariables false

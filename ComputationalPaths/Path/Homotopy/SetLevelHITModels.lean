@@ -29,7 +29,7 @@ trace.  They aren't higher inductive types with their homotopy type.
 All proofs use `Path`/`Step`/`RwEq` from `ComputationalPaths.Core` and are complete.
 -/
 
-namespace ComputationalPaths.Path.Homotopy.HITDeep
+namespace ComputationalPaths.Path.Homotopy.SetLevelHITModels
 
 open ComputationalPaths
 open ComputationalPaths.Path
@@ -535,4 +535,4 @@ noncomputable def vkRightSegment_inv {A B C : Type u} {f : C → A} {g : C → B
 
 end
 
-end ComputationalPaths.Path.Homotopy.HITDeep
+end ComputationalPaths.Path.Homotopy.SetLevelHITModels
