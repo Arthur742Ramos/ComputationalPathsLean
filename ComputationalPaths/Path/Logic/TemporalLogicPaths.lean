@@ -1,9 +1,19 @@
 /-
 # Temporal Logic via Computational Paths
 
-This module models temporal logic using computational paths:
-LTL operators (always, eventually, until, next), CTL operators,
-model checking aspects, and fairness properties.
+This module has linear temporal operators on infinite traces (next, always, eventually,
+until, weak until and release), the CTL quantifiers over the traces of a transition system,
+and strong and weak fairness.  The operators take trace propositions, so they can be nested;
+`now φ` is the trace proposition of a state predicate `φ`.
+
+## Main results
+
+- `not_always_iff_eventually_not`: `¬□Φ ↔ ◇¬Φ`
+- `eventually_idempotent`, `always_idempotent`: `◇◇Φ ↔ ◇Φ` and `□□Φ ↔ □Φ`
+- `until_expand`: `Φ U Ψ ↔ Ψ ∨ (Φ ∧ X(Φ U Ψ))`
+- `not_ag_iff_ef_not`: `¬AG φ ↔ EF ¬φ`
+- `strong_implies_weak_fairness`
+- `traceSuffix_suffix`, `validTrace_suffix`: suffixes of traces
 
 ## References
 
@@ -48,115 +58,143 @@ abbrev StateProp (S : Type u) := S → Prop
 /-- Trace proposition: a predicate on traces from a given position. -/
 abbrev TraceProp (S : Type u) := Trace S → Nat → Prop
 
-/-- Next operator: Xφ holds at position i iff φ holds at i+1. -/
-noncomputable def nextOp {S : Type u} (φ : StateProp S) : TraceProp S :=
-  fun σ i => φ (σ (i + 1))
+/-- The state predicate `φ` holds at the current position. -/
+def now {S : Type u} (φ : StateProp S) : TraceProp S :=
+  fun σ i => φ (σ i)
 
-/-- Always operator: □φ (Gφ) holds at i iff φ holds at all j ≥ i. -/
-noncomputable def alwaysOp {S : Type u} (φ : StateProp S) : TraceProp S :=
-  fun σ i => ∀ j : Nat, i ≤ j → φ (σ j)
+/-- Next operator: XΦ holds at position i iff Φ holds at i+1. -/
+noncomputable def nextOp {S : Type u} (Φ : TraceProp S) : TraceProp S :=
+  fun σ i => Φ σ (i + 1)
 
-/-- Eventually operator: ◇φ (Fφ) holds at i iff φ holds at some j ≥ i. -/
-noncomputable def eventuallyOp {S : Type u} (φ : StateProp S) : TraceProp S :=
-  fun σ i => ∃ j : Nat, i ≤ j ∧ φ (σ j)
+/-- Always operator: □Φ (GΦ) holds at i iff Φ holds at all j ≥ i. -/
+noncomputable def alwaysOp {S : Type u} (Φ : TraceProp S) : TraceProp S :=
+  fun σ i => ∀ j : Nat, i ≤ j → Φ σ j
 
-/-- Until operator: φ U ψ holds at i iff ψ eventually holds and φ holds until then. -/
-noncomputable def untilOp {S : Type u} (φ ψ : StateProp S) : TraceProp S :=
-  fun σ i => ∃ j : Nat, i ≤ j ∧ ψ (σ j) ∧ ∀ k : Nat, i ≤ k → k < j → φ (σ k)
+/-- Eventually operator: ◇Φ (FΦ) holds at i iff Φ holds at some j ≥ i. -/
+noncomputable def eventuallyOp {S : Type u} (Φ : TraceProp S) : TraceProp S :=
+  fun σ i => ∃ j : Nat, i ≤ j ∧ Φ σ j
 
-/-- Weak until: φ W ψ = (φ U ψ) ∨ □φ. -/
-noncomputable def weakUntilOp {S : Type u} (φ ψ : StateProp S) : TraceProp S :=
-  fun σ i => untilOp φ ψ σ i ∨ alwaysOp φ σ i
+/-- Until operator: Φ U Ψ holds at i iff Ψ eventually holds and Φ holds until then. -/
+noncomputable def untilOp {S : Type u} (Φ Ψ : TraceProp S) : TraceProp S :=
+  fun σ i => ∃ j : Nat, i ≤ j ∧ Ψ σ j ∧ ∀ k : Nat, i ≤ k → k < j → Φ σ k
 
-/-- Release operator: φ R ψ = ψ W (φ ∧ ψ). -/
-noncomputable def releaseOp {S : Type u} (φ ψ : StateProp S) : TraceProp S :=
-  fun σ i => weakUntilOp ψ (fun s => φ s ∧ ψ s) σ i
+/-- Weak until: Φ W Ψ = (Φ U Ψ) ∨ □Φ. -/
+noncomputable def weakUntilOp {S : Type u} (Φ Ψ : TraceProp S) : TraceProp S :=
+  fun σ i => untilOp Φ Ψ σ i ∨ alwaysOp Φ σ i
+
+/-- Release operator: Φ R Ψ = Ψ W (Φ ∧ Ψ). -/
+noncomputable def releaseOp {S : Type u} (Φ Ψ : TraceProp S) : TraceProp S :=
+  fun σ i => weakUntilOp Ψ (fun σ j => Φ σ j ∧ Ψ σ j) σ i
 
 /-! ## LTL Theorems -/
 
-/-- Always implies current: □φ at i implies φ at i. -/
-theorem always_implies_current {S : Type u} (φ : StateProp S)
-    (σ : Trace S) (i : Nat) (h : alwaysOp φ σ i) : φ (σ i) :=
+/-- Always implies current: □Φ at i implies Φ at i. -/
+theorem always_implies_current {S : Type u} (Φ : TraceProp S)
+    (σ : Trace S) (i : Nat) (h : alwaysOp Φ σ i) : Φ σ i :=
   h i (Nat.le_refl i)
 
-/-- Always implies next: □φ implies X□φ. -/
-theorem always_implies_next {S : Type u} (φ : StateProp S)
-    (σ : Trace S) (i : Nat) (h : alwaysOp φ σ i) :
-    alwaysOp φ σ (i + 1) := by
+/-- Always implies next: □Φ implies X□Φ. -/
+theorem always_implies_next {S : Type u} (Φ : TraceProp S)
+    (σ : Trace S) (i : Nat) (h : alwaysOp Φ σ i) :
+    nextOp (alwaysOp Φ) σ i := by
   intro j hj
   exact h j (Nat.le_trans (Nat.le_succ i) hj)
 
 /-- Always distributes over conjunction. -/
-theorem always_conj {S : Type u} (φ ψ : StateProp S)
+theorem always_conj {S : Type u} (Φ Ψ : TraceProp S)
     (σ : Trace S) (i : Nat) :
-    alwaysOp (fun s => φ s ∧ ψ s) σ i ↔
-    (alwaysOp φ σ i ∧ alwaysOp ψ σ i) := by
+    alwaysOp (fun σ j => Φ σ j ∧ Ψ σ j) σ i ↔
+    (alwaysOp Φ σ i ∧ alwaysOp Ψ σ i) := by
   constructor
   · intro h
     exact ⟨fun j hj => (h j hj).1, fun j hj => (h j hj).2⟩
   · intro ⟨h₁, h₂⟩ j hj
     exact ⟨h₁ j hj, h₂ j hj⟩
 
-/-- Eventually-always duality: ¬□φ ↔ ◇¬φ. -/
-theorem not_always_iff_eventually_not {S : Type u} (φ : StateProp S)
+/-- Eventually-always duality: ¬□Φ ↔ ◇¬Φ. -/
+theorem not_always_iff_eventually_not {S : Type u} (Φ : TraceProp S)
     (σ : Trace S) (i : Nat) :
-    ¬ alwaysOp φ σ i ↔ eventuallyOp (fun s => ¬ φ s) σ i := by
+    ¬ alwaysOp Φ σ i ↔ eventuallyOp (fun σ j => ¬ Φ σ j) σ i := by
   classical
   constructor
   · intro h
-    by_cases hne : eventuallyOp (fun s => ¬ φ s) σ i
+    by_cases hne : eventuallyOp (fun σ j => ¬ Φ σ j) σ i
     · exact hne
     · exfalso
       apply h
       intro j hj
-      have hnn : ¬ ¬ φ (σ j) := by
-        intro hnφ
-        exact hne ⟨j, hj, hnφ⟩
+      have hnn : ¬ ¬ Φ σ j := by
+        intro hnΦ
+        exact hne ⟨j, hj, hnΦ⟩
       exact Classical.not_not.mp hnn
-  · intro ⟨j, hj, hnφ⟩ hall
-    exact hnφ (hall j hj)
+  · intro ⟨j, hj, hnΦ⟩ hall
+    exact hnΦ (hall j hj)
 
-/-- Eventually implies weak until: ◇ψ implies ⊤ U ψ. -/
-theorem eventually_implies_until {S : Type u} (ψ : StateProp S)
-    (σ : Trace S) (i : Nat) (h : eventuallyOp ψ σ i) :
-    untilOp (fun _ => True) ψ σ i := by
-  obtain ⟨j, hj, hψ⟩ := h
-  exact ⟨j, hj, hψ, fun _ _ _ => trivial⟩
+/-- Eventually implies until: ◇Ψ implies ⊤ U Ψ. -/
+theorem eventually_implies_until {S : Type u} (Ψ : TraceProp S)
+    (σ : Trace S) (i : Nat) (h : eventuallyOp Ψ σ i) :
+    untilOp (fun _ _ => True) Ψ σ i := by
+  obtain ⟨j, hj, hΨ⟩ := h
+  exact ⟨j, hj, hΨ, fun _ _ _ => trivial⟩
 
-/-- Until implies eventually: φ U ψ implies ◇ψ. -/
-theorem until_implies_eventually {S : Type u} (φ ψ : StateProp S)
-    (σ : Trace S) (i : Nat) (h : untilOp φ ψ σ i) :
-    eventuallyOp ψ σ i := by
-  obtain ⟨j, hj, hψ, _⟩ := h
-  exact ⟨j, hj, hψ⟩
+/-- Until implies eventually: Φ U Ψ implies ◇Ψ. -/
+theorem until_implies_eventually {S : Type u} (Φ Ψ : TraceProp S)
+    (σ : Trace S) (i : Nat) (h : untilOp Φ Ψ σ i) :
+    eventuallyOp Ψ σ i := by
+  obtain ⟨j, hj, hΨ, _⟩ := h
+  exact ⟨j, hj, hΨ⟩
+
+/-- The expansion law: Φ U Ψ ↔ Ψ ∨ (Φ ∧ X(Φ U Ψ)). -/
+theorem until_expand {S : Type u} (Φ Ψ : TraceProp S) (σ : Trace S) (i : Nat) :
+    untilOp Φ Ψ σ i ↔ Ψ σ i ∨ (Φ σ i ∧ nextOp (untilOp Φ Ψ) σ i) := by
+  constructor
+  · rintro ⟨j, hj, hΨ, hΦ⟩
+    by_cases h : j = i
+    · subst h
+      exact Or.inl hΨ
+    · exact Or.inr ⟨hΦ i (Nat.le_refl i) (by omega), j, by omega, hΨ,
+        fun k hk hkj => hΦ k (by omega) hkj⟩
+  · rintro (hΨ | ⟨hΦi, j, hj, hΨ, hΦ⟩)
+    · exact ⟨i, Nat.le_refl i, hΨ, fun k hk hki => absurd hki (by omega)⟩
+    · refine ⟨j, by omega, hΨ, fun k hk hkj => ?_⟩
+      by_cases h : k = i
+      · subst h
+        exact hΦi
+      · exact hΦ k (by omega) hkj
 
 /-- Always is monotone. -/
-theorem always_monotone {S : Type u} (φ ψ : StateProp S)
-    (h : ∀ s, φ s → ψ s) (σ : Trace S) (i : Nat) :
-    alwaysOp φ σ i → alwaysOp ψ σ i := by
+theorem always_monotone {S : Type u} (Φ Ψ : TraceProp S)
+    (h : ∀ σ i, Φ σ i → Ψ σ i) (σ : Trace S) (i : Nat) :
+    alwaysOp Φ σ i → alwaysOp Ψ σ i := by
   intro hall j hj
-  exact h _ (hall j hj)
+  exact h _ _ (hall j hj)
 
 /-- Eventually is monotone. -/
-theorem eventually_monotone {S : Type u} (φ ψ : StateProp S)
-    (h : ∀ s, φ s → ψ s) (σ : Trace S) (i : Nat) :
-    eventuallyOp φ σ i → eventuallyOp ψ σ i := by
-  intro ⟨j, hj, hφ⟩
-  exact ⟨j, hj, h _ hφ⟩
+theorem eventually_monotone {S : Type u} (Φ Ψ : TraceProp S)
+    (h : ∀ σ i, Φ σ i → Ψ σ i) (σ : Trace S) (i : Nat) :
+    eventuallyOp Φ σ i → eventuallyOp Ψ σ i := by
+  intro ⟨j, hj, hΦ⟩
+  exact ⟨j, hj, h _ _ hΦ⟩
 
-/-- Eventually of eventually simplifies: ◇◇φ ↔ ◇φ. -/
-theorem eventually_idempotent {S : Type u} (φ : StateProp S)
+/-- ◇◇Φ ↔ ◇Φ. -/
+theorem eventually_idempotent {S : Type u} (Φ : TraceProp S)
     (σ : Trace S) (i : Nat) :
-    eventuallyOp (fun _s => eventuallyOp φ σ i) σ i →
-    eventuallyOp φ σ i := by
-  intro ⟨_, _, h⟩; exact h
+    eventuallyOp (eventuallyOp Φ) σ i ↔ eventuallyOp Φ σ i := by
+  constructor
+  · rintro ⟨j, hij, k, hjk, h⟩
+    exact ⟨k, Nat.le_trans hij hjk, h⟩
+  · intro h
+    exact ⟨i, Nat.le_refl i, h⟩
 
-/-- Always of always: □□φ → □φ. -/
-theorem always_of_always {S : Type u} (φ : StateProp S)
+/-- □□Φ ↔ □Φ. -/
+theorem always_idempotent {S : Type u} (Φ : TraceProp S)
     (σ : Trace S) (i : Nat) :
-    alwaysOp (fun s => alwaysOp φ σ i → φ s) σ i := by
-  intro j hj hall
-  exact hall j hj
+    alwaysOp (alwaysOp Φ) σ i ↔ alwaysOp Φ σ i := by
+  constructor
+  · intro h j hj
+    exact h j hj j (Nat.le_refl j)
+  · intro h j hij k hjk
+    exact h k (Nat.le_trans hij hjk)
 
 /-! ## CTL Operators -/
 
@@ -172,11 +210,11 @@ noncomputable def ctlExists {S : Type u} (T : TransSystem S) (ψ : TraceProp S)
 
 /-- AG: for all paths, always. -/
 noncomputable def agOp {S : Type u} (T : TransSystem S) (φ : StateProp S) : StateProp S :=
-  ctlForAll T (alwaysOp φ)
+  ctlForAll T (alwaysOp (now φ))
 
 /-- EF: exists a path, eventually. -/
 noncomputable def efOp {S : Type u} (T : TransSystem S) (φ : StateProp S) : StateProp S :=
-  ctlExists T (eventuallyOp φ)
+  ctlExists T (eventuallyOp (now φ))
 
 /-- AG implies current state. -/
 theorem ag_implies_current {S : Type u} (T : TransSystem S) (φ : StateProp S)
@@ -191,70 +229,57 @@ theorem ef_monotone {S : Type u} (T : TransSystem S) (φ ψ : StateProp S)
     (h : ∀ s, φ s → ψ s) (s : S) :
     efOp T φ s → efOp T ψ s := by
   intro ⟨σ, hσ0, hvalid, hef⟩
-  exact ⟨σ, hσ0, hvalid, eventually_monotone φ ψ h σ 0 hef⟩
+  exact ⟨σ, hσ0, hvalid,
+    eventually_monotone (now φ) (now ψ) (fun σ i => h (σ i)) σ 0 hef⟩
+
+/-- The duality of AG and EF: ¬AG φ ↔ EF ¬φ. -/
+theorem not_ag_iff_ef_not {S : Type u} (T : TransSystem S) (φ : StateProp S) (s : S) :
+    ¬ agOp T φ s ↔ efOp T (fun t => ¬ φ t) s := by
+  classical
+  constructor
+  · intro h
+    refine Classical.byContradiction (fun hef => h (fun σ h0 hv => ?_))
+    exact Classical.byContradiction (fun ha =>
+      hef ⟨σ, h0, hv, (not_always_iff_eventually_not (now φ) σ 0).1 ha⟩)
+  · rintro ⟨σ, h0, hv, he⟩ h
+    exact (not_always_iff_eventually_not (now φ) σ 0).2 he (h σ h0 hv)
 
 /-! ## Fairness -/
 
 /-- Strong fairness: if φ is enabled infinitely often, it occurs infinitely often. -/
 noncomputable def strongFairness {S : Type u} (enabled occurs : StateProp S) (σ : Trace S) : Prop :=
-  (∀ i, eventuallyOp enabled σ i) → (∀ i, eventuallyOp occurs σ i)
+  (∀ i, eventuallyOp (now enabled) σ i) → (∀ i, eventuallyOp (now occurs) σ i)
 
-/-- Weak fairness: if φ is always eventually enabled, it occurs infinitely often. -/
+/-- Weak fairness: if φ is from some point on always enabled, it occurs infinitely often. -/
 noncomputable def weakFairness {S : Type u} (enabled occurs : StateProp S) (σ : Trace S) : Prop :=
-  alwaysOp enabled σ 0 → (∀ i, eventuallyOp occurs σ i)
+  (∃ n, alwaysOp (now enabled) σ n) → (∀ i, eventuallyOp (now occurs) σ i)
 
 /-- Strong fairness implies weak fairness. -/
 theorem strong_implies_weak_fairness {S : Type u}
     (enabled occurs : StateProp S) (σ : Trace S) :
     strongFairness enabled occurs σ → weakFairness enabled occurs σ := by
-  intro hstrong halways
+  intro hstrong ⟨n, halways⟩
   apply hstrong
   intro i
-  exact ⟨i, Nat.le_refl i, halways i (Nat.zero_le i)⟩
+  exact ⟨max i n, Nat.le_max_left i n, halways (max i n) (Nat.le_max_right i n)⟩
 
-/-! ## Path-based Model Checking -/
+/-! ## Shifts and suffixes -/
 
-/-- Path for state proposition congruence along state paths. -/
-noncomputable def stateProp_congrArg {S : Type u} (φ : StateProp S)
-    (s₁ s₂ : S) (p : Path s₁ s₂) :
-    Path (φ s₁) (φ s₂) :=
-  Path.congrArg φ p
-
-/-- Transport of state truth along a path. -/
-theorem transport_stateProp {S : Type u} (φ : StateProp S)
-    (s₁ s₂ : S) (p : Path s₁ s₂) :
-    Path.transport (D := fun s => φ s → φ s) p id = id := by
-  cases p with
-  | mk steps proof =>
-    cases proof; simp
-
-/-- Trans path for temporal composition. -/
-noncomputable def temporal_trans_path {S : Type u} (s₁ s₂ s₃ : S)
-    (p : Path s₁ s₂) (q : Path s₂ s₃) :
-    Path s₁ s₃ :=
-  Path.trans p q
-
-/-- Symm path for temporal reversal. -/
-noncomputable def temporal_symm_path {S : Type u} (s₁ s₂ : S) (p : Path s₁ s₂) :
-    Path s₂ s₁ :=
-  Path.symm p
-
-/-- CongrArg on transition system traces. -/
-noncomputable def trace_congrArg_path {S : Type u} (φ : StateProp S)
-    (σ₁ σ₂ : Trace S) (i : Nat) (p : Path (σ₁ i) (σ₂ i)) :
-    Path (φ (σ₁ i)) (φ (σ₂ i)) :=
-  Path.congrArg φ p
-
-/-- Path for always at shifted position. -/
-theorem always_shift {S : Type u} (φ : StateProp S)
+/-- What holds always from a position holds always from each later one. -/
+theorem always_shift {S : Type u} (Φ : TraceProp S)
     (σ : Trace S) (i j : Nat) (hij : i ≤ j)
-    (h : alwaysOp φ σ i) : alwaysOp φ σ j := by
+    (h : alwaysOp Φ σ i) : alwaysOp Φ σ j := by
   intro k hk
   exact h k (Nat.le_trans hij hk)
 
-/-- Trace suffix path. -/
+/-- The suffix of a trace that starts at position `k`. -/
 noncomputable def traceSuffix {S : Type u} (σ : Trace S) (k : Nat) : Trace S :=
   fun i => σ (k + i)
+
+/-- A suffix of a suffix is a suffix, at the sum of the two positions. -/
+noncomputable def traceSuffix_suffix {S : Type u} (σ : Trace S) (j k : Nat) :
+    Path (traceSuffix (traceSuffix σ j) k) (traceSuffix σ (j + k)) :=
+  Path.stepChain (funext fun i => _root_.congrArg σ (Nat.add_assoc j k i).symm)
 
 /-- Valid trace suffix is valid. -/
 theorem validTrace_suffix {S : Type u} (T : TransSystem S)

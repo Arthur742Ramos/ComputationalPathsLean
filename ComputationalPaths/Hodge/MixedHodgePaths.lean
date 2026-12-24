@@ -1,18 +1,25 @@
 import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Group.Hom.Basic
 import Mathlib.Algebra.Group.Pi.Basic
 import Mathlib.Algebra.Order.Ring.Int
 
 /-!
 # Mixed Hodge structures as computational paths
 
-The weight filtration `W` increases and the Hodge filtration `F` decreases. A splitting of
-the underlying space gives for each step the projection to it. Projections to the steps of
-a filtration compose to the projection to the smaller of the two: `W i ∘ W j = W (min i j)`
-and `F p ∘ F q = F (max p q)`.
+The weight filtration `W` increases and the Hodge filtration `F` decreases.  Here both are
+given by additive projections to their steps, with a conjugation that is also additive.
+Projections to the steps of a filtration compose to the projection to the smaller of the two:
+`W i ∘ W j = W (min i j)` and `F p ∘ F q = F (max p q)`.
+
+The projections `W i` commute with conjugation and with `F p`, and `W n = W (n - 1) + Gr n`,
+so each step of the weight filtration splits off its top graded piece over the real numbers.
+What is recorded models a mixed Hodge structure that splits over the reals.  Not every mixed
+Hodge structure does.  It is weaker than one: the filtrations need not be exhaustive (in the
+example the constant function `1` lies in no `W n`), and the Hodge decomposition is asked only
+in weights `n ≥ -1`, since `F` is indexed by the natural numbers.
 
 The example are functions on pairs `(p, q)`, which stand for the components of the types
-`(p, q)`. Conjugation exchanges `p` and `q`.
+`(p, q)`.  Conjugation exchanges `p` and `q`.
 
 ## Key Results
 
@@ -34,114 +41,55 @@ open Path
 
 universe u v
 
-/-- Domain-specific rewrite steps for mixed-Hodge filtration computations. -/
-inductive MixedHodgeStep {H : Type u} :
-    {a b : H} → Path a b → Path a b → Type u where
-  | weight_right_unit {a b : H} (p : Path a b) :
-      MixedHodgeStep (Path.trans p (Path.refl b)) p
-  | hodge_left_unit {a b : H} (p : Path a b) :
-      MixedHodgeStep (Path.trans (Path.refl a) p) p
-  | inverse_cancel {a b : H} (p : Path a b) :
-      MixedHodgeStep (Path.trans p (Path.symm p)) (Path.refl a)
-
-/-- Interpret a mixed-Hodge domain step as a primitive `Path.Step`. -/
-noncomputable def MixedHodgeStep.toStep {H : Type u} {a b : H} {p q : Path a b}
-    (s : MixedHodgeStep p q) : Path.Step p q :=
-  match s with
-  | .weight_right_unit p => Path.Step.trans_refl_right p
-  | .hodge_left_unit p => Path.Step.trans_refl_left p
-  | .inverse_cancel p => Path.Step.trans_symm p
-
-/-- Lift a mixed-Hodge step to rewrite equivalence. -/
-noncomputable def rweq_of_mixed_hodge_step {H : Type u} {a b : H}
-    {p q : Path a b} (s : MixedHodgeStep p q) : RwEq p q :=
-  rweq_of_step (MixedHodgeStep.toStep s)
-
-/-- Mixed-Hodge filtration package with explicit path-level coherence witnesses. -/
-structure MixedHodgeFiltrationData (H : Type u) where
-  weightFiltration : Int → H → H
-  hodgeFiltration : Nat → H → H
-  gradedPiece : Int → H → H
+/-- Data of a mixed Hodge structure split over the real numbers: the projections to the
+steps of its filtrations and to its graded pieces, and a conjugation.  The filtrations need not
+be exhaustive.  `hodgeSumPath` and `opposed` take `p q : Nat` with `p + q = n + 1`, so they say
+nothing about weights below `-1`. -/
+structure MixedHodgeFiltrationData (H : Type u) [AddCommGroup H] where
+  /-- The projection to the step `W i`. -/
+  weightFiltration : Int → H →+ H
+  /-- The projection to the step `F p`. -/
+  hodgeFiltration : Nat → H →+ H
+  /-- The projection to the graded piece of weight `n`. -/
+  gradedPiece : Int → H →+ H
+  /-- Conjugation. -/
+  conj : H →+ H
+  /-- The weight projections compose to the smaller one. -/
   weightComposePath :
     ∀ i j : Int, ∀ x : H,
       Path (weightFiltration i (weightFiltration j x)) (weightFiltration (min i j) x)
+  /-- The Hodge projections compose to the smaller one. -/
   hodgeComposePath :
     ∀ p q : Nat, ∀ x : H,
       Path (hodgeFiltration p (hodgeFiltration q x)) (hodgeFiltration (max p q) x)
+  /-- The graded piece of weight `n` only sees `W m` for `n ≤ m`. -/
   gradedWeightPath :
     ∀ n m : Int, n ≤ m → ∀ x : H,
       Path (gradedPiece n (weightFiltration m x)) (gradedPiece n x)
-  weightComposeStep :
-    ∀ i j : Int, ∀ x : H,
-      MixedHodgeStep
-        (Path.trans (weightComposePath i j x)
-          (Path.refl (weightFiltration (min i j) x)))
-        (weightComposePath i j x)
-  hodgeComposeStep :
-    ∀ p q : Nat, ∀ x : H,
-      MixedHodgeStep
-        (Path.trans
-          (Path.refl (hodgeFiltration p (hodgeFiltration q x)))
-          (hodgeComposePath p q x))
-        (hodgeComposePath p q x)
-  gradedWeightStep :
-    ∀ (n m : Int) (h : n ≤ m) (x : H),
-      MixedHodgeStep
-        (Path.trans (gradedWeightPath n m h x) (Path.refl (gradedPiece n x)))
-        (gradedWeightPath n m h x)
+  /-- Conjugation is an involution. -/
+  conjConjPath : ∀ x : H, Path (conj (conj x)) x
+  /-- The weight filtration is defined over the real numbers. -/
+  conjWeightPath : ∀ (i : Int) (x : H),
+    Path (conj (weightFiltration i x)) (weightFiltration i (conj x))
+  /-- `W n` is the sum of `W (n - 1)` and the graded piece of weight `n`. -/
+  weightStepPath : ∀ (n : Int) (x : H),
+    Path (weightFiltration n x) (weightFiltration (n - 1) x + gradedPiece n x)
+  /-- The Hodge and weight projections commute. -/
+  hodgeWeightPath : ∀ (p : Nat) (i : Int) (x : H),
+    Path (hodgeFiltration p (weightFiltration i x)) (weightFiltration i (hodgeFiltration p x))
+  /-- In weight `n` with `p + q = n + 1`, each element is the sum of its part in `F p` and its
+  part in the conjugate of `F q`. -/
+  hodgeSumPath : ∀ (n : Int) (p q : Nat), (p : Int) + q = n + 1 → ∀ x : H,
+    Path (hodgeFiltration p (gradedPiece n x) + conj (hodgeFiltration q (conj (gradedPiece n x))))
+      (gradedPiece n x)
+  /-- In that weight only 0 is in both. -/
+  opposed : ∀ (n : Int) (p q : Nat), (p : Int) + q = n + 1 → ∀ x : H,
+    gradedPiece n x = x → hodgeFiltration p x = x → conj (hodgeFiltration q (conj x)) = x →
+      x = 0
 
 namespace MixedHodgeFiltrationData
 
-variable {H : Type u} (M : MixedHodgeFiltrationData H)
-
-noncomputable def weight_compose_rweq (i j : Int) (x : H) :
-    RwEq
-      (Path.trans (M.weightComposePath i j x)
-        (Path.refl (M.weightFiltration (min i j) x)))
-      (M.weightComposePath i j x) :=
-  rweq_of_mixed_hodge_step (M.weightComposeStep i j x)
-
-noncomputable def hodge_compose_rweq (p q : Nat) (x : H) :
-    RwEq
-      (Path.trans
-        (Path.refl (M.hodgeFiltration p (M.hodgeFiltration q x)))
-        (M.hodgeComposePath p q x))
-      (M.hodgeComposePath p q x) :=
-  rweq_of_mixed_hodge_step (M.hodgeComposeStep p q x)
-
-noncomputable def graded_weight_rweq (n m : Int) (h : n ≤ m) (x : H) :
-    RwEq
-      (Path.trans (M.gradedWeightPath n m h x) (Path.refl (M.gradedPiece n x)))
-      (M.gradedWeightPath n m h x) :=
-  rweq_of_mixed_hodge_step (M.gradedWeightStep n m h x)
-
-/-- The composition law of the weight filtration followed by its inverse. -/
-noncomputable def weightRoundTrip (i j : Int) (x : H) :
-    Path
-      (M.weightFiltration i (M.weightFiltration j x))
-      (M.weightFiltration i (M.weightFiltration j x)) :=
-  Path.trans (M.weightComposePath i j x) (Path.symm (M.weightComposePath i j x))
-
-noncomputable def weight_roundtrip_rweq (i j : Int) (x : H) :
-    RwEq (M.weightRoundTrip i j x)
-      (Path.refl (M.weightFiltration i (M.weightFiltration j x))) := by
-  unfold weightRoundTrip
-  exact rweq_of_mixed_hodge_step
-    (MixedHodgeStep.inverse_cancel (M.weightComposePath i j x))
-
-/-- Hodge-filtration round-trip path and its cancellation witness. -/
-noncomputable def hodgeRoundTrip (p q : Nat) (x : H) :
-    Path
-      (M.hodgeFiltration p (M.hodgeFiltration q x))
-      (M.hodgeFiltration p (M.hodgeFiltration q x)) :=
-  Path.trans (M.hodgeComposePath p q x) (Path.symm (M.hodgeComposePath p q x))
-
-noncomputable def hodge_roundtrip_rweq (p q : Nat) (x : H) :
-    RwEq (M.hodgeRoundTrip p q x)
-      (Path.refl (M.hodgeFiltration p (M.hodgeFiltration q x))) := by
-  unfold hodgeRoundTrip
-  exact rweq_of_mixed_hodge_step
-    (MixedHodgeStep.inverse_cancel (M.hodgeComposePath p q x))
+variable {H : Type u} [AddCommGroup H] (M : MixedHodgeFiltrationData H)
 
 /-- Weight filtration transport induced by a path in the base. -/
 noncomputable def transportWeight
@@ -150,35 +98,6 @@ noncomputable def transportWeight
   Path.congrArg (M.weightFiltration i) (Path.congrArg fiber p)
 
 end MixedHodgeFiltrationData
-
-/-- Build mixed-Hodge filtration data from path-level coherence witnesses. -/
-noncomputable def mkMixedHodgeFiltrationData
-    {H : Type u}
-    (weightFiltration : Int → H → H)
-    (hodgeFiltration : Nat → H → H)
-    (gradedPiece : Int → H → H)
-    (weightComposePath :
-      ∀ i j : Int, ∀ x : H,
-        Path (weightFiltration i (weightFiltration j x)) (weightFiltration (min i j) x))
-    (hodgeComposePath :
-      ∀ p q : Nat, ∀ x : H,
-        Path (hodgeFiltration p (hodgeFiltration q x)) (hodgeFiltration (max p q) x))
-    (gradedWeightPath :
-      ∀ n m : Int, n ≤ m → ∀ x : H,
-        Path (gradedPiece n (weightFiltration m x)) (gradedPiece n x)) :
-    MixedHodgeFiltrationData H where
-  weightFiltration := weightFiltration
-  hodgeFiltration := hodgeFiltration
-  gradedPiece := gradedPiece
-  weightComposePath := weightComposePath
-  hodgeComposePath := hodgeComposePath
-  gradedWeightPath := gradedWeightPath
-  weightComposeStep := fun i j x =>
-    MixedHodgeStep.weight_right_unit (weightComposePath i j x)
-  hodgeComposeStep := fun p q x =>
-    MixedHodgeStep.hodge_left_unit (hodgeComposePath p q x)
-  gradedWeightStep := fun n m h x =>
-    MixedHodgeStep.weight_right_unit (gradedWeightPath n m h x)
 
 /-- If the projections satisfied `W i ∘ W j = W (i + j)`, the filtration would be constant. -/
 theorem additive_law_constant {H : Type u} (W : Int → H → H) (idem : ∀ i x, W i (W i x) = W i x)
@@ -219,15 +138,18 @@ def graded (n : Int) : Components → Components := restrict fun x => x.1 + x.2 
 /-- Conjugation exchanges the two numbers of a type. -/
 def conj (f : Components) : Components := fun x => f x.swap
 
-/-- The two filtrations of the components. -/
-noncomputable def types : MixedHodgeFiltrationData Components :=
-  mkMixedHodgeFiltrationData weight hodge graded
-    (fun i j f => Path.stepChain (restrict_restrict _ _ _ (fun _ => le_min_iff) f))
-    (fun p q f => Path.stepChain (restrict_restrict _ _ _ (fun x => by
-      show ((max p q : Nat) : Int) ≤ x.1 ↔ _
-      omega) f))
-    (fun n m h f => Path.stepChain (restrict_restrict _ _ _ (fun x =>
-      ⟨fun e => ⟨e, e.trans_le h⟩, And.left⟩) f))
+/-- A projection is additive. -/
+def restrictHom (P : Int × Int → Prop) [DecidablePred P] : Components →+ Components :=
+  AddMonoidHom.mk' (restrict P) (fun f g => by
+    funext x
+    show (if P x then f x + g x else 0) = (if P x then f x else 0) + (if P x then g x else 0)
+    split
+    · rfl
+    · rw [add_zero])
+
+/-- Conjugation is additive. -/
+def conjHom : Components →+ Components :=
+  AddMonoidHom.mk' conj (fun _ _ => rfl)
 
 /-- The element whose only component has the type `x`. -/
 def single (x : Int × Int) : Components := fun y => if y = x then 1 else 0
@@ -291,6 +213,39 @@ theorem opposed_eq_zero {n : Int} {p q : Nat} (h : (p : Int) + q = n + 1) {f : C
     by_contra h3
     exact h0 ((congrFun hq x).symm.trans (if_neg h3))
   omega
+
+/-- The two filtrations of the components, with their conjugation. -/
+noncomputable def types : MixedHodgeFiltrationData Components where
+  weightFiltration i := restrictHom fun x => x.1 + x.2 ≤ i
+  hodgeFiltration p := restrictHom fun x => (p : Int) ≤ x.1
+  gradedPiece n := restrictHom fun x => x.1 + x.2 = n
+  conj := conjHom
+  weightComposePath := fun _ _ f =>
+    Path.stepChain (restrict_restrict _ _ _ (fun _ => le_min_iff) f)
+  hodgeComposePath := fun p q f => Path.stepChain (restrict_restrict _ _ _ (fun x => by
+    show ((max p q : Nat) : Int) ≤ x.1 ↔ _
+    omega) f)
+  gradedWeightPath := fun _ _ h f => Path.stepChain (restrict_restrict _ _ _ (fun _ =>
+    ⟨fun e => ⟨e, e.trans_le h⟩, And.left⟩) f)
+  conjConjPath := fun f => Path.stepChain (funext fun x => _root_.congrArg f x.swap_swap)
+  conjWeightPath := weightConjPath
+  weightStepPath := fun n f => Path.stepChain (by
+    funext x
+    show (if x.1 + x.2 ≤ n then f x else 0) =
+      (if x.1 + x.2 ≤ n - 1 then f x else 0) + (if x.1 + x.2 = n then f x else 0)
+    by_cases h : x.1 + x.2 = n
+    · rw [if_pos (show x.1 + x.2 ≤ n by omega), if_neg (show ¬ x.1 + x.2 ≤ n - 1 by omega),
+        if_pos h, zero_add]
+    · by_cases h' : x.1 + x.2 ≤ n - 1
+      · rw [if_pos (show x.1 + x.2 ≤ n by omega), if_pos h', if_neg h, add_zero]
+      · rw [if_neg (show ¬ x.1 + x.2 ≤ n by omega), if_neg h', if_neg h, add_zero])
+  hodgeWeightPath := fun p i f => Path.stepChain (by
+    funext x
+    show (if (p : Int) ≤ x.1 then if x.1 + x.2 ≤ i then f x else 0 else 0) =
+      if x.1 + x.2 ≤ i then if (p : Int) ≤ x.1 then f x else 0 else 0
+    by_cases h1 : (p : Int) ≤ x.1 <;> by_cases h2 : x.1 + x.2 ≤ i <;> simp [h1, h2])
+  hodgeSumPath := fun _ _ _ h f => Path.stepChain (hodge_decomposition h f)
+  opposed := fun _ _ _ h _ hn hp hq => opposed_eq_zero h hn hp hq
 
 end Components
 
