@@ -468,7 +468,6 @@ import ComputationalPaths.Path.Algebra.DescentDeep
 import ComputationalPaths.Path.Algebra.DifferentialAlgebraPaths
 import ComputationalPaths.Path.Algebra.DiophantinePaths
 import ComputationalPaths.Path.Algebra.DomainTheoryDeep
-import ComputationalPaths.Path.Algebra.EffectAlgebraDeep
 import ComputationalPaths.Path.Algebra.EquationalLogicDeep
 import ComputationalPaths.Path.Algebra.FactorizationAlgebra
 import ComputationalPaths.Path.Algebra.FibrationDeep
@@ -479,7 +478,6 @@ import ComputationalPaths.Path.Algebra.GaloisConnectionDeep
 import ComputationalPaths.Path.Algebra.GaloisConnectionDeep3
 import ComputationalPaths.Path.Algebra.GaloisDeep
 import ComputationalPaths.Path.Algebra.GameTheoryDeep
-import ComputationalPaths.Path.Algebra.GarsideDeep
 import ComputationalPaths.Path.Algebra.GarsidesDeep
 import ComputationalPaths.Path.Algebra.GarsidesTheoryDeep
 import ComputationalPaths.Path.Algebra.GrandUnificationDeep
