@@ -28,6 +28,7 @@ back `g x` only up to `RwEq`.
 - `loopToSusp`: from a map X → ΩY to a pointed map ΣX → Y
 - `loopToSusp_suspToLoop`: one round trip is the identity, as an equation of pointed maps
 - `suspToLoop_loopToSusp`: the other round trip is the identity up to `RwEq`
+- `Suspension.north_eq_south_iff`: the poles of ΣX are equal exactly when X has a point
 - Pointed types and maps infrastructure
 
 `RwEq` relates any two parallel paths, and for X with a point a pointed map out of ΣX is
@@ -138,6 +139,24 @@ noncomputable def south : Suspension X :=
 noncomputable def merid (x : X) : Path (north (X := X)) (south (X := X)) :=
   CompPath.Pushout.glue (A := PUnit') (B := PUnit') (C := X)
     (f := fun _ => PUnit'.unit) (g := fun _ => PUnit'.unit) x
+
+/-- The poles of `ΣX` are equal exactly when `X` has a point.  The suspension of
+the empty type therefore has two separate points. -/
+theorem north_eq_south_iff {X : Type u} :
+    north (X := X) = south ↔ Nonempty X := by
+  constructor
+  · intro h
+    have h' := _root_.congrArg
+      (Quot.lift (fun s : Sum CompPath.PUnit'.{u} CompPath.PUnit'.{u} =>
+          match s with
+          | Sum.inl _ => Nonempty X
+          | Sum.inr _ => True)
+        (by
+          rintro _ _ ⟨x⟩
+          exact propext ⟨fun _ => trivial, fun _ => ⟨x⟩⟩)) h
+    exact h'.mpr trivial
+  · rintro ⟨x⟩
+    exact (merid x).toEq
 
 end Suspension
 

@@ -79,7 +79,6 @@ import ComputationalPaths.Path.Homotopy.LoopSpace
 import ComputationalPaths.Path.Homotopy.LoopSpaceDelooping
 import ComputationalPaths.Path.Homotopy.MayerVietoris
 import ComputationalPaths.Path.Homotopy.ModelCategory
-import ComputationalPaths.Path.Homotopy.ModelCategoryExamples
 import ComputationalPaths.Path.Homotopy.NerveRealization
 import ComputationalPaths.Path.Homotopy.OmegaSpectrum
 import ComputationalPaths.Path.Homotopy.PathAlgebraQuotient
@@ -109,7 +108,6 @@ import ComputationalPaths.Path.Homotopy.SpectrumTheory
 import ComputationalPaths.Path.Homotopy.StableCategory
 import ComputationalPaths.Path.Homotopy.StableHomotopyGroups
 import ComputationalPaths.Path.Homotopy.SurgeryTheory
-import ComputationalPaths.Path.Homotopy.Suspension
 import ComputationalPaths.Path.Homotopy.SuspensionTheorems
 import ComputationalPaths.Path.Homotopy.THH
 import ComputationalPaths.Path.Homotopy.ThomSpectra

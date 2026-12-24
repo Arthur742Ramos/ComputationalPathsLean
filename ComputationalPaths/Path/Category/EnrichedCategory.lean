@@ -22,6 +22,8 @@ families that commute with composition exactly are the compositions with a path.
 - `strictYoneda`: they correspond to paths
 - `forget_not_strict`: the family that forgets traces isn't one of them, though it
   satisfies `EnrichedNat`
+- `strict_center`: a family of loops that commutes with every path, traces included, is
+  trivial if the type has two elements
 
 ## References
 
@@ -43,6 +45,7 @@ theorems compare only underlying equations, which are always equal.
 - `EnrichedNat` asks for naturality up to `RwEq`, which every family satisfies.
 - `strictYoneda`: families commuting with composition on the nose correspond to paths.
 - `forget_not_strict` separates the two notions.
+- `strict_center`: only the trivial loops commute with every path on the nose.
 -/
 
 namespace ComputationalPaths
@@ -289,6 +292,36 @@ theorem forget_not_strict (a : A) :
   exact absurd (_root_.congrArg (fun p => p.steps.length) h1) (by simp [Path.ofEq, Path.trans])
 
 end StrictYoneda
+
+section StrictCenter
+
+variable {A : Type u}
+
+/-- A family of loops that commutes with every path, as paths with traces, is trivial if the type
+has two elements: a trace that commutes with two different steps is empty. -/
+noncomputable def strict_center {a b : A} (hab : a ≠ b) (α : ∀ x : A, Path x x)
+    (hα : ∀ {x y : A} (p : Path x y), Path.trans p (α y) = Path.trans (α x) p) (x : A) :
+    Path (α x) (Path.refl x) :=
+  Path.stepChain (by
+    have key : ∀ s : ComputationalPaths.Step A, s :: (α x).steps = (α x).steps ++ [s] := fun s =>
+      _root_.congrArg Path.steps (hα (Path.mk [s] rfl : Path x x))
+    have h : (α x).steps = [] := by
+      cases h1 : (α x).steps with
+      | nil => rfl
+      | cons t l =>
+          exfalso
+          have h2 := key ⟨a, a, rfl⟩
+          have h3 := key ⟨b, b, rfl⟩
+          rw [h1, List.cons_append] at h2 h3
+          have h4 := (List.cons.inj h2).1.trans (List.cons.inj h3).1.symm
+          exact hab (_root_.congrArg ComputationalPaths.Step.src h4)
+    cases h1 : α x with
+    | mk steps proof =>
+        rw [h1] at h
+        cases h
+        rfl)
+
+end StrictCenter
 
 section LocallyGroupoidal
 

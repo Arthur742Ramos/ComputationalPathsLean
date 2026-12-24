@@ -1,3 +1,3 @@
 /- Root module for ComputationalPaths.Kan -/
 
-import ComputationalPaths.Kan.PointwiseKanExtensions
+import ComputationalPaths.Path.Category.KanExtension
