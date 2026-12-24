@@ -478,7 +478,6 @@ import ComputationalPaths.Path.Algebra.GaloisConnectionDeep
 import ComputationalPaths.Path.Algebra.GaloisConnectionDeep3
 import ComputationalPaths.Path.Algebra.GaloisDeep
 import ComputationalPaths.Path.Algebra.GameTheoryDeep
-import ComputationalPaths.Path.Algebra.GarsideDeep
 import ComputationalPaths.Path.Algebra.GarsidesDeep
 import ComputationalPaths.Path.Algebra.GarsidesTheoryDeep
 import ComputationalPaths.Path.Algebra.GrandUnificationDeep
