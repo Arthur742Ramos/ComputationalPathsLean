@@ -22,7 +22,10 @@ of rules in each category) and gives a few examples of overlapping rules.  The
 confluence discussion is an informal analysis.  Confluence and termination are
 proved only for the **completed groupoid fragment** on abstract expressions, in
 `GroupoidConfluence.lean` (rules 1–8 and 73–77).  Neither is proved for all
-77 rules.  Earlier versions of the system had a canonicalization rule, `canon`;
+77 rules on those expressions.  For `Path.Step` on raw paths both questions are
+settled: confluence holds (`ConfluenceProof.hasConfluenceProp`) and termination
+fails wherever there is a path (`QuotientPathInduction.step_not_wellFounded`).
+Earlier versions of the system had a canonicalization rule, `canon`;
 it is not a constructor of `Step`.
 
 ## Rule groups
@@ -172,8 +175,11 @@ Only step 1 is proved.  The others are a plan.
 ### Status
 
 - The completed groupoid core is proved terminating and confluent.
-- Termination and confluence of all 77 rules are open.  The main difficulty is
-  the substitution/context rules.
+- For the 77 patterns read as rules on abstract expressions, termination and
+  confluence are open.  The main difficulty is the substitution/context rules.
+- For `Path.Step` on raw paths, confluence is proved
+  (`ConfluenceProof.hasConfluenceProp`) and termination is false
+  (`QuotientPathInduction.step_not_wellFounded`).
 
 ## References
 
@@ -262,7 +268,7 @@ def allRules : List RuleInfo := [
   , category := .simplification, group := .groupoid
   , lhsToRhs := "symm(refl a) ▷ refl a"
   , lhsHead := "symm"
-  , criticalPairsWith := ["symm_congr"]
+  , criticalPairsWith := ["symm_congr", "lam_congr_symm"]
   },
   { number := 2, name := "symm_symm"
   , category := .simplification, group := .groupoid
@@ -300,7 +306,7 @@ def allRules : List RuleInfo := [
   , category := .distribution, group := .groupoid
   , lhsToRhs := "symm(trans(p, q)) ▷ trans(symm q, symm p)"
   , lhsHead := "symm"
-  , criticalPairsWith := ["symm_congr", "symm_symm"]
+  , criticalPairsWith := ["symm_congr", "symm_symm", "prod_mk_symm"]
   },
   { number := 8, name := "trans_assoc"
   , category := .reorientation, group := .groupoid
@@ -349,7 +355,7 @@ def allRules : List RuleInfo := [
   , category := .distribution, group := .product
   , lhsToRhs := "symm(prodMk(p, q)) ▷ prodMk(symm p, symm q)"
   , lhsHead := "symm"
-  , criticalPairsWith := ["symm_congr"]
+  , criticalPairsWith := ["symm_congr", "symm_trans_congr"]
   },
   { number := 15, name := "prod_map_congrArg"
   , category := .distribution, group := .product
@@ -421,7 +427,7 @@ def allRules : List RuleInfo := [
   , category := .distribution, group := .function
   , lhsToRhs := "symm(lamCongr p) ▷ lamCongr(fun x => symm(p x))"
   , lhsHead := "symm"
-  , criticalPairsWith := ["symm_congr"]
+  , criticalPairsWith := ["symm_congr", "symm_refl"]
   },
 
   -- ═══════════════════════════════════════════════════════════════
@@ -513,7 +519,7 @@ def allRules : List RuleInfo := [
   , lhsToRhs := "trans(r, C.map p) ▷ substLeft C r p"
   , lhsHead := "trans"
   , criticalPairsWith := ["trans_assoc", "trans_congr_left", "trans_congr_right",
-                           "trans_refl_left", "symm_trans"]
+                           "trans_refl_left", "symm_trans", "context_subst_right_beta"]
   },
   { number := 38, name := "context_subst_left_of_right"
   , category := .simplification, group := .context
@@ -532,7 +538,7 @@ def allRules : List RuleInfo := [
   , lhsToRhs := "trans(C.map p, t) ▷ substRight C p t"
   , lhsHead := "trans"
   , criticalPairsWith := ["trans_assoc", "trans_congr_left", "trans_congr_right",
-                           "trans_refl_right", "trans_symm"]
+                           "trans_refl_right", "trans_symm", "context_subst_left_beta"]
   },
   { number := 41, name := "context_subst_right_assoc"
   , category := .reorientation, group := .context
@@ -1009,8 +1015,10 @@ These are the classic word-problem critical pairs for free groupoids:
 - The completed groupoid fragment is proved terminating and confluent
   (`GroupoidConfluence.lean`).
 - The joins of TIERs 3 to 5 are informal.
-- Termination and confluence of all 77 rules, including the
-  context/substitution rules, are open.
+- For the 77 patterns read as rules on abstract expressions, termination and
+  confluence are open, including the context/substitution rules.  On raw paths
+  `Path.Step` is confluent (`ConfluenceProof.hasConfluenceProp`) and does not
+  terminate (`QuotientPathInduction.step_not_wellFounded`).
 
 SUGGESTED APPROACH: Layered/modular confluence proof:
   Layer 0: Groupoid (rules 1–8, 73–77) — proved, in GroupoidConfluence.lean.

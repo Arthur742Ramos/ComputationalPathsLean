@@ -48,6 +48,8 @@ structure ContactForm (L : LieBracketData A) where
   alpha : A → Int
   alphaAdd : ∀ x y, Path (alpha (L.add x y)) (alpha x + alpha y)
   contactCondition : IsContact L alpha
+  /-- The form is not zero; without this the zero algebra would qualify. -/
+  nonzero : ∃ v, alpha v ≠ 0
 
 namespace ContactForm
 
@@ -118,6 +120,7 @@ private theorem sq_add_sq_ne_zero {x y : Int} (h : ¬(x = 0 ∧ y = 0)) : x * x 
 /-- The third coordinate on the Heisenberg algebra. -/
 noncomputable def contactSpace : ContactForm heisenberg where
   alpha v := v.2.2
+  nonzero := ⟨(0, 0, 1), one_ne_zero⟩
   alphaAdd _ _ := Path.refl _
   contactCondition := by
     rintro ⟨x, y, z⟩ hv (hz : z = 0)
@@ -131,6 +134,7 @@ noncomputable def contactSpace : ContactForm heisenberg where
 the 3-sphere. -/
 noncomputable def sphereForm : ContactForm cross where
   alpha v := v.1
+  nonzero := ⟨(1, 0, 0), one_ne_zero⟩
   alphaAdd _ _ := Path.refl _
   contactCondition := by
     rintro ⟨x, y, z⟩ hv (hx : x = 0)
@@ -152,6 +156,7 @@ theorem affine_not_contact : ¬ IsContact affine (fun v => v.1) := by
 algebra. -/
 noncomputable def affineContact : ContactForm affine where
   alpha v := v.2.1 + v.2.2
+  nonzero := ⟨(0, 0, 1), one_ne_zero⟩
   alphaAdd v w := Path.stepChain (show
     v.2.1 + w.2.1 + (v.2.2 + w.2.2) = v.2.1 + v.2.2 + (w.2.1 + w.2.2) by omega)
   contactCondition := by
