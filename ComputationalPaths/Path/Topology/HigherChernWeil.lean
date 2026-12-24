@@ -16,6 +16,13 @@ Higher Chern-Weil theory extends classical Chern-Weil theory to higher bundles:
 - **Pontryagin classes**: p_k ∈ H^{4k}(M; ℤ) via the Chern-Weil map
   applied to the curvature of an SO(n)-connection
 
+## What is recorded
+
+A `Connection` gives the connection, its curvature `F` and the derivative `dF` as values at
+each point. The structure equation `F = dA + ½[A, A]` isn't recorded; only the Bianchi
+identity is assumed. `Path/Homotopy/CharacteristicClass.lean` has Chern-Weil polynomials of
+any degree over any commutative ring.
+
 ## Main results
 
 - `rotationAlgebra`, `dotForm`: vectors with the cross product, and the invariant form;
@@ -37,7 +44,10 @@ Higher Chern-Weil theory extends classical Chern-Weil theory to higher bundles:
 -/
 
 import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Algebra.Group.MinimalAxioms
 import Mathlib.Algebra.Ring.Int.Parity
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -56,14 +66,16 @@ structure LieAlgebra where
   carrier : Type u
   /-- The bracket. -/
   bracket : carrier → carrier → carrier
-  /-- Multiplication by integers. -/
-  smul : Int → carrier → carrier
   /-- Addition. -/
   add : carrier → carrier → carrier
+  /-- Negation. -/
+  neg : carrier → carrier
   /-- Zero. -/
   zero : carrier
   /-- The bracket is antisymmetric. -/
-  antisymm : ∀ X Y, Path (bracket X Y) (smul (-1 : Int) (bracket Y X))
+  antisymm : ∀ X Y, Path (add (bracket X Y) (bracket Y X)) zero
+  /-- The bracket of an element with itself vanishes. -/
+  bracket_self : ∀ X, Path (bracket X X) zero
   /-- The Jacobi identity. -/
   jacobi : ∀ X Y Z,
     Path (add (add (bracket X (bracket Y Z)) (bracket Y (bracket Z X)))
@@ -78,6 +90,41 @@ structure LieAlgebra where
   add_assoc : ∀ X Y Z, Path (add (add X Y) Z) (add X (add Y Z))
   /-- Zero is neutral. -/
   add_zero : ∀ X, Path (add X zero) X
+  /-- The negative is an inverse. -/
+  add_neg : ∀ X, Path (add X (neg X)) zero
+
+/-- The elements of a Lie algebra form an abelian group. -/
+@[reducible] def LieAlgebra.addCommGroup (𝔤 : LieAlgebra.{u}) : AddCommGroup 𝔤.carrier :=
+  letI : Add 𝔤.carrier := ⟨𝔤.add⟩
+  letI : Neg 𝔤.carrier := ⟨𝔤.neg⟩
+  letI : Zero 𝔤.carrier := ⟨𝔤.zero⟩
+  { AddGroup.ofLeftAxioms (fun X Y Z => (𝔤.add_assoc X Y Z).toEq)
+      (fun X => (𝔤.add_comm 𝔤.zero X).toEq.trans (𝔤.add_zero X).toEq)
+      (fun X => (𝔤.add_comm (𝔤.neg X) X).toEq.trans (𝔤.add_neg X).toEq) with
+    add_comm := fun X Y => (𝔤.add_comm X Y).toEq }
+
+/-- The bracket with `X` is a derivation of the bracket.  This is the Jacobi identity
+rearranged. -/
+theorem LieAlgebra.bracket_derivation (𝔤 : LieAlgebra.{u}) (X Y Z : 𝔤.carrier) :
+    𝔤.bracket X (𝔤.bracket Y Z) =
+      𝔤.add (𝔤.bracket (𝔤.bracket X Y) Z) (𝔤.bracket Y (𝔤.bracket X Z)) := by
+  let _ := 𝔤.addCommGroup
+  have swap : ∀ A B : 𝔤.carrier, 𝔤.bracket A B = -(𝔤.bracket B A) := fun A B =>
+    eq_neg_of_add_eq_zero_left (𝔤.antisymm A B).toEq
+  let adY : 𝔤.carrier →+ 𝔤.carrier :=
+    AddMonoidHom.mk' (𝔤.bracket Y) (fun V W => (𝔤.bracket_add_right Y V W).toEq)
+  have h1 : 𝔤.bracket (𝔤.bracket X Y) Z = -(𝔤.bracket Z (𝔤.bracket X Y)) := swap _ _
+  have h2 : 𝔤.bracket Y (𝔤.bracket X Z) = -(𝔤.bracket Y (𝔤.bracket Z X)) := by
+    rw [swap X Z]
+    exact map_neg adY (𝔤.bracket Z X)
+  have hj : 𝔤.bracket X (𝔤.bracket Y Z) + 𝔤.bracket Y (𝔤.bracket Z X) +
+      𝔤.bracket Z (𝔤.bracket X Y) = 0 := (𝔤.jacobi X Y Z).toEq
+  show 𝔤.bracket X (𝔤.bracket Y Z) =
+    𝔤.bracket (𝔤.bracket X Y) Z + 𝔤.bracket Y (𝔤.bracket X Z)
+  rw [h1, h2]
+  apply eq_of_sub_eq_zero
+  rw [← hj]
+  abel
 
 /-- The cross product. -/
 def cross (X Y : Int × Int × Int) : Int × Int × Int :=
@@ -87,16 +134,18 @@ def cross (X Y : Int × Int × Int) : Int × Int × Int :=
 noncomputable def rotationAlgebra : LieAlgebra.{0} where
   carrier := Int × Int × Int
   bracket := cross
-  smul := fun c X => (c * X.1, c * X.2.1, c * X.2.2)
   add := fun X Y => (X.1 + Y.1, X.2.1 + Y.2.1, X.2.2 + Y.2.2)
+  neg := fun X => (-X.1, -X.2.1, -X.2.2)
   zero := (0, 0, 0)
   antisymm := fun X Y => Path.stepChain (by ext <;> simp only [cross] <;> ring)
+  bracket_self := fun X => Path.stepChain (by ext <;> simp only [cross] <;> ring)
   jacobi := fun X Y Z => Path.stepChain (by ext <;> simp only [cross] <;> ring)
   bracket_add_left := fun X Y Z => Path.stepChain (by ext <;> simp only [cross] <;> ring)
   bracket_add_right := fun X Y Z => Path.stepChain (by ext <;> simp only [cross] <;> ring)
   add_comm := fun X Y => Path.stepChain (by ext <;> ring)
   add_assoc := fun X Y Z => Path.stepChain (by ext <;> ring)
   add_zero := fun X => Path.stepChain (by ext <;> simp)
+  add_neg := fun X => Path.stepChain (by ext <;> simp)
 
 /-- An invariant polynomial of degree two: a symmetric form that the Lie algebra
 preserves. -/
@@ -217,26 +266,25 @@ def Connection.gaugeCurvature {𝔤 : LieAlgebra.{u}} (A : Connection 𝔤) (g :
     (x : A.base) : 𝔤.carrier :=
   𝔤.add (A.curvature x) (𝔤.bracket g (A.curvature x))
 
-/-- The first variation of `P(F, F)` under a gauge transformation is 0.  This is the
-invariance of `P` for the curvature. -/
-noncomputable def chernWeil_gauge_invariant {𝔤 : LieAlgebra.{u}} (P : InvariantPolynomial 𝔤)
-    (A : Connection 𝔤) (g : 𝔤.carrier) (x : A.base) :
-    Path (P.variation (A.curvature x) (𝔤.bracket g (A.curvature x))) 0 :=
-  P.invariant g (A.curvature x) (A.curvature x)
-
-/-- So the form of the transformed curvature differs from `P(F, F)` only by
-`P([g, F], [g, F])`, which is of second order in `g`. -/
+/-- By invariance the first variation of `P(F, F)` under a gauge transformation is 0, so the
+form of the transformed curvature differs from `P(F, F)` only by `P([g, F], [g, F])`, which
+is of second order in `g`. -/
 noncomputable def chernWeil_gauge_transform {𝔤 : LieAlgebra.{u}} (P : InvariantPolynomial 𝔤)
     (A : Connection 𝔤) (g : 𝔤.carrier) (x : A.base) :
     Path (P.poly (A.gaugeCurvature g x) (A.gaugeCurvature g x))
       (P.poly (A.curvature x) (A.curvature x) +
         P.poly (𝔤.bracket g (A.curvature x)) (𝔤.bracket g (A.curvature x))) :=
   Path.trans (P.poly_add_self (A.curvature x) (𝔤.bracket g (A.curvature x)))
-    (Path.stepChain (by rw [(chernWeil_gauge_invariant P A g x).toEq, Int.add_zero]))
+    (Path.stepChain (by
+      have h : P.variation (A.curvature x) (𝔤.bracket g (A.curvature x)) = 0 :=
+        (P.invariant g (A.curvature x) (A.curvature x)).toEq
+      rw [h, Int.add_zero]))
 
 /-! ## Higher Chern-Weil Theory for 2-Bundles -/
 
-/-- A differential crossed module. -/
+/-- A differential crossed module.  The action is additive in both arguments and acts by
+derivations.  The remaining law of an action, that the action of `[X, X']` is the commutator
+of the actions of `X` and `X'`, is left out. -/
 structure DiffCrossedModule2 where
   /-- The Lie algebra of the 1-form. -/
   gAlg : LieAlgebra.{u}
@@ -246,6 +294,13 @@ structure DiffCrossedModule2 where
   dt : hAlg.carrier → gAlg.carrier
   /-- The action. -/
   dact : gAlg.carrier → hAlg.carrier → hAlg.carrier
+  /-- The action is additive in the Lie algebra that acts. -/
+  dact_add_left : ∀ X X' Y, Path (dact (gAlg.add X X') Y) (hAlg.add (dact X Y) (dact X' Y))
+  /-- The action is additive in the Lie algebra it acts on. -/
+  dact_add_right : ∀ X Y Y', Path (dact X (hAlg.add Y Y')) (hAlg.add (dact X Y) (dact X Y'))
+  /-- The action is by derivations. -/
+  dact_bracket : ∀ X Y Y', Path (dact X (hAlg.bracket Y Y'))
+    (hAlg.add (hAlg.bracket (dact X Y) Y') (hAlg.bracket Y (dact X Y')))
   /-- The map is additive. -/
   dt_add : ∀ X Y, Path (dt (hAlg.add X Y)) (gAlg.add (dt X) (dt Y))
   /-- The map respects the brackets. -/
@@ -261,6 +316,9 @@ noncomputable def identityCrossedModule (𝔤 : LieAlgebra.{u}) : DiffCrossedMod
   hAlg := 𝔤
   dt := fun X => X
   dact := 𝔤.bracket
+  dact_add_left := 𝔤.bracket_add_left
+  dact_add_right := 𝔤.bracket_add_right
+  dact_bracket := fun X Y Z => Path.stepChain (𝔤.bracket_derivation X Y Z)
   dt_add := fun _ _ => Path.refl _
   dt_bracket := fun _ _ => Path.refl _
   inf_equiv := fun _ _ => Path.refl _
@@ -277,14 +335,17 @@ theorem DiffCrossedModule2.bracket_eq_of_dt_eq (M : DiffCrossedModule2.{u})
 rotation algebra is not abelian. -/
 theorem no_crossed_module_with_zero_map (M : DiffCrossedModule2.{0})
     (hM : M.hAlg = rotationAlgebra) : ¬ ∀ Y Y', M.dt Y = M.dt Y' := by
-  obtain ⟨g, h, dt, dact, a, b, c, d⟩ := M
-  subst hM
   intro hz
-  have h1 : cross (1, 0, 0) (0, 1, 0) = cross (0, 0, 0) (0, 1, 0) :=
-    DiffCrossedModule2.bracket_eq_of_dt_eq ⟨g, rotationAlgebra, dt, dact, a, b, c, d⟩
-      ((1 : Int), (0 : Int), (0 : Int)) ((0 : Int), (0 : Int), (0 : Int))
-      ((0 : Int), (1 : Int), (0 : Int)) (hz _ _)
-  exact absurd h1 (by decide)
+  have hb : ∀ Y Y' Z, M.hAlg.bracket Y Z = M.hAlg.bracket Y' Z :=
+    fun Y Y' Z => M.bracket_eq_of_dt_eq Y Y' Z (hz Y Y')
+  have key : ∀ 𝔥 : LieAlgebra.{0}, 𝔥 = rotationAlgebra →
+      (∀ Y Y' Z : 𝔥.carrier, 𝔥.bracket Y Z = 𝔥.bracket Y' Z) → False := by
+    rintro 𝔥 rfl h
+    have h1 : cross (1, 0, 0) (0, 1, 0) = cross (0, 0, 0) (0, 1, 0) :=
+      h ((1 : Int), (0 : Int), (0 : Int)) ((0 : Int), (0 : Int), (0 : Int))
+        ((0 : Int), (1 : Int), (0 : Int))
+    exact absurd h1 (by decide)
+  exact key M.hAlg hM hb
 
 /-- A 2-connection with vanishing fake curvature. -/
 structure Connection2 (M : DiffCrossedModule2.{u}) where

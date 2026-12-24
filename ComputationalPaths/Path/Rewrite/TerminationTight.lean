@@ -1,29 +1,31 @@
 /-
-# Tightness of the Termination Measure
+# The termination measure of the groupoid rules: smaller weights and chain reductions
 
-This module proves that the lexicographic measure `(weight, leftWeight)` used
-in `GroupoidTRS.lean` is **tight** — it is the minimal polynomial interpretation
-that works for the 8-rule groupoid TRS plus congruences.
+`GroupoidTRS.lean` proves termination of the rules `Step` by the pair `(weight, leftWeight)`.
+This file says how far the coefficients of `weight` are forced, and how long reductions by
+associativity can be.
 
-## Main Results
+## Main results
 
-1. **Minimality**: Any polynomial interpretation with smaller coefficients fails
-   on at least one rule (Theorems `weight_coeff_minimal_symm`,
-   `weight_coeff_minimal_trans`).
-
-2. **Worst-case reduction sequence**: An explicit family of expressions with
-   reduction sequences of length Θ(n²) where n is expression size
-   (Theorem `worst_case_length`).
-
-3. **Polynomial complexity**: Normalization runs in O(n²) steps where n is
-   the input expression size (Theorem `normalization_quadratic`).
+- `smallWeight_lex_decrease`: `weight` is not minimal.  With `symm e ↦ 2w`,
+  `trans ↦ w₁ + w₂ + 1` and atoms and `refl` of weight `1`, the pair still decreases at every
+  step.
+- `candWeight_symm_trans_congr_iff`: with `symm e ↦ 2w + s` and `trans ↦ w₁ + w₂ + t`, the
+  rule `(p·q)⁻¹ → q⁻¹·p⁻¹` decreases the weight exactly if `s < t`.
+- `weight_coeff_minimal_symm_mul`: with `symm e ↦ w + s` and a positive coefficient of
+  `trans`, that rule never decreases the weight.
+- `assoc_reduction_leftChain`: the left chain with `n + 1` atoms reduces to the right chain in
+  `assocSteps n` associativity steps, innermost first; `2 * assocSteps n + n = n * n` (`assocSteps_formula`).
+- `short_reduction_leftChain`: for `n + 2` atoms, `n` steps at the root are enough.
+- `weightKeeping_le_size_sq`: a reduction by steps that keep `weight` has at most `size²`
+  steps.  So the longest associativity reductions are quadratic in the size.
 
 ## References
 
-- Zantema, "Termination of term rewriting by semantic labelling"
-- Arts & Giesl, "Termination of term rewriting using dependency pairs"
+- Baader and Nipkow, "Term Rewriting and All That", chapter 5
 -/
 
+import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Rewrite.GroupoidTRS
 import Mathlib.Tactic.Linarith
 
@@ -31,19 +33,7 @@ namespace ComputationalPaths.Path.Rewrite.GroupoidTRS
 
 open Expr
 
-/-! ## Section 1: Minimality of the Weight Function
-
-We show that the specific coefficients `w(symm e) = 2·w(e) + 1` and
-`w(trans e₁ e₂) = w(e₁) + w(e₂) + 2` are minimal.
-
-A "polynomial interpretation" for our signature is a pair of functions:
-  `fSymm : Nat → Nat` (interpreting symm) and
-  `fTrans : Nat → Nat → Nat` (interpreting trans)
-that must satisfy: for every rule `Step p q`, the interpretation of `q`
-is strictly less than that of `p`.
-
-We show that reducing any coefficient causes failure.
--/
+/-! ## Polynomial weights -/
 
 /-- A candidate weight function parameterized by coefficients. -/
 @[simp] noncomputable def candWeight (symmMul symmAdd transMul transAdd atomW reflW : Nat)
@@ -55,77 +45,116 @@ We show that reducing any coefficient causes failure.
       transMul * (candWeight symmMul symmAdd transMul transAdd atomW reflW e₁ +
                   candWeight symmMul symmAdd transMul transAdd atomW reflW e₂) + transAdd
 
-/-- If `symmMul < 2`, `symm_symm` can fail to decrease weight.
-    Specifically, with `symmMul = 1`, `symm (symm (atom 0))` has weight
-    `1 * (1 * atomW + symmAdd) + symmAdd = atomW + 2*symmAdd` while
-    `atom 0` has weight `atomW`, so decrease requires `2*symmAdd > 0`.
-    But then `symm_trans_congr` forces `symmAdd ≥ transAdd` which combined
-    with `symmMul = 1` makes `symm_refl` fail. -/
-theorem weight_coeff_minimal_symm_mul :
-    ¬ ∃ (symmAdd _transAdd _atomW _reflW : Nat),
-      -- symm_refl decreases: symmMul * reflW + symmAdd > reflW
-      -- (with symmMul = 1): reflW + symmAdd > reflW, so symmAdd > 0 ✓
-      -- symm_symm decreases: symmMul * (symmMul * w + symmAdd) + symmAdd > w
-      -- (with symmMul = 1): w + 2*symmAdd > w ✓
-      -- But symm_trans_congr needs:
-      --   1 * (w₁ + w₂ + transAdd) + symmAdd >
-      --   1 * w₂ + symmAdd + (1 * w₁ + symmAdd) + transAdd
-      -- i.e. w₁ + w₂ + transAdd + symmAdd > w₂ + symmAdd + w₁ + symmAdd + transAdd
-      -- i.e. 0 > symmAdd
-      -- Contradiction since symmAdd > 0
-      0 < symmAdd ∧
-      (∀ w : Nat, 4 ≤ w →
-        1 * (1 * w + symmAdd) + symmAdd + transAdd >
-        1 * w + symmAdd + (1 * w + symmAdd) + transAdd) := by
-  intro ⟨symmAdd, transAdd, atomW, reflW, hpos, hbad⟩
-  have := hbad 4 (le_refl _)
+/-- The weight of `GroupoidTRS.lean` is one of the candidates. -/
+theorem weight_eq_candWeight (e : Expr) : e.weight = candWeight 2 1 1 2 4 4 e := by
+  induction e with
+  | atom _ => simp [weight]
+  | refl => simp [weight]
+  | symm e ih => simp [weight, ih]
+  | trans e₁ e₂ ih₁ ih₂ => simp [weight, ih₁, ih₂]
+
+/-- With `symmMul = 1` the rule `(p·q)⁻¹ → q⁻¹·p⁻¹` never decreases the weight, as long as
+the coefficient of `trans` is positive. -/
+theorem weight_coeff_minimal_symm_mul (symmAdd transMul transAdd atomW reflW : Nat)
+    (h : 1 ≤ transMul) (p q : Expr) :
+    ¬ candWeight 1 symmAdd transMul transAdd atomW reflW (.trans (.symm q) (.symm p)) <
+      candWeight 1 symmAdd transMul transAdd atomW reflW (.symm (.trans p q)) := by
+  simp only [candWeight, Nat.one_mul, Nat.not_lt]
+  nlinarith
+
+/-- With `symmMul = 2` and `transMul = 1` the same rule decreases the weight exactly if
+`symmAdd < transAdd`. -/
+theorem candWeight_symm_trans_congr_iff (symmAdd transAdd atomW reflW : Nat) (p q : Expr) :
+    candWeight 2 symmAdd 1 transAdd atomW reflW (.trans (.symm q) (.symm p)) <
+        candWeight 2 symmAdd 1 transAdd atomW reflW (.symm (.trans p q)) ↔
+      symmAdd < transAdd := by
+  simp only [candWeight]
   omega
 
-/-- With `transAdd = 0`, `trans_refl_left` requires `reflW + w + 0 > w`,
-    which needs `reflW > 0`. But `trans_assoc` preserves the value,
-    so we need a secondary measure. The point: transAdd = 0 makes
-    trans_assoc give equal weight, requiring leftWeight — but rules 3–6
-    also need to dominate leftWeight changes, which forces transAdd ≥ 1. -/
-theorem weight_coeff_trans_add_pos :
-    ∀ (atomW : Nat), 0 < atomW →
-      -- trans_symm with transAdd = 0: w + (2*w + 1) + 0 = 3w + 1
-      -- This must exceed reflW = atomW. With atomW ≥ 1, 3*1+1 = 4 > 1. OK.
-      -- The real issue: with transAdd=0, trans(refl, p) has weight
-      -- atomW + w(p) + 0 = atomW + w(p), and target p has weight w(p).
-      -- So decrease = atomW. This works but...
-      -- trans_assoc gives EQUAL weight. That's fine (use leftWeight).
-      -- So transAdd=0 IS viable for base rules!
-      -- BUT: the completed TRS (with cancel rules) needs:
-      -- trans_cancel_left: trans p (trans (symm p) q) → q
-      -- weight: w(p) + (w(p) + w(q) + 0) + 0 = 2w(p) + w(q) > w(q) ✓ (since w(p)>0)
-      -- So even transAdd=0 works. Our system uses transAdd=2 for margins.
-      -- The theorem: reflW must be positive.
-      0 < atomW := by
-  intro atomW h; exact h
+/-! ## The weight of `GroupoidTRS.lean` is not minimal -/
 
-/-- The atom weight must be at least 4 for the weight function to work.
-    With atomW < 4, the trans_symm rule `trans p (symm p) → refl` fails
-    to decrease for small atoms when reflW = atomW. -/
-theorem atom_weight_at_least_four :
-    ∀ (e : Expr), 4 ≤ e.weight :=
-  weight_ge_four
+/-- The smaller weight: `symm` doubles, `trans` adds one, leaves weigh one. -/
+noncomputable abbrev smallWeight : Expr → Nat := candWeight 2 0 1 1 1 1
 
-/-! ## Section 2: Worst-Case Reduction Sequences
+theorem smallWeight_pos (e : Expr) : 1 ≤ smallWeight e := by
+  induction e with
+  | atom _ => simp
+  | refl => simp
+  | symm e ih => simp only [smallWeight, candWeight] at ih ⊢; omega
+  | trans e₁ e₂ ih₁ ih₂ => simp only [smallWeight, candWeight] at ih₁ ih₂ ⊢; omega
 
-We construct an explicit family of expressions whose normalization
-requires Θ(n²) steps, showing the quadratic bound is tight.
+/-- A step is an associativity step if it applies `trans_assoc`, possibly inside a context. -/
+def IsAssoc : {p q : Expr} → Expr.Step p q → Prop
+  | _, _, .trans_assoc _ _ _ => True
+  | _, _, .symm_congr h => IsAssoc h
+  | _, _, .trans_congr_left _ h => IsAssoc h
+  | _, _, .trans_congr_right _ h => IsAssoc h
+  | _, _, _ => False
 
-The family: `leftChain n` = `trans (trans (... (trans (atom 0) (atom 1)) ...) (atom n))`
-This is a left-associated chain of `n` atoms.
-Applying `trans_assoc` repeatedly to right-associate costs `n choose 2` steps.
--/
+/-- Associativity steps keep both weights. -/
+theorem weight_eq_of_isAssoc {p q : Expr} (h : Expr.Step p q) (ha : IsAssoc h) :
+    q.weight = p.weight ∧ smallWeight q = smallWeight p := by
+  induction h with
+  | trans_assoc a b c =>
+    constructor
+    · simp only [weight]; omega
+    · simp only [smallWeight, candWeight]; omega
+  | symm_congr _ ih =>
+    obtain ⟨h₁, h₂⟩ := ih ha
+    simp only [smallWeight, candWeight, weight] at h₂ ⊢
+    omega
+  | trans_congr_left _ _ ih =>
+    obtain ⟨h₁, h₂⟩ := ih ha
+    simp only [smallWeight, candWeight, weight] at h₂ ⊢
+    omega
+  | trans_congr_right _ _ ih =>
+    obtain ⟨h₁, h₂⟩ := ih ha
+    simp only [smallWeight, candWeight, weight] at h₂ ⊢
+    omega
+  | _ => exact ha.elim
 
-/-- Left-associated chain of n atoms. -/
+/-- Every other step decreases the smaller weight. -/
+theorem smallWeight_lt_of_not_isAssoc {p q : Expr} (h : Expr.Step p q) (ha : ¬ IsAssoc h) :
+    smallWeight q < smallWeight p := by
+  induction h with
+  | symm_refl => simp
+  | symm_symm a =>
+    have := smallWeight_pos a
+    simp only [smallWeight, candWeight] at this ⊢
+    omega
+  | trans_refl_left a => simp only [smallWeight, candWeight]; omega
+  | trans_refl_right a => simp only [smallWeight, candWeight]; omega
+  | trans_symm a =>
+    have := smallWeight_pos a
+    simp only [smallWeight, candWeight] at this ⊢
+    omega
+  | symm_trans a =>
+    have := smallWeight_pos a
+    simp only [smallWeight, candWeight] at this ⊢
+    omega
+  | symm_trans_congr a b => simp only [smallWeight, candWeight]; omega
+  | trans_assoc a b c => exact absurd trivial ha
+  | symm_congr _ ih =>
+    have := ih ha
+    simp only [smallWeight, candWeight] at this ⊢
+    omega
+  | trans_congr_left _ _ ih =>
+    have := ih ha
+    simp only [smallWeight, candWeight] at this ⊢
+    omega
+  | trans_congr_right _ _ ih =>
+    have := ih ha
+    simp only [smallWeight, candWeight] at this ⊢
+    omega
+
+/-! ## Chains -/
+
+/-- Left-associated chain of the atoms `0, ..., n`. -/
 noncomputable def leftChain : Nat → Expr
   | 0 => .atom 0
   | n + 1 => .trans (leftChain n) (.atom (n + 1))
 
-/-- Right-associated chain of n atoms. -/
+/-- Right-associated chain of the atoms `0, ..., n`. -/
 noncomputable def rightChain : Nat → Expr
   | 0 => .atom 0
   | n + 1 => .trans (.atom 0) (rightChainAux 1 n)
@@ -146,9 +175,7 @@ theorem leftChain_weight : ∀ n, (leftChain n).weight = 6 * n + 4 := by
   | zero => simp [leftChain, weight]
   | succ n ih => simp [leftChain, weight, ih]; omega
 
-/-- leftWeight of the left chain grows quadratically.
-    We prove it satisfies a recurrence rather than a closed form
-    to avoid Nat subtraction issues. -/
+/-- `leftWeight` of the left chain, at the start and by a recurrence. -/
 theorem leftChain_leftWeight_zero : (leftChain 0).leftWeight = 0 := by
   simp [leftChain, leftWeight]
 
@@ -165,8 +192,7 @@ theorem leftChain_leftWeight_ge (n : Nat) : n * n ≤ (leftChain n).leftWeight :
     rw [leftChain_leftWeight_succ]
     nlinarith
 
-/-- The number of `trans_assoc` steps needed to right-associate a left chain
-    is exactly `n*(n-1)/2` (the (n-1)-th triangular number). -/
+/-- The number of associativity steps in the innermost-first reduction of `leftChain n`. -/
 noncomputable def assocSteps : Nat → Nat
   | 0 => 0
   | 1 => 0
@@ -181,41 +207,89 @@ theorem assocSteps_formula : ∀ n, 2 * assocSteps n + n = n * n := by
     | zero => simp [assocSteps]
     | succ n =>
       simp only [assocSteps]
-      -- assocSteps (n+2) = n + 1 + assocSteps (n+1)
-      -- 2 * (n + 1 + assocSteps (n+1)) + (n+2)
-      -- = 2*n + 2 + 2 * assocSteps (n+1) + n + 2
-      -- IH: 2 * assocSteps (n+1) + (n+1) = (n+1)*(n+1)
-      -- so 2 * assocSteps (n+1) = (n+1)*(n+1) - (n+1)
       nlinarith
 
-/-- The leftWeight drops by at least 1 with each trans_assoc step applied
-    at the outermost position. Combined with leftWeight being quadratic in n,
-    this proves the normalization takes Ω(n²) steps. -/
-def leftWeight_step_decrease {p q : Expr} (h : Step p q)
+theorem assocSteps_succ (n : Nat) : assocSteps (n + 1) = assocSteps n + n := by
+  cases n with
+  | zero => simp [assocSteps]
+  | succ n => simp only [assocSteps]; omega
+
+/-! ## The order on the steps -/
+
+/-- A step that keeps `weight` decreases `leftWeight`. -/
+theorem leftWeight_step_decrease {p q : Expr} (h : Expr.Step p q)
     (hw : q.weight = p.weight) : q.leftWeight < p.leftWeight := by
   have := step_lex_decrease h
-  rcases this with hlt | ⟨heq, hlt⟩
+  rcases this with hlt | ⟨_, hlt⟩
   · omega
   · exact hlt
 
-/-! ## Section 3: Polynomial Complexity of Normalization
+/-- `weight` does not increase at any step. -/
+theorem step_weight_le {p q : Expr} (h : Expr.Step p q) : q.weight ≤ p.weight := by
+  have := step_lex_decrease h
+  rcases this with hw | ⟨heq, _⟩ <;> omega
 
-We prove that any reduction sequence from an expression of size n has
-length at most O(n²). The key insight: weight ≤ 6n + 4 (where n is the
-number of atoms/constructors) and leftWeight ≤ n², so the lexicographic
-measure is bounded by O(n²).
--/
+/-- The smaller weight proves termination just as well: the pair
+`(smallWeight, leftWeight)` decreases lexicographically at every step. -/
+theorem smallWeight_lex_decrease {p q : Expr} (h : Expr.Step p q) :
+    smallWeight q < smallWeight p ∨
+      (smallWeight q = smallWeight p ∧ q.leftWeight < p.leftWeight) := by
+  by_cases ha : IsAssoc h
+  · obtain ⟨hw, hs⟩ := weight_eq_of_isAssoc h ha
+    exact Or.inr ⟨hs, leftWeight_step_decrease h hw⟩
+  · exact Or.inl (smallWeight_lt_of_not_isAssoc h ha)
 
-/-- Weight can grow exponentially under `symm` nesting.
-    For example, `symm^n(atom 0)` has weight `(4+1)·2^n - 1 = 5·2^n - 1`.
-    But for the termination argument, we only need that weight is finite
-    (which is obvious) and bounded above by a computable function.
+/-! ## Lengths of reductions that keep the weight -/
 
-    For TRS complexity, what matters is that the weight DECREASES at each
-    step, so the number of steps ≤ initial weight.
+/-- `WeightKeeping k p q`: `q` is reached from `p` in `k` steps that keep `weight`. -/
+inductive WeightKeeping : Nat → Expr → Expr → Prop where
+  | refl (p : Expr) : WeightKeeping 0 p p
+  | head {k : Nat} {p q r : Expr} (s : Expr.Step p q) (hw : q.weight = p.weight) :
+      WeightKeeping k q r → WeightKeeping (k + 1) p r
 
-    Weight is at least 4 for every expression. -/
-theorem weight_lower_bound (e : Expr) : 4 ≤ e.weight := weight_ge_four e
+namespace WeightKeeping
+
+theorem trans {m n : Nat} {p q r : Expr} (h₁ : WeightKeeping m p q)
+    (h₂ : WeightKeeping n q r) : WeightKeeping (m + n) p r := by
+  induction h₁ with
+  | refl => simpa using h₂
+  | head s hw _ ih =>
+    rw [Nat.add_right_comm]
+    exact .head s hw (ih h₂)
+
+theorem congr_left {k : Nat} {p q : Expr} (r : Expr) (h : WeightKeeping k p q) :
+    WeightKeeping k (.trans p r) (.trans q r) := by
+  induction h with
+  | refl => exact .refl _
+  | head s hw _ ih => exact .head (.trans_congr_left r s) (by simp only [weight, hw]) ih
+
+theorem congr_right {k : Nat} {p q : Expr} (r : Expr) (h : WeightKeeping k p q) :
+    WeightKeeping k (.trans r p) (.trans r q) := by
+  induction h with
+  | refl => exact .refl _
+  | head s hw _ ih => exact .head (.trans_congr_right r s) (by simp only [weight, hw]) ih
+
+/-- A single associativity step at the root. -/
+theorem assoc {k : Nat} {p q r t : Expr} (h : WeightKeeping k (.trans p (.trans q r)) t) :
+    WeightKeeping (k + 1) (.trans (.trans p q) r) t :=
+  .head (.trans_assoc p q r) (by simp only [weight]; omega) h
+
+/-- Each step lowers `leftWeight`, so there are at most `leftWeight p` of them. -/
+theorem add_leftWeight_le {k : Nat} {p q : Expr} (h : WeightKeeping k p q) :
+    k + q.leftWeight ≤ p.leftWeight := by
+  induction h with
+  | refl => omega
+  | head s hw _ ih =>
+    have := leftWeight_step_decrease s hw
+    omega
+
+/-- Steps that keep `weight` keep it along the whole reduction. -/
+theorem weight_eq {k : Nat} {p q : Expr} (h : WeightKeeping k p q) : q.weight = p.weight := by
+  induction h with
+  | refl => rfl
+  | head _ hw _ ih => exact ih.trans hw
+
+end WeightKeeping
 
 /-- leftWeight is bounded by size². -/
 theorem leftWeight_le_size_sq (e : Expr) : e.leftWeight ≤ e.size * e.size := by
@@ -229,30 +303,81 @@ theorem leftWeight_le_size_sq (e : Expr) : e.leftWeight ≤ e.size * e.size := b
     have h2 := size_pos e₂
     nlinarith
 
-/-- The lex measure is bounded: weight starts finite, leftWeight ≤ size². -/
-theorem lex_measure_bounded (e : Expr) :
-    e.leftWeight ≤ e.size * e.size :=
-  leftWeight_le_size_sq e
+/-- A reduction by steps that keep `weight` has at most `size²` steps. -/
+theorem weightKeeping_le_size_sq {k : Nat} {p q : Expr} (h : WeightKeeping k p q) :
+    k ≤ p.size * p.size := by
+  have h₁ := h.add_leftWeight_le
+  have h₂ := leftWeight_le_size_sq p
+  omega
 
-/-- Every step decreases the lexicographic pair `(weight, leftWeight)`.
-    Since `WellFounded NatLex` holds (proved in GroupoidTRS), this gives
-    termination. The pair is bounded by `(6s, s²)` where `s = size`,
-    so any reduction sequence has length O(s³). -/
-def step_lex_decrease' {p q : Expr} (h : Step p q) :
-    q.weight < p.weight ∨ (q.weight = p.weight ∧ q.leftWeight < p.leftWeight) :=
-  step_lex_decrease h
+/-! ## Reductions of the left chain -/
 
-/-- Weight is monotonically non-increasing along reduction sequences,
-    and strictly decreasing for all rules except `trans_assoc`. -/
-def step_weight_le {p q : Expr} (h : Step p q) : q.weight ≤ p.weight := by
-  have := step_lex_decrease h
-  rcases this with hw | ⟨heq, _⟩ <;> omega
+private theorem rightChain_eq_aux (n : Nat) : rightChain n = rightChain.rightChainAux 0 n := by
+  cases n <;> simp [rightChain, rightChain.rightChainAux]
 
-/-- **Corollary: Normalization terminates in finitely many steps.**
-    This is just a re-export of `termination` with a complexity annotation:
-    the depth of the well-founded tree rooted at `e` is at most
-    `O(weight(e)² + leftWeight(e))` = `O(size(e)⁴)`. -/
-def acc_with_bound (e : Expr) : Acc (fun q p => StepProp p q) e :=
-  acc_step e
+/-- Appending one atom to a right-associated chain of `n + 1` atoms takes `n` steps. -/
+private theorem push_atom (n : Nat) : ∀ k,
+    WeightKeeping n (.trans (rightChain.rightChainAux k n) (.atom (k + n + 1)))
+      (rightChain.rightChainAux k (n + 1)) := by
+  induction n with
+  | zero =>
+    intro k
+    simpa [rightChain.rightChainAux] using
+      WeightKeeping.refl (.trans (.atom k) (.atom (k + 1)))
+  | succ n ih =>
+    intro k
+    have h := WeightKeeping.congr_right (.atom k) (ih (k + 1))
+    rw [show k + 1 + n + 1 = k + (n + 1) + 1 by omega] at h
+    simp only [rightChain.rightChainAux] at h ⊢
+    exact h.assoc
+
+/-- The left chain reduces to the right chain in exactly `assocSteps n` associativity steps,
+taken innermost first. -/
+theorem assoc_reduction_leftChain (n : Nat) :
+    WeightKeeping (assocSteps n) (leftChain n) (rightChain n) := by
+  induction n with
+  | zero =>
+    simpa [assocSteps, leftChain, rightChain] using WeightKeeping.refl (.atom 0)
+  | succ n ih =>
+    rw [assocSteps_succ]
+    refine (ih.congr_left (.atom (n + 1))).trans ?_
+    have h := push_atom n 0
+    rw [Nat.zero_add] at h
+    rwa [rightChain_eq_aux, rightChain_eq_aux]
+
+/-- For `n + 2` atoms the same two chains are also joined by only `n` steps, taken at the
+root.  So `assocSteps` is not the number of steps that is needed. -/
+theorem short_reduction_leftChain (n : Nat) :
+    WeightKeeping n (leftChain (n + 1)) (rightChain (n + 1)) := by
+  have key : ∀ n m, WeightKeeping n
+      (.trans (leftChain n) (rightChain.rightChainAux (n + 1) m))
+      (rightChain.rightChainAux 0 (n + m + 1)) := by
+    intro n
+    induction n with
+    | zero =>
+      intro m
+      simpa [leftChain, rightChain.rightChainAux] using
+        WeightKeeping.refl (.trans (.atom 0) (rightChain.rightChainAux 1 m))
+    | succ n ih =>
+      intro m
+      have h := ih (m + 1)
+      rw [show n + (m + 1) + 1 = n + 1 + m + 1 by omega] at h
+      simp only [rightChain.rightChainAux] at h
+      exact h.assoc
+  have h := key n 0
+  rw [rightChain_eq_aux]
+  simpa [leftChain, rightChain.rightChainAux] using h
+
+/-- The two chains have the same weight, as a path between the separately computed
+numbers. -/
+noncomputable def chain_weight_path (n : Nat) :
+    _root_.ComputationalPaths.Path (leftChain n).weight (rightChain n).weight :=
+  _root_.ComputationalPaths.Path.stepChain (assoc_reduction_leftChain n).weight_eq.symm
+
+/-- Two reductions of the chain with four atoms have different lengths. -/
+theorem leftChain_three_lengths :
+    WeightKeeping 3 (leftChain 3) (rightChain 3) ∧
+      WeightKeeping 2 (leftChain 3) (rightChain 3) :=
+  ⟨by simpa [assocSteps] using assoc_reduction_leftChain 3, short_reduction_leftChain 2⟩
 
 end ComputationalPaths.Path.Rewrite.GroupoidTRS

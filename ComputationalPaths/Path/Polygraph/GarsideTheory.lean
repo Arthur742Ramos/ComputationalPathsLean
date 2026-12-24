@@ -1,17 +1,22 @@
 /-
-# Garside Structure in the Free Groupoid
+# Positive words in the free group, and why there is no Garside element
 
-This module explores Garside-theoretic properties of the free groupoid
-presented by the completed TRS. The key result is **negative**: the free
-monoid on infinitely many generators does NOT admit a Garside structure.
+`PosExpr` is the syntax of positive words: atoms, `refl` and `trans`, without `symm`.  Two
+positive expressions are compared by the rewrite equivalence of the completed groupoid rules
+(`ExprRwEq`).  Their free-group word is the list of their atoms, all positive, so up to that
+equivalence positive expressions form the free monoid on countably many generators.
 
-## Main Results
+## Main results
 
-1. `PosExpr`: positive expressions (no `symm`) form a monoid under `trans`
-2. `atom_not_in_word`: fresh atoms don't appear in finite expressions
-3. `no_universal_divisor_witness`: no single PosExpr is divisible by all atoms
-4. `partialGarside_contains`: partial Garside elements for bounded fragments
-5. `posRwEq_iff_toRW`: faithful embedding into free group
+- `toRW_toExpr`: the free-group word of a positive expression is its list of atoms.
+- `posRwEq_iff_toRW`, `posRwEq_iff_toWord`: equality is equality of those words.
+- `leftDiv_iff_prefix`: left divisibility is the prefix order on words.
+- `comp_left_cancel`: the monoid is left cancellative.
+- `exists_atom_not_leftDiv`: no expression is left divisible by every atom.
+- `atom_leftDiv_unique`, `no_common_multiple_atoms`: two different atoms never both divide
+  one expression.  So there is no Garside element, already for two generators.
+- `leftDiv_atom_atomProduct`: the product of the first `n` atoms contains each of them, and
+  only atom `0` divides it on the left.
 
 ## References
 
@@ -26,7 +31,7 @@ namespace ComputationalPaths.Path.Polygraph.GarsideTheory
 open Rewrite.GroupoidTRS (Expr)
 open Rewrite.GroupoidConfluence (CStep CRTC ExprRwEq canon toRW confluence
   cstep_termination toRW_invariant toRW_invariant_rtc exprRwEq_of_crtc
-  rwAppend Gen Reduced toRW_reduced reach_canon rwToExpr)
+  rwAppend Gen toRW_reduced reach_canon prepend_no_cancel)
 
 /-! ## Positive Expressions -/
 
@@ -88,7 +93,7 @@ theorem comp_assoc (e₁ e₂ e₃ : PosExpr) :
     PosRwEq (comp (comp e₁ e₂) e₃) (comp e₁ (comp e₂ e₃)) :=
   ExprRwEq.step (.trans_assoc _ _ _)
 
-/-! ## Negative Result: No Finite Garside Element -/
+/-! ## Fresh atoms -/
 
 /-- An atom index ≥ maxAtomSucc does not appear in the expression's word. -/
 theorem atom_not_in_word (e : PosExpr) (n : Nat) (hn : e.maxAtomSucc ≤ n) :
@@ -117,36 +122,36 @@ theorem toWord_length (e : PosExpr) : e.toWord.length = e.atomCount := by
   | trans e₁ e₂ ih₁ ih₂ =>
     simp [toWord, atomCount, List.length_append, ih₁, ih₂]
 
-/-! ## Partial Garside Structure for Bounded Fragments -/
+/-! ## The product of the first atoms -/
 
-/-- Concatenation of atoms 0..n-1. -/
-noncomputable def partialGarside : Nat → PosExpr
+/-- The product of the atoms `0, ..., n-1`. -/
+noncomputable def atomProduct : Nat → PosExpr
   | 0 => .refl
   | 1 => .atom 0
-  | n + 2 => .trans (partialGarside (n + 1)) (.atom (n + 1))
+  | n + 2 => .trans (atomProduct (n + 1)) (.atom (n + 1))
 
-/-- The partial Garside element for n atoms has atom count n. -/
-theorem partialGarside_atomCount : ∀ n, (partialGarside n).atomCount = n := by
+/-- The product of `n` atoms has atom count `n`. -/
+theorem atomProduct_atomCount : ∀ n, (atomProduct n).atomCount = n := by
   intro n
   match n with
   | 0 => rfl
   | 1 => rfl
   | n + 2 =>
-    simp [partialGarside, atomCount, partialGarside_atomCount (n + 1)]
+    simp [atomProduct, atomCount, atomProduct_atomCount (n + 1)]
 
-/-- Each atom i < n appears in the partial Garside element's word. -/
-theorem partialGarside_contains (n : Nat) (i : Nat) (hi : i < n) :
-    i ∈ (partialGarside n).toWord := by
+/-- The word of `atomProduct n` is `0, ..., n-1`. -/
+theorem atomProduct_toWord : ∀ n, (atomProduct n).toWord = List.range n := by
+  intro n
   match n with
-  | 0 => omega
-  | 1 =>
-    simp [partialGarside, toWord] at *
-    omega
+  | 0 => simp [atomProduct, toWord]
+  | 1 => simp [atomProduct, toWord, List.range_succ]
   | n + 2 =>
-    simp [partialGarside, toWord]
-    by_cases h : i < n + 1
-    · left; exact partialGarside_contains (n + 1) i h
-    · right; omega
+    rw [atomProduct, toWord, atomProduct_toWord (n + 1), List.range_succ (n := n + 1), toWord]
+
+/-- Each atom `i < n` appears in the word of `atomProduct n`. -/
+theorem atomProduct_contains (n i : Nat) (hi : i < n) : i ∈ (atomProduct n).toWord := by
+  rw [atomProduct_toWord]
+  exact List.mem_range.2 hi
 
 /-! ## Embedding into the Free Group -/
 
@@ -176,21 +181,95 @@ theorem leftDiv_refl (e : PosExpr) : LeftDiv e e :=
 theorem refl_leftDiv (e : PosExpr) : LeftDiv .refl e :=
   ⟨e, comp_one_left e⟩
 
+/-! ## The word of a positive expression -/
+
+/-- Appending positive words cancels nothing. -/
+theorem rwAppend_map_pos (u v : List Nat) :
+    rwAppend (u.map Gen.pos) (v.map Gen.pos) = (u ++ v).map Gen.pos := by
+  induction u with
+  | nil => rfl
+  | cons n rest ih =>
+    simp only [List.map_cons, rwAppend, ih, List.cons_append]
+    cases rest ++ v with
+    | nil => rfl
+    | cons m _ => exact prepend_no_cancel _ _ _ (by simp [Gen.inv])
+
+/-- The free-group word of a positive expression is its list of atoms, all positive. -/
+theorem toRW_toExpr (e : PosExpr) : toRW e.toExpr = e.toWord.map Gen.pos := by
+  induction e with
+  | atom n => simp [toExpr, toWord, toRW]
+  | refl => simp [toExpr, toWord, toRW]
+  | trans e₁ e₂ ih₁ ih₂ =>
+    simp only [toExpr, toRW, toWord, ih₁, ih₂, rwAppend_map_pos]
+
+/-- `toRW_toExpr` as a path between the two separately computed words. -/
+noncomputable def toRWPath (e : PosExpr) :
+    _root_.ComputationalPaths.Path (toRW e.toExpr) (e.toWord.map Gen.pos) :=
+  _root_.ComputationalPaths.Path.stepChain (toRW_toExpr e)
+
+/-- Positive expressions are equivalent exactly if they have the same list of atoms. -/
+theorem posRwEq_iff_toWord (e₁ e₂ : PosExpr) : PosRwEq e₁ e₂ ↔ e₁.toWord = e₂.toWord := by
+  rw [posRwEq_iff_toRW, toRW_toExpr, toRW_toExpr]
+  exact (List.map_inj_right fun _ _ h => Gen.pos.inj h)
+
+/-- The positive expression with a given list of atoms. -/
+noncomputable def ofWord : List Nat → PosExpr
+  | [] => .refl
+  | n :: w => .trans (.atom n) (ofWord w)
+
+theorem toWord_ofWord (w : List Nat) : (ofWord w).toWord = w := by
+  induction w with
+  | nil => simp [ofWord, toWord]
+  | cons n w ih => simp [ofWord, toWord, ih]
+
+/-- Left divisibility is the prefix order on words. -/
+theorem leftDiv_iff_prefix (e₁ e₂ : PosExpr) : LeftDiv e₁ e₂ ↔ e₁.toWord <+: e₂.toWord := by
+  constructor
+  · rintro ⟨r, hr⟩
+    exact ⟨r.toWord, (posRwEq_iff_toWord _ _).1 hr⟩
+  · rintro ⟨t, ht⟩
+    refine ⟨ofWord t, (posRwEq_iff_toWord _ _).2 ?_⟩
+    simpa only [comp, toWord, toWord_ofWord] using ht
+
+/-- Left cancellation. -/
+theorem comp_left_cancel {a b c : PosExpr} (h : PosRwEq (comp a b) (comp a c)) :
+    PosRwEq b c := by
+  rw [posRwEq_iff_toWord] at h ⊢
+  exact List.append_cancel_left (by simpa only [comp, toWord] using h)
+
+/-! ## No Garside element -/
+
+/-- No positive expression is left divisible by every atom. -/
+theorem exists_atom_not_leftDiv (Δ : PosExpr) : ∃ n, ¬ LeftDiv (.atom n) Δ := by
+  obtain ⟨n, hn⟩ := no_universal_divisor_witness Δ
+  refine ⟨n, fun h => hn ?_⟩
+  exact ((leftDiv_iff_prefix _ _).1 h).subset (by simp [toWord])
+
+/-- Only one atom can divide an expression on the left. -/
+theorem atom_leftDiv_unique {a b : Nat} {Δ : PosExpr}
+    (ha : LeftDiv (.atom a) Δ) (hb : LeftDiv (.atom b) Δ) : a = b := by
+  rw [leftDiv_iff_prefix] at ha hb
+  obtain ⟨s, hs⟩ := ha
+  obtain ⟨t, ht⟩ := hb
+  have h := hs.trans ht.symm
+  simp only [toWord, List.cons_append, List.nil_append, List.cons.injEq] at h
+  exact h.1
+
+/-- The atoms `0` and `1` have no common right multiple, so already the free monoid on two
+generators has no Garside element. -/
+theorem no_common_multiple_atoms :
+    ¬ ∃ Δ : PosExpr, LeftDiv (.atom 0) Δ ∧ LeftDiv (.atom 1) Δ :=
+  fun ⟨_, h₀, h₁⟩ => Nat.zero_ne_one (atom_leftDiv_unique h₀ h₁)
+
+/-- Atom `0` is the only atom that divides `atomProduct n` on the left, although every atom
+below `n` occurs in it. -/
+theorem leftDiv_atom_atomProduct (i n : Nat) :
+    LeftDiv (.atom i) (atomProduct n) ↔ i = 0 ∧ 0 < n := by
+  rw [leftDiv_iff_prefix, atomProduct_toWord]
+  cases n with
+  | zero => simp [toWord]
+  | succ n => simp [toWord, List.range_succ_eq_map, List.cons_prefix_cons]
+
 end PosExpr
-
-/-! ## Summary
-
-| Property | Free Monoid | Garside Monoid |
-|----------|-------------|----------------|
-| Cancellative | ✓ (via toRW) | ✓ (required) |
-| Finite Garside element | ✗ (∞ generators) | ✓ (required) |
-| Lattice divisibility | ✗ (free = no relations) | ✓ (required) |
-| Normal form | ✓ (reduced words) | ✓ (greedy NF) |
-| Decidable word problem | ✓ (via toRW) | ✓ (via Garside NF) |
-| Partial Garside (bounded) | ✓ (for finite subsets) | N/A |
-
-The free groupoid's positive monoid is cancellative with decidable
-word problem, but lacks a Garside element and lattice structure.
-The `no_universal_divisor_witness` theorem makes this precise. -/
 
 end ComputationalPaths.Path.Polygraph.GarsideTheory
