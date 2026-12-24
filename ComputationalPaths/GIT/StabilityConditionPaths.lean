@@ -31,6 +31,19 @@ import Mathlib.Algebra.Ring.NegOnePow
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
+/-!
+# Charges and integer phases
+
+`StabilityConditionPathData` is a type with a shift, a charge in `Int × Int`, an integer
+phase and a predicate of semistability, with the expected laws as fields. There is no
+triangulated category and there are no Harder-Narasimhan filtrations.
+
+* `charge_shift`, `charge_ne_zero`, `shift_eq_self_iff`, `phase_not_invariant`: consequences
+  of those laws.
+* `zeroCategory` and `stalks` are instances.
+* `seesaw` and `sum_of_line_bundles` are inequalities between integers.
+-/
+
 namespace ComputationalPaths
 namespace GIT
 namespace StabilityConditionPaths

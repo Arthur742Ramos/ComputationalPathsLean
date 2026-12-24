@@ -32,6 +32,19 @@ import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.TraceCollapse
 import Mathlib.Logic.Equiv.Defs
+
+/-!
+# Hom-sets of paths with the relation `RwEq`
+
+`PathHomGroupoid` records reflexivity, transitivity and symmetry of `RwEq` without laws;
+`pathHomGroupoid_not_strict` shows that the unit law fails for derivations. The `toEq`
+theorems compare only underlying equations, which are always equal.
+
+- `EnrichedNat` asks for naturality up to `RwEq`, which every family satisfies.
+- `strictYoneda`: families commuting with composition on the nose correspond to paths.
+- `forget_not_strict` separates the two notions.
+-/
+
 namespace ComputationalPaths
 namespace Category
 

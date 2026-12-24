@@ -36,6 +36,20 @@ import Mathlib.AlgebraicTopology.SingularSet
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.Basic
 import Mathlib.CategoryTheory.Category.Grpd
 
+/-!
+# Geometric realization of a presented path groupoid
+
+For a `Presentation`, the classes `PathClass` form a Mathlib groupoid on `Object`, with
+simplicial `nerve` and `topologicalRealization`.
+
+- `hoNerveIso`: the homotopy category of the nerve is the groupoid again.
+- `topologicalFundamentalGroupoidEquivalence`: the fundamental groupoid of the realization
+  is equivalent to the presented groupoid.
+
+The comparison functor and its full, faithful and essentially surjective instances come
+from `TopologicalNerve`, imported through `TopologicalNerveComparison`.
+-/
+
 namespace ComputationalPaths
 namespace Path
 namespace Presented

@@ -2,7 +2,7 @@
 # Synthetic homotopy paths with explicit rewrite witnesses
 
 This module packages HoTT-style path operations using computational paths.
-Each core law is exposed both as a primitive `Path.Step` rewrite and as a
+Most core laws are exposed as a primitive `Path.Step` rewrite, many also as a
 derived `RwEq` witness.
 
 An `RwEq` exists between any two paths with the same endpoints. The last section says which laws
@@ -11,6 +11,18 @@ exactly if the homotopy has no steps.
 -/
 
 import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# HoTT-style names for path operations
+
+`concat`, `inverse`, `ap`, `apd` and pointwise `Homotopy` are computational path
+operations under other names, with `Path.Step` rules and `RwEq` witnesses for
+several of their laws.
+
+As equalities of raw paths, `hTrans_assoc`, the unit laws and
+`whiskerRight_hTrans` hold, while `hTrans_hSymm_iff` shows that a homotopy
+cancels with its inverse only when it has no steps.
+-/
 
 namespace ComputationalPaths
 namespace Synthetic

@@ -8,6 +8,18 @@ Eckmann-Hilton by reifying `RwEq` witnesses into the core
 
 import ComputationalPaths.Path.OmegaGroupoid
 
+/-!
+# Interchange and Eckmann-Hilton for `RwEq` witnesses
+
+Whiskering and horizontal composition of `RwEq` witnesses, defined through `Derivation₂`.
+
+- `interchange`: a 3-cell between the two composites of four witnesses.
+- `hcomp_eq_vcomp`, `eckmann_hilton` and `eckmann_hilton_hcomp` for loops at `Path.refl a`.
+
+The 3-cells are `Derivation₃`, which joins any two parallel `Derivation₂`
+(`connect_normalized`, used here), so commutativity is an instance of that contractibility.
+-/
+
 namespace ComputationalPaths.EckmannHilton
 
 open ComputationalPaths

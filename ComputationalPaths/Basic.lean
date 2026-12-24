@@ -14,6 +14,14 @@ import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Groupoid
 
+/-!
+# Core imports
+
+An entry point that imports the basic `Path` definitions, the rewrite steps, `Rw`, `RwEq`
+and its quotient, `SimpleEquiv`, and the groupoid packaging of `Path.Groupoid`.
+The only declaration made here is the version string `libraryVersion`.
+-/
+
 namespace ComputationalPaths
 
 /-- Library version marker.  Bump as the formalisation progresses. -/

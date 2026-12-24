@@ -9,6 +9,18 @@ trees remain distinguishable.
 import ComputationalPaths.Path.Rewrite.GroupoidConfluence
 import ComputationalPaths.Path.Rewrite.RwEq
 
+/-!
+# Rewrite derivations on groupoid expressions as data
+
+`RwEqDeriv p q` is a `Type`-valued tree of rules, symmetry, transitivity and
+congruences between expressions of the groupoid rewrite system.
+
+Each derivation gives `ExprRwEq` (`toExprRwEq`) and hence equal reduced words
+(`toRW_eq`).  `distinct_derivations_exist` shows that two derivations of the same
+fact can differ, and `interchange` holds by definition of the whiskering maps
+`htransLeft` and `htransRight`.
+-/
+
 namespace ComputationalPaths
 namespace Path
 namespace Polygraph

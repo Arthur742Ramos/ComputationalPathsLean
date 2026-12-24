@@ -1,5 +1,17 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Weak groupoid operations on paths
+
+In `WeakLayer`, `id`, `comp` and `inv` are `refl`, `trans` and `symm`, and `assoc`,
+`id_left`, `id_right`, `inv_left` and `inv_right` are `RwEq` witnesses of the
+groupoid laws.  `Cell1`, `Cell2` and `Cell3` iterate `Path`.  The `..._toEq`
+theorems (pentagon, triangle, inverse-unit) compare only the underlying equality
+proofs, so they hold by proof irrelevance and are not coherences between the
+`RwEq` derivations.
+-/
+
 namespace ComputationalPaths
 namespace OmegaGroupoid
 

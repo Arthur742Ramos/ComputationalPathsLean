@@ -10,6 +10,18 @@ symmetric, and transitive operations at every dimension.
 
 import ComputationalPaths.Path.Basic.Core
 
+/-!
+# A tower of cells
+
+`GlobularCell` is a pair of points with a path between them, and `GlobularLevel A n` applies
+this construction `n` times. A `Path` includes an equality, so the two ends of a cell are
+equal.
+
+* `refl`, `symm` and `trans` of cells; `trans` takes a path between the middle ends.
+* Unit and associativity laws for `trans`, and `symm_symm`.
+* `GlobularLevel.map` applies a function at every level and commutes with these operations.
+-/
+
 namespace ComputationalPaths
 namespace Path
 

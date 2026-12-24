@@ -21,6 +21,18 @@ powers of a prime.
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Data.ZMod.Basic
 
+/-!
+# Towers of types and periodicity data, with paths
+
+* `ChromaticFiltrationPaths` is a tower of types with a map from `X` into each stage; its
+  compatibilities are fields. `constantFiltration` and `powerTower` (the integers modulo
+  `p ^ n`) are instances.
+* `powerTower_detects`: for `p ≥ 2`, a nonzero integer is nonzero at some stage.
+* `MoravaKPathData` is a commutative ring in which a chosen prime is zero, with a chosen
+  invertible element and a positive number called the height. Morava K-theory itself is not
+  constructed. `MoravaKPathData.five` is an example on `ZMod 5`.
+-/
+
 namespace ComputationalPaths
 namespace Chromatic
 

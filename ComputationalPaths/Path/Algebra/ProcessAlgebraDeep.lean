@@ -23,6 +23,20 @@
 
 import ComputationalPaths.Path.Basic
 
+/-!
+# A process algebra with assumed laws, and a small CCS
+
+`ProcAlg` assumes the laws of choice and parallel composition as fields; the paths built
+on it are composites and `congrArg` images of those assumptions.
+
+`CProc` is a separate syntax with transition relation `CProc.LTS`, for which the file
+proves, among other things:
+
+- `CProc.expansion_law` and `CProc.expansion_law_sync` up to strong bisimilarity;
+- `CProc.strongBisim_satisfies` (one direction of the Hennessy-Milner correspondence);
+- `CProc.strongBisim_traceEquiv`.
+-/
+
 namespace ComputationalPaths
 namespace Path
 namespace Algebra

@@ -24,6 +24,18 @@ import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.Group.Basic
 import Mathlib.Data.ZMod.Basic
 
+/-!
+# Sequences of p-th roots
+
+`Tilt p M` is the type of sequences in a monoid `M` with `x (n+1) ^ p = x n`, and `sharp`
+takes the first entry. No perfectoid rings, topology or addition on the tilt occur.
+
+* `rootPowPath`, `powRootPath`: the `p`-th power on the tilt has an inverse.
+* `sharp_bijective`: if the `p`-th power on `M` is bijective, so is `sharp`.
+* `sharp_mod4`, `sharp_not_additive`: in `ZMod 4` with `p = 2`, no operation on the tilt is
+  carried by `sharp` to addition.
+-/
+
 namespace ComputationalPaths
 namespace Perfectoid
 

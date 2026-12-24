@@ -14,6 +14,19 @@ exactly if they have the same rank. So `ℤ²` and `ℤ³` are not joined.
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 
+/-!
+# Rank rewriting for expressions of free ℤ-modules
+
+`FMExpr` is a syntax of direct sums, tensor products, Hom, Ext¹ and Tor₁ over
+ranks.  The rules `FMStep` are postulated; `FMPath` is the congruence they
+generate (a type of this file, not the library `Path`).
+
+`FMPath.nonempty_iff_rank` proves that two expressions are joined exactly if
+`FMExpr.rank` agrees.  `FMPath.toRank` rewrites each expression to its rank, and
+`FMPath.rankPath` gives a computational path between the ranks.  No modules are
+constructed, and no homological algebra is proved: Ext¹ and Tor₁ vanish by rule.
+-/
+
 namespace ComputationalPaths.Path.Algebra.HomCommAlgDeep
 
 universe u

@@ -1,14 +1,27 @@
 /-
   ComputationalPaths / Path / Algebra / StringRewritingDeep.lean
 
-  String rewriting systems formalised as path algebra.
-  Words are lists over an alphabet, rewrite rules are Step generators,
-  multi‑step derivations are Path via trans, and we study confluence,
-  Thue systems (symmetric rewriting = groupoid paths), the word problem
-  as path existence, length‑reducing termination, and congruence closure
-  via path equivalence.
+  String rewriting systems on lists over an alphabet.  `Step` applies a rule
+  inside a word; multi-step derivations are the relations `RPath` and
+  `SymPath` defined here (not the library `Path`).  The file covers
+  confluence, Thue equivalence, the word problem as existence of a
+  derivation, and the decrease of length under length-reducing rules.
 
   All proofs are sorry‑free.  50+ theorems.
+-/
+
+/-!
+# String rewriting over lists of symbols
+
+`Step` is one application of a rule of an `SRS` inside a word.  `RPath` (forward
+derivations) and `SymPath` (both directions) are `Prop`-valued relations defined
+here; the library `Path` is not used.
+
+The results are elementary: closure under context, decrease of length for
+length-reducing systems, confluence implies local confluence, uniqueness of
+normal forms under confluence (`unique_nf_of_confluent`), and examples for the
+rule `ab → ba`.  Newman's lemma and the Church–Rosser theorem for `SymPath` are
+not proved.
 -/
 
 -- ============================================================

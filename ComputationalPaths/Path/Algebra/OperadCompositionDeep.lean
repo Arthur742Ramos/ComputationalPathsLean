@@ -27,6 +27,19 @@
 
 import ComputationalPaths.Path.Basic.Core
 
+/-!
+# Rewriting of operadic expressions
+
+`CExpr` is a syntax of compositions, permutations and bar, cobar, dual and transfer
+constructions; `OpStep` lists rules that are assumed, not derived from operads; `Path`
+(local to this file) is a sequence of steps.
+
+* `Path.deg_eq` and `Path.weight_eq`: two invariants of the rules.
+* `mu_iff`, `comp_mu_iff`, `perm_mu_eq`, `transpositions_not_commute`: expressions that the
+  rules do or do not connect.
+* Results on bar-cobar, Koszul duality and transfer only apply the corresponding rules.
+-/
+
 set_option linter.unusedVariables false
 
 namespace OperadComp

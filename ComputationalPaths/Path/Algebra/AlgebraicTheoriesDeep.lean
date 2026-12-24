@@ -24,6 +24,21 @@
 
 import ComputationalPaths.Path.Basic.Core
 
+/-!
+# Algebraic theories
+
+Terms over a one-sorted signature, their algebras, and the equations derivable from a set of
+axioms.
+
+* `Term.subst_assoc`, `Algebra.eval_unique`: substitution laws and the universal property of
+  the term algebra; `algebraEquiv`: algebras of a signature are algebras of its term monad.
+* `Derives.sound`: derivable equations hold in all models (soundness only).
+* `monoid_not_comm`, `comm_monoid_comm`, `Derives.toGroup`: facts on the theories of
+  monoids, commutative monoids and groups.
+* `FPMor` is a syntax of finite-product morphisms; its laws are stated for the action
+  `FPMor.eval` on elements.
+-/
+
 namespace CompPaths.AlgebraicTheories
 
 open ComputationalPaths (Path)

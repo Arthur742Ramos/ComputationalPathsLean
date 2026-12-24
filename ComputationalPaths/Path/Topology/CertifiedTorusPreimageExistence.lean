@@ -1,5 +1,17 @@
 import ComputationalPaths.Path.Topology.CertifiedTorusPreimage
 
+/-!
+# Every integer matrix has a preimage certificate
+
+- `exists_certificate_of_criterion`: a diagonal divisibility criterion for the image of
+  `A` yields a `Certificate` that is `Valid` for `A`.
+- `exists_valid_certificate`: every rectangular integer matrix has a valid certificate,
+  using Mathlib's Smith normal form.
+
+These are noncomputable existence proofs about integer matrices; they do not say that any
+program produces the certificate.
+-/
+
 namespace ComputationalPaths.Path.GeometricTopology.CertifiedTorusPreimage
 open Matrix
 open ComputationalPaths.Path.Algebra.CertifiedIntegerMatrixPreimage

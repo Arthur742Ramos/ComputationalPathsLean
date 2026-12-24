@@ -16,6 +16,15 @@ homomorphism from the presented fundamental group (von Dyck's theorem).
 
 import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
 
+/-!
+# Homomorphisms out of presented fundamental groups
+
+For edge values in a group `K` satisfying the relators (`Presented.Respects`),
+`Presented.evalGroup` is invariant under `Presented.Homotopy`, so it descends to
+`Presented.PiOne.lift`, which preserves products and inverses (`lift_mul`,
+`lift_inv`).  Uniqueness of this homomorphism is not proved here.
+-/
+
 namespace ComputationalPaths
 namespace Path
 namespace Presented

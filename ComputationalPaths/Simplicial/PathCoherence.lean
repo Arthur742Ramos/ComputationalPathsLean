@@ -10,6 +10,16 @@ data and horn fillers, and the transported face equalities are exposed as
 import ComputationalPaths.Path.Homotopy.KanComplex
 import ComputationalPaths.Path.Rewrite.RwEq
 
+/-!
+# Images of horns and horn fillers under simplicial maps
+
+`PathPreservingSSetMap` is a map of simplicial sets (equations for faces and
+degeneracies), and `mapPath` is `congrArg` followed by `refl`.  `mapHornFiller`
+sends a filler of a horn to a filler of the image horn, so Kan fillers on the source
+fill the horns that come from the source (`fillMappedHorn`,
+`fillMappedInnerHorn`).  This does not show that the target is a Kan complex.
+-/
+
 namespace ComputationalPaths
 namespace Simplicial
 namespace PathCoherence

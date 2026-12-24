@@ -22,6 +22,18 @@ hypothesis:
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 
+/-!
+# Rewriting of commutative ring expressions
+
+`RExpr` has sums, products, negatives and powers, `RStep` lists ring laws as rules, and
+`RPath` is the congruence they generate. No modulus occurs, and the theorems of Fermat,
+Euler and the Chinese remainder theorem are not proved; paths named after them are laws of
+exponents and distributivity, some under an assumed path.
+
+* `RStep.eval_eq`, `RPath.evalPath`: the rules preserve evaluation in `Int`.
+* `RPath.zero_ne_one`: `0` and `1` are not connected.
+-/
+
 namespace ComputationalPaths.Path.Algebra.ModularDeep
 
 universe u

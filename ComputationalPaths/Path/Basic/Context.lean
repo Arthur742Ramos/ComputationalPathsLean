@@ -10,6 +10,18 @@ contexts.
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Basic.Congruence
 
+/-!
+# Substitution of paths into contexts
+
+A `Context` is a function, and `BiContext`, `DepContext` and `DepBiContext` are its binary
+and dependent forms.
+
+* `Context.map`, `substLeft`, `substRight`: apply a context to a path and compose with
+  another path.
+* `map_refl`, `map_symm`, `map_trans`, `map_comp`: functoriality of `Context.map`.
+* The dependent versions transport along the base path first.
+-/
+
 namespace ComputationalPaths
 namespace Path
 

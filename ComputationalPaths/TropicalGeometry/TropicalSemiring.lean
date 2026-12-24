@@ -2,6 +2,15 @@ import Mathlib.Algebra.Tropical.Basic
 import Mathlib.Data.Real.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 
+/-!
+# The min-plus semiring on the reals with infinity
+
+`TropicalSemiring` is Mathlib's `Tropical (WithTop ℝ)`.  The operations `tAdd`
+(minimum) and `tMul` (addition) are named, and their semiring laws are taken
+from the Mathlib instance.  `tAdd_assoc_path` and `tMul_tAdd_left_distrib_path`
+restate two laws as computational paths.  No tropical geometry is developed.
+-/
+
 namespace ComputationalPathsLean
 namespace TropicalGeometry
 

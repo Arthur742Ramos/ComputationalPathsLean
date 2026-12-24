@@ -24,6 +24,19 @@
 
 import ComputationalPaths.Path.Basic.Core
 
+/-!
+# Formal moves between wire types
+
+`Wire` is a syntax of tensors and duals, `WStep` a list of structural moves and `WPath` a
+list of such moves. No monoidal category is interpreted.
+
+- `WPath.deg_eq`: moves preserve the degree, giving `WPath.base_iff`.
+- `hexagon_crossings` and `yangBaxter_crossings` compare crossing counts.
+- `Cell2` is equality of move lists; `pentagon_no_cell` and `reidemeisterII_no_cell` show
+  that it does not identify the two sides of these laws.
+- Many other results compare path lengths. `FrobObj` and `Adjunction` carry no equations.
+-/
+
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
 

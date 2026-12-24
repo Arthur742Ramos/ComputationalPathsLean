@@ -15,6 +15,18 @@ because any two paths with the same ends are `RwEq`.
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Logic.Equiv.Defs
 
+/-!
+# Unit and counit data as computational paths
+
+`AdjunctionData C D F G` asks for paths `x = G (F x)` and `F (G y) = y`, so `F` and `G`
+are inverse functions (`AdjunctionData.equiv`, `AdjunctionData.adjoint_iff`). This is much
+stronger than an adjunction between categories.
+
+- `Zigzag` states the triangle identities as `RwEq`; any two parallel paths are `RwEq`,
+  so they add no condition. `zigzag_of_inverse` derives them from assumed inverse laws.
+- Examples: `shiftAdjunction` on `Int`, and `not_left_adjoint_natAbs`.
+-/
+
 namespace ComputationalPaths
 namespace Adjunction
 

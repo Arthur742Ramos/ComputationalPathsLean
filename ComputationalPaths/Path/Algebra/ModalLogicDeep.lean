@@ -24,6 +24,19 @@ No completeness theorem is proved: there is no truth lemma for the canonical mod
 
 import ComputationalPaths.Path.Basic
 
+/-!
+# Modal formulas and Kripke semantics
+
+`MFormula` with `KripkeModel.satisfies`.  The file proves that the frame
+conditions validate the T, 4, B, 5 and D schemes, that bisimilar worlds satisfy
+the same formulas (`bisim_preserves_satisfaction`), and the consequences for
+bounded morphisms and generated submodels.
+
+`EFormula` and `eSat` give knowledge and common knowledge, with `cknow_cknow`.
+`canonicalFrame` is built from the sets `MCS`, and is reflexive or transitive if
+the logic contains T or 4.  No truth lemma or completeness theorem is proved.
+-/
+
 namespace ModalLogicDeep
 
 open ComputationalPaths

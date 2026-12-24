@@ -25,6 +25,19 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.InfinityCategoryNerves
 
+/-!
+# Quasi-categories with paths
+
+* `SSet`, `InnerHorn`, `QuasiCategory`, `QFunctor`, with conversions to the definitions of
+  `InfinityCategoryPaths`.
+* `ZeroObject`, `FiberSeq`, `CofiberSeq` and `Localization`, stated by universal properties.
+  `zeroObjectIdempotents` and `pointFiberSeq` give examples, `nerve_zeroObject_unique` and
+  `nerve_isInvertible_eq` show limits on what exists.
+* The structures for composition, mapping spaces, adjunctions, limits, Kan extensions,
+  Yoneda and monoidal structure list cells and paths without coherence or universality; most
+  numbered results about them only compose or reverse given paths.
+-/
+
 namespace ComputationalPaths.Path.Category.InfinityCategDeep
 
 open ComputationalPaths.Path

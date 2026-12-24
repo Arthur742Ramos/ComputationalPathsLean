@@ -15,6 +15,19 @@ image (`descends_iff`), and then from one function only (`descend_unique`).
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.TraceCollapse
 
+/-!
+# Descent data stated with paths
+
+`EffectiveDescentData` consists of objects, transition paths and a glued object with paths
+to the local ones, and `FaithfullyFlatDescent` of a path-preserving map with a chosen
+preimage of every point. No rings or flatness occur.
+
+* `localObj_const`: all local objects are equal.
+* `FaithfullyFlatDescent.descends_iff` and `descend_unique`: a function factors through the
+  surjection exactly if it is constant on its fibres, and then in one way.
+* The `RwEq` conditions relate parallel paths and so always hold (`rweqAny`).
+-/
+
 namespace ComputationalPaths
 namespace Descent
 namespace PathCoherence

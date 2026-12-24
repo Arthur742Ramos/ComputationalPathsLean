@@ -2,6 +2,20 @@ import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.OmegaGroupoid
 import Batteries.Tactic.Alias
+
+/-!
+# Higher cells between paths
+
+Short names for the derivation tower of `OmegaGroupoid`, applied to computational paths.
+
+* `higherCellCoherence`: a 3-cell between any two parallel 2-cells, by `contractibility₃`.
+* `whiskerLeftHigherCell`, `whiskerRightHigherCell`: whiskered forms of it.
+* `tower_contractible_at_two_and_three`: parallel paths, and parallel 2-cells, are always
+  connected.
+* `LevelThreeFourFillers` collects the fillers at levels 3 and 4; it is not an operadic
+  notion of weak ω-groupoid.
+-/
+
 namespace ComputationalPaths.Path.OmegaGroupoidCompPaths
 
 open ComputationalPaths.Path.OmegaGroupoid

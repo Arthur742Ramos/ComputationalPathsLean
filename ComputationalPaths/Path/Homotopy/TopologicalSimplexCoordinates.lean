@@ -17,6 +17,15 @@ import Mathlib.Data.NNReal.Basic
 import Mathlib.Topology.UnitInterval
 import Mathlib.Topology.Instances.NNReal.Lemmas
 
+/-!
+# `ℝ≥0` coordinates on topological simplices
+
+`SimplexCategory.toTopObj` is the real standard simplex, with coordinates in `ℝ≥0`
+(`toTopObj.coord`, `toTopObj.ofCoords`) and face and degeneracy action `toTopMap`.
+It also provides `toTopObjOneHomeo`, a homeomorphism from the one-simplex to the
+unit interval.  `SimplexCategory.toTop` uses the same simplex up to `ULift`.
+-/
+
 open CategoryTheory Simplicial NNReal
 
 namespace SimplexCategory

@@ -14,6 +14,17 @@ its strict algebras include pointed types (`pointedAlgebra`).
 
 import ComputationalPaths.Path.Category.TwoCategories
 
+/-!
+# Examples of strict 2-categories and a 2-monad
+
+- `EqTwoCat`: types, functions, and equalities of functions as 2-cells.
+- `monoidTwoCat`: one object and one 1-cell, with a commutative monoid as 2-cells.
+- `no_wordTwoCat`: 2-cells on an identity 1-cell cannot be words in two letters
+  under concatenation.
+- `optionTwoMonad`: `Option` as a 2-monad on `EqTwoCat`; its strict algebras are
+  given by a chosen point (`pointedAlgebra`, `algebra_eq_pointed`).
+-/
+
 namespace ComputationalPaths
 
 universe u

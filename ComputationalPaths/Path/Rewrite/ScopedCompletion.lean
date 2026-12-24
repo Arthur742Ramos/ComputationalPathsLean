@@ -21,6 +21,19 @@ import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 
+/-!
+# Quotients by a chosen normal form
+
+`Data Expr Normal` is a pair `encode`, `decode` with `encode (decode n) = n`. `Step`
+rewrites `e` to `decode (encode e)`, and `RwEq` here (`ScopedCompletion.RwEq`, not the
+core relation) is its equivalence closure.
+
+- `rweq_iff_encode_eq`: the closure is equality of normal forms.
+- `equivNormal`: the quotient is equivalent to `Normal`; `decodeQuot_ne`.
+
+Completeness comes from the choice of the step, not from a smaller set of rules.
+-/
+
 namespace ComputationalPaths
 namespace Path
 namespace ScopedCompletion

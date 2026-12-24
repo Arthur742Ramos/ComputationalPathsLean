@@ -24,6 +24,16 @@ import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.Step
 import ComputationalPaths.Path.Rewrite.Rw
 
+/-!
+# Rewrite equality `RwEq`
+
+`RwEq` is the closure of `Path.Step` under reflexivity, symmetry and transitivity,
+and `RwEqProp` is its `Prop`-valued form.  The file gives congruence of `RwEq`
+under `trans`, `symm`, `congrArg`, contexts and the binary and dependent maps, and
+wraps individual rewrite rules as lemmas (`rweq_tt`, `rweq_cmpA_inv_left` and
+others).  `rweq_toEq` shows that related paths have equal underlying equalities.
+-/
+
 namespace ComputationalPaths
 namespace Path
 

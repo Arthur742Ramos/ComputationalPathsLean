@@ -2,7 +2,7 @@
   ComputationalPaths/Path/Algebra/GaloisConnectionDeep3.lean
 
   Galois Connections on Concrete Types: Bool/Nat Lattices,
-  Adjunctions, Closure Operators, and Fixed-Point Theory
+  Adjunctions, Closure Operators, and Closed and Open Elements
   via Computational Paths
   ============================================================
 
@@ -11,6 +11,20 @@
 -/
 
 import ComputationalPaths.Path.Basic.Core
+
+/-!
+# Galois connections between preorders
+
+`PreOrd` and `GC` define preorders and Galois connections on types.  The file
+proves the usual elementary facts: monotonicity of both maps, unit and counit,
+the closure `cl` and kernel `ker` operators (idempotence assumes antisymmetry),
+the triangle identities, composition `gc_compose`, `gc_id` and `gc_dual`.
+
+The examples are the connection `boolNatGC` between `Bool` and `Nat`, and
+commutativity and associativity of `&&` and `||`.  `gc_lower_sup` and
+`gc_upper_inf` state only monotonicity.  No fixed-point theorem is proved.  Many
+declarations restate these facts as computational paths.
+-/
 
 namespace ComputationalPaths.Path.Algebra.GaloisConnectionDeep3
 

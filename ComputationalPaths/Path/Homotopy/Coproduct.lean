@@ -1,13 +1,15 @@
 /-
-# Coproduct (Sum) Path Characterization
+# Coproduct (Sum) Paths
 
-This file characterizes the path space of coproducts (sums).
+This file relates paths in a coproduct (sum) to paths in the summands.
 
 ## Key Results
 
-1. `(Sum.inl a₀ = Sum.inl a) ≃ (a₀ = a)` - paths between inl values
-2. `(Sum.inr b₀ = Sum.inr b) ≃ (b₀ = b)` - paths between inr values
-3. `(Sum.inl a = Sum.inr b) ≃ Empty` - no paths between different injections
+1. `sumEncode` and `sumDecode`: maps between paths `inl a₀ → inl a` and paths `a₀ → a`
+2. `sumEncodeR` and `sumDecodeR`: the same for `inr`
+3. `sum_inl_inr_path_empty`, `sum_inr_inl_path_empty`: no paths between different injections
+
+No round-trip laws are proved for the maps in 1 and 2, so no equivalence is stated.
 
 ## Implementation
 
@@ -18,6 +20,16 @@ These follow from the structure of `Path`:
 -/
 
 import ComputationalPaths.Path.Homotopy.Sets
+
+/-!
+# Paths in a sum type
+
+`sumCode` and `sumCodeR` describe the paths starting at `Sum.inl a₀` and at
+`Sum.inr b₀`, with `sumEncode`, `sumDecode`, `sumEncodeR` and `sumDecodeR` between
+them and the paths.  No round-trip laws are proved, so no equivalence is stated.
+`sum_inl_inr_path_empty` and `sum_inr_inl_path_empty` say there is no path between
+the two summands.
+-/
 
 namespace ComputationalPaths.Path
 

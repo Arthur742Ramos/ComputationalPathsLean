@@ -1,6 +1,19 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.TypeFormers.BetaEtaDeep
+
+/-!
+# Path rules for products, sums and functions
+
+Beta rules for paths as `Path.Step` (`fstPairStep`, `sndPairStep`,
+`caseInlStep`, `caseInrStep`, `lamAppStep`, `lamEtaStep`) and their `RwEq` forms.
+
+`copairFactorPath` builds a path from `h` to `copair f g` out of paths on the two
+summands.  The uniqueness and adjunction statements conclude only `RwEq`, which
+any two parallel paths satisfy, so they are not universal properties in a
+substantive sense.
+-/
+
 namespace ComputationalPaths.TypeFormers
 
 open ComputationalPaths

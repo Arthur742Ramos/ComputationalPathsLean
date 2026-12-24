@@ -14,6 +14,19 @@ equivalent to `Int × Int`.
 import ComputationalPaths.Path.CompPath.CircleCompPath
 import ComputationalPaths.Path.Rewrite.ScopedCompletion
 
+/-!
+# A quotient of circle loop expressions equivalent to `Int`
+
+`circleScopedCompletion` applies `ScopedCompletion.Data` to circle loop expressions. Its
+one step rewrites an expression to the canonical expression with the same winding number,
+so the generated relation is equality of winding numbers (`circleScopedRwEq_iff_encode_eq`).
+
+- `circleScopedPiOneEquivInt` and `circleScoped_zero_ne_one`.
+- `TorusScopedPiOne` is defined as a product of two copies (`torusScopedPiOneEquivIntProd`).
+
+These are quotients of expressions, not of computational paths up to the global `RwEq`.
+-/
+
 namespace ComputationalPaths
 namespace Path
 namespace CompPath

@@ -28,6 +28,18 @@ The small object argument and simplicial model categories are not here.
 
 import ComputationalPaths.Path.Homotopy.NerveRealization
 
+/-!
+# Model structures on small categories
+
+`ModelCat` takes the model category axioms, without limits and colimits, as fields.
+From them the file proves the retract-argument characterisations
+`trivFib_iff_lifts` and `fib_iff_lifts`, that identities and isomorphisms lie in all
+three classes (`model_id_weq`, `iso_mem`), and that the right adjoint of a
+`QuillenPair` preserves fibrations and trivial fibrations.  `ModelCat.isoModel` is
+an example on any small category.  Many of the `..._path` definitions wrap a field
+or an earlier theorem as a one-step path.
+-/
+
 namespace ComputationalPaths
 namespace Path
 namespace Algebra

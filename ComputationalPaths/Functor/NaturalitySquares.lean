@@ -9,6 +9,17 @@ from `Path.trans`.
 import ComputationalPaths.Path.YonedaLemma
 import ComputationalPaths.Path.Rewrite.RwEq
 
+/-!
+# Naturality squares of path functors
+
+For a `PathNatTrans` `η : F ⟶ G`, where `F` and `G` are type-valued path functors,
+`naturalityWitness` is the path between the two routes `topThenRight` and
+`leftThenBottom` round the square.  It is built from the `naturality` field of `η`,
+so naturality is assumed, not proved.  `naturalityWitness_comp` pastes the squares
+of two composable paths, and `naturalityWitness_comp_via_mapComp` joins the same
+endpoints through the `map_comp` paths of `F` and `G`.
+-/
+
 namespace ComputationalPaths
 namespace Functor
 namespace NaturalitySquares

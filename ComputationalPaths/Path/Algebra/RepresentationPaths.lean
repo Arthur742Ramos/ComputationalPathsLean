@@ -18,6 +18,18 @@ Irreducibility, tensor products and Schur's lemma don't occur here.
 
 import ComputationalPaths.Basic
 
+/-!
+# Group actions with paths for their laws
+
+`PathGroup` assumes the group laws and `Representation` is an action on a bare type, with
+no linear structure. Most declarations turn these laws, or `Int` arithmetic identities,
+into paths and compose them.
+
+- `rho_inv_cancel` and `rho_cancel_inv`: the action of `g⁻¹` undoes that of `g`.
+- `directSum` acts on pairs; `IntertwiningMap` is an equivariant map and composes.
+- `Character` is any function `G → Int`; no trace is taken.
+-/
+
 namespace ComputationalPaths
 namespace Path
 namespace Algebra
