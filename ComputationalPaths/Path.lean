@@ -690,7 +690,6 @@ import ComputationalPaths.Path.Homotopy.LoopSpaceDeep
 import ComputationalPaths.Path.Homotopy.LoopSpacePaths
 import ComputationalPaths.Path.Homotopy.ModelCategory
 import ComputationalPaths.Path.Homotopy.NatCharacterization
-import ComputationalPaths.Path.Homotopy.ObstructionTheoryDeep
 import ComputationalPaths.Path.Homotopy.SimplicialDeep
 import ComputationalPaths.Path.Homotopy.SmashProduct
 import ComputationalPaths.Path.Homotopy.SpectralPaths

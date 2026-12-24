@@ -17,10 +17,13 @@ space, is data here.  Examples are the discrete group, the circle, discrete spac
 | `AbelianGroupData`                  | Abelian group with its laws                        |
 | `NConnected`                        | The homotopy groups below n are trivial            |
 | `EMSpaceData`                       | K(G,n): π_n ≅ G and the other groups are trivial   |
+| `EMSpaceData.degree_unique`         | A nontrivial homotopy group of K(G,n) is in degree n |
 | `discreteEM`, `circleEM`            | G is a K(G,0), and the circle is a K(ℤ,1)          |
 | `LoopSpaceEM`                       | A homotopy equivalence ΩK(G,n+1) ≃ K(G,n)          |
 | `PostnikovStageData`                | n-th Postnikov section                             |
+| `PostnikovStageData.no_iso_above`   | A nontrivial π_k, k > n, is not kept by the section |
 | `PostnikovTowerData`                | Postnikov tower with its connecting maps           |
+| `PostnikovTowerData.no_iso_lower_upper` | Consecutive stages differ if π_{n+1} ≠ 0       |
 | `KInvariantData`                    | k-invariant whose homotopy fibre is the next stage |
 | `EMHomologyData`                    | Homology of K(G,n), recorded, with H_n ≅ G         |
 | `TruncationMap`                     | A map with its map of Postnikov sections           |
@@ -353,6 +356,11 @@ noncomputable def circleEM : EMSpaceData ℤ 1 where
   pi_n_add := fun a b => _root_.congrArg Multiplicative.toAdd (map_mul circleKSpace.iso a b)
   other_trivial := circle_trivial_at
 
+/-- A homotopy group of K(G,n) with more than one element is the one in degree n. -/
+theorem EMSpaceData.degree_unique {G : Type u} {n : Nat} (K : EMSpaceData G n) {k : Nat}
+    {x : K.space} (h : ¬ Subsingleton (HomotopyGroup (Fin k) K.space x)) : k = n :=
+  Classical.byContradiction fun hk => h (K.other_trivial k hk x)
+
 /-! ## Loop Space Equivalence -/
 
 /-- A homotopy equivalence ΩK(G,n+1) ≃ K(G,n), where Ω is the space of continuous loops at the base
@@ -478,6 +486,14 @@ def PostnikovStageData.self (x : X)
   pi_iso_low := fun k _ y => (IsWeakEquiv.id X).bijective k y
   pi_trivial_high := h
 
+/-- A stage forgets every nontrivial group above its degree: if k > n and π_k(X) has more than
+one element, the truncation map is not a bijection on π_k. -/
+theorem PostnikovStageData.no_iso_above (P : PostnikovStageData X n) {k : Nat} (hk : k > n)
+    {x : X} (h : ¬ Subsingleton (HomotopyGroup (Fin k) X x)) :
+    ¬ Function.Bijective (piMap (Fin k) P.truncation (rfl : P.truncation x = _)) := fun hb =>
+  haveI := P.pi_trivial_high k hk (P.truncation x)
+  h hb.1.subsingleton
+
 end PostnikovStages
 
 /-- A first Postnikov section of the circle has more than one point, because it has the same
@@ -529,6 +545,18 @@ theorem PostnikovTowerData.connecting_bijective (T : PostnikovTowerData X) (n k 
     ContinuousMap.ext (T.compat n)
   rw [h]
   exact (T.sections n).pi_iso_low k hk x
+
+/-- If π_{n+1}(X) has more than one element, the connecting map X⟨n+1⟩ → X⟨n⟩ is not a bijection
+on π_{n+1}. -/
+theorem PostnikovTowerData.no_iso_lower_upper (T : PostnikovTowerData X) (n : Nat) {x : X}
+    (h : ¬ Subsingleton (HomotopyGroup (Fin (n + 1)) X x)) :
+    ¬ Function.Bijective (piMap (Fin (n + 1)) (T.connecting n)
+      (rfl : T.connecting n (T.truncation (n + 1) x) = _)) := fun hb =>
+  haveI := (T.sections n).pi_trivial_high (n + 1) (Nat.lt_succ_self n)
+    (T.connecting n (T.truncation (n + 1) x))
+  haveI : Subsingleton (HomotopyGroup (Fin (n + 1)) (T.sections (n + 1)).stage
+      ((T.sections (n + 1)).truncation x)) := hb.1.subsingleton
+  h ((T.sections (n + 1)).pi_iso_low (n + 1) le_rfl x).1.subsingleton
 
 /-- Path witness for basepoint compatibility. -/
 noncomputable def PostnikovTowerData.baseCompatPath (T : PostnikovTowerData X)
