@@ -13,6 +13,7 @@ than the recognition principle of topology: there is no condition on composition
 - `recognizeLoopSpace`, `recognizeLoopSpaceOfSimpleEquiv`: basic constructors
 - `natRecognition`: the natural numbers are the raw loops of a point
 - `not_recognition_of_finite`: a finite type is not recognized
+- `not_recognition_group`: no group is recognized with its product going to composition
 
 ## References
 
@@ -22,6 +23,7 @@ than the recognition principle of topology: there is no condition on composition
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Homotopy.Loops
+import Mathlib.Algebra.Group.Basic
 import Mathlib.Data.Fintype.EquivFin
 
 namespace ComputationalPaths
@@ -241,7 +243,19 @@ theorem not_recognition_of_finite (L : Type u) [Finite L] :
 theorem not_recognition_unit : ¬ Nonempty (LoopSpaceRecognition PUnit.{u + 1}) :=
   not_recognition_of_finite _
 
-/-! ## Summary -/
+/-- A group is never recognized with its product going to composition: the unit goes to a
+loop without steps, and then the loop with one step has no inverse.  With `Nat` under
+addition the recognition above does respect composition (`natRecognition_add`). -/
+theorem not_recognition_group {L : Type u} [Group L] (R : LoopSpaceRecognition L)
+    (hmul : ∀ x y : L,
+      R.equiv.toFun (x * y) = Path.trans (R.equiv.toFun x) (R.equiv.toFun y)) : False := by
+  have hone : (R.equiv.toFun 1).steps.length = 0 := by
+    have h := _root_.congrArg (fun p : LoopSpace R.space R.base => p.steps.length) (hmul 1 1)
+    simpa [Path.trans] using h
+  have h := hmul (R.equiv.invFun (repeatLoop R.base 1))⁻¹ (R.equiv.invFun (repeatLoop R.base 1))
+  rw [inv_mul_cancel, (R.equiv.right_inv _).toEq] at h
+  have h' := _root_.congrArg (fun p : LoopSpace R.space R.base => p.steps.length) h
+  simp [hone, Path.trans, repeatLoop] at h'
 
 end LoopSpaceRecognition
 end CompPath
