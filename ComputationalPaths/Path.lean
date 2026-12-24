@@ -374,7 +374,6 @@ import ComputationalPaths.Path.Algebra.GaloisConnectionDeep3
 import ComputationalPaths.Path.Algebra.GaloisDeep
 import ComputationalPaths.Path.Algebra.GarsidesDeep
 import ComputationalPaths.Path.Algebra.HomCommAlgDeep
-import ComputationalPaths.Path.Algebra.HomotopyTypeDeep
 import ComputationalPaths.Path.Algebra.LatticeDeepPaths
 import ComputationalPaths.Path.Algebra.LieAlgebraCohomology
 import ComputationalPaths.Path.Algebra.LieAlgebraPaths
@@ -406,7 +405,6 @@ import ComputationalPaths.Path.Algebra.SpectralTheoryPaths
 import ComputationalPaths.Path.Algebra.SteenrodOperations
 import ComputationalPaths.Path.Algebra.StringDiagramDeep
 -- import ComputationalPaths.Path.Algebra.StringRewritingDeep  -- DISABLED: instDecidableEqSym conflict with Mathlib.Data.Sym.Basic
-import ComputationalPaths.Path.Algebra.ToposPathsDeep
 import ComputationalPaths.Path.Algebra.TorFunctor
 import ComputationalPaths.Path.Algebra.TypeTheoreticPathsDeep
 import ComputationalPaths.Path.Algebra.TypeTheorySyntaxDeep

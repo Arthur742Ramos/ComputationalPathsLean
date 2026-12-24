@@ -56,7 +56,6 @@ import ComputationalPaths.Path.Algebra.GroupComplex
 import ComputationalPaths.Path.Algebra.GroupStructures
 import ComputationalPaths.Path.Algebra.HomCommAlgDeep
 import ComputationalPaths.Path.Algebra.HomotopicalAlgebra
-import ComputationalPaths.Path.Algebra.HomotopyTypeDeep
 import ComputationalPaths.Path.Algebra.KTheory
 import ComputationalPaths.Path.Algebra.KoszulDualityDeep
 import ComputationalPaths.Path.Algebra.LatticeDeepPaths
@@ -109,7 +108,6 @@ import ComputationalPaths.Path.Algebra.SteenrodAlgebra
 import ComputationalPaths.Path.Algebra.SteenrodOperations
 import ComputationalPaths.Path.Algebra.SteinbergGroup
 import ComputationalPaths.Path.Algebra.StringDiagramDeep
-import ComputationalPaths.Path.Algebra.ToposPathsDeep
 import ComputationalPaths.Path.Algebra.TorFunctor
 import ComputationalPaths.Path.Algebra.TorsionTheory
 import ComputationalPaths.Path.Algebra.TypeTheoreticPathsDeep
