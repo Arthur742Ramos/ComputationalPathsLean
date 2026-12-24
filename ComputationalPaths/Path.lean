@@ -672,7 +672,6 @@ import ComputationalPaths.Path.HoTT.LoopSpaceAlgebraDeep
 import ComputationalPaths.Path.HoTT.PathInductionDeep
 import ComputationalPaths.Path.HoTT.PathInductionPaths
 import ComputationalPaths.Path.HoTT.PushoutPaths
-import ComputationalPaths.Path.HoTT.TruncationDeep
 import ComputationalPaths.Path.HoTT.TruncationPaths
 import ComputationalPaths.Path.HoTT.ModalHoTT
 import ComputationalPaths.Path.HoTT.SyntheticHomotopy
