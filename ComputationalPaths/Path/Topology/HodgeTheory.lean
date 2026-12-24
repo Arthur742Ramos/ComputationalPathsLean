@@ -79,13 +79,6 @@ noncomputable def bettiReassocComm_cancel (a b c : Nat) :
       (Path.refl ((a + b) + c)) :=
   rweq_cmpA_inv_right (bettiReassocComm a b c)
 
-/-- Associativity coherence relating the two bracketings of a three-fold Betti
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def bettiTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
 /-! ## Differential Forms -/
 
 /-- An abstract graded family of form spaces with a degree-raising operation.

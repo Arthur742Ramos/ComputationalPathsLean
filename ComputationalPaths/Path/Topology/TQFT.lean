@@ -111,13 +111,6 @@ noncomputable def genusTwoStep_cancel (a b c : Nat) :
       (Path.refl ((a + b) + c)) :=
   rweq_cmpA_inv_right (genusTwoStep a b c)
 
-/-- Associativity coherence relating the two bracketings of a three-fold
-    composite of genus paths — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def genusTriple_assoc {a b c d : Nat}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
 /-- Commutativity rewrite `x + y ⤳ y + x` on `Int` level/framing values. -/
 noncomputable def levelComm (x y : Int) : Path (x + y) (y + x) :=
   Path.ofEq (Int.add_comm x y)
@@ -134,12 +127,6 @@ noncomputable def levelInner (x y z : Int) : Path (x + (y + z)) (x + (z + y)) :=
     commute the inner pair. -/
 noncomputable def levelTwoStep (x y z : Int) : Path ((x + y) + z) (x + (z + y)) :=
   Path.trans (levelAssoc x y z) (levelInner x y z)
-
-/-- The two-step `Int` level path cancels with its inverse — non-decorative. -/
-noncomputable def levelTwoStep_cancel (x y z : Int) :
-    RwEq (Path.trans (levelTwoStep x y z) (Path.symm (levelTwoStep x y z)))
-      (Path.refl ((x + y) + z)) :=
-  rweq_cmpA_inv_right (levelTwoStep x y z)
 
 /-- The genus of a composite cobordism is symmetric in the two pieces: a genuine
     `Nat.add_comm` path between the DISTINCT genus values of `W1 ∘ W2` and

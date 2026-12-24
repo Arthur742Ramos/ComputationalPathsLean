@@ -81,13 +81,6 @@ noncomputable def idxTwoStep_cancel (a b c : Int) :
       (Path.refl ((a + b) + c)) :=
   rweq_cmpA_inv_right (idxTwoStep a b c)
 
-/-- Associativity coherence relating the two bracketings of a three-fold index
-    composite — a genuine use of the `trans_assoc` (`tt`) rewrite. -/
-noncomputable def idxTriple_assoc {a b c d : Int}
-    (p : Path a b) (q : Path b c) (r : Path c d) :
-    RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
-  rweq_tt p q r
-
 /-! ## Elliptic Operators and Fredholm Index -/
 
 /-- A Fredholm operator between Hilbert spaces. -/
