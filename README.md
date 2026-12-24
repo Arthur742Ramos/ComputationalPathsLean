@@ -172,25 +172,10 @@ ComputationalPathsLean/
 │   │   ├── Algebra/                  # Algebraic constructions over paths
 │   │   ├── Topology/                 # Topological applications
 │   │   ├── Category/                 # Category-theoretic path developments
-│   │   └── Logic/                    # Logic/type-theoretic path modules
-│   ├── Arithmetic/
-│   ├── Birational/
-│   ├── Chromatic/
-│   ├── Cobordism/
-│   ├── Crystalline/
-│   ├── Etale/
-│   ├── Floer/
-│   ├── Hodge/
-│   ├── KacMoody/
-│   ├── Motivic/
-│   ├── OperadicAlgebra/
-│   ├── Perfectoid/
-│   ├── Prismatic/
-│   ├── Quantum/
-│   ├── SymplecticDuality/
-│   ├── Topos/
-│   ├── Tropical/
-│   └── VertexAlgebra/
+│   │   ├── Logic/                    # Logic/type-theoretic path modules
+│   │   ├── TypeTheory/               # Metadata-J, raw calculus, typed paths
+│   │   └── …                         # HoTT, Computation, Polygraph, Groupoid, etc.
+│   └── …                             # Companion developments (listed below)
 ├── docs/
 │   ├── ARCHITECTURE.md               # Canonical architecture overview
 │   ├── axioms.md                     # Canonical axiom/typeclass inventory
@@ -199,6 +184,20 @@ ComputationalPathsLean/
 └── scripts/
     └── legacy/                       # Archived maintenance scripts
 ```
+
+The companion developments are the other folders of `ComputationalPaths/`:
+`Adjunction`, `AlgebraicGeometry`, `Arithmetic`, `Birational`,
+`CategoricalLogic`, `Categorification`, `Chromatic`, `Cluster`, `Cobordism`,
+`Coherence`, `Comparison`, `CoveringSpace`, `Crystalline`, `CwF`,
+`Deformation`, `DerivedCategories`, `Descent`, `Enriched`, `Equivalence`,
+`Etale`, `Examples`, `Factorization`, `Floer`, `Functor`, `GIT`,
+`GeometricSatake`, `HigherCategory`, `Hodge`, `Homological`,
+`HomologicalStability`, `Intersection`, `KacMoody`, `Kan`, `LieAlgebra`,
+`Localization`, `Log`, `Moduli`, `Motivic`, `MotivicCohomology`, `NCG`,
+`Operad`, `OperadicAlgebra`, `Padic`, `Perfectoid`, `Prismatic`, `Quantum`,
+`RepStability`, `Sheaf`, `SheafCohomology`, `Simplicial`, `SpectralSequence`,
+`Stable`, `SymplecticDuality`, `Synthetic`, `TFT`, `Topos`, `Tropical`,
+`TropicalGeometry`, `TypeFormers`, `VertexAlgebra`.
 
 ## Getting started
 
@@ -218,15 +217,15 @@ This project is pinned to:
 git clone https://github.com/Arthur742Ramos/ComputationalPathsLean.git
 cd ComputationalPathsLean
 
+# Download prebuilt Mathlib files before the first build
+lake exe cache get
+
 # Build all modules
 lake build
 ```
 
-Optional (faster first build when available):
-
-```bash
-lake exe cache get
-```
+`scripts/fetch-mathlib-cache.sh` downloads only the Mathlib files that this
+repository imports.
 
 ### Run executable
 
