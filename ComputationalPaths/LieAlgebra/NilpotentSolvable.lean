@@ -26,7 +26,7 @@ reaches zero.
 - Humphreys, "Introduction to Lie Algebras and Representation Theory", Chapter 1
 -/
 
-import ComputationalPaths.LieAlgebra.PathInfrastructure
+import ComputationalPaths.LieAlgebra.LieBrackets
 import Mathlib.Algebra.Group.Prod
 import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Data.Fin.VecNotation
@@ -298,7 +298,7 @@ theorem cross_abelian_ideal {x : Int × Int × Int}
   rw [ha, hb, hc]
   rfl
 
-/-! ## Examples for the notions of `PathInfrastructure` -/
+/-! ## Examples for the notions of `LieBrackets` -/
 
 /-- The affine algebra with the bound for its derived series. -/
 noncomputable def affineSolvableData : affine.SolvableData where

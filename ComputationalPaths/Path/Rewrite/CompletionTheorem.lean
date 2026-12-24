@@ -1,9 +1,9 @@
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.ConfluenceDeep
+import ComputationalPaths.Path.Rewrite.AbstractConfluence
 import ComputationalPaths.Path.Rewrite.CriticalPairs
 import ComputationalPaths.Path.Rewrite.KnuthBendix
-import ComputationalPaths.Path.Rewrite.SquierDeep
+import ComputationalPaths.Path.Rewrite.HomotopyBases
 import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 /-!
@@ -75,7 +75,7 @@ theorem CompleteStepSystem.class_eq_iff_rweq {A : Type u} {a b : A}
   · intro h
     exact S.sound (rweq_of_rweqProp h)
 
-/-- Newman's lemma specialization from `ConfluenceDeep`. -/
+/-- Newman's lemma specialization from `AbstractConfluence`. -/
 theorem CompleteStepSystem.stepConfluent {A : Type u} {a b : A}
     (S : CompleteStepSystem (A := A) a b) :
     StepConfluent (A := A) (a := a) (b := b) :=

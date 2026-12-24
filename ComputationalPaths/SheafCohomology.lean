@@ -1,4 +1,4 @@
 /- Root module for ComputationalPaths.SheafCohomology -/
 
-import ComputationalPaths.SheafCohomology.PathInfrastructure
+import ComputationalPaths.SheafCohomology.CohomologySequences
 import ComputationalPaths.SheafCohomology.SpectralSequencePaths

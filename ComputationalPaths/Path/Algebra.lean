@@ -47,7 +47,7 @@ import ComputationalPaths.Path.Algebra.FieldPaths
 import ComputationalPaths.Path.Algebra.FreeGroupProperties
 import ComputationalPaths.Path.Algebra.GaloisCohomologyPaths
 import ComputationalPaths.Path.Algebra.GaloisConnectionDeep
-import ComputationalPaths.Path.Algebra.GaloisConnectionDeep3
+import ComputationalPaths.Path.Algebra.GaloisConnectionExamples
 import ComputationalPaths.Path.Algebra.GaloisDeep
 import ComputationalPaths.Path.Algebra.GarsidesDeep
 import ComputationalPaths.Path.Algebra.GrothendieckDuality
@@ -59,7 +59,7 @@ import ComputationalPaths.Path.Algebra.HomotopicalAlgebra
 import ComputationalPaths.Path.Algebra.HomotopyTypeDeep
 import ComputationalPaths.Path.Algebra.KTheory
 import ComputationalPaths.Path.Algebra.KoszulDualityDeep
-import ComputationalPaths.Path.Algebra.LatticeDeepPaths
+import ComputationalPaths.Path.Algebra.LatticeRewriting
 import ComputationalPaths.Path.Algebra.LatticePaths
 import ComputationalPaths.Path.Algebra.LieAlgebraCohomology
 import ComputationalPaths.Path.Algebra.LieAlgebraPaths
@@ -72,8 +72,7 @@ import ComputationalPaths.Path.Algebra.MatrixPaths
 import ComputationalPaths.Path.Algebra.ModalLogicDeep
 import ComputationalPaths.Path.Algebra.ModelCategories
 import ComputationalPaths.Path.Algebra.ModelCategory
-import ComputationalPaths.Path.Algebra.ModelCategoryDeep
-import ComputationalPaths.Path.Algebra.ModularDeep
+import ComputationalPaths.Path.Algebra.RingExprRewriting
 import ComputationalPaths.Path.Algebra.ModularLatticeDeep
 import ComputationalPaths.Path.Algebra.MonadDeep
 import ComputationalPaths.Path.Algebra.MonoidPathPaths
@@ -81,9 +80,7 @@ import ComputationalPaths.Path.Algebra.MotivicHomotopy
 import ComputationalPaths.Path.Algebra.NielsenSchreier
 import ComputationalPaths.Path.Algebra.NielsenSchreierDerived
 import ComputationalPaths.Path.Algebra.NoncommutativeGeom
-import ComputationalPaths.Path.Algebra.NoncommutativeGeomDeep
-import ComputationalPaths.Path.Algebra.NoncommutativeGeometry
-import ComputationalPaths.Path.Algebra.NoncommutativeGeometryDeep
+import ComputationalPaths.Path.Algebra.RealStructuresQuantization
 import ComputationalPaths.Path.Algebra.NumberTheoryDeep
 import ComputationalPaths.Path.Algebra.OperadCompositionDeep
 import ComputationalPaths.Path.Algebra.OperadPaths
@@ -98,7 +95,6 @@ import ComputationalPaths.Path.Algebra.QuantumPathsDeep
 import ComputationalPaths.Path.Algebra.RingSpectrumPaths
 import ComputationalPaths.Path.Algebra.SeparationLogicDeep
 import ComputationalPaths.Path.Algebra.Simplicial
-import ComputationalPaths.Path.Algebra.SimplicialDeep
 import ComputationalPaths.Path.Algebra.SimplicialHomotopyTheory
 import ComputationalPaths.Path.Algebra.SpectralMackey
 import ComputationalPaths.Path.Algebra.SpectralSequenceConvergence

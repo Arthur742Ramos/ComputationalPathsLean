@@ -32,7 +32,7 @@ The first part gives nine of the families by hand (`cp1a` to `cp3b`).
 -/
 
 import ComputationalPaths.Path.Rewrite.GroupoidConfluence
-import ComputationalPaths.Path.Rewrite.SquierDeep
+import ComputationalPaths.Path.Rewrite.HomotopyBases
 
 namespace ComputationalPaths.Path.Rewrite.CriticalPairEnum
 

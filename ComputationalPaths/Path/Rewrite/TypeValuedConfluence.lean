@@ -23,7 +23,7 @@ existence proofs (∃).
 namespace ComputationalPaths
 namespace Path
 namespace Rewrite
-namespace ConfluenceDeepType
+namespace TypeValuedConfluence
 
 universe u v
 
@@ -321,7 +321,7 @@ noncomputable def diamond_to_self_commute (h : DiamondT R) : CommuteT R R :=
 
 end Commutation
 
-end ConfluenceDeepType
+end TypeValuedConfluence
 end Rewrite
 end Path
 end ComputationalPaths

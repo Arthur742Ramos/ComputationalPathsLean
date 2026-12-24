@@ -13,7 +13,7 @@ import ComputationalPaths.Path.Rewrite.TraceCollapse
 namespace ComputationalPaths
 namespace Equivalence
 
-namespace PathInfrastructure
+namespace CategoricalEquivalences
 
 open Path
 
@@ -334,7 +334,7 @@ theorem identity_unmap_map {x y : C} (p : Path x y) :
 
 end RoundTrip
 
-end PathInfrastructure
+end CategoricalEquivalences
 
 end Equivalence
 end ComputationalPaths

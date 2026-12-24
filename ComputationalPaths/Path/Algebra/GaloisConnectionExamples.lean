@@ -1,12 +1,12 @@
 /-
-  ComputationalPaths/Path/Algebra/GaloisConnectionDeep3.lean
+  ComputationalPaths/Path/Algebra/GaloisConnectionExamples.lean
 
   Galois Connections on Concrete Types: Bool/Nat Lattices,
   Adjunctions, Closure Operators, and Closed and Open Elements
   via Computational Paths
   ============================================================
 
-  Author: armada-538 (GaloisConnectionDeep3)
+  Author: armada-538
   Date: 2026-02-17
 -/
 
@@ -26,7 +26,7 @@ commutativity and associativity of `&&` and `||`.  `gc_lower_sup` and
 declarations restate these facts as computational paths.
 -/
 
-namespace ComputationalPaths.Path.Algebra.GaloisConnectionDeep3
+namespace ComputationalPaths.Path.Algebra.GaloisConnectionExamples
 
 open ComputationalPaths.Path
 
@@ -833,4 +833,4 @@ noncomputable def gc_compose_id_right_path (gc : GC A B pA pB) (a : A) :
     Path ((gc_compose gc (gc_id pB)).lower a) (gc.lower a) :=
   (composeIdLowerCertificate gc a).right_id_chain
 
-end ComputationalPaths.Path.Algebra.GaloisConnectionDeep3
+end ComputationalPaths.Path.Algebra.GaloisConnectionExamples

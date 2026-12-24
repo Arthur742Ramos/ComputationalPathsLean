@@ -3,7 +3,7 @@
 
 The category of types and functions with `Prop` as the object of truth values.  It has a subobject
 classifier, the logical operations, power objects, the hyperdoctrine of subsets with quantifiers,
-and the forcing relation, all in the sense of `CategoricalLogic/PathInfrastructure.lean`.
+and the forcing relation, all in the sense of `CategoricalLogic/SubobjectClassifiers.lean`.
 
 Two laws of the model are given as computational paths: the characteristic map of a subset is the
 predicate that defines it (`typeOmega_chi_path`), and `U` forces `φ` exactly when `φ` follows from
@@ -13,7 +13,7 @@ The last section shows what the laws exclude: a one-point object of truth values
 Beck-Chevalley condition for all commutative squares, and "everything is forced".
 -/
 
-import ComputationalPaths.CategoricalLogic.PathInfrastructure
+import ComputationalPaths.CategoricalLogic.SubobjectClassifiers
 
 namespace ComputationalPaths
 namespace Path

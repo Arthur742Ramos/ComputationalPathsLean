@@ -9,6 +9,6 @@ import ComputationalPaths.Path.Logic.LinearLogicPaths
 import ComputationalPaths.Path.Logic.ModalHoTT
 import ComputationalPaths.Path.Logic.ModalPaths
 import ComputationalPaths.Path.Logic.ProofMining
-import ComputationalPaths.Path.Logic.ProofTheoryDeep2
+import ComputationalPaths.Path.Logic.FormulaRewriting
 import ComputationalPaths.Path.Logic.ResolutionPaths
-import ComputationalPaths.Path.Logic.TypeTheoryDeep2
+import ComputationalPaths.Path.Logic.DependentTypeRewriting

@@ -14,7 +14,7 @@ import ComputationalPaths.Path.Topology.CharacteristicNumbers
 import ComputationalPaths.Path.Topology.ChernSimons
 import ComputationalPaths.Path.Topology.ChromaticHomotopy
 import ComputationalPaths.Path.Topology.Cobordism
-import ComputationalPaths.Path.Topology.CobordismDeep2
+import ComputationalPaths.Path.Topology.CobordismRewriting
 import ComputationalPaths.Path.Topology.CobordismRing
 import ComputationalPaths.Path.Topology.CoherentRepresentativeElimination
 import ComputationalPaths.Path.Topology.CompleteDiscreteSeparation
@@ -109,7 +109,6 @@ import ComputationalPaths.Path.Topology.SpinGeometry
 import ComputationalPaths.Path.Topology.StableModelCategories
 import ComputationalPaths.Path.Topology.StacksAndGerbes
 import ComputationalPaths.Path.Topology.StratifiedSpace
-import ComputationalPaths.Path.Topology.StratifiedSpaceDeep
 import ComputationalPaths.Path.Topology.StringTopology
 import ComputationalPaths.Path.Topology.SurgeryTheory
 import ComputationalPaths.Path.Topology.SuspensionPaths

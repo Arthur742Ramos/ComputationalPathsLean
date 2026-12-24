@@ -1,5 +1,5 @@
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Adjunction.PathInfrastructure
+import ComputationalPaths.Adjunction.Triangles
 
 /-!
 # Adjunction coherence paths — derived identities

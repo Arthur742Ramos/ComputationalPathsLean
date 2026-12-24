@@ -17,6 +17,9 @@ Kasparov modules) have the same names here and are the same objects.
 That every C*-algebra has a faithful representation (Gelfand and Naimark) and that every Poisson
 bracket has a star product (Kontsevich) isn't proved.
 
+The end of the file restates some constructions in the namespace
+`ComputationalPaths.Path.Algebra.NoncommutativeGeometry`, with the number of steps of each path.
+
 ## References
 - Connes, "Noncommutative Geometry"
 - Connes & Marcolli, "Noncommutative Geometry, Quantum Fields and Motives"
@@ -24,15 +27,16 @@ bracket has a star product (Kontsevich) isn't proved.
 -/
 
 import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Algebra.NoncommutativeGeomDeep
+import ComputationalPaths.Path.Algebra.NoncommutativeGeom
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
 import Mathlib.Algebra.TrivSqZeroExt.Basic
 import Mathlib.Tactic.LinearCombination
+import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
 namespace Algebra
-namespace NoncommutativeGeometryDeep
+namespace RealStructuresQuantization
 
 open ComputationalPaths.Path
 
@@ -615,7 +619,100 @@ noncomputable def deformation_first_chain (a b : R) :
     (DQ.firstOrder a b)
     (deformation_first_symm R DQ a b)
 
-end NoncommutativeGeometryDeep
+end RealStructuresQuantization
 end Algebra
 end Path
 end ComputationalPaths
+
+namespace ComputationalPaths.Path.Algebra.NoncommutativeGeometry
+
+universe u
+
+/-! ## Representative extended noncommutative-geometry paths -/
+
+@[inline] noncomputable def gelfand_rep_triple
+    (A : ComputationalPaths.Path.Algebra.RealStructuresQuantization.CStarAlg)
+    (GN : ComputationalPaths.Path.Algebra.RealStructuresQuantization.GelfandNaimarkRep A)
+    (a b c : A.Carrier) (h : GN.Hilb) :=
+  ComputationalPaths.Path.Algebra.RealStructuresQuantization.gelfand_rep_triple A GN a b c h
+
+theorem gelfand_rep_triple_length
+    (A : ComputationalPaths.Path.Algebra.RealStructuresQuantization.CStarAlg)
+    (GN : ComputationalPaths.Path.Algebra.RealStructuresQuantization.GelfandNaimarkRep A)
+    (a b c : A.Carrier) (h : GN.Hilb) :
+    _root_.ComputationalPaths.Path.length (gelfand_rep_triple A GN a b c h) =
+      _root_.ComputationalPaths.Path.length (GN.rep_mul (A.mul a b) c h) +
+      _root_.ComputationalPaths.Path.length (GN.rep_mul a b (GN.rep c h)) := by
+  simp [gelfand_rep_triple,
+    ComputationalPaths.Path.Algebra.RealStructuresQuantization.gelfand_rep_triple]
+
+@[inline] noncomputable def gelfand_rep_one_one
+    (A : ComputationalPaths.Path.Algebra.RealStructuresQuantization.CStarAlg)
+    (GN : ComputationalPaths.Path.Algebra.RealStructuresQuantization.GelfandNaimarkRep A)
+    (h : GN.Hilb) :=
+  ComputationalPaths.Path.Algebra.RealStructuresQuantization.gelfand_rep_one_one A GN h
+
+theorem gelfand_rep_one_one_length
+    (A : ComputationalPaths.Path.Algebra.RealStructuresQuantization.CStarAlg)
+    (GN : ComputationalPaths.Path.Algebra.RealStructuresQuantization.GelfandNaimarkRep A)
+    (h : GN.Hilb) :
+    _root_.ComputationalPaths.Path.length (gelfand_rep_one_one A GN h) =
+      _root_.ComputationalPaths.Path.length (GN.rep_mul A.one A.one h) +
+      (_root_.ComputationalPaths.Path.length (GN.rep_one h) +
+       _root_.ComputationalPaths.Path.length (GN.rep_one h)) := by
+  simp [gelfand_rep_one_one,
+    ComputationalPaths.Path.Algebra.RealStructuresQuantization.gelfand_rep_one_one]
+
+@[inline] noncomputable def real_sym_gam_roundtrip
+    (RG : ComputationalPaths.Path.Algebra.RealStructuresQuantization.RealGradedData)
+    (h : RG.triple.HSpace) :=
+  ComputationalPaths.Path.Algebra.RealStructuresQuantization.real_sym_gam_roundtrip RG h
+
+theorem real_sym_gam_roundtrip_length
+    (RG : ComputationalPaths.Path.Algebra.RealStructuresQuantization.RealGradedData)
+    (h : RG.triple.HSpace) :
+    _root_.ComputationalPaths.Path.length (real_sym_gam_roundtrip RG h) =
+      _root_.ComputationalPaths.Path.length (RG.SymGam h) +
+      _root_.ComputationalPaths.Path.length (RG.SymGam h) := by
+  simp [real_sym_gam_roundtrip,
+    ComputationalPaths.Path.Algebra.RealStructuresQuantization.real_sym_gam_roundtrip]
+
+@[inline] noncomputable def deformation_unit_chain
+    (A : Type u) [Ring A] [Algebra ℂ A]
+    (DQ : ComputationalPaths.Path.Algebra.RealStructuresQuantization.DeformationQuantData A)
+    (f : Nat → A) :=
+  ComputationalPaths.Path.Algebra.RealStructuresQuantization.deformation_unit_chain A DQ f
+
+theorem deformation_unit_chain_length
+    (A : Type u) [Ring A] [Algebra ℂ A]
+    (DQ : ComputationalPaths.Path.Algebra.RealStructuresQuantization.DeformationQuantData A)
+    (f : Nat → A) :
+    _root_.ComputationalPaths.Path.length (deformation_unit_chain A DQ f) =
+      _root_.ComputationalPaths.Path.length
+        (DQ.unitL (DQ.starSeries
+          (ComputationalPaths.Path.Algebra.RealStructuresQuantization.DeformationQuantData.const
+            (1 : A)) f)) +
+      _root_.ComputationalPaths.Path.length (DQ.unitL f) := by
+  simp [deformation_unit_chain,
+    ComputationalPaths.Path.Algebra.RealStructuresQuantization.deformation_unit_chain]
+
+@[inline] noncomputable def deformation_first_chain
+    (A : Type u) [Ring A] [Algebra ℂ A]
+    (DQ : ComputationalPaths.Path.Algebra.RealStructuresQuantization.DeformationQuantData A)
+    (a b : A) :=
+  ComputationalPaths.Path.Algebra.RealStructuresQuantization.deformation_first_chain A DQ a b
+
+theorem deformation_first_chain_length
+    (A : Type u) [Ring A] [Algebra ℂ A]
+    (DQ : ComputationalPaths.Path.Algebra.RealStructuresQuantization.DeformationQuantData A)
+    (a b : A) :
+    _root_.ComputationalPaths.Path.length (deformation_first_chain A DQ a b) =
+      _root_.ComputationalPaths.Path.length (DQ.firstOrder a b) +
+      _root_.ComputationalPaths.Path.length
+        (ComputationalPaths.Path.Algebra.RealStructuresQuantization.deformation_first_symm
+          A DQ a b) := by
+  simp [deformation_first_chain,
+    ComputationalPaths.Path.Algebra.RealStructuresQuantization.deformation_first_chain,
+    ComputationalPaths.Path.Algebra.RealStructuresQuantization.deformation_first_symm]
+
+end ComputationalPaths.Path.Algebra.NoncommutativeGeometry

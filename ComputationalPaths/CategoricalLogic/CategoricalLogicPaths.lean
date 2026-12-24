@@ -1,7 +1,7 @@
 /-
 # Local operators, sequents, hyperdoctrine morphisms and presheaves
 
-Four subjects in the categorical logic of `PathInfrastructure`:
+Four subjects in the categorical logic of `SubobjectClassifiers`:
 
 * `LocalOperator`: a map `j : Ω → Ω` that preserves truth and "and" and is idempotent.  It
   is monotone (`LocalOperator.mono`), and the identity is one (`LocalOperator.id`).
@@ -16,7 +16,7 @@ For sheaves see `IsSheaf` and `LawvereTierneyTopology` in `Path/Topology/ToposTh
 which also gives two examples of local operators.
 -/
 
-import ComputationalPaths.CategoricalLogic.PathInfrastructure
+import ComputationalPaths.CategoricalLogic.SubobjectClassifiers
 
 namespace ComputationalPaths
 namespace Path
