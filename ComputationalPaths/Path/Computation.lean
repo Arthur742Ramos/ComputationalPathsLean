@@ -6,7 +6,6 @@ import ComputationalPaths.Path.Computation.MarkovPaths
 import ComputationalPaths.Path.Computation.AutomataPaths
 import ComputationalPaths.Path.Computation.CodingPaths
 import ComputationalPaths.Path.Computation.CompilerPaths
-import ComputationalPaths.Path.Computation.ConcurrencyPaths
 import ComputationalPaths.Path.Computation.DatabasePaths
 import ComputationalPaths.Path.Computation.DenotationalPaths
 import ComputationalPaths.Path.Computation.EventStructurePaths
@@ -14,4 +13,3 @@ import ComputationalPaths.Path.Computation.ProcessConversion
 import ComputationalPaths.Path.Computation.ProcessPaths
 import ComputationalPaths.Path.Computation.RegularPaths
 import ComputationalPaths.Path.Computation.TreeAutomataPaths
-import ComputationalPaths.Path.Computation.TypedEffectsDeep

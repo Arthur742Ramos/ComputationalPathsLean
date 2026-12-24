@@ -14,7 +14,6 @@ import ComputationalPaths.Path.Topology.CharacteristicNumbers
 import ComputationalPaths.Path.Topology.ChernSimons
 import ComputationalPaths.Path.Topology.ChromaticHomotopy
 import ComputationalPaths.Path.Topology.Cobordism
-import ComputationalPaths.Path.Topology.CobordismRewriting
 import ComputationalPaths.Path.Topology.CobordismRing
 import ComputationalPaths.Path.Topology.CoherentRepresentativeElimination
 import ComputationalPaths.Path.Topology.CompleteDiscreteSeparation
@@ -29,7 +28,6 @@ import ComputationalPaths.Path.Topology.ContinuousGeometricStepSystemMap
 import ComputationalPaths.Path.Topology.ContinuousWordInterpretation
 import ComputationalPaths.Path.Topology.DerivedCategories
 import ComputationalPaths.Path.Topology.DiscreteTopology
-import ComputationalPaths.Path.Topology.DonaldsonTheory
 import ComputationalPaths.Path.Topology.EilenbergMacLanePostnikov
 import ComputationalPaths.Path.Topology.EndpointAbsorption
 import ComputationalPaths.Path.Topology.EndpointVaryingLadder
@@ -71,7 +69,6 @@ import ComputationalPaths.Path.Topology.LiteralWordRewrite
 import ComputationalPaths.Path.Topology.LiteralWordStrata
 import ComputationalPaths.Path.Topology.LiteralWordTopologyBridge
 import ComputationalPaths.Path.Topology.MorseTheoryAdvanced
-import ComputationalPaths.Path.Topology.MorseTheoryDeep
 import ComputationalPaths.Path.Topology.MoserTheorem
 import ComputationalPaths.Path.Topology.OpenGeometricComputationalPath
 import ComputationalPaths.Path.Topology.PathConnectedness
@@ -102,7 +99,6 @@ import ComputationalPaths.Path.Topology.ScopedGeometricRewriteHawaiianEarring
 import ComputationalPaths.Path.Topology.ScopedGeometricRewriteQuotient
 import ComputationalPaths.Path.Topology.ScopedWordInterpretation
 import ComputationalPaths.Path.Topology.SectionOpenQuotient
-import ComputationalPaths.Path.Topology.SeibergWitten
 import ComputationalPaths.Path.Topology.SemilocallySimplyConnected
 import ComputationalPaths.Path.Topology.SheafificationPaths
 import ComputationalPaths.Path.Topology.SpinGeometry
@@ -111,7 +107,6 @@ import ComputationalPaths.Path.Topology.StacksAndGerbes
 import ComputationalPaths.Path.Topology.StratifiedSpace
 import ComputationalPaths.Path.Topology.StringTopology
 import ComputationalPaths.Path.Topology.SurgeryTheory
-import ComputationalPaths.Path.Topology.SuspensionPaths
 import ComputationalPaths.Path.Topology.TQFTPaths
 import ComputationalPaths.Path.Topology.ThreeManifolds
 import ComputationalPaths.Path.Topology.TopologicalCompPathEvaluation
@@ -140,7 +135,6 @@ import ComputationalPaths.Path.Topology.UniversalTotallyDisconnected
 import ComputationalPaths.Path.Topology.VariableFlatGlobalInterpretation
 import ComputationalPaths.Path.Topology.VariableFlatWordInterpretation
 import ComputationalPaths.Path.Topology.WeightedConcatenation
-import ComputationalPaths.Path.Topology.YangMillsPaths
 
 /-! # `Topology`
 
