@@ -1,21 +1,26 @@
 /-
 # Conformal Field Theory via Computational Paths
 
-This module formalizes conformal field theory (CFT) using the computational
-paths framework. We define conformal blocks as Path-valued structures, vertex
-algebras, the Virasoro algebra, modular functors, chiral algebras, OPE
-algebras, and primary fields with fusion rules.
+This module formalizes parts of conformal field theory (CFT) using the computational paths
+framework: the Virasoro algebra and its highest weight vectors, vertex algebras, actions of a
+groupoid of mapping classes, and fusion rules with Verlinde's formula.
 
 ## Mathematical Background
 
-Conformal field theory studies quantum fields invariant under conformal
-transformations:
-- **Conformal blocks**: sections of a vector bundle over moduli of curves
-- **Vertex algebra**: formal power series with locality and OPE
-- **Virasoro algebra**: central extension of the Witt algebra Ln
-- **Modular functor**: a functor from the modular groupoid to vector spaces
-- **Chiral algebra**: holomorphic part of a 2D CFT
-- **Fusion rules**: Nᵢⱼᵏ controlling OPE of primary fields
+Conformal field theory studies quantum fields invariant under conformal transformations:
+- **Virasoro algebra**: central extension of the Witt algebra `L_n`
+- **Vertex algebra**: states with a product in each integer degree
+- **Modular functor**: conformal blocks of surfaces with an action of the mapping classes
+- **Fusion rules**: `N_ij^k`, controlling the products of primary fields
+
+Conformal blocks aren't constructed here as sections of a bundle; only their dimensions
+occur, as `FusionRules.blockDim`.  A `ModularFunctor` is only an action of a groupoid on sets,
+without vector spaces, disjoint unions or gluing.
+
+`ComputationalPaths/VertexAlgebra/OPEPaths.lean` has the products of a vertex algebra with the
+identity of Borcherds.  `VertexAlgebra` here asks for two cases of that identity, the
+commutator and associativity formulas.  What is proved here beyond that file is
+`modes_commute`, `vacuum_unique` and `translation_mode`.
 
 ## Main results
 
@@ -162,8 +167,9 @@ theorem witt_not_commutative :
   have h2 := congrFun (DFunLike.congr_fun h1 (fun _ => (1 : Int))) (0 : Int)
   exact absurd h2 (by decide)
 
-/-- A highest weight module of the Virasoro algebra, over the rational numbers.  The
-number `c` is the central charge. -/
+/-- A module of the Virasoro algebra over the rational numbers with a highest weight vector,
+which is not zero.  The vector is not required to generate the module.  The number `c` is
+the central charge. -/
 structure VirasoroModule where
   /-- The vectors. -/
   carrier : Type u
@@ -182,6 +188,8 @@ structure VirasoroModule where
         (if m + n = 0 then ((m ^ 3 - m : Int) : ℚ) * charge / 12 else 0) • x)
   /-- The highest weight vector. -/
   hwVector : carrier
+  /-- It is not zero. -/
+  hw_ne_zero : hwVector ≠ 0
   /-- The conformal weight. -/
   confWeight : ℚ
   /-- It is the eigenvalue of `L_0`. -/
@@ -192,6 +200,20 @@ structure VirasoroModule where
 instance (V : VirasoroModule.{u}) : AddCommGroup V.carrier := V.addGroup
 
 instance (V : VirasoroModule.{u}) : Module ℚ V.carrier := V.module
+
+/-- The rational numbers with all operators 0, central charge 0 and weight 0. -/
+noncomputable def trivialVirasoroModule : VirasoroModule.{0} where
+  carrier := ℚ
+  addGroup := inferInstance
+  module := inferInstance
+  act := fun _ => 0
+  charge := 0
+  relation := fun m n x => Path.stepChain (by simp)
+  hwVector := (1 : ℚ)
+  hw_ne_zero := one_ne_zero
+  confWeight := 0
+  l0_eigen := Path.stepChain (by simp)
+  annihilation := fun _ _ => Path.stepChain rfl
 
 /-- At level 1: `L_1 L_{-1} v = 2 h v`. -/
 theorem VirasoroModule.level_one (V : VirasoroModule.{u}) :
@@ -453,6 +475,10 @@ structure ModularGroupoid where
   comp : {X Y Z : Obj} → Hom X Y → Hom Y Z → Hom X Z
   /-- Inverse. -/
   inv : {X Y : Obj} → Hom X Y → Hom Y X
+  /-- The identity is a left unit. -/
+  id_comp : {X Y : Obj} → (f : Hom X Y) → Path (comp (id X) f) f
+  /-- The identity is a right unit. -/
+  comp_id : {X Y : Obj} → (f : Hom X Y) → Path (comp f (id Y)) f
   /-- Associativity. -/
   assoc : {W X Y Z : Obj} → (f : Hom W X) → (g : Hom X Y) → (h : Hom Y Z) →
     Path (comp (comp f g) h) (comp f (comp g h))
@@ -461,8 +487,8 @@ structure ModularGroupoid where
   /-- The other inverse law. -/
   inv_comp : {X Y : Obj} → (f : Hom X Y) → Path (comp (inv f) f) (id Y)
 
-/-- A modular functor: spaces of conformal blocks with an action of the mapping
-classes. -/
+/-- A modular functor, as far as it is recorded here: an action of the groupoid on sets, one
+for each surface.  There are no vector spaces, disjoint unions or gluing. -/
 structure ModularFunctor (G : ModularGroupoid.{u, v}) where
   /-- The conformal blocks of a surface. -/
   objMap : G.Obj → Type u
@@ -500,6 +526,12 @@ structure FusionRules where
   fusion_unit : ∀ j, Path (fusionCoeff vacuum j j) 1
   /-- It contains nothing else. -/
   fusion_unit_ne : ∀ j k, j ≠ k → Path (fusionCoeff vacuum j k) 0
+  /-- The conjugate of a field. -/
+  dual : label → label
+  /-- The product of `i` and its conjugate contains the vacuum once. -/
+  fusion_dual : ∀ i, Path (fusionCoeff i (dual i) vacuum) 1
+  /-- The product of `i` and any other field doesn't contain the vacuum. -/
+  fusion_dual_ne : ∀ i j, j ≠ dual i → Path (fusionCoeff i j vacuum) 0
   /-- Commutativity. -/
   fusion_comm : ∀ i j k, Path (fusionCoeff i j k) (fusionCoeff j i k)
   /-- Associativity. -/
@@ -530,7 +562,7 @@ def isingCoeff (i j k : Fin 3) : Nat :=
   else if i = 2 ∧ j = 2 then (if k = 2 then 0 else 1)
   else (if k = 2 then 1 else 0)
 
-/-- They are commutative and associative. -/
+/-- They are commutative and associative, and each field is its own conjugate. -/
 noncomputable def isingFusion : FusionRules.{0} where
   label := Fin 3
   fintype := inferInstance
@@ -538,6 +570,9 @@ noncomputable def isingFusion : FusionRules.{0} where
   fusionCoeff := isingCoeff
   fusion_unit := fun j => Path.stepChain (by revert j; decide)
   fusion_unit_ne := fun j k hjk => Path.stepChain (by revert j k; decide)
+  dual := fun i => i
+  fusion_dual := fun i => Path.stepChain (by revert i; decide)
+  fusion_dual_ne := fun i j hij => Path.stepChain (by revert i j; decide)
   fusion_comm := fun i j k => Path.stepChain (by revert i j k; decide)
   fusion_assoc := fun i j k l => Path.stepChain (by revert i j k l; decide)
 
@@ -665,20 +700,6 @@ noncomputable def isingVerlinde : VerlindeFormula.{0, 0} isingFusion where
       rcases ha with ha | ha <;> rw [ha] at hr hi <;> simp at hr hi <;> omega
     · show x.im = 0
       rcases ha with ha | ha <;> rw [ha] at hr hi <;> simp at hr hi <;> omega
-
-/-! ## Chiral Algebras -/
-
-/-- A chiral algebra, by its product on sections at pairs of points. -/
-structure ChiralAlgebra where
-  /-- The curve. -/
-  curve : Type u
-  /-- Sections at a point. -/
-  sections : curve → Type u
-  /-- The chiral product. -/
-  chiralProduct : {x y : curve} → sections x → sections y → sections x
-  /-- Associativity. -/
-  chiral_assoc : ∀ {x y z : curve} (a : sections x) (b : sections y) (c : sections z),
-    Path (chiralProduct a (chiralProduct b c)) (chiralProduct (chiralProduct a b) c)
 
 end ConformalFieldTheory
 end Topology
