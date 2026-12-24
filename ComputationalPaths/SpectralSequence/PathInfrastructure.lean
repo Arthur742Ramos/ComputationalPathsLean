@@ -3,5 +3,3 @@
 import ComputationalPaths.SpectralSequence.Pages
 import ComputationalPaths.SpectralSequence.Differentials
 import ComputationalPaths.SpectralSequence.Convergence
-import ComputationalPaths.SpectralSequence.ExactCouplePaths
-import ComputationalPaths.SpectralSequence.MultiplicativeStructurePaths
