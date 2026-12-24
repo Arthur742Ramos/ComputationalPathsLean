@@ -473,6 +473,9 @@ noncomputable def SphereMeanCurvatureFlow.radiusSq_eq {n : Nat} (F : SphereMeanC
         push_cast
         ring)
 
+@[deprecated SphereMeanCurvatureFlow.radiusSq_eq (since := "2026-12-24")]
+noncomputable alias MeanCurvatureFlow.radiusSq_eq := SphereMeanCurvatureFlow.radiusSq_eq
+
 /-- The avoidance principle: concentric spheres stay disjoint, and the distance between the
 squares of the radii doesn't change. -/
 theorem mcf_avoidance_principle {n : Nat} (F G : SphereMeanCurvatureFlow n)

@@ -185,7 +185,9 @@ noncomputable def matchingCriticalCells (K : CellComplex)
 /-! ## Elementary collapses -/
 
 /-- An elementary collapse: a pair of a face and a cell such that the face has no
-other coface and the cell is a face of nothing. -/
+other coface and the cell is a face of nothing.  Every entry of `K.faces` counts,
+including one whose other end is not among the cells, so on a face list with such
+entries fewer pairs can be collapsed. -/
 structure ElementaryCollapse (K : CellComplex) where
   /-- The free face (k-cell). -/
   face : Cell
