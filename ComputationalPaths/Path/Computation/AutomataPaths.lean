@@ -46,22 +46,7 @@ noncomputable def dfaExtend {Q Alpha : Type u} (M : DFAPath Q Alpha) : Q → Lis
 noncomputable def dfaAccepts {Q Alpha : Type u} (M : DFAPath Q Alpha) (w : List Alpha) : Prop :=
   M.accept (dfaExtend M M.q₀ w)
 
-/-! ## Basic DFA Path Theorems -/
-
-/-- Empty word keeps the DFA in its current state. -/
-noncomputable def dfa_empty_word {Q Alpha : Type u} (M : DFAPath Q Alpha) (q : Q) :
-    Path (dfaExtend M q []) q :=
-  Path.refl q
-
-/-- Single character transition matches δ. -/
-noncomputable def dfa_single_char {Q Alpha : Type u} (M : DFAPath Q Alpha) (q : Q) (a : Alpha) :
-    Path (dfaExtend M q [a]) (M.δ q a) :=
-  Path.refl (M.δ q a)
-
-/-- Extending a word by one character. -/
-noncomputable def dfa_extend_cons {Q Alpha : Type u} (M : DFAPath Q Alpha) (q : Q) (a : Alpha) (w : List Alpha) :
-    Path (dfaExtend M q (a :: w)) (dfaExtend M (M.δ q a) w) :=
-  Path.refl _
+/-! ## Reading a concatenation -/
 
 /-- Concatenation of words corresponds to sequential transition. -/
 noncomputable def dfa_extend_append {Q Alpha : Type u} (M : DFAPath Q Alpha) (q : Q) (w₁ w₂ : List Alpha) :
@@ -91,11 +76,6 @@ inductive nfaReach {Q Alpha : Type u} (M : NFAPath Q Alpha) : Q → List Alpha �
 /-- NFA acceptance: some initial state reaches some accepting state. -/
 noncomputable def nfaAccepts {Q Alpha : Type u} (M : NFAPath Q Alpha) (w : List Alpha) : Prop :=
   ∃ q₀ q, M.initial q₀ ∧ nfaReach M q₀ w q ∧ M.accept q
-
-/-- Empty word NFA reach is reflexive. -/
-theorem nfa_empty_reach {Q Alpha : Type u} (M : NFAPath Q Alpha) (q : Q) :
-    nfaReach M q [] q :=
-  nfaReach.empty q
 
 /-! ## Product Construction -/
 
@@ -153,11 +133,6 @@ noncomputable def SubsetDFA {Q Alpha : Type u} (M : NFAPath Q Alpha) : DFAPath (
   δ := fun S a => fun q' => ∃ q, S q ∧ M.δ q a q'
   q₀ := M.initial
   accept := fun S => ∃ q, S q ∧ M.accept q
-
-/-- Subset DFA initial state matches NFA initial states. -/
-noncomputable def subset_initial {Q Alpha : Type u} (M : NFAPath Q Alpha) :
-    Path (SubsetDFA M).q₀ M.initial :=
-  Path.refl _
 
 /-- From the set `S`, the subset automaton reaches the set of states that the
     NFA reaches from some member of `S`. -/
