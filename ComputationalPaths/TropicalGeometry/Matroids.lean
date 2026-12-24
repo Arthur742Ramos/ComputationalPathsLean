@@ -1,7 +1,23 @@
 import Mathlib.Combinatorics.Matroid.IndepAxioms
 import Mathlib.Combinatorics.Matroid.Circuit
 import Mathlib.Combinatorics.Matroid.Rank.ENat
-import Mathlib.Combinatorics.SimpleGraph.Basic
+import ComputationalPaths.Path.Basic
+
+/-!
+# Finite matroids by independent sets and by bases
+
+Two axiom systems for a matroid with a finite ground set, each turned into a Mathlib
+`Matroid`: `IndepAxiomatization` (independent sets) and `BaseAxiomatization` (bases).  Each
+determines the other, and the round trips give back the same matroid
+(`indep_toBase_toMatroid`, `base_toIndep_toMatroid`).
+
+The example is the uniform matroid on a finite type: the independent sets are the sets with at
+most `r` elements (`uniformMatroid_indep_iff`), and for `r ≤ card α` the bases are the sets
+with exactly `r` elements (`uniformMatroid_isBase_iff`).
+
+`CircuitPresentation` and `RankPresentation` record the circuits or the rank function of a
+given matroid; they are not axiom systems.
+-/
 
 open Set
 
@@ -127,60 +143,62 @@ theorem base_indep_equivalence (A : BaseAxiomatization α) :
     ∃ B : IndepAxiomatization α, B.toMatroid = A.toMatroid :=
   ⟨A.toIndepAxiomatization, base_toIndep_toMatroid A⟩
 
-/-- A circuit-based axiomatization: a matroid together with a circuit predicate specification. -/
-structure CircuitAxiomatization (α : Type u) where
+/-- The circuits of a given matroid. This is not an axiom system for matroids: the matroid is
+part of the data. -/
+structure CircuitPresentation (α : Type u) where
   M : Matroid α
   IsCircuit : Set α → Prop
   isCircuit_iff : ∀ C, IsCircuit C ↔ M.IsCircuit C
 
 namespace Matroid
 
-noncomputable def toCircuitAxiomatization (M : Matroid α) : CircuitAxiomatization α where
+noncomputable def toCircuitPresentation (M : Matroid α) : CircuitPresentation α where
   M := M
   IsCircuit := M.IsCircuit
   isCircuit_iff := by intro C; rfl
 
 end Matroid
 
-theorem CircuitAxiomatization.matroid_eq {A B : CircuitAxiomatization α}
+theorem CircuitPresentation.matroid_eq {A B : CircuitPresentation α}
     (hE : A.M.E = B.M.E) (hC : ∀ C, A.IsCircuit C ↔ B.IsCircuit C) :
     A.M = B.M := by
   refine Matroid.ext_isCircuit hE ?_
   intro C hCE
   exact (A.isCircuit_iff C).symm.trans ((hC C).trans (B.isCircuit_iff C))
 
-/-- A rank-function axiomatization: a function identified with `eRk`. -/
-structure RankAxiomatization (α : Type u) where
+/-- The rank function `eRk` of a given matroid. This is not an axiom system for matroids: the
+matroid is part of the data. -/
+structure RankPresentation (α : Type u) where
   M : Matroid α
   rk : Set α → ℕ∞
   rk_eq : ∀ X, rk X = M.eRk X
 
 namespace Matroid
 
-noncomputable def toRankAxiomatization (M : Matroid α) : RankAxiomatization α where
+noncomputable def toRankPresentation (M : Matroid α) : RankPresentation α where
   M := M
   rk := M.eRk
   rk_eq := by intro X; rfl
 
 end Matroid
 
-namespace RankAxiomatization
+namespace RankPresentation
 
-@[simp] theorem rk_empty (A : RankAxiomatization α) : A.rk ∅ = 0 := by
+@[simp] theorem rk_empty (A : RankPresentation α) : A.rk ∅ = 0 := by
   simp [A.rk_eq]
 
-theorem rk_le_encard (A : RankAxiomatization α) (X : Set α) : A.rk X ≤ X.encard := by
+theorem rk_le_encard (A : RankPresentation α) (X : Set α) : A.rk X ≤ X.encard := by
   simpa [A.rk_eq] using A.M.eRk_le_encard X
 
-theorem rk_mono (A : RankAxiomatization α) : Monotone A.rk := by
+theorem rk_mono (A : RankPresentation α) : Monotone A.rk := by
   intro X Y hXY
   simpa [A.rk_eq] using A.M.eRk_mono hXY
 
-theorem rk_submod (A : RankAxiomatization α) (X Y : Set α) :
+theorem rk_submod (A : RankPresentation α) (X Y : Set α) :
     A.rk (X ∩ Y) + A.rk (X ∪ Y) ≤ A.rk X + A.rk Y := by
   simpa [A.rk_eq] using A.M.eRk_inter_add_eRk_union_le X Y
 
-end RankAxiomatization
+end RankPresentation
 
 section Uniform
 
@@ -223,26 +241,36 @@ noncomputable def uniformMatroid (r : ℕ) : Matroid α :=
   simp [uniformMatroid, uniformAxiomatization, IndepAxiomatization.toMatroid,
     IndepAxiomatization.toIndepMatroid]
 
+/-- For `r` at most the number of elements, the bases of the uniform matroid are the sets
+with exactly `r` elements. -/
+theorem uniformMatroid_isBase_iff {r : ℕ} (hr : r ≤ Fintype.card α) (B : Set α) :
+    (uniformMatroid (α := α) r).IsBase B ↔ B.ncard = r := by
+  rw [Matroid.isBase_iff_maximal_indep]
+  simp only [maximal_subset_iff, uniformMatroid_indep_iff]
+  constructor
+  · rintro ⟨hB, hmax⟩
+    refine le_antisymm hB (not_lt.1 fun hlt => ?_)
+    have hne : B ≠ univ := by
+      rintro rfl
+      rw [Set.ncard_univ, Nat.card_eq_fintype_card] at hlt
+      omega
+    obtain ⟨e, he⟩ := (Set.ne_univ_iff_exists_notMem B).1 hne
+    have h : B = insert e B :=
+      hmax (by rw [Set.ncard_insert_of_notMem he]; omega) (subset_insert e B)
+    exact he (h ▸ mem_insert e B)
+  · intro hB
+    exact ⟨hB.le, fun J hJ hBJ => Set.eq_of_subset_of_ncard_le hBJ (hB ▸ hJ)⟩
+
+/-- A base of the uniform matroid has `r` elements, as a computational path. -/
+noncomputable def uniformMatroid_base_ncard_path {r : ℕ} (hr : r ≤ Fintype.card α) {B : Set α}
+    (hB : (uniformMatroid (α := α) r).IsBase B) : ComputationalPaths.Path B.ncard r :=
+  ComputationalPaths.Path.stepChain ((uniformMatroid_isBase_iff α hr B).1 hB)
+
+/-- In the uniform matroid of rank 2 on four elements a set with one element is no base. -/
+example : ¬ (uniformMatroid (α := Fin 4) 2).IsBase {0} := by
+  rw [uniformMatroid_isBase_iff (Fin 4) (by decide), Set.ncard_singleton]
+  decide
+
 end Uniform
-
-section Graphic
-
-variable {V : Type u}
-
-/-- A basic graphic-matroid example on the edge set of `G` (free on edges). -/
-noncomputable def graphicMatroid (G : SimpleGraph V) : Matroid (Sym2 V) :=
-  Matroid.freeOn G.edgeSet
-
-@[simp] theorem graphicMatroid_indep_iff (G : SimpleGraph V) (I : Set (Sym2 V)) :
-    (graphicMatroid G).Indep I ↔ I ⊆ G.edgeSet := by
-  simp [graphicMatroid]
-
-end Graphic
-
-/-- Matroid duality. -/
-noncomputable def matroidDual (M : Matroid α) : Matroid α := M✶
-
-@[simp] theorem matroidDual_involutive (M : Matroid α) : matroidDual (matroidDual M) = M := by
-  simp [matroidDual]
 
 end TropicalGeometry

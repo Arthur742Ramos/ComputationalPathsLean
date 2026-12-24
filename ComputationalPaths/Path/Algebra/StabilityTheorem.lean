@@ -1,28 +1,23 @@
 /-
-# Persistence Stability Theorem
+# Interleavings of persistence modules and stability of sublevel sets
 
-This module introduces lightweight interfaces for persistence stability in
-the computational paths setting.  We record bottleneck distance d_B,
-interleaving distance d_I, algebraic stability, q-tame modules and their
-structure theorem, and Lipschitz stability for sublevel set persistence.
+Persistence modules indexed by the natural numbers, interleavings between them, and the
+stability of sublevel sets.
 
 ## Key Results
 
-- `bottleneckDistance`, `dB`
-- `interleavingDistance`, `dI`
-- `algebraic_stability`
-- `QTameStructure`, `qTame_structure`
-- `lipschitz_stability`
 - `PersistenceModule.IsFunctorial` and `Interleaving.IsLawful`: the laws that the two
-  structures leave out; `Interleaved.refl`, `symm` and `trans`
+  structures leave out; `swapModule_not_isFunctorial` and `interleaving_not_lawful` show that
+  they can fail
+- `Interleaved.refl`, `symm`, `trans` and `mono`
+- `Interleaved.zero_iso`: functorial modules that are `0`-interleaved are isomorphic
 - `sublevel_interleaved`: functions that differ by at most `L` have `L`-interleaved sublevel
   sets; `sublevel_point_interleaved_iff`: the bound can't be improved
 - `Interleaving.IsLawful.roundTripNaturalPath`: a round trip commutes with the structure maps,
   as a computational path in two steps
 
-The distances `dB` and `dI` are constant 0, so `algebraic_stability` and `lipschitz_stability`
-have no content.  `QTame` holds for every module, and `qTame_structure` gives every module the
-same diagram.  `sublevel_interleaved` uses none of these.
+No distance between modules and no persistence diagram is defined here, and no theorem
+compares diagrams.
 
 ## References
 
@@ -31,7 +26,6 @@ same diagram.  `sublevel_interleaved` uses none of these.
 -/
 
 import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -42,7 +36,9 @@ universe u v
 
 /-! ## Persistence modules -/
 
-/-- A persistence module indexed by Nat. -/
+/-- A persistence module indexed by Nat.  Nothing is asked of the structure maps here; the
+functor laws are in `PersistenceModule.IsFunctorial`, so that a module can be shown to fail
+them (`swapModule_not_isFunctorial`). -/
 structure PersistenceModule where
   /-- Carrier at each index. -/
   carrier : Nat -> Type u
@@ -56,17 +52,6 @@ noncomputable def shift (M : PersistenceModule) (e : Nat) : PersistenceModule wh
   carrier := fun i => M.carrier (i + e)
   map := fun {_i _j} h => M.map (Nat.add_le_add_right h e)
 
-/-- Shifting by zero does not change a persistence module. -/
-theorem shift_zero (M : PersistenceModule) :
-    shift M 0 = M := by
-  cases M
-  rfl
-
-/-- Path witness for zero shift. -/
-noncomputable def shift_zero_path (M : PersistenceModule) :
-    Path (shift M 0) M :=
-  Path.stepChain (shift_zero M)
-
 /-- Two successive shifts have the same carrier family as a single shift by `f + e`. -/
 theorem shift_shift_carrier (M : PersistenceModule) (e f : Nat) :
     (shift (shift M e) f).carrier = (shift M (f + e)).carrier := by
@@ -79,14 +64,15 @@ noncomputable def shift_shift_carrier_path (M : PersistenceModule) (e f : Nat) :
     Path (shift (shift M e) f).carrier (shift M (f + e)).carrier :=
   Path.stepChain (shift_shift_carrier M e f)
 
-/-- An epsilon-interleaving between persistence modules. -/
+/-- An epsilon-interleaving between persistence modules.  Only the naturality of the forward
+maps is asked here; the other laws are in `Interleaving.IsLawful`, so that maps can be shown to
+fail them (`interleaving_not_lawful`). -/
 structure Interleaving (M N : PersistenceModule) (eps : Nat) where
   /-- Forward maps M_i -> N_{i+eps}. -/
   forward : (i : Nat) -> M.carrier i -> N.carrier (i + eps)
   /-- Backward maps N_i -> M_{i+eps}. -/
   backward : (i : Nat) -> N.carrier i -> M.carrier (i + eps)
-  /-- The forward maps commute with the structure maps.  The other laws of an interleaving are
-      in `Interleaving.IsLawful` below. -/
+  /-- The forward maps commute with the structure maps. -/
   compat : ∀ (i j : Nat) (h : i ≤ j) (x : M.carrier i),
     forward j (M.map h x) = N.map (Nat.add_le_add_right h eps) (forward i x)
 
@@ -95,110 +81,6 @@ noncomputable def identityInterleaving (M : PersistenceModule) : Interleaving M 
   forward := fun _ x => x
   backward := fun _ x => x
   compat := fun _i _j _h _x => rfl
-
-/-- Path witness for the forward map of the identity interleaving. -/
-noncomputable def identityInterleaving_forward_path (M : PersistenceModule)
-    (i : Nat) (x : M.carrier i) :
-    Path ((identityInterleaving M).forward i x) x :=
-  Path.refl x
-
-/-- Path witness for the backward map of the identity interleaving. -/
-noncomputable def identityInterleaving_backward_path (M : PersistenceModule)
-    (i : Nat) (x : M.carrier i) :
-    Path ((identityInterleaving M).backward i x) x :=
-  Path.refl x
-
-/-- Interleaving distance d_I as a Nat-valued placeholder. -/
-noncomputable def interleavingDistance (_M _N : PersistenceModule) : Nat := 0
-
-/-- Abbreviation for the interleaving distance. -/
-noncomputable abbrev dI (M N : PersistenceModule) : Nat := interleavingDistance M N
-
-/-- The interleaving distance of a module with itself. -/
-theorem interleavingDistance_self (M : PersistenceModule) :
-    interleavingDistance M M = 0 := rfl
-
-/-- Path witness for the self-distance of a persistence module. -/
-noncomputable def interleavingDistance_self_path (M : PersistenceModule) :
-    Path (interleavingDistance M M) 0 :=
-  Path.stepChain (interleavingDistance_self M)
-
-/-! ## Persistence diagrams and bottleneck distance -/
-
-/-- A persistence diagram with birth/death grades. -/
-structure PersistenceDiagram where
-  /-- Diagram points. -/
-  points : Type u
-  /-- Birth time. -/
-  birth : points -> Nat
-  /-- Death time. -/
-  death : points -> Nat
-  /-- Birth is not after death. -/
-  birth_le_death : forall p, Nat.le (birth p) (death p)
-
-/-- The trivial diagram with a single point at (0, 0). -/
-noncomputable def trivialDiagram : PersistenceDiagram where
-  points := PUnit
-  birth := fun _ => 0
-  death := fun _ => 0
-  birth_le_death := fun _ => Nat.le_refl 0
-
-/-- Bottleneck distance d_B between diagrams as a Nat-valued placeholder. -/
-noncomputable def bottleneckDistance (_D1 _D2 : PersistenceDiagram) : Nat := 0
-
-/-- Abbreviation for the bottleneck distance. -/
-noncomputable abbrev dB (D1 D2 : PersistenceDiagram) : Nat := bottleneckDistance D1 D2
-
-/-- Bottleneck distance of a diagram with itself. -/
-theorem bottleneckDistance_self (D : PersistenceDiagram) :
-    bottleneckDistance D D = 0 := rfl
-
-/-- Path witness for the self-bottleneck distance of a persistence diagram. -/
-noncomputable def bottleneckDistance_self_path (D : PersistenceDiagram) :
-    Path (bottleneckDistance D D) 0 :=
-  Path.stepChain (bottleneckDistance_self D)
-
-/-! ## q-tame modules and structure theorem -/
-
-/-- q-tameness for persistence modules. -/
-structure QTame (M : PersistenceModule) : Prop where
-  /-- Finiteness condition for every source-target degree pair. -/
-  finite_rank : forall _ _ : Nat, True
-
-/-- Trivial q-tame witness. -/
-noncomputable def trivialQTame (M : PersistenceModule) : QTame M :=
-  QTame.mk (fun _ _ => True.intro)
-
-/-- Structure theorem data for a q-tame module. -/
-structure QTameStructure.{u_1, u_2, u_3} (M : PersistenceModule.{u_1}) where
-  /-- q-tame witness. -/
-  qTame : QTame M
-  /-- Associated persistence diagram. -/
-  diagram : PersistenceDiagram.{u_2}
-  /-- Diagram realizes the module: the bottleneck distance to the trivial
-      diagram is bounded by the module's interleaving distance. -/
-  realizes : bottleneckDistance.{_, u_3} diagram trivialDiagram = 0
-
-/-- Build a trivial structure theorem for a q-tame module. -/
-noncomputable def qTame_structure (M : PersistenceModule) (h : QTame M) : QTameStructure M :=
-  { qTame := h, diagram := trivialDiagram, realizes := rfl }
-
-/-- The q-tame structure package uses the trivial persistence diagram in this scaffold. -/
-theorem qTame_structure_diagram (M : PersistenceModule) (h : QTame M) :
-    (qTame_structure M h).diagram = trivialDiagram := rfl
-
-/-- Path witness for the diagram field of the q-tame structure package. -/
-noncomputable def qTame_structure_diagram_path (M : PersistenceModule) (h : QTame M) :
-    Path (qTame_structure M h).diagram trivialDiagram :=
-  Path.stepChain (qTame_structure_diagram M h)
-
-/-- Algebraic stability: d_B <= d_I for q-tame modules. -/
-theorem algebraic_stability {M N : PersistenceModule}
-    (hM : QTameStructure M) (hN : QTameStructure N) :
-    Nat.le (bottleneckDistance hM.diagram hN.diagram)
-      (interleavingDistance M N) := by
-  dsimp [bottleneckDistance, interleavingDistance]
-  exact Nat.le_refl 0
 
 /-! ## Sublevel set persistence -/
 
@@ -219,19 +101,12 @@ noncomputable def natDist (a b : Nat) : Nat :=
 noncomputable def supBound {X : Type u} (f g : X -> Nat) (L : Nat) : Prop :=
   forall x, Nat.le (natDist (f x) (g x)) L
 
-/-- Lipschitz stability for sublevel set persistence. -/
-theorem lipschitz_stability {X : Type u} (f g : X -> Nat) (L : Nat)
-    (_h : supBound f g L) :
-    Nat.le (interleavingDistance (sublevelModule f) (sublevelModule g)) L := by
-  dsimp [interleavingDistance]
-  exact Nat.zero_le L
-
 /-! ## Functorial modules and interleavings with their laws
 
 `PersistenceModule` asks nothing of its structure maps, and `Interleaving` asks only that the
 forward maps commute with them.  This section adds the missing laws, as in Chazal et al.  The
-stability of sublevel sets is then a statement about interleavings (`sublevel_interleaved`) and
-not about the constant `interleavingDistance`. -/
+stability of sublevel sets is then a statement about interleavings
+(`sublevel_interleaved`). -/
 
 /-- The laws of a functor from the ordered natural numbers. -/
 structure PersistenceModule.IsFunctorial (M : PersistenceModule.{u}) : Prop where
@@ -328,6 +203,20 @@ theorem Interleaved.mono {M N : PersistenceModule.{u}} (hM : M.IsFunctorial)
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hef
   exact h.trans hM hN (Interleaved.refl hN d)
 
+/-- A `0`-interleaving of functorial modules is an isomorphism: the forward and backward maps
+are inverse to each other in every degree, and the forward maps commute with the structure
+maps. -/
+theorem Interleaved.zero_iso {M N : PersistenceModule.{u}} (hM : M.IsFunctorial)
+    (hN : N.IsFunctorial) (h : Interleaved M N 0) :
+    ∃ (φ : (i : Nat) → M.carrier i → N.carrier i) (ψ : (i : Nat) → N.carrier i → M.carrier i),
+      (∀ i x, ψ i (φ i x) = x) ∧ (∀ i y, φ i (ψ i y) = y) ∧
+      ∀ (i j : Nat) (hij : i ≤ j) (x : M.carrier i), φ j (M.map hij x) = N.map hij (φ i x) := by
+  obtain ⟨I, hI⟩ := h
+  exact ⟨I.forward, I.backward,
+    fun i x => (hI.backward_forward i x).trans (hM.map_id i x),
+    fun i y => (hI.forward_backward i y).trans (hN.map_id i y),
+    fun i j hij x => I.compat i j hij x⟩
+
 /-- `natDist a b ≤ L` says that each number is at most the other one plus `L`. -/
 theorem natDist_le_iff (a b L : Nat) : natDist a b ≤ L ↔ a ≤ b + L ∧ b ≤ a + L := by
   unfold natDist
@@ -400,12 +289,6 @@ noncomputable def Interleaving.IsLawful.roundTripNaturalPath {M N : PersistenceM
   Path.trans
     (Path.congrArg (I.backward (j + eps)) (Path.stepChain (I.compat i j h x)))
     (Path.stepChain (hI.backward_natural (Nat.add_le_add_right h eps) (I.forward i x)))
-
-/-! ## Summary -/
-
--- We recorded persistence module interfaces, distances d_B and d_I, q-tame
--- structure data, algebraic stability, and Lipschitz stability for sublevel
--- set persistence.
 
 end StabilityTheorem
 end Algebra
