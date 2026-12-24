@@ -1,69 +1,52 @@
 /-
-# Algebraic K-Theory from the Homotopy Perspective
+# The plus construction on the fundamental group
 
-This module formalizes algebraic K-theory constructions from the homotopy-theoretic
-viewpoint in the computational paths framework. We define the K-theory space via
-the plus construction and group completion, and formalize the Q-construction and
-Waldhausen S-construction.
+Quillen's plus construction `X ↦ X⁺` kills a perfect normal subgroup `N` of `π₁(X)`
+without changing homology; algebraic K-theory applies it to `BGL(R)`.  This file
+treats only the effect on the fundamental group, and on homology in degree one:
+`π₁(X⁺)` is the quotient `π₁(X)/N`, and every homomorphism from `π₁(X)` to an
+abelian group factors uniquely through it.  No space `BGL(R)⁺` is built, and no
+K-group is defined.
 
-## Mathematical Background
+A group is given by the data of `SpaceWithPi1` (multiplication, identity, inverse
+and three laws).
 
-Algebraic K-theory associates to a ring R (or more generally an exact/Waldhausen
-category) a sequence of abelian groups K_n(R). The homotopy-theoretic approach:
+## Main results
 
-1. **Plus construction**: K(R) = BGL(R)⁺, applying Quillen's plus construction
-2. **Group completion**: K(R) = ΩB(∐_n BGL_n(R))
-3. **Q-construction**: For an exact category C, BQC has K_n(C) = π_{n+1}(BQC)
-4. **S-construction**: For a Waldhausen category, K(C) = Ω|wS.C|
-
-## Key Results
-
-| Definition/Theorem | Description |
-|-------------------|-------------|
-| `PlusConstruction` | Quillen plus construction data |
-| `GroupCompletion` | Group completion of a topological monoid |
-| `QConstruction` | Quillen Q-construction for exact categories |
-| `WaldhausenSConstruction` | Waldhausen S-construction |
-| `KTheorySpace` | The K-theory space assembling all K-groups |
-| `PerfectSubgroup.eq_one_of_comm` | A perfect subgroup of an abelian group is trivial |
-| `plus_construction_preserves_homology` | Maps to abelian groups factor uniquely through π₁(X⁺) |
-| `waldhausen_additivity_holds` | The splitting map of an additivity datum is bijective |
+| Name | Statement |
+|------|-----------|
+| `PerfectSubgroup.eq_one_of_comm` | a perfect subgroup of an abelian group is trivial |
+| `circle_not_perfect` | `1 : ℤ` lies in no perfect subgroup of `ℤ` |
+| `PerfectSubgroup.a5` | the alternating group on five letters is a perfect subgroup of itself |
+| `PlusConstruction.ofPerfect` | the quotient by any perfect normal subgroup |
+| `PlusConstruction.quotMul_pi1_map` | the product on that quotient |
+| `plus_construction_preserves_homology` | maps to abelian groups factor uniquely through `π₁(X⁺)` |
+| `PlusConstruction.factor_quotMul` | the factorisation is a homomorphism |
 
 ## References
 
 - Quillen, "Higher algebraic K-theory: I"
-- Waldhausen, "Algebraic K-theory of spaces"
-- Weibel, "The K-book"
+- Weibel, "The K-book", Chapter IV
 -/
 
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Algebra.KTheory
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HoTT
-import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.GroupTheory.SpecificGroups.Alternating.Centralizer
+import Mathlib.Algebra.Group.MinimalAxioms
+import Mathlib.Tactic.Group
+import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path
 namespace Homotopy
 namespace AlgebraicKTheoryHomotopy
 
-open HomologicalAlgebra HoTT
+open scoped commutatorElement
 
 universe u
 
-/-! ## Plus Construction
+/-! ## Fundamental groups and perfect subgroups -/
 
-Quillen's plus construction kills a perfect normal subgroup of π₁
-while preserving homology. For K-theory, we apply it to BGL(R).
--/
-
-/-- Data for a space with fundamental group. -/
+/-- The group data of a fundamental group. -/
 structure SpaceWithPi1 where
-  /-- The carrier type. -/
-  carrier : Type u
-  /-- Basepoint. -/
-  base : carrier
   /-- Fundamental group elements. -/
   pi1 : Type u
   /-- Group multiplication. -/
@@ -147,12 +130,9 @@ def PerfectSubgroup.trivial (S : SpaceWithPi1) : PerfectSubgroup S where
     rintro _ rfl
     exact .one
 
-/-- The integers as abstract group data.  `SpaceWithPi1` doesn't link the group to the
-carrier, and here the carrier is one point, whose own fundamental group is trivial.  So
-this is a test case for statements about the group, and not a model of the circle. -/
+/-- The integers, classically the fundamental group of the circle, as group data: a test case
+for statements about the group.  Nothing here ties it to a circle or to a loop quotient. -/
 def circleSpace : SpaceWithPi1 where
-  carrier := Unit
-  base := ()
   pi1 := Int
   mul := (· + ·)
   one := 0
@@ -167,18 +147,67 @@ theorem circle_not_perfect (N : PerfectSubgroup circleSpace) : ¬ N.mem (1 : Int
   have h' : (1 : Int) = 0 := N.eq_one_of_comm Int.add_comm h
   exact absurd h' (by decide)
 
-/-- The plus construction data: X⁺ kills the perfect subgroup N ◁ π₁(X). -/
-structure PlusConstruction (S : SpaceWithPi1) where
+/-! ## A perfect subgroup that is not trivial -/
+
+/-- The alternating group on five letters, as group data. -/
+def a5Space : SpaceWithPi1 where
+  pi1 := alternatingGroup (Fin 5)
+  mul := (· * ·)
+  one := 1
+  inv := (·⁻¹)
+  mul_assoc := mul_assoc
+  one_mul := one_mul
+  inv_mul := inv_mul_cancel
+
+/-- The whole of `A₅` is perfect: it is its own commutator subgroup. -/
+def PerfectSubgroup.a5 : PerfectSubgroup a5Space where
+  mem _ := True
+  mem_one := True.intro
+  mem_mul _ _ _ _ := True.intro
+  mem_inv _ _ := True.intro
+  normal _ _ _ := True.intro
+  perfect a _ := by
+    have step : ∀ b c y : alternatingGroup (Fin 5),
+        CommutatorProduct a5Space (fun _ => True) y →
+        CommutatorProduct a5Space (fun _ => True) (⁅b, c⁆ * y : alternatingGroup (Fin 5)) := by
+      intro b c y hy
+      have h := CommutatorProduct.mul (S := a5Space) (mem := fun _ => True) b c
+        True.intro True.intro hy
+      have e : (⁅b, c⁆ * y : alternatingGroup (Fin 5)) = b * c * (b⁻¹ * c⁻¹) * y := by
+        rw [commutatorElement_def]; group
+      rw [e]
+      exact h
+    have key : ∀ x : alternatingGroup (Fin 5),
+        x ∈ Subgroup.closure (commutatorSet (alternatingGroup (Fin 5))) →
+        CommutatorProduct a5Space (fun _ => True) x := by
+      intro x h
+      induction h using Subgroup.closure_induction_left with
+      | one => exact .one
+      | mul_left x hx y _ ih =>
+        obtain ⟨b, c, rfl⟩ := hx
+        exact step b c y ih
+      | inv_mul_cancel x hx y _ ih =>
+        obtain ⟨b, c, rfl⟩ := hx
+        rw [commutatorElement_inv]
+        exact step c b y ih
+    refine key a ?_
+    rw [← commutator_eq_closure, commutator_alternatingGroup_eq_top (by simp)]
+    exact Subgroup.mem_top _
+
+/-- The perfect subgroup `A₅` has elements other than the identity. -/
+theorem a5_perfect_nontrivial :
+    ∃ a : a5Space.pi1, PerfectSubgroup.a5.mem a ∧ a ≠ a5Space.one := by
+  have h : Nontrivial (alternatingGroup (Fin 5)) :=
+    alternatingGroup.nontrivial_of_three_le_card (by simp)
+  obtain ⟨a, ha⟩ := exists_ne (1 : alternatingGroup (Fin 5))
+  exact ⟨a, True.intro, ha⟩
+
+/-! ## The plus construction -/
+
+/-- The effect of the plus construction on `π₁`: `X⁺` kills the perfect normal subgroup `N`. -/
+structure PlusConstruction (S : SpaceWithPi1.{u}) where
   /-- The perfect normal subgroup to kill. -/
   subgroup : PerfectSubgroup S
-  /-- The resulting space. -/
-  result : Type u
-  /-- Basepoint of the result. -/
-  resultBase : result
-  /-- The canonical map X → X⁺. -/
-  map : S.carrier → result
-  /-- The map preserves basepoint (Path-witnessed). -/
-  map_base : Path (map S.base) resultBase
   /-- π₁(X⁺) is the quotient π₁(X)/N. -/
   pi1_quotient : Type u
   /-- The map π₁(X) → π₁(X⁺). -/
@@ -217,6 +246,60 @@ theorem CommutatorProduct.map_eq {S T : SpaceWithPi1} (hc : ∀ a b, T.mul a b =
     rw [hf, ih, hc _ T.one, T.one_mul, SpaceWithPi1.commutator, hf, hf, hf, hc (f b),
       T.mul_assoc, ← T.mul_assoc (f b), inv, T.one_mul, inv]
 
+/-! ## The quotient by a perfect normal subgroup -/
+
+/-- The group structure on `π₁` described by the data. -/
+@[reducible] def SpaceWithPi1.toGroup (S : SpaceWithPi1) : Group S.pi1 :=
+  letI : Mul S.pi1 := ⟨S.mul⟩
+  letI : Inv S.pi1 := ⟨S.inv⟩
+  letI : One S.pi1 := ⟨S.one⟩
+  Group.ofLeftAxioms S.mul_assoc S.one_mul S.inv_mul
+
+/-- The relation "`g h⁻¹` lies in `N`". -/
+def PerfectSubgroup.setoid {S : SpaceWithPi1} (N : PerfectSubgroup S) : Setoid S.pi1 where
+  r g h := N.mem (S.mul g (S.inv h))
+  iseqv := by
+    let _ : Group S.pi1 := S.toGroup
+    refine ⟨fun g => ?_, fun {g h} e => ?_, fun {g h k} e₁ e₂ => ?_⟩
+    · change N.mem (g * g⁻¹)
+      rw [mul_inv_cancel]
+      exact N.mem_one
+    · have e' : N.mem (g * h⁻¹)⁻¹ := N.mem_inv _ e
+      rw [mul_inv_rev, inv_inv] at e'
+      exact e'
+    · have e : N.mem (g * h⁻¹ * (h * k⁻¹)) := N.mem_mul _ _ e₁ e₂
+      rw [mul_assoc, inv_mul_cancel_left] at e
+      exact e
+
+/-- Every perfect normal subgroup has a plus construction on `π₁`. -/
+def PlusConstruction.ofPerfect (S : SpaceWithPi1) (N : PerfectSubgroup S) :
+    PlusConstruction S where
+  subgroup := N
+  pi1_quotient := Quotient N.setoid
+  pi1_map := Quotient.mk N.setoid
+  pi1_surjective y := Quotient.exists_rep y
+  pi1_exact _ _ := ⟨fun e => Quotient.exact e, fun e => Quotient.sound e⟩
+
+/-- The product on `π₁(X)/N`, well defined because `N` is normal. -/
+def PlusConstruction.quotMul {S : SpaceWithPi1} (N : PerfectSubgroup S) :
+    (ofPerfect S N).pi1_quotient → (ofPerfect S N).pi1_quotient →
+      (ofPerfect S N).pi1_quotient :=
+  Quotient.map₂ (sa := N.setoid) (sb := N.setoid) (sc := N.setoid) S.mul
+    (fun a b hab c d hcd => by
+      let _ : Group S.pi1 := S.toGroup
+      have h : N.mem (a * (c * d⁻¹) * a⁻¹ * (a * b⁻¹)) :=
+        N.mem_mul _ _ (N.normal _ a hcd) hab
+      have e : a * (c * d⁻¹) * a⁻¹ * (a * b⁻¹) = a * c * (b * d)⁻¹ := by group
+      rw [e] at h
+      exact h)
+
+/-- The quotient map takes products to products. -/
+theorem PlusConstruction.quotMul_pi1_map {S : SpaceWithPi1} (N : PerfectSubgroup S)
+    (g h : S.pi1) :
+    quotMul N ((ofPerfect S N).pi1_map g) ((ofPerfect S N).pi1_map h) =
+      (ofPerfect S N).pi1_map (S.mul g h) :=
+  Quotient.map₂_mk _ _ _ _
+
 /-- The plus construction preserves homology in degree one: a homomorphism from π₁(X) to
 an abelian group factors uniquely through π₁(X⁺). -/
 theorem plus_construction_preserves_homology (S : SpaceWithPi1)
@@ -237,249 +320,16 @@ theorem plus_construction_preserves_homology (S : SpaceWithPi1)
     have h := (P.pi1_surjective y).choose_spec
     rw [← hψ, h]
 
-/-! ## Group Completion
-
-For a topological monoid M, the group completion is ΩBM.
-K-theory uses this for M = ∐_n BGL_n(R).
--/
-
-/-- A topological monoid (discrete model). -/
-structure TopMonoid where
-  /-- The carrier type. -/
-  carrier : Type u
-  /-- Multiplication. -/
-  mul : carrier → carrier → carrier
-  /-- Unit. -/
-  one : carrier
-  /-- Associativity (Path-witnessed). -/
-  mul_assoc : ∀ a b c, Path (mul (mul a b) c) (mul a (mul b c))
-  /-- Left unit (Path-witnessed). -/
-  one_mul : ∀ a, Path (mul one a) a
-  /-- Right unit (Path-witnessed). -/
-  mul_one : ∀ a, Path (mul a one) a
-
-/-- The classifying space BM of a topological monoid (skeletal data). -/
-structure ClassifyingSpaceData (M : TopMonoid) where
-  /-- The carrier of BM. -/
-  carrier : Type u
-  /-- Basepoint. -/
-  base : carrier
-  /-- Action of M on loops of BM. -/
-  loopAction : M.carrier → carrier → carrier
-  /-- Unit acts trivially. -/
-  unit_acts_trivially : ∀ x : carrier, Path (loopAction M.one x) x
-
-/-- Group completion data: ΩBM with group structure. -/
-structure GroupCompletion.{u_1, u_2} (M : TopMonoid.{u_1}) where
-  /-- The classifying space. -/
-  bm : ClassifyingSpaceData.{u_2, _} M
-  /-- The loop space ΩBM. -/
-  loopSpace : Type u
-  /-- Basepoint of the loop space. -/
-  loopBase : loopSpace
-  /-- Group multiplication on ΩBM. -/
-  mul : loopSpace → loopSpace → loopSpace
-  /-- Group unit. -/
-  one : loopSpace
-  /-- Group inverse. -/
-  inv : loopSpace → loopSpace
-  /-- Associativity (Path-witnessed). -/
-  mul_assoc : ∀ a b c, Path (mul (mul a b) c) (mul a (mul b c))
-  /-- Left unit (Path-witnessed). -/
-  one_mul : ∀ a, Path (mul one a) a
-  /-- Left inverse (Path-witnessed). -/
-  inv_mul : ∀ a, Path (mul (inv a) a) one
-  /-- The canonical map M → ΩBM. -/
-  fromMonoid : M.carrier → loopSpace
-  /-- The map preserves multiplication (Path-witnessed). -/
-  fromMonoid_mul : ∀ a b, Path (fromMonoid (M.mul a b)) (mul (fromMonoid a) (fromMonoid b))
-
-/-! ## Exact Categories and Q-Construction -/
-
-/-- An exact category (skeletal data). -/
-structure ExactCategory where
-  /-- Objects. -/
-  obj : Type u
-  /-- Morphisms. -/
-  hom : obj → obj → Type u
-  /-- Identity morphism. -/
-  id : (a : obj) → hom a a
-  /-- Composition. -/
-  comp : {a b c : obj} → hom a b → hom b c → hom a c
-  /-- Zero object. -/
-  zero : obj
-  /-- Admissible monomorphisms (inflations). -/
-  isInflation : {a b : obj} → hom a b → Prop
-  /-- Admissible epimorphisms (deflations). -/
-  isDeflation : {a b : obj} → hom a b → Prop
-  /-- Identity is an inflation. -/
-  id_inflation : (a : obj) → isInflation (id a)
-  /-- Identity is a deflation. -/
-  id_deflation : (a : obj) → isDeflation (id a)
-  /-- Inflations are closed under composition. -/
-  inflation_comp : {a b c : obj} → (f : hom a b) → (g : hom b c) →
-    isInflation f → isInflation g → isInflation (comp f g)
-  /-- Deflations are closed under composition. -/
-  deflation_comp : {a b c : obj} → (f : hom a b) → (g : hom b c) →
-    isDeflation f → isDeflation g → isDeflation (comp f g)
-
-/-- A conflation (short exact sequence) in an exact category. -/
-structure Conflation (C : ExactCategory) where
-  /-- Kernel object. -/
-  kernel : C.obj
-  /-- Middle object. -/
-  middle : C.obj
-  /-- Cokernel object. -/
-  cokernel : C.obj
-  /-- Inflation (admissible mono). -/
-  inflation : C.hom kernel middle
-  /-- Deflation (admissible epi). -/
-  deflation : C.hom middle cokernel
-  /-- The mono is an inflation. -/
-  isInfl : C.isInflation inflation
-  /-- The epi is a deflation. -/
-  isDefl : C.isDeflation deflation
-
-/-- The Q-construction: objects are those of C, morphisms are
-    roofs A ↞ B ↣ C (deflation followed by inflation). -/
-structure QConstruction (C : ExactCategory) where
-  /-- Objects of QC (same as C). -/
-  obj : Type u
-  /-- Objects embed from C. -/
-  fromC : C.obj → obj
-  /-- Q-morphisms: roofs. -/
-  qHom : obj → obj → Type u
-  /-- Identity Q-morphism. -/
-  qId : (a : obj) → qHom a a
-  /-- Composition of Q-morphisms. -/
-  qComp : {a b c : obj} → qHom a b → qHom b c → qHom a c
-  /-- K_n(C) = π_{n+1}(BQC). -/
-  kGroup : (n : Nat) → Type u
-
-/-- K₀ from the Q-construction agrees with the Grothendieck group. -/
-structure QConstructionK0.{u_1, u_2} (C : ExactCategory.{u_1}) where
-  /-- Q-construction data. -/
-  qc : QConstruction.{u_2, _} C
-  /-- Grothendieck group K₀. -/
-  grothendieck : Type u
-  /-- The comparison map. -/
-  compare : qc.kGroup 0 → grothendieck
-  /-- Comparison is injective. -/
-  compare_inj : ∀ a b : qc.kGroup 0, Path (compare a) (compare b) → Path a b
-
-/-! ## Waldhausen S-Construction -/
-
-/-- A Waldhausen category: a category with cofibrations and weak equivalences. -/
-structure WaldhausenCategory where
-  /-- Objects. -/
-  obj : Type u
-  /-- Morphisms. -/
-  hom : obj → obj → Type u
-  /-- Identity. -/
-  id : (a : obj) → hom a a
-  /-- Composition. -/
-  comp : {a b c : obj} → hom a b → hom b c → hom a c
-  /-- Zero object. -/
-  zero : obj
-  /-- Cofibration predicate. -/
-  isCofibration : {a b : obj} → hom a b → Prop
-  /-- Weak equivalence predicate. -/
-  isWeakEquiv : {a b : obj} → hom a b → Prop
-  /-- The map from 0 is always a cofibration. -/
-  zero_cof : (a : obj) → ∃ f : hom zero a, isCofibration f
-  /-- Cofibrations are closed under composition. -/
-  cof_comp : {a b c : obj} → (f : hom a b) → (g : hom b c) →
-    isCofibration f → isCofibration g → isCofibration (comp f g)
-  /-- Isomorphisms are weak equivalences. -/
-  iso_weq : {a b : obj} → (f : hom a b) →
-    (∃ g : hom b a, comp f g = id a ∧ comp g f = id b) → isWeakEquiv f
-
-/-- S_n C: the category of n-step filtrations in C. -/
-structure SnLevel (C : WaldhausenCategory) (n : Nat) where
-  /-- Objects at each filtration level. -/
-  filtration : Fin (n + 1) → C.obj
-  /-- The 0-th level is zero. -/
-  base_zero : filtration ⟨0, Nat.zero_lt_succ n⟩ = C.zero
-  /-- Cofibration maps between successive levels. -/
-  cofMaps : (i : Fin n) →
-    C.hom (filtration ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
-           (filtration ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩)
-  /-- Each successive map is a cofibration. -/
-  isCof : (i : Fin n) → C.isCofibration (cofMaps i)
-
-/-- The Waldhausen S-construction simplicial data. -/
-structure WaldhausenSConstruction (C : WaldhausenCategory) where
-  /-- Simplicial levels. -/
-  level : (n : Nat) → Type u
-  /-- Face maps. -/
-  face : (n : Nat) → Fin (n + 2) → level (n + 1) → level n
-  /-- Degeneracy maps. -/
-  degen : (n : Nat) → Fin (n + 1) → level n → level (n + 1)
-  /-- Weak equivalences in S_n C. -/
-  weakEquiv : (n : Nat) → level n → level n → Prop
-
-/-- A Waldhausen S-construction exists for any Waldhausen category.
-    In the full mathematical development, face maps forget filtration steps
-    and degeneracy maps insert identity cofibrations. Here we record existence. -/
-structure WaldhausenSExists.{u_1, u_2} (C : WaldhausenCategory.{u_1}) where
-  /-- The S-construction data. -/
-  sConstruction : WaldhausenSConstruction.{u_2, _} C
-  /-- The number of filtration steps recorded at each simplicial level. -/
-  filtrationSteps : Nat → Nat
-  /-- The `n`-th level is an `n`-step filtration: its step count equals `n`,
-      a genuine computational path at every level. -/
-  levels_are_filtrations : ∀ n, Path (filtrationSteps n) n
-
-/-! ## K-Theory Space -/
-
-/-- The K-theory space: Ω|wS.C| for a Waldhausen category. -/
-structure KTheorySpace.{u_1, u_2} (C : WaldhausenCategory.{u_1}) where
-  /-- The S-construction. -/
-  sConst : WaldhausenSConstruction.{u_2, _} C
-  /-- The geometric realization |wS.C|. -/
-  realization : Type u
-  /-- Basepoint. -/
-  base : realization
-  /-- The loop space Ω|wS.C|. -/
-  loopSpace : Type u
-  /-- K-groups as homotopy groups. -/
-  kGroup : (n : Nat) → Type u
-  /-- The failure of cancellativity obstructing group completion at `K₀`. -/
-  grothendieckDefect : Nat
-  /-- `K₀` is the Grothendieck group: the completion obstruction vanishes,
-      a computational path. -/
-  k0_is_grothendieck : Path grothendieckDefect 0
-
-/-- The Waldhausen additivity theorem structure:
-    given a cofibration sequence of exact functors, the induced map on
-    K-theory splits. -/
-structure WaldhausenAdditivity (C D : WaldhausenCategory) where
-  /-- Exact functor F : C → D. -/
-  functor : C.obj → D.obj
-  /-- Exact functor F' : C → D (the sub). -/
-  subFunctor : C.obj → D.obj
-  /-- Exact functor F'' : C → D (the quotient). -/
-  quotFunctor : C.obj → D.obj
-  /-- The groups K_n that receive F, F' and F''. -/
-  kF : Nat → Type u
-  kF' : Nat → Type u
-  kF'' : Nat → Type u
-  /-- The splitting K(F) → K(F') × K(F''). -/
-  split : (n : Nat) → kF n → kF' n × kF'' n
-  /-- Its inverse, the sum of the two parts. -/
-  merge : (n : Nat) → kF' n × kF'' n → kF n
-  /-- Splitting a sum returns its parts. -/
-  split_merge : ∀ n x, Path (split n (merge n x)) x
-  /-- A class is the sum of its parts. -/
-  merge_split : ∀ n x, Path (merge n (split n x)) x
-
-/-- Waldhausen additivity: every pair of classes comes from exactly one class. -/
-theorem waldhausen_additivity_holds (C D : WaldhausenCategory)
-    (W : WaldhausenAdditivity C D) (n : Nat) (x : W.kF' n × W.kF'' n) :
-    ∃ y, W.split n y = x ∧ ∀ z, W.split n z = x → z = y := by
-  refine ⟨W.merge n x, (W.split_merge n x).toEq, fun z hz => ?_⟩
-  rw [← hz]
-  exact (W.merge_split n z).toEq.symm
+/-- A factorisation of a homomorphism through `π₁(X)/N` is again a homomorphism. -/
+theorem PlusConstruction.factor_quotMul {S T : SpaceWithPi1} (N : PerfectSubgroup S)
+    (f : S.pi1 → T.pi1) (hf : ∀ a b, f (S.mul a b) = T.mul (f a) (f b))
+    (φ : (ofPerfect S N).pi1_quotient → T.pi1)
+    (hφ : ∀ g, φ ((ofPerfect S N).pi1_map g) = f g)
+    (y z : (ofPerfect S N).pi1_quotient) :
+    φ (quotMul N y z) = T.mul (φ y) (φ z) := by
+  obtain ⟨g, rfl⟩ := (ofPerfect S N).pi1_surjective y
+  obtain ⟨h, rfl⟩ := (ofPerfect S N).pi1_surjective z
+  rw [quotMul_pi1_map, hφ, hφ, hφ, hf]
 
 end AlgebraicKTheoryHomotopy
 end Homotopy
