@@ -2,28 +2,32 @@
 # Geometric Flows via Computational Paths
 
 This module formalizes discrete models of geometric evolution equations:
-curvature tensors with integer values, the Ricci flow in steps of time one,
-Hamilton's maximum principle for the heat equation, monotone entropies,
-solitons, surgery times, and the mean curvature flow of round spheres.
+metrics and curvature tensors at a point with integer values, the Ricci flow in
+steps of time one, a maximum principle for the discrete heat equation,
+nondecreasing sequences, Einstein metrics, surgery volumes, and the mean
+curvature flow of round spheres.
 
 ## Mathematical Background
 
 Geometric flows deform Riemannian metrics or submanifolds by curvature:
 - **Ricci flow**: ∂g/∂t = −2 Ric(g), Hamilton 1982
 - **Mean curvature flow**: ∂F/∂t = H·ν (move by mean curvature normal)
-- **Hamilton maximum principle**: tensor and scalar versions
-- **Perelman W-entropy**: W(g,f,τ) = ∫ [τ(|∇f|²+R)+f−n] u dV
-- **Perelman F-functional**: F(g,f) = ∫ (R+|∇f|²) e^{−f} dV
+- **Maximum principle**: the scalar version for the heat equation
+
+Perelman's entropies are not defined here.  `MonotoneQuantity` is any
+nondecreasing sequence of integers, and no link to the Ricci flow is proved.
 
 ## Main results
 
-- `constCurvature`: the tensor of constant curvature has the symmetries of a curvature
-  tensor, and `half_curvature_not_bianchi` shows that half of it does not
+- `constCurvature`: the tensor of constant curvature is additive and has the symmetries
+  of a curvature tensor, and `half_curvature_not_bianchi` shows that half of it does not
 - `euclidean_ricci`: its Ricci curvature is `(n - 1) g`
 - `RicciFlow.unique`: the Ricci flow is determined by its initial metric
 - `sphereFlow`, `sphereFlow_extinct`: the round sphere shrinks and disappears
-- `heat_max_principle`: Hamilton's scalar maximum principle for the heat equation
-- `surgery_count_le`: there are finitely many surgeries
+- `heat_max_principle`, `heat_strong_max_principle`: maximum principles for the
+  discrete heat equation; `inverse_heat_no_max_principle` for the reversed one
+- `surgery_count_le`: if each surgery removes a fixed positive volume, their number is
+  bounded
 - `mcf_avoidance_principle`: concentric spheres stay disjoint under the mean curvature
   flow
 
@@ -49,57 +53,80 @@ namespace GeometricFlows
 
 universe u v
 
-/-! ## 1. Riemannian Metrics -/
+/-! ## 1. Metrics at a point -/
 
 /-- A metric at a point, with integer values. -/
-structure RiemannianManifold where
+structure MetricAtPoint where
   /-- The tangent vectors. -/
   tangent : Type u
+  /-- They form an abelian group. -/
+  [addCommGroup : AddCommGroup tangent]
   /-- The dimension. -/
   dim : Nat
   /-- The metric. -/
   metric : tangent → tangent → Int
   /-- It is symmetric. -/
   symmetric : ∀ v w, metric v w = metric w v
-  /-- It isn't negative. -/
-  pos_def : ∀ v, metric v v ≥ 0
+  /-- It is additive in the first argument, hence in both. -/
+  metric_add : ∀ u v w, Path (metric (u + v) w) (metric u w + metric v w)
+  /-- It is positive on nonzero vectors. -/
+  pos_def : ∀ v, v ≠ 0 → 0 < metric v v
+
+attribute [instance] MetricAtPoint.addCommGroup
+
+/-- The former name of `MetricAtPoint`. -/
+@[deprecated MetricAtPoint (since := "2026-12-24")]
+abbrev RiemannianManifold := MetricAtPoint.{u}
+
+/-- The metric is additive in the second argument. -/
+noncomputable def MetricAtPoint.metric_add_right (M : MetricAtPoint.{u})
+    (u v w : M.tangent) : Path (M.metric u (v + w)) (M.metric u v + M.metric u w) :=
+  Path.stepChain (by
+    rw [M.symmetric u (v + w), (M.metric_add v w u).toEq, M.symmetric v u, M.symmetric w u])
 
 /-- A curvature tensor. -/
-structure RiemannTensor (M : RiemannianManifold.{u}) where
+structure RiemannTensor (M : MetricAtPoint.{u}) where
   /-- The tensor. -/
   eval : M.tangent → M.tangent → M.tangent → M.tangent → Int
   /-- It changes sign when the first two vectors change places. -/
   skew : ∀ X Y Z W, Path (eval X Y Z W) (-(eval Y X Z W))
   /-- The two pairs can be exchanged. -/
   symmetries : ∀ X Y Z W, Path (eval X Y Z W) (eval Z W X Y)
+  /-- It is additive in the first argument; by the symmetries, in every argument. -/
+  add_left : ∀ X X' Y Z W, Path (eval (X + X') Y Z W) (eval X Y Z W + eval X' Y Z W)
   /-- The first Bianchi identity. -/
   bianchi : ∀ X Y Z W, Path (eval X Y Z W + eval Y Z X W + eval Z X Y W) 0
 
 /-- Constant curvature `k`. -/
-noncomputable def constCurvature (M : RiemannianManifold.{u}) (k : Int) :
+noncomputable def constCurvature (M : MetricAtPoint.{u}) (k : Int) :
     RiemannTensor M where
   eval := fun X Y Z W => k * (M.metric X Z * M.metric Y W - M.metric X W * M.metric Y Z)
   skew := fun X Y Z W => Path.stepChain (by ring)
   symmetries := fun X Y Z W => Path.stepChain (by
     rw [M.symmetric Z X, M.symmetric W Y, M.symmetric Z Y, M.symmetric W X]
     ring)
+  add_left := fun X X' Y Z W => Path.stepChain (by
+    rw [(M.metric_add X X' Z).toEq, (M.metric_add X X' W).toEq]
+    ring)
   bianchi := fun X Y Z W => Path.stepChain (by
     rw [M.symmetric Y X, M.symmetric Z X, M.symmetric Z Y]
     ring)
 
 /-- A curvature tensor vanishes if its first two vectors agree. -/
-theorem RiemannTensor.eval_self {M : RiemannianManifold.{u}} (R : RiemannTensor M)
+theorem RiemannTensor.eval_self {M : MetricAtPoint.{u}} (R : RiemannTensor M)
     (X Z W : M.tangent) : R.eval X X Z W = 0 := by
   have h := (R.skew X X Z W).toEq
   omega
 
 /-- The integer line with the metric `x y`. -/
-def lineMetric : RiemannianManifold.{0} where
+noncomputable def lineMetric : MetricAtPoint.{0} where
   tangent := Int
+  addCommGroup := inferInstanceAs (AddCommGroup Int)
   dim := 1
   metric := fun x y => x * y
   symmetric := fun x y => mul_comm x y
-  pos_def := fun x => mul_self_nonneg x
+  metric_add := fun x y z => Path.stepChain (show (x + y : Int) * z = x * z + y * z by ring)
+  pos_def := fun x hx => mul_self_pos.mpr (show (x : Int) ≠ 0 from hx)
 
 /-- The first half of the tensor of constant curvature is not a curvature tensor. -/
 theorem half_curvature_not_bianchi :
@@ -118,28 +145,35 @@ theorem line_flat (k : Int) (X Y Z W : Int) :
 /-! ## The Ricci tensor -/
 
 /-- The Ricci tensor, for a finite orthonormal frame: a trace of the curvature. -/
-def ricci {M : RiemannianManifold.{u}} (R : RiemannTensor M) {ι : Type v} [Fintype ι]
+def ricci {M : MetricAtPoint.{u}} (R : RiemannTensor M) {ι : Type v} [Fintype ι]
     (e : ι → M.tangent) (X Y : M.tangent) : Int :=
   ∑ i, R.eval X (e i) Y (e i)
 
 /-- The Ricci tensor is symmetric. -/
-noncomputable def ricci_symm {M : RiemannianManifold.{u}} (R : RiemannTensor M)
+noncomputable def ricci_symm {M : MetricAtPoint.{u}} (R : RiemannTensor M)
     {ι : Type v} [Fintype ι] (e : ι → M.tangent) (X Y : M.tangent) :
     Path (ricci R e X Y) (ricci R e Y X) :=
   Path.stepChain (Finset.sum_congr rfl (fun i _ => (R.symmetries X (e i) Y (e i)).toEq))
 
 /-- The scalar curvature: the trace of the Ricci tensor. -/
-def scalarCurvature {M : RiemannianManifold.{u}} (R : RiemannTensor M) {ι : Type v}
+def scalarCurvature {M : MetricAtPoint.{u}} (R : RiemannTensor M) {ι : Type v}
     [Fintype ι] (e : ι → M.tangent) : Int :=
   ∑ i, ricci R e (e i) (e i)
 
 /-- The Euclidean metric in dimension `n`. -/
-def euclidean (n : Nat) : RiemannianManifold.{0} where
+noncomputable def euclidean (n : Nat) : MetricAtPoint.{0} where
   tangent := Fin n → Int
+  addCommGroup := inferInstanceAs (AddCommGroup (Fin n → Int))
   dim := n
   metric := fun x y => ∑ i, x i * y i
   symmetric := fun x y => Finset.sum_congr rfl (fun i _ => mul_comm (x i) (y i))
-  pos_def := fun x => Finset.sum_nonneg (fun i _ => mul_self_nonneg (x i))
+  metric_add := fun x y z => Path.stepChain (by
+    show (∑ i, (x i + y i) * z i) = (∑ i, x i * z i) + ∑ i, y i * z i
+    simp only [add_mul, Finset.sum_add_distrib])
+  pos_def := fun x hx => by
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp (show (x : Fin n → Int) ≠ 0 from hx)
+    exact Finset.sum_pos' (fun j _ => mul_self_nonneg (x j))
+      ⟨i, Finset.mem_univ i, mul_self_pos.mpr hi⟩
 
 /-- The standard frame. -/
 def frame (n : Nat) (i : Fin n) : (euclidean n).tangent :=
@@ -296,27 +330,40 @@ theorem inverse_heat_no_max_principle :
   show (if x = 0 then (1 : Int) else 0) ≤ 1
   split <;> decide
 
-/-! ## 4. Perelman's Entropy Functionals -/
+/-! ## 4. Monotone quantities -/
 
-/-- The values of an entropy along a flow. -/
-structure PerelmanF where
+/-- A nondecreasing sequence of integers.  Perelman's entropies are monotone along the
+Ricci flow, but nothing here links a `MonotoneQuantity` to a flow. -/
+structure MonotoneQuantity where
   /-- The value at each time. -/
   value : Nat → Int
   /-- It doesn't decrease. -/
   monotone : ∀ t, value t ≤ value (t + 1)
 
-/-- The entropy at a later time is at least as large. -/
-theorem perelman_F_monotone (P : PerelmanF) {s t : Nat} (h : s ≤ t) :
+/-- The value at a later time is at least as large. -/
+theorem MonotoneQuantity.value_le (P : MonotoneQuantity) {s t : Nat} (h : s ≤ t) :
     P.value s ≤ P.value t :=
   monotone_nat_of_le_succ P.monotone h
 
-/-- There are no steady breathers: if the entropy returns to a value, it was constant in
-between. -/
-theorem no_steady_breather (P : PerelmanF) {s t : Nat} (h : P.value s = P.value t)
-    {r : Nat} (h1 : s ≤ r) (h2 : r ≤ t) : P.value r = P.value s :=
-  le_antisymm ((perelman_F_monotone P h2).trans h.ge) (perelman_F_monotone P h1)
+/-- If a monotone quantity returns to a value, it was constant in between. -/
+theorem MonotoneQuantity.const_of_return (P : MonotoneQuantity) {s t : Nat}
+    (h : P.value s = P.value t) {r : Nat} (h1 : s ≤ r) (h2 : r ≤ t) :
+    P.value r = P.value s :=
+  le_antisymm ((P.value_le h2).trans h.ge) (P.value_le h1)
 
-/-! ## 5. Ricci Solitons -/
+/-- The former name of `MonotoneQuantity`. -/
+@[deprecated MonotoneQuantity (since := "2026-12-24")]
+abbrev PerelmanF := MonotoneQuantity
+
+/-- The former name of `MonotoneQuantity.value_le`. -/
+@[deprecated MonotoneQuantity.value_le (since := "2026-12-24")]
+alias perelman_F_monotone := MonotoneQuantity.value_le
+
+/-- The former name of `MonotoneQuantity.const_of_return`. -/
+@[deprecated MonotoneQuantity.const_of_return (since := "2026-12-24")]
+alias no_steady_breather := MonotoneQuantity.const_of_return
+
+/-! ## 5. Einstein metrics -/
 
 /-- The three kinds of solitons. -/
 inductive SolitonType
@@ -331,17 +378,23 @@ def solitonType (c : Int) : SolitonType :=
   else if c = 0 then SolitonType.Steady
   else SolitonType.Expanding
 
-/-- An Einstein metric: a soliton without a vector field. -/
-structure RicciSoliton {M : RiemannianManifold.{u}} (R : RiemannTensor M) {ι : Type v}
+/-- An Einstein metric: a Ricci soliton without a vector field. -/
+structure EinsteinMetric {M : MetricAtPoint.{u}} (R : RiemannTensor M) {ι : Type v}
     [Fintype ι] (e : ι → M.tangent) where
   /-- The constant. -/
   constant : Int
   /-- The equation `Ric = c g`. -/
   soliton_eq : ∀ X Y, Path (ricci R e X Y) (constant * M.metric X Y)
 
-/-- A metric of constant curvature is a soliton. -/
+/-- The former name of `EinsteinMetric`. -/
+@[deprecated EinsteinMetric (since := "2026-12-24")]
+abbrev RicciSoliton {M : MetricAtPoint.{u}} (R : RiemannTensor M) {ι : Type v}
+    [Fintype ι] (e : ι → M.tangent) :=
+  EinsteinMetric R e
+
+/-- A metric of constant curvature is an Einstein metric. -/
 noncomputable def constCurvatureSoliton (n : Nat) (k : Int) :
-    RicciSoliton (constCurvature (euclidean n) k) (frame n) where
+    EinsteinMetric (constCurvature (euclidean n) k) (frame n) where
   constant := k * ((n : Int) - 1)
   soliton_eq := euclidean_ricci n k
 
@@ -355,7 +408,7 @@ theorem soliton_types :
 
 /-- The constant of a soliton is determined if there is a frame vector. -/
 theorem soliton_constant_unique (n : Nat) (i : Fin n) (R : RiemannTensor (euclidean n))
-    (S S' : RicciSoliton R (frame n)) : S.constant = S'.constant := by
+    (S S' : EinsteinMetric R (frame n)) : S.constant = S'.constant := by
   have h := (S.soliton_eq (frame n i) (frame n i)).toEq.symm.trans
     (S'.soliton_eq (frame n i) (frame n i)).toEq
   have h1 : frame n i i = 1 := if_pos rfl
@@ -363,8 +416,8 @@ theorem soliton_constant_unique (n : Nat) (i : Fin n) (R : RiemannTensor (euclid
 
 /-! ## 6. Surgery -/
 
-/-- A Ricci flow with surgery, by its volumes. -/
-structure RicciFlowWithSurgery where
+/-- The volumes of a flow with surgery.  Nothing here links them to a flow. -/
+structure SurgeryVolumes where
   /-- Number of surgeries. -/
   count : Nat
   /-- The volume before each surgery, and at the end. -/
@@ -377,7 +430,7 @@ structure RicciFlowWithSurgery where
   surgery : ∀ i, i < count → volume (i + 1) + removed ≤ volume i
 
 /-- The number of surgeries is bounded by the initial volume. -/
-theorem surgery_count_le (S : RicciFlowWithSurgery) : S.count * S.removed ≤ S.volume 0 := by
+theorem surgery_count_le (S : SurgeryVolumes) : S.count * S.removed ≤ S.volume 0 := by
   have h : ∀ i, i ≤ S.count → i * S.removed + S.volume i ≤ S.volume 0 := by
     intro i
     induction i with
@@ -391,33 +444,26 @@ theorem surgery_count_le (S : RicciFlowWithSurgery) : S.count * S.removed ≤ S.
   have h1 := h S.count (le_refl _)
   omega
 
-/-! ## 7. Mean Curvature Flow -/
+/-- The former name of `SurgeryVolumes`. -/
+@[deprecated SurgeryVolumes (since := "2026-12-24")]
+abbrev RicciFlowWithSurgery := SurgeryVolumes
 
-/-- A hypersurface. -/
-structure Hypersurface where
-  /-- The points. -/
-  carrier : Type u
-  /-- The ambient space. -/
-  ambient : Type u
-  /-- The immersion. -/
-  immersion : carrier → ambient
-  /-- Dimension of the hypersurface. -/
-  dim : Nat
-  /-- Dimension of the ambient space. -/
-  ambientDim : Nat
-  /-- The codimension is one. -/
-  codim_one : Path ambientDim (dim + 1)
+/-! ## 7. Mean Curvature Flow of spheres -/
 
 /-- The mean curvature flow of a round sphere of dimension `n`, by the square of its
 radius: `(r²)' = - 2 n`. -/
-structure MeanCurvatureFlow (n : Nat) where
+structure SphereMeanCurvatureFlow (n : Nat) where
   /-- The square of the radius. -/
   radiusSq : Nat → Int
   /-- The flow equation. -/
   evolution_eq : ∀ t, Path (radiusSq (t + 1)) (radiusSq t - 2 * n)
 
+/-- The former name of `SphereMeanCurvatureFlow`. -/
+@[deprecated SphereMeanCurvatureFlow (since := "2026-12-24")]
+abbrev MeanCurvatureFlow := SphereMeanCurvatureFlow
+
 /-- The square of the radius decreases linearly. -/
-noncomputable def MeanCurvatureFlow.radiusSq_eq {n : Nat} (F : MeanCurvatureFlow n)
+noncomputable def SphereMeanCurvatureFlow.radiusSq_eq {n : Nat} (F : SphereMeanCurvatureFlow n)
     (t : Nat) : Path (F.radiusSq t) (F.radiusSq 0 - 2 * n * t) :=
   Path.stepChain (by
     induction t with
@@ -429,13 +475,13 @@ noncomputable def MeanCurvatureFlow.radiusSq_eq {n : Nat} (F : MeanCurvatureFlow
 
 /-- The avoidance principle: concentric spheres stay disjoint, and the distance between the
 squares of the radii doesn't change. -/
-theorem mcf_avoidance_principle {n : Nat} (F G : MeanCurvatureFlow n)
+theorem mcf_avoidance_principle {n : Nat} (F G : SphereMeanCurvatureFlow n)
     (h : F.radiusSq 0 < G.radiusSq 0) (t : Nat) : F.radiusSq t < G.radiusSq t := by
   rw [(F.radiusSq_eq t).toEq, (G.radiusSq_eq t).toEq]
   omega
 
 /-- A sphere of positive dimension disappears in finite time. -/
-theorem mcf_extinct {n : Nat} (hn : 0 < n) (F : MeanCurvatureFlow n) :
+theorem mcf_extinct {n : Nat} (hn : 0 < n) (F : SphereMeanCurvatureFlow n) :
     ∃ t, F.radiusSq t ≤ 0 := by
   refine ⟨(F.radiusSq 0).toNat, ?_⟩
   rw [(F.radiusSq_eq _).toEq]
@@ -445,7 +491,7 @@ theorem mcf_extinct {n : Nat} (hn : 0 < n) (F : MeanCurvatureFlow n) :
   nlinarith [mul_nonneg (show (0 : Int) ≤ n - 1 by omega) h2]
 
 /-- A sphere doesn't stay the same, so it is not a stationary solution. -/
-theorem mcf_not_stationary {n : Nat} (hn : 0 < n) (F : MeanCurvatureFlow n) :
+theorem mcf_not_stationary {n : Nat} (hn : 0 < n) (F : SphereMeanCurvatureFlow n) :
     F.radiusSq 1 ≠ F.radiusSq 0 := by
   have h := (F.evolution_eq 0).toEq
   rw [show 0 + 1 = 1 from rfl] at h
