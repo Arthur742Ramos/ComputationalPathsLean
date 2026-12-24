@@ -494,6 +494,14 @@ theorem PostnikovStageData.no_iso_above (P : PostnikovStageData X n) {k : Nat} (
   haveI := P.pi_trivial_high k hk (P.truncation x)
   h hb.1.subsingleton
 
+/-- More generally, there is no bijection at all between π_k(X) and π_k of the stage. -/
+theorem PostnikovStageData.no_equiv_above (P : PostnikovStageData X n) {k : Nat} (hk : k > n)
+    {x : X} (h : ¬ Subsingleton (HomotopyGroup (Fin k) X x)) :
+    ¬ Nonempty (HomotopyGroup (Fin k) X x ≃
+      HomotopyGroup (Fin k) P.stage (P.truncation x)) := fun ⟨e⟩ =>
+  haveI := P.pi_trivial_high k hk (P.truncation x)
+  h e.injective.subsingleton
+
 end PostnikovStages
 
 /-- A first Postnikov section of the circle has more than one point, because it has the same
@@ -556,6 +564,19 @@ theorem PostnikovTowerData.no_iso_lower_upper (T : PostnikovTowerData X) (n : Na
     (T.connecting n (T.truncation (n + 1) x))
   haveI : Subsingleton (HomotopyGroup (Fin (n + 1)) (T.sections (n + 1)).stage
       ((T.sections (n + 1)).truncation x)) := hb.1.subsingleton
+  h ((T.sections (n + 1)).pi_iso_low (n + 1) le_rfl x).1.subsingleton
+
+/-- If π_{n+1}(X) has more than one element, there is no bijection at all between π_{n+1} of
+X⟨n+1⟩ and of X⟨n⟩. -/
+theorem PostnikovTowerData.no_equiv_lower_upper (T : PostnikovTowerData X) (n : Nat) {x : X}
+    (h : ¬ Subsingleton (HomotopyGroup (Fin (n + 1)) X x)) :
+    ¬ Nonempty (HomotopyGroup (Fin (n + 1)) (T.stages (n + 1)) (T.truncation (n + 1) x) ≃
+      HomotopyGroup (Fin (n + 1)) (T.stages n)
+        (T.connecting n (T.truncation (n + 1) x))) := fun ⟨e⟩ =>
+  haveI := (T.sections n).pi_trivial_high (n + 1) (Nat.lt_succ_self n)
+    (T.connecting n (T.truncation (n + 1) x))
+  haveI : Subsingleton (HomotopyGroup (Fin (n + 1)) (T.sections (n + 1)).stage
+      ((T.sections (n + 1)).truncation x)) := e.injective.subsingleton
   h ((T.sections (n + 1)).pi_iso_low (n + 1) le_rfl x).1.subsingleton
 
 /-- Path witness for basepoint compatibility. -/
