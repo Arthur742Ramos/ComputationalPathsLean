@@ -5,3 +5,4 @@ import ComputationalPaths.Path.Rewrite.RewritingConfluenceDeep
 import ComputationalPaths.Path.Rewrite.CriticalPairs
 import ComputationalPaths.Path.Rewrite.KnuthBendix
 import ComputationalPaths.Path.Rewrite.SquierDeep
+import ComputationalPaths.Path.Rewriting.NominalRewriteDeep
