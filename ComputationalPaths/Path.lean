@@ -370,7 +370,6 @@ import ComputationalPaths.Path.Basic.Globular
 import ComputationalPaths.Path.Basic.HigherPaths
 import ComputationalPaths.Path.Basic.PathAlgebra
 import ComputationalPaths.Path.Basic.PathEquivalence
-import ComputationalPaths.Path.Basic.PathInduction
 import ComputationalPaths.Path.Basic.UIP
 import ComputationalPaths.Path.Category.CoalgebraPathDeep
 import ComputationalPaths.Path.Category.FiberedCategoryDeep

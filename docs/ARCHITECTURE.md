@@ -26,7 +26,7 @@ Primary file: `ComputationalPaths/Path/Basic/Core.lean`.
   - congruence/transport combinators (`congrArg`, `cast`, product/sigma maps in related files).
 
 Supporting umbrellas:
-- `Path/Basic.lean` re-exports core/context/congruence/globular/UIP/path algebra/path induction/higher paths.
+- `Path/Basic.lean` re-exports core/context/congruence/globular/UIP/path algebra/higher paths.
 
 ### Layer B: Rewrite system (`Path/Rewrite`)
 
