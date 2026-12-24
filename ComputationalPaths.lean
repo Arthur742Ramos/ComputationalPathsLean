@@ -4,7 +4,6 @@ import ComputationalPaths.Basic
 import ComputationalPaths.Path
 import ComputationalPaths.SieveTheory
 import ComputationalPaths.Simplicial.PathCoherence
-import ComputationalPaths.Motivic.MotivicHomotopyPaths
 import ComputationalPaths.Motivic.MotivicCohomologyOps
 import ComputationalPaths.Chromatic.PathInfrastructure
 import ComputationalPaths.Descent.PathCoherence
@@ -138,7 +137,6 @@ import ComputationalPaths.Operad
 import ComputationalPaths.OperadicAlgebra
 import ComputationalPaths.Padic
 import ComputationalPaths.Perfectoid
-import ComputationalPaths.PerfectoidCohomology
 import ComputationalPaths.Prismatic
 import ComputationalPaths.Quantum
 import ComputationalPaths.RepStability
