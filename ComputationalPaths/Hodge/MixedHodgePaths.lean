@@ -11,9 +11,12 @@ given by additive projections to their steps, with a conjugation that is also ad
 Projections to the steps of a filtration compose to the projection to the smaller of the two:
 `W i ∘ W j = W (min i j)` and `F p ∘ F q = F (max p q)`.
 
-The projections `W i` commute with conjugation and with `F p`, so the weight filtration is
-split over the real numbers: `W n = W (n - 1) + Gr n`.  What is recorded is therefore a mixed
-Hodge structure that splits over the reals.  Not every mixed Hodge structure does.
+The projections `W i` commute with conjugation and with `F p`, and `W n = W (n - 1) + Gr n`,
+so each step of the weight filtration splits off its top graded piece over the real numbers.
+What is recorded models a mixed Hodge structure that splits over the reals.  Not every mixed
+Hodge structure does.  It is weaker than one: the filtrations need not be exhaustive (in the
+example the constant function `1` lies in no `W n`), and the Hodge decomposition is asked only
+in weights `n ≥ -1`, since `F` is indexed by the natural numbers.
 
 The example are functions on pairs `(p, q)`, which stand for the components of the types
 `(p, q)`.  Conjugation exchanges `p` and `q`.
@@ -38,8 +41,10 @@ open Path
 
 universe u v
 
-/-- A mixed Hodge structure split over the real numbers, given by the projections to the
-steps of its filtrations and to its graded pieces, and by a conjugation. -/
+/-- Data of a mixed Hodge structure split over the real numbers: the projections to the
+steps of its filtrations and to its graded pieces, and a conjugation.  The filtrations need not
+be exhaustive.  `hodgeSumPath` and `opposed` take `p q : Nat` with `p + q = n + 1`, so they say
+nothing about weights below `-1`. -/
 structure MixedHodgeFiltrationData (H : Type u) [AddCommGroup H] where
   /-- The projection to the step `W i`. -/
   weightFiltration : Int → H →+ H
