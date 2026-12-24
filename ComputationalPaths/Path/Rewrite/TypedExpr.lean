@@ -51,7 +51,7 @@ namespace TExpr
 /-! ## Erasure -/
 
 /-- Erase type information, producing an untyped `Expr`. -/
-@[simp] noncomputable def erase {a b : Obj} : TExpr src tgt a b → Expr
+@[simp] def erase {a b : Obj} : TExpr src tgt a b → Expr
   | .atom n => .atom n
   | .refl _ => .refl
   | .symm e => .symm (erase e)
@@ -384,7 +384,7 @@ theorem typed_word_problem {a b : Obj} (e₁ e₂ : TExpr src tgt a b) :
     exact .trans (texprRwEq_of_tcrtc h₁) (.symm (texprRwEq_of_tcrtc h₂))
 
 /-- Typed equivalence is decidable. -/
-noncomputable instance typedRwEq_decidable {a b : Obj} (e₁ e₂ : TExpr src tgt a b) :
+instance typedRwEq_decidable {a b : Obj} (e₁ e₂ : TExpr src tgt a b) :
     Decidable (TExprRwEq e₁ e₂) :=
   decidable_of_iff _ (typed_word_problem e₁ e₂).symm
 
