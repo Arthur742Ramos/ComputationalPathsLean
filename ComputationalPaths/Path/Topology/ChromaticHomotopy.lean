@@ -1,18 +1,11 @@
 /-
-# Chromatic Homotopy Theory via Computational Paths
+# Morava K-theory coefficients and thick subcategories
 
-This module formalizes chromatic homotopy theory with Path-valued chromatic
-filtration, Morava K-theories, Morava E-theories, chromatic convergence,
-and monochromatic layers.
-
-## Mathematical Background
-
-Chromatic homotopy theory organizes stable homotopy theory by height:
-- **Morava K-theories** K(n): detect chromatic height n phenomena
-- **Morava E-theories** E(n): Lubin-Tate spectra, Landweber exact
-- **Chromatic filtration**: L_n S → … → L_1 S → L_0 S = S_ℚ
-- **Monochromatic layers**: M_n S = fib(L_n S → L_{n-1} S)
-- **Chromatic convergence**: X ≃ holim_n L_n X for finite spectra
+The coefficient rings of the Morava K-theories K(n), and the classification of thick
+subcategories in two models of finite spectra that are given by the dimensions of their
+Morava K-theories.  No spectra or localizations are constructed here.
+`Path/Homotopy/ChromaticHomotopy.lean` uses this file, and has the localization tower,
+monochromatic layers and chromatic convergence.
 
 ## Main results
 
@@ -170,116 +163,6 @@ theorem two_not_vn (K : MoravaKTheory.{0}) (e : K.coeffRing → Int)
   have h := _root_.congrArg e K.vn_invertible.toEq
   rw [hm, h1, h2] at h
   omega
-
-/-- Morava E-theory (Lubin-Tate theory) E_n at height n. -/
-structure MoravaETheory where
-  /-- The prime. -/
-  prime : Nat
-  /-- The height. -/
-  height : Nat
-  /-- Coefficient ring E(n)_* = W(𝔽_{p^n})⟦u₁,…,u_{n-1}⟧[u,u⁻¹]. -/
-  coeffRing : Type u
-  /-- Ring multiplication. -/
-  mul : coeffRing → coeffRing → coeffRing
-  /-- Ring zero. -/
-  zero : coeffRing
-  /-- Deformation parameters u_1, …, u_{n-1}. -/
-  deformParam : Fin height → coeffRing
-  /-- Periodicity element u. -/
-  periodicity : coeffRing
-
-/-! ## Chromatic Filtration -/
-
-/-- A spectrum in the chromatic filtration. -/
-structure ChromSpec where
-  /-- Carrier type at each level. -/
-  level : Nat → Type u
-  /-- Basepoint. -/
-  base : (n : Nat) → level n
-  /-- Structure maps. -/
-  structureMap : (n : Nat) → level n → level (n + 1)
-
-/-- The n-th chromatic localization L_n X. -/
-structure ChromLoc (n : Nat) (source : ChromSpec.{u}) where
-  /-- The localized spectrum L_n X. -/
-  target : ChromSpec.{u}
-  /-- The localization map X → L_n X. -/
-  locMap : (k : Nat) → source.level k → target.level k
-
-/-- The chromatic tower: L_n X → L_{n-1} X. -/
-structure ChromTower where
-  /-- The spectrum X. -/
-  spectrum : ChromSpec.{u}
-  /-- Localization at each height. -/
-  localization : (n : Nat) → ChromLoc.{u} n spectrum
-  /-- Tower maps L_{n+1} X → L_n X. -/
-  towerMap : (n : Nat) → (k : Nat) →
-    (localization (n + 1)).target.level k → (localization n).target.level k
-
-/-! ## Monochromatic Layers -/
-
-/-- The n-th monochromatic layer M_n X = fib(L_n X → L_{n-1} X). -/
-structure MonochromaticLayer (n : Nat) where
-  /-- The chromatic tower data. -/
-  tower : ChromTower.{u}
-  /-- The fiber type at each level. -/
-  fiberLevel : Nat → Type u
-  /-- Inclusion of the fiber into L_{n+1} X. -/
-  inclusion : (k : Nat) → fiberLevel k → (tower.localization (n + 1)).target.level k
-  /-- Projection to L_n X composed with inclusion is trivial. -/
-  fiber_property : (k : Nat) → (x : fiberLevel k) →
-    Path (tower.towerMap n k (inclusion k x))
-         ((tower.localization n).target.base k)
-
-/-- Monochromatic layer is K(n)-local. -/
-structure MonochromaticKnLocal (n : Nat) extends MonochromaticLayer.{u} n where
-  /-- The relevant Morava K-theory. -/
-  ktheory : MoravaKTheory.{u}
-  /-- Height matches. -/
-  height_match : ktheory.height = n + 1
-
-/-! ## Chromatic Convergence -/
-
-/-- Chromatic convergence: X ≃ holim_n L_n X for finite p-local spectra. -/
-structure ChromConv where
-  /-- The finite spectrum X. -/
-  spectrum : ChromSpec.{u}
-  /-- The chromatic tower. -/
-  tower : ChromTower.{u}
-  /-- The homotopy limit holim_n L_n X. -/
-  holim : ChromSpec.{u}
-  /-- X maps to the homotopy limit. -/
-  toHolim : (k : Nat) → spectrum.level k → holim.level k
-  /-- The map is an equivalence (backward). -/
-  fromHolim : (k : Nat) → holim.level k → spectrum.level k
-  /-- Left inverse. -/
-  left_inv : ∀ k x, Path (fromHolim k (toHolim k x)) x
-  /-- Right inverse. -/
-  right_inv : ∀ k x, Path (toHolim k (fromHolim k x)) x
-
-/-- Chromatic convergence equivalence at each level. -/
-noncomputable def chromatic_conv_equiv (C : ChromConv.{u}) :
-    ∀ k x, Path (C.fromHolim k (C.toHolim k x)) x :=
-  C.left_inv
-
-/-! ## ChromStep Inductive -/
-
-/-- Rewrite steps for chromatic convergence. -/
-inductive ChromStep {T : ChromConv.{u}} :
-    {k : Nat} → T.spectrum.level k → T.spectrum.level k → Type (u + 1)
-  | convergence_retract (k : Nat) (x : T.spectrum.level k) :
-      ChromStep (T.fromHolim k (T.toHolim k x)) x
-
-/-- Interpret a ChromStep as a Path. -/
-noncomputable def chromStepPath {T : ChromConv.{u}} {k : Nat}
-    {a b : T.spectrum.level k} : ChromStep a b → Path a b
-  | ChromStep.convergence_retract k x => T.left_inv k x
-
-/-- Compose two chromatic steps. -/
-noncomputable def chrom_steps_compose {T : ChromConv.{u}} {k : Nat}
-    {a b c : T.spectrum.level k}
-    (s1 : ChromStep a b) (s2 : ChromStep b c) : Path a c :=
-  Path.trans (chromStepPath s1) (chromStepPath s2)
 
 /-! ## Thick subcategories -/
 
