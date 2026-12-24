@@ -16,7 +16,6 @@ the tag `topological-paper-v12`:
 git show topological-paper-v12:paper/topological/main.tex
 ```
 
-`output/pdf/topological-computational-paths.pdf` is a compiled copy of an older
-version too. The Lean artifact that the older version cites is archived at
+The Lean artifact that the older version cites is archived at
 Zenodo, under the concept DOI
 [`10.5281/zenodo.21817207`](https://doi.org/10.5281/zenodo.21817207).
