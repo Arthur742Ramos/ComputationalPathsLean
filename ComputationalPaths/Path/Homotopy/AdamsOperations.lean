@@ -1,33 +1,31 @@
 /-
-# Adams Operations on K-Theory
+# Adams operations
 
-This module records Adams operations on K-theory together with ring homomorphism
-data, a statement of the Adams conjecture, and a lightweight interface for the
-image of the J-homomorphism.  The 2-sphere is worked out as an example.
+Adams operations on a commutative ring: ring endomorphisms `ψ^k` with `ψ^1 = id`,
+`ψ^k ψ^l = ψ^(k l)` and `ψ^2 x ≡ x²` modulo two.  These conditions do not pin the
+operations down, and no ring is built here from vector bundles.  The ring `K⁰(S²)` is
+written down as `ℤ ⊕ ℤ b` with `b² = 0`, with `ψ^k b = k b`.
 
 ## Key Results
 
-- `KTheoryRing`: commutative ring data on K0
-- `AdamsOperationRingHom`: Adams operations as ring homomorphisms
-- `JImageMap`: image of J mapped into K-theory
-- `AdamsConjecture`: the statement that a map `j` kills `k^N (ψ^k x - x)` for some `N`
-- `sphereRing`, `spherePsi`: K0 of the 2-sphere and its Adams operations
-- `sphere_adamsConjecture`: the statement holds on the sphere for reduction mod 2, and
-  `sphere_adams_power_needed`: it fails without the factor `k^N`
+- `AdamsOperationRingHom`: the record of operations on a commutative ring
+- `identity_adamsOperations_iff`: the identity maps form such a record exactly when every
+  `x²` is `x` plus twice something; this holds for `ℤ` (`int_identity_adamsOperations`)
+  and fails for `K⁰(S²)` (`sphere_no_identity_adamsOperations`)
+- `sphereRing`, `spherePsi`, `sphereAdams`: `K⁰(S²)` and its operations
+- `KillsAdamsDifferences`: the statement of the Adams conjecture, that a map `j` kills
+  `k^N (ψ^k x - x)` for some `N`
+- `sphere_adamsConjecture`: it holds on `K⁰(S²)` for the map to `ℤ ⊕ ℤ/2`, and
+  `sphere_adams_power_needed`: it fails without the factor `k^N`.  The target of this map
+  is put in by hand; no sphere fibrations or J-homomorphism are constructed.
 
 ## References
 
 - Adams, "On the Groups J(X)"
 - Atiyah, "K-Theory"
-- Quillen, "Higher algebraic K-theory: I"
 -/
 
-import ComputationalPaths.Path.Homotopy.BottPeriodicity
-import ComputationalPaths.Path.Algebra.KTheory
 import ComputationalPaths.Path.Algebra.DerivedAlgebraicGeometry
-import ComputationalPaths.Path.Homotopy.StableHomotopyGroups
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Tactic.Ring
 
@@ -36,92 +34,68 @@ namespace Path
 namespace Homotopy
 namespace AdamsOperations
 
-open Algebra
 open Algebra.DerivedAlgebraicGeometry
-open BottPeriodicity
-open StableHomotopyGroups
 
 universe u
 
-/-! ## K-theory ring data -/
-
-/-- K-theory K0 equipped with a commutative ring structure. -/
-structure KTheoryRing {M : Type u} (S : StrictMonoid M) where
-  /-- Ring structure on K0(S). -/
-  ring : CommRingData (KTheory.K0 S)
-
-namespace KTheoryRing
-
-/-- Identity ring homomorphism. -/
-noncomputable def ringHomId {R : Type u} (RR : CommRingData R) : RingHom RR RR where
-  toFun := fun x => x
-  map_zero := rfl
-  map_one := rfl
-  map_add := by intro _ _; rfl
-  map_mul := by intro _ _; rfl
-
-end KTheoryRing
-
 /-! ## Adams operations as ring homomorphisms -/
 
-/-- Adams operations on K0 together with ring-homomorphism structure. -/
-structure AdamsOperationRingHom {M : Type u} (S : StrictMonoid M) (R : KTheoryRing S)
-    extends BottPeriodicity.AdamsOperation S where
-  /-- Ring homomorphism witnessing psi^k. -/
-  psi_hom : (k : Nat) → RingHom R.ring R.ring
-  /-- psi^k agrees with the underlying ring homomorphism. -/
-  psi_hom_spec : ∀ k x, psi k x = (psi_hom k).toFun x
+/-- Adams operations on a commutative ring. -/
+structure AdamsOperationRingHom {A : Type u} (R : CommRingData A) where
+  /-- The operation `ψ^k`, a ring endomorphism. -/
+  psi : Nat → RingHom R R
+  /-- `ψ^1` is the identity. -/
+  psi_one : ∀ x, (psi 1).toFun x = x
+  /-- `ψ^k ψ^l = ψ^(k l)`. -/
+  psi_comp : ∀ k l x, (psi k).toFun ((psi l).toFun x) = (psi (k * l)).toFun x
+  /-- `x²` is `ψ^2 x` plus twice something. -/
+  psi_two_square : ∀ x, ∃ y, R.mul x x = R.add ((psi 2).toFun x) (R.add y y)
 
 namespace AdamsOperationRingHom
 
-/-- Extract the ring homomorphism for psi^k. -/
-noncomputable def psiRingHom {M : Type u} {S : StrictMonoid M} {R : KTheoryRing S}
-    (A : AdamsOperationRingHom S R) (k : Nat) : RingHom R.ring R.ring :=
-  A.psi_hom k
+/-- Extract the ring homomorphism for `ψ^k`. -/
+def psiRingHom {A : Type u} {R : CommRingData A} (Ψ : AdamsOperationRingHom R) (k : Nat) :
+    RingHom R R :=
+  Ψ.psi k
 
-/-- psi^k as a ring homomorphism acts by the Adams operation. -/
-theorem psiRingHom_apply {M : Type u} {S : StrictMonoid M} {R : KTheoryRing S}
-    (A : AdamsOperationRingHom S R) (k : Nat) (x : KTheory.K0 S) :
-    (psiRingHom A k).toFun x = A.psi k x := by
-  symm
-  exact A.psi_hom_spec k x
-
-/-- The trivial Adams operations as ring homomorphisms. -/
-noncomputable def trivial {M : Type u} (S : StrictMonoid M) (R : KTheoryRing S) :
-    AdamsOperationRingHom S R where
-  psi := fun _ x => x
-  psi_one := by intro _; rfl
-  psi_zero := rfl
-  psi_add := fun _ _ _ => rfl
-  psi_comp := fun _ _ _ => rfl
-  psi_hom := fun _ => KTheoryRing.ringHomId R.ring
-  psi_hom_spec := by intro _ _; rfl
-
+/-- `ψ^k` as a ring homomorphism acts by the Adams operation. -/
+theorem psiRingHom_apply {A : Type u} {R : CommRingData A} (Ψ : AdamsOperationRingHom R)
+    (k : Nat) (x : A) : (psiRingHom Ψ k).toFun x = (Ψ.psi k).toFun x :=
+  rfl
 
 end AdamsOperationRingHom
 
-/-! ## J-homomorphism image -/
+/-- The identity endomorphism. -/
+def ringHomId {A : Type u} (R : CommRingData A) : RingHom R R where
+  toFun x := x
+  map_zero := rfl
+  map_one := rfl
+  map_add _ _ := rfl
+  map_mul _ _ := rfl
 
-/-- A map from the image of J into K-theory. -/
-structure JImageMap {M : Type u} (S : StrictMonoid M) where
-  /-- Map from ImageOfJ to K0. -/
-  map : (n : Nat) → ImageOfJ n → KTheory.K0 S
-  /-- Base image in K-theory. -/
-  map_base : ∀ n, map n (imageOfJBase n) = KTheory.zero S
+/-- The identity maps are Adams operations on `R` if and only if every `x²` is `x` plus
+twice something. -/
+theorem identity_adamsOperations_iff {A : Type u} (R : CommRingData A) :
+    (∃ Ψ : AdamsOperationRingHom R, ∀ k x, (Ψ.psi k).toFun x = x) ↔
+      ∀ x, ∃ y, R.mul x x = R.add x (R.add y y) := by
+  constructor
+  · rintro ⟨Ψ, h⟩ x
+    obtain ⟨y, hy⟩ := Ψ.psi_two_square x
+    rw [h] at hy
+    exact ⟨y, hy⟩
+  · intro h
+    exact ⟨⟨fun _ => ringHomId R, fun _ => rfl, fun _ _ _ => rfl, h⟩, fun _ _ => rfl⟩
 
-namespace JImageMap
+/-- An integer and its square have the same parity. -/
+private theorem int_square_eq (a : Int) : ∃ c, a * a = a + (c + c) := by
+  rcases Int.even_or_odd' a with ⟨t, rfl | rfl⟩
+  · exact ⟨2 * t * t - t, by ring⟩
+  · exact ⟨2 * t * t + t, by ring⟩
 
-/-- The constant J-image map landing at zero. -/
-noncomputable def trivial {M : Type u} (S : StrictMonoid M) : JImageMap S where
-  map := fun _ _ => KTheory.zero S
-  map_base := by intro _; rfl
-
-/-- Extend the J-homomorphism source to K-theory via the image map. -/
-noncomputable def fromSource {M : Type u} {S : StrictMonoid M} (J : JImageMap S) (n : Nat) :
-    JSource n → KTheory.K0 S :=
-  fun x => J.map n (imageOfJMap n x)
-
-end JImageMap
+/-- On `ℤ` the identity maps are Adams operations. -/
+theorem int_identity_adamsOperations :
+    ∃ Ψ : AdamsOperationRingHom (CommRingData.of Int), ∀ k x, (Ψ.psi k).toFun x = x :=
+  (identity_adamsOperations_iff _).2 int_square_eq
 
 /-! ## Adams conjecture -/
 
@@ -136,30 +110,6 @@ the kernel of `j`. -/
 def KillsAdamsDifferences {A : Type u} (R : CommRingData A) (psi : Nat → A → A)
     {J : Type u} (j : A → J) : Prop :=
   ∀ k x, ∃ N, j (nsmul R (k ^ N) (R.add (psi k x) (R.neg x))) = j R.zero
-
-/-- Adams conjecture data relating Adams operations to the J-homomorphism. -/
-structure AdamsConjecture {M : Type u} (S : StrictMonoid M) (R : KTheoryRing S) where
-  /-- Adams operations as ring homomorphisms. -/
-  adams : AdamsOperationRingHom S R
-  /-- Image of J inside K-theory. -/
-  jImage : JImageMap S
-  /-- The group of spherical fibrations up to stable equivalence. -/
-  fibrations : Type u
-  /-- The map that sends a bundle to its sphere fibration. -/
-  j : KTheory.K0 S → fibrations
-  /-- `j` kills a multiple `k^N (ψ^k x - x)` for all `k` and `x`. -/
-  compatibility : KillsAdamsDifferences R.ring adams.psi j
-
-/-- For trivial Adams operations the statement holds with `N = 0`, for every `j`. -/
-noncomputable def adamsConjectureTrivial {M : Type u} (S : StrictMonoid M) (R : KTheoryRing S) :
-    AdamsConjecture S R where
-  adams := AdamsOperationRingHom.trivial S R
-  jImage := JImageMap.trivial S
-  fibrations := KTheory.K0 S
-  j := id
-  compatibility := fun k x => ⟨0, by
-    show R.ring.add R.ring.zero (R.ring.add x (R.ring.neg x)) = R.ring.zero
-    rw [R.ring.add_neg, R.ring.add_zero]⟩
 
 /-! ## The 2-sphere
 
@@ -215,11 +165,25 @@ theorem spherePsi_iff (k l : Nat) :
 theorem spherePsi_two_square (x : Int × Int) :
     ∃ y, sphereRing.mul x x = sphereRing.add ((spherePsi 2).toFun x) (sphereRing.add y y) := by
   obtain ⟨a, m⟩ := x
-  obtain ⟨c, hc⟩ : ∃ c, a * a = a + (c + c) := by
-    rcases Int.even_or_odd' a with ⟨t, rfl | rfl⟩
-    · exact ⟨2 * t * t - t, by ring⟩
-    · exact ⟨2 * t * t + t, by ring⟩
+  obtain ⟨c, hc⟩ := int_square_eq a
   exact ⟨(c, a * m - m), Prod.ext hc (by simp only [sphereRing, spherePsi]; push_cast; ring)⟩
+
+/-- The operations `spherePsi` are Adams operations on `K⁰(S²)`. -/
+def sphereAdams : AdamsOperationRingHom sphereRing where
+  psi := spherePsi
+  psi_one x := Prod.ext rfl (by simp [spherePsi])
+  psi_comp := spherePsi_comp
+  psi_two_square := spherePsi_two_square
+
+/-- On `K⁰(S²)` the identity maps are not Adams operations: `b² = 0`, and `b` is not
+twice anything. -/
+theorem sphere_no_identity_adamsOperations :
+    ¬ ∃ Ψ : AdamsOperationRingHom sphereRing, ∀ k x, (Ψ.psi k).toFun x = x := by
+  rw [identity_adamsOperations_iff]
+  intro h
+  obtain ⟨y, hy⟩ := h (0, 1)
+  have h2 : (0 : Int) = 1 + (y.2 + y.2) := _root_.congrArg Prod.snd hy
+  omega
 
 /-- Squaring is not additive, so it is not `ψ^2`. -/
 theorem sphere_square_not_additive :
@@ -263,11 +227,6 @@ theorem sphere_adams_power_needed :
     sphereJ (sphereRing.add ((spherePsi 2).toFun (0, 1)) (sphereRing.neg (0, 1))) ≠
       sphereJ sphereRing.zero := by
   decide
-
-/-! ## Summary -/
-
--- We recorded Adams operations on K0 as ring homomorphisms, a minimal interface
--- for the J-image in K-theory, and the statement of the Adams conjecture.
 
 end AdamsOperations
 end Homotopy
