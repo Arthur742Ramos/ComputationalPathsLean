@@ -1,6 +1,3 @@
-import ComputationalPaths.Path.TypeTheory.CwFDeep
-import ComputationalPaths.Path.TypeTheory.IdentityTypeDeep
-import ComputationalPaths.Path.TypeTheory.IdentityTypePaths
 import ComputationalPaths.Path.TypeTheory.InductiveTypePaths
 import ComputationalPaths.Path.TypeTheory.MLTTAdequacy
 import ComputationalPaths.Path.TypeTheory.MetadataJ

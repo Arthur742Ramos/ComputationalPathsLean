@@ -1,19 +1,12 @@
 /- Root module for ComputationalPaths.Path.Category -/
 
 import ComputationalPaths.Path.Category.EnrichedCategory
-import ComputationalPaths.Path.Category.ClosedPaths
 import ComputationalPaths.Path.Category.MonoidalCoherenceDeep
-import ComputationalPaths.Path.Category.MonoidalPaths
 import ComputationalPaths.Path.Category.CoalgebraPathDeep
-import ComputationalPaths.Path.Category.EnrichedDeep
 import ComputationalPaths.Path.Category.FiberedCategoryDeep
-import ComputationalPaths.Path.Category.GrothendieckConstruction
 import ComputationalPaths.Path.Category.InfinityCategDeep
 import ComputationalPaths.Path.Category.KanExtension
-import ComputationalPaths.Path.Category.LimitPaths
-import ComputationalPaths.Path.Category.NaturalTransformationPaths
 import ComputationalPaths.Path.Category.PathFunctor
-import ComputationalPaths.Path.Category.PathMonad
 import ComputationalPaths.Path.Category.PresheafPaths
 import ComputationalPaths.Path.Category.SymmetricMonoidalDeep
 import ComputationalPaths.Path.Category.TwoCategories

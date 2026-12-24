@@ -191,7 +191,7 @@ The companion developments are the other folders of `ComputationalPaths/`:
 `CategoricalLogic`, `Categorification`, `Chromatic`, `Cluster`, `Cobordism`,
 `Coherence`, `Comparison`, `CoveringSpace`, `Crystalline`, `CwF`,
 `Deformation`, `DerivedCategories`, `Descent`, `Enriched`, `Equivalence`,
-`Etale`, `Examples`, `Factorization`, `Floer`, `Functor`, `GIT`,
+`Etale`, `Examples`, `Factorization`, `Floer`, `GIT`,
 `GeometricSatake`, `HigherCategory`, `Hodge`, `Homological`,
 `HomologicalStability`, `Intersection`, `KacMoody`, `Kan`, `LieAlgebra`,
 `Localization`, `Log`, `Moduli`, `Motivic`, `MotivicCohomology`, `NCG`,

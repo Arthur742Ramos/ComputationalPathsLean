@@ -26,7 +26,6 @@ lean_lib ComputationalPaths where
     `ComputationalPaths.Path.OmegaGroupoid.NativeWeakOmegaGroupoid,
     `ComputationalPaths.Path.OmegaGroupoid.PalomarStatement,
     `ComputationalPaths.Path.Rewriting,
-    `ComputationalPaths.Path.Transport,
     `ComputationalPaths.TypeFormers]
 
 @[default_target]

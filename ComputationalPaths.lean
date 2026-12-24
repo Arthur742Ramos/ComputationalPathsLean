@@ -7,10 +7,8 @@ import ComputationalPaths.Motivic.MotivicCohomologyOps
 import ComputationalPaths.Chromatic.LocalizationTowers
 import ComputationalPaths.Descent.PathCoherence
 import ComputationalPaths.Deformation.DifferentialLInfinity
-import ComputationalPaths.Birational.MMPConstructions
 import ComputationalPaths.Factorization.FactorizationSystems
 import ComputationalPaths.OperadicAlgebra.Equivariance
-import ComputationalPaths.Path.Logic.DependentTypeDeep
 import ComputationalPaths.Path.HigherToposPaths
 import ComputationalPaths.InfinityCategoryPaths
 import ComputationalPaths.InfinityCategoryNerves
@@ -88,7 +86,6 @@ import ComputationalPaths.Path.Topology.RoseFundamentalGroup
 import ComputationalPaths.Path.Topology.RoseBasedTopology
 import ComputationalPaths.Path.OmegaGroupoidCompPaths
 import ComputationalPaths.Path.Rewriting
-import ComputationalPaths.Path.Transport
 import ComputationalPaths.TypeFormers
 -- Auto-wired subdirectory root modules
 import ComputationalPaths.Adjunction
@@ -110,7 +107,6 @@ import ComputationalPaths.Equivalence
 import ComputationalPaths.Etale
 import ComputationalPaths.Factorization
 import ComputationalPaths.Floer
-import ComputationalPaths.Functor
 import ComputationalPaths.GIT
 import ComputationalPaths.GeometricSatake
 import ComputationalPaths.HigherCategory

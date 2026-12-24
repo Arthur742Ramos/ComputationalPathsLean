@@ -4,7 +4,7 @@
 A tropical polynomial is a finite nonempty set of monomials `(k, a)`, read in the
 max-plus convention: its value at `x` is the maximum of the `a + k * x`.  A root is a point
 where two different monomials attain the maximum.  This file uses maxima;
-`TropicalSemiring`, `TropicalCurvesPaths` and `Tropical/ValuationPaths` use minima.
+`TropicalCurvesPaths` and `Tropical/ValuationPaths` use minima.
 
 ## Main results
 

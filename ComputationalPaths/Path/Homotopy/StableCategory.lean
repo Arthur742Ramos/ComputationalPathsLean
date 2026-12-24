@@ -2,8 +2,7 @@
 # Triangulated categories
 
 Preadditive categories, shift functors, triangles, and triangulated categories with Verdier's axioms
-TR1 to TR4.  The modules `StableCategories`, `DerivedCategories` and `StableModelCategories` use
-these definitions.
+TR1 to TR4.  The modules `DerivedCategories` and `StableModelCategories` use these definitions.
 
 ## Main definitions
 

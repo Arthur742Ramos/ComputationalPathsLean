@@ -1,9 +1,9 @@
 /-
 # Post-composition with a loop
 
-Several geometric modules use the relation "`q` is `p` followed by some loop at the
-endpoint" as their rewrite relation on paths, compared by equality of traces.  This
-module decides when that relation is confluent.
+Take the relation "`q` is `p` followed by some loop at the endpoint" as a rewrite
+relation on paths, compared by equality of traces.  This module decides when that
+relation is confluent.
 
 * If the two loops only have steps at the endpoint, they can be joined
   (`postCompose_join`).
