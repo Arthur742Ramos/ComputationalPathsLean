@@ -180,7 +180,7 @@ noncomputable def distrib_comm_input (dl : DistributiveLattice L) (a b c : L) :
       (dl.join_comm (dl.meet a b) (dl.meet a c)))
 
 /-- The dual distributive law follows from `meet_join_distrib`. -/
-noncomputable def join_meet_distrib (dl : DistributiveLattice L) (a b c : L) :
+noncomputable def DistributiveLattice.join_meet_distrib (dl : DistributiveLattice L) (a b c : L) :
     Path (dl.join a (dl.meet b c)) (dl.meet (dl.join a b) (dl.join a c)) :=
   Path.symm <|
     Path.trans (dl.meet_join_distrib (dl.join a b) a c)
@@ -311,7 +311,7 @@ noncomputable def complement_meet (ba : BooleanAlgebra L) (a b : L) :
             (Path.trans (ba.join_comm _ b) (ba.compl_join b)))
           (ba.join_top _))
     exact Path.trans (ba.join_comm _ _)
-      (Path.trans (join_meet_distrib ba.toDistributive _ a b)
+      (Path.trans (ba.toDistributive.join_meet_distrib _ a b)
         (Path.trans (Path.congrArg (ba.meet · _) left)
           (Path.trans (Path.congrArg (ba.meet ba.top ·) right) (ba.meet_idem ba.top))))
 

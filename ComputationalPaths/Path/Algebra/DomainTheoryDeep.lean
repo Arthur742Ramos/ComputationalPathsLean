@@ -70,7 +70,7 @@ structure CPO (A : Type u) where
 -- ============================================================
 
 /-- A monotone function between CPOs -/
-structure MonoFun {A : Type u} {B : Type v} (cA : CPO A) (cB : CPO B) (f : A → B) where
+structure MonoFun {A : Type u} {B : Type v} (cA : CPO A) (cB : CPO B) (f : A → B) : Prop where
   mono : ∀ a b, cA.ord.le a b → cB.ord.le (f a) (f b)
 
 /-- Image of a directed set under a monotone function -/
