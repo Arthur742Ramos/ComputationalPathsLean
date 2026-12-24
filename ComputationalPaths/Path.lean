@@ -425,7 +425,6 @@ import ComputationalPaths.Path.Algebra.AlgebraicCobordism
 import ComputationalPaths.Path.Algebra.AlgebraicKTheoryDeepPaths
 import ComputationalPaths.Path.Algebra.AlgebraicTheoriesDeep
 import ComputationalPaths.Path.Algebra.ArrangementsPaths
--- import ComputationalPaths.Path.Algebra.AutomataPathsDeep  -- DISABLED: AStep conflict with AdjunctionCoherenceDeep._sizeOf_inst
 import ComputationalPaths.Path.Algebra.BraidGroups
 import ComputationalPaths.Path.Algebra.CartesianClosedDeep
 import ComputationalPaths.Path.Algebra.CategoricalRewritingDeep
@@ -504,7 +503,6 @@ import ComputationalPaths.Path.Algebra.MonadDeep
 -- import ComputationalPaths.Path.Algebra.MonadPathsDeep  -- DISABLED: FPath.recOn conflict with PetriNetRewritingDeep
 import ComputationalPaths.Path.Algebra.MonoidPathPaths
 import ComputationalPaths.Path.Algebra.MonoidalCategoryDeep
-import ComputationalPaths.Path.Algebra.MonoidalCoherenceDeep
 import ComputationalPaths.Path.Algebra.MotivicHomotopy
 import ComputationalPaths.Path.Algebra.MotivicPathDeep
 import ComputationalPaths.Path.Algebra.MotivicSpheres
@@ -570,6 +568,7 @@ import ComputationalPaths.Path.Category.FiberedCategoryDeep
 import ComputationalPaths.Path.Category.InfinityCategDeep
 import ComputationalPaths.Path.Category.LimitPaths
 -- import ComputationalPaths.Path.Category.MonoidalCoherenceDeep  -- circular: imports ComputationalPaths
+import ComputationalPaths.Path.Category.MonoidalCoherenceDeep
 -- import ComputationalPaths.Path.Category.MonoidalPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Category.NaturalTransformationPaths
 import ComputationalPaths.Path.Category.PathFunctor
@@ -593,7 +592,7 @@ import ComputationalPaths.Path.Computation.ConcurrencyPaths
 -- import ComputationalPaths.Path.Computation.CryptoPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Computation.DatabasePaths
 import ComputationalPaths.Path.Computation.DenotationalPaths
--- import ComputationalPaths.Path.Computation.EffectPaths  -- circular: imports ComputationalPaths
+import ComputationalPaths.Path.Computation.EffectPaths
 import ComputationalPaths.Path.Computation.EventStructurePaths
 -- import ComputationalPaths.Path.Computation.GamePaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Computation.GameTheoryPaths

@@ -6,7 +6,6 @@ import ComputationalPaths.Path.Algebra.MayerVietoris
 import ComputationalPaths.Path.Algebra.MonadPathsDeep
 import ComputationalPaths.Path.Algebra.Presentation
 import ComputationalPaths.Path.Algebra.SpectralSequence
-import ComputationalPaths.Path.Algebra.AutomataPathsDeep
 import ComputationalPaths.Path.Algebra.RepresentationPaths
 import ComputationalPaths.Path.Algebra.StringRewritingDeep
 import ComputationalPaths.Path.Algebra.GeometricLanglandsPaths
