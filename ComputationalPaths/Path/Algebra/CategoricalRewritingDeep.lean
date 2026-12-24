@@ -24,6 +24,19 @@
 
 import ComputationalPaths.Path.Basic.Core
 
+/-!
+# Abstract rewriting systems and their paths
+
+`ARS` is a relation on a type, `Path R a b` (defined here, not the core `Path`) is a list
+of steps used in either direction, and `Red` is forward reduction.
+
+- Church-Rosser: `ARS.Confluent.joinable_of_path`; normal forms decide connectivity in
+  `ARS.Confluent.path_iff`; `ARS.Terminating.hasNF` gives existence of normal forms.
+- Examples: `subTwo_path_iff`, `fork_not_confluent`, `collapseConvergent`.
+- `Cell2` is equality of step lists, so the 2-category style laws (`interchange`,
+  `pentagon_coherence`, `maclane_coherence`, `eckmann_hilton`) hold for that reason.
+-/
+
 namespace CompPaths.CategoricalRewriting
 
 -- ============================================================

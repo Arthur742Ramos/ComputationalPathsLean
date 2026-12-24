@@ -19,6 +19,16 @@ Results:
 
 import ComputationalPaths.Path.Basic
 
+/-!
+# Monoidal data on a type and coherence of its structure paths
+
+`MonoidalData` is a tensor on the elements of a type with associator and unitor
+paths.  `maclane_iff_no_steps` shows that all parallel `CanonicalPath`s are equal
+exactly when canonical paths record no steps, and `coherent_of_traceFree` gives a
+sufficient condition, used for `listMonoidal` and `natMonoidal`.  A `BraidingData`
+with its inverse laws forces `braid` to record no steps (`BraidingData.braid_steps`).
+-/
+
 namespace ComputationalPaths
 
 open Path

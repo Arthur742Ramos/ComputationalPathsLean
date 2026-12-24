@@ -1,6 +1,20 @@
 import ComputationalPaths.Path.OmegaGroupoid
 import ComputationalPaths.Coherence.InterchangeLaw
 
+/-!
+# Associativity and pentagon cells for computational paths
+
+Names the cells of `OmegaGroupoid` that concern reassociating `Path.trans`.
+
+- `TwoCell` and `ThreeCell` abbreviate `Derivation₂` and `Derivation₃`.
+- `associator` is the 2-cell given by `Step.trans_assoc`.
+- `pentagon_left_route` and `pentagon_right_route` are the two composites of
+  associators around four paths.
+- `mac_lane_pentagon` is the primitive 3-cell `MetaStep₃.pentagon` between them;
+  it is a generator, not derived here.
+- `pentagon_routes_ne` shows that the two routes are different derivations.
+-/
+
 namespace ComputationalPaths.Coherence
 
 open ComputationalPaths

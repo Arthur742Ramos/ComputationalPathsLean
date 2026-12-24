@@ -7,6 +7,17 @@ The path-space fibration and related constructions.
 import ComputationalPaths.Path.Homotopy.PathSpaceFibration
 import ComputationalPaths.Path.Rewrite.RwEq
 
+/-!
+# Further facts on the based path space fibration
+
+Supplements `PathSpaceFibration`, whose path space is built from lifted
+equalities.  `loopSpaceEqToPath_refl` and `loopSpaceEqToPath_symm_trans_rweq`
+are `RwEq` witnesses (any two parallel paths have one),
+`pathSpaceFiberSeq_exact'` repeats `pathSpaceFiberSeq_exact`, and
+`loopSpaceEquivFiber_roundtrip` states the two inverse laws of
+`loopSpaceEquivFiber`.
+-/
+
 namespace ComputationalPaths.Path.Homotopy.PathFibration
 
 open ComputationalPaths.Path

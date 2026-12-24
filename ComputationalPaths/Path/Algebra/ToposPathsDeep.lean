@@ -19,6 +19,16 @@
   under any name, so a path of this kind is not evidence that its ends are equal.
 -/
 
+/-!
+# Two truth values and decidable subsets
+
+`Omega` is a two-element type with Boolean connectives, and `PowerElem` is a
+function into it.  `omega_classifies` gives the unique characteristic map of a
+decidable predicate, `pbPoints_universal` the universal property of a pullback of
+types, and `sheafify` applies an `LTTopology` to a subset pointwise.  No general
+topos or sheaf is defined.  `Step` and `Path` here are local to the file.
+-/
+
 namespace CompPaths.ToposPaths
 
 -- ============================================================

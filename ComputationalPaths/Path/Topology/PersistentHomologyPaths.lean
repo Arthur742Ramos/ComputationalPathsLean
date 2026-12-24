@@ -14,11 +14,25 @@ contain it.
   them contains `t` and `t + 2 e`, the other one contains `t + e`
 
 Persistence modules, filtered complexes, the decomposition into intervals and the
-stability theorem are not formalized.  The other results are laws of concatenation,
-of the length of a list, and of alternating sums of three numbers.
+stability theorem are not formalized.  The other results are elementary facts about
+intervals, concatenation, the length of a list, function application and alternating
+sums of three numbers.
 -/
 
 import ComputationalPaths.Path.Basic.Core
+
+/-!
+# Barcodes as lists of intervals
+
+`PersistenceInterval` is an interval in `Nat`, possibly without end, and
+`moduleDim` counts the intervals of a list that contain a time.
+
+`moduleDim_concat` gives additivity, and `PersistenceInterval.aliveAt_of_dist`
+relates membership for two intervals at a given `intervalDist`.  The rest is
+elementary facts on lists, functions and three-term alternating sums, restated
+as computational paths.  `bettiNumber` is another name for `moduleDim`; no
+homology, persistence module or stability theorem is defined or proved.
+-/
 
 namespace ComputationalPaths
 

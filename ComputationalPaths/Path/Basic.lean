@@ -15,6 +15,14 @@ import ComputationalPaths.Path.Basic.PathInduction
 import ComputationalPaths.Path.Basic.HigherPaths
 import ComputationalPaths.Path.Basic.PathEquivalence
 
+/-!
+# Umbrella import for the basics of computational paths
+
+This module only imports the files under `ComputationalPaths/Path/Basic/`: core
+definitions, contexts, congruence, globular and higher paths, UIP consequences,
+path algebra, path induction and path equivalence.  It declares nothing itself.
+-/
+
 namespace ComputationalPaths
 namespace Path
 

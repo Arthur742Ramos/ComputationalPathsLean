@@ -19,6 +19,19 @@
 
 import ComputationalPaths.Path.Basic
 
+/-!
+# Separation logic over heaps
+
+Heaps are partial maps `Nat → Option Nat`, assertions are predicates on them, and
+a command `Cmd` is a total function on heaps.
+
+- `star` is commutative and associative with unit `emp`, and `star_entails_iff`
+  gives its adjunction with `wand`.
+- Hoare rules for `HoareTriple`, including `hoare_while` for bounded loops.
+- `frame_rule` for commands that are `Local`; `local_write` and `local_free`
+  are instances, and `alloc_frame_fails` shows that allocation is not.
+-/
+
 namespace ComputationalPaths.SeparationLogicDeep
 
 open ComputationalPaths

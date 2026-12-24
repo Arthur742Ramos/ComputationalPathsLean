@@ -20,6 +20,17 @@ import Mathlib.Data.Nat.Init
 import ComputationalPaths.Path.Homotopy.HigherHomotopy
 import ComputationalPaths.Path.Rewrite.RwEq
 
+/-!
+# Group laws on `PiN n` for `n ≥ 2`
+
+`piN_mul`, `piN_one` and `piN_inv` on the types `HigherHomotopy.PiN`, with associativity,
+unit, inverse and commutativity laws as paths (`piN_mul_assoc`, `piN_mul_comm`, ...).
+
+In this model these types have one element for `n ≥ 2`: for `n = 2` by
+`HigherHomotopy.piTwo_eq_id`, and for `n ≥ 3` by definition. The laws therefore hold in a
+one-point type and say nothing about homotopy groups of topological spaces.
+-/
+
 namespace ComputationalPaths
 namespace Path
 namespace HigherHomotopyGroups

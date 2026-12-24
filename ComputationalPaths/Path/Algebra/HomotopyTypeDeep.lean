@@ -17,6 +17,17 @@
   Lean is proof irrelevant, so this contradicts itself (`univalence_false`).
 -/
 
+/-!
+# Words of steps with analogues of homotopy type theory notions
+
+`HomotopyTypeDeep.Path` is this file's own type of lists of steps between points
+`HPoint`, not the library's `Path`.  It has concatenation laws such as `trans_assoc`,
+but no inverse laws.  `S1Loop` is a list of directions with an integer `winding`
+number, and `SuspPath` is a list of steps between two points; neither is a higher
+inductive type.  `funext_witness` is `funext` from Lean, and `univalence_false` shows
+that the `Univalence` structure is contradictory.
+-/
+
 -- ============================================================
 -- §1  Points and computational paths
 -- ============================================================

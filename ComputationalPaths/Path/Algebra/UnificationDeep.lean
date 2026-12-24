@@ -16,6 +16,19 @@
 -/
 import ComputationalPaths.Path.Basic
 
+/-!
+# First-order unification rules
+
+Terms `Tm`, substitutions and the Martelli-Montanari rules `MMStep`.
+
+- Each rule, and each `MMPath`, preserves the set of unifiers (`MMPath.solutionEquiv`).
+- A solved problem has a most general unifier (`solvedSubst_mgu`, `MMPath.mgu`).
+- Failure: `const_app_no_unifier`, `const_const_no_unifier` and `occurs_no_unifier`.
+
+Termination of the rules, and so existence of most general unifiers for every solvable
+problem, is not proved.
+-/
+
 namespace UnificationDeep
 
 open ComputationalPaths

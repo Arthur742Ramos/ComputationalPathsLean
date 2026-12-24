@@ -16,6 +16,19 @@
 
 import ComputationalPaths.Path.Basic
 
+/-!
+# Omega-complete partial orders
+
+`CPO` is a partial order with bottom and suprema of directed families indexed by `Nat`,
+with antisymmetry given as a path.
+
+- Suprema are unique (`sup_unique`) and `ScottCont` maps compose (`scott_comp`).
+- Kleene's construction: `fixed_point_path` and `lfp_least`.
+- Embedding-projection pairs compose (`ep_comp`).
+- Example: the least fixed point of `addTwo` on sets of naturals is the set of even
+  numbers (`addTwoLfp_even`).
+-/
+
 namespace ComputationalPaths
 
 open Path

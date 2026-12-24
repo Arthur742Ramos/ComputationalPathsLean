@@ -17,6 +17,17 @@ import ComputationalPaths.Path.Rewrite.Rw
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Quot
 
+/-!
+# Groupoid structures on paths
+
+* `WeakCategory` and `WeakGroupoid`: composition and inverses with unit, associativity and
+  inverse laws given by `Rw`; `WeakGroupoid.identity` is the instance on paths. No coherence
+  between these laws is required.
+* `StrictCategory` and `StrictGroupoid`: the laws as equalities on `PathRwQuot`, with the
+  instance `StrictGroupoid.quotient`.
+* `EqFunctor`: maps from quotient paths to equalities, with identity and composition.
+-/
+
 namespace ComputationalPaths.Path
 
 universe u v w x

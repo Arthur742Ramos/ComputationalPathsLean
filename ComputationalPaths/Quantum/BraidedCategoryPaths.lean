@@ -25,6 +25,16 @@ import Mathlib.Algebra.Group.Basic
 import Mathlib.Algebra.Group.TypeTags.Basic
 import Mathlib.Data.ZMod.Basic
 
+/-!
+# Bicharacters as braidings of a graded strict tensor product
+
+`BraidedCategoryPathData G A` is a function `G → G → A` with the two hexagon
+equations as path fields; no category is constructed.  The file derives triviality
+against zero (`braidZeroPath`, `zeroBraidPath`), a formula for `selfBraidPath` and
+`braid_self_sq`.  `ofForm` gives examples on `ZMod n`, among them `super` and
+`anyons`, and `no_semion` rules out one value on `ZMod 2`.
+-/
+
 namespace ComputationalPaths
 namespace Quantum
 namespace BraidedCategoryPaths

@@ -19,6 +19,20 @@
   `yoneda_right_inv`).
 -/
 
+/-!
+# The free category on labelled steps
+
+`Path` here is a list of composable `Step`s, defined in this file; it is not the
+library's type of computational paths.
+
+* `trans_assoc`, `trans_nil_left`, `trans_nil_right`: the category laws.
+* `symm_trans`, `length_trans_symm`: reversal turns composites around but is no inverse.
+* `PathFunctor` maps steps to single steps, so it keeps the length.
+* `yoneda_left_inv` and `yoneda_right_inv`: the Yoneda lemma for functors to types
+  (`PathAction`).
+* `Cell2` is equality of paths.
+-/
+
 namespace CompPaths.CategoryOfPaths
 
 -- ============================================================

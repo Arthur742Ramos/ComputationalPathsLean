@@ -8,6 +8,15 @@ import it without pulling in the full rewrite closure machinery.
 
 import ComputationalPaths.Path.Basic
 
+/-!
+# A small structure of equivalences
+
+`SimpleEquiv α β` is a pair of mutually inverse functions.  The file gives `refl`,
+`symm`, `comp` (also named `trans`), the groupoid laws such as `comp_assoc` and
+`comp_symm`, extensionality, maps of products (`prodBoth'`, `prodLeft'`,
+`prodRight'`) and `cast` along an equality of types.
+-/
+
 namespace ComputationalPaths
 namespace Path
 

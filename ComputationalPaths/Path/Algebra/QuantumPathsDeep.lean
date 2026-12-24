@@ -2,7 +2,7 @@
   Quantum circuits as computational paths
   =======================================
 
-  States have amplitudes in `ℤ[ζ]` with `ζ⁴ = -1`, so the gates `S` and `T` are exact.
+  The one- and two-qubit states have amplitudes in `ℤ[ζ]` with `ζ⁴ = -1`, so the gates `S` and `T` are exact.
   `H` is the unnormalised matrix with rows `(1, 1)` and `(1, -1)`.  A step `QStep a b`
   names a gate and carries a computational path which says that the gate sends the vector
   of `a` to a nonzero multiple of the vector of `b`.  A `Circuit` is a list of steps.
@@ -20,6 +20,19 @@
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.Ring.Basic
 import Mathlib.Tactic.Ring
+
+/-!
+# Small quantum circuits over exact amplitudes
+
+One- and two-qubit states with amplitudes `Amp` (`ℤ[ζ]` with `ζ⁴ = -1`), the
+gates `Gate` and `TwoGate` (with `H` unnormalised), and circuits whose steps
+carry a computational path for the action on the named vectors.
+
+Proved by computation: `run_HH`, `run_HXH`, `Circuit.run_eq`, circuits for
+`superdense_coding`, `teleportation_correct` (integer amplitudes), `spider_fusion`
+for a two-valued spider formula over a commutative ring, and
+`error_correction_correct` for the three-bit repetition code.
+-/
 
 namespace CompPaths.QuantumPaths
 

@@ -30,6 +30,16 @@ import Mathlib.AlgebraicTopology.FundamentalGroupoid.Basic
 import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 import Mathlib.AlgebraicTopology.SingularSet
 
+/-!
+# The fundamental groupoid of a realized nerve
+
+For a small category `C`, `nerveRealizationFunctor` sends an object to its realized
+vertex and a morphism to the homotopy class of its realized edge (`nerveEdge`).
+Composition is preserved by `nerveEdge_comp_homotopy`, from the convexity of the
+topological simplex.  `nerveRealizationFunctor_essSurj` shows essential
+surjectivity.  Fullness and faithfulness are not proved here.
+-/
+
 open CategoryTheory Simplicial Opposite
 open CategoryTheory.Limits
 

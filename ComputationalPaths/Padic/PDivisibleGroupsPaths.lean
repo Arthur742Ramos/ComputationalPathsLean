@@ -12,8 +12,8 @@ rational numbers; modulo the integers they contain the group `ℚₚ/ℤₚ` as 
 - `no_data_int`: the integers aren't `p`-divisible for `p ≥ 2`
 - `no_data_torsion`: a group in which `pⁿ` is zero isn't either, unless it is trivial
 - `rational`: the example
-- `torsion_iff` and `fraction_eq_iff`: the points of order `pⁿ` in the rational numbers modulo the
-  integers are the fractions `k / pⁿ` with `k` modulo `pⁿ`
+- `torsion_iff` and `fraction_eq_iff`: the points of order dividing `pⁿ` in the rational
+  numbers modulo the integers are the fractions `k / pⁿ` with `k` modulo `pⁿ`
 
 ## References
 
@@ -30,6 +30,19 @@ import Mathlib.Algebra.CharZero.Defs
 import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.NormNum
+
+/-!
+# p-divisible abelian groups with chosen towers
+
+`PDivisibleGroupPathData p G` is a commutative group with, for each point `x`, a chosen
+tower `tₙ` starting at `x` with `p • tₙ₊₁ = tₙ`. This is divisibility of an abelian group,
+not Tate's p-divisible group of finite group schemes.
+
+- `towerPowPath`: `pⁿ • tₙ = x`.
+- `no_data_int` and `no_data_torsion` rule out examples; `rational` is an example.
+- `torsion_iff` and `fraction_eq_iff` describe, inside `ℚ`, the fractions `k / pⁿ` and
+  when two of them differ by an integer. No quotient `ℚ/ℤ` is constructed.
+-/
 
 namespace ComputationalPaths
 namespace Padic

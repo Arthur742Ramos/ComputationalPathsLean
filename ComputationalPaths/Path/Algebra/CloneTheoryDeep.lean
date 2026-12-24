@@ -8,6 +8,20 @@
 -- theorems that relate these identities to congruence lattices.
 import ComputationalPaths.Path.Basic
 
+/-!
+# Clones and operations with identities
+
+* `Clone`, `GeneratedBy`, `PolSet`, `InvSet`: clones of operations, preservation of
+  relations, and the inclusions and monotonicity of the `Pol`-`Inv` Galois connection (not
+  the theorem that describes the closed sets).
+* `MaltsevOp`, `MajorityOp`, `NUOp`, `JonssonTerms`, `CubeTerm` (dimension 2), `TaylorOp`,
+  `PixleyOp`: structures whose identities are fields, with a few implications between them,
+  such as `jonssonOfMajority` and `taylorOfNU`.
+* `proj_not_nu`, `projections_not_cube`, `proj_not_taylor`, `projections_not_jonsson`: what
+  projections cannot be.
+* Many other numbered results hold by definition or return a field.
+-/
+
 namespace ComputationalPaths
 
 namespace CloneTheoryDeep

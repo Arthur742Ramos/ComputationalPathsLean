@@ -17,6 +17,18 @@ page, and no field says that a page is the cohomology of the previous one. For t
 
 import ComputationalPaths.Path.Rewrite.RwEq
 
+/-!
+# Towers of pages
+
+`Pages` is a type for each bidegree with transition maps indexed by the page number. There
+are no differentials, and pages are not related by cohomology.
+
+* `Pages.iterShift`, `iterShiftPath`: the `n`-step transition and its composition law.
+* `trivialPages`, `affinePages`: instances, the second on the integers.
+* `affinePages_order`: there the two transitions do not compose in the other order.
+* The `RwEq` lemmas are general groupoid laws of paths.
+-/
+
 namespace ComputationalPaths
 namespace SpectralSequence
 

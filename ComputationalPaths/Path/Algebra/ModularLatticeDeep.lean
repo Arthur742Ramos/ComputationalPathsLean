@@ -14,6 +14,18 @@
 -/
 import ComputationalPaths.Path.Basic
 
+/-!
+# Lattices with their laws as paths
+
+`PathLattice`, `ModularLattice`, `DistributiveLattice`, `BoundedLattice` and
+`BooleanAlgebra` carry their laws as fields.
+
+* `distributive_is_modular`, `dedekind_join_meet`, `dedekind_meet_join`,
+  `complement_unique`, `BooleanAlgebra.complement_meet`: elementary lattice theory.
+* `diamond_not_distributive`, `pentagon_not_modular`: the two five-element examples.
+* `boolAlgebra`, `boolPrimeFilter`, `boolSeries`: examples on `Bool`.
+-/
+
 namespace ComputationalPaths
 
 universe u v w

@@ -7,7 +7,7 @@ a natural transformation α : F ⟹ G assigns to each object `a` a path
 `α.component a : Path (F a) (G a)` satisfying a naturality condition.
 
 Vertical composition of 2-cells is path `trans`; horizontal composition
-uses whiskering.  The interchange law follows from proof irrelevance (UIP).
+uses whiskering.  The interchange law follows from associativity and naturality.
 
 ## Key Results
 
@@ -18,7 +18,7 @@ uses whiskering.  The interchange law follows from proof irrelevance (UIP).
 | `PathNatTrans.hcomp`               | Horizontal composition via whiskering            |
 | `interchange_law`                   | Interchange law for 2-cells                      |
 | `vcomp_assoc`                       | Associativity of vertical composition            |
-| `id_nat_trans`                      | Identity natural transformation                  |
+| `PathNatTrans.id`                   | Identity natural transformation                  |
 | `godement_product`                  | Godement calculus via path algebra                |
 
 ## References
@@ -28,6 +28,19 @@ uses whiskering.  The interchange law follows from proof irrelevance (UIP).
 -/
 
 import ComputationalPaths.Path.Basic.Core
+
+/-!
+# Natural transformations between functions, with path components
+
+`PathNatTrans F G` is a family of paths `F a` to `G a` whose naturality squares
+commute as equalities of raw paths.  Here `F` and `G` are functions, acting on
+paths by `Path.congrArg`.
+
+The file defines the identity, `PathNatTrans.vcomp`, both whiskerings and
+`PathNatTrans.hcomp`, and proves the unit and associativity laws on components,
+`PathNatTrans.interchange_law` and `PathNatTrans.godement_product`.  The
+`toEq` and `proof` statements about inverses hold for any paths.
+-/
 
 namespace ComputationalPaths
 

@@ -15,6 +15,18 @@ module decides when that relation is confluent.
 
 import ComputationalPaths.Path.Basic.Core
 
+/-!
+# Confluence of post-composition with a loop
+
+`PostComposes p q` says that `q` is `p` followed by a loop at the endpoint, with paths
+compared including their traces.
+
+* `postCompose_join`: two extensions by loops whose steps all start at the endpoint can be
+  joined.
+* `postCompose_confluentAt_iff`, `postCompose_confluent_iff`: the relation is confluent
+  exactly when the carrier has at most one element.
+-/
+
 namespace ComputationalPaths
 namespace Path
 

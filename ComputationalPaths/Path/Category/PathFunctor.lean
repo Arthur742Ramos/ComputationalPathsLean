@@ -27,6 +27,16 @@ a graph and prove that a map of edges extends to it in exactly one way.
 
 import ComputationalPaths.Path.Basic.Core
 
+/-!
+# Path functors between types, and free paths on a graph
+
+`PathFunctor A B` is a map of points with a map of paths preserving `refl`, `trans`
+and `symm`.  Examples are `ofFun` (using `congrArg`) and `eraseSteps`, and they
+compose by `comp`.  `FreePath` is the type of walks in a `Graph`; `FreePath.lift`
+extends a `GraphHom` to them, and `FreePath.lift_unique` says the extension is the
+only one respecting `nil` and `cons`.
+-/
+
 namespace ComputationalPaths
 
 open Path

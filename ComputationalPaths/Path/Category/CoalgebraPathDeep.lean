@@ -13,6 +13,17 @@
 
 import ComputationalPaths.Path.Basic
 
+/-!
+# Coalgebras and comonads on types
+
+- `FCoalgebra`, `CoalgHom` and `FinalCoalgebra` for an `EndoFunctor`; `lambek` shows that
+  the structure map of a given final coalgebra is invertible.
+- `streamFinal`: streams are a final coalgebra of `X ↦ A × X`; `stream_coinduction`:
+  bisimilar streams are equal.
+- `Comonad` with `comonad_extend_extend`, `ComonadCoalgebra` and `cofreeCoalgebra` (no
+  universal property is proved for it), and the example `streamComonad`.
+-/
+
 namespace ComputationalPaths
 namespace CoalgebraPathDeep
 

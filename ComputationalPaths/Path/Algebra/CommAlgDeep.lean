@@ -8,10 +8,24 @@ with `ℤⁿ` add and multiply ranks. `IdealStep` and `ModStep` list the laws, a
 composites are computational paths between generators and between ranks.
 
 Localization and Nakayama's lemma don't occur. `krullDim` and `idealHeight` are tables of
-the known values for ℤ, not computed from chains of prime ideals.
+the known values for the quotients and ideals of ℤ, not computed from chains of prime ideals.
 -/
 
 import ComputationalPaths.Path.Basic
+
+/-!
+# Arithmetic of ideal generators and ranks
+
+`PIdeal` wraps a natural number; `sum`, `prod` and `inter` are gcd, product and lcm.
+`FGMod` wraps a rank; `directSum` adds and `tensorZ` multiplies.
+
+- `IdealStep` and `ModStep` list arithmetic identities, turned into paths by
+  `IdealStep.toPath` and `ModStep.toPath`; the rest of the file composes them.
+- Concrete values: `sum_6_10_path`, `inter_6_10_path`, `coprime_sum_unit`.
+- `krullDim` and `idealHeight` are defined by case tables, not from prime chains.
+
+No ring ideals or modules of Mathlib are used.
+-/
 
 namespace ComputationalPaths.Path.Algebra.CommAlgDeep
 

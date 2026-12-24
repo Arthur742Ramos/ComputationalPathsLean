@@ -11,6 +11,16 @@ There is no product of matrices, no spectral decomposition and no resolvent.
 
 import ComputationalPaths.Path.Basic.Core
 
+/-!
+# 2×2 natural-number matrices and diagonal eigenvalues
+
+`NMat2` and `NVec2` are matrices and vectors over `Nat`.  The file proves laws of
+addition, scalar multiplication, `trace` and `mulVec`, each also wrapped as a
+`Path`.  `diag_isNEigenvalue_iff` says that the eigenvalues of `diagNMat a b`, in
+the sense of `isNEigenvalue`, are exactly `a` and `b`.  Nothing here is spectral
+theory of operators.
+-/
+
 namespace ComputationalPaths
 
 open Path

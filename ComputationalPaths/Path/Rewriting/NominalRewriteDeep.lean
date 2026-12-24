@@ -21,6 +21,19 @@
 
 import ComputationalPaths.Path.Basic
 
+/-!
+# Nominal terms and alpha-equivalence
+
+Terms `NomTerm` over atoms, permutations as lists of swaps, freshness and contexts.
+
+- `AlphaEq` is an equivalence relation (`AlphaEq.equivalence`), stable under permutations
+  (`AlphaEq.perm`) and preserving fresh names (`AlphaEq.fresh_iff`).
+- `substAtom_capture`: naive replacement of names does not respect `AlphaEq`.
+- Contexts: `plug_compose` and `perm_plug`.
+
+Variables are constants, and no unification or rewriting relation is defined.
+-/
+
 namespace ComputationalPaths.NominalRewriteDeep
 
 open ComputationalPaths

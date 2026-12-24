@@ -6,6 +6,20 @@ import ComputationalPaths.Path.Rewrite.KnuthBendix
 import ComputationalPaths.Path.Rewrite.SquierDeep
 import ComputationalPaths.Path.Rewrite.TraceCollapse
 import Batteries.Tactic.Alias
+
+/-!
+# Consequences of an assumed complete rewrite system
+
+`CompleteStepSystem a b` asks for normal forms and termination of `Path.Step`
+on the paths from `a` to `b`.  It has no instances when such a path exists
+(`CompleteStepSystem.false_of_path`), so results about such a system say nothing
+there.  No completion theorem is proved here.
+
+Independent of it: `hasFiniteCriticalPairs`,
+`knuthBendix_stepShapeRel_wellFounded` and `completion_critical_pairs_joinable`,
+which restate results from the imported files.
+-/
+
 namespace ComputationalPaths.Path.Rewriting
 
 open ComputationalPaths.Confluence

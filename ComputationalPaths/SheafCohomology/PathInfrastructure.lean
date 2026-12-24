@@ -18,7 +18,7 @@ sense of Grothendieck. The laws are given as computational paths.
   (`torsionFunctor_connecting_ne_zero`)
 
 Sheaf cohomology itself isn't constructed here, and `CechData` is only a homomorphism with square
-zero. `SheafCohomology/CechPaths.lean` is about Čech cochains.
+zero.
 
 ## References
 

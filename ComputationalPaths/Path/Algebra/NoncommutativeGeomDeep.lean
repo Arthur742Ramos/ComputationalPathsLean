@@ -34,6 +34,21 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.NoncommRing
 
+/-!
+# Definitions from noncommutative geometry, with elementary results
+
+Structures for C*-algebras (`CStarAlg`), `SpectralTriple`, `State`,
+`HochschildCochain`, `CyclicCochain`, `MoritaBimod`, `NCTorus`,
+`FredholmModule` and `KasparovMod`.  Laws that are fields of these structures are
+assumed; many declarations only compose them into computational paths.
+
+Among the results proved: `connesMetric` is symmetric and satisfies the triangle
+inequality, the Hochschild coboundary squares to zero (`hochschild_b2_eval`),
+`chernPairing_odd`, `nctorus_param_eq_one`, compactness of certain commutators,
+and the two-point examples `twoPoint_distance` and `twoPointFredholm`.  No index
+theorem, Kasparov product or spectral action is defined or proved.
+-/
+
 namespace ComputationalPaths
 namespace Path
 namespace Algebra

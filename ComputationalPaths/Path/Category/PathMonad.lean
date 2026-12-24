@@ -1,17 +1,16 @@
 /-
 # Free Path Monad
 
-The "free path" construction on a type `A` yields a monad whose underlying
-endofunctor sends `a : A` to the type of all paths starting at `a`.  In our
-framework, since `Path a b` records a propositional equality (`a = b` in
-`Prop`) plus a step trace, the monad structure is given by:
+Paths from a point, with the empty path as unit and concatenation as extension,
+written in the notation of a monad:
 
 - `pure a = refl a` (the empty path)
 - `extend p q = trans p q` (extend a path by a continuation)
 
-This file formalizes the free path monad, its Kleisli category, the monad
-laws proved via path equations, and characterizes path algebras as
-Eilenberg–Moore algebras.
+This file states the unit and associativity laws as path equations, wraps paths as
+Kleisli arrows, and defines transport algebras: actions of equalities on a type
+family.  No endofunctor or `Monad` instance is defined, and transport algebras are
+not proved to be Eilenberg–Moore algebras.
 
 ## Key Results
 
@@ -23,7 +22,7 @@ Eilenberg–Moore algebras.
 | `PathMonad.right_unit`         | Right unit law                                   |
 | `PathMonad.assoc`              | Associativity law                                |
 | `KleisliArrow`                 | Kleisli category of paths                        |
-| `TransportAlgebra`             | Eilenberg–Moore algebra for the path monad       |
+| `TransportAlgebra`             | Action of equalities on a type family            |
 
 ## References
 
@@ -33,6 +32,16 @@ Eilenberg–Moore algebras.
 
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Unit and composition of paths in monad notation
+
+`PathMonad.pure` is `Path.refl` and `PathMonad.extend` is `Path.trans`, so
+`left_unit`, `right_unit` and `assoc` are the unit and associativity laws of paths.
+`KleisliArrow` wraps a path.  `TransportAlgebra` is an action of equalities on a
+type family, with `canonical` and `constAlg` as examples and `AlgHom` as its maps.
+No endofunctor, `Monad` instance or Eilenberg–Moore comparison is constructed.
+-/
 
 namespace ComputationalPaths
 

@@ -11,6 +11,18 @@ so they are vacuous.
 import ComputationalPaths.Path.CompPath.WedgeFreeProductUniversal
 import ComputationalPaths.Path.Rewrite.RwEq
 
+/-!
+# Maps into and out of the fundamental group of a wedge
+
+`wedge_circle_inl` and `wedge_circle_inr` are the maps induced by the two
+inclusions, and they preserve multiplication.  `wedge_circle_wordLift` and
+`wedge_circle_wordLift_decode` assume `HasWedgeSVKDecodeBijective`, which cannot
+be satisfied, so they are vacuous.
+
+The types are arbitrary (no circle is used), and `π₁` here is a quotient of
+`Path` loops by `RwEq`, which has a single element.
+-/
+
 namespace ComputationalPaths.Path.CompPath.WedgeSVKCircleInstances
 
 universe u

@@ -7,6 +7,18 @@ Covering space theory via computational paths.
 import ComputationalPaths.Path.Homotopy.CoveringSpace
 import ComputationalPaths.Path.Rewrite.RwEq
 
+/-!
+# Lemmas on lifting paths to a total space
+
+Short consequences of `CoveringSpace` for an arbitrary type family `P`:
+
+- `proj_pathLift_rweq`: the projection of `pathLift` against the one-step path on the same
+  equality.
+- `fiberTransport_refl` and `fiberTransport_trans_step`.
+- `unique_path_lifting_endpoint_step`: two lifts from the same point, both projecting to
+  the one-step path, end at the same point of the fibre.
+-/
+
 namespace ComputationalPaths.Path.Homotopy.CoveringPaths
 
 open ComputationalPaths.Path

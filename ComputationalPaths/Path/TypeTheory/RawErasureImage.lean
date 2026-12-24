@@ -24,6 +24,18 @@ factorization theorem needs in order to be about a genuine target language.
 
 import ComputationalPaths.Path.TypeTheory.RawErasure
 
+/-!
+# The image of derivation erasure
+
+`FramedAt` describes the label-free programs whose atoms come from source definitional
+equalities and whose congruences come from source frames.
+
+* `erase_framedAt`, `framedAt_surjective`, `erase_image_eq_framedAt`: these are exactly the
+  programs obtained by `erase`.
+* `erase_congr_frame_induced`, `erase_atom_is_sound`: how `erase` acts on congruences and
+  atoms, by definition.
+-/
+
 namespace ComputationalPaths
 namespace Path
 namespace TypeTheory

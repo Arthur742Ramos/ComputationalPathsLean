@@ -2,11 +2,23 @@
 # Basic combinators for computational paths (congruence)
 
 Additional machinery that builds on the core path operations: congruence for
-unary and binary functions together with product, sum, sigma, and dependent
-function constructions.
+unary and binary functions together with product, sum, sigma, and function
+constructions.
 -/
 
 import ComputationalPaths.Path.Basic.Core
+
+/-!
+# Congruence of paths for binary functions, products, sums, Sigma types and functions
+
+- `mapLeft`, `mapRight` and `map2` apply a binary function to paths.
+- `prodMk`, `fst`, `snd`, `inlCongr`, `inrCongr`, `sigmaMk`, `sigmaFst` and
+  `sigmaSnd` build and take apart paths in products, sums and Sigma types.
+- `lamCongr` and `app` pass between pointwise paths and paths of functions;
+  `lamCongr` records no steps.
+- The lemmas say how these interact with `refl`, `trans`, `symm` and `transport`.
+  Those stated with `toEq` compare only the underlying equalities.
+-/
 
 namespace ComputationalPaths
 
