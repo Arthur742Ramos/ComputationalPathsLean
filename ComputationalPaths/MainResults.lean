@@ -130,6 +130,11 @@ main_result TwoComplex.exists_uses_iff uses [propext, Classical.choice, Quot.sou
 -- The second homotopy group is the kernel of the boundary, for every 2-complex.
 main_result TwoComplex.piTwoEquiv uses [propext, Classical.choice, Quot.sound]
 
+-- In a bicategory whose arrows have inverses, all uses of the groupoid laws between two base paths
+-- have the same 2-cell, and equal derivations have equal 2-cells.
+main_result TwoComplex.Reading.law_unique uses [propext, Classical.choice, Quot.sound]
+main_result TwoComplex.Reading.deriv_eq uses [propext, Classical.choice, Quot.sound]
+
 -- A criterion for asphericity: each cell has an edge of its own, which it meets once, or twice with
 -- a loop of infinite order between the two places.
 main_result TwoComplex.aspherical_of_private uses [propext, Classical.choice, Quot.sound]
@@ -246,6 +251,11 @@ main_result DependentPath.sphereWeight_surjective uses [propext, Classical.choic
 -- not equal are kept apart. No two cells may have the same sides.
 main_result DependentPath.TwoPath.toHom₂_surjective uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.derivEq_of_connected uses [propext, Classical.choice, Quot.sound]
+
+-- Equal derivations have connected terms, so in the same calculi the terms of two derivations are
+-- connected exactly when the derivations are equal.
+main_result DependentPath.connected_of_derivEq uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.connected_iff_derivEq uses [propext, Classical.choice, Quot.sound]
 
 -- The triangle rule for the pair of the two components gives the triangle for every term.
 main_result DependentPath.Connected.triangle uses [propext, Quot.sound]

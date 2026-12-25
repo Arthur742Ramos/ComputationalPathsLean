@@ -144,8 +144,14 @@ With it `DerivationsApart.lean` compares the calculus with the derivations over 
 (`Path/Homotopy/TwoComplex/`). Every closed path between two base paths has a derivation, which is
 determined by how often each cell is used at each place (`TwoPath.toHom₂`). If no two cells have the
 same sides, every derivation occurs (`TwoPath.toHom₂_surjective`). This is also for calculi without
-functions, universe and the rule for sets. Whether `TwoPath.toHom₂` is injective is open. It is not
-if the triangle rule has a term for every `h` (`toHom₂_not_injective`).
+functions, universe and the rule for sets. In every calculus of this kind equal derivations have
+connected terms (`connected_of_derivEq`). For this `PathCells.lean` has explicit terms for the
+groupoid laws, and `PathBicategory.lean` shows that the points of a type, their paths and the paths
+between these form a bicategory in which every arrow has an inverse. Such a bicategory respects
+the equality of derivations (`Path/Homotopy/TwoComplex/Coherence.lean`). So the open question,
+whether `TwoPath.toHom₂` is injective, asks if every closed path between two base paths is
+connected to the term of a derivation. The answer is no if the triangle rule has a term for every
+`h` (`toHom₂_not_injective`).
 
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport

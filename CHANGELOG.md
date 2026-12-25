@@ -36,8 +36,14 @@ it are in [`ERRATA.md`](ERRATA.md).
   model, in abelian groups with a differential (`Derivable.chain`).
 - The calculus without functions and universe keeps apart the derivations over a 2-complex that
   are not equal, if no two cells have the same sides (`TwoPath.toHom₂_surjective`,
-  `derivEq_of_connected`). Every derivation has a term there (`derivTerm`). The proof is a model with coefficients that follow the loops of the
-  base (`Derivable.coef`).
+  `derivEq_of_connected`). Every derivation has a term there (`derivTerm`). The proof is a model
+  with coefficients that follow the loops of the base (`Derivable.coef`).
+- Conversely, equal derivations have connected terms, in every calculus of this kind
+  (`connected_of_derivEq`). The points, paths and paths between paths of a type form a bicategory
+  whose arrows have inverses (`ComputationalPaths.Path.TypeTheory.DependentPath.PathBicategory`).
+  In every such bicategory all uses of the groupoid laws between two base paths have the same
+  2-cell (`TwoComplex.Reading.law_unique`), and equal derivations have equal 2-cells
+  (`TwoComplex.Reading.deriv_eq`).
 - The points of a family need not form a set in that calculus. Over the disc, whose closed loops
   are all trivial, a family with one given point has a different loop at it for each integer
   (`disc_family_loops`).

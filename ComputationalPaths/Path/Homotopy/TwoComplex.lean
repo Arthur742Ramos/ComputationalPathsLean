@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Homotopy.TwoComplex.Aspherical
+import ComputationalPaths.Path.Homotopy.TwoComplex.Coherence
 import ComputationalPaths.Path.Homotopy.TwoComplex.Counts
 import ComputationalPaths.Path.Homotopy.TwoComplex.Derivation
 import ComputationalPaths.Path.Homotopy.TwoComplex.Disc
@@ -18,6 +19,8 @@ A 2-complex presents a groupoid by edges and cells.  This folder studies the der
 identify two base paths, up to the laws of a 2-groupoid.
 
 * `Derivation`: 2-complexes, derivations and their equality.
+* `Coherence`: derivations in a bicategory whose arrows have inverses.  Equal derivations have the
+  same 2-cell, and so do all uses of the groupoid laws between two base paths.
 * `Words`: base paths with given ends are words in a free group.
 * `Counts`: how often a derivation uses each cell at each place, and the boundary of a count.
 * `Disc`: the group of discs at a vertex, the free crossed module of the presentation.

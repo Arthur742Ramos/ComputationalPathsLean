@@ -209,7 +209,7 @@ theorem Connected.ap_refl (hu : Δ.Has u Y) :
   rwa [Exp.wk_inst₂] at this
 
 /-- The laws of `Tm.ap` in the world where the path is a variable. -/
-private theorem over_ap (hb : Δ.Has b T) (hq : (Δ.path hb).Has q
+theorem World.Has.ap_over (hb : Δ.Has b T) (hq : (Δ.path hb).Has q
     (.id (Y.subst (Hom.back hb).sub) u v)) :
     (Δ.path hb).Has (Tm.ap (X.subst (Hom.back hb).sub) (k.subst (lift (Hom.back hb).sub)) u v q)
       (.id (X.subst (Hom.back hb).sub) ((k.subst (lift (Hom.back hb).sub)).subst (inst u))
@@ -228,7 +228,7 @@ theorem Connected.ap_congr (e : Connected R Δ.ctx (.id Y u v) q q') :
   have h₂ := Hom.end_ok hq
   rw [← Hom.subst_back _ hq] at h₂
   simp only [Exp.subst] at h₁ h₂
-  have := along hr hq (over_ap hX hk hq h₁) (over_ap hX hk hq h₂) (by
+  have := along hr hq (World.Has.ap_over hX hk hq h₁) (World.Has.ap_over hX hk hq h₂) (by
     simp only [Tm.ap_subst, Exp.subst, inst_subst₁, back_inst₂, back_inst₂_lift, inst₂_one]
     exact self (.ap₁ hX hk hq))
   simpa only [Tm.ap_subst, Exp.subst, inst_subst₁, back_inst₂, back_inst₂_lift, inst₂_one]
@@ -245,8 +245,8 @@ theorem Connected.ap_trans (hq : Δ.Has q (.id Y u v)) (hq' : Δ.Has q' (.id Y v
   have h₂ := Hom.path_ok hv
   simp only [← Hom.subst_back _ hv] at h₂
   simp only [Exp.subst] at h₁
-  have := along hq' hv (over_ap hX hk hv (h₁.trans₂ h₂))
-    ((over_ap hX hk hv h₁).trans₂ (over_ap hX hk hv h₂)) (by
+  have := along hq' hv (World.Has.ap_over hX hk hv (h₁.trans₂ h₂))
+    ((World.Has.ap_over hX hk hv h₁).trans₂ (World.Has.ap_over hX hk hv h₂)) (by
     simp only [Tm.ap_subst, Tm.trans_subst, Exp.subst, inst_subst₁, back_inst₂, back_inst₂_lift,
       inst₂_one, inst₂_zero]
     have hp := World.Has.ap₁ hX hk hq
@@ -263,7 +263,8 @@ theorem Connected.ap_symm (hq : Δ.Has q (.id Y u v)) :
   have hu := hq.regular.2.id_inv.2.1
   have h₂ := Hom.path_ok hu
   simp only [← Hom.subst_back _ hu] at h₂
-  have := along hq hu (over_ap hX hk hu h₂.symm₂) (over_ap hX hk hu h₂).symm₂ (by
+  have := along hq hu (World.Has.ap_over hX hk hu h₂.symm₂)
+    (World.Has.ap_over hX hk hu h₂).symm₂ (by
     simp only [Tm.ap_subst, Tm.symm_subst, Exp.subst, inst_subst₁, back_inst₂, back_inst₂_lift,
       inst₂_one, inst₂_zero]
     exact ((ap_congr hX hk (.symm_refl₂ hu)).then (.ap_refl hX hk hu)).then

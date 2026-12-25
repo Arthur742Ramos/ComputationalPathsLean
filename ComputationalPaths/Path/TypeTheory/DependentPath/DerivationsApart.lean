@@ -5,6 +5,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Homotopy.TwoComplex.Surfaces
 import ComputationalPaths.Path.TypeTheory.DependentPath.CoefficientSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.LawTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathsBetweenPaths
 import Mathlib.Algebra.GroupWithZero.Action.Prod
 
@@ -34,7 +35,7 @@ connected, so there nothing like this holds.
 
 It is not proved here that `toHom₂` is injective, that is, that the cells generate all closed
 paths between paths.  This would be false for `Families.TriangleAll` (`TriangleLoops.lean`).
-In particular it is not proved that equal derivations have connected terms.
+`DerivationsCoherent.lean` shows that equal derivations have connected terms.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -250,9 +251,6 @@ theorem weight_eq (hS : S.Basic) (hW : W.Respects R)
 
 /-! ### The weights of the path operations -/
 
-/-- The type of the paths between two vertices. -/
-abbrev pathTy (S : Families.{u} G) (v w : G.Vertex) : Ty S := .id .base (.vertex v) (.vertex w)
-
 private theorem wk_wk_zero (a : Tm S) (γ : Pts H) (x y : Chain.Val K) :
     (eval W a.wk.wk).ch γ (Chain.push x (Chain.push y 0)) = 0 :=
   ((wk_tm W a.wk).ch _ _).trans (((wk_tm W a).ch _ _).trans (map_zero _))
@@ -463,12 +461,11 @@ end TwoPath
 /-! ## Every derivation occurs -/
 
 /-- **The term of a derivation.**  A cell becomes a relation of the calculus, and the operations on
-derivations become the path operations.  A use of a groupoid law becomes some path that the rules
-of the calculus give without relations. -/
+derivations become the path operations.  A use of the groupoid laws becomes the term of some use
+of them (`lawTerm`). -/
 noncomputable def derivTerm (S : Families.{u} X.graph) :
     ∀ {a b : X.graph.Vertex} {p q : BasePath X.graph a b}, Deriv X p q → Tm S
-  | _, _, _, _, .law k =>
-      (connected_of_baseEqR (S := S) (R := .none X.graph) .nil (.law k)).choose
+  | _, _, _, _, .law k => lawTerm S (.ofBaseEq k)
   | _, _, _, _, .cell c => .rel (X.left c) (X.right c)
   | a, b, p, q, .symm d => .symm (Coef.pathTy S a b) (quote S q) (quote S p) (derivTerm S d)
   | a, b, p, r, .trans (q := q) d d' =>
@@ -495,9 +492,7 @@ theorem derivTerm_isPath {a b : X.graph.Vertex} {p q : BasePath X.graph a b} (d 
   have hq {a b} (p : BasePath X.graph a b) := Derivable.quote (S := S) (R := X.rel) .nil p
   have hI (a b) := Derivable.id hb (hv a) (hv b)
   induction d with
-  | law k =>
-      exact (connected_of_baseEqR (S := S) (R := .none X.graph) .nil (.law k)).choose_spec.mono
-        fun _ _ _ _ k => k.elim
+  | law k => exact lawTerm_ok _
   | cell c => exact .rel .nil ⟨c, rfl, rfl⟩
   | symm d ih => exact .symm .nil (hI _ _) (hq _) (hq _) ih
   | trans d d' ih ih' => exact .trans .nil (hI _ _) (hq _) (hq _) (hq _) ih ih'
@@ -530,7 +525,7 @@ theorem weight_derivTerm (hX : ∀ ⦃a b⦄ (c c' : X.Cell a b), X.left c = X.l
     (Coef.weight (placeData X v) (derivTerm S d)).1 = shift (conn h) (TwoComplex.uses d) := by
   induction d with
   | law k =>
-      have := (connected_of_baseEqR (S := S) (R := .none X.graph) .nil (.law k)).choose_spec.small
+      have := (lawTerm_ok (S := S) (R := .none X.graph) (.ofBaseEq k)).small
         (W := placeData X v)
         (N := (AddMonoidHom.fst (X.Chain X.Cell v) (X.Chain X.graph.Edge v)).ker)
         (fun g k (hk : k.1 = 0) => show shift g k.1 = 0 by rw [hk, map_zero])

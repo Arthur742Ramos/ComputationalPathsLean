@@ -70,6 +70,7 @@ classical in topology. No condition on the complex is needed.
 | Two derivations of `p = q` are equal exactly when they use each cell equally often at each place | [`derivEq_iff_uses`](ComputationalPaths/Path/Homotopy/TwoComplex/Exact.lean) |
 | A count of cells comes from a derivation of `p = q` exactly when its boundary is the difference of the edge counts of `p` and `q` | [`exists_uses_iff`](ComputationalPaths/Path/Homotopy/TwoComplex/Exact.lean) |
 | So the second homotopy group, the derivations of `refl = refl`, is the kernel of the boundary | [`piTwoEquiv`](ComputationalPaths/Path/Homotopy/TwoComplex/Exact.lean) |
+| All uses of the groupoid laws between two base paths have the same 2-cell in a bicategory whose arrows have inverses, and equal derivations have equal 2-cells | [`Reading.law_unique`, `Reading.deriv_eq`](ComputationalPaths/Path/Homotopy/TwoComplex/Coherence.lean) |
 | A criterion for any two derivations of an equality to be equal: each cell has an edge of its own, met once, or twice with a loop of infinite order between | [`aspherical_of_private`](ComputationalPaths/Path/Homotopy/TwoComplex/Aspherical.lean) |
 | In the usual presentation of a compact surface any two derivations of an equality are equal, except for the sphere and the projective plane | [`surface_aspherical_iff`](ComputationalPaths/Path/Homotopy/TwoComplex/Surfaces.lean) |
 | For the presentations of the sphere and the projective plane the second homotopy group is `ℤ` | [`spherePiTwo`, `projectivePlanePiTwo`](ComputationalPaths/Path/Homotopy/TwoComplex/Surfaces.lean) |
@@ -113,6 +114,7 @@ has codes for families, identity types, and pairs and functions of these, but no
 | The sphere, one vertex with one relation, has only trivial closed loops and at least one path between paths for each integer | [`sphereWeight_surjective`](ComputationalPaths/Path/TypeTheory/DependentPath/PathsBetweenPaths.lean) |
 | Without functions and universe, the calculus keeps apart all derivations over a 2-complex that are not equal, if no two cells have the same sides: each closed path between paths has a derivation, and every derivation occurs | [`TwoPath.toHom₂_surjective`](ComputationalPaths/Path/TypeTheory/DependentPath/DerivationsApart.lean) |
 | The triangle rule for the pair `(x, y)` alone gives the triangle for every term in `x` and `y` | [`Connected.triangle`](ComputationalPaths/Path/TypeTheory/DependentPath/TriangleAll.lean) |
+| Equal derivations over a 2-complex have connected terms, in every calculus of this kind | [`connected_of_derivEq`](ComputationalPaths/Path/TypeTheory/DependentPath/DerivationsCoherent.lean) |
 | With a separate rule for every term there would be infinitely many closed paths from `refl v` to itself at each vertex, even without relations | [`infinite_twoPath`](ComputationalPaths/Path/TypeTheory/DependentPath/TriangleLoops.lean) |
 
 **Higher structure.**
