@@ -12,16 +12,18 @@ import Mathlib.GroupTheory.Torsion
 /-!
 # The path category of torsion groupoids
 
-A groupoid is *torsion* if every loop in it has finite order.  The small torsion groupoids and the
-functors between them form a path category in the sense of `PathCategory.lean`: the fibrations are
-the isofibrations, the weak equivalences are the equivalences of groupoids, and the paths in `A`
-are the arrows of `A` (`TorsionGroupoid.pathObject`).
+A groupoid is *torsion* if every loop in it has finite order, and *abelian* if loops at the same
+object commute.  The small groupoids with both properties, for short the torsion groupoids
+(`TorsionGroupoid`), and the functors between them form a path category in the sense of
+`PathCategory.lean`: the fibrations are the isofibrations, the weak equivalences are the
+equivalences of groupoids, and the paths in `A` are the arrows of `A`
+(`TorsionGroupoid.pathObject`).
 
 This is the groupoid model of Hofmann and Streicher, with a condition on the loops.  The condition
 passes to products, to pullbacks and to the groupoid of arrows, because these have faithful
-functors to products of torsion groupoids (`Torsion.of_faithful`).  It does not pass to groupoids
-of functors: a sequence of loops of finite orders can have infinite order.  `WeakExponential.lean`
-uses this.
+functors to products of torsion groupoids (`Torsion.of_faithful`, `Abelian.of_faithful`).  It does
+not pass to groupoids of functors: a sequence of loops of finite orders can have infinite order.
+`WeakExponential.lean` and `AllExponentials.lean` use this.
 -/
 
 namespace ComputationalPaths.PathCategories
@@ -35,6 +37,10 @@ universe v u v₁ u₁ v₂ u₂ v₃ u₃
 /-- A groupoid is *torsion* if every loop in it has finite order. -/
 def Torsion (T : Type u) [Groupoid.{v} T] : Prop :=
   ∀ (x : T) (f : End x), IsOfFinOrder f
+
+/-- A groupoid is *abelian* if any two loops at the same object commute. -/
+def Abelian (T : Type u) [Groupoid.{v} T] : Prop :=
+  ∀ (x : T) (f g : End x), f * g = g * f
 
 section Closure
 
@@ -66,6 +72,24 @@ theorem Torsion.singleObj {K : Type*} [Group K] (h : ∀ k : K, IsOfFinOrder k) 
 /-- A set, as a groupoid, is torsion. -/
 theorem Torsion.discrete (X : Type*) : Torsion (Discrete X) := fun _ _ =>
   isOfFinOrder_iff_pow_eq_one.2 ⟨1, one_pos, Subsingleton.elim (α := _ ⟶ _) _ _⟩
+
+/-- A groupoid with a faithful functor to an abelian groupoid is abelian. -/
+theorem Abelian.of_faithful (hT : Abelian T') (F : T ⥤ T') [F.Faithful] : Abelian T :=
+  fun x f g => F.map_injective
+    ((map_mul (F.mapEnd x) f g).trans ((hT _ _ _).trans (map_mul (F.mapEnd x) g f).symm))
+
+/-- The product of two abelian groupoids is abelian. -/
+theorem Abelian.prod (hT : Abelian T) (hT' : Abelian T') : Abelian (T × T') := by
+  rintro ⟨x, y⟩ f g
+  exact Prod.ext (hT x f.1 g.1) (hT' y f.2 g.2)
+
+/-- The groupoid with one object and the loops `K` is abelian if `K` is. -/
+theorem Abelian.singleObj (K : Type*) [CommGroup K] : Abelian (SingleObj K) :=
+  fun _ (f g : K) => mul_comm f g
+
+/-- A set, as a groupoid, is abelian. -/
+theorem Abelian.discrete (X : Type*) : Abelian (Discrete X) := fun _ _ _ =>
+  Subsingleton.elim (α := _ ⟶ _) _ _
 
 end Closure
 
@@ -217,7 +241,7 @@ end Isofibrations
 
 /-! ## The path category -/
 
-/-- The small torsion groupoids. -/
+/-- The small groupoids whose loops have finite order and commute at each object. -/
 structure TorsionGroupoid : Type 1 where
   /-- The underlying type. -/
   of : Type
@@ -225,6 +249,8 @@ structure TorsionGroupoid : Type 1 where
   [str : Groupoid.{0} of]
   /-- Every loop has finite order. -/
   torsion : Torsion of
+  /-- Loops at the same object commute. -/
+  comm : Abelian of
 
 attribute [instance] TorsionGroupoid.str
 
@@ -237,10 +263,11 @@ instance : Category TorsionGroupoid where
   comp F G := F ⋙ G
 
 /-- The groupoid with one object and one arrow. -/
-def point : TorsionGroupoid := ⟨Discrete PUnit, .discrete _⟩
+def point : TorsionGroupoid := ⟨Discrete PUnit, .discrete _, .discrete _⟩
 
 /-- The product. -/
-def prod (A B : TorsionGroupoid) : TorsionGroupoid := ⟨A.of × B.of, A.torsion.prod B.torsion⟩
+def prod (A B : TorsionGroupoid) : TorsionGroupoid :=
+  ⟨A.of × B.of, A.torsion.prod B.torsion, A.comm.prod B.comm⟩
 
 /-- The point is terminal, and the products are products. -/
 instance : CartesianMonoidalCategory TorsionGroupoid :=
@@ -270,7 +297,8 @@ theorem lift_eq (F : A ⟶ B) (G : A ⟶ D) : lift F G = Functor.prod' F G := rf
 def pullback (F : A ⟶ D) (G : B ⟶ D) : TorsionGroupoid :=
   haveI : (Functor.prod' (Pb.π₁ F G) (Pb.π₂ F G)).Faithful :=
     ⟨fun e => Subtype.ext (Prod.ext (congrArg Prod.fst e) (congrArg Prod.snd e))⟩
-  ⟨Pb F G, (A.torsion.prod B.torsion).of_faithful (Functor.prod' (Pb.π₁ F G) (Pb.π₂ F G))⟩
+  ⟨Pb F G, (A.torsion.prod B.torsion).of_faithful (Functor.prod' (Pb.π₁ F G) (Pb.π₂ F G)),
+    (A.comm.prod B.comm).of_faithful (Functor.prod' (Pb.π₁ F G) (Pb.π₂ F G))⟩
 
 /-- The strict pullback is a pullback. -/
 theorem isPullback (F : A ⟶ D) (G : B ⟶ D) :
@@ -284,7 +312,8 @@ noncomputable def arrows (A : TorsionGroupoid) : TorsionGroupoid :=
   haveI : (Functor.prod' (Arrow.leftFunc (C := A.of)) Arrow.rightFunc).Faithful :=
     ⟨fun e => Arrow.hom_ext _ _ (congrArg Prod.fst e) (congrArg Prod.snd e)⟩
   ⟨Arrow A.of, (A.torsion.prod A.torsion).of_faithful
-    (Functor.prod' (Arrow.leftFunc (C := A.of)) Arrow.rightFunc)⟩
+      (Functor.prod' (Arrow.leftFunc (C := A.of)) Arrow.rightFunc),
+    (A.comm.prod A.comm).of_faithful (Functor.prod' (Arrow.leftFunc (C := A.of)) Arrow.rightFunc)⟩
 
 /-- An isomorphism of torsion groupoids is an acyclic isofibration. -/
 theorem iso_acyclic (F : A ⟶ B) [IsIso F] : IsoFib F ∧ Functor.IsEquivalence F := by

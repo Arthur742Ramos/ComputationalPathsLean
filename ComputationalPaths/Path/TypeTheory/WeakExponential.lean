@@ -30,8 +30,9 @@ homotopic values are homotopic by a better homotopy: divide the sequence by its 
 object in each component.  The quotient measures the difference of two loops, so it has finite
 order.
 
-This is about one function space in one path category.  In a calculus with all function types the
-answer is different: see `DependentPath/ValueRuleEnough.lean`.
+In this path category every two objects have an ordinary homotopy exponential
+(`AllExponentials.lean`).  In a calculus with dependent functions in all contexts the answer is
+different: see `DependentPath/ValueRuleEnough.lean`.
 -/
 
 namespace ComputationalPaths.PathCategories
@@ -173,14 +174,14 @@ theorem Roots.unbounded (n : ℕ) (hn : 0 < n) : ∃ a : Roots, a ^ n ≠ 1 := b
 
 /-- The loops of the example: the roots of unity. -/
 def loops : TorsionGroupoid :=
-  ⟨SingleObj Roots, .singleObj fun k => Submonoid.isOfFinOrder_coe.1 k.2⟩
+  ⟨SingleObj Roots, .singleObj fun k => Submonoid.isOfFinOrder_coe.1 k.2, .singleObj _⟩
 
 /-- The natural numbers, with only trivial arrows. -/
-def numbers : TorsionGroupoid := ⟨Discrete ℕ, .discrete _⟩
+def numbers : TorsionGroupoid := ⟨Discrete ℕ, .discrete _, .discrete _⟩
 
 /-- The function space: the sequences of roots of unity with a common finite order. -/
 def sequences : TorsionGroupoid :=
-  ⟨SingleObj (Bounded Roots), .singleObj fun k => Submonoid.isOfFinOrder_coe.1 k.2⟩
+  ⟨SingleObj (Bounded Roots), .singleObj fun k => Submonoid.isOfFinOrder_coe.1 k.2, .singleObj _⟩
 
 /-- The value of a sequence at a number. -/
 def value : sequences ⊗ numbers ⟶ loops := eval Roots
