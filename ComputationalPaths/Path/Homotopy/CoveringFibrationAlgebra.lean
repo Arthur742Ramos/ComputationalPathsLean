@@ -82,6 +82,14 @@ noncomputable def fiberActionGroupAction {P : A → Type u} (a : A) :
       fiberAction (P := P) (a := a) (LoopQuot.comp g h) x := by
   simp [fiberAction_comp]
 
+/-- Every class of raw loops acts as the identity on the fiber, because the end points of a loop
+are equal and transport depends only on that equality.  A loop that acts nontrivially needs a
+covering of a graph, such as `circleDoubleCover` in `CoveringDeep.lean`. -/
+theorem fiberAction_eq_self {P : A → Type u} {a : A} (g : LoopQuot A a) (x : P a) :
+    fiberAction (P := P) (a := a) g x = x := by
+  induction g using Quot.ind with
+  | _ l => rfl
+
 /-! ## Inverse and Cancellation Laws -/
 
 /-- Action of an inverse loop cancels the action. -/

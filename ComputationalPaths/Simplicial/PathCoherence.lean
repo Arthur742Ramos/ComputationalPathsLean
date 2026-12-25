@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Homotopy.KanComplex
+import ComputationalPaths.Path.Homotopy.NerveRealization
 import ComputationalPaths.Path.Rewrite.RwEq
 
 /-!
@@ -13,7 +14,8 @@ import ComputationalPaths.Path.Rewrite.RwEq
 degeneracies), and `mapPath` is `congrArg` followed by `refl`.  `mapHornFiller`
 sends a filler of a horn to a filler of the image horn, so Kan fillers on the source
 fill the horns that come from the source (`fillMappedHorn`,
-`fillMappedInnerHorn`).  This does not show that the target is a Kan complex.
+`fillMappedInnerHorn`).  The target need not be a Kan complex: `exists_kan_source_not_kan_target`
+maps the nerve of a group to the 1-simplex, which has a horn without a filler.
 -/
 
 namespace ComputationalPaths
@@ -219,6 +221,37 @@ noncomputable def ofKan (kan : KanFillerProperty S) : ImageInnerKanCondition F :
   (ImageKanCondition.ofKan F kan).toInner
 
 end ImageInnerKanCondition
+
+/-! ## The target need not be a Kan complex -/
+
+open Path.Homotopy.NerveRealization
+
+/-- The 1-simplex is not a Kan complex: its edge from `0` to `1` has no inverse. -/
+theorem stdSimplex_one_not_kan : ¬ Nonempty (KanFillerProperty (stdSimplex 1)) := by
+  rintro ⟨K⟩
+  obtain ⟨g, _⟩ := exists_inverse_of_kan (ordinal 1) K (a := (0 : Fin 2)) (b := (1 : Fin 2))
+    (PLift.up (by decide : (0 : Fin 2) ≤ 1))
+  have h : (1 : Fin 2) ≤ 0 := PLift.down g
+  exact absurd h (by decide)
+
+/-- The constant functor from the group with two elements to the vertex `0` of the 1-simplex. -/
+def signToVertex : SmallFunctor signGroupoid.toSmallCatData (ordinal 1) where
+  obj := fun _ => (0 : Fin 2)
+  map := fun _ => PLift.up (Nat.le_refl (0 : Fin 2).val)
+  map_id := fun _ => rfl
+  map_comp := fun _ _ => rfl
+
+/-- There is a map from a Kan complex to a simplicial set that is not a Kan complex.  So the
+fillers for the images of horns (`ImageKanCondition.ofKan`) don't extend to all horns of the
+target. -/
+theorem exists_kan_source_not_kan_target :
+    ∃ S T : SSetData.{0}, Nonempty (PathPreservingSSetMap S T) ∧
+      Nonempty (KanFillerProperty S) ∧ ¬ Nonempty (KanFillerProperty T) :=
+  ⟨nerve signGroupoid.toSmallCatData, stdSimplex 1,
+    ⟨{ map := signToVertex.nerveMap.map
+       map_face := signToVertex.nerveMap.map_face
+       map_degen := signToVertex.nerveMap.map_degen }⟩,
+    ⟨groupoidKan signGroupoid⟩, stdSimplex_one_not_kan⟩
 
 end PathCoherence
 end Simplicial

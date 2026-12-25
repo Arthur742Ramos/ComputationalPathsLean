@@ -6,6 +6,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 import ComputationalPaths.Path.CoherenceDerived
 import ComputationalPaths.Path.TwoCategory
 import ComputationalPaths.Path.OmegaGroupoid.GroupoidProofs
+import ComputationalPaths.Path.OmegaGroupoid.PalomarStatement
 
 /-!
 # Higher Coherence Derived Properties
@@ -16,6 +17,7 @@ higher coherence results for the computational path 2-category.
 ## Key Results
 
 - `k4_pentagon_commutes`: a 3-cell between the two routes around the pentagon K₄
+- `k4_routes_ne`: the two routes are different derivations, with two and three steps
 - `double_pentagon`: a 3-cell between two routes of K₅ made of two pentagons and one
   naturality square
 - `k5_routes_equal`: a 3-cell between the shortest and the longest route of K₅
@@ -104,6 +106,15 @@ noncomputable def k4_pentagon_commutes (p : Path a b) (q : Path b c) (r : Path c
 theorem k4_routes_equal (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     Nonempty (OmegaGroupoid.RwEq₃ (k4_route_short p q r s) (k4_route_long p q r s)) :=
   ⟨k4_pentagon_commutes p q r s⟩
+
+/-- The two routes are different derivations: one has two rewrite steps and the other has three.
+So the 3-cell of `k4_pentagon_commutes` does not follow from an equality. -/
+theorem k4_routes_ne (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
+    k4_route_short p q r s ≠ k4_route_long p q r s := by
+  intro h
+  have h' := _root_.congrArg PalomarOmegaGroupoid.rwEqStepCount h
+  change 2 = 3 at h'
+  exact absurd h' (by decide)
 
 /-! ## Associahedron Relations (K₅)
 

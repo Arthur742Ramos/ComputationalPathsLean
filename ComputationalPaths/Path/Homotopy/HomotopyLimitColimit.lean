@@ -110,6 +110,20 @@ noncomputable def homotopyLimitConeEquiv {X : Type x} {f : A → C} {g : B → C
     (CompPath.Pullback.coneEquiv (A := A) (B := B) (C := C) (f := f) (g := g) X)
     (HomotopyCone.pullbackConeEquiv (A := A) (B := B) (C := C) (f := f) (g := g) (X := X))
 
+/-- The homotopy limit of `1 → C ← 1` at one point is the type of raw paths from the point to
+itself, and it has more than one element: the reflexive path differs from the path with one
+step. -/
+theorem homotopyLimit_point_not_subsingleton (c : C) :
+    ¬ Subsingleton (HomotopyLimit (A := PUnit.{u + 1}) (B := PUnit.{u + 1}) (C := C)
+      (fun _ => c) (fun _ => c)) := by
+  intro h
+  have h₁ := h.allEq
+    (CompPath.Pullback.mk PUnit.unit PUnit.unit (Path.refl c))
+    (CompPath.Pullback.mk PUnit.unit PUnit.unit (Path.stepChain (rfl : c = c)))
+  have h₂ := _root_.congrArg (fun z => (CompPath.Pullback.comm z).steps.length) h₁
+  have h₃ : (Path.refl c).steps.length = (Path.stepChain (rfl : c = c)).steps.length := h₂
+  exact Nat.zero_ne_one h₃
+
 end HomotopyLimit
 
 /-! ## Homotopy colimits (pushouts) -/
@@ -202,6 +216,24 @@ theorem homotopyColimitDesc_coconeMap {X : Type x} {f : C → A} {g : C → B}
   funext x
   refine Quot.inductionOn x (fun s => ?_)
   cases s <;> rfl
+
+/-- The homotopy colimit of `1 ← C → 1` has one point if `C` is inhabited.  For `C = Bool` the
+homotopy pushout of spaces is a circle, and this quotient type has no trace of its loop.  Loops
+of pushouts are treated through path expressions in `PushoutPaths.lean`. -/
+theorem homotopyColimit_point_subsingleton (c : C) :
+    Subsingleton (HomotopyColimit (A := PUnit.{u + 1}) (B := PUnit.{u + 1}) (C := C)
+      (fun _ => PUnit.unit) (fun _ => PUnit.unit)) := by
+  have h : ∀ z : HomotopyColimit (A := PUnit.{u + 1}) (B := PUnit.{u + 1}) (C := C)
+      (fun _ => PUnit.unit) (fun _ => PUnit.unit),
+      z = PushoutCompPath.inl PUnit.unit := by
+    intro z
+    refine Quot.inductionOn z (fun s => ?_)
+    cases s with
+    | inl _ => rfl
+    | inr _ =>
+      exact (PushoutCompPath.glue (A := PUnit.{u + 1}) (B := PUnit.{u + 1}) (C := C)
+        (f := fun _ => PUnit.unit) (g := fun _ => PUnit.unit) c).toEq.symm
+  exact ⟨fun x y => (h x).trans (h y).symm⟩
 
 end HomotopyColimit
 

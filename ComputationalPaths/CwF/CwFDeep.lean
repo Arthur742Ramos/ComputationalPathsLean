@@ -148,6 +148,12 @@ noncomputable def typeFamilies : CategoryWithFamilies.{u + 1, u, u + 1, u} where
   pair_unique := fun {_ _ A} σ τ h k =>
     sigma_fun_ext (A := A) (fun δ => (σ δ).2) (fun δ => (τ δ).2) h k
 
+/-- The family of empty types has no term over the empty context, so not every type of
+`typeFamilies` has a term. -/
+theorem no_term_of_empty : ¬ Nonempty (Tm PUnit.{u + 1} (fun _ => PEmpty.{u + 1})) := by
+  rintro ⟨t⟩
+  exact PEmpty.elim (t PUnit.unit)
+
 /-! ## Identity type former from computational paths -/
 
 /-- The identity type of two terms: the paths between them. -/
@@ -157,6 +163,15 @@ noncomputable def IdTy {Γ : Ctx} {A : Ty Γ} (a b : Tm Γ A) : Ty Γ :=
 /-- The reflexivity term. -/
 noncomputable def idRefl {Γ : Ctx} {A : Ty Γ} (a : Tm Γ A) : Tm Γ (IdTy a a) :=
   fun γ => Path.refl (a γ)
+
+/-- An identity type can have different terms, so uniqueness of identity proofs fails for this
+interpretation: the path with one step differs from the reflexive path. -/
+theorem exists_ne_idRefl {Γ : Ctx} {A : Ty Γ} (a : Tm Γ A) (γ₀ : Γ) :
+    ∃ t : Tm Γ (IdTy a a), t ≠ idRefl a := by
+  refine ⟨fun γ => Path.stepChain (rfl : a γ = a γ), fun h => ?_⟩
+  have h' : (Path.stepChain (rfl : a γ₀ = a γ₀)).steps = (Path.refl (a γ₀)).steps :=
+    _root_.congrArg (fun t : Tm Γ (IdTy a a) => Path.steps (t γ₀)) h
+  exact List.cons_ne_nil _ _ h'
 
 theorem id_subst {Γ Δ : Ctx} {A : Ty Γ} (a b : Tm Γ A) (σ : Sub Δ Γ) :
     tySub (IdTy a b) σ = IdTy (tmSub a σ) (tmSub b σ) := rfl

@@ -66,6 +66,30 @@ theorem identity_right_inv {a b : A} (p : Path a b) :
     Rw (Path.trans p (Path.symm p)) (Path.refl a) :=
   (WeakGroupoid.identity A).right_inv p
 
+/-- The right inverse law is an equality of raw paths only for a path without steps. -/
+theorem trans_symm_eq_refl_iff {a b : A} (p : Path a b) :
+    Path.trans p (Path.symm p) = Path.refl a ↔ p.steps = [] := by
+  constructor
+  · intro h
+    have h₀ := _root_.congrArg Path.steps h
+    have h₁ : p.steps ++ p.steps.reverse.map ComputationalPaths.Step.symm = [] := h₀
+    exact (List.append_eq_nil_iff.mp h₁).1
+  · intro h
+    cases p with
+    | mk steps proof =>
+      cases proof
+      change steps = [] at h
+      subst h
+      rfl
+
+/-- So the identity weak groupoid is not strict: the path with one step from `a` to `a` and its
+inverse don't compose to the reflexive path. -/
+theorem trans_symm_ne_refl (a : A) :
+    Path.trans (Path.stepChain (rfl : a = a)) (Path.symm (Path.stepChain rfl)) ≠ Path.refl a := by
+  intro h
+  have h' := (trans_symm_eq_refl_iff _).mp h
+  exact List.cons_ne_nil _ _ h'
+
 /-- Double inverse in the weak groupoid. -/
 theorem identity_inv_inv {a b : A} (p : Path a b) :
     (WeakGroupoid.identity A).inv ((WeakGroupoid.identity A).inv p) =

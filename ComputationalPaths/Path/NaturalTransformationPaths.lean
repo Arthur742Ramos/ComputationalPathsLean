@@ -16,6 +16,7 @@ these operations into the functor category structure.
 ## Key Results
 
 - `FundamentalGroupoidNatTrans`: natural transformations between functors.
+- `FundamentalGroupoidNatTrans.nonempty_iff`: one exists exactly if the functors agree on objects.
 - `FundamentalGroupoidNatTrans.vcomp`: vertical composition.
 - `FundamentalGroupoidNatTrans.hcomp`: horizontal composition.
 - `fundamentalGroupoidFunctorCategory`: category structure on functors.
@@ -69,6 +70,29 @@ variable {A B C : Type u}
         apply Subsingleton.elim
       cases h_nat
       rfl
+
+/-- Two natural transformations between the same functors are equal. -/
+theorem eq_of_parallel {F G : FundamentalGroupoidFunctor A B}
+    (η θ : FundamentalGroupoidNatTrans F G) : η = θ :=
+  ext (fun _ => FundamentalGroupoid.hom_eq B _ _)
+
+/-- There is a natural transformation exactly if the functors agree on objects. -/
+theorem nonempty_iff (F G : FundamentalGroupoidFunctor A B) :
+    Nonempty (FundamentalGroupoidNatTrans F G) ↔ ∀ a, F.obj a = G.obj a := by
+  constructor
+  · rintro ⟨η⟩ a
+    exact PathRwQuot.toEq (η.app a)
+  · intro h
+    exact ⟨{ app := fun a => Quot.mk _ (Path.stepChain (h a))
+             naturality := fun _ => FundamentalGroupoid.hom_eq B _ _ }⟩
+
+/-- For example, there is none from the identity of `Bool` to a constant functor. -/
+theorem not_nonempty_id_const :
+    ¬ Nonempty (FundamentalGroupoidNatTrans (FundamentalGroupoidFunctor.id Bool)
+      (fundamentalGroupoidFunctor (fun _ : Bool => true))) := by
+  rw [nonempty_iff]
+  intro h
+  exact Bool.false_ne_true (h false)
 
 /-- Identity natural transformation. -/
 noncomputable def id (F : FundamentalGroupoidFunctor A B) :

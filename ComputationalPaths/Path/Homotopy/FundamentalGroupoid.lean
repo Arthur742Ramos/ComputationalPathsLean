@@ -119,6 +119,12 @@ theorem FundamentalGroupoid.comp_inv' {a b : A}
     comp' A p (inv' A p) = id' A a :=
   PathRwQuot.trans_symm p
 
+/-- Two morphisms of the fundamental groupoid with the same end points are equal. -/
+theorem FundamentalGroupoid.hom_eq {a b : A} (p q : FundamentalGroupoid.Hom A a b) : p = q := by
+  refine Quot.inductionOn p (fun p' => ?_)
+  refine Quot.inductionOn q (fun q' => ?_)
+  exact Quot.sound (QuotientPathInduction.rweq_total p' q')
+
 end FundamentalGroupoid
 
 /-! ## The Fundamental Group as an Automorphism Group

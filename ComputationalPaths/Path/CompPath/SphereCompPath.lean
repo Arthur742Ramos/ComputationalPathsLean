@@ -6,7 +6,6 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 import ComputationalPaths.Path.CompPath.PushoutCompPath
 import ComputationalPaths.Path.CompPath.CircleCompPath
 import ComputationalPaths.Path.CompPath.SuspensionSpace
-import ComputationalPaths.Path.CompPath.PushoutCompPath
 import ComputationalPaths.Path.Homotopy.FundamentalGroup
 import ComputationalPaths.Path.Homotopy.Sets
 import ComputationalPaths.Path.Rewrite.RwEq
@@ -14,14 +13,17 @@ import ComputationalPaths.Path.Rewrite.RwEq
 /-!
 # The 2-sphere via computational path pushouts
 
-Defines S² as the suspension of the computational-path circle and proves that
-its fundamental group is trivial (as a subsingleton pushout).
+Defines S² as the suspension of the computational-path circle.  A quotient type in Lean has no
+higher paths, so this type has one point, and its fundamental group is trivial for that reason.
+A 2-sphere with a nontrivial second homotopy group is not constructed here.
 
 ## Key Results
 
 - `Sphere2CompPath`: suspension of `CircleCompPath`.
 - `sphere2CompPath_path`: any two points of S² are connected by a `Path`.
 - `sphere2CompPath_pi1_equiv_unit`: π₁(S²) ≃ 1 (Unit).
+- `sphere2CompPath_merid_symm_ne_refl`: a meridian followed by its inverse is not the reflexive
+  path, although the two are related by `RwEq`.
 
 ## References
 
@@ -91,7 +93,7 @@ noncomputable instance : Subsingleton Sphere2CompPath where
 noncomputable def sphere2CompPath_path (x y : Sphere2CompPath) : Path x y :=
   Path.stepChain (Subsingleton.elim x y)
 
-/-! ## Basic path identities (placeholders) -/
+/-! ## Paths between points -/
 
 theorem sphere2CompPath_basepoint_eq_north :
     (basepoint : Sphere2CompPath) = north := by
@@ -170,11 +172,18 @@ noncomputable def sphere2CompPath_path_cancel_right_rweq {x y z : Sphere2CompPat
     RwEq (Path.trans (Path.symm p) (Path.trans p q)) q :=
   rweq_of_step (Step.trans_cancel_right p q)
 
--- Note: Path.trans p (Path.symm p) = Path.refl x is not provable in general
--- because the steps lists differ (non-empty vs empty). The underlying
--- equality (toEq) IS trivial since Sphere2CompPath is a Subsingleton,
--- but the structural Path equality requires matching step lists.
--- These statements are therefore removed as unprovable.
+/-- A meridian followed by its inverse is related to the reflexive path by `RwEq`. -/
+noncomputable def sphere2CompPath_merid_symm_rweq (x : CircleCompPath) :
+    RwEq (Path.trans (merid x) (Path.symm (merid x))) (Path.refl north) :=
+  rweq_of_step (Step.trans_symm (merid x))
+
+/-- The two paths of `sphere2CompPath_merid_symm_rweq` are not equal: the first has two steps and
+the second has none. -/
+theorem sphere2CompPath_merid_symm_ne_refl (x : CircleCompPath) :
+    Path.trans (merid x) (Path.symm (merid x)) ≠ Path.refl north := by
+  intro h
+  have h' := _root_.congrArg Path.steps h
+  exact List.cons_ne_nil _ _ h'
 
 /-- The fundamental group of S² is trivial. -/
 theorem sphere2CompPath_pi1_trivial :

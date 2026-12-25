@@ -134,12 +134,22 @@ theorem groupoidFiberAction_pi_one {P : A → Type u} {a : A}
   induction g using Quot.ind with
   | _ l => rfl
 
+/-- Every class of raw loops acts as the identity on the fibers.  So the equivalence
+`coveringGroupoidActionEquiv` has no monodromy to classify: that appears for coverings of
+graphs, such as `circleDoubleCover` in `CoveringDeep.lean`. -/
+theorem groupoidFiberAction_loop {P : A → Type u} {a : A}
+    (g : FundamentalGroupoid.Hom A a a) (x : P a) :
+    groupoidFiberAction (P := P) g x = x :=
+  (groupoidFiberAction_pi_one (P := P) g x).trans
+    (Homotopy.CoveringFibrationAlgebra.fiberAction_eq_self (P := P) g x)
+
 /-! ## Summary
 
 1. Coverings can be bundled as type families with set-valued fibers.
 2. Groupoid actions are functors to types with set-valued fibers.
 3. Coverings and groupoid actions are equivalent.
-4. The groupoid action restricts to the standard pi_1 action on each fiber.
+4. The groupoid action restricts to the standard pi_1 action on each fiber, and that action is
+   trivial.
 -/
 
 end CoveringSpace
