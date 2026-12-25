@@ -49,7 +49,7 @@ noncomputable def eval (M : Model S) : {k : Kind} → Exp S k → Env M → At M
   | _, .J C _ d b p => SemTm.J (eval M C) (eval M d) (eval M b) (eval M p)
   | _, .fstBeta a _ => SemTm.step (eval M a)
   | _, .sndBeta _ b => SemTm.step (eval M b)
-  | _, .pairEta s => SemTm.step (eval M s)
+  | _, .pairEta s => SemTm.eta (eval M s)
   | _, .jBeta _ _ d => SemTm.step (eval M d)
 
 /-! ## Substitution -/
@@ -172,7 +172,7 @@ private theorem eval_subst_aux {k : Kind} (t : Exp S k) (P : (Nat → Tm S) → 
       intro σ hσ γ h
       have := ih σ hσ γ h
       simp only [pullAt] at this
-      simp only [Exp.subst, eval, pullAt, SemTm.step, SemTm.pull, this]
+      simp only [Exp.subst, eval, pullAt, SemTm.eta, SemTm.pull, this]
   | jBeta C a d _ _ id =>
       intro σ hσ γ h
       have := id σ hσ γ h
@@ -315,6 +315,50 @@ theorem eval_transport (B : Ty S) (a b p x : Tm S) (γ : Env M) :
   change (eval M B.wk (cons _ (cons _ γ))).tr _ _ = _
   rw [eval_wk]; rfl
 
+/-! ### The eta step
+
+At a pair of base points the eta step may denote a loop, namely `M.turn`.  Only
+the type `Σ base base` has such pairs, because no other type has base points as
+values. -/
+
+/-- An arrow of a type is not a base point. -/
+theorem eval_hom_ne_ob (A : Ty S) : ∀ (γ : Env M) {x y r : Val M},
+    (eval M A γ).Hom x y r → ∀ v, r ≠ .ob v := by
+  have one : ∀ (x : Val M) v, x.one ≠ .ob v := by rintro (_ | _ | _ | _ | _) v ⟨⟩
+  cases A with
+  | base => rintro γ _ _ _ ⟨p, _, _, rfl⟩ v ⟨⟩
+  | sig A B => rintro γ _ _ _ ⟨_, _, _, _, _, _, _, _, rfl, _⟩ v ⟨⟩
+  | fam F a => rintro γ x _ _ ⟨_, _, rfl⟩ v; exact one x v
+  | id A a b => rintro γ x _ _ ⟨_, _, rfl⟩ v; exact one x v
+
+/-- Only the base type has base points as values. -/
+theorem eval_ob_ne_ob {A : Ty S} (hA : A ≠ .base) {γ : Env M} {x : Val M}
+    (hx : (eval M A γ).Ob x) (v : M.B.Ob) : x ≠ .ob v := by
+  cases A with
+  | base => exact absurd rfl hA
+  | sig A B => obtain ⟨_, _, rfl, _⟩ := hx; rintro ⟨⟩
+  | fam F a => obtain ⟨_, _, _, rfl, _⟩ := hx; rintro ⟨⟩
+  | id A a b => exact eval_hom_ne_ob A γ hx v
+
+/-- The eta step is a section, for every pair type of the calculus. -/
+private theorem eval_eta {C : SemCtx M} (hC : GoodCtx C) {A B : Ty S} {s : SemTm M}
+    (hA : GoodTy C (eval M A)) (hB : GoodTy (C.ext (eval M A)) (eval M B))
+    (hs : GoodTm C (.sig (eval M A) (eval M B)) s) :
+    GoodTm C (.id (.sig (eval M A) (eval M B)) (.pair (.fst s) (.snd s)) s) (.eta s) := by
+  by_cases h : A = .base ∧ B = .base
+  · obtain ⟨rfl, rfl⟩ := h
+    exact .eta_base hC hs
+  · refine .congr_tm hC (fun γ hγ => ?_) (.eta_step hC hA hB hs)
+    obtain ⟨y, z, e, hy, hz⟩ := hs.ob hγ
+    have : (s γ).obj.turn = (s γ).obj.one := by
+      rw [e]
+      by_cases hA' : A = .base
+      · have ne := eval_ob_ne_ob (fun hB' => h ⟨hA', hB'⟩) hz
+        cases y <;> cases z <;> first | rfl | exact absurd rfl (ne _)
+      · have ne := eval_ob_ne_ob hA' hy
+        cases y <;> first | rfl | exact absurd rfl (ne _)
+    exact TmAt.ext this (congrArg (fun x => fun _ => Val.one x) this)
+
 /-- **Soundness.**  Every derivable judgement holds in every model that validates
 the relations. -/
 theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
@@ -392,15 +436,9 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
         rwa [Env.one_cons] at this
       exact ⟨iA.1, .id iA.1 ib.2.1 (.congr_tm iA.1 e ib.2.2) ib.2.2,
         .step iA.1 ib.2.1 ib.2.2 (fun γ hγ => congrArg _ (e γ hγ)) fun _ _ _ _ => rfl⟩
-  | pairEta _ _ _ iA iB is =>
-      have hS := GoodTy.sig iA.1 iA.2 iB.2
-      have hp := GoodTm.pair iA.1 iA.2 iB.2 is.2.2.fst (.snd iA.1 iA.2 iB.2 is.2.2)
-      refine ⟨iA.1, .id iA.1 hS hp is.2.2,
-        .step iA.1 hS is.2.2 (fun γ hγ => ?_) fun γ γ' g hg => ?_⟩
-      · obtain ⟨y, z, e, _, _⟩ := is.2.2.ob hγ
-        simp only [eval, SemTm.pair, SemTm.fst, SemTm.snd, e, Val.fst, Val.snd]
-      · obtain ⟨_, _, _, _, _, _, _, _, e, _, _, _⟩ := is.2.2.hom hg
-        simp only [eval, SemTm.pair, SemTm.fst, SemTm.snd, e, Val.fst, Val.snd]
+  | pairEta _ _ _ iA iB is => exact ⟨iA.1, .id iA.1 (.sig iA.1 iA.2 iB.2)
+      (.pair iA.1 iA.2 iB.2 is.2.2.fst (.snd iA.1 iA.2 iB.2 is.2.2)) is.2.2,
+      eval_eta iA.1 iA.2 iB.2 is.2.2⟩
   | @jBeta Γ A C a d _ _ _ _ iA ia iC id =>
       have hr : GoodTm (evalCtx M Γ) (.id (eval M A) (eval M a) (eval M a)) (eval M (.refl a)) :=
         .step iA.1 iA.2 ia.2.2 (fun _ _ => rfl) fun _ _ _ _ => rfl

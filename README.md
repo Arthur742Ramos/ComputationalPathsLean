@@ -80,6 +80,7 @@ merges no loops. There is no equality judgment for points: each computation is i
 | The rules, path induction included, identify no loops: two base paths are connected exactly when they are equal in the presented groupoid | [`connected_quote_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Conservative.lean) |
 | Transport carries a point of a family exactly where the edges carry it | [`transport_connected_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Conservative.lean) |
 | The paths between two pairs come from the base paths that carry one point to the other | [`pair_connected_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Conservative.lean) |
+| The converse fails: at every vertex there is a closed loop that is no base path, because two computations of a projection are not connected | [`etaLoop_not_connected`](ComputationalPaths/Path/TypeTheory/DependentPath/NewLoops.lean) |
 
 **Higher structure.**
 

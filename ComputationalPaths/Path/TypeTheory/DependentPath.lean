@@ -7,6 +7,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Conservative
 import ComputationalPaths.Path.TypeTheory.DependentPath.Examples
 import ComputationalPaths.Path.TypeTheory.DependentPath.Laws
 import ComputationalPaths.Path.TypeTheory.DependentPath.Model
+import ComputationalPaths.Path.TypeTheory.DependentPath.NewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.PresentedModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Soundness
 import ComputationalPaths.Path.TypeTheory.DependentPath.Syntax

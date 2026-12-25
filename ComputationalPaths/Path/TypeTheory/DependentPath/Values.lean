@@ -47,6 +47,16 @@ structure Model (S : Families.{u} G) extends Interp G where
   pt_fib : ∀ {F v} (x : S.Pt F v), Fib F (vertex v) (pt x)
   act_pt : ∀ {F v w} {e : G.Edge v w} {x : S.Pt F v} {y : S.Pt F w},
     S.Over e x y → act (edge e) (pt x) = pt y
+  /-- A loop at each point of the base that commutes with all arrows.  The eta step
+  for pairs of base points is read as this loop on the first component.  The
+  identity loops always qualify. -/
+  turn : B.Ob → B.Ar
+  src_turn : ∀ v, B.src (turn v) = v
+  tgt_turn : ∀ v, B.tgt (turn v) = v
+  turn_natural : ∀ p, B.mul (turn (B.src p)) p (tgt_turn _) =
+    B.mul p (turn (B.tgt p)) (src_turn _).symm
+
+attribute [simp] Model.src_turn Model.tgt_turn
 
 variable {S : Families.{u} G}
 
@@ -131,6 +141,12 @@ def snd : Val M → Val M
 def act : Val M → Val M → Val M
   | ar p, el x => el (M.act p x)
   | _, x => x
+
+/-- The arrow of the eta step at a pair.  At a pair of base points it turns the
+first component, and elsewhere it is the identity. -/
+def turn : Val M → Val M
+  | pair (ob x) (ob y) => pair (ar (M.turn x)) (ar (M.B.one y))
+  | x => x.one
 
 theorem mul_ar {p q : M.B.Ar} (h : M.B.tgt p = M.B.src q) :
     mul (ar p) (ar q) = (ar (M.B.mul p q h) : Val M) := by
