@@ -24,7 +24,8 @@ relation gives it:
 * `cells_generate_iff`: for a calculus without functions, universe and the rule for sets, over a
   2-complex with a vertex, every closed path between two base paths comes from a derivation if and
   only if the calculus has the triangle rule and does not have a triangle of its own for every term.
-  So the assumptions of `exists_connected_derivTerm` are the weakest possible ones.
+  So without functions the assumptions of `exists_connected_derivTerm` are the weakest possible
+  ones.
 
 The proof uses two weights of `ChainModel.lean` for the eta step: a constant one, `Weight.eta`, and
 one for the way the step changes along a path, `Weight.slide`.  The exchange has the weight
@@ -269,7 +270,8 @@ theorem cells_generate_iff {X : TwoComplex.{u}} {S : Families.{u} X.graph} (hS :
       IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t → ∃ d : Deriv X p q,
         Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) ↔
       S.Triangle ∧ ¬ S.TriangleAll := by
-  refine ⟨fun h => ?_, fun h t => exists_connected_derivTerm ⟨hS, h.1⟩ h.2⟩
+  refine ⟨fun h => ?_, fun h t => exists_connected_derivTerm
+    (Families.PairsOnly.cellular ⟨hS, h.1⟩ h.2)⟩
   have hT : S.Triangle := by
     by_contra hT
     obtain ⟨t, ht, e⟩ := exists_crossing (S := S) X.rel v₀ 1

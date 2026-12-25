@@ -54,16 +54,17 @@ it are in [`ERRATA.md`](ERRATA.md).
   `Code.Good.lift_unique`), and a value over two squares that meet is given by its parts. So the
   values behave like a fibration, for functions too (`Code.Good.nice`).
 - The cells generate all paths between paths. In that calculus with the triangle rule for pairs,
-  and without functions, universe and the rule for sets, every closed path between two base paths
-  is connected to the term of a derivation from the cells (`exists_connected_derivTerm`). If no
-  two cells have the same sides, the closed paths are exactly the derivations (`twoPathEquiv`),
+  and without a universe and the rule for sets, every closed path between two base paths is
+  connected to the term of a derivation from the cells (`exists_connected_derivTerm`). The calculus
+  may have dependent functions with extensionality, if it has the value rule `fnExtBeta` too. If
+  there are no functions and no two cells have the same sides, the closed paths are exactly the derivations (`twoPathEquiv`),
   and two of them are connected exactly when they use each cell equally often at each place
   (`connected_iff_cellUses`). Over an aspherical complex they are unique
   (`connected_of_aspherical`).
 - That theorem needs the triangle rule. Without it there are infinitely many closed paths from
   `refl v` to itself, also without cells (`infinite_twoPath_of_not_triangle`), because the new loop
-  of `etaLoop_not_connected` can be exchanged with itself. So the condition is exact
-  (`cells_generate_iff`).
+  of `etaLoop_not_connected` can be exchanged with itself. So for the calculi without functions the
+  condition is exact (`cells_generate_iff`).
 - The points of a family need not form a set in that calculus. Over the disc, whose closed loops
   are all trivial, a family with one given point has a different loop at it for each integer
   (`disc_family_loops`).

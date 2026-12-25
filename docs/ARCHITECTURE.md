@@ -161,7 +161,7 @@ paths comes from a derivation (`World.Data.ofPath_eq_iff`). Path induction holds
 restriction to the start of a path is an equivalence of groupoids
 (`World.Data.res_base_isEquivalence`).
 
-The second step gives values to the terms of every type without functions and universe
+The second step gives values to the terms of every type without a universe
 (`Codes.lean`). The value of a point of the base is a family of data of it, one for each of
 several corners, with compatible arrows between them (`Dots.lean`). The value of a pair is a pair
 of values. The value of a path is a value of its end with twice as many corners. Types have codes,
@@ -179,6 +179,13 @@ computation rules respect the values (`TermSound.lean`), and so do the operation
 from them (`SoundRules.lean`). The value of the eta step is the one for which the triangle rule
 holds; it exists, is unique, and both rules respect the values (`EtaValue.lean`, `EtaSound.lean`).
 
+The value of a function is a relation between arguments, at all later stages, and values. The value
+of `lam` at an argument is the value of the body, moved back along the computation rule
+(`FunctionValue.lean`), and the rules of functions respect the values (`FunctionSound.lean`).
+Extensionality needs the value rule. At each argument there is then exactly one link that fits the
+given path there (`EndLinks.lean`, `ExtLink.lean`). These links commute with restriction, so they
+form one value, and both rules respect the values (`ExtSound.lean`).
+
 The fourth step is about paths of the base. The value of a path from `a` to `b` is read as a link
 from the value of `a` to the value of `b`, pulled back along the path (`PullValue.lean`,
 `PathReading.lean`), and it can be recovered from this reading. Two links that depend on a path are
@@ -188,8 +195,8 @@ its reading is the arrow of the edge, and then the reading of every base path is
 (`Values.read_quote`, `ConstantSound.lean`).
 
 So all rules respect the values (`Derivable.valued`), and the cells generate all closed paths
-between two base paths (`GeneratedPaths.lean`: `exists_connected_derivTerm`). If no two cells have
-the same sides, these closed paths are exactly the derivations up to the laws of a 2-groupoid
+between two base paths (`GeneratedPaths.lean`: `exists_connected_derivTerm`), with dependent
+functions or without them. If there are no functions and no two cells have the same sides, these closed paths are exactly the derivations up to the laws of a 2-groupoid
 (`twoPathEquiv`). If the complex is aspherical, they are unique (`connected_of_aspherical`).
 
 The triangle rule is needed for this (`NoTriangle.lean`). Without it there is a new loop at every
