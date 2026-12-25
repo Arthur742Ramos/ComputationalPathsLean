@@ -313,6 +313,11 @@ main_result DependentPath.extBeta_iff_refl uses [propext, Classical.choice, Quot
 main_result DependentPath.World.HasValues.extCorrected
     uses [propext, Classical.choice, Quot.sound]
 
+-- For one function space alone this can fail: a homotopy exponential in a path category that is not
+-- strong.
+main_result PathCategories.value_isExponential uses [propext, Classical.choice, Quot.sound]
+main_result PathCategories.not_isStrongExponential uses [propext, Classical.choice, Quot.sound]
+
 -- With functions too, the terms of different derivations are not connected, exactly if no two cells
 -- have the same sides. Then the closed paths between base paths are the derivations.
 main_result DependentPath.derivations_apart_iff uses [propext, Classical.choice, Quot.sound]

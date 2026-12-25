@@ -243,6 +243,16 @@ argument for the value at one point `z`, where the ends are compared by inductio
 (`ValueRuleLoops.lean`), and then takes the value at `z` of the loop for `z`, for all `z` together
 (`ValueRuleDiagonal.lean`).
 
+The argument needs all function types of the calculus. For a single function space the second
+condition can fail, as an example outside the calculus shows (`Path/TypeTheory/WeakExponential.lean`).
+`PathCategory.lean` states path categories and the weak, ordinary and strong homotopy exponentials
+of den Besten (arXiv:2010.14313). `TorsionGroupoids.lean` proves that small groupoids whose loops have
+finite order are a path category, with isofibrations and equivalences. There the sequences of roots
+of unity with a common finite order are an ordinary homotopy exponential of the numbers and the
+roots of unity (`value_isExponential`): two homotopic families of values differ, up to a constant in
+each component, by a loop of finite order. No strong one exists (`not_isStrongExponential`): a loop
+of a groupoid with this property has a finite order, and the family of its values has a common one.
+
 The same model over another space shows that functions do not identify derivations
 (`PlotApart.lean`). Fix a vertex `v`. A point of the space is a function from the interval into the
 group of loops at `v` and a point of a projective line at each place of a cell, all up to the action

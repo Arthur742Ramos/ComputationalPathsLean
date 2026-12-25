@@ -86,6 +86,11 @@ it are in [`ERRATA.md`](ERRATA.md).
   extensionality can always be corrected so that it has the right values
   (`World.HasValues.extCorrected`). For type theories whose beta rule is an equation this is a
   theorem of Voevodsky, written up by Lumsdaine; here every beta rule is only a path.
+- For one function space alone the second condition can fail. Small groupoids whose loops have finite
+  order form a path category (`TorsionGroupoid`, with the axioms in `PathCategory`). In it the
+  sequences of roots of unity with a common finite order are a homotopy exponential
+  (`value_isExponential`), and no homotopy exponential for the same two objects is strong
+  (`not_isStrongExponential`), in the sense of den Besten, arXiv:2010.14313, Definition 4.4.
 - Functions keep derivations apart. Among the calculi without universe, rule for sets and
   `TriangleAll`, connected terms of derivations come from equal derivations exactly when no two cells
   have the same sides (`derivations_apart_iff`). So in the calculi where the cells generate all paths
