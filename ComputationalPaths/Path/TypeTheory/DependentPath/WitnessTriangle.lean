@@ -305,4 +305,174 @@ theorem witPair_inj {x' y' : W Δ} (hB : Derivable R (.ty (A :: Δ.ctx) B)) (ha 
     obtain rfl := H₂.right_unique H₂'
     exact H₁.right_unique H₁'
 
+/-- Environments under a binder. -/
+theorem SubstOk.lift {Γ' : Ctx S} (hτ : SubstOk R Γ Γ' τ) (hA : TyOk R Γ' A) :
+    SubstOk R (A.subst τ :: Γ) (A :: Γ') (DependentPath.lift τ) := by
+  have hw := SubstOk.wk (R := R) (Γ := Γ) (A.subst τ)
+  constructor
+  · intro Δ σ w e
+    have e' : Env Γ Δ _ _ := hw.env e
+    have pt := e.point .zero
+    have eτ : Env Γ' Δ _ _ := hτ.env e'
+    have : Env (A :: Γ') Δ _ _ := Env.cons eτ hA (t := σ 0) (x := w 0) ⟨by
+        have := pt.has
+        rwa [Exp.wk, Exp.subst_ren, subst_thenSub] at this, by
+        have := pt.is
+        rwa [form_ren, form_subst] at this, by
+        have := pt.fits
+        rw [Exp.wk, Exp.ren_eq_subst] at this
+        exact (fits_subst hτ e').1 ((fits_subst hw e).1 this)⟩
+    have e₁ : thenSub (DependentPath.lift τ) σ =
+        cons (σ 0) (thenSub τ (thenSub (fun i => .var (i + 1)) σ)) := by
+      funext i
+      cases i with
+      | zero => rfl
+      | succ i => exact Exp.subst_ren _ _ _
+    have e₂ : (fun i => wit (DependentPath.lift τ i) Δ σ w) =
+        cons (w 0) fun i => wit (τ i) Δ (thenSub (fun i => .var (i + 1)) σ)
+          fun i => wit (.var (i + 1)) Δ σ w := by
+      funext i
+      cases i with
+      | zero => rfl
+      | succ i => exact sem_ren _ _ _ _ _
+    rw [e₁, e₂]; exact @this
+  · intro Δ σ w e i
+    cases i with
+    | zero => exact fun _ => rfl
+    | succ i =>
+      intro Δ' θ
+      change wit (τ i).wk _ _ _ = (wit (τ i).wk _ _ _).res θ
+      rw [wit, wit, Exp.wk, sem_ren, sem_ren]
+      exact hτ.natural (hw.env e) i θ
+
+/-- `B` under one more variable. -/
+theorem TyOk.wkUnder (hB : TyOk R (A :: Γ) B) (hA : TyOk R Γ A) (C : Ty S) :
+    TyOk R (A.wk :: C :: Γ) B.wkUnder := by
+  have := hB.subst ((SubstOk.wk (Γ := Γ) C).lift hA)
+  rw [Exp.wkUnder, Exp.wk, Exp.ren_eq_subst, Exp.ren_eq_subst]
+  rwa [show (fun i => Exp.var (liftRen Nat.succ i)) = DependentPath.lift (S := S)
+    fun i => .var (i + 1) by funext i; cases i <;> rfl]
+
+/-- The pair of the last two variables. -/
+theorem CompData.pairVars (hΓ : Derivable R (.ctx Γ)) (hA : TyOk R Γ A) (tA : Derivable R (.ty Γ A))
+    (hB : TyOk R (A :: Γ) B) (tB : Derivable R (.ty (A :: Γ) B)) :
+    CompData R Γ A B (.sig A B) (.pair B.wkUnder.wkUnder (.var 1) (.var 0)) := by
+  have c₁ := hΓ.cons tA
+  have c := c₁.cons tB
+  have hA₁ := tA.wk_ty c₁
+  have hA₂ := hA₁.wk_ty c
+  have hB₂ := Derivable.wkUnder c hA₁ (Derivable.wkUnder c₁ tA tB)
+  have l₁ : Lookup (B :: A :: Γ) 1 A.wk.wk := .succ .zero
+  have l₀ : Lookup (B :: A :: Γ) 0 (B.wkUnder.wkUnder.subst (inst (.var 1))) := by
+    rw [← subst_cons_shift₂]
+    rw [show B.subst (cons (.var 1) fun i => .var (i + 2)) = B.wk by
+      rw [Exp.wk, Exp.ren_eq_subst]
+      exact Exp.subst_congr _ (by rintro (_ | i) <;> rfl)]
+    exact .zero
+  exact ⟨hA, tA, hB, tB, TmOk.pair ⟨(hA.wk A).wk B, (hB.wkUnder hA A).wkUnder (hA.wk A) B, hB₂,
+    .var l₁, .var c l₁, .var l₀, .var c l₀⟩, .pair hA₂ hB₂ (.var c l₁) (.var c l₀)⟩
+
+theorem wkUnder_cons (B : Ty S) (a : Tm S) (σ : Nat → Tm S) :
+    B.wkUnder.subst (lift (cons a σ)) = B.subst (lift σ) := by
+  rw [Exp.wkUnder, Exp.subst_ren]
+  exact Exp.subst_congr _ (by rintro (_ | i) <;> rfl)
+
+/-- The witness of the pair of the last two variables. -/
+theorem wit_pairVars (B : Ty S) (a z : Tm S) (σ : Nat → Tm S) (xz xa : W Δ) (w : Nat → W Δ) :
+    wit (.pair B.wkUnder.wkUnder (.var 1) (.var 0)) Δ (cons z (cons a σ)) (cons xz (cons xa w)) =
+      witPair Δ (B.subst (lift σ)) a z xa xz := by
+  change witPair Δ (B.wkUnder.wkUnder.subst (lift (cons z (cons a σ)))) a z xa xz = _
+  rw [wkUnder_cons, wkUnder_cons]
+
+theorem subst_pairVars (B : Ty S) (a z : Tm S) (σ : Nat → Tm S) :
+    (Exp.pair B.wkUnder.wkUnder (.var 1) (.var 0)).subst (cons z (cons a σ)) =
+      .pair (B.subst (lift σ)) a z := by
+  change Exp.pair (B.wkUnder.wkUnder.subst (lift (cons z (cons a σ)))) a z = _
+  rw [wkUnder_cons, wkUnder_cons]
+
+theorem TmOk.pairEta (hS : S.Triangle) (hA : TyOk R Γ A) (tA : Derivable R (.ty Γ A))
+    (hB : TyOk R (A :: Γ) B) (tB : Derivable R (.ty (A :: Γ) B)) (hs : TmOk R Γ s (.sig A B))
+    (ts : Derivable R (.tm Γ s (.sig A B))) :
+    TmOk R Γ (.pairEta s) (.id (.sig A B) (Tm.eta B s) s) := by
+  have hΓ := ts.regular.1
+  have tf := Derivable.fst tA tB ts
+  have tn := Derivable.snd tA tB ts
+  have P : PairData R Γ A B (.fst s) (.snd s) := ⟨hA, hB, tB, hs.fst, tf, hs.snd hA tf, tn⟩
+  have H := CompData.pairVars hΓ hA tA hB tB
+  refine .path (fun _ _ _ => rfl) fun {Δ σ w} e => ?_
+  obtain ⟨tB', ha, hb, ia, ib⟩ := P.at e
+  have tη : Derivable R (.tm Γ (Tm.eta B s) (.sig A B)) := .pair tA tB tf tn
+  have pη := (TmOk.pair P).point tη e
+  have ps := hs.point ts e
+  have hq : Δ.Has (.pairEta (s.subst σ)) (.id ((Exp.sig A B).subst σ) ((Tm.eta B s).subst σ)
+    (s.subst σ)) := e.tm (.pairEta tA tB ts)
+  obtain ⟨y, M, iy⟩ := exists_fwd hq (x := wit (Tm.eta B s) Δ σ w) (by
+    rw [form_subst]; exact pη.is)
+  rw [form_subst] at iy
+  suffices E : y = wit s Δ σ w by rw [← E]; exact M
+  have py : Point (.sig A B) Δ σ w (s.subst σ) y :=
+    ⟨ps.has, iy, (M.fits_iff' (hA.sig hB) e hq).1 pη.fits⟩
+  -- the eta step
+  have tA' := e.ty tA
+  obtain ⟨Y, hY, E₀, eY⟩ := exists_endEnv (hA.sig hB) e pη.has pη.is pη.fits
+  have mY : Moves Δ (.var 1) _ _ _ _ (Y.res (Hom.at pη.has hq)) :=
+    ⟨_, _, pη.has, hq, Hom.end_ok pη.has, Y, by rwa [form_ren, form_ren, form_subst], E₀, rfl⟩
+  have cs := hΓ.cons (.sig tA tB)
+  have hv : TmOk R (.sig A B :: Γ) (.var 0) (.sig A.wk B.wkUnder) := .var (A := .wk (.sig A B)) .zero
+  have tv : Derivable R (.tm (.sig A B :: Γ) (.var 0) (.sig A.wk B.wkUnder)) :=
+    .var (A := .wk (.sig A B)) cs .zero
+  have tA₁ := tA.wk_ty cs
+  have tB₁ := Derivable.wkUnder cs tA tB
+  have tf₁ := Derivable.fst tA₁ tB₁ tv
+  have tn₁ := Derivable.snd tA₁ tB₁ tv
+  have K := TmOk.moves (.pair ⟨hA.wk _, hB.wkUnder hA _, tB₁, hv.fst, tf₁,
+    hv.snd (hA.wk _) tf₁, tn₁⟩) (.pair tA₁ tB₁ tf₁ tn₁) pη.has hq eY
+  rw [Hom.base, endEnv_at, endEnv_at, endEnv_wit_at, endEnv_wit_at, ← Hom.base, E₀,
+    mY.right_unique M] at K
+  have hu := eY.tm (.pair tA₁ tB₁ tf₁ tn₁)
+  rw [show Exp.sig A.wk B.wkUnder = (Exp.sig A B).wk from rfl, wk_subst_cons,
+    subst_back_env] at hu
+  have e₁ : (Exp.pair B.wkUnder (.fst (.var 0)) (.snd (.var 0))).subst
+      (cons (.var 1) (thenSub σ (Hom.back pη.has).sub)) =
+      Tm.onPair ((Exp.pair B.wkUnder.wkUnder (.var 1) (.var 0)).subst (lift (lift σ))) := by
+    rw [Tm.onPair, subst_thenSub, show thenSub (lift (lift σ)) (cons (.snd (.var 1))
+      (cons (.fst (.var 1)) fun i => .var (i + 2))) = cons (.snd (.var 1)) (cons (.fst (.var 1))
+      (thenSub σ (Hom.back pη.has).sub)) by
+        funext i
+        rcases i with _ | _ | i
+        · rfl
+        · rfl
+        · change ((σ i).wk.wk).subst _ = _
+          rw [wk_subst_cons, wk_subst_cons]; rfl, subst_pairVars]
+    change Exp.pair (B.wkUnder.subst (lift _)) _ _ = _
+    rw [wkUnder_cons]; rfl
+  have e₂ : ∀ t (x : W Δ), wit (.pair B.wkUnder (.fst (.var 0)) (.snd (.var 0))) Δ (cons t σ)
+      (cons x w) = witPair Δ (B.subst (lift σ)) (.fst t) (.snd t) x.fst x.snd := fun t x => by
+    change witPair Δ (B.wkUnder.subst (lift (cons t σ))) _ _ _ _ = _
+    rw [wkUnder_cons]; rfl
+  rw [e₁] at K hu
+  rw [e₂, e₂] at K
+  have K₁ := K.map pη.has hq hu
+  -- the beta steps
+  obtain ⟨y₁, y₂, H₁, H₂, H₃, _⟩ := witSnd_spec tB' ha hb ib
+  have m := (witFst_spec tB' ha hb ia).1
+  have K₂ := H.moves_map₂ e (pη.pair_fst tA tB e) (ps.pair_fst tA tB e) (pη.pair_snd tA tB e)
+    (ps.pair_snd tA tB e) (fstBeta_ok tB' ha hb) m H₃ H₂ (sndBeta_ok tB' ha hb) H₁
+  rw [wit_pairVars, wit_pairVars] at K₂
+  -- the triangle rule
+  have hh := H.th.subStable _ _ (((Δ.ok.cons tA').cons tB')) ((e.sub.lift (Δ.ok.cons tA')).lift
+    ((Δ.ok.cons tA').cons tB'))
+  change Derivable R (.tm _ _ ((Exp.sig A B).wk.wk.subst (lift (lift σ)))) at hh
+  rw [wk_subst_lift, wk_subst_lift] at hh
+  have T := Connected.triangle Δ.ok tA' tB' hh (e.ty (.sig tA tB)) hS ps.has
+  rw [Tm.onPair_inst₂, Tm.onPair_inst₂] at K₁
+  have K₃ := K₁.congr T (by
+    have := (H.point e (pη.pair_fst tA tB e) (pη.pair_snd tA tB e)).2
+    rwa [at₂_lift, form_subst, ← wit_pairVars B])
+  rw [at₂_lift, at₂_lift] at K₃
+  have E := K₃.right_unique K₂
+  obtain ⟨E₁, E₂⟩ := witPair_inj tB' ha hb (by rw [form_subst]; exact iy.fst) ia
+    (by rw [form_subst]; exact iy.snd) ib E
+  rw [iy.eta, ps.is.eta, E₁, E₂]; rfl
+
 end ComputationalPaths.DependentPath
