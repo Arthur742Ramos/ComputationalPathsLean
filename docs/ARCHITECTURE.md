@@ -98,6 +98,25 @@ points are equal. It follows from two triangle rules, `pair_triangle` and
 neither triangle follows from the other rules. These are statements about
 `PathEq` and `PathEqR`, not about `RwEq` or `PathRwQuot`.
 
+`Path/TypeTheory/DependentPath/` is a separate dependent type theory over the same
+data: a graph, relations between base paths, and families of points that the edges
+carry along. It has dependent pairs, identity types and path induction `J` for
+every type of the calculus. There is no equality judgment for points or types.
+Each computation rule is a term of identity type, so a type changes only by an
+explicit transport. `Soundness.lean` proves that every derivable judgment holds in
+a groupoid model. `connected_quote_iff` concludes that two base paths are
+connected by a closed term exactly when the presented groupoid identifies them, so
+`J` holds and distinct loops stay distinct. `transport_connected_iff` and
+`pair_connected_iff` say the same for points of families. `Examples.lean` has a
+two-point family over the circle that the loop swaps.
+
+Limits. `J` applies to types of the calculus and not to Lean predicates on its
+paths (`no_unrestricted_elimination`). The families are sets with an action, so
+they have no loops of their own. It is not proved that every closed path between
+vertices is connected to a base path, or that any two computations between the
+same points are connected. Dependent functions, universes and the simply typed
+functions of `TypedPath` are not included.
+
 ### Layer E: Extended domain ecosystems
 
 Beyond the core and CompPath layers, `Path.lean` imports broad developments across:

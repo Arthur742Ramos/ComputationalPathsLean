@@ -1,0 +1,407 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TypeTheory.DependentPath.Syntax
+
+/-!
+# Dependent types over a presented groupoid: typing
+
+There are three judgements: `Γ` is a context, `A` is a type in `Γ`, and `a` is a
+term of type `A` in `Γ`.  None of them is an equality.  `Derivable R` is generated
+by the usual rules for dependent pairs and identity types, except that every
+computation rule gives a term of identity type.
+
+Path induction is the rule `Derivable.J`.  The motive `C` is a type of the
+calculus that may depend on the end `y` and on the path `q` to it.
+
+`Derivable.ren` and `Derivable.subst` prove that typing is stable under
+renaming and substitution.
+-/
+
+namespace ComputationalPaths.DependentPath
+
+open TypedPath
+
+universe u
+
+variable {G : Graph.{u}} {S : Families.{u} G}
+
+/-- Contexts, most recent variable first.  Each type lives in the rest of the
+list. -/
+abbrev Ctx (S : Families.{u} G) := List (Ty S)
+
+/-- `Lookup Γ i A`: the variable `i` has type `A` in `Γ`. -/
+inductive Lookup : Ctx S → Nat → Ty S → Prop where
+  | zero {Γ : Ctx S} {A : Ty S} : Lookup (A :: Γ) 0 A.wk
+  | succ {Γ : Ctx S} {A B : Ty S} {i : Nat} : Lookup Γ i A → Lookup (B :: Γ) (i + 1) A.wk
+
+/-- The context of a motive for path induction from `a`: an end `y` and a path
+from `a` to `y`. -/
+abbrev pathCtx (Γ : Ctx S) (A : Ty S) (a : Tm S) : Ctx S := .id A.wk a.wk (.var 0) :: A :: Γ
+
+/-- The three judgements. -/
+inductive Judgement (S : Families.{u} G) where
+  /-- `Γ` is a context. -/
+  | ctx (Γ : Ctx S)
+  /-- `A` is a type in `Γ`. -/
+  | ty (Γ : Ctx S) (A : Ty S)
+  /-- `a` is a term of type `A` in `Γ`. -/
+  | tm (Γ : Ctx S) (a : Tm S) (A : Ty S)
+
+open Judgement
+
+/-- The derivable judgements over the base type presented by `G` and `R`. -/
+inductive Derivable (R : Relations G) : Judgement S → Prop where
+  -- contexts
+  | nil : Derivable R (ctx [])
+  | cons {Γ : Ctx S} {A : Ty S} : Derivable R (ctx Γ) → Derivable R (ty Γ A) →
+      Derivable R (ctx (A :: Γ))
+  -- types
+  | base {Γ : Ctx S} : Derivable R (ctx Γ) → Derivable R (ty Γ .base)
+  | fam {Γ : Ctx S} {a : Tm S} (F : S.Sym) : Derivable R (tm Γ a .base) →
+      Derivable R (ty Γ (.fam F a))
+  | sig {Γ : Ctx S} {A B : Ty S} : Derivable R (ty Γ A) → Derivable R (ty (A :: Γ) B) →
+      Derivable R (ty Γ (.sig A B))
+  | id {Γ : Ctx S} {A : Ty S} {a b : Tm S} : Derivable R (ty Γ A) → Derivable R (tm Γ a A) →
+      Derivable R (tm Γ b A) → Derivable R (ty Γ (.id A a b))
+  -- variables and constants
+  | var {Γ : Ctx S} {i : Nat} {A : Ty S} : Derivable R (ctx Γ) → Lookup Γ i A →
+      Derivable R (tm Γ (.var i) A)
+  | vertex {Γ : Ctx S} (v : G.Vertex) : Derivable R (ctx Γ) →
+      Derivable R (tm Γ (.vertex v) .base)
+  | point {Γ : Ctx S} {F : S.Sym} {v : G.Vertex} (x : S.Pt F v) : Derivable R (ctx Γ) →
+      Derivable R (tm Γ (.point x) (.fam F (.vertex v)))
+  | edge {Γ : Ctx S} {v w : G.Vertex} (e : G.Edge v w) : Derivable R (ctx Γ) →
+      Derivable R (tm Γ (.edge e) (.id .base (.vertex v) (.vertex w)))
+  | rel {Γ : Ctx S} {v w : G.Vertex} {p q : BasePath G v w} : Derivable R (ctx Γ) → R v w p q →
+      Derivable R (tm Γ (.rel p q)
+        (.id (.id .base (.vertex v) (.vertex w)) (quote S p) (quote S q)))
+  | over {Γ : Ctx S} {F : S.Sym} {v w : G.Vertex} {e : G.Edge v w} {x : S.Pt F v}
+      {y : S.Pt F w} : Derivable R (ctx Γ) → S.Over e x y →
+      Derivable R (tm Γ (.over e x y)
+        (.id (.fam F (.vertex w))
+          (Tm.transport (.fam F (.var 0)) (.vertex v) (.vertex w) (.edge e) (.point x))
+          (.point y)))
+  -- dependent pairs
+  | pair {Γ : Ctx S} {A B : Ty S} {a b : Tm S} : Derivable R (ty Γ A) →
+      Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ a A) →
+      Derivable R (tm Γ b (B.subst (inst a))) → Derivable R (tm Γ (.pair a b) (.sig A B))
+  | fst {Γ : Ctx S} {A B : Ty S} {s : Tm S} : Derivable R (ty Γ A) →
+      Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ s (.sig A B)) →
+      Derivable R (tm Γ (.fst s) A)
+  | snd {Γ : Ctx S} {A B : Ty S} {s : Tm S} : Derivable R (ty Γ A) →
+      Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ s (.sig A B)) →
+      Derivable R (tm Γ (.snd s) (B.subst (inst (.fst s))))
+  -- identity types
+  | refl {Γ : Ctx S} {A : Ty S} {a : Tm S} : Derivable R (ty Γ A) → Derivable R (tm Γ a A) →
+      Derivable R (tm Γ (.refl a) (.id A a a))
+  /-- **Path induction.** -/
+  | J {Γ : Ctx S} {A C : Ty S} {a b d p : Tm S} : Derivable R (ty Γ A) →
+      Derivable R (tm Γ a A) → Derivable R (tm Γ b A) → Derivable R (tm Γ p (.id A a b)) →
+      Derivable R (ty (pathCtx Γ A a) C) → Derivable R (tm Γ d (C.subst (inst₂ a (.refl a)))) →
+      Derivable R (tm Γ (.J C a d b p) (C.subst (inst₂ b p)))
+  -- computation steps
+  | fstBeta {Γ : Ctx S} {A B : Ty S} {a b : Tm S} : Derivable R (ty Γ A) →
+      Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ a A) →
+      Derivable R (tm Γ b (B.subst (inst a))) →
+      Derivable R (tm Γ (.fstBeta a b) (.id A (.fst (.pair a b)) a))
+  | sndBeta {Γ : Ctx S} {A B : Ty S} {a b : Tm S} : Derivable R (ty Γ A) →
+      Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ a A) →
+      Derivable R (tm Γ b (B.subst (inst a))) →
+      Derivable R (tm Γ (.sndBeta a b)
+        (.id (B.subst (inst a))
+          (Tm.transport B (.fst (.pair a b)) a (.fstBeta a b) (.snd (.pair a b))) b))
+  | pairEta {Γ : Ctx S} {A B : Ty S} {s : Tm S} : Derivable R (ty Γ A) →
+      Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ s (.sig A B)) →
+      Derivable R (tm Γ (.pairEta s) (.id (.sig A B) (.pair (.fst s) (.snd s)) s))
+  | jBeta {Γ : Ctx S} {A C : Ty S} {a d : Tm S} : Derivable R (ty Γ A) →
+      Derivable R (tm Γ a A) → Derivable R (ty (pathCtx Γ A a) C) →
+      Derivable R (tm Γ d (C.subst (inst₂ a (.refl a)))) →
+      Derivable R (tm Γ (.jBeta C a d)
+        (.id (C.subst (inst₂ a (.refl a))) (.J C a d a (.refl a)) d))
+
+variable {R : Relations G}
+
+/-! ## Stability under renaming and substitution -/
+
+/-- `ρ` sends the variables of `Γ` to variables of `Δ` of the renamed types. -/
+def RenOk (Γ Δ : Ctx S) (ρ : Nat → Nat) : Prop :=
+  ∀ i A, Lookup Γ i A → Lookup Δ (ρ i) (A.ren ρ)
+
+theorem RenOk.wk (Γ : Ctx S) (A : Ty S) : RenOk Γ (A :: Γ) Nat.succ := fun _ _ h => .succ h
+
+theorem RenOk.lift {Γ Δ : Ctx S} {ρ : Nat → Nat} (h : RenOk Γ Δ ρ) (A : Ty S) :
+    RenOk (A :: Γ) (A.ren ρ :: Δ) (liftRen ρ) := by
+  have e : ∀ B : Ty S, B.wk.ren (liftRen ρ) = (B.ren ρ).wk := fun B => by
+    simp only [Exp.wk, Exp.ren_ren]; rfl
+  intro i B l
+  cases l with
+  | zero => rw [e]; exact .zero
+  | succ l => rw [e]; exact .succ (h _ _ l)
+
+namespace Derivable
+
+/-- What renaming says about each judgement. -/
+def RenStable (R : Relations G) : Judgement S → Prop
+  | ctx _ => True
+  | ty Γ A => ∀ Δ ρ, Derivable R (ctx Δ) → RenOk Γ Δ ρ → Derivable R (ty Δ (A.ren ρ))
+  | tm Γ a A => ∀ Δ ρ, Derivable R (ctx Δ) → RenOk Γ Δ ρ →
+      Derivable R (tm Δ (a.ren ρ) (A.ren ρ))
+
+theorem inst_ren (B : Ty S) (a : Tm S) (ρ : Nat → Nat) :
+    (B.subst (inst a)).ren ρ = (B.ren (liftRen ρ)).subst (inst (a.ren ρ)) := by
+  rw [Exp.ren_subst, Exp.subst_ren]
+  exact Exp.subst_congr _ (by rintro (_ | i) <;> rfl)
+
+theorem inst₂_ren (C : Ty S) (b p : Tm S) (ρ : Nat → Nat) :
+    (C.subst (inst₂ b p)).ren ρ =
+      (C.ren (liftRen (liftRen ρ))).subst (inst₂ (b.ren ρ) (p.ren ρ)) := by
+  rw [Exp.ren_subst, Exp.subst_ren]
+  exact Exp.subst_congr _ (by rintro (_ | _ | i) <;> rfl)
+
+theorem wk_ren {k : Kind} (t : Exp S k) (ρ : Nat → Nat) :
+    t.wk.ren (liftRen ρ) = (t.ren ρ).wk := by
+  simp only [Exp.wk, Exp.ren_ren]; rfl
+
+theorem transport_ren (B : Ty S) (a b p x : Tm S) (ρ : Nat → Nat) :
+    (Tm.transport B a b p x).ren ρ =
+      Tm.transport (B.ren (liftRen ρ)) (a.ren ρ) (b.ren ρ) (p.ren ρ) (x.ren ρ) := by
+  simp only [Tm.transport, Exp.ren, wk_ren]
+
+/-- The context of a motive is well formed after renaming. -/
+theorem pathCtx_ren {Γ Δ : Ctx S} {A : Ty S} {a : Tm S} {ρ : Nat → Nat}
+    (hA : RenStable R (ty Γ A)) (ha : RenStable R (tm Γ a A)) (hΔ : Derivable R (ctx Δ))
+    (h : RenOk Γ Δ ρ) : Derivable R (ctx (pathCtx Δ (A.ren ρ) (a.ren ρ))) ∧
+      RenOk (pathCtx Γ A a) (pathCtx Δ (A.ren ρ) (a.ren ρ)) (liftRen (liftRen ρ)) := by
+  have hΔ' := hΔ.cons (hA _ _ hΔ h)
+  have h' : RenOk Γ (A.ren ρ :: Δ) (fun i => ρ i + 1) := fun i B l => by
+    have := Lookup.succ (B := A.ren ρ) (h i B l)
+    rwa [Exp.wk, Exp.ren_ren] at this
+  have e : ∀ {k} (t : Exp S k), t.ren (fun i => ρ i + 1) = (t.ren ρ).wk := fun t => by
+    rw [Exp.wk, Exp.ren_ren]
+  refine ⟨hΔ'.cons (.id ?_ ?_ (.var hΔ' .zero)), ?_⟩
+  · rw [← e]; exact hA _ _ hΔ' h'
+  · rw [← e, ← e]; exact ha _ _ hΔ' h'
+  · have := (h.lift A).lift (.id A.wk a.wk (.var 0))
+    simpa only [Exp.ren, wk_ren, liftRen_zero] using this
+
+theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
+  induction h with
+  | nil => trivial
+  | cons => trivial
+  | base _ => exact fun Δ ρ hΔ _ => .base hΔ
+  | fam F _ ih => exact fun Δ ρ hΔ hρ => .fam F (ih Δ ρ hΔ hρ)
+  | sig _ _ ih ih' =>
+      exact fun Δ ρ hΔ hρ =>
+        .sig (ih Δ ρ hΔ hρ) (ih' _ _ (hΔ.cons (ih Δ ρ hΔ hρ)) (hρ.lift _))
+  | id _ _ _ ih ih' ih'' =>
+      exact fun Δ ρ hΔ hρ => .id (ih Δ ρ hΔ hρ) (ih' Δ ρ hΔ hρ) (ih'' Δ ρ hΔ hρ)
+  | var _ l => exact fun Δ ρ hΔ hρ => .var hΔ (hρ _ _ l)
+  | vertex v _ => exact fun Δ ρ hΔ _ => .vertex v hΔ
+  | point x _ => exact fun Δ ρ hΔ _ => .point x hΔ
+  | edge e _ => exact fun Δ ρ hΔ _ => .edge e hΔ
+  | rel _ r =>
+      intro Δ ρ hΔ _
+      simp only [Exp.ren, quote_ren]
+      exact .rel hΔ r
+  | over _ o =>
+      intro Δ ρ hΔ _
+      simp only [Exp.ren, transport_ren]
+      exact .over hΔ o
+  | pair _ _ _ _ iA iB ia ib =>
+      intro Δ ρ hΔ hρ
+      have := ib Δ ρ hΔ hρ
+      rw [inst_ren] at this
+      exact .pair (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _)) (ia Δ ρ hΔ hρ) this
+  | fst _ _ _ iA iB is =>
+      exact fun Δ ρ hΔ hρ =>
+        .fst (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _)) (is Δ ρ hΔ hρ)
+  | snd _ _ _ iA iB is =>
+      intro Δ ρ hΔ hρ
+      rw [inst_ren]
+      exact .snd (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _)) (is Δ ρ hΔ hρ)
+  | refl _ _ ih ih' => exact fun Δ ρ hΔ hρ => .refl (ih Δ ρ hΔ hρ) (ih' Δ ρ hΔ hρ)
+  | J _ _ _ _ _ _ iA ia ib ip iC id =>
+      intro Δ ρ hΔ hρ
+      have hc := pathCtx_ren iA ia hΔ hρ
+      have hd := id Δ ρ hΔ hρ
+      rw [inst₂_ren] at hd ⊢
+      exact .J (iA Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ) (ib Δ ρ hΔ hρ) (ip Δ ρ hΔ hρ) (iC _ _ hc.1 hc.2) hd
+  | fstBeta _ _ _ _ iA iB ia ib =>
+      intro Δ ρ hΔ hρ
+      have := ib Δ ρ hΔ hρ
+      rw [inst_ren] at this
+      exact .fstBeta (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _))
+        (ia Δ ρ hΔ hρ) this
+  | sndBeta _ _ _ _ iA iB ia ib =>
+      intro Δ ρ hΔ hρ
+      have := ib Δ ρ hΔ hρ
+      simp only [Exp.ren, transport_ren]
+      rw [inst_ren] at this ⊢
+      exact .sndBeta (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _))
+        (ia Δ ρ hΔ hρ) this
+  | pairEta _ _ _ iA iB is =>
+      exact fun Δ ρ hΔ hρ =>
+        .pairEta (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _)) (is Δ ρ hΔ hρ)
+  | jBeta _ _ _ _ iA ia iC id =>
+      intro Δ ρ hΔ hρ
+      have hc := pathCtx_ren iA ia hΔ hρ
+      have hd := id Δ ρ hΔ hρ
+      simp only [Exp.ren]
+      rw [inst₂_ren] at hd ⊢
+      exact .jBeta (iA Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ) (iC _ _ hc.1 hc.2) hd
+
+/-- Weakening of types. -/
+theorem wk_ty {Γ : Ctx S} {A B : Ty S} (h : Derivable R (ty Γ A))
+    (hB : Derivable R (ctx (B :: Γ))) :
+    Derivable R (ty (B :: Γ) A.wk) :=
+  h.renStable _ _ hB (.wk Γ B)
+
+/-- Weakening of terms. -/
+theorem wk_tm {Γ : Ctx S} {A B : Ty S} {a : Tm S} (h : Derivable R (tm Γ a A))
+    (hB : Derivable R (ctx (B :: Γ))) : Derivable R (tm (B :: Γ) a.wk A.wk) :=
+  h.renStable _ _ hB (.wk Γ B)
+
+/-- The context of a motive is well formed. -/
+theorem pathCtx {Γ : Ctx S} {A : Ty S} {a : Tm S} (hΓ : Derivable R (ctx Γ))
+    (hA : Derivable R (ty Γ A)) (ha : Derivable R (tm Γ a A)) :
+    Derivable R (ctx (pathCtx Γ A a)) :=
+  let h := hΓ.cons hA
+  h.cons (.id (hA.wk_ty h) (ha.wk_tm h) (.var h .zero))
+
+end Derivable
+
+/-- `σ` sends the variables of `Γ` to terms of the substituted types in `Δ`. -/
+def SubOk (R : Relations G) (Γ Δ : Ctx S) (σ : Nat → Tm S) : Prop :=
+  ∀ i A, Lookup Γ i A → Derivable R (tm Δ (σ i) (A.subst σ))
+
+theorem wk_subst_lift {k : Kind} (t : Exp S k) (σ : Nat → Tm S) :
+    t.wk.subst (lift σ) = (t.subst σ).wk := by
+  rw [Exp.wk, Exp.subst_ren, Exp.wk, Exp.ren_subst]; rfl
+
+theorem SubOk.lift {Γ Δ : Ctx S} {σ : Nat → Tm S} (h : SubOk R Γ Δ σ) {A : Ty S}
+    (hA : Derivable R (ctx (A.subst σ :: Δ))) : SubOk R (A :: Γ) (A.subst σ :: Δ) (lift σ) := by
+  intro i B l
+  cases l with
+  | zero => rw [wk_subst_lift]; exact .var hA .zero
+  | succ l => rw [wk_subst_lift]; exact (h _ _ l).wk_tm hA
+
+namespace Derivable
+
+/-- What substitution says about each judgement. -/
+def SubStable (R : Relations G) : Judgement S → Prop
+  | ctx _ => True
+  | ty Γ A => ∀ Δ σ, Derivable R (ctx Δ) → SubOk R Γ Δ σ → Derivable R (ty Δ (A.subst σ))
+  | tm Γ a A => ∀ Δ σ, Derivable R (ctx Δ) → SubOk R Γ Δ σ →
+      Derivable R (tm Δ (a.subst σ) (A.subst σ))
+
+theorem inst_subst (B : Ty S) (a : Tm S) (σ : Nat → Tm S) :
+    (B.subst (inst a)).subst σ = (B.subst (lift σ)).subst (inst (a.subst σ)) := by
+  rw [Exp.subst_subst, Exp.subst_subst]
+  refine Exp.subst_congr _ ?_
+  rintro (_ | i)
+  · rfl
+  · exact (Exp.wk_inst (σ i) _).symm
+
+theorem inst₂_subst (C : Ty S) (b p : Tm S) (σ : Nat → Tm S) :
+    (C.subst (inst₂ b p)).subst σ =
+      (C.subst (lift (lift σ))).subst (inst₂ (b.subst σ) (p.subst σ)) := by
+  rw [Exp.subst_subst, Exp.subst_subst]
+  refine Exp.subst_congr _ ?_
+  rintro (_ | _ | i)
+  · rfl
+  · rfl
+  · exact (Exp.wk_wk_inst₂ (σ i) _ _).symm
+
+theorem transport_subst (B : Ty S) (a b p x : Tm S) (σ : Nat → Tm S) :
+    (Tm.transport B a b p x).subst σ =
+      Tm.transport (B.subst (lift σ)) (a.subst σ) (b.subst σ) (p.subst σ) (x.subst σ) := by
+  simp only [Tm.transport, Exp.subst, wk_subst_lift]
+
+theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
+  have key : ∀ {Γ Δ : Ctx S} {A : Ty S} {a : Tm S} {σ : Nat → Tm S}, SubStable R (ty Γ A) →
+      SubStable R (tm Γ a A) → Derivable R (ctx Δ) → SubOk R Γ Δ σ →
+      Derivable R (ctx (DependentPath.pathCtx Δ (A.subst σ) (a.subst σ))) ∧
+        SubOk R (DependentPath.pathCtx Γ A a) (DependentPath.pathCtx Δ (A.subst σ) (a.subst σ))
+          (lift (lift σ)) := by
+    intro Γ Δ A a σ hA ha hΔ hσ
+    have hc := pathCtx hΔ (hA Δ σ hΔ hσ) (ha Δ σ hΔ hσ)
+    refine ⟨hc, ?_⟩
+    have := (hσ.lift (hΔ.cons (hA Δ σ hΔ hσ))).lift (A := .id A.wk a.wk (.var 0))
+    simp only [Exp.subst, wk_subst_lift, lift_zero] at this
+    exact this hc
+  induction h with
+  | nil => trivial
+  | cons => trivial
+  | base _ => exact fun Δ σ hΔ _ => .base hΔ
+  | fam F _ ih => exact fun Δ σ hΔ hσ => .fam F (ih Δ σ hΔ hσ)
+  | sig _ _ ih ih' =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (ih Δ σ hΔ hσ)
+      exact .sig (ih Δ σ hΔ hσ) (ih' _ _ hc (hσ.lift hc))
+  | id _ _ _ ih ih' ih'' =>
+      exact fun Δ σ hΔ hσ => .id (ih Δ σ hΔ hσ) (ih' Δ σ hΔ hσ) (ih'' Δ σ hΔ hσ)
+  | var _ l => exact fun Δ σ _ hσ => hσ _ _ l
+  | vertex v _ => exact fun Δ σ hΔ _ => .vertex v hΔ
+  | point x _ => exact fun Δ σ hΔ _ => .point x hΔ
+  | edge e _ => exact fun Δ σ hΔ _ => .edge e hΔ
+  | rel _ r =>
+      intro Δ σ hΔ _
+      simp only [Exp.subst, quote_subst]
+      exact .rel hΔ r
+  | over _ o =>
+      intro Δ σ hΔ _
+      simp only [Exp.subst, transport_subst]
+      exact .over hΔ o
+  | pair _ _ _ _ iA iB ia ib =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      have := ib Δ σ hΔ hσ
+      rw [inst_subst] at this
+      exact .pair (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ia Δ σ hΔ hσ) this
+  | fst _ _ _ iA iB is =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      exact .fst (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (is Δ σ hΔ hσ)
+  | snd _ _ _ iA iB is =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      rw [inst_subst]
+      exact .snd (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (is Δ σ hΔ hσ)
+  | refl _ _ ih ih' => exact fun Δ σ hΔ hσ => .refl (ih Δ σ hΔ hσ) (ih' Δ σ hΔ hσ)
+  | J _ _ _ _ _ _ iA ia ib ip iC id =>
+      intro Δ σ hΔ hσ
+      have hc := key iA ia hΔ hσ
+      have hd := id Δ σ hΔ hσ
+      rw [inst₂_subst] at hd ⊢
+      exact .J (iA Δ σ hΔ hσ) (ia Δ σ hΔ hσ) (ib Δ σ hΔ hσ) (ip Δ σ hΔ hσ) (iC _ _ hc.1 hc.2) hd
+  | fstBeta _ _ _ _ iA iB ia ib =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      have := ib Δ σ hΔ hσ
+      rw [inst_subst] at this
+      exact .fstBeta (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ia Δ σ hΔ hσ) this
+  | sndBeta _ _ _ _ iA iB ia ib =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      have := ib Δ σ hΔ hσ
+      simp only [Exp.subst, transport_subst]
+      rw [inst_subst] at this ⊢
+      exact .sndBeta (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ia Δ σ hΔ hσ) this
+  | pairEta _ _ _ iA iB is =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      exact .pairEta (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (is Δ σ hΔ hσ)
+  | jBeta _ _ _ _ iA ia iC id =>
+      intro Δ σ hΔ hσ
+      have hc := key iA ia hΔ hσ
+      have hd := id Δ σ hΔ hσ
+      simp only [Exp.subst]
+      rw [inst₂_subst] at hd ⊢
+      exact .jBeta (iA Δ σ hΔ hσ) (ia Δ σ hΔ hσ) (iC _ _ hc.1 hc.2) hd
+
+end Derivable
+
+end ComputationalPaths.DependentPath
