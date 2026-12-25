@@ -135,8 +135,8 @@ Paths between paths are not unique. The groupoid model cannot see this, so
 `ChainModel.lean` has a second model: a type is an additive map that sends a value to its
 boundary, and a relation has a weight in an abelian group. A relation between a path and
 itself gives a path between paths whose integer powers are all different
-(`intEmbedding_injective`). It is not proved that the paths of the relations generate all
-paths between base paths.
+(`intEmbedding_injective`). That the paths of the relations generate all paths between base
+paths is proved below, by giving values to all terms.
 
 These weights forget at which place a relation is used. `CoefficientModel.lean` and
 `CoefficientSound.lean` have a third model, whose coefficients are moved by the loops of the base.
@@ -148,12 +148,13 @@ functions, universe and the rule for sets. In every calculus of this kind equal 
 connected terms (`connected_of_derivEq`). For this `PathCells.lean` has explicit terms for the
 groupoid laws, and `PathBicategory.lean` shows that the points of a type, their paths and the paths
 between these form a bicategory in which every arrow has an inverse. Such a bicategory respects
-the equality of derivations (`Path/Homotopy/TwoComplex/Coherence.lean`). So the open question,
-whether `TwoPath.toHom₂` is injective, asks if every closed path between two base paths is
+the equality of derivations (`Path/Homotopy/TwoComplex/Coherence.lean`). So whether
+`TwoPath.toHom₂` is injective is the question if every closed path between two base paths is
 connected to the term of a derivation. The answer is no if the triangle rule has a term for every
-`h` (`toHom₂_not_injective`).
+`h` (`toHom₂_not_injective`). Otherwise it is yes, for pairs with the triangle rule and without
+functions, universe and the rule for sets. The proof has four steps.
 
-A first step to the general answer is `PointData.lean`. The data of a point of the base are the
+The first step is `PointData.lean`. The data of a point of the base are the
 vertices with a path from the point to them, and an arrow between two data is a base path with a
 path between paths, up to derivations. These arrows detect whether a closed path between two base
 paths comes from a derivation (`World.Data.ofPath_eq_iff`). Path induction holds for data:
@@ -182,8 +183,14 @@ The fourth step is about paths of the base. The value of a path from `a` to `b` 
 from the value of `a` to the value of `b`, pulled back along the path (`PullValue.lean`,
 `PathReading.lean`), and it can be recovered from this reading. Two links that depend on a path are
 equal if they are equal at `refl` (`ValueInduction.lean`). By this rule a path between two paths
-changes the reading by its own link (`Values.read_cell`). Still missing are the values of the
-edges and the final theorem.
+changes the reading by its own link (`Values.read_cell`). The value of an edge is chosen such that
+its reading is the arrow of the edge, and then the reading of every base path is its arrow
+(`Values.read_quote`, `ConstantSound.lean`).
+
+So all rules respect the values (`Derivable.valued`), and the cells generate all closed paths
+between two base paths (`GeneratedPaths.lean`: `exists_connected_derivTerm`). If no two cells have
+the same sides, these closed paths are exactly the derivations up to the laws of a 2-groupoid
+(`twoPathEquiv`). If the complex is aspherical, they are unique (`connected_of_aspherical`).
 
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport

@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Homotopy.TwoComplex.Aspherical
+import ComputationalPaths.Path.Homotopy.TwoComplex.BaseArrow
 import ComputationalPaths.Path.Homotopy.TwoComplex.Coherence
 import ComputationalPaths.Path.Homotopy.TwoComplex.Counts
 import ComputationalPaths.Path.Homotopy.TwoComplex.Derivation

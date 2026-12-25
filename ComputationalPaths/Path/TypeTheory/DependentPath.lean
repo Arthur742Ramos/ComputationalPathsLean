@@ -3,6 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
+import ComputationalPaths.Path.TypeTheory.DependentPath.BasePathValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.BasePull
 import ComputationalPaths.Path.TypeTheory.DependentPath.Carry
 import ComputationalPaths.Path.TypeTheory.DependentPath.ChainModel
@@ -12,6 +13,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Codes
 import ComputationalPaths.Path.TypeTheory.DependentPath.CoefficientModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.CoefficientSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.Conservative
+import ComputationalPaths.Path.TypeTheory.DependentPath.ConstantSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.Depth
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsApart
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsCoherent
@@ -25,12 +27,14 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.FamilyLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.FamilyPoints
 import ComputationalPaths.Path.TypeTheory.DependentPath.FunctionModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Functions
+import ComputationalPaths.Path.TypeTheory.DependentPath.GeneratedPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.Gluing
 import ComputationalPaths.Path.TypeTheory.DependentPath.GluingSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.IdentityFamily
 import ComputationalPaths.Path.TypeTheory.DependentPath.InductionData
 import ComputationalPaths.Path.TypeTheory.DependentPath.InductionValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Inverses
+import ComputationalPaths.Path.TypeTheory.DependentPath.LawSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.LawTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.Laws
 import ComputationalPaths.Path.TypeTheory.DependentPath.Leaves
@@ -50,6 +54,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.PointData
 import ComputationalPaths.Path.TypeTheory.DependentPath.PresentedModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.PullValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Reach
+import ComputationalPaths.Path.TypeTheory.DependentPath.ReadingComposite
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetGroupoid
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetRule
 import ComputationalPaths.Path.TypeTheory.DependentPath.SoundRules
