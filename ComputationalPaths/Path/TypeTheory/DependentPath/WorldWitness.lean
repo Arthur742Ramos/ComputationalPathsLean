@@ -165,4 +165,103 @@ theorem cls_eq {u p p' : Tm S} {v v' : G.Vertex} (hp : Δ.Has p (.id .base u (.v
           (.refl_trans s)))))
   · exact h.then ((tr s e).then (.assoc Δ'.ok hb hu (hv v) (hv v') (hv w) hp (hq r) (hq s)))
 
+/-- A path is a member of its own class. -/
+theorem mem_cls {u p : Tm S} {v : G.Vertex} (hp : Δ.Has p (.id .base u (.vertex v))) :
+    cls (R := R) Δ u v p Δ (.id Δ) v p := by
+  obtain ⟨hb, hu, hv⟩ := hp.regular.2.id_inv
+  refine ⟨.refl v, ?_⟩
+  simp only [Hom.id, Exp.subst_var]
+  exact (Connected.trans_refl Δ.ok hb hu hv hp).flip
+
+/-- A path in the same class differs by a base path. -/
+theorem of_cls_eq {u p p' : Tm S} {v v' : G.Vertex}
+    (hp' : Δ.Has p' (.id .base u (.vertex v'))) (e : cls (R := R) Δ u v p = cls Δ u v' p') :
+    ∃ r : BasePath G v v', Connected R Δ.ctx (.id .base u (.vertex v')) p'
+      (Tm.trans .base u (.vertex v) (.vertex v') p (quote S r)) := by
+  have := mem_cls hp'
+  rw [← e] at this
+  simpa only [cls, Hom.id, Exp.subst_var] using this
+
+/-! ## Unique lifts along paths -/
+
+/-- Each witness of `u` at `(a, refl a)` is the restriction of exactly one witness of `u`. -/
+def Lifts (S : Families.{u} G) (R : Relations G) (s : Form) : Prop :=
+  ∀ {Δ : World S R} {A T : Ty S} {a u : Tm S} (h : Δ.Has a A), (Δ.path h).Has u T → form T = s →
+    ∀ y : Val s Δ, Good s (u.subst (Hom.base h).sub) y →
+      ∃ x : Val s (Δ.path h), Good s u x ∧ res (Hom.base h) x = y ∧
+        ∀ x', Good s u x' → res (Hom.base h) x' = y → x' = x
+
+namespace Lifts
+
+variable {A T : Ty S} {a b p v : Tm S}
+
+theorem base_inj (H : Lifts S R s) (h : Δ.Has a A) (hu : (Δ.path h).Has v T) (e : form T = s)
+    {x x' : Val s (Δ.path h)} (hx : Good s v x) (hx' : Good s v x')
+    (E : res (Hom.base h) x = res (Hom.base h) x') : x = x' := by
+  obtain ⟨z, _, _, hz⟩ := H h hu e _ (hx'.res (Hom.base h))
+  rw [hz x hx E, hz x' hx' rfl]
+
+/-- Two witnesses that agree at some `(b, p)` agree. -/
+theorem at_inj (H : Lifts S R s) (h : Δ.Has a A) (hu : (Δ.path h).Has v T) (e : form T = s)
+    (hp : Δ.Has p (.id A a b)) {x x' : Val s (Δ.path h)} (hx : Good s v x) (hx' : Good s v x')
+    (E : res (Hom.at h hp) x = res (Hom.at h hp) x') : x = x' := by
+  refine H.base_inj h hu e hx hx' (Hom.chain h (fun θ => res θ x = res θ x')
+    (fun h' hp' m E => ?_) hp E)
+  simp only [← res_res] at E ⊢
+  rw [H.base_inj h' (hu.sub m) ((form_subst _ _).trans e) (hx.res m) (hx'.res m) E]
+
+/-- Each witness at `(b, p)` is the restriction of a witness. -/
+theorem at_surj (H : Lifts S R s) (h : Δ.Has a A) (hu : (Δ.path h).Has v T) (e : form T = s)
+    (hp : Δ.Has p (.id A a b)) {y : Val s Δ} (hy : Good s (v.subst (Hom.at h hp).sub) y) :
+    ∃ x : Val s (Δ.path h), Good s v x ∧ res (Hom.at h hp) x = y := by
+  obtain ⟨z, hz, E⟩ := Hom.chain h (fun θ => ∃ z : Val s Δ, Good s (v.subst θ.sub) z ∧
+      ∀ x : Val s (Δ.path h), Good s v x → res θ x = z → res (Hom.at h hp) x = y)
+    (fun h' hp' m ⟨z, hz, E⟩ => by
+      rw [Hom.subst_comp] at hz
+      obtain ⟨x, hx, ex, _⟩ := H h' (hu.sub m) ((form_subst _ _).trans e) z hz
+      refine ⟨res (Hom.at h' hp') x, by rw [Hom.subst_comp]; exact hx.res _, fun x' hx' ex' => ?_⟩
+      rw [← res_res] at ex'
+      refine E x' hx' ?_
+      rw [← res_res, H.at_inj h' (hu.sub m) ((form_subst _ _).trans e) hp' (hx'.res m) hx ex', ex])
+    hp ⟨y, hy, fun _ _ e => e⟩
+  obtain ⟨x, hx, ex, _⟩ := H h hu e z hz
+  exact ⟨x, hx, E x hx ex⟩
+
+theorem leaf : Lifts S R .leaf := by
+  intro Δ A T a u h hu hf y ⟨v, p, hp, ey⟩
+  obtain rfl : T = .base := by cases T <;> simp only [form, reduceCtorEq] at hf ⊢
+  have hB : Derivable R (.ty (Δ.path h).ctx (.id .base u (.vertex v))) :=
+    .id (.base (Δ.path h).ok) hu (.vertex v (Δ.path h).ok)
+  obtain ⟨hq, e⟩ := jOver_spec h hB hp
+  subst ey
+  refine ⟨_, ⟨v, _, hq, rfl⟩, ?_, ?_⟩
+  · rw [res_cls]
+    refine (cls_eq hp (.refl v) (e.then ?_)).symm
+    obtain ⟨hb, hu, hv⟩ := hp.regular.2.id_inv
+    exact (Connected.trans_refl Δ.ok hb hu hv hp).flip
+  · rintro _ ⟨v', p', hp', rfl⟩ e'
+    rw [res_cls] at e'
+    obtain ⟨r, hr⟩ := of_cls_eq hp e'
+    refine cls_eq hp' r (connected_of_base h hq ?_ ?_)
+    · exact .trans (Δ.path h).ok (.base (Δ.path h).ok) hu (.vertex v' (Δ.path h).ok)
+        (.vertex v (Δ.path h).ok) hp' (.quote (Δ.path h).ok r)
+    · simp only [Tm.trans_subst, quote_subst, Exp.subst]
+      exact e.then hr
+
+theorem pair (H : Lifts S R s) (H' : Lifts S R t) : Lifts S R (.pair s t) := by
+  intro Δ A T a u h hu hf y ⟨h₁, h₂⟩
+  obtain ⟨X, Y, rfl⟩ : ∃ X Y, T = .sig X Y := by
+    cases T <;> simp only [form, reduceCtorEq] at hf ⊢
+    exact ⟨_, _, rfl⟩
+  simp only [form, Form.pair.injEq] at hf
+  obtain ⟨hX, hY⟩ := hu.regular.2.sig_inv
+  obtain ⟨x, hx, ex, ux⟩ := H h (.fst hX hY hu) hf.1 y.1 h₁
+  obtain ⟨x', hx', ex', ux'⟩ := H' h (.snd hX hY hu) ((form_subst _ _).trans hf.2) y.2 h₂
+  exact ⟨(x, x'), ⟨hx, hx'⟩, Prod.ext ex ex', fun z hz ez =>
+    Prod.ext (ux _ hz.1 (congrArg Prod.fst ez)) (ux' _ hz.2 (congrArg Prod.snd ez))⟩
+
+theorem none : Lifts S R .none := fun _ _ _ _ _ => ⟨⟨⟩, trivial, rfl, fun _ _ _ => rfl⟩
+
+end Lifts
+
 end ComputationalPaths.DependentPath
