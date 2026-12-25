@@ -228,9 +228,8 @@ main_result DependentPath.transport_codePath uses [propext, Quot.sound]
 -- The universe has a loop that is not trivial, from the double cover of the circle.
 main_result DependentPath.codeLoop_not_refl uses [propext, Classical.choice, Quot.sound]
 
--- With functions and the value rule for extensionality, or the rule that types with a code are
--- sets, two paths between codes are connected exactly when their transports are connected at a
--- variable.
+-- With functions, two paths between codes are connected exactly when their transports are
+-- connected at a variable.  No other rule is needed.
 main_result DependentPath.univ_connected_iff uses [propext, Quot.sound]
 
 -- Every path between codes comes from a function with an inverse, and two such paths are

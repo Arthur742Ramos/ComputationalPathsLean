@@ -29,9 +29,6 @@ what the rule does.
   paths.  With functions, paths between paths of codes are unique as well, because a path of codes
   is determined by its transport function.
 
-The rule also replaces the value rule for extensionality in the proof of univalence
-(`univ_connected_iff`), because it makes all families of paths in a type with a code agree.
-
 The rule holds in the groupoid model (`Derivable.sound`), and it is a new rule: without it
 the calculi without functions and universe do not prove what it says (`rel_not_connected_refl`,
 `liftLoop_not_refl`).
@@ -143,7 +140,7 @@ private theorem fill_subst (θ q h : Tm S) (σ τ : Nat → Tm S) : (fill θ q h
 
 /-- The world with one more path `q'` from `a` to `b`, and a path from the transport function of
 `p` to the one of `q'`. -/
-private theorem exists_decode (hT : S.Sets) (hU : S.Universe) (hF : S.Functions)
+private theorem exists_decode (hU : S.Universe) (hF : S.Functions)
     (hp : Δ.Has p (.id .univ a b)) : ∃ (W : World S R) (θ : Tm S),
       W.ctx = .id (Ty.arr (.el a.wk) (.el b.wk)) (Tm.transportFn a.wk b.wk p.wk)
         (Tm.transportFn a.wk b.wk (.var 0)) :: .id .univ a b :: Δ.ctx ∧
@@ -164,7 +161,7 @@ private theorem exists_decode (hT : S.Sets) (hU : S.Universe) (hF : S.Functions)
       (Tm.transportFn a.wk b.wk (.var 0)).wk) at this
     rwa [Ty.arr_wk, transportFn_wk hU h₁.regular.2.id_inv.2.1,
       transportFn_wk hU h₁.regular.2.id_inv.2.1] at this
-  obtain ⟨θ, hθ⟩ := connected_of_transportFn hU hF (.inr hT) w₁ w₂ ⟨_, w₃⟩
+  obtain ⟨θ, hθ⟩ := connected_of_transportFn hU hF w₁ w₂ ⟨_, w₃⟩
   exact ⟨W, θ, rfl, hθ⟩
 
 end World
@@ -179,7 +176,7 @@ theorem Connected.univ_two_path (hT : S.Sets) (hU : S.Universe) (hF : S.Function
   have hs' : Δ.Has s (.id (.id .univ a b) p q) := hs
   have ht' : Δ.Has t (.id (.id .univ a b) p q) := ht
   obtain ⟨hI, hp, hq⟩ := hs'.regular.2.id_inv
-  obtain ⟨W, θ, hW, hθ⟩ := exists_decode hT hU hF hp
+  obtain ⟨W, θ, hW, hθ⟩ := exists_decode hU hF hp
   have decode : ∀ {Δ' : World S R} (ρ : Hom Δ' Δ) {q' h : Tm S},
       Δ'.Has q' (.id .univ (a.subst ρ.sub) (b.subst ρ.sub)) →
       Δ'.Has h (.id (Ty.arr (.el (a.subst ρ.sub)) (.el (b.subst ρ.sub)))

@@ -3,16 +3,16 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-import ComputationalPaths.Path.TypeTheory.DependentPath.Inverses
+import ComputationalPaths.Path.TypeTheory.DependentPath.ContractibleFibres
 
 /-!
 # Univalence
 
 In a calculus with functions and a universe, `ua` turns a function with an inverse into a path
-between codes, and `uaBeta` says that transport along this path applies the function.  If the
-calculus also has the value rule for extensionality, or the rule that types with a code are sets,
-this is all of univalence: up to connection, and in every context, the paths from `a` to `b` are
-the functions from `el a` to `el b` that have an inverse.
+between codes, and `uaBeta` says that transport along this path applies the function.  This is
+all of univalence: up to connection, and in every context, the paths from `a` to `b` are the
+functions from `el a` to `el b` that have an inverse.  Neither the value rule for extensionality
+nor the rule that types with a code are sets is needed.
 
 * `univ_connected_iff`: **two paths between codes are connected exactly when their transports
   are**, at a variable of type `el a`.
@@ -23,14 +23,18 @@ the functions from `el a` to `el b` that have an inverse.
 * `ua_connected_iff`: two paths `ua` are connected exactly when their functions are.  The
   inverses and the paths that show that they are inverses make no difference.
 
-The proof takes a path `p` from `a` to `b` and moves the coherent inverse of the transport along
-`refl a` along `p`.  This gives a path `ua` that is connected to `c` followed by `p`, where `c` is
-the path `ua` for `refl a` (`World.Inverse.exists_transport`).  For `p = c` the function is again
-the transport along `refl a`, and `ua` depends on the function only (`World.Inverse.ua_eq`), so
-`c` followed by `c` is connected to `c`, and `c` is trivial.
+The proof does not compare inverses.  To find a path between two inverses of one function that
+carries one family of paths to the other, `World.Inverse.exists_path` uses one of these two rules.
+The proof uses contractible fibres instead.  They hold in one way only (`World.isEquiv_unique`),
+and they give an inverse (`World.Has.exists_inverse`).  So there is a function `u` in the calculus
+that takes a code `b`, a function `f` from `el a` to `el b` and a term that says that the fibres of
+`f` are contractible, and gives a path from `a` to `b` (`World.exists_ofFibres`).  This path
+depends on `f` only (`World.app₃_eq`).  For the transport along a path `p` it is some fixed loop
+`c` followed by `p`: by path induction it is enough to check this for `refl a`, where it holds by
+the choice of `c`.  So `p` is determined by its transport (`World.connected_of_transportFn`).
 
 The variable matters.  The theorem does not say that a loop is trivial if its transport fixes
-all closed elements.  Whether univalence holds without both rules is open.
+all closed elements.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -42,7 +46,7 @@ universe u
 
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
 variable {Δ : World S R}
-variable {a b f f₁ g g₁ h h' h₁ k k' k₁ p q r x : Tm S}
+variable {X : Ty S} {a b e e' f f₁ g g₁ h h' h₁ k k' k₁ p q r u x : Tm S}
 
 /-! ## Univalence paths of functions with coherent inverses -/
 
@@ -151,18 +155,6 @@ theorem World.Inverse.ua_along_fn (hU : S.Universe) (ha : Δ.Has a .univ) (hb : 
         (rightAlong_refl H.inv H.fn H.left) (leftAlong_refl H.inv H.fn H.right)))
   simpa only [Exp.subst, Tm.leftAlong_subst, Tm.rightAlong_subst, Exp.wk_wk_inst₂, inst₂_one,
     inst₂_zero] using this
-
-/-- **The univalence path depends on the function only**, for coherent inverses. -/
-theorem World.Inverse.ua_eq (hU : S.Universe) (hE : S.ExtBeta ∨ S.Sets) (ha : Δ.Has a .univ)
-    (hb : Δ.Has b .univ) (H : Δ.Inverse (.el a) (.el b) f g h k)
-    (H₁ : Δ.Inverse (.el a) (.el b) f₁ g₁ h₁ k₁)
-    (e : Connected R Δ.ctx (Ty.arr (.el a) (.el b)) f f₁) :
-    Connected R Δ.ctx (.id .univ a b) (.ua a b f g h k) (.ua a b f₁ g₁ h₁ k₁) := by
-  obtain ⟨s, hs⟩ := e
-  have H' := H.along_fn hs
-  obtain ⟨r, hr, e₁, e₂⟩ := H'.exists_path (hE.imp_right fun hT => ⟨hT, el_hasCode a⟩) H₁
-  exact ((H.ua_along_fn hU ha hb hs).flip.then (H'.ua_along_inv hU ha hb hr).flip).then
-    ((H'.along_inv hr).ua_congr hU ha hb e₁ e₂)
 
 /-! ## The transport function of a path between codes -/
 
@@ -300,52 +292,205 @@ theorem Inverse.exists_transport (hU : S.Universe) (H : Δ.Inverse (.el a) (.el 
           (Connected.trans_refl Δ.ok hV ha ha c).flip)
     simpa only [Tm.trans_subst, Exp.subst, Exp.wk_wk_inst₂, inst₂_one, inst₂_zero] using this
 
-/-- **Every path between codes is a univalence path**, up to connection, of a function that is
-connected to the transport along it. -/
-theorem exists_ua (hU : S.Universe) (hF : S.Functions) (hE : S.ExtBeta ∨ S.Sets)
-    (hp : Δ.Has p (.id .univ a b)) : ∃ f g h k, Δ.Inverse (.el a) (.el b) f g h k ∧
-      Connected R Δ.ctx (Ty.arr (.el a) (.el b)) f (Tm.transportFn a b p) ∧
-      Connected R Δ.ctx (.id .univ a b) (.ua a b f g h k) p := by
-  obtain ⟨hV, ha, hb⟩ := hp.regular.2.id_inv
-  have hr : Δ.Has (.refl a) (.id .univ a a) := .refl hV ha
-  obtain ⟨h₀, H₀⟩ := exists_unit hU hF ha
-  have hc := H₀.ua hU ha ha
-  -- the univalence path of the unit is `refl`
-  have unit : Connected R Δ.ctx (.id .univ a a)
-      (.ua a a (Tm.transportFn a a (.refl a)) (Tm.transportFn a a (.refl a)) h₀ h₀)
-      (.refl a) := by
-    obtain ⟨f₁, g₁, h₁, k₁, H₁, e₁, u₁⟩ := H₀.exists_transport hU (.self H₀.fn) hc
-    have e : Connected R Δ.ctx (Ty.arr (.el a) (.el a))
-        (Tm.transportFn a a (.ua a a (Tm.transportFn a a (.refl a)) (Tm.transportFn a a (.refl a))
-          h₀ h₀)) (Tm.transportFn a a (.refl a)) := by
-      have hA := el_ty hU ha
-      have hx := more_var hA
-      have M := H₀.more hA
-      have ha' := Has.more ha hA
-      refine transportFn_congr hU hF hc hr ha (Connected.then (t := .app
-        (Tm.transportFn a a (.refl a)).wk (.var 0)) ⟨_, .uaBeta hU hF ha' ha' M.fn M.inv M.left
-          M.right hx⟩ ?_)
-      rw [transportFn_wk hU ha]
-      exact transportFn_app hU hF (Has.more hr hA) hx
-    have idem := u₁.flip.then (H₁.ua_eq hU hE ha ha H₀ (e₁.then e))
-    have hc' := Has.symm₂ hc
-    have t := Connected.trans_symm Δ.ok hV ha ha hc
-    exact ((((Connected.trans_refl Δ.ok hV ha ha hc).flip.then
-      (.trans₂ (.self hc) t.flip)).then
-      (Connected.assoc Δ.ok hV ha ha ha ha hc hc hc').flip).then
-      (.trans₂ idem (.self hc'))).then t
-  obtain ⟨f₁, g₁, h₁, k₁, H₁, e₁, u₁⟩ := H₀.exists_transport hU (.self H₀.fn) hp
-  exact ⟨f₁, g₁, h₁, k₁, H₁, e₁, (u₁.then (.trans₂ unit (.self hp))).then (.refl_trans₂ hp)⟩
+/-- The value of the transport function of a univalence path. -/
+theorem transportFn_ua (hU : S.Universe) (ha : Δ.Has a .univ) (hb : Δ.Has b .univ)
+    (hf : Δ.Has f (Ty.arr (.el a) (.el b))) (hg : Δ.Has g (Ty.arr (.el b) (.el a)))
+    (hh : Δ.Has h (Ty.ret (.el a) f g)) (hk : Δ.Has k (Ty.ret (.el b) g f)) :
+    Connected R Δ.ctx (Ty.arr (.el a) (.el b)) (Tm.transportFn a b (.ua a b f g h k)) f := by
+  have hF := hf.regular.2.pi_inv.1
+  have hA := el_ty hU ha
+  have hx := more_var hA
+  have hp : Δ.Has (.ua a b f g h k) (.id .univ a b) := .ua hU hF ha hb hf hg hh hk
+  have hf' := Has.more hf hA
+  have hg' := Has.more hg hA
+  have hh' := Has.more hh hA
+  have hk' := Has.more hk hA
+  rw [Ty.arr_wk] at hf' hg'
+  rw [Ty.ret_wk] at hh' hk'
+  refine fn_ext (Has.transportFn hU hF hp) hf hA ?_
+  rw [transportFn_wk hU ha]
+  exact (transportFn_app hU hF (Has.more hp hA) hx).then
+    ⟨_, .uaBeta hU hF (Has.more ha hA) (Has.more hb hA) hf' hg' hh' hk' hx⟩
+
+/-! ## A path from the contractible fibres of a function -/
+
+/-- The type of the functions that turn a code `b` and a function from `el a` to `el b` with
+contractible fibres into a path from `a` to `b`. -/
+def _root_.ComputationalPaths.DependentPath.Ty.ofFibres (a : Tm S) : Ty S :=
+  .pi .univ (.pi (Ty.arr (.el a.wk) (.el (.var 0)))
+    (.pi (Ty.isEquiv (.el a.wk.wk) (.el (.var 1)) (.var 0)) (.id .univ a.wk.wk.wk (.var 2))))
+
+@[simp] theorem _root_.ComputationalPaths.DependentPath.Ty.ofFibres_subst (a : Tm S)
+    (σ : Nat → Tm S) : Exp.subst (Ty.ofFibres a) σ = Ty.ofFibres (a.subst σ) := by
+  simp only [Ty.ofFibres, Exp.subst, Ty.arr_subst, Ty.isEquiv_subst, wk_subst_lift]; rfl
+
+/-- Apply a term of type `Ty.ofFibres a`. -/
+def _root_.ComputationalPaths.DependentPath.Tm.app₃ (u b f e : Tm S) : Tm S :=
+  .app (.app (.app u b) f) e
+
+/-- There is such a function. -/
+theorem exists_ofFibres (hU : S.Universe) (hF : S.Functions) (ha : Δ.Has a .univ) :
+    ∃ u, Δ.Has u (Ty.ofFibres a) := by
+  have hV := ha.regular.2
+  have ha₁ := Has.more ha hV
+  have hb₁ := more_var hV
+  have hM : Derivable R (ty (Δ.more hV).ctx (Ty.arr (.el a.wk) (.el (.var 0)))) :=
+    .pi hF (el_ty hU ha₁) ((el_ty hU hb₁).wk_ty ((Δ.more hV).ok.cons (el_ty hU ha₁)))
+  have ha₂ := Has.more ha₁ hM
+  have hb₂ := Has.more hb₁ hM
+  have hf₂ := more_var hM
+  rw [Ty.arr_wk] at hf₂
+  have hE := isEquiv_ty hf₂ (el_ty hU hb₂)
+  have ha₃ := Has.more ha₂ hE
+  have hb₃ := Has.more hb₂ hE
+  have hf₃ := Has.arr_more hf₂ hE
+  have he₃ := more_var hE
+  rw [Ty.isEquiv_wk] at he₃
+  obtain ⟨g, h, k, hg, hh, hk⟩ := hf₃.exists_inverse he₃
+  have hu := Derivable.ua hU hF ha₃ hb₃ hf₃ hg hh hk
+  have h₁ := Derivable.lam hF hE hu.regular.2 hu
+  have h₂ := Derivable.lam hF hM h₁.regular.2 h₁
+  exact ⟨_, .lam hF hV h₂.regular.2 h₂⟩
+
+theorem Has.app₂ (hu : Δ.Has u (Ty.ofFibres a)) (hb : Δ.Has b .univ)
+    (hf : Δ.Has f (Ty.arr (.el a) (.el b))) : Δ.Has (.app (.app u b) f)
+      (.pi (Ty.isEquiv (.el a) (.el b) f) (.id .univ a.wk b.wk)) := by
+  have h₁ := Has.ap hu hb
+  simp only [Exp.subst] at h₁
+  have h₂ := Has.ap h₁ (c := f) (by
+    simpa only [Ty.arr_subst, Exp.subst, Exp.wk_inst, inst_zero] using hf)
+  simpa only [Exp.subst, Ty.isEquiv_subst, wk_subst_lift, Exp.wk_inst, inst_zero, lift_zero,
+    lift_succ] using h₂
+
+theorem Has.app₃ (hu : Δ.Has u (Ty.ofFibres a)) (hb : Δ.Has b .univ)
+    (hf : Δ.Has f (Ty.arr (.el a) (.el b))) (he : Δ.Has e (Ty.isEquiv (.el a) (.el b) f)) :
+    Δ.Has (Tm.app₃ u b f e) (.id .univ a b) := by
+  have := Has.ap (Has.app₂ hu hb hf) he
+  simpa only [Tm.app₃, Exp.subst, Exp.wk_inst] using this
+
+theorem Has.ofFibres_wk₂ (hu : Δ.Has u (Ty.ofFibres a)) (hx : Δ.Has x X) :
+    (Δ.path hx).Has u.wk.wk (Ty.ofFibres a.wk.wk) := by
+  have := Has.wk₂ hu hx
+  rwa [← Hom.subst_back (Ty.ofFibres a) hx, Ty.ofFibres_subst, Hom.subst_back] at this
+
+/-- The path depends on the function only, because contractible fibres hold in one way only. -/
+theorem app₃_eq (hU : S.Universe) (hu : Δ.Has u (Ty.ofFibres a))
+    (hb : Δ.Has b .univ) (he : Δ.Has e (Ty.isEquiv (.el a) (.el b) f))
+    (he' : Δ.Has e' (Ty.isEquiv (.el a) (.el b) f₁))
+    (r : Connected R Δ.ctx (Ty.arr (.el a) (.el b)) f f₁) :
+    Connected R Δ.ctx (.id .univ a b) (Tm.app₃ u b f e) (Tm.app₃ u b f₁ e') := by
+  obtain ⟨hf, hf₁⟩ := r.has
+  obtain ⟨r, hr⟩ := r
+  have hr : Δ.Has r _ := hr
+  have congr : ∀ {f e e' : Tm S}, Δ.Has f (Ty.arr (.el a) (.el b)) →
+      Connected R Δ.ctx (Ty.isEquiv (.el a) (.el b) f) e e' →
+      Connected R Δ.ctx (.id .univ a b) (Tm.app₃ u b f e) (Tm.app₃ u b f e') := by
+    intro f e e' hf d
+    obtain ⟨he, he'⟩ := d.has
+    obtain ⟨d, hd⟩ := d
+    have hf' := Has.wk₂ hf he
+    have hv := Hom.end_ok he
+    rw [Ty.arr_wk₂] at hf'
+    rw [← Hom.subst_back _ he, Ty.isEquiv_subst] at hv
+    simp only [Hom.subst_back] at hv
+    have := Connected.along (T := (Exp.id .univ a b).wk.wk) (s := (Tm.app₃ u b f e).wk.wk)
+      (t := Tm.app₃ u.wk.wk b.wk.wk f.wk.wk (.var 1)) hd he (Has.wk₂ (Has.app₃ hu hb hf he) he)
+      (Has.app₃ (Has.ofFibres_wk₂ hu he) (univ_wk₂ hb he) hf' hv) (by
+        simp only [Tm.app₃, Exp.subst, Exp.wk_wk_inst₂, inst₂_one]
+        exact .self (Has.app₃ hu hb hf he))
+    simpa only [Tm.app₃, Exp.subst, Exp.wk_wk_inst₂, inst₂_one] using this
+  have hv := Hom.end_ok hf
+  rw [Ty.arr_wk₂] at hv
+  have hb' := univ_wk₂ hb hf
+  obtain ⟨E, hE, d⟩ := exists_over hf (T := Ty.isEquiv (.el a.wk.wk) (.el b.wk.wk) (.var 1))
+    (t := e) (isEquiv_ty hv (el_ty hU hb')) (by
+      simpa only [Ty.isEquiv_subst, Exp.subst, Exp.wk_wk_inst₂, inst₂_one] using he)
+  have hE' := hE.sub (Hom.at hf hr)
+  change Δ.Has _ (Exp.subst _ (inst₂ _ _)) at hE'
+  simp only [Ty.isEquiv_subst, Exp.subst, Exp.wk_wk_inst₂, inst₂_one] at d hE'
+  have := Connected.along (T := (Exp.id .univ a b).wk.wk) (s := (Tm.app₃ u b f e).wk.wk)
+    (t := Tm.app₃ u.wk.wk b.wk.wk (.var 1) E) hr hf (Has.wk₂ (Has.app₃ hu hb hf he) hf)
+    (Has.app₃ (Has.ofFibres_wk₂ hu hf) hb' hv hE) (by
+      simp only [Tm.app₃, Exp.subst, Exp.wk_wk_inst₂, inst₂_one]
+      exact congr hf d.flip)
+  simp only [Tm.app₃, Exp.subst, Exp.wk_wk_inst₂, inst₂_one] at this
+  exact this.then (congr hf₁ (isEquiv_unique hE' he'))
 
 /-- **Paths between codes with connected transport functions are connected.** -/
-theorem connected_of_transportFn (hU : S.Universe) (hF : S.Functions) (hE : S.ExtBeta ∨ S.Sets)
+theorem connected_of_transportFn (hU : S.Universe) (hF : S.Functions)
     (hp : Δ.Has p (.id .univ a b)) (hq : Δ.Has q (.id .univ a b))
     (e : Connected R Δ.ctx (Ty.arr (.el a) (.el b)) (Tm.transportFn a b p)
       (Tm.transportFn a b q)) : Connected R Δ.ctx (.id .univ a b) p q := by
+  obtain ⟨hV, ha, hb⟩ := hp.regular.2.id_inv
+  obtain ⟨u, hu⟩ := exists_ofFibres hU hF ha
+  obtain ⟨_, H₀⟩ := exists_unit hU hF ha
+  obtain ⟨e₀, he₀⟩ := H₀.exists_isEquiv
+  have hc := Has.app₃ hu ha H₀.fn he₀
+  -- the function gives `c` followed by `p` at the transport along `p`
+  have key : ∀ {p : Tm S}, Δ.Has p (.id .univ a b) → ∃ e,
+      Δ.Has e (Ty.isEquiv (.el a) (.el b) (Tm.transportFn a b p)) ∧
+      Connected R Δ.ctx (.id .univ a b) (Tm.app₃ u b (Tm.transportFn a b p) e)
+        (Tm.trans .univ a a b (Tm.app₃ u a (Tm.transportFn a a (.refl a)) e₀) p) := by
+    intro p hp
+    have ha' := univ_wk₂ ha ha
+    have hv : (Δ.path ha).Has (.var 1) .univ := Hom.end_ok ha
+    have hq : (Δ.path ha).Has (.var 0) (.id .univ a.wk.wk (.var 1)) := Hom.path_ok ha
+    have ht := Has.transportFn hU hF hq
+    obtain ⟨E, hE, d⟩ := exists_over ha (t := e₀)
+      (T := Ty.isEquiv (.el a.wk.wk) (.el (.var 1)) (Tm.transportFn a.wk.wk (.var 1) (.var 0)))
+      (isEquiv_ty ht (el_ty hU hv)) (by
+        simpa only [Ty.isEquiv_subst, Tm.transportFn_subst, Exp.subst, Exp.wk_wk_inst₂, inst₂_one,
+          inst₂_zero] using he₀)
+    have hE' := hE.sub (Hom.at ha hp)
+    change Δ.Has _ (Exp.subst _ (inst₂ _ _)) at hE'
+    simp only [Ty.isEquiv_subst, Tm.transportFn_subst, Exp.subst, Exp.wk_wk_inst₂, inst₂_one,
+      inst₂_zero] at d hE'
+    refine ⟨E.subst (inst₂ b p), hE', ?_⟩
+    have := Connected.along (s := Tm.app₃ u.wk.wk (.var 1)
+        (Tm.transportFn a.wk.wk (.var 1) (.var 0)) E)
+      (t := Tm.trans .univ a.wk.wk a.wk.wk (.var 1)
+        (Tm.app₃ u a (Tm.transportFn a a (.refl a)) e₀).wk.wk (.var 0)) hp ha
+      (Has.app₃ (Has.ofFibres_wk₂ hu ha) hv ht hE) (Has.trans₂ (Has.wk₂ hc ha) hq) (by
+        simp only [Tm.trans_subst, Exp.wk_wk_inst₂]
+        simp only [Tm.app₃, Tm.transportFn_subst, Exp.subst, Exp.wk_wk_inst₂, inst₂_one,
+          inst₂_zero]
+        exact (app₃_eq hU hu ha d.has.1 he₀ (.self H₀.fn)).then (.flip (.trans_refl₂ hc)))
+    simp only [Tm.trans_subst, Exp.wk_wk_inst₂] at this
+    simpa only [Tm.app₃, Tm.transportFn_subst, Exp.subst, Exp.wk_wk_inst₂, inst₂_one,
+      inst₂_zero] using this
+  obtain ⟨_, he, k₁⟩ := key hp
+  obtain ⟨_, he', k₂⟩ := key hq
+  have t := (k₁.flip.then (app₃_eq hU hu hb he he' e)).then k₂
+  -- remove `c`
+  have hc' := Has.symm₂ hc
+  have cancel : ∀ {p : Tm S}, Δ.Has p (.id .univ a b) → Connected R Δ.ctx (.id .univ a b)
+      (Tm.trans .univ a a b (Tm.symm .univ a a (Tm.app₃ u a (Tm.transportFn a a (.refl a)) e₀))
+        (Tm.trans .univ a a b (Tm.app₃ u a (Tm.transportFn a a (.refl a)) e₀) p)) p := fun hp =>
+    ((Connected.assoc₂ hc' hc hp).flip.then (.trans₂ (.symm_trans₂ hc) (.self hp))).then
+      (.refl_trans₂ hp)
+  exact ((cancel hp).flip.then (.trans₂ (.self hc') t)).then (cancel hq)
+
+/-- **The univalence path depends on the function only.** -/
+theorem Inverse.ua_eq (hU : S.Universe) (ha : Δ.Has a .univ)
+    (hb : Δ.Has b .univ) (H : Δ.Inverse (.el a) (.el b) f g h k)
+    (H₁ : Δ.Inverse (.el a) (.el b) f₁ g₁ h₁ k₁)
+    (e : Connected R Δ.ctx (Ty.arr (.el a) (.el b)) f f₁) :
+    Connected R Δ.ctx (.id .univ a b) (.ua a b f g h k) (.ua a b f₁ g₁ h₁ k₁) :=
+  connected_of_transportFn hU H.functions (H.ua hU ha hb) (H₁.ua hU ha hb)
+    (((transportFn_ua hU ha hb H.fn H.inv H.left H.right).then e).then
+      (transportFn_ua hU ha hb H₁.fn H₁.inv H₁.left H₁.right).flip)
+
+/-- **Every path between codes is a univalence path**, up to connection, of a function that is
+connected to the transport along it. -/
+theorem exists_ua (hU : S.Universe) (hF : S.Functions)
+    (hp : Δ.Has p (.id .univ a b)) : ∃ f g h k, Δ.Inverse (.el a) (.el b) f g h k ∧
+      Connected R Δ.ctx (Ty.arr (.el a) (.el b)) f (Tm.transportFn a b p) ∧
+      Connected R Δ.ctx (.id .univ a b) (.ua a b f g h k) p := by
   obtain ⟨_, ha, hb⟩ := hp.regular.2.id_inv
-  obtain ⟨_, _, _, _, H, e₁, u₁⟩ := exists_ua hU hF hE hp
-  obtain ⟨_, _, _, _, H', e₂, u₂⟩ := exists_ua hU hF hE hq
-  exact (u₁.flip.then (H.ua_eq hU hE ha hb H' ((e₁.then e).then e₂.flip))).then u₂
+  obtain ⟨_, H₀⟩ := exists_unit hU hF ha
+  obtain ⟨f, g, h, k, H, e, _⟩ := H₀.exists_transport hU (.self H₀.fn) hp
+  exact ⟨f, g, h, k, H, e, connected_of_transportFn hU hF (H.ua hU ha hb) hp
+    ((transportFn_ua hU ha hb H.fn H.inv H.left H.right).then e)⟩
 
 end World
 
@@ -353,8 +498,8 @@ end World
 
 section Main
 
-variable {Γ : Ctx S} (hU : S.Universe) (hF : S.Functions) (hE : S.ExtBeta ∨ S.Sets)
-include hU hF hE
+variable {Γ : Ctx S} (hU : S.Universe) (hF : S.Functions)
+include hU hF
 
 /-- **Univalence: a path between codes is determined by its transport.**  In every context, two
 paths from `a` to `b` in the universe are connected exactly when they transport a variable
@@ -375,7 +520,7 @@ theorem univ_connected_iff (hp : Derivable R (tm Γ p (.id .univ a b)))
     exact Connected.transport_congr (Δ.more hA).ok (Has.more ha hA).regular.2
       (.elVar hU (Δ.more hA).ok) (Has.more ha hA) (Has.more hb hA) (Has.more hp' hA)
       (Has.more hq' hA) (more_var hA) ⟨_, Has.more hr' hA⟩
-  · exact fun e => connected_of_transportFn hU hF hE hp' hq'
+  · exact fun e => connected_of_transportFn hU hF hp' hq'
       (transportFn_congr hU hF hp' hq' ha e)
 
 /-- A loop at a code is connected to `refl` exactly when its transport fixes a variable. -/
@@ -390,7 +535,7 @@ theorem univ_connected_refl_iff (hp : Derivable R (tm Γ p (.id .univ a a))) :
       (Tm.transport (.el (.var 0)) a.wk a.wk (.refl a.wk) (.var 0)) (.var 0) :=
     .transport_refl (Δ.more hA).ok (Has.more ha hA).regular.2 (.elVar hU (Δ.more hA).ok)
       (Has.more ha hA) (more_var hA)
-  refine (univ_connected_iff hU hF hE hp (.refl hV ha)).trans ⟨fun e => ?_, fun e => ?_⟩
+  refine (univ_connected_iff hU hF hp (.refl hV ha)).trans ⟨fun e => ?_, fun e => ?_⟩
   · exact Connected.then (Δ := Δ.more hA) e t
   · exact Connected.then (Δ := Δ.more hA) e t.flip
 
@@ -403,7 +548,7 @@ theorem exists_connected_ua (hp : Derivable R (tm Γ p (.id .univ a b))) :
   let Δ : World S R := ⟨Γ, hp.regular.1⟩
   have hp' : Δ.Has p (.id .univ a b) := hp
   obtain ⟨_, ha, hb⟩ := hp'.regular.2.id_inv
-  obtain ⟨f, g, h, k, H, e, u⟩ := exists_ua hU hF hE hp'
+  obtain ⟨f, g, h, k, H, e, u⟩ := exists_ua hU hF hp'
   exact ⟨f, g, h, k, H.ua hU ha hb, e, u⟩
 
 /-- **Univalence paths are connected exactly when their functions are.**  The inverses and the
@@ -433,7 +578,7 @@ theorem ua_connected_iff (hf : Derivable R (tm Γ f (.maps a b)))
     exact ⟨_, .uaBeta hU hF (Has.more ha hA) (Has.more hb hA) hf' hg' hh' hk' (more_var hA)⟩
   have v := value hf hg hh hk
   have v₁ := value hf₁ hg₁ hh₁ hk₁
-  refine (univ_connected_iff hU hF hE (.ua hU hF ha hb hf hg hh hk)
+  refine (univ_connected_iff hU hF (.ua hU hF ha hb hf hg hh hk)
     (.ua hU hF ha hb hf₁ hg₁ hh₁ hk₁)).trans ⟨fun e => ?_, fun e => ?_⟩
   · exact fn_ext (Δ := Δ) hf hf₁ hA ((v.flip.then e).then v₁)
   · have := Connected.sub (Δ := Δ) e (Hom.drop hA)
