@@ -15,6 +15,10 @@ it are in [`ERRATA.md`](ERRATA.md).
   because its two computations of a projection of a pair are not connected
   (`etaLoop_not_connected`). With the rule, closed paths between vertices are exactly the arrows
   of the presented groupoid (`exists_connected_quote`, `presentedEquivClosed`).
+- With the triangle rule the closed points of a family are the transports of the given points
+  along base paths (`exists_connected_transport`, `familyEquivClosed`). They can be more than the
+  given points: one given point and no rule for the edges gives the universal cover
+  (`coverEquivClosed`).
 
 ## 0.5.0, December 25, 2026
 
