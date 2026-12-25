@@ -20,12 +20,17 @@ what the rule does.
   between vertices are the base paths, two base paths are connected exactly when the relations
   identify them, and **paths between paths are unique**.  So the closed terms describe the
   presented groupoid completely, with nothing above the paths between paths.
+* `Connected.two_path`: paths between paths are unique in every context and in every type in which
+  the universe does not occur.
 * `Families.coherent_all`: this covers the calculus with all optional rules.  So the rule removes
   the loops of families and identifies no loops of the base.
 * `family_loop_trivial`: the loops of `FamilyLoops.lean` are trivial here.
 * `Connected.univ_two_path`: the universe has no code, so the rule does not speak about its
-  paths.  With functions and their value rule, paths between paths of codes are unique as well,
-  because a path of codes is determined by its transport function.
+  paths.  With functions, paths between paths of codes are unique as well, because a path of codes
+  is determined by its transport function.
+
+The rule also replaces the value rule for extensionality in the proof of univalence
+(`univ_connected_iff`), because it makes all families of paths in a type with a code agree.
 
 The rule holds in the groupoid model (`Derivable.sound`), and it is a new rule: without it
 the calculi without functions and universe do not prove what it says (`rel_not_connected_refl`,
@@ -60,11 +65,12 @@ theorem Connected.of_sets (hT : S.Sets) (hc : A.HasCode) (hp : Derivable R (tm �
     (hq : Derivable R (tm Γ q (.id A a b))) : Connected R Γ (.id A a b) p q :=
   ⟨_, .isSet hT hc hp.regular.2.id_inv.1 hp hq⟩
 
-/-- **Paths between paths are unique.**  Two paths between the same paths of the base are
-connected. -/
-theorem Connected.two_path (hT : S.Sets) (hs : Derivable R (tm Γ s (.id (.id .base a b) p q)))
-    (ht : Derivable R (tm Γ t (.id (.id .base a b) p q))) :
-    Connected R Γ (.id (.id .base a b) p q) s t := .of_sets hT trivial hs ht
+/-- **Paths between paths are unique.**  Two paths between the same paths are connected, in every
+type in which the universe does not occur, such as the base. -/
+theorem Connected.two_path (hT : S.Sets) (hA : A.IsSmall)
+    (hs : Derivable R (tm Γ s (.id (.id A a b) p q)))
+    (ht : Derivable R (tm Γ t (.id (.id A a b) p q))) :
+    Connected R Γ (.id (.id A a b) p q) s t := .of_sets hT hA hs ht
 
 /-- There is at most one closed path between two base paths, up to connection, and there is one
 exactly when the relations identify them. -/
@@ -75,7 +81,7 @@ theorem TwoPath.subsingleton_and_nonempty_iff (hT : S.Sets) {v w : G.Vertex}
   induction s using Quotient.inductionOn with
   | h s =>
     induction t using Quotient.inductionOn with
-    | h t => exact Quotient.sound (Connected.two_path hT s.2 t.2)
+    | h t => exact Quotient.sound (Connected.two_path hT trivial s.2 t.2)
 
 /-- **The calculus describes the presented groupoid.**  Closed paths between vertices are
 connected to base paths, two base paths are connected exactly when the relations identify them,
@@ -90,7 +96,7 @@ theorem Families.Coherent.presented_groupoid (hS : S.Coherent) (hT : S.Sets) (v 
       Derivable R (tm [] t (.id (.id .base (.vertex v) (.vertex w)) p q)) →
       Connected R [] (.id (.id .base (.vertex v) (.vertex w)) p q) s t :=
   ⟨fun _ h => hS.exists_connected_quote h, fun _ _ => connected_quote_iff,
-    fun _ _ _ _ hs ht => .two_path hT hs ht⟩
+    fun _ _ _ _ hs ht => .two_path hT trivial hs ht⟩
 
 /-- Every loop at a point of a family is trivial, in every context. -/
 theorem family_loop_trivial (hT : S.Sets) {F : S.Sym}
@@ -137,18 +143,18 @@ private theorem fill_subst (θ q h : Tm S) (σ τ : Nat → Tm S) : (fill θ q h
 
 /-- The world with one more path `q'` from `a` to `b`, and a path from the transport function of
 `p` to the one of `q'`. -/
-private theorem exists_decode (hU : S.Universe) (hF : S.Functions) (hE : S.ExtBeta)
+private theorem exists_decode (hT : S.Sets) (hU : S.Universe) (hF : S.Functions)
     (hp : Δ.Has p (.id .univ a b)) : ∃ (W : World S R) (θ : Tm S),
       W.ctx = .id (Ty.arr (.el a.wk) (.el b.wk)) (Tm.transportFn a.wk b.wk p.wk)
         (Tm.transportFn a.wk b.wk (.var 0)) :: .id .univ a b :: Δ.ctx ∧
       W.Has θ (.id (.id .univ a.wk.wk b.wk.wk) p.wk.wk (.var 1)) := by
-  have hT := hp.regular.2
-  have h₁ := Has.more hp hT
-  have hv := more_var hT
-  have hI : Derivable R (ty (Δ.more hT).ctx (.id (Ty.arr (.el a.wk) (.el b.wk))
+  have hV := hp.regular.2
+  have h₁ := Has.more hp hV
+  have hv := more_var hV
+  have hI : Derivable R (ty (Δ.more hV).ctx (.id (Ty.arr (.el a.wk) (.el b.wk))
       (Tm.transportFn a.wk b.wk p.wk) (Tm.transportFn a.wk b.wk (.var 0)))) :=
     .id (Has.transportFn hU hF h₁).regular.2 (Has.transportFn hU hF h₁) (Has.transportFn hU hF hv)
-  let W := (Δ.more hT).more hI
+  let W := (Δ.more hV).more hI
   have w₁ : W.Has p.wk.wk (.id .univ a.wk.wk b.wk.wk) := Has.more h₁ hI
   have w₂ : W.Has (.var 1) (.id .univ a.wk.wk b.wk.wk) := Has.more hv hI
   have w₃ : W.Has (.var 0) (.id (Ty.arr (.el a.wk.wk) (.el b.wk.wk))
@@ -158,22 +164,22 @@ private theorem exists_decode (hU : S.Universe) (hF : S.Functions) (hE : S.ExtBe
       (Tm.transportFn a.wk b.wk (.var 0)).wk) at this
     rwa [Ty.arr_wk, transportFn_wk hU h₁.regular.2.id_inv.2.1,
       transportFn_wk hU h₁.regular.2.id_inv.2.1] at this
-  obtain ⟨θ, hθ⟩ := connected_of_transportFn hU hF hE w₁ w₂ ⟨_, w₃⟩
+  obtain ⟨θ, hθ⟩ := connected_of_transportFn hU hF (.inr hT) w₁ w₂ ⟨_, w₃⟩
   exact ⟨W, θ, rfl, hθ⟩
 
 end World
 
 /-- **Any two paths between paths of codes are connected**, if types with a code are sets and
-functions have the value rule. -/
+the calculus has functions. -/
 theorem Connected.univ_two_path (hT : S.Sets) (hU : S.Universe) (hF : S.Functions)
-    (hE : S.ExtBeta) (hs : Derivable R (tm Γ s (.id (.id .univ a b) p q)))
+    (hs : Derivable R (tm Γ s (.id (.id .univ a b) p q)))
     (ht : Derivable R (tm Γ t (.id (.id .univ a b) p q))) :
     Connected R Γ (.id (.id .univ a b) p q) s t := by
   let Δ : World S R := ⟨Γ, hs.regular.1⟩
   have hs' : Δ.Has s (.id (.id .univ a b) p q) := hs
   have ht' : Δ.Has t (.id (.id .univ a b) p q) := ht
   obtain ⟨hI, hp, hq⟩ := hs'.regular.2.id_inv
-  obtain ⟨W, θ, hW, hθ⟩ := exists_decode hU hF hE hp
+  obtain ⟨W, θ, hW, hθ⟩ := exists_decode hT hU hF hp
   have decode : ∀ {Δ' : World S R} (ρ : Hom Δ' Δ) {q' h : Tm S},
       Δ'.Has q' (.id .univ (a.subst ρ.sub) (b.subst ρ.sub)) →
       Δ'.Has h (.id (Ty.arr (.el (a.subst ρ.sub)) (.el (b.subst ρ.sub)))

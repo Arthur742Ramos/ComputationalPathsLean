@@ -188,12 +188,12 @@ are connected at a variable (`univ_connected_iff`), every path between codes is 
 (`ua_connected_iff`). The main step is that a function has one inverse up to a path
 (`Inverses.lean`). This proof uses no choice.
 
-With the value rule and `Sets`, any two paths between the same paths of codes are connected too
-(`Connected.univ_two_path`), although `univ` has no code itself.
+With `Sets` univalence holds without the value rule, and any two paths between the same paths of
+codes are connected too (`Connected.univ_two_path`), although `univ` has no code itself.
 
 Limits. The model reads the elements of a code as a set, but only the rule `Derivable.isSet`
-says so in the calculus. It is not known whether the value rule is needed for
-the results on univalence. There is one universe, not a hierarchy.
+says so in the calculus. It is not known whether univalence holds without the value rule and
+without `Sets`. There is one universe, not a hierarchy.
 
 ### Layer E: Extended domain ecosystems
 

@@ -12,7 +12,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessLift
 
 A function `f` with a function `g` and paths from `g (f x)` to `x` and from `f (g y)` to `y` has
 an inverse.  This file shows that the inverse is unique up to a path, in any context, for
-calculi with the value rule for extensionality.  `Univalence.lean` uses this.
+calculi with the value rule for extensionality.  If types with a code are sets, it holds for
+these types without the value rule.  `Univalence.lean` uses this.
 
 * `World.Inverse`: an inverse with coherent paths: the path from `f (g (f x))` to `f x` that
   the second family gives is connected to the image under `f` of the one that the first gives.
@@ -26,7 +27,8 @@ calculi with the value rule for extensionality.  `Univalence.lean` uses this.
 
 The path between two inverses `g` and `g₁` comes from extensionality.  Its value at `y` goes from
 `g y` to `g (f (g₁ y))` and on to `g₁ y`.  To compare the two families one has to know this value,
-and this is where the value rule `Derivable.fnExtBeta` is used.
+and this is where the value rule `Derivable.fnExtBeta` is used.  If `A` is a set, any two
+families of paths in it are connected, and the value does not matter.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -686,7 +688,7 @@ theorem Inverse.leftAlong_inversePath_app (hE : S.ExtBeta) (H : Δ.Inverse A B f
 
 /-- **Two inverses of one function are the same, up to a path.**  There is a path from one
 inverse to the other that carries one family of paths to the other. -/
-theorem Inverse.exists_path (hE : S.ExtBeta) (H : Δ.Inverse A B f g h k)
+theorem Inverse.exists_path (hE : S.ExtBeta ∨ S.Sets ∧ A.HasCode) (H : Δ.Inverse A B f g h k)
     (H₁ : Δ.Inverse A B f g₁ h₁ k₁) : ∃ r, Δ.Has r (.id (Ty.arr B A) g g₁) ∧
       Connected R Δ.ctx (Ty.ret A f g₁) (Tm.leftAlong A f g g₁ r h) h₁ ∧
       Connected R Δ.ctx (Ty.ret B g₁ f) (Tm.rightAlong B f g g₁ r k) k₁ := by
@@ -695,7 +697,12 @@ theorem Inverse.exists_path (hE : S.ExtBeta) (H : Δ.Inverse A B f g h k)
   have e : Connected R Δ.ctx (Ty.ret A f g₁)
       (Tm.leftAlong A f g g₁ (Tm.inversePath A B f g g₁ h k₁) h) h₁ := by
     refine fn_ext L.left H₁.left H.dom ?_
-    have := (H.more H.dom).leftAlong_inversePath_app hE (H₁.more H.dom) (more_var H.dom)
+    have hx := more_var H.dom
+    rcases hE with hE | ⟨hT, hA⟩
+    case inr =>
+      have hl := Has.ret_app (L.more H.dom).left hx
+      exact ⟨_, .isSet hT (hA.ren _) hl.regular.2.id_inv.1 hl (Has.ret_app (H₁.more H.dom).left hx)⟩
+    have := (H.more H.dom).leftAlong_inversePath_app hE (H₁.more H.dom) hx
     have w : (Tm.leftAlong A f g g₁ (Tm.inversePath A B f g g₁ h k₁) h).wk = Tm.leftAlong A.wk f.wk
         g.wk g₁.wk (Tm.inversePath A.wk B.wk f.wk g.wk g₁.wk h.wk k₁.wk) h.wk := by
       rw [← subst_drop _ H.dom, Tm.leftAlong_subst, Tm.inversePath_subst]
