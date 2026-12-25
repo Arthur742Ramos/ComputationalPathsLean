@@ -1,0 +1,309 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TypeTheory.DependentPath.TermValue
+
+/-!
+# Values and substitution
+
+* `sem_ren`: the value of a renamed term.
+* `sem_subst`: the value of `t.subst τ` is the value of `t` at the values of `τ`, if these commute
+  with maps of stages (`Natural`).
+* `sem_wk`, `sem_inst`, `sem_inst₂`: the substitutions that occur in the rules.
+
+Both follow from one theorem, `sem_act`, about substitutions that commute with restriction and with
+new variables.
+-/
+
+namespace ComputationalPaths.DependentPath
+
+open TypedPath
+open DependentPath (cons inst inst₂)
+open Stage (Map)
+
+universe u
+
+variable {X : TwoComplex.{u}} {S : Families.{u} X.graph} {c c' c'' : Stage S}
+
+/-- Induction on the depth and the size of a term. -/
+theorem Exp.smaller_induction {P : ∀ {k : Kind}, Exp S k → Prop} (h : ∀ {k : Kind} (t : Exp S k),
+    (∀ {k' : Kind} (t' : Exp S k'), t'.Smaller t → P t') → P t) {k : Kind} (t : Exp S k) : P t :=
+  h t fun t' _ => Exp.smaller_induction h t'
+termination_by (t.depth fun _ => 0, sizeOf t)
+decreasing_by assumption
+
+namespace Values
+
+/-- A kind of substitutions, with the assignments before and after, that commute with restriction
+and with new variables, and do the right thing on variables. -/
+structure Acts (E : EdgeVals S)
+    (M : (Nat → Tm S) → ∀ {c : Stage S}, Asg c → Asg c → Prop) : Prop where
+  /-- The terms are the substituted ones. -/
+  tm : ∀ {τ} {c : Stage S} {e e' : Asg c}, M τ e e' → ∀ i, (τ i).subst e.tm = e'.tm i
+  /-- The values are those of the new terms. -/
+  var : ∀ {τ} {c : Stage S} {e e' : Asg c}, M τ e e' → ∀ i, sem E (τ i) e = (e'.val i, e'.cod i)
+  /-- Restriction. -/
+  res : ∀ {τ} {c c' : Stage S} {e e' : Asg c}, M τ e e' → ∀ ρ : Map c' c, M τ (e.res ρ) (e'.res ρ)
+  /-- One more variable. -/
+  cons : ∀ {τ} {c : Stage S} {e e' : Asg c}, M τ e e' → ∀ (t : Tm S) (x : Value c) (T : Code c),
+    M (lift τ) (e.cons t x T) (e'.cons t x T)
+
+variable {E : EdgeVals S} {M : (Nat → Tm S) → ∀ {c : Stage S}, Asg c → Asg c → Prop}
+
+section Act
+
+variable (hM : Acts E M)
+include hM
+
+theorem Acts.subst {τ : Nat → Tm S} {e e' : Asg c} (h : M τ e e') {k : Kind} (t : Exp S k) :
+    (t.subst τ).subst e.tm = t.subst e'.tm := by
+  rw [Exp.subst_subst]; exact Exp.subst_congr _ (hM.tm h)
+
+theorem Acts.subst₁ {τ : Nat → Tm S} {e e' : Asg c} (h : M τ e e') {k : Kind} (t : Exp S k) :
+    (t.subst (lift τ)).subst (lift e.tm) = t.subst (lift e'.tm) := by
+  rw [Exp.subst_subst, Exp.lift_subst]; congr 2; exact funext (hM.tm h)
+
+theorem Acts.subst₂ {τ : Nat → Tm S} {e e' : Asg c} (h : M τ e e') {k : Kind} (t : Exp S k) :
+    (t.subst (lift (lift τ))).subst (lift (lift e.tm)) = t.subst (lift (lift e'.tm)) := by
+  rw [Exp.subst_subst, Exp.lift_subst, Exp.lift_subst]; congr 3; exact funext (hM.tm h)
+
+theorem Acts.path {τ : Nat → Tm S} {e e' : Asg c} (h : M τ e e') (T : Code c) (a : Tm S)
+    (x : Value c) (ρ : Map c' c) (y q : Tm S) (vy vq : Value c') :
+    M (lift (lift τ)) (e.path T a x ρ y q vy vq) (e'.path T a x ρ y q vy vq) :=
+  hM.cons (hM.cons (hM.res h ρ) _ _ _) _ _ _
+
+/-- The value of `t` after substitution. -/
+def SubstEq (E : EdgeVals S) (M : (Nat → Tm S) → ∀ {c : Stage S}, Asg c → Asg c → Prop) {k : Kind}
+    (t : Exp S k) : Prop :=
+  ∀ ⦃τ : Nat → Tm S⦄ ⦃c : Stage S⦄ ⦃e e' : Asg c⦄, M τ e e' → sem E (t.subst τ) e = sem E t e'
+
+theorem SubstEq.snd {B : Ty S} (iB : SubstEq E M B) {τ : Nat → Tm S} {e e' : Asg c}
+    (h : M τ e e') (T : Code c) : sndCode E (B.subst (lift τ)) T e = sndCode E B T e' := by
+  funext c' ρ t x
+  exact congrArg Prod.snd (iB (hM.cons (hM.res h ρ) _ _ _))
+
+theorem SubstEq.family {C : Ty S} {a : Tm S} (iC : SubstEq E M C) (ia : SubstEq E M a)
+    {τ : Nat → Tm S} {e e' : Asg c} (h : M τ e e') :
+    semFamily E (C.subst (lift (lift τ))) (a.subst τ) e = semFamily E C a e' := by
+  simp only [semFamily, code, val, ia h, hM.subst h, hM.subst₂ h]
+  congr 1
+  funext c' ρ y q vy vq
+  exact congrArg Prod.snd (iC (hM.path h _ _ _ _ _ _ _ _))
+
+theorem SubstEq.pair {B : Ty S} {a b : Tm S} (iB : SubstEq E M B) (ia : SubstEq E M a)
+    (ib : SubstEq E M b) {τ : Nat → Tm S} {e e' : Asg c} (h : M τ e e') :
+    semPair E (B.subst (lift τ)) (a.subst τ) (b.subst τ) e = semPair E B a b e' := by
+  simp only [semPair, code, val, ia h, ib h, hM.subst h, hM.subst₁ h, iB.snd hM h]
+
+/-- **Substitution**, for all such substitutions. -/
+theorem sem_act {k : Kind} (t : Exp S k) : SubstEq E M t := by
+  induction t using Exp.smaller_induction with | h t ih => ?_
+  intro τ c e e' h
+  cases t with
+  | base => exact (sem_base _ _).trans (sem_base _ _).symm
+  | fam F a => simp only [Exp.subst, sem_fam, hM.subst h]
+  | sig A B =>
+      have iA := ih A (by smaller) h
+      have iB := ih B (by smaller)
+      simp only [Exp.subst, sem_sig, code, iA, hM.subst₁ h, iB.snd hM h]
+  | id A a b =>
+      have iA := ih A (by smaller) h
+      have ia := ih a (by smaller) h
+      have ib := ih b (by smaller) h
+      simp only [Exp.subst, sem_id, code, val, iA, ia, ib, hM.subst h]
+  | var i => exact (hM.var h i).trans (sem_var _ _ _).symm
+  | vertex v => exact (sem_vertex _ _ _).trans (sem_vertex _ _ _).symm
+  | refl a =>
+      have ia := ih a (by smaller) h
+      simp only [Exp.subst, sem_refl, code, val, ia, hM.subst h]
+  | pair B a b =>
+      have ia := ih a (by smaller)
+      have iB := ih B (by smaller)
+      have ib := ih b (by smaller)
+      simp only [Exp.subst, sem_pair, code, ia h, hM.subst₁ h, iB.snd hM h, iB.pair hM ia ib h]
+  | fst s =>
+      have is := ih s (by smaller) h
+      simp only [Exp.subst, sem_fst, code, val, is]
+  | snd s =>
+      have is := ih s (by smaller) h
+      simp only [Exp.subst, sem_snd, code, val, is, hM.subst h]
+  | J C a d b p =>
+      have iC := ih C (by smaller)
+      have ia := ih a (by smaller)
+      have id := ih d (by smaller) h
+      have ib := ih b (by smaller) h
+      have ip := ih p (by smaller) h
+      simp only [Exp.subst, sem_J, iC.family hM ia h, val, id, ib, ip, hM.subst h]
+  | fstBeta B a b =>
+      have ia := ih a (by smaller)
+      have iB := ih B (by smaller)
+      have ib := ih b (by smaller)
+      simp only [Exp.subst, sem_fstBeta, code, val, ia h, hM.subst h, hM.subst₁ h,
+        iB.pair hM ia ib h]
+  | sndBeta B a b =>
+      have ia := ih a (by smaller)
+      have iB := ih B (by smaller)
+      have ib := ih b (by smaller)
+      simp only [Exp.subst, sem_sndBeta, code, val, ia h, ib h, hM.subst h, hM.subst₁ h,
+        iB.pair hM ia ib h, iB.snd hM h, Tm.transport_subst]
+  | jBeta C a d =>
+      have iC := ih C (by smaller)
+      have ia := ih a (by smaller)
+      have id := ih d (by smaller) h
+      simp only [Exp.subst, sem_jBeta, iC.family hM ia h, val, code, id, ia h, hM.subst h,
+        hM.subst₂ h]
+  | rel p q =>
+      have ip := ih (quote S p) (by smaller) h
+      have iq := ih (quote S q) (by smaller) h
+      rw [quote_subst] at ip iq
+      rw [Exp.subst, sem_rel, sem_rel]
+      simp only [code, val, ip, iq]
+  | triangle A P B h' s =>
+      have i₁ := ih (Tm.obsEta A P B h' s) (by smaller) h
+      have i₂ := ih (Tm.obsBeta P B h' s) (by smaller) h
+      rw [Exp.subst, sem_triangle, sem_triangle, ← Tm.obsEta_subst, ← Tm.obsBeta_subst,
+        hM.subst h, hM.subst h]
+      simp only [code, val, i₁, i₂]
+  | pairEta A B s =>
+      have i₁ := ih (Tm.obsBeta (.sig A B) B (Tm.pairVars B) s) (by smaller) h
+      have i₂ := ih (Tm.etaStart B s) (by smaller) h
+      have i₃ := ih (Tm.eta B s) (by smaller)
+      have i₄ := ih (Tm.mapMot (.sig A B) (Tm.onPair (Tm.pairVars B)) (Tm.eta B s)) (by smaller)
+      have i₅ := ih (.sig A B) (by smaller) h
+      have i₆ := ih s (by smaller) h
+      have e₁ : Tm.obsBeta (.sig (A.subst τ) (B.subst (lift τ))) (B.subst (lift τ))
+          (Tm.pairVars (B.subst (lift τ))) (s.subst τ) =
+            (Tm.obsBeta (.sig A B) B (Tm.pairVars B) s).subst τ := by
+        rw [Tm.obsBeta_subst, Tm.pairVars_subst]; rfl
+      have e₂ : Tm.etaStart (B.subst (lift τ)) (s.subst τ) = (Tm.etaStart B s).subst τ := by
+        simp only [Tm.etaStart, Exp.subst, Tm.subst_inst₂, Tm.onPair_subst, Tm.pairVars_subst]
+      have e₃ : Tm.mapMot (.sig (A.subst τ) (B.subst (lift τ)))
+          (Tm.onPair (Tm.pairVars (B.subst (lift τ)))) (Tm.eta (B.subst (lift τ)) (s.subst τ)) =
+            (Tm.mapMot (.sig A B) (Tm.onPair (Tm.pairVars B)) (Tm.eta B s)).subst
+              (lift (lift τ)) := by
+        simp only [Tm.mapMot, Exp.subst, Tm.subst_inst₂, Tm.onPair_subst, Tm.pairVars_subst,
+          wk_subst_lift]
+      have e₄ : Exp.triangle (A.subst τ) (.sig (A.subst τ) (B.subst (lift τ))) (B.subst (lift τ))
+          (Tm.pairVars (B.subst (lift τ))) (s.subst τ) =
+            (Exp.triangle A (.sig A B) B (Tm.pairVars B) s).subst τ := by
+        rw [Exp.subst, Tm.pairVars_subst]; rfl
+      have F : etaFamily E (A.subst τ) (B.subst (lift τ)) (s.subst τ) e = etaFamily E A B s e' := by
+        rw [etaFamily, e₃]; exact i₄.family hM i₃ h
+      have e₅ : Exp.pairEta (A.subst τ) (B.subst (lift τ)) (s.subst τ) =
+        (Exp.pairEta A B s).subst τ := rfl
+      have e₆ : Exp.sig (A.subst τ) (B.subst (lift τ)) = (Exp.sig A B).subst τ := rfl
+      have e₇ : Tm.eta (B.subst (lift τ)) (s.subst τ) = (Tm.eta B s).subst τ := rfl
+      rw [Exp.subst, sem_pairEta, sem_pairEta, F, e₁, e₂, e₄, e₅, e₆, e₇]
+      simp only [hM.subst h, code, val, i₁, i₂, i₃ h, i₅, i₆]
+  | point x => rw [Exp.subst, sem, sem]
+  | edge p => rw [Exp.subst, sem, sem]
+  | over p x y => rw [Exp.subst, sem, sem]
+  | _ => rw [Exp.subst, sem, sem]
+
+end Act
+
+/-! ## Renaming and substitution -/
+
+theorem ren_acts (E : EdgeVals S) : Acts E fun τ {_} e e' =>
+    ∃ r : Nat → Nat, τ = (fun i => .var (r i)) ∧ e' = e.ren r where
+  tm := by rintro _ _ _ _ ⟨r, rfl, rfl⟩ i; rfl
+  var := by rintro _ _ _ _ ⟨r, rfl, rfl⟩ i; exact sem_var _ _ _
+  res := by rintro _ _ _ _ _ ⟨r, rfl, rfl⟩ ρ; exact ⟨r, rfl, rfl⟩
+  cons := by
+    rintro _ _ _ _ ⟨r, rfl, rfl⟩ t x T
+    exact ⟨liftRen r, Exp.lift_var_comp r, (Asg.ren_cons _ _ _ _ _).symm⟩
+
+/-- **The value of a renamed term.** -/
+theorem sem_ren (E : EdgeVals S) {k : Kind} (t : Exp S k) (r : Nat → Nat) (e : Asg c) :
+    sem E (t.ren r) e = sem E t (e.ren r) := by
+  rw [Exp.ren_eq_subst]; exact sem_act (ren_acts E) t ⟨r, rfl, rfl⟩
+
+theorem sem_wk (E : EdgeVals S) {k : Kind} (t : Exp S k) (e : Asg c) (a : Tm S) (x : Value c)
+    (T : Code c) : sem E t.wk (e.cons a x T) = sem E t e := sem_ren E t _ _
+
+/-- The value and the code of `t` commute with maps of stages. -/
+def Natural (E : EdgeVals S) {k : Kind} (t : Exp S k) (e : Asg c) : Prop :=
+  ∀ ⦃c' : Stage S⦄ (ρ : Map c' c),
+    sem E t (e.res ρ) = ((val E t e).res ρ, (code E t e).res ρ)
+
+theorem Natural.res {k : Kind} {t : Exp S k} {e : Asg c} (h : Natural E t e) (ρ : Map c' c) :
+    Natural E t (e.res ρ) := fun _ τ => by
+  simp only [val, code, Asg.res_res, h _, Value.res_res, Code.res_res]
+
+theorem Natural.var (E : EdgeVals S) (i : Nat) (e : Asg c) : Natural E (.var i) e := fun _ ρ => by
+  simp only [val, code, sem_var]; rfl
+
+theorem Natural.wk {k : Kind} {t : Exp S k} {e : Asg c} (h : Natural E t e) (a : Tm S)
+    (x : Value c) (T : Code c) : Natural E t.wk (e.cons a x T) := fun _ ρ => by
+  simp only [val, code, Asg.res_cons, sem_wk]; exact h ρ
+
+/-- The assignment of the values of the terms `τ i`. -/
+noncomputable def _root_.ComputationalPaths.DependentPath.Asg.sub (E : EdgeVals S) (e : Asg c)
+    (τ : Nat → Tm S) : Asg c :=
+  ⟨fun i => (τ i).subst e.tm, fun i => Values.val E (τ i) e, fun i => code E (τ i) e⟩
+
+theorem sub_acts (E : EdgeVals S) : Acts E fun τ {_} e e' =>
+    (∀ i, Natural E (τ i) e) ∧ e' = e.sub E τ where
+  tm := by rintro _ _ _ _ ⟨-, rfl⟩ i; rfl
+  var := by rintro _ _ _ _ ⟨-, rfl⟩ i; rfl
+  res := by
+    rintro τ _ _ e _ ⟨h, rfl⟩ ρ
+    refine ⟨fun i => (h i).res ρ, Asg.ext (funext fun i => Exp.subst_subst _ _ _) ?_ ?_⟩
+    · exact funext fun i => (congrArg Prod.fst (h i ρ)).symm
+    · exact funext fun i => (congrArg Prod.snd (h i ρ)).symm
+  cons := by
+    rintro τ _ e _ ⟨h, rfl⟩ t x T
+    refine ⟨?_, Asg.ext ?_ ?_ ?_⟩
+    · rintro (_ | i)
+      · exact .var _ _ _
+      · exact (h i).wk _ _ _
+    · funext i
+      cases i with
+      | zero => rfl
+      | succ i => exact (Exp.subst_ren (τ i) Nat.succ (DependentPath.cons t e.tm)).symm
+    · funext i
+      cases i with
+      | zero => exact (congrArg Prod.fst (sem_var E (e.cons t x T) 0)).symm
+      | succ i => exact (congrArg Prod.fst (sem_wk E _ _ _ _ _)).symm
+    · funext i
+      cases i with
+      | zero => exact (congrArg Prod.snd (sem_var E (e.cons t x T) 0)).symm
+      | succ i => exact (congrArg Prod.snd (sem_wk E _ _ _ _ _)).symm
+
+/-- **The value of a term after substitution.** -/
+theorem sem_subst {k : Kind} (t : Exp S k) {τ : Nat → Tm S} {e : Asg c}
+    (h : ∀ i, Natural E (τ i) e) : sem E (t.subst τ) e = sem E t (e.sub E τ) :=
+  sem_act (sub_acts E) t ⟨h, rfl⟩
+
+theorem sem_inst {k : Kind} (t : Exp S k) {a : Tm S} {e : Asg c} (h : Natural E a e) :
+    sem E (t.subst (inst a)) e = sem E t (e.cons (a.subst e.tm) (val E a e) (code E a e)) := by
+  refine (sem_subst t ?_).trans (congrArg (sem E t) (Asg.ext ?_ ?_ ?_))
+  · rintro (_ | i)
+    · exact h
+    · exact .var _ _ _
+  all_goals funext i; rcases i with _ | i
+  all_goals first
+    | rfl
+    | exact congrArg Prod.fst (sem_var _ _ _)
+    | exact congrArg Prod.snd (sem_var _ _ _)
+
+theorem sem_inst₂ {k : Kind} (t : Exp S k) {a b : Tm S} {e : Asg c} (h : Natural E a e)
+    (h' : Natural E b e) : sem E (t.subst (inst₂ a b)) e =
+      sem E t ((e.cons (a.subst e.tm) (val E a e) (code E a e)).cons (b.subst e.tm) (val E b e)
+        (code E b e)) := by
+  refine (sem_subst t ?_).trans (congrArg (sem E t) (Asg.ext ?_ ?_ ?_))
+  · rintro (_ | _ | i)
+    · exact h'
+    · exact h
+    · exact .var _ _ _
+  all_goals funext i; rcases i with _ | _ | i
+  all_goals first
+    | rfl
+    | exact congrArg Prod.fst (sem_var _ _ _)
+    | exact congrArg Prod.snd (sem_var _ _ _)
+
+end Values
+
+end ComputationalPaths.DependentPath

@@ -171,8 +171,10 @@ glue, a value on one side extends to both sides, and a value lifts along a path 
 
 The third step gives values to the terms, rule by rule. Path induction and its computation rule are
 done (`InductionValue.lean`): both have exactly one value, right for its type and stable under
-restriction. Pairs and their two computation rules are done as well (`PairValue.lean`). The other
-rules and the final theorem are still missing.
+restriction. Pairs and their two computation rules are done as well (`PairValue.lean`). One
+recursion then gives every term a value (`TermValue.lean`), and these values commute with
+substitution (`TermSubst.lean`). Still missing are the proof that every rule respects the values,
+the values of the edges, and the final theorem.
 
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport

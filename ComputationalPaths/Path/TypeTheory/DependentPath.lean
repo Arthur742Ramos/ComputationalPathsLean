@@ -11,6 +11,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Codes
 import ComputationalPaths.Path.TypeTheory.DependentPath.CoefficientModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.CoefficientSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.Conservative
+import ComputationalPaths.Path.TypeTheory.DependentPath.Depth
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsApart
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsCoherent
 import ComputationalPaths.Path.TypeTheory.DependentPath.DotLift
@@ -22,6 +23,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.FunctionModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Functions
 import ComputationalPaths.Path.TypeTheory.DependentPath.Gluing
 import ComputationalPaths.Path.TypeTheory.DependentPath.GluingSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.IdentityFamily
 import ComputationalPaths.Path.TypeTheory.DependentPath.InductionData
 import ComputationalPaths.Path.TypeTheory.DependentPath.InductionValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Inverses
@@ -48,6 +50,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.SourceLinks
 import ComputationalPaths.Path.TypeTheory.DependentPath.SourceValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Syntax
 import ComputationalPaths.Path.TypeTheory.DependentPath.TermModel
+import ComputationalPaths.Path.TypeTheory.DependentPath.TermSubst
+import ComputationalPaths.Path.TypeTheory.DependentPath.TermValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Transport
 import ComputationalPaths.Path.TypeTheory.DependentPath.Triangle
 import ComputationalPaths.Path.TypeTheory.DependentPath.TriangleAll

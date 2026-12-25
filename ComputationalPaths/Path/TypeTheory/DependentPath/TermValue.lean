@@ -1,0 +1,459 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TypeTheory.DependentPath.Depth
+import ComputationalPaths.Path.TypeTheory.DependentPath.IdentityFamily
+import ComputationalPaths.Path.TypeTheory.DependentPath.PairValue
+
+/-!
+# The values of all terms
+
+One recursion over the raw syntax gives every term a value, and every type and every term a code, at
+every stage `c` and for every assignment of terms, values and codes to the variables.
+
+* `Asg`: an assignment.  `Asg.res` restricts it, `Asg.cons` adds a variable.
+* `sem`: the recursion.  `val` is the value of a term and `code` is the code of a type, or of the
+  type of a term.  Terms do not name their types, but path induction has to know the type of the start of
+  the path, so a term carries this code.
+* The values of `refl`, `J`, `pair` and of their computation rules are the ones that satisfy
+  `IsRefl`, `IsInduction`, `IsBeta` and `IsPair`.  The value of the eta step is the one for which
+  the triangle rule holds (`IsEta`).  A path between paths (`rel`, `triangle`) has a constant value.
+* `sem_sig`, `sem_J`, …: the equations of the recursion.
+
+The recursion is on the depth and the size of a term, because the value of the eta step mentions the
+two beta steps (`Depth.lean`).  The values of edges are a parameter.
+-/
+
+namespace ComputationalPaths.DependentPath
+
+open TypedPath Judgement CategoryTheory
+open DependentPath (cons inst inst₂)
+open Stage (Map)
+
+universe u
+
+variable {X : TwoComplex.{u}} {S : Families.{u} X.graph} {c c' c'' : Stage S}
+
+/-! ## Assignments -/
+
+/-- Terms, values and codes for all variables. -/
+@[ext] structure Asg (c : Stage S) where
+  /-- The terms. -/
+  tm : Nat → Tm S
+  /-- Their values. -/
+  val : Nat → Value c
+  /-- The codes of their types. -/
+  cod : Nat → Code c
+
+namespace Asg
+
+/-- Restriction of assignments. -/
+noncomputable def res (e : Asg c) (ρ : Map c' c) : Asg c' where
+  tm i := (e.tm i).subst ρ.sub
+  val i := (e.val i).res ρ
+  cod i := (e.cod i).res ρ
+
+/-- One more variable. -/
+def cons (e : Asg c) (t : Tm S) (x : Value c) (T : Code c) : Asg c where
+  tm := DependentPath.cons t e.tm
+  val := DependentPath.cons x e.val
+  cod := DependentPath.cons T e.cod
+
+/-- Rename the variables. -/
+def ren (e : Asg c) (r : Nat → Nat) : Asg c := ⟨fun i => e.tm (r i), fun i => e.val (r i),
+  fun i => e.cod (r i)⟩
+
+theorem res_id (e : Asg c) : e.res (.id c) = e :=
+  Asg.ext (funext fun _ => Exp.subst_var _) (funext fun _ => Value.res_id _)
+    (funext fun _ => Code.res_id _)
+
+theorem res_res (e : Asg c) (ρ : Map c' c) (τ : Map c'' c') :
+    (e.res ρ).res τ = e.res (ρ.comp τ) :=
+  Asg.ext (funext fun _ => Exp.subst_subst _ _ _) (funext fun _ => Value.res_res _ _ _)
+    (funext fun _ => Code.res_res _ _ _)
+
+theorem res_cons (e : Asg c) (t : Tm S) (x : Value c) (T : Code c) (ρ : Map c' c) :
+    (e.cons t x T).res ρ = (e.res ρ).cons (t.subst ρ.sub) (x.res ρ) (T.res ρ) := by
+  refine Asg.ext (funext fun i => ?_) (funext fun i => ?_) (funext fun i => ?_) <;>
+    cases i <;> rfl
+
+theorem res_ren (e : Asg c) (r : Nat → Nat) (ρ : Map c' c) : (e.ren r).res ρ = (e.res ρ).ren r :=
+  rfl
+
+theorem ren_cons (e : Asg c) (r : Nat → Nat) (t : Tm S) (x : Value c) (T : Code c) :
+    (e.cons t x T).ren (liftRen r) = (e.ren r).cons t x T := by
+  refine Asg.ext (funext fun i => ?_) (funext fun i => ?_) (funext fun i => ?_) <;>
+    cases i <;> rfl
+
+theorem cons_ren_succ (e : Asg c) (t : Tm S) (x : Value c) (T : Code c) :
+    (e.cons t x T).ren Nat.succ = e := rfl
+
+end Asg
+
+/-! ## Values given by their properties -/
+
+instance : Nonempty (Value c) := ⟨.star⟩
+
+/-- The value with the property `P`, if there is one. -/
+noncomputable def Value.the (P : Value c → Prop) : Value c := Classical.epsilon P
+
+theorem Value.the_eq {P : Value c → Prop} {x : Value c} (h : P x) (u : ∀ y, P y → y = x) :
+    Value.the P = x := u _ (Classical.epsilon_spec ⟨x, h⟩)
+
+/-- The link that a value of a path consists of. -/
+noncomputable def Value.link : Value c → Value c.sq
+  | .path z => z
+  | x => x.res c.pr
+
+/-- The code of the first component. -/
+def Code.fst : Code c → Code c
+  | .sig A _ _ => A
+  | _ => .base
+
+/-- The code of the second component, if the first component is `t` with the value `x`. -/
+def Code.snd : Code c → Tm S → Value c → Code c
+  | .sig _ _ B, t, x => B c (.id c) t x
+  | _, _, _ => .base
+
+/-- The value of `refl a`. -/
+noncomputable def reflVal (T : Code c) (a : Tm S) (x : Value c) : Value c :=
+  Value.the fun v => ∃ (h : c.world.Has a T.ty) (Y : Value (c.path h)) (κ : Value c.sq),
+    IsRefl h T x Y κ ∧ v = .path κ
+
+/-- The value of `J C a d b q`. -/
+noncomputable def jVal (D : Family c) (d : Tm S) (x : Value c) (b q : Tm S) (z : Value c.sq) :
+    Value c := Value.the (IsInduction D d x b q z)
+
+/-- The value of `jBeta C a d`. -/
+noncomputable def jBetaVal (D : Family c) (d : Tm S) (x : Value c) : Value c :=
+  Value.the fun v => ∃ ζ, IsBeta D d x ζ ∧ v = .path ζ
+
+/-- The values of the two components of a pair and of their computation rules. -/
+structure PairVals (c : Stage S) where
+  /-- The first component. -/
+  fst : Value c
+  /-- The second component. -/
+  snd : Value c
+  /-- The computation of the first component. -/
+  fstLink : Value c.sq
+  /-- The computation of the second component. -/
+  sndLink : Value c.sq
+
+instance : Nonempty (PairVals c) := ⟨⟨.star, .star, .star, .star⟩⟩
+
+/-- The values that belong to `pair B a b`. -/
+noncomputable def pairVals (T : Code c) (B : Ty S) (F : SndCode c) (a b : Tm S) (x y : Value c) :
+    PairVals c :=
+  Classical.epsilon fun p => IsPair T B F a b x y p.fst p.snd p.fstLink p.sndLink
+
+/-- `z` is the value of the eta step: it is right, and with it the path induction over the eta step
+gives the value of the two beta steps, moved back along the triangle. -/
+def IsEta (P : Code c) (D : Family c) (d : Tm S) (x : Value c) (s q : Tm S) (y : Value c)
+    (Q : Code c) (β τ : Tm S) (w : Value c) (z : Value c.sq) : Prop :=
+  (Code.id P D.pt s D.val y).Rt c (.id c) q (.path z) ∧ ∃ v l, IsInduction D d x s q z v ∧
+    IsBack Q (.J D.mot D.pt d s q) β τ w v l
+
+/-! ## Values of constants -/
+
+namespace Stage
+
+/-- The empty world with one corner. -/
+def one (S : Families.{u} X.graph) : Stage S := ⟨⟨[], .nil⟩, Unit, inferInstance⟩
+
+/-- The map to the empty world.  It needs a vertex, because a substitution also gives terms to
+variables that do not occur. -/
+def toOne (c : Stage S) (v : X.graph.Vertex) : Map c (one S) :=
+  ⟨⟨fun _ => .vertex v, fun _ _ l => nomatch l⟩, fun _ => ()⟩
+
+theorem toOne_comp (c : Stage S) (v : X.graph.Vertex) (ρ : Map c' c) :
+    (c.toOne v).comp ρ = c'.toOne v := rfl
+
+end Stage
+
+/-- The same data `x` at all corners. -/
+noncomputable def Dots.const {Δ : World S X.rel} {a : PointOf Δ .base} (x : Δ.Data a) (K : Type) :
+    Dots Δ K := ⟨a, fun _ => x, fun _ _ => 𝟙 x, fun _ _ _ => Category.id_comp _⟩
+
+/-- The value of a vertex. -/
+noncomputable def vertexVal (S : Families.{u} X.graph) (v : X.graph.Vertex) : Value (Stage.one S) :=
+  .dots (.const (a := ⟨.vertex v, .vertex v .nil⟩) ⟨v, .one _⟩ _)
+
+/-- Values for all edges, in the empty world. -/
+abbrev EdgeVals (S : Families.{u} X.graph) : Type _ :=
+  ∀ v w : X.graph.Vertex, X.graph.Edge v w → Value (Stage.one S)
+
+/-! ## The recursion -/
+
+/-- The family of a path induction, if the start `a` of the path has the value `x` and a type with
+the code `T`. -/
+def jFamily (T : Code c) (a : Tm S) (x : Value c) (C : Ty S)
+    (F : ∀ c' : Stage S, Map c' c → Tm S → Tm S → Value c' → Value c' → Code c') : Family c :=
+  ⟨T.ty, T, a, x, C, F⟩
+
+/-- An assignment with an end `y` and a path `q` from `a` to it. -/
+noncomputable def Asg.path (e : Asg c) (T : Code c) (a : Tm S) (x : Value c) (ρ : Map c' c)
+    (y q : Tm S) (vy vq : Value c') : Asg c' :=
+  ((e.res ρ).cons y vy (T.res ρ)).cons q vq (.id (T.res ρ) (a.subst ρ.sub) y (x.res ρ) vy)
+
+theorem cons_zeros : cons 0 (fun _ => 0) = fun _ => 0 := by funext i; cases i <;> rfl
+
+theorem lex_le {m n a b : Nat} (h : m ≤ n) (h' : a < b) :
+    Prod.Lex (fun a b => a < b) (fun a b => a < b) (m, a) (n, b) := by
+  rcases Nat.lt_or_eq_of_le h with h | rfl
+  · exact .left _ _ h
+  · exact .right _ h'
+
+theorem lex_lt {m n a b : Nat} (h : m < n) :
+    Prod.Lex (fun a b => a < b) (fun a b => a < b) (m, a) (n, b) := .left _ _ h
+
+theorem depth_etaMot_zeros (A B : Ty S) (s : Tm S) :
+    (Tm.mapMot (.sig A B) (Tm.onPair (Tm.pairVars B)) (Tm.eta B s)).depth (fun _ => 0) <
+      (Exp.pairEta A B s).depth fun _ => 0 := by
+  have h := Tm.depth_etaMot_lt A B s fun _ => 0
+  rwa [cons_zeros, cons_zeros] at h
+
+/-- `t` comes before `t'` in the recursion: it has a smaller depth, or it is not deeper and has a
+smaller size. -/
+abbrev Exp.Smaller {k k' : Kind} (t : Exp S k) (t' : Exp S k') : Prop :=
+  Prod.Lex (fun a b => a < b) (fun a b => a < b) (t.depth fun _ => 0, sizeOf t)
+    (t'.depth fun _ => 0, sizeOf t')
+
+/-- Prove that one term comes before another in the recursion. -/
+macro "smaller" : tactic => `(tactic| first
+  | with_reducible exact lex_lt (Tm.depth_obsBeta_lt_pairEta _ _ _ _)
+  | with_reducible exact lex_lt (Tm.depth_obsBeta_lt_triangle _ _ _ _ _ _)
+  | with_reducible exact lex_lt (Tm.depth_obsEta_lt_triangle _ _ _ _ _ _)
+  | with_reducible exact lex_lt (Tm.depth_etaStart_lt _ _ _ _)
+  | with_reducible exact lex_lt (depth_etaMot_zeros _ _ _)
+  | (apply lex_lt; simp only [Exp.depth, cons_zeros, depth_quote] <;> omega)
+  | (apply lex_le
+     · simp only [Exp.depth, cons_zeros] <;> omega
+     · simp <;> omega))
+
+namespace Values
+
+/-- **The values of all terms and the codes of all types.**  A term has a value and the code of its
+type.  A type has a code, and the first component means nothing.  The numbers of the recursion are
+the depth and the size of the term.  Terms of functions, of the universe and of the rule for sets
+get no meaning here. -/
+noncomputable def sem (E : EdgeVals S) :
+    {k : Kind} → Exp S k → {c : Stage S} → Asg c → Value c × Code c
+  | _, .base, _, _ => (.star, .base)
+  | _, .fam F a, _, e => (.star, .fam F (a.subst e.tm))
+  | _, .sig A B, _, e =>
+      let T := (sem E A e).2
+      (.star, .sig T (B.subst (lift e.tm)) fun _ ρ t x =>
+        (sem E B ((e.res ρ).cons t x (T.res ρ))).2)
+  | _, .id A a b, _, e =>
+      (.star, .id (sem E A e).2 (a.subst e.tm) (b.subst e.tm) (sem E a e).1 (sem E b e).1)
+  | _, .var i, _, e => (e.val i, e.cod i)
+  | _, .vertex v, c, _ => ((vertexVal S v).res (c.toOne v), .base)
+  | _, .point (F := F) (v := v) _, _, _ => (.star, .fam F (.vertex v))
+  | _, .edge (v := v) (w := w) p, c, _ => ((E v w p).res (c.toOne v),
+      .id .base (.vertex v) (.vertex w) ((vertexVal S v).res (c.toOne v))
+        ((vertexVal S w).res (c.toOne w)))
+  | _, .rel p q, c, e =>
+      let r := sem E (quote S q) e
+      (.path (r.1.res c.pr), .id r.2 (quote S p) (quote S q) (sem E (quote S p) e).1 r.1)
+  | _, .over (F := F) (v := v) (w := w) p x y, _, _ => (.path .star, .id (.fam F (.vertex w))
+      (Tm.transport (.fam F (.var 0)) (.vertex v) (.vertex w) (.edge p) (.point x)) (.point y)
+      .star .star)
+  | _, .refl a, _, e =>
+      let x := sem E a e
+      (reflVal x.2 (a.subst e.tm) x.1, .id x.2 (a.subst e.tm) (a.subst e.tm) x.1 x.1)
+  | _, .pair B a b, c, e =>
+      let x := sem E a e
+      let F : SndCode c := fun _ ρ t y => (sem E B ((e.res ρ).cons t y (x.2.res ρ))).2
+      let p := pairVals x.2 (B.subst (lift e.tm)) F (a.subst e.tm) (b.subst e.tm) x.1 (sem E b e).1
+      (.pair p.fst p.snd, .sig x.2 (B.subst (lift e.tm)) F)
+  | _, .fst s, _, e => ((sem E s e).1.fst, (sem E s e).2.fst)
+  | _, .snd s, _, e =>
+      ((sem E s e).1.snd, (sem E s e).2.snd (.fst (s.subst e.tm)) (sem E s e).1.fst)
+  | _, .J C a d b p, c, e =>
+      let x := sem E a e
+      let D := jFamily x.2 (a.subst e.tm) x.1 (C.subst (lift (lift e.tm))) fun _ ρ y q vy vq =>
+        (sem E C (e.path x.2 (a.subst e.tm) x.1 ρ y q vy vq)).2
+      let z := (sem E p e).1
+      (jVal D (d.subst e.tm) (sem E d e).1 (b.subst e.tm) (p.subst e.tm) z.link,
+        D.fam c (.id c) (b.subst e.tm) (p.subst e.tm) (sem E b e).1 z)
+  | _, .fstBeta B a b, c, e =>
+      let x := sem E a e
+      let F : SndCode c := fun _ ρ t y => (sem E B ((e.res ρ).cons t y (x.2.res ρ))).2
+      let B' := B.subst (lift e.tm)
+      let p := pairVals x.2 B' F (a.subst e.tm) (b.subst e.tm) x.1 (sem E b e).1
+      (.path p.fstLink, .id x.2 (.fst (.pair B' (a.subst e.tm) (b.subst e.tm))) (a.subst e.tm)
+        p.fst x.1)
+  | _, .sndBeta B a b, c, e =>
+      let x := sem E a e
+      let y := sem E b e
+      let F : SndCode c := fun _ ρ t y => (sem E B ((e.res ρ).cons t y (x.2.res ρ))).2
+      let B' := B.subst (lift e.tm)
+      let s := Exp.pair B' (a.subst e.tm) (b.subst e.tm)
+      let β := Exp.fstBeta B' (a.subst e.tm) (b.subst e.tm)
+      let p := pairVals x.2 B' F (a.subst e.tm) (b.subst e.tm) x.1 y.1
+      (.path p.sndLink, .id (F c (.id c) (a.subst e.tm) x.1)
+        (Tm.transport B' (.fst s) (a.subst e.tm) β (.snd s)) (b.subst e.tm)
+        (jVal (sndFamily x.2 B' F (.fst s) p.fst) (.snd s) p.snd (a.subst e.tm) β p.fstLink) y.1)
+  | _, .pairEta A B s, _, e =>
+      let P := Exp.sig A B
+      let h := Tm.pairVars B
+      let C := Tm.mapMot P (Tm.onPair h) (Tm.eta B s)
+      let u := (Tm.onPair h).subst (inst₂ (Tm.eta B s) (.refl (Tm.eta B s)))
+      let x := sem E (Tm.eta B s) e
+      let T := (sem E P e).2
+      let D := jFamily x.2 ((Tm.eta B s).subst e.tm) x.1 (C.subst (lift (lift e.tm)))
+        fun _ ρ y q vy vq => (sem E C (e.path x.2 ((Tm.eta B s).subst e.tm) x.1 ρ y q vy vq)).2
+      let β := sem E (Tm.obsBeta P B h s) e
+      (.the fun v => ∃ z, v = .path z ∧ IsEta T D ((Exp.refl u).subst e.tm) (sem E (.refl u) e).1
+          (s.subst e.tm) ((Exp.pairEta A B s).subst e.tm) (sem E s e).1 β.2
+          ((Tm.obsBeta P B h s).subst e.tm) ((Exp.triangle A P B h s).subst e.tm) β.1 z,
+        .id T ((Tm.eta B s).subst e.tm) (s.subst e.tm) x.1 (sem E s e).1)
+  | _, .jBeta C a d, c, e =>
+      let x := sem E a e
+      let y := sem E d e
+      let a' := a.subst e.tm
+      let D := jFamily x.2 a' x.1 (C.subst (lift (lift e.tm))) fun _ ρ y q vy vq =>
+        (sem E C (e.path x.2 a' x.1 ρ y q vy vq)).2
+      let r := reflVal x.2 a' x.1
+      (jBetaVal D (d.subst e.tm) y.1, .id (D.fam c (.id c) a' (.refl a') x.1 r)
+        (.J (C.subst (lift (lift e.tm))) a' (d.subst e.tm) a' (.refl a')) (d.subst e.tm)
+        (jVal D (d.subst e.tm) y.1 a' (.refl a') r.link) y.1)
+  | _, .triangle A P B h s, c, e =>
+      let β := sem E (Tm.obsBeta P B h s) e
+      (.path (β.1.res c.pr), .id β.2 ((Tm.obsEta A P B h s).subst e.tm)
+        ((Tm.obsBeta P B h s).subst e.tm) (sem E (Tm.obsEta A P B h s) e).1 β.1)
+  | _, .pi _ _, _, _ | _, .univ, _, _ | _, .el _, _, _ | _, .lam _ _ _, _, _ | _, .app _ _, _, _
+  | _, .lamBeta _ _, _, _ | _, .fnExt _ _ _ _ _, _, _ | _, .fnExtBeta _ _ _ _ _ _, _, _
+  | _, .code _, _, _ | _, .pack _ _, _, _ | _, .unpack _ _, _, _ | _, .unpackPack _ _, _, _
+  | _, .packUnpack _ _, _, _ | _, .ua _ _ _ _ _ _, _, _ | _, .uaBeta _ _ _ _ _ _ _, _, _
+  | _, .isSet _ _, _, _ => (.star, .base)
+termination_by _ t => (t.depth fun _ => 0, sizeOf t)
+decreasing_by all_goals smaller
+
+/-! ## The equations of the recursion -/
+
+section Equations
+
+variable (E : EdgeVals S) (e : Asg c)
+
+/-- The value of a term. -/
+noncomputable abbrev val {k : Kind} (t : Exp S k) (e : Asg c) : Value c := (sem E t e).1
+
+/-- The code of a type, or of the type of a term. -/
+noncomputable abbrev code {k : Kind} (t : Exp S k) (e : Asg c) : Code c := (sem E t e).2
+
+/-- The codes of `B`, with one more variable of a type with the code `T`. -/
+noncomputable def sndCode (B : Ty S) (T : Code c) (e : Asg c) : SndCode c :=
+  fun _ ρ t x => code E B ((e.res ρ).cons t x (T.res ρ))
+
+/-- The family of the type `C`, with one more end and path from `a`, for terms `a` and `C` with
+free variables. -/
+noncomputable def semFamily (C : Ty S) (a : Tm S) (e : Asg c) : Family c :=
+  jFamily (code E a e) (a.subst e.tm) (val E a e) (C.subst (lift (lift e.tm)))
+    fun _ ρ y q vy vq => code E C (e.path (code E a e) (a.subst e.tm) (val E a e) ρ y q vy vq)
+
+/-- The values for `pair B a b`. -/
+noncomputable def semPair (B : Ty S) (a b : Tm S) (e : Asg c) : PairVals c :=
+  pairVals (code E a e) (B.subst (lift e.tm)) (sndCode E B (code E a e) e) (a.subst e.tm)
+    (b.subst e.tm) (val E a e) (val E b e)
+
+theorem sem_base : sem E .base e = (.star, .base) := by rw [sem]
+
+theorem sem_fam (F : S.Sym) (a : Tm S) : sem E (.fam F a) e = (.star, .fam F (a.subst e.tm)) := by
+  rw [sem]
+
+theorem sem_sig (A B : Ty S) : sem E (.sig A B) e =
+    (.star, .sig (code E A e) (B.subst (lift e.tm)) (sndCode E B (code E A e) e)) := by
+  rw [sem]; rfl
+
+theorem sem_id (A : Ty S) (a b : Tm S) : sem E (.id A a b) e =
+    (.star, .id (code E A e) (a.subst e.tm) (b.subst e.tm) (val E a e) (val E b e)) := by
+  rw [sem]
+
+theorem sem_var (i : Nat) : sem E (.var i) e = (e.val i, e.cod i) := by rw [sem]
+
+theorem sem_vertex (v : X.graph.Vertex) :
+    sem E (.vertex v) e = ((vertexVal S v).res (c.toOne v), .base) := by rw [sem]
+
+theorem sem_refl (a : Tm S) : sem E (.refl a) e =
+    (reflVal (code E a e) (a.subst e.tm) (val E a e),
+      .id (code E a e) (a.subst e.tm) (a.subst e.tm) (val E a e) (val E a e)) := by
+  rw [sem]
+
+theorem sem_pair (B : Ty S) (a b : Tm S) : sem E (.pair B a b) e =
+    (.pair (semPair E B a b e).fst (semPair E B a b e).snd,
+      .sig (code E a e) (B.subst (lift e.tm)) (sndCode E B (code E a e) e)) := by
+  rw [sem]; rfl
+
+theorem sem_fst (s : Tm S) : sem E (.fst s) e = ((val E s e).fst, (code E s e).fst) := by rw [sem]
+
+theorem sem_snd (s : Tm S) : sem E (.snd s) e =
+    ((val E s e).snd, (code E s e).snd (.fst (s.subst e.tm)) (val E s e).fst) := by rw [sem]
+
+theorem sem_J (C : Ty S) (a d b p : Tm S) : sem E (.J C a d b p) e =
+    (jVal (semFamily E C a e) (d.subst e.tm) (val E d e) (b.subst e.tm) (p.subst e.tm)
+        (val E p e).link,
+      (semFamily E C a e).fam c (.id c) (b.subst e.tm) (p.subst e.tm) (val E b e) (val E p e)) := by
+  rw [sem]; rfl
+
+theorem sem_fstBeta (B : Ty S) (a b : Tm S) : sem E (.fstBeta B a b) e =
+    (.path (semPair E B a b e).fstLink,
+      .id (code E a e) (.fst (.pair (B.subst (lift e.tm)) (a.subst e.tm) (b.subst e.tm)))
+        (a.subst e.tm) (semPair E B a b e).fst (val E a e)) := by
+  rw [sem]; rfl
+
+theorem sem_sndBeta (B : Ty S) (a b : Tm S) : sem E (.sndBeta B a b) e =
+    (.path (semPair E B a b e).sndLink,
+      .id (sndCode E B (code E a e) e c (.id c) (a.subst e.tm) (val E a e))
+        ((Tm.transport B (.fst (.pair B a b)) a (.fstBeta B a b) (.snd (.pair B a b))).subst e.tm)
+        (b.subst e.tm)
+        (jVal (sndFamily (code E a e) (B.subst (lift e.tm)) (sndCode E B (code E a e) e)
+            ((Exp.fst (.pair B a b)).subst e.tm) (semPair E B a b e).fst)
+          ((Exp.snd (.pair B a b)).subst e.tm) (semPair E B a b e).snd (a.subst e.tm)
+          ((Exp.fstBeta B a b).subst e.tm) (semPair E B a b e).fstLink) (val E b e)) := by
+  rw [sem, Tm.transport_subst]; rfl
+
+theorem sem_jBeta (C : Ty S) (a d : Tm S) : sem E (.jBeta C a d) e =
+    (jBetaVal (semFamily E C a e) (d.subst e.tm) (val E d e),
+      .id ((semFamily E C a e).fam c (.id c) (a.subst e.tm) (.refl (a.subst e.tm)) (val E a e)
+          (reflVal (code E a e) (a.subst e.tm) (val E a e)))
+        ((Exp.J C a d a (.refl a)).subst e.tm) (d.subst e.tm)
+        (jVal (semFamily E C a e) (d.subst e.tm) (val E d e) (a.subst e.tm)
+          (.refl (a.subst e.tm)) (reflVal (code E a e) (a.subst e.tm) (val E a e)).link)
+        (val E d e)) := by
+  rw [sem]; rfl
+
+theorem sem_rel {v w : X.graph.Vertex} (p q : BasePath X.graph v w) : sem E (.rel p q) e =
+    (.path ((val E (quote S q) e).res c.pr), .id (code E (quote S q) e) (quote S p) (quote S q)
+      (val E (quote S p) e) (val E (quote S q) e)) := by
+  rw [sem]
+
+theorem sem_triangle (A P B : Ty S) (h s : Tm S) : sem E (.triangle A P B h s) e =
+    (.path ((val E (Tm.obsBeta P B h s) e).res c.pr), .id (code E (Tm.obsBeta P B h s) e)
+      ((Tm.obsEta A P B h s).subst e.tm) ((Tm.obsBeta P B h s).subst e.tm)
+      (val E (Tm.obsEta A P B h s) e) (val E (Tm.obsBeta P B h s) e)) := by
+  rw [sem]
+
+/-- The family of the path induction over the eta step. -/
+noncomputable def etaFamily (A B : Ty S) (s : Tm S) (e : Asg c) : Family c :=
+  semFamily E (Tm.mapMot (.sig A B) (Tm.onPair (Tm.pairVars B)) (Tm.eta B s)) (Tm.eta B s) e
+
+theorem sem_pairEta (A B : Ty S) (s : Tm S) : sem E (.pairEta A B s) e =
+    (.the fun v => ∃ z, v = .path z ∧ IsEta (code E (.sig A B) e) (etaFamily E A B s e)
+        ((Tm.etaStart B s).subst e.tm) (val E (Tm.etaStart B s) e) (s.subst e.tm)
+        ((Exp.pairEta A B s).subst e.tm) (val E s e)
+        (code E (Tm.obsBeta (.sig A B) B (Tm.pairVars B) s) e)
+        ((Tm.obsBeta (.sig A B) B (Tm.pairVars B) s).subst e.tm)
+        ((Exp.triangle A (.sig A B) B (Tm.pairVars B) s).subst e.tm)
+        (val E (Tm.obsBeta (.sig A B) B (Tm.pairVars B) s) e) z,
+      .id (code E (.sig A B) e) ((Tm.eta B s).subst e.tm) (s.subst e.tm)
+        (val E (Tm.eta B s) e) (val E s e)) := by
+  rw [sem]; rfl
+
+end Equations
+
+end Values
+
+end ComputationalPaths.DependentPath
