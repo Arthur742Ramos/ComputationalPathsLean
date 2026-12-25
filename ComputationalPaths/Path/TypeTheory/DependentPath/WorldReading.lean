@@ -15,8 +15,8 @@ In every context, the points, paths and cells of the base type form a bicategory
 it names, and a derivation is the cell of its term.
 
 * `World.reading`: this reading of the complex.
-* `World.reading_path`, `World.reading_law`, `World.reading_der`: base paths, uses of the groupoid
-  laws and derivations go to their terms.
+* `World.graphReading_path`, `World.graphReading_law`, `World.reading_der`: base paths, uses of
+  the groupoid laws and derivations go to their terms.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -50,7 +50,6 @@ theorem World.derivTerm_ok (Δ : World S X.rel) {p q : BasePath X.graph v w} (d 
 def World.graphReading (Δ : World S X.rel) : Reading X.graph (PointOf Δ .base) where
   obj v := ⟨.vertex v, .vertex v Δ.ok⟩
   edge e := ⟨.edge e, .edge e Δ.ok⟩
-
 
 theorem World.graphReading_path (Δ : World S X.rel) (p : BasePath X.graph v w) :
     (Δ.graphReading.path p).1 = quote S p := by
@@ -178,6 +177,5 @@ theorem World.reading_der (Δ : World S X.rel) {p q : BasePath X.graph v w} (d :
       simp only [Tm.compL, Tm.compR, Tm.ap, Tm.onL, Tm.onR, Tm.trans_wk, quote_wk]
       rfl
   | inv d ih => exact (congrArg Cell.inv₂ ih).trans (cls_inv _)
-
 
 end ComputationalPaths.DependentPath
