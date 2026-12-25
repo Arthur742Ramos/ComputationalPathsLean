@@ -48,5 +48,6 @@ import ComputationalPaths.Path.CompPath.WindingNumberProperties
 /-!
 # `CompPath`
 
-Index of the modules in `ComputationalPaths/Path/CompPath/`: spaces and constructions built from computational paths.
+Index of the modules in `ComputationalPaths/Path/CompPath/`: spaces and constructions built from
+computational paths.
 -/

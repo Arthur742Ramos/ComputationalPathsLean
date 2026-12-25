@@ -15,11 +15,11 @@ structure adds the inverses of 2-cells.
 
 Computational paths form such a category (`pathGroupoidEnriched`).  Its 2-cells are
 rewrite equalities truncated to propositions (`RwEqProp`), so all laws on 2-cells hold
-there by proof irrelevance.  The laws are not automatic in general: a commutative monoid is a bicategory
-with one object and one 1-cell (`twoFoldDeloopingBicategory`), and it underlies a
+there by proof irrelevance.  The laws are not automatic in general: a commutative monoid is a
+bicategory with one object and one 1-cell (`twoFoldDeloopingBicategory`), and it underlies a
 groupoid-enriched category exactly when all its elements have inverses
-(`twoFoldDelooping_groupoidEnriched_iff`).  So the integers under addition give one and the
-natural numbers do not.  A weak 2-groupoid gives one by forgetting the inverses of 1-cells.
+(`twoFoldDelooping_groupoidEnriched_iff`).  So the integers under addition give one and the natural
+numbers do not.  A weak 2-groupoid gives one by forgetting the inverses of 1-cells.
 -/
 
 namespace ComputationalPaths

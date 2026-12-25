@@ -4,7 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Homological.ChainComplexes
+import ComputationalPaths.HomotopyTheory.ChainComplexes
 import ComputationalPaths.Path.Algebra.GroupComplex
 
 /-!
@@ -607,10 +607,10 @@ def shiftDuality (d : Int) : GrothendieckDualityData.{u} where
 
 /-! ## Serre Duality -/
 
-/-- A duality whose dualizing complex has homology only in the degree `dim`, where it isn't zero. The
-dualizing complex of a smooth variety has this shape, and there the homology is the canonical
-sheaf. Nothing more is asked of the homology here: `squareDuality` has the dimension 0 with
-homology `ℤ × ℤ`. Every dimension occurs; see `SerreDualityData.ofDim`. -/
+/-- A duality whose dualizing complex has homology only in the degree `dim`, where it isn't zero.
+The dualizing complex of a smooth variety has this shape, and there the homology is the canonical
+sheaf. Nothing more is asked of the homology here: `squareDuality` has the dimension 0 with homology
+`ℤ × ℤ`. Every dimension occurs; see `SerreDualityData.ofDim`. -/
 structure SerreDualityData where
   /-- The dimension. -/
   dim : Nat

@@ -587,8 +587,8 @@ noncomputable def classifyingHomotopyRefl {X BG : Type u} (f : ClassifyingMap X 
 
 /-- The conclusion of the classification theorem for a space `X`, as data: principal bundles over
 `X` up to isomorphism correspond to homotopy classes of continuous maps `X → BG` (`iso_iff` and
-`classify_roundtrip`), and a map gives the pullback of the universal bundle.  It is a theorem for paracompact spaces, which is not
-proved here.  For a point see `classificationPoint`. -/
+`classify_roundtrip`), and a map gives the pullback of the universal bundle.  It is a theorem for
+paracompact spaces, which is not proved here.  For a point see `classificationPoint`. -/
 structure ClassificationTheorem (G : Type u) (X : Type u) [TopologicalSpace X] where
   /-- Classifying space. -/
   cs : ClassifyingSpaceData G

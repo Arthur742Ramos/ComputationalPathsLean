@@ -254,7 +254,8 @@ noncomputable def tensor_hexagon_braiding (p : Path a b) (q : Path b c) (r : Pat
 
 `pathMonoidal` satisfies its laws as equalities of raw paths.  The fields of
 `MonoidalPathAlgebra` only ask for `RwEq`, which relates any two parallel paths, and for
-3-cells, which join any two parallel rewrites, so they also accept a tensor that throws the traces of its arguments away. -/
+3-cells, which join any two parallel rewrites, so they also accept a tensor that throws the traces
+of its arguments away. -/
 
 /-- The associator and the unitors of `pathMonoidal` hold as equalities of raw paths. -/
 theorem pathMonoidal_strict :

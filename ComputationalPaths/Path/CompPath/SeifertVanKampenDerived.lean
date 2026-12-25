@@ -20,8 +20,8 @@ false for all types, so none of the three equivalences ever applies.
 
 No surface arises there.  `CirclePushout` identifies one point of each type, since
 `Circle` has one point, and `GluedToriWords` is not the fundamental group of the genus-2
-surface.  The second part presents that group, `Genus2Surface.PiOne`, by four generators and the relator
-`[a₁, b₁][a₂, b₂]`.
+surface.  The second part presents that group, `Genus2Surface.PiOne`, by four generators and the
+relator `[a₁, b₁][a₂, b₂]`.
 
 ## Key Results
 - `wedgePiOneEquivFreeProduct`: assumes `HasWedgeSVKDecodeBijective`, refuted by

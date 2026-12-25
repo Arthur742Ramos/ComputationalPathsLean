@@ -4,7 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Basic
-import ComputationalPaths.InfinityCategoryNerves
+import ComputationalPaths.HigherCategory.InfinityCategoryNerves
 
 /-!
 # Quasi-categories with paths

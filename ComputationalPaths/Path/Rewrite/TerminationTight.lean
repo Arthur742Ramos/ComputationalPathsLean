@@ -24,7 +24,8 @@ associativity can be.
 - `weight_coeff_minimal_symm_mul`: with `symm e ↦ w + s` and a positive coefficient of
   `trans`, that rule never decreases the weight.
 - `assoc_reduction_leftChain`: the left chain with `n + 1` atoms reduces to the right chain in
-  `assocSteps n` associativity steps, innermost first; `2 * assocSteps n + n = n * n` (`assocSteps_formula`).
+  `assocSteps n` associativity steps, innermost first; `2 * assocSteps n + n = n * n`
+  (`assocSteps_formula`).
 - `short_reduction_leftChain`: for `n + 2` atoms, `n` steps at the root are enough.
 - `weightKeeping_le_size_sq`: a reduction by steps that keep `weight` has at most `size²`
   steps.  So the longest associativity reductions are quadratic in the size.

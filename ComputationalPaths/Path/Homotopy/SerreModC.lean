@@ -33,8 +33,8 @@ homology groups of spaces.  `ModCHurewiczData` contains the C-isomorphism as inp
 - `WhiteheadTheorem.piNInduced`: the map on homotopy groups induced by a function.
 - `WhiteheadTheorem.whiteheadTheorem`: a weak equivalence has an inverse.
 - `WhiteheadTheorem.bool_not_weakEquiv`: the map from two points to one is not a weak equivalence.
-- `ModCWhiteheadData`, `ModCWhiteheadData.toWhiteheadEquiv`, `modCWhiteheadOfWeakEquiv`: weak equivalences are
-  C-isomorphisms on homotopy groups for every class C.
+- `ModCWhiteheadData`, `ModCWhiteheadData.toWhiteheadEquiv`, `modCWhiteheadOfWeakEquiv`: weak
+  equivalences are C-isomorphisms on homotopy groups for every class C.
 - `finiteSerreClass`: finite types.  `not_cIsomorphismOfGroups_finite` is a homomorphism that
   isn't an isomorphism modulo finite groups.
 

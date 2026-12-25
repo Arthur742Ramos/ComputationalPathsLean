@@ -224,8 +224,8 @@ theorem jIndex_base (n : Nat) : jIndex n (jSourceBase n) = 0 := by
     | 7 => rfl
     | _ + 8 => rfl
 
-/-- The generator of the image of J: `η`, `ν`, `σ`, `ησ` and `η²σ` in the stems 1, 3, 7, 8 and 9, and
-the generator of the recorded group in the stems from 10 on. -/
+/-- The generator of the image of J: `η`, `ν`, `σ`, `ησ` and `η²σ` in the stems 1, 3, 7, 8 and 9,
+and the generator of the recorded group in the stems from 10 on. -/
 def jGenerator : (n : Nat) → StableStem n
   | 0 => (0 : Int)
   | 1 => (1 : ZMod 2)

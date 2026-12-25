@@ -258,8 +258,8 @@ theorem homotopy_invariance {C D : AbComplex3.{u}} {f g : AbChainMap3 C D}
 
 /-! ## Mayer-Vietoris Sequence -/
 
-/-- The part `H(C) → H(A) × H(B) → H(P)` of a Mayer-Vietoris sequence: two homomorphisms, exact in the
-middle. -/
+/-- The part `H(C) → H(A) × H(B) → H(P)` of a Mayer-Vietoris sequence: two homomorphisms, exact in
+the middle. -/
 structure MayerVietorisSequence (C A B P : AbComplex3.{u}) where
   /-- The map H(C) -> H(A) x H(B). -/
   connecting : Homology C → Homology A × Homology B

@@ -16,9 +16,9 @@ import Mathlib.Tactic.Ring
 # Spectral Sequence Convergence
 
 This module has spectral pages of commutative groups with a differential, the
-passage from one page to the next, and what the convergence of a spectral sequence says about its target:
-a filtered group is determined by its graded pieces up to extension problems. The
-laws are computational paths.
+passage from one page to the next, and what the convergence of a spectral sequence says about its
+target: a filtered group is determined by its graded pieces up to extension problems. The laws are
+computational paths.
 
 ## Key Definitions
 - `Filtration`: an increasing sequence of subgroups that starts with 0

@@ -505,8 +505,8 @@ theorem surgery_identity_normal (n : Nat) (M : ManifoldWithStructure.{u} n)
 /-! ## Surgery Below the Middle Dimension -/
 
 /-- Surgery on a `k`-sphere: remove the interior of an embedded `S^k × D^{n-k}` from `M` and glue
-`D^{k+1} × S^{n-k-1}` along `S^k × S^{n-k-1}` (Ranicki, Definition 2.1).  In Mathlib's notation `S^k`
-is the boundary of `D^{k+1}`, and `S^{n-k-1}` that of `D^{n-k}`. -/
+`D^{k+1} × S^{n-k-1}` along `S^k × S^{n-k-1}` (Ranicki, Definition 2.1).  In Mathlib's notation
+`S^k` is the boundary of `D^{k+1}`, and `S^{n-k-1}` that of `D^{n-k}`. -/
 structure SurgeryData (n : Nat) where
   /-- The manifold being modified. -/
   source : ManifoldWithStructure.{u} n
@@ -532,8 +532,8 @@ structure SurgeryData (n : Nat) where
   handle : ContinuousMap
     ((TopCat.disk.{0} (surgeryDim + 1)) × (TopCat.diskBoundary.{0} (n - surgeryDim)))
     result.carrier
-  /-- The new piece is embedded as a closed subset.  So the result has the topology of the two pieces
-  glued together. -/
+  /-- The new piece is embedded as a closed subset.  So the result has the topology of the two
+  pieces glued together. -/
   handle_isEmbedding : Topology.IsClosedEmbedding handle
   /-- The two pieces cover the result. -/
   covers : ∀ y, y ∈ Set.range kept ∨ y ∈ Set.range handle
@@ -552,8 +552,8 @@ theorem nullhomotopic_of_disk {m : Nat} {A Y : Type*} [TopologicalSpace A] [Topo
     (Homeomorph.ulift (X := Metric.closedBall (0 : EuclideanSpace ℝ (Fin m)) 1)).contractibleSpace
   exact ((id_nullhomotopic (TopCat.disk.{0} m)).comp_right h).comp_left j
 
-/-- The parallel copy `S^k × {t}` of the sphere, for `t` in the boundary of the disk.  It lies in the
-part of the manifold that stays. -/
+/-- The parallel copy `S^k × {t}` of the sphere, for `t` in the boundary of the disk.  It lies in
+the part of the manifold that stays. -/
 noncomputable def SurgeryData.parallelSphere {n : Nat} (S : SurgeryData.{u} n)
     (t : TopCat.diskBoundary.{0} (n - S.surgeryDim)) :
     ContinuousMap (TopCat.diskBoundary.{0} (S.surgeryDim + 1))
@@ -563,8 +563,8 @@ noncomputable def SurgeryData.parallelSphere {n : Nat} (S : SurgeryData.{u} n)
   continuous_toFun :=
     (S.embeddedSphere.continuous.comp (continuous_id.prodMk continuous_const)).subtype_mk _
 
-/-- **The surgery kills the sphere**: in the new manifold the parallel copy of the sphere is homotopic
-to a constant map, because it bounds the disk `D^{k+1} × {t}` of the new piece. -/
+/-- **The surgery kills the sphere**: in the new manifold the parallel copy of the sphere is
+homotopic to a constant map, because it bounds the disk `D^{k+1} × {t}` of the new piece. -/
 theorem SurgeryData.parallelSphere_nullhomotopic {n : Nat} (S : SurgeryData.{u} n)
     (t : TopCat.diskBoundary.{0} (n - S.surgeryDim)) :
     (S.kept.comp (S.parallelSphere t)).Nullhomotopic := by
@@ -577,8 +577,8 @@ theorem SurgeryData.parallelSphere_nullhomotopic {n : Nat} (S : SurgeryData.{u} 
 
 /-- A surgery on `M` over a space `X`: maps `f : M → X` and `g : M' → X` of the manifolds before and
 after, which are the two ends of a map of the trace to `X`.  The trace is `M × [0,1]` with
-`D^{k+1} × D^{n-k}` attached along the embedded `S^k × D^{n-k}`; on `M × [0,1]` the map is constant in
-the second variable, and `core` is the map on the piece that is attached. -/
+`D^{k+1} × D^{n-k}` attached along the embedded `S^k × D^{n-k}`; on `M × [0,1]` the map is constant
+in the second variable, and `core` is the map on the piece that is attached. -/
 structure SurgeryOver {n : Nat} (S : SurgeryData.{u} n) {X : Type u} [TopologicalSpace X]
     (f : ContinuousMap S.source.carrier X) (g : ContinuousMap S.result.carrier X) where
   /-- The map on D^{k+1} × D^{n-k}. -/
@@ -665,9 +665,9 @@ open TopologicalHomotopyGroups in
 /-- Surgery below the middle dimension that has been carried out: a `k`-connected normal map with
 `2k + 1 < n`, and a `(k+1)`-connected normal map to the same space that comes from the first one by
 homotopies and surgeries on `k`-spheres over that space.  The recorded maps on homology and the
-bundle data of the two normal maps are not compared.  That such surgeries always exist (Wall, Theorem 1.2) is not proved;
-the connectivity of the result is part of the data.  For `n = 2k + 1` and `n = 2k` they need not
-exist: there the obstructions in the groups `L_n` begin. -/
+bundle data of the two normal maps are not compared.  That such surgeries always exist (Wall,
+Theorem 1.2) is not proved; the connectivity of the result is part of the data.  For `n = 2k + 1`
+and `n = 2k` they need not exist: there the obstructions in the groups `L_n` begin. -/
 structure SurgeryBelowMiddle (n : Nat) where
   /-- The normal map. -/
   normalMap : NormalMap.{u} n
@@ -864,9 +864,9 @@ noncomputable def groupRingInvolution (R : GroupRingData.{u}) : InvolutionData R
   invol_invol := fun x => Path.stepChain (R.bar_bar x)
 
 /-- A quadratic form over ℤ[π] with sign `ε = ±1` (Wall, Theorem 5.2), on a left module: a
-sesquilinear form `λ` with `λ(y, x) = ε λ(x, y)‾`, and a function `μ` with `λ(x, x) = μ(x) + ε μ(x)‾`
-whose values matter only modulo `a - ε ā`.  Up to such elements `μ(x + y) = μ(x) + μ(y) + λ(x, y)`
-and `μ(a x) = a μ(x) ā`. -/
+sesquilinear form `λ` with `λ(y, x) = ε λ(x, y)‾`, and a function `μ` with
+`λ(x, x) = μ(x) + ε μ(x)‾` whose values matter only modulo `a - ε ā`.  Up to such elements
+`μ(x + y) = μ(x) + μ(y) + λ(x, y)` and `μ(a x) = a μ(x) ā`. -/
 structure QuadraticForm (R : GroupRingData.{u}) where
   /-- The sign. -/
   sign : ℤˣ

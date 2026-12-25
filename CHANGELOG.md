@@ -1,0 +1,54 @@
+# Changelog
+
+The main changes for people who use the library. Corrections to what earlier texts said about
+it are in [`ERRATA.md`](ERRATA.md).
+
+## Unreleased, since 0.4.2
+
+### New results
+
+- The weak omega-groupoid of computational paths in all dimensions (`fullWeakOmegaGroupoid`),
+  and the coherence of all parallel associativity traces (`AssocHigher.allParallel`).
+- A calculus of typed paths with products and functions: coherence, the independence of its two
+  triangle rules, and a description of its terms in every context.
+- Fundamental groups of the presented circle, torus and Klein bottle as groups, and proofs that
+  the figure-eight and genus-2 groups are not commutative.
+- Continuous paths: loops of the `n`-torus, the free fundamental group of two circles joined at a
+  point, and a certified solver for preimages of loop classes under an integer matrix.
+- Eight theorems about associativity rewriting, packaged as a Palomar certificate.
+
+### Changed
+
+- Lean and Mathlib are at 4.33.0; version 0.4.2 used 4.24.0.
+- The library has about 750 modules, down from about 1,400. The files that went were unused
+  by the rest of the library, or repeated another file.
+- Many definitions were renamed so that the name says what they hold, and definitions that did not
+  match their subject were corrected. Few of the old names remain as aliases.
+- The small folders directly under `ComputationalPaths/` are grouped by subject. Imports change;
+  names of declarations and namespaces do not:
+
+  | Old folders | New folder |
+  |---|---|
+  | `Birational`, `Crystalline`, `Deformation`, `Descent`, `Etale`, `GIT`, `Hodge`, `Intersection`, `Log`, `Moduli`, `Motivic`, `MotivicCohomology`, `Perfectoid`, `Prismatic`, `Sheaf`, `SheafCohomology` | `AlgebraicGeometry` |
+  | `Floer`, `NCG`, `Tropical`, `TropicalGeometry` | `Geometry` |
+  | the modules `InfinityCategoryNerves`, `InfinityCategoryPaths`, `TwoCategoryInstances` | `HigherCategory` |
+  | `Chromatic`, `Factorization`, `Homological`, `Localization`, `OperadicAlgebra`, `Simplicial`, `SpectralSequence`, `Stable`, `TFT` | `HomotopyTheory` |
+  | `CategoricalLogic`, `CwF`, `Synthetic`, `Topos` | `Logic` |
+  | `Arithmetic`, `Padic` | `NumberTheory` |
+  | `Categorification`, `Cluster`, `GeometricSatake`, `KacMoody`, `LieAlgebra`, `Quantum`, `RepStability`, `VertexAlgebra` | `RepresentationTheory` |
+
+- `Path/OmegaGroupoid`, `Path/OmegaGroupoid/GlobularPasting`, `Path/CompPath/PushoutPaths` and
+  `Path/Topology/FiniteTorusWinding` are split into parts. Importing the old module still gives
+  all of it.
+
+### Checks
+
+- `ComputationalPaths/MainResults.lean` lists the main theorems with their axioms, and the build
+  checks the list. Another check finds any declaration that uses more than Lean's three axioms.
+- Every module has a description, every public definition a docstring, and every file, link and Lean
+  name in the documentation exists. CI checks all three.
+
+## 0.4.2, August 3, 2026
+
+The version that the Seifert-van Kampen paper cites, archived at
+[doi:10.5281/zenodo.21779801](https://doi.org/10.5281/zenodo.21779801).

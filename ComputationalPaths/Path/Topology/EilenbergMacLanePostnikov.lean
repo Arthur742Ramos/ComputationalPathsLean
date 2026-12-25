@@ -78,8 +78,8 @@ inductive EMStep : {A : Type u} → {a b : A} → Path a b → Path a b → Type
   | symm_trans_trans {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
       EMStep (Path.trans (Path.symm p) (Path.trans p q)) q
 
-/-- Soundness: EMStep preserves equality.  (All proofs of an equation are equal, so this holds for any
-two paths with the same ends.) -/
+/-- Soundness: EMStep preserves equality.  (All proofs of an equation are equal, so this holds for
+any two paths with the same ends.) -/
 theorem emStep_toEq {A : Type u} {a b : A} {p q : Path a b}
     (_h : EMStep p q) : p.toEq = q.toEq :=
   rfl
@@ -642,8 +642,8 @@ section HomotopyFibre
 
 variable {E B K : Type u} [TopologicalSpace E] [TopologicalSpace B] [TopologicalSpace K]
 
-/-- The homotopy fibre of a map over a point: a point of the source with a path from its image to the
-given point. -/
+/-- The homotopy fibre of a map over a point: a point of the source with a path from its image to
+the given point. -/
 def HomotopyFibre (k : C(B, K)) (z : K) : Type u :=
   {p : B × C(unitInterval, K) // p.2 0 = k p.1 ∧ p.2 1 = z}
 
@@ -663,8 +663,9 @@ def toHomotopyFibre {k : C(B, K)} {z : K} (f : C(E, B))
 end HomotopyFibre
 
 /-- The k-invariant that builds X⟨n+1⟩ from X⟨n⟩: a map X⟨n⟩ → K(π_{n+1}(X), n+2), that is, a
-representative of a class in H^{n+2}(X⟨n⟩; π_{n+1}(X)), whose homotopy fibre is X⟨n+1⟩.  For a connected
-simple space such maps exist for a suitable choice of the stages; that is not proved here. -/
+representative of a class in H^{n+2}(X⟨n⟩; π_{n+1}(X)), whose homotopy fibre is X⟨n+1⟩.  For a
+connected simple space such maps exist for a suitable choice of the stages; that is not proved
+here. -/
 structure KInvariantData (X : Type u) [TopologicalSpace X] (n : Nat) where
   /-- The n-th Postnikov stage. -/
   stage_n : PostnikovStageData X n
@@ -730,7 +731,8 @@ instance {B K : Type u} [TopologicalSpace B] [TopologicalSpace K] [Subsingleton 
   ⟨fun _ _ => Subtype.ext (Prod.ext (Subsingleton.elim _ _)
     (ContinuousMap.ext fun _ => Subsingleton.elim _ _))⟩
 
-/-- If all three spaces have at most one point, a map to the homotopy fibre is a weak equivalence. -/
+/-- If all three spaces have at most one point, a map to the homotopy fibre is a weak
+equivalence. -/
 theorem isWeakEquiv_toHomotopyFibre {E B K : Type u} [TopologicalSpace E] [TopologicalSpace B]
     [TopologicalSpace K] [Subsingleton E] [Subsingleton B] [Subsingleton K] (e : E) {k : C(B, K)}
     {z : K} (f : C(E, B)) (H : ContinuousMap.Homotopy (k.comp f) (ContinuousMap.const E z)) :
@@ -789,8 +791,8 @@ noncomputable def TruncationMap.compNaturalityPath {X Y : Type u} [TopologicalSp
 
 /-! ## Whitehead Tower (dual) -/
 
-/-- A Whitehead tower of X: spaces over X, where the n-th has trivial homotopy groups up to n and the
-homotopy groups of X, at the image of its base point, above n.  The maps are not required to be
+/-- A Whitehead tower of X: spaces over X, where the n-th has trivial homotopy groups up to n and
+the homotopy groups of X, at the image of its base point, above n.  The maps are not required to be
 fibrations. -/
 structure WhiteheadTowerData (X : Type u) [TopologicalSpace X] where
   /-- The n-connected cover X⟨n⟩. -/

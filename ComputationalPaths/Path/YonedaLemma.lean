@@ -152,7 +152,8 @@ noncomputable def yonedaEmbeddingFullyFaithful (A : Type u) :
 
 /-! ## Deeper properties of the Yoneda embedding -/
 
-/-- The Yoneda embedding preserves identity: yonedaEmbeddingMap (refl a) is the identity nat trans. -/
+/-- The Yoneda embedding preserves identity: yonedaEmbeddingMap (refl a) is the identity nat
+trans. -/
 theorem yonedaEmbeddingMap_refl (A : Type u) (a : A) :
     ∀ b (q : Path a b),
       (yonedaEmbeddingMap (Path.refl a)).app b q = q := by

@@ -183,7 +183,8 @@ inductive Step :
       (p : Path (A := Prod α β) (a₁, b₁) (a₂, b₂)) :
       Step (A := Prod α β)
         (Path.prodMk (Path.fst p) (Path.snd p)) p
-  /-- Rule 14: Symmetry distributes over product constructor. `symm(mk(p, q)) ▷ mk(symm(p), symm(q))` -/
+  /-- Rule 14: Symmetry distributes over product constructor.
+  `symm(mk(p, q)) ▷ mk(symm(p), symm(q))` -/
   | prod_mk_symm
     {A : Type u} {B : Type u}
       {a₁ a₂ : A} {b₁ b₂ : B}
@@ -605,7 +606,8 @@ inductive Step :
         (Context.substRight C (Path.refl a₁)
           (Context.substRight C p t))
         (Context.substRight C p t)
-  /-- Rule 49: Dependent context congruence. If `p ▷ q` then `C[p] ▷ C[q]` for dependent context C. -/
+  /-- Rule 49: Dependent context congruence. If `p ▷ q` then `C[p] ▷ C[q]` for dependent context
+  C. -/
   | depContext_congr
     {A : Type u} {B : A → Type u}
       (C : DepContext A B) {a₁ a₂ : A}

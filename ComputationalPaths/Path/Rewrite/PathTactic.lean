@@ -486,7 +486,8 @@ macro "path_inv_distr" : tactic =>
 macro "path_congr_symm" h:term : tactic =>
   `(tactic| exact rweq_symm_congr $h)
 
-/-- `path_congrArg f, h` applies congrArg congruence: if h : RwEq p q, then RwEq (congrArg f p) (congrArg f q). -/
+/-- `path_congrArg f, h` applies congrArg congruence: if h : RwEq p q, then RwEq (congrArg f p)
+(congrArg f q). -/
 macro "path_congrArg" f:term "," h:term : tactic =>
   `(tactic| exact rweq_congrArg_of_rweq $f $h)
 

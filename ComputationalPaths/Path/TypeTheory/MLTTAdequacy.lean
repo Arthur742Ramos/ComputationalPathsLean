@@ -269,6 +269,7 @@ def natElim {Gamma : Type u}
       succCase gamma (n gamma).down (natElim C zeroCase succCase n gamma) :=
   rfl
 
+-- The left side is a function, so the option turns off the warning that `simp` has no head symbol.
 set_option warning.simp.otherHead false in
 @[simp] theorem natElim_substitution {Gamma Delta : Type u}
     (C : (gamma : Gamma) -> Nat -> Type u)

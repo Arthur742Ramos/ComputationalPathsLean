@@ -126,7 +126,8 @@ theorem wordToIntPow_respects_rel {n : Nat} {w₁ w₂ : BouquetWord n}
       -- l₁.gen = l₂.gen, so toNat values are equal
       have htoNat : l₁.gen.toNat = l₂.gen.toNat := by rw [hgen]
       by_cases hi : l₁.gen.toNat = i.val
-      · -- At the generator position: l₁.power + (l₂.power + base i) = (l₁.power + l₂.power) + base i
+      · -- At the generator position:
+        -- l₁.power + (l₂.power + base i) = (l₁.power + l₂.power) + base i
         rw [htoNat] at hi ⊢
         simp only [hi, ↓reduceIte]
         omega
@@ -147,7 +148,8 @@ theorem wordToIntPow_respects_rel {n : Nat} {w₁ w₂ : BouquetWord n}
       simp only [hl₁, hl₂, ↓reduceDIte]
       have htoNat : l₁.gen.toNat = l₂.gen.toNat := by rw [hgen]
       by_cases hi : l₁.gen.toNat = i.val
-      · -- At the generator position: l₁.power + l₂.power = 0, so l₁.power + (l₂.power + base i) = base i
+      · -- At the generator position:
+        -- l₁.power + l₂.power = 0, so l₁.power + (l₂.power + base i) = base i
         rw [htoNat] at hi ⊢
         simp only [hi, ↓reduceIte]
         omega
@@ -433,7 +435,8 @@ theorem wordToIntPow_singleGenWord {n : Nat} (i : Fin n) (k : Int) :
     · have hne : i ≠ j := fun h => hij (by rw [h])
       simp only [hne, ↓reduceIte, hij]
 
-/-- liftWord shifts generator indices, so at index 0 we get 0, and at index k+1 we get value at k. -/
+/-- liftWord shifts generator indices, so at index 0 we get 0, and at index k+1 we get value at
+k. -/
 theorem liftWord_wordToIntPow {n : Nat} (w : BouquetWord n) (j : Fin (n + 1)) :
     wordToIntPow (liftWord w) j =
       match j with
@@ -873,7 +876,8 @@ Therefore, multiplying the canonical form by genWordAb i k just adds k to positi
 2. For n = 0: trivial (empty type)
 3. For n = m+1:
    - Case i.val = 0: genWordAb combines with singleGenWord 0 (v 0) via genWordAb_add
-   - Case i.val = j+1: genWordAb commutes past singleGenWord 0 (v 0), then recurses on lifted part -/
+   - Case i.val = j+1: genWordAb commutes past singleGenWord 0 (v 0), then recurses on lifted
+     part -/
 theorem mul_genWordAb_buildWordRec {n : Nat} (i : Fin n) (k : Int) (v : Fin n → Int) :
     FreeGroupAb.mul (genWordAb i k) (toAb (Quot.mk _ (buildWordRec n v))) =
     toAb (Quot.mk _ (buildWordRec n (fun j => if i = j then k + v j else v j))) := by
@@ -1040,7 +1044,8 @@ theorem decode_encode_word (n : Nat) (w : BouquetWord n) :
     -- The update function matches the if-then-else from mul_genWordAb_buildWordRec
 
 /-- The encode direction: wordToIntPow (buildWordRec n v) = v.
-    This shows that building a word from a vector and then extracting exponents gives back the vector. -/
+    This shows that building a word from a vector and then extracting exponents gives back the
+    vector. -/
 theorem encode_decode_word (n : Nat) (v : Fin n → Int) :
     wordToIntPow (buildWordRec n v) = v := by
   induction n with

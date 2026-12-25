@@ -45,8 +45,8 @@ and spectral curves using the computational paths framework.
 
 The moduli spaces are only recorded by their dimensions.  Opers and WKB data are only recorded
 by numbers: there is no flag, no transversality and no expansion in `ℏ`.  The dimensions of
-representation and character varieties are those of the irreducible locus, for genus at least 2 and a
-structure group with finite centre.
+representation and character varieties are those of the irreducible locus, for genus at least 2 and
+a structure group with finite centre.
 
 ## References
 

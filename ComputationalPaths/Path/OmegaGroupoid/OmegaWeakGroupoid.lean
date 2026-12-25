@@ -203,9 +203,9 @@ and the unitors.  They can fail; see `swappedPentagon_no_coherenceLaws`.
 
 The other fields ask for 3-cells: composition and whiskering respect 3-cells, vertical
 composition is a groupoid, whiskering is functorial, horizontal composition is built
-from whiskering, and the associator and the unitors are natural.  In the derivation tower a 3-cell joins any two parallel
-2-cells (`contractibility₃`), so these fields choose cells and cannot fail for this
-notion of 3-cell. -/
+from whiskering, and the associator and the unitors are natural.  In the derivation tower a 3-cell
+joins any two parallel 2-cells (`contractibility₃`), so these fields choose cells and cannot fail
+for this notion of 3-cell. -/
 structure CoherenceLaws (G : OmegaWeakGroupoid A) where
   /-- The short pentagon route is two associators. -/
   pentagonRight_eq : ∀ {a b c d e : A}

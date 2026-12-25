@@ -67,7 +67,8 @@ noncomputable def pushoutPiOneInl :
     (fun _ _ hp =>
       Quot.sound (rweqProp_of_rweq (rweq_congrArg_of_rweq Pushout.inl (rweq_of_rweqProp hp))))
 
-/-- Right injection of π₁(B) into π₁(Pushout), conjugated by `glue` to match basepoint `inl (f c₀)`. -/
+/-- Right injection of π₁(B) into π₁(Pushout), conjugated by `glue` to match basepoint
+`inl (f c₀)`. -/
 noncomputable def pushoutPiOneInr :
     π₁(B, g c₀) → π₁(Pushout A B C f g, Pushout.inl (f c₀)) :=
   Quot.lift

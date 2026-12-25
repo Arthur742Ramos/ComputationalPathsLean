@@ -629,8 +629,9 @@ structure ComplexWithPointedMap where
 noncomputable def complexWithPointedMap_zeroPath (S : ComplexWithPointedMap) : Path (S.Gam 0) 0 :=
   Path.ofEq S.Gam_zero
 
-/-- A complex, an action map where `0` acts as the identity, and a `ComplexWithPointedMap`. Additivity, the
-other laws of an action and the relation of the Weyl algebra aren't required; see `WeylModule`. -/
+/-- A complex, an action map where `0` acts as the identity, and a `ComplexWithPointedMap`.
+Additivity, the other laws of an action and the relation of the Weyl algebra aren't required; see
+`WeylModule`. -/
 structure DModuleData where
   baseComplex : IntegerTableComplex
   action : Int → Int → Int

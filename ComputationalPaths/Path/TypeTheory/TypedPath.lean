@@ -22,5 +22,6 @@ import ComputationalPaths.Path.TypeTheory.TypedPath.TwoReasons
 /-!
 # `TypedPath`
 
-Index of the modules in `ComputationalPaths/Path/TypeTheory/TypedPath/`: the typed calculus of path terms.
+Index of the modules in `ComputationalPaths/Path/TypeTheory/TypedPath/`: the typed calculus of path
+terms.
 -/
