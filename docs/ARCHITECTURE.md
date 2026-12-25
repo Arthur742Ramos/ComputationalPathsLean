@@ -167,7 +167,11 @@ of values. The value of a path is a value of its end with twice as many corners.
 which remember the values of the terms in them. For every code, values that agree on a common part
 glue, a value on one side extends to both sides, and a value lifts along a path in exactly one way
 (`CodeLemmas.lean`: `Code.Good.glue`, `Code.Good.ext`, `Code.Good.lift`,
-`Code.Good.lift_unique`). What is missing is that every term of the calculus has a value.
+`Code.Good.lift_unique`).
+
+The third step gives values to the terms, rule by rule. Path induction and its computation rule are
+done (`InductionValue.lean`): both have exactly one value, right for its type and stable under
+restriction. The other rules and the final theorem are still missing.
 
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport
