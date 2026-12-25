@@ -24,6 +24,7 @@ namespace FiniteTorusWinding
 
 open ConcreteCircleWinding
 attribute [local instance] _root_.Path.Homotopic.setoid
+attribute [local instance] functorialLoopQuotGroup
 
 /-! The square adjugate certificate transports through the winding
 equivalence to the finite-torus quotient cokernel. -/

@@ -24,6 +24,7 @@ namespace FiniteTorusWinding
 
 open ConcreteCircleWinding
 attribute [local instance] _root_.Path.Homotopic.setoid
+attribute [local instance] functorialLoopQuotGroup
 
 /-! The adjugate-based nonsingular inverse is named explicitly at the
 function level so that square matrices can be passed through the same

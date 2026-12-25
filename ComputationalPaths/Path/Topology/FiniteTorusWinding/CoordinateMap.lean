@@ -24,6 +24,7 @@ namespace FiniteTorusWinding
 
 open ConcreteCircleWinding
 attribute [local instance] _root_.Path.Homotopic.setoid
+attribute [local instance] functorialLoopQuotGroup
 
 /-! The coordinate map is itself a named morphism of quotient fundamental
 groups at arbitrary basepoints.  The zero-basepoint additive map above is

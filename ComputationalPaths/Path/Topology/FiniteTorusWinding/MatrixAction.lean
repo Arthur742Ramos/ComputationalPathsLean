@@ -24,6 +24,7 @@ namespace FiniteTorusWinding
 
 open ConcreteCircleWinding
 attribute [local instance] _root_.Path.Homotopic.setoid
+attribute [local instance] functorialLoopQuotGroup
 
 /-! Integer matrices give a genuinely larger class of torus maps than
 coordinate selections.  The rows of a matrix describe the target

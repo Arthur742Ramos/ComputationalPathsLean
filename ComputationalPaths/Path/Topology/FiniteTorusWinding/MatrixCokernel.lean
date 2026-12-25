@@ -24,6 +24,7 @@ namespace FiniteTorusWinding
 
 open ConcreteCircleWinding
 attribute [local instance] _root_.Path.Homotopic.setoid
+attribute [local instance] functorialLoopQuotGroup
 
 /-- The quotient by an arbitrary-rank Smith-normal-form submodule is the
 coordinatewise product of the corresponding cyclic quotients.  The zero
