@@ -67,14 +67,15 @@ structure Families (G : Graph.{u}) where
   /-- Whether the calculus has the triangle rule for pairs, `Derivable.triangle`.
   Without it the calculus has closed loops that are not base paths
   (`etaLoop_not_connected`), and with it there are none in a calculus without dependent
-  functions and without a universe (`exists_connected_quote`). -/
+  functions and without a universe (`exists_connected_quote`).  With dependent functions
+  see `ExtBeta`. -/
   Triangle : Prop := False
   /-- Whether the calculus has dependent functions, with extensionality.  They add
   closed loops too (`extLoop_not_connected`). -/
   Functions : Prop := False
   /-- Whether the values of extensionality paths compute, `Derivable.fnExtBeta`.  Without this
   rule dependent functions add closed loops (`extLoop_not_connected`), and with it they add
-  none (`exists_connected_quote_functions`). -/
+  none (`Families.Coherent.exists_connected_quote`). -/
   ExtBeta : Prop := False
   /-- Whether the calculus has a universe for types without loops at their points.  If it has
   functions too, the universe is univalent. -/
@@ -93,6 +94,20 @@ vertices is a base path. -/
 structure Families.PairsOnly {G : Graph.{u}} (S : Families.{u} G) : Prop extends S.Basic where
   /-- The triangle rule for pairs is on. -/
   triangle : S.Triangle
+
+/-- The calculus has the triangle rule for pairs, the value rule for extensionality if it has
+dependent functions, and no universe.  These are exactly the calculi without a universe where
+every closed path between vertices is a base path (`coherent_iff`). -/
+structure Families.Coherent {G : Graph.{u}} (S : Families.{u} G) : Prop where
+  /-- The triangle rule for pairs is on. -/
+  triangle : S.Triangle
+  /-- The value rule for extensionality is on if there are functions. -/
+  extBeta : S.Functions → S.ExtBeta
+  /-- There is no universe. -/
+  noUniverse : ¬ S.Universe
+
+theorem Families.PairsOnly.coherent {G : Graph.{u}} {S : Families.{u} G} (h : S.PairsOnly) :
+    S.Coherent := ⟨h.triangle, fun hF => absurd hF h.noFunctions, h.noUniverse⟩
 
 /-- The two kinds of expression. -/
 inductive Kind where
