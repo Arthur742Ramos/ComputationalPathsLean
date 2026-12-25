@@ -36,7 +36,7 @@ it are in [`ERRATA.md`](ERRATA.md).
   model, in abelian groups with a differential (`Derivable.chain`).
 - The calculus without functions and universe keeps apart the derivations over a 2-complex that
   are not equal, if no two cells have the same sides (`TwoPath.toHom₂_surjective`,
-  `derivEq_of_connected`). The proof is a model with coefficients that follow the loops of the
+  `derivEq_of_connected`). Every derivation has a term there (`derivTerm`). The proof is a model with coefficients that follow the loops of the
   base (`Derivable.coef`).
 - The points of a family need not form a set in that calculus. Over the disc, whose closed loops
   are all trivial, a family with one given point has a different loop at it for each integer

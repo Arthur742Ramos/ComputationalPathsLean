@@ -19,8 +19,10 @@ derivations of `p = q` from `X`, up to the laws of a 2-groupoid.
 * `TwoPath.boundary_uses`: the boundary of this count is `edges p - edges q`.
 * `TwoPath.toHom₂`: so every closed path between paths has a derivation, which is the only one
   with this count.
+* `derivTerm`: the term of a derivation.  Cells become relations of the calculus.
 * `TwoPath.toHom₂_surjective`: every derivation occurs, if no two cells have the same sides.
-* `derivEq_of_connected`: so the calculus keeps derivations apart that are not equal.
+* `derivEq_of_connected`: so if the terms of two derivations are connected, the derivations are
+  equal.
 
 For the projective plane this gives closed paths between paths for every integer
 (`projectivePlane_surjective`).
@@ -31,7 +33,7 @@ for sets (`Families.Basic`).  With the rule for sets any two closed paths betwee
 connected, so there nothing like this holds.
 
 It is not proved here that `toHom₂` is injective, that is, that the cells generate all closed
-paths between paths.
+paths between paths.  In particular it is not proved that equal derivations have connected terms.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -459,21 +461,76 @@ end TwoPath
 
 /-! ## Every derivation occurs -/
 
-/-- The path that a cell gives has the count of this cell. -/
-theorem exists_term (hX : ∀ ⦃a b⦄ (c c' : X.Cell a b), X.left c = X.left c' →
-    X.right c = X.right c' → c = c') {a b : X.graph.Vertex} {p q : BasePath X.graph a b}
-    (d : Deriv X p q) (h : Nonempty (X.Arrow v a)) :
-    ∃ t : Tm S, IsPath₂ X.rel (.vertex a) (.vertex b) (quote S p) (quote S q) t ∧
-      (Coef.weight (placeData X v) t).1 = shift (conn h) (TwoComplex.uses d) := by
+/-- **The term of a derivation.**  A cell becomes a relation of the calculus, and the operations on
+derivations become the path operations.  A use of a groupoid law becomes some path that the rules
+of the calculus give without relations. -/
+noncomputable def derivTerm (S : Families.{u} X.graph) :
+    ∀ {a b : X.graph.Vertex} {p q : BasePath X.graph a b}, Deriv X p q → Tm S
+  | _, _, _, _, .law k =>
+      (connected_of_baseEqR (S := S) (R := .none X.graph) .nil (.law k)).choose
+  | _, _, _, _, .cell c => .rel (X.left c) (X.right c)
+  | a, b, p, q, .symm d => .symm (Coef.pathTy S a b) (quote S q) (quote S p) (derivTerm S d)
+  | a, b, p, r, .trans (q := q) d d' =>
+      .trans (Coef.pathTy S a b) (quote S p) (quote S q) (quote S r) (derivTerm S d)
+        (derivTerm S d')
+  | a, c, _, _, @Deriv.hcomp _ _ b _ p p' q q' d d' =>
+      .trans (Coef.pathTy S a c) (quote S (p.trans q)) (quote S (p'.trans q))
+        (quote S (p'.trans q'))
+        (.map (Coef.pathTy S a c)
+          (.trans .base (.vertex a) (.vertex b) (.vertex c) (.var 1) (quote S q))
+          (quote S p) (quote S p') (derivTerm S d))
+        (.map (Coef.pathTy S a c)
+          (.trans .base (.vertex a) (.vertex b) (.vertex c) (quote S p') (.var 1))
+          (quote S q) (quote S q') (derivTerm S d'))
+  | _, _, _, _, @Deriv.inv _ a b p q d =>
+      .map (Coef.pathTy S b a) (.symm .base (.vertex a) (.vertex b) (.var 1)) (quote S p)
+        (quote S q) (derivTerm S d)
+
+/-- The term of a derivation is a path between the two sides. -/
+theorem derivTerm_isPath {a b : X.graph.Vertex} {p q : BasePath X.graph a b} (d : Deriv X p q) :
+    IsPath₂ X.rel (.vertex a) (.vertex b) (quote S p) (quote S q) (derivTerm S d) := by
   have hb := Derivable.base (S := S) (R := X.rel) .nil
   have hv := fun a => Derivable.vertex (S := S) (R := X.rel) a .nil
   have hq {a b} (p : BasePath X.graph a b) := Derivable.quote (S := S) (R := X.rel) .nil p
   have hI (a b) := Derivable.id hb (hv a) (hv b)
   induction d with
   | law k =>
-      obtain ⟨t, ht⟩ := connected_of_baseEqR (S := S) (R := .none X.graph) .nil (.law k)
-      refine ⟨t, ht.mono fun _ _ _ _ k => k.elim, ?_⟩
-      have := ht.small (W := placeData X v)
+      exact (connected_of_baseEqR (S := S) (R := .none X.graph) .nil (.law k)).choose_spec.mono
+        fun _ _ _ _ k => k.elim
+  | cell c => exact .rel .nil ⟨c, rfl, rfl⟩
+  | symm d ih => exact .symm .nil (hI _ _) (hq _) (hq _) ih
+  | trans d d' ih ih' => exact .trans .nil (hI _ _) (hq _) (hq _) (hq _) ih ih'
+  | @hcomp a b c p p' q q' d d' ih ih' =>
+      have k := Derivable.pathCtx .nil (hI a b) (hq p)
+      have k' := Derivable.pathCtx .nil (hI b c) (hq q)
+      have s := Derivable.map .nil (hI a b) (hI a c) (hq p) (hq p') ih
+        (u := .trans .base (.vertex a) (.vertex b) (.vertex c) (.var 1) (quote S q))
+        (.trans k (.base k) (.vertex a k) (.vertex b k) (.vertex c k) (.var k (.succ .zero))
+          (.quote k q))
+      have s' := Derivable.map .nil (hI b c) (hI a c) (hq q) (hq q') ih'
+        (u := .trans .base (.vertex a) (.vertex b) (.vertex c) (quote S p') (.var 1))
+        (.trans k' (.base k') (.vertex a k') (.vertex b k') (.vertex c k') (.quote k' p')
+          (.var k' (.succ .zero)))
+      simp only [Tm.trans_subst, Exp.subst, quote_subst, cons_succ, cons_zero] at s s'
+      exact .trans .nil (hI a c) (hq (p.trans q)) (hq (p'.trans q)) (hq (p'.trans q')) s s'
+  | @inv a b p q d ih =>
+      have k := Derivable.pathCtx .nil (hI a b) (hq p)
+      have s := Derivable.map .nil (hI a b) (hI b a) (hq p) (hq q) ih
+        (u := .symm .base (.vertex a) (.vertex b) (.var 1))
+        (.symm k (.base k) (.vertex a k) (.vertex b k) (.var k (.succ .zero)))
+      simp only [Tm.symm_subst, Exp.subst, cons_succ, cons_zero] at s
+      exact s
+
+/-- The term of a derivation uses the same cells at the same places, if no two cells have the same
+sides. -/
+theorem weight_derivTerm (hX : ∀ ⦃a b⦄ (c c' : X.Cell a b), X.left c = X.left c' →
+    X.right c = X.right c' → c = c') {a b : X.graph.Vertex} {p q : BasePath X.graph a b}
+    (d : Deriv X p q) (h : Nonempty (X.Arrow v a)) :
+    (Coef.weight (placeData X v) (derivTerm S d)).1 = shift (conn h) (TwoComplex.uses d) := by
+  induction d with
+  | law k =>
+      have := (connected_of_baseEqR (S := S) (R := .none X.graph) .nil (.law k)).choose_spec.small
+        (W := placeData X v)
         (N := (AddMonoidHom.fst (X.Chain X.Cell v) (X.Chain X.graph.Edge v)).ker)
         (fun g k (hk : k.1 = 0) => show shift g k.1 = 0 by rw [hk, map_zero])
         (fun _ _ => show (0 : X.Chain X.Cell v) = 0 from rfl) (fun e => placeData_edge_fst e)
@@ -482,49 +539,22 @@ theorem exists_term (hX : ∀ ⦃a b⦄ (c c' : X.Cell a b), X.left c = X.left c
   | @cell a b c =>
       have k : Nonempty (X.Arrow v a) ∧ ∃ c' : X.Cell a b,
         X.left c' = X.left c ∧ X.right c' = X.right c := ⟨h, c, rfl, rfl⟩
-      refine ⟨.rel (X.left c) (X.right c), .rel .nil ⟨c, rfl, rfl⟩, ?_⟩
       change ((1 : ℤ) • (placeData X v).rel (X.left c) (X.right c)).1 = _
       rw [one_zsmul, placeData_rel k, hX _ c k.2.choose_spec.1 k.2.choose_spec.2]
       rfl
   | symm d ih =>
-      obtain ⟨t, ht, e⟩ := ih h
-      refine ⟨_, .symm .nil (hI _ _) (hq _) (hq _) ht, ?_⟩
-      rw [Coef.weight_symm, Prod.fst_neg, e, TwoComplex.uses, map_neg]
+      rw [derivTerm, Coef.weight_symm, Prod.fst_neg, ih h, TwoComplex.uses, map_neg]
   | trans d d' ih ih' =>
-      obtain ⟨t, ht, e⟩ := ih h
-      obtain ⟨t', ht', e'⟩ := ih' h
-      refine ⟨_, .trans .nil (hI _ _) (hq _) (hq _) (hq _) ht ht', ?_⟩
-      rw [Coef.weight_trans, Prod.fst_add, e, e', TwoComplex.uses, map_add]
+      rw [derivTerm, Coef.weight_trans, Prod.fst_add, ih h, ih' h, TwoComplex.uses, map_add]
   | @hcomp a b c p p' q q' d d' ih ih' =>
       have h' := Nonempty.next h (arr p)
-      obtain ⟨t, ht, e⟩ := ih h
-      obtain ⟨t', ht', e'⟩ := ih' h'
-      have k := Derivable.pathCtx .nil (hI a b) (hq p)
-      have k' := Derivable.pathCtx .nil (hI b c) (hq q)
-      have s := Derivable.map .nil (hI a b) (hI a c) (hq p) (hq p') ht
-        (u := .trans .base (.vertex a) (.vertex b) (.vertex c) (.var 1) (quote S q))
-        (.trans k (.base k) (.vertex a k) (.vertex b k) (.vertex c k) (.var k (.succ .zero))
-          (.quote k q))
-      have s' := Derivable.map .nil (hI b c) (hI a c) (hq q) (hq q') ht'
-        (u := .trans .base (.vertex a) (.vertex b) (.vertex c) (quote S p') (.var 1))
-        (.trans k' (.base k') (.vertex a k') (.vertex b k') (.vertex c k') (.quote k' p')
-          (.var k' (.succ .zero)))
-      simp only [Tm.trans_subst, Exp.subst, quote_subst, cons_succ, cons_zero] at s s'
-      refine ⟨_, .trans .nil (hI a c) (hq (p.trans q)) (hq (p'.trans q)) (hq (p'.trans q')) s s',
-        ?_⟩
-      rw [Coef.weight_trans, Prod.fst_add, Coef.weight_right, Coef.weight_left, Prod.smul_fst,
-        e, e', placeData_hol, smul_eq_shift, ← d.arr_eq, shift_loopOf h, TwoComplex.uses, map_add]
+      rw [derivTerm, Coef.weight_trans, Prod.fst_add, Coef.weight_right, Coef.weight_left,
+        Prod.smul_fst, ih h, ih' h', placeData_hol, smul_eq_shift, ← d.arr_eq, shift_loopOf h,
+        TwoComplex.uses, map_add]
   | @inv a b p q d ih =>
       have h' := Nonempty.next h (arr p.symm)
-      obtain ⟨t, ht, e⟩ := ih h'
-      have k := Derivable.pathCtx .nil (hI a b) (hq p)
-      have s := Derivable.map .nil (hI a b) (hI b a) (hq p) (hq q) ht
-        (u := .symm .base (.vertex a) (.vertex b) (.var 1))
-        (.symm k (.base k) (.vertex a k) (.vertex b k) (.var k (.succ .zero)))
-      simp only [Tm.symm_subst, Exp.subst, cons_succ, cons_zero] at s
-      refine ⟨_, s, ?_⟩
-      rw [Coef.weight_inv, Prod.fst_neg, Prod.smul_fst, e, placeData_hol, ← loopOf_symm,
-        smul_eq_shift]
+      rw [derivTerm, Coef.weight_inv, Prod.fst_neg, Prod.smul_fst, ih h', placeData_hol,
+        ← loopOf_symm, smul_eq_shift]
       rw [show Relations.Class.symm (arr p) = arr p.symm from rfl, shift_loopOf h,
         TwoComplex.uses, map_neg]
 
@@ -533,37 +563,29 @@ section Terms
 variable (hX : ∀ ⦃a b⦄ (c c' : X.Cell a b), X.left c = X.left c' → X.right c = X.right c' → c = c')
 include hX
 
-theorem exists_cellUses_eq (d : Deriv X p q) : ∃ t : Tm S,
-    IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t ∧
-      cellUses v t = TwoComplex.uses d := by
-  obtain ⟨t, ht, e⟩ := exists_term (S := S) hX d (connected_self v)
-  exact ⟨t, ht, by rw [cellUses, e, shift_conn_symm]⟩
+theorem cellUses_derivTerm (d : Deriv X p q) :
+    cellUses v (derivTerm S d) = TwoComplex.uses d := by
+  rw [cellUses, weight_derivTerm hX d (connected_self v), shift_conn_symm]
+
+/-- The derivation of the term of a derivation is the derivation itself. -/
+theorem TwoPath.toHom₂_derivTerm (hS : S.Basic) (d : Deriv X p q) :
+    TwoPath.toHom₂ hS (.mk (derivTerm S d) (derivTerm_isPath d)) = Hom₂.mk d := by
+  refine Hom₂.uses_injective ?_
+  rw [uses_toHom₂]
+  exact cellUses_derivTerm hX d
 
 /-- **Every derivation occurs in the calculus**, if no two cells have the same sides. -/
 theorem TwoPath.toHom₂_surjective (hS : S.Basic) :
     Function.Surjective (TwoPath.toHom₂ hS : TwoPath S X.rel p q → Hom₂ X p q) := fun d => by
-  induction d using Hom₂.ind with | _ d =>
-  obtain ⟨t, ht, e⟩ := exists_cellUses_eq (S := S) hX d
-  refine ⟨.mk t ht, Hom₂.uses_injective ?_⟩
-  rw [uses_toHom₂]
-  exact e
-
-/-- A term of the calculus for a derivation: a path from `quote S p` to `quote S q` that uses the
-same cells at the same places. -/
-noncomputable def derivTerm (S : Families.{u} X.graph) (d : Deriv X p q) : Tm S :=
-  (exists_cellUses_eq (S := S) hX d).choose
-
-theorem derivTerm_isPath (d : Deriv X p q) : IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p)
-    (quote S q) (derivTerm hX S d) := (exists_cellUses_eq (S := S) hX d).choose_spec.1
+  induction d using Hom₂.ind with | _ d => exact ⟨_, TwoPath.toHom₂_derivTerm hX hS d⟩
 
 /-- **The calculus keeps derivations apart.**  If the terms of two derivations are connected, then
 the derivations are equal. -/
 theorem derivEq_of_connected (hS : S.Basic) {d e : Deriv X p q}
-    (h : Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm hX S d)
-      (derivTerm hX S e)) : DerivEq d e := by
-  have hd := (exists_cellUses_eq (S := S) hX d).choose_spec.2
-  have he := (exists_cellUses_eq (S := S) hX e).choose_spec.2
-  exact derivEq_iff_uses.2 (hd.symm.trans ((Connected.cellUses_eq hS h).trans he))
+    (h : Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d)
+      (derivTerm S e)) : DerivEq d e :=
+  derivEq_iff_uses.2 ((cellUses_derivTerm hX d).symm.trans
+    ((Connected.cellUses_eq hS h).trans (cellUses_derivTerm hX e)))
 
 end Terms
 
