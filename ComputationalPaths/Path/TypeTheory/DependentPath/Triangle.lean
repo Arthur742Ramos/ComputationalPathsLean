@@ -12,7 +12,7 @@ Let `s : Σ A B`, and let `h` be a term with two more variables `x : A` and
 `y : B[x]`, whose type `X` does not depend on them.  At the two components of the
 pair `(fst s, snd s)` the term `h` computes to `h[fst s, snd s]` in two ways:
 
-* `Tm.obsEta`: apply `h[fst u, snd u]` to the step `pairEta s`;
+* `Tm.obsEta`: apply `h[fst u, snd u]` to the step `pairEta A B s`;
 * `Tm.obsBeta`: use the steps `fstBeta` and `sndBeta`.  The second one lies over the
   first, so a transport and its computation at `refl` occur between them.
 
@@ -22,7 +22,7 @@ its families have `Triangle`.  This file shows that both sides are well typed fo
 connected for every `h`.
 
 One rule covers both components.  For `h = x` it says that the first projection of
-`pairEta s` is `fstBeta B (fst s) (snd s)`.  For `h = y`, if the type of the second
+`pairEta A B s` is `fstBeta B (fst s) (snd s)`.  For `h = y`, if the type of the second
 component does not depend on the first, it says the same for the second projection.
 -/
 
@@ -236,7 +236,7 @@ variable (hX : Derivable R (ty Γ X))
 include hX
 
 theorem Derivable.obsEta (hs : Derivable R (tm Γ s (.sig A B))) :
-    Derivable R (tm Γ (Tm.obsEta X B h s) (.id X
+    Derivable R (tm Γ (Tm.obsEta A X B h s) (.id X
       (Tm.at₂ h (.fst (Tm.eta B s)) (.snd (Tm.eta B s))) (Tm.at₂ h (.fst s) (.snd s)))) := by
   have he := Derivable.pair hA hB (.fst hA hB hs) (.snd hA hB hs)
   have := Derivable.map hΓ (.sig hA hB) hX he hs (.pairEta hA hB hs) (.onPair hΓ hA hB hh he)
@@ -279,7 +279,7 @@ without the premise `o`. -/
 theorem Connected.triangle_of_observes (hS : S.Triangle) (o : S.Observes A B X h)
     (hs : Derivable R (tm Γ s (.sig A B))) :
     Connected R Γ (.id X (Tm.at₂ h (.fst (Tm.eta B s)) (.snd (Tm.eta B s)))
-      (Tm.at₂ h (.fst s) (.snd s))) (Tm.obsEta X B h s) (Tm.obsBeta X B h s) :=
+      (Tm.at₂ h (.fst s) (.snd s))) (Tm.obsEta A X B h s) (Tm.obsBeta X B h s) :=
   ⟨_, .triangle hS o hA hB hs hX hh (.obsEta hΓ hA hB hh hX hs) (.obsBeta hΓ hA hB hh hX hs)⟩
 
 end

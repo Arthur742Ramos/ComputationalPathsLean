@@ -54,9 +54,9 @@ noncomputable def eval (M : Model S) : {k : Kind} → Exp S k → At M k
   | _, .J C a d b p => SemTm.J (eval M C) (eval M a) (eval M d) (eval M b) (eval M p)
   | _, .fstBeta _ a _ => SemTm.step (eval M a)
   | _, .sndBeta _ _ b => SemTm.step (eval M b)
-  | _, .pairEta s => SemTm.eta (eval M s)
+  | _, .pairEta _ _ s => SemTm.eta (eval M s)
   | _, .jBeta _ _ d => SemTm.step (eval M d)
-  | _, .triangle _ _ h s => SemTm.triangle (eval M h) (eval M s)
+  | _, .triangle _ _ _ h s => SemTm.triangle (eval M h) (eval M s)
   | _, .lam A B b => SemTm.lam (eval M A) (eval M B) (eval M b)
   | _, .app f a => SemTm.app (eval M f) (eval M a)
   | _, .lamBeta b a => SemTm.step (SemTm.pull (eval M b) (cons (eval M a) (SemTm.var M)))
@@ -216,9 +216,9 @@ private theorem eval_subst_aux {k : Kind} (t : Exp S k) (P : (Nat → Tm S) → 
       exact J_pull _
   | fstBeta B a b _ ia _ => intro σ hσ; simp only [Exp.subst, eval, ia σ hσ]; rfl
   | sndBeta B a b _ _ ib => intro σ hσ; simp only [Exp.subst, eval, ib σ hσ]; rfl
-  | pairEta s ih => intro σ hσ; simp only [Exp.subst, eval, ih σ hσ]; rfl
+  | pairEta _ _ s _ _ ih => intro σ hσ; simp only [Exp.subst, eval, ih σ hσ]; rfl
   | jBeta C a d _ _ id => intro σ hσ; simp only [Exp.subst, eval, id σ hσ]; rfl
-  | triangle X B h s _ _ ih is =>
+  | triangle A X B h s _ _ _ ih is =>
       intro σ hσ
       simp only [Exp.subst, eval, is σ hσ, ih _ (hP _ (hP σ hσ)), up _ (hP σ hσ), up σ hσ]
       exact triangle_pull _
@@ -742,13 +742,13 @@ private theorem map₂_obj {B : Ty S} {h a a' p z z' q : Tm S} {v w x : Pt M}
       (map_obj hX hγ hx t₁ hz'.obj hq.obj (on ha')))
 
 /-- Both computations denote the identity path at the value of `h`. -/
-private theorem obs_obj (hC : GoodCtx C) (ht : S.Triangle) {A : SemTy M} {B : Ty S} {h s : Tm S}
+private theorem obs_obj (hC : GoodCtx C) (ht : S.Triangle) {A : SemTy M} {A' B : Ty S} {h s : Tm S}
     (hA : GoodTy C A) (hB : GoodTy (C.ext A) (eval M B))
     (hs : GoodTm C (.sig A (eval M B)) (eval M s))
     (hh : GoodTm ((C.ext A).ext (eval M B)) (eval M X.wk.wk) (eval M h)) :
     let x := (eval M h : SemTm M).obj
       (.cons ((eval M s : SemTm M).obj γ).snd (.cons ((eval M s : SemTm M).obj γ).fst γ))
-    (eval M (Tm.obsEta X B h s) : SemTm M).obj γ = x.one.toPt ∧
+    (eval M (Tm.obsEta A' X B h s) : SemTm M).obj γ = x.one.toPt ∧
       (eval M (Tm.obsBeta X B h s) : SemTm M).obj γ = x.one.toPt := by
   obtain ⟨sk, hy, hz⟩ := hs.ob hγ
   have e₀ := hs.hom_one hγ
@@ -949,9 +949,9 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
   | pairEta _ _ _ iA iB is => exact ⟨iA.1, .id iA.1 (.sig iA.1 iA.2.1 iB.2.1)
       (.pair iA.1 iA.2.1 iB.2.1 is.2.2.fst (.snd iA.1 is.2.2)) is.2.2,
       eval_eta iA.1 iA.2.1 iB.2.1 is.2.2⟩
-  | @triangle _ _ _ X _ _ ht _ _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
-      have o := fun {γ} hγ => obs_obj (γ := γ) (X := X) iX.2.1 hγ iA.1 ht iA.2.1 iB.2.1 is.2.2
-        ih.2.2
+  | @triangle _ A _ X _ _ ht _ _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
+      have o := fun {γ} hγ => obs_obj (γ := γ) (X := X) (A' := A) iX.2.1 hγ iA.1 ht iA.2.1
+        iB.2.1 is.2.2 ih.2.2
       refine ⟨iA.1, .id iA.1 iE.2.1 iE.2.2 iE'.2.2, .congr iA.1
         (.step iA.1 iE.2.1 iE'.2.2 (fun {g} hg => ?_) fun _ => rfl) fun {g} hg => ?_⟩
       · refine Arrow.ext ((o (iA.1.src hg)).1.trans (o (iA.1.src hg)).2.symm)

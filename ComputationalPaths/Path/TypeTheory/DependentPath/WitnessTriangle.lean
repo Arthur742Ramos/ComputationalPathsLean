@@ -407,7 +407,7 @@ theorem subst_pairVars (B : Ty S) (a z : Tm S) (σ : Nat → Tm S) :
 theorem TmOk.pairEta (hS : S.Triangle) (hA : TyOk R Γ A) (tA : Derivable R (.ty Γ A))
     (hB : TyOk R (A :: Γ) B) (tB : Derivable R (.ty (A :: Γ) B)) (hs : TmOk R Γ s (.sig A B))
     (ts : Derivable R (.tm Γ s (.sig A B))) :
-    TmOk R Γ (.pairEta s) (.id (.sig A B) (Tm.eta B s) s) := by
+    TmOk R Γ (.pairEta A B s) (.id (.sig A B) (Tm.eta B s) s) := by
   have hΓ := ts.regular.1
   have tf := Derivable.fst tA tB ts
   have tn := Derivable.snd tA tB ts
@@ -418,8 +418,8 @@ theorem TmOk.pairEta (hS : S.Triangle) (hA : TyOk R Γ A) (tA : Derivable R (.ty
   have tη : Derivable R (.tm Γ (Tm.eta B s) (.sig A B)) := .pair tA tB tf tn
   have pη := (TmOk.pair P).point tη e
   have ps := hs.point ts e
-  have hq : Δ.Has (.pairEta (s.subst σ)) (.id ((Exp.sig A B).subst σ) ((Tm.eta B s).subst σ)
-    (s.subst σ)) := e.tm (.pairEta tA tB ts)
+  have hq : Δ.Has (.pairEta (A.subst σ) (B.subst (lift σ)) (s.subst σ))
+      (.id ((Exp.sig A B).subst σ) ((Tm.eta B s).subst σ) (s.subst σ)) := e.tm (.pairEta tA tB ts)
   obtain ⟨y, M, iy⟩ := exists_fwd hq (x := wit (Tm.eta B s) Δ σ w) (by
     rw [form_subst]; exact pη.is)
   rw [form_subst] at iy

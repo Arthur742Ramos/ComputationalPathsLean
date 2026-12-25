@@ -165,7 +165,7 @@ def eval (W : Weight S K) : {k : Kind} → Exp S k → Den K k
       { toFun := fun γ _ => γ.1 • W.over e x y
         map_zero' := funext fun _ => zero_zsmul _
         map_add' := fun _ _ => funext fun _ => add_zsmul _ _ _ }
-  | _, .triangle .base _ _ _ =>
+  | _, .triangle _ .base _ _ _ =>
       { toFun := fun γ _ => γ.1 • W.triangle
         map_zero' := funext fun _ => zero_zsmul _
         map_add' := fun _ _ => funext fun _ => add_zsmul _ _ _ }
@@ -245,7 +245,7 @@ private theorem renOK {k : Kind} (t : Exp S k) : RenOK W t := by
   | pi => intro ρ γ x; rfl
   | univ => intro ρ γ x; rfl
   | el => intro ρ γ x; rfl
-  | triangle X => intro ρ γ; cases X <;> rfl
+  | triangle _ X => intro ρ γ; cases X <;> rfl
   | _ => intro ρ γ; rfl
 
 theorem eval_wk_ty (A : Ty S) (γ : Env K) (x : Val K) :
@@ -288,7 +288,7 @@ private theorem subOK {k : Kind} (t : Exp S k) : SubOK W t := by
   | univ => intro σ γ x; rfl
   | el => intro σ γ x; rfl
   | var i => intro σ γ; rfl
-  | triangle X => intro σ γ; cases X <;> rfl
+  | triangle _ X => intro σ γ; cases X <;> rfl
   | _ => intro σ γ; rfl
 
 theorem eval_subst_ty (A : Ty S) (σ : Nat → Tm S) (γ : Env K) (x : Val K) :
@@ -343,7 +343,7 @@ theorem eval_quote {v w : G.Vertex} (p : BasePath G v w) (γ : Env K) :
 theorem eval_map {X : Ty S} {u a b p : Tm S} {γ : Env K} (h : eval W p γ = 0) :
     eval W (Tm.map X u a b p) γ = 0 := eval_J_zero W h
 
-theorem eval_obsEta (X B : Ty S) (h s : Tm S) (γ : Env K) : eval W (Tm.obsEta X B h s) γ = 0 :=
+theorem eval_obsEta (A X B : Ty S) (h s : Tm S) (γ : Env K) : eval W (Tm.obsEta A X B h s) γ = 0 :=
   eval_map W rfl
 
 theorem eval_obsBeta (X B : Ty S) (h s : Tm S) (γ : Env K) :

@@ -115,7 +115,7 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
           (Tm.transport B (.fst (.pair B a b)) a (.fstBeta B a b) (.snd (.pair B a b))) b))
   | pairEta {Γ : Ctx S} {A B : Ty S} {s : Tm S} : Derivable R (ty Γ A) →
       Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ s (.sig A B)) →
-      Derivable R (tm Γ (.pairEta s) (.id (.sig A B) (.pair B (.fst s) (.snd s)) s))
+      Derivable R (tm Γ (.pairEta A B s) (.id (.sig A B) (.pair B (.fst s) (.snd s)) s))
   | jBeta {Γ : Ctx S} {A C : Ty S} {a d : Tm S} : Derivable R (ty Γ A) →
       Derivable R (tm Γ a A) → Derivable R (ty (pathCtx Γ A a) C) →
       Derivable R (tm Γ d (C.subst (inst₂ a (.refl a)))) →
@@ -129,13 +129,13 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
       Derivable R (ty Γ A) → Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ s (.sig A B)) →
       Derivable R (ty Γ X) →
       Derivable R (tm (B :: A :: Γ) h X.wk.wk) →
-      Derivable R (tm Γ (Tm.obsEta X B h s) (.id X
+      Derivable R (tm Γ (Tm.obsEta A X B h s) (.id X
         (Tm.at₂ h (.fst (Tm.eta B s)) (.snd (Tm.eta B s))) (Tm.at₂ h (.fst s) (.snd s)))) →
       Derivable R (tm Γ (Tm.obsBeta X B h s) (.id X
         (Tm.at₂ h (.fst (Tm.eta B s)) (.snd (Tm.eta B s))) (Tm.at₂ h (.fst s) (.snd s)))) →
-      Derivable R (tm Γ (.triangle X B h s)
+      Derivable R (tm Γ (.triangle A X B h s)
         (.id (.id X (Tm.at₂ h (.fst (Tm.eta B s)) (.snd (Tm.eta B s)))
-          (Tm.at₂ h (.fst s) (.snd s))) (Tm.obsEta X B h s) (Tm.obsBeta X B h s)))
+          (Tm.at₂ h (.fst s) (.snd s))) (Tm.obsEta A X B h s) (Tm.obsBeta X B h s)))
   -- dependent functions, for calculi that have them
   | pi {Γ : Ctx S} {A B : Ty S} : S.Functions → Derivable R (ty Γ A) →
       Derivable R (ty (A :: Γ) B) → Derivable R (ty Γ (.pi A B))

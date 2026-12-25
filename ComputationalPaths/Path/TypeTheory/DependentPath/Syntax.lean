@@ -169,14 +169,15 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   | fstBeta (B : Exp S .ty) (a b : Exp S .tm) : Exp S .tm
   /-- `snd (pair a b)`, transported along `fstBeta B a b`, computes to `b`. -/
   | sndBeta (B : Exp S .ty) (a b : Exp S .tm) : Exp S .tm
-  /-- The pair of the projections of `s` computes to `s`. -/
-  | pairEta (s : Exp S .tm) : Exp S .tm
+  /-- The pair of the projections of `s` computes to `s`.  This step and `triangle` carry the
+  type `.sig A B` of `s`. -/
+  | pairEta (A B : Exp S .ty) (s : Exp S .tm) : Exp S .tm
   /-- Path induction at `refl a` computes to `d`. -/
   | jBeta (C : Exp S .ty) (a d : Exp S .tm) : Exp S .tm
   /-- The two computations of a term `h` that depends on the two components of `s`
   agree: by the eta step of `s`, and by the two beta steps.  `h` has two more
   variables. -/
-  | triangle (X B : Exp S .ty) (h s : Exp S .tm) : Exp S .tm
+  | triangle (A X B : Exp S .ty) (h s : Exp S .tm) : Exp S .tm
   /-- The function that sends `x : A` to `b : B[x]`.  `B` and `b` have one more
   variable. -/
   | lam (A B : Exp S .ty) (b : Exp S .tm) : Exp S .tm
@@ -255,10 +256,10 @@ def ren : {k : Kind} → Exp S k → (Nat → Nat) → Exp S k
       J (C.ren (liftRen (liftRen ρ))) (a.ren ρ) (d.ren ρ) (b.ren ρ) (p.ren ρ)
   | _, fstBeta B a b, ρ => fstBeta (B.ren (liftRen ρ)) (a.ren ρ) (b.ren ρ)
   | _, sndBeta B a b, ρ => sndBeta (B.ren (liftRen ρ)) (a.ren ρ) (b.ren ρ)
-  | _, pairEta s, ρ => pairEta (s.ren ρ)
+  | _, pairEta A B s, ρ => pairEta (A.ren ρ) (B.ren (liftRen ρ)) (s.ren ρ)
   | _, jBeta C a d, ρ => jBeta (C.ren (liftRen (liftRen ρ))) (a.ren ρ) (d.ren ρ)
-  | _, triangle X B h s, ρ =>
-      triangle (X.ren ρ) (B.ren (liftRen ρ)) (h.ren (liftRen (liftRen ρ))) (s.ren ρ)
+  | _, triangle A X B h s, ρ =>
+      triangle (A.ren ρ) (X.ren ρ) (B.ren (liftRen ρ)) (h.ren (liftRen (liftRen ρ))) (s.ren ρ)
   | _, pi A B, ρ => pi (A.ren ρ) (B.ren (liftRen ρ))
   | _, lam A B b, ρ => lam (A.ren ρ) (B.ren (liftRen ρ)) (b.ren (liftRen ρ))
   | _, app f a, ρ => app (f.ren ρ) (a.ren ρ)
@@ -321,10 +322,10 @@ def subst : {k : Kind} → Exp S k → (Nat → Tm S) → Exp S k
       J (C.subst (lift (lift σ))) (a.subst σ) (d.subst σ) (b.subst σ) (p.subst σ)
   | _, fstBeta B a b, σ => fstBeta (B.subst (lift σ)) (a.subst σ) (b.subst σ)
   | _, sndBeta B a b, σ => sndBeta (B.subst (lift σ)) (a.subst σ) (b.subst σ)
-  | _, pairEta s, σ => pairEta (s.subst σ)
+  | _, pairEta A B s, σ => pairEta (A.subst σ) (B.subst (lift σ)) (s.subst σ)
   | _, jBeta C a d, σ => jBeta (C.subst (lift (lift σ))) (a.subst σ) (d.subst σ)
-  | _, triangle X B h s, σ =>
-      triangle (X.subst σ) (B.subst (lift σ)) (h.subst (lift (lift σ))) (s.subst σ)
+  | _, triangle A X B h s, σ =>
+      triangle (A.subst σ) (X.subst σ) (B.subst (lift σ)) (h.subst (lift (lift σ))) (s.subst σ)
   | _, pi A B, σ => pi (A.subst σ) (B.subst (lift σ))
   | _, lam A B b, σ => lam (A.subst σ) (B.subst (lift σ)) (b.subst (lift σ))
   | _, app f a, σ => app (f.subst σ) (a.subst σ)
@@ -513,7 +514,7 @@ def map₂ (X B : Ty S) (h a a' p z z' q : Tm S) : Tm S :=
       (map X (onFst B h a z) a a' p) (map X (onSnd h a') (transport B a a' p z) z' q))
 
 /-- The computation of `h` at the projections of `eta s` by the eta step. -/
-def obsEta (X B : Ty S) (h s : Tm S) : Tm S := map X (onPair h) (eta B s) s (.pairEta s)
+def obsEta (A X B : Ty S) (h s : Tm S) : Tm S := map X (onPair h) (eta B s) s (.pairEta A B s)
 
 /-- The computation of `h` at the projections of `eta s` by the two beta steps. -/
 def obsBeta (X B : Ty S) (h s : Tm S) : Tm S :=
@@ -635,9 +636,9 @@ theorem map₂_subst (X B : Ty S) (h a a' p z z' q : Tm S) (σ : Nat → Tm S) :
   simp only [map₂, at₂, trans_subst, symm_subst, map_subst, onSnd_subst, onFst_subst, subst_inst₂,
     transport_subst, Exp.subst, wk_subst_lift]
 
-theorem obsEta_subst (X B : Ty S) (h s : Tm S) (σ : Nat → Tm S) :
-    (obsEta X B h s).subst σ =
-      obsEta (X.subst σ) (B.subst (lift σ)) (h.subst (lift (lift σ))) (s.subst σ) := by
+theorem obsEta_subst (A X B : Ty S) (h s : Tm S) (σ : Nat → Tm S) :
+    (obsEta A X B h s).subst σ =
+      obsEta (A.subst σ) (X.subst σ) (B.subst (lift σ)) (h.subst (lift (lift σ))) (s.subst σ) := by
   simp only [obsEta, map_subst, onPair_subst, Exp.subst]
 
 theorem obsBeta_subst (X B : Ty S) (h s : Tm S) (σ : Nat → Tm S) :
@@ -645,9 +646,9 @@ theorem obsBeta_subst (X B : Ty S) (h s : Tm S) (σ : Nat → Tm S) :
       obsBeta (X.subst σ) (B.subst (lift σ)) (h.subst (lift (lift σ))) (s.subst σ) := by
   simp only [obsBeta, map₂_subst, Exp.subst]
 
-theorem obsEta_ren (X B : Ty S) (h s : Tm S) (ρ : Nat → Nat) :
-    (obsEta X B h s).ren ρ =
-      obsEta (X.ren ρ) (B.ren (liftRen ρ)) (h.ren (liftRen (liftRen ρ))) (s.ren ρ) := by
+theorem obsEta_ren (A X B : Ty S) (h s : Tm S) (ρ : Nat → Nat) :
+    (obsEta A X B h s).ren ρ =
+      obsEta (A.ren ρ) (X.ren ρ) (B.ren (liftRen ρ)) (h.ren (liftRen (liftRen ρ))) (s.ren ρ) := by
   simp only [Exp.ren_eq_subst _ ρ, Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp,
     obsEta_subst]
 

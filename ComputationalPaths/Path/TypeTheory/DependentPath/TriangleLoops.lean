@@ -10,7 +10,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsApart
 
 The triangle rule for pairs says that two computations of a term `h`, at the components of a
 pair, are connected.  It would seem natural to have this rule for every `h`, with a term
-`.triangle X B h s` for each.  This file shows what is wrong with that.  Take the constant term
+`.triangle A X B h s` for each.  This file shows what is wrong with that.  Take the constant term
 `h = v`, for a vertex `v`.  Both of its computations are connected to `refl v`, so its triangle is
 a loop at `refl v`.  Nothing says that this loop is trivial, and it is not:
 
@@ -152,7 +152,7 @@ private theorem exists_one (hS : S.Triangle) (hS' : S.TriangleAll) (R : Relation
   have hη := Derivable.pairEta hB hB' hs
   have hβ := Derivable.fstBeta hB hB' h₁ h₂
   have hβ' := Derivable.sndBeta hB hB' h₁ h₂
-  have hp : Silent R (Loops S v) (Tm.obsEta .base .base (.vertex v)
+  have hp : Silent R (Loops S v) (Tm.obsEta .base .base .base (.vertex v)
       (.pair .base (.vertex v) (.vertex v))) (.refl (.vertex v)) := .const hη fun _ _ => rfl
   have hr := Derivable.refl hB h₃
   have hz := Derivable.transport .nil hB hB' h₃ h₃ hr h₄
