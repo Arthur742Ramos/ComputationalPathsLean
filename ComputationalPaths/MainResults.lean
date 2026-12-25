@@ -154,6 +154,10 @@ main_result DependentPath.transport_connected_iff uses [propext, Classical.choic
 -- point to the other.
 main_result DependentPath.pair_connected_iff uses [propext, Classical.choice, Quot.sound]
 
+-- The calculus has closed loops that are not base paths: two computations of a projection
+-- are not connected.
+main_result DependentPath.etaLoop_not_connected uses [propext, Classical.choice, Quot.sound]
+
 /-! ## Higher structure -/
 
 -- Paths, rewrites and a coskeletal extension form a weak omega-groupoid in all dimensions.

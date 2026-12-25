@@ -555,6 +555,10 @@ def SemTm.const (x : Val M) : SemTm M := fun _ => { obj := x, arr := fun _ => x.
 def SemTm.step (t : SemTm M) : SemTm M := fun γ =>
   { obj := (t γ).obj.one, arr := fun _ => (t γ).obj.one.one }
 
+/-- The eta step to `s`: the identity path, or a turn of the first component. -/
+def SemTm.eta (s : SemTm M) : SemTm M := fun γ =>
+  { obj := (s γ).obj.turn, arr := fun _ => (s γ).obj.turn.one }
+
 /-- A pair. -/
 def SemTm.pair (a b : SemTm M) : SemTm M := fun γ =>
   { obj := .pair (a γ).obj (b γ).obj, arr := fun g => .pair ((a γ).arr g) ((b γ).arr g) }
@@ -755,6 +759,59 @@ theorem GoodTm.J {A T : SemTy M} {a b d p r : SemTm M} (hA : GoodTy C A) (ha : G
       (hC.ext hA).ext (.id (hC.ext hA) (hA.pull .wk) (ha.pull .wk) .var_zero)
     exact (hT.one_tr sa (hom_path hC hA ha hp hγ) (hd.ob hγ)).symm
   mul hg hh := hd.mul hg hh
+
+/-! ### The eta step -/
+
+/-- Away from pairs of base points the eta step is an identity path. -/
+theorem GoodTm.eta_step {A B : SemTy M} {s : SemTm M} (hA : GoodTy C A)
+    (hB : GoodTy (C.ext A) B) (hs : GoodTm C (.sig A B) s) :
+    GoodTm C (.id (.sig A B) (.pair (.fst s) (.snd s)) s) (.step s) := by
+  refine .step hC (.sig hC hA hB) hs (fun γ hγ => ?_) fun γ γ' g hg => ?_
+  · obtain ⟨y, z, e, _, _⟩ := hs.ob hγ
+    simp only [SemTm.pair, SemTm.fst, SemTm.snd, e, Val.fst, Val.snd]
+  · obtain ⟨_, _, _, _, _, _, _, _, e, _, _, _⟩ := hs.hom hg
+    simp only [SemTm.pair, SemTm.fst, SemTm.snd, e, Val.fst, Val.snd]
+
+/-- At pairs of base points the eta step turns the first component. -/
+theorem GoodTm.eta_base {s : SemTm M} (hs : GoodTm C (.sig (.base M) (.base M)) s) :
+    GoodTm C (.id (.sig (.base M) (.base M)) (.pair (.fst s) (.snd s)) s) (.eta s) := by
+  have ob : ∀ {γ}, C.Ob γ → (SemTy.id (.sig (.base M) (.base M)) (.pair (.fst s) (.snd s)) s γ).Ob
+      (s γ).obj.turn := by
+    intro γ hγ
+    obtain ⟨_, _, e, ⟨v, rfl⟩, ⟨w, rfl⟩⟩ := hs.ob hγ
+    simp only [SemTy.id, SemTy.discrete, SemTm.pair, SemTm.fst, SemTm.snd, e, Val.fst, Val.snd,
+      Val.turn]
+    exact ⟨_, _, _, _, _, _, rfl, rfl, rfl, ⟨M.turn v, by simp, by simp, rfl⟩, ⟨w, rfl⟩,
+      ⟨M.B.one w, by simp [SemTy.base], by simp, rfl⟩⟩
+  have turn_one : ∀ {γ}, C.Ob γ → (s γ).obj.turn.one = .pair .star .star := by
+    intro γ hγ
+    obtain ⟨_, _, e, ⟨v, rfl⟩, ⟨w, rfl⟩⟩ := hs.ob hγ
+    rw [e]; rfl
+  refine ⟨ob, fun {γ γ' g} hg => ?_, fun _ => rfl, fun hg hh => ?_⟩
+  · have key : (SemTy.id (.sig (.base M) (.base M)) (.pair (.fst s) (.snd s)) s γ').tr g
+        (s γ).obj.turn = (s γ').obj.turn := by
+      obtain ⟨_, _, e, ⟨v, rfl⟩, ⟨w, rfl⟩⟩ := hs.ob (hC.src hg)
+      obtain ⟨_, _, _, _, _, _, e₁, e₂, e₃, ⟨p, rfl, rfl, rfl⟩, _, ⟨q, e₄, rfl, rfl⟩⟩ := hs.hom hg
+      rw [e] at e₁
+      simp only [SemTy.sig, SemTy.base, Val.fst, Val.snd, Val.pair.injEq, Val.ob.injEq] at e₁ e₄
+      obtain ⟨rfl, rfl⟩ := e₁
+      injection e₄ with e₄
+      subst e₄
+      simp only [SemTy.id, SemTy.discrete, SemTm.pair, SemTm.fst, SemTm.snd, e, e₂, e₃, Val.fst,
+        Val.snd, Val.turn, Val.inv, Val.mul_pair]
+      refine congr2 Val.pair ?_ ?_
+      · rw [Val.mul_ar (by simp), Val.mul_ar (by simp)]
+        refine congrArg Val.ar ?_
+        rw [M.B.mul_congr rfl (M.turn_natural p) _ (by simp),
+          ← M.B.assoc _ _ _ (by simp) (by simp),
+          M.B.mul_congr (M.B.inv_mul p (by simp)) rfl _ (by simp)]
+        simp
+      · rw [Val.mul_ar (by simp), Val.mul_ar (by simp)]
+        refine congrArg Val.ar ?_
+        rw [M.B.mul_congr rfl (M.B.one_mul _ q (by simp)) _ (by simp), M.B.inv_mul]
+    exact ⟨key.symm ▸ ob (hC.tgt hg), key, congrArg Val.one key.symm⟩
+  · change (s _).obj.turn.one = (s _).obj.turn.one.mul (s _).obj.turn.one
+    rw [turn_one (hC.tgt hg), turn_one (hC.tgt hh)]; rfl
 
 end Terms
 

@@ -179,6 +179,10 @@ noncomputable def presentedModel (S : Families.{u} G) (R : Relations G) : Model 
   act_pt {F v w e x y} o := by
     refine (CarriedPt.act_mk _ x (.mk (.edge e))).trans (CarriedPt.mk_eq_iff.2 ⟨_, .edge o, ?_⟩)
     rw [Class.refl_trans, Class.trans_refl]
+  turn := R.gpd.one
+  src_turn _ := rfl
+  tgt_turn _ := rfl
+  turn_natural p := (R.gpd.one_mul _ p rfl).trans (R.gpd.mul_one p _ rfl).symm
 
 /-- A base path denotes its class. -/
 theorem presentedModel_arrow {v w : G.Vertex} (p : BasePath G v w) :

@@ -11,6 +11,8 @@ it are in [`ERRATA.md`](ERRATA.md).
   dependent pairs and a rule for path induction
   (`ComputationalPaths.Path.TypeTheory.DependentPath`). The theorems say that these rules identify no loops,
   and that transport carries points exactly where the edges carry them.
+- That calculus has closed loops that are not base paths, because its two computations of a
+  projection of a pair are not connected (`etaLoop_not_connected`).
 
 ## 0.5.0, December 25, 2026
 
