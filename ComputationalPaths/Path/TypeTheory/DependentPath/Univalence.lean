@@ -9,9 +9,10 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Inverses
 # Univalence
 
 In a calculus with functions and a universe, `ua` turns a function with an inverse into a path
-between codes, and `uaBeta` says that transport along this path applies the function.  With the
-value rule for extensionality this is all of univalence: up to connection, and in every
-context, the paths from `a` to `b` are the functions from `el a` to `el b` that have an inverse.
+between codes, and `uaBeta` says that transport along this path applies the function.  If the
+calculus also has the value rule for extensionality, or the rule that types with a code are sets,
+this is all of univalence: up to connection, and in every context, the paths from `a` to `b` are
+the functions from `el a` to `el b` that have an inverse.
 
 * `univ_connected_iff`: **two paths between codes are connected exactly when their transports
   are**, at a variable of type `el a`.
@@ -29,7 +30,7 @@ the transport along `refl a`, and `ua` depends on the function only (`World.Inve
 `c` followed by `c` is connected to `c`, and `c` is trivial.
 
 The variable matters.  The theorem does not say that a loop is trivial if its transport fixes
-all closed elements.  Whether the value rule is needed here is open.
+all closed elements.  Whether univalence holds without both rules is open.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -48,6 +49,8 @@ variable {a b f f₁ g g₁ h h' h₁ k k' k₁ p q r x : Tm S}
 theorem World.Inverse.ua (hU : S.Universe) (ha : Δ.Has a .univ) (hb : Δ.Has b .univ)
     (H : Δ.Inverse (.el a) (.el b) f g h k) : Δ.Has (.ua a b f g h k) (.id .univ a b) :=
   .ua hU H.functions ha hb H.fn H.inv H.left H.right
+
+theorem el_hasCode (a : Tm S) : (Exp.el a).HasCode := trivial
 
 theorem World.univ_wk₂ {t T : Tm S} {X : Ty S} (ht : Δ.Has t .univ) (hu : Δ.Has T X) :
     (Δ.path hu).Has t.wk.wk .univ := Has.wk₂ ht hu
@@ -150,14 +153,14 @@ theorem World.Inverse.ua_along_fn (hU : S.Universe) (ha : Δ.Has a .univ) (hb : 
     inst₂_zero] using this
 
 /-- **The univalence path depends on the function only**, for coherent inverses. -/
-theorem World.Inverse.ua_eq (hU : S.Universe) (hE : S.ExtBeta) (ha : Δ.Has a .univ)
+theorem World.Inverse.ua_eq (hU : S.Universe) (hE : S.ExtBeta ∨ S.Sets) (ha : Δ.Has a .univ)
     (hb : Δ.Has b .univ) (H : Δ.Inverse (.el a) (.el b) f g h k)
     (H₁ : Δ.Inverse (.el a) (.el b) f₁ g₁ h₁ k₁)
     (e : Connected R Δ.ctx (Ty.arr (.el a) (.el b)) f f₁) :
     Connected R Δ.ctx (.id .univ a b) (.ua a b f g h k) (.ua a b f₁ g₁ h₁ k₁) := by
   obtain ⟨s, hs⟩ := e
   have H' := H.along_fn hs
-  obtain ⟨r, hr, e₁, e₂⟩ := H'.exists_path hE H₁
+  obtain ⟨r, hr, e₁, e₂⟩ := H'.exists_path (hE.imp_right fun hT => ⟨hT, el_hasCode a⟩) H₁
   exact ((H.ua_along_fn hU ha hb hs).flip.then (H'.ua_along_inv hU ha hb hr).flip).then
     ((H'.along_inv hr).ua_congr hU ha hb e₁ e₂)
 
@@ -299,7 +302,7 @@ theorem Inverse.exists_transport (hU : S.Universe) (H : Δ.Inverse (.el a) (.el 
 
 /-- **Every path between codes is a univalence path**, up to connection, of a function that is
 connected to the transport along it. -/
-theorem exists_ua (hU : S.Universe) (hF : S.Functions) (hE : S.ExtBeta)
+theorem exists_ua (hU : S.Universe) (hF : S.Functions) (hE : S.ExtBeta ∨ S.Sets)
     (hp : Δ.Has p (.id .univ a b)) : ∃ f g h k, Δ.Inverse (.el a) (.el b) f g h k ∧
       Connected R Δ.ctx (Ty.arr (.el a) (.el b)) f (Tm.transportFn a b p) ∧
       Connected R Δ.ctx (.id .univ a b) (.ua a b f g h k) p := by
@@ -335,7 +338,7 @@ theorem exists_ua (hU : S.Universe) (hF : S.Functions) (hE : S.ExtBeta)
   exact ⟨f₁, g₁, h₁, k₁, H₁, e₁, (u₁.then (.trans₂ unit (.self hp))).then (.refl_trans₂ hp)⟩
 
 /-- **Paths between codes with connected transport functions are connected.** -/
-theorem connected_of_transportFn (hU : S.Universe) (hF : S.Functions) (hE : S.ExtBeta)
+theorem connected_of_transportFn (hU : S.Universe) (hF : S.Functions) (hE : S.ExtBeta ∨ S.Sets)
     (hp : Δ.Has p (.id .univ a b)) (hq : Δ.Has q (.id .univ a b))
     (e : Connected R Δ.ctx (Ty.arr (.el a) (.el b)) (Tm.transportFn a b p)
       (Tm.transportFn a b q)) : Connected R Δ.ctx (.id .univ a b) p q := by
@@ -350,7 +353,7 @@ end World
 
 section Main
 
-variable {Γ : Ctx S} (hU : S.Universe) (hF : S.Functions) (hE : S.ExtBeta)
+variable {Γ : Ctx S} (hU : S.Universe) (hF : S.Functions) (hE : S.ExtBeta ∨ S.Sets)
 include hU hF hE
 
 /-- **Univalence: a path between codes is determined by its transport.**  In every context, two
