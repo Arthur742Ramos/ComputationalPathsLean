@@ -27,6 +27,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoopsFunctions
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathBicategory
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathCells
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathsBetweenPaths
+import ComputationalPaths.Path.TypeTheory.DependentPath.PointData
 import ComputationalPaths.Path.TypeTheory.DependentPath.PresentedModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Reach
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetGroupoid
@@ -56,6 +57,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTriangle
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTypes
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessUniverse
 import ComputationalPaths.Path.TypeTheory.DependentPath.WorldPaths
+import ComputationalPaths.Path.TypeTheory.DependentPath.WorldReading
 import ComputationalPaths.Path.TypeTheory.DependentPath.WorldWitness
 import ComputationalPaths.Path.TypeTheory.DependentPath.Worlds
 

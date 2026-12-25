@@ -153,6 +153,14 @@ whether `TwoPath.toHom₂` is injective, asks if every closed path between two b
 connected to the term of a derivation. The answer is no if the triangle rule has a term for every
 `h` (`toHom₂_not_injective`).
 
+A first step to the general answer is `PointData.lean`. The data of a point of the base are the
+vertices with a path from the point to them, and an arrow between two data is a base path with a
+path between paths, up to derivations. These arrows detect whether a closed path between two base
+paths comes from a derivation (`World.Data.ofPath_eq_iff`). Path induction holds for data:
+restriction to the start of a path is an equivalence of groupoids
+(`World.Data.res_base_isEquivalence`). What is missing is that every term of the calculus
+respects data.
+
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport
 gives the point back form a loop at it. This loop is not connected to `refl`

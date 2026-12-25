@@ -9,6 +9,7 @@ import ComputationalPaths.Path.Homotopy.TwoComplex.Counts
 import ComputationalPaths.Path.Homotopy.TwoComplex.Derivation
 import ComputationalPaths.Path.Homotopy.TwoComplex.Disc
 import ComputationalPaths.Path.Homotopy.TwoComplex.Exact
+import ComputationalPaths.Path.Homotopy.TwoComplex.OverPoint
 import ComputationalPaths.Path.Homotopy.TwoComplex.Surfaces
 import ComputationalPaths.Path.Homotopy.TwoComplex.Words
 
@@ -21,6 +22,8 @@ identify two base paths, up to the laws of a 2-groupoid.
 * `Derivation`: 2-complexes, derivations and their equality.
 * `Coherence`: derivations in a bicategory whose arrows have inverses.  Equal derivations have the
   same 2-cell, and so do all uses of the groupoid laws between two base paths.
+* `OverPoint`: the vertices of the complex with an arrow from a given object, in such a bicategory.
+  They form a groupoid, whose arrows detect whether a 2-cell comes from a derivation.
 * `Words`: base paths with given ends are words in a free group.
 * `Counts`: how often a derivation uses each cell at each place, and the boundary of a count.
 * `Disc`: the group of discs at a vertex, the free crossed module of the presentation.

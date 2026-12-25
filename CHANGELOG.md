@@ -44,6 +44,10 @@ it are in [`ERRATA.md`](ERRATA.md).
   In every such bicategory all uses of the groupoid laws between two base paths have the same
   2-cell (`TwoComplex.Reading.law_unique`), and equal derivations have equal 2-cells
   (`TwoComplex.Reading.deriv_eq`).
+- The vertices with a path from a given point of the base form a groupoid, whose arrows are base
+  paths with a path between paths, up to derivations (`DependentPath.World.Data`). They detect
+  whether a path between paths comes from a derivation (`World.Data.ofPath_eq_iff`), and
+  restriction to the start of a path is an equivalence (`World.Data.res_base_isEquivalence`).
 - The points of a family need not form a set in that calculus. Over the disc, whose closed loops
   are all trivial, a family with one given point has a different loop at it for each integer
   (`disc_family_loops`).
