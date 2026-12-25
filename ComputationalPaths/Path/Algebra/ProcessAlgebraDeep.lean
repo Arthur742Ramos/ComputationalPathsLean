@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # A small CCS: bisimilarity, the expansion law and Hennessy-Milner logic
 
 `CProc` is a syntax for CCS processes with nil, prefix, choice, parallel composition and
@@ -18,8 +25,6 @@ restriction, but no relabeling and no recursion, with its transition system `LTS
 Weak and branching bisimilarity are defined.  Weak bisimilarity is proved reflexive and
 symmetric, and branching bisimilarity reflexive.
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path

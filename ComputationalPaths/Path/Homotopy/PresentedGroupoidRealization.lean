@@ -1,4 +1,21 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
+import ComputationalPaths.Path.Homotopy.TopologicalNerveComparison
+import Mathlib.AlgebraicTopology.SimplicialSet.NerveAdjunction
+import Mathlib.AlgebraicTopology.SingularSet
+import Mathlib.AlgebraicTopology.FundamentalGroupoid.Basic
+import Mathlib.CategoryTheory.Category.Init
+import Mathlib.Data.Finset.Attr
+import Mathlib.Tactic.Common
+import Mathlib.Tactic.Finiteness.Attr
+import Mathlib.Tactic.SetLike
+import Mathlib.Util.CompileInductive
+
+/-!
 # Simplicial and topological realization of presented path groupoids
 
 Every presented computational path space determines a strict groupoid.  This
@@ -27,32 +44,6 @@ unconditionally. Full faithfulness follows by realizing the under-category
 projection as a covering map, lifting paths and homotopies, and using the
 contractibility of its total realization. Essential surjectivity follows from
 the colimit presentation and path-connectedness of every topological simplex.
--/
-
-import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
-import ComputationalPaths.Path.Homotopy.TopologicalNerveComparison
-import Mathlib.AlgebraicTopology.SimplicialSet.NerveAdjunction
-import Mathlib.AlgebraicTopology.SingularSet
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.Basic
-import Mathlib.CategoryTheory.Category.Init
-import Mathlib.Data.Finset.Attr
-import Mathlib.Tactic.Common
-import Mathlib.Tactic.Finiteness.Attr
-import Mathlib.Tactic.SetLike
-import Mathlib.Util.CompileInductive
-
-/-!
-# Geometric realization of a presented path groupoid
-
-For a `Presentation`, the classes `PathClass` form a Mathlib groupoid on `Object`, with
-simplicial `nerve` and `topologicalRealization`.
-
-- `hoNerveIso`: the homotopy category of the nerve is the groupoid again.
-- `topologicalFundamentalGroupoidEquivalence`: the fundamental groupoid of the realization
-  is equivalent to the presented groupoid.
-
-The comparison functor and its full, faithful and essentially surjective instances come
-from `TopologicalNerve`, imported through `TopologicalNerveComparison`.
 -/
 
 namespace ComputationalPaths

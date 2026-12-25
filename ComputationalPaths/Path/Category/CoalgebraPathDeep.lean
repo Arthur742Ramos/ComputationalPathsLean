@@ -1,16 +1,8 @@
 /-
-  CoalgebraPathDeep.lean
-  Coalgebras and comonads via computational paths
-
-  * Coalgebras of a functor, their homomorphisms, and final coalgebras.
-    Lambek's lemma: the structure map of a final coalgebra has a two-sided
-    inverse.
-  * Streams are the final coalgebra of `X ↦ A × X`, and bisimilar streams are
-    equal.
-  * Comonads, their coalgebras and the cofree coalgebra, and the composition law
-    of `extend`. The example is streams with head and all tails.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic
 
 /-!

@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.DualNumber
+import Mathlib.RingTheory.Ideal.Quotient.Defs
+import Mathlib.RingTheory.Ideal.Span
+import Mathlib.Algebra.Ring.Subring.Defs
+import Mathlib.Tactic.Ring
+
+/-!
 # Derived Algebraic Geometry Basics
 
 This module formalizes the foundations of derived algebraic geometry in the
@@ -36,13 +48,6 @@ affine case in degree 0 and the derivations that the complex classifies.
 - Toën–Vezzosi, "Homotopical Algebraic Geometry II"
 - Illusie, "Complexe cotangent et déformations"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.DualNumber
-import Mathlib.RingTheory.Ideal.Quotient.Defs
-import Mathlib.RingTheory.Ideal.Span
-import Mathlib.Algebra.Ring.Subring.Defs
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

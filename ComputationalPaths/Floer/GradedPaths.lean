@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Floer.FloerComplex
 import Mathlib.Algebra.BigOperators.Finsupp.Basic
@@ -6,7 +11,7 @@ import Mathlib.Data.Finsupp.Basic
 import Mathlib.Tactic.Ring
 
 /-!
-# Floer theory paths: graded paths
+# Graded paths
 
 This module adds a grading by the integers to a Floer complex: subgroups `part n` of the group of
 chains such that every chain is in exactly one way a finite sum of homogeneous ones. The

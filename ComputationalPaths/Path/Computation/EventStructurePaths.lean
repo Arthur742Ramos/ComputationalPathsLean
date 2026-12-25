@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # Event structures and their configurations
 
 Prime event structures: a partial order of causality with finitely many causes per event, and
@@ -20,8 +27,6 @@ is a set of events that is closed under causes and has no conflicting pair.
 
 - Nielsen, Plotkin and Winskel, "Petri nets, event structures and domains"
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path

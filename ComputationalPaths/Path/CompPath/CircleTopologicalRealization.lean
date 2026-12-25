@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.CirclePresented
+import ComputationalPaths.Path.Topology.ConcreteCircleWinding
+
+/-!
 # Topological fundamental-group comparison for the presented circle
 
 This module proves the fundamental-group comparison between the proof-relevant circle
@@ -10,9 +18,6 @@ continuous loops are proved in
 `ComputationalPaths.Path.Topology.ConcreteCircleWinding`. This module re-exports
 them and compares them with the presented circle.
 -/
-
-import ComputationalPaths.Path.CompPath.CirclePresented
-import ComputationalPaths.Path.Topology.ConcreteCircleWinding
 
 namespace ComputationalPaths
 namespace Path

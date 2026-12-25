@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # Normalization of computational paths
 
 Defines normal forms for `Path` by collapsing to the canonical witness of the
@@ -17,8 +24,6 @@ underlying propositional equality.
 
 - de Queiroz et al., "Propositional equality, identity types, and direct computational paths"
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+
+/-!
 # Path Functors — Functors Between Path Categories
 
 A path functor is a function between types together with a map on paths that
@@ -23,18 +30,6 @@ a graph and prove that a map of edges extends to it in exactly one way.
 
 * Mac Lane, *Categories for the Working Mathematician*, Ch. II
 * Awodey, *Category Theory*, §1.4 (free categories)
--/
-
-import ComputationalPaths.Path.Basic.Core
-
-/-!
-# Path functors between types, and free paths on a graph
-
-`PathFunctor A B` is a map of points with a map of paths preserving `refl`, `trans`
-and `symm`.  Examples are `ofFun` (using `congrArg`) and `eraseSteps`, and they
-compose by `comp`.  `FreePath` is the type of walks in a `Graph`; `FreePath.lift`
-extends a `GraphHom` to them, and `FreePath.lift_unique` says the extension is the
-only one respecting `nil` and `cons`.
 -/
 
 namespace ComputationalPaths

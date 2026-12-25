@@ -1,12 +1,8 @@
 /-
-# Contextual substitution for computational paths
-
-This module packages the "subterm substitution" principle from the paper, making
-it possible to treat contexts with one or two holes uniformly.  The constructors
-mirror Definition 3.5 (sub L/sub R) and propagate `Path` witnesses through those
-contexts.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Basic.Congruence
 

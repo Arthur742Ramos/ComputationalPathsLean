@@ -1,5 +1,15 @@
 /-
-# Truncation levels via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
+# Truncation levels
 
 This module develops the theory of truncation levels using computational paths:
 contractibility, propositions, sets, n-types, and connected types.
@@ -15,11 +25,6 @@ the classes of paths up to rewriting, `PathRwQuot`, as identity types.  Level `-
 every type is 0-truncated (`isTrunc_zero_of_any`) and the levels above `0` hold for
 every type.
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.Quot
-import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path

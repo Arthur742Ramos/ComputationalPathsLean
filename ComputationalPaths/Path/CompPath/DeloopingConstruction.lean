@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Algebra.GroupStructures
+
+/-!
 # Delooping construction for strict groups
 
 This module constructs a delooping `BG` for a strict group `G` in the
@@ -19,10 +28,6 @@ loop space is presented by explicit loop expressions labelled by elements of
 - HoTT Book, Chapter 6 (classifying spaces)
 - de Queiroz et al., SAJL 2016 (computational paths)
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Algebra.GroupStructures
 
 namespace ComputationalPaths
 namespace Path
@@ -322,8 +327,6 @@ noncomputable def piOneBGMap (f : GroupHom G H S T) :
 end PiOneMaps
 
 end Quotient
-
-/-! ## Summary -/
 
 end CompPath
 end Path

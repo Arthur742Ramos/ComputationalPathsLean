@@ -1,5 +1,15 @@
-/- 
-# Stable homotopy path infrastructure
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.LoopSpaceAdjunction
+import ComputationalPaths.Path.Homotopy.SpectrumTheory
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Logic.Function.Basic
+
+/-!
+# Maps and equivalences of spectra
 
 Maps and equivalences of spectra, with the inverse laws as paths.
 
@@ -13,11 +23,6 @@ Maps and equivalences of spectra, with the inverse laws as paths.
 An equivalence of spectra in topology induces isomorphisms of stable homotopy groups. The notion
 here is stricter, and it doesn't use homotopy groups.
 -/
-
-import ComputationalPaths.Path.Homotopy.LoopSpaceAdjunction
-import ComputationalPaths.Path.Homotopy.SpectrumTheory
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Logic.Function.Basic
 
 namespace ComputationalPaths
 namespace Stable

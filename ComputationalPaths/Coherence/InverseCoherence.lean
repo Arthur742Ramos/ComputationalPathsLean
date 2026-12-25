@@ -1,5 +1,24 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Inverse laws for computational paths
+
+A path composed with its inverse is related to the reflexive path by `RwEq`, on either side.  As
+an equality of raw paths this holds only if the path records no steps.
+
+## Main results
+
+- `symm_weak_inverse_left`, `symm_weak_inverse_right`: the two cancellations up to `RwEq`
+- `zig_eq_iff`, `zag_eq_iff`: they are equalities of raw paths exactly if the trace is empty
+- `ofEq_trans_symm_ne`: a path of one step does not cancel as a raw path
+-/
+
 namespace ComputationalPaths.Coherence
 
 open ComputationalPaths

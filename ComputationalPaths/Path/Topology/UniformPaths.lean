@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Int.Defs
+import Mathlib.Algebra.GroupWithZero.Divisibility
+
+/-!
 # Uniform structures with a countable base
 
 A uniform structure is given here by a sequence of entourages, each contained in
@@ -17,10 +26,6 @@ with itself.
 
 - Bourbaki, *General Topology*, Ch. II
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Int.Defs
-import Mathlib.Algebra.GroupWithZero.Divisibility
 
 namespace ComputationalPaths
 namespace Path

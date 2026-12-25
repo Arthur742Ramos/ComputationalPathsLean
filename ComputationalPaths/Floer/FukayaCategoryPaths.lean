@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Floer.FloerHomologyPaths
 import Mathlib.Algebra.CharP.Two
@@ -8,7 +13,7 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.NoncommRing
 
 /-!
-# Floer theory paths: Fukaya categories
+# Fukaya categories
 
 This module records the algebra of a Fukaya category up to the operation `μ₃`: groups of
 morphisms between objects, and operations `μ₁`, `μ₂`, `μ₃` that satisfy the first three

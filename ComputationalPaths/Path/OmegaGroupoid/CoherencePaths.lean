@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.GroupoidConfluence
+
+/-!
 # Pentagon and triangle coherence, for equalities and for rewriting
 
 The first four results compare proofs of equalities between raw paths.  Lean
@@ -12,9 +21,6 @@ each edge is a rewrite step, the corners are distinct, and all corners have the
 same reduced word in the free group.
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.GroupoidConfluence
 namespace ComputationalPaths.Path.OmegaGroupoidCompPaths
 
 universe u

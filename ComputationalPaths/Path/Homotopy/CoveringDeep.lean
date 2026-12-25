@@ -1,5 +1,13 @@
 /-
-# Covering Space Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Covering Space Theory
 
 Path lifting, monodromy and deck transformations for maps with step lifting, and the
 classification of connected coverings of a graph by stabilizers.
@@ -25,8 +33,6 @@ that join different points, and there coverings carry information.
    stabilizer are isomorphic.  That every subgroup occurs as a stabilizer is not proved.
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
 namespace ComputationalPaths
 
 open Path

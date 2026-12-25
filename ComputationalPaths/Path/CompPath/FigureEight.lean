@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.CompPath.CircleCompPath
+import ComputationalPaths.Path.CompPath.PushoutCompPath
+import ComputationalPaths.Path.CompPath.PushoutPaths
+import ComputationalPaths.Path.CompPath.PushoutSVKInstances
+
+/-!
 # The Figure-Eight Space (S¹ ∨ S¹)
 
 This module formalizes the figure-eight space as the wedge sum of two circles
@@ -32,12 +43,6 @@ This module works with the genuine quotient `PathRwQuot` of the Lean type
 - HoTT Book, Chapter 8.6 (The van Kampen theorem)
 - de Veras et al., "On the Calculation of Fundamental Groups..."
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.CompPath.CircleCompPath
-import ComputationalPaths.Path.CompPath.PushoutCompPath
-import ComputationalPaths.Path.CompPath.PushoutPaths
-import ComputationalPaths.Path.CompPath.PushoutSVKInstances
 
 namespace ComputationalPaths
 namespace Path

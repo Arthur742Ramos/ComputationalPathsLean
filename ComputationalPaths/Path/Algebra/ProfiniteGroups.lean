@@ -1,5 +1,19 @@
 /-
-# Profinite Groups via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Data.Nat.Prime.Defs
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+
+/-!
+# Profinite Groups
 
 This module formalizes profinite groups using computational paths:
 the inverse limit of a system of commutative groups with its universal property,
@@ -33,15 +47,6 @@ paths with the same endpoints can have different traces.
 - Wilson, "Profinite Groups"
 - Serre, "Galois Cohomology"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Group.Hom.Basic
-import Mathlib.Data.Nat.Prime.Defs
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

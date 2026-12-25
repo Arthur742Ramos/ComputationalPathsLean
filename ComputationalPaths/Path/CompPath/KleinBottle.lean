@@ -1,5 +1,14 @@
 /-
-# The Klein bottle via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.CompPath.PushoutCompPath
+
+/-!
+# The Klein bottle
 
 We model the Klein bottle as a one-point type with path expressions generated
 by two loops a and b. Loop expressions are quotiented by a normal-form encoding
@@ -14,10 +23,6 @@ into the semidirect product Z ⋊ Z, yielding the presentation
 - `kleinBottlePiOneEquivIntProd`: quotient-level computation
   `pi_1(K) ~= Z semidirect Z`.
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.CompPath.PushoutCompPath
 
 namespace ComputationalPaths
 namespace Path

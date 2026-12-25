@@ -1,5 +1,21 @@
 /-
-# Noncommutative geometry paths: spectral triples
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Module.Defs
+import Mathlib.Algebra.Module.Prod
+import Mathlib.Algebra.Module.Hom
+import Mathlib.Algebra.Ring.Prod
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Algebra.Ring.Int.Units
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Ring
+
+/-!
+# Spectral triples
 
 An even spectral triple is an algebra that acts on a space with an operator `D` and a
 grading `γ` such that `γ² = 1`, `γ` commutes with the algebra and anticommutes with `D`.
@@ -21,17 +37,6 @@ The example is a space of two points, on which `D` exchanges the two coordinates
 
 - Connes, "Noncommutative Geometry", Chapter 6
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Module.Defs
-import Mathlib.Algebra.Module.Prod
-import Mathlib.Algebra.Module.Hom
-import Mathlib.Algebra.Ring.Prod
-import Mathlib.Algebra.Ring.Int.Defs
-import Mathlib.Algebra.Ring.Int.Units
-import Mathlib.Algebra.Group.Hom.Basic
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace NCG

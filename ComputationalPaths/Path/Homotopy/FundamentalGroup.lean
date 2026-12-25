@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
 # Fundamental group interface for computational paths
 
 This module packages the loop-quotient machinery into the traditional
@@ -14,10 +23,6 @@ below are true but carry no topological information.  For fundamental groups
 such as `ℤ`, `ℤ × ℤ` and `ℤ * ℤ`, see `PresentedFundamentalGroup.lean` and the
 presented spaces in `CompPath/`.
 -/
-
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path

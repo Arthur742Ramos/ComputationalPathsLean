@@ -1,10 +1,15 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Algebra.Group.PUnit
 import Mathlib.Algebra.Group.Subgroup.Lattice
 import Mathlib.Data.Finsupp.Basic
 
 /-!
-# Representation stability paths: FI-modules
+# FI-modules
 
 The category FI has the finite sets `{0, …, n - 1}` as objects and the injections as morphisms.
 An FI-module is a functor from FI to abelian groups: a group `V n` for each `n` and a homomorphism

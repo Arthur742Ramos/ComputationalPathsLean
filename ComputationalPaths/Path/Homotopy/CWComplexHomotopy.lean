@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import Mathlib.Topology.CWComplex.Classical.Basic
+import Mathlib.Topology.Homotopy.Basic
+import Mathlib.Topology.Connected.PathConnected
+import Mathlib.Analysis.Convex.Contractible
+import ComputationalPaths.Path.Homotopy.HoTT
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # CW Complex Homotopy and Cellular Approximation
 
 This module introduces cellular maps between CW complexes using Mathlib's CW complex API and
@@ -23,13 +35,6 @@ The cellular approximation theorem, that every map has an approximation, is not 
 
 - Hatcher, *Algebraic Topology*, Section 4.1.
 -/
-
-import Mathlib.Topology.CWComplex.Classical.Basic
-import Mathlib.Topology.Homotopy.Basic
-import Mathlib.Topology.Connected.PathConnected
-import Mathlib.Analysis.Convex.Contractible
-import ComputationalPaths.Path.Homotopy.HoTT
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

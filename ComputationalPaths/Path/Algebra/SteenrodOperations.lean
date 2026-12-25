@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+
+/-!
 # Steenrod Operations for Computational Paths
 
 This module formalises the Steenrod algebra and Steenrod squares in a
@@ -49,8 +56,6 @@ Adem relations.
 - Hatcher, "Algebraic Topology", Section 4.L
 - May, "A General Algebraic Approach to Steenrod Operations"
 -/
-
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
 
 namespace ComputationalPaths
 

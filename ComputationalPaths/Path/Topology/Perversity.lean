@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+
+/-!
 # The perversities of Goresky and MacPherson
 
 Goresky and MacPherson ("Intersection homology theory", 1980) call a function `p` of the
@@ -16,8 +23,6 @@ perversity is a function `Nat → Int` of `n = k - 2`.
 
 Stratified spaces and intersection homology are not defined here.
 -/
-
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths.Path.Topology.Perversity
 

@@ -1,13 +1,18 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.TopologicalNerveCover
+import Mathlib.Topology.Homotopy.Lifting
+
+/-!
 # Fundamental groupoid of a realized groupoid nerve
 
 The realized under-category projection is a covering map with contractible
 total space.  Path and homotopy lifting therefore identify arrows of a
 groupoid with homotopy classes of paths between its realized vertices.
 -/
-
-import ComputationalPaths.Path.Homotopy.TopologicalNerveCover
-import Mathlib.Topology.Homotopy.Lifting
 
 open CategoryTheory Simplicial Opposite
 open unitInterval

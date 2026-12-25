@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.FundamentalGroupoidFunctor
+import ComputationalPaths.Path.LocalizationCategory
+
+/-!
 # Derived Functors for the Fundamental Groupoid
 
 This module defines left and right derived functors for the fundamental
@@ -12,13 +20,17 @@ universal property (existence and uniqueness) of the factorization.
 - `leftDerivedFunctor` / `rightDerivedFunctor`: derived functors.
 - `leftDerivedFunctor_universal` / `rightDerivedFunctor_universal`: universal property.
 
+## Scope
+
+Here `Π₁(A)` consists of raw paths up to `RwEq`, and `RwEq` relates any two raw paths with the same
+endpoints (`rweqAny`).  So there is at most one morphism between two points, and one exists
+exactly if the points are equal.  Groupoids with nontrivial loops come from presentations: see
+`PresentedFundamentalGroup.lean`.
+
 ## References
 - Brown, "Topology and Groupoids"
 - HoTT Book, Chapter 2
 -/
-
-import ComputationalPaths.Path.Homotopy.FundamentalGroupoidFunctor
-import ComputationalPaths.Path.LocalizationCategory
 
 namespace ComputationalPaths
 namespace Path

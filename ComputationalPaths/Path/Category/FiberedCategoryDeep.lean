@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Logic.Equiv.Defs
+import Mathlib.Logic.Function.Basic
+
+/-!
 # Fibered Categories
 
 Cartesian morphisms of a functor, with three examples. A category is a structure
@@ -25,12 +36,6 @@ whose laws are computational paths.
 - Grothendieck, SGA 1, Exposé VI
 - Vistoli, "Notes on Grothendieck topologies, fibered categories and descent theory"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Hom.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Logic.Equiv.Defs
-import Mathlib.Logic.Function.Basic
 
 namespace ComputationalPaths
 namespace FiberedCategoryDeep

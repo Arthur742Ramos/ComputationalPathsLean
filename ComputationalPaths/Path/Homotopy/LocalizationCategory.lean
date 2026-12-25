@@ -1,5 +1,13 @@
 /-
-# Localization of categories via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.LocalizationCategory
+import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
+
+/-!
+# Localization of categories
 
 This module provides a homotopy-facing view of the localization of the path
 category. We repackage the localization map and its universal property inside
@@ -14,14 +22,18 @@ groupoid.
 - `homotopyLocalization_universal`: universal property of localization.
 - `homotopyGroupoid_eq_fundamental`: identification with the fundamental groupoid.
 
+## Scope
+
+Here `PathRwQuot` consists of raw paths up to `RwEq`, and `RwEq` relates any two raw paths with
+the same endpoints (`rweqAny`).  So there is at most one morphism between two points, and one
+exists exactly if the points are equal.  Groupoids with nontrivial loops come from presentations:
+see `PresentedFundamentalGroup.lean`.
+
 ## References
 
 - de Queiroz et al., "Propositional equality, identity types, and direct computational paths"
 - HoTT Book, Chapter 2
 -/
-
-import ComputationalPaths.Path.LocalizationCategory
-import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
 
 namespace ComputationalPaths
 namespace Path
@@ -68,13 +80,6 @@ theorem homotopyGroupoid_eq_fundamental (A : Type u) :
 /-- The homotopy category is the underlying strict category of the fundamental groupoid. -/
 theorem homotopyCategory_eq_fundamental (A : Type u) :
     homotopyCategory A = (FundamentalGroupoid A).toStrictCategory := rfl
-
-/-! ## Summary -/
-
-/-!
-We repackaged the path localization for homotopy use, recorded the universal
-property, and related the localized groupoid to the fundamental groupoid.
--/
 
 end LocalizationCategory
 end Homotopy

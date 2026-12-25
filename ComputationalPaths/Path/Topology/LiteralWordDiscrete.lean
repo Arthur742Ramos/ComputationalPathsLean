@@ -1,6 +1,13 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Topology.LiteralWordQuotient
 
-/-! # Discreteness of fixed-endpoint full-word quotients with discrete labels -/
+/-!
+# Discreteness of fixed-endpoint full-word quotients with discrete labels
+-/
 
 namespace ComputationalPaths.Path.GeometricTopology.LiteralWord
 

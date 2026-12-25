@@ -1,5 +1,18 @@
 /-
-# Quasi-Isometries via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Topology.HyperbolicGroups
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Group.Action.Defs
+import Mathlib.Algebra.BigOperators.Group.List.Basic
+import Mathlib.GroupTheory.Finiteness
+import Mathlib.Order.Lattice.Nat
+
+/-!
+# Quasi-Isometries
 
 Quasi-isometric maps, quasi-isometries, coarse equivalences, Lipschitz maps and nets, for metrics
 with values in the natural numbers. The discrete metric, balls, isometries and completeness are
@@ -31,14 +44,6 @@ here too.
 - de Queiroz et al., "Propositional equality, identity types, and direct
   computational paths", SAJL 2016
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Topology.HyperbolicGroups
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Algebra.Group.Action.Defs
-import Mathlib.Algebra.BigOperators.Group.List.Basic
-import Mathlib.GroupTheory.Finiteness
-import Mathlib.Order.Lattice.Nat
 
 namespace ComputationalPaths
 namespace Path

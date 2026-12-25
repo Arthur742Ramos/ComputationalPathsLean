@@ -1,5 +1,18 @@
 /-
-# Noncommutative Geometry and Spectral Triples via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import Mathlib.Analysis.CStarAlgebra.Basic
+import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NoncommRing
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Noncommutative Geometry and Spectral Triples
 
 C*-algebras, spectral triples, Connes' distance, Hochschild and cyclic cochains, equivalence
 bimodules, Fredholm modules and Kasparov modules, with the laws as computational paths.
@@ -30,29 +43,6 @@ of a Fredholm module, and the Kasparov product.
 - Connes, "Noncommutative Geometry"
 - Connes & Marcolli, "Noncommutative Geometry, Quantum Fields and Motives"
 - Gracia-Bondía, Várilly & Figueroa, "Elements of Noncommutative Geometry"
--/
-
-import ComputationalPaths.Path.Basic
-import Mathlib.Analysis.CStarAlgebra.Basic
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.NoncommRing
-import ComputationalPaths.Path.Rewrite.RwEq
-
-/-!
-# Definitions from noncommutative geometry, with elementary results
-
-Structures for C*-algebras (`CStarAlg`), `SpectralTriple`, `State`,
-`HochschildCochain`, `CyclicCochain`, `MoritaBimod`, `NCTorus`,
-`FredholmModule` and `KasparovMod`.  Laws that are fields of these structures are
-assumed; many declarations only compose them into computational paths.
-
-Among the results proved: `connesMetric` is symmetric and satisfies the triangle
-inequality, the Hochschild coboundary squares to zero (`hochschild_b2_eval`),
-`chernPairing_odd`, `nctorus_param_eq_one`, compactness of certain commutators,
-and the two-point examples `twoPoint_distance` and `twoPointFredholm`.  No index
-theorem, Kasparov product or spectral action is defined or proved.
 -/
 
 namespace ComputationalPaths

@@ -1,5 +1,17 @@
 /-
-# Flow Categories from Morse Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
+# Flow Categories from Morse Theory
 
 This module formalizes the flow category associated to a Morse function,
 using the computational paths framework. We define moduli spaces of gradient
@@ -47,13 +59,6 @@ data for the sphere, and not a function on the sphere itself.
 - Schwarz, "Morse Homology"
 - Salamon, "Lectures on Floer Homology"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

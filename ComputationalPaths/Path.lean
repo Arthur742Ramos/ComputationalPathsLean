@@ -1,11 +1,8 @@
 /-
-# Computational Paths infrastructure
-
-This umbrella module gathers the submodules that formalise the notion of
-computational paths, the rewrite system that relates them, and the higher
-groupoid structure provided by identity types.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Rewrite.ScopedCompletion
@@ -161,7 +158,6 @@ import ComputationalPaths.Path.CompPath.RealProjective
 import ComputationalPaths.Path.CompPath.ProjectiveSpace
 import ComputationalPaths.Path.CompPath.ClassicalPresentationsScoped
 import ComputationalPaths.Path.CompPath.LensSpace
--- removed legacy assumption-heavy modules (Mobius/Lens/Hopf/Pi2/Pi3/CP/Freudenthal/Cellular)
 import ComputationalPaths.Path.OmegaGroupoid
 import ComputationalPaths.Path.OmegaGroupoid.Derived
 import ComputationalPaths.Path.OmegaGroupoid.ContractibilityIrrelevance
@@ -342,7 +338,6 @@ import ComputationalPaths.Path.Basic.UIP
 import ComputationalPaths.Path.Category.CoalgebraPathDeep
 import ComputationalPaths.Path.Category.FiberedCategoryDeep
 import ComputationalPaths.Path.Category.InfinityCategDeep
--- import ComputationalPaths.Path.Category.MonoidalCoherenceDeep  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Category.MonoidalCoherenceDeep
 import ComputationalPaths.Path.Category.PathFunctor
 import ComputationalPaths.Path.Category.SymmetricMonoidalDeep
@@ -356,9 +351,7 @@ import ComputationalPaths.Path.Computation.CompilerPaths
 import ComputationalPaths.Path.Computation.DenotationalPaths
 import ComputationalPaths.Path.Computation.EffectPaths
 import ComputationalPaths.Path.Computation.EventStructurePaths
--- import ComputationalPaths.Path.Computation.GameTheoryPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Computation.GameTheoryPaths
--- import ComputationalPaths.Path.Computation.MarkovPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Computation.ProcessConversion
 import ComputationalPaths.Path.Computation.ProcessPaths
 import ComputationalPaths.Path.Computation.RegularPaths
@@ -394,7 +387,6 @@ import ComputationalPaths.Path.Logic.IntuitionisticPaths
 import ComputationalPaths.Path.Logic.LinearLogicPaths
 import ComputationalPaths.Path.Logic.ProofMining
 import ComputationalPaths.Path.Logic.FormulaRewriting
--- import ComputationalPaths.Path.Logic.TemporalLogicPaths  -- circular: imports ComputationalPaths
 import ComputationalPaths.Path.Polygraph.CoherentPresentation
 import ComputationalPaths.Path.Polygraph.CriticalPairBasis
 import ComputationalPaths.Path.Polygraph.GarsideTheory
@@ -498,3 +490,11 @@ import ComputationalPaths.Path.Polygraph
 import ComputationalPaths.Path.Rewriting
 import ComputationalPaths.Path.Topology
 import ComputationalPaths.Path.TypeTheory
+
+/-!
+# Computational paths
+
+The modules under `ComputationalPaths/Path/`: paths and their operations, the rewrite system that
+relates them, the omega-groupoid of its derivations, presented spaces and their fundamental
+groups, and the typed calculus of paths.
+-/

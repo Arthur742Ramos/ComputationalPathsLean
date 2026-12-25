@@ -1,5 +1,13 @@
 /-
-# Spectral sequence differentials with computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.SpectralSequence.Pages
+import Mathlib.Data.ZMod.Basic
+
+/-!
+# Spectral sequence differentials
 
 This module packages differentials with explicit `Path` witnesses for `d² = 0` and for the
 compatibility with the transitions between pages, together with `RwEq` consequences. The
@@ -14,9 +22,6 @@ sends a term to itself.
 - `mod8Differentials_not_exact`: for multiplication by 4 on the integers modulo 8 this fails
 - `negation_no_differential`: negation on the integers isn't a differential
 -/
-
-import ComputationalPaths.SpectralSequence.Pages
-import Mathlib.Data.ZMod.Basic
 
 namespace ComputationalPaths
 namespace SpectralSequence

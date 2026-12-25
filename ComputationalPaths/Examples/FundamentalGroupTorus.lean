@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.CompPath.Torus
+import ComputationalPaths.Path.CompPath.TorusPresented
+
+/-!
 # Raw torus-path rewrite examples on the current product carrier
 
 This file constructs explicit `Step`/`RwEq` witness chains for raw paths on
@@ -25,10 +35,6 @@ independent.
 5. **Presented torus**: `[a,b] = 1`, while `aᵐbⁿ = 1` only when `m = n = 0`
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.CompPath.Torus
-import ComputationalPaths.Path.CompPath.TorusPresented
 set_option maxHeartbeats 2000000
 
 namespace ComputationalPaths

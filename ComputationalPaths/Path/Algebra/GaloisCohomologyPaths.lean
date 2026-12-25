@@ -1,5 +1,23 @@
 /-
-# Galois Cohomology via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Algebra.Field.Basic
+import Mathlib.Algebra.Field.Rat
+import Mathlib.Algebra.Group.Subgroup.Basic
+import Mathlib.Algebra.Module.Basic
+import Mathlib.Algebra.Ring.Int.Units
+import Mathlib.Algebra.GroupWithZero.Units.Fintype
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum
+
+/-!
+# Galois Cohomology
 
 This module formalizes the first cohomology of a group with coefficients in a
 module, with computational paths for the cocycle condition. It contains the
@@ -22,19 +40,6 @@ its finite quotients.
 - Neukirch–Schmidt–Wingberg, "Cohomology of Number Fields"
 - Milne, "Arithmetic Duality Theorems"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.GroupWithZero.Action
-import Mathlib.Algebra.Field.Basic
-import Mathlib.Algebra.Field.Rat
-import Mathlib.Algebra.Group.Subgroup.Basic
-import Mathlib.Algebra.Module.Basic
-import Mathlib.Algebra.Ring.Int.Units
-import Mathlib.Algebra.GroupWithZero.Units.Fintype
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NormNum
 
 namespace ComputationalPaths
 namespace Path

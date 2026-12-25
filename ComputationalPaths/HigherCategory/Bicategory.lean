@@ -1,14 +1,19 @@
 /-
-# Bicategory coherence via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.OmegaGroupoid
+import ComputationalPaths.Coherence.InterchangeLaw
+
+/-!
+# Bicategory coherence for paths and derivations
 
 This module provides bicategorical coherence data where 2-cells are explicit
 rewrite derivations (`Derivation₂`) and pentagon/triangle are witnessed by
 3-cells (`Derivation₃`), not propositional equalities of proofs.  The two sides of
 each diagram are different derivations (`pentagon_paths_ne`, `triangle_paths_ne`).
 -/
-
-import ComputationalPaths.Path.OmegaGroupoid
-import ComputationalPaths.Coherence.InterchangeLaw
 
 namespace ComputationalPaths
 namespace HigherCategory

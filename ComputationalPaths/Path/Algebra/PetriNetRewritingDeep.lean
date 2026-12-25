@@ -1,20 +1,24 @@
 /-
-  ComputationalPaths / Path / Algebra / PetriNetRewritingDeep.lean
-
-  Petri nets as rewriting systems.  A marking assigns a number of tokens to
-  each place, a transition consumes and produces tokens, and reachability is
-  the existence of a firing sequence.  The module treats reachability,
-  coverability, liveness, deadlock freedom, concurrent transitions, place
-  invariants and subnets.
-
-  Main results: `fire_mono` (firing is monotone), `concurrent_diamond_fire`
-  (concurrent transitions commute), `IsPlaceInvariant.reachable` (the weighted
-  token sum of a place invariant is the same at all reachable markings), with
-  the example `Move.not_reachable_two`.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Tactic.Ring
+
+/-!
+# Petri nets as rewriting systems.  A marking assigns a number of tokens to
+
+each place, a transition consumes and produces tokens, and reachability is
+the existence of a firing sequence.  The module treats reachability,
+coverability, liveness, deadlock freedom, concurrent transitions, place
+invariants and subnets.
+
+Main results: `fire_mono` (firing is monotone), `concurrent_diamond_fire`
+(concurrent transitions commute), `IsPlaceInvariant.reachable` (the weighted
+token sum of a place invariant is the same at all reachable markings), with
+the example `Move.not_reachable_two`.
+-/
 
 namespace ComputationalPaths.Path.Algebra.PetriNets
 

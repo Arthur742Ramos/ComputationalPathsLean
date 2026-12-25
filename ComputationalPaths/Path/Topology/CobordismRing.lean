@@ -1,5 +1,17 @@
 /-
-# Complex Cobordism and Formal Group Laws via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.RingTheory.FormalGroup.Basic
+import Mathlib.Algebra.CharP.Algebra
+import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.Data.ZMod.Basic
+
+/-!
+# Complex Cobordism and Formal Group Laws
 
 This module formalizes complex cobordism MU, the Lazard ring, Quillen's
 theorem, the Brown-Peterson spectrum, and the Landweber exact functor
@@ -45,13 +57,6 @@ Adams-Novikov spectral sequence and Ext is not recorded either.
 - Adams, "Stable Homotopy and Generalised Homology"
 - Ravenel, "Complex Cobordism and Stable Homotopy Groups of Spheres"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.RingTheory.FormalGroup.Basic
-import Mathlib.Algebra.CharP.Algebra
-import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.RingTheory.PowerSeries.Basic
-import Mathlib.Data.ZMod.Basic
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.CwF.CwFDeep
+
+/-!
 # Type formers in the CwF of types
 
 The CwF is the one of `CwFDeep`: contexts are Lean types and type families are types in
@@ -10,10 +19,6 @@ For the identity type, symmetry and transitivity are given by operations on path
 the groupoid laws are `RwEq`s in each point of the context. W-types and universes are not
 treated.
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.CwF.CwFDeep
 
 namespace ComputationalPaths.CwF
 

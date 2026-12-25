@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Algebra.CharP.Lemmas
@@ -7,7 +12,7 @@ import Mathlib.Algebra.Ring.PUnit
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Prismatic cohomology paths: prisms
+# Prisms
 
 A prism is a ring with a `p`-derivation `δ` and an ideal. The laws of `δ` are the ones that
 make `φ x = xᵖ + p δ x` a homomorphism, after a formal division by `p`. If `p` is a zero divisor

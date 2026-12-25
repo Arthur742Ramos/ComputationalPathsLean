@@ -1,5 +1,15 @@
 /-
-# Arithmetic Topology via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
+import Mathlib.Tactic.NormNum.LegendreSymbol
+import Mathlib.Tactic.NormNum.Prime
+
+/-!
+# Arithmetic Topology
 
 This module records the arithmetic-topology analogies in a lightweight form
 suited to computational paths: primes as knots, Spec Z as a 3-manifold,
@@ -24,11 +34,6 @@ theory as abelian covers, Iwasawa towers, and arithmetic Dehn surgery.
 - Masanori Morishita, "Knots and Primes"
 - Alexander Reznikov, "Three-Manifolds and Number Theory"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
-import Mathlib.Tactic.NormNum.LegendreSymbol
-import Mathlib.Tactic.NormNum.Prime
 
 namespace ComputationalPaths
 namespace Path

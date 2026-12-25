@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.PostnikovTower
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Data.Fin.Tuple.Basic
+
+/-!
 # Postnikov Systems and Decompositions
 
 This module packages a lightweight notion of Postnikov systems in the
@@ -25,10 +34,6 @@ homotopy groups of the stages play no role.
 - HoTT Book, Chapter 8 (Postnikov systems)
 - May, "A Concise Course in Algebraic Topology", Chapter 22
 -/
-
-import ComputationalPaths.Path.Homotopy.PostnikovTower
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Data.Fin.Tuple.Basic
 
 namespace ComputationalPaths
 namespace Path

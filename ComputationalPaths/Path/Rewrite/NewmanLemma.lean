@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.GroupoidTRS
+
+/-!
 # Newman's Lemma and Confluence Analysis for GroupoidTRS
 
 This module provides:
@@ -35,8 +42,6 @@ Lemma.  Confluence of all 77 rules of `Step` is not proved.
 - Newman, "On Theories with a Combinatorial Definition of Equivalence" (1942)
 - Huet, "Confluent Reductions" (1980)
 -/
-
-import ComputationalPaths.Path.Rewrite.GroupoidTRS
 
 namespace ComputationalPaths.Path.Rewrite.GroupoidTRS
 

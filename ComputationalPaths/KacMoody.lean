@@ -1,4 +1,13 @@
-/- Root import for Kac-Moody path infrastructure modules. -/
-
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.KacMoody.KacMoodyAlgebraPaths
 import ComputationalPaths.KacMoody.WeylGroupPaths
+
+/-!
+# Kac-Moody algebras
+
+Kac-Moody Lie algebras and Weyl groups.
+-/

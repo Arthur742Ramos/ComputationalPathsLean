@@ -1,5 +1,13 @@
 /-
-# Sheafification via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.Set.Basic
+
+/-!
+# Sheafification
 
 Presheaves, the sheaf condition, stalks, sheafification by its universal
 property, and direct images, using Path-based gluing and locality.
@@ -19,9 +27,6 @@ property, and direct images, using Path-based gluing and locality.
 - Kashiwara–Schapira, "Categories and Sheaves"
 - Mac Lane–Moerdijk, "Sheaves in Geometry and Logic"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.Set.Basic
 
 namespace ComputationalPaths
 namespace Path

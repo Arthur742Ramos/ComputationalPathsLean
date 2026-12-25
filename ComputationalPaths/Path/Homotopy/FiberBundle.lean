@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.Fibration
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Fiber Bundles in the Computational Paths Framework
 
 This module formalizes the set-level part of the theory of fiber bundles. A fiber
@@ -40,10 +49,6 @@ topological bundles use Mathlib's `FiberBundle`.
 - Steenrod, "The Topology of Fibre Bundles"
 - HoTT Book, Chapter 8
 -/
-
-import ComputationalPaths.Path.Homotopy.Fibration
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

@@ -1,11 +1,8 @@
--- CloneTheoryDeep.lean
--- Clone Theory and Universal Algebra Operations via Computational Paths
--- Clones, superposition, polymorphisms, the Pol-Inv Galois connection, and operations with
--- the identities of Maltsev conditions: Maltsev, majority, near-unanimity, Jónsson, cube,
--- Taylor and Pixley.  Projections aren't near-unanimity, cube or Taylor operations, and the
--- three projections of arity 3 aren't Jónsson terms.
--- Not here: Post's classification of the Boolean clones, the CSP dichotomy theorem, and the
--- theorems that relate these identities to congruence lattices.
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic
 
 /-!

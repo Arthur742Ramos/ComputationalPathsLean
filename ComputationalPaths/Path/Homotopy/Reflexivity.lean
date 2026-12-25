@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Reflexivity Theorem
 
 This file establishes the Reflexivity Theorem: any path constructed from
@@ -30,8 +37,6 @@ The following rules are satisfied definitionally:
 Applying constructors to refl produces refl definitionally, so these rules
 don't need explicit Step constructors.
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths.Path
 

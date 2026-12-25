@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.OmegaGroupoid.OmegaWeakGroupoid
+
+/-!
 # Publication boundary for the computational-path omega-groupoid
 
 This file states, in one record, what the library proves about the derivation tower and
@@ -56,8 +63,6 @@ The scope remains exact.  This is an extensional Lean formalization of the
 computational-path construction.  It does not claim an intensional HoTT
 identity type or a constructive Squier finite-derivation-type theorem.
 -/
-
-import ComputationalPaths.Path.OmegaGroupoid.OmegaWeakGroupoid
 
 namespace ComputationalPaths
 namespace Path

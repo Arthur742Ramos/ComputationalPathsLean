@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.PushoutCompPath
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Blakers-Massey Theorem (Computational Paths)
 
 This module records the path-level data needed for Blakers-Massey style
@@ -21,9 +29,6 @@ glue paths in the computational pushout.
 - Blakers and Massey, "The Homotopy Groups of a Triad"
 - HoTT Book, Chapter 8.5
 -/
-
-import ComputationalPaths.Path.CompPath.PushoutCompPath
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -201,8 +206,6 @@ theorem point_square_not_universal (hC : C → False) (a : A) (b : B) :
   exact inl_ne_inr hC a b ((hx _).trans (hx _).symm)
 
 end Universal
-
-/-! ## Summary -/
 
 end BlakersMassey
 end Path

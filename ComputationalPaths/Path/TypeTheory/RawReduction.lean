@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TypeTheory.RawJudgments
+
+/-!
 # Contextual and multi-step reduction for the raw scoped calculus
 
 `RawJudgments` supplies `Computation`, the ten *top-level* primitive redexes,
@@ -23,8 +30,6 @@ record, contextual and multi-step subject reduction follow for the full
 congruence closure.  The theorems below therefore measure the exact distance
 between the raw calculus and a conversion-closed one.
 -/
-
-import ComputationalPaths.Path.TypeTheory.RawJudgments
 
 namespace ComputationalPaths
 namespace Path

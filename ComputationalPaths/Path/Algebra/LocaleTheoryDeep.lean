@@ -1,21 +1,27 @@
 /-
-  Frames and Nuclei via Computational Paths
-  =========================================
-  Frames with their lattice laws and suprema witnessed by computational paths,
-  frame homomorphisms, nuclei, points and spatial locales, the well-inside
-  relation, and regular and Boolean frames.  The predicates on a type are the
-  example throughout.  Products of locales, compactness and localic groups are
-  not treated, and neither is the frame of fixed points of a nucleus.
-
-  Main results:
-  * `meet_join_distrib`: in a frame, meet distributes over binary join
-  * `frameHom_pres_bot`, `frameHom_pres_join`: frame homomorphisms preserve them
-  * `closedNucleus`: `x ↦ a ∨ x` is a nucleus, while `not_nucleus_meet` says
-    that `x ↦ a ∧ x` is none unless `a` is the top
-  * `predSpatial`: the frame of predicates on a type is spatial
-  * `boolean_regular`: a Boolean frame is regular
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Basic.Core
+
+/-!
+# Frames and Nuclei
+
+Frames with their lattice laws and suprema witnessed by computational paths,
+frame homomorphisms, nuclei, points and spatial locales, the well-inside
+relation, and regular and Boolean frames.  The predicates on a type are the
+example throughout.  Products of locales, compactness and localic groups are
+not treated, and neither is the frame of fixed points of a nucleus.
+
+Main results:
+* `meet_join_distrib`: in a frame, meet distributes over binary join
+* `frameHom_pres_bot`, `frameHom_pres_join`: frame homomorphisms preserve them
+* `closedNucleus`: `x ↦ a ∨ x` is a nucleus, while `not_nucleus_meet` says
+  that `x ↦ a ∧ x` is none unless `a` is the top
+* `predSpatial`: the frame of predicates on a type is spatial
+* `boolean_regular`: a Boolean frame is regular
+-/
 
 namespace LocaleTheoryDeep
 

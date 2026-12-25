@@ -1,5 +1,15 @@
 /-
-# Abelian Category Data via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.ZMod.Basic
+import Mathlib.GroupTheory.QuotientGroup.Defs
+import Mathlib.Tactic.Abel
+
+/-!
+# Abelian Category Data
 
 This module packages kernels, cokernels and exact sequences using
 `Path`-witnessed universal properties, and proves the five lemma and the main
@@ -25,11 +35,6 @@ part of the snake lemma for abelian groups.
 
 - Mac Lane, "Categories for the Working Mathematician"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.ZMod.Basic
-import Mathlib.GroupTheory.QuotientGroup.Defs
-import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
 namespace Path

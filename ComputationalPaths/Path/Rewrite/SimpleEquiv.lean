@@ -1,11 +1,8 @@
 /-
-# Simple equivalences for rewrite theory
-
-This module contains the `SimpleEquiv` structure plus elementary lemmas used by
-rewrite quotients.  It is intentionally standalone so other rewrite files can
-import it without pulling in the full rewrite closure machinery.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic
 
 /-!

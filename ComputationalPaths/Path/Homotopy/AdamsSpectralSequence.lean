@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.StableStems
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.Group.Subgroup.Lattice
+import Mathlib.Algebra.Group.PUnit
+
+/-!
 # Adams Spectral Sequence Foundations
 
 This module provides the foundational structures for the Adams spectral sequence,
@@ -30,12 +41,6 @@ The E₂ page is given: Ext groups are not constructed, and neither are the late
 - Ravenel, "Complex Cobordism and Stable Homotopy Groups of Spheres"
 - HoTT Book, Section 8.9
 -/
-
-import ComputationalPaths.Path.Homotopy.StableStems
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Algebra.Group.Subgroup.Lattice
-import Mathlib.Algebra.Group.PUnit
 
 namespace ComputationalPaths
 namespace Path

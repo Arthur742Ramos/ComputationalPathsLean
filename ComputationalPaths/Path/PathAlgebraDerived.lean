@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Derived Path Algebra Lemmas
 
 This module provides higher associativity and unit lemmas for path
@@ -20,8 +27,6 @@ derived congruence, inversion, and naturality lemmas for the path algebra.
 - Mac Lane, "Categories for the Working Mathematician"
 - de Queiroz et al., "Propositional equality, identity types, and direct computational paths"
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

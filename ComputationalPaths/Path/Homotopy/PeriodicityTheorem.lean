@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.ChromaticHomotopy
+import Mathlib.Data.Nat.Find
+
+/-!
 # Hopkins-Smith Periodicity Theorem
 
 This module records the numerical part of the Hopkins-Smith periodicity theorem,
@@ -42,9 +50,6 @@ What is proved in this file is what the theorems say about degrees and types:
 - Ravenel, "Nilpotence and Periodicity in Stable Homotopy Theory"
 - Hovey-Palmieri-Strickland, "Axiomatic stable homotopy theory"
 -/
-
-import ComputationalPaths.Path.Homotopy.ChromaticHomotopy
-import Mathlib.Data.Nat.Find
 
 namespace ComputationalPaths
 namespace Path

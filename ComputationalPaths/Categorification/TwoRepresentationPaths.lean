@@ -1,8 +1,13 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Categorification.CategorifiedQuantumGroupPaths
 
 /-!
-# Categorification paths: 2-representations
+# 2-representations
 
 This module records a lightweight 2-representation interface with explicit
 computational paths for horizontal composition, whiskering, and mate

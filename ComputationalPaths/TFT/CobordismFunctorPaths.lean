@@ -1,10 +1,15 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Algebra.Group.Basic
 import Mathlib.Algebra.Group.TypeTags.Basic
 import Mathlib.Algebra.Ring.Int.Defs
 
 /-!
-# Topological field theory paths: cobordism functors
+# Cobordism functors
 
 A topological field theory in the sense of Atiyah is a symmetric monoidal functor from a category
 of cobordisms, with disjoint union as tensor product, to vector spaces. This module defines

@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.CirclePresented
+import ComputationalPaths.Path.CompPath.PushoutPaths
+import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
+
+/-!
 # Seifert--van Kampen for presented computational path spaces
 
 This module defines the raw one-vertex path presentation associated with two
@@ -17,10 +26,6 @@ The main theorem identifies its fundamental group with
 `FullAmalgamatedFreeProduct`.  The figure-eight specialization uses two integer
 components with trivial amalgamation.
 -/
-
-import ComputationalPaths.Path.CompPath.CirclePresented
-import ComputationalPaths.Path.CompPath.PushoutPaths
-import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
 
 namespace ComputationalPaths
 namespace Path

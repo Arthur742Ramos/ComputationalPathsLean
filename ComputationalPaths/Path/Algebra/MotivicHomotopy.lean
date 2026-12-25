@@ -1,5 +1,23 @@
 /-
-# Motivic Homotopy Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Field.Rat
+import Mathlib.Algebra.Polynomial.Eval.Defs
+import Mathlib.Algebra.Polynomial.RingDivision
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
+
+/-!
+# Motivic Homotopy Theory
 
 This module formalizes naive A¹-homotopies in the computational paths framework:
 two points of a scheme over a ring `K` are homotopic if they are the values at 0
@@ -34,19 +52,6 @@ here.
 - Voevodsky, "Motivic cohomology with Z/2-coefficients"
 - Jardine, "Motivic Symmetric Spectra"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Field.Rat
-import Mathlib.Algebra.Polynomial.Eval.Defs
-import Mathlib.Algebra.Polynomial.RingDivision
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.RingTheory.Coprime.Lemmas
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

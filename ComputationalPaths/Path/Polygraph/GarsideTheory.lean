@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.GroupoidConfluence
+
+/-!
 # Positive words in the free group, and why there is no Garside element
 
 `PosExpr` is the syntax of positive words: atoms, `refl` and `trans`, without `symm`.  Two
@@ -23,8 +30,6 @@ equivalence positive expressions form the free monoid on countably many generato
 - Garside, "The braid group and other groups" (1969)
 - Dehornoy et al., "Foundations of Garside Theory" (2015)
 -/
-
-import ComputationalPaths.Path.Rewrite.GroupoidConfluence
 
 namespace ComputationalPaths.Path.Polygraph.GarsideTheory
 

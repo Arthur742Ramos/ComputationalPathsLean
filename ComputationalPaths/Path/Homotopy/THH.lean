@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.ZMod.Basic
+
+/-!
 # TR and TC in degree zero
 
 The degree-zero part of the TR tower, as a tower of commutative groups with
@@ -31,9 +39,6 @@ only here: neither ring spectra nor THH is defined.
 - Hesselholt-Madsen, "On the K-theory of finite algebras over Witt vectors"
 - Nikolaus-Scholze, "On topological cyclic homology"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.ZMod.Basic
 
 namespace ComputationalPaths
 namespace Path

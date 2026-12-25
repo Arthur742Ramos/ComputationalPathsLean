@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.CircleCompPath
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Synthetic circle winding quotient `≃ ℤ`
 
 This module packages the winding-number encode/decode data from
@@ -10,11 +20,6 @@ The quotient here identifies loops with equal winding number by definition.  For
 a computation from generators and the groupoid laws, use
 `CirclePresented.OneGenerator.piOneEquivInt` in `CirclePresented.lean`.
 -/
-
-import ComputationalPaths.Path.CompPath.CircleCompPath
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.RwEq
 
 set_option maxHeartbeats 1000000
 

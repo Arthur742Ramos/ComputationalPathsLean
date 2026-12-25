@@ -1,5 +1,17 @@
 /-
-# TQFTs via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.DualNumber
+import Mathlib.Algebra.Module.BigOperators
+import Mathlib.Tactic.Ring
+
+/-!
+# TQFTs
 
 This module formalizes two-dimensional topological quantum field theories
 (TQFTs) using computational paths. We define cobordism categories and TQFT
@@ -32,13 +44,6 @@ the numbers of closed surfaces. The classification is not proved.
 - Segal, "The definition of conformal field theory"
 - Kock, "Frobenius algebras and 2D TQFTs"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.DualNumber
-import Mathlib.Algebra.Module.BigOperators
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

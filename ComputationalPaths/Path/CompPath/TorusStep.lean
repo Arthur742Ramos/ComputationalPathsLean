@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.Torus
+import ComputationalPaths.Path.CompPath.CircleCompPath
+import ComputationalPaths.Path.Rewrite.Normalization
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+
+/-!
 # Synthetic torus winding quotient `≃ ℤ × ℤ`
 
 This module packages the product of two synthetic circle winding quotients as
@@ -16,12 +27,6 @@ laws, use `TorusPresented.piOneEquivIntProd` in `TorusPresented.lean`.
 - `torusPiOneEquivIntProd`: the synthetic product winding quotient is
   `PathSimpleEquiv` to `ℤ × ℤ`.
 -/
-
-import ComputationalPaths.Path.CompPath.Torus
-import ComputationalPaths.Path.CompPath.CircleCompPath
-import ComputationalPaths.Path.Rewrite.Normalization
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
 
 set_option maxHeartbeats 1000000
 

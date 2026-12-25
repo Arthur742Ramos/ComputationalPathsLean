@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.LoopDerived
+
+/-!
 # Samelson Product on Loop Spaces
 
 This module defines the Samelson product on based loop spaces in the
@@ -26,9 +34,6 @@ identity loop only when both arguments are.
 - Samelson, "A connection between the Whitehead and Pontrjagin products" (1953)
 - HoTT Book, Chapter 2
 -/
-
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.LoopDerived
 
 namespace ComputationalPaths
 namespace Path

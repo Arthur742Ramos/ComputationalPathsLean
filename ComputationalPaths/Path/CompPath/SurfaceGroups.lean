@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # Classes of compact surfaces
 
 The classification theorem names every compact connected surface by its orientability,
@@ -24,8 +31,6 @@ are defined.  The presented group of the closed orientable surface of genus 2 is
 
 - Massey, "A Basic Course in Algebraic Topology", Chapter I
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path

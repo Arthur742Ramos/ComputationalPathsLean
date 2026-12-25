@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.FundamentalGroupoidFunctor
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Natural Transformations for Fundamental Groupoid Functors
 
 This module defines natural transformations between fundamental groupoid
@@ -12,14 +20,18 @@ these operations into the functor category structure.
 - `FundamentalGroupoidNatTrans.hcomp`: horizontal composition.
 - `fundamentalGroupoidFunctorCategory`: category structure on functors.
 
+## Scope
+
+Here `Π₁(A)` consists of raw paths up to `RwEq`, and `RwEq` relates any two raw paths with the same
+endpoints (`rweqAny`).  So there is at most one morphism between two points, and one exists
+exactly if the points are equal.  Groupoids with nontrivial loops come from presentations: see
+`PresentedFundamentalGroup.lean`.
+
 ## References
 
 - Mac Lane, "Categories for the Working Mathematician"
 - Brown, "Topology and Groupoids"
 -/
-
-import ComputationalPaths.Path.Homotopy.FundamentalGroupoidFunctor
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -223,14 +235,6 @@ noncomputable def fundamentalGroupoidFunctorCategory (A : Type u) (B : Type u) :
   comp_id := by
     intro F G η
     exact FundamentalGroupoidNatTrans.vcomp_id (η := η)
-
-/-! ## Summary -/
-
-/-!
-We introduced natural transformations between fundamental groupoid functors,
-defined vertical and horizontal composition, and packaged the resulting
-functor category structure.
--/
 
 end Path
 end ComputationalPaths

@@ -1,5 +1,14 @@
 /-
-# Gromov Hyperbolic Groups via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Algebra.GroupStructures
+import ComputationalPaths.Path.Algebra.CayleyGraphPaths
+
+/-!
+# Gromov Hyperbolic Groups
 
 Gromov hyperbolic spaces and groups, for distances with values in the natural numbers.
 
@@ -27,10 +36,6 @@ usual product.
 - de Queiroz et al., "Propositional equality, identity types, and direct
   computational paths", SAJL 2016
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Algebra.CayleyGraphPaths
 
 namespace ComputationalPaths
 namespace Path

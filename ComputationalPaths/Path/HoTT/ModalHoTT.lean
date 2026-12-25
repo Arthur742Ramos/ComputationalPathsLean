@@ -1,5 +1,15 @@
 /-
-# Modal Homotopy Type Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.HoTT.TruncationPaths
+import ComputationalPaths.Path.HoTT.TransportDeep
+import ComputationalPaths.Path.HoTT.EquivalencePaths
+
+/-!
+# Modal Homotopy Type Theory
 
 Modalities, modal types, lex modalities, connected/truncated factorisation,
 reflective subuniverses, modal operators, and their interaction with
@@ -24,11 +34,6 @@ more than one element, because traces can differ.  So it is not modal for a moda
 types have at most one element, such as `propTruncModality` (`rawPath_not_isModal_propTrunc`).
 For other modalities, such as `idModality`, all types are modal, raw path types included.
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.HoTT.TruncationPaths
-import ComputationalPaths.Path.HoTT.TransportDeep
-import ComputationalPaths.Path.HoTT.EquivalencePaths
 
 namespace ComputationalPaths.Path.HoTT.ModalHoTT
 

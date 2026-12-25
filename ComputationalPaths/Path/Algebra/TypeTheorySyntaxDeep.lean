@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # The simply typed lambda calculus
 
 This module defines the simply typed lambda calculus with base, arrow, product and
@@ -14,8 +21,6 @@ unit types: de Bruijn terms, renaming, substitution, typing and reduction.
 
 Confluence, progress and normalization are not proved.
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Algebra.Module.BigOperators
+import Mathlib.Data.Fin.Parity
+import Mathlib.Data.Fin.VecNotation
+
+/-!
 # Čech cohomology with constant coefficients
 
 A cover has a nerve: the finite families of its members with a common point. Cochains of
@@ -21,13 +33,6 @@ alternating sum over the ways to leave out one member.
 
 - Bott and Tu, "Differential Forms in Algebraic Topology", Section 8
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import Mathlib.Algebra.Module.BigOperators
-import Mathlib.Data.Fin.Parity
-import Mathlib.Data.Fin.VecNotation
 
 namespace ComputationalPaths
 namespace Sheaf

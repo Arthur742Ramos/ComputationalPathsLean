@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Groupoid
+
+/-!
 # Localization of the Path Category
 
 This module formalizes the localization of the path category at weak
@@ -14,13 +21,18 @@ the localized category retains a strict groupoid structure.
 - `localization_universal`: universal property for maps respecting `RwEq`
 - `pathLocalization_isGroupoid`: localization preserves groupoid structure
 
+## Scope
+
+Here `PathRwQuot` consists of raw paths up to `RwEq`, and `RwEq` relates any two raw paths with
+the same endpoints (`rweqAny`).  So there is at most one morphism between two points, and one
+exists exactly if the points are equal.  Groupoids with nontrivial loops come from presentations:
+see `PresentedFundamentalGroup.lean`.
+
 ## References
 
 - de Queiroz et al., "Propositional equality, identity types, and direct computational paths"
 - HoTT Book, Chapter 2 (path groupoids)
 -/
-
-import ComputationalPaths.Path.Groupoid
 
 namespace ComputationalPaths
 namespace Path
@@ -123,14 +135,6 @@ theorem localization_universal {A : Type u} {Hom : A → A → Type v}
 theorem pathLocalization_isGroupoid (A : Type u) :
     StrictCategory.IsGroupoid ((pathLocalizationGroupoid A).toStrictCategory) :=
   StrictGroupoid.quotient_isGroupoid (A := A)
-
-/-! ## Summary -/
-
-/-!
-We formalized the localization of the path category at rewrite equivalences,
-proved its universal property via `Quot.lift`, and recorded that the localized
-category is a strict groupoid.
--/
 
 end Path
 end ComputationalPaths

@@ -1,11 +1,16 @@
 /-
-# 2-category infrastructure via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.HigherCategory.Bicategory
+
+/-!
+# The 2-category of paths and derivations
 
 This module builds a path-based 2-category interface on top of
 `HigherCategory.Bicategory`, keeping coherence data as explicit derivations.
 -/
-
-import ComputationalPaths.HigherCategory.Bicategory
 
 namespace ComputationalPaths
 namespace HigherCategory

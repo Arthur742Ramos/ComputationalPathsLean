@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.TopologicalRealizationOpen
+import Mathlib.AlgebraicTopology.SimplicialSet.Degenerate
+
+/-!
 # Open core-face stars in topological simplices
 
 This module defines the point-set neighborhoods used to trivialize realized
@@ -13,9 +21,6 @@ Unlike a naive vertex star, these neighborhoods are stable under degeneracy:
 coordinates which a degeneracy identifies are summed before the strict
 inequality is tested.
 -/
-
-import ComputationalPaths.Path.Homotopy.TopologicalRealizationOpen
-import Mathlib.AlgebraicTopology.SimplicialSet.Degenerate
 
 open CategoryTheory Simplicial Opposite
 

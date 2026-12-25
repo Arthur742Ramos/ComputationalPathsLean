@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # Interleavings of persistence modules and stability of sublevel sets
 
 Persistence modules indexed by the natural numbers, interleavings between them, and the
@@ -24,8 +31,6 @@ compares diagrams.
 - Cohen-Steiner, Edelsbrunner, Harer, "Stability of persistence diagrams"
 - Chazal et al., "The structure and stability of persistence modules"
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path

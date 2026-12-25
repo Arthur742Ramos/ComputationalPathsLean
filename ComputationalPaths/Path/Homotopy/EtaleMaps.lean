@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Algebra.GroupStructures
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Tactic.Ring
+
+/-!
 # Étale ring maps
 
 A ring map is étale when it is smooth, unramified and of finite presentation.  Smooth and
@@ -28,11 +38,6 @@ constructed here.
 - Milne, "Étale Cohomology", Chapter I
 - SGA 1, Exposés I–III
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

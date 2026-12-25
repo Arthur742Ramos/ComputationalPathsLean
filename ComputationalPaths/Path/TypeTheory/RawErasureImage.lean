@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TypeTheory.RawErasure
+
+/-!
 # The essential image of derivation erasure
 
 `RawErasure` proves that evaluation factors through erasure and that atoms round
@@ -20,20 +27,6 @@ definitional equality and whose congruences are frame-induced.  Then
 
 Together these characterize the essential image, which is the statement the
 factorization theorem needs in order to be about a genuine target language.
--/
-
-import ComputationalPaths.Path.TypeTheory.RawErasure
-
-/-!
-# The image of derivation erasure
-
-`FramedAt` describes the label-free programs whose atoms come from source definitional
-equalities and whose congruences come from source frames.
-
-* `erase_framedAt`, `framedAt_surjective`, `erase_image_eq_framedAt`: these are exactly the
-  programs obtained by `erase`.
-* `erase_congr_frame_induced`, `erase_atom_is_sound`: how `erase` acts on congruences and
-  atoms, by definition.
 -/
 
 namespace ComputationalPaths

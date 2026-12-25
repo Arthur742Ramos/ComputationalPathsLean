@@ -1,5 +1,16 @@
 /-
-# Advanced Morse Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.GroupTheory.PGroup
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
+# Advanced Morse Theory
 
 This module formalizes the counting of critical points: the strong Morse
 inequalities, Morse-Bott functions, functions with a symmetry, Cerf theory,
@@ -29,12 +40,6 @@ and the dimensions of the Morse-Smale complex.
 - Schwarz, "Morse Homology"
 - Milnor, "Lectures on the h-cobordism theorem"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.GroupTheory.PGroup
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

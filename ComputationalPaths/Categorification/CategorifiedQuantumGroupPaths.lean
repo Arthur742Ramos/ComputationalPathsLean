@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Algebra.BigOperators.Finsupp.Basic
 import Mathlib.Algebra.BigOperators.Intervals
@@ -7,7 +12,7 @@ import Mathlib.Data.Matrix.Mul
 import Mathlib.Tactic.NoncommRing
 
 /-!
-# Categorification paths: categorified quantum groups
+# Categorified quantum groups
 
 In a categorical action of quantum `sl₂` there are functors `E` and `F` between categories for the
 weights, and on objects of weight `n ≥ 0` an isomorphism `E F ≅ F E ⊕ Id^[n]`, where `[n]` stands

@@ -1,5 +1,16 @@
 /-
-# Galois Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Ring.Action.Group
+import Mathlib.Algebra.Star.Basic
+import Mathlib.GroupTheory.GroupAction.Quotient
+import Mathlib.NumberTheory.Zsqrtd.Basic
+
+/-!
+# Galois Theory
 
 The part of Galois theory that holds for every group action: the correspondence
 between sets of fixed points and stabilizers, the orbit-stabilizer theorem, and
@@ -25,12 +36,6 @@ Frobenius automorphism of the field with four elements.
 The fundamental theorem for field extensions is `IsGalois.intermediateFieldEquivSubgroup`
 in Mathlib.
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Ring.Action.Group
-import Mathlib.Algebra.Star.Basic
-import Mathlib.GroupTheory.GroupAction.Quotient
-import Mathlib.NumberTheory.Zsqrtd.Basic
 
 namespace ComputationalPaths
 namespace Path

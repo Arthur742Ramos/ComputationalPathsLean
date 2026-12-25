@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import Lean.Elab.Tactic
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Path Simplification Tactics
 
 This module provides automation for proving RwEq goals using the computational
@@ -44,9 +52,6 @@ example (h : RwEq p q) : RwEq (trans p r) (trans q r) := by
 - Computational Paths paper (de Queiroz et al.)
 - LND_EQ-TRS rewrite system
 -/
-
-import Lean.Elab.Tactic
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

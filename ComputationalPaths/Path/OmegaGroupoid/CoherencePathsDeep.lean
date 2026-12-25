@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Coherence laws of monoidal categories, and path data for a tensor product
 
 The file has two parts.
@@ -23,9 +31,6 @@ paths.  A diagram in Part II therefore commutes whatever the associator, unitors
 swap are.  Its results are about the traces of paths, or are instances of proof
 irrelevance, and the docstrings say which.
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

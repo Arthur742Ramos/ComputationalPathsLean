@@ -1,10 +1,18 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Topology.CertifiedTorusPreimage
 
-/-! A worked simultaneous-constraint application. Four observed winding
+/-!
+# A worked simultaneous-constraint application. Four observed winding
+
 channels depend on three source phases, with two redundant observations.
 The exact solution family and both consistency equations are proved, not
 inferred from a single numerical example. This is an application of classical
-integer linear algebra, not a claim of new topology. -/
+integer linear algebra, not a claim of new topology.
+-/
 
 namespace ComputationalPaths.Path.GeometricTopology.CertifiedTorusPreimage.Coupled
 open Matrix FiniteTorusWinding

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.CompPath.PushoutCompPath
 import ComputationalPaths.Path.CompPath.CircleCompPath
 import ComputationalPaths.Path.CompPath.SuspensionSpace
@@ -6,7 +11,7 @@ import ComputationalPaths.Path.Homotopy.FundamentalGroup
 import ComputationalPaths.Path.Homotopy.Sets
 import ComputationalPaths.Path.Rewrite.RwEq
 
-/-
+/-!
 # The 2-sphere via computational path pushouts
 
 Defines S² as the suspension of the computational-path circle and proves that
@@ -185,8 +190,6 @@ noncomputable def sphere2CompPath_pi1_equiv_unit :
     intro u
     cases u
     rfl
-
-/-! ## Summary -/
 
 end Sphere2CompPath
 end CompPath

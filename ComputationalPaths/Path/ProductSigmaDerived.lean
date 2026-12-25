@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Derived Sigma/Product Identities
 
 This module provides derived rewrite-equivalence lemmas for sigma types and
@@ -6,8 +13,6 @@ products, built from the core rewrite system.  We establish projection β-rules,
 η-expansion identities, interactions between product/sigma operations and
 path composition, and coherence witnesses.
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

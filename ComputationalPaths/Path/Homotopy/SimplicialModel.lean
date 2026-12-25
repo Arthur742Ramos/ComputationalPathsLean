@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.KanComplex
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Simplicial categories with Kan mapping spaces
 
 A simplicial category is given by its mapping spaces, which are simplicial sets, and by
@@ -18,9 +26,6 @@ identities and composition in every degree.  Here each mapping space is also a K
 - Dwyer and Kan, "Function complexes in homotopical algebra"
 - Hirschhorn, "Model Categories and Their Localizations"
 -/
-
-import ComputationalPaths.Path.Homotopy.KanComplex
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

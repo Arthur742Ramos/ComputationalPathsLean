@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.SuspensionLoop
+import ComputationalPaths.Path.Homotopy.CofiberSequence
+import Mathlib.Algebra.Group.Basic
+import Mathlib.Algebra.Group.Int.Defs
+
+/-!
 # Generalized cohomology theories (computational paths)
 
 A reduced cohomology theory, after Eilenberg-Steenrod: graded abelian groups `Hⁿ(X)`,
@@ -27,11 +37,6 @@ their `m`-spheres for each `m`.  It carries ordinary cohomology and periodic the
 - Adams, "Stable Homotopy and Generalised Homology", Part III
 - HoTT Book, Chapter 8
 -/
-
-import ComputationalPaths.Path.Homotopy.SuspensionLoop
-import ComputationalPaths.Path.Homotopy.CofiberSequence
-import Mathlib.Algebra.Group.Basic
-import Mathlib.Algebra.Group.Int.Defs
 
 namespace ComputationalPaths
 namespace Path

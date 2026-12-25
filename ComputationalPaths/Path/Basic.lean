@@ -1,10 +1,8 @@
 /-
-# Basic combinators for computational paths
-
-Umbrella module that re-exports the core definitions, congruence machinery, and
-UIP consequences for computational paths.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Basic.Context
 import ComputationalPaths.Path.Basic.Congruence

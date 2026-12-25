@@ -1,10 +1,15 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Algebra.OperadPaths
 import ComputationalPaths.Path.Algebra.OperadTheory
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
-# Algebras over operads as computational paths
+# Algebras over operads
 
 An algebra over an operad has an operation on `A` for each abstract operation, with a unit
 law, an associativity law and equivariance. The symmetric groups act on the abstract operations

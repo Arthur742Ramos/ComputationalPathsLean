@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import Mathlib.Algebra.Ring.NegOnePow
+import Mathlib.GroupTheory.QuotientGroup.Basic
+import Mathlib.Tactic.Abel
+
+/-!
 # Complexes of abelian groups in all integer degrees
 
 Chain complexes, their homology, quasi-isomorphisms, mapping cones, the shift by any integer, and
@@ -22,11 +32,6 @@ from. Duality for these complexes is in `ComputationalPaths.Path.Algebra.Grothen
 
 - Weibel, "An Introduction to Homological Algebra", Sections 1.1, 1.2 and 1.5
 -/
-
-import ComputationalPaths.Path.Basic
-import Mathlib.Algebra.Ring.NegOnePow
-import Mathlib.GroupTheory.QuotientGroup.Basic
-import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
 namespace Path

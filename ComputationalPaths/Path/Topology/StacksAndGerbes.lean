@@ -1,5 +1,15 @@
 /-
-# Stacks and Gerbes via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Basic
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.Abel
+
+/-!
+# Stacks and Gerbes
 
 This module gives a lightweight formalization of stacks and gerbes using
 computational paths. We provide descent data for torsors, and gerbes over the
@@ -29,11 +39,6 @@ their fibers. The classical classification of gerbes is by H^2 of the base.
 - Laumon and Moret-Bailly, "Champs algebriques"
 - Brylinski, "Loop spaces, characteristic classes and geometric quantization"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
 namespace Path

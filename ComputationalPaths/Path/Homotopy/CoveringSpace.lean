@@ -1,35 +1,38 @@
 /-
-# Covering Space Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Homotopy.Truncation
 
-This module introduces basic covering space theory in the computational paths framework.
+/-!
+# Coverings as type families
 
-## Mathematical Background
+A covering of a type `A` is taken to be a type family `P : A → Type` whose fibers are sets, with
+the pairs `(a, x : P a)` as its total space.  Paths of `A` lift to the total space by transport,
+and loops act on the fibers.
 
-A covering space of a type A is characterized by:
-1. A type family P : A → Type (the fibers)
-2. The total space Σ(a:A). P(a)
-3. Path lifting: paths in A lift to paths in the total space
+## Key Results
 
-In HoTT, covering spaces correspond to:
-- Type families P : A → Type where fibers are sets
-- The fundamental group π₁(A, a) acts on the fiber P(a)
-- Universal cover has fiber π₁(A, a) itself
+- `IsCovering P`: the fibers of `P` are sets
+- `pathLift`: the lift of a path of the base
+- `fiberAction`: the action of `π₁(A, a)` on `P a`
 
-## Key Concepts
+Every type in Lean is a set, so `IsCovering P` holds for all families.  Coverings of graphs, where
+a loop can act nontrivially, are in `CoveringDeep.lean`.
 
-- `IsCovering P`: P is a covering of A
-- `pathLift`: Lifting paths from base to total space
-- `fiberAction`: Action of π₁(A, a) on P(a)
-- `UniversalCover` (future work): the covering with fiber = π₁
+## Scope
+
+Here `π₁(A, a)` consists of raw paths up to `RwEq`, and `RwEq` relates any two raw paths with the
+same endpoints (`rweqAny`).  So this group has one element for every type (`PiOne.eq_id`).
+Nontrivial fundamental groups come from presentations: see `PresentedFundamentalGroup.lean`.
 
 ## References
 
 - HoTT Book, Chapter 8.4 (Covering spaces)
 - Brown, "Topology and Groupoids" (classical treatment)
 -/
-
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Homotopy.Truncation
 
 namespace ComputationalPaths
 namespace Path
@@ -479,37 +482,6 @@ noncomputable def comp_assoc_path (f g h : DeckTransformation P) :
   Path.stepChain (comp_assoc f g h)
 
 end DeckTransformation
-
-/-! ## Summary
-
-This module establishes basic covering space theory in computational paths:
-
-1. **Total Space**: The sigma type Σ(a:A). P(a) for a type family P
-
-2. **Path Lifting**: Paths in A lift to paths in the total space via
-   `pathLift`, using `fiberTransport` in the fibers
-
-3. **Covering Condition**: A type family P is a covering when
-   all fibers are sets (`IsCovering`)
-
-4. **Fiber Action**: The fundamental group π₁(A, a) acts on fibers
-   via transport, descending to the quotient
-
-5. **Universal Cover**: Has fiber = π₁(A, a) at every point
-
-6. **Deck Transformations**: Automorphisms of the total space
-   preserving the projection
-
-This connects the ω-groupoid structure (via π₁) to covering space theory,
-one of the key applications of fundamental groups in algebraic topology.
-
-## Future Work
-
-- Prove the classification theorem: connected covers ↔ subgroups of π₁
-- Galois correspondence for normal subgroups
-- Lifting criterion for maps
-- Homotopy lifting property
--/
 
 end CoveringSpace
 end Path

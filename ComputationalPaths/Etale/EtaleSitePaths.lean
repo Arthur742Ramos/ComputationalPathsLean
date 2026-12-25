@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Data.ZMod.Basic
@@ -5,7 +10,7 @@ import Mathlib.RingTheory.Ideal.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Etale cohomology paths: etale sites
+# Etale sites
 
 This module packages a minimal etale-site interface with explicit computational
 paths. Pullback and restriction compatibilities are represented by `Path`,

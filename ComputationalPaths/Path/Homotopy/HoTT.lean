@@ -1,12 +1,17 @@
 /-
-# HoTT primitives via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
+# HoTT primitives
 
 Basic groupoid laws for the identity type, phrased using computational paths.
 These lemmas make it easy to port homotopy-style proofs into Lean without
 replaying the raw `REWR` arguments every time.
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path

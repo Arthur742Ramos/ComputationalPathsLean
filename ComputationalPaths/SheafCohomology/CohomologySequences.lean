@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Homological.ChainComplexes
+import Mathlib.Data.Set.Basic
+
+/-!
 # Presheaves, exact cohomology sequences and δ-functors
 
 Presheaves of abelian groups on an ordered set of opens, and the sequences that cohomology
@@ -24,10 +33,6 @@ Sheaf cohomology itself isn't constructed here.
 - Hartshorne, "Algebraic Geometry", Chapter III
 - Grothendieck, "Sur quelques points d'algèbre homologique"
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Homological.ChainComplexes
-import Mathlib.Data.Set.Basic
 
 set_option linter.unusedVariables false
 

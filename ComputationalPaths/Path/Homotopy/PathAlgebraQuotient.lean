@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Algebra.GroupStructures
+import Mathlib.Data.ZMod.Basic
+
+/-!
 # Quotient Constructions on Path Algebras
 
 This module formalizes quotient constructions on fundamental groups: group
@@ -26,10 +35,6 @@ case, and worked out for reduction of the integers mod 3.
 
 - Lang, "Algebra"
 -/
-
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Algebra.GroupStructures
-import Mathlib.Data.ZMod.Basic
 
 set_option maxHeartbeats 400000
 

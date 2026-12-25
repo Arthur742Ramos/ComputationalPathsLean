@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import Mathlib.Data.Real.Basic
+import Mathlib.Order.Lattice.Nat
+import Mathlib.Tactic.Linarith
+import ComputationalPaths.Path.Basic
+
+/-!
 # Tropical polynomials in one variable
 
 A tropical polynomial is a finite nonempty set of monomials `(k, a)`, read in the
@@ -18,11 +28,6 @@ where two different monomials attain the maximum.  This file uses maxima;
 The examples at the end are a line, a quadratic with two roots, and a quadratic whose
 middle monomial is never active.  The factorisation is proved only in degree two.
 -/
-
-import Mathlib.Data.Real.Basic
-import Mathlib.Order.Lattice.Nat
-import Mathlib.Tactic.Linarith
-import ComputationalPaths.Path.Basic
 
 noncomputable section
 

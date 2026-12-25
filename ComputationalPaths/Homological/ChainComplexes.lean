@@ -1,4 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Module.Projective
+import Mathlib.Data.ZMod.Basic
+import Mathlib.GroupTheory.QuotientGroup.Basic
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.Tactic.Abel
+
+/-!
 # Homological algebra of abelian groups
 
 Chain complexes, exact sequences, resolutions and derived functors, with abelian groups as terms
@@ -36,14 +49,6 @@ the degenerate one, and convergence isn't defined.
 
 - Weibel, "An Introduction to Homological Algebra", Chapters 1, 2, 4 and 5
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Algebra.Module.Projective
-import Mathlib.Data.ZMod.Basic
-import Mathlib.GroupTheory.QuotientGroup.Basic
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import Mathlib.Tactic.Abel
 
 set_option linter.unusedVariables false
 

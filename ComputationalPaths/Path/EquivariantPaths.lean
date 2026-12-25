@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.ActionGroupoid
+import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
+import ComputationalPaths.Path.Homotopy.HoTT
+
+/-!
 # Equivariant Paths and Orbit Spaces
 
 This module builds the orbit space of a strict group action.  It studies paths
@@ -23,10 +32,6 @@ action it relates any two maps (`orbitHomotopy_of_transitive`).
 - `orbitSpacePiOneMap`: induced map on π₁ by the orbit projection
 - `orbitSpacePiOneMap_ofLoop`: its value on the class of a loop
 -/
-
-import ComputationalPaths.Path.ActionGroupoid
-import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
-import ComputationalPaths.Path.Homotopy.HoTT
 
 namespace ComputationalPaths
 namespace Path

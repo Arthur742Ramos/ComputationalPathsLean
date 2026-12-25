@@ -1,4 +1,20 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Algebra.GroupStructures
+import ComputationalPaths.Path.Algebra.KTheory
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Ring.Pi
+import Mathlib.Algebra.Ring.Subring.Basic
+import Mathlib.Data.Finite.Prod
+import Mathlib.Data.Finite.Sum
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.SetTheory.Cardinal.Finite
+
+/-!
 # Spectral Mackey Functors
 
 Mackey, Green and Tambara functors on finite G-sets, a version with values in sequences of pointed
@@ -29,17 +45,6 @@ form of the double coset formula for finite G-sets) and additivity on disjoint u
 - Tambara, "On Multiplicative Transfer"
 - Lewis-May-Steinberger, "Equivariant Stable Homotopy Theory"
 -/
-
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Algebra.KTheory
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Ring.Pi
-import Mathlib.Algebra.Ring.Subring.Basic
-import Mathlib.Data.Finite.Prod
-import Mathlib.Data.Finite.Sum
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.SetTheory.Cardinal.Finite
 
 universe u v w
 

@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.TorusStep
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Abelian Fundamental Groups via Eckmann-Hilton
 
 This module packages an Eckmann-Hilton style criterion for commutativity and
@@ -20,9 +28,6 @@ genuine `PathRwQuot` loop fiber.
 - HoTT Book, Theorem 2.1.6
 - de Queiroz et al., Computational Paths
 -/
-
-import ComputationalPaths.Path.CompPath.TorusStep
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

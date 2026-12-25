@@ -1,5 +1,13 @@
 /-
-# Homotopy Type Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
+# Homotopy Type Theory
 
 This module states some notions of Homotopy Type Theory for computational paths:
 equivalences, a map from equivalences to equalities, n-types, truncation, the
@@ -37,9 +45,6 @@ element has different parallel paths, so its path spaces aren't all contractible
 - Voevodsky, "An experimental library of formalized mathematics"
 - Lumsdaine, "Higher inductive types"
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path

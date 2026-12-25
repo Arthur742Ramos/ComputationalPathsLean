@@ -1,5 +1,18 @@
-import ComputationalPaths.Path.Basic.Core
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.Rw
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.Confluence
+import ComputationalPaths.Path.Rewrite.Termination
+import ComputationalPaths.Path.Rewrite.Normalization
+import ComputationalPaths.Path.Rewrite.CriticalPairs
+
+/-!
 # Path length and rule counts
 
 This module collects facts about three things that surround the rewriting system on raw
@@ -31,14 +44,6 @@ about expressions:
 - de Queiroz et al., "Propositional equality, identity types, and direct
   computational paths" (2016)
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.Rw
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.Confluence
-import ComputationalPaths.Path.Rewrite.Termination
-import ComputationalPaths.Path.Rewrite.Normalization
-import ComputationalPaths.Path.Rewrite.CriticalPairs
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Algebra.GroupActionOps
+import ComputationalPaths.Path.Homotopy.LoopGroupAlgebra
+import ComputationalPaths.Path.Homotopy.CoveringFibrationAlgebra
+import ComputationalPaths.Path.Rewrite.Quot
+
+/-!
 # Action Groupoids and Path Actions
 
 This module records how strict group actions interact with computational paths.
@@ -15,11 +25,6 @@ fiber action as a group action.
 - `leftPathStabilizer_eq_id`: stabilizers are trivial for left loop actions
 - `coveringFiberAction`: covering-space fiber action as a group action
 -/
-
-import ComputationalPaths.Path.Algebra.GroupActionOps
-import ComputationalPaths.Path.Homotopy.LoopGroupAlgebra
-import ComputationalPaths.Path.Homotopy.CoveringFibrationAlgebra
-import ComputationalPaths.Path.Rewrite.Quot
 
 namespace ComputationalPaths
 namespace Path

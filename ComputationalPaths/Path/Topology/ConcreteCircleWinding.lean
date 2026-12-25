@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
+import Mathlib.Analysis.Convex.Contractible
+import Mathlib.Topology.Algebra.Order.Floor
+import Mathlib.Topology.Covering.AddCircle
+import Mathlib.Topology.Homotopy.Lifting
+import Mathlib.Topology.Instances.AddCircle.Real
+
+/-!
 # Concrete topological winding classification of the additive circle
 
 This standalone module proves the winding classification of genuine continuous
@@ -16,13 +28,6 @@ covering-map theorem.  We construct an evenly covered punctured-circle
 neighborhood explicitly.  Its sheet number is the floor of the translated real
 coordinate.
 -/
-
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
-import Mathlib.Analysis.Convex.Contractible
-import Mathlib.Topology.Algebra.Order.Floor
-import Mathlib.Topology.Covering.AddCircle
-import Mathlib.Topology.Homotopy.Lifting
-import Mathlib.Topology.Instances.AddCircle.Real
 
 namespace ComputationalPaths
 namespace Path

@@ -1,5 +1,17 @@
 /-
-# Postnikov Tower via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.CompPath.CircleCompPath
+
+/-!
+# Postnikov Tower
 
 This module develops the Postnikov tower for computational paths:
 
@@ -28,13 +40,6 @@ point, and the bonding map between them is not injective
 
 All proofs use `Path`/`Step`/`RwEq` and are complete.
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Rewrite.Quot
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.CompPath.CircleCompPath
 
 namespace ComputationalPaths.Path.Homotopy.PostnikovTower
 

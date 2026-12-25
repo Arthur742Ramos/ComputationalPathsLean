@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.Finset.Sort
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Logic.Function.Basic
+import Mathlib.Order.Fin.Basic
+
+/-!
 # Model Categories: Lifting, Factorization and Reedy Categories
 
 This module formalizes two parts of the theory of model categories where the
@@ -30,12 +41,6 @@ way, a surjection followed by an injection. Model structures on paths are in
 - Hovey, *Model Categories*
 - Hirschhorn, *Model Categories and Their Localizations*
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.Finset.Sort
-import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Logic.Function.Basic
-import Mathlib.Order.Fin.Basic
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Homotopy.HigherHomotopy
+import ComputationalPaths.Path.Homotopy.HopfFibration
+import ComputationalPaths.Path.Homotopy.TopologicalHomotopyGroups
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Hopf invariant in computational paths
 
 The classical Hopf invariant is a homomorphism `H : π_{2n-1}(Sⁿ) → ℤ`, defined by a cup product in
@@ -25,12 +36,6 @@ the mapping cone, with value 1 on the Hopf map.  Two things are recorded here.
 
 - Hatcher, *Algebraic Topology*, Section 4.B
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Homotopy.HigherHomotopy
-import ComputationalPaths.Path.Homotopy.HopfFibration
-import ComputationalPaths.Path.Homotopy.TopologicalHomotopyGroups
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

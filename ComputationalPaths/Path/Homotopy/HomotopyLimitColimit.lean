@@ -1,5 +1,16 @@
 /-
-# Homotopy Limits and Colimits via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.PullbackPaths
+import ComputationalPaths.Path.CompPath.PushoutCompPath
+import ComputationalPaths.Path.Homotopy.HoTT
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Homotopy Limits and Colimits
 
 This module packages homotopy pullbacks and pushouts as homotopy limits and
 colimits using Path-valued homotopies. We expose homotopy cones and cocones,
@@ -18,12 +29,6 @@ computational pushout.
 
 - HoTT Book, Chapter 2 (homotopy limits and colimits).
 -/
-
-import ComputationalPaths.Path.CompPath.PullbackPaths
-import ComputationalPaths.Path.CompPath.PushoutCompPath
-import ComputationalPaths.Path.Homotopy.HoTT
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -199,14 +204,6 @@ theorem homotopyColimitDesc_coconeMap {X : Type x} {f : C → A} {g : C → B}
   cases s <;> rfl
 
 end HomotopyColimit
-
-/-! ## Summary -/
-
-/-!
-We packaged homotopy pullbacks as homotopy limits with Path-valued cones and
-provided the cone equivalence, and we defined homotopy cocones and the pushout
-recursor for homotopy colimits, all using computational paths.
--/
 
 end HomotopyLimitColimit
 end Path

@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.CoveringPathLifting
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Covering Space Classification
 
 This module studies the stabilizer of a fiber point under the action of loops on
@@ -26,9 +34,6 @@ For coverings of a graph the uniqueness half is `classification_same_stabilizer`
 - HoTT Book, Chapter 8.4
 - Brown, *Topology and Groupoids*
 -/
-
-import ComputationalPaths.Path.Homotopy.CoveringPathLifting
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

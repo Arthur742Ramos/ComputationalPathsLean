@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Basic
+import Mathlib.Data.ZMod.Basic
+
+/-!
 # Tilting
 
 The tilt of a ring `M` for a prime `p` is the set of sequences `x₀, x₁, …` with
@@ -18,22 +27,6 @@ The addition of the tilt, which needs a limit of `p`-th powers, isn't defined he
 ## References
 
 - Scholze, "Perfectoid spaces", Section 3
--/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Basic
-import Mathlib.Data.ZMod.Basic
-
-/-!
-# Sequences of p-th roots
-
-`Tilt p M` is the type of sequences in a monoid `M` with `x (n+1) ^ p = x n`, and `sharp`
-takes the first entry. No perfectoid rings, topology or addition on the tilt occur.
-
-* `rootPowPath`, `powRootPath`: the `p`-th power on the tilt has an inverse.
-* `sharp_bijective`: if the `p`-th power on `M` is bijective, so is `sharp`.
-* `sharp_mod4`, `sharp_not_additive`: in `ZMod 4` with `p = 2`, no operation on the tilt is
-  carried by `sharp` to addition.
 -/
 
 namespace ComputationalPaths

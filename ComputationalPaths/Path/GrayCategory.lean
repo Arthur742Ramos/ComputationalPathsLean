@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TwoCategory
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Gray-categories and the interchange law
 
 A Gray-category is a category enriched in 2-categories with the Gray tensor product.  It has
@@ -29,9 +37,6 @@ are not defined here.
 - Gordon, Power and Street, "Coherence for tricategories"
 - Crans, "A tensor product for Gray-categories"
 -/
-
-import ComputationalPaths.Path.TwoCategory
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

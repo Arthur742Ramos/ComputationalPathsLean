@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Floer.FloerComplex
 import Mathlib.Analysis.Calculus.FDeriv.Linear
@@ -5,7 +10,7 @@ import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 import Mathlib.Analysis.Complex.Basic
 
 /-!
-# Floer theory paths: pseudo-holomorphic curves
+# Pseudo-holomorphic curves
 
 The module has two separate parts, and no theorem connects them.
 

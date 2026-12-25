@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+import Mathlib.Logic.Equiv.Defs
+
+/-!
 # Computational Paths Enriched in the Relation `RwEq`
 
 `RwEq` is an equivalence relation on the paths between two points, and
@@ -28,24 +38,6 @@ families that commute with composition exactly are the compositions with a path.
 ## References
 
 - Kelly, "Basic Concepts of Enriched Category Theory"
--/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.TraceCollapse
-import Mathlib.Logic.Equiv.Defs
-
-/-!
-# Hom-sets of paths with the relation `RwEq`
-
-`PathHomGroupoid` records reflexivity, transitivity and symmetry of `RwEq` without laws;
-`pathHomGroupoid_not_strict` shows that the unit law fails for derivations. The `toEq`
-theorems compare only underlying equations, which are always equal.
-
-- `EnrichedNat` asks for naturality up to `RwEq`, which every family satisfies.
-- `strictYoneda`: families commuting with composition on the nose correspond to paths.
-- `forget_not_strict` separates the two notions.
-- `strict_center`: only the trivial loops commute with every path on the nose.
 -/
 
 namespace ComputationalPaths

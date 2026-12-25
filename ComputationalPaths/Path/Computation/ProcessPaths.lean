@@ -1,5 +1,13 @@
 /-
-# Process Algebra via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Process Algebra
 
 Labelled transition systems with CCS-like actions, paths between pairs of states,
 reachability, simulation and strong bisimulation, products and images of systems,
@@ -8,9 +16,6 @@ and traces with the actions on a label deleted or with new labels.
 A simulation carries traces along (`Simulation.reaches`), so states related by a
 bisimulation have the same traces (`Bisim.same_traces`).
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

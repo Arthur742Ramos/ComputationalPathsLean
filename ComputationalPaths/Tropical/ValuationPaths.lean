@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Tropical.TropicalCurvesPaths
+import Mathlib.Algebra.Ring.Int.Parity
+import Mathlib.Data.ENat.Basic
+import Mathlib.RingTheory.Int.Basic
+import Mathlib.RingTheory.Multiplicity
+
+/-!
 # Valuations and tropicalization
 
 A valuation sends products to sums and satisfies `v (x + y) ≥ min (v x) (v y)`. Here the
@@ -18,13 +30,6 @@ inequality is the equation `min (min (v x) (v y)) (v (x + y)) = min (v x) (v y)`
 
 - Maclagan and Sturmfels, "Introduction to Tropical Geometry", Sections 2.1 and 3.1
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Tropical.TropicalCurvesPaths
-import Mathlib.Algebra.Ring.Int.Parity
-import Mathlib.Data.ENat.Basic
-import Mathlib.RingTheory.Int.Basic
-import Mathlib.RingTheory.Multiplicity
 
 namespace ComputationalPaths
 namespace Tropical

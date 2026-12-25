@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Data of a weak 2-groupoid on computational paths
 
 0-cells are elements, 1-morphisms are paths, 2-morphisms come in two flavours.
@@ -22,9 +30,6 @@ All constructions use the core Path/Step/trans/symm/congrArg API together with
 the `RwEq` rewrite combinators (`rweq_tt`, `rweq_cmpA_*`, `rweq_ss`,
 `rweq_symm_congr`, `rweq_congrArg_*`).
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

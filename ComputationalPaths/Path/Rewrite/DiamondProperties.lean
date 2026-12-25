@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Rewrite.Rw
+import ComputationalPaths.Path.Rewrite.Confluence
+
+/-!
 # Diamond Properties and Church-Rosser for Computational Paths
 
 This module develops diamond properties, Church-Rosser, semi-confluence,
@@ -21,10 +30,6 @@ on a type with a binary relation, then connected to the `Step`/`Rw` infra.
 - Newman, "On Theories with a Combinatorial Definition of Equivalence" (1942)
 - Terese, "Term Rewriting Systems" (2003), Chapter 2
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.Rw
-import ComputationalPaths.Path.Rewrite.Confluence
 
 namespace ComputationalPaths.Path.Rewrite.DiamondProperties
 

@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Loop Space Algebra
 
 This module records the group laws for the loop space Omega(A, a) in the
@@ -17,9 +25,6 @@ capture the rewrite equivalence that underlies path composition.
 - de Queiroz et al., "Propositional equality, identity types, and direct computational paths"
 - HoTT Book, Chapter 2
 -/
-
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

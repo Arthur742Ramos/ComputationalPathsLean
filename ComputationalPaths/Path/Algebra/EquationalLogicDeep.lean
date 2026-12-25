@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # Equational Logic for Many-Operation Signatures
 
 Single-sorted universal algebra over an arbitrary signature.
@@ -19,8 +26,6 @@ evaluated sides.
 Only one direction of Birkhoff's variety theorem is here: the models of a theory are
 closed under images, subalgebras and products. The converse is not proved.
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths.Path.Algebra.EquationalLogicDeep
 

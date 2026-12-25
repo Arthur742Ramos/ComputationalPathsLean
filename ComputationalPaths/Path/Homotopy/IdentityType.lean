@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Homotopy.HoTT
+
+/-!
 # Identity Type Transport Lemmas
 
 This module formalizes transport lemmas for identity type families.
@@ -22,9 +30,6 @@ The theorems whose names end in `_toEq` compare proofs of one proposition, so th
 paths with these endpoints. The raw paths tell more: transport along `p` does not record the steps
 of `p`, and composition does.
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Homotopy.HoTT
 
 namespace ComputationalPaths
 namespace Path

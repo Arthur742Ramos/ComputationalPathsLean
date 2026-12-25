@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Simplicial.PathCoherence
+import Mathlib.Algebra.Group.Hom.Defs
+import Mathlib.Algebra.Group.TypeTags.Basic
+import Mathlib.Algebra.Ring.Int.Defs
+
+/-!
 # The nerve of a category in low dimensions
 
 This module packages categories, functors and natural transformations with path witnesses,
@@ -16,12 +27,6 @@ neighbours.
 
 There is no classifying space here.
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Simplicial.PathCoherence
-import Mathlib.Algebra.Group.Hom.Defs
-import Mathlib.Algebra.Group.TypeTags.Basic
-import Mathlib.Algebra.Ring.Int.Defs
 
 namespace ComputationalPaths
 namespace Simplicial

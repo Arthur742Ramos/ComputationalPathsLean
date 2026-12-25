@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.DeloopingConstruction
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # The bijection between the loop classes of `BG` and `G`
 
 For a strict group `G`, this module wraps the equivalence `piOneBG ≃ G` from
@@ -20,10 +29,6 @@ directions.
 - HoTT Book, Chapter 6 (classifying spaces)
 - `DeloopingConstruction` for the underlying equivalence
 -/
-
-import ComputationalPaths.Path.CompPath.DeloopingConstruction
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -73,8 +78,6 @@ noncomputable def counit {G : Type u} (S : StrictGroup G) : piOneBG (S := S) →
   (loopDeloopAdjunction (S := S)).toFun
 
 end
-
-/-! ## Summary -/
 
 end LoopSpaceDelooping
 end Homotopy

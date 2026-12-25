@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # Propositional resolution: soundness and refutation completeness
 
 Atoms are natural numbers, a clause is a list of literals read as a disjunction,
@@ -31,8 +38,6 @@ values. A derivation is not a `Path`: resolution steps are not equalities.
 - Robinson, "A Machine-Oriented Logic Based on the Resolution Principle"
 - Leitsch, "The Resolution Calculus"
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path

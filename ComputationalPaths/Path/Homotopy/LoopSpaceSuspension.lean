@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.LoopSpaceAdjunction
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Loop-Suspension Adjunction (Pointed Spaces)
 
 This module packages the loop-suspension adjunction for pointed spaces using
@@ -22,9 +30,6 @@ bijection between two sets of one element.
 - HoTT Book, Chapter 8 (Suspension)
 - `LoopSpaceAdjunction` for the underlying construction
 -/
-
-import ComputationalPaths.Path.Homotopy.LoopSpaceAdjunction
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -75,8 +80,6 @@ noncomputable def counit (Y : SuspensionLoop.Pointed) :
   LoopSpaceAdjunction.counit Y
 
 end
-
-/-! ## Summary -/
 
 /-! ## Theorems -/
 

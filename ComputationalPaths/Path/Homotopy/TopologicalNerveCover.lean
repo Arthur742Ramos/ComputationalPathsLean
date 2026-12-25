@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.TopologicalSimplexStar
+import Mathlib.CategoryTheory.Comma.Over.Basic
+import Mathlib.Topology.Covering.Basic
+
+/-!
 # Universal categorical cover of a realized groupoid nerve
 
 For an object `x` in a groupoid `C`, the under-category `Under x` is the
@@ -10,10 +19,6 @@ proves that its total space is contractible, and builds quotient-saturated
 open-star trivializations proving that the realized discrete Grothendieck
 fibration is a Mathlib covering map.
 -/
-
-import ComputationalPaths.Path.Homotopy.TopologicalSimplexStar
-import Mathlib.CategoryTheory.Comma.Over.Basic
-import Mathlib.Topology.Covering.Basic
 
 open CategoryTheory Simplicial Opposite
 open CategoryTheory.Limits

@@ -1,5 +1,18 @@
 /-
-# Descent Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fintype.Prod
+import Mathlib.GroupTheory.GroupAction.Defs
+import Mathlib.Logic.Equiv.Defs
+
+/-!
+# Descent Theory
 
 Families of types over a base, descent along a surjection, the Beck-Chevalley
 condition for functions on finite sets, and invariant functions of a group
@@ -13,14 +26,6 @@ action. The conditions are stated with paths.
 - `beck_chevalley`: the Beck-Chevalley condition holds for a pullback square
 - `beck_chevalley_fails`: it can fail for a commutative square
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Fintype.Prod
-import Mathlib.GroupTheory.GroupAction.Defs
-import Mathlib.Logic.Equiv.Defs
 
 namespace ComputationalPaths
 namespace Path

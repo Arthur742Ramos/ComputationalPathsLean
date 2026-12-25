@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
 # Symmetric bilinear forms over the integers
 
 The intersection form of a closed oriented manifold of dimension `4k` is a symmetric bilinear form
@@ -28,13 +40,6 @@ definite forms only.
 - Milnor-Husemoller, "Symmetric Bilinear Forms"
 - Scorpan, "The Wild World of 4-Manifolds"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

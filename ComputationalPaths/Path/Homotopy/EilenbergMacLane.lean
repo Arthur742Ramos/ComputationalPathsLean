@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.HigherHomotopy
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Eilenberg-MacLane spaces K(G,n)
 
 This module is about types with a basepoint whose `n`-th group `PiN n`, built from computational
@@ -24,11 +34,6 @@ asks for an isomorphism of groups.  There `circleKSpace` shows that the circle i
 - Hatcher, *Algebraic Topology*, Section 1.3
 - HoTT Book, Chapter 8
 -/
-
-import ComputationalPaths.Path.Homotopy.HigherHomotopy
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -108,8 +113,6 @@ abbrev KOnePiEquiv {G : Type u} (X Y : KOneSpace G) : Type (max 0 (u + 2)) :=
 noncomputable abbrev kOnePiEquiv {G : Type u} (X Y : KOneSpace G) :
     KOnePiEquiv X Y :=
   kSpacePiEquiv X Y
-
-/-! ## Summary -/
 
 /-! ## Theorems -/
 

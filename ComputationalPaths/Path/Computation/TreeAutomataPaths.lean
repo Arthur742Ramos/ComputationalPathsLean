@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import Mathlib.Data.Finite.Prod
+import Mathlib.Data.Fin.VecNotation
+
+/-!
 # Tree automata on ranked trees
 
 Trees are built over a ranked alphabet: each label `f : Sigma` has `arity f`
@@ -18,10 +27,6 @@ children, and the leaves are the labels of arity `0`.
 - Comon et al., "Tree Automata Techniques and Applications"
 - Gécseg, Steinby, "Tree Languages and Tree Automata"
 -/
-
-import ComputationalPaths.Path.Basic
-import Mathlib.Data.Finite.Prod
-import Mathlib.Data.Fin.VecNotation
 
 namespace ComputationalPaths
 namespace Path

@@ -1,5 +1,17 @@
 /-
-# Algebraic geometry paths: affine schemes
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Data.Nat.Prime.Int
+import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.RingTheory.Nilpotent.Lemmas
+import Mathlib.Tactic.LinearCombination
+
+/-!
+# Affine schemes
 
 The spectrum of a commutative ring, its basic open sets and its structure sheaf, with
 the laws stated as computational paths. A point is given by the elements that vanish
@@ -19,13 +31,6 @@ at it.
 
 - Hartshorne, "Algebraic Geometry", Chapter II
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Ring.Int.Defs
-import Mathlib.Data.Nat.Prime.Int
-import Mathlib.RingTheory.Coprime.Lemmas
-import Mathlib.RingTheory.Nilpotent.Lemmas
-import Mathlib.Tactic.LinearCombination
 
 namespace ComputationalPaths
 namespace AlgebraicGeometry

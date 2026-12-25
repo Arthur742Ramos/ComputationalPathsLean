@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.OmegaGroupoid
+
+/-!
 # Level-3 coherences as instances of contractibility
 
 This module writes the laws that `MetaStep₃` has as constructors as instances of
@@ -31,8 +38,6 @@ the other laws.
 `to_canonical` was a historical justification and is no longer part of the
 core development.
 -/
-
-import ComputationalPaths.Path.OmegaGroupoid
 
 namespace ComputationalPaths
 namespace Path

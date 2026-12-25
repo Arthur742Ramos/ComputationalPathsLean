@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.CircleCompPath
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Homotopy.ProductFundamentalGroup
+import ComputationalPaths.Path.Rewrite.Quot
+
+/-!
 # One-point product carrier and its separate torus winding presentation
 
 This development uses the one-constructor `Circle` from
@@ -30,11 +40,6 @@ There the torus has two generators and the relator `a ⬝ b ~ b ⬝ a`, and
 - Hatcher, *Algebraic Topology*, §1.2
 - HoTT Book, Chapter 6
 -/
-
-import ComputationalPaths.Path.CompPath.CircleCompPath
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Homotopy.ProductFundamentalGroup
-import ComputationalPaths.Path.Rewrite.Quot
 
 set_option linter.unusedSimpArgs false
 

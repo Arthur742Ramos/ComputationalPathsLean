@@ -1,5 +1,20 @@
 /-
-# Quantum Group Representations via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Field.Rat
+import Mathlib.Algebra.Ring.Basic
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
+
+/-!
+# Quantum Group Representations
 
 This module formalizes the quantum group of `sl₂` by its generators and relations
 and the Yang-Baxter equation, using computational paths. Crystal and canonical
@@ -26,16 +41,6 @@ bases are not formalized.
 - Lusztig, "Canonical bases arising from quantized enveloping algebras"
 - Jantzen, "Lectures on Quantum Groups"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Field.Rat
-import Mathlib.Algebra.Ring.Basic
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NoncommRing
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

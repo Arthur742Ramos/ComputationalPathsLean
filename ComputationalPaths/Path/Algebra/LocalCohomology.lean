@@ -1,5 +1,16 @@
 /-
-# Local Cohomology via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Module.Submodule.LinearMap
+import Mathlib.Algebra.Module.Submodule.Ker
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.Ring
+
+/-!
+# Local Cohomology
 
 This module formalizes local cohomology with support in a principal ideal `(a)`.
 There it has two groups: H⁰ is the part of a module that a power of `a` kills,
@@ -23,12 +34,6 @@ formalized.
 - Grothendieck, "Local Cohomology (SGA 2)"
 - Hartshorne, "Local Cohomology"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Module.Submodule.LinearMap
-import Mathlib.Algebra.Module.Submodule.Ker
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

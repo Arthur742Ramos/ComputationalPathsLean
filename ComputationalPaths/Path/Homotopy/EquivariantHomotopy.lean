@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.EquivariantPaths
+import ComputationalPaths.Path.Algebra.GroupStructures
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Equivariant Homotopy Theory
 
 Lightweight definitions:
@@ -11,10 +20,6 @@ Lightweight definitions:
 
 All proofs are complete.
 -/
-
-import ComputationalPaths.Path.EquivariantPaths
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

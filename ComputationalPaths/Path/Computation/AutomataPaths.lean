@@ -1,5 +1,13 @@
 /-
-# Finite automata with computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import Mathlib.Data.Finite.Prod
+
+/-!
+# Finite automata
 
 Deterministic and nondeterministic automata over any type of letters, with any
 type of states; finiteness is assumed only where regular languages are defined.
@@ -14,9 +22,6 @@ states, and that bisimilar automata accept the same words.
 - Hopcroft, Motwani, Ullman, "Introduction to Automata Theory"
 - Sipser, "Introduction to the Theory of Computation"
 -/
-
-import ComputationalPaths.Path.Basic
-import Mathlib.Data.Finite.Prod
 
 namespace ComputationalPaths
 namespace Path

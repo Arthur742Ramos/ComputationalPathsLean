@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Homotopy.TopologicalHomotopyGroups
+
+/-!
 # Eilenberg-MacLane Spaces and Postnikov Towers
 
 Eilenberg-MacLane spaces K(G,n), Postnikov sections and towers, k-invariants and Whitehead towers,
@@ -36,9 +44,6 @@ space, is data here.  Examples are the discrete group, the circle, discrete spac
 - HoTT Book, Chapter 8
 - Eilenberg-MacLane, "On the groups H(π,n)"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Homotopy.TopologicalHomotopyGroups
 
 namespace ComputationalPaths
 namespace Path

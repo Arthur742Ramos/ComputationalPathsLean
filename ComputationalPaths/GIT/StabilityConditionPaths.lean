@@ -1,30 +1,8 @@
 /-
-# Geometric invariant theory paths: stability conditions
-
-A stability condition in the sense of Bridgeland gives each object of a triangulated
-category a charge in the plane and, if it is semistable, a phase, which is the direction
-of the charge. The shift by one adds 1 to the phase and changes the sign of the charge.
-Semistable objects aren't zero, and the laws of the phase are only required for them: the zero
-object is fixed by all shifts and has no phase. Phases are integers here, so the charges of
-semistable objects lie on one line; charges in the upper half plane appear in the comparison
-of slopes.
-
-## Key Results
-
-- `chargePath`: the shift by `n` multiplies the charge by the sign `(-1)ⁿ`
-- `charge_ne_zero`: the charge of a semistable object isn't zero
-- `shift_eq_self_iff`: only the shift by 0 fixes a semistable object
-- `phase_not_invariant`: the phase of a semistable object isn't invariant under the shift
-- `zeroCategory`: one object that isn't semistable satisfies the laws, and by
-  `not_semistable_punit` a single object can't be semistable
-- `stalks`: the shifted stalks of an integer as an example
-- `seesaw`: if a charge is a sum, its slope lies between the slopes of the summands
-
-## References
-
-- Bridgeland, "Stability conditions on triangulated categories"
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Algebra.Ring.NegOnePow
@@ -42,6 +20,10 @@ triangulated category and there are no Harder-Narasimhan filtrations.
   of those laws.
 * `zeroCategory` and `stalks` are instances.
 * `seesaw` and `sum_of_line_bundles` are inequalities between integers.
+
+## References
+
+- Bridgeland, "Stability conditions on triangulated categories"
 -/
 
 namespace ComputationalPaths

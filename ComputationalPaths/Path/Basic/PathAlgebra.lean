@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+
+/-!
 # Path Algebra — algebraic structure of computational paths
 
 The groupoid-like structure on `Path`: composition (`trans`), inverse (`symm`),
@@ -16,8 +23,6 @@ the remaining algebraic infrastructure.
 - `unique_iff_steps_nil`: a class of paths closed under `symm` and `trans` has at most one path
   between any two points exactly when its paths have no steps
 -/
-
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 

@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Bicategory
+
+/-!
 # Groupoid-enriched categories of computational paths
 
 This module packages bicategories with invertible 2-cells, the weak form of a category
@@ -14,8 +21,6 @@ groupoid-enriched category exactly when all its elements have inverses
 (`twoFoldDelooping_groupoidEnriched_iff`).  So the integers under addition give one and the
 natural numbers do not.  A weak 2-groupoid gives one by forgetting the inverses of 1-cells.
 -/
-
-import ComputationalPaths.Path.Bicategory
 
 namespace ComputationalPaths
 namespace Path

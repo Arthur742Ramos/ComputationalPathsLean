@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.PathTactic
+
+/-!
 # Loop Iteration and Integer Powers
 
 This module provides reusable infrastructure for iterating loops (paths from a point
@@ -27,9 +35,6 @@ of generator loops, such as Circle and Torus.
 
 - de Queiroz et al., "Propositional equality, identity types, and direct computational paths"
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.PathTactic
 
 namespace ComputationalPaths
 namespace Path

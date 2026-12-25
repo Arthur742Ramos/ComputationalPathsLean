@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.ModelCategory
+import ComputationalPaths.Path.Homotopy.StableCategory
+import ComputationalPaths.Path.Rewrite.Rw
+import Mathlib.Data.Int.Order.Basic
+
+/-!
 # Triangles in categories with a shift
 
 The part of the theory of stable model categories that can be stated with composites only: triangles
@@ -32,12 +43,6 @@ The octahedral axiom is stated for chosen cones, and its fourth triangle is exac
 - Hovey, "Model Categories", Chapter 7
 - Neeman, "Triangulated Categories"
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.ModelCategory
-import ComputationalPaths.Path.Homotopy.StableCategory
-import ComputationalPaths.Path.Rewrite.Rw
-import Mathlib.Data.Int.Order.Basic
 
 namespace ComputationalPaths
 namespace Path

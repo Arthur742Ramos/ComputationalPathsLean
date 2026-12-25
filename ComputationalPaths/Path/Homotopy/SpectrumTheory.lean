@@ -1,5 +1,12 @@
 /-
-# Spectrum Objects via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.SuspensionLoop
+
+/-!
+# Spectrum Objects
 
 This module introduces a minimal spectrum interface that records basepoint
 preservation using the computational `Path` type. The definitions are intended
@@ -17,8 +24,6 @@ setup while remaining fully constructive.
 - HoTT Book, Chapter 8
 - `StableHomotopy` for a suspension/loop spectrum interface
 -/
-
-import ComputationalPaths.Path.Homotopy.SuspensionLoop
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import Mathlib.AlgebraicTopology.TopologicalSimplex
+import Mathlib.Data.NNReal.Basic
+import Mathlib.Topology.UnitInterval
+import Mathlib.Topology.Instances.NNReal.Lemmas
+
+/-!
 # Nonnegative barycentric coordinates on Mathlib's topological simplices
 
 Mathlib now defines `SimplexCategory.toTop` through the real standard simplex
@@ -10,20 +20,6 @@ The nerve-realization modules argue with `ℝ≥0`-valued barycentric coordinate
 This file provides that interface on top of the current Mathlib simplex:
 `toTopObj n` *is* the real simplex, so its points are the points of
 `SimplexCategory.toTop`, and `p i : ℝ≥0` is its `i`-th coordinate.
--/
-
-import Mathlib.AlgebraicTopology.TopologicalSimplex
-import Mathlib.Data.NNReal.Basic
-import Mathlib.Topology.UnitInterval
-import Mathlib.Topology.Instances.NNReal.Lemmas
-
-/-!
-# `ℝ≥0` coordinates on topological simplices
-
-`SimplexCategory.toTopObj` is the real standard simplex, with coordinates in `ℝ≥0`
-(`toTopObj.coord`, `toTopObj.ofCoords`) and face and degeneracy action `toTopMap`.
-It also provides `toTopObjOneHomeo`, a homeomorphism from the one-simplex to the
-unit interval.  `SimplexCategory.toTop` uses the same simplex up to `ULift`.
 -/
 
 open CategoryTheory Simplicial NNReal

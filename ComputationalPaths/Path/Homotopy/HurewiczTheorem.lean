@@ -1,5 +1,20 @@
 /-
-# Hurewicz Theorem via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Algebra.HomologicalAlgebra
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+import Mathlib.GroupTheory.Abelianization.Defs
+import Mathlib.GroupTheory.Perm.Basic
+
+/-!
+# Hurewicz Theorem
 
 This module develops the Hurewicz theorem entirely within the Path/Step/RwEq
 framework:
@@ -15,16 +30,6 @@ framework:
 3. **Second Hurewicz map** (§6): the map `h₂ : π₂ → H₂` on 2-cells.  It is constant
    (`hurewiczMap2_constant`), so this is not the higher Hurewicz theorem.
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Algebra.HomologicalAlgebra
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Rewrite.Quot
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.TraceCollapse
-import Mathlib.GroupTheory.Abelianization.Defs
-import Mathlib.GroupTheory.Perm.Basic
 
 namespace ComputationalPaths.Path.Homotopy.HurewiczTheorem
 

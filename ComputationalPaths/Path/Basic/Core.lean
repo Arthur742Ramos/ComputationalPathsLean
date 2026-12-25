@@ -1,4 +1,10 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+
+/-!
 # Basic combinators for computational paths (core)
 
 Core definitions for computational paths: we introduce elementary rewrite

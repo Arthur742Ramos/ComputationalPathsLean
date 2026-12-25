@@ -1,9 +1,31 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.CompPath.CircleAmbientRealization
 import ComputationalPaths.Path.Homotopy.TopologicalNerve
 import ComputationalPaths.Path.Homotopy.TopologicalRealizationOpen
 import Mathlib.Data.NNReal.Basic
 import Mathlib.AlgebraicTopology.SingularSet
 import Mathlib.Topology.Homotopy.Equiv
+
+/-!
+# The realized nerve of the presented circle is a circle
+
+The one-generator presentation of the circle has a fundamental groupoid.  This module proves that
+the geometric realization of the nerve of that groupoid is homotopy equivalent to the topological
+circle `ℝ / ℤ`.
+
+A simplex of the nerve is sent to the real line by the winding numbers of its edges, which gives a
+map from the realization to the circle.  The inverse traces the edge of the generator.  The
+homotopies are defined on each simplex and glued along the faces.
+
+## Main results
+
+- `circleNerveToAmbient`, `circleAmbientToNerve`: the two maps
+- `circleAmbientHomotopyEquiv`: the homotopy equivalence
+-/
 
 open CategoryTheory Simplicial Opposite
 open CategoryTheory.Limits

@@ -1,5 +1,16 @@
 /-
-# Algebraic geometry paths: cohomology of line bundles on the projective line
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.Finsupp.Basic
+import Mathlib.Algebra.Group.Finsupp
+import Mathlib.Data.Int.Interval
+import Mathlib.Order.Interval.Finset.Basic
+
+/-!
+# Cohomology of line bundles on the projective line
 
 The Čech complex of the line bundle `O(d)` for the cover of the projective line by two
 affine lines. A section over the intersection is a Laurent polynomial. It is defined on
@@ -21,12 +32,6 @@ exponents above `d`.
 
 - Hartshorne, "Algebraic Geometry", Chapters III and IV
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.Finsupp.Basic
-import Mathlib.Algebra.Group.Finsupp
-import Mathlib.Data.Int.Interval
-import Mathlib.Order.Interval.Finset.Basic
 
 namespace ComputationalPaths
 namespace AlgebraicGeometry

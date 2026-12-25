@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
+import ComputationalPaths.Path.Homotopy.FundamentalGroupoidFunctor
+import ComputationalPaths.Path.NaturalTransformationPaths
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
 # Adjoint Equivalences for Path Categories
 
 This module formalizes adjoint pairs and adjoint equivalences for fundamental
@@ -12,13 +23,14 @@ on π₁ coming from an adjoint equivalence.
 - `FundamentalGroupoid.inv_unique_right`: uniqueness of right inverses.
 - `FundamentalGroupoidFunctor.map_symm`: functors preserve path inverses.
 - `adjointEquivalence_piOneEquiv`: induced isomorphism on π₁.
--/
 
-import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
-import ComputationalPaths.Path.Homotopy.FundamentalGroupoidFunctor
-import ComputationalPaths.Path.NaturalTransformationPaths
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.TraceCollapse
+## Scope
+
+Here `Π₁(A)` consists of raw paths up to `RwEq`, and `RwEq` relates any two raw paths with the same
+endpoints (`rweqAny`).  So there is at most one morphism between two points, and one exists
+exactly if the points are equal.  Groupoids with nontrivial loops come from presentations: see
+`PresentedFundamentalGroup.lean`.
+-/
 
 namespace ComputationalPaths
 namespace Path
@@ -352,16 +364,6 @@ theorem no_adjoint_bool_unit (G : FundamentalGroupoidFunctor Unit Bool) :
   no_adjoint_of_not_injective (a := true) (a' := false) rfl Bool.noConfusion
 
 end Characterization
-
-/-! ## Summary -/
-
-/-!
-We introduced adjoint pairs and adjoint equivalences for fundamental groupoid
-functors, proved inverse-uniqueness and inverse preservation for path maps, and
-packaged the induced π₁ isomorphism arising from an adjoint equivalence.  An
-adjoint pair exists exactly when the two functors are inverse to each other on
-objects.
--/
 
 end Path
 end ComputationalPaths

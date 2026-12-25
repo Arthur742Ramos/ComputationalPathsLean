@@ -1,13 +1,25 @@
 /-
-# Deep Transport Theory via Computational Paths
-
-Transport along composite paths, in dependent pairs, function types,
-naturality squares, path-over-path (dependent paths), and apd.
-All theorems use multiple Path operations (trans, symm, congrArg, transport,
-Step constructors) with multi-step proofs.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic.Core
+
+/-!
+# Transport along composite paths and in type families
+
+Transport along composites and inverses, in constant families, function types and products, its
+naturality, and paths over a path (`PathOver`).
+
+## Main results
+
+- `transport_fun`: transport of a function is conjugation by transport
+- `transport_natural`: a family of functions commutes with transport
+- `PathOver.fromApd`, `PathOver.trans'`, `PathOver.symm'`: operations on paths over a path
+- `pathover_const`: in a constant family a path over a path is an equality
+- `transport_path_tgt_eq`, `transport_path_src_eq`: transport in families of paths, compared as
+  equalities
+-/
 
 namespace ComputationalPaths.Path.HoTT.TransportDeep
 

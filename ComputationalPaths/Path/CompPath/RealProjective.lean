@@ -1,5 +1,18 @@
 /-
-# RP^2 via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.CompPath.PushoutCompPath
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Homotopy.PresentedLift
+import Mathlib.Algebra.Group.Int.Defs
+import Mathlib.Algebra.Group.TypeTags.Basic
+
+/-!
+# RP^2
 
 The standard CW structure of RPⁿ has one cell in each dimension up to `n`, and the
 2-cell is attached along twice the 1-cell.  `rpnPresentation n` is the resulting
@@ -31,14 +44,6 @@ facts about addition, applied to the counts of RPⁿ.
 - Hatcher, *Algebraic Topology*, §1.1, §2.2
 - Buchholtz and Rijke, *The real projective spaces in homotopy type theory*
 -/
-
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.CompPath.PushoutCompPath
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.Quot
-import ComputationalPaths.Path.Homotopy.PresentedLift
-import Mathlib.Algebra.Group.Int.Defs
-import Mathlib.Algebra.Group.TypeTags.Basic
 
 namespace ComputationalPaths
 namespace Path

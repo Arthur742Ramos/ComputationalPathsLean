@@ -1,4 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
+import ComputationalPaths.Path.Homotopy.StableHomotopy
+import ComputationalPaths.Path.Homotopy.GeneralizedCohomology
+import ComputationalPaths.Path.Topology.ChromaticHomotopy
+import Mathlib.Data.Matrix.Mul
+import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.Algebra.Field.Rat
+
+/-!
 # Chromatic Homotopy Theory
 
 Morava K-theories, chromatic height, thick subcategories, nilpotent and periodic self-maps, and
@@ -32,14 +45,6 @@ type `t ≤ ∞` and a map is a degree with its action on K-theory, and not for 
 - Hopkins–Smith, "Nilpotence and Stable Homotopy Theory II"
 - Lurie, "Chromatic Homotopy Theory" (lecture notes)
 -/
-
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Homotopy.StableHomotopy
-import ComputationalPaths.Path.Homotopy.GeneralizedCohomology
-import ComputationalPaths.Path.Topology.ChromaticHomotopy
-import Mathlib.Data.Matrix.Mul
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.Algebra.Field.Rat
 
 namespace ComputationalPaths
 namespace Path

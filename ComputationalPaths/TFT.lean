@@ -1,3 +1,12 @@
-/- Root import for topological field theory path modules. -/
-
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.TFT.CobordismFunctorPaths
+
+/-!
+# Topological field theory
+
+Cobordism functors.
+-/

@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.HigherHomotopy
+import ComputationalPaths.Path.Homotopy.Fibration
+import ComputationalPaths.Path.CompPath.PushoutCompPath
+import ComputationalPaths.Path.CompPath.SphereCompPath
+
+/-!
 # Suspension-Loop Space Adjunction
 
 This module defines the suspension and the loop space of a pointed type and the two
@@ -43,11 +53,6 @@ the adjunction, with naturality, for loops as propositional equalities.
   Freudenthal suspension theorem)
 - May, "A Concise Course in Algebraic Topology", Chapter 8
 -/
-
-import ComputationalPaths.Path.Homotopy.HigherHomotopy
-import ComputationalPaths.Path.Homotopy.Fibration
-import ComputationalPaths.Path.CompPath.PushoutCompPath
-import ComputationalPaths.Path.CompPath.SphereCompPath
 
 namespace ComputationalPaths
 namespace Path

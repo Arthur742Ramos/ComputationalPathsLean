@@ -1,5 +1,12 @@
 /-
-# Categorical Logic via Computational Paths — Path Infrastructure
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+
+/-!
+# Categorical Logic
 
 Subobject classifiers, the logical operations on truth values, power objects, Heyting algebras,
 Lawvere's hyperdoctrines, Kripke-Joyal forcing for closed formulas, geometric morphisms and
@@ -11,8 +18,6 @@ The definitions follow S. Mac Lane and I. Moerdijk, *Sheaves in Geometry and Log
 IV, VI and VII, and, for hyperdoctrines, F. W. Lawvere, *Adjointness in foundations* (1969).
 `CategoricalLogic/SetModel.lean` gives types and functions as a model of all of them.
 -/
-
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 namespace Path

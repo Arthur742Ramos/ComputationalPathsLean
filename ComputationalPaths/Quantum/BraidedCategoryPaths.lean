@@ -1,5 +1,15 @@
 /-
-# Quantum group paths: braided categories
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Basic
+import Mathlib.Algebra.Group.TypeTags.Basic
+import Mathlib.Data.ZMod.Basic
+
+/-!
+# Braided categories
 
 A braiding exchanges the factors of a tensor product. For objects graded by a commutative
 group with a strict tensor product, the braiding of the degrees `x` and `y` multiplies by a
@@ -18,21 +28,6 @@ variable.
 ## References
 
 - Joyal and Street, "Braided tensor categories"
--/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Basic
-import Mathlib.Algebra.Group.TypeTags.Basic
-import Mathlib.Data.ZMod.Basic
-
-/-!
-# Bicharacters as braidings of a graded strict tensor product
-
-`BraidedCategoryPathData G A` is a function `G → G → A` with the two hexagon
-equations as path fields; no category is constructed.  The file derives triviality
-against zero (`braidZeroPath`, `zeroBraidPath`), a formula for `selfBraidPath` and
-`braid_self_sq`.  `ofForm` gives examples on `ZMod n`, among them `super` and
-`anyons`, and `no_semion` rules out one value on `ZMod 2`.
 -/
 
 namespace ComputationalPaths

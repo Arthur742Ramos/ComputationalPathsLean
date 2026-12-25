@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.LoopSpaceAlgebra
+import ComputationalPaths.Path.Homotopy.SuspensionLoop
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Algebra.GroupStructures
+
+/-!
 # Iterated Loop Spaces
 
 This module formalizes iterated loop spaces Ω^n in the computational paths
@@ -24,11 +34,6 @@ version with invertible maps, and the group completion of a monoid.
 - Bourbaki, "Algebra I", Chapter I, §2.4 (the commutative case: monoid of fractions of a
   commutative monoid)
 -/
-
-import ComputationalPaths.Path.Homotopy.LoopSpaceAlgebra
-import ComputationalPaths.Path.Homotopy.SuspensionLoop
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.Algebra.GroupStructures
 
 namespace ComputationalPaths
 namespace Path
@@ -410,8 +415,6 @@ noncomputable def GroupCompletion.trivial_inv_right_path
       (GroupCompletion.trivial.completionMul y (GroupCompletion.trivial.inv y))
       GroupCompletion.trivial.completion.pt :=
   GroupCompletion.inv_right_path GroupCompletion.trivial y
-
-/-! ## Summary -/
 
 end IteratedLoopSpace
 end Homotopy

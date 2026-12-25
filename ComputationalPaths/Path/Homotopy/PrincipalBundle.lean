@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.FiberBundle
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Principal G-Bundles in the Computational Paths Framework
 
 This module formalizes principal G-bundles of sets, where the structure group G acts
@@ -40,9 +48,6 @@ right on P freely and transitively on each fiber. The key constructions:
 - Kobayashi & Nomizu, "Foundations of Differential Geometry"
 - Bleecker, "Gauge Theory and Variational Principles"
 -/
-
-import ComputationalPaths.Path.Homotopy.FiberBundle
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

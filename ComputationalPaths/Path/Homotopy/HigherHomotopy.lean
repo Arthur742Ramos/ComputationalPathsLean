@@ -1,5 +1,13 @@
 /-
-# Higher Homotopy Groups via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.OmegaGroupoid
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+
+/-!
+# Higher Homotopy Groups
 
 This module defines higher homotopy groups π_n using the computational paths framework.
 Building on the weak ω-groupoid structure, we define:
@@ -44,9 +52,6 @@ spaces use Mathlib's `HomotopyGroup`.
 - HoTT Book, Chapter 8 (Homotopy theory in HoTT)
 - Lumsdaine, "Weak ω-categories from intensional type theory" (2010)
 -/
-
-import ComputationalPaths.Path.OmegaGroupoid
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
 
 namespace ComputationalPaths
 namespace Path

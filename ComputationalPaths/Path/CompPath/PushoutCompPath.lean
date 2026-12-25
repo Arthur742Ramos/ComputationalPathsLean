@@ -1,8 +1,13 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Basic
 
-/-
+/-!
 # Pushout via computational path expressions
 
 Defines a pushout type as a quotient of `Sum A B` together with a syntax tree
@@ -257,8 +262,6 @@ noncomputable def exprClass {x y : PushoutCompPath A B C f g}
     (p : PushoutCompPathExpr A B C f g x y) : PushoutCompPathExprQuot (A := A) (B := B) (C := C)
       (f := f) (g := g) x y :=
   Quot.mk _ p
-
-/-! ## Summary -/
 
 end PushoutCompPath
 

@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import Mathlib.GroupTheory.SpecificGroups.Alternating.Centralizer
+import Mathlib.Algebra.Group.MinimalAxioms
+import Mathlib.Tactic.Group
+import ComputationalPaths.Path.Basic
+
+/-!
 # The plus construction on the fundamental group
 
 Quillen's plus construction `X ↦ X⁺` kills a perfect normal subgroup `N` of `π₁(X)`
@@ -28,11 +38,6 @@ and three laws).
 - Quillen, "Higher algebraic K-theory: I"
 - Weibel, "The K-book", Chapter IV
 -/
-
-import Mathlib.GroupTheory.SpecificGroups.Alternating.Centralizer
-import Mathlib.Algebra.Group.MinimalAxioms
-import Mathlib.Tactic.Group
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path

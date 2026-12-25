@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.HigherHomotopy
+import ComputationalPaths.Path.Homotopy.CoveringSpace
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Topology.PathConnectedness
+
+/-!
 # Fibrations and Fiber Sequences
 
 This module develops the theory of fibrations in the computational paths framework.
@@ -34,11 +44,6 @@ b exactly when it comes from the fiber over b.
 - HoTT Book, Chapter 8.3 (Fiber sequences and the long exact sequence)
 - May, "A Concise Course in Algebraic Topology"
 -/
-
-import ComputationalPaths.Path.Homotopy.HigherHomotopy
-import ComputationalPaths.Path.Homotopy.CoveringSpace
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Topology.PathConnectedness
 
 namespace ComputationalPaths
 namespace Path

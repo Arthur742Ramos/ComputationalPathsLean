@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.OmegaGroupoid
+import ComputationalPaths.Path.Homotopy.EckmannHilton
+
+/-!
 # The interchange law for 2-cells
 
 `interchange` builds the middle-four 3-cell from associativity of `vcomp` and the
@@ -8,9 +16,6 @@ parallel 2-cells.  The section "Interchange is not strict" adds what the 3-cell
 is for: its two ends apply the same whiskered steps in different orders, so they
 are different 2-cells, and they coincide when the exchanged cells are identities.
 -/
-
-import ComputationalPaths.Path.OmegaGroupoid
-import ComputationalPaths.Path.Homotopy.EckmannHilton
 
 namespace ComputationalPaths.Coherence
 

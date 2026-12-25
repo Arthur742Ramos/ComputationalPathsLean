@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.CircleCompPath
+
+/-!
 # Winding Number Properties for the Synthetic Circle Presentation
 
 This module extends `CircleCompPath` with algebraic properties of the winding
@@ -18,8 +25,6 @@ genuine `PathRwQuot` loop fiber of the one-constructor carrier.
 
 - HoTT Book, Chapter 2
 -/
-
-import ComputationalPaths.Path.CompPath.CircleCompPath
 
 namespace ComputationalPaths
 namespace Path
@@ -129,14 +134,6 @@ theorem winding_number_surjective (z : Int) :
     ∃ x : circlePiOne, windingNumber x = z := by
   refine ⟨circleDecode z, ?_⟩
   simpa [windingNumber] using (circlePiOneEncode_circleDecode z)
-
-/-! ## Summary -/
-
-/-!
-We define expression multiplication on the synthetic circle quotient, prove
-the winding number is additive and a homomorphism, and record explicit
-injectivity, surjectivity, and the constant-expression value.
--/
 
 end CompPath
 end Path

@@ -1,5 +1,12 @@
 /-
-# Spectral sequence pages with computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Spectral sequence pages
 
 This module packages transition maps `E_{r+1} → E_r` between pages, with explicit
 `Path.Step` witnesses and derived `RwEq` lemmas. The type of a term doesn't depend on the
@@ -13,20 +20,6 @@ page, and no field says that a page is the cohomology of the previous one. For t
   steps, where the second one starts `m` pages later
 - `affinePages`: an example on the integers
 - `affinePages_order`: in this example the order of two transitions matters
--/
-
-import ComputationalPaths.Path.Rewrite.RwEq
-
-/-!
-# Towers of pages
-
-`Pages` is a type for each bidegree with transition maps indexed by the page number. There
-are no differentials, and pages are not related by cohomology.
-
-* `Pages.iterShift`, `iterShiftPath`: the `n`-step transition and its composition law.
-* `trivialPages`, `affinePages`: instances, the second on the integers.
-* `affinePages_order`: there the two transitions do not compose in the other order.
-* The `RwEq` lemmas are general groupoid laws of paths.
 -/
 
 namespace ComputationalPaths

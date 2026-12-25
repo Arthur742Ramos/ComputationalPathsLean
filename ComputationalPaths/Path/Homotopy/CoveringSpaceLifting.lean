@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.CoveringSpace
+import ComputationalPaths.Path.Homotopy.CoveringPathLifting
+
+/-!
 # Derived Path Lifting Laws for Covering Spaces
 
 This module records additional lemmas about path lifting and transport
@@ -13,9 +21,6 @@ in covering spaces, phrased in the computational paths framework.
 
 - HoTT Book, Chapter 8.4
 -/
-
-import ComputationalPaths.Path.Homotopy.CoveringSpace
-import ComputationalPaths.Path.Homotopy.CoveringPathLifting
 
 namespace ComputationalPaths
 namespace Path

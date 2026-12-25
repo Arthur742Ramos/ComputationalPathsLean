@@ -1,20 +1,24 @@
 /-
-# Intuitionistic Logic via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Rewrite.Step
+
+/-!
+# Intuitionistic Logic
 
 Heyting algebras with domain-specific `HeytingStep` rewrites,
 Kripke semantics for IPC, forcing monotonicity, all IPC axioms.
 In every Heyting algebra, a triple negation equals a single one
 (`heyting_triple_neg`).
-**Zero** `Path.mk [Step.mk _ _ h] h`.
 
 ## References
 
 - Troelstra & van Dalen, "Constructivism in Mathematics"
 - Fitting, "Intuitionistic Logic, Model Theory and Forcing"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.Step
 
 namespace ComputationalPaths
 namespace Path

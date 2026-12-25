@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.Confluence
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Constructive Confluence via Prop-Level Proofs
 
 This module packages the Prop-level local confluence interface used by the
@@ -27,9 +35,6 @@ rewrite system and supplies supporting lemmas.
 - `HasLocalConfluenceProp` and `local_confluence_prop`
 - Prop-level lifting lemmas for `trans`/`symm`
 -/
-
-import ComputationalPaths.Path.Rewrite.Confluence
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

@@ -1,3 +1,12 @@
-/- Root module for ComputationalPaths.Equivalence -/
-
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
+
+/-!
+# Equivalences
+
+Entry point for `SimpleEquiv`, the equivalences used by the rewrite quotients.
+-/

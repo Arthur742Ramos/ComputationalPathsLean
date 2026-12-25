@@ -1,5 +1,18 @@
 /-
-# Arithmetic geometry paths: Galois representations
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Data.ZMod.Units
+import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+
+/-!
+# Galois representations
 
 Representations of a group on a set, with Frobenius elements for the primes. The
 examples are cyclotomic: the Galois group of the field of `N`-th roots of unity
@@ -19,14 +32,6 @@ class of `p`.
 
 - Serre, "Abelian l-Adic Representations and Elliptic Curves"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.Data.ZMod.Units
-import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Arithmetic

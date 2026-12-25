@@ -1,5 +1,17 @@
 /-
-# String Topology via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Conj
+import Mathlib.Algebra.Polynomial.Derivative
+import Mathlib.GroupTheory.Perm.Basic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+
+/-!
+# String Topology
 
 This module formalizes string topology using the computational paths framework.
 We define free loops as cyclic words in a group, the BV algebra of a circle and
@@ -32,13 +44,6 @@ String topology studies algebraic structures on H_*(LM):
 - Goldman, "Invariant functions on Lie groups and Hamiltonian flows of surface group
   representations"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Conj
-import Mathlib.Algebra.Polynomial.Derivative
-import Mathlib.GroupTheory.Perm.Basic
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

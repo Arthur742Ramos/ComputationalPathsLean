@@ -1,5 +1,12 @@
 /-
-# Polynomial Operations as Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
+# Polynomial Operations
 
 Polynomials over the integers as lists of coefficients, constant term first,
 with addition, negation, scaling, multiplication and evaluation.
@@ -11,8 +18,6 @@ with addition, negation, scaling, multiplication and evaluation.
 Lists that differ by zeros at the end are different here, although they give the
 same polynomial.  `polyDeg` is the length of the list, not the degree.
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths.Path.Algebra.PolynomialPaths
 

@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TypeTheory.RawSemantics
+import ComputationalPaths.Path.TypeTheory.MetadataRepair
+
+/-!
 # Derivation erasure for quotient traces
 
 The scoped calculus advertises its traces as *unlabelled*: a source
@@ -29,9 +37,6 @@ does retain the arrangement of steps -- the theorem is about labels, not about
 collapsing structure.  And the trace fiber over the quotient is computed
 exactly: it is a list of quotient classes, nothing more.
 -/
-
-import ComputationalPaths.Path.TypeTheory.RawSemantics
-import ComputationalPaths.Path.TypeTheory.MetadataRepair
 
 namespace ComputationalPaths
 namespace Path

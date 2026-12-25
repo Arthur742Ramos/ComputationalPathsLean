@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Equality refinements, metadata fibers, and based elimination
 
 This module isolates the abstract obstruction behind trace-sensitive path
@@ -12,10 +21,6 @@ by `Path`, and with a subtype enforcing composability.  Empty and singleton
 reflexive traces remain distinct in both cases.  Thus the obstruction is
 visible noncanonical metadata, not failure of composability.
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

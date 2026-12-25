@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Polynomial.Derivative
+
+/-!
 # Differential rings
 
 A differential ring is a commutative ring with a derivation `D`: an additive map
@@ -13,9 +21,6 @@ with `D (x * y) = D x * y + x * D y`.
 - Example: integer polynomials with the formal derivative, where `X` is not a
   constant.
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Polynomial.Derivative
 
 namespace ComputationalPaths.Path.Algebra.DifferentialAlgebraPaths
 

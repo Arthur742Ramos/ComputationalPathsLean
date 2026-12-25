@@ -1,4 +1,14 @@
-/- 
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.ProductSigmaDerived
+
+/-!
 # Path Characterization for Pullbacks
 
 This module defines pullbacks using computational paths and describes the
@@ -16,11 +26,6 @@ captured by a base path in the product together with a compatible path in `C`.
 
 - HoTT Book, Chapter 2 (pullbacks and Sigma types).
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.ProductSigmaDerived
 
 namespace ComputationalPaths
 namespace Path

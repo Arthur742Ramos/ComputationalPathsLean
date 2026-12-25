@@ -1,25 +1,8 @@
 /-
-# p-adic geometry paths: p-divisible groups
-
-In a `p`-divisible group every point is `p` times another one. The data here are a choice of
-such points: for each `x` a tower with `p t₍ₙ₊₁₎ = tₙ` that starts at `x`. The example are the
-rational numbers; modulo the integers they contain the group `ℚₚ/ℤₚ` as the fractions
-`k / pⁿ`.
-
-## Key Results
-
-- `towerPowPath`: `pⁿ` times the point `tₙ` is `x`
-- `no_data_int`: the integers aren't `p`-divisible for `p ≥ 2`
-- `no_data_torsion`: a group in which `pⁿ` is zero isn't either, unless it is trivial
-- `rational`: the example
-- `torsion_iff` and `fraction_eq_iff`: the points of order dividing `pⁿ` in the rational
-  numbers modulo the integers are the fractions `k / pⁿ` with `k` modulo `pⁿ`
-
-## References
-
-- Tate, "p-divisible groups"
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.Field.Rat
 import Mathlib.Algebra.Module.Basic
@@ -42,6 +25,10 @@ not Tate's p-divisible group of finite group schemes.
 - `no_data_int` and `no_data_torsion` rule out examples; `rational` is an example.
 - `torsion_iff` and `fraction_eq_iff` describe, inside `ℚ`, the fractions `k / pⁿ` and
   when two of them differ by an integer. No quotient `ℚ/ℤ` is constructed.
+
+## References
+
+- Tate, "p-divisible groups"
 -/
 
 namespace ComputationalPaths

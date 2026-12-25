@@ -1,4 +1,19 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Algebra.SteenrodOperations
+import Mathlib.Algebra.Polynomial.Basic
+import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.Algebra.Polynomial.Eval.Coeff
+import Mathlib.Algebra.Polynomial.Eval.Defs
+import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.Ring
+
+/-!
 # The Steenrod Algebra
 
 This module formalizes parts of the Steenrod algebra A₂ in the computational paths
@@ -41,16 +56,6 @@ projective space, where `Sq^k xⁿ = C(n, k) x^{n+k}`.
 - Milnor, "The Steenrod algebra and its dual"
 - May, "A General Algebraic Approach to Steenrod Operations"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.SteenrodOperations
-import Mathlib.Algebra.Polynomial.Basic
-import Mathlib.Algebra.Polynomial.Coeff
-import Mathlib.Algebra.Polynomial.Eval.Coeff
-import Mathlib.Algebra.Polynomial.Eval.Defs
-import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

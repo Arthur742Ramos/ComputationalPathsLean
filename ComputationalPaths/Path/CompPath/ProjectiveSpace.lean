@@ -1,5 +1,16 @@
 /-
-# Projective spaces via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.CompPath.CircleCompPath
+import ComputationalPaths.Path.CompPath.PushoutCompPath
+import ComputationalPaths.Path.Homotopy.Sets
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+
+/-!
+# Projective spaces
 
 Lightweight presentation models for real and complex projective spaces.
 The RP^1 branch reuses the computational circle's synthetic winding quotient;
@@ -13,12 +24,6 @@ topological equivalences from the carriers.
 - `realProjective2CompPathPiOneEquivZ2`: pi_1(RP^2) ~= Z2.
 - `complexProjectivePiOneEquivUnit`: pi_1(CP^n) ~= 1.
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.CompPath.CircleCompPath
-import ComputationalPaths.Path.CompPath.PushoutCompPath
-import ComputationalPaths.Path.Homotopy.Sets
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
 
 namespace ComputationalPaths
 namespace Path
@@ -243,8 +248,6 @@ noncomputable def complexProjectivePiOneEquivUnit (n : Nat) :
     intro u
     cases u
     rfl
-
-/-! ## Summary -/
 
 end CompPath
 end Path

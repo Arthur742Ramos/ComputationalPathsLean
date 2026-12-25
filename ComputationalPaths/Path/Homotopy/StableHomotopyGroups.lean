@@ -1,4 +1,19 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.StableHomotopy
+import ComputationalPaths.Path.Homotopy.AdamsSpectralSequence
+import ComputationalPaths.Path.Homotopy.ChromaticHomotopy
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Data.ZMod.Basic
+import Mathlib.GroupTheory.QuotientGroup.Basic
+import Mathlib.Data.Rat.Cast.Order
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
+
+/-!
 # Stable Homotopy Groups: image of J and chromatic height 1
 
 The image of J in the stable stems, the Adams e-invariant on it, the stems of the alpha and beta
@@ -28,16 +43,6 @@ e-invariant is a homomorphism to `ℚ/ℤ`, defined by its values on generators.
 - Mahowald, "The image of J in the EHP sequence"
 - Ravenel, "Localization with respect to certain periodic homology theories"
 -/
-
-import ComputationalPaths.Path.Homotopy.StableHomotopy
-import ComputationalPaths.Path.Homotopy.AdamsSpectralSequence
-import ComputationalPaths.Path.Homotopy.ChromaticHomotopy
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Data.ZMod.Basic
-import Mathlib.GroupTheory.QuotientGroup.Basic
-import Mathlib.Data.Rat.Cast.Order
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path
@@ -694,12 +699,6 @@ noncomputable def alphaBetaStemCertificate (p k : Nat) (hp : 2 ≤ p) (hk : 0 < 
   interleavePath := alpha_beta_interleave_path p k hp hk
   alphaPath := alphaFamily_elem_path k
   betaPath := betaFamily_elem_path p k
-
-/-! ## Summary -/
-
--- This module records the image of J in each stem, computes its order and the values of the
--- Adams e-invariant on it, and records the stems of the alpha and beta families and the shape of
--- a height-1 chromatic spectral sequence.
 
 end StableHomotopyGroups
 end Homotopy

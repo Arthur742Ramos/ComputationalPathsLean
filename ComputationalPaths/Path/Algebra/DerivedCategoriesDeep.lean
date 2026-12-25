@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Topology.LawCertificates
+import ComputationalPaths.Path.Algebra.GroupComplex
+import Mathlib.Algebra.Polynomial.Derivative
+import Mathlib.Tactic.Abel
+
+/-!
 # Integer tables shaped like chain complexes
 
 This file is about a small model. An `IntegerTableComplex` has `ℤ` in every degree, additive
@@ -34,13 +46,6 @@ The library has no perverse sheaves, and no derived category as a localization.
 
 - Weibel, "An Introduction to Homological Algebra", Sections 1.1, 1.5 and 10.4
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.LawCertificates
-import ComputationalPaths.Path.Algebra.GroupComplex
-import Mathlib.Algebra.Polynomial.Derivative
-import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
 namespace Path

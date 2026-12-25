@@ -1,5 +1,15 @@
 /-
-# Stable homotopy theory with computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.Quot
+import Mathlib.Logic.Function.Basic
+import Mathlib.Logic.IsEmpty.Defs
+
+/-!
+# Stable homotopy theory
 
 Spectra are sequences of pointed types with structure maps from each level to the next. Two points
 of level 0 are stably joined if some iterate of the structure maps takes them to the ends of a
@@ -24,11 +34,6 @@ paths, so `StableHomotopyGroup` is a type of raw loops at some stage. It is not 
 not the stable homotopy group of a space: the levels are Lean types, whose loops up to rewriting
 are trivial.
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.Quot
-import Mathlib.Logic.Function.Basic
-import Mathlib.Logic.IsEmpty.Defs
 
 namespace ComputationalPaths
 namespace Path

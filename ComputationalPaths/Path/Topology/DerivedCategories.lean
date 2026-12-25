@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.Step
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Homotopy.StableCategory
+import ComputationalPaths.Path.Homotopy.GradedVectorSpaces
+
+/-!
 # Quasi-isomorphisms, localization, triangulations and t-structures
 
 The notions that go into the derived category of an abelian category, with some of the equations
@@ -36,12 +47,6 @@ property of a derived functor.
 - Beilinson–Bernstein–Deligne, *Faisceaux pervers*
 - Lurie, *Higher Algebra*, 1.2.1
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.Step
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Homotopy.StableCategory
-import ComputationalPaths.Path.Homotopy.GradedVectorSpaces
 
 namespace ComputationalPaths
 namespace Path

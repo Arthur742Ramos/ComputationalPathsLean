@@ -1,5 +1,15 @@
 /-
-# Kac-Moody Lie algebra path infrastructure
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Lie.OfAssociative
+import Mathlib.Data.Matrix.Basic
+import Mathlib.Data.Matrix.Mul
+
+/-!
+# Kac-Moody Lie algebras
 
 Generators `eᵢ`, `fᵢ` and `hᵢ` of a Kac-Moody algebra in a Lie ring, with a generalized
 Cartan matrix of integers `aᵢⱼ`: `aᵢᵢ = 2`, `aᵢⱼ ≤ 0` for `i ≠ j`, and `aᵢⱼ = 0` implies
@@ -24,11 +34,6 @@ The examples are matrices of size 3.
 
 - Kac, "Infinite Dimensional Lie Algebras", Chapter 1
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Lie.OfAssociative
-import Mathlib.Data.Matrix.Basic
-import Mathlib.Data.Matrix.Mul
 
 namespace ComputationalPaths
 namespace KacMoody

@@ -1,4 +1,19 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.CoveringSpace
+import ComputationalPaths.Path.Homotopy.Fibration
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Homotopy.LoopIteration
+import ComputationalPaths.Path.Homotopy.IntArith
+import ComputationalPaths.Path.Homotopy.LoopGroupAlgebra
+import ComputationalPaths.Path.Algebra.GroupStructures
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Covering and Fibration Algebra
 
 This module develops algebraic lemmas for covering spaces and fibrations in the
@@ -13,21 +28,17 @@ identities with the connecting map from fibration theory.
 - `connectingMapPi1_comp`: connecting map respects loop composition
 - Compatibility between connecting maps and fiber actions
 
+## Scope
+
+Here `π₁(A, a)` consists of raw paths up to `RwEq`, and `RwEq` relates any two raw paths with the
+same endpoints (`rweqAny`).  So this group has one element for every type (`PiOne.eq_id`).
+Nontrivial fundamental groups come from presentations: see `PresentedFundamentalGroup.lean`.
+
 ## References
 
 - HoTT Book, Chapter 8
 - Brown, "Topology and Groupoids"
 -/
-
-import ComputationalPaths.Path.Homotopy.CoveringSpace
-import ComputationalPaths.Path.Homotopy.Fibration
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Homotopy.LoopIteration
-import ComputationalPaths.Path.Homotopy.IntArith
-import ComputationalPaths.Path.Homotopy.LoopGroupAlgebra
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

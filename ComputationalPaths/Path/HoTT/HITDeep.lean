@@ -1,5 +1,14 @@
 /-
-# Deep Higher Inductive Types via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.HoTT.PushoutPaths
+import ComputationalPaths.Path.Logic.HomotopyTypeTheory
+
+/-!
+# Higher inductive types as quotients
 
 Facts about the circle, interval, suspension, propositional truncation, set truncation,
 pushouts and quotients, all built with `Quot`.  These types have no higher paths, so several
@@ -8,10 +17,6 @@ propositional truncation has at most one element (`proptrunc_isProp`).  Every ty
 so the set truncation `STrunc A` is a copy of `A` (`strunc_mk_bijective`); it has the
 universal property of the set truncation (`strunc_setTruncation`).
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.HoTT.PushoutPaths
-import ComputationalPaths.Path.Logic.HomotopyTypeTheory
 
 namespace ComputationalPaths
 namespace Path

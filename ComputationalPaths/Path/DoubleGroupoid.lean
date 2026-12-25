@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Bicategory
+import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
 # Double groupoids of computational paths
 
 In a double groupoid (Ehresmann; Brown and Spencer) there are two groupoids on the same
@@ -23,10 +32,6 @@ not a double groupoid.
 - Brown and Spencer, "Double groupoids and crossed modules"
 - Leinster, "Higher Operads, Higher Categories"
 -/
-
-import ComputationalPaths.Path.Bicategory
-import ComputationalPaths.Path.Rewrite.Quot
-import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path

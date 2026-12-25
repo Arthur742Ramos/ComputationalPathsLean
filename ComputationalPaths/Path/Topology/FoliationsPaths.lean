@@ -1,5 +1,18 @@
 /-
-# Foliations via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.GroupTheory.Perm.Cycle.Basic
+import Mathlib.Data.Int.ModEq
+import Mathlib.Topology.Homeomorph.Lemmas
+import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
+# Foliations
 
 This module formalizes foliation theory using the computational paths
 framework. We define foliations by their leaf relation, leaf spaces, the
@@ -38,14 +51,6 @@ dimensions are given as numbers.  Only `NovikovCompactLeaf` has a topology.
 - Camacho-Neto, "Geometric Theory of Foliations"
 - Tamura, "Topology of Foliations: An Introduction"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.GroupTheory.Perm.Cycle.Basic
-import Mathlib.Data.Int.ModEq
-import Mathlib.Topology.Homeomorph.Lemmas
-import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

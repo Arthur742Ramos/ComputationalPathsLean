@@ -1,5 +1,18 @@
 /-
-# Deformation Quantization via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.MvPolynomial.PDeriv
+import Mathlib.Algebra.Polynomial.Derivative
+import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.RingTheory.Derivation.Basic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+
+/-!
+# Deformation Quantization
 
 This module formalizes the first order of deformation quantization in the
 computational paths framework: star products modulo ℏ², the Poisson bracket of a
@@ -36,14 +49,6 @@ a Poisson manifold by a non-commutative associative algebra (star product):
 - Bayen–Flato–Fronsdal–Lichnerowicz–Sternheimer, "Deformation theory and quantization"
 - Cattaneo–Felder, "A path integral approach to the Kontsevich quantization formula"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.MvPolynomial.PDeriv
-import Mathlib.Algebra.Polynomial.Derivative
-import Mathlib.LinearAlgebra.Matrix.Trace
-import Mathlib.RingTheory.Derivation.Basic
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

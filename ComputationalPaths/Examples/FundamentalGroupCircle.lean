@@ -1,4 +1,18 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.CompPath.CircleCompPath
+import ComputationalPaths.Path.CompPath.WindingNumberProperties
+import ComputationalPaths.Path.CompPath.CircleStep
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+
+/-!
 # Synthetic circle winding quotient with explicit raw-path traces
 
 This module proves that the synthetic circle expression quotient is `ℤ` and
@@ -14,14 +28,6 @@ contractible, while the synthetic winding quotient is not.
 - Group laws derived from path-level witnesses, not integer arithmetic
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.CompPath.CircleCompPath
-import ComputationalPaths.Path.CompPath.WindingNumberProperties
-import ComputationalPaths.Path.CompPath.CircleStep
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
 set_option maxHeartbeats 4000000
 
 namespace ComputationalPaths

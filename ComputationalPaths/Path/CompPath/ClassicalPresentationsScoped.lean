@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.KleinBottle
+import ComputationalPaths.Path.CompPath.LensSpace
+import ComputationalPaths.Path.CompPath.ProjectiveSpace
+import ComputationalPaths.Path.Rewrite.ScopedCompletion
+
+/-!
 # Scoped completions for classical loop presentations
 
 This module equips the Klein-bottle and real-projective-plane expression
@@ -10,11 +20,6 @@ with the global path-rewrite relation.  They are non-collapsing computational
 rewrite quotients with explicit soundness and completeness supplied by the
 generic completion theorem.
 -/
-
-import ComputationalPaths.Path.CompPath.KleinBottle
-import ComputationalPaths.Path.CompPath.LensSpace
-import ComputationalPaths.Path.CompPath.ProjectiveSpace
-import ComputationalPaths.Path.Rewrite.ScopedCompletion
 
 namespace ComputationalPaths
 namespace Path

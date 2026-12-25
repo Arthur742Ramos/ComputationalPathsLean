@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Homotopy.TopologicalSimplexCoordinates
+import Mathlib.AlgebraicTopology.FundamentalGroupoid.Basic
+import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
+import Mathlib.AlgebraicTopology.SingularSet
+
+/-!
 # Topological realization of nerve edges
 
 This module constructs the canonical functor
@@ -21,23 +33,6 @@ theorem; essential surjectivity is proved below.
 
 - Gabriel--Zisman, *Calculus of Fractions and Homotopy Theory*
 - May, *Simplicial Objects in Algebraic Topology*, Section 16
--/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Homotopy.TopologicalSimplexCoordinates
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.Basic
-import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
-import Mathlib.AlgebraicTopology.SingularSet
-
-/-!
-# The fundamental groupoid of a realized nerve
-
-For a small category `C`, `nerveRealizationFunctor` sends an object to its realized
-vertex and a morphism to the homotopy class of its realized edge (`nerveEdge`).
-Composition is preserved by `nerveEdge_comp_homotopy`, from the convexity of the
-topological simplex.  `nerveRealizationFunctor_essSurj` shows essential
-surjectivity.  Fullness and faithfulness are not proved here.
 -/
 
 open CategoryTheory Simplicial Opposite

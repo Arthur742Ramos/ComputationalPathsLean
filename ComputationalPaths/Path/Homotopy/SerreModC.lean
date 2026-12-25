@@ -1,4 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import Mathlib.Algebra.Ring.Parity
+import Mathlib.Topology.Category.TopCat.Sphere
+import ComputationalPaths.Path.Homotopy.HurewiczTheorem
+import ComputationalPaths.Path.Homotopy.WhiteheadTheorem
+import ComputationalPaths.Path.Homotopy.HoTT
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.GroupTheory.QuotientGroup.Defs
+
+/-!
 # Serre Mod C Theory
 
 This module defines classes of types that are closed under the operations of a Serre class, and maps
@@ -27,15 +40,6 @@ homology groups of spaces.  `ModCHurewiczData` contains the C-isomorphism as inp
 
 Serre's theorem that `π_n(S^k)` is finite for odd `k` and `n ≠ k` is not proved.
 -/
-
-import Mathlib.Algebra.Ring.Parity
-import Mathlib.Topology.Category.TopCat.Sphere
--- import ComputationalPaths.Path.Homotopy.HigherHomotopyGroups  -- DISABLED: universe level mismatch
-import ComputationalPaths.Path.Homotopy.HurewiczTheorem
-import ComputationalPaths.Path.Homotopy.WhiteheadTheorem
-import ComputationalPaths.Path.Homotopy.HoTT
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.GroupTheory.QuotientGroup.Defs
 
 namespace HurewiczTheorem
 

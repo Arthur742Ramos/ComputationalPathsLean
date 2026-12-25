@@ -1,5 +1,14 @@
-/- 
-# Motivic cohomology paths: cycle maps
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.MotivicCohomology.MotivicComplexPaths
+import Mathlib.Algebra.Group.Int.Even
+import Mathlib.Data.ZMod.Basic
+
+/-!
+# Cycle maps
 
 This module records the form that a cycle class map has: a map of complexes from a motivic
 complex to a complex of abelian groups. In each degree it is a homomorphism, the target
@@ -16,10 +25,6 @@ of the data.
 - `square_not_cycleClass`: the squares commute with the differential and keep zero, but they
   aren't additive
 -/
-
-import ComputationalPaths.MotivicCohomology.MotivicComplexPaths
-import Mathlib.Algebra.Group.Int.Even
-import Mathlib.Data.ZMod.Basic
 
 namespace ComputationalPaths
 namespace MotivicCohomology

@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Homological.ChainComplexes
+import ComputationalPaths.Path.Algebra.GroupComplex
+
+/-!
 # Grothendieck duality for complexes of abelian groups
 
 The first part is about chain complexes in the degrees `n ≥ 0`: chain maps, homotopies, mapping
@@ -27,9 +36,6 @@ particular no `SerreDualityData` is constructed from a variety.
 - Hartshorne, "Residues and Duality"
 - Weibel, "An Introduction to Homological Algebra", Chapters 1 and 10
 -/
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Homological.ChainComplexes
-import ComputationalPaths.Path.Algebra.GroupComplex
 
 namespace ComputationalPaths.GrothendieckDuality
 universe u

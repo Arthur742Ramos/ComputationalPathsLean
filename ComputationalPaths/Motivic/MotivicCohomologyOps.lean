@@ -1,4 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Field.Rat
+import Mathlib.Algebra.Order.Ring.Rat
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Algebra.Ring.Int.Units
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
+
+/-!
 # Operations in motivic cohomology
 
 Three algebraic structures of motivic cohomology in low degrees, with examples.
@@ -25,14 +38,6 @@ describes the first Chern class of a tensor product.
 - Milnor, "Algebraic K-theory and quadratic forms"
 - Morel, "A¹-Algebraic Topology over a Field"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Field.Rat
-import Mathlib.Algebra.Order.Ring.Rat
-import Mathlib.Algebra.Order.Ring.Int
-import Mathlib.Algebra.Ring.Int.Units
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace MotivicOps

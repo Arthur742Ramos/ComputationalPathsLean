@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.OmegaGroupoid
+
+/-!
 # Analysis: `to_canonical` and `step_to_canonical`
 
 This module documents the analysis of the `to_canonical` assumption and its relationship
@@ -62,8 +69,6 @@ The previous analysis showing that `to_canonical` could be reduced to
 `step_to_canonical` (one assumption per Step constructor) is no longer applicable
 without `Step.canon`.
 -/
-
-import ComputationalPaths.Path.OmegaGroupoid
 
 namespace ComputationalPaths
 namespace Path

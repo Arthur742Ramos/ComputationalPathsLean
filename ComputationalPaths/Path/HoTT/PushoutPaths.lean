@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+
+/-!
 # Higher inductive types: pushouts, coequalizers, suspensions
 
 This module develops higher inductive type constructions using computational
@@ -12,9 +20,6 @@ components of the homotopy pushout.  The suspension of an inhabited type has one
 circle and of pushouts are treated with presentations instead, in
 `CompPath/CirclePresented.lean` and `CompPath/PresentedSeifertVanKampen.lean`.
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
 
 namespace ComputationalPaths
 namespace Path

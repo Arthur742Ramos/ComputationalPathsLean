@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # First-Order Term Rewriting
 
 First-order term rewriting systems over terms built from variables, constants and
@@ -23,8 +30,6 @@ finds them by unification.
 
 - Baader & Nipkow, "Term Rewriting and All That" (1998)
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths.Path.Rewrite.TermRewriting
 

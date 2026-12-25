@@ -1,25 +1,28 @@
 /-
-  ComputationalPaths / Path / Algebra / DerivativesDeep.lean
-
-  Derivatives of data types and zippers.
-
-  Codes for polynomial type functors in one variable (sums, products and
-  composites) have a formal derivative, the type of one-hole contexts.  Read as
-  a polynomial with natural number coefficients, the derivative of a code is the
-  derivative of its polynomial, and the simplification steps keep the
-  polynomial.  Zippers on binary trees are navigation in one-hole contexts, and
-  one-hole contexts of lists are lists with a chosen position.
-
-  Recursive types are not among the codes, and McBride's dissection is not
-  treated.
-
-  Main results: `toPoly_deriv`, `DPath.toPoly_eq`, `NavPath.plug_eq`,
-  `applyNavs_plug`, `ListOneHole.equivPosition`.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import Mathlib.Algebra.Polynomial.Derivative
+
+/-!
+# Derivatives of data types and zippers
+
+Codes for polynomial type functors in one variable (sums, products and
+composites) have a formal derivative, the type of one-hole contexts.  Read as
+a polynomial with natural number coefficients, the derivative of a code is the
+derivative of its polynomial, and the simplification steps keep the
+polynomial.  Zippers on binary trees are navigation in one-hole contexts, and
+one-hole contexts of lists are lists with a chosen position.
+
+Recursive types are not among the codes, and McBride's dissection is not
+treated.
+
+Main results: `toPoly_deriv`, `DPath.toPoly_eq`, `NavPath.plug_eq`,
+`applyNavs_plug`, `ListOneHole.equivPosition`.
+-/
 
 namespace DerivDeep
 

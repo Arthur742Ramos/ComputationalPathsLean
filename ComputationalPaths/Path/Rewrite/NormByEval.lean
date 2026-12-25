@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.GroupoidConfluence
+import ComputationalPaths.Path.Rewrite.WordProblem
+
+/-!
 # Normalization by Evaluation for the Groupoid TRS
 
 This module implements **Normalization by Evaluation (NbE)** as an alternative
@@ -32,9 +40,6 @@ Running time is not formalized.  `rwInv` appends at the end of a list for each l
 - Abel, "Normalization by Evaluation: Dependent Types and Impredicativity" (2013)
 - Altenkirch, Hofmann & Streicher, "Categorical reconstruction of NbE" (1995)
 -/
-
-import ComputationalPaths.Path.Rewrite.GroupoidConfluence
-import ComputationalPaths.Path.Rewrite.WordProblem
 
 namespace ComputationalPaths.Path.Rewrite.NormByEval
 

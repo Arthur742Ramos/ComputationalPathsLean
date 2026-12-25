@@ -1,4 +1,18 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.CircleCompPath
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Homotopy.Fibration
+import ComputationalPaths.Path.Homotopy.LoopGroupAlgebra
+import ComputationalPaths.Path.Algebra.GroupActionOps
+import ComputationalPaths.Path.EquivariantPaths
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Free Loop Spaces
 
 This module formalizes the free loop space LX, modeled as the mapping space
@@ -15,20 +29,17 @@ evaluation fibration and relate free loops to conjugacy classes in PiOne.
 - `freeLoopMap`, `freeLoopMap_id`, `freeLoopMap_comp`: `X ↦ LX` is a functor
 - `freeLoopFiberSeq_functorial`: a map `X → Y` induces a map of evaluation fibrations
 
+## Scope
+
+Here `π₁(X, x)` consists of raw paths up to `RwEq`, and `RwEq` relates any two raw paths with the
+same endpoints (`rweqAny`).  So this group has one element for every type (`PiOne.eq_id`).
+Nontrivial fundamental groups come from presentations: see `PresentedFundamentalGroup.lean`.
+
 ## References
 
 - HoTT Book, Chapter 2 (loop spaces and conjugation)
 - May, "A Concise Course in Algebraic Topology", Chapter 8
 -/
-
-import ComputationalPaths.Path.CompPath.CircleCompPath
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Homotopy.Fibration
-import ComputationalPaths.Path.Homotopy.LoopGroupAlgebra
-import ComputationalPaths.Path.Algebra.GroupActionOps
-import ComputationalPaths.Path.EquivariantPaths
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

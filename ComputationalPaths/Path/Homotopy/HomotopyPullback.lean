@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.PullbackPaths
+import ComputationalPaths.Path.Homotopy.HoTT
+
+/-!
 # Homotopy Properties of Pullback Squares
 
 This module defines homotopy pullback squares by comparison with the computational
@@ -21,9 +29,6 @@ pullback `CompPath.Pullback`, whose points are pairs `(x, y)` with a path from `
 
 - HoTT Book, Chapter 2 (pullbacks and homotopies).
 -/
-
-import ComputationalPaths.Path.CompPath.PullbackPaths
-import ComputationalPaths.Path.Homotopy.HoTT
 
 namespace ComputationalPaths
 namespace Path

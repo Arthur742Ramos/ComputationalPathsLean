@@ -1,5 +1,17 @@
 /-
-# Cobordism Theory via Computational Paths (Deep)
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Homotopy.CobordismTheory
+import ComputationalPaths.Path.Topology.CobordismRing
+import Mathlib.LinearAlgebra.TensorProduct.Basic
+import Mathlib.RingTheory.Ideal.Quotient.Operations
+
+/-!
+# Cobordism Theory
 
 Cobordism rings of a class of manifolds, the collapse map of the Pontryagin-Thom
 construction, formal group laws, the Lazard ring and Landweber's criterion.
@@ -35,13 +47,6 @@ docstrings of the results that carry these names say which part is.
 - Ravenel, "Complex Cobordism and Stable Homotopy Groups of Spheres"
 - Landweber, "Homological properties of comodules over MU_*(MU) and BP_*(BP)"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Homotopy.CobordismTheory
-import ComputationalPaths.Path.Topology.CobordismRing
-import Mathlib.LinearAlgebra.TensorProduct.Basic
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 namespace ComputationalPaths
 namespace Path

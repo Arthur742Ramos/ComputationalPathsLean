@@ -1,5 +1,20 @@
 /-
-# Path-Level Homological Algebra
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.HomotopyBases
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+import Mathlib.GroupTheory.FreeAbelianGroup
+import Mathlib.Tactic.Abel
+
+/-!
+# Homological algebra with paths
 
 This module deepens the algebraic interface around computational paths by
 organizing:
@@ -25,17 +40,8 @@ A path contains an equality of its ends, so the spaces here are discrete: every 
 for a discrete space.  That is why `h1EquivPi1` holds without passing to the abelianization.
 
 Near the end the file records that the rules and the listed critical pairs are finitely
-many. -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.HomotopyBases
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Rewrite.Quot
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.TraceCollapse
-import Mathlib.GroupTheory.FreeAbelianGroup
-import Mathlib.Tactic.Abel
+many.
+-/
 
 namespace ComputationalPaths.Path.Algebra
 

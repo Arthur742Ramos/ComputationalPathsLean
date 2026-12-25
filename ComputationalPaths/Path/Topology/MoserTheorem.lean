@@ -1,5 +1,19 @@
 /-
-# Moser's Theorem and Applications via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Algebra.Module.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+
+/-!
+# Moser's Theorem and Applications
 
 This module formalizes Moser's theorem and its applications using the
 computational paths framework, in discrete and linear models. We define volume
@@ -33,15 +47,6 @@ Moser's trick is a fundamental technique in symplectic geometry:
 - McDuff-Salamon, "Introduction to Symplectic Topology", Chapter 3
 - Cannas da Silva, "Lectures on Symplectic Geometry", Chapter 7
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.Group.Hom.Basic
-import Mathlib.Algebra.Module.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

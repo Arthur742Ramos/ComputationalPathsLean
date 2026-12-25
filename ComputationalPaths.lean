@@ -1,5 +1,8 @@
--- This module serves as the root of the ComputationalPaths library.
--- Import modules here that should be built as part of the library.
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Basic
 import ComputationalPaths.Path
 import ComputationalPaths.MainResults
@@ -86,7 +89,6 @@ import ComputationalPaths.Path.Topology.RoseFundamentalGroup
 import ComputationalPaths.Path.Topology.RoseBasedTopology
 import ComputationalPaths.Path.OmegaGroupoidCompPaths
 import ComputationalPaths.Path.Rewriting
--- Auto-wired subdirectory root modules
 import ComputationalPaths.AlgebraicGeometry
 import ComputationalPaths.Arithmetic
 import ComputationalPaths.Birational
@@ -133,6 +135,12 @@ import ComputationalPaths.Topos
 import ComputationalPaths.Tropical
 import ComputationalPaths.TropicalGeometry
 import ComputationalPaths.VertexAlgebra
--- Auto-wired orphan parent modules
 import ComputationalPaths.Path.Computation
 import ComputationalPaths.Path.Logic
+
+/-!
+# Computational paths in Lean
+
+The root of the library: it imports every module.  `ComputationalPaths/MainResults.lean` lists the
+main theorems with their axioms, and `ComputationalPaths/Basic.lean` is a smaller entry point.
+-/

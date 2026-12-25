@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TypeTheory.MetadataRepair
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
 # Path induction for computational paths
 
 This module answers, positively and unconditionally, the question left open by
@@ -45,9 +53,6 @@ unrestricted based elimination (`MetadataJ.path_no_unrestricted_based_eliminator
 because raw traces remain observable.  The dichotomy is recorded as
 `raw_fails_quotient_succeeds`.
 -/
-
-import ComputationalPaths.Path.TypeTheory.MetadataRepair
-import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path

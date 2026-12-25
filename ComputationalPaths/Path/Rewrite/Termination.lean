@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.Rw
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Rewrite.LNDEQ
+import ComputationalPaths.Path.Rewrite.GroupoidTRS
+
+/-!
 # Path orderings and rule ranks for the LND_EQ rules
 
 The paper appeals to Dershowitz's recursive path ordering for termination.  This
@@ -20,12 +31,6 @@ The schemas are a syntax for the rules, written by hand after `LNDEQ.Builder`.  
 raw paths `Step` does not terminate (`QuotientPathInduction.step_not_wellFounded`).
 Termination of all 77 rules on a syntax is not proved here.
 -/
-
-import ComputationalPaths.Path.Rewrite.Rw
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.Quot
-import ComputationalPaths.Path.Rewrite.LNDEQ
-import ComputationalPaths.Path.Rewrite.GroupoidTRS
 
 namespace ComputationalPaths
 namespace Path

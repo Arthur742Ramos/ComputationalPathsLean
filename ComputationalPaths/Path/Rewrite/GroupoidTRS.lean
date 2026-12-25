@@ -1,4 +1,10 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+
+/-!
 # Termination of the core groupoid rewrite system (LND_EQ-TRS)
 
 This module proves that the core groupoid fragment of the computational

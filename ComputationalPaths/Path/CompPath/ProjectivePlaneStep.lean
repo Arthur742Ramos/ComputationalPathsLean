@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.RealProjective
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # The projective plane: rewriting of loops, and the group ℤ/2
 
 `RP2Step` writes the relator `loop² → refl` of RP² as a relation between raw paths of the
@@ -32,9 +40,6 @@ The fundamental group is `rp2PiOne` of `RealProjective.lean`, presented by one l
 - de Queiroz et al., "Propositional equality, identity types,
   and direct computational paths"
 -/
-
-import ComputationalPaths.Path.CompPath.RealProjective
-import ComputationalPaths.Path.Rewrite.RwEq
 
 set_option maxHeartbeats 400000
 

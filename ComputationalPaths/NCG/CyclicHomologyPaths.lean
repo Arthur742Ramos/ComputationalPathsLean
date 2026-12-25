@@ -1,5 +1,19 @@
 /-
-# Noncommutative geometry paths: cyclic homology
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Data.Matrix.Mul
+import Mathlib.Data.Fin.VecNotation
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NoncommRing
+
+/-!
+# Cyclic homology
 
 Cyclic homology comes from a mixed complex: groups with a boundary `b` of degree -1 and a
 map `B` of degree 1 whose squares and anticommutator are zero. The Hochschild boundary of
@@ -21,15 +35,6 @@ modulo commutators and its dual are the traces.
 - Connes, "Noncommutative Geometry", Chapter 3
 - Loday, "Cyclic Homology"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Ring.Int.Defs
-import Mathlib.Algebra.Group.Hom.Basic
-import Mathlib.Data.Matrix.Mul
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.NoncommRing
 
 namespace ComputationalPaths
 namespace NCG

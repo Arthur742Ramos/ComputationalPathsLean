@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.Group.Hom.Basic
 import Mathlib.Algebra.Group.PUnit
@@ -7,7 +12,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
-# Deformation paths: L-infinity algebras
+# L-infinity algebras
 
 L-infinity algebras in the degrees 1, 2 and 3 without higher brackets: the differential, the
 symmetric bracket of two elements of degree 1, and the bracket of an element of degree 1 with

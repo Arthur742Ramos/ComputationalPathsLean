@@ -1,8 +1,13 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.GroupoidConfluence
 
-/-
+/-!
 # The word problem for the groupoid rules
 
 `normalForm` sends an expression to a reduced word in signed letters: first the word of all

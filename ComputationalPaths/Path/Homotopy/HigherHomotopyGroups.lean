@@ -1,21 +1,8 @@
 /-
-# Higher Homotopy Groups (computational paths)
-
-This module exposes the computational-path definition of higher homotopy groups
-`πₙ` and records the abelian-range group laws as `Path` witnesses.
-
-## Key Results
-
-- `PiN`: the n-th homotopy group from `HigherHomotopy`
-- `piN_mul`, `piN_one`, `piN_inv`: operations on πₙ used for `n ≥ 2`
-- basic group laws as `Path`s (`piN_mul_assoc`, `piN_one_mul`, `piN_mul_one`,
-  `piN_inv_mul_self`, `piN_mul_inv_self`, `piN_mul_comm`)
-
-## References
-
-- `Path.Homotopy.HigherHomotopy`
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import Mathlib.Data.Nat.Init
 import ComputationalPaths.Path.Homotopy.HigherHomotopy
 import ComputationalPaths.Path.Rewrite.RwEq
@@ -29,6 +16,10 @@ unit, inverse and commutativity laws as paths (`piN_mul_assoc`, `piN_mul_comm`, 
 In this model these types have one element for `n ≥ 2`: for `n = 2` by
 `HigherHomotopy.piTwo_eq_id`, and for `n ≥ 3` by definition. The laws therefore hold in a
 one-point type and say nothing about homotopy groups of topological spaces.
+
+## References
+
+- `Path.Homotopy.HigherHomotopy`
 -/
 
 namespace ComputationalPaths

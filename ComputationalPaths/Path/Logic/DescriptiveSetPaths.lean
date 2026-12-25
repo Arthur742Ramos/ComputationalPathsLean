@@ -1,5 +1,13 @@
 /-
-# Descriptive Set Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.Nat.Pairing
+
+/-!
+# Descriptive Set Theory
 
 Point-set facts on a topology given by its open sets.
 
@@ -18,9 +26,6 @@ Point-set facts on a topology given by its open sets.
 - Kechris, "Classical Descriptive Set Theory"
 - Moschovakis, "Descriptive Set Theory"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.Nat.Pairing
 
 namespace ComputationalPaths
 namespace Path

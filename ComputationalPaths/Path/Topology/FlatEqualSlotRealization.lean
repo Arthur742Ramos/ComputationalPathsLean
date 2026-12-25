@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Topology.TraceSensitiveTopologicalCompPath
 import ComputationalPaths.Path.Topology.WeightedConcatenation
 import Mathlib.Algebra.Order.Floor.Semiring

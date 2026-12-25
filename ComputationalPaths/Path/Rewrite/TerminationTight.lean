@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Rewrite.GroupoidTRS
+import Mathlib.Tactic.Linarith
+
+/-!
 # The termination measure of the groupoid rules: smaller weights and chain reductions
 
 `GroupoidTRS.lean` proves termination of the rules `Step` by the pair `(weight, leftWeight)`.
@@ -24,10 +33,6 @@ associativity can be.
 
 - Baader and Nipkow, "Term Rewriting and All That", chapter 5
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.GroupoidTRS
-import Mathlib.Tactic.Linarith
 
 namespace ComputationalPaths.Path.Rewrite.GroupoidTRS
 

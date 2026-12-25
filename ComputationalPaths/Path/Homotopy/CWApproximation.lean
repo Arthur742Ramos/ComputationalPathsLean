@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.CWComplexHomotopy
+import ComputationalPaths.Path.Homotopy.TopologicalHomotopyGroups
+
+/-!
 # Cellular Approximation and CW Approximation
 
 Two notions have similar names.  A *cellular approximation* of a map between CW complexes is a
@@ -25,9 +33,6 @@ the relative version.  The theorems that approximations always exist are not pro
 - Hatcher, *Algebraic Topology*, Section 4.1.
 - May, *A Concise Course in Algebraic Topology*, Chapter 10.
 -/
-
-import ComputationalPaths.Path.Homotopy.CWComplexHomotopy
-import ComputationalPaths.Path.Homotopy.TopologicalHomotopyGroups
 
 namespace ComputationalPaths
 namespace Path

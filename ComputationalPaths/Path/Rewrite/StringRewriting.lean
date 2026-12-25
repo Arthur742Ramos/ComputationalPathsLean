@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # String Rewriting Systems as a Special Case of Path Rewriting
 
 This module formalizes string rewriting systems (SRS) and Thue systems
@@ -17,8 +24,6 @@ rewrite rules replace subwords, and we prove:
 - Book & Otto, "String-Rewriting Systems" (1993)
 - Thue, "Die Lösung eines Speziellen Problems" (1914)
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths.Path.Rewrite.StringRewriting
 

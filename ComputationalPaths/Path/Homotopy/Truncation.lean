@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Homotopy.HigherHomotopy
+import ComputationalPaths.Path.Homotopy.Sets
+import ComputationalPaths.Path.OmegaGroupoid
+import ComputationalPaths.Path.CompPath.PushoutCompPath
+
+/-!
 # Truncation Levels and n-Types
 
 This module defines the homotopy truncation levels (n-types) in the
@@ -25,12 +36,6 @@ explicit inverse-loop contraction:
 - HoTT Book, Chapter 7 (Homotopy n-types)
 - Lumsdaine, "Higher inductive types and synthetic homotopy theory"
 -/
-
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Homotopy.HigherHomotopy
-import ComputationalPaths.Path.Homotopy.Sets
-import ComputationalPaths.Path.OmegaGroupoid
-import ComputationalPaths.Path.CompPath.PushoutCompPath
 
 namespace ComputationalPaths
 namespace Path

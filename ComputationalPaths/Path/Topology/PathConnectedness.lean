@@ -1,5 +1,12 @@
 /-
-# Path-connected spaces via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+
+/-!
+# Path-connected spaces
 
 We develop path-connectedness using `ComputationalPaths.Path` from Core.
 A type is *path-connected* when every two points are joined by a computational
@@ -20,8 +27,6 @@ this file sees a topology:
 For topological spaces use Mathlib's `Joined`, `PathConnectedSpace` and
 `ZerothHomotopy`.
 -/
-
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 

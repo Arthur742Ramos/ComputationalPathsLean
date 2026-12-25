@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Topology.ArithmeticTopology
 import ComputationalPaths.Path.Topology.BasedScopedTraceGroup
 import ComputationalPaths.Path.Topology.BinaryTimingCollision
@@ -133,7 +138,8 @@ import ComputationalPaths.Path.Topology.VariableFlatGlobalInterpretation
 import ComputationalPaths.Path.Topology.VariableFlatWordInterpretation
 import ComputationalPaths.Path.Topology.WeightedConcatenation
 
-/-! # `Topology`
+/-!
+# `Topology`
 
 Index of the modules in `ComputationalPaths/Path/Topology/`: topological developments on paths.
 -/

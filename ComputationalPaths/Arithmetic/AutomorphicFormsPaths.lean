@@ -1,5 +1,12 @@
 /-
-# Arithmetic geometry paths: automorphic forms
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+
+/-!
+# Automorphic forms
 
 The modular form of weight 2 and level 11 and the elliptic curve
 `y² + y = x³ - x²`, in numbers. The coefficients come from the product
@@ -24,8 +31,6 @@ correct coefficient for every `n`.
 
 - Diamond and Shurman, "A First Course in Modular Forms"
 -/
-
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 namespace Arithmetic

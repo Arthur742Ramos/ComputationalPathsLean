@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TwoCategory
+import ComputationalPaths.Path.CompPath.PresentedSeifertVanKampen
+import ComputationalPaths.Path.CompPath.TorusPresented
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
 # Double Category Structure on Computational Paths
 
 This module packages the double category structure implicit in computational
@@ -29,11 +39,6 @@ figure-eight.
 - Leinster, "Higher Operads, Higher Categories"
 - HoTT Book, Chapter 2
 -/
-
-import ComputationalPaths.Path.TwoCategory
-import ComputationalPaths.Path.CompPath.PresentedSeifertVanKampen
-import ComputationalPaths.Path.CompPath.TorusPresented
-import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
@@ -198,16 +203,6 @@ theorem no_figureEight_square :
   figureEightPresented_noncommutative
 
 end LoopSquares
-
-/-! ## Summary -/
-
-/-!
-We packaged the double category structure carried by computational paths, added
-explicit vertical and horizontal compositions of squares, proved the interchange
-law, and related the resulting structure to the existing path 2-category.  The
-squares of loops give an example where the existence of a square depends on the
-space.
--/
 
 end Path
 end ComputationalPaths

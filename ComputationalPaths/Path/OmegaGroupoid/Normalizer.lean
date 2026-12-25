@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.OmegaGroupoid
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Word-Like Normalizer for Derivation₂
 
 This module develops a signed-word presentation for `Derivation₂` using the
@@ -55,9 +63,6 @@ stages above.
 | `whisker_left₃`     | Apply rewrite under left context          |
 | `whisker_right₃`    | Apply rewrite under right context         |
 -/
-
-import ComputationalPaths.Path.OmegaGroupoid
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths.Path.OmegaGroupoid.Normalizer
 

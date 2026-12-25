@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # Words in a free monoidal category
 
 Tensor words over a type of atoms (`MonExpr`), the associator and unitor moves
@@ -18,8 +25,6 @@ Mac Lane's coherence theorem, is `BicategoryData.Canonical.eval_unique` in
 
 - Mac Lane, "Categories for the Working Mathematician", Ch. VII
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace MonoidalCoherence

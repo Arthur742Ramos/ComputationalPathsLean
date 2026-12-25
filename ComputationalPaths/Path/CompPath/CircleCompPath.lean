@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+
+/-!
 # Synthetic circle winding expressions over a one-point carrier
 
 Defines a one-constructor carrier together with a separate syntax of loop
@@ -27,12 +38,6 @@ loops.
 
 - Computational paths framework (PathExpr rewriting).
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
 
 namespace ComputationalPaths
 namespace Path
@@ -340,8 +345,6 @@ noncomputable abbrev circlePiOneEquivInt :
 /-- Legacy alias for the synthetic winding quotient; despite the historical
 name, this is not `PathRwQuot Circle circleBase circleBase`. -/
 abbrev circlePiOneStd : Type u := circlePiOne
-
-/-! ## Summary -/
 
 end CompPath
 end Path

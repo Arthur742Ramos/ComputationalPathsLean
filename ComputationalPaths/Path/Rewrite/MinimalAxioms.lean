@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Which groupoid laws follow from which
 
 Take arrows with identities, composition, inverses and a relation `~` that is an
@@ -25,8 +32,6 @@ The four laws are sufficient. No claim is made that they are a minimal set.
 Computational paths modulo `RwEqProp`, the `Prop`-valued form of `RwEq`, are an
 instance, which gives `RwEq` derivations of three of the rules.
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

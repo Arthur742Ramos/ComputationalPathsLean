@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import Mathlib.Topology.Homotopy.HomotopyGroup
+import Mathlib.Topology.Homotopy.Lifting
+import Mathlib.Topology.Covering.AddCircle
+import Mathlib.Topology.Instances.AddCircle.Real
+import Mathlib.Analysis.Convex.Contractible
+import ComputationalPaths.Path.Basic.Core
+
+/-!
 # Homotopy Groups of Topological Spaces
 
 The loop quotients of this library have one element for every type, because `RwEq` joins any
@@ -22,13 +34,6 @@ need.
 
 - Hatcher, *Algebraic Topology*, Sections 4.1 and 4.2
 -/
-
-import Mathlib.Topology.Homotopy.HomotopyGroup
-import Mathlib.Topology.Homotopy.Lifting
-import Mathlib.Topology.Covering.AddCircle
-import Mathlib.Topology.Instances.AddCircle.Real
-import Mathlib.Analysis.Convex.Contractible
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 namespace Path

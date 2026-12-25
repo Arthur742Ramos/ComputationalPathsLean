@@ -1,5 +1,17 @@
 /-
-# A-infinity algebras via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.BigOperators.Group.List.Basic
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NoncommRing
+
+/-!
+# A-infinity algebras
 
 Two notions of an algebra with a product for every number of arguments.
 
@@ -34,13 +46,6 @@ Morphisms of A-infinity algebras with higher components are not defined here.
 - Keller, "Introduction to A-infinity algebras and modules" (2001)
 - Loday and Vallette, "Algebraic Operads"
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Algebra.BigOperators.Group.List.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.NoncommRing
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+
+/-!
 # Algebraic effects: the free monad and its handlers
 
 A computation is a tree (`FreeEff`): either a value, or an operation with a
@@ -16,8 +23,6 @@ exceptions, under which nothing after a raise is run.
 - Plotkin & Power, "Algebraic Operations and Generic Effects"
 - Plotkin & Pretnar, "Handlers of Algebraic Effects"
 -/
-
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 namespace Path

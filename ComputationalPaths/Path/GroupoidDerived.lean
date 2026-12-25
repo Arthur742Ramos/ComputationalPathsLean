@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Groupoid
+
+/-!
 # Derived Groupoid Lemmas
 
 This module collects derived groupoid identities for computational paths.
@@ -6,8 +13,6 @@ We prove additional coherence results for the weak and strict groupoid
 structures, establish natural transformation-like properties of `EqFunctor`,
 and provide further algebraic lemmas about the path quotient.
 -/
-
-import ComputationalPaths.Path.Groupoid
 
 namespace ComputationalPaths
 namespace Path

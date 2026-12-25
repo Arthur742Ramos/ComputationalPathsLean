@@ -1,11 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Bicategory
+
+/-!
 # Derived Coherence Lemmas
 
 This module derives higher coherence statements for computational paths from the
 primitive rewrite system, including pentagon, triangle, and unit variants.
 -/
-
-import ComputationalPaths.Path.Bicategory
 
 namespace ComputationalPaths
 namespace Path

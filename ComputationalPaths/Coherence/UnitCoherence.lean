@@ -1,5 +1,27 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Unit laws for computational paths
+
+Composition with a reflexive path does not change a path, on either side or in the middle of a
+composite.  The laws are given as `RwEq`; for raw paths they are equalities, and they determine
+the unit.
+
+## Main results
+
+- `trans_refl_left`, `trans_refl_right`, `triangle_identity`: the unit laws up to `RwEq`
+- `trans_middle_eq_iff`: a loop in the middle of a composite can be left out exactly if it is
+  the reflexive path
+- `unit_of_left_unit`: a loop that is a left unit for one path is a unit for all
+- `stepChain_rfl_not_unit`: a loop of one step is not a unit
+-/
+
 namespace ComputationalPaths.Coherence
 
 open ComputationalPaths

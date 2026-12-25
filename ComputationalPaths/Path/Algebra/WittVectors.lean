@@ -1,5 +1,15 @@
 /-
-# Witt Vectors via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.RingTheory.WittVector.Frobenius
+import Mathlib.Data.Nat.Log
+import Mathlib.Tactic.Linarith
+
+/-!
+# Witt Vectors
 
 A p-typical Witt vector over a commutative ring is a sequence of coefficients.
 Its ghost components are the numbers `w_n = ∑ p ^ i * a_i ^ (p ^ (n - i))`.  The
@@ -25,11 +35,6 @@ ghost components.
 - Hazewinkel, "Formal Groups and Applications"
 - Rabinoff, "The Theory of Witt Vectors"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.RingTheory.WittVector.Frobenius
-import Mathlib.Data.Nat.Log
-import Mathlib.Tactic.Linarith
 
 namespace ComputationalPaths
 namespace Path

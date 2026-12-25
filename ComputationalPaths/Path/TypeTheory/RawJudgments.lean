@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TypeTheory.RawSyntax
+
+/-!
 # Raw typing and computation judgments for bounded MLTT
 
 This module presents the rules of the source calculus over the independently
@@ -22,8 +29,6 @@ primitive rule using the proved renaming/substitution metatheory.  Natural
 numbers are indexed by their universe level, so `El (codeNat level)` computes
 to `Nat level` without the level mismatch of an unlifted global natural type.
 -/
-
-import ComputationalPaths.Path.TypeTheory.RawSyntax
 
 namespace ComputationalPaths
 namespace Path

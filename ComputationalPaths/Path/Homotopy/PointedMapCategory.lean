@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Category of Pointed Maps
 
 This module formalizes the category of pointed maps between pointed types.
@@ -19,9 +27,6 @@ products and coproducts of pointed types.
 - HoTT Book, Chapter 2 (pointed types and maps)
 - May, "A Concise Course in Algebraic Topology"
 -/
-
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

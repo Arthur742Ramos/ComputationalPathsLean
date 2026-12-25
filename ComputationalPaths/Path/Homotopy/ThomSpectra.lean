@@ -1,4 +1,19 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.VectorBundle
+import ComputationalPaths.Path.Homotopy.GeneralizedCohomology
+import ComputationalPaths.Path.Homotopy.StableHomotopy
+import ComputationalPaths.Path.Homotopy.BordismTheory
+import ComputationalPaths.Path.Homotopy.CobordismTheory
+import ComputationalPaths.Path.Algebra.CharacteristicClasses
+import ComputationalPaths.Path.Algebra.SteenrodOperations
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Data.Nat.Choose.Vandermonde
+
+/-!
 # Thom Spectra and Thom Isomorphism
 
 This module defines Thom spaces of vector bundles, Thom classes,
@@ -35,16 +50,6 @@ types they have only the zero case.
 - Switzer, "Algebraic Topology - Homotopy and Homology"
 - May, "A Concise Course in Algebraic Topology"
 -/
-
-import ComputationalPaths.Path.Homotopy.VectorBundle
-import ComputationalPaths.Path.Homotopy.GeneralizedCohomology
-import ComputationalPaths.Path.Homotopy.StableHomotopy
-import ComputationalPaths.Path.Homotopy.BordismTheory
-import ComputationalPaths.Path.Homotopy.CobordismTheory
-import ComputationalPaths.Path.Algebra.CharacteristicClasses
-import ComputationalPaths.Path.Algebra.SteenrodOperations
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Data.Nat.Choose.Vandermonde
 
 namespace ComputationalPaths
 namespace Path

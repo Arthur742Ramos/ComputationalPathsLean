@@ -1,4 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.StableCategory
+import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Pi
+import Mathlib.Algebra.Exact.Basic
+import Mathlib.Algebra.Module.Projective
+import Mathlib.Logic.Equiv.Fin.Basic
+
+/-!
 # Graded vector spaces form a triangulated category
 
 For a field `K`, the category of `ℤ`-graded vector spaces with finite dimension in each degree has
@@ -25,14 +38,6 @@ each degree.  That comparison is not proved here.
 - Verdier, *Des catégories dérivées des catégories abéliennes*, II.1
 - Gelfand–Manin, *Methods of Homological Algebra*, IV.1
 -/
-
-import ComputationalPaths.Path.Homotopy.StableCategory
-import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.Pi
-import Mathlib.Algebra.Exact.Basic
-import Mathlib.Algebra.Module.Projective
-import Mathlib.Logic.Equiv.Fin.Basic
 
 namespace ComputationalPaths.Path.Homotopy.GradedVectorSpaces
 

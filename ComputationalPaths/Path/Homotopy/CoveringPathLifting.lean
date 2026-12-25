@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.CoveringSpace
+
+/-!
 # Path Lifting Lemmas for Covering Spaces
 
 This module extends `CoveringSpace` with lemmas about transport along projected
@@ -14,8 +21,6 @@ paths and the uniqueness of lifted endpoints.
 
 - HoTT Book, Chapter 8.4
 -/
-
-import ComputationalPaths.Path.Homotopy.CoveringSpace
 
 namespace ComputationalPaths
 namespace Path

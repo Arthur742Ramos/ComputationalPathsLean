@@ -1,4 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import Mathlib.Topology.Category.TopCat.Sphere
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Homotopy.Fibration
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+
+/-!
 # Hopf Fibration (Mathlib interface)
 
 The Hopf fibration is a map `S³ → S²` with fiber `S¹`.  A `HopfFibrationData` is a continuous map
@@ -29,14 +42,6 @@ Key identities additionally carry computational `Path` witnesses.
 
 - Hatcher, *Algebraic Topology*, Example 4.45
 -/
-
-import Mathlib.Topology.Category.TopCat.Sphere
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Linarith
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Homotopy.Fibration
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
 
 namespace ComputationalPaths
 namespace Path

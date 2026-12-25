@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+import Mathlib.Logic.Function.Basic
+
+/-!
 # Transport along paths between indices
 
 The first part of the data of a stack is a fibre for each index and a map between the fibres
@@ -19,10 +28,6 @@ endpoints, so a transition that respects `RwEq` doesn't depend on the trace at a
   isn't bijective
 - `doubling_not_transition`: `x ↦ 2 x + length` isn't a transition
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.TraceCollapse
-import Mathlib.Logic.Function.Basic
 
 namespace ComputationalPaths
 namespace Sheaf

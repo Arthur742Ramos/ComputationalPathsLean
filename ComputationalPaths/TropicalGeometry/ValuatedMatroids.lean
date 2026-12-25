@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Monoid.WithTop
+import Mathlib.Data.Fin.VecNotation
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.TropicalGeometry.Matroids
+
+/-!
 # Valuated matroids
 
 A valuated matroid of rank `r` gives each finite set a weight in `WithTop ℤ` (min-plus
@@ -28,13 +40,6 @@ valuation with two different cells.
 - Dress, Wenzel, "Valuated matroids"
 - Maclagan, Sturmfels, "Introduction to Tropical Geometry", Chapter 4
 -/
-
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.Order.Monoid.WithTop
-import Mathlib.Data.Fin.VecNotation
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.TropicalGeometry.Matroids
 
 namespace TropicalGeometry
 

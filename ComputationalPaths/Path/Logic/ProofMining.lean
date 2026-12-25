@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # The Dialectica interpretation and metastability
 
 A Dialectica formula stands for `∃ w, ∀ c, K w c`: a type of witnesses, a type of
@@ -34,8 +41,6 @@ number of jumps it can make depends on `ε` and the bound of the sequence only.
 - Avigad & Feferman, "Gödel's Functional (Dialectica) Interpretation"
 - Tao, "Soft analysis, hard analysis, and the finite convergence principle"
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

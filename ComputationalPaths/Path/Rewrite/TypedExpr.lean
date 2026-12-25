@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.GroupoidConfluence
+import ComputationalPaths.Path.TypeTheory.TypedPath.Syntax
+
+/-!
 # Typed groupoid expressions over a graph
 
 The untyped `Expr` of `GroupoidTRS.lean` composes any two expressions.  Here a graph with
@@ -22,9 +30,6 @@ The typed steps `TCStep` are the rules of `CStep`.
 - de Queiroz et al., "Propositional equality, identity types, and direct
   computational paths"
 -/
-
-import ComputationalPaths.Path.Rewrite.GroupoidConfluence
-import ComputationalPaths.Path.TypeTheory.TypedPath.Syntax
 
 namespace ComputationalPaths.Path.Rewrite.TypedExpr
 

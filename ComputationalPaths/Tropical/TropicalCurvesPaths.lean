@@ -1,4 +1,18 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Algebra.Module.Prod
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fin.VecNotation
+
+/-!
 # Tropical curves
 
 A tropical curve in the plane is a graph whose edges have a weight and a direction with
@@ -22,15 +36,6 @@ too. With maxima they would have the opposite directions.
 
 - Maclagan and Sturmfels, "Introduction to Tropical Geometry", Sections 1.3 and 3.3
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import Mathlib.Algebra.BigOperators.Pi
-import Mathlib.Algebra.Module.Prod
-import Mathlib.Algebra.Ring.Int.Defs
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Fin.VecNotation
 
 namespace ComputationalPaths
 namespace Tropical

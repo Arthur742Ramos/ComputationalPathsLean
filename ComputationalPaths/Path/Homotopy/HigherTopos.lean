@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.InfinityCategoryPaths
+import ComputationalPaths.Path.Homotopy.NerveRealization
+import ComputationalPaths.Path.Homotopy.HoTT
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Higher Topos Theory Basics
 
 This module states the first notions of higher topos theory for quasi-categories in the
@@ -42,11 +52,6 @@ Not proved here: the adjoint functor theorem, Giraud's theorem, and that spaces 
 - Lurie, "Higher Algebra"
 - Joyal, "Quasi-categories and Kan complexes"
 -/
-
-import ComputationalPaths.InfinityCategoryPaths
-import ComputationalPaths.Path.Homotopy.NerveRealization
-import ComputationalPaths.Path.Homotopy.HoTT
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

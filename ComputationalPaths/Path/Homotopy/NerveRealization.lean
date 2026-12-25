@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.KanComplex
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Nerve-Realization Adjunction in the Computational Paths Framework
 
 This module formalizes the nerve-realization adjunction between simplicial sets
@@ -51,10 +60,6 @@ realization of a simplicial set is Mathlib's `SSet.toTop`.
 - Goerss & Jardine, "Simplicial Homotopy Theory"
 - Mac Lane, "Categories for the Working Mathematician"
 -/
-
-import ComputationalPaths.Path.Homotopy.KanComplex
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

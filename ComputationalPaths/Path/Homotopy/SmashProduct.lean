@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.PointedMapCategory
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Logic.IsEmpty.Defs
+
+/-!
 # Smash Product of Pointed Path Spaces
 
 This module formalizes the smash product of pointed types in the
@@ -24,10 +33,6 @@ in the symmetric monoidal category of pointed spaces.
 - HoTT Book, Chapter 6.7
 - May, "A Concise Course in Algebraic Topology"
 -/
-
-import ComputationalPaths.Path.Homotopy.PointedMapCategory
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Logic.IsEmpty.Defs
 
 namespace ComputationalPaths
 namespace Path

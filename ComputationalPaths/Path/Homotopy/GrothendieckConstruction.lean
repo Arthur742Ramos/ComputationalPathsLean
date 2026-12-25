@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
+import ComputationalPaths.Path.Homotopy.FundamentalGroupoidFunctor
+import ComputationalPaths.Path.Homotopy.Fibration
+
+/-!
 # Grothendieck Construction for the Fundamental Groupoid
 
 This module packages the Grothendieck construction for the fundamental groupoid.
@@ -11,15 +20,18 @@ category of elements is the total space with its induced fundamental groupoid.
 - `grothendieckProjection`: the projection functor to the base groupoid
 - `functorFibrationEquiv`: equivalence between type-valued functors and fibrations
 
+## Scope
+
+Here `Π₁(A)` consists of raw paths up to `RwEq`, and `RwEq` relates any two raw paths with the same
+endpoints (`rweqAny`).  So there is at most one morphism between two points, and one exists
+exactly if the points are equal.  Groupoids with nontrivial loops come from presentations: see
+`PresentedFundamentalGroup.lean`.
+
 ## References
 
 - HoTT Book, Chapter 2 (groupoids of paths)
 - Brown, "Topology and Groupoids"
 -/
-
-import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
-import ComputationalPaths.Path.Homotopy.FundamentalGroupoidFunctor
-import ComputationalPaths.Path.Homotopy.Fibration
 
 namespace ComputationalPaths
 namespace Path

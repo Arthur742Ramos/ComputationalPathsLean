@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+
+/-!
 # Elementary toposes
 
 Categories with a terminal object, products, a subobject classifier, power objects and
@@ -22,8 +29,6 @@ exponentials, each with its universal property, and the topos of types as an exa
 - Mac Lane and Moerdijk, "Sheaves in Geometry and Logic"
 - Johnstone, "Topos Theory"
 -/
-
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 namespace Path

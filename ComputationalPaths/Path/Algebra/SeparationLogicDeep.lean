@@ -1,22 +1,8 @@
 /-
-  Separation logic over heaps
-  ===========================
-
-  A heap is a partial map from locations to values. Assertions are predicates on
-  heaps, with the separating conjunction and the magic wand, and commands are
-  total functions on heaps, so no command faults.
-
-  - disjoint union of heaps is commutative and associative
-  - `⋆` has `emp` as unit, is commutative and associative, and is adjoint to `-⋆`
-  - Hoare triples with the usual rules and weakest preconditions
-  - the frame rule for local commands: writing and freeing an allocated cell are
-    local; allocation at a given location is not, and the frame rule fails for it
-
-  There is no concurrency and there are no fractional permissions.
-
-  Author: armada-365 (SeparationLogicDeep)
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic
 
 /-!

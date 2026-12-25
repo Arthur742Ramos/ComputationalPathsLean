@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.TypeTheory.MLTTAdequacy
 import ComputationalPaths.Path.TypeTheory.MetadataJ
 import ComputationalPaths.Path.TypeTheory.MetadataRepair
@@ -12,7 +17,8 @@ import ComputationalPaths.Path.TypeTheory.RawSyntax
 import ComputationalPaths.Path.TypeTheory.TypedPath
 import ComputationalPaths.Path.TypeTheory.UnivalencePaths
 
-/-! # `TypeTheory`
+/-!
+# `TypeTheory`
 
 Index of the modules in `ComputationalPaths/Path/TypeTheory/`: type-theoretic developments.
 -/
