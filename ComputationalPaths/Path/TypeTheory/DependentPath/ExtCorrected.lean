@@ -28,11 +28,11 @@ what the correction does here, where each computation rule is a path.
   `refl` is `refl` and every family of paths between values is the family of the values of a path.
 
 So the value rule implies that extensionality of `refl` is `refl`.  For the converse this file needs
-the second condition of `extBeta_iff`.  Whether that condition holds in every calculus with
-functions is not decided here.  The usual argument for it turns `h` into a path between functions
-into pairs and takes first components.  Its ends are `f` and `g` only up to beta steps under a
-`lam`, and here such steps give a path between values, not yet a path between functions with the
-right values.
+the second condition of `extBeta_iff`.  The usual argument for that condition turns `h` into a path
+between functions into pairs and takes first components.  Its ends are `f` and `g` only up to beta
+steps under a `lam`, and here such steps give a path between values, not yet a path between
+functions with the right values.  A longer argument repairs this: `ValueRuleEnough.lean` proves the
+second condition in every calculus with functions, so the converse holds (`extBeta_iff_refl`).
 
 The pairs behave better: see `EtaCorrected.lean`.
 -/

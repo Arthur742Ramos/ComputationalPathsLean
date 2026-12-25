@@ -226,8 +226,14 @@ sends the trivial family to `refl` and the values of a path to that path
 (`Connected.extCorrected_values`). It has the values `h` exactly when some path has them
 (`extCorrected_hasValues_iff`). So the value rule is equivalent to two conditions: `fnExt` of the
 trivial family is `refl`, and every family of paths between values comes from a path (`extBeta_iff`).
-In a calculus whose computation rules are equations the second condition can be proved. Here the
-computation rules are paths, and it is open whether it follows from the other rules.
+The second condition holds in every calculus with functions (`World.exists_hasValues` in
+`ValueRuleEnough.lean`), so the value rule holds exactly when `fnExt` of the trivial family is `refl`
+(`extBeta_iff_refl`). When the computation rules are equations this is a theorem of Voevodsky,
+written up by Lumsdaine: a family of paths from `f` is a function into pairs, and first components
+give `f` back. Here they give `f` back only up to beta steps under a `λ`. The proof uses that
+argument for the value at one point `z`, where the ends are compared by induction on the loop at `z`
+(`ValueRuleLoops.lean`), and then takes the value at `z` of the loop for `z`, for all `z` together
+(`ValueRuleDiagonal.lean`).
 
 The same model over another space shows that functions do not identify derivations
 (`PlotApart.lean`). Fix a vertex `v`. A point of the space is a function from the interval into the

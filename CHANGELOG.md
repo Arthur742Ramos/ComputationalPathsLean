@@ -74,8 +74,13 @@ it are in [`ERRATA.md`](ERRATA.md).
   a pair is the path of its two beta steps (`triangle_iff_pairEta`). A path between functions is
   determined by its values, also without the value rule (`Connected.of_values`). The value rule
   holds exactly when extensionality of the trivial family is trivial and every family of paths
-  between the values of two functions comes from a path (`extBeta_iff`). Whether the second condition
-  always holds is open.
+  between the values of two functions comes from a path (`extBeta_iff`).
+- The second condition always holds: in every calculus with functions, each family of paths between
+  the values of two functions comes from a path (`World.exists_hasValues`). So the value rule holds
+  exactly when extensionality of the trivial family is trivial (`extBeta_iff_refl`), and
+  extensionality can always be corrected so that it has the right values
+  (`World.HasValues.extCorrected`). For type theories whose beta rule is an equation this is a
+  theorem of Voevodsky, written up by Lumsdaine; here every beta rule is only a path.
 - Functions keep derivations apart. Among the calculi without universe, rule for sets and
   `TriangleAll`, connected terms of derivations come from equal derivations exactly when no two cells
   have the same sides (`derivations_apart_iff`). So in the calculi where the cells generate all paths
