@@ -184,6 +184,10 @@ noncomputable def presentedModel (S : Families.{u} G) (R : Relations G) : Model 
   tgt_turn _ := rfl
   turn_natural p := (R.gpd.one_mul _ p rfl).trans (R.gpd.mul_one p _ rfl).symm
   turn_eq _ _ := rfl
+  bend := R.gpd.one
+  src_bend _ := rfl
+  tgt_bend _ := rfl
+  bend_natural p := (R.gpd.one_mul _ p rfl).trans (R.gpd.mul_one p _ rfl).symm
 
 /-- A base path denotes its class. -/
 theorem presentedModel_arrow {v w : G.Vertex} (p : BasePath G v w) :
@@ -198,7 +202,7 @@ theorem presentedModel_arrow {v w : G.Vertex} (p : BasePath G v w) :
 theorem presentedModel_arrow_eq_iff {v w : G.Vertex} {p q : BasePath G v w} :
     (presentedModel S R).arrow p = (presentedModel S R).arrow q ↔ BaseEqR R p q := by
   rw [presentedModel_arrow, presentedModel_arrow]
-  refine ⟨fun h => ?_, fun h => congrArg (Arrow.mk v w) (Class.mk_eq_iff.2 h)⟩
+  refine ⟨fun h => ?_, fun h => congrArg (Relations.Arrow.mk v w) (Class.mk_eq_iff.2 h)⟩
   injection h with _ _ h
   exact Class.mk_eq_iff.1 (eq_of_heq (heq_of_eq h))
 

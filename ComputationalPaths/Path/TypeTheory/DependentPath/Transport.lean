@@ -66,6 +66,15 @@ theorem wkUnder₂ (hΓ : Derivable R (ctx Γ)) (hA : Derivable R (ty Γ A))
     Derivable R (ty (A.wk.wk :: DependentPath.pathCtx Γ A a) B.wkUnder.wkUnder) :=
   .wkUnder (.pathCtx hΓ hA ha) (hA.wk_ty (hΓ.cons hA)) (.wkUnder (hΓ.cons hA) hA hB)
 
+/-- Typed terms can be substituted in a term. -/
+theorem inst_tm {b : Tm S} (hΓ : Derivable R (ctx Γ)) (hb : Derivable R (tm (A :: Γ) b B))
+    (ha : Derivable R (tm Γ a A)) :
+    Derivable R (tm Γ (b.subst (inst a)) (B.subst (inst a))) :=
+  hb.subStable Γ (inst a) hΓ fun i C l => by
+    cases l with
+    | zero => simpa using ha
+    | succ l => simpa using .var hΓ l
+
 /-- Typed terms can be substituted in a type. -/
 theorem inst_ty (hΓ : Derivable R (ctx Γ)) (hB : Derivable R (ty (A :: Γ) B))
     (ha : Derivable R (tm Γ a A)) : Derivable R (ty Γ (B.subst (inst a))) :=

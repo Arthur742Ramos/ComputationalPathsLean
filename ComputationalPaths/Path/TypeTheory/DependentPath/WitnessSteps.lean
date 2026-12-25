@@ -313,7 +313,7 @@ theorem eta_fst {x : W S} (hx : Good R (shape A) (.fst s) x) :
   have st := Step.of_path d.fstBeta
   refine ((hx.bwd st).mv_congr fun π hπ => ?_).trans (hx.fwd_bwd st)
   have hc := Derivable.nil.cons hA |>.cons hB
-  have hh := (Derivable.var hc (.succ .zero)).app π (by rwa [shape_ren, shape_ren])
+  have hh := (Derivable.var hc (.succ .zero)).leaf π (by rwa [shape_ren, shape_ren])
   have t := same_triangle hS hs hh
   have ez : ∀ a : Tm S, Tm.onSnd (app π (.var 1)) a = (app π a).wk.wk := fun a => by
     rw [Tm.onSnd, app_subst, app_wk, app_wk]; rfl
@@ -323,8 +323,8 @@ theorem eta_fst {x : W S} (hx : Good R (shape A) (.fst s) x) :
       app π (.var 1) := app_subst _ _ _
   simp only [Tm.obsEta, Tm.obsBeta, Tm.map₂, ez, es, ep, ef] at t
   refine t.trans ?_
-  have hf := d.jData.start.app π hπ
-  have ha := d.fst.app π hπ
+  have hf := d.jData.start.leaf π hπ
+  have ha := d.fst.leaf π hπ
   have j := d.jData
   have c₁ := Same.map_const j.beta.regular.2.id_inv.1 j.beta.regular.2.id_inv.2.1
     j.beta.regular.2.id_inv.2.2 j.beta hf
@@ -363,7 +363,7 @@ theorem eta_snd {y : W S} (hy : Good R (shape B) (.snd s) y) :
   refine Eq.trans ?_ ((congrArg _ (g₃.mv_mv f₃.inv f₂)).trans (g₃.mv_mv (f₃.inv.tr f₂) f₁)).symm
   refine g₃.mv_congr fun π hπ => ?_
   have hc := Derivable.nil.cons hA |>.cons hB
-  have hh := (Derivable.var hc .zero).app π (by rwa [shape_ren])
+  have hh := (Derivable.var hc .zero).leaf π (by rwa [shape_ren])
   have t := same_triangle hS hs hh
   have ez : ∀ a : Tm S, Tm.onSnd (app π (.var 0)) a = app π (.var 1) := fun a => app_subst _ _ _
   have es : ∀ a z : Tm S, Tm.at₂ (app π (.var 0)) a z = app π z := fun a z => app_subst _ _ _

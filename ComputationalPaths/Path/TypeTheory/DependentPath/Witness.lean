@@ -281,7 +281,7 @@ theorem IsFam.ap (ha : Derivable R (tm Γ a A)) (hb : Derivable R (tm Γ b A))
     (hp : Derivable R (tm Γ p (.id A a b))) (hu : Derivable R (tm (pathCtx Γ A a) u T)) :
     IsFam R Γ (shape T) (u.subst (inst₂ a (.refl a))) (u.subst (inst₂ b p)) (ap u a b p) := by
   intro π h
-  have := Derivable.map ha.regular.1 ha.regular.2 (.base ha.regular.1) ha hb hp (hu.app π h)
+  have := Derivable.map ha.regular.1 ha.regular.2 (.base ha.regular.1) ha hb hp (hu.leaf π h)
   rwa [app_subst, app_subst] at this
 
 /-- A closed path, with its type and ends. -/
@@ -358,7 +358,7 @@ theorem Good.tr_const {t : Tm S} (ht : Derivable R (tm [] t T)) (h : Good R (sha
     DependentPath.tr R t.wk.wk a b p w = w := by
   rw [DependentPath.tr, Exp.wk_wk_inst₂, Exp.wk_wk_inst₂]
   refine h.mv_refl fun π hπ => ?_
-  have := Same.map_const s.start.regular.2 s.start s.stop s.path (ht.app π hπ)
+  have := Same.map_const s.start.regular.2 s.start s.stop s.path (ht.leaf π hπ)
   rwa [Exp.wk, Exp.wk, app_ren, app_ren] at this
 
 /-- **Naturality.**  Moving along paths that depend on an end and a path commutes
