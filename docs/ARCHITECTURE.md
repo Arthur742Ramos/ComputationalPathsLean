@@ -175,8 +175,9 @@ restriction. Pairs and their two computation rules are done as well (`PairValue.
 recursion then gives every term a value (`TermValue.lean`), and these values commute with
 substitution (`TermSubst.lean`). The rules for types, variables, path induction, pairs and their
 computation rules respect the values (`TermSound.lean`), and so do the operations on paths built
-from them (`SoundRules.lean`). Still missing are the eta rule, the triangle rule, the values of the
-edges, and the final theorem.
+from them (`SoundRules.lean`). The value of the eta step is the one for which the triangle rule
+holds; it exists, is unique, and both rules respect the values (`EtaValue.lean`, `EtaSound.lean`).
+Still missing are the values of the edges and the final theorem.
 
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport

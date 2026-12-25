@@ -16,6 +16,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsApart
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsCoherent
 import ComputationalPaths.Path.TypeTheory.DependentPath.DotLift
 import ComputationalPaths.Path.TypeTheory.DependentPath.Dots
+import ComputationalPaths.Path.TypeTheory.DependentPath.EtaSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.EtaValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Examples
 import ComputationalPaths.Path.TypeTheory.DependentPath.FamilyLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.FamilyPoints
