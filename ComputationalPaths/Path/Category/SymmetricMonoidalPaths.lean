@@ -11,7 +11,7 @@ import ComputationalPaths.Path.Basic
 The objects here are the elements of a type, and the associators, unitors and
 braidings are paths between them. Two paths are equal only when their recorded
 steps agree. These are not monoidal categories; for those see
-`ComputationalPaths/Path/OmegaGroupoid/CoherencePathsDeep.lean`.
+`ComputationalPaths/Path/OmegaGroupoid/MonoidalCoherenceLaws.lean`.
 
 Results:
 * `maclane_iff_no_steps`: all parallel canonical paths are equal exactly when

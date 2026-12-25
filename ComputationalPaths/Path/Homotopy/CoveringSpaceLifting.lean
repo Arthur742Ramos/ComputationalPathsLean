@@ -142,7 +142,7 @@ theorem fiberTransportQuot_eq {P : A → Type u} {a b : A}
 
 /-- Transport along a quotient loop is the identity, so this notion of covering has no
 monodromy.  For coverings of graphs a loop can move the points of a fiber: see
-`circleDoubleCover` in `CoveringDeep.lean`. -/
+`circleDoubleCover` in `GraphCoverings.lean`. -/
 theorem fiberTransportQuot_loop {P : A → Type u} {a : A}
     (p : PathRwQuot A a a) (x : P a) :
     fiberTransportQuot (P := P) p x = x :=

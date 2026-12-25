@@ -5,7 +5,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Homotopy.CoveringDeep
+import ComputationalPaths.Path.Homotopy.GraphCoverings
 
 /-!
 # Path Lifting for Covering Spaces
@@ -13,7 +13,7 @@ import ComputationalPaths.Path.Homotopy.CoveringDeep
 This module keeps path lifting honest about the data it consumes.  A raw
 `Path.steps` list has no invariant saying that the stored steps are composable
 or match the path endpoints, so genuine step-by-step lifting is stated for
-`StepChain`, the well-formed chain type from `CoveringDeep`.
+`StepChain`, the well-formed chain type from `GraphCoverings`.
 
 `RwEq`-invariance of lifted endpoints is real covering-space content, so it is
 recorded as a field of `HomotopyLiftingCoveringMap` rather than proved by

@@ -26,7 +26,7 @@ import ComputationalPaths.Path.Homotopy.CofibrationPaths
 import ComputationalPaths.Path.Homotopy.CombinatorialSpectra
 import ComputationalPaths.Path.Homotopy.ConfigurationSpace
 import ComputationalPaths.Path.Homotopy.CoveringClassification
-import ComputationalPaths.Path.Homotopy.CoveringDeep
+import ComputationalPaths.Path.Homotopy.GraphCoverings
 import ComputationalPaths.Path.Homotopy.CoveringFibrationAlgebra
 import ComputationalPaths.Path.Homotopy.CoveringPathLifting
 import ComputationalPaths.Path.Homotopy.CoveringSpaceLifting

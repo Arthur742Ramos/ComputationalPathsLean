@@ -137,7 +137,7 @@ theorem groupoidFiberAction_pi_one {P : A → Type u} {a : A}
 
 /-- Every class of raw loops acts as the identity on the fibers.  So the equivalence
 `coveringGroupoidActionEquiv` has no monodromy to classify: that appears for coverings of
-graphs, such as `circleDoubleCover` in `CoveringDeep.lean`. -/
+graphs, such as `circleDoubleCover` in `GraphCoverings.lean`. -/
 theorem groupoidFiberAction_loop {P : A → Type u} {a : A}
     (g : FundamentalGroupoid.Hom A a a) (x : P a) :
     groupoidFiberAction (P := P) g x = x :=

@@ -9,7 +9,7 @@ import ComputationalPaths.Path.Rewrite.RwEq
 /-!
 # Categories with Families from Computational Paths
 
-Deep CwF semantics where contexts are types, substitutions are functions,
+A category with families where contexts are types, substitutions are functions,
 types-in-context are dependent families, and terms are sections. Identity
 types are interpreted by `Path`, with elimination and type formers witnessed
 through explicit `Step`/`RwEq` proofs.

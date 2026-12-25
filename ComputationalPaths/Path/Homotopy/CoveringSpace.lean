@@ -20,7 +20,7 @@ and loops act on the fibers.
 - `fiberAction`: the action of `π₁(A, a)` on `P a`
 
 Every type in Lean is a set, so `IsCovering P` holds for all families.  Coverings of graphs, where
-a loop can act nontrivially, are in `CoveringDeep.lean`.
+a loop can act nontrivially, are in `GraphCoverings.lean`.
 
 ## Scope
 

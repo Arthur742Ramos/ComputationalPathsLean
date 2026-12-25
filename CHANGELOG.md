@@ -37,6 +37,45 @@ it are in [`ERRATA.md`](ERRATA.md).
   | `Arithmetic`, `Padic` | `NumberTheory` |
   | `Categorification`, `Cluster`, `GeometricSatake`, `KacMoody`, `LieAlgebra`, `Quantum`, `RepStability`, `VertexAlgebra` | `RepresentationTheory` |
 
+- Files whose names ended in "Deep" are named after what they contain. Names of declarations and
+  namespaces do not change. `Path/CompPath/SuspensionDeep` keeps its name, because the
+  Seifert-van Kampen paper refers to it.
+
+  | Old file | New name |
+  |---|---|
+  | `CwF/CwFDeep` | `TypeFamilies`, now in `Logic/CwF` |
+  | `Path/Algebra/AlgebraicTheoriesDeep` | `AlgebraicTheories` |
+  | `Path/Algebra/CloneTheoryDeep` | `CloneTheory` |
+  | `Path/Algebra/DerivativesDeep` | `DataTypeDerivatives` |
+  | `Path/Algebra/DerivedCategoriesDeep` | `IntegerTableComplexes` |
+  | `Path/Algebra/DescentDeep` | `FamilyDescent` |
+  | `Path/Algebra/DomainTheoryDeep` | `DomainTheory` |
+  | `Path/Algebra/EquationalLogicDeep` | `EquationalLogic` |
+  | `Path/Algebra/GaloisConnectionDeep` | `GaloisConnections` |
+  | `Path/Algebra/GaloisDeep` | `GaloisCorrespondence` |
+  | `Path/Algebra/GarsidesDeep` | `PositiveBraidWords` |
+  | `Path/Algebra/LocaleTheoryDeep` | `FramesAndNuclei` |
+  | `Path/Algebra/ModalLogicDeep` | `ModalLogic` |
+  | `Path/Algebra/ModularLatticeDeep` | `Lattices` |
+  | `Path/Algebra/PetriNetRewritingDeep` | `PetriNets` |
+  | `Path/Algebra/ProcessAlgebraDeep` | `ProcessAlgebra` |
+  | `Path/Algebra/QuantumPathsDeep` | `QuantumCircuits` |
+  | `Path/Algebra/SeparationLogicDeep` | `SeparationLogic` |
+  | `Path/Algebra/TypeTheorySyntaxDeep` | `SimplyTypedLambdaCalculus` |
+  | `Path/Algebra/UnificationDeep` | `Unification` |
+  | `Path/Basic/ContextDeep` | `ContextShapes` |
+  | `Path/Category/CoalgebraPathDeep` | `Coalgebras` |
+  | `Path/Category/FiberedCategoryDeep` | `FiberedCategories` |
+  | `Path/Category/InfinityCategDeep` | `QuasiCategories` |
+  | `Path/Category/MonoidalCoherenceDeep` | `MonoidalWords` |
+  | `Path/Category/SymmetricMonoidalDeep` | `SymmetricMonoidalPaths` |
+  | `Path/Geometry/DerivedAlgGeomDeep` | `RingTermRewriting` |
+  | `Path/HoTT/HITDeep` | `HigherInductiveQuotients` |
+  | `Path/HoTT/TransportDeep` | `TransportLaws` |
+  | `Path/Homotopy/CoveringDeep` | `GraphCoverings` |
+  | `Path/OmegaGroupoid/CoherencePathsDeep` | `MonoidalCoherenceLaws` |
+  | `Path/Rewriting/NominalRewriteDeep` | `NominalTerms` |
+
 - `Path/OmegaGroupoid`, `Path/OmegaGroupoid/GlobularPasting`, `Path/CompPath/PushoutPaths` and
   `Path/Topology/FiniteTorusWinding` are split into parts. Importing the old module still gives
   all of it.
