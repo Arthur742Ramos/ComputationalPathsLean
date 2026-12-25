@@ -29,9 +29,10 @@ it with other ones.
 
 So "any two paths between the same paths are connected" is false, and the rules of a
 basic calculus do not say it.  The optional rule `Derivable.isSet` does (`SetRule.lean`).  It is
-not proved here that the paths of the relations generate all paths between base paths.  The model
-behind the weights has no dependent functions and no universe, so the results that use weights
-assume `S.Basic`.
+not proved here that the paths of the relations generate all paths between base paths.  The
+weights forget where a relation is used; `DerivationsApart.lean` counts relations at places.
+The model behind the weights has no dependent functions and no universe, so the results that use
+weights assume `S.Basic`.
 -/
 
 namespace ComputationalPaths.DependentPath
