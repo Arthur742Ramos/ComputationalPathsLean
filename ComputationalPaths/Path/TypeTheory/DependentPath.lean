@@ -32,6 +32,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Syntax
 import ComputationalPaths.Path.TypeTheory.DependentPath.TermModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Transport
 import ComputationalPaths.Path.TypeTheory.DependentPath.Triangle
+import ComputationalPaths.Path.TypeTheory.DependentPath.TriangleAll
+import ComputationalPaths.Path.TypeTheory.DependentPath.TriangleLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.Typing
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniqueTypes
 import ComputationalPaths.Path.TypeTheory.DependentPath.Univalence
@@ -49,6 +51,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTerm
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTriangle
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTypes
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessUniverse
+import ComputationalPaths.Path.TypeTheory.DependentPath.WorldPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.WorldWitness
 import ComputationalPaths.Path.TypeTheory.DependentPath.Worlds
 

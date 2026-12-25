@@ -41,6 +41,12 @@ it are in [`ERRATA.md`](ERRATA.md).
 - The points of a family need not form a set in that calculus. Over the disc, whose closed loops
   are all trivial, a family with one given point has a different loop at it for each integer
   (`disc_family_loops`).
+- The triangle rule of that calculus now applies to the pair of the two components only, and the
+  triangle for every other term is a theorem (`Connected.triangle`). The earlier form, with a term
+  of its own for every `h`, gives infinitely many paths from the trivial loop to itself at every
+  vertex, also without relations (`infinite_twoPath`). It is still there as an option,
+  `Families.TriangleAll`. The triangles of the
+  earlier form connect only terms that the new form connects as well.
 - An optional rule in that calculus, `Derivable.isSet`, that types with a code are sets (if the
   families have `Sets`). It adds no loops and identifies none, and with it paths between paths
   are unique, so the closed terms describe the presented groupoid completely

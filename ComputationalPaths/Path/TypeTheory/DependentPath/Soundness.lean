@@ -949,7 +949,7 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
   | pairEta _ _ _ iA iB is => exact ⟨iA.1, .id iA.1 (.sig iA.1 iA.2.1 iB.2.1)
       (.pair iA.1 iA.2.1 iB.2.1 is.2.2.fst (.snd iA.1 is.2.2)) is.2.2,
       eval_eta iA.1 iA.2.1 iB.2.1 is.2.2⟩
-  | @triangle _ _ _ X _ _ ht _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
+  | @triangle _ _ _ X _ _ ht _ _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
       have o := fun {γ} hγ => obs_obj (γ := γ) (X := X) iX.2.1 hγ iA.1 ht iA.2.1 iB.2.1 is.2.2
         ih.2.2
       refine ⟨iA.1, .id iA.1 iE.2.1 iE.2.2 iE'.2.2, .congr iA.1

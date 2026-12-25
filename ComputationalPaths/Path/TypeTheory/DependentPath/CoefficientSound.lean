@@ -698,7 +698,7 @@ theorem _root_.ComputationalPaths.DependentPath.Derivable.coef (hS : S.Basic) (h
       exact ⟨GoodTy.id is.1 (.congr e is.2) is.2, .step rfl e⟩
   | jBeta _ _ _ _ _ _ _ id =>
       exact ⟨GoodTy.id id.1 (.congr (eval_J_unit rfl) id.2) id.2, .step rfl (eval_J_unit rfl)⟩
-  | triangle _ _ _ _ _ _ _ _ _ _ _ _ _ iE iE' =>
+  | triangle _ _ _ _ _ _ _ _ _ _ _ _ _ _ iE iE' =>
       refine ⟨GoodTy.id iE.1 iE.2 iE'.2, .step rfl ?_⟩
       have hs {X : Ty S} {a b p : Tm S} (h : eval W p = unit) :
           eval W (Tm.symm X a b p) = unit := eval_J_unit h

@@ -6,6 +6,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 import ComputationalPaths.Path.TypeTheory.DependentPath.Functions
 import ComputationalPaths.Path.TypeTheory.DependentPath.Universe
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessLift
+import ComputationalPaths.Path.TypeTheory.DependentPath.WorldPaths
 
 /-!
 # Functions with inverses
@@ -43,12 +44,6 @@ variable {Δ Δ' : World S R} {A B X T : Ty S}
 variable {a b f f' f₁ g g₁ h h' k k' p q q' r s t u v x y : Tm S}
 
 /-! ## Functions between two types -/
-
-theorem inst_zero (x : Tm S) : inst x 0 = x := rfl
-
-theorem inst₂_one (x p : Tm S) : inst₂ x p 1 = x := rfl
-
-theorem inst₂_zero (x p : Tm S) : inst₂ x p 0 = p := rfl
 
 /-- Functions from `A` to `B`. -/
 def Ty.arr (A B : Ty S) : Ty S := .pi A B.wk
@@ -105,10 +100,6 @@ theorem ret_app (hh : Δ.Has h (Ty.ret A f g)) (hx : Δ.Has x A) :
   have := Has.ap hh hx
   simpa only [Exp.subst, Exp.wk_inst, inst_zero] using this
 
-/-- Weaken to a world with one more end and path. -/
-theorem wk₂ (ht : Δ.Has t T) (hu : Δ.Has u X) : (Δ.path hu).Has t.wk.wk T.wk.wk :=
-  .wk₂_tm Δ.ok hu.regular.2 hu ht
-
 theorem cong (hf : Δ.Has f (Ty.arr A B)) (hq : Δ.Has q (.id A u v)) :
     Δ.Has (Tm.cong B f u v q) (.id B (.app f u) (.app f v)) := by
   obtain ⟨hA, hu, hv⟩ := hq.regular.2.id_inv
@@ -131,28 +122,6 @@ end World.Has
 /-! ## Connected paths in a world -/
 
 namespace Connected
-
-/-- Terms over a path that are connected at its start are connected at its end. -/
-theorem along (hp : Δ.Has p (.id A a b)) (ha : Δ.Has a A := hp.regular.2.id_inv.2.1)
-    (hs : (Δ.path ha).Has s T) (ht : (Δ.path ha).Has t T)
-    (e : Connected R Δ.ctx (T.subst (inst₂ a (.refl a))) (s.subst (inst₂ a (.refl a)))
-      (t.subst (inst₂ a (.refl a)))) :
-    Connected R Δ.ctx (T.subst (inst₂ b p)) (s.subst (inst₂ b p)) (t.subst (inst₂ b p)) :=
-  (connected_of_base ha hs ht e).sub (Hom.at ha hp)
-
-theorem self (h : Δ.Has t T) : Connected R Δ.ctx T t t := .rfl h.regular.2 h
-
-theorem trans₂ (e : Connected R Δ.ctx (.id A a b) p p')
-    (e' : Connected R Δ.ctx (.id A b x) q q') :
-    Connected R Δ.ctx (.id A a x) (Tm.trans A a b x p q) (Tm.trans A a b x p' q') := by
-  obtain ⟨hA, ha, hb⟩ := e.has.1.regular.2.id_inv
-  exact .trans_congr Δ.ok hA ha hb e'.has.1.regular.2.id_inv.2.2 e.has.1 e.has.2 e'.has.1 e'.has.2
-    e e'
-
-theorem symm₂ (e : Connected R Δ.ctx (.id A a b) p p') :
-    Connected R Δ.ctx (.id A b a) (Tm.symm A a b p) (Tm.symm A a b p') := by
-  obtain ⟨hA, ha, hb⟩ := e.has.1.regular.2.id_inv
-  exact .symm_congr Δ.ok hA ha hb e.has.1 e.has.2 e
 
 /-- Connected functions have connected values. -/
 theorem fn_app (e : Connected R Δ.ctx (.pi A X) f f') (hx : Δ.Has x A) :
@@ -198,34 +167,7 @@ theorem happly_refl (hf : Δ.Has f (Ty.arr A B)) (hx : Δ.Has x A) :
     (hv.arr_app (hx.wk₂ hf))
   simpa only [Tm.cong, Tm.happly, Exp.subst, Exp.wk_wk_inst₂, inst₂_one, inst₂_zero] using this
 
-theorem refl_trans₂ (hp : Δ.Has p (.id A a b)) :
-    Connected R Δ.ctx (.id A a b) (Tm.trans A a a b (.refl a) p) p :=
-  let ⟨hA, ha, hb⟩ := hp.regular.2.id_inv
-  .refl_trans Δ.ok hA ha hb hp
-
-theorem symm_refl₂ (ha : Δ.Has a A) :
-    Connected R Δ.ctx (.id A a a) (Tm.symm A a a (.refl a)) (.refl a) :=
-  .symm_refl Δ.ok ha.regular.2 ha
-
-theorem symm_trans₂ (hp : Δ.Has p (.id A a b)) :
-    Connected R Δ.ctx (.id A b b) (Tm.trans A b a b (Tm.symm A a b p) p) (.refl b) :=
-  let ⟨hA, ha, hb⟩ := hp.regular.2.id_inv
-  .symm_trans Δ.ok hA ha hb hp
-
 end Connected
-
-namespace World.Has
-
-theorem symm₂ (hp : Δ.Has p (.id A a b)) : Δ.Has (Tm.symm A a b p) (.id A b a) :=
-  let ⟨hA, ha, hb⟩ := hp.regular.2.id_inv
-  .symm Δ.ok hA ha hb hp
-
-theorem trans₂ (hp : Δ.Has p (.id A a b)) (hq : Δ.Has q (.id A b x)) :
-    Δ.Has (Tm.trans A a b x p q) (.id A a x) :=
-  let ⟨hA, ha, hb⟩ := hp.regular.2.id_inv
-  .trans Δ.ok hA ha hb hq.regular.2.id_inv.2.2 hp hq
-
-end World.Has
 
 /-! ## The path that compares two left inverses -/
 
@@ -308,26 +250,6 @@ structure World.Inverse (Δ : World S R) (A B : Ty S) (f g h k : Tm S) : Prop wh
   coh : ∃ c, Δ.Has c (Ty.coh A B f g h k)
 
 namespace World
-
-/-- The world with one more point of `A`. -/
-def more (Δ : World S R) (hA : Derivable R (ty Δ.ctx A)) : World S R := ⟨A :: Δ.ctx, Δ.ok.cons hA⟩
-
-/-- Forget the point. -/
-def Hom.drop (hA : Derivable R (ty Δ.ctx A)) : Hom (Δ.more hA) Δ where
-  sub i := .var (i + 1)
-  ok i B l := by
-    have := Derivable.var (R := R) (Δ.more hA).ok (.succ l)
-    rwa [show B.wk = B.subst fun i => .var (i + 1) by rw [Exp.wk, Exp.ren_eq_subst]] at this
-
-theorem subst_drop {k : Kind} (t : Exp S k) (hA : Derivable R (ty Δ.ctx A)) :
-    t.subst (Hom.drop hA).sub = t.wk := by
-  rw [Exp.wk, Exp.ren_eq_subst]; rfl
-
-theorem Has.more (ht : Δ.Has t T) (hA : Derivable R (ty Δ.ctx A)) : (Δ.more hA).Has t.wk T.wk :=
-  Derivable.wk_tm ht (Δ.more hA).ok
-
-theorem more_var (hA : Derivable R (ty Δ.ctx A)) : (Δ.more hA).Has (.var 0) A.wk :=
-  .var (Δ.more hA).ok .zero
 
 theorem Inverse.sub (H : Δ.Inverse A B f g h k) (θ : Hom Δ' Δ) :
     Δ'.Inverse (A.subst θ.sub) (B.subst θ.sub) (f.subst θ.sub) (g.subst θ.sub) (h.subst θ.sub)

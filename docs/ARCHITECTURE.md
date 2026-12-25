@@ -117,7 +117,10 @@ paths (`no_unrestricted_elimination`). The families are sets with an action, so
 they have no loops of their own. The first projection of the pair of the
 projections of `s` computes to the first projection of `s` by `fstBeta` and also
 by `pairEta`. The rule `Derivable.triangle` relates the two, and a calculus has it
-if its families have `Triangle`. It is off by default. Without it
+if its families have `Triangle`. It is off by default. The rule applies to one term, the
+pair `(x, y)` of the two components, and `TriangleAll.lean` proves the triangle for every term in
+`x` and `y` from it. A rule for every term would add paths between paths that come from no relation
+(`TriangleLoops.lean`), so it is only an option, `TriangleAll`. Without the triangle rule
 `etaLoop_not_connected` gives a new loop at every vertex. With it, and
 without dependent functions and universe, `exists_connected_quote` proves that every
 closed path between vertices is connected to a base path. The proof assigns to each closed term the vertices that
@@ -141,7 +144,8 @@ With it `DerivationsApart.lean` compares the calculus with the derivations over 
 (`Path/Homotopy/TwoComplex/`). Every closed path between two base paths has a derivation, which is
 determined by how often each cell is used at each place (`TwoPath.toHom₂`). If no two cells have the
 same sides, every derivation occurs (`TwoPath.toHom₂_surjective`). This is also for calculi without
-functions, universe and the rule for sets.
+functions, universe and the rule for sets. Whether `TwoPath.toHom₂` is injective is open. It is not
+if the triangle rule has a term for every `h` (`toHom₂_not_injective`).
 
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport

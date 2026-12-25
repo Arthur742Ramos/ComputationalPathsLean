@@ -121,11 +121,13 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
       Derivable R (tm Γ d (C.subst (inst₂ a (.refl a)))) →
       Derivable R (tm Γ (.jBeta C a d)
         (.id (C.subst (inst₂ a (.refl a))) (.J C a d a (.refl a)) d))
-  /-- **The triangle rule for pairs**, for calculi that have it.  A term that
-  depends on the two components of `s` computes in the same way by the eta step and
-  by the beta steps. -/
-  | triangle {Γ : Ctx S} {A B X : Ty S} {h s : Tm S} : S.Triangle → Derivable R (ty Γ A) →
-      Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ s (.sig A B)) → Derivable R (ty Γ X) →
+  /-- **The triangle rule for pairs**, for calculi that have it.  The pair of the two
+  components of `s` computes in the same way by the eta step and by the beta steps.  The rule is
+  stated for a term `h` of any type that depends on the two components, but by default it
+  applies only if `h` is their pair (`Families.Observes`). -/
+  | triangle {Γ : Ctx S} {A B X : Ty S} {h s : Tm S} : S.Triangle → S.Observes A B X h →
+      Derivable R (ty Γ A) → Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ s (.sig A B)) →
+      Derivable R (ty Γ X) →
       Derivable R (tm (B :: A :: Γ) h X.wk.wk) →
       Derivable R (tm Γ (Tm.obsEta X B h s) (.id X
         (Tm.at₂ h (.fst (Tm.eta B s)) (.snd (Tm.eta B s))) (Tm.at₂ h (.fst s) (.snd s)))) →
@@ -331,7 +333,7 @@ theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
       simp only [Exp.ren]
       rw [inst₂_ren] at hd ⊢
       exact .jBeta (iA Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ) (iC _ _ hc.1 hc.2) hd
-  | triangle t _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
+  | triangle t o _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
       intro Δ ρ hΔ hρ
       have hc := hΔ.cons (iA Δ ρ hΔ hρ)
       have hB := iB _ _ hc (hρ.lift _)
@@ -340,7 +342,7 @@ theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
       have hE := iE Δ ρ hΔ hρ
       have hE' := iE' Δ ρ hΔ hρ
       simp only [Exp.ren, Tm.obsEta_ren, Tm.obsBeta_ren, Tm.at₂_ren, wk_ren] at hh hE hE' ⊢
-      exact .triangle t (iA Δ ρ hΔ hρ) hB (is Δ ρ hΔ hρ) (iX Δ ρ hΔ hρ) hh hE hE'
+      exact .triangle t (o.ren ρ) (iA Δ ρ hΔ hρ) hB (is Δ ρ hΔ hρ) (iX Δ ρ hΔ hρ) hh hE hE'
   | pi t _ _ iA iB =>
       exact fun Δ ρ hΔ hρ =>
         .pi t (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _))
@@ -546,7 +548,7 @@ theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
       simp only [Exp.subst]
       rw [inst₂_subst] at hd ⊢
       exact .jBeta (iA Δ σ hΔ hσ) (ia Δ σ hΔ hσ) (iC _ _ hc.1 hc.2) hd
-  | triangle t _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
+  | triangle t o _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
       intro Δ σ hΔ hσ
       have hc := hΔ.cons (iA Δ σ hΔ hσ)
       have hB := iB _ _ hc (hσ.lift hc)
@@ -556,7 +558,7 @@ theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
       have hE' := iE' Δ σ hΔ hσ
       simp only [Exp.subst, Tm.obsEta_subst, Tm.obsBeta_subst, Tm.at₂, Tm.subst_inst₂,
         wk_subst_lift] at hh hE hE' ⊢
-      exact .triangle t (iA Δ σ hΔ hσ) hB (is Δ σ hΔ hσ) (iX Δ σ hΔ hσ) hh hE hE'
+      exact .triangle t (o.subst σ) (iA Δ σ hΔ hσ) hB (is Δ σ hΔ hσ) (iX Δ σ hΔ hσ) hh hE hE'
   | pi t _ _ iA iB =>
       intro Δ σ hΔ hσ
       have hc := hΔ.cons (iA Δ σ hΔ hσ)

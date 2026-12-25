@@ -112,6 +112,8 @@ has codes for families, identity types, and pairs and functions of these, but no
 | An optional rule says that families and the other types with a code are sets. With it paths between paths are unique, no loop is added or identified, and the closed terms describe the presented groupoid completely | [`Families.Coherent.presented_groupoid`](ComputationalPaths/Path/TypeTheory/DependentPath/SetRule.lean) |
 | The sphere, one vertex with one relation, has only trivial closed loops and at least one path between paths for each integer | [`sphereWeight_surjective`](ComputationalPaths/Path/TypeTheory/DependentPath/PathsBetweenPaths.lean) |
 | Without functions and universe, the calculus keeps apart all derivations over a 2-complex that are not equal, if no two cells have the same sides: each closed path between paths has a derivation, and every derivation occurs | [`TwoPath.toHom₂_surjective`](ComputationalPaths/Path/TypeTheory/DependentPath/DerivationsApart.lean) |
+| The triangle rule for the pair `(x, y)` alone gives the triangle for every term in `x` and `y` | [`Connected.triangle`](ComputationalPaths/Path/TypeTheory/DependentPath/TriangleAll.lean) |
+| With a separate rule for every term there would be infinitely many closed paths from `refl v` to itself at each vertex, even without relations | [`infinite_twoPath`](ComputationalPaths/Path/TypeTheory/DependentPath/TriangleLoops.lean) |
 
 **Higher structure.**
 
