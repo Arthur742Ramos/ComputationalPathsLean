@@ -10,8 +10,7 @@ it are in [`ERRATA.md`](ERRATA.md).
 - A dependent type theory over a presented groupoid, with families that vary along paths,
   dependent pairs and a rule for path induction
   (`ComputationalPaths.Path.TypeTheory.DependentPath`). The theorems say that these rules
-  identify no loops,
-  and that transport carries points exactly where the edges carry them.
+  identify no loops, and that transport carries points exactly where the edges carry them.
 - Without a triangle rule for pairs that calculus has closed loops that are not base paths,
   because its two computations of a projection of a pair are not connected
   (`etaLoop_not_connected`). With the rule, closed paths between vertices are exactly the arrows
@@ -28,7 +27,13 @@ it are in [`ERRATA.md`](ERRATA.md).
   The groupoid model covers them (`Derivable.sound`), so loops and points of families are still
   not identified. Extensionality adds a closed loop at every vertex that is no base path
   (`extLoop_not_connected`). So every closed path between vertices is a base path exactly when
-  the calculus has the triangle rule for pairs and no functions (`pairsOnly_iff`).
+  the calculus has the triangle rule for pairs and no functions (`pairsOnly_iff`, for calculi
+  without a universe).
+- A universe in that calculus, if its families have `Universe`, with codes for families, identity
+  types, and pairs and functions of these. With functions it is univalent. The groupoid model
+  covers it, so loops and points of families are still not identified. Transport along a path of
+  codes is transport in the type (`transport_codePath`), and the double cover of the circle gives
+  a loop in the universe that is not trivial (`codeLoop_not_refl`).
 
 ## 0.5.0, December 25, 2026
 

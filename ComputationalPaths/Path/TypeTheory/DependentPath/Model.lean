@@ -12,7 +12,7 @@ A context denotes a groupoid of environments, and a type denotes a fibration of
 groupoids over it: a set of points over each environment, and a set of arrows over
 each arrow of environments.  This is the model of Hofmann and Streicher, for base
 types, families with an action, dependent pairs and identity types.  The file
-`FunctionModel.lean` adds dependent functions.
+`FunctionModel.lean` adds dependent functions, and `UniverseModel.lean` adds the universe.
 
 * `Env M`, `EHom M`: environments, and arrows between them.  An environment carries
   its identity arrow.
@@ -29,7 +29,7 @@ namespace ComputationalPaths.DependentPath
 
 open TypedPath
 
-universe u
+universe u v
 
 variable {G : Graph.{u}} {S : Families.{u} G} {M : Model S}
 
@@ -555,68 +555,87 @@ theorem GoodTm.discrete {C : SemCtx M} {sk : Skel} {Ob : Env M → Pt M → Prop
 
 /-! ## The base type and families -/
 
-/-- The base type: the groupoid `M.B`, the same in every context. -/
-noncomputable def SemTy.base (M : Model S) : SemTy M where
-  sk := .base
-  Ob _ x := ∃ v, x = .ob v
-  Hom _ r := ∃ p, r = ⟨.ob (M.B.src p), .ob (M.B.tgt p), .ar p⟩
+/-- A groupoid `N` given by points and arrows of the shape `k`, the same in every
+context. -/
+noncomputable def SemTy.gpd {N : Gpd.{v}} (k : Skel) (pt : N.Ob → Pt M) (ar : N.Ar → Ar M) :
+    SemTy M where
+  sk := k
+  Ob _ x := ∃ v, x = pt v
+  Hom _ r := ∃ p, r = ⟨pt (N.src p), pt (N.tgt p), ar p⟩
   mulAr _ _ r s := r.ar.mul s.ar
 
-theorem GoodTy.base {C : SemCtx M} : GoodTy C (.base M) where
-  ob_sk := by rintro _ _ _ ⟨v, rfl⟩; rfl
-  hom_sk := by rintro _ _ _ ⟨p, rfl⟩; rfl
+/-- The points `pt` and the arrows `ar` are a copy of the groupoid `N`. -/
+structure IsCopy {N : Gpd.{v}} (k : Skel) (pt : N.Ob → Pt M) (ar : N.Ar → Ar M) : Prop where
+  pt_sk : ∀ x, (pt x).sk = k
+  ar_sk : ∀ p, (ar p).sk = k
+  pt_inj : ∀ {x y}, pt x = pt y → x = y
+  ar_inj : ∀ {p q}, ar p = ar q → p = q
+  one : ∀ x, (pt x).one = ar (N.one x)
+  mul : ∀ {p q} (h : N.tgt p = N.src q), (ar p).mul (ar q) = ar (N.mul p q h)
+
+theorem GoodTy.gpd {C : SemCtx M} {N : Gpd.{v}} {k : Skel} {pt : N.Ob → Pt M} {ar : N.Ar → Ar M}
+    (c : IsCopy k pt ar) : GoodTy C (.gpd k pt ar) where
+  ob_sk := by rintro _ _ _ ⟨v, rfl⟩; exact c.pt_sk v
+  hom_sk := by rintro _ _ _ ⟨p, rfl⟩; exact c.ar_sk p
   src := by rintro _ _ _ ⟨p, rfl⟩; exact ⟨_, rfl⟩
   tgt := by rintro _ _ _ ⟨p, rfl⟩; exact ⟨_, rfl⟩
   one := by
     rintro _ _ _ ⟨v, rfl⟩
-    exact ⟨M.B.one v, by rw [M.B.src_one, M.B.tgt_one]; rfl⟩
+    exact ⟨N.one v, by rw [N.src_one, N.tgt_one, ← c.one]; rfl⟩
   mul := by
     rintro _ _ _ _ _ _ _ ⟨p, rfl⟩ ⟨q, rfl⟩ e
-    have e := Pt.ob_inj e
-    exact ⟨M.B.mul p q e, Arrow.ext (by rw [M.B.src_mul]; rfl) (by rw [M.B.tgt_mul]; rfl)
-      (Ar.mul_ar e)⟩
+    have e := c.pt_inj e
+    exact ⟨N.mul p q e, Arrow.ext (by rw [N.src_mul]; rfl) (by rw [N.tgt_mul]; rfl) (c.mul e)⟩
   one_mul := by
     rintro _ _ _ ⟨p, rfl⟩
-    exact Arrow.ext rfl rfl ((Ar.mul_ar (by simp)).trans (by simp))
+    refine Arrow.ext rfl rfl ?_
+    change (pt _).one.mul (ar p) = ar p
+    rw [c.one, c.mul (by simp), N.one_mul]
   mul_one := by
     rintro _ _ _ ⟨p, rfl⟩
-    exact Arrow.ext rfl rfl ((Ar.mul_ar (by simp)).trans (by simp))
+    refine Arrow.ext rfl rfl ?_
+    change (ar p).mul (pt _).one = ar p
+    rw [c.one, c.mul (by simp), N.mul_one]
   assoc := by
     rintro _ _ _ _ _ _ _ _ _ _ _ ⟨p, rfl⟩ ⟨q, rfl⟩ ⟨r, rfl⟩ e f
-    have e := Pt.ob_inj e
-    have f := Pt.ob_inj f
+    have e := c.pt_inj e
+    have f := c.pt_inj f
     refine Arrow.ext rfl rfl ?_
-    change (Ar.mul (.ar p) (.ar q)).mul (.ar r) = Ar.mul (.ar p) (Ar.mul (.ar q) (.ar r))
-    rw [Ar.mul_ar e, Ar.mul_ar f, Ar.mul_ar (by simpa using f), Ar.mul_ar (by simpa using e),
-      M.B.assoc]
+    change ((ar p).mul (ar q)).mul (ar r) = (ar p).mul ((ar q).mul (ar r))
+    rw [c.mul e, c.mul f, c.mul (by simpa using f), c.mul (by simpa using e), N.assoc]
   div := by
     rintro _ _ _ _ _ _ _ ⟨p, rfl⟩ ⟨q, rfl⟩ e
-    have e := Pt.ob_inj e
-    have k : M.B.tgt (M.B.inv p) = M.B.src q := by simpa using e
-    refine ⟨_, ⟨M.B.mul (M.B.inv p) q k, rfl⟩, by simp, Arrow.ext (congrArg Pt.ob e) (by
-      simp [SemTy.mul]) ((Ar.mul_ar (by simp)).trans (congrArg Ar.ar ?_))⟩
-    rw [← M.B.assoc _ _ _ (by simp) (by simpa using e),
-      M.B.mul_congr (M.B.mul_inv p (by simp)) rfl _ (by simpa using e)]
+    have e := c.pt_inj e
+    have k : N.tgt (N.inv p) = N.src q := by simpa using e
+    refine ⟨_, ⟨N.mul (N.inv p) q k, rfl⟩, by simp, Arrow.ext (congrArg pt e) (by
+      simp [SemTy.mul]) ((c.mul (by simp)).trans (congrArg ar ?_))⟩
+    rw [← N.assoc _ _ _ (by simp) (by simpa using e),
+      N.mul_congr (N.mul_inv p (by simp)) rfl _ (by simpa using e)]
     simp
   cancel := by
     rintro _ _ _ _ _ _ _ _ ⟨p, rfl⟩ ⟨q, rfl⟩ ⟨q', rfl⟩ e e' h
-    have e := Pt.ob_inj e
-    have e' := Pt.ob_inj e'
-    have h : Ar.mul (.ar p) (.ar q) = Ar.mul (.ar p) (.ar q') := congrArg Arrow.ar h
-    rw [Ar.mul_ar e, Ar.mul_ar e'] at h
-    have h := Ar.ar_inj h
-    have k : ∀ {q} (e : M.B.tgt p = M.B.src q),
-        M.B.mul (M.B.inv p) (M.B.mul p q e) (by simp) = q := by
+    have e := c.pt_inj e
+    have e' := c.pt_inj e'
+    have h : (ar p).mul (ar q) = (ar p).mul (ar q') := congrArg Arrow.ar h
+    rw [c.mul e, c.mul e'] at h
+    have h := c.ar_inj h
+    have k : ∀ {q} (e : N.tgt p = N.src q), N.mul (N.inv p) (N.mul p q e) (by simp) = q := by
       intro q e
-      rw [← M.B.assoc _ _ _ (by simp) (by simpa using e),
-        M.B.mul_congr (M.B.inv_mul p (by simp)) rfl _ (by simpa using e)]
+      rw [← N.assoc _ _ _ (by simp) (by simpa using e),
+        N.mul_congr (N.inv_mul p (by simp)) rfl _ (by simpa using e)]
       simp
     have : q = q' := by
-      rw [← k e, M.B.mul_congr rfl h _ (by simp), k e']
+      rw [← k e, N.mul_congr rfl h _ (by simp), k e']
     rw [this]
   ex_lift := by
     rintro _ _ _ ⟨v, rfl⟩
-    exact ⟨_, ⟨M.B.one v, rfl⟩, by simp⟩
+    exact ⟨_, ⟨N.one v, rfl⟩, by simp⟩
+
+/-- The base type: the groupoid `M.B`. -/
+noncomputable def SemTy.base (M : Model S) : SemTy M := .gpd (N := M.B) .base .ob .ar
+
+theorem GoodTy.base {C : SemCtx M} : GoodTy C (.base M) :=
+  .gpd ⟨fun _ => rfl, fun _ => rfl, Pt.ob_inj, Ar.ar_inj, fun _ => rfl, Ar.mul_ar⟩
 
 /-- The family `F` at a point of the base. -/
 def SemTy.fam (F : S.Sym) (a : SemTm M) : SemTy M :=

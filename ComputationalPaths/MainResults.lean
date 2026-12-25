@@ -177,12 +177,19 @@ main_result DependentPath.familyEquivClosed uses [propext, Classical.choice, Quo
 main_result DependentPath.connected_pi_iff uses [propext, Quot.sound]
 
 -- Dependent functions with extensionality add closed loops that are not base paths.  So there are
--- none exactly when the calculus has the triangle rule for pairs and no functions.
+-- none exactly when the calculus has the triangle rule for pairs and no functions.  The second
+-- result is for calculi without a universe.
 main_result DependentPath.extLoop_not_connected uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.pairsOnly_iff uses [propext, Classical.choice, Quot.sound]
 
--- Without functions, paths between paths are not unique: a relation between `p` and itself gives
--- a new one, and its integer powers are all different.
+-- Transport along the path of codes that a path gives is transport in the type itself.
+main_result DependentPath.transport_codePath uses [propext, Quot.sound]
+
+-- The universe has a loop that is not trivial, from the double cover of the circle.
+main_result DependentPath.codeLoop_not_refl uses [propext, Classical.choice, Quot.sound]
+
+-- Without functions and universe, paths between paths are not unique: a relation between `p` and
+-- itself gives a new one, and its integer powers are all different.
 main_result DependentPath.rel_not_connected_refl uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.intEmbedding_injective uses [propext, Classical.choice, Quot.sound]
 

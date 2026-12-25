@@ -3,6 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
+import ComputationalPaths.Path.TypeTheory.DependentPath.SetGroupoid
 import ComputationalPaths.Path.TypeTheory.DependentPath.Syntax
 
 /-!
@@ -19,6 +20,7 @@ not the term has a type.
   the points and the arrows of each shape.
 * `Pt M`, `Ar M`: a shape with a point, or with an arrow, of that shape.
 * `Arrow M`: an arrow together with its ends.
+* `Pt.set`, `Pt.mem`, `Ar.bij`: sets, elements of sets and bijections, for the universe.
 * `Pt.fn`, `Pt.app`, `Pt.fn_ext`: functions, with their action on arrows.
 -/
 
@@ -116,36 +118,64 @@ inductive Skel where
   | fn (k l : Skel)
   /-- Arrows, as points of an identity type. -/
   | id (k : Skel)
+  /-- Sets, as points of the universe. -/
+  | set
+  /-- Elements of sets. -/
+  | mem
 
 namespace Skel
 
 /-- The points and the arrows of a shape.  A function has an action on arrows, and an
 arrow between two functions gives an arrow for each arrow of the domain. -/
-@[reducible] def interp (M : Model S) : Skel → Type u × Type u
-  | base => (Option M.B.Ob, Option M.B.Ar)
-  | el => (Option M.El, PUnit)
+@[reducible] def interp (M : Model S) : Skel → Type (u + 1) × Type (u + 1)
+  | base => (ULift.{u + 1} (Option M.B.Ob), ULift.{u + 1} (Option M.B.Ar))
+  | el => (ULift.{u + 1} (Option M.El), PUnit)
   | pair k l => ((k.interp M).1 × (l.interp M).1, (k.interp M).2 × (l.interp M).2)
   | fn k l =>
       (((k.interp M).1 → (l.interp M).1) ×
           ((k.interp M).1 → (k.interp M).1 → (k.interp M).2 → (l.interp M).2),
         (k.interp M).1 → (k.interp M).1 → (k.interp M).2 → (l.interp M).2)
   | id k => ((k.interp M).2, PUnit)
+  | set => (Type u, Option SetAr.{u})
+  | mem => (Option SetPt.{u}, PUnit)
 
 /-- A point and an arrow of each shape, for terms that make no sense. -/
 def dflt (M : Model S) : (k : Skel) → (k.interp M).1 × (k.interp M).2
-  | base => (none, none)
-  | el => (none, ⟨⟩)
+  | base => (⟨none⟩, ⟨none⟩)
+  | el => (⟨none⟩, ⟨⟩)
   | pair k l => (((k.dflt M).1, (l.dflt M).1), ((k.dflt M).2, (l.dflt M).2))
   | fn _ l => ((fun _ => (l.dflt M).1, fun _ _ _ => (l.dflt M).2), fun _ _ _ => (l.dflt M).2)
   | id k => ((k.dflt M).2, ⟨⟩)
+  | set => (PUnit, none)
+  | mem => (none, ⟨⟩)
 
 /-- The identity arrow at a point. -/
 def one (M : Model S) : (k : Skel) → (k.interp M).1 → (k.interp M).2
-  | base, x => x.map M.B.one
+  | base, x => ⟨x.down.map M.B.one⟩
   | el, _ => ⟨⟩
   | pair k l, x => (k.one M x.1, l.one M x.2)
   | fn _ _, f => f.2
   | id _, _ => ⟨⟩
+  | set, X => some (setGpd.one X)
+  | mem, _ => ⟨⟩
+
+/-- The shapes with only one arrow value.  They are the shapes of types without loops. -/
+def Plain : Skel → Prop
+  | base => False
+  | el => True
+  | pair k l => k.Plain ∧ l.Plain
+  | fn _ l => l.Plain
+  | id _ => True
+  | set => False
+  | mem => True
+
+theorem Plain.eq {M : Model S} : ∀ {k : Skel}, k.Plain → ∀ r s : (k.interp M).2, r = s
+  | el, _, _, _ => rfl
+  | pair _ _, h, _, _ => Prod.ext (h.1.eq _ _) (h.2.eq _ _)
+  | fn _ l, h, r, s => funext fun x => funext fun y => funext fun p =>
+      Plain.eq (k := l) h (r x y p) (s x y p)
+  | id _, _, _, _ => rfl
+  | mem, _, _, _ => rfl
 
 end Skel
 
@@ -177,10 +207,16 @@ variable {M : Model S}
 namespace Pt
 
 /-- A point of the base. -/
-def ob (x : M.B.Ob) : Pt M := ⟨.base, some x⟩
+def ob (x : M.B.Ob) : Pt M := ⟨.base, ⟨some x⟩⟩
 
 /-- A point of a family. -/
-def el (x : M.El) : Pt M := ⟨.el, some x⟩
+def el (x : M.El) : Pt M := ⟨.el, ⟨some x⟩⟩
+
+/-- A set. -/
+def set (X : Type u) : Pt M := ⟨.set, X⟩
+
+/-- An element of a set. -/
+def mem (x : SetPt.{u}) : Pt M := ⟨.mem, some x⟩
 
 /-- A pair. -/
 def pair (x y : Pt M) : Pt M := ⟨.pair x.sk y.sk, (x.val, y.val)⟩
@@ -216,7 +252,10 @@ end Pt
 namespace Ar
 
 /-- An arrow of the base. -/
-def ar (p : M.B.Ar) : Ar M := ⟨.base, some p⟩
+def ar (p : M.B.Ar) : Ar M := ⟨.base, ⟨some p⟩⟩
+
+/-- A bijection. -/
+def bij (p : SetAr.{u}) : Ar M := ⟨.set, some p⟩
 
 /-- A pair of arrows. -/
 def pair (x y : Ar M) : Ar M := ⟨.pair x.sk y.sk, (x.val, y.val)⟩
@@ -245,15 +284,19 @@ noncomputable def as (k : Skel) (x : Ar M) : (k.interp M).2 :=
 def toPt (r : Ar M) : Pt M := ⟨.id r.sk, r.val⟩
 
 open Classical in
-/-- The composite of two arrows of the base. -/
+/-- The composite of two arrows of the base, or of two bijections. -/
 noncomputable def mul : Ar M → Ar M → Ar M
-  | ⟨.base, some p⟩, ⟨.base, some q⟩ =>
+  | ⟨.base, ⟨some p⟩⟩, ⟨.base, ⟨some q⟩⟩ =>
       if h : M.B.tgt p = M.B.src q then ar (M.B.mul p q h) else dflt M .base
+  | ⟨.set, some p⟩, ⟨.set, some q⟩ =>
+      if h : p.tgt = q.src then bij (setGpd.mul p q h) else dflt M .set
   | r, _ => r
 
-/-- The action of an arrow of the base on a point of a family. -/
-def act : Ar M → Pt M → Pt M
-  | ⟨.base, some p⟩, ⟨.el, some x⟩ => .el (M.act p x)
+/-- The action of an arrow of the base on a point of a family, and of a bijection on an
+element. -/
+noncomputable def act : Ar M → Pt M → Pt M
+  | ⟨.base, ⟨some p⟩⟩, ⟨.el, ⟨some x⟩⟩ => .el (M.act p x)
+  | ⟨.set, some p⟩, ⟨.mem, some x⟩ => .mem (x.act p)
   | _, x => x
 
 end Ar
@@ -319,6 +362,12 @@ theorem ob_inj {x y : M.B.Ob} (h : ob x = ob y) : x = y := by
 theorem el_inj {x y : M.El} (h : el x = el y) : x = y := by
   simpa [el] using h
 
+theorem set_inj {X Y : Type u} (h : (set X : Pt M) = set Y) : X = Y := by
+  simpa [set] using h
+
+theorem mem_inj {x y : SetPt.{u}} (h : (mem x : Pt M) = mem y) : x = y := by
+  simpa [mem] using h
+
 @[simp] theorem fst_pair (x y : Pt M) : (pair x y).fst = x := rfl
 
 @[simp] theorem snd_pair (x y : Pt M) : (pair x y).snd = y := rfl
@@ -343,12 +392,12 @@ theorem app_sk {k l : Skel} {f : Pt M} (h : f.sk = .fn k l) (x : Pt M) : (f.app 
   obtain ⟨_, f⟩ := f; cases h; rfl
 
 /-- Points of a type without loops have the same identity arrow. -/
-theorem one_eq {k : Skel} (hk : k = .el ∨ ∃ l, k = .id l) {x y : Pt M} (hx : x.sk = k)
-    (hy : y.sk = k) : x.one = y.one := by
+theorem one_eq {k : Skel} (hk : k.Plain) {x y : Pt M} (hx : x.sk = k) (hy : y.sk = k) :
+    x.one = y.one := by
   obtain ⟨_, x⟩ := x
   obtain ⟨_, y⟩ := y
   cases hx; cases hy
-  rcases hk with rfl | ⟨l, rfl⟩ <;> rfl
+  exact congrArg (Ar.mk _) (hk.eq _ _)
 
 end Pt
 
@@ -364,6 +413,21 @@ theorem toPt_inj {r s : Ar M} (h : r.toPt = s.toPt) : r = s := congrArg Pt.toAr 
 
 theorem pair_eta {k l : Skel} {x : Ar M} (h : x.sk = .pair k l) : pair x.fst x.snd = x := by
   obtain ⟨_, x⟩ := x; cases h; rfl
+
+theorem bij_inj {p q : SetAr.{u}} (h : (bij p : Ar M) = bij q) : p = q := by
+  simpa [bij] using h
+
+/-- A plain shape has one arrow value. -/
+theorem eq_of_plain {k : Skel} (hk : k.Plain) {r s : Ar M} (hr : r.sk = k) (hs : s.sk = k) :
+    r = s := by
+  obtain ⟨_, r⟩ := r
+  obtain ⟨_, s⟩ := s
+  cases hr; cases hs
+  exact congrArg (Ar.mk _) (hk.eq _ _)
+
+theorem mul_bij {p q : SetAr.{u}} (h : p.tgt = q.src) :
+    mul (bij p) (bij q) = (bij (setGpd.mul p q h) : Ar M) := by
+  simp only [mul, bij, dif_pos h]
 
 theorem mul_ar {p q : M.B.Ar} (h : M.B.tgt p = M.B.src q) :
     mul (ar p) (ar q) = (ar (M.B.mul p q h) : Ar M) := by
@@ -421,7 +485,7 @@ end Arrow
 
 /-- Add the loop `bend` to an arrow of the base.  Other arrows stay as they are. -/
 def Ar.bend : Ar M → Ar M
-  | ⟨.base, some p⟩ => .ar (M.B.mul p (M.bend (M.B.tgt p)) (M.src_bend _).symm)
+  | ⟨.base, ⟨some p⟩⟩ => .ar (M.B.mul p (M.bend (M.B.tgt p)) (M.src_bend _).symm)
   | r => r
 
 theorem Ar.bend_ar (p : M.B.Ar) : (Ar.ar p : Ar M).bend =
@@ -461,7 +525,7 @@ theorem Model.bend_square {p q a b : M.B.Ar} (h : M.B.tgt p = M.B.src b)
 /-- The arrow of the eta step at a pair.  At a pair of base points it turns the
 first component, and elsewhere it is the identity. -/
 def Pt.turn : Pt M → Ar M
-  | ⟨.pair .base .base, (some x, some y)⟩ => (Ar.ar (M.turn x)).pair (.ar (M.B.one y))
+  | ⟨.pair .base .base, (⟨some x⟩, ⟨some y⟩)⟩ => (Ar.ar (M.turn x)).pair (.ar (M.B.one y))
   | x => x.one
 
 theorem Pt.turn_eq_one (h : S.Triangle) (x : Pt M) : x.turn = x.one := by

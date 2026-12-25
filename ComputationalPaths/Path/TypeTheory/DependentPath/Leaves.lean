@@ -83,6 +83,22 @@ private theorem regular_aux {j : Judgement S} (h : Derivable R j) : Regular R j 
   | lamBeta hF hA hB hb ha ih _ _ _ =>
       exact ⟨ih, .id (.inst_ty ih hB ha) (.app hF hA hB (.lam hF hA hB hb) ha) (.inst_tm ih hb ha)⟩
   | fnExt hF hA hB hf hf' _ ih _ _ _ _ => exact ⟨ih, .id (.pi hF hA hB) hf hf'⟩
+  | univ _ h _ => exact h
+  | el _ _ ih => exact ih.1
+  | code hU _ _ ih => exact ⟨ih, .univ hU ih⟩
+  | pack hU s hA _ ih _ => exact ⟨ih, .el hU (.code hU s hA)⟩
+  | unpack _ _ hA _ ih _ => exact ⟨ih, hA⟩
+  | unpackPack hU s hA ha ih _ => exact ⟨ih, .id hA (.unpack hU s hA (.pack hU s hA ha)) ha⟩
+  | packUnpack hU s hA hx ih ix => exact ⟨ih, .id ix.2 (.pack hU s hA (.unpack hU s hA hx)) hx⟩
+  | ua hU _ ha hb _ _ _ _ ih _ _ _ _ _ => exact ⟨ih.1, .id (.univ hU ih.1) ha hb⟩
+  | uaBeta hU hF ha hb hf hg hh hh' hx ih _ _ _ _ _ _ =>
+      have hA := Derivable.el hU ha
+      have h₀ := ih.1.cons (.univ hU ih.1)
+      have t := Derivable.transport ih.1 (.univ hU ih.1) (.el hU (.var h₀ .zero)) ha hb
+        (.ua hU hF ha hb hf hg hh hh') hx
+      have v := Derivable.app hF hA (.el hU (hb.wk_tm (ih.1.cons hA))) hf hx
+      simp only [Exp.subst, Exp.wk_inst] at v
+      exact ⟨ih.1, .id (.el hU hb) t v⟩
 
 /-- **Regularity.**  The type of a derivable term is derivable, and so is its
 context. -/
@@ -297,29 +313,43 @@ theorem wk₂_wkOver {k : Kind} (u : Exp S k) : u.wk.wk.wkOver = u.wk.wk.wk.wk :
   rw [Exp.ren_eq_subst, Exp.ren_eq_subst]
   exact Exp.subst_congr _ fun i => rfl
 
+/-- The path that `u` gives, along the path variable. -/
+theorem Derivable.mapOver {Γ : Ctx S} {X : Ty S} (hΓ : Derivable R (ctx Γ))
+    (hA : Derivable R (ty Γ A)) (ha : Derivable R (tm Γ a A)) (hX : Derivable R (ty Γ X))
+    (hu : Derivable R (tm (DependentPath.pathCtx Γ A a) u X.wk.wk)) :
+    Derivable R (tm (DependentPath.pathCtx Γ A a)
+      (Tm.map X.wk.wk u.wkOver a.wk.wk (.var 1) (.var 0))
+      (.id X.wk.wk (u.subst (inst₂ a (.refl a))).wk.wk u)) := by
+  have hc := Derivable.pathCtx hΓ hA ha
+  have h₁ := pathCtx_ren hA.renStable ha.renStable (hΓ.cons hA) (RenOk.wk Γ A)
+  have h₂ := pathCtx_ren (hA.wk_ty (.cons hΓ hA)).renStable (ha.wk_tm (.cons hΓ hA)).renStable
+    hc (RenOk.wk _ _)
+  have hu' := (hu.renStable _ _ h₁.1 h₁.2).renStable _ _ h₂.1 h₂.2
+  rw [show (X.wk.wk.ren _).ren _ = X.wk.wk.wkOver from rfl, wk₂_wkOver] at hu'
+  have := Derivable.map (X := X.wk.wk) hc (.wk₂_ty hΓ hA ha hA) (.wk₂_ty hΓ hA ha hX)
+    (.wk₂_tm hΓ hA ha ha) (.endVar hΓ hA ha) (.pathVar hΓ hA ha) hu'
+  rw [wkOver_end] at this
+  rwa [show (Exp.refl a.wk.wk) = (Exp.refl a).wk.wk from rfl, wkOver_inst₂] at this
+
+theorem mapOver_inst₂ (X : Ty S) (u a b p : Tm S) :
+    (Tm.map X.wk.wk u.wkOver a.wk.wk (.var 1) (.var 0)).subst (inst₂ b p) =
+      Tm.map X u a b p := by
+  rw [Tm.map_subst, wkOver_lift_inst₂, Exp.wk_wk_inst₂, Exp.wk_wk_inst₂]; rfl
+
 variable (hA : Derivable R (ty [] A)) (ha : Derivable R (tm [] a A))
 include hA ha
 
-/-- The path that `u` gives, along the path variable. -/
+/-- `Derivable.mapOver` for the base type, in the empty context. -/
 theorem Derivable.mapVar (hu : Derivable R (tm (DependentPath.pathCtx [] A a) u .base)) :
     Derivable R (tm (DependentPath.pathCtx [] A a)
       (Tm.map .base u.wkOver a.wk.wk (.var 1) (.var 0))
-      (.id .base (u.subst (inst₂ a (.refl a))).wk.wk u)) := by
-  have hc := Derivable.pathCtx .nil hA ha
-  have h₁ := pathCtx_ren hA.renStable ha.renStable (Derivable.nil.cons hA) (RenOk.wk [] A)
-  have h₂ := pathCtx_ren (hA.wk_ty (.cons .nil hA)).renStable (ha.wk_tm (.cons .nil hA)).renStable
-    hc (RenOk.wk _ _)
-  have hu' := (hu.renStable _ _ h₁.1 h₁.2).renStable _ _ h₂.1 h₂.2
-  have := Derivable.map (X := .base) hc (.wk₂_ty .nil hA ha hA) (.base hc)
-    (.wk₂_tm .nil hA ha ha) (.endVar .nil hA ha) (.pathVar .nil hA ha) hu'
-  rw [wkOver_end] at this
-  rwa [show (Exp.refl a.wk.wk) = (Exp.refl a).wk.wk from rfl, wkOver_inst₂] at this
+      (.id .base (u.subst (inst₂ a (.refl a))).wk.wk u)) :=
+  .mapOver (X := .base) .nil hA ha (.base .nil) hu
 
 omit hA ha in
 theorem mapVar_inst₂ (u a b p : Tm S) :
     (Tm.map .base u.wkOver a.wk.wk (.var 1) (.var 0)).subst (inst₂ b p) =
-      Tm.map .base u a b p := by
-  rw [Tm.map_subst, wkOver_lift_inst₂, Exp.wk_wk_inst₂]; rfl
+      Tm.map .base u a b p := mapOver_inst₂ .base u a b p
 
 variable (hb : Derivable R (tm [] b A)) (hp : Derivable R (tm [] p (.id A a b)))
 include hb hp

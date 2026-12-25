@@ -172,6 +172,8 @@ theorem fits_subst {k : Kind} (A : Exp S k) : ∀ {τ σ : Nat → Tm S} {w : Na
       simp only [Exp.subst, Fits, Exp.subst_subst, wit_subst]
   | base => intros; exact Iff.rfl
   | pi => intros; exact Iff.rfl
+  | univ => intros; exact Iff.rfl
+  | el => intros; exact Iff.rfl
   | fam F a _ =>
       intro τ σ w t x
       simp only [Exp.subst, Fits, Exp.subst_subst]

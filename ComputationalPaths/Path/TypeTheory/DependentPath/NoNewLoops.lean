@@ -13,7 +13,8 @@ import ComputationalPaths.Path.TypeTheory.TypedPath.Torus
 `NewLoops.lean` shows that the calculus without the triangle rule for pairs has
 closed loops that are not base paths.  This file shows that the rule removes all of
 them, for every graph, all relations and all families, if the calculus has no dependent
-functions.  `Functions.lean` shows that functions add other loops.
+functions and no universe.  `Functions.lean` shows that functions add other loops.  Whether
+the universe alone does is open.
 
 * `exists_connected_quote`: every closed path between two vertices is connected to
   the term of a base path.
