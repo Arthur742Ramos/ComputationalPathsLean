@@ -8,6 +8,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.CoefficientModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.CoefficientSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.Conservative
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsApart
+import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsCoherent
 import ComputationalPaths.Path.TypeTheory.DependentPath.Examples
 import ComputationalPaths.Path.TypeTheory.DependentPath.FamilyLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.FamilyPoints
@@ -16,12 +17,15 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Functions
 import ComputationalPaths.Path.TypeTheory.DependentPath.Gluing
 import ComputationalPaths.Path.TypeTheory.DependentPath.GluingSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.Inverses
+import ComputationalPaths.Path.TypeTheory.DependentPath.LawTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.Laws
 import ComputationalPaths.Path.TypeTheory.DependentPath.Leaves
 import ComputationalPaths.Path.TypeTheory.DependentPath.Model
 import ComputationalPaths.Path.TypeTheory.DependentPath.NewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoopsFunctions
+import ComputationalPaths.Path.TypeTheory.DependentPath.PathBicategory
+import ComputationalPaths.Path.TypeTheory.DependentPath.PathCells
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathsBetweenPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.PresentedModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Reach
