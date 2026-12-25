@@ -97,7 +97,7 @@ end QuasiIsometricMap
 /-- A quasi-isometry between metric spaces: a quasi-isometric map with a
     quasi-inverse, where the compositions are within bounded distance of
     the identity. -/
-structure QuasiIsometry {X : Type u} {Y : Type v}
+structure _root_.ComputationalPaths.Path.Topology.QuasiIsometry {X : Type u} {Y : Type v}
     (MX : MetricData X) (MY : MetricData Y) (lam eps : Nat) where
   /-- Forward map. -/
   forward : QuasiIsometricMap MX MY lam eps
@@ -279,7 +279,7 @@ structure CoarseEquivalence {X : Type u} {Y : Type v}
   coarse_surj' : ∀ x, MX.dist (backward (forward x)) x ≤ bound
 
 /-- A quasi-isometry is a coarse equivalence. -/
-noncomputable def QuasiIsometry.toCoarse {X : Type u} {Y : Type v} {MX : MetricData X}
+noncomputable def toCoarse {X : Type u} {Y : Type v} {MX : MetricData X}
     {MY : MetricData Y} {lam eps : Nat} (qi : QuasiIsometry MX MY lam eps) :
     CoarseEquivalence MX MY where
   forward := qi.forward.toFun

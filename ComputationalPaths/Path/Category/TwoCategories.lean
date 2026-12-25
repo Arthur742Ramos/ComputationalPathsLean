@@ -98,6 +98,8 @@ inductive TwoCategoryStep (Obj : Type u) : Type u where
 
 /-! ## Strict 2-Category -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A strict 2-category: a category enriched over the category of categories (Kelly and
 Street).  1-cells form a category, 2-cells form a category under vertical composition, and
 horizontal composition is a functor that is strictly associative and unital.  The last three
@@ -240,6 +242,8 @@ theorem strict_interchange (C : StrictTwoCategory) [HasInterchange C]
 
 /-! ## Bicategory -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A bicategory (Bénabou; Johnson and Yau, Definition 2.1.3), with composition written in
 diagrammatic order.  Composition of 1-cells is associative and unital up to invertible
 natural 2-cells, and the pentagon and the triangle commute as equations between 2-cells. -/
@@ -1907,6 +1911,8 @@ universe u v w
 /-! Most declarations in this section only record cells without their laws.  The definitions with
 laws and the theorems are above. -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A strict 2-category that is biequivalent to `B`, by a pseudofunctor to `B`. -/
 structure BicategoryCoherenceData.{u_1, u_2, u_3, u_4, u_5, u_6}
     (B : BicategoryData.{u_1, u_2, u_3}) where

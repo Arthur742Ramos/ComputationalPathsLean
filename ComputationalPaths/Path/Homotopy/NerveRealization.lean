@@ -315,6 +315,8 @@ theorem nerve_degen_id (C : SmallCatData) (N : AbstractNerveData C)
 If every topological simplex is replaced by a point, the realization of a simplicial set is
 its set of components. -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- The universal set that receives all simplices compatibly with faces and degeneracies.
 It is the set of components of `sset`.  The topological realization glues standard simplices in the
 same way; here each of them is replaced by a point. -/

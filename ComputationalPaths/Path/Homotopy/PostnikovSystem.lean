@@ -44,7 +44,7 @@ universe u
 /-! ## Postnikov systems -/
 
 /-- Data for a Postnikov system over a type `A`. -/
-structure PostnikovSystem (A : Type u) where
+structure _root_.ComputationalPaths.Path.PostnikovSystem (A : Type u) where
   /-- The n-th stage. -/
   stage : Nat → Type u
   /-- Projection from the base to stage n. -/

@@ -109,6 +109,8 @@ noncomputable def mapBar {x y : A} (p : Path x y) : Path (D.bar x) (D.bar y) :=
 
 end BarCobarDualityPathData
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Operadic algebra equipped with Koszul duality data and bar compatibility. -/
 structure KoszulOperadicAlgebraPathData
     (O : Path.Algebra.OperadTheory.CleanOperad) where

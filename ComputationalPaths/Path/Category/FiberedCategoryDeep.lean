@@ -44,6 +44,8 @@ universe u v u₁ v₁
 
 /-! ## Categories and functors -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A category whose laws are paths. -/
 structure Cat where
   /-- The objects. -/

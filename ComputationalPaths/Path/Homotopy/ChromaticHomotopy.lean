@@ -122,6 +122,8 @@ structure PeriodicCoefficients {C : SpaceModel.{u}} (E : ReducedCohomologyTheory
   /-- The other degrees are zero. -/
   vanish : ∀ k, ¬ d ∣ k → ∀ x, x = E.zero k S0
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Morava K-theory K(n) at a prime p: a cohomology theory with the coefficient groups of
 `K(n)`, where `K(n)_* = 𝔽_p[v_n, v_n⁻¹]` for `n > 0` and `K(0)_* = ℚ`.
 
@@ -143,6 +145,8 @@ structure MoravaKTheory.{u_1, u_2} (p : Prime) (n : Nat) where
   that of `v_n`, and zero otherwise. -/
   coefficients : PeriodicCoefficients theory sphereZero (residueField p n) periodicity
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- K(0) is rational cohomology: the coefficients are `ℚ` in degree 0. -/
 structure MoravaKZero.{u_1, u_2} (p : Prime) where
   /-- The model of spaces. -/
@@ -154,6 +158,8 @@ structure MoravaKZero.{u_1, u_2} (p : Prime) where
   /-- The dimension axiom with coefficients `ℚ`. -/
   isRational : PeriodicCoefficients theory sphereZero ℚ 0
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- K(∞) is mod-p cohomology: the coefficients are `𝔽_p` in degree 0. -/
 structure MoravaKInfinity.{u_1, u_2} (p : Prime) where
   /-- The model of spaces. -/

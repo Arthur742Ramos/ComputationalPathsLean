@@ -122,7 +122,8 @@ discs is the product of the values on the discs.
 
 This is the condition for disjoint unions.  The descent condition for Weiss covers
 is not formalized. -/
-structure FactorizationAlgebra.{u_1, u_2} (S : FactorizationSite.{u_1}) extends PrefactorizationAlgebra.{u_2, _} S where
+structure _root_.ComputationalPaths.Path.Algebra.FactorizationAlgebra.{u_1, u_2}
+    (S : FactorizationSite.{u_1}) extends PrefactorizationAlgebra.{u_2, _} S where
   /-- Disjoint discs that cover `U` compute its value. -/
   excision : ∀ {U : S.Open} (F : DiskFamily S U), F.Covers →
     Function.Bijective (factorize F)

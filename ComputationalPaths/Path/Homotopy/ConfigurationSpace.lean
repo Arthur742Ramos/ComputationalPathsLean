@@ -653,6 +653,8 @@ noncomputable def presentedBraidGroup (n : Nat) : BraidGroupData.{0} n where
 
 /-! ## Pure Braid Group -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- The pure braid group: the braids that don't permute their strands, as a group with an
 injective homomorphism to the braid group whose image is the kernel of `perm`. -/
 structure PureBraidGroupData.{u_1} (n : Nat) where

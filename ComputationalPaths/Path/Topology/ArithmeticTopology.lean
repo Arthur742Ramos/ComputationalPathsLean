@@ -61,6 +61,8 @@ structure PrimeKnotAnalogy where
 
 /-! ## Spec Z as a 3-Manifold -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Spec Z viewed as a 3-manifold with boundary data. -/
 structure SpecZAs3Manifold where
   /-- The arithmetic space Spec Z. -/
@@ -105,6 +107,8 @@ structure ArithmeticLinkingPairing where
 
 /-! ## Class Field Theory as Abelian Covers -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Class field theory viewed as abelian covering theory. -/
 structure ClassFieldCoverAnalogy where
   /-- The base arithmetic space. -/
@@ -128,6 +132,8 @@ structure ClassFieldCoverAnalogy where
 
 /-! ## Iwasawa Theory -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Iwasawa tower data with growth invariants. -/
 structure IwasawaTheoryData where
   /-- The prime of the ℤ_p-extension. -/
@@ -168,6 +174,8 @@ structure SurgerySlope where
   /-- The slope is primitive: its coefficients are coprime. -/
   primitive : Path (Int.gcd p q) 1
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Arithmetic Dehn surgery along a prime knot. -/
 structure ArithmeticDehnSurgery.{u_1, u_2, u_3} where
   /-- The ambient arithmetic 3-manifold. -/

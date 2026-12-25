@@ -146,6 +146,8 @@ theorem IsTrivialOver.fiberHomeomorph {E B : Type u} {F : Type*} [TopologicalSpa
   · exact Continuous.subtype_mk (continuous_subtype_val.comp
       (h.symm.continuous.comp (continuous_const.prodMk continuous_id))) _
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Data for the Hopf fibration `S³ → S²` with fiber `S¹`: a fiber bundle with these three
 spaces.  A bundle over `S²` with fiber `S¹` whose total space is `S³` is the Hopf bundle up to
 orientation, but this classification is not proved here. -/

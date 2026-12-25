@@ -57,6 +57,8 @@ structure EdgeGroupoid (Obj : Type u') where
   comp_inv : ∀ {a b : Obj} (f : Hom a b), comp f (inv f) = id a
   inv_comp : ∀ {a b : Obj} (f : Hom a b), comp (inv f) f = id b
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A double groupoid: a groupoid `H` of horizontal and a groupoid `V` of vertical arrows on
 the same objects, and squares with a top, a left, a right and a bottom edge.  Squares form a
 groupoid under horizontal pasting (over `H`) and under vertical pasting (over `V`), and the

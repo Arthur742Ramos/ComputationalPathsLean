@@ -179,6 +179,8 @@ noncomputable def omegaEqMap {X Y : Pointed} (f : PointedMap X Y) :
   map_pt := by
     apply Subsingleton.elim
  
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Functor structure on pointed types. -/
 structure PointedFunctor.{u_1, u_2} where
   /-- Object mapping. -/

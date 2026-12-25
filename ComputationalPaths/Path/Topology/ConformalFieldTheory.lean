@@ -468,6 +468,8 @@ noncomputable def cft_two_steps {V : VertexAlgebra.{u}} (a b : V.states)
 
 /-! ## Modular Functor -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A groupoid of surfaces and mapping classes. -/
 structure ModularGroupoid where
   /-- The surfaces. -/

@@ -538,6 +538,8 @@ end CubeLoops
 
 /-! ## Identification with n-fold loops -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- An `E_n`-algebra that is isomorphic to the `n`-fold loops of a pointed type: a bijection
 that respects the action.  May's recognition principle, that a grouplike `E_n`-space is weakly
 equivalent to an `n`-fold loop space, is a theorem about spaces and is not stated here. -/

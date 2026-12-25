@@ -250,6 +250,8 @@ end Squares
 
 /-! ## Mackey functors -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A Mackey functor for finite G-sets, with restriction and transfer (Dress; see Webb, "A guide to
 Mackey functors", for the equivalence with the definition by subgroups). -/
 structure MackeyFunctor (G : Type u) (S : StrictGroup G) where
@@ -369,6 +371,8 @@ noncomputable def comp {X Y Z : Spectrum.{w}} (f : SpectrumMap X Y) (g : Spectru
 
 end SpectrumMap
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A Mackey functor valued in sequences of pointed types.  The laws are equations at each level.
 In homotopy theory the values are spectra and the laws hold up to coherent homotopy
 (Barwick, "Spectral Mackey functors and equivariant algebraic K-theory"); that is not recorded
@@ -421,6 +425,8 @@ noncomputable def SpectralMackeyFunctor.ofMackey {G : Type u} {S : StrictGroup G
 
 /-! ## Green functors -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A Green functor: a Mackey functor with commutative ring structures, preserved by restriction,
 such that transfer satisfies Frobenius reciprocity. -/
 structure GreenFunctor (G : Type u) (S : StrictGroup G)
@@ -569,6 +575,8 @@ def evaluationPoint {A X Y : FiniteGSet.{u, v} G S} (p : FiniteGSetHom A X)
 
 end Exponential
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A Tambara functor: a Green functor with multiplicative norm maps that are functorial, satisfy
 the Mackey axiom, and distribute over transfers along exponential diagrams (Tambara, "On
 multiplicative transfer"). -/

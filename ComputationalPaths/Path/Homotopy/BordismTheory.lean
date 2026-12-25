@@ -448,6 +448,8 @@ def OrientedBordismGroup (𝒢 : ManifoldClass.{u}) (𝒪 : OrientedClass.{u}) (
 
 /-! ## Thom Spectrum -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Thom spectrum data skeleton. -/
 structure ThomData.{u_1} where
   spectrum : StableHomotopy.Spectrum.{u_1}

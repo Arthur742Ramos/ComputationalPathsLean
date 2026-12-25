@@ -29,6 +29,8 @@ universe u v w
 
 /-! ## Groupoid-enriched categories -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A category weakly enriched over groupoids: a bicategory whose 2-cells are invertible.
 Associativity, units and interchange are fields of `WeakBicategory`. -/
 structure GroupoidEnrichedCategory.{u_1, u_2} (Obj : Type u)

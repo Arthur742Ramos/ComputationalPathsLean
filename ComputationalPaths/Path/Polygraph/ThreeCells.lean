@@ -310,7 +310,6 @@ def criticalLeft {f : CPFamily} {a b c : Expr} {s : CStep a b} {t : CStep a c}
   .trans (.ofStep s) (.ofReduction k.resolve.left)
 
 /-- The derivation along the right side of a critical peak. -/
-@[inherit_doc criticalLeft]
 def criticalRight {f : CPFamily} {a b c : Expr} {s : CStep a b} {t : CStep a c}
     (k : CriticalPeak f s t) : RwEqDeriv a k.resolve.target :=
   .trans (.ofStep t) (.ofReduction k.resolve.right)

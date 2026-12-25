@@ -54,6 +54,8 @@ universe u v
 
 /-! ## Path-based category infrastructure -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A category with path-valued laws.  Composition is written in diagram order:
 `comp f g` is `f` followed by `g`. -/
 structure HTCat where
@@ -216,6 +218,8 @@ def trivialTop (C : HTCat.{u, v}) : HTGTop C where
     have h2 : T.mem (C.comp (C.id _) f) := h1
     rwa [(C.id_left f).toEq] at h2
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A category with a Grothendieck topology on it. -/
 structure HTSite where
   cat : HTCat.{u, v}

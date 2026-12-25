@@ -49,6 +49,8 @@ section GrayEnriched
 
 universe v w x
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Everything in a Gray-category except the interchanger: a category of 1-cells, strict
 2-categories of 2-cells and 3-cells between them, and whiskering by 1-cells on both sides,
 which is strictly functorial.  Equations between cells with different boundaries are
@@ -170,6 +172,8 @@ def GrayPrecategory.eqCell {Obj : Type u} (G : GrayPrecategory.{u, v, w, x} Obj)
     {a b : Obj} {f g : G.Hom a b} {η θ : G.TwoCell f g} (h : η = θ) : G.ThreeCell η θ :=
   h ▸ G.id₃ η
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A Gray-category.  For 2-cells `η : f ⇒ f'` and `θ : g ⇒ g'` side by side there is an
 invertible 3-cell, the interchanger, from "first `η`, then `θ`" to "first `θ`, then `η`".
 It is natural in both variables, trivial when one of them is an identity, compatible with
@@ -563,6 +567,8 @@ end ProperExamples
 
 /-! ## Interchange as a `CellPath` -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A `TwoCategory` with the interchange law recorded as a `CellPath`.  A `CellPath` between
 2-cells is an equality, so this adds nothing to a 2-category, and a Gray-category whose
 interchanger is not an equality is not an instance.  The general notion is

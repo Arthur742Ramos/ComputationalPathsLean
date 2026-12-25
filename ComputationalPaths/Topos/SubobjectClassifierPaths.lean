@@ -37,6 +37,8 @@ open Path
 
 universe u v
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A category whose structural laws are given by computational paths. -/
 structure ToposCategory where
   Obj : Type u

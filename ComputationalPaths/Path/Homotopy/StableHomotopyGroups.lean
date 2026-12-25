@@ -463,6 +463,8 @@ structure ChromaticHeightOneTarget (p : ChromaticHomotopy.Prime)
   /-- Convergence in each stem. -/
   stemTarget : ∀ stem, AdamsSpectralSequence.AdamsConvergenceTarget.{u} E2 stem
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A spectral sequence with the shape found at height 1 at a prime p.  The identification of the
 page with the cohomology of `ℤ_p^×` and of the target with the homotopy of the
 `K(1)`-local sphere is not recorded. -/

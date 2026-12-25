@@ -915,6 +915,8 @@ section WeakBicategoryStructure
 
 universe u' v w
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- The operations of a bicategory without any law: 0-, 1- and 2-cells, vertical and
 horizontal composition, whiskering, and chosen 2-cells of the shapes of the associator,
 the unitors, the pentagon and the triangle.  `WeakBicategory` adds the laws. -/
@@ -959,6 +961,8 @@ structure WeakBicategoryData (Obj : Type u') where
       (f : Hom a b) → (g : Hom b c) →
       TwoCell (comp (comp f (id₁ b)) g) (comp f g)
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A bicategory (Bénabou; Johnson and Yau, *2-Dimensional Categories*,
 Definition 2.1.3), written with composition in diagrammatic order.
 
@@ -1195,6 +1199,8 @@ end Delooping
 
 section WeakTwoGroupoidStructure
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A weak 2-groupoid: a bicategory where every 2-cell is invertible and every 1-cell has
 an inverse up to (invertible) 2-cells. -/
 structure WeakTwoGroupoid.{u', u_1, u_2} (Obj : Type u')

@@ -42,6 +42,8 @@ universe u v w
 
 /-! ## Tor functor data -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Tor bifunctor data on pointed sets, with functoriality witnessed by `Path`. -/
 structure TorFunctor where
   /-- Object map. -/
