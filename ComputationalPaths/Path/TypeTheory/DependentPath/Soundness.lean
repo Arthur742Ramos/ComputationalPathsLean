@@ -4,7 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.Typing
-import ComputationalPaths.Path.TypeTheory.DependentPath.FunctionModel
+import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseModel
 
 /-!
 # Soundness of the groupoid model
@@ -13,7 +13,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.FunctionModel
   expressions, typed or not, so no derivation is interpreted twice.
 * `eval_subst`: substitution is a change of environment.
 * `Derivable.sound`: every derivable judgement holds in every model that validates
-  the relations, with dependent functions and extensionality if the calculus has them.
+  the relations, with dependent functions, extensionality and the universe if the calculus
+  has them.
 * `eval_quote`: the term of a base path denotes its arrow.
 -/
 
@@ -26,7 +27,7 @@ universe u
 variable {G : Graph.{u}} {S : Families.{u} G}
 
 /-- What an expression of each kind denotes. -/
-abbrev At (M : Model S) : Kind → Type u
+abbrev At (M : Model S) : Kind → Type (u + 1)
   | .ty => SemTy M
   | .tm => SemTm M
 
@@ -61,6 +62,15 @@ noncomputable def eval (M : Model S) : {k : Kind} → Exp S k → At M k
   | _, .lamBeta b a => SemTm.step (SemTm.pull (eval M b) (cons (eval M a) (SemTm.var M)))
   | _, .fnExt A B f f' h =>
       SemTm.fnExt (eval M A) (eval M B) (eval M f) (eval M f') (eval M h)
+  | _, .univ => SemTy.univ M
+  | _, .el a => SemTy.mem (eval M a)
+  | _, .code A => SemTm.code (eval M A)
+  | _, .pack A a => SemTm.pack (eval M A) (eval M a)
+  | _, .unpack A x => SemTm.unpack (eval M A) (eval M x)
+  | _, .unpackPack _ a => SemTm.step (eval M a)
+  | _, .packUnpack _ x => SemTm.step (eval M x)
+  | _, .ua a b f _ _ _ => SemTm.ua (eval M a) (eval M b) (eval M f)
+  | _, .uaBeta _ _ f _ _ _ x => SemTm.step (SemTm.app (eval M f) (eval M x))
 
 /-! ## Change of environment -/
 
@@ -147,7 +157,8 @@ private theorem J_pull {T : SemTy M} {a d b p : SemTm M} :
 private theorem triangle_pull {h s : SemTm M} :
     SemTm.triangle (h.pull σ.up.up) (s.pull σ) = (SemTm.triangle h s).pull σ := by
   refine SemTm.ext ?_ ?_ <;> funext γ <;>
-    simp only [SemTm.triangle, SemTm.ofPath, SemTm.pull, SemSub.up_ob] <;> rfl
+    simp only [SemTm.triangle, SemTm.ofPath, SemTm.pull, SemSub.up_ob]
+  all_goals rfl
 
 end Pull
 
@@ -230,6 +241,17 @@ private theorem eval_subst_aux {k : Kind} (t : Exp S k) (P : (Nat → Tm S) → 
       intro σ hσ
       simp only [Exp.subst, eval, iA σ hσ, iB _ (hP σ hσ), ih σ hσ, ih' σ hσ, ip σ hσ, up σ hσ]
       exact fnExt_pull _
+  | univ => intros; rfl
+  | el a ih => intro σ hσ; simp only [Exp.subst, eval, ih σ hσ]; rfl
+  | code A ih => intro σ hσ; simp only [Exp.subst, eval, ih σ hσ]; rfl
+  | pack A a iA ia => intro σ hσ; simp only [Exp.subst, eval, iA σ hσ, ia σ hσ]; rfl
+  | unpack A x iA ix => intro σ hσ; simp only [Exp.subst, eval, iA σ hσ, ix σ hσ]; rfl
+  | unpackPack A a _ ia => intro σ hσ; simp only [Exp.subst, eval, ia σ hσ]; rfl
+  | packUnpack A x _ ix => intro σ hσ; simp only [Exp.subst, eval, ix σ hσ]; rfl
+  | ua a b f g h h' ia ib ih =>
+      intro σ hσ; simp only [Exp.subst, eval, ia σ hσ, ib σ hσ, ih σ hσ]; rfl
+  | uaBeta a b f g h h' x _ _ ih _ _ _ ix =>
+      intro σ hσ; simp only [Exp.subst, eval, ih σ hσ, ix σ hσ]; rfl
 
 /-- Renaming is a change of environment. -/
 theorem eval_ren {k : Kind} (t : Exp S k) (ρ : Nat → Nat) :
@@ -464,11 +486,21 @@ noncomputable def evalCtx : Ctx S → SemCtx M
 def Holds : Judgement S → Prop
   | ctx Γ => GoodCtx (evalCtx M Γ) ∧ ∀ i A, Lookup Γ i A →
       GoodTy (evalCtx M Γ) (eval M A) ∧ GoodTm (evalCtx M Γ) (eval M A) (SemTm.var M i)
-  | ty Γ A => GoodCtx (evalCtx M Γ) ∧ GoodTy (evalCtx M Γ) (eval M A)
+  | ty Γ A => GoodCtx (evalCtx M Γ) ∧ GoodTy (evalCtx M Γ) (eval M A) ∧
+      (A.HasCode → SemTy.Flat (evalCtx M Γ) (eval M A))
   | tm Γ a A => GoodCtx (evalCtx M Γ) ∧ GoodTy (evalCtx M Γ) (eval M A) ∧
       GoodTm (evalCtx M Γ) (eval M A) (eval M a)
 
 variable {M}
+
+/-- The types with few points by their form have few points in the model. -/
+theorem eval_isSmall : ∀ {A : Ty S}, A.IsSmall → (eval M A : SemTy M).IsSmall
+  | .base, _ => .base
+  | .fam _ _, _ => .fam
+  | .sig _ _, h => .sig (eval_isSmall h.1) (eval_isSmall h.2)
+  | .id A _ _, h => .id (eval_isSmall (A := A) h)
+  | .pi _ _, h => .pi (eval_isSmall h.1) (eval_isSmall h.2)
+  | .el _, _ => .mem
 
 theorem evalCtx_pathCtx (Γ : Ctx S) (A : Ty S) (a : Tm S) :
     evalCtx M (pathCtx Γ A a) = motiveCtx (evalCtx M Γ) (eval M A) (eval M a) := by
@@ -764,16 +796,19 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
   induction h with
   | nil => exact ⟨.nil, fun _ _ l => nomatch l⟩
   | @cons Γ A _ _ ih ih' =>
-      refine ⟨ih'.1.ext ih'.2, fun i B l => ?_⟩
+      refine ⟨ih'.1.ext ih'.2.1, fun i B l => ?_⟩
       cases l with
-      | zero => rw [eval_wk_ty]; exact ⟨ih'.2.wk, .var_zero⟩
+      | zero => rw [eval_wk_ty]; exact ⟨ih'.2.1.wk, .var_zero⟩
       | succ l =>
           rw [eval_wk_ty]
           exact ⟨(ih.2 _ _ l).1.wk, (ih.2 _ _ l).2.wk⟩
-  | base _ ih => exact ⟨ih.1, .base⟩
-  | fam F _ ih => exact ⟨ih.1, .fam ih.1 F ih.2.2⟩
-  | sig _ _ iA iB => exact ⟨iA.1, .sig iA.1 iA.2 iB.2⟩
-  | id _ _ _ iA ia ib => exact ⟨iA.1, .id iA.1 iA.2 ia.2.2 ib.2.2⟩
+  | base _ ih => exact ⟨ih.1, .base, fun h => h.elim⟩
+  | fam F _ ih => exact ⟨ih.1, .fam ih.1 F ih.2.2, fun _ => .fam ih.2.2⟩
+  | sig _ _ iA iB =>
+      exact ⟨iA.1, .sig iA.1 iA.2.1 iB.2.1,
+        fun h => .sig iA.1 iA.2.1 (iA.2.2 h.1) (iB.2.2 h.2)⟩
+  | id _ _ _ iA ia ib =>
+      exact ⟨iA.1, .id iA.1 iA.2.1 ia.2.2 ib.2.2, fun _ => .id iA.1 iA.2.1 ia.2.2 ib.2.2⟩
   | var _ l ih => exact ⟨ih.1, ih.2 _ _ l⟩
   | vertex v _ ih => exact ⟨ih.1, .base, .vertex v⟩
   | @point _ _ v x _ ih => exact ⟨ih.1, .fam ih.1 _ (.vertex v), .point ih.1 x⟩
@@ -800,25 +835,25 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
   | pair _ _ _ _ iA iB ia ib =>
       have hb := ib.2.2
       rw [eval_inst] at hb
-      exact ⟨iA.1, .sig iA.1 iA.2 iB.2, .pair iA.1 iA.2 iB.2 ia.2.2 hb⟩
-  | fst _ _ _ iA iB is => exact ⟨iA.1, iA.2, is.2.2.fst⟩
+      exact ⟨iA.1, .sig iA.1 iA.2.1 iB.2.1, .pair iA.1 iA.2.1 iB.2.1 ia.2.2 hb⟩
+  | fst _ _ _ iA iB is => exact ⟨iA.1, iA.2.1, is.2.2.fst⟩
   | snd _ _ _ iA iB is =>
       refine ⟨iA.1, ?_⟩
       rw [eval_inst]
-      exact ⟨iB.2.pull (.inst iA.1 is.2.2.fst), .snd iA.1 is.2.2⟩
-  | refl _ _ iA ia => exact ⟨iA.1, .id iA.1 iA.2 ia.2.2 ia.2.2, .refl iA.1 iA.2 ia.2.2⟩
+      exact ⟨iB.2.1.pull (.inst iA.1 is.2.2.fst), .snd iA.1 is.2.2⟩
+  | refl _ _ iA ia => exact ⟨iA.1, .id iA.1 iA.2.1 ia.2.2 ia.2.2, .refl iA.1 iA.2.1 ia.2.2⟩
   | J _ _ _ _ _ _ iA ia ib ip iC id =>
-      have hC := iC.2
+      have hC := iC.2.1
       have hd := id.2.2
       rw [evalCtx_pathCtx] at hC
       rw [eval_inst₂] at hd
       refine ⟨iA.1, ?_⟩
       rw [eval_inst₂]
       exact ⟨hC.pull (.motive iA.1 ib.2.2 ip.2.2),
-        .J iA.1 iA.2 ia.2.2 ib.2.2 ip.2.2 hC hd⟩
+        .J iA.1 iA.2.1 ia.2.2 ib.2.2 ip.2.2 hC hd⟩
   | fstBeta _ _ _ _ iA iB ia ib =>
-      exact ⟨iA.1, .id iA.1 iA.2 (.congr iA.1 ia.2.2 fun _ => rfl) ia.2.2,
-        .step iA.1 iA.2 ia.2.2 (fun _ => rfl) fun _ => rfl⟩
+      exact ⟨iA.1, .id iA.1 iA.2.1 (.congr iA.1 ia.2.2 fun _ => rfl) ia.2.2,
+        .step iA.1 iA.2.1 ia.2.2 (fun _ => rfl) fun _ => rfl⟩
   | @sndBeta Γ A B a b _ _ _ _ iA iB ia ib =>
       have hf : GoodTm (evalCtx M Γ) (eval M A) (eval M (.fst (.pair B a b))) :=
         .congr iA.1 ia.2.2 fun _ => rfl
@@ -831,16 +866,17 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
       have e : ∀ {g}, (evalCtx M Γ).Hom g → (eval M (Tm.transport B
           (.fst (.pair B a b)) a (.fstBeta a b) (.snd (.pair B a b))) : SemTm M).hom g =
             (eval M b : SemTm M).hom g := fun hg =>
-        eval_transport_refl (b := a) (p := .fstBeta a b) iA.1 iA.2 iB.2 hf
-          (.step iA.1 iA.2 ia.2.2 (fun _ => rfl) fun _ => rfl) hs (fun _ => rfl)
+        eval_transport_refl (b := a) (p := .fstBeta a b) iA.1 iA.2.1 iB.2.1 hf
+          (.step iA.1 iA.2.1 ia.2.2 (fun _ => rfl) fun _ => rfl) hs (fun _ => rfl)
           (fun _ => rfl) hg
       exact ⟨iA.1, .id iA.1 ib.2.1 (.congr iA.1 ib.2.2 e) ib.2.2,
         .step iA.1 ib.2.1 ib.2.2 e fun _ => rfl⟩
-  | pairEta _ _ _ iA iB is => exact ⟨iA.1, .id iA.1 (.sig iA.1 iA.2 iB.2)
-      (.pair iA.1 iA.2 iB.2 is.2.2.fst (.snd iA.1 is.2.2)) is.2.2,
-      eval_eta iA.1 iA.2 iB.2 is.2.2⟩
+  | pairEta _ _ _ iA iB is => exact ⟨iA.1, .id iA.1 (.sig iA.1 iA.2.1 iB.2.1)
+      (.pair iA.1 iA.2.1 iB.2.1 is.2.2.fst (.snd iA.1 is.2.2)) is.2.2,
+      eval_eta iA.1 iA.2.1 iB.2.1 is.2.2⟩
   | @triangle _ _ _ X _ _ ht _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
-      have o := fun {γ} hγ => obs_obj (γ := γ) (X := X) iX.2 hγ iA.1 ht iA.2 iB.2 is.2.2 ih.2.2
+      have o := fun {γ} hγ => obs_obj (γ := γ) (X := X) iX.2.1 hγ iA.1 ht iA.2.1 iB.2.1 is.2.2
+        ih.2.2
       refine ⟨iA.1, .id iA.1 iE.2.1 iE.2.2 iE'.2.2, .congr iA.1
         (.step iA.1 iE.2.1 iE'.2.2 (fun {g} hg => ?_) fun _ => rfl) fun {g} hg => ?_⟩
       · refine Arrow.ext ((o (iA.1.src hg)).1.trans (o (iA.1.src hg)).2.symm)
@@ -853,33 +889,72 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
       · simp only [SemTm.hom, eval, SemTm.triangle, SemTm.step, SemTm.ofPath,
           (o (iA.1.src hg)).2, (o (iA.1.tgt hg)).2]
   | jBeta _ _ _ _ iA ia iC id =>
-      have hC := iC.2
+      have hC := iC.2.1
       have hd := id.2.2
       rw [evalCtx_pathCtx] at hC
       rw [eval_inst₂] at hd
-      have e := fun {g} hg => J_refl (g := g) iA.1 iA.2 ia.2.2 (.refl iA.1 iA.2 ia.2.2) hC hd
+      have e := fun {g} hg => J_refl (g := g) iA.1 iA.2.1 ia.2.2 (.refl iA.1 iA.2.1 ia.2.2) hC hd
         (fun _ => rfl) (fun _ => rfl) hg
       exact ⟨iA.1, .id iA.1 id.2.1 (.congr iA.1 id.2.2 e) id.2.2,
         .step iA.1 id.2.1 id.2.2 e fun _ => rfl⟩
-  | pi _ _ _ iA iB => exact ⟨iA.1, .pi iA.1 iA.2 iB.2⟩
-  | lam _ _ _ _ iA iB ib => exact ⟨iA.1, .pi iA.1 iA.2 iB.2, .lam iA.1 iA.2 iB.2 ib.2.2⟩
+  | pi _ _ _ iA iB =>
+      exact ⟨iA.1, .pi iA.1 iA.2.1 iB.2.1, fun h => .pi iA.2.1 (iB.2.2 h.2)⟩
+  | lam _ _ _ _ iA iB ib => exact ⟨iA.1, .pi iA.1 iA.2.1 iB.2.1, .lam iA.1 iA.2.1 iB.2.1 ib.2.2⟩
   | app _ _ _ _ _ iA iB ih ia =>
       refine ⟨iA.1, ?_⟩
       rw [eval_inst]
-      exact ⟨iB.2.pull (.inst iA.1 ia.2.2), .app iA.1 iA.2 iB.2 ih.2.2 ia.2.2⟩
+      exact ⟨iB.2.1.pull (.inst iA.1 ia.2.2), .app iA.1 iA.2.1 iB.2.1 ih.2.2 ia.2.2⟩
   | lamBeta _ _ _ _ _ iA iB ib ia =>
       refine ⟨iA.1, ?_⟩
       simp only [eval, eval_inst, eval_inst_tm]
       have hσ := GoodSub.inst iA.1 ia.2.2
-      have e := fun {g} hg => app_lam (g := g) iA.1 iA.2 iB.2 ib.2.2 ia.2.2 hg
-      have hT := iB.2.pull hσ
+      have e := fun {g} hg => app_lam (g := g) iA.1 iA.2.1 iB.2.1 ib.2.2 ia.2.2 hg
+      have hT := iB.2.1.pull hσ
       have ht := ib.2.2.pull hσ
       exact ⟨.id iA.1 hT (.congr iA.1 ht e) ht, .step iA.1 hT ht e fun _ => rfl⟩
   | fnExt _ _ _ _ _ _ iA iB ih ih' ip =>
       have hp := ip.2.2
       simp only [eval, eval_wk_tm] at hp
-      exact ⟨iA.1, .id iA.1 (.pi iA.1 iA.2 iB.2) ih.2.2 ih'.2.2,
-        .fnExt iA.1 iA.2 iB.2 (fun h => by rw [eval_sk h]; rfl) ih.2.2 ih'.2.2 hp⟩
+      exact ⟨iA.1, .id iA.1 (.pi iA.1 iA.2.1 iB.2.1) ih.2.2 ih'.2.2,
+        .fnExt iA.1 iA.2.1 iB.2.1 (fun h => by rw [eval_sk h]; rfl) ih.2.2 ih'.2.2 hp⟩
+  | univ _ _ ih => exact ⟨ih.1, .univ, fun h => h.elim⟩
+  | el _ _ ih => exact ⟨ih.1, .mem ih.1 ih.2.2, fun _ => .mem ih.2.2⟩
+  | code _ s _ iA =>
+      exact ⟨iA.1, .univ, .code iA.1 iA.2.1 (eval_isSmall s.isSmall) (iA.2.2 s)⟩
+  | pack _ s _ _ iA ia =>
+      have h := eval_isSmall (M := M) s.isSmall
+      exact ⟨iA.1, .mem iA.1 (.code iA.1 iA.2.1 h (iA.2.2 s)),
+        .pack iA.1 iA.2.1 h (iA.2.2 s) ia.2.2⟩
+  | unpack _ s _ _ iA ix =>
+      exact ⟨iA.1, iA.2.1, .unpack iA.1 iA.2.1 (eval_isSmall s.isSmall) (iA.2.2 s) ix.2.2⟩
+  | unpackPack _ s _ _ iA ia =>
+      have e := fun {g} hg => unpack_pack (g := g) iA.1 iA.2.1 (eval_isSmall s.isSmall)
+        (iA.2.2 s) ia.2.2 hg
+      exact ⟨iA.1, .id iA.1 iA.2.1 (.congr iA.1 ia.2.2 e) ia.2.2,
+        .step iA.1 iA.2.1 ia.2.2 e fun _ => rfl⟩
+  | packUnpack _ s _ _ iA ix =>
+      have e := fun {g} hg => pack_unpack (g := g) iA.1 iA.2.1 (eval_isSmall s.isSmall)
+        (iA.2.2 s) ix.2.2 hg
+      exact ⟨iA.1, .id iA.1 ix.2.1 (.congr iA.1 ix.2.2 e) ix.2.2,
+        .step iA.1 ix.2.1 ix.2.2 e fun _ => rfl⟩
+  | ua _ _ _ _ _ _ _ _ ia ib ih ig ip iq =>
+      have hf := ih.2.2
+      have hg := ig.2.2
+      have hp := ip.2.2
+      have hq := iq.2.2
+      simp only [eval, eval_wk_tm] at hf hg hp hq
+      exact ⟨ia.1, .id ia.1 .univ ia.2.2 ib.2.2, .ua ia.1 ia.2.2 ib.2.2 hf hg hp hq⟩
+  | uaBeta _ _ _ _ _ _ _ _ _ ia ib ih ig ip iq ix =>
+      have hf := ih.2.2
+      have hg := ig.2.2
+      have hp := ip.2.2
+      have hq := iq.2.2
+      simp only [eval, eval_wk_tm] at hf hg hp hq
+      have hA := GoodTy.mem ia.1 ia.2.2
+      have hB := GoodTy.mem ia.1 ib.2.2
+      have hy := GoodTm.app ia.1 hA (.mem (ia.1.ext hA) ib.2.2.wk) hf ix.2.2
+      have e := fun {g} hk => transport_ua (k := g) ia.1 ia.2.2 ib.2.2 hf hg hp hq ix.2.2 hk
+      exact ⟨ia.1, .id ia.1 hB (.congr ia.1 hy e) hy, .step ia.1 hB hy e fun _ => rfl⟩
 
 end Sound
 

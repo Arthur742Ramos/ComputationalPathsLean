@@ -32,8 +32,21 @@ not over `a`, and it has to be transported along `fstBeta a b` before it can be
 compared with `b`.
 
 The typing rules are in `Typing.lean`.  The families say whether the calculus has the
-triangle rule for pairs (`Families.Triangle`) and dependent functions
-(`Families.Functions`).  Universes are not included.
+triangle rule for pairs (`Families.Triangle`), dependent functions
+(`Families.Functions`) and a universe (`Families.Universe`).
+
+## The universe
+
+The points `a` of the type `univ` have elements `el a`.  A type `A` has a point `code A` if
+its form passes the test `Exp.HasCode`: families, the elements of a point, identity types,
+and pairs and functions of such types.  The groupoid model reads all of these as sets, and
+`univ` as the groupoid of sets and bijections.  The base type has no code, because it may
+have loops, and `univ` has none itself.
+
+The elements of `code A` are not the points of `A`, but `pack` and `unpack` go from one to
+the other, and the two round trips are terms of identity type like every other computation.
+In a calculus with functions the universe is univalent: `ua` turns a function with an inverse
+into a path, and `uaBeta` says that transport along this path applies the function.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -53,21 +66,29 @@ structure Families (G : Graph.{u}) where
   Over : ∀ {F : Sym} {v w : G.Vertex}, G.Edge v w → Pt F v → Pt F w → Prop
   /-- Whether the calculus has the triangle rule for pairs, `Derivable.triangle`.
   Without it the calculus has closed loops that are not base paths
-  (`etaLoop_not_connected`), and with it there are none unless the calculus has
-  dependent functions (`exists_connected_quote`). -/
+  (`etaLoop_not_connected`), and with it there are none in a calculus without dependent
+  functions and without a universe (`exists_connected_quote`). -/
   Triangle : Prop := False
   /-- Whether the calculus has dependent functions, with extensionality.  They add
   closed loops too (`extLoop_not_connected`). -/
   Functions : Prop := False
+  /-- Whether the calculus has a universe for types without loops at their points.  If it has
+  functions too, the universe is univalent. -/
+  Universe : Prop := False
 
-/-- The calculus has the triangle rule for pairs, and no dependent functions.  This
-is the fragment where `NoNewLoops.lean` proves that every closed path between
-vertices is a base path. -/
-structure Families.PairsOnly {G : Graph.{u}} (S : Families.{u} G) : Prop where
-  /-- The triangle rule for pairs is on. -/
-  triangle : S.Triangle
+/-- The calculus has no dependent functions and no universe. -/
+structure Families.Basic {G : Graph.{u}} (S : Families.{u} G) : Prop where
   /-- There are no dependent functions. -/
   noFunctions : ¬ S.Functions
+  /-- There is no universe. -/
+  noUniverse : ¬ S.Universe
+
+/-- The calculus has the triangle rule for pairs, no dependent functions and no universe.
+This is the fragment where `NoNewLoops.lean` proves that every closed path between
+vertices is a base path. -/
+structure Families.PairsOnly {G : Graph.{u}} (S : Families.{u} G) : Prop extends S.Basic where
+  /-- The triangle rule for pairs is on. -/
+  triangle : S.Triangle
 
 /-- The two kinds of expression. -/
 inductive Kind where
@@ -88,6 +109,10 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   | id (A : Exp S .ty) (a b : Exp S .tm) : Exp S .ty
   /-- Dependent functions.  `B` has one more variable. -/
   | pi (A B : Exp S .ty) : Exp S .ty
+  /-- The universe. -/
+  | univ : Exp S .ty
+  /-- The elements of a point of the universe. -/
+  | el (a : Exp S .tm) : Exp S .ty
   | var (i : Nat) : Exp S .tm
   | vertex (v : G.Vertex) : Exp S .tm
   | point {F : S.Sym} {v : G.Vertex} (x : S.Pt F v) : Exp S .tm
@@ -127,6 +152,21 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   /-- The path from `f` to `f'` that a path `h x` from `f x` to `f' x` for each `x`
   gives. -/
   | fnExt (A B : Exp S .ty) (f f' h : Exp S .tm) : Exp S .tm
+  /-- The point of the universe for the type `A`. -/
+  | code (A : Exp S .ty) : Exp S .tm
+  /-- The element of `code A` for a point of `A`. -/
+  | pack (A : Exp S .ty) (a : Exp S .tm) : Exp S .tm
+  /-- The point of `A` for an element of `code A`. -/
+  | unpack (A : Exp S .ty) (x : Exp S .tm) : Exp S .tm
+  /-- `unpack A (pack A a)` computes to `a`. -/
+  | unpackPack (A : Exp S .ty) (a : Exp S .tm) : Exp S .tm
+  /-- `pack A (unpack A x)` computes to `x`. -/
+  | packUnpack (A : Exp S .ty) (x : Exp S .tm) : Exp S .tm
+  /-- The path from `a` to `b` in the universe that a function `f` with the inverse `g`
+  gives.  `h` and `h'` are the paths from the two composites to the identities. -/
+  | ua (a b f g h h' : Exp S .tm) : Exp S .tm
+  /-- The transport of `x` along `ua a b f g h h'` computes to `f x`. -/
+  | uaBeta (a b f g h h' x : Exp S .tm) : Exp S .tm
 
 /-- Raw types. -/
 abbrev Ty (S : Families.{u} G) := Exp S .ty
@@ -187,6 +227,17 @@ def ren : {k : Kind} → Exp S k → (Nat → Nat) → Exp S k
   | _, lamBeta b a, ρ => lamBeta (b.ren (liftRen ρ)) (a.ren ρ)
   | _, fnExt A B f f' h, ρ =>
       fnExt (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ) (f'.ren ρ) (h.ren ρ)
+  | _, univ, _ => univ
+  | _, el a, ρ => el (a.ren ρ)
+  | _, code A, ρ => code (A.ren ρ)
+  | _, pack A a, ρ => pack (A.ren ρ) (a.ren ρ)
+  | _, unpack A x, ρ => unpack (A.ren ρ) (x.ren ρ)
+  | _, unpackPack A a, ρ => unpackPack (A.ren ρ) (a.ren ρ)
+  | _, packUnpack A x, ρ => packUnpack (A.ren ρ) (x.ren ρ)
+  | _, ua a b f g h h', ρ =>
+      ua (a.ren ρ) (b.ren ρ) (f.ren ρ) (g.ren ρ) (h.ren ρ) (h'.ren ρ)
+  | _, uaBeta a b f g h h' x, ρ =>
+      uaBeta (a.ren ρ) (b.ren ρ) (f.ren ρ) (g.ren ρ) (h.ren ρ) (h'.ren ρ) (x.ren ρ)
 
 /-- Weaken by one variable. -/
 abbrev wk (t : Exp S k) : Exp S k := t.ren Nat.succ
@@ -239,6 +290,17 @@ def subst : {k : Kind} → Exp S k → (Nat → Tm S) → Exp S k
   | _, lamBeta b a, σ => lamBeta (b.subst (lift σ)) (a.subst σ)
   | _, fnExt A B f f' h, σ =>
       fnExt (A.subst σ) (B.subst (lift σ)) (f.subst σ) (f'.subst σ) (h.subst σ)
+  | _, univ, _ => univ
+  | _, el a, σ => el (a.subst σ)
+  | _, code A, σ => code (A.subst σ)
+  | _, pack A a, σ => pack (A.subst σ) (a.subst σ)
+  | _, unpack A x, σ => unpack (A.subst σ) (x.subst σ)
+  | _, unpackPack A a, σ => unpackPack (A.subst σ) (a.subst σ)
+  | _, packUnpack A x, σ => packUnpack (A.subst σ) (x.subst σ)
+  | _, ua a b f g h h', σ =>
+      ua (a.subst σ) (b.subst σ) (f.subst σ) (g.subst σ) (h.subst σ) (h'.subst σ)
+  | _, uaBeta a b f g h h' x, σ =>
+      uaBeta (a.subst σ) (b.subst σ) (f.subst σ) (g.subst σ) (h.subst σ) (h'.subst σ) (x.subst σ)
 
 /-! ### Substitution lemmas -/
 
@@ -303,6 +365,56 @@ theorem subst_congr {σ τ : Nat → Tm S} (t : Exp S k) (h : ∀ i, σ i = τ i
 theorem wk_inst₂ (t : Exp S k) (b p : Tm S) : t.wk.subst (inst₂ b p) = t.subst (inst b) :=
   subst_ren t _ _
 
+/-! ### Types with a code -/
+
+/-- The types in which `univ` does not occur, except inside terms.  Their identity types
+have a code. -/
+def IsSmall : {k : Kind} → Exp S k → Prop
+  | _, base => True
+  | _, fam _ _ => True
+  | _, sig A B => A.IsSmall ∧ B.IsSmall
+  | _, id A _ _ => A.IsSmall
+  | _, pi A B => A.IsSmall ∧ B.IsSmall
+  | _, el _ => True
+  | _, _ => False
+
+/-- The types that have a code in the universe, by their form. -/
+def HasCode : {k : Kind} → Exp S k → Prop
+  | _, fam _ _ => True
+  | _, sig A B => A.HasCode ∧ B.HasCode
+  | _, id A _ _ => A.IsSmall
+  | _, pi A B => A.IsSmall ∧ B.HasCode
+  | _, el _ => True
+  | _, _ => False
+
+theorem HasCode.isSmall : ∀ {k : Kind} {A : Exp S k}, A.HasCode → A.IsSmall
+  | _, fam _ _, _ => trivial
+  | _, sig _ _, h => ⟨h.1.isSmall, h.2.isSmall⟩
+  | _, id _ _ _, h => h
+  | _, pi _ _, h => ⟨h.1, h.2.isSmall⟩
+  | _, el _, _ => trivial
+
+theorem IsSmall.subst : ∀ {k : Kind} {A : Exp S k}, A.IsSmall → ∀ σ : Nat → Tm S,
+    (A.subst σ).IsSmall
+  | _, base, _, _ => trivial
+  | _, fam _ _, _, _ => trivial
+  | _, sig _ _, h, _ => ⟨h.1.subst _, h.2.subst _⟩
+  | _, id A _ _, h, _ => IsSmall.subst (A := A) h _
+  | _, pi _ _, h, _ => ⟨h.1.subst _, h.2.subst _⟩
+  | _, el _, _, _ => trivial
+
+theorem HasCode.subst : ∀ {k : Kind} {A : Exp S k}, A.HasCode → ∀ σ : Nat → Tm S,
+    (A.subst σ).HasCode
+  | _, fam _ _, _, _ => trivial
+  | _, sig _ _, h, _ => ⟨h.1.subst _, h.2.subst _⟩
+  | _, id A _ _, h, _ => IsSmall.subst (A := A) h _
+  | _, pi _ _, h, _ => ⟨h.1.subst _, h.2.subst _⟩
+  | _, el _, _, _ => trivial
+
+theorem HasCode.ren {k : Kind} {A : Exp S k} (h : A.HasCode) (ρ : Nat → Nat) :
+    (A.ren ρ).HasCode := by
+  rw [ren_eq_subst]; exact h.subst _
+
 end Exp
 
 /-! ## Path operations defined by path induction -/
@@ -365,6 +477,13 @@ def obsBeta (X B : Ty S) (h s : Tm S) : Tm S :=
     (.sndBeta (.fst s) (.snd s))
 
 end Tm
+
+/-- Functions from the elements of `a` to the elements of `b`. -/
+abbrev Ty.maps (a b : Tm S) : Ty S := .pi (.el a) (.el b.wk)
+
+/-- Paths from `g (f x)` to `x`, for each element `x` of `a`. -/
+abbrev Ty.retract (a f g : Tm S) : Ty S :=
+  .pi (.el a) (.id (.el a.wk) (.app g.wk (.app f.wk (.var 0))) (.var 0))
 
 theorem wk_subst_lift {k : Kind} (t : Exp S k) (σ : Nat → Tm S) :
     t.wk.subst (lift σ) = (t.subst σ).wk := by

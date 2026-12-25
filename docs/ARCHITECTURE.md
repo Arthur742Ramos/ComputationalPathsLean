@@ -118,8 +118,8 @@ projections of `s` computes to the first projection of `s` by `fstBeta` and also
 by `pairEta`. The rule `Derivable.triangle` relates the two, and a calculus has it
 if its families have `Triangle`. It is off by default. Without it
 `etaLoop_not_connected` gives a new loop at every vertex. With it, and
-without dependent functions, `exists_connected_quote` proves that every closed path between vertices is
-connected to a base path. The proof assigns to each closed term the vertices that
+without dependent functions and universe, `exists_connected_quote` proves that every
+closed path between vertices is connected to a base path. The proof assigns to each closed term the vertices that
 its components of base type reach, together with the paths to them (`Witness.lean`
 to `GluingSound.lean`). For a family it says that each closed point is connected to
 the transport of a given point along a base path (`exists_connected_transport`).
@@ -138,12 +138,28 @@ Dependent functions are off by default too. The groupoid model covers them, so t
 results of `Conservative.lean` hold with them. `connected_pi_iff` says that the paths
 between two functions are the paths between their values at a variable. No rule says how the
 value of an extensionality path at a point computes, and `extLoop_not_connected` shows that
-this gives a new loop at every vertex. So `pairsOnly_iff`: all closed paths between vertices
-are base paths exactly when the calculus has the triangle rule and no functions. A rule for the
+this gives a new loop at every vertex. So `pairsOnly_iff`: in a calculus without a universe
+all closed paths between vertices are base paths exactly when it has the triangle rule and
+no functions. A rule for the
 values of extensionality paths would remove this loop, and it is open whether it would remove
-all of them. The weights of `ChainModel.lean` cover the calculus without functions only.
+all of them. The weights of `ChainModel.lean` cover the calculus without functions and
+universe only.
 
-Universes are not included.
+A calculus has a universe `univ` if its families have `Universe`. A point `a` of it has
+elements `el a`. The types with a point `code A` are families, `el a`, identity types, and
+pairs and functions of these (`Exp.HasCode`). The base type and `univ` have no code. The
+elements of `code A` and the points of `A` are related by `pack` and `unpack`, whose round
+trips are paths. With functions the universe is univalent: a function with an inverse gives a
+path `ua`, and transport along it applies the function (`Derivable.uaBeta`). The groupoid
+model covers this by reading `univ` as the groupoid of sets and bijections
+(`UniverseModel.lean`), so the results of `Conservative.lean` hold here too.
+`transport_codePath` says that a path in the base acts on codes as on the types, and
+`codeLoop_not_refl` gives a loop in the universe that is not trivial.
+
+Limits. The model reads the elements of a code as a set, but no rule of the calculus says that
+two paths between them are connected. It is not proved that `ua` and `uaBeta` give every form
+of univalence, and it is open whether the universe without functions adds closed loops to the
+base. There is one universe, not a hierarchy.
 
 ### Layer E: Extended domain ecosystems
 

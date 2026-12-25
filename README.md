@@ -72,9 +72,10 @@ presented groupoid. Its own equality keeps distinct loops distinct.
 | A description of the path terms in every context and at every type, by normal terms | [`openEquiv`](ComputationalPaths/Path/TypeTheory/TypedPath/Open.lean) |
 
 **Dependent types over typed paths.** Families that vary along the paths of a presented
-groupoid, with dependent pairs and, if wanted, dependent functions with extensionality. Path
-induction is a rule of this calculus; the theorem is that it merges no loops. There is no equality
-judgment for points: each computation is itself a path. Universes are not included.
+groupoid, with dependent pairs and, if wanted, dependent functions with extensionality and a
+univalent universe. Path induction is a rule of this calculus; the theorem is that it merges no
+loops. There is no equality judgment for points: each computation is itself a path. The universe
+has codes for families, identity types, and pairs and functions of these, but not for the base type.
 
 | Result | Lean name |
 |---|---|
@@ -82,13 +83,15 @@ judgment for points: each computation is itself a path. Universes are not includ
 | Transport carries a point of a family exactly where the edges carry it | [`transport_connected_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Conservative.lean) |
 | The paths between two pairs come from the base paths that carry one point to the other | [`pair_connected_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Conservative.lean) |
 | Without a triangle rule for pairs there is a closed loop at every vertex that is no base path, because two computations of a projection are not connected | [`etaLoop_not_connected`](ComputationalPaths/Path/TypeTheory/DependentPath/NewLoops.lean) |
-| With that rule and no dependent functions every closed path between vertices is connected to a base path | [`exists_connected_quote`](ComputationalPaths/Path/TypeTheory/DependentPath/NoNewLoops.lean) |
+| With that rule, and without functions and universe, every closed path between vertices is connected to a base path | [`exists_connected_quote`](ComputationalPaths/Path/TypeTheory/DependentPath/NoNewLoops.lean) |
 | So there the closed paths between vertices are exactly the arrows of the presented groupoid | [`presentedEquivClosed`](ComputationalPaths/Path/TypeTheory/DependentPath/NoNewLoops.lean) |
 | There every closed point of a family is the transport of a given point along a base path | [`exists_connected_transport`](ComputationalPaths/Path/TypeTheory/DependentPath/FamilyPoints.lean) |
 | One given point and no rule for the edges gives the universal cover: its closed points over a vertex are the arrows to that vertex | [`coverEquivClosed`](ComputationalPaths/Path/TypeTheory/DependentPath/FamilyPoints.lean) |
 | There is a path between two functions exactly when there is one between their values at a variable | [`connected_pi_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Functions.lean) |
-| Extensionality adds a closed loop at every vertex that is no base path, so there are no new loops exactly when the calculus has the triangle rule for pairs and no functions | [`pairsOnly_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Functions.lean) |
-| Without functions, paths between paths are not unique: a relation between a path and itself gives a new one, and its integer powers are all different | [`intEmbedding_injective`](ComputationalPaths/Path/TypeTheory/DependentPath/PathsBetweenPaths.lean) |
+| Extensionality adds a closed loop at every vertex that is no base path, so without a universe there are no new loops exactly when the calculus has the triangle rule for pairs and no functions | [`pairsOnly_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Functions.lean) |
+| Transport along the path of codes that a path gives is transport in the type itself | [`transport_codePath`](ComputationalPaths/Path/TypeTheory/DependentPath/Universe.lean) |
+| The universe has a loop that is not trivial, from the two-point family that the loop of the circle swaps | [`codeLoop_not_refl`](ComputationalPaths/Path/TypeTheory/DependentPath/Universe.lean) |
+| Without functions and universe, paths between paths are not unique: a relation between a path and itself gives a new one, and its integer powers are all different | [`intEmbedding_injective`](ComputationalPaths/Path/TypeTheory/DependentPath/PathsBetweenPaths.lean) |
 | The sphere, one vertex with one relation, has only trivial closed loops and at least one path between paths for each integer | [`sphereWeight_surjective`](ComputationalPaths/Path/TypeTheory/DependentPath/PathsBetweenPaths.lean) |
 
 **Higher structure.**

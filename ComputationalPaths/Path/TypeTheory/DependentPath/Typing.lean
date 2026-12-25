@@ -153,6 +153,35 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
       Derivable R (tm Γ f' (.pi A B)) →
       Derivable R (tm Γ h (.pi A (.id B (.app f.wk (.var 0)) (.app f'.wk (.var 0))))) →
       Derivable R (tm Γ (.fnExt A B f f' h) (.id (.pi A B) f f'))
+  -- a universe of sets, for calculi that have it
+  | univ {Γ : Ctx S} : S.Universe → Derivable R (ctx Γ) → Derivable R (ty Γ .univ)
+  | el {Γ : Ctx S} {a : Tm S} : S.Universe → Derivable R (tm Γ a .univ) →
+      Derivable R (ty Γ (.el a))
+  | code {Γ : Ctx S} {A : Ty S} : S.Universe → A.HasCode → Derivable R (ty Γ A) →
+      Derivable R (tm Γ (.code A) .univ)
+  | pack {Γ : Ctx S} {A : Ty S} {a : Tm S} : S.Universe → A.HasCode → Derivable R (ty Γ A) →
+      Derivable R (tm Γ a A) → Derivable R (tm Γ (.pack A a) (.el (.code A)))
+  | unpack {Γ : Ctx S} {A : Ty S} {x : Tm S} : S.Universe → A.HasCode → Derivable R (ty Γ A) →
+      Derivable R (tm Γ x (.el (.code A))) → Derivable R (tm Γ (.unpack A x) A)
+  | unpackPack {Γ : Ctx S} {A : Ty S} {a : Tm S} : S.Universe → A.HasCode → Derivable R (ty Γ A) →
+      Derivable R (tm Γ a A) →
+      Derivable R (tm Γ (.unpackPack A a) (.id A (.unpack A (.pack A a)) a))
+  | packUnpack {Γ : Ctx S} {A : Ty S} {x : Tm S} : S.Universe → A.HasCode → Derivable R (ty Γ A) →
+      Derivable R (tm Γ x (.el (.code A))) →
+      Derivable R (tm Γ (.packUnpack A x) (.id (.el (.code A)) (.pack A (.unpack A x)) x))
+  /-- **Univalence**, for calculi that have functions too: a function with an inverse gives a
+  path in the universe. -/
+  | ua {Γ : Ctx S} {a b f g h h' : Tm S} : S.Universe → S.Functions → Derivable R (tm Γ a .univ) →
+      Derivable R (tm Γ b .univ) → Derivable R (tm Γ f (.maps a b)) →
+      Derivable R (tm Γ g (.maps b a)) → Derivable R (tm Γ h (.retract a f g)) →
+      Derivable R (tm Γ h' (.retract b g f)) →
+      Derivable R (tm Γ (.ua a b f g h h') (.id .univ a b))
+  | uaBeta {Γ : Ctx S} {a b f g h h' x : Tm S} : S.Universe → S.Functions →
+      Derivable R (tm Γ a .univ) → Derivable R (tm Γ b .univ) → Derivable R (tm Γ f (.maps a b)) →
+      Derivable R (tm Γ g (.maps b a)) → Derivable R (tm Γ h (.retract a f g)) →
+      Derivable R (tm Γ h' (.retract b g f)) → Derivable R (tm Γ x (.el a)) →
+      Derivable R (tm Γ (.uaBeta a b f g h h' x)
+        (.id (.el b) (Tm.transport (.el (.var 0)) a b (.ua a b f g h h') x) (.app f x)))
 
 variable {R : Relations G}
 
@@ -318,6 +347,32 @@ theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
       simp only [Exp.ren, wk_ren, liftRen_zero] at hp
       exact .fnExt t (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _))
         (ih Δ ρ hΔ hρ) (ih' Δ ρ hΔ hρ) hp
+  | univ t _ => exact fun Δ ρ hΔ _ => .univ t hΔ
+  | el t _ ih => exact fun Δ ρ hΔ hρ => .el t (ih Δ ρ hΔ hρ)
+  | code t s _ ih => exact fun Δ ρ hΔ hρ => .code t (s.ren ρ) (ih Δ ρ hΔ hρ)
+  | pack t s _ _ iA ia => exact fun Δ ρ hΔ hρ => .pack t (s.ren ρ) (iA Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ)
+  | unpack t s _ _ iA ia =>
+      exact fun Δ ρ hΔ hρ => .unpack t (s.ren ρ) (iA Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ)
+  | unpackPack t s _ _ iA ia =>
+      exact fun Δ ρ hΔ hρ => .unpackPack t (s.ren ρ) (iA Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ)
+  | packUnpack t s _ _ iA ia =>
+      exact fun Δ ρ hΔ hρ => .packUnpack t (s.ren ρ) (iA Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ)
+  | ua t t' _ _ _ _ _ _ ia ib ih ig ip iq =>
+      intro Δ ρ hΔ hρ
+      have hf := ih Δ ρ hΔ hρ
+      have hg := ig Δ ρ hΔ hρ
+      have hp := ip Δ ρ hΔ hρ
+      have hq := iq Δ ρ hΔ hρ
+      simp only [Exp.ren, wk_ren, liftRen_zero] at hf hg hp hq
+      exact .ua t t' (ia Δ ρ hΔ hρ) (ib Δ ρ hΔ hρ) hf hg hp hq
+  | uaBeta t t' _ _ _ _ _ _ _ ia ib ih ig ip iq ix =>
+      intro Δ ρ hΔ hρ
+      have hf := ih Δ ρ hΔ hρ
+      have hg := ig Δ ρ hΔ hρ
+      have hp := ip Δ ρ hΔ hρ
+      have hq := iq Δ ρ hΔ hρ
+      simp only [Exp.ren, wk_ren, liftRen_zero, transport_ren] at hf hg hp hq ⊢
+      exact .uaBeta t t' (ia Δ ρ hΔ hρ) (ib Δ ρ hΔ hρ) hf hg hp hq (ix Δ ρ hΔ hρ)
 
 /-- Weakening of types. -/
 theorem wk_ty {Γ : Ctx S} {A B : Ty S} (h : Derivable R (ty Γ A))
@@ -499,6 +554,32 @@ theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
       have hp := ip Δ σ hΔ hσ
       simp only [Exp.subst, wk_subst_lift, lift_zero] at hp
       exact .fnExt t (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ih Δ σ hΔ hσ) (ih' Δ σ hΔ hσ) hp
+  | univ t _ => exact fun Δ σ hΔ _ => .univ t hΔ
+  | el t _ ih => exact fun Δ σ hΔ hσ => .el t (ih Δ σ hΔ hσ)
+  | code t s _ ih => exact fun Δ σ hΔ hσ => .code t (s.subst σ) (ih Δ σ hΔ hσ)
+  | pack t s _ _ iA ia => exact fun Δ σ hΔ hσ => .pack t (s.subst σ) (iA Δ σ hΔ hσ) (ia Δ σ hΔ hσ)
+  | unpack t s _ _ iA ia =>
+      exact fun Δ σ hΔ hσ => .unpack t (s.subst σ) (iA Δ σ hΔ hσ) (ia Δ σ hΔ hσ)
+  | unpackPack t s _ _ iA ia =>
+      exact fun Δ σ hΔ hσ => .unpackPack t (s.subst σ) (iA Δ σ hΔ hσ) (ia Δ σ hΔ hσ)
+  | packUnpack t s _ _ iA ia =>
+      exact fun Δ σ hΔ hσ => .packUnpack t (s.subst σ) (iA Δ σ hΔ hσ) (ia Δ σ hΔ hσ)
+  | ua t t' _ _ _ _ _ _ ia ib ih ig ip iq =>
+      intro Δ σ hΔ hσ
+      have hf := ih Δ σ hΔ hσ
+      have hg := ig Δ σ hΔ hσ
+      have hp := ip Δ σ hΔ hσ
+      have hq := iq Δ σ hΔ hσ
+      simp only [Exp.subst, wk_subst_lift, lift_zero] at hf hg hp hq
+      exact .ua t t' (ia Δ σ hΔ hσ) (ib Δ σ hΔ hσ) hf hg hp hq
+  | uaBeta t t' _ _ _ _ _ _ _ ia ib ih ig ip iq ix =>
+      intro Δ σ hΔ hσ
+      have hf := ih Δ σ hΔ hσ
+      have hg := ig Δ σ hΔ hσ
+      have hp := ip Δ σ hΔ hσ
+      have hq := iq Δ σ hΔ hσ
+      simp only [Exp.subst, wk_subst_lift, lift_zero, transport_subst] at hf hg hp hq ⊢
+      exact .uaBeta t t' (ia Δ σ hΔ hσ) (ib Δ σ hΔ hσ) hf hg hp hq (ix Δ σ hΔ hσ)
 
 end Derivable
 

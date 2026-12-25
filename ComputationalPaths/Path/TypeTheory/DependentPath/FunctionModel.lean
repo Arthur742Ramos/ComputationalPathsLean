@@ -737,7 +737,8 @@ theorem GoodTm.fnExt (hb : B.sk = .base → B = .base M) {f f' h : SemTm M}
   have sq : ∀ {g r}, C.Hom g → A.Hom g r →
       B.mul (.cons r g) (Env.cons r.tgt g.tgt).one ((f.hom g).app r) (P g.tgt r.tgt) =
         B.mul (Env.cons r.src g.src).one (.cons r g) (P g.src r.src) ((f'.hom g).app r) :=
-    fun {g r} hg hr => bend_square (g := .cons r g) hB hb (oE (hC.src hg) (hA.src hg hr)) (oE (hC.tgt hg) (hA.tgt hg hr)) ((hf.hom hg).hom hr)
+    fun {g r} hg hr => bend_square (g := .cons r g) hB hb
+      (oE (hC.src hg) (hA.src hg hr)) (oE (hC.tgt hg) (hA.tgt hg hr)) ((hf.hom hg).hom hr)
       ((hf'.hom hg).hom hr) ((hh.ob (hC.src hg)).ob (hA.src hg hr)).2
       ((hh.ob (hC.tgt hg)).ob (hA.tgt hg hr)).2 rfl rfl ((hh.hom hg).hom hr).2.2.1
   let N := f.path f'

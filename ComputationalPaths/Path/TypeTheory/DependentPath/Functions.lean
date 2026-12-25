@@ -24,7 +24,8 @@ identified.  This file adds the following.
 * `extLoop_not_connected`: with dependent functions there is a closed loop at each vertex
   that is no base path, with the triangle rule for pairs or without it.
 * `pairsOnly_iff`: so the closed paths between vertices are exactly the base paths, over
-  all relations, if and only if the calculus has the triangle rule and no functions.
+  all relations, if and only if the calculus has the triangle rule and no functions.  This
+  is for calculi without the universe of `Universe.lean`.
 
 The loop comes from extensionality.  A family of paths `h x` from `f x` to `f' x` gives a
 path from `f` to `f'`, and this path gives a family again.  No rule relates the value of
@@ -261,15 +262,18 @@ theorem extLoop_not_connected (v : G.Vertex) (p : BasePath G v v) :
 
 /-- **When there are no new loops.**  Over a graph with a vertex, every closed path between
 vertices is connected to a base path if and only if the calculus has the triangle rule for
-pairs and no dependent functions. -/
-theorem pairsOnly_iff (v₀ : G.Vertex) : S.PairsOnly ↔ ∀ (v w : G.Vertex) (t : Tm S),
-    Derivable R (tm [] t (.id .base (.vertex v) (.vertex w))) →
-      ∃ p : BasePath G v w, Connected R [] (.id .base (.vertex v) (.vertex w)) t (quote S p) := by
-  refine ⟨fun hS v w t h => exists_connected_quote hS h, fun h => ⟨?_, fun hF => ?_⟩⟩
+pairs and no dependent functions.  This is for calculi without the universe.  It is not
+proved here whether the universe alone adds loops. -/
+theorem pairsOnly_iff (hU : ¬ S.Universe) (v₀ : G.Vertex) :
+    S.PairsOnly ↔ ∀ (v w : G.Vertex) (t : Tm S),
+      Derivable R (tm [] t (.id .base (.vertex v) (.vertex w))) →
+      ∃ p : BasePath G v w,
+        Connected R [] (.id .base (.vertex v) (.vertex w)) t (quote S p) := by
+  refine ⟨fun hS v w t h => exists_connected_quote hS h, fun h => ⟨⟨fun hF => ?_, hU⟩, ?_⟩⟩
+  · obtain ⟨p, hp⟩ := h _ _ _ (.extLoop hF .nil v₀)
+    exact extLoop_not_connected v₀ p hp
   · refine Classical.byContradiction fun hS => ?_
     obtain ⟨p, hp⟩ := h _ _ _ (.etaLoop .nil v₀)
     exact etaLoop_not_connected hS v₀ p hp
-  · obtain ⟨p, hp⟩ := h _ _ _ (.extLoop hF .nil v₀)
-    exact extLoop_not_connected v₀ p hp
 
 end ComputationalPaths.DependentPath

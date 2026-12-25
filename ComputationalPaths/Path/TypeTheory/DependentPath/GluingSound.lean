@@ -474,6 +474,15 @@ theorem Derivable.glued (hS : S.PairsOnly) {j : Judgement S} (h : Derivable R j)
   | app hF => exact absurd hF hS.noFunctions
   | lamBeta hF => exact absurd hF hS.noFunctions
   | fnExt hF => exact absurd hF hS.noFunctions
+  | univ hU => exact absurd hU hS.noUniverse
+  | el hU => exact absurd hU hS.noUniverse
+  | code hU => exact absurd hU hS.noUniverse
+  | pack hU => exact absurd hU hS.noUniverse
+  | unpack hU => exact absurd hU hS.noUniverse
+  | unpackPack hU => exact absurd hU hS.noUniverse
+  | packUnpack hU => exact absurd hU hS.noUniverse
+  | ua hU => exact absurd hU hS.noUniverse
+  | uaBeta hU => exact absurd hU hS.noUniverse
 
 end Terms
 
