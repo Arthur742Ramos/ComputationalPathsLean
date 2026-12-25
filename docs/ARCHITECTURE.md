@@ -111,7 +111,7 @@ Beyond the core and CompPath layers, `Path.lean` imports broad developments acro
 | `Rewrite/` | the rewrite system, its closures, quotients and tactics |
 | `Groupoid/`, `OmegaGroupoid/`, `Polygraph/` | groupoid structure, higher cells and polygraphs |
 | `Homotopy/`, `CompPath/`, `HIT/` | loop spaces, fundamental groups and space constructions |
-| `Algebra/`, `Topology/`, `Category/`, `Logic/`, `NumberTheory/`, `Geometry/`, `Graph/` | developments in those subjects |
+| `Algebra/`, `Topology/`, `Category/`, `Logic/`, `Geometry/` | developments in those subjects |
 | `TypeTheory/`, `HoTT/`, `Foundations/` | type theory and comparisons with it |
 | `Computation/`, `Rewriting/` | computation and term rewriting |
 

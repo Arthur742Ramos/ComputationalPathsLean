@@ -5,6 +5,7 @@ For the README, the other guides in the root folder and `docs/`, this checks
 
   * relative links: the target exists;
   * file names in backticks: a tracked file has that path, or a path ending in it;
+  * folder names in backticks, with a slash at the end: a tracked file is in such a folder;
   * Lean names in backticks: the last component occurs in the code.
 
 Text in backticks counts as a Lean name if it contains a dot or an underscore, or
@@ -29,6 +30,7 @@ LINK = re.compile(r"\]\(([^)\s]+)\)")
 FENCE = re.compile(r"^(```|~~~).*?^\1", re.M | re.S)
 CODE = re.compile(r"`([^`\n]+)`")
 FILE = re.compile(r"[\w.*/-]+\.(?:lean|md|py|sh|yml|yaml|tex|toml|json|cff|bib)")
+FOLDER = re.compile(r"\.?\w[\w./-]*/")
 NAME = re.compile(r"[^\W\d][\w'.₀-₉¹²³]*", re.U)
 WORD = re.compile(r"[^\W\d][\w'₀-₉¹²³]*", re.U)
 
@@ -71,6 +73,9 @@ def main() -> int:
                         for f in files
                     ):
                         problems.append(f"{name}:{number}: no file {code}")
+                elif FOLDER.fullmatch(code):
+                    if not any("/" + code in "/" + f for f in files):
+                        problems.append(f"{name}:{number}: no folder {code}")
                 elif (
                     looks_like_lean_name(code)
                     and code not in EXCEPTIONS
@@ -81,7 +86,7 @@ def main() -> int:
         print(problem)
     if problems:
         return 1
-    print("Every file and Lean name in the documentation exists.")
+    print("Every file, folder and Lean name in the documentation exists.")
     return 0
 
 
