@@ -36,6 +36,10 @@ variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
 /-- The same families, for the calculus with the triangle rule. -/
 def Families.withTriangle (S : Families.{u} G) : Families.{u} G := { S with Triangle := True }
 
+/-- Without functions this is the calculus where all closed loops are base paths. -/
+theorem Families.withTriangle_pairsOnly (S : Families.{u} G) (h : ¬ S.Functions) :
+    S.withTriangle.PairsOnly := ⟨trivial, h⟩
+
 theorem Families.withTriangle_triangle (S : Families.{u} G) : S.withTriangle.Triangle := trivial
 
 /-! ## Substitutions with more terms -/

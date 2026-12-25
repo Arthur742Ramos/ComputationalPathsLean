@@ -8,7 +8,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessSteps
 /-!
 # Every term has the right witnesses
 
-`Derivable.glued`: in a calculus with the triangle rule, every derivable type
+`Derivable.glued`: in a calculus with the triangle rule and no functions, every derivable type
 satisfies `TyOk` and every derivable term satisfies `TmOk`.  The proof is an induction
 over the rules.  The case of each rule is a lemma, and only `TmOk.pairEta` needs the
 triangle rule: path induction and its computation rule are covered by the fact that
@@ -193,7 +193,7 @@ theorem TmOk.edge {v v' : G.Vertex} (e : G.Edge v v') :
 theorem Good.fwd_refl {x : W S} (ha : Derivable R (tm [] a A)) (hx : Good R (shape A) a x) :
     DependentPath.fwd R a a (.refl a) x = x :=
   hx.mv_refl fun π h => by
-    have hv := (Step.refl ha).endVar.app π (by rwa [shape_ren, shape_ren])
+    have hv := (Step.refl ha).endVar.leaf π (by rwa [shape_ren, shape_ren])
     have := Connected.map_refl .nil ha.regular.2 (.base .nil) ha hv
     rwa [app_subst] at this
 
@@ -202,7 +202,7 @@ theorem Good.tr_refl {u : Tm S} {x : W S} (ha : Derivable R (tm [] a A))
     (hx : Good R (shape C) (u.subst (inst₂ a (.refl a))) x) :
     DependentPath.tr R u a a (.refl a) x = x :=
   hx.mv_refl fun π h => by
-    have := Connected.map_refl .nil ha.regular.2 (.base .nil) ha (hu.app π h)
+    have := Connected.map_refl .nil ha.regular.2 (.base .nil) ha (hu.leaf π h)
     rwa [app_subst] at this
 
 theorem TmOk.refl (h : TmOk R Γ a A) (ha : Derivable R (tm Γ a A)) :
@@ -424,7 +424,7 @@ private theorem TmOk.transport_snd (h : PairData R Γ A B a b) (ha : TmOk R Γ a
   rwa [Exp.wk_inst₂] at this
 
 /-- **Every derivable judgement is glued.** -/
-theorem Derivable.glued (hS : S.Triangle) {j : Judgement S} (h : Derivable R j) : Glued R j := by
+theorem Derivable.glued (hS : S.PairsOnly) {j : Judgement S} (h : Derivable R j) : Glued R j := by
   induction h with
   | nil => exact fun _ _ l => nomatch l
   | cons _ _ ih ih' =>
@@ -462,13 +462,18 @@ theorem Derivable.glued (hS : S.Triangle) {j : Judgement S} (h : Derivable R j) 
         .sndBeta ⟨tB, ta, tb⟩ ib.2⟩
   | pairEta tA tB ts iA iB is =>
       exact ⟨TyOk.id (.pair ⟨tB, .fst tA tB ts, .snd tA tB ts⟩ is.2.fst is.2.snd iA iB) is.2 ts,
-        .pairEta hS is.2 ts⟩
+        .pairEta hS.triangle is.2 ts⟩
   | jBeta tA ta tC td _ ia iC id =>
       have h := JData.mk ta (.refl tA ta) tC td
       exact ⟨TyOk.id (.J h ia.2 (.refl ia.2 ta) iC id.2) id.2 td, .jBeta h id.2⟩
   | triangle _ _ _ _ _ _ _ tE _ _ _ _ _ iE iE' =>
       refine ⟨TyOk.id iE.2 iE'.2 tE, .star (fun _ _ => rfl) fun e => ⟨rfl, ?_⟩⟩
       rw [(iE.2.fits e).1, (iE'.2.fits e).1]; rfl
+  | pi hF => exact absurd hF hS.noFunctions
+  | lam hF => exact absurd hF hS.noFunctions
+  | app hF => exact absurd hF hS.noFunctions
+  | lamBeta hF => exact absurd hF hS.noFunctions
+  | fnExt hF => exact absurd hF hS.noFunctions
 
 end Terms
 

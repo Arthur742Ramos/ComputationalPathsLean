@@ -31,8 +31,9 @@ type never changes silently.  `snd (pair a b)` lives over `fst (pair a b)` and
 not over `a`, and it has to be transported along `fstBeta a b` before it can be
 compared with `b`.
 
-The typing rules are in `Typing.lean`.  Dependent functions, universes and the
-simply typed functions of `TypedPath` are not included.
+The typing rules are in `Typing.lean`.  The families say whether the calculus has the
+triangle rule for pairs (`Families.Triangle`) and dependent functions
+(`Families.Functions`).  Universes are not included.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -52,9 +53,21 @@ structure Families (G : Graph.{u}) where
   Over : ∀ {F : Sym} {v w : G.Vertex}, G.Edge v w → Pt F v → Pt F w → Prop
   /-- Whether the calculus has the triangle rule for pairs, `Derivable.triangle`.
   Without it the calculus has closed loops that are not base paths
-  (`etaLoop_not_connected`), and with it there are none
-  (`exists_connected_quote`). -/
+  (`etaLoop_not_connected`), and with it there are none unless the calculus has
+  dependent functions (`exists_connected_quote`). -/
   Triangle : Prop := False
+  /-- Whether the calculus has dependent functions, with extensionality.  They add
+  closed loops too (`extLoop_not_connected`). -/
+  Functions : Prop := False
+
+/-- The calculus has the triangle rule for pairs, and no dependent functions.  This
+is the fragment where `NoNewLoops.lean` proves that every closed path between
+vertices is a base path. -/
+structure Families.PairsOnly {G : Graph.{u}} (S : Families.{u} G) : Prop where
+  /-- The triangle rule for pairs is on. -/
+  triangle : S.Triangle
+  /-- There are no dependent functions. -/
+  noFunctions : ¬ S.Functions
 
 /-- The two kinds of expression. -/
 inductive Kind where
@@ -73,6 +86,8 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   | sig (A B : Exp S .ty) : Exp S .ty
   /-- Paths from `a` to `b` in `A`. -/
   | id (A : Exp S .ty) (a b : Exp S .tm) : Exp S .ty
+  /-- Dependent functions.  `B` has one more variable. -/
+  | pi (A B : Exp S .ty) : Exp S .ty
   | var (i : Nat) : Exp S .tm
   | vertex (v : G.Vertex) : Exp S .tm
   | point {F : S.Sym} {v : G.Vertex} (x : S.Pt F v) : Exp S .tm
@@ -103,6 +118,15 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   agree: by the eta step of `s`, and by the two beta steps.  `h` has two more
   variables. -/
   | triangle (X B : Exp S .ty) (h s : Exp S .tm) : Exp S .tm
+  /-- The function that sends `x : A` to `b : B[x]`.  `B` and `b` have one more
+  variable. -/
+  | lam (A B : Exp S .ty) (b : Exp S .tm) : Exp S .tm
+  | app (f a : Exp S .tm) : Exp S .tm
+  /-- The function that sends `x` to `b`, applied to `a`, computes to `b[a]`. -/
+  | lamBeta (b a : Exp S .tm) : Exp S .tm
+  /-- The path from `f` to `f'` that a path `h x` from `f x` to `f' x` for each `x`
+  gives. -/
+  | fnExt (A B : Exp S .ty) (f f' h : Exp S .tm) : Exp S .tm
 
 /-- Raw types. -/
 abbrev Ty (S : Families.{u} G) := Exp S .ty
@@ -157,6 +181,12 @@ def ren : {k : Kind} → Exp S k → (Nat → Nat) → Exp S k
   | _, jBeta C a d, ρ => jBeta (C.ren (liftRen (liftRen ρ))) (a.ren ρ) (d.ren ρ)
   | _, triangle X B h s, ρ =>
       triangle (X.ren ρ) (B.ren (liftRen ρ)) (h.ren (liftRen (liftRen ρ))) (s.ren ρ)
+  | _, pi A B, ρ => pi (A.ren ρ) (B.ren (liftRen ρ))
+  | _, lam A B b, ρ => lam (A.ren ρ) (B.ren (liftRen ρ)) (b.ren (liftRen ρ))
+  | _, app f a, ρ => app (f.ren ρ) (a.ren ρ)
+  | _, lamBeta b a, ρ => lamBeta (b.ren (liftRen ρ)) (a.ren ρ)
+  | _, fnExt A B f f' h, ρ =>
+      fnExt (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ) (f'.ren ρ) (h.ren ρ)
 
 /-- Weaken by one variable. -/
 abbrev wk (t : Exp S k) : Exp S k := t.ren Nat.succ
@@ -203,6 +233,12 @@ def subst : {k : Kind} → Exp S k → (Nat → Tm S) → Exp S k
   | _, jBeta C a d, σ => jBeta (C.subst (lift (lift σ))) (a.subst σ) (d.subst σ)
   | _, triangle X B h s, σ =>
       triangle (X.subst σ) (B.subst (lift σ)) (h.subst (lift (lift σ))) (s.subst σ)
+  | _, pi A B, σ => pi (A.subst σ) (B.subst (lift σ))
+  | _, lam A B b, σ => lam (A.subst σ) (B.subst (lift σ)) (b.subst (lift σ))
+  | _, app f a, σ => app (f.subst σ) (a.subst σ)
+  | _, lamBeta b a, σ => lamBeta (b.subst (lift σ)) (a.subst σ)
+  | _, fnExt A B f f' h, σ =>
+      fnExt (A.subst σ) (B.subst (lift σ)) (f.subst σ) (f'.subst σ) (h.subst σ)
 
 /-! ### Substitution lemmas -/
 

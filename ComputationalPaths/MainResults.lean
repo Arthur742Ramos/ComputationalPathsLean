@@ -140,11 +140,12 @@ main_result TypedPath.torusEquiv uses [propext, Classical.choice, Quot.sound]
 
 /-! ## Dependent types over a presented groupoid
 
-Families over the base, dependent pairs and path induction for every type of the calculus.
+Families over the base, dependent pairs and functions, and path induction for every type of the
+calculus.
 `Connected` says that a closed term of an identity type exists. -/
 
--- The rules, path induction included, do not identify loops: base paths are connected exactly when they are
--- equal in the presented groupoid.
+-- The rules, path induction included, do not identify loops: base paths are connected exactly
+-- when they are equal in the presented groupoid.
 main_result DependentPath.connected_quote_iff uses [propext, Classical.choice, Quot.sound]
 
 -- Transport carries a point of a family exactly where the edges carry it.
@@ -158,21 +159,30 @@ main_result DependentPath.pair_connected_iff uses [propext, Classical.choice, Qu
 -- two computations of a projection are not connected.
 main_result DependentPath.etaLoop_not_connected uses [propext, Classical.choice, Quot.sound]
 
--- With that rule every closed path between vertices is connected to a base path.
+-- With that rule and no dependent functions every closed path between vertices is connected to a
+-- base path.
 main_result DependentPath.exists_connected_quote uses [propext, Quot.sound]
 
--- So the closed paths are exactly the arrows of the presented groupoid.
+-- So in that calculus the closed paths are exactly the arrows of the presented groupoid.
 main_result DependentPath.presentedEquivClosed uses [propext, Classical.choice, Quot.sound]
 
--- With that rule every closed point of a family is the transport of a given point along a
+-- There every closed point of a family is the transport of a given point along a
 -- base path.
 main_result DependentPath.exists_connected_transport uses [propext, Quot.sound]
 
 -- So the closed points of a family are the given points carried along the presented groupoid.
 main_result DependentPath.familyEquivClosed uses [propext, Classical.choice, Quot.sound]
 
--- Paths between paths are not unique: a relation between `p` and itself gives a new one, and
--- its integer powers are all different.
+-- Paths between functions exist exactly when there is a path between the values at a variable.
+main_result DependentPath.connected_pi_iff uses [propext, Quot.sound]
+
+-- Dependent functions with extensionality add closed loops that are not base paths.  So there are
+-- none exactly when the calculus has the triangle rule for pairs and no functions.
+main_result DependentPath.extLoop_not_connected uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.pairsOnly_iff uses [propext, Classical.choice, Quot.sound]
+
+-- Without functions, paths between paths are not unique: a relation between `p` and itself gives
+-- a new one, and its integer powers are all different.
 main_result DependentPath.rel_not_connected_refl uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.intEmbedding_injective uses [propext, Classical.choice, Quot.sound]
 

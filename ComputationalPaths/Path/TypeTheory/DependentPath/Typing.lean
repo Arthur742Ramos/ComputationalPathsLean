@@ -134,6 +134,25 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
       Derivable R (tm Γ (.triangle X B h s)
         (.id (.id X (Tm.at₂ h (.fst (Tm.eta B s)) (.snd (Tm.eta B s)))
           (Tm.at₂ h (.fst s) (.snd s))) (Tm.obsEta X B h s) (Tm.obsBeta X B h s)))
+  -- dependent functions, for calculi that have them
+  | pi {Γ : Ctx S} {A B : Ty S} : S.Functions → Derivable R (ty Γ A) →
+      Derivable R (ty (A :: Γ) B) → Derivable R (ty Γ (.pi A B))
+  | lam {Γ : Ctx S} {A B : Ty S} {b : Tm S} : S.Functions → Derivable R (ty Γ A) →
+      Derivable R (ty (A :: Γ) B) → Derivable R (tm (A :: Γ) b B) →
+      Derivable R (tm Γ (.lam A B b) (.pi A B))
+  | app {Γ : Ctx S} {A B : Ty S} {f a : Tm S} : S.Functions → Derivable R (ty Γ A) →
+      Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ f (.pi A B)) → Derivable R (tm Γ a A) →
+      Derivable R (tm Γ (.app f a) (B.subst (inst a)))
+  | lamBeta {Γ : Ctx S} {A B : Ty S} {b a : Tm S} : S.Functions → Derivable R (ty Γ A) →
+      Derivable R (ty (A :: Γ) B) → Derivable R (tm (A :: Γ) b B) → Derivable R (tm Γ a A) →
+      Derivable R (tm Γ (.lamBeta b a)
+        (.id (B.subst (inst a)) (.app (.lam A B b) a) (b.subst (inst a))))
+  /-- **Function extensionality.** -/
+  | fnExt {Γ : Ctx S} {A B : Ty S} {f f' h : Tm S} : S.Functions → Derivable R (ty Γ A) →
+      Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ f (.pi A B)) →
+      Derivable R (tm Γ f' (.pi A B)) →
+      Derivable R (tm Γ h (.pi A (.id B (.app f.wk (.var 0)) (.app f'.wk (.var 0))))) →
+      Derivable R (tm Γ (.fnExt A B f f' h) (.id (.pi A B) f f'))
 
 variable {R : Relations G}
 
@@ -163,7 +182,7 @@ def RenStable (R : Relations G) : Judgement S → Prop
   | tm Γ a A => ∀ Δ ρ, Derivable R (ctx Δ) → RenOk Γ Δ ρ →
       Derivable R (tm Δ (a.ren ρ) (A.ren ρ))
 
-theorem inst_ren (B : Ty S) (a : Tm S) (ρ : Nat → Nat) :
+theorem inst_ren {k : Kind} (B : Exp S k) (a : Tm S) (ρ : Nat → Nat) :
     (B.subst (inst a)).ren ρ = (B.ren (liftRen ρ)).subst (inst (a.ren ρ)) := by
   rw [Exp.ren_subst, Exp.subst_ren]
   exact Exp.subst_congr _ (by rintro (_ | i) <;> rfl)
@@ -275,6 +294,30 @@ theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
       have hE' := iE' Δ ρ hΔ hρ
       simp only [Exp.ren, Tm.obsEta_ren, Tm.obsBeta_ren, Tm.at₂_ren, wk_ren] at hh hE hE' ⊢
       exact .triangle t (iA Δ ρ hΔ hρ) hB (is Δ ρ hΔ hρ) (iX Δ ρ hΔ hρ) hh hE hE'
+  | pi t _ _ iA iB =>
+      exact fun Δ ρ hΔ hρ =>
+        .pi t (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _))
+  | lam t _ _ _ iA iB ib =>
+      intro Δ ρ hΔ hρ
+      have hc := hΔ.cons (iA Δ ρ hΔ hρ)
+      exact .lam t (iA Δ ρ hΔ hρ) (iB _ _ hc (hρ.lift _)) (ib _ _ hc (hρ.lift _))
+  | app t _ _ _ _ iA iB ih ia =>
+      intro Δ ρ hΔ hρ
+      rw [inst_ren]
+      exact .app t (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _)) (ih Δ ρ hΔ hρ)
+        (ia Δ ρ hΔ hρ)
+  | lamBeta t _ _ _ _ iA iB ib ia =>
+      intro Δ ρ hΔ hρ
+      have hc := hΔ.cons (iA Δ ρ hΔ hρ)
+      simp only [Exp.ren, inst_ren]
+      exact .lamBeta t (iA Δ ρ hΔ hρ) (iB _ _ hc (hρ.lift _)) (ib _ _ hc (hρ.lift _))
+        (ia Δ ρ hΔ hρ)
+  | fnExt t _ _ _ _ _ iA iB ih ih' ip =>
+      intro Δ ρ hΔ hρ
+      have hp := ip Δ ρ hΔ hρ
+      simp only [Exp.ren, wk_ren, liftRen_zero] at hp
+      exact .fnExt t (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _))
+        (ih Δ ρ hΔ hρ) (ih' Δ ρ hΔ hρ) hp
 
 /-- Weakening of types. -/
 theorem wk_ty {Γ : Ctx S} {A B : Ty S} (h : Derivable R (ty Γ A))
@@ -316,7 +359,7 @@ def SubStable (R : Relations G) : Judgement S → Prop
   | tm Γ a A => ∀ Δ σ, Derivable R (ctx Δ) → SubOk R Γ Δ σ →
       Derivable R (tm Δ (a.subst σ) (A.subst σ))
 
-theorem inst_subst (B : Ty S) (a : Tm S) (σ : Nat → Tm S) :
+theorem inst_subst {k : Kind} (B : Exp S k) (a : Tm S) (σ : Nat → Tm S) :
     (B.subst (inst a)).subst σ = (B.subst (lift σ)).subst (inst (a.subst σ)) := by
   rw [Exp.subst_subst, Exp.subst_subst]
   refine Exp.subst_congr _ ?_
@@ -431,6 +474,31 @@ theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
       simp only [Exp.subst, Tm.obsEta_subst, Tm.obsBeta_subst, Tm.at₂, Tm.subst_inst₂,
         wk_subst_lift] at hh hE hE' ⊢
       exact .triangle t (iA Δ σ hΔ hσ) hB (is Δ σ hΔ hσ) (iX Δ σ hΔ hσ) hh hE hE'
+  | pi t _ _ iA iB =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      exact .pi t (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc))
+  | lam t _ _ _ iA iB ib =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      exact .lam t (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ib _ _ hc (hσ.lift hc))
+  | app t _ _ _ _ iA iB ih ia =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      rw [inst_subst]
+      exact .app t (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ih Δ σ hΔ hσ) (ia Δ σ hΔ hσ)
+  | lamBeta t _ _ _ _ iA iB ib ia =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      simp only [Exp.subst, inst_subst]
+      exact .lamBeta t (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ib _ _ hc (hσ.lift hc))
+        (ia Δ σ hΔ hσ)
+  | fnExt t _ _ _ _ _ iA iB ih ih' ip =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      have hp := ip Δ σ hΔ hσ
+      simp only [Exp.subst, wk_subst_lift, lift_zero] at hp
+      exact .fnExt t (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ih Δ σ hΔ hσ) (ih' Δ σ hΔ hσ) hp
 
 end Derivable
 

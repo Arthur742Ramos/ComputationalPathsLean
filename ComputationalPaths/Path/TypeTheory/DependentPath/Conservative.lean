@@ -45,17 +45,31 @@ include hM
 
 /-- A closed term of a type is a point of its denotation. -/
 theorem Derivable.closed_point {t : Tm S} {A : Ty S} (h : Derivable R (tm [] t A)) :
-    ∃ x, (eval M A fun _ => .star).Ob x :=
+    ∃ x, (eval M A).Ob (.nil M) x :=
   ⟨_, (h.sound hM).2.2.ob rfl⟩
+
+omit hM in
+/-- Two paths in an identity type that are connected by a path are equal. -/
+theorem GoodTy.path_eq {C : SemCtx M} (hC : GoodCtx C) {A : SemTy M} {a b : SemTm M}
+    (hA : GoodTy C A) (ha : GoodTm C A a) (hb : GoodTm C A b) {γ : Env M} (hγ : C.Ob γ)
+    {r : Arrow M} (hr : (SemTy.id A a b).Hom γ.one r) : r.src = r.tgt := by
+  obtain ⟨⟨h, h₁⟩, ⟨h', h₂⟩, e, _⟩ := hr
+  have e : A.mul γ.one γ.one (a.hom γ.one) (a.path b γ r.tgt) =
+    A.mul γ.one γ.one (a.path b γ r.src) (b.hom γ.one) := e
+  rw [ha.hom_one hγ, hb.hom_one hγ] at e
+  have k := (hA.mul_one (hC.one hγ) h₁).symm.trans (e.symm.trans (hA.one_mul (hC.one hγ) h₂))
+  rw [← Pt.toPt_toAr h, ← Pt.toPt_toAr h']
+  exact congrArg (fun r => (Arrow.ar r).toPt) k
 
 /-- Connected base paths have the same arrow in every model of the relations. -/
 theorem Connected.arrow_eq {v w : G.Vertex} {p q : BasePath G v w}
     (h : Connected R [] (.id .base (.vertex v) (.vertex w)) (quote S p) (quote S q)) :
     M.arrow p = M.arrow q := by
   obtain ⟨t, ht⟩ := h
-  obtain ⟨x, _, e, _⟩ := ht.closed_point hM
+  obtain ⟨x, _, e⟩ := ht.closed_point hM
+  have e := GoodTy.path_eq .nil .base (.vertex v) (.vertex w) _root_.rfl e
   rw [eval_quote, eval_quote] at e
-  injection e
+  exact Ar.ar_inj (Ar.toPt_inj e)
 
 /-- If the transport of `x` along `p` is connected to `y`, then the arrow of `p`
 carries `x` to `y` in every model of the relations. -/
@@ -64,9 +78,11 @@ theorem Connected.act_eq {F : S.Sym} {v w : G.Vertex} {p : BasePath G v w} {x : 
       (Tm.transport (famTy F) (.vertex v) (.vertex w) (quote S p) (.point x)) (.point y)) :
     M.act (M.arrow p) (M.pt x) = M.pt y := by
   obtain ⟨t, ht⟩ := h
-  obtain ⟨z, _, e, _⟩ := ht.closed_point hM
-  rw [eval_transport, eval_quote] at e
-  injection e
+  obtain ⟨z, _, _, _, e, _⟩ := ht.closed_point hM
+  rw [eval_transport_point] at e
+  have hx : M.Fib F (M.vertex w) (M.act (M.arrow p) (M.pt x)) :=
+    M.tgt_arrow p ▸ M.act_fib ((M.src_arrow p).symm ▸ M.pt_fib x)
+  exact (M.act_one hx).symm.trans (Pt.el_inj e)
 
 /-- A path between pairs gives an arrow of the base that carries the one point to
 the other. -/
@@ -75,14 +91,12 @@ theorem Connected.exists_act_eq {F : S.Sym} {v w : G.Vertex} {x : S.Pt F v} {y :
       (.pair (famTy F) (.vertex w) (.point y))) :
     ∃ p, M.B.src p = M.vertex v ∧ M.B.tgt p = M.vertex w ∧ M.act p (M.pt x) = M.pt y := by
   obtain ⟨t, ht⟩ := h
-  obtain ⟨_, _, _, _, _, r, _, e₁, e₂, _, ⟨p, h₁, h₂, rfl⟩, _, _, e₃, _⟩ := ht.closed_point hM
-  injection e₁ with e₁ e₁'
-  injection e₂ with e₂ e₂'
-  subst e₁ e₁' e₂ e₂'
-  injection h₁ with h₁
-  injection h₂ with h₂
-  injection e₃ with e₃
-  exact ⟨p, h₁.symm, h₂.symm, e₃⟩
+  obtain ⟨z, _, _, ⟨p, hp⟩, _, _, e, _⟩ := ht.closed_point hM
+  refine ⟨p, (Pt.ob_inj (congrArg Arrow.src hp)).symm, (Pt.ob_inj (congrArg Arrow.tgt hp)).symm,
+    ?_⟩
+  have e : z.toAr.fst.act (.el (M.pt x)) = .el (M.pt y) := e
+  rw [show z.toAr.fst = .ar p from congrArg Arrow.ar hp] at e
+  exact Pt.el_inj e
 
 end Model
 

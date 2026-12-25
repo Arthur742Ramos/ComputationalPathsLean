@@ -101,7 +101,8 @@ neither triangle follows from the other rules. These are statements about
 `Path/TypeTheory/DependentPath/` is a separate dependent type theory over the same
 data: a graph, relations between base paths, and families of points that the edges
 carry along. It has dependent pairs, identity types and path induction `J` for
-every type of the calculus. There is no equality judgment for points or types.
+every type of the calculus, and dependent functions with extensionality if the
+families have `Functions`. There is no equality judgment for points or types.
 Each computation rule is a term of identity type, so a type changes only by an
 explicit transport. `Soundness.lean` proves that every derivable judgment holds in
 a groupoid model. `connected_quote_iff` concludes that two base paths are
@@ -116,8 +117,8 @@ they have no loops of their own. The first projection of the pair of the
 projections of `s` computes to the first projection of `s` by `fstBeta` and also
 by `pairEta`. The rule `Derivable.triangle` relates the two, and a calculus has it
 if its families have `Triangle`. It is off by default. Without it
-`etaLoop_not_connected` gives a new loop at every vertex. With it
-`exists_connected_quote` proves that every closed path between vertices is
+`etaLoop_not_connected` gives a new loop at every vertex. With it, and
+without dependent functions, `exists_connected_quote` proves that every closed path between vertices is
 connected to a base path. The proof assigns to each closed term the vertices that
 its components of base type reach, together with the paths to them (`Witness.lean`
 to `GluingSound.lean`). For a family it says that each closed point is connected to
@@ -133,7 +134,16 @@ itself gives a path between paths whose integer powers are all different
 (`intEmbedding_injective`). It is not proved that the paths of the relations generate all
 paths between base paths.
 
-Dependent functions, universes and the simply typed functions of `TypedPath` are not included.
+Dependent functions are off by default too. The groupoid model covers them, so the
+results of `Conservative.lean` hold with them. `connected_pi_iff` says that the paths
+between two functions are the paths between their values at a variable. No rule says how the
+value of an extensionality path at a point computes, and `extLoop_not_connected` shows that
+this gives a new loop at every vertex. So `pairsOnly_iff`: all closed paths between vertices
+are base paths exactly when the calculus has the triangle rule and no functions. A rule for the
+values of extensionality paths would remove this loop, and it is open whether it would remove
+all of them. The weights of `ChainModel.lean` cover the calculus without functions only.
+
+Universes are not included.
 
 ### Layer E: Extended domain ecosystems
 

@@ -9,7 +9,8 @@ it are in [`ERRATA.md`](ERRATA.md).
 
 - A dependent type theory over a presented groupoid, with families that vary along paths,
   dependent pairs and a rule for path induction
-  (`ComputationalPaths.Path.TypeTheory.DependentPath`). The theorems say that these rules identify no loops,
+  (`ComputationalPaths.Path.TypeTheory.DependentPath`). The theorems say that these rules
+  identify no loops,
   and that transport carries points exactly where the edges carry them.
 - Without a triangle rule for pairs that calculus has closed loops that are not base paths,
   because its two computations of a projection of a pair are not connected
@@ -23,6 +24,11 @@ it are in [`ERRATA.md`](ERRATA.md).
   gives a path between paths that is not connected to the trivial one, and its integer powers
   are all different (`rel_not_connected_refl`, `intEmbedding_injective`). The proof is a second
   model, in abelian groups with a differential (`Derivable.chain`).
+- Dependent functions with extensionality in that calculus, if its families have `Functions`.
+  The groupoid model covers them (`Derivable.sound`), so loops and points of families are still
+  not identified. Extensionality adds a closed loop at every vertex that is no base path
+  (`extLoop_not_connected`). So every closed path between vertices is a base path exactly when
+  the calculus has the triangle rule for pairs and no functions (`pairsOnly_iff`).
 
 ## 0.5.0, December 25, 2026
 

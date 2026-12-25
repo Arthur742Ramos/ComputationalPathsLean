@@ -77,6 +77,12 @@ private theorem regular_aux {j : Judgement S} (h : Derivable R j) : Regular R j 
       exact ⟨ih, .id (.sig hA hB) (.pair hA hB (.fst hA hB hs) (.snd hA hB hs)) hs⟩
   | jBeta hA ha hC hd ih _ _ ihd => exact ⟨ih, .id ihd.2 (.J hA ha ha (.refl hA ha) hC hd) hd⟩
   | triangle _ _ _ _ _ _ hE hE' _ _ _ _ _ iE _ => exact ⟨iE.1, .id iE.2 hE hE'⟩
+  | pi _ _ _ ih _ => exact ih
+  | lam hF hA hB _ ih _ _ => exact ⟨ih, .pi hF hA hB⟩
+  | app _ _ hB _ ha ih _ _ _ => exact ⟨ih, .inst_ty ih hB ha⟩
+  | lamBeta hF hA hB hb ha ih _ _ _ =>
+      exact ⟨ih, .id (.inst_ty ih hB ha) (.app hF hA hB (.lam hF hA hB hb) ha) (.inst_tm ih hb ha)⟩
+  | fnExt hF hA hB hf hf' _ ih _ _ _ _ => exact ⟨ih, .id (.pi hF hA hB) hf hf'⟩
 
 /-- **Regularity.**  The type of a derivable term is derivable, and so is its
 context. -/
@@ -144,8 +150,8 @@ def app : List Bool → Tm S → Tm S
     (app π u).ren ρ = app π (u.ren ρ) := by
   rw [Exp.ren_eq_subst, Exp.ren_eq_subst, app_subst]
 
-theorem Derivable.app {Γ : Ctx S} (π : List Bool) : ∀ {A : Ty S} {u : Tm S},
-    Derivable R (tm Γ u A) → (shape A).At π → Derivable R (tm Γ (app π u) .base) := by
+theorem Derivable.leaf {Γ : Ctx S} (π : List Bool) : ∀ {A : Ty S} {u : Tm S},
+    Derivable R (tm Γ u A) → (shape A).At π → Derivable R (tm Γ (DependentPath.app π u) .base) := by
   induction π with
   | nil =>
       intro A u hu h

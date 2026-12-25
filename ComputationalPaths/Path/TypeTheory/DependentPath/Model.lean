@@ -6,23 +6,23 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 import ComputationalPaths.Path.TypeTheory.DependentPath.Values
 
 /-!
-# The groupoid model: types and terms
+# The groupoid model: contexts and types
 
-A context denotes a groupoid of environments.  A type denotes a family of
-groupoids over it with a strict transport operation, and a term denotes a section
-of such a family.  This is the model of Hofmann and Streicher, for base types,
-families with an action, dependent pairs and identity types.
+A context denotes a groupoid of environments, and a type denotes a fibration of
+groupoids over it: a set of points over each environment, and a set of arrows over
+each arrow of environments.  This is the model of Hofmann and Streicher, for base
+types, families with an action, dependent pairs and identity types.  The file
+`FunctionModel.lean` adds dependent functions.
 
-* `SemTy M`, `SemTm M`: types and terms, as functions of an environment.  An
-  arrow of environments is an environment of arrows.
-* `GoodCtx`, `GoodTy`, `GoodTm`: the laws of a groupoid, of a family with
-  transport and of a section.
-* `GoodTy.sig`, `GoodTy.id`, `GoodTm.J` and so on: each type and term former
-  preserves these laws.
-
-Path induction `J` denotes transport in the motive, along the arrow from
-`(a, refl a)` to `(b, p)` whose first component is `p` itself.  This is why it
-exists for every motive with transport, and why it says nothing about loops.
+* `Env M`, `EHom M`: environments, and arrows between them.  An environment carries
+  its identity arrow.
+* `SemTy M`, `SemTm M`: types and terms, for all environments.
+* `GoodCtx`, `GoodTy`, `GoodTm`: the laws of a groupoid, of a fibration and of a
+  section.
+* `SemTy.lift g x`: an arrow over `g` that starts at `x`.  Transport is its end.  It
+  is the identity whenever that is possible, so transport along an identity arrow
+  does nothing.  No other law of transport is needed.
+* `GoodTy.sig`, `GoodTy.id` and so on: each type former preserves these laws.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -35,797 +35,813 @@ variable {G : Graph.{u}} {S : Families.{u} G} {M : Model S}
 
 /-! ## Environments -/
 
-/-- Environments: a value for every variable.  They serve for points and for
-arrows. -/
-abbrev Env (M : Model S) := Nat → Val M
+/-- Environments: a point for every variable, and its identity arrow. -/
+@[ext] structure Env (M : Model S) where
+  /-- The points. -/
+  pt : Nat → Pt M
+  /-- The identity arrows. -/
+  id : Nat → Ar M
+
+/-- Arrows of environments. -/
+@[ext] structure EHom (M : Model S) where
+  /-- Where it starts. -/
+  src : Env M
+  /-- Where it ends. -/
+  tgt : Env M
+  /-- An arrow for every variable. -/
+  ar : Nat → Ar M
 
 namespace Env
 
+/-- Add a point. -/
+def cons (x : Pt M) (γ : Env M) : Env M :=
+  ⟨DependentPath.cons x γ.pt, DependentPath.cons x.one γ.id⟩
+
 /-- Forget the most recent variable. -/
-def tail (γ : Env M) : Env M := fun i => γ (i + 1)
+def tail (γ : Env M) : Env M := ⟨fun i => γ.pt (i + 1), fun i => γ.id (i + 1)⟩
 
-/-- The identity arrow of an environment. -/
-def one (γ : Env M) : Env M := fun i => (γ i).one
+/-- The identity arrow. -/
+def one (γ : Env M) : EHom M := ⟨γ, γ, γ.id⟩
 
-/-- The composite of two arrows of environments. -/
-noncomputable def mul (g h : Env M) : Env M := fun i => (g i).mul (h i)
-
-@[simp] theorem tail_cons (x : Val M) (γ : Env M) : tail (cons x γ) = γ := rfl
-
-@[simp] theorem cons_tail (γ : Env M) : cons (γ 0) (tail γ) = γ := by
-  funext i; cases i <;> rfl
-
-theorem one_cons (x : Val M) (γ : Env M) : one (cons x γ) = cons x.one (one γ) := by
-  funext i; cases i <;> rfl
-
-theorem mul_cons (x y : Val M) (g h : Env M) :
-    mul (cons x g) (cons y h) = cons (x.mul y) (mul g h) := by
-  funext i; cases i <;> rfl
-
-@[simp] theorem one_mul_one (γ : Env M) : mul (one γ) (one γ) = one γ :=
-  funext fun _ => Val.one_mul_one _
+theorem cons_inj {x y : Pt M} {γ δ : Env M} (h : cons x γ = cons y δ) : x = y ∧ γ = δ :=
+  ⟨congrArg (fun e => e.pt 0) h, congrArg tail h⟩
 
 end Env
 
-/-! ## Types and terms at an environment -/
+namespace EHom
 
-/-- A type at an environment `γ`: its groupoid, and transport into it along each
-arrow of environments that ends at `γ`. -/
-@[ext] structure TyAt (M : Model S) where
-  /-- Transport into this fiber. -/
-  tr : Env M → Val M → Val M
-  /-- Its points. -/
-  Ob : Val M → Prop
-  /-- `Hom x y r`: the value `r` is an arrow from `x` to `y`. -/
-  Hom : Val M → Val M → Val M → Prop
+/-- Add an arrow. -/
+def cons (r : Arrow M) (g : EHom M) : EHom M :=
+  ⟨.cons r.src g.src, .cons r.tgt g.tgt, DependentPath.cons r.ar g.ar⟩
 
-/-- A term at an environment `γ`: its value, and its action on each arrow of
-environments that ends at `γ`. -/
-@[ext] structure TmAt (M : Model S) where
-  /-- The value. -/
-  obj : Val M
-  /-- The action on arrows. -/
-  arr : Env M → Val M
+/-- Forget the most recent variable. -/
+def tail (g : EHom M) : EHom M := ⟨g.src.tail, g.tgt.tail, fun i => g.ar (i + 1)⟩
+
+/-- The arrow of the most recent variable. -/
+def head (g : EHom M) : Arrow M := ⟨g.src.pt 0, g.tgt.pt 0, g.ar 0⟩
+
+theorem cons_inj {r s : Arrow M} {g h : EHom M} (e : cons r g = cons s h) : r = s ∧ g = h :=
+  ⟨congrArg head e, congrArg tail e⟩
+
+theorem cons_comp {r s : Arrow M} {g h : EHom M} (e : (cons r g).tgt = (cons s h).src) :
+    g.tgt = h.src ∧ r.tgt = s.src := (Env.cons_inj e).symm
+
+end EHom
+
+/-! ## Types, terms and contexts -/
 
 /-- Semantic types. -/
-abbrev SemTy (M : Model S) := Env M → TyAt M
+@[ext] structure SemTy (M : Model S) where
+  /-- The shape of the points. -/
+  sk : Skel
+  /-- The points over an environment. -/
+  Ob : Env M → Pt M → Prop
+  /-- The arrows over an arrow of environments. -/
+  Hom : EHom M → Arrow M → Prop
+  /-- The composite of an arrow over `g` and an arrow over `h`, without its ends. -/
+  mulAr : EHom M → EHom M → Arrow M → Arrow M → Ar M
 
-/-- Semantic terms. -/
-abbrev SemTm (M : Model S) := Env M → TmAt M
+namespace SemTy
 
-/-- Semantic contexts: which environments are points, and which are arrows. -/
+variable (T : SemTy M)
+
+/-- The composite of an arrow over `g` and an arrow over `h`. -/
+def mul (g h : EHom M) (r s : Arrow M) : Arrow M := ⟨r.src, s.tgt, T.mulAr g h r s⟩
+
+open Classical in
+/-- An arrow over `g` that starts at `x`, and the identity if that is one. -/
+noncomputable def lift (g : EHom M) (x : Pt M) : Arrow M :=
+  if T.Hom g (.one x) then .one x else Classical.epsilon fun r => T.Hom g r ∧ r.src = x
+
+end SemTy
+
+/-- Semantic terms: a point for each environment, and an arrow for each arrow of
+environments. -/
+@[ext] structure SemTm (M : Model S) where
+  /-- The point. -/
+  obj : Env M → Pt M
+  /-- The action on arrows. -/
+  arr : EHom M → Ar M
+
+/-- The action of a term on arrows, with the ends. -/
+def SemTm.hom (t : SemTm M) (g : EHom M) : Arrow M := ⟨t.obj g.src, t.obj g.tgt, t.arr g⟩
+
+/-- Semantic contexts: which environments are points, which are arrows, and how
+arrows compose. -/
 structure SemCtx (M : Model S) where
   /-- The points. -/
   Ob : Env M → Prop
-  /-- `Hom γ γ' g`: the environment `g` is an arrow from `γ` to `γ'`. -/
-  Hom : Env M → Env M → Env M → Prop
+  /-- The arrows. -/
+  Hom : EHom M → Prop
+  /-- The composite of two arrows, without its ends. -/
+  mulAr : EHom M → EHom M → Nat → Ar M
 
-/-- The groupoid laws for a context that the model uses. -/
+/-- The composite of two arrows. -/
+def SemCtx.mul (C : SemCtx M) (g h : EHom M) : EHom M := ⟨g.src, h.tgt, C.mulAr g h⟩
+
+/-- The laws of a groupoid.  Inverses come from division (`div` and `cancel`). -/
 structure GoodCtx (C : SemCtx M) : Prop where
-  src : ∀ {γ γ' g}, C.Hom γ γ' g → C.Ob γ
-  tgt : ∀ {γ γ' g}, C.Hom γ γ' g → C.Ob γ'
-  one : ∀ {γ}, C.Ob γ → C.Hom γ γ γ.one
-  mul : ∀ {γ γ' γ'' g h}, C.Hom γ γ' g → C.Hom γ' γ'' h → C.Hom γ γ'' (g.mul h)
-  one_mul : ∀ {γ γ' g}, C.Hom γ γ' g → γ.one.mul g = g
-  mul_one : ∀ {γ γ' g}, C.Hom γ γ' g → g.mul γ'.one = g
+  src : ∀ {g}, C.Hom g → C.Ob g.src
+  tgt : ∀ {g}, C.Hom g → C.Ob g.tgt
+  one : ∀ {γ}, C.Ob γ → C.Hom γ.one
+  mul : ∀ {g h}, C.Hom g → C.Hom h → g.tgt = h.src → C.Hom (C.mul g h)
+  one_mul : ∀ {g}, C.Hom g → C.mul g.src.one g = g
+  mul_one : ∀ {g}, C.Hom g → C.mul g g.tgt.one = g
+  assoc : ∀ {g h k}, C.Hom g → C.Hom h → C.Hom k → g.tgt = h.src → h.tgt = k.src →
+    C.mul (C.mul g h) k = C.mul g (C.mul h k)
+  div : ∀ {g k}, C.Hom g → C.Hom k → g.src = k.src →
+    ∃ h, C.Hom h ∧ h.src = g.tgt ∧ C.mul g h = k
+  cancel : ∀ {g h h'}, C.Hom g → C.Hom h → C.Hom h' → g.tgt = h.src → g.tgt = h'.src →
+    C.mul g h = C.mul g h' → h = h'
 
-/-- A family of groupoids with strict transport over a context. -/
+/-- The laws of a fibration of groupoids. -/
 structure GoodTy (C : SemCtx M) (T : SemTy M) : Prop where
-  src : ∀ {γ x y r}, C.Ob γ → (T γ).Hom x y r → (T γ).Ob x
-  tgt : ∀ {γ x y r}, C.Ob γ → (T γ).Hom x y r → (T γ).Ob y
-  one : ∀ {γ x}, C.Ob γ → (T γ).Ob x → (T γ).Hom x x x.one
-  mul : ∀ {γ x y z r s}, C.Ob γ → (T γ).Hom x y r → (T γ).Hom y z s → (T γ).Hom x z (r.mul s)
-  inv : ∀ {γ x y r}, C.Ob γ → (T γ).Hom x y r → (T γ).Hom y x r.inv
-  one_mul : ∀ {γ x y r}, C.Ob γ → (T γ).Hom x y r → x.one.mul r = r
-  mul_one : ∀ {γ x y r}, C.Ob γ → (T γ).Hom x y r → r.mul y.one = r
-  mul_inv : ∀ {γ x y r}, C.Ob γ → (T γ).Hom x y r → r.mul r.inv = x.one
-  inv_mul : ∀ {γ x y r}, C.Ob γ → (T γ).Hom x y r → r.inv.mul r = y.one
-  /-- An arrow has a trivial identity: arrows of arrows carry no information. -/
-  one_hom : ∀ {γ x y r}, C.Ob γ → (T γ).Hom x y r → r.one = x.one.one
-  tr_ob : ∀ {γ γ' g x}, C.Hom γ γ' g → (T γ).Ob x → (T γ').Ob ((T γ').tr g x)
-  tr_hom : ∀ {γ γ' g x y r}, C.Hom γ γ' g → (T γ).Hom x y r →
-    (T γ').Hom ((T γ').tr g x) ((T γ').tr g y) r
-  tr_one : ∀ {γ x}, C.Ob γ → (T γ).Ob x → (T γ).tr γ.one x = x
-  tr_mul : ∀ {γ γ' γ'' g h x}, C.Hom γ γ' g → C.Hom γ' γ'' h → (T γ).Ob x →
-    (T γ'').tr (g.mul h) x = (T γ'').tr h ((T γ').tr g x)
+  ob_sk : ∀ {γ x}, C.Ob γ → T.Ob γ x → x.sk = T.sk
+  hom_sk : ∀ {g r}, C.Hom g → T.Hom g r → r.ar.sk = T.sk
+  src : ∀ {g r}, C.Hom g → T.Hom g r → T.Ob g.src r.src
+  tgt : ∀ {g r}, C.Hom g → T.Hom g r → T.Ob g.tgt r.tgt
+  one : ∀ {γ x}, C.Ob γ → T.Ob γ x → T.Hom γ.one (.one x)
+  mul : ∀ {g h r s}, C.Hom g → C.Hom h → g.tgt = h.src → T.Hom g r → T.Hom h s →
+    r.tgt = s.src → T.Hom (C.mul g h) (T.mul g h r s)
+  one_mul : ∀ {g r}, C.Hom g → T.Hom g r → T.mul g.src.one g (.one r.src) r = r
+  mul_one : ∀ {g r}, C.Hom g → T.Hom g r → T.mul g g.tgt.one r (.one r.tgt) = r
+  assoc : ∀ {g h k r s t}, C.Hom g → C.Hom h → C.Hom k → g.tgt = h.src → h.tgt = k.src →
+    T.Hom g r → T.Hom h s → T.Hom k t → r.tgt = s.src → s.tgt = t.src →
+    T.mul (C.mul g h) k (T.mul g h r s) t = T.mul g (C.mul h k) r (T.mul h k s t)
+  div : ∀ {g h r t}, C.Hom g → C.Hom h → g.tgt = h.src → T.Hom g r → T.Hom (C.mul g h) t →
+    r.src = t.src → ∃ s, T.Hom h s ∧ s.src = r.tgt ∧ T.mul g h r s = t
+  cancel : ∀ {g h r s s'}, C.Hom g → C.Hom h → g.tgt = h.src → T.Hom g r → T.Hom h s →
+    T.Hom h s' → r.tgt = s.src → r.tgt = s'.src → T.mul g h r s = T.mul g h r s' → s = s'
+  ex_lift : ∀ {g x}, C.Hom g → T.Ob g.src x → ∃ r, T.Hom g r ∧ r.src = x
 
-/-- A section of a family. -/
+/-- The laws of a section. -/
 structure GoodTm (C : SemCtx M) (T : SemTy M) (t : SemTm M) : Prop where
-  ob : ∀ {γ}, C.Ob γ → (T γ).Ob (t γ).obj
-  hom : ∀ {γ γ' g}, C.Hom γ γ' g →
-    (T γ').Hom ((T γ').tr g (t γ).obj) (t γ').obj ((t γ').arr g)
-  one : ∀ {γ}, C.Ob γ → (t γ).arr γ.one = (t γ).obj.one
-  mul : ∀ {γ γ' γ'' g h}, C.Hom γ γ' g → C.Hom γ' γ'' h →
-    (t γ'').arr (g.mul h) = ((t γ').arr g).mul ((t γ'').arr h)
+  ob : ∀ {γ}, C.Ob γ → T.Ob γ (t.obj γ)
+  hom : ∀ {g}, C.Hom g → T.Hom g (t.hom g)
+  one : ∀ {γ}, C.Ob γ → t.arr γ.one = (t.obj γ).one
+  mul : ∀ {g h}, C.Hom g → C.Hom h → g.tgt = h.src →
+    t.arr (C.mul g h) = T.mulAr g h (t.hom g) (t.hom h)
 
-section Basic
+section Laws
 
-variable {C D : SemCtx M} {T T' : SemTy M} {t : SemTm M}
+variable {C : SemCtx M} {T : SemTy M} {t : SemTm M}
 
-/-- Transport does not change the identity arrow, as a value. -/
-theorem GoodTy.one_tr (hC : GoodCtx C) (hT : GoodTy C T) {γ γ' : Env M} {g : Env M} {x : Val M}
-    (hg : C.Hom γ γ' g) (hx : (T γ).Ob x) : ((T γ').tr g x).one = x.one := by
-  have hγ' := hC.tgt hg
-  have h := hT.tr_hom hg (hT.one (hC.src hg) hx)
-  have e := hT.one_mul hγ' h
-  rw [← hT.inv_mul hγ' h, Val.mul_assoc, Val.one_mul_one] at e
-  exact (hT.inv_mul hγ' h).symm.trans e
+theorem GoodTm.hom_one (ht : GoodTm C T t) {γ : Env M} (hγ : C.Ob γ) :
+    t.hom γ.one = .one (t.obj γ) := Arrow.ext rfl rfl (ht.one hγ)
 
-theorem GoodTy.congr (hC : GoodCtx C) (h : ∀ γ, C.Ob γ → T γ = T' γ) (hT : GoodTy C T) :
-    GoodTy C T' where
-  src hγ := h _ hγ ▸ hT.src hγ
-  tgt hγ := h _ hγ ▸ hT.tgt hγ
-  one hγ := h _ hγ ▸ hT.one hγ
-  mul hγ := h _ hγ ▸ hT.mul hγ
-  inv hγ := h _ hγ ▸ hT.inv hγ
-  one_mul hγ := h _ hγ ▸ hT.one_mul hγ
-  mul_one hγ := h _ hγ ▸ hT.mul_one hγ
-  mul_inv hγ := h _ hγ ▸ hT.mul_inv hγ
-  inv_mul hγ := h _ hγ ▸ hT.inv_mul hγ
-  one_hom hγ := h _ hγ ▸ hT.one_hom hγ
-  tr_ob hg := h _ (hC.src hg) ▸ h _ (hC.tgt hg) ▸ hT.tr_ob hg
-  tr_hom hg := h _ (hC.src hg) ▸ h _ (hC.tgt hg) ▸ hT.tr_hom hg
-  tr_one hγ := h _ hγ ▸ hT.tr_one hγ
-  tr_mul hg hg' := h _ (hC.src hg) ▸ h _ (hC.tgt hg) ▸ h _ (hC.tgt hg') ▸ hT.tr_mul hg hg'
+theorem GoodTm.hom_mul (ht : GoodTm C T t) {g h : EHom M} (hg : C.Hom g) (hh : C.Hom h)
+    (e : g.tgt = h.src) : t.hom (C.mul g h) = T.mul g h (t.hom g) (t.hom h) :=
+  Arrow.ext rfl rfl (ht.mul hg hh e)
 
-theorem GoodTm.congr (hC : GoodCtx C) (h : ∀ γ, C.Ob γ → T γ = T' γ) (ht : GoodTm C T t) :
-    GoodTm C T' t where
-  ob hγ := h _ hγ ▸ ht.ob hγ
-  hom hg := h _ (hC.tgt hg) ▸ ht.hom hg
-  one := ht.one
-  mul := ht.mul
+theorem GoodTy.of (hC : GoodCtx C) (hT : GoodTy C T) {g : EHom M} {r : Arrow M} (hg : C.Hom g)
+    (hr : T.Hom g r) : r.Of T.sk :=
+  ⟨hT.ob_sk (hC.src hg) (hT.src hg hr), hT.ob_sk (hC.tgt hg) (hT.tgt hg hr), hT.hom_sk hg hr⟩
 
-theorem GoodTm.congr_tm {t' : SemTm M} (hC : GoodCtx C) (h : ∀ γ, C.Ob γ → t' γ = t γ)
-    (ht : GoodTm C T t) : GoodTm C T t' where
-  ob hγ := h _ hγ ▸ ht.ob hγ
-  hom hg := by rw [h _ (hC.src hg), h _ (hC.tgt hg)]; exact ht.hom hg
-  one hγ := h _ hγ ▸ ht.one hγ
-  mul hg hh := by rw [h _ (hC.tgt hg), h _ (hC.tgt hh)]; exact ht.mul hg hh
+theorem GoodTy.lift (hT : GoodTy C T) {g : EHom M} {x : Pt M} (hg : C.Hom g)
+    (hx : T.Ob g.src x) : T.Hom g (T.lift g x) ∧ (T.lift g x).src = x := by
+  unfold SemTy.lift
+  split
+  · exact ⟨‹_›, rfl⟩
+  · exact Classical.epsilon_spec (hT.ex_lift hg hx)
 
-end Basic
+theorem GoodTy.lift_one (hT : GoodTy C T) {γ : Env M} {x : Pt M} (hγ : C.Ob γ)
+    (hx : T.Ob γ x) : T.lift γ.one x = .one x := if_pos (hT.one hγ hx)
+
+/-- Every arrow has an inverse. -/
+theorem GoodCtx.inv (hC : GoodCtx C) {g : EHom M} (hg : C.Hom g) : ∃ h, C.Hom h ∧
+    h.src = g.tgt ∧ h.tgt = g.src ∧ C.mul g h = g.src.one ∧ C.mul h g = g.tgt.one := by
+  obtain ⟨h, hh, e, e'⟩ := hC.div hg (hC.one (hC.src hg)) rfl
+  have et : h.tgt = g.src := congrArg EHom.tgt e'
+  have hhg := hC.mul hh hg et
+  refine ⟨h, hh, e, et, e', hC.cancel hg hhg (hC.one (hC.tgt hg)) e.symm rfl ?_⟩
+  rw [← hC.assoc hg hh hg e.symm et, e', hC.one_mul hg, hC.mul_one hg]
+
+/-- Every arrow has an inverse over each inverse of the arrow of environments. -/
+theorem GoodTy.inv (hC : GoodCtx C) (hT : GoodTy C T) {g h : EHom M} {r : Arrow M}
+    (hg : C.Hom g) (hh : C.Hom h) (e : h.src = g.tgt) (et : h.tgt = g.src)
+    (e₁ : C.mul g h = g.src.one) (e₂ : C.mul h g = g.tgt.one) (hr : T.Hom g r) :
+    ∃ s, T.Hom h s ∧ s.src = r.tgt ∧ s.tgt = r.src ∧ T.mul g h r s = .one r.src ∧
+      T.mul h g s r = .one r.tgt := by
+  have hγ := hC.src hg
+  obtain ⟨s, hs, es, es'⟩ := hT.div (t := .one r.src) hg hh e.symm hr
+    (by rw [e₁]; exact hT.one hγ (hT.src hg hr)) rfl
+  have est : s.tgt = r.src := congrArg Arrow.tgt es'
+  refine ⟨s, hs, es, est, es', ?_⟩
+  have hsr := hT.mul hh hg et hs hr est
+  rw [e₂] at hsr
+  refine hT.cancel hg (hC.one (hC.tgt hg)) rfl hr hsr (hT.one (hC.tgt hg) (hT.tgt hg hr)) es.symm
+    rfl ?_
+  rw [← e₂, ← hT.assoc hg hh hg e.symm et hr hs hr es.symm est, es', e₁, hT.one_mul hg hr, e₂,
+    hT.mul_one hg hr]
+
+/-- Division on the right: an arrow over `g` factors through each arrow over `g` with
+the same end. -/
+theorem GoodTy.rdiv (hC : GoodCtx C) (hT : GoodTy C T) {g : EHom M} {r t : Arrow M}
+    (hg : C.Hom g) (hr : T.Hom g r) (ht : T.Hom g t) (e : r.tgt = t.tgt) :
+    ∃ s, T.Hom g.src.one s ∧ s.src = t.src ∧ s.tgt = r.src ∧ T.mul g.src.one g s r = t := by
+  obtain ⟨h, hh, e₁, e₂, e₃, e₄⟩ := hC.inv hg
+  obtain ⟨s, hs, k₁, k₂, k₃, k₄⟩ := hT.inv hC hg hh e₁ e₂ e₃ e₄ hr
+  have hts := hT.mul hg hh e₁.symm ht hs (e.symm.trans k₁.symm)
+  rw [e₃] at hts
+  refine ⟨_, hts, rfl, k₂, ?_⟩
+  rw [← e₃, hT.assoc hg hh hg e₁.symm e₂ ht hs hr (e.symm.trans k₁.symm) k₂, k₄, e₄, e,
+    hT.mul_one hg ht]
+
+theorem GoodTy.rcancel (hC : GoodCtx C) (hT : GoodTy C T) {g : EHom M} {r s s' : Arrow M}
+    (hg : C.Hom g) (hr : T.Hom g r) (hs : T.Hom g.src.one s) (hs' : T.Hom g.src.one s')
+    (e : s.tgt = r.src) (e' : s'.tgt = r.src)
+    (h : T.mul g.src.one g s r = T.mul g.src.one g s' r) : s = s' := by
+  obtain ⟨k, hk, e₁, e₂, e₃, e₄⟩ := hC.inv hg
+  obtain ⟨t, ht, k₁, k₂, k₃, k₄⟩ := hT.inv hC hg hk e₁ e₂ e₃ e₄ hr
+  have o := hC.one (hC.src hg)
+  have key : ∀ {s}, T.Hom g.src.one s → s.tgt = r.src →
+      T.mul (C.mul g.src.one g) k (T.mul g.src.one g s r) t = s := by
+    intro s hs e
+    rw [hT.assoc o hg hk rfl e₁.symm hs hr ht e k₁.symm, k₃, e₃, ← e]
+    exact hT.mul_one o hs
+  rw [← key hs e, h, key hs' e']
+
+/-- Associativity, for given composites of the arrows of environments. -/
+theorem GoodTy.assoc' (hT : GoodTy C T) {g h k m n : EHom M} {r s t : Arrow M} (hg : C.Hom g)
+    (hh : C.Hom h) (hk : C.Hom k) (e : g.tgt = h.src) (f : h.tgt = k.src) (hr : T.Hom g r)
+    (hs : T.Hom h s) (ht : T.Hom k t) (e' : r.tgt = s.src) (f' : s.tgt = t.src)
+    (em : C.mul g h = m) (en : C.mul h k = n) :
+    T.mul m k (T.mul g h r s) t = T.mul g n r (T.mul h k s t) := by
+  subst em en; exact hT.assoc hg hh hk e f hr hs ht e' f'
+
+/-- Composition, for a given composite of the arrows of environments. -/
+theorem GoodTy.mul' (hT : GoodTy C T) {g h m : EHom M} {r s : Arrow M} (hg : C.Hom g)
+    (hh : C.Hom h) (e : g.tgt = h.src) (hr : T.Hom g r) (hs : T.Hom h s) (e' : r.tgt = s.src)
+    (em : C.mul g h = m) : T.Hom m (T.mul g h r s) := em ▸ hT.mul hg hh e hr hs e'
+
+/-- There is an arrow to each point over the end of an arrow of environments. -/
+theorem GoodTy.back (hC : GoodCtx C) (hT : GoodTy C T) {g : EHom M} {y : Pt M} (hg : C.Hom g)
+    (hy : T.Ob g.tgt y) : ∃ r, T.Hom g r ∧ r.tgt = y := by
+  obtain ⟨h, hh, e₁, e₂, e₃, e₄⟩ := hC.inv hg
+  obtain ⟨s, hs, k⟩ := hT.ex_lift (x := y) hh (e₁ ▸ hy)
+  obtain ⟨r, hr, _, k', _⟩ := hT.inv hC hh hg e₂.symm e₁.symm (by rw [e₄, e₁]) (by rw [e₃, e₂]) hs
+  exact ⟨r, hr, k'.trans k⟩
+
+/-- An arrow over a composite is a composite. -/
+theorem GoodTy.split (hC : GoodCtx C) (hT : GoodTy C T) {g h : EHom M} {t : Arrow M}
+    (hg : C.Hom g) (hh : C.Hom h) (e : g.tgt = h.src) (ht : T.Hom (C.mul g h) t) :
+    ∃ r s, T.Hom g r ∧ T.Hom h s ∧ r.tgt = s.src ∧ T.mul g h r s = t := by
+  obtain ⟨r, hr, k⟩ := hT.ex_lift (x := t.src) hg (hT.src (hC.mul hg hh e) ht :)
+  obtain ⟨s, hs, k', k''⟩ := hT.div hg hh e hr ht k
+  exact ⟨r, s, hr, hs, k'.symm, k''⟩
+
+end Laws
 
 /-! ## Contexts and substitutions -/
 
+/-- The environment without variables. -/
+def Env.nil (M : Model S) : Env M := ⟨fun _ => .dflt M .el, fun _ => .dflt M .el⟩
+
 /-- The empty context. -/
 def SemCtx.nil (M : Model S) : SemCtx M where
-  Ob γ := γ = fun _ => .star
-  Hom γ γ' g := γ = (fun _ => .star) ∧ γ' = (fun _ => .star) ∧ g = fun _ => .star
+  Ob γ := γ = .nil M
+  Hom g := g = (Env.nil M).one
+  mulAr _ _ := (Env.nil M).id
 
 theorem GoodCtx.nil : GoodCtx (SemCtx.nil M) where
-  src h := h.1
-  tgt h := h.2.1
-  one h := by subst h; exact ⟨rfl, rfl, rfl⟩
-  mul := by rintro _ _ _ _ _ ⟨rfl, rfl, rfl⟩ ⟨_, rfl, rfl⟩; exact ⟨rfl, rfl, rfl⟩
-  one_mul := by rintro _ _ _ ⟨rfl, rfl, rfl⟩; rfl
-  mul_one := by rintro _ _ _ ⟨rfl, rfl, rfl⟩; rfl
+  src := by rintro _ rfl; rfl
+  tgt := by rintro _ rfl; rfl
+  one := by rintro _ rfl; rfl
+  mul := by rintro _ _ rfl rfl _; rfl
+  one_mul := by rintro _ rfl; rfl
+  mul_one := by rintro _ rfl; rfl
+  assoc := by rintro _ _ _ rfl rfl rfl _ _; rfl
+  div := by rintro _ _ rfl rfl _; exact ⟨_, rfl, rfl, rfl⟩
+  cancel := by rintro _ _ _ rfl rfl rfl _ _ _; rfl
 
 /-- Extend a context by a type. -/
 def SemCtx.ext (C : SemCtx M) (T : SemTy M) : SemCtx M where
-  Ob γ := C.Ob γ.tail ∧ (T γ.tail).Ob (γ 0)
-  Hom γ γ' g := C.Hom γ.tail γ'.tail g.tail ∧ (T γ.tail).Ob (γ 0) ∧
-    (T γ'.tail).Hom ((T γ'.tail).tr g.tail (γ 0)) (γ' 0) (g 0)
+  Ob δ := ∃ x γ, δ = .cons x γ ∧ C.Ob γ ∧ T.Ob γ x
+  Hom k := ∃ r g, k = .cons r g ∧ C.Hom g ∧ T.Hom g r
+  mulAr g h := cons (T.mulAr g.tail h.tail g.head h.head) (C.mulAr g.tail h.tail)
+
+theorem SemCtx.ext_mul (C : SemCtx M) (T : SemTy M) (r s : Arrow M) (g h : EHom M) :
+    (C.ext T).mul (.cons r g) (.cons s h) = .cons (T.mul g h r s) (C.mul g h) := rfl
 
 theorem GoodCtx.ext {C : SemCtx M} {T : SemTy M} (hC : GoodCtx C) (hT : GoodTy C T) :
     GoodCtx (C.ext T) where
-  src h := ⟨hC.src h.1, h.2.1⟩
-  tgt h := ⟨hC.tgt h.1, hT.tgt (hC.tgt h.1) h.2.2⟩
-  one {γ} h := ⟨hC.one h.1, h.2, by
-    change (T γ.tail).Hom ((T γ.tail).tr γ.tail.one (γ 0)) (γ 0) (γ 0).one
-    rw [hT.tr_one h.1 h.2]; exact hT.one h.1 h.2⟩
-  mul {γ γ' γ'' g h} hg hh := ⟨hC.mul hg.1 hh.1, hg.2.1, by
-    change (T γ''.tail).Hom ((T γ''.tail).tr (g.tail.mul h.tail) (γ 0)) (γ'' 0) ((g 0).mul (h 0))
-    rw [hT.tr_mul hg.1 hh.1 hg.2.1]
-    exact hT.mul (hC.tgt hh.1) (hT.tr_hom hh.1 hg.2.2) hh.2.2⟩
-  one_mul {γ γ' g} hg := by
-    rw [← Env.cons_tail g, ← Env.cons_tail γ, Env.one_cons, Env.mul_cons, hC.one_mul hg.1,
-      ← hT.one_tr hC hg.1 hg.2.1, hT.one_mul (hC.tgt hg.1) hg.2.2]
-  mul_one {γ γ' g} hg := by
-    rw [← Env.cons_tail g, ← Env.cons_tail γ', Env.one_cons, Env.mul_cons, hC.mul_one hg.1,
-      hT.mul_one (hC.tgt hg.1) hg.2.2]
+  src := by rintro _ ⟨r, g, rfl, hg, hr⟩; exact ⟨_, _, rfl, hC.src hg, hT.src hg hr⟩
+  tgt := by rintro _ ⟨r, g, rfl, hg, hr⟩; exact ⟨_, _, rfl, hC.tgt hg, hT.tgt hg hr⟩
+  one := by rintro _ ⟨x, γ, rfl, hγ, hx⟩; exact ⟨.one x, _, rfl, hC.one hγ, hT.one hγ hx⟩
+  mul := by
+    rintro _ _ ⟨r, g, rfl, hg, hr⟩ ⟨s, h, rfl, hh, hs⟩ e
+    obtain ⟨e, e'⟩ := EHom.cons_comp e
+    exact ⟨_, _, rfl, hC.mul hg hh e, hT.mul hg hh e hr hs e'⟩
+  one_mul := by
+    rintro _ ⟨r, g, rfl, hg, hr⟩
+    exact congr2 EHom.cons (hT.one_mul hg hr) (hC.one_mul hg)
+  mul_one := by
+    rintro _ ⟨r, g, rfl, hg, hr⟩
+    exact congr2 EHom.cons (hT.mul_one hg hr) (hC.mul_one hg)
+  assoc := by
+    rintro _ _ _ ⟨r, g, rfl, hg, hr⟩ ⟨s, h, rfl, hh, hs⟩ ⟨t, k, rfl, hk, ht⟩ e f
+    obtain ⟨e, e'⟩ := EHom.cons_comp e
+    obtain ⟨f, f'⟩ := EHom.cons_comp f
+    exact congr2 EHom.cons (hT.assoc hg hh hk e f hr hs ht e' f') (hC.assoc hg hh hk e f)
+  div := by
+    rintro _ _ ⟨r, g, rfl, hg, hr⟩ ⟨t, k, rfl, hk, ht⟩ e
+    obtain ⟨e', e⟩ := Env.cons_inj e
+    obtain ⟨h, hh, e₁, rfl⟩ := hC.div hg hk e
+    obtain ⟨s, hs, e₂, rfl⟩ := hT.div hg hh e₁.symm hr ht e'
+    exact ⟨_, ⟨s, h, rfl, hh, hs⟩, congr2 Env.cons e₂ e₁, rfl⟩
+  cancel := by
+    rintro _ _ _ ⟨r, g, rfl, hg, hr⟩ ⟨s, h, rfl, hh, hs⟩ ⟨s', h', rfl, hh', hs'⟩ e f k
+    obtain ⟨e, e'⟩ := EHom.cons_comp e
+    obtain ⟨f, f'⟩ := EHom.cons_comp f
+    rw [SemCtx.ext_mul, SemCtx.ext_mul] at k
+    obtain ⟨k', k⟩ := EHom.cons_inj k
+    obtain rfl := hC.cancel hg hh hh' e f k
+    rw [hT.cancel hg hh e hr hs hs' e' f' k']
 
-section Ext
+/-- Semantic substitutions: a term for every variable. -/
+abbrev SemSub (M : Model S) := Nat → SemTm M
 
-variable {C : SemCtx M} {T : SemTy M} (hC : GoodCtx C) (hT : GoodTy C T)
-include hC hT
+namespace SemSub
 
-/-- An arrow in the last component alone. -/
-theorem hom_last {γ : Env M} {x y r : Val M} (hγ : C.Ob γ) (h : (T γ).Hom x y r) :
-    (C.ext T).Hom (cons x γ) (cons y γ) (cons r γ.one) :=
-  ⟨hC.one hγ, hT.src hγ h, by
-    change (T γ).Hom ((T γ).tr γ.one x) y r
-    rwa [hT.tr_one hγ (hT.src hγ h)]⟩
+/-- The action on points. -/
+def ob (σ : SemSub M) (γ : Env M) : Env M :=
+  ⟨fun i => (σ i).obj γ, fun i => (σ i).arr γ.one⟩
 
-/-- The arrow that transports the last component. -/
-theorem hom_tr {γ γ' g : Env M} {x : Val M} (hg : C.Hom γ γ' g) (hx : (T γ).Ob x) :
-    (C.ext T).Hom (cons x γ) (cons ((T γ').tr g x) γ') (cons ((T γ').tr g x).one g) :=
-  ⟨hg, hx, hT.one (hC.tgt hg) (hT.tr_ob hg hx)⟩
+/-- The action on arrows. -/
+def hom (σ : SemSub M) (g : EHom M) : EHom M := ⟨σ.ob g.src, σ.ob g.tgt, fun i => (σ i).arr g⟩
 
-end Ext
+end SemSub
 
-/-- Semantic substitutions. -/
-structure SemSub (M : Model S) where
-  /-- The action on points. -/
-  ob : Env M → Env M
-  /-- `ar γ g`: the action on an arrow `g` that ends at `γ`. -/
-  ar : Env M → Env M → Env M
+/-- Change the environment of a type. -/
+def SemTy.pull (T : SemTy M) (σ : SemSub M) : SemTy M where
+  sk := T.sk
+  Ob γ := T.Ob (σ.ob γ)
+  Hom g := T.Hom (σ.hom g)
+  mulAr g h := T.mulAr (σ.hom g) (σ.hom h)
+
+/-- Change the environment of a term. -/
+def SemTm.pull (t : SemTm M) (σ : SemSub M) : SemTm M :=
+  ⟨fun γ => t.obj (σ.ob γ), fun g => t.arr (σ.hom g)⟩
+
+/-- A variable. -/
+def SemTm.var (M : Model S) (i : Nat) : SemTm M := ⟨fun γ => γ.pt i, fun g => g.ar i⟩
+
+/-- Weakening of a type. -/
+def SemTy.wk (T : SemTy M) : SemTy M where
+  sk := T.sk
+  Ob γ := T.Ob γ.tail
+  Hom g := T.Hom g.tail
+  mulAr g h := T.mulAr g.tail h.tail
+
+/-- Weakening of a term. -/
+def SemTm.wk (t : SemTm M) : SemTm M := ⟨fun γ => t.obj γ.tail, fun g => t.arr g.tail⟩
+
+/-- Extend a substitution under a binder. -/
+def SemSub.up (σ : SemSub M) : SemSub M := cons (SemTm.var M 0) fun i => (σ i).wk
+
+theorem SemSub.up_ob (σ : SemSub M) (x : Pt M) (γ : Env M) :
+    σ.up.ob (.cons x γ) = .cons x (σ.ob γ) := by
+  refine Env.ext ?_ ?_ <;> funext i <;> cases i <;> rfl
+
+theorem SemSub.up_hom (σ : SemSub M) (r : Arrow M) (g : EHom M) :
+    σ.up.hom (.cons r g) = .cons r (σ.hom g) := by
+  refine EHom.ext (σ.up_ob _ _) (σ.up_ob _ _) ?_
+  funext i; cases i <;> rfl
 
 /-- Functors between contexts. -/
 structure GoodSub (C D : SemCtx M) (σ : SemSub M) : Prop where
   ob : ∀ {γ}, C.Ob γ → D.Ob (σ.ob γ)
-  hom : ∀ {γ γ' g}, C.Hom γ γ' g → D.Hom (σ.ob γ) (σ.ob γ') (σ.ar γ' g)
-  one : ∀ {γ}, C.Ob γ → σ.ar γ γ.one = (σ.ob γ).one
-  mul : ∀ {γ γ' γ'' g h}, C.Hom γ γ' g → C.Hom γ' γ'' h →
-    σ.ar γ'' (g.mul h) = (σ.ar γ' g).mul (σ.ar γ'' h)
-
-/-- Change the environment of a type. -/
-def SemTy.pull (T : SemTy M) (σ : SemSub M) : SemTy M := fun γ =>
-  { tr := fun g => (T (σ.ob γ)).tr (σ.ar γ g), Ob := (T (σ.ob γ)).Ob, Hom := (T (σ.ob γ)).Hom }
-
-/-- Change the environment of a term. -/
-def SemTm.pull (t : SemTm M) (σ : SemSub M) : SemTm M := fun γ =>
-  { obj := (t (σ.ob γ)).obj, arr := fun g => (t (σ.ob γ)).arr (σ.ar γ g) }
-
-namespace SemSub
-
-/-- The identity substitution. -/
-def id (M : Model S) : SemSub M := ⟨fun γ => γ, fun _ g => g⟩
-
-/-- Forget the most recent variable. -/
-def wk (M : Model S) : SemSub M := ⟨Env.tail, fun _ g => g.tail⟩
-
-/-- Add a term to a substitution. -/
-def cons (t : SemTm M) (σ : SemSub M) : SemSub M :=
-  ⟨fun γ => DependentPath.cons (t γ).obj (σ.ob γ),
-    fun γ g => DependentPath.cons ((t γ).arr g) (σ.ar γ g)⟩
-
-end SemSub
+  hom : ∀ {g}, C.Hom g → D.Hom (σ.hom g)
+  mul : ∀ {g h}, C.Hom g → C.Hom h → g.tgt = h.src →
+    σ.hom (C.mul g h) = D.mul (σ.hom g) (σ.hom h)
 
 section Sub
 
-variable {C D : SemCtx M} {σ : SemSub M} {T : SemTy M} {t : SemTm M}
+variable {C D : SemCtx M} {σ : SemSub M} {T A : SemTy M} {t : SemTm M}
 
-theorem GoodSub.id : GoodSub C C (SemSub.id M) :=
-  ⟨fun h => h, fun h => h, fun _ => rfl, fun _ _ => rfl⟩
+theorem GoodSub.id : GoodSub C C (.var M) := ⟨fun h => h, fun h => h, fun _ _ _ => rfl⟩
 
-theorem GoodSub.wk : GoodSub (C.ext T) C (SemSub.wk M) :=
-  ⟨fun h => h.1, fun h => h.1, fun _ => rfl, fun _ _ => rfl⟩
-
-theorem GoodTy.pull (hσ : GoodSub C D σ) (hT : GoodTy D T) : GoodTy C (T.pull σ) where
-  src hγ := hT.src (hσ.ob hγ)
-  tgt hγ := hT.tgt (hσ.ob hγ)
+theorem GoodTy.pull (hσ : GoodSub C D σ) (hT : GoodTy D T) :
+    GoodTy C (T.pull σ) where
+  ob_sk hγ := hT.ob_sk (hσ.ob hγ)
+  hom_sk hg := hT.hom_sk (hσ.hom hg)
+  src hg := hT.src (hσ.hom hg)
+  tgt hg := hT.tgt (hσ.hom hg)
   one hγ := hT.one (hσ.ob hγ)
-  mul hγ := hT.mul (hσ.ob hγ)
-  inv hγ := hT.inv (hσ.ob hγ)
-  one_mul hγ := hT.one_mul (hσ.ob hγ)
-  mul_one hγ := hT.mul_one (hσ.ob hγ)
-  mul_inv hγ := hT.mul_inv (hσ.ob hγ)
-  inv_mul hγ := hT.inv_mul (hσ.ob hγ)
-  one_hom hγ := hT.one_hom (hσ.ob hγ)
-  tr_ob hg := hT.tr_ob (hσ.hom hg)
-  tr_hom hg := hT.tr_hom (hσ.hom hg)
-  tr_one hγ hx := by
-    change (T _).tr (σ.ar _ _) _ = _
-    rw [hσ.one hγ]; exact hT.tr_one (hσ.ob hγ) hx
-  tr_mul hg hh hx := by
-    change (T _).tr (σ.ar _ _) _ = _
-    rw [hσ.mul hg hh]; exact hT.tr_mul (hσ.hom hg) (hσ.hom hh) hx
+  mul hg hh e hr hs e' := by
+    change T.Hom (σ.hom _) _
+    rw [hσ.mul hg hh e]
+    exact hT.mul (hσ.hom hg) (hσ.hom hh) (congrArg σ.ob e) hr hs e'
+  one_mul hg := hT.one_mul (hσ.hom hg)
+  mul_one hg := hT.mul_one (hσ.hom hg)
+  assoc {g h k r s t} hg hh hk e f hr hs ht e' f' := by
+    change T.mul (σ.hom _) (σ.hom _) (T.mul (σ.hom _) (σ.hom _) r s) t =
+      T.mul (σ.hom _) (σ.hom _) r (T.mul (σ.hom _) (σ.hom _) s t)
+    rw [hσ.mul hg hh e, hσ.mul hh hk f]
+    exact hT.assoc (hσ.hom hg) (hσ.hom hh) (hσ.hom hk) (congrArg σ.ob e) (congrArg σ.ob f)
+      hr hs ht e' f'
+  div {g h r t} hg hh e hr ht e' := by
+    change T.Hom (σ.hom _) t at ht
+    rw [hσ.mul hg hh e] at ht
+    exact hT.div (hσ.hom hg) (hσ.hom hh) (congrArg σ.ob e) hr ht e'
+  cancel hg hh e := hT.cancel (hσ.hom hg) (hσ.hom hh) (congrArg σ.ob e)
+  ex_lift hg := hT.ex_lift (hσ.hom hg)
 
 theorem GoodTm.pull (hσ : GoodSub C D σ) (ht : GoodTm D T t) : GoodTm C (T.pull σ) (t.pull σ) where
   ob hγ := ht.ob (hσ.ob hγ)
   hom hg := ht.hom (hσ.hom hg)
-  one hγ := (congrArg _ (hσ.one hγ)).trans (ht.one (hσ.ob hγ))
-  mul hg hh := (congrArg _ (hσ.mul hg hh)).trans (ht.mul (hσ.hom hg) (hσ.hom hh))
+  one hγ := ht.one (hσ.ob hγ)
+  mul hg hh e := by
+    change t.arr (σ.hom _) = _
+    rw [hσ.mul hg hh e]
+    exact ht.mul (hσ.hom hg) (hσ.hom hh) (congrArg σ.ob e)
+
+theorem SemSub.cons_ob (ht : GoodTm C T t) {γ : Env M} (hγ : C.Ob γ) :
+    SemSub.ob (cons t σ) γ = .cons (t.obj γ) (σ.ob γ) := by
+  refine Env.ext ?_ ?_ <;> funext i <;> cases i
+  · rfl
+  · rfl
+  · exact ht.one hγ
+  · rfl
+
+theorem SemSub.cons_hom (hC : GoodCtx C) (ht : GoodTm C T t) {g : EHom M} (hg : C.Hom g) :
+    SemSub.hom (cons t σ) g = .cons (t.hom g) (σ.hom g) := by
+  refine EHom.ext (cons_ob ht (hC.src hg)) (cons_ob ht (hC.tgt hg)) ?_
+  funext i; cases i <;> rfl
 
 theorem GoodSub.cons (hC : GoodCtx C) (hσ : GoodSub C D σ) (ht : GoodTm C (T.pull σ) t) :
-    GoodSub C (D.ext T) (.cons t σ) where
-  ob hγ := ⟨hσ.ob hγ, ht.ob hγ⟩
-  hom hg := ⟨hσ.hom hg, ht.ob (hC.src hg), ht.hom hg⟩
-  one hγ := by
-    simp only [SemSub.cons, hσ.one hγ, ht.one hγ, Env.one_cons]
-  mul hg hh := by
-    simp only [SemSub.cons, hσ.mul hg hh, ht.mul hg hh, Env.mul_cons]
+    GoodSub C (D.ext T) (cons t σ) where
+  ob hγ := ⟨_, _, SemSub.cons_ob ht hγ, hσ.ob hγ, ht.ob hγ⟩
+  hom hg := ⟨_, _, SemSub.cons_hom hC ht hg, hσ.hom hg, ht.hom hg⟩
+  mul hg hh e := by
+    rw [SemSub.cons_hom hC ht (hC.mul hg hh e), SemSub.cons_hom hC ht hg,
+      SemSub.cons_hom hC ht hh, SemCtx.ext_mul, hσ.mul hg hh e, ht.hom_mul hg hh e]
+    rfl
+
+theorem GoodSub.wk : GoodSub (C.ext A) C fun i => .var M (i + 1) where
+  ob := by rintro _ ⟨x, γ, rfl, hγ, _⟩; exact hγ
+  hom := by rintro _ ⟨r, g, rfl, hg, _⟩; exact hg
+  mul _ _ _ := rfl
+
+theorem GoodTy.wk (hT : GoodTy C T) : GoodTy (C.ext A) T.wk := hT.pull .wk
+
+theorem GoodTm.wk (ht : GoodTm C T t) : GoodTm (C.ext A) T.wk t.wk := ht.pull .wk
+
+theorem GoodTm.var_zero : GoodTm (C.ext T) T.wk (.var M 0) where
+  ob := by rintro _ ⟨x, γ, rfl, _, hx⟩; exact hx
+  hom := by rintro _ ⟨r, g, rfl, _, hr⟩; exact hr
+  one := by rintro _ ⟨x, γ, rfl, _, hx⟩; rfl
+  mul := by rintro _ _ ⟨r, g, rfl, _, hr⟩ ⟨s, h, rfl, _, hs⟩ _; rfl
+
+/-- Forgetting the most recent variable after filling it in changes nothing. -/
+theorem GoodSub.inst (hC : GoodCtx C) (ht : GoodTm C T t) :
+    GoodSub C (C.ext T) (DependentPath.cons t (SemTm.var M)) := .cons (T := T) hC .id ht
 
 end Sub
 
-/-! ## Type formers -/
+/-! ## Types without loops -/
 
-/-- A type without loops, from its transport and its points. -/
-def SemTy.discrete (tr : Env M → Env M → Val M → Val M) (Ob : Env M → Val M → Prop) : SemTy M :=
-  fun γ => { tr := tr γ, Ob := Ob γ, Hom := fun x y r => Ob γ x ∧ x = y ∧ r = x.one }
+/-- A type without loops, from its points and from the relation that says which points
+an arrow of environments connects. -/
+def SemTy.discrete (sk : Skel) (Ob : Env M → Pt M → Prop) (Rel : EHom M → Pt M → Pt M → Prop) :
+    SemTy M where
+  sk := sk
+  Ob := Ob
+  Hom g r := Ob g.src r.src ∧ Ob g.tgt r.tgt ∧ Rel g r.src r.tgt ∧ r.ar = r.tgt.one
+  mulAr _ _ _ s := s.tgt.one
 
-theorem GoodTy.discrete {C : SemCtx M} {tr : Env M → Env M → Val M → Val M}
-    {Ob : Env M → Val M → Prop}
-    (tr_ob : ∀ {γ γ' g x}, C.Hom γ γ' g → Ob γ x → Ob γ' (tr γ' g x))
-    (one_tr : ∀ {γ γ' g x}, C.Hom γ γ' g → Ob γ x → (tr γ' g x).one = x.one)
-    (tr_one : ∀ {γ x}, C.Ob γ → Ob γ x → tr γ γ.one x = x)
-    (tr_mul : ∀ {γ γ' γ'' g h x}, C.Hom γ γ' g → C.Hom γ' γ'' h → Ob γ x →
-      tr γ'' (g.mul h) x = tr γ'' h (tr γ' g x)) : GoodTy C (.discrete tr Ob) where
+theorem GoodTy.discrete {C : SemCtx M} (hC : GoodCtx C) {sk : Skel} {Ob : Env M → Pt M → Prop}
+    {Rel : EHom M → Pt M → Pt M → Prop}
+    (ob_sk : ∀ {γ x}, C.Ob γ → Ob γ x → x.sk = sk)
+    (one : ∀ {γ x}, C.Ob γ → Ob γ x → Rel γ.one x x)
+    (mul : ∀ {g h x y z}, C.Hom g → C.Hom h → g.tgt = h.src → Ob g.src x → Ob g.tgt y →
+      Ob h.tgt z → Rel g x y → (Rel (C.mul g h) x z ↔ Rel h y z))
+    (ex : ∀ {g x}, C.Hom g → Ob g.src x → ∃ y, Ob g.tgt y ∧ Rel g x y)
+    (unique : ∀ {g x y z}, C.Hom g → Ob g.src x → Ob g.tgt y → Ob g.tgt z →
+      Rel g x y → Rel g x z → y = z) :
+    GoodTy C (.discrete sk Ob Rel) where
+  ob_sk := ob_sk
+  hom_sk hg h := by rw [h.2.2.2]; exact ob_sk (hC.tgt hg) h.2.1
   src _ h := h.1
-  tgt := by rintro _ _ _ _ _ ⟨h, rfl, _⟩; exact h
-  one _ h := ⟨h, rfl, rfl⟩
-  mul := by rintro _ _ _ _ _ _ _ ⟨h, rfl, rfl⟩ ⟨_, rfl, rfl⟩; exact ⟨h, rfl, by simp⟩
-  inv := by rintro _ _ _ _ _ ⟨h, rfl, rfl⟩; exact ⟨h, rfl, Val.inv_one _⟩
-  one_mul := by rintro _ _ _ _ _ ⟨h, rfl, rfl⟩; simp
-  mul_one := by rintro _ _ _ _ _ ⟨h, rfl, rfl⟩; simp
-  mul_inv := by rintro _ _ _ _ _ ⟨h, rfl, rfl⟩; simp [Val.inv_one]
-  inv_mul := by rintro _ _ _ _ _ ⟨h, rfl, rfl⟩; simp [Val.inv_one]
-  one_hom := by rintro _ _ _ _ _ ⟨h, rfl, rfl⟩; rfl
-  tr_ob := tr_ob
-  tr_hom := by
-    rintro _ _ _ _ _ _ hg ⟨h, rfl, rfl⟩
-    exact ⟨tr_ob hg h, rfl, (one_tr hg h).symm⟩
-  tr_one := tr_one
-  tr_mul := tr_mul
+  tgt _ h := h.2.1
+  one hγ h := ⟨h, h, one hγ h, rfl⟩
+  mul hg hh e hr hs e' :=
+    ⟨hr.1, hs.2.1, (mul hg hh e hr.1 hr.2.1 hs.2.1 hr.2.2.1).2 (e' ▸ hs.2.2.1), rfl⟩
+  one_mul _ hr := Arrow.ext rfl rfl hr.2.2.2.symm
+  mul_one _ hr := Arrow.ext rfl rfl hr.2.2.2.symm
+  assoc _ _ _ _ _ _ _ _ _ _ := rfl
+  div {g h r t} hg hh e hr ht e' := by
+    refine ⟨⟨r.tgt, t.tgt, t.tgt.one⟩, ⟨e ▸ hr.2.1, ht.2.1, ?_, rfl⟩, rfl,
+      Arrow.ext e' rfl ht.2.2.2.symm⟩
+    exact (mul hg hh e hr.1 hr.2.1 ht.2.1 hr.2.2.1).1 (e' ▸ ht.2.2.1)
+  cancel {g h r s s'} _ hh _ _ hs hs' e e' _ := by
+    have k : s.tgt = s'.tgt := unique hh hs.1 hs.2.1 hs'.2.1 hs.2.2.1
+      (e.symm.trans e' ▸ hs'.2.2.1)
+    exact Arrow.ext (e.symm.trans e') k (by rw [hs.2.2.2, hs'.2.2.2, k])
+  ex_lift hg hx :=
+    let ⟨y, hy, e⟩ := ex hg hx
+    ⟨⟨_, y, y.one⟩, ⟨hx, hy, e, rfl⟩, rfl⟩
+
+/-- A term of a type without loops, from its points. -/
+theorem GoodTm.discrete {C : SemCtx M} {sk : Skel} {Ob : Env M → Pt M → Prop}
+    {Rel : EHom M → Pt M → Pt M → Prop} {t : Env M → Pt M} (hC : GoodCtx C)
+    (ob : ∀ {γ}, C.Ob γ → Ob γ (t γ))
+    (hom : ∀ {g}, C.Hom g → Rel g (t g.src) (t g.tgt)) :
+    GoodTm C (.discrete sk Ob Rel) ⟨t, fun g => (t g.tgt).one⟩ where
+  ob := ob
+  hom hg := ⟨ob (hC.src hg), ob (hC.tgt hg), hom hg, rfl⟩
+  one _ := rfl
+  mul _ _ _ := rfl
+
+/-! ## The base type and families -/
 
 /-- The base type: the groupoid `M.B`, the same in every context. -/
-def SemTy.base (M : Model S) : SemTy M := fun _ =>
-  { tr := fun _ x => x
-    Ob := fun x => ∃ v, x = .ob v
-    Hom := fun x y r => ∃ p, x = .ob (M.B.src p) ∧ y = .ob (M.B.tgt p) ∧ r = .ar p }
+noncomputable def SemTy.base (M : Model S) : SemTy M where
+  sk := .base
+  Ob _ x := ∃ v, x = .ob v
+  Hom _ r := ∃ p, r = ⟨.ob (M.B.src p), .ob (M.B.tgt p), .ar p⟩
+  mulAr _ _ r s := r.ar.mul s.ar
 
 theorem GoodTy.base {C : SemCtx M} : GoodTy C (.base M) where
-  src := by rintro _ _ _ _ _ ⟨p, rfl, rfl, rfl⟩; exact ⟨_, rfl⟩
-  tgt := by rintro _ _ _ _ _ ⟨p, rfl, rfl, rfl⟩; exact ⟨_, rfl⟩
-  one := by rintro _ _ _ ⟨v, rfl⟩; exact ⟨M.B.one v, by simp, by simp, rfl⟩
+  ob_sk := by rintro _ _ _ ⟨v, rfl⟩; rfl
+  hom_sk := by rintro _ _ _ ⟨p, rfl⟩; rfl
+  src := by rintro _ _ _ ⟨p, rfl⟩; exact ⟨_, rfl⟩
+  tgt := by rintro _ _ _ ⟨p, rfl⟩; exact ⟨_, rfl⟩
+  one := by
+    rintro _ _ _ ⟨v, rfl⟩
+    exact ⟨M.B.one v, by rw [M.B.src_one, M.B.tgt_one]; rfl⟩
   mul := by
-    rintro _ _ _ _ _ _ _ ⟨p, rfl, rfl, rfl⟩ ⟨q, h, rfl, rfl⟩
-    injection h with h
-    exact ⟨M.B.mul p q h, by simp, by simp, Val.mul_ar h⟩
-  inv := by rintro _ _ _ _ _ ⟨p, rfl, rfl, rfl⟩; exact ⟨M.B.inv p, by simp, by simp, rfl⟩
+    rintro _ _ _ _ _ _ _ ⟨p, rfl⟩ ⟨q, rfl⟩ e
+    have e := Pt.ob_inj e
+    exact ⟨M.B.mul p q e, Arrow.ext (by rw [M.B.src_mul]; rfl) (by rw [M.B.tgt_mul]; rfl)
+      (Ar.mul_ar e)⟩
   one_mul := by
-    rintro _ _ _ _ _ ⟨p, rfl, rfl, rfl⟩
-    exact (Val.mul_ar (by simp)).trans (by simp)
+    rintro _ _ _ ⟨p, rfl⟩
+    exact Arrow.ext rfl rfl ((Ar.mul_ar (by simp)).trans (by simp))
   mul_one := by
-    rintro _ _ _ _ _ ⟨p, rfl, rfl, rfl⟩
-    exact (Val.mul_ar (by simp)).trans (by simp)
-  mul_inv := by
-    rintro _ _ _ _ _ ⟨p, rfl, rfl, rfl⟩
-    exact (Val.mul_ar (by simp)).trans (by simp [Val.one])
-  inv_mul := by
-    rintro _ _ _ _ _ ⟨p, rfl, rfl, rfl⟩
-    exact (Val.mul_ar (by simp)).trans (by simp [Val.one])
-  one_hom := by rintro _ _ _ _ _ ⟨p, rfl, rfl, rfl⟩; rfl
-  tr_ob _ h := h
-  tr_hom _ h := h
-  tr_one _ _ := rfl
-  tr_mul _ _ _ := rfl
+    rintro _ _ _ ⟨p, rfl⟩
+    exact Arrow.ext rfl rfl ((Ar.mul_ar (by simp)).trans (by simp))
+  assoc := by
+    rintro _ _ _ _ _ _ _ _ _ _ _ ⟨p, rfl⟩ ⟨q, rfl⟩ ⟨r, rfl⟩ e f
+    have e := Pt.ob_inj e
+    have f := Pt.ob_inj f
+    refine Arrow.ext rfl rfl ?_
+    change (Ar.mul (.ar p) (.ar q)).mul (.ar r) = Ar.mul (.ar p) (Ar.mul (.ar q) (.ar r))
+    rw [Ar.mul_ar e, Ar.mul_ar f, Ar.mul_ar (by simpa using f), Ar.mul_ar (by simpa using e),
+      M.B.assoc]
+  div := by
+    rintro _ _ _ _ _ _ _ ⟨p, rfl⟩ ⟨q, rfl⟩ e
+    have e := Pt.ob_inj e
+    have k : M.B.tgt (M.B.inv p) = M.B.src q := by simpa using e
+    refine ⟨_, ⟨M.B.mul (M.B.inv p) q k, rfl⟩, by simp, Arrow.ext (congrArg Pt.ob e) (by
+      simp [SemTy.mul]) ((Ar.mul_ar (by simp)).trans (congrArg Ar.ar ?_))⟩
+    rw [← M.B.assoc _ _ _ (by simp) (by simpa using e),
+      M.B.mul_congr (M.B.mul_inv p (by simp)) rfl _ (by simpa using e)]
+    simp
+  cancel := by
+    rintro _ _ _ _ _ _ _ _ ⟨p, rfl⟩ ⟨q, rfl⟩ ⟨q', rfl⟩ e e' h
+    have e := Pt.ob_inj e
+    have e' := Pt.ob_inj e'
+    have h : Ar.mul (.ar p) (.ar q) = Ar.mul (.ar p) (.ar q') := congrArg Arrow.ar h
+    rw [Ar.mul_ar e, Ar.mul_ar e'] at h
+    have h := Ar.ar_inj h
+    have k : ∀ {q} (e : M.B.tgt p = M.B.src q),
+        M.B.mul (M.B.inv p) (M.B.mul p q e) (by simp) = q := by
+      intro q e
+      rw [← M.B.assoc _ _ _ (by simp) (by simpa using e),
+        M.B.mul_congr (M.B.inv_mul p (by simp)) rfl _ (by simpa using e)]
+      simp
+    have : q = q' := by
+      rw [← k e, M.B.mul_congr rfl h _ (by simp), k e']
+    rw [this]
+  ex_lift := by
+    rintro _ _ _ ⟨v, rfl⟩
+    exact ⟨_, ⟨M.B.one v, rfl⟩, by simp⟩
 
 /-- The family `F` at a point of the base. -/
 def SemTy.fam (F : S.Sym) (a : SemTm M) : SemTy M :=
-  .discrete (fun γ g x => ((a γ).arr g).act x)
-    fun γ x => ∃ v e, (a γ).obj = .ob v ∧ x = .el e ∧ M.Fib F v e
+  .discrete .el (fun γ x => ∃ v e, a.obj γ = .ob v ∧ x = .el e ∧ M.Fib F v e)
+    fun g x y => (a.arr g).act x = y
 
-theorem GoodTy.fam {C : SemCtx M} (_hC : GoodCtx C) (F : S.Sym) {a : SemTm M}
+theorem GoodTm.base_hom {C : SemCtx M} {a : SemTm M} (ha : GoodTm C (.base M) a) {g : EHom M}
+    (hg : C.Hom g) : ∃ p, a.obj g.src = .ob (M.B.src p) ∧ a.obj g.tgt = .ob (M.B.tgt p) ∧
+      a.arr g = .ar p :=
+  let ⟨p, e⟩ := ha.hom hg
+  ⟨p, congrArg Arrow.src e, congrArg Arrow.tgt e, congrArg Arrow.ar e⟩
+
+theorem GoodTy.fam {C : SemCtx M} (hC : GoodCtx C) (F : S.Sym) {a : SemTm M}
     (ha : GoodTm C (.base M) a) : GoodTy C (.fam F a) := by
-  have key : ∀ {γ γ' g}, C.Hom γ γ' g → ∃ p, (a γ).obj = .ob (M.B.src p) ∧
-      (a γ').obj = .ob (M.B.tgt p) ∧ (a γ').arr g = .ar p := fun hg => ha.hom hg
-  refine .discrete ?_ ?_ ?_ ?_
-  · rintro γ γ' g _ hg ⟨v, e, hv, rfl, he⟩
-    obtain ⟨p, h, h', h''⟩ := key hg
-    obtain rfl : M.B.src p = v := by rw [h] at hv; injection hv
-    exact ⟨_, _, h', by rw [h'']; rfl, M.act_fib he⟩
-  · rintro γ γ' g _ hg ⟨v, e, hv, rfl, he⟩
-    obtain ⟨p, h, h', h''⟩ := key hg
-    rw [h'']; rfl
+  refine .discrete hC ?_ ?_ ?_ ?_ ?_
+  · rintro _ _ _ ⟨v, e, _, rfl, _⟩; rfl
   · rintro γ _ hγ ⟨v, e, hv, rfl, he⟩
     rw [ha.one hγ, hv]
-    exact congrArg Val.el (M.act_one he)
-  · rintro γ γ' γ'' g h _ hg hh ⟨v, e, hv, rfl, he⟩
-    obtain ⟨p, h₁, h₂, h₃⟩ := key hg
-    obtain ⟨q, k₁, k₂, k₃⟩ := key hh
-    obtain rfl : M.B.src p = v := by rw [h₁] at hv; injection hv
-    have e : M.B.tgt p = M.B.src q := by rw [h₂] at k₁; injection k₁
-    rw [ha.mul hg hh, h₃, k₃, Val.mul_ar e]
-    exact congrArg Val.el (M.act_mul e he)
+    exact congrArg Pt.el (M.act_one he)
+  · rintro g h _ y z hg hh e ⟨v, x, hv, rfl, hx⟩ _ _ rfl
+    obtain ⟨p, h₁, h₂, h₃⟩ := ha.base_hom hg
+    obtain ⟨q, k₁, k₂, k₃⟩ := ha.base_hom hh
+    obtain rfl : M.B.src p = v := Pt.ob_inj (h₁.symm.trans hv)
+    have k : M.B.tgt p = M.B.src q := Pt.ob_inj (h₂.symm.trans ((congrArg a.obj e).trans k₁))
+    have : a.arr (C.mul g h) = .ar (M.B.mul p q k) := by
+      rw [ha.mul hg hh e]
+      exact (congr2 Ar.mul h₃ k₃).trans (Ar.mul_ar k)
+    rw [this, h₃, k₃]
+    change Pt.el _ = z ↔ Pt.el _ = z
+    rw [M.act_mul k hx]
+  · rintro g _ hg ⟨v, x, hv, rfl, hx⟩
+    obtain ⟨p, h₁, h₂, h₃⟩ := ha.base_hom hg
+    obtain rfl : M.B.src p = v := Pt.ob_inj (h₁.symm.trans hv)
+    exact ⟨_, ⟨_, _, h₂, by rw [h₃]; rfl, M.act_fib hx⟩, rfl⟩
+  · rintro g x y z _ _ _ _ rfl rfl; rfl
+
+/-! ## Dependent pairs -/
 
 /-- Dependent pairs. -/
-def SemTy.sig (A B : SemTy M) : SemTy M := fun γ =>
-  { tr := fun g x =>
-      let y := (A γ).tr g x.fst
-      .pair y ((B (cons y γ)).tr (cons y.one g) x.snd)
-    Ob := fun x => ∃ y z, x = .pair y z ∧ (A γ).Ob y ∧ (B (cons y γ)).Ob z
-    Hom := fun x y r => ∃ x₁ x₂ y₁ y₂ r₁ r₂, x = .pair x₁ x₂ ∧ y = .pair y₁ y₂ ∧ r = .pair r₁ r₂ ∧
-      (A γ).Hom x₁ y₁ r₁ ∧ (B (cons x₁ γ)).Ob x₂ ∧
-      (B (cons y₁ γ)).Hom ((B (cons y₁ γ)).tr (cons r₁ γ.one) x₂) y₂ r₂ }
+def SemTy.sig (A B : SemTy M) : SemTy M where
+  sk := .pair A.sk B.sk
+  Ob γ x := x.sk = .pair A.sk B.sk ∧ A.Ob γ x.fst ∧ B.Ob (.cons x.fst γ) x.snd
+  Hom g r := r.Of (.pair A.sk B.sk) ∧ A.Hom g r.fst ∧ B.Hom (.cons r.fst g) r.snd
+  mulAr g h r s := (A.mulAr g h r.fst s.fst).pair
+    (B.mulAr (.cons r.fst g) (.cons s.fst h) r.snd s.snd)
 
 theorem GoodTy.sig {C : SemCtx M} (hC : GoodCtx C) {A B : SemTy M} (hA : GoodTy C A)
     (hB : GoodTy (C.ext A) B) : GoodTy C (.sig A B) := by
-  have hE := hC.ext hA
-  have ob : ∀ {γ x}, C.Ob γ → (A γ).Ob x → (C.ext A).Ob (cons x γ) := fun h h' => ⟨h, h'⟩
-  have L := fun {γ x y r} (hγ : C.Ob γ) (h : (A γ).Hom x y r) => hom_last hC hA hγ h
+  have L : ∀ {g r}, C.Hom g → A.Hom g r → (C.ext A).Hom (.cons r g) :=
+    fun hg hr => ⟨_, _, rfl, hg, hr⟩
+  have mk : ∀ {g r s}, C.Hom g → A.Hom g r → B.Hom (.cons r g) s →
+      (SemTy.sig A B).Hom g (r.pair s) := by
+    intro g r s hg hr hs
+    have h₁ := hA.of hC hg hr
+    have h₂ := hB.of (hC.ext hA) (L hg hr) hs
+    exact ⟨⟨congr2 Skel.pair h₁.src h₂.src, congr2 Skel.pair h₁.tgt h₂.tgt,
+      congr2 Skel.pair h₁.ar h₂.ar⟩, hr, hs⟩
+  have cmp : ∀ {g h : EHom M} {r s : Arrow M}, g.tgt = h.src → r.tgt = s.src →
+      (EHom.cons r.fst g).tgt = (EHom.cons s.fst h).src :=
+    fun e e' => congr2 Env.cons (congrArg Pt.fst e') e
+  have mul : ∀ {g h r s}, C.Hom g → C.Hom h → g.tgt = h.src → (SemTy.sig A B).Hom g r →
+      (SemTy.sig A B).Hom h s → r.tgt = s.src →
+      (SemTy.sig A B).Hom (C.mul g h) ((SemTy.sig A B).mul g h r s) := by
+    intro g h r s hg hh e hr hs e'
+    have h₁ := hA.mul hg hh e hr.2.1 hs.2.1 (congrArg Pt.fst e')
+    have h₂ := hB.mul (L hg hr.2.1) (L hh hs.2.1) (cmp e e') hr.2.2 hs.2.2 (congrArg Pt.snd e')
+    refine ⟨⟨hr.1.src, hs.1.tgt, ?_⟩, h₁, h₂⟩
+    exact congr2 Skel.pair (hA.hom_sk (hC.mul hg hh e) h₁)
+      (hB.hom_sk ((hC.ext hA).mul (L hg hr.2.1) (L hh hs.2.1) (cmp e e')) h₂)
   constructor
+  case ob_sk => exact fun _ h => h.1
+  case hom_sk => exact fun _ h => h.1.ar
   case src =>
-    rintro _ _ _ _ hγ ⟨x₁, x₂, y₁, y₂, r₁, r₂, rfl, rfl, rfl, h₁, hx, h₂⟩
-    exact ⟨_, _, rfl, hA.src hγ h₁, hx⟩
+    exact fun hg h => ⟨h.1.src, hA.src hg h.2.1, hB.src (L hg h.2.1) h.2.2⟩
   case tgt =>
-    rintro _ _ _ _ hγ ⟨x₁, x₂, y₁, y₂, r₁, r₂, rfl, rfl, rfl, h₁, hx, h₂⟩
-    exact ⟨_, _, rfl, hA.tgt hγ h₁, hB.tgt (ob hγ (hA.tgt hγ h₁)) h₂⟩
+    exact fun hg h => ⟨h.1.tgt, hA.tgt hg h.2.1, hB.tgt (L hg h.2.1) h.2.2⟩
   case one =>
-    rintro γ _ hγ ⟨y, z, rfl, hy, hz⟩
-    refine ⟨_, _, _, _, _, _, rfl, rfl, rfl, hA.one hγ hy, hz, ?_⟩
-    rw [← Env.one_cons, hB.tr_one (ob hγ hy) hz]
-    exact hB.one (ob hγ hy) hz
-  case mul =>
-    rintro γ _ _ _ _ _ hγ ⟨x₁, x₂, y₁, y₂, r₁, r₂, rfl, rfl, rfl, h₁, hx, h₂⟩
-      ⟨_, _, z₁, z₂, s₁, s₂, e, rfl, rfl, k₁, hy, k₂⟩
-    injection e with e e'
-    subst e e'
-    refine ⟨_, _, _, _, _, _, rfl, rfl, rfl, hA.mul hγ h₁ k₁, hx, ?_⟩
-    have := hB.tr_mul (L hγ h₁) (L hγ k₁) hx
-    rw [Env.mul_cons, Env.one_mul_one] at this
-    rw [this]
-    exact hB.mul (ob hγ (hA.tgt hγ k₁)) (hB.tr_hom (L hγ k₁) h₂) k₂
-  case inv =>
-    rintro γ _ _ _ hγ ⟨x₁, x₂, y₁, y₂, r₁, r₂, rfl, rfl, rfl, h₁, hx, h₂⟩
-    have oy := ob hγ (hA.tgt hγ h₁)
-    have ox := ob hγ (hA.src hγ h₁)
-    refine ⟨_, _, _, _, _, _, rfl, rfl, rfl, hA.inv hγ h₁, hB.tgt oy h₂, ?_⟩
-    have := hB.tr_hom (L hγ (hA.inv hγ h₁)) (hB.inv oy h₂)
-    have e := hB.tr_mul (L hγ h₁) (L hγ (hA.inv hγ h₁)) hx
-    rw [Env.mul_cons, Env.one_mul_one, hA.mul_inv hγ h₁, ← Env.one_cons, hB.tr_one ox hx] at e
-    rwa [← e] at this
+    intro γ x hγ h
+    have := mk (hC.one hγ) (hA.one hγ h.2.1) (hB.one ⟨_, _, rfl, hγ, h.2.1⟩ h.2.2)
+    rwa [show (Arrow.one x.fst).pair (.one x.snd) = Arrow.one x by
+      rw [← Pt.pair_eta h.1]; rfl] at this
+  case mul => exact mul
   case one_mul =>
-    rintro γ _ _ _ hγ ⟨x₁, x₂, y₁, y₂, r₁, r₂, rfl, rfl, rfl, h₁, hx, h₂⟩
-    refine congr2 Val.pair (hA.one_mul hγ h₁) ?_
-    rw [← hB.one_tr hE (L hγ h₁) hx]
-    exact hB.one_mul (ob hγ (hA.tgt hγ h₁)) h₂
+    intro g r hg hr
+    have hs := (hA.src hg hr.2.1)
+    have o : (SemTy.sig A B).Hom g.src.one ((Arrow.one r.src.fst).pair (.one r.src.snd)) :=
+      mk (hC.one (hC.src hg)) (hA.one (hC.src hg) hs)
+        (hB.one (γ := .cons r.src.fst g.src) ⟨_, _, rfl, hC.src hg, hs⟩
+          (hB.src (L hg hr.2.1) hr.2.2))
+    have e : (Arrow.one r.src.fst).pair (.one r.src.snd) = Arrow.one r.src := by
+      rw [← Pt.pair_eta hr.1.src]; rfl
+    rw [e] at o
+    have k := mul (hC.one (hC.src hg)) hg rfl o hr rfl
+    have f : (Arrow.one r.src).fst = .one r.src.fst := by rw [← e]; rfl
+    have f' : (Arrow.one r.src).snd = .one r.src.snd := by rw [← e]; rfl
+    refine Arrow.pair_ext k.1 hr.1 ?_ ?_
+    · change A.mul g.src.one g (Arrow.one r.src).fst r.fst = _
+      rw [f]; exact hA.one_mul hg hr.2.1
+    · change B.mul (.cons (Arrow.one r.src).fst g.src.one) (.cons r.fst g) (Arrow.one r.src).snd
+        r.snd = _
+      rw [f, f']; exact hB.one_mul (L hg hr.2.1) hr.2.2
   case mul_one =>
-    rintro γ _ _ _ hγ ⟨x₁, x₂, y₁, y₂, r₁, r₂, rfl, rfl, rfl, h₁, hx, h₂⟩
-    exact congr2 Val.pair (hA.mul_one hγ h₁) (hB.mul_one (ob hγ (hA.tgt hγ h₁)) h₂)
-  case mul_inv =>
-    rintro γ _ _ _ hγ ⟨x₁, x₂, y₁, y₂, r₁, r₂, rfl, rfl, rfl, h₁, hx, h₂⟩
-    refine congr2 Val.pair (hA.mul_inv hγ h₁) ?_
-    rw [← hB.one_tr hE (L hγ h₁) hx]
-    exact hB.mul_inv (ob hγ (hA.tgt hγ h₁)) h₂
-  case inv_mul =>
-    rintro γ _ _ _ hγ ⟨x₁, x₂, y₁, y₂, r₁, r₂, rfl, rfl, rfl, h₁, hx, h₂⟩
-    exact congr2 Val.pair (hA.inv_mul hγ h₁) (hB.inv_mul (ob hγ (hA.tgt hγ h₁)) h₂)
-  case one_hom =>
-    rintro γ _ _ _ hγ ⟨x₁, x₂, y₁, y₂, r₁, r₂, rfl, rfl, rfl, h₁, hx, h₂⟩
-    refine congr2 Val.pair (hA.one_hom hγ h₁) ?_
-    rw [← hB.one_tr hE (L hγ h₁) hx]
-    exact hB.one_hom (ob hγ (hA.tgt hγ h₁)) h₂
-  case tr_ob =>
-    rintro γ γ' g _ hg ⟨y, z, rfl, hy, hz⟩
-    exact ⟨_, _, rfl, hA.tr_ob hg hy, hB.tr_ob (hom_tr hC hA hg hy) hz⟩
-  case tr_hom =>
-    rintro γ γ' g _ _ _ hg ⟨x₁, x₂, y₁, y₂, r₁, r₂, rfl, rfl, rfl, h₁, hx, h₂⟩
-    have hγ := hC.src hg
-    have hγ' := hC.tgt hg
-    have h₁' := hA.tr_hom hg h₁
-    have tx := hom_tr hC hA hg (hA.src hγ h₁)
-    have ty := hom_tr hC hA hg (hA.tgt hγ h₁)
-    refine ⟨_, _, _, _, _, _, rfl, rfl, rfl, h₁', hB.tr_ob tx hx, ?_⟩
-    have := hB.tr_hom ty h₂
-    have e₁ := hB.tr_mul tx (L hγ' h₁') hx
-    have e₂ := hB.tr_mul (L hγ h₁) ty hx
-    rw [Env.mul_cons, hC.mul_one hg, hA.one_mul hγ' h₁'] at e₁
-    rw [Env.mul_cons, hC.one_mul hg, hA.mul_one hγ' h₁'] at e₂
-    rw [← e₂, e₁] at this
-    exact this
-  case tr_one =>
-    rintro γ _ hγ ⟨y, z, rfl, hy, hz⟩
-    simp only [SemTy.sig, Val.fst, Val.snd]
-    rw [hA.tr_one hγ hy, ← Env.one_cons, hB.tr_one (ob hγ hy) hz]
-  case tr_mul =>
-    rintro γ γ' γ'' g h _ hg hh ⟨y, z, rfl, hy, hz⟩
-    have hy' := hA.tr_ob hg hy
-    have := hB.tr_mul (hom_tr hC hA hg hy) (hom_tr hC hA hh hy') hz
-    rw [Env.mul_cons, ← hA.one_tr hC hh hy', Val.one_mul_one] at this
-    simp only [SemTy.sig, Val.fst, Val.snd]
-    rw [hA.tr_mul hg hh hy, this, hA.one_tr hC hh hy']
+    intro g r hg hr
+    have hs := (hA.tgt hg hr.2.1)
+    have o : (SemTy.sig A B).Hom g.tgt.one ((Arrow.one r.tgt.fst).pair (.one r.tgt.snd)) :=
+      mk (hC.one (hC.tgt hg)) (hA.one (hC.tgt hg) hs)
+        (hB.one (γ := .cons r.tgt.fst g.tgt) ⟨_, _, rfl, hC.tgt hg, hs⟩
+          (hB.tgt (L hg hr.2.1) hr.2.2))
+    have e : (Arrow.one r.tgt.fst).pair (.one r.tgt.snd) = Arrow.one r.tgt := by
+      rw [← Pt.pair_eta hr.1.tgt]; rfl
+    rw [e] at o
+    have k := mul hg (hC.one (hC.tgt hg)) rfl hr o rfl
+    have f : (Arrow.one r.tgt).fst = .one r.tgt.fst := by rw [← e]; rfl
+    have f' : (Arrow.one r.tgt).snd = .one r.tgt.snd := by rw [← e]; rfl
+    refine Arrow.pair_ext k.1 hr.1 ?_ ?_
+    · change A.mul g g.tgt.one r.fst (Arrow.one r.tgt).fst = _
+      rw [f]; exact hA.mul_one hg hr.2.1
+    · change B.mul (.cons r.fst g) (.cons (Arrow.one r.tgt).fst g.tgt.one) r.snd
+        (Arrow.one r.tgt).snd = _
+      rw [f, f']; exact hB.mul_one (L hg hr.2.1) hr.2.2
+  case assoc =>
+    intro g h k r s t hg hh hk e f hr hs ht e' f'
+    have k₁ := mul (hC.mul hg hh e) hk f (mul hg hh e hr hs e') ht f'
+    have k₂ := mul hg (hC.mul hh hk f) e hr (mul hh hk f hs ht f') e'
+    rw [← hC.assoc hg hh hk e f] at k₂
+    exact Arrow.pair_ext k₁.1 k₂.1
+      (hA.assoc hg hh hk e f hr.2.1 hs.2.1 ht.2.1 (congrArg Pt.fst e') (congrArg Pt.fst f'))
+      (hB.assoc (L hg hr.2.1) (L hh hs.2.1) (L hk ht.2.1) (cmp e e') (cmp f f') hr.2.2 hs.2.2
+        ht.2.2 (congrArg Pt.snd e') (congrArg Pt.snd f'))
+  case div =>
+    intro g h r t hg hh e hr ht e'
+    obtain ⟨s, hs, k, k'⟩ := hA.div hg hh e hr.2.1 ht.2.1 (congrArg Pt.fst e')
+    have ht₂ := ht.2.2
+    rw [← k', ← SemCtx.ext_mul] at ht₂
+    obtain ⟨s₂, hs₂, l, l'⟩ := hB.div (L hg hr.2.1) (L hh hs) (congr2 Env.cons k.symm e) hr.2.2
+      ht₂ (congrArg Pt.snd e')
+    have hss := mk hh hs hs₂
+    have es : (s.pair s₂).src = r.tgt := by
+      rw [← Pt.pair_eta hr.1.tgt]; exact congr2 Pt.pair k l
+    exact ⟨_, hss, es, Arrow.pair_ext (mul hg hh e hr hss es.symm).1 ht.1 k' l'⟩
+  case cancel =>
+    intro g h r s s' hg hh e hr hs hs' e₁ e₂ k
+    have k₁ := hA.cancel hg hh e hr.2.1 hs.2.1 hs'.2.1 (congrArg Pt.fst e₁) (congrArg Pt.fst e₂)
+      (congrArg Arrow.fst k)
+    have k₂ := congrArg Arrow.snd k
+    change B.mul (.cons r.fst g) (.cons s.fst h) r.snd s.snd =
+      B.mul (.cons r.fst g) (.cons s'.fst h) r.snd s'.snd at k₂
+    have hs₂ := hs'.2.2
+    rw [← k₁] at k₂ hs₂
+    exact Arrow.pair_ext hs.1 hs'.1 k₁ (hB.cancel (L hg hr.2.1) (L hh hs.2.1) (cmp e e₁) hr.2.2
+      hs.2.2 hs₂ (congrArg Pt.snd e₁) (congrArg Pt.snd e₂) k₂)
+  case ex_lift =>
+    intro g x hg hx
+    obtain ⟨r, hr, k⟩ := hA.ex_lift hg hx.2.1
+    obtain ⟨s, hs, l⟩ := hB.ex_lift (x := x.snd) (L hg hr) (by
+      change B.Ob (.cons r.src g.src) _; rw [k]; exact hx.2.2)
+    exact ⟨_, mk hg hr hs, by rw [← Pt.pair_eta hx.1]; exact congr2 Pt.pair k l⟩
 
-/-- Identity types: the arrows from `a` to `b`. -/
-noncomputable def SemTy.id (A : SemTy M) (a b : SemTm M) : SemTy M :=
-  .discrete (fun γ g x => ((a γ).arr g).inv.mul (x.mul ((b γ).arr g)))
-    fun γ x => (A γ).Hom (a γ).obj (b γ).obj x
+/-! ## Identity types -/
+
+/-- A point of an identity type as an arrow from `a` to `b`. -/
+def SemTm.path (a b : SemTm M) (γ : Env M) (p : Pt M) : Arrow M := ⟨a.obj γ, b.obj γ, p.toAr⟩
+
+/-- Identity types: the arrows from `a` to `b`.  An arrow of environments connects `p`
+and `q` if the square of `p`, `q` and the actions of `a` and `b` commutes. -/
+def SemTy.id (A : SemTy M) (a b : SemTm M) : SemTy M :=
+  .discrete (.id A.sk) (fun γ p => p.sk = .id A.sk ∧ A.Hom γ.one (a.path b γ p))
+    fun g p q => A.mul g g.tgt.one (a.hom g) (a.path b g.tgt q) =
+      A.mul g.src.one g (a.path b g.src p) (b.hom g)
 
 theorem GoodTy.id {C : SemCtx M} (hC : GoodCtx C) {A : SemTy M} {a b : SemTm M} (hA : GoodTy C A)
     (ha : GoodTm C A a) (hb : GoodTm C A b) : GoodTy C (.id A a b) := by
-  have key : ∀ {γ γ' g x}, C.Hom γ γ' g → (A γ).Hom (a γ).obj (b γ).obj x →
-      (A γ').Hom (a γ').obj (b γ').obj (((a γ').arr g).inv.mul (x.mul ((b γ').arr g))) := by
-    intro γ γ' g x hg h
-    have hγ' := hC.tgt hg
-    exact hA.mul hγ' (hA.inv hγ' (ha.hom hg)) (hA.mul hγ' (hA.tr_hom hg h) (hb.hom hg))
-  refine .discrete key ?_ ?_ ?_
-  · intro γ γ' g x hg h
-    have hγ := hC.src hg
-    have hγ' := hC.tgt hg
-    rw [hA.one_hom hγ' (key hg h), ← hA.one_hom hγ' (hA.inv hγ' (ha.hom hg)), Val.one_inv,
-      hA.one_hom hγ' (ha.hom hg), hA.one_tr hC hg (ha.ob hγ), hA.one_hom hγ h]
-  · intro γ x hγ h
-    rw [ha.one hγ, hb.one hγ, hA.mul_one hγ h, Val.inv_one, hA.one_mul hγ h]
-  · intro γ γ' γ'' g h x hg hh _
-    rw [ha.mul hg hh, hb.mul hg hh, Val.inv_mul_rev]
-    simp only [Val.mul_assoc]
-
-/-! ## Term formers -/
-
-section Terms
-
-variable {C : SemCtx M} (hC : GoodCtx C)
-
-/-- A variable. -/
-def SemTm.var (M : Model S) (i : Nat) : SemTm M := fun γ => { obj := γ i, arr := fun g => g i }
-
-/-- A value that does not depend on the environment. -/
-def SemTm.const (x : Val M) : SemTm M := fun _ => { obj := x, arr := fun _ => x.one }
-
-/-- The computation step to `t`: the identity path. -/
-def SemTm.step (t : SemTm M) : SemTm M := fun γ =>
-  { obj := (t γ).obj.one, arr := fun _ => (t γ).obj.one.one }
-
-/-- The eta step to `s`: the identity path, or a turn of the first component. -/
-def SemTm.eta (s : SemTm M) : SemTm M := fun γ =>
-  { obj := (s γ).obj.turn, arr := fun _ => (s γ).obj.turn.one }
-
-/-- The triangle for `h` at the components of `s`: the identity path of an identity
-path of the value of `h`. -/
-def SemTm.triangle (h s : SemTm M) : SemTm M := fun γ =>
-  let x := (h (cons (s γ).obj.snd (cons (s γ).obj.fst γ))).obj
-  { obj := x.one.one, arr := fun _ => x.one.one.one }
-
-/-- A pair. -/
-def SemTm.pair (a b : SemTm M) : SemTm M := fun γ =>
-  { obj := .pair (a γ).obj (b γ).obj, arr := fun g => .pair ((a γ).arr g) ((b γ).arr g) }
-
-/-- The first projection. -/
-def SemTm.fst (s : SemTm M) : SemTm M := fun γ =>
-  { obj := (s γ).obj.fst, arr := fun g => ((s γ).arr g).fst }
-
-/-- The second projection. -/
-def SemTm.snd (s : SemTm M) : SemTm M := fun γ =>
-  { obj := (s γ).obj.snd, arr := fun g => ((s γ).arr g).snd }
-
-/-- Path induction: transport in the motive along the arrow from `(a, refl a)` to
-`(b, p)`. -/
-def SemTm.J (T : SemTy M) (d b p : SemTm M) : SemTm M := fun γ =>
-  { obj := (T (cons (p γ).obj (cons (b γ).obj γ))).tr
-      (cons (p γ).obj.one (cons (p γ).obj γ.one)) (d γ).obj
-    arr := (d γ).arr }
-
-theorem GoodTm.var_zero {T : SemTy M} :
-    GoodTm (C.ext T) (T.pull (.wk M)) (.var M 0) where
-  ob h := h.2
-  hom h := h.2.2
-  one _ := rfl
-  mul _ _ := rfl
-
-theorem GoodTm.vertex (v : G.Vertex) : GoodTm C (.base M) (.const (.ob (M.vertex v))) where
-  ob _ := ⟨_, rfl⟩
-  hom _ := ⟨M.B.one (M.vertex v), by simp [SemTm.const, SemTy.base], by simp [SemTm.const], rfl⟩
-  one _ := rfl
-  mul _ _ := (Val.one_mul_one _).symm
-
-theorem GoodTm.point {F : S.Sym} {v : G.Vertex} (x : S.Pt F v) :
-    GoodTm C (.fam F (.const (.ob (M.vertex v)))) (.const (.el (M.pt x))) where
-  ob _ := ⟨_, _, rfl, rfl, M.pt_fib x⟩
-  hom _ := by
-    have e := congrArg (Val.el (M := M)) (M.act_one (M.pt_fib x))
-    exact ⟨⟨_, _, rfl, e, M.pt_fib x⟩, e, rfl⟩
-  one _ := rfl
-  mul _ _ := rfl
-
-include hC
-
-omit hC in
-/-- The action of a path on arrows is determined by its value. -/
-theorem GoodTm.arr_id {A : SemTy M} {a b p : SemTm M} (hp : GoodTm C (.id A a b) p)
-    {γ γ' g : Env M} (hg : C.Hom γ γ' g) : (p γ').arr g = (p γ').obj.one := by
-  obtain ⟨_, e, e'⟩ := hp.hom hg
-  rw [e', e]
-
-/-- Two terms with the same denotation are connected by a computation step. -/
-theorem GoodTm.step {T : SemTy M} {s t : SemTm M} (hT : GoodTy C T) (ht : GoodTm C T t)
-    (h : ∀ γ, C.Ob γ → (s γ).obj = (t γ).obj)
-    (h' : ∀ γ γ' g, C.Hom γ γ' g → (s γ').arr g = (t γ').arr g) :
-    GoodTm C (.id T s t) (.step t) where
-  ob {γ} hγ := by
-    change (T γ).Hom (s γ).obj (t γ).obj (t γ).obj.one
-    rw [h γ hγ]; exact hT.one hγ (ht.ob hγ)
-  hom {γ γ' g} hg := by
-    have hγ := hC.src hg
-    have hγ' := hC.tgt hg
-    have k := ht.hom hg
-    have e : ((s γ').arr g).inv.mul ((t γ).obj.one.mul ((t γ').arr g)) = (t γ').obj.one := by
-      rw [h' _ _ _ hg, ← hT.one_tr hC hg (ht.ob hγ), hT.one_mul hγ' k, hT.inv_mul hγ' k]
-    have o : (T γ').Hom (s γ').obj (t γ').obj (t γ').obj.one := by
-      rw [h γ' hγ']; exact hT.one hγ' (ht.ob hγ')
-    refine ⟨?_, e, ?_⟩
-    · change (T γ').Hom (s γ').obj (t γ').obj
-        (((s γ').arr g).inv.mul ((t γ).obj.one.mul ((t γ').arr g)))
-      rw [e]; exact o
-    · exact (congrArg Val.one e).symm
-  one _ := rfl
-  mul {γ γ' γ'' g h} hg hh := by
-    have hγ' := hC.tgt hg
-    change (t γ'').obj.one.one = (t γ').obj.one.one.mul (t γ'').obj.one.one
-    have k := ht.hom hh
-    rw [← hT.one_hom (hC.tgt hh) (hT.inv (hC.tgt hh) k), Val.one_inv, hT.one_hom (hC.tgt hh) k,
-      hT.one_tr hC hh (ht.ob hγ'), Val.one_mul_one]
-
-theorem GoodTm.pair {A B : SemTy M} {a b : SemTm M} (hA : GoodTy C A) (hB : GoodTy (C.ext A) B)
-    (ha : GoodTm C A a) (hb : GoodTm C (B.pull (.cons a (.id M))) b) :
-    GoodTm C (.sig A B) (.pair a b) where
-  ob hγ := ⟨_, _, rfl, ha.ob hγ, hb.ob hγ⟩
-  hom {γ γ' g} hg := by
-    have hγ := hC.src hg
-    have hγ' := hC.tgt hg
-    have tx := hom_tr hC hA hg (ha.ob hγ)
-    refine ⟨_, _, _, _, _, _, rfl, rfl, rfl, ha.hom hg, hB.tr_ob tx (hb.ob hγ), ?_⟩
-    have := hB.tr_mul tx (hom_last hC hA hγ' (ha.hom hg)) (hb.ob hγ)
-    rw [Env.mul_cons, hC.mul_one hg, hA.one_mul hγ' (ha.hom hg)] at this
-    exact this ▸ hb.hom hg
-  one hγ := congr2 Val.pair (ha.one hγ) (hb.one hγ)
-  mul hg hh := congr2 Val.pair (ha.mul hg hh) (hb.mul hg hh)
-
-omit hC in
-theorem GoodTm.fst {A B : SemTy M} {s : SemTm M} (hs : GoodTm C (.sig A B) s) :
-    GoodTm C A (.fst s) where
-  ob {γ} hγ := by
-    obtain ⟨y, z, e, hy, hz⟩ := hs.ob hγ
-    simp only [SemTm.fst, e]; exact hy
-  hom {γ γ' g} hg := by
-    obtain ⟨_, _, _, _, _, _, e₁, e₂, e₃, h₁, _, _⟩ := hs.hom hg
-    injection e₁ with e₁ _
-    simp only [SemTm.fst, e₂, e₃]
-    rw [e₁]; exact h₁
-  one hγ := by
-    obtain ⟨y, z, e, hy, hz⟩ := hs.ob hγ
-    simp only [SemTm.fst, hs.one hγ, e]; rfl
-  mul hg hh := by
-    obtain ⟨_, _, _, _, _, _, _, _, e, _, _, _⟩ := hs.hom hg
-    obtain ⟨_, _, _, _, _, _, _, _, e', _, _, _⟩ := hs.hom hh
-    simp only [SemTm.fst, hs.mul hg hh, e, e']; rfl
-
-theorem GoodTm.snd {A B : SemTy M} {s : SemTm M} (hA : GoodTy C A) (hB : GoodTy (C.ext A) B)
-    (hs : GoodTm C (.sig A B) s) : GoodTm C (B.pull (.cons (.fst s) (.id M))) (.snd s) where
-  ob {γ} hγ := by
-    obtain ⟨y, z, e, hy, hz⟩ := hs.ob hγ
-    simp only [SemTy.pull, SemSub.cons, SemSub.id, SemTm.fst, SemTm.snd, e]; exact hz
-  hom {γ γ' g} hg := by
-    have hγ' := hC.tgt hg
-    obtain ⟨y, z, e, hy, hz⟩ := hs.ob (hC.src hg)
-    obtain ⟨_, _, _, _, _, _, e₁, e₂, e₃, h₁, _, h₂⟩ := hs.hom hg
-    rw [e] at e₁
-    injection e₁ with e₁ e₁'
-    subst e₁ e₁'
-    change (A γ').Hom ((A γ').tr g y) _ _ at h₁
-    simp only [SemTy.pull, SemSub.cons, SemSub.id, SemTm.fst, SemTm.snd, e, e₂, e₃]
-    have := hB.tr_mul (hom_tr hC hA hg hy) (hom_last hC hA hγ' h₁) hz
-    rw [Env.mul_cons, hC.mul_one hg, hA.one_mul hγ' h₁] at this
-    exact this ▸ h₂
-  one hγ := by
-    obtain ⟨y, z, e, hy, hz⟩ := hs.ob hγ
-    simp only [SemTm.snd, hs.one hγ, e]; rfl
-  mul hg hh := by
-    obtain ⟨_, _, _, _, _, _, _, _, e, _, _, _⟩ := hs.hom hg
-    obtain ⟨_, _, _, _, _, _, _, _, e', _, _, _⟩ := hs.hom hh
-    simp only [SemTm.snd, hs.mul hg hh, e, e']; rfl
-
-/-- The arrow from `(a, refl a)` to `(b, p)`.  Its first component is `p`. -/
-theorem hom_path {A : SemTy M} {a b p : SemTm M} (hA : GoodTy C A) (ha : GoodTm C A a)
-    (hp : GoodTm C (.id A a b) p) {γ : Env M} (hγ : C.Ob γ) :
-    ((C.ext A).ext (.id (A.pull (.wk M)) (a.pull (.wk M)) (.var M 0))).Hom
-      (cons (a γ).obj.one (cons (a γ).obj γ)) (cons (p γ).obj (cons (b γ).obj γ))
-      (cons (p γ).obj.one (cons (p γ).obj γ.one)) := by
-  have h : (A γ).Hom (a γ).obj (b γ).obj (p γ).obj := hp.ob hγ
-  have h' := hA.one hγ (ha.ob hγ)
-  have e : ((a γ).arr γ.one).inv.mul ((a γ).obj.one.mul (p γ).obj) = (p γ).obj := by
-    rw [ha.one hγ, Val.inv_one, hA.one_mul hγ h, hA.one_mul hγ h]
-  refine ⟨hom_last hC hA hγ h, h', ?_, e, ?_⟩
-  · change (A γ).Hom (a γ).obj (b γ).obj (((a γ).arr γ.one).inv.mul ((a γ).obj.one.mul (p γ).obj))
-    rw [e]; exact h
-  · exact (congrArg Val.one e).symm
-
-/-- **Path induction** in the model. -/
-theorem GoodTm.J {A T : SemTy M} {a b d p r : SemTm M} (hA : GoodTy C A) (ha : GoodTm C A a)
-    (hb : GoodTm C A b) (hp : GoodTm C (.id A a b) p) (hr : r = .step a)
-    (hT : GoodTy ((C.ext A).ext (.id (A.pull (.wk M)) (a.pull (.wk M)) (.var M 0))) T)
-    (hd : GoodTm C (T.pull (.cons r (.cons a (.id M)))) d) :
-    GoodTm C (T.pull (.cons p (.cons b (.id M)))) (.J T d b p) where
-  ob hγ := hT.tr_ob (hom_path hC hA ha hp hγ) (by subst hr; exact hd.ob hγ)
-  hom {γ γ' g} hg := by
-    subst hr
-    have hγ := hC.src hg
-    have hγ' := hC.tgt hg
-    have W : GoodSub (C.ext A) C (.wk M) := .wk
-    have hE := hC.ext hA
-    have sA : GoodSub C (C.ext A) (.cons a (.id M)) := .cons hC .id ha
-    have sB : GoodSub C (C.ext A) (.cons b (.id M)) := .cons hC .id hb
-    have sa : GoodSub C _ (.cons (.step a) (.cons a (.id M))) :=
-      sA.cons (T := .id (A.pull (.wk M)) (a.pull (.wk M)) (.var M 0)) hC
-        (GoodTm.step hC hA ha (fun _ _ => rfl) fun _ _ _ _ => rfl)
-    have sb : GoodSub C _ (.cons p (.cons b (.id M))) :=
-      sB.cons (T := .id (A.pull (.wk M)) (a.pull (.wk M)) (.var M 0)) hC hp
-    have K := hom_path hC hA ha hp hγ
-    have K' := hom_path hC hA ha hp hγ'
-    obtain ⟨_, ep, ep'⟩ := hp.hom hg
-    change ((a γ').arr g).inv.mul ((p γ).obj.mul ((b γ').arr g)) = (p γ').obj at ep
-    change (p γ').arr g = (((a γ').arr g).inv.mul ((p γ).obj.mul ((b γ').arr g))).one at ep'
-    have h : (A γ).Hom (a γ).obj (b γ).obj (p γ).obj := hp.ob hγ
-    have h' : (A γ').Hom (a γ').obj (b γ').obj (p γ').obj := hp.ob hγ'
-    have hpb := hA.mul hγ' (hA.tr_hom hg h) (hb.hom hg)
-    have square : (p γ).obj.mul ((b γ').arr g) = ((a γ').arr g).mul (p γ').obj := by
-      rw [← ep, ← Val.mul_assoc, hA.mul_inv hγ' (ha.hom hg), hA.one_mul hγ' hpb]
-    have o : (p γ).obj.one = (p γ').obj.one := by
-      rw [hA.one_hom hγ h, hA.one_hom hγ' h', ← hA.one_tr hC hg (ha.ob hγ),
-        ← hA.one_hom hγ' (ha.hom hg), ← Val.one_inv, hA.one_hom hγ' (hA.inv hγ' (ha.hom hg))]
-    have comp : Env.mul (cons (p γ).obj.one (cons (p γ).obj γ.one))
-          (cons ((p γ').arr g) (cons ((b γ').arr g) g)) =
-        Env.mul (cons (a γ').obj.one.one (cons ((a γ').arr g) g))
-          (cons (p γ').obj.one (cons (p γ').obj γ'.one)) := by
-      simp only [Env.mul_cons]
-      rw [ep', ep, o, square, hC.one_mul hg, hC.mul_one hg, ← hA.one_hom hγ' h', Val.one_mul_one]
-    have := hT.tr_hom K' (hd.hom hg)
-    have e₁ := hT.tr_mul K (sb.hom hg) (hd.ob hγ)
-    have e₂ := hT.tr_mul (sa.hom hg) K' (hd.ob hγ)
-    simp only [SemSub.cons, SemSub.id, SemTm.step] at e₁ e₂
-    rw [comp] at e₁
-    have e := e₁.symm.trans e₂
-    simp only [SemTy.pull, SemSub.cons, SemSub.id, SemTm.J, SemTm.step] at this ⊢
-    rw [e]; exact this
-  one {γ} hγ := by
-    subst hr
-    refine (hd.one hγ).trans ?_
-    have sa : GoodCtx ((C.ext A).ext (.id (A.pull (.wk M)) (a.pull (.wk M)) (.var M 0))) :=
-      (hC.ext hA).ext (.id (hC.ext hA) (hA.pull .wk) (ha.pull .wk) .var_zero)
-    exact (hT.one_tr sa (hom_path hC hA ha hp hγ) (hd.ob hγ)).symm
-  mul hg hh := hd.mul hg hh
-
-/-! ### The eta step -/
-
-/-- Away from pairs of base points the eta step is an identity path. -/
-theorem GoodTm.eta_step {A B : SemTy M} {s : SemTm M} (hA : GoodTy C A)
-    (hB : GoodTy (C.ext A) B) (hs : GoodTm C (.sig A B) s) :
-    GoodTm C (.id (.sig A B) (.pair (.fst s) (.snd s)) s) (.step s) := by
-  refine .step hC (.sig hC hA hB) hs (fun γ hγ => ?_) fun γ γ' g hg => ?_
-  · obtain ⟨y, z, e, _, _⟩ := hs.ob hγ
-    simp only [SemTm.pair, SemTm.fst, SemTm.snd, e, Val.fst, Val.snd]
-  · obtain ⟨_, _, _, _, _, _, _, _, e, _, _, _⟩ := hs.hom hg
-    simp only [SemTm.pair, SemTm.fst, SemTm.snd, e, Val.fst, Val.snd]
-
-/-- At pairs of base points the eta step turns the first component. -/
-theorem GoodTm.eta_base {s : SemTm M} (hs : GoodTm C (.sig (.base M) (.base M)) s) :
-    GoodTm C (.id (.sig (.base M) (.base M)) (.pair (.fst s) (.snd s)) s) (.eta s) := by
-  have ob : ∀ {γ}, C.Ob γ → (SemTy.id (.sig (.base M) (.base M)) (.pair (.fst s) (.snd s)) s γ).Ob
-      (s γ).obj.turn := by
-    intro γ hγ
-    obtain ⟨_, _, e, ⟨v, rfl⟩, ⟨w, rfl⟩⟩ := hs.ob hγ
-    simp only [SemTy.id, SemTy.discrete, SemTm.pair, SemTm.fst, SemTm.snd, e, Val.fst, Val.snd,
-      Val.turn]
-    exact ⟨_, _, _, _, _, _, rfl, rfl, rfl, ⟨M.turn v, by simp, by simp, rfl⟩, ⟨w, rfl⟩,
-      ⟨M.B.one w, by simp [SemTy.base], by simp, rfl⟩⟩
-  have turn_one : ∀ {γ}, C.Ob γ → (s γ).obj.turn.one = .pair .star .star := by
-    intro γ hγ
-    obtain ⟨_, _, e, ⟨v, rfl⟩, ⟨w, rfl⟩⟩ := hs.ob hγ
-    rw [e]; rfl
-  refine ⟨ob, fun {γ γ' g} hg => ?_, fun _ => rfl, fun hg hh => ?_⟩
-  · have key : (SemTy.id (.sig (.base M) (.base M)) (.pair (.fst s) (.snd s)) s γ').tr g
-        (s γ).obj.turn = (s γ').obj.turn := by
-      obtain ⟨_, _, e, ⟨v, rfl⟩, ⟨w, rfl⟩⟩ := hs.ob (hC.src hg)
-      obtain ⟨_, _, _, _, _, _, e₁, e₂, e₃, ⟨p, rfl, rfl, rfl⟩, _, ⟨q, e₄, rfl, rfl⟩⟩ := hs.hom hg
-      rw [e] at e₁
-      simp only [SemTy.sig, SemTy.base, Val.fst, Val.snd, Val.pair.injEq, Val.ob.injEq] at e₁ e₄
-      obtain ⟨rfl, rfl⟩ := e₁
-      injection e₄ with e₄
-      subst e₄
-      simp only [SemTy.id, SemTy.discrete, SemTm.pair, SemTm.fst, SemTm.snd, e, e₂, e₃, Val.fst,
-        Val.snd, Val.turn, Val.inv, Val.mul_pair]
-      refine congr2 Val.pair ?_ ?_
-      · rw [Val.mul_ar (by simp), Val.mul_ar (by simp)]
-        refine congrArg Val.ar ?_
-        rw [M.B.mul_congr rfl (M.turn_natural p) _ (by simp),
-          ← M.B.assoc _ _ _ (by simp) (by simp),
-          M.B.mul_congr (M.B.inv_mul p (by simp)) rfl _ (by simp)]
-        simp
-      · rw [Val.mul_ar (by simp), Val.mul_ar (by simp)]
-        refine congrArg Val.ar ?_
-        rw [M.B.mul_congr rfl (M.B.one_mul _ q (by simp)) _ (by simp), M.B.inv_mul]
-    exact ⟨key.symm ▸ ob (hC.tgt hg), key, congrArg Val.one key.symm⟩
-  · change (s _).obj.turn.one = (s _).obj.turn.one.mul (s _).obj.turn.one
-    rw [turn_one (hC.tgt hg), turn_one (hC.tgt hh)]; rfl
-
-end Terms
+  have inj : ∀ {γ : Env M} {p q : Pt M}, p.sk = .id A.sk → q.sk = .id A.sk →
+      a.path b γ p = a.path b γ q →
+      p = q := by
+    intro γ p q h h' e
+    rw [← Pt.toPt_toAr h, ← Pt.toPt_toAr h', show p.toAr = q.toAr from congrArg Arrow.ar e]
+  refine .discrete hC (fun _ h => h.1) ?_ ?_ ?_ ?_
+  · rintro γ p hγ ⟨_, h⟩
+    rw [ha.hom_one hγ, hb.hom_one hγ]
+    exact (hA.one_mul (hC.one hγ) h).trans (hA.mul_one (hC.one hγ) h).symm
+  · rintro g h x y z hg hh e ⟨_, hx⟩ ⟨_, hy⟩ ⟨_, hz⟩ k
+    have o₁ := hC.one (hC.src hg)
+    have o₂ := hC.one (hC.tgt hg)
+    have o₃ := hC.one (hC.tgt hh)
+    have ea := congrArg a.obj e
+    have eb := congrArg b.obj e
+    have hy' : A.Hom h.src.one (a.path b h.src y) := e ▸ hy
+    have l : A.mul (C.mul g h) h.tgt.one (a.hom (C.mul g h)) (a.path b h.tgt z) =
+        A.mul g h (a.hom g) (A.mul h h.tgt.one (a.hom h) (a.path b h.tgt z)) := by
+      rw [ha.hom_mul hg hh e, hA.assoc hg hh o₃ e rfl (ha.hom hg) (ha.hom hh) hz ea rfl,
+        hC.mul_one hh]
+    have r : A.mul g.src.one (C.mul g h) (a.path b g.src x) (b.hom (C.mul g h)) =
+        A.mul g h (a.hom g) (A.mul h.src.one h (a.path b h.src y) (b.hom h)) := by
+      have c₁ := hC.one_mul hg
+      have c₂ := hC.mul_one hg
+      have c₃ := hC.one_mul hh
+      rw [hb.hom_mul hg hh e, ← hA.assoc o₁ hg hh rfl e hx (hb.hom hg) (hb.hom hh) rfl eb, ← k,
+        c₁]
+      have := hA.assoc hg o₂ hh rfl e (ha.hom hg) hy (hb.hom hh) rfl eb
+      rw [c₂] at this
+      rw [this, e, c₃]
+    have hl : A.Hom h (A.mul h h.tgt.one (a.hom h) (a.path b h.tgt z)) := by
+      have := hA.mul hh o₃ rfl (ha.hom hh) hz rfl
+      rwa [hC.mul_one hh] at this
+    have hr : A.Hom h (A.mul h.src.one h (a.path b h.src y) (b.hom h)) := by
+      have := hA.mul (hC.one (hC.src hh)) hh rfl hy' (hb.hom hh) rfl
+      rwa [hC.one_mul hh] at this
+    constructor
+    · intro t
+      exact hA.cancel hg hh e (ha.hom hg) hl hr ea ea (l.symm.trans (t.trans r))
+    · intro t
+      exact l.trans ((congrArg _ t).trans r.symm)
+  · rintro g x hg ⟨_, hx⟩
+    have o₂ := hC.one (hC.tgt hg)
+    have ht := hA.mul (hC.one (hC.src hg)) hg rfl hx (hb.hom hg) rfl
+    rw [hC.one_mul hg, ← hC.mul_one hg] at ht
+    obtain ⟨s, hs, e, k⟩ := hA.div hg o₂ rfl (ha.hom hg) ht rfl
+    have et : s.tgt = b.obj g.tgt := congrArg Arrow.tgt k
+    have : a.path b g.tgt s.ar.toPt = s := Arrow.ext e.symm et.symm rfl
+    refine ⟨s.ar.toPt, ⟨congrArg Skel.id (hA.hom_sk o₂ hs), ?_⟩, ?_⟩
+    · rw [this]; exact hs
+    · rw [this, k, hC.mul_one hg]
+  · rintro g x y z hg _ ⟨h, hy⟩ ⟨h', hz⟩ k k'
+    exact inj h h' (hA.cancel hg (hC.one (hC.tgt hg)) rfl (ha.hom hg) hy hz rfl rfl
+      (k.trans k'.symm))
 
 end ComputationalPaths.DependentPath

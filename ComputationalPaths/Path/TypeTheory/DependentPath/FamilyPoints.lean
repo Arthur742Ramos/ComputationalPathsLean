@@ -10,7 +10,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoops
 
 A family `F` comes with given points over the vertices.  Transport along loops can
 make more: if no edge says where `x` goes, then the transport of `x` along the loop
-is a new point.  With the triangle rule these are all the closed points.
+is a new point.  With the triangle rule, and without functions, these are all
+the closed points.
 
 * `exists_connected_transport`: every closed point of `F` over a vertex is connected
   to the transport of a given point along a base path.
@@ -48,7 +49,7 @@ theorem Derivable.carried {F : S.Sym} {v w : G.Vertex} (p : BasePath G v w) (x :
 
 /-- **Every closed point of a family is the transport of a given point along a base
 path.** -/
-theorem exists_connected_transport (hS : S.Triangle) {F : S.Sym} {w : G.Vertex} {t : Tm S}
+theorem exists_connected_transport (hS : S.PairsOnly) {F : S.Sym} {w : G.Vertex} {t : Tm S}
     (h : IsPoint R F w t) : ∃ (v : G.Vertex) (p : BasePath G v w) (x : S.Pt F v),
       Connected R [] (.fam F (.vertex w)) (carriedTm S p x) t := by
   obtain ⟨v, x, q, hq, e⟩ := ((h.glued hS).2.fits (Closing.nil .var fun _ => .star)).2
@@ -68,10 +69,13 @@ theorem transport_connected_transport_iff {F : S.Sym} {u v w : G.Vertex} {p : Ba
   have hy : IsPoint R F v (.point y) := .point y .nil
   constructor
   · rintro ⟨t, ht⟩
-    obtain ⟨z, _, e, _⟩ := ht.closed_point (M := presentedModel S R) presentedModel_validates
-    rw [eval_transport, eval_transport, eval_quote, eval_quote, presentedModel_arrow,
+    obtain ⟨z, _, hz⟩ := ht.closed_point (M := presentedModel S R) presentedModel_validates
+    have e := hz.2.2.1
+    rw [eval_transport_point, eval_transport_point, presentedModel_arrow,
       presentedModel_arrow] at e
-    injection e with e
+    have hx := (presentedModel S R).act_fib (p := ⟨u, w, .mk p⟩)
+      ((presentedModel S R).pt_fib x)
+    have e := ((presentedModel S R).act_one hx).symm.trans (Pt.el_inj e)
     have k : ∀ {v w : G.Vertex} (p : BasePath G v w) (x : S.Pt F v),
         (presentedModel S R).act ⟨v, w, .mk p⟩ ((presentedModel S R).pt x) =
           CarriedPt.mk (.mk p) x := fun p x =>
@@ -90,7 +94,7 @@ theorem transport_connected_transport_iff {F : S.Sym} {u v w : G.Vertex} {p : Ba
 
 /-- **Given points are enough** if every edge carries every point, forwards and
 backwards. -/
-theorem exists_connected_point (hS : S.Triangle) {F : S.Sym}
+theorem exists_connected_point (hS : S.PairsOnly) {F : S.Sym}
     (hF : ∀ {v w : G.Vertex} (e : G.Edge v w),
       (∀ x : S.Pt F v, ∃ y : S.Pt F w, S.Over e x y) ∧ ∀ y : S.Pt F w, ∃ x, S.Over e x y)
     {w : G.Vertex} {t : Tm S} (h : IsPoint R F w t) :
@@ -159,7 +163,7 @@ theorem FiberPt.term_injective {F : S.Sym} {v : G.Vertex} :
   rintro ⟨_, u, p, x, rfl⟩ ⟨_, u', p', x', rfl⟩ h
   exact mk_eq_iff.2 ((term_mk p x).symm.trans (h.trans (term_mk p' x')))
 
-theorem FiberPt.term_surjective (hS : S.Triangle) {F : S.Sym} {v : G.Vertex} :
+theorem FiberPt.term_surjective (hS : S.PairsOnly) {F : S.Sym} {v : G.Vertex} :
     Function.Surjective (term : FiberPt S R F v → _) := by
   intro t
   induction t using Quotient.ind with | _ t =>
@@ -169,7 +173,7 @@ theorem FiberPt.term_surjective (hS : S.Triangle) {F : S.Sym} {v : G.Vertex} :
 /-- **The closed points of a family are the carried points**: a given point and an
 arrow of the presented groupoid, where an arrow that carries a given point may move
 from the one to the other. -/
-noncomputable def familyEquivClosed (hS : S.Triangle) (R : Relations G) (F : S.Sym)
+noncomputable def familyEquivClosed (hS : S.PairsOnly) (R : Relations G) (F : S.Sym)
     (v : G.Vertex) : Path.SimpleEquiv (FiberPt S R F v) (ClosedPoint S R F v) where
   toFun := FiberPt.term
   invFun t := (FiberPt.term_surjective hS t).choose
@@ -184,6 +188,8 @@ abbrev Cover (v₀ : G.Vertex) : Families.{u} G where
   Pt _ v := ULift (PLift (v = v₀))
   Over _ _ _ := False
   Triangle := True
+
+theorem Cover.pairsOnly {v₀ : G.Vertex} : (Cover v₀).PairsOnly := ⟨trivial, id⟩
 
 /-- The given point of `Cover v₀`. -/
 abbrev Cover.pt (v₀ : G.Vertex) : (Cover v₀).Pt ⟨⟩ v₀ := ⟨⟨rfl⟩⟩
@@ -221,7 +227,7 @@ theorem Cover.term_injective {v₀ v : G.Vertex} : Function.Injective (Cover.ter
 theorem Cover.term_surjective {v₀ v : G.Vertex} : Function.Surjective (Cover.term R v₀ v) := by
   intro t
   induction t using Quotient.ind with | _ t =>
-  obtain ⟨u, p, ⟨⟨rfl⟩⟩, e⟩ := exists_connected_transport trivial t.2
+  obtain ⟨u, p, ⟨⟨rfl⟩⟩, e⟩ := exists_connected_transport Cover.pairsOnly t.2
   exact ⟨.mk p, Quotient.sound e⟩
 
 /-- **The universal cover.**  One given point over `v₀` and no rule for the edges:

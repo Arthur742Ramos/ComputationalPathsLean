@@ -21,7 +21,8 @@ closed loop at a vertex.
 * `etaLoop v`: this loop at the vertex `v`, and `Derivable.etaLoop` for its type.
 * `Model.twist`: every model has a twisted version, where the base has one more
   loop at each point.  The new loops commute with everything, and the eta step for
-  pairs of base points is read as the generating one.
+  pairs of base points is read as a power of the generating one.  So is extensionality,
+  which `Functions.lean` uses.
 * `etaLoop_not_connected`: `etaLoop v` is not connected to any base path.  This
   holds for every graph, relations and families, also with no edges at all.
 * `triangle_not_connected`: the two computations are not connected.
@@ -29,8 +30,8 @@ closed loop at a vertex.
 `TypedPath` has the rule `pair_triangle` for this, and `Independence.lean` shows
 there that it does not follow from the other rules.  Here the rule is
 `Derivable.triangle`, for families with `Triangle`, so the results of this file are
-about families without it.  `NoNewLoops.lean` proves that with this rule every closed
-path between vertices is a base path.
+about families without it.  `NoNewLoops.lean` proves that with this rule, and without
+dependent functions, every closed path between vertices is a base path.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -148,9 +149,10 @@ def twistGpd (B : Gpd.{u}) : Gpd.{u} where
   inv_mul p h := Prod.ext (B.inv_mul p.1 h) (Int.add_left_neg _)
   assoc p q r h h' k k' := Prod.ext (B.assoc p.1 q.1 r.1 h h' k k') (Int.add_assoc _ _ _)
 
-/-- The twisted version of a model.  The new loops act trivially on families, and
-the eta step for pairs of base points turns once. -/
-def Model.twist (M : Model S) (hS : ¬ S.Triangle) : Model S where
+/-- The twisted version of a model.  The new loops act trivially on families.  The
+eta step for pairs of base points turns `m` times, which has to be zero if the calculus
+has the triangle rule.  Extensionality adds `n` turns to each path in the base. -/
+def Model.twist (M : Model S) (m n : Int) (hm : S.Triangle → m = 0) : Model S where
   B := twistGpd M.B
   vertex := M.vertex
   edge e := (M.edge e, 0)
@@ -165,16 +167,25 @@ def Model.twist (M : Model S) (hS : ¬ S.Triangle) : Model S where
   pt := M.pt
   pt_fib := M.pt_fib
   act_pt := M.act_pt
-  turn v := (M.B.one v, 1)
+  turn v := (M.B.one v, m)
   src_turn := M.B.src_one
   tgt_turn := M.B.tgt_one
   turn_natural _ := Prod.ext ((M.B.one_mul _ _ _).trans (M.B.mul_one _ _ _).symm)
     (Int.add_comm _ _)
-  turn_eq h := absurd h hS
+  turn_eq h v := congrArg (Prod.mk (M.B.one v)) (hm h)
+  bend v := (M.B.one v, n)
+  src_bend := M.B.src_one
+  tgt_bend := M.B.tgt_one
+  bend_natural _ := Prod.ext ((M.B.one_mul _ _ _).trans (M.B.mul_one _ _ _).symm)
+    (Int.add_comm _ _)
+
+section Twist
+
+variable (M : Model S) {m n : Int} (hm : S.Triangle → m = 0)
 
 /-- Base paths have no new loops. -/
-theorem Model.twist_arrow (M : Model S) (hS : ¬ S.Triangle) {v w : G.Vertex} (p : BasePath G v w) :
-    (M.twist hS).arrow p = (M.arrow p, 0) := by
+theorem Model.twist_arrow {v w : G.Vertex} (p : BasePath G v w) :
+    (M.twist m n hm).arrow p = (M.arrow p, 0) := by
   induction p with
   | edge e => rfl
   | refl v => rfl
@@ -183,46 +194,88 @@ theorem Model.twist_arrow (M : Model S) (hS : ¬ S.Triangle) {v w : G.Vertex} (p
       exact Gpd.mul_congr (twistGpd M.B) ih ih' _
         ((M.tgt_arrow p).trans (M.src_arrow q).symm)
 
-theorem Model.Validates.twist {M : Model S} (h : M.Validates R) (hS : ¬ S.Triangle) :
-    (M.twist hS).Validates R :=
-  fun v w p q r => by rw [M.twist_arrow hS, M.twist_arrow hS, h v w p q r]
+variable {M} in
+theorem Model.Validates.twist (h : M.Validates R) : (M.twist m n hm).Validates R :=
+  fun v w p q r => by rw [M.twist_arrow, M.twist_arrow, h v w p q r]
+
+/-- The `k`-fold new loop at the point `x`. -/
+abbrev Model.turns (x : M.B.Ob) (k : Int) : (M.twist m n hm).B.Ar := (M.B.one x, k)
+
+variable {x : M.B.Ob} {a b c p q : Tm S}
+
+theorem eval_symm_turns (ha : eval (M.twist m n hm) a = .const (.ob x))
+    (hb : eval (M.twist m n hm) b = .const (.ob x))
+    (hp : eval (M.twist m n hm) p = .arrow (M.turns hm x 0)) :
+    eval (M.twist m n hm) (Tm.symm .base a b p) = .arrow (M.turns hm x 0) := by
+  have hs : (M.twist m n hm).B.src (M.turns hm x 0) = x := M.B.src_one x
+  have ht : (M.twist m n hm).B.tgt (M.turns hm x 0) = x := M.B.tgt_one x
+  refine (eval_symm_base (ha.trans (by rw [hs])) (hb.trans (by rw [ht])) hp).trans
+    (congrArg SemTm.arrow ?_)
+  exact (Gpd.eq_inv_of_mul _ (x := x) (ht.trans hs.symm)
+    ((M.twist m n hm).B.one_mul _ _ (ht.trans hs.symm))).symm
+
+/-- Composition adds the numbers of turns. -/
+theorem eval_trans_turns {k l : Int} (ha : eval (M.twist m n hm) a = .const (.ob x))
+    (hb : eval (M.twist m n hm) b = .const (.ob x))
+    (hc : eval (M.twist m n hm) c = .const (.ob x))
+    (hp : eval (M.twist m n hm) p = .arrow (M.turns hm x k))
+    (hq : eval (M.twist m n hm) q = .arrow (M.turns hm x l)) :
+    eval (M.twist m n hm) (Tm.trans .base a b c p q) = .arrow (M.turns hm x (k + l)) := by
+  have hs : ∀ k, (M.twist m n hm).B.src (M.turns hm x k) = x := fun _ => M.B.src_one x
+  have ht : ∀ k, (M.twist m n hm).B.tgt (M.turns hm x k) = x := fun _ => M.B.tgt_one x
+  exact (eval_trans_base ((ht k).trans (hs l).symm) (ha.trans (by rw [hs])) (hb.trans (by rw [hs]))
+    (hc.trans (by rw [ht])) hp hq).trans
+      (congrArg SemTm.arrow (Prod.ext (M.B.one_mul _ _ _) rfl))
+
+variable {M} in
+/-- Loops that are connected turn the same number of times. -/
+theorem Connected.turns_eq (hM : M.Validates R) {v : G.Vertex}
+    (ha : eval (M.twist m n hm) a = .const (.ob (M.vertex v)))
+    (hb : eval (M.twist m n hm) b = .const (.ob (M.vertex v)))
+    {r s : (M.twist m n hm).B.Ar} (hp : eval (M.twist m n hm) p = .arrow r)
+    (hq : eval (M.twist m n hm) q = .arrow s) (h : Connected R [] (.id .base a b) p q) :
+    r = s := by
+  obtain ⟨t, ht⟩ := h
+  obtain ⟨z, _, e⟩ := ht.closed_point (hM.twist hm)
+  have ga : GoodTm (.nil _) (.base _) (eval (M.twist m n hm) a) := by rw [ha]; exact .vertex v
+  have gb : GoodTm (.nil _) (.base _) (eval (M.twist m n hm) b) := by rw [hb]; exact .vertex v
+  have e := GoodTy.path_eq .nil .base ga gb _root_.rfl e
+  exact Ar.ar_inj (Ar.toPt_inj ((congrArg (fun t : SemTm _ => t.obj (.nil _)) hp).symm.trans
+    (e.trans (congrArg (fun t : SemTm _ => t.obj (.nil _)) hq))))
+
+end Twist
 
 /-! ## The loop is new -/
 
 section Value
 
-variable (M : Model S) (hS : ¬ S.Triangle)
-
-/-- The `n`-fold new loop at the point `x`. -/
-private abbrev turns (x : M.B.Ob) (n : Int) : Val (M.twist hS) := .ar (M.B.one x, n)
-
-private theorem turns_mul (x : M.B.Ob) (m n : Int) :
-    (turns M hS x m).mul (turns M hS x n) = turns M hS x (m + n) :=
-  (Val.mul_ar (M := M.twist hS) (p := (M.B.one x, m)) (q := (M.B.one x, n))
-    ((M.B.tgt_one x).trans (M.B.src_one x).symm)).trans
-    (congrArg Val.ar (Prod.ext (M.B.one_mul _ _ _) rfl))
-
-private theorem turns_inv (x : M.B.Ob) (n : Int) : (turns M hS x n).inv = turns M hS x (-n) := by
-  have h := Val.inv_one (M := M) (.ob x)
-  injection h with h
-  exact congrArg Val.ar (Prod.ext h rfl)
+variable (M : Model S) (hS : S.Triangle → (1 : Int) = 0)
 
 /-- The step `fstBeta` denotes no turn, and the first projection of the eta step
 denotes one. -/
-private theorem eval_fstEta (v : G.Vertex) (γ : Env (M.twist hS)) :
-    (eval (M.twist hS) (Tm.fstEta .base .base (diag S v)) γ).obj = turns M hS (M.vertex v) 1 := by
-  change (turns M hS (M.vertex v) 0).inv.mul
-    ((turns M hS (M.vertex v) 0).mul (turns M hS (M.vertex v) 1)) = _
-  simp only [turns_inv, turns_mul]; rfl
+private theorem eval_fstEta (v : G.Vertex) :
+    eval (M.twist 1 0 hS) (Tm.fstEta .base .base (diag S v)) =
+      .arrow (M.turns hS (M.vertex v) 1) := by
+  let x := M.vertex v
+  have hs := (M.twist 1 0 hS).B.src_one x
+  have ht := (M.twist 1 0 hS).B.tgt_one x
+  have k := Arrow.base_one (M := M.twist 1 0 hS) x
+  change SemTm.J (.id (.base _) (.fst (eval (M.twist 1 0 hS) (Tm.eta .base (diag S v)).wk.wk))
+    (.fst (.var _ 1))) _ _ _ _ = _
+  rw [eval_wk_tm, eval_wk_tm]
+  refine J_base (q := M.turns hS x 0) (q' := M.turns hS x 1) (s := M.turns hS x 0)
+    (fun γ => k.symm) (fun γ => ?_) (fun γ => rfl) rfl (ht.trans hs.symm) (ht.trans hs.symm) rfl
+    rfl (fun g => ?_) fun g => ?_
+  · exact Arrow.ext (congrArg Pt.ob hs).symm (congrArg Pt.ob ht).symm rfl
+  · exact congrArg (fun x => Arrow.one (Pt.ob x)) hs.symm
+  · exact congrArg (fun x => Arrow.one (Pt.ob x)) ht.symm
 
-private theorem eval_etaLoop (v : G.Vertex) (γ : Env (M.twist hS)) :
-    (eval (M.twist hS) (etaLoop S v) γ).obj = turns M hS (M.vertex v) 1 := by
-  have h := eval_fstEta M hS v γ
-  let O := turns M hS (M.vertex v) 0
-  change O.inv.mul ((O.inv.mul (O.mul O)).mul (O.inv.mul ((O.inv.mul ((O.inv.mul (O.mul O)).mul
-    (eval (M.twist hS) (Tm.fstEta .base .base (diag S v)) γ).obj)).mul O))) = _
-  rw [h]
-  simp only [O, turns_inv, turns_mul]; rfl
+private theorem eval_etaLoop (v : G.Vertex) :
+    eval (M.twist 1 0 hS) (etaLoop S v) = .arrow (M.turns hS (M.vertex v) 1) :=
+  eval_trans_turns M hS (k := 0) (l := 1) rfl rfl rfl (eval_symm_turns M hS rfl rfl rfl)
+    (eval_trans_turns M hS (k := 1) (l := 0) rfl rfl rfl
+      (eval_trans_turns M hS (k := 0) (l := 1) rfl rfl rfl (eval_symm_turns M hS rfl rfl rfl)
+        (eval_fstEta M hS v)) rfl)
 
 end Value
 
@@ -231,11 +284,10 @@ connected to any base path.  There is no other condition on the graph, the relat
 or the families. -/
 theorem etaLoop_not_connected (hS : ¬ S.Triangle) (v : G.Vertex) (p : BasePath G v v) :
     ¬ Connected R [] (.id .base (.vertex v) (.vertex v)) (etaLoop S v) (quote S p) := by
-  rintro ⟨t, ht⟩
-  let M := presentedModel S R
-  obtain ⟨x, _, e, _⟩ := ht.closed_point (M := M.twist hS) (presentedModel_validates.twist hS)
-  rw [eval_etaLoop, eval_quote, M.twist_arrow hS] at e
-  injection e with e
+  intro h
+  have e := h.turns_eq (absurd · hS) (M := presentedModel S R) presentedModel_validates rfl rfl
+    (eval_etaLoop _ _ v) (eval_quote p)
+  rw [Model.twist_arrow] at e
   exact Int.one_ne_zero (congrArg Prod.snd e)
 
 /-- So the statement "every closed path between vertices is connected to a base
@@ -250,12 +302,9 @@ theorem exists_new_loop (hS : ¬ S.Triangle) (v : G.Vertex) : ∃ t : Tm S,
 theorem triangle_not_connected (hS : ¬ S.Triangle) (v : G.Vertex) :
     ¬ Connected R [] (.id .base (.fst (Tm.eta .base (diag S v))) (.fst (diag S v)))
       (Tm.fstEta .base .base (diag S v)) (.fstBeta (.fst (diag S v)) (.snd (diag S v))) := by
-  rintro ⟨t, ht⟩
-  let M := presentedModel S R
-  obtain ⟨x, _, e, _⟩ := ht.closed_point (M := M.twist hS) (presentedModel_validates.twist hS)
-  rw [eval_fstEta] at e
-  have e : turns M hS v 1 = turns M hS v 0 := e
-  injection e with e
+  intro h
+  have e := h.turns_eq (absurd · hS) (M := presentedModel S R) presentedModel_validates rfl rfl
+    (eval_fstEta _ _ v) (s := (presentedModel S R).turns _ v 0) rfl
   exact Int.one_ne_zero (congrArg Prod.snd e)
 
 end ComputationalPaths.DependentPath

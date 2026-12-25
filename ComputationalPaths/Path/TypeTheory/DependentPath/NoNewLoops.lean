@@ -12,7 +12,8 @@ import ComputationalPaths.Path.TypeTheory.TypedPath.Torus
 
 `NewLoops.lean` shows that the calculus without the triangle rule for pairs has
 closed loops that are not base paths.  This file shows that the rule removes all of
-them, for every graph, all relations and all families.
+them, for every graph, all relations and all families, if the calculus has no dependent
+functions.  `Functions.lean` shows that functions add other loops.
 
 * `exists_connected_quote`: every closed path between two vertices is connected to
   the term of a base path.
@@ -36,9 +37,9 @@ variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
 
 /-! ## Closed paths and closed points -/
 
-/-- **No new loops.**  In a calculus with the triangle rule every closed path between
-two vertices is connected to a base path. -/
-theorem exists_connected_quote (hS : S.Triangle) {v w : G.Vertex} {t : Tm S}
+/-- **No new loops.**  In a calculus with the triangle rule and no functions every
+closed path between two vertices is connected to a base path. -/
+theorem exists_connected_quote (hS : S.PairsOnly) {v w : G.Vertex} {t : Tm S}
     (h : Derivable R (tm [] t (.id .base (.vertex v) (.vertex w)))) :
     ∃ p : BasePath G v w,
       Connected R [] (.id .base (.vertex v) (.vertex w)) t (quote S p) := by
@@ -50,7 +51,7 @@ theorem exists_connected_quote (hS : S.Triangle) {v w : G.Vertex} {t : Tm S}
   exact ⟨p, m.sym.trans hp⟩
 
 /-- Every closed point of the base is connected to a vertex. -/
-theorem connected_vertex (hS : S.Triangle) {a : Tm S} (h : Derivable R (tm [] a .base)) :
+theorem connected_vertex (hS : S.PairsOnly) {a : Tm S} (h : Derivable R (tm [] a .base)) :
     ∃ v, Connected R [] .base a (.vertex v) := by
   obtain ⟨c, _, hc⟩ := (h.glued hS).2.fits (Closing.nil .var fun _ => .star)
   obtain ⟨v, p, hp⟩ := hc.some
@@ -99,7 +100,7 @@ theorem quoteClass_injective {v w : G.Vertex} :
   induction q using Quotient.ind
   exact Relations.Class.mk_eq_iff.2 (connected_quote_iff.1 (Quotient.exact h))
 
-theorem quoteClass_surjective (hS : S.Triangle) {v w : G.Vertex} :
+theorem quoteClass_surjective (hS : S.PairsOnly) {v w : G.Vertex} :
     Function.Surjective (quoteClass S R (v := v) (w := w)) := by
   intro t
   induction t using Quotient.ind with | _ t =>
@@ -107,9 +108,9 @@ theorem quoteClass_surjective (hS : S.Triangle) {v w : G.Vertex} :
   exact ⟨.mk p, Quotient.sound (Same.sym hp)⟩
 
 /-- **The closed loops are exactly the presented ones.**  In a calculus with the
-triangle rule, closed paths between two vertices up to connection are the arrows of
+triangle rule and no functions, closed paths between two vertices up to connection are the arrows of
 the presented groupoid.  `quoteClass_trans` says that composition agrees. -/
-noncomputable def presentedEquivClosed (hS : S.Triangle) (R : Relations G) (v w : G.Vertex) :
+noncomputable def presentedEquivClosed (hS : S.PairsOnly) (R : Relations G) (v w : G.Vertex) :
     Path.SimpleEquiv (R.Class v w) (ClosedClass S R v w) where
   toFun := quoteClass S R
   invFun t := (quoteClass_surjective hS t).choose
@@ -118,7 +119,7 @@ noncomputable def presentedEquivClosed (hS : S.Triangle) (R : Relations G) (v w 
 
 /-- For the torus the closed loops are `ℤ × ℤ`, whatever families there are over
 it. -/
-noncomputable def torusClosedEquiv {S : Families.{0} figureEight} (hS : S.Triangle) :
+noncomputable def torusClosedEquiv {S : Families.{0} figureEight} (hS : S.PairsOnly) :
     Path.SimpleEquiv (ClosedClass S TorusRel () ()) (Int × Int) :=
   (presentedEquivClosed hS TorusRel () ()).symm.comp torusClassEquiv
 

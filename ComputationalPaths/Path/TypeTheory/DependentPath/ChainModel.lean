@@ -227,6 +227,7 @@ private theorem renOK {k : Kind} (t : Exp S k) : RenOK W t := by
         rw [push_ren, push_ren, zero_ren, ip ρ γ]))
   | base => intro ρ γ x; rfl
   | fam => intro ρ γ x; rfl
+  | pi => intro ρ γ x; rfl
   | _ => intro ρ γ; rfl
 
 theorem eval_wk_ty (A : Ty S) (γ : Env K) (x : Val K) :
@@ -265,6 +266,7 @@ private theorem subOK {k : Kind} (t : Exp S k) : SubOK W t := by
         rw [sub_lift, sub_lift, subEnv_zero, ip σ γ]))
   | base => intro σ γ x; rfl
   | fam => intro σ γ x; rfl
+  | pi => intro σ γ x; rfl
   | var i => intro σ γ; rfl
   | _ => intro σ γ; rfl
 
@@ -459,8 +461,8 @@ end Chain
 open Chain
 
 /-- **Soundness.**  Every derivable judgement holds in the model, for all weights. -/
-theorem Derivable.chain {R : Relations G} {j : Judgement S} (W : Weight G K)
-    (h : Derivable R j) : Chain.Good W j := by
+theorem Derivable.chain (hS : ¬ S.Functions) {R : Relations G} {j : Judgement S}
+    (W : Weight G K) (h : Derivable R j) : Chain.Good W j := by
   have quoteOK : ∀ {Γ : Ctx S} {v w : G.Vertex} (p : BasePath G v w),
       GoodTm W Γ (quote S p) (.id .base (.vertex v) (.vertex w)) := fun p =>
     .step (AddMonoidHom.ext (eval_quote W p)) fun _ => rfl
@@ -521,5 +523,10 @@ theorem Derivable.chain {R : Relations G} {j : Judgement S} (W : Weight G K)
       exact ⟨id.1.id (.congr e id.2) id.2, .step rfl e⟩
   | triangle _ _ _ _ _ _ _ _ _ _ _ _ _ iE iE' =>
       exact ⟨iE.1.id iE.2 iE'.2, .step rfl fun γ => by rw [eval_obsEta, eval_obsBeta]⟩
+  | pi hF => exact absurd hF hS
+  | lam hF => exact absurd hF hS
+  | app hF => exact absurd hF hS
+  | lamBeta hF => exact absurd hF hS
+  | fnExt hF => exact absurd hF hS
 
 end ComputationalPaths.DependentPath
