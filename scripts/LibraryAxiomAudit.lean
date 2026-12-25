@@ -12,7 +12,7 @@ open Lean
 run_cmd do
   let env ← getEnv
   let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
-  let mut count := 0
+  let mut count : Nat := 0
   let mut bad : Array MessageData := #[]
   for (name, info) in env.constants.map₁.toList do
     let some index := env.getModuleIdxFor? name | continue
