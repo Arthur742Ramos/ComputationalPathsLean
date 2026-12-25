@@ -87,6 +87,10 @@ structure Families (G : Graph.{u}) where
   /-- Whether the calculus has a universe for types without loops at their points.  If it has
   functions too, the universe is univalent. -/
   Universe : Prop := False
+  /-- Whether the two steps that connect `unpack (pack (unpack x))` with `unpack x` agree,
+  `Derivable.codeTriangle`.  Without this rule a calculus with a universe has new paths between
+  paths. -/
+  CodeTriangle : Prop := False
   /-- Whether any two paths between the same points of a type with a code are connected,
   `Derivable.isSet`.  The types with a code (`Exp.HasCode`) are families, identity types over the
   base, and what pairs and functions make of them.  Without this rule they can have loops
@@ -198,6 +202,9 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   | unpackPack (A : Exp S .ty) (a : Exp S .tm) : Exp S .tm
   /-- `pack A (unpack A x)` computes to `x`. -/
   | packUnpack (A : Exp S .ty) (x : Exp S .tm) : Exp S .tm
+  /-- The two computations of `unpack A (pack A (unpack A x))` to `unpack A x` agree: by the step
+  `packUnpack` of `x`, and by the step `unpackPack` of `unpack A x`. -/
+  | codeTriangle (A : Exp S .ty) (x : Exp S .tm) : Exp S .tm
   /-- The path from `a` to `b` in the universe that a function `f` with the inverse `g`
   gives.  `h` and `h'` are the paths from the two composites to the identities. -/
   | ua (a b f g h h' : Exp S .tm) : Exp S .tm
@@ -274,6 +281,7 @@ def ren : {k : Kind} → Exp S k → (Nat → Nat) → Exp S k
   | _, unpack A x, ρ => unpack (A.ren ρ) (x.ren ρ)
   | _, unpackPack A a, ρ => unpackPack (A.ren ρ) (a.ren ρ)
   | _, packUnpack A x, ρ => packUnpack (A.ren ρ) (x.ren ρ)
+  | _, codeTriangle A x, ρ => codeTriangle (A.ren ρ) (x.ren ρ)
   | _, ua a b f g h h', ρ =>
       ua (a.ren ρ) (b.ren ρ) (f.ren ρ) (g.ren ρ) (h.ren ρ) (h'.ren ρ)
   | _, uaBeta a b f g h h' x, ρ =>
@@ -340,6 +348,7 @@ def subst : {k : Kind} → Exp S k → (Nat → Tm S) → Exp S k
   | _, unpack A x, σ => unpack (A.subst σ) (x.subst σ)
   | _, unpackPack A a, σ => unpackPack (A.subst σ) (a.subst σ)
   | _, packUnpack A x, σ => packUnpack (A.subst σ) (x.subst σ)
+  | _, codeTriangle A x, σ => codeTriangle (A.subst σ) (x.subst σ)
   | _, ua a b f g h h', σ =>
       ua (a.subst σ) (b.subst σ) (f.subst σ) (g.subst σ) (h.subst σ) (h'.subst σ)
   | _, uaBeta a b f g h h' x, σ =>
@@ -524,6 +533,11 @@ def obsBeta (X B : Ty S) (h s : Tm S) : Tm S :=
 def valueAt (B : Ty S) (f f' p a : Tm S) : Tm S :=
   map (B.subst (inst a)) (.app (.var 1) a.wk.wk) f f' p
 
+/-- The step `packUnpack` of `x`, below `unpack`: a path from `unpack A (pack A (unpack A x))` to
+`unpack A x`. -/
+def unpackEta (A : Ty S) (x : Tm S) : Tm S :=
+  map A (.unpack A.wk.wk (.var 1)) (.pack A (.unpack A x)) x (.packUnpack A x)
+
 end Tm
 
 /-- Functions from the elements of `a` to the elements of `b`. -/
@@ -673,6 +687,14 @@ theorem valueAt_ren (B : Ty S) (f f' p a : Tm S) (ρ : Nat → Nat) :
       valueAt (B.ren (liftRen ρ)) (f.ren ρ) (f'.ren ρ) (p.ren ρ) (a.ren ρ) := by
   simp only [Exp.ren_eq_subst _ ρ, Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp,
     valueAt_subst]
+
+theorem unpackEta_subst (A : Ty S) (x : Tm S) (σ : Nat → Tm S) :
+    (unpackEta A x).subst σ = unpackEta (A.subst σ) (x.subst σ) := by
+  simp only [unpackEta, map_subst, Exp.subst, wk_subst_lift]; rfl
+
+theorem unpackEta_ren (A : Ty S) (x : Tm S) (ρ : Nat → Nat) :
+    (unpackEta A x).ren ρ = unpackEta (A.ren ρ) (x.ren ρ) := by
+  simp only [Exp.ren_eq_subst _ ρ, unpackEta_subst]
 
 theorem at₂_ren (h a b : Tm S) (ρ : Nat → Nat) :
     (at₂ h a b).ren ρ = at₂ (h.ren (liftRen (liftRen ρ))) (a.ren ρ) (b.ren ρ) := by

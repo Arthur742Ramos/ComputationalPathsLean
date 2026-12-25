@@ -209,6 +209,7 @@ noncomputable def eval (M : Interp G X) : {k : Kind} → Exp S k → Sem X
   | _, .unpack _ _ => .tm fun _ => .star
   | _, .unpackPack _ _ => .tm fun _ => .star
   | _, .packUnpack _ _ => .tm fun _ => .star
+  | _, .codeTriangle _ _ => .tm fun _ => .star
   | _, .ua _ _ _ _ _ _ => .tm fun _ => .star
   | _, .uaBeta _ _ _ _ _ _ _ => .tm fun _ => .star
   | _, .isSet _ _ => .tm fun _ => .star

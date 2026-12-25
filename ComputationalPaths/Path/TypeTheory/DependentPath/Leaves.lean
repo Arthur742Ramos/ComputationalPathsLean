@@ -91,6 +91,7 @@ private theorem regular_aux {j : Judgement S} (h : Derivable R j) : Regular R j 
   | unpack _ _ hA _ ih _ => exact ⟨ih, hA⟩
   | unpackPack hU s hA ha ih _ => exact ⟨ih, .id hA (.unpack hU s hA (.pack hU s hA ha)) ha⟩
   | packUnpack hU s hA hx ih ix => exact ⟨ih, .id ix.2 (.pack hU s hA (.unpack hU s hA hx)) hx⟩
+  | codeTriangle _ _ _ _ _ hv hv' _ _ iv _ => exact ⟨iv.1, .id iv.2 hv hv'⟩
   | ua hU _ ha hb _ _ _ _ ih _ _ _ _ _ => exact ⟨ih.1, .id (.univ hU ih.1) ha hb⟩
   | uaBeta hU hF ha hb hf hg hh hh' hx ih _ _ _ _ _ _ =>
       have hA := Derivable.el hU ha

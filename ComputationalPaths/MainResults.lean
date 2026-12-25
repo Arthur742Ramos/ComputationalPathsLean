@@ -291,12 +291,15 @@ main_result DependentPath.cells_generate_iff uses [propext, Classical.choice, Qu
 main_result DependentPath.cells_generate_iff_coherent
     uses [propext, Classical.choice, Quot.sound]
 
--- With a universe they do not generate all paths between paths, because no rule compares the two ways
--- from `unpack (pack (unpack x))` to `unpack x`.
+-- With a universe they do not generate all paths between paths, if no triangle rule compares
+-- the two ways from `unpack (pack (unpack x))` to `unpack x`.  That rule says that `packUnpack` is the
+-- good step, and the step can always be corrected to satisfy it.
 main_result DependentPath.infinite_twoPath_of_universe
     uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.not_cells_generate_of_universe
     uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.codeTriangle_iff_pack uses [propext, Quot.sound]
+main_result DependentPath.Connected.packCorrected_triangle uses [propext, Quot.sound]
 
 -- What the two rules say. The eta step of pairs can be corrected to satisfy the triangle rule, and
 -- the rule says that the eta step of a pair is the path of its two beta steps. The value rule says

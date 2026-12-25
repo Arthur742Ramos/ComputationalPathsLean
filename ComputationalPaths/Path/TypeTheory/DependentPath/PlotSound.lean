@@ -638,6 +638,7 @@ theorem sound (hM : M.Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hTA : ¬ 
   | unpack h => exact absurd h hU
   | unpackPack h => exact absurd h hU
   | packUnpack h => exact absurd h hU
+  | codeTriangle h => exact absurd h hU
   | ua h => exact absurd h hU
   | uaBeta h => exact absurd h hU
   | isSet h => exact absurd h hs

@@ -120,6 +120,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Univalence
 import ComputationalPaths.Path.TypeTheory.DependentPath.Universe
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseModel
+import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseTriangle
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueInduction
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRelations
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleCones
