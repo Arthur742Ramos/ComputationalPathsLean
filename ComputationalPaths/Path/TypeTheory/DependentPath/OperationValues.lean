@@ -62,11 +62,8 @@ theorem Code.Rt.path_link {T : Code c} {a b q : Tm S} {x y z : Value c}
 theorem Value.link_res (x : Value c) (ρ : Map c' c) : (x.res ρ).link = x.link.res ρ.sq := by
   have h : ∀ x : Value c, (x.res ρ).res c'.pr = (x.res c.pr).res ρ.sq := fun x => by
     rw [Value.res_res, Value.res_res, Stage.pr_comp]
-  cases x with
-  | path z => rfl
-  | star => rfl
-  | dots D => exact h (.dots D)
-  | pair x y => exact h (.pair x y)
+  obtain ⟨s, x⟩ := x
+  cases s <;> first | rfl | exact h ⟨_, x⟩
 
 section Induction
 
@@ -123,7 +120,7 @@ theorem jVal_spec : IsInduction D d x b q z (jVal D d x b q z) ∧
 theorem jVal_res (ρ : Map c' c) :
     jVal (D.res ρ) (d.subst ρ.sub) (x.res ρ) (b.subst ρ.sub) (q.subst ρ.sub) (z.res ρ.sq) =
       (jVal D d x b q z).res ρ :=
-  jVal_eq (hD.res ρ) (y := y.res ρ) ((hD.id_good hq).res_right hq ρ)
+  jVal_eq (hD.res ρ) (y := y.res ρ) (z := z.res ρ.sq) ((hD.id_good hq).res_right hq ρ)
     ((jVal_spec hD hq hx).1.res hD hq ρ)
 
 end Path

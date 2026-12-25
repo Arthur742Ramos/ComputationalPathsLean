@@ -185,7 +185,7 @@ variable {c c' : Stage S}
 noncomputable def onBase {c₁ : Stage S}
     (F : ∀ b : PointOf c.world .base, Net b c.corners → Value c₁) :
     Value c → Value c₁
-  | dots D => F D.pt D.net
+  | ⟨.dots, D⟩ => F D.down.pt D.down.net
   | _ => .star
 
 open Classical in

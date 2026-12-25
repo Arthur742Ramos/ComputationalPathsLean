@@ -6,16 +6,17 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 import ComputationalPaths.Path.TypeTheory.DependentPath.Codes
 
 /-!
-# Values from their parts
+# Right values and corners
 
-Raw values are determined by smaller parts, and they can be put together from them.
+What has to be proved for the right values of every good code.
 
-* `Stage.part i`: the map of stages that keeps the world and restricts the corners along `i`.
-* `Value.cover_ext`, `Value.glue`: values over the two parts of a cover of the corners.
-* `Value.box_ext`: a value over a square is determined by three sides.
-* `Value.lift_ext`: over `Δ.path a`, a value is determined by its end and by its restrictions to
-  single corners.
-* `StdExt x y`: `y` extends `x` from one side to both, and all data in it are constant.
+* `Below S n`: the statements, for all codes with fewer than `n` type formers.  The code of the
+  second component of a pair is not a part of the code of the pair, and it depends on the value of
+  the first component.  So the proof is by induction on the number of type formers (`Exp.rank`).
+* `Code.Nice`: a code for which the statements hold.  At the end these are all good codes.
+
+The consequences for covers, squares and moved values are in `CodeCovers.lean`, and the proof for
+all good codes is in `CodeLemmas.lean`.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -28,285 +29,296 @@ universe u
 
 variable {X : TwoComplex.{u}} {S : Families.{u} X.graph} {c c' : Stage S}
 
-/-! ## Restriction to some corners -/
+theorem lift_var : lift (S := S) .var = .var := by
+  funext i; cases i <;> rfl
 
-namespace Stage
+/-! ## Lifts and moved values -/
 
-/-- The same world with other corners. -/
-abbrev on (c : Stage S) (K : Type) [Nonempty K] : Stage S := ⟨c.world, K, inferInstance⟩
+/-- `Y` is a lift of the value `x` of `u[b, p]` to a value of `u` over `Δ.path a`, for the code
+`T`, and `κ` goes from the end of `Y` to `x`, for the code `Q`. -/
+abbrev IsLift {A : Ty S} {a b p : Tm S} (h : c.world.Has a A) (hp : c.world.Has p (.id A a b))
+    (T : Code (c.path h)) (Q : Code c.sq) (u : Tm S) (x : Value c) (Y : Value (c.path h))
+    (κ : Value c.sq) : Prop := Rel.Lift h hp T.rel Q.rel u x Y κ
 
-/-- Restrict the corners along `i`. -/
-def part {K : Type} [Nonempty K] (c : Stage S) (i : K → c.corners) : Map (c.on K) c := ⟨.id _, i⟩
+section
 
-variable {K L : Type} [Nonempty K] [Nonempty L]
+variable {A : Ty S} {a b p u : Tm S} {h : c.world.Has a A} {hp : c.world.Has p (.id A a b)}
+  {T : Code (c.path h)} {Q : Code c.sq} {x : Value c} {Y : Value (c.path h)} {κ : Value c.sq}
 
-theorem part_sq (i : K → c.corners) : (c.part i).sq = c.sq.part (Prod.map i _root_.id) := rfl
+theorem IsLift.rt (H : IsLift h hp T Q u x Y κ) : T.Rt _ (.id _) u Y := H.right
 
-theorem part_part (i : K → c.corners) (j : L → K) :
-    (c.part i).comp ((c.on K).part j) = c.part (i ∘ j) := rfl
+theorem IsLift.link (H : IsLift h hp T Q u x Y κ) : Q.Rt _ (.id _) (u.subst (inst₂ b p)) κ := H.cyl
 
-theorem part_comp (i : K → c.corners) (ρ : Map c' c) (j : L → c'.corners) (k : L → K)
-    (h : i ∘ k = ρ.fn ∘ j) :
-    (c.part i).comp (⟨ρ.map, k⟩ : Map (c'.on L) (c.on K)) = ρ.comp (c'.part j) :=
-  Map.ext (World.Hom.comp_id _).symm h
+end
 
-theorem side_eq (e : Bool) : c.side e = c.sq.part fun k => (k, e) := rfl
+namespace Code
 
-theorem pr_eq : c.pr = c.part Prod.fst := rfl
+variable {A : Ty S} {a b p u : Tm S}
 
-end Stage
+/-- The code `T` at the end `(b, p)` of the path, with two copies of each corner. -/
+noncomputable abbrev atEnd {h : c.world.Has a A} (T : Code (c.path h))
+    (hp : c.world.Has p (.id A a b)) : Code c.sq := T.res ((c.at h hp).comp c.pr)
 
-namespace Value
+theorem Good.res_right {T : Code c} (hT : T.Good) {t : Tm S} {x : Value c}
+    (hx : T.Rt c (.id c) t x) (ρ : Map c' c) :
+    (T.res ρ).Rt c' (.id c') (t.subst ρ.sub) (x.res ρ) := by
+  rw [rt_res_id]; exact hT.mono hx ρ
 
-theorem res_dots_part {K : Type} [Nonempty K] (i : K → c.corners)
-    (D : Dots c.world c.corners) :
-    (dots D).res (c.part i) = (dots (D.along i) : Value (c.on K)) :=
-  congrArg (fun D : Dots c.world c.corners => (dots (Dots.along i D) : Value (c.on K))) D.res_id
+theorem Good.res_var {T : Code c} (hT : T.Good) {t : Tm S} {x : Value c}
+    (hx : T.Rt c (.id c) t x) {ρ : Map c' c} (h : ρ.sub = .var) :
+    (T.res ρ).Rt c' (.id c') t (x.res ρ) := by
+  have := hT.res_right hx ρ
+  rwa [h, Exp.subst_var] at this
 
-/-! ## Covers -/
+theorem Rt.has_var {T : Code c} {t : Tm S} {ρ : Map c' c} {x : Value c'}
+    (h : (T.res ρ).Rt c' (.id c') t x) (e : ρ.sub = .var) : c'.world.Has t T.ty := by
+  have := h.has
+  rwa [ty_res, e, Exp.subst_var, Map.subst_id] at this
 
-/-- **A value over a cover is determined by its two parts.** -/
-theorem cover_ext (x : Value c) : ∀ {U U' W : Type} [Nonempty U] [Nonempty U']
-    {i : U → c.corners} {j : U' → c.corners} {a : W → U} {b : W → U'}, CornerCover i j a b →
-    ∀ {y : Value c}, x.res (c.part i) = y.res (c.part i) → x.res (c.part j) = y.res (c.part j) →
-      x = y := by
-  induction x with
-  | star => intro U U' W _ _ i j a b _ y h _; cases y <;> first | rfl | cases h
-  | dots D =>
-      intro U U' W _ _ i j a b C y h h'
-      cases y with
-      | dots D' =>
-          rw [res_dots_part, res_dots_part] at h h'
-          exact congrArg dots (C.dots_ext (Value.dots.inj h) (Value.dots.inj h'))
-      | _ => cases h
-  | pair x x' ih ih' =>
-      intro U U' W _ _ i j a b C y h h'
-      cases y with
-      | pair y y' =>
-          exact congrArg₂ pair (ih C (Value.pair.inj h).1 (Value.pair.inj h').1)
-            (ih' C (Value.pair.inj h).2 (Value.pair.inj h').2)
-      | _ => cases h
-  | path z ih =>
-      intro U U' W _ _ i j a b C y h h'
-      cases y with
-      | path y => exact congrArg path (ih (C.prod Bool) (Value.path.inj h) (Value.path.inj h'))
-      | _ => cases h
+theorem Rt.has_id {T : Code c} {t : Tm S} {x : Value c} (h : T.Rt c (.id c) t x) :
+    c.world.Has t T.ty := by
+  have := h.has
+  rwa [Map.subst_id] at this
 
-private theorem glue_aux (x : Value c) : ∀ {K U' W : Type} [Nonempty K] [Nonempty U'] [Nonempty W]
-    {i : c.corners → K} {j : U' → K} {a : W → c.corners} {b : W → U'}, CornerCover i j a b →
-    ∀ {y : Value (c.on U')}, x.res (c.part a) = y.res ((c.on U').part b) →
-      ∃ z : Value (c.on K), z.res ((c.on K).part i) = x ∧ z.res ((c.on K).part j) = y := by
-  induction x with
-  | star => intro K U' W _ _ _ i j a b _ y h; cases y <;> first | exact ⟨star, rfl, rfl⟩ | cases h
-  | dots D =>
-      intro K U' W _ _ _ i j a b C y h
-      cases y with
-      | dots D' =>
-          rw [res_dots_part, res_dots_part] at h
-          obtain ⟨E, e, e'⟩ := Dots.glue C D D' (Value.dots.inj h)
-          refine ⟨dots E, ?_, ?_⟩
-          · rw [res_dots_part, e]
-          · rw [res_dots_part, e']
-      | _ => cases h
-  | pair x x' ih ih' =>
-      intro K U' W _ _ _ i j a b C y h
-      cases y with
-      | pair y y' =>
-          obtain ⟨z, e₁, e₂⟩ := ih C (Value.pair.inj h).1
-          obtain ⟨z', e₁', e₂'⟩ := ih' C (Value.pair.inj h).2
-          exact ⟨pair z z', congrArg₂ pair e₁ e₁', congrArg₂ pair e₂ e₂'⟩
-      | _ => cases h
-  | path z ih =>
-      intro K U' W _ _ _ i j a b C y h
-      cases y with
-      | path y =>
-          obtain ⟨z, e₁, e₂⟩ := ih (C.prod Bool) (Value.path.inj h)
-          exact ⟨path z, congrArg path e₁, congrArg path e₂⟩
-      | _ => cases h
+theorem Rt.cast {T T' : Code c} {t : Tm S} {x : Value c} (h : T'.Rt c (.id c) t x)
+    (e : T = T') : T.Rt c (.id c) t x := e ▸ h
 
-/-- **Values over the two parts of a cover come from a value if they agree on the common part.** -/
-theorem glue {U U' W : Type} [Nonempty U] [Nonempty U'] [Nonempty W] {i : U → c.corners}
-    {j : U' → c.corners} {a : W → U} {b : W → U'} (C : CornerCover i j a b) {x : Value (c.on U)}
-    {y : Value (c.on U')} (h : x.res ((c.on U).part a) = y.res ((c.on U').part b)) :
-    ∃ z : Value c, z.res (c.part i) = x ∧ z.res (c.part j) = y := glue_aux x C h
+theorem Rt.cast' {T T' : Code c} {t : Tm S} {x x' : Value c} (h : T'.Rt c (.id c) t x)
+    (e' : x' = x) (e : T = T') : T.Rt c (.id c) t x' := e ▸ e' ▸ h
 
-end Value
+theorem res_pr_at (h : c.world.Has a A) (hp : c.world.Has p (.id A a b)) (T : Code (c.path h)) :
+    (T.res (c.path h).pr).res (Stage.at c.sq h hp) = T.res ((c.at h hp).comp c.pr) :=
+  (res_res T _ _).trans (congrArg T.res (Map.ext (World.Hom.comp_id _).symm rfl))
 
-/-! ## Squares -/
+theorem back_at (T : Code c) (h : c.world.Has a A) (hp : c.world.Has p (.id A a b)) :
+    (T.res (c.back h)).res (c.at h hp) = T := by
+  rw [res_res, Stage.back_at, res_id]
 
-/-- Three corners of a square: all but the start of the second side. -/
-inductive Three | mid | «end» | far
+theorem pr_side (T : Code c) (e : Bool) : (T.res c.pr).res (c.side e) = T := by
+  rw [res_res, Stage.pr_side, res_id]
 
-instance : Nonempty Three := ⟨.mid⟩
+/-- The code at the end `(b, p)` is the code between the two sides there, at each side. -/
+theorem atEnd_side {h : c.world.Has a A} (T : Code (c.path h)) (hp : c.world.Has p (.id A a b))
+    (e : Bool) : (T.atEnd hp).res (c.side e) = T.res (c.at h hp) := by
+  rw [atEnd, res_res, Map.assoc, Stage.pr_side, Map.comp_id]
 
-namespace Three
+theorem atEnd_res {h : c.world.Has a A} (T : Code (c.path h)) (hp : c.world.Has p (.id A a b))
+    (ρ : Map c' c) : (T.atEnd hp).res ρ.sq = (T.res (Stage.over h ρ)).atEnd (hp.sub' ρ.map) := by
+  rw [atEnd, atEnd, res_res, res_res, Map.assoc, Stage.pr_comp, ← Map.assoc, ← Map.assoc,
+    Stage.over_at]
 
-/-- The first side of the square, at one end `e` of the first direction. -/
-def one : Bool → Three
-  | false => .mid
-  | true => .end
+theorem atEnd_back (T : Code c) (h : c.world.Has a A) (hp : c.world.Has p (.id A a b)) :
+    (T.res (c.back h)).atEnd hp = T.res c.pr := by
+  rw [atEnd, ← res_res, back_at]
 
-/-- The side at the end of the second direction. -/
-def two (e : Bool) (x : Bool) : Three := if x = e then .end else .far
+/-- Moved values, in terms of lifts. -/
+theorem mv_iff {T : Code c} {q : Tm S} {x y : Value c} : T.Mv a b q x y ↔
+    ∃ (h : c.world.Has a T.ty) (hq : c.world.Has q (.id T.ty a b)) (Y : Value (c.path h))
+      (κ : Value c.sq), IsLift h (.refl h.regular.2 h) (T.res (c.back h)) (T.res c.pr) (.var 1) x Y
+        κ ∧
+        Y.res (c.at h hq) = y := by
+  simp only [Mv, Rel.Mv, IsLift, rel_res]
 
-/-- Where the three corners are. -/
-def at₂ (e : Bool) : Three → Bool × Bool
-  | .mid => (e, false)
-  | .end => (e, true)
-  | .far => (!e, true)
+/-- The right values of a path. -/
+theorem right_id {A : Code c} {a b q : Tm S} {x y z : Value c} :
+    (Code.id A a b x y).Rt c (.id c) q z ↔ c.world.Has q (.id A.ty a b) ∧ ∃ z', z = .path z' ∧
+      (A.res c.pr).Rt c.sq (.id _) b z' ∧ z'.res (c.side true) = y ∧
+        A.Mv a b q x (z'.res (c.side false)) := by
+  simp only [Rt, rel_res]
+  simp only [Rel.res, rel, Map.comp_id, Map.subst_id, Value.res_id]
+  rfl
 
-end Three
+/-- The right values of a pair. -/
+theorem right_sig {A : Code c} {B₀ : Ty S} {B} {t : Tm S} {x : Value c} :
+    (Code.sig A B₀ B).Rt c (.id c) t x ↔ c.world.Has t (.sig A.ty B₀) ∧ ∃ y z, x = .pair y z ∧
+      A.Rt c (.id c) (.fst t) y ∧ (B c (.id c) (.fst t) y).Rt c (.id c) (.snd t) z := by
+  have hl : lift (Map.id c).sub = (.var : Nat → Tm S) := by funext i; cases i <;> rfl
+  simp only [Rt, rel, Map.subst_id, hl, Exp.subst_var]
 
-section Squares
+/-- The right values of a function. -/
+theorem right_pi {A : Code c} {B₀ : Ty S} {B} {f : Tm S} {x : Value c} :
+    (Code.pi A B₀ B).Rt c (.id c) f x ↔ IsFn A.rel (fun c' ρ a v => (B c' ρ a v).rel)
+      (.pi A.ty B₀) A.ty.valShape B₀.valShape f x := by
+  have hl : lift (Map.id c).sub = (.var : Nat → Tm S) := by funext i; cases i <;> rfl
+  simp only [Rt, rel, Map.subst_id, hl, Exp.subst_var]; rfl
 
-variable {K : Type} [Nonempty K]
+/-- The code of the second component, after restriction. -/
+theorem Good.snd_res {A : Code c} {B₀ : Ty S} {B} (h : (Code.sig A B₀ B).Good) {t : Tm S}
+    {x : Value c} (hx : A.Rt c (.id c) t x) (ρ : Map c' c) :
+    B c' (ρ.comp (.id c')) (t.subst ρ.sub) (x.res ρ) = (B c (.id c) t x).res ρ := by
+  rw [Map.comp_id]; exact (h.2 _ _ _ _ hx).2.2 _ ρ
 
-/-- Two sides of a square cover three of its corners. -/
-theorem cover_three (e : Bool) : CornerCover (Prod.map (_root_.id : K → K) Three.one)
-    (Prod.map _root_.id (Three.two e)) (fun k => (k, true)) (fun k => (k, e)) where
-  nonempty := inferInstance
-  comm k := by simp [Three.one, Three.two]
-  pull := by
-    rintro ⟨k, x⟩ ⟨l, y⟩ h
-    obtain ⟨rfl, h⟩ := Prod.ext_iff.1 h
-    refine ⟨k, ?_⟩
-    cases x <;> cases y <;> cases e <;> simp_all [Three.one, Three.two]
-  inj := by
-    rintro ⟨k, x⟩ ⟨l, y⟩ h
-    obtain ⟨rfl, h⟩ := Prod.ext_iff.1 h
-    cases x <;> cases y <;> simp_all [Three.one]
-  inj' := by
-    rintro ⟨k, x⟩ ⟨l, y⟩ h
-    obtain ⟨rfl, h⟩ := Prod.ext_iff.1 h
-    cases x <;> cases y <;> cases e <;> simp_all [Three.two]
-  cover := by
-    rintro ⟨k, x⟩
-    cases x
-    · exact .inl ⟨(k, false), rfl⟩
-    · exact .inl ⟨(k, true), rfl⟩
-    · exact .inr ⟨(k, !e), by cases e <;> rfl⟩
+/-- The right values of a pair, for a restricted code. -/
+theorem right_sig_res {A : Code c} {B₀ : Ty S} {B} (ρ : Map c' c) {t : Tm S} {x : Value c'} :
+    ((Code.sig A B₀ B).res ρ).Rt c' (.id c') t x ↔
+      c'.world.Has t ((Exp.sig A.ty B₀).subst ρ.sub) ∧ ∃ y z, x = .pair y z ∧
+        (A.res ρ).Rt c' (.id c') (.fst t) y ∧ (B c' ρ (.fst t) y).Rt c' (.id c') (.snd t) z := by
+  rw [Code.res, right_sig, ty_res]; simp only [Map.comp_id]; rfl
 
-/-- Three corners and the last side cover a square. -/
-theorem cover_square (e : Bool) : CornerCover (K := (K × Bool) × Bool)
-    (fun x : K × Three => ((x.1, (Three.at₂ e x.2).1), (Three.at₂ e x.2).2))
-    (fun x : K × Bool => (x, false)) (fun k => (k, Three.mid)) (fun k => (k, e)) where
-  nonempty := inferInstance
-  comm k := rfl
-  pull := by
-    rintro ⟨k, x⟩ ⟨l, y⟩ h
-    simp only [Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, h⟩, h'⟩ := h
-    refine ⟨k, ?_⟩
-    cases x <;> cases y <;> cases e <;> simp_all [Three.at₂]
-  inj := by
-    rintro ⟨k, x⟩ ⟨l, y⟩ h
-    simp only [Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, h⟩, h'⟩ := h
-    cases x <;> cases y <;> cases e <;> simp_all [Three.at₂]
-  inj' := by rintro x y h; exact congrArg Prod.fst h
-  cover := by
-    rintro ⟨⟨k, x⟩, y⟩
-    cases y
-    · exact .inr ⟨(k, x), rfl⟩
-    · by_cases h : x = e
-      · exact .inl ⟨(k, .end), by simp [Three.at₂, h]⟩
-      · exact .inl ⟨(k, .far), by cases x <;> cases e <;> simp_all [Three.at₂]⟩
+theorem Mv.res {T : Code c} (hT : T.Good) {q : Tm S} {x y : Value c} (H : T.Mv a b q x y)
+    (ρ : Map c' c) : (T.res ρ).Mv (a.subst ρ.sub) (b.subst ρ.sub) (q.subst ρ.sub) (x.res ρ)
+      (y.res ρ) := by
+  have := Rel.Mv.res hT.stable H ρ
+  rwa [← rel_res, ← ty_res] at this
 
-end Squares
+end Code
 
-/-- The side of a square at the end `e` of the first direction. -/
-def Stage.first (c : Stage S) (e : Bool) : Map c.sq c.sq.sq := (c.side e).sq
+theorem IsLift.res {A : Ty S} {a b p u : Tm S} {h : c.world.Has a A}
+    {hp : c.world.Has p (.id A a b)}
+    {T : Code (c.path h)} {Q : Code c.sq} {x : Value c} {Y : Value (c.path h)} {κ : Value c.sq}
+    (hT : T.Good) (hQ : Q.Good) (H : IsLift h hp T Q u x Y κ) (ρ : Map c' c) :
+    IsLift (h.sub ρ.map) (hp.sub' ρ.map) (T.res (Stage.over h ρ)) (Q.res ρ.sq)
+      (u.subst (lift (lift ρ.sub))) (x.res ρ) (Y.res (Stage.over h ρ)) (κ.res ρ.sq) := by
+  rw [IsLift, Code.rel_res, Code.rel_res]; exact Rel.Lift.res hT.stable hQ.stable H ρ
 
-/-- Three corners of a square. -/
-def Stage.corner (c : Stage S) (e : Bool) : Map (c.on (c.corners × Three)) c.sq.sq :=
-  ⟨.id _, fun x => ((x.1, (Three.at₂ e x.2).1), (Three.at₂ e x.2).2)⟩
+/-! ## The size and the shape of a code -/
 
-theorem Stage.corner_one (c : Stage S) (e : Bool) : (c.corner e).comp
-    ((c.on (c.corners × Three)).part (Prod.map _root_.id Three.one)) = c.first e := by
-  refine Map.ext rfl (funext ?_)
-  rintro ⟨k, _ | _⟩ <;> rfl
+/-- The number of type formers in a type, without those in its terms. -/
+def Exp.rank : {k : Kind} → Exp S k → Nat
+  | _, .sig A B => A.rank + B.rank + 1
+  | _, .pi A B => A.rank + B.rank + 1
+  | _, .id A _ _ => A.rank + 1
+  | _, _ => 0
 
-theorem Stage.corner_two (c : Stage S) (e : Bool) : (c.corner e).comp
-    ((c.on (c.corners × Three)).part (Prod.map _root_.id (Three.two e))) = c.sq.side true := by
-  refine Map.ext rfl (funext ?_)
-  rintro ⟨k, x⟩
-  cases x <;> cases e <;> rfl
+theorem Exp.rank_subst {k : Kind} (t : Exp S k) : ∀ σ : Nat → Tm S, (t.subst σ).rank = t.rank := by
+  induction t <;> intro σ <;> simp_all only [Exp.subst, Exp.rank]
 
-namespace Value
+theorem Code.rank_res (T : Code c) (ρ : Map c' c) : (T.res ρ).ty.rank = T.ty.rank := by
+  rw [ty_res, Exp.rank_subst]
 
-/-- **A value over a square is determined by three sides.** -/
-theorem box_ext {x y : Value c.sq.sq} (e : Bool) (h : x.res (c.first e) = y.res (c.first e))
-    (h₀ : x.res (c.sq.side false) = y.res (c.sq.side false))
-    (h₁ : x.res (c.sq.side true) = y.res (c.sq.side true)) : x = y := by
-  refine cover_ext x (cover_square e) ?_ h₀
-  refine cover_ext _ (cover_three (K := c.corners) e) ?_ ?_
-  · have := c.corner_one e
-    rw [res_res, res_res]; exact (congrArg x.res this).trans (h.trans (congrArg y.res this).symm)
-  · have := c.corner_two e
-    rw [res_res, res_res]; exact (congrArg x.res this).trans (h₁.trans (congrArg y.res this).symm)
+/-- A right value has the shape of the type. -/
+theorem Code.Good.shape {T : Code c} (hT : T.Good) : ∀ {c' : Stage S} {ρ : Map c' c} {t : Tm S}
+    {x : Value c'}, T.Rt c' ρ t x → x.shape = T.ty.valShape := by
+  induction T with
+  | base => rintro c' ρ t _ ⟨D, rfl, -⟩; rfl
+  | fam F a => rintro c' ρ t _ ⟨-, rfl⟩; rfl
+  | sig A B₀ B ih ih' =>
+      rintro c' ρ t _ ⟨-, y, z, rfl, hy, hz⟩
+      obtain ⟨g, e, -⟩ := hT.2 _ _ _ _ hy
+      have := ih' _ _ _ _ g hz
+      rw [e, Exp.valShape_subst] at this
+      exact congrArg₂ ValShape.pair (ih hT.1 hy) this
+  | pi A B₀ B => intro c' ρ t x h; exact IsFn.shape h
+  | id A a b x y ih => rintro c' ρ t _ ⟨-, z, rfl, hz, -⟩; exact congrArg ValShape.path (ih hT.1 hz)
 
-/-! ## Lifts along a path -/
+/-! ## The statements -/
+
+namespace Code
+
+/-- Over two copies of the corners, a right value is determined by one side and by the two copies of
+each single corner. -/
+def CombExt (T : Code c.sq) : Prop := ∀ {t : Tm S} {x y : Value c.sq}, T.Rt _ (.id _) t x →
+  T.Rt _ (.id _) t y → x.res (c.side false) = y.res (c.side false) →
+    (∀ k, x.res (c.tooth k) = y.res (c.tooth k)) → x = y
+
+/-- Such data come from a right value. -/
+def Comb (T : Code c.sq) : Prop := ∀ {t : Tm S} {x : Value c} {E : c.corners → Value (c.on Bool)},
+  (T.res (c.side false)).Rt _ (.id _) t x → (∀ k, (T.res (c.tooth k)).Rt _ (.id _) t (E k)) →
+    (∀ k, (E k).res (c.tip false) = x.res (c.dot k)) →
+      ∃ y, T.Rt _ (.id _) t y ∧ y.res (c.side false) = x ∧ ∀ k, y.res (c.tooth k) = E k
+
+/-- A right value on one side of a code over two copies of the corners extends to both, by constant
+data. -/
+def Ext (T : Code c.sq) : Prop := ∀ (e : Bool) {t : Tm S} {x : Value c},
+  (T.res (c.side e)).Rt c (.id c) t x → ∃ y, T.Rt _ (.id _) t y ∧ y.res (c.side e) = x ∧ y.Flat
+
+/-- Such an extension is unique. -/
+def ExtUnique (T : Code c.sq) : Prop := ∀ (e : Bool) {t : Tm S} {x y : Value c.sq},
+  T.Rt _ (.id _) t x → T.Rt _ (.id _) t y → x.Flat → y.Flat → x.res (c.side e) = y.res (c.side e) →
+    x = y
 
 section Path
 
 variable {A : Ty S} {a b p : Tm S}
 
-/-- A value is determined by its restriction along a map that loses nothing, and by its restrictions
-to single corners. -/
-theorem ext_equiv {c₁ : Stage S} (x : Value c₁) : ∀ {c : Stage S} (ρ : Map c c₁),
-    ρ.map.IsEquiv → Function.Surjective ρ.fn → ∀ {y : Value c₁}, x.res ρ = y.res ρ →
-      (∀ k, x.res (c₁.part fun _ : Unit => k) = y.res (c₁.part fun _ => k)) → x = y := by
-  induction x with
-  | star => intro c ρ _ _ y h _; cases y <;> first | rfl | cases h
-  | dots D =>
-      intro c ρ H s y h h'
-      cases y with
-      | dots D' =>
-          have h := Value.dots.inj h
-          refine congrArg dots (Dots.lift_unique H ?_ fun k => ?_)
-          · refine Dots.ext_surj s h
-          · have := h' k
-            rw [res_dots_part, res_dots_part] at this
-            exact Value.dots.inj this
-      | _ => cases h
-  | pair x x' ih ih' =>
-      intro c ρ H s y h h'
-      cases y with
-      | pair y y' =>
-          exact congrArg₂ pair (ih ρ H s (Value.pair.inj h).1 fun k => (Value.pair.inj (h' k)).1)
-            (ih' ρ H s (Value.pair.inj h).2 fun k => (Value.pair.inj (h' k)).2)
-      | _ => cases h
-  | path z ih =>
-      intro c ρ H s y h h'
-      cases y with
-      | path y =>
-          refine congrArg path (ih ρ.sq H (s.prodMap Function.surjective_id) (Value.path.inj h) ?_)
-          rintro ⟨k, e⟩
-          have := congrArg (fun x => x.res ((Stage.on _ Unit).side e)) (Value.path.inj (h' k))
-          simp only [res_res] at this
-          exact this
-      | _ => cases h
+/-- Over `Δ.path a`, a right value is determined by its restrictions to one end and to single
+corners. -/
+def PathExt (h : c.world.Has a A) (hp : c.world.Has p (.id A a b)) (T : Code (c.path h)) : Prop :=
+  ∀ {u : Tm S} {x y : Value (c.path h)}, T.Rt _ (.id _) u x → T.Rt _ (.id _) u y →
+    x.res (c.at h hp) = y.res (c.at h hp) →
+      (∀ k, x.res ((c.path h).dot k) = y.res ((c.path h).dot k)) → x = y
 
-/-- **Over `Δ.path a`, a value is determined by its end and its restrictions to single corners.** -/
-theorem lift_ext (h : c.world.Has a A) (hp : c.world.Has p (.id A a b)) {x y : Value (c.path h)}
-    (H : x.res (c.at h hp) = y.res (c.at h hp))
-    (H' : ∀ k, x.res ((c.path h).part fun _ : Unit => k) = y.res ((c.path h).part fun _ => k)) :
-    x = y :=
-  ext_equiv x (c.at h hp) (.at h hp) Function.surjective_id H H'
+/-- A value of the end of a path lifts if it lifts at each corner. -/
+def Full (h : c.world.Has a A) (hp : c.world.Has p (.id A a b)) (T : Code (c.path h)) : Prop :=
+  ∀ {u : Tm S} {x : Value c} {L : c.corners → Value ((c.path h).on Unit)},
+    (T.res (c.at h hp)).Rt c (.id c) (u.subst (inst₂ b p)) x →
+    (∀ k, (T.res ((c.path h).dot k)).Rt _ (.id _) u (L k)) →
+    (∀ k, (L k).res ((c.on Unit).at h hp) = x.res (c.dot k)) →
+      ∃ Y, T.Rt _ (.id _) u Y ∧ Y.res (c.at h hp) = x ∧ ∀ k, Y.res ((c.path h).dot k) = L k
+
+/-- A value of the end of a path lifts. -/
+def Lift (h : c.world.Has a A) (hp : c.world.Has p (.id A a b)) (T : Code (c.path h)) : Prop :=
+  ∀ {u : Tm S} {x : Value c}, (c.path h).world.Has u T.ty →
+    (T.res (c.at h hp)).Rt c (.id c) (u.subst (inst₂ b p)) x →
+      ∃ Y κ, IsLift h hp T (T.atEnd hp) u x Y κ
+
+/-- There is at most one lift. -/
+def Unique (h : c.world.Has a A) (hp : c.world.Has p (.id A a b)) (T : Code (c.path h)) : Prop :=
+  ∀ {u : Tm S} {x : Value c} {Y Y' : Value (c.path h)} {κ κ' : Value c.sq},
+    IsLift h hp T (T.atEnd hp) u x Y κ → IsLift h hp T (T.atEnd hp) u x Y' κ' → Y = Y' ∧ κ = κ'
 
 end Path
 
-end Value
+end Code
 
-/-! ## Extensions -/
+/-- The statements, for all good codes of rank below `n`. -/
+structure Below (S : Families.{u} X.graph) (n : Nat) : Prop where
+  comb_ext : ∀ {c : Stage S} {T : Code c.sq}, T.Good → T.ty.rank < n → T.CombExt
+  comb : ∀ {c : Stage S} {T : Code c.sq}, T.Good → T.ty.rank < n → T.Comb
+  ext : ∀ {c : Stage S} {T : Code c.sq}, T.Good → T.ty.rank < n → T.Ext
+  ext_unique : ∀ {c : Stage S} {T : Code c.sq}, T.Good → T.ty.rank < n → T.ExtUnique
+  path_ext : ∀ {c : Stage S} {A : Ty S} {a b p : Tm S} (h : c.world.Has a A)
+    (hp : c.world.Has p (.id A a b)) {T : Code (c.path h)}, T.Good → T.ty.rank < n → T.PathExt h hp
+  full : ∀ {c : Stage S} {A : Ty S} {a b p : Tm S} (h : c.world.Has a A)
+    (hp : c.world.Has p (.id A a b)) {T : Code (c.path h)}, T.Good → T.ty.rank < n → T.Full h hp
+  lift : ∀ {c : Stage S} {A : Ty S} {a b p : Tm S} (h : c.world.Has a A)
+    (hp : c.world.Has p (.id A a b)) {T : Code (c.path h)}, T.Good → T.ty.rank < n → T.Lift h hp
+  unique : ∀ {c : Stage S} {A : Ty S} {a b p : Tm S} (h : c.world.Has a A)
+    (hp : c.world.Has p (.id A a b)) {T : Code (c.path h)}, T.Good → T.ty.rank < n → T.Unique h hp
 
-/-- `y` extends `x` from one side to both, and its data are constant.  For values of paths there is
-no condition, because they have only one extension. -/
-inductive StdExt : Value c → Value c.sq → Prop
-  | star : StdExt .star .star
-  | path (z : Value c.sq) (z' : Value c.sq.sq) : StdExt (.path z) (.path z')
-  | dots (D : Dots c.world c.corners) : StdExt (.dots D) (.dots (D.along Prod.fst))
-  | pair {x y : Value c} {x' y' : Value c.sq} (H : StdExt x x') (H' : StdExt y y') :
-      StdExt (.pair x y) (.pair x' y')
+/-- A good code for which the statements hold, and also for all smaller codes. -/
+def Code.Nice (T : Code c) : Prop := T.Good ∧ ∃ n, Below S n ∧ T.ty.rank < n
+
+namespace Code.Nice
+
+theorem good {T : Code c} (hT : T.Nice) : T.Good := hT.1
+
+theorem res {T : Code c} (hT : T.Nice) (ρ : Map c' c) : (T.res ρ).Nice := by
+  obtain ⟨g, n, N, h⟩ := hT; exact ⟨g.res ρ, n, N, by rwa [rank_res]⟩
+
+theorem comb_ext {T : Code c.sq} (hT : T.Nice) : T.CombExt := by
+  obtain ⟨g, n, N, h⟩ := hT; exact N.comb_ext g h
+
+theorem comb {T : Code c.sq} (hT : T.Nice) : T.Comb := by
+  obtain ⟨g, n, N, h⟩ := hT; exact N.comb g h
+
+/-- **A right value on one side extends to both sides.** -/
+theorem ext {T : Code c.sq} (hT : T.Nice) : T.Ext := by
+  obtain ⟨g, n, N, h⟩ := hT; exact N.ext g h
+
+/-- **The extension is unique.** -/
+theorem ext_unique {T : Code c.sq} (hT : T.Nice) : T.ExtUnique := by
+  obtain ⟨g, n, N, h⟩ := hT; exact N.ext_unique g h
+
+section Path
+
+variable {A : Ty S} {a b p : Tm S} (h : c.world.Has a A) (hp : c.world.Has p (.id A a b))
+  {T : Code (c.path h)} (hT : T.Nice)
+include hT
+
+theorem path_ext : T.PathExt h hp := by obtain ⟨g, n, N, r⟩ := hT; exact N.path_ext h hp g r
+
+/-- **A right value at the end of a path lifts, with given lifts at single corners.** -/
+theorem full : T.Full h hp := by obtain ⟨g, n, N, r⟩ := hT; exact N.full h hp g r
+
+/-- **A right value at the end of a path lifts to the path.** -/
+theorem lift : T.Lift h hp := by obtain ⟨g, n, N, r⟩ := hT; exact N.lift h hp g r
+
+/-- **The lift is unique.** -/
+theorem lift_unique : T.Unique h hp := by obtain ⟨g, n, N, r⟩ := hT; exact N.unique h hp g r
+
+end Path
+
+end Code.Nice
 
 end ComputationalPaths.DependentPath

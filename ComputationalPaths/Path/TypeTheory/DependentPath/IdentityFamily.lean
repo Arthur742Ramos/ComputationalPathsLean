@@ -52,7 +52,7 @@ theorem over_at (hD : D.Good) (K : IsIdFamily D T a₀ H u₀ P)
       (T.res c.pr).Rt _ (.id _) (H.subst (inst₂ b q)) r ∧
       T.Mv a₀ (H.subst (inst₂ b q)) (.J D.mot D.pt d b q) u₀ (r.res (c.side false)) ∧
       r.res (c.side true) = (P _ (c.back h) (.var 1) Y).res (c.at h hq) := by
-  have hW := (hD.over_good I.refl).res_right I.lift.right (c.at h hq)
+  have hW := (hD.over_good I.refl).res_right I.lift.rt (c.at h hq)
   rw [show (jOver D.mot D.pt d).subst (c.at h hq).sub = _ from jOver_inst₂ _ _ _ _ _] at hW
   rw [Family.over, K.fam (hD.at_over I.refl)] at hW
   have eT : (T.res (c.back h)).res (c.at h hq) = T := Code.back_at _ _ _
@@ -100,12 +100,12 @@ theorem «exists» (hD : D.Good) (K : IsIdFamily D T a₀ H u₀ P)
         P c.sq c.pr b z = p → IsInduction D d x b q z (.path v) := by
   obtain ⟨r, er, hr, M, E⟩ := K.over_at hD I hq
   obtain ⟨hj, v', ev, hv', e', M'⟩ := Code.right_id.1 hv
-  cases ev
+  obtain rfl := Value.path.inj ev
   have e₀ : r.res (c.side false) = v.res (c.side false) := K.good.mv_unique M M'
   have hu : (T.res c.pr).Rt _ (.id _) (H.subst (inst₂ b q)) ((v.res (c.side false)).res c.pr) :=
     (K.good.res c.pr).res_var hv' (ρ := (c.side false).comp c.pr) rfl |>.cast' (Value.res_res _ _ _)
       (by rw [Code.res_res]; rfl)
-  obtain ⟨Z, hZ, z₀, z₁⟩ := ((K.good.res c.pr).res c.sq.pr).box₂ false
+  obtain ⟨Z, hZ, z₀, z₁⟩ := ((K.good.res c.pr).res c.sq.pr).nice.box₂ false
     (w := (v.res (c.side false)).res c.pr) (z := fun i => bif i then v else r)
     (t := H.subst (inst₂ b q)) (hu.cast (Code.pr_side _ _)) (by
       rintro (_ | _)
@@ -126,7 +126,7 @@ theorem «exists» (hD : D.Good) (K : IsIdFamily D T a₀ H u₀ P)
         have := M'.res K.good c.pr
         simpa only [Stage.sub_pr, Exp.subst_var] using this
     · rw [er]; exact congrArg Value.path (z₁ false)
-    · rw [er]; exact .path _ _
+    · exact Value.Flat.path _
     · exact congrArg Value.path (z₁ true)
 
 /-- **The value of the path induction determines the link.** -/
@@ -142,15 +142,15 @@ theorem unique (hD : D.Good) (K : IsIdFamily D T a₀ H u₀ P) {z z' : Value c.
   have r₂ := E'.right
   rw [K.along hD hz] at r₁
   rw [K.along hD hz'] at r₂
-  obtain ⟨-, Z, rfl, -, a₁, m₁⟩ := Code.right_id.1 r₁
-  obtain ⟨-, Z', rfl, -, a₂, m₂⟩ := Code.right_id.1 r₂
+  obtain ⟨-, Z, rfl, k₁, a₁, m₁⟩ := Code.right_id.1 r₁
+  obtain ⟨-, Z', rfl, k₂, a₂, m₂⟩ := Code.right_id.1 r₂
   rw [← a₁, ← a₂]
   refine congrArg (Value.res · (c.sq.side true))
-    (Value.box_ext₂ false ((K.good.res c.pr).mv_unique m₁ m₂) ?_)
+    (((K.good.res c.pr).res c.sq.pr).nice.box_ext₂ false k₁ k₂
+      ((K.good.res c.pr).mv_unique m₁ m₂) ?_)
   rintro (_ | _)
-  · have := E.side.trans E'.side.symm
-    injection this
-  · injection ev.symm
+  · exact Value.path.inj (E.side.trans E'.side.symm)
+  · exact Value.path.inj ev.symm
 
 end IsIdFamily
 

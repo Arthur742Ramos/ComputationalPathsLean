@@ -4,7 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Homotopy.TwoComplex.PushPoint
-import ComputationalPaths.Path.TypeTheory.DependentPath.Links
+import ComputationalPaths.Path.TypeTheory.DependentPath.CodeLemmas
 
 /-!
 # Links between data of one point
@@ -198,13 +198,11 @@ theorem Link.value_side (l : Link N N') (e : Bool) :
 /-- Every link with the right sides is of this form. -/
 theorem exists_link_value {z : Value c.sq} (h : z.res (c.side false) = N.value)
     (h' : z.res (c.side true) = N'.value) : ∃ l : Link N N', z = l.value := by
-  cases z with
-  | dots E =>
-      obtain ⟨l, e⟩ := exists_link_of
-        (Value.dots.inj ((Value.res_dots_side (c := c) false E).symm.trans h))
-        (Value.dots.inj ((Value.res_dots_side (c := c) true E).symm.trans h'))
-      exact ⟨l, congrArg Value.dots e⟩
-  | _ => cases h
+  obtain ⟨E, rfl⟩ : ∃ E, z = .dots E := Value.eq_dots (congrArg Value.shape h)
+  obtain ⟨l, e⟩ := exists_link_of
+    (Value.dots.inj ((Value.res_dots_side (c := c) false E).symm.trans h))
+    (Value.dots.inj ((Value.res_dots_side (c := c) true E).symm.trans h'))
+  exact ⟨l, congrArg Value.dots e⟩
 
 theorem Link.value_injective {l l' : Link N N'} (h : l.value = l'.value) : l = l' :=
   dots_injective (Value.dots.inj h)
@@ -222,14 +220,19 @@ theorem Link.value_flip (l : Link N N') : l.value.flip = l.inv.value := by
       (g := l.dots.map (k, true) (k, false)) ?_)
     rw [← l.dots_map k]; exact (l.dots.map_comp _ _ _).trans (l.dots.map_self _)
 
+/-- The composite of two links between data of the point `a`. -/
+noncomputable def _root_.ComputationalPaths.DependentPath.Value.compAt (x : Value c.sq)
+    (a : Tm S) (y : Value c.sq) : Value c.sq := (Code.base : Code c.tri).comp a x y
+
 /-- **Composition of links is composition of arrows.** -/
 theorem Link.value_comp (l : Link N N') (l' : Link N' N'') :
-    l.value.comp l'.value = (l.comp l').value := by
+    l.value.compAt a.1 l'.value = (l.comp l').value := by
   let G : Dots c.world (c.corners × Three) := ⟨a, triObj N N' N'', fun x y =>
     triTo l l' x ≫ N''.map x.1 y.1 ≫ CategoryTheory.inv (triTo l l' y), fun x y z => by
       simp only [Category.assoc, IsIso.inv_hom_id_assoc]
       rw [← N''.map_comp x.1 y.1 z.1, Category.assoc]⟩
-  refine Value.IsComp.eq ⟨.dots G, ?_, ?_, ?_⟩
+  refine (Code.Good.nice (T := (Code.base : Code c.tri)) trivial).comp_eq
+    ⟨.dots G, ⟨G, rfl, rfl⟩, ?_, ?_, ?_⟩
   · refine (Value.res_dots_part (c := c.tri) _ G).trans (congrArg Value.dots
       (Link.dots_eq ?_ ?_ fun k => heq_of_eq ?_))
     · refine Dots.ext' rfl (fun _ => rfl) (fun _ => rfl) fun k n => heq_of_eq ?_

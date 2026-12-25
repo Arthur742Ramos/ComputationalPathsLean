@@ -85,8 +85,8 @@ theorem full {m y : Value c} {p : Value c.sq} (hm : (Code.sig T B F).Rt c (.id c
   obtain ⟨-, r, r', rfl, hr, hr'⟩ := Code.right_sig.1 hp
   obtain ⟨m₁', m₂', l₀, ζ₀, E₀, H₀⟩ := K.pair_id hm
   obtain ⟨y₁', y₂', l₁, ζ₁, E₁, H₁⟩ := K.pair_id hy
-  obtain ⟨a₀, b₀⟩ := Value.pair.inj (e₀.trans E₀)
-  obtain ⟨a₁, b₁⟩ := Value.pair.inj (e₁.trans E₁)
+  obtain ⟨a₀, b₀⟩ := Value.res_pair_inj' (e₀.trans E₀)
+  obtain ⟨a₁, b₁⟩ := Value.res_pair_inj' (e₁.trans E₁)
   have eT : ∀ i, (T.res c.pr).res (c.side i) = T := T.pr_side
   obtain ⟨z₁, z₂, L, ζ, H, h₁, h₂, s₁, s₂⟩ := IsPair.full hT' hB' (a := .fst s) (b := .snd s)
     (x := fun i => bif i then y₁ else m₁) (y := fun i => bif i then y₂ else m₂)
@@ -131,7 +131,7 @@ theorem faithful {z z' : Value c.sq} (hz : ((Code.sig T B F).res c.pr).Rt _ (.id
   rw [E₁, E₂] at E
   obtain ⟨rfl, rfl⟩ := Value.pair.inj E
   rw [Stage.sub_pr, lift_var, Exp.subst_var] at H₁ H₂
-  have e' := fun i => Value.pair.inj (e i)
+  have e' := fun i => Value.res_pair_inj (e i)
   obtain ⟨rfl, rfl⟩ := IsPair.faithful hT' hB' hx hy hx₂ H₁ H₂ (fun i => (e' i).1)
     fun i => (e' i).2
   rfl
@@ -169,7 +169,7 @@ theorem «exists» (hq : c.world.Has q (.id D.ty D.pt s))
   rw [← eH] at rv
   obtain ⟨p, hp, p₀, p₁, k⟩ := I.exists hD J hq rv
   have hY : ((Code.sig T B F).res (c.back hD.has)).Rt _ (.id _) (.var 1) Y :=
-    R.right.cast (by rw [eD])
+    R.rt.cast (by rw [eD])
   have hm : (Code.sig T B F).Rt c (.id c) s (Y.res (c.at hD.has hq)) :=
     ((hT.res _).res_right hY (c.at hD.has hq)).cast (Code.back_at _ _ _).symm
   have e₀ : p.res (c.side false) = P c (.id c) s (Y.res (c.at hD.has hq)) := by
@@ -191,9 +191,9 @@ theorem unique {z z' : Value c.sq} (h : IsEta (.sig T B F) D d x s q y
   obtain ⟨rfl, -⟩ := b.unique hQ b'
   have E := I.unique hD (by rwa [eD]) (by rwa [eD]) j j'
   obtain ⟨-, _, e, hz, z₁, z₀⟩ := Code.right_id.1 r
-  cases e
+  obtain rfl := Value.path.inj e
   obtain ⟨-, _, e, hz', z₁', z₀'⟩ := Code.right_id.1 r'
-  cases e
+  obtain rfl := Value.path.inj e
   refine K.faithful hT hB hz hz' ?_ E
   rintro (_ | _)
   · exact hT.mv_unique z₀ z₀'

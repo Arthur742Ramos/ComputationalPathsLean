@@ -48,9 +48,11 @@ it are in [`ERRATA.md`](ERRATA.md).
   paths with a path between paths, up to derivations (`DependentPath.World.Data`). They detect
   whether a path between paths comes from a derivation (`World.Data.ofPath_eq_iff`), and
   restriction to the start of a path is an equivalence (`World.Data.res_base_isEquivalence`).
-- The types without functions and universe have values over all contexts, which extend these data to
-  pairs and to paths of every dimension (`DependentPath.Value`, `DependentPath.Code`). Values lift
-  along a path in exactly one way (`Code.Good.lift`, `Code.Good.lift_unique`).
+- The types without universe have values over all contexts, which extend these data to pairs, to
+  dependent functions and to paths of every dimension (`DependentPath.Value`,
+  `DependentPath.Code`). Values lift along a path in exactly one way (`Code.Good.lift`,
+  `Code.Good.lift_unique`), and a value over two squares that meet is given by its parts. So the
+  values behave like a fibration, for functions too (`Code.Good.nice`).
 - The cells generate all paths between paths. In that calculus with the triangle rule for pairs,
   and without functions, universe and the rule for sets, every closed path between two base paths
   is connected to the term of a derivation from the cells (`exists_connected_derivTerm`). If no

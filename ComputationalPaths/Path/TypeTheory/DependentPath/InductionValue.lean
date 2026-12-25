@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.InductionData
+import ComputationalPaths.Path.TypeTheory.DependentPath.LinkComposites
 
 /-!
 # Values of path induction
@@ -99,7 +100,7 @@ theorem unique (hD : D.Good) (H : InductionOver D h d x Y κ e w l W m)
   obtain ⟨rfl, rfl⟩ := H₁.unique hD.code H₁'
   obtain rfl := H₂.unique (hD.along_good (H₁.path_right hD.ty)) H₂'
   have hT := hD.over_good H₁
-  obtain ⟨rfl, rfl⟩ := H₃.unique (hT.res _) H₃'
+  obtain ⟨rfl, rfl⟩ := H₃.unique (hT.res _).nice H₃'
   obtain ⟨rfl, rfl⟩ := H₄.unique hT H₄'
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
@@ -112,7 +113,7 @@ theorem res (hD : D.Good) (H : InductionOver D h d x Y κ e w l W m) (ρ : Map c
   refine ⟨H₁.res hD.code ρ, ?_, ?_, ?_⟩
   · have := H₂.res (hD.along_good hz) ρ
     rwa [Family.along_res hD hz] at this
-  · have := H₃.res (hT.res _) ρ
+  · have := H₃.res (hT.res _).nice ρ
     rw [Code.res_res, ← Stage.over_base, ← Code.res_res, Family.over_res hD H₁, Value.res_res,
       ← Stage.side_comp, ← Value.res_res] at this
     exact this
@@ -143,7 +144,7 @@ theorem «exists» (hD : D.Good) (hq : (Code.id D.code D.pt b D.val y).Rt c (.id
   obtain ⟨Y, κ, R⟩ := IsRefl.exists (h := hD.has) hD.code hD.ty hD.val
   obtain ⟨e, w, l, W, m, H⟩ := InductionOver.exists hD R hd (hx R)
   have hq' : c.world.Has q (.id D.ty D.pt b) := hD.ty ▸ (Code.right_id.1 hq).1
-  have hW := (hD.over_good R).res_right H.lift.right (c.at hD.has hq')
+  have hW := (hD.over_good R).res_right H.lift.rt (c.at hD.has hq')
   rw [show (jOver D.mot D.pt d).subst (c.at hD.has hq').sub = _ from jOver_inst₂ _ _ _ _ _] at hW
   obtain ⟨e', E⟩ := Ext.exists (hD.along_good hq) (hW.cast (hD.along_start hq R hq'))
   exact ⟨_, ⟨hD.has, hq', Y, W, κ, e, l, m, e', w, H, E, rfl⟩,
@@ -176,8 +177,9 @@ noncomputable def betaLink (D : Family c) (h : c.world.Has D.pt D.ty) (d : Tm S)
     (Y : Value (c.path h)) (κ e l m e' : Value c.sq) : Value c.sq :=
   let j := Exp.J D.mot D.pt d D.pt (.refl D.pt)
   let β := Exp.jBeta D.mot D.pt d
-  (((((D.along D.pt (.refl D.pt) κ).move j d β e').flip.comp
-    ((((D.over h Y).res (c.base h)).res c.pr).move j d β m)).comp l).comp e)
+  let E := D.along D.pt (.refl D.pt) κ
+  E.compBits true false true d (E.compBits true false false d (E.compBits true false false d
+    (E.move j d β e').flip ((((D.over h Y).res (c.base h)).res c.pr).move j d β m)) l) e
 
 /-- `ζ` is the link that gives the value of `jBeta C a d`. -/
 def IsBeta (D : Family c) (d : Tm S) (x : Value c) (ζ : Value c.sq) : Prop :=
@@ -227,7 +229,7 @@ theorem links (hD : D.Good) (hd : c.world.Has d (D.mot.subst (inst₂ D.pt (.ref
       (.J D.mot D.pt d D.pt (.refl D.pt)) d) := by
     rw [InductionOver.base_ty hD H.refl] at hβ
     rw [Family.along, hD.fam_ty (hD.at_along hz)]; exact hβ
-  have hm := H.lift.cyl
+  have hm := H.lift.link
   rw [Code.atEnd, ← Code.res_res, jOver_inst₂] at hm
   have hβ₂ : c.sq.world.Has (.jBeta D.mot D.pt d) (.id (((D.over h Y).res (c.base h)).res c.pr).ty
       (.J D.mot D.pt d D.pt (.refl D.pt)) d) := by
@@ -256,11 +258,11 @@ theorem «exists» (hD : D.Good) (hd : c.world.Has d (D.mot.subst (inst₂ D.pt 
   obtain ⟨rfl, rfl⟩ := R.unique hD.code H.refl
   obtain ⟨hβ, r₀, r₁, r₂, r₃, r₄, s₁, s₂, s₃⟩ := links hD hd H E
   have r₁ := g.flip_right r₁
-  have t₂ := g.comp_right r₁ r₂ s₁
-  have s₂' := (Value.comp_end s₁).trans s₂
-  have t₃ := g.comp_right t₂ r₃ s₂'
-  have s₃' := (Value.comp_end s₂').trans s₃
-  have t₄ := g.comp_right t₃ r₄ s₃'
+  have t₂ := g.compBits_right r₁ r₂ s₁
+  have s₂' := (g.compBits_end r₁ r₂ s₁).trans s₂
+  have t₃ := g.compBits_right t₂ r₃ s₂'
+  have s₃' := (g.compBits_end t₂ r₃ s₂').trans s₃
+  have t₄ := g.compBits_right t₃ r₄ s₃'
   have ef : (D.along D.pt (.refl D.pt) κ).res (c.bits true true) =
       (D.fam c (.id c) D.pt (.refl D.pt) D.val (.path κ)).res c.pr := by
     rw [Stage.bits_same, ← Code.res_res, hD.along_end hz]
@@ -268,8 +270,9 @@ theorem «exists» (hD : D.Good) (hd : c.world.Has d (D.mot.subst (inst₂ D.pt 
   refine ⟨_, ⟨h, Y, W, κ, e, l, m, e', w, H, E, rfl⟩, Code.right_id.2 ⟨?_, _, rfl,
     t₄.cast ef.symm, ?_, ?_⟩⟩
   · rw [← hD.along_end hz, Code.ty_res, Stage.sub_side, Exp.subst_var]; exact hβ
-  · exact (Value.comp_end s₃').trans H.ext.side
-  · have e₁ := (Value.comp_start s₃').trans ((Value.comp_start s₂').trans (Value.comp_start s₁))
+  · exact (g.compBits_end t₃ r₄ s₃').trans H.ext.side
+  · have e₁ := (g.compBits_start t₃ r₄ s₃').trans ((g.compBits_start t₂ r₃ s₂').trans
+      (g.compBits_start r₁ r₂ s₁))
     rw [Value.flip_side] at e₁
     have := (g.move_spec hβ r₀).res g (c.side true)
     rw [Stage.sub_side, Exp.subst_var, Exp.subst_var, Exp.subst_var, hD.along_end hz] at this
@@ -283,13 +286,16 @@ theorem res (hD : D.Good) (hd : c.world.Has d (D.mot.subst (inst₂ D.pt (.refl 
   have g := hD.along_good hz
   have hT := (hD.over_good H.refl).res (c.base h)
   obtain ⟨hβ, r₀, r₁, r₂, r₃, r₄, s₁, s₂, s₃⟩ := links hD hd H E
-  have s₂' := (Value.comp_end s₁).trans s₂
-  have s₃' := (Value.comp_end s₂').trans s₃
+  have r₁ := g.flip_right r₁
+  have t₂ := g.compBits_right r₁ r₂ s₁
+  have s₂' := (g.compBits_end r₁ r₂ s₁).trans s₂
+  have t₃ := g.compBits_right t₂ r₃ s₂'
+  have s₃' := (g.compBits_end t₂ r₃ s₂').trans s₃
   refine ⟨h.sub ρ.map, _, _, _, _, _, _, e'.res ρ.sq, _, H.res hD ρ, ?_, ?_⟩
   · have := E.res g ρ
     rw [Family.along_res hD hz, Value.res_res, ← Stage.over_base, ← Value.res_res] at this
     exact this
-  · have hm := H.lift.cyl
+  · have hm := H.lift.link
     rw [Code.atEnd, ← Code.res_res, jOver_inst₂] at hm
     have hβ₂ : c.sq.world.Has (.jBeta D.mot D.pt d)
         (.id (((D.over h Y).res (c.base h)).res c.pr).ty
@@ -299,8 +305,8 @@ theorem res (hD : D.Good) (hd : c.world.Has d (D.mot.subst (inst₂ D.pt (.refl 
     have e₂ := (hT.res c.pr).move_res hβ₂ hm ρ.sq
     rw [Family.along_res hD hz] at e₁
     rw [Code.res_res, Stage.pr_comp, ← Code.res_res, InductionOver.start_res hD H.refl] at e₂
-    rw [betaLink, ← Value.comp_res s₃', ← Value.comp_res s₂', ← Value.comp_res s₁, ← Value.flip_res,
-      ← e₁, ← e₂]
+    rw [betaLink, ← g.compBits_res t₃ r₄ s₃', ← g.compBits_res t₂ r₃ s₂', ← g.compBits_res r₁ r₂ s₁,
+      ← Value.flip_res, ← e₁, ← e₂, Family.along_res hD hz]
     rfl
 
 end IsBeta

@@ -56,7 +56,7 @@ theorem over_side (hD : D.Good) {h : c.world.Has D.pt D.ty} {Y : Value (c.path h
       (D.side i).over h (Y.res ((c.path h).side i)) := by
   refine (hD.fam_res (c'' := c.path h) (hD.at_over H) ((c.path h).side i)).symm.trans ?_
   refine congrArg (fun v => D.fam (c.path h) ((c.side i).comp (c.back h)) (.var 1) (.var 0)
-    (Y.res ((c.path h).side i)) (.path v)) ?_
+    (Y.res ((c.path h).side i)) v) ((Value.res_path _ _).trans (congrArg Value.path ?_))
   exact (Value.res_res Y _ _).trans ((congrArg Y.res (Stage.pr_comp ((c.path h).side i))).trans
     (Value.res_res Y _ _).symm)
 
@@ -83,7 +83,7 @@ theorem IsRefl.side {T : Code c.sq} (hT : T.Good) {A : Ty S} {a : Tm S} {h : c.w
     (H : IsRefl (c := c.sq) h T x Y κ) (i : Bool) :
     IsRefl h (T.res (c.side i)) (x.res (c.side i)) (Y.res ((c.path h).side i))
       (κ.res (c.first i)) := by
-  have H' := IsLift.side (E := T.res (c.back h).sq) (hT.res _)
+  have H' := IsLift.side (E := T.res (c.back h).sq) (hT.res _).nice
     (IsLift.cast (c := c.sq) H rfl (Code.back_atEnd (c := c.sq) T h _).symm) i
   exact H'.cast (Code.back_side _ _ _)
     ((congrArg (fun T : Code (c.path h) => T.atEnd _) (Code.back_side _ _ _)).trans
@@ -168,7 +168,7 @@ theorem full {x : Value c.sq} (hD : D.Good)
     (fun i => (s₀ i).trans (by rw [oB i]))
   -- the value at the end of the path
   obtain ⟨w₂, ⟨V, K, HL, eV⟩, r₂, s₂⟩ := Carry.full (h := h) (hp := hq)
-    (hp' := .refl h.regular.2 h) gT (u := jOver D.mot D.pt s)
+    (hp' := .refl h.regular.2 h) gT.nice (u := jOver D.mot D.pt s)
     (x := fun i => (v i).res (c.side false)) (y := fun i => (W i).res (c.base h)) (r := w₁)
     (fun i => ⟨W i, m i, (H i).lift.cast (o i).symm (congrArg (Code.atEnd · hq) (o i).symm), rfl⟩)
     (InductionOver.over_ok (c := c.sq) hD R hs) (by rw [jOver_inst₂]; exact r₁) s₁
@@ -217,7 +217,7 @@ theorem faithful {x : Value c.sq} (hD : D.Good)
     rw [Value.res_res, Value.res_res, Stage.side_comp, ← Value.res_res, ← Value.res_res]
     exact congrArg (Value.res · (c.base h)) (K i).2.2.2.2.2.1
   have e₂ : v.res (c.sq.side false) = v'.res (c.sq.side false) := by
-    refine Carry.faithful (h := h) (hp := hq) (hp' := .refl h.regular.2 h) gT
+    refine Carry.faithful (h := h) (hp := hq) (hp' := .refl h.regular.2 h) gT.nice
       (r := W.res (c.base h).sq) ⟨W, m, H.lift, rfl⟩ ⟨W', m', H'.lift, e₁.symm⟩ fun i => ?_
     rw [Value.side_side, Value.side_side]
     exact congrArg (Value.res · (c.side false)) (K i).2.2.2.2.1

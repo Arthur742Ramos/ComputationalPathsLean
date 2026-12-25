@@ -114,6 +114,12 @@ theorem read_side (i : Bool) : (read E a b p e).res (c.side i) =
   · rfl
   · exact (Net.pull_value (ha.path hb hp f) M).symm
 
+theorem read_right : (Code.base : Code c.sq).Rt _ (.id _) (a.subst e.tm) (read E a b p e) := by
+  obtain ⟨N, hN⟩ := ha.net f
+  obtain ⟨M, hM⟩ := hb.net f
+  obtain ⟨r, hr⟩ := exists_read_link ha hb hp f hN hM
+  exact hr ▸ r.right
+
 end
 
 /-- The reading of a path term that respects the values commutes with restriction. -/
@@ -144,12 +150,12 @@ theorem cellRead_subst (h : ∀ i, Natural E (τ i) e) :
 
 /-- The reading of `q`, followed by the link of `t`. -/
 noncomputable def cellComp (E : EdgeVals S) (a b q q' t : Tm S) (e : Asg c) : Value c.sq :=
-  (read E a b q e).comp (cellRead E a b q q' t e)
+  (read E a b q e).compAt (a.subst e.tm) (cellRead E a b q q' t e)
 
 theorem cellComp_subst (h : ∀ i, Natural E (τ i) e) :
     cellComp E (a.subst τ) (b.subst τ) (q.subst τ) (p.subst τ) (t.subst τ) e =
       cellComp E a b q p t (e.sub E τ) := by
-  rw [cellComp, read_subst h, cellRead_subst h]; rfl
+  rw [cellComp, read_subst h, cellRead_subst h, Exp.subst_subst]; rfl
 
 section
 
@@ -168,14 +174,23 @@ theorem cellRead_side (i : Bool) : (cellRead E a b q q' t e).res (c.side i) =
   · exact (Net.pull_value (ha.path hb hq f) M).symm
   · exact (Net.pull_value (ha.path hb hq' f) M).symm
 
+theorem cellRead_right :
+    (Code.base : Code c.sq).Rt _ (.id _) (a.subst e.tm) (cellRead E a b q q' t e) := by
+  obtain ⟨M, hM⟩ := hb.net f
+  rw [cellRead, hM]
+  exact (Net.recell_value (q := ha.path hb hq f) (q' := ha.path hb hq' f) (ht f).has M).symm ▸
+    Net.Link.right (a := ha.point f) _
+
 theorem cell_mid : (read E a b q e).res (c.side true) =
     (cellRead E a b q q' t e).res (c.side false) :=
   (read_side ha hb hq f true).trans (cellRead_side ha hb hq hq' ht f false).symm
 
 theorem cellComp_res (ρ : Map c' c) :
     cellComp E a b q q' t (e.res ρ) = (cellComp E a b q q' t e).res ρ.sq := by
-  rw [cellComp, cellComp, ← Value.comp_res (cell_mid ha hb hq hq' ht f), ← read_res ha hb hq f]
-  congr 1
+  rw [cellComp, cellComp, Value.compAt_res (read_right ha hb hq f)
+    (cellRead_right ha hb hq hq' ht f) (cell_mid ha hb hq hq' ht f), ← read_res ha hb hq f,
+    Exp.subst_subst]
+  refine congrArg _ ?_
   obtain ⟨M, hM⟩ := hb.net f
   have := Value.recell_res (q := ha.path hb hq f) (q' := ha.path hb hq' f) (ht f).has M ρ
   rw [← hM] at this
@@ -188,9 +203,16 @@ theorem cellComp_side (i : Bool) :
     (cellComp E a b q q' t e).res (c.side i) = (read E a b q' e).res (c.side i) := by
   rw [read_side ha hb hq' f, cellComp]
   cases i
-  · exact (Value.comp_start (cell_mid ha hb hq hq' ht f)).trans (read_side ha hb hq f false)
-  · exact (Value.comp_end (cell_mid ha hb hq hq' ht f)).trans
+  · exact (Value.compAt_start (read_right ha hb hq f) (cellRead_right ha hb hq hq' ht f)
+      (cell_mid ha hb hq hq' ht f)).trans (read_side ha hb hq f false)
+  · exact (Value.compAt_end (read_right ha hb hq f) (cellRead_right ha hb hq hq' ht f)
+      (cell_mid ha hb hq hq' ht f)).trans
       (cellRead_side ha hb hq hq' ht f true)
+
+theorem cellComp_right :
+    (Code.base : Code c.sq).Rt _ (.id _) (a.subst e.tm) (cellComp E a b q q' t e) :=
+  Value.compAt_right (read_right ha hb hq f) (cellRead_right ha hb hq hq' ht f)
+    (cell_mid ha hb hq hq' ht f)
 
 end
 
@@ -207,7 +229,9 @@ theorem read_cell {q' : Tm S} (ha : TmSound E Γ a .base) (hb : TmSound E Γ b .
     (G := fun _ => cellComp E a.wk.wk b.wk.wk q.wk.wk (.var 1) (.var 0))
     ⟨read_natural ha₂.2 hb₂.2 hq.endVar.2,
       fun _ _ f _ ρ => cellComp_res ha₂.2 hb₂.2 hq₂.2 hq.endVar.2 hq.pathVar.2 f ρ,
-      fun _ _ f i => (cellComp_side ha₂.2 hb₂.2 hq₂.2 hq.endVar.2 hq.pathVar.2 f i).symm⟩
+      fun _ _ f i => (cellComp_side ha₂.2 hb₂.2 hq₂.2 hq.endVar.2 hq.pathVar.2 f i).symm,
+      fun _ _ f => ⟨_, read_right ha₂.2 hb₂.2 hq.endVar.2 f,
+        cellComp_right ha₂.2 hb₂.2 hq₂.2 hq.endVar.2 hq.pathVar.2 f⟩⟩
     hq.2 hq.1 (fun c e f => ?_) (((SubFits.path hq.ty.2 hq.2 hq'.2 ht.2) f).2)
   · have n := ((SubFits.path hq.ty.2 hq.2 hq'.2 ht.2) f).1
     rw [← read_subst n, ← cellComp_subst n] at key
@@ -220,7 +244,7 @@ theorem read_cell {q' : Tm S} (ha : TmSound E Γ a .base) (hb : TmSound E Γ b .
     obtain ⟨M, hM⟩ := hb.2.net f
     obtain ⟨r, hr⟩ := exists_read_link ha.2 hb.2 hq.2 f hN hM
     rw [cellComp, cellRead, hM, hr]
-    refine Eq.trans ?_ (congrArg r.value.comp (Net.recell_value (q := ha.2.path hb.2 hq.2 f)
+    refine Eq.trans ?_ (congrArg (r.value.compAt _) (Net.recell_value (q := ha.2.path hb.2 hq.2 f)
       (q' := ha.2.path hb.2 hq.2 f) (hq.refl.2 f).has M)).symm
     exact (congrArg Net.Link.value ((congrArg r.comp (Net.cellLink_id _ M)).trans
       r.comp_refl)).symm.trans (Net.Link.value_comp ..).symm

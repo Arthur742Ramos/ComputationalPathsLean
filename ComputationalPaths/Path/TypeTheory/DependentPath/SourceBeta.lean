@@ -71,7 +71,8 @@ structure IsSourceLink (D : Family c) (h : c.world.Has D.pt D.ty) {b q : Tm S}
   /-- Its end. -/
   linkEnd : Z.res ((c.path h).side true) = W
   /-- Its restriction to the start of the path. -/
-  linkBase : Z.res (c.base h).sq = m'.comp r
+  linkBase : Z.res (c.base h).sq = ((D.over h Y).res (c.base h)).link
+    (.J D.mot D.pt s D.pt (.refl D.pt)) m' r
 
 namespace IsSourceLink
 
@@ -91,10 +92,10 @@ theorem base_right (hD : D.Good) {Y W : Value (c.path h)} {κ e l m r : Value c.
     (hr : (((D.over h Y).res (c.base h)).res c.pr).Rt _ (.id _)
       (.J D.mot D.pt s D.pt (.refl D.pt)) r) (e' : r.res (c.side false) = w) :
     (((D.over h Y).res (c.base h)).res c.pr).Rt _ (.id _) (.J D.mot D.pt s D.pt (.refl D.pt))
-      (m.comp r) := by
-  have hm := H.lift.cyl
+      (((D.over h Y).res (c.base h)).link (.J D.mot D.pt s D.pt (.refl D.pt)) m r) := by
+  have hm := H.lift.link
   rw [Code.atEnd, ← Code.res_res, jOver_inst₂] at hm
-  exact ((hD.over_good H.refl).res _).comp_const hm hr (H.lift.end.trans e'.symm)
+  exact ((hD.over_good H.refl).res _).link_right hm hr (H.lift.end.trans e'.symm)
 
 theorem «exists» (hD : D.Good) (hz : (Code.id D.code D.pt b D.val x).Rt c (.id c) q (.path z))
     (hs : c.world.Has s (D.mot.subst (inst₂ D.pt (.refl D.pt))))
@@ -114,7 +115,7 @@ theorem «exists» (hD : D.Good) (hz : (Code.id D.code D.pt b D.val x).Rt c (.id
     rw [H.eq]; exact I.ext
   have hβ := InductionOver.beta_ok hD H.refl hs
   have hW := H.lift_base hD
-  have hW' := gT.res_right I.lift.right (c.at h hq)
+  have hW' := gT.res_right I.lift.rt (c.at h hq)
   rw [show (jOver D.mot D.pt s).subst (c.at h hq).sub = _ from jOver_inst₂ _ _ _ _ _] at hW'
   obtain ⟨e', E⟩ := Ext.exists g (hW'.cast (hD.along_start hz H.refl hq))
   obtain ⟨hw, rl, l₀, l₁⟩ := I.back.spec gB hβ
@@ -128,13 +129,16 @@ theorem «exists» (hD : D.Good) (hz : (Code.id D.code D.pt b D.val x).Rt c (.id
       · rw [Code.pr_side]; exact l₀
       · rw [Code.pr_side]; exact l₁.trans H.ext'.side)
   have cr := base_right hD I rr (sr false)
+  have hm := I.lift.link
+  rw [Code.atEnd, ← Code.res_res, jOver_inst₂] at hm
   have j := I.lift.end.trans (sr false).symm
-  obtain ⟨Z, hZ, z₀, z₁, z₂⟩ := (gT.res (c.path h).pr).full_link h (.refl h.regular.2 h)
-    (W := W') (W' := W) (r := m'.comp r) (I.lift.right.cast (Code.pr_side _ _))
-    (H.lift.right.cast (Code.pr_side _ _)) (by
+  obtain ⟨Z, hZ, z₀, z₁, z₂⟩ := (gT.res (c.path h).pr).nice.full_link h
+    (.refl h.regular.2 h) (W := W') (W' := W) (r := ((D.over h Y).res (c.base h)).link
+      (.J D.mot D.pt s D.pt (.refl D.pt)) m' r) (I.lift.rt.cast (Code.pr_side _ _))
+    (H.lift.rt.cast (Code.pr_side _ _)) (by
       rw [jOver_inst₂]
       exact cr.cast (by rw [Code.res_res, Stage.pr_at, ← Code.res_res]; rfl))
-    ((Value.comp_start j).trans I.lift.start) ((Value.comp_end j).trans (sr true))
+    ((gB.link_start hm rr j).trans I.lift.start) ((gB.link_end hm rr j).trans (sr true))
   exact ⟨w, l', W', m', e', r, Z, H, I, E, rr, sr false, sr true, mr, hZ, z₀, z₁, z₂⟩
 
 variable {Y W W' : Value (c.path h)} {κ l v m e l' m' e' r : Value c.sq} {y₁ y' w : Value c}
@@ -157,8 +161,8 @@ theorem unique (hD : D.Good) (hz : (Code.id D.code D.pt b D.val x).Rt c (.id c) 
     rintro (_ | _)
     · exact H.start.trans H'.start.symm
     · exact H.end.trans H'.end.symm
-  refine ⟨rfl, rfl, rfl, rfl, rfl, Value.link_ext h (.refl h.regular.2 h)
-    (H.linkBase.trans H'.linkBase.symm) ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, ((hD.over_good H.source.refl).res (c.path h).pr).nice.link_ext h
+    (.refl h.regular.2 h) H.link H'.link (H.linkBase.trans H'.linkBase.symm) ?_⟩
   rintro (_ | _)
   · exact H.linkStart.trans H'.linkStart.symm
   · exact H.linkEnd.trans H'.linkEnd.symm
@@ -195,8 +199,12 @@ theorem res (hD : D.Good) (hz : (Code.id D.code D.pt b D.val x).Rt c (.id c) q (
     exact this
   · exact (Z.sq_side (Stage.over h ρ) _).trans (congrArg (Value.res · _) H.linkStart)
   · exact (Z.sq_side (Stage.over h ρ) _).trans (congrArg (Value.res · _) H.linkEnd)
-  · exact (Z.over_at_sq h (.refl h.regular.2 h) ρ).trans ((congrArg (Value.res · ρ.sq)
-      H.linkBase).trans (Value.comp_res (H.over.lift.end.trans H.start.symm) ρ).symm)
+  · have hm := H.over.lift.link
+    rw [Code.atEnd, ← Code.res_res, jOver_inst₂] at hm
+    have := gB.link_res hm H.right (H.over.lift.end.trans H.start.symm) ρ
+    rw [InductionOver.start_res hD R] at this
+    exact (Z.over_at_sq h (.refl h.regular.2 h) ρ).trans ((congrArg (Value.res · ρ.sq)
+      H.linkBase).trans this.symm)
 
 end IsSourceLink
 
@@ -204,8 +212,11 @@ end IsSourceLink
 noncomputable def sourceLink (D : Family c) (h : c.world.Has D.pt D.ty) {b q : Tm S}
     (hq : c.world.Has q (.id D.ty D.pt b)) (s t σ : Tm S) (z l v m e' : Value c.sq)
     (Z : Value (c.path h).sq) : Value c.sq :=
-  ((((D.along b q z).res (c.side true)).res c.pr).move (.J D.mot D.pt s b q) t σ
-    (((e'.flip.comp (Z.res (c.at h hq).sq)).comp m).comp v)).comp l
+  let j := Exp.J D.mot D.pt s b q
+  let E := D.along b q z
+  (E.res (c.side true)).link t (((E.res (c.side true)).res c.pr).move j t σ
+    (E.compBits true false true j (E.compBits true false false j
+      (E.compBits true false false j e'.flip (Z.res (c.at h hq).sq)) m) v)) l
 
 /-- `y'` is the value of `s` that `y` gives, and `ζ` is the link that gives the value of `σ`. -/
 def IsSourceBeta (D : Family c) (b q s t σ : Tm S) (z : Value c.sq) (y y' : Value c)
@@ -254,7 +265,7 @@ theorem links (hD : D.Good) (hz : (Code.id D.code D.pt b D.val x).Rt c (.id c) q
   have gT := hD.over_good R
   have hσ' : c.world.Has σ (.id ((D.along b q z).res (c.side true)).ty
       (.J D.mot D.pt s b q) t) := by rwa [Code.side_ty, IsSource.along_ty hD hz]
-  obtain ⟨-, hl, l₀, l₁⟩ := H.source.back.spec (g.res _) hσ' (hy.cast (hD.along_end hz))
+  obtain ⟨-, hl, l₀, l₁⟩ := H.source.back.spec (g.res _).nice hσ' (hy.cast (hD.along_end hz))
   have eE : ((D.over h Y).res (c.at h hq)).res c.pr =
       (D.along b q z).res (c.bits false false) := by
     rw [Stage.bits_same, ← Code.res_res, hD.along_start hz R hq]
@@ -263,7 +274,7 @@ theorem links (hD : D.Good) (hz : (Code.id D.code D.pt b D.val x).Rt c (.id c) q
     rw [show (jOver D.mot D.pt s).subst (c.at h hq).sq.sub = _ from jOver_inst₂ _ _ _ _ _] at this
     refine this.cast ?_
     rw [← eE, Code.res_res, Code.res_res, Stage.pr_at]
-  · have := H.source.lift.cyl
+  · have := H.source.lift.link
     rw [Code.atEnd, ← Code.res_res, jOver_inst₂] at this
     exact this.cast eE.symm
   · rw [Stage.bits_id, Code.res_id]; exact H.source.ext.right
@@ -283,24 +294,32 @@ theorem steps (hD : D.Good) (hz : (Code.id D.code D.pt b D.val x).Rt c (.id c) q
     {Z : Value (c.path h).sq}
     (H : IsSourceLink D h hq s t σ z y Y κ y₁ l v W m e y' w l' W' m' e' r Z) :
     let j := Exp.J D.mot D.pt s b q
-    let T := (D.along b q z).res (c.side true)
-    let f := e'.flip.comp (Z.res (c.at h hq).sq)
-    e'.flip.res (c.side true) = (Z.res (c.at h hq).sq).res (c.side false) ∧
-      f.res (c.side true) = m.res (c.side false) ∧
-      (f.comp m).res (c.side true) = v.res (c.side false) ∧
-      (T.res c.pr).Rt _ (.id _) j ((f.comp m).comp v) ∧
-      ((T.res c.pr).move j t σ ((f.comp m).comp v)).res (c.side true) = l.res (c.side false) := by
+    let E := D.along b q z
+    let f := E.compBits true false false j e'.flip (Z.res (c.at h hq).sq)
+    let f₂ := E.compBits true false false j f m
+    let f₃ := E.compBits true false true j f₂ v
+    (E.res (c.bits true false)).Rt _ (.id _) j e'.flip ∧
+      e'.flip.res (c.side true) = (Z.res (c.at h hq).sq).res (c.side false) ∧
+      (E.res (c.bits true false)).Rt _ (.id _) j f ∧ f.res (c.side true) = m.res (c.side false) ∧
+      (E.res (c.bits true false)).Rt _ (.id _) j f₂ ∧
+      f₂.res (c.side true) = v.res (c.side false) ∧
+      ((E.res (c.side true)).res c.pr).Rt _ (.id _) j f₃ ∧
+      f₃.res (c.side false) = e'.res (c.side true) ∧
+      (((E.res (c.side true)).res c.pr).move j t σ f₃).res (c.side true) = l.res
+        (c.side false) := by
   have g := hD.along_good hz
   obtain ⟨hσ', r₁, r₂, r₃, r₄, r₅, s₁, s₂, s₃, s₄, s₅⟩ := links hD hz hσ hy H
   have t₁ := g.flip_right (i := false) (j := true) (r₁.cast (by rw [Stage.bits_id, Code.res_id]))
-  have t₂ := g.comp_right t₁ r₂ s₁
-  have s₂' := (Value.comp_end s₁).trans s₂
-  have t₃ := g.comp_right t₂ r₃ s₂'
-  have s₃' := (Value.comp_end s₂').trans s₃
-  have t₄ := (g.comp_right t₃ r₄ s₃').cast (T := ((D.along b q z).res (c.side true)).res c.pr)
-    (by rw [Stage.bits_same, Code.res_res])
-  exact ⟨s₁, s₂', s₃', t₄, ((g.res (c.side true)).move_side hσ' t₄ true).trans
-    ((congrArg _ (Value.comp_end s₃')).trans s₄.symm)⟩
+  have t₂ := g.compBits_right t₁ r₂ s₁
+  have s₂' := (g.compBits_end t₁ r₂ s₁).trans s₂
+  have t₃ := g.compBits_right t₂ r₃ s₂'
+  have s₃' := (g.compBits_end t₂ r₃ s₂').trans s₃
+  have t₄ := (g.compBits_right t₃ r₄ s₃').cast
+    (T := ((D.along b q z).res (c.side true)).res c.pr) (by rw [Stage.bits_same, Code.res_res])
+  exact ⟨t₁, s₁, t₂, s₂', t₃, s₃', t₄, (g.compBits_start t₃ r₄ s₃').trans
+    ((g.compBits_start t₂ r₃ s₂').trans ((g.compBits_start t₁ r₂ s₁).trans (Value.flip_side _ _))),
+    ((g.res (c.side true)).move_side hσ' t₄ true).trans
+      ((congrArg _ (g.compBits_end t₃ r₄ s₃')).trans s₄.symm)⟩
 
 /-- **The value of the path `σ`.**  It goes from the value of `J C a s b q` to that of `t`. -/
 theorem «exists» (hD : D.Good) (hz : (Code.id D.code D.pt b D.val x).Rt c (.id c) q (.path z))
@@ -325,17 +344,16 @@ theorem «exists» (hD : D.Good) (hz : (Code.id D.code D.pt b D.val x).Rt c (.id
     obtain ⟨_, _, _, _, _, _, _, _, _, _, I, E, rfl⟩ := hu
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := H.over.unique hD I
     rw [H.ext.unique g E]
-  obtain ⟨s₁, s₂', s₃', t₄, s₅'⟩ := steps hD hz hσ hy H
+  obtain ⟨-, -, -, -, -, -, t₄, s₀, s₅'⟩ := steps hD hz hσ hy H
   have gE := g.res (c.side true)
   have hσ'' : c.sq.world.Has σ (.id (((D.along b q z).res (c.side true)).res c.pr).ty
       (.J D.mot D.pt s b q) t) := by rw [Code.ty_res, Stage.sub_pr, Exp.subst_var]; exact hσ'
   have t₅ := (gE.res c.pr).move_right hσ'' t₄
-  have t₆ := gE.comp_const t₅ r₅ s₅'
+  have t₆ := gE.link_right t₅ r₅ s₅'
   rw [← hD.along_end hz]
-  refine Code.right_id.2 ⟨hσ', _, rfl, t₆, (Value.comp_end s₅').trans s₅, ?_⟩
+  refine Code.right_id.2 ⟨hσ', _, rfl, t₆, (gE.link_end t₅ r₅ s₅').trans s₅, ?_⟩
   rw [show (sourceLink D hD.has hq s t σ z l v m e' Z).res (c.side false) = _ from
-    Value.comp_start s₅', gE.move_side hσ' t₄, Value.comp_start s₃', Value.comp_start s₂',
-    Value.comp_start s₁, Value.flip_side]
+    gE.link_start t₅ r₅ s₅', gE.move_side hσ' t₄, s₀]
   exact gE.move_spec hσ' (g.res_var r₁ (ρ := c.side true) rfl)
 
 theorem res (hD : D.Good) (hz : (Code.id D.code D.pt b D.val x).Rt c (.id c) q (.path z))
@@ -347,8 +365,9 @@ theorem res (hD : D.Good) (hz : (Code.id D.code D.pt b D.val x).Rt c (.id c) q (
       (σ.subst ρ.sub) (z.res ρ.sq) (y.res ρ) (y'.res ρ) (ζ.res ρ.sq) := by
   obtain ⟨h, hq, Y, W, W', κ, l, v, m, e, l', m', e', r, y₁, w, Z, H, rfl⟩ := H
   refine ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, H.res hD hz hs ρ, ?_⟩
-  obtain ⟨hσ', -⟩ := links hD hz hσ hy H
-  obtain ⟨s₁, s₂, s₃, t₄, s₅⟩ := steps hD hz hσ hy H
+  have g := hD.along_good hz
+  obtain ⟨hσ', -, r₂, r₃, r₄, r₅, -⟩ := links hD hz hσ hy H
+  obtain ⟨t₁, s₁, t₂, s₂, t₃, s₃, t₄, -, s₅⟩ := steps hD hz hσ hy H
   have hσ'' : c.sq.world.Has σ (.id (((D.along b q z).res (c.side true)).res c.pr).ty
       (.J D.mot D.pt s b q) t) := by rw [Code.ty_res, Stage.sub_pr, Exp.subst_var]; exact hσ'
   have eE : (((D.along b q z).res (c.side true)).res c.pr).res ρ.sq =
@@ -356,10 +375,16 @@ theorem res (hD : D.Good) (hz : (Code.id D.code D.pt b D.val x).Rt c (.id c) q (
         c'.pr := by
     rw [← Family.along_res hD hz, Code.res_res, Stage.pr_comp, Code.res_res, Code.res_res,
       Code.res_res, ← Map.assoc, ← Stage.side_comp, Map.assoc]
-  have k := (((hD.along_good hz).res (c.side true)).res c.pr).move_res hσ'' t₄ ρ.sq
+  have gE := g.res (c.side true)
+  have k := (gE.res c.pr).move_res hσ'' t₄ ρ.sq
   rw [eE] at k
-  rw [sourceLink, ← Value.comp_res s₅, ← k, ← Value.comp_res s₃, ← Value.comp_res s₂,
-    ← Value.comp_res s₁, ← Value.flip_res, ← Value.over_at_sq h hq Z ρ]
+  have k' := gE.link_res ((gE.res c.pr).move_right hσ'' t₄) r₅ s₅ ρ
+  rw [show ((D.along b q z).res (c.side true)).res ρ = ((D.res ρ).along (b.subst ρ.sub)
+    (q.subst ρ.sub) (z.res ρ.sq)).res (c'.side true) by
+      rw [← Family.along_res hD hz, Code.res_res, Code.res_res, Stage.side_comp]] at k'
+  rw [sourceLink, ← k', ← k, ← g.compBits_res t₃ r₄ s₃, ← g.compBits_res t₂ r₃ s₂,
+    ← g.compBits_res t₁ r₂ s₁, ← Value.flip_res, ← Value.over_at_sq h hq Z ρ,
+    Family.along_res hD hz]
   rfl
 
 end IsSourceBeta

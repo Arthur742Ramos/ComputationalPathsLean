@@ -34,7 +34,8 @@ theorem Code.id_congr {T T' : Code c} {a a' b b' : Tm S} {x x' y y' : Value c} (
     Code.id T a b x y = .id T' a' b' x' y' := by rw [e₁, e₂, e₃, e₄, e₅]
 
 /-- A square whose two sides are constant is a constant link between them. -/
-theorem Value.square_const {Z : Value c.sq.sq} {V : Bool → Value c}
+theorem Value.square_const {T : Code c} (hT : T.Good) {t : Tm S} {Z : Value c.sq.sq}
+    (hZ : ((T.res c.pr).res c.sq.pr).Rt _ (.id _) t Z) {V : Bool → Value c}
     (h : ∀ i, Z.res (c.sq.side i) = (V i).res c.pr) :
     Z.res (c.first false) = Z.res (c.first true) := by
   have e : Z = (Z.res (c.first false)).res c.pr.sq := by
@@ -42,7 +43,11 @@ theorem Value.square_const {Z : Value c.sq.sq} {V : Bool → Value c}
         ((Z.res (c.first false)).res c.pr.sq).res (c.sq.side i) := fun i => by
       rw [Value.res_res, Stage.side_comp, ← Value.res_res, ← Value.side_side, h i,
         Value.pr_side]
-    refine Value.box_ext false ?_ (k false) (k true)
+    have g := (hT.res c.pr).res c.sq.pr
+    have r := ((g.res _).res_var (g.res_var hZ (ρ := c.first false) rfl) (ρ := c.pr.sq) rfl).cast
+      (T := (T.res c.pr).res c.sq.pr) (by
+        simp only [Code.res_res]; exact congrArg T.res (Map.ext rfl rfl))
+    refine g.nice.box_ext false hZ r ?_ (k false) (k true)
     rw [Value.res_res (Z.res (c.first false))]
     exact (Value.res_id _).symm
   conv_rhs => rw [e]
@@ -60,7 +65,8 @@ theorem Code.Rt.id_const {T : Code c} {a b β : Tm S} {x y : Value c} {l : Value
   have m := ((hT.1.move_spec hβ hT.2.1).res hT.1 c.pr)
   rw [Stage.sub_pr, Exp.subst_var, Exp.subst_var, Exp.subst_var] at m
   have e := (hT.1.res c.pr).mv_unique z₀ m
-  exact congrArg Value.path (Value.square_const (V := fun i => bif i then y else T.move a b β x)
+  exact congrArg Value.path (Value.square_const hT.1 hZ
+    (V := fun i => bif i then y else T.move a b β x)
     (by rintro (_ | _)
         · exact e
         · exact z₁))
@@ -397,8 +403,8 @@ theorem TmSound.triangle (hS : S.Triangle) : TmSound E Γ
       (Eq.trans ?_ (congrArg Prod.snd (sem_id E _ _ _ _)).symm)
     exact Code.id_congr k.code_eq rfl rfl rfl rfl
   · rw [ev, val, sem_triangle, k.val_res ρ]
-    refine congrArg Value.path ?_
-    change _ = ((val E (etaBeta A B s) e).res c.pr).res ρ.sq
+    refine Eq.trans (congrArg Value.path ?_)
+      (Value.res_path ((val E (etaBeta A B s) e).res c.pr) ρ).symm
     rw [Value.res_res, Value.res_res, Stage.pr_comp]
 
 end

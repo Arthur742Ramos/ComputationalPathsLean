@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.Carry
+import ComputationalPaths.Path.TypeTheory.DependentPath.CodeLemmas
 
 /-!
 # The data of a path induction
@@ -53,8 +54,9 @@ theorem «exists» (hT : T.Good) (hA : T.ty = A) (hx : T.Rt c (.id c) a x) :
   exact ⟨Y, κ, H⟩
 
 theorem unique (hT : T.Good) (H : IsRefl h T x Y κ) (H' : IsRefl h T x Y' κ') :
-    Y = Y' ∧ κ = κ' :=
-  (hT.res _).lift_unique h _ (hT.res c.pr) (by rw [Code.back_at, Code.pr_side]) H H'
+    Y = Y' ∧ κ = κ' := by
+  rw [IsRefl, ← Code.atEnd_back T h (.refl h.regular.2 h)] at H H'
+  exact (hT.res _).lift_unique h _ H H'
 
 theorem res (hT : T.Good) (H : IsRefl h T x Y κ) (ρ : Map c' c) :
     IsRefl (h.sub ρ.map) (T.res ρ) (x.res ρ) (Y.res (Stage.over h ρ)) (κ.res ρ.sq) := by
@@ -67,7 +69,7 @@ theorem res (hT : T.Good) (H : IsRefl h T x Y κ) (ρ : Map c' c) :
 
 theorem mv (hA : T.ty = A) (H : IsRefl h T x Y κ) {b p : Tm S} (hp : c.world.Has p (.id A a b)) :
     T.Mv a b p x (Y.res (c.at h hp)) := by
-  subst hA; exact ⟨h, hp, Y, κ, H, rfl⟩
+  subst hA; exact Code.mv_iff.2 ⟨h, hp, Y, κ, H, rfl⟩
 
 /-- The value of `refl a` is right. -/
 theorem path_right (hA : T.ty = A) (H : IsRefl h T x Y κ) :
@@ -236,7 +238,7 @@ include hz
 
 theorem Good.at_end : D.At (.id c) b q y (.path z) := by
   obtain ⟨-, z', e, r, e', -⟩ := Code.right_id.1 hz
-  cases e
+  obtain rfl := Value.path.inj e
   refine ⟨?_, ?_⟩
   · rw [Code.res_id, ← e']
     exact ((hD.code.res _).res_var r (ρ := c.side true) rfl).cast (Code.pr_side _ _).symm
@@ -244,7 +246,7 @@ theorem Good.at_end : D.At (.id c) b q y (.path z) := by
 
 theorem Good.at_along : D.At c.pr b q z (.path (z.res c.conn)) := by
   obtain ⟨hq, z', e, r, e', m⟩ := Code.right_id.1 hz
-  cases e
+  obtain rfl := Value.path.inj e
   refine ⟨r, Code.right_id.2 ⟨?_, _, rfl, ?_, ?_, ?_⟩⟩
   · rw [Code.ty_res, Stage.sub_pr, Exp.subst_var, Exp.subst_var]; exact hq
   · exact ((hD.code.res c.pr).res_var r (ρ := c.conn) rfl).cast (by
@@ -258,11 +260,11 @@ theorem Good.at_along : D.At c.pr b q z (.path (z.res c.conn)) := by
 theorem Good.along_end : (D.along b q z).res (c.side true) = D.fam c (.id c) b q y (.path z) := by
   have := hD.fam_res (hD.at_along hz) (c.side true)
   obtain ⟨hq, z', e, r, e', m⟩ := Code.right_id.1 hz
-  cases e
+  obtain rfl := Value.path.inj e
   rw [Stage.sub_side, Exp.subst_var, Exp.subst_var, Stage.pr_side, e'] at this
   rw [along, ← this]
   congr 1
-  change Value.path _ = _
+  refine (Value.res_path _ _).trans (congrArg Value.path ?_)
   rw [Value.res_res, show (c.side true).sq = c.first true from rfl, Stage.conn_first,
     Stage.bits_id, Value.res_id]
 
@@ -273,12 +275,12 @@ theorem Good.along_start (H : IsRefl h D.code D.val Y κ) (hq : c.world.Has q (.
   have h₁ := hD.fam_res (hD.at_along hz) (c.side false)
   have h₂ := hD.fam_res (hD.at_over H) (c.at h hq)
   obtain ⟨-, z', e, r, e', m⟩ := Code.right_id.1 hz
-  cases e
+  obtain rfl := Value.path.inj e
   have ez : z.res (c.side false) = Y.res (c.at h hq) := hD.code.mv_unique m (H.mv hD.ty hq)
   rw [Stage.sub_side, Exp.subst_var, Exp.subst_var, Stage.pr_side] at h₁
   rw [along, over, ← h₁, ← h₂, Stage.back_at, ez]
   congr 1
-  change Value.path _ = Value.path _
+  refine (Value.res_path _ _).trans (Eq.trans (congrArg Value.path ?_) (Value.res_path _ _).symm)
   rw [Value.res_res, Value.res_res, show (c.side false).sq = c.first false from rfl,
     Stage.conn_first, Stage.bits_same, ← Value.res_res, ez, Value.res_res, Stage.pr_at]
 
@@ -298,7 +300,7 @@ theorem over_res (hD : D.Good) {h : c.world.Has D.pt D.ty} {Y : Value (c.path h)
     {κ : Value c.sq} (H : IsRefl h D.code D.val Y κ) (ρ : Map c' c) :
     (D.over h Y).res (Stage.over h ρ) = (D.res ρ).over (h.sub ρ.map) (Y.res (Stage.over h ρ)) := by
   rw [over, ← hD.fam_res (hD.at_over H), Stage.back_over, Stage.over_sub]
-  refine congrArg _ (congrArg Value.path ?_)
+  refine congrArg _ ((Value.res_path _ _).trans (congrArg Value.path ?_))
   exact (Value.res_res Y _ _).trans ((congrArg Y.res (Stage.pr_comp (Stage.over h ρ))).trans
     (Value.res_res Y _ _).symm)
 
@@ -306,7 +308,7 @@ theorem along_res (hD : D.Good) {b q : Tm S} {y : Value c} {z : Value c.sq}
     (hz : (Code.id D.code D.pt b D.val y).Rt c (.id c) q (.path z)) (ρ : Map c' c) :
     (D.along b q z).res ρ.sq = (D.res ρ).along (b.subst ρ.sub) (q.subst ρ.sub) (z.res ρ.sq) := by
   rw [along, ← hD.fam_res (hD.at_along hz), Stage.pr_comp]
-  refine congrArg _ (congrArg Value.path ?_)
+  refine congrArg _ ((Value.res_path _ _).trans (congrArg Value.path ?_))
   rw [Value.res_res, Value.res_res, Stage.conn_res]
 
 end Family
