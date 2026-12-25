@@ -214,6 +214,12 @@ main_result DependentPath.intEmbedding_injective uses [propext, Classical.choice
 main_result DependentPath.sphere_loops_trivial uses [propext, Quot.sound]
 main_result DependentPath.sphereWeight_surjective uses [propext, Classical.choice, Quot.sound]
 
+-- Points of families can have loops: over the disc, whose closed loops are all trivial, a family
+-- with one given point has a different loop for each integer.
+main_result DependentPath.liftLoop_not_refl uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.disc_loops_trivial uses [propext, Quot.sound]
+main_result DependentPath.disc_family_loops uses [propext, Classical.choice, Quot.sound]
+
 /-! ## Higher structure -/
 
 -- Paths, rewrites and a coskeletal extension form a weak omega-groupoid in all dimensions.

@@ -15,6 +15,7 @@ import Mathlib.Tactic.Abel
 In the groupoid model two paths between the same paths are always equal, so it says
 nothing about paths between paths.  This file gives a second model which does.  It
 forgets the loops of the base and gives each relation a *weight* in an abelian group.
+The carried points of families get weights too.
 
 An environment and a value are elements of abelian groups.  A type `A` denotes an
 additive map `D`, the differential of the total space: a value `x` over the
@@ -28,7 +29,7 @@ chain complexes, written without degrees.
   the difference of its ends.
 * `refl a` is `0`, and so is every computation step.
 * Path induction adds to `d` the part of `D` that comes from the path.
-* The path of a relation `R p q` is its weight.
+* The path of a relation `R p q` is its weight, and so is the path of a carried point.
 
 `Derivable.chain` is soundness.  `PathsBetweenPaths.lean` draws the conclusions.
 -/
@@ -124,9 +125,12 @@ omit [AddCommGroup K] in
 
 /-! ## The denotation -/
 
-/-- Weights: an element of `K` for each two base paths with the same ends. -/
-abbrev Weight (G : Graph.{u}) (K : Type u) :=
-  ∀ v w : G.Vertex, BasePath G v w → BasePath G v w → K
+/-- Weights: elements of `K` for the paths that the presentation gives. -/
+structure Weight (S : Families.{u} G) (K : Type u) where
+  /-- The weight of a relation between two base paths. -/
+  rel : ∀ v w : G.Vertex, BasePath G v w → BasePath G v w → K
+  /-- The weight of the path that says that an edge carries one point of a family to another. -/
+  over : ∀ {F : S.Sym} {v w : G.Vertex}, G.Edge v w → S.Pt F v → S.Pt F w → K
 
 /-- Denotations: a differential for a type, a value for a term. -/
 abbrev Den (K : Type u) [AddCommGroup K] : Kind → Type u
@@ -134,7 +138,7 @@ abbrev Den (K : Type u) [AddCommGroup K] : Kind → Type u
   | .tm => Env K →+ Val K
 
 /-- The denotation of a raw expression. -/
-def eval (W : Weight G K) : {k : Kind} → Exp S k → Den K k
+def eval (W : Weight S K) : {k : Kind} → Exp S k → Den K k
   | _, .sig A B =>
       { toFun := fun x => pair (eval W A (x.1, fst x.2)) (eval W B (push (fst x.2) x.1, snd x.2))
         map_zero' := by simp [← Prod.zero_eq_mk]
@@ -151,7 +155,11 @@ def eval (W : Weight G K) : {k : Kind} → Exp S k → Den K k
           abel }
   | _, .var i => { toFun := fun γ => γ.2 i, map_zero' := rfl, map_add' := fun _ _ => rfl }
   | _, .rel (v := v) (w := w) p q =>
-      { toFun := fun γ _ => γ.1 • W v w p q
+      { toFun := fun γ _ => γ.1 • W.rel v w p q
+        map_zero' := funext fun _ => zero_zsmul _
+        map_add' := fun _ _ => funext fun _ => add_zsmul _ _ _ }
+  | _, .over e x y =>
+      { toFun := fun γ _ => γ.1 • W.over e x y
         map_zero' := funext fun _ => zero_zsmul _
         map_add' := fun _ _ => funext fun _ => add_zsmul _ _ _ }
   | _, .pair _ a b =>
@@ -178,7 +186,7 @@ def eval (W : Weight G K) : {k : Kind} → Exp S k → Den K k
   | .ty, _ => 0
   | .tm, _ => 0
 
-variable (W : Weight G K)
+variable (W : Weight S K)
 
 theorem eval_id (A : Ty S) (a b : Tm S) (γ : Env K) (q : Val K) :
     eval W (.id A a b) (γ, q) = eval W b γ - eval W a γ - eval W A (0, q) := rfl
@@ -198,7 +206,7 @@ theorem subEnv_zero (σ : Nat → Tm S) : subEnv W σ 0 = 0 :=
   Prod.ext rfl (funext fun i => map_zero (eval W (σ i)))
 
 /-- What renaming says about each kind. -/
-private def RenOK (W : Weight G K) : {k : Kind} → Exp S k → Prop
+private def RenOK (W : Weight S K) : {k : Kind} → Exp S k → Prop
   | .ty, A => ∀ ρ γ x, eval W (A.ren ρ) (γ, x) = eval W A ((γ.1, fun i => γ.2 (ρ i)), x)
   | .tm, t => ∀ ρ γ, eval W (t.ren ρ) γ = eval W t (γ.1, fun i => γ.2 (ρ i))
 
@@ -246,7 +254,7 @@ theorem sub_lift (σ : Nat → Tm S) (x : Val K) (γ : Env K) :
   | succ i => exact eval_wk_tm W (σ i) _
 
 /-- What substitution says about each kind. -/
-private def SubOK (W : Weight G K) : {k : Kind} → Exp S k → Prop
+private def SubOK (W : Weight S K) : {k : Kind} → Exp S k → Prop
   | .ty, A => ∀ σ γ x, eval W (A.subst σ) (γ, x) = eval W A (subEnv W σ γ, x)
   | .tm, t => ∀ σ γ, eval W (t.subst σ) γ = eval W t (subEnv W σ γ)
 
@@ -338,7 +346,7 @@ theorem eval_obsBeta (X B : Ty S) (h s : Tm S) (γ : Env K) :
 /-! ## Soundness -/
 
 /-- The boundary of an environment. -/
-def boundary (W : Weight G K) : Ctx S → Env K → Env K
+def boundary (W : Weight S K) : Ctx S → Env K → Env K
   | [], _ => 0
   | A :: Γ, γ => push (eval W A (pop γ, γ.2 0)) (boundary W Γ (pop γ))
 
@@ -359,15 +367,15 @@ theorem boundary_fst : ∀ (Γ : Ctx S) (γ : Env K), (boundary W Γ γ).1 = 0
   | _ :: Γ, γ => boundary_fst Γ (pop γ)
 
 /-- The boundary of a boundary is zero. -/
-def GoodTy (W : Weight G K) (Γ : Ctx S) (A : Ty S) : Prop :=
+def GoodTy (W : Weight S K) (Γ : Ctx S) (A : Ty S) : Prop :=
   ∀ γ x, eval W A (boundary W Γ γ, eval W A (γ, x)) = 0
 
 /-- A term commutes with the boundaries. -/
-def GoodTm (W : Weight G K) (Γ : Ctx S) (t : Tm S) (A : Ty S) : Prop :=
+def GoodTm (W : Weight S K) (Γ : Ctx S) (t : Tm S) (A : Ty S) : Prop :=
   ∀ γ, eval W A (γ, eval W t γ) = eval W t (boundary W Γ γ)
 
 /-- What soundness says about each judgement. -/
-def Good (W : Weight G K) : Judgement S → Prop
+def Good (W : Weight S K) : Judgement S → Prop
   | ctx Γ => ∀ i A, Lookup Γ i A → GoodTy W Γ A ∧ GoodTm W Γ (.var i) A
   | ty Γ A => GoodTy W Γ A
   | tm Γ t A => GoodTy W Γ A ∧ GoodTm W Γ t A
@@ -466,7 +474,7 @@ open Chain
 
 /-- **Soundness.**  Every derivable judgement holds in the model, for all weights. -/
 theorem Derivable.chain (hS : S.Basic) {R : Relations G} {j : Judgement S}
-    (W : Weight G K) (h : Derivable R j) : Chain.Good W j := by
+    (W : Weight S K) (h : Derivable R j) : Chain.Good W j := by
   have quoteOK : ∀ {Γ : Ctx S} {v w : G.Vertex} (p : BasePath G v w),
       GoodTm W Γ (quote S p) (.id .base (.vertex v) (.vertex w)) := fun p =>
     .step (AddMonoidHom.ext (eval_quote W p)) fun _ => rfl
@@ -493,13 +501,17 @@ theorem Derivable.chain (hS : S.Basic) {R : Relations G} {j : Judgement S}
       refine ⟨GoodTy.id (GoodTy.id (fun _ _ => rfl) (fun _ => rfl) fun _ => rfl) (quoteOK p)
         (quoteOK q), fun γ => ?_⟩
       rw [eval_id, eval_id, eval_quote, eval_quote]
-      change (0 : Val K) - 0 - (0 - 0 - 0) = fun _ => (boundary W Γ γ).1 • W v w p q
+      change (0 : Val K) - 0 - (0 - 0 - 0) = fun _ => (boundary W Γ γ).1 • W.rel v w p q
       rw [boundary_fst]
       simp only [sub_zero, zero_zsmul]; rfl
   | @over Γ F v w e x y =>
       have h : ∀ γ, eval W (Tm.transport (.fam F (.var 0)) (.vertex v) (.vertex w) (.edge e)
           (.point (S := S) x)) γ = 0 := fun γ => eval_J_zero W rfl
-      exact ⟨GoodTy.id (fun _ _ => rfl) (fun γ => (h _).symm) fun _ => rfl, .step rfl h⟩
+      refine ⟨GoodTy.id (fun _ _ => rfl) (fun γ => (h _).symm) fun _ => rfl, fun γ => ?_⟩
+      rw [eval_id, h]
+      change (0 : Val K) - 0 - 0 = fun _ => (boundary W Γ γ).1 • W.over e x y
+      rw [boundary_fst]
+      simp only [sub_zero, zero_zsmul]; rfl
   | pair _ _ _ _ iA iB ia ib =>
       refine ⟨iA.sig iB, fun γ => ?_⟩
       have := ib.2 γ

@@ -134,6 +134,13 @@ itself gives a path between paths whose integer powers are all different
 (`intEmbedding_injective`). It is not proved that the paths of the relations generate all
 paths between base paths.
 
+The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
+loop with the trivial one and the loop carries a point to itself, the two reasons why transport
+gives the point back form a loop at it. This loop is not connected to `refl`
+(`liftLoop_not_refl`). Over the disc, whose closed loops are all trivial, a family with one given
+point has a different loop for each integer (`disc_family_loops`). The groupoid model reads
+families as sets, so it does not see these loops.
+
 Dependent functions are off by default too. The groupoid model covers them, so the
 results of `Conservative.lean` hold with them. `connected_pi_iff` says that the paths
 between two functions are the paths between their values at a variable. The rule

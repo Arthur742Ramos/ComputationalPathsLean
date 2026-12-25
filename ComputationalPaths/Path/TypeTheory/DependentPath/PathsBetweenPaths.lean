@@ -53,10 +53,10 @@ abbrev Same₂ (R : Relations G) (a b p q s t : Tm S) : Prop :=
 /-! ## Weights -/
 
 /-- The weight of a closed term, for given weights of the relations. -/
-def weight (W : Weight G K) (t : Tm S) : K := Chain.eval W t (1, 0) fun _ => false
+def weight (W : Weight S K) (t : Tm S) : K := Chain.eval W t (1, 0) fun _ => false
 
 /-- **Connected paths between paths have the same weight.** -/
-theorem Connected.weight_eq (hS : S.Basic) (W : Weight G K) {a b p q s t : Tm S}
+theorem Connected.weight_eq (hS : S.Basic) (W : Weight S K) {a b p q s t : Tm S}
     (h : Same₂ R a b p q s t) :
     weight W s = weight W t := by
   obtain ⟨u, hu⟩ := h
@@ -66,16 +66,16 @@ theorem Connected.weight_eq (hS : S.Basic) (W : Weight G K) {a b p q s t : Tm S}
   simp only [map_zero, _root_.sub_zero] at e
   exact (sub_eq_zero.1 (congrFun e fun _ => false)).symm
 
-theorem weight_rel (W : Weight G K) {v w : G.Vertex} (p q : BasePath G v w) :
-    weight W (.rel (S := S) p q) = W v w p q := one_zsmul _
+theorem weight_rel (W : Weight S K) {v w : G.Vertex} (p q : BasePath G v w) :
+    weight W (.rel (S := S) p q) = W.rel v w p q := one_zsmul _
 
-theorem weight_refl (W : Weight G K) (a : Tm S) : weight W (.refl a) = 0 := rfl
+theorem weight_refl (W : Weight S K) (a : Tm S) : weight W (.refl a) = 0 := rfl
 
-theorem weight_trans (W : Weight G K) (A : Ty S) (a b c p q : Tm S) :
+theorem weight_trans (W : Weight S K) (A : Ty S) (a b c p q : Tm S) :
     weight W (Tm.trans A a b c p q) = weight W p + weight W q :=
   congrFun (eval_trans W A a b c p q _) _
 
-theorem weight_symm (W : Weight G K) (A : Ty S) (a b p : Tm S) :
+theorem weight_symm (W : Weight S K) (A : Ty S) (a b p : Tm S) :
     weight W (Tm.symm A a b p) = - weight W p := congrFun (eval_symm W A a b p _) _
 
 /-! ## Closed paths between paths, up to connection -/
@@ -97,7 +97,7 @@ def mk (t : Tm S) (h : IsPath₂ R (.vertex v) (.vertex w) (quote S p) (quote S 
     TwoPath S R p q := Quotient.mk _ ⟨t, h⟩
 
 /-- The weight of a class. -/
-def weight (hS : S.Basic) (W : Weight G K) : TwoPath S R p q → K :=
+def weight (hS : S.Basic) (W : Weight S K) : TwoPath S R p q → K :=
   Quotient.lift (fun t => DependentPath.weight W t.1) fun _ _ h => Connected.weight_eq hS W h
 
 /-- There is a path between two base paths exactly when the relations identify them.
@@ -142,16 +142,17 @@ theorem derivable_relZpow (h : R v w p p) : ∀ n,
       .symm .nil hp.regular.2 hp hp (derivable_relPow h (n + 1))
 
 /-- Every relation counts for one. -/
-abbrev unitWeight (G : Graph.{u}) : Weight G (ULift.{u} Int) := fun _ _ _ _ => ⟨1⟩
+abbrev unitWeight (S : Families.{u} G) : Weight S (ULift.{u} Int) :=
+  ⟨fun _ _ _ _ => ⟨1⟩, fun _ _ _ => 0⟩
 
 theorem weight_relPow (p : BasePath G v w) :
-    ∀ n, weight (unitWeight G) (relPow S p n) = ⟨(n : Int)⟩
+    ∀ n, weight (unitWeight S) (relPow S p n) = ⟨(n : Int)⟩
   | 0 => rfl
   | n + 1 => by
       rw [relPow, weight_trans, weight_relPow p n, weight_rel]; rfl
 
 theorem weight_relZpow (p : BasePath G v w) :
-    ∀ n, weight (unitWeight G) (relZpow S p n) = ⟨n⟩
+    ∀ n, weight (unitWeight S) (relZpow S p n) = ⟨n⟩
   | .ofNat n => weight_relPow p n
   | .negSucc n => by rw [relZpow, weight_symm, weight_relPow]; rfl
 
@@ -159,7 +160,7 @@ theorem weight_relZpow (p : BasePath G v w) :
 `p` gives is not connected to `refl p`. -/
 theorem rel_not_connected_refl (hS : S.Basic) : ¬ Same₂ (S := S) R (.vertex v) (.vertex w)
     (quote S p) (quote S p) (.rel p p) (.refl (quote S p)) := fun h => by
-  have e := h.weight_eq hS (unitWeight G)
+  have e := h.weight_eq hS (unitWeight S)
   rw [weight_rel, weight_refl] at e
   exact Int.one_ne_zero (congrArg ULift.down e)
 
@@ -169,13 +170,13 @@ def intEmbedding (S : Families.{u} G) (h : R v w p p) (n : Int) : TwoPath S R p 
 
 /-- The weight finds the exponent. -/
 theorem weight_intEmbedding (hS : S.Basic) (h : R v w p p) (n : Int) :
-    (intEmbedding S h n).weight hS (unitWeight G) = ⟨n⟩ := weight_relZpow p n
+    (intEmbedding S h n).weight hS (unitWeight S) = ⟨n⟩ := weight_relZpow p n
 
 /-- **There are infinitely many.** -/
 theorem intEmbedding_injective (hS : S.Basic) (h : R v w p p) :
     Function.Injective (intEmbedding S h) :=
   fun m n e => congrArg ULift.down ((weight_intEmbedding hS h m).symm.trans
-    ((congrArg (TwoPath.weight hS (unitWeight G)) e).trans (weight_intEmbedding hS h n)))
+    ((congrArg (TwoPath.weight hS (unitWeight S)) e).trans (weight_intEmbedding hS h n)))
 
 end Loop
 
@@ -212,7 +213,7 @@ theorem sphere_loops_trivial {S : Families.{0} onePoint} (hS : S.PairsOnly) {t :
 def sphereWeight {S : Families.{0} onePoint} (hS : S.Basic)
     (t : TwoPath S SphereRel (.refl (G := onePoint) ())
       (.refl (G := onePoint) ())) : Int :=
-  (t.weight hS (unitWeight onePoint)).down
+  (t.weight hS (unitWeight S)).down
 
 /-- **The sphere has paths between paths of every weight**, although its closed loops
 are all trivial. -/
