@@ -179,7 +179,8 @@ theorem fan_not_ccc : ¬ CCC fan := by
 /-! ## The generic sequence -/
 
 /-- The conditions with at least `n` entries are dense. -/
-theorem dense_long (n : Nat) : Dense CohenForcing { p : List Bool | n ≤ p.length } := fun (p : List Bool) =>
+theorem dense_long (n : Nat) : Dense CohenForcing { p : List Bool | n ≤ p.length } :=
+    fun (p : List Bool) =>
   ⟨p ++ List.replicate n false,
     show n ≤ (p ++ List.replicate n false).length by simp, List.prefix_append p _⟩
 
@@ -214,7 +215,8 @@ noncomputable def filter_agree {p q : List Bool} (hp : p ∈ G.filter) (hq : q �
     exact Option.some_injective _ (e1.symm.trans e2))
 
 /-- The sequence of a filter that has arbitrarily long conditions. -/
-noncomputable def genericReal (h : ∀ n, ∃ p : List Bool, p ∈ G.filter ∧ n < p.length) (n : Nat) : Bool :=
+noncomputable def genericReal (h : ∀ n, ∃ p : List Bool,
+    p ∈ G.filter ∧ n < p.length) (n : Nat) : Bool :=
   ((h n).choose)[n]'((h n).choose_spec.2)
 
 /-- It extends every condition of the filter. -/

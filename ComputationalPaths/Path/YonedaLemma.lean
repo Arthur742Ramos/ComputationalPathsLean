@@ -161,7 +161,8 @@ theorem yonedaEmbeddingMap_refl (A : Type u) (a : A) :
   rfl
 
 /-- PathFunctor identity law: map of refl acts as the identity up to a path. -/
-noncomputable def pathFunctor_map_id_path {A : Type u} (F : PathFunctor (A := A)) (a : A) (x : F.obj a) :
+noncomputable def pathFunctor_map_id_path {A : Type u} (F : PathFunctor (A := A)) (a : A)
+    (x : F.obj a) :
     Path (F.map (Path.refl a) x) x :=
   F.map_id a x
 

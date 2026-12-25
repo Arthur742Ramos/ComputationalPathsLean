@@ -754,7 +754,8 @@ noncomputable def ringMul (R : GroupRingData.{u}) (x y : R.carrier) : R.carrier 
 noncomputable def ringOne (R : GroupRingData.{u}) : R.carrier := 1
 
 /-- The element `n · g` of the group ring. -/
-noncomputable abbrev elem (R : GroupRingData.{u}) (g : R.pi) (n : ℤ) : R.carrier := MonoidAlgebra.single g n
+noncomputable abbrev elem (R : GroupRingData.{u}) (g : R.pi) (n : ℤ) : R.carrier :=
+    MonoidAlgebra.single g n
 
 /-- The trivial group. -/
 def trivial : GroupRingData.{0} where
@@ -1940,7 +1941,8 @@ theorem intMatrix_neg {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) :
 theorem intMatrix_blockSum {m n : ℕ} (A : Matrix (Fin m) (Fin m) ℤ) (B : Matrix (Fin n) (Fin n) ℤ) :
     intMatrix R (blockSum A B) = blockSum (intMatrix R A) (intMatrix R B) := by
   unfold intMatrix blockSum
-  rw [← submatrix_map, fromBlocks_map, Matrix.map_zero _ (map_zero _), Matrix.map_zero _ (map_zero _)]
+  rw [← submatrix_map, fromBlocks_map, Matrix.map_zero _ (map_zero _),
+    Matrix.map_zero _ (map_zero _)]
 
 /-- An invertible integer matrix over the group ring. -/
 noncomputable def intUnit {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℤ) (h₁ : A * B = 1)
@@ -2007,11 +2009,13 @@ theorem ellipticL_add_self : (ellipticL R).toL + (ellipticL R).toL = 0 := by
   have he : e.toL = (ellipticL R).toL + (ellipticL R).toL :=
     EvenForm.toL_sum R (ellipticL R) (ellipticL R) e
       ((_root_.congrArg (intMatrix R)
-        (show E = blockSum !![1, 1; 0, 1] !![1, 1; 0, 1] by decide)).trans (intMatrix_blockSum R _ _))
+        (show E = blockSum !![1, 1; 0, 1] !![1, 1; 0, 1] by
+          decide)).trans (intMatrix_blockSum R _ _))
   have hh : h.toL = (hyperbolicL R).toL + (hyperbolicL R).toL :=
     EvenForm.toL_sum R (hyperbolicL R) (hyperbolicL R) h
       ((_root_.congrArg (intMatrix R)
-        (show H = blockSum !![0, 1; 0, 0] !![0, 1; 0, 0] by decide)).trans (intMatrix_blockSum R _ _))
+        (show H = blockSum !![0, 1; 0, 0] !![0, 1; 0, 0] by
+          decide)).trans (intMatrix_blockSum R _ _))
   have h₁ : q.toL = e.toL := by
     refine sub_eq_zero.1 ((QuotientAddGroup.eq_zero_iff _).2 (AddSubgroup.subset_closure
       (.basis e q (intUnit R P P' (by decide) (by decide)) ?_)))

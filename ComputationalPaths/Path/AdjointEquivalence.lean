@@ -215,7 +215,8 @@ noncomputable def adjointEquivalence_piOneEquiv (E : AdjointEquivalence F G) (a 
             exact FundamentalGroupoid.comp_assoc' (A := A)
               (p := α) (q := p) (r := FundamentalGroupoid.inv' A p)
       _ =
-          FundamentalGroupoid.comp' A α (FundamentalGroupoid.id' A ((FundamentalGroupoidFunctor.id A).obj a)) := by
+          FundamentalGroupoid.comp' A α (FundamentalGroupoid.id' A
+            ((FundamentalGroupoidFunctor.id A).obj a)) := by
             rw [FundamentalGroupoid.comp_inv' (A := A) (p := p)]
       _ =
           FundamentalGroupoid.comp' A α (FundamentalGroupoid.id' A a) := by

@@ -573,7 +573,8 @@ theorem adjacentSwap_family :
     simp only [adjacentSwap, Equiv.swap_apply_def, Fin.ext_iff]
     split_ifs <;> first | rfl | (dsimp only at *; omega)
   · intro i j h
-    have ej : adjacentSwap j = Equiv.swap (⟨i.val + 1, by omega⟩ : Fin n) ⟨i.val + 2, by omega⟩ := by
+    have ej : adjacentSwap j = Equiv.swap (⟨i.val + 1, by omega⟩ : Fin n) ⟨i.val + 2, by
+      omega⟩ := by
       simp only [adjacentSwap, h]
     refine _root_.congrArg ULift.up ?_
     show adjacentSwap i * adjacentSwap j * adjacentSwap i =

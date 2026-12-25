@@ -187,7 +187,8 @@ theorem torCyclic_card : ∀ a ∈ List.range 8, ∀ b ∈ List.range 8,
   decide +kernel
 
 /-- For a homomorphism the maps of Tor groups are its restrictions. -/
-def torCyclicMap (a : Nat) [NeZero a] {B C : Type u} [AddCommGroup B] [AddCommGroup C] (f : B →+ C) :
+def torCyclicMap (a : Nat) [NeZero a] {B C : Type u} [AddCommGroup B] [AddCommGroup C]
+    (f : B →+ C) :
     torCyclic a B →+ torCyclic a C :=
   (f.comp (torCyclic a B).subtype).codRestrict _ (fun x => by
     have h : a • (x : B) = 0 := x.2

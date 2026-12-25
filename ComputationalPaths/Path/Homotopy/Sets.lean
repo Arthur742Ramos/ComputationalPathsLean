@@ -115,9 +115,11 @@ noncomputable def inverse_unique {a b : A} (p : Path a b) (q : Path b a)
     exact (rweq_of_step (Step.trans_refl_left q)).symm
   have h2 : RwEq (Path.trans (Path.refl b) q) (Path.trans (Path.trans (Path.symm p) p) q) := by
     exact rweq_trans_congr_left q (inverse_left p).symm
-  have h3 : RwEq (Path.trans (Path.trans (Path.symm p) p) q) (Path.trans (Path.symm p) (Path.trans p q)) := by
+  have h3 : RwEq (Path.trans (Path.trans (Path.symm p) p) q)
+    (Path.trans (Path.symm p) (Path.trans p q)) := by
     exact rweq_tt (Path.symm p) p q
-  have h4 : RwEq (Path.trans (Path.symm p) (Path.trans p q)) (Path.trans (Path.symm p) (Path.refl a)) := by
+  have h4 : RwEq (Path.trans (Path.symm p) (Path.trans p q))
+    (Path.trans (Path.symm p) (Path.refl a)) := by
     exact rweq_trans_congr_right (Path.symm p) hpq
   have h5 : RwEq (Path.trans (Path.symm p) (Path.refl a)) (Path.symm p) := by
     exact rweq_of_step (Step.trans_refl_right (Path.symm p))
@@ -148,7 +150,8 @@ theorem axiomK_implies_isHSet (h : AxiomK A) : IsHSet A := by
     (rweq_of_step (Step.trans_refl_right p)).symm
   have h2 : RwEq (Path.trans p (Path.refl b)) (Path.trans p (Path.trans (Path.symm q) q)) :=
     rweq_trans_congr_right p (inverse_left q).symm
-  have h3 : RwEq (Path.trans p (Path.trans (Path.symm q) q)) (Path.trans (Path.trans p (Path.symm q)) q) :=
+  have h3 : RwEq (Path.trans p (Path.trans (Path.symm q) q))
+    (Path.trans (Path.trans p (Path.symm q)) q) :=
     (rweq_tt p (Path.symm q) q).symm
   have h4 : RwEq (Path.trans (Path.trans p (Path.symm q)) q) (Path.trans (Path.refl a) q) :=
     rweq_trans_congr_left q loop_refl

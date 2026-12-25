@@ -334,7 +334,8 @@ noncomputable def reverse {A : Type u} : {n : Nat} → Cell A (n + 1) → Cell A
   | 1, p => ⟨p.1, p.2.1, p.2.2.2.1, p.2.2.1, RwEq.symm p.2.2.2.2⟩
   | _ + 2, p => higherCell (target p) (source p) (source_source p).symm (target_source p).symm
 
-theorem source_reverse {A : Type u} {n : Nat} (p : Cell A (n + 1)) : source (reverse p) = target p := by
+theorem source_reverse {A : Type u} {n : Nat} (p : Cell A (n + 1)) :
+    source (reverse p) = target p := by
   cases n with
   | zero => rfl
   | succ n =>
@@ -342,7 +343,8 @@ theorem source_reverse {A : Type u} {n : Nat} (p : Cell A (n + 1)) : source (rev
     | zero => rfl
     | succ n => exact source_higherCell _ _ _ _
 
-theorem target_reverse {A : Type u} {n : Nat} (p : Cell A (n + 1)) : target (reverse p) = source p := by
+theorem target_reverse {A : Type u} {n : Nat} (p : Cell A (n + 1)) :
+    target (reverse p) = source p := by
   cases n with
   | zero => rfl
   | succ n =>
@@ -380,7 +382,8 @@ noncomputable def compose {A : Type u} {n : Nat} (p q : Cell A (n + 1))
         ((target_source p).trans ((_root_.congrArg target h).trans (target_source q)))
 
 theorem compose_boundary {A : Type u} {n : Nat} (p q : Cell A (n + 1))
-    (h : target p = source q) : source (compose p q h) = source p ∧ target (compose p q h) = target q := by
+    (h : target p = source q) : source (compose p q h) = source p ∧ target (compose p q h) =
+    target q := by
   cases n with
   | zero =>
     rcases p with ⟨a, b, p⟩
@@ -410,7 +413,8 @@ theorem target_compose {A : Type u} {n : Nat} (p q : Cell A (n + 1))
     (h : target p = source q) : target (compose p q h) = target q := (compose_boundary p q h).2
 
 theorem compose_paths {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
-    compose (A := A) (n := 0) (ULift.up (⟨a, b, p⟩ : PathOne A)) (ULift.up (⟨b, c, q⟩ : PathOne A)) rfl =
+    compose (A := A) (n := 0) (ULift.up (⟨a, b, p⟩ : PathOne A))
+    (ULift.up (⟨b, c, q⟩ : PathOne A)) rfl =
       ULift.up (⟨a, c, Path.trans p q⟩ : PathOne A) := rfl
 
 theorem compose_rewrites {A : Type u} {a b : A} {p q r : Path a b} (h : RwEq p q) (k : RwEq q r) :
@@ -433,7 +437,8 @@ noncomputable def cancelRight {A : Type u} {n : Nat} (p : Cell A (n + 1)) :
     have hs : source l = source r :=
       (source_compose p (reverse p) _).trans (source_identity (source p)).symm
     have ht : target l = target r :=
-      (target_compose p (reverse p) _).trans ((target_reverse p).trans (target_identity (source p)).symm)
+      (target_compose p (reverse p) _).trans
+        ((target_reverse p).trans (target_identity (source p)).symm)
     exact ⟨higherCell l r hs ht, source_higherCell _ _ _ _, target_higherCell _ _ _ _⟩
 
 /-- A cell from the inverse of `p` followed by `p` to the identity. -/
@@ -448,7 +453,8 @@ noncomputable def cancelLeft {A : Type u} {n : Nat} (p : Cell A (n + 1)) :
     let l := compose (reverse p) p (target_reverse p)
     let r := identity (target p)
     have hs : source l = source r :=
-      (source_compose (reverse p) p _).trans ((source_reverse p).trans (source_identity (target p)).symm)
+      (source_compose (reverse p) p _).trans
+        ((source_reverse p).trans (source_identity (target p)).symm)
     have ht : target l = target r :=
       (target_compose (reverse p) p _).trans (target_identity (target p)).symm
     exact ⟨higherCell l r hs ht, source_higherCell _ _ _ _, target_higherCell _ _ _ _⟩
@@ -509,7 +515,8 @@ noncomputable def leftUnitor {A : Type u} {n : Nat} (p : Cell A (n + 1)) :
 /-- A cell from `p` followed by the identity to `p`. -/
 noncomputable def rightUnitor {A : Type u} {n : Nat} (p : Cell A (n + 1)) :
     { c : Cell A (n + 2) //
-      source c = compose p (identity (target p)) (source_identity (target p)).symm ∧ target c = p } := by
+      source c = compose p (identity (target p)) (source_identity (target p)).symm ∧ target c =
+      p } := by
   cases n with
   | zero =>
     rcases p with ⟨a, b, p⟩

@@ -54,7 +54,8 @@ noncomputable def dfaAccepts {Q Alpha : Type u} (M : DFAPath Q Alpha) (w : List 
 /-! ## Reading a concatenation -/
 
 /-- Concatenation of words corresponds to sequential transition. -/
-noncomputable def dfa_extend_append {Q Alpha : Type u} (M : DFAPath Q Alpha) (q : Q) (w₁ w₂ : List Alpha) :
+noncomputable def dfa_extend_append {Q Alpha : Type u} (M : DFAPath Q Alpha) (q : Q)
+    (w₁ w₂ : List Alpha) :
     Path (dfaExtend M q (w₁ ++ w₂)) (dfaExtend M (dfaExtend M q w₁) w₂) := by
   induction w₁ generalizing q with
   | nil => exact Path.refl _
@@ -85,7 +86,8 @@ noncomputable def nfaAccepts {Q Alpha : Type u} (M : NFAPath Q Alpha) (w : List 
 /-! ## Product Construction -/
 
 /-- Product of two DFAs. -/
-noncomputable def ProductDFA {Q₁ Q₂ Alpha : Type u} (M₁ : DFAPath Q₁ Alpha) (M₂ : DFAPath Q₂ Alpha) :
+noncomputable def ProductDFA {Q₁ Q₂ Alpha : Type u} (M₁ : DFAPath Q₁ Alpha)
+    (M₂ : DFAPath Q₂ Alpha) :
     DFAPath (Q₁ × Q₂) Alpha where
   δ := fun ⟨q₁, q₂⟩ a => (M₁.δ q₁ a, M₂.δ q₂ a)
   q₀ := (M₁.q₀, M₂.q₀)
@@ -118,7 +120,8 @@ noncomputable def ComplementDFA {Q Alpha : Type u} (M : DFAPath Q Alpha) : DFAPa
   accept := fun q => ¬ M.accept q
 
 /-- Complement preserves transitions. -/
-noncomputable def complement_extend {Q Alpha : Type u} (M : DFAPath Q Alpha) (q : Q) (w : List Alpha) :
+noncomputable def complement_extend {Q Alpha : Type u} (M : DFAPath Q Alpha) (q : Q)
+    (w : List Alpha) :
     Path (dfaExtend (ComplementDFA M) q w) (dfaExtend M q w) := by
   induction w generalizing q with
   | nil => exact Path.refl _
@@ -134,7 +137,8 @@ theorem complement_accepts_iff {Q Alpha : Type u} (M : DFAPath Q Alpha) (w : Lis
 /-! ## Subset Construction (NFA → DFA) -/
 
 /-- Subset construction: state is a set of NFA states. -/
-noncomputable def SubsetDFA {Q Alpha : Type u} (M : NFAPath Q Alpha) : DFAPath (Q → Prop) Alpha where
+noncomputable def SubsetDFA {Q Alpha : Type u} (M : NFAPath Q Alpha) :
+    DFAPath (Q → Prop) Alpha where
   δ := fun S a => fun q' => ∃ q, S q ∧ M.δ q a q'
   q₀ := M.initial
   accept := fun S => ∃ q, S q ∧ M.accept q

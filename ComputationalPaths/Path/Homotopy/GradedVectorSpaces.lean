@@ -427,7 +427,8 @@ theorem longExact_rotate (S : Triangle (gradedVect K) (gradedShift K)) :
     LongExact S ↔ LongExact S.rotate := by
   constructor
   · intro h
-    exact ⟨h.at_Z, fun i => exact_neg_right.2 (h.at_X i), fun i => exact_neg_left.2 (h.at_Y (i - 1))⟩
+    exact ⟨h.at_Z, fun i => exact_neg_right.2 (h.at_X i),
+      fun i => exact_neg_left.2 (h.at_Y (i - 1))⟩
   · intro h
     refine ⟨fun i => ?_, h.at_Y, fun i => exact_neg_right.1 (h.at_Z i)⟩
     have e : Exact (S.f (i + 1 - 1)) (S.g (i + 1 - 1)) := exact_neg_left.1 (h.at_X (i + 1))

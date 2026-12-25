@@ -48,7 +48,8 @@ abbrev B (G : Type u) : Type u := BG G
 
 /-- The map of carriers for a group homomorphism.  It sends the point to the point and doesn't
 use the homomorphism, which acts on loop words by `piOneBGMap`. -/
-noncomputable def BMap {G H : Type u} {S : StrictGroup G} {T : StrictGroup H} (_ : GroupHom G H S T) :
+noncomputable def BMap {G H : Type u} {S : StrictGroup G} {T : StrictGroup H}
+    (_ : GroupHom G H S T) :
     B G → B H
   | Delooping.base => Delooping.base
 

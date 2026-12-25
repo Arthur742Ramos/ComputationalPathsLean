@@ -30,12 +30,14 @@ noncomputable section
 
 namespace Step
 theorem map_comp {A B C : Type u} (f : B → C) (g : A → B) (s : ComputationalPaths.Step A) :
-    ComputationalPaths.Step.map f (ComputationalPaths.Step.map g s) = ComputationalPaths.Step.map (f ∘ g) s := by
+    ComputationalPaths.Step.map f (ComputationalPaths.Step.map g s) =
+    ComputationalPaths.Step.map (f ∘ g) s := by
   cases s
   rfl
 
 theorem map_comp_fun {A B C : Type u} (f : B → C) (g : A → B) :
-    ComputationalPaths.Step.map f ∘ ComputationalPaths.Step.map g = ComputationalPaths.Step.map (f ∘ g) := by
+    ComputationalPaths.Step.map f ∘ ComputationalPaths.Step.map g =
+    ComputationalPaths.Step.map (f ∘ g) := by
   funext s
   apply map_comp
 end Step
@@ -324,7 +326,8 @@ noncomputable def rweq_congrArg_const {B : Type u} (b : B)
             cases s with
             | mk src tgt stepProof =>
                 cases stepProof
-                -- With a reflexive source step, the mapped path is definitionally a `trans` with `ofEq rfl`.
+                -- With a reflexive source step, the mapped path is definitionally
+                -- a `trans` with `ofEq rfl`.
                 have hsplit :
                     Path.congrArg (fun _ : A => b)
                         (Path.mk (A := A) (a := a₁) (b := a₁)

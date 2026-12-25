@@ -159,7 +159,8 @@ theorem universalPathClassProjection_eq_iff_homotopic
           Σ y : A, _root_.Path.Homotopic.Quotient a y) =
         ⟨b, _root_.Path.Homotopic.Quotient.mk delta⟩ := by
       exact eq_of_heq (Sigma.ext_iff.mp hcode).2
-    have hq : _root_.Path.Homotopic.Quotient.mk gamma = _root_.Path.Homotopic.Quotient.mk delta := by
+    have hq : _root_.Path.Homotopic.Quotient.mk gamma =
+      _root_.Path.Homotopic.Quotient.mk delta := by
       exact eq_of_heq (Sigma.ext_iff.mp hrest).2
     exact Quotient.exact hq
   · intro h

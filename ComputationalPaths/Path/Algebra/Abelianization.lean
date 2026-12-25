@@ -407,7 +407,8 @@ theorem FreeGroupAb.mul_comm {n : Nat} (x y : FreeGroupAb n) :
 /-- Lift a word from BouquetWord n to BouquetWord (n+1) by incrementing all generator indices. -/
 noncomputable def liftWord : {n : Nat} → BouquetWord n → BouquetWord (n + 1)
   | _, .nil => BouquetWord.nil
-  | _, .cons l rest => BouquetWord.cons ⟨Fin'B.fsucc l.gen, l.power, l.power_ne_zero⟩ (liftWord rest)
+  | _, .cons l rest => BouquetWord.cons ⟨Fin'B.fsucc l.gen, l.power,
+      l.power_ne_zero⟩ (liftWord rest)
 
 /-- wordToIntPow on singleGenWord gives the appropriate unit vector scaled by k. -/
 theorem wordToIntPow_singleGenWord {n : Nat} (i : Fin n) (k : Int) :
@@ -566,7 +567,8 @@ theorem liftBouquetFreeGroup_mul {n : Nat} (x y : BouquetFreeGroup n) :
     induction y using Quot.ind with
     | _ w₂ =>
       simp only [liftBouquetFreeGroup, BouquetFreeGroup.mul]
-      -- Need: Quot.mk (liftWord (wordConcat w₁ w₂)) = Quot.mk (wordConcat (liftWord w₁) (liftWord w₂))
+      -- Need: Quot.mk (liftWord (wordConcat w₁ w₂)) = Quot.mk (wordConcat
+      -- (liftWord w₁) (liftWord w₂))
       rw [liftWord_wordConcat]
 
 /-- liftBouquetFreeGroup maps identity to identity. -/
@@ -732,8 +734,10 @@ The key insight is that using commutativity, we can reorder generators freely.
 /-- A cons is the same as multiplication with a singleton. -/
 theorem toAb_cons {n : Nat} (l : BouquetLetter n) (w : BouquetWord n) :
     toAb (Quot.mk _ (BouquetWord.cons l w)) =
-    FreeGroupAb.mul (toAb (Quot.mk _ (BouquetWord.cons l BouquetWord.nil))) (toAb (Quot.mk _ w)) := by
-  have h : BouquetWord.cons l w = BouquetWord.wordConcat (BouquetWord.cons l BouquetWord.nil) w := by
+    FreeGroupAb.mul (toAb (Quot.mk _ (BouquetWord.cons l BouquetWord.nil)))
+    (toAb (Quot.mk _ w)) := by
+  have h : BouquetWord.cons l w =
+    BouquetWord.wordConcat (BouquetWord.cons l BouquetWord.nil) w := by
     simp only [BouquetWord.wordConcat]
   rw [h]
   exact toAb_wordConcat _ _
@@ -776,7 +780,8 @@ theorem genWordAb_combine_fin'b {n : Nat} (g : Fin'B n) (k₁ k₂ : Int)
       bouquetFreeGroup_cancel ⟨g, k₁, hk1⟩ ⟨g, k₂, hk2⟩ rfl hsum BouquetWord.nil
     simp only [BouquetFreeGroup.one]
     -- Need AbelianizationRel between (Quot.mk _ (cons ... (cons ... nil))) and (Quot.mk _ nil)
-    -- Since they're equal in BouquetFreeGroup (by hbr), we get AbelianizationRel.refl after coercion
+    -- Since they're equal in BouquetFreeGroup (by hbr), we get
+    -- AbelianizationRel.refl after coercion
     rw [hbr]
     exact AbelianizationRel.refl _
   · case isFalse hsum =>
@@ -889,16 +894,19 @@ theorem mul_genWordAb_buildWordRec {n : Nat} (i : Fin n) (k : Int) (v : Fin n �
       rw [← FreeGroupAb.mul_assoc]
       -- genWordAb 0 k * toAb (singleGenWord 0 (v 0)) = genWordAb 0 (k + v 0) via genWordAb_add
       have hcombine : FreeGroupAb.mul (genWordAb ⟨0, Nat.zero_lt_succ m⟩ k)
-                        (toAb (Quot.mk _ (singleGenWord ⟨0, Nat.zero_lt_succ m⟩ (v ⟨0, Nat.zero_lt_succ m⟩)))) =
+                        (toAb (Quot.mk _ (singleGenWord ⟨0,
+                          Nat.zero_lt_succ m⟩ (v ⟨0, Nat.zero_lt_succ m⟩)))) =
                       genWordAb ⟨0, Nat.zero_lt_succ m⟩ (k + v ⟨0, Nat.zero_lt_succ m⟩) := by
         exact genWordAb_add ⟨0, Nat.zero_lt_succ m⟩ k (v ⟨0, Nat.zero_lt_succ m⟩)
       rw [hcombine]
       -- RHS: positions 1..m are unchanged (0 ≠ idx+1)
-      have hsimpRest : (fun idx : Fin m => (fun x => if (⟨0, Nat.zero_lt_succ m⟩ : Fin (m + 1)) = x then k + v x else v x)
+      have hsimpRest : (fun idx : Fin m => (fun x => if (⟨0, Nat.zero_lt_succ m⟩ : Fin (m + 1)) =
+        x then k + v x else v x)
                         ⟨idx.val + 1, Nat.succ_lt_succ idx.isLt⟩) =
                        (fun idx : Fin m => v ⟨idx.val + 1, Nat.succ_lt_succ idx.isLt⟩) := by
         funext idx
-        have hne : ¬(⟨0, Nat.zero_lt_succ m⟩ : Fin (m + 1)) = ⟨idx.val + 1, Nat.succ_lt_succ idx.isLt⟩ := by
+        have hne : ¬(⟨0, Nat.zero_lt_succ m⟩ : Fin (m + 1)) = ⟨idx.val + 1,
+          Nat.succ_lt_succ idx.isLt⟩ := by
           intro heq
           simp only [Fin.mk.injEq] at heq
           omega
@@ -933,12 +941,16 @@ theorem mul_genWordAb_buildWordRec {n : Nat} (i : Fin n) (k : Int) (v : Fin n �
       have ihSpec := ih ⟨j, hjLt⟩ (fun idx => v ⟨idx.val + 1, Nat.succ_lt_succ idx.isLt⟩)
       -- Convert IH from genWordAb to toAb form
       simp only [genWordAb] at ihSpec
-      -- IH gives: toAb (singleGenWord j k) * toAb (buildWordRec m v') = toAb (buildWordRec m updated_v')
-      -- This equals: toAb (wordConcat (singleGenWord j k) (buildWordRec m v')) = toAb (buildWordRec m updated_v')
+      -- IH gives: toAb (singleGenWord j k) * toAb (buildWordRec m v')
+      -- = toAb (buildWordRec m updated_v')
+      -- This equals: toAb (wordConcat (singleGenWord j k) (buildWordRec m v'))
+      -- = toAb (buildWordRec m updated_v')
       have ihSpec' : toAb (Quot.mk _ (BouquetWord.wordConcat (singleGenWord ⟨j, hjLt⟩ k)
-                          (buildWordRec m (fun idx => v ⟨idx.val + 1, Nat.succ_lt_succ idx.isLt⟩)))) =
+                          (buildWordRec m (fun idx => v ⟨idx.val + 1,
+                            Nat.succ_lt_succ idx.isLt⟩)))) =
                      toAb (Quot.mk _ (buildWordRec m (fun idx =>
-                          if (⟨j, hjLt⟩ : Fin m) = idx then k + v ⟨idx.val + 1, Nat.succ_lt_succ idx.isLt⟩
+                          if (⟨j, hjLt⟩ : Fin m) = idx then k + v ⟨idx.val + 1,
+                            Nat.succ_lt_succ idx.isLt⟩
                           else v ⟨idx.val + 1, Nat.succ_lt_succ idx.isLt⟩))) := by
         rw [toAb_wordConcat]
         exact ihSpec
@@ -950,21 +962,26 @@ theorem mul_genWordAb_buildWordRec {n : Nat} (i : Fin n) (k : Int) (v : Fin n �
       -- First factor: (j+1) ≠ 0, so v 0 unchanged
       have hne0 : ¬(⟨j + 1, Nat.succ_lt_succ hjLt⟩ : Fin (m + 1)) = ⟨0, Nat.zero_lt_succ m⟩ := by
         intro heq; simp only [Fin.mk.injEq] at heq; omega
-      have harg0 : (fun x => if (⟨j + 1, Nat.succ_lt_succ hjLt⟩ : Fin (m + 1)) = x then k + v x else v x)
-                   ⟨0, Nat.zero_lt_succ m⟩ = v ⟨0, Nat.zero_lt_succ m⟩ := by simp only [hne0, ↓reduceIte]
+      have harg0 : (fun x => if (⟨j + 1, Nat.succ_lt_succ hjLt⟩ : Fin (m + 1)) =
+        x then k + v x else v x)
+                   ⟨0, Nat.zero_lt_succ m⟩ = v ⟨0, Nat.zero_lt_succ m⟩ := by
+                     simp only [hne0, ↓reduceIte]
       -- Second factor: comparing conditions ⟨j, _⟩ = idx ↔ ⟨j+1, _⟩ = ⟨idx+1, _⟩
-      have hargRest : (fun idx => (fun x => if (⟨j + 1, Nat.succ_lt_succ hjLt⟩ : Fin (m + 1)) = x then k + v x else v x)
+      have hargRest : (fun idx => (fun x => if (⟨j + 1, Nat.succ_lt_succ hjLt⟩ : Fin (m + 1)) =
+        x then k + v x else v x)
                         ⟨idx.val + 1, Nat.succ_lt_succ idx.isLt⟩) =
                       (fun idx : Fin m => if (⟨j, hjLt⟩ : Fin m) = idx
                         then k + v ⟨idx.val + 1, Nat.succ_lt_succ idx.isLt⟩
                         else v ⟨idx.val + 1, Nat.succ_lt_succ idx.isLt⟩) := by
         funext idx
         by_cases hjEq : (⟨j, hjLt⟩ : Fin m) = idx
-        · have heq : (⟨j + 1, Nat.succ_lt_succ hjLt⟩ : Fin (m + 1)) = ⟨idx.val + 1, Nat.succ_lt_succ idx.isLt⟩ := by
+        · have heq : (⟨j + 1, Nat.succ_lt_succ hjLt⟩ : Fin (m + 1)) = ⟨idx.val + 1,
+            Nat.succ_lt_succ idx.isLt⟩ := by
             have hvalEq : j = idx.val := Fin.val_eq_of_eq hjEq
             simp only [hvalEq]
           simp only [hjEq, heq, ↓reduceIte]
-        · have hne : ¬(⟨j + 1, Nat.succ_lt_succ hjLt⟩ : Fin (m + 1)) = ⟨idx.val + 1, Nat.succ_lt_succ idx.isLt⟩ := by
+        · have hne : ¬(⟨j + 1, Nat.succ_lt_succ hjLt⟩ : Fin (m + 1)) = ⟨idx.val + 1,
+            Nat.succ_lt_succ idx.isLt⟩ := by
             intro heq; simp only [Fin.mk.injEq] at heq; exact hjEq (Fin.ext (Nat.succ.inj heq))
           simp only [hjEq, hne, ↓reduceIte]
       simp only [harg0, hargRest]
@@ -1090,7 +1107,8 @@ theorem freeGroup_ab_right_inv {n : Nat} (x : FreeGroupAb n) :
     induction g using Quot.ind with
     | _ w =>
       -- w : BouquetWord n
-      simp only [freeGroupAbToIntPow, freeGroupToIntPow, intPowToFreeGroupAb, intPowToFreeGroupAbAux]
+      simp only [freeGroupAbToIntPow, freeGroupToIntPow, intPowToFreeGroupAb,
+        intPowToFreeGroupAbAux]
       exact (decode_encode_word n w).symm
 
 /-- A class of the abelianized free group is determined by its exponent sums. -/

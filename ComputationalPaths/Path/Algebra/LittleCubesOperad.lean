@@ -171,7 +171,8 @@ theorem disjoint_of_inner {n : Nat} (a : RectEmbed n) {b b' : RectEmbed n}
     (h : disjointImages b b') : disjointImages (composeEmbed a b) (composeEmbed a b') := by
   obtain ⟨i, h⟩ := h
   have ha := (a.intervals i).valid
-  have key : ∀ x y : Rat, x ≤ y → (a.intervals i).lo + ((a.intervals i).hi - (a.intervals i).lo) * x ≤
+  have key : ∀ x y : Rat, x ≤ y →
+    (a.intervals i).lo + ((a.intervals i).hi - (a.intervals i).lo) * x ≤
       (a.intervals i).lo + ((a.intervals i).hi - (a.intervals i).lo) * y := by
     intro x y hxy
     have h1 := Rat.mul_nonneg
@@ -572,7 +573,8 @@ noncomputable def EnRecognitionData.loops (n : Nat) (X : Pointed.{u}) :
   map_act := fun _ _ => rfl
 
 /-- Path-valued left inverse. -/
-noncomputable def EnRecognitionData.left_inv_path {n : Nat} (d : EnRecognitionData n) (x : d.algebra.carrier) :
+noncomputable def EnRecognitionData.left_inv_path {n : Nat} (d : EnRecognitionData n)
+    (x : d.algebra.carrier) :
     Path (d.fromTarget (d.toTarget x)) x :=
   Path.stepChain (d.left_inv x)
 

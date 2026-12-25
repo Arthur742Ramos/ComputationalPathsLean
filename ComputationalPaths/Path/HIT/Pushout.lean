@@ -251,7 +251,8 @@ structure HasGlueNaturalRwEq : Type _ where
                 (Path.symm (glue c₂))))
 
 /-- The naturality of the glue path, from the hypothesis `HasGlueNaturalRwEq`. -/
-noncomputable def glue_natural_rweq_axiom (h : HasGlueNaturalRwEq (A := A) (B := B) (C := C) (f := f) (g := g))
+noncomputable def glue_natural_rweq_axiom (h : HasGlueNaturalRwEq (A := A) (B := B) (C := C)
+    (f := f) (g := g))
     {c₁ c₂ : C} (p : Path c₁ c₂) :
     RwEq (inlPath (Path.congrArg f p) : Path (inl (f c₁)) (inl (f c₂)))
          (Path.trans (glue c₁)
@@ -264,7 +265,8 @@ States that inlPath(f*(p)) is RwEq to glue ⋅ inrPath(g*(p)) ⋅ glue⁻¹.
 
 Since equality proofs are proof-irrelevant, it is enough to show both sides
 have the same underlying propositional equality. -/
-noncomputable def glue_natural_rweq (h_gn : HasGlueNaturalRwEq (A := A) (B := B) (C := C) (f := f) (g := g))
+noncomputable def glue_natural_rweq (h_gn : HasGlueNaturalRwEq (A := A) (B := B) (C := C) (f := f)
+    (g := g))
     {c₁ c₂ : C} (p : Path c₁ c₂) :
     RwEq (inlPath (Path.congrArg f p) : Path (inl (f c₁)) (inl (f c₂)))
          (Path.trans (glue c₁)
@@ -384,7 +386,8 @@ noncomputable def hasGlueNaturalLoopRwEq_of_isHSet (c₀ : C) [IsHSet C] :
 /-- If both legs `A` and `B` satisfy Axiom K (all loops rewrite to refl), then glue naturality for
 loops holds automatically: both sides of the naturality statement reduce to the trivial loop in
 the pushout. -/
-noncomputable def hasGlueNaturalLoopRwEq_of_axiomK_left_right (c₀ : C) (hA : AxiomK A) (hB : AxiomK B) :
+noncomputable def hasGlueNaturalLoopRwEq_of_axiomK_left_right (c₀ : C) (hA : AxiomK A)
+    (hB : AxiomK B) :
     HasGlueNaturalLoopRwEq (A := A) (B := B) (C := C) (f := f) (g := g) c₀ where
   glue_natural_loop_rweq_axiom p := by
     have hf : RwEq (Path.congrArg f p) (Path.refl (f c₀)) := hA (f c₀) (Path.congrArg f p)
@@ -673,7 +676,8 @@ noncomputable def hasGlueNaturalRwEq_const (a₀ : A) (b₀ : B) :
           (Pushout.inlPath (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀)
             (Path.congrArg (fun _ : C => a₀) p))
           (Path.refl
-            (Pushout.inl (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀) a₀)) := by
+            (Pushout.inl (A := A) (B := B) (C := C) (f := fun _ : C => a₀)
+              (g := fun _ : C => b₀) a₀)) := by
       apply rweq_trans
         (rweq_congrArg_of_rweq
           (Pushout.inl (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀))
@@ -685,27 +689,34 @@ noncomputable def hasGlueNaturalRwEq_const (a₀ : A) (b₀ : B) :
     have rhs_eq :
         RwEq
           (Path.trans
-            (Pushout.glue (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀) c₁)
+            (Pushout.glue (A := A) (B := B) (C := C) (f := fun _ : C => a₀)
+              (g := fun _ : C => b₀) c₁)
             (Path.trans
-              (Pushout.inrPath (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀)
+              (Pushout.inrPath (A := A) (B := B) (C := C) (f := fun _ : C => a₀)
+                (g := fun _ : C => b₀)
                 (Path.congrArg (fun _ : C => b₀) p))
               (Path.symm
-                (Pushout.glue (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀) c₂))))
+                (Pushout.glue (A := A) (B := B) (C := C) (f := fun _ : C => a₀)
+                  (g := fun _ : C => b₀) c₂))))
           (Path.refl
-            (Pushout.inl (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀) a₀)) := by
+            (Pushout.inl (A := A) (B := B) (C := C) (f := fun _ : C => a₀)
+              (g := fun _ : C => b₀) a₀)) := by
       have inr_eq :
           RwEq
-            (Pushout.inrPath (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀)
+            (Pushout.inrPath (A := A) (B := B) (C := C) (f := fun _ : C => a₀)
+              (g := fun _ : C => b₀)
               (Path.congrArg (fun _ : C => b₀) p))
             (Path.refl
-              (Pushout.inr (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀) b₀)) := by
+              (Pushout.inr (A := A) (B := B) (C := C) (f := fun _ : C => a₀)
+                (g := fun _ : C => b₀) b₀)) := by
         apply rweq_trans
           (rweq_congrArg_of_rweq
             (Pushout.inr (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀))
             (rweq_congrArg_const b₀ p))
         exact
           rweq_congrArg_refl
-            (Pushout.inr (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀)) b₀
+            (Pushout.inr (A := A) (B := B) (C := C) (f := fun _ : C => a₀)
+              (g := fun _ : C => b₀)) b₀
 
       let glue₁ :=
         Pushout.glue (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀) c₁
@@ -715,26 +726,30 @@ noncomputable def hasGlueNaturalRwEq_const (a₀ : A) (b₀ : B) :
       have inner1 :
           RwEq
             (Path.trans
-              (Pushout.inrPath (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀)
+              (Pushout.inrPath (A := A) (B := B) (C := C) (f := fun _ : C => a₀)
+                (g := fun _ : C => b₀)
                 (Path.congrArg (fun _ : C => b₀) p))
               (Path.symm glue₂))
             (Path.trans
               (Path.refl
-                (Pushout.inr (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀) b₀))
+                (Pushout.inr (A := A) (B := B) (C := C) (f := fun _ : C => a₀)
+                  (g := fun _ : C => b₀) b₀))
               (Path.symm glue₂)) :=
         rweq_trans_congr_left (Path.symm glue₂) inr_eq
 
       have inner2 : RwEq
           (Path.trans
             (Path.refl
-              (Pushout.inr (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀) b₀))
+              (Pushout.inr (A := A) (B := B) (C := C) (f := fun _ : C => a₀)
+                (g := fun _ : C => b₀) b₀))
             (Path.symm glue₂))
           (Path.symm glue₂) :=
         rweq_cmpA_refl_left (Path.symm glue₂)
 
       have inner : RwEq
           (Path.trans
-            (Pushout.inrPath (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀)
+            (Pushout.inrPath (A := A) (B := B) (C := C) (f := fun _ : C => a₀)
+              (g := fun _ : C => b₀)
               (Path.congrArg (fun _ : C => b₀) p))
             (Path.symm glue₂))
           (Path.symm glue₂) :=
@@ -744,7 +759,8 @@ noncomputable def hasGlueNaturalRwEq_const (a₀ : A) (b₀ : B) :
           RwEq
             (Path.trans glue₁
               (Path.trans
-                (Pushout.inrPath (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀)
+                (Pushout.inrPath (A := A) (B := B) (C := C) (f := fun _ : C => a₀)
+                  (g := fun _ : C => b₀)
                   (Path.congrArg (fun _ : C => b₀) p))
                 (Path.symm glue₂)))
             (Path.trans glue₁ (Path.symm glue₂)) :=
@@ -756,7 +772,8 @@ noncomputable def hasGlueNaturalRwEq_const (a₀ : A) (b₀ : B) :
       have step4 :
           RwEq (Path.trans glue₁ (Path.symm glue₂))
             (Path.refl
-              (Pushout.inl (A := A) (B := B) (C := C) (f := fun _ : C => a₀) (g := fun _ : C => b₀) a₀)) := by
+              (Pushout.inl (A := A) (B := B) (C := C) (f := fun _ : C => a₀)
+                (g := fun _ : C => b₀) a₀)) := by
         have h :
             Path.trans glue₁ (Path.symm glue₂) =
               Path.trans glue₁ (Path.symm glue₁) := by
@@ -816,7 +833,8 @@ noncomputable def hasGlueNaturalRwEq_wedge :
     have lhs_eq : RwEq
         (Pushout.inlPath (A := A) (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀)
           (Path.congrArg (fun _ => a₀) p))
-        (Path.refl (Pushout.inl (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) a₀)) := by
+        (Path.refl (Pushout.inl (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) a₀))
+          := by
       apply rweq_trans
         (rweq_congrArg_of_rweq
           (Pushout.inl (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀))
@@ -825,18 +843,22 @@ noncomputable def hasGlueNaturalRwEq_wedge :
         (Pushout.inl (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀)) a₀
     have rhs_eq : RwEq
         (Path.trans
-          (Pushout.glue (A := A) (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) PUnit'.unit)
+          (Pushout.glue (A := A) (B := B) (C := PUnit') (f := fun _ => a₀)
+            (g := fun _ => b₀) PUnit'.unit)
           (Path.trans
             (Pushout.inrPath (A := A) (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀)
               (Path.congrArg (fun _ => b₀) p))
             (Path.symm
-              (Pushout.glue (A := A) (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) PUnit'.unit))))
-        (Path.refl (Pushout.inl (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) a₀)) := by
+              (Pushout.glue (A := A) (B := B) (C := PUnit') (f := fun _ => a₀)
+                (g := fun _ => b₀) PUnit'.unit))))
+        (Path.refl (Pushout.inl (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) a₀))
+          := by
       -- inrPath (congrArg (fun _ => b₀) p) ≈ refl (inr b₀)
       have inr_eq : RwEq
           (Pushout.inrPath (A := A) (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀)
             (Path.congrArg (fun _ => b₀) p))
-          (Path.refl (Pushout.inr (A := A) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) b₀)) := by
+          (Path.refl (Pushout.inr (A := A) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) b₀))
+            := by
         apply rweq_trans
           (rweq_congrArg_of_rweq
             (Pushout.inr (A := A) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀))
@@ -844,9 +866,11 @@ noncomputable def hasGlueNaturalRwEq_wedge :
         exact rweq_congrArg_refl
           (Pushout.inr (A := A) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀)) b₀
       -- Let's abbreviate
-      let glueW := Pushout.glue (A := A) (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) PUnit'.unit
+      let glueW := Pushout.glue (A := A) (B := B) (C := PUnit') (f := fun _ => a₀)
+        (g := fun _ => b₀) PUnit'.unit
       let symGlueW := Path.symm glueW
-      let reflInrB₀ := Path.refl (Pushout.inr (A := A) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) b₀)
+      let reflInrB₀ :=
+        Path.refl (Pushout.inr (A := A) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) b₀)
       -- trans (inrPath ...) (symm glue) ≈ trans refl (symm glue) ≈ symm glue
       have step1 : RwEq
           (Path.trans
@@ -870,7 +894,8 @@ noncomputable def hasGlueNaturalRwEq_wedge :
             symGlueW)) (Path.trans glueW symGlueW) :=
         rweq_trans_congr_right glueW inner_eq
       have step4 : RwEq (Path.trans glueW symGlueW)
-          (Path.refl (Pushout.inl (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) a₀)) :=
+          (Path.refl (Pushout.inl (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) a₀))
+            :=
         rweq_cmpA_inv_right glueW
       exact rweq_trans step3 step4
     exact rweq_trans lhs_eq (rweq_symm rhs_eq)

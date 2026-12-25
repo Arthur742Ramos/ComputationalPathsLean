@@ -44,7 +44,8 @@ independently fixed composition on the carrier. -/
 noncomputable def cancelRight (C : BoundaryOperations A) {n : Nat}
     (p : NativeTower.Cell A (n + 1)) :
     { r : NativeTower.Cell A (n + 2) //
-      NativeTower.source r = C.compose p (NativeTower.reverse p) (NativeTower.source_reverse p).symm ∧
+      NativeTower.source r = C.compose p (NativeTower.reverse p)
+      (NativeTower.source_reverse p).symm ∧
       NativeTower.target r = C.identity (NativeTower.source p) } := by
   let l := C.compose p (NativeTower.reverse p) (NativeTower.source_reverse p).symm
   let r := C.identity (NativeTower.source p)
@@ -72,10 +73,13 @@ noncomputable def cancelLeft (C : BoundaryOperations A) {n : Nat}
 def InvertibilityStep (C : BoundaryOperations A) (S : NativeTower.CellPredicate A)
     (n : Nat) (p : NativeTower.Cell A (n + 1)) : Prop :=
   ∃ (q : NativeTower.Cell A (n + 1))
-    (hs : NativeTower.source q = NativeTower.target p) (ht : NativeTower.target q = NativeTower.source p),
+    (hs : NativeTower.source q = NativeTower.target p) (ht : NativeTower.target q =
+      NativeTower.source p),
     ∃ (r l : NativeTower.Cell A (n + 2)),
-      NativeTower.source r = C.compose p q hs.symm ∧ NativeTower.target r = C.identity (NativeTower.source p) ∧
-      NativeTower.source l = C.compose q p ht ∧ NativeTower.target l = C.identity (NativeTower.target p) ∧
+      NativeTower.source r = C.compose p q hs.symm ∧ NativeTower.target r =
+        C.identity (NativeTower.source p) ∧
+      NativeTower.source l = C.compose q p ht ∧ NativeTower.target l =
+        C.identity (NativeTower.target p) ∧
       S (n + 1) r ∧ S (n + 1) l
 
 theorem invertibilityStep_mono (C : BoundaryOperations A) {S T : NativeTower.CellPredicate A}
@@ -92,7 +96,8 @@ theorem weaklyInvertible_coinduction (C : BoundaryOperations A) (S : NativeTower
     (h : ∀ n p, S n p → C.InvertibilityStep S n p) {n : Nat} {p : NativeTower.Cell A (n + 1)}
     (hp : S n p) : C.WeaklyInvertible n p := ⟨S, h, hp⟩
 
-theorem weaklyInvertible_unfold (C : BoundaryOperations A) {n : Nat} {p : NativeTower.Cell A (n + 1)} :
+theorem weaklyInvertible_unfold (C : BoundaryOperations A) {n : Nat}
+    {p : NativeTower.Cell A (n + 1)} :
     C.WeaklyInvertible n p ↔ C.InvertibilityStep C.WeaklyInvertible n p := by
   constructor
   · rintro ⟨S, closed, hp⟩
@@ -146,7 +151,8 @@ open NativeOperadic
 
 theorem binaryDiagram_top_source (G : GlobularSet.{u + 1}) {n : Nat}
     (p q : G.Cell (n + 1)) h :
-    Pasting.source (binaryDiagramOn G (Pasting.Cut.top n) p q h) = Pasting.singleton (G.source p) := by
+    Pasting.source (binaryDiagramOn G (Pasting.Cut.top n) p q h) =
+    Pasting.singleton (G.source p) := by
   let d := binaryDiagramOn G (Pasting.Cut.top n) p q h
   have hc := (Pasting.cutOperations G).source_compose (Pasting.Cut.top n)
     (Pasting.singleton p) (Pasting.singleton q)
@@ -154,12 +160,14 @@ theorem binaryDiagram_top_source (G : GlobularSet.{u + 1}) {n : Nat}
       ((_root_.congrArg (Pasting.singletonGlobular G).app h).trans
         (Pasting.CutBoundary.source_map _ (Pasting.singletonGlobular G) q).symm))
   exact (eq_of_heq ((Pasting.CutBoundary.source_top (Pasting.globular G) d).symm.trans
-    ((heq_of_eq hc).trans (Pasting.CutBoundary.source_top (Pasting.globular G) (Pasting.singleton p))))).trans
+    ((heq_of_eq hc).trans (Pasting.CutBoundary.source_top (Pasting.globular G)
+      (Pasting.singleton p))))).trans
     (Pasting.source_singleton G p)
 
 theorem binaryDiagram_top_target (G : GlobularSet.{u + 1}) {n : Nat}
     (p q : G.Cell (n + 1)) h :
-    Pasting.target (binaryDiagramOn G (Pasting.Cut.top n) p q h) = Pasting.singleton (G.target q) := by
+    Pasting.target (binaryDiagramOn G (Pasting.Cut.top n) p q h) =
+    Pasting.singleton (G.target q) := by
   let d := binaryDiagramOn G (Pasting.Cut.top n) p q h
   have hc := (Pasting.cutOperations G).target_compose (Pasting.Cut.top n)
     (Pasting.singleton p) (Pasting.singleton q)
@@ -167,7 +175,8 @@ theorem binaryDiagram_top_target (G : GlobularSet.{u + 1}) {n : Nat}
       ((_root_.congrArg (Pasting.singletonGlobular G).app h).trans
         (Pasting.CutBoundary.source_map _ (Pasting.singletonGlobular G) q).symm))
   exact (eq_of_heq ((Pasting.CutBoundary.target_top (Pasting.globular G) d).symm.trans
-    ((heq_of_eq hc).trans (Pasting.CutBoundary.target_top (Pasting.globular G) (Pasting.singleton q))))).trans
+    ((heq_of_eq hc).trans (Pasting.CutBoundary.target_top (Pasting.globular G)
+      (Pasting.singleton q))))).trans
     (Pasting.target_singleton G q)
 
 /-- The shape of an identity: a cell of dimension `n`, seen in dimension `n + 1`. -/
@@ -229,7 +238,8 @@ noncomputable def identity (S : OperadicSystem A) {n : Nat} (p : NativeTower.Cel
 /-- The composition that a system of operations defines. -/
 noncomputable def compose (S : OperadicSystem A) {n : Nat} (p q : NativeTower.Cell A (n + 1))
     (h : NativeTower.target p = NativeTower.source q) : NativeTower.Cell A (n + 1) :=
-  applyOperation (S.composeOp n) (binaryDiagramOn (carrier A) (Pasting.Cut.top n) p q (top_matching p q h))
+  applyOperation (S.composeOp n) (binaryDiagramOn (carrier A) (Pasting.Cut.top n) p q
+    (top_matching p q h))
     (S.composeInput_arity p q h)
 
 theorem operation_boundary {n : Nat} (o : (collection A).operations.Cell (n + 1))
@@ -237,17 +247,22 @@ theorem operation_boundary {n : Nat} (o : (collection A).operations.Cell (n + 1)
     (ho : (collection A).operations.source o = one A n)
     (ht : (collection A).operations.target o = one A n)
     (hsd : Pasting.source d = Pasting.singleton p) (htd : Pasting.target d = Pasting.singleton q) :
-    NativeTower.source (applyOperation o d ha) = p ∧ NativeTower.target (applyOperation o d ha) = q := by
-  let hp := (one_arity A n).trans (Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) p).symm
-  let hq := (one_arity A n).trans (Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) q).symm
+    NativeTower.source (applyOperation o d ha) = p ∧
+    NativeTower.target (applyOperation o d ha) = q := by
+  let hp :=
+    (one_arity A n).trans (Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) p).symm
+  let hq :=
+    (one_arity A n).trans (Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) q).symm
   let hs := (_root_.congrArg ((collection A).arity.app (n := n)) ho).trans
     (hp.trans (_root_.congrArg ((GlobularCollection.shape (carrier A)).app (n := n)) hsd.symm))
   let ht' := (_root_.congrArg ((collection A).arity.app (n := n)) ht).trans
     (hq.trans (_root_.congrArg ((GlobularCollection.shape (carrier A)).app (n := n)) htd.symm))
   exact ⟨(applyOperation_source o d ha hs).trans
-      ((applyOperation_congr ho hsd hs hp).trans (Endomorphism.evaluation_unit_input (carrier A) (n := n) p)),
+      ((applyOperation_congr ho hsd hs hp).trans (Endomorphism.evaluation_unit_input (carrier A)
+        (n := n) p)),
     (applyOperation_target o d ha ht').trans
-      ((applyOperation_congr ht htd ht' hq).trans (Endomorphism.evaluation_unit_input (carrier A) (n := n) q))⟩
+      ((applyOperation_congr ht htd ht' hq).trans (Endomorphism.evaluation_unit_input (carrier A)
+        (n := n) q))⟩
 
 theorem identity_boundary (S : OperadicSystem A) {n : Nat} (p : NativeTower.Cell A n) :
     NativeTower.source (S.identity p) = p ∧ NativeTower.target (S.identity p) = p :=
@@ -290,11 +305,13 @@ theorem identityShape_target (A : Type u) (n : Nat) :
 
 theorem binaryShape_source (A : Type u) (n : Nat) :
     Pasting.source (binaryShape.{u} n) = (collection A).arity.app (n := n) (one A n) :=
-  (binaryDiagram_top_source GlobularSet.terminal (n := n) PUnit.unit PUnit.unit _).trans (one_arity A n).symm
+  (binaryDiagram_top_source GlobularSet.terminal (n := n) PUnit.unit PUnit.unit _).trans
+    (one_arity A n).symm
 
 theorem binaryShape_target (A : Type u) (n : Nat) :
     Pasting.target (binaryShape.{u} n) = (collection A).arity.app (n := n) (one A n) :=
-  (binaryDiagram_top_target GlobularSet.terminal (n := n) PUnit.unit PUnit.unit _).trans (one_arity A n).symm
+  (binaryDiagram_top_target GlobularSet.terminal (n := n) PUnit.unit PUnit.unit _).trans
+    (one_arity A n).symm
 
 /-- Contractibility supplies a system, so the universal theorem is not
 vacuous. Its choices are actual operations of the native endomorphism operad. -/
@@ -309,7 +326,8 @@ noncomputable def canonicalSystem (A : Type u) : OperadicSystem A where
   compose_target _n := (NativeOperadic.operation_boundary _ _ _).2.1
 
 theorem every_operadic_system_invertible (A : Type u) :
-    Nonempty (OperadicSystem A) ∧ ∀ (S : OperadicSystem A) (n : Nat) (p : NativeTower.Cell A (n + 1)),
+    Nonempty (OperadicSystem A) ∧ ∀ (S : OperadicSystem A) (n : Nat)
+    (p : NativeTower.Cell A (n + 1)),
       S.boundaryOperations.WeaklyInvertible n p :=
   ⟨⟨canonicalSystem A⟩, fun S n p => S.all_cells_weaklyInvertible n p⟩
 

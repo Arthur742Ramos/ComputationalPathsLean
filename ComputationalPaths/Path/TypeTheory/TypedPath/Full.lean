@@ -202,7 +202,8 @@ theorem lam {b b' : Tm G [A] B} {p : PathTm b b'}
     (h' : ∀ {u u' : Tm G [] A} (r : PathTm u u'), Good A r → Good B (b'.act (instPath r))) :
     Good (.arr A B) p.lam := fun r hr =>
   (((h _ hr.src).conj (.beta _ _) (Comp.beta _ _).symm).congr (PathEq.beta p _).sym |>.trans <|
-    ((h' r hr).conj (.beta _ _) (Comp.beta _ _).symm).congr (PathEq.beta_act b' r).sym).congr (PathEq.app_split _ r).sym
+    ((h' r hr).conj (.beta _ _) (Comp.beta _ _).symm).congr (PathEq.beta_act b' r).sym).congr
+      (PathEq.app_split _ r).sym
 
 /-- A computation from a good point is good. -/
 theorem comp {a b : Tm G [] A} (h : Comp a b) (ha : Good A (.refl a)) : Good A h.1 :=

@@ -243,7 +243,8 @@ theorem interval_shape :
     (∀ x y : shape interval, x = y) ∧ (∃ x y : interval.pts, x ≠ y) ∧
       (∃ x y : shape (discrete Bool), x ≠ y) ∧
       ¬ ∃ f : ContMap interval (discrete Bool), ∀ x, f.toFun x = x := by
-  refine ⟨fun x y => ?_, ⟨true, false, fun h => Bool.noConfusion h⟩, ⟨Quot.mk _ true, Quot.mk _ false, fun h => ?_⟩,
+  refine ⟨fun x y => ?_, ⟨true, false, fun h => Bool.noConfusion h⟩,
+    ⟨Quot.mk _ true, Quot.mk _ false, fun h => ?_⟩,
     ?_⟩
   · induction x using Quot.ind
     induction y using Quot.ind

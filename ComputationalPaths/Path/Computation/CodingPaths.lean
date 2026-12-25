@@ -269,7 +269,8 @@ structure ParityCheck (n m : Nat) where
   check_xor : ∀ w₁ w₂, check (xorWords n w₁ w₂) = xorWords m (check w₁) (check w₂)
 
 /-- Syndrome of a word. -/
-@[simp] noncomputable def syndrome {n m : Nat} (H : ParityCheck n m) (w : CodeWord n) : CodeWord m :=
+@[simp] noncomputable def syndrome {n m : Nat} (H : ParityCheck n m) (w : CodeWord n) :
+    CodeWord m :=
   H.check w
 
 /-- Valid code word: zero syndrome. -/

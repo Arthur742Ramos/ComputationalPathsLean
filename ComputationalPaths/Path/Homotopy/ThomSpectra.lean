@@ -331,7 +331,8 @@ noncomputable def wuSum {M : GradedF2Module.{u}} (S : SteenrodData M)
   | m + 1 =>
       M.add i (wuSum S v i m)
         (if h : m ≤ i then
-          _root_.cast (_root_.congrArg M.carrier (Nat.sub_add_cancel h)) (S.sq m (i - m) (v (i - m)))
+          _root_.cast (_root_.congrArg M.carrier (Nat.sub_add_cancel h))
+            (S.sq m (i - m) (v (i - m)))
          else M.zero i)
 
 /-- The first Wu sum: `Sq¹` vanishes on degree 0, and `Sq⁰` is the identity. -/
@@ -423,7 +424,8 @@ theorem wuClass_unique (i : Nat) (hi : i ≤ W.dim) (v : W.cohomology.carrier i)
     exact hxy
   have h0 : W.cohomology.add i v (W.wuClass i) = W.cohomology.zero i := by
     refine W.duality i hi _ fun x => ?_
-    rw [W.cup_add_left, hc _ _ _ ((hv x).trans (W.wu_represents i hi x).toEq.symm), W.cohomology.add_self]
+    rw [W.cup_add_left, hc _ _ _ ((hv x).trans (W.wu_represents i hi x).toEq.symm),
+      W.cohomology.add_self]
   calc v = W.cohomology.add i v (W.cohomology.zero i) := (W.cohomology.add_zero i v).symm
     _ = W.cohomology.add i (W.cohomology.add i v (W.wuClass i)) (W.wuClass i) := by
         rw [W.cohomology.add_assoc, W.cohomology.add_self]

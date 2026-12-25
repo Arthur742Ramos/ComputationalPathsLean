@@ -1033,7 +1033,8 @@ theorem lamFn_ofEq {b : Tm G (A :: Γ) B} {Γ' : Ctx} {b₁ : Tm G (A :: Γ') B}
     F.lamFn σ e = (val G (.arr A B)).star (ofEq p) (F₁.lamFn σ₁ e₁) := by
   refine F.lamFn_star F₁ e e₁ _ (fun ρ a => ofEq (q ρ a)) (fun ρ a => ?_) k
   rw [ofEq_ren, ofEq_app_refl]
-  refine (mk_over (congrArg (fun f => Tm.app (f.ren ρ) a) p) (q ρ a) (heq_beta ?_ rfl (q ρ a) _ _)).symm
+  refine (mk_over (congrArg (fun f => Tm.app (f.ren ρ) a) p) (q ρ a)
+    (heq_beta ?_ rfl (q ρ a) _ _)).symm
   exact congrArg (Tm.ren · ρ.lift) (by injection p)
 
 /-- The interpretation of an abstraction. -/
@@ -1097,7 +1098,8 @@ theorem fund_ren (t : Tm G Γ A) : ∀ {Δ Θ : Ctx} (ρ : Ren Γ Δ) (σ : Sub 
   | vertex v => exact fun ρ σ e => ((val G _).star_refl _).symm
   | pair a b ih ih' =>
       intro Δ Θ ρ σ e
-      refine (_root_.congr (congrArg pairVal (ih ρ σ e)) (ih' ρ σ e)).trans ((pair_star _ _ _ _).trans ?_)
+      refine (_root_.congr (congrArg pairVal (ih ρ σ e)) (ih' ρ σ e)).trans
+        ((pair_star _ _ _ _).trans ?_)
       exact congrArg ((val G _).star · _) (ofEq_pair _ _)
   | fst a ih =>
       exact fun ρ σ e => (congrArg Prod.fst (ih ρ σ e)).trans
@@ -1134,7 +1136,8 @@ theorem fund_subst (t : Tm G Γ A) : ∀ {Δ Θ : Ctx} (τ : Sub G Γ Δ) (σ : 
   | vertex v => exact fun τ σ e => ((val G _).star_refl _).symm
   | pair a b ih ih' =>
       intro Δ Θ τ σ e
-      refine (_root_.congr (congrArg pairVal (ih τ σ e)) (ih' τ σ e)).trans ((pair_star _ _ _ _).trans ?_)
+      refine (_root_.congr (congrArg pairVal (ih τ σ e)) (ih' τ σ e)).trans
+        ((pair_star _ _ _ _).trans ?_)
       exact congrArg ((val G _).star · _) (ofEq_pair _ _)
   | fst a ih =>
       exact fun τ σ e => (congrArg Prod.fst (ih τ σ e)).trans

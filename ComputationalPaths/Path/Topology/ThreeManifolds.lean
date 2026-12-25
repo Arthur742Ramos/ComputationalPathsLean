@@ -97,7 +97,8 @@ def h1Order (g : HeegaardGluing) : Nat :=
 theorem trivial_iff (g : HeegaardGluing) : (∀ v, g.Relation v) ↔ g.h1Order = 1 := by
   constructor
   · intro h
-    exact Int.natAbs_eq_iff.2 (Int.isUnit_iff.1 (isUnit_of_dvd_one ((g.relation_iff (0, 1)).1 (h _))))
+    exact Int.natAbs_eq_iff.2 (Int.isUnit_iff.1 (isUnit_of_dvd_one ((g.relation_iff (0,
+      1)).1 (h _))))
   · intro h v
     rw [relation_iff]
     exact (Int.natAbs_dvd.1 (by rw [show g.c.natAbs = 1 from h]; exact one_dvd _))

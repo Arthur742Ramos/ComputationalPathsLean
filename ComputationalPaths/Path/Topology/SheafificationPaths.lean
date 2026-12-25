@@ -268,7 +268,8 @@ noncomputable def GermEquiv.trans {X : TopologicalSpace.{u}} {F : Presheaf.{u, v
     agree :=
       Path.trans (Path.symm (F.restrict_comp l e.refine_left _ g₁.germ))
         (Path.trans (Path.congrArg (F.restrict l) e.agree)
-          (Path.trans (F.restrict_comp l e.refine_right (fun y h => e'.refine_left y (r y h)) g₂.germ)
+          (Path.trans (F.restrict_comp l e.refine_right (fun y h => e'.refine_left y (r y h))
+            g₂.germ)
             (Path.trans (Path.symm (F.restrict_comp r e'.refine_left _ g₂.germ))
               (Path.trans (Path.congrArg (F.restrict r) e'.agree)
                 (F.restrict_comp r e'.refine_right _ g₃.germ))))) }

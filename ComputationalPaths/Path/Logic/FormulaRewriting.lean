@@ -99,16 +99,20 @@ inductive PTStep : SeqFormula → SeqFormula → Type where
   | congrArg : (C : SeqCtx) → PTStep A B → PTStep (C.fill A) (C.fill B)
   -- Cut elimination steps
   | cutReduce : PTStep (SeqFormula.impl A B) (SeqFormula.impl A B)
-  | cutAtom : PTStep (SeqFormula.conj (SeqFormula.atom n) (SeqFormula.neg (SeqFormula.atom n))) SeqFormula.bot
+  | cutAtom : PTStep (SeqFormula.conj (SeqFormula.atom n) (SeqFormula.neg (SeqFormula.atom n)))
+      SeqFormula.bot
   | cutConj : PTStep (SeqFormula.conj (SeqFormula.conj A B) (SeqFormula.neg (SeqFormula.conj A B)))
-                      (SeqFormula.conj (SeqFormula.conj A (SeqFormula.neg A)) (SeqFormula.conj B (SeqFormula.neg B)))
+                      (SeqFormula.conj (SeqFormula.conj A (SeqFormula.neg A))
+                        (SeqFormula.conj B (SeqFormula.neg B)))
   -- Hauptsatz structure
   | hauptsatzWeaken : PTStep (SeqFormula.conj A SeqFormula.unit) A
   | hauptsatzContract : PTStep (SeqFormula.conj A A) A
   | hauptsatzExchange : PTStep (SeqFormula.conj A B) (SeqFormula.conj B A)
   -- Linear logic / proof nets
-  | tensorPar : PTStep (SeqFormula.tensor A B) (SeqFormula.neg (SeqFormula.par (SeqFormula.neg A) (SeqFormula.neg B)))
-  | bangContraction : PTStep (SeqFormula.bang A) (SeqFormula.tensor (SeqFormula.bang A) (SeqFormula.bang A))
+  | tensorPar : PTStep (SeqFormula.tensor A B)
+      (SeqFormula.neg (SeqFormula.par (SeqFormula.neg A) (SeqFormula.neg B)))
+  | bangContraction : PTStep (SeqFormula.bang A) (SeqFormula.tensor (SeqFormula.bang A)
+      (SeqFormula.bang A))
   | questDual : PTStep (SeqFormula.quest A) (SeqFormula.neg (SeqFormula.bang (SeqFormula.neg A)))
   -- Focalization
   | focusPositive : PTStep (SeqFormula.disj A B) (SeqFormula.disj A B)
@@ -289,13 +293,15 @@ end PTDer
 
 /-- An atom and its negation are contradictory. -/
 noncomputable def cut_atom_elimination (n : Nat) :
-    PTPath (SeqFormula.conj (SeqFormula.atom n) (SeqFormula.neg (SeqFormula.atom n))) SeqFormula.bot :=
+    PTPath (SeqFormula.conj (SeqFormula.atom n) (SeqFormula.neg (SeqFormula.atom n)))
+    SeqFormula.bot :=
   .cons .cutAtom .nil
 
 /-- Cut on conjunction decomposes. -/
 noncomputable def cut_conj_decompose (A B : SeqFormula) :
     PTPath (SeqFormula.conj (SeqFormula.conj A B) (SeqFormula.neg (SeqFormula.conj A B)))
-           (SeqFormula.conj (SeqFormula.conj A (SeqFormula.neg A)) (SeqFormula.conj B (SeqFormula.neg B))) :=
+           (SeqFormula.conj (SeqFormula.conj A (SeqFormula.neg A))
+           (SeqFormula.conj B (SeqFormula.neg B))) :=
   .cons .cutConj .nil
 
 /-- Truth is neutral for conjunction. -/
@@ -325,7 +331,8 @@ noncomputable def contract_then_weaken (A : SeqFormula) :
 
 /-- Tensor-par duality in linear logic. -/
 noncomputable def tensor_par_duality (A B : SeqFormula) :
-    PTPath (SeqFormula.tensor A B) (SeqFormula.neg (SeqFormula.par (SeqFormula.neg A) (SeqFormula.neg B))) :=
+    PTPath (SeqFormula.tensor A B) (SeqFormula.neg (SeqFormula.par (SeqFormula.neg A)
+    (SeqFormula.neg B))) :=
   .cons .tensorPar .nil
 
 /-- Bang dereliction. -/
@@ -426,7 +433,8 @@ noncomputable def exchange_symm (A B : SeqFormula) :
 /-- Removing the factor `unit` next to `atom n ∧ ¬ atom n`: a single step.  The
 contradiction isn't reduced further. -/
 noncomputable def cut_atom_then_weaken (n : Nat) (_X : SeqFormula) :
-    PTPath (SeqFormula.conj (SeqFormula.conj (SeqFormula.atom n) (SeqFormula.neg (SeqFormula.atom n))) SeqFormula.unit)
+    PTPath (SeqFormula.conj (SeqFormula.conj (SeqFormula.atom n)
+    (SeqFormula.neg (SeqFormula.atom n))) SeqFormula.unit)
            (SeqFormula.conj (SeqFormula.atom n) (SeqFormula.neg (SeqFormula.atom n))) :=
   .cons .hauptsatzWeaken .nil
 
@@ -439,7 +447,8 @@ noncomputable def triple_neg_reduce (A : SeqFormula) :
 step.  The double negation is kept. -/
 noncomputable def de_morgan_dneg (A B : SeqFormula) :
     PTPath (SeqFormula.neg (SeqFormula.conj (SeqFormula.neg (SeqFormula.neg A)) B))
-           (SeqFormula.disj (SeqFormula.neg (SeqFormula.neg (SeqFormula.neg A))) (SeqFormula.neg B)) :=
+           (SeqFormula.disj (SeqFormula.neg (SeqFormula.neg (SeqFormula.neg A)))
+           (SeqFormula.neg B)) :=
   .cons .deMorgan .nil
 
 /-- Composition of implications next to a factor `A`.  The implication isn't applied to
@@ -499,13 +508,15 @@ noncomputable def exchange_contract (A : SeqFormula) :
 kept. -/
 noncomputable def quest_chain (A : SeqFormula) :
     PTPath (SeqFormula.quest (SeqFormula.neg (SeqFormula.neg A)))
-           (SeqFormula.neg (SeqFormula.bang (SeqFormula.neg (SeqFormula.neg (SeqFormula.neg A))))) :=
+           (SeqFormula.neg (SeqFormula.bang (SeqFormula.neg (SeqFormula.neg (SeqFormula.neg A)))))
+           :=
   .cons .questDual .nil
 
 /-- Tensor-par duality under a negation: a single step. -/
 noncomputable def tensor_par_de_morgan (A B : SeqFormula) :
     PTPath (SeqFormula.neg (SeqFormula.tensor A B))
-           (SeqFormula.neg (SeqFormula.neg (SeqFormula.par (SeqFormula.neg A) (SeqFormula.neg B)))) :=
+           (SeqFormula.neg (SeqFormula.neg (SeqFormula.par (SeqFormula.neg A) (SeqFormula.neg B))))
+           :=
   PTPath.congrArg (.neg .hole) (.cons .tensorPar .nil)
 
 /-- The switch rule, the same single step as `deep_switch`.  Exchange isn't used. -/

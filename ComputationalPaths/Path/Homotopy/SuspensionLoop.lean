@@ -236,7 +236,8 @@ noncomputable def adjMap_basepoint_rweq {X : Type u} (x₀ : X) {Y : Pointed}
           (Path.trans (Path.refl (f Suspension.north)) (Path.stepChain hf)) :=
       rweq_trans_congr_left (Path.stepChain hf) (rweq_cmpA_inv_right q)
     have hdrop :
-        RwEq (Path.trans (Path.refl (f Suspension.north)) (Path.stepChain hf)) (Path.stepChain hf) :=
+        RwEq (Path.trans (Path.refl (f Suspension.north)) (Path.stepChain hf))
+          (Path.stepChain hf) :=
       rweq_cmpA_refl_left (Path.stepChain hf)
     exact RwEq.trans (RwEq.trans hassoc hcancel) hdrop
   -- Use the middle simplification inside the outer concatenation.
@@ -431,7 +432,8 @@ theorem susp_pi1_trivial_for_sphere :
     -- π₁(S²) = 1 is proven in CompPath/SphereCompPath.lean
     ∀ (α : π₁(CompPath.Sphere2CompPath,
       (CompPath.Sphere2CompPath.basepoint : CompPath.Sphere2CompPath))),
-      α = Quot.mk _ (Path.refl (CompPath.Sphere2CompPath.basepoint : CompPath.Sphere2CompPath)) := by
+      α = Quot.mk _ (Path.refl (CompPath.Sphere2CompPath.basepoint : CompPath.Sphere2CompPath))
+      := by
   simpa using
     (CompPath.Sphere2CompPath.sphere2CompPath_pi1_trivial :
       ∀ (α : π₁(CompPath.Sphere2CompPath,

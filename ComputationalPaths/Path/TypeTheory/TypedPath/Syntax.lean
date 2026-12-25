@@ -428,7 +428,8 @@ inductive PathEq : {Γ : Ctx} → {A : Ty} → {a b : Tm G Γ A} →
     PathTm a b → PathTm a b → Prop where
   | rfl {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) : PathEq p p
   | sym {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} {p q : PathTm a b} : PathEq p q → PathEq q p
-  | tr {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} {p q r : PathTm a b} : PathEq p q → PathEq q r → PathEq p r
+  | tr {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} {p q r : PathTm a b} :
+      PathEq p q → PathEq q r → PathEq p r
   -- congruence
   | symm_congr {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} {p q : PathTm a b} :
       PathEq p q → PathEq p.symm q.symm
@@ -448,21 +449,28 @@ inductive PathEq : {Γ : Ctx} → {A : Ty} → {a b : Tm G Γ A} →
       PathEq p p' → PathEq q q' → PathEq (p.app q) (p'.app q')
   -- groupoid laws [`trans_assoc`, `trans_refl_left`, `trans_refl_right`,
   -- `trans_symm`, `symm_trans`]
-  | assoc {Γ : Ctx} {A : Ty} {a b c d : Tm G Γ A} (p : PathTm a b) (q : PathTm b c) (r : PathTm c d) :
+  | assoc {Γ : Ctx} {A : Ty} {a b c d : Tm G Γ A} (p : PathTm a b) (q : PathTm b c)
+      (r : PathTm c d) :
       PathEq ((p.trans q).trans r) (p.trans (q.trans r))
-  | refl_trans {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) : PathEq ((PathTm.refl a).trans p) p
+  | refl_trans {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) :
+      PathEq ((PathTm.refl a).trans p) p
   | trans_refl {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) : PathEq (p.trans (.refl b)) p
-  | trans_symm {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) : PathEq (p.trans p.symm) (.refl a)
-  | symm_trans {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) : PathEq (p.symm.trans p) (.refl b)
+  | trans_symm {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) :
+      PathEq (p.trans p.symm) (.refl a)
+  | symm_trans {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) :
+      PathEq (p.symm.trans p) (.refl b)
   -- functoriality of the term formers [`map2_subst`]
   | pair_trans {Γ : Ctx} {A B : Ty} {a a' a'' : Tm G Γ A} {b b' b'' : Tm G Γ B}
       (p : PathTm a a') (p' : PathTm a' a'') (q : PathTm b b') (q' : PathTm b' b'') :
       PathEq ((p.trans p').pair (q.trans q')) ((p.pair q).trans (p'.pair q'))
-  | fst_trans {Γ : Ctx} {A B : Ty} {a a' a'' : Tm G Γ (.prod A B)} (p : PathTm a a') (p' : PathTm a' a'') :
+  | fst_trans {Γ : Ctx} {A B : Ty} {a a' a'' : Tm G Γ (.prod A B)} (p : PathTm a a')
+      (p' : PathTm a' a'') :
       PathEq (p.trans p').fst (p.fst.trans p'.fst)
-  | snd_trans {Γ : Ctx} {A B : Ty} {a a' a'' : Tm G Γ (.prod A B)} (p : PathTm a a') (p' : PathTm a' a'') :
+  | snd_trans {Γ : Ctx} {A B : Ty} {a a' a'' : Tm G Γ (.prod A B)} (p : PathTm a a')
+      (p' : PathTm a' a'') :
       PathEq (p.trans p').snd (p.snd.trans p'.snd)
-  | lam_trans {Γ : Ctx} {A B : Ty} {b b' b'' : Tm G (A :: Γ) B} (p : PathTm b b') (p' : PathTm b' b'') :
+  | lam_trans {Γ : Ctx} {A B : Ty} {b b' b'' : Tm G (A :: Γ) B} (p : PathTm b b')
+      (p' : PathTm b' b'') :
       PathEq (p.trans p').lam (p.lam.trans p'.lam)
   | app_trans {Γ : Ctx} {A B : Ty} {f f' f'' : Tm G Γ (.arr A B)} {a a' a'' : Tm G Γ A}
       (p : PathTm f f') (p' : PathTm f' f'') (q : PathTm a a') (q' : PathTm a' a'') :
@@ -476,9 +484,11 @@ inductive PathEq : {Γ : Ctx} → {A : Ty} → {a b : Tm G Γ A} →
           (.lam (.beta (b.ren (Ren.lift wk)) (.var .zero) b.ren_lift_wk_inst.symm)))
         (.refl (.lam b))
   -- products [`prod_fst_beta`, `prod_snd_beta`, `prod_eta`]
-  | fst_beta {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ A} {b b' : Tm G Γ B} (p : PathTm a a') (q : PathTm b b') :
+  | fst_beta {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ A} {b b' : Tm G Γ B} (p : PathTm a a')
+      (q : PathTm b b') :
       PathEq (p.pair q).fst (.conj (.fstBeta a b) p (PathTm.fstBeta a' b').symm)
-  | snd_beta {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ A} {b b' : Tm G Γ B} (p : PathTm a a') (q : PathTm b b') :
+  | snd_beta {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ A} {b b' : Tm G Γ B} (p : PathTm a a')
+      (q : PathTm b b') :
       PathEq (p.pair q).snd (.conj (.sndBeta a b) q (PathTm.sndBeta a' b').symm)
   | pair_eta {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ (.prod A B)} (p : PathTm a a') :
       PathEq p (.conj (.pairEta a) (p.fst.pair p.snd) (PathTm.pairEta a').symm)
@@ -509,7 +519,8 @@ inductive PathEqWith (S : Triangle → Prop) : {Γ : Ctx} → {A : Ty} → {a b 
     PathTm a b → PathTm a b → Prop where
   | rfl {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) : PathEqWith S p p
   | sym {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} {p q : PathTm a b} : PathEqWith S p q → PathEqWith S q p
-  | tr {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} {p q r : PathTm a b} : PathEqWith S p q → PathEqWith S q r → PathEqWith S p r
+  | tr {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} {p q r : PathTm a b} :
+      PathEqWith S p q → PathEqWith S q r → PathEqWith S p r
   | symm_congr {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} {p q : PathTm a b} :
       PathEqWith S p q → PathEqWith S p.symm q.symm
   | trans_congr {Γ : Ctx} {A : Ty} {a b c : Tm G Γ A} {p p' : PathTm a b} {q q' : PathTm b c} :
@@ -526,20 +537,28 @@ inductive PathEqWith (S : Triangle → Prop) : {Γ : Ctx} → {A : Ty} → {a b 
   | app_congr {Γ : Ctx} {A B : Ty} {f f' : Tm G Γ (.arr A B)} {a a' : Tm G Γ A}
       {p p' : PathTm f f'} {q q' : PathTm a a'} :
       PathEqWith S p p' → PathEqWith S q q' → PathEqWith S (p.app q) (p'.app q')
-  | assoc {Γ : Ctx} {A : Ty} {a b c d : Tm G Γ A} (p : PathTm a b) (q : PathTm b c) (r : PathTm c d) :
+  | assoc {Γ : Ctx} {A : Ty} {a b c d : Tm G Γ A} (p : PathTm a b) (q : PathTm b c)
+      (r : PathTm c d) :
       PathEqWith S ((p.trans q).trans r) (p.trans (q.trans r))
-  | refl_trans {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) : PathEqWith S ((PathTm.refl a).trans p) p
-  | trans_refl {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) : PathEqWith S (p.trans (.refl b)) p
-  | trans_symm {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) : PathEqWith S (p.trans p.symm) (.refl a)
-  | symm_trans {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) : PathEqWith S (p.symm.trans p) (.refl b)
+  | refl_trans {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) :
+      PathEqWith S ((PathTm.refl a).trans p) p
+  | trans_refl {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) :
+      PathEqWith S (p.trans (.refl b)) p
+  | trans_symm {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) :
+      PathEqWith S (p.trans p.symm) (.refl a)
+  | symm_trans {Γ : Ctx} {A : Ty} {a b : Tm G Γ A} (p : PathTm a b) :
+      PathEqWith S (p.symm.trans p) (.refl b)
   | pair_trans {Γ : Ctx} {A B : Ty} {a a' a'' : Tm G Γ A} {b b' b'' : Tm G Γ B}
       (p : PathTm a a') (p' : PathTm a' a'') (q : PathTm b b') (q' : PathTm b' b'') :
       PathEqWith S ((p.trans p').pair (q.trans q')) ((p.pair q).trans (p'.pair q'))
-  | fst_trans {Γ : Ctx} {A B : Ty} {a a' a'' : Tm G Γ (.prod A B)} (p : PathTm a a') (p' : PathTm a' a'') :
+  | fst_trans {Γ : Ctx} {A B : Ty} {a a' a'' : Tm G Γ (.prod A B)} (p : PathTm a a')
+      (p' : PathTm a' a'') :
       PathEqWith S (p.trans p').fst (p.fst.trans p'.fst)
-  | snd_trans {Γ : Ctx} {A B : Ty} {a a' a'' : Tm G Γ (.prod A B)} (p : PathTm a a') (p' : PathTm a' a'') :
+  | snd_trans {Γ : Ctx} {A B : Ty} {a a' a'' : Tm G Γ (.prod A B)} (p : PathTm a a')
+      (p' : PathTm a' a'') :
       PathEqWith S (p.trans p').snd (p.snd.trans p'.snd)
-  | lam_trans {Γ : Ctx} {A B : Ty} {b b' b'' : Tm G (A :: Γ) B} (p : PathTm b b') (p' : PathTm b' b'') :
+  | lam_trans {Γ : Ctx} {A B : Ty} {b b' b'' : Tm G (A :: Γ) B} (p : PathTm b b')
+      (p' : PathTm b' b'') :
       PathEqWith S (p.trans p').lam (p.lam.trans p'.lam)
   | app_trans {Γ : Ctx} {A B : Ty} {f f' f'' : Tm G Γ (.arr A B)} {a a' a'' : Tm G Γ A}
       (p : PathTm f f') (p' : PathTm f' f'') (q : PathTm a a') (q' : PathTm a' a'') :
@@ -551,9 +570,11 @@ inductive PathEqWith (S : Triangle → Prop) : {Γ : Ctx} → {A : Ty} → {a b 
       PathEqWith S ((PathTm.eta (.lam b) rfl).trans
           (.lam (.beta (b.ren (Ren.lift wk)) (.var .zero) b.ren_lift_wk_inst.symm)))
         (.refl (.lam b))
-  | fst_beta {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ A} {b b' : Tm G Γ B} (p : PathTm a a') (q : PathTm b b') :
+  | fst_beta {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ A} {b b' : Tm G Γ B} (p : PathTm a a')
+      (q : PathTm b b') :
       PathEqWith S (p.pair q).fst (.conj (.fstBeta a b) p (PathTm.fstBeta a' b').symm)
-  | snd_beta {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ A} {b b' : Tm G Γ B} (p : PathTm a a') (q : PathTm b b') :
+  | snd_beta {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ A} {b b' : Tm G Γ B} (p : PathTm a a')
+      (q : PathTm b b') :
       PathEqWith S (p.pair q).snd (.conj (.sndBeta a b) q (PathTm.sndBeta a' b').symm)
   | pair_eta {Γ : Ctx} {A B : Ty} {a a' : Tm G Γ (.prod A B)} (p : PathTm a a') :
       PathEqWith S p (.conj (.pairEta a) (p.fst.pair p.snd) (PathTm.pairEta a').symm)

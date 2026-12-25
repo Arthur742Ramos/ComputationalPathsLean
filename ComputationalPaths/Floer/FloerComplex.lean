@@ -146,14 +146,16 @@ noncomputable def continuationChain_rweq (x : Gen) :
 /-- Step witness: left-unit normalization for action filtration transport. -/
 noncomputable def actionFiltration_step (x : Gen) :
     Path.Step
-      (Path.trans (Path.refl (max (F.actionLevel (F.continuation x)) (F.actionLevel x))) (F.actionFiltrationPath x))
+      (Path.trans (Path.refl (max (F.actionLevel (F.continuation x)) (F.actionLevel x)))
+      (F.actionFiltrationPath x))
       (F.actionFiltrationPath x) :=
   Path.Step.trans_refl_left (F.actionFiltrationPath x)
 
 /-- The reflexive path, composed with `actionFiltrationPath`, reduces to `actionFiltrationPath`. -/
 noncomputable def actionFiltration_rweq (x : Gen) :
     RwEq
-      (Path.trans (Path.refl (max (F.actionLevel (F.continuation x)) (F.actionLevel x))) (F.actionFiltrationPath x))
+      (Path.trans (Path.refl (max (F.actionLevel (F.continuation x)) (F.actionLevel x)))
+      (F.actionFiltrationPath x))
       (F.actionFiltrationPath x) :=
   rweq_of_step (F.actionFiltration_step x)
 
@@ -249,7 +251,8 @@ theorem swap_not_complex :
 /-- Doubling isn't a continuation map if the action of an integer is its absolute value, because it
 raises the action of 1. -/
 theorem raising_not_filtered :
-    ¬ ∃ F : FloerComplexPathData Int, F.actionLevel = Int.natAbs ∧ ∀ x, F.continuation x = 2 * x := by
+    ¬ ∃ F : FloerComplexPathData Int, F.actionLevel = Int.natAbs ∧ ∀ x,
+    F.continuation x = 2 * x := by
   rintro ⟨F, h1, h2⟩
   have h := (F.actionFiltrationPath 1).toEq
   rw [h1, h2] at h

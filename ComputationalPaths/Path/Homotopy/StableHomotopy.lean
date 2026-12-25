@@ -611,7 +611,8 @@ noncomputable def sigmaTorsionCertificate : StableStemTorsionCertificate where
   add := fun a b : Fin 240 => a + b
   multiple := (240 : Nat) • StableStems.sigma
   multiplePath := Path.stepChain
-    (Eq.trans (stablePi_seven_twohundredforty_torsion).toEq (iteratedSum_fin_self 240 (by decide)).symm)
+    (Eq.trans (stablePi_seven_twohundredforty_torsion).toEq
+      (iteratedSum_fin_self 240 (by decide)).symm)
   torsionPath := stablePi_seven_twohundredforty_torsion
   minimal := iteratedSum_fin_ne 240 (by decide)
 

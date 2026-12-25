@@ -425,7 +425,8 @@ noncomputable def longExactSequence {P : B → Type u} (b : B) (x₀ : P b) :
     -- The fiber P b embeds into Total P via x ↦ ⟨b, x⟩
     Quot.lift
       (fun l => Quot.mk _ (Path.congrArg (fun x => (⟨b, x⟩ : Total P)) l))
-      (fun _ _ h => Quot.sound (rweqProp_of_rweq (rweq_context_map_of_rweq ⟨fun x => (⟨b, x⟩ : Total P)⟩ h)))
+      (fun _ _ h => Quot.sound (rweqProp_of_rweq (rweq_context_map_of_rweq ⟨fun x => (⟨b,
+        x⟩ : Total P)⟩ h)))
       α
   proj_star := fun β =>
     -- For β : π₁(Total P, ⟨b, x₀⟩), project to a loop in B

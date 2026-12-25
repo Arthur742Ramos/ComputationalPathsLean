@@ -41,7 +41,8 @@ noncomputable def godementInterchange {f f' : Path a b} {g g' : Path b c}
     (alpha : Derivation₂ f f') (beta : Derivation₂ g g') :
     Derivation₃
       (Derivation₂.vcomp (OmegaGroupoid.whiskerRight alpha g) (OmegaGroupoid.whiskerLeft f' beta))
-      (Derivation₂.vcomp (OmegaGroupoid.whiskerLeft f beta) (OmegaGroupoid.whiskerRight alpha g')) :=
+      (Derivation₂.vcomp (OmegaGroupoid.whiskerLeft f beta)
+      (OmegaGroupoid.whiskerRight alpha g')) :=
   Derivation₃.step (MetaStep₃.interchange alpha beta)
 
 /-! ## Naturality Squares -/
@@ -50,8 +51,10 @@ noncomputable def godementInterchange {f f' : Path a b} {g g' : Path b c}
 noncomputable def associatorNatural {f f' : Path a b} {g g' : Path b c} {h h' : Path c d}
     (alpha : Derivation₂ f f') (beta : Derivation₂ g g') (gamma : Derivation₂ h h') :
     Derivation₃
-      (Derivation₂.vcomp (OmegaGroupoid.hcomp (OmegaGroupoid.hcomp alpha beta) gamma) (associator f' g' h'))
-      (Derivation₂.vcomp (associator f g h) (OmegaGroupoid.hcomp alpha (OmegaGroupoid.hcomp beta gamma))) :=
+      (Derivation₂.vcomp (OmegaGroupoid.hcomp (OmegaGroupoid.hcomp alpha beta) gamma)
+      (associator f' g' h'))
+      (Derivation₂.vcomp (associator f g h)
+      (OmegaGroupoid.hcomp alpha (OmegaGroupoid.hcomp beta gamma))) :=
   contractibility₃ _ _
 
 /-- Naturality of the left unitor at the 3-cell level. -/

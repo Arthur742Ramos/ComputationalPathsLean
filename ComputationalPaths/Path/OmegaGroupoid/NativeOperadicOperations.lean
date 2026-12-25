@@ -184,10 +184,12 @@ noncomputable def labelledInstructions (A : Type u) :
     (instruction A n _).property⟩
   source_app p := Subtype.ext (Prod.ext
     (((instructions A).source_app _).trans
-      (_root_.congrArg (instructions A).app ((GlobularCollection.shape (carrier A)).source_app p))) rfl)
+      (_root_.congrArg (instructions A).app ((GlobularCollection.shape (carrier A)).source_app p)))
+        rfl)
   target_app p := Subtype.ext (Prod.ext
     (((instructions A).target_app _).trans
-      (_root_.congrArg (instructions A).app ((GlobularCollection.shape (carrier A)).target_app p))) rfl)
+      (_root_.congrArg (instructions A).app ((GlobularCollection.shape (carrier A)).target_app p)))
+        rfl)
 
 /-- The unbiased standard pasting operation in every dimension. This is
 a globular evaluation, not a claim of strict associativity of pasting. -/
@@ -200,7 +202,8 @@ theorem standardEvaluation_singleton {A : Type u} {n : Nat} (p : NativeTower.Cel
   have hp : (instruction A n ((GlobularCollection.shape (carrier A)).app
       (Pasting.singleton p))).val = one A n :=
     (_root_.congrArg (fun a => (instruction A n a).val)
-      (Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) p)).trans (instruction_singleton A n)
+      (Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) p)).trans
+        (instruction_singleton A n)
   have hi : (labelledInstructions A).app (Pasting.singleton p) =
       ((Endomorphism.unit (carrier A)).application (carrier A)).app
         ((GlobularCollection.identityApplicationIn (carrier A)).app p) :=
@@ -263,12 +266,14 @@ noncomputable def input {A : Type u} {n : Nat}
       (collection A).arity.app (one A n) :=
     ((GlobularCollection.shape (carrier A)).source_app d).trans
       ((_root_.congrArg (GlobularCollection.shape (carrier A)).app hs).trans
-        ((Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) s).trans (one_arity A n).symm))
+        ((Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) s).trans
+          (one_arity A n).symm))
   have hta : Endomorphism.Shapes.target ((GlobularCollection.shape (carrier A)).app d) =
       (collection A).arity.app (one A n) :=
     ((GlobularCollection.shape (carrier A)).target_app d).trans
       ((_root_.congrArg (GlobularCollection.shape (carrier A)).app ht).trans
-        ((Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) t).trans (one_arity A n).symm))
+        ((Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) t).trans
+          (one_arity A n).symm))
   exact ⟨⟨operation ((GlobularCollection.shape (carrier A)).app d) hsa hta, d⟩,
     (operation_boundary _ hsa hta).2.2⟩
 
@@ -286,12 +291,14 @@ theorem input_boundary {A : Type u} {n : Nat}
       (collection A).arity.app (one A n) :=
     ((GlobularCollection.shape (carrier A)).source_app d).trans
       ((_root_.congrArg (GlobularCollection.shape (carrier A)).app hs).trans
-        ((Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) s).trans (one_arity A n).symm))
+        ((Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) s).trans
+          (one_arity A n).symm))
   have hta : Endomorphism.Shapes.target ((GlobularCollection.shape (carrier A)).app d) =
       (collection A).arity.app (one A n) :=
     ((GlobularCollection.shape (carrier A)).target_app d).trans
       ((_root_.congrArg (GlobularCollection.shape (carrier A)).app ht).trans
-        ((Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) t).trans (one_arity A n).symm))
+        ((Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) t).trans
+          (one_arity A n).symm))
   constructor
   · apply Subtype.ext
     exact Prod.ext (operation_boundary _ hsa hta).1 hs
@@ -313,10 +320,12 @@ theorem evaluate_boundary {A : Type u} {n : Nat}
     NativeTower.source (evaluate d s t hs ht) = s ∧
       NativeTower.target (evaluate d s t hs ht) = t := by
   exact ⟨((Endomorphism.evaluation (carrier A)).source_app _).trans
-    ((_root_.congrArg (Endomorphism.evaluation (carrier A)).app (input_boundary d s t hs ht).1).trans
+    ((_root_.congrArg (Endomorphism.evaluation (carrier A)).app
+      (input_boundary d s t hs ht).1).trans
       (Endomorphism.evaluation_unit_input (carrier A) s)),
     ((Endomorphism.evaluation (carrier A)).target_app _).trans
-    ((_root_.congrArg (Endomorphism.evaluation (carrier A)).app (input_boundary d s t hs ht).2).trans
+    ((_root_.congrArg (Endomorphism.evaluation (carrier A)).app
+      (input_boundary d s t hs ht).2).trans
       (Endomorphism.evaluation_unit_input (carrier A) t))⟩
 
 /-- The operadic identity on a cell. -/
@@ -534,7 +543,8 @@ noncomputable def cancelRight {A : Type u} {n : Nat} (p : NativeTower.Cell A (n 
   have hs : NativeTower.source l = NativeTower.source r :=
     (compose_boundary _ _ _).1.trans (identity_boundary _).1.symm
   have ht : NativeTower.target l = NativeTower.target r :=
-    (compose_boundary _ _ _).2.trans ((NativeTower.target_reverse p).trans (identity_boundary _).2.symm)
+    (compose_boundary _ _ _).2.trans ((NativeTower.target_reverse p).trans
+      (identity_boundary _).2.symm)
   exact ⟨NativeTower.fillPositive l r hs ht, NativeTower.fillPositive_boundary l r hs ht⟩
 
 /-- A cell from the inverse of `p` followed by `p` to the operadic identity. -/
@@ -545,7 +555,8 @@ noncomputable def cancelLeft {A : Type u} {n : Nat} (p : NativeTower.Cell A (n +
   let l := compose (NativeTower.reverse p) p (NativeTower.target_reverse p)
   let r := identity (NativeTower.target p)
   have hs : NativeTower.source l = NativeTower.source r :=
-    (compose_boundary _ _ _).1.trans ((NativeTower.source_reverse p).trans (identity_boundary _).1.symm)
+    (compose_boundary _ _ _).1.trans ((NativeTower.source_reverse p).trans
+      (identity_boundary _).1.symm)
   have ht : NativeTower.target l = NativeTower.target r :=
     (compose_boundary _ _ _).2.trans (identity_boundary _).2.symm
   exact ⟨NativeTower.fillPositive l r hs ht, NativeTower.fillPositive_boundary l r hs ht⟩
@@ -555,10 +566,13 @@ identities and composites, not the separate native omega-precategory. -/
 def InvertibilityStep {A : Type u} (S : NativeTower.CellPredicate A)
     (n : Nat) (p : NativeTower.Cell A (n + 1)) : Prop :=
   ∃ (q : NativeTower.Cell A (n + 1))
-    (hs : NativeTower.source q = NativeTower.target p) (ht : NativeTower.target q = NativeTower.source p),
+    (hs : NativeTower.source q = NativeTower.target p) (ht : NativeTower.target q =
+      NativeTower.source p),
     ∃ (r l : NativeTower.Cell A (n + 2)),
-      NativeTower.source r = compose p q hs.symm ∧ NativeTower.target r = identity (NativeTower.source p) ∧
-      NativeTower.source l = compose q p ht ∧ NativeTower.target l = identity (NativeTower.target p) ∧
+      NativeTower.source r = compose p q hs.symm ∧ NativeTower.target r =
+        identity (NativeTower.source p) ∧
+      NativeTower.source l = compose q p ht ∧ NativeTower.target l =
+        identity (NativeTower.target p) ∧
       S (n + 1) r ∧ S (n + 1) l
 
 theorem invertibilityStep_mono {A : Type u} {S T : NativeTower.CellPredicate A}
@@ -577,7 +591,8 @@ theorem weaklyInvertible_unfold {A : Type u} {n : Nat} {p : NativeTower.Cell A (
   · rintro ⟨S, closed, hp⟩
     exact invertibilityStep_mono (fun m c hc => ⟨S, closed, hc⟩) (closed n p hp)
   · intro hp
-    let T : NativeTower.CellPredicate A := fun m c => InvertibilityStep (WeaklyInvertible (A := A)) m c
+    let T : NativeTower.CellPredicate A :=
+      fun m c => InvertibilityStep (WeaklyInvertible (A := A)) m c
     have inclusion : ∀ m c, WeaklyInvertible m c → T m c := by
       rintro m c ⟨S, closed, hc⟩
       exact invertibilityStep_mono (fun k d hd => ⟨S, closed, hd⟩) (closed m c hc)
@@ -613,8 +628,10 @@ pasting arity. It is not a request to fill arbitrary carrier cells. -/
 def coherenceProblem {A : Type u} {n : Nat}
     (o r : (collection A).operations.Cell n)
     (hp : (collection A).operations.Parallel n o r) (d : Pasting (n + 1) (carrier A))
-    (hs : (collection A).arity.app o = (GlobularCollection.shape (carrier A)).app (Pasting.source d))
-    (ht : (collection A).arity.app r = (GlobularCollection.shape (carrier A)).app (Pasting.target d)) :
+    (hs : (collection A).arity.app o =
+    (GlobularCollection.shape (carrier A)).app (Pasting.source d))
+    (ht : (collection A).arity.app r =
+    (GlobularCollection.shape (carrier A)).app (Pasting.target d)) :
     GlobularSet.LiftingProblem (collection A).arity n :=
   ⟨⟨o, r, hp⟩, (GlobularCollection.shape (carrier A)).app d,
     hs.trans ((GlobularCollection.shape (carrier A)).source_app d).symm,
@@ -631,8 +648,10 @@ noncomputable def coherenceLift {A : Type u} {n : Nat}
 noncomputable def coherenceInput {A : Type u} {n : Nat}
     (o r : (collection A).operations.Cell n)
     (hp : (collection A).operations.Parallel n o r) (d : Pasting (n + 1) (carrier A))
-    (hs : (collection A).arity.app o = (GlobularCollection.shape (carrier A)).app (Pasting.source d))
-    (ht : (collection A).arity.app r = (GlobularCollection.shape (carrier A)).app (Pasting.target d)) :
+    (hs : (collection A).arity.app o =
+    (GlobularCollection.shape (carrier A)).app (Pasting.source d))
+    (ht : (collection A).arity.app r =
+    (GlobularCollection.shape (carrier A)).app (Pasting.target d)) :
     ((collection A).application (carrier A)).Cell (n + 1) :=
   ⟨⟨(coherenceLift o r hp d hs ht).cell, d⟩, (coherenceLift o r hp d hs ht).arity_cell⟩
 
@@ -640,8 +659,10 @@ noncomputable def coherenceInput {A : Type u} {n : Nat}
 noncomputable def coherenceCell {A : Type u} {n : Nat}
     (o r : (collection A).operations.Cell n)
     (hp : (collection A).operations.Parallel n o r) (d : Pasting (n + 1) (carrier A))
-    (hs : (collection A).arity.app o = (GlobularCollection.shape (carrier A)).app (Pasting.source d))
-    (ht : (collection A).arity.app r = (GlobularCollection.shape (carrier A)).app (Pasting.target d)) :
+    (hs : (collection A).arity.app o =
+    (GlobularCollection.shape (carrier A)).app (Pasting.source d))
+    (ht : (collection A).arity.app r =
+    (GlobularCollection.shape (carrier A)).app (Pasting.target d)) :
     NativeTower.Cell A (n + 1) :=
   (Endomorphism.evaluation (carrier A)).app (coherenceInput o r hp d hs ht)
 
@@ -649,7 +670,8 @@ theorem coherenceCell_boundary {A : Type u} {n : Nat}
     (o r : (collection A).operations.Cell n)
     (hp : (collection A).operations.Parallel n o r) (d : Pasting (n + 1) (carrier A)) hs ht :
     NativeTower.source (coherenceCell o r hp d hs ht) = applyOperation o (Pasting.source d) hs ∧
-      NativeTower.target (coherenceCell o r hp d hs ht) = applyOperation r (Pasting.target d) ht := by
+      NativeTower.target (coherenceCell o r hp d hs ht) =
+      applyOperation r (Pasting.target d) ht := by
   have hsource : ((collection A).application (carrier A)).source (coherenceInput o r hp d hs ht) =
       ⟨⟨o, Pasting.source d⟩, hs⟩ :=
     Subtype.ext (Prod.ext (coherenceLift o r hp d hs ht).source_cell rfl)
@@ -720,7 +742,8 @@ operation boundaries remain an explicit requirement in higher dimensions. -/
 noncomputable def substitutionCoherence {A : Type u} {n : Nat}
     (x : ((collection A).application ((collection A).application (carrier A))).Cell n)
     (hp : (collection A).operations.Parallel n (substitutedInput x).val.1
-      (instruction A n ((GlobularCollection.shape (carrier A)).app (substitutedInput x).val.2)).val) :
+      (instruction A n ((GlobularCollection.shape (carrier A)).app (substitutedInput x).val.2)).val)
+      :
     { c : NativeTower.Cell A (n + 1) //
       NativeTower.source c = (Endomorphism.evaluation (carrier A)).app
         (((collection A).map (Endomorphism.evaluation (carrier A))).app x) ∧
@@ -784,11 +807,14 @@ theorem nestedBinary_inputs {A : Type u} {n : Nat} (c : Pasting.Cut n)
   have hy := Pasting.flatten_singleton y.val.2
   have hf := (Pasting.flatten_preserves (carrier A)).compose c
     (Pasting.singleton x.val.2) (Pasting.singleton y.val.2)
-    ((Pasting.CutBoundary.target_map c (Pasting.singletonGlobular (Pasting.globular (carrier A))) x.val.2).trans
+    ((Pasting.CutBoundary.target_map c (Pasting.singletonGlobular (Pasting.globular (carrier A)))
+      x.val.2).trans
       ((_root_.congrArg (Pasting.singletonGlobular (Pasting.globular (carrier A))).app hi).trans
-        (Pasting.CutBoundary.source_map c (Pasting.singletonGlobular (Pasting.globular (carrier A))) y.val.2).symm))
+        (Pasting.CutBoundary.source_map c (Pasting.singletonGlobular (Pasting.globular (carrier A)))
+          y.val.2).symm))
     ((_root_.congrArg (Pasting.CutBoundary.target c (Pasting.globular (carrier A))) hx).trans
-      (h'.trans (_root_.congrArg (Pasting.CutBoundary.source c (Pasting.globular (carrier A))) hy).symm))
+      (h'.trans (_root_.congrArg (Pasting.CutBoundary.source c (Pasting.globular (carrier A)))
+        hy).symm))
   exact hf.trans (eq_of_heq ((Pasting.CutModel.free (carrier A)).compose_heq rfl c c rfl
     _ _ _ _ (heq_of_eq hx) (heq_of_eq hy) _ h'))
 
@@ -820,7 +846,8 @@ theorem leftBracketedMatching {A : Type u} {a b c d : A}
       (binaryPathInput p q) =
     Pasting.CutBoundary.source (.bottom : Pasting.Cut 1) ((collection A).application (carrier A))
       (pathInput r) :=
-  ((labelledInstructions A).target_app _).trans ((labelledInstructions A).source_app (pathDiagram r)).symm
+  ((labelledInstructions A).target_app _).trans ((labelledInstructions A).source_app
+    (pathDiagram r)).symm
 
 theorem rightBracketedMatching {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
@@ -852,12 +879,14 @@ theorem leftBracketed_evaluation {A : Type u} {a b c d : A}
       ULift.up (⟨a, d, Path.trans (Path.trans p q) r⟩ : PathOne A) := by
   have hx := binaryPathInput_evaluation p q
   have hy := pathInput_evaluation r
-  have hm := (_root_.congrArg (Pasting.CutBoundary.target (.bottom : Pasting.Cut 1) (carrier A)) hx).trans
+  have hm :=
+    (_root_.congrArg (Pasting.CutBoundary.target (.bottom : Pasting.Cut 1) (carrier A)) hx).trans
     (_root_.congrArg (Pasting.CutBoundary.source (.bottom : Pasting.Cut 1) (carrier A)) hy).symm
   exact (substitutedInput_evaluation (leftBracketedInput p q r)).trans
     ((nestedBinary_evaluation (.bottom : Pasting.Cut 1) (binaryPathInput p q) (pathInput r)
       (leftBracketedMatching p q r) hm).trans
-        ((composeAt_congr (.bottom : Pasting.Cut 1) hx hy hm rfl).trans (composeAt_paths (Path.trans p q) r)))
+        ((composeAt_congr (.bottom : Pasting.Cut 1) hx hy hm rfl).trans
+          (composeAt_paths (Path.trans p q) r)))
 
 theorem rightBracketed_evaluation {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
@@ -865,12 +894,14 @@ theorem rightBracketed_evaluation {A : Type u} {a b c d : A}
       ULift.up (⟨a, d, Path.trans p (Path.trans q r)⟩ : PathOne A) := by
   have hx := pathInput_evaluation p
   have hy := binaryPathInput_evaluation q r
-  have hm := (_root_.congrArg (Pasting.CutBoundary.target (.bottom : Pasting.Cut 1) (carrier A)) hx).trans
+  have hm :=
+    (_root_.congrArg (Pasting.CutBoundary.target (.bottom : Pasting.Cut 1) (carrier A)) hx).trans
     (_root_.congrArg (Pasting.CutBoundary.source (.bottom : Pasting.Cut 1) (carrier A)) hy).symm
   exact (substitutedInput_evaluation (rightBracketedInput p q r)).trans
     ((nestedBinary_evaluation (.bottom : Pasting.Cut 1) (pathInput p) (binaryPathInput q r)
       (rightBracketedMatching p q r) hm).trans
-        ((composeAt_congr (.bottom : Pasting.Cut 1) hx hy hm rfl).trans (composeAt_paths p (Path.trans q r))))
+        ((composeAt_congr (.bottom : Pasting.Cut 1) hx hy hm rfl).trans
+          (composeAt_paths p (Path.trans q r))))
 
 /-- Both bracketings retain exactly the same flattened labelled triple. -/
 theorem bracketed_inputs_equal {A : Type u} {a b c d : A}
@@ -899,7 +930,8 @@ noncomputable def selectedAssociator {A : Type u} {a b c d : A}
     (GlobularSet.Parallel.cells (@Subsingleton.elim PUnit _ _ _) (@Subsingleton.elim PUnit _ _ _))
     l.val.2 l.property ht
   exact ⟨k.val, k.property.1.trans (leftBracketed_evaluation p q r),
-    k.property.2.trans ((applyOperation_congr rfl hd ht t.property).trans (rightBracketed_evaluation p q r))⟩
+    k.property.2.trans ((applyOperation_congr rfl hd ht t.property).trans
+      (rightBracketed_evaluation p q r))⟩
 
 theorem selectedAssociator_invertible {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
@@ -917,19 +949,23 @@ theorem operationEvaluation_singleton {A : Type u} {n : Nat}
     (operationEvaluation A).app (Pasting.singleton o) = o := by
   let C := collection A
   let i := (GlobularCollection.identityApplicationIn C.operations).app o
-  have hp : (instruction A n ((GlobularCollection.shape C.operations).app (Pasting.singleton o))).val =
+  have hp :
+    (instruction A n ((GlobularCollection.shape C.operations).app (Pasting.singleton o))).val =
       one A n :=
     (_root_.congrArg (fun a => (instruction A n a).val)
-      (Pasting.map_singleton (GlobularSet.terminalMap C.operations) o)).trans (instruction_singleton A n)
+      (Pasting.map_singleton (GlobularSet.terminalMap C.operations) o)).trans
+        (instruction_singleton A n)
   have hl : (labelledInstructionsOn A C.operations).app (Pasting.singleton o) =
       (GlobularCollection.Hom.substitute (Endomorphism.unit (carrier A))
         (GlobularCollection.Hom.id C)).operations.app i :=
     Subtype.ext (Prod.ext hp (Pasting.map_id C.operations (Pasting.singleton o)).symm)
-  have hm := _root_.congrArg (fun k : GlobularCollection.Hom (GlobularCollection.identity.substitute C) C =>
+  have hm :=
+    _root_.congrArg (fun k : GlobularCollection.Hom (GlobularCollection.identity.substitute C) C =>
     k.operations.app i) (Endomorphism.one_mul (carrier A))
   have hi := _root_.congrArg (fun k : GlobularSet.Map C.operations C.operations => k.app o)
     (GlobularCollection.identityApplicationIso C.operations).inv_hom_id
-  exact (_root_.congrArg (Endomorphism.multiplication (carrier A)).operations.app hl).trans (hm.trans hi)
+  exact (_root_.congrArg (Endomorphism.multiplication (carrier A)).operations.app hl).trans
+    (hm.trans hi)
 
 /-- The operation produced by multiplication has the flattened diagram of
 the original arities, retaining their full globular pasting structure. -/
@@ -970,7 +1006,8 @@ theorem operationCompose_boundary {A : Type u} {n : Nat}
     (o r : (collection A).operations.Cell (n + 1))
     (h : (collection A).operations.target o = (collection A).operations.source r) :
     (collection A).operations.source (operationCompose o r h) = (collection A).operations.source o ∧
-      (collection A).operations.target (operationCompose o r h) = (collection A).operations.target r :=
+      (collection A).operations.target (operationCompose o r h) =
+      (collection A).operations.target r :=
   ⟨((operationEvaluation A).source_app _).trans
       ((_root_.congrArg (operationEvaluation A).app
         ((Pasting.source_vertical _ _ _).trans (Pasting.source_singleton _ o))).trans
@@ -1006,10 +1043,12 @@ theorem operationComposeAt_arity {A : Type u} {n : Nat} (c : Pasting.Cut n)
     (Pasting.singleton (f.app o)) (Pasting.singleton (f.app r))
     ((Pasting.CutBoundary.target_map c
       (Pasting.singletonGlobular (Pasting.globular GlobularSet.terminal)) (f.app o)).trans
-      ((_root_.congrArg (Pasting.singletonGlobular (Pasting.globular GlobularSet.terminal)).app hi).trans
+      ((_root_.congrArg (Pasting.singletonGlobular (Pasting.globular GlobularSet.terminal)).app
+        hi).trans
         (Pasting.CutBoundary.source_map c
           (Pasting.singletonGlobular (Pasting.globular GlobularSet.terminal)) (f.app r)).symm))
-    ((_root_.congrArg (Pasting.CutBoundary.target c (Pasting.globular GlobularSet.terminal)) hx).trans
+    ((_root_.congrArg (Pasting.CutBoundary.target c (Pasting.globular GlobularSet.terminal))
+      hx).trans
       (h'.trans (_root_.congrArg
         (Pasting.CutBoundary.source c (Pasting.globular GlobularSet.terminal)) hy).symm))
   exact hf.trans (eq_of_heq ((Pasting.CutModel.free GlobularSet.terminal).compose_heq
@@ -1240,7 +1279,8 @@ theorem operationIdentity_one_arity {A : Type u}
     (((Pasting.flatten_preserves GlobularSet.terminal).unit
     (.lift .bottom : Pasting.Cut 2) (Pasting.singleton ((collection A).arity.app o))).trans
     ((_root_.congrArg (Pasting.cutUnit (.lift .bottom : Pasting.Cut 2))
-      (Pasting.flatten_singleton ((collection A).arity.app o))).trans (identity_one_cutUnit _).symm)))
+      (Pasting.flatten_singleton ((collection A).arity.app o))).trans
+        (identity_one_cutUnit _).symm)))
 
 theorem operationCompose_two_eq {A : Type u}
     (o r : (collection A).operations.Cell 2)
@@ -1249,7 +1289,8 @@ theorem operationCompose_two_eq {A : Type u}
   apply _root_.congrArg (operationEvaluation A).app
   have hl := (Pasting.target_singleton (collection A).operations o).trans
     ((_root_.congrArg Pasting.singleton h).trans (Pasting.source_singleton _ r).symm)
-  have hh := (Pasting.canonical_target_eq_cutTarget (.lift .bottom) (Pasting.singleton o)).symm.trans
+  have hh := (Pasting.canonical_target_eq_cutTarget (.lift .bottom)
+    (Pasting.singleton o)).symm.trans
     (hl.trans (Pasting.canonical_source_eq_cutSource (.lift .bottom) (Pasting.singleton r)))
   exact vertical_two_cutCompose _ _ _ hh
 
@@ -1304,7 +1345,8 @@ theorem operationVerticalArrow_identityArity {A : Type u}
     (operationVerticalArrow p q).IdentityArity := by
   let f := (collection A).arity
   have hm := (f.target_app p.cell).trans
-    ((_root_.congrArg f.app (p.target_cell.trans q.source_cell.symm)).trans (f.source_app q.cell).symm)
+    ((_root_.congrArg f.app (p.target_cell.trans q.source_cell.symm)).trans
+      (f.source_app q.cell).symm)
   have hy : f.app q.cell = Pasting.identity (f.app o) :=
     hq.trans (_root_.congrArg Pasting.identity (p.arity_endpoints hp).symm)
   have hi : Pasting.CutBoundary.target (.lift .bottom : Pasting.Cut 2)
@@ -1345,7 +1387,8 @@ theorem operationHorizontalArrow_identityArity {A : Type u}
   have hi : Pasting.CutBoundary.target (.bottom : Pasting.Cut 2)
       (Pasting.globular GlobularSet.terminal) (Pasting.identity (f.app o)) =
       Pasting.CutBoundary.source (.bottom : Pasting.Cut 2)
-        (Pasting.globular GlobularSet.terminal) (Pasting.identity (f.app s)) := @Subsingleton.elim PUnit _ _ _
+        (Pasting.globular GlobularSet.terminal) (Pasting.identity (f.app s)) :=
+          @Subsingleton.elim PUnit _ _ _
   exact (operationComposeAt_arity (.bottom : Pasting.Cut 2) p.cell q.cell _ hm).trans
     ((eq_of_heq ((Pasting.CutModel.free GlobularSet.terminal).compose_heq
       rfl (.bottom : Pasting.Cut 2) (.bottom : Pasting.Cut 2) rfl
@@ -1375,7 +1418,8 @@ noncomputable def operationPentagon {A : Type u}
     (f g h k : (collection A).operations.Cell 1) :=
   operationCoherence (operationPentagonShort f g h k).cell (operationPentagonLong f g h k).cell
     (operationPentagon_parallel f g h k)
-    ((operationPentagonShort_identityArity f g h k).trans (operationPentagonLong_identityArity f g h k).symm)
+    ((operationPentagonShort_identityArity f g h k).trans
+      (operationPentagonLong_identityArity f g h k).symm)
 
 theorem operationPentagon_boundary {A : Type u}
     (f g h k : (collection A).operations.Cell 1) :
@@ -1389,11 +1433,13 @@ theorem operationPentagon_arity {A : Type u}
     (f g h k : (collection A).operations.Cell 1) :
     (collection A).arity.app (n := 3) (operationPentagon f g h k).cell =
       Pasting.identity (n := 2) (Pasting.identity (n := 1)
-        ((collection A).arity.app (n := 1) (operationBinary (operationBinary (operationBinary f g) h) k))) := by
+        ((collection A).arity.app (n := 1)
+          (operationBinary (operationBinary (operationBinary f g) h) k))) := by
   have ha : (collection A).arity.app (n := 3) (operationPentagon f g h k).cell =
       Pasting.identity (n := 2) ((collection A).arity.app (n := 2)
         (operationPentagonShort f g h k).cell) :=
-    operationCoherence_arity (operationPentagonShort f g h k).cell (operationPentagonLong f g h k).cell _ _
+    operationCoherence_arity (operationPentagonShort f g h k).cell
+      (operationPentagonLong f g h k).cell _ _
   exact ha.trans (_root_.congrArg (Pasting.identity (n := 2))
     (operationPentagonShort_identityArity f g h k))
 
@@ -1403,7 +1449,8 @@ theorem operationPentagon_sourceArity {A : Type u}
       (GlobularCollection.shape (carrier A)).app (n := 3) d) :
     (collection A).arity.app (n := 2) (operationPentagonShort f g h k).cell =
       (GlobularCollection.shape (carrier A)).app (n := 2) (Pasting.source d) := by
-  have hs := _root_.congrArg ((collection A).arity.app (n := 2)) (operationPentagon_boundary f g h k).1
+  have hs := _root_.congrArg ((collection A).arity.app (n := 2))
+    (operationPentagon_boundary f g h k).1
   have hm := (collection A).arity.source_app (n := 2) (operationPentagon f g h k).cell
   exact hs.symm.trans (hm.symm.trans ((_root_.congrArg
     ((Pasting.globular GlobularSet.terminal).source (n := 2)) hd).trans
@@ -1415,7 +1462,8 @@ theorem operationPentagon_targetArity {A : Type u}
       (GlobularCollection.shape (carrier A)).app (n := 3) d) :
     (collection A).arity.app (n := 2) (operationPentagonLong f g h k).cell =
       (GlobularCollection.shape (carrier A)).app (n := 2) (Pasting.target d) := by
-  have ht := _root_.congrArg ((collection A).arity.app (n := 2)) (operationPentagon_boundary f g h k).2
+  have ht := _root_.congrArg ((collection A).arity.app (n := 2))
+    (operationPentagon_boundary f g h k).2
   have hm := (collection A).arity.target_app (n := 2) (operationPentagon f g h k).cell
   exact ht.symm.trans (hm.symm.trans ((_root_.congrArg
     ((Pasting.globular GlobularSet.terminal).target (n := 2)) hd).trans
@@ -1490,7 +1538,8 @@ theorem fourPathDiagram_shape {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     (GlobularCollection.shape (carrier A)).app (n := 1) (fourPathDiagram p q r s) =
       (collection A).arity.app (n := 1)
-        (operationBinary (operationBinary (operationBinary (one A 1) (one A 1)) (one A 1)) (one A 1)) := by
+        (operationBinary (operationBinary (operationBinary (one A 1) (one A 1)) (one A 1))
+          (one A 1)) := by
   unfold fourPathDiagram
   simp only [shape_one_compose, pathDiagram_shape, operationBinary_arity]
 
@@ -1502,13 +1551,15 @@ noncomputable def fourPathPentagonDiagram {A : Type u} {a b c d e : A}
 
 theorem fourPathPentagonDiagram_arity {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    (collection A).arity.app (n := 3) (operationPentagon (one A 1) (one A 1) (one A 1) (one A 1)).cell =
+    (collection A).arity.app (n := 3) (operationPentagon (one A 1) (one A 1) (one A 1)
+    (one A 1)).cell =
       (GlobularCollection.shape (carrier A)).app (n := 3) (fourPathPentagonDiagram p q r s) := by
   have hm := map_identityDiagram (GlobularSet.terminalMap (carrier A))
     (Pasting.identity (fourPathDiagram p q r s))
   have hi := map_identityDiagram (GlobularSet.terminalMap (carrier A)) (fourPathDiagram p q r s)
   exact (operationPentagon_arity _ _ _ _).trans
-    ((_root_.congrArg (fun x : Pasting 1 GlobularSet.terminal => Pasting.identity (Pasting.identity x))
+    ((_root_.congrArg (fun x : Pasting 1 GlobularSet.terminal => Pasting.identity
+      (Pasting.identity x))
       (fourPathDiagram_shape p q r s).symm).trans
       ((_root_.congrArg (Pasting.identity (n := 2)) hi.symm).trans hm.symm))
 
@@ -1539,11 +1590,13 @@ theorem nestedBinary_operation {A : Type u} {n : Nat} (c : Pasting.Cut n)
 theorem pathInput_operation {A : Type u} {a b : A} (p : Path a b) :
     (pathInput p).val.1 = one A 1 :=
   (_root_.congrArg (instructions A).app
-    (Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) _)).trans (instruction_singleton A 1)
+    (Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) _)).trans
+      (instruction_singleton A 1)
 
 theorem application_zero_ext {A : Type u}
     {x y : ((collection A).application (carrier A)).Cell 0}
-    (h : (Endomorphism.evaluation (carrier A)).app x = (Endomorphism.evaluation (carrier A)).app y) :
+    (h : (Endomorphism.evaluation (carrier A)).app x =
+    (Endomorphism.evaluation (carrier A)).app y) :
     x = y := Subtype.ext (Prod.ext (@Subsingleton.elim PUnit _ _ _) h)
 
 theorem application_matching {A : Type u}
@@ -1561,14 +1614,16 @@ structure PathApplication {A : Type u} {a b : A} (p : Path a b) where
   evaluation : (Endomorphism.evaluation (carrier A)).app cell = ULift.up (⟨a, b, p⟩ : PathOne A)
 
 /-- A path as an application of the unit operation. -/
-noncomputable def PathApplication.singleton {A : Type u} {a b : A} (p : Path a b) : PathApplication p :=
+noncomputable def PathApplication.singleton {A : Type u} {a b : A} (p : Path a b) :
+    PathApplication p :=
   ⟨pathInput p, pathInput_evaluation p⟩
 
 theorem PathApplication.matching {A : Type u} {a b c : A} {p : Path a b} {q : Path b c}
     (x : PathApplication p) (y : PathApplication q) :
     ((collection A).application (carrier A)).target x.cell =
       ((collection A).application (carrier A)).source y.cell :=
-  application_matching x.cell y.cell ((_root_.congrArg (NativeTower.target (n := 0)) x.evaluation).trans
+  application_matching x.cell y.cell
+    ((_root_.congrArg (NativeTower.target (n := 0)) x.evaluation).trans
     (_root_.congrArg (NativeTower.source (n := 0)) y.evaluation).symm)
 
 /-- The composite of two applications. -/
@@ -1607,14 +1662,16 @@ noncomputable def fourRightApplication {A : Type u} {a b c d e : A}
 theorem fourLeftApplication_operation {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     (fourLeftApplication p q r s).cell.val.1 =
-      operationBinary (operationBinary (operationBinary (one A 1) (one A 1)) (one A 1)) (one A 1) := by
+      operationBinary (operationBinary (operationBinary (one A 1) (one A 1)) (one A 1))
+      (one A 1) := by
   unfold fourLeftApplication
   simp only [PathApplication.binary_operation, PathApplication.singleton_operation]
 
 theorem fourRightApplication_operation {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     (fourRightApplication p q r s).cell.val.1 =
-      operationBinary (one A 1) (operationBinary (one A 1) (operationBinary (one A 1) (one A 1))) := by
+      operationBinary (one A 1) (operationBinary (one A 1)
+      (operationBinary (one A 1) (one A 1))) := by
   unfold fourRightApplication
   simp only [PathApplication.binary_operation, PathApplication.singleton_operation]
 
@@ -1635,13 +1692,15 @@ theorem fourLeftApplication_inputs {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     (fourLeftApplication p q r s).cell.val.2 = fourPathDiagram p q r s :=
   PathApplication.binary_inputs _ _
-    (PathApplication.binary_inputs _ _ (PathApplication.binary_inputs _ _ rfl rfl rfl) rfl rfl) rfl rfl
+    (PathApplication.binary_inputs _ _ (PathApplication.binary_inputs _ _ rfl rfl rfl)
+      rfl rfl) rfl rfl
 
 theorem fourPathDiagram_assoc {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     fourPathDiagram p q r s = (Pasting.cutOperations (carrier A)).compose .bottom (pathDiagram p)
       ((Pasting.cutOperations (carrier A)).compose .bottom (pathDiagram q)
-        ((Pasting.cutOperations (carrier A)).compose .bottom (pathDiagram r) (pathDiagram s) rfl) rfl) rfl :=
+        ((Pasting.cutOperations (carrier A)).compose .bottom (pathDiagram r) (pathDiagram s) rfl)
+        rfl) rfl :=
   (Pasting.cutOperations_associative (carrier A) .bottom
     ((Pasting.cutOperations (carrier A)).compose .bottom (pathDiagram p) (pathDiagram q) rfl)
     (pathDiagram r) (pathDiagram s) rfl rfl rfl rfl).trans
@@ -1653,7 +1712,8 @@ theorem fourRightApplication_inputs {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     (fourRightApplication p q r s).cell.val.2 = fourPathDiagram p q r s :=
   (PathApplication.binary_inputs _ _ rfl
-    (PathApplication.binary_inputs _ _ rfl (PathApplication.binary_inputs _ _ rfl rfl rfl) rfl) rfl).trans
+    (PathApplication.binary_inputs _ _ rfl (PathApplication.binary_inputs _ _ rfl rfl rfl) rfl)
+      rfl).trans
       (fourPathDiagram_assoc p q r s).symm
 
 theorem PathApplication.applyOperation_eq {A : Type u} {a b : A} {p : Path a b}
@@ -1696,7 +1756,8 @@ theorem applyOperation_target {A : Type u} {n : Nat}
 theorem Operation2Between.identityInputArity {A : Type u}
     {o r : (collection A).operations.Cell 1} (p : Operation2Between o r) (hp : p.IdentityArity)
     (d : Pasting 1 (carrier A))
-    (ho : (collection A).arity.app (n := 1) o = (GlobularCollection.shape (carrier A)).app (n := 1) d) :
+    (ho : (collection A).arity.app (n := 1) o =
+    (GlobularCollection.shape (carrier A)).app (n := 1) d) :
     (collection A).arity.app (n := 2) p.cell =
       (GlobularCollection.shape (carrier A)).app (n := 2) (Pasting.identity d) :=
   hp.trans ((_root_.congrArg (Pasting.identity (n := 1)) ho).trans
@@ -1707,7 +1768,8 @@ operation endpoints and does not replace the chosen 2-operation. -/
 noncomputable def Operation2Between.actionOnIdentity {A : Type u}
     {o r : (collection A).operations.Cell 1} (p : Operation2Between o r) (hp : p.IdentityArity)
     (d : Pasting 1 (carrier A))
-    (ho : (collection A).arity.app (n := 1) o = (GlobularCollection.shape (carrier A)).app (n := 1) d) :
+    (ho : (collection A).arity.app (n := 1) o =
+    (GlobularCollection.shape (carrier A)).app (n := 1) d) :
     { c : NativeTower.Cell A 2 // NativeTower.source c = applyOperation o d ho ∧
       NativeTower.target c = applyOperation r d ((p.arity_endpoints hp).symm.trans ho) } := by
   let hr := (p.arity_endpoints hp).symm.trans ho
@@ -1727,10 +1789,13 @@ noncomputable def Operation2Between.actionOnIdentity {A : Type u}
 noncomputable def fourPathPentagonShort {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     { h : NativeTower.Cell A 2 //
-      NativeTower.source h = ULift.up (⟨a, e, Path.trans (Path.trans (Path.trans p q) r) s⟩ : PathOne A) ∧
-      NativeTower.target h = ULift.up (⟨a, e, Path.trans p (Path.trans q (Path.trans r s))⟩ : PathOne A) } := by
+      NativeTower.source h = ULift.up (⟨a, e,
+      Path.trans (Path.trans (Path.trans p q) r) s⟩ : PathOne A) ∧
+      NativeTower.target h = ULift.up (⟨a, e,
+      Path.trans p (Path.trans q (Path.trans r s))⟩ : PathOne A) } := by
   let h := (operationPentagonShort (one A 1) (one A 1) (one A 1) (one A 1)).actionOnIdentity
-    (operationPentagonShort_identityArity _ _ _ _) (fourPathDiagram p q r s) (fourPathDiagram_shape p q r s).symm
+    (operationPentagonShort_identityArity _ _ _ _) (fourPathDiagram p q r s)
+      (fourPathDiagram_shape p q r s).symm
   exact ⟨h.val, h.property.1.trans (fourLeftOperation_evaluation p q r s _),
     h.property.2.trans (fourRightOperation_evaluation p q r s _)⟩
 
@@ -1738,10 +1803,13 @@ noncomputable def fourPathPentagonShort {A : Type u} {a b c d e : A}
 noncomputable def fourPathPentagonLong {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     { h : NativeTower.Cell A 2 //
-      NativeTower.source h = ULift.up (⟨a, e, Path.trans (Path.trans (Path.trans p q) r) s⟩ : PathOne A) ∧
-      NativeTower.target h = ULift.up (⟨a, e, Path.trans p (Path.trans q (Path.trans r s))⟩ : PathOne A) } := by
+      NativeTower.source h = ULift.up (⟨a, e,
+      Path.trans (Path.trans (Path.trans p q) r) s⟩ : PathOne A) ∧
+      NativeTower.target h = ULift.up (⟨a, e,
+      Path.trans p (Path.trans q (Path.trans r s))⟩ : PathOne A) } := by
   let h := (operationPentagonLong (one A 1) (one A 1) (one A 1) (one A 1)).actionOnIdentity
-    (operationPentagonLong_identityArity _ _ _ _) (fourPathDiagram p q r s) (fourPathDiagram_shape p q r s).symm
+    (operationPentagonLong_identityArity _ _ _ _) (fourPathDiagram p q r s)
+      (fourPathDiagram_shape p q r s).symm
   exact ⟨h.val, h.property.1.trans (fourLeftOperation_evaluation p q r s _),
     h.property.2.trans (fourRightOperation_evaluation p q r s _)⟩
 
@@ -1751,9 +1819,11 @@ theorem fourPathPentagon_boundary {A : Type u} {a b c d e : A}
       NativeTower.target (fourPathPentagon p q r s).val = (fourPathPentagonLong p q r s).val := by
   constructor
   · exact (fourPathPentagon p q r s).property.1.trans
-      (applyOperation_congr rfl (Pasting.source_identity (carrier A) (Pasting.identity (fourPathDiagram p q r s))) _ _)
+      (applyOperation_congr rfl (Pasting.source_identity (carrier A)
+        (Pasting.identity (fourPathDiagram p q r s))) _ _)
   · exact (fourPathPentagon p q r s).property.2.trans
-      (applyOperation_congr rfl (Pasting.target_identity (carrier A) (Pasting.identity (fourPathDiagram p q r s))) _ _)
+      (applyOperation_congr rfl (Pasting.target_identity (carrier A)
+        (Pasting.identity (fourPathDiagram p q r s))) _ _)
 
 /-- The two sequential whiskering routes used by interchange. Their inputs
 are arbitrary 2-operations, not restricted to identity-arity coherences. -/
@@ -1834,18 +1904,21 @@ theorem interchangeArity_right (p q : Pasting 2 GlobularSet.terminal.{u + 1}) h 
 
 theorem Operation2Between.arity_source {A : Type u}
     {o r : (collection A).operations.Cell 1} (p : Operation2Between o r) :
-    Pasting.source ((collection A).arity.app (n := 2) p.cell) = (collection A).arity.app (n := 1) o :=
+    Pasting.source ((collection A).arity.app (n := 2) p.cell) =
+    (collection A).arity.app (n := 1) o :=
   ((collection A).arity.source_app p.cell).trans
     (_root_.congrArg ((collection A).arity.app (n := 1)) p.source_cell)
 
 theorem Operation2Between.arity_target {A : Type u}
     {o r : (collection A).operations.Cell 1} (p : Operation2Between o r) :
-    Pasting.target ((collection A).arity.app (n := 2) p.cell) = (collection A).arity.app (n := 1) r :=
+    Pasting.target ((collection A).arity.app (n := 2) p.cell) =
+    (collection A).arity.app (n := 1) r :=
   ((collection A).arity.target_app p.cell).trans
     (_root_.congrArg ((collection A).arity.app (n := 1)) p.target_cell)
 
 theorem Operation2Between.arity_matching {A : Type u}
-    {o r s : (collection A).operations.Cell 1} (p : Operation2Between o r) (q : Operation2Between r s) :
+    {o r s : (collection A).operations.Cell 1} (p : Operation2Between o r)
+    (q : Operation2Between r s) :
     Pasting.target ((collection A).arity.app (n := 2) p.cell) =
       Pasting.source ((collection A).arity.app (n := 2) q.cell) :=
   p.arity_target.trans q.arity_source.symm
@@ -1854,16 +1927,19 @@ theorem operationHorizontalArrow_arity {A : Type u}
     {o r s t : (collection A).operations.Cell 1}
     (p : Operation2Between o r) (q : Operation2Between s t) :
     (collection A).arity.app (n := 2) (operationHorizontalArrow p q).cell =
-      horizontalArityTwo ((collection A).arity.app (n := 2) p.cell) ((collection A).arity.app (n := 2) q.cell) :=
+      horizontalArityTwo ((collection A).arity.app (n := 2) p.cell)
+        ((collection A).arity.app (n := 2) q.cell) :=
   operationComposeAt_arity .bottom p.cell q.cell _ _
 
 theorem Operation2Between.vertical_arity_congr {A : Type u}
-    {o r s : (collection A).operations.Cell 1} (p : Operation2Between o r) (q : Operation2Between r s)
+    {o r s : (collection A).operations.Cell 1} (p : Operation2Between o r)
+    (q : Operation2Between r s)
     {d e : Pasting 2 GlobularSet.terminal}
     (hp : (collection A).arity.app (n := 2) p.cell = d)
     (hq : (collection A).arity.app (n := 2) q.cell = e) h :
     (collection A).arity.app (n := 2) (operationVerticalArrow p q).cell = verticalArityTwo d e h :=
-  (operationCompose_two_arity p.cell q.cell (p.target_cell.trans q.source_cell.symm) (p.arity_matching q)).trans
+  (operationCompose_two_arity p.cell q.cell (p.target_cell.trans q.source_cell.symm)
+    (p.arity_matching q)).trans
     (eq_of_heq ((Pasting.CutModel.free GlobularSet.terminal).compose_heq rfl
       (.lift .bottom : Pasting.Cut 2) (.lift .bottom : Pasting.Cut 2) rfl
       _ _ d e (heq_of_eq hp) (heq_of_eq hq) (p.arity_matching q) h))
@@ -1872,7 +1948,8 @@ theorem operationInterchangeLeft_arity {A : Type u}
     {o r s t : (collection A).operations.Cell 1}
     (p : Operation2Between o r) (q : Operation2Between s t) :
     (collection A).arity.app (n := 2) (operationInterchangeLeft p q).cell =
-      horizontalArityTwo ((collection A).arity.app (n := 2) p.cell) ((collection A).arity.app (n := 2) q.cell) := by
+      horizontalArityTwo ((collection A).arity.app (n := 2) p.cell)
+        ((collection A).arity.app (n := 2) q.cell) := by
   let u := operationHorizontalArrow p (operationIdentityArrow s)
   let v := operationHorizontalArrow (operationIdentityArrow r) q
   have hu : (collection A).arity.app (n := 2) u.cell =
@@ -1880,13 +1957,16 @@ theorem operationInterchangeLeft_arity {A : Type u}
         (Pasting.identity (Pasting.source ((collection A).arity.app (n := 2) q.cell))) :=
     (operationHorizontalArrow_arity p (operationIdentityArrow s)).trans
       (_root_.congrArg₂ horizontalArityTwo rfl
-        ((operationIdentity_one_arity s).trans (_root_.congrArg (Pasting.identity (n := 1)) q.arity_source.symm)))
+        ((operationIdentity_one_arity s).trans
+          (_root_.congrArg (Pasting.identity (n := 1)) q.arity_source.symm)))
   have hv : (collection A).arity.app (n := 2) v.cell =
-      horizontalArityTwo (Pasting.identity (Pasting.target ((collection A).arity.app (n := 2) p.cell)))
+      horizontalArityTwo (Pasting.identity
+        (Pasting.target ((collection A).arity.app (n := 2) p.cell)))
         ((collection A).arity.app (n := 2) q.cell) :=
     (operationHorizontalArrow_arity (operationIdentityArrow r) q).trans
       (_root_.congrArg₂ horizontalArityTwo
-        ((operationIdentity_one_arity r).trans (_root_.congrArg (Pasting.identity (n := 1)) p.arity_target.symm)) rfl)
+        ((operationIdentity_one_arity r).trans
+          (_root_.congrArg (Pasting.identity (n := 1)) p.arity_target.symm)) rfl)
   have hm := (_root_.congrArg (Pasting.target (n := 1)) hu.symm).trans
     ((u.arity_matching v).trans (_root_.congrArg (Pasting.source (n := 1)) hv))
   exact (u.vertical_arity_congr v hu hv hm).trans (interchangeArity_left _ _ hm)
@@ -1895,21 +1975,25 @@ theorem operationInterchangeRight_arity {A : Type u}
     {o r s t : (collection A).operations.Cell 1}
     (p : Operation2Between o r) (q : Operation2Between s t) :
     (collection A).arity.app (n := 2) (operationInterchangeRight p q).cell =
-      horizontalArityTwo ((collection A).arity.app (n := 2) p.cell) ((collection A).arity.app (n := 2) q.cell) := by
+      horizontalArityTwo ((collection A).arity.app (n := 2) p.cell)
+        ((collection A).arity.app (n := 2) q.cell) := by
   let u := operationHorizontalArrow (operationIdentityArrow o) q
   let v := operationHorizontalArrow p (operationIdentityArrow t)
   have hu : (collection A).arity.app (n := 2) u.cell =
-      horizontalArityTwo (Pasting.identity (Pasting.source ((collection A).arity.app (n := 2) p.cell)))
+      horizontalArityTwo (Pasting.identity
+        (Pasting.source ((collection A).arity.app (n := 2) p.cell)))
         ((collection A).arity.app (n := 2) q.cell) :=
     (operationHorizontalArrow_arity (operationIdentityArrow o) q).trans
       (_root_.congrArg₂ horizontalArityTwo
-        ((operationIdentity_one_arity o).trans (_root_.congrArg (Pasting.identity (n := 1)) p.arity_source.symm)) rfl)
+        ((operationIdentity_one_arity o).trans
+          (_root_.congrArg (Pasting.identity (n := 1)) p.arity_source.symm)) rfl)
   have hv : (collection A).arity.app (n := 2) v.cell =
       horizontalArityTwo ((collection A).arity.app (n := 2) p.cell)
         (Pasting.identity (Pasting.target ((collection A).arity.app (n := 2) q.cell))) :=
     (operationHorizontalArrow_arity p (operationIdentityArrow t)).trans
       (_root_.congrArg₂ horizontalArityTwo rfl
-        ((operationIdentity_one_arity t).trans (_root_.congrArg (Pasting.identity (n := 1)) q.arity_target.symm)))
+        ((operationIdentity_one_arity t).trans
+          (_root_.congrArg (Pasting.identity (n := 1)) q.arity_target.symm)))
   have hm := (_root_.congrArg (Pasting.target (n := 1)) hu.symm).trans
     ((u.arity_matching v).trans (_root_.congrArg (Pasting.source (n := 1)) hv))
   exact (u.vertical_arity_congr v hu hv hm).trans (interchangeArity_right _ _ hm)
@@ -1921,15 +2005,19 @@ noncomputable def operationInterchange {A : Type u}
     (p : Operation2Between o r) (q : Operation2Between s t) :=
   operationCoherence (operationInterchangeLeft p q).cell (operationInterchangeRight p q).cell
     (GlobularSet.Parallel.cells
-      ((operationInterchangeLeft p q).source_cell.trans (operationInterchangeRight p q).source_cell.symm)
-      ((operationInterchangeLeft p q).target_cell.trans (operationInterchangeRight p q).target_cell.symm))
+      ((operationInterchangeLeft p q).source_cell.trans
+        (operationInterchangeRight p q).source_cell.symm)
+      ((operationInterchangeLeft p q).target_cell.trans
+        (operationInterchangeRight p q).target_cell.symm))
     ((operationInterchangeLeft_arity p q).trans (operationInterchangeRight_arity p q).symm)
 
 theorem operationInterchange_boundary {A : Type u}
     {o r s t : (collection A).operations.Cell 1}
     (p : Operation2Between o r) (q : Operation2Between s t) :
-    (collection A).operations.source (operationInterchange p q).cell = (operationInterchangeLeft p q).cell ∧
-      (collection A).operations.target (operationInterchange p q).cell = (operationInterchangeRight p q).cell :=
+    (collection A).operations.source (operationInterchange p q).cell =
+    (operationInterchangeLeft p q).cell ∧
+      (collection A).operations.target (operationInterchange p q).cell =
+      (operationInterchangeRight p q).cell :=
   ⟨(operationInterchange p q).source_cell, (operationInterchange p q).target_cell⟩
 
 theorem operationInterchange_arity {A : Type u}
@@ -1937,8 +2025,10 @@ theorem operationInterchange_arity {A : Type u}
     (p : Operation2Between o r) (q : Operation2Between s t) :
     (collection A).arity.app (n := 3) (operationInterchange p q).cell =
       Pasting.identity (n := 2)
-        (horizontalArityTwo ((collection A).arity.app (n := 2) p.cell) ((collection A).arity.app (n := 2) q.cell)) :=
-  (operationCoherence_arity (operationInterchangeLeft p q).cell (operationInterchangeRight p q).cell _ _).trans
+        (horizontalArityTwo ((collection A).arity.app (n := 2) p.cell)
+          ((collection A).arity.app (n := 2) q.cell)) :=
+  (operationCoherence_arity (operationInterchangeLeft p q).cell
+    (operationInterchangeRight p q).cell _ _).trans
     (_root_.congrArg (Pasting.identity (n := 2)) (operationInterchangeLeft_arity p q))
 
 /-- The unit operation in dimension two, as a cell between unit operations. -/
@@ -1977,20 +2067,24 @@ theorem rewritePairDiagram_shape {A : Type u} {a b c : A}
 
 theorem rewriteInterchange_leftArity {A : Type u} {a b c : A}
     {p p' : Path a b} {q q' : Path b c} (h : RwEq p p') (k : RwEq q q') :
-    (collection A).arity.app (n := 2) (operationInterchangeLeft (unitTwoArrow A) (unitTwoArrow A)).cell =
+    (collection A).arity.app (n := 2) (operationInterchangeLeft (unitTwoArrow A)
+    (unitTwoArrow A)).cell =
       (GlobularCollection.shape (carrier A)).app (n := 2) (rewritePairDiagram h k) :=
   (operationInterchangeLeft_arity _ _).trans (rewritePairDiagram_shape h k).symm
 
 theorem rewriteInterchange_rightArity {A : Type u} {a b c : A}
     {p p' : Path a b} {q q' : Path b c} (h : RwEq p p') (k : RwEq q q') :
-    (collection A).arity.app (n := 2) (operationInterchangeRight (unitTwoArrow A) (unitTwoArrow A)).cell =
+    (collection A).arity.app (n := 2) (operationInterchangeRight (unitTwoArrow A)
+    (unitTwoArrow A)).cell =
       (GlobularCollection.shape (carrier A)).app (n := 2) (rewritePairDiagram h k) :=
   (operationInterchangeRight_arity _ _).trans (rewritePairDiagram_shape h k).symm
 
 theorem rewriteInterchange_arity {A : Type u} {a b c : A}
     {p p' : Path a b} {q q' : Path b c} (h : RwEq p p') (k : RwEq q q') :
-    (collection A).arity.app (n := 3) (operationInterchange (unitTwoArrow A) (unitTwoArrow A)).cell =
-      (GlobularCollection.shape (carrier A)).app (n := 3) (Pasting.identity (rewritePairDiagram h k)) :=
+    (collection A).arity.app (n := 3) (operationInterchange (unitTwoArrow A)
+    (unitTwoArrow A)).cell =
+      (GlobularCollection.shape (carrier A)).app (n := 3)
+        (Pasting.identity (rewritePairDiagram h k)) :=
   (operationInterchange_arity _ _).trans
     ((_root_.congrArg (Pasting.identity (n := 2)) (rewritePairDiagram_shape h k).symm).trans
       (map_identityDiagram (GlobularSet.terminalMap (carrier A)) (rewritePairDiagram h k)).symm)
@@ -2000,25 +2094,31 @@ with its two sequential composite operations retained as exact boundaries. -/
 noncomputable def rewriteInterchange {A : Type u} {a b c : A}
     {p p' : Path a b} {q q' : Path b c} (h : RwEq p p') (k : RwEq q q') :
     { z : NativeTower.Cell A 3 //
-      NativeTower.source z = applyOperation (operationInterchangeLeft (unitTwoArrow A) (unitTwoArrow A)).cell
+      NativeTower.source z = applyOperation (operationInterchangeLeft (unitTwoArrow A)
+      (unitTwoArrow A)).cell
         (rewritePairDiagram h k) (rewriteInterchange_leftArity h k) ∧
-      NativeTower.target z = applyOperation (operationInterchangeRight (unitTwoArrow A) (unitTwoArrow A)).cell
+      NativeTower.target z = applyOperation (operationInterchangeRight (unitTwoArrow A)
+      (unitTwoArrow A)).cell
         (rewritePairDiagram h k) (rewriteInterchange_rightArity h k) } := by
   let o := operationInterchange (unitTwoArrow A) (unitTwoArrow A)
   let d := rewritePairDiagram h k
-  let hs := (_root_.congrArg ((collection A).arity.app (n := 2)) (operationInterchange_boundary _ _).1).trans
+  let hs := (_root_.congrArg ((collection A).arity.app (n := 2))
+    (operationInterchange_boundary _ _).1).trans
     ((rewriteInterchange_leftArity h k).trans
       (_root_.congrArg ((GlobularCollection.shape (carrier A)).app (n := 2))
         (Pasting.source_identity (carrier A) d)).symm)
-  let ht := (_root_.congrArg ((collection A).arity.app (n := 2)) (operationInterchange_boundary _ _).2).trans
+  let ht := (_root_.congrArg ((collection A).arity.app (n := 2))
+    (operationInterchange_boundary _ _).2).trans
     ((rewriteInterchange_rightArity h k).trans
       (_root_.congrArg ((GlobularCollection.shape (carrier A)).app (n := 2))
         (Pasting.target_identity (carrier A) d)).symm)
   exact ⟨applyOperation o.cell (Pasting.identity d) (rewriteInterchange_arity h k),
     (applyOperation_source o.cell _ _ hs).trans
-      (applyOperation_congr (operationInterchange_boundary _ _).1 (Pasting.source_identity (carrier A) d) _ _),
+      (applyOperation_congr (operationInterchange_boundary _ _).1
+        (Pasting.source_identity (carrier A) d) _ _),
     (applyOperation_target o.cell _ _ ht).trans
-      (applyOperation_congr (operationInterchange_boundary _ _).2 (Pasting.target_identity (carrier A) d) _ _)⟩
+      (applyOperation_congr (operationInterchange_boundary _ _).2
+        (Pasting.target_identity (carrier A) d) _ _)⟩
 
 theorem rewriteInterchange_invertible {A : Type u} {a b c : A}
     {p p' : Path a b} {q q' : Path b c} (h : RwEq p p') (k : RwEq q q') :
@@ -2059,29 +2159,36 @@ theorem rewritePairDiagram_target {A : Type u} {a b c : A}
 
 theorem Operation2Between.inputSourceArity {A : Type u}
     {o r : (collection A).operations.Cell 1} (p : Operation2Between o r) (d : Pasting 2 (carrier A))
-    (ha : (collection A).arity.app (n := 2) p.cell = (GlobularCollection.shape (carrier A)).app (n := 2) d) :
+    (ha : (collection A).arity.app (n := 2) p.cell =
+    (GlobularCollection.shape (carrier A)).app (n := 2) d) :
     (collection A).arity.app (n := 1) o =
       (GlobularCollection.shape (carrier A)).app (n := 1) (Pasting.source d) :=
-  p.arity_source.symm.trans ((_root_.congrArg ((Pasting.globular GlobularSet.terminal).source (n := 1)) ha).trans
+  p.arity_source.symm.trans ((_root_.congrArg ((Pasting.globular GlobularSet.terminal).source
+    (n := 1)) ha).trans
     ((GlobularCollection.shape (carrier A)).source_app (n := 1) d))
 
 theorem Operation2Between.inputTargetArity {A : Type u}
     {o r : (collection A).operations.Cell 1} (p : Operation2Between o r) (d : Pasting 2 (carrier A))
-    (ha : (collection A).arity.app (n := 2) p.cell = (GlobularCollection.shape (carrier A)).app (n := 2) d) :
+    (ha : (collection A).arity.app (n := 2) p.cell =
+    (GlobularCollection.shape (carrier A)).app (n := 2) d) :
     (collection A).arity.app (n := 1) r =
       (GlobularCollection.shape (carrier A)).app (n := 1) (Pasting.target d) :=
-  p.arity_target.symm.trans ((_root_.congrArg ((Pasting.globular GlobularSet.terminal).target (n := 1)) ha).trans
+  p.arity_target.symm.trans ((_root_.congrArg ((Pasting.globular GlobularSet.terminal).target
+    (n := 1)) ha).trans
     ((GlobularCollection.shape (carrier A)).target_app (n := 1) d))
 
 /-- Let a cell between operations act on a labelled diagram of its arity. -/
 noncomputable def Operation2Between.action {A : Type u}
     {o r : (collection A).operations.Cell 1} (p : Operation2Between o r) (d : Pasting 2 (carrier A))
-    (ha : (collection A).arity.app (n := 2) p.cell = (GlobularCollection.shape (carrier A)).app (n := 2) d) :
+    (ha : (collection A).arity.app (n := 2) p.cell =
+    (GlobularCollection.shape (carrier A)).app (n := 2) d) :
     { c : NativeTower.Cell A 2 //
       NativeTower.source c = applyOperation o (Pasting.source d) (p.inputSourceArity d ha) ∧
       NativeTower.target c = applyOperation r (Pasting.target d) (p.inputTargetArity d ha) } := by
-  let hs := (_root_.congrArg ((collection A).arity.app (n := 1)) p.source_cell).trans (p.inputSourceArity d ha)
-  let ht := (_root_.congrArg ((collection A).arity.app (n := 1)) p.target_cell).trans (p.inputTargetArity d ha)
+  let hs := (_root_.congrArg ((collection A).arity.app (n := 1)) p.source_cell).trans
+    (p.inputSourceArity d ha)
+  let ht := (_root_.congrArg ((collection A).arity.app (n := 1)) p.target_cell).trans
+    (p.inputTargetArity d ha)
   exact ⟨applyOperation p.cell d ha,
     (applyOperation_source p.cell d ha hs).trans (applyOperation_congr p.source_cell rfl _ _),
     (applyOperation_target p.cell d ha ht).trans (applyOperation_congr p.target_cell rfl _ _)⟩
@@ -2089,28 +2196,32 @@ noncomputable def Operation2Between.action {A : Type u}
 /-- One side of the interchange square for two rewrite equivalences, with its boundary. -/
 noncomputable def rewriteInterchangeLeft {A : Type u} {a b c : A}
     {p p' : Path a b} {q q' : Path b c} (h : RwEq p p') (k : RwEq q q') :
-    { z : NativeTower.Cell A 2 // NativeTower.source z = ULift.up (⟨a, c, Path.trans p q⟩ : PathOne A) ∧
+    { z : NativeTower.Cell A 2 // NativeTower.source z =
+    ULift.up (⟨a, c, Path.trans p q⟩ : PathOne A) ∧
       NativeTower.target z = ULift.up (⟨a, c, Path.trans p' q'⟩ : PathOne A) } := by
   let z := (operationInterchangeLeft (unitTwoArrow A) (unitTwoArrow A)).action
     (rewritePairDiagram h k) (rewriteInterchange_leftArity h k)
   have hs := (rewritePairDiagram_source h k)
   have ht := (rewritePairDiagram_target h k)
   exact ⟨z.val, z.property.1.trans
-    ((applyOperation_congr rfl hs _ (binaryOneOperation_arity p q)).trans (binaryOneOperation_evaluation p q _)),
+    ((applyOperation_congr rfl hs _ (binaryOneOperation_arity p q)).trans
+      (binaryOneOperation_evaluation p q _)),
     z.property.2.trans ((applyOperation_congr rfl ht _ (binaryOneOperation_arity p' q')).trans
       (binaryOneOperation_evaluation p' q' _))⟩
 
 /-- The other side of the interchange square for two rewrite equivalences, with its boundary. -/
 noncomputable def rewriteInterchangeRight {A : Type u} {a b c : A}
     {p p' : Path a b} {q q' : Path b c} (h : RwEq p p') (k : RwEq q q') :
-    { z : NativeTower.Cell A 2 // NativeTower.source z = ULift.up (⟨a, c, Path.trans p q⟩ : PathOne A) ∧
+    { z : NativeTower.Cell A 2 // NativeTower.source z =
+    ULift.up (⟨a, c, Path.trans p q⟩ : PathOne A) ∧
       NativeTower.target z = ULift.up (⟨a, c, Path.trans p' q'⟩ : PathOne A) } := by
   let z := (operationInterchangeRight (unitTwoArrow A) (unitTwoArrow A)).action
     (rewritePairDiagram h k) (rewriteInterchange_rightArity h k)
   have hs := (rewritePairDiagram_source h k)
   have ht := (rewritePairDiagram_target h k)
   exact ⟨z.val, z.property.1.trans
-    ((applyOperation_congr rfl hs _ (binaryOneOperation_arity p q)).trans (binaryOneOperation_evaluation p q _)),
+    ((applyOperation_congr rfl hs _ (binaryOneOperation_arity p q)).trans
+      (binaryOneOperation_evaluation p q _)),
     z.property.2.trans ((applyOperation_congr rfl ht _ (binaryOneOperation_arity p' q')).trans
       (binaryOneOperation_evaluation p' q' _))⟩
 

@@ -228,7 +228,8 @@ noncomputable def product (G : Type u) [Group G] [TopologicalSpace G] [IsTopolog
     Continuous.continuousOn (by fun_prop), fun _ _ => rfl⟩
 
 /-- The pullback of a principal bundle along a continuous map. -/
-noncomputable def pullback {Y : Type v'} [TopologicalSpace Y] (P : PrincipalBundle.{u, v, w} G X) (f : C(Y, X)) :
+noncomputable def pullback {Y : Type v'} [TopologicalSpace Y] (P : PrincipalBundle.{u, v, w} G X)
+    (f : C(Y, X)) :
     PrincipalBundle.{u, v', max v' w} G Y where
   total := {z : Y × P.total // f z.1 = P.proj z.2}
   action :=

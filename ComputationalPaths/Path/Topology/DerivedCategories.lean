@@ -951,7 +951,8 @@ theorem exists_split (i : Int) (n : Nat) :
         Function.Surjective g := by
   by_cases hi : i < 0
   · refine ⟨0, n, 0, LinearMap.id, fun _ => rfl, fun h => absurd hi (Int.not_lt.2 h),
-      fun x y _ => funext fun j => j.elim0, fun y => ⟨fun h => ⟨0, Eq.symm h⟩, ?_⟩, fun y => ⟨y, rfl⟩⟩
+      fun x y _ => funext fun j => j.elim0, fun y => ⟨fun h => ⟨0, Eq.symm h⟩, ?_⟩, fun y =>
+        ⟨y, rfl⟩⟩
     rintro ⟨x, rfl⟩
     rfl
   · exact ⟨n, 0, LinearMap.id, 0, fun h => absurd h hi, fun _ => rfl, fun _ _ h => h,

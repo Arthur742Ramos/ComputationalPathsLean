@@ -444,7 +444,8 @@ noncomputable def SimplicialHomotopy.refl (f : SimplicialMap S T) : SimplicialHo
   degeneracy_gt := fun n i j h x => by
     have p := Path.trans (T.degeneracy_degeneracy n j ⟨i.val - 1, by omega⟩
         (show j.val ≤ i.val - 1 by omega) (f.map n x))
-      (Path.stepChain (_root_.congrArg (fun k => T.degeneracy (n + 1) k (T.degeneracy n j (f.map n x)))
+      (Path.stepChain (_root_.congrArg (fun k => T.degeneracy (n + 1) k
+        (T.degeneracy n j (f.map n x)))
         (Fin.ext (show i.val - 1 + 1 = i.val by omega))))
     exact Path.trans (Path.symm p)
       (Path.symm (Path.congrArg (T.degeneracy (n + 1) _) (f.map_degeneracy n _ x)))

@@ -105,7 +105,8 @@ private theorem leftRaw_respects {p q : Raw} (h : gluedSetoid.r p q) : leftRaw p
   · rfl
   · cases p <;> cases q <;> simp_all [rawBase, leftRaw]
 
-private theorem rightRaw_respects {p q : Raw} (h : gluedSetoid.r p q) : rightRaw p = rightRaw q := by
+private theorem rightRaw_respects {p q : Raw} (h : gluedSetoid.r p q) :
+    rightRaw p = rightRaw q := by
   rcases h with rfl | ⟨hp, hq⟩
   · rfl
   · cases p <;> cases q <;> simp_all [rawBase, rightRaw]
@@ -132,7 +133,8 @@ theorem continuous_rightRetract : Continuous rightRetract := by
 theorem leftInclude_isEmbedding : IsEmbedding leftInclude :=
   IsEmbedding.of_leftInverse leftRetract_leftInclude continuous_leftRetract continuous_leftInclude
 theorem rightInclude_isEmbedding : IsEmbedding rightInclude :=
-  IsEmbedding.of_leftInverse rightRetract_rightInclude continuous_rightRetract continuous_rightInclude
+  IsEmbedding.of_leftInverse rightRetract_rightInclude continuous_rightRetract
+    continuous_rightInclude
 
 /-- Junction neighborhoods are assembled from neighborhoods in the two circles. -/
 def star (U V : Set Circle) : Set Rose := leftRetract ⁻¹' U ∩ rightRetract ⁻¹' V

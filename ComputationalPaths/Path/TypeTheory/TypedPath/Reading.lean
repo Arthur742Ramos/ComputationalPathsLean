@@ -347,13 +347,15 @@ theorem read_embed {v w : G.Vertex} (p : BasePath G v w) :
 /-! ### Groupoid laws -/
 
 theorem one_nf_eq_dom (p : PathTm a b) :
-    (one R a).nf = (p.read R).map (H := consts R.Arrow) fun x : R.Arrow => Relations.Arrow.one R x.dom := by
+    (one R a).nf = (p.read R).map (H := consts R.Arrow) fun x :
+    R.Arrow => Relations.Arrow.one R x.dom := by
   refine (Tm.nf_map (H := consts R.Arrow) _ a).trans ?_
   rw [← p.read_dom (R := R)]
   exact Tm.map_map _ _ _
 
 theorem one_nf_eq_cod (p : PathTm a b) :
-    (one R b).nf = (p.read R).map (H := consts R.Arrow) fun x : R.Arrow => Relations.Arrow.one R x.cod := by
+    (one R b).nf = (p.read R).map (H := consts R.Arrow) fun x :
+    R.Arrow => Relations.Arrow.one R x.cod := by
   refine (Tm.nf_map (H := consts R.Arrow) _ b).trans ?_
   rw [← p.read_cod (R := R)]
   exact Tm.map_map _ _ _
@@ -483,9 +485,11 @@ theorem PathTm.read_subst {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (�
       simp only [read, subst]
       rw [ih, ih', ← h, ← h', mul_map z _ _ fun x => x.2]
       let τ : Sub (consts (ArrowPair R)) _ Δ :=
-        fun A x => (σ A x).map (H := consts (ArrowPair R)) fun v => ⟨(Relations.Arrow.one R v, Relations.Arrow.one R v), rfl⟩
+        fun A x => (σ A x).map (H := consts (ArrowPair R)) fun v =>
+          ⟨(Relations.Arrow.one R v, Relations.Arrow.one R v), rfl⟩
       have e : ∀ f : ArrowPair R → R.Arrow,
-          (∀ v, f ⟨(Relations.Arrow.one R v, Relations.Arrow.one R v), rfl⟩ = Relations.Arrow.one R v) →
+          (∀ v, f ⟨(Relations.Arrow.one R v, Relations.Arrow.one R v), rfl⟩ =
+            Relations.Arrow.one R v) →
           ((z.map (H := consts R.Arrow) f).subst fun A x => one R (σ A x)).nf =
             (z.subst τ).nf.map (H := consts R.Arrow) f := by
         intro f hf

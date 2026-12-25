@@ -259,7 +259,8 @@ def ofReduces {x y : FreeMagma α} : AssocReduces x y → AssocSeq x y
   | .trans p q => (ofReduces p).append (ofReduces q)
 
 /-- A reduction and its sequence of steps have the same trace, up to a higher cell. -/
-def flattenCell {x y : FreeMagma α} (p : AssocReduces x y) : AssocHigher p.toRwEq (ofReduces p).toTrace :=
+def flattenCell {x y : FreeMagma α} (p : AssocReduces x y) :
+    AssocHigher p.toRwEq (ofReduces p).toTrace :=
   match p with
   | .refl _ => .refl _
   | .step s => .symm (.unitRight (.step s))

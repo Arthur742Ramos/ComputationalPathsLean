@@ -31,7 +31,8 @@ theorem weightedConcatenation_continuous_family
       cases n with
       | zero =>
           have ha : Continuous a := by
-            simpa [Function.comp_def] using hp.comp (continuous_id.prodMk (continuous_const : Continuous (fun _ : Z => (0 : I))))
+            simpa [Function.comp_def] using hp.comp
+              (continuous_id.prodMk (continuous_const : Continuous (fun _ : Z => (0 : I))))
           simpa [weightedConcatenation, Function.comp_def] using ha.comp continuous_fst
       | succ n => simpa [weightedConcatenation] using hq
   | succ m =>
@@ -41,6 +42,7 @@ theorem weightedConcatenation_continuous_family
           have htrans := _root_.Path.trans_continuous_family p hp q hq
           have hparam : Continuous (fun zt : Z × I => (zt.1, w.map zt.2)) :=
             continuous_fst.prodMk (w.continuous_map.comp continuous_snd)
-          simpa [weightedConcatenation, _root_.Path.reparam, Function.comp_def, Function.HasUncurry.uncurry] using htrans.comp hparam
+          simpa [weightedConcatenation, _root_.Path.reparam, Function.comp_def,
+            Function.HasUncurry.uncurry] using htrans.comp hparam
 
 end ComputationalPaths.Path.GeometricTopology

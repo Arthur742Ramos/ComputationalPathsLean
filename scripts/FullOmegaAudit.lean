@@ -7,10 +7,13 @@ import ComputationalPaths.Path.OmegaGroupoid.NativeUniversalInvertibility
 import ComputationalPaths.Path.OmegaGroupoid.NativeWeakOmegaGroupoid
 
 #print axioms ComputationalPaths.Path.OmegaFoundations.NormalizedContractibleOperad.arityMonadHom
-#print axioms ComputationalPaths.Path.OmegaFoundations.NormalizedContractibleOperad.arity_globular_pullback
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NormalizedContractibleOperad.arity_globular_pullback
 #print axioms ComputationalPaths.Path.OmegaFoundations.NormalizedContractibleOperad.objectsEquiv
-#print axioms ComputationalPaths.Path.OmegaFoundations.NormalizedContractibleOperad.objectsEquiv_natural
-#print axioms ComputationalPaths.Path.OmegaFoundations.NormalizedContractibleOperad.terminalContraction
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NormalizedContractibleOperad.objectsEquiv_natural
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NormalizedContractibleOperad.terminalContraction
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeWeakOmega.category
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeWeakOmega.fullWeakOmegaGroupoid
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeWeakOmega.identity_objects
@@ -20,20 +23,28 @@ import ComputationalPaths.Path.OmegaGroupoid.NativeWeakOmegaGroupoid
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeWeakOmega.cancelLeft_operadic_boundary
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeWeakOmega.Semantics.pathComponentsEquiv
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeWeakOmega.Semantics.loopClassesUnique
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeWeakOmega.Semantics.higher_cells_determined_by_boundary
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeWeakOmega.Semantics.raw_rewrites_still_distinct
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeWeakOmega.Semantics.higher_cells_determined_by_boundary
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeWeakOmega.Semantics.raw_rewrites_still_distinct
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeTower.leftUnitor_paths
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeTower.rightUnitor_paths
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeTower.cancelRight_paths
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeTower.cancelLeft_paths
 
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeUniversal.BoundaryOperations.weaklyInvertible_unfold
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeUniversal.BoundaryOperations.all_cells_weaklyInvertible
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeUniversal.BoundaryOperations.weaklyInvertible_unfold
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeUniversal.BoundaryOperations.all_cells_weaklyInvertible
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeUniversal.selected_invertibility_iff
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeUniversal.OperadicSystem.identity_boundary
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeUniversal.OperadicSystem.compose_boundary
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeUniversal.OperadicSystem.all_cells_weaklyInvertible
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeUniversal.every_operadic_system_invertible
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeUniversal.OperadicSystem.identity_boundary
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeUniversal.OperadicSystem.compose_boundary
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeUniversal.OperadicSystem.all_cells_weaklyInvertible
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeUniversal.every_operadic_system_invertible
 
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationEvaluation_singleton
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationEvaluation_arity
@@ -45,12 +56,15 @@ import ComputationalPaths.Path.OmegaGroupoid.NativeWeakOmegaGroupoid
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationBinary_assoc_arity
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationAssociator_boundary
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationPentagon_parallel
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationPentagonShort_identityArity
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationPentagonLong_identityArity
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationPentagonShort_identityArity
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationPentagonLong_identityArity
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationPentagon_boundary
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationPentagon_arity
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.appliedOperationPentagon
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.appliedOperationPentagon_invertible
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeOperadic.appliedOperationPentagon_invertible
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.fourPathPentagonDiagram_arity
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.nestedBinary_operation
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.fourLeftApplication_inputs
@@ -58,21 +72,29 @@ import ComputationalPaths.Path.OmegaGroupoid.NativeWeakOmegaGroupoid
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.fourLeftOperation_evaluation
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.fourRightOperation_evaluation
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.fourPathPentagon_boundary
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeAssociativity.selectedPentagonComparison_invertible
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeAssociativity.certificatePentagonComparison
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeAssociativity.certificatePentagonComparison_invertible
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeAssociativity.certificatePentagonBoundary_trace_counts
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeAssociativity.certificatePentagonBoundary_targets_distinct
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeAssociativity.selectedPentagonComparison_invertible
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeAssociativity.certificatePentagonComparison
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeAssociativity.certificatePentagonComparison_invertible
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeAssociativity.certificatePentagonBoundary_trace_counts
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeAssociativity.certificatePentagonBoundary_targets_distinct
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationInterchangeLeft_arity
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationInterchangeRight_arity
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationInterchangeRight_arity
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationInterchange_boundary
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.operationInterchange_arity
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.rewriteUnit_evaluation
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.rewriteInterchange_arity
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.rewriteInterchange_boundary
 #print axioms ComputationalPaths.Path.OmegaFoundations.NativeOperadic.rewriteInterchange_invertible
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeAssociativity.certificateInterchangeComparison
-#print axioms ComputationalPaths.Path.OmegaFoundations.NativeAssociativity.certificateInterchangeComparison_invertible
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeAssociativity.certificateInterchangeComparison
+#print axioms
+  ComputationalPaths.Path.OmegaFoundations.NativeAssociativity.certificateInterchangeComparison_invertible
 
 open ComputationalPaths
 open ComputationalPaths.Path
@@ -94,8 +116,10 @@ its semantic limitations, and the preserved independent certificate. -/
 example {α A : Type} {a : A} (label : α → Path a a)
     {x y : FreeMagma α}
     {p q : PalomarAssociativity.AssocRwEq x y} (h : PalomarAssociativity.AssocHigher p q) :
-    NativeTower.source (NativeAssociativity.certificate label h).val = NativeAssociativity.trace label p ∧
-      NativeTower.target (NativeAssociativity.certificate label h).val = NativeAssociativity.trace label q :=
+    NativeTower.source (NativeAssociativity.certificate label h).val =
+    NativeAssociativity.trace label p ∧
+      NativeTower.target (NativeAssociativity.certificate label h).val =
+      NativeAssociativity.trace label q :=
   (NativeAssociativity.certificate label h).property
 
 example {α A : Type} {a : A} (label : α → Path a a)
@@ -164,7 +188,8 @@ noncomputable example (A : Type u) :
 
 example (A : Type u) {a b : A} (p : Path a b) :
     (Endomorphism.evaluation (NativeTower.globular A)).app (n := 1)
-      (((Endomorphism.unit (NativeTower.globular A)).application (NativeTower.globular A)).app (n := 1)
+      (((Endomorphism.unit (NativeTower.globular A)).application (NativeTower.globular A)).app
+        (n := 1)
         ((GlobularCollection.identityApplicationIn (NativeTower.globular A)).app (n := 1)
           (ULift.up (⟨a, b, p⟩ : PathOne A)))) =
       (ULift.up (⟨a, b, p⟩ : PathOne A) : NativeTower.Cell A 1) :=
@@ -263,7 +288,8 @@ example {A : Type}
       ((NativeOperadic.collection A).application (NativeOperadic.carrier A))).Cell 1) :
     NativeTower.source (NativeOperadic.oneSubstitutionCoherence x).val =
       (Endomorphism.evaluation (NativeOperadic.carrier A)).app
-        (((NativeOperadic.collection A).map (Endomorphism.evaluation (NativeOperadic.carrier A))).app x) ∧
+        (((NativeOperadic.collection A).map
+        (Endomorphism.evaluation (NativeOperadic.carrier A))).app x) ∧
     NativeTower.target (NativeOperadic.oneSubstitutionCoherence x).val =
       (NativeOperadic.standardEvaluation A).app (NativeOperadic.substitutedInput x).val.2 :=
   (NativeOperadic.oneSubstitutionCoherence x).property
@@ -532,16 +558,20 @@ example (A B C D : GlobularCollection.{u}) :
     GlobularCollection.Hom.comp (GlobularCollection.Hom.associateInv (A.substitute B) C D)
       (GlobularCollection.Hom.associateInv A B (C.substitute D)) =
     GlobularCollection.Hom.comp
-      (GlobularCollection.Hom.substitute (GlobularCollection.Hom.associateInv A B C) (GlobularCollection.Hom.id D))
+      (GlobularCollection.Hom.substitute (GlobularCollection.Hom.associateInv A B C)
+      (GlobularCollection.Hom.id D))
       (GlobularCollection.Hom.comp (GlobularCollection.Hom.associateInv A (B.substitute C) D)
-        (GlobularCollection.Hom.substitute (GlobularCollection.Hom.id A) (GlobularCollection.Hom.associateInv B C D))) :=
+        (GlobularCollection.Hom.substitute (GlobularCollection.Hom.id A)
+        (GlobularCollection.Hom.associateInv B C D))) :=
   GlobularCollection.Hom.pentagon_inv A B C D
 
 example (C D : GlobularCollection.{u}) :
     GlobularCollection.Hom.comp
-      (GlobularCollection.Hom.substitute (GlobularCollection.Hom.rightUnit C) (GlobularCollection.Hom.id D))
+      (GlobularCollection.Hom.substitute (GlobularCollection.Hom.rightUnit C)
+      (GlobularCollection.Hom.id D))
       (GlobularCollection.Hom.associateInv C GlobularCollection.identity D) =
-    GlobularCollection.Hom.substitute (GlobularCollection.Hom.id C) (GlobularCollection.Hom.leftUnit D) :=
+    GlobularCollection.Hom.substitute (GlobularCollection.Hom.id C)
+    (GlobularCollection.Hom.leftUnit D) :=
   GlobularCollection.Hom.triangle_inv C D
 
 noncomputable example (C D E : GlobularCollection.{u}) :
@@ -561,8 +591,10 @@ example (C : GlobularCollection.{u}) :
 example {C D E F J K : GlobularCollection.{u}}
     (f : GlobularCollection.Hom C E) (g : GlobularCollection.Hom D F)
     (h : GlobularCollection.Hom E J) (k : GlobularCollection.Hom F K) :
-    GlobularCollection.Hom.substitute (GlobularCollection.Hom.comp h f) (GlobularCollection.Hom.comp k g) =
-      GlobularCollection.Hom.comp (GlobularCollection.Hom.substitute h k) (GlobularCollection.Hom.substitute f g) :=
+    GlobularCollection.Hom.substitute (GlobularCollection.Hom.comp h f)
+    (GlobularCollection.Hom.comp k g) =
+      GlobularCollection.Hom.comp (GlobularCollection.Hom.substitute h k)
+      (GlobularCollection.Hom.substitute f g) :=
   GlobularCollection.Hom.substitute_comp f g h k
 
 example {C D : GlobularCollection.{u}} (f : GlobularCollection.Hom C D)
@@ -678,7 +710,8 @@ example {G H : GlobularSet.{u}} (f : GlobularSet.Map G H) (n : Nat) :
 example {G : GlobularSet.{u}} {n : Nat} (c : Pasting.Cut n) {a b : G.Cell 0}
     (p q : Pasting.Horizontal n G a b)
     (h : p.map (fun e => Pasting.cutTarget c e) = q.map (fun e => Pasting.cutSource c e)) :
-    Pasting.cutCompose (.lift c) (Pasting.pack p) (Pasting.pack q) (_root_.congrArg Pasting.pack h) =
+    Pasting.cutCompose (.lift c) (Pasting.pack p) (Pasting.pack q)
+    (_root_.congrArg Pasting.pack h) =
       Pasting.pack ((Pasting.cutPairChain c p q h).map
         (fun r => Pasting.cutCompose c r.val.1 r.val.2 r.property)) :=
   Pasting.cutCompose_lift_pairs c p q h
@@ -972,7 +1005,8 @@ example {G : GlobularSet} (k n : Nat) (p q : Pasting ((n + 1) + k + 1) G)
     (h : Pasting.targetAt k (n + 1) p = Pasting.sourceAt k (n + 1) q) :
     Pasting.dropSource k n (Pasting.composeAt k (n + 1) p q h) =
       Pasting.composeAt k n (Pasting.dropSource k n p) (Pasting.dropSource k n q)
-        ((Pasting.targetAt_dropSource k n p).trans (h.trans (Pasting.sourceAt_dropSource k n q).symm)) :=
+        ((Pasting.targetAt_dropSource k n p).trans
+        (h.trans (Pasting.sourceAt_dropSource k n q).symm)) :=
   Pasting.dropSource_composeAt_boundary k n p q h
 
 example {G : GlobularSet} (p : Pasting 9 G) : Pasting.dropTarget 4 3 p = Pasting.target p :=
@@ -1068,7 +1102,8 @@ example {A : Type} {n : Nat} (p : NativeTower.Cell A (n + 1)) :
   (NativeTower.cancelRight p).property.1
 
 example {A : Type} (p : NativeTower.Cell A 9) :
-    NativeTower.target (NativeTower.cancelLeft p).val = NativeTower.identity (NativeTower.target p) :=
+    NativeTower.target (NativeTower.cancelLeft p).val =
+    NativeTower.identity (NativeTower.target p) :=
   (NativeTower.cancelLeft p).property.2
 
 #print axioms NativeTower.source_reverse
@@ -1219,7 +1254,8 @@ example {G : GlobularSet} {n : Nat} (p : Pasting n G) :
     (Pasting.flattenGlobular G).app (n := n) (Pasting.map (Pasting.singletonGlobular G) p) = p :=
   Pasting.flatten_map_singleton p
 
-example {G H : GlobularSet} (f : GlobularSet.Map G H) {n : Nat} (p : Pasting n (Pasting.globular G)) :
+example {G H : GlobularSet} (f : GlobularSet.Map G H) {n : Nat}
+    (p : Pasting n (Pasting.globular G)) :
     Pasting.map f ((Pasting.flattenGlobular G).app (n := n) p) =
       (Pasting.flattenGlobular H).app (n := n) (Pasting.map (Pasting.mapGlobular f) p) :=
   Pasting.flatten_natural f p

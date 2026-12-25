@@ -1045,7 +1045,8 @@ theorem signCount_prod {X Y : Type u} [Finite X] [Finite Y] (o : X → Bool) (p 
       (fun a => ⟨(a.1.1, a.2.1), by simp [a.1.2, a.2.2]⟩)
   have hf : Function.Bijective f := by
     constructor
-    · rintro (⟨⟨x, hx⟩, ⟨y, hy⟩⟩ | ⟨⟨x, hx⟩, ⟨y, hy⟩⟩) (⟨⟨x', hx'⟩, ⟨y', hy'⟩⟩ | ⟨⟨x', hx'⟩, ⟨y', hy'⟩⟩) h
+    · rintro (⟨⟨x, hx⟩, ⟨y, hy⟩⟩ | ⟨⟨x, hx⟩, ⟨y, hy⟩⟩) (⟨⟨x', hx'⟩, ⟨y', hy'⟩⟩ | ⟨⟨x', hx'⟩,
+        ⟨y', hy'⟩⟩) h
       · simp only [f, Sum.elim_inl, Subtype.mk.injEq, Prod.mk.injEq] at h
         obtain ⟨rfl, rfl⟩ := h
         rfl
@@ -1280,7 +1281,8 @@ noncomputable def signedCountEquiv : OrientedGroup pointsOriented.{u} 0 ≃+ Int
 
 /-- Under this isomorphism the Cartesian product is the product of integers. -/
 theorem signedCountEquiv_mul (x y : OrientedGroup pointsOriented.{u} 0) :
-    signedCountEquiv (OrientedCobordismGroup.mulClass 0 0 x y) = signedCountEquiv x * signedCountEquiv y := by
+    signedCountEquiv (OrientedCobordismGroup.mulClass 0 0 x y) =
+    signedCountEquiv x * signedCountEquiv y := by
   obtain ⟨M⟩ := x
   obtain ⟨N⟩ := y
   have hM : Finite M.1.representative.carrier := M.2.1

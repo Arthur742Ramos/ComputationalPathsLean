@@ -289,7 +289,8 @@ theorem second_order (a b c : R) :
   have h := DQ.assoc 2 a b c
   have h0 : ∀ x y, DQ.coeff 0 x y = x * y := fun x y => (DQ.zeroth x y).toEq
   have h2 : Finset.antidiagonal 2 = {(0, 2), (1, 1), (2, 0)} := rfl
-  simp only [h2, Finset.sum_insert (show ((0, 2) : Nat × Nat) ∉ ({(1, 1), (2, 0)} : Finset _) by decide),
+  simp only [h2, Finset.sum_insert (show ((0, 2) : Nat × Nat) ∉ ({(1, 1), (2, 0)} : Finset _) by
+    decide),
     Finset.sum_insert (show ((1, 1) : Nat × Nat) ∉ ({(2, 0)} : Finset _) by decide),
     Finset.sum_singleton, h0] at h
   refine sub_eq_zero.2 ((Eq.trans ?_ h).trans ?_) <;> abel

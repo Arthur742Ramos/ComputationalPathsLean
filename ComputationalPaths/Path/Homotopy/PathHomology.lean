@@ -267,7 +267,8 @@ structure MayerVietorisSequence (C A B P : AbComplex3.{u}) where
   fold : Homology A × Homology B → Homology P
   /-- The first map is a homomorphism. -/
   connecting_add : ∀ x y, connecting (homologyAdd C x y) =
-    (homologyAdd A (connecting x).1 (connecting y).1, homologyAdd B (connecting x).2 (connecting y).2)
+    (homologyAdd A (connecting x).1 (connecting y).1,
+      homologyAdd B (connecting x).2 (connecting y).2)
   /-- The second map is a homomorphism. -/
   fold_add : ∀ x y, fold (homologyAdd A x.1 y.1, homologyAdd B x.2 y.2) =
     homologyAdd P (fold x) (fold y)

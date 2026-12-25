@@ -102,7 +102,8 @@ noncomputable def QuasiCategory.target (C : QuasiCategory) (f : C.mor) : C.obj :
 noncomputable def QuasiCategory.twoSimplex (C : QuasiCategory) : Type u := C.sset.obj 2
 
 /-- The underlying simplicial set, in the form used by `InfinityCategoryPaths`. -/
-def QuasiCategory.toSSet (C : QuasiCategory.{u}) : InfinityCategoryPaths.SSet.{u} := InfinityCategoryPaths.SSet.ofData C.sset C.identities
+def QuasiCategory.toSSet (C : QuasiCategory.{u}) : InfinityCategoryPaths.SSet.{u} :=
+    InfinityCategoryPaths.SSet.ofData C.sset C.identities
 
 /-- The faces of a horn in the sense of `InfinityCategoryPaths` are compatible. -/
 theorem hornCompatible_of_isHorn (C : QuasiCategory.{u}) : (n : Nat) → (k : Fin (n + 2)) →
@@ -336,7 +337,8 @@ variable {I : QuasiCategory.{u}} {C : QuasiCategory.{v}} {D : InfinityDiagram I 
 def nadir (c : InfinityCocone D) : C.obj := c.cell.tipVertex 0
 
 /-- Injection maps from each diagram object to nadir. -/
-def inj (c : InfinityCocone D) (i : I.obj) : C.mor := InfinityCategoryPaths.SSet.Cocone.injection c.cell i
+def inj (c : InfinityCocone D) (i : I.obj) : C.mor :=
+    InfinityCategoryPaths.SSet.Cocone.injection c.cell i
 
 /-- Each injection has correct source. -/
 theorem inj_source (c : InfinityCocone D) (i : I.obj) :
@@ -377,7 +379,8 @@ variable {I : QuasiCategory.{u}} {C : QuasiCategory.{v}} {D : InfinityDiagram I 
 def apex (c : InfinityCone D) : C.obj := c.cell.tipVertex 0
 
 /-- Projection maps from apex to each diagram object. -/
-def proj (c : InfinityCone D) (i : I.obj) : C.mor := InfinityCategoryPaths.SSet.Cocone.injection c.cell i
+def proj (c : InfinityCone D) (i : I.obj) : C.mor :=
+    InfinityCategoryPaths.SSet.Cocone.injection c.cell i
 
 /-- Each projection has source = apex. -/
 theorem proj_source (c : InfinityCone D) (i : I.obj) : C.source (c.proj i) = c.apex :=
@@ -536,14 +539,16 @@ structure PresentableCategory.{u_1, u_2, u_3} where
       ∀ i : I.obj, ∃ g : generators, D.functor.mapLevel 0 i = genObj g
 
 /-- An ∞-functor preserves limits if it sends limit cones to limit cones. -/
-structure PreservesLimits.{u_1, u_2, u_3} {C : QuasiCategory.{u_1}} {D : QuasiCategory.{u_2}} (F : InfinityFunctor C D) where
+structure PreservesLimits.{u_1, u_2, u_3} {C : QuasiCategory.{u_1}} {D : QuasiCategory.{u_2}}
+    (F : InfinityFunctor C D) where
   /-- F sends limit cones to limit cones. -/
   preserves : ∀ (I : QuasiCategory.{u_3}) (Diag : InfinityDiagram I C)
     (L : InfinityLimit Diag), (L.cone.map F).cell.IsColimit
 
 /-- An ∞-functor preserves filtered colimits: it sends the colimit cocones of diagrams with a
 filtered indexing category to colimit cocones. -/
-structure PreservesFilteredColimits.{u_1, u_2, u_3} {C : QuasiCategory.{u_1}} {D : QuasiCategory.{u_2}}
+structure PreservesFilteredColimits.{u_1, u_2,
+    u_3} {C : QuasiCategory.{u_1}} {D : QuasiCategory.{u_2}}
     (F : InfinityFunctor C D) where
   /-- For filtered indexing categories, F preserves colimits. -/
   preserves : ∀ (I : QuasiCategory.{u_3}), I.toSSet.IsFiltered →
@@ -647,7 +652,8 @@ pullbacks of one chosen map always form such a class, so `small`, `universalFami
 `classifies` are data and don't restrict the ∞-category (in an ∞-topos the class can be taken
 to be the relatively `κ`-compact maps for large `κ`, Theorem 6.1.6.8).  Since `PresentableCategory` does not record compactness, this
 is weaker than being an ∞-topos. -/
-structure InfinityTopos.{u_1, u_2, u_3, u_4, u_5} extends PresentableCategory.{u_1, u_2, u_3, u_4} where
+structure InfinityTopos.{u_1, u_2, u_3, u_4, u_5} extends PresentableCategory.{u_1, u_2, u_3,
+    u_4} where
   /-- Pullbacks, as squares. -/
   pullbacks : toPresentableCategory.category.toSSet.toFaceSet.HasPullbacks
   /-- Descent: a transformation of colimit cocones that is cartesian on the diagrams is
@@ -713,7 +719,8 @@ right adjoint, which here means that the counit is an equivalence.  Accessibilit
 recorded.  `presheaves` is tied to the site
 by a functor whose values generate it.  That this functor is the Yoneda embedding is not
 recorded, and Giraud's theorem, that every ∞-topos has such a presentation, is not proved. -/
-structure GiraudTheorem.{u_1, u_10, u_2, u_3, u_4, u_5, u_6, u_7, u_8, u_9} (T : InfinityTopos.{u_1, u_2, u_3, u_4, u_5}) where
+structure GiraudTheorem.{u_1, u_10, u_2, u_3, u_4, u_5, u_6, u_7, u_8,
+    u_9} (T : InfinityTopos.{u_1, u_2, u_3, u_4, u_5}) where
   /-- The site (small ∞-category). -/
   site : QuasiCategory.{u_6}
   /-- The presheaf category on the site. -/

@@ -200,7 +200,8 @@ theorem continuous_fromList_family
         funext zt
         rw [fromList_congr (List.ofFn_succ (f := f zt.1)) (h zt.1) (hfits zt.1)]
         exact (fromList_cons_eval S (head zt.1) (List.ofFn (tail zt.1)) (hfits zt.1) zt.2).trans
-          (_root_.congrArg (fun p : _root_.Path (signedSrc S.toGeometricStepSystem (head zt.1)) (b zt.1) => p zt.2)
+          (_root_.congrArg (fun p : _root_.Path (signedSrc S.toGeometricStepSystem (head zt.1))
+            (b zt.1) => p zt.2)
             (weighted_counts_congr rfl (List.length_ofFn (f := tail zt.1)) _ _ _ _ _ _))
       rw [heq]
       exact hweighted

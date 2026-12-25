@@ -59,8 +59,10 @@ noncomputable def selectedAssociatorComparison {A : Type u} {a b c d : A}
     { h : NativeTower.Cell A 3 //
       NativeTower.source h = (NativeOperadic.selectedAssociator p q r).val ∧
       NativeTower.target h = (operadicAssociator p q r).val } :=
-  ⟨NativeTower.fillPositive (NativeOperadic.selectedAssociator p q r).val (operadicAssociator p q r).val
-      (NativeOperadic.selectedAssociator p q r).property.1 (NativeOperadic.selectedAssociator p q r).property.2,
+  ⟨NativeTower.fillPositive (NativeOperadic.selectedAssociator p q r).val
+    (operadicAssociator p q r).val
+      (NativeOperadic.selectedAssociator p q r).property.1
+        (NativeOperadic.selectedAssociator p q r).property.2,
     NativeTower.fillPositive_boundary _ _ _ _⟩
 
 theorem selectedAssociatorComparison_invertible {A : Type u} {a b c d : A}
@@ -132,12 +134,14 @@ theorem operadicWhiskerRight_boundary {A : Type u} {a b c : A}
       (NativeOperadic.identity (onePath q)) _
       (_root_.congrArg (NativeTower.source (A := A) (n := 0)) hs).symm).trans
       ((NativeOperadic.composeAt_congr (.bottom : Pasting.Cut 1)
-        (p' := onePath p) (q' := onePath q) rfl hs _ rfl).trans (NativeOperadic.composeAt_paths p q))
+        (p' := onePath p) (q' := onePath q) rfl hs _ rfl).trans
+          (NativeOperadic.composeAt_paths p q))
   · exact (NativeOperadic.composeAt_target (.bottom : Pasting.Cut 1) (two d)
       (NativeOperadic.identity (onePath q)) _
       (_root_.congrArg (NativeTower.source (A := A) (n := 0)) ht).symm).trans
       ((NativeOperadic.composeAt_congr (.bottom : Pasting.Cut 1)
-        (p' := onePath p') (q' := onePath q) rfl ht _ rfl).trans (NativeOperadic.composeAt_paths p' q))
+        (p' := onePath p') (q' := onePath q) rfl ht _ rfl).trans
+          (NativeOperadic.composeAt_paths p' q))
 
 theorem operadicWhiskerLeft_boundary {A : Type u} {a b c : A}
     (p : Path a b) {q q' : Path b c} (e : Derivation₂ q q') :
@@ -150,12 +154,14 @@ theorem operadicWhiskerLeft_boundary {A : Type u} {a b c : A}
       (NativeOperadic.identity (onePath p)) (two e) _
       (_root_.congrArg (NativeTower.target (A := A) (n := 0)) hs)).trans
       ((NativeOperadic.composeAt_congr (.bottom : Pasting.Cut 1)
-        (p' := onePath p) (q' := onePath q) hs rfl _ rfl).trans (NativeOperadic.composeAt_paths p q))
+        (p' := onePath p) (q' := onePath q) hs rfl _ rfl).trans
+          (NativeOperadic.composeAt_paths p q))
   · exact (NativeOperadic.composeAt_target (.bottom : Pasting.Cut 1)
       (NativeOperadic.identity (onePath p)) (two e) _
       (_root_.congrArg (NativeTower.target (A := A) (n := 0)) ht)).trans
       ((NativeOperadic.composeAt_congr (.bottom : Pasting.Cut 1)
-        (p' := onePath p) (q' := onePath q') ht rfl _ rfl).trans (NativeOperadic.composeAt_paths p q'))
+        (p' := onePath p) (q' := onePath q') ht rfl _ rfl).trans
+          (NativeOperadic.composeAt_paths p q'))
 
 /-- A 3-cell from operadic whiskering on the right to whiskering of derivations. -/
 noncomputable def whiskerRightComparison {A : Type u} {a b c : A}
@@ -211,7 +217,8 @@ meta-steps enter the declared coskeletal layer; no faithfulness is claimed. -/
 noncomputable def three {A : Type u} {a b : A} {p q : Path a b}
     {d e : Derivation₂ p q} : Derivation₃ d e →
       { c : NativeTower.Cell A 3 // NativeTower.source c = two d ∧ NativeTower.target c = two e }
-  | .refl d => ⟨NativeTower.identity (two d), NativeTower.source_identity _, NativeTower.target_identity _⟩
+  | .refl d => ⟨NativeTower.identity (two d), NativeTower.source_identity _,
+    NativeTower.target_identity _⟩
   | .step _ => ⟨NativeTower.higherCell (two d) (two e) rfl rfl,
       NativeTower.source_higherCell _ _ _ _, NativeTower.target_higherCell _ _ _ _⟩
   | .inv h =>
@@ -332,9 +339,11 @@ theorem tree_three {α : Type v} {A : Type u} {a : A} (label : α → Path a a)
 primitive derivation without identifying their rewrite histories. -/
 noncomputable def selectedPentagonShortComparison {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    { h : NativeTower.Cell A 3 // NativeTower.source h = (NativeOperadic.fourPathPentagonShort p q r s).val ∧
+    { h : NativeTower.Cell A 3 // NativeTower.source h =
+    (NativeOperadic.fourPathPentagonShort p q r s).val ∧
       NativeTower.target h = two (pentagonLeft p q r s) } :=
-  ⟨NativeTower.fillPositive (NativeOperadic.fourPathPentagonShort p q r s).val (two (pentagonLeft p q r s))
+  ⟨NativeTower.fillPositive (NativeOperadic.fourPathPentagonShort p q r s).val
+    (two (pentagonLeft p q r s))
       (NativeOperadic.fourPathPentagonShort p q r s).property.1
       (NativeOperadic.fourPathPentagonShort p q r s).property.2,
     NativeTower.fillPositive_boundary _ _ _ _⟩
@@ -343,9 +352,11 @@ noncomputable def selectedPentagonShortComparison {A : Type u} {a b c d e : A}
 derivation as its exact target, including its original bracketing. -/
 noncomputable def selectedPentagonLongComparison {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    { h : NativeTower.Cell A 3 // NativeTower.source h = (NativeOperadic.fourPathPentagonLong p q r s).val ∧
+    { h : NativeTower.Cell A 3 // NativeTower.source h =
+    (NativeOperadic.fourPathPentagonLong p q r s).val ∧
       NativeTower.target h = two (pentagonRight p q r s) } :=
-  ⟨NativeTower.fillPositive (NativeOperadic.fourPathPentagonLong p q r s).val (two (pentagonRight p q r s))
+  ⟨NativeTower.fillPositive (NativeOperadic.fourPathPentagonLong p q r s).val
+    (two (pentagonRight p q r s))
       (NativeOperadic.fourPathPentagonLong p q r s).property.1
       (NativeOperadic.fourPathPentagonLong p q r s).property.2,
     NativeTower.fillPositive_boundary _ _ _ _⟩
@@ -354,14 +365,16 @@ noncomputable def selectedPentagonLongComparison {A : Type u} {a b c d e : A}
 comparisons, using the selected operadic composition on native 3-cells. -/
 noncomputable def pentagonWithComparedBoundaries {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    { h : NativeTower.Cell A 3 // NativeTower.source h = (NativeOperadic.fourPathPentagonShort p q r s).val ∧
+    { h : NativeTower.Cell A 3 // NativeTower.source h =
+    (NativeOperadic.fourPathPentagonShort p q r s).val ∧
       NativeTower.target h = (NativeOperadic.fourPathPentagonLong p q r s).val } := by
   let l := selectedPentagonShortComparison p q r s
   let m := three (pentagonCoherence p q r s)
   let r := selectedPentagonLongComparison p q r s
   let hm := m.property.2.trans ((NativeTower.source_reverse (n := 2) r.val).trans r.property.2).symm
   let t := NativeOperadic.compose (A := A) (n := 2) m.val (NativeTower.reverse (n := 2) r.val) hm
-  have ht := NativeOperadic.compose_boundary (A := A) (n := 2) m.val (NativeTower.reverse (n := 2) r.val) hm
+  have ht := NativeOperadic.compose_boundary (A := A)
+    (n := 2) m.val (NativeTower.reverse (n := 2) r.val) hm
   let hl := l.property.2.trans (ht.1.trans m.property.1).symm
   exact ⟨NativeOperadic.compose (A := A) (n := 2) l.val t hl,
     (NativeOperadic.compose_boundary (A := A) (n := 2) l.val t hl).1.trans l.property.1,
@@ -373,7 +386,8 @@ pentagon with its boundary comparisons pasted in. This lives in the declared
 coskeletal fourth layer; it is not equality of raw rewrite histories. -/
 noncomputable def selectedPentagonComparison {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
-    { h : NativeTower.Cell A 4 // NativeTower.source h = (NativeOperadic.fourPathPentagon p q r s).val ∧
+    { h : NativeTower.Cell A 4 // NativeTower.source h =
+    (NativeOperadic.fourPathPentagon p q r s).val ∧
       NativeTower.target h = (pentagonWithComparedBoundaries p q r s).val } :=
   ⟨NativeTower.fillPositive (NativeOperadic.fourPathPentagon p q r s).val
       (pentagonWithComparedBoundaries p q r s).val
@@ -432,7 +446,8 @@ noncomputable def certificatePentagonWithComparedBoundaries {α : Type v} {A : T
   let r := certificatePentagonLongComparison label w x y z
   let hm := m.property.2.trans ((NativeTower.source_reverse (n := 2) r.val).trans r.property.2).symm
   let t := NativeOperadic.compose (A := A) (n := 2) m.val (NativeTower.reverse (n := 2) r.val) hm
-  have ht := NativeOperadic.compose_boundary (A := A) (n := 2) m.val (NativeTower.reverse (n := 2) r.val) hm
+  have ht := NativeOperadic.compose_boundary (A := A)
+    (n := 2) m.val (NativeTower.reverse (n := 2) r.val) hm
   let hl := l.property.2.trans (ht.1.trans m.property.1).symm
   exact ⟨NativeOperadic.compose (A := A) (n := 2) l.val t hl,
     (NativeOperadic.compose_boundary (A := A) (n := 2) l.val t hl).1.trans l.property.1,
@@ -520,7 +535,8 @@ noncomputable def certificateInterchangeWithComparedBoundaries {α : Type v} {A 
   let r := certificateInterchangeRightComparison label p q
   let hm := m.property.2.trans ((NativeTower.source_reverse (n := 2) r.val).trans r.property.2).symm
   let t := NativeOperadic.compose (A := A) (n := 2) m.val (NativeTower.reverse (n := 2) r.val) hm
-  have ht := NativeOperadic.compose_boundary (A := A) (n := 2) m.val (NativeTower.reverse (n := 2) r.val) hm
+  have ht := NativeOperadic.compose_boundary (A := A)
+    (n := 2) m.val (NativeTower.reverse (n := 2) r.val) hm
   let hl := l.property.2.trans (ht.1.trans m.property.1).symm
   exact ⟨NativeOperadic.compose (A := A) (n := 2) l.val t hl,
     (NativeOperadic.compose_boundary (A := A) (n := 2) l.val t hl).1.trans l.property.1,

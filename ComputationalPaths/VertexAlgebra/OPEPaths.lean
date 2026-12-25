@@ -183,7 +183,8 @@ theorem commutator_formula (a b c : V.State) (m k : Int) (N : Nat)
   rw [h3, Finset.sum_eq_single 0]
   · have h5 : sign 0 = 1 := by decide
     have h6 : binomial 0 0 = 1 := by decide
-    show _ = (sign 0 * binomial 0 0) • (O.coeff a (O.coeff b c (k + (0 : Nat))) (m + 0 - (0 : Nat)) -
+    show _ = (sign 0 * binomial 0 0) • (O.coeff a (O.coeff b c (k + (0 : Nat)))
+      (m + 0 - (0 : Nat)) -
       sign 0 • O.coeff b (O.coeff a c (m + (0 : Nat))) (0 + k - (0 : Nat)))
     rw [h5, h6, mul_one, one_smul, one_smul]
     simp only [Nat.cast_zero, add_zero, sub_zero, zero_add]

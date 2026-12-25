@@ -117,7 +117,8 @@ namespace HopfInvariantData
 variable {data : HopfFibrationData}
 
 /-- The Hopf map as a continuous map. -/
-noncomputable def etaMap (data : HopfFibrationData) : ContinuousMap S3 S2 := ⟨eta data, data.proj_continuous⟩
+noncomputable def etaMap (data : HopfFibrationData) : ContinuousMap S3 S2 :=
+    ⟨eta data, data.proj_continuous⟩
 
 open TopologicalHomotopyGroups in
 /-- A constant map has Hopf invariant 0. -/

@@ -159,12 +159,14 @@ noncomputable def prodPiOneDecode :
     Quot.lift (fun p =>
       Quot.lift (fun q => Quot.mk _ (Path.prod p q))
         (fun q₁ q₂ hq =>
-          Quot.sound (rweqProp_of_rweq (prodDecodePath_respects_rweq (A := A) (B := B) a b (hp := RwEq.refl p) (hq := rweq_of_rweqProp hq))))
+          Quot.sound (rweqProp_of_rweq (prodDecodePath_respects_rweq (A := A)
+            (B := B) a b (hp := RwEq.refl p) (hq := rweq_of_rweqProp hq))))
         β)
       (fun p₁ p₂ hp => by
         induction β using Quot.ind with
         | _ q =>
-            exact Quot.sound (rweqProp_of_rweq (prodDecodePath_respects_rweq (A := A) (B := B) a b (hp := rweq_of_rweqProp hp) (hq := RwEq.refl q))))
+            exact Quot.sound (rweqProp_of_rweq (prodDecodePath_respects_rweq (A := A)
+              (B := B) a b (hp := rweq_of_rweqProp hp) (hq := RwEq.refl q))))
       α
 
 /-! ### Round-Trips -/

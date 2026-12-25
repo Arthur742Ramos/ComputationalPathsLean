@@ -48,7 +48,8 @@ variable {A : Type u} {a : A}
 /-! ## Loop Group Structure -/
 
 /-- The strict group structure on the loop quotient. -/
-@[simp] noncomputable def loopGroupStructure (A : Type u) (a : A) : Algebra.StrictGroup (LoopQuot A a) :=
+@[simp] noncomputable def loopGroupStructure (A : Type u) (a : A) :
+    Algebra.StrictGroup (LoopQuot A a) :=
   { mul := LoopQuot.comp
     one := LoopQuot.id
     mul_assoc := LoopQuot.comp_assoc
@@ -167,7 +168,8 @@ variable {A : Type u} {a : A}
   simpa [zpow] using (Algebra.StrictGroup.zpow_succ (loopGroupStructure A a) x n)
 
 @[simp] theorem zpow_pred (x : LoopQuot A a) (n : Int) :
-    zpow (A := A) (a := a) x (n - 1) = LoopQuot.comp (zpow (A := A) (a := a) x n) (LoopQuot.inv x) := by
+    zpow (A := A) (a := a) x (n - 1) = LoopQuot.comp (zpow (A := A) (a := a) x n)
+    (LoopQuot.inv x) := by
   simpa [zpow] using (Algebra.StrictGroup.zpow_pred (loopGroupStructure A a) x n)
 
 @[simp] theorem zpow_add (x : LoopQuot A a) (m n : Int) :

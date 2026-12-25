@@ -250,7 +250,8 @@ namespace OmegaTwo
     Equals `OmegaGroupoid.hcomp α β` definitionally.
     Since `trans (refl a) (refl a) ≡ refl a`, no transport is needed. -/
 @[reducible] noncomputable def hcomp (α β : OmegaTwo A a) : OmegaTwo A a :=
-  Derivation₂.vcomp (OmegaGroupoid.whiskerRight α (Path.refl a)) (OmegaGroupoid.whiskerLeft (Path.refl a) β)
+  Derivation₂.vcomp (OmegaGroupoid.whiskerRight α (Path.refl a))
+    (OmegaGroupoid.whiskerLeft (Path.refl a) β)
 
 /-! ### Group Laws for Vertical Composition (witnessed by Derivation₃) -/
 
@@ -333,7 +334,8 @@ noncomputable def hcomp_eq_vcomp (α β : OmegaTwo A a) :
 /-- Alternative horizontal composition: left-whisker first, then right-whisker.
     This is the other diagonal of the interchange square. -/
 @[reducible] noncomputable def hcomp' (α β : OmegaTwo A a) : OmegaTwo A a :=
-  Derivation₂.vcomp (OmegaGroupoid.whiskerLeft (Path.refl a) β) (OmegaGroupoid.whiskerRight α (Path.refl a))
+  Derivation₂.vcomp (OmegaGroupoid.whiskerLeft (Path.refl a) β)
+    (OmegaGroupoid.whiskerRight α (Path.refl a))
 
 /-- Alternative horizontal composition reduces to reversed vertical composition:
     `hcomp' α β ≡₃ vcomp β α`. -/

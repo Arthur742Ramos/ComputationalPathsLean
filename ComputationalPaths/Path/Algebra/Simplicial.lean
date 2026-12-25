@@ -410,7 +410,8 @@ structure MooreComplexData (A : Nat → Type u) where
 `a i (j+1) = a j i` for `i ≤ j`. -/
 private theorem alternating_double_sum {G : Type u} [AddCommGroup G] (N : Nat) :
     ∀ a : Nat → Nat → G, (∀ i j, i ≤ j → j < N → a i (j + 1) = a j i) →
-      (∑ i ∈ Finset.range N, (-1 : ℤ) ^ i • ∑ j ∈ Finset.range (N + 1), (-1 : ℤ) ^ j • a i j) = 0 := by
+      (∑ i ∈ Finset.range N, (-1 : ℤ) ^ i • ∑ j ∈ Finset.range (N + 1),
+      (-1 : ℤ) ^ j • a i j) = 0 := by
   induction N with
   | zero => intro a _; simp
   | succ N ih =>

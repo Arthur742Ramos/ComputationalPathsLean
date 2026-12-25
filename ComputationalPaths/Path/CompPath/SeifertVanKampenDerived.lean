@@ -143,7 +143,8 @@ abbrev GluedToriWords (f g : Circle → Torus) : Type u :=
 /-- **Vacuous.**  The torus case of `circlePushoutPiOneEquiv`, with the same
 impossible hypothesis. -/
 noncomputable def gluedToriPiOneEquiv (f g : Circle → Torus)
-    [Pushout.HasGlueNaturalLoopRwEq (A := Torus) (B := Torus) (C := Circle) (f := f) (g := g) circleBase]
+    [Pushout.HasGlueNaturalLoopRwEq (A := Torus) (B := Torus) (C := Circle) (f := f)
+    (g := g) circleBase]
     [HasPushoutSVKEncodeQuot Torus Torus Circle f g circleBase]
     [HasPushoutSVKDecodeEncode Torus Torus Circle f g circleBase]
     [HasPushoutSVKEncodeDecode Torus Torus Circle f g circleBase] :

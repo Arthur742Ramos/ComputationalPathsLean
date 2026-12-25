@@ -229,7 +229,8 @@ noncomputable def torusLoop2_snd_rweq :
 
 /-- Projecting `torusLoop1` to the first factor yields `circleLoop` at the `toEq` level. -/
 theorem torusLoop1_fst_toEq :
-    (Path.fst (a1 := circleBase.{u}) (b1 := circleBase.{u}) torusLoop1).toEq = circleLoop.{u}.toEq := by
+    (Path.fst (a1 := circleBase.{u}) (b1 := circleBase.{u}) torusLoop1).toEq =
+    circleLoop.{u}.toEq := by
   exact rweq_toEq torusLoop1_fst_rweq
 
 /-- Projecting `torusLoop1` to the second factor yields `refl` at the `toEq` level. -/
@@ -246,7 +247,8 @@ theorem torusLoop2_fst_toEq :
 
 /-- Projecting `torusLoop2` to the second factor yields `circleLoop` at the `toEq` level. -/
 theorem torusLoop2_snd_toEq :
-    (Path.snd (a1 := circleBase.{u}) (b1 := circleBase.{u}) torusLoop2).toEq = circleLoop.{u}.toEq := by
+    (Path.snd (a1 := circleBase.{u}) (b1 := circleBase.{u}) torusLoop2).toEq =
+    circleLoop.{u}.toEq := by
   exact rweq_toEq torusLoop2_snd_rweq
 
 /-! ## Euler Characteristic -/

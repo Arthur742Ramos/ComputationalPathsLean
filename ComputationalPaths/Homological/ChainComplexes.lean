@@ -2474,7 +2474,8 @@ theorem coneOf_acyclic {x : R} {K : ModuleComplex R} (hK : K.Acyclic) (hx : K.Re
   | 0, (a, b), hy =>
     have hy' : x • a + K.diff 0 b = 0 := hy
     obtain ⟨u, hu⟩ := hx a ⟨-b, by rw [map_neg]; exact (eq_neg_of_add_eq_zero_left hy').symm⟩
-    obtain ⟨v, hv⟩ := hK 0 (b + x • u) (by rw [map_add, map_smul, hu]; exact (add_comm _ _).trans hy')
+    obtain ⟨v, hv⟩ := hK 0 (b + x • u) (by
+      rw [map_add, map_smul, hu]; exact (add_comm _ _).trans hy')
     exact ⟨(-u, v), Prod.ext (by
       show -K.diff 0 (-u) = a
       rw [map_neg, neg_neg, hu]) (by

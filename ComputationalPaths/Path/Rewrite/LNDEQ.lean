@@ -478,7 +478,8 @@ variable {A : Type u} {α β : Type u}
         (C := C) (p := p) }
 
 /-- Rule `mxlam`: evaluating a pointwise path of functions at `a` rewrites to the path at `a`. -/
-@[simp] noncomputable def instMxlam {f g : α → A} (p : ∀ x : α, Path (f x) (g x)) (a : α) : Instantiation :=
+@[simp] noncomputable def instMxlam {f g : α → A} (p : ∀ x : α, Path (f x) (g x)) (a : α) :
+    Instantiation :=
   { rule := Rule.mxlam
     , p := Path.congrArg (fun h : α → A => h a)
         (Path.lamCongr (f := f) (g := g) p)
@@ -613,7 +614,8 @@ variable {A : Type u}
             (C := C) (p := p) (t := t)) }
 
 /-- Rule `tt`: `trans (trans p q) r` rewrites to `trans p (trans q r)`. -/
-@[simp] noncomputable def instTt {a b c d : A} (p : Path a b) (q : Path b c) (r : Path c d) : Instantiation :=
+@[simp] noncomputable def instTt {a b c d : A} (p : Path a b) (q : Path b c) (r : Path c d) :
+    Instantiation :=
   { rule := Rule.tt
     , p := Path.trans (Path.trans p q) r
     , q := Path.trans p (Path.trans q r)

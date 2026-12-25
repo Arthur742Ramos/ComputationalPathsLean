@@ -205,7 +205,8 @@ theorem trivial_left_inclusion
     (α : π₁(PUnit'.{u}, (PUnit'.unit : PUnit'.{u}))) :
     (Quot.lift
       (fun p => Quot.mk _ (Pushout.inlPath p))
-      (fun _ _ hp => Quot.sound (rweqProp_of_rweq (rweq_congrArg_of_rweq Pushout.inl (rweq_of_rweqProp hp))))
+      (fun _ _ hp => Quot.sound (rweqProp_of_rweq (rweq_congrArg_of_rweq Pushout.inl
+      (rweq_of_rweqProp hp))))
       α : π₁(Pushout PUnit'.{u} PUnit'.{u} C f g, Pushout.inl (f c₀))) =
     Quot.mk _ (Path.refl _) := by
   -- Since α : π₁(PUnit'), we have α = Quot.mk _ refl
@@ -233,7 +234,8 @@ theorem trivial_right_inclusion
   -- Since β : π₁(PUnit'), we have β = Quot.mk _ refl
   have hβ := punit_pi1_trivial β
   rw [hβ]
-  -- Now we need: Quot.mk _ (trans (glue c₀) (trans (inrPath refl) (symm (glue c₀)))) = Quot.mk _ refl
+  -- Now we need: Quot.mk _ (trans (glue c₀) (trans (inrPath refl) (symm (glue c₀))))
+  -- = Quot.mk _ refl
   -- inrPath refl = refl
   show Quot.mk _ (Path.trans (Pushout.glue c₀)
     (Path.trans (Path.refl _) (Path.symm (Pushout.glue c₀)))) = Quot.mk _ (Path.refl _)

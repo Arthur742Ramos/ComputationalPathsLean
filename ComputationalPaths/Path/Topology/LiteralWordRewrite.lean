@@ -109,7 +109,8 @@ theorem ofTrace {a b : A} {p q : GeometricTrace S.toGeometricStepSystem a b}
   | trans_congr h₁ h₂ ih₁ ih₂ => exact .append_congr ih₁ ih₂
   | symm_congr h ih => exact .reverse_congr ih
   | refl_trans p => exact .refl _
-  | trans_refl p => simpa only [Word.ofTrace, Word.append_nil] using (refl (P := P) (Word.ofTrace p))
+  | trans_refl p =>
+      simpa only [Word.ofTrace, Word.append_nil] using (refl (P := P) (Word.ofTrace p))
   | trans_assoc p q r =>
       simpa only [Word.ofTrace, Word.append_assoc] using
         (refl (P := P) ((Word.ofTrace p).append ((Word.ofTrace q).append (Word.ofTrace r))))

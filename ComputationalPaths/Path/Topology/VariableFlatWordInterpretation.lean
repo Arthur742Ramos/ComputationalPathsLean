@@ -30,7 +30,8 @@ namespace WordSubstitution
 
 /-- Variable-length substitution is continuous for the actual equal-slot
 full-word topology; no exact geometric compatibility or uniform length is input. -/
-theorem continuous_flat_sensitive (M : WordSubstitution S.toGeometricStepSystem T.toGeometricStepSystem)
+theorem continuous_flat_sensitive (M : WordSubstitution S.toGeometricStepSystem
+    T.toGeometricStepSystem)
     (hprimitive : Continuous (FlatWordSubstitution.primitiveWord M)) (a b : A) :
     @Continuous _ _ (EqualSlotTopology.traceSensitiveTopology (S := S.toGeometricStepSystem) a b)
       (EqualSlotTopology.traceSensitiveTopology (S := T.toGeometricStepSystem) a b) M.mapTrace := by
@@ -67,7 +68,8 @@ theorem map_flat_homotopic
       (GeometricTrace.flatRealize p) :=
   (GeometricTrace.flatRealize_homotopic_binary _).trans
     ((M.realize_homotopic
-      (fun s => (GeometricTrace.flatRealize_homotopic_binary (M.step s)).symm.trans (hstep s)) p).trans
+      (fun s => (GeometricTrace.flatRealize_homotopic_binary (M.step s)).symm.trans (hstep s))
+        p).trans
       (GeometricTrace.flatRealize_homotopic_binary p).symm)
 
 end WordSubstitution
