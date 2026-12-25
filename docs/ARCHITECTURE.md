@@ -167,9 +167,16 @@ model covers this by reading `univ` as the groupoid of sets and bijections
 `transport_codePath` says that a path in the base acts on codes as on the types, and
 `codeLoop_not_refl` gives a loop in the universe that is not trivial.
 
+With the value rule for extensionality `ua` and `uaBeta` give all of univalence, in every
+context (`Univalence.lean`). Two paths between codes are connected exactly when their transports
+are connected at a variable (`univ_connected_iff`), every path between codes is connected to some
+`ua` (`exists_connected_ua`), and two paths `ua` are connected exactly when their functions are
+(`ua_connected_iff`). The main step is that a function has one inverse up to a path
+(`Inverses.lean`). This proof uses no choice.
+
 Limits. The model reads the elements of a code as a set, but no rule of the calculus says that
-two paths between them are connected. It is not proved that `ua` and `uaBeta` give every form
-of univalence. There is one universe, not a hierarchy.
+two paths between them are connected. It is not known whether the value rule is needed for
+the results on univalence. There is one universe, not a hierarchy.
 
 ### Layer E: Extended domain ecosystems
 

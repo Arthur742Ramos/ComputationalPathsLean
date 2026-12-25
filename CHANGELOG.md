@@ -38,6 +38,10 @@ it are in [`ERRATA.md`](ERRATA.md).
   covers it, so loops and points of families are still not identified. Transport along a path of
   codes is transport in the type (`transport_codePath`), and the double cover of the circle gives
   a loop in the universe that is not trivial (`codeLoop_not_refl`).
+- With the value rule for extensionality that calculus has full univalence. In every context, two
+  paths between codes are connected exactly when their transports are connected at a variable
+  (`univ_connected_iff`), and every path between codes comes from a function with an inverse
+  (`exists_connected_ua`), which determines it (`ua_connected_iff`).
 
 ## 0.5.0, December 25, 2026
 
