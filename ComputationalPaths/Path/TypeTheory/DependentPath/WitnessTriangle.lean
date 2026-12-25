@@ -24,9 +24,11 @@ variable {σ τ : Nat → Tm S} {w : Nat → W Δ} {x x₀ x₁ xa xa' xz xz' y 
 /-! ## Composition and inverses -/
 
 /-- Moving along a composite. -/
-theorem Moves.trans {z : W Δ} (hp : Δ.Has p (.id A a b)) (hx : Is (form A) a x)
+theorem Moves.trans {z : W Δ} (h₀ : Δ.Has a A) (hx : Is (form A) a x)
     (H : Moves Δ (.var 1) a b p x y) (H' : Moves Δ (.var 1) b c q y z) :
     Moves Δ (.var 1) a c (Tm.trans A a b c p q) x z := by
+  have hp : Δ.Has p (.id A a b) := by
+    obtain ⟨A', _, ha', hp, _⟩ := H; obtain rfl := h₀.unique ha'; exact hp
   obtain ⟨A', T, hb, hq, hv, Y, hY, rfl, rfl⟩ := H'
   obtain rfl := hp.regular.2.id_inv.2.2.unique hb
   obtain rfl := (Hom.end_ok hb).unique hv
@@ -44,10 +46,10 @@ theorem Moves.trans {z : W Δ} (hp : Δ.Has p (.id A a b)) (hx : Is (form A) a x
   exact this
 
 /-- Moving along an inverse. -/
-theorem Moves.symm (H : Moves Δ (.var 1) a b p x y) (hp : Δ.Has p (.id A a b)) :
+theorem Moves.symm (H : Moves Δ (.var 1) a b p x y) (h₀ : Δ.Has a A) :
     Moves Δ (.var 1) b a (Tm.symm A a b p) y x := by
-  obtain ⟨A', T, ha, hp', hv, Y, hY, rfl, rfl⟩ := H
-  obtain rfl := hp.regular.2.id_inv.2.1.unique ha
+  obtain ⟨A', T, ha, hp, hv, Y, hY, rfl, rfl⟩ := H
+  obtain rfl := h₀.unique ha
   obtain rfl := (Hom.end_ok ha).unique hv
   have hA := ha.regular.2
   have hr₀ : Δ.Has (.refl a) (.id A a a) := .refl hA ha
@@ -64,6 +66,13 @@ theorem Moves.symm (H : Moves Δ (.var 1) a b p x y) (hp : Δ.Has p (.id A a b))
   rw [W.res_back_at, Hom.wk_at] at this
   rw [Tm.symm, ← jOver_inst₂]
   exact this
+
+theorem Moves.is_left (H : Moves Δ (.var 1) a b p x y) (h₀ : Δ.Has a A) (hy : Is (form A) b y) :
+    Is (form A) a x := by
+  have hp : Δ.Has p (.id A a b) := by
+    obtain ⟨A', _, ha', hp, _⟩ := H; obtain rfl := h₀.unique ha'; exact hp
+  obtain ⟨x', H', hx⟩ := exists_bwd hp hy
+  rwa [H.left_unique H']
 
 /-! ## Terms over a path -/
 
@@ -101,6 +110,25 @@ structure CompData (R : Relations G) (Γ : Ctx S) (A B X : Ty S) (h : Tm S) : Pr
   /-- It is typed. -/
   th : Derivable R (.tm (B :: A :: Γ) h X.wk.wk)
 
+theorem at₂_lift (h a z : Tm S) (σ : Nat → Tm S) :
+    Tm.at₂ (h.subst (lift (lift σ))) a z = h.subst (cons z (cons a σ)) := by
+  rw [Tm.at₂, subst_thenSub]
+  refine Exp.subst_congr _ ?_
+  rintro (_ | _ | i)
+  · rfl
+  · rfl
+  · exact Exp.wk_wk_inst₂ _ _ _
+
+theorem endEnv₂_at (h : Δ.Has s A) (hp : Δ.Has p (.id A s t)) (v : Tm S) (σ : Nat → Tm S) :
+    thenSub (cons v (cons (.var 1) (thenSub σ (Hom.back h).sub))) (Hom.at h hp).sub =
+      cons (v.subst (inst₂ t p)) (cons t σ) := by
+  rw [thenSub_cons, endEnv_at]; rfl
+
+theorem endEnv₂_wit_at (h : Δ.Has s A) (hp : Δ.Has p (.id A s t)) (Z Y : W (Δ.path h))
+    (w : Nat → W Δ) : resAll (cons Z (cons Y (resAll w (Hom.back h)))) (Hom.at h hp) =
+      cons (Z.res (Hom.at h hp)) (cons (Y.res (Hom.at h hp)) w) := by
+  rw [resAll_cons, endEnv_wit_at]
+
 section Comp
 
 variable (H : CompData R Γ A B X h) (e : Env Γ Δ σ w)
@@ -110,7 +138,7 @@ theorem CompData.subst_wk₂ (hz : Δ.Has z C) (a b : Tm S) :
     X.wk.wk.subst (cons b (cons a (thenSub σ (Hom.back hz).sub))) = (X.subst σ).wk.wk := by
   rw [wk_subst_cons, wk_subst_cons, subst_back_env]
 
-/-- The first component moves. -/
+/-- The second component moves. -/
 theorem CompData.moves_onSnd (ha : Point A Δ σ w a xa)
     (hz : Point B Δ (cons a σ) (cons xa w) z xz)
     (hq : Δ.Has q (.id (B.subst (cons a σ)) z z')) (M : Moves Δ (.var 1) z z' q xz xz') :
@@ -139,9 +167,142 @@ theorem CompData.moves_onSnd (ha : Point A Δ σ w a xa)
   rw [thenSub_cons] at K e₁
   rw [e₁] at K hu
   have := K.map hz.has hq hu
-  rw [Tm.onSnd_inst₂, Tm.onSnd_inst₂] at this
-  sorry
+  rwa [Tm.onSnd_inst₂, Tm.onSnd_inst₂, at₂_lift, at₂_lift] at this
+
+omit H e in
+theorem jOver_wk (B : Ty S) (a z : Tm S) : jOver B.wk a z =
+    Tm.transport ((B.ren (liftRen Nat.succ)).ren (liftRen Nat.succ)) a.wk.wk (.var 1) (.var 0)
+      z.wk.wk := by
+  rw [jOver, Tm.transport]
+  congr 1
+  simp only [Exp.wkOver, Exp.wk, Exp.ren_ren]
+  exact congrArg (fun ρ => B.ren ρ) (funext fun i => by cases i <;> rfl)
+
+/-- The first component moves, and the second is transported. -/
+theorem CompData.moves_onFst (ha : Point A Δ σ w a xa)
+    (hz : Δ.Has z ((B.subst (lift σ)).subst (inst a)))
+    (h₀ : Fits B Δ (cons a σ) (cons xa w)
+      (Tm.transport (B.subst (lift σ)) a a (.refl a) z) x₀)
+    (hp : Δ.Has p (.id (A.subst σ) a a')) (M : Moves Δ (.var 1) a a' p xa xa')
+    (M' : Moves Δ (jOver (B.subst (lift σ)).wk a z) a a' p x₀ x₁) :
+    Moves Δ (.var 1)
+      (h.subst (cons (Tm.transport (B.subst (lift σ)) a a (.refl a) z) (cons a σ)))
+      (h.subst (cons (Tm.transport (B.subst (lift σ)) a a' p z) (cons a' σ)))
+      (Tm.map (X.subst σ) (Tm.onFst (B.subst (lift σ)) (h.subst (lift (lift σ))) a z) a a' p)
+      (wit h Δ (cons (Tm.transport (B.subst (lift σ)) a a (.refl a) z) (cons a σ))
+        (cons x₀ (cons xa w)))
+      (wit h Δ (cons (Tm.transport (B.subst (lift σ)) a a' p z) (cons a' σ))
+        (cons x₁ (cons xa' w))) := by
+  have hB := e.under H.tA H.tB
+  obtain ⟨Y, hY, E, eY⟩ := exists_endEnv H.okA e ha.has ha.is ha.fits
+  have mY : Moves Δ (.var 1) _ _ _ _ (Y.res (Hom.at ha.has hp)) :=
+    ⟨_, _, ha.has, hp, Hom.end_ok ha.has, Y, by rwa [form_ren, form_ren, form_subst], E, rfl⟩
+  have hv := (jOver_spec ha.has (hB.wk_ty (Δ.path ha.has).ok) (d := z) (by
+    change Δ.Has z (Exp.subst _ (inst₂ a (.refl a))); rwa [Exp.wk_inst₂])).1
+  obtain ⟨A', T, h', hp', hv', Z, hZ, E₀, E₁⟩ := M'
+  obtain rfl := ha.has.unique h'
+  obtain rfl := hv.unique hv'
+  have hv₂ : (Δ.path ha.has).Has (jOver (B.subst (lift σ)).wk a z)
+      (B.subst (cons (.var 1) (thenSub σ (Hom.back ha.has).sub))) := by rwa [subst_endEnv]
+  rw [form_ren, form_subst] at hZ
+  have eZ : Env (B :: A :: Γ) (Δ.path ha.has) _ _ := Env.cons eY H.okB (x := Z) ⟨hv₂, hZ, H.okB.start ha.has eY hv₂ hZ (by
+      rw [Hom.base, endEnv_at, endEnv_wit_at, ← Hom.base, E, E₀]
+      change Fits B Δ _ _ ((jOver _ a z).subst (inst₂ a (.refl a))) x₀
+      rw [jOver_inst₂]; exact h₀)⟩
+  have K := TmOk.moves H.okh H.th ha.has hp eZ
+  rw [Hom.base, endEnv₂_at, endEnv₂_at, endEnv₂_wit_at, endEnv₂_wit_at, ← Hom.base, E₀, E₁, E,
+    mY.right_unique M, jOver_inst₂, jOver_inst₂] at K
+  have e₁ : h.subst (cons (jOver (B.subst (lift σ)).wk a z)
+      (cons (.var 1) (thenSub σ (Hom.back ha.has).sub))) =
+      Tm.onFst (B.subst (lift σ)) (h.subst (lift (lift σ))) a z := by
+    rw [Tm.onFst, subst_thenSub, jOver_wk]
+    refine Exp.subst_congr _ ?_
+    rintro (_ | _ | i)
+    · rfl
+    · rfl
+    · change (σ i).subst _ = ((σ i).wk.wk).subst _
+      rw [wk_subst_cons, wk_subst_cons]; rfl
+  have hu := eZ.tm H.th
+  rw [H.subst_wk₂ e ha.has] at hu
+  rw [e₁] at K hu
+  have := K.map ha.has hp hu
+  rwa [Tm.onFst_inst₂, Tm.onFst_inst₂, at₂_lift, at₂_lift] at this
+
+/-- The term at a point of the pair type. -/
+theorem CompData.point (ha : Point A Δ σ w a xa) (hz : Point B Δ (cons a σ) (cons xa w) z xz) :
+    Δ.Has (h.subst (cons z (cons a σ))) (X.subst σ) ∧
+      Is (form X) (h.subst (cons z (cons a σ))) (wit h Δ (cons z (cons a σ)) (cons xz (cons xa w))) := by
+  have ea : Env (A :: Γ) Δ _ _ := Env.cons e H.okA ha
+  have ez : Env (B :: A :: Γ) Δ _ _ := Env.cons ea H.okB hz
+  have t := ez.tm H.th
+  have i := H.okh.is ez
+  rw [wk_subst_cons, wk_subst_cons] at t
+  rw [form_ren, form_ren] at i
+  exact ⟨t, i⟩
+
+/-- **Both components move**, by the beta steps. -/
+theorem CompData.moves_map₂ (ha : Point A Δ σ w a xa) (ha' : Point A Δ σ w a' xa')
+    (hz : Point B Δ (cons a σ) (cons xa w) z xz) (hz' : Point B Δ (cons a' σ) (cons xa' w) z' xz')
+    (hp : Δ.Has p (.id (A.subst σ) a a')) (M : Moves Δ (.var 1) a a' p xa xa')
+    (M₀ : Moves Δ (.var 1) (Tm.transport (B.subst (lift σ)) a a (.refl a) z) z
+      (.jBeta (B.subst (lift σ)).wk a z) x₀ xz)
+    (M₁ : Moves Δ (jOver (B.subst (lift σ)).wk a z) a a' p x₀ x₁)
+    (hq : Δ.Has q (.id ((B.subst (lift σ)).subst (inst a'))
+      (Tm.transport (B.subst (lift σ)) a a' p z) z'))
+    (M₂ : Moves Δ (.var 1) (Tm.transport (B.subst (lift σ)) a a' p z) z' q x₁ xz') :
+    Moves Δ (.var 1) (h.subst (cons z (cons a σ))) (h.subst (cons z' (cons a' σ)))
+      (Tm.map₂ (X.subst σ) (B.subst (lift σ)) (h.subst (lift (lift σ))) a a' p z z' q)
+      (wit h Δ (cons z (cons a σ)) (cons xz (cons xa w)))
+      (wit h Δ (cons z' (cons a' σ)) (cons xz' (cons xa' w))) := by
+  have hB := e.under H.tA H.tB
+  have ea : Env (A :: Γ) Δ _ _ := Env.cons e H.okA ha
+  have ea' : Env (A :: Γ) Δ _ _ := Env.cons e H.okA ha'
+  have tz := hz.has
+  rw [← lift_inst] at tz
+  have hj : Δ.Has (.jBeta (B.subst (lift σ)).wk a z) (.id ((B.subst (lift σ)).subst (inst a))
+      (Tm.transport (B.subst (lift σ)) a a (.refl a) z) z) := by
+    have := Derivable.jBeta ha.has.regular.2 ha.has (hB.wk_ty (Δ.path ha.has).ok) (d := z)
+      (by rwa [Exp.wk_inst₂])
+    rwa [Exp.wk_inst₂] at this
+  rw [lift_inst] at hj hq
+  have h₀ := (M₀.fits_iff' H.okB ea hj).2 hz.fits
+  have t₀ := hj.regular.2.id_inv.2.1
+  have i₀ := M₀.is_left t₀ (by rw [form_subst]; exact hz.is)
+  have h₁ := (M₂.fits_iff' H.okB ea' hq).2 hz'.fits
+  have t₁ := hq.regular.2.id_inv.2.1
+  have i₁ := M₂.is_left t₁ (by rw [form_subst]; exact hz'.is)
+  rw [form_subst] at i₀ i₁
+  have m₁ := H.moves_onSnd e ha ⟨t₀, i₀, h₀⟩ hj M₀
+  have m₂ := H.moves_onFst e ha tz h₀ hp M M₁
+  have m₃ := H.moves_onSnd e ha' ⟨t₁, i₁, h₁⟩ hq M₂
+  obtain ⟨u₀, j₀⟩ := H.point e ha ⟨t₀, i₀, h₀⟩
+  obtain ⟨u, j⟩ := H.point e ha hz
+  have := (m₁.symm u₀).trans u (by rwa [form_subst]) (m₂.trans u₀ (by rwa [form_subst]) m₃)
+  rwa [Tm.map₂, at₂_lift, at₂_lift, at₂_lift, at₂_lift]
 
 end Comp
+
+/-! ## The pair of the components -/
+
+/-- The witness of a pair determines those of its components. -/
+theorem witPair_inj {x' y' : W Δ} (hB : Derivable R (.ty (A :: Δ.ctx) B)) (ha : Δ.Has a A)
+    (hb : Δ.Has b (B.subst (inst a))) (hx : Is (form A) a x) (hx' : Is (form A) a x')
+    (hy : Is (form B) b y) (hy' : Is (form B) b y')
+    (E : witPair Δ B a b x y = witPair Δ B a b x' y') : x = x' ∧ y = y' := by
+  have E₁ := congrArg W.fst E
+  have E₂ := congrArg W.snd E
+  obtain ⟨y₁, y₂, H₁, H₂, H₃, _⟩ := witSnd_spec hB ha hb hy
+  obtain ⟨y₁', y₂', H₁', H₂', H₃', _⟩ := witSnd_spec hB ha hb hy'
+  constructor
+  · have m := (witFst_spec hB ha hb hx).1
+    have m' := (witFst_spec hB ha hb hx').1
+    change bwd Δ _ _ _ x = bwd Δ _ _ _ x' at E₁
+    rw [E₁] at m
+    exact m.right_unique m'
+  · change witSnd Δ B a b y = witSnd Δ B a b y' at E₂
+    rw [E₂] at H₃
+    obtain rfl := H₃.left_unique H₃'
+    obtain rfl := H₂.right_unique H₂'
+    exact H₁.right_unique H₁'
 
 end ComputationalPaths.DependentPath
