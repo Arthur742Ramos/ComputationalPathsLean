@@ -34,7 +34,6 @@ Sheaf cohomology itself isn't constructed here.
 - Grothendieck, "Sur quelques points d'algèbre homologique"
 -/
 
-set_option linter.unusedVariables false
 
 namespace ComputationalPaths
 namespace Path

@@ -174,6 +174,7 @@ variable {A B : Type u}
 variable {F : FundamentalGroupoidFunctor A B}
 variable {G : FundamentalGroupoidFunctor B A}
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- Adjoint equivalences induce isomorphisms on fundamental groups. -/
 noncomputable def adjointEquivalence_piOneEquiv (E : AdjointEquivalence F G) (a : A) :

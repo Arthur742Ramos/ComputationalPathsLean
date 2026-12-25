@@ -43,6 +43,7 @@ abbrev FreeGroup (n : Nat) : Type := BouquetFreeGroup n
 noncomputable def freeGroupOneCyclic : BouquetFreeGroup 1 → Prop :=
   fun x => ∃ k : Int, x = BouquetFreeGroup.genPow Fin'B.fzero k
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- `intToFreeGroupOne` agrees with `genPow` at the unique generator. -/
 noncomputable def intToFreeGroupOne_eq_genPow (k : Int) :
@@ -256,6 +257,7 @@ noncomputable def torsionFree_zero : TorsionFree 0 := by
   have hsub : Subsingleton (BouquetFreeGroup 0) := bouquetFreeGroup_zero_subsingleton
   exact Path.stepChain (hsub.elim _ _)
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- The free group on one generator has no torsion. -/
 noncomputable def torsionFree_one : TorsionFree 1 := by

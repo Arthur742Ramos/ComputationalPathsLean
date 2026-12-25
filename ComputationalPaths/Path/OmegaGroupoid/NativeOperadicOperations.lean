@@ -441,6 +441,7 @@ theorem compose_boundary {A : Type u} {n : Nat} (p q : (carrier A).Cell (n + 1))
         ((Pasting.target_vertical _ _ _).trans (Pasting.target_singleton _ q))).trans
           (standardEvaluation_singleton (NativeTower.target q)))⟩
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency.types false in
 /-- The standard operadic binary operation preserves the original
 one-dimensional trace concatenation exactly. -/
@@ -1282,6 +1283,7 @@ theorem operationIdentityArrow_identityArity {A : Type u}
     (o : (collection A).operations.Cell 1) :
     (operationIdentityArrow o).IdentityArity := operationIdentity_one_arity o
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 theorem identityArity_vertical (a : Pasting 1 GlobularSet.terminal.{u + 1})
     (h : Pasting.CutBoundary.target (.lift .bottom : Pasting.Cut 2)
@@ -1482,6 +1484,7 @@ theorem pathDiagram_shape {A : Type u} {a b : A} (p : Path a b) :
       (collection A).arity.app (n := 1) (one A 1) :=
   (Pasting.map_singleton (GlobularSet.terminalMap (carrier A)) _).trans (one_arity A 1).symm
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 theorem fourPathDiagram_shape {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
@@ -1779,7 +1782,6 @@ noncomputable def verticalArityTwo (p q : Pasting 2 GlobularSet.terminal.{u + 1}
     (h : Pasting.target p = Pasting.source q) : Pasting 2 GlobularSet.terminal :=
   (Pasting.cutOperations GlobularSet.terminal).compose (.lift .bottom) p q h
 
-set_option backward.isDefEq.respectTransparency false in
 theorem verticalArityTwo_rightUnit (p : Pasting 2 GlobularSet.terminal.{u + 1}) h :
     verticalArityTwo p (Pasting.identity (Pasting.target p)) h = p := by
   let C := Pasting.CutModel.free GlobularSet.terminal
@@ -1789,7 +1791,6 @@ theorem verticalArityTwo_rightUnit (p : Pasting 2 GlobularSet.terminal.{u + 1}) 
     (heq_of_eq (identity_one_cutUnit (Pasting.target p))) h h')).trans
     (Pasting.cutOperations_rightUnital GlobularSet.terminal c p)
 
-set_option backward.isDefEq.respectTransparency false in
 theorem verticalArityTwo_leftUnit (p : Pasting 2 GlobularSet.terminal.{u + 1}) h :
     verticalArityTwo (Pasting.identity (Pasting.source p)) p h = p := by
   let C := Pasting.CutModel.free GlobularSet.terminal
@@ -1961,6 +1962,7 @@ theorem shape_two_compose {A : Type u} (p q : Pasting 2 (carrier A)) h :
       ((GlobularCollection.shape (carrier A)).app (n := 2) q) :=
   (Pasting.mapGlobular_preserves (GlobularSet.terminalMap (carrier A))).compose .bottom p q h _
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 theorem rewritePairDiagram_shape {A : Type u} {a b c : A}
     {p p' : Path a b} {q q' : Path b c} (h : RwEq p p') (k : RwEq q q') :

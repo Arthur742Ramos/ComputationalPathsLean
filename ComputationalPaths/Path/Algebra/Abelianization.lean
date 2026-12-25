@@ -752,6 +752,7 @@ theorem bouquetFreeGroup_combine {n : Nat} (l₁ l₂ : BouquetLetter n)
     Quot.mk (BouquetRel n) (BouquetWord.cons ⟨l₁.gen, l₁.power + l₂.power, hne⟩ rest) :=
   Quot.sound (BouquetRel.combine l₁ l₂ hgen hne rest)
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- The product of genWordAb for same generator adds exponents (via Fin'B).
     This is the key combining lemma: gᵢ^k · gᵢ^m = gᵢ^(k+m) in FreeGroupAb. -/
@@ -982,6 +983,7 @@ This is justified because:
 The proof proceeds by induction with the mul_genWordAb_buildWordRec lemma.
 -/
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- **Theorem (Decode-Encode Direction)**: Words with same exponents are equal in FreeGroupAb.
 

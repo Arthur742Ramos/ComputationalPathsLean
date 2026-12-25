@@ -146,6 +146,7 @@ noncomputable def pointwiseLeftKanMap (F : PathCategoryFunctor A B)
     pointwiseLeftKanObj F G b → pointwiseLeftKanObj F G b'
   | ⟨a, ⟨p, x⟩⟩ => ⟨a, ⟨Path.trans p q, x⟩⟩
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- Pointwise left Kan extension as a path functor. -/
 noncomputable def pointwiseLeftKan (F : PathCategoryFunctor A B)

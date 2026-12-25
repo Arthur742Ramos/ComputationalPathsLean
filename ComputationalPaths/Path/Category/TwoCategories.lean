@@ -2005,6 +2005,7 @@ noncomputable def twoCellMatesTransposition {C : StrictTwoCategory} {a b : C.Obj
     twoCellAsPath g f :=
   Path.symm α
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 @[simp] theorem twoCellMatesTransposition_involutive {C : StrictTwoCategory}
     {a b : C.Obj} {f g : C.Hom a b} (α : twoCellAsPath f g) :

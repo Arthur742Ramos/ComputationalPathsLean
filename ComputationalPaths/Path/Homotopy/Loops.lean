@@ -24,7 +24,6 @@ the same endpoints (`rweqAny`).  So this group has one element for every type (`
 Nontrivial fundamental groups come from presentations: see `PresentedFundamentalGroup.lean`.
 -/
 
-set_option maxHeartbeats 1000000
 
 namespace ComputationalPaths
 namespace Path

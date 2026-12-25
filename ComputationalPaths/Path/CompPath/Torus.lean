@@ -41,7 +41,6 @@ There the torus has two generators and the relator `a ⬝ b ~ b ⬝ a`, and
 - HoTT Book, Chapter 6
 -/
 
-set_option linter.unusedSimpArgs false
 
 namespace ComputationalPaths
 namespace Path
@@ -118,7 +117,7 @@ This is immediate because `toEq` is proof-irrelevant. -/
 theorem torusLoopsCommute_toEq :
     (Path.trans torusLoop1 torusLoop2).toEq =
     (Path.trans torusLoop2 torusLoop1).toEq := by
-  simp [PathRwQuot.toEq_mk]
+  simp
 
 /-- Product of two loops on the torus, composed in either order, have the
 same underlying equality witness. -/
@@ -135,14 +134,14 @@ the quotient group. -/
 theorem torusPiOne_abelian_toEq
     (p q : Path (A := Torus.{u}) torusBase torusBase) :
     (Path.trans p q).toEq = (Path.trans q p).toEq := by
-  simp [Path.trans]
+  simp
 
 /-- Two loops in the torus yield the same equality witness regardless of
     composition order. -/
 theorem torusLoopSpace_comm
     (p q : LoopSpace Torus.{u} torusBase) :
     (LoopSpace.comp p q).toEq = (LoopSpace.comp q p).toEq := by
-  simp [LoopSpace.comp]
+  simp
 
 /-! ## Iterated Loops -/
 
@@ -394,13 +393,13 @@ theorem torusLoop2_cancel_quot :
 theorem torusLoop1_cancel_toEq :
     (Path.trans (A := Torus.{u}) torusLoop1 (Path.symm torusLoop1)).toEq =
     (rfl : torusBase = torusBase) := by
-  simp [PathRwQuot.toEq_mk]
+  simp
 
 /-- Cancellation: `torusLoop2 ⬝ torusLoop2⁻¹` has trivial `toEq`. -/
 theorem torusLoop2_cancel_toEq :
     (Path.trans (A := Torus.{u}) torusLoop2 (Path.symm torusLoop2)).toEq =
     (rfl : torusBase = torusBase) := by
-  simp [PathRwQuot.toEq_mk]
+  simp
 
 /-! ## Congruence on the Torus -/
 

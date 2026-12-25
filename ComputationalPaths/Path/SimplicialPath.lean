@@ -682,11 +682,10 @@ theorem indiscrete_is_0_coskeletal (P : Type u) : IsCoskeletal (indiscrete P) 0 
 
 /-! ## The type of all simplices -/
 
-set_option linter.unusedVariables false in
 /-- The type of all simplices, of every dimension: the disjoint union of the `X n`.  This
 is not the geometric realization, which glues a topological simplex for each element of
 `X n` along the faces and degeneracies. -/
-def AllSimplices {X : Nat → Type u} (S : SimplicialPath X) : Type u :=
+def AllSimplices {X : Nat → Type u} (_S : SimplicialPath X) : Type u :=
   (n : Nat) × X n
 
 /-- Inclusion of n-simplices into the type of all simplices. -/

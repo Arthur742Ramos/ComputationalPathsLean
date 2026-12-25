@@ -21,7 +21,6 @@ a computation from generators and the groupoid laws, use
 `CirclePresented.OneGenerator.piOneEquivInt` in `CirclePresented.lean`.
 -/
 
-set_option maxHeartbeats 1000000
 
 namespace ComputationalPaths
 namespace Path

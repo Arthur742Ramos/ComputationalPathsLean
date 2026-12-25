@@ -467,6 +467,7 @@ end Examples
 
 /-! ## Localization data -/
 
+-- The universes belong to different fields and are meant to be independent.
 set_option linter.checkUnivs false in
 /-- A category, with no further structure. -/
 structure BareCategory where

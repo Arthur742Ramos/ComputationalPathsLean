@@ -28,7 +28,6 @@ contractible, while the synthetic winding quotient is not.
 - Group laws derived from path-level witnesses, not integer arithmetic
 -/
 
-set_option maxHeartbeats 4000000
 
 namespace ComputationalPaths
 namespace Path

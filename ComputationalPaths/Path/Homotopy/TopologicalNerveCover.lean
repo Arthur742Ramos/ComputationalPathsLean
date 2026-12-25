@@ -25,7 +25,6 @@ open CategoryTheory.Limits
 
 -- `SSet.stdSimplex` and `SimplexCategory.toTop` are used as plain functors here;
 -- see `TopologicalNerveContractible`.
-set_option backward.isDefEq.respectTransparency false
 
 namespace ComputationalPaths
 namespace Path
@@ -103,6 +102,8 @@ theorem map_realizeSimplex
       Equiv.apply_symm_apply]
   rw [Category.assoc, ← SSet.toTop.map_comp, hmap]
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem nerveCoverMap_vertex
     (x : C) (e : NerveCover x) :
     nerveCoverMap x (nerveVertex e) =
@@ -177,6 +178,8 @@ noncomputable def nerveCoverLiftChain (x : K)
         change s.map (f ≫ g) = s.map f ≫ s.map g
         simp }
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem nerveCoverLiftChain_forget (x : K)
     {n : ℕ} (s : ComposableArrows K n)
     (i : Fin (n + 1)) (e : Under x)
@@ -202,6 +205,8 @@ theorem nerveCoverLiftChain_vertex (x : K)
   congr
   simp [Category.assoc]
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- The lifted chain is uniquely determined by its projection and any one of
 its vertices. -/
 theorem nerveCoverLiftChain_unique (x : K)
@@ -416,6 +421,8 @@ noncomputable def liftSimplexAtCoreFace (x : K)
     (h.face.toOrderHom (coreFaceIndex h)) e.1
     (e.2.trans (coreFace_vertex_eq h).symm)
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem nerveCover_project_map
     (x : K) {m n : ℕ}
     (f : ⦋m⦌ ⟶ ⦋n⦌)
@@ -464,6 +471,8 @@ theorem liftCoreSimplex_vertex (x : K)
     (liftCoreSimplex x c e).obj 0 = e.1 :=
   nerveCoverLiftChain_vertex x c 0 e.1 e.2
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- A lift of a nondegenerate simplex is nondegenerate. -/
 theorem liftCoreSimplex_nonDegenerate (x : K)
     {k : ℕ} (c : (CategoryTheory.nerve K) _⦋k⦌)
@@ -490,6 +499,8 @@ theorem liftCoreSimplex_nonDegenerate (x : K)
       rw [hs]
     _ = c := liftCoreSimplex_forget x c e
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- A base core face and a core-fiber element determine a core face in the
 corresponding lifted simplex. -/
 noncomputable def liftCoreFace (x : K)
@@ -581,6 +592,8 @@ noncomputable def liftCoreFace (x : K)
         rhs hrproj hrvertex
     exact hl.trans hr.symm
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- Project a core face whose core is a chosen lift of `c`. -/
 noncomputable def projectLiftedCoreFace (x : K)
     {k n : ℕ} {c : (CategoryTheory.nerve K) _⦋k⦌}
@@ -677,6 +690,8 @@ theorem pairwiseDisjoint_nerveCoreSheet (x : K)
   intro e₁ _ e₂ _ hne
   exact disjoint_nerveCoreSheet x c hc hne
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- Every lifted sheet maps into its base realization star. -/
 theorem nerveCoreSheet_mapsTo (x : K)
     {k : ℕ} (c : (CategoryTheory.nerve K) _⦋k⦌)
@@ -706,6 +721,8 @@ theorem nerveCoreSheet_mapsTo (x : K)
       obtain ⟨H, hH⟩ := hz
       exact ⟨projectLiftedCoreFace x e H, hH⟩
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- Over one fixed simplex coordinate, a sheet contains at most one lift. -/
 theorem eq_of_mem_nerveCoreSheet_simplex (x : K)
     {k n : ℕ} (c : (CategoryTheory.nerve K) _⦋k⦌)
@@ -810,6 +827,8 @@ theorem eq_of_mem_nerveCoreSheet_simplexObj (x : K)
       exact eq_of_mem_nerveCoreSheet_simplex
         x c hc e s₁ s₂ hproject p.down h₁ h₂
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- Each lifted sheet maps onto the entire base star. -/
 theorem nerveCoreSheet_surjOn (x : K)
     {k : ℕ} (c : (CategoryTheory.nerve K) _⦋k⦌)
@@ -1053,6 +1072,8 @@ theorem transport
 
 end NerveCoreSheetRepresentative
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- The realized covering projection is injective on each descended sheet. -/
 theorem nerveCoreSheet_injOn (x : K)
     {k : ℕ} (c : (CategoryTheory.nerve K) _⦋k⦌)
@@ -1341,6 +1362,8 @@ noncomputable def nerveCoreSheetHomeomorph (x : K)
     (continuous_nerveCoreSheetMap x c hc e)
     (isOpenMap_nerveCoreSheetMap x c hc e)
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- The inverse image of a descended base star is exactly the union of its
 lifted descended sheets. -/
 theorem preimage_realizationStar_eq_iUnion_nerveCoreSheet (x : K)
@@ -1623,6 +1646,8 @@ noncomputable def coreFaceSheetHomeomorph (x : K)
     CoreFaceOpen (liftCoreFace x h e) ≃ₜ CoreFaceOpen h :=
   Homeomorph.refl _
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem nerveCoverMap_liftSimplexAtCoreFace (x : K)
     {k n : ℕ} {c : (CategoryTheory.nerve K) _⦋k⦌}
     {t : (CategoryTheory.nerve K) _⦋n⦌}

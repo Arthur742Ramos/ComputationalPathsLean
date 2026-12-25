@@ -526,8 +526,6 @@ variable {C}
 
 end Context
 
-set_option linter.unnecessarySimpa false
-
 namespace DepContext
 
 variable {A : Type u} {B : A → Type u}
@@ -564,8 +562,6 @@ variable {C}
       (DepContext.map_refl (A := A) (B := B) (C := C) (a := a)))
 
 end DepContext
-
-set_option linter.unnecessarySimpa false
 
 namespace BiContext
 
@@ -708,11 +704,7 @@ variable {K}
   apply (fun h => Quot.sound (rweqProp_of_rweq h))
   exact rweq_of_eq
     (by
-      simpa [BiContext.mapLeft, BiContext.fixRight]
-        using Context.map_ofEq
-          (A := A) (B := C)
-          (C := BiContext.fixRight (A := A) (B := B) (C := C) K b)
-          (a := a₁) (b := a₂) (h := h))
+      simp [BiContext.mapLeft])
 
 @[simp] theorem mapRightQuot_ofEq {b₁ b₂ : B} (a : A) (h : b₁ = b₂) :
     mapRightQuot (A := A) (B := B) (C := C) (K := K) a
@@ -726,11 +718,7 @@ variable {K}
   apply (fun h => Quot.sound (rweqProp_of_rweq h))
   exact rweq_of_eq
     (by
-      simpa [BiContext.mapRight, BiContext.fixLeft]
-        using Context.map_ofEq
-          (A := B) (B := C)
-          (C := BiContext.fixLeft (A := A) (B := B) (C := C) K a)
-          (a := b₁) (b := b₂) (h := h))
+      simp [BiContext.mapRight])
 
 @[simp] theorem mapLeftQuot_cmpA {a₁ a₂ a₃ : A} (b : B)
     (x : PathRwQuot A a₁ a₂) (y : PathRwQuot A a₂ a₃) :
