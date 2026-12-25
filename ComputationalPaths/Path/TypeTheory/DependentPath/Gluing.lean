@@ -32,45 +32,6 @@ universe u
 
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
 
-/-! ## Path induction along the path variable -/
-
-/-- Path induction with an open end and path. -/
-def jOver (C : Ty S) (a d : Tm S) : Tm S := .J C.wkOver a.wk.wk d.wk.wk (.var 1) (.var 0)
-
-theorem jOver_inst₂ (C : Ty S) (a d b p : Tm S) :
-    (jOver C a d).subst (inst₂ b p) = .J C a d b p := by
-  simp only [jOver, Exp.subst, wkOver_lift_inst₂, Exp.wk_wk_inst₂]; rfl
-
-theorem wkOver_subst {k : Kind} (u : Exp S k) (σ : Nat → Tm S) :
-    u.wkOver.subst (lift (lift (lift (lift σ)))) = (u.subst (lift (lift σ))).wkOver := by
-  rw [Exp.wkOver, Exp.wkOver, Exp.ren_ren, Exp.ren_ren, Exp.subst_ren, Exp.ren_subst]
-  refine Exp.subst_congr _ ?_
-  rintro (_ | _ | i)
-  · rfl
-  · rfl
-  · simp only [liftRen_succ, lift_succ, Exp.wk, Exp.ren_ren]
-
-theorem jOver_subst (C : Ty S) (a d : Tm S) (σ : Nat → Tm S) :
-    (jOver C a d).subst (lift (lift σ)) =
-      jOver (C.subst (lift (lift σ))) (a.subst σ) (d.subst σ) := by
-  simp only [jOver, Exp.subst, wkOver_subst, wk_subst_lift]; rfl
-
-theorem Derivable.jOver {Γ : Ctx S} {A C : Ty S} {a d : Tm S} (ha : Derivable R (tm Γ a A))
-    (hC : Derivable R (ty (DependentPath.pathCtx Γ A a) C))
-    (hd : Derivable R (tm Γ d (C.subst (inst₂ a (.refl a))))) :
-    Derivable R (tm (DependentPath.pathCtx Γ A a) (jOver C a d) C) := by
-  obtain ⟨hΓ, hA⟩ := ha.regular
-  have hc := Derivable.pathCtx hΓ hA ha
-  have h₁ := pathCtx_ren hA.renStable ha.renStable (hΓ.cons hA) (RenOk.wk Γ A)
-  have h₂ := pathCtx_ren (hA.wk_ty (.cons hΓ hA)).renStable (ha.wk_tm (.cons hΓ hA)).renStable
-    hc (RenOk.wk _ _)
-  have hC' := (hC.renStable _ _ h₁.1 h₁.2).renStable _ _ h₂.1 h₂.2
-  have := Derivable.J (.wk₂_ty hΓ hA ha hA) (.wk₂_tm hΓ hA ha ha) (.endVar hΓ hA ha)
-    (.pathVar hΓ hA ha) hC' (d := d.wk.wk) (by
-      rw [show (Exp.refl a.wk.wk) = (Exp.refl a).wk.wk from rfl, wkOver_inst₂]
-      exact .wk₂_tm hΓ hA ha hd)
-  rwa [wkOver_end] at this
-
 /-! ## Witnesses of open terms -/
 
 /-- Witnesses of `J C a d b p` from those of `d`: back along `jBeta`, then along `p`. -/
@@ -140,10 +101,6 @@ theorem Fits.good {k : Kind} {A : Exp S k} {σ : Nat → Tm S} {w : Nat → W S}
   | id => exact h.1
   | fam => exact h.1
   | _ => exact h
-
-theorem cons_subst (a : Tm S) (σ τ : Nat → Tm S) :
-    (fun i => (cons a σ i).subst τ) = cons (a.subst τ) fun i => (σ i).subst τ := by
-  funext i; cases i <;> rfl
 
 private theorem fits_tm (a : Tm S) {σ : Nat → Tm S} {w : Nat → W S} {t : Tm S} {x : W S} :
     Fits R a σ w t x ↔ x = .star := by cases a <;> exact Iff.rfl

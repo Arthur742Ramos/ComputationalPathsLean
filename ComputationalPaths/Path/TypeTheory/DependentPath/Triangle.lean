@@ -49,6 +49,10 @@ theorem wk_subst_cons {k : Kind} (t : Exp S k) (a : Tm S) (σ : Nat → Tm S) :
     t.wk.subst (cons a σ) = t.subst σ := by
   rw [Exp.wk, Exp.subst_ren]; rfl
 
+theorem cons_subst (a : Tm S) (σ τ : Nat → Tm S) :
+    (fun i => (cons a σ i).subst τ) = cons (a.subst τ) fun i => (σ i).subst τ := by
+  funext i; cases i <;> rfl
+
 theorem subst_shift₂ {k : Kind} (t : Exp S k) : t.subst (fun i => .var (i + 2)) = t.wk.wk := by
   rw [Exp.wk, Exp.wk, Exp.ren_ren, Exp.ren_eq_subst]
 
