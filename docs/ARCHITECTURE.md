@@ -158,8 +158,16 @@ vertices with a path from the point to them, and an arrow between two data is a 
 path between paths, up to derivations. These arrows detect whether a closed path between two base
 paths comes from a derivation (`World.Data.ofPath_eq_iff`). Path induction holds for data:
 restriction to the start of a path is an equivalence of groupoids
-(`World.Data.res_base_isEquivalence`). What is missing is that every term of the calculus
-respects data.
+(`World.Data.res_base_isEquivalence`).
+
+The second step gives values to the terms of every type without functions and universe
+(`Codes.lean`). The value of a point of the base is a family of data of it, one for each of
+several corners, with compatible arrows between them (`Dots.lean`). The value of a pair is a pair
+of values. The value of a path is a value of its end with twice as many corners. Types have codes,
+which remember the values of the terms in them. For every code, values that agree on a common part
+glue, a value on one side extends to both sides, and a value lifts along a path in exactly one way
+(`CodeLemmas.lean`: `Code.Good.glue`, `Code.Good.ext`, `Code.Good.lift`,
+`Code.Good.lift_unique`). What is missing is that every term of the calculus has a value.
 
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport

@@ -48,6 +48,9 @@ it are in [`ERRATA.md`](ERRATA.md).
   paths with a path between paths, up to derivations (`DependentPath.World.Data`). They detect
   whether a path between paths comes from a derivation (`World.Data.ofPath_eq_iff`), and
   restriction to the start of a path is an equivalence (`World.Data.res_base_isEquivalence`).
+- The types without functions and universe have values over all contexts, which extend these data to
+  pairs and to paths of every dimension (`DependentPath.Value`, `DependentPath.Code`). Values lift
+  along a path in exactly one way (`Code.Good.lift`, `Code.Good.lift_unique`).
 - The points of a family need not form a set in that calculus. Over the disc, whose closed loops
   are all trivial, a family with one given point has a different loop at it for each integer
   (`disc_family_loops`).
