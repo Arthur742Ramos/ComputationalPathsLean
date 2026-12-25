@@ -10,9 +10,9 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Worlds
 
 A *witness* of a point `u` of the base in a world `Δ` is a vertex `v` with a path from `u` to
 `v` in `Δ`.  Two witnesses count as the same if a base path accounts for the difference.  A
-witness of a pair is a pair of witnesses.  **A witness of a function `f` in `Δ` turns a
-witness of `a`, in any world over `Δ`, into a witness of `f a`**, and it commutes with maps of
-worlds.  Identity types and families carry no data.
+witness of a pair is a pair of witnesses.  **A witness of a function `f` in `Δ` turns
+witnesses of `a`, in any world over `Δ`, into witnesses of `f a`**, and it commutes with maps
+of worlds.  Identity types and families carry no data.
 
 * `Form`, `form`: the form of a type, with its base types, pairs and functions.
 * `Val s Δ`: the raw data of a witness, and `res θ`: its restriction along a map of worlds.
@@ -65,15 +65,8 @@ vertices with paths, in every world over `Δ`. -/
 def Val : Form → World S R → Type u
   | .leaf, Δ => ∀ Δ', Hom Δ' Δ → G.Vertex → Tm S → Prop
   | .pair s t, Δ => Val s Δ × Val t Δ
-  | .fn s t, Δ => ∀ Δ', Hom Δ' Δ → Tm S → Val s Δ' → Val t Δ'
+  | .fn s t, Δ => ∀ Δ', Hom Δ' Δ → Tm S → Val s Δ' → Val t Δ' → Prop
   | .none, _ => PUnit
-
-/-- The data at terms where a witness says nothing. -/
-def Val.dflt : (s : Form) → (Δ : World S R) → Val s Δ
-  | .leaf, _ => fun _ _ _ _ => False
-  | .pair s t, Δ => (dflt s Δ, dflt t Δ)
-  | .fn _ t, _ => fun Δ' _ _ _ => dflt t Δ'
-  | .none, _ => ⟨⟩
 
 /-- Restriction along a map of worlds. -/
 def res : {s : Form} → {Δ Δ' : World S R} → Hom Δ' Δ → Val s Δ → Val s Δ'
@@ -110,16 +103,23 @@ theorem res_cls (θ : Hom Δ₁ Δ) (u : Tm S) (v : G.Vertex) (p : Tm S) :
   funext Δ' ρ v' p'
   simp only [res, cls, Hom.subst_comp]
 
-/-- `x` is a witness of `u` in the world `Δ`. -/
+/-- `x` is a witness of `u` in the world `Δ`.  A witness `φ` of a function `f` is a relation
+between arguments and values: `φ ρ a x y` says that `φ` sends the witness `x` of `a` to the
+witness `y` of `f a`.  It is a partial function, it commutes with maps of worlds, and if it
+has a value at the start of a path then it has a value along the path. -/
 def Good : (s : Form) → {Δ : World S R} → Tm S → Val s Δ → Prop
   | .leaf, Δ, u, c => ∃ v p, Δ.Has p (.id .base u (.vertex v)) ∧ c = cls Δ u v p
   | .pair s t, _, u, x => Good s (.fst u) x.1 ∧ Good t (.snd u) x.2
   | .fn s t, Δ, f, φ =>
-      (∀ Δ' (ρ : Hom Δ' Δ) a x, (∃ T, Δ'.Has (.app (f.subst ρ.sub) a) T) → Good s a x →
-        Good t (.app (f.subst ρ.sub) a) (φ Δ' ρ a x) ∧ ∀ Δ'' (θ : Hom Δ'' Δ'),
-          φ Δ'' (ρ.comp θ) (a.subst θ.sub) (res θ x) = res θ (φ Δ' ρ a x)) ∧
-      ∀ Δ' (ρ : Hom Δ' Δ) a x, ¬ ((∃ T, Δ'.Has (.app (f.subst ρ.sub) a) T) ∧ Good s a x) →
-        φ Δ' ρ a x = .dflt t Δ'
+      (∀ Δ' (ρ : Hom Δ' Δ) a x y, φ Δ' ρ a x y →
+        ((∃ T, Δ'.Has (.app (f.subst ρ.sub) a) T) ∧ Good s a x ∧
+          Good t (.app (f.subst ρ.sub) a) y) ∧
+        ∀ Δ'' (θ : Hom Δ'' Δ'), φ Δ'' (ρ.comp θ) (a.subst θ.sub) (res θ x) (res θ y)) ∧
+      (∀ Δ' (ρ : Hom Δ' Δ) a x y y', φ Δ' ρ a x y → φ Δ' ρ a x y' → y = y') ∧
+      ∀ Δ' A c (h : Δ'.Has c A) (ρ : Hom (Δ'.path h) Δ) a x y,
+        (∃ T, (Δ'.path h).Has (.app (f.subst ρ.sub) a) T) → Good s a x →
+        φ Δ' (ρ.comp (Hom.base h)) (a.subst (Hom.base h).sub) (res (Hom.base h) x) y →
+          ∃ y', φ (Δ'.path h) ρ a x y'
   | .none, _, _, _ => True
 
 theorem Good.res : ∀ {s : Form} {Δ Δ₁ : World S R} {u : Tm S} {x : Val s Δ}, Good s u x →
@@ -127,13 +127,16 @@ theorem Good.res : ∀ {s : Form} {Δ Δ₁ : World S R} {u : Tm S} {x : Val s �
   | .leaf, _, _, _, _, ⟨v, p, hp, e⟩, θ => ⟨v, _, hp.sub θ, e ▸ res_cls θ _ v p⟩
   | .pair _ _, _, _, _, _, h, θ => ⟨h.1.res θ, h.2.res θ⟩
   | .fn _ _, _, _, _, _, h, θ => by
-      refine ⟨fun Δ' ρ a x ha hx => ?_, fun Δ' ρ a x hx => ?_⟩
-      · rw [← Hom.subst_comp] at ha ⊢
-        refine ⟨(h.1 Δ' (θ.comp ρ) a x ha hx).1, fun Δ'' τ => ?_⟩
-        have := (h.1 Δ' (θ.comp ρ) a x ha hx).2 Δ'' τ
+      refine ⟨fun Δ' ρ a x y H => ?_, fun Δ' ρ => h.2.1 Δ' (θ.comp ρ),
+        fun Δ' A c h' ρ a x y ha hx H => ?_⟩
+      · have := h.1 Δ' (θ.comp ρ) a x y H
+        rw [Hom.subst_comp] at this
+        refine ⟨this.1, fun Δ'' τ => ?_⟩
+        have := this.2 Δ'' τ
         rwa [Hom.assoc] at this
-      · rw [← Hom.subst_comp] at hx
-        exact h.2 Δ' (θ.comp ρ) a x hx
+      · rw [← Hom.subst_comp] at ha
+        refine h.2.2 Δ' A c h' (θ.comp ρ) a x y ha hx ?_
+        rw [Hom.assoc]; exact H
   | .none, _, _, _, _, _, _ => trivial
 
 /-- The witnesses that come from two paths are the same if a base path accounts for the

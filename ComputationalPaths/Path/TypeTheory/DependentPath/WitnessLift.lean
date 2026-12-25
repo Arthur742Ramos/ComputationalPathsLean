@@ -14,16 +14,19 @@ the functions (`Lifts.fn`).
 
 A witness `φ` of a function over `Δ` has to give values in every world over `Δ.path a`.  Such
 a world names an end `b` with a path from `a`, and an argument `c` at this end.  Four steps
-lead from there to a value of `φ` (`Steps`):
+lead from there to a value of `φ`:
 
 1. `c` is the end of a path `k` from a transport `ĉ[b, p]`, so its witness comes from a
    witness at the start of `k`;
-2. `ĉ[b, p]` is `ĉ` at the end of a path, so its witness comes from a witness of `ĉ`;
-3. `ĉ` at `(a, refl a)` is over `Δ`, so `φ` gives a value there, which has one lift to `ĉ`;
-4. the value at `(b, p)` has one lift along `k`, and the end of `k` is the point `c`.
+2. `ĉ[b, p]` is `ĉ` at the end of a path, so its witness comes from a witness of `ĉ`, which
+   at `(a, refl a)` is over `Δ` (`Back`);
+3. the value of `φ` there has one lift to `ĉ`;
+4. the value at `(b, p)` has one lift along `k`, and the end of `k` is the point `c`
+   (`Forth`).
 
 The transport and the path `k` come from one universal case (`exists_universal_filler`), so
-the steps commute strictly with maps of worlds (`Steps.res`).
+the steps commute strictly with maps of worlds.  `points_ind` is the matching induction: a
+property of points that moves along paths holds everywhere if it holds over `Δ`.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -174,22 +177,34 @@ theorem filler_ok {z : Tm S} (hX : Derivable R (ty (Δ.path h).ctx X))
   funext i
   rcases i with _ | _ | i <;> rfl
 
-/-- `y` is the value at `(ρ, c, x)` that the function `φ` over `Δ` gives: `(ρ, c, x)` moves
-along `k` to a transport, and from there back along the path of `ρ` to a point over `Δ`. -/
-def Steps (h : Δ.Has a A) (f : Tm S) (X : Ty S) (z k : Tm S) (φ : Val (.fn s t) Δ)
-    (ρ : Hom Δ' (Δ.path h)) (c : Tm S) (x : Val s Δ') (y : Val t Δ') : Prop :=
+/-- The filler at the start, a term over `Δ`. -/
+abbrev startArg (X : Ty S) (a z : Tm S) (ρ : Nat → Tm S) : Tm S :=
+  .J (X.subst (lift (lift fun i => ρ (i + 2)))) (a.subst fun i => ρ (i + 2)) z
+    (a.subst fun i => ρ (i + 2)) (.refl (a.subst fun i => ρ (i + 2)))
+
+/-- **The argument goes back.**  The witness `x` of `c` moves along `k` to a witness of a
+transport, and from there back along the path of `ρ` to a witness `x₃` over `Δ`. -/
+def Back (h : Δ.Has a A) (X : Ty S) (z k : Tm S) (ρ : Hom Δ' (Δ.path h)) (c : Tm S)
+    (x x₃ : Val s Δ') : Prop :=
   ∃ (h₁ : Δ'.Has (alongSub X a (z.subst (cons c ρ.sub)) ρ.sub) (X.subst ρ.sub))
     (hk : Δ'.Has (k.subst (cons c ρ.sub)) (.id (X.subst ρ.sub)
       (alongSub X a (z.subst (cons c ρ.sub)) ρ.sub) c))
-    (x₁ : Val s (Δ'.path h₁)) (x₂ : Val s (Δ'.path (start_ok h ρ)))
-    (y₂ : Val t (Δ'.path (start_ok h ρ))) (y₁ : Val t (Δ'.path h₁)),
+    (x₁ : Val s (Δ'.path h₁)) (x₂ : Val s (Δ'.path (start_ok h ρ))),
     (Good s (.var 1) x₁ ∧ res (Hom.at h₁ hk) x₁ = x) ∧
     (Good s (filler X a (z.subst (cons c ρ.sub)) ρ.sub) x₂ ∧
       res (Hom.at _ (along_ok h ρ)) x₂ = res (Hom.base h₁) x₁) ∧
+    res (Hom.base (start_ok h ρ)) x₂ = x₃
+
+/-- **The value goes forth.**  The witness `y₃` of the value over `Δ` moves along the path of
+`ρ`, and from there along `k` to a witness `y` of the value at `c`. -/
+def Forth (h : Δ.Has a A) (f : Tm S) (X : Ty S) (z k : Tm S) (ρ : Hom Δ' (Δ.path h)) (c : Tm S)
+    (y₃ y : Val t Δ') : Prop :=
+  ∃ (h₁ : Δ'.Has (alongSub X a (z.subst (cons c ρ.sub)) ρ.sub) (X.subst ρ.sub))
+    (hk : Δ'.Has (k.subst (cons c ρ.sub)) (.id (X.subst ρ.sub)
+      (alongSub X a (z.subst (cons c ρ.sub)) ρ.sub) c))
+    (y₂ : Val t (Δ'.path (start_ok h ρ))) (y₁ : Val t (Δ'.path h₁)),
     (Good t (.app (f.subst (square h ρ).sub) (filler X a (z.subst (cons c ρ.sub)) ρ.sub)) y₂ ∧
-      res (Hom.base (start_ok h ρ)) y₂ = φ Δ' ((Hom.back h).comp ρ)
-        ((filler X a (z.subst (cons c ρ.sub)) ρ.sub).subst (Hom.base (start_ok h ρ)).sub)
-        (res (Hom.base (start_ok h ρ)) x₂)) ∧
+      res (Hom.base (start_ok h ρ)) y₂ = y₃) ∧
     (Good t (.app (f.subst (ρ.comp (Hom.back h₁)).sub) (.var 1)) y₁ ∧
       res (Hom.base h₁) y₁ = res (Hom.at _ (along_ok h ρ)) y₂) ∧
     res (Hom.at h₁ hk) y₁ = y
@@ -205,8 +220,8 @@ def IsFiller (h : Δ.Has a A) (X : Ty S) (z k : Tm S) : Prop :=
 
 section Values
 
-variable {h : Δ.Has a A} {z k : Tm S} {φ : Val (.fn s t) Δ} {ρ : Hom Δ' (Δ.path h)}
-  {x : Val s Δ'} {y y' : Val t Δ'}
+variable {h : Δ.Has a A} {z k : Tm S} {ρ : Hom Δ' (Δ.path h)}
+  {x x' x₃ : Val s Δ'} {y y' y₃ : Val t Δ'}
 
 /-- The end of the first step has a type. -/
 theorem app_end_ok (hf : (Δ.path h).Has f (.pi X Y)) {e : Tm S} (h₁ : Δ'.Has e (X.subst ρ.sub)) :
@@ -228,168 +243,233 @@ theorem filler_at (X : Ty S) (z : Tm S) :
     (filler X a z ρ.sub).subst (Hom.at (start_ok h ρ) (along_ok h ρ)).sub = alongSub X a z ρ.sub :=
   jOver_inst₂ _ _ _ _ _
 
-variable (F : IsFiller h X z k) (hf : (Δ.path h).Has f (.pi X Y)) (Hs : Lifts S R s)
-  (Ht : Lifts S R t) (es : form X = s) (et : form Y = t)
+theorem filler_base (X : Ty S) (z : Tm S) :
+    (filler X a z ρ.sub).subst (Hom.base (start_ok h ρ)).sub = startArg X a z ρ.sub :=
+  jOver_inst₂ _ _ _ _ _
 
-include F hf Hs Ht es et
+/-- The application at the start. -/
+theorem app_start (f : Tm S) (X : Ty S) (z : Tm S) :
+    (Exp.app (f.subst (square h ρ).sub) (filler X a z ρ.sub)).subst (Hom.base (start_ok h ρ)).sub =
+      .app ((f.subst (Hom.base h).sub).subst ((Hom.back h).comp ρ).sub)
+        (startArg X a z ρ.sub) := by
+  rw [Exp.subst, filler_base, ← Hom.subst_comp, ← Hom.subst_comp, square_base]
 
-theorem Steps.unique (hc : Δ'.Has c (X.subst ρ.sub)) (H : Steps h f X z k φ ρ c x y)
-    (H' : Steps h f X z k φ ρ c x y') : y = y' := by
-  obtain ⟨h₁, hk, x₁, x₂, y₂, y₁, a₁, a₂, b₂, b₁, rfl⟩ := H
-  obtain ⟨_, _, x₁', x₂', y₂', y₁', a₁', a₂', b₂', b₁', rfl⟩ := H'
-  have hz := (F ρ hc).1
+section Argument
+
+variable (F : IsFiller h X z k) (hX : Derivable R (ty (Δ.path h).ctx X)) (Hs : Lifts S R s)
+  (es : form X = s)
+
+include F hX Hs es
+
+theorem Back.unique (hc : Δ'.Has c (X.subst ρ.sub)) {x₃' : Val s Δ'}
+    (H : Back h X z k ρ c x x₃) (H' : Back h X z k ρ c x x₃') : x₃ = x₃' := by
+  obtain ⟨h₁, hk, x₁, x₂, a₁, a₂, rfl⟩ := H
+  obtain ⟨_, _, x₁', x₂', a₁', a₂', rfl⟩ := H'
   obtain rfl : x₁ = x₁' := Hs.at_inj h₁ (Hom.end_ok h₁) (by simpa only [form_ren, form_subst]) hk
     a₁.1 a₁'.1 (a₁.2.trans a₁'.2.symm)
-  obtain rfl : x₂ = x₂' := Hs.at_inj _ (filler_ok hf.regular.2.pi_inv.2.1 hz)
+  obtain rfl : x₂ = x₂' := Hs.at_inj _ (filler_ok hX (F ρ hc).1)
     ((form_subst _ _).trans es) (along_ok h ρ) a₂.1 a₂'.1 (a₂.2.trans a₂'.2.symm)
-  obtain ⟨T, hT, e⟩ := app_filler_ok hf hz
+  rfl
+
+theorem Back.exists (hc : Δ'.Has c (X.subst ρ.sub)) (hx : Good s c x) :
+    ∃ x₃, Back h X z k ρ c x x₃ := by
+  obtain ⟨hz, hk⟩ := F ρ hc
+  have h₁ := hk.regular.2.id_inv.2.1
+  obtain ⟨x₁, a₁, e₁⟩ := Hs.at_surj h₁ (Hom.end_ok h₁) (by simpa only [form_ren, form_subst]) hk hx
+  obtain ⟨x₂, a₂, e₂⟩ := Hs.at_surj _ (filler_ok hX hz) ((form_subst _ _).trans es) (along_ok h ρ)
+    (y := res (Hom.base h₁) x₁) (by rw [filler_at]; exact a₁.res (Hom.base h₁))
+  exact ⟨_, h₁, hk, x₁, x₂, ⟨a₁, e₁⟩, ⟨a₂, e₂⟩, rfl⟩
+
+omit F hX Hs es in
+theorem Back.good (H : Back h X z k ρ c x x₃) :
+    Good s (startArg X a (z.subst (cons c ρ.sub)) ρ.sub) x₃ := by
+  obtain ⟨h₁, hk, x₁, x₂, a₁, a₂, rfl⟩ := H
+  rw [← filler_base]; exact a₂.1.res _
+
+/-- **Induction along the four steps.**  Let `Q` be a property of the points over `Δ.path a`.
+Suppose that `Q` passes from a path to its end, and from the start of a path to the whole path.
+If `Q` holds for the points over `Δ`, then it holds for all. -/
+theorem points_ind (Q : ∀ {Δ' : World S R}, Hom Δ' (Δ.path h) → Tm S → Val s Δ' → Prop)
+    (toEnd : ∀ {Δ' : World S R} {A' : Ty S} {a' b' p' : Tm S} (h' : Δ'.Has a' A')
+      (hp' : Δ'.Has p' (.id A' a' b')) (ρ : Hom (Δ'.path h') (Δ.path h)) (c : Tm S)
+      (x : Val s (Δ'.path h')), (Δ'.path h').Has c (X.subst ρ.sub) → Good s c x → Q ρ c x →
+        Q (ρ.comp (Hom.at h' hp')) (c.subst (Hom.at h' hp').sub) (res (Hom.at h' hp') x))
+    (fromStart : ∀ {Δ' : World S R} {A' : Ty S} {a' : Tm S} (h' : Δ'.Has a' A')
+      (ρ : Hom (Δ'.path h') (Δ.path h)) (c : Tm S) (x : Val s (Δ'.path h')),
+      (Δ'.path h').Has c (X.subst ρ.sub) → Good s c x →
+        Q (ρ.comp (Hom.base h')) (c.subst (Hom.base h').sub) (res (Hom.base h') x) → Q ρ c x)
+    (start : ∀ {Δ' : World S R} (θ : Hom Δ' Δ) (c : Tm S) (x : Val s Δ'),
+      Δ'.Has c (X.subst ((Hom.base h).comp θ).sub) → Good s c x → Q ((Hom.base h).comp θ) c x)
+    (hc : Δ'.Has c (X.subst ρ.sub)) (hx : Good s c x) : Q ρ c x := by
+  obtain ⟨x₃, H⟩ := Back.exists F hX Hs es hc hx
+  have g₃ := H.good
+  obtain ⟨h₁, hk, x₁, x₂, a₁, a₂, rfl⟩ := H
+  have hF := filler_ok hX (F ρ hc).1
+  have q₂ : Q (square h ρ) (filler X a (z.subst (cons c ρ.sub)) ρ.sub) x₂ := by
+    refine fromStart (start_ok h ρ) (square h ρ) _ x₂ hF a₂.1 ?_
+    have := hF.sub (Hom.base (start_ok h ρ))
+    rw [← Hom.subst_comp] at this
+    rw [square_base] at this ⊢
+    exact start ((Hom.back h).comp ρ) _ _ this (a₂.1.res _)
+  have q₁ := toEnd _ (along_ok h ρ) _ _ _ hF a₂.1 q₂
+  rw [square_at, a₂.2, filler_at] at q₁
+  have w := Hom.end_ok h₁
+  rw [← Hom.subst_back _ h₁, ← Hom.subst_comp] at w
+  have q₀ := toEnd _ hk _ _ _ w a₁.1 (fromStart h₁ (ρ.comp (Hom.back h₁)) (.var 1) x₁ w a₁.1 (by
+    rw [Hom.assoc, Hom.base, Hom.back_at, Hom.comp_id]; exact q₁))
+  rw [Hom.assoc, Hom.back_at, Hom.comp_id, a₁.2] at q₀
+  exact q₀
+
+end Argument
+
+section Value
+
+variable (F : IsFiller h X z k) (hf : (Δ.path h).Has f (.pi X Y)) (Ht : Lifts S R t)
+  (et : form Y = t)
+
+include F hf Ht et
+
+theorem Forth.unique (hc : Δ'.Has c (X.subst ρ.sub)) (H : Forth h f X z k ρ c y₃ y)
+    (H' : Forth h f X z k ρ c y₃ y') : y = y' := by
+  obtain ⟨h₁, hk, y₂, y₁, b₂, b₁, rfl⟩ := H
+  obtain ⟨_, _, y₂', y₁', b₂', b₁', rfl⟩ := H'
+  obtain ⟨T, hT, e⟩ := app_filler_ok hf (F ρ hc).1
   obtain rfl : y₂ = y₂' := Ht.base_inj _ hT (e.trans et) b₂.1 b₂'.1 (b₂.2.trans b₂'.2.symm)
   obtain ⟨T, hT, e⟩ := app_end_ok hf h₁
   obtain rfl : y₁ = y₁' := Ht.base_inj _ hT (e.trans et) b₁.1 b₁'.1 (b₁.2.trans b₁'.2.symm)
   rfl
 
-theorem Steps.exists (hφ : Good (.fn s t) (f.subst (Hom.base h).sub) φ)
-    (hc : Δ'.Has c (X.subst ρ.sub)) (hx : Good s c x) : ∃ y, Steps h f X z k φ ρ c x y := by
+theorem Forth.exists (hc : Δ'.Has c (X.subst ρ.sub))
+    (hy : Good t (.app ((f.subst (Hom.base h).sub).subst ((Hom.back h).comp ρ).sub)
+      (startArg X a (z.subst (cons c ρ.sub)) ρ.sub)) y₃) : ∃ y, Forth h f X z k ρ c y₃ y := by
   obtain ⟨hz, hk⟩ := F ρ hc
   have h₁ := hk.regular.2.id_inv.2.1
-  obtain ⟨x₁, a₁, e₁⟩ := Hs.at_surj h₁ (Hom.end_ok h₁) (by simpa only [form_ren, form_subst]) hk hx
-  have hF := filler_ok hf.regular.2.pi_inv.2.1 hz
-  obtain ⟨x₂, a₂, e₂⟩ := Hs.at_surj _ hF ((form_subst _ _).trans es) (along_ok h ρ)
-    (y := res (Hom.base h₁) x₁) (by rw [filler_at]; exact a₁.res (Hom.base h₁))
   obtain ⟨T, hT, e⟩ := app_filler_ok hf hz
-  have eb : (f.subst (square h ρ).sub).subst (Hom.base (start_ok h ρ)).sub =
-      (f.subst (Hom.base h).sub).subst ((Hom.back h).comp ρ).sub := by
-    rw [← Hom.subst_comp, ← Hom.subst_comp, square_base]
-  obtain ⟨y₂, b₂, d₂, _⟩ := Ht _ hT (e.trans et) (φ Δ' ((Hom.back h).comp ρ)
-      ((filler X a (z.subst (cons c ρ.sub)) ρ.sub).subst (Hom.base (start_ok h ρ)).sub)
-      (res (Hom.base (start_ok h ρ)) x₂)) (by
-    have hT := hT.sub (Hom.base (start_ok h ρ))
-    simp only [Exp.subst, eb] at hT ⊢
-    exact (hφ.1 _ _ _ _ ⟨_, hT⟩ (a₂.res _)).1)
+  obtain ⟨y₂, b₂, d₂, _⟩ := Ht _ hT (e.trans et) y₃ (by rw [app_start]; exact hy)
   obtain ⟨T, hT, e⟩ := app_end_ok hf h₁
   obtain ⟨y₁, b₁, d₁, _⟩ := Ht _ hT (e.trans et) (res (Hom.at _ (along_ok h ρ)) y₂) (by
     have := b₂.res (Hom.at _ (along_ok h ρ))
     simp only [Exp.subst, filler_at, ← Hom.subst_comp, square_at] at this ⊢
     rwa [Hom.assoc, Hom.base, Hom.back_at, Hom.comp_id])
-  exact ⟨_, h₁, hk, x₁, x₂, y₂, y₁, ⟨a₁, e₁⟩, ⟨a₂, e₂⟩, ⟨b₂, d₂⟩, ⟨b₁, d₁⟩, rfl⟩
+  exact ⟨_, h₁, hk, y₂, y₁, ⟨b₂, d₂⟩, ⟨b₁, d₁⟩, rfl⟩
 
-omit F hf Hs Ht es et in
-theorem Steps.good (H : Steps h f X z k φ ρ c x y) : Good t (.app (f.subst ρ.sub) c) y := by
-  obtain ⟨h₁, hk, x₁, x₂, y₂, y₁, a₁, a₂, b₂, b₁, rfl⟩ := H
+omit F hf Ht et in
+theorem Forth.good (H : Forth h f X z k ρ c y₃ y) : Good t (.app (f.subst ρ.sub) c) y := by
+  obtain ⟨h₁, hk, y₂, y₁, b₂, b₁, rfl⟩ := H
   have := b₁.1.res (Hom.at h₁ hk)
   simp only [Exp.subst, ← Hom.subst_comp] at this
   rwa [Hom.assoc, Hom.back_at, Hom.comp_id] at this
 
-/-- **Restriction does not depend on the way.**  If `φ` is the restriction of a witness `ψ`
-over `Δ.path a`, then the four steps give the values of `ψ`. -/
-theorem Steps.eq_of_good {ψ : Val (.fn s t) (Δ.path h)} (hψ : Good (.fn s t) f ψ)
-    (hc : Δ'.Has c (X.subst ρ.sub)) (H : Steps h f X z k (res (Hom.base h) ψ) ρ c x y) :
-    y = ψ Δ' ρ c x := by
-  obtain ⟨h₁, hk, x₁, x₂, y₂, y₁, a₁, a₂, b₂, b₁, rfl⟩ := H
-  have hz := (F ρ hc).1
-  have hF := filler_ok hf.regular.2.pi_inv.2.1 hz
-  obtain ⟨T, hT, e⟩ := app_filler_ok hf hz
-  obtain ⟨g₂, n₂⟩ := hψ.1 _ (square h ρ) _ x₂ ⟨_, hT⟩ a₂.1
-  obtain rfl := Ht.base_inj _ hT (e.trans et) b₂.1 g₂ (by
-    rw [b₂.2, ← n₂, square_base]; rfl)
-  obtain ⟨T, hT, e⟩ := app_end_ok hf h₁
-  obtain ⟨g₁, n₁⟩ := hψ.1 _ (ρ.comp (Hom.back h₁)) _ x₁ ⟨_, hT⟩ a₁.1
-  obtain rfl := Ht.base_inj _ hT (e.trans et) b₁.1 g₁ (by
-    rw [b₁.2, ← n₂, ← n₁, a₂.2, filler_at, square_at, Hom.assoc, Hom.base, Hom.back_at,
-      Hom.comp_id]; rfl)
-  rw [← n₁, a₁.2, Hom.assoc, Hom.back_at, Hom.comp_id]; rfl
+end Value
 
-/-- Over `Δ` itself the four steps give the values of `φ`. -/
-theorem Steps.eq_of_base (hφ : Good (.fn s t) (f.subst (Hom.base h).sub) φ) {θ : Hom Δ' Δ}
-    (hc : Δ'.Has c (X.subst ((Hom.base h).comp θ).sub))
-    (H : Steps h f X z k φ ((Hom.base h).comp θ) c x y) : y = φ Δ' θ c x := by
-  obtain ⟨h₁, hk, x₁, x₂, y₂, y₁, a₁, a₂, b₂, b₁, rfl⟩ := H
-  have eb : Hom.at _ (along_ok h ((Hom.base h).comp θ)) =
-      Hom.base (start_ok h ((Hom.base h).comp θ)) := rfl
-  obtain ⟨T, hT, e⟩ := app_end_ok hf h₁
-  have ef : f.subst (((Hom.base h).comp θ).comp (Hom.back h₁)).sub =
-      (f.subst (Hom.base h).sub).subst (θ.comp (Hom.back h₁)).sub := by
-    rw [Hom.assoc, Hom.subst_comp]
-  obtain ⟨g₁, n₁⟩ := hφ.1 _ (θ.comp (Hom.back h₁)) _ x₁ ⟨_, ef ▸ hT⟩ a₁.1
-  rw [← ef] at g₁
-  obtain rfl := Ht.base_inj _ hT (e.trans et) b₁.1 g₁ (by
-    have eθ : (θ.comp (Hom.back h₁)).comp (Hom.base h₁) = θ :=
-      (Hom.assoc _ _ _).trans (Hom.comp_id θ)
-    rw [b₁.2, eb, b₂.2, ← n₁, ← a₂.2, eb, eθ]
-    exact congrArg (fun q => φ Δ' θ q (DependentPath.res (Hom.base _) x₂)) (filler_at X _))
-  rw [← n₁, a₁.2, Hom.assoc, Hom.back_at, Hom.comp_id]; rfl
+section Restrict
 
-omit hf Hs Ht es et in
-/-- The four steps commute with maps of worlds. -/
-theorem Steps.res (hf : (Δ.path h).Has f (.pi X Y))
-    (hφ : Good (.fn s t) (f.subst (Hom.base h).sub) φ)
-    (hc : Δ'.Has c (X.subst ρ.sub)) (θ : Hom Δ'' Δ') (H : Steps h f X z k φ ρ c x y) :
-    Steps h f X z k φ (ρ.comp θ) (c.subst θ.sub) (DependentPath.res θ x)
-      (DependentPath.res θ y) := by
-  obtain ⟨h₁, hk, x₁, x₂, y₂, y₁, a₁, a₂, b₂, b₁, rfl⟩ := H
-  have hz := (F ρ hc).1
-  have hF := filler_ok hf.regular.2.pi_inv.2.1 hz
+variable (F : IsFiller h X z k) (θ : Hom Δ'' Δ')
+
+theorem subst_cons_comp {k : Kind} (u : Exp S k) (c : Tm S) :
+    u.subst (cons (c.subst θ.sub) (ρ.comp θ).sub) = (u.subst (cons c ρ.sub)).subst θ.sub := by
+  rw [Exp.subst_subst]
+  congr 1; funext i; cases i <;> rfl
+
+theorem alongSub_subst (X : Ty S) (a z : Tm S) (ρ τ : Nat → Tm S) :
+    alongSub X a (z.subst τ) (fun i => (ρ i).subst τ) = (alongSub X a z ρ).subst τ := by
+  have := subst_lift₂_comp X (fun i => ρ (i + 2)) τ
+  simp only [alongSub, Exp.subst, ← this, Exp.subst_subst a]
+
+theorem startArg_subst (X : Ty S) (a z : Tm S) (ρ τ : Nat → Tm S) :
+    startArg X a (z.subst τ) (fun i => (ρ i).subst τ) = (startArg X a z ρ).subst τ := by
+  have := subst_lift₂_comp X (fun i => ρ (i + 2)) τ
+  simp only [startArg, Exp.subst, ← this, Exp.subst_subst a]
+
+theorem filler_subst (X : Ty S) (a z : Tm S) (ρ τ : Nat → Tm S) :
+    filler X a (z.subst τ) (fun i => (ρ i).subst τ) =
+      (filler X a z ρ).subst (lift (lift τ)) := by
+  have := subst_lift₂_comp X (fun i => ρ (i + 2)) τ
+  simp only [filler, jOver_subst, ← this, Exp.subst_subst a]
+
+/-- The square under `ρ`, restricted along `θ`. -/
+abbrev squareMap (h : Δ.Has a A) (ρ : Hom Δ' (Δ.path h)) (θ : Hom Δ'' Δ') :
+    Hom (Δ''.path (start_ok h (ρ.comp θ))) (Δ'.path (start_ok h ρ)) :=
+  Hom.over (start_ok h ρ) θ (start_ok h (ρ.comp θ))
+    (by rw [← Hom.subst_comp, Hom.assoc]) (by rw [← Hom.subst_comp, Hom.assoc])
+
+theorem square_comp : (square h ρ).comp (squareMap h ρ θ) = square h (ρ.comp θ) := by
+  refine Hom.ext (funext fun i => ?_)
+  rcases i with _ | _ | i
+  · rfl
+  · rfl
+  · change ((ρ.sub (i + 2)).subst (Hom.back (start_ok h ρ)).sub).subst (squareMap h ρ θ).sub =
+      ((ρ.sub (i + 2)).subst θ.sub).subst (Hom.back (start_ok h (ρ.comp θ))).sub
+    rw [Exp.subst_subst, Exp.subst_subst]; rfl
+
+theorem squareMap_at : (squareMap h ρ θ).comp (Hom.at _ (along_ok h (ρ.comp θ))) =
+    (Hom.at _ (along_ok h ρ)).comp θ := Hom.over_at_eq _ θ _ _ _ _ _ rfl rfl
+
+theorem squareMap_base : (squareMap h ρ θ).comp (Hom.base (start_ok h (ρ.comp θ))) =
+    (Hom.base (start_ok h ρ)).comp θ := Hom.over_base_eq _ θ _ _ _
+
+theorem filler_squareMap (X : Ty S) (z c : Tm S) :
+    (filler X a (z.subst (cons c ρ.sub)) ρ.sub).subst (squareMap h ρ θ).sub =
+      filler X a (z.subst (cons (c.subst θ.sub) (ρ.comp θ).sub)) (ρ.comp θ).sub := by
+  rw [Hom.over_sub, ← filler_subst, ← subst_cons_comp]; rfl
+
+include F
+
+/-- The first path of the four steps, restricted along `θ`. -/
+theorem exists_stepMap (hc : Δ'.Has c (X.subst ρ.sub))
+    (h₁ : Δ'.Has (alongSub X a (z.subst (cons c ρ.sub)) ρ.sub) (X.subst ρ.sub))
+    (hk : Δ'.Has (k.subst (cons c ρ.sub)) (.id (X.subst ρ.sub)
+      (alongSub X a (z.subst (cons c ρ.sub)) ρ.sub) c)) :
+    ∃ (h₁' : Δ''.Has (alongSub X a (z.subst (cons (c.subst θ.sub) (ρ.comp θ).sub))
+        (ρ.comp θ).sub) (X.subst (ρ.comp θ).sub))
+      (hk' : Δ''.Has (k.subst (cons (c.subst θ.sub) (ρ.comp θ).sub)) (.id (X.subst (ρ.comp θ).sub)
+        (alongSub X a (z.subst (cons (c.subst θ.sub) (ρ.comp θ).sub)) (ρ.comp θ).sub)
+        (c.subst θ.sub)))
+      (θ₁ : Hom (Δ''.path h₁') (Δ'.path h₁)), θ₁.sub 1 = .var 1 ∧
+        θ₁.comp (Hom.at h₁' hk') = (Hom.at h₁ hk).comp θ ∧
+        θ₁.comp (Hom.base h₁') = (Hom.base h₁).comp θ ∧
+        (Hom.back h₁).comp θ₁ = θ.comp (Hom.back h₁') := by
   have hc' : Δ''.Has (c.subst θ.sub) (X.subst (ρ.comp θ).sub) := by
     rw [Hom.subst_comp]; exact hc.sub θ
   have hk' := (F (ρ.comp θ) hc').2
   have h₁' := hk'.regular.2.id_inv.2.1
-  have es : ∀ u : Tm S, u.subst (cons (c.subst θ.sub) (ρ.comp θ).sub) =
-      (u.subst (cons c ρ.sub)).subst θ.sub := fun u => by
-    rw [Exp.subst_subst]
-    congr 1; funext i; cases i <;> rfl
   have eA : alongSub X a (z.subst (cons (c.subst θ.sub) (ρ.comp θ).sub)) (ρ.comp θ).sub =
       (alongSub X a (z.subst (cons c ρ.sub)) ρ.sub).subst θ.sub := by
-    have e₁ := subst_lift₂_comp X (fun i => ρ.sub (i + 2)) θ.sub
-    have e₂ := Exp.subst_subst a (fun i => ρ.sub (i + 2)) θ.sub
-    simp only [es, alongSub, Exp.subst, ← e₁, e₂]; rfl
-  have eF : filler X a (z.subst (cons (c.subst θ.sub) (ρ.comp θ).sub)) (ρ.comp θ).sub =
-      (filler X a (z.subst (cons c ρ.sub)) ρ.sub).subst (lift (lift θ.sub)) := by
-    have e₁ := subst_lift₂_comp X (fun i => ρ.sub (i + 2)) θ.sub
-    have e₂ := Exp.subst_subst a (fun i => ρ.sub (i + 2)) θ.sub
-    simp only [es, filler, jOver_subst, ← e₁, e₂]; rfl
-  let θ₁ := Hom.over h₁ θ h₁' (Hom.subst_comp _ _ _) eA
-  let θ₀ := Hom.over (start_ok h ρ) θ (start_ok h (ρ.comp θ)) (by
-    rw [← Hom.subst_comp, Hom.assoc]) (by rw [← Hom.subst_comp, Hom.assoc])
-  have sq : (square h ρ).comp θ₀ = square h (ρ.comp θ) := by
-    refine Hom.ext (funext fun i => ?_)
-    rcases i with _ | _ | i
-    · rfl
-    · rfl
-    · change ((ρ.sub (i + 2)).subst (Hom.back (start_ok h ρ)).sub).subst θ₀.sub =
-        ((ρ.sub (i + 2)).subst θ.sub).subst (Hom.back (start_ok h (ρ.comp θ))).sub
-      rw [Exp.subst_subst, Exp.subst_subst]; rfl
-  have eF' : (filler X a (z.subst (cons c ρ.sub)) ρ.sub).subst θ₀.sub =
-      filler X a (z.subst (cons (c.subst θ.sub) (ρ.comp θ).sub)) (ρ.comp θ).sub := by
-    rw [eF, Hom.over_sub]
-  have at₁ : θ₁.comp (Hom.at h₁' hk') = (Hom.at h₁ hk).comp θ :=
-    Hom.over_at_eq h₁ θ h₁' _ _ hk hk' rfl (es k)
-  have at₀ : θ₀.comp (Hom.at _ (along_ok h (ρ.comp θ))) = (Hom.at _ (along_ok h ρ)).comp θ :=
-    Hom.over_at_eq _ θ _ _ _ _ _ rfl rfl
-  have ba₁ : θ₁.comp (Hom.base h₁') = (Hom.base h₁).comp θ := Hom.over_base_eq h₁ θ h₁' _ _
-  have ba₀ : θ₀.comp (Hom.base (start_ok h (ρ.comp θ))) = (Hom.base (start_ok h ρ)).comp θ :=
-    Hom.over_base_eq _ θ _ _ _
-  refine ⟨h₁', hk', DependentPath.res θ₁ x₁, DependentPath.res θ₀ x₂, DependentPath.res θ₀ y₂,
-    DependentPath.res θ₁ y₁, ⟨a₁.1.res θ₁, ?_⟩, ⟨eF' ▸ a₂.1.res θ₀, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
+    rw [← alongSub_subst, ← subst_cons_comp]; rfl
+  exact ⟨h₁', hk', Hom.over h₁ θ h₁' (Hom.subst_comp _ _ _) eA, rfl,
+    Hom.over_at_eq h₁ θ h₁' _ _ hk hk' rfl (subst_cons_comp θ k c),
+    Hom.over_base_eq h₁ θ h₁' _ _, rfl⟩
+
+theorem Back.res (hc : Δ'.Has c (X.subst ρ.sub)) (H : Back h X z k ρ c x x₃) :
+    Back h X z k (ρ.comp θ) (c.subst θ.sub) (DependentPath.res θ x)
+      (DependentPath.res θ x₃) := by
+  obtain ⟨h₁, hk, x₁, x₂, a₁, a₂, rfl⟩ := H
+  obtain ⟨h₁', hk', θ₁, e, at₁, ba₁, _⟩ := exists_stepMap F θ hc h₁ hk
+  refine ⟨h₁', hk', DependentPath.res θ₁ x₁, DependentPath.res (squareMap h ρ θ) x₂, ⟨?_, ?_⟩,
+    ⟨?_, ?_⟩, ?_⟩
+  · have := a₁.1.res θ₁
+    rwa [Exp.subst, e] at this
   · rw [res_res, at₁, ← res_res, a₁.2]
-  · rw [res_res, res_res, at₀, ba₁, ← res_res, a₂.2, res_res]
-  · have := b₂.1.res θ₀
-    simp only [Exp.subst, eF', ← Hom.subst_comp, sq] at this
-    exact this
-  · obtain ⟨T, hT, _⟩ := app_filler_ok hf hz
-    have hT := hT.sub (Hom.base (start_ok h ρ))
-    have eb : (f.subst (square h ρ).sub).subst (Hom.base (start_ok h ρ)).sub =
-        (f.subst (Hom.base h).sub).subst ((Hom.back h).comp ρ).sub := by
-      rw [← Hom.subst_comp, ← Hom.subst_comp, square_base]
-    simp only [Exp.subst, eb] at hT
-    rw [res_res, res_res, ba₀, ← res_res, ← res_res, b₂.2,
-      ← (hφ.1 _ _ _ _ ⟨_, hT⟩ (a₂.1.res _)).2, ← eF', ← Hom.subst_comp, ← Hom.subst_comp, ba₀,
-      Hom.assoc]
+  · rw [← filler_squareMap (h := h)]; exact a₂.1.res _
+  · rw [res_res, res_res, squareMap_at, ba₁, ← res_res, a₂.2, res_res]
+  · rw [res_res, res_res, squareMap_base]
+
+theorem Forth.res (hc : Δ'.Has c (X.subst ρ.sub)) (H : Forth h f X z k ρ c y₃ y) :
+    Forth h f X z k (ρ.comp θ) (c.subst θ.sub) (DependentPath.res θ y₃)
+      (DependentPath.res θ y) := by
+  obtain ⟨h₁, hk, y₂, y₁, b₂, b₁, rfl⟩ := H
+  obtain ⟨h₁', hk', θ₁, e, at₁, ba₁, bk⟩ := exists_stepMap F θ hc h₁ hk
+  refine ⟨h₁', hk', DependentPath.res (squareMap h ρ θ) y₂, DependentPath.res θ₁ y₁, ⟨?_, ?_⟩,
+    ⟨?_, ?_⟩, ?_⟩
+  · have := b₂.1.res (squareMap h ρ θ)
+    rwa [Exp.subst, filler_squareMap, ← Hom.subst_comp, square_comp] at this
+  · rw [res_res, squareMap_base, ← res_res, b₂.2]
   · have := b₁.1.res θ₁
-    simp only [Exp.subst, ← Hom.subst_comp] at this
-    rwa [Hom.assoc, show (Hom.back h₁).comp θ₁ = θ.comp (Hom.back h₁') from rfl,
-      ← Hom.assoc] at this
-  · rw [res_res, res_res, ba₁, at₀, ← res_res, b₁.2, res_res]
+    rwa [Exp.subst, Exp.subst, e, ← Hom.subst_comp, Hom.assoc, bk, ← Hom.assoc] at this
+  · rw [res_res, res_res, ba₁, squareMap_at, ← res_res, b₁.2, res_res]
   · rw [res_res, res_res, at₁]
+
+end Restrict
 
 end Values
 
@@ -403,7 +483,44 @@ theorem World.Has.arg_ok {T : Ty S} (hf : Δ.Has f (.pi X Y)) (h : Δ.Has (.app 
       obtain ⟨rfl, _⟩ := Exp.pi.inj (hf.unique hf')
       exact hc
 
-open Classical in
+section Fn
+
+variable {φ : Val (.fn s t) Δ}
+
+/-- A witness of a function that has a value at the end of a path has a value along the
+path. -/
+theorem Good.of_end (hφ : Good (.fn s t) f φ) (h : Δ'.Has a A) {b p : Tm S}
+    (hp : Δ'.Has p (.id A a b)) (ρ : Hom (Δ'.path h) Δ) {x : Val s (Δ'.path h)} {y : Val t Δ'}
+    (hT : ∃ T, (Δ'.path h).Has (.app (f.subst ρ.sub) c) T) (hx : Good s c x)
+    (H : φ Δ' (ρ.comp (Hom.at h hp)) (c.subst (Hom.at h hp).sub) (DependentPath.res (Hom.at h hp) x) y) :
+    ∃ y', φ (Δ'.path h) ρ c x y' ∧ DependentPath.res (Hom.at h hp) y' = y := by
+  obtain ⟨y₀, H₀⟩ := Hom.chain h (fun θ => ∃ y, φ Δ' (ρ.comp θ) (c.subst θ.sub) (DependentPath.res θ x) y)
+    (fun h' hp' m ⟨y, hy⟩ => by
+      rw [← Hom.assoc, Hom.subst_comp, ← res_res] at hy ⊢
+      obtain ⟨y', hy'⟩ := hφ.2.2 _ _ _ h' (ρ.comp m) (c.subst m.sub) (DependentPath.res m x) y (by
+        obtain ⟨T, hT⟩ := hT
+        have := hT.sub m
+        rw [Exp.subst, ← Hom.subst_comp] at this
+        exact ⟨_, this⟩) (hx.res m) hy
+      exact ⟨_, (hφ.1 _ _ _ _ _ hy').2 _ (Hom.at h' hp')⟩) hp ⟨y, H⟩
+  obtain ⟨y', hy'⟩ := hφ.2.2 _ _ _ h ρ c x y₀ hT hx H₀
+  exact ⟨y', hy', hφ.2.1 _ _ _ _ _ _ ((hφ.1 _ _ _ _ _ hy').2 _ (Hom.at h hp)) H⟩
+
+/-- If the values of `φ` at the start of a path are values of `ψ`, then so are the values of
+`φ` along the path. -/
+theorem agree_of_start (Ht : Lifts S R t) {φ ψ : Val (.fn s t) Δ} (hφ : Good (.fn s t) f φ)
+    (hψ : Good (.fn s t) f ψ) (h : Δ'.Has a A) {ρ : Hom (Δ'.path h) Δ} {x : Val s (Δ'.path h)}
+    {y : Val t (Δ'.path h)} (hT : ∃ T, (Δ'.path h).Has (.app (f.subst ρ.sub) c) T ∧ form T = t)
+    (H : ∀ y, φ Δ' (ρ.comp (Hom.base h)) (c.subst (Hom.base h).sub) (res (Hom.base h) x) y →
+      ψ Δ' (ρ.comp (Hom.base h)) (c.subst (Hom.base h).sub) (res (Hom.base h) x) y)
+    (H' : φ (Δ'.path h) ρ c x y) : ψ (Δ'.path h) ρ c x y := by
+  obtain ⟨⟨_, hx, gy⟩, n⟩ := hφ.1 _ _ _ _ _ H'
+  obtain ⟨T, hT, e⟩ := hT
+  have H₀ := H _ (n _ (Hom.base h))
+  obtain ⟨Y, hY⟩ := hψ.2.2 _ _ _ h ρ c x _ ⟨T, hT⟩ hx H₀
+  obtain ⟨⟨_, _, gY⟩, n'⟩ := hψ.1 _ _ _ _ _ hY
+  rwa [Ht.base_inj h hT e gy gY (hψ.2.1 _ _ _ _ _ _ H₀ (n' _ (Hom.base h)))]
+
 theorem Lifts.fn (Hs : Lifts S R s) (Ht : Lifts S R t) : Lifts S R (.fn s t) := by
   intro Δ A T a f h hf eT φ hφ
   obtain ⟨X, Y, rfl⟩ : ∃ X Y, T = .pi X Y := by
@@ -411,44 +528,112 @@ theorem Lifts.fn (Hs : Lifts S R s) (Ht : Lifts S R t) : Lifts S R (.fn s t) := 
     exact ⟨_, _, rfl⟩
   simp only [form, Form.fn.injEq] at eT
   obtain ⟨es, et⟩ := eT
-  obtain ⟨z, k, F⟩ := exists_universal_filler h hf.regular.2.pi_inv.2.1
+  have hX := hf.regular.2.pi_inv.2.1
+  obtain ⟨z, k, F⟩ := exists_universal_filler h hX
   have F : IsFiller h X z k := F
-  let ψ : Val (.fn s t) (Δ.path h) := fun Δ' ρ c x =>
-    if H : (∃ T, Δ'.Has (.app (f.subst ρ.sub) c) T) ∧ Good s c x ∧
-      ∃ y, Steps h f X z k φ ρ c x y then H.2.2.choose else .dflt t Δ'
   have hc : ∀ {Δ' : World S R} {ρ : Hom Δ' (Δ.path h)} {c : Tm S},
       (∃ T, Δ'.Has (.app (f.subst ρ.sub) c) T) → Δ'.Has c (X.subst ρ.sub) := fun {_ ρ _} ⟨T, hT⟩ =>
     Has.arg_ok (hf.sub ρ) hT
-  have hψ : ∀ {Δ' : World S R} {ρ : Hom Δ' (Δ.path h)} {c : Tm S} {x : Val s Δ'},
-      (∃ T, Δ'.Has (.app (f.subst ρ.sub) c) T) → Good s c x →
-        Steps h f X z k φ ρ c x (ψ Δ' ρ c x) := by
-    intro Δ' ρ c x hT hx
-    have H := Steps.exists F hf Hs Ht es et hφ (hc hT) hx
-    simp only [ψ, dif_pos (show _ ∧ _ ∧ _ from ⟨hT, hx, H⟩)]
-    exact Exists.choose_spec _
-  refine ⟨ψ, ⟨fun Δ' ρ c x hT hx => ⟨(hψ hT hx).good, fun Δ'' θ => ?_⟩, fun Δ' ρ c x hn => ?_⟩,
-    ?_, fun ψ' hψ' eψ => ?_⟩
-  · refine Steps.unique F hf Hs Ht es et (hc ?_) (hψ ?_ (hx.res θ))
-      ((hψ hT hx).res F hf hφ (hc hT) θ) <;>
-    · obtain ⟨T, hT⟩ := hT
-      have := hT.sub θ
-      rw [Exp.subst, ← Hom.subst_comp] at this
-      exact ⟨_, this⟩
-  · exact dif_neg fun H => hn ⟨H.1, H.2.1⟩
-  · funext Δ' θ c x
-    by_cases H : (∃ T, Δ'.Has (.app (f.subst ((Hom.base h).comp θ).sub) c) T) ∧ Good s c x
-    · exact Steps.eq_of_base F hf Hs Ht es et hφ (hc H.1) (hψ H.1 H.2)
-    · rw [show res (Hom.base h) ψ Δ' θ c x = ψ Δ' ((Hom.base h).comp θ) c x from rfl,
-        show ψ Δ' ((Hom.base h).comp θ) c x = .dflt t Δ' from
-          dif_neg fun H' => H ⟨H'.1, H'.2.1⟩]
-      rw [Hom.subst_comp] at H
-      exact (hφ.2 Δ' θ c x H).symm
-  · funext Δ' ρ c x
-    by_cases H : (∃ T, Δ'.Has (.app (f.subst ρ.sub) c) T) ∧ Good s c x
-    · subst eψ
-      exact (Steps.eq_of_good F hf Hs Ht es et hψ' (hc H.1) (hψ H.1 H.2)).symm
-    · rw [hψ'.2 Δ' ρ c x H]
-      exact (show ψ Δ' ρ c x = .dflt t Δ' from dif_neg fun H' => H ⟨H'.1, H'.2.1⟩).symm
+  have hT : ∀ {Δ' : World S R} {ρ : Hom Δ' (Δ.path h)} {c : Tm S}, Δ'.Has c (X.subst ρ.sub) →
+      ∃ T, Δ'.Has (.app (f.subst ρ.sub) c) T ∧ form T = t := fun {_ ρ _} hc =>
+    ⟨_, Has.ap (hf.sub ρ) hc, by simpa only [form_subst]⟩
+  let ψ : Val (.fn s t) (Δ.path h) := fun Δ' ρ c x y =>
+    Δ'.Has c (X.subst ρ.sub) ∧ Good s c x ∧ ∃ x₃ y₃, Back h X z k ρ c x x₃ ∧
+      φ Δ' ((Hom.back h).comp ρ) (startArg X a (z.subst (cons c ρ.sub)) ρ.sub) x₃ y₃ ∧
+      Forth h f X z k ρ c y₃ y
+  -- at the start, the four steps give the values of `φ`
+  have toφ : ∀ {Δ' : World S R} {θ : Hom Δ' Δ} {c x y}, ψ Δ' ((Hom.base h).comp θ) c x y →
+      φ Δ' θ c x y := by
+    rintro Δ' θ c x y ⟨hc', hx, x₃, y₃, ⟨h₁, hk, x₁, x₂, a₁, a₂, rfl⟩, H,
+      ⟨_, _, y₂, y₁, b₂, b₁, rfl⟩⟩
+    have eb : Hom.at _ (along_ok h ((Hom.base h).comp θ)) =
+        Hom.base (start_ok h ((Hom.base h).comp θ)) := rfl
+    have eθ : (θ.comp (Hom.back h₁)).comp (Hom.base h₁) = θ :=
+      (Hom.assoc _ _ _).trans (Hom.comp_id θ)
+    have ef : f.subst (((Hom.base h).comp θ).comp (Hom.back h₁)).sub =
+        (f.subst (Hom.base h).sub).subst (θ.comp (Hom.back h₁)).sub := by
+      rw [Hom.assoc, Hom.subst_comp]
+    obtain ⟨T, hT, e⟩ := app_end_ok hf h₁
+    obtain ⟨Y, hY⟩ := hφ.2.2 _ _ _ h₁ (θ.comp (Hom.back h₁)) (.var 1) x₁ y₃ ⟨_, ef ▸ hT⟩ a₁.1 (by
+      rw [eθ, ← a₂.2]; exact H)
+    obtain ⟨⟨_, _, g⟩, n⟩ := hφ.1 _ _ _ _ _ hY
+    rw [← ef] at g
+    have n₀ := n _ (Hom.base h₁)
+    rw [eθ, ← a₂.2] at n₀
+    obtain rfl := Ht.base_inj _ hT (e.trans et) b₁.1 g (by
+      rw [b₁.2, eb, b₂.2]; exact hφ.2.1 _ _ _ _ _ _ H n₀)
+    have n₁ := n _ (Hom.at h₁ hk)
+    rw [a₁.2, Hom.assoc, Hom.back_at, Hom.comp_id] at n₁
+    exact n₁
+  have ofφ : ∀ {Δ' : World S R} {θ : Hom Δ' Δ} {c x y}, φ Δ' θ c x y →
+      ψ Δ' ((Hom.base h).comp θ) c x y := by
+    intro Δ' θ c x y H
+    obtain ⟨⟨hT', hx, _⟩, _⟩ := hφ.1 _ _ _ _ _ H
+    rw [← Hom.subst_comp] at hT'
+    have hc' := hc hT'
+    obtain ⟨x₃, B⟩ := Back.exists F hX Hs es hc' hx
+    have ⟨h₁, hk, x₁, x₂, a₁, a₂, e₃⟩ := B
+    have eθ : (θ.comp (Hom.back h₁)).comp (Hom.base h₁) = θ :=
+      (Hom.assoc _ _ _).trans (Hom.comp_id θ)
+    have ef : f.subst (((Hom.base h).comp θ).comp (Hom.back h₁)).sub =
+        (f.subst (Hom.base h).sub).subst (θ.comp (Hom.back h₁)).sub := by
+      rw [Hom.assoc, Hom.subst_comp]
+    obtain ⟨T, hT, e⟩ := app_end_ok hf h₁
+    obtain ⟨Y, hY, _⟩ := hφ.of_end h₁ hk (θ.comp (Hom.back h₁)) ⟨_, ef ▸ hT⟩ a₁.1 (y := y) (by
+      rw [Hom.assoc, Hom.back_at, Hom.comp_id, a₁.2]; exact H)
+    have n₀ := (hφ.1 _ _ _ _ _ hY).2 _ (Hom.base h₁)
+    rw [eθ, ← a₂.2] at n₀
+    have n₀ : φ Δ' θ _ _ _ := n₀
+    obtain ⟨y', hy'⟩ := Forth.exists F hf Ht et hc' (hφ.1 _ _ _ _ _ n₀).1.2.2
+    have : ψ Δ' ((Hom.base h).comp θ) c x y' := ⟨hc', hx, x₃, _, B, e₃ ▸ n₀, hy'⟩
+    rwa [hφ.2.1 _ _ _ _ _ _ H (toφ this)]
+  have fn : ∀ {Δ' : World S R} {ρ : Hom Δ' (Δ.path h)} {c x y y'}, ψ Δ' ρ c x y → ψ Δ' ρ c x y' →
+      y = y' := by
+    rintro Δ' ρ c x y y' ⟨hc, hx, x₃, y₃, B, H, V⟩ ⟨_, _, x₃', y₃', B', H', V'⟩
+    obtain rfl := B.unique F hX Hs es hc B'
+    obtain rfl := hφ.2.1 _ _ _ _ _ _ H H'
+    exact V.unique F hf Ht et hc V'
+  have hψ : Good (.fn s t) f ψ := by
+    refine ⟨fun Δ' ρ c x y ⟨hc', hx, x₃, y₃, B, H, V⟩ => ⟨⟨(hT hc').imp fun _ h => h.1, hx, V.good⟩,
+      fun Δ'' θ => ⟨?_, hx.res θ, _, _, B.res F θ hc', ?_, V.res F θ hc'⟩⟩, fun _ _ _ _ _ _ => fn,
+      fun Δ' A' a' h' ρ c x y hT' hx ⟨hc₀, hx₀, x₃, y₃, B, H, V⟩ => ?_⟩
+    · rw [Hom.subst_comp]; exact hc'.sub θ
+    · have := (hφ.1 _ _ _ _ _ H).2 _ θ
+      rwa [Hom.assoc, ← startArg_subst, ← subst_cons_comp] at this
+    · have hc' := hc hT'
+      obtain ⟨x₃', B'⟩ := Back.exists F hX Hs es hc' hx
+      obtain rfl := B.unique F hX Hs es hc₀ (B'.res F (Hom.base h') hc')
+      obtain ⟨T, hT₁, _⟩ := app_filler_ok hf (F ρ hc').1
+      have hT₁ := hT₁.sub (Hom.base (start_ok h ρ))
+      rw [app_start] at hT₁
+      obtain ⟨Y, hY⟩ := hφ.2.2 _ _ _ h' ((Hom.back h).comp ρ) _ x₃' y₃ ⟨_, hT₁⟩ B'.good (by
+        rwa [Hom.assoc, ← startArg_subst, ← subst_cons_comp])
+      obtain ⟨y', hy'⟩ := Forth.exists F hf Ht et hc' (hφ.1 _ _ _ _ _ hY).1.2.2
+      exact ⟨y', hc', hx, _, _, B', hY, hy'⟩
+  have eq : res (Hom.base h) ψ = φ :=
+    funext fun Δ' => funext fun θ => funext fun c => funext fun x => funext fun y =>
+      propext ⟨toφ, ofφ⟩
+  refine ⟨ψ, hψ, eq, fun ψ' hψ' eψ => ?_⟩
+  have key : ∀ {Δ' : World S R} {ρ : Hom Δ' (Δ.path h)} {c : Tm S} {x : Val s Δ'},
+      Δ'.Has c (X.subst ρ.sub) → Good s c x → ∀ y, ψ' Δ' ρ c x y ↔ ψ Δ' ρ c x y :=
+    points_ind F hX Hs es (fun ρ c x => ∀ y, ψ' _ ρ c x y ↔ ψ _ ρ c x y)
+      (fun h' hp' ρ c x hc' hx H y =>
+        have hT' := (hT hc').imp fun _ h => h.1
+        ⟨fun H' => let ⟨_, hY, e⟩ := hψ'.of_end h' hp' ρ hT' hx H'
+          e ▸ (hψ.1 _ _ _ _ _ ((H _).1 hY)).2 _ _,
+        fun H' => let ⟨_, hY, e⟩ := hψ.of_end h' hp' ρ hT' hx H'
+          e ▸ (hψ'.1 _ _ _ _ _ ((H _).2 hY)).2 _ _⟩)
+      (fun h' ρ c x hc' hx H y =>
+        ⟨agree_of_start Ht hψ' hψ h' (hT hc') fun y => (H y).1,
+          agree_of_start Ht hψ hψ' h' (hT hc') fun y => (H y).2⟩)
+      (fun θ c x _ _ y => (show ψ' _ ((Hom.base h).comp θ) c x y ↔ φ _ θ c x y by
+        rw [← eψ]; rfl).trans ⟨ofφ, toφ⟩)
+  funext Δ' ρ c x y
+  refine propext ⟨fun H => ?_, fun H => (key H.1 H.2.1 y).2 H⟩
+  obtain ⟨hT', hx, _⟩ := (hψ'.1 _ _ _ _ _ H).1
+  exact (key (hc hT') hx y).1 H
+
+end Fn
 
 /-- **Witnesses of every form lift along paths**, each in exactly one way. -/
 theorem Lifts.all : ∀ s : Form, Lifts S R s
