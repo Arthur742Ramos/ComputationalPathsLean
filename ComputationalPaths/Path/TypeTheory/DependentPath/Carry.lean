@@ -233,8 +233,8 @@ variable {A : Ty S} {a b p b' p' u : Tm S} {h : c.world.Has a A} {hp : c.world.H
 include hE
 
 /-- The sides of a lift are the lifts of the sides. -/
-theorem _root_.ComputationalPaths.DependentPath.IsLift.side {z : Value c.sq} {Z : Value (c.path h).sq}
-    {K : Value c.sq.sq}
+theorem _root_.ComputationalPaths.DependentPath.IsLift.side {z : Value c.sq}
+    {Z : Value (c.path h).sq} {K : Value c.sq.sq}
     (H : IsLift (c := c.sq) h hp E (Code.atEnd (c := c.sq) (h := h) E hp) u z Z K) (i : Bool) :
     IsLift h hp (E.res ((c.path h).side i)) ((E.res ((c.path h).side i)).atEnd hp) u
       (z.res (c.side i)) (Z.res ((c.path h).side i)) (K.res (c.first i)) :=

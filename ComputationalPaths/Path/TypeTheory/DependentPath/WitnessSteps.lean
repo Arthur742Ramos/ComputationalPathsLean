@@ -15,7 +15,7 @@ The facts about closed terms that the induction of `GluingSound.lean` needs.
   of pairs move along a path as they should.
 * `JData`, `PairData`: the premises of path induction and of pairing, with the types
   of the steps that belong to them.
-* `eta_fst`, `eta_snd`: the step `pairEta s` moves the witnesses of the pair of the
+* `eta_fst`, `eta_snd`: the step `pairEta A B s` moves the witnesses of the pair of the
   projections of `s` to those of `s`.  Only these two use the triangle rule.
 -/
 
@@ -301,14 +301,14 @@ private theorem etaData : PairData R [] A B (.fst s) (.snd s) :=
 
 private theorem same_triangle {h : Tm S} (hh : Derivable R (tm [B, A] h .base)) :
     Same R (Tm.at₂ h (.fst (Tm.eta B s)) (.snd (Tm.eta B s))) (Tm.at₂ h (.fst s) (.snd s))
-      (Tm.obsEta .base B h s) (Tm.obsBeta .base B h s) :=
+      (Tm.obsEta A .base B h s) (Tm.obsBeta .base B h s) :=
   let ⟨hA, hB⟩ := hs.regular.2.sig_inv
   Connected.triangle .nil hA hB hh (.base .nil) hS hs
 
 /-- The eta step undoes `fstBeta` on witnesses of the first component. -/
 theorem eta_fst {x : W S} (hx : Good R (shape A) (.fst s) x) :
     mv R (.fst (Tm.eta B s)) (.fst s)
-      (fun π => ap (.var 1) (Tm.eta B s) s (.pairEta s) (false :: π))
+      (fun π => ap (.var 1) (Tm.eta B s) s (.pairEta A B s) (false :: π))
       (bwd R (.fst (Tm.eta B s)) (.fst s) (.fstBeta B (.fst s) (.snd s)) x) = x := by
   obtain ⟨hA, hB⟩ := hs.regular.2.sig_inv
   have d := etaData hs
@@ -340,8 +340,8 @@ theorem eta_fst {x : W S} (hx : Good R (shape A) (.fst s) x) :
 /-- The eta step undoes `witSnd`, the way back along the two beta steps, on witnesses
 of the second component. -/
 theorem eta_snd {y : W S} (hy : Good R (shape B) (.snd s) y) :
-    mv R (.snd (Tm.eta B s)) (.snd s) (fun π => ap (.var 1) (Tm.eta B s) s (.pairEta s) (true :: π))
-      (witSnd R B (.fst s) (.snd s) y) = y := by
+    mv R (.snd (Tm.eta B s)) (.snd s)
+      (fun π => ap (.var 1) (Tm.eta B s) s (.pairEta A B s) (true :: π)) (witSnd R B (.fst s) (.snd s) y) = y := by
   obtain ⟨hA, hB⟩ := hs.regular.2.sig_inv
   have d := etaData hs
   have j := d.jData

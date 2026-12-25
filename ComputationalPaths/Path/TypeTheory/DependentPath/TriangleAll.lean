@@ -12,7 +12,7 @@ By default the triangle rule for pairs applies to one term only, the pair `(x, y
 components (`Families.Observes`).  This file proves the triangle for every term `h` that depends
 on `x` and `y`:
 
-* `Connected.triangle`: `Tm.obsEta X B h s` and `Tm.obsBeta X B h s` are connected.
+* `Connected.triangle`: `Tm.obsEta A X B h s` and `Tm.obsBeta X B h s` are connected.
 
 The proof writes `h` as a term of the pair.  Let `k[u] = h[fst u, snd u]`.  Then the beta steps
 give a path from `k[(x, y)]` to `h`.  By naturality (`Square.of_family`) the two computations of
@@ -205,9 +205,9 @@ theorem Square.map₂ (ha : Δ.Has a A) (hz : Δ.Has z (B.subst (inst a)))
 /-- The square of the eta step. -/
 theorem Square.obsEta (hs : Δ.Has s (.sig A B)) :
     Square Δ X h.onWhole (Tm.at₂ (Tm.pairVars B) (.fst (Tm.eta B s)) (.snd (Tm.eta B s)))
-      (Tm.at₂ (Tm.pairVars B) (.fst s) (.snd s)) (Tm.obsEta (.sig A B) B (Tm.pairVars B) s)
+      (Tm.at₂ (Tm.pairVars B) (.fst s) (.snd s)) (Tm.obsEta A (.sig A B) B (Tm.pairVars B) s)
       (Tm.at₂ h (.fst (Tm.eta B s)) (.snd (Tm.eta B s))) (Tm.at₂ h (.fst s) (.snd s))
-      (Tm.obsEta X B h s) (Tm.at₂ N (.fst (Tm.eta B s)) (.snd (Tm.eta B s)))
+      (Tm.obsEta A X B h s) (Tm.at₂ N (.fst (Tm.eta B s)) (.snd (Tm.eta B s)))
       (Tm.at₂ N (.fst s) (.snd s)) := by
   have he : Δ.Has (Tm.eta B s) (.sig A B) := .pair hA hB (.fst hA hB hs) (.snd hA hB hs)
   have := Square.of_components hh hX hN he (.onPair Δ.ok hA hB he) (fun _ => rfl)
@@ -225,7 +225,7 @@ theorem Connected.triangle {Γ : Ctx S} (hΓ : Derivable R (ctx Γ)) (hA : Deriv
     (hB : Derivable R (ty (A :: Γ) B)) (hh : Derivable R (tm (B :: A :: Γ) h X.wk.wk))
     (hX : Derivable R (ty Γ X)) (hS : S.Triangle) (hs : Derivable R (tm Γ s (.sig A B))) :
     Connected R Γ (.id X (Tm.at₂ h (.fst (Tm.eta B s)) (.snd (Tm.eta B s)))
-      (Tm.at₂ h (.fst s) (.snd s))) (Tm.obsEta X B h s) (Tm.obsBeta X B h s) := by
+      (Tm.at₂ h (.fst s) (.snd s))) (Tm.obsEta A X B h s) (Tm.obsBeta X B h s) := by
   let Δ : World S R := ⟨Γ, hΓ⟩
   have hh : (Δ.more₂ hA hB).Has h X.wk.wk := hh
   have pr := World.Has.pairVars (Δ := Δ) (hA := hA) (hB := hB)

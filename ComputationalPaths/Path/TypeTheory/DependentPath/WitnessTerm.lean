@@ -126,8 +126,8 @@ noncomputable def sem :
   | _, .unpack A x, Δ, σ, w => W.right (form A) (sem A Δ σ w).down (.unpack (A.subst σ) (x.subst σ))
   | _, .point _, Δ, _, _ | _, .edge _, Δ, _, _ | _, .rel _ _, Δ, _, _
   | _, .over _ _ _, Δ, _, _ | _, .refl _, Δ, _, _ | _, .fstBeta _ _ _, Δ, _, _
-  | _, .sndBeta _ _ _, Δ, _, _ | _, .pairEta _, Δ, _, _ | _, .jBeta _ _ _, Δ, _, _
-  | _, .triangle _ _ _ _, Δ, _, _ | _, .lamBeta _ _, Δ, _, _ | _, .fnExt _ _ _ _ _, Δ, _, _
+  | _, .sndBeta _ _ _, Δ, _, _ | _, .pairEta _ _ _, Δ, _, _ | _, .jBeta _ _ _, Δ, _, _
+  | _, .triangle _ _ _ _ _, Δ, _, _ | _, .lamBeta _ _, Δ, _, _ | _, .fnExt _ _ _ _ _, Δ, _, _
   | _, .fnExtBeta _ _ _ _ _ _, Δ, _, _ | _, .pack _ _, Δ, _, _
   | _, .unpackPack _ _, Δ, _, _ | _, .packUnpack _ _, Δ, _, _
   | _, .ua _ _ _ _ _ _, Δ, _, _ | _, .uaBeta _ _ _ _ _ _ _, Δ, _, _

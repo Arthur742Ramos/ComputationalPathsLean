@@ -359,7 +359,7 @@ theorem TmOk.sndBeta (h : PairData R Γ A B a b) (hb : TmOk R Γ b (B.subst (ins
 
 theorem TmOk.pairEta (hS : S.Triangle) (hs : TmOk R Γ s (.sig A B))
     (ts : Derivable R (tm Γ s (.sig A B))) :
-    TmOk R Γ (.pairEta s) (.id (.sig A B) (.pair B (.fst s) (.snd s)) s) :=
+    TmOk R Γ (.pairEta A B s) (.id (.sig A B) (.pair B (.fst s) (.snd s)) s) :=
   .star (fun _ _ => rfl) fun {σ w} e => ⟨rfl, by
     have ts' := ts.subStable _ _ .nil e.sub
     obtain ⟨x, y, hw, hx, hy⟩ := hs.good e

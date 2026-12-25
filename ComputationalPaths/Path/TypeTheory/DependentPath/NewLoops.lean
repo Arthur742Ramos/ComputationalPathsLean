@@ -14,7 +14,7 @@ two vertices is connected to a base path.
 
 The term `fst (pair (fst s) (snd s))` computes to `fst s` in two ways.  The first
 is the step `fstBeta B (fst s) (snd s)`.  The second applies `fst` to the step
-`pairEta s`, from the pair of the projections of `s` to `s`.  No rule relates the
+`pairEta A B s`, from the pair of the projections of `s` to `s`.  No rule relates the
 two, so together they are a loop at `fst s`.  For a pair of vertices this gives a
 closed loop at a vertex.
 
@@ -64,7 +64,7 @@ theorem Derivable.mapFst {Γ : Ctx S} {A B : Ty S} {s t p : Tm S} (hΓ : Derivab
   simpa [Exp.subst, Tm.mapFst] using this
 
 /-- The first way to compute `fst (eta s)`, by the eta step of `s`. -/
-abbrev Tm.fstEta (A B : Ty S) (s : Tm S) : Tm S := Tm.mapFst A (Tm.eta B s) s (.pairEta s)
+abbrev Tm.fstEta (A B : Ty S) (s : Tm S) : Tm S := Tm.mapFst A (Tm.eta B s) s (.pairEta A B s)
 
 /-- The pair of a vertex with itself. -/
 abbrev diag (S : Families.{u} G) (v : G.Vertex) : Tm S := .pair .base (.vertex v) (.vertex v)

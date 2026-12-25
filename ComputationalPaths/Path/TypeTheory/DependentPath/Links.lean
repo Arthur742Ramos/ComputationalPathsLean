@@ -15,8 +15,8 @@ A *link* from `x` to `y` is a value over two copies of the corners with these tw
 * `Code.move`: the value `x` of `a`, moved along a path `q` from `a` to `b`.
 * `IsBack T a b q y x l`: a value `x` of `a`, made from the value `y` of `b`, with a link `l` from
   the moved `x` to `y`.
-* `Code.Good.full_link`: a link between the ends of two values over a path comes from a link over the
-  path.
+* `Code.Good.full_link`: a link between the ends of two values over a path comes from a link over
+  the path.
 -/
 
 namespace ComputationalPaths.DependentPath
