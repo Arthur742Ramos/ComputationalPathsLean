@@ -3,6 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
+import ComputationalPaths.Path.TypeTheory.DependentPath.Carry
 import ComputationalPaths.Path.TypeTheory.DependentPath.ChainModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.CodeLemmas
 import ComputationalPaths.Path.TypeTheory.DependentPath.CodeParts
@@ -21,10 +22,13 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.FunctionModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Functions
 import ComputationalPaths.Path.TypeTheory.DependentPath.Gluing
 import ComputationalPaths.Path.TypeTheory.DependentPath.GluingSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.InductionData
+import ComputationalPaths.Path.TypeTheory.DependentPath.InductionValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Inverses
 import ComputationalPaths.Path.TypeTheory.DependentPath.LawTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.Laws
 import ComputationalPaths.Path.TypeTheory.DependentPath.Leaves
+import ComputationalPaths.Path.TypeTheory.DependentPath.Links
 import ComputationalPaths.Path.TypeTheory.DependentPath.Model
 import ComputationalPaths.Path.TypeTheory.DependentPath.NewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoops
