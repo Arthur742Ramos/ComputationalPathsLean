@@ -35,6 +35,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Model
 import ComputationalPaths.Path.TypeTheory.DependentPath.NewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoopsFunctions
+import ComputationalPaths.Path.TypeTheory.DependentPath.OperationValues
 import ComputationalPaths.Path.TypeTheory.DependentPath.PairValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathBicategory
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathCells
@@ -44,12 +45,14 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.PresentedModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Reach
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetGroupoid
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetRule
+import ComputationalPaths.Path.TypeTheory.DependentPath.SoundRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.Soundness
 import ComputationalPaths.Path.TypeTheory.DependentPath.SourceBeta
 import ComputationalPaths.Path.TypeTheory.DependentPath.SourceLinks
 import ComputationalPaths.Path.TypeTheory.DependentPath.SourceValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Syntax
 import ComputationalPaths.Path.TypeTheory.DependentPath.TermModel
+import ComputationalPaths.Path.TypeTheory.DependentPath.TermSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.TermSubst
 import ComputationalPaths.Path.TypeTheory.DependentPath.TermValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Transport
