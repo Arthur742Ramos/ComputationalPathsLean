@@ -1,0 +1,154 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TypeTheory.DependentPath.SourceLinks
+
+/-!
+# Path induction into identity types
+
+Suppose that the family of a path induction consists of the paths from a fixed point to a point that
+depends on the end `y` of the path variable.  An example is `Tm.map`, which applies a term to a
+path.  Let `P` be the value of that point.  The value of the path induction then determines the link `P z`,
+where `z` is the value of the path, and every link with the right sides occurs
+(`IsIdFamily.exists`, `IsIdFamily.unique`).
+-/
+
+namespace ComputationalPaths.DependentPath
+
+open TypedPath Judgement World TwoComplex
+open DependentPath (cons inst inst₂)
+open Stage (Map)
+
+universe u
+
+variable {X : TwoComplex.{u}} {S : Families.{u} X.graph} {c c' : Stage S}
+
+theorem Value.pr_side (x : Value c) (e : Bool) : (x.res c.pr).res (c.side e) = x := by
+  rw [res_res, Stage.pr_side, res_id]
+
+/-- The family `D` consists of the paths from `a₀`, with the value `u₀`, to `H[y, q]`, with the
+value `P y`, in the type with the code `T`. -/
+structure IsIdFamily (D : Family c) (T : Code c) (a₀ H : Tm S) (u₀ : Value c)
+    (P : ∀ c' : Stage S, Map c' c → Tm S → Value c' → Value c') : Prop where
+  /-- The code of the type is good. -/
+  good : T.Good
+  /-- The code of the family. -/
+  fam : ∀ {c' : Stage S} {ρ : Map c' c} {y q : Tm S} {vy vq : Value c'}, D.At ρ y q vy vq →
+    D.fam c' ρ y q vy vq = .id (T.res ρ) (a₀.subst ρ.sub) (H.subst (cons q (cons y ρ.sub)))
+      (u₀.res ρ) (P c' ρ y vy)
+
+namespace IsIdFamily
+
+variable {D : Family c} {T : Code c} {a₀ H : Tm S} {u₀ : Value c}
+  {P : ∀ c' : Stage S, Map c' c → Tm S → Value c' → Value c'} {b q d : Tm S} {x y : Value c}
+  {h : c.world.Has D.pt D.ty} {Y W : Value (c.path h)} {κ e l m : Value c.sq} {w : Value c}
+
+/-- The value over the path variable, at the end `(b, q)`. -/
+theorem over_at (hD : D.Good) (K : IsIdFamily D T a₀ H u₀ P)
+    (I : InductionOver D h d x Y κ e w l W m) (hq : c.world.Has q (.id D.ty D.pt b)) :
+    ∃ r, W.res (c.at h hq) = .path r ∧
+      (T.res c.pr).Rt _ (.id _) (H.subst (inst₂ b q)) r ∧
+      T.Mv a₀ (H.subst (inst₂ b q)) (.J D.mot D.pt d b q) u₀ (r.res (c.side false)) := by
+  have hW := (hD.over_good I.refl).res_right I.lift.right (c.at h hq)
+  rw [show (jOver D.mot D.pt d).subst (c.at h hq).sub = _ from jOver_inst₂ _ _ _ _ _] at hW
+  rw [Family.over, K.fam (hD.at_over I.refl)] at hW
+  have eT : (T.res (c.back h)).res (c.at h hq) = T := Code.back_at _ _ _
+  have ea : (a₀.subst (c.back h).sub).subst (c.at h hq).sub = a₀ := by
+    rw [← Map.subst_comp, Stage.back_at, Map.subst_id]
+  have eu : (u₀.res (c.back h)).res (c.at h hq) = u₀ := by
+    rw [Value.res_res, Stage.back_at, Value.res_id]
+  have eH : (H.subst (cons (.var 0) (cons (.var 1) (c.back h).sub))).subst (c.at h hq).sub =
+      H.subst (inst₂ b q) := by
+    rw [Exp.subst_subst]
+    refine Exp.subst_congr _ ?_
+    rintro (_ | _ | i)
+    · rfl
+    · rfl
+    · have := Map.subst_comp (.var i : Tm S) (c.back h) (c.at h hq)
+      exact this.symm
+  obtain ⟨-, r, er, hr, -, M⟩ := Code.right_id.1 (hW.cast (T := .id T a₀ (H.subst (inst₂ b q)) u₀ _)
+    (by simp only [Code.res, eT, ea, eu, eH]; rfl))
+  exact ⟨r, er, hr, M⟩
+
+/-- The code along the value `z` of the path. -/
+theorem along (hD : D.Good) (K : IsIdFamily D T a₀ H u₀ P) {z : Value c.sq}
+    (hz : (Code.id D.code D.pt b D.val y).Rt c (.id c) q (.path z)) : D.along b q z =
+      .id (T.res c.pr) a₀ (H.subst (inst₂ b q)) (u₀.res c.pr) (P c.sq c.pr b z) := by
+  rw [Family.along, K.fam (hD.at_along hz), Stage.sub_pr, Exp.subst_var]
+
+/-- The code at the end `(b, q)`. -/
+theorem at_end (hD : D.Good) (K : IsIdFamily D T a₀ H u₀ P) {z : Value c.sq}
+    (hz : (Code.id D.code D.pt b D.val y).Rt c (.id c) q (.path z)) :
+    D.fam c (.id c) b q y (.path z) =
+      .id T a₀ (H.subst (inst₂ b q)) u₀ (P c (.id c) b y) := by
+  rw [K.fam (hD.at_end hz), Stage.sub_id, Exp.subst_var, Code.res_id, Value.res_id]
+
+/-- **Every link with the right sides occurs.**  For each right value `v` of the path induction
+there is a link `p` such that `v` belongs to every `z` with `P z = p`. -/
+theorem «exists» (hD : D.Good) (K : IsIdFamily D T a₀ H u₀ P)
+    (I : InductionOver D h d x Y κ e w l W m) (hq : c.world.Has q (.id D.ty D.pt b))
+    {v : Value c.sq} {y' : Value c}
+    (hv : (Code.id T a₀ (H.subst (inst₂ b q)) u₀ y').Rt c (.id c) (.J D.mot D.pt d b q) (.path v)) :
+    ∃ r p, W.res (c.at h hq) = .path r ∧ (T.res c.pr).Rt _ (.id _) (H.subst (inst₂ b q)) p ∧
+      p.res (c.side false) = r.res (c.side true) ∧ p.res (c.side true) = y' ∧
+      ∀ {z : Value c.sq}, (Code.id D.code D.pt b D.val y).Rt c (.id c) q (.path z) →
+        P c.sq c.pr b z = p → IsInduction D d x b q z (.path v) := by
+  obtain ⟨r, er, hr, M⟩ := K.over_at hD I hq
+  obtain ⟨hj, v', ev, hv', e', M'⟩ := Code.right_id.1 hv
+  cases ev
+  have e₀ : r.res (c.side false) = v.res (c.side false) := K.good.mv_unique M M'
+  have hu : (T.res c.pr).Rt _ (.id _) (H.subst (inst₂ b q)) ((v.res (c.side false)).res c.pr) :=
+    (K.good.res c.pr).res_var hv' (ρ := (c.side false).comp c.pr) rfl |>.cast' (Value.res_res _ _ _)
+      (by rw [Code.res_res]; rfl)
+  obtain ⟨Z, hZ, z₀, z₁⟩ := ((K.good.res c.pr).res c.sq.pr).box₂ false
+    (w := (v.res (c.side false)).res c.pr) (z := fun i => bif i then v else r)
+    (t := H.subst (inst₂ b q)) (hu.cast (Code.pr_side _ _)) (by
+      rintro (_ | _)
+      · exact hr.cast (by simp only [Code.res_res]; rfl)
+      · exact hv'.cast (by simp only [Code.res_res]; rfl)) (by
+      rintro (_ | _)
+      · rw [Value.pr_side]; exact e₀.symm
+      · rw [Value.pr_side]; rfl)
+  refine ⟨r, Z.res (c.sq.side true), er, ?_, ?_, ?_, fun {z} hz ez => ?_⟩
+  · exact (((K.good.res _).res _).res_var hZ (ρ := c.sq.side true) rfl).cast (Code.pr_side _ _).symm
+  · rw [Value.side_side]; exact congrArg (Value.res · (c.side true)) (z₁ false)
+  · rw [Value.side_side]; exact (congrArg (Value.res · (c.side true)) (z₁ true)).trans e'
+  · refine ⟨h, hq, Y, W, κ, e, l, m, .path Z, w, I, ⟨?_, ?_, ?_⟩, ?_⟩
+    · rw [K.along hD hz, ez]
+      refine Code.right_id.2 ⟨?_, Z, rfl, hZ, rfl, ?_⟩
+      · rw [Code.ty_res, Stage.sub_pr, Exp.subst_var]; exact hj
+      · rw [z₀]
+        have := M'.res K.good c.pr
+        simpa only [Stage.sub_pr, Exp.subst_var] using this
+    · rw [er]; exact congrArg Value.path (z₁ false)
+    · rw [er]; exact .path _ _
+    · exact congrArg Value.path (z₁ true)
+
+/-- **The value of the path induction determines the link.** -/
+theorem unique (hD : D.Good) (K : IsIdFamily D T a₀ H u₀ P) {z z' : Value c.sq} {v : Value c}
+    (hz : (Code.id D.code D.pt b D.val y).Rt c (.id c) q (.path z))
+    (hz' : (Code.id D.code D.pt b D.val y).Rt c (.id c) q (.path z'))
+    (J : IsInduction D d x b q z v) (J' : IsInduction D d x b q z' v) :
+    P c.sq c.pr b z = P c.sq c.pr b z' := by
+  obtain ⟨h, hq, Y, W, κ, e, l, m, e', w, I, E, rfl⟩ := J
+  obtain ⟨_, _, Y', W', κ', f, l', m', f', w', I', E', ev⟩ := J'
+  obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := I.unique hD I'
+  have r₁ := E.right
+  have r₂ := E'.right
+  rw [K.along hD hz] at r₁
+  rw [K.along hD hz'] at r₂
+  obtain ⟨-, Z, rfl, -, a₁, m₁⟩ := Code.right_id.1 r₁
+  obtain ⟨-, Z', rfl, -, a₂, m₂⟩ := Code.right_id.1 r₂
+  rw [← a₁, ← a₂]
+  refine congrArg (Value.res · (c.sq.side true))
+    (Value.box_ext₂ false ((K.good.res c.pr).mv_unique m₁ m₂) ?_)
+  rintro (_ | _)
+  · have := E.side.trans E'.side.symm
+    injection this
+  · injection ev.symm
+
+end IsIdFamily
+
+end ComputationalPaths.DependentPath
