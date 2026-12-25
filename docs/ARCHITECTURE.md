@@ -177,7 +177,13 @@ substitution (`TermSubst.lean`). The rules for types, variables, path induction,
 computation rules respect the values (`TermSound.lean`), and so do the operations on paths built
 from them (`SoundRules.lean`). The value of the eta step is the one for which the triangle rule
 holds; it exists, is unique, and both rules respect the values (`EtaValue.lean`, `EtaSound.lean`).
-Still missing are the values of the edges and the final theorem.
+
+The fourth step is about paths of the base. The value of a path from `a` to `b` is read as a link
+from the value of `a` to the value of `b`, pulled back along the path (`PullValue.lean`,
+`PathReading.lean`), and it can be recovered from this reading. Two links that depend on a path are
+equal if they are equal at `refl` (`ValueInduction.lean`). By this rule a path between two paths
+changes the reading by its own link (`Values.read_cell`). Still missing are the values of the
+edges and the final theorem.
 
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport
