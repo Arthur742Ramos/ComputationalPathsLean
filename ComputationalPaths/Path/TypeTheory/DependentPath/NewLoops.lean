@@ -66,63 +66,74 @@ theorem Derivable.mapFst {Γ : Ctx S} {A B : Ty S} {s t p : Tm S} (hΓ : Derivab
 /-- The first way to compute `fst (eta s)`, by the eta step of `s`. -/
 abbrev Tm.fstEta (A B : Ty S) (s : Tm S) : Tm S := Tm.mapFst A (Tm.eta B s) s (.pairEta A B s)
 
-/-- The pair of a vertex with itself. -/
-abbrev diag (S : Families.{u} G) (v : G.Vertex) : Tm S := .pair .base (.vertex v) (.vertex v)
+/-- The pair of a point with itself. -/
+abbrev Tm.diag (x : Tm S) : Tm S := .pair .base x x
 
-/-- The loop at `fst (diag v)` that goes back by one computation and forward by the
+/-- The loop at `fst (diag x)` that goes back by one computation and forward by the
 other. -/
-abbrev etaTurn (S : Families.{u} G) (v : G.Vertex) : Tm S :=
-  Tm.trans .base (.fst (diag S v)) (.fst (Tm.eta .base (diag S v))) (.fst (diag S v))
-    (Tm.symm .base (.fst (Tm.eta .base (diag S v))) (.fst (diag S v))
-      (.fstBeta .base (.fst (diag S v)) (.snd (diag S v))))
-    (Tm.fstEta .base .base (diag S v))
+abbrev Tm.etaTurn (x : Tm S) : Tm S :=
+  Tm.trans .base (.fst x.diag) (.fst (Tm.eta .base x.diag)) (.fst x.diag)
+    (Tm.symm .base (.fst (Tm.eta .base x.diag)) (.fst x.diag)
+      (.fstBeta .base (.fst x.diag) (.snd x.diag)))
+    (Tm.fstEta .base .base x.diag)
 
-/-- The same loop, moved to the vertex `v` along the step from `fst (diag v)`. -/
-def etaLoop (S : Families.{u} G) (v : G.Vertex) : Tm S :=
-  Tm.trans .base (.vertex v) (.fst (diag S v)) (.vertex v)
-    (Tm.symm .base (.fst (diag S v)) (.vertex v) (.fstBeta .base (.vertex v) (.vertex v)))
-    (Tm.trans .base (.fst (diag S v)) (.fst (diag S v)) (.vertex v) (etaTurn S v)
-      (.fstBeta .base (.vertex v) (.vertex v)))
+/-- The same loop, moved to the point `x` along the step from `fst (diag x)`. -/
+def Tm.etaLoop (x : Tm S) : Tm S :=
+  Tm.trans .base x (.fst x.diag) x
+    (Tm.symm .base (.fst x.diag) x (.fstBeta .base x x))
+    (Tm.trans .base (.fst x.diag) (.fst x.diag) x x.etaTurn (.fstBeta .base x x))
+
+/-- The pair of a vertex with itself. -/
+abbrev diag (S : Families.{u} G) (v : G.Vertex) : Tm S := .diag (.vertex v)
+
+/-- The loop at a vertex that goes back by one computation and forward by the other. -/
+def etaLoop (S : Families.{u} G) (v : G.Vertex) : Tm S := .etaLoop (.vertex v)
 
 section Typing
 
-variable {Γ : Ctx S} (hΓ : Derivable R (ctx Γ)) (v : G.Vertex)
+variable {Γ : Ctx S} (hΓ : Derivable R (ctx Γ)) {x : Tm S} (hx : Derivable R (tm Γ x .base))
 include hΓ
 
 private theorem base_wk : Derivable R (ty (.base :: Γ) .base) := .base (hΓ.cons (.base hΓ))
 
-private theorem diag_typed : Derivable R (tm Γ (diag S v) (.sig .base .base)) :=
-  .pair (.base hΓ) (base_wk hΓ) (.vertex v hΓ) (.vertex v hΓ)
+include hx
 
-private theorem fst_diag_typed : Derivable R (tm Γ (.fst (diag S v)) .base) :=
-  .fst (.base hΓ) (base_wk hΓ) (diag_typed hΓ v)
+private theorem diag_typed : Derivable R (tm Γ x.diag (.sig .base .base)) :=
+  .pair (.base hΓ) (base_wk hΓ) hx hx
 
-private theorem snd_diag_typed : Derivable R (tm Γ (.snd (diag S v)) .base) :=
-  .snd (.base hΓ) (base_wk hΓ) (diag_typed hΓ v)
+private theorem fst_diag_typed : Derivable R (tm Γ (.fst x.diag) .base) :=
+  .fst (.base hΓ) (base_wk hΓ) (diag_typed hΓ hx)
 
-private theorem eta_diag_typed : Derivable R (tm Γ (Tm.eta .base (diag S v)) (.sig .base .base)) :=
-  .pair (.base hΓ) (base_wk hΓ) (fst_diag_typed hΓ v) (snd_diag_typed hΓ v)
+private theorem snd_diag_typed : Derivable R (tm Γ (.snd x.diag) .base) :=
+  .snd (.base hΓ) (base_wk hΓ) (diag_typed hΓ hx)
+
+private theorem eta_diag_typed : Derivable R (tm Γ (Tm.eta .base x.diag) (.sig .base .base)) :=
+  .pair (.base hΓ) (base_wk hΓ) (fst_diag_typed hΓ hx) (snd_diag_typed hΓ hx)
 
 private theorem beta_eta_typed :
-    Derivable R (tm Γ (.fstBeta .base (.fst (diag S v)) (.snd (diag S v)))
-    (.id .base (.fst (Tm.eta .base (diag S v))) (.fst (diag S v)))) :=
-  .fstBeta (.base hΓ) (base_wk hΓ) (fst_diag_typed hΓ v) (snd_diag_typed hΓ v)
+    Derivable R (tm Γ (.fstBeta .base (.fst x.diag) (.snd x.diag))
+    (.id .base (.fst (Tm.eta .base x.diag)) (.fst x.diag))) :=
+  .fstBeta (.base hΓ) (base_wk hΓ) (fst_diag_typed hΓ hx) (snd_diag_typed hΓ hx)
 
-private theorem fstEta_typed : Derivable R (tm Γ (Tm.fstEta .base .base (diag S v))
-    (.id .base (.fst (Tm.eta .base (diag S v))) (.fst (diag S v)))) :=
-  .mapFst hΓ (.base hΓ) (base_wk hΓ) (eta_diag_typed hΓ v) (diag_typed hΓ v)
-    (.pairEta (.base hΓ) (base_wk hΓ) (diag_typed hΓ v))
+private theorem fstEta_typed : Derivable R (tm Γ (Tm.fstEta .base .base x.diag)
+    (.id .base (.fst (Tm.eta .base x.diag)) (.fst x.diag))) :=
+  .mapFst hΓ (.base hΓ) (base_wk hΓ) (eta_diag_typed hΓ hx) (diag_typed hΓ hx)
+    (.pairEta (.base hΓ) (base_wk hΓ) (diag_typed hΓ hx))
 
-/-- `etaLoop v` is a loop at `v`, in every context. -/
-theorem Derivable.etaLoop :
-    Derivable R (tm Γ (etaLoop S v) (.id .base (.vertex v) (.vertex v))) := by
+/-- `Tm.etaLoop x` is a loop at `x`, for every point `x` of the base. -/
+theorem Derivable.etaLoopAt : Derivable R (tm Γ x.etaLoop (.id .base x x)) := by
   have hb := Derivable.base (S := S) hΓ
-  have hf := fst_diag_typed hΓ v
-  have he := Derivable.fst hb (base_wk hΓ) (eta_diag_typed hΓ v)
-  have hv := Derivable.vertex v hΓ
-  have hk := Derivable.fstBeta hb (base_wk hΓ) hv hv
-  exact .trans hΓ hb hv hf hv (.symm hΓ hb hf hv hk) (.trans hΓ hb hf hf hv
-    (.trans hΓ hb hf he hf (.symm hΓ hb he hf (beta_eta_typed hΓ v)) (fstEta_typed hΓ v)) hk)
+  have hf := fst_diag_typed hΓ hx
+  have he := Derivable.fst hb (base_wk hΓ) (eta_diag_typed hΓ hx)
+  have hk := Derivable.fstBeta hb (base_wk hΓ) hx hx
+  exact .trans hΓ hb hx hf hx (.symm hΓ hb hf hx hk) (.trans hΓ hb hf hf hx
+    (.trans hΓ hb hf he hf (.symm hΓ hb he hf (beta_eta_typed hΓ hx)) (fstEta_typed hΓ hx)) hk)
+
+omit hx in
+/-- `etaLoop v` is a loop at `v`, in every context. -/
+theorem Derivable.etaLoop (v : G.Vertex) :
+    Derivable R (tm Γ (etaLoop S v) (.id .base (.vertex v) (.vertex v))) :=
+  .etaLoopAt hΓ (.vertex v hΓ)
 
 end Typing
 

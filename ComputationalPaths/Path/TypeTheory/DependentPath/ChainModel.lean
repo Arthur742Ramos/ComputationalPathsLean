@@ -28,6 +28,8 @@ chain complexes, written without degrees.
   `b γ - a γ - D_A (0, q)`.  So a path from `a` to `b` is a value whose boundary is
   the difference of its ends.
 * `refl a` is `0`, and so is every computation step.
+* The eta step of a pair of points of the base is an exception.  A calculus without the triangle
+  rule can give this step a constant weight, and a second weight that depends on the pair.
 * Path induction adds to `d` the part of `D` that comes from the path.
 * The path of a relation `R p q` is its weight, and so is the path of a carried point.
 
@@ -126,7 +128,7 @@ omit [AddCommGroup K] in
 /-! ## The denotation -/
 
 /-- Weights: elements of `K` for the paths that the presentation gives. -/
-structure Weight (S : Families.{u} G) (K : Type u) where
+structure Weight (S : Families.{u} G) (K : Type u) [AddCommGroup K] where
   /-- The weight of a relation between two base paths. -/
   rel : ∀ v w : G.Vertex, BasePath G v w → BasePath G v w → K
   /-- The weight of the path that says that an edge carries one point of a family to another. -/
@@ -134,6 +136,14 @@ structure Weight (S : Families.{u} G) (K : Type u) where
   /-- The weight of the triangle for a term with values in the base.  A calculus has these only if
   the triangle rule has a path of its own for every term (`Families.TriangleAll`). -/
   triangle : K
+  /-- The weight of the step from the pair of the projections of `s` to `s`, for a pair `s` of
+  points of the base. -/
+  eta : K := 0
+  /-- What the same step adds if the pair moves along a path, for the value of the path. -/
+  slide : K →+ K := 0
+  /-- With the triangle rule the step has no weight, because then its projections are connected to
+  the computation steps of a pair. -/
+  eta_eq : S.Triangle → eta = 0 ∧ slide = 0 := by exact fun _ => ⟨rfl, rfl⟩
 
 /-- Denotations: a differential for a type, a value for a term. -/
 abbrev Den (K : Type u) [AddCommGroup K] : Kind → Type u
@@ -169,6 +179,17 @@ def eval (W : Weight S K) : {k : Kind} → Exp S k → Den K k
       { toFun := fun γ _ => γ.1 • W.triangle
         map_zero' := funext fun _ => zero_zsmul _
         map_add' := fun _ _ => funext fun _ => add_zsmul _ _ _ }
+  | _, .pairEta .base .base s =>
+      { toFun := fun γ f => γ.1 • W.eta + W.slide (eval W s γ f)
+        map_zero' := by
+          funext f
+          rw [map_zero]
+          exact (congrArg₂ (· + ·) (zero_zsmul _) (map_zero _)).trans (add_zero 0)
+        map_add' := fun x y => by
+          funext f
+          rw [map_add]
+          exact (congrArg₂ (· + ·) (add_zsmul _ _ _) (map_add _ _ _)).trans
+            (add_add_add_comm _ _ _ _) }
   | _, .pair _ a b =>
       { toFun := fun γ => pair (eval W a γ) (eval W b γ)
         map_zero' := by simp
@@ -203,6 +224,15 @@ theorem eval_sig (A B : Ty S) (γ : Env K) (x : Val K) : eval W (.sig A B) (γ, 
 
 theorem eval_J (C : Ty S) (a d b p : Tm S) (γ : Env K) : eval W (.J C a d b p) γ =
     eval W d γ + eval W C (push 0 (push (eval W p γ) 0), 0) := rfl
+
+theorem eval_eta (s : Tm S) (γ : Env K) (f : Nat → Bool) :
+    eval W (.pairEta .base .base s) γ f = γ.1 • W.eta + W.slide (eval W s γ f) := rfl
+
+/-- With the triangle rule the eta step has the value `0`. -/
+theorem eval_pairEta (hT : S.Triangle) (A B : Ty S) (s : Tm S) : eval W (.pairEta A B s) = 0 := by
+  cases A <;> cases B <;> try rfl
+  refine AddMonoidHom.ext fun γ => funext fun f => ?_
+  rw [eval_eta, (W.eta_eq hT).1, (W.eta_eq hT).2, zsmul_zero, zero_add]; rfl
 
 /-! ## Substitution -/
 
@@ -246,6 +276,10 @@ private theorem renOK {k : Kind} (t : Exp S k) : RenOK W t := by
   | univ => intro ρ γ x; rfl
   | el => intro ρ γ x; rfl
   | triangle _ X => intro ρ γ; cases X <;> rfl
+  | pairEta A B s _ _ ih =>
+      intro ρ γ
+      cases A <;> cases B <;> try rfl
+      exact funext fun f => congrArg (fun x : Val K => γ.1 • W.eta + W.slide (x f)) (ih ρ γ)
   | _ => intro ρ γ; rfl
 
 theorem eval_wk_ty (A : Ty S) (γ : Env K) (x : Val K) :
@@ -289,6 +323,10 @@ private theorem subOK {k : Kind} (t : Exp S k) : SubOK W t := by
   | el => intro σ γ x; rfl
   | var i => intro σ γ; rfl
   | triangle _ X => intro σ γ; cases X <;> rfl
+  | pairEta A B s _ _ ih =>
+      intro σ γ
+      cases A <;> cases B <;> try rfl
+      exact funext fun f => congrArg (fun x : Val K => γ.1 • W.eta + W.slide (x f)) (ih σ γ)
   | _ => intro σ γ; rfl
 
 theorem eval_subst_ty (A : Ty S) (σ : Nat → Tm S) (γ : Env K) (x : Val K) :
@@ -343,8 +381,9 @@ theorem eval_quote {v w : G.Vertex} (p : BasePath G v w) (γ : Env K) :
 theorem eval_map {X : Ty S} {u a b p : Tm S} {γ : Env K} (h : eval W p γ = 0) :
     eval W (Tm.map X u a b p) γ = 0 := eval_J_zero W h
 
-theorem eval_obsEta (A X B : Ty S) (h s : Tm S) (γ : Env K) : eval W (Tm.obsEta A X B h s) γ = 0 :=
-  eval_map W rfl
+theorem eval_obsEta (hT : S.Triangle) (A X B : Ty S) (h s : Tm S) (γ : Env K) :
+    eval W (Tm.obsEta A X B h s) γ = 0 :=
+  eval_map W (DFunLike.congr_fun (eval_pairEta W hT A B s) γ)
 
 theorem eval_obsBeta (X B : Ty S) (h s : Tm S) (γ : Env K) :
     eval W (Tm.obsBeta X B h s) γ = 0 := by
@@ -542,19 +581,25 @@ theorem Derivable.chain (hS : S.Basic) {R : Relations G} {j : Judgement S}
       exact ⟨ib.1.id (.congr e ib.2) ib.2, .step rfl e⟩
   | @pairEta Γ A B s _ _ _ _ _ is =>
       have e : ∀ γ, eval W (.pair B (.fst s) (.snd s)) γ = eval W s γ := fun γ => pair_eta _
-      exact ⟨is.1.id (.congr e is.2) is.2, .step rfl e⟩
+      refine ⟨is.1.id (.congr e is.2) is.2, ?_⟩
+      cases A <;> cases B <;> try exact .step rfl e
+      refine fun γ => funext fun f => ?_
+      have k : eval W s (boundary W Γ γ) = 0 := (is.2 γ).symm.trans pair_zero
+      rw [eval_id, e, sub_self, eval_eta, k, boundary_fst, zero_zsmul, zero_add]
+      exact ((congrFun (congrArg (fun x => 0 - x) (pair_zero (K := K))) f).trans
+        (sub_zero _)).trans (map_zero W.slide).symm
   | @jBeta Γ A C a d _ _ _ _ _ _ _ id =>
       have e : ∀ γ, eval W (.J C a d a (.refl a)) γ = eval W d γ := fun γ => eval_J_zero W rfl
       exact ⟨id.1.id (.congr e id.2) id.2, .step rfl e⟩
-  | @triangle _ _ _ X _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ iE iE' =>
+  | @triangle _ _ _ X _ _ hT _ _ _ _ _ _ _ _ _ _ _ _ _ iE iE' =>
       refine ⟨iE.1.id iE.2 iE'.2, ?_⟩
       cases X with
       | base =>
           refine fun γ => ?_
-          rw [eval_id, eval_id, eval_obsEta, eval_obsBeta, map_zero, map_zero]
+          rw [eval_id, eval_id, eval_obsEta _ hT, eval_obsBeta, map_zero, map_zero]
           change (0 : Val K) - 0 - (0 - 0 - 0) = fun _ => (boundary W _ γ).1 • W.triangle
           rw [boundary_fst, zero_zsmul, sub_zero, sub_zero, sub_zero]; rfl
-      | _ => exact .step rfl fun γ => by rw [eval_obsEta, eval_obsBeta]
+      | _ => exact .step rfl fun γ => by rw [eval_obsEta _ hT, eval_obsBeta]
   | pi hF => exact absurd hF hS.noFunctions
   | lam hF => exact absurd hF hS.noFunctions
   | app hF => exact absurd hF hS.noFunctions

@@ -192,6 +192,13 @@ between two base paths (`GeneratedPaths.lean`: `exists_connected_derivTerm`). If
 the same sides, these closed paths are exactly the derivations up to the laws of a 2-groupoid
 (`twoPathEquiv`). If the complex is aspherical, they are unique (`connected_of_aspherical`).
 
+The triangle rule is needed for this (`NoTriangle.lean`). Without it there is a new loop at every
+point of the base, so the loop is natural, and naturality at the loop itself gives a closed path
+between paths that exchanges two copies of the loop (`crossing`). The model in abelian groups gives
+it a weight (`Weight.slide`, `ChainModel.lean`), while derivations from cells without a weight weigh
+nothing. So among the calculi without functions, universe and the rule for sets, exactly those with
+the triangle rule and without `TriangleAll` have this property (`cells_generate_iff`).
+
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport
 gives the point back form a loop at it. This loop is not connected to `refl`

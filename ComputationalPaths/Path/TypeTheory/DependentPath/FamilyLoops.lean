@@ -144,7 +144,7 @@ theorem Derivable.liftLoop (hR : R v v (.edge e) (.refl v)) (hO : S.Over e x x) 
 
 /-- Relations weigh nothing, and each carried point weighs one. -/
 def liftWeight (S : Families.{u} G) : Weight S (ULift.{u} Int) :=
-  ⟨fun _ _ _ _ => 0, fun _ _ _ => ⟨1⟩, 0⟩
+  { rel := fun _ _ _ _ => 0, over := fun _ _ _ => ⟨1⟩, triangle := 0 }
 
 theorem weight_liftLoop (e : G.Edge v v) (x : S.Pt F v) :
     weight (liftWeight S) (liftLoop e x) = ⟨1⟩ := by
