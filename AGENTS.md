@@ -121,6 +121,5 @@ git diff --check
 ## Skills
 
 Task guides are in `.claude/skills/`: building and audits, Lean upgrades and CI,
-`RwEq` proofs, new space constructions, certificates, domain steps, companion
-style, and armadas (batches of five generated Lean files on one topic). For
-broken or shallow files, fix first and delete last.
+`RwEq` proofs, new space constructions, certificates, domain steps and companion
+style. For broken or shallow files, fix first and delete last.
