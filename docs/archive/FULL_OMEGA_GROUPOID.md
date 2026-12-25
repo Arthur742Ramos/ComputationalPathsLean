@@ -1,13 +1,13 @@
 # Full weak omega-groupoid construction: development record
 
 The definition-level native package is now implemented in
-`NativeWeakOmegaGroupoid.lean`. See [the completion audit](FULL_OMEGA_COMPLETION_AUDIT.md)
+`NativeWeakOmegaGroupoid.lean`. See [the completion audit](../FULL_OMEGA_COMPLETION_AUDIT.md)
 for the authoritative result, definition correspondence, semantic limits,
 and verification commands. The sections below retain the incremental
 development history; references to remaining work describe those milestones.
 
 The independent associativity certificate remains in
-`ASSOCIATIVITY_HIGHER_COHERENCE.md` and is explicitly compared, not replaced.
+`docs/ASSOCIATIVITY_HIGHER_COHERENCE.md` and is explicitly compared, not replaced.
 
 Earlier milestone: the normalized native endomorphism operad now has a
 verified contraction and an actual algebra action on the native tower.

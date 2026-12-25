@@ -18,6 +18,7 @@ lake exe cache get
 lake build
 python3 scripts/check_invariants.py
 python3 scripts/check_library_coverage.py
+python3 scripts/check_docs.py
 git diff --check
 ```
 

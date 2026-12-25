@@ -130,7 +130,4 @@ recursor/code-generation interface. This is a logical certificate construction
 relative to Lean's propositional extensionality and quotient soundness, not a
 claim of an extracted executable algorithm or a complexity bound.
 
-The separate higher-coherence CI job runs this build and audit. The repository
-had pre-existing Lean 4.33 proof-script failures in the imported path and tower
-modules; the accompanying repairs preserve their theorem statements. This is
-a targeted validation, not a claim that every repository module builds.
+The Palomar Readiness workflow runs this build and audit.

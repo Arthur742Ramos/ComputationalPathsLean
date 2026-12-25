@@ -2,6 +2,7 @@
 -- Import modules here that should be built as part of the library.
 import ComputationalPaths.Basic
 import ComputationalPaths.Path
+import ComputationalPaths.MainResults
 import ComputationalPaths.Simplicial.PathCoherence
 import ComputationalPaths.Motivic.MotivicCohomologyOps
 import ComputationalPaths.Chromatic.LocalizationTowers

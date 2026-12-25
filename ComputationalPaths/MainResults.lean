@@ -1,0 +1,169 @@
+import ComputationalPaths.Path
+import Lean.Elab.Command
+import Lean.Util.CollectAxioms
+
+/-!
+# Main results
+
+This file names the principal theorems of the library and records the axioms each one uses.
+The build checks both: a renamed theorem or a changed list of axioms makes this file fail.
+
+`README.md` states the same results in words, with links to their files. `propext`,
+`Classical.choice` and `Quot.sound` are the three axioms of Lean itself. The library declares
+none of its own.
+
+The eight theorems of the Palomar certificate are in `Solution.lean`, and
+`scripts/check-palomar-associativity.sh` checks their axioms.
+-/
+
+namespace ComputationalPaths.MainResults
+
+open Lean Elab Command in
+/-- `main_result c uses [a, b]` fails unless `a` and `b` are exactly the axioms that `c`
+depends on. -/
+local elab "main_result " c:ident " uses " "[" stated:ident,* "]" : command => do
+  let name ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo c
+  let used ← collectAxioms name
+  let stated := stated.getElems.map (·.getId)
+  unless used.all stated.contains && stated.all used.contains do
+    throwErrorAt c "`{name}` uses the axioms {used.toList}"
+
+/-! ## The rewrite quotient
+
+`RwEq` relates any two paths with the same ends, so the quotient `PathRwQuot` is ambient
+equality. The groupoid rules alone do not do this. -/
+
+-- Any two parallel paths are rewrite equivalent.
+main_result Path.QuotientPathInduction.rweqAny uses [propext, Quot.sound]
+
+-- The rewrite quotient is ambient equality, on every type.
+main_result Path.QuotientPathInduction.pathRwQuotEquivPLiftEq uses [propext, Quot.sound]
+
+-- The groupoid rules alone keep the empty trace and a one-step trace apart.
+main_result Path.QuotientPathInduction.groupoid_fragment_not_total uses [propext, Quot.sound]
+
+-- No loop quotient is equivalent to a type that is not contractible.
+main_result Path.QuotientPathInduction.no_loop_quotient_equiv_of_not_contractible
+    uses [propext, Quot.sound]
+
+-- A pointed type has an unrestricted based eliminator exactly when it is contractible.
+main_result Path.MetadataJ.unrestricted_based_elimination_iff_contractible
+    uses [propext, Quot.sound]
+
+-- Equality with metadata has such an eliminator exactly when
+-- the metadata over reflexivity is contractible.
+main_result Path.MetadataJ.metadata_fiber_criterion uses [propext, Quot.sound]
+
+/-! ## Rewriting on path expressions
+
+Expressions are syntax, so here rewriting can tell two of them apart. The system consists of
+the eight groupoid rules and two cancellation rules, closed under congruence. -/
+
+-- The completed groupoid system terminates.
+main_result Path.Rewrite.GroupoidConfluence.cstep_termination
+    uses [propext, Classical.choice, Quot.sound]
+
+-- The completed groupoid system is confluent.
+main_result Path.Rewrite.GroupoidConfluence.confluence uses [propext, Classical.choice, Quot.sound]
+
+-- Without the two cancellation rules it is not even locally confluent.
+main_result Path.Rewrite.GroupoidTRS.step_not_locally_confluent uses [propext, Quot.sound]
+
+/-! ## Fundamental groups of presented spaces
+
+A presentation gives generating loops and relators. Its loops are considered up to the groupoid
+laws and the relators. These groups are not `PathRwQuot` loop quotients, which are trivial. -/
+
+-- Circle: one generator and no relators give the group `ℤ`.
+main_result Path.CompPath.CirclePresented.OneGenerator.piOneGroupEquivInt uses [propext, Quot.sound]
+
+-- The group of a presented circle is Mathlib's fundamental group of the circle.
+main_result Path.CompPath.CircleTopologicalRealization.presentedCircleTopologicalPiOneGroupEquiv
+    uses [propext, Classical.choice, Quot.sound]
+
+-- Torus: two generators and their commutator give `ℤ × ℤ`.
+main_result Path.CompPath.TorusPresented.piOneGroupEquivIntProd uses [propext, Quot.sound]
+
+-- Klein bottle: `⟨a, b | a b a⁻¹ b⟩` is `ℤ ⋊ ℤ`.
+main_result Path.CompPath.KleinBottlePresented.piOneGroupEquiv uses [propext, Quot.sound]
+
+-- Real projective space of dimension at least two: the group has two elements.
+main_result Path.CompPath.rpnPiOneEquivZ2 uses [propext, Quot.sound]
+
+-- Seifert–van Kampen for one-vertex presentations.
+main_result Path.CompPath.PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv
+    uses [propext, Quot.sound]
+
+-- Figure-eight: the free product of two copies of `ℤ`.
+main_result Path.CompPath.PresentedSeifertVanKampen.figureEightPresentedPiOneEquiv
+    uses [propext, Quot.sound]
+
+-- The figure-eight group is not commutative.
+main_result Path.CompPath.PresentedSeifertVanKampen.figureEightPresented_noncommutative
+    uses [propext, Quot.sound]
+
+-- The genus-2 surface group is not commutative.
+main_result Path.Genus2Surface.loop_a₁_b₁_not_commute uses [propext, Classical.choice, Quot.sound]
+
+-- The geometric realization of a presented groupoid has that groupoid as its fundamental
+-- groupoid.
+main_result Path.Presented.Realization.topologicalFundamentalGroupoidEquivalence
+    uses [propext, Classical.choice, Quot.sound]
+
+/-! ## Typed paths
+
+A calculus of path terms over a graph, with products and functions. `PathEq` and `PathEqR` are its
+own equalities. They are not total, unlike `RwEq`. -/
+
+-- Any two beta-eta computations between the same points are equal.
+main_result TypedPath.PathEq.coherence uses [propext, Classical.choice, Quot.sound]
+
+-- The triangle rule for pairs does not follow from the other rules.
+main_result TypedPath.pair_triangle_independent uses [propext, Classical.choice, Quot.sound]
+
+-- Neither does the triangle rule for functions.
+main_result TypedPath.lam_triangle_independent uses [propext, Classical.choice, Quot.sound]
+
+-- Closed typed paths between vertices are the arrows of the presented groupoid.
+main_result TypedPath.Relations.presentedEquivTyped uses [propext, Quot.sound]
+
+-- The same description in every context and at every type, by normal terms.
+main_result TypedPath.openEquiv uses [propext, Classical.choice, Quot.sound]
+
+-- The typed loops of the presented torus are `ℤ × ℤ`.
+main_result TypedPath.torusEquiv uses [propext, Quot.sound]
+
+/-! ## Higher structure -/
+
+-- Paths, rewrites and a coskeletal extension form a weak omega-groupoid in all dimensions.
+main_result Path.OmegaFoundations.NativeWeakOmega.fullWeakOmegaGroupoid
+    uses [propext, Classical.choice, Quot.sound]
+
+-- All parallel associativity traces are connected by pentagons, interchange and naturality.
+main_result Path.PalomarAssociativity.AssocHigher.allParallel uses [propext, Quot.sound]
+
+/-! ## Continuous paths
+
+Here a path is a continuous map from the interval, as in Mathlib. -/
+
+-- Loops in the `n`-torus up to homotopy are `ℤⁿ`, also as a topological group.
+main_result Path.GeometricTopology.FiniteTorusWinding.loopQuotContinuousMulEquivIntVector
+    uses [propext, Classical.choice, Quot.sound]
+
+-- The fundamental group of the wedge of two circles is free on two generators.
+main_result Path.GeometricTopology.RoseFundamentalGroup.freeGroupEquiv
+    uses [propext, Classical.choice, Quot.sound]
+
+-- The certified solver for preimages of loop classes under an integer matrix is correct.
+main_result Path.GeometricTopology.CertifiedTorusPreimage.Torus.solve_topologically_correct
+    uses [propext, Classical.choice, Quot.sound]
+
+-- Every integer matrix has a valid certificate.
+main_result Path.GeometricTopology.CertifiedTorusPreimage.exists_valid_certificate
+    uses [propext, Classical.choice, Quot.sound]
+
+-- The realization of the presented circle is homotopy equivalent to the circle.
+main_result Path.CompPath.CircleNerveAmbient.circlePresented_topologicalRealization_homotopyEquiv
+    uses [propext, Classical.choice, Quot.sound]
+
+end ComputationalPaths.MainResults
