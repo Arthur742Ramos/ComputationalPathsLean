@@ -47,12 +47,11 @@ main_result Path.QuotientPathInduction.no_loop_quotient_equiv_of_not_contractibl
     uses [propext, Quot.sound]
 
 -- A pointed type has an unrestricted based eliminator exactly when it is contractible.
-main_result Path.MetadataJ.unrestricted_based_elimination_iff_contractible
-    uses [propext, Quot.sound]
+main_result Path.MetadataJ.unrestricted_based_elimination_iff_contractible uses []
 
 -- Equality with metadata has such an eliminator exactly when
 -- the metadata over reflexivity is contractible.
-main_result Path.MetadataJ.metadata_fiber_criterion uses [propext, Quot.sound]
+main_result Path.MetadataJ.metadata_fiber_criterion uses []
 
 /-! ## Rewriting on path expressions
 
@@ -64,10 +63,10 @@ main_result Path.Rewrite.GroupoidConfluence.cstep_termination
     uses [propext, Classical.choice, Quot.sound]
 
 -- The completed groupoid system is confluent.
-main_result Path.Rewrite.GroupoidConfluence.confluence uses [propext, Classical.choice, Quot.sound]
+main_result Path.Rewrite.GroupoidConfluence.confluence uses [propext]
 
 -- Without the two cancellation rules it is not even locally confluent.
-main_result Path.Rewrite.GroupoidTRS.step_not_locally_confluent uses [propext, Quot.sound]
+main_result Path.Rewrite.GroupoidTRS.step_not_locally_confluent uses []
 
 /-! ## Fundamental groups of presented spaces
 
@@ -85,7 +84,8 @@ main_result Path.CompPath.CircleTopologicalRealization.presentedCircleTopologica
 main_result Path.CompPath.TorusPresented.piOneGroupEquivIntProd uses [propext, Quot.sound]
 
 -- Klein bottle: `⟨a, b | a b a⁻¹ b⟩` is `ℤ ⋊ ℤ`.
-main_result Path.CompPath.KleinBottlePresented.piOneGroupEquiv uses [propext, Quot.sound]
+main_result Path.CompPath.KleinBottlePresented.piOneGroupEquiv
+    uses [propext, Classical.choice, Quot.sound]
 
 -- Real projective space of dimension at least two: the group has two elements.
 main_result Path.CompPath.rpnPiOneEquivZ2 uses [propext, Quot.sound]
@@ -119,19 +119,19 @@ own equalities. They are not total, unlike `RwEq`. -/
 main_result TypedPath.PathEq.coherence uses [propext, Classical.choice, Quot.sound]
 
 -- The triangle rule for pairs does not follow from the other rules.
-main_result TypedPath.pair_triangle_independent uses [propext, Classical.choice, Quot.sound]
+main_result TypedPath.pair_triangle_independent uses [propext, Quot.sound]
 
 -- Neither does the triangle rule for functions.
-main_result TypedPath.lam_triangle_independent uses [propext, Classical.choice, Quot.sound]
+main_result TypedPath.lam_triangle_independent uses [propext, Quot.sound]
 
 -- Closed typed paths between vertices are the arrows of the presented groupoid.
-main_result TypedPath.Relations.presentedEquivTyped uses [propext, Quot.sound]
+main_result TypedPath.presentedEquivTyped uses [propext, Quot.sound]
 
 -- The same description in every context and at every type, by normal terms.
 main_result TypedPath.openEquiv uses [propext, Classical.choice, Quot.sound]
 
 -- The typed loops of the presented torus are `ℤ × ℤ`.
-main_result TypedPath.torusEquiv uses [propext, Quot.sound]
+main_result TypedPath.torusEquiv uses [propext, Classical.choice, Quot.sound]
 
 /-! ## Higher structure -/
 
